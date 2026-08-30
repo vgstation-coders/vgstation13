@@ -142,6 +142,12 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	return ..("[stage_name] [progress]% | Tp:[turfs_processed]")
 
 /datum/subsystem/mapping/Initialize(timeofday)
+	// The main map is loaded at runtime from its .dmm file rather than being compiled into the .dmb.
+	// This must happen before anything else in this subsystem (vaults, vlevels, etc.) and before
+	// SSobj initializes the mapped atoms (SS_INIT_OBJECT < SS_INIT_MAP), so load ordering matches
+	// the old compiled-map behavior.
+	map.load_main_map()
+
 	var/watch
 
 	if (config.enable_roundstart_away_missions)

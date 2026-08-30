@@ -28,6 +28,9 @@ var/area/space_area
 /area/proc/get_base_turf_type(turf/T)
 	return base_turf_type
 
+/area/proc/load_runtime_map_block(var/start_x, var/end_x, var/y, var/z)
+	contents.Add(block(locate(start_x, y, z), locate(end_x, y, z)))
+
 /area/New()
 	area_turfs = list()
 	icon_state = ""
@@ -54,7 +57,8 @@ var/area/space_area
 		power_equip = 1
 		power_environ = 1
 
-	alert_holder = new(src)
+	alert_holder = new(null)
+	alert_holder.parent_area = src
 
 	..()
 

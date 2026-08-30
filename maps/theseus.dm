@@ -205,5 +205,4 @@
 #include "odyssey/shuttles.dm"
 #include "odyssey/events.dm"
 #include "odyssey/jobs.dm"
-#include "theseus.dmm"
 #endif

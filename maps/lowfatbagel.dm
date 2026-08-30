@@ -42,5 +42,4 @@
 // 	.=..()
 // 	wires = new /datum/wires/airlock/secure(src)
 
-#include "lowfatbagel.dmm"
 #endif

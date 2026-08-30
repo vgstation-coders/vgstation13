@@ -45,5 +45,4 @@
 	add_dock(/obj/docking_port/destination/trade/extra)
 
 ////////////////////////////////////////////////////////////////
-#include "metaclub.dmm"
 #endif

@@ -45,5 +45,4 @@
 	H.equip_or_collect(new /obj/item/weapon/storage/box/dorf(H.back), slot_in_backpack)
 
 ////////////////////////////////////////////////////////////////
-#include "dorfstation.dmm"
 #endif

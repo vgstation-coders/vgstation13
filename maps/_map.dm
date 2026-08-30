@@ -95,6 +95,41 @@
 	. = ..()
 	src.loadZLevels(src.zLevels)
 
+//Resolve the .dmm file this map loads from. Defaults to maps/[map_dir].dmm, falling back to file_dir when it differs (e.g. boxstation's datum lives in tgstation.dmm).
+/datum/map/proc/get_map_path()
+	var/map_path = "maps/[map_dir].dmm"
+	if(!fexists(map_path) && file_dir)
+		map_path = "maps/[file_dir].dmm"
+	return map_path
+
+//Loads the map from its .dmm file at runtime instead of it being compiled into the .dmb.
+/datum/map/proc/load_main_map()
+	var/map_path = get_map_path()
+	if(!fexists(map_path))
+		CRASH("Map file for [nameLong] not found at [map_path].")
+
+	log_startup_progress("Loading [nameLong] from [map_path]...")
+	var/load_started_at = world.timeofday
+
+	var/map_file = file(map_path)
+	var/list/dimensions = maploader.get_map_dimensions(map_file)
+	if(dimensions.len < 2 || !dimensions[1] || !dimensions[2])
+		CRASH("Map file [map_path] has invalid dimensions.")
+
+	// Pre-size the world so the runtime loader keeps the configured zLevel datums instead of appending /datum/zLevel/away entries to map.zLevels.
+	world.maxz = max(world.maxz, zLevels.len)
+	world.maxx = max(world.maxx, dimensions[1])
+	world.maxy = max(world.maxy, dimensions[2])
+
+	// The maploader's collect_atoms=FALSE switches it into startup mode: pre-parsed models, bulk area assignment and batch CHECK_TICK yields.
+	maploader.load_map(map_file, 1, 0, 0, null, 0, FALSE, 0, INFINITY, 0, INFINITY, 0, INFINITY, FALSE)
+	// The loader skips pure-space tiles, so the space area never gets registered by it; make sure it's in the global areas list for power/lighting init.
+	var/area/space = get_space_area()
+	if(!areas.Find(space))
+		areas += space
+	var/load_time = (world.timeofday - load_started_at) / 10
+	log_startup_progress("Loaded [nameLong] in [load_time] seconds.")
+
 /datum/map/proc/map_ruleset(var/datum/dynamic_ruleset/DR)
 	return TRUE //If false, fails Ready()
 

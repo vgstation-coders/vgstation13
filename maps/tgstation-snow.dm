@@ -67,5 +67,4 @@
 	H.equip_or_collect(new /obj/item/weapon/book/manual/snow(H.back), slot_in_backpack)
 
 ////////////////////////////////////////////////////////////////
-#include "tgstation-snow.dmm"
 #endif

@@ -250,5 +250,4 @@
 	security_shuttle.lockdown = "Under directive 1-49, surface-to-space light craft have been locked for duration of blizzard. Only escape-class shuttles are rated for stability in blizzards."
 
 ////////////////////////////////////////////////////////////////
-#include "snaxi.dmm"
 #endif

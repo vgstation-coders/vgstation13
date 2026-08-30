@@ -29,5 +29,4 @@
 	center_x = 221
 	center_y = 226
 
-#include "waystation.dmm"
 #endif

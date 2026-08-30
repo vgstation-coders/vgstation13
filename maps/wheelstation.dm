@@ -37,5 +37,4 @@
 
 ////////////////////////////////////////////////////////////////
 // wheelstation/areas.dm is ticked in vgstation13.dme, because other maps use its areas.
-#include "wheelstation.dmm"
 #endif
