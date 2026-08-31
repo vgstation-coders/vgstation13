@@ -58,6 +58,17 @@ Pipelines + Other Objects -> Pipe network
 	atmos_machines |= src
 	update_planes_and_layers()
 
+//Called by the atom initialization system (SSatoms) once this machine is placed in the world.
+//The actual pipe/node connection work happens in atmos_init(), which is also called directly
+//when pipes are built/connected at runtime.
+/obj/machinery/atmospherics/initialize(mapload, ...)
+	. = ..()
+	atmos_init()
+
+//Base for the pipe connection logic. Subtypes connect their nodes here.
+/obj/machinery/atmospherics/proc/atmos_init()
+	return
+
 /obj/machinery/atmospherics/Destroy()
 	for(var/mob/living/M in src) //ventcrawling is serious business
 		M.remove_ventcrawl()

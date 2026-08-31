@@ -27,7 +27,11 @@
 		id_tag = id
 	return 1
 
-/obj/machinery/meter/initialize()
+/obj/machinery/meter/initialize(mapload, ...)
+	. = ..()
+	atmos_init()
+
+/obj/machinery/meter/proc/atmos_init()
 	if (!target)
 		for(var/obj/machinery/atmospherics/pipe/pipe in src.loc)
 			if(pipe.piping_layer == target_layer)
@@ -204,7 +208,7 @@
 	return 1
 
 
-/obj/machinery/meter/turf/initialize()
+/obj/machinery/meter/turf/atmos_init()
 	if (!target)
 		src.target = loc
 

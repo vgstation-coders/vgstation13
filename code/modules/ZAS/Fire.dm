@@ -95,7 +95,7 @@ var/ZAS_fuel_energy_release_rate = zas_settings.Get(/datum/ZAS_Setting/fire_fuel
 
 	var/atom/movable/firelightdummy/firelightdummy
 
-/atom/movable/New()
+/atom/movable/initialize(mapload)
 	. = ..()
 	if(flammable)
 		switch(w_type)

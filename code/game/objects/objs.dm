@@ -70,8 +70,9 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 	var/image/ice_overlay = null
 	var/ice_alpha = 64
 
-/obj/New()
-	..()
+/obj/initialize(mapload)
+	. = ..()
+
 	if(breakable_flags)
 		breakable_init()
 	if(is_cooktop)

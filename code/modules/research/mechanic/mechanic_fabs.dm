@@ -25,7 +25,6 @@
 	research_flags = NANOTOUCH | TAKESMATIN | HASOUTPUT | IGNORE_CHEMS //we don't need chems to make boards
 
 	var/one_part_set_only = 1 //Lump up all items into the same category. Only true for the Genfab.
-	part_sets = list("Generic" = list())
 
 
 /obj/machinery/r_n_d/fabricator/mechanic_fab/setup_part_sets()
@@ -46,8 +45,10 @@
 				part_set.Remove(element)
 
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/New()
-	..()
+/obj/machinery/r_n_d/fabricator/mechanic_fab/initialize(mapload)
+	. = ..()
+
+	part_sets = list("Generic" = list())
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/generalfab,

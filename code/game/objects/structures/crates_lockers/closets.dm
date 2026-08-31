@@ -35,14 +35,17 @@
 /obj/structure/closet/splashable()
 	return FALSE
 
-/obj/structure/closet/New()
-	..()
+/obj/structure/closet/initialize(mapload)
+	. = ..()
+	spawn_contents()
+	if(!opened && mapload)
+		take_contents()
+	else
+		setDensity(FALSE)
 	if (has_lock_type)
 		desc += " It has a slot for locking circuitry."
 	else if (has_lockless_type)
 		desc += " The locking circuitry could be unmounted if unlocked."
-	if(ticker && ticker.current_state >= GAME_STATE_PLAYING)
-		initialize()
 
 // Returns null or a list of items to spawn
 /obj/structure/closet/proc/atoms_to_spawn()
@@ -55,8 +58,7 @@
 	for(var/path in to_spawn)
 		var/amount = to_spawn[path] || 1
 		for(var/i in 1 to amount)
-			var/atom/A = new path(src)
-			A.initialize()  // recursive
+			new path(src)
 
 /obj/structure/closet/basic
 	has_lock_type = /obj/structure/closet/secure_closet/basic
@@ -66,21 +68,6 @@
 		return 0
 	else
 		return 1
-
-/obj/structure/closet/initialize()
-	//haha, so you'd like to initialize twice huh? you got some explaining to do kid.
-	if(~flags & ATOM_INITIALIZED)
-		spawn_contents()
-		if(!opened)		// if closed, any item at the crate's loc is put in the contents
-			if(!ticker || ticker.current_state < GAME_STATE_PLAYING)
-				take_contents()
-		else
-			setDensity(FALSE)
-		..()
-
-/obj/structure/closet/spawned_by_map_element()
-	..()
-	take_contents()
 
 /obj/structure/closet/alter_health()
 	return get_turf(src)

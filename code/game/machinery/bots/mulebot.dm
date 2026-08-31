@@ -94,7 +94,7 @@ var/global/mulebot_count = 0
 	return cell
 
 
-/obj/machinery/bot/mulebot/New()
+/obj/machinery/bot/mulebot/initialize(mapload)
 	. = ..()
 	frustration = 0
 	wires = new(src)
@@ -105,9 +105,6 @@ var/global/mulebot_count = 0
 	cell.charge = 2000
 	cell.maxcharge = 2000
 	set_light(initial(luminosity))
-
-/obj/machinery/bot/mulebot/initialize()
-	. = ..()
 	mulebot_count += 1
 	if(!suffix)
 		suffix = "#[mulebot_count]"
@@ -117,7 +114,7 @@ var/global/mulebot_count = 0
 		/obj/structure/vendomatpack,
 		/obj/structure/stackopacks,
 		/obj/item/weapon/gift,
-		)
+	)
 
 /obj/machinery/bot/mulebot/Destroy()
 	if(radio_controller)

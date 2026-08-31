@@ -319,9 +319,7 @@
 				return FALSE
 
 			// Increment world.maxz and create the new zLevel
-			skip_turf_init = TRUE
 			world.maxz++
-			skip_turf_init = FALSE
 
 			var/datum/zLevel/new_z = new zlevel_type()
 			new_z.name = name

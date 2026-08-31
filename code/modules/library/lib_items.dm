@@ -478,9 +478,8 @@
 	worksafe = FALSE
 
 /obj/item/weapon/book/library_randomized/New()
+	// The new atom init system (SSatoms) calls initialize(mapload) automatically.
 	. = ..()
-	if(SSobj && SSobj.initialized)
-		initialize()
 
 /obj/item/weapon/book/library_randomized/initialize()
 	. = ..()

@@ -23,23 +23,18 @@
 	new /obj/structure/cult_legacy/tome(loc)
 	..()
 
-/obj/machinery/computer/New()
-	..()
-	if(world.has_round_started())
-		if(!(computer_flags & NO_ONOFF_ANIMS))
-			anim(target = src, a_icon = 'icons/obj/computer.dmi', flick_anim = on_flick)
-		initialize()
+/obj/machinery/computer/initialize(mapload)
+	. = ..()
+	if(!mapload && !(computer_flags & NO_ONOFF_ANIMS))
+		anim(target = src, a_icon = 'icons/obj/computer.dmi', flick_anim = on_flick)
 	if (icon_state == "old")
 		moody_state = "overlay_computer_old"//I hate doing that but a bunch of computers got varedited in maps so this covers them
-
+	power_change(TRUE)
+	
 /obj/machinery/computer/Cross(atom/movable/mover, turf/target, height=1.5, air_group = 0)
 	if(istype(mover) && mover.checkpass(pass_flags_self))
 		return 1
 	return ..()
-
-/obj/machinery/computer/initialize()
-	..()
-	power_change(TRUE)
 
 /obj/machinery/computer/process()
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))

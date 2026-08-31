@@ -18,8 +18,11 @@
 
 	return 1
 
-/obj/machinery/portable_atmospherics/initialize()
+/obj/machinery/portable_atmospherics/initialize(mapload, ...)
 	. = ..()
+	atmos_init()
+
+/obj/machinery/portable_atmospherics/proc/atmos_init()
 	spawn()
 		var/obj/machinery/atmospherics/unary/portables_connector/port = locate() in loc
 		if(port)

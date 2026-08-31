@@ -56,7 +56,7 @@
 	var/shuttle_call_label = "Call Shuttle"
 	var/shuttle_cancel_label = "Cancel Shuttle"
 
-	//Disable holominimaps on generation, map-wide. If you're just testing things out, change config.txt instead.
+	//Disable holominimaps on generation, map-wide. If you'e just testing things out, change config.txt instead.
 	var/disable_holominimap_generation = 0
 
 	//If 1, only spawn vaults that are exclusive to this map (other vaults aren't spawned). For more info, see code/modules/randomMaps/vault_definitions.dm
@@ -201,10 +201,7 @@
 	// Create a new dynamic zLevel if no suitable one was found
 	if(!z_to_use)
 		z_to_use = new /datum/zLevel/dynamic()
-		// Skip turf initialization during z-level creation to avoid lag
-		skip_turf_init = TRUE
 		world.maxz++
-		skip_turf_init = FALSE
 		z_to_use.z = world.maxz
 		map.zLevels += z_to_use
 		found_x = 1
@@ -560,8 +557,6 @@ var/global/list/accessable_v_levels = list(
 
 /proc/increment_z()
 	var/target_z = world.maxz + 1
-	skip_turf_init = TRUE
 	spawn(0)
 		world.maxz++
 	UNTIL(world.maxz == target_z)
-	skip_turf_init = FALSE

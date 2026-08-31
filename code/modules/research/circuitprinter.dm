@@ -22,15 +22,6 @@ using metal and glass, it uses glass and reagents (usually sulfuric acis).
 	// Don't log reagent transfers.  They're just spammy.
 	log_reagents = 0
 
-	part_sets = list(
-		"Machine Boards" = list(),
-		"Console Boards" = list(),
-		"Mecha Boards" = list(),
-		"Module Boards" = list(),
-		"Engineering Boards" = list(),
-		"Misc" = list()
-	)
-
 	allowed_materials = list(
 						MAT_GLASS,
 						MAT_GOLD,
@@ -42,8 +33,17 @@ using metal and glass, it uses glass and reagents (usually sulfuric acis).
 
 	var/draining = FALSE
 
-/obj/machinery/r_n_d/fabricator/circuit_imprinter/New()
+/obj/machinery/r_n_d/fabricator/circuit_imprinter/initialize(mapload)
 	. = ..()
+
+	part_sets = list(
+		"Machine Boards" = list(),
+		"Console Boards" = list(),
+		"Mecha Boards" = list(),
+		"Module Boards" = list(),
+		"Engineering Boards" = list(),
+		"Misc" = list()
+	)
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/circuit_imprinter,

@@ -31,8 +31,8 @@ var/list/list/sensed_explosions = list()
 	var/last_announcement = 0
 	var/datum/sensed_explosion/last_announced_explosion
 
-/obj/machinery/computer/bhangmeter/New()
-	..()
+/obj/machinery/computer/bhangmeter/initialize(mapload)
+	. = ..()
 	if (forced_vLevel)
 		original_vLevel = forced_vLevel
 	else
@@ -42,16 +42,7 @@ var/list/list/sensed_explosions = list()
 		else
 			original_vLevel = z
 	bhangmeters += src
-	if(ticker && holomaps_initialized)
-		initialize()
 
-/obj/machinery/computer/bhangmeter/Destroy()
-	bhangmeters -= src
-	stopWatching()
-	holomap_datum = null
-	..()
-
-/obj/machinery/computer/bhangmeter/initialize()
 	var/turf/T
 	var/datum/virtual_z/vz
 	if (forced_vLevel)
@@ -66,6 +57,12 @@ var/list/list/sensed_explosions = list()
 
 	holomap_datum = new()
 	holomap_datum.initialize_holomap(T)
+
+/obj/machinery/computer/bhangmeter/Destroy()
+	bhangmeters -= src
+	stopWatching()
+	holomap_datum = null
+	..()
 
 /obj/machinery/computer/bhangmeter/process()
 	. = ..()

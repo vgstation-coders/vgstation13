@@ -69,7 +69,7 @@
 	for(var/gas_id in default_scrubbed_gases)
 		scrubbed_gases[gas_id] = TRUE
 	if(ticker && ticker.current_state == GAME_STATE_PLAYING)//if the game is running
-		//src.initialize()
+		//src.atmos_init()
 		src.broadcast_status()
 
 /obj/machinery/atmospherics/unary/vent_scrubber/update_icon()
@@ -170,7 +170,7 @@
 		else //stalled and too much pressure, do nothing
 			return
 
-/obj/machinery/atmospherics/unary/vent_scrubber/initialize()
+/obj/machinery/atmospherics/unary/vent_scrubber/atmos_init()
 	..()
 	radio_filter_in = frequency==initial(frequency)?(RADIO_FROM_AIRALARM):null
 	radio_filter_out = frequency==initial(frequency)?(RADIO_TO_AIRALARM):null

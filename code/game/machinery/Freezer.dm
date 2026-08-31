@@ -75,10 +75,10 @@
 		return
 	if(anchored)
 		initialize_directions = dir
-		initialize()
+		atmos_init()
 		build_network()
 		if (node1)
-			node1.initialize()
+			node1.atmos_init()
 			node1.build_network()
 	else
 		if(node1)
@@ -221,10 +221,10 @@
 		return
 	if(anchored)
 		initialize_directions = dir
-		initialize()
+		atmos_init()
 		build_network()
 		if (node1)
-			node1.initialize()
+			node1.atmos_init()
 			node1.build_network()
 	else
 		if(node1)

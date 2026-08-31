@@ -314,7 +314,7 @@
 	..()
 	gases = list()
 
-/obj/machinery/atmospherics/miner/surface/initialize()
+/obj/machinery/atmospherics/miner/surface/atmos_init()
 	..()
 	for(var/obj/machinery/gas_extractor/E in machines)
 		if(!E.linked_miner_ref?.get())

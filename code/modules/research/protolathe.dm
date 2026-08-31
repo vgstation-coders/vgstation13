@@ -21,6 +21,17 @@ it creates. All the menus and other manipulation commands are in the R&D console
 	light_color = LIGHT_COLOR_CYAN
 	research_flags = CONSOLECONTROL | HASOUTPUT | TAKESMATIN | HASMAT_OVER | LOCKBOXES | MULTIOUTPUT | FAB_RECYCLER
 
+
+/obj/machinery/r_n_d/fabricator/protolathe/power_change()
+	..()
+	if(!(stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+		set_light(2)
+	else
+		set_light(0)
+
+/obj/machinery/r_n_d/fabricator/protolathe/initialize(mapload)
+	. = ..()
+
 	part_sets = list(
 		"Stock Parts" = list(),
 		"Bluespace" = list(),
@@ -34,17 +45,7 @@ it creates. All the menus and other manipulation commands are in the R&D console
 		"Weapons" = list(),
 		"Armor" = list(),
 		"Misc" = list(),
-		)
-
-/obj/machinery/r_n_d/fabricator/protolathe/power_change()
-	..()
-	if(!(stat & (BROKEN|NOPOWER|FORCEDISABLE)))
-		set_light(2)
-	else
-		set_light(0)
-
-/obj/machinery/r_n_d/fabricator/protolathe/New()
-	. = ..()
+	)
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/protolathe,

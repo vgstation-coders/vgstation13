@@ -1,6 +1,9 @@
 /mob/living/New()
 	..()
 
+/mob/living/initialize(mapload, ...)
+	. = ..()
+
 	if(!species_type)
 		species_type = src.type
 	if(can_butcher && !meat_amount)

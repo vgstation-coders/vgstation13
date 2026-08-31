@@ -43,25 +43,14 @@
 	remove_radio(src, frequency)
 	frequency = add_radio(src, new_frequency)
 
-/obj/item/device/radio/New()
+/obj/item/device/radio/initialize(mapload)
+	. = ..()
 	wires = new(src)
 	radio_list += src
 	if(prison_radio)
 		wires.CutWireIndex(WIRE_TRANSMIT)
 
 	secure_radio_connections = new
-	..()
-	if(ticker && ticker.current_state != GAME_STATE_PREGAME) // So that equipped headset during set up are correctly initialized.
-		initialize()
-
-/obj/item/device/radio/Destroy()
-	wires = null
-	radio_list -= src
-	remove_radio_all(src) //Just to be sure
-	..()
-
-/obj/item/device/radio/initialize()
-	. = ..()
 	// Mapped radios may have their frequency set.
 	// This prevents it from getting reset.
 	if(frequency == initial(frequency))
@@ -79,6 +68,12 @@
 
 	for (var/channel_name in channels)
 		secure_radio_connections[channel_name] = add_radio(src, radiochannels[channel_name])
+
+/obj/item/device/radio/Destroy()
+	wires = null
+	radio_list -= src
+	remove_radio_all(src) //Just to be sure
+	..()
 
 /obj/item/device/radio/AltClick()
 	if(!usr.incapacitated() && is_holder_of(usr, src))

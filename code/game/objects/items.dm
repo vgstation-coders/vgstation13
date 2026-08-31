@@ -99,8 +99,9 @@
 
 	var/vent_use = FALSE //can this be used while ventcrawling
 
-/obj/item/New()
-	..()
+
+/obj/item/initialize(mapload)
+	. = ..()
 
 	for(var/path in actions_types)
 		new path(src)

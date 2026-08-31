@@ -67,7 +67,7 @@
 	var/datum/delay_controller/pAImove_delayer
 	var/pAImovement_delay = 0
 
-/atom/movable/New()
+/atom/movable/initialize(mapload)
 	. = ..()
 	if((flags & HEAR) && !ismob(src))
 		virtualhearer = new /mob/virtualhearer(src)

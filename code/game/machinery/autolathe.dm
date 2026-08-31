@@ -35,6 +35,10 @@
 	light_color = LIGHT_COLOR_CYAN
 
 	one_part_set_only = 0
+
+/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/initialize(mapload)
+	. = ..()
+
 	part_sets = list(
 		"Tools"=list(
 		new /obj/item/device/multitool(), \
@@ -162,9 +166,6 @@
 		new /obj/item/weapon/grenade/chem_grenade/timer(), \
 		)
 	)
-
-/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/New()
-	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/autolathe,

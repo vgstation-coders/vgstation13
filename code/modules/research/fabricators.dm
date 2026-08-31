@@ -37,7 +37,7 @@
 	machine_flags	= SCREWTOGGLE | CROWDESTROY | WRENCHMOVE | FIXED2WORK | EMAGGABLE | MULTIOUTPUT
 	research_flags = TAKESMATIN | HASOUTPUT | HASMAT_OVER | NANOTOUCH
 
-/obj/machinery/r_n_d/fabricator/New()
+/obj/machinery/r_n_d/fabricator/initialize(mapload)
 	. = ..()
 	//for(var/part_set in part_sets)
 		//convert_part_set(part_set)

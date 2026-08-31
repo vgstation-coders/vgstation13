@@ -38,6 +38,14 @@ var/area/space_area
 	if (x) // If we're actually located in the world
 		areas |= src
 
+	alert_holder = new(null)
+	alert_holder.parent_area = src
+
+	..()
+
+/area/initialize(mapload, ...)
+	..()
+
 	if(isspace(src))	// override defaults for space. TODO: make space areas of type /area/space rather than /area
 		requires_power = 1
 		always_unpowered = 1
@@ -57,13 +65,10 @@ var/area/space_area
 		power_equip = 1
 		power_environ = 1
 
-	alert_holder = new(null)
-	alert_holder.parent_area = src
-
-	..()
-
 //	spawn(15)
 	power_change()		// all machines set to current power level, also updates lighting icon
+
+	return INITIALIZE_HINT_NORMAL
 
 /area/spawned_by_map_element(datum/map_element/ME, list/objects)
 	..()

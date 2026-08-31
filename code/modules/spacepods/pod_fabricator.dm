@@ -12,6 +12,9 @@
 	nano_file = "podfab.tmpl"
 	research_flags = NANOTOUCH | HASOUTPUT | HASMAT_OVER | TAKESMATIN | ACCESS_EMAG | LOCKBOXES | MULTIOUTPUT
 
+/obj/machinery/r_n_d/fabricator/pod/initialize(mapload)
+	. = ..()
+
 	part_sets = list( //set names must be unique
 		"Pod_Frame" = list(
 			/obj/item/pod_parts/pod_frame/fore_port,
@@ -32,10 +35,6 @@
 		"Misc" = list(
 		)
 	)
-
-
-/obj/machinery/r_n_d/fabricator/pod/New()
-	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/podfab,

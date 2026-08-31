@@ -121,9 +121,13 @@
 	footstep_sound_barefoot = list()
 	footstep_sound_claw = list()
 
-	if(skip_turf_init)
-		return
+	..()
 
+/turf/proc/pick_icon_state()
+	if(base_icon_state && max_icon_states && prob(variance))
+		icon_state = "[base_icon_state][rand(min_icon_states,max_icon_states)]"
+
+/turf/initialize(mapload, ...)
 	..()
 
 	footstep_sound = sounds_floor
@@ -136,7 +140,6 @@
 	// Fire stuff
 	if(!thermal_material)
 		flammable = FALSE
-		return
 	else
 		if(!autoignition_temperature)
 			autoignition_temperature = thermal_material.autoignition_temperature
@@ -144,14 +147,6 @@
 			initial_thermal_mass = thermal_mass
 		fire_protection = world.time
 
-/turf/proc/pick_icon_state()
-	if(base_icon_state && max_icon_states && prob(variance))
-		icon_state = "[base_icon_state][rand(min_icon_states,max_icon_states)]"
-
-/turf/initialize()
-	if(skip_turf_init)
-		return
-	..()
 	if(loc)
 		var/area/A = loc
 		A.area_turfs += src
@@ -173,6 +168,8 @@
 		var/turf/below = GetBelow(src)
 		if(below)
 			below.openspace_update(src)
+
+	return INITIALIZE_HINT_NORMAL
 
 /turf/ex_act(severity)
 	return 0
@@ -609,8 +606,7 @@ var/highest_player_entry = 0
 			W.turf_flags |= SHUTTLE_TURF
 		if(defer_edges)
 			W.turf_flags |= DEFER_EDGING
-		if(world.has_round_started())
-			W.initialize()
+		// initialize() is called automatically via /atom/New -> SSatoms (unless we're still in the INSSATOMS phase, in which case SSatoms will pick it up later).
 		if(env)
 			W.air = env //Copy the old environment data over if both turfs were simulated
 
@@ -639,8 +635,7 @@ var/highest_player_entry = 0
 			W.turf_flags |= SHUTTLE_TURF
 		if(defer_edges)
 			W.turf_flags |= DEFER_EDGING
-		if(world.has_round_started())
-			W.initialize()
+		// initialize() is called automatically via /atom/New -> SSatoms (unless we're still in the INSSATOMS phase, in which case SSatoms will pick it up later).
 
 		if(tell_universe)
 			universe.OnTurfChange(W)

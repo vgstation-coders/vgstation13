@@ -92,9 +92,7 @@ var/global/ingredientLimit = 10
 	..()
 
 /obj/machinery/cooking/New()
-	if(SSobj && SSobj.initialized)
-		initialize()
-
+	// The new atom init system (SSatoms) calls initialize(mapload) automatically.
 	return ..()
 
 /obj/machinery/cooking/initialize()

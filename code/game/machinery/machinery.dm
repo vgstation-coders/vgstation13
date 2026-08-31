@@ -169,15 +169,16 @@ Class Procs:
 	new I(loc)
 	..()
 
-/obj/machinery/New()
+
+
+
+/obj/machinery/initialize(mapload)
+	. = ..()
+	
 	all_machines += src // Machines are only removed from this upon destruction
 	machines += src
 	initialize_malfhack_abilities()
-	//if(ticker) initialize()
-	return ..()
 
-/obj/machinery/initialize()
-	..()
 	if (locate(/obj/structure/table) in loc)
 		table_shift()
 	if(machine_flags & PURCHASER)
