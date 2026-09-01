@@ -38,11 +38,8 @@
 	var/burn_dmg = 0
 	var/toxin_dmg = 0
 
-/obj/effect/landmark/corpse/New()
-	if(ticker)
-		initialize()
-
-/obj/effect/landmark/corpse/initialize()
+/obj/effect/landmark/corpse/initialize(mapload)
+	. = ..()
 	var/mob/living/carbon/human/H = createCorpse()
 	equipCorpse(H)
 

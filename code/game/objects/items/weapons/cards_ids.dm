@@ -103,18 +103,11 @@
 	var/flash_animation = FLASH_ID_ANIM
 	var/flash_post_delay = 0.5 SECONDS
 
-/obj/item/weapon/card/emag/New(var/loc, var/disable_tuning=1)
-	..(loc)
-
+/obj/item/weapon/card/emag/initialize(mapload, disable_tuning = 1)
+	. = ..()
 	// For standardized subtypes, once they're established.
 	if(disable_tuning || disable_config_sync)
 		return
-
-	if(ticker)
-		initialize()
-		return
-
-/obj/item/weapon/card/emag/initialize()
 	// Tuning tools.
 	//////////////////
 	if(config.emag_energy != -1)

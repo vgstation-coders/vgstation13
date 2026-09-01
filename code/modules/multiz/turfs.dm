@@ -33,8 +33,8 @@
 	..()
 	update()
 
-/turf/simulated/open/initialize()
-	..()
+/turf/simulated/open/initialize(mapload)
+	. = ..()
 	ASSERT(HasBelow(z))
 	update()
 

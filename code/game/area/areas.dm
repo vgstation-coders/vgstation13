@@ -31,6 +31,19 @@ var/area/space_area
 /area/proc/load_runtime_map_block(var/start_x, var/end_x, var/y, var/z)
 	contents.Add(block(locate(start_x, y, z), locate(end_x, y, z)))
 
+/area/proc/split_for_map_element(datum/map_element/ME)
+	var/area/new_area = new src.type
+
+	for(var/turf/T in src.contents)
+		new_area.contents.Add(T)
+
+		T.change_area(src, new_area)
+		for(var/atom/allthings in T.contents)
+			allthings.change_area(src, new_area)
+
+	new_area.tag = "[new_area.type]/\ref[ME]"
+	return new_area
+
 /area/New()
 	area_turfs = list()
 	icon_state = ""
@@ -69,11 +82,6 @@ var/area/space_area
 	power_change()		// all machines set to current power level, also updates lighting icon
 
 	return INITIALIZE_HINT_NORMAL
-
-/area/spawned_by_map_element(datum/map_element/ME, list/objects)
-	..()
-
-	power_change()
 
 /area/Destroy()
 	..()

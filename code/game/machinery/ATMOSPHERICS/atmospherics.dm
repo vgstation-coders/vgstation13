@@ -52,20 +52,15 @@ Pipelines + Other Objects -> Pipe network
 /obj/machinery/atmospherics/supports_holomap()
 	return TRUE
 
-/obj/machinery/atmospherics/New()
-	..()
-	machines.Remove(src)
-	atmos_machines |= src
-	update_planes_and_layers()
-
-//Called by the atom initialization system (SSatoms) once this machine is placed in the world.
-//The actual pipe/node connection work happens in atmos_init(), which is also called directly
-//when pipes are built/connected at runtime.
-/obj/machinery/atmospherics/initialize(mapload, ...)
+/obj/machinery/atmospherics/initialize(mapload)
 	. = ..()
+	machines.Remove(src)
+	atmos_machines += src
+	update_planes_and_layers()
 	atmos_init()
 
 //Base for the pipe connection logic. Subtypes connect their nodes here.
+//Called when other pipes connect to this one.
 /obj/machinery/atmospherics/proc/atmos_init()
 	return
 

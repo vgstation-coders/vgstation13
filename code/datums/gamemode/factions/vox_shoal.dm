@@ -301,7 +301,8 @@ var/list/potential_bonus_items = list(
 /obj/item/weapon/paper/vox_paper
 	name = "Shoal objectives"
 
-/obj/item/weapon/paper/vox_paper/initialize()
+/obj/item/weapon/paper/vox_paper/initialize(mapload)
+	. = ..()
 	var/vox_raider_data = SSpersistence_tasks.read_data(/datum/persistence_task/vox_raiders)
 	var/score_to_beat = vox_raider_data["best_score"]
 	var/best_team = vox_raider_data["winning_team"]

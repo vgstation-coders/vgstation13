@@ -23,9 +23,8 @@ var/list/smes_list = list()
 /obj/machinery/power/battery/smes/pristine
 	charge = 0
 
-/obj/machinery/power/battery/smes/New()
+/obj/machinery/power/battery/smes/initialize()
 	. = ..()
-
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/smes,
 		/obj/item/weapon/stock_parts/capacitor,
@@ -40,31 +39,20 @@ var/list/smes_list = list()
 		/obj/item/weapon/stock_parts/console_screen
 	)
 
-	smes_list |= src
+	smes_list += src
 
 	RefreshParts()
-
-	if(ticker)
-		initialize()
-
-
-/obj/machinery/power/battery/smes/Destroy()
-	smes_list -= src
-	..()
-
-/obj/machinery/power/battery/smes/initialize()
-	..()
 	connect_to_network()
+	
 	if(master_mode == "sandbox")
 		infinite_power = TRUE
 	spawn(5)
 		if(!terminal)
 			stat |= BROKEN
 
-/obj/machinery/power/battery/smes/spawned_by_map_element()
+/obj/machinery/power/battery/smes/Destroy()
+	smes_list -= src
 	..()
-
-	initialize()
 
 /obj/machinery/power/battery/smes/attackby(var/obj/item/weapon/W as obj, var/mob/user as mob) //these can only be moved by being reconstructed, solves having to remake the powernet.
 	if(iscrowbar(W) && panel_open && terminal)

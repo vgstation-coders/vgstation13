@@ -13,10 +13,10 @@
 
 	var/list/stacker_data
 
-/obj/machinery/computer/stacking_unit/New()
+/obj/machinery/computer/stacking_unit/initialize(mapload)
 	. = ..()
-	if(ticker)
-		initialize()
+	if(frequency)
+		set_frequency(frequency)
 
 /obj/machinery/computer/stacking_unit/attack_hand(mob/user)
 	add_fingerprint(user)
@@ -80,10 +80,6 @@
 
 	radio_connection.post_signal(src, signal)
 
-/obj/machinery/computer/stacking_unit/initialize()
-	if(frequency)
-		set_frequency(frequency)
-
 /obj/machinery/computer/stacking_unit/proc/set_frequency(var/new_frequency)
 	radio_controller.remove_object(src, frequency)
 	frequency = new_frequency
@@ -135,8 +131,6 @@
 
 	var/obj/item/stack/stack
 	var/stack_amt = 50 //amount to stack before releassing.
-
-	var/datum/radio_frequency/radio_connection
 
 /obj/machinery/mineral/stacking_machine/RefreshParts()
 	var/T = 0
@@ -247,11 +241,6 @@
 	data["stack_amt"] = stack_amt
 
 	send_signal(data)
-
-/obj/machinery/mineral/stacking_machine/proc/set_frequency(var/new_frequency)
-	radio_controller.remove_object(src, frequency)
-	frequency = new_frequency
-	radio_connection = radio_controller.add_object(src, frequency)
 
 /obj/machinery/mineral/stacking_machine/receive_signal(var/datum/signal/signal)
 	if(stat & (FORCEDISABLE | NOPOWER|BROKEN))

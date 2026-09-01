@@ -130,8 +130,8 @@ var/global/num_vending_terminals = 1
 	new /obj/structure/cult_legacy/forge(loc)
 	..()
 
-/obj/machinery/vending/New()
-	..()
+/obj/machinery/vending/initialize(mapload)
+	. = ..()
 	machine_id = "[name] #[multinum_display(num_vending_machines,4)]"
 	num_vending_machines++
 
@@ -160,11 +160,6 @@ var/global/num_vending_terminals = 1
 		if(istext(langname))
 			slogan_languages -= langname
 			slogan_languages += all_languages[langname] //pull the language datum from its name
-
-	if(ticker)
-		initialize()
-
-/obj/machinery/vending/initialize()
 	build_inventories()
 	link_to_account()
 

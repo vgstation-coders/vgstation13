@@ -95,7 +95,8 @@
 		//Phasic or higher scanners skip scanning animation
 		phasic_scanning = (SM.rating >= 3)
 
-/obj/machinery/suit_modifier/initialize()
+/obj/machinery/suit_modifier/initialize(mapload)
+	. = ..()
 	if(!plasmaman_suits)
 		plasmaman_suits = build_plasmaman_suit_list()
 	if(!vox_suits)

@@ -171,7 +171,7 @@
 
 //initialize() proc - called automatically in proc/setup_shuttles() below.
 //Returns INIT_SUCCESS, INIT_NO_AREA, INIT_NO_START or INIT_NO_PORT, depending on whether there were any errors
-/datum/shuttle/initialize()
+/datum/shuttle/proc/initialize()
 	if(!linked_area && starting_area_path)
 		resolve_linked_areas()
 		if(linked_area)

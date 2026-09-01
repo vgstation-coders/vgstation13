@@ -127,6 +127,7 @@ var/global/list/crate_mimic_disguises = list(\
 
 	maxHealth = 100
 	health = 100
+	var/take_items_on_spawn = TRUE
 
 /mob/living/simple_animal/hostile/mimic/crate/New(loc, atom/new_disguise = null)
 	if(ispath(new_disguise))
@@ -179,8 +180,10 @@ var/global/list/crate_mimic_disguises = list(\
 
 	..()
 
-/mob/living/simple_animal/hostile/mimic/crate/initialize()
-	..()
+/mob/living/simple_animal/hostile/mimic/crate/initialize(mapload)
+	. = ..()
+	if(!take_items_on_spawn)
+		return
 	//Put all loot inside us!
 	for(var/obj/item/I in loc)
 		if(I.anchored || I.density)
@@ -414,9 +417,7 @@ var/global/list/item_mimic_disguises = list(
 	copied_object = /obj/item/target //Default form for us if we accidentally morph into an item with no icon. Gets overridden on New()
 
 	var/icon/mouth_overlay = icon('icons/mob/mob.dmi', icon_state = "mimic_mouth")
-
-/mob/living/simple_animal/hostile/mimic/crate/item/initialize()
-	return //Don't take any items!
+	take_items_on_spawn = FALSE
 
 /mob/living/simple_animal/hostile/mimic/crate/item/examine(mob/user) //Total override to make the mimics look EXACTLY like items!
 	var/s_size = "normal-sized"

@@ -32,8 +32,8 @@
 	var/node_list = list(node1,node2,node3)
 	..(adjacent_procd,node_list)
 
-/obj/machinery/atmospherics/trinary/New()
-	..()
+/obj/machinery/atmospherics/trinary/initialize(mapload)
+	. = ..()
 	update_dir()
 	air1 = new
 	air2 = new
@@ -41,6 +41,8 @@
 	air1.volume = starting_volume
 	air2.volume = starting_volume
 	air3.volume = starting_volume
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/atmospherics/trinary/update_dir()
 	switch(dir)
@@ -169,7 +171,6 @@
 
 
 	update_icon()
-	add_self_to_holomap()
 
 /obj/machinery/atmospherics/trinary/build_network()
 	if(!network1 && node1)

@@ -18,10 +18,11 @@ var/list/gateway_centers_away = list() //List containing the gateways on away mi
 	var/centertype = /obj/machinery/gateway/center
 	var/obj/machinery/gateway/center/thecenter = null
 
-/obj/machinery/gateway/New()
-	..()
+/obj/machinery/gateway/initialize(mapload)
+	. = ..()
 	gateways.Add(src)
-
+	update_icon()
+	
 /obj/machinery/gateway/Destroy()
 	gateways.Remove(src)
 	detect()
@@ -29,9 +30,6 @@ var/list/gateway_centers_away = list() //List containing the gateways on away mi
 		thecenter.linked = null
 		qdel(thecenter)
 	..()
-
-/obj/machinery/gateway/initialize()
-	update_icon()
 
 /obj/machinery/gateway/update_icon()
 	if(active)

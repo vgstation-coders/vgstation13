@@ -34,12 +34,8 @@
 	glanced_sound = 'sound/items/metal_impact.ogg'
 	breaks_sound = 'sound/effects/Glassbr1.ogg'
 
-/obj/item/device/flashlight/New()
-	..()
-	initialize()
-
-/obj/item/device/flashlight/initialize()
-	..()
+/obj/item/device/flashlight/initialize(mapload)
+	. = ..()
 	if(on)
 		icon_state = "[initial(icon_state)]-on"
 		set_light(range_on, brightness_on)
@@ -422,7 +418,8 @@ var/list/obj/item/device/flashlight/lamp/lamps = list()
 	breaks_sound = 'sound/effects/Glassbr3.ogg'
 
 
-/obj/item/device/flashlight/slime/initialize()
+/obj/item/device/flashlight/slime/initialize(mapload)
+	. = ..()
 	slime_brightness()
 
 /obj/item/device/flashlight/slime/proc/slime_brightness(var/mob/user = null)

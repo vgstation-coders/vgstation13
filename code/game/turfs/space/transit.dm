@@ -32,8 +32,10 @@
 
 	update_icon()
 
-/turf/space/transit/initialize()
-	return
+/turf/space/transit/initialize(mapload)
+	SHOULD_CALL_PARENT(FALSE)
+	initialized = TRUE
+	return INITIALIZE_HINT_NORMAL
 
 /turf/space/transit/update_icon()
 	icon_state = ""

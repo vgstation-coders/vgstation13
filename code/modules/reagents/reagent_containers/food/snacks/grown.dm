@@ -29,15 +29,13 @@ var/list/special_fruits = list()
 		if(initial(G.hydroflags) & filter)
 			. += T
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/New(atom/loc, custom_plantname, mob/harvester)
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/grown/initialize(mapload, custom_plantname, mob/harvester)
+	. = ..()
 	if(custom_plantname)
 		plantname = custom_plantname
-	if(ticker)
-		initialize(harvester)
+	post_spawn_stuff(harvester)
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/initialize(mob/harvester)
-
+/obj/item/weapon/reagent_containers/food/snacks/grown/proc/post_spawn_stuff(mob/harvester)
 	//Handle some post-spawn var stuff.
 	//Fill the object up with the appropriate reagents.
 	if(!isnull(plantname))

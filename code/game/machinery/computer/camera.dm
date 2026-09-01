@@ -32,8 +32,8 @@ var/list/obj/machinery/camera/cyborg_cams = list(
 		/datum/malfhack_ability/oneuse/overload_quiet
 	)
 
-/obj/machinery/computer/security/initialize()
-	..()
+/obj/machinery/computer/security/initialize(mapload)
+	. = ..()
 	tv_monitors += src
 	// Map name has to start and end with an A-Z character,
 	// and definitely NOT with a square bracket or even a number.
@@ -218,8 +218,8 @@ var/list/obj/machinery/camera/cyborg_cams = list(
 	pass_flags = PASSTABLE | PASSRAILING
 	light_color = null
 
-/obj/machinery/computer/security/telescreen/New()
-	..()
+/obj/machinery/computer/security/telescreen/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/machinery/computer/security/telescreen/examine(mob/user)
@@ -263,8 +263,8 @@ var/list/obj/machinery/camera/cyborg_cams = list(
 	density = TRUE
 	tgui_interface = "SpessTVCameraConsole"
 
-/obj/machinery/computer/security/telescreen/entertainment/spesstv/New()
-	..()
+/obj/machinery/computer/security/telescreen/entertainment/spesstv/initialize(mapload)
+	. = ..()
 	update_moody_light('icons/lighting/moody_lights.dmi', "overlay_crt")
 
 /obj/machinery/computer/security/telescreen/entertainment/spesstv/ui_act(action, list/params)
@@ -300,8 +300,8 @@ var/list/obj/machinery/camera/cyborg_cams = list(
 	icon_state = "entertainment"
 	circuit = /obj/item/weapon/circuitboard/security/spesstv
 
-/obj/machinery/computer/security/telescreen/entertainment/spesstv/flatscreen/New()
-	..()
+/obj/machinery/computer/security/telescreen/entertainment/spesstv/flatscreen/initialize(mapload)
+	. = ..()
 	overlays += "spesstv_overlay"
 	update_moody_light('icons/lighting/moody_lights.dmi', "overlay_telescreen")
 

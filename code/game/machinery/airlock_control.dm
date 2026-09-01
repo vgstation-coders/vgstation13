@@ -145,7 +145,8 @@
 		radio_connection = radio_controller.add_object(src, frequency, RADIO_AIRLOCK)
 
 
-/obj/machinery/door/airlock/initialize()
+/obj/machinery/door/airlock/initialize(mapload)
+	. = ..()
 	if (!radio_controller)
 		return
 	if(frequency)
@@ -153,12 +154,6 @@
 
 	update_icon()
 
-
-/obj/machinery/door/airlock/New()
-	..()
-
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
 
 /obj/machinery/airlock_sensor
 	icon = 'icons/obj/airlock_machines.dmi'
@@ -233,16 +228,9 @@
 	frequency = new_frequency
 	radio_connection = radio_controller.add_object(src, frequency, RADIO_AIRLOCK)
 
-/obj/machinery/airlock_sensor/initialize()
-	if (!radio_controller)
-		return
+/obj/machinery/airlock_sensor/initialize(mapload)
+	. = ..()
 	set_frequency(frequency)
-
-/obj/machinery/airlock_sensor/New()
-	..()
-
-	if (ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
 
 /obj/machinery/airlock_sensor/airlock_interior
 	command = "cycle_interior"
@@ -337,8 +325,8 @@
 	ghost_write = 0
 	machine_flags = MULTITOOL_MENU
 
-/obj/machinery/access_button/New(turf/loc, var/ndir, var/building=0)
-	..()
+/obj/machinery/access_button/initialize(mapload, var/ndir, var/building=0)
+	. = ..()
 
 	// offset 24 pixels in direction of dir
 	// this allows the APC to be embedded in a wall, yet still inside an area
@@ -354,6 +342,8 @@
 		//build=0
 		//stat |= MAINT
 		//src.update_icon()
+
+	set_frequency(frequency)
 	update_icon()
 
 
@@ -409,12 +399,6 @@
 	frequency = new_frequency
 	radio_connection = radio_controller.add_object(src, frequency, customfilter)
 
-
-/obj/machinery/access_button/initialize()
-	if (!radio_controller)
-		return
-	set_frequency(frequency)
-
 /obj/machinery/access_button/receive_signal(datum/signal/signal)
 	if(!signal || signal.encryption)
 		return
@@ -424,12 +408,6 @@
 	if("active" in signal.data)
 		master_active = signal.data["active"]
 		update_icon()
-
-/obj/machinery/access_button/New()
-	..()
-
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
 
 /obj/machinery/access_button/airlock_interior
 	frequency = 1449

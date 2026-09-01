@@ -71,9 +71,6 @@
 	// This is the placed to store data for the holomap.
 	var/list/image/holomap_data
 
-	// Map element which spawned this turf
-	var/datum/map_element/map_element
-
 	var/image/viewblock
 
 	var/volume_mult = 1 //how loud are things on this turf?
@@ -128,7 +125,7 @@
 		icon_state = "[base_icon_state][rand(min_icon_states,max_icon_states)]"
 
 /turf/initialize(mapload, ...)
-	..()
+	. = ..()
 
 	footstep_sound = sounds_floor
 	footstep_sound_barefoot = sounds_floor_barefoot
@@ -915,11 +912,6 @@ var/highest_player_entry = 0
 		change_area(old_area, A)
 		for(var/atom/AM in contents)
 			AM.change_area(old_area, A)
-
-/turf/spawned_by_map_element(datum/map_element/ME, list/objects)
-	.=..()
-
-	src.map_element = ME
 
 /turf/send_to_past(var/duration)
 	var/current_type = type

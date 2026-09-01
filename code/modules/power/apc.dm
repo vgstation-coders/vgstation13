@@ -145,7 +145,7 @@
 	return ..(loc, dir, 1)
 
 /obj/machinery/power/apc/New(loc, var/ndir, var/building=0)
-	..(loc)
+	..()
 
 	wires = new(src)
 	// offset 24 pixels in direction of dir
@@ -170,7 +170,6 @@
 		stat |= MAINT
 
 	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
 		update()
 
 /obj/machinery/power/apc/proc/init()
@@ -189,10 +188,9 @@
 	terminal = new/obj/machinery/power/terminal(src.loc)
 	terminal.dir = tdir
 	terminal.master = src
-	terminal.add_self_to_holomap()
 
-/obj/machinery/power/apc/initialize()
-	..()
+/obj/machinery/power/apc/initialize(mapload)
+	. = ..()
 	var/area/this_area = get_area(src)
 	if(this_area.areaapc || this_area.forbid_apc)
 		var/turf/T = get_turf(src)
@@ -205,7 +203,8 @@
 	this_area.set_apc(src)
 
 	update_icon()
-	add_self_to_holomap()
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/power/apc/examine(mob/user)
 	..()

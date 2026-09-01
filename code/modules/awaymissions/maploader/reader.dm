@@ -88,7 +88,7 @@ var/list/map_dimension_cache = list()
 		var/list/members_attributes = parsed_model[2]
 		var/area_index = members.len
 		var/area_path = members[area_index]
-		var/is_base_area_model = members.len == 2 && members[1] == world.turf && !members_attributes[1].len && !members_attributes[2].len
+		var/is_base_area_model = members.len == 2 && members[1] == world.turf && !length(members_attributes[1]) && !length(members_attributes[2])
 		if(is_base_area_model)
 			var/repeated_model_key = ""
 			for(var/i in 1 to 32)

@@ -145,7 +145,7 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 
 /obj/proc/add_self_to_holomap()
 	var/turf/T = loc
-	if(istype(T) && ticker && ticker.current_state != GAME_STATE_PLAYING)
+	if(istype(T))
 		T.add_holomap(src)
 
 /obj/Destroy()

@@ -255,7 +255,8 @@
 		initialize()
 
 
-/obj/structure/cult/altar/initialize()
+/obj/structure/cult/altar/initialize(mapload)
+	. = ..()
 	holomap_datum.initialize_holomap(get_turf(src), cursor_icon = "altar-here")
 
 	//mostly for mappers

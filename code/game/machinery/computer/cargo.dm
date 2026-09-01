@@ -140,12 +140,9 @@ For vending packs, see vending_packs.dm*/
 		/datum/malfhack_ability/oneuse/emag,
 	)
 
-/obj/machinery/computer/supplycomp/New()
-	..()
+/obj/machinery/computer/supplycomp/initialize(mapload)
+	. = ..()
 	SSsupply_shuttle.supply_consoles.Add(src)
-	reconnect_database()
-
-/obj/machinery/computer/supplycomp/initialize()
 	reconnect_database()
 
 /obj/machinery/computer/supplycomp/Destroy()
@@ -724,11 +721,8 @@ For vending packs, see vending_packs.dm*/
 		/datum/malfhack_ability/account_hijack,
 	)
 
-/obj/machinery/computer/ordercomp/New()
+/obj/machinery/computer/ordercomp/initialize(mapload)
 	. = ..()
-	reconnect_database()
-
-/obj/machinery/computer/ordercomp/initialize()
 	reconnect_database()
 
 /obj/machinery/computer/ordercomp/attack_hand(var/mob/user as mob)

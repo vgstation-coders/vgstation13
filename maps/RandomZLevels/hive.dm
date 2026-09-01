@@ -464,6 +464,12 @@
 	//Dimmer light
 	light_range = 3
 	light_power = 1
+	var/datum/map_element/away_mission/hive/hive
+
+/turf/unsimulated/wall/supermatter/no_spread/lake/initialize(mapload)
+	. = ..()
+	if(istype(global.map_element_being_loaded, /datum/map_element/away_mission/hive))
+		hive = global.map_element_being_loaded
 
 /turf/unsimulated/wall/supermatter/no_spread/lake/Bumped(atom/AM)
 	if(isliving(AM))
@@ -477,21 +483,18 @@
 
 	return ..()
 
-/turf/unsimulated/wall/supermatter/no_spread/lake/Consume(atom/A)
-	var/datum/map_element/away_mission/hive/hive
-	if(istype(map_element, /datum/map_element/away_mission/hive))
-		hive = map_element
 
+/turf/unsimulated/wall/supermatter/no_spread/lake/Consume(atom/A)
 	if(issilicon(A) || ishuman(A))
 		var/mob/living/L = A
 		if(L.ckey)
 			if(..())
-				hive.bluespace_deaths++
+				hive?.bluespace_deaths++
 			log_game("[key_name(L)] consumed by a supermatter lake [formatJumpTo(src)]")
 			return
 
 	else if(istype(A, /mob/living/simple_animal/hostile/hive_alien))
-		hive.bluespace_alien_kills++
+		hive?.bluespace_alien_kills++
 
 	return ..()
 

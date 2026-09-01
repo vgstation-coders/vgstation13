@@ -89,20 +89,14 @@
 	frequency = new_frequency
 	radio_connection = radio_controller.add_object(src, frequency, RADIO_ATMOSIA)
 
-/obj/machinery/air_sensor/initialize()
-	if (!radio_controller)
-		return
-	set_frequency(frequency)
-
-/obj/machinery/air_sensor/New(loc, freq, id)
-	..()
+/obj/machinery/air_sensor/initialize(mapload, freq, id)
+	. = ..()
 
 	if (freq != null)
 		frequency = freq
 	if (id != null)
 		id_tag = id
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
+	set_frequency(frequency)
 
 /obj/machinery/computer/general_air_control
 	icon = 'icons/obj/computer.dmi'
@@ -231,7 +225,8 @@ font-weight:bold;
 	frequency = new_frequency
 	radio_connection = radio_controller.add_object(src, frequency, RADIO_ATMOSIA)
 
-/obj/machinery/computer/general_air_control/initialize()
+/obj/machinery/computer/general_air_control/initialize(mapload)
+	. = ..()
 	set_frequency(frequency)
 
 /obj/machinery/computer/general_air_control/multitool_menu(var/mob/user, var/obj/item/device/multitool/P)

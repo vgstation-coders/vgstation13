@@ -31,9 +31,10 @@
 /obj/machinery/disposal/supports_holomap()
 	return TRUE
 
-/obj/machinery/disposal/initialize()
-	..()
-	add_self_to_holomap()
+/obj/machinery/disposal/initialize(mapload)
+	. = ..()
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/disposal/no_deconstruct
 	deconstructable = FALSE
@@ -797,9 +798,10 @@
 /obj/structure/disposalpipe/supports_holomap()
 	return TRUE
 
-/obj/structure/disposalpipe/initialize()
-	..()
-	add_self_to_holomap()
+/obj/structure/disposalpipe/initialize(mapload)
+	. = ..()
+	if(mapload)
+		add_self_to_holomap()
 
 // new pipe, set the icon_state as on map
 /obj/structure/disposalpipe/New()
@@ -1659,9 +1661,10 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 /obj/structure/disposaloutlet/supports_holomap()
 	return TRUE
 
-/obj/structure/disposaloutlet/initialize()
-	..()
-	add_self_to_holomap()
+/obj/structure/disposaloutlet/initialize(mapload)
+	. = ..()
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/structure/disposaloutlet/no_deconstruct
 	deconstructable = FALSE

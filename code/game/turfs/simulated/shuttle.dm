@@ -75,7 +75,8 @@
 	opacity = 1
 	is_on_mesons = TRUE
 
-/obj/structure/shuttle/diag_wall/initialize()
+/obj/structure/shuttle/diag_wall/initialize(mapload)
+	. = ..()
 	var/turf/T = get_turf(src)
 	if(T)
 		if(!T.dynamic_lighting)
@@ -84,11 +85,6 @@
 		if(SSlighting && SSlighting.initialized && !T.lighting_overlay)
 			new /atom/movable/lighting_overlay(T, TRUE)
 		update_weather_overlays(T)
-
-/obj/structure/shuttle/diag_wall/New()
-	..()
-	if(world.has_round_started())
-		initialize()
 
 /obj/structure/shuttle/diag_wall/Destroy()
 	var/turf/T = get_turf(src)

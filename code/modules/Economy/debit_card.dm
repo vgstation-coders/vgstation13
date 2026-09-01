@@ -99,7 +99,8 @@
 	if(desired_department)
 		set_department_account(desired_department)
 
-/obj/item/weapon/card/debit/preferred/department/initialize()
+/obj/item/weapon/card/debit/preferred/department/initialize(mapload)
+	. = ..()
 	if(department)
 		set_department_account(department)
 

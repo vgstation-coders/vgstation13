@@ -974,10 +974,6 @@ its easier to just keep the beam vertical.
 /atom/proc/animationBolt(var/mob/firer)
 	return
 
-//Called when loaded by the map loader
-/atom/proc/spawned_by_map_element(datum/map_element/ME, list/objects)
-	return
-
 /atom/proc/toggle_timeless()
 	flags ^= TIMELESS
 	return flags & TIMELESS
@@ -1010,13 +1006,12 @@ its easier to just keep the beam vertical.
 
 	. = ..()
 
-/atom/initialize(mapload, ...)
+	
+/atom/proc/initialize(mapload, ...)
+	//SHOULD_NOT_SLEEP(TRUE)
+	SHOULD_CALL_PARENT(TRUE)
 	if(initialized)
-		// Already initialized. This is a safety net while the codebase is still being converted to
-		// initialize(mapload): explicit initialize() calls on atoms (old-style New() hooks, map element
-		// loading, etc.) can fire after the atom was already initialized by SSatoms. The leaf override's
-		// body still runs; only the base setup below is skipped.
-		return INITIALIZE_HINT_NORMAL
+		stack_trace("[src] ([type]) called initialize() but has already been initialized!")
 	initialized = TRUE
 
 	// Incase any lighting vars are on in the typepath we turn the light on in initialize().

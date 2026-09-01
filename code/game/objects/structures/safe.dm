@@ -28,13 +28,11 @@ FLOOR SAFES
 		list("Rotate Counter-Clockwise", "radial_decrement"),
 		)
 
-/obj/structure/safe/New()
-	..()
-	initialize()
-
-/obj/structure/safe/initialize()
+/obj/structure/safe/initialize(mapload)
+	. = ..()
 	randomize_tumblers()
-	store()
+	if(mapload)
+		store()
 
 /obj/structure/safe/proc/randomize_tumblers()//avoiding values too close to 0 or 72 to prevent uncrackable safes
 	tumbler_1_open = rand(0, 71)

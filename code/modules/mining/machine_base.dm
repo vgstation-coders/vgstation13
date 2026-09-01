@@ -13,20 +13,22 @@
 	var/list/allowed_types = list(/obj/item/stack/sheet) //What does this machine accept?
 	var/max_moved = INFINITY
 	var/frequency = FREQ_DISPOSAL //Same as conveyors
+	var/datum/radio_frequency/radio_connection
 
-/obj/machinery/mineral/New()
+/obj/machinery/mineral/initialize(mapload)
 	. = ..()
 	mover = new
-	if(ticker)
-		initialize()
+	if(frequency)
+		set_frequency(frequency)
+
+/obj/machinery/mineral/proc/set_frequency(var/new_frequency)
+	radio_controller.remove_object(src, frequency)
+	frequency = new_frequency
+	radio_connection = radio_controller.add_object(src, frequency)
 
 /obj/machinery/mineral/Destroy()
 	QDEL_NULL(mover)
 	. = ..()
-
-/obj/machinery/mineral/stacking_machine/initialize()
-	if(frequency)
-		set_frequency(frequency)
 
 /obj/machinery/mineral/process() //Basic proc for filtering types to act on, otherwise rejects on out_dir
 	var/turf/in_T = get_step(src, in_dir)

@@ -53,19 +53,17 @@ var/list/camera_names=list()
 	damage_armor = CAMERA_MIN_WEAPON_DAMAGE
 	damage_resist = 0
 
-/obj/machinery/camera/New()
-	..()
-	update_icon()
-
 /obj/machinery/camera/flawless
 	failure_chance = 0
 
-/obj/machinery/camera/initialize()
-	..()
-	if(failure_chance)
-		failure_chance = clamp(failure_chance-(last_crewscore/1000),0,CAMERA_MAX_FAIL_CHANCE) // 25% at highest, 0% at lowest
-	if(prob(failure_chance))
-		deactivate()
+/obj/machinery/camera/initialize(mapload)
+	. = ..()
+	if(mapload)
+		if(failure_chance)
+			failure_chance = clamp(failure_chance-(last_crewscore/1000),0,CAMERA_MAX_FAIL_CHANCE) // 25% at highest, 0% at lowest
+		if(prob(failure_chance))
+			deactivate()
+	update_icon()
 
 /obj/machinery/camera/update_icon()
 	var/EMPd = stat & EMPED

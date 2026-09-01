@@ -15,7 +15,8 @@
 	can_border_transition = 1
 	var/static/list/parallax_appearances
 
-/turf/space/initialize(mapload, ...)
+/turf/space/initialize(mapload)
+	SHOULD_CALL_PARENT(FALSE)
 	if(loc)
 		var/area/A = loc
 		A.area_turfs += src
@@ -31,9 +32,8 @@
 			parallax_appearances += appearance
 			overlays.Cut()
 	appearance = parallax_appearances[rand(1,26)]
-
-/turf/space/spawned_by_map_element(var/datum/map_element/ME, var/list/objects)
-	initialize()
+	initialized = TRUE
+	return INITIALIZE_HINT_NORMAL
 
 /turf/space/attack_paw(mob/user as mob)
 	return src.attack_hand(user)
@@ -192,8 +192,10 @@
 /turf/space/void/New()
 	return
 
-/turf/space/void/initialize()
-	return
+/turf/space/void/initialize(mapload)
+	SHOULD_CALL_PARENT(FALSE)
+	initialized = TRUE
+	return INITIALIZE_HINT_NORMAL
 
 /turf/space/has_gravity()
 	return 0

@@ -336,7 +336,8 @@
 		var/datum/radio_frequency/radio_connection
 		var/damage_multiplier = 1 // Multiplier for power consumption when shields are damaged
 
-/obj/machinery/shieldwallgen/New()
+/obj/machinery/shieldwallgen/initialize(mapload)
+	. = ..()
 	shields = list(
 		"[NORTH]" = list(),
 		"[SOUTH]" = list(),
@@ -351,7 +352,8 @@
 	)
 	power_connection = new(src)
 	power_connection.monitoring_enabled = TRUE
-	..()
+	if(frequency)
+		set_frequency(frequency)
 
 /obj/machinery/shieldwallgen/Destroy()
 	cleanup()
@@ -367,12 +369,6 @@
 	frequency = new_frequency
 	if(frequency)
 		radio_connection = radio_controller.add_object(src, frequency, RADIO_AIRLOCK)
-
-/obj/machinery/shieldwallgen/initialize()
-	if(!radio_controller)
-		return
-	if(frequency)
-		set_frequency(frequency)
 
 /obj/machinery/shieldwallgen/free_access
 	req_access = null

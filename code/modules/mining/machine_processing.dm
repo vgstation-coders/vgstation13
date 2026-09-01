@@ -19,13 +19,8 @@
 
 	var/obj/item/weapon/card/id/id //Ref to the inserted ID card (for claiming points via the smelter).
 
-/obj/machinery/computer/smelting/New()
+/obj/machinery/computer/smelting/initialize(mapload)
 	. = ..()
-
-	if(ticker && ticker.current_state == 3)
-		initialize()
-
-/obj/machinery/computer/smelting/initialize()
 	set_frequency(frequency)
 
 /obj/machinery/computer/smelting/proc/set_frequency(new_frequency)
@@ -296,8 +291,6 @@
 	allowed_types = list(/obj/item/stack/ore) //Does nothing for now, functions are a mess in this
 	max_moved = 100
 
-	var/datum/radio_frequency/radio_connection
-
 	var/datum/materials/ore
 	var/list/recipes[0]
 	var/on = 0 //0 = off, 1 =... oh you know!
@@ -330,7 +323,7 @@
 	idle_power_usage = initial(idle_power_usage) - (i * (initial(idle_power_usage) / 4))
 	active_power_usage = initial(active_power_usage) - (i * (initial(active_power_usage) / 4))
 
-/obj/machinery/mineral/processing_unit/New()
+/obj/machinery/mineral/processing_unit/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -348,11 +341,9 @@
 	for(var/recipe in typesof(/datum/smelting_recipe) - /datum/smelting_recipe)
 		recipes += new recipe()
 
-	if(ticker && ticker.current_state == 3)
-		broadcast_status()
-
-/obj/machinery/mineral/processing_unit/initialize()
 	set_frequency(frequency)
+
+	broadcast_status()
 
 /obj/machinery/mineral/processing_unit/proc/broadcast_status()
 	var/list/data[5]
@@ -385,12 +376,6 @@
 	signal.data += data
 
 	radio_connection.post_signal(src, signal)
-
-/obj/machinery/mineral/processing_unit/proc/set_frequency(new_frequency)
-	radio_controller.remove_object(src, frequency)
-	frequency = new_frequency
-	if(frequency)
-		radio_connection = radio_controller.add_object(src, frequency)
 
 //seperate proc so the recycling machine can override it.
 /obj/machinery/mineral/processing_unit/proc/grab_ores()

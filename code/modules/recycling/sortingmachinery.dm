@@ -28,12 +28,8 @@ var/list/tagger_locations = list()
 	. = ..()
 	update_icon()
 
-/obj/item/device/destTagger/New()
+/obj/item/device/destTagger/initialize(mapload)
 	. = ..()
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/item/device/destTagger/initialize()
 	if(!tagger_locations.len)
 		setup_tagger_locations()
 	destinations = tagger_locations.Copy()
@@ -517,7 +513,7 @@ var/list/tagger_locations = list()
 	var/list/sorting[0]
 	var/unwrapped = 0 //Whatever unwrapped packages should be picked from the line.
 
-/obj/machinery/sorting_machine/destination/New()
+/obj/machinery/sorting_machine/destination/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -529,10 +525,6 @@ var/list/tagger_locations = list()
 	)
 	RefreshParts()
 
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/machinery/sorting_machine/destination/initialize()
 	if(!tagger_locations.len)
 		setup_tagger_locations()
 	destinations = tagger_locations.Copy()
@@ -913,12 +905,8 @@ var/list/tagger_locations = list()
 		/obj/structure/stackopacks
 		)
 
-/obj/machinery/autoprocessor/wrapping/New()
+/obj/machinery/autoprocessor/wrapping/initialize(mapload)
 	. = ..()
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/machinery/autoprocessor/wrapping/initialize()
 	if(!tagger_locations.len)
 		setup_tagger_locations()
 	destinations = tagger_locations.Copy()

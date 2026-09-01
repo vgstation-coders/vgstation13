@@ -230,11 +230,12 @@ var/list/clothing_prices = list()	//gets filled on initialize()
 
 	var/datum/map_element/vault/supermarket/map_element
 
-/area/vault/supermarket/spawned_by_map_element(datum/map_element/ME)
-	if(istype(ME, /datum/map_element/vault/supermarket))
-		map_element = ME
+/area/vault/supermarket/initialize(mapload)
+	. = ..()
+	if(!mapload || !istype(global.map_element_being_loaded, /datum/map_element/vault/supermarket))
+		stack_trace("Spessmart area is not spawned by a Spessmart map element")
 
-	..()
+	map_element = global.map_element_being_loaded
 
 /area/vault/supermarket/entrance
 	name = "Spessmart Entrance"

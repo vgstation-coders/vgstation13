@@ -94,9 +94,11 @@ By design, d1 is the smallest direction and d2 is the highest
 	for (var/i in 1 to oldload.len)
 		oldload[i] = 0
 
-/obj/structure/cable/initialize()
-	..()
-	add_self_to_holomap()
+/obj/structure/cable/initialize(mapload)
+	. = ..()
+	rebuild_from()
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/structure/cable/Destroy()			// called when a cable is deleted
 	if(powernet)
@@ -545,14 +547,6 @@ By design, d1 is the smallest direction and d2 is the highest
 
 		if(PN.is_empty()) // can happen with machines made nodeless when smoothing cables
 			qdel(PN) //powernets do not get qdelled
-
-/obj/structure/cable/spawned_by_map_element(datum/map_element/ME, list/objects)
-	.=..()
-
-	if(powernet)
-		return
-
-	rebuild_from()
 
 /obj/structure/cable/proc/hasDir(var/dir)
 	return (d1 == dir || d2 == dir)

@@ -7,12 +7,17 @@
 	var/obj/structure/bed/chair/vehicle/paired_to = null
 	var/vin = null
 
-/obj/item/key/initialize()
-	if(vin)
-		for(var/obj/structure/bed/chair/vehicle/V in vehicle_list)
-			if(V.vin == vin)
-				paired_to = V
-				V.mykey = src
+/obj/item/key/initialize(mapload)
+	. = ..()
+	pair()
+
+/obj/item/key/proc/pair()
+	if(!vin)
+		return
+	for(var/obj/structure/bed/chair/vehicle/V in vehicle_list)
+		if(V.vin == vin)
+			paired_to = V
+			V.mykey = src
 
 /obj/item/key/dropped(mob/user)
 	..()

@@ -265,9 +265,10 @@ var/global/list/obj/machinery/light/alllights = list()
 	icon_state = "floor-empty"
 	spawn_with_bulb = null
 
-/obj/machinery/light/initialize()
-	..()
-	add_self_to_holomap()
+/obj/machinery/light/initialize(mapload)
+	. = ..()
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/light/Destroy()
 	seton(0)

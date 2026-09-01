@@ -54,13 +54,8 @@
 
 //This disk will link to station's arrivals when spawned
 
-/obj/item/weapon/disk/shuttle_coords/New()
-	..()
-
-	if(ticker)
-		initialize()
-
-/obj/item/weapon/disk/shuttle_coords/initialize()
+/obj/item/weapon/disk/shuttle_coords/initialize(mapload)
+	. = ..()
 	if(ispath(destination))
 		spawn()
 			destination = locate(destination) in all_docking_ports
@@ -114,12 +109,8 @@
 	var/obj/docking_port/destination/destination
 	var/allowed_shuttle
 
-/obj/item/weapon/card/shuttle_pass/New()
-	..()
-	if(ticker)
-		initialize()
-
-/obj/item/weapon/card/shuttle_pass/initialize()
+/obj/item/weapon/card/shuttle_pass/initialize(mapload)
+	. = ..()
 	if(ispath(destination))
 		spawn()
 			destination = locate(destination) in all_docking_ports

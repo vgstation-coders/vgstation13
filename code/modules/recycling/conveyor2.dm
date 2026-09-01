@@ -38,10 +38,13 @@
 
 // Auto conveyour is always on unless unpowered
 
-/obj/machinery/conveyor/auto/New(loc, newdir)
-	..(loc, newdir)
+/obj/machinery/conveyor/initialize(mapload, newdir)
+	. = ..()
 	operating = 1
 	setmove()
+	if(frequency)
+		set_frequency(frequency)
+	update()
 
 /obj/machinery/conveyor/auto/update()
 	if(stat & BROKEN)
@@ -55,11 +58,6 @@
 	else
 		operating = 1
 	icon_state = "conveyor[operating]"
-
-/obj/machinery/conveyor/initialize()
-	if(frequency)
-		set_frequency(frequency)
-	update()
 
 /obj/machinery/conveyor/proc/set_frequency(var/new_frequency)
 	radio_controller.remove_object(src, frequency)
@@ -477,8 +475,8 @@
 				return
 	update()
 
-/obj/machinery/conveyor_switch/New()
-	..()
+/obj/machinery/conveyor_switch/initialize(mapload)
+	. = ..()
 	if(!id_tag)
 		for(var/obj/machinery/conveyor/conveyor in orange(src,1))
 			if(conveyor && conveyor.id_tag)
@@ -487,13 +485,8 @@
 				break
 	if(!id_tag) //still no go
 		id_tag = "[rand(9999)]"
-		set_frequency(frequency) //I tried just assigning the ID tag during initialize(), but that didn't work somehow, probably because it makes TOO MUCH SENSE
 	update()
-	spawn(5)		// allow map load
-		updateConfig()
-
-/obj/machinery/conveyor_switch/proc/updateConfig()
-	//initialize()
+	set_frequency(frequency)
 
 // update the icon depending on the position
 
@@ -504,11 +497,6 @@
 		icon_state = "switch-fwd"
 	else
 		icon_state = "switch-off"
-
-/obj/machinery/conveyor_switch/initialize()
-	if(frequency)
-		set_frequency(frequency)
-	update()
 
 /obj/machinery/conveyor_switch/proc/set_frequency(var/new_frequency)
 	radio_controller.remove_object(src, frequency)
@@ -594,7 +582,6 @@
 		return
 	if("setconvdir" in href_list)
 		convdir = text2num(href_list["setconvdir"])
-		updateConfig()
 		return MT_UPDATE
 
 /obj/machinery/conveyor_switch/npc_tamper_act(mob/living/L)

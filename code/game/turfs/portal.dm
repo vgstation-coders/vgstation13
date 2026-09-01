@@ -18,8 +18,8 @@
 		return
 	mover.Move(target_turf)
 
-/turf/portal/initialize()
-	..()
+/turf/portal/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /turf/portal/map_element_rotate(angle)

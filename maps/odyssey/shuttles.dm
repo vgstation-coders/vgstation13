@@ -770,11 +770,13 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	..()
 	update_icon()
 
-/turf/space/breach/initialize()
+/turf/space/breach/initialize(mapload)
 	if(loc)
 		var/area/A = loc
 		A.area_turfs += src
 	update_icon()
+	initialized = TRUE
+	return INITIALIZE_HINT_NORMAL
 
 /turf/space/breach/update_icon()
 	var/dira = "ns"

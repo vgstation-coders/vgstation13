@@ -129,8 +129,11 @@
 
 	level = LEVEL_BELOW_FLOOR
 
-/obj/machinery/atmospherics/pipe/simple/New()
-	..()
+/obj/machinery/atmospherics/pipe/simple/initialize(mapload)
+	. = ..()
+	if(mapload)
+		add_self_to_holomap()
+
 	update_dir()
 
 /obj/machinery/atmospherics/pipe/simple/update_dir()
@@ -341,8 +344,6 @@
 	if(!suppress_icon_check)
 		update_icon()
 
-	add_self_to_holomap()
-
 /obj/machinery/atmospherics/pipe/simple/disconnect(obj/machinery/atmospherics/reference)
 	if(reference == node1)
 		if(istype(node1, /obj/machinery/atmospherics/pipe) && !isnull(parent))
@@ -478,13 +479,15 @@
 	return 1
 
 
-/obj/machinery/atmospherics/pipe/manifold/New()
+/obj/machinery/atmospherics/pipe/manifold/initialize(mapload)
+	. = ..()
 	icon_state = "manifold"
 	update_dir()
 	centre_overlay = manifold_centre
 	centre_overlay.color = color
 	overlays += centre_overlay
-	..()
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/atmospherics/pipe/manifold/update_dir()
 	switch(dir)
@@ -612,8 +615,6 @@
 	if(!skip_icon_update)
 		update_icon()
 
-	add_self_to_holomap()
-
 /obj/machinery/atmospherics/pipe/manifold/scrubbers
 	name = "\improper Scrubbers pipe"
 	color = PIPE_COLOR_RED
@@ -729,12 +730,14 @@
 		node4.build_network()
 	return 1
 
-/obj/machinery/atmospherics/pipe/manifold4w/New()
+/obj/machinery/atmospherics/pipe/manifold4w/initialize(mapload)
+	. = ..()
 	icon_state = "manifold4w"
-	..()
 	centre_overlay = manifold4w_centre
 	centre_overlay.color = color
 	overlays += centre_overlay
+	if(mapload)
+		add_self_to_holomap()
 
 
 /obj/machinery/atmospherics/pipe/manifold4w/get_node(node_id)
@@ -853,15 +856,12 @@
 		qdel(src)
 
 /obj/machinery/atmospherics/pipe/manifold4w/atmos_init(var/skip_update_icon=0)
-
 	findAllConnections(initialize_directions)
 
 	var/turf/T = src.loc			// hide if turf is not intact
 	hide(T.intact)
 	if(!skip_update_icon)
 		update_icon()
-
-	add_self_to_holomap()
 
 /obj/machinery/atmospherics/pipe/manifold4w/scrubbers
 	name = "\improper Scrubbers pipe"
@@ -964,7 +964,8 @@
 	var/obj/machinery/atmospherics/other_node = null
 	var/static/image/centre_image = image(icon = 'icons/obj/atmospherics/pipe_manifold.dmi', icon_state = "layer_center")
 
-/obj/machinery/atmospherics/pipe/layer_manifold/New()
+/obj/machinery/atmospherics/pipe/layer_manifold/initialize(mapload)
+	. = ..()
 	for(var/pipelayer = PIPING_LAYER_MIN; pipelayer <= PIPING_LAYER_MAX; pipelayer += PIPING_LAYER_INCREMENT)
 		layer_nodes.Add(null)
 	update_dir()
@@ -972,7 +973,8 @@
 	centre_overlay.color = color
 	overlays += centre_overlay
 	icon_state = ""
-	..()
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/atmospherics/pipe/layer_manifold/update_dir()
 	..()
@@ -1091,8 +1093,6 @@
 	if(!skip_update_icon)
 		update_icon()
 
-	add_self_to_holomap()
-
 /obj/machinery/atmospherics/pipe/layer_manifold/findAllConnections(var/connect_dirs)
 	for(var/direction in cardinal)
 		if(connect_dirs & direction)
@@ -1180,9 +1180,11 @@
 	var/obj/machinery/atmospherics/layer_node = null
 	var/obj/machinery/atmospherics/mid_node = null
 
-/obj/machinery/atmospherics/pipe/layer_adapter/New()
-	..()
+/obj/machinery/atmospherics/pipe/layer_adapter/initialize(mapload)
+	. = ..()
 	update_dir()
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/atmospherics/pipe/layer_adapter/update_dir()
 	switch(dir)
@@ -1275,8 +1277,6 @@
 	hide(T.intact)
 	if(!skip_update_icon)
 		update_icon()
-
-	add_self_to_holomap()
 
 /obj/machinery/atmospherics/pipe/layer_adapter/findAllConnections(var/connect_dirs)
 	for(var/direction in cardinal)

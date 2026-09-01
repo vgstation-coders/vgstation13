@@ -141,10 +141,6 @@ var/datum/subsystem/mapping/SSmapping
 	return ..("[stage_name] [progress]% | Tp:[turfs_processed]")
 
 /datum/subsystem/mapping/Initialize(timeofday)
-	// The main map is loaded at runtime from its .dmm file rather than being compiled into the .dmb.
-	// This must happen before anything else in this subsystem (vaults, vlevels, etc.) and before
-	// SSatoms initializes the mapped atoms (SS_INIT_ATOMS < SS_INIT_MAP), so load ordering matches
-	// the old compiled-map behavior.
 	map.load_main_map()
 
 	var/watch

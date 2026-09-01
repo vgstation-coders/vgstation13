@@ -14,7 +14,7 @@
 	var/delay = 10
 	req_access = list(access_rd) //Only the R&D can change server settings.
 
-/obj/machinery/r_n_d/server/New()
+/obj/machinery/r_n_d/server/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -27,19 +27,7 @@
 	icon_state_open = icon_state // needs to be here to override what's done in the parent's New()
 
 	RefreshParts()
-	src.initialize(); //Agouri
 
-/obj/machinery/r_n_d/server/Destroy()
-	griefProtection()
-	..()
-
-/obj/machinery/r_n_d/server/RefreshParts()
-	var/tot_rating = 0
-	for(var/obj/item/weapon/stock_parts/SP in src)
-		tot_rating += SP.rating
-	heat_gen /= max(1, tot_rating)
-
-/obj/machinery/r_n_d/server/initialize()
 	if(!files)
 		files = new /datum/research(src)
 	var/list/temp_list
@@ -53,6 +41,16 @@
 		temp_list = splittext(id_with_download_string, ";")
 		for(var/N in temp_list)
 			id_with_download += text2num(N)
+
+/obj/machinery/r_n_d/server/Destroy()
+	griefProtection()
+	..()
+
+/obj/machinery/r_n_d/server/RefreshParts()
+	var/tot_rating = 0
+	for(var/obj/item/weapon/stock_parts/SP in src)
+		tot_rating += SP.rating
+	heat_gen /= max(1, tot_rating)
 
 /obj/machinery/r_n_d/server/process()
 	var/datum/gas_mixture/environment = loc.return_air()

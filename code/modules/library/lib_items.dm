@@ -32,13 +32,6 @@
 								/obj/item/dictionary)
 	var/list/starting_books
 
-/obj/structure/bookcase/New()
-	. = ..()
-	if(starting_books?.len)
-		for(var/type in starting_books)
-			new type(src)
-		update_icon()
-
 /obj/structure/bookcase/cultify()
 	return
 
@@ -46,7 +39,12 @@
 	..()
 	to_chat(user, "<span class='info'>It contains [english_list(contents)].</span>")
 
-/obj/structure/bookcase/initialize()
+/obj/structure/bookcase/initialize(mapload)
+	. = ..()
+	if(starting_books?.len)
+		for(var/type in starting_books)
+			new type(src)
+
 	for(var/obj/item/I in loc)
 		if(is_type_in_list(I, valid_types))
 			I.forceMove(src)

@@ -147,7 +147,8 @@ var/global/list/alert_overlays_global = list()
 				A.all_doors |= src
 				areas_added |= A
 
-/obj/machinery/door/firedoor/initialize()
+/obj/machinery/door/firedoor/initialize(mapload)
+	. = ..()
 	if (twin) // Already paired with something
 		return
 	for (var/i = 1 to 3) // Try to find a firelock up to 3 tiles ahead
@@ -649,8 +650,8 @@ var/global/list/alert_overlays_global = list()
 	flow_flags = ON_BORDER
 	pass_flags_self = PASSDOOR|PASSGLASS
 
-/obj/machinery/door/firedoor/border_only/New()
-	..()
+/obj/machinery/door/firedoor/border_only/initialize(mapload)
+	. = ..()
 	setup_border_dummy()
 
 /obj/machinery/door/firedoor/border_only/Cross(atom/movable/mover, turf/target, height=1.5, air_group = 0)

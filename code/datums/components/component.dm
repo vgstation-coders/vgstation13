@@ -11,6 +11,9 @@
 
 	_join_parent(parent)
 
+/datum/component/proc/initialize(...)
+	return FALSE
+
 /datum/component/Destroy()
 	if(parent)
 		_remove_from_parent()

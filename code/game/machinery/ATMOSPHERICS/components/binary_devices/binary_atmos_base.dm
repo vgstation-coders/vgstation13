@@ -22,14 +22,16 @@
 /obj/machinery/atmospherics/binary/investigation_log(var/subject, var/message)
 	activity_log += ..()
 
-/obj/machinery/atmospherics/binary/New()
-	..()
+/obj/machinery/atmospherics/binary/initialize(mapload)
+	. = ..()
 	update_dir()
 	air1 = new
 	air2 = new
 	update_icon()
 	air1.volume = 200
 	air2.volume = 200
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/atmospherics/binary/update_dir()
 	switch(dir)
@@ -172,7 +174,6 @@
 	node2 = findConnecting(dir)
 
 	update_icon()
-	add_self_to_holomap()
 
 /obj/machinery/atmospherics/binary/build_network()
 	if(!network1 && node1)

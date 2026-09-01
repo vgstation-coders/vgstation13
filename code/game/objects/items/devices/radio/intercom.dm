@@ -18,12 +18,9 @@
 
 /obj/item/device/radio/intercom/universe/GhostsAlwaysHear()
 	return TRUE
-/obj/item/device/radio/intercom/initialize()
-	..()
-	add_self_to_holomap()
 
-/obj/item/device/radio/intercom/New(turf/loc, var/ndir = 0, var/building = 3)
-	..()
+/obj/item/device/radio/intercom/initialize(mapload, turf/loc, var/ndir = 0, var/building = 3)
+	. = ..()
 	buildstage = building
 	if(buildstage)
 		processing_objects.Add(src)
@@ -34,6 +31,9 @@
 		b_stat=1
 		on = 0
 	update_icon()
+
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/item/device/radio/intercom/Destroy()
 	processing_objects.Remove(src)

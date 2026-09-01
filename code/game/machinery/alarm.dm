@@ -394,7 +394,8 @@ var/global/list/air_alarms = list()
 	first_run()
 	update_icon()
 
-	add_self_to_holomap()
+	if(mapload)
+		add_self_to_holomap()
 	set_frequency(frequency)
 	if (!master_is_operating())
 		elect_master()
@@ -1325,9 +1326,10 @@ FIRE ALARM
 /obj/machinery/firealarm/supports_holomap()
 	return TRUE
 
-/obj/machinery/firealarm/initialize()
-	..()
-	add_self_to_holomap()
+/obj/machinery/firealarm/initialize(mapload)
+	. = ..()
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/firealarm/update_icon()
 	overlays.len = 0

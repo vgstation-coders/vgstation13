@@ -77,17 +77,9 @@ var/global/msg_id = 0
 	PDAs += src
 	if(default_cartridge)
 		cartridge = new default_cartridge(src)
-		// PDA being given out to people during the cuck cube
-		if(ticker && ticker.current_state >= GAME_STATE_SETTING_UP)
-			cartridge.initialize()
 	pen = new /obj/item/weapon/pen(src)
 	MM = text2num(time2text(world.timeofday, "MM")) 	// get the current month
 	DD = text2num(time2text(world.timeofday, "DD")) 	// get the day
-
-/obj/item/device/pda/initialize()
-	. = ..()
-	if (cartridge)
-		cartridge.initialize()
 
 /obj/item/device/pda/update_icon()
 	underlays.Cut()

@@ -750,7 +750,8 @@ var/list/one_way_windows
 
 // Used on Packed ; smartglassified roundstart
 // TODO: Remove this snowflake stuff.
-/obj/structure/window/reinforced/plasma/interogation_room/initialize()
+/obj/structure/window/reinforced/plasma/interogation_room/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = "InterogationRoomIDTag"
 
@@ -807,7 +808,8 @@ var/list/one_way_windows
 	var/id_tag
 	var/frequency = 1449
 
-/obj/structure/window/smart/initialize()
+/obj/structure/window/smart/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency
@@ -816,7 +818,8 @@ var/list/one_way_windows
 	var/id_tag
 	var/frequency = 1449
 
-/obj/structure/window/full/smart/initialize()
+/obj/structure/window/full/smart/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency
@@ -825,7 +828,8 @@ var/list/one_way_windows
 	var/id_tag
 	var/frequency = 1449
 
-/obj/structure/window/reinforced/smart/initialize()
+/obj/structure/window/reinforced/smart/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency
@@ -834,7 +838,8 @@ var/list/one_way_windows
 	var/id_tag
 	var/frequency = 1449
 
-/obj/structure/window/full/reinforced/smart/initialize()
+/obj/structure/window/full/reinforced/smart/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency
@@ -843,7 +848,8 @@ var/list/one_way_windows
 	var/id_tag
 	var/frequency = 1449
 
-/obj/structure/window/plasma/smart/initialize()
+/obj/structure/window/plasma/smart/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency
@@ -852,7 +858,8 @@ var/list/one_way_windows
 	var/id_tag
 	var/frequency = 1449
 
-/obj/structure/window/full/plasma/smart/initialize()
+/obj/structure/window/full/plasma/smart/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency
@@ -861,7 +868,8 @@ var/list/one_way_windows
 	var/id_tag
 	var/frequency = 1449
 
-/obj/structure/window/reinforced/plasma/smart/initialize()
+/obj/structure/window/reinforced/plasma/smart/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency
@@ -870,7 +878,8 @@ var/list/one_way_windows
 	var/id_tag
 	var/frequency = 1449
 
-/obj/structure/window/full/reinforced/plasma/smart/initialize()
+/obj/structure/window/full/reinforced/plasma/smart/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency
