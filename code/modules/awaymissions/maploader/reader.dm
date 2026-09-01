@@ -1,100 +1,252 @@
 ///////////////////////////////////////////////////////////////
 //SS13 Optimized Map loader
 //////////////////////////////////////////////////////////////
+// DMM and TGM share a parser, but have separate loading and model-cache paths.
+// TGM stores one column per grid set; standard DMM stores rows of keys in each
+// grid set. Parsed maps and their model caches are reused by subsequent loads.
+#define MAP_DMM "dmm"
+#define MAP_TGM "tgm"
 
-/**
- * Returns a list with two numbers. First number is the map's width. Second number is the map's height.
- */
-var/list/map_dimension_cache = list()
+#define MAP_MINX 1
+#define MAP_MINY 2
+#define MAP_MINZ 3
+#define MAP_MAXX 4
+#define MAP_MAXY 5
+#define MAP_MAXZ 6
 
-/dmm_suite/get_map_dimensions(var/dmm_file as file, var/batch_yields = FALSE)
-	var/quote = ascii2text(34)
-	var/tfile = file2text(dmm_file)
-	var/hash = md5(tfile)
+/// Cached parses of .dmm files, keyed by file.
+var/global/list/cached_parsed_maps = list()
 
-	if(map_dimension_cache.Find(hash))
-		return map_dimension_cache[hash]
+/datum/grid_set
+	var/xcrd
+	var/ycrd
+	var/zcrd
+	var/list/gridLines
 
-	var/tfile_len = length(tfile)
-	var/lpos = 1 // the models definition index
-	var/work_since_yield = 0
+/datum/parsed_map
+	var/original_path
+	var/map_format = MAP_DMM
+	/// The length of a key in this file. The DMM specification promises this is static.
+	var/key_len = 0
+	/// The longest standard-DMM row encountered.
+	var/line_len = 0
+	/// Maps model keys to their unparsed definitions.
+	var/list/grid_models = list()
+	/// Maps model keys to list(members, member_attributes).
+	var/list/model_cache
+	var/list/gridSets = list()
+	/// Unoffset bounds. Null on parse failure.
+	var/list/parsed_bounds
+	var/list/bounds
 
-	var/quote_index = findtext(tfile, quote)
-	//the length of the model key (e.g "aa" or "aba")
-	var/key_len = length(copytext(tfile, quote_index, findtext(tfile, quote, quote_index + 1, 0))) - 1
-	if(!key_len)
-		key_len = 1
+	var/static/regex/dmm_regex = new(@'"([a-zA-Z]+)" = (?:\(\n|\()((?:.|\n)*?)\)\n(?!\t)|\((\d+),(\d+),(\d+)\) = \{"([a-zA-Z\n]*)"\}', "g")
+	var/static/regex/matches_tgm = new(@'^"[A-z]*"[\s]*=[\s]*\([\s]*\n', "m")
+	var/static/regex/model_path = new(@'(\/[^\{]*?(?:\{.*?\})?)(?:,|$)', "g")
 
-	//proceed line by line to find the map layout
-	//Another way to do this would be to search for this string: (1,1,1) = {" , but if some joker varedited that into the map it would break bigly
-	for(lpos=1; lpos<tfile_len; lpos=findtext(tfile,"\n",lpos,0)+1)
-		var/tline = copytext(tfile,lpos,findtext(tfile,"\n",lpos,0))
-		if(tline == "")//we reached the map "layout"
-			break
-		if(batch_yields && ++work_since_yield >= 500)
-			CHECK_TICK
-			work_since_yield = 0
+/datum/parsed_map/New(var/tfile)
+	if(isfile(tfile))
+		original_path = "[tfile]"
+		tfile = file2text(tfile)
+	else if(isnull(tfile))
+		return
 
-	var/zpos = findtext(tfile, "\n(1,1,", lpos, 0)
-	var/list/xy_grids = list()
-	for(var/xpos=zpos; xpos != findtext(tfile,"\n(1,1,",zpos+1,0); xpos = findtext(tfile,"\n(",xpos+1,0))
-		var/i = 1
-		for(var/ypos=findtext(tfile,quote+"\n",xpos,0)+2; ypos != findtext(tfile,"\n"+quote,xpos,0)+1; ypos = findtext(tfile,"\n",ypos+1,0)+1)
-			if(i > xy_grids.len)
-				xy_grids += copytext(tfile,ypos,findtext(tfile,"\n",ypos,0))
+	bounds = list(INFINITY, INFINITY, INFINITY, -INFINITY, -INFINITY, -INFINITY)
+	map_format = findtext(tfile, matches_tgm) ? MAP_TGM : MAP_DMM
+
+	var/list/local_bounds = bounds
+	var/list/local_grid_models = grid_models
+	var/local_key_len = key_len
+	var/local_line_len = line_len
+	var/stored_index = 1
+	var/list/regex_output
+
+	while(dmm_regex.Find(tfile, stored_index))
+		stored_index = dmm_regex.next
+		regex_output = dmm_regex.group
+
+		if(regex_output[1])
+			var/model_key = regex_output[1]
+			if(local_grid_models[model_key])
+				continue
+			if(local_key_len != length(model_key))
+				if(!local_key_len)
+					local_key_len = length(model_key)
+				else
+					CRASH("Inconsistent key length in DMM")
+			local_grid_models[model_key] = regex_output[2]
+
+		else if(regex_output[3])
+			if(!local_key_len)
+				CRASH("Coords before model definition in DMM")
+
+			var/datum/grid_set/grid_set = new
+			grid_set.xcrd = text2num(regex_output[3])
+			grid_set.ycrd = text2num(regex_output[4])
+			grid_set.zcrd = text2num(regex_output[5])
+
+			var/list/grid_lines = splittext(regex_output[6], "\n")
+			var/leading_blanks = 0
+			while(leading_blanks < length(grid_lines) && grid_lines[++leading_blanks] == "")
+			if(leading_blanks > 1)
+				grid_lines.Cut(1, leading_blanks)
+			if(length(grid_lines) && grid_lines[length(grid_lines)] == "")
+				grid_lines.Cut(length(grid_lines))
+			if(!length(grid_lines))
+				continue
+
+			grid_set.gridLines = grid_lines
+			gridSets += grid_set
+
+			local_bounds[MAP_MINX] = min(local_bounds[MAP_MINX], grid_set.xcrd)
+			local_bounds[MAP_MINY] = min(local_bounds[MAP_MINY], grid_set.ycrd)
+			local_bounds[MAP_MINZ] = min(local_bounds[MAP_MINZ], grid_set.zcrd)
+			local_bounds[MAP_MAXY] = max(local_bounds[MAP_MAXY], grid_set.ycrd + length(grid_lines) - 1)
+			local_bounds[MAP_MAXZ] = max(local_bounds[MAP_MAXZ], grid_set.zcrd)
+
+			if(map_format == MAP_TGM)
+				local_bounds[MAP_MAXX] = max(local_bounds[MAP_MAXX], grid_set.xcrd)
 			else
-				xy_grids[i] += copytext(tfile,ypos,findtext(tfile,"\n",ypos,0))
-			if(batch_yields && ++work_since_yield >= 10)
-				CHECK_TICK
-				work_since_yield = 0
-			i++
+				var/grid_line_len = 0
+				for(var/grid_line in grid_lines)
+					grid_line_len = max(grid_line_len, length(grid_line))
+				local_line_len = max(local_line_len, grid_line_len)
+				local_bounds[MAP_MAXX] = max(local_bounds[MAP_MAXX], grid_set.xcrd + grid_line_len / local_key_len - 1)
+		CHECK_TICK
 
-	var/return_list = list((length(xy_grids[1]) / key_len), xy_grids.len) //Width and height
-	map_dimension_cache[hash] = return_list
+	if(local_bounds[MAP_MINX] == INFINITY)
+		bounds = null
+		parsed_bounds = null
+	else
+		parsed_bounds = bounds.Copy()
 
-	return return_list
+	key_len = local_key_len
+	line_len = local_line_len
+	if(bounds)
+		build_cache()
 
-/dmm_suite/proc/parse_grid_model(var/model as text)
-	var/list/members = list()
-	var/list/members_attributes = list()
-	var/old_position = 1
-	var/dpos
+/datum/parsed_map/proc/build_cache()
+	if(model_cache)
+		return model_cache
+	if(map_format == MAP_TGM)
+		return tgm_build_cache()
+	return dmm_build_cache()
 
-	do
-		dpos = find_next_delimiter_position(model, old_position, ",", "{", "}")
-		var/full_def = copytext(model, old_position, dpos)
-		var/variables_start = findtext(full_def, "{")
-		members += text2path(copytext(full_def, 1, variables_start))
-		old_position = dpos + 1
-
-		var/list/fields = list()
-		if(variables_start)
-			fields = readlist(copytext(full_def, variables_start + 1, length(full_def)), ";")
-			for(var/field in fields)
-				if(istext(fields[field]))
-					fields[field] = format_text(fields[field])
-		members_attributes += list(fields)
-	while(dpos)
-
-	return list(members, members_attributes)
-
-/dmm_suite/proc/preload_map_areas(var/list/grid_models, var/list/parsed_grid_models, var/list/base_area_models, var/list/repeated_base_models, var/batch_yields = FALSE)
-	var/models_since_yield = 0
-	empty_model_key = null
+/// TGM permits us to parse one meaningful statement per line.
+/datum/parsed_map/proc/tgm_build_cache()
+	model_cache = list()
 	for(var/model_key in grid_models)
-		var/list/parsed_model = parse_grid_model(grid_models[model_key])
-		parsed_grid_models[model_key] = parsed_model
+		var/list/members = list()
+		var/list/members_attributes = list()
+		var/list/current_attributes
+		var/editing = FALSE
+
+		var/list/model_lines = splittext(grid_models[model_key], "\n")
+		for(var/model_line in model_lines)
+			var/line = trim(model_line)
+			if(!length(line))
+				continue
+
+			if(editing)
+				if(copytext(line, 1, 2) == "}")
+					editing = FALSE
+					continue
+
+				if(copytext(line, length(line), 0) == ";")
+					line = copytext(line, 1, length(line))
+				var/equal_position = findtext(line, "=")
+				if(!equal_position)
+					continue
+				var/attribute_name = trim(copytext(line, 1, equal_position))
+				var/attribute_value = parse_constant(trim(copytext(line, equal_position + 1)))
+				if(istext(attribute_value))
+					attribute_value = format_text(attribute_value)
+				current_attributes[attribute_name] = attribute_value
+				continue
+
+			var/last_character = copytext(line, length(line), 0)
+			var/path_text = line
+			if(last_character == "{")
+				path_text = copytext(line, 1, length(line))
+				current_attributes = list()
+				editing = TRUE
+			else if(last_character == ",")
+				path_text = copytext(line, 1, length(line))
+				current_attributes = list()
+			else
+				current_attributes = list()
+
+			var/atom_path = text2path(path_text)
+			if(!ispath(atom_path, /atom))
+				WARNING("Invalid atom path [path_text] in map model [model_key].")
+				continue
+			members += atom_path
+			members_attributes += list(current_attributes)
+			CHECK_TICK
+
+		model_cache[model_key] = list(members, members_attributes)
+	return model_cache
+
+/// Standard DMM models are compact and may contain several paths on one line.
+/datum/parsed_map/proc/dmm_build_cache()
+	model_cache = list()
+	for(var/model_key in grid_models)
+		var/list/members = list()
+		var/list/members_attributes = list()
+		var/model = grid_models[model_key]
+		var/model_index = 1
+
+		while(model_path.Find(model, model_index))
+			var/member_string = model_path.group[1]
+			model_index = model_path.next
+			var/variables_start = findtext(member_string, "{")
+			var/path_text = trim(copytext(member_string, 1, variables_start))
+			var/atom_path = text2path(path_text)
+			if(!ispath(atom_path, /atom))
+				WARNING("Invalid atom path [path_text] in map model [model_key].")
+				continue
+
+			var/list/fields = list()
+			if(variables_start)
+				fields = readlist(copytext(member_string, variables_start + 1, length(member_string)), ";")
+				for(var/field in fields)
+					if(istext(fields[field]))
+						fields[field] = format_text(fields[field])
+
+			members += atom_path
+			members_attributes += list(fields)
+			CHECK_TICK
+
+		model_cache[model_key] = list(members, members_attributes)
+	return model_cache
+
+/proc/get_parsed_map(var/dmm_file as file)
+	if(!(dmm_file in cached_parsed_maps))
+		cached_parsed_maps[dmm_file] = new /datum/parsed_map(dmm_file)
+	return cached_parsed_maps[dmm_file]
+
+/** Returns list(width, height). */
+/dmm_suite/get_map_dimensions(var/dmm_file as file)
+	var/datum/parsed_map/parsed = get_parsed_map(dmm_file)
+	if(!parsed || !parsed.bounds)
+		return list(0, 0)
+	return list(
+		parsed.bounds[MAP_MAXX] - parsed.bounds[MAP_MINX] + 1,
+		parsed.bounds[MAP_MAXY] - parsed.bounds[MAP_MINY] + 1,
+	)
+
+/dmm_suite/proc/preload_map_areas(var/list/model_cache, var/list/base_area_models)
+	empty_model_key = null
+	for(var/model_key in model_cache)
+		var/list/parsed_model = model_cache[model_key]
 		var/list/members = parsed_model[1]
 		var/list/members_attributes = parsed_model[2]
+		if(!members.len)
+			continue
+
 		var/area_index = members.len
 		var/area_path = members[area_index]
 		var/is_base_area_model = members.len == 2 && members[1] == world.turf && !length(members_attributes[1]) && !length(members_attributes[2])
-		if(is_base_area_model)
-			var/repeated_model_key = ""
-			for(var/i in 1 to 32)
-				repeated_model_key += model_key
-			repeated_base_models[model_key] = list(repeated_model_key, copytext(repeated_model_key, 1, length(model_key) * 4 + 1))
-		if(!empty_model_key && is_base_area_model && members[2] == world.area)
+		if(!empty_model_key && is_base_area_model && area_path == world.area)
 			empty_model_key = model_key
 
 		var/area/resolved_area = loaded_areas[area_path]
@@ -108,347 +260,274 @@ var/list/map_dimension_cache = list()
 				areas |= resolved_area
 			loaded_areas[area_path] = resolved_area
 
-		if(base_area_models && is_base_area_model && isarea(resolved_area) && !isspace(resolved_area))
+		if(is_base_area_model && isarea(resolved_area) && !isspace(resolved_area))
 			if(!resolved_area.alert_holder)
 				resolved_area.alert_holder = new(null)
 				resolved_area.alert_holder.parent_area = resolved_area
 			base_area_models[model_key] = resolved_area
-
-		if(batch_yields && ++models_since_yield >= 500)
-			CHECK_TICK
-			models_since_yield = 0
-
+		CHECK_TICK
 
 /**
- * Construct the model map and control the loading process
- *
- * WORKING :
- *
- * 1) Makes an associative mapping of model_keys with model
- *		e.g aa = /turf/unsimulated/wall{icon_state = "rock"}
- * 2) Read the map line by line, parsing the result (using parse_grid)
- *
- * RETURNS :
- *
- * A list of all atoms created
- *
+ * Loads a map while preserving dmm_suite's rotation, overwrite, clipping and
+ * spawned-atom collection API. Coordinates in clip arguments are map-relative.
  */
 /dmm_suite/load_map(var/dmm_file as file, var/z_offset as num, var/x_offset as num, var/y_offset as num, var/datum/map_element/map_element as null, var/rotate as num, var/overwrite as num, var/clipmin_x as num, var/clipmax_x as num, var/clipmin_y as num, var/clipmax_y as num, var/clipmin_z as num, var/clipmax_z as num, var/collect_atoms = TRUE)
+	clipmin_x = max(clipmin_x, 1)
+	clipmin_y = max(clipmin_y, 1)
+	clipmin_z = max(clipmin_z, 1)
+	rotate = ((round(rotate / 90) * 90) % 360 + 360) % 360
+	if(!z_offset)
+		z_offset = world.maxz + 1
 
-	clipmin_x = max(clipmin_x,1)
-	clipmin_y = max(clipmin_y,1)
-	clipmin_z = max(clipmin_z,1)
+	var/datum/parsed_map/parsed = get_parsed_map(dmm_file)
+	if(!parsed || !parsed.bounds)
+		CRASH("Map file [dmm_file] failed to parse.")
 
-	if((rotate % 90) != 0) //If not divisible by 90, make it
-		rotate += (rotate % 90)
+	var/map_width = parsed.bounds[MAP_MAXX] - parsed.bounds[MAP_MINX] + 1
+	var/map_height = parsed.bounds[MAP_MAXY] - parsed.bounds[MAP_MINY] + 1
+	var/map_depth = parsed.bounds[MAP_MAXZ] - parsed.bounds[MAP_MINZ] + 1
+	clipmax_x = min(clipmax_x, map_width)
+	clipmax_y = min(clipmax_y, map_height)
+	clipmax_z = min(clipmax_z, map_depth)
+	if(clipmin_x > clipmax_x || clipmin_y > clipmax_y || clipmin_z > clipmax_z)
+		return list()
 
-	if(!z_offset)//what z_level we are creating the map on
-		z_offset = world.maxz+1
+	var/rotated_width = (rotate == 90 || rotate == 270) ? map_height : map_width
+	var/rotated_height = (rotate == 90 || rotate == 270) ? map_width : map_height
+	var/x_check = x_offset + rotated_width
+	var/y_check = y_offset + rotated_height
+	if((world.maxx < x_check || world.maxy < y_check) && !map.can_enlarge)
+		WARNING("Cancelled load of [map_element] due to map bounds.")
+		return list()
 
-	//If this is true, the lag is reduced at the cost of slower loading speed, and tiny atmos leaks during loading
-	var/remove_lag
-	if(map_element?.load_at_once)
-		remove_lag = FALSE
-	else if(ticker && ticker.current_state > GAME_STATE_PREGAME)
-		//Lag doesn't matter before the game
+	var/first_target_z = z_offset + clipmin_z - 1
+	var/target_max_z = z_offset + clipmax_z - 1
+	while(world.maxz < target_max_z)
+		world.maxz++
+		map.addZLevel(new /datum/zLevel/away, world.maxz)
+
+	if(world.maxx < x_check)
+		var/old_max_x = world.maxx + 1
+		world.maxx = x_check
+		if(get_base_turf(first_target_z) != /turf/space)
+			WARNING("Base turf in map enlargement is not /turf/space. New base turf = [get_base_turf(first_target_z)]")
+			for(var/turf/new_x_turf in block(locate(old_max_x, 1, first_target_z), locate(world.maxx, world.maxy, first_target_z)))
+				new_x_turf.ChangeTurf(get_base_turf(first_target_z))
+		WARNING("Loading [map_element] enlarged the map. New max x = [world.maxx]")
+	if(world.maxy < y_check)
+		var/old_max_y = world.maxy + 1
+		world.maxy = y_check
+		if(get_base_turf(first_target_z) != /turf/space)
+			WARNING("Base turf in map enlargement is not /turf/space. New base turf = [get_base_turf(first_target_z)]")
+			for(var/turf/new_y_turf in block(locate(1, old_max_y, first_target_z), locate(world.maxx, world.maxy, first_target_z)))
+				new_y_turf.ChangeTurf(get_base_turf(first_target_z))
+		WARNING("Loading [map_element] enlarged the map. New max y = [world.maxy]")
+
+	if(map_element)
+		map_element.width = map_width
+		map_element.height = map_height
+		if(!map_element.location)
+			map_element.location = locate(x_offset + 1, y_offset + 1, z_offset)
+
+	var/remove_lag = FALSE
+	if(!map_element?.load_at_once && ticker && ticker.current_state > GAME_STATE_PREGAME)
 		remove_lag = TRUE
 
-	var/list/spawned_atoms = list()
-
-	var/quote = ascii2text(34)
-	var/tfile = file2text(dmm_file)//the map file we're creating
-	var/tfile_len = length(tfile)
-	var/lpos = 1 // the models definition index
-
-	///////////////////////////////////////////////////////////////////////////////////////
-	//first let's map model keys (e.g "aa") to their contents (e.g /turf/space{variables})
-	///////////////////////////////////////////////////////////////////////////////////////
-	var/list/grid_models = list()
-	var/list/parsed_grid_models = list()
 	var/list/base_area_models = list()
-	var/list/repeated_base_models = list()
-	var/quote_index = findtext(tfile, quote)
-	//the length of the model key (e.g "aa" or "aba")
-	var/key_len = length(copytext(tfile, quote_index, findtext(tfile, quote, quote_index + 1, 0))) - 1
-	if(!key_len)
-		key_len = 1
+	preload_map_areas(parsed.model_cache, base_area_models)
 
-	var/model_contents = ""
-	var/model_key = ""
-	var/model_lines_since_yield = 0
-	//proceed line by line
-	for(lpos=1; lpos<tfile_len; lpos=findtext(tfile,"\n",lpos,0)+1)
-		var/tline = copytext(tfile,lpos,findtext(tfile,"\n",lpos,0))
-		if(copytext(tline,1,3) == "//")//ignore comments
+	if(parsed.map_format == MAP_TGM)
+		return load_tgm(parsed, z_offset, x_offset, y_offset, rotate, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z, collect_atoms, remove_lag, base_area_models)
+	return load_dmm(parsed, z_offset, x_offset, y_offset, rotate, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z, collect_atoms, remove_lag, base_area_models)
+
+/// Loads TGM directly by columns instead of rebuilding complete rows.
+/dmm_suite/proc/load_tgm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models)
+	var/list/spawned_atoms = list()
+	var/map_width = parsed.bounds[MAP_MAXX] - parsed.bounds[MAP_MINX] + 1
+	var/map_height = parsed.bounds[MAP_MAXY] - parsed.bounds[MAP_MINY] + 1
+	var/work_since_yield = 0
+
+	for(var/datum/grid_set/grid_set in parsed.gridSets)
+		var/relative_x = grid_set.xcrd - parsed.bounds[MAP_MINX] + 1
+		var/relative_z = grid_set.zcrd - parsed.bounds[MAP_MINZ] + 1
+		if(relative_x < clipmin_x || relative_x > clipmax_x || relative_z < clipmin_z || relative_z > clipmax_z)
 			continue
-		if(tline == "")//we reached the map "layout"
-			if(model_key != "")
-				grid_models[model_key] = model_contents
-			break
-		if(copytext(tline,1,2) == quote)
-			if(model_key != "")
-				grid_models[model_key] = model_contents
-			model_key = copytext(tline,2,2+key_len)
-			model_contents = ""
-		var/model_line = replacetext(tline,"\"[model_key]\" = (","")
-		model_line = replacetext(model_line,")","")
-		model_line = replacetext(model_line,"\t","")
-		model_contents += model_line
-		if(remove_lag)
-			CHECK_TICK
-		else if(collect_atoms)
-			sleep(-1)
-		else if(++model_lines_since_yield >= 500)
-			CHECK_TICK
-			model_lines_since_yield = 0
 
-	preload_map_areas(grid_models, parsed_grid_models, base_area_models, repeated_base_models, !collect_atoms)
+		var/line_count = length(grid_set.gridLines)
+		var/line_index = 1
+		while(line_index <= line_count)
+			var/relative_y = grid_set.ycrd + line_count - line_index - parsed.bounds[MAP_MINY] + 1
+			if(relative_y < clipmin_y || relative_y > clipmax_y)
+				line_index++
+				continue
 
-	///////////////////////////////////////////////////////////////////////////////////////
-	//now let's fill the map with turf and objects using the constructed model map
-	///////////////////////////////////////////////////////////////////////////////////////
+			var/model_key = grid_set.gridLines[line_index]
+			var/list/parsed_model = parsed.model_cache[model_key]
+			if(!parsed_model)
+				CRASH("Undefined model key in TGM: [model_key]")
 
-	//position of the currently processed square
-	var/zcrd=-1
-	var/ycrd=x_offset
-	var/xcrd=y_offset
-	var/ycrd_rotate=x_offset
-	var/xcrd_rotate=y_offset
-	var/ycrd_flip=x_offset
-	var/xcrd_flip=y_offset
-	var/ycrd_flip_rotate=y_offset
-	var/xcrd_flip_rotate=x_offset
-	var/rows_since_yield = 0
-	var/startup_tiles_loaded = 0
-	var/startup_total_tiles = collect_atoms ? 0 : world.maxx * world.maxy * max(map.zLevels.len, 1)
-	var/startup_next_progress = 10
-
-	for(var/zpos=findtext(tfile,"\n(1,1,",lpos,0);zpos!=0;zpos=findtext(tfile,"\n(1,1,",zpos+1,0))	//in case there's several maps to load
-		zcrd++
-		if((zcrd+1) < clipmin_z)
-			continue
-		if((zcrd+1) > clipmax_z)
-			break
-		if(zcrd+z_offset > world.maxz)
-			world.maxz = zcrd+z_offset
-			map.addZLevel(new /datum/zLevel/away, world.maxz) //create a new z_level if needed
-
-		var/list/xy_grids = list()
-		var/next_zpos = findtext(tfile, "\n(1,1,", zpos + 1, 0)
-		for(var/xpos = zpos; xpos != next_zpos; xpos = findtext(tfile, "\n(", xpos + 1, 0))
-			var/i = 1
-			var/grid_end = findtext(tfile, "\n" + quote, xpos, 0) + 1
-			for(var/ypos = findtext(tfile, quote + "\n", xpos, 0) + 2; ypos != grid_end)
-				var/line_end = findtext(tfile, "\n", ypos, 0)
-				var/list/row_parts
-				if(i > xy_grids.len)
-					row_parts = list()
-					xy_grids += list(row_parts)
-				else
-					row_parts = xy_grids[i]
-				row_parts += copytext(tfile, ypos, line_end)
-				i++
-				ypos = line_end + 1
-
-		for(var/i in 1 to xy_grids.len)
-			xy_grids[i] = jointext(xy_grids[i], "")
-
-		//if exceeding the world max x or y, increase it
-		var/x_depth = length(xy_grids[1])
-		var/map_height = xy_grids.len
-		var/map_width = x_depth / key_len //To get the map's width, divide the length of the line by the length of the key
-
-		clipmax_x = min(clipmax_x,map_width)
-		clipmax_y = min(clipmax_y,map_height)
-
-		var/x_check = rotate == 0 || rotate == 180 ? map_width + x_offset : max(map_width, map_height) + x_offset
-		var/y_check = rotate == 0 || rotate == 180 ? map_height + y_offset : map_width + y_offset
-		if(world.maxx < x_check)
-			var/old_max_x = world.maxx + 1
-			if(!map.can_enlarge)
-				WARNING("Cancelled load of [map_element] due to map bounds.")
-				return list()
-			world.maxx = x_check
-			if(get_base_turf(zcrd+z_offset) != /turf/space)
-				WARNING("Base turf in map enlargement is not /turf/space. New base turf = [get_base_turf(zcrd+z_offset)]")
-				for(var/turf/T in block(locate(old_max_x,1,zcrd+z_offset),locate(world.maxx,world.maxy,zcrd+z_offset)))
-					T.ChangeTurf(get_base_turf(zcrd+z_offset))
-			WARNING("Loading [map_element] enlarged the map. New max x = [world.maxx]")
-
-		if(world.maxy < y_check)
-			var/old_max_y = world.maxy + 1
-			if(!map.can_enlarge)
-				WARNING("Cancelled load of [map_element] due to map bounds.")
-				return list()
-			world.maxy = y_check
-			if(get_base_turf(zcrd+z_offset) != /turf/space)
-				WARNING("Base turf in map enlargement is not /turf/space. New base turf = [get_base_turf(zcrd+z_offset)]")
-				for(var/turf/T in block(locate(1,old_max_y,zcrd+z_offset),locate(world.maxx,world.maxy,zcrd+z_offset)))
-					T.ChangeTurf(get_base_turf(zcrd+z_offset))
-			WARNING("Loading [map_element] enlarged the map. New max y = [world.maxy]")
-
-		//then proceed it line by line, starting from top
-		ycrd = (y_offset + map_height + 1) - (map_height - clipmax_y)
-		ycrd_rotate = (x_offset + map_width + 1) - (map_height - clipmax_y)
-		ycrd_flip = y_offset + (map_height - clipmax_y)
-		ycrd_flip_rotate = x_offset + (map_height - clipmax_y)
-
-		var/grid_line
-		for(var/i in (map_height - (clipmax_y - 1)) to (map_height - (clipmin_y - 1)))
-			grid_line = xy_grids[i]
-			ycrd--
-			ycrd_rotate--
-			ycrd_flip++
-			ycrd_flip_rotate++
-			//fill the current square using the model map
-			xcrd=x_offset + (clipmin_x - 1)
-			xcrd_rotate=y_offset + (clipmin_x - 1)
-			xcrd_flip=x_offset + map_width + (clipmin_x)
-			xcrd_flip_rotate=y_offset + map_width + (clipmin_x)
-			var/area/bulk_area
-			var/bulk_area_start_x
-
-			for(var/mpos=1+(key_len*(clipmin_x-1));mpos<=x_depth-((map_width-clipmax_x)*key_len);mpos+=key_len)
-				xcrd++
-				xcrd_rotate++
-				xcrd_flip--
-				xcrd_flip_rotate--
-				var/current_xcrd = xcrd
-				var/parse_key = copytext(grid_line,mpos,mpos+key_len)
-				if(!collect_atoms && !overwrite && rotate == 0)
-					var/list/repeated_model_keys = repeated_base_models[parse_key]
-					if(repeated_model_keys)
-						var/repeated_model_key = repeated_model_keys[1]
-						var/short_repeated_model_key = repeated_model_keys[2]
-						var/repeated_model_length = length(repeated_model_key)
-						var/short_repeated_model_length = length(short_repeated_model_key)
-						var/run_position = mpos
-						var/run_tiles = 0
-						var/row_end = x_depth - ((map_width - clipmax_x) * key_len) + key_len
-						while(run_position + repeated_model_length <= row_end && findtext(grid_line, repeated_model_key, run_position, run_position + repeated_model_length) == run_position)
-							run_tiles += 32
-							run_position += repeated_model_length
-						while(run_position + short_repeated_model_length <= row_end && findtext(grid_line, short_repeated_model_key, run_position, run_position + short_repeated_model_length) == run_position)
-							run_tiles += 4
-							run_position += short_repeated_model_length
-						while(run_position + key_len <= row_end && findtext(grid_line, parse_key, run_position, run_position + key_len) == run_position)
-							run_tiles++
-							run_position += key_len
-
-						if(run_tiles > 1)
-							var/extra_run_tiles = run_tiles - 1
-							mpos += extra_run_tiles * key_len
-							xcrd += extra_run_tiles
-							xcrd_rotate += extra_run_tiles
-							xcrd_flip -= extra_run_tiles
-							xcrd_flip_rotate -= extra_run_tiles
-
-					var/area/simple_area = base_area_models[parse_key]
-					if(simple_area)
-						if(simple_area != bulk_area)
-							if(bulk_area)
-								bulk_area.load_runtime_map_block(bulk_area_start_x, current_xcrd - 1, ycrd, zcrd + z_offset)
-							bulk_area = simple_area
-							bulk_area_start_x = current_xcrd
-						continue
-					if(bulk_area)
-						bulk_area.load_runtime_map_block(bulk_area_start_x, current_xcrd - 1, ycrd, zcrd + z_offset)
-						bulk_area = null
-				if(!collect_atoms && parse_key == empty_model_key)
+			// Startup loading can assign a vertical run of unchanged default turfs to one area at once.
+			if(!collect_atoms && !overwrite && rotate == 0)
+				var/area/base_area = base_area_models[model_key]
+				if(base_area)
+					var/run_end = line_index
+					while(run_end < line_count && grid_set.gridLines[run_end + 1] == model_key)
+						var/next_relative_y = grid_set.ycrd + line_count - (run_end + 1) - parsed.bounds[MAP_MINY] + 1
+						if(next_relative_y < clipmin_y || next_relative_y > clipmax_y)
+							break
+						run_end++
+					var/run_low_y = grid_set.ycrd + line_count - run_end - parsed.bounds[MAP_MINY] + 1
+					base_area.contents.Add(block(
+						locate(x_offset + relative_x, y_offset + run_low_y, z_offset + relative_z - 1),
+						locate(x_offset + relative_x, y_offset + relative_y, z_offset + relative_z - 1),
+					))
+					work_since_yield += run_end - line_index + 1
+					line_index = run_end + 1
+					if(work_since_yield >= 500)
+						CHECK_TICK
+						work_since_yield = 0
 					continue
-				switch(rotate)
-					if(0)
-						var/list/new_atoms = parse_grid(grid_models[parse_key],parsed_grid_models[parse_key],xcrd,ycrd,zcrd+z_offset,rotate,overwrite,collect_atoms)
-						if(collect_atoms)
-							spawned_atoms |= new_atoms
-					if(90)
-						var/list/new_atoms = parse_grid(grid_models[parse_key],parsed_grid_models[parse_key],ycrd_rotate,xcrd_flip_rotate,zcrd+z_offset,rotate,overwrite,collect_atoms)
-						if(collect_atoms)
-							spawned_atoms |= new_atoms
-					if(180)
-						var/list/new_atoms = parse_grid(grid_models[parse_key],parsed_grid_models[parse_key],xcrd_flip,ycrd_flip,zcrd+z_offset,rotate,overwrite,collect_atoms)
-						if(collect_atoms)
-							spawned_atoms |= new_atoms
-					if(270)
-						var/list/new_atoms = parse_grid(grid_models[parse_key],parsed_grid_models[parse_key],ycrd_flip_rotate,xcrd_rotate,zcrd+z_offset,rotate,overwrite,collect_atoms)
-						if(collect_atoms)
-							spawned_atoms |= new_atoms
-				if (remove_lag)
-					CHECK_TICK
-			if(bulk_area)
-				bulk_area.load_runtime_map_block(bulk_area_start_x, xcrd, ycrd, zcrd + z_offset)
-			if(map_element)
-				map_element.width = xcrd - x_offset
+				if(model_key == empty_model_key)
+					line_index++
+					if(++work_since_yield >= 500)
+						CHECK_TICK
+						work_since_yield = 0
+					continue
 
-			if(startup_total_tiles)
-				startup_tiles_loaded += clipmax_x - clipmin_x + 1
-				if(startup_tiles_loaded * 100 / startup_total_tiles >= startup_next_progress)
-					log_startup_progress("Runtime map load [startup_next_progress]% complete.")
-					log_debug("Runtime map load [startup_next_progress]% complete.")
-					startup_next_progress += 10
+			var/target_x
+			var/target_y
+			switch(rotate)
+				if(0)
+					target_x = x_offset + relative_x
+					target_y = y_offset + relative_y
+				if(90)
+					target_x = x_offset + relative_y
+					target_y = y_offset + map_width - relative_x + 1
+				if(180)
+					target_x = x_offset + map_width - relative_x + 1
+					target_y = y_offset + map_height - relative_y + 1
+				if(270)
+					target_x = x_offset + map_height - relative_y + 1
+					target_y = y_offset + relative_x
 
+			var/list/new_atoms = parse_grid(parsed_model, target_x, target_y, z_offset + relative_z - 1, rotate, overwrite, collect_atoms)
+			if(collect_atoms)
+				spawned_atoms |= new_atoms
+			line_index++
 			if(remove_lag)
 				CHECK_TICK
-			else if(collect_atoms)
-				sleep(-1)
-			else if(++rows_since_yield >= 10)
+			else if(!collect_atoms && ++work_since_yield >= 100)
 				CHECK_TICK
-				rows_since_yield = 0
+				work_since_yield = 0
 
-		if(map_element)
-			map_element.height = map_height
-
-			if(!map_element.location)
-				//Set location to the lower left corner, if it hasn't already been set
-				map_element.location = locate(x_offset + 1, y_offset + 1, z_offset)
-
-		//reached End Of File
-		if(findtext(tfile,quote+"}",zpos,0)+2==tfile_len)
-			break
-		sleep(-1)
-
+		if(collect_atoms && !remove_lag)
+			sleep(-1)
 	return spawned_atoms
 
-/**
- * Fill a given tile with its area/turf/objects/mobs
- * Variable model is one full map line (e.g /turf/unsimulated/wall{icon_state = "rock"},/area/mine/explored)
- *
- * WORKING :
- *
- * 1) Read the model string, member by member (delimiter is ',')
- *
- * 2) Get the path of the atom and store it into a list
- *
- * 3) a) Check if the member has variables (text within '{' and '}')
- *
- * 3) b) Construct an associative list with found variables, if any (the atom index in members is the same as its variables in members_attributes)
- *
- * 4) Instanciates the atom with its variables
- *
- * RETURNS :
- *
- * A list with all spawned atoms
- *
- */
-/dmm_suite/proc/parse_grid(var/model as text,var/list/parsed_model,var/xcrd as num,var/ycrd as num,var/zcrd as num,var/rotate as num,var/overwrite as num,var/collect_atoms = TRUE)
-	/*Method parse_grid()
-	- Accepts a parsed model and instantiates it at the supplied coordinates.
-	*/
+/// Loads standard DMM grid sets using each block's embedded coordinates.
+/dmm_suite/proc/load_dmm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models)
+	var/list/spawned_atoms = list()
+	var/map_width = parsed.bounds[MAP_MAXX] - parsed.bounds[MAP_MINX] + 1
+	var/map_height = parsed.bounds[MAP_MAXY] - parsed.bounds[MAP_MINY] + 1
+	var/key_len = parsed.key_len
+	var/work_since_yield = 0
 
+	for(var/datum/grid_set/grid_set in parsed.gridSets)
+		var/relative_z = grid_set.zcrd - parsed.bounds[MAP_MINZ] + 1
+		if(relative_z < clipmin_z || relative_z > clipmax_z)
+			continue
+
+		var/line_count = length(grid_set.gridLines)
+		for(var/line_index in 1 to line_count)
+			var/relative_y = grid_set.ycrd + line_count - line_index - parsed.bounds[MAP_MINY] + 1
+			if(relative_y < clipmin_y || relative_y > clipmax_y)
+				continue
+
+			var/grid_line = grid_set.gridLines[line_index]
+			var/tile_count = length(grid_line) / key_len
+			var/tile_index = 1
+			while(tile_index <= tile_count)
+				var/relative_x = grid_set.xcrd + tile_index - 1 - parsed.bounds[MAP_MINX] + 1
+				if(relative_x < clipmin_x || relative_x > clipmax_x)
+					tile_index++
+					continue
+
+				var/model_position = 1 + (tile_index - 1) * key_len
+				var/model_key = copytext(grid_line, model_position, model_position + key_len)
+				var/list/parsed_model = parsed.model_cache[model_key]
+				if(!parsed_model)
+					CRASH("Undefined model key in DMM: [model_key]")
+
+				// Standard DMM rows make horizontal base-area runs cheap to assign in bulk.
+				if(!collect_atoms && !overwrite && rotate == 0)
+					var/area/base_area = base_area_models[model_key]
+					if(base_area)
+						var/run_end = tile_index
+						while(run_end < tile_count)
+							var/next_relative_x = grid_set.xcrd + run_end - parsed.bounds[MAP_MINX] + 1
+							if(next_relative_x < clipmin_x || next_relative_x > clipmax_x)
+								break
+							var/next_position = 1 + run_end * key_len
+							if(copytext(grid_line, next_position, next_position + key_len) != model_key)
+								break
+							run_end++
+						var/run_high_x = grid_set.xcrd + run_end - 1 - parsed.bounds[MAP_MINX] + 1
+						base_area.load_runtime_map_block(x_offset + relative_x, x_offset + run_high_x, y_offset + relative_y, z_offset + relative_z - 1)
+						work_since_yield += run_end - tile_index + 1
+						tile_index = run_end + 1
+						if(work_since_yield >= 500)
+							CHECK_TICK
+							work_since_yield = 0
+						continue
+					if(model_key == empty_model_key)
+						tile_index++
+						if(++work_since_yield >= 500)
+							CHECK_TICK
+							work_since_yield = 0
+						continue
+
+				var/target_x
+				var/target_y
+				switch(rotate)
+					if(0)
+						target_x = x_offset + relative_x
+						target_y = y_offset + relative_y
+					if(90)
+						target_x = x_offset + relative_y
+						target_y = y_offset + map_width - relative_x + 1
+					if(180)
+						target_x = x_offset + map_width - relative_x + 1
+						target_y = y_offset + map_height - relative_y + 1
+					if(270)
+						target_x = x_offset + map_height - relative_y + 1
+						target_y = y_offset + relative_x
+
+				var/list/new_atoms = parse_grid(parsed_model, target_x, target_y, z_offset + relative_z - 1, rotate, overwrite, collect_atoms)
+				if(collect_atoms)
+					spawned_atoms |= new_atoms
+				tile_index++
+				if(remove_lag)
+					CHECK_TICK
+				else if(!collect_atoms && ++work_since_yield >= 100)
+					CHECK_TICK
+					work_since_yield = 0
+
+			if(collect_atoms && !remove_lag)
+				sleep(-1)
+	return spawned_atoms
+
+/** Instantiates one parsed map model at a coordinate. */
+/dmm_suite/proc/parse_grid(var/list/parsed_model, var/xcrd as num, var/ycrd as num, var/zcrd as num, var/rotate as num, var/overwrite as num, var/collect_atoms = TRUE)
 	var/list/members = parsed_model[1]
 	var/list/members_attributes = parsed_model[2]
 	var/list/spawned_atoms = collect_atoms ? list() : null
-	var/index
+	if(!members.len)
+		return spawned_atoms
 
-
-	////////////////
-	//Instanciation
-	////////////////
 	var/area_index = members.len
 	var/atom/instance
-
 	if(members[area_index] == /area/template_noop)
-		instance = get_area(locate(xcrd,ycrd,zcrd))
+		instance = get_area(locate(xcrd, ycrd, zcrd))
 	else
 		instance = loaded_areas[members[area_index]]
 		if(!isarea(instance) && ispath(members[area_index], /area))
@@ -462,69 +541,57 @@ var/list/map_dimension_cache = list()
 		if(!isarea(instance))
 			WARNING("Instance at [members[area_index]] is not an area!")
 
-	if(!isspace(instance)) //Space is the default area and contains every loaded turf by default
+	if(!isspace(instance))
 		var/area/loaded_area = instance
 		if(!loaded_area.alert_holder)
 			loaded_area.alert_holder = new(null)
 			loaded_area.alert_holder.parent_area = loaded_area
-		instance.contents.Add(locate(xcrd,ycrd,zcrd))
+		instance.contents.Add(locate(xcrd, ycrd, zcrd))
 		if(collect_atoms)
 			spawned_atoms.Add(instance)
 
-
-
-	if(overwrite) //make this come first so lighting overlays don't die
-		var/turf/T_old = locate(xcrd,ycrd,zcrd)
+	if(overwrite)
+		var/turf/old_turf = locate(xcrd, ycrd, zcrd)
 		var/static/list/blacklisted_types = list(/mob/dead/observer, /mob/dview, /atom/movable/lighting_overlay, /atom/movable/border_dummy)
-		for(var/atom/thing as anything in T_old.contents)
-			if(!is_type_in_list(thing.type,blacklisted_types))
+		for(var/atom/thing as anything in old_turf.contents)
+			if(!is_type_in_list(thing.type, blacklisted_types))
 				qdel(thing)
 
-	//then instance the /turf and, if multiple tiles are presents, simulates the DMM underlays piling effect (only the last turf is spawned, other ones are drawn as underlays)
 	var/first_turf_index = 1
-	while(!ispath(members[first_turf_index],/turf)) //find first /turf object in members
+	while(first_turf_index < area_index && !ispath(members[first_turf_index], /turf))
 		first_turf_index++
+	if(first_turf_index >= area_index)
+		WARNING("Map model has no turf at [xcrd], [ycrd], [zcrd].")
+		return spawned_atoms
 
 	var/last_turf_index = first_turf_index
-	while(last_turf_index+1 < area_index && ispath(members[last_turf_index + 1], /turf))
+	while(last_turf_index + 1 < area_index && ispath(members[last_turf_index + 1], /turf))
 		last_turf_index++
 
-	//instanciate the last /turf
-	var/turf/T = instance_atom(members[last_turf_index],members_attributes[last_turf_index],xcrd,ycrd,zcrd,rotate,overwrite,!collect_atoms)
-
-	if(first_turf_index != last_turf_index) //More than one turf is present - go from the lowest turf to the turf before the last one
+	var/turf/loaded_turf = instance_atom(members[last_turf_index], members_attributes[last_turf_index], xcrd, ycrd, zcrd, rotate, overwrite, !collect_atoms)
+	if(first_turf_index != last_turf_index)
 		var/turf_index = first_turf_index
 		while(turf_index < last_turf_index)
 			var/turf/underlying_turf = members[turf_index]
-			var/image/new_underlay = image(icon = null) //Because just image() doesn't work, and neither does image(appearance=...)
-
+			var/image/new_underlay = image(icon = null)
 			new_underlay.appearance = initial(underlying_turf.appearance)
-			T.underlays.Add(new_underlay)
+			loaded_turf.underlays.Add(new_underlay)
 			turf_index++
 
 	if(collect_atoms)
-		spawned_atoms.Add(T)
+		spawned_atoms.Add(loaded_turf)
 
-	//finally instance all remainings objects/mobs
-	for(index=1,index < first_turf_index,index++)
-		var/atom/new_atom = instance_atom(members[index],members_attributes[index],xcrd,ycrd,zcrd,rotate,overwrite)
-		if(!collect_atoms)
-			continue
-		// dont keep refs to things that qdel themselves in New()
-		if(new_atom && new_atom.gcDestroyed)
+	for(var/index = 1, index < first_turf_index, index++)
+		var/atom/new_atom = instance_atom(members[index], members_attributes[index], xcrd, ycrd, zcrd, rotate, overwrite)
+		if(!collect_atoms || (new_atom && new_atom.gcDestroyed))
 			continue
 		spawned_atoms.Add(new_atom)
 
 	if(collect_atoms && !spawned_atoms.len)
-		WARNING("No atoms spawned in grid parse! (Model key: [model])")
+		WARNING("No atoms spawned in grid parse!")
 	return spawned_atoms
 
-////////////////
-//Helpers procs
-////////////////
-
-//Instance an atom at (x,y,z) and gives it the variables in attributes
-/dmm_suite/proc/instance_atom(var/path,var/list/attributes, var/x, var/y, var/z, var/rotate, var/overwrite, var/direct_turf_load = FALSE)
+/dmm_suite/proc/instance_atom(var/path, var/list/attributes, var/x, var/y, var/z, var/rotate, var/overwrite, var/direct_turf_load = FALSE)
 	if(!path)
 		return
 	if(!overwrite && path == get_base_turf(z))
@@ -533,130 +600,136 @@ var/list/map_dimension_cache = list()
 	var/atom/instance
 	_preloader.setup(attributes, path)
 
-	var/turf/T = locate(x,y,z)
-	if(!T)
+	var/turf/target_turf = locate(x, y, z)
+	if(!target_turf)
 		WARNING("Turf at [x], [y], [z] not found!")
 		return
 	if(ispath(path, /turf))
-		instance = T
-		if(path != T.type && path != /turf/template_noop)
+		instance = target_turf
+		if(path != target_turf.type && path != /turf/template_noop)
 			if(direct_turf_load)
-				instance = new path(T)
+				instance = new path(target_turf)
 			else
-				instance = T.ChangeTurf(path, allow = 1)
-			T = instance
+				instance = target_turf.ChangeTurf(path, allow = 1)
+			target_turf = instance
 	else
-		instance = new path (T)//first preloader pass
+		instance = new path(target_turf)
 
-	// Stolen from shuttlecode but very good to reuse here
 	if(rotate && instance)
 		instance.map_element_rotate(rotate)
-
-	if(use_preloader && instance)//second preloader pass, for those atoms that don't ..() in New()
+	if(use_preloader && instance)
 		_preloader.load(instance)
 
-	var/timetook2instance = world.timeofday - timestart
-	if(timetook2instance > 1)
-		log_debug("Slow atom instance. [instance] ([instance.type]) at [T?.x],[T?.y],[T?.z] took [timetook2instance/10] seconds to instance.")
-	//if(!instance)
-		//WARNING("No instance created or found at [T?.x],[T?.y],[T?.z]!")
+	var/time_to_instance = world.timeofday - timestart
+	if(time_to_instance > 1)
+		log_debug("Slow atom instance. [instance] ([instance.type]) at [target_turf?.x],[target_turf?.y],[target_turf?.z] took [time_to_instance / 10] seconds to instance.")
 	return instance
 
-
-//text trimming (both directions) helper proc
-//optionally removes quotes before and after the text (for variable name)
-/proc/trim_text(var/what as text,var/trim_quotes=0)
-	while(length(what) && (findtext(what," ",1,2)))
-		what=copytext(what,2,0)
-	while(length(what) && (findtext(what," ",length(what),0)))
-		what=copytext(what,1,length(what))
-	if(trim_quotes)
-		while(length(what) && (findtext(what,quote,1,2)))
-			what=copytext(what,2,0)
-		while(length(what) && (findtext(what,quote,length(what),0)))
-			what=copytext(what,1,length(what))
-	return what
-
-//find the position of the next delimiter,skipping whatever is comprised between opening_escape and closing_escape
-//returns 0 if reached the last delimiter
-/proc/find_next_delimiter_position(var/text as text,var/initial_position as num, var/delimiter=",",var/opening_escape=quote,var/closing_escape=quote)
+// Finds the next delimiter while skipping quoted or otherwise escaped sections.
+/proc/find_next_delimiter_position(var/text as text, var/initial_position as num, var/delimiter = ",", var/opening_escape = quote, var/closing_escape = quote)
 	var/position = initial_position
-	var/next_delimiter = findtext(text,delimiter,position,0)
-	var/next_opening = findtext(text,opening_escape,position,0)
-
-	while((next_opening != 0) && (next_opening < next_delimiter))
-		position = findtext(text,closing_escape,next_opening + 1,0)+1
-		next_delimiter = findtext(text,delimiter,position,0)
-		next_opening = findtext(text,opening_escape,position,0)
-
+	var/next_delimiter = findtext(text, delimiter, position, 0)
+	var/next_opening = findtext(text, opening_escape, position, 0)
+	while(next_opening && (!next_delimiter || next_opening < next_delimiter))
+		position = findtext(text, closing_escape, next_opening + 1, 0) + 1
+		if(position == 1)
+			return next_delimiter
+		next_delimiter = findtext(text, delimiter, position, 0)
+		next_opening = findtext(text, opening_escape, position, 0)
 	return next_delimiter
 
-
-//build a list from variables in text form (e.g {var1="derp"; var2; var3=7} => list(var1="derp", var2, var3=7))
-//return the filled list
-/proc/readlist(var/text as text,var/delimiter=",")
-
-
-	var/list/to_return = list()
+/// Parses linear and associative map lists, including nested lists.
+/proc/readlist(var/text as text, var/delimiter = ",")
+	var/list/result = list()
+	if(!text)
+		return result
 
 	var/position
 	var/old_position = 1
-
 	do
-		//find next delimiter that is not within  "..."
-		position = find_next_delimiter_position(text,old_position,delimiter)
+		position = find_next_delimiter_position(text, old_position, delimiter)
+		var/equal_position = find_next_delimiter_position(text, old_position, "=")
+		if(equal_position && position && equal_position > position)
+			equal_position = 0
 
-		//check if this is a simple variable (as in list(var1, var2)) or an associative one (as in list(var1="foo",var2=7))
-		var/equal_position = findtext(text,"=",old_position, position)
+		var/left_text = trim(copytext(text, old_position, equal_position ? equal_position : position))
+		if(!left_text)
+			if(position)
+				old_position = position + length(delimiter)
+			continue
 
-		var/trim_left = trim_text(copytext(text,old_position,(equal_position ? equal_position : position)),1)//the name of the variable, must trim quotes to build a BYOND compliant associatives list
-		old_position = position + 1
+		var/is_simple = !equal_position
+		var/right_text = left_text
+		if(equal_position)
+			right_text = trim(copytext(text, equal_position + 1, position))
 
-		if(equal_position)//associative var, so do the association
-			var/trim_right = trim_text(copytext(text,equal_position+1,position))//the content of the variable
+		if(copytext(right_text, 1, 6) == "list(")
+			var/start_index = is_simple ? old_position : equal_position + 1
+			var/opening_count = 0
+			var/closing_count = 0
+			var/index = start_index
+			var/begun = FALSE
+			while(index <= length(text) && (!begun || opening_count != closing_count))
+				var/character = copytext(text, index, index + 1)
+				if(character == "(")
+					opening_count++
+					begun = TRUE
+				else if(character == ")")
+					closing_count++
+				index++
+			right_text = trim(copytext(text, start_index, index))
+			if(is_simple)
+				left_text = right_text
+			if(index > length(text))
+				position = 0
+			else
+				old_position = index + length(delimiter)
+		else if(position)
+			old_position = position + length(delimiter)
 
-			//Check for string
-			if(findtext(trim_right,quote,1,2))
-				trim_right = copytext(trim_right,2,findtext(trim_right,quote,3,0))
+		var/left_constant = parse_constant(left_text)
+		if(is_simple)
+			result += list(left_constant)
+		else
+			result[left_constant] = parse_constant(right_text)
+	while(position)
+	return result
 
-			//Check for number
-			else if(isnum(text2num(trim_right)))
-				trim_right = text2num(trim_right)
+/// Parses constants supported by map variable edits.
+/proc/parse_constant(var/text)
+	if(!text)
+		return ""
 
-			//Check for null
-			else if(trim_right == "null")
-				trim_right = null
+	var/number = text2num(text)
+	if(isnum(number))
+		return number
 
-			//Check for list
-			else if(copytext(trim_right,1,5) == "list")
-				trim_right = readlist(copytext(trim_right,6,length(trim_right)))
+	if(copytext(text, 1, 2) == quote)
+		return copytext(text, 2, length(text))
 
-			//Check for file
-			else if(copytext(trim_right,1,2) == "'")
-				trim_right = file(copytext(trim_right,2,length(trim_right)))
+	if(copytext(text, 1, 6) == "list(")
+		return readlist(copytext(text, 6, length(text)))
 
-			to_return[trim_left] = trim_right
+	var/path = text2path(text)
+	if(ispath(path))
+		return path
 
-		else//simple var
-			to_return[trim_left] = null
+	if(copytext(text, 1, 2) == "'")
+		return file(copytext(text, 2, length(text)))
 
-	while(position != 0)
+	if(text == "null")
+		return null
 
-	return to_return
+	return text
 
-//simulates the DM multiple turfs on one tile underlaying
-/dmm_suite/proc/add_underlying_turf(var/turf/placed,var/turf/underturf, var/list/turfs_underlays)
+// Simulates DM's multiple-turfs-on-one-tile underlay behavior.
+/dmm_suite/proc/add_underlying_turf(var/turf/placed, var/turf/underturf, var/list/turfs_underlays)
 	if(underturf.density)
 		placed.setDensity(TRUE)
 	if(underturf.opacity)
 		placed.opacity = 1
 	placed.underlays += turfs_underlays
 
-//////////////////
-//Preloader datum
-//////////////////
-
-//global datum that will preload variables on atoms instanciation
 var/global/dmm_suite/preloader/_preloader = new
 var/use_preloader = FALSE
 
@@ -686,3 +759,12 @@ var/use_preloader = FALSE
 /area/template_noop
 	name = "Template Passthrough"
 	icon_state = "noop"
+
+#undef MAP_DMM
+#undef MAP_TGM
+#undef MAP_MINX
+#undef MAP_MINY
+#undef MAP_MINZ
+#undef MAP_MAXX
+#undef MAP_MAXY
+#undef MAP_MAXZ
