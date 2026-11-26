@@ -16,6 +16,7 @@
 #include "turretid.dm"
 #include "outfit_datums.dm"
 #include "spiders.dm"
+#include "preferences.dm"
 #include "ray.dm"
 #include "vector.dm"
 #include "reagent_ids.dm"
