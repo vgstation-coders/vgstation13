@@ -362,6 +362,10 @@
 		return !density || bounds_dist(border_dummy, mover) >= 0
 
 /obj/structure/fence/border_dummy_Cross(atom/movable/mover)
+	if(!density)
+		return 1
+	if(istype(mover) && mover.checkpass(pass_flags_self))
+		return 1
 	if(istype(mover, /obj/item/projectile))
 		var/obj/item/projectile/projectile = mover
 		return prob(projectile.grillepasschance) //Fairly hit chance
@@ -534,13 +538,13 @@
 	layer = FENCE_MID_LAYER
 
 /obj/structure/fence/door/secure/can_open(mob/user)
-	//User must be standing in the permitted direction from the door, or must have telekinesis
+	//User must be standing in the turf of the permitted direction from the door, or must have telekinesis
 	if(M_TK in usr.mutations)
 		return TRUE
-	var/dir_check = dir
+	var/turf/turf = get_turf(src)
 	if(inverted)
-		dir_check = opposite_dirs[dir_check]
-	if(get_dir(src, user) == dir_check)
+		turf_check = get_step(src,dir)
+	if(get_turf(user) == turf_check)
 		return TRUE
 	else
 		to_chat(user, "<span class='warning'>You can't reach the door latch from here!</span>")
