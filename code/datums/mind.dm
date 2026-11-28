@@ -83,6 +83,9 @@
 
 	var/mob_legacy_fac
 
+	/// Spell type -> world.time of its last cast, for spells that are recreated with their mob but whose cooldown must carry over (see /spell/aoe_turf/boo)
+	var/list/spell_last_cast
+
 /datum/mind/New(var/key)
 	src.key = key
 
@@ -572,10 +575,13 @@
 /datum/mind/proc/GetRole(var/role_id)
 	if (role_id in antag_roles)
 		return antag_roles[role_id]
-	return FALSE
+	return null
 
 /datum/mind/proc/GetRoleByType(var/type)
-	for(var/datum/role/R in antag_roles)
+	// antag_roles is keyed by role id, so a typed for loop over it finds no
+	// entries at all; walk the keys and fetch each role datum.
+	for(var/role_id in antag_roles)
+		var/datum/role/R = antag_roles[role_id]
 		if(istype(R, type))
 			return R
 

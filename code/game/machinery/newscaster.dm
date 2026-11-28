@@ -270,8 +270,8 @@ var/list/obj/machinery/newscaster/allCasters = list() //Global list that will co
 		stat &= ~NOPOWER
 		update_icon()
 	else
+		stat |= NOPOWER //set at once so newsAlert() stops announcing, only the icon change is staggered
 		spawn(rand(0, 15))
-			stat |= NOPOWER
 			update_icon()
 
 
@@ -1409,18 +1409,9 @@ var/list/obj/machinery/newscaster/allCasters = list() //Global list that will co
 					return
 	if(istype(user,/mob/living/carbon/human))                       //User is a human
 		var/mob/living/carbon/human/human_user = user
-		if(human_user.wear_id)                                      //Newscaster scans you
-			if(istype(human_user.wear_id, /obj/item/device/pda) )	//autorecognition, woo!
-				var/obj/item/device/pda/P = human_user.wear_id
-				if(P.id)
-					scanned_user = "[P.id.registered_name] ([P.id.assignment])"
-				else
-					scanned_user = "Unknown"
-			else if(istype(human_user.wear_id, /obj/item/weapon/card/id) )
-				var/obj/item/weapon/card/id/ID = human_user.wear_id
-				scanned_user ="[ID.registered_name] ([ID.assignment])"
-			else
-				scanned_user ="Unknown"
+		var/obj/item/weapon/card/id/ID = human_user.get_id_card()    //Newscaster scans your ID, even inside a wallet or PDA
+		if(ID)
+			scanned_user = "[ID.registered_name] ([ID.assignment])"
 		else
 			scanned_user ="Unknown"
 	else if (issilicon(user))
@@ -1447,6 +1438,8 @@ var/list/obj/machinery/newscaster/allCasters = list() //Global list that will co
 		printed_issue.forceMove(get_turf(src))
 
 /obj/machinery/newscaster/proc/newsAlert(channel, newsHead)   //This isn't Agouri's work, for it is ugly and vile.
+	if(buildstage != 1 || !is_operational()) //unpowered, broken or unfinished units do not announce
+		return
 	var/turf/T = get_turf(src)                      //Who the fuck uses spawn(600) anyway, jesus christ
 	if(channel)
 		if(newsHead != "")
@@ -1469,6 +1462,12 @@ var/list/obj/machinery/newscaster/allCasters = list() //Global list that will co
 
 /obj/machinery/newscaster/pai
 	name = "pAI newscaster"
+
+/obj/machinery/newscaster/pai/is_operational()
+	var/mob/living/silicon/pai/owner = loc
+	if(!istype(owner))
+		return FALSE
+	return !owner.isStunned() && !owner.silence_time //dead, unconscious or EMP-silenced pAIs do not announce
 
 /obj/machinery/newscaster/pai/print_paper()
   ..()

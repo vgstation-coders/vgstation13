@@ -1390,12 +1390,12 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 	if(my_appearance)
 		var/list/valid_hair = valid_sprite_accessories(hair_styles_list, null, species.name)
 		if (!(my_appearance.h_style in valid_hair))
-			my_appearance.h_style = random_hair_style(gender, species)
+			my_appearance.h_style = random_hair_style(gender, species.name)
 		var/list/valid_facial_hair = valid_sprite_accessories(facial_hair_styles_list, null, species.name)
 		if (!(my_appearance.f_style in valid_facial_hair))
-			my_appearance.f_style = random_facial_hair_style(gender, species)
+			my_appearance.f_style = random_facial_hair_style(gender, species.name)
 		if (((my_appearance.s_tone < 0) && !(species.anatomy_flags & HAS_SKIN_TONE)) || (my_appearance.s_tone > species.max_skin_tone))
-			my_appearance.s_tone = random_skin_tone(species)
+			my_appearance.s_tone = random_skin_tone(species.name)
 		if(dna)
 			update_dna_from_appearance()
 
@@ -1682,7 +1682,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 				threatcount += 2
 		return threatcount
 	//Check for ID
-	var/obj/item/weapon/card/id/idcard = get_id_card()
+	var/obj/item/weapon/card/id/idcard = get_visible_id()
 	if(judgebot.idcheck && !idcard)
 		threatcount += 4
 	//Check for weapons
@@ -1720,6 +1720,8 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 	//Agent cards lower threatlevel.
 	if(istype(idcard, /obj/item/weapon/card/id/syndicate))
 		threatcount -= 2
+	return threatcount
+
 /mob/living/carbon/human/has_brain()
 	if(internal_organs_by_name["brain"])
 		var/datum/organ/internal/brain = internal_organs_by_name["brain"]
