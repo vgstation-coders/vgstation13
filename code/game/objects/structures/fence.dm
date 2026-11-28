@@ -313,14 +313,20 @@
 			to_chat(user, "<span class='info'>You're too fat to fit through that hole.</span>")
 			return
 
+		if(shock(user, 70)) //70% chance to get shocked)
+			return
+
+		var/turf/T = get_turf(src)
+		if(get_turf(user) == T)
+			T = get_step(src,dir)
+		if(T.density || T.has_dense_content(src))
+			to_chat(user,"<span class='danger'>You cannot climb through \the [src], the way is blocked!</span>")
+			return
+
 		user.visible_message("<span class='danger'>\The [user] starts climbing through \the [src]!</span>",\
 		"<span class='info'>You start climbing through \the [src]. This will take about [CLIMB_TIME / 10] seconds.</span>")
-
-		if(do_after(user, src, CLIMB_TIME) && !shock(user, 70)) //70% chance to get shocked
-			var/turf/T = get_turf(src)
-			if(get_turf(user) == T)
-				T = get_step(src,dir)
-			user.forceMove(T) //Could be exploitable as it doesn't check for any other dense objects on the turf. Fix when fences are buildable!
+		if(do_after(user, src, CLIMB_TIME))
+			user.forceMove(T)
 			user.visible_message("<span class='danger'>\The [user] climbs through \the [src]!</span>")
 
 	return 1

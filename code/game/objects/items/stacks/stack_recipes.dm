@@ -62,6 +62,14 @@
 /datum/stack_recipe/proc/before_build(var/mob/user)
 	return TRUE
 
+/datum/stack_recipe/proc/on_do_after(mob/user, use_user_turf, user_original_location, atom/target, target_original_location, needhand, obj/item/originally_held_item)
+	return do_after_default_checks(arglist(args))
+
+/datum/stack_recipe/border/on_do_after(mob/user, use_user_turf, user_original_location, atom/target, target_original_location, needhand, obj/item/originally_held_item)
+	. = ..()
+	if(.)
+		return can_build_here(user,get_turf(target))
+
 /datum/stack_recipe/proc/build(var/mob/user, var/obj/item/stack/S, var/multiplier = 1, var/turf/construct_loc)
 	if (!before_build(user))
 		return
@@ -81,7 +89,7 @@
 		var/actual_time = S.time_modifier(time)
 		if(cargonia_boost && user.reagents?.has_reagent(CARGONANOBOTS))
 			actual_time = round(actual_time/2)
-		if (!do_after(user, get_turf(S), actual_time, (actual_time < 10 ? actual_time : 10)))
+		if (!do_after(user, get_turf(S), actual_time, (actual_time < 10 ? actual_time : 10), custom_checks = new /callback(src, /datum/stack_recipe/proc/on_do_after)))
 			S.stop_build(current_work == S.last_work)
 			return
 	if (S.amount < req_amount*multiplier)
