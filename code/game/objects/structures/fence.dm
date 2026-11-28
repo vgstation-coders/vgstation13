@@ -541,7 +541,7 @@
 	//User must be standing in the turf of the permitted direction from the door, or must have telekinesis
 	if(M_TK in usr.mutations)
 		return TRUE
-	var/turf/turf = get_turf(src)
+	var/turf/turf_check = get_turf(src)
 	if(inverted)
 		turf_check = get_step(src,dir)
 	if(get_turf(user) == turf_check)
