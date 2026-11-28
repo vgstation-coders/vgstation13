@@ -316,7 +316,7 @@
 		var/turf/T = get_turf(src)
 		if(get_turf(user) == T)
 			T = get_step(src,dir)
-		if(T.density || T.has_dense_content(src))
+		if(!T || T.density || T.has_dense_content(src))
 			to_chat(user,"<span class='danger'>You cannot climb through \the [src], the way is blocked!</span>")
 			return
 
