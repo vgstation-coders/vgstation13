@@ -313,14 +313,14 @@
 			to_chat(user, "<span class='info'>You're too fat to fit through that hole.</span>")
 			return
 
-		if(shock(user, 70)) //70% chance to get shocked)
-			return
-
 		var/turf/T = get_turf(src)
 		if(get_turf(user) == T)
 			T = get_step(src,dir)
 		if(T.density || T.has_dense_content(src))
 			to_chat(user,"<span class='danger'>You cannot climb through \the [src], the way is blocked!</span>")
+			return
+
+		if(shock(user, 70)) //70% chance to get shocked
 			return
 
 		user.visible_message("<span class='danger'>\The [user] starts climbing through \the [src]!</span>",\
