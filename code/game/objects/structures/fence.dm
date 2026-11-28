@@ -23,7 +23,6 @@
 	plane = ABOVE_HUMAN_PLANE
 	layer = FENCE_FRONT_LAYER
 	flow_flags = ON_BORDER
-	verb_rotates = TRUE
 	sheet_type = /obj/item/stack/sheet/plasteel
 	sheet_amt = 2
 
