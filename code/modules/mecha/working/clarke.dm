@@ -49,6 +49,8 @@
 	return 1
 
 /obj/mecha/working/clarke/mechstep(direction)
+	var/current_dir = dir
+	set_glide_size(DELAY2GLIDESIZE(step_in))
 	if(istype(get_turf(src), /turf/space))
 		if(!overlay_applied)
 			overlays += thruster_overlay
@@ -57,9 +59,13 @@
 		if(overlay_applied)
 			overlays -= thruster_overlay
 			overlay_applied = FALSE
-	return step(src,direction)
+	var/result = step(src,direction)
+	if(lock_dir)
+		dir = current_dir
+	return result
 
 /obj/mecha/working/clarke/mechsteprand()
+	set_glide_size(DELAY2GLIDESIZE(step_in))
 	return step_rand(src)
 
 /obj/mecha/working/clarke/Process_Spacemove(var/check_drift = 0)

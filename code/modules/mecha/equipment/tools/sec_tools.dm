@@ -5,6 +5,7 @@
 	origin_tech = Tc_BIOTECH + "=2;" + Tc_COMBAT + "=4"
 	energy_drain = 20
 	range = MELEE
+	equipment_slot = MECHA_SLOT_SPECIAL
 	reliability = 1000
 	equip_cooldown = 50 //very long time to actually load someone up
 	var/list/cells = list("cell1" = null, "cell2" = null)
@@ -142,6 +143,18 @@
 			temp += "<br />\[Occupant: [occupant ? "[occupant] (Health: [occupant.health]%)" : "none"]\]<br />|<a href='?src=\ref[src];subdue[cell]=1'>Subdue</a>|<a href='?src=\ref[src];eject[cell]=1'>Eject</a>|"
 		return "[output] [temp]"
 	return
+
+/obj/item/mecha_parts/mecha_equipment/tool/jail/get_tgui_controls()
+	var/list/readouts = list()
+	var/list/buttons = list()
+	var/number = 0
+	for(var/cell in cells)
+		number++
+		var/mob/living/carbon/prisoner = cells[cell]
+		readouts += list(tgui_readout("Cell [number]", prisoner ? "[prisoner] ([prisoner.health]%)" : "Empty", !prisoner))
+		buttons += list(tgui_button("subdue_[number]", "Subdue [number]", "bolt", list("subdue[cell]" = 1), FALSE, !prisoner))
+		buttons += list(tgui_button("eject_[number]", "Eject [number]", "eject", list("eject[cell]" = 1), FALSE, !prisoner))
+	return list("readouts" = readouts, "buttons" = buttons)
 
 /obj/item/mecha_parts/mecha_equipment/tool/jail/Topic(href,href_list)
 	if(..())

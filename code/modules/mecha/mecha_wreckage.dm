@@ -2,7 +2,6 @@
 ////////  Mecha wreckage   ////////
 ///////////////////////////////////
 
-
 /obj/effect/decal/mecha_wreckage
 	name = "Exosuit wreckage"
 	desc = "Remains of some unfortunate mecha. Completely unrepairable."
@@ -50,7 +49,7 @@
 	if(E.salvageable && prob(salvage_prob))
 		crowbar_salvage += E
 		E.forceMove(src)
-		E.equip_ready = 1
+		E.set_ready_state(1)
 		E.reliability = round(rand(E.reliability/3,E.reliability))
 	else
 		E.forceMove(get_turf(src))
@@ -127,7 +126,6 @@
 	else
 		..()
 	return
-
 
 /obj/effect/decal/mecha_wreckage/gygax
 	name = "Gygax wreckage"
@@ -245,7 +243,6 @@
 								/obj/item/weapon/circuitboard/mecha/durand/main)
 	welder_salvage += pick_random_loot(parts)
 
-
 /obj/effect/decal/mecha_wreckage/durand/old
 	name = "Durand wreckage"
 	icon_state = "old_durand-broken"
@@ -253,7 +250,6 @@
 /obj/effect/decal/mecha_wreckage/phazon
 	name = "Phazon wreckage"
 	icon_state = "phazon-broken"
-
 
 /obj/effect/decal/mecha_wreckage/odysseus
 	name = "Odysseus wreckage"
