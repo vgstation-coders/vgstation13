@@ -1,4 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Saved skin tones are clamped to the chosen species before DNA setup.
