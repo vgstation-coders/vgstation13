@@ -26708,7 +26708,7 @@
 	name = "EXTERNAL AIRLOCK";
 	pixel_x = -32
 	},
-/obj/docking_port/destination/bagel_foreport{
+/obj/docking_port/destination/security/station{
 	dir = 2;
 	areaname = "Station Dock";
 	name = "Station Dock"
@@ -55013,9 +55013,13 @@
 	req_one_access_txt = "11;13";
 	name = "Engineering Shuttle Airlock"
 	},
-/obj/docking_port/destination/security/outpost{
+/obj/docking_port/destination/bagel_aftstarboard{
 	dir = 2;
-	name = "Engineering Outpost"
+	areaname = "Engineering Outpost";
+	name = "Engineering Outpost";
+	base_turf_override = 0;
+	base_turf_type = null;
+	refill_area = null
 	},
 /obj/structure/cable/orange{
 	d1 = 4;
@@ -71231,8 +71235,9 @@
 	name = "Docking Port";
 	req_access_txt = "1"
 	},
-/obj/docking_port/destination/bagel_aftstarboard{
+/obj/docking_port/destination/security/outpost{
 	dir = 2;
+	areaname = "Prison Outpost";
 	name = "Prison Outpost"
 	},
 /turf/simulated/floor/plating,
@@ -93954,9 +93959,6 @@
 /obj/structure/cable/yellow{
 	d2 = 4;
 	icon_state = "0-4"
-	},
-/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
-	dir = 4
 	},
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 4
@@ -128695,9 +128697,13 @@
 /turf/simulated/floor,
 /area/hallway/primary/port)
 "qsk" = (
-/obj/docking_port/destination/security/station{
+/obj/docking_port/destination/bagel_foreport{
 	dir = 2;
-	name = "Station Dock"
+	areaname = "Station Dock";
+	name = "Station Dock";
+	base_turf_override = 0;
+	base_turf_type = null;
+	refill_area = null
 	},
 /obj/machinery/door/airlock/external{
 	req_one_access_txt = "11;13";
@@ -192006,6 +192012,21 @@
 	icon_state = "red"
 	},
 /area/security/main)
+"aaa" = (
+/obj/structure/disposalpipe/segment{
+	dir = 4
+	},
+/obj/structure/grille,
+/turf/simulated/floor/plating/airless,
+/area)
+"aab" = (
+/obj/docking_port/destination/syndicate/west_shield,
+/turf/space,
+/area)
+"aac" = (
+/obj/docking_port/destination/vox/west_shield_station,
+/turf/space,
+/area)
 
 (1,1,1) = {"
 kBG
@@ -268555,7 +268576,7 @@ kBG
 kBG
 kBG
 kBG
-kBG
+aab
 kBG
 kBG
 kBG
@@ -280094,7 +280115,7 @@ kBG
 kBG
 kBG
 kBG
-kBG
+aac
 kBG
 kBG
 kBG
@@ -360409,7 +360430,7 @@ obg
 bbd
 nGS
 obg
-obg
+aaa
 obg
 bbd
 nGS
