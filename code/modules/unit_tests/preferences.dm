@@ -1,35 +1,42 @@
 /datum/unit_test/preferences/start()
 
-// copy_to() must keep the skin tone inside the range the species can render,
-// even when a saved preference is out of range for the selected species.
+// A saved skin tone left over from another species (the default -100 is a Human
+// tone) used to fail SetUIValue()'s assertion inside copy_to(). The skin tone DNA
+// block then kept ResetUI()'s random value, so the next appearance update from
+// DNA (cloning, genetics) gave the character a random skin tone.
 /datum/unit_test/preferences/skin_tone_clamped_to_species/start()
 	var/turf/centre = locate(100, 100, 1)
 	var/datum/preferences/prefs = new()
 	prefs.init_datums()
 
-	var/datum/preference_setting/numerical/s_tone/tone = prefs.get_pref_datum(/datum/preference_setting/numerical/s_tone)
 	var/datum/preference_setting/toggle/be_random_body/random_body = prefs.get_pref_datum(/datum/preference_setting/toggle/be_random_body)
 	random_body.setting = FALSE
+	var/datum/preference_setting/numerical/s_tone/tone = prefs.get_pref_datum(/datum/preference_setting/numerical/s_tone)
 
-	// Skin tone is stored inverted (35 - tone), and ResetUIFrom() hardcodes 220
-	// for HAS_SKIN_TONE species, so the range is always -185..34.
-	var/mob/living/carbon/human/human = new(centre, "Human")
-	tone.setting = -9999
-	prefs.copy_to(human)
-	assert_eq(human.my_appearance.s_tone, -185)
-	tone.setting = 9999
-	prefs.copy_to(human)
-	assert_eq(human.my_appearance.s_tone, 34)
-	qdel(human)
+	for(var/species in list("Human", "Grey", "Vox", "Plasmaman"))
+		for(var/saved_tone in list(-9999, -100, 3, 35, 9999))
+			tone.setting = saved_tone
+			var/mob/living/carbon/human/H = new(centre, species)
+			prefs.copy_to(H)
+			var/label = "[species] with saved skin tone [saved_tone]"
 
-	// Species without HAS_SKIN_TONE keep the direct 1..max_skin_tone range.
-	var/mob/living/carbon/human/grey = new(centre, "Grey")
-	tone.setting = -9999
-	prefs.copy_to(grey)
-	assert_eq(grey.my_appearance.s_tone, 1)
-	tone.setting = 9999
-	prefs.copy_to(grey)
-	assert_eq(grey.my_appearance.s_tone, max(grey.species.max_skin_tone, 1))
-	qdel(grey)
+			// The tone must be one the species' DNA encoding can represent,
+			// and a saved tone that already is one must be kept as is.
+			var/s_tone = H.my_appearance.s_tone
+			var/low = 1
+			var/high = H.species.max_skin_tone
+			if(H.species.anatomy_flags & HAS_SKIN_TONE)
+				low = -185
+				high = 35
+			if(s_tone < low || s_tone > high)
+				fail("[label]: s_tone [s_tone] outside [low]..[high]")
+			else if(saved_tone >= low && saved_tone <= high && s_tone != saved_tone)
+				fail("[label]: a valid saved tone was changed to [s_tone]")
+
+			// The DNA copy_to() built must hold that same tone.
+			H.UpdateAppearance()
+			if(H.my_appearance.s_tone != s_tone)
+				fail("[label]: DNA holds a different skin tone ([H.my_appearance.s_tone], not [s_tone])")
+			qdel(H)
 
 	qdel(prefs)

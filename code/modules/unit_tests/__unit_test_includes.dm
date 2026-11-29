@@ -17,6 +17,7 @@
 #include "outfit_datums.dm"
 #include "spiders.dm"
 #include "preferences.dm"
+#include "skin_tone.dm"
 #include "ray.dm"
 #include "vector.dm"
 #include "reagent_ids.dm"
