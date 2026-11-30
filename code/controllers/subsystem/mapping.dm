@@ -609,6 +609,14 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 				break
 		from_v.set_status(has_living)
 
+/// Returns the vaults that may be placed in a scanner encounter, i.e. those with encounter_eligible set.
+/datum/subsystem/mapping/proc/get_encounter_vaults()
+	var/list/vaults = get_map_element_objects()
+	for(var/datum/map_element/vault/V in vaults)
+		if(!V.encounter_eligible)
+			vaults -= V
+	return vaults
+
 /**
  * Generates an encounter zone for the planet scanner.
  *
@@ -660,10 +668,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 
 	// Spawn 1-3 vaults outside the shuttle reservation
 	var/vault_count = rand(1, 3)
-	var/list/available_vaults = get_map_element_objects()
-	for(var/datum/map_element/vault/V in available_vaults)
-		if(!V.encounter_eligible)
-			available_vaults -= V
+	var/list/available_vaults = get_encounter_vaults()
 	var/list/placed_bounds = list()
 	var/vaults_placed = 0
 
