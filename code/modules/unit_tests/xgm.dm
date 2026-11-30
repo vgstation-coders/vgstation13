@@ -48,3 +48,37 @@
 
 	qdel(test_gas)
 	qdel(data)
+
+/datum/unit_test/xgm_reaction_scaling/start()
+	var/datum/gas_mixture/mixture = new
+	mixture.gas[GAS_OXYGEN] = 100
+	mixture.gas[GAS_NITROGEN] = 100
+
+	var/datum/gas_reaction/oxygen_a = new
+	var/datum/gas_reaction/oxygen_b = new
+	var/datum/gas_reaction/nitrogen = new
+	var/list/reaction_to_requested = list()
+	reaction_to_requested[oxygen_a] = list()
+	reaction_to_requested[oxygen_b] = list()
+	reaction_to_requested[nitrogen] = list()
+	reaction_to_requested[oxygen_a][GAS_OXYGEN] = 80
+	reaction_to_requested[oxygen_b][GAS_OXYGEN] = 80
+	reaction_to_requested[nitrogen][GAS_NITROGEN] = 10
+
+	mixture.scale_reaction_requests(reaction_to_requested, list(oxygen_a, oxygen_b, nitrogen))
+
+	ASSERT(reaction_to_requested[oxygen_a][GAS_OXYGEN] == 50)
+	ASSERT(reaction_to_requested[oxygen_b][GAS_OXYGEN] == 50)
+	ASSERT(reaction_to_requested[nitrogen][GAS_NITROGEN] == 10)
+
+	// Temperature/composition changes mark the reaction cache dirty until cache_reactions() runs.
+	mixture.reaction_cache_dirty = FALSE
+	mixture[GAS_OXYGEN] = 10
+	ASSERT(mixture.reaction_cache_dirty)
+	mixture.cache_reactions()
+	ASSERT(!mixture.reaction_cache_dirty)
+
+	qdel(oxygen_a)
+	qdel(oxygen_b)
+	qdel(nitrogen)
+	qdel(mixture)
