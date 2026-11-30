@@ -77,7 +77,11 @@
 		update_id(id)
 
 
+// Debug-only panel. Runtime gas edits are not persisted across rounds.
 /datum/xgm_data/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open = NANOUI_FOCUS)
+	if(!user || !user.check_rights(R_VAREDIT))
+		return
+
 	var/list/data = list()
 	var/list/data_gases = list()
 	for(var/g in gases)
@@ -92,7 +96,7 @@
 
 	if (!ui)
 		// The ui does not exist, so we'll create a new one.
-		ui = new(user, src, ui_key, "XGM_data.tmpl", "XGM Panel", 550, 410, ignore_distance = TRUE)
+		ui = new(user, src, ui_key, "XGM_data.tmpl", "XGM Debug Panel", 550, 410, ignore_distance = TRUE)
 		// When the UI is first opened this is the data it will use.
 		ui.set_initial_data(data)
 		// Open the new ui window.

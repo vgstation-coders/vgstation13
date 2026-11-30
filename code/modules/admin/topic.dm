@@ -5014,7 +5014,8 @@ access_sec_doors,access_salvage_captain,access_cent_ert,access_syndicate,access_
 				zas_settings.SetDefault(usr)
 
 	else if(href_list["xgm_panel"])
-		XGM.ui_interact(usr)
+		if(check_rights(R_VAREDIT))
+			XGM.ui_interact(usr)
 
 	else if(href_list["toggle_light"])
 		if(!SSticker.initialized)
