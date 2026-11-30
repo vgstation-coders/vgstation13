@@ -68,7 +68,7 @@
 		scrubbed_gases[gas_id] = FALSE
 	for(var/gas_id in default_scrubbed_gases)
 		scrubbed_gases[gas_id] = TRUE
-	if(ticker && ticker.current_state == 3)//if the game is running
+	if(ticker && ticker.current_state == GAME_STATE_PLAYING)//if the game is running
 		//src.initialize()
 		src.broadcast_status()
 
