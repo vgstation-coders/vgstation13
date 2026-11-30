@@ -675,7 +675,9 @@
 					continue
 
 				moved_shuttles |= S
-				S.move_to_dock(our_moved_dock, ignore_innacuracy = 1)
+				if(!S.move_to_dock(our_moved_dock, ignore_innacuracy = 1))
+					message_admins("<span class='notice'>WARNING: [S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname] and was left behind at [formatJumpTo(S.linked_port)].</span>")
+					log_game("[S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname].")
 
 		log_game("[name] ([type]) moved to [D.areaname]")
 
@@ -699,10 +701,13 @@
 	return
 
 //Wipes any obj/mob left behind in a transit vlevel after the shuttle has moved out.
+//Turfs belonging to a shuttle area are skipped, so a shuttle stranded in the transit vlevel (e.g. one that was docked to us and failed to follow) isn't wiped.
 /datum/shuttle/proc/cleaup_transit_level(var/datum/virtual_z/vz)
 	if(!vz)
 		return
 	for(var/turf/T in vz.get_turfs())
+		if(istype(T.loc, /area/shuttle))
+			continue
 		for(var/mob/living/L in T)
 			if(L.client)
 				L.gib()
