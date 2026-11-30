@@ -313,6 +313,9 @@ var/global/ZAS_Settings/zas_settings = new
 // INTERNAL USE ONLY
 /ZAS_Settings/proc/ChangeSetting(var/user,var/id)
 	var/datum/ZAS_Setting/setting = src.settings["[id]"]
+	if(!setting || !istype(setting))
+		warning("Unknown ZAS setting: [id]")
+		return FALSE
 	var/displayedValue=""
 	switch(setting.valtype)
 		if(ZAS_TYPE_NUMERIC)
@@ -341,6 +344,7 @@ var/global/ZAS_Settings/zas_settings = new
 	log_admin("<span class='notice'><b>[key_name(user)] changed ZAS setting <i>[setting.name]</i> to <i>[displayedValue]</i>.</b></span>")
 
 	ChangeSettingsDialog(user)
+	return TRUE
 
 /**
 * Set the value of a setting.
@@ -353,11 +357,18 @@ var/global/ZAS_Settings/zas_settings = new
 */
 /ZAS_Settings/proc/Set(var/id, var/value)
 	var/datum/ZAS_Setting/setting = src.settings["[id]"]
+	if(!setting || !istype(setting))
+		warning("Unknown ZAS setting: [id]")
+		return FALSE
 	setting.value=value
+	return TRUE
 
 // INTERNAL USE ONLY
 /ZAS_Settings/proc/SetFromConfig(var/id, var/value)
 	var/datum/ZAS_Setting/setting = src.settings["[id]"]
+	if(!setting || !istype(setting))
+		warning("Unknown ZAS setting in config: [id]")
+		return FALSE
 	switch(setting.valtype)
 		if(ZAS_TYPE_NUMERIC)
 			setting.value = text2num(value)
@@ -376,6 +387,7 @@ var/global/ZAS_Settings/zas_settings = new
 		if(ZAS_TYPE_STRING)
 			setting.value = input(user,"Enter text:","Settings",newvar) as message
 		*/
+	return TRUE
 
 /**
 * Get a setting.
@@ -391,7 +403,8 @@ var/global/ZAS_Settings/zas_settings = new
 		id="[id]"
 	var/datum/ZAS_Setting/setting = src.settings[id]
 	if(!setting || !istype(setting))
-		world.log << "ZAS_SETTING DEBUG: [id] | [id]"
+		warning("Unknown ZAS setting: [id]")
+		return null
 	return setting.value
 
 /ZAS_Settings/proc/ChangeSettingsDialog(mob/user)
@@ -423,6 +436,8 @@ a { color: white; }
 	user << browse(HTML_SKELETON(dat),"window=settings")
 
 /ZAS_Settings/Topic(href,href_list)
+	if(!check_rights(R_ADMIN|R_SERVER))
+		return
 	if("changevar" in href_list)
 		ChangeSetting(usr,href_list["changevar"])
 	if("save" in href_list)

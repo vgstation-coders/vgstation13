@@ -24,4 +24,5 @@
 #include "languages.dm"
 #include "hour_calculations.dm"
 #include "sqlite_prefs.dm"
+#include "zas_settings.dm"
 #endif
