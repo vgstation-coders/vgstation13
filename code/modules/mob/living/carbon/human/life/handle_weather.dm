@@ -7,6 +7,11 @@
 	if(!climates.len)
 		return
 
+	// Sealed inside something (mech, locker, vehicle, etc.), so we're sheltered
+	if(!isturf(loc))
+		clear_weather_effects()
+		return
+
 	var/turf/T = get_turf(src)
 	if(!T)
 		clear_weather_effects()
@@ -38,17 +43,27 @@
 
 	var/list/exposed_parts = get_exposed_organs()
 
+	var/damage = weather.exposed_damage
+	var/dam_type = weather.damage_type
+	// Species where water and acid are swapped (greys): water burns, acid is harmless
+	if(species && species.anatomy_flags & ACID4WATER)
+		if(weather.precip_reagent == WATER)
+			damage = (weather.precip_intensity >= WEATHER_HEAVY) ? 2 : 1
+			dam_type = BURN
+		else if(weather.precip_reagent == PACID)
+			damage = 0
+
 	// Apply damage to exposed parts if the weather has exposed_damage
-	if(weather.exposed_damage > 0 && exposed_parts.len)
+	if(damage > 0 && exposed_parts.len)
 		for(var/datum/organ/external/E in exposed_parts)
-			if(weather.damage_type == BURN)
-				E.take_damage(0, weather.exposed_damage, used_weapon = weather.name)
-			else if(weather.damage_type == BRUTE)
-				E.take_damage(weather.exposed_damage, 0, used_weapon = weather.name)
-			else if(weather.damage_type == TOX)
-				adjustToxLoss(weather.exposed_damage) // one tox damage hit per exposed organ
-			else if(weather.damage_type == IRRADIATE)
-				apply_radiation(weather.exposed_damage, RAD_EXTERNAL) // one rad hit per tick (rads are spicy enough)
+			if(dam_type == BURN)
+				E.take_damage(0, damage, used_weapon = weather.name)
+			else if(dam_type == BRUTE)
+				E.take_damage(damage, 0, used_weapon = weather.name)
+			else if(dam_type == TOX)
+				adjustToxLoss(damage) // one tox damage hit per exposed organ
+			else if(dam_type == IRRADIATE)
+				apply_radiation(damage, RAD_EXTERNAL) // one rad hit per tick (rads are spicy enough)
 				break
 
 	apply_weather_slowdown(weather)
