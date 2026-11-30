@@ -258,7 +258,7 @@ var/global/ZAS_Settings/zas_settings = new
 	// INTERNAL USE ONLY
 	var/list/datum/ZAS_Setting/settings = list()
 
-/ZAS_Settings/New()
+/ZAS_Settings/New(var/load_config = TRUE)
 	.=..()
 	for(var/S in typesof(/datum/ZAS_Setting) - /datum/ZAS_Setting)
 		var/id= "[S]"// dfrompath("[S]")
@@ -266,9 +266,10 @@ var/global/ZAS_Settings/zas_settings = new
 		src.settings[id]=new S
 
 
-	if(fexists("config/ZAS.txt") == 0)
-		Save()
-	Load()
+	if(load_config)
+		if(!fexists("config/ZAS.txt"))
+			Save()
+		Load()
 
 /ZAS_Settings/proc/Save()
 	var/F = file("config/ZAS.txt")
