@@ -1,6 +1,6 @@
 /datum/gas_reaction
 	var/name = "Empty Gas Reaction"
-	var/caching_flags = 0
+	var/caching_flags = 0 // Reserved for event-based reaction caching; not currently consumed.
 
 // Used for caching purposes. Returns true if this reaction can occur inside this mixture - i.e. the necessary reagents are inside the mixture. Caching_flags
 // determine when this function is called - if no flags, it will be called constantly on every update to a mixture. Additional flags will improve efficiency by

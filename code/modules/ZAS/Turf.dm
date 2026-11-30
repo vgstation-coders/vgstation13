@@ -17,8 +17,8 @@
 		for(var/gaslist in XGM.tile_overlay)
 			for(var/gas_overlay in XGM.tile_overlay[gaslist])
 				vis_contents -= gas_overlay
-		for(var/overlay in gas2show)
-			if(gases_shown & gas2show[overlay])
+		for(var/overlay in XGM.overlay_flags)
+			if(gases_shown & XGM.overlay_flags[overlay])
 				vis_contents += pick(XGM.tile_overlay[overlay])
 
 /turf/proc/update_air_properties()

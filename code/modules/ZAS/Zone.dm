@@ -186,16 +186,16 @@ Class Procs:
 
 //Rechecks the gas_mixture and adjusts the graphic list if needed.
 /zone/proc/check_tile_graphic()
-	for(var/g in XGM.overlay_limit)
-		if(g in gas2show)
-			if(graphic & gas2show[g])
-				//Overlay is already applied for this gas, check if it's still valid.
-				if(air.molar_density(g) <= XGM.overlay_limit[g])
-					graphic_remove |= gas2show[g]
-			else
-				//Overlay isn't applied for this gas, check if it's valid and needs to be added.
-				if(air.molar_density(g) > XGM.overlay_limit[g])
-					graphic_add |= gas2show[g]
+	for(var/g in XGM.overlay_flags)
+		var/overlay_flag = XGM.overlay_flags[g]
+		if(graphic & overlay_flag)
+			//Overlay is already applied for this gas, check if it's still valid.
+			if(air.molar_density(g) <= XGM.overlay_limit[g])
+				graphic_remove |= overlay_flag
+		else
+			//Overlay isn't applied for this gas, check if it's valid and needs to be added.
+			if(air.molar_density(g) > XGM.overlay_limit[g])
+				graphic_add |= overlay_flag
 
 	. = 0
 	//Apply changes
