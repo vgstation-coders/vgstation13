@@ -26,5 +26,6 @@
 #include "languages.dm"
 #include "hour_calculations.dm"
 #include "sqlite_prefs.dm"
+#include "vent_scrubber.dm"
 #include "xgm.dm"
 #endif
