@@ -229,7 +229,12 @@ GENERAL PROCS
 					ijob = 80
 
 				if (U.sensor_mode >= 1)
-					life_status = H.stat //CONSCIOUS, UNCONSCIOUS, DEAD
+					if(H.stat == DEAD)
+						life_status = DEAD
+					else if(H.isInCrit())
+						life_status = UNCONSCIOUS
+					else
+						life_status = CONSCIOUS
 
 				if (U.sensor_mode >= 2)
 					damage = list(round(H.getOxyLoss(),1), round(H.getToxLoss(),1), round(H.getFireLoss(),1), round(H.getBruteLoss(),1))
