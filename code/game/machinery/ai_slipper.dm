@@ -92,8 +92,8 @@
 
 	new /obj/effect/foam(src.loc)
 	src.uses--
-	cooldown_on = 1
-	cooldown_time = world.timeofday + 100
+	cooldown_on = TRUE
+	cooldown_time = REALTIMEOFDAY + 10 SECONDS
 	slip_process()
 	to_chat(user, "Uses left: [uses].")
 	return
@@ -109,32 +109,30 @@
 		src.disabled = !src.disabled
 		icon_state = src.disabled? "motion0":"motion3"
 	if(href_list["toggleUse"])
-		if(cooldown_on || disabled)
+		if(disabled)
+			disabled = FALSE
+			icon_state = "motion3"
+		if(cooldown_on)
+			to_chat(usr, "It's still on cooldown!")
 			return
-		else
-			new /obj/effect/foam(src.loc)
-			src.uses--
-			cooldown_on = 1
-			cooldown_time = world.timeofday + 100
-			slip_process()
-			return
+		new /obj/effect/foam(src.loc)
+		src.uses--
+		cooldown_on = TRUE
+		cooldown_time = REALTIMEOFDAY + 10 SECONDS
+		slip_process()
+		return
 
 	src.attack_hand(usr)
 	return
 
 /obj/machinery/ai_slipper/proc/slip_process()
-	while(cooldown_time - world.timeofday > 0)
-		var/ticksleft = cooldown_time - world.timeofday
-
-		if(ticksleft > 1e5)
-			cooldown_time = world.timeofday + 10	// midnight rollover
-
-
-		cooldown_timeleft = (ticksleft / 10)
+	while(cooldown_time - REALTIMEOFDAY > 0)
+		var/ticksleft = cooldown_time - REALTIMEOFDAY
+		cooldown_timeleft = (ticksleft / (1 SECONDS))
 		sleep(5)
 	if(uses <= 0)
 		return
 	if(uses >= 0)
-		cooldown_on = 0
+		cooldown_on = FALSE
 	src.power_change()
 	return
