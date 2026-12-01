@@ -274,11 +274,11 @@
 		in_chamber.def_zone = LIMB_CHEST
 
 	if(targloc == curloc)
+		play_firesound(user, reflex)
 		target.bullet_act(in_chamber)
 		QDEL_NULL(in_chamber)
 		update_icon()
-		play_firesound(user, reflex)
-		return
+		return TRUE
 
 	if(recoil)
 		spawn()
