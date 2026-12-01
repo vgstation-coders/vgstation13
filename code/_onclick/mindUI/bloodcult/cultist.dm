@@ -659,9 +659,11 @@
 	return FALSE
 
 /datum/mind_ui/hex_controller/first
+	uniqueID = "Hex Controller 1"
 	controller = 1
 
 /datum/mind_ui/hex_controller/second
+	uniqueID = "Hex Controller 2"
 	controller = 2
 
 /obj/abstract/mind_ui_element/hoverable/hex_controller
