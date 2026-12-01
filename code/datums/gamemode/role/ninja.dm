@@ -496,7 +496,6 @@ var/list/valid_ninja_suits = list(
 		var/mob/living/carbon/human/H = user
 		var/datum/role/ninja/N = H.mind.GetRole(NINJA)
 		if(N && P)
-			P.entry_turf = get_turf(user)
 			user.forceMove(P)
 			//statistics collection: ninja stealth posters posted
 			if(istype(N.stat_datum, /datum/stat/role/ninja))
@@ -510,7 +509,6 @@ var/list/valid_ninja_suits = list(
 /obj/structure/sign/poster/stealth
 	name = "machinery poster"
 	desc = "A poster depicting a wall-mounted structure."
-	var/entry_turf
 
 /obj/structure/sign/poster/stealth/New(loc, var/datum/poster/predesign)
 	..()
@@ -541,19 +539,12 @@ var/list/valid_ninja_suits = list(
 	playsound(src, 'sound/items/poster_ripped.ogg', 100, 1)
 	if(ishuman(user))
 		var/mob/living/carbon/human/H = user
-		if(!entry_turf)
-			H.forceMove(get_turf(src))
-		else
-			H.forceMove(entry_turf)
+		H.forceMove(get_turf(src))
 		H.put_in_hands(new /obj/item/mounted/poster/stealth(loc,design))
 		qdel(src)
 
 /obj/structure/sign/poster/stealth/proc/dropall()
-	var/turf/T
-	if(entry_turf)
-		T = entry_turf
-	else
-		T = get_turf(src)
+	var/turf/T = get_turf(src)
 	for(var/atom/movable/A in contents)
 		A.forceMove(T)
 
