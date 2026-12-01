@@ -577,6 +577,7 @@
 	mob_property_flags = MOB_ROBOTIC
 	can_take_pai = TRUE
 	pAImovement_delay = 2
+	var/list/datum/action/pai_shell/pai_actions
 
 /mob/living/simple_animal/hostile/mining_drone/attackby(obj/item/I as obj, mob/user as mob)
 	if(iswelder(I))
@@ -623,15 +624,27 @@
 	stop_chase()
 	target = null
 	stance = HOSTILE_STANCE_IDLE
+	clear_pai_actions()
 	if(P?.pai)
-		P.pai.verbs += /mob/living/simple_animal/hostile/mining_drone/proc/disconnect_pai_link
-		P.pai.verbs += /mob/living/simple_animal/hostile/mining_drone/proc/unload_pai_drone
+		pai_actions = list(
+			new /datum/action/pai_shell/toggle_mode(null, src),
+			new /datum/action/pai_shell/unload(null, src),
+			new /datum/action/pai_shell/disconnect(null, src),
+		)
+		for(var/datum/action/A in pai_actions)
+			A.Grant(P.pai)
+
+/mob/living/simple_animal/hostile/mining_drone/proc/clear_pai_actions()
+	if(!pai_actions)
+		return
+	for(var/datum/action/pai_shell/A in pai_actions)
+		if(A.owner)
+			A.Remove(A.owner)
+		qdel(A)
+	pai_actions = null
 
 /mob/living/simple_animal/hostile/mining_drone/eject_integratedpai_if_present()
-	var/obj/item/device/paicard/P = integratedpai
-	if(P?.pai)
-		P.pai.verbs -= /mob/living/simple_animal/hostile/mining_drone/proc/disconnect_pai_link
-		P.pai.verbs -= /mob/living/simple_animal/hostile/mining_drone/proc/unload_pai_drone
+	clear_pai_actions()
 	. = ..()
 	if(.)
 		target = null
@@ -639,44 +652,16 @@
 		walk(src, 0)
 
 /mob/living/simple_animal/hostile/mining_drone/on_pai_card_destroyed(obj/item/device/paicard/P)
+	clear_pai_actions()
 	. = ..()
 	target = null
 	stance = HOSTILE_STANCE_IDLE
 	walk(src, 0)
 
-/mob/living/simple_animal/hostile/mining_drone/proc/disconnect_pai_link()
-	set category = "pAI Commands"
-	set name = "Disconnect from Minebot"
-	set desc = "Leave the minebot and return to your card."
-
-	var/mob/living/simple_animal/hostile/mining_drone/mine = usr.loc?.loc
-	if(!istype(mine))
-		return
-	to_chat(usr, "<span class='notice'>You disconnect from \the [mine].</span>")
-	mine.eject_integratedpai_if_present()
-
-/mob/living/simple_animal/hostile/mining_drone/proc/unload_pai_drone()
-	set category = "pAI Commands"
-	set name = "Unload Minebot Ore"
-	set desc = "Drop the ore collected by the minebot."
-
-	var/mob/living/simple_animal/hostile/mining_drone/mine = usr.loc?.loc
-	if(!istype(mine))
-		return
-	var/has_ore = FALSE
-	for (var/obj/item/stack/ore/O in mine.contents)
-		has_ore = TRUE
-		break
-	if(!has_ore)
-		to_chat(usr, "<span class='notice'>\The [mine] has no ore to unload.</span>")
-		return
-	to_chat(usr, "<span class='notice'>You unload \the [mine]'s ore.</span>")
-	mine.DropOre()
-
 /mob/living/simple_animal/hostile/mining_drone/state_controls_pai(obj/item/device/paicard/P)
 	..()
 	if(P.pai)
-		to_chat(P.pai, "<span class='notice'><b>Remote link established with \the [src].</b> Movement keys drive the minebot. Click the minebot to toggle collection/combat mode, click ore to collect it, or use 'Disconnect from Minebot' in pAI Commands to leave.</span>")
+		to_chat(P.pai, "<span class='notice'><b>Remote link established with \the [src].</b> Movement keys drive the minebot. Use the action buttons to toggle collection/combat mode, unload ore, or disconnect; clicking the minebot toggles its mode and clicking ore collects it.</span>")
 
 /mob/living/simple_animal/hostile/mining_drone/attack_integrated_pai(mob/living/silicon/pai/user)
 	ToggleModes(user)
