@@ -1,85 +1,147 @@
-/* Shuttle loading via map element. Used by maps that declare load_shuttles.
+/* Shuttle loader: loads a shuttle from its own DMM instead of baking it into the map file.
 
-Each entry in /datum/map/load_shuttles is a /datum/map_element/shuttle subtype.
-At map init time (after fixedvaults), each one loads its DMM into a fresh VZ_PARKING vlevel,
-places a parking destination port at the shuttle's docking turf,
-and back-fills the global shuttle datum so setup_shuttles() picks it up like any other shuttle.
+A map lists /datum/map_element/shuttle subtypes in /datum/map/load_shuttles. During map init:
+1. spawn_shuttle(), from SSmapping after the fixedvaults: allocates a VZ_PARKING vLevel big enough for
+   the shuttle plus parking_buffer on each side, loads the DMM in its middle, and places a destination
+   port in front of the shuttle's docking port, unless the DMM already maps one there.
+2. The shuttle datum's initialize(), from setup_shuttles(): docks the shuttle to that port.
+3. finalize(), at the end of setup_shuttles(): adds the parking port to the shuttle's destinations and
+   gives the shuttle a transit vLevel, unless it uses NO_TRANSIT.
 
+load_shuttle() runs all of that at once, for loading a shuttle mid-round.
+
+Requirements and limits:
+- The shuttle datum must already exist, created with a starting area path:
+  var/global/datum/shuttle/foo/foo_shuttle = new(starting_area = /area/shuttle/foo)
+- Areas are shared by type, so a shuttle type can only be loaded once, and its areas can't be
+  mapped anywhere else.
+- Fill the DMM's empty tiles with /turf/template_noop and /area/template_noop. The map loader
+  resolves a plain /area to whatever area instance it finds first.
 */
 
-// Registry of /datum/shuttle datums by type, populated in /datum/shuttle/New.
-// Lets the shuttle loader resolve a shuttle datum even if its area doesn't exist yet (and so it isn't in the global shuttles list).
-var/global/list/shuttle_datums_by_path = list()
+// Every shuttle map element that loaded successfully, in load order
+var/global/list/datum/map_element/shuttle/loaded_shuttle_elements = list()
 
-// Loaded shuttle map elements, in load order.
-var/global/list/datum/map_element/shuttle/loaded_shuttle_map_elements = list()
-
-// Map element that loads a shuttle DMM into its own VZ_PARKING vlevel.
 /datum/map_element/shuttle
 	name = "shuttle"
+	file_path = null
 	vz_type = VZ_PARKING
 
-	// Type path of the global /datum/shuttle this DMM provides the body for.
-	// Required.
+	// Exact type of the existing /datum/shuttle this DMM is the body of. Required.
 	var/shuttle_datum_path = null
 
-	// Buffer of empty space turfs around the shuttle inside its parking vlevel.
-	var/parking_buffer = 7
+	// Empty space between the shuttle and the edges of its parking vLevel. Null means SHUTTLE_PARKING_BUFFER.
+	// Anything up to TRANSITIONEDGE would let crew drift away as soon as they step outside, so it's raised past it.
+	var/parking_buffer = null
 
-	// If non-zero, the parking vlevel will be exactly this wide/tall instead of being sized dynamically from the shuttle dimensions + parking_buffer.
+	// Minimum parking vLevel size. The vLevel is never smaller than the shuttle plus parking_buffer on each side.
 	var/parking_width = 0
 	var/parking_height = 0
 
-/datum/map_element/shuttle/initialize(list/objects)
-	..()
-	loaded_shuttle_map_elements |= src
+	// Set by spawn_shuttle()
+	var/datum/shuttle/shuttle
+	var/datum/virtual_z/parking_vz
+	var/obj/docking_port/destination/parking_port
+	var/created_parking_port = FALSE // FALSE if the DMM had its own destination port in front of the shuttle
 
+// Returns the existing shuttle datum of exactly this type. Subtypes don't count, so /datum/shuttle/escape doesn't return an escape pod.
+/proc/find_shuttle_datum(shuttle_path)
+	for(var/datum/shuttle/S in all_shuttle_datums)
+		if(S.type == shuttle_path)
+			return S
+
+// Loads the shuttle into a new parking vLevel and places its parking port. Returns TRUE on success.
+// The shuttle isn't usable until its initialize() and then finalize() have run; load_shuttle() does all of it.
+/datum/map_element/shuttle/proc/spawn_shuttle()
+	if(shuttle)
+		warning("[type]: spawn_shuttle() called twice")
+		return FALSE
+	if(!file_path)
+		warning("[type]: no file_path set")
+		return FALSE
 	if(!shuttle_datum_path)
-		warning("/datum/map_element/shuttle [type] has no shuttle_datum_path set")
-		return
+		warning("[type]: no shuttle_datum_path set")
+		return FALSE
 
-	var/datum/shuttle/S = shuttle_datums_by_path[shuttle_datum_path]
+	var/datum/shuttle/S = find_shuttle_datum(shuttle_datum_path)
 	if(!S)
-		warning("/datum/map_element/shuttle [type]: cannot find global shuttle datum [shuttle_datum_path]. Was the shuttle datum's New() called before maps loaded?")
-		return
-
-	// Find shuttle areas in the loaded objects and back-fill the shuttle datum.
-	var/list/loaded_areas = list()
-	for(var/atom/A in objects)
-		var/area/found_area
-		if(isturf(A))
-			found_area = A.loc
-		else if(isarea(A))
-			found_area = A
-		if(found_area && !(found_area in loaded_areas))
-			loaded_areas |= found_area
-
-	S.attach_loaded_areas(loaded_areas)
-
-	// Place the parking destination port at the shuttle's docking turf so the shuttle auto-docks here when initialize() runs in setup_shuttles().
-	var/obj/docking_port/shuttle/shuttle_port = null
+		warning("[type]: no /datum/shuttle of type [shuttle_datum_path] exists")
+		return FALSE
+	if(!S.starting_area_path)
+		warning("[type]: [shuttle_datum_path] wasn't created with a starting area path, so its loaded areas can't be found")
+		return FALSE
+	S.resolve_linked_areas()
 	for(var/area/A in S.linked_areas)
-		for(var/obj/docking_port/shuttle/P in A.contents)
-			shuttle_port = P
-			break
-		if(shuttle_port)
-			break
+		if(A.contents.len)
+			warning("[type]: [S.name] ([shuttle_datum_path]) is already on the map, and a shuttle type can only exist once")
+			return FALSE
 
+	assign_dimensions()
+	if(!width || !height)
+		warning("[type]: couldn't read the dimensions of [file_path]")
+		return FALSE
+
+	var/buffer = isnull(parking_buffer) ? SHUTTLE_PARKING_BUFFER : parking_buffer
+	if(buffer <= TRANSITIONEDGE)
+		warning("[type]: parking_buffer [buffer] is within TRANSITIONEDGE, using [TRANSITIONEDGE + 1] instead")
+		buffer = TRANSITIONEDGE + 1
+	var/vz_width = max(parking_width, width + buffer * 2)
+	var/vz_height = max(parking_height, height + buffer * 2)
+
+	parking_vz = create_parking_vlevel(S, vz_width, vz_height, "[name] parking")
+	parking_vz.level_type = vz_type
+
+	// Center the shuttle. load() takes the coordinates just below and left of the first loaded turf.
+	var/x_offset = round((vz_width - width) / 2)
+	var/y_offset = round((vz_height - height) / 2)
+	if(!load(parking_vz.x_min - 1 + x_offset, parking_vz.y_min - 1 + y_offset, parking_vz.z()))
+		warning("[type]: failed to load [file_path]")
+		return FALSE
+
+	// The areas have turfs now
+	S.resolve_linked_areas()
+
+	var/obj/docking_port/shuttle/shuttle_port
+	for(var/obj/docking_port/shuttle/P in S.shuttle_contents())
+		shuttle_port = P
+		break
 	if(!shuttle_port)
-		warning("/datum/map_element/shuttle [type]: loaded shuttle has no /obj/docking_port/shuttle")
+		warning("[type]: [file_path] has no /obj/docking_port/shuttle inside [S.starting_area_path]")
+		return FALSE
+
+	var/turf/dock_turf = shuttle_port.get_docking_turf()
+	if(!dock_turf)
+		warning("[type]: the shuttle's docking port points off the map")
+		return FALSE
+	// A destination port mapped into the DMM in front of the shuttle's port is its home dock. Otherwise make one.
+	parking_port = locate(/obj/docking_port/destination) in dock_turf
+	if(!parking_port)
+		parking_port = create_destination_port_facing(get_turf(shuttle_port), shuttle_port.dir)
+		created_parking_port = TRUE
+
+	shuttle = S
+	S.parking_port = parking_port
+	loaded_shuttle_elements += src
+	return TRUE
+
+// Runs after the shuttle datum's initialize(). Makes the parking port a destination and sets up transit.
+/datum/map_element/shuttle/proc/finalize()
+	if(!shuttle?.linked_port)
+		warning("[type]: [shuttle ? shuttle.name : shuttle_datum_path] has no docking port after initialize(), so it can't move")
 		return
 
-	var/turf/dest_turf = get_step(get_turf(shuttle_port), shuttle_port.dir)
-	if(!dest_turf)
-		warning("/datum/map_element/shuttle [type]: shuttle docking turf is off-map")
-		return
+	if(parking_port)
+		if(created_parking_port)
+			parking_port.areaname = "[shuttle.name] parking"
+		shuttle.add_dock(parking_port)
 
-	var/obj/docking_port/destination/parking = new(dest_turf)
-	parking.dir = turn(shuttle_port.dir, 180)
-	parking.areaname = "[S.name] parking"
-	S.parking_port = parking
+	// The transit port isn't added as a destination. Shuttles that want it selectable (like the Odyssey's "Hyperspace") can add it in post_setup().
+	if(!shuttle.transit_port && shuttle.use_transit != NO_TRANSIT)
+		var/obj/docking_port/destination/transit/transit = generate_transit_area(shuttle)
+		if(transit)
+			shuttle.set_transit_dock(transit)
 
-// Loads each /datum/map_element/shuttle entry in map.load_shuttles into its own parking vlevel.
+// Map init: loads every entry in map.load_shuttles. setup_shuttles() initializes and finalizes them.
 /proc/load_map_shuttles()
 	for(var/T in map.load_shuttles)
 		var/datum/map_element/shuttle/ME
@@ -88,37 +150,32 @@ var/global/list/datum/map_element/shuttle/loaded_shuttle_map_elements = list()
 		else if(istype(T, /datum/map_element/shuttle))
 			ME = T
 		else
-			warning("load_map_shuttles: ignoring [T] - not a /datum/map_element/shuttle path or instance")
+			warning("load_map_shuttles: ignoring [T], which isn't a /datum/map_element/shuttle path or instance")
 			continue
+		ME.spawn_shuttle()
 
-		ME.assign_dimensions()
-		// Add an empty space buffer
-		var/vlevel_w = ME.parking_width ? ME.parking_width : ME.width + ME.parking_buffer * 2
-		var/vlevel_h = ME.parking_height ? ME.parking_height : ME.height + ME.parking_buffer * 2
-		var/datum/virtual_z/parking_vz = map.addVLevel(vlevel_w, vlevel_h)
-		parking_vz.level_type = ME.vz_type
-		parking_vz.name = "[ME.name] parking"
-		// Center the shuttle
-		var/x_offset = round((vlevel_w - ME.width) / 2)
-		var/y_offset = round((vlevel_h - ME.height) / 2)
-		ME.load(parking_vz.x_min - 1 + x_offset, parking_vz.y_min - 1 + y_offset, parking_vz.parent_z.z, ME.rotation)
+// Mid-round: loads a shuttle element and makes it ready to fly. Takes a /datum/map_element/shuttle path or instance.
+// Returns the shuttle datum, or null on failure.
+/proc/load_shuttle(element)
+	var/datum/map_element/shuttle/ME
+	if(ispath(element, /datum/map_element/shuttle))
+		ME = new element
+	else if(istype(element, /datum/map_element/shuttle))
+		ME = element
+	else
+		warning("load_shuttle: [element] isn't a /datum/map_element/shuttle path or instance")
+		return null
 
-		var/datum/shuttle/S = shuttle_datums_by_path[ME.shuttle_datum_path]
-		if(S)
-			parking_vz.linked_shuttle = S
+	if(!ME.spawn_shuttle())
+		return null
+	ME.parking_vz.initialize_turfs()
 
-// After setup_shuttles() has run, give each loaded shuttle a transit vlevel (if it doesn't have one yet) and fire its post_setup() hook.
-/proc/setup_loaded_shuttle_transits()
-	if(!loaded_shuttle_map_elements.len)
-		return
-
-	for(var/datum/map_element/shuttle/ME in loaded_shuttle_map_elements)
-		var/datum/shuttle/S = shuttle_datums_by_path[ME.shuttle_datum_path]
-		if(!S || !S.linked_port)
-			continue
-		if(!S.transit_port)
-			var/obj/docking_port/destination/transit/transit = generate_transit_area(S)
-			if(transit)
-				S.set_transit_dock(transit)
-				S.add_dock(transit)
-		S.post_setup()
+	var/datum/shuttle/S = ME.shuttle
+	shuttles |= S // setup_shuttles() drops shuttles whose areas weren't loaded yet
+	S.initialize()
+	if(!S.linked_port)
+		warning("load_shuttle: [S.name] ([S.type]) has no docking port after initialize()")
+		return null
+	ME.finalize()
+	S.post_setup()
+	return S

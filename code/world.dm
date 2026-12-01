@@ -93,10 +93,6 @@ var/auxtools_path
 	send2mainirc("Server starting up on [config.server? "byond://[config.server]" : "byond://[world.address]:[world.port]"]")
 	send2maindiscord("**Server starting up** on `[config.server? "byond://[config.server]" : "byond://[world.address]:[world.port]"]`. Map is **[map.nameLong]**")
 
-	// Load anything the map flagged as early (ran before any client connection is possible)
-	if(map)
-		map.load_early_elements()
-
 	Master.Setup()
 
 	TgsInitializationComplete()
