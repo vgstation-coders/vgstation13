@@ -195,7 +195,9 @@
 	canremove = 0
 
 /obj/item/clothing/mask/gas/clown_hat/stickymagic/dissolvable()
-	return 0
+	if(clumsy_check(loc))
+		return FALSE
+	return ..()
 
 /obj/item/clothing/mask/gas/clown_hat/wiz
 	name = "purple clown wig and mask"
