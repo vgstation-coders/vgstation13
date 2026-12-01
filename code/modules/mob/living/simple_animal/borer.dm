@@ -646,7 +646,8 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 		if(istype(host,/mob/living/carbon/human))
 			var/mob/living/carbon/human/H = host
 			var/datum/organ/external/implanted = H.get_organ(hostlimb)
-			implanted.implants -= src
+			if(implanted)
+				implanted.implants -= src
 
 	src.forceMove(get_turf(src))
 	controlling = 0
