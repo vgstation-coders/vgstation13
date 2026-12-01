@@ -309,7 +309,9 @@
 	wizard_garb = 1
 
 /obj/item/clothing/shoes/clown_shoes/stickymagic/dissolvable()
-	return 0
+	if(clumsy_check(loc))
+		return FALSE
+	return ..()
 
 /obj/item/clothing/shoes/clown_shoes/slippy
 	canremove = 0
