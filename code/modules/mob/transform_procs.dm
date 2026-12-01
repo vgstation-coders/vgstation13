@@ -81,6 +81,7 @@
 		Mo.virus2 = virus_copylist(L.virus2)
 		if (L.immune_system)
 			L.immune_system.transfer_to(Mo)
+		Mo.languages |= L.languages
 	Mo.delayNextAttack(0)
 	Postmorph(Mo, choose_name, "You have been turned into a monkey! Pick a monkey name for your new monkey self.")
 	return Mo
@@ -314,6 +315,19 @@
 	if(isliving(src))
 		var/mob/living/L = src
 		new_human.languages |= L.languages
+		if(ishuman(L))
+			var/mob/living/carbon/human/old_human = L
+			if(old_human.species)
+				for(var/spell/S in old_human.spell_list)
+					if(S.type in old_human.species.spells)
+						continue
+					var/already_present = FALSE
+					for(var/spell/existing in new_human.spell_list)
+						if(existing.type == S.type)
+							already_present = TRUE
+							break
+					if(!already_present)
+						new_human.add_spell(S.type)
 	new_human.generate_name()
 	Postmorph(new_human)
 	return new_human
