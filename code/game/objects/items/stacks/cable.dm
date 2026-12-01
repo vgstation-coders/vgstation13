@@ -95,8 +95,8 @@ var/global/list/datum/stack_recipe/cable_recipes = list ( \
 			S.heal_damage(0, 15, 0, 1)
 
 			if(user != H)
-				user.visible_message("<span class='warning'>\The [user] repairs some burn damage on their [S.display_name] with \the [src].</span>",\
-				"<span class='warning'>You repair some burn damage on your [S.display_name].</span>",\
+				user.visible_message("<span class='warning'>\The [user] repairs some burn damage on [H]'s [S.display_name] with \the [src].</span>",\
+				"<span class='warning'>You repair some burn damage on [H]'s [S.display_name].</span>",\
 				"<span class='warning'>You hear wires being cut.</span>")
 			else
 				user.visible_message("<span class='warning'>\The [user] repairs some burn damage on their [S.display_name] with \the [src].</span>",\
