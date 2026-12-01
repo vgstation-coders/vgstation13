@@ -579,6 +579,12 @@
 	to_chat(hobo, "<b>Despite not being a member of the crew, by default you are <u>not</u> an antagonist. Cooperating with antagonists is allowed - within reason. Ask admins via adminhelp if you're not sure.</b>")
 	hoboamount++
 
+/mob/dead/observer/verb/become_planet_resident()
+	set name = "Become Planet Resident"
+	set category = "Ghost"
+	set desc = "Settle on one of this round's explored planets as one of its natives."
+	planet_residents.become_resident(src)
+
 /mob/dead/observer/verb/pai_signup()
 	set name = "Sign up as pAI"
 	set category = "Ghost"

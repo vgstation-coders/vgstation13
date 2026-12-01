@@ -256,6 +256,9 @@ RESPAWN_AS_MOMMI
 ## Uncomment this to disallow spawning as a space hobo.
 #NO_RESPAWN_AS_HOBO
 
+## Uncomment this to disallow spawning as a planet resident.
+#NO_RESPAWN_AS_PLANET_RESIDENT
+
 ##Remove the # to let ghosts spin chairs
 #GHOST_INTERACTION
 
