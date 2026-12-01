@@ -68,5 +68,6 @@
 	var/mob/living/simple_animal/hostile/mining_drone/D = shell
 	if(!istype(D))
 		return FALSE
+	to_chat(owner, "<span class='notice'>You disconnect from \the [D] and return to your card.</span>")
 	D.eject_integratedpai_if_present()
 	return TRUE

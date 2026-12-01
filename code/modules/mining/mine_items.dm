@@ -661,7 +661,7 @@
 /mob/living/simple_animal/hostile/mining_drone/state_controls_pai(obj/item/device/paicard/P)
 	..()
 	if(P.pai)
-		to_chat(P.pai, "<span class='notice'><b>Remote link established with \the [src].</b> Movement keys drive the minebot. Use the action buttons to toggle collection/combat mode, unload ore, or disconnect; clicking the minebot toggles its mode and clicking ore collects it.</span>")
+		to_chat(P.pai, "<span class='notice'><b>Remote link established with \the [src].</b> Movement keys drive the minebot. The minebot controls can switch between ore collection and combat, unload stored ore, or disconnect; clicking the minebot toggles its mode and clicking ore collects it.</span>")
 
 /mob/living/simple_animal/hostile/mining_drone/attack_integrated_pai(mob/living/silicon/pai/user)
 	ToggleModes(user)
