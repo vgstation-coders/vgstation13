@@ -863,6 +863,10 @@ var/global/mulebot_count = 0
 	if(..())
 		overlays -= image('icons/obj/aibots.dmi', "mulebot1_pai")
 
+/obj/machinery/bot/mulebot/on_pai_card_destroyed(obj/item/device/paicard/P)
+	overlays -= image('icons/obj/aibots.dmi', "mulebot1_pai")
+	return ..()
+
 /obj/machinery/bot/mulebot/getpAIMovementDelay()
 	return ((wires.Motor1() ? 1 : 0) + (wires.Motor2() ? 2 : 0) - 1) * 2
 

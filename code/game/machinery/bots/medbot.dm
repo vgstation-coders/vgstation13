@@ -629,6 +629,10 @@ var/list/firstaid_exceptions = list(
 	if(..())
 		overlays -= image('icons/obj/aibots.dmi', "medibot_pai_overlay")
 
+/obj/machinery/bot/medbot/on_pai_card_destroyed(obj/item/device/paicard/P)
+	overlays -= image('icons/obj/aibots.dmi', "medibot_pai_overlay")
+	return ..()
+
 /obj/machinery/bot/medbot/on_integrated_pai_click(mob/living/silicon/pai/user, mob/living/carbon/A)
 	if(!Adjacent(A))
 		return

@@ -44,6 +44,10 @@
 			P.pai.verbs -= /obj/item/device/hologram_projector/proc/spawn_hologram
 	..()
 
+/obj/item/device/hologram_projector/on_pai_card_destroyed(obj/item/device/paicard/P)
+	clear_holo()
+	return ..()
+
 /obj/item/device/hologram_projector/proc/spawn_hologram()
 	set category = "pAI Commands"
 	set name = "Spawn Hologram"
