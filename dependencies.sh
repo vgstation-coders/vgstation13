@@ -20,3 +20,6 @@ export PYTHON_VERSION=3.14
 
 #rust_g git tag
 export RUST_G_VERSION=3.0.0
+
+# auxtools release, for the static check of known BYOND bugs (https://github.com/auxtools/auxtools)
+export AUXTOOLS_VERSION=4.0.0
