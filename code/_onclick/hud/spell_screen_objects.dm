@@ -338,7 +338,7 @@
 		qdel(src)
 		return
 
-	if(usr.is_pacified() && (spell.spell_flags & IS_HARMFUL))
+	if((spell.spell_flags & IS_HARMFUL) && usr.is_pacified())
 		to_chat(usr, "<span class='notice'>You really don't feel like casting that spell right now...</span>")
 		return
 
