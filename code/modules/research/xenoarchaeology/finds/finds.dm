@@ -693,6 +693,13 @@
 	responsive_reagent = IRON
 	additional_desc = TRUE
 
+#define XENOARCH_AMMO_WEIGHT_357 50
+#define XENOARCH_AMMO_WEIGHT_75 10
+#define XENOARCH_AMMO_WEIGHT_38 30
+#define XENOARCH_AMMO_WEIGHT_12MM 10
+#define XENOARCH_AMMO_MAX_SHELLS 12
+#define XENOARCH_AMMO_FILL_CHANCE 33
+
 /datum/find/gun/spawn_item()
 	// use subtypes to change icon_state.
 	// because gun code relies on initial(icon_state)
@@ -700,35 +707,43 @@
 	var/obj/item/weapon/gun/projectile/new_gun = new gun_type
 
 	//let's get some ammunition in this gun : weighted to pick available ammo
-	new_gun.caliber = pick(50;list(POINT357 = 1),
-						   10;list(POINT75 = 1),
-						   30;list(POINT38 = 1),
-						   10;list(MM12 = 1))
+	var/caliber_choice = pick(XENOARCH_AMMO_WEIGHT_357;POINT357,
+						 XENOARCH_AMMO_WEIGHT_75;POINT75,
+						 XENOARCH_AMMO_WEIGHT_38;POINT38,
+						 XENOARCH_AMMO_WEIGHT_12MM;MM12)
+	new_gun.caliber = list()
+	new_gun.caliber[caliber_choice] = 1
+	switch(caliber_choice)
+		if(POINT357)
+			new_gun.ammo_type = "/obj/item/ammo_casing/a357"
+		if(POINT75)
+			new_gun.ammo_type = "/obj/item/ammo_casing/a75"
+		if(POINT38)
+			new_gun.ammo_type = "/obj/item/ammo_casing/c38"
+		if(MM12)
+			new_gun.ammo_type = "/obj/item/ammo_casing/a12mm"
+
+	// The gun's New() loaded its default ammo before the caliber was rolled.
+	for(var/obj/item/old_round in new_gun.loaded.Copy())
+		qdel(old_round)
+	new_gun.loaded = list()
 
 	//33% chance to fill it with a random amount of bullets
-	new_gun.max_shells = rand(1,12)
-	if(prob(33))
+	new_gun.max_shells = rand(1,XENOARCH_AMMO_MAX_SHELLS)
+	if(prob(XENOARCH_AMMO_FILL_CHANCE))
 		var/num_bullets = rand(1,new_gun.max_shells)
-		if(num_bullets < new_gun.loaded.len)
-			new_gun.loaded.len = 0
-			for(var/i = 1, i <= num_bullets, i++)
-				var/A = text2path(new_gun.ammo_type)
-				new_gun.loaded += new A(new_gun)
-		else
-			for(var/obj/item/I in new_gun)
-				if(new_gun.loaded.len > num_bullets)
-					if(I in new_gun.loaded)
-						new_gun.loaded.Remove(I)
-						I.forceMove(null)
-				else
-					break
-	else
-		for(var/obj/item/I in new_gun)
-			if(I in new_gun.loaded)
-				new_gun.loaded.Remove(I)
-				I.forceMove(null)
+		var/A = text2path(new_gun.ammo_type)
+		for(var/i = 1, i <= num_bullets, i++)
+			new_gun.loaded += new A(new_gun)
 
 	return new_gun
+
+#undef XENOARCH_AMMO_WEIGHT_357
+#undef XENOARCH_AMMO_WEIGHT_75
+#undef XENOARCH_AMMO_WEIGHT_38
+#undef XENOARCH_AMMO_WEIGHT_12MM
+#undef XENOARCH_AMMO_MAX_SHELLS
+#undef XENOARCH_AMMO_FILL_CHANCE
 
 /obj/item/weapon/gun/projectile/xenoarch
 	icon = 'icons/obj/xenoarchaeology.dmi'
