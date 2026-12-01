@@ -295,8 +295,19 @@ var/list/headset_modes = list(
 		deaf_message = "<span class='notice'>You can't hear yourself!</span>"
 		deaf_type = 2 // Since you should be able to hear yourself without looking
 	var/atom/movable/AM = speech.speaker.GetSource()
-	if(!say_understands((istype(AM) ? AM : speech.speaker),speech.language)|| force_compose) //force_compose is so AIs don't end up without their hrefs.
-		rendered_message = render_speech(speech)
+	var/understands_speech = say_understands((istype(AM) ? AM : speech.speaker), speech.language)
+	var/datum/speech/prepared_speech = speech
+	var/prepared_speech_owned = FALSE
+	if(speech.language)
+		prepared_speech = speech.language.filter_speech(speech.clone())
+		prepared_speech_owned = TRUE
+		if(!understands_speech)
+			var/datum/speech/scrambled_speech = prepared_speech.scramble()
+			qdel(prepared_speech)
+			prepared_speech = scrambled_speech
+
+	if(!understands_speech || force_compose) //force_compose is so AIs don't end up without their hrefs.
+		rendered_message = render_speech(prepared_speech, TRUE)
 
 	//checking for syndie codephrases if person is a tator
 	if(src.mind.GetRole(TRAITOR) || src.mind.GetRole(NUKE_OP) || src.mind.GetRole(CHALLENGER))
@@ -322,15 +333,17 @@ var/list/headset_modes = list(
 
 	// Runechat messages
 	if (ismob(speech.speaker) && client?.prefs.get_pref(/datum/preference_setting/toggle/mob_chat_on_map) && stat != UNCONSCIOUS && !is_deaf())
-		create_chat_message(speech.speaker, speech.language, speech.message, speech.mode, speech.wrapper_classes)
+		create_chat_message(speech.speaker, null, prepared_speech.message, speech.mode, speech.wrapper_classes, TRUE)
 	else if (client?.prefs.get_pref(/datum/preference_setting/toggle/obj_chat_on_map) && stat != UNCONSCIOUS && !is_deaf())
-		create_chat_message(speech.speaker, speech.language, speech.message, speech.mode, speech.wrapper_classes)
+		create_chat_message(speech.speaker, null, prepared_speech.message, speech.mode, speech.wrapper_classes, TRUE)
 	if (ismob(speech.speaker))
 		show_message(rendered_message, type, deaf_message, deaf_type, src, speech.speaker)
 	else if (!client.prefs.get_pref(/datum/preference_setting/toggle/no_goonchat_for_obj) || length_char(speech.message) > client?.prefs.get_pref(/datum/preference_setting/numerical/max_chat_length)) // Objects : only display if no goonchat on map or if the runemessage is too small.
 		show_message(rendered_message, type, deaf_message, deaf_type, src, speech.speaker)
 	else if (istype(speech.speaker, /obj/item/device/assembly/speaker) || istype(speech.speaker, /obj/item/device/assembly_frame)) //Speakers will still work if no_goonchat_for_obj is set to TRUE
 		show_message(rendered_message, type, deaf_message, deaf_type, src, speech.speaker)
+	if(prepared_speech_owned)
+		qdel(prepared_speech)
 	return rendered_message
 
 /mob/living/proc/hear_radio_only()
