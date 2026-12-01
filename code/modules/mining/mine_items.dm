@@ -578,6 +578,7 @@
 	can_take_pai = TRUE
 	pAImovement_delay = 2
 	var/list/datum/action/pai_shell/pai_actions
+	var/image/pai_eye
 
 /mob/living/simple_animal/hostile/mining_drone/attackby(obj/item/I as obj, mob/user as mob)
 	if(iswelder(I))
@@ -633,6 +634,22 @@
 		)
 		for(var/datum/action/A in pai_actions)
 			A.Grant(P.pai)
+	update_pai_eye()
+
+/mob/living/simple_animal/hostile/mining_drone/proc/update_pai_eye()
+	if(pai_eye)
+		overlays -= pai_eye
+		pai_eye = null
+	if(!integratedpai)
+		return
+	pai_eye = image('icons/obj/aibots.dmi', "mining_drone_pai_eye", MOB_LAYER + 0.1)
+	pai_eye.dir = dir
+	overlays += pai_eye
+
+/mob/living/simple_animal/hostile/mining_drone/Move(NewLoc, Dir = 0, step_x = 0, step_y = 0, glide_size_override = 0)
+	. = ..()
+	if(pai_eye)
+		pai_eye.dir = dir
 
 /mob/living/simple_animal/hostile/mining_drone/proc/clear_pai_actions()
 	if(!pai_actions)
@@ -646,6 +663,7 @@
 /mob/living/simple_animal/hostile/mining_drone/eject_integratedpai_if_present()
 	clear_pai_actions()
 	. = ..()
+	update_pai_eye()
 	if(.)
 		target = null
 		stance = HOSTILE_STANCE_IDLE
@@ -654,6 +672,7 @@
 /mob/living/simple_animal/hostile/mining_drone/on_pai_card_destroyed(obj/item/device/paicard/P)
 	clear_pai_actions()
 	. = ..()
+	update_pai_eye()
 	target = null
 	stance = HOSTILE_STANCE_IDLE
 	walk(src, 0)
