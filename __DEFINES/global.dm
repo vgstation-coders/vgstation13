@@ -108,6 +108,7 @@ var/list/bombers = list(  )
 var/list/admin_log = list (  )
 var/list/lawchanges = list(  ) //Stores who uploaded laws to which silicon-based lifeform, and what the law was
 var/list/shuttles = list(  )
+var/list/all_shuttle_datums = list() //Every existing /datum/shuttle, including ones setup_shuttles() dropped from shuttles because their area wasn't loaded yet
 var/list/reg_dna = list(  )
 
 var/CELLRATE = 0.002  // multiplier for watts per tick <> cell storage (eg: .002 means if there is a load of 1000 watts, 20 units will be taken from a cell per second)
