@@ -81,7 +81,7 @@ var/global/list/datum/map_element/shuttle/loaded_shuttle_elements = list()
 		warning("[type]: couldn't read the dimensions of [file_path]")
 		return FALSE
 
-	var/buffer = isnull(parking_buffer) ? SHUTTLE_PARKING_BUFFER : parking_buffer
+	var/buffer = (isnull(parking_buffer) ? SHUTTLE_PARKING_BUFFER : parking_buffer) + S.docking_clearance
 	if(buffer <= TRANSITIONEDGE)
 		warning("[type]: parking_buffer [buffer] is within TRANSITIONEDGE, using [TRANSITIONEDGE + 1] instead")
 		buffer = TRANSITIONEDGE + 1
@@ -101,10 +101,7 @@ var/global/list/datum/map_element/shuttle/loaded_shuttle_elements = list()
 	// The areas have turfs now
 	S.resolve_linked_areas()
 
-	var/obj/docking_port/shuttle/shuttle_port
-	for(var/obj/docking_port/shuttle/P in S.shuttle_contents())
-		shuttle_port = P
-		break
+	var/obj/docking_port/shuttle/shuttle_port = S.find_primary_docking_port()
 	if(!shuttle_port)
 		warning("[type]: [file_path] has no /obj/docking_port/shuttle inside [S.starting_area_path]")
 		return FALSE

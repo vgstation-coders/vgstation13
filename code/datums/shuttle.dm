@@ -24,6 +24,17 @@
 	//List of ALL docking ports the shuttle can move to
 	var/list/docking_ports = list()
 
+	// Shuttle-to-shuttle docking, see code/datums/docking.dm
+	var/dockability = SHUTTLE_DOCKING_PROHIBITED
+	var/auto_accept_requests = FALSE
+	var/datum/shuttle_dock_request/pending_request = null // Request awaiting an answer, sent or received
+	var/datum/shuttle_dock_request/active_dock = null // Our accepted request to dock at another shuttle, while on the way or docked
+	var/list/visiting_requests = list() // Accepted requests of shuttles on their way to us or docked with us
+	var/list/dynamic_ports = list() // Dynamic docking ports aboard. Set up by initialize().
+	var/list/temporary_destinations = list() // Destination ports made for our docks. Each is deleted once we leave it.
+	// Extra empty space around this shuttle in its parking vLevel (generate_parking_area() or the shuttle loader), so other shuttles have room to dock alongside it
+	var/docking_clearance = 0
+
 	//The shuttle's main area - it contains the linked_port
 	var/area/linked_area
 
@@ -104,8 +115,9 @@
 	// loaded dynamically by a gamemode/event). Holds a typepath, not an instance.
 	var/starting_area_path
 
-	// Set when this shuttle is loaded through a /datum/map_element/shuttle: the destination port
-	// the loader placed under the shuttle in its own parking vLevel. Also one of docking_ports.
+	// The destination port in the shuttle's own parking vLevel, if it has one: placed by the shuttle loader
+	// for shuttles loaded through a /datum/map_element/shuttle, or by shuttles that call generate_parking_area().
+	// Also one of docking_ports.
 	var/obj/docking_port/destination/parking_port
 
 /datum/shuttle/New(var/area/starting_area)
@@ -154,6 +166,12 @@
 /datum/shuttle/proc/post_setup()
 	return
 
+// The shuttle's main docking port: the first /obj/docking_port/shuttle in its areas that isn't a dynamic docking port
+/datum/shuttle/proc/find_primary_docking_port()
+	for(var/obj/docking_port/shuttle/S in shuttle_contents())
+		if(!istype(S, /obj/docking_port/shuttle/dynamic))
+			return S
+
 // Returns the combined contents of all linked areas
 /datum/shuttle/proc/shuttle_contents()
 	. = list()
@@ -186,12 +204,7 @@
 	//var/obj/docking_port/shuttle/shuttle_docking_port = locate() in linked_area.contents.Copy()
 
 	//I have no idea what was causing it, but after replacing it with the following five lines everything started working as intended
-	var/obj/docking_port/shuttle/shuttle_docking_port
-
-	for(var/obj/docking_port/shuttle/S in shuttle_contents())
-		shuttle_docking_port = S
-		break
-	//
+	var/obj/docking_port/shuttle/shuttle_docking_port = find_primary_docking_port()
 
 	if(shuttle_docking_port)
 		//In case this shuttle already has a shuttle docking port, unlink it
@@ -203,7 +216,10 @@
 		//The following few lines ensure that if there's a docking port at the shuttle's starting location, the shuttle is docked to it
 		var/turf/check_turf = shuttle_docking_port.get_docking_turf()
 		if(check_turf)
-			for(var/obj/docking_port/P in check_turf.contents)
+			// Only a free destination port. Another shuttle's ports, or a port someone else is docked to, don't count.
+			for(var/obj/docking_port/destination/P in check_turf.contents)
+				if(P.docked_with)
+					continue
 				shuttle_docking_port.dock(P)
 				src.current_port = shuttle_docking_port.docked_with
 				break
@@ -217,8 +233,23 @@
 		. = INIT_NO_PORT
 
 
+	dynamic_ports = list()
 	for(var/obj/docking_port/D in shuttle_contents())
 		docking_ports_aboard |= D
+		if(istype(D, /obj/docking_port/shuttle/dynamic))
+			var/obj/docking_port/shuttle/dynamic/dyn = D
+			dyn.linked_shuttle = src
+			dynamic_ports |= dyn
+
+	// A shuttle that allows docking but has no dynamic ports mapped gets one on its main docking port
+	if(dockability != SHUTTLE_DOCKING_PROHIBITED && linked_port && !dynamic_ports.len)
+		var/turf/port_turf = get_turf(linked_port)
+		if(port_turf)
+			var/obj/docking_port/shuttle/dynamic/dyn = new(port_turf)
+			dyn.dir = linked_port.dir
+			dyn.linked_shuttle = src
+			docking_ports_aboard |= dyn
+			dynamic_ports |= dyn
 
 	for(var/obj/structure/shuttle/engine/propulsion/P in shuttle_contents()) // Use any shuttle engine to set the shuttle's direction
 		if(istype(P))
@@ -246,6 +277,7 @@
 	return
 
 /datum/shuttle/Destroy()
+	end_all_docking("[name] no longer exists.")
 	shuttles -= src
 	all_shuttle_datums -= src
 	..()
@@ -418,6 +450,7 @@
 	destination_port = D
 	last_moved = world.time
 	moving = 1
+	docking_departure_scheduled(D)
 
 	log_game("[usr ? key_name(usr) : "Something"] sent [name] ([type]) to [D.areaname]")
 
@@ -431,6 +464,8 @@
 	destination_port.start_warning_lights()
 
 	spawn(get_pre_flight_delay())
+		if(destination_port != D)
+			return // The flight was called off during the countdown (see cancel_flight())
 		if(eject)
 			eject_mobs(TRUE) //Make sure there aren't any stowaways
 		if(current_port)
@@ -636,8 +671,11 @@
 
 	moved_shuttles += src
 
-	//See all destination ports in current area
-	for(var/obj/docking_port/destination/dock in shuttle_contents())
+	//See all destination ports that move with us. A port that's merely sitting in our area, like the one under a
+	//shuttle docked alongside us or one we landed on, stays behind, and so does whatever is docked to it.
+	for(var/obj/docking_port/destination/dock in docking_ports_aboard)
+		if(QDELETED(dock))
+			continue
 		//If somebody is docked to it (and it isn't us (that would be weird but better be sure))
 		if(dock.docked_with && !(dock.docked_with == linked_port))
 			//Get the docking port that's docked to it, and then its shuttle
@@ -666,7 +704,7 @@
 	//******Get the turf to move to**
 	var/turf/target_turf = D.get_docking_turf()
 
-	if(!ignore_innacuracy && innacuracy) //Handle innacuracy
+	if(!ignore_innacuracy && innacuracy && !(D in temporary_destinations)) //Handle innacuracy. Docking alongside another shuttle has to be exact.
 		var/list/turf_list = list()
 
 		for(var/turf/T in orange(innacuracy,D.get_docking_turf()))
@@ -693,7 +731,9 @@
 
 		log_game("[name] ([type]) moved to [D.areaname]")
 
+		var/obj/docking_port/old_port = current_port
 		current_port = D
+		docking_moved(old_port, D)
 
 		if(source_vz)
 			INVOKE_EVENT(src, /event/shuttle_departed, "vz" = source_vz, "shuttle" = src)
@@ -1262,6 +1302,7 @@
 /datum/shuttle/custom
 	name = "custom shuttle"
 	can_link_to_computer = LINK_FREE
+	dockability = SHUTTLE_DOCKING_VISIBLE
 
 /datum/shuttle/proc/show_outline(var/mob/user, var/turf/centered_at)
 	if(!user)

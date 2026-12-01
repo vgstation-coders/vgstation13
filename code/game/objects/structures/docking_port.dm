@@ -38,6 +38,8 @@ var/global/list/all_docking_ports = list()
 			S.transit_port = null
 		if(src == S.destination_port)
 			S.destination_port = null
+		if(src == S.previous_port)
+			S.previous_port = null
 
 //just in case
 /obj/docking_port/singularity_pull()
