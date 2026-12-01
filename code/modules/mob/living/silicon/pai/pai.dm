@@ -184,6 +184,18 @@
 			return FALSE
 	return holder && holder.Adjacent(A)
 
+// The mob that can receive carrier-targeted pAI actions (chem injection, food,
+// holomap). A pAI slotted into a shell is not a carrier: the shell is the
+// controlled body, not something to inject, feed, or hang a HUD on.
+/mob/living/silicon/pai/proc/get_valid_pai_carrier()
+	var/atom/movable/holder = card?.loc
+	if(istype(holder) && holder.integratedpai == card)
+		return null
+	var/mob/M = get_holder_of_type(loc, /mob)
+	if(!M || !iscarbon(M))
+		return null
+	return M
+
 /mob/living/silicon/pai/blob_act()
 	if(flags & INVULNERABLE)
 		return
