@@ -21,6 +21,7 @@
 #include "ray.dm"
 #include "vector.dm"
 #include "reagent_ids.dm"
+#include "roulette_revolver.dm"
 #include "smelting.dm"
 #include "supermatter_airflow.dm"
 #include "languages.dm"

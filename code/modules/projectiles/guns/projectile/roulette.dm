@@ -40,6 +40,7 @@ var/list/restrict_with_subtypes = list(
 	var/infinite = 0
 	var/time_since_last_recharge = 0
 	var/list/available_projectiles = list()
+	var/chambered_projectile_name //Name of the projectile process_chambered() loaded, for the firing message once Fire() has used it up.
 
 /obj/item/weapon/gun/projectile/roulette_revolver/New()
 	..()
@@ -83,34 +84,24 @@ var/list/restrict_with_subtypes = list(
 		choose_projectile()
 		return
 
-/obj/item/weapon/gun/projectile/roulette_revolver/afterattack(atom/A, mob/living/user, flag, params, struggle = 0)
-	if(flag)
-		return //we're placing gun on a table or in backpack
-	if(harm_labeled >= min_harm_label)
-		to_chat(user, "<span class='warning'>A label sticks the trigger to the trigger guard!</span>")//Such a new feature, the player might not know what's wrong if it doesn't tell them.
-		return
+/obj/item/weapon/gun/projectile/roulette_revolver/process_chambered()
+	if(!infinite && !shots_left)
+		return FALSE
+	if(!in_chamber)
+		choose_projectile()
+	if(!in_chamber)
+		return FALSE
+	recoil = istype(in_chamber, /obj/item/projectile/bullet) ? TRUE : FALSE
+	chambered_projectile_name = in_chamber.name
+	return TRUE
 
-	choose_projectile()
-
-	if(!in_chamber || shots_left < 1)
-		click_empty(user)
-		return
-
-	if(istype(in_chamber, /obj/item/projectile/bullet))
-		recoil = 1
-	else
-		recoil = 0
-
-	if(user && user.client && user.client.gun_mode && !(A in target))
-		PreFire(A,user,params, "struggle" = struggle) //They're using the new gun system, locate what they're aiming at.
-	else
-		var/obj/item/projectile/P = in_chamber
-		if(Fire(A,user,params, "struggle" = struggle)) //Otherwise, fire normally.
-			user.visible_message("<span class='danger'>[user] fires \a [P.name] from \his [src.name]!</span>","<span class='danger'>You fire \a [P.name] from your [src.name]!</span>")
-			if(!infinite)
-				shots_left -= 1
-		else
-			qdel(P)
+/obj/item/weapon/gun/projectile/roulette_revolver/Fire(atom/target, mob/living/user, params, reflex = 0, struggle = 0, var/use_shooter_turf = FALSE)
+	. = ..()
+	if(.)
+		user.visible_message("<span class='danger'>[user] fires \a [chambered_projectile_name] from \his [src.name]!</span>","<span class='danger'>You fire \a [chambered_projectile_name] from your [src.name]!</span>")
+		if(!infinite)
+			shots_left--
+	return .
 
 /obj/item/weapon/gun/projectile/roulette_revolver/infinite
 	infinite = 1
