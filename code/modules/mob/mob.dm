@@ -1551,7 +1551,8 @@ Use this proc preferably at the end of an equipment loadout
 		lying = 0
 	else
 		lying = 0
-		canmove = has_limbs
+		var/obj/mecha/mech = loc
+		canmove = has_limbs || (istype(mech) && mech.occupant == src)
 
 	reset_layer() //Handles layer setting in hiding
 	if (!forced_density)
