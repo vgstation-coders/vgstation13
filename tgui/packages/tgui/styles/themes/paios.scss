@@ -1,0 +1,205 @@
+/**
+ * pAI card display.
+ *
+ * A pAI lives in a card with a small backlit LCD (see the pai-* states in
+ * icons/obj/pda.dmi), and its software is drawn on that screen: one ink
+ * colour on a tinted panel. Each tint below is a backlight the personality
+ * can pick; "green" is the one the card sprite ships with.
+ *
+ * The --pai-* variables drive the PaiOS interface. The tgui-core variables
+ * are mapped from them so that stock components (the pAI's GPS, tooltips)
+ * sit on the same screen.
+ */
+
+@use 'sass:map';
+
+$tints: (
+  // The pAI card display, recoloured by each selectable UI theme.
+  'retro_green':
+    (
+      panel-lit: hsl(119, 33%, 24%),
+      panel: hsl(120, 36%, 17%),
+      ink: hsl(114, 79%, 56%),
+      dim: hsl(115, 25%, 61%),
+      alert: hsl(43, 100%, 66%),
+    ),
+  'gpt': (
+    panel-lit: hsl(0, 0%, 96%),
+    panel: hsl(0, 0%, 99%),
+    ink: hsl(160, 84%, 28%),
+    dim: hsl(160, 10%, 40%),
+    alert: hsl(0, 72%, 45%),
+    unlit: true,
+  ),
+  'gpt_dark': (
+    panel-lit: hsl(0, 0%, 16%),
+    panel: hsl(0, 0%, 10%),
+    ink: hsl(160, 84%, 60%),
+    dim: hsl(160, 10%, 60%),
+    alert: hsl(0, 72%, 60%),
+  ),
+  'claude': (
+    panel-lit: hsl(34, 30%, 92%),
+    panel: hsl(34, 30%, 96%),
+    ink: hsl(16, 60%, 40%),
+    dim: hsl(30, 12%, 42%),
+    alert: hsl(0, 60%, 42%),
+    unlit: true,
+  ),
+  'claude_dark': (
+    panel-lit: hsl(24, 15%, 18%),
+    panel: hsl(24, 15%, 12%),
+    ink: hsl(18, 70%, 70%),
+    dim: hsl(28, 15%, 62%),
+    alert: hsl(0, 65%, 65%),
+  ),
+  'grok': (
+    panel-lit: hsl(0, 0%, 13%),
+    panel: hsl(0, 0%, 6%),
+    ink: hsl(0, 0%, 97%),
+    dim: hsl(0, 0%, 60%),
+    alert: hsl(0, 75%, 65%),
+  ),
+  'ntos': (
+    panel-lit: hsl(213, 30%, 22%),
+    panel: hsl(213, 30%, 14%),
+    ink: hsl(205, 75%, 75%),
+    dim: hsl(210, 20%, 58%),
+    alert: hsl(0, 75%, 65%),
+  ),
+  'ntos_darkmode': (
+    panel-lit: hsl(0, 0%, 17%),
+    panel: hsl(0, 0%, 10%),
+    ink: hsl(0, 0%, 85%),
+    dim: hsl(0, 0%, 55%),
+    alert: hsl(0, 70%, 65%),
+  ),
+  'ntos_lightmode': (
+    panel-lit: hsl(0, 0%, 91%),
+    panel: hsl(0, 0%, 97%),
+    ink: hsl(0, 0%, 10%),
+    dim: hsl(0, 0%, 35%),
+    alert: hsl(0, 70%, 40%),
+    unlit: true,
+  ),
+  'neutral': (
+    panel-lit: hsl(42, 100%, 18%),
+    panel: hsl(42, 100%, 11%),
+    ink: hsl(42, 100%, 65%),
+    dim: hsl(42, 40%, 58%),
+    alert: hsl(0, 80%, 65%),
+  ),
+  'paper': (
+    panel-lit: hsl(0, 0%, 86%),
+    panel: hsl(0, 0%, 92%),
+    ink: hsl(0, 0%, 10%),
+    dim: hsl(0, 0%, 35%),
+    alert: hsl(0, 70%, 35%),
+    unlit: true,
+  ),
+  'syndicate': (
+    panel-lit: hsl(0, 60%, 15%),
+    panel: hsl(0, 70%, 9%),
+    ink: hsl(0, 75%, 78%),
+    dim: hsl(0, 25%, 58%),
+    alert: hsl(45, 100%, 60%),
+  ),
+  'hackerman': (
+    panel-lit: hsl(120, 25%, 12%),
+    panel: hsl(120, 30%, 6%),
+    ink: hsl(120, 100%, 55%),
+    dim: hsl(120, 30%, 50%),
+    alert: hsl(0, 100%, 60%),
+  )
+);
+
+[class*='theme-paios_']:root {
+  --pai-line: color-mix(in srgb, var(--pai-ink) 38%, transparent);
+  --pai-faint: color-mix(in srgb, var(--pai-ink) 16%, transparent);
+  --pai-wash: color-mix(in srgb, var(--pai-ink) 7%, transparent);
+  // The bloom of lit pixels on a backlit panel.
+  --pai-halo: 0 0 6px color-mix(in srgb, var(--pai-ink) 55%, transparent);
+  --pai-font: Consolas, 'Lucida Console', 'DejaVu Sans Mono', monospace;
+
+  // Base
+  --font-family: var(--pai-font);
+  --color-base: var(--pai-panel);
+  --color-secondary: var(--pai-panel-lit);
+  --color-section: var(--pai-wash);
+  --color-text: var(--pai-ink);
+  --color-label: var(--pai-dim);
+  --color-primary: var(--pai-ink);
+  --color-action: var(--pai-ink);
+  --color-good: var(--pai-ink);
+  --color-average: var(--pai-alert);
+  --color-bad: var(--pai-alert);
+  --color-border: var(--pai-faint);
+  --color-scrollbar-base: transparent;
+  --color-scrollbar-thumb: var(--pai-line);
+  --base-gradient-spread: 0;
+  --border-radius-unit: 0.5rem;
+
+  // Components
+  --button-color: var(--pai-ink);
+  --button-background-default: color-mix(
+    in srgb,
+    var(--pai-ink) 14%,
+    var(--pai-panel)
+  );
+  --button-background-selected: var(--pai-ink);
+  --button-background-caution: var(--pai-alert);
+  --button-background-danger: var(--pai-alert);
+  --input-background: color-mix(in srgb, black 25%, var(--pai-panel));
+  --input-border-color: var(--pai-line);
+  --input-border-color-focus: var(--pai-ink);
+  --progress-bar-fill: var(--pai-ink);
+  --progress-bar-background: var(--pai-wash);
+  --notice-box-background: var(--pai-ink);
+  --notice-box-color: var(--pai-panel);
+  --section-separator-color: var(--pai-line);
+  --tooltip-background: var(--pai-ink);
+  --tooltip-color: var(--pai-panel);
+  --tooltip-border-radius: 2px;
+  --tooltip-blur: none;
+  --titlebar-background: var(--pai-panel);
+  --titlebar-text: var(--pai-ink);
+
+  // PaiOS draws its own casing behind the screen.
+  .Layout__content:not(.PaiOS) {
+    background-image: none;
+  }
+
+  .Button--selected,
+  .Button--color--caution,
+  .Button--color--danger,
+  .Button--color--bad,
+  .Button--color--average {
+    color: var(--pai-panel);
+  }
+
+  .Tooltip {
+    font-family: var(--pai-font);
+    box-shadow: 0 2px 6px hsla(0, 0%, 0%, 0.4);
+  }
+}
+
+@each $name, $tint in $tints {
+  .theme-paios_#{$name}:root {
+    --pai-panel-lit: #{map.get($tint, panel-lit)};
+    --pai-panel: #{map.get($tint, panel)};
+    --pai-ink: #{map.get($tint, ink)};
+    --pai-dim: #{map.get($tint, dim)};
+    --pai-alert: #{map.get($tint, alert)};
+
+    @if map.get($tint, unlit) {
+      --pai-halo: none;
+    }
+  }
+
+  // The backlight picker shows each tint in its own colours.
+  .PaiOS__tint--#{$name} {
+    background-color: map.get($tint, panel);
+    border-color: map.get($tint, ink);
+    color: map.get($tint, ink);
+  }
+}

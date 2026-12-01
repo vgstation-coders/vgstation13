@@ -1,3 +1,20 @@
+// Each selectable pAI UI theme maps to a paios_* theme in tgui/packages/tgui/styles/themes/paios.scss.
+var/global/list/pai_ui_themes = list(
+	"retro_green",
+	"gpt",
+	"gpt_dark",
+	"claude",
+	"claude_dark",
+	"grok",
+	"ntos",
+	"ntos_darkmode",
+	"ntos_lightmode",
+	"neutral",
+	"paper",
+	"syndicate",
+	"hackerman",
+)
+
 /mob/living/silicon/pai
 	name = "pAI"
 	icon = 'icons/obj/pda.dmi'
@@ -26,8 +43,10 @@
 // Various software-specific vars
 
 	var/temp				// General error reporting text contained here will typically be shown once and cleared
+	var/pai_ui_theme = "retro_green"	// UI theme selected by the pAI player, one of pai_ui_themes
 	var/screen				// Which screen our main window displays
 	var/subscreen			// Which specific function of the main screen is being displayed
+	var/pai_bioscan			// Cached host bioscan text; refreshed by the medical screen action
 
 	var/obj/item/device/pda/ai/pai/pda = null
 
@@ -46,6 +65,7 @@
 	var/obj/machinery/hacktarget		// The machine being hacked
 	var/hackprogress = 0				// Possible values: 0 - 100, >= 100 means the hack is complete and will be reset upon next check
 	var/uninstallprogress = -1			// Same as above. 100 means the uninstall is complete and RAM is refunded. -1 means we're currently not uninstalling anything. 0 or more means an uninstall is in progress.
+	var/uninstall_target = null			// The software currently being uninstalled.
 	var/charge = 0						// 0 - 15, used for charging up the chem synth and food synth
 
 	var/obj/item/radio/integrated/signal/sradio // AI's signaller

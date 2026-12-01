@@ -12,6 +12,8 @@ type Device = {
 }
 
 type Data = {
+  /** Set when the device is a pAI's own: the tint of that pAI's display. */
+  pai?: string | null,
   emped: Boolean,
   transmitting: Boolean,
   gpstag: String,
@@ -42,6 +44,7 @@ export const Gps = (props) => {
   return (
     <Window
       title="Global Positioning System"
+      theme={data.pai ? `paios_${data.pai}` : undefined}
       width={470}
       height={500}>
       {!!emped && (

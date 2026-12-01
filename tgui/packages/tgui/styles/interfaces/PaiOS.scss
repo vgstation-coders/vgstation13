@@ -1,0 +1,1053 @@
+/**
+ * Copyright (c) 2026 /vg/station coders
+ * SPDX-License-Identifier: MIT
+ *
+ * The pAI card, seen from the front: a strip of grey casing over a backlit
+ * LCD. Everything on the LCD is drawn in one ink, and emphasis is inverse
+ * video, as on the card itself. Colours come from themes/paios.scss.
+ */
+
+$casing-height: 24px;
+$edge: 5px;
+$gutter: 8px;
+
+// Small capitals, the display's label face.
+@mixin caps($size: 10px, $spacing: 0.1em) {
+  font-size: $size;
+  letter-spacing: $spacing;
+  text-transform: uppercase;
+}
+
+@mixin inverse {
+  background-color: var(--pai-ink);
+  color: var(--pai-panel);
+}
+
+// The casing stands in for the title bar.
+.Window:has(.PaiOS) {
+  .TitleBar {
+    display: none;
+  }
+
+  .Window__rest {
+    top: 0;
+  }
+}
+
+.PaiOS {
+  display: flex;
+  flex-direction: column;
+  padding: 0 $edge $edge;
+  background-color: hsl(220, 4%, 15%);
+  background-image: linear-gradient(
+    hsl(220, 5%, 25%),
+    hsl(220, 4%, 17%) $casing-height,
+    hsl(220, 4%, 14%)
+  );
+  color: var(--pai-ink);
+  font-family: var(--pai-font);
+  font-size: 12px;
+  line-height: 1.3;
+  cursor: default;
+  user-select: none;
+
+  // tgui-core gives icons a line box of their own; keep them on the text's.
+  .Icon {
+    line-height: inherit;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+// MARK: Casing
+
+.PaiOS__casing {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: $casing-height;
+  color: hsl(220, 5%, 62%);
+  text-shadow: 0 1px 0 hsla(0, 0%, 0%, 0.6);
+  @include caps(9px, 0.16em);
+}
+
+// The blue strip across the top of the card.
+.PaiOS__casing-label {
+  padding: 0 6px;
+  border: 1px solid hsl(216, 62%, 25%);
+  border-radius: 2px;
+  background-image: linear-gradient(hsl(216, 62%, 47%), hsl(216, 62%, 38%));
+  color: white;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  line-height: 13px;
+  text-transform: none;
+}
+
+.PaiOS__casing-model {
+  flex: 1;
+}
+
+.PaiOS__casing-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 28px;
+  margin-right: -$edge;
+  font-size: 12px;
+  text-shadow: none;
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    background-color: hsl(0, 62%, 42%);
+    color: white;
+  }
+}
+
+// MARK: Display
+
+.PaiOS__lcd {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid black;
+  border-radius: 4px;
+  background-image: linear-gradient(var(--pai-panel-lit), var(--pai-panel));
+  // A lip of casing around the glass, and the panel darkening to its edges.
+  box-shadow:
+    0 0 0 1px hsla(0, 0%, 100%, 0.09),
+    inset 0 0 28px hsla(0, 0%, 0%, 0.35);
+
+  // The glass: a glare off the top-left corner, as on the sprite, over the
+  // panel's pixel grid.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background-image: linear-gradient(
+        135deg,
+        hsla(0, 0%, 100%, 0.07),
+        transparent 20%
+      ),
+      repeating-linear-gradient(
+        0deg,
+        hsla(0, 0%, 0%, 0.08) 0 1px,
+        transparent 1px 3px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        hsla(0, 0%, 0%, 0.08) 0 1px,
+        transparent 1px 3px
+      );
+  }
+}
+
+.PaiOS__face {
+  display: block;
+  fill: currentColor;
+  filter: drop-shadow(var(--pai-halo));
+}
+
+.PaiOS__status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: $gutter;
+  padding: 6px $gutter;
+  border-bottom: 1px solid var(--pai-line);
+}
+
+.PaiOS__status-face {
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--pai-line);
+  border-radius: 3px;
+  background-color: var(--pai-wash);
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    border-color: var(--pai-ink);
+    background-color: var(--pai-faint);
+  }
+}
+
+.PaiOS__status-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.PaiOS__status-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter;
+  white-space: nowrap;
+}
+
+.PaiOS__status-name {
+  overflow: hidden;
+  font-weight: bold;
+  text-overflow: ellipsis;
+  text-shadow: var(--pai-halo);
+  @include caps(14px, 0.08em);
+}
+
+.PaiOS__status-link,
+.PaiOS__status-alarm,
+.PaiOS__status-ram {
+  @include caps;
+}
+
+.PaiOS__status-link,
+.PaiOS__status-alarm {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pai-dim);
+  text-overflow: ellipsis;
+
+  .Icon {
+    margin-right: 5px;
+  }
+}
+
+.PaiOS__status-alarm {
+  color: var(--pai-alert);
+  animation: PaiOS-blink 1s steps(1) infinite;
+}
+
+.PaiOS__status-ram {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+
+  .PaiOS__gauge {
+    width: 79px;
+  }
+}
+
+@keyframes PaiOS-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.PaiOS__caption {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 18px;
+  padding: 0 $gutter;
+  font-weight: bold;
+  white-space: nowrap;
+  @include caps(11px, 0.14em);
+  @include inverse;
+}
+
+.PaiOS__caption-back {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  margin-left: -$gutter;
+  padding: 0 7px 0 $gutter;
+  border-right: 1px solid var(--pai-panel);
+  font-size: 12px;
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    background-color: var(--pai-panel);
+    color: var(--pai-ink);
+  }
+}
+
+.PaiOS__caption-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.PaiOS__caption-right {
+  font-weight: normal;
+  @include caps;
+}
+
+.PaiOS__body {
+  flex: 1;
+  min-height: 0;
+  padding: 7px $gutter $gutter;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: var(--pai-line) transparent;
+  scrollbar-width: thin;
+
+  &--home {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 2px;
+
+    > * {
+      flex: none;
+    }
+  }
+}
+
+.PaiOS__softkeys {
+  display: flex;
+  flex: none;
+  border-top: 1px solid var(--pai-line);
+}
+
+.PaiOS__softkey {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 24px;
+  cursor: var(--cursor-pointer);
+  @include caps(10px, 0.06em);
+
+  & + & {
+    border-left: 1px solid var(--pai-line);
+  }
+
+  &:hover {
+    background-color: var(--pai-faint);
+  }
+
+  &--lit,
+  &--lit:hover {
+    font-weight: bold;
+    @include inverse;
+  }
+}
+
+// MARK: Parts
+
+.PaiOS__dim {
+  color: var(--pai-dim);
+}
+
+.PaiOS__ink {
+  color: var(--pai-ink);
+}
+
+.PaiOS__gap {
+  margin-top: 6px;
+}
+
+.PaiOS__rule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 9px 0 5px;
+  color: var(--pai-dim);
+  white-space: nowrap;
+  @include caps(10px, 0.16em);
+
+  &:first-child {
+    margin-top: 0;
+  }
+
+  i {
+    flex: 1;
+    height: 1px;
+    background-color: var(--pai-line);
+  }
+}
+
+.PaiOS__key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--pai-ink);
+  border-radius: 3px;
+  font-weight: bold;
+  white-space: nowrap;
+  cursor: var(--cursor-pointer);
+  @include caps;
+
+  &:hover {
+    background-color: var(--pai-faint);
+  }
+
+  &:active {
+    @include inverse;
+  }
+
+  &--fluid {
+    display: flex;
+  }
+
+  &--big {
+    min-height: 30px;
+    font-size: 12px;
+  }
+
+  &--lit {
+    box-shadow: var(--pai-halo);
+    @include inverse;
+
+    &:hover {
+      background-color: color-mix(
+        in srgb,
+        var(--pai-ink) 82%,
+        var(--pai-panel)
+      );
+    }
+  }
+
+  &--alert {
+    border-color: var(--pai-alert);
+    color: var(--pai-alert);
+
+    &:active {
+      background-color: var(--pai-alert);
+    }
+  }
+
+  &--disabled,
+  &--disabled:hover,
+  &--disabled:active {
+    border-style: dotted;
+    border-color: var(--pai-line);
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--pai-dim);
+    cursor: var(--cursor-disabled);
+  }
+}
+
+// Keys set side by side in equal columns.
+.PaiOS__keys {
+  display: grid;
+  gap: 4px;
+
+  &--2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  &--3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .PaiOS__key {
+    min-width: 0;
+    padding: 0 4px;
+    overflow: hidden;
+    letter-spacing: 0.03em;
+  }
+}
+
+.PaiOS__row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 0;
+
+  // The leader.
+  i {
+    flex: 1;
+    min-width: 10px;
+    border-bottom: 1px dotted var(--pai-line);
+    transform: translateY(-3px);
+  }
+
+  &--stacked {
+    display: block;
+
+    i {
+      display: none;
+    }
+
+    .PaiOS__row-value {
+      display: block;
+      margin: 2px 0 3px;
+      padding-left: 7px;
+      border-left: 1px solid var(--pai-line);
+      text-align: left;
+    }
+  }
+
+  &--alert .PaiOS__row-value {
+    color: var(--pai-alert);
+  }
+}
+
+.PaiOS__row-label {
+  flex: none;
+  color: var(--pai-dim);
+}
+
+.PaiOS__row-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+  user-select: text;
+}
+
+// A state worth noticing, set after a value.
+.PaiOS__flag {
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--pai-alert);
+  border-radius: 2px;
+  color: var(--pai-alert);
+  @include caps(9px, 0.08em);
+}
+
+.PaiOS__item {
+  display: flex;
+  align-items: center;
+  gap: $gutter;
+  margin: 0 -4px;
+  padding: 3px 4px;
+  border-radius: 2px;
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    @include inverse;
+
+    .PaiOS__item-tag {
+      color: inherit;
+    }
+  }
+}
+
+.PaiOS__item-tag {
+  flex: none;
+  color: var(--pai-dim);
+}
+
+.PaiOS__item-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.PaiOS__gauge {
+  display: flex;
+  gap: 1px;
+
+  i {
+    flex: 1;
+    height: 8px;
+    background-color: var(--pai-faint);
+  }
+
+  &--lit {
+    background-color: var(--pai-ink) !important;
+  }
+}
+
+.PaiOS__readout {
+  min-width: 0;
+  margin-bottom: 5px;
+}
+
+.PaiOS__readout-label {
+  overflow: hidden;
+  color: var(--pai-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  @include caps(10px, 0.14em);
+}
+
+.PaiOS__readout-value {
+  font-size: 28px;
+  font-weight: bold;
+  line-height: 1.1;
+  text-shadow: var(--pai-halo);
+
+  small {
+    margin-left: 4px;
+    color: var(--pai-dim);
+    font-size: 11px;
+    font-weight: normal;
+    text-shadow: none;
+  }
+}
+
+.PaiOS__readouts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: $gutter;
+}
+
+.PaiOS__note {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px $gutter;
+  background-color: var(--pai-alert);
+  color: var(--pai-panel);
+  font-weight: bold;
+
+  span {
+    flex: 1;
+  }
+
+  // Inside a screen rather than under the status bar.
+  .PaiOS__body > & {
+    margin-bottom: 6px;
+    border-radius: 2px;
+  }
+}
+
+.PaiOS__note-dismiss {
+  cursor: var(--cursor-pointer);
+}
+
+.PaiOS__idle {
+  padding: 28px 16px;
+  color: var(--pai-dim);
+  text-align: center;
+  @include caps(11px, 0.14em);
+
+  > .Icon {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 28px;
+    opacity: 0.6;
+  }
+
+  .PaiOS__prose {
+    margin-top: 10px;
+  }
+}
+
+.PaiOS__prose {
+  margin-top: 7px !important;
+  color: var(--pai-dim);
+  font-size: 11px;
+  letter-spacing: normal;
+  line-height: 1.4;
+  text-transform: none;
+
+  &--firm {
+    color: var(--pai-ink);
+  }
+}
+
+// MARK: Launcher
+
+.PaiOS__tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.PaiOS__tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 46px;
+  border: 1px solid var(--pai-line);
+  border-radius: 3px;
+  background-color: var(--pai-wash);
+  white-space: nowrap;
+  cursor: var(--cursor-pointer);
+  @include caps(10px, 0.04em);
+
+  > .Icon:first-child {
+    font-size: 16px;
+  }
+
+  &:hover {
+    border-color: var(--pai-ink);
+    background-color: var(--pai-faint);
+  }
+
+  &:active {
+    @include inverse;
+  }
+
+  &--on {
+    border-color: var(--pai-ink);
+    box-shadow: var(--pai-halo);
+    @include inverse;
+
+    &:hover {
+      background-color: color-mix(
+        in srgb,
+        var(--pai-ink) 82%,
+        var(--pai-panel)
+      );
+    }
+  }
+
+  &--passive {
+    cursor: var(--cursor-default);
+
+    &:hover {
+      background-color: var(--pai-ink);
+    }
+  }
+}
+
+.PaiOS__tile-mark {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  line-height: 1 !important;
+  opacity: 0.75;
+}
+
+// What the pAI should keep in mind, pinned under the launcher: memory it
+// has yet to spend, and the directive it answers to.
+.PaiOS__standing {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.PaiOS__standing-line {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 3px 0;
+  border-top: 1px dotted var(--pai-line);
+  color: var(--pai-dim);
+  font-size: 11px;
+  cursor: var(--cursor-pointer);
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &--prime span {
+    color: var(--pai-ink);
+    font-weight: bold;
+  }
+
+  &:hover,
+  &:hover span {
+    color: var(--pai-ink);
+  }
+}
+
+// MARK: Directives
+
+.PaiOS__law {
+  margin-bottom: 6px;
+  padding: 5px $gutter 6px;
+  border: 1px solid var(--pai-line);
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+
+  &--prime {
+    border-color: var(--pai-ink);
+    background-color: var(--pai-wash);
+    font-size: 14px;
+    font-weight: bold;
+    text-shadow: var(--pai-halo);
+  }
+}
+
+.PaiOS__law-tag {
+  margin-bottom: 3px;
+  color: var(--pai-dim);
+  font-weight: normal;
+  text-shadow: none;
+  @include caps(10px, 0.14em);
+
+  .Icon {
+    margin-right: 5px;
+  }
+}
+
+// MARK: Configuration
+
+.PaiOS__faces {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 4px;
+}
+
+.PaiOS__faces-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 33px;
+  border: 1px solid var(--pai-line);
+  border-radius: 3px;
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    border-color: var(--pai-ink);
+    background-color: var(--pai-faint);
+  }
+
+  &--lit,
+  &--lit:hover {
+    border-color: var(--pai-ink);
+    @include inverse;
+
+    .PaiOS__face {
+      filter: none;
+    }
+  }
+}
+
+.PaiOS__tints {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+// Coloured per theme in themes/paios.scss.
+.PaiOS__tint {
+  height: 26px;
+  overflow: hidden;
+  border: 1px solid;
+  border-radius: 3px;
+  font-weight: bold;
+  line-height: 24px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: var(--cursor-pointer);
+  opacity: 0.75;
+  @include caps(8px, 0.05em);
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &--lit {
+    opacity: 1;
+    outline: 1px solid var(--pai-ink);
+    outline-offset: 1px;
+  }
+}
+
+// MARK: Module network
+
+// The 100 units of RAM laid end to end: a block per installed module, then
+// whatever is free.
+.PaiOS__memory {
+  display: flex;
+  gap: 1px;
+  height: 12px;
+  margin-bottom: 6px;
+  padding: 1px;
+  border: 1px solid var(--pai-line);
+  border-radius: 2px;
+}
+
+.PaiOS__memory-block {
+  flex-basis: 0;
+  background-color: var(--pai-ink);
+
+  &:hover {
+    background-color: var(--pai-dim);
+  }
+}
+
+.PaiOS__memory-free {
+  flex-basis: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--pai-faint) 0 2px,
+    transparent 2px 4px
+  );
+}
+
+.PaiOS__module {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: $gutter;
+  height: 22px;
+  border-bottom: 1px dotted var(--pai-line);
+  color: var(--pai-dim);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &--installed {
+    color: var(--pai-ink);
+  }
+
+  .PaiOS__key {
+    width: 62px;
+    min-height: 17px;
+    padding: 0;
+  }
+}
+
+// Sweeps across the row as the module is removed.
+.PaiOS__module-progress {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background-color: var(--pai-faint);
+  transition: width 1s linear;
+}
+
+.PaiOS__module-name {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .Icon {
+    width: 16px;
+    margin-right: 6px;
+    text-align: center;
+  }
+}
+
+.PaiOS__module-cost {
+  position: relative;
+  font-weight: bold;
+}
+
+// MARK: Programs
+
+.PaiOS__message {
+  margin-bottom: 5px;
+  padding: 3px 7px 4px;
+  border-left: 2px solid var(--pai-ink);
+  background-color: var(--pai-wash);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+
+  &--out {
+    margin-left: 22px;
+    border-left-color: var(--pai-line);
+  }
+
+  img {
+    display: block;
+    width: 192px;
+    margin-top: 4px;
+    image-rendering: pixelated;
+  }
+}
+
+.PaiOS__message-head {
+  color: var(--pai-dim);
+  @include caps(9px, 0.1em);
+
+  .Icon {
+    margin-right: 5px;
+  }
+}
+
+.PaiOS__printout {
+  margin-top: 6px;
+  padding: 6px $gutter;
+  border: 1px solid var(--pai-line);
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+// A named level: label, gauge, figure.
+.PaiOS__level {
+  display: grid;
+  grid-template-columns: 96px 1fr 34px;
+  align-items: center;
+  gap: $gutter;
+  padding: 2px 0;
+
+  span {
+    color: var(--pai-dim);
+  }
+
+  b {
+    text-align: right;
+  }
+}
+
+// A figure flanked by the keys that step it down and up.
+.PaiOS__dial {
+  display: grid;
+  grid-template-columns: 34px repeat(2, 38px) 1fr repeat(2, 38px);
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+
+  .PaiOS__key {
+    min-height: 26px;
+    padding: 0;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
+
+.PaiOS__dial-label {
+  color: var(--pai-dim);
+  @include caps(10px, 0.14em);
+}
+
+.PaiOS__dial-value {
+  font-size: 24px;
+  font-weight: bold;
+  line-height: 26px;
+  text-align: center;
+  text-shadow: var(--pai-halo);
+}
+
+// MARK: Dead
+
+.PaiOS__corrupted {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--pai-dim);
+  text-align: center;
+
+  .PaiOS__face {
+    margin-bottom: 6px;
+    border: 1px solid var(--pai-line);
+    border-radius: 4px;
+  }
+}
+
+.PaiOS__corrupted-title {
+  color: var(--pai-alert);
+  font-size: 16px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  animation: PaiOS-blink 1.4s steps(1) infinite;
+}

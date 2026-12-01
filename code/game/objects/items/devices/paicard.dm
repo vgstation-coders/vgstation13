@@ -11,6 +11,28 @@
 	var/mob/living/silicon/pai/pai
 	var/last_ping_time = 0
 	var/ping_cooldown = 5 SECONDS
+	var/emotion = "Happy" // The face on the screen while a personality is installed, a key of emotions
+	// Every face the screen can show, by icon state. The pAI interface draws these too, from tgui/packages/tgui/interfaces/PaiOS/faces.ts.
+	var/static/list/emotions = list(
+		"Happy" = "pai-happy",
+		"Cat" = "pai-cat",
+		"Extremely happy" = "pai-extremely-happy",
+		"Face" = "pai-face",
+		"Off" = "pai-off",
+		"Sad" = "pai-sad",
+		"Angry" = "pai-angry",
+		"What" = "pai-what",
+		"Longface" = "pai-longface",
+		"Sick" = "pai-sick",
+		"High" = "pai-high",
+		"Love" = "pai-love",
+		"Electric" = "pai-electric",
+		"Pissed" = "pai-pissed",
+		"Nose" = "pai-nose",
+		"Kawaii" = "pai-kawaii",
+		"Cry" = "pai-cry",
+		"Thinking" = "pai-thinking",
+	)
 
 /obj/item/device/paicard/New()
 	..()
@@ -121,8 +143,9 @@
 
 /obj/item/device/paicard/proc/setPersonality(mob/living/silicon/pai/personality)
 	pai = personality
+	emotion = initial(emotion)
 	overlays.Cut()
-	overlays += image(icon=icon, icon_state = "pai-happy")
+	overlays += image(icon=icon, icon_state = emotions[emotion])
 
 /obj/item/device/paicard/proc/removePersonality()
 	pai = null
@@ -133,36 +156,12 @@
 	if(pai)
 		pai.examine(user)
 
-/obj/item/device/paicard/proc/setEmotion(var/emotion)
-
-	var/static/list/possible_choices = list(
-		"Happy" = "pai-happy",
-		"Cat" = "pai-cat",
-		"Extremely happy" = "pai-extremely-happy",
-		"Face" = "pai-face",
-		"Off" = "pai-off",
-		"Sad" = "pai-sad",
-		"Angry" = "pai-angry",
-		"What" = "pai-what",
-		"Longface" = "pai-longface",
-		"Sick" = "pai-sick",
-		"High" = "pai-high",
-		"Love" = "pai-love",
-		"Electric" = "pai-electric",
-		"Pissed" = "pai-pissed",
-		"Nose" = "pai-nose",
-		"Kawaii" = "pai-kawaii",
-		"Cry" = "pai-cry",
-		"Thinking" = "pai-thinking",
-	)
-
-	var/selected = input(pai, "Select your new display image:", "Display image", "Happy") in null|possible_choices
-	if(!selected)
+/obj/item/device/paicard/proc/setEmotion(var/new_emotion)
+	if(!(new_emotion in emotions))
 		return
-	var/chosen_icon_state = possible_choices[selected]
-	ASSERT(chosen_icon_state)
+	emotion = new_emotion
 
-	var/image/new_overlay = image(icon = icon, icon_state = chosen_icon_state)
+	var/image/new_overlay = image(icon = icon, icon_state = emotions[emotion])
 	overlays.Cut()
 	overlays += new_overlay
 	var/mutable_appearance/pai_icon = new(src) //we also update the mob's appearance so it appears properly on the scoreboard.
