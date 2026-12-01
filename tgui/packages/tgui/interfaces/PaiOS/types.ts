@@ -52,6 +52,10 @@ export type GpsData = {
   autorefresh?: BooleanLike;
   location_text?: string;
   devices?: { tag: string; location_text: string }[];
+  beacon_ready?: BooleanLike;
+  beacon_cooldown?: number;
+  beacon_active?: BooleanLike;
+  beacon_time_remaining?: number;
 };
 
 export type ManifestEntry = {
@@ -112,6 +116,7 @@ export type Data = {
   messenger?: MessengerData;
   atmo?: AtmoData;
   gps?: GpsData;
+  xps?: GpsData;
   wirejack?: {
     target?: string | null;
     progress?: number;

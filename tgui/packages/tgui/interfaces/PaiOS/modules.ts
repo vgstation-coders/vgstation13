@@ -118,9 +118,7 @@ export const MODULES: Module[] = [
     title: 'Expedition Tracker',
     icon: 'compass',
     about: 'A positioning uplink for planetary expeditions.',
-    kind: 'window',
-    action: 'open_device',
-    params: { device: 'xps' },
+    kind: 'screen',
   },
   {
     id: 'holomap viewer',

@@ -19,7 +19,7 @@ import {
   Rule,
 } from './components';
 import { Module, MODULE_BY_ID, MODULES } from './modules';
-import { Data, LabeledValue, SoftwareEntry } from './types';
+import { Data, GpsData, LabeledValue, SoftwareEntry } from './types';
 
 const Tile = (props: { module: Module }) => {
   const { act, data } = useBackend<Data>();
@@ -776,28 +776,30 @@ export const Corrupted = () => (
   </div>
 );
 
-const GpsScreen = () => {
-  const { act, data } = useBackend<Data>();
-  const gps = data.gps || {};
+const GpsPanel = (props: {
+  action: 'gps' | 'xps';
+  beacon?: boolean;
+  gps: GpsData;
+  title: string;
+}) => {
+  const { act } = useBackend<Data>();
+  const { action, beacon, gps, title } = props;
   const devices = gps.devices || [];
   const [editingTag, setEditingTag] = useState(false);
   const [tag, setTag] = useState(String(gps.gpstag || ''));
   const commitTag = () => {
-    act('gps', { action: 'set_tag', new_tag: tag });
+    act(action, { action: 'set_tag', new_tag: tag });
     setEditingTag(false);
   };
   return (
-    <Frame
-      title="Positioning System"
-      right={gps.transmitting ? 'Online' : 'Off'}
-    >
+    <Frame title={title} right={gps.transmitting ? 'Online' : 'Off'}>
       {gps.emped ? (
         <Note>Bluespace module failure. Attempting to recalibrate...</Note>
       ) : !gps.transmitting ? (
         <Key
           fluid
           icon="power-off"
-          onClick={() => act('gps', { action: 'turn_on' })}
+          onClick={() => act(action, { action: 'turn_on' })}
         >
           Turn on
         </Key>
@@ -808,7 +810,7 @@ const GpsScreen = () => {
             fluid
             icon="rotate"
             lit={!!gps.autorefresh}
-            onClick={() => act('gps', { action: 'toggle_refresh' })}
+            onClick={() => act(action, { action: 'toggle_refresh' })}
           >
             Auto-update {gps.autorefresh ? 'on' : 'off'}
           </Key>
@@ -833,6 +835,30 @@ const GpsScreen = () => {
               Set tag: {gps.gpstag}
             </Key>
           )}
+          {!!beacon &&
+            gps.beacon_ready !== undefined &&
+            (gps.beacon_active ? (
+              <Key
+                fluid
+                alert
+                icon="times-circle"
+                onClick={() => act(action, { action: 'cancel_beacon' })}
+              >
+                Cancel beacon ({gps.beacon_time_remaining}s remaining)
+              </Key>
+            ) : (
+              <Key
+                fluid
+                alert={!!gps.beacon_ready}
+                disabled={!gps.beacon_ready}
+                icon="broadcast-tower"
+                onClick={() => act(action, { action: 'distress_beacon' })}
+              >
+                {gps.beacon_ready
+                  ? 'Distress beacon'
+                  : `Beacon cooldown: ${gps.beacon_cooldown}s`}
+              </Key>
+            ))}
           <Rule label="Signals" right={devices.length + 1} />
           <Row label={gps.gpstag}>{gps.location_text}</Row>
           {devices.map((device) => (
@@ -843,6 +869,25 @@ const GpsScreen = () => {
         </>
       )}
     </Frame>
+  );
+};
+
+const GpsScreen = () => {
+  const { data } = useBackend<Data>();
+  return (
+    <GpsPanel action="gps" gps={data.gps || {}} title="Positioning System" />
+  );
+};
+
+const TrackerScreen = () => {
+  const { data } = useBackend<Data>();
+  return (
+    <GpsPanel
+      action="xps"
+      beacon
+      gps={data.xps || {}}
+      title="Expedition Tracker"
+    />
   );
 };
 
@@ -868,6 +913,8 @@ export const Screen = () => {
       return <Atmos />;
     case 'pai positioning system':
       return <GpsScreen />;
+    case 'pai expedition tracker':
+      return <TrackerScreen />;
     case 'remote signaller':
       return <Signaller />;
     case 'wirejack':
