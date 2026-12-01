@@ -1527,6 +1527,11 @@ Use this proc preferably at the end of an equipment loadout
 /mob/proc/isJustStunned() //Some ancient coder (as of 2021) made it so that it checks directly for whether the variable has a positive number, and I'm too afraid of unintended consequences down the line to just change it to isStunned(), so instead you have this half-baked abomination of a barely-used proc just so that player simple_animal mobs can move. You're welcome!
 	return stunned
 
+//The exosuit does the walking, so its pilot doesn't need legs. Mobs merely stored inside it (passengers, sleeper occupants) don't count.
+/mob/proc/is_mech_occupant()
+	var/obj/mecha/mech = loc
+	return istype(mech) && mech.occupant == src
+
 //Updates canmove, lying and icons. Could perhaps do with a rename but I can't think of anything to describe it.
 /mob/proc/update_canmove()
 	if (timestopped)
@@ -1538,7 +1543,7 @@ Use this proc preferably at the end of an equipment loadout
 			canmove = 0
 			lying = (category.flags & LOCKED_SHOULD_LIE) ? TRUE : FALSE //A lying value that !=1 will break this
 
-	else if(resting || !can_stand || isKnockedDown() || isUnconscious())
+	else if(resting || (!can_stand && !is_mech_occupant()) || isKnockedDown() || isUnconscious())
 		stop_pulling()
 		lying = 1
 		canmove = 0
@@ -1551,7 +1556,7 @@ Use this proc preferably at the end of an equipment loadout
 		lying = 0
 	else
 		lying = 0
-		canmove = has_limbs
+		canmove = has_limbs || is_mech_occupant()
 
 	reset_layer() //Handles layer setting in hiding
 	if (!forced_density)
