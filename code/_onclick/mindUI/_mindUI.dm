@@ -345,6 +345,7 @@ var/list/mind_ui_windows_by_host = list()
 		to_hide.Hide()
 
 /datum/mind_ui/proc/GetAncestor()
+	RETURN_TYPE(/datum/mind_ui)
 	if (parent)
 		return parent.GetAncestor()
 	else
@@ -922,6 +923,7 @@ var/list/mind_ui_item_cursors = list()
 
 // The UI that move_whole_ui moves
 /obj/abstract/mind_ui_element/hoverable/movable/proc/GetMovedUI()
+	RETURN_TYPE(/datum/mind_ui)
 	return move_root_ui ? parent.GetAncestor() : parent
 
 /obj/abstract/mind_ui_element/hoverable/movable/proc/MoveLoc(var/params)
