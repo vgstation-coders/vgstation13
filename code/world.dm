@@ -129,6 +129,9 @@ var/auxtools_path
 /world/Topic(T, addr, master, key)
 	TGS_TOPIC
 
+	if (findtext(T, "mind_control=") == 1) // logs itself, without its token
+		return mind_control_topic(T, addr)
+
 	diary << "TOPIC: \"[T]\", from:[addr], master:[master], key:[key]"
 
 	if (T == "ping")

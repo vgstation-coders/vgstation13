@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>Mind Control</title>
+<style>
+:root {
+	--bg: #16181c; --panel: #1e2126; --panel2: #272b31; --border: #353a42; --text: #d5d9de; --dim: #8a929d;
+	--accent: #4d9fff; --input: #121418; --err: #ff5d5d; --warn: #e8b83a; --ok: #5cc87a; --sel: #ffd34d; --child: #5fd0ff;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 12px "Segoe UI", Tahoma, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+button, select, input, textarea { font: inherit; color: var(--text); background: var(--input); border: 1px solid var(--border); border-radius: 3px; }
+button { background: var(--panel2); padding: 1px 8px; height: 22px; cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button.primary { background: #24466f; border-color: #3a6aa3; }
+button:disabled, select:disabled, input:disabled { opacity: .45; cursor: default; }
+input[type=text], select { height: 22px; padding: 1px 4px; }
+input[type=checkbox] { vertical-align: middle; margin: 0 3px 0 0; }
+textarea { padding: 3px 4px; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+.invalid { border-color: var(--err) !important; background: #2a1517 !important; }
+/* toolbar */
+#toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 6px; background: var(--panel); border-bottom: 1px solid var(--border); }
+#toolbar label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+#schemaSel { min-width: 150px; max-width: 220px; }
+.tsep { width: 1px; height: 18px; background: var(--border); }
+.tiny { width: 34px; text-align: center; }
+#status { margin-left: auto; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 380px; }
+#status .on { color: var(--ok); } #status .off { color: var(--warn); } #status .dirty { color: var(--warn); }
+#banner { background: #3d3112; color: #ffd98a; padding: 4px 8px; border-bottom: 1px solid #6b5418; }
+#banner.info { background: #1d2c40; color: #b9d6ff; border-color: #2f4d73; }
+#brand { font-weight: 700; color: var(--accent); letter-spacing: .3px; margin-right: 2px; }
+[hidden] { display: none !important; }
+/* main */
+#main { flex: 1; display: flex; min-height: 0; }
+.panel { background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+.ptitle { padding: 4px 6px; font-weight: 600; color: var(--dim); border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#left { width: 230px; min-width: 170px; border-right: 1px solid var(--border); }
+#treeTools { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; border-bottom: 1px solid var(--border); }
+#treeTools button { padding: 1px 5px; }
+#tree { flex: 1; overflow: auto; padding: 2px 0; }
+.trow { display: flex; align-items: center; gap: 4px; padding: 1px 6px; cursor: pointer; white-space: nowrap; height: 20px; }
+.trow:hover { background: #262a31; }
+.trow.sel { background: #24466f; }
+.trow .tw { width: 10px; color: var(--dim); flex: none; text-align: center; }
+.trow .gl { flex: none; width: 12px; text-align: center; }
+.trow .gl.el { color: #9fc4ff; } .trow .gl.ch { color: var(--child); } .trow .gl.rt { color: var(--sel); }
+.trow .lb { overflow: hidden; text-overflow: ellipsis; }
+.trow .bd { color: var(--dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-left: auto; }
+.dot.error { background: var(--err); } .dot.warning { background: var(--warn); }
+#center { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#canvasScroll { flex: 1; overflow: auto; background: #0d0f12; position: relative; outline: none; }
+#canvasWrap { position: relative; margin: 32px; }
+#screen { position: absolute; left: 0; top: 0; transform-origin: 0 0; background-color: #191c21; overflow: visible;
+	background-image: linear-gradient(to right, rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.08) 1px, transparent 1px);
+	background-size: 32px 32px; box-shadow: 0 0 0 1px #4a515c; }
+#canvasFooter { display: flex; gap: 12px; padding: 2px 6px; color: var(--dim); background: var(--panel); border-top: 1px solid var(--border); white-space: nowrap; overflow: hidden; height: 20px; }
+#canvasFooter span:last-child { margin-left: auto; }
+#right { width: 310px; min-width: 240px; border-left: 1px solid var(--border); }
+#inspector { flex: 1; overflow: auto; padding: 4px 6px 12px; }
+.sec { margin: 8px 0 3px; color: var(--dim); font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: 1px; }
+.frow { display: flex; align-items: flex-start; gap: 6px; margin: 2px 0; }
+.frow > label { width: 92px; flex: none; color: #aab1bb; padding-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frow .fc { flex: 1; display: flex; gap: 4px; min-width: 0; }
+.frow .fc > input[type=text], .frow .fc > select, .frow .fc > textarea { flex: 1; min-width: 0; width: 100%; }
+.frow .fc > input[type=color] { width: 26px; height: 22px; padding: 0 1px; flex: none; }
+.frow .fc > input.lnum { flex: 0 0 64px; }
+.frow textarea { font: 11px Consolas, monospace; min-height: 38px; }
+.frow.na { opacity: .4; }
+.frow.perr > label { color: var(--err); } .frow.pwarn > label { color: var(--warn); }
+.frow .ro { padding-top: 4px; font-family: Consolas, monospace; }
+.plist { margin: 4px 0; }
+.pitem { padding: 2px 4px; border-left: 3px solid var(--warn); background: #2a2616; margin: 2px 0; cursor: pointer; }
+.pitem.error { border-color: var(--err); background: #2b1719; }
+.unk { font: 11px Consolas, monospace; color: var(--dim); word-break: break-all; margin: 2px 0; }
+.empty { color: var(--dim); padding: 8px; }
+/* bottom */
+#splitter { height: 5px; cursor: ns-resize; background: var(--border); flex: none; }
+#bottom { height: 190px; flex: none; display: flex; flex-direction: column; background: var(--panel); min-height: 60px; }
+#tabs { display: flex; gap: 2px; padding: 3px 4px 0; border-bottom: 1px solid var(--border); }
+#tabs button { border-radius: 3px 3px 0 0; border-bottom: none; background: transparent; }
+#tabs button.active { background: var(--panel2); border-color: var(--accent); }
+.tabpage { flex: 1; min-height: 0; display: none; padding: 4px; gap: 4px; flex-direction: column; }
+.tabpage.active { display: flex; }
+.tabbar { display: flex; gap: 6px; align-items: center; }
+.tabbar .msg { color: var(--dim); } .tabbar .msg.err { color: var(--err); } .tabbar .msg.ok { color: var(--ok); }
+textarea.code { flex: 1; font: 12px Consolas, monospace; tab-size: 4; resize: none; white-space: pre; overflow: auto; }
+.list { flex: 1; overflow: auto; font: 12px Consolas, monospace; }
+.list .li { padding: 1px 4px; border-bottom: 1px solid #23272d; display: flex; gap: 10px; white-space: nowrap; }
+.list .li.click { cursor: pointer; } .list .li.click:hover { background: #262a31; }
+.lv-error { color: var(--err); } .lv-warning { color: var(--warn); } .lv-info { color: var(--accent); }
+/* canvas items */
+.it { position: absolute; }
+.it img { display: block; image-rendering: pixelated; position: absolute; left: 0; top: 0; }
+.ph { position: absolute; inset: 0; border: 1px dashed #7d8796; color: #a3acb9; font: 7px/1.05 Consolas, monospace; overflow: hidden;
+	display: flex; align-items: center; justify-content: center; text-align: center; word-break: break-all; background: rgba(120,140,170,.10); }
+.ph.missing { border-color: var(--err); color: var(--err); }
+.ph.type { border-color: var(--child); color: var(--child); }
+.ph.mark { background: rgba(255,255,255,.05); }
+.mt { position: absolute; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; line-height: 1.15; }
+.ovl { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 100000; pointer-events: none; }
+.box { position: absolute; pointer-events: none; }
+.box.sel { outline: 1px solid var(--sel); }
+.box.copy { outline: 1px dashed rgba(255,211,77,.65); }
+.box.child { outline: 1px dashed var(--child); }
+.box.hid { outline: 1px dashed rgba(255,110,110,.75); }
+.lbl { position: absolute; background: var(--sel); color: #000; font: 10px/12px Consolas, monospace; padding: 0 3px; white-space: nowrap; transform-origin: 0 100%; }
+.axl { position: absolute; background: rgba(255,90,90,.28); pointer-events: none; }
+.axc { position: absolute; background: #ff5a5a; pointer-events: none; }
+.orig { position: absolute; width: 7px; height: 7px; margin: -3px 0 0 -3px; border: 1px solid var(--child); pointer-events: none; }
+/* toasts & modal */
+#toasts { position: fixed; right: 10px; top: 44px; z-index: 200000; display: flex; flex-direction: column; gap: 4px; max-width: 420px; }
+.toast { padding: 5px 9px; border-radius: 3px; background: #22364f; border: 1px solid #3a6aa3; box-shadow: 0 2px 8px rgba(0,0,0,.5); cursor: pointer; }
+.toast.warning { background: #3d3112; border-color: #8b6c1c; } .toast.error { background: #3e1a1d; border-color: #9b3238; }
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 300000; display: flex; align-items: center; justify-content: center; }
+#modal[hidden] { display: none; }
+#modalBox { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 12px; min-width: 320px; max-width: 520px; display: flex; flex-direction: column; gap: 8px; }
+#modalBox .mtitle { font-weight: 600; font-size: 13px; }
+#modalBox .mbtns { display: flex; gap: 6px; justify-content: flex-end; }
+#modalBox .merr { color: var(--err); min-height: 14px; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+	<span id="brand">Mind Control</span>
+	<button id="bOpen" class="primary" title="Open the repository folder (the one with vgstation13.dme) to edit its schemas" hidden>Open folder</button>
+	<button id="bReopen" title="Open the folder you used last time again" hidden>Reopen</button>
+	<span class="tsep" id="openSep" hidden></span>
+	<label>Schema <select id="schemaSel" title="Schema being edited (* = unsaved changes)"></select></label>
+	<button id="bNew" title="Create a new schema">New</button>
+	<button id="bRevert" title="Reload this schema from its file">Revert</button>
+	<button id="bSave" title="Write this schema to its file (Ctrl+S)">Save</button>
+	<button id="bReload" title="Reload every schema from disk">Reload all</button>
+	<span class="tsep"></span>
+	<label title="Show the schema in a live window on your own screen"><input type="checkbox" id="cPreview">Live preview</label>
+	<span class="tsep"></span>
+	<button id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
+	<button id="bRedo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)">Redo</button>
+	<span class="tsep"></span>
+	<label>Zoom <select id="sZoom"><option value="1">1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select></label>
+	<label>Snap <select id="sSnap"><option value="0">off</option><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option></select></label>
+	<label title="Screen size in tiles">View <input type="text" id="vW" class="tiny">x<input type="text" id="vH" class="tiny"></label>
+	<label title="Draw elements hidden by show_if faintly"><input type="checkbox" id="cHidden">Show hidden</label>
+	<span id="status"></span>
+</div>
+<div id="banner" hidden></div>
+<input type="file" id="fileInput" accept=".json,application/json" multiple hidden>
+<div id="main">
+	<div id="left" class="panel">
+		<div class="ptitle">Tree</div>
+		<div id="treeTools">
+			<button id="tAddEl" title="Add an element to the selected UI (or after the selected element)">+ Element</button>
+			<button id="tAddCh" title="Add a child UI to the selected UI">+ Child</button>
+			<button id="tDup" title="Duplicate the selected node">Dup</button>
+			<button id="tDel" title="Delete the selected node (Del)">Del</button>
+			<button id="tUp" title="Move up">&#9650;</button>
+			<button id="tDown" title="Move down">&#9660;</button>
+		</div>
+		<div id="tree"></div>
+	</div>
+	<div id="center">
+		<div id="canvasScroll" tabindex="-1"><div id="canvasWrap"><div id="screen"></div></div></div>
+		<div id="canvasFooter"><span id="fMouse">&nbsp;</span><span id="fHover"></span><span id="fSel"></span></div>
+	</div>
+	<div id="right" class="panel">
+		<div class="ptitle" id="inspTitle">Inspector</div>
+		<div id="inspector"></div>
+	</div>
+</div>
+<div id="splitter" title="Drag to resize"></div>
+<div id="bottom">
+	<div id="tabs">
+		<button data-tab="preview">Preview data</button>
+		<button data-tab="json">JSON</button>
+		<button data-tab="problems">Problems</button>
+		<button data-tab="actions">Actions</button>
+	</div>
+	<div class="tabpage" id="tab-preview">
+		<div class="tabbar"><button id="pvApply" title="Apply the preview data">Apply</button><span class="msg" id="pvMsg">Host data used by the preview (root <code>preview_data</code>). Applied automatically while valid.</span></div>
+		<textarea class="code" id="pvText" spellcheck="false"></textarea>
+	</div>
+	<div class="tabpage" id="tab-json">
+		<div class="tabbar"><button id="jsApply" title="Replace the whole schema with this JSON">Apply</button><button id="jsDiscard" title="Discard your edits of the text">Discard edits</button><button id="jsDownload" title="Download the schema as a .json file">Download</button><span class="msg" id="jsMsg"></span></div>
+		<textarea class="code" id="jsText" spellcheck="false"></textarea>
+	</div>
+	<div class="tabpage" id="tab-problems"><div class="list" id="probList"></div></div>
+	<div class="tabpage" id="tab-actions">
+		<div class="tabbar"><button id="acClear">Clear</button><span class="msg">Buttons clicked in the live preview window.</span></div>
+		<div class="list" id="actList"></div>
+	</div>
+</div>
+<div id="toasts"></div>
+<div id="modal" hidden><div id="modalBox"></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="fdefs"></defs></svg>
+<datalist id="dl_icons"></datalist><datalist id="dl_eltypes"></datalist><datalist id="dl_uitypes"></datalist><datalist id="dl_states"></datalist>
+<datalist id="dl_ax"><option>CENTER</option><option>LEFT</option><option>RIGHT</option><option>WEST</option><option>EAST</option><option>CENTER+1</option><option>CENTER-1</option></datalist>
+<datalist id="dl_ay"><option>CENTER</option><option>BOTTOM</option><option>TOP</option><option>SOUTH</option><option>NORTH</option><option>CENTER+1</option><option>CENTER-1</option></datalist>
+
+<!-- In game, _mind_control.dm replaces this tag with the script itself -->
+<script src="mind_control_core.js"></script>
+<script>
+"use strict";
+/* ==========================================================================================
+   Constants & state
+   ========================================================================================== */
+// In game, the server replaces the token below with the reference of the player's /datum/mind_control, like "[0x21000001]".
+const MUI_REF = "__MUI_REF__";
+const TILE = 32, CHUNK_LIMIT = 1500, ACK_TIMEOUT = 4000, DRAG_THROTTLE = 50, GROUP_MS = 1500, UNDO_LIMIT = 200;
+const ID_RE = MindControlCore.ID_RE;
+const TEMPLATE = {version: 1, id: "new_ui", elements: [], children: []};
+const ANCHORS = {
+	x: {LEFT: () => 0, WEST: () => 0, RIGHT: t => (t - 1) * TILE, EAST: t => (t - 1) * TILE, CENTER: t => (t - 1) / 2 * TILE},
+	y: {BOTTOM: () => 0, SOUTH: () => 0, TOP: t => (t - 1) * TILE, NORTH: t => (t - 1) * TILE, CENTER: t => (t - 1) / 2 * TILE},
+};
+const TYPE_ELEMENT_KEYS = ["id", "type", "name", "icon", "icon_state", "x", "y", "layer", "alpha", "color", "mouse_opacity"];
+const TYPE_CHILD_KEYS = ["id", "type", "x", "y"];
+
+const S = {
+	online: MUI_REF.charAt(0) === "[",
+	transport: url => { location.href = url; },	// replaced by the debug hook in tests
+	// server info
+	schemas: [], canSave: false, previewOn: false, icons: [], elementTypes: {}, elementTypeList: [], uiTypes: [],
+	layers: {BACK: 10, BUTTON: 11, FRONT: 12}, groups: {A: 0, B: 3, C: 6, D: 9},
+	view: {w: 15, h: 15},
+	// current schema
+	id: null, schema: null, remote: false, file: null, dirty: false, users: null, problems: [], wantedId: null,
+	local: {}, localBase: {},	// offline store: id -> schema / JSON at load
+	// standalone: the folder opened from disk, if any
+	disk: null,	// {handle, root, dir, name, writable}: root is the repository (for icons), dir the schemas folder
+	files: {},	// id -> {name, handle, lastModified} of the schema's file
+	dmi: new Map(), iconExists: new Map(), storedHandle: null,
+	iconBase: null,	// set by the MCP server's renderer, which serves the repository's icons over HTTP
+	// editor
+	sel: [], collapsed: new Set(), zoom: 1, snap: 0, showHidden: false, tab: "preview",
+	undo: [], redo: [], group: null, groupTime: 0, drag: null, layout: null, fields: [],
+	jsonEdited: false, pvEdited: false, actions: [],
+	iconCache: new Map(), iconPending: new Set(), statesCache: new Map(), statesPending: new Set(),
+	// protocol
+	queue: [], inflight: null, seq: 0, timer: null, sent: 0, timeouts: 0,
+};
+
+/* ==========================================================================================
+   Utilities
+   ========================================================================================== */
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+	const e = document.createElement(tag);
+	for (const [k, v] of Object.entries(attrs || {})) {
+		if (v == null || v === false) continue;
+		if (k === "class") e.className = v;
+		else if (k === "style") e.style.cssText = v;
+		else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+		else e.setAttribute(k, v === true ? "" : v);
+	}
+	for (const kid of kids.flat()) if (kid != null && kid !== false) e.append(kid instanceof Node ? kid : String(kid));
+	return e;
+}
+const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
+const asObj = v => isObj(v) ? v : {};	// BYOND sends empty objects as []
+const arr = v => Array.isArray(v) ? v : [];
+const flag = v => !!v && v !== "0";	// BYOND sends booleans as 1/0
+const num = (v, d) => typeof v === "number" && isFinite(v) ? v : (typeof v === "string" && v.trim() !== "" && isFinite(+v) ? +v : d);
+const escHtml = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const samePath = (a, b) => a.length === b.length && a.every((k, i) => String(k) === String(b[i]));
+const isUnder = (p, prefix) => prefix.length <= p.length && prefix.every((k, i) => String(k) === String(p[i]));
+const pathKey = p => p.join(".");
+const pathStr = p => { const s = []; for (let i = 0; i < p.length; i += 2) s.push(p[i] + "[" + p[i + 1] + "]"); return s.join("."); };
+const nodeKind = p => !p.length ? "root" : p[p.length - 2] === "elements" ? "element" : "child";
+const parentPath = p => p.slice(0, -2);
+const isTyping = t => !!t && (t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable ||
+	(t.tagName === "INPUT" && !["checkbox", "button", "radio", "color"].includes(t.type)));
+function getAt(o, p) { for (const k of p) { if (o == null) return undefined; o = o[k]; } return o; }
+function setAt(o, p, v) {	// v null/undefined removes the key
+	for (let i = 0; i < p.length - 1; i++) {
+		if (o[p[i]] == null || typeof o[p[i]] !== "object") o[p[i]] = typeof p[i + 1] === "number" ? [] : {};
+		o = o[p[i]];
+	}
+	const k = p[p.length - 1];
+	if (v == null) { if (Array.isArray(o) && typeof k === "number") o[k] = null; else delete o[k]; } else o[k] = v;
+}
+function nodeAt(p) { return S.schema ? getAt(S.schema, p) : undefined; }
+function usersText(u) { return Array.isArray(u) ? u.length + (u.length ? " (" + u.join(", ") + ")" : "") : u == null ? "" : String(u); }
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+// Normalise a schema node from the server or the JSON tab: [] -> {} where an object is expected.
+function normNode(n, isRoot) {
+	n = asObj(n);
+	if (Array.isArray(n.params) && !n.params.length) n.params = {};
+	if (isRoot && Array.isArray(n.preview_data) && !n.preview_data.length) n.preview_data = {};
+	if ("elements" in n) n.elements = arr(n.elements).map(e => normNode(e));
+	if ("children" in n) n.children = arr(n.children).map(c => normNode(c));
+	return n;
+}
+
+/* ==========================================================================================
+   Protocol: outgoing queue, acks, chunking
+   ========================================================================================== */
+const BASE_URL = () => "byond://?src=" + encodeURIComponent(MUI_REF);
+
+function send(msg) {
+	if (!S.online) return;
+	if (msg.type === "ops") {	// coalesce with a queued ops message for the same schema
+		for (let i = S.queue.length - 1; i >= 0; i--) {
+			const q = S.queue[i];
+			if (q.type === "ops" && q.id === msg.id) {
+				q.ops = q.ops.filter(o => !msg.ops.some(n => isUnder(o.p, n.p)));
+				q.ops.push(...msg.ops);
+				updateStatus();
+				return;
+			}
+			if (q.type !== "icon" && q.type !== "icon_states") break;	// anything else is a barrier
+		}
+	}
+	S.queue.push(msg);
+	pump();
+}
+
+function sendOps(ops) {
+	if (!S.online || !S.remote || !S.id || !ops.length) return;
+	send({type: "ops", id: S.id, ops: ops.map(o => ({p: o.p.slice(), v: o.v == null ? null : clone(o.v)}))});
+}
+
+function splitChunks(json) {	// pieces of the JSON whose URL-encoded length is <= CHUNK_LIMIT
+	const out = [];
+	let cur = "", len = 0;
+	for (const ch of json) {	// iterates code points, so surrogate pairs stay together
+		const l = encodeURIComponent(ch).length;
+		if (len + l > CHUNK_LIMIT && cur) { out.push(cur); cur = ""; len = 0; }
+		cur += ch; len += l;
+	}
+	if (cur) out.push(cur);
+	return out;
+}
+
+function pump() {
+	if (S.inflight || !S.queue.length) return;
+	const msg = S.queue.shift();
+	msg.seq = ++S.seq;
+	const json = JSON.stringify(msg), enc = encodeURIComponent(json);
+	const f = S.inflight = {msg, seq: msg.seq, chunks: null, ci: 0, cid: null};
+	if (enc.length <= CHUNK_LIMIT) {
+		armTimer();
+		S.sent++;
+		S.transport(BASE_URL() + "&p=" + enc, msg, null);
+	} else {
+		f.chunks = splitChunks(json);
+		f.cid = msg.seq;
+		sendChunk();
+	}
+	updateStatus();
+}
+
+function sendChunk() {
+	const f = S.inflight;
+	f.ci++;
+	const url = BASE_URL() + "&cid=" + encodeURIComponent(f.cid) + "&ci=" + f.ci + "&cn=" + f.chunks.length +
+		"&p=" + encodeURIComponent(f.chunks[f.ci - 1]);
+	armTimer();
+	S.sent++;
+	S.transport(url, f.msg, {cid: f.cid, ci: f.ci, cn: f.chunks.length});
+}
+
+function armTimer() { clearTimeout(S.timer); S.timer = setTimeout(onAckTimeout, ACK_TIMEOUT); }
+
+function onAckTimeout() {
+	const f = S.inflight;
+	if (!f) return;
+	S.timeouts++;
+	console.warn("mind_control: no answer to", f.msg.type, "seq", f.seq, f.chunks ? "chunk " + f.ci + "/" + f.chunks.length : "");
+	if (f.chunks && f.ci < f.chunks.length) { sendChunk(); return; }
+	// an unanswered icon request may be asked again by a later render
+	if (f.msg.type === "icon") S.iconPending.delete(f.msg.icon + "\u0000" + f.msg.state);
+	if (f.msg.type === "icon_states") S.statesPending.delete(f.msg.icon);
+	finishInflight();
+}
+
+function finishInflight() {
+	clearTimeout(S.timer);
+	S.timer = null;
+	S.inflight = null;
+	updateStatus();
+	setTimeout(pump, 0);	// never navigate twice in the same tick
+}
+
+/* ==========================================================================================
+   Protocol: incoming messages
+   ========================================================================================== */
+const HANDLERS = {
+	ack(m) { if (S.inflight && String(m.seq) === String(S.inflight.seq)) finishInflight(); },
+	chunk_ack(m) {
+		const f = S.inflight;
+		if (!f || !f.chunks || String(m.cid) !== String(f.cid) || +m.ci !== f.ci) return;
+		if (f.ci < f.chunks.length) sendChunk(); else armTimer();	// then wait for the ack of the whole message
+	},
+	init(m) {
+		const v = asObj(m.view);
+		S.view = {w: Math.max(1, num(v.w, 15)), h: Math.max(1, num(v.h, 15))};
+		$("vW").value = S.view.w; $("vH").value = S.view.h;
+		S.schemas = normSchemaList(m.schemas);
+		S.canSave = flag(m.can_save);
+		S.previewOn = flag(m.preview);
+		S.icons = arr(m.icons).map(String);
+		S.elementTypes = {};
+		S.elementTypeList = arr(m.element_types).map(t => typeof t === "string" ? {path: t} : asObj(t)).filter(t => t.path);
+		for (const t of S.elementTypeList) S.elementTypes[t.path] = t;
+		S.uiTypes = arr(m.ui_types).map(t => typeof t === "string" ? t : asObj(t).path).filter(Boolean);
+		if (m.layers) S.layers = parseNamed(m.layers, S.layers);
+		if (m.groups) S.groups = parseNamed(m.groups, S.groups);
+		fillDatalist("dl_icons", S.icons);
+		fillDatalist("dl_eltypes", S.elementTypeList.map(t => t.path));
+		fillDatalist("dl_uitypes", S.uiTypes);
+		const target = m.current || (S.schemas[0] && S.schemas[0].id);
+		if (target) { S.wantedId = target; send({type: "select", id: target}); }
+		else toast("info", "No schemas yet: use New to create one.");
+		renderAll();
+	},
+	schemas(m) { S.schemas = normSchemaList(m.schemas); renderSelector(); updateStatus(); },
+	schema(m) {	// follow: the server switched to it, for a tool on its machine
+		if (m.id !== S.wantedId && m.id !== S.id && !flag(m.follow)) return;
+		loadSchema(m.id, m.data, true);
+		S.file = m.file || null;
+		S.dirty = flag(m.dirty);
+		S.problems = arr(m.problems);
+		S.users = m.users;
+		S.wantedId = null;
+		setListDirty(m.id, S.dirty);
+		renderAll();
+	},
+	status(m) {
+		if (m.id === S.id) {
+			if ("problems" in m) S.problems = arr(m.problems);
+			if ("dirty" in m) S.dirty = flag(m.dirty);
+			if ("users" in m) S.users = m.users;
+		}
+		if ("dirty" in m && m.id != null) setListDirty(m.id, flag(m.dirty));
+		if ("preview" in m) S.previewOn = flag(m.preview);
+		renderTree(); renderProblems(); syncInspector(); renderSelector(); updateToolbar();
+	},
+	icon(m) {
+		const key = m.icon + "\u0000" + (m.state == null ? "" : m.state);
+		S.iconPending.delete(key);
+		S.iconCache.set(key, {src: m.src || null, w: num(m.w, 0), h: num(m.h, 0), missing: flag(m.missing) || !m.src});
+		scheduleCanvas();
+	},
+	icon_states(m) {
+		S.statesPending.delete(m.icon);
+		S.statesCache.set(m.icon, arr(m.states).map(String));
+		if (nodeKind(S.sel) === "element" && elementIcon(nodeAt(S.sel) || {}) === m.icon) fillDatalist("dl_states", S.statesCache.get(m.icon));
+	},
+	action(m) {
+		S.actions.push({t: new Date(), action: m.action, params: m.params});
+		renderActions();
+	},
+	toast(m) { toast(m.level, m.message); },
+};
+
+window.muiReceive = function (json) {
+	let m;
+	try { m = typeof json === "string" ? JSON.parse(json) : json; } catch (e) { console.error("muiReceive: bad JSON", e, json); return; }
+	if (!isObj(m)) return;
+	const fn = HANDLERS[m.type];
+	if (!fn) { console.warn("muiReceive: unknown message", m.type); return; }
+	try { fn(m); } catch (e) { console.error("muiReceive", m.type, e); toast("error", "Mind Control error on '" + m.type + "': " + e.message); }
+};
+
+function normSchemaList(list) { return arr(list).map(s => typeof s === "string" ? {id: s} : asObj(s)).filter(s => s.id != null); }
+function setListDirty(id, d) { const e = S.schemas.find(s => s.id === id); if (e) e.dirty = d; }
+function parseNamed(v, defaults) {	// layers/groups: {NAME: value}, ["NAME", ...] or [{name, value}]
+	const out = {};
+	if (isObj(v)) for (const [k, x] of Object.entries(v)) out[k.toUpperCase()] = num(x, defaults[k.toUpperCase()]);
+	else for (const x of arr(v)) {
+		if (typeof x === "string") out[x.toUpperCase()] = defaults[x.toUpperCase()];
+		else if (isObj(x) && (x.name || x.id)) out[String(x.name || x.id).toUpperCase()] = num(x.value ?? x.layer ?? x.offset, defaults[String(x.name || x.id).toUpperCase()]);
+	}
+	return Object.keys(out).length ? out : defaults;
+}
+
+/* ==========================================================================================
+   Model: loading, editing, undo/redo
+   ========================================================================================== */
+function loadSchema(id, data, remote) {
+	const same = id === S.id;
+	S.id = id;
+	S.schema = normNode(clone(data) || {}, true);
+	S.remote = remote;
+	S.undo = []; S.redo = []; S.group = null;
+	S.jsonEdited = false; S.pvEdited = false;
+	if (!same) { S.sel = []; S.collapsed.clear(); }
+	validateSel();
+}
+
+function validateSel() {
+	while (S.sel.length && !isObj(nodeAt(S.sel))) S.sel = parentPath(S.sel);
+}
+
+function snapshot() { return JSON.stringify(S.schema); }
+function pushUndo(snap) {
+	S.undo.push(snap);
+	if (S.undo.length > UNDO_LIMIT) S.undo.shift();
+	S.redo.length = 0;
+}
+function beginChange(group) {	// one undo step per change, or per burst of changes of the same group
+	const now = Date.now();
+	if (group && group === S.group && now - S.groupTime < GROUP_MS) { S.groupTime = now; return; }
+	pushUndo(snapshot());
+	S.group = group || null;
+	S.groupTime = now;
+}
+
+// ops: [{p, v}], v null removes the key, empty p replaces the schema
+function edit(ops, opts = {}) {
+	if (!S.schema) return;
+	if (!opts.noUndo) beginChange(opts.group);
+	for (const o of ops) {
+		const v = o.v == null ? null : clone(o.v);
+		if (!o.p.length) S.schema = v || {}; else setAt(S.schema, o.p, v);
+	}
+	sendOps(ops);
+	modelChanged();
+}
+
+function modelChanged() {
+	validateSel();
+	markDirty();
+	localProblems();
+	renderTree(); renderCanvas(); syncInspector(); refreshTabs(); updateToolbar();
+	if (!S.online) renderProblems();
+}
+// Out of game, the page checks schemas itself
+function localProblems() { if (!S.online) S.problems = S.schema ? validateSchema(S.schema) : []; }
+
+function markDirty() {
+	if (S.online) { if (S.remote) { S.dirty = true; setListDirty(S.id, true); } }
+	else if (S.id) S.local[S.id] = S.schema;
+	renderSelector();
+}
+function localDirty(id) { return id in S.localBase && JSON.stringify(id === S.id ? S.schema : S.local[id]) !== S.localBase[id]; }
+
+function undo() { history(S.undo, S.redo); }
+function redo() { history(S.redo, S.undo); }
+function history(from, to) {
+	if (!from.length || !S.schema) return;
+	to.push(snapshot());
+	S.schema = JSON.parse(from.pop());
+	S.group = null;
+	if (!S.online && typeof S.schema.id === "string" && ID_RE.test(S.schema.id) && S.schema.id !== S.id) renameLocal(S.id, S.schema.id);
+	sendOps([{p: [], v: S.schema}]);
+	S.jsonEdited = false; S.pvEdited = false;
+	modelChanged();
+	renderInspector();
+}
+
+function setField(key, v) {	// inspector edits of the selected node; undefined removes the key
+	const p = [...S.sel, key], cur = getAt(S.schema, p);
+	if (v === undefined && cur === undefined) return;
+	if (v !== undefined && JSON.stringify(v) === JSON.stringify(cur)) return;
+	edit([{p, v: v === undefined ? null : v}], {group: "field:" + pathKey(p)});
+}
+
+function allIds(node, out = new Set()) {
+	if (!isObj(node)) return out;
+	if (node.id != null) out.add(String(node.id));
+	arr(node.elements).forEach(e => allIds(e, out));
+	arr(node.children).forEach(c => allIds(c, out));
+	return out;
+}
+function uniqueId(base) {
+	const ids = allIds(S.schema);
+	base = String(base || "node").replace(/_\d+$/, "");
+	for (let n = 1; ; n++) if (!ids.has(base + "_" + n)) return base + "_" + n;
+}
+
+function nodeXY(p) {	// effective x, y of a node (type elements default to the type's offset)
+	const n = nodeAt(p) || {};
+	const t = nodeKind(p) === "element" && n.type ? S.elementTypes[n.type] : null;
+	return {x: num(n.x, t ? num(t.x, 0) : 0), y: num(n.y, t ? num(t.y, 0) : 0)};
+}
+
+/* ---- structural operations: they set the whole parent array ---- */
+function containerFor(kind) {	// where "add element"/"add child" goes
+	const k = nodeKind(S.sel);
+	if (k === "element") return {path: parentPath(S.sel), index: kind === "elements" ? S.sel[S.sel.length - 1] + 1 : null};
+	return {path: S.sel, index: null};
+}
+function insertNode(key, node) {
+	if (!S.schema) return;
+	const c = containerFor(key), ap = [...c.path, key], list = clone(arr(getAt(S.schema, ap)));
+	const i = c.index == null ? list.length : c.index;
+	list.splice(i, 0, node);
+	edit([{p: ap, v: list}]);
+	selectNode([...ap, i]);
+}
+function addElement() { insertNode("elements", {id: uniqueId("element")}); }
+function addChild() { insertNode("children", {id: uniqueId("child")}); }
+function duplicateNode() {
+	if (!S.sel.length) return;
+	const ap = S.sel.slice(0, -1), i = S.sel[S.sel.length - 1], list = clone(arr(getAt(S.schema, ap)));
+	const copy = clone(list[i]);
+	if (copy.id != null) copy.id = uniqueId(copy.id);
+	list.splice(i + 1, 0, copy);
+	edit([{p: ap, v: list}]);
+	selectNode([...ap, i + 1]);
+}
+function deleteNode() {
+	if (!S.sel.length) return;
+	const ap = S.sel.slice(0, -1), i = S.sel[S.sel.length - 1], list = clone(arr(getAt(S.schema, ap)));
+	list.splice(i, 1);
+	edit([{p: ap, v: list}]);
+	selectNode(list.length ? [...ap, Math.min(i, list.length - 1)] : parentPath(S.sel));
+}
+function moveNode(dir) {
+	if (!S.sel.length) return;
+	const ap = S.sel.slice(0, -1), i = S.sel[S.sel.length - 1], list = clone(arr(getAt(S.schema, ap))), j = i + dir;
+	if (j < 0 || j >= list.length) return;
+	[list[i], list[j]] = [list[j], list[i]];
+	edit([{p: ap, v: list}]);
+	selectNode([...ap, j]);
+}
+function nudge(dx, dy) {
+	if (!S.sel.length || !nodeAt(S.sel)) return;
+	const xy = nodeXY(S.sel);
+	edit([{p: [...S.sel, "x"], v: xy.x + dx}, {p: [...S.sel, "y"], v: xy.y + dy}], {group: "nudge:" + pathKey(S.sel)});
+	renderSelInfo();
+}
+
+/* ==========================================================================================
+   Host data: paths, templates, conditions
+   ========================================================================================== */
+function dataGet(v, k) {
+	if (Array.isArray(v)) return /^\d+$/.test(k) ? v[+k - 1] : undefined;
+	if (isObj(v)) return Object.prototype.hasOwnProperty.call(v, k) ? v[k] : undefined;
+	return undefined;
+}
+function lookup(path, ctx) {	// the first key is looked up in the repeats, innermost first, then in the data
+	const keys = String(path).trim().split(".");
+	let v, found = false;
+	for (let i = ctx.frames.length - 1; i >= 0 && !found; i--) {
+		const f = ctx.frames[i];
+		if (keys[0] === f.as) { v = f.item; found = true; }
+		else if (keys[0] === "index") { v = f.index; found = true; }
+		else if (keys[0] === "key" && f.key !== undefined) { v = f.key; found = true; }
+	}
+	if (!found) v = dataGet(ctx.data, keys[0]);
+	for (let i = 1; i < keys.length; i++) v = dataGet(v, keys[i]);
+	return v;
+}
+function truthy(v) {
+	if (v == null || v === 0 || v === "" || v === false) return false;
+	if (Array.isArray(v)) return v.length > 0;
+	if (isObj(v)) return Object.keys(v).length > 0;
+	return true;
+}
+function cond(c, ctx) {
+	let s = String(c).trim(), neg = false;
+	if (s.charAt(0) === "!") { neg = true; s = s.slice(1).trim(); }
+	const r = truthy(lookup(s, ctx));
+	return neg ? !r : r;
+}
+function fmtValue(v) {	// as DM writes it: numbers as they are, true/false as 1/0, the rest as nothing
+	if (typeof v === "number") return Number.isInteger(v) ? String(v) : String(+v.toPrecision(6));
+	if (v === true) return "1";
+	if (v === false) return "0";
+	return typeof v === "string" ? v : "";
+}
+function tmpl(s, ctx, escape) {
+	return String(s == null ? "" : s).replace(/\{([^{}]+)\}/g, (m, p) => { const t = fmtValue(lookup(p, ctx)); return escape ? escHtml(t) : t; });
+}
+
+/* ==========================================================================================
+   Layout: screen positions of every element (README "Coordinates")
+   ========================================================================================== */
+function anchorPx(a, axis, tiles) {	// null when invalid
+	if (a == null || a === "") a = "CENTER";
+	if (typeof a === "number") return (a - 1) * TILE;
+	const s = String(a).trim().toUpperCase();
+	const m = /^([A-Z]+)\s*(?:([+-])\s*(\d+(?:\.\d+)?))?$/.exec(s);
+	if (m) {
+		const base = ANCHORS[axis][m[1]];
+		return base ? base(tiles) + (m[2] ? (m[2] === "-" ? -1 : 1) * parseFloat(m[3]) * TILE : 0) : null;
+	}
+	return /^[+-]?\d+(\.\d+)?$/.test(s) ? (parseFloat(s) - 1) * TILE : null;
+}
+const anchorOr = (a, axis, tiles, d) => { const v = anchorPx(a, axis, tiles); return v == null ? d : v; };
+function layerVal(l) {
+	if (typeof l === "number") return l;
+	if (l == null || l === "") return null;
+	const s = String(l).trim().toUpperCase();
+	if (s in S.layers) return S.layers[s];
+	const n = parseFloat(s);
+	return isNaN(n) ? null : n;
+}
+function groupVal(g) { if (g == null || g === "") return null; const v = S.groups[String(g).toUpperCase()]; return v === undefined ? null : v; }
+
+function elementIcon(el) {
+	if (el.icon) return String(el.icon);
+	const t = el.type ? S.elementTypes[el.type] : null;
+	if (t) return t.icon ? String(t.icon) : null;
+	return !el.type && (el.kind === "close" || el.kind === "move") ? "icons/ui/16x16.dmi" : null;
+}
+function elementDefaults(el) {
+	const t = el.type ? S.elementTypes[el.type] : null, kind = el.kind || "image";
+	return {
+		icon: t ? t.icon : (kind === "close" || kind === "move" ? "icons/ui/16x16.dmi" : ""),
+		icon_state: t ? (t.state || "") : (kind === "close" || kind === "move" ? kind : ""),
+		layer: t && t.layer != null ? String(t.layer) : (kind === "image" || el.type ? "BACK" : "BUTTON"),
+		x: t ? num(t.x, 0) : 0, y: t ? num(t.y, 0) : 0,
+	};
+}
+function iconInfo(icon, state) {
+	const key = icon + "\u0000" + state, c = S.iconCache.get(key);
+	if (c) return c;
+	if (!S.iconPending.has(key)) {
+		if (S.online) { S.iconPending.add(key); send({type: "icon", icon, state}); }
+		else if (S.disk && S.disk.root) {
+			S.iconPending.add(key);
+			diskIcon(icon, state).then(info => { S.iconPending.delete(key); S.iconCache.set(key, info); scheduleCanvas(); });
+		}
+	}
+	return {pending: true, src: null, w: 0, h: 0};
+}
+
+function computeLayout() {
+	const sc = S.schema || {}, W = S.view.w, H = S.view.h, L = {items: [], inst: [], anchor: null};
+	let order = 0;
+	const ax = anchorOr(sc.anchor_x, "x", W, (W - 1) / 2 * TILE), ay = anchorOr(sc.anchor_y, "y", H, (H - 1) / 2 * TILE);
+	L.anchor = {x: ax, y: ay};
+	walk(sc, [], {data: asObj(sc.preview_data), frames: [], ax, ay, ox: 0, oy: 0, group: groupVal(sc.layer_group) ?? 0, hidden: false, inst: []});
+	L.items.sort((a, b) => a.layer - b.layer || a.order - b.order);
+	return L;
+
+	function walk(node, path, c) {
+		arr(node.elements).forEach((el, i) => addEl(asObj(el), [...path, "elements", i], c));
+		arr(node.children).forEach((ch, i) => addChild(asObj(ch), [...path, "children", i], c));
+	}
+	function box(x0, y0, w, hh) { return {x0, y0, x1: x0 + w, y1: y0 + hh}; }
+	function addChild(ch, path, c) {
+		const has = k => ch[k] != null && ch[k] !== "";
+		const base = Object.assign({}, c, {
+			ax: has("anchor_x") ? anchorOr(ch.anchor_x, "x", W, c.ax) : c.ax,
+			ay: has("anchor_y") ? anchorOr(ch.anchor_y, "y", H, c.ay) : c.ay,
+			ox: c.ox + num(ch.x, 0), oy: c.oy + num(ch.y, 0),
+			group: has("layer_group") ? (groupVal(ch.layer_group) ?? c.group) : c.group,
+		});
+		if (ch.type) {	// DM UI type: only id, x and y apply, its content is unknown here
+			const x = base.ax + base.ox, y = base.ay + base.oy;
+			const it = {marker: "type", path, x, y, w: 32, h: 32, label: String(ch.type).split("/").pop(), layer: 1e9, order: order++, hidden: c.hidden, bbox: box(x, y, 32, 32)};
+			L.inst.push({path, x, y, hidden: c.hidden, items: [it]});
+			c.inst.forEach(i => i.items.push(it));
+			L.items.push(it);
+			return;
+		}
+		const copies = [];
+		if (has("repeat")) {
+			const list = lookup(ch.repeat, c), as = ch.as ? String(ch.as) : "item";
+			const entries = Array.isArray(list) ? list.map(v => ({item: v})) : isObj(list) ? Object.entries(list).map(([k, v]) => ({item: v, key: k})) : [];
+			const max = Math.max(0, Math.min(100, num(ch.max, 50))), cols = num(ch.columns, 1);
+			const sx = num(ch.step_x, 32), sy = num(ch.step_y, -32);
+			entries.slice(0, max).forEach((e, i) => {
+				const col = cols > 0 ? i % cols : i, row = cols > 0 ? Math.floor(i / cols) : 0;
+				copies.push({dx: col * sx, dy: row * sy, frame: {as, item: e.item, key: e.key, index: i + 1}});
+			});
+			if (!copies.length) copies.push({dx: 0, dy: 0, frame: {as, item: undefined, index: 1}, ghost: true});
+		} else copies.push({dx: 0, dy: 0, frame: null});
+		copies.forEach((cp, i) => {
+			const cc = Object.assign({}, base, {ox: base.ox + cp.dx, oy: base.oy + cp.dy, frames: cp.frame ? [...c.frames, cp.frame] : c.frames});
+			let hidden = c.hidden || !!cp.ghost;
+			if (!hidden && has("show_if")) hidden = !cond(ch.show_if, cc);	// evaluated per copy
+			const inst = {path, x: cc.ax + cc.ox, y: cc.ay + cc.oy, hidden, copy: i, items: []};
+			L.inst.push(inst);
+			cc.hidden = hidden;
+			cc.inst = [...c.inst, inst];
+			walk(ch, path, cc);
+		});
+	}
+	function addEl(el, path, c) {
+		const isType = !!el.type, kind = String(el.kind || "image"), def = elementDefaults(el);
+		const icon = elementIcon(el);
+		const state = el.icon_state != null ? (isType ? String(el.icon_state) : tmpl(el.icon_state, c)) : String(def.icon_state || "");
+		const x = c.ax + c.ox + num(el.x, def.x), y = c.ay + c.oy + num(el.y, def.y);
+		const img = icon ? iconInfo(icon, state) : null;
+		const w = img ? (img.w || 32) : 0, hh = img ? (img.h || 32) : 0;
+		let hidden = c.hidden;
+		if (!hidden && !isType && el.show_if != null && el.show_if !== "") hidden = !cond(el.show_if, c);
+		let text = null, tb = null;
+		if (!isType && el.text != null && el.text !== "") {
+			text = tmpl(el.text, c, true);
+			tb = {x: num(el.text_x, 0), y: num(el.text_y, 0), w: num(el.text_width, 128), h: num(el.text_height, 32)};
+		}
+		const boxes = [];
+		if (img) boxes.push(box(x, y, w, hh));
+		if (tb) boxes.push(box(x + tb.x, y + tb.y, tb.w, tb.h));
+		if (!boxes.length) boxes.push(box(x, y, 10, 10));
+		const bbox = boxes.reduce((a, b) => ({x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1)}));
+		const lv = layerVal(el.layer) ?? layerVal(def.layer) ?? 10;
+		const it = {path, el, kind, isType, icon, state, img, x, y, w, h: hh, text, tb, layer: lv + c.group, order: order++, hidden, bbox};
+		c.inst.forEach(i => i.items.push(it));
+		L.items.push(it);
+	}
+}
+
+/* ==========================================================================================
+   Render: canvas
+   ========================================================================================== */
+let canvasQueued = false;
+function scheduleCanvas() { if (!canvasQueued) { canvasQueued = true; requestAnimationFrame(() => { canvasQueued = false; renderCanvas(); }); } }
+
+function colorFilter(hex) {	// exact multiply of an image by a colour, with an SVG colour matrix
+	const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(hex || "").trim());
+	if (!m) return "";
+	let c = m[1].toLowerCase();
+	if (c.length === 3) c = c.replace(/./g, "$&$&");
+	const id = "cf_" + c;
+	if (!document.getElementById(id)) {
+		const NS = "http://www.w3.org/2000/svg", f = document.createElementNS(NS, "filter"), mx = document.createElementNS(NS, "feColorMatrix");
+		const [r, g, b] = [0, 2, 4].map(i => (parseInt(c.substr(i, 2), 16) / 255).toFixed(4));
+		f.setAttribute("id", id);
+		f.setAttribute("color-interpolation-filters", "sRGB");
+		mx.setAttribute("type", "matrix");
+		mx.setAttribute("values", `${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0`);
+		f.append(mx);
+		$("fdefs").append(f);
+	}
+	return `url(#${id})`;
+}
+
+const ALLOWED_TAGS = new Set(["B", "I", "U", "S", "BR", "SPAN", "FONT", "SMALL", "BIG", "SUB", "SUP", "EM", "STRONG"]);
+function safeHtml(html) {	// maptext is HTML: keep a few formatting tags, drop everything else
+	const t = document.createElement("template");
+	t.innerHTML = html;
+	(function clean(node) {
+		for (const ch of [...node.childNodes]) {
+			if (ch.nodeType === 3) continue;
+			if (ch.nodeType !== 1 || /^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|TEMPLATE)$/.test(ch.tagName)) { ch.remove(); continue; }
+			clean(ch);
+			if (!ALLOWED_TAGS.has(ch.tagName)) { ch.replaceWith(...ch.childNodes); continue; }
+			for (const a of [...ch.attributes]) if (!["style", "color", "class", "align"].includes(a.name.toLowerCase())) ch.removeAttribute(a.name);
+		}
+	})(t.content);
+	return t.content;
+}
+
+function screenPoint(e) {	// mouse position in screen pixels, y going up
+	const r = $("screen").getBoundingClientRect();
+	return {x: (e.clientX - r.left) / S.zoom, y: S.view.h * TILE - (e.clientY - r.top) / S.zoom};
+}
+
+function renderCanvas() {
+	const W = S.view.w * TILE, H = S.view.h * TILE, z = S.zoom, scr = $("screen"), wrap = $("canvasWrap");
+	wrap.style.width = W * z + "px"; wrap.style.height = H * z + "px";
+	scr.style.width = W + "px"; scr.style.height = H + "px"; scr.style.transform = `scale(${z})`;
+	scr.textContent = "";
+	const L = S.layout = computeLayout();
+	// root anchor crosshair
+	const ax = L.anchor.x, ay = H - L.anchor.y;
+	scr.append(h("div", {class: "axl", style: `left:${ax}px;top:0;width:1px;height:${H}px`}), h("div", {class: "axl", style: `left:0;top:${ay - 1}px;width:${W}px;height:1px`}),
+		h("div", {class: "axc", style: `left:${ax - 6}px;top:${ay - 1}px;width:13px;height:1px`}), h("div", {class: "axc", style: `left:${ax}px;top:${ay - 7}px;width:1px;height:13px`}));
+	const sel = S.sel, ovl = h("div", {class: "ovl"});
+	L.items.forEach((it, zi) => {
+		it.drawn = !it.hidden || S.showHidden || (sel.length > 0 && isUnder(it.path, sel));
+		if (!it.drawn) return;
+		const d = h("div", {class: "it", style: `left:${it.x}px;top:${H - it.y - it.h}px;width:${it.w}px;height:${it.h}px;z-index:${zi + 1}`});
+		if (it.marker === "type") {
+			d.append(h("div", {class: "ph type"}, it.label));
+		} else {
+			const el = it.el;
+			d.style.opacity = (Math.max(0, Math.min(255, num(el.alpha, 255))) / 255 * (it.hidden ? .15 : 1)).toFixed(3);
+			if (it.img) {
+				if (it.img.src && !it.img.missing) {
+					const im = h("img", {src: it.img.src, width: it.w, height: it.h, draggable: "false", alt: ""});
+					const f = el.color ? colorFilter(el.color) : "";
+					if (f) im.style.filter = f;
+					d.append(im);
+				} else {
+					const ph = h("div", {class: "ph" + (it.img.missing && !it.img.pending ? " missing" : ""), title: it.icon + " : " + it.state},
+						(it.img.missing && !it.img.pending ? "missing " : "") + (it.state === "" ? "(default)" : it.state));
+					if (el.color && colorFilter(el.color)) ph.style.backgroundColor = el.color + "40";
+					d.append(ph);
+				}
+			} else if (!it.tb) {
+				d.append(h("div", {class: "ph mark", style: "inset:auto;left:0;top:-10px;width:10px;height:10px"}));
+			}
+			if (it.tb) d.append(textBox(it));
+		}
+		scr.append(d);
+		if (it.hidden) ovl.append(boxDiv(it.bbox, "hid", H));
+	});
+	drawSelection(L, ovl, H);
+	scr.append(ovl);
+	renderSelInfo();
+}
+
+function textBox(it) {
+	const el = it.el, t = it.tb;
+	let fs = String(el.font_size == null ? "8pt" : el.font_size).trim();
+	if (/^\d+(\.\d+)?$/.test(fs)) fs += "pt";
+	if (!/^\d+(\.\d+)?(pt|px)$/i.test(fs)) fs = "8pt";
+	const font = String(el.font || "Consolas").replace(/["';{}]/g, "");
+	const d = h("div", {class: "mt"});
+	Object.assign(d.style, {left: t.x + "px", bottom: t.y + "px", width: t.w + "px", height: t.h + "px", fontFamily: `"${font}", Consolas, monospace`,
+		fontSize: fs, color: el.text_color || "#ffffff", textAlign: ["left", "center", "right"].includes(el.text_align) ? el.text_align : "left"});
+	if (el.text_outline) {
+		const c = String(el.text_outline).replace(/[;{}]/g, "");
+		d.style.textShadow = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].map(([x, y]) => `${x}px ${y}px 0 ${c}`).join(",");
+	}
+	d.append(safeHtml(it.text));
+	return d;
+}
+
+function boxDiv(b, cls, H) { return h("div", {class: "box " + cls, style: `left:${b.x0}px;top:${H - b.y1}px;width:${b.x1 - b.x0}px;height:${b.y1 - b.y0}px`}); }
+
+function drawSelection(L, ovl, H) {
+	const sel = S.sel, kind = nodeKind(sel), lblScale = `transform:scale(${1 / S.zoom})`;
+	if (kind === "element") {
+		const its = L.items.filter(i => i.drawn && samePath(i.path, sel)).sort((a, b) => a.order - b.order);
+		its.forEach((it, n) => ovl.append(boxDiv(it.bbox, n ? "copy" : "sel", H)));
+		if (its[0]) {
+			const xy = nodeXY(sel), b = its[0].bbox;
+			ovl.append(h("div", {class: "lbl", style: `left:${b.x0}px;top:${H - b.y1 - 12}px;${lblScale}`}, xy.x + "," + xy.y));
+		}
+	} else if (kind === "child") {
+		L.inst.filter(i => samePath(i.path, sel)).forEach((inst, n) => {
+			const its = inst.items.filter(i => i.drawn);
+			if (its.length) {
+				const b = its.map(i => i.bbox).reduce((a, c) => ({x0: Math.min(a.x0, c.x0), y0: Math.min(a.y0, c.y0), x1: Math.max(a.x1, c.x1), y1: Math.max(a.y1, c.y1)}));
+				ovl.append(boxDiv(b, "child", H));
+			}
+			ovl.append(h("div", {class: "orig", style: `left:${inst.x}px;top:${H - inst.y}px`}));
+			if (n === 0) { const xy = nodeXY(sel); ovl.append(h("div", {class: "lbl", style: `left:${inst.x + 5}px;top:${H - inst.y - 14}px;background:var(--child);${lblScale}`}, xy.x + "," + xy.y)); }
+		});
+	}
+}
+
+function renderSelInfo() {
+	const p = S.sel, n = nodeAt(p);
+	if (!n || !p.length) { $("fSel").textContent = S.schema ? "root " + (S.schema.id || "") : ""; return; }
+	const xy = nodeXY(p), first = S.layout && S.layout.items.find(i => samePath(i.path, p));
+	$("fSel").textContent = pathStr(p) + "  x=" + xy.x + " y=" + xy.y + (first && !first.marker ? "  (screen " + first.x + "," + first.y + ")" : "");
+}
+
+function hitTest(pt, all) {
+	const hits = [];
+	const items = S.layout ? S.layout.items : [];
+	for (let i = items.length - 1; i >= 0; i--) {
+		const it = items[i], b = it.bbox;
+		if (it.drawn && pt.x >= b.x0 && pt.x < b.x1 && pt.y >= b.y0 && pt.y < b.y1) { if (!all) return it; hits.push(it); }
+	}
+	return all ? hits : null;
+}
+
+/* ---- canvas mouse ---- */
+function onCanvasDown(e) {
+	if (e.button !== 0 || !S.schema) return;
+	const sc = $("canvasScroll"), r = sc.getBoundingClientRect();
+	if (e.clientX - r.left >= sc.clientWidth || e.clientY - r.top >= sc.clientHeight) return;	// scrollbar
+	if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+	sc.focus({preventScroll: true});
+	e.preventDefault();
+	const pt = screenPoint(e);
+	let hit;
+	if (e.altKey) {	// Alt+click: the next element under the cursor, below the selected one
+		const hits = hitTest(pt, true), i = hits.findIndex(x => samePath(x.path, S.sel));
+		hit = hits.length ? hits[(i + 1) % hits.length] : null;
+	} else hit = hitTest(pt);
+	if (!hit) { selectNode([]); return; }
+	if (!samePath(hit.path, S.sel)) selectNode(hit.path);
+	let target = hit.path;
+	if (e.shiftKey && nodeKind(hit.path) === "element" && parentPath(hit.path).length) target = parentPath(hit.path);
+	const xy = nodeXY(target);
+	S.drag = {target, sx: pt.x, sy: pt.y, ox: xy.x, oy: xy.y, snap: snapshot(), moved: false, lastSend: 0, timer: null, sentX: xy.x, sentY: xy.y};
+}
+function onCanvasMove(e) {
+	const d = S.drag;
+	if (!d) { hoverInfo(e); return; }
+	const pt = screenPoint(e);
+	let nx = d.ox + Math.round(pt.x - d.sx), ny = d.oy + Math.round(pt.y - d.sy);
+	if (S.snap) { nx = Math.round(nx / S.snap) * S.snap; ny = Math.round(ny / S.snap) * S.snap; }
+	const n = nodeAt(d.target), cur = nodeXY(d.target);
+	if (!n || (nx === cur.x && ny === cur.y)) return;
+	if (!d.moved) { d.moved = true; pushUndo(d.snap); S.group = null; }
+	n.x = nx; n.y = ny;
+	markDirty();
+	renderCanvas(); syncInspector(); updateToolbar();
+	dragSend(false);
+	hoverInfo(e);
+}
+function onCanvasUp() {
+	const d = S.drag;
+	if (!d) return;
+	S.drag = null;
+	if (d.moved) { dragSend(true, d); refreshTabs(); renderTree(); }
+}
+function dragSend(final, d = S.drag) {	// at most one queued ops message per DRAG_THROTTLE ms
+	const now = Date.now();
+	if (final || now - d.lastSend >= DRAG_THROTTLE) { clearTimeout(d.timer); d.timer = null; flushDrag(d); }
+	else if (!d.timer) d.timer = setTimeout(() => { d.timer = null; flushDrag(d); }, DRAG_THROTTLE - (now - d.lastSend));
+}
+function flushDrag(d) {
+	const n = getAt(S.schema, d.target);
+	if (!n || (n.x === d.sentX && n.y === d.sentY)) return;
+	d.sentX = n.x; d.sentY = n.y; d.lastSend = Date.now();
+	sendOps([{p: [...d.target, "x"], v: n.x}, {p: [...d.target, "y"], v: n.y}]);
+}
+function hoverInfo(e) {
+	const pt = screenPoint(e), H = S.view.h * TILE, W = S.view.w * TILE;
+	if (pt.x < -32 || pt.y < -32 || pt.x > W + 32 || pt.y > H + 32) { $("fMouse").textContent = " "; $("fHover").textContent = ""; return; }
+	const px = Math.floor(pt.x), py = Math.floor(pt.y), a = S.layout ? S.layout.anchor : {x: 0, y: 0};
+	$("fMouse").textContent = `px ${px},${py}  tile ${Math.floor(px / TILE) + 1},${Math.floor(py / TILE) + 1}  anchor ${px - a.x >= 0 ? "+" : ""}${px - a.x},${py - a.y >= 0 ? "+" : ""}${py - a.y}`;
+	const hit = !S.drag && hitTest(pt);
+	$("fHover").textContent = hit ? "▸ " + pathStr(hit.path) + (hit.el && hit.el.id != null ? " (" + hit.el.id + ")" : "") : "";
+	$("canvasScroll").style.cursor = S.drag ? "move" : hit && samePath(hit.path, S.sel) ? "move" : "default";
+}
+
+/* ==========================================================================================
+   Render: tree
+   ========================================================================================== */
+function parseProblemPath(s) {	// "children[0].elements[1].icon" -> {node: ["children",0,"elements",1], field: "icon"} (0-based)
+	const toks = [], re = /([^.[\]]+)|\[(\d+)\]/g;
+	let m;
+	while ((m = re.exec(String(s == null ? "" : s)))) toks.push(m[2] !== undefined ? +m[2] : m[1]);
+	const node = [];
+	let i = 0;
+	while ((toks[i] === "elements" || toks[i] === "children") && typeof toks[i + 1] === "number") { node.push(toks[i], toks[i + 1]); i += 2; }
+	return {node, field: typeof toks[i] === "string" ? toks[i] : null};
+}
+function problemsByNode() {
+	const map = new Map();
+	for (const pr of S.problems) {
+		const k = pathKey(parseProblemPath(pr.path).node), cur = map.get(k);
+		if (cur !== "error") map.set(k, pr.level === "error" ? "error" : "warning");
+	}
+	return map;
+}
+function nodeBadge(n, kind) {
+	const b = [];
+	if (kind === "element") {
+		if (n.type) b.push(String(n.type).split("/").pop());
+		else if (n.kind && n.kind !== "image") b.push(n.kind);
+		if (n.text) b.push("T");
+	} else if (kind === "child") {
+		if (n.type) b.push(String(n.type).split("/").pop());
+		if (n.repeat) b.push("×" + n.repeat);
+	}
+	if (n.show_if) b.push("?" + n.show_if);
+	return b.join(" ");
+}
+function renderTree() {
+	const t = $("tree"), probs = problemsByNode();
+	t.textContent = "";
+	if (!S.schema) { t.append(h("div", {class: "empty"}, S.online ? "Waiting for the server…" : "No schema.")); updateTreeTools(); return; }
+	(function row(n, path, depth) {
+		const kind = nodeKind(path), open = !S.collapsed.has(pathKey(path));
+		const kids = kind === "element" ? 0 : arr(n.elements).length + arr(n.children).length;
+		const tw = h("span", {class: "tw"}, kids ? (open ? "▾" : "▸") : "");
+		if (kids) tw.addEventListener("click", e => { e.stopPropagation(); S.collapsed[open ? "add" : "delete"](pathKey(path)); renderTree(); });
+		const label = kind === "root" ? (n.id || "(no id)") : n.id != null && n.id !== "" ? String(n.id) : kind === "element" ? "(element)" : "(child)";
+		const lv = probs.get(pathKey(path));
+		const r = h("div", {class: "trow" + (samePath(path, S.sel) ? " sel" : ""), style: `padding-left:${4 + depth * 12}px`, title: pathStr(path) || "root", onclick: () => selectNode(path)},
+			tw, h("span", {class: "gl " + (kind === "root" ? "rt" : kind === "element" ? "el" : "ch")}, kind === "root" ? "◆" : kind === "element" ? "▪" : "▣"),
+			h("span", {class: "lb"}, label), h("span", {class: "bd"}, nodeBadge(n, kind)), lv ? h("span", {class: "dot " + lv, title: lv}) : null);
+		t.append(r);
+		if (!kids || !open) return;
+		arr(n.elements).forEach((e, i) => row(asObj(e), [...path, "elements", i], depth + 1));
+		arr(n.children).forEach((c, i) => row(asObj(c), [...path, "children", i], depth + 1));
+	})(S.schema, [], 0);
+	const s = t.querySelector(".trow.sel");
+	if (s) s.scrollIntoView({block: "nearest"});
+	updateTreeTools();
+}
+function updateTreeTools() {
+	const p = S.sel, has = !!S.schema, notRoot = has && p.length > 0;
+	const i = notRoot ? p[p.length - 1] : 0, len = notRoot ? arr(getAt(S.schema, p.slice(0, -1))).length : 0;
+	$("tAddEl").disabled = !has; $("tAddCh").disabled = !has;
+	$("tDup").disabled = !notRoot; $("tDel").disabled = !notRoot;
+	$("tUp").disabled = !notRoot || i <= 0; $("tDown").disabled = !notRoot || i >= len - 1;
+}
+
+function selectNode(p) {
+	S.sel = p.slice();
+	validateSel();
+	for (let q = parentPath(S.sel); q.length; q = parentPath(q)) S.collapsed.delete(pathKey(q));
+	S.collapsed.delete("");
+	renderTree(); renderCanvas(); renderInspector();
+}
+
+/* ==========================================================================================
+   Render: inspector
+   ========================================================================================== */
+const SPECS = {
+	root: ["General", {k: "id", t: "readonly"}, {k: "version", t: "number", ph: "1"}, {k: "description", t: "textarea"},
+		"Placement", {k: "anchor_x", t: "anchor", axis: "x", ph: "CENTER"}, {k: "anchor_y", t: "anchor", axis: "y", ph: "CENTER"},
+		{k: "layer_group", t: "group", def: "A"}, {k: "single_instance", t: "bool", def: false}],
+	element: ["General", {k: "id", t: "text"}, {k: "kind", t: "select", opts: ["image", "button", "close", "move"], def: "image"},
+		{k: "type", t: "text", list: "dl_eltypes", ph: "DM element type"}, {k: "name", t: "text"},
+		"Icon", {k: "icon", t: "text", list: "dl_icons", ph: n => elementDefaults(n).icon || "none"},
+		{k: "icon_state", t: "text", list: "dl_states", ph: n => elementDefaults(n).icon_state},
+		{k: "x", t: "number", ph: n => String(elementDefaults(n).x)}, {k: "y", t: "number", ph: n => String(elementDefaults(n).y)},
+		{k: "layer", t: "layer", def: n => elementDefaults(n).layer}, {k: "alpha", t: "number", ph: "255"}, {k: "color", t: "color", ph: "#rrggbb"},
+		{k: "mouse_opacity", t: "select", opts: [0, 1, 2], def: 1}, {k: "hover_state", t: "tri"}, {k: "click_state", t: "text"},
+		"Text", {k: "text", t: "textarea", ph: "template, e.g. Credits: {credits}"}, {k: "text_x", t: "number", ph: "0"}, {k: "text_y", t: "number", ph: "0"},
+		{k: "text_width", t: "number", ph: "128"}, {k: "text_height", t: "number", ph: "32"}, {k: "font", t: "text", ph: "Consolas"},
+		{k: "font_size", t: "text", ph: "8pt"}, {k: "text_color", t: "color", ph: "#ffffff"},
+		{k: "text_align", t: "select", opts: ["left", "center", "right"], def: "left"}, {k: "text_outline", t: "color", ph: "#rrggbb"},
+		"Behaviour", {k: "show_if", t: "text", ph: "data path or !path"}, {k: "tooltip_title", t: "text", ph: n => n.name ? String(n.name) : "name"},
+		{k: "tooltip", t: "text"}, {k: "action", t: "text"}, {k: "params", t: "json", ph: "{\"key\": \"{template}\"}"},
+		{k: "item_action", t: "text"}, {k: "item_types", t: "list", ph: "any item: /obj/item/a, /obj/item/b"}],
+	child: ["General", {k: "id", t: "text"}, {k: "type", t: "text", list: "dl_uitypes", ph: "DM /datum/mind_ui type"},
+		"Placement", {k: "anchor_x", t: "anchor", axis: "x", ph: "parent's"}, {k: "anchor_y", t: "anchor", axis: "y", ph: "parent's"},
+		{k: "x", t: "number", ph: "0"}, {k: "y", t: "number", ph: "0"}, {k: "layer_group", t: "group", def: "parent's"},
+		{k: "display_with_parent", t: "bool", def: true}, {k: "never_move", t: "bool", def: false}, {k: "show_if", t: "text", ph: "data path or !path"},
+		"Repeat", {k: "repeat", t: "text", ph: "data path of a list"}, {k: "as", t: "text", ph: "item"}, {k: "columns", t: "number", ph: "1 (0 = one row)"},
+		{k: "step_x", t: "number", ph: "32"}, {k: "step_y", t: "number", ph: "-32"}, {k: "max", t: "number", ph: "50 (100 at most)"}],
+};
+const STRUCT_KEYS = {root: ["elements", "children", "preview_data"], element: [], child: ["elements", "children"]};
+const NUM_RE = /^[-+]?(\d+\.?\d*|\.\d+)$/;
+const COLOR_RE = /^#[0-9a-f]{6}$/i;
+
+function renderInspector() {
+	const box = $("inspector");
+	box.textContent = "";
+	S.fields = [];
+	const n = nodeAt(S.sel);
+	if (!S.schema || !isObj(n)) { $("inspTitle").textContent = "Inspector"; box.append(h("div", {class: "empty"}, "Nothing selected.")); return; }
+	const kind = nodeKind(S.sel);
+	$("inspTitle").textContent = kind + (S.sel.length ? "  " + pathStr(S.sel) : "  " + (n.id || ""));
+	box.append(h("div", {class: "plist", id: "inspProblems"}));
+	for (const spec of SPECS[kind]) {
+		if (typeof spec === "string") { box.append(h("div", {class: "sec"}, spec)); continue; }
+		const f = buildField(spec);
+		S.fields.push(f);
+		box.append(f.row);
+	}
+	box.append(h("div", {class: "sec"}, "Other keys"), h("div", {id: "inspUnknown"}));
+	syncInspector();
+}
+
+function syncInspector() {
+	const n = nodeAt(S.sel);
+	if (!S.schema || !isObj(n) || !document.getElementById("inspProblems")) return;
+	const kind = nodeKind(S.sel), mine = S.problems.filter(p => samePath(parseProblemPath(p.path).node, S.sel));
+	const typeKeys = n.type ? (kind === "element" ? TYPE_ELEMENT_KEYS : kind === "child" ? TYPE_CHILD_KEYS : null) : null;
+	for (const f of S.fields) {
+		f.sync(n);
+		const lv = mine.filter(p => parseProblemPath(p.path).field === f.spec.k).map(p => p.level);
+		f.row.classList.toggle("perr", lv.includes("error"));
+		f.row.classList.toggle("pwarn", !lv.includes("error") && lv.length > 0);
+		f.row.classList.toggle("na", !!typeKeys && !typeKeys.includes(f.spec.k));
+		f.row.title = typeKeys && !typeKeys.includes(f.spec.k) ? "Ignored when 'type' is set" : "";
+	}
+	const pl = $("inspProblems");
+	pl.textContent = "";
+	mine.forEach(p => pl.append(h("div", {class: "pitem " + (p.level === "error" ? "error" : "")}, (parseProblemPath(p.path).field ? parseProblemPath(p.path).field + ": " : "") + p.message)));
+	const known = new Set([...SPECS[kind].filter(s => typeof s !== "string").map(s => s.k), ...STRUCT_KEYS[kind]]);
+	const unk = $("inspUnknown");
+	unk.textContent = "";
+	const extra = Object.keys(n).filter(k => !known.has(k));
+	if (!extra.length) unk.append(h("div", {class: "unk"}, "none"));
+	extra.forEach(k => unk.append(h("div", {class: "unk", title: "Kept as is. Edit it in the JSON tab."}, k + ": " + JSON.stringify(n[k]))));
+	if (kind === "element") ensureStates(elementIcon(n));
+}
+
+function ensureStates(icon) {
+	if (!icon) { fillDatalist("dl_states", []); return; }
+	if (S.statesCache.has(icon)) { fillDatalist("dl_states", S.statesCache.get(icon)); return; }
+	fillDatalist("dl_states", []);
+	if (S.statesPending.has(icon)) return;
+	if (S.online) { S.statesPending.add(icon); send({type: "icon_states", icon}); }
+	else if (S.disk && S.disk.root) {
+		S.statesPending.add(icon);
+		loadDmi(icon).then(d => {
+			S.statesPending.delete(icon);
+			S.statesCache.set(icon, d ? [...new Set(d.states.map(s => s.name))] : []);
+			if (nodeKind(S.sel) === "element" && elementIcon(nodeAt(S.sel) || {}) === icon) fillDatalist("dl_states", S.statesCache.get(icon));
+		});
+	}
+}
+function fillDatalist(id, values) {
+	const dl = $(id), key = values.join("\n");
+	if (dl.dataset.key === key) return;
+	dl.dataset.key = key;
+	dl.textContent = "";
+	values.forEach(v => dl.append(h("option", {value: v})));
+}
+
+function buildField(spec) {
+	const k = spec.k, row = h("div", {class: "frow"}, h("label", {title: k}, k)), fc = h("div", {class: "fc"});
+	row.append(fc);
+	const ph = n => typeof spec.ph === "function" ? spec.ph(n) : (spec.ph || "");
+	const def = n => typeof spec.def === "function" ? spec.def(n) : spec.def;
+	const focused = el => document.activeElement === el;
+	const mark = (el, ok) => el.classList.toggle("invalid", !ok);
+	let sync;
+	const textInput = (cls, list) => h("input", {type: "text", class: cls || null, list: list || null, spellcheck: "false"});
+	const selectOf = (opts, defLabel) => {
+		const s = h("select", {}, h("option", {value: ""}, defLabel));
+		opts.forEach(o => s.append(h("option", {value: String(o)}, String(o))));
+		return s;
+	};
+	const setSelect = (s, v) => {
+		if (v != null && v !== "" && ![...s.options].some(o => o.value === String(v))) s.append(h("option", {value: String(v)}, String(v) + " (?)"));
+		s.value = v == null ? "" : String(v);
+	};
+	switch (spec.t) {
+	case "readonly": {
+		const sp = h("span", {class: "ro"});
+		fc.append(sp);
+		sync = n => { sp.textContent = n[k] == null ? "" : String(n[k]); };
+		break;
+	}
+	case "text": case "textarea": {
+		const inp = spec.t === "textarea" ? h("textarea", {rows: 2, spellcheck: "false"}) : textInput(null, spec.list);
+		inp.addEventListener("input", () => setField(k, inp.value === "" ? undefined : inp.value));
+		if (k === "icon" || k === "type") inp.addEventListener("change", () => syncInspector());
+		fc.append(inp);
+		sync = n => { if (!focused(inp)) inp.value = n[k] == null ? "" : typeof n[k] === "object" ? JSON.stringify(n[k]) : String(n[k]); inp.placeholder = ph(n); };
+		break;
+	}
+	case "number": {
+		const inp = textInput();
+		const apply = () => {
+			const s = inp.value.trim();
+			if (s === "") { mark(inp, true); setField(k, undefined); }
+			else if (NUM_RE.test(s)) { mark(inp, true); setField(k, parseFloat(s)); }
+			else mark(inp, false);
+		};
+		inp.addEventListener("input", apply);
+		inp.addEventListener("keydown", e => {
+			if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+			e.preventDefault();
+			const n = nodeAt(S.sel), base = num(n && n[k], num(ph(n || {}).split(" ")[0], 0));
+			inp.value = base + (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 8 : 1);
+			apply();
+		});
+		fc.append(inp);
+		sync = n => { if (!focused(inp)) { inp.value = n[k] == null ? "" : String(n[k]); mark(inp, true); } inp.placeholder = ph(n); };
+		break;
+	}
+	case "select": case "group": {
+		const opts = spec.t === "group" ? Object.keys(S.groups) : spec.opts;
+		const s = selectOf(opts, "");
+		s.addEventListener("change", () => setField(k, s.value === "" ? undefined : typeof opts[0] === "number" ? Number(s.value) : s.value));
+		fc.append(s);
+		sync = n => { s.options[0].textContent = "(default: " + def(n) + ")"; if (!focused(s)) setSelect(s, n[k]); };
+		break;
+	}
+	case "tri": {
+		const s = h("select", {}, h("option", {value: "auto"}, "auto (if a -hover state exists)"), h("option", {value: "yes"}, "yes"), h("option", {value: "no"}, "no"));
+		s.addEventListener("change", () => setField(k, s.value === "auto" ? undefined : s.value === "yes"));
+		fc.append(s);
+		sync = n => { if (!focused(s)) s.value = n[k] == null ? "auto" : flag(n[k]) ? "yes" : "no"; };
+		break;
+	}
+	case "bool": {
+		const cb = h("input", {type: "checkbox"});
+		cb.addEventListener("change", () => setField(k, cb.checked === spec.def ? undefined : cb.checked));
+		fc.append(cb, h("span", {class: "ro", style: "color:var(--dim)"}, "default " + (spec.def ? "on" : "off")));
+		sync = n => { cb.checked = n[k] == null ? spec.def : flag(n[k]); };
+		break;
+	}
+	case "layer": {
+		const s = selectOf([...Object.keys(S.layers), "number"], ""), ni = textInput("lnum");
+		s.addEventListener("change", () => {
+			if (s.value === "") setField(k, undefined);
+			else if (s.value === "number") { const n = nodeAt(S.sel); const v = layerVal(n[k]) ?? layerVal(def(n)) ?? 10; ni.value = v; setField(k, v); ni.focus(); }
+			else setField(k, s.value);
+			sync(nodeAt(S.sel));
+		});
+		ni.addEventListener("input", () => { const t = ni.value.trim(); mark(ni, NUM_RE.test(t)); if (NUM_RE.test(t)) setField(k, parseFloat(t)); });
+		fc.append(s, ni);
+		sync = n => {
+			s.options[0].textContent = "(default: " + def(n) + ")";
+			const v = n[k], isNum = typeof v === "number" || (typeof v === "string" && NUM_RE.test(v.trim()));
+			if (!focused(s)) setSelect(s, v == null ? "" : isNum ? "number" : String(v).toUpperCase() in S.layers ? String(v).toUpperCase() : v);
+			ni.style.display = isNum || s.value === "number" ? "" : "none";
+			if (!focused(ni)) ni.value = isNum ? String(v) : "";
+		};
+		break;
+	}
+	case "color": {
+		const t = textInput(), sw = h("input", {type: "color"});
+		t.addEventListener("input", () => {
+			const v = t.value.trim();
+			if (v === "") { mark(t, true); setField(k, undefined); } else if (COLOR_RE.test(v)) { mark(t, true); sw.value = v.toLowerCase(); setField(k, v); } else mark(t, false);
+		});
+		sw.addEventListener("input", () => { t.value = sw.value; mark(t, true); setField(k, sw.value); });
+		fc.append(t, sw);
+		sync = n => {
+			if (!focused(t)) { t.value = n[k] == null ? "" : String(n[k]); mark(t, true); }
+			if (!focused(sw)) sw.value = COLOR_RE.test(n[k] || "") ? n[k].toLowerCase() : COLOR_RE.test(ph(n)) ? ph(n) : "#ffffff";
+			t.placeholder = ph(n);
+		};
+		break;
+	}
+	case "json": {
+		const ta = h("textarea", {rows: 3, spellcheck: "false"});
+		ta.addEventListener("input", () => {
+			const s = ta.value.trim();
+			if (s === "") { mark(ta, true); setField(k, undefined); return; }
+			let v;
+			try { v = JSON.parse(s); } catch (e) { mark(ta, false); return; }
+			if (Array.isArray(v) && !v.length) v = {};
+			mark(ta, isObj(v));
+			if (isObj(v)) setField(k, v);
+		});
+		fc.append(ta);
+		sync = n => { if (!focused(ta)) { ta.value = n[k] == null ? "" : JSON.stringify(n[k], null, 1); mark(ta, true); } ta.placeholder = ph(n); };
+		break;
+	}
+	case "list": {
+		const inp = textInput();
+		inp.addEventListener("input", () => { const l = inp.value.split(/[\s,]+/).filter(Boolean); setField(k, l.length ? l : undefined); });
+		fc.append(inp);
+		sync = n => { if (!focused(inp)) inp.value = Array.isArray(n[k]) ? n[k].join(", ") : n[k] == null ? "" : String(n[k]); inp.placeholder = ph(n); };
+		break;
+	}
+	case "anchor": {
+		const inp = textInput(null, spec.axis === "x" ? "dl_ax" : "dl_ay");
+		inp.addEventListener("input", () => {
+			const v = inp.value.trim();
+			if (v === "") { mark(inp, true); setField(k, undefined); return; }
+			const ok = anchorPx(v, spec.axis, 15) != null;
+			mark(inp, ok);
+			if (ok) setField(k, v);
+		});
+		fc.append(inp);
+		sync = n => { if (!focused(inp)) { inp.value = n[k] == null ? "" : String(n[k]); mark(inp, true); } inp.placeholder = ph(n); };
+		break;
+	}
+	}
+	return {spec, row, sync};
+}
+
+/* ==========================================================================================
+   Render: bottom tabs (preview data, JSON, problems, actions)
+   ========================================================================================== */
+function showTab(name) {
+	S.tab = name;
+	document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+	document.querySelectorAll(".tabpage").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+	refreshTabs();
+}
+function refreshTabs() {
+	if (S.tab === "json") refreshJsonTab();
+	if (S.tab === "preview") refreshPreviewTab();
+	renderTabLabels();
+}
+function renderTabLabels() {
+	const lab = {preview: "Preview data", json: "JSON" + (S.jsonEdited ? " *" : ""), problems: "Problems" + (S.problems.length ? " (" + S.problems.length + ")" : ""), actions: "Actions" + (S.actions.length ? " (" + S.actions.length + ")" : "")};
+	document.querySelectorAll("#tabs button").forEach(b => { b.textContent = lab[b.dataset.tab]; });
+}
+function tabMsg(id, text, cls) { const m = $(id); m.textContent = text; m.className = "msg " + (cls || ""); }
+
+function refreshPreviewTab(force) {
+	const ta = $("pvText");
+	if (!force && (document.activeElement === ta || S.pvEdited)) return;
+	const v = S.schema ? S.schema.preview_data : undefined;
+	ta.value = v === undefined ? "" : JSON.stringify(v, null, "\t");
+	S.pvEdited = false;
+}
+function applyPreview(explicit) {
+	if (!S.schema) return;
+	const s = $("pvText").value.trim();
+	let v;
+	if (s === "") v = undefined;
+	else {
+		try { v = JSON.parse(s); } catch (e) { if (explicit) tabMsg("pvMsg", "Invalid JSON: " + e.message, "err"); else tabMsg("pvMsg", "Invalid JSON (not applied)", "err"); return; }
+		if (Array.isArray(v) && !v.length) v = {};
+		if (!isObj(v)) { tabMsg("pvMsg", "preview_data must be an object", "err"); return; }
+	}
+	S.pvEdited = false;
+	tabMsg("pvMsg", "Applied", "ok");
+	if (JSON.stringify(v) === JSON.stringify(S.schema.preview_data)) return;
+	edit([{p: ["preview_data"], v: v === undefined ? null : v}], {group: "preview_data"});
+}
+const applyPreviewSoon = debounce(() => applyPreview(false), 400);
+
+function refreshJsonTab(force) {
+	const ta = $("jsText");
+	if (!force && S.jsonEdited) { tabMsg("jsMsg", "Edited: Apply to replace the schema, or Discard edits.", "err"); return; }
+	ta.value = S.schema ? JSON.stringify(S.schema, null, "\t") + "\n" : "";
+	S.jsonEdited = false;
+	tabMsg("jsMsg", S.file ? "File: " + S.file : "");
+	renderTabLabels();
+}
+async function applyJson() {
+	let v;
+	try { v = JSON.parse($("jsText").value); } catch (e) { tabMsg("jsMsg", "Invalid JSON: " + e.message, "err"); return; }
+	if (!isObj(v)) { tabMsg("jsMsg", "The schema must be a JSON object.", "err"); return; }
+	v = normNode(v, true);
+	if (S.online && S.remote) {
+		if (v.id !== S.id) { v.id = S.id; toast("warning", "id kept as \"" + S.id + "\". Use New to make another schema."); }
+	} else if (!S.online) {
+		if (typeof v.id !== "string" || !ID_RE.test(v.id)) { tabMsg("jsMsg", "\"id\" must match [a-z0-9_]+", "err"); return; }
+		if (v.id !== S.id) {
+			if (S.local[v.id] && !(await ask("Apply JSON", "Replace the local schema \"" + v.id + "\"?", "Replace"))) return;
+			renameLocal(S.id, v.id);
+		}
+	}
+	if (!S.schema) S.schema = {};
+	S.jsonEdited = false;
+	edit([{p: [], v}]);
+	renderInspector();
+	refreshJsonTab(true);
+	tabMsg("jsMsg", "Applied.", "ok");
+}
+function downloadJson() {
+	if (!S.schema) return;
+	downloadText((S.schema.id || S.id || "schema") + ".json", schemaToText(S.schema));
+}
+function downloadText(name, text) {
+	const blob = new Blob([text], {type: "application/json"});
+	const a = h("a", {href: URL.createObjectURL(blob), download: name, style: "display:none"});
+	document.body.append(a);
+	a.click();
+	setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function renderProblems() {
+	const box = $("probList");
+	box.textContent = "";
+	if (!S.problems.length) box.append(h("div", {class: "li"}, "No problems."));
+	for (const p of S.problems) {
+		const pp = parseProblemPath(p.path);
+		box.append(h("div", {class: "li click", onclick: () => { selectNode(pp.node); focusField(pp.field); }},
+			h("span", {class: "lv-" + (p.level === "error" ? "error" : "warning")}, p.level === "error" ? "error" : "warning"),
+			h("span", {}, p.path || "(root)"), h("span", {}, p.message)));
+	}
+	renderTabLabels();
+}
+function focusField(k) {
+	const f = k && S.fields.find(x => x.spec.k === k);
+	if (!f) return;
+	const el = f.row.querySelector("input,select,textarea");
+	f.row.scrollIntoView({block: "nearest"});
+	if (el) el.focus();
+}
+function renderActions() {
+	const box = $("actList");
+	box.textContent = "";
+	if (!S.actions.length) box.append(h("div", {class: "li"}, "No actions yet."));
+	for (const a of [...S.actions].reverse()) {
+		box.append(h("div", {class: "li"}, h("span", {style: "color:var(--dim)"}, a.t.toTimeString().slice(0, 8)), h("span", {class: "lv-info"}, String(a.action)), h("span", {}, JSON.stringify(a.params === undefined ? {} : a.params))));
+	}
+	renderTabLabels();
+}
+
+/* ==========================================================================================
+   Toolbar, schema list, status, toasts, modal
+   ========================================================================================== */
+function renderAll() {
+	localProblems();
+	renderSelector(); renderTree(); renderCanvas(); renderInspector(); refreshTabs(); renderProblems(); renderActions(); updateToolbar(); updateBanner();
+}
+function updateBanner() {
+	const b = $("banner");
+	b.className = "";
+	if (S.online) { b.hidden = true; return; }
+	b.hidden = false;
+	if (S.disk) {
+		b.className = "info";
+		b.textContent = "Standalone: editing " + (S.disk.root ? SCHEMA_DIR.join("/") + " in " + S.disk.name : S.disk.dir ? "the folder " + S.disk.name : S.disk.name) + ". " +
+			(S.disk.writable ? "Save writes the schema's file." : "This browser can't write files: Save downloads the schema, put it in " + SCHEMA_DIR.join("/") + ".") +
+			(S.disk.root ? "" : " Open the repository folder to see the icons.") + " The live preview on your screen is only available in game.";
+	} else b.textContent = "Standalone: click Open folder and pick the repository folder (the one with vgstation13.dme) to edit its schemas" +
+		(canPickFolder() ? "." : ". This browser can't open folders: Open loads schema files, and Save downloads them. Chrome and Edge can do both.") +
+		" Or edit the schema below and export it from the JSON tab.";
+}
+function renderSelector() {
+	const s = $("schemaSel"), list = S.online ? S.schemas.slice() : Object.keys(S.local).map(id => ({id, dirty: localDirty(id)}));
+	if (S.id && !list.some(x => x.id === S.id)) list.push({id: S.id, dirty: S.dirty});
+	s.textContent = "";
+	list.forEach(x => {
+		const u = usersText(x.users);
+		s.append(h("option", {value: x.id}, x.id + (flag(x.dirty) ? " *" : "") + (u && u !== "0" ? "  [" + u + "]" : "")));
+	});
+	s.value = S.wantedId || S.id || "";
+}
+function updateToolbar() {
+	const on = S.online, has = !!S.schema;
+	$("bOpen").hidden = on;
+	$("bOpen").textContent = canPickFolder() ? "Open folder" : "Open files";
+	$("bReopen").hidden = on || !S.storedHandle || !!S.disk;
+	$("bReopen").textContent = S.storedHandle ? "Reopen " + S.storedHandle.name : "Reopen";
+	$("openSep").hidden = on;
+	$("bRevert").disabled = !has || (on ? !S.remote : !S.localBase[S.id]);
+	if (on) {
+		$("bSave").disabled = !S.canSave || !S.remote;
+		$("bSave").title = !S.canSave ? "You can't save schemas (no permission or no file access)" : "Write this schema to its file (Ctrl+S)";
+	} else {
+		$("bSave").disabled = !has;
+		$("bSave").title = S.disk && S.disk.writable && S.disk.dir ? "Write this schema to " + schemaFilePath(S.id) + " (Ctrl+S)" : "Download this schema as " + (S.id || "schema") + ".json (Ctrl+S)";
+	}
+	$("bReload").disabled = on ? false : !(S.disk && S.disk.handle);
+	$("bReload").title = on ? "Reload every schema from disk" : "Read the folder again";
+	$("cPreview").disabled = !on || !S.remote;
+	$("cPreview").checked = !!S.previewOn;
+	$("bUndo").disabled = !S.undo.length; $("bRedo").disabled = !S.redo.length;
+	$("schemaSel").disabled = !on && Object.keys(S.local).length < 2;
+	updateTreeTools();
+	updateStatus();
+}
+function updateStatus() {
+	const st = $("status"), dirty = S.online ? S.dirty : S.id && localDirty(S.id), pend = S.queue.length + (S.inflight ? 1 : 0);
+	st.textContent = "";
+	st.append(h("span", {class: S.online || S.disk ? "on" : "off"}, S.online ? "● in game" : S.disk ? "● " + S.disk.name : "● standalone"));
+	if (S.id) st.append(" · " + S.id);
+	if (dirty) st.append(" ", h("span", {class: "dirty"}, "(unsaved)"));
+	const u = usersText(S.users);
+	if (S.online && u) st.append(" · users " + u);
+	if (pend) st.append(" · sending " + pend);
+	if (S.wantedId && S.wantedId !== S.id) st.append(" · loading " + S.wantedId + "…");
+	st.title = (S.file ? "File: " + S.file + "\n" : "") + "Messages sent: " + S.sent + ", ack timeouts: " + S.timeouts;
+}
+function toast(level, message) {
+	level = ["info", "warning", "error"].includes(level) ? level : "info";
+	const t = h("div", {class: "toast " + level, onclick: () => t.remove()}, String(message));
+	$("toasts").append(t);
+	setTimeout(() => t.remove(), level === "error" ? 9000 : 4500);
+}
+function modal(title, body, buttons, focusEl) {
+	return new Promise(resolve => {
+		const m = $("modal"), box = $("modalBox"), err = h("div", {class: "merr"});
+		const close = v => { m.hidden = true; document.removeEventListener("keydown", key, true); resolve(v); };
+		const btns = buttons.map(b => h("button", {class: b.primary ? "primary" : "", onclick: () => {
+			if (b.validate) { const e = b.validate(); if (e) { err.textContent = e; return; } }
+			close(b.value);
+		}}, b.label));
+		const key = e => {
+			if (e.key === "Escape") { e.preventDefault(); close(null); }
+			else if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") { e.preventDefault(); const i = buttons.findIndex(b => b.primary); if (i >= 0) btns[i].click(); }
+			e.stopPropagation();
+		};
+		box.textContent = "";
+		box.append(h("div", {class: "mtitle"}, title), body, err, h("div", {class: "mbtns"}, btns));
+		m.hidden = false;
+		document.addEventListener("keydown", key, true);
+		(focusEl || btns.find((b, i) => buttons[i].primary) || btns[0]).focus();
+	});
+}
+const ask = (title, text, ok) => modal(title, h("div", {}, text), [{label: ok || "OK", value: true, primary: true}, {label: "Cancel", value: false}]);
+
+/* ---- toolbar actions ---- */
+async function newSchema() {
+	const inp = h("input", {type: "text", placeholder: "my_panel", spellcheck: "false", style: "width:100%"});
+	const cb = h("input", {type: "checkbox"});
+	const exists = id => S.online ? S.schemas.some(s => s.id === id) : id in S.local;
+	const body = h("div", {style: "display:flex;flex-direction:column;gap:6px"}, h("div", {}, "Id, also the file name ([a-z0-9_]+):"), inp,
+		h("label", {}, cb, "Copy the current schema" + (S.id ? " (" + S.id + ")" : "")));
+	const ok = await modal("New schema", body, [{label: "Create", value: true, primary: true, validate: () => {
+		const id = inp.value.trim();
+		return !ID_RE.test(id) ? "The id must match [a-z0-9_]+" : exists(id) ? "A schema with that id already exists." : null;
+	}}, {label: "Cancel", value: false}], inp);
+	if (!ok) return;
+	const id = inp.value.trim(), copy = cb.checked && !!S.schema;
+	if (S.online) {
+		S.wantedId = id;
+		send({type: "create", id, copy_from: copy ? S.id : null});
+		updateStatus();
+		return;
+	}
+	const data = copy ? Object.assign(clone(S.schema), {id}) : Object.assign(clone(TEMPLATE), {id});
+	if (S.id && S.schema) S.local[S.id] = S.schema;
+	S.local[id] = data;
+	S.localBase[id] = S.disk ? "" : JSON.stringify(data);	// in a folder, a new schema is unsaved until it has a file
+	openLocal(id, data);
+}
+function renameLocal(from, to) {
+	if (from == null || from === to) return;
+	const base = JSON.parse(S.localBase[from] || JSON.stringify(TEMPLATE));
+	base.id = to;
+	S.localBase[to] = JSON.stringify(base);
+	delete S.local[from]; delete S.localBase[from];
+	if (S.files[from]) { S.files[to] = S.files[from]; delete S.files[from]; }	// saving writes <to>.json
+	S.id = to;
+	S.local[to] = S.schema;
+	renderSelector();
+}
+function switchSchema(id) {
+	if (!id || id === S.id) return;
+	if (S.online) { S.wantedId = id; send({type: "select", id}); updateStatus(); return; }
+	S.local[S.id] = S.schema;
+	openLocal(id, S.local[id]);
+}
+function openLocal(id, data) {	// shows a schema of the offline store
+	loadSchema(id, data, false);
+	S.local[id] = S.schema;
+	S.file = S.files[id] ? schemaFilePath(id, S.files[id].name) : null;
+	renderAll();
+}
+async function revert() {
+	if (!S.schema) return;
+	const dirty = S.online ? S.dirty : localDirty(S.id);
+	const file = !S.online && S.files[S.id] && S.files[S.id].handle;
+	if (dirty && !(await ask("Revert", "Revert \"" + S.id + "\" to " + (S.online || file ? "its file" : "the version you loaded") + "? Your unsaved changes are lost.", "Revert"))) return;
+	if (S.online) { S.wantedId = S.id; send({type: "revert", id: S.id}); return; }
+	let data = JSON.parse(S.localBase[S.id]);
+	if (file) {
+		try {
+			const f = await S.files[S.id].handle.getFile(), read = parseSchemaText(await f.text());
+			if (!read.data) { toast("error", S.files[S.id].name + ": " + read.error); return; }
+			data = read.data;
+			S.files[S.id].lastModified = f.lastModified;
+			S.localBase[S.id] = JSON.stringify(normNode(clone(data), true));
+		} catch (e) { toast("error", "Couldn't read " + S.files[S.id].name + ": " + e.message); return; }
+	}
+	openLocal(S.id, data);
+}
+async function reloadAll() {
+	if (!S.online) {
+		if (!S.disk || !S.disk.handle) return;
+		if (anyLocalDirty() && !(await ask("Reload", "Read the folder again? Unsaved changes in every schema are lost.", "Reload"))) return;
+		await openFolder(S.disk.handle, true);
+		return;
+	}
+	if (S.schemas.some(s => flag(s.dirty)) && !(await ask("Reload all", "Reload every schema from disk? Unsaved changes in every schema are lost.", "Reload"))) return;
+	S.wantedId = S.id;
+	send({type: "reload_all"});
+}
+function save() {
+	if (S.online) { if (S.canSave && S.remote) send({type: "save", id: S.id}); return; }
+	saveLocal();
+}
+
+/* ==========================================================================================
+   Standalone: out of game, the page reads and writes the repository's files itself
+   ========================================================================================== */
+const MC = window.MindControlCore;	// html/mind_control_core.js: the format, shared with the MCP server
+const SCHEMA_DIR = MC.SCHEMA_DIR.split("/");
+const {schemaToText, validIconPath, dmNumber, dmString, parseDmiDescription} = MC;
+
+const canPickFolder = () => typeof window.showDirectoryPicker === "function";
+const schemaFilePath = (id, name) => SCHEMA_DIR.join("/") + "/" + (name || (id || "schema") + ".json");
+function anyLocalDirty() { if (S.id && S.schema) S.local[S.id] = S.schema; return Object.keys(S.local).some(localDirty); }
+
+// Checks a schema like the server does, with the icon files of the open folder. DM types can't be checked here.
+function validateSchema(data) { return MC.validateSchema(data, {layers: S.layers, groups: S.groups, iconMissing}); }
+const refreshLocalProblems = debounce(() => { if (S.online) return; localProblems(); renderTree(); renderProblems(); syncInspector(); }, 50);
+function iconMissing(path) {	// only known once the repository folder is open
+	if (!S.disk || !S.disk.root) return false;
+	if (!S.iconExists.has(path)) {
+		S.iconExists.set(path, null);
+		iconFile(path).then(f => { S.iconExists.set(path, !!f); if (!f) refreshLocalProblems(); });
+	}
+	return S.iconExists.get(path) === false;
+}
+
+/* ---- icons: .dmi files are PNGs, with their states described in a text chunk ---- */
+async function iconFile(path) {	// the File at that path of the repository, or null
+	if (!S.disk || !S.disk.root || !validIconPath(path)) return null;
+	if (S.iconBase) {
+		try { const r = await fetch(S.iconBase + path); return r.ok ? new File([await r.blob()], path.split("/").pop()) : null; } catch (e) { return null; }
+	}
+	const parts = path.split("/");
+	try {
+		let dir = S.disk.root;
+		for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
+		return await (await dir.getFileHandle(parts[parts.length - 1])).getFile();
+	} catch (e) { return null; }
+}
+function loadDmi(path) {	// {image, width, height, cols, states: [{name, dirs, frames, movement, index}]} or null
+	if (!S.dmi.has(path)) S.dmi.set(path, (async () => {
+		const f = await iconFile(path);
+		return f ? await readDmi(await f.arrayBuffer()) : null;
+	})().catch(e => { console.warn("mind_control: can't read", path, e); return null; }));
+	return S.dmi.get(path);
+}
+async function readDmi(buf) {
+	const u8 = new Uint8Array(buf), meta = MC.iconMeta(await MC.readPngInfo(u8, inflate));
+	if (!meta) return null;
+	meta.image = await createImageBitmap(new Blob([u8], {type: "image/png"}));
+	meta.cols = Math.max(1, Math.floor(meta.image.width / meta.width));
+	return meta;
+}
+async function inflate(bytes) {
+	return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).text();
+}
+async function diskIcon(path, state) {	// what the server's "icon" message would answer: the first frame, facing south
+	const d = await loadDmi(path);
+	if (!d) return {src: null, w: 32, h: 32, missing: true};
+	const s = d.states.find(x => x.name === state && !x.movement) || d.states.find(x => x.name === state);
+	if (!s) return {src: null, w: d.width, h: d.height, missing: true};
+	const c = document.createElement("canvas");
+	c.width = d.width; c.height = d.height;
+	c.getContext("2d").drawImage(d.image, (s.index % d.cols) * d.width, Math.floor(s.index / d.cols) * d.height, d.width, d.height, 0, 0, d.width, d.height);
+	return {src: c.toDataURL(), w: d.width, h: d.height, missing: false};
+}
+async function scanIcons(root) {	// the icons Mind Control suggests: every file under icons/ui/
+	const out = [];
+	const walk = async (dir, prefix) => {
+		for await (const [name, handle] of dir.entries()) {
+			if (out.length >= 1000) return;
+			if (handle.kind === "directory") await walk(handle, prefix + name + "/");
+			else if (/\.(dmi|png)$/i.test(name)) out.push(prefix + name);
+		}
+	};
+	try { const ui = await subDir(root, ["icons", "ui"]); if (ui) await walk(ui, "icons/ui/"); } catch (e) { console.warn("mind_control: can't list icons/ui", e); }
+	return out.sort();
+}
+
+/* ---- folders and files ---- */
+async function subDir(dir, names) {
+	try { for (const n of names) dir = await dir.getDirectoryHandle(n); return dir; } catch (e) { return null; }
+}
+async function hasFile(dir, name) { try { await dir.getFileHandle(name); return true; } catch (e) { return false; } }
+function parseSchemaText(text) {	// {data} or {error}
+	if (!text || !text.trim()) return {error: "The file is empty."};
+	let data;
+	try { data = JSON.parse(text); } catch (e) { return {error: "Not valid JSON: " + e.message}; }
+	return isObj(data) ? {data} : {error: "Not a JSON object."};
+}
+function acceptSchemaFile(name, text, seen) {	// skips the files the server skips, and warns like it does
+	const r = parseSchemaText(text);
+	if (!r.data) { toast("warning", name + ": " + r.error); return null; }
+	const id = r.data.id;
+	if (typeof id !== "string" || !ID_RE.test(id)) { toast("warning", name + " has no valid id, it should be \"" + name.replace(/\.json$/i, "") + "\"."); return null; }
+	if (seen.has(id)) { toast("warning", seen.get(id) + " and " + name + " share the id \"" + id + "\", only the first one was opened."); return null; }
+	if (id + ".json" !== name) toast("warning", name + " has the id \"" + id + "\", it should be named " + id + ".json.");
+	seen.set(id, name);
+	return {id, data: r.data};
+}
+function useSchemas(loaded, disk, keepId) {
+	const previous = S.id;
+	S.disk = disk;
+	S.local = {}; S.localBase = {}; S.files = {};
+	S.dmi.clear(); S.iconExists.clear(); S.iconCache.clear(); S.iconPending.clear(); S.statesCache.clear(); S.statesPending.clear();
+	for (const x of loaded) {
+		S.local[x.id] = x.data;
+		S.localBase[x.id] = JSON.stringify(normNode(clone(x.data), true));
+		S.files[x.id] = x.file;
+	}
+	let target = keepId && previous in S.local ? previous : Object.keys(S.local)[0];
+	if (!target) {	// nothing to edit yet: start a new schema
+		target = TEMPLATE.id;
+		S.local[target] = clone(TEMPLATE);
+		S.localBase[target] = "";
+	}
+	S.id = null;	// a different schema for loadSchema(), even if it has the same id
+	openLocal(target, S.local[target]);
+}
+async function openFolder(handle, reload) {
+	let root = null, dir = await subDir(handle, SCHEMA_DIR);
+	if (dir) root = handle;
+	else {
+		for await (const [name, entry] of handle.entries()) if (entry.kind === "file" && /\.json$/i.test(name)) { dir = handle; break; }
+	}
+	if (!dir) { toast("error", handle.name + " isn't the repository folder: there's no " + SCHEMA_DIR.join("/") + " in it."); return false; }
+	const files = [];
+	for await (const [name, entry] of dir.entries()) if (entry.kind === "file" && /\.json$/i.test(name)) files.push([name, entry]);
+	files.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+	const seen = new Map(), loaded = [];
+	for (const [name, entry] of files) {
+		try {
+			const f = await entry.getFile(), r = acceptSchemaFile(name, await f.text(), seen);
+			if (r) loaded.push({id: r.id, data: r.data, file: {name, handle: entry, lastModified: f.lastModified}});
+		} catch (e) { toast("warning", "Couldn't read " + name + ": " + e.message); }
+	}
+	let writable = false;
+	try { writable = (await handle.queryPermission({mode: "readwrite"})) === "granted"; } catch (e) { /* read only */ }
+	useSchemas(loaded, {handle, root, dir, name: handle.name, writable}, reload);
+	S.storedHandle = handle;
+	storeHandle(handle);
+	if (root) scanIcons(root).then(list => { S.icons = list; fillDatalist("dl_icons", list); });
+	if (!reload) toast("info", "Opened " + loaded.length + " schema" + (loaded.length === 1 ? "" : "s") + " from " + handle.name + "." +
+		(root ? "" : " Open the repository folder instead to see the icons.") + (writable ? "" : " Saving will download the files."));
+	return true;
+}
+async function pickFolder() {
+	if (!canPickFolder()) { $("fileInput").click(); return; }
+	if (anyLocalDirty() && !(await ask("Open folder", "Open a folder? Your unsaved changes are lost.", "Open"))) return;
+	let handle;
+	try { handle = await window.showDirectoryPicker({id: "mind_control", mode: "readwrite"}); }
+	catch (e) { if (e.name !== "AbortError") toast("error", "Couldn't open the folder: " + e.message); return; }
+	await openFolder(handle, false);
+}
+async function reopenFolder() {
+	const handle = S.storedHandle;
+	if (!handle) return;
+	try {
+		if ((await handle.requestPermission({mode: "readwrite"})) !== "granted") { toast("warning", "Mind Control wasn't allowed to open " + handle.name + "."); return; }
+	} catch (e) { toast("error", "Couldn't open " + handle.name + ": " + e.message); return; }
+	await openFolder(handle, false);
+}
+async function openFiles(list) {	// browsers that can't open folders: read the schema files, saving downloads them
+	if (!list || !list.length) return;
+	if (anyLocalDirty() && !(await ask("Open files", "Open these files? Your unsaved changes are lost.", "Open"))) return;
+	const seen = new Map(), loaded = [];
+	for (const f of [...list].sort((a, b) => a.name < b.name ? -1 : 1)) {
+		const r = acceptSchemaFile(f.name, await f.text(), seen);
+		if (r) loaded.push({id: r.id, data: r.data, file: {name: f.name, handle: null, lastModified: f.lastModified}});
+	}
+	if (!loaded.length) return;
+	useSchemas(loaded, {handle: null, root: null, dir: null, name: loaded.length === 1 ? loaded[0].file.name : loaded.length + " files", writable: false}, false);
+}
+async function saveLocal() {
+	if (!S.schema || !S.id) return;
+	const id = S.id, schema = S.schema, name = id + ".json";
+	if (validateSchema(schema).some(p => p.level === "error") &&
+		!(await ask("Save", "\"" + id + "\" has errors (see the Problems tab): the server warns about them and skips what it can't build. Save it anyway?", "Save"))) return;
+	const text = schemaToText(schema);
+	// The server's text2file() writes CRLF on Windows. Git doesn't mind either (text=auto): keep what the file has.
+	let crlf = /Windows/.test(navigator.userAgent);
+	const lines = t => crlf ? t.replace(/\n/g, "\r\n") : t;
+	if (!S.disk || !S.disk.dir || !S.disk.writable) {
+		downloadText(name, lines(text));
+		S.localBase[id] = JSON.stringify(schema);
+		toast("info", "Downloaded " + name + ", put it in " + SCHEMA_DIR.join("/") + "/.");
+	} else {
+		const f = S.files[id];
+		try {
+			if (f && f.handle && f.name === name) {
+				const current = await f.handle.getFile();
+				if (f.lastModified && current.lastModified !== f.lastModified && !(await ask("Save", name + " changed on disk since Mind Control read it. Overwrite it?", "Overwrite"))) return;
+				crlf = (await current.text()).includes("\r\n");
+			} else if (await hasFile(S.disk.dir, name) && !(await ask("Save", "There already is a " + name + ". Overwrite it?", "Overwrite"))) return;
+			const handle = await S.disk.dir.getFileHandle(name, {create: true}), w = await handle.createWritable();
+			await w.write(lines(text));
+			await w.close();
+			const old = f && f.name !== name ? f.name : null;
+			S.files[id] = {name, handle, lastModified: (await handle.getFile()).lastModified};
+			S.localBase[id] = JSON.stringify(schema);
+			if (S.id === id) S.file = schemaFilePath(id, name);
+			toast("info", "Saved " + schemaFilePath(id, name) + "." + (old ? " " + old + " is still there, delete it if it's not needed anymore." : ""));
+		} catch (e) { toast("error", "Couldn't write " + name + ": " + e.message); }
+	}
+	renderSelector(); updateToolbar(); refreshJsonTab(false);
+}
+
+/* ---- remembering the folder between sessions ---- */
+function idb(mode, fn) {
+	return new Promise(resolve => {
+		let req;
+		try { req = indexedDB.open("mind_control", 1); } catch (e) { resolve(null); return; }
+		req.onupgradeneeded = () => req.result.createObjectStore("handles");
+		req.onerror = () => resolve(null);
+		req.onsuccess = () => {
+			const db = req.result;
+			try {
+				const tx = db.transaction("handles", mode), r = fn(tx.objectStore("handles"));
+				tx.oncomplete = () => { db.close(); resolve(r ? r.result : null); };
+				tx.onerror = tx.onabort = () => { db.close(); resolve(null); };
+			} catch (e) { db.close(); resolve(null); }
+		};
+	});
+}
+const storeHandle = handle => idb("readwrite", s => s.put(handle, "folder"));
+const loadStoredHandle = () => idb("readonly", s => s.get("folder"));
+
+/* ==========================================================================================
+   Keyboard & wiring
+   ========================================================================================== */
+function onKey(e) {
+	if (!$("modal").hidden) return;
+	const ctrl = e.ctrlKey || e.metaKey, typing = isTyping(e.target), key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+	if (ctrl && key === "s") { e.preventDefault(); save(); return; }
+	if (typing) return;
+	if (ctrl && key === "z" && !e.shiftKey) { e.preventDefault(); undo(); return; }
+	if (ctrl && (key === "y" || (key === "z" && e.shiftKey))) { e.preventDefault(); redo(); return; }
+	if (ctrl && key === "d") { e.preventDefault(); duplicateNode(); return; }
+	const step = e.shiftKey ? 8 : 1;
+	const dirs = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step]};
+	if (dirs[e.key] && S.sel.length) { e.preventDefault(); nudge(...dirs[e.key]); return; }
+	if (e.key === "Delete" && S.sel.length) { e.preventDefault(); deleteNode(); }
+}
+
+function wire() {
+	$("schemaSel").addEventListener("change", e => switchSchema(e.target.value));
+	$("bNew").onclick = newSchema; $("bRevert").onclick = revert; $("bSave").onclick = save; $("bReload").onclick = reloadAll;
+	$("bOpen").onclick = pickFolder; $("bReopen").onclick = reopenFolder;
+	$("fileInput").addEventListener("change", async e => { await openFiles(e.target.files); e.target.value = ""; });
+	$("cPreview").addEventListener("change", e => { S.previewOn = e.target.checked; send({type: "preview", on: e.target.checked}); });
+	$("bUndo").onclick = undo; $("bRedo").onclick = redo;
+	$("sZoom").addEventListener("change", e => { S.zoom = parseFloat(e.target.value) || 1; renderCanvas(); });
+	$("sSnap").addEventListener("change", e => { S.snap = parseInt(e.target.value, 10) || 0; });
+	const view = () => {
+		const w = parseInt($("vW").value, 10), hh = parseInt($("vH").value, 10);
+		$("vW").classList.toggle("invalid", !(w >= 1 && w <= 100)); $("vH").classList.toggle("invalid", !(hh >= 1 && hh <= 100));
+		if (w >= 1 && w <= 100 && hh >= 1 && hh <= 100) { S.view = {w, h: hh}; renderCanvas(); }
+	};
+	$("vW").addEventListener("input", view); $("vH").addEventListener("input", view);
+	$("cHidden").addEventListener("change", e => { S.showHidden = e.target.checked; renderCanvas(); });
+	$("tAddEl").onclick = addElement; $("tAddCh").onclick = addChild; $("tDup").onclick = duplicateNode; $("tDel").onclick = deleteNode;
+	$("tUp").onclick = () => moveNode(-1); $("tDown").onclick = () => moveNode(1);
+	$("canvasScroll").addEventListener("mousedown", onCanvasDown);
+	window.addEventListener("mousemove", onCanvasMove);
+	window.addEventListener("mouseup", onCanvasUp);
+	$("canvasScroll").addEventListener("mouseleave", () => { if (!S.drag) { $("fMouse").textContent = " "; $("fHover").textContent = ""; } });
+	document.addEventListener("keydown", onKey);
+	$("inspector").addEventListener("focusout", () => { S.group = null; });
+	document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+	$("pvText").addEventListener("input", () => { S.pvEdited = true; tabMsg("pvMsg", "Editing…"); applyPreviewSoon(); });
+	$("pvText").addEventListener("blur", () => { S.group = null; });
+	$("pvApply").onclick = () => applyPreview(true);
+	$("jsText").addEventListener("input", () => { if (!S.jsonEdited) { S.jsonEdited = true; renderTabLabels(); } tabMsg("jsMsg", "Edited: Apply to replace the schema."); });
+	$("jsApply").onclick = applyJson;
+	$("jsDiscard").onclick = () => { S.jsonEdited = false; refreshJsonTab(true); };
+	$("jsDownload").onclick = downloadJson;
+	$("acClear").onclick = () => { S.actions = []; renderActions(); };
+	$("splitter").addEventListener("mousedown", e => {
+		e.preventDefault();
+		const move = ev => { $("bottom").style.height = Math.max(60, Math.min(window.innerHeight - 220, window.innerHeight - ev.clientY - 3)) + "px"; };
+		const up = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
+		window.addEventListener("mousemove", move); window.addEventListener("mouseup", up);
+	});
+}
+
+/* ==========================================================================================
+   Startup & debug hook
+   ========================================================================================== */
+function startOnline() {
+	send({type: "ready"});
+	renderAll();
+}
+function startOffline() {	// standalone: a scratch schema until a folder is opened
+	const data = clone(TEMPLATE);
+	S.local[data.id] = data;
+	S.localBase[data.id] = JSON.stringify(data);
+	openLocal(data.id, data);
+	if (canPickFolder()) loadStoredHandle().then(handle => {
+		if (handle && handle.kind === "directory" && !S.disk) { S.storedHandle = handle; updateToolbar(); }
+	});
+}
+
+// Used by the MCP server's render_schema tool: draws a schema with the repository's icons, and describes what it drew.
+// o: {schema, iconBase, view: {w, h}, zoom, select, showHidden}. Positions are in screen pixels, y going up.
+async function renderForTool(o) {
+	const tick = ms => new Promise(r => setTimeout(r, ms));
+	S.iconBase = o.iconBase || null;
+	if (o.view) { S.view = {w: o.view.w, h: o.view.h}; $("vW").value = S.view.w; $("vH").value = S.view.h; }
+	S.zoom = o.zoom || 1;
+	$("sZoom").value = String(S.zoom);
+	S.showHidden = !!o.showHidden;
+	$("cHidden").checked = S.showHidden;
+	const data = normNode(clone(o.schema) || {}, true), id = typeof data.id === "string" && data.id ? data.id : "render";
+	useSchemas([{id, data, file: null}], {handle: null, root: S.iconBase ? "url" : null, dir: null, name: "render", writable: false}, false);
+	if (o.select) { S.sel = parseProblemPath(o.select).node; validateSel(); renderAll(); }
+	for (let i = 0; i < 400 && (S.iconPending.size || [...S.iconExists.values()].includes(null)); i++) await tick(25);
+	await tick(100);
+	localProblems(); renderProblems(); renderTree(); renderCanvas();
+	$("banner").hidden = true;	// it's about opening folders
+	const sc = $("canvasScroll");
+	sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; sc.scrollTop = (sc.scrollHeight - sc.clientHeight) / 2;
+	await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+	const L = S.layout, rect = $("screen").getBoundingClientRect(), shown = L.items.filter(it => it.drawn && !it.hidden);
+	const bbox = shown.length ? shown.map(it => it.bbox).reduce((a, b) => ({x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1)})) : null;
+	return {
+		id, problems: S.problems, view: S.view, zoom: S.zoom, bbox,
+		screen: {left: rect.left, top: rect.top, width: rect.width, height: rect.height},
+		items: L.items.map(it => ({
+			path: pathStr(it.path), id: it.el && it.el.id != null ? String(it.el.id) : null, kind: it.marker === "type" ? "ui type" : it.isType ? "type" : it.kind,
+			type: it.isType ? it.el.type : it.marker === "type" ? it.label : undefined, x: it.x, y: it.y, w: it.w, h: it.h, layer: it.layer,
+			icon: it.icon || undefined, state: it.icon ? it.state : undefined, missing: it.img ? !!it.img.missing : undefined,
+			text: it.text != null ? it.text : undefined, text_box: it.tb ? {x: it.x + it.tb.x, y: it.y + it.tb.y, w: it.tb.w, h: it.tb.h} : undefined, hidden: !!it.hidden,
+		})),
+	};
+}
+
+// Test hook: lets a console session drive the page as if it were in game.
+window.__muiTest = {
+	S,
+	forceOnline(sendFn, opts = {}) {	// sendFn(url, msg, chunkInfo) replaces the byond:// navigation
+		S.online = true;
+		S.transport = sendFn || (() => {});
+		S.remote = false;
+		S.schema = null; S.id = null; S.local = {}; S.localBase = {};
+		if (opts.ready === false) { $("banner").hidden = true; renderAll(); } else startOnline();
+	},
+	receive: m => window.muiReceive(typeof m === "string" ? m : JSON.stringify(m)),
+	decode(url) {	// byond:// URL -> {src, cid, ci, cn, p}
+		const q = new URLSearchParams(url.slice(url.indexOf("?") + 1)), o = {};
+		for (const [k, v] of q) o[k] = v;
+		return o;
+	},
+	splitChunks, computeLayout, lookup, tmpl, cond, anchorPx, parseProblemPath,
+	edit, undo, redo, selectNode, nudge, addElement, addChild, duplicateNode, deleteNode, moveNode, applyJson, setField,
+	// standalone
+	validateSchema, schemaToText, dmNumber, dmString, readDmi, parseDmiDescription, loadDmi, diskIcon,
+	openFolder, openFiles, saveLocal, revert, reloadAll, switchSchema, newSchema, save, render: renderForTool,
+	queue: () => S.queue, inflight: () => S.inflight,
+	limits: {CHUNK_LIMIT, ACK_TIMEOUT, DRAG_THROTTLE},
+};
+
+wire();
+$("vW").value = S.view.w; $("vH").value = S.view.h;
+showTab("preview");
+if (S.online) startOnline(); else startOffline();
+</script>
+</body>
+</html>
