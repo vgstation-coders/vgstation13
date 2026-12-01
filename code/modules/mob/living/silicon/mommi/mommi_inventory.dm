@@ -82,6 +82,8 @@
 		if(is_in_modules(to_drop))
 			to_chat(src, "<span class='warning'>This item cannot be dropped.</span>")
 			return FALSE
+		if(to_drop.cant_drop && !force_drop)
+			return FALSE
 
 		remove_from_mob(to_drop) //clean out any refs
 		to_drop.dropped(src)
