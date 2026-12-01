@@ -95,6 +95,7 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 	return TRUE
 
 /proc/get_mind_ui_schema(var/id)
+	RETURN_TYPE(/datum/mind_ui_schema)
 	if (!mind_ui_schemas_loaded)
 		mind_ui_schemas = load_mind_ui_schemas()
 	if (!istext(id))
