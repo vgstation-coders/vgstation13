@@ -37,10 +37,6 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 	var/datum/material/material_type //What material this thing is made out of
 	var/sheet_type = /obj/item/stack/sheet/metal
 	var/sheet_amt = 1
-	var/can_take_pai = FALSE
-	var/obj/item/device/paicard/integratedpai = null
-	var/datum/delay_controller/pAImove_delayer
-	var/pAImovement_delay = 0
 
 	//Can we wrench/weld this to a turf with a dense /obj on it?
 	var/can_affix_to_dense_turf=0
@@ -171,14 +167,6 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 /obj/proc/blocks_doors(var/obj/machinery/door/D)
 	return 0
 
-/obj/proc/install_pai(obj/item/device/paicard/P)
-	if(!P || !istype(P))
-		return 0
-	P.forceMove(src)
-	integratedpai = P
-	verbs += /obj/proc/remove_pai
-	pAImove_delayer = new(1, ARBITRARILY_LARGE_NUMBER)
-
 /obj/attackby(obj/item/weapon/W, mob/user)
 	INVOKE_EVENT(src, /event/attackby, "attacker" = user, "item" = W)
 
@@ -188,107 +176,10 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 	if(emag_check(W,user))
 		. = 1
 
-	if(can_take_pai && istype(W, /obj/item/device/paicard))
-		if(integratedpai)
-			to_chat(user, "<span class = 'notice'>There's already a Personal AI inserted.</span>")
-			return
-
-		if(user.drop_item(W))
-			to_chat(user, "You insert \the [W] into a slot in \the [src].")
-			install_pai(W)
-			state_controls_pai(W)
-			playsound(src, 'sound/misc/cartridge_in.ogg', 25)
+	try_insert_pai(W, user)
 	if(W)
 		if(W.material_type)
 			W.material_type.on_use(W, src, user)
-
-/obj/proc/state_controls_pai(obj/item/device/paicard/P)			//text the pAI receives when is inserted into something. EXAMPLE: to_chat(P.pai, "Welcome to your new body")
-	if(P.pai)
-		return 1
-	return 0
-
-/obj/proc/attack_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI clicks on the object, or uses the attack_self() hotkey
-	return
-
-/obj/proc/swapkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the swap_hand() hotkey
-	return
-
-/obj/proc/throwkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the toggle_throw_mode() hotkey
-	return
-
-/obj/proc/dropkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the drop hotkey
-	return
-
-/obj/proc/equipkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the equip hotkey
-	return
-
-/obj/proc/intentright_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the cycle-intent-right hotkey
-	return
-
-/obj/proc/intentleft_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the cycle-intent-left hotkey
-	return
-
-/obj/proc/intenthelp_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the help intent hotkey
-	return
-
-/obj/proc/intentdisarm_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the disarm intent hotkey
-	return
-
-/obj/proc/intentgrab_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the grab intent hotkey
-	return
-
-/obj/proc/intenthurt_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the hurt intent hotkey
-	return
-
-/obj/proc/pAImove(mob/living/user, dir)								//called when integrated pAI attempts to move
-	if(pAImove_delayer.blocked())
-		user.last_movement=world.time
-		return 0
-	else
-		delayNextpAIMove(getpAIMovementDelay())
-		if (user.client.prefs.get_pref(/datum/preference_setting/toggle/stumble) && ((world.time - user.last_movement) > 5) && getpAIMovementDelay() < 2)
-			delayNextpAIMove(3)	//if set, delays the second step when a mob starts moving to attempt to make precise high ping movement easier
-		user.last_movement=world.time
-		return 1
-
-/obj/proc/getpAIMovementDelay()
-	return pAImovement_delay
-
-/obj/proc/delayNextpAIMove(var/delay, var/additive=0)
-	pAImove_delayer.delayNext(delay,additive)
-
-/obj/proc/on_integrated_pai_click(mob/living/silicon/pai/user, var/atom/A)
-	if(istype(A,/obj/machinery)||(istype(A,/mob)&&user.secHUD))
-		A.attack_pai(user)
-
-/obj/proc/remove_pai()
-	set name = "Remove pAI"
-	set category = "Object"
-	set src in range(1)
-
-	var/mob/M = usr
-	if(!M.Adjacent(src))
-		return
-	if(!M.dexterity_check())
-		to_chat(usr, "You don't have the dexterity to do this!")
-		return
-	if(M.incapacitated())
-		to_chat(M, "You can't do that while you're incapacitated!")
-		return
-
-	to_chat(M, "You eject \the [integratedpai] from \the [src].")
-	M.put_in_hands(eject_integratedpai_if_present())
-	playsound(src, 'sound/misc/cartridge_out.ogg', 25)
-
-/obj/proc/eject_integratedpai_if_present()
-	if(integratedpai)
-		integratedpai.forceMove(get_turf(src))
-		verbs -= /obj/proc/remove_pai
-		var/obj/item/device/paicard/P = integratedpai
-		integratedpai = null
-		QDEL_NULL(pAImove_delayer)
-		return P
-	return 0
 
 /obj/AltClick(mob/user)
 	if(alt_click_rotates & Adjacent(user))

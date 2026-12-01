@@ -575,6 +575,8 @@
 	wanted_objects = list(/obj/item/stack/ore)
 	meat_type = null
 	mob_property_flags = MOB_ROBOTIC
+	can_take_pai = TRUE
+	pAImovement_delay = 2
 
 /mob/living/simple_animal/hostile/mining_drone/attackby(obj/item/I as obj, mob/user as mob)
 	if(iswelder(I))
@@ -594,32 +596,110 @@
 		to_chat(user, "<span class='notice'>You instruct \the [src] to drop any collected ore.</span>")
 		DropOre()
 		return
-	if(!client && istype(I, /obj/item/device/paicard))
-		var/obj/item/device/paicard/P = I
-		if(!P.pai)
-			to_chat(user, "<span class = 'warning'>\The [P] has no intelligence within it.</span>")
-			return
-		var/response = alert(user, "Are you sure you want to put \the [P] into \the [src]? This can not be undone.","Insert \the [P]?","Yes","No")
-		if(response != "Yes")
-			return
-		if(do_after(user, src, 30))
-			user.drop_item(P, force_drop = TRUE)
-			P.pai.mind.transfer_to(src)
-			projectiletype = /obj/item/projectile/kinetic
-			qdel(P)
 
 	..()
 
 /mob/living/simple_animal/hostile/mining_drone/death(var/gibbed = FALSE)
+	if(integratedpai)
+		eject_integratedpai_if_present()
 	..(TRUE)
 	visible_message("<span class='danger'>\The [src] blows apart!</span>")
 	new /obj/effect/decal/remains/robot(src.loc)
 	DropOre()
 	qdel(src)
 
+/mob/living/simple_animal/hostile/mining_drone/Destroy()
+	if(integratedpai)
+		eject_integratedpai_if_present()
+	..()
+
 /mob/living/simple_animal/hostile/mining_drone/New()
 	..()
 	SetCollectBehavior()
+
+/mob/living/simple_animal/hostile/mining_drone/install_pai(obj/item/device/paicard/P)
+	. = ..()
+	walk(src, 0)
+	stop_chase()
+	target = null
+	stance = HOSTILE_STANCE_IDLE
+	if(P?.pai)
+		P.pai.verbs += /mob/living/simple_animal/hostile/mining_drone/proc/disconnect_pai_link
+		P.pai.verbs += /mob/living/simple_animal/hostile/mining_drone/proc/unload_pai_drone
+
+/mob/living/simple_animal/hostile/mining_drone/eject_integratedpai_if_present()
+	var/obj/item/device/paicard/P = integratedpai
+	if(P?.pai)
+		P.pai.verbs -= /mob/living/simple_animal/hostile/mining_drone/proc/disconnect_pai_link
+		P.pai.verbs -= /mob/living/simple_animal/hostile/mining_drone/proc/unload_pai_drone
+	. = ..()
+	if(.)
+		target = null
+		stance = HOSTILE_STANCE_IDLE
+		walk(src, 0)
+
+/mob/living/simple_animal/hostile/mining_drone/on_pai_card_destroyed(obj/item/device/paicard/P)
+	. = ..()
+	target = null
+	stance = HOSTILE_STANCE_IDLE
+	walk(src, 0)
+
+/mob/living/simple_animal/hostile/mining_drone/proc/disconnect_pai_link()
+	set category = "pAI Commands"
+	set name = "Disconnect from Minebot"
+	set desc = "Leave the minebot and return to your card."
+
+	var/mob/living/simple_animal/hostile/mining_drone/mine = usr.loc?.loc
+	if(!istype(mine))
+		return
+	to_chat(usr, "<span class='notice'>You disconnect from \the [mine].</span>")
+	mine.eject_integratedpai_if_present()
+
+/mob/living/simple_animal/hostile/mining_drone/proc/unload_pai_drone()
+	set category = "pAI Commands"
+	set name = "Unload Minebot Ore"
+	set desc = "Drop the ore collected by the minebot."
+
+	var/mob/living/simple_animal/hostile/mining_drone/mine = usr.loc?.loc
+	if(!istype(mine))
+		return
+	var/has_ore = FALSE
+	for (var/obj/item/stack/ore/O in mine.contents)
+		has_ore = TRUE
+		break
+	if(!has_ore)
+		to_chat(usr, "<span class='notice'>\The [mine] has no ore to unload.</span>")
+		return
+	to_chat(usr, "<span class='notice'>You unload \the [mine]'s ore.</span>")
+	mine.DropOre()
+
+/mob/living/simple_animal/hostile/mining_drone/state_controls_pai(obj/item/device/paicard/P)
+	..()
+	if(P.pai)
+		to_chat(P.pai, "<span class='notice'><b>Remote link established with \the [src].</b> Movement keys drive the minebot. Click the minebot to toggle collection/combat mode, click ore to collect it, or use 'Disconnect from Minebot' in pAI Commands to leave.</span>")
+
+/mob/living/simple_animal/hostile/mining_drone/attack_integrated_pai(mob/living/silicon/pai/user)
+	ToggleModes(user)
+
+/mob/living/simple_animal/hostile/mining_drone/on_integrated_pai_click(mob/living/silicon/pai/user, var/atom/A)
+	if(istype(A, /obj/item/stack/ore) && A.Adjacent(src))
+		CollectOre()
+		return
+	if(ismob(A) && A != src && src.Adjacent(A))
+		src.target = A
+		src.stance = HOSTILE_STANCE_ATTACK
+		src.AttackingTarget()
+		return
+	..()
+
+/mob/living/simple_animal/hostile/mining_drone/pAImove(mob/living/user, dir)
+	if(stat)
+		return FALSE
+	if(!..())
+		return FALSE
+	if(!isturf(loc))
+		return FALSE
+	return step(src, dir)
 
 /mob/living/simple_animal/hostile/mining_drone/attack_hand(mob/living/carbon/human/M)
 	if(M.a_intent == I_HELP)

@@ -313,8 +313,8 @@
 		CtrlClickOn(A)
 		return
 
-	if(istype(card.loc, /obj))
-		var/obj/O = card.loc
+	if(istype(card.loc, /atom/movable))
+		var/atom/movable/O = card.loc
 		if(O.integratedpai == card)
 			if(O == A)
 				O.attack_integrated_pai(src)
@@ -337,8 +337,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				O.equipkey_integrated_pai(P)
 
@@ -352,8 +352,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				O.attack_integrated_pai(P)
 
@@ -365,8 +365,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				switch(input)
 					if(I_HELP)
@@ -385,8 +385,8 @@
 /mob/living/silicon/pai/relaymove(dir)
 	if(incapacitated())
 		return
-	if(istype(card.loc, /obj))
-		var/obj/O = card.loc
+	if(istype(card.loc, /atom/movable))
+		var/atom/movable/O = card.loc
 		if(O.integratedpai == card)
 			O.pAImove(src, dir)
 	if (holomap_device)
