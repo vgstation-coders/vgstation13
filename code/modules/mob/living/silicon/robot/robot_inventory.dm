@@ -101,7 +101,7 @@
 	else
 		to_chat(src, "<span class='notice'>You need to disable a module first!</span>")
 
-/mob/living/silicon/robot/proc/uneq_all()
+/mob/living/silicon/robot/proc/uneq_all(var/low_power = FALSE)
 	module_active = null
 	var/modulesdisabled = 0
 
