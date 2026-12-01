@@ -96,7 +96,9 @@ var/global/list/obj/item/device/radio_jammer/radio_jammer_list = list()
 	if (power_src == null || !power_src.use(power_usage))
 		on = 0
 		icon_state = "[base_state][on]"
-		visible_message("<span class='warning'>[src] suddenly shuts down!</span>")
+		var/mob/holder = get_holder_of_type(src, /mob)
+		if(holder)
+			to_chat(holder, "<span class='warning'>[src] suddenly shuts down!</span>")
 
 	if (!on)
 		processing_objects.Remove(src)
