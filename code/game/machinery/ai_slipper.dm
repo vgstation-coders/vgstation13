@@ -83,19 +83,7 @@
 		return
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))
 		return
-	if(src.cooldown_on)
-		to_chat(user, "It's still on cooldown!")
-		return
-	if(src.disabled)
-		to_chat(user, "It's turned off!")
-		return
-
-	new /obj/effect/foam(src.loc)
-	src.uses--
-	cooldown_on = 1
-	cooldown_time = world.timeofday + 100
-	slip_process()
-	to_chat(user, "Uses left: [uses].")
+	dispense_foam(user)
 	return
 
 /obj/machinery/ai_slipper/Topic(href, href_list)
@@ -109,32 +97,39 @@
 		src.disabled = !src.disabled
 		icon_state = src.disabled? "motion0":"motion3"
 	if(href_list["toggleUse"])
-		if(cooldown_on || disabled)
-			return
-		else
-			new /obj/effect/foam(src.loc)
-			src.uses--
-			cooldown_on = 1
-			cooldown_time = world.timeofday + 100
-			slip_process()
-			return
+		dispense_foam(usr)
+		return
 
 	src.attack_hand(usr)
 	return
 
+//Manual activation, from the control panel or the AI's shift-click: enables a disabled dispenser and fires it.
+/obj/machinery/ai_slipper/proc/dispense_foam(mob/user)
+	if(uses <= 0)
+		to_chat(user, "It's out of foam!")
+		return
+	if(cooldown_on)
+		to_chat(user, "It's still on cooldown!")
+		return
+	if(disabled)
+		disabled = FALSE
+		icon_state = "motion3"
+
+	new /obj/effect/foam(src.loc)
+	src.uses--
+	cooldown_on = TRUE
+	cooldown_time = REALTIMEOFDAY + 10 SECONDS
+	to_chat(user, "Uses left: [uses].")
+	slip_process()
+
 /obj/machinery/ai_slipper/proc/slip_process()
-	while(cooldown_time - world.timeofday > 0)
-		var/ticksleft = cooldown_time - world.timeofday
-
-		if(ticksleft > 1e5)
-			cooldown_time = world.timeofday + 10	// midnight rollover
-
-
-		cooldown_timeleft = (ticksleft / 10)
+	while(cooldown_time - REALTIMEOFDAY > 0)
+		var/ticksleft = cooldown_time - REALTIMEOFDAY
+		cooldown_timeleft = (ticksleft / (1 SECONDS))
 		sleep(5)
 	if(uses <= 0)
 		return
 	if(uses >= 0)
-		cooldown_on = 0
+		cooldown_on = FALSE
 	src.power_change()
 	return
