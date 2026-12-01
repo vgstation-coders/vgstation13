@@ -86,6 +86,9 @@ var/list/ventcrawl_machinery = list(/obj/machinery/atmospherics/unary/vent_pump,
 	return TRUE
 
 /mob/living/silicon/robot/mommi/can_ventcrawl()
+	if(anchored)
+		to_chat(src, "<span class='warning'>You can't vent crawl while your parking brake is on!</span>")
+		return FALSE
 	return TRUE
 
 /mob/living/silicon/robot/mommi/ventcrawl_carry()
