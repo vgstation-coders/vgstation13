@@ -581,11 +581,23 @@ var/global/list/alcatraz_stuff = list(
 
 /obj/item/pedometer/pickup(mob/user)
 	..()
-	user.register_event(/event/moved, src, nameof(src::mob_moved()))
+	if(user)
+		user.register_event(/event/moved, src, nameof(src::mob_moved()))
 
 /obj/item/pedometer/dropped(mob/user)
 	..()
-	user.unregister_event(/event/moved, src, nameof(src::mob_moved()))
+	if(user)
+		user.unregister_event(/event/moved, src, nameof(src::mob_moved()))
+
+/obj/item/pedometer/equipped(mob/user, slot, hand_index = 0)
+	..()
+	if(user && (slot in list(slot_belt, slot_l_store, slot_r_store)))
+		user.register_event(/event/moved, src, nameof(src::mob_moved()))
+
+/obj/item/pedometer/unequipped(mob/user, from_slot = null)
+	..()
+	if(user && (from_slot in list(slot_belt, slot_l_store, slot_r_store)))
+		user.unregister_event(/event/moved, src, nameof(src::mob_moved()))
 
 /obj/item/pedometer/proc/mob_moved(atom/movable/mover)
 	var/turf/T = get_turf(src)
