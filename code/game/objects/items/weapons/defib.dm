@@ -174,7 +174,8 @@
 		target.apply_damage(-target.getOxyLoss(),OXY)
 		target.updatehealth()
 		target.visible_message("<span class='danger'>[target]'s body convulses a bit.</span>")
-		if(target.health > config.health_threshold_dead)
+		//The improvised defibrillator is also a weapon; never "revive" someone who is still alive.
+		if(target.stat == DEAD && target.health > config.health_threshold_dead)
 			target.timeofdeath = 0
 			defib_message_success(target, "<span class='notice'>[src] beeps: Defibrillation successful.</span>")
 
@@ -190,7 +191,7 @@
 			target.update_canmove()
 			has_been_shade.Remove(target.mind)
 			to_chat(target, "<span class='notice'>You suddenly feel a spark and your consciousness returns, dragging you back to the mortal plane.</span>")
-		else
+		else if(target.stat == DEAD)
 			defib_message_fail(target, "<span class='warning'>[src] buzzes: Defibrillation failed. Patient's condition does not allow reviving.</span>")
 		return
 	// Cancelled the timer early? Required by improvised defib to know if it has to lower its charge.
