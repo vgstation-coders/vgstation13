@@ -1,8 +1,8 @@
 // Copyright (c) 2026 /vg/station coders
 // SPDX-License-Identifier: MIT
 
-import { Fragment } from 'react';
-import { Icon, Tooltip } from 'tgui-core/components';
+import { Fragment, useState } from 'react';
+import { Icon, Input, Tooltip } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
@@ -776,6 +776,76 @@ export const Corrupted = () => (
   </div>
 );
 
+const GpsScreen = () => {
+  const { act, data } = useBackend<Data>();
+  const gps = data.gps || {};
+  const devices = gps.devices || [];
+  const [editingTag, setEditingTag] = useState(false);
+  const [tag, setTag] = useState(String(gps.gpstag || ''));
+  const commitTag = () => {
+    act('gps', { action: 'set_tag', new_tag: tag });
+    setEditingTag(false);
+  };
+  return (
+    <Frame
+      title="Positioning System"
+      right={gps.transmitting ? 'Online' : 'Off'}
+    >
+      {gps.emped ? (
+        <Note>Bluespace module failure. Attempting to recalibrate...</Note>
+      ) : !gps.transmitting ? (
+        <Key
+          fluid
+          icon="power-off"
+          onClick={() => act('gps', { action: 'turn_on' })}
+        >
+          Turn on
+        </Key>
+      ) : (
+        <>
+          <Rule label="Settings" />
+          <Key
+            fluid
+            icon="rotate"
+            lit={!!gps.autorefresh}
+            onClick={() => act('gps', { action: 'toggle_refresh' })}
+          >
+            Auto-update {gps.autorefresh ? 'on' : 'off'}
+          </Key>
+          {editingTag ? (
+            <Input
+              fluid
+              autoFocus
+              value={tag}
+              onChange={setTag}
+              onEnter={commitTag}
+              onEscape={() => setEditingTag(false)}
+            />
+          ) : (
+            <Key
+              fluid
+              icon="tag"
+              onClick={() => {
+                setTag(String(gps.gpstag || ''));
+                setEditingTag(true);
+              }}
+            >
+              Set tag: {gps.gpstag}
+            </Key>
+          )}
+          <Rule label="Signals" right={devices.length + 1} />
+          <Row label={gps.gpstag}>{gps.location_text}</Row>
+          {devices.map((device) => (
+            <Row key={device.tag} label={device.tag}>
+              {device.location_text}
+            </Row>
+          ))}
+        </>
+      )}
+    </Frame>
+  );
+};
+
 export const Screen = () => {
   const { data } = useBackend<Data>();
   switch (data.screen) {
@@ -796,6 +866,8 @@ export const Screen = () => {
       return <Records kind="security" />;
     case 'atmosphere sensor':
       return <Atmos />;
+    case 'pai positioning system':
+      return <GpsScreen />;
     case 'remote signaller':
       return <Signaller />;
     case 'wirejack':

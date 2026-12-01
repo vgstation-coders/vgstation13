@@ -25,6 +25,10 @@
 	data["themes"] = pai_ui_themes
 	data["software"] = software
 	data["signal"] = list("frequency" = format_frequency(sradio.frequency), "code" = sradio.code)
+	if(SOFT_PS in software)
+		if(!pps_device)
+			pps_device = new(src)
+		data["gps"] = pps_device.ui_data()
 	data["uninstall"] = list("progress" = uninstallprogress, "target" = uninstall_target)
 	data["charge"] = charge
 	var/mob/carrier = get_holder_of_type(loc, /mob)
@@ -117,7 +121,7 @@
 				if(painews)
 					painews.attack_hand(usr)
 				return TRUE
-			var/list/module_screens = list(SOFT_CM, SOFT_DM, SOFT_MS, SOFT_SS, SOFT_UT, SOFT_AS, SOFT_WJ, SOFT_CS, SOFT_FS, SOFT_RS, SOFT_RT, SOFT_FL, SOFT_HM, SOFT_VE, SOFT_ME)
+			var/list/module_screens = list(SOFT_CM, SOFT_DM, SOFT_MS, SOFT_SS, SOFT_UT, SOFT_AS, SOFT_WJ, SOFT_CS, SOFT_FS, SOFT_RS, SOFT_RT, SOFT_FL, SOFT_HM, SOFT_VE, SOFT_ME, SOFT_PS)
 			if((new_screen in module_screens) && !(new_screen in software))
 				return TRUE
 			if(!(new_screen in (list("main", "directives", "settings", SOFT_BY, SOFT_UN) + module_screens)))
@@ -357,6 +361,23 @@
 						sharedfirmware = TRUE
 						ram += 10
 						to_chat(src, "Shared software dependencies with the pAI position tracker, RAM cost refunded.")
+			return TRUE
+
+		if("gps")
+			if(!(SOFT_PS in software) || !pps_device)
+				return TRUE
+			switch(params["action"])
+				if("turn_on")
+					if(!pps_device.emped && !pps_device.transmitting)
+						pps_device.transmitting = TRUE
+						pps_device.update_icon()
+				if("toggle_refresh")
+					pps_device.autorefreshing = !pps_device.autorefreshing
+				if("set_tag")
+					var/new_tag = params["new_tag"]
+					if(new_tag && length(new_tag) <= 5)
+						pps_device.gpstag = new_tag
+						pps_device.update_name()
 			return TRUE
 
 		if("radio")

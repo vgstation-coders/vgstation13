@@ -45,6 +45,15 @@ export type AtmoData = {
   gases?: { name: string; percent: number }[];
 };
 
+export type GpsData = {
+  emped?: BooleanLike;
+  transmitting?: BooleanLike;
+  gpstag?: string;
+  autorefresh?: BooleanLike;
+  location_text?: string;
+  devices?: { tag: string; location_text: string }[];
+};
+
 export type ManifestEntry = {
   name: string;
   rank: string;
@@ -102,6 +111,7 @@ export type Data = {
   security?: RecordsData;
   messenger?: MessengerData;
   atmo?: AtmoData;
+  gps?: GpsData;
   wirejack?: {
     target?: string | null;
     progress?: number;

@@ -110,9 +110,7 @@ export const MODULES: Module[] = [
     title: 'Positioning System',
     icon: 'location-dot',
     about: 'A global positioning uplink.',
-    kind: 'window',
-    action: 'open_device',
-    params: { device: 'gps' },
+    kind: 'screen',
   },
   {
     id: 'pai expedition tracker',
