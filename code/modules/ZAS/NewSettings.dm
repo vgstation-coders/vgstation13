@@ -423,6 +423,8 @@ a { color: white; }
 	user << browse(HTML_SKELETON(dat),"window=settings")
 
 /ZAS_Settings/Topic(href,href_list)
+	if(!check_rights(R_ADMIN|R_SERVER))
+		return
 	if("changevar" in href_list)
 		ChangeSetting(usr,href_list["changevar"])
 	if("save" in href_list)
