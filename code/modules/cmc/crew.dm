@@ -231,7 +231,7 @@ GENERAL PROCS
 				if (U.sensor_mode >= 1)
 					if(H.stat == DEAD)
 						life_status = DEAD
-					else if(H.isInCrit())
+					else if(H.isInCrit() || (H.stat == UNCONSCIOUS && H.getOxyLoss() > 50))
 						life_status = UNCONSCIOUS
 					else
 						life_status = CONSCIOUS
