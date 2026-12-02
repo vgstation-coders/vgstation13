@@ -1,3 +1,6 @@
+#define RIG_SPEED_BOOST_FACTOR 1.25
+#define TANK_REFILL_TARGET_PRESSURE (10 * ONE_ATMOSPHERE)
+
 /obj/item/rig_module
 	name = "Rig module"
 	desc = "A module to be installed onto a rigsuit."
@@ -66,7 +69,7 @@
 	name = "rig speed module"
 	desc = "Self-lubricating joints allow for ease of movement when walking in a rigsuit."
 	active_power_usage = 10
-	var/boost_factor = 1.25
+	var/boost_factor = RIG_SPEED_BOOST_FACTOR
 
 /obj/item/rig_module/speed_boost/activate()
 	if(!check_activate())
@@ -100,7 +103,7 @@
 	desc = "When in atmosphere, syphons from the air to refill the tank connected to your internals."
 	var/gas_id
 	var/amount = 50
-	var/target_pressure = 10 * ONE_ATMOSPHERE
+	var/target_pressure = TANK_REFILL_TARGET_PRESSURE
 	active_power_usage = 50
 
 /obj/item/rig_module/tank_refiller/activate()
