@@ -8,6 +8,8 @@
 	var/active_power_usage = 0 //Energy consumption per tick
 
 /obj/item/rig_module/Destroy()
+	if(activated && rig)
+		deactivate()
 	rig = null
 	..()
 
@@ -61,12 +63,13 @@
 	name = "rig speed module"
 	desc = "Self-lubricating joints allow for ease of movement when walking in a rigsuit."
 	active_power_usage = 10
+	var/boost_factor = 1.25
 
 /obj/item/rig_module/speed_boost/activate()
 	if(!check_activate())
 		return
 	say_to_wearer("Speed module engaged.")
-	rig.slowdown = max(1, slowdown/1.25)
+	rig.slowdown = max(NO_SLOWDOWN, rig.slowdown / boost_factor)
 	..()
 
 /obj/item/rig_module/speed_boost/deactivate()
@@ -94,22 +97,27 @@
 	desc = "When in atmosphere, syphons from the air to refill the tank connected to your internals."
 	var/gas_id
 	var/amount = 50
+	var/target_pressure = 10 * ONE_ATMOSPHERE
 	active_power_usage = 50
 
 /obj/item/rig_module/tank_refiller/activate()
 	if(!check_activate(TRUE))
 		return
 	var/mob/living/carbon/human/H = rig.wearer
-	if(H.internal)
-		var/datum/organ/internal/lungs/L = H.internal_organs_by_name["lungs"]
-		if(L)
-			var/datum/lung_gas/metabolizable/M = locate() in L.gasses
-			gas_id = M.id
-		activated = TRUE
-		say_to_wearer("Internals pressurizer online. Syphoning [gas_id] from environment to [H.internal].")
-	else
+	if(!H.internal)
 		say_to_wearer("Internals pressurizer failed to find internals. Aborting.")
-		deactivate()
+		return
+	var/datum/organ/internal/lungs/L = H.internal_organs_by_name["lungs"]
+	if(!L)
+		say_to_wearer("Internals pressurizer failed to find lungs to read. Aborting.")
+		return
+	var/datum/lung_gas/metabolizable/M = locate() in L.gasses
+	if(!M)
+		say_to_wearer("Internals pressurizer failed to identify a metabolizable gas. Aborting.")
+		return
+	gas_id = M.id
+	activated = TRUE
+	say_to_wearer("Internals pressurizer online. Syphoning [gas_id] from environment to [H.internal].")
 
 /obj/item/rig_module/tank_refiller/do_process()
 	if(!ishuman(rig.wearer))
@@ -121,28 +129,36 @@
 		say_to_wearer("Internals pressurizer failed to find internals. Aborting.")
 		deactivate()
 		return
-	else
-		var/obj/item/weapon/tank/T = H.internal
-		var/datum/gas_mixture/internals = T.air_contents
-		if(internals.pressure >= 10*ONE_ATMOSPHERE)
-			return
-		var/datum/gas_mixture/M = H.loc.return_air()
-		var/datum/gas_mixture/sample = M.remove_volume(amount) //So we don't just succ the entire room up
-		if(sample[gas_id])
-			var/pressure_delta = 10*ONE_ATMOSPHERE - internals.pressure //How much pressure we have left to work with
-			var/transfer_moles = (pressure_delta/R_IDEAL_GAS_EQUATION/internals.temperature)*internals.volume //How many moles can we transfer?
-			transfer_moles = min(sample[gas_id],transfer_moles)
-			if(transfer_moles > 0)
-				var/datum/gas_mixture/to_add = new
-				to_add.temperature = sample.temperature
-				to_add.adjust_gas(gas_id, transfer_moles)
-				sample.adjust_gas(gas_id, -transfer_moles)
-				internals.merge(to_add)
-				M.merge(sample)
+	if(!gas_id)
+		say_to_wearer("Internals pressurizer has no gas to siphon. Aborting.")
+		deactivate()
+		return
+	if(!H.loc)
+		deactivate()
+		return
+	var/obj/item/weapon/tank/T = H.internal
+	var/datum/gas_mixture/internals = T.air_contents
+	if(internals.pressure >= target_pressure)
+		return
+	var/datum/gas_mixture/M = H.loc.return_air()
+	if(!M)
+		return
+	var/datum/gas_mixture/sample = M.remove_volume(amount) //So we don't just succ the entire room up
+	if(sample[gas_id])
+		var/pressure_delta = target_pressure - internals.pressure //How much pressure we have left to work with
+		var/transfer_moles = (pressure_delta/R_IDEAL_GAS_EQUATION/internals.temperature)*internals.volume //How many moles can we transfer?
+		transfer_moles = min(sample[gas_id],transfer_moles)
+		if(transfer_moles > 0)
+			var/datum/gas_mixture/to_add = new
+			to_add.temperature = sample.temperature
+			to_add.adjust_gas(gas_id, transfer_moles)
+			sample.adjust_gas(gas_id, -transfer_moles)
+			internals.merge(to_add)
+			M.merge(sample)
 
-		//NEED TO GET MAXIMUM AMOUNT OF MOLES WITHOUT GOING OVER 10*ONE_ATMOSPHERE
-		//pressure = total_moles * R_IDEAL_GAS_EQUATION * temperature / volume
-		//pressure_delta = target_moles * 8.314 * sample_temperature / internals.volume
+	//NEED TO GET MAXIMUM AMOUNT OF MOLES WITHOUT GOING OVER THE TARGET PRESSURE
+	//pressure = total_moles * R_IDEAL_GAS_EQUATION * temperature / volume
+	//pressure_delta = target_moles * R_IDEAL_GAS_EQUATION * sample_temperature / internals.volume
 
 
 //Plasmaproof module
