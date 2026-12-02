@@ -422,18 +422,13 @@
 			return
 		src.occupant_message("Recalibrating coordination system.")
 		src.log_message("Recalibration of coordination system started.")
-		var/T = src.loc
-		if(!do_after(usr, src, 100))
-			return
-		if(!src)
-			return
-		if(T == src.loc)
-			src.clearInternalDamage(MECHA_INT_CONTROL_LOST)
-			src.occupant_message("<span class='notice'>Recalibration successful.</span>")
-			src.log_message("Recalibration of coordination system finished with 0 errors.")
-		else
+		if(!do_after(usr, src, 100, needhand = FALSE))
 			src.occupant_message("<span class='red'>Recalibration failed.</span>")
 			src.log_message("Recalibration of coordination system failed with 1 error.",1)
+			return
+		src.clearInternalDamage(MECHA_INT_CONTROL_LOST)
+		src.occupant_message("<span class='notice'>Recalibration successful.</span>")
+		src.log_message("Recalibration of coordination system finished with 0 errors.")
 
 	//debug
 	/*

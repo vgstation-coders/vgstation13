@@ -30,12 +30,21 @@
 /obj/item/mecha_parts/mecha_equipment/proc/start_cooldown(delay_mult = 1)
 	if(!chassis)
 		return
+	var/delay = equip_cooldown * delay_mult
 	cooldown_active = TRUE
-	chassis.start_equipment_cooldown(src.type, equip_cooldown * delay_mult)
+	chassis.start_equipment_cooldown(src.type, delay)
 	set_ready_state(0)
+	if(delay > 0)
+		// One extra tick so the timer has definitely expired when the refresh runs;
+		// a later shot schedules its own refresh for the extended cooldown.
+		spawn(delay + 1)
+			if(chassis)
+				is_ready()
 
 /obj/item/mecha_parts/mecha_equipment/proc/is_ready()
-	if(cooldown_active && get_cooldown_remaining() <= 0)
+	if(get_cooldown_remaining() > 0)
+		return FALSE
+	if(cooldown_active)
 		set_ready_state(1)
 	return equip_ready
 
@@ -160,8 +169,6 @@
 	if(!target)
 		return 0
 	if(!chassis)
-		return 0
-	if(!active)
 		return 0
 	if(!is_ready())
 		return 0
