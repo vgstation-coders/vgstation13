@@ -41,6 +41,9 @@
 /mob/living/silicon/feels_pain()
 	return FALSE
 
+/mob/living/silicon/get_typing_indicator_state()
+	return TYPING_INDICATOR_SILICON
+
 /mob/living/silicon/proc/can_diagnose()
 	return null
 
