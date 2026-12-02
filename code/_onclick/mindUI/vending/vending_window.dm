@@ -5,12 +5,15 @@
 	its products on shelves behind the glass, a keypad, a coin slot, a card reader, a product bin and, once the maintenance
 	hatch is unscrewed, its wires. They do everything the HTML window does.
 
-	* A vending machine has one when its mind_ui_schema is set. That schema (code/_onclick/mindUI/schemas/vending_<name>.json)
-	  draws the machine, and places its shelf of products and its controls (display, ticker, coin slot, card reader, hatch,
-	  shelf and page buttons) where its frame has room for them. They're the element types of vending_elements.dm, whose
-	  icons a schema can swap for others with the same states (icons/ui/vending/parts_*.dmi, holders_*.dmi) to match its machine.
-	  The keypad and the wire panel are shared schemas (vending_keypad*.json, vending_wire_panel.json), included as
-	  /datum/mind_ui/vending_controls children.
+	* A vending machine's mind_ui_schema (code/_onclick/mindUI/schemas/vending_<name>.json) draws the machine, and places
+	  its shelf of products and its controls (display, ticker, coin slot, card reader, hatch, shelf and page buttons) where
+	  its frame has room for them. They're the element types of vending_elements.dm, whose icons a schema can swap for others
+	  with the same states (icons/ui/vending/parts_*.dmi, holders_*.dmi) to match its machine. Machines without a schema of
+	  their own get vending_generic, a plain grey machine.
+	  The keypad, the wire panel and the owner panel are shared schemas (vending_keypad*.json, vending_wire_panel.json,
+	  vending_owner_panel.json), included as /datum/mind_ui/vending_controls children.
+	* Custom machines (is_custom_machine, like the Sales machine) are stocked and priced by their owner: swiping the linked ID
+	  on the card reader turns edit mode on, which shows the owner panel beside the machine.
 	* The window (/datum/mind_ui/window/vending) remembers what each viewer typed and which shelf they look at. The machine
 	  gives the data (/obj/machinery/vending/mind_ui_data()) and does the actions (/obj/machinery/vending/mind_ui_act()).
 	* Products are drawn like a new one of their item, see /obj/machinery/vending/proc/mind_ui_product_image().
@@ -22,9 +25,10 @@
 
 	The schemas centre the window on the screen. It closes as soon as the machine is out of reach.
 
-	Giving another machine a diegetic interface: copy one of the vending_*.json schemas, change its frame, its controls'
-	positions and its shelf (the "products" repeat: how many columns, how far apart, and its "max" products per page), then
-	set the machine's mind_ui_schema to the new schema's id.
+	Giving a machine an interface of its own: copy one of the vending_*.json schemas (vending_generic.json is the plainest),
+	change its frame, its controls' positions and its shelf (the "products" repeat: how many columns, how far apart, and its
+	"max" products per page), then set the machine's mind_ui_schema to the new schema's id. Custom machines' schemas need the
+	owner panel too.
 */
 
 /datum/mind_ui/window/vending
@@ -121,11 +125,23 @@
 	var/list/records = V.GetCategoryRecords(category)
 	return records || list()
 
-/datum/mind_ui/window/vending/proc/GetPageCount()
+// The products the shelf shows, by their index on it: all of them, except the sold out ones of machines whose owner hides them
+/datum/mind_ui/window/vending/proc/GetShownIndexes()
+	var/obj/machinery/vending/V = host
 	var/list/records = GetRecords()
+	var/hide_sold_out = istype(V) && V.dont_render_OOS
+	. = list()
+	for(var/i = 1 to records.len)
+		var/datum/data/vending_product/R = records[i]
+		if(hide_sold_out && R.amount <= 0)
+			continue
+		. += i
+
+/datum/mind_ui/window/vending/proc/GetPageCount()
+	var/list/shown = GetShownIndexes()
 	if(shelf_size <= 0)
 		return 1
-	return max(1, -round(-records.len / shelf_size)) // round() with one argument floors
+	return max(1, -round(-shown.len / shelf_size)) // round() with one argument floors
 
 // How many digits product codes have on this shelf
 /datum/mind_ui/window/vending/proc/CodeLength()
@@ -150,10 +166,12 @@
 /datum/mind_ui/window/vending/proc/GetPageEntries(var/mob/user)
 	var/obj/machinery/vending/V = host
 	var/list/records = GetRecords()
+	var/list/shown = GetShownIndexes()
 	var/list/entries = list()
 	var/first = shelf_size > 0 ? (page - 1) * shelf_size + 1 : 1
-	var/last = shelf_size > 0 ? min(records.len, page * shelf_size) : records.len
-	for(var/i = first to last)
+	var/last = shelf_size > 0 ? min(shown.len, page * shelf_size) : shown.len
+	for(var/position = first to last)
+		var/i = shown[position]
 		var/datum/data/vending_product/R = records[i]
 		entries += list(list(
 			"index" = i,
@@ -336,6 +354,11 @@
 /datum/mind_ui/vending_controls/wire_panel
 	schema_id = "vending_wire_panel"
 
+// What the owner of a custom machine uses in edit mode, shown beside the machine while it's on: the stock chute, the price
+// and removal of the selected product, the machine's name, its slogans, and whether sold out products show. 128 pixels wide, 200 high.
+/datum/mind_ui/vending_controls/owner_panel
+	schema_id = "vending_owner_panel"
+
 
 ////////////////////////////////////////////////////////////////////
 //																  //
@@ -345,7 +368,7 @@
 
 // Opens the diegetic interface for user if this machine has one and they didn't turn it off. Returns TRUE if it did.
 /obj/machinery/vending/proc/open_mind_ui(mob/user)
-	if(!mind_ui_schema || is_custom_machine || !user?.mind || !user.client)
+	if(!mind_ui_schema || !user?.mind || !user.client)
 		return FALSE
 	if(!user.client.prefs?.get_pref(/datum/preference_setting/toggle/diegetic_vendors))
 		return FALSE
@@ -382,12 +405,20 @@
 		W.ShowMessage("VENDING", "", vend_delay)
 
 // How the diegetic interface draws R: like a new one of its item, with the overlays and colours its New() gives it, so seed
-// packets show their plant and drinks their contents. Returns a new image each time. Override it to give products other art.
+// packets show their plant and drinks their contents. The products of custom machines are drawn like the first of them in
+// stock. Returns a new image each time. Override it to give products other art.
 /obj/machinery/vending/proc/mind_ui_product_image(datum/data/vending_product/R)
-	if(!R || !ispath(R.product_path, /atom/movable))
+	if(!R || (!R.custom && !ispath(R.product_path, /atom/movable)))
 		return null
 	if(mind_ui_hide_products)
 		return vending_slot_art(image('icons/ui/vending/parts.dmi', "mystery"))
+	if(R.custom)
+		var/obj/item/stocked = custom_stock_item(R)
+		if(!stocked)
+			return null
+		var/image/stocked_art = image(null)
+		stocked_art.appearance = stocked.appearance
+		return vending_slot_art(stocked_art)
 	if(!mind_ui_make_products)
 		return vending_type_art(R.product_path)
 	var/image/art = vending_product_appearances[R.product_path]
@@ -397,6 +428,13 @@
 	var/image/copy = image(null)
 	copy.appearance = art.appearance
 	return copy
+
+// The first item of the custom product R that's in stock, which is the next one vend() hands out
+/obj/machinery/vending/proc/custom_stock_item(datum/data/vending_product/R)
+	for(var/obj/item/I in custom_stock)
+		if(I.product_name() == R.product_name)
+			return I
+	return null
 
 // How each product type looks, sampled once a round, see vending_sample_appearance()
 var/list/vending_product_appearances = list()
@@ -488,6 +526,12 @@ var/list/vending_art_centrings = list()
 
 // What the card reader's tooltip says while nothing is being paid for
 /obj/machinery/vending/proc/mind_ui_reader_hint()
+	if(is_custom_machine)
+		if(!account_first_linked)
+			return "Swipe your ID here to link your account to this machine. Once it's linked, swipe it again to stock the machine and set its prices."
+		if(edit_mode)
+			return "Edit mode is on. Swipe the linked ID here again to turn it off."
+		return "Select a product and press E, then pay here with a card or cash. The owner swipes their ID here to stock the machine and set its prices."
 	return "Select a product and press E, then pay here with a card or cash. Vouchers go here too."
 
 // The price of R for user, as the display and tooltips show it
@@ -526,10 +570,15 @@ var/list/vending_art_centrings = list()
 	.["pending"] = currently_vending ? TRUE : FALSE
 	.["pending_name"] = currently_vending ? currently_vending.product_name : ""
 	.["pending_price"] = currently_vending ? "[max(0, currently_vending.price - credits_held)]" : ""
+	var/list/ticker = mind_ui_ticker_messages()
+	.["has_ticker"] = ticker.len ? TRUE : FALSE
+	.["edit_mode"] = edit_mode ? TRUE : FALSE
 
 	var/datum/mind_ui/window/vending/W = ui
 	if(istype(W))
 		W.CheckView()
+		if(edit_mode)
+			mind_ui_owner_data(., W)
 		.["category"] = W.category
 		.["category_name"] = vending_category_name(W.category)
 		.["category_state"] = vending_category_state(W.category)
@@ -564,6 +613,29 @@ var/list/vending_art_centrings = list()
 		.["printer_text"] = cardboard ? "loaded. Ready for disassembly" : "unloaded. Insert cardboard"
 		.["speaker_state"] = shut_up ? "speaker_off" : "speaker_on"
 		.["speaker_text"] = shut_up ? "off" : "on"
+
+// What the owner panel shows, in edit mode: see /datum/mind_ui/vending_controls/owner_panel. Acts on the product W's viewer selected.
+/obj/machinery/vending/proc/mind_ui_owner_data(list/data, datum/mind_ui/window/vending/W)
+	var/datum/data/vending_product/R = W.GetInputProduct()
+	data["owner_selected"] = R ? copytext("[W.input] [uppertext(R.product_name)]", 1, 29) : "NONE"
+	var/can_price = R && R.amount > 0
+	data["price_state"] = can_price ? "price" : "price_off"
+	data["price_tip"] = can_price ? "Sets the price of [R.product_name]. It's [R.price ? "$[R.price]" : "free"]." : "Select a product in stock to set its price."
+	var/can_remove = R && R.amount <= 0
+	data["remove_state"] = can_remove ? "remove" : "remove_off"
+	data["remove_tip"] = can_remove ? "Takes [R.product_name] off the machine's list." : "Select a sold out product to take it off the machine's list."
+	data["sold_out_state"] = dont_render_OOS ? "toggle_off" : "toggle_on"
+	data["sold_out_tip"] = dont_render_OOS ? "Sold out products are hidden. Click to show them on the shelf." : "Sold out products show on the shelf. Click to hide them."
+	var/can_add = product_slogans.len < CUSTOM_VENDING_MAX_SLOGANS
+	data["add_state"] = can_add ? "add" : "add_off"
+	data["add_tip"] = can_add ? "Adds a slogan the machine says now and then, of [CUSTOM_VENDING_MAX_SLOGAN_LENGTH] characters at most. It can have [CUSTOM_VENDING_MAX_SLOGANS]." : "The machine has [CUSTOM_VENDING_MAX_SLOGANS] slogans already. Delete one to add another."
+	var/list/slogans = list()
+	for(var/slogan in product_slogans)
+		var/led = uppertext(vending_led_clean(slogan))
+		if(length(led) > 23) // what fits on its line
+			led = "[copytext(led, 1, 22)].."
+		slogans += list(list("text" = slogan, "led" = led))
+	data["slogans"] = slogans
 
 // Every button of the diegetic interface ends here. See the top of this file.
 /obj/machinery/vending/mind_ui_act(var/action, var/list/params, var/mob/user, var/datum/mind_ui/window/ui)
@@ -626,7 +698,8 @@ var/list/vending_art_centrings = list()
 			var/obj/item/I = user.get_active_hand()
 			if(!I || !mind_ui_reader_accepts(I))
 				return FALSE
-			if(!currently_vending && (istype(I, /obj/item/weapon/card) && !isEmag(I) || istype(I, /obj/item/weapon/spacecash)))
+			// Paying needs a product, but the owner of a custom machine swipes their ID to link it or to edit it
+			if(!currently_vending && (istype(I, /obj/item/weapon/card) && !isEmag(I) && !is_custom_machine || istype(I, /obj/item/weapon/spacecash)))
 				W.ShowMessage("SELECT", "ITEM")
 				W.Refresh()
 				return FALSE
@@ -669,6 +742,32 @@ var/list/vending_art_centrings = list()
 				return mind_ui_busy(user, W)
 			shut_up = !shut_up
 			playsound(src, 'sound/machines/click.ogg', 25, 1, -6)
+
+		// The owner panel of custom machines, in edit mode
+		if("stock")
+			var/obj/item/I = user.get_active_hand()
+			if(!I || !stock_custom_item(I, user))
+				return FALSE
+		if("set_price")
+			if(!set_custom_price(W.GetInputProduct(), user))
+				return FALSE
+		if("remove_entry")
+			if(!delete_custom_entry(W.GetInputProduct(), user))
+				return FALSE
+			W.input = ""
+		if("rename")
+			if(!rename_custom_machine(user))
+				return FALSE
+		if("sold_out")
+			if(!edit_mode)
+				return FALSE
+			dont_render_OOS = !dont_render_OOS
+		if("add_slogan")
+			if(!add_custom_slogan(user))
+				return FALSE
+		if("delete_slogan")
+			if(!delete_custom_slogan(text2num(params["slogan"])))
+				return FALSE
 		else
 			return FALSE
 

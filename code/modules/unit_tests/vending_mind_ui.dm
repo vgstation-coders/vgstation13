@@ -31,18 +31,26 @@
 			fail("[S.file] has no element with the id \"[id]\", so [vending_type] has no [replacetext(id, "_", " ")].")
 		var/has_keypad = FALSE
 		var/has_wires = FALSE
+		var/has_owner_panel = FALSE
 		for(var/list/child in S.data["children"])
 			var/child_type = text2path(child["type"])
 			if(ispath(child_type, /datum/mind_ui/vending_controls/keypad))
 				has_keypad = TRUE
 			else if(child_type == /datum/mind_ui/vending_controls/wire_panel)
 				has_wires = TRUE
+			else if(child_type == /datum/mind_ui/vending_controls/owner_panel)
+				has_owner_panel = TRUE
 		if(!has_keypad)
 			fail("[S.file] has no /datum/mind_ui/vending_controls/keypad child, so [vending_type] has no keypad.")
 		if(!has_wires)
 			fail("[S.file] has no /datum/mind_ui/vending_controls/wire_panel child, so [vending_type]'s wires can't be reached.")
+		if(initial(prototype.is_custom_machine) && !has_owner_panel)
+			fail("[S.file] has no /datum/mind_ui/vending_controls/owner_panel child, so [vending_type]'s owner can't stock it.")
 	if(machines < 56)
 		fail("Only [machines] vending machines have a diegetic interface, there should be at least 56.")
+	// Machines without a schema of their own get the generic one
+	var/obj/machinery/vending/base = /obj/machinery/vending
+	assert_eq(initial(base.mind_ui_schema), "vending_generic")
 
 /datum/mind_ui/window/vending/unit_test
 
@@ -453,6 +461,7 @@
 	Raider()
 	Deepvein()
 	Artifact()
+	CustomMachine()
 	vending_test_clean_up(list(centre, beside), already_there)
 
 // A new machine of vending_type beside the human, with its window open for them
@@ -576,4 +585,62 @@
 		fail("The mysterious snack vendor shows what its first product is: [art?.icon_state].")
 	V.build_inventories()
 	assert_eq(W.CountElements(/obj/abstract/mind_ui_element/hoverable/vending_product), min(V.coin_records.len, W.shelf_size))
+	Close(W)
+
+// The Sales machine, a custom machine, uses the generic interface. In edit mode, its owner stocks it through the stock chute
+// of the owner panel, removes its sold out products and hides them, and deletes its slogans.
+/datum/unit_test/vending_mind_ui_odd_machines/proc/CustomMachine()
+	var/datum/mind_ui/window/vending/unit_test/W = Open(/obj/machinery/vending/sale)
+	if(!W)
+		return
+	var/obj/machinery/vending/V = W.host
+	assert_eq(V.mind_ui_schema, "vending_generic")
+	var/obj/abstract/mind_ui_element/chute = W.GetSchemaElement("stock")
+	if(!chute)
+		fail("The Sales machine's window has no stock chute.")
+		Close(W)
+		return
+	if(chute.parent.active)
+		fail("The owner panel shows out of edit mode.")
+	var/obj/item/tool/wrench/wrench = Hold(/obj/item/tool/wrench)
+	W.Act("stock")
+	if(V.product_records.len || wrench.loc == V)
+		fail("The Sales machine was stocked out of edit mode.")
+
+	V.edit_mode = TRUE
+	W.Refresh()
+	if(!chute.parent.active)
+		fail("The owner panel doesn't show in edit mode.")
+	if(!chute.AcceptsItem(wrench, H))
+		fail("The stock chute doesn't take a wrench.")
+	W.Act("stock")
+	if(V.product_records.len != 1 || !(wrench in V.custom_stock))
+		fail("The stock chute didn't put the wrench up for sale.")
+		Close(W)
+		return
+	var/datum/data/vending_product/R = V.product_records[1]
+	var/image/art = V.mind_ui_product_image(R)
+	if(art?.icon != wrench.icon || art?.icon_state != wrench.icon_state)
+		fail("The Sales machine draws the wrench as [art?.icon]:[art?.icon_state].")
+	assert_eq(W.CountElements(/obj/abstract/mind_ui_element/hoverable/vending_product), 1)
+
+	// Sold out products can be hidden, then removed
+	R.amount = 0
+	V.custom_stock -= wrench
+	W.Act("sold_out")
+	if(!V.dont_render_OOS)
+		fail("The owner panel didn't hide the sold out products.")
+	assert_eq(W.CountElements(/obj/abstract/mind_ui_element/hoverable/vending_product), 0)
+	W.Act("sold_out")
+	assert_eq(W.CountElements(/obj/abstract/mind_ui_element/hoverable/vending_product), 1)
+	W.Act("select", list("code" = "01"))
+	W.Act("remove_entry")
+	if(V.product_records.len)
+		fail("The owner panel didn't remove the sold out product.")
+
+	// Slogans are deleted by their position
+	V.product_slogans = list("Buy!", "Sell!", "Buy!")
+	W.Act("delete_slogan", list("slogan" = "3"))
+	assert_eq(V.product_slogans.len, 2)
+	assert_eq(V.product_slogans[2], "Sell!")
 	Close(W)

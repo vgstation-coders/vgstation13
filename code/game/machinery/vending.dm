@@ -83,7 +83,7 @@ var/global/num_vending_terminals = 1
 	var/is_being_filled = FALSE // `in_use` from /obj is already used for tracking users of this machine's UI
 	var/credits_held = 0 // How many credits in the machine
 
-	var/mind_ui_schema = null // The schema of this machine's diegetic interface, used instead of the HTML window by players who enable it. See code/_onclick/mindUI/vending/
+	var/mind_ui_schema = "vending_generic" // The schema of this machine's diegetic interface, used instead of the HTML window by players who enable it. Machines without one of their own get the generic one. See code/_onclick/mindUI/vending/
 	var/mind_ui_hide_products = FALSE // If TRUE, the diegetic interface draws every product as a wrapped package, for machines that keep what they sell a mystery
 	var/mind_ui_make_products = TRUE // If FALSE, the diegetic interface draws products with their type's icon, instead of making one of each to copy how it looks
 
@@ -585,12 +585,7 @@ var/global/num_vending_terminals = 1
 		connect_to_user_account(user)
 
 	else if(istype(W, /obj/item/) && edit_mode)
-		if(istype(W, /obj/item/weapon/disk/nuclear))
-			to_chat(user, "<span class='notice'>Suddenly your hand stops responding. You can't do it.</span>")
-			return
-		if(user.drop_item(W, src))
-			loadCustomItem(W)
-			src.updateUsrDialog()
+		stock_custom_item(W, user)
 
 /obj/machinery/vending/proc/loadCustomItem(var/obj/item/item)
 	for(var/datum/data/vending_product/VP in product_records)
@@ -955,42 +950,10 @@ var/global/num_vending_terminals = 1
 		return
 
 	else if (href_list["set_price"] && !currently_vending && edit_mode)
-		//testing("vend: [href]")
-
-		if (!allowed(usr) && !emagged && scan_id) //For SECURE VENDING MACHINES YEAH
-			to_chat(usr, "<span class='warning'>Access denied.</span>")//Unless emagged of course
-
-			flick(src.icon_deny,src)
-			return
-
-		var/idx=text2num(href_list["set_price"])
-		var/cat=text2num(href_list["cat"])
-
-		var/datum/data/vending_product/R = GetProductByID(idx,cat)
-		if (!R || !istype(R) || R.amount <= 0)
-			return
-
-		var/new_price = input("Enter a price", "Change price", R.price) as null|num
-		if(new_price == null || new_price < 0)
-			new_price = R.price
-		new_price = min(new_price, MAX_ITEM_PRICE)
-
-		R.price = new_price
+		set_custom_price(GetProductByID(text2num(href_list["set_price"]), text2num(href_list["cat"])), usr)
 
 	else if (href_list["delete_entry"] && !currently_vending && edit_mode)
-		if (!allowed(usr) && !emagged && scan_id) //For SECURE VENDING MACHINES YEAH
-			to_chat(usr, "<span class='warning'>Access denied.</span>")//Unless emagged of course
-
-			flick(src.icon_deny,src)
-			return
-
-		var/idx=text2num(href_list["delete_entry"])
-		var/cat=text2num(href_list["cat"])
-
-		var/datum/data/vending_product/R = GetProductByID(idx,cat)
-		if(!R || !istype(R) || R.amount > 0)
-			return
-		deleteEntry(R)
+		delete_custom_entry(GetProductByID(text2num(href_list["delete_entry"]), text2num(href_list["cat"])), usr)
 
 	else if (href_list["cancel_buying"])
 		cancel_purchase()
@@ -1002,20 +965,16 @@ var/global/num_vending_terminals = 1
 		src.shut_up = !src.shut_up
 
 	else if (href_list["rename"] && edit_mode)
-		var/newname = sanitize(input(usr,"Please enter a new name for the vending machine.","Rename Machine") as text)
-		if(length(newname) > 0 && length(newname) <= CUSTOM_VENDING_MAX_NAME_LENGTH)
-			src.name = newname
+		rename_custom_machine(usr)
 
 	else if (href_list["show_oos"] && edit_mode)
 		dont_render_OOS = !dont_render_OOS
 
 	else if (href_list["add_slogan"] && edit_mode)
-		var/newslogan = sanitize(input(usr,"Please enter a new slogan that is between 1 and [CUSTOM_VENDING_MAX_SLOGAN_LENGTH] characters long.","Add a New Slogan") as text)
-		if(length(newslogan) > 0 && length(newslogan) <= CUSTOM_VENDING_MAX_SLOGAN_LENGTH)
-			product_slogans += newslogan
+		add_custom_slogan(usr)
 
 	else if (href_list["delete_slogan_line"] && edit_mode && product_slogans.len > 0)
-		product_slogans -= product_slogans[text2num(href_list["delete_slogan_line"])]
+		delete_custom_slogan(text2num(href_list["delete_slogan_line"]))
 
 	src.add_fingerprint(usr)
 	src.updateUsrDialog()
@@ -1054,11 +1013,17 @@ var/global/num_vending_terminals = 1
 	coin = null
 	return TRUE
 
-// Vends R to user, or starts its payment if it has a price, unless free_vend. Returns a VEND_RESULT_*
-/obj/machinery/vending/proc/request_vend(datum/data/vending_product/R, mob/user, free_vend = FALSE)
+// Whether user has the access this machine asks for. Tells them, and flashes the machine's deny light, if they don't.
+/obj/machinery/vending/proc/check_vend_access(mob/user)
 	if (!allowed(user) && !emagged && scan_id) //For SECURE VENDING MACHINES YEAH
 		to_chat(user, "<span class='warning'>Access denied.</span>")//Unless emagged of course
 		flick(src.icon_deny,src)
+		return FALSE
+	return TRUE
+
+// Vends R to user, or starts its payment if it has a price, unless free_vend. Returns a VEND_RESULT_*
+/obj/machinery/vending/proc/request_vend(datum/data/vending_product/R, mob/user, free_vend = FALSE)
+	if (!check_vend_access(user))
 		return VEND_RESULT_DENIED
 	if (!R || !istype(R) || R.amount <= 0)
 		return VEND_RESULT_NONE
@@ -1081,6 +1046,69 @@ var/global/num_vending_terminals = 1
 		connect_account(user, card)
 	else
 		to_chat(user, "<span class='warning'>Please present a valid ID.</span>")
+
+// What the owner of a custom machine does in edit mode, from both interfaces. Each returns TRUE if it changed something.
+
+// Puts W up for sale
+/obj/machinery/vending/proc/stock_custom_item(obj/item/W, mob/user)
+	if(!edit_mode)
+		return FALSE
+	if(istype(W, /obj/item/weapon/disk/nuclear))
+		to_chat(user, "<span class='notice'>Suddenly your hand stops responding. You can't do it.</span>")
+		return FALSE
+	if(!user.drop_item(W, src))
+		return FALSE
+	loadCustomItem(W)
+	src.updateUsrDialog()
+	return TRUE
+
+// Asks user for a new price for R. Only products in stock get one: the sold out ones can only be removed.
+/obj/machinery/vending/proc/set_custom_price(datum/data/vending_product/R, mob/user)
+	if(!edit_mode || currently_vending || !check_vend_access(user))
+		return FALSE
+	if (!R || !istype(R) || R.amount <= 0)
+		return FALSE
+	var/new_price = input(user, "Enter a price", "Change price", R.price) as null|num
+	if(!edit_mode || R.gcDestroyed)
+		return FALSE
+	if(new_price == null || new_price < 0)
+		new_price = R.price
+	R.price = min(new_price, MAX_ITEM_PRICE)
+	return TRUE
+
+// Takes the sold out product R off the machine's list
+/obj/machinery/vending/proc/delete_custom_entry(datum/data/vending_product/R, mob/user)
+	if(!edit_mode || currently_vending || !check_vend_access(user))
+		return FALSE
+	if(!R || !istype(R) || R.amount > 0)
+		return FALSE
+	deleteEntry(R)
+	return TRUE
+
+/obj/machinery/vending/proc/rename_custom_machine(mob/user)
+	if(!edit_mode)
+		return FALSE
+	var/newname = sanitize(input(user,"Please enter a new name for the vending machine.","Rename Machine") as text)
+	if(!edit_mode || length(newname) <= 0 || length(newname) > CUSTOM_VENDING_MAX_NAME_LENGTH)
+		return FALSE
+	src.name = newname
+	return TRUE
+
+/obj/machinery/vending/proc/add_custom_slogan(mob/user)
+	if(!edit_mode || product_slogans.len >= CUSTOM_VENDING_MAX_SLOGANS)
+		return FALSE
+	var/newslogan = sanitize(input(user,"Please enter a new slogan that is between 1 and [CUSTOM_VENDING_MAX_SLOGAN_LENGTH] characters long.","Add a New Slogan") as text)
+	if(!edit_mode || length(newslogan) <= 0 || length(newslogan) > CUSTOM_VENDING_MAX_SLOGAN_LENGTH)
+		return FALSE
+	product_slogans += newslogan
+	return TRUE
+
+// Removes the slogan at that position of product_slogans
+/obj/machinery/vending/proc/delete_custom_slogan(index)
+	if(!edit_mode || !isnum(index) || index < 1 || index > product_slogans.len)
+		return FALSE
+	product_slogans.Cut(index, index + 1)
+	return TRUE
 
 /obj/machinery/vending/proc/deleteEntry(datum/data/vending_product/R)
 	if(R.custom)

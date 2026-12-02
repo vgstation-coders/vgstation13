@@ -243,7 +243,7 @@
 
 	default_setting = TRUE
 
-// Use the diegetic interfaces of the vending machines that have one (see code/_onclick/mindUI/vending/) instead of their HTML windows
+// Use the diegetic interfaces of the vending machines (see code/_onclick/mindUI/vending/) instead of their HTML windows
 /datum/preference_setting/toggle/diegetic_vendors
 	name = "Diegetic vendors"
 	sql_name = "diegetic_vendors"
