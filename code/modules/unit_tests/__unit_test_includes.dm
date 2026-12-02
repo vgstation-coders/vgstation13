@@ -18,6 +18,7 @@
 #include "spiders.dm"
 #include "preferences.dm"
 #include "skin_tone.dm"
+#include "rad_patches.dm"
 #include "ray.dm"
 #include "vector.dm"
 #include "reagent_ids.dm"
