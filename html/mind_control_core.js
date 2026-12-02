@@ -23,7 +23,7 @@
 		root: ["version", "id", "description", "anchor_x", "anchor_y", "layer_group", "single_instance", "elements", "children", "preview_data"],
 		element: ["id", "kind", "type", "name", "icon", "icon_state", "x", "y", "layer", "alpha", "color", "mouse_opacity", "hover_state",
 			"tooltip_title", "tooltip", "text", "text_x", "text_y", "text_width", "text_height", "font", "font_size", "text_color", "text_align",
-			"text_outline", "show_if", "action", "params", "click_state", "item_action", "item_types"],
+			"text_outline", "show_if", "action", "params", "click_state", "item_action", "item_types", "art_scale", "art_y"],
 		child: ["id", "type", "anchor_x", "anchor_y", "x", "y", "layer_group", "display_with_parent", "never_move", "show_if", "repeat", "as",
 			"columns", "step_x", "step_y", "max", "elements", "children"],
 	};
@@ -142,7 +142,7 @@
 			if (Array.isArray(def)) return;
 			keys(def, KEYS.element, path);
 			texts(def, ["id", "name", "icon_state", "tooltip_title", "tooltip", "show_if", "action", "click_state", "item_action"], path);
-			numbers(def, ["x", "y", "alpha", "text_x", "text_y", "text_width", "text_height"], path);
+			numbers(def, ["x", "y", "alpha", "text_x", "text_y", "text_width", "text_height", "art_scale", "art_y"], path);
 			if (given(def.text) && !isText(def.text) && !isNumber(def.text)) add("error", path + ".text", "Must be a string.");
 			if (given(def.kind) && !KINDS.includes(def.kind)) add("error", path + ".kind", "Must be one of " + KINDS.join(", ") + ".");
 			if (given(def.type)) {

@@ -285,6 +285,9 @@
 	<b>Show Tooltips:</b>
 	<a href='?_src_=prefs;preference=tooltips;task=input'><b>[get_pref(/datum/preference_setting/toggle/tooltips) ? "Yes" : "No"]</b></a><br>
 
+	<b>Diegetic Vendors <span title='Some vending machines show a keypad and shelves you click on, instead of a list of products.'>(?):</span></b>
+	<a href='?_src_=prefs;preference=diegetic_vendors;task=input'><b>[get_pref(/datum/preference_setting/toggle/diegetic_vendors) ? "Yes" : "No"]</b></a><br>
+
 	<b>Adminhelp Special Tab:</b>
 	<a href='?_src_=prefs;preference=special;task=input'><b>[special_popup_text2num[get_pref(/datum/preference_setting/enum/special_popup)+1]]</b></a><br>
 

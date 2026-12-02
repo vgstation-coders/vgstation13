@@ -1,0 +1,362 @@
+{
+	"version": 1,
+	"id": "vending_engineering",
+	"description": "The diegetic interface of the Robco Tool Maker. Olive drab and riveted, a big wrench across its top, a wide window and hazard stripes on the bin flap. Its frame is 128x200 pixels, centred on the screen. See code/_onclick/mindUI/vending/vending_window.dm",
+	"anchor_x": "CENTER-2",
+	"anchor_y": "CENTER-3",
+	"layer_group": "B",
+	"single_instance": true,
+	"elements": [
+		{
+			"id": "shelf",
+			"icon": "icons/ui/vending/frame_engineering.dmi",
+			"icon_state": "shelf_{category_state}",
+			"x": 16,
+			"y": 12,
+			"layer": 10,
+			"mouse_opacity": 0
+		},
+		{
+			"id": "frame",
+			"icon": "icons/ui/vending/frame_engineering.dmi",
+			"icon_state": "frame",
+			"x": 16,
+			"y": 12,
+			"layer": 10.375
+		},
+		{
+			"id": "glass",
+			"icon": "icons/ui/vending/frame_engineering.dmi",
+			"icon_state": "glass",
+			"x": 16,
+			"y": 12,
+			"layer": 10.5,
+			"mouse_opacity": 0
+		},
+		{
+			"id": "bin",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
+			"x": 47,
+			"y": 14,
+			"layer": 10.1875
+		},
+		{
+			"id": "display",
+			"type": "/obj/abstract/mind_ui_element/vending_display",
+			"x": 26,
+			"y": 91,
+			"layer": 11.25,
+			"text_color": "#ffbe3c"
+		},
+		{
+			"id": "coin_slot",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_coin_slot",
+			"x": 104,
+			"y": 93,
+			"layer": 11,
+			"show_if": "has_coin_slot"
+		},
+		{
+			"id": "card_reader",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_card_reader",
+			"x": 104,
+			"y": 69,
+			"layer": 11
+		},
+		{
+			"id": "hatch",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_hatch",
+			"x": 110,
+			"y": 16,
+			"layer": 11
+		},
+		{
+			"id": "category",
+			"type": "/obj/abstract/mind_ui_element/vending_led_text",
+			"x": 48,
+			"y": 53,
+			"layer": 11.25,
+			"text": "{category_name}",
+			"text_width": 64,
+			"text_color": "#ffbe3c",
+			"text_align": "center"
+		},
+		{
+			"id": "move",
+			"kind": "move",
+			"x": 110,
+			"y": 212
+		},
+		{
+			"id": "close",
+			"kind": "close",
+			"x": 128,
+			"y": 212
+		}
+	],
+	"children": [
+		{
+			"id": "products",
+			"x": 17,
+			"y": 151,
+			"repeat": "products",
+			"as": "product",
+			"columns": 4,
+			"step_x": 31,
+			"step_y": -37,
+			"max": 8,
+			"elements": [
+				{
+					"id": "product",
+					"type": "/obj/abstract/mind_ui_element/hoverable/vending_product",
+					"layer": 10.125
+				}
+			]
+		},
+		{
+			"id": "category_buttons",
+			"x": 16,
+			"y": 12,
+			"show_if": "show_categories",
+			"elements": [
+				{
+					"id": "previous_category",
+					"kind": "button",
+					"name": "Previous shelf",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "prev",
+					"x": 22,
+					"y": 39,
+					"layer": 11,
+					"tooltip_title": "Previous shelf",
+					"tooltip": "Looks at another shelf of products.",
+					"action": "category",
+					"params": {
+						"dir": "-1"
+					},
+					"click_state": "prev_pressed"
+				},
+				{
+					"id": "next_category",
+					"kind": "button",
+					"name": "Next shelf",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "next",
+					"x": 97,
+					"y": 39,
+					"layer": 11,
+					"tooltip_title": "Next shelf",
+					"tooltip": "Looks at another shelf of products.",
+					"action": "category",
+					"params": {
+						"dir": "1"
+					},
+					"click_state": "next_pressed"
+				}
+			]
+		},
+		{
+			"id": "page_buttons",
+			"x": 16,
+			"y": 12,
+			"show_if": "show_pages",
+			"elements": [
+				{
+					"id": "previous_page",
+					"kind": "button",
+					"name": "Previous page",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "up",
+					"x": 9,
+					"y": 61,
+					"layer": 11,
+					"tooltip_title": "Previous page",
+					"tooltip": "Shows the previous products of this shelf.",
+					"action": "page",
+					"params": {
+						"dir": "-1"
+					},
+					"click_state": "up_pressed"
+				},
+				{
+					"id": "next_page",
+					"kind": "button",
+					"name": "Next page",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "down",
+					"x": 30,
+					"y": 61,
+					"layer": 11,
+					"tooltip_title": "Next page",
+					"tooltip": "Shows the next products of this shelf.",
+					"action": "page",
+					"params": {
+						"dir": "1"
+					},
+					"click_state": "down_pressed"
+				},
+				{
+					"id": "page",
+					"type": "/obj/abstract/mind_ui_element/vending_led_text",
+					"x": 18,
+					"y": 64,
+					"layer": 11.25,
+					"text": "{page_text}",
+					"text_width": 12,
+					"text_color": "#ffbe3c",
+					"text_align": "center"
+				}
+			]
+		},
+		{
+			"id": "keypad",
+			"type": "/datum/mind_ui/vending_controls/keypad",
+			"x": 64,
+			"y": 66
+		},
+		{
+			"id": "wire_panel",
+			"type": "/datum/mind_ui/vending_controls/wire_panel",
+			"x": 148,
+			"y": 100
+		}
+	],
+	"preview_data": {
+		"category_state": "standard",
+		"category_name": "Standard",
+		"show_categories": 1,
+		"show_pages": 1,
+		"page_text": "1/2",
+		"has_coin_slot": 1,
+		"products": [
+			{
+				"index": 1,
+				"code": "01",
+				"name": "Engineer jumpsuit",
+				"amount": 5,
+				"price": "$10",
+				"selected": 1
+			},
+			{
+				"index": 2,
+				"code": "02",
+				"name": "Atmos jumpsuit",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 3,
+				"code": "03",
+				"name": "Maintenance jumpsuit",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 4,
+				"code": "04",
+				"name": "Engine jumpsuit",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 5,
+				"code": "05",
+				"name": "Electrician jumpsuit",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 6,
+				"code": "06",
+				"name": "Orange shoes",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 7,
+				"code": "07",
+				"name": "Hard hat",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 8,
+				"code": "08",
+				"name": "Orange hard hat",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 9,
+				"code": "09",
+				"name": "Red hard hat",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 10,
+				"code": "10",
+				"name": "White hard hat",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 11,
+				"code": "11",
+				"name": "Blue hard hat",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 12,
+				"code": "12",
+				"name": "Tool belt",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 13,
+				"code": "13",
+				"name": "Meson scanners",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 14,
+				"code": "14",
+				"name": "Insulated gloves",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 15,
+				"code": "15",
+				"name": "Screwdriver",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 16,
+				"code": "16",
+				"name": "Crowbar",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			}
+		]
+	}
+}
