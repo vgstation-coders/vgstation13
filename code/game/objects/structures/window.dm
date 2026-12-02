@@ -139,7 +139,7 @@ var/list/one_way_windows
 					message_admins("\The [src] with a pdiff of [pdiff] has been destroyed by [M.real_name] ([formatPlayerPanel(M, M.ckey)]) at [formatJumpTo(get_turf(src))]!")
 		shatter()
 	else
-		if(sound)
+		if(sound && loc)
 			playsound(loc, 'sound/effects/Glasshit.ogg', 100, 1)
 		if(!damage_overlay)
 			damage_overlay = mutable_appearance(src)
