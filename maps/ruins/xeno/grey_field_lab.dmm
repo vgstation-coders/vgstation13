@@ -1,0 +1,362 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"c" = (
+/obj/effect/decal/cleanable/blood,
+/mob/living/simple_animal/hostile/necro/zombie/greylaborer{
+	name = "Laborer Zyx"
+	},
+/turf/unsimulated/floor/ayy/maint,
+/area/ruin)
+"d" = (
+/obj/structure/closet/ayy2,
+/obj/item/clothing/suit/armor/mothership,
+/obj/item/clothing/head/helmet/mothership,
+/turf/unsimulated/floor/ayy,
+/area/ruin)
+"e" = (
+/turf/unsimulated/floor/ayy/fancy,
+/area/exposed_ruin)
+"f" = (
+/obj/structure/hanging_lantern/dim,
+/turf/unsimulated/floor/ayy/maint,
+/area/ruin)
+"g" = (
+/obj/structure/closet/crate/secure/ayy_mdf,
+/obj/abstract/map/spawner/ruin/uncommon/grey_field_lab,
+/obj/abstract/map/spawner/ruin/rare/grey_field_lab,
+/obj/abstract/map/spawner/ruin/very_rare/grey_field_lab,
+/turf/unsimulated/floor/ayy,
+/area/ruin)
+"i" = (
+/mob/living/simple_animal/hostile/humanoid/grey/researcher/surgeon{
+	name = "Surgeon Vlorp"
+	},
+/turf/unsimulated/floor/lab_sterile,
+/area/ruin)
+"l" = (
+/obj/effect/decal/remains/robot,
+/obj/effect/decal/cleanable/soot,
+/turf/unsimulated/floor/ayy/fancy,
+/area/exposed_ruin)
+"o" = (
+/obj/effect/decal/cleanable/blood,
+/obj/structure/cage{
+	door_state = 0
+	},
+/turf/unsimulated/floor/ayy,
+/area/ruin)
+"q" = (
+/obj/effect/decal/cleanable/blood/drip,
+/turf/unsimulated/floor/ayy,
+/area/ruin)
+"r" = (
+/turf/unsimulated/wall/ayy,
+/area/ruin)
+"s" = (
+/obj/item/weapon/paper/ruin/grey_lab_log,
+/turf/unsimulated/floor/ayy,
+/area/ruin)
+"x" = (
+/obj/machinery/optable,
+/obj/effect/decal/remains/human,
+/obj/effect/decal/cleanable/blood,
+/turf/unsimulated/floor/lab_sterile,
+/area/ruin)
+"y" = (
+/obj/structure/table/reinforced,
+/obj/item/tool/scalpel,
+/obj/item/tool/circular_saw,
+/turf/unsimulated/floor/lab_sterile,
+/area/ruin)
+"B" = (
+/turf/unsimulated/floor/ayy/maint,
+/area/ruin)
+"F" = (
+/mob/living/simple_animal/hostile/necro/zombie{
+	name = "specimen 3"
+	},
+/turf/unsimulated/floor/ayy/maint,
+/area/ruin)
+"H" = (
+/obj/structure/acid_puddle,
+/turf/template_noop,
+/area/template_noop)
+"J" = (
+/obj/structure/cage,
+/obj/effect/decal/remains/xeno,
+/turf/unsimulated/floor/ayy,
+/area/ruin)
+"M" = (
+/obj/structure/closet/crate/ayy2,
+/obj/abstract/loot_spawner/exotic,
+/obj/abstract/map/spawner/ruin/common/grey_field_lab,
+/turf/unsimulated/floor/ayy,
+/area/ruin)
+"O" = (
+/obj/structure/cage/random_mob,
+/turf/unsimulated/floor/ayy,
+/area/ruin)
+"P" = (
+/obj/effect/decal/cleanable/blood/drip,
+/turf/unsimulated/floor/ayy/maint,
+/area/ruin)
+"Q" = (
+/mob/living/simple_animal/hostile/necro/zombie/greysoldier{
+	name = "Soldier Qwex"
+	},
+/turf/unsimulated/floor/ayy/maint,
+/area/ruin)
+"S" = (
+/obj/structure/cage,
+/obj/effect/landmark/corpse/grey/researcher,
+/turf/unsimulated/floor/ayy,
+/area/ruin)
+"T" = (
+/obj/structure/table/reinforced,
+/obj/abstract/loot_spawner/medical,
+/obj/item/weapon/reagent_containers/blood/empty,
+/turf/unsimulated/floor/lab_sterile,
+/area/ruin)
+"W" = (
+/turf/unsimulated/floor/lab_sterile,
+/area/ruin)
+"X" = (
+/turf/unsimulated/floor/ayy,
+/area/ruin)
+"Y" = (
+/obj/machinery/door/mineral/silver,
+/turf/unsimulated/floor/ayy/maint,
+/area/ruin)
+"Z" = (
+/obj/structure/closet/crate/ayy,
+/obj/abstract/loot_spawner/module,
+/turf/unsimulated/floor/ayy,
+/area/ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+r
+r
+r
+r
+r
+r
+r
+r
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+H
+r
+O
+X
+J
+r
+B
+B
+r
+a
+a
+a
+H
+"}
+(4,1,1) = {"
+a
+r
+s
+X
+q
+Y
+P
+Q
+r
+a
+a
+a
+a
+"}
+(5,1,1) = {"
+a
+r
+S
+X
+o
+r
+B
+B
+r
+e
+e
+e
+a
+"}
+(6,1,1) = {"
+a
+r
+r
+r
+r
+r
+B
+P
+r
+e
+e
+e
+a
+"}
+(7,1,1) = {"
+a
+r
+W
+i
+y
+r
+f
+B
+r
+e
+l
+e
+a
+"}
+(8,1,1) = {"
+a
+r
+W
+x
+W
+Y
+P
+B
+Y
+e
+e
+e
+a
+"}
+(9,1,1) = {"
+a
+r
+W
+W
+T
+r
+B
+B
+r
+e
+e
+e
+a
+"}
+(10,1,1) = {"
+a
+r
+r
+r
+r
+r
+B
+F
+r
+e
+e
+e
+a
+"}
+(11,1,1) = {"
+H
+r
+M
+X
+Z
+r
+B
+B
+r
+e
+e
+e
+a
+"}
+(12,1,1) = {"
+a
+r
+X
+X
+X
+Y
+B
+c
+r
+a
+a
+a
+a
+"}
+(13,1,1) = {"
+a
+r
+g
+X
+d
+r
+B
+B
+r
+a
+a
+a
+H
+"}
+(14,1,1) = {"
+a
+r
+r
+r
+r
+r
+r
+r
+r
+a
+a
+a
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
