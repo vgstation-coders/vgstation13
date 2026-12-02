@@ -94,7 +94,31 @@
 		if(other.parent_z == vz.parent_z && vz.x_min <= other.x_max && other.x_min <= vz.x_max && vz.y_min <= other.y_max && other.y_min <= vz.y_max)
 			fail("[label]: parking vLevel overlaps [other.name]")
 
-	// The whole hull inside it, far enough from the edges that crew stepping outside don't drift away
+	// Docked at its start port if it has one, otherwise at a parking port it can fly back to
+	if(!S.linked_port)
+		fail("[label]: [S.name] has no docking port")
+		return
+	if(!ME.parking_port)
+		fail("[label]: [S.name] has no parking port")
+		return
+	if(ME.start_port_type)
+		if(!ME.start_port || S.current_port != ME.start_port)
+			fail("[label]: [S.name] isn't docked at its start port ([ME.start_port_type])")
+			return
+		if(!(ME.start_port in S.docking_ports))
+			fail("[label]: the start port isn't one of [S.name]'s destinations")
+		if(!S.move_to_dock(ME.parking_port, ignore_innacuracy = TRUE) || S.current_port != ME.parking_port)
+			fail("[label]: [S.name] couldn't move from its start port to its parking port")
+			return
+	else if(S.current_port != ME.parking_port)
+		fail("[label]: [S.name] isn't docked at its parking port")
+		return
+	if(!(ME.parking_port in S.docking_ports))
+		fail("[label]: the parking port isn't one of [S.name]'s destinations")
+	if(ME.parking_port.get_virtual_z() != vz)
+		fail("[label]: the parking port isn't in the parking vLevel")
+
+	// Parked there, the whole hull is inside it, far enough from the edges that crew stepping outside don't drift away
 	var/turf_count = 0
 	var/min_edge = world.maxx
 	for(var/turf/T in S.shuttle_contents())
@@ -110,18 +134,6 @@
 		fail("[label]: [S.name] has turfs outside its parking vLevel")
 	else if(min_edge <= TRANSITIONEDGE)
 		fail("[label]: [S.name] is [min_edge] tiles from its parking vLevel's edge, within TRANSITIONEDGE ([TRANSITIONEDGE])")
-
-	// Docked at a parking port it can fly back to
-	if(!S.linked_port)
-		fail("[label]: [S.name] has no docking port")
-		return
-	if(!ME.parking_port || S.current_port != ME.parking_port)
-		fail("[label]: [S.name] isn't docked at its parking port")
-		return
-	if(!(ME.parking_port in S.docking_ports))
-		fail("[label]: the parking port isn't one of [S.name]'s destinations")
-	if(ME.parking_port.get_virtual_z() != vz)
-		fail("[label]: the parking port isn't in the parking vLevel")
 
 	// A round trip through transit keeps the whole ship
 	if(S.use_transit != NO_TRANSIT)
@@ -144,3 +156,127 @@
 		fail("[label]: loaded a second [S.name]")
 	if(map.vLevels.len != vlevel_count)
 		fail("[label]: a refused load left a vLevel behind")
+
+	// Back where it started, for the tests that run after this one
+	if(ME.start_port && (!S.move_to_dock(ME.start_port, ignore_innacuracy = TRUE) || S.current_port != ME.start_port))
+		fail("[label]: [S.name] couldn't move back to its start port")
+
+// A supply shuttle with an order_area, like the Odyssey's Cargo Freighter and its warehouse. The warehouse must be sealed
+// off from every other vLevel, approved orders must be delivered there, and crew must be able to ride along unharmed.
+/datum/unit_test/shuttles/supply_warehouse/start()
+	var/datum/shuttle/supply/S = cargo_shuttle
+	if(!S?.order_area)
+		return // This map's supply shuttle delivers to its own hold
+
+	var/area/order_area = S.order_area
+	var/turf/order_turf = locate() in order_area
+	if(!order_turf)
+		fail("[order_area.type] has no turfs")
+		return
+	var/datum/virtual_z/vz = order_turf.get_virtual_z()
+	if(!vz)
+		fail("[order_area.type] isn't in a vLevel")
+		return
+	if(!S.dock_centcom || S.dock_centcom.get_virtual_z() != vz)
+		fail("[S.name]'s Central Command dock isn't in the same vLevel as its order area")
+
+	// Nothing else gets there: no edge transit, no space transit or random teleports, no dynamic docking, no teleporting
+	if(!vz.movementJammed)
+		fail("[vz.name] isn't movement jammed")
+	for(var/channel in accessable_v_levels)
+		var/list/channel_levels = accessable_v_levels[channel]
+		if(channel_levels && ("[vz.id]" in channel_levels))
+			fail("[vz.name] can be reached by edge transit on the [channel] channel")
+	if(vz.level_type == VZ_SPACE || vz.level_type == VZ_PARKING)
+		fail("[vz.name] is open space, where shuttles can dock and drifting crew can land")
+	if(!(vz in map.systemVLevels))
+		fail("[vz.name] isn't a hidden system vLevel")
+	for(var/turf/T in block_borders(locate(vz.x_min, vz.y_min, vz.z()), locate(vz.x_max, vz.y_max, vz.z())))
+		if(!T.density)
+			fail("[vz.name] has an open edge at [T.x],[T.y]")
+			break
+	var/list/area/checked_areas = list()
+	for(var/turf/T in vz.get_turfs())
+		var/area/A = get_area(T)
+		if(!A || (A in checked_areas) || istype(A, /area/shuttle))
+			continue
+		checked_areas += A
+		if(!(A.flags & NO_TELEPORT) || !(A.flags & NO_PORTALS) || A.jammed != SUPER_JAMMED)
+			fail("[A.type] in [vz.name] allows teleports or portals")
+
+	// The shuttle flies there and back
+	var/obj/docking_port/destination/start_port = S.current_port
+	if(!S.go_to_centcom() || S.current_port != S.dock_centcom)
+		fail("[S.name] couldn't fly to [S.dock_centcom ? S.dock_centcom.areaname : "its Central Command dock"]")
+	else if(start_port && (!S.move_to_dock(start_port, ignore_innacuracy = TRUE) || S.current_port != start_port))
+		fail("[S.name] couldn't fly back from its Central Command dock")
+
+	// Approving an order delivers it to the order area at once
+	var/datum/supply_packs/pack
+	for(var/pack_name in SSsupply_shuttle.supply_packs)
+		var/datum/supply_packs/P = SSsupply_shuttle.supply_packs[pack_name]
+		if(!P.contraband && !P.hidden)
+			pack = P
+			break
+	var/datum/money_account/cargo_acct = department_accounts["Cargo"]
+	if(!pack || !cargo_acct)
+		fail("no supply pack or Cargo account to test orders with")
+	else
+		var/list/before = list()
+		for(var/atom/movable/AM in order_area)
+			before += AM
+		var/datum/supply_order/O = new
+		O.ordernum = ++SSsupply_shuttle.ordernum
+		O.object = pack
+		O.orderedby = "unit test"
+		SSsupply_shuttle.requestlist += O
+		var/old_requisition = SSsupply_shuttle.requisition
+		SSsupply_shuttle.requisition = 1
+		cargo_acct.money += pack.cost
+		SSsupply_shuttle.confirm_order(O, null, SSsupply_shuttle.requestlist.len)
+		SSsupply_shuttle.requisition = old_requisition
+		var/list/delivered = list()
+		for(var/atom/movable/AM in order_area)
+			if(!(AM in before))
+				delivered += AM
+		if(O in SSsupply_shuttle.shoppinglist)
+			fail("an approved order wasn't delivered")
+			SSsupply_shuttle.shoppinglist -= O
+		else if(!delivered.len)
+			fail("an approved order didn't appear in [order_area.type]")
+		for(var/atom/movable/AM in delivered)
+			qdel(AM)
+
+	// Crew can ride along, and selling the hold leaves them, and anything they're in, alone
+	var/turf/hold_turf
+	for(var/turf/T in S.trade_contents())
+		if(!T.density && !(locate(/obj/structure) in T) && !(locate(/obj/machinery) in T))
+			hold_turf = T
+			break
+	if(!hold_turf)
+		fail("[S.name] has no free turf in its hold")
+		return
+	var/mob/living/carbon/human/rider = new(hold_turf)
+	rider.mind = new /datum/mind("unit test rider")
+	var/obj/structure/closet/crate/crate = new(hold_turf)
+	var/mob/living/carbon/human/stowaway = new(crate)
+	stowaway.mind = new /datum/mind("unit test stowaway")
+
+	var/old_moving = SSsupply_shuttle.moving
+	SSsupply_shuttle.moving = 0
+	if(!SSsupply_shuttle.can_move() && !SSsupply_shuttle.cant_move_reason)
+		fail("[S.name] won't move with crew aboard")
+	S.carries_passengers = FALSE
+	if(SSsupply_shuttle.can_move())
+		fail("a supply shuttle without carries_passengers moves with crew aboard")
+	S.carries_passengers = TRUE
+	SSsupply_shuttle.moving = old_moving
+
+	SSsupply_shuttle.sell()
+	if(QDELETED(rider) || rider.loc != hold_turf)
+		fail("selling the hold took a rider")
+	if(QDELETED(crate) || QDELETED(stowaway) || stowaway.loc != crate)
+		fail("selling the hold took a crate with someone inside")
+	qdel(stowaway)
+	qdel(crate)
+	qdel(rider)

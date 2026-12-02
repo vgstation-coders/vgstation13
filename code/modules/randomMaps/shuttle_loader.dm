@@ -6,7 +6,8 @@ A map lists /datum/map_element/shuttle subtypes in /datum/map/load_shuttles. Dur
    port in front of the shuttle's docking port, unless the DMM already maps one there.
 2. The shuttle datum's initialize(), from setup_shuttles(): docks the shuttle to that port.
 3. finalize(), at the end of setup_shuttles(): adds the parking port to the shuttle's destinations and
-   gives the shuttle a transit vLevel, unless it uses NO_TRANSIT.
+   gives the shuttle a transit vLevel, unless it uses NO_TRANSIT. If start_port_type is set, it then moves
+   the shuttle to that port, so it starts the round docked somewhere on the map.
 
 load_shuttle() runs all of that at once, for loading a shuttle mid-round.
 
@@ -38,11 +39,18 @@ var/global/list/datum/map_element/shuttle/loaded_shuttle_elements = list()
 	var/parking_width = 0
 	var/parking_height = 0
 
+	// Optional destination port type already on the map, like a berth at a station. finalize() adds it to the shuttle's
+	// destinations and moves the shuttle there, so it starts the round docked at it instead of in its parking vLevel.
+	var/start_port_type = null
+
 	// Set by spawn_shuttle()
 	var/datum/shuttle/shuttle
 	var/datum/virtual_z/parking_vz
 	var/obj/docking_port/destination/parking_port
 	var/created_parking_port = FALSE // FALSE if the DMM had its own destination port in front of the shuttle
+
+	// Set by finalize() when the shuttle moved to its start_port_type
+	var/obj/docking_port/destination/start_port
 
 // Returns the existing shuttle datum of exactly this type. Subtypes don't count, so /datum/shuttle/escape doesn't return an escape pod.
 /proc/find_shuttle_datum(shuttle_path)
@@ -137,6 +145,25 @@ var/global/list/datum/map_element/shuttle/loaded_shuttle_elements = list()
 		var/obj/docking_port/destination/transit/transit = generate_transit_area(shuttle)
 		if(transit)
 			shuttle.set_transit_dock(transit)
+
+	if(start_port_type)
+		move_to_start_port()
+
+// Moves the shuttle from its parking port to the first free port of start_port_type
+/datum/map_element/shuttle/proc/move_to_start_port()
+	var/obj/docking_port/destination/D
+	for(var/obj/docking_port/destination/candidate in all_docking_ports)
+		if(istype(candidate, start_port_type) && !candidate.docked_with)
+			D = candidate
+			break
+	if(!D)
+		warning("[type]: no free [start_port_type] on the map, so [shuttle.name] stays in its parking vLevel")
+		return
+	shuttle.add_dock(D)
+	if(!shuttle.move_to_dock(D, ignore_innacuracy = TRUE) || shuttle.current_port != D)
+		warning("[type]: [shuttle.name] couldn't move to [D.areaname], so it stays in its parking vLevel")
+		return
+	start_port = D
 
 // Map init: loads every entry in map.load_shuttles. setup_shuttles() initializes and finalizes them.
 /proc/load_map_shuttles()

@@ -1,0 +1,264 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"c" = (
+/obj/machinery/light{
+	dir = 1
+	},
+/turf/simulated/floor/shuttle,
+/area/shuttle/supply)
+"e" = (
+/turf/simulated/floor/shuttle,
+/area/shuttle/supply)
+"f" = (
+/obj/structure/shuttle/window{
+	icon_state = "9"
+	},
+/obj/structure/grille,
+/turf/simulated/floor/shuttle/plating,
+/area/shuttle/supply)
+"g" = (
+/obj/structure/shuttle/diag_wall/smooth{
+	dir = 8
+	},
+/turf/space,
+/area/shuttle/supply)
+"h" = (
+/obj/machinery/light,
+/turf/simulated/floor/shuttle,
+/area/shuttle/supply)
+"j" = (
+/obj/machinery/conveyor{
+	id_tag = "QMLoad"
+	},
+/obj/machinery/door/poddoor{
+	id_tag = "QMLoaddoor";
+	name = "Supply Shuttle Loading Door"
+	},
+/turf/simulated/floor/shuttle/plating,
+/area/shuttle/supply)
+"l" = (
+/obj/machinery/conveyor{
+	id_tag = "QMLoad2"
+	},
+/obj/machinery/door/poddoor{
+	id_tag = "QMLoaddoor2";
+	name = "Supply Shuttle Loading Door"
+	},
+/turf/simulated/floor/shuttle/plating,
+/area/shuttle/supply)
+"n" = (
+/obj/structure/shuttle/engine/heater{
+	dir = 4
+	},
+/obj/structure/window/reinforced/plasma{
+	dir = 8
+	},
+/turf/simulated/floor/shuttle/plating,
+/area/shuttle/supply)
+"o" = (
+/obj/structure/shuttle/engine/propulsion{
+	dir = 4
+	},
+/turf/space,
+/area/shuttle/supply)
+"q" = (
+/obj/structure/shuttle/diag_wall/smooth{
+	dir = 1
+	},
+/turf/space,
+/area/shuttle/supply)
+"r" = (
+/obj/structure/shuttle/window{
+	icon_state = "15"
+	},
+/obj/structure/grille,
+/turf/simulated/floor/shuttle/plating,
+/area/shuttle/supply)
+"t" = (
+/obj/structure/shuttle/diag_wall/smooth,
+/turf/space,
+/area/shuttle/supply)
+"u" = (
+/obj/structure/shuttle/diag_wall/smooth{
+	dir = 4
+	},
+/turf/space,
+/area/shuttle/supply)
+"w" = (
+/obj/structure/shuttle/window{
+	icon_state = "16"
+	},
+/obj/structure/grille,
+/turf/simulated/floor/shuttle/plating,
+/area/shuttle/supply)
+"A" = (
+/obj/machinery/door/unpowered/shuttle,
+/obj/docking_port/shuttle{
+	dir = 2
+	},
+/turf/simulated/floor/shuttle,
+/area/shuttle/supply)
+"B" = (
+/obj/structure/shuttle/window{
+	icon_state = "17"
+	},
+/obj/structure/grille,
+/turf/simulated/floor/shuttle/plating,
+/area/shuttle/supply)
+"G" = (
+/obj/structure/shuttle/diag_wall/smooth,
+/turf/simulated/floor/shuttle,
+/area/shuttle/supply)
+"K" = (
+/turf/simulated/wall/shuttle,
+/area/shuttle/supply)
+"Q" = (
+/obj/structure/shuttle/window{
+	icon_state = "8"
+	},
+/obj/structure/grille,
+/turf/simulated/floor/shuttle/plating,
+/area/shuttle/supply)
+"S" = (
+/obj/machinery/door/unpowered/shuttle,
+/turf/simulated/floor/shuttle,
+/area/shuttle/supply)
+"V" = (
+/obj/machinery/door_control{
+	id_tag = "QMLoaddoor";
+	name = "Loading Doors";
+	pixel_x = -8;
+	pixel_y = -24
+	},
+/obj/machinery/door_control{
+	id_tag = "QMLoaddoor2";
+	name = "Loading Doors";
+	pixel_x = 8;
+	pixel_y = -24
+	},
+/turf/simulated/floor/shuttle,
+/area/shuttle/supply)
+"W" = (
+/obj/structure/shuttle/diag_wall/smooth{
+	dir = 8
+	},
+/turf/simulated/floor/shuttle,
+/area/shuttle/supply)
+"Z" = (
+/obj/structure/shuttle/window{
+	icon_state = "14"
+	},
+/obj/structure/grille,
+/turf/simulated/floor/shuttle/plating,
+/area/shuttle/supply)
+
+(1,1,1) = {"
+g
+K
+w
+Q
+r
+K
+t
+"}
+(2,1,1) = {"
+K
+e
+e
+e
+e
+e
+K
+"}
+(3,1,1) = {"
+K
+e
+e
+e
+e
+h
+K
+"}
+(4,1,1) = {"
+K
+c
+e
+e
+e
+e
+j
+"}
+(5,1,1) = {"
+Z
+e
+e
+e
+e
+e
+A
+"}
+(6,1,1) = {"
+f
+e
+e
+e
+e
+V
+K
+"}
+(7,1,1) = {"
+B
+e
+e
+e
+e
+e
+S
+"}
+(8,1,1) = {"
+K
+c
+e
+e
+e
+e
+l
+"}
+(9,1,1) = {"
+K
+e
+e
+e
+e
+h
+K
+"}
+(10,1,1) = {"
+K
+G
+e
+e
+e
+W
+K
+"}
+(11,1,1) = {"
+q
+K
+n
+n
+n
+K
+u
+"}
+(12,1,1) = {"
+a
+o
+o
+o
+o
+o
+a
+"}

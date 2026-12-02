@@ -222,10 +222,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return 0
 	if(bluespace_jump_state == JUMP_COUNTDOWN)
 		if(!istype(D, /obj/docking_port/destination/odyssey/outpost))
+			var/home_name = outpost_dock ? outpost_dock.areaname : "the home port"
 			if(broadcast)
-				broadcast.announce("Bluespace jump is charging. Only the NT Outpost is available as a destination.")
+				broadcast.announce("Bluespace jump is charging. Only [home_name] is available as a destination.")
 			else if(user)
-				to_chat(user, "<span class='warning'>Bluespace jump is charging. Only the NT Outpost is available as a destination.</span>")
+				to_chat(user, "<span class='warning'>Bluespace jump is charging. Only [home_name] is available as a destination.</span>")
 			return 0
 	return ..()
 
@@ -304,7 +305,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	..()
 	if(istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 		for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in control_consoles)
-			C.announce("Docked with the [map.nameLong]. Auto-return to the NT Outpost in 60 seconds.")
+			C.announce("Docked with the [map.nameLong]. Auto-return to [odyssey_shuttle?.outpost_dock ? odyssey_shuttle.outpost_dock.areaname : "the home port"] in 60 seconds.")
 		auto_return_timer = world.time + 60 SECONDS
 		spawn(60 SECONDS)
 			if(auto_return_timer && world.time >= auto_return_timer && istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer) && outpost_dock)

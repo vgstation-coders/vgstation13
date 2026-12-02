@@ -28,7 +28,10 @@
 	load_custom_fixedvaults = list(
 		/datum/map_element/fixedvault/derelict,
 		/datum/map_element/fixedvault/dj_sat,
-		/datum/map_element/fixedvault/vox_parking
+		/datum/map_element/fixedvault/vox_parking/theseus
+	)
+	load_shuttles = list(
+		/datum/map_element/shuttle/supply_classic,
 	)
 	enabled_jobs = list(/datum/job/trader)
 	disabled_jobs = list(
@@ -125,6 +128,17 @@
 	if(required_state && !(get_ship_state() & required_state))
 		return 0
 	return 1
+
+// The classic supply shuttle, loaded into the CentCom loading bay. The Odyssey retired it for the Cargo Freighter (see odyssey/reef.dm).
+/datum/map_element/shuttle/supply_classic
+	name = "supply shuttle"
+	file_path = "maps/theseus/supply.dmm"
+	shuttle_datum_path = /datum/shuttle/supply
+	start_port_type = /obj/docking_port/destination/supply/centcom
+
+// The Vox parking station without the trade shuttle, which Theseus maps aboard itself. The Odyssey's copy has the shuttle docked.
+/datum/map_element/fixedvault/vox_parking/theseus
+	file_path = "maps/theseus/vox_parking.dmm"
 
 /datum/zLevel/dynamic/odyssey
 	name = "theseus"

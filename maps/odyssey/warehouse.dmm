@@ -1,0 +1,591 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/unsimulated/wall,
+/area/supply_warehouse)
+"b" = (
+/turf/unsimulated/wall,
+/area/supply_warehouse/hangar)
+"c" = (
+/obj/effect/decal/warning_stripes{
+	icon_state = "bot"
+	},
+/turf/unsimulated/floor{
+	icon_state = "dark"
+	},
+/area/supply_warehouse/dispatch)
+"d" = (
+/turf/unsimulated/floor{
+	icon_state = "dark"
+	},
+/area/supply_warehouse)
+"e" = (
+/turf/unsimulated/floor{
+	icon_state = "plating";
+	name = "plating"
+	},
+/area/supply_warehouse/hangar)
+"f" = (
+/obj/machinery/door/airlock/external{
+	name = "Warehouse Berth"
+	},
+/turf/unsimulated/floor{
+	icon_state = "plating";
+	name = "plating"
+	},
+/area/supply_warehouse)
+"g" = (
+/obj/effect/decal/warning_stripes{
+	dir = 1;
+	icon_state = "loading_area"
+	},
+/turf/unsimulated/floor{
+	icon_state = "dark"
+	},
+/area/supply_warehouse)
+"h" = (
+/obj/structure/plasticflaps/mining,
+/obj/docking_port/destination/supply/warehouse,
+/turf/unsimulated/floor{
+	icon_state = "plating";
+	name = "plating"
+	},
+/area/supply_warehouse)
+"i" = (
+/obj/structure/plasticflaps/mining,
+/turf/unsimulated/floor{
+	icon_state = "plating";
+	name = "plating"
+	},
+/area/supply_warehouse)
+"j" = (
+/turf/unsimulated/wall/fakeglass,
+/area/supply_warehouse)
+"k" = (
+/turf/unsimulated/wall,
+/area/supply_warehouse/office)
+"l" = (
+/obj/structure/filingcabinet,
+/turf/unsimulated/floor{
+	icon_state = "wood"
+	},
+/area/supply_warehouse/office)
+"m" = (
+/turf/unsimulated/floor{
+	icon_state = "wood"
+	},
+/area/supply_warehouse/office)
+"n" = (
+/obj/machinery/door/airlock/glass{
+	name = "Warehouse Office"
+	},
+/turf/unsimulated/floor{
+	icon_state = "wood"
+	},
+/area/supply_warehouse/office)
+"o" = (
+/obj/structure/bed/chair/office/dark{
+	dir = 4
+	},
+/turf/unsimulated/floor{
+	icon_state = "wood"
+	},
+/area/supply_warehouse/office)
+"p" = (
+/obj/structure/rack,
+/obj/item/device/destTagger,
+/obj/item/stack/package_wrap,
+/turf/unsimulated/floor{
+	icon_state = "wood"
+	},
+/area/supply_warehouse/office)
+"q" = (
+/obj/structure/table,
+/obj/item/weapon/paper_bin{
+	pixel_x = -3;
+	pixel_y = 7
+	},
+/obj/item/weapon/pen{
+	pixel_x = 2;
+	pixel_y = 6
+	},
+/turf/unsimulated/floor{
+	icon_state = "wood"
+	},
+/area/supply_warehouse/office)
+"r" = (
+/obj/machinery/computer/supplycomp{
+	dir = 8
+	},
+/turf/unsimulated/floor{
+	icon_state = "wood"
+	},
+/area/supply_warehouse/office)
+
+(1,1,1) = {"
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+a
+d
+d
+c
+c
+c
+c
+c
+a
+"}
+(3,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+a
+d
+d
+c
+c
+c
+c
+c
+a
+"}
+(4,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+a
+d
+d
+c
+c
+c
+c
+c
+a
+"}
+(5,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+f
+d
+d
+c
+c
+c
+c
+c
+a
+"}
+(6,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+h
+g
+d
+c
+c
+c
+c
+c
+a
+"}
+(7,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+i
+g
+d
+c
+c
+c
+c
+c
+a
+"}
+(8,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+f
+d
+d
+c
+c
+c
+c
+c
+a
+"}
+(9,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+a
+d
+d
+c
+c
+c
+c
+c
+a
+"}
+(10,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+a
+d
+d
+c
+c
+c
+c
+c
+a
+"}
+(11,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+j
+d
+d
+c
+c
+c
+c
+c
+a
+"}
+(12,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+j
+d
+d
+c
+c
+c
+c
+c
+a
+"}
+(13,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+j
+d
+d
+k
+k
+k
+k
+k
+a
+"}
+(14,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+j
+d
+d
+k
+m
+m
+m
+l
+a
+"}
+(15,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+a
+d
+d
+n
+m
+m
+m
+m
+a
+"}
+(16,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+a
+d
+d
+k
+m
+o
+m
+m
+a
+"}
+(17,1,1) = {"
+b
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+e
+a
+d
+d
+k
+m
+r
+q
+p
+a
+"}
+(18,1,1) = {"
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
