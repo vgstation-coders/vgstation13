@@ -82,7 +82,7 @@
 
 /obj/machinery/computer/aiupload/proc/same_vlevel()
 	if(!current)
-		return FALSE
+		return TRUE // no target: let install_module/attackby report the missing selection
 	var/turf/T = get_turf(current)
 	var/datum/virtual_z/v_level = get_virtual_z()
 	if(!(T.v == v_level))
@@ -225,7 +225,7 @@
 
 /obj/machinery/computer/borgupload/proc/same_vlevel()
 	if(!current)
-		return FALSE
+		return TRUE // no target: let install_module/attackby report the missing selection
 	var/turf/T = get_turf(current)
 	var/datum/virtual_z/v_level = get_virtual_z()
 	if(!(T.v == v_level))
