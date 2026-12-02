@@ -313,6 +313,9 @@ var/global/ZAS_Settings/zas_settings = new
 // INTERNAL USE ONLY
 /ZAS_Settings/proc/ChangeSetting(var/user,var/id)
 	var/datum/ZAS_Setting/setting = src.settings["[id]"]
+	if(!istype(setting))
+		. = FALSE
+		CRASH("Unknown ZAS setting: [id]")
 	var/displayedValue=""
 	switch(setting.valtype)
 		if(ZAS_TYPE_NUMERIC)
@@ -336,11 +339,12 @@ var/global/ZAS_Settings/zas_settings = new
 		*/
 		else
 			error("[id] has an invalid typeval.")
-			return
+			return FALSE
 	to_chat(world, "<span class='notice'><b>[key_name(user, showantag = FALSE)] changed ZAS setting <i>[setting.name]</i> to <i>[displayedValue]</i>.</b></span>")
 	log_admin("<span class='notice'><b>[key_name(user)] changed ZAS setting <i>[setting.name]</i> to <i>[displayedValue]</i>.</b></span>")
 
 	ChangeSettingsDialog(user)
+	return TRUE
 
 /**
 * Set the value of a setting.
@@ -353,11 +357,18 @@ var/global/ZAS_Settings/zas_settings = new
 */
 /ZAS_Settings/proc/Set(var/id, var/value)
 	var/datum/ZAS_Setting/setting = src.settings["[id]"]
+	if(!istype(setting))
+		. = FALSE
+		CRASH("Unknown ZAS setting: [id]")
 	setting.value=value
+	return TRUE
 
 // INTERNAL USE ONLY
 /ZAS_Settings/proc/SetFromConfig(var/id, var/value)
 	var/datum/ZAS_Setting/setting = src.settings["[id]"]
+	if(!istype(setting))
+		. = FALSE
+		CRASH("Unknown ZAS setting in config: [id]")
 	switch(setting.valtype)
 		if(ZAS_TYPE_NUMERIC)
 			setting.value = text2num(value)
@@ -376,6 +387,7 @@ var/global/ZAS_Settings/zas_settings = new
 		if(ZAS_TYPE_STRING)
 			setting.value = input(user,"Enter text:","Settings",newvar) as message
 		*/
+	return TRUE
 
 /**
 * Get a setting.
@@ -390,8 +402,9 @@ var/global/ZAS_Settings/zas_settings = new
 	if(ispath(id))
 		id="[id]"
 	var/datum/ZAS_Setting/setting = src.settings[id]
-	if(!setting || !istype(setting))
-		world.log << "ZAS_SETTING DEBUG: [id] | [id]"
+	if(!istype(setting))
+		. = null
+		CRASH("Unknown ZAS setting: [id]")
 	return setting.value
 
 /ZAS_Settings/proc/ChangeSettingsDialog(mob/user)
