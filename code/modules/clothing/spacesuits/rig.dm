@@ -285,12 +285,14 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return
 
 	for(var/obj/item/rig_module/R in modules)
-		if(R.activated && R.active_power_usage)
-			if(!cell.use(R.active_power_usage))
-				R.say_to_wearer("Not enough power available in [src]!")
-				R.deactivate()
-				continue
-			R.do_process()
+		if(!R.activated)
+			continue
+		var/usage = R.get_power_usage()
+		if(usage && !cell.use(usage))
+			R.say_to_wearer("Not enough power available in [src]!")
+			R.deactivate()
+			continue
+		R.do_process()
 
 /obj/item/clothing/suit/space/rig/proc/check_builtin_pieces()
 	for(var/obj/item/piece in all_hardsuit_parts)

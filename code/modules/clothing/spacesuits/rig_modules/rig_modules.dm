@@ -46,6 +46,9 @@
 /obj/item/rig_module/proc/deactivate()
 	activated = FALSE
 
+/obj/item/rig_module/proc/get_power_usage()
+	return active_power_usage
+
 /obj/item/rig_module/proc/do_process()
 	return
 
@@ -119,6 +122,17 @@
 	activated = TRUE
 	say_to_wearer("Internals pressurizer online. Syphoning [gas_id] from environment to [H.internal].")
 
+/obj/item/rig_module/tank_refiller/get_power_usage()
+	if(!ishuman(rig?.wearer))
+		return 0
+	var/mob/living/carbon/human/H = rig.wearer
+	if(!H.internal)
+		return 0
+	var/obj/item/weapon/tank/T = H.internal
+	if(!T?.air_contents || T.air_contents.pressure >= target_pressure)
+		return 0
+	return active_power_usage
+
 /obj/item/rig_module/tank_refiller/do_process()
 	if(!ishuman(rig.wearer))
 		deactivate()
@@ -137,6 +151,9 @@
 		deactivate()
 		return
 	var/obj/item/weapon/tank/T = H.internal
+	if(!T?.air_contents)
+		deactivate()
+		return
 	var/datum/gas_mixture/internals = T.air_contents
 	if(internals.pressure >= target_pressure)
 		return
