@@ -137,9 +137,7 @@
 	else
 		sensor_type = input("Please select sensor type.", "Sensor Integration", null) as null|anything in module.sensor_augs
 	if(sensor_type)
-		if(sensor_mode != 0)
-			for(var/datum/visioneffect/V in huds)
-				remove_hud(V)
+		unequip_sight()
 		switch(sensor_type)
 			if("Security")
 				sensor_mode = SEC_HUD
