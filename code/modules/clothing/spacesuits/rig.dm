@@ -139,7 +139,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	allowed = list(/obj/item/device/flashlight,/obj/item/weapon/tank,/obj/item/weapon/storage/bag/ore,/obj/item/device/t_scanner,/obj/item/weapon/pickaxe, /obj/item/device/rcd, /obj/item/tool/wrench/socket)
 	max_heat_protection_temperature = SPACE_SUIT_MAX_HEAT_PROTECTION_TEMPERATURE
 	pressure_resistance = 200 * ONE_ATMOSPHERE
-	actions_types = list(/datum/action/item_action/toggle_rig_suit)
+	actions_types = list(/datum/action/item_action/toggle_rig_suit, /datum/action/item_action/toggle_rig_modules)
 
 	var/activated = FALSE
 	var/list/modules = list()
@@ -340,7 +340,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		if(!has_cell_charge()) //No power to run the modules.
 			return
 		for(var/obj/item/rig_module/module in modules)
-			if(!module.activated) //Skip what is already activated.
+			if(!module.activated && !module.manual_disabled) //Skip what is already active or was switched off by the wearer.
 				module.activate()
 		activated = TRUE
 
@@ -452,3 +452,61 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		warn_parts_unpowered(wearer)
 		return
 	toggle_piece(HARDSUIT_GLOVES,wearer)
+
+/obj/item/clothing/suit/space/rig/proc/toggle_module_menu(mob/user)
+	if(!user || user.incapacitated() || user != wearer || !user.is_wearing_item(src, slot_wear_suit))
+		to_chat(user, "<span class='warning'>You must be wearing \the [src].</span>")
+		return
+	if(!activated)
+		to_chat(user, "<span class='warning'>Activate \the [src] first.</span>")
+		return
+	var/list/choices = list()
+	for(var/obj/item/rig_module/M in modules)
+		if(QDELETED(M))
+			continue
+		var/image/module_icon
+		if(M.radial_icon_state)
+			module_icon = image(icon = M.radial_icon, icon_state = "[M.radial_icon_state]_[M.activated ? "on" : "off"]")
+		else
+			module_icon = image(icon = M.icon, icon_state = M.icon_state)
+			if(M.activated)
+				module_icon.color = "#9fff9f"
+		var/status
+		if(!M.toggleable)
+			status = "passive"
+		else if(M.activated)
+			status = "active"
+		else if(M.manual_disabled)
+			status = "disabled"
+		else
+			status = "inactive"
+		var/power = M.active_power_usage ? " ([M.active_power_usage] W)" : ""
+		if(M.toggleable)
+			choices += list(list(M, module_icon, "[M.name] - [status][power]"))
+		else //Locked entries need a name override, which becomes their return value; clicks are blocked anyway
+			choices += list(list(M, module_icon, "[M.name] - [status][power]", M.name, TRUE))
+	if(!choices.len)
+		to_chat(user, "<span class='warning'>\The [src] has no modules installed.</span>")
+		return
+	var/obj/item/rig_module/chosen = show_radial_menu(user, user, choices, close_other_menus = TRUE)
+	if(!chosen || user.incapacitated() || user != wearer || !activated || !(chosen in modules))
+		return
+	toggle_module(chosen, user)
+
+/obj/item/clothing/suit/space/rig/proc/toggle_module(var/obj/item/rig_module/M, mob/user)
+	if(!M || !(M in modules) || user.incapacitated() || user != wearer || !activated || !M.toggleable)
+		return
+	if(M.activated)
+		M.deactivate()
+		if(!M.activated)
+			M.manual_disabled = TRUE
+	else
+		if(!has_cell_charge())
+			warn_parts_unpowered(user)
+			return
+		if(!M.check_activate())
+			to_chat(user, "<span class='warning'>\The [M] cannot be activated.</span>")
+			return
+		M.activate()
+		if(M.activated)
+			M.manual_disabled = FALSE

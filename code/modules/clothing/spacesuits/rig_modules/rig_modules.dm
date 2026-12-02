@@ -9,6 +9,10 @@
 	var/obj/item/clothing/suit/space/rig/rig
 	var/activated = FALSE
 	var/active_power_usage = 0 //Energy consumption per tick
+	var/toggleable = TRUE //FALSE for passive modules that are always running and have nothing to switch
+	var/manual_disabled = FALSE //Set when the wearer turns the module off; kept across suit reseals
+	var/radial_icon = 'icons/obj/rig_module_radial.dmi'
+	var/radial_icon_state = null //State prefix in radial_icon; _on/_off is appended
 
 /obj/item/rig_module/Destroy()
 	if(activated && rig)
@@ -69,6 +73,7 @@
 	name = "rig speed module"
 	desc = "Self-lubricating joints allow for ease of movement when walking in a rigsuit."
 	active_power_usage = 10
+	radial_icon_state = "speed"
 	var/boost_factor = RIG_SPEED_BOOST_FACTOR
 	var/previous_slowdown //The suit's slowdown from before the boost, restored on deactivation
 
@@ -91,6 +96,8 @@
 /obj/item/rig_module/health_readout
 	name = "articulated spine"
 	desc = "Lets passer-bys read your health from a distance."
+	radial_icon_state = "health"
+	toggleable = FALSE
 
 /obj/item/rig_module/health_readout/examine_addition(mob/user)
 	if(!ishuman(rig.wearer))
@@ -103,6 +110,7 @@
 /obj/item/rig_module/tank_refiller
 	name = "tank pressurizer"
 	desc = "When in atmosphere, syphons from the air to refill the tank connected to your internals."
+	radial_icon_state = "tank"
 	var/gas_id
 	var/amount = 50
 	var/target_pressure = TANK_REFILL_TARGET_PRESSURE
@@ -193,6 +201,7 @@
 	name = "plasma-proof sealing authority"
 	desc = "Brings the suit it is installed into up to plasma environment standards."
 	active_power_usage = 5
+	radial_icon_state = "plasma"
 
 /obj/item/rig_module/plasma_proof/activate()
 	if(!check_activate())
@@ -225,6 +234,7 @@
 	name = "artificial muscle tissue"
 	desc = "A flexible tissue with a number of sensors stretched between its surface and interior of the suit. When these sensors detected an impact, the artificial muscle reacts instantaneously, contracting and diffusing the damage."
 	active_power_usage = 100
+	radial_icon_state = "muscle"
 
 /obj/item/rig_module/muscle_tissue/activate()
 	if(!check_activate(TRUE))
@@ -254,6 +264,7 @@
 	name = "\improper EMP dissipation module"
 	desc = "A bewilderingly complex bundle of optic fibers and silicon photonic circuitry."
 	active_power_usage = 1
+	radial_icon_state = "emp"
 
 /obj/item/rig_module/emp_shield/emp_act(severity)
 	var/obj/item/weapon/cell/C = rig?.get_cell()
@@ -267,6 +278,7 @@
 	name = "radiation absorption device"
 	desc = "Its acronym, R.A.D., and full name both convey the application of this module. By using similar technology as radiation collectors it protects the suit wearer from incoming radiation until its collectors are full. It can be reset by using a suit storage unit's cleaning operation."
 	active_power_usage = 1
+	radial_icon_state = "rad"
 	var/event_key
 	var/initial_suit = 0
 	var/initial_helmet = 0

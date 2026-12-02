@@ -245,6 +245,18 @@
 		return TRUE
 	return FALSE
 
+/datum/action/item_action/toggle_rig_modules
+	name = "Rig modules"
+	icon_icon = 'icons/obj/module.dmi'
+	button_icon_state = "std_mod"
+
+/datum/action/item_action/toggle_rig_modules/Trigger()
+	if(IsAvailable() && owner && target && isrig(target))
+		var/obj/item/clothing/suit/space/rig/R = target
+		R.toggle_module_menu(owner)
+		return TRUE
+	return FALSE
+
 /datum/action/item_action/toggle_meson_scanner //Only used for the CE contacts, so it's named separately
 	name = "Toggle meson scanner"
 	icon_icon = 'icons/obj/clothing/glasses.dmi'
