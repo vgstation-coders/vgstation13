@@ -67,7 +67,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 
 /obj/item/clothing/head/helmet/space/rig/process() //Helmets are directly linked to the suit's power cell, they don't need it to be activated at all.
 	if(on && rig)
-		if(!rig.cell.use(1) || rig.loc != loc)
+		if(!rig.has_cell_charge() || rig.loc != loc)
 			toggle_light()
 
 /obj/item/clothing/head/helmet/space/rig/proc/toggle_light(var/mob/user)
@@ -75,7 +75,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return
 	if(rig)
 		on = !on
-		if(!rig.cell || rig.cell.charge < 1)
+		if(!rig.has_cell_charge())
 			on = FALSE
 		update_brightness()
 		if(user)
@@ -197,6 +197,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 /obj/item/clothing/suit/space/rig/Destroy()
 	processing_objects -= src
 	being_destroyed = TRUE
+	// Modules can leave buffs on the wearer; turn them off while the suit and
+	// its parts still exist, instead of qdeling them while active.
+	deactivate_suit(FALSE)
 	for(var/obj/item/I in all_hardsuit_parts)
 		if(QDELETED(I))
 			continue
@@ -221,7 +224,14 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		M.examine_addition(user)
 
 /obj/item/clothing/suit/space/rig/get_cell()
+	if(QDELETED(cell))
+		cell = null
 	return cell
+
+/obj/item/clothing/suit/space/rig/proc/has_cell_charge()
+	if(QDELETED(cell))
+		cell = null
+	return cell && cell.charge > 0
 
 /obj/item/clothing/suit/space/rig/equipped(mob/living/carbon/human/user, var/slot)
 	if(slot == slot_wear_suit)
@@ -258,13 +268,17 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	check_builtin_pieces()
 
 	if(!is_fully_equipped())
-		deactivate_suit(FALSE)
-
-	if(activated)
+		if(activated)
+			deactivate_suit(FALSE)
+	else if(activated)
 		process_rig_modules()
 
 /obj/item/clothing/suit/space/rig/proc/process_rig_modules()
 	if(wearer?.timestopped)
+		return
+
+	if(!has_cell_charge())
+		deactivate_suit(FALSE)
 		return
 
 	for(var/obj/item/rig_module/R in modules)
@@ -289,7 +303,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 /obj/item/clothing/suit/space/rig/proc/toggle_suit()
 	if(!wearer?.is_wearing_item(src, slot_wear_suit))
 		return
-	if(!cell?.charge)
+	if(!has_cell_charge())
 		warn_parts_unpowered(wearer) // Carry on: deactivating still has to shut the modules down.
 	if(!activated)
 		initialize_suit()
@@ -325,7 +339,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	activated = FALSE
 
 /obj/item/clothing/suit/space/rig/proc/toggle_piece(var/piece, var/mob/living/initiator, var/deploy_mode)
-	if(!cell?.charge || !wearer || !piece)
+	if(!has_cell_charge() || !wearer || !piece)
 		return
 	if(initiator == wearer && wearer.incapacitated()) // If the initiator isn't wearing the suit it's probably something like an AI/Bus.
 		return
@@ -384,7 +398,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		to_chat(usr,"<span class='warning'>\The [src] is not being worn.</span>")
 		return
 
-	if(!cell?.charge)
+	if(!has_cell_charge())
 		warn_parts_unpowered(wearer)
 		return
 	toggle_piece(HARDSUIT_HEADGEAR,wearer)
@@ -401,7 +415,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		to_chat(usr,"<span class='warning'>\The [src] is not being worn.</span>")
 		return
 
-	if(!cell?.charge)
+	if(!has_cell_charge())
 		warn_parts_unpowered(wearer)
 		return
 	toggle_piece(HARDSUIT_BOOTS,wearer)
@@ -418,7 +432,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		to_chat(usr,"<span class='warning'>\The [src] is not being worn.</span>")
 		return
 
-	if(!cell?.charge)
+	if(!has_cell_charge())
 		warn_parts_unpowered(wearer)
 		return
 	toggle_piece(HARDSUIT_GLOVES,wearer)
