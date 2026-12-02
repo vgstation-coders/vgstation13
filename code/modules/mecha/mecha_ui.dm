@@ -422,7 +422,7 @@
 			return
 		src.occupant_message("Recalibrating coordination system.")
 		src.log_message("Recalibration of coordination system started.")
-		if(!do_after(usr, src, 100, needhand = FALSE))
+		if(!do_after(usr, src, 10 SECONDS, needhand = FALSE))
 			src.occupant_message("<span class='red'>Recalibration failed.</span>")
 			src.log_message("Recalibration of coordination system failed with 1 error.",1)
 			return

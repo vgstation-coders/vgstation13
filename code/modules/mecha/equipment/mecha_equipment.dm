@@ -2,6 +2,10 @@
 //DO NOT ADD MECHA PARTS TO THE GAME WITH THE DEFAULT "SPRITE ME" SPRITE!
 //I'm annoyed I even have to tell you this! SPRITE FIRST, then commit.
 
+// Extra deciseconds before the scheduled ready refresh, so the world.time
+// cooldown timestamp has definitely expired when is_ready() reads it.
+#define MECHA_COOLDOWN_REFRESH_GRACE 1
+
 /obj/item/mecha_parts/mecha_equipment
 	name = "mecha equipment"
 	icon = 'icons/mecha/mecha_equipment.dmi'
@@ -35,9 +39,8 @@
 	chassis.start_equipment_cooldown(src.type, delay)
 	set_ready_state(0)
 	if(delay > 0)
-		// One extra tick so the timer has definitely expired when the refresh runs;
-		// a later shot schedules its own refresh for the extended cooldown.
-		spawn(delay + 1)
+		// A later shot schedules its own refresh for the extended cooldown.
+		spawn(delay + MECHA_COOLDOWN_REFRESH_GRACE)
 			if(chassis)
 				is_ready()
 
