@@ -17,6 +17,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	allowed = list(/obj/item/device/flashlight)
 	light_power = 1.7
 	var/brightness_on = 4 //Luminosity when on. If modified, do NOT run update_brightness() directly
+	var/light_power_usage = 1 //Cell charge used per process tick while lit
 	var/color_on = null //Color when on.
 	var/on = 0 //Remember to run update_brightness() when modified, otherwise disasters happen
 	var/no_light = 0 //Disables the helmet light when set to 1. Make sure to run check_light() if this is updated
@@ -67,7 +68,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 
 /obj/item/clothing/head/helmet/space/rig/process() //Helmets are directly linked to the suit's power cell, they don't need it to be activated at all.
 	if(on && rig)
-		if(!rig.has_cell_charge() || rig.loc != loc)
+		var/obj/item/weapon/cell/C = rig.get_cell()
+		if(!C || !C.use(light_power_usage) || rig.loc != loc)
 			toggle_light()
 
 /obj/item/clothing/head/helmet/space/rig/proc/toggle_light(var/mob/user)
