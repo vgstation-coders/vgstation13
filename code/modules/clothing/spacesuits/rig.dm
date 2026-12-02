@@ -279,7 +279,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return
 
 	if(!has_cell_charge())
-		deactivate_suit(FALSE)
+		for(var/obj/item/rig_module/R in modules)
+			if(R.activated)
+				R.deactivate()
 		return
 
 	for(var/obj/item/rig_module/R in modules)
@@ -324,6 +326,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 			H.toggle_light(wearer) //Lights on
 			if(T && (wearer.wear_mask?.clothing_flags & MASKINTERNALS)) //We have a built-in tank, mask and our built-in helmet is equipped.
 				wearer.toggle_internals(wearer, T)
+		if(!has_cell_charge()) //No power to run the modules.
+			return
 		for(var/obj/item/rig_module/module in modules)
 			if(!module.activated) //Skip what is already activated.
 				module.activate()
