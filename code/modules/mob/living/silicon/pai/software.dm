@@ -604,16 +604,15 @@
 		dat += {"<h3>Medical Analysis Suite</h3><br>
 				 <h4>Host Bioscan</h4>"}
 		var/mob/living/M = loc
-		if(!istype(M, /mob/living))
-			while (!istype(M, /mob/living))
-				M = M.loc
-				if(istype(M, /turf))
-					temp = "Error: No biological host found. <br>"
-					dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=0'>Return to Records</a><br>"
-					subscreen = 0
-					return dat
-				dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=2'>Update Scan</a><br>"
-				dat += healthanalyze(M, src, TRUE)
+		while(!istype(M, /mob/living))
+			if(!M || istype(M, /turf))
+				temp = "Error: No biological host found. <br>"
+				dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=0'>Return to Records</a><br>"
+				subscreen = 0
+				return dat
+			M = M.loc
+		dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=2'>Update Scan</a><br>"
+		dat += healthanalyze(M, src, TRUE)
 		dat += "<br/><a href='byond://?src=\ref[src];software=[SOFT_MS];sub=0'>Return to Records</a><br>"
 	return dat
 
