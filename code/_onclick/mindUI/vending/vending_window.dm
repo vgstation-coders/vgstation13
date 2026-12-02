@@ -1,7 +1,7 @@
 /*
 	Diegetic vending machine interfaces.
 
-	Players who enable the "Diegetic vendors" game preference get, instead of the HTML window, a picture of the machine:
+	Unless they turn off the "Diegetic vendors" game preference, players get a picture of the machine instead of its HTML window:
 	its products on shelves behind the glass, a keypad, a coin slot, a card reader, a product bin and, once the maintenance
 	hatch is unscrewed, its wires. They do everything the HTML window does.
 
@@ -343,7 +343,7 @@
 //																  //
 ////////////////////////////////////////////////////////////////////
 
-// Opens the diegetic interface for user if this machine has one and they enabled it. Returns TRUE if it did.
+// Opens the diegetic interface for user if this machine has one and they didn't turn it off. Returns TRUE if it did.
 /obj/machinery/vending/proc/open_mind_ui(mob/user)
 	if(!mind_ui_schema || is_custom_machine || !user?.mind || !user.client)
 		return FALSE

@@ -4,7 +4,7 @@
 
 /datum/migration/sqlite/ss13_prefs/_031/up()
 	if(!hasColumn("client","diegetic_vendors"))
-		return execute("ALTER TABLE `client` ADD COLUMN diegetic_vendors INTEGER DEFAULT 0")
+		return execute("ALTER TABLE `client` ADD COLUMN diegetic_vendors INTEGER DEFAULT 1")
 	return TRUE
 
 /datum/migration/sqlite/ss13_prefs/_031/down()

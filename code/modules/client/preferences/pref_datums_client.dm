@@ -250,7 +250,7 @@
 	sql_table = "client"
 	enabled = TRUE
 
-	default_setting = FALSE
+	default_setting = TRUE
 
 /datum/preference_setting/toggle/stumble
 	name = "Stumble"
