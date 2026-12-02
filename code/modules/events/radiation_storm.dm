@@ -42,6 +42,15 @@
 			return 1
 	return 0
 
+/datum/event/radiation_storm/proc/irradiate_patches(var/irradiation)
+	for(var/obj/item/clothing/accessory/rad_patch/P in rad_patches)
+		var/turf/T = get_turf(P)
+		if(!T || T.z != map.zMainStation || is_safe_zone(T.loc, T))
+			continue
+		if(P.registered_on) //Worn patches already receive the wearer's dose through /event/irradiate.
+			continue
+		P.receive_pulse(irradiation)
+
 /datum/event/radiation_storm/start()
 	spawn()
 		if(syndiestorm)
@@ -110,6 +119,8 @@
 					else
 						randmutg(H) // Applies good mutation
 						domutcheck(H,null,MUTCHK_FORCED)
+
+			irradiate_patches(irradiationThisBurst)
 
 			sleep(25)
 
