@@ -1404,7 +1404,7 @@
 
 /atom/movable/proc/install_pai(obj/item/device/paicard/P)
 	if(!P || !istype(P))
-		return 0
+		return FALSE
 	P.forceMove(src)
 	integratedpai = P
 	verbs += /atom/movable/proc/remove_pai
@@ -1413,8 +1413,8 @@
 
 /atom/movable/proc/state_controls_pai(obj/item/device/paicard/P)			//text the pAI receives when is inserted into something. EXAMPLE: to_chat(P.pai, "Welcome to your new body")
 	if(P.pai)
-		return 1
-	return 0
+		return TRUE
+	return FALSE
 
 /atom/movable/proc/attack_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI clicks on the host, or uses the attack_self() hotkey
 	return
@@ -1451,16 +1451,16 @@
 
 /atom/movable/proc/pAImove(mob/living/user, dir)								//called when integrated pAI attempts to move
 	if(!pAImove_delayer)
-		return 0
+		return FALSE
 	if(pAImove_delayer.blocked())
 		user.last_movement=world.time
-		return 0
+		return FALSE
 	else
 		delayNextpAIMove(getpAIMovementDelay())
 		if (user.client && user.client.prefs.get_pref(/datum/preference_setting/toggle/stumble) && ((world.time - user.last_movement) > 5) && getpAIMovementDelay() < 2)
 			delayNextpAIMove(3)	//if set, delays the second step when a mob starts moving to attempt to make precise high ping movement easier
 		user.last_movement=world.time
-		return 1
+		return TRUE
 
 /atom/movable/proc/getpAIMovementDelay()
 	return pAImovement_delay
@@ -1501,7 +1501,7 @@
 		integratedpai = null
 		QDEL_NULL(pAImove_delayer)
 		return P
-	return 0
+	return FALSE
 
 /atom/movable/proc/on_pai_card_destroyed(obj/item/device/paicard/P)
 	if(integratedpai == P)
