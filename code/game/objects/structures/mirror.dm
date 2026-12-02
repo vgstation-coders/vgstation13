@@ -35,8 +35,7 @@
 	return FALSE
 
 /obj/structure/mirror/proc/vampire_check(mob/living/user, mob/living/carbon/human/target)
-	var/datum/role/vampire/V = isvampire(target)
-	if(V && !(locate(/datum/power/vampire/mature) in V.current_powers))
+	if(!casts_reflection(target))
 		to_chat(user, "<span class='notice'>You don't see anything in \the [src].</span>")
 		return FALSE
 	return TRUE
@@ -142,6 +141,7 @@
 		return
 	shattered = 1
 	icon_state = "[icon_state]_broke"
+	update_reflection()
 	playsound(src, "shatter", 70, 1)
 	desc = "Oh no, seven years of bad luck!"
 
@@ -170,6 +170,7 @@
 			stack.use(2)
 			shattered = 0
 			icon_state = "mirror"
+			update_reflection()
 			playsound(src, 'sound/items/Deconstruct.ogg', 80, 1)
 
 	else if(istype(I, /obj/item/tool/crowbar))

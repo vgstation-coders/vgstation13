@@ -11,6 +11,7 @@
 #include "human.dm"
 #include "icons.dm"
 #include "events.dm"
+#include "mirror_reflection.dm"
 #include "names.dm"
 #include "reagent_recipe_collisions.dm"
 #include "turretid.dm"
