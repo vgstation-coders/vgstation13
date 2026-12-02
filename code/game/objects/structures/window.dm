@@ -124,7 +124,8 @@ var/list/one_way_windows
 
 //Allows us to quickly check if we should break the window, can handle not having an user
 /obj/structure/window/proc/healthcheck(var/mob/M, var/sound = 1)
-
+	if(gcDestroyed)
+		return
 
 	if(health <= 0)
 		if(M) //Did someone pass a mob ? If so, perform a pressure check
