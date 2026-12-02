@@ -229,9 +229,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	return cell
 
 /obj/item/clothing/suit/space/rig/proc/has_cell_charge()
-	if(QDELETED(cell))
-		cell = null
-	return cell && cell.charge > 0
+	var/obj/item/weapon/cell/C = get_cell()
+	return C && C.charge > 0
 
 /obj/item/clothing/suit/space/rig/equipped(mob/living/carbon/human/user, var/slot)
 	if(slot == slot_wear_suit)
