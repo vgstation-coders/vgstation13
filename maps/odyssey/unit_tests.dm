@@ -127,4 +127,109 @@
 	if(pressure < WARNING_LOW_PRESSURE)
 		fail("the [where] has [round(pressure)] kPa of air")
 
+// In deep space the Odyssey takes three shuttles at once: the Cargo Freighter at its cargo bay, the Hospital Ship at its port
+// airlock and the Research Vessel at its starboard airlock. The crew transfer shuttle shares the starboard airlock, so it
+// won't fly there while a shuttle is docked at it, and no shuttle docks there while the transfer shuttle is at or flying to it.
+/datum/unit_test/odyssey_docking
+	var/list/obj/docking_port/destination/homes = list() // Shuttle = where it waits in open space
+
+/datum/unit_test/odyssey_docking/start()
+	var/datum/shuttle/ship = odyssey_shuttle
+	var/datum/shuttle/transfer = odyssey_transfer_shuttle
+	if(!ship?.parking_port || !transfer)
+		fail("the Odyssey or its transfer shuttle is missing")
+		return
+	var/obj/docking_port/shuttle/dynamic/starboard = locate(/obj/docking_port/shuttle/dynamic/odyssey_starboard) in ship.dynamic_ports
+	var/obj/docking_port/destination/transfer_dock = locate(/obj/docking_port/destination/odyssey_transfer/transfer) in transfer.docking_ports
+	if(!starboard || !transfer_dock)
+		fail("the Odyssey has no [starboard ? "transfer shuttle dock" : "starboard airlock docking port"]")
+		return
+
+	var/list/start_ports = list()
+	for(var/datum/shuttle/S in shuttles)
+		start_ports[S] = S.current_port
+
+	if(ship.current_port != ship.parking_port && !ship.move_to_dock(ship.parking_port, ignore_innacuracy = TRUE))
+		fail("[ship.name] couldn't move to its parking port")
+		return
+
+	run_checks(ship, transfer, starboard, transfer_dock)
+
+	// Put everything back
+	for(var/datum/shuttle/S in list(cargo_shuttle, hospital_shuttle, research_vessel_shuttle))
+		if(S.active_dock && homes[S])
+			S.move_to_dock(homes[S], ignore_innacuracy = TRUE)
+	if(transfer.destination_port)
+		transfer.cancel_flight()
+	var/obj/docking_port/destination/transfer_home = start_ports[transfer]
+	if(transfer.current_port == transfer_dock && transfer_home && !QDELETED(transfer_home))
+		transfer.move_to_dock(transfer_home, ignore_innacuracy = TRUE) // Before the Odyssey leaves and carries it along
+	for(var/datum/shuttle/S in start_ports)
+		var/obj/docking_port/destination/home = start_ports[S]
+		if(!home || QDELETED(home) || S.current_port == home)
+			continue
+		if(!S.move_to_dock(home, ignore_innacuracy = TRUE))
+			fail("Couldn't put [S.name] back at [home.areaname]")
+
+/datum/unit_test/odyssey_docking/proc/run_checks(datum/shuttle/ship, datum/shuttle/transfer, obj/docking_port/shuttle/dynamic/starboard, obj/docking_port/destination/transfer_dock)
+	// All three dock together
+	if(!dock(cargo_shuttle, ship, "the cargo bay"))
+		return
+	if(!length(cargo_shuttle.active_dock.pb.shuttle_whitelist))
+		fail("[cargo_shuttle.name] docked at [ship.name]'s [cargo_shuttle.active_dock.pb.name], not its cargo bay")
+	if(!dock(hospital_shuttle, ship, "the port airlock"))
+		return
+	if(hospital_shuttle.active_dock.pb == starboard)
+		fail("[hospital_shuttle.name] docked at the starboard airlock while the port airlock was free")
+	if(!dock(research_vessel_shuttle, ship, "the starboard airlock, alongside [cargo_shuttle.name]"))
+		return
+	if(research_vessel_shuttle.active_dock.pb != starboard)
+		fail("[research_vessel_shuttle.name] docked at [ship.name]'s [research_vessel_shuttle.active_dock.pb.name], not its starboard airlock")
+		return
+
+	// The transfer shuttle can't fly in on top of the Research Vessel
+	transfer.last_moved = world.time - transfer.cooldown - 1
+	transfer.travel_to(transfer_dock)
+	if(transfer.destination_port)
+		fail("[transfer.name] set off for its dock while [research_vessel_shuttle.name] was docked at the starboard airlock")
+		transfer.cancel_flight()
+	if(!research_vessel_shuttle.move_to_dock(homes[research_vessel_shuttle], ignore_innacuracy = TRUE) || research_vessel_shuttle.active_dock)
+		fail("[research_vessel_shuttle.name] couldn't undock")
+		return
+
+	// Nothing docks at the starboard airlock while the transfer shuttle is flying to it, or docked there
+	transfer.last_moved = world.time - transfer.cooldown - 1
+	transfer.travel_to(transfer_dock)
+	if(transfer.destination_port != transfer_dock)
+		fail("[transfer.name] couldn't set off for its dock once the starboard airlock was free")
+	else if(starboard.allows_shuttle(research_vessel_shuttle))
+		fail("the starboard airlock docking port takes shuttles while [transfer.name] is flying to its dock there")
+	transfer.cancel_flight()
+	if(!transfer.move_to_dock(transfer_dock, ignore_innacuracy = TRUE))
+		fail("[transfer.name] couldn't dock with [ship.name]")
+		return
+	research_vessel_shuttle.last_moved = world.time - research_vessel_shuttle.cooldown - 1
+	if(research_vessel_shuttle.request_docking(ship, null, instant = TRUE) == SDR_OK_ACCEPTED)
+		fail("[research_vessel_shuttle.name] docked at [research_vessel_shuttle.active_dock.pb.name] while [transfer.name] was at the starboard airlock")
+
+// Moves S into open space if it isn't, then docks it with the ship. Returns TRUE if it docked.
+/datum/unit_test/odyssey_docking/proc/dock(datum/shuttle/S, datum/shuttle/ship, where)
+	var/obj/docking_port/destination/home = S.current_port
+	if(!S.is_in_dockable_vlevel())
+		home = S.parking_port || generate_parking_area(S)
+		if(!home)
+			fail("[S.name]: couldn't make it a parking vLevel")
+			return FALSE
+		S.add_dock(home)
+		if(!S.move_to_dock(home, ignore_innacuracy = TRUE))
+			fail("[S.name]: couldn't move it to open space")
+			return FALSE
+	homes[S] = home
+	var/code = S.request_docking(ship, null, instant = TRUE)
+	if(code != SDR_OK_ACCEPTED || !S.active_dock)
+		fail("[S.name] couldn't dock with [ship.name] at [where]: [S.dock_request_error_message(code)]")
+		return FALSE
+	world.log << "[type]: [S.name] docked with [ship.name] at [S.active_dock.pb.name] ([S.active_dock.dock_location()])"
+	return TRUE
+
 #endif

@@ -223,7 +223,7 @@ the freighter reaches it. Approved cargo orders are delivered to its dispatch fl
 // Shuttles
 //////////////////////////////
 
-// Room in the Odyssey's parking vLevel for the Hospital Ship, the longest Reef shuttle, to dock at its port airlock
+// Room in the Odyssey's parking vLevel for the Hospital Ship, the longest Reef shuttle, to dock at either airlock
 /datum/shuttle/odyssey
 	docking_clearance = 8
 

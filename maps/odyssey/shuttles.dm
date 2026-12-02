@@ -301,6 +301,18 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	add_dock(/obj/docking_port/destination/odyssey_transfer/nt_outpost)
 	outpost_dock = locate(/obj/docking_port/destination/odyssey_transfer/nt_outpost) in docking_ports
 
+// The transfer shuttle shares the starboard airlock with the dynamic docking port there, so it won't fly to its dock while
+// another shuttle is docked at, or approaching, that port
+/datum/shuttle/odyssey_transfer/travel_to(var/obj/docking_port/D, var/obj/machinery/computer/shuttle_control/broadcast = null, var/mob/user, var/eject = FALSE)
+	if(istype(D, /obj/docking_port/destination/odyssey_transfer/transfer) && odyssey_starboard_port_in_use())
+		var/message = "Another shuttle is docked at the [map.nameLong]'s starboard airlock. Wait until it leaves."
+		if(broadcast)
+			broadcast.announce(message)
+		else if(user)
+			to_chat(user, message)
+		return 0
+	return ..()
+
 /datum/shuttle/odyssey_transfer/after_flight()
 	..()
 	if(istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
@@ -319,6 +331,34 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /obj/docking_port/destination/odyssey_transfer/nt_outpost/New()
 	..()
 	areaname = "[map.nameLong] Crew Transfer Shuttle Landing Zone"
+
+// Dynamic docking port on the starboard airlock, where the transfer shuttle docks too. It takes visiting shuttles only while
+// the transfer shuttle isn't docked at, or flying to, its dock there.
+/obj/docking_port/shuttle/dynamic/odyssey_starboard
+	name = "starboard airlock docking port"
+
+/obj/docking_port/shuttle/dynamic/odyssey_starboard/allows_shuttle(datum/shuttle/S)
+	if(!..())
+		return FALSE
+	if(S == odyssey_transfer_shuttle)
+		return FALSE // It docks here through its own port
+	return !odyssey_transfer_dock_in_use()
+
+// TRUE while the transfer shuttle is docked at, or flying to, its dock on the starboard airlock
+/proc/odyssey_transfer_dock_in_use()
+	var/datum/shuttle/T = odyssey_transfer_shuttle
+	if(!T)
+		return FALSE
+	return istype(T.current_port, /obj/docking_port/destination/odyssey_transfer/transfer) || istype(T.destination_port, /obj/docking_port/destination/odyssey_transfer/transfer)
+
+// TRUE while a shuttle is docked at, or approaching, the dynamic docking port on the starboard airlock
+/proc/odyssey_starboard_port_in_use()
+	if(!odyssey_shuttle)
+		return FALSE
+	for(var/obj/docking_port/shuttle/dynamic/odyssey_starboard/P in odyssey_shuttle.dynamic_ports)
+		if(P.reserved_by)
+			return TRUE
+	return FALSE
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer
 	icon_state = "syndishuttle"

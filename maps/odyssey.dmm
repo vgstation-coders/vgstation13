@@ -1465,6 +1465,9 @@
 /turf/simulated/floor/plating,
 /area/orbital_reef/solar_control)
 "dg" = (
+/obj/docking_port/shuttle/dynamic/odyssey_starboard{
+	dir = 2
+	},
 /obj/machinery/door/airlock/external{
 	name = "Starboard External Airlock";
 	locked = 1;

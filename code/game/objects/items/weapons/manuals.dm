@@ -2036,7 +2036,8 @@ Different sizes of fuel reservoirs exist, with the starter kit coming with a fai
 			A small crew transfer shuttle runs between the Orbital Reef and the Odyssey. It can <b>only
 			dock with the Odyssey when the ship is in deep space</b> - not in hyperspace, not docked
 			at a planet. After docking, the transfer shuttle <b>auto-returns to the Reef in 60 seconds</b>.
-			Get on or get off, but do it quickly.
+			Get on or get off, but do it quickly. It docks at the starboard airlock, which visiting shuttles
+			can also dock at, so it can't come while another shuttle is docked there.
 			</p>
 
 
