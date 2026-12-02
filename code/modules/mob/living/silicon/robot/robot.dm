@@ -1099,6 +1099,8 @@
 		unequip_sight()
 
 /mob/living/silicon/robot/proc/unequip_sight()
+	if(client)
+		client.color = initial(client.color)
 	sensor_mode = 0
 	update_sight_hud()
 
