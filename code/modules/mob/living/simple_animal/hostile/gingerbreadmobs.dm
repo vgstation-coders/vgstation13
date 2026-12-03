@@ -40,6 +40,15 @@
 
 	blooded = FALSE
 
+// The ginger family (chef, knight, broodmother, ...) runs the shared combat
+// tree. The broodmother's AttackingTarget override works through attack_target's
+// legacy bridge.
+/mob/living/simple_animal/hostile/ginger/New()
+	..()
+	stop_automated_movement = TRUE
+	wander = 0
+	use_hostile_tree(bt_basic_hostile_tree())
+
 /mob/living/simple_animal/hostile/ginger/gingerchefman
 	name = "gingerchef man"
 	desc = "Prepare to meet your baker."

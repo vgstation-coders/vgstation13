@@ -1,3 +1,13 @@
+#define GREY_GRENADIER_FIRE_DISTANCE 6
+#define GREY_GRENADIER_RELOAD_DISTANCE 9
+#define GREY_GRENADIER_RELOAD_TIME 8 SECONDS
+#define GREY_HEAVY_SHIELD_HEALTH 150
+#define GREY_SPACE_RANGED_FIRE_DISTANCE 5
+#define GREY_SPACE_RANGED_DEFENSIVE_DISTANCE 8
+#define GREY_SPACE_RANGED_DEFENSIVE_HEALTH 70
+#define GREY_LEADER_FIRE_DISTANCE 8
+#define GREY_LEADER_AGGRESSIVE_DISTANCE 2
+
 ///////////////////////////////////////////////////////////////////FERAL GREY///////////
 //Previously found in Blacksite Prism
 /mob/living/simple_animal/hostile/humanoid/grey
@@ -32,6 +42,7 @@
 /mob/living/simple_animal/hostile/humanoid/grey/New() // grayy mobs can speak quack! thanks kurfurst!
 	..()
 	languages += all_languages[LANGUAGE_GREY]
+	use_humanoid_tree()
 
 //////////////////////////////
 // GREY PRISONERS
@@ -300,31 +311,28 @@
 
 	var/microwave = 0
 
+	projectiletype = /obj/item/projectile/beam/scorchray
+	projectilesound = 'sound/weapons/ray1.ogg'
 	retreat_distance = 4
 	minimum_distance = 4
 	ranged = 1
-
-/mob/living/simple_animal/hostile/humanoid/grey/soldier/sentry/Life()
-	..()
-	if(microwave == 0)
-		projectiletype = /obj/item/projectile/beam/scorchray
-		projectilesound = 'sound/weapons/ray1.ogg'
-		icon_state = "greysentry"
-		icon_living = "greysentry"
-	if(microwave == 1)
-		projectiletype = /obj/item/projectile/energy/microwaveray
-		projectilesound = 'sound/weapons/ray2.ogg'
-		icon_state = "greysentry1"
-		icon_living = "greysentry1"
 
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/sentry/Shoot()
 	if(prob(5)) //Handles switching firing modes in combat
 		if(microwave == 0)
 			visible_message("<span class='warning'>[src] switches their disintegrator to microwave mode!</span>")
 			microwave = 1
+			projectiletype = /obj/item/projectile/energy/microwaveray
+			projectilesound = 'sound/weapons/ray2.ogg'
+			icon_state = "greysentry1"
+			icon_living = "greysentry1"
 		else
 			visible_message("<span class='warning'>[src] switches their disintegrator to scorch mode!</span>")
 			microwave = 0
+			projectiletype = /obj/item/projectile/beam/scorchray
+			projectilesound = 'sound/weapons/ray1.ogg'
+			icon_state = "greysentry"
+			icon_living = "greysentry"
 	else // Otherwise fire the projectile for whatever mode is active
 		..()
 
@@ -350,31 +358,28 @@
 
 	var/scramble = 0
 
+	projectiletype = /obj/item/projectile/beam/scorchray/immolationray
+	projectilesound = 'sound/weapons/ray1.ogg'
 	retreat_distance = 5
 	minimum_distance = 5
 	ranged = 1
-
-/mob/living/simple_animal/hostile/humanoid/grey/soldier/regular/Life()
-	..()
-	if(scramble == 0)
-		projectiletype = /obj/item/projectile/beam/scorchray/immolationray
-		projectilesound = 'sound/weapons/ray1.ogg'
-		icon_state = "greysoldier"
-		icon_living = "greysoldier"
-	if(scramble == 1)
-		projectiletype = /obj/item/projectile/energy/scramblerray
-		projectilesound = 'sound/weapons/ray2.ogg'
-		icon_state = "greysoldier1"
-		icon_living = "greysoldier1"
 
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/regular/Shoot()
 	if(prob(5)) //Handles switching firing modes in combat
 		if(scramble == 0)
 			visible_message("<span class='warning'>[src] switches their heavy disintegrator to scramble mode!</span>")
 			scramble = 1
+			projectiletype = /obj/item/projectile/energy/scramblerray
+			projectilesound = 'sound/weapons/ray2.ogg'
+			icon_state = "greysoldier1"
+			icon_living = "greysoldier1"
 		else
 			visible_message("<span class='warning'>[src] switches their heavy disintegrator to immolate mode!</span>")
 			scramble = 0
+			projectiletype = /obj/item/projectile/beam/scorchray/immolationray
+			projectilesound = 'sound/weapons/ray1.ogg'
+			icon_state = "greysoldier"
+			icon_living = "greysoldier"
 	else // Otherwise fire the projectile for whatever mode is active
 		..()
 
@@ -464,24 +469,27 @@
 	idle_vision_range = 10 // Keeping an eye open for a target to launch a grenade towards at all times
 
 	ranged = 1
-	retreat_distance = 6
-	minimum_distance = 6
+	retreat_distance = GREY_GRENADIER_FIRE_DISTANCE
+	minimum_distance = GREY_GRENADIER_FIRE_DISTANCE
 	ranged_cooldown_cap = 8 // Launching grenades is pretty powerful, gotta give it a cooldown
 
 	var/reloading = 0 // Grenadier will move further away or closer depending on if cooling down from a grenade launch, or ready to fire
 	var/loaded = 1
 
-/mob/living/simple_animal/hostile/humanoid/grey/soldier/grenadier/Life()
-	..()
-	if(reloading == 1) // We're cooling down or "reloading" after the last shot. Run farther away!
-		retreat_distance = 9
-		minimum_distance = 9
-		spawn(8 SECONDS)
-			loaded = 1
-			reloading = 0
-	if(loaded == 1) // Locked and loaded. Back into the fray!
-		retreat_distance = 6
-		minimum_distance = 6
+/// Fired after a grenade: back off while the launcher "reloads", then return to
+/// the normal firing distance. One timer per shot, not one per Life tick.
+/mob/living/simple_animal/hostile/humanoid/grey/soldier/grenadier/proc/start_reload()
+	loaded = 0
+	reloading = 1
+	retreat_distance = GREY_GRENADIER_RELOAD_DISTANCE
+	minimum_distance = GREY_GRENADIER_RELOAD_DISTANCE
+	spawn(GREY_GRENADIER_RELOAD_TIME)
+		if(QDELETED(src))
+			return
+		loaded = 1
+		reloading = 0
+		retreat_distance = GREY_GRENADIER_FIRE_DISTANCE
+		minimum_distance = GREY_GRENADIER_FIRE_DISTANCE
 
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/grenadier/Shoot(var/atom/target, var/atom/start, var/mob/user)
 	switch(rand(1,2))
@@ -494,8 +502,7 @@
 			grenade_to_throw.throw_at(target,10,2)
 			F.activate()
 			ranged_cooldown = 8
-			loaded = 0
-			reloading = 1
+			start_reload()
 		if(2)
 			visible_message("<span class = 'warning'>\The [src] launches a grenade towards \the [target]!</span>")
 			say("[pick("A gift from the mothership.", "Ordinance away!", "Let's see how you like this.")]")
@@ -505,8 +512,7 @@
 			grenade_to_throw.throw_at(target,10,2)
 			F.activate()
 			ranged_cooldown = 8
-			loaded = 0
-			reloading = 1
+			start_reload()
 
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/grenadier/Aggro()
 	..()
@@ -560,21 +566,47 @@
 	else // Otherwise just fire a projectile normally
 		..()
 
-/mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy/Life()
-	..()
-	if(health <= 150 && shield_up == 0) // Health is getting low, turn on shield and go into "defense" mode
-		shield_up = 1
+/mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy/use_humanoid_tree()
+	return set_ai_tree(bt_grey_heavy_tree(retreat_distance ? retreat_distance : 0))
+
+/// Raised/lowered by the shield branch when the pawn crosses the health line.
+/mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy/proc/toggle_shield(var/up)
+	if(shield_up == up)
+		return
+	shield_up = up
+	if(up)
 		icon_state = "greyheavy1"
 		icon_living = "greyheavy1"
 		playsound(src, 'sound/weapons/saberon.ogg', 50, 1)
 		visible_message("<span class = 'warning'>\The [src] activates an energy shield!</span>")
 		say("[pick("Taking heavy fire, deploying shield.", "Shield up.", "I need covering fire!")]")
-	if(health > 150 && shield_up == 1) // Health has somehow been restored. Shield off and back to "offense" mode
-		shield_up = 0
+	else
 		icon_state = "greyheavy"
 		icon_living = "greyheavy"
 		playsound(src, 'sound/weapons/saberoff.ogg', 50, 1)
-		visible_message("<span class = 'warning'>\The [src] deactives their energy shield.</span>")
+		visible_message("<span class = 'warning'>\The [src] deactivates their energy shield.</span>")
+
+/// Polls the health threshold and toggles the shield. Always fails so the
+/// selector falls through to the ranged combat tree.
+/datum/bt_node/ai_behavior/grey_heavy_shield
+/datum/bt_node/ai_behavior/grey_heavy_shield/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy/heavy = controller.pawn
+	if(!istype(heavy) || QDELETED(heavy))
+		return AI_BEHAVIOR_FAILED
+	if(heavy.health <= GREY_HEAVY_SHIELD_HEALTH && !heavy.shield_up)
+		heavy.toggle_shield(TRUE)
+	else if(heavy.health > GREY_HEAVY_SHIELD_HEALTH && heavy.shield_up)
+		heavy.toggle_shield(FALSE)
+	return AI_BEHAVIOR_FAILED
+
+/proc/bt_grey_heavy_tree(retreat_distance = 0)
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/composite/selector,
+		BT_DESC_CHILDREN = list(
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/grey_heavy_shield),
+			bt_ranged_hostile_tree(retreat_distance = retreat_distance),
+		),
+	)
 
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy/attackby(var/obj/item/O as obj, var/mob/user as mob) // Has a chance to block melee attacks while shield is up
 	if(shield_up == 1)
@@ -713,17 +745,34 @@
 	minimum_distance = 5
 	ranged = 1
 
-/mob/living/simple_animal/hostile/humanoid/grey/soldier/space/ranged/Life()
-	..()
-	if(health <= 70 && defensive_stance == 0) // Health is getting low, lets back off and try to use range to our advantage
-		defensive_stance = 1
-		retreat_distance = 8
-		minimum_distance = 8
-		say("[pick("Trooper under heavy fire! Moving to reserve position.", "Hostile is proving resilient. Backup required.", "Covering fire! Now!")]")
-	if(health > 70 && defensive_stance == 1) // Health has somehow been restored, lets get closer and be more aggressive
-		defensive_stance = 0
-		retreat_distance = 5
-		minimum_distance = 5
+/mob/living/simple_animal/hostile/humanoid/grey/soldier/space/ranged/use_humanoid_tree()
+	return set_ai_tree(bt_grey_space_ranged_tree(retreat_distance ? retreat_distance : 0))
+
+/// Wounded space troopers back off; healed ones return to the firing line.
+/datum/bt_node/ai_behavior/grey_space_ranged_stance
+/datum/bt_node/ai_behavior/grey_space_ranged_stance/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/hostile/humanoid/grey/soldier/space/ranged/trooper = controller.pawn
+	if(!istype(trooper) || QDELETED(trooper))
+		return AI_BEHAVIOR_FAILED
+	if(trooper.health <= GREY_SPACE_RANGED_DEFENSIVE_HEALTH && !trooper.defensive_stance)
+		trooper.defensive_stance = TRUE
+		trooper.retreat_distance = GREY_SPACE_RANGED_DEFENSIVE_DISTANCE
+		trooper.minimum_distance = GREY_SPACE_RANGED_DEFENSIVE_DISTANCE
+		trooper.say("[pick("Trooper under heavy fire! Moving to reserve position.", "Hostile is proving resilient. Backup required.", "Covering fire! Now!")]")
+	else if(trooper.health > GREY_SPACE_RANGED_DEFENSIVE_HEALTH && trooper.defensive_stance)
+		trooper.defensive_stance = FALSE
+		trooper.retreat_distance = GREY_SPACE_RANGED_FIRE_DISTANCE
+		trooper.minimum_distance = GREY_SPACE_RANGED_FIRE_DISTANCE
+	return AI_BEHAVIOR_FAILED
+
+/proc/bt_grey_space_ranged_tree(retreat_distance = 0)
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/composite/selector,
+		BT_DESC_CHILDREN = list(
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/grey_space_ranged_stance),
+			bt_ranged_hostile_tree(retreat_distance = retreat_distance),
+		),
+	)
 
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/space/ranged/Shoot(var/atom/target, var/atom/start, var/mob/user)
 	if(prob(5)) // Throw a grenade
@@ -768,27 +817,22 @@
 
 	var/microwave = 0
 
-/mob/living/simple_animal/hostile/humanoid/grey/soldier/space/commando/Life()
-	..()
-	if(microwave == 0)
-		projectiletype = /obj/item/projectile/beam/scorchray
-		projectilesound = 'sound/weapons/ray1.ogg'
-		icon_state = "greytrooper_commando"
-		icon_living = "greytrooper_commando"
-	if(microwave == 1)
-		projectiletype = /obj/item/projectile/energy/microwaveray
-		projectilesound = 'sound/weapons/ray2.ogg'
-		icon_state = "greytrooper_commando1"
-		icon_living = "greytrooper_commando1"
-
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/space/commando/Shoot()
 	if(prob(5)) //Handles switching firing modes in combat
 		if(microwave == 0)
 			visible_message("<span class='warning'>[src] switches their disintegrators to microwave mode!</span>")
 			microwave = 1
+			projectiletype = /obj/item/projectile/energy/microwaveray
+			projectilesound = 'sound/weapons/ray2.ogg'
+			icon_state = "greytrooper_commando1"
+			icon_living = "greytrooper_commando1"
 		else
 			visible_message("<span class='warning'>[src] switches their disintegrators to scorch mode!</span>")
 			microwave = 0
+			projectiletype = /obj/item/projectile/beam/scorchray
+			projectilesound = 'sound/weapons/ray1.ogg'
+			icon_state = "greytrooper_commando"
+			icon_living = "greytrooper_commando"
 	else // Otherwise fire the projectile for whatever mode is active
 		..()
 
@@ -847,27 +891,22 @@
 	minimum_distance = 4
 	ranged = 1
 
-/mob/living/simple_animal/hostile/humanoid/grey/researcher/laser/Life()
-	..()
-	if(microwave == 0)
-		projectiletype = /obj/item/projectile/beam/scorchray
-		projectilesound = 'sound/weapons/ray1.ogg'
-		icon_state = "greyresearcher_laser"
-		icon_living = "greyresearcher_laser"
-	if(microwave == 1)
-		projectiletype = /obj/item/projectile/energy/microwaveray
-		projectilesound = 'sound/weapons/ray2.ogg'
-		icon_state = "greyresearcher_laser1"
-		icon_living = "greyresearcher_laser1"
-
 /mob/living/simple_animal/hostile/humanoid/grey/researcher/laser/Shoot()
 	if(prob(5)) //Handles switching firing modes in combat
 		if(microwave == 0)
 			visible_message("<span class='warning'>[src] switches their disintegrator to microwave mode!</span>")
 			microwave = 1
+			projectiletype = /obj/item/projectile/energy/microwaveray
+			projectilesound = 'sound/weapons/ray2.ogg'
+			icon_state = "greyresearcher_laser1"
+			icon_living = "greyresearcher_laser1"
 		else
 			visible_message("<span class='warning'>[src] switches their disintegrator to scorch mode!</span>")
 			microwave = 0
+			projectiletype = /obj/item/projectile/beam/scorchray
+			projectilesound = 'sound/weapons/ray1.ogg'
+			icon_state = "greyresearcher_laser"
+			icon_living = "greyresearcher_laser"
 	else // Otherwise fire the projectile for whatever mode is active
 		..()
 
@@ -1048,8 +1087,12 @@
 	ranged = 1
 	disperse_coeff = 1
 
-/mob/living/simple_animal/hostile/humanoid/grey/leader/Life()
-	..()
+/mob/living/simple_animal/hostile/humanoid/grey/leader/use_humanoid_tree()
+	return set_ai_tree(bt_grey_leader_tree(retreat_distance ? retreat_distance : 0))
+
+/// Psychic support used to run from Life(): heal a wounded trooper or drain one
+/// to heal the leader. Cooldowns are unchanged.
+/mob/living/simple_animal/hostile/humanoid/grey/leader/proc/psychic_support()
 	if(last_psychicrejuvenate + psychicrejuvenate_cooldown < world.time) // Can heal allies slightly
 		for(var/mob/living/simple_animal/hostile/humanoid/grey/soldier/S in view(src, psychic_range))
 			if(S.health < (S.maxHealth/2))
@@ -1059,8 +1102,8 @@
 				S.health+=30
 				last_psychicrejuvenate = world.time
 
-			if(target && S.target != target)
-				S.GiveTarget(target)
+			// Tree-driven soldiers acquire their own targets; legacy GiveTarget
+			// propagation would flip them back to the legacy stance/movement.
 
 	if(last_psychicdrain + psychicdrain_cooldown < world.time) // Or drain health from them to heal himself
 		for(var/mob/living/simple_animal/hostile/humanoid/grey/soldier/S in view(src, psychic_range))
@@ -1072,16 +1115,42 @@
 				S.health-=75
 				last_psychicdrain = world.time
 
-			if(target && S.target != target)
-				S.GiveTarget(target)
+			// Tree-driven soldiers acquire their own targets; legacy GiveTarget
+			// propagation would flip them back to the legacy stance/movement.
 
-	if(health >= (maxHealth/3)) // Decently high health? Stay far back
-		retreat_distance = 8
-		minimum_distance = 8
+/datum/bt_node/ai_behavior/grey_leader_psychic
+	time_between_perform = 2 SECONDS
 
-	if(health < (maxHealth/3)) // Health getting really low? Lower than it should be with our psychic drain ability? Fuck it, we're getting aggressive
-		retreat_distance = 2
-		minimum_distance = 2
+/datum/bt_node/ai_behavior/grey_leader_psychic/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/hostile/humanoid/grey/leader/leader = controller.pawn
+	if(!istype(leader) || QDELETED(leader))
+		return AI_BEHAVIOR_FAILED
+	leader.psychic_support()
+	return AI_BEHAVIOR_DELAY | AI_BEHAVIOR_FAILED
+
+/// The leader keeps its distance while healthy and closes in when badly hurt.
+/datum/bt_node/ai_behavior/grey_leader_stance
+/datum/bt_node/ai_behavior/grey_leader_stance/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/hostile/humanoid/grey/leader/leader = controller.pawn
+	if(!istype(leader) || QDELETED(leader))
+		return AI_BEHAVIOR_FAILED
+	if(leader.health >= (leader.maxHealth/3))
+		leader.retreat_distance = GREY_LEADER_FIRE_DISTANCE
+		leader.minimum_distance = GREY_LEADER_FIRE_DISTANCE
+	else
+		leader.retreat_distance = GREY_LEADER_AGGRESSIVE_DISTANCE
+		leader.minimum_distance = GREY_LEADER_AGGRESSIVE_DISTANCE
+	return AI_BEHAVIOR_FAILED
+
+/proc/bt_grey_leader_tree(retreat_distance = 0)
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/composite/selector,
+		BT_DESC_CHILDREN = list(
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/grey_leader_psychic),
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/grey_leader_stance),
+			bt_ranged_hostile_tree(retreat_distance = retreat_distance),
+		),
+	)
 
 /mob/living/simple_animal/hostile/humanoid/grey/leader/AttackingTarget() // Fling the people trying to beat him up awaaaaaay
 	..()

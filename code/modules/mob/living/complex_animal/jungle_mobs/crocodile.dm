@@ -17,8 +17,8 @@
 	food_per_tick = 0.0001
 	var/stuntracker=FALSE //prevents being stunlocked
 	
-/mob/living/simple_animal/complex/crocodile/tick_state_idle() //we like water.
-	.=..()
+/mob/living/simple_animal/complex/crocodile/complex_idle_action() //we like water.
+	..()
 	if(prob(50))
 		return
 	var/list/watertiles=list()
@@ -27,7 +27,7 @@
 	if(!watertiles.len)
 		return
 	var/turf/unsimulated/floor/planetary/water/jungle/waterspot = pick(watertiles)
-	walk_to(src,waterspot)
+	ai_move_to(waterspot)
 
 /mob/living/simple_animal/complex/crocodile/attack(var/victim)
 	.=..()
@@ -79,10 +79,8 @@
 /mob/living/simple_animal/complex/crocodile/get_butchering_products()
 	return list(/datum/butchering_product/skin/lizard/lots, /datum/butchering_product/teeth/lots)
 
-/mob/living/simple_animal/complex/crocodile/schnapps/tick_state_attacking()
-	.=..()
-	if(. && ticks_this_state>4) //forgives you after 10 seconds
+/mob/living/simple_animal/complex/crocodile/schnapps/complex_revenge_tick()
+	if(revenge_ticks > 4) //forgives you after 10 seconds
 		emote("me",MESSAGE_SEE,"looks more calm.")
-		abort_target()
-		return FALSE
-	
+		return TRUE
+	return FALSE

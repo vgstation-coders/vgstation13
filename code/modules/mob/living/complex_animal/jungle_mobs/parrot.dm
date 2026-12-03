@@ -40,21 +40,17 @@
 		heard_phrases |= speech.message
 	..()
 
-/mob/living/simple_animal/complex/parrot/tick_state_idle()
-	if(!..())
-		return FALSE
+/mob/living/simple_animal/complex/parrot/complex_idle_action()
+	..()
 	if(prob(50))
 		var/obj/perch=find_pearch()
 		if(perch)
 			visible_message("\The [src] flies to a comfortable spot.")
-			behavior_state=ANIMAL_STATE_SPECIAL
-			walk_to(src,perch,1,movespeed)
+			special_mode = TRUE
+			ai_move_to(perch)
 			cur_perch=perch
-	return TRUE
 
-/mob/living/simple_animal/complex/parrot/tick_state_special()
-	if(!..())
-		return FALSE
+/mob/living/simple_animal/complex/parrot/complex_special_action()
 	if(Adjacent(cur_perch))
 		forceMove(cur_perch.loc)
 	if(loc==cur_perch?.loc)
@@ -62,9 +58,9 @@
 	if(prob(20) || !cur_perch)
 		cur_perch=null
 		icon_state="parrot_fly"
-		behavior_state=ANIMAL_STATE_IDLE
+		special_mode = FALSE
 		visible_message("\The [src] flies away.")
-	return TRUE
+	return special_mode
 
 
 /mob/living/simple_animal/complex/parrot/get_idle_sounds()
