@@ -41,6 +41,21 @@
 	else
 		clear_alert(SCREEN_ALARM_ROBOT_MODULELOCK)
 
+	var/list/failed_components = list()
+	for(var/V in components)
+		var/datum/robot_component/C = components[V]
+		if(C.vital && !is_component_functioning(V))
+			failed_components += C.name
+
+	if(!isDead() && failed_components.len)
+		var/obj/abstract/screen/alert/robot/component/failure = throw_alert(SCREEN_ALARM_ROBOT_COMPONENT, /obj/abstract/screen/alert/robot/component)
+		if(!failure)
+			failure = alerts[SCREEN_ALARM_ROBOT_COMPONENT]
+		if(istype(failure))
+			failure.desc = "This unit's [english_list(failed_components)] [failed_components.len == 1 ? "is" : "are"] not functioning. Visit robotics for repairs."
+	else
+		clear_alert(SCREEN_ALARM_ROBOT_COMPONENT)
+
 
 	if(emagged || illegal_weapons)
 		throw_alert(SCREEN_ALARM_ROBOT_HACK, /obj/abstract/screen/alert/robot/hacked)
