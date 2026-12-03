@@ -318,16 +318,29 @@
 		if(ishuman(L))
 			var/mob/living/carbon/human/old_human = L
 			if(old_human.species)
-				for(var/spell/S in old_human.spell_list)
+				// Wizard/apprentice roles re-add their tracked spells after the
+				// mind transfer. Copying those here too would leave the new body
+				// with two independent copies of every wizard spell.
+				var/list/role_spells = (src.mind && src.mind.wizard_spells) ? src.mind.wizard_spells : null
+				for(var/spell/S in old_human.spell_list.Copy())
 					if(S.type in old_human.species.spells)
 						continue
+					if(role_spells)
+						var/role_keeps = FALSE
+						for(var/spell/kept in role_spells)
+							if(kept.type == S.type)
+								role_keeps = TRUE
+								break
+						if(role_keeps)
+							continue
 					var/already_present = FALSE
 					for(var/spell/existing in new_human.spell_list)
 						if(existing.type == S.type)
 							already_present = TRUE
 							break
 					if(!already_present)
-						new_human.add_spell(S.type)
+						// Move the original datum so charges and upgrades survive.
+						transfer_spell(new_human, old_human, S)
 	new_human.generate_name()
 	Postmorph(new_human)
 	return new_human
