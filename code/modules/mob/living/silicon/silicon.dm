@@ -38,6 +38,9 @@
 /mob/living/silicon/GetAccess()
 	return get_all_accesses()
 
+/mob/living/silicon/rest_action()
+	to_chat(src, "<span class='notice'>You don't need to rest in this form.</span>")
+
 /mob/living/silicon/feels_pain()
 	return FALSE
 
