@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Ctrl-clicking clothing no longer removes accessories that require a tool,
+    such as tactical lights.
