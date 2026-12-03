@@ -292,6 +292,8 @@
 	return (assigned.len > 0)
 
 /datum/dynamic_ruleset/midround/autotraitor/execute()
+	if(!assigned.len)
+		return 0
 	var/mob/M = pick(assigned)
 	var/datum/role/traitor/newTraitor = new
 	newTraitor.AssignToRole(M.mind,1)
