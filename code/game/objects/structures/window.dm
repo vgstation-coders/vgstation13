@@ -174,6 +174,7 @@ var/list/one_way_windows
 
 	var/diff = initial(health) - health
 	if(!diff && (mode == MODE_REPAIR)) // Not damaged.
+		healthcheck(user, FALSE) //Clear any stale damage overlay left on a perfect window.
 		to_chat(user, "<span class='notice'>\The [src] is already in perfect condition!</span>")
 		return 1
 
