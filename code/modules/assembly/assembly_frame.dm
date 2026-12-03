@@ -133,8 +133,9 @@
 
 		///////////////Don't do infinite loops kids/////
 		if(istype(choice, /obj/item/device/assembly/math) && istype(AS, /obj/item/device/assembly/math)) //Both assemblies are math circuits
-			var/list/choices_connections = connections[choice]
-			if(choices_connections && (AS in choices_connections)) //If the other assembly is connected to us (and right now we're trying to connect ourselves to it, creating an infinite loop of math)
+			var/obj/item/device/assembly/math/target = choice
+			var/obj/item/device/assembly/math/source = AS
+			if(target.can_reach(source)) //If the other assembly can already reach us, connecting ourselves to it would create an infinite loop of math
 				to_chat(usr, "<span class='info'>SYSTEM ERROR: Infinite loop detected, operation aborted.</span>")
 				return
 
