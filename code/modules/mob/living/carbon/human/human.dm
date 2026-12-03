@@ -1385,10 +1385,18 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 		mutations.Remove(M_FAT)
 		overeatduration = 0
 		update_body()
+		update_mutantrace(0)
+		update_mutations(0)
+		update_inv_w_uniform(0)
+		update_inv_wear_suit()
 
 	for(var/slot in list(slot_back, slot_wear_mask, slot_wear_suit, slot_w_uniform, slot_gloves, slot_glasses, slot_head, slot_ears, slot_shoes, slot_belt, slot_wear_id))
 		var/obj/item/equipped_item = get_item_by_slot(slot)
-		if(equipped_item && equipped_item.mob_can_equip(src, slot, TRUE) == CANNOT_EQUIP)
+		// canremove == 0 is deliberately stuck (sealed RIG pieces, cursed gear).
+		// mob_can_equip() reports CANNOT_EQUIP for those because the slot is
+		// occupied by the item itself, not because the new species cannot wear
+		// it, so a species change must not pop them off in vacuum.
+		if(equipped_item && equipped_item.canremove && equipped_item.mob_can_equip(src, slot, TRUE) == CANNOT_EQUIP)
 			u_equip(equipped_item, TRUE)
 
 	if(dna)
