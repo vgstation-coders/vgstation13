@@ -1,0 +1,4 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Mirrors and beam splitters can no longer reflect 0 damage beams forever.
