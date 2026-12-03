@@ -48,9 +48,6 @@
 	else
 		log_message("Deactivated.")
 
-/obj/item/mecha_parts/mecha_equipment/generator/activate()
-	alt_action()
-
 /obj/item/mecha_parts/mecha_equipment/generator/Topic(href, href_list)
 	if(..())
 		return TRUE

@@ -10,6 +10,7 @@
 #include "highscores.dm"
 #include "human.dm"
 #include "icons.dm"
+#include "mecha.dm"
 #include "events.dm"
 #include "names.dm"
 #include "reagent_recipe_collisions.dm"
