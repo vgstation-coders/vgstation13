@@ -59,6 +59,7 @@ var/list/impact_master = list()
 	var/destroy = 0	//if set to 1, will destroy wall, tables and racks on impact (or at least, has a chance to)
 
 	var/reflected = 0
+	var/reflections = 0 //How many times this projectile has been reflected by optics.
 
 	var/bounce_sound = 'sound/items/metal_impact.ogg'
 	var/bounce_type = null//PROJREACT_WALLS, PROJREACT_WINDOWS, PROJREACT_OBJS, PROJREACT_MOBS, PROJREACT_BLOB
