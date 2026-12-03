@@ -307,7 +307,10 @@ var/list/headset_modes = list(
 			prepared_speech = scrambled_speech
 
 	if(!understands_speech || force_compose) //force_compose is so AIs don't end up without their hrefs.
-		rendered_message = render_speech(prepared_speech, TRUE)
+		// A language-less speech was never filtered here; let render_speech()
+		// run its own understanding check so listeners who do not understand it
+		// still get the legacy stars() garble instead of raw text.
+		rendered_message = speech.language ? render_speech(prepared_speech, TRUE) : render_speech(speech)
 
 	//checking for syndie codephrases if person is a tator
 	if(src.mind.GetRole(TRAITOR) || src.mind.GetRole(NUKE_OP) || src.mind.GetRole(CHALLENGER))
