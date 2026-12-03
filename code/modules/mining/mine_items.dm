@@ -625,6 +625,9 @@
 	stop_chase()
 	target = null
 	stance = HOSTILE_STANCE_IDLE
+	// The old mind-transfer possession swapped the laser for the mining
+	// kinetic projectile. Keep that ability in the slotted-pAI control model.
+	projectiletype = /obj/item/projectile/kinetic
 	clear_pai_actions()
 	if(P?.pai)
 		pai_actions = list(
@@ -653,8 +656,12 @@
 
 /mob/living/simple_animal/hostile/mining_drone/Move(NewLoc, Dir = 0, step_x = 0, step_y = 0, glide_size_override = 0)
 	. = ..()
-	if(eye_overlay)
+	if(eye_overlay && eye_overlay.dir != dir)
+		// Overlay appearances are snapshotted when added; re-add the eye so the
+		// rendered pupil turns with the chassis instead of keeping its old dir.
+		overlays -= eye_overlay
 		eye_overlay.dir = dir
+		overlays += eye_overlay
 
 /mob/living/simple_animal/hostile/mining_drone/proc/clear_pai_actions()
 	if(!pai_actions)
@@ -670,6 +677,7 @@
 	. = ..()
 	update_eye_overlay()
 	if(.)
+		projectiletype = /obj/item/projectile/beam
 		target = null
 		stance = HOSTILE_STANCE_IDLE
 		walk(src, 0)
@@ -678,6 +686,7 @@
 	clear_pai_actions()
 	. = ..()
 	update_eye_overlay()
+	projectiletype = /obj/item/projectile/beam
 	target = null
 	stance = HOSTILE_STANCE_IDLE
 	walk(src, 0)
@@ -694,10 +703,15 @@
 	if(istype(A, /obj/item/stack/ore) && A.Adjacent(src))
 		CollectOre()
 		return
-	if(ismob(A) && A != src && src.Adjacent(A))
+	if(ismob(A) && A != src)
 		src.target = A
 		src.stance = HOSTILE_STANCE_ATTACK
-		src.AttackingTarget()
+		if(src.Adjacent(A))
+			src.AttackingTarget()
+		else if(src.ranged && src.ranged_cooldown <= 0)
+			// The slotted pAI can use the old possessed-drone capability: fire
+			// the mining kinetic projectile at a distant target.
+			src.OpenFire(A)
 		return
 	..()
 

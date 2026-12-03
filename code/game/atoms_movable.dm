@@ -1394,6 +1394,9 @@
 		to_chat(user, "<span class='notice'>There's already a Personal AI inserted.</span>")
 		return TRUE
 	var/obj/item/device/paicard/P = W
+	if(!P.pai)
+		to_chat(user, "<span class='notice'>\The [P] has no intelligence within it.</span>")
+		return TRUE
 	if(!user.drop_item(P))
 		return TRUE
 	to_chat(user, "You insert \the [P] into a slot in \the [src].")
@@ -1494,8 +1497,11 @@
 /atom/movable/proc/eject_integratedpai_if_present()
 	if(integratedpai)
 		var/turf/T = get_turf(src)
-		if(T)
-			integratedpai.forceMove(T)
+		// A host deleted in nullspace has nowhere to put the card. Keep the
+		// reference instead of orphaning it inside a host nobody can reach.
+		if(!T)
+			return FALSE
+		integratedpai.forceMove(T)
 		verbs -= /atom/movable/proc/remove_pai
 		var/obj/item/device/paicard/P = integratedpai
 		integratedpai = null
