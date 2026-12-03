@@ -182,7 +182,7 @@
 	if(isturf(loc))
 		return ..()
 	if(isliving(user) && !user.incapacitated() && user.Adjacent(src) && accessories.len)
-		removeaccessory()
+		attack_hand(user)
 
 /obj/item/clothing/examine(mob/user)
 	..()
