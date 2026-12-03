@@ -1194,17 +1194,34 @@
 	return 1
 
 /datum/shuttle/proc/move_atom(var/atom/movable/AM, var/new_turf, var/rotate)
+	var/obj/machinery/camera/moved_camera = get_moved_camera(AM)
+	if(moved_camera)
+		cameranet.removeCamera(moved_camera) //The camera is leaving its old chunks.
+
 	if(AM.locs.len > 1) //If the moved object is on multiple tiles, move it after everything else (using spawn())
 		AM.forceMove(null) //Without this, ALL neighbouring turfs attempt to move this object too, resulting in the object getting shifted to north/east
 
 		spawn()
 			AM.forceMove(new_turf)
+			if(moved_camera)
+				cameranet.addCamera(moved_camera) //And joining the chunks at its new position.
 
 	else
 		AM.forceMove(new_turf)
+		if(moved_camera)
+			cameranet.addCamera(moved_camera)
 
 	if(rotate)
 		AM.map_element_rotate(rotate)
+
+//Returns the camera that moves along with this atom, if any.
+/datum/shuttle/proc/get_moved_camera(var/atom/movable/AM)
+	if(istype(AM, /obj/machinery/camera))
+		return AM
+	if(isrobot(AM))
+		var/mob/living/silicon/robot/R = AM
+		return R.camera
+	return null
 
 /proc/setup_shuttles()
 
