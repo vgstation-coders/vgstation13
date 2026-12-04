@@ -4611,7 +4611,8 @@ access_sec_doors,access_salvage_captain,access_cent_ert,access_syndicate,access_
 					"diona nymphs" = VERM_DIONA,
 					"mushman pinheads" = VERM_MUSHMEN,
 					"frogs" = VERM_FROGS,
-					"snails" = VERM_SNAILS
+					"snails" = VERM_SNAILS,
+					"headcrabs" = VERM_HEADCRABS
 					)
 				var/ov = vermins[input("What vermin should infest the station?", "Vermin Infestation") in vermins]
 				var/ol = locations[input("Where should they spawn?", "Vermin Infestation") in locations]
