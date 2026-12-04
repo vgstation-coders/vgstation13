@@ -257,13 +257,12 @@
 				hacktarget = null
 		if(SOFT_CS)
 			if(href_list["chem"])
-				if(!get_holder_of_type(loc, /mob))
-					to_chat(src, "<span class='warning'>You must have a carrier to inject with chemicals!</span>")
+				var/mob/M = get_valid_pai_carrier()
+				if(!M)
+					to_chat(src, "<span class='warning'>You need a carbon carrier to inject with chemicals!</span>")
 				else if(!charge && chargeloop(SOFT_CS))
-					var/mob/M = get_holder_of_type(loc, /mob)
-					if(M) //Sanity
-						M.reagents.add_reagent(href_list["chem"], 15)
-						playsound(loc, 'sound/effects/bubbles.ogg', 50, 1)
+					M.reagents.add_reagent(href_list["chem"], 15)
+					playsound(loc, 'sound/effects/bubbles.ogg', 50, 1)
 				else
 					to_chat(src, "<span class='warning'>Charge interrupted.</span>")
 		if(SOFT_FS)
@@ -277,7 +276,7 @@
 
 				if (found)
 					var/obj/item/weapon/reagent_containers/food/F = new foodType(get_turf(src))
-					var/mob/M = get_holder_of_type(loc, /mob)
+					var/mob/M = get_valid_pai_carrier()
 					if(M)
 						M.put_in_hands(F)
 					playsound(loc, 'sound/machines/foodsynth.ogg', 50, 1)
@@ -311,9 +310,11 @@
 				else
 					holo_target = initial(holo_target)
 			if(href_list["show_user"])
-				var/mob/M = get_holder_of_type(loc, /mob)
-				if(M) //Sanity
+				var/mob/M = get_valid_pai_carrier()
+				if(M)
 					holomap_device.toggleHolomap(M)
+				else
+					to_chat(src, "<span class='warning'>You have no carbon carrier to show the holomap to.</span>")
 			if(href_list["show_map"])
 				holomap_device.toggleHolomap(src)
 		if(SOFT_VE)
