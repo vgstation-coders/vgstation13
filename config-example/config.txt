@@ -368,6 +368,25 @@ ENABLE_WAGES
 # DISCORD_URL
 # DISCORD_PASSWORD
 
+## OVERTIME CREDITS
+## Players earn Overtime Credits for every active minute they play while the server is under SEEDING_TARGET active players.
+## Uncomment to turn the whole system off.
+# NO_SEEDING_INCENTIVES
+## Active players at which the server counts as seeded and earning stops.
+# SEEDING_TARGET 20
+## At or below this many active players, credits are doubled.
+# SEEDING_LOW_POP 7
+## Credits a player can earn in a day before their rate halves.
+# SEEDING_SOFT_CAP 240
+## Days since a player was first seen before they can earn.
+# SEEDING_MIN_ACCOUNT_AGE 7
+## Minutes a player must be dead before using a respawn bought with Overtime Credits (works even with NORESPAWN set).
+# SEEDING_RESPAWN_DELAY 10
+## Minimum round age in minutes before reaching SEEDING_TARGET starts a crew transfer vote.
+# SEEDING_TRANSFER_AGE 45
+## The first population step at or above this pings Discord (route "seeding"). 0 never pings.
+# SEEDING_PING_AT 15
+
 ## Time in seconds for asynchronous queries to timeout
 ## Set to 0 for infinite
 ASYNC_QUERY_TIMEOUT 10

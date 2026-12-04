@@ -36,6 +36,10 @@
 		loc = pick(watch_locations)
 */
 	new_player_panel()
+	if(SSseeding)
+		spawn(2 SECONDS) // let the client finish loading before a tgui window opens
+			if(client && SSseeding)
+				SSseeding.on_lobby_login(src)
 	if(ckey in deadmins)
 		client.verbs += /client/proc/readmin
 

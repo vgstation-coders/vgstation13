@@ -272,6 +272,8 @@ var/datum/controller/gameticker/ticker
 		var/datum/job/job = job_master.GetJob(rank)
 		if(job)
 			job.equip(M, job.priority) // Outfit datum.
+		if(ishuman(M))
+			equip_seeding_picks(M, M.ckey)
 
 
 

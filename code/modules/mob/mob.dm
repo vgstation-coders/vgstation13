@@ -1198,9 +1198,13 @@ Use this proc preferably at the end of an equipment loadout
 	set name = "Respawn"
 	set category = "OOC"
 
+	var/seeding_respawn = FALSE // Overtime Credits: a respawn bought for this round
 	if (!( abandon_allowed ))
-		to_chat(usr, "<span class='notice'> Respawn is disabled.</span>")
-		return
+		if(SSseeding && SSseeding.allows_respawn(src))
+			seeding_respawn = TRUE
+		else
+			to_chat(usr, "<span class='notice'> Respawn is disabled.</span>")
+			return
 	if ((stat != 2 || !( ticker )))
 		to_chat(usr, "<span class='notice'> <B>You must be dead to use this!</B></span>")
 		return
@@ -1224,13 +1228,17 @@ Use this proc preferably at the end of an equipment loadout
 			pluralcheck = " [deathtimeminutes] minutes and"
 		var/deathtimeseconds = round((deathtime - deathtimeminutes * 600) / 10,1)
 		to_chat(usr, "You have been dead for[pluralcheck] [deathtimeseconds] seconds.")
-		if (deathtime < config.respawn_delay*600)
-			to_chat(usr, "You must wait [config.respawn_delay] minutes to respawn!")
+		var/respawn_delay = seeding_respawn ? config.seeding_respawn_delay : config.respawn_delay
+		if (deathtime < respawn_delay*600)
+			to_chat(usr, "You must wait [respawn_delay] minutes to respawn!")
 			return
+		else if(seeding_respawn)
+			SSseeding.use_respawn(src)
+			to_chat(usr, "You use the respawn you bought with Overtime Credits. Enjoy your new life!")
 		else
 			to_chat(usr, "You can respawn now, enjoy your new life!")
 
-	log_game("[usr.name]/[usr.key] used abandon mob.")
+	log_game("[usr.name]/[usr.key] used abandon mob[seeding_respawn ? " (Overtime Credits respawn)" : ""].")
 
 	to_chat(usr, "<span class='notice'> <B>Make sure to play a different character, and please roleplay correctly!</B></span>")
 

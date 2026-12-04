@@ -39,6 +39,8 @@
 			<p><a href='byond://?src=\ref[src];late_join=1'>Join Game!</A></p>"}
 
 	output += "<p><a href='byond://?src=\ref[src];observe=1'>Observe</A></p>"
+	if(config.seeding_incentives)
+		output += "<p><a href='byond://?src=\ref[src];overtime=1'>Overtime Credits</A></p>"
 	if(!IsGuestKey(src.key))
 		if(SSdbcore.Connect())
 			var/isadmin = 0
@@ -65,7 +67,7 @@
 	if(iscluwnebanned(src))
 		output = "<div align='center'><p><a href='byond://?src=\ref[src];cluwnebanned=1'>cluwne</a></p></div>"
 
-	var/datum/browser/popup = new(src, "playersetup", "<div align='center'>New Player Options</div>", 210, 250)
+	var/datum/browser/popup = new(src, "playersetup", "<div align='center'>New Player Options</div>", 210, config.seeding_incentives ? 285 : 250)
 	popup.set_content(output)
 	popup.set_window_options("focus=0;can_close=0;can_minimize=1;can_maximize=0;can_resize=1;titlebar=1;")
 	popup.open()
@@ -135,6 +137,11 @@
 	if(href_list["refresh"])
 		src << browse(null, "window=playersetup") //closes the player setup window
 		new_player_panel_proc()
+
+	if(href_list["overtime"])
+		if(SSseeding)
+			SSseeding.tgui_interact(src)
+		return 1
 
 	if(href_list["observe"])
 		if(!client.prefs.saveloaded)
@@ -421,6 +428,7 @@
 		return
 
 	EquipCustomItems(character)
+	equip_seeding_picks(character, character.ckey)
 
 	character.store_position()
 

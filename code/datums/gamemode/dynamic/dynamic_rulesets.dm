@@ -92,11 +92,18 @@
 /datum/dynamic_ruleset/proc/choose_candidates()
 	if (candidates.len <= 0)
 		return FALSE
-	var/mob/M = pick(candidates)
+	var/mob/M = pick_candidate()
 	if (istype(M))
 		assigned += M
 		candidates -= M
 	return (assigned.len > 0)
+
+// A random candidate. Round start rulesets pick players who bought antag priority with Overtime Credits first.
+/datum/dynamic_ruleset/proc/pick_candidate()
+	return pick(candidates)
+
+/datum/dynamic_ruleset/roundstart/pick_candidate()
+	return pick(SSseeding ? SSseeding.priority_pool(candidates, SEEDING_PERK_ANTAG) : candidates)
 
 /datum/dynamic_ruleset/proc/latespawn_interaction(var/mob/living/newPlayer)//persistent rulesets will attempt to hire latejoiners when applicable
 	return FALSE
@@ -236,7 +243,7 @@
 				assigned += M
 				candidates -= M
 				return M
-	var/mob/M = pick(candidates)
+	var/mob/M = pick_candidate()
 	assigned += M
 	candidates -= M
 	return M

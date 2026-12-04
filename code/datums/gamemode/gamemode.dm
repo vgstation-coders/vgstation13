@@ -130,7 +130,7 @@
 			WARNING("ran out of available players to fill role [R]!")
 			break
 		shuffle(available_players)
-		var/mob/new_player/P = pick(available_players)
+		var/mob/new_player/P = pick(SSseeding ? SSseeding.priority_pool(available_players, SEEDING_PERK_ANTAG) : available_players) // Overtime Credits antag priority
 		available_players.Remove(P)
 		if(!CreateRole(R, P))
 			i--
