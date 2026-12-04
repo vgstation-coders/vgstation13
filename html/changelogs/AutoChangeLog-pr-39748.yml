@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Shallow water no longer leaves its overlay stuck on you after walking through
-    it.
