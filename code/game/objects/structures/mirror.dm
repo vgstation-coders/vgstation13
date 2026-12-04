@@ -146,8 +146,9 @@
 	desc = "Oh no, seven years of bad luck!"
 
 	//Curse the shatterer with bad luck
-	var/datum/blesscurse/brokenmirror/mirrorcurse = new /datum/blesscurse/brokenmirror
-	shatterer.add_blesscurse(mirrorcurse)
+	if(ismob(shatterer)) // Projectiles from turrets and the like have no firer
+		var/datum/blesscurse/brokenmirror/mirrorcurse = new /datum/blesscurse/brokenmirror
+		shatterer.add_blesscurse(mirrorcurse)
 
 
 /obj/structure/mirror/bullet_act(var/obj/item/projectile/Proj)
