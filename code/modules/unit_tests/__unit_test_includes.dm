@@ -9,6 +9,7 @@
 #include "hexadecimal.dm"
 #include "highscores.dm"
 #include "human.dm"
+#include "suffocation.dm"
 #include "icons.dm"
 #include "events.dm"
 #include "names.dm"
