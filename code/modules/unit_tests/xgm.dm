@@ -26,6 +26,8 @@
 	ASSERT(data.noteworthy_gases[test_gas.id])
 	ASSERT(data.tile_overlay[test_gas.id])
 	ASSERT(data.overlay_limit[test_gas.id])
+	var/overlay_flag = data.overlay_flags[test_gas.id]
+	ASSERT(overlay_flag)
 
 	test_gas.flags = 0
 	test_gas.tile_overlay = null
@@ -35,6 +37,14 @@
 	ASSERT(!data.noteworthy_gases[test_gas.id])
 	ASSERT(!data.tile_overlay[test_gas.id])
 	ASSERT(!data.overlay_limit[test_gas.id])
+
+	// A gas keeps its overlay bit, so making it visible again doesn't use up a new one.
+	var/next_flag = data.next_overlay_flag
+	test_gas.tile_overlay = list(/obj/effect/overlay/gas_overlay/plasma)
+	test_gas.overlay_limit = 1
+	ASSERT(data.update(test_gas))
+	ASSERT(data.overlay_flags[test_gas.id] == overlay_flag)
+	ASSERT(data.next_overlay_flag == next_flag)
 
 	qdel(test_gas)
 	qdel(data)
@@ -47,27 +57,36 @@
 	Z.air.temperature = T20C
 	Z.air.adjust_gas(GAS_PLASMA, 100)
 
-	// A gas above its overlay limit is listed once, and an unchanged mixture reports no change.
+	// A gas above its overlay limit sets its bit, and an unchanged mixture reports no change.
+	var/plasma_flag = XGM.overlay_flags[GAS_PLASMA]
 	ASSERT(Z.check_tile_graphic())
-	ASSERT(Z.graphic.len == 1 && Z.graphic[1] == GAS_PLASMA)
+	ASSERT(Z.graphic == plasma_flag)
 	ASSERT(!Z.check_tile_graphic())
 
-	// An id that no longer has an overlay is dropped.
-	Z.graphic += "no_such_gas"
+	// A bit whose gas no longer has an overlay is dropped.
+	Z.graphic |= (1 << 23)
 	ASSERT(Z.check_tile_graphic())
-	ASSERT(Z.graphic.len == 1 && Z.graphic[1] == GAS_PLASMA)
+	ASSERT(Z.graphic == plasma_flag)
 
-	var/turf/simulated/T = run_loc_bottom_left
-	if(istype(T))
-		T.update_graphic(Z.graphic)
-		ASSERT(T.gas_overlays.len == 1)
-		var/shown = T.gas_overlays[1]
+	var/turf/simulated/T = locate(/turf/simulated) in block(run_loc_bottom_left, run_loc_top_right)
+	if(!T)
+		T = locate(/turf/simulated)
+	ASSERT(T)
+	T.update_graphic(Z.graphic)
+	var/shown_count = 0
+	for(var/obj/effect/overlay/gas_overlay/shown in T.vis_contents)
 		ASSERT(shown in XGM.tile_overlay[GAS_PLASMA])
-		ASSERT(shown in T.vis_contents)
-		T.update_graphic()
-		ASSERT(!T.gas_overlays)
-		ASSERT(!(shown in T.vis_contents))
+		shown_count++
+	ASSERT(shown_count == 1)
 
+	// Clearing removes every gas overlay, including ones the registry no longer lists.
+	var/obj/effect/overlay/gas_overlay/orphan = new
+	T.vis_contents += orphan
+	T.update_graphic()
+	ASSERT(!(locate(/obj/effect/overlay/gas_overlay) in T.vis_contents))
+
+	T.update_graphic(T.zone?.graphic)
+	qdel(orphan)
 	qdel(Z.air)
 
 /datum/unit_test/xgm_reaction_scaling/start()

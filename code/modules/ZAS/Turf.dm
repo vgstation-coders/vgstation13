@@ -1,24 +1,22 @@
 /turf/simulated
 	var/zone/zone
 	var/open_directions
-	var/tmp/list/gas_overlays //Gas overlay objects this turf currently has in vis_contents. Null when it shows none.
 
 /turf
 	var/needs_air_update = 0
 	var/datum/gas_mixture/air
 	var/tmp/list/connection/connections
 
-//Replaces this turf's gas overlays with one random variant for each gas id in visible_gases. Call with no list to clear them.
-/turf/simulated/proc/update_graphic(list/visible_gases)
-	if(gas_overlays)
-		vis_contents -= gas_overlays
-		gas_overlays = null
-	for(var/g in visible_gases)
-		var/list/variants = XGM.tile_overlay[g]
-		if(length(variants))
-			LAZYADD(gas_overlays, pick(variants))
-	if(gas_overlays)
-		vis_contents += gas_overlays
+//Replaces this turf's gas overlays with one random variant for each gas whose XGM.overlay_flags bit is set in graphic. Call with no argument to clear them.
+/turf/simulated/proc/update_graphic(graphic = 0)
+	//Look for the overlays themselves, so ones whose gas has since lost its overlay are removed too.
+	for(var/obj/effect/overlay/gas_overlay/old_overlay in vis_contents)
+		vis_contents -= old_overlay
+	if(!graphic)
+		return
+	for(var/g in XGM.overlay_limit)
+		if(graphic & XGM.overlay_flags[g])
+			vis_contents += pick(XGM.tile_overlay[g])
 
 /turf/proc/update_air_properties()
 	var/block = c_airblock(src)

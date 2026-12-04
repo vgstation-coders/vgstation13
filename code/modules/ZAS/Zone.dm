@@ -49,8 +49,8 @@ Class Procs:
 	var/list/edges = list()
 	var/datum/gas_mixture/air = new
 
-	//Ids of the gases whose tile overlays this zone shows. Updated by check_tile_graphic()
-	var/list/graphic = list()
+	//XGM.overlay_flags of the gases whose tile overlays this zone shows. Updated by check_tile_graphic()
+	var/graphic = 0
 
 	#ifdef ZAS_COLOR
 	var/turf_color
@@ -179,25 +179,15 @@ Class Procs:
 		if(E.sleeping)
 			E.recheck()
 
-//Rechecks the gas_mixture and rebuilds the graphic list if the set of visible gases changed. Returns TRUE if it did.
+//Recomputes which gases are visible in this zone. Returns TRUE if that changed since the last check.
 /zone/proc/check_tile_graphic()
-	var/visible_count = 0
-	for(var/g in XGM.overlay_limit)
-		var/visible = air.molar_density(g) > XGM.overlay_limit[g]
-		if(visible != (g in graphic))
-			return rebuild_tile_graphic()
-		if(visible)
-			visible_count++
-	//A gas that lost its overlay since the last check is still listed.
-	if(visible_count != graphic.len)
-		return rebuild_tile_graphic()
-	return FALSE
-
-/zone/proc/rebuild_tile_graphic()
-	graphic = list()
+	var/new_graphic = 0
 	for(var/g in XGM.overlay_limit)
 		if(air.molar_density(g) > XGM.overlay_limit[g])
-			graphic += g
+			new_graphic |= XGM.overlay_flags[g]
+	if(new_graphic == graphic)
+		return FALSE
+	graphic = new_graphic
 	return TRUE
 
 /zone/proc/dbg_data(mob/M)
