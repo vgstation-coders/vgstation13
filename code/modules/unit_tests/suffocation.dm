@@ -1,24 +1,14 @@
-// Monkeys (and the other carbon status blocks) reached exactly the configured
-// death threshold from oxy damage and stayed unconscious because the check used
-// `<` instead of `<=`. A monkey at 200 oxy damage has 100 - 200 = -100 health,
-// the default threshold, and must die like a human does.
-
-/datum/unit_test/monkey_oxy_death/start()
-	var/turf/T = locate(100, 100, 1)
-	if(!T)
-		return fail("no test turf at 100,100")
-	var/mob/living/carbon/monkey/M = new(T)
-	if(!M)
-		return fail("could not create a monkey")
-	M.adjustOxyLoss(200)
-	if(M.getOxyLoss() != 200)
-		var/oxy = M.getOxyLoss()
+// Suffocation alone must be able to kill. Oxy damage is capped at 2 * maxHealth,
+// so a 100 hp mob bottoms out at exactly the default death threshold of -100
+// (and a 25 hp larva at exactly its own -25): a strict `<` there leaves it
+// unconscious forever.
+/datum/unit_test/suffocation_kills/start()
+	var/turf/centre = locate(100, 100, 1)
+	var/list/paths = list(/mob/living/carbon/human, /mob/living/carbon/monkey, /mob/living/carbon/alien/humanoid/drone, /mob/living/carbon/alien/larva)
+	for(var/path in paths)
+		var/mob/living/carbon/M = new path(centre)
+		M.adjustOxyLoss(M.maxHealth * 10)
+		M:handle_regular_status_updates()
+		if(M.stat != DEAD)
+			fail("[path] survived suffocation at [M.health] health")
 		qdel(M)
-		return fail("the monkey oxy loss did not reach the cap (got [oxy])")
-	M.handle_regular_status_updates()
-	var/failure = null
-	if(M.stat != DEAD)
-		failure = "a monkey at exactly [config.health_threshold_dead] health stayed [M.stat == UNCONSCIOUS ? "unconscious" : "alive"]"
-	qdel(M)
-	if(failure)
-		fail(failure)
