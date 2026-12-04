@@ -7,9 +7,10 @@
 	if(!climates.len)
 		return
 
-	// Sealed inside something (mech, locker, vehicle, etc.), so we're sheltered
+	// Sealed inside something (mech, locker, vehicle, etc.), so we're sheltered.
+	// The rain can still be heard from in there, and stepping back out doesn't restart the sound, so leave it playing.
 	if(!isturf(loc))
-		clear_weather_effects()
+		clear_weather_effects(stop_sound = FALSE)
 		return
 
 	var/turf/T = get_turf(src)
@@ -112,12 +113,12 @@
 
 			overlay_fullscreen("weather_vision", overlay_type)
 
-/mob/living/carbon/human/proc/clear_weather_effects()
+/mob/living/carbon/human/proc/clear_weather_effects(var/stop_sound = TRUE)
 	if(weather_slowdown_applied)
 		movement_speed_modifier /= weather_slowdown_applied
 		weather_slowdown_applied = 0
 	weather_vision_reduction = 0
 	clear_fullscreen("weather_vision")
 	// Stop weather sounds when clearing effects
-	if(client)
+	if(stop_sound && client)
 		src << sound(null, repeat = 0, wait = 0, channel = CHANNEL_WEATHER, volume = 0)

@@ -5,7 +5,7 @@
 // Rain damage on exposed limbs depends on species: greys (ACID4WATER) are burned by plain rain
 // and unharmed by acid rain, everyone else the other way round. Toxic rain hurts everyone.
 /datum/unit_test/weather_species_damage/start()
-	var/turf/centre = locate(100, 100, 1)
+	var/turf/centre = run_loc_bottom_left
 	var/datum/climate/weather_unit_test/C = new
 
 	// species, weather type, expected damage ("burn", "tox" or null for none)
@@ -42,24 +42,18 @@
 	qdel(C)
 
 // A mob inside something (a mech, a locker) is sheltered from the weather on the turf it's on.
-// Needs an outdoor turf with a climate, so it only runs on maps that have one.
+// Most maps have no outdoor climate, so this makes its own: an open-surface area on the test turf and acid rain over it.
 /datum/unit_test/weather_shelter/start()
-	var/turf/outside = null
-	for(var/datum/climate/C in climates)
-		for(var/turf/T in C.weather_turfs)
-			if(!T.density && isopensurface(get_area(T)))
-				outside = T
-				break
-		if(outside)
-			break
-	if(!outside)
-		world.log << "weather_shelter: no outdoor turf with a climate on this map, nothing to check"
-		return
+	var/turf/outside = run_loc_bottom_left
+	var/area/old_area = outside.loc
+	var/area/surface/jungle/open_area = new
+	open_area.contents += outside
 
-	var/datum/climate/climate = SSweather.get_climate_from_turf(outside)
-	var/datum/weather/old_weather = climate.current_weather
-	var/datum/weather/acid_rain = new /datum/weather/cloudy/rain/acid(climate)
-	climate.current_weather = acid_rain
+	var/datum/climate/weather_unit_test/climate = new
+	climate.v = outside.get_virtual_z()
+	climate.current_weather = new /datum/weather/cloudy/rain/acid(climate)
+	// First in the list, so it wins over any real climate this map has on the same level
+	climates.Insert(1, climate)
 
 	var/mob/living/carbon/human/exposed = new(outside, "Human")
 	var/mob/living/carbon/human/sheltered = new(outside, "Human")
@@ -69,12 +63,14 @@
 	exposed.handle_weather()
 	sheltered.handle_weather()
 	if(exposed.getFireLoss() <= 0)
-		fail("A human standing in acid rain at [outside] ([outside.x],[outside.y],[outside.z]) took no burn damage, so the shelter check below proves nothing")
+		fail("A human standing in acid rain took no burn damage, so the shelter check below proves nothing")
 	if(sheltered.getFireLoss() > 0)
 		fail("A human inside a locker took [sheltered.getFireLoss()] burn damage from acid rain on the turf outside")
 
-	climate.current_weather = old_weather
-	qdel(acid_rain)
 	qdel(exposed)
 	qdel(sheltered)
 	qdel(locker)
+	climates -= climate
+	qdel(climate.current_weather)
+	climate.current_weather = null
+	old_area.contents += outside
