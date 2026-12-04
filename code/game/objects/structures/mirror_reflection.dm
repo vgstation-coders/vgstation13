@@ -204,9 +204,11 @@ var/list/mirror_mask_states
 	stop_reflecting(mover)
 	update_processing()
 
+/// /event/face fires on every click, turned or not, and doesn't say who turned.
 /obj/structure/mirror/proc/on_reflected_turned()
 	for(var/atom/movable/AM in reflected)
-		refresh_reflection_of(AM)
+		if(AM.appearance != reflected_appearances[AM])
+			refresh_reflection_of(AM)
 
 /obj/structure/mirror/proc/on_reflected_destroyed(datum/thing)
 	stop_reflecting(thing)
