@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Borgs and other silicons now use their square speech bubble for the typing
-    indicator.

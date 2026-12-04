@@ -91,6 +91,14 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<li class="bugfix">Monkeys now die when their health reaches the configured death threshold, such as when they are choked to 200 oxygen damage.</li>
 				<li class="bugfix">Math circuits can no longer be connected into indirect loops that hang the server.</li>
 				<li class="bugfix">Shallow water no longer leaves its overlay stuck on you after walking through it.</li>
+				<li class="bugfix">Vent scrubbers now initialize their gas filters before broadcasting status.</li>
+				<li class="bugfix">Portable scrubbers now include every known XGM gas in their filter list.</li>
+				<li class="tweak">XGM gas overlays and scrubber filters now follow the gas registry instead of hardcoded lists.</li>
+				<li class="tweak">XGM reactions that share a reactant are scaled as a group; unrelated reactions are no longer slowed down.</li>
+				<li class="tweak">The XGM debug panel now requires +VAREDIT.</li>
+				<li class="bugfix">Admin vermin and hostile infestations now spawn the selected type in the selected location instead of ignoring the kitchen and mice/space bear choices.</li>
+				<li class="bugfix">Borgs and other silicons now use their square speech bubble for the typing indicator.</li>
+				<li class="bugfix">AI cameras and cyborg cameras now update their camera network chunks when a shuttle moves them.</li>
 			</ul>
 			<h3 class="author">west3436 updated:</h3>
 			<ul class="changes bgimages16">
