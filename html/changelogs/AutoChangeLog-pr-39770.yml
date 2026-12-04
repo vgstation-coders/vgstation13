@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Monkeys now die when their health reaches the configured death threshold,
+    such as when they are choked to 200 oxygen damage.
