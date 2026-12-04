@@ -74,6 +74,11 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 		-->
 		<div class="commit sansserif">
 			<h2 class="date">2026.12.04</h2>
+			<h3 class="author">DamianX updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Math circuits no longer throw errors on MOD by zero or when reading a text value. MOD by zero gives 0, and text counts as its number, or 0.</li>
+				<li class="bugfix">Importing an assembly frame configuration that contains a math loop now skips the looping connection and tells you, instead of keeping a connection that does nothing.</li>
+			</ul>
 			<h3 class="author">Eneocho updated:</h3>
 			<ul class="changes bgimages16">
 				<li class="rscadd">Scanners have revealed a new &#34;hoboshack&#34; in the middle of the asteroid. It seems to be intercepting our data packets.</li>
