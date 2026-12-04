@@ -25,7 +25,7 @@
 	tag = "icon-warning (SOUTHEAST)"
 	},
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -76,7 +76,7 @@
 	},
 /obj/structure/bed/chair/wood,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -213,7 +213,7 @@
 	tag = "icon-warning (NORTHEAST)"
 	},
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -322,7 +322,7 @@
 	tag = "icon-warning (SOUTHWEST)"
 	},
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)

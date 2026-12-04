@@ -31,7 +31,7 @@
 /obj/item/device/flashlight/lantern,
 /obj/item/weapon/storage/toolbox/mechanical,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -50,7 +50,7 @@
 /obj/item/toy/cards,
 /obj/effect/glowshroom,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -83,7 +83,7 @@
 	initialize_directions = 12
 	},
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -97,7 +97,7 @@
 /turf/simulated/floor/wood{
 	broken = 1;
 	icon_state = "wood-broken";
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -124,7 +124,7 @@
 	dir = 4
 	},
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -134,7 +134,7 @@
 	},
 /obj/effect/decal/cleanable/crumbs,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -162,7 +162,7 @@
 	dir = 1
 	},
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -170,7 +170,7 @@
 /obj/effect/decal/cleanable/generic,
 /obj/effect/decal/cleanable/dirt,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -181,7 +181,7 @@
 	},
 /obj/effect/glowshroom,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -203,7 +203,7 @@
 /turf/simulated/floor/wood{
 	broken = 1;
 	icon_state = "wood-broken";
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -237,7 +237,7 @@
 	},
 /obj/effect/decal/cleanable/generic,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -267,7 +267,7 @@
 	dir = 4
 	},
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -304,7 +304,7 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -313,7 +313,7 @@
 	dir = 8
 	},
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -322,7 +322,7 @@
 	on = 1
 	},
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -377,7 +377,7 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -389,7 +389,7 @@
 /turf/simulated/floor/wood{
 	broken = 1;
 	icon_state = "wood-broken4";
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -439,7 +439,7 @@
 /obj/item/weapon/bedsheet/clown,
 /obj/effect/landmark/hobostart,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -478,7 +478,7 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/cleanable/dirt,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -486,7 +486,7 @@
 /obj/item/anvil,
 /obj/item/weapon/reagent_containers/glass/bucket/water_filled,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -516,7 +516,7 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -525,7 +525,7 @@
 /area/shack)
 "JN" = (
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -546,14 +546,14 @@
 /turf/simulated/floor/wood{
 	broken = 1;
 	icon_state = "wood-broken4";
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
 "Oi" = (
 /obj/structure/forge,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -563,7 +563,7 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -576,7 +576,7 @@
 	on = 1
 	},
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -585,7 +585,7 @@
 /obj/abstract/map/spawner/safe/any,
 /obj/effect/glowshroom,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -602,7 +602,7 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -618,7 +618,7 @@
 	dir = 1
 	},
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -628,7 +628,7 @@
 	},
 /obj/effect/glowshroom,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -679,7 +679,7 @@
 /obj/item/weapon/storage/wallet/random,
 /obj/item/weapon/storage/box/donkpockets,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -692,7 +692,7 @@
 /turf/simulated/floor/wood{
 	broken = 1;
 	icon_state = "wood-broken";
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)
@@ -717,7 +717,7 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/simulated/floor/wood{
-	flammable = 0;
+	fireproof = 1;
 	name = "fireproof wooden floor"
 	},
 /area/shack)

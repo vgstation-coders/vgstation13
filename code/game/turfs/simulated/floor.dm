@@ -39,6 +39,10 @@ var/global/list/turf/phazontiles = list()
 	var/enter_sound = "clownstep"
 	var/attack_sound = 'sound/items/bikehorn.ogg'
 	var/obj/item/stack/tile/floor_tile
+	// How the plating burns when no tile covers it. A tile's own values are used while it covers the floor. See update_surface().
+	var/plating_thermal_material = null // A /datum/thermal_material path, or null if the plating doesn't burn
+	var/plating_thermal_mass = 5
+	var/fireproof = FALSE // Mappers: set to stop this floor from burning, whatever covers it
 	var/image/floor_overlay
 	var/image/broken_overlay
 
@@ -67,14 +71,41 @@ var/global/list/turf/phazontiles = list()
 	var/area/A = loc
 	A.total_floors++
 
-	footstep_sound = sounds_floor
-	footstep_sound_barefoot = sounds_floor_barefoot
-	footstep_sound_claw = sounds_floor_claw
+	update_surface()
 
 /turf/simulated/floor/proc/create_floor_tile()
 	if(!floor_tile)
 		floor_tile = new /obj/item/stack/tile/metal(null)
 		floor_tile.amount = 1
+
+// Makes the floor burn and sound like what covers it: its floor tile, or the plating if there is none.
+// Call it whenever floor_tile changes.
+/turf/simulated/floor/proc/update_surface()
+	var/thermal_type = plating_thermal_material
+	var/mass = plating_thermal_mass
+	soot_type = initial(soot_type)
+	if(floor_tile)
+		thermal_type = floor_tile.floor_thermal_material
+		mass = floor_tile.floor_thermal_mass
+		if(!floor_tile.floor_soot)
+			soot_type = null
+		floor_tile.set_floor_footsteps(src)
+	else
+		footstep_sound = sounds_floor
+		footstep_sound_barefoot = sounds_floor_barefoot
+		footstep_sound_claw = sounds_floor_claw
+
+	if(!thermal_type || fireproof)
+		flammable = FALSE
+		thermal_material = null
+		return
+	if(!istype(thermal_material, thermal_type))
+		thermal_material = new thermal_type
+	flammable = TRUE
+	autoignition_temperature = thermal_material.autoignition_temperature
+	thermal_mass = mass //A new surface is fresh fuel
+	initial_thermal_mass = mass
+	zone?.burnable_atoms |= src
 
 /turf/simulated/floor/Destroy()
 	//No longer phazon, not a teleport destination
@@ -446,6 +477,7 @@ var/global/list/turf/phazontiles = list()
 		phazontiles -= src
 	material = "metal"
 	plane = PLATING_PLANE
+	update_surface()
 
 	for(var/obj/item/I in contents)
 		if(I.level == LEVEL_BELOW_FLOOR && !istype(I,/obj/item/projectile))
@@ -473,6 +505,7 @@ var/global/list/turf/phazontiles = list()
 	T.update_icon()
 	floor_tile = new T.type(null)
 	material = floor_tile.material
+	update_surface()
 	if(istype(T, /obj/item/stack/tile/plated_catwalk))
 		var/obj/item/stack/tile/plated_catwalk/PC = T
 		catwalk_suffix = PC.catwalk_suffix
@@ -517,6 +550,7 @@ var/global/list/turf/phazontiles = list()
 			floor_tile.paint_overlay = paint_overlay.Copy()
 			floor_tile.update_icon()
 		floor_tile = null
+		update_surface()
 
 /turf/simulated/floor/singularity_pull(S, current_size)
 	if(current_size >= STAGE_FIVE)
@@ -541,7 +575,7 @@ var/global/list/turf/phazontiles = list()
 			return
 		if(broken || burnt)
 			to_chat(user, "<span class='warning'>You remove the broken plating.</span>")
-			new /obj/item/trash/scrap(src,CC_PER_SHEET_METAL/rand(6,10))
+			floor_tile.drop_floor_debris(src)
 		else
 			if(is_wood_floor())
 				to_chat(user, "<span class='warning'>You forcefully pry off the planks, destroying them in the process.</span>")
@@ -724,7 +758,7 @@ var/global/list/turf/phazontiles = list()
 		qdel(P)
 
 /turf/simulated/floor/attack_construct(var/mob/user)
-	if(istype(src,/turf/simulated/floor/carpet))
+	if(is_carpet_floor())
 		return//carpets are cool
 	if(istype(user,/mob/living/simple_animal/construct/builder))
 		if((icon_state != "cult")&&(icon_state != "cult-narsie"))
@@ -734,6 +768,8 @@ var/global/list/turf/phazontiles = list()
 	return 0
 
 /turf/simulated/floor/cultify()
+	if(is_carpet_floor())
+		return
 	if((icon_state != "cult")&&(icon_state != "cult-narsie"))
 		//No longer phazon, not a teleport destination
 		if(material=="phazon")
