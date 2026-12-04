@@ -170,7 +170,7 @@
 		else
 			stack.use(2)
 			shattered = 0
-			icon_state = "mirror"
+			icon_state = initial(icon_state)
 			update_reflection()
 			playsound(src, 'sound/items/Deconstruct.ogg', 80, 1)
 
