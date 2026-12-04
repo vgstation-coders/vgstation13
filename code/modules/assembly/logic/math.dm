@@ -31,6 +31,7 @@ var/global/list/math_circuit_operations_list = list("ADD", "SUBTRACT", "MULTIPLY
 
 	var/list/obj/item/device/assembly/values = list() //List of constants (numbers) or variables (assemblies). All assemblies in this list have a string associated with them, which tells this circuit which of the assembly's values to use
 	var/operation = "ADD"
+	var/calculating = FALSE //Guards against indirect loops recursing until the server dies
 
 	//Allow devices to read this circiut's result. First parameter (variable name, which is "null" here) isn't important - the functions are overwritten
 	accessible_values = list(VALUE_RESULT = "null;"+VT_NUMBER,\
@@ -206,93 +207,11 @@ var/global/list/math_circuit_operations_list = list("ADD", "SUBTRACT", "MULTIPLY
 		return 0
 
 	if(value == VALUE_RESULT)
-		if(values.len == 1)
-			var/obj/item/device/assembly/a = values[1]
-			return VALUE(a)
-
-		switch(operation)
-			if("AVERAGE")
-				. = 0
-
-				for(var/number in values) //Add all values in the list together
-					var/obj/item/device/assembly/a = number
-					. += VALUE(a)
-
-				. = . / values.len //Divide the resulting value by the length of the list
-			if("MIN") //Return minimum value
-				var/list/L = list()
-				for(var/number in values)
-					var/obj/item/device/assembly/a = number
-					L += VALUE(a)
-
-				. = min(L)
-			if("MAX") //Return maximum value
-				var/list/L = list()
-				for(var/number in values)
-					var/obj/item/device/assembly/a = number
-					L += VALUE(a)
-
-				. = max(L)
-
-			if("COS")
-				var/obj/item/device/assembly/a = values[1]
-				. = cos(VALUE(a))
-			if("SIN")
-				var/obj/item/device/assembly/a = values[1]
-				. = sin(VALUE(a))
-			if("TG")
-				var/obj/item/device/assembly/a = values[1]
-
-				if(cos(VALUE(a)) == 0) return 0 //Avoid division by 0
-
-				. = sin(VALUE(a)) / cos(VALUE(a))
-			if("COTG")
-				var/obj/item/device/assembly/a = values[1]
-
-				if(sin(VALUE(a)) == 0) return 0 //Avoid division by 0
-
-				. = cos(VALUE(a)) / sin(VALUE(a))
-			if("ACOS")
-				var/obj/item/device/assembly/a = values[1]
-				. = arccos(VALUE(a))
-			if("ASIN")
-				var/obj/item/device/assembly/a = values[1]
-				. = arcsin(VALUE(a))
-
-			else
-
-				var/obj/item/device/assembly/a = values[1]
-				. = VALUE(a)
-
-				for(var/i = 2 to values.len)
-					var/number = values[i]
-
-					if(istype(number, /obj/item/device/assembly))
-						var/obj/item/device/assembly/A = number
-
-						number = A.get_value(values[A])
-
-					switch(operation)
-						if("ADD")
-							. += number
-						if("SUBTRACT")
-							. -= number
-						if("MULTIPLY")
-							. *= number
-						if("DIVIDE")
-							if(number == 0) return 0
-
-							. /= number
-						if("POWER")
-							if(. < 0)
-								if(number != round(number)) //No fractions in the exponent if value is negative
-									return 0
-
-							. = . ** number
-						if("MOD")
-							. %= number
-
-		. = round(. , 0.00001) //Round to 5 decimal places (prevent shit like cos(90) = 6.12323e-017)
+		if(calculating)
+			return 0 //Indirect loops would otherwise recurse until BYOND kills the server.
+		calculating = TRUE
+		. = get_result()
+		calculating = FALSE
 
 	else if(value == VALUE_VARIABLES)
 		//EXPORT all nomials in a single string
@@ -318,6 +237,95 @@ var/global/list/math_circuit_operations_list = list("ADD", "SUBTRACT", "MULTIPLY
 		return exported_string
 	else
 		return ..()
+
+/obj/item/device/assembly/math/proc/get_result()
+	if(values.len == 1)
+		var/obj/item/device/assembly/a = values[1]
+		return VALUE(a)
+
+	switch(operation)
+		if("AVERAGE")
+			. = 0
+
+			for(var/number in values) //Add all values in the list together
+				var/obj/item/device/assembly/a = number
+				. += VALUE(a)
+
+			. = . / values.len //Divide the resulting value by the length of the list
+		if("MIN") //Return minimum value
+			var/list/L = list()
+			for(var/number in values)
+				var/obj/item/device/assembly/a = number
+				L += VALUE(a)
+
+			. = min(L)
+		if("MAX") //Return maximum value
+			var/list/L = list()
+			for(var/number in values)
+				var/obj/item/device/assembly/a = number
+				L += VALUE(a)
+
+			. = max(L)
+
+		if("COS")
+			var/obj/item/device/assembly/a = values[1]
+			. = cos(VALUE(a))
+		if("SIN")
+			var/obj/item/device/assembly/a = values[1]
+			. = sin(VALUE(a))
+		if("TG")
+			var/obj/item/device/assembly/a = values[1]
+
+			if(cos(VALUE(a)) == 0) return 0 //Avoid division by 0
+
+			. = sin(VALUE(a)) / cos(VALUE(a))
+		if("COTG")
+			var/obj/item/device/assembly/a = values[1]
+
+			if(sin(VALUE(a)) == 0) return 0 //Avoid division by 0
+
+			. = cos(VALUE(a)) / sin(VALUE(a))
+		if("ACOS")
+			var/obj/item/device/assembly/a = values[1]
+			. = arccos(VALUE(a))
+		if("ASIN")
+			var/obj/item/device/assembly/a = values[1]
+			. = arcsin(VALUE(a))
+
+		else
+
+			var/obj/item/device/assembly/a = values[1]
+			. = VALUE(a)
+
+			for(var/i = 2 to values.len)
+				var/number = values[i]
+
+				if(istype(number, /obj/item/device/assembly))
+					var/obj/item/device/assembly/A = number
+
+					number = A.get_value(values[A])
+
+				switch(operation)
+					if("ADD")
+						. += number
+					if("SUBTRACT")
+						. -= number
+					if("MULTIPLY")
+						. *= number
+					if("DIVIDE")
+						if(number == 0) return 0
+
+						. /= number
+					if("POWER")
+						if(. < 0)
+							if(number != round(number)) //No fractions in the exponent if value is negative
+								return 0
+
+						. = . ** number
+					if("MOD")
+						. %= number
+
+	. = round(. , 0.00001) //Round to 5 decimal places (prevent shit like cos(90) = 6.12323e-017)
 
 /obj/item/device/assembly/math/write_to_value(value, new_value)
 	if(value == VALUE_RESULT) //Can't write to result
@@ -359,14 +367,28 @@ var/global/list/math_circuit_operations_list = list("ADD", "SUBTRACT", "MULTIPLY
 
 	return ..(value, new_value)
 
+/obj/item/device/assembly/math/proc/can_reach(var/obj/item/device/assembly/math/target, var/list/checked)
+	if(!checked)
+		checked = list()
+	if(src == target)
+		return TRUE
+	if(src in checked)
+		return FALSE
+	checked += src
+
+	for(var/obj/item/device/assembly/math/next in values)
+		if(next.can_reach(target, checked))
+			return TRUE
+	return FALSE
+
 /obj/item/device/assembly/math/connected(var/obj/item/device/assembly/A, in_frame)
 	..()
 
 	if(istype(A, /obj/item/device/assembly/math))
 		var/obj/item/device/assembly/math/M = A
 
-		if(src in M.values)
-			return //No infinite loops
+		if(M.can_reach(src))
+			return //Adding A to us would close a loop back to us.
 
 	for(var/test_value in A.accessible_values) //Check all accessible values
 		var/parameters = A.accessible_values[test_value] //First, grab their parameters
