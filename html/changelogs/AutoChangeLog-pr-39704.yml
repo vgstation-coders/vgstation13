@@ -1,0 +1,10 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Vent scrubbers now initialize their gas filters before broadcasting status.
+- bugfix: Portable scrubbers now include every known XGM gas in their filter list.
+- tweak: XGM gas overlays and scrubber filters now follow the gas registry instead
+    of hardcoded lists.
+- tweak: XGM reactions that share a reactant are scaled as a group; unrelated reactions
+    are no longer slowed down.
+- tweak: The XGM debug panel now requires +VAREDIT.
