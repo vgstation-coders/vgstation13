@@ -92,9 +92,14 @@ CI also runs the OpenDream compiler as a linter (`tools/ci/od_lints.dm`) and
 
 About 60% of open issues are in-game reports filed by the `D3athrow-Issues` account. They
 have a fixed format: Revision (the commit the server was running), BYOND version,
-Description, Steps to Reproduce, What you Expected, What Actually Happened. To check
-whether such a bug was already fixed, run
-`git log --oneline <revision>..upstream/Bleeding-Edge -- <relevant paths>`.
+Description, Steps to Reproduce, What you Expected, What Actually Happened.
+`git log --oneline <revision>..upstream/Bleeding-Edge -- <relevant paths>` shows what
+changed since the report.
+
+**Reproduce a reported bug in a running world before fixing it** (`/live-debug`). Code
+reading and `git log` are leads, not proof. If the bug no longer happens, don't change code:
+comment on the issue with your exact reproduction steps and what you observed, and say the
+report is no longer valid.
 
 The `/bugspray` skill works through the backlog in parallel: it triages, batches related
-bugs, fixes them in worktrees, and opens PRs once you approve.
+bugs, reproduces and fixes them in worktrees, and opens PRs once you approve.

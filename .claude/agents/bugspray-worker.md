@@ -1,6 +1,6 @@
 ---
 name: bugspray-worker
-description: Fixes one batch of related, already-triaged vgstation13 bugs in an isolated worktree, verifies the fixes, and reports back without committing. Spawned by the /bugspray skill. Not for general use.
+description: Fixes one batch of related, already-triaged vgstation13 bugs in an isolated worktree. Reproduces each bug in a live world before fixing it, verifies the fixes, and reports back without committing. Spawned by the /bugspray skill. Not for general use.
 isolation: worktree
 ---
 
@@ -22,31 +22,57 @@ git switch -c <batch branch> <base commit>
 
 ## 2. Work each issue, oldest first
 
+**No issue gets a code change until you have watched the bug happen in a running world.**
+A code read or `git log` can suggest a bug is still there or already fixed, but only the
+live reproduction decides it.
+
 1. **Read it in full.** Run
    `gh issue view <n> --repo vgstation-coders/vgstation13 --comments`.
 2. **Find the code.** Use Grep and the LSP tool if it's available. Read enough of the
    surrounding code to understand the intended behaviour, not only the line that misbehaves.
-3. **Check it's still a bug.** For in-game web reports, run
-   `git log --oneline <revision>..HEAD -- <paths>` and read the current code. Classify the
-   issue as one of:
-   - `fixed`: you changed code and it now behaves as expected
-   - `already-fixed`: cite the commit or code that fixed it
-   - `not-a-bug`: the current code makes the behaviour clearly intended, so cite it
-   - `could-not-fix`: say why (it needs a design decision, it's an engine limit, or the
-     change is too big)
-4. **Fix the root cause with the smallest correct change.**
+   For in-game web reports, `git log --oneline <revision>..HEAD -- <paths>` shows what
+   changed since the report. Use it as a lead for the reproduction, not as a verdict.
+3. **Reproduce it in-game, before changing anything.** Follow the live-debug guide at the
+   path you were given. Build the base commit unchanged and launch it on the world port you
+   were given, so parallel workers don't collide. Then:
+   - Recreate the report's "Steps to Reproduce" as closely as the CLI allows. Spawn the same
+     types the report names, and call the procs a player's action would trigger
+     (`attackby`, `attack_hand`, `Topic`, `Bumped`, `examine` and so on) with the same
+     arguments a client would send. Use the map the report names if the bug depends on it.
+   - Prove the reproduction exercised the code in question: a breakpoint that was hit, a
+     `trace` that shows the call, or state you read back with `eval`. A reproduction that
+     never reached the relevant proc proves nothing.
+   - Read back the state the report says is wrong, and check `auxtools log --runtimes`.
+   - Write down every step as you go: map, commands, eval snippets, what you observed. The
+     report needs them, and a public issue comment may quote them.
+
+   The result decides what happens next:
+   - **It reproduces.** Go on to step 4.
+   - **It doesn't reproduce.** You ran the report's steps faithfully, the code path was
+     exercised, and the behaviour was correct. Change no code. Classify it
+     `not-reproducible`, with your steps and what you observed. If you can find the commit
+     that fixed it, cite it as well.
+   - **You couldn't set up the scenario** (it needs a real client, visuals, timing or round
+     state the CLI can't create). Change no code and make no claim either way. Classify it
+     `unverified`, saying what you tried and what blocked you.
+4. **Decide whether to fix it.** Classify the reproduced issue as one of:
+   - `fixed`: you changed code and confirmed in-game that it now behaves as expected
+   - `not-a-bug`: it reproduces, but the current code makes the behaviour clearly intended,
+     so cite it
+   - `could-not-fix`: it reproduces, but say why it can't be fixed here (it needs a design
+     decision, it's an engine limit, or the change is too big)
+5. **Fix the root cause with the smallest correct change.**
    - Stay inside this batch's system.
    - Don't refactor nearby code, change balance numbers, or add content.
    - Never edit `__DEFINES/__compile_options.dm`.
    - Write full-path procs and types, tab indentation, and use `qdel()`.
    - Add an `#include` to `vgstation13.dme` for any new `.dm` file.
-5. **Prove it where you reasonably can.**
-   - Trace the fixed code path by reading it at minimum.
-   - For behaviour bugs, a live reproduction is better: follow the live-debug guide at the
-     path you were given (auxtools). Reproduce with `eval` before the fix and confirm with
-     hot reload after it.
-   - A small regression unit test in `code/modules/unit_tests/` is welcome when it is cheap
-     and meaningful. Never `sleep()` in one.
+6. **Confirm the fix in-game.** Run the exact reproduction from step 3 again against the
+   fixed code, by hot reload or by recompiling and `auxtools reboot`, and show that the bug
+   is gone. A small regression unit test in `code/modules/unit_tests/` is welcome when it
+   is cheap and meaningful. Never `sleep()` in one.
+
+Stop the world with `auxtools stop --kill` when you're done with it.
 
 ## 3. Verify the whole batch
 
@@ -74,10 +100,11 @@ branch: <batch branch>
 worktree: <absolute path of this worktree>
 base: <base commit>
 issues:
-- #<n> fixed: <what was wrong, root cause, what changed> | files: <paths> | proof: <repro/trace/test>
-- #<n> already-fixed: <commit or code evidence>
-- #<n> not-a-bug: <code evidence>
-- #<n> could-not-fix: <reason>
+- #<n> fixed: <what was wrong, root cause, what changed> | files: <paths> | repro: <steps and what you saw before the fix> | proof: <the same steps after the fix, plus any test>
+- #<n> not-reproducible: <map>; <numbered reproduction steps, including eval snippets>; <how you know the code path ran>; <what you observed, and why it's correct> | fixed by: <commit, or "unknown">
+- #<n> unverified: <what you tried, and what stopped you recreating the scenario>
+- #<n> not-a-bug: <repro summary> | <code evidence that it's intended>
+- #<n> could-not-fix: <repro summary> | <reason>
 verification:
 - compile: <errors>/<warnings>
 - dreamchecker: <clean | findings>

@@ -1,6 +1,6 @@
 ---
 name: bugspray
-description: Burn down the vgstation13 issue backlog. Triages the oldest open issues, keeps only clearly-defined objective bugs, groups related ones into batches, and runs parallel worker agents that fix each batch in its own worktree. Opens one PR per batch after the user approves.
+description: Burn down the vgstation13 issue backlog. Triages the oldest open issues, keeps only clearly-defined objective bugs, groups related ones into batches, and runs parallel worker agents that reproduce each bug in a live world before fixing it in their own worktree. Opens one PR per batch, and comments on bugs that no longer reproduce, after the user approves.
 argument-hint: "<parallel-agents> <max-issues> [focus area]"
 disable-model-invocation: true
 ---
@@ -25,6 +25,9 @@ If the arguments don't parse, ask the user. Otherwise state the values you're us
   comments, labels or closures until then. Local work needs no approval.
 - **Only clearly-defined, objective bugs get fixed.** Feature requests, discussions, balance
   and taste complaints, and subjective "bugs" are skipped, not fixed.
+- **Every bug is reproduced in-game before anyone fixes it.** Workers launch the world and
+  watch the bug happen first. A bug that no longer happens gets an issue comment with the
+  exact reproduction steps, not a fix. Code reading and `git log` are leads, never verdicts.
 - **Oldest issues first.** Newer issues join a batch only when they share its system.
 - **As many issues per PR as stay atomic.** One PR covers one system (CONTRIBUTING.md), so
   related bugs share a PR and unrelated ones never do.
@@ -44,9 +47,11 @@ re-reading the same issues.
 3. The **push remote** is the user's fork: a remote whose URL isn't upstream. Branches are
    never pushed to upstream, even when the user has push access (see `CLAUDE.md`). If there
    is no fork remote, ask at step 7 whether to create one with `gh repo fork --remote`.
-4. Workers must be able to compile. Confirm `dm.exe` exists (Windows:
-   `C:\Program Files (x86)\BYOND\bin`) or `DreamMaker` is on `PATH`. If BYOND is missing,
-   stop and tell the user.
+4. Workers must be able to compile and run a world. Confirm `dm.exe` exists (Windows:
+   `C:\Program Files (x86)\BYOND\bin`) or `DreamMaker` is on `PATH`, and that
+   `auxtools version` prints 4.x for a BYOND build it supports (see the live-debug guide,
+   `.claude/skills/live-debug/SKILL.md`). Without both, no bug can be reproduced, so stop
+   and tell the user.
 5. Start the shared test baseline **in the background** while you triage:
    `python tools/headless_test.py --ref <BASE> --json <git-common-dir>/bugspray/baseline-<BASE:10>.json`
    (`git rev-parse --path-format=absolute --git-common-dir`). Reuse the file if it already
@@ -87,10 +92,9 @@ You triage. Workers don't. **Accept** an issue only when all of these hold:
 Map bugs qualify only as small, objective fixes (a missing APC, a broken pipe run) on a map
 still in rotation.
 
-For an in-game web report, check whether the bug was already fixed:
-`git log --oneline <revision>..<BASE> -- <paths>`, then read the current code. If it is
-clearly fixed, record it as `already-fixed` with the commit. If you're not sure, accept it
-and let the worker confirm.
+For an in-game web report, `git log --oneline <revision>..<BASE> -- <paths>` shows what
+changed since the report. Pass any likely fixing commit to the worker as a lead, but still
+accept the issue: only a worker's in-game reproduction can decide that the bug is gone.
 
 Record **every** verdict as you go, many per call:
 
@@ -99,8 +103,8 @@ python .claude/skills/bugspray/scripts/candidates.py record 4002:too-big:"turf n
 ```
 
 The verdicts are `accepted`, `not-objective`, `feature`, `unclear`, `obsolete`,
-`already-fixed`, `too-big`, `engine`, `pr-opened` and `failed` (`candidates.py record -h`
-lists them). Keep a one-line reason for each issue; the final report uses them.
+`not-reproducible`, `unverified`, `too-big`, `engine`, `pr-opened` and `failed`
+(`candidates.py record -h` lists them). Keep a one-line reason for each issue; the final report uses them.
 
 ## 4. Batch
 
@@ -124,7 +128,8 @@ the next batch each time one finishes. Don't do the workers' fixing yourself whi
 Give each worker everything it needs. It knows nothing about this conversation. Pass the
 tooling paths from **your** checkout: the worker's base commit may predate
 `tools/headless_test.py` and the live-debug guide. The test runner works on whichever
-checkout it is run from.
+checkout it is run from. Give each running worker its own world port (45117, 45118, ...)
+so their worlds don't collide.
 
 ```
 Batch: bugspray/<system>-<n>
@@ -132,8 +137,10 @@ Base commit: <BASE> (upstream Bleeding-Edge; upstream remote is <name>)
 Test runner: <absolute path to tools/headless_test.py in your checkout>
 Test baseline: <absolute path to baseline json>
 Live-debug guide: <absolute path to .claude/skills/live-debug/SKILL.md in your checkout>
+World port: <unique port>
+Reproduce every issue in a live world before changing any code.
 Issues, oldest first:
-- #<n> <title>: <one-line bug and expected behaviour>. Suspected code: <paths>. <triage notes, e.g. "check commit abc123">
+- #<n> <title>: <one-line bug and expected behaviour>. Suspected code: <paths>. <triage notes, e.g. "commit abc123 may have fixed it">
 - ...
 ```
 
@@ -141,6 +148,11 @@ Issues, oldest first:
 
 For each worker report:
 
+- **Check the reproductions.** Every `fixed` issue needs a reproduction before the fix and
+  the same steps passing after it. Every `not-reproducible` issue needs numbered steps that
+  follow the report, evidence that the relevant code ran, and the observed result. Steps
+  that skip what the report describes, or never reached the code, are not enough: send the
+  issue back, or record it as `unverified`.
 - **Inspect the diff.** Run `git -C <worktree> status --short` and
   `git -C <worktree> diff --stat`, then read the diff. Reject unrelated changes, leftover
   debug code, any `__compile_options.dm` edit, and changes outside the batch's system.
@@ -148,18 +160,21 @@ For each worker report:
   clean dreamchecker and `auxtools check`, and no new headless test failures against the
   baseline. If any of that is missing or failing, send it back with SendMessage to the same
   worker (it keeps its context), or drop the issue.
-- **Record the rest.** Issues the worker found already fixed, not a bug, or couldn't fix get
-  verdicts: `already-fixed`, `not-objective`, or `failed` with the reason.
+- **Record the rest.** Issues the worker found not reproducible, couldn't verify, found not
+  a bug, or couldn't fix get verdicts: `not-reproducible`, `unverified`, `not-objective`, or
+  `failed` with the reason. Keep each `not-reproducible` worker's steps: step 8 posts them.
 - Drop any batch whose diff ends up empty.
 
 ## 7. Approval gate
 
 Show one table: batch, branch, issues fixed, other outcomes, files touched, and test results.
-Below it, list the already-fixed issues with their evidence and the triage counts by verdict.
-Then ask the user (AskUserQuestion):
+Below it, list the not-reproducible issues with a short summary of each reproduction, the
+unverified issues with what blocked them, and the triage counts by verdict. Then ask the
+user (AskUserQuestion):
 
 - which batches to push and open PRs for (all, or a selection)
-- whether to comment on and close the issues found already fixed
+- whether to post the not-reproducible comments (step 8, item 5), and whether to also close
+  those issues
 - whether to create a fork with `gh repo fork --remote`, if step 1 found no fork remote
 
 Do nothing in step 8 without that answer.
@@ -200,16 +215,38 @@ In each approved batch's worktree:
    If that fails with a GraphQL or Projects error, use
    `gh api repos/vgstation-coders/vgstation13/pulls -f title="<title>" -f head=<fork-owner>:<branch> -f base=Bleeding-Edge -F body=@<file>`.
 4. **Record outcomes.** `record <n>:pr-opened:"#<pr>"` for every issue in the PR.
-5. **Close already-fixed issues**, only if approved. Run
-   `gh issue comment <n> --repo vgstation-coders/vgstation13 --body "<evidence: fixing commit or PR, and what the code does now>"`,
-   then `gh issue close <n> --repo vgstation-coders/vgstation13 --reason completed`.
+5. **Comment on not-reproducible issues**, only if approved. For each one, write the body to
+   a file and run
+   `gh issue comment <n> --repo vgstation-coders/vgstation13 --body-file <file>`:
+
+   ```
+   I tried to reproduce this on current `Bleeding-Edge` (<BASE:10>) and the bug no longer happens.
+
+   **Reproduction steps** (local server, map <map>, BYOND <version>):
+   1. <step from the worker's report>
+   2. ...
+
+   **Expected:** <what the report expected>
+   **Observed:** <what happened, which matches the expected behaviour>
+
+   <If the worker found it: This appears to have been fixed by <commit or PR>.>
+
+   I believe this bug report is no longer valid. If you can still reproduce it, please reply with the steps.
+   ```
+
+   Write the steps for a human reader: say what each eval did in game terms ("spawned a
+   welder next to a closed airlock and called `attackby` with it as a human"), and keep
+   the raw snippets short. Then, only if closing was approved, run
+   `gh issue close <n> --repo vgstation-coders/vgstation13 --reason "not planned"`.
 
 ## 9. Report
 
 Finish with:
 
 - the PR links and the issues each one closes
-- the issues closed as already fixed
+- the issues commented on as not reproducible, with links to the comments, and which were
+  closed
+- the unverified issues, which still need a human to reproduce them
 - triage counts by verdict
 - any issues dropped, and why
 - the worktree paths left behind, with `git worktree remove <path>` for cleaning each one up
