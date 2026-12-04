@@ -144,6 +144,9 @@ var/list/mirror_mask_states
 	MA.plane = FLOAT_PLANE
 	MA.dir = reflected_dir(AM.dir)
 	MA.transform = MA.transform * matrix(-1, 0, 0, 0, 1, 0)
+	// The flip turns the sprite around the middle of its icon, which is the middle of the tile only for
+	// icons one tile wide or centred with pixel_x. Shift it so it mirrors around the middle of the tile.
+	MA.pixel_x = WORLD_ICON_SIZE - mirror_icon_width(AM.icon) - MA.pixel_x
 	MA.pixel_y += reflection_offset_y
 	MA.appearance_flags = (MA.appearance_flags & ~KEEP_APART) | PIXEL_SCALE
 	MA.mouse_opacity = 0
@@ -158,6 +161,13 @@ var/list/mirror_mask_states
 	if(pixel_y > abs(pixel_x))
 		return turn(dir, 180)
 	return dir
+
+/// The width of an icon in pixels.
+/proc/mirror_icon_width(icon/I)
+	if(!I)
+		return WORLD_ICON_SIZE
+	var/icon/sizer = icon(I)
+	return sizer.Width()
 
 /// Copies of these appearances moved onto their parent's plane, so nothing escapes the masked group.
 /proc/mirror_flatten_planes(list/children)
