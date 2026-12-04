@@ -21,6 +21,14 @@
 		fail("A reflection has an overlay on plane [stray], which escapes the mirror's mask.")
 	assert_eq(proxy.dir, SOUTH) // You see your face in a mirror on the north wall.
 
+	// A mob that turns up without the turf's entered event is picked up by the next poll.
+	var/mob/living/carbon/human/sneaky = new(beside)
+	sneaky.loc = centre
+	mirror.process()
+	if(!(sneaky in mirror.reflected))
+		fail("A mirror didn't pick up a human who arrived without entering its turf.")
+	qdel(sneaky)
+
 	// Earlier tests leave their mobs on this turf, and the mirror reflects them too.
 	var/others = length(mirror.reflected) - 1
 	human.forceMove(beside)

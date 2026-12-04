@@ -8,7 +8,7 @@
 // Each reflected atom gets a proxy instead, carrying a copy of its appearance with the copy and every overlay
 // moved onto the holder's plane. The copy can also be turned and flipped the way a mirror shows you, which a
 // vis_contents link can't do. Copies don't follow changes on their own, so the mirror rebuilds them when the
-// mob turns, and polls for other appearance changes while anyone is reflected.
+// mob turns, and polls for other changes while any living mob stands in front of it.
 
 var/list/mirror_mask_states
 
@@ -66,12 +66,20 @@ var/list/mirror_mask_states
 	for(var/atom/movable/AM in reflected)
 		stop_reflecting(AM)
 	var/mask_state = get_mask_state()
-	if(!watched_turf || !reflection || !mask_state)
-		return
-	reflection.filters = filter(type = "alpha", icon = icon('icons/obj/mirror_masks.dmi', mask_state))
-	for(var/atom/movable/AM in watched_turf)
-		if(can_reflect(AM))
-			start_reflecting(AM)
+	if(watched_turf && reflection && mask_state)
+		reflection.filters = filter(type = "alpha", icon = icon('icons/obj/mirror_masks.dmi', mask_state))
+		for(var/atom/movable/AM in watched_turf)
+			if(can_reflect(AM))
+				start_reflecting(AM)
+	update_processing()
+
+/// Polls while a living mob stands in front of the glass: one that isn't reflected yet may become
+/// reflectable (a vampire maturing) or may have arrived without the turf's entered event (a raw loc change).
+/obj/structure/mirror/proc/update_processing()
+	if(length(reflected) || (watched_turf && reflection && get_mask_state() && (locate(/mob/living) in watched_turf)))
+		fast_objects |= src
+	else
+		fast_objects -= src
 
 /// The mask for the glass in our current sprite, or null if there's no glass to reflect in.
 /obj/structure/mirror/proc/get_mask_state()
@@ -111,7 +119,6 @@ var/list/mirror_mask_states
 	AM.register_event(/event/destroyed, src, nameof(src::on_reflected_destroyed()))
 	if(reflected.len == 1)
 		vis_contents += reflection
-		fast_objects += src
 
 /obj/structure/mirror/proc/stop_reflecting(atom/movable/AM)
 	if(!(AM in reflected))
@@ -125,7 +132,6 @@ var/list/mirror_mask_states
 	qdel(proxy)
 	if(!reflected.len)
 		vis_contents -= reflection
-		fast_objects -= src
 
 /obj/structure/mirror/proc/refresh_reflection_of(atom/movable/AM)
 	var/obj/abstract/mirror_reflection/proxy/proxy = reflected[AM]
@@ -167,20 +173,26 @@ var/list/mirror_mask_states
 		. += MA
 
 // Turning, moving and dying update the reflection at once; this catches every other change
-// (clothes, hair, held items, lying down) within half a second.
+// (clothes, hair, held items, lying down, a vampire maturing) within half a second.
 /obj/structure/mirror/process()
 	for(var/atom/movable/AM in reflected)
 		if(AM.loc != watched_turf || !can_reflect(AM))
 			stop_reflecting(AM)
 		else if(AM.appearance != reflected_appearances[AM])
 			refresh_reflection_of(AM)
+	for(var/mob/living/L in watched_turf)
+		if(!(L in reflected) && can_reflect(L))
+			start_reflecting(L)
+	update_processing()
 
 /obj/structure/mirror/proc/on_turf_entered(atom/movable/mover, location, oldloc)
 	if(can_reflect(mover))
 		start_reflecting(mover)
+	update_processing()
 
 /obj/structure/mirror/proc/on_turf_exited(atom/movable/mover, location, newloc)
 	stop_reflecting(mover)
+	update_processing()
 
 /obj/structure/mirror/proc/on_reflected_turned()
 	for(var/atom/movable/AM in reflected)
