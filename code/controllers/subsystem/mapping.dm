@@ -610,6 +610,23 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 		from_v.set_status(has_living)
 
 /**
+ * Returns the vaults that may be placed in a scanner encounter.
+ *
+ * Leaves out vaults with encounter_eligible unset, and only_spawn_once vaults that already exist
+ * (on the station or in an earlier encounter): a second copy would share its areas with the first,
+ * which breaks vaults that locate() their own area.
+ */
+/datum/subsystem/mapping/proc/get_encounter_vaults()
+	var/list/spawned_types = list()
+	for(var/datum/map_element/vault/V in existing_vaults)
+		spawned_types[V.type] = TRUE
+	var/list/vaults = get_map_element_objects()
+	for(var/datum/map_element/vault/V in vaults)
+		if(!V.encounter_eligible || (V.only_spawn_once && spawned_types[V.type]))
+			vaults -= V
+	return vaults
+
+/**
  * Generates an encounter zone for the planet scanner.
  *
  * Creates a fixed [ENCOUNTER_ZONE_SIZE]x[ENCOUNTER_ZONE_SIZE] virtual z-level. If a shuttle is provided,
@@ -660,7 +677,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 
 	// Spawn 1-3 vaults outside the shuttle reservation
 	var/vault_count = rand(1, 3)
-	var/list/available_vaults = get_map_element_objects()
+	var/list/available_vaults = get_encounter_vaults()
 	var/list/placed_bounds = list()
 	var/vaults_placed = 0
 
