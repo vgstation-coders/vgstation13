@@ -83,6 +83,30 @@
 	return url_encode("asset.[asset_cache_item.hash][asset_cache_item.ext]")
 
 
+/// The name an asset is stored under on the client, which is also the key of
+/// client.sent_assets: the plain name for assets that keep it, the hashed
+/// `asset.<hash><ext>` name otherwise.
+/datum/asset_transport/proc/get_client_asset_name(asset_name, datum/asset_cache_item/ACI)
+	var/keep_local_name = dont_mutate_filenames \
+		|| ACI.legacy \
+		|| ACI.keep_local_name \
+		|| (ACI.namespace && !ACI.namespace_parent)
+	if (keep_local_name)
+		return asset_name
+	return "asset.[ACI.hash][ACI.ext]"
+
+/// Forget that these assets were sent to the client, so the next send_assets()
+/// call sends them again. Used by explicit "resend everything" paths; normal
+/// sends must keep relying on sent_assets to skip files the client has.
+/// client - a client
+/// asset_list - same format as send_assets()
+/datum/asset_transport/proc/forget_sent_assets(client/client, list/asset_list)
+	for (var/asset_name in asset_list)
+		var/datum/asset_cache_item/ACI = asset_list[asset_name]
+		if (!istype(ACI) && !(ACI = SSassets.cache[asset_name]))
+			continue
+		client.sent_assets -= get_client_asset_name(asset_name, ACI)
+
 /// Sends a list of browser assets to a client
 /// client - a client or mob
 /// asset_list - A list of asset filenames to be sent to the client. Can optionally be assoicated with the asset's asset_cache_item datum.
@@ -116,13 +140,7 @@
 			continue
 
 		var/asset_hash = ACI.hash
-		var/new_asset_name = asset_name
-		var/keep_local_name = dont_mutate_filenames \
-			|| ACI.legacy \
-			|| ACI.keep_local_name \
-			|| (ACI.namespace && !ACI.namespace_parent)
-		if (!keep_local_name)
-			new_asset_name = "asset.[ACI.hash][ACI.ext]"
+		var/new_asset_name = get_client_asset_name(asset_name, ACI)
 		if (client.sent_assets[new_asset_name] == asset_hash)
 			if (global.Debug2)
 				log_debug("DEBUG: Skipping send of `[asset_name]` (as `[new_asset_name]`) for `[client]` because it already exists in the client's sent_assets list")
@@ -134,14 +152,8 @@
 			to_chat(client, ("<span class='info'>Sending Resources...</span>"))
 
 		for (var/asset_name in unreceived)
-			var/new_asset_name = asset_name
 			var/datum/asset_cache_item/ACI = unreceived[asset_name]
-			var/keep_local_name = dont_mutate_filenames \
-				|| ACI.legacy \
-				|| ACI.keep_local_name \
-				|| (ACI.namespace && !ACI.namespace_parent)
-			if (!keep_local_name)
-				new_asset_name = "asset.[ACI.hash][ACI.ext]"
+			var/new_asset_name = get_client_asset_name(asset_name, ACI)
 			client << browse_rsc(ACI.resource, new_asset_name)
 
 			client.sent_assets[new_asset_name] = ACI.hash

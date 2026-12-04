@@ -235,7 +235,11 @@
     background-image: url(uiIcons16Green.png);
     background-position: -144px -96px;
     background-repeat: no-repeat;
-    zoom: 0.125;
+    /* transform instead of the non-standard zoom. zoom anchored at the
+       element's top-left, so the transform must do the same or every marker
+       shifts by the scale delta. The -8px margins stay as they were. */
+    transform: scale(0.125);
+    transform-origin: left top;
 }
 .mapIcon16.dead {
     background-image: url(uiIcons16Red.png);
