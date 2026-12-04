@@ -5,7 +5,8 @@
 // Rain damage on exposed limbs depends on species: greys (ACID4WATER) are burned by plain rain
 // and unharmed by acid rain, everyone else the other way round. Toxic rain hurts everyone.
 /datum/unit_test/weather_species_damage/start()
-	var/turf/centre = run_loc_bottom_left
+	// Well away from the map edge: near it (run_loc_bottom_left included), space transitions carry mobs off to another z-level once a round is on
+	var/turf/centre = locate(100, 100, 1)
 	var/datum/climate/weather_unit_test/C = new
 
 	// species, weather type, expected damage ("burn", "tox" or null for none)
@@ -44,7 +45,7 @@
 // A mob inside something (a mech, a locker) is sheltered from the weather on the turf it's on.
 // Most maps have no outdoor climate, so this makes its own: an open-surface area on the test turf and acid rain over it.
 /datum/unit_test/weather_shelter/start()
-	var/turf/outside = run_loc_bottom_left
+	var/turf/outside = locate(100, 100, 1) // away from the map edge, see above
 	var/area/old_area = outside.loc
 	var/area/surface/jungle/open_area = new
 	open_area.contents += outside
