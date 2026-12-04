@@ -1,0 +1,6 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Cyborg module panel links no longer activate modules that are no longer
+    equipped, and are ignored while the cyborg is incapacitated or locked down.
+- bugfix: MoMMI module panel tool links no longer fire twice.
