@@ -1,4 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- tweak: Shuttle consoles now use the NtOS theme by default.
