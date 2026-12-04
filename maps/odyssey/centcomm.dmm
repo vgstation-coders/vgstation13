@@ -906,12 +906,6 @@
 	name = "plating"
 	},
 /area/centcom/living)
-"ey" = (
-/obj/machinery/light{
-	dir = 1
-	},
-/turf/simulated/floor/shuttle,
-/area/shuttle/supply)
 "eA" = (
 /obj/machinery/camera{
 	name = "Assault Armor North";
@@ -981,16 +975,6 @@
 	icon_state = "dark"
 	},
 /area/centcom/specops)
-"eL" = (
-/obj/machinery/conveyor{
-	id_tag = "QMLoad"
-	},
-/obj/machinery/door/poddoor{
-	id_tag = "QMLoaddoor";
-	name = "Supply Shuttle Loading Door"
-	},
-/turf/simulated/floor/shuttle/plating,
-/area/shuttle/supply)
 "eN" = (
 /obj/docking_port/shuttle{
 	dir = 4
@@ -1993,12 +1977,6 @@
 	icon_state = "white"
 	},
 /area/tdome)
-"jJ" = (
-/obj/structure/shuttle/engine/propulsion{
-	dir = 4
-	},
-/turf/space,
-/area/shuttle/supply)
 "jN" = (
 /obj/structure/bed/chair,
 /turf/unsimulated/floor{
@@ -2066,12 +2044,6 @@
 	icon_state = "darkpurple"
 	},
 /area/centcom/control)
-"kg" = (
-/obj/structure/shuttle/diag_wall/smooth{
-	dir = 1
-	},
-/turf/space,
-/area/shuttle/supply)
 "kh" = (
 /obj/structure/flora/ausbushes/leafybush,
 /turf/unsimulated/floor/grass,
@@ -2491,10 +2463,6 @@
 	icon_state = "carpetside"
 	},
 /area/centcom/control)
-"mN" = (
-/obj/structure/shuttle/diag_wall/smooth,
-/turf/simulated/floor/shuttle,
-/area/shuttle/supply)
 "mP" = (
 /obj/structure/sign/securearea{
 	desc = "A warning sign which reads 'EXTERNAL AIRLOCK'";
@@ -2793,13 +2761,6 @@
 	name = "plating"
 	},
 /area/centcom/ferry)
-"oc" = (
-/obj/structure/shuttle/window{
-	icon_state = "9"
-	},
-/obj/structure/grille,
-/turf/simulated/floor/shuttle/plating,
-/area/shuttle/supply)
 "oe" = (
 /obj/machinery/status_display{
 	pixel_y = 32
@@ -3244,9 +3205,6 @@
 	icon_state = "engine"
 	},
 /area/centcom/control)
-"qG" = (
-/turf/simulated/wall/shuttle,
-/area/shuttle/supply)
 "qJ" = (
 /turf/unsimulated/wall,
 /area/centcom/striketeam)
@@ -3893,9 +3851,6 @@
 	icon_state = "floor"
 	},
 /area/centcom/evac)
-"vl" = (
-/turf/simulated/floor/shuttle,
-/area/shuttle/supply)
 "vm" = (
 /obj/structure/disposalpipe/segment,
 /turf/simulated/floor,
@@ -4440,10 +4395,6 @@
 	icon_state = "dark-markings"
 	},
 /area/centcom/ert)
-"xP" = (
-/obj/machinery/door/unpowered/shuttle,
-/turf/simulated/floor/shuttle,
-/area/shuttle/supply)
 "xQ" = (
 /obj/structure/closet/emcloset,
 /turf/simulated/floor/shuttle{
@@ -4529,13 +4480,6 @@
 	name = "plating"
 	},
 /area/tdome/tdome2)
-"yf" = (
-/obj/structure/shuttle/window{
-	icon_state = "17"
-	},
-/obj/structure/grille,
-/turf/simulated/floor/shuttle/plating,
-/area/shuttle/supply)
 "yh" = (
 /turf/unsimulated/floor{
 	dir = 8;
@@ -4599,13 +4543,6 @@
 	icon_state = "fakewindows2"
 	},
 /area/centcom/ert)
-"yC" = (
-/obj/structure/shuttle/window{
-	icon_state = "16"
-	},
-/obj/structure/grille,
-/turf/simulated/floor/shuttle/plating,
-/area/shuttle/supply)
 "yE" = (
 /mob/living/silicon/decoy{
 	name = "A.L.I.C.E."
@@ -5220,13 +5157,6 @@
 	},
 /turf/simulated/floor,
 /area/tdome)
-"Cr" = (
-/obj/machinery/door/unpowered/shuttle,
-/obj/docking_port/shuttle{
-	dir = 2
-	},
-/turf/simulated/floor/shuttle,
-/area/shuttle/supply)
 "Ct" = (
 /obj/structure/table/reinforced,
 /obj/machinery/recharger{
@@ -5787,12 +5717,6 @@
 	icon_state = "floor3"
 	},
 /area/shuttle/administration/centcom)
-"EQ" = (
-/obj/structure/shuttle/diag_wall/smooth{
-	dir = 8
-	},
-/turf/simulated/floor/shuttle,
-/area/shuttle/supply)
 "EW" = (
 /obj/machinery/teleport/station,
 /turf/unsimulated/floor{
@@ -6049,15 +5973,6 @@
 	icon_state = "redyellowfull"
 	},
 /area/tdome/tdomeadmin)
-"Gb" = (
-/obj/structure/shuttle/engine/heater{
-	dir = 4
-	},
-/obj/structure/window/reinforced/plasma{
-	dir = 8
-	},
-/turf/simulated/floor/shuttle/plating,
-/area/shuttle/supply)
 "Gd" = (
 /obj/structure/AIcore,
 /turf/unsimulated/floor{
@@ -6560,13 +6475,6 @@
 	icon_state = "dark"
 	},
 /area/centcom/specops)
-"IL" = (
-/obj/structure/shuttle/window{
-	icon_state = "8"
-	},
-/obj/structure/grille,
-/turf/simulated/floor/shuttle/plating,
-/area/shuttle/supply)
 "IN" = (
 /turf/unsimulated/floor{
 	dir = 8;
@@ -6618,12 +6526,6 @@
 	name = "plating"
 	},
 /area/centcom/test)
-"IZ" = (
-/obj/structure/shuttle/diag_wall/smooth{
-	dir = 4
-	},
-/turf/space,
-/area/shuttle/supply)
 "Jd" = (
 /obj/machinery/door/airlock/multi_tile/glass{
 	dir = 2
@@ -6963,12 +6865,6 @@
 	icon_state = "floor3"
 	},
 /area/shuttle/ert/centcom)
-"KR" = (
-/obj/structure/shuttle/diag_wall/smooth{
-	dir = 8
-	},
-/turf/space,
-/area/shuttle/supply)
 "KT" = (
 /obj/machinery/r_n_d/server/centcom,
 /turf/unsimulated/floor{
@@ -7492,13 +7388,6 @@
 	},
 /turf/space,
 /area/centcom/specops)
-"NH" = (
-/obj/structure/shuttle/window{
-	icon_state = "14"
-	},
-/obj/structure/grille,
-/turf/simulated/floor/shuttle/plating,
-/area/shuttle/supply)
 "NI" = (
 /obj/structure/bed/chair/shuttle/gamer{
 	dir = 8
@@ -8375,21 +8264,6 @@
 	icon_state = "neutral"
 	},
 /area/tdome)
-"Ss" = (
-/obj/machinery/door_control{
-	id_tag = "QMLoaddoor";
-	name = "Loading Doors";
-	pixel_x = -8;
-	pixel_y = -24
-	},
-/obj/machinery/door_control{
-	id_tag = "QMLoaddoor2";
-	name = "Loading Doors";
-	pixel_x = 8;
-	pixel_y = -24
-	},
-/turf/simulated/floor/shuttle,
-/area/shuttle/supply)
 "Su" = (
 /obj/structure/flora/ausbushes/ywflowers,
 /turf/unsimulated/floor/grass,
@@ -8450,16 +8324,6 @@
 	name = "plating"
 	},
 /area/centcom/suppy)
-"SI" = (
-/obj/machinery/conveyor{
-	id_tag = "QMLoad2"
-	},
-/obj/machinery/door/poddoor{
-	id_tag = "QMLoaddoor2";
-	name = "Supply Shuttle Loading Door"
-	},
-/turf/simulated/floor/shuttle/plating,
-/area/shuttle/supply)
 "SJ" = (
 /obj/structure/table/woodentable/poker,
 /turf/unsimulated/floor{
@@ -9020,10 +8884,6 @@
 	icon_state = "floor"
 	},
 /area/centcom/ferry)
-"Vw" = (
-/obj/structure/shuttle/diag_wall/smooth,
-/turf/space,
-/area/shuttle/supply)
 "Vy" = (
 /obj/effect/decal/cleanable/cobweb2,
 /turf/unsimulated/floor/broken{
@@ -9209,13 +9069,6 @@
 /obj/structure/window/full/reinforced,
 /turf/unsimulated/wall/fakeglass,
 /area/centcom/ert)
-"WK" = (
-/obj/structure/shuttle/window{
-	icon_state = "15"
-	},
-/obj/structure/grille,
-/turf/simulated/floor/shuttle/plating,
-/area/shuttle/supply)
 "WO" = (
 /turf/unsimulated/floor/scorched{
 	icon_state = "plating"
@@ -9615,10 +9468,6 @@
 /obj/machinery/door/window,
 /turf/simulated/floor/engine,
 /area/centcom/test)
-"YQ" = (
-/obj/machinery/light,
-/turf/simulated/floor/shuttle,
-/area/shuttle/supply)
 "YR" = (
 /obj/machinery/recharge_station,
 /turf/simulated/floor/shuttle{
@@ -20145,13 +19994,13 @@ JI
 JI
 Mp
 Ob
-KR
-qG
-yC
-IL
-WK
-qG
-Vw
+JI
+JI
+JI
+JI
+JI
+JI
+JI
 lR
 lR
 lR
@@ -20247,13 +20096,13 @@ JI
 JI
 GP
 lR
-qG
-vl
-vl
-vl
-vl
-vl
-qG
+JI
+JI
+JI
+JI
+JI
+JI
+JI
 lR
 lR
 lR
@@ -20349,13 +20198,13 @@ JI
 JI
 Mp
 lR
-qG
-vl
-vl
-vl
-vl
-YQ
-qG
+JI
+JI
+JI
+JI
+JI
+JI
+JI
 lR
 lR
 lR
@@ -20451,13 +20300,13 @@ JI
 JI
 Mp
 lR
-qG
-ey
-vl
-vl
-vl
-vl
-eL
+JI
+JI
+JI
+JI
+JI
+JI
+JI
 ib
 Oa
 lR
@@ -20553,13 +20402,13 @@ JI
 JI
 Mp
 lR
-NH
-vl
-vl
-vl
-vl
-vl
-Cr
+JI
+JI
+JI
+JI
+JI
+JI
+JI
 YL
 Hp
 lR
@@ -20655,13 +20504,13 @@ JI
 JI
 Mp
 lR
-oc
-vl
-vl
-vl
-vl
-Ss
-qG
+JI
+JI
+JI
+JI
+JI
+JI
+JI
 lR
 Hp
 lR
@@ -20757,13 +20606,13 @@ JI
 JI
 Mp
 lR
-yf
-vl
-vl
-vl
-vl
-vl
-xP
+JI
+JI
+JI
+JI
+JI
+JI
+JI
 lR
 Hp
 lR
@@ -20859,13 +20708,13 @@ JI
 JI
 Mp
 lR
-qG
-ey
-vl
-vl
-vl
-vl
-SI
+JI
+JI
+JI
+JI
+JI
+JI
+JI
 Oa
 Hp
 lR
@@ -20961,13 +20810,13 @@ JI
 JI
 Mp
 lR
-qG
-vl
-vl
-vl
-vl
-YQ
-qG
+JI
+JI
+JI
+JI
+JI
+JI
+JI
 Hp
 Hp
 lR
@@ -21063,13 +20912,13 @@ JI
 JI
 Mp
 lR
-qG
-mN
-vl
-vl
-vl
-EQ
-qG
+JI
+JI
+JI
+JI
+JI
+JI
+JI
 Hp
 Hp
 lR
@@ -21165,13 +21014,13 @@ JI
 JI
 Mp
 lR
-kg
-qG
-Gb
-Gb
-Gb
-qG
-IZ
+JI
+JI
+JI
+JI
+JI
+JI
+JI
 Hp
 Hp
 lR
@@ -21268,11 +21117,11 @@ JI
 Mp
 lR
 lR
-jJ
-jJ
-jJ
-jJ
-jJ
+JI
+JI
+JI
+JI
+JI
 lR
 Hp
 Hp

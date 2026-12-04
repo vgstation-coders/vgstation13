@@ -13,6 +13,12 @@
             centcomm_account_db = db
             break
 
+// The title screen and the lobby's start landmark, in a hidden vLevel of their own
+/datum/map_element/fixedvault/lobby
+    name = "lobby"
+    file_path = "maps/odyssey/lobby.dmm"
+    vz_type = VZ_PROTECTED
+
 /datum/map_element/fixedvault/derelict
     name = "derelict space station"
     file_path = "maps/odyssey/derelict.dmm"
@@ -23,12 +29,14 @@
     file_path = "maps/odyssey/dj_sat.dmm"
     vz_type = VZ_SPACE
 
+// The Vox solar farm, where the trade shuttle starts the round docked
 /datum/map_element/fixedvault/vox_parking
     name = "Vox parking station"
     file_path = "maps/odyssey/vox_parking.dmm"
     vz_type = VZ_PARKING
 
-/datum/map_element/fixedvault/rendezvous
-    name = "Vox Trade Shuttle - NTEV Odyssey Rendezvous Point"
-    file_path = "maps/odyssey/rendezvous.dmm"
-    vz_type = VZ_PARKING
+// The Vox casino and traders' den, with a berth for the trade shuttle
+/datum/map_element/fixedvault/vox_casino
+    name = "Vox casino"
+    file_path = "maps/odyssey/vox_casino.dmm"
+    vz_type = VZ_SPACE

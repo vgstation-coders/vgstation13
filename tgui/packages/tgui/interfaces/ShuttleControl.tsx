@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import {
   Box,
   Button,
   Collapsible,
   Dropdown,
   Flex,
+  Input,
   LabeledList,
+  Modal,
   NumberInput,
   ProgressBar,
   Section,
@@ -49,6 +52,18 @@ type AdminData = {
   allow_silicons: number;
 };
 
+type DockRequest = {
+  is_initiator: number;
+  other_name: string;
+  secs_left: number;
+  timeout_seconds: number;
+};
+
+type DockTarget = {
+  ref: string;
+  name: string;
+};
+
 type Progress = {
   phase: 'ready' | 'warmup' | 'transit' | 'cooldown' | 'lockdown' | 'unlinked' | 'no_shuttle';
   label: string;
@@ -68,6 +83,11 @@ type Data = {
   procgen_selected: string | null;
   disk: DiskData;
   admin: AdminData;
+  dock_enabled: number;
+  dock_request: DockRequest | null;
+  dock_links: string[];
+  dockable_now: number;
+  dock_targets: DockTarget[];
   theme: string;
   themes: string[];
   can_change_theme: number;
@@ -192,6 +212,10 @@ export const ShuttleControl = (props) => {
                   </Button>
                 </Stack.Item>
               )}
+
+              <Stack.Item>
+                <DockingProtocols data={data} act={act} />
+              </Stack.Item>
 
               {!!admin.visible && (
                 <Stack.Item>
@@ -462,5 +486,197 @@ const AdminPanel = (props: {
         </Button>
       </Stack.Item>
     </Stack>
+  );
+};
+
+// Shuttle-to-shuttle docking panel, for shuttles that allow docking:
+//  - current docks, if any
+//  - a request we received: Accept / Reject
+//  - a request we sent: Cancel
+//  - otherwise: a picker to send one, or why we can't
+const DockingProtocols = (props: {
+  data: Data;
+  act: (action: string, params?: object) => void;
+}) => {
+  const { data, act } = props;
+  const { dock_enabled, dock_request, dock_links, dockable_now, dock_targets } =
+    data;
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
+
+  if (!dock_enabled) {
+    return null;
+  }
+
+  const links =
+    dock_links && dock_links.length > 0 ? (
+      <Box mb={1}>
+        {dock_links.map((line) => (
+          <Box key={line} color="good">
+            {line}
+          </Box>
+        ))}
+      </Box>
+    ) : null;
+
+  if (dock_request) {
+    const timer =
+      dock_request.timeout_seconds > 0
+        ? Math.min(dock_request.secs_left / dock_request.timeout_seconds, 1)
+        : 0;
+    const countdown = (
+      <ProgressBar value={timer} minValue={0} maxValue={1} color="average">
+        {dock_request.secs_left}s remaining
+      </ProgressBar>
+    );
+
+    if (dock_request.is_initiator) {
+      return (
+        <Section title="Docking Protocols">
+          {links}
+          <Box mb={0.5}>
+            Awaiting response from{' '}
+            <Box as="span" bold>
+              {dock_request.other_name}
+            </Box>
+          </Box>
+          {countdown}
+          <Box mt={0.5}>
+            <Button
+              fluid
+              icon="ban"
+              color="bad"
+              onClick={() => act('dock_request_cancel')}
+            >
+              Cancel Request
+            </Button>
+          </Box>
+        </Section>
+      );
+    }
+
+    return (
+      <Section title="Docking Protocols">
+        {links}
+        <Box mb={0.5}>
+          <Box as="span" bold>
+            {dock_request.other_name}
+          </Box>{' '}
+          is requesting to dock alongside
+        </Box>
+        {countdown}
+        <Flex mt={0.5}>
+          <Flex.Item grow={1} mr={0.5}>
+            <Button
+              fluid
+              icon="check"
+              color="good"
+              onClick={() => act('dock_request_accept')}
+            >
+              Accept
+            </Button>
+          </Flex.Item>
+          <Flex.Item grow={1}>
+            <Button
+              fluid
+              icon="times"
+              color="bad"
+              onClick={() => {
+                setRejectOpen(true);
+                setRejectReason('');
+              }}
+            >
+              Reject
+            </Button>
+          </Flex.Item>
+        </Flex>
+        {rejectOpen && (
+          <Modal>
+            <Box bold mb={1}>
+              Reject docking request from {dock_request.other_name}
+            </Box>
+            <Box color="label" mb={0.5}>
+              Reason (optional):
+            </Box>
+            <Input
+              fluid
+              value={rejectReason}
+              onChange={(value) => setRejectReason(value)}
+            />
+            <Flex mt={1}>
+              <Flex.Item grow={1} mr={0.5}>
+                <Button
+                  fluid
+                  color="bad"
+                  onClick={() => {
+                    act('dock_request_reject', { reason: rejectReason });
+                    setRejectOpen(false);
+                    setRejectReason('');
+                  }}
+                >
+                  Send Rejection
+                </Button>
+              </Flex.Item>
+              <Flex.Item grow={1}>
+                <Button
+                  fluid
+                  onClick={() => {
+                    setRejectOpen(false);
+                    setRejectReason('');
+                  }}
+                >
+                  Back
+                </Button>
+              </Flex.Item>
+            </Flex>
+          </Modal>
+        )}
+      </Section>
+    );
+  }
+
+  return (
+    <Section title="Docking Protocols">
+      {links}
+      {!dockable_now ? (
+        <Box color="label">
+          The shuttle must be parked in open space to request docking.
+        </Box>
+      ) : !dock_targets || dock_targets.length === 0 ? (
+        <Box color="label">No other shuttles are available to dock with.</Box>
+      ) : (
+        <Button fluid icon="link" onClick={() => setPickerOpen(true)}>
+          Request Docking...
+        </Button>
+      )}
+      {pickerOpen && dock_targets && (
+        <Modal>
+          <Box bold mb={1}>
+            Request docking with...
+          </Box>
+          <Stack vertical>
+            {dock_targets.map((t) => (
+              <Stack.Item key={t.ref}>
+                <Button
+                  fluid
+                  onClick={() => {
+                    act('dock_request_open', { ref: t.ref });
+                    setPickerOpen(false);
+                  }}
+                >
+                  {t.name}
+                </Button>
+              </Stack.Item>
+            ))}
+            <Stack.Item>
+              <Button fluid onClick={() => setPickerOpen(false)}>
+                Cancel
+              </Button>
+            </Stack.Item>
+          </Stack>
+        </Modal>
+      )}
+    </Section>
   );
 };

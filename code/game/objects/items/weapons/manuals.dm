@@ -1849,17 +1849,30 @@ Different sizes of fuel reservoirs exist, with the starter kit coming with a fai
 			- Capt. James T. K.
 			</p>
 
-			<h2>The NT Outpost (Home Base)</h2>
+			<h2>The Orbital Reef (Home Base)</h2>
 
 			<p>
-			The Odyssey starts docked at the <b>Nanotrasen Outpost</b>, a small base on a jungle planet.
-			It has a clinic, a cargo bay, a store, mineral processing, and admin offices. The outpost
+			The Odyssey starts docked at the <b>Orbital Reef</b>, a Nanotrasen station in orbit that's
+			mostly corridors and docks. It has a bar, a brig, admin offices, the telecommunications and
+			research servers, and an empty construction bay you're welcome to build in. The Reef
 			runs on its own power - it doesn't need the ship and the ship doesn't need it, but when
-			you're docked, the outpost feeds power directly into the ship's APC units. This is important:
+			you're docked, the Reef feeds power directly into the ship's APC units. This is important:
 			<b>your APC batteries charge for free while you're docked here.</b> However; your SMES units 
 			will not charge - so don't think you'll be able to freeload. When you undock, the ship
 			switches to internal power. If you fly off with empty batteries and forget to deploy your ROSA,
 			you're going to have a bad time.
+			</p>
+
+			<p>
+			Three smaller ships are berthed at the Reef. The <b>Cargo Freighter</b> is the supply shuttle,
+			with the cargo office and ore processing aboard. Send it from a cargo console: while the Odyssey
+			is away from the Reef, the Freighter flies out and docks against the Odyssey's cargo bay doors.
+			Approved orders are delivered to the <b>NT Supply Warehouse</b>, so someone has to ride the
+			Freighter out there, load the crates aboard and call it back. The Freighter only sells what's in
+			its hold when it leaves for the Warehouse, and it won't sell anyone riding along.
+			The <b>Hospital Ship</b> has the clinic, virology and an isolation ward, and the <b>Research
+			Vessel</b> has a small R&amp;D lab and a xenoarchaeology lab. Both fly from their own bridges and
+			can dock alongside the Odyssey in open space.
 			</p>
 
 			<h2>Power: ROSA</h2>
@@ -2008,7 +2021,7 @@ Different sizes of fuel reservoirs exist, with the starter kit coming with a fai
 			<p>
 			<ol>
 			<li>Jump is initiated. Countdown begins.</li>
-			<li>During countdown, the ship can still fly to the <b>NT Outpost</b> (but nowhere else).
+			<li>During countdown, the ship can still fly to the <b>Orbital Reef</b> (but nowhere else).
 			The jump can be cancelled.</li>
 			<li>At <b>T-minus 2 minutes</b>, the jump becomes <b>committed</b>. No cancellations.
 			No course changes. You are going to CentComm.</li>
@@ -2020,10 +2033,11 @@ Different sizes of fuel reservoirs exist, with the starter kit coming with a fai
 			<h2>The Transfer Shuttle</h2>
 
 			<p>
-			A small crew transfer shuttle runs between the NT Outpost and the Odyssey. It can <b>only
+			A small crew transfer shuttle runs between the Orbital Reef and the Odyssey. It can <b>only
 			dock with the Odyssey when the ship is in deep space</b> - not in hyperspace, not docked
-			at a planet. After docking, the transfer shuttle <b>auto-returns to the outpost in 60 seconds</b>.
-			Get on or get off, but do it quickly.
+			at a planet. After docking, the transfer shuttle <b>auto-returns to the Reef in 60 seconds</b>.
+			Get on or get off, but do it quickly. It docks at the starboard airlock, which visiting shuttles
+			can also dock at, so it can't come while another shuttle is docked there.
 			</p>
 
 
@@ -2032,7 +2046,7 @@ Different sizes of fuel reservoirs exist, with the starter kit coming with a fai
 			<p>
 			<ol>
 			<li>Upgrade the scanner before you do anything else. T1 parts are a waste of everyone's time.</li>
-			<li>Charge your APCs at the outpost before departing. Free power.</li>
+			<li>Charge your APCs at the Reef before departing. Free power.</li>
 			<li>Deploy ROSA in space for double output.</li>
 			<li>Bring a GPS beacon to planets. Drop it at interesting locations.</li>
 			<li>The Vox traders are friendly. Trade with them.</li>

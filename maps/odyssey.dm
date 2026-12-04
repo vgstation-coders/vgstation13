@@ -2,13 +2,13 @@
 //**************************************************************
 // Map Datum -- NTEV Odyssey
 //**************************************************************
-#define OUTPOST_MAX_X 110
-#define OUTPOST_MAX_Y 110
+#define REEF_MAX_X 150
+#define REEF_MAX_Y 125
 
 //Would you believe me if I told you I had to indent these lines to prevent a compiler warning?
 	config.skip_fixedvault_generation = TRUE //this are overwritten by the map, so we need to skip them here to avoid generating vaults on top of the map's fixed vaults
 	config.skip_vault_generation = TRUE //this too lol
-	map.skip_hobo_shack = TRUE //no hobo shack on the outpost, sorry hobos
+	map.skip_hobo_shack = TRUE //no hobo shack on the Reef, sorry hobos
 	config.skip_holominimap_generation = TRUE //no holomaps on the odyssey
 
 /datum/map/active
@@ -17,33 +17,37 @@
 	map_dir = "odyssey"
 	zLevels = list(/datum/zLevel/dynamic/odyssey) //YEEHAW VLEVEL TIME
 	load_map_elements = list(
+		/datum/map_element/fixedvault/lobby,
 		/datum/map_element/fixedvault/centcomm,
+		/datum/map_element/fixedvault/warehouse,
 		/datum/map_element/dungeon/mecha_graveyard
 	)
 	load_custom_fixedvaults = list(
 		/datum/map_element/fixedvault/derelict,
 		/datum/map_element/fixedvault/dj_sat,
 		/datum/map_element/fixedvault/vox_parking,
-		/datum/map_element/fixedvault/rendezvous
+		/datum/map_element/fixedvault/vox_casino
+	)
+	load_shuttles = list(
+		/datum/map_element/shuttle/freighter,
+		/datum/map_element/shuttle/hospital,
+		/datum/map_element/shuttle/research_vessel,
 	)
 	enabled_jobs = list(/datum/job/trader)
+	// The Hospital Ship crews the geneticist and paramedic, and the Research Vessel the research director, scientist and
+	// xenoarchaeologist. Every job left enabled needs a start landmark (see odyssey/unit_tests.dm).
 	disabled_jobs = list(
 		/datum/job/ai,
 		/datum/job/chaplain,
 		/datum/job/chemist,
 		/datum/job/cmo,
 		/datum/job/detective,
-		/datum/job/geneticist,
 		/datum/job/hos,
 		/datum/job/hydro,
 		/datum/job/librarian,
 		/datum/job/mommi,
 		/datum/job/orderly,
-		/datum/job/paramedic,
-		/datum/job/rd,
 		/datum/job/roboticist,
-		/datum/job/scientist,
-		/datum/job/xenoarchaeologist,
 		/datum/job/xenobiologist,
 		)
 
@@ -143,26 +147,19 @@
 /datum/zLevel/dynamic/odyssey
 	name = "odyssey"
 
+// The Orbital Reef (see odyssey/reef.dm), where the Odyssey starts the round docked
 /datum/zLevel/dynamic/odyssey/post_mapload()
-	var/datum/virtual_z/new_vz = new(src, OUTPOST_MAX_X, OUTPOST_MAX_Y, 1, 1, skip_turf_setup = FALSE)
+	var/datum/virtual_z/new_vz = new(src, REEF_MAX_X, REEF_MAX_Y, 1, 1, skip_turf_setup = FALSE)
 	new_vz.id = 1
-	new_vz.name = "Nanotrasen Outpost"
-	new_vz.level_type = VZ_PLANET
-	daynight_v_lvls += new_vz
+	new_vz.name = "Orbital Reef"
+	new_vz.level_type = VZ_SPACE
 	new_vz.gps_allowed = TRUE
 	new_vz.teleJammed = VZ_TELEPORTATION_ALLOWED
 	new_vz.bluespace_jammed = FALSE
-	new_vz.movementJammed = TRUE
 	new_vz.transitionLoops = FALSE
-	new_vz.base_turf = /turf/unsimulated/floor/planetary/concrete
-	new_vz.base_area = /area/surface/nt_outpost
+	new_vz.base_turf = /turf/space
 	new_vz.update_settings()
 	map.vLevels |= new_vz
-
-	for(var/obj/docking_port/destination/D in all_docking_ports)
-		if(D.vz() == new_vz.id)
-			D.base_turf_type = /turf/unsimulated/floor/planetary/concrete
-			D.refill_area = /area/surface/nt_outpost
 	SSmapping.queue_planets(3)
 
 /datum/map/active/map_specific_init()
@@ -170,12 +167,6 @@
 	if(emergency_shuttle)
 		qdel(emergency_shuttle)
 	emergency_shuttle = new /datum/emergency_shuttle/odyssey()
-
-	for(var/datum/virtual_z/vz in daynight_v_lvls)
-		if(vz.name == "Nanotrasen Outpost")
-			var/datum/climate/C = SSweather.set_climate(/datum/climate/temperate, vz)
-			vz.register_weather_turfs(C)
-			break
 
 /datum/command_alert/emergency_shuttle_called
 	name = "Bluespace Jump Warning"
@@ -210,13 +201,15 @@
 	command_alert(message, alert_title, force_report, alert, noalert, small)
 
 ////////////////////////////////////////////////////////////////
-#undef OUTPOST_MAX_X
-#undef OUTPOST_MAX_Y
+#undef REEF_MAX_X
+#undef REEF_MAX_Y
 
 #include "odyssey/areas.dm"
 #include "odyssey/fixedvaults.dm"
 #include "odyssey/shuttles.dm"
+#include "odyssey/reef.dm"
 #include "odyssey/events.dm"
 #include "odyssey/jobs.dm"
+#include "odyssey/unit_tests.dm"
 #include "odyssey.dmm"
 #endif

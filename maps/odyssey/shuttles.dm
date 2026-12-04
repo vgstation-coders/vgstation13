@@ -10,6 +10,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	cant_leave_zlevel = list()
 	dir = EAST
 	can_rotate = FALSE
+	dockability = SHUTTLE_DOCKING_VISIBLE
 
 	cooldown = 60 SECONDS
 	pre_flight_delay = 30 SECONDS
@@ -35,7 +36,6 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	add_dock(/obj/docking_port/destination/odyssey/deep_space)
 	add_dock(/obj/docking_port/destination/odyssey/dj_sat)
 	add_dock(/obj/docking_port/destination/odyssey/derelict)
-	add_dock(/obj/docking_port/destination/odyssey/rendezvous_odyssey)
 	dock_centcom = locate(/obj/docking_port/destination/odyssey/centcomm) in all_docking_ports
 
 	var/obj/docking_port/destination/transit/transit = generate_transit_area(src)
@@ -52,6 +52,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/obj/docking_port/destination/parking = generate_parking_area(src)
 	if(parking)
 		add_dock(parking)
+		parking_port = parking
 
 	// Set up transition channel for parking and space v-levels so they drift between each other
 	var/list/datum/virtual_z/deep_space_vlevels = list()
@@ -221,10 +222,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return 0
 	if(bluespace_jump_state == JUMP_COUNTDOWN)
 		if(!istype(D, /obj/docking_port/destination/odyssey/outpost))
+			var/home_name = outpost_dock ? outpost_dock.areaname : "the home port"
 			if(broadcast)
-				broadcast.announce("Bluespace jump is charging. Only the NT Outpost is available as a destination.")
+				broadcast.announce("Bluespace jump is charging. Only [home_name] is available as a destination.")
 			else if(user)
-				to_chat(user, "<span class='warning'>Bluespace jump is charging. Only the NT Outpost is available as a destination.</span>")
+				to_chat(user, "<span class='warning'>Bluespace jump is charging. Only [home_name] is available as a destination.</span>")
 			return 0
 	return ..()
 
@@ -261,13 +263,6 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /obj/docking_port/destination/odyssey/centcomm
 	areaname = "Central Command"
 
-/obj/docking_port/destination/odyssey/rendezvous_odyssey
-	areaname = "Rendezvous with Vox Tradeship"
-
-/obj/docking_port/destination/odyssey/rendezvous_trader/New()
-	..()
-	areaname = "Rendezvous with [map.nameLong]"
-
 /obj/machinery/status_display/odyssey
 	name = "shuttle status display"
 
@@ -291,14 +286,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return
 	..()
 
-/datum/shuttle/trade/initialize()
-	.=..()
-	add_dock(/obj/docking_port/destination/odyssey/rendezvous_trader)
-
 /datum/shuttle/odyssey_transfer
 	name = "odyssey transfer shuttle"
 	dir = SOUTH
 	can_rotate = TRUE
+	dockability = SHUTTLE_DOCKING_VISIBLE
 	var/obj/docking_port/destination/odyssey_transfer/nt_outpost/outpost_dock
 	var/auto_return_timer = 0
 
@@ -309,11 +301,23 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	add_dock(/obj/docking_port/destination/odyssey_transfer/nt_outpost)
 	outpost_dock = locate(/obj/docking_port/destination/odyssey_transfer/nt_outpost) in docking_ports
 
+// The transfer shuttle shares the starboard airlock with the dynamic docking port there, so it won't fly to its dock while
+// another shuttle is docked at, or approaching, that port
+/datum/shuttle/odyssey_transfer/travel_to(var/obj/docking_port/D, var/obj/machinery/computer/shuttle_control/broadcast = null, var/mob/user, var/eject = FALSE)
+	if(istype(D, /obj/docking_port/destination/odyssey_transfer/transfer) && odyssey_starboard_port_in_use())
+		var/message = "Another shuttle is docked at the [map.nameLong]'s starboard airlock. Wait until it leaves."
+		if(broadcast)
+			broadcast.announce(message)
+		else if(user)
+			to_chat(user, message)
+		return 0
+	return ..()
+
 /datum/shuttle/odyssey_transfer/after_flight()
 	..()
 	if(istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 		for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in control_consoles)
-			C.announce("Docked with the [map.nameLong]. Auto-return to the NT Outpost in 60 seconds.")
+			C.announce("Docked with the [map.nameLong]. Auto-return to [odyssey_shuttle?.outpost_dock ? odyssey_shuttle.outpost_dock.areaname : "the home port"] in 60 seconds.")
 		auto_return_timer = world.time + 60 SECONDS
 		spawn(60 SECONDS)
 			if(auto_return_timer && world.time >= auto_return_timer && istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer) && outpost_dock)
@@ -327,6 +331,34 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /obj/docking_port/destination/odyssey_transfer/nt_outpost/New()
 	..()
 	areaname = "[map.nameLong] Crew Transfer Shuttle Landing Zone"
+
+// Dynamic docking port on the starboard airlock, where the transfer shuttle docks too. It takes visiting shuttles only while
+// the transfer shuttle isn't docked at, or flying to, its dock there.
+/obj/docking_port/shuttle/dynamic/odyssey_starboard
+	name = "starboard airlock docking port"
+
+/obj/docking_port/shuttle/dynamic/odyssey_starboard/allows_shuttle(datum/shuttle/S)
+	if(!..())
+		return FALSE
+	if(S == odyssey_transfer_shuttle)
+		return FALSE // It docks here through its own port
+	return !odyssey_transfer_dock_in_use()
+
+// TRUE while the transfer shuttle is docked at, or flying to, its dock on the starboard airlock
+/proc/odyssey_transfer_dock_in_use()
+	var/datum/shuttle/T = odyssey_transfer_shuttle
+	if(!T)
+		return FALSE
+	return istype(T.current_port, /obj/docking_port/destination/odyssey_transfer/transfer) || istype(T.destination_port, /obj/docking_port/destination/odyssey_transfer/transfer)
+
+// TRUE while a shuttle is docked at, or approaching, the dynamic docking port on the starboard airlock
+/proc/odyssey_starboard_port_in_use()
+	if(!odyssey_shuttle)
+		return FALSE
+	for(var/obj/docking_port/shuttle/dynamic/odyssey_starboard/P in odyssey_shuttle.dynamic_ports)
+		if(P.reserved_by)
+			return TRUE
+	return FALSE
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer
 	icon_state = "syndishuttle"
