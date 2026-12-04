@@ -14,6 +14,7 @@
 #include "names.dm"
 #include "reagent_recipe_collisions.dm"
 #include "turretid.dm"
+#include "weather_damage.dm"
 #include "outfit_datums.dm"
 #include "spiders.dm"
 #include "preferences.dm"
