@@ -303,7 +303,7 @@
 	close_spawn_windows()
 	var/obj/O = locate("landmark*Observer-Start")
 	to_chat(src, "<span class='notice'>Now teleporting.</span>")
-	observer.forceMove(O.loc)
+	observer.forceMove(O ? O.loc : get_turf(src)) // The landmark can be missing if it's in a map element that hasn't loaded yet
 	observer.timeofdeath = world.time // Set the time of death so that the respawn timer works correctly.
 
 	// Has to be done here so we can get our random icon.

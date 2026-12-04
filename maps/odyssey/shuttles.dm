@@ -10,6 +10,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	cant_leave_zlevel = list()
 	dir = EAST
 	can_rotate = FALSE
+	dockability = SHUTTLE_DOCKING_VISIBLE
 
 	cooldown = 60 SECONDS
 	pre_flight_delay = 30 SECONDS
@@ -35,7 +36,6 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	add_dock(/obj/docking_port/destination/odyssey/deep_space)
 	add_dock(/obj/docking_port/destination/odyssey/dj_sat)
 	add_dock(/obj/docking_port/destination/odyssey/derelict)
-	add_dock(/obj/docking_port/destination/odyssey/rendezvous_odyssey)
 	dock_centcom = locate(/obj/docking_port/destination/odyssey/centcomm) in all_docking_ports
 
 	var/obj/docking_port/destination/transit/transit = generate_transit_area(src)
@@ -52,6 +52,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/obj/docking_port/destination/parking = generate_parking_area(src)
 	if(parking)
 		add_dock(parking)
+		parking_port = parking
 
 	// Set up transition channel for parking and space v-levels so they drift between each other
 	var/list/datum/virtual_z/deep_space_vlevels = list()
@@ -261,13 +262,6 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /obj/docking_port/destination/odyssey/centcomm
 	areaname = "Central Command"
 
-/obj/docking_port/destination/odyssey/rendezvous_odyssey
-	areaname = "Rendezvous with Vox Tradeship"
-
-/obj/docking_port/destination/odyssey/rendezvous_trader/New()
-	..()
-	areaname = "Rendezvous with [map.nameLong]"
-
 /obj/machinery/status_display/odyssey
 	name = "shuttle status display"
 
@@ -291,14 +285,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return
 	..()
 
-/datum/shuttle/trade/initialize()
-	.=..()
-	add_dock(/obj/docking_port/destination/odyssey/rendezvous_trader)
-
 /datum/shuttle/odyssey_transfer
 	name = "odyssey transfer shuttle"
 	dir = SOUTH
 	can_rotate = TRUE
+	dockability = SHUTTLE_DOCKING_VISIBLE
 	var/obj/docking_port/destination/odyssey_transfer/nt_outpost/outpost_dock
 	var/auto_return_timer = 0
 
