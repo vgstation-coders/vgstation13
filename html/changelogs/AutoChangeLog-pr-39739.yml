@@ -1,4 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Stunned crew no longer show as Critical on the crew monitor.

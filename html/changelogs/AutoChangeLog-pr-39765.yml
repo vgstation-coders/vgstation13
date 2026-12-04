@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Math circuits can no longer be connected into indirect loops that hang the
-    server.
