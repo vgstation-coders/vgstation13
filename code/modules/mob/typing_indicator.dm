@@ -5,8 +5,7 @@ I IS TYPIN'!'
 
 // Ported from Baystation12 : https://github.com/Baystation12/Baystation12
 
-var/atom/movable/typing_indicator/typing_indicator
-var/list/typing_indicators = list() // Non-default indicators, keyed by icon_state.
+var/list/typing_indicators = list() // Every shared indicator, keyed by icon_state. Filled by init_typing_indicators().
 
 /atom/movable/typing_indicator
 	icon = 'icons/mob/talk.dmi'
@@ -14,8 +13,14 @@ var/list/typing_indicators = list() // Non-default indicators, keyed by icon_sta
 	vis_flags = VIS_INHERIT_ID
 
 /atom/movable/typing_indicator/Destroy()
-	stack_trace("Something deleted the global typing indicator. Probably not intended.")
+	stack_trace("Something deleted a shared typing indicator. Probably not intended.")
 	return ..()
+
+/proc/init_typing_indicators()
+	for(var/state in list(TYPING_INDICATOR_DEFAULT, TYPING_INDICATOR_SILICON))
+		var/atom/movable/typing_indicator/indicator = new
+		indicator.icon_state = state
+		typing_indicators[state] = indicator
 
 /mob
 	var/atom/movable/typing_indicator/typing_indicator_active = null
@@ -26,16 +31,7 @@ var/list/typing_indicators = list() // Non-default indicators, keyed by icon_sta
 /mob/proc/create_typing_indicator()
 	if(client && !stat && client.prefs.get_pref(/datum/preference_setting/toggle/typing_indicator) && src.is_visible() && isturf(src.loc))
 		remove_typing_indicator()
-		var/state = get_typing_indicator_state()
-		var/atom/movable/typing_indicator/indicator
-		if(state == TYPING_INDICATOR_DEFAULT)
-			indicator = typing_indicator
-		else
-			indicator = typing_indicators[state]
-			if(!indicator)
-				indicator = new
-				indicator.icon_state = state
-				typing_indicators[state] = indicator
+		var/atom/movable/typing_indicator/indicator = typing_indicators[get_typing_indicator_state()] || typing_indicators[TYPING_INDICATOR_DEFAULT]
 		typing_indicator_active = indicator
 		vis_contents |= indicator
 
