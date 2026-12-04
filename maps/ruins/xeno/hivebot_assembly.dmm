@@ -1,0 +1,613 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"b" = (
+/mob/living/simple_animal/hostile/hivebot/strong{
+	name = "Unit #4,211"
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"c" = (
+/obj/structure/closet/hivebot_assembly_owner,
+/obj/abstract/map/spawner/ruin/rare/hivebot_assembly,
+/obj/abstract/map/spawner/ruin/very_rare/hivebot_assembly,
+/obj/item/clothing/suit/storage/labcoat/science,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/ruin)
+"d" = (
+/obj/machinery/light{
+	dir = 2
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"e" = (
+/obj/machinery/conveyor/auto{
+	dir = 4
+	},
+/turf/simulated/floor/plating,
+/area/ruin)
+"f" = (
+/mob/living/simple_animal/hostile/hivebot{
+	name = "Unit #4,208"
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"g" = (
+/obj/structure/hivebot_assembly/uplink,
+/turf/unsimulated/floor/planetary/concrete,
+/area/exposed_ruin)
+"h" = (
+/obj/machinery/conveyor/auto{
+	dir = 4
+	},
+/obj/item/robot_parts/chest,
+/turf/simulated/floor/plating,
+/area/ruin)
+"i" = (
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"j" = (
+/turf/unsimulated/floor/planetary/concrete,
+/area/exposed_ruin)
+"k" = (
+/obj/structure/rack,
+/obj/item/tool/weldingtool,
+/obj/item/device/multitool,
+/turf/simulated/floor/plating,
+/area/ruin)
+"l" = (
+/turf/simulated/floor/plating,
+/area/ruin)
+"m" = (
+/obj/structure/hivebot_assembly/generator,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/ruin)
+"n" = (
+/obj/effect/decal/cleanable/blood/oil,
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"o" = (
+/obj/machinery/light{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"p" = (
+/obj/structure/closet/crate/bin/hivebot_assembly,
+/obj/item/robot_parts/robot_suit,
+/obj/item/robot_parts/head,
+/obj/abstract/map/spawner/ruin/common/hivebot_assembly,
+/turf/simulated/floor/plating,
+/area/ruin)
+"q" = (
+/obj/effect/decal/remains/hivebot_assembly_reject{
+	desc = "A hivebot chassis with a red tag wired to it: QC FAIL - KEPT TRYING TO LEAVE."
+	},
+/turf/simulated/floor/plating,
+/area/ruin)
+"r" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"s" = (
+/obj/effect/decal/cleanable/blood/oil,
+/turf/simulated/floor/plating,
+/area/ruin)
+"t" = (
+/obj/effect/decal/cleanable/blood/oil,
+/turf/unsimulated/floor/planetary/concrete,
+/area/exposed_ruin)
+"u" = (
+/obj/machinery/light{
+	dir = 8
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"v" = (
+/mob/living/simple_animal/hostile/hivebot/range{
+	name = "Unit #4,209"
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"w" = (
+/obj/effect/hivebot_assembly_outlet,
+/obj/effect/trap/ruin_ambush/hivebot_assembly,
+/turf/simulated/floor{
+	icon_state = "delivery"
+	},
+/area/ruin)
+"x" = (
+/obj/structure/sign/securearea/hivebot_assembly,
+/turf/simulated/wall/r_wall,
+/area/ruin)
+"y" = (
+/obj/machinery/status_display/hivebot_assembly{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"z" = (
+/obj/structure/table,
+/obj/item/trash/raisins,
+/obj/item/trash/chips,
+/obj/item/weapon/reagent_containers/food/drinks/mug,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/ruin)
+"A" = (
+/obj/machinery/light/small{
+	dir = 1
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/ruin)
+"B" = (
+/obj/machinery/conveyor/auto{
+	dir = 4
+	},
+/obj/item/robot_parts/head,
+/turf/simulated/floor/plating,
+/area/ruin)
+"C" = (
+/obj/effect/decal/remains/hivebot_assembly_reject{
+	desc = "A hivebot chassis with a red tag wired to it: QC FAIL - FRIENDLY."
+	},
+/turf/simulated/floor/plating,
+/area/ruin)
+"D" = (
+/obj/structure/closet/crate/hivebot_assembly_outbound,
+/obj/item/robot_parts/l_arm,
+/obj/item/robot_parts/r_arm,
+/turf/unsimulated/floor/planetary/concrete,
+/area/exposed_ruin)
+"E" = (
+/obj/machinery/constructable_frame/machine_frame,
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"F" = (
+/obj/structure/hivebot_assembly/controller,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/ruin)
+"G" = (
+/obj/machinery/door/airlock/command{
+	name = "Control Room";
+	welded = 1
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/ruin)
+"H" = (
+/obj/machinery/door/airlock/maintenance{
+	name = "Dispatch"
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"I" = (
+/obj/structure/closet/crate/hivebot_assembly_outbound,
+/obj/item/weapon/cell/high,
+/obj/abstract/map/spawner/ruin/uncommon/hivebot_assembly,
+/turf/unsimulated/floor/planetary/concrete,
+/area/exposed_ruin)
+"J" = (
+/mob/living/simple_animal/hostile/hivebot/hivebot_assembly_beacon,
+/turf/unsimulated/floor/planetary/concrete,
+/area/exposed_ruin)
+"K" = (
+/obj/machinery/conveyor/auto{
+	dir = 4
+	},
+/obj/item/robot_parts/l_leg,
+/turf/simulated/floor/plating,
+/area/ruin)
+"L" = (
+/obj/item/tool/weldingtool,
+/obj/item/clothing/head/welding,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/ruin)
+"M" = (
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/ruin)
+"N" = (
+/obj/effect/trap/ruin_ambush/hivebot_assembly,
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"O" = (
+/obj/effect/decal/remains/hivebot_assembly_reject{
+	desc = "A hivebot chassis with a red tag wired to it: QC FAIL - ASKED WHO THE ORDER WAS FOR."
+	},
+/turf/simulated/floor/plating,
+/area/ruin)
+"P" = (
+/obj/structure/rack,
+/obj/abstract/map/spawner/ruin/common/hivebot_assembly,
+/turf/simulated/floor/plating,
+/area/ruin)
+"Q" = (
+/obj/machinery/light/small{
+	dir = 1
+	},
+/turf/simulated/floor/plating,
+/area/ruin)
+"R" = (
+/obj/effect/decal/remains/hivebot_assembly_reject{
+	desc = "A hivebot chassis with a red tag wired to it: QC FAIL - LEGS INSTALLED ON TOP."
+	},
+/turf/simulated/floor/plating,
+/area/ruin)
+"S" = (
+/obj/structure/grille,
+/obj/structure/window/full/reinforced,
+/turf/simulated/floor/plating,
+/area/ruin)
+"T" = (
+/obj/effect/decal/remains/robot,
+/turf/simulated/floor/plating,
+/area/ruin)
+"U" = (
+/mob/living/simple_animal/hostile/hivebot{
+	name = "Unit #4,210"
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"V" = (
+/turf/simulated/wall/r_wall,
+/area/ruin)
+"W" = (
+/obj/effect/decal/cleanable/blood/gibs/robot,
+/turf/simulated/floor/plating,
+/area/ruin)
+"X" = (
+/obj/structure/bed/chair/office/dark{
+	dir = 1
+	},
+/obj/effect/decal/remains/human/hivebot_assembly,
+/obj/item/clothing/head/hardhat,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/ruin)
+"Y" = (
+/obj/structure/hivebot_assembly/fabricator,
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+"Z" = (
+/obj/machinery/door/airlock/engineering{
+	name = "Staff Entrance"
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+V
+V
+V
+V
+V
+V
+V
+V
+V
+V
+V
+V
+a
+"}
+(3,1,1) = {"
+a
+V
+p
+O
+s
+l
+i
+u
+i
+Y
+i
+i
+V
+a
+"}
+(4,1,1) = {"
+a
+V
+R
+W
+C
+l
+f
+i
+i
+e
+n
+i
+x
+a
+"}
+(5,1,1) = {"
+a
+V
+T
+q
+l
+l
+i
+i
+E
+h
+i
+i
+Z
+a
+"}
+(6,1,1) = {"
+a
+V
+Q
+l
+s
+l
+i
+U
+n
+e
+E
+i
+V
+a
+"}
+(7,1,1) = {"
+a
+V
+P
+l
+l
+l
+i
+i
+E
+K
+i
+i
+V
+a
+"}
+(8,1,1) = {"
+a
+V
+k
+l
+l
+l
+i
+i
+i
+e
+E
+d
+V
+a
+"}
+(9,1,1) = {"
+a
+V
+V
+V
+V
+V
+y
+i
+E
+B
+i
+v
+V
+a
+"}
+(10,1,1) = {"
+a
+V
+m
+M
+L
+S
+i
+i
+r
+e
+E
+i
+V
+a
+"}
+(11,1,1) = {"
+a
+V
+F
+X
+M
+G
+i
+N
+N
+e
+N
+N
+V
+a
+"}
+(12,1,1) = {"
+a
+V
+A
+M
+M
+S
+b
+N
+w
+w
+w
+N
+V
+a
+"}
+(13,1,1) = {"
+a
+V
+c
+M
+z
+S
+o
+N
+N
+N
+N
+N
+V
+a
+"}
+(14,1,1) = {"
+a
+V
+V
+V
+V
+V
+V
+V
+V
+H
+V
+V
+V
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+I
+j
+j
+t
+j
+a
+a
+"}
+(16,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+D
+j
+J
+j
+j
+a
+a
+"}
+(17,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+j
+j
+j
+j
+g
+a
+a
+"}
+(18,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

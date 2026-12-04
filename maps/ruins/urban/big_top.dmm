@@ -1,0 +1,618 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"b" = (
+/turf/simulated/wall/mineral/sandstone,
+/area/ruin)
+"c" = (
+/obj/structure/bed/chair/wood/pew/left{
+	dir = 8
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"d" = (
+/obj/effect/narration/ruin/big_top,
+/turf/simulated/floor/wood,
+/area/ruin)
+"e" = (
+/obj/structure/bed/chair/wood/pew/right{
+	dir = 8
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"f" = (
+/obj/item/trash/popcorn,
+/turf/template_noop,
+/area/template_noop)
+"h" = (
+/obj/machinery/vending/circus,
+/turf/template_noop,
+/area/template_noop)
+"i" = (
+/turf/simulated/wall/mineral/sandstone{
+	color = "#d83030"
+	},
+/area/ruin)
+"j" = (
+/obj/structure/bed/chair/wood/pew/left{
+	dir = 1
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"k" = (
+/obj/structure/bed/chair/wood/pew/mid{
+	dir = 8
+	},
+/obj/item/trash/popcorn{
+	pixel_x = -5;
+	pixel_y = 3
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"l" = (
+/obj/effect/decal/big_top_clownprints{
+	alpha = 170;
+	dir = 2;
+	pixel_x = 9
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"m" = (
+/obj/effect/decal/cleanable/blood/splatter{
+	pixel_x = -18;
+	pixel_y = 2
+	},
+/obj/effect/decal/cleanable/blood/gibs{
+	pixel_x = -12;
+	pixel_y = -4
+	},
+/obj/effect/decal/remains/human{
+	pixel_x = -8
+	},
+/obj/item/clothing/head/hardhat/red/big_top{
+	pixel_x = 7;
+	pixel_y = -7
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"n" = (
+/obj/structure/curtain{
+	color = "#c02020";
+	name = "tent flap"
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"o" = (
+/obj/item/device/instrument/drum,
+/turf/simulated/floor/wood,
+/area/ruin)
+"p" = (
+/obj/effect/decal/cleanable/blood{
+	pixel_y = -4
+	},
+/obj/effect/decal/remains/human,
+/obj/item/clothing/head/that/big_top{
+	pixel_x = 9;
+	pixel_y = 6
+	},
+/obj/item/weapon/cane{
+	pixel_x = -8;
+	pixel_y = -6
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"q" = (
+/mob/living/simple_animal/hostile/retaliate/clown/big_top{
+	dir = 8
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"t" = (
+/turf/simulated/floor/wood,
+/area/ruin)
+"u" = (
+/obj/structure/table/woodentable,
+/obj/structure/mirror{
+	pixel_y = 28
+	},
+/obj/item/weapon/reagent_containers/food/snacks/pie{
+	pixel_y = 4
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"v" = (
+/obj/effect/trap/ruin_ambush/big_top,
+/turf/simulated/floor/arcade,
+/area/ruin)
+"w" = (
+/obj/structure/closet/crate/chest/big_top,
+/obj/abstract/map/spawner/ruin/uncommon/big_top,
+/obj/abstract/map/spawner/ruin/rare/big_top,
+/obj/abstract/map/spawner/ruin/very_rare/big_top,
+/turf/simulated/floor/wood,
+/area/ruin)
+"x" = (
+/obj/structure/rack{
+	desc = "Empty hangers. The clowns took everything.";
+	name = "costume rack"
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"y" = (
+/obj/structure/bed/chair/wood/pew/mid{
+	dir = 1
+	},
+/obj/item/trash/popcorn{
+	pixel_y = 5
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"z" = (
+/obj/item/trash/popcorn{
+	pixel_x = -6
+	},
+/turf/template_noop,
+/area/template_noop)
+"A" = (
+/obj/structure/siege_cannon/big_top{
+	dir = 8
+	},
+/obj/effect/decal/cleanable/blood/drip{
+	pixel_x = -10;
+	pixel_y = -6
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"B" = (
+/obj/item/device/instrument/trombone{
+	pixel_x = -4;
+	pixel_y = -3
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"C" = (
+/mob/living/simple_animal/hostile/retaliate/mime/big_top{
+	dir = 2
+	},
+/obj/effect/landmark/stonefier,
+/turf/simulated/floor/arcade,
+/area/ruin)
+"E" = (
+/obj/structure/bed/chair/wood/pew/mid{
+	dir = 4
+	},
+/obj/item/trash/popcorn{
+	pixel_x = 4;
+	pixel_y = 6
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"F" = (
+/obj/structure/bed/chair/wood/pew/mid{
+	dir = 8
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"G" = (
+/obj/structure/closet/crate{
+	name = "prop crate"
+	},
+/obj/abstract/map/spawner/ruin/common/big_top,
+/turf/simulated/floor/wood,
+/area/ruin)
+"H" = (
+/obj/structure/bed/chair/wood/pew/left{
+	dir = 4
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"I" = (
+/obj/effect/decal/big_top_clownprints{
+	alpha = 150;
+	dir = 2
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"J" = (
+/obj/structure/curtain{
+	color = "#c02020";
+	name = "backstage curtain"
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"K" = (
+/obj/machinery/floodlight/big_top,
+/turf/simulated/floor/wood,
+/area/ruin)
+"N" = (
+/obj/item/weapon/bananapeel,
+/turf/simulated/floor/wood,
+/area/ruin)
+"O" = (
+/obj/structure/bed/chair/wood/pew/mid{
+	dir = 1
+	},
+/obj/item/weapon/reagent_containers/food/snacks/popcorn{
+	name = "stale popcorn";
+	pixel_x = 3;
+	pixel_y = 4
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"Q" = (
+/obj/structure/bed/chair/wood/pew/right{
+	dir = 4
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"R" = (
+/obj/effect/decal/big_top_clownprints{
+	dir = 2
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"S" = (
+/mob/living/simple_animal/hostile/retaliate/clown/big_top{
+	dir = 4
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"T" = (
+/obj/structure/bed/chair/wood/pew/right{
+	dir = 1
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"U" = (
+/obj/effect/decal/big_top_clownprints{
+	alpha = 110;
+	dir = 2;
+	pixel_x = -10
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"W" = (
+/obj/effect/decal/big_top_clownprints{
+	alpha = 200;
+	dir = 2;
+	pixel_x = -8
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"X" = (
+/obj/structure/bed/chair/wood/pew/mid{
+	dir = 4
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"Y" = (
+/obj/structure/bed/chair/wood/pew/mid{
+	dir = 1
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+a
+a
+b
+b
+i
+i
+b
+b
+a
+a
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+a
+i
+b
+b
+t
+t
+t
+t
+b
+b
+i
+a
+a
+a
+a
+"}
+(4,1,1) = {"
+a
+a
+i
+i
+b
+m
+H
+X
+E
+X
+Q
+t
+i
+i
+a
+a
+a
+"}
+(5,1,1) = {"
+a
+a
+i
+u
+b
+A
+H
+X
+X
+X
+Q
+t
+j
+i
+a
+a
+a
+"}
+(6,1,1) = {"
+a
+b
+b
+S
+b
+t
+t
+t
+t
+t
+t
+t
+Y
+b
+b
+f
+a
+"}
+(7,1,1) = {"
+a
+b
+t
+N
+b
+t
+K
+v
+v
+v
+K
+t
+y
+t
+b
+a
+a
+"}
+(8,1,1) = {"
+a
+i
+t
+l
+b
+t
+v
+v
+v
+v
+v
+t
+T
+t
+i
+a
+a
+"}
+(9,1,1) = {"
+a
+i
+p
+R
+J
+I
+v
+v
+C
+v
+v
+t
+t
+d
+n
+a
+a
+"}
+(10,1,1) = {"
+a
+i
+t
+W
+b
+U
+v
+v
+v
+v
+v
+t
+j
+t
+i
+a
+z
+"}
+(11,1,1) = {"
+a
+b
+w
+t
+b
+t
+K
+v
+v
+v
+K
+t
+Y
+t
+b
+a
+a
+"}
+(12,1,1) = {"
+a
+b
+b
+q
+b
+B
+t
+t
+t
+t
+t
+t
+O
+b
+b
+h
+a
+"}
+(13,1,1) = {"
+a
+a
+i
+x
+b
+o
+e
+F
+F
+F
+c
+t
+T
+i
+a
+a
+a
+"}
+(14,1,1) = {"
+a
+a
+i
+i
+b
+G
+e
+k
+F
+F
+c
+t
+i
+i
+a
+a
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+i
+b
+b
+t
+t
+t
+t
+b
+b
+i
+a
+a
+a
+a
+"}
+(16,1,1) = {"
+a
+a
+a
+a
+a
+b
+b
+i
+i
+b
+b
+a
+a
+a
+a
+a
+a
+"}
+(17,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

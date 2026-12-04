@@ -1,0 +1,377 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"d" = (
+/obj/effect/decal/remains/human,
+/obj/item/device/flashlight,
+/turf/template_noop,
+/area/exposed_ruin)
+"f" = (
+/mob/living/simple_animal/cat{
+	dir = 2
+	},
+/obj/effect/landmark/stonefier,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"i" = (
+/turf/unsimulated/mineral/random/cave,
+/area/template_noop)
+"j" = (
+/turf/simulated/wall/mineral/sandstone,
+/area/ruin)
+"m" = (
+/obj/structure/sarcophagus/cat,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"o" = (
+/obj/effect/decal/remains/human,
+/obj/item/weapon/pickaxe{
+	dir = 4
+	},
+/obj/item/device/flashlight,
+/obj/effect/decal/cleanable/blood/drip,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"p" = (
+/obj/structure/falsewall/sandstone/closed,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"q" = (
+/obj/machinery/door/mineral/sandstone/tomb,
+/turf/unsimulated/floor/planetary/desert,
+/area/ruin)
+"r" = (
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"s" = (
+/obj/abstract/loot_spawner/decoration,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"t" = (
+/obj/item/stack/sheet/mineral/gold{
+	amount = 5
+	},
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"u" = (
+/obj/item/weapon/skull/rigged,
+/turf/unsimulated/floor/planetary/desert,
+/area/ruin)
+"y" = (
+/obj/structure/closet/crate/chest,
+/obj/item/weapon/coin/gold,
+/obj/item/weapon/coin/gold,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"A" = (
+/obj/abstract/map/spawner/ruin/common/sandstone_tomb,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"B" = (
+/obj/effect/trap/ruin_ambush/sandstone_tomb,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"C" = (
+/mob/living/simple_animal/hostile/humanoid/mummy/warrior,
+/turf/unsimulated/floor/planetary/desert,
+/area/ruin)
+"E" = (
+/mob/living/simple_animal/hostile/humanoid/mummy/priest,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"H" = (
+/obj/abstract/map/spawner/ruin/very_rare/sandstone_tomb,
+/obj/effect/decal/cleanable/cobweb,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"I" = (
+/obj/effect/narration/ruin/sandstone_tomb,
+/turf/unsimulated/floor/planetary/desert,
+/area/ruin)
+"J" = (
+/obj/effect/decal/remains/human,
+/obj/effect/decal/cleanable/cobweb,
+/turf/unsimulated/floor/planetary/desert,
+/area/ruin)
+"M" = (
+/obj/structure/closet/crate/chest,
+/obj/abstract/map/spawner/ruin/rare/sandstone_tomb,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"P" = (
+/obj/machinery/door/mineral/sandstone,
+/turf/unsimulated/floor/planetary/desert,
+/area/ruin)
+"Q" = (
+/turf/template_noop,
+/area/exposed_ruin)
+"R" = (
+/obj/structure/closet/crate/chest/potential_mimic,
+/obj/abstract/loot_spawner/clothing,
+/obj/abstract/loot_spawner/decoration,
+/turf/unsimulated/floor/planetary/desert,
+/area/ruin)
+"U" = (
+/obj/abstract/map/spawner/ruin/uncommon/sandstone_tomb,
+/turf/simulated/floor/mineral/gold,
+/area/ruin)
+"X" = (
+/turf/unsimulated/floor/planetary/desert,
+/area/ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+i
+i
+i
+i
+i
+i
+i
+i
+i
+a
+a
+a
+a
+a
+"}
+(4,1,1) = {"
+i
+i
+i
+i
+i
+j
+j
+j
+j
+j
+i
+a
+a
+a
+a
+"}
+(5,1,1) = {"
+i
+j
+j
+j
+j
+j
+J
+X
+R
+j
+i
+i
+a
+a
+a
+"}
+(6,1,1) = {"
+i
+j
+r
+E
+s
+j
+X
+X
+X
+j
+i
+i
+Q
+Q
+a
+"}
+(7,1,1) = {"
+i
+j
+f
+r
+r
+j
+X
+j
+X
+j
+j
+j
+Q
+Q
+Q
+"}
+(8,1,1) = {"
+i
+j
+m
+r
+B
+q
+u
+X
+I
+X
+X
+P
+Q
+d
+Q
+"}
+(9,1,1) = {"
+i
+j
+f
+r
+r
+j
+X
+j
+X
+j
+j
+j
+Q
+Q
+Q
+"}
+(10,1,1) = {"
+i
+j
+y
+o
+s
+j
+X
+C
+X
+j
+i
+i
+Q
+Q
+a
+"}
+(11,1,1) = {"
+i
+j
+j
+p
+j
+j
+J
+X
+R
+j
+i
+i
+a
+a
+a
+"}
+(12,1,1) = {"
+i
+j
+A
+r
+H
+j
+j
+j
+j
+j
+i
+a
+a
+a
+a
+"}
+(13,1,1) = {"
+i
+j
+U
+M
+t
+j
+i
+i
+i
+i
+a
+a
+a
+a
+a
+"}
+(14,1,1) = {"
+i
+j
+j
+j
+j
+j
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(15,1,1) = {"
+i
+i
+i
+i
+i
+i
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
