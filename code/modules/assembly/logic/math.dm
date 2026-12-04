@@ -15,7 +15,7 @@
 
 var/global/list/math_circuit_operations_list = list("ADD", "SUBTRACT", "MULTIPLY", "DIVIDE", "POWER", "MOD", "AVERAGE", "MIN", "MAX", "SIN", "COS", "ASIN", "ACOS", "TG", "COTG")
 
-#define VALUE(a) (isnum(a) ? a : a.get_value(values[a]))
+#define VALUE(a) read_number(a)
 
 /obj/item/device/assembly/math
 	name = "math circuit"
@@ -298,12 +298,7 @@ var/global/list/math_circuit_operations_list = list("ADD", "SUBTRACT", "MULTIPLY
 			. = VALUE(a)
 
 			for(var/i = 2 to values.len)
-				var/number = values[i]
-
-				if(istype(number, /obj/item/device/assembly))
-					var/obj/item/device/assembly/A = number
-
-					number = A.get_value(values[A])
+				var/number = VALUE(values[i])
 
 				switch(operation)
 					if("ADD")
@@ -323,9 +318,26 @@ var/global/list/math_circuit_operations_list = list("ADD", "SUBTRACT", "MULTIPLY
 
 						. = . ** number
 					if("MOD")
+						if(number == 0) return 0
+
 						. %= number
 
 	. = round(. , 0.00001) //Round to 5 decimal places (prevent shit like cos(90) = 6.12323e-017)
+
+//Returns a value from the values list as a number. Text that holds a number is converted, anything else (text, missing values) counts as 0
+/obj/item/device/assembly/math/proc/read_number(a)
+	if(isnum(a))
+		return a
+
+	var/obj/item/device/assembly/A = a
+	if(!istype(A))
+		return 0
+
+	. = A.get_value(values[A])
+	if(istext(.))
+		. = text2num(.)
+	if(!isnum(.))
+		return 0
 
 /obj/item/device/assembly/math/write_to_value(value, new_value)
 	if(value == VALUE_RESULT) //Can't write to result
@@ -381,14 +393,20 @@ var/global/list/math_circuit_operations_list = list("ADD", "SUBTRACT", "MULTIPLY
 			return TRUE
 	return FALSE
 
-/obj/item/device/assembly/math/connected(var/obj/item/device/assembly/A, in_frame)
-	..()
-
+/obj/item/device/assembly/math/can_connect_to(var/obj/item/device/assembly/A)
 	if(istype(A, /obj/item/device/assembly/math))
 		var/obj/item/device/assembly/math/M = A
 
 		if(M.can_reach(src))
-			return //Adding A to us would close a loop back to us.
+			return FALSE //Adding A to us would close a loop back to us.
+
+	return ..()
+
+/obj/item/device/assembly/math/connected(var/obj/item/device/assembly/A, in_frame)
+	..()
+
+	if(!can_connect_to(A))
+		return
 
 	for(var/test_value in A.accessible_values) //Check all accessible values
 		var/parameters = A.accessible_values[test_value] //First, grab their parameters
