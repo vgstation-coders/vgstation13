@@ -1,0 +1,8 @@
+author: DamianX
+delete-after: true
+changes:
+- bugfix: Math circuits no longer throw errors on MOD by zero or when reading a text
+    value. MOD by zero gives 0, and text counts as its number, or 0.
+- bugfix: Importing an assembly frame configuration that contains a math loop now
+    skips the looping connection and tells you, instead of keeping a connection that
+    does nothing.
