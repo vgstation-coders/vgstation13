@@ -13,6 +13,7 @@
 #include "events.dm"
 #include "names.dm"
 #include "reagent_recipe_collisions.dm"
+#include "shuttles.dm"
 #include "turretid.dm"
 #include "outfit_datums.dm"
 #include "spiders.dm"

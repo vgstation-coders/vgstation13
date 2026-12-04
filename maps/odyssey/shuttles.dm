@@ -212,6 +212,13 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	transit_destination_name = ""
 	..()
 
+/datum/shuttle/odyssey/handle_failed_landing(obj/docking_port/destination/D)
+	var/dest_name = D?.areaname
+	. = ..()
+	if(!.)
+		// The rest of the crew heard the arrival announcement, let them know we're still in hyperspace
+		captain_announce("The [map.nameLong] was unable to land at [capitalize(dest_name)]: the landing zone is obstructed. The ship is holding in hyperspace until a new destination is selected.")
+
 /datum/shuttle/odyssey/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
 	if(bluespace_jump_state == JUMP_COMMITTED)
 		if(broadcast)
