@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: The improvised defibrillator no longer "revives" living targets or shows
+    the resurrection message when used on them.
