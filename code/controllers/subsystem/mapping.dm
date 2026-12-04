@@ -609,11 +609,20 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 				break
 		from_v.set_status(has_living)
 
-/// Returns the vaults that may be placed in a scanner encounter, i.e. those with encounter_eligible set.
+/**
+ * Returns the vaults that may be placed in a scanner encounter.
+ *
+ * Leaves out vaults with encounter_eligible unset, and only_spawn_once vaults that already exist
+ * (on the station or in an earlier encounter): a second copy would share its areas with the first,
+ * which breaks vaults that locate() their own area.
+ */
 /datum/subsystem/mapping/proc/get_encounter_vaults()
+	var/list/spawned_types = list()
+	for(var/datum/map_element/vault/V in existing_vaults)
+		spawned_types[V.type] = TRUE
 	var/list/vaults = get_map_element_objects()
 	for(var/datum/map_element/vault/V in vaults)
-		if(!V.encounter_eligible)
+		if(!V.encounter_eligible || (V.only_spawn_once && spawned_types[V.type]))
 			vaults -= V
 	return vaults
 
