@@ -526,9 +526,7 @@ var/static/list/sharing_lookup_table = list(0.30, 0.40, 0.48, 0.54, 0.60, 0.66)
 	allow_reactions = FALSE
 
 
-// This currently gets called in reaction_tick(). In the future, however, many reactions should be moved to an alternative event-based system
-// so that the reaction_is_possible is only checked on certain events (i.e. a certain gas type goes above or below 0, which are most reactions as
-// most reactions only care whether a gas exists or not).
+// Rebuilds possible_reactions from scratch. Called by reaction_tick() on every tick.
 /datum/gas_mixture/proc/cache_reactions()
 	possible_reactions.Cut()
 	if(allow_reactions)
