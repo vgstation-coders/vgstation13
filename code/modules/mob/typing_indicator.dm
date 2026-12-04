@@ -24,11 +24,13 @@ var/list/typing_indicators = list() // Every shared indicator, keyed by icon_sta
 
 /mob
 	var/atom/movable/typing_indicator/typing_indicator_active = null
+	var/typing_indicator_token = 0 // Bumped on every create, so a stale removal timer can tell it was superseded.
 
 /mob/proc/get_typing_indicator_state()
 	return TYPING_INDICATOR_DEFAULT
 
 /mob/proc/create_typing_indicator()
+	typing_indicator_token++
 	if(client && !stat && client.prefs.get_pref(/datum/preference_setting/toggle/typing_indicator) && src.is_visible() && isturf(src.loc))
 		remove_typing_indicator()
 		var/atom/movable/typing_indicator/indicator = typing_indicators[get_typing_indicator_state()] || typing_indicators[TYPING_INDICATOR_DEFAULT]
@@ -40,6 +42,14 @@ var/list/typing_indicators = list() // Every shared indicator, keyed by icon_sta
 		vis_contents -= typing_indicator_active
 		typing_indicator_active = null
 
+// Shows the indicator, then hides it after duration unless it was shown again in the meantime.
+/mob/proc/show_typing_indicator_for(duration)
+	create_typing_indicator()
+	var/token = typing_indicator_token
+	spawn(duration)
+		if(typing_indicator_token == token)
+			remove_typing_indicator()
+
 /mob/Logout()
 	remove_typing_indicator()
 	. = ..()
@@ -47,13 +57,9 @@ var/list/typing_indicators = list() // Every shared indicator, keyed by icon_sta
 /mob/verb/say_wrapper()
 	set name = ".Say"
 	set hidden = 1
-	create_typing_indicator()
-	spawn(1 MINUTES)
-		remove_typing_indicator()
+	show_typing_indicator_for(1 MINUTES)
 
 /mob/verb/me_wrapper()
 	set name = ".Me"
 	set hidden = 1
-	create_typing_indicator()
-	spawn(1 MINUTES)
-		remove_typing_indicator()
+	show_typing_indicator_for(1 MINUTES)
