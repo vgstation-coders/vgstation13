@@ -73,15 +73,18 @@
 				//do nothing
 	if(arcanetampered)
 		to_chat(user, "<span class='sinister'>You feel different.</span>")
-		target.Humanize(pick("Unathi","Tajaran","Insectoid","Grey",/*and worst of all*/"Vox"))
-		var/list/species_facial_hair = valid_sprite_accessories(facial_hair_styles_list, target.gender, target.species.name)
+		// Humanize() deletes the old body and returns the new one
+		var/mob/living/carbon/human/H = target.Humanize(pick("Unathi","Tajaran","Insectoid","Grey",/*and worst of all*/"Vox"))
+		if(!H)
+			return
+		var/list/species_facial_hair = valid_sprite_accessories(facial_hair_styles_list, H.gender, H.species.name)
 		if(species_facial_hair.len)
-			target.my_appearance.f_style = pick(species_facial_hair)
-			target.update_hair()
-		var/list/species_hair = valid_sprite_accessories(hair_styles_list, null, target.species.name)
+			H.my_appearance.f_style = pick(species_facial_hair)
+			H.update_hair()
+		var/list/species_hair = valid_sprite_accessories(hair_styles_list, null, H.species.name)
 		if(species_hair.len)
-			target.my_appearance.h_style = pick(species_hair)
-			target.update_hair()
+			H.my_appearance.h_style = pick(species_hair)
+			H.update_hair()
 		return
 	var/which = alert(user, "What would you like to change?", "Appearance", "Hair", "Beard", "Undies")
 
