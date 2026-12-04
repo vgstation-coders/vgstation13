@@ -46,6 +46,32 @@
 	ASSERT(data.overlay_flags[test_gas.id] == overlay_flag)
 	ASSERT(data.next_overlay_flag == next_flag)
 
+	// Gases past XGM_MAX_GASES are refused.
+	var/filler_number = 0
+	while(data.gases.len < XGM_MAX_GASES)
+		var/datum/gas/filler = new
+		filler.id = "filler_gas_[++filler_number]"
+		ASSERT(data.add(filler))
+	var/datum/gas/extra_gas = new
+	extra_gas.id = "extra_gas"
+	ASSERT(!data.add(extra_gas))
+	ASSERT(!data.update(extra_gas))
+	ASSERT(!data.gases[extra_gas.id])
+
+	// Even with every gas visible, each one gets its own bit within BYOND's 24.
+	for(var/id in data.gases)
+		var/datum/gas/G = data.gases[id]
+		G.tile_overlay = list(/obj/effect/overlay/gas_overlay/plasma)
+		G.overlay_limit = 1
+		ASSERT(data.update(G))
+	var/all_flags = 0
+	for(var/id in data.overlay_flags)
+		var/flag = data.overlay_flags[id]
+		ASSERT(flag && !(all_flags & flag))
+		all_flags |= flag
+	ASSERT(all_flags == 16777215) //All 24 bits.
+
+	qdel(extra_gas)
 	qdel(test_gas)
 	qdel(data)
 

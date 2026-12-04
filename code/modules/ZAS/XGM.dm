@@ -32,7 +32,7 @@
 		var/datum/gas/gas = new p()
 
 		if(!add(gas))
-			stack_trace("Invalid or duplicate gas id '[gas.id]' in from typepath '[p]'")
+			stack_trace("Could not register gas '[gas.id]' from typepath '[p]': invalid or duplicate id, or more than XGM_MAX_GASES gases")
 	for(var/reaction_path in subtypesof(/datum/gas_reaction))
 		reactions += new reaction_path
 
@@ -46,6 +46,8 @@
 /datum/xgm_data/proc/update(var/datum/gas/gas)
 	if(!gas || !gas.id)
 		return FALSE
+	if(!gases[gas.id] && gases.len >= XGM_MAX_GASES)
+		return FALSE
 	gases[gas.id] = gas
 	if(gas.flags & XGM_GAS_NOTEWORTHY)
 		noteworthy_gases[gas.id] = gas
@@ -56,15 +58,11 @@
 	specific_heat[gas.id] = gas.specific_heat
 	molar_mass[gas.id] = gas.molar_mass
 	flags[gas.id] = gas.flags
-	var/visible = gas.tile_overlay?.len && isnum(gas.overlay_limit)
-	if(visible && !overlay_flags[gas.id])
-		if(next_overlay_flag > (1 << 23)) //BYOND's bitwise operators only handle 24 bits.
-			stack_trace("Out of overlay flags, gas '[gas.id]' will not be visible.")
-			visible = FALSE
-		else
+	if(gas.tile_overlay?.len && isnum(gas.overlay_limit))
+		//At most XGM_MAX_GASES gases each take one bit, so this stays within 24 bits.
+		if(!overlay_flags[gas.id])
 			overlay_flags[gas.id] = next_overlay_flag
 			next_overlay_flag <<= 1
-	if(visible)
 		tile_overlay[gas.id] = gas.tile_overlay
 		overlay_limit[gas.id] = gas.overlay_limit
 	else
@@ -124,6 +122,9 @@
 		return TRUE
 
 	if(href_list["create"])
+		if(gases.len >= XGM_MAX_GASES)
+			alert("XGM is limited to [XGM_MAX_GASES] gases because of how tile overlays are tracked. See XGM_MAX_GASES.", "Too many gases")
+			return TRUE
 		var/id = input("Enter new gasid") as text|null
 		if(!isnull(id))
 			id = trim(id)
