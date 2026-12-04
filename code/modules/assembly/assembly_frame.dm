@@ -132,12 +132,9 @@
 			return
 
 		///////////////Don't do infinite loops kids/////
-		if(istype(choice, /obj/item/device/assembly/math) && istype(AS, /obj/item/device/assembly/math)) //Both assemblies are math circuits
-			var/obj/item/device/assembly/math/target = choice
-			var/obj/item/device/assembly/math/source = AS
-			if(target.can_reach(source)) //If the other assembly can already reach us, connecting ourselves to it would create an infinite loop of math
-				to_chat(usr, "<span class='info'>SYSTEM ERROR: Infinite loop detected, operation aborted.</span>")
-				return
+		if(!AS.can_connect_to(choice)) //For example, math circuits refuse connections that would create an infinite loop of math
+			to_chat(usr, "<span class='info'>SYSTEM ERROR: Infinite loop detected, operation aborted.</span>")
+			return
 
 		////////////////////////////////////////////////
 
@@ -289,8 +286,11 @@
 						assembly_data = copytext(assembly_data, last_span + 1) //Cut it off
 
 				var/from_text_result = from_text(assembly_data, require_parts_for_import, used_parts)
-				if(from_text_result == 1)
-					to_chat(user, "<span class='info'>Configuration imported successfully.</span>")
+				if(from_text_result == 1 || from_text_result == 2)
+					if(from_text_result == 2)
+						to_chat(user, "<span class='notice'>Configuration imported, but some device connections were skipped to prevent infinite loops.</span>")
+					else
+						to_chat(user, "<span class='info'>Configuration imported successfully.</span>")
 					message_admins("[key_name_admin(user)] has imported a configuration with [assemblies.len] elements into an assembly frame! [formatJumpTo(get_turf(src))]")
 				else if(from_text_result == null)
 					to_chat(user, "<span class='notice'>Unable to import configuration: corrupt input data.</span>")
@@ -325,7 +325,10 @@
 	if(!AS.secured)
 		AS.toggle_secure() //Make it secured
 
-/obj/item/device/assembly_frame/proc/start_new_connection(obj/item/device/assembly/new_parent, obj/item/device/assembly/orphan)
+/obj/item/device/assembly_frame/proc/start_new_connection(obj/item/device/assembly/new_parent, obj/item/device/assembly/orphan) //Returns FALSE if new_parent refused the connection
+	if(!new_parent.can_connect_to(orphan))
+		return FALSE
+
 	var/list/active_connections = connections[new_parent]
 	if(!active_connections) //If there ISN'T a list with connections
 		connections[new_parent] = list(orphan) //Make a new one
@@ -333,6 +336,7 @@
 		active_connections |= orphan
 
 	new_parent.connected(orphan, in_frame = 1)
+	return TRUE
 
 /obj/item/device/assembly_frame/proc/disconnect_assembly_from(obj/item/device/assembly/parent, obj/item/device/assembly/child_to_disown)
 	if(!istype(parent) || !istype(child_to_disown))
@@ -398,6 +402,7 @@
 //If use_parts is set to 1, parts_from must be given.
 //Returns:
 // 1 if successful;
+// 2 if successful, but some connections were refused (for example because they would create an infinite loop);
 // a list of missing parts if it fails due to a lack of assemblies;
 // 0 if the frame already has something in it;
 // null if assembly_data is invalid or something weird happens.
@@ -442,6 +447,7 @@
 		if(missing_parts)
 			return missing_parts
 
+	var/refused_connections = FALSE
 	for(var/obj/item/device/assembly/AS in parts_to_add)
 		insert_assembly(AS)
 		var/cur_pos = parts_to_add.Find(AS)
@@ -460,9 +466,10 @@
 				if(a_con == cur_pos)
 					continue
 				//active_connections |= parts_to_add[a_con]
-				start_new_connection(AS, parts_to_add[a_con])
+				if(!start_new_connection(AS, parts_to_add[a_con]))
+					refused_connections = TRUE
 			//connections[AS] = active_connections
-	return 1
+	return refused_connections ? 2 : 1
 
 //Converts the text from to_text into a list containing the information of the text.
 //Returns this list if successful, of course.
