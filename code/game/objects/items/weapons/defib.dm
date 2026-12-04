@@ -129,7 +129,7 @@
 /obj/item/weapon/melee/defibrillator/proc/attemptDefib(mob/living/carbon/human/target,mob/user)
 	user.visible_message("<span class='notice'>[user] starts setting up the [defib_tool] on [target]'s chest.</span>", \
 	"<span class='notice'>You start setting up the [defib_tool] on [target]'s chest</span>")
-	if(target.mind && !target.client && target.get_heart() && target.get_organ(LIMB_HEAD) && target.has_brain() && !target.mind.suiciding && target.health+target.getOxyLoss() > config.health_threshold_dead)
+	if(target.stat == DEAD && target.mind && !target.client && target.get_heart() && target.get_organ(LIMB_HEAD) && target.has_brain() && !target.mind.suiciding && target.health+target.getOxyLoss() > config.health_threshold_dead)
 		target.ghost_reenter_alert("Someone is about to try to defibrillate your body. Return to it if you want to be resurrected!")
 	if(do_after(user,target,defib_delay))
 		. = TRUE
@@ -168,14 +168,16 @@
 				defib_message_fail(target, "<span class='warning'>[src] buzzes: Defibrillation failed. Please apply on bare skin.</span>")
 				target.apply_damage(rand(1,5),BURN,LIMB_CHEST)
 				return
+		//The improvised defibrillator is also a weapon; never "revive" someone who is still alive.
+		if(target.stat != DEAD)
+			return
 		if(target.mind && !target.client) //Let's call up the ghost! Also, bodies with clients only, thank you.
 			defib_message_fail(target, "<span class='warning'>[src] buzzes: Defibrillation failed. [target.ghost_reenter_alert("Someone has tried to defibrillate your body. Return to it if you want to be resurrected!") ? "Vital signs are too weak, please try again in five seconds" : "No brainwaves detected"].</span>")
 			return
 		target.apply_damage(-target.getOxyLoss(),OXY)
 		target.updatehealth()
 		target.visible_message("<span class='danger'>[target]'s body convulses a bit.</span>")
-		//The improvised defibrillator is also a weapon; never "revive" someone who is still alive.
-		if(target.stat == DEAD && target.health > config.health_threshold_dead)
+		if(target.health > config.health_threshold_dead)
 			target.timeofdeath = 0
 			defib_message_success(target, "<span class='notice'>[src] beeps: Defibrillation successful.</span>")
 
@@ -191,7 +193,7 @@
 			target.update_canmove()
 			has_been_shade.Remove(target.mind)
 			to_chat(target, "<span class='notice'>You suddenly feel a spark and your consciousness returns, dragging you back to the mortal plane.</span>")
-		else if(target.stat == DEAD)
+		else
 			defib_message_fail(target, "<span class='warning'>[src] buzzes: Defibrillation failed. Patient's condition does not allow reviving.</span>")
 		return
 	// Cancelled the timer early? Required by improvised defib to know if it has to lower its charge.
@@ -325,6 +327,7 @@
 	else
 		spark(src, 5)
 		defibrillating = TRUE
+		var/was_alive = M.stat != DEAD
 		if (attemptDefib(M, user))
 			lower_charge()
 
@@ -334,5 +337,7 @@
 			var/mob/living/carbon/human/target = M
 			if(ishuman(target))
 				target.apply_damage(5, BURN)
+				if(was_alive)
+					add_attacklogs(user, target, "shocked", src)
 		defibrillating = FALSE
 	return
