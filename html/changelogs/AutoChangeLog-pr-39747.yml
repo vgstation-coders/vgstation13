@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Admin vermin and hostile infestations now spawn the selected type in the
+    selected location instead of ignoring the kitchen and mice/space bear choices.
