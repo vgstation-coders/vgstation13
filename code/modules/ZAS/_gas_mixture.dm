@@ -27,8 +27,6 @@
 	// But if after an update there was now nitrogen and oxygen, that reaction would be added to this list. The exact requirements to be added
 	// to this list are defined by whether /datum/gas_reaction/proc/reaction_is_possible( datum/gas_mixture/mixture ) returns true or not.
 	var/list/possible_reactions = list()
-	// Set whenever the composition or temperature changes, so reaction_tick() only rebuilds possible_reactions when needed.
-	var/reaction_cache_dirty = TRUE
 
 	// a factor between 0 and 1 for how much a sound volume is reduced by low pressure
 	var/sound_coeff
@@ -47,7 +45,6 @@
 //This just allows the [] operator to be used for writes as well as reads. The above proc means this WILL work with +=, etc., for any valid gas.
 /datum/gas_mixture/proc/operator[]=(idx, val)
 	gas[idx] = val
-	reaction_cache_dirty = TRUE
 
 
 //Takes a gas string, and the number of moles to adjust by. Calls update_values() if update isn't 0.
@@ -187,7 +184,6 @@
 			return 0
 		thermal_energy = max(thermal_energy, (min_temp - temperature) * heat_capacity) //ensure temperature does not go below min_temp. thermal_energy is negative here.
 	temperature += thermal_energy / heat_capacity
-	reaction_cache_dirty = TRUE
 	return thermal_energy
 
 //Returns the thermal energy change required to get to a new temperature
@@ -253,7 +249,6 @@
 	if (pressure < MIN_SOUND_PRESSURE)
 		sound_coeff = 0
 	sound_coeff = min(pressure / ONE_ATMOSPHERE, 1)
-	reaction_cache_dirty = TRUE
 
 
 /datum/gas_mixture/proc/total_moles()
@@ -531,11 +526,11 @@ var/static/list/sharing_lookup_table = list(0.30, 0.40, 0.48, 0.54, 0.60, 0.66)
 	allow_reactions = FALSE
 
 
-// Rebuilds the possible reaction cache. Only called when reaction_cache_dirty is set, which happens whenever
-// the composition or temperature changes.
+// This currently gets called in reaction_tick(). In the future, however, many reactions should be moved to an alternative event-based system
+// so that the reaction_is_possible is only checked on certain events (i.e. a certain gas type goes above or below 0, which are most reactions as
+// most reactions only care whether a gas exists or not).
 /datum/gas_mixture/proc/cache_reactions()
 	possible_reactions.Cut()
-	reaction_cache_dirty = FALSE
 	if(allow_reactions)
 		for(var/datum/gas_reaction/reaction in XGM.reactions)
 			if(reaction.reaction_is_possible(src))
@@ -604,8 +599,7 @@ var/static/list/sharing_lookup_table = list(0.30, 0.40, 0.48, 0.54, 0.60, 0.66)
 
 // Ticks all reactions once. Returns true if any reactions were performed, otherwise false.
 /datum/gas_mixture/proc/reaction_tick()
-	if(reaction_cache_dirty)
-		cache_reactions()
+	cache_reactions()
 	if(allow_reactions && possible_reactions.len)
 		var/list/reaction_to_requested = list()
 		// First, grab the amount of reagents each reaction wants to use.

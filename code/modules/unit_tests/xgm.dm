@@ -71,14 +71,20 @@
 	ASSERT(reaction_to_requested[oxygen_b][GAS_OXYGEN] == 50)
 	ASSERT(reaction_to_requested[nitrogen][GAS_NITROGEN] == 10)
 
-	// Temperature/composition changes mark the reaction cache dirty until cache_reactions() runs.
-	mixture.reaction_cache_dirty = FALSE
-	mixture[GAS_OXYGEN] = 10
-	ASSERT(mixture.reaction_cache_dirty)
-	mixture.cache_reactions()
-	ASSERT(!mixture.reaction_cache_dirty)
-
 	qdel(oxygen_a)
 	qdel(oxygen_b)
 	qdel(nitrogen)
+	qdel(mixture)
+
+// Temperature-gated reactions must start even when the temperature is written directly, as heat exchangers and canned heat do.
+/datum/unit_test/xgm_reaction_direct_temperature/start()
+	var/datum/gas_mixture/mixture = new
+	mixture.temperature = T20C
+	mixture.adjust_gas(GAS_SLEEPING, 100)
+	ASSERT(!mixture.reaction_tick())
+
+	mixture.temperature = 1000
+	ASSERT(mixture.reaction_tick())
+	ASSERT(mixture[GAS_SLEEPING] < 100)
+
 	qdel(mixture)
