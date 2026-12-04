@@ -5,9 +5,6 @@ I IS TYPIN'!'
 
 // Ported from Baystation12 : https://github.com/Baystation12/Baystation12
 
-#define TYPING_INDICATOR_DEFAULT "talking"
-#define TYPING_INDICATOR_SILICON "hR0"
-
 var/atom/movable/typing_indicator/typing_indicator
 var/list/typing_indicators = list() // Non-default indicators, keyed by icon_state.
 
