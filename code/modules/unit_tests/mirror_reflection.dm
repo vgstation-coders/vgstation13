@@ -4,6 +4,12 @@
 	var/obj/structure/mirror/mirror = new(centre)
 	mirror.pixel_y = 28
 	var/mob/living/carbon/human/human = new(beside)
+	check_mirror(mirror, human, centre, beside)
+	// Most tests use this turf, so nothing may be left on it, however the checks above ended.
+	qdel(mirror)
+	qdel(human)
+
+/datum/unit_test/mirror_reflection/proc/check_mirror(obj/structure/mirror/mirror, mob/living/carbon/human/human, turf/centre, turf/beside)
 	human.dir = NORTH
 	human.forceMove(centre)
 
@@ -41,9 +47,6 @@
 	mirror.shatter(human)
 	if(human in mirror.reflected)
 		fail("A shattered mirror still reflects.")
-
-	qdel(mirror)
-	qdel(human)
 
 /// Returns the first plane (as text) under these appearances that isn't FLOAT_PLANE, or null.
 /datum/unit_test/mirror_reflection/proc/find_stray_plane(list/children)
