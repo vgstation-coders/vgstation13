@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: NTEV Odyssey scanner encounters no longer spawn the keycard vault without
-    its keycards.
