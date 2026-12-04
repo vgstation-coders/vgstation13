@@ -104,8 +104,13 @@
 	// loaded dynamically by a gamemode/event). Holds a typepath, not an instance.
 	var/starting_area_path
 
+	// Set when this shuttle is loaded through a /datum/map_element/shuttle: the destination port
+	// the loader placed under the shuttle in its own parking vLevel. Also one of docking_ports.
+	var/obj/docking_port/destination/parking_port
+
 /datum/shuttle/New(var/area/starting_area)
 	.=..()
+	all_shuttle_datums += src
 
 	if(starting_area)
 		if(ispath(starting_area))
@@ -133,13 +138,21 @@
 		if(istype(A, starting_area_path))
 			linked_areas |= A
 	// Set linked_area to the first area that has turfs (for z-level checks, etc.)
-	if(!linked_area)
+	// An empty linked_area is replaced too, since the area may have existed before its turfs were loaded.
+	if(!linked_area || !linked_area.contents.len)
+		linked_area = null
 		for(var/area/A in linked_areas)
 			if(A.contents.len)
 				linked_area = A
 				break
 		if(!linked_area && linked_areas.len)
 			linked_area = linked_areas[1]
+
+// Called for every shuttle at the end of setup_shuttles(), after all shuttles are initialized and
+// loaded shuttles have their parking and transit docks. Also called after a runtime load_shuttle().
+// Override for setup that needs those docks (announcements, transit decoration, etc.).
+/datum/shuttle/proc/post_setup()
+	return
 
 // Returns the combined contents of all linked areas
 /datum/shuttle/proc/shuttle_contents()
@@ -234,6 +247,7 @@
 
 /datum/shuttle/Destroy()
 	shuttles -= src
+	all_shuttle_datums -= src
 	..()
 
 /datum/shuttle/proc/get_transit_delay()
@@ -1231,6 +1245,12 @@
 				else
 					log_debug("[S.name] ([S.type]) couldn't connect to a destination port on init - unless this is intended, there might be problems.")
 
+	// Shuttles from map.load_shuttles get their parking and transit docks now that they're initialized.
+	for(var/datum/map_element/shuttle/ME in loaded_shuttle_elements)
+		ME.finalize()
+
+	for(var/datum/shuttle/S in shuttles)
+		S.post_setup()
 
 	//THE MOST IMPORTANT PIECE OF CODE HERE
 	emergency_shuttle.shuttle = escape_shuttle
