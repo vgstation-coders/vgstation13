@@ -4,6 +4,44 @@
 
 #define PREVENT_CHARACTER_TRIM_LOSS(length) (length + 1)
 
+// Strip the special BYOND \proper and \improper text markers. They belong in
+// names shown in chat, but not in plain text handed to something that does not
+// handle them (json_encode() strips them on its own, which is why NanoUI no
+// longer calls this on its hot paths).
+//
+// Both markers start with U+FFFD (the \u escape keeps this source ASCII), and
+// a marker-free string is the overwhelmingly common case. One single-character
+// search is several times cheaper than the two multi-character marker searches
+// and much cheaper than two replace passes, which only run when a marker may
+// exist.
+/proc/strip_improper(input_text)
+	if (!findtext(input_text, "\uFFFD"))
+		return input_text
+	return replacetext(replacetext(input_text, "\proper", ""), "\improper", "")
+
+/**
+ * Escape text for a single-quoted HTML attribute, deterministically.
+ *
+ * html_encode() is not usable for this: BYOND does not document whether it
+ * re-escapes text that already looks like an entity, and the quote handling
+ * differs between versions. Escaping in this fixed order (ampersand first)
+ * decodes back to the exact original text, literal entity sequences included.
+ *
+ * @param input_text any value; null becomes an empty string
+ * @return escaped text safe inside a '...' attribute
+ */
+/proc/nano_escape_attr(input_text)
+	if (isnull(input_text))
+		return ""
+	var/text = "[input_text]"
+	// '&' must go first or the entities produced below would be escaped again.
+	text = replacetext(text, "&", "&amp;")
+	text = replacetext(text, "<", "&lt;")
+	text = replacetext(text, ">", "&gt;")
+	text = replacetext(text, "\"", "&quot;")
+	text = replacetext(text, "'", "&#39;")
+	return text
+
 /*
  * Holds procs designed to help with filtering text
  * Contains groups:

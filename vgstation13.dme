@@ -1482,6 +1482,7 @@
 #include "code\modules\asset_cache\icon_ref_map.dm"
 #include "code\modules\asset_cache\assets\tgfont.dm"
 #include "code\modules\asset_cache\assets\tgui.dm"
+#include "code\modules\asset_cache\assets\nanoui.dm"
 #include "code\modules\asset_cache\transports\asset_transport.dm"
 #include "code\modules\asset_cache\transports\webroot_transport.dm"
 #include "code\modules\atmos_automation\console.dm"
