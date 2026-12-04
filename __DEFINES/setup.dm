@@ -1976,6 +1976,14 @@ var/list/weekend_days = list("Friday", "Saturday", "Sunday")
 
 #define MINDUI_MAX_CULT_SLOTS	14
 
+// Data-driven mind UIs, see code/_onclick/mindUI/_mindUI_schema.dm
+#define MIND_UI_SCHEMA_DIR "code/_onclick/mindUI/schemas/"
+#define MIND_UI_SCHEMA_VERSION 1
+#define MIND_UI_SCHEMA_MAX_ELEMENTS 1000	// most elements a single UI tree can build from schemas, repeats included
+#define MIND_UI_SCHEMA_MAX_DEPTH 8			// most levels of nested children
+#define MIND_UI_SCHEMA_DEFAULT_REPEAT 50
+#define MIND_UI_SCHEMA_MAX_REPEAT 100
+
 #define ECLIPSE_NOT_YET	0
 #define ECLIPSE_ONGOING	1
 #define ECLIPSE_OVER	2

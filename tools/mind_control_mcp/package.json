@@ -1,0 +1,17 @@
+{
+	"name": "mind-control-mcp",
+	"version": "1.0.0",
+	"private": true,
+	"description": "MCP server to edit, render and live reload vgstation13's data-driven mind UI schemas",
+	"type": "module",
+	"bin": {
+		"mind-control-mcp": "server.mjs"
+	},
+	"scripts": {
+		"start": "node server.mjs",
+		"watch": "node server.mjs --watch"
+	},
+	"engines": {
+		"node": ">=22"
+	}
+}
