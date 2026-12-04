@@ -17,9 +17,6 @@
 	var/list/tile_overlay = list()
 	// Overlay limits for the gas. There must be strictly more than this many moles per liter for the overlay to appear.
 	var/list/overlay_limit = list()
-	// Bitmask for each visible gas, used by zones and turfs to track active overlays.
-	var/list/overlay_flags = list()
-	var/next_overlay_flag = 1
 	// Flags of the gas.
 	var/list/flags = list()
 
@@ -58,13 +55,9 @@
 	if(gas.tile_overlay?.len && isnum(gas.overlay_limit))
 		tile_overlay[gas.id] = gas.tile_overlay
 		overlay_limit[gas.id] = gas.overlay_limit
-		if(!overlay_flags[gas.id])
-			overlay_flags[gas.id] = next_overlay_flag
-			next_overlay_flag <<= 1
 	else
 		tile_overlay.Remove(gas.id)
 		overlay_limit.Remove(gas.id)
-		overlay_flags.Remove(gas.id)
 	return TRUE
 
 /datum/xgm_data/proc/update_id(var/id)

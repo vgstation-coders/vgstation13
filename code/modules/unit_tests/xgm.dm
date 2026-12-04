@@ -2,7 +2,7 @@
 	var/datum/xgm_data/data = new
 
 	ASSERT(data.gases.len)
-	ASSERT(data.overlay_flags.len)
+	ASSERT(data.tile_overlay.len)
 	ASSERT(data.reactions.len)
 
 	// Empty and duplicate ids are rejected.
@@ -26,8 +26,6 @@
 	ASSERT(data.noteworthy_gases[test_gas.id])
 	ASSERT(data.tile_overlay[test_gas.id])
 	ASSERT(data.overlay_limit[test_gas.id])
-	ASSERT(data.overlay_flags[test_gas.id])
-	var/overlay_flag = data.overlay_flags[test_gas.id]
 
 	test_gas.flags = 0
 	test_gas.tile_overlay = null
@@ -37,17 +35,40 @@
 	ASSERT(!data.noteworthy_gases[test_gas.id])
 	ASSERT(!data.tile_overlay[test_gas.id])
 	ASSERT(!data.overlay_limit[test_gas.id])
-	ASSERT(!data.overlay_flags[test_gas.id])
-
-	// Re-adding an overlay must allocate a new flag instead of reusing stale bits.
-	test_gas.flags = XGM_GAS_NOTEWORTHY
-	test_gas.tile_overlay = list(/obj/effect/overlay/gas_overlay/plasma)
-	test_gas.overlay_limit = 1
-	ASSERT(data.update(test_gas))
-	ASSERT(data.overlay_flags[test_gas.id] != overlay_flag)
 
 	qdel(test_gas)
 	qdel(data)
+
+/datum/unit_test/xgm_tile_graphic/start()
+	var/zone/Z = new
+	SSair.remove_zone(Z)
+	Z.invalid = 1
+	Z.air.volume = CELL_VOLUME
+	Z.air.temperature = T20C
+	Z.air.adjust_gas(GAS_PLASMA, 100)
+
+	// A gas above its overlay limit is listed once, and an unchanged mixture reports no change.
+	ASSERT(Z.check_tile_graphic())
+	ASSERT(Z.graphic.len == 1 && Z.graphic[1] == GAS_PLASMA)
+	ASSERT(!Z.check_tile_graphic())
+
+	// An id that no longer has an overlay is dropped.
+	Z.graphic += "no_such_gas"
+	ASSERT(Z.check_tile_graphic())
+	ASSERT(Z.graphic.len == 1 && Z.graphic[1] == GAS_PLASMA)
+
+	var/turf/simulated/T = run_loc_bottom_left
+	if(istype(T))
+		T.update_graphic(Z.graphic)
+		ASSERT(T.gas_overlays.len == 1)
+		var/shown = T.gas_overlays[1]
+		ASSERT(shown in XGM.tile_overlay[GAS_PLASMA])
+		ASSERT(shown in T.vis_contents)
+		T.update_graphic()
+		ASSERT(!T.gas_overlays)
+		ASSERT(!(shown in T.vis_contents))
+
+	qdel(Z.air)
 
 /datum/unit_test/xgm_reaction_scaling/start()
 	var/datum/gas_mixture/mixture = new

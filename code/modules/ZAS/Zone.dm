@@ -49,11 +49,8 @@ Class Procs:
 	var/list/edges = list()
 	var/datum/gas_mixture/air = new
 
-	//Flags of active tile overlays for this zone.  Updated by check_tile_graphic()
-	var/graphic = 0
-
-	var/graphic_add = 0
-	var/graphic_remove = 0
+	//Ids of the gases whose tile overlays this zone shows. Updated by check_tile_graphic()
+	var/list/graphic = list()
 
 	#ifdef ZAS_COLOR
 	var/turf_color
@@ -103,7 +100,7 @@ Class Procs:
 	air.volume -= turf_air.volume
 	air.update_values()
 	contents -= T
-	T.update_graphic(graphic_remove = graphic)
+	T.update_graphic()
 	#ifdef ZAS_COLOR
 	T.color = null
 	#endif
@@ -120,7 +117,7 @@ Class Procs:
 #endif
 	c_invalidate()
 	for(var/turf/simulated/T in contents)
-		T.update_graphic(graphic_remove = graphic)
+		T.update_graphic()
 		into.add(T)
 		#ifdef ZASDBG
 		T.dbg(merged)
@@ -148,7 +145,7 @@ Class Procs:
 		return //Short circuit for explosions where rebuild is called many times over.
 	c_invalidate()
 	for(var/turf/simulated/T in contents)
-		T.update_graphic(graphic_remove = graphic) //we need to remove the overlays so they're not doubled when the zone is rebuilt
+		T.update_graphic() //we need to remove the overlays so they're not doubled when the zone is rebuilt
 		#ifdef ZAS_COLOR
 		T.color = null
 		#endif
@@ -176,35 +173,32 @@ Class Procs:
 	air.reaction_tick()
 	if(check_tile_graphic())
 		for(var/turf/simulated/T in contents)
-			T.update_graphic(graphic_add, graphic_remove)
-		graphic_add = 0
-		graphic_remove = 0
+			T.update_graphic(graphic)
 
 	for(var/connection_edge/E in edges)
 		if(E.sleeping)
 			E.recheck()
 
-//Rechecks the gas_mixture and adjusts the graphic list if needed.
+//Rechecks the gas_mixture and rebuilds the graphic list if the set of visible gases changed. Returns TRUE if it did.
 /zone/proc/check_tile_graphic()
-	for(var/g in XGM.overlay_flags)
-		var/overlay_flag = XGM.overlay_flags[g]
-		if(graphic & overlay_flag)
-			//Overlay is already applied for this gas, check if it's still valid.
-			if(air.molar_density(g) <= XGM.overlay_limit[g])
-				graphic_remove |= overlay_flag
-		else
-			//Overlay isn't applied for this gas, check if it's valid and needs to be added.
-			if(air.molar_density(g) > XGM.overlay_limit[g])
-				graphic_add |= overlay_flag
+	var/visible_count = 0
+	for(var/g in XGM.overlay_limit)
+		var/visible = air.molar_density(g) > XGM.overlay_limit[g]
+		if(visible != (g in graphic))
+			return rebuild_tile_graphic()
+		if(visible)
+			visible_count++
+	//A gas that lost its overlay since the last check is still listed.
+	if(visible_count != graphic.len)
+		return rebuild_tile_graphic()
+	return FALSE
 
-	. = 0
-	//Apply changes
-	if(graphic_add)
-		graphic |= graphic_add
-		. = 1
-	if(graphic_remove)
-		graphic &= ~graphic_remove
-		. = 1
+/zone/proc/rebuild_tile_graphic()
+	graphic = list()
+	for(var/g in XGM.overlay_limit)
+		if(air.molar_density(g) > XGM.overlay_limit[g])
+			graphic += g
+	return TRUE
 
 /zone/proc/dbg_data(mob/M)
 	to_chat(M, name)
