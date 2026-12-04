@@ -1,0 +1,16 @@
+{
+  "name": "vgstation13",
+  "owner": {
+    "name": "vgstation-coders"
+  },
+  "metadata": {
+    "description": "Claude Code plugins for working on vgstation13."
+  },
+  "plugins": [
+    {
+      "name": "dm-lsp",
+      "source": "./tools/claude-plugins/dm-lsp",
+      "description": "DreamMaker code intelligence (go to definition, find references, diagnostics after edits) through SpacemanDMM's dm-langserver."
+    }
+  ]
+}

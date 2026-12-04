@@ -1,0 +1,19 @@
+{
+  "name": "dm-lsp",
+  "version": "1.0.0",
+  "description": "DreamMaker code intelligence (go to definition, find references, diagnostics after edits) through SpacemanDMM's dm-langserver.",
+  "author": {
+    "name": "vgstation-coders"
+  },
+  "lspServers": {
+    "dm": {
+      "command": "python",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/launch_dm_langserver.py"],
+      "extensionToLanguage": {
+        ".dm": "dm",
+        ".dme": "dm"
+      },
+      "startupTimeout": 120000
+    }
+  }
+}
