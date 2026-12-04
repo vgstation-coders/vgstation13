@@ -8,6 +8,11 @@
 	var/active
 	var/lastdragturftype=null
 
+	// How a floor covered by this tile burns. See /turf/simulated/floor/proc/update_surface().
+	var/floor_thermal_material = null // A /datum/thermal_material path, or null if the floor doesn't burn
+	var/floor_thermal_mass = 5
+	var/floor_soot = TRUE // FALSE if fire doesn't leave soot on the floor
+
 /obj/item/stack/tile/Destroy()
 	..()
 	if(active)
@@ -48,6 +53,21 @@
 
 /obj/item/stack/tile/proc/adjust_slowdown(mob/living/L, current_slowdown)
 	return current_slowdown
+
+// Gives a floor covered by this tile its footstep sounds.
+/obj/item/stack/tile/proc/set_floor_footsteps(var/turf/simulated/floor/F)
+	F.footstep_sound = sounds_floor
+	F.footstep_sound_barefoot = sounds_floor_barefoot
+	F.footstep_sound_claw = sounds_floor_claw
+
+// Leaves scraps of this tile's main material when a broken or burnt floor covered by it is pried up.
+/obj/item/stack/tile/proc/drop_floor_debris(var/turf/T)
+	if(!length(starting_materials))
+		return
+	var/debris_material = starting_materials[1]
+	var/debris_amount = round(starting_materials[debris_material] * rand(40, 67) / 100)
+	if(debris_amount > 0)
+		new /obj/item/trash/scrap(T, material_amount = debris_amount, material_type = debris_material)
 
 /obj/item/stack/tile/ex_act(severity)
 	switch(severity)

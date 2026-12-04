@@ -6,6 +6,7 @@
 #include "dna_and_disabilities.dm"
 #include "dynamic_mode.dm"
 #include "examine.dm"
+#include "floor_surface.dm"
 #include "hexadecimal.dm"
 #include "highscores.dm"
 #include "human.dm"
