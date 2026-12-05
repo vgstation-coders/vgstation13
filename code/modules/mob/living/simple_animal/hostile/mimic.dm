@@ -142,6 +142,11 @@ var/global/list/crate_mimic_disguises = list(\
 	meat_taken--
 	initialize() //Collect all items from its turf!
 
+	// Crate mimics (and their chest/item subtypes) only fight after anger();
+	// the tree uses an anger-gated target source and calms down when it loses the
+	// target. The wizard's mimic/copy is deliberately left on the legacy AI.
+	return set_ai_tree(bt_hostile_combat_tree(/datum/target_source/enemies/mimic))
+
 /mob/living/simple_animal/hostile/mimic/crate/Life()
 	if(!angry)
 		if(health < maxHealth)
@@ -209,14 +214,6 @@ var/global/list/crate_mimic_disguises = list(\
 		visible_message("<span class='warning'>\The [src] starts moving!</span>")
 		anger()
 
-/mob/living/simple_animal/hostile/mimic/crate/LoseTarget()
-	..()
-	calm_down()
-
-/mob/living/simple_animal/hostile/mimic/crate/LostTarget()
-	..()
-	calm_down()
-
 /mob/living/simple_animal/hostile/mimic/crate/proc/anger(berserk = 0, change_icon = 1)
 	angry = 1
 	if(change_icon)
@@ -238,6 +235,10 @@ var/global/list/crate_mimic_disguises = list(\
 	angry = 0
 	if(change_icon)
 		icon_state = initial(icon_state)
+
+// The tree drops targets without calling LoseTarget(); calm down here instead.
+/mob/living/simple_animal/hostile/mimic/crate/ai_target_lost(atom/target)
+	calm_down()
 
 /mob/living/simple_animal/hostile/mimic/crate/hitby() //This is called when the mimic is hit by a thrown object
 	. = ..()
@@ -302,11 +303,11 @@ var/global/list/crate_mimic_disguises = list(\
 				H.Knockdown(3)
 				H.Stun(3)
 
-/mob/living/simple_animal/hostile/mimic/crate/chest/LoseTarget()
-	if(target in get_locked(/datum/locking_category/mimic))
-		unlock_atom(target)
+/mob/living/simple_animal/hostile/mimic/crate/chest/ai_target_lost(atom/old_target)
+	if(old_target in get_locked(/datum/locking_category/mimic))
+		unlock_atom(old_target)
 
-	var/mob/living/L = target
+	var/mob/living/L = old_target
 	if(istype(L) && Adjacent(L)) //If we're near our ex-target!
 		if(L.stat == DEAD) //The target is dead (which what caused us to lose it in the first place)
 			L.forceMove(src)
@@ -559,10 +560,11 @@ var/global/list/protected_objects = list(
 		M.forceMove(get_turf(src))
 	..(gibbed)
 
-/mob/living/simple_animal/hostile/mimic/copy/ListTargets()
-	// Return a list of targets that isn't the creator
-	. = ..()
-	return . - creator
+/mob/living/simple_animal/hostile/mimic/copy/CanAttack(var/atom/the_target)
+	// Never attack our creator.
+	if(the_target == creator)
+		return FALSE
+	return ..()
 
 /mob/living/simple_animal/hostile/mimic/copy/proc/ChangeOwner(var/mob/owner)
 	if(owner != creator)

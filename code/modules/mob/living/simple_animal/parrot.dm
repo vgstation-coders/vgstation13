@@ -25,6 +25,9 @@
 #define PARROT_RETURN 32	//Flying towards its perch
 #define PARROT_FLEE 64		//Flying away from its attacker
 
+//How long a target the parrot could not reach is skipped by the item search.
+#define PARROT_UNREACHABLE_COOLDOWN 30 SECONDS
+
 
 /mob/living/simple_animal/parrot
 	name = "parrot"
@@ -80,6 +83,10 @@
 	//The thing the parrot is currently interested in. This gets used for items the parrot wants to pick up, mobs it wants to steal from,
 	//mobs it wants to attack or mobs that have attacked it
 	var/atom/movable/parrot_interest = null
+	/// atom -> world.time before which the parrot will not pick it again after
+	/// failing to reach it (the flight has no pathfinding, so a target behind a
+	/// window would be re-acquired and emoted at forever).
+	var/list/parrot_ignored = list()
 
 	//Parrots will generally sit on their perch unless something catches their eye.
 	//These vars store their preffered perch and if they dont have one, what they can use as a perch
@@ -129,6 +136,9 @@
 		ears = new headset(src)
 
 	parrot_sleep_dur = parrot_sleep_max //In case someone decides to change the max without changing the duration var
+
+	// The behavior tree controller drives the parrot AI.
+	use_idle_tree(bt_parrot_tree())
 
 	verbs.Add(/mob/living/simple_animal/parrot/proc/steal_from_ground, \
 			  /mob/living/simple_animal/parrot/proc/steal_from_mob, \
@@ -410,232 +420,277 @@
 		if(!client)
 			parrot_state = PARROT_WANDER
 		return
+	// The behavior tree controller drives the parrot AI (bt_parrot_tree()).
 
-	if(client || stat)
-		return //Lets not force players or dead/incap parrots to move
+/*
+ * Behavior tree leaves. The damage/attack handlers still set the legacy
+ * parrot_state bits and parrot_interest; the tree re-evaluates them every
+ * controller tick instead of Life() walking a state machine.
+ */
 
-	if(!isturf(src.loc) || !canmove)
-		return //If it can't move, dont let it move.
+/datum/bt_node/ai_behavior/parrot_action
+/datum/bt_node/ai_behavior/parrot_action/proc/get_parrot(datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = controller.pawn
+	return istype(parrot, /mob/living/simple_animal/parrot) ? parrot : null
 
+/datum/bt_node/ai_behavior/parrot_action/proc/stop_flying(mob/living/simple_animal/parrot/parrot)
+	walk(parrot, 0)
+	parrot.cancel_flight_path()
 
-//-----SPEECH
-	/* Parrot speech mimickry!
-	   Phrases that the parrot Hears() get added to speech_buffer.
-	   Every once in a while, the parrot picks one of the lines from the buffer and replaces an element of the 'speech' list.
-	   Then it clears the buffer to make sure they dont magically remember something from hours ago. */
-	if(speech_buffer.len && prob(10))
-		if(speak.len)
-			speak.Remove(pick(speak))
+/// Flee from whatever hurt the parrot.
+/datum/bt_node/ai_behavior/parrot_action/parrot_flee
+/datum/bt_node/ai_behavior/parrot_action/parrot_flee/setup(datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot || !(parrot.parrot_state & PARROT_FLEE))
+		return FALSE
+	return isliving(parrot.parrot_interest)
 
-		speak.Add(pick(speech_buffer))
-		clearlist(speech_buffer)
+/datum/bt_node/ai_behavior/parrot_action/parrot_flee/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot)
+		return AI_BEHAVIOR_FAILED
+	var/mob/living/threat = parrot.parrot_interest
+	if(!threat || !isliving(threat) || QDELETED(threat) || get_dist(parrot, threat) > 7)
+		parrot.parrot_interest = null
+		parrot.parrot_state = PARROT_WANDER
+		return AI_BEHAVIOR_SUCCEEDED
+	parrot.cancel_flight_path()
+	walk_away(parrot, threat, 1, parrot.parrot_speed)
+	parrot.isStuck()
+	return AI_BEHAVIOR_SUCCEEDED
 
+/// Fight back against a weakened attacker or another simple animal.
+/datum/bt_node/ai_behavior/parrot_action/parrot_attack
+/datum/bt_node/ai_behavior/parrot_action/parrot_attack/setup(datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot || !(parrot.parrot_state & PARROT_ATTACK))
+		return FALSE
+	return isliving(parrot.parrot_interest)
 
-//-----SLEEPING
-	if(parrot_state == PARROT_PERCH)
-		if(parrot_perch && parrot_perch.loc != src.loc) //Make sure someone hasnt moved our perch on us
-			if(parrot_perch in view(src))
-				parrot_state = PARROT_SWOOP | PARROT_RETURN
-				icon_state = "parrot_fly"
-				return
+/datum/bt_node/ai_behavior/parrot_action/parrot_attack/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot)
+		return AI_BEHAVIOR_FAILED
+	var/mob/living/victim = parrot.parrot_interest
+	if(!victim || !isliving(victim) || QDELETED(victim) || !(victim in view(parrot)))
+		parrot.parrot_interest = null
+		parrot.parrot_state = PARROT_WANDER
+		return AI_BEHAVIOR_SUCCEEDED
+
+	if(parrot.melee_damage_upper == 0)
+		parrot.melee_damage_upper = parrot.parrot_damage_upper
+		parrot.a_intent = I_HURT
+
+	if(get_dist(parrot, victim) <= 1)
+		stop_flying(parrot)
+		if(victim.stat)
+			parrot.parrot_interest = null
+			if(!parrot.held_item)
+				parrot.held_item = parrot.steal_from_ground()
+				if(!parrot.held_item)
+					parrot.held_item = parrot.steal_from_mob()
+			if(parrot.parrot_perch && (parrot.parrot_perch in view(parrot)))
+				parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
 			else
-				parrot_state = PARROT_WANDER
-				icon_state = "parrot_fly"
-				return
+				parrot.parrot_state = PARROT_WANDER
+			return AI_BEHAVIOR_SUCCEEDED
+		parrot.attacktext = pick("claws at", "chomps")
+		victim.attack_animal(parrot)
+		return AI_BEHAVIOR_SUCCEEDED
 
-		if(--parrot_sleep_dur) //Zzz
-			return
+	parrot.fly_to(victim)
+	parrot.isStuck()
+	return AI_BEHAVIOR_SUCCEEDED
 
-		else
-			//This way we only call the stuff below once every [sleep_max] ticks.
-			parrot_sleep_dur = parrot_sleep_max
+/// Fly to parrot_interest and steal a small item.
+/datum/bt_node/ai_behavior/parrot_action/parrot_steal
+/datum/bt_node/ai_behavior/parrot_action/parrot_steal/setup(datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot || !(parrot.parrot_state & PARROT_STEAL))
+		return FALSE
+	return parrot.parrot_interest && !parrot.held_item
 
-			//Cycle through message modes for the headset
-			if(speak.len)
-				var/list/newspeak = list()
+/datum/bt_node/ai_behavior/parrot_action/parrot_steal/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot)
+		return AI_BEHAVIOR_FAILED
+	var/atom/movable/interest = parrot.parrot_interest
+	if(!interest || parrot.held_item || QDELETED(interest) || !(interest in view(parrot)))
+		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
+		return AI_BEHAVIOR_SUCCEEDED
 
-				if(available_channels.len && src.ears)
-					for(var/possible_phrase in speak)
+	if(get_dist(parrot, interest) <= 1)
+		stop_flying(parrot)
+		if(isliving(interest))
+			parrot.steal_from_mob()
+		else if(!parrot.parrot_perch || interest.loc != parrot.parrot_perch.loc)
+			parrot.held_item = interest
+			interest.forceMove(parrot)
+			parrot.response_disarm = "tries to remove \the [parrot.held_item] from"
+			parrot.visible_message("[parrot] grabs [parrot.held_item]!", "<span class='notice'>You grab [parrot.held_item]!</span>", "You hear the sounds of wings flapping furiously.")
+		parrot.parrot_interest = null
+		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
+		return AI_BEHAVIOR_SUCCEEDED
 
-						//50/50 chance to not use the radio at all
-						var/useradio = 0
-						if(prob(50))
-							useradio = 1
+	parrot.fly_to(interest)
+	parrot.isStuck()
+	return AI_BEHAVIOR_SUCCEEDED
 
-						if(copytext(possible_phrase,1,3) in department_radio_keys)
-							possible_phrase = "[useradio ? pick(available_channels) : ""][copytext(possible_phrase,3)]" //crop out the channel prefix
-						else
-							possible_phrase = "[useradio ? pick(available_channels) : ""][possible_phrase]"
-						newspeak.Add(possible_phrase)
-				else //If we have no headset or channels to use, dont try to use any!
-					for(var/possible_phrase in speak)
-						if(copytext(possible_phrase,1,3) in department_radio_keys)
-							possible_phrase = "[copytext(possible_phrase,3,length(possible_phrase)+1)]" //crop out the channel prefix
-						newspeak.Add(possible_phrase)
-				speak = newspeak
+/// Fly back to the perch and settle on it.
+/datum/bt_node/ai_behavior/parrot_action/parrot_return
+/datum/bt_node/ai_behavior/parrot_action/parrot_return/setup(datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot || !parrot.parrot_perch || !isturf(parrot.parrot_perch.loc))
+		return FALSE
+	return parrot.loc != parrot.parrot_perch.loc
 
-			//Search for item to steal
-			parrot_interest = search_for_item()
-			if(parrot_interest)
-				emote("me",,"looks in [parrot_interest]'s direction and takes flight.")
-				parrot_state = PARROT_SWOOP | PARROT_STEAL
-				icon_state = "parrot_fly"
-			return
+/datum/bt_node/ai_behavior/parrot_action/parrot_return/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot)
+		return AI_BEHAVIOR_FAILED
+	if(!parrot.parrot_perch || !isturf(parrot.parrot_perch.loc))
+		parrot.parrot_perch = null
+		parrot.parrot_state = PARROT_WANDER
+		return AI_BEHAVIOR_SUCCEEDED
+	if(get_dist(parrot, parrot.parrot_perch) <= 1)
+		stop_flying(parrot)
+		parrot.forceMove(parrot.parrot_perch.loc)
+		parrot.drop_held_item()
+		parrot.parrot_state = PARROT_PERCH
+		parrot.icon_state = "parrot_sit"
+		return AI_BEHAVIOR_SUCCEEDED
+	parrot.fly_to(parrot.parrot_perch)
+	parrot.isStuck()
+	return AI_BEHAVIOR_SUCCEEDED
 
-//-----WANDERING - This is basically a 'I dont know what to do yet' state
-	else if(parrot_state == PARROT_WANDER)
-		//Stop movement, we'll set it later
-		walk(src, 0)
-		parrot_interest = null
+/// Sit on the perch, count down, and every parrot_sleep_max ticks look for loot.
+/datum/bt_node/ai_behavior/parrot_action/parrot_perch
+/datum/bt_node/ai_behavior/parrot_action/parrot_perch/setup(datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot || !parrot.parrot_perch || !isturf(parrot.parrot_perch.loc))
+		return FALSE
+	return parrot.loc == parrot.parrot_perch.loc
 
-		//Wander around aimlessly. This will help keep the loops from searches down
-		//and possibly move the mob into a new are in view of something they can use
-		if(prob(90))
-			step(src, pick(cardinal))
-			return
+/datum/bt_node/ai_behavior/parrot_action/parrot_perch/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot)
+		return AI_BEHAVIOR_FAILED
+	parrot.icon_state = "parrot_sit"
+	// The legacy Life() tick is 2 s; the controller ticks at 1 s.
+	parrot.parrot_sleep_dur -= seconds_per_tick / 2
+	if(parrot.parrot_sleep_dur > 0)
+		return AI_BEHAVIOR_SUCCEEDED
+	parrot.parrot_sleep_dur = parrot.parrot_sleep_max
+	parrot.parrot_cycle_radio_speech()
+	var/atom/movable/interest = parrot.search_for_item()
+	if(interest)
+		parrot.parrot_interest = interest
+		parrot.parrot_state = PARROT_SWOOP | PARROT_STEAL
+		parrot.icon_state = "parrot_fly"
+		parrot.emote("me",,"looks in [interest]'s direction and takes flight.")
+	return AI_BEHAVIOR_SUCCEEDED
 
-		if(!held_item && !parrot_perch) //If we've got nothing to do.. look for something to do.
-			var/atom/movable/AM = search_for_perch_and_item() //This handles checking through lists so we know it's either a perch or stealable item
-			if(AM)
-				if(istype(AM, /obj/item) || isliving(AM))	//If stealable item
-					parrot_interest = AM
-					emote("me",,"turns and flies towards [parrot_interest].")
-					parrot_state = PARROT_SWOOP | PARROT_STEAL
-					return
-				else	//Else it's a perch
-					parrot_perch = AM
-					parrot_state = PARROT_SWOOP | PARROT_RETURN
-					return
-			return
+/// Random flight, occasionally finding a perch or something to steal.
+/datum/bt_node/ai_behavior/parrot_action/parrot_wander
+	/// world.time of the next wander step; the legacy Life() tick is 2 s.
+	var/next_wander_time = 0
 
-		if(parrot_interest && (parrot_interest in view(src)))
-			parrot_state = PARROT_SWOOP | PARROT_STEAL
-			return
+/datum/bt_node/ai_behavior/parrot_action/parrot_wander/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot)
+		return AI_BEHAVIOR_FAILED
+	stop_flying(parrot)
+	parrot.parrot_interest = null
+	if(world.time < next_wander_time)
+		return AI_BEHAVIOR_SUCCEEDED
+	next_wander_time = world.time + 2 SECONDS
+	if(prob(90))
+		step(parrot, pick(cardinal))
+		return AI_BEHAVIOR_SUCCEEDED
 
-		if(parrot_perch && (parrot_perch in view(src)))
-			parrot_state = PARROT_SWOOP | PARROT_RETURN
-			return
+	if(!parrot.held_item && !parrot.parrot_perch)
+		var/atom/movable/AM = parrot.search_for_perch_and_item()
+		if(AM)
+			if(istype(AM, /obj/item) || isliving(AM))
+				parrot.parrot_interest = AM
+				parrot.emote("me",,"turns and flies towards [AM].")
+				parrot.parrot_state = PARROT_SWOOP | PARROT_STEAL
+			else
+				parrot.parrot_perch = AM
+				parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
+		return AI_BEHAVIOR_SUCCEEDED
 
-		else //Have an item but no perch? Find one!
-			parrot_perch = search_for_perch()
-			if(parrot_perch)
-				parrot_state = PARROT_SWOOP | PARROT_RETURN
-				return
-//-----STEALING
-	else if(parrot_state == (PARROT_SWOOP | PARROT_STEAL))
-		walk(src,0)
-		if(!parrot_interest || held_item)
-			parrot_state = PARROT_SWOOP | PARROT_RETURN
-			return
+	if(parrot.parrot_interest && (parrot.parrot_interest in view(parrot)))
+		parrot.parrot_state = PARROT_SWOOP | PARROT_STEAL
+		return AI_BEHAVIOR_SUCCEEDED
+	if(parrot.parrot_perch && (parrot.parrot_perch in view(parrot)))
+		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
+		return AI_BEHAVIOR_SUCCEEDED
 
-		if(!(parrot_interest in view(src)))
-			parrot_state = PARROT_SWOOP | PARROT_RETURN
-			return
+	parrot.parrot_perch = parrot.search_for_perch()
+	if(parrot.parrot_perch)
+		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
+	return AI_BEHAVIOR_SUCCEEDED
 
-		if(Adjacent(parrot_interest))
-
-			if(isliving(parrot_interest))
-				steal_from_mob()
-
-			else //This should ensure that we only grab the item we want, and make sure it's not already collected on our perch
-				if(!parrot_perch || parrot_interest.loc != parrot_perch.loc)
-					held_item = parrot_interest
-					parrot_interest.forceMove(src)
-					response_disarm = "tries to remove \the [held_item] from"
-					visible_message("[src] grabs [held_item]!", "<span class='notice'>You grab [held_item]!</span>", "You hear the sounds of wings flapping furiously.")
-
-			parrot_interest = null
-			parrot_state = PARROT_SWOOP | PARROT_RETURN
-			return
-
-		start_walk_to(parrot_interest, 1, parrot_speed)
-		if(isStuck())
-			return
-
+/// The legacy headset speech cycling, run once per perch look-around.
+/mob/living/simple_animal/parrot/proc/parrot_cycle_radio_speech()
+	if(!speak.len)
 		return
+	var/list/newspeak = list()
+	if(available_channels.len && src.ears)
+		for(var/possible_phrase in speak)
+			//50/50 chance to not use the radio at all
+			var/useradio = 0
+			if(prob(50))
+				useradio = 1
+			if(copytext(possible_phrase,1,3) in department_radio_keys)
+				possible_phrase = "[useradio ? pick(available_channels) : ""][copytext(possible_phrase,3)]" //crop out the channel prefix
+			else
+				possible_phrase = "[useradio ? pick(available_channels) : ""][possible_phrase]"
+			newspeak.Add(possible_phrase)
+	else //If we have no headset or channels to use, dont try to use any!
+		for(var/possible_phrase in speak)
+			if(copytext(possible_phrase,1,3) in department_radio_keys)
+				possible_phrase = "[copytext(possible_phrase,3,length(possible_phrase)+1)]" //crop out the channel prefix
+			newspeak.Add(possible_phrase)
+	speak = newspeak
 
-//-----RETURNING TO PERCH
-	else if(parrot_state == (PARROT_SWOOP | PARROT_RETURN))
-		walk(src, 0)
-		if(!parrot_perch || !isturf(parrot_perch.loc)) //Make sure the perch exists and somehow isnt inside of something else.
-			parrot_perch = null
-			parrot_state = PARROT_WANDER
-			return
+/// Legacy Life() copied an overheard phrase into `speak` every 2 s with a 10%
+/// chance. The perch/steal state machine replaced that block, so the buffer kept
+/// filling but the parrot never learned anything.
+/datum/bt_node/ai_behavior/parrot_action/parrot_mimicry
+	/// world.time of the next 2 s Life-tick roll.
+	var/next_mimic_time = 0
 
-		if(Adjacent(parrot_perch))
-			src.forceMove(parrot_perch.loc)
-			drop_held_item()
-			parrot_state = PARROT_PERCH
-			icon_state = "parrot_sit"
-			return
+/datum/bt_node/ai_behavior/parrot_action/parrot_mimicry/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
+	if(!parrot || parrot.client || parrot.stat)
+		return AI_BEHAVIOR_FAILED
+	if(world.time < next_mimic_time)
+		return AI_BEHAVIOR_FAILED
+	next_mimic_time = world.time + 2 SECONDS
+	if(parrot.speech_buffer.len && prob(10))
+		if(parrot.speak.len)
+			parrot.speak.Remove(pick(parrot.speak))
+		parrot.speak.Add(pick(parrot.speech_buffer))
+		clearlist(parrot.speech_buffer)
+	// Always fail: this leaf does its work without owning the tick.
+	return AI_BEHAVIOR_FAILED
 
-		start_walk_to(parrot_perch, 1, parrot_speed)
-		if(isStuck())
-			return
-
-		return
-
-//-----FLEEING
-	else if(parrot_state == (PARROT_SWOOP | PARROT_FLEE))
-		walk(src,0)
-		if(!parrot_interest || !isliving(parrot_interest)) //Sanity
-			parrot_state = PARROT_WANDER
-
-		walk_away(src, parrot_interest, 1, parrot_speed)
-		/*if(parrot_been_shot > 0)
-			parrot_been_shot--  didn't work anyways, and besides, any bullet poly survives isn't worth the speed boost.*/
-		if(isStuck())
-			return
-
-		return
-
-//-----ATTACKING
-	else if(parrot_state == (PARROT_SWOOP | PARROT_ATTACK))
-
-		//If we're attacking a nothing, an object, a turf or a ghost for some stupid reason, switch to wander
-		if(!parrot_interest || !isliving(parrot_interest))
-			parrot_interest = null
-			parrot_state = PARROT_WANDER
-			return
-
-		var/mob/living/L = parrot_interest
-		if(melee_damage_upper == 0)
-			melee_damage_upper = parrot_damage_upper
-			a_intent = I_HURT
-
-		//If the mob is close enough to interact with
-		if(Adjacent(parrot_interest))
-
-			//If the mob we've been chasing/attacking dies or falls into crit, check for loot!
-			if(L.stat)
-				parrot_interest = null
-				if(!held_item)
-					held_item = steal_from_ground()
-					if(!held_item)
-						held_item = steal_from_mob() //Apparently it's possible for dead mobs to hang onto items in certain circumstances.
-				if(parrot_perch in view(src)) //If we have a home nearby, go to it, otherwise find a new home
-					parrot_state = PARROT_SWOOP | PARROT_RETURN
-				else
-					parrot_state = PARROT_WANDER
-				return
-
-			attacktext = pick("claws at", "chomps")
-			L.attack_animal(src)//Time for the hurt to begin!
-		//Otherwise, fly towards the mob!
-		else
-			start_walk_to(parrot_interest, 1, parrot_speed)
-			if(isStuck())
-				return
-
-		return
-//-----STATE MISHAP
-	else //This should not happen. If it does lets reset everything and try again
-		walk(src,0)
-		parrot_interest = null
-		parrot_perch = null
-		drop_held_item()
-		parrot_state = PARROT_WANDER
-		return
+/// Parrot tree: reactions first, then perch/steal/return, then wander.
+/proc/bt_parrot_tree()
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/composite/selector,
+		BT_DESC_CHILDREN = list(
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/parrot_action/parrot_mimicry),
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/parrot_action/parrot_flee),
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/parrot_action/parrot_attack),
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/parrot_action/parrot_steal),
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/parrot_action/parrot_return),
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/parrot_action/parrot_perch),
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/parrot_action/parrot_wander),
+		),
+	)
 
 /*
  * Procs
@@ -651,6 +706,7 @@
 	if(parrot_lastmove)
 		if(parrot_lastmove == src.loc)
 			if(parrot_stuck_threshold >= ++parrot_stuck) //If it has been stuck for a while, go back to wander.
+				ignore_unreachable_target()
 				parrot_state = PARROT_WANDER
 				parrot_stuck = 0
 				parrot_lastmove = null
@@ -661,8 +717,53 @@
 		parrot_lastmove = src.loc
 	return 0
 
+/// Stops the parrot from picking the current target again for a while. The steal
+/// flight is a greedy walk, so an item it cannot reach would otherwise be
+/// re-acquired and emoted at in a loop.
+/mob/living/simple_animal/parrot/proc/ignore_unreachable_target()
+	if(!parrot_interest)
+		return
+	parrot_ignored[parrot_interest] = world.time + PARROT_UNREACHABLE_COOLDOWN
+	parrot_interest = null
+
+/// TRUE while AM is on the unreachable cooldown; expired entries are dropped.
+/mob/living/simple_animal/parrot/proc/is_ignored(var/atom/movable/AM)
+	var/ignore_until = parrot_ignored[AM]
+	if(!ignore_until)
+		return FALSE
+	if(ignore_until > world.time)
+		return TRUE
+	parrot_ignored -= AM
+	return FALSE
+
+/// Flies with the controller's pathfinding adapter instead of the legacy greedy
+/// walk_to. The adapter's default step interval is the same 5 world ticks as
+/// parrot_speed, so the flight speed is unchanged, but it routes around walls and
+/// glass instead of pressing into them. Without a controller (test-only) it keeps
+/// the old greedy walk.
+/mob/living/simple_animal/parrot/proc/fly_to(atom/target, max_distance = 30)
+	if(!target)
+		return FALSE
+	walk(src, 0)
+	var/datum/ai_controller/controller = ai_controller
+	if(!controller || !controller.ai_movement)
+		start_walk_to(target, 1, parrot_speed)
+		return TRUE
+	if(controller.ai_movement.needs_repath(controller, target) && !controller.ai_movement.start_moving_towards(controller, target, max_distance))
+		return FALSE
+	// SSai_movement flies the path; fly_to() only keeps it fresh.
+	return TRUE
+
+/// Stops the adapter's flight path. Fleeing, perching and wandering use the
+/// legacy walk/step and must not fight the adapter for movement.
+/mob/living/simple_animal/parrot/proc/cancel_flight_path()
+	if(ai_controller && ai_controller.ai_movement)
+		ai_controller.ai_movement.stop_moving_towards(ai_controller)
+
 /mob/living/simple_animal/parrot/proc/search_for_item()
 	for(var/atom/movable/AM in view(src))
+		if(is_ignored(AM))
+			continue
 		//Skip items we already stole or are wearing or are too big
 		if(parrot_perch && AM.loc == parrot_perch.loc || AM.loc == src)
 			continue
@@ -690,6 +791,8 @@
 //This proc was made to save on doing two 'in view' loops seperatly
 /mob/living/simple_animal/parrot/proc/search_for_perch_and_item()
 	for(var/atom/movable/AM in view(src))
+		if(is_ignored(AM))
+			continue
 		for(var/perch_path in desired_perches)
 			if(istype(AM, perch_path))
 				return AM

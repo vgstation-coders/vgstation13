@@ -1,9 +1,10 @@
+#define HOSTILE_DAMAGE_RETARGET_CHANCE 25
+
 /mob/living/simple_animal/hostile
 	faction = "hostile"
 	stop_automated_movement_when_pulled = 0
 	environment_smash_flags = SMASH_LIGHT_STRUCTURES | SMASH_CONTAINERS	//defines are in simple_animal_defines.dm
 
-	var/stance = HOSTILE_STANCE_IDLE	//Used to determine behavior
 	var/atom/target // /vg/ edit:  Removed type specification so spiders can target doors.
 	var/attack_same = 0 //Set us to 1 to allow us to attack our own faction, or 2, to only ever attack our own faction
 	var/ranged = 0
@@ -24,24 +25,66 @@
 	var/retreat_distance = null //If our mob runs from players when they're too close, set in tile distance. By default, mobs do not retreat.
 	var/minimum_distance = 1 //Minimum approach distance, so ranged mobs chase targets down, but still keep their distance set in tiles to the target, set higher to make mobs keep distance
 	var/search_objects = 0 //If we want to consider objects when searching around, set this to 1. If you want to search for objects while also ignoring mobs until hurt, set it to 2. To completely ignore mobs, even when attacked, set it to 3
+	/// TRUE when adjustBruteLoss() suspended object searching for a fight. The
+	/// behavior tree restores it once the mob has no target left (LoseAggro()).
+	var/ai_search_objects_suspended = FALSE
 	var/list/wanted_objects = list() //A list of objects that will be checked against to attack, should we have search_objects enabled
 	var/stat_attack = 0 //Mobs with stat_attack to 1 will attempt to attack things that are unconscious, Mobs with stat_attack set to 2 will attempt to attack the dead.
 	var/stat_exclusive = 0 //Mobs with this set to 1 will exclusively attack things defined by stat_attack, stat_attack 2 means they will only attack corpses
 	var/attack_faction = null //Put a faction string here to have a mob only ever attack a specific faction
 	var/friendly_fire = 0 //If set to 1, they won't hesitate to shoot their target even if a friendly is in the way.
 	var/armor_modifier = 1 //The higher this is, the more effect armor has on melee attacks
-	var/hostile_interest = 2 //How long will we wait in the same spot trying to chase something before giving up?
-	var/atom/lastloc //Where we were last time we were moving toward a target.
 
 	var/list/target_rules = list()
 
 	var/can_ventcrawl = FALSE // If the mob can ventcrawl
 	var/avoids_poisonous = FALSE
 	var/mob/living/simple_animal/hostile/asteroid/hivelord/hivelord = null
+	/// Target set by GiveTarget() before the lazy controller install; used by
+	/// spawned minions and callers that propagate aggro through GiveTarget().
+	var/atom/pending_ai_target = null
 
 /mob/living/simple_animal/hostile/New()
 	..()
 	initialize_rules()
+
+/// Installs the behavior tree controller on this hostile mob. Retaliators
+/// consume their legacy `enemies` list, ranged mobs get the keep-distance tree
+/// and the rest share the melee combat tree. Legacy base wandering is left
+/// enabled: the tree only takes over acquisition/movement while it has a target.
+/// Mobs that need a custom tree (mimics, deer, spiders) install their own
+/// controller in New() instead.
+/mob/living/simple_animal/hostile/proc/use_hostile_tree(tree_type)
+	var/tree = tree_type
+	if(!tree)
+		if(istype(src, /mob/living/simple_animal/hostile/retaliate))
+			tree = bt_hostile_combat_tree(/datum/target_source/enemies/retaliate)
+		else if(ranged_mode())
+			tree = bt_ranged_hostile_tree(retreat_distance = retreat_distance ? retreat_distance : 0)
+		else
+			tree = bt_basic_hostile_tree()
+	var/datum/ai_controller/controller = set_ai_tree(tree)
+	if(pending_ai_target && !QDELETED(pending_ai_target))
+		controller.blackboard[BB_TARGET] = pending_ai_target
+	pending_ai_target = null
+	return controller
+
+/// TRUE when the legacy AI would consider this pawn idle: the tree has no target.
+/// Legacy idle flavor code (nest dragging, foraging, burrowing) uses this.
+/mob/living/simple_animal/hostile/proc/is_legacy_idle()
+	return !ai_has_target()
+
+/// TRUE when the legacy AI would consider this pawn engaged in combat.
+/mob/living/simple_animal/hostile/proc/is_legacy_engaged()
+	return !!ai_has_target()
+
+/// The atom this pawn is currently fighting: the tree's target when it has one,
+/// the legacy var otherwise. External code that used to read `target` compares
+/// against this so it does not re-issue GiveTarget() every tick.
+/mob/living/simple_animal/hostile/proc/get_target()
+	if(ai_controller)
+		return ai_controller.blackboard[BB_TARGET]
+	return target
 
 /mob/living/simple_animal/hostile/Destroy()
 	QDEL_LIST_NULL(target_rules)
@@ -95,6 +138,11 @@
 							forceMove(entry_vent)
 							return
 						forceMove(exit_vent.loc)
+	// Every hostile mob is driven by a behavior tree. The controller is
+	// created lazily on the first Life tick so subtype New() has already run and
+	// set up ranged/retreat/search vars; mobs with a custom tree already have one.
+	if(!ai_controller && !stat)
+		use_hostile_tree()
 	. = ..()
 	//Cooldowns
 	if(ranged)
@@ -117,61 +165,35 @@
 				return 0
 		if(is_pacified())
 			return 0
-		switch(stance)
-			if(HOSTILE_STANCE_IDLE)
-				if(environment_smash_flags & SMASH_LIGHT_STRUCTURES)
-					EscapeConfinement()
-				var/new_target = FindTarget()
-				GiveTarget(new_target)
-				// Chase on the acquiring tick rather than idling a full 2s AI tick.
-				if(stance == HOSTILE_STANCE_ATTACK && !(flags & INVULNERABLE))
-					MoveToTarget()
-					DestroySurroundings()
-
-			if(HOSTILE_STANCE_ATTACK)
-				if(!(flags & INVULNERABLE))
-					MoveToTarget()
-					DestroySurroundings()
-
-			if(HOSTILE_STANCE_ATTACKING)
-				if(!(flags & INVULNERABLE))
-					AttackTarget()
-					DestroySurroundings()
+		// The behavior tree owns target acquisition, movement and attacks. Idle
+		// confinement escape is not a decision and stays here: mobs that break
+		// structures still try to get out of walls while they have no target.
+		if((environment_smash_flags & SMASH_LIGHT_STRUCTURES) && is_legacy_idle())
+			EscapeConfinement()
 
 //////////////HOSTILE MOB TARGETTING AND AGGRESSION////////////
 
 
-/mob/living/simple_animal/hostile/proc/ListTargets()//Step 1, find out what we can see
+/mob/living/simple_animal/hostile/proc/FindTarget()//Step 2, filter down possible targets to things we actually care about
+	// The tree owns target acquisition. Gameplay code (cult spells, aggro
+	// propagation) still calls this to grab a target immediately, so ask the
+	// controller's acquisition node instead of running a second scan.
+	if(ai_controller)
+		return ai_controller.find_target_now()
+	return null
+
+/// Legacy candidate scan kept for gameplay code that needs the raw list (alien
+/// FindPrey). It preserves the ohearers-through-walls behavior of the old AI.
+/mob/living/simple_animal/hostile/proc/ListTargets()
 	var/list/L = new()
-	if (!search_objects)
+	if(!search_objects)
 		L.Add(ohearers(vision_range, src))
-		for (var/obj/mecha/M in mechas_list)
-			if (get_dist(M, src) <= vision_range && can_see(src, M, vision_range))
+		for(var/obj/mecha/M in mechas_list)
+			if(get_dist(M, src) <= vision_range && can_see(src, M, vision_range))
 				L.Add(M)
 	else
 		L.Add(oview(vision_range, src))
 	return L
-
-/mob/living/simple_animal/hostile/proc/FindTarget()//Step 2, filter down possible targets to things we actually care about
-	var/list/Targets = list()
-	var/Target
-	for(var/atom/A in ListTargets())
-		if (!isValidTarget(A))
-			continue
-		if(Found(A))//Just in case people want to override targetting
-			var/list/FoundTarget = list()
-			FoundTarget += A
-			Targets = FoundTarget
-			break
-		if(CanAttack(A))//Can we attack it?
-			Targets += A
-			continue
-	Target = PickTarget(Targets)
-	if(Target)
-		return Target //We now have a target
-
-/mob/living/simple_animal/hostile/proc/Found(var/atom/A)//This is here as a potential override to pick a specific target if available
-	return
 
 /mob/living/simple_animal/hostile/proc/isValidTarget(var/atom/A)//we should have made that proc long ago instead of expanding CanAttack()
 	if(isliving(A))
@@ -183,19 +205,6 @@
 		if(SA.is_poisonous && avoids_poisonous )
 			return FALSE
 	return !loneliness_affected(A)
-
-/mob/living/simple_animal/hostile/proc/PickTarget(var/list/Targets)//Step 3, pick amongst the possible, attackable targets
-	if(target != null)//If we already have a target, but are told to pick again, calculate the lowest distance between all possible, and pick from the lowest distance targets
-		for(var/atom/A in Targets)
-			var/target_dist = get_dist(src, target)
-			var/possible_target_distance = get_dist(src, A)
-			if(target_dist < possible_target_distance)
-				Targets -= A
-	if(!Targets.len)//We didnt find nothin!
-		return
-	Targets = evaluate_list(Targets, target_rules)
-	var/chosen_target = Targets[1]//Pick the top target, as it would be highest priority
-	return chosen_target
 
 /mob/living/simple_animal/hostile/CanAttack(var/atom/the_target)//Can we actually attack a possible target?
 	if(see_invisible < the_target.invisibility)//Target's invisible to us, forget it
@@ -257,96 +266,82 @@
 	return 0
 
 /mob/living/simple_animal/hostile/proc/GiveTarget(var/new_target)//Step 4, give us our selected target
-	target = new_target
-	if(target != null)
-		Aggro()
-		stance = HOSTILE_STANCE_ATTACK
+	// Behavior-tree pawns keep their target on the blackboard; spawned minions
+	// and legacy propagation callers still use GiveTarget().
+	if(ai_controller)
+		pending_ai_target = null
+		target = new_target
+		if(new_target)
+			ai_controller.blackboard[BB_TARGET] = new_target
+			ai_target_acquired(new_target)
+			Aggro()
+		else
+			ai_controller.clear_blackboard_key(BB_TARGET)
+			ai_controller.cancel_current_plan()
+		return
+	pending_ai_target = new_target
 	return
 
 /mob/living/simple_animal/hostile/proc/ranged_mode() //Allows different ranged modes to be used, and potentially for a mob to ignore normal ranged behavior in pursuit of a target
 	return ranged
 
 /mob/living/simple_animal/hostile/proc/MoveToTarget()//Step 5, handle movement between us and our target
-	stop_automated_movement = 1
-	if(!target || !CanAttack(target))
-		LoseTarget()
+	// The tree owns movement, but gameplay callers (bible shades, cult backup)
+	// expect a freshly aggroed pawn to start moving now. Seed the movement
+	// adapter so the ticker takes over on the next world tick instead of waiting
+	// for the next 1 s plan tick.
+	if(!ai_controller || !ai_controller.ai_movement)
 		return
-
-	if(loc == lastloc && !target.Adjacent(src))
-		if(environment_smash_flags & OPEN_DOOR_SMART)
-			var/turf/T = get_step(src,target)
-			for(var/obj/machinery/door/airlock/AL in T)
-				AL.attack_animal(src)
-				delayNextAttack(1 SECONDS)
-		else
-			hostile_interest--
-			if(hostile_interest <= 0)
-				LoseTarget()
-				return
-	else
-		hostile_interest = initial(hostile_interest)
-
-	lastloc = loc
-
-	if(isturf(loc))
-		if(target in ListTargets())
-			var/target_distance = get_dist(src,target)
-			if(ranged_mode())//We ranged? Shoot at em if our ranged mode allows for it
-				if(target_distance >= 2 && ranged_cooldown <= 0)//But make sure they're a tile away at least, and our range attack is off cooldown
-					OpenFire(target)
-			if(target.Adjacent(src))	//If they're next to us, attack
-				AttackingTarget()
-			if(canmove && space_check())
-				if(retreat_distance != null && target_distance <= retreat_distance) //If we have a retreat distance, check if we need to run from our target
-					before_retreat()
-					stop_chase()
-					walk_away(src,target,retreat_distance,move_to_delay)
-				else
-					Goto(target,move_to_delay,minimum_distance)//Otherwise, get to our minimum distance so we chase them
-			return
-
-	if(target.loc != null && get_dist(src, target.loc) <= vision_range)//We can't see our target, but he's in our vision range still
-		if(FindHidden(target) && (environment_smash_flags & SMASH_LIGHT_STRUCTURES))//Check if he tried to hide in something to lose us
-			var/atom/A = target.loc
-			if(canmove && space_check())
-				Goto(A,move_to_delay,minimum_distance)
-			if(A.Adjacent(src))
-				UnarmedAttack(A, Adjacent(A))
-			return
-		else
-			LostTarget()
-			return
-
-	LostTarget()
+	var/atom/current = ai_controller.blackboard[BB_TARGET]
+	if(!current || QDELETED(current) || !isturf(loc))
+		return
+	// Legacy MoveToTarget() walked to target.loc when the target had hidden in a
+	// container it could smash (FindHidden()); use the same anchor.
+	var/atom/anchor = ai_chase_anchor(current)
+	if(!anchor || QDELETED(anchor) || !isturf(anchor.loc))
+		return
+	ai_controller.ai_movement.start_moving_towards(ai_controller, anchor)
 
 /mob/living/simple_animal/hostile/adjustBruteLoss(var/damage)
 	..(damage)
-	if(!stat && search_objects < 3)//Not unconscious, and we don't ignore mobs
-		if(search_objects)//Turn off item searching and ignore whatever item we were looking at, we're more concerned with fight or flight
-			search_objects = 0
-			target = null
-		if(stance == HOSTILE_STANCE_IDLE)//If we took damage while idle, immediately attempt to find the source of it so we find a living target
-			Aggro()
-			var/new_target = FindTarget()
-			GiveTarget(new_target)
-		if(stance == HOSTILE_STANCE_ATTACK)//No more pulling a mob forever and having a second player attack it, it can switch targets now if it finds a more suitable one
-			if(target != null && prob(25))
-				var/new_target = FindTarget()
-				GiveTarget(new_target)
+	if(stat || search_objects >= 3)//Not unconscious, and we don't ignore mobs
+		return
+	var/object_search_suspended = FALSE
+	if(search_objects)//Turn off item searching and ignore whatever item we were looking at, we're more concerned with fight or flight
+		object_search_suspended = TRUE
+		ai_search_objects_suspended = !isnull(ai_controller)
+		search_objects = 0
+		target = null
+		// The tree keeps its target on the blackboard, not in target.
+		if(ai_controller)
+			ai_controller.clear_blackboard_key(BB_TARGET)
+	if(!ai_controller)
+		return
+	Aggro()
+	// Legacy adjustBruteLoss reacted immediately: find a target when idle and
+	// occasionally re-evaluate a current one. Object searchers keep the next-tick
+	// path so their object-search suspension is not undone here.
+	if(object_search_suspended)
+		return
+	if(!ai_has_target())
+		ai_controller.find_target_now()
+	else if(prob(HOSTILE_DAMAGE_RETARGET_CHANCE))
+		ai_controller.clear_blackboard_key(BB_TARGET)
+		ai_controller.find_target_now()
 
 /mob/living/simple_animal/hostile/proc/AttackTarget()
-
-
-	stop_automated_movement = 1
-	if(!target || !CanAttack(target))
-		LoseTarget()
+	// The tree drives attacks, but gameplay callers (admin verbs, item effects)
+	// still want an immediate hit when the target is adjacent.
+	if(!ai_controller)
 		return 0
-	if(!(target in ListTargets()))
-		LostTarget()
+	var/atom/current_target = ai_controller.blackboard[BB_TARGET]
+	// Legacy AttackTarget() required isturf(loc) && target.Adjacent(src).
+	if(!current_target || QDELETED(current_target) || !isturf(loc) || !current_target.Adjacent(src))
 		return 0
-	if(isturf(loc) && target.Adjacent(src))
-		AttackingTarget()
-		return 1
+	target = current_target
+	AttackingTarget()
+	target = null
+	return 1
 
 /mob/living/simple_animal/hostile/proc/AttackingTarget()
 	if(can_ventcrawl && istype(target,/obj/machinery/atmospherics/unary/vent_pump))
@@ -363,17 +358,27 @@
 	search_objects = initial(search_objects)
 
 /mob/living/simple_animal/hostile/proc/LoseTarget()
-	stance = HOSTILE_STANCE_IDLE
-	target = null
 	walk(src, 0)
+	target = null
 	stop_chase()
 	LoseAggro()
+	if(ai_controller)
+		var/atom/old_target = ai_controller.blackboard[BB_TARGET]
+		ai_controller.clear_blackboard_key(BB_TARGET)
+		ai_controller.cancel_current_plan()
+		if(old_target)
+			ai_target_lost(old_target)
 
 /mob/living/simple_animal/hostile/proc/LostTarget()
-	stance = HOSTILE_STANCE_IDLE
 	walk(src, 0)
 	stop_chase()
 	LoseAggro()
+	if(ai_controller)
+		var/atom/old_target = ai_controller.blackboard[BB_TARGET]
+		ai_controller.clear_blackboard_key(BB_TARGET)
+		ai_controller.cancel_current_plan()
+		if(old_target)
+			ai_target_lost(old_target)
 
 //////////////END HOSTILE MOB TARGETTING AND AGGRESSION////////////
 
@@ -487,6 +492,10 @@
 	return 1
 
 /mob/living/simple_animal/hostile/proc/create_projectile(var/mob/user)
+	// Some mobs (grey soldiers) set their projectiletype from Life(); a shot that
+	// happens before the first Life tick must not runtime on a null type.
+	if(!projectiletype)
+		return null
 	return new projectiletype(user.loc)
 
 /mob/living/simple_animal/hostile/UnarmedAttack(var/atom/A,var/proximity,var/params)
@@ -499,7 +508,6 @@
 		EscapeConfinement()
 		var/obj/blocker = path_barrier()
 		if(blocker)
-			hostile_interest = initial(hostile_interest)
 			UnarmedAttack(blocker, TRUE)
 			return
 		var/list/smash_dirs = list(0)
@@ -537,7 +545,6 @@
 						var/obj/machinery/door/firedoor/FIR = A
 						if(!FIR.density || FIR.blocked || FIR.operating)
 							continue
-					hostile_interest = initial(hostile_interest) // don't lose interest while smashing shit!
 					UnarmedAttack(A, Adjacent(A))
 	return
 
@@ -552,10 +559,30 @@
 			UnarmedAttack(M, Adjacent(M))
 
 /mob/living/simple_animal/hostile/proc/FindHidden(var/atom/hidden_target)
-	if(istype(target.loc, /obj/structure/closet) || istype(target.loc, /obj/machinery/disposal) || istype(target.loc, /obj/machinery/sleeper))
+	if(IsHidingContainer(hidden_target ? hidden_target.loc : target.loc))
 		return 1
 	else
 		return 0
+
+/// The containers legacy FindHidden() treated as hiding spots. A target that
+/// crawled into one of these is still chased (and the container smashed open)
+/// instead of being lost.
+/mob/living/simple_animal/hostile/proc/IsHidingContainer(var/atom/container)
+	return istype(container, /obj/structure/closet) || istype(container, /obj/machinery/disposal) || istype(container, /obj/machinery/sleeper)
+
+/// The atom a chase should walk to for this target. A target that hid in a
+/// container the pawn can smash is chased through its container: legacy
+/// MoveToTarget() called Goto(target.loc) after FindHidden() and attacked the
+/// container with UnarmedAttack(). Everything else is chased directly.
+/// FindHidden() stays the override point, so the mantini still ignores hiding.
+/mob/living/simple_animal/hostile/proc/ai_chase_anchor(var/atom/chase_target)
+	if(!chase_target)
+		return null
+	if(isturf(chase_target.loc) || !(environment_smash_flags & SMASH_LIGHT_STRUCTURES))
+		return chase_target
+	if(!FindHidden(chase_target))
+		return chase_target
+	return chase_target.loc
 
 //What to do immediately after deciding to retreat but before the walk action starts
 /mob/living/simple_animal/hostile/proc/before_retreat()

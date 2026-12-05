@@ -188,6 +188,12 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 			set_glide_size(DELAY2GLIDESIZE(0.5 SECONDS))
 		Move(dest)
 
+/// Installs an idle/wander behavior tree on a non-hostile mob. Custom
+/// wander_move() overrides keep running from the tree's wander leaf.
+/mob/living/simple_animal/proc/use_idle_tree(tree_type)
+	wander = 0
+	return set_ai_tree(tree_type ? tree_type : bt_idle_tree())
+
 /mob/living/simple_animal/proc/check_environment_susceptibility()
 	return TRUE
 
@@ -202,6 +208,10 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 			icon_state = icon_living
 			src.resurrect()
 			stat = CONSCIOUS
+			// /event/death parks the AI controller; a lazarus injector (or any
+			// other revive that only refills health) must put it back to work.
+			if(ai_controller && !client)
+				ai_controller.set_ai_status(AI_STATUS_ON)
 			animal_count[src.type]++//re-added to the count
 			setDensity(TRUE)
 			update_canmove()
@@ -255,8 +265,9 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 	if(purge)
 		purge -= 1
 
-	//Movement
-	if((!client||deny_client_move) && !stop_automated_movement && wander && !anchored && (ckey == null) && !(flags & INVULNERABLE))
+	//Movement. A controller owns locomotion only while it has a target; idle
+	//pawns keep the legacy base wander.
+	if((!ai_controller || !ai_has_target()) && (!client||deny_client_move) && !stop_automated_movement && wander && !anchored && (ckey == null) && !(flags & INVULNERABLE))
 		if(isturf(src.loc) && canmove)		//This is so it only moves if it's not inside a closet, gentics machine, etc.
 			turns_since_move++
 			if(turns_since_move >= turns_per_move)

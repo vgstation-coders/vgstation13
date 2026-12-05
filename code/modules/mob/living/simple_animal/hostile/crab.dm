@@ -25,3 +25,8 @@
 
 /mob/living/simple_animal/hostile/crab/get_butchering_products()
 	return list(/datum/butchering_product/claws/crab/megamad)
+
+/mob/living/simple_animal/hostile/crab/New()
+	..()
+	use_hostile_tree(bt_basic_hostile_tree())
+

@@ -159,6 +159,11 @@
 
 		if(potential_pack.pack_alpha == pack_alpha) //Part of the same pack
 			potential_pack.target = target
+			// Base only assigned `target` here; the tree needs GiveTarget() to seed
+			// pack members' blackboards, but the pawn already holds this target, so
+			// calling it on ourselves would re-Aggro() on every bite (corpse churn).
+			if(potential_pack != src)
+				potential_pack.GiveTarget(target)
 	if(isliving(target))
 		var/mob/living/mob_target = target
 		if(mob_target.isDead() && !istype(mob_target, /mob/dead/observer))
@@ -217,7 +222,6 @@
 	if(!aggressive)
 		if(prob(anger_chance) || anger_override)
 			aggressive = WOLF_AGGYES
-			stance = HOSTILE_STANCE_ATTACK
 
 
 /mob/living/simple_animal/hostile/wolf/proc/challenge(mob/challenger)
@@ -226,7 +230,7 @@
 		aggressive = WOLF_AGGYES
 	alpha_challenger = challenger
 	target = challenger
-	stance = HOSTILE_STANCE_ATTACK
+	GiveTarget(challenger)
 	spawn(150) //15 seconds
 		if(challenger.isDead())//If he's dead, calm down
 			aggressive = WOLF_AGGNO
@@ -237,6 +241,9 @@
 
 
 //For life, listen for any /obj/effect/decal/point objects in proximity. They have a reference to who pointed, and who's being pointed at.
+/mob/living/simple_animal/hostile/wolf/use_hostile_tree()
+	return ..(bt_hazard_hostile_tree(/obj/machinery/space_heater/campfire))
+
 /mob/living/simple_animal/hostile/wolf/Life()
 	..()
 	if(!isUnconscious())
@@ -244,12 +251,7 @@
 		handle_hunger() //Handle hunger
 		var/list/can_see = view(src, vision_range)
 
-		for(var/obj/machinery/space_heater/campfire/fire in can_see)
-			var/dist = get_dist(src, fire)
-			if(dist < fire.light_range*2)
-				walk_away(src,fire,(fire.light_range*2),move_to_delay)
-
-		if(stance == HOSTILE_STANCE_IDLE && !client)
+		if(is_legacy_idle() && !client)
 			//Check if the alpha is still alive
 			if(pack_alpha)
 				if(pack_alpha.isDead())
@@ -313,7 +315,7 @@
 	switch(nutrition)
 		if(300 to INFINITY)
 			hunger_status = WOLF_WELLFED
-			if(stance == HOSTILE_STANCE_IDLE)
+			if(is_legacy_idle())
 				aggressive = WOLF_AGGNO
 		if(250 to 300)
 			hunger_status = WOLF_HUNGRY
@@ -404,7 +406,7 @@
 				if(hunger_status == WOLF_WELLFED)
 					return
 
-			stance = HOSTILE_STANCE_ATTACK
+			GiveTarget(target)
 			alpha_stance = WOLF_ALPHAATTACK
 			alpha_target = target
 			add_attacklogs(pack_alpha, target, "set [src] (wolf) on", admin_warn = TRUE)

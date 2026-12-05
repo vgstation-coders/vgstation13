@@ -83,10 +83,40 @@
 /mob/living/simple_animal/hostile/roboduck/ex_act()
 	return
 
-/mob/living/simple_animal/hostile/roboduck/ListTargets()//Only returns those who have made themselves our enemies
-	return enemies
+// The duck only fights mobs that made themselves its enemies. Legacy ListTargets()
+// returned that list whole, with no vision_range scan, so an enemy far outside the
+// 12-tile default was still acquired and then teleported next to (MoveToTarget()).
+// Read the list at any range, and keep far targets valid: dropping them would
+// make the acquisition hook's teleport a one-shot that never retries.
+/datum/target_source/enemies/duck
 
-/mob/living/simple_animal/hostile/roboduck/CanAttack(var/atom/the_target) //This should only be passed the contents of enemies, so we'll use it for filtering
+/datum/target_source/enemies/duck/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
+	var/mob/living/simple_animal/hostile/roboduck/duck = pawn
+	if(!istype(duck))
+		return list()
+	var/list/candidates = list()
+	for(var/atom/candidate in duck.enemies.Copy())
+		if(candidate == pawn || QDELETED(candidate))
+			continue
+		if(!duck.isValidTarget(candidate))
+			continue
+		// CanAttack() is also the duck's own filter: it trims entries that stopped
+		// being attackable from the enemies list.
+		if(duck.CanAttack(candidate))
+			candidates += candidate
+	return candidates
+
+/datum/target_source/enemies/duck/is_reachable_target(datum/ai_controller/controller, mob/living/pawn, atom/existing, search_range)
+	return !isnull(existing) && !QDELETED(existing)
+
+/mob/living/simple_animal/hostile/roboduck/use_hostile_tree(tree_type)
+	if(!tree_type)
+		tree_type = bt_ranged_hostile_tree(target_source_type = /datum/target_source/enemies/duck)
+	return ..(tree_type)
+
+/mob/living/simple_animal/hostile/roboduck/CanAttack(var/atom/the_target) //Only attack those who have made themselves our enemies
+	if(!(the_target in enemies))
+		return FALSE
 	if(the_target.gcDestroyed)
 		enemies.Remove(the_target)
 		return 0
@@ -94,21 +124,19 @@
 	if(!.)
 		enemies.Remove(the_target)
 
-/mob/living/simple_animal/hostile/roboduck/MoveToTarget()
-	if(dying)
+/mob/living/simple_animal/hostile/roboduck/ai_target_acquired(atom/the_target)
+	if(dying || !the_target)
 		return
-	if(isturf(loc))
-		if(get_dist(src, target) >= vision_range)
-			var/list/L = view(get_turf(target), 4)
-			var/list/LL = list()
-			for(var/turf/T in L)
-				if(T.density || (locate(/obj/machinery/door) in T.contents) || (locate(/obj/structure/window) in T.contents))
-					continue
-				LL.Add(T)
-			if(LL.len)
-				var/turf/T = get_turf(pick(LL)) //Gets a turf in view of the target, that does not have dense structures on it that could impede movement
-				do_teleport(src, T, 1, asoundout = 'sound/misc/roboquack.ogg')
-	..()
+	if(isturf(loc) && get_dist(src, the_target) >= vision_range)
+		var/list/L = view(get_turf(the_target), 4)
+		var/list/LL = list()
+		for(var/turf/T in L)
+			if(T.density || (locate(/obj/machinery/door) in T.contents) || (locate(/obj/structure/window) in T.contents))
+				continue
+			LL.Add(T)
+		if(LL.len)
+			var/turf/T = get_turf(pick(LL)) //A turf in view of the target, without dense structures that could impede movement
+			do_teleport(src, T, 1, asoundout = 'sound/misc/roboquack.ogg')
 
 /mob/living/simple_animal/hostile/roboduck/OpenFire()
 	set waitfor = 0
