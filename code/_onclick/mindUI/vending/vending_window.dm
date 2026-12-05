@@ -295,7 +295,8 @@
 	if(scale != 1) // big products shrink to their real size as they fall into the bin
 		E.transform = matrix(scale, 0, 0, 0, scale, 0)
 	AddElement(E)
-	animate(E, pixel_x = end_x - start_x, pixel_y = end_y - start_y, transform = matrix(), time = clamp(duration / 2, 2, 8), easing = QUAD_EASING | EASE_IN)
+	// Screen objects are drawn without their pixel_x/pixel_y, so the fall is a translation of the transform
+	animate(E, transform = matrix(1, 0, end_x - start_x, 0, 1, end_y - start_y), time = clamp(duration / 2, 2, 8), easing = QUAD_EASING | EASE_IN)
 	add_timer(new /callback(src, nameof(src::RemoveElement()), E), max(duration, 1))
 
 // The product slot showing R, if this viewer can see it
