@@ -312,6 +312,9 @@
 	if(modifiers["ctrl"])
 		CtrlClickOn(A)
 		return
+	if(modifiers["right"])
+		RightClickOn(A)
+		return
 
 	if(istype(card.loc, /obj))
 		var/obj/O = card.loc
