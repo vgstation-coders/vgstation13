@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Box,
   Button,
@@ -9,10 +10,12 @@ import {
   ProgressBar,
   Section,
   Stack,
+  Tabs,
 } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { type OvermapData, StarMap } from './common/StarMap';
 
 type Destination = {
   ref: string;
@@ -71,6 +74,7 @@ type Data = {
   theme: string;
   themes: string[];
   can_change_theme: number;
+  overmap: OvermapData | null;
 };
 
 export const ShuttleControl = (props) => {
@@ -88,10 +92,18 @@ export const ShuttleControl = (props) => {
     theme,
     themes,
     can_change_theme,
+    overmap,
   } = data;
+  const [tab, setTab] = useState<'map' | 'list'>('map');
+  const showMap = !!overmap && tab === 'map';
 
   return (
-    <Window title={shuttle_name || 'Shuttle Control'} width={480} height={520} theme={theme}>
+    <Window
+      title={shuttle_name || 'Shuttle Control'}
+      width={overmap ? 540 : 480}
+      height={overmap ? 780 : 520}
+      theme={theme}
+    >
       <Window.Content>
         <Stack vertical fill>
           <Stack.Item>
@@ -140,40 +152,69 @@ export const ShuttleControl = (props) => {
 
           {!no_shuttle && status !== 'lockdown' && status !== 'unlinked' && (
             <>
-              <Stack.Item grow>
-                <Section
-                  fill
-                  scrollable
-                  title="Destinations"
-                  buttons={
-                    <>
-                      {!!can_change_theme && themes && themes.length > 0 && (
-                        <Box inline mr={0.5} style={{ verticalAlign: 'middle' }}>
-                          <Dropdown
-                            width="130px"
-                            options={themes}
-                            selected={theme}
-                            onSelected={(value) => act('set_theme', { theme: value })}
-                          />
-                        </Box>
-                      )}
-                      <Button
-                        icon="satellite-dish"
-                        onClick={() => act('scan')}
-                      >
-                        Scan
-                      </Button>
-                    </>
-                  }
-                >
-                  <DestinationGrid
-                    destinations={destinations}
-                    selectedRef={selected_ref}
-                    procgenSelected={procgen_selected}
-                    act={act}
-                  />
-                </Section>
-              </Stack.Item>
+              {!!overmap && (
+                <Stack.Item>
+                  <Tabs fluid>
+                    <Tabs.Tab
+                      icon="map"
+                      selected={tab === 'map'}
+                      onClick={() => setTab('map')}
+                    >
+                      Star Map
+                    </Tabs.Tab>
+                    <Tabs.Tab
+                      icon="list"
+                      selected={tab === 'list'}
+                      onClick={() => setTab('list')}
+                    >
+                      Destinations
+                    </Tabs.Tab>
+                  </Tabs>
+                </Stack.Item>
+              )}
+
+              {showMap && overmap && (
+                <Stack.Item grow>
+                  <StarMap overmap={overmap} status={status} act={act} />
+                </Stack.Item>
+              )}
+
+              {!showMap && (
+                <Stack.Item grow>
+                  <Section
+                    fill
+                    scrollable
+                    title="Destinations"
+                    buttons={
+                      <>
+                        {!!can_change_theme && themes && themes.length > 0 && (
+                          <Box inline mr={0.5} style={{ verticalAlign: 'middle' }}>
+                            <Dropdown
+                              width="130px"
+                              options={themes}
+                              selected={theme}
+                              onSelected={(value) => act('set_theme', { theme: value })}
+                            />
+                          </Box>
+                        )}
+                        <Button
+                          icon="satellite-dish"
+                          onClick={() => act('scan')}
+                        >
+                          Scan
+                        </Button>
+                      </>
+                    }
+                  >
+                    <DestinationGrid
+                      destinations={destinations}
+                      selectedRef={selected_ref}
+                      procgenSelected={procgen_selected}
+                      act={act}
+                    />
+                  </Section>
+                </Stack.Item>
+              )}
 
               {!!disk.present && disk.kind === 'freemove' && (
                 <Stack.Item>
@@ -201,9 +242,11 @@ export const ShuttleControl = (props) => {
                 </Stack.Item>
               )}
 
-              <Stack.Item>
-                <SendButton data={data} act={act} />
-              </Stack.Item>
+              {!showMap && (
+                <Stack.Item>
+                  <SendButton data={data} act={act} />
+                </Stack.Item>
+              )}
             </>
           )}
         </Stack>
@@ -387,8 +430,16 @@ const SendButton = (props: {
 
   let label = 'Select a Destination';
   let disabled = true;
+  const canReroute =
+    status === 'transit' &&
+    !!data.overmap?.can_reroute &&
+    !!data.overmap?.travel.active;
 
-  if (status === 'cooldown' || status === 'warmup' || status === 'transit') {
+  if (canReroute && selected_ref) {
+    const match = destinations.find((d) => d.ref === selected_ref);
+    label = match ? `Reroute to ${match.name}` : progress.label;
+    disabled = !match;
+  } else if (status === 'cooldown' || status === 'warmup' || status === 'transit') {
     label = progress.label;
     disabled = true;
   } else if (procgen_selected) {

@@ -234,6 +234,7 @@
 
 /datum/shuttle/Destroy()
 	shuttles -= src
+	QDEL_NULL(overmap_ship)
 	..()
 
 /datum/shuttle/proc/get_transit_delay()
@@ -339,11 +340,16 @@
 			to_chat(user, "The shuttle can't move (on cooldown)")
 		return 0
 
-	if(D.docked_with)
+	// A ship parked in deep space can fly to another point and park on the same port there
+	var/reparking = overmap_ship && D == overmap_ship.parking_port && D.docked_with == linked_port && overmap_ship.planned_point
+	if(D.docked_with && !reparking)
 		if(broadcast)
 			broadcast.announce( "[capitalize(D.areaname)] is currently used by another shuttle. Please wait until the docking port is free, or select another destination." )
 		else if(user)
 			to_chat(user, "The shuttle can't move ([D.areaname] is used by another shuttle)")
+		return 0
+
+	if(overmap_ship && !overmap_ship.can_reach(D, user, broadcast))
 		return 0
 
 	if(broadcast)
@@ -481,6 +487,9 @@
 	var/datum/virtual_z/vz = destination_port.get_virtual_z()
 	if(vz.planet)
 		vz.spawn_lz_warnings(src)
+	// Trips across the overmap wait in hyperspace until SSovermap lands them; see code/modules/overmap
+	if(overmap_ship?.wants_transit(destination_port) && enter_overmap_transit())
+		return
 	if(transit_port && get_transit_delay() && destination_port != transit_port)
 		if(transit_check())
 			close_all_doors()

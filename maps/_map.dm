@@ -69,6 +69,7 @@
 	var/list/event_whitelist = list()
 
 	var/datum/shuttle/ship_shuttle = null //Reference to "the ship" for map-specific features (events, etc). Set by map-specific init code.
+	var/overmap_type = null // A /datum/overmap subtype to chart this map's sector; null for no overmap. See code/modules/overmap.
 
 	//Map elements that should be loaded together with this map. Stuff like the holodeck areas, etc.
 	var/list/load_map_elements = list()
@@ -211,6 +212,7 @@
 	if(istype(ME, /datum/map_element/away_mission))
 		prefix = "Away Mission: "
 	new_vz.name = "[prefix][ME.name]"
+	new_vz.map_element = ME
 	new_vz.level_type = VZ_PROTECTED
 	new_vz.gps_allowed = FALSE
 	new_vz.teleJammed = VZ_TELEPORTATION_FORBIDDEN

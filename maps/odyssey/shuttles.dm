@@ -190,7 +190,8 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			last_planet_dock_time = world.time
 	if(!destination_port)
 		return
-	if(transit_port && get_transit_delay() && destination_port != transit_port)
+	// Overmap trips keep transit_end_time and the arrival warning up to date through the on_overmap_* hooks
+	if(!overmap_ship?.wants_transit(destination_port) && transit_port && get_transit_delay() && destination_port != transit_port)
 		transit_end_time = world.time + get_transit_delay()
 		var/dest_name = transit_destination_name
 		var/announce_delay = get_transit_delay() - 10 SECONDS
@@ -213,20 +214,41 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	..()
 
 /datum/shuttle/odyssey/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
-	if(bluespace_jump_state == JUMP_COMMITTED)
-		if(broadcast)
-			broadcast.announce("Bluespace jump is committed. The ship cannot be redirected.")
-		else if(user)
-			to_chat(user, "<span class='warning'>Bluespace jump is committed. The ship cannot be redirected.</span>")
+	if(jump_blocks_travel(D, broadcast, user))
 		return 0
-	if(bluespace_jump_state == JUMP_COUNTDOWN)
-		if(!istype(D, /obj/docking_port/destination/odyssey/outpost))
-			if(broadcast)
-				broadcast.announce("Bluespace jump is charging. Only the NT Outpost is available as a destination.")
-			else if(user)
-				to_chat(user, "<span class='warning'>Bluespace jump is charging. Only the NT Outpost is available as a destination.</span>")
-			return 0
 	return ..()
+
+/// While the Bluespace Drive charges the ship may only head for the outpost (or drop out to deep space)
+/datum/shuttle/odyssey/proc/jump_blocks_travel(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user)
+	var/msg
+	if(bluespace_jump_state == JUMP_COMMITTED)
+		msg = "Bluespace jump is committed. The ship cannot be redirected."
+	else if(bluespace_jump_state == JUMP_COUNTDOWN)
+		if(!istype(D, /obj/docking_port/destination/odyssey/outpost) && !(overmap_ship && D == overmap_ship.parking_port))
+			msg = "Bluespace jump is charging. Only the NT Outpost is available as a destination."
+	if(!msg)
+		return FALSE
+	if(broadcast)
+		broadcast.announce(msg)
+	else if(user)
+		to_chat(user, "<span class='warning'>[msg]</span>")
+	return TRUE
+
+/datum/shuttle/odyssey/overmap_can_plot(obj/docking_port/destination/D, mob/user, obj/machinery/computer/shuttle_control/broadcast)
+	return !jump_blocks_travel(D, broadcast, user)
+
+/datum/shuttle/odyssey/on_overmap_eta(eta)
+	transit_end_time = eta > 0 ? world.time + eta : 0
+
+/datum/shuttle/odyssey/on_overmap_arriving(destination_name)
+	captain_announce("The [map.nameLong] will be arriving at [destination_name] in 10 seconds.")
+
+/datum/shuttle/odyssey/on_overmap_rerouted(destination_name)
+	transit_destination_name = destination_name
+	captain_announce("The [map.nameLong] has changed course for [destination_name].")
+
+/datum/shuttle/odyssey/on_overmap_holding(obj/docking_port/destination/D)
+	captain_announce("[capitalize(D.areaname)] is occupied. The [map.nameLong] is holding position in hyperspace.")
 
 /obj/item/weapon/circuitboard/shuttle_control/odyssey
 	build_path = /obj/machinery/computer/shuttle_control/odyssey
@@ -589,8 +611,15 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 				spawn()
 					P.shoot_exhaust(backward = 3)
 
+			// The jump takes over from any overmap course
+			if(odyssey_shuttle.overmap_ship?.state == OVERMAP_SHIP_TRAVELING)
+				odyssey_shuttle.overmap_ship.cancel_travel()
+				odyssey_shuttle.transit_end_time = 0
+				for(var/obj/structure/shuttle/engine/propulsion/odyssey/E in odyssey_shuttle.shuttle_contents())
+					E.stop_hyperspace_firing()
+
 			// Move to transit
-			if(!odyssey_shuttle.move_to_dock(odyssey_shuttle.transit_port, 0, turn(odyssey_shuttle.dir, 180)))
+			if(odyssey_shuttle.current_port != odyssey_shuttle.transit_port && !odyssey_shuttle.move_to_dock(odyssey_shuttle.transit_port, 0, turn(odyssey_shuttle.dir, 180)))
 				message_admins("WARNING: THE ODYSSEY COULDN'T MOVE TO TRANSIT! PANIC PANIC PANIC")
 
 			hyperspace_sounds("progression")

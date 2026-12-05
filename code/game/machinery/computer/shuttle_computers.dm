@@ -266,6 +266,7 @@ var/list/shuttle_control_themes = list(
 		data["selected_ref"] = null
 		data["procgen_selected"] = null
 		data["disk"] = disk_payload()
+		data["overmap"] = null
 		return data
 
 	data["no_shuttle"] = FALSE
@@ -302,11 +303,13 @@ var/list/shuttle_control_themes = list(
 		"active" = !!shuttle.moving,
 		"dest_name" = shuttle.destination_port ? shuttle.destination_port.areaname : null,
 	)
-	data["progress"] = progress_payload(status)
+	var/list/overmap_trip = status == "transit" ? overmap_progress() : null
+	data["progress"] = overmap_trip || progress_payload(status)
 	data["destinations"] = destinations_payload()
 	data["selected_ref"] = selected_port ? "\ref[selected_port]" : null
 	data["procgen_selected"] = procgen_target
 	data["disk"] = disk_payload()
+	data["overmap"] = overmap_payload(user)
 
 	return data
 
@@ -498,6 +501,9 @@ var/list/shuttle_control_themes = list(
 		return TRUE
 
 	add_fingerprint(usr)
+
+	if(overmap_act(action, params, usr))
+		return TRUE
 
 	switch(action)
 		if("select")
@@ -727,6 +733,13 @@ var/list/shuttle_control_themes = list(
 		else if(proc_disk.encounter_ref)
 			travel_to_encounter(proc_disk.encounter_ref, user)
 			return
+
+	// A ship already underway on the overmap changes course instead
+	var/datum/overmap_object/ship/om_ship = get_overmap_ship()
+	if(om_ship?.state == OVERMAP_SHIP_TRAVELING && om_ship.can_reroute && istype(selected_port, /obj/docking_port/destination))
+		om_ship.reroute(selected_port, null, user, src)
+		selected_port = null
+		return
 
 	if(!selected_port && shuttle.docking_ports.len >= 2)
 		selected_port = pick(shuttle.docking_ports - shuttle.current_port)

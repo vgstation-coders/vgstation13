@@ -1,0 +1,135 @@
+// Chart maths that doesn't need a map with an overmap
+/datum/unit_test/overmap_placement/start()
+	var/datum/overmap/OM = new()
+	OM.width = 40
+	OM.height = 40
+	OM.min_spacing = 5
+	OM.edge_margin = 2
+
+	var/list/sites = list()
+	for(var/i = 1 to 8)
+		var/datum/overmap_object/poi/site/S = new()
+		S.name = "site [i]"
+		OM.place(S)
+		sites += S
+		if(S.x < OM.edge_margin || S.x > OM.width - OM.edge_margin || S.y < OM.edge_margin || S.y > OM.height - OM.edge_margin)
+			fail("[S.name] was placed off the chart at [S.x],[S.y]")
+
+	for(var/i = 1 to sites.len)
+		for(var/j = i + 1 to sites.len)
+			var/datum/overmap_object/A = sites[i]
+			var/datum/overmap_object/B = sites[j]
+			if(A.distance_to(B) < OM.min_spacing)
+				fail("[A.name] and [B.name] are [A.distance_to(B)] apart, closer than [OM.min_spacing]")
+			if(A.id == B.id)
+				fail("[A.name] and [B.name] share the id [A.id]")
+
+	var/datum/overmap_object/poi/site/anchored = new()
+	OM.place(anchored, list(10, 10, 12, 12))
+	if(anchored.x < 10 || anchored.x > 12 || anchored.y < 10 || anchored.y > 12)
+		fail("Anchored site landed outside its region at [anchored.x],[anchored.y]")
+
+	// Ships without shuttles: speed, minimum trip time and small craft range
+	var/datum/overmap_object/ship/mother = new(null)
+	OM.add_object(mother)
+	mother.x = 20
+	mother.y = 20
+	var/datum/overmap_object/ship/craft = new(null)
+	OM.add_object(craft)
+	craft.x = 20
+	craft.y = 20
+	craft.speed = 0.5
+	craft.mothership = mother
+	craft.range = 10
+
+	if(craft.travel_time_to(20.2, 20) != 0)
+		fail("A hop shorter than OVERMAP_LOCAL_DISTANCE should be local")
+	if(craft.travel_time_to(21, 20) != OM.min_travel_time)
+		fail("Short trips should take min_travel_time, got [craft.travel_time_to(21, 20)]")
+	if(craft.travel_time_to(40, 20) != 400) // 20 units at 0.5 u/s = 40 s
+		fail("A 20 unit trip at 0.5 u/s should take 400 ds, got [craft.travel_time_to(40, 20)]")
+	if(!craft.in_range(28, 20))
+		fail("A point 8 units from the mothership should be in range")
+	if(craft.in_range(31, 20))
+		fail("A point 11 units from the mothership should be out of range")
+
+	if(OM.find_by_id(craft.id) != craft)
+		fail("find_by_id didn't find the craft")
+	qdel(craft)
+	if(craft in OM.ships)
+		fail("A deleted ship stayed on the chart")
+
+// A real trip on a map with an overmap (the Odyssey). Skips elsewhere, like on CI's test map.
+/datum/unit_test/overmap_ship_trip/start()
+	var/datum/overmap/OM = SSovermap?.overmap
+	var/datum/shuttle/S = map.ship_shuttle
+	var/datum/overmap_object/ship/ship = S?.overmap_ship
+	if(!OM || !ship)
+		return
+	var/obj/docking_port/destination/start_port = S.current_port
+	var/datum/overmap_object/start_anchor = ship.anchor
+	if(!start_port || !start_anchor)
+		fail("[S.name] isn't anchored anywhere at roundstart")
+		return
+
+	// Pick the farthest fixed site the ship has a port at (planets would make landing zones)
+	var/datum/overmap_object/poi/target
+	var/obj/docking_port/destination/target_port
+	for(var/datum/overmap_object/poi/site/P in OM.objects)
+		if(P == start_anchor)
+			continue
+		var/obj/docking_port/destination/D = P.resolve_port(S)
+		if(!D || D.docked_with)
+			continue
+		if(!target || ship.distance_to(P) > ship.distance_to(target))
+			target = P
+			target_port = D
+	if(!target)
+		fail("No other point of interest has a port for [S.name]")
+		return
+	if(!ship.wants_transit(target_port))
+		fail("A trip from [start_anchor.name] to [target.name] should cross the overmap")
+		return
+
+	// Depart, as if the pre-flight countdown just finished
+	S.destination_port = target_port
+	S.moving = 1
+	S.pre_flight()
+	if(ship.state != OVERMAP_SHIP_TRAVELING)
+		fail("[S.name] didn't start travelling")
+		return
+	if(S.current_port != S.transit_port)
+		fail("[S.name] didn't enter hyperspace")
+
+	// Halfway there, change course back home
+	ship.x = (ship.x + target.get_x()) / 2
+	ship.y = (ship.y + target.get_y()) / 2
+	if(!ship.reroute(start_port, null))
+		fail("Rerouting back to [start_anchor.name] failed")
+	if(ship.target != start_anchor)
+		fail("Rerouting didn't change the target to [start_anchor.name]")
+
+	// Drop out where we are
+	if(ship.parking_port)
+		if(!ship.abort())
+			fail("Dropping out to deep space failed")
+		else
+			ship.depart_time -= OM.min_travel_time
+			ship.travel_tick()
+			if(S.current_port != ship.parking_port)
+				fail("[S.name] didn't stop in deep space after dropping out")
+			else if(ship.anchor != ship.deep_space)
+				fail("[S.name] isn't anchored to its deep space point after dropping out")
+			else if(ship.deep_space.distance_to(start_anchor) < 1)
+				fail("The deep space point should be partway along the route, not at [start_anchor.name]")
+
+	// Put everything back
+	if(ship.state == OVERMAP_SHIP_TRAVELING)
+		ship.cancel_travel()
+	S.destination_port = null
+	S.moving = 0
+	if(!start_port.docked_with)
+		S.move_to_dock(start_port)
+	ship.refresh_anchor()
+	if(ship.anchor != start_anchor)
+		fail("[S.name] didn't get back to [start_anchor.name]")
