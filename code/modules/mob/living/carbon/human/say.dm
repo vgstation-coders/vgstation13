@@ -31,10 +31,13 @@
 //	if(dna)
 //		return "[dna.species.say_mod], \"[text]\"";
 	handle_spaghetti(20) // 20% chance to spill spaghetti when saying something, if in pockets -kanef
-	return "says, [text]";
+	var/say_verb = "says"
+	if(species && species.say_mod)
+		say_verb = species.say_mod
+	return "[say_verb], [text]";
 
 // Use this for an override of the spoken verb.
-/mob/living/carbon/human/get_spoken_verb(var/msg)
+/mob/living/carbon/human/get_spoken_verb(var/msg, var/mode = SPEECH_MODE_SAY)
 	if(istype(wear_mask, /obj/item/clothing/mask/gas/voice) || istype(wear_mask, /obj/item/clothing/head/cardborg))
 		if (istype(wear_mask, /obj/item/clothing/mask/gas/voice))
 			var/obj/item/clothing/mask/gas/voice/V = wear_mask
@@ -47,7 +50,22 @@
 			return "declares"
 		return "states"
 
-	return ..()
+	//Stutter/brain damage win over any species verb.
+	var/base_verb = ..()
+	if(base_verb)
+		return base_verb
+
+	//A species verb only replaces the language's PLAIN default. Whisper/final-whisper
+	//and ?/! keep the language's own verbs, and only a custom (non-"says") verb applies,
+	//so humans/Tajaran/etc. are byte-identical to before.
+	if(mode == SPEECH_MODE_WHISPER || mode == SPEECH_MODE_FINAL)
+		return ""
+	var/msg_ending = copytext(msg, length(msg))
+	if(msg_ending == "?" || msg_ending == "!")
+		return ""
+	if(species && species.say_mod && species.say_mod != "says")
+		return species.say_mod
+	return ""
 
 /mob/living/carbon/human/treat_speech(var/datum/speech/speech, var/genesay=0)
 	if ((M_HULK in mutations) && health >= 25 && length(speech.message))

@@ -93,6 +93,7 @@
 				M.Stun(1)
 
 //Now applying sound
+	var/sound_sens = M.get_sound_sensitivity()
 	if(!M.is_deaf())
 		if(!ear_safety)
 			to_chat(M, "<span class='userdanger'>BANG</span>")
@@ -111,34 +112,34 @@
 				M.Stun(8)
 				M.Knockdown(8)
 			if ((prob(14) || (M == src.loc && prob(70))))
-				M.ear_damage += rand(1, 10)
+				M.ear_damage += round(rand(1, 10) * sound_sens)
 			else
-				M.ear_damage += rand(0, 5)
-				M.ear_deaf = max(M.ear_deaf,15)
+				M.ear_damage += round(rand(0, 5) * sound_sens)
+				M.ear_deaf = max(M.ear_deaf, round(15 * sound_sens))
 
 	else if(get_dist(M, T) <= 3)
 		if(!ear_safety)
 			if(!M.is_deaf())
 				M.Stun(6)
 				M.Knockdown(6)
-			M.ear_damage += rand(0, 3)
-			M.ear_deaf = max(M.ear_deaf,10)
+			M.ear_damage += round(rand(0, 3) * sound_sens)
+			M.ear_deaf = max(M.ear_deaf, round(10 * sound_sens))
 
 	else if(get_dist(M, T) <= 5)
 		if(!ear_safety)
 			if(!M.is_deaf())
 				M.Stun(4)
 				M.Knockdown(4)
-			M.ear_damage += rand(0, 3)
-			M.ear_deaf = max(M.ear_deaf,10)
+			M.ear_damage += round(rand(0, 3) * sound_sens)
+			M.ear_deaf = max(M.ear_deaf, round(10 * sound_sens))
 
 	else if(!ear_safety)
 		if(!M.is_deaf())
 			if (issilicon(M))
 				M.Stun(4)
 			M.Knockdown(1)
-		M.ear_damage += rand(0, 1)
-		M.ear_deaf = max(M.ear_deaf,5)
+		M.ear_damage += round(rand(0, 1) * sound_sens)
+		M.ear_deaf = max(M.ear_deaf, round(5 * sound_sens))
 
 //This really should be in mob not every check
 	if(ishuman(M))

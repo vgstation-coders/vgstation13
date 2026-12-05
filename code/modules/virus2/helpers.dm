@@ -170,16 +170,16 @@
 //MOBS
 var/list/infected_contact_mobs = list()
 
-/mob/living/infect_disease2(var/datum/disease2/disease/disease,var/forced = 0, var/notes="")
+/mob/living/infect_disease2(var/datum/disease2/disease/disease,var/forced = 0, var/notes="", var/carrier = FALSE)
 	if(!istype(disease))
 		return 0
 	if(disease.spread == 0)//in case admins bus'd in a non-spreadable disease.
 		return 0
-	if(!can_be_infected())//humans, monkeys, mouse, for now
+	if(!can_be_infected() && !carrier)//humans, monkeys, mouse, for now; carrier bypasses this
 		return 0
 	if ("[disease.uniqueID]-[disease.subID]" in virus2)
 		return 0
-	if(immune_system && !immune_system.CanInfect(disease))
+	if(immune_system && !carrier && !immune_system.CanInfect(disease))
 		return 0
 	if(prob(disease.infectionchance) || forced)
 		var/datum/disease2/disease/D = disease.getcopy()
@@ -226,6 +226,21 @@ var/list/infected_contact_mobs = list()
 	if(!global_diseases[category])
 		return
 	infect_disease2(global_diseases[category], forced, notes)
+
+//Carrier infections are DEAD-END by design: the mob skips the infectable/immune gates but
+//never activates symptoms (activate_diseases is gated on can_be_infected) and never shares
+//via contact. The carrier is a reservoir only.
+/mob/living/proc/infect_disease2_carrier(var/category, var/notes = "")
+	if(!global_diseases[category])
+		return FALSE
+	return infect_disease2(global_diseases[category], TRUE, notes, carrier = TRUE)
+
+/mob/living/proc/has_disease2_category(var/category)
+	for(var/ID in virus2)
+		var/datum/disease2/disease/V = virus2[ID]
+		if(istype(V) && V.category == category)
+			return TRUE
+	return FALSE
 
 
 //ITEMS

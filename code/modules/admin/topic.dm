@@ -3645,6 +3645,20 @@
 				for(var/mob/living/carbon/human/H in mob_list)
 					spawn(0)
 						H.corgize()
+			if("masspurrbation")
+				feedback_inc("admin_secrets_fun_used",1)
+				feedback_add_details("admin_secrets_fun_used","Purrbation")
+				//vg-native Mass Purrbation (ported from tgstation secrets): instead of flipping
+				//a species bit, the whole crew gets injected with Space Toxoplasmosis. Same
+				//result — one cat per human — but lore-correct: the only way in is the disease.
+				var/purred = 0
+				for(var/mob/living/carbon/human/H in mob_list)
+					if(isbasichuman(H) || isfelinid(H))
+						spawn(0)
+							H.infect_disease2_predefined(DISEASE_TOXO, TRUE, "Mass Purrbation")
+						purred++
+				log_admin("[key_name(usr)] has put [purred] crew members on purrbation.")
+				message_admins("<span class='notice'>[key_name_admin(usr)] has put the entire station on purrbation. Something is nya~t right.</span>")
 			if("striketeam-deathsquad")
 				feedback_inc("admin_secrets_fun_used",1)
 				feedback_add_details("admin_secrets_fun_used","DeathQuad")

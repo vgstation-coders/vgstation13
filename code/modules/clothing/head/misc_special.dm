@@ -249,6 +249,14 @@
 	wear_override.Blend(earbit, ICON_OVERLAY)
 	user.update_inv_head()
 
+/obj/item/clothing/head/kitty/examine(mob/user)
+	..()
+	if(isfelinid(user))
+		if(!canremove)
+			to_chat(user, "<span class='notice'>You remember when yours were fake. These ones don't come off.</span>")
+		else
+			to_chat(user, "<span class='notice'>You remember when yours were fake.</span>")
+
 /obj/item/clothing/head/kitty/collectable
 	desc = "A pair of black kitty ears. Meow!"
 	haircolored = FALSE

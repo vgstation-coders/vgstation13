@@ -35,6 +35,7 @@
 	var/mob/living/simple_animal/mouse/movement_target=null
 	var/kill_verbs = list("splats", "toys with", "worries")
 	var/growl_verbs = list("hisses and spits", "mrowls fiercely", "growls")
+	var/carrier = TRUE //Cats are the natural reservoir for Space Toxoplasmosis. Petting one can pass it on.
 
 	held_items = list()
 
@@ -123,6 +124,13 @@
 					stop_automated_movement = 1
 					start_walk_to(movement_target,0,3)
 
+	//Catnip makes a cat a very happy cat. Emotes only: no stats, no damage, no combat effect.
+	if(!isUnconscious() && reagents && reagents.has_reagent(CATNIP))
+		if(prob(5))
+			emote("me", EMOTE_VISIBLE, pick("rolls around in bliss.", "rubs against everything within reach.", "purrs thunderously."))
+		if(prob(2) && isturf(loc) && !locked_to)
+			step(src, pick(cardinal))
+
 /mob/living/simple_animal/cat/attack_hand(mob/living/carbon/human/M)
 	. = ..()
 	react_to_touch(M)
@@ -140,6 +148,14 @@
 				flick_overlay(heart, list(M.client), 20)
 				emote("me", EMOTE_AUDIBLE, "purrs.")
 				playsound(loc, 'sound/voice/catpurr.ogg', 50, 1)
+				if(ishuman(M))
+					var/mob/living/carbon/human/H = M
+					if(iscatbeast(H))
+						to_chat(H, "<span class='notice'>You feel right at home.</span>")
+					//The disease is only 30% infectious, so a 25% pet roll keeps the canonical
+					//cat vector at roughly 7.5% per pet instead of an unnoticeable ~3%.
+					else if(carrier && isbasichuman(H) && prob(25))
+						H.infect_disease2_predefined(DISEASE_TOXO, FALSE, "from petting \the [src]")
 			if(I_HURT)
 				playsound(loc, 'sound/voice/cathiss.ogg', 50, 1)
 				emote("me", EMOTE_AUDIBLE, "hisses.")

@@ -731,6 +731,20 @@
 				M.visible_message("[M] takes a bite of \the [src].", "<span class='notice'>You take a bite of \the [src].</span>")
 
 
+		else if(istype(M, /mob/living/simple_animal/cat) && istype(src, /obj/item/weapon/reagent_containers/food/snacks/grown/catnip)) //Cats and catnip
+			var/camount = min(reagents.total_volume, bitesize)
+			reagents.reaction(M, INGEST, amount_override = camount)
+			reagents.trans_to(M, camount)
+			bitecount++
+			after_consume(M, reagents)
+			playsound(M, 'sound/items/eatfood.ogg', rand(10,50), TRUE)
+			M.delayNextAttack(10)
+			if(!reagents || !reagents.total_volume)
+				M.visible_message("[M] [pick("purrs happily", "licks its chops", "demands more")].", "<span class='notice'>You swallow up the last of \the [src].")
+				qdel(src)
+			else
+				M.visible_message("[M] nibbles at \the [src].", "<span class='notice'>You nibble at \the [src].</span>")
+
 		else if(ismouse(M)) //Mouse eating shit
 			M.delayNextAttack(10)
 			var/mob/living/simple_animal/mouse/N = M

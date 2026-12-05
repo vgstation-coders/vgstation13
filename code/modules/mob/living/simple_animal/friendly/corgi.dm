@@ -54,6 +54,7 @@
 
 	held_items = list()
 	var/time_between_directed_steps = 6
+	var/last_dog_hate = 0
 
 /mob/living/simple_animal/corgi/has_hand_check()
 	return 1 // can pull things with his mouth
@@ -73,6 +74,8 @@
 			if(H.client)
 				emote("me", 1, "whines hungrily.") //Only whine if we see a human with a client in our view
 				break
+	if(prob(12))
+		dog_hate_check()
 	if(.)
 		regular_hud_updates()
 		standard_damage_overlay_updates()
@@ -135,6 +138,16 @@
 			else
 				emote("me", 1, "stares into space with a blank expression.")
 				corgi_status = IDLE
+
+/mob/living/simple_animal/corgi/proc/dog_hate_check()
+	if(REALTIMEOFDAY < last_dog_hate)
+		return FALSE
+	for(var/mob/living/carbon/human/H in view(7, src))
+		if(H.species && H.species.hated_by_dogs)
+			emote("me", 1, pick("growls at [H].", "barks at [H]!", "snarls at [H]."))
+			last_dog_hate = REALTIMEOFDAY + 8 SECONDS
+			return TRUE
+	return FALSE
 
 /mob/living/simple_animal/corgi/regular_hud_updates()
 	if(fire_alert)

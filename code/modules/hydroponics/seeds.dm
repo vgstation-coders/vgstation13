@@ -566,6 +566,11 @@
 	seed_type = "mint"
 	vending_cat = "weeds"
 
+/obj/item/seeds/catnipseed
+	name = "packet of catnip seeds"
+	seed_type = "catnip"
+	vending_cat = "weeds"
+
 // Chili plants/variants.
 /datum/seed/chili
 
@@ -2175,6 +2180,23 @@
 	plant_dmi = 'icons/obj/hydroponics/mint.dmi'
 	products = list(/obj/item/weapon/reagent_containers/food/snacks/grown/mint)
 	chems = list(MINTESSENCE = list(2,4)) //TO DO: add a PROPER system that switches the produced chems based on potency so it makes mint essence when low potency and mint tox when high potency
+	lifespan = 150
+	maturation = 2
+	production = 8
+	yield = 6
+	potency = 5
+	fluid_consumption = 5
+	nutrient_consumption = 0.05
+	growth_stages = 2
+	voracious = 1
+
+/datum/seed/catnip //grown for the felinids, mostly
+	name = "catnip"
+	seed_name = "catnip"
+	display_name = "catnip"
+	plant_dmi = 'icons/obj/hydroponics/catnip.dmi'
+	products = list(/obj/item/weapon/reagent_containers/food/snacks/grown/catnip)
+	chems = list(CATNIP = list(2,4))
 	lifespan = 150
 	maturation = 2
 	production = 8

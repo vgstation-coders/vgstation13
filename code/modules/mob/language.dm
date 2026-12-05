@@ -18,7 +18,7 @@
 
 /datum/language/proc/get_spoken_verb(var/msg, var/silicon, var/mode, var/mob/speaker)
 	if(istype(speaker))
-		var/speaker_verb_override = speaker.get_spoken_verb(msg)
+		var/speaker_verb_override = speaker.get_spoken_verb(msg, mode)
 		if (speaker_verb_override)
 			return speaker_verb_override
 		if(locate(/obj/item/clothing/head/cardborg) in speaker.get_equipped_items())

@@ -110,6 +110,272 @@
 	addPickReplacement("god",list("gosh","golly"))
 	addPickReplacement("(ass|butt)", list("rump", "tush", "behind", "rear"))
 
+// FELINIDS - ported from the LingoJam "Catgirl Speech" translator.
+// Rule order matches the translator: phrases -> whole words -> intraword -> punctuation.
+/datum/speech_filter/felinid
+	expressions = list()
+	var/list/phrase_rules = list()
+	var/list/word_rules = list()
+	var/list/intraword_rules = list()
+	var/list/intraword_space_rules = list()
+	var/list/punctuation_rules = list()
+
+/datum/speech_filter/felinid/New()
+	// 1. Phrases (whole-phrase, before words).
+	phrase_rules += list(list(regex("going to", "ig"), "gonnya"))
+	phrase_rules += list(list(regex("about to", "ig"), "boutya"))
+	phrase_rules += list(list(regex("give me", "ig"), "gibme"))
+
+	// 2. Whole words, with a capitalized variant for each.
+	var/list/words = list(
+		"accuses" = "accyuzhesh",
+		"against" = "againsht",
+		"aren't" = "awen't",
+		"but" = "bwut",
+		"damn" = "dam",
+		"don't" = "down't",
+		"even" = "evin",
+		"far" = "faw",
+		"haven't" = "haben",
+		"havent" = "haben",
+		"he's" = "he'zh",
+		"is" = "izh",
+		"isn't" = "izhn'l",
+		"it's" = "it'sh",
+		"me" = "mew",
+		"mustn't" = "mushtn",
+		"one" = "wun",
+		"ones" = "wunzh",
+		"only" = "onwy",
+		"president" = "pwezhiden",
+		"presidents" = "pwezhidensh",
+		"pronounce" = "pwonyounshe",
+		"pronounced" = "pwonyounshed",
+		"pronounces" = "pwonyounshes",
+		"pronouncing" = "pwonyounshin",
+		"purpose" = "puwposhe",
+		"purposeful" = "puwposhefuw",
+		"purposefully" = "puwposhefuwwy",
+		"purposefulness" = "puwposhefuwnessh",
+		"purposes" = "puwposhezh",
+		"purposing" = "puwposhin",
+		"relationship" = "wewationship",
+		"she's" = "she'zh",
+		"since" = "sinshe",
+		"small" = "shmol",
+		"the" = "da",
+		"then" = "den",
+		"they're" = "dey'we",
+		"theyre" = "deywe",
+		"think" = "tink",
+		"thinking" = "tinkin",
+		"thinks" = "tinksh",
+		"want" = "wan",
+		"what" = "wat",
+		"won't" = "won",
+		"wouldn't" = "wouwldn",
+		"love" = "lub",
+		"myself" = "maishewf"
+	)
+	for(var/orig in words)
+		word_rules += list(list(regex("\\b[orig]\\b", "g"), words[orig]))
+		word_rules += list(list(regex("\\b[capitalize(orig)]\\b", "g"), capitalize(words[orig])))
+	// Capitalized forms the translator carries in its intraword list.
+	word_rules += list(list(regex("\\bYou\\b", "g"), "Nyu"))
+	word_rules += list(list(regex("\\bNo\\b", "g"), "Nyo"))
+	word_rules += list(list(regex("\\bMy\\b", "g"), "Mai"))
+
+	// 3. Intraword, longest-context-first in each family.
+	var/list/intraword = list(
+		"ca" = "cya",
+		"no" = "nyo",
+		"na" = "nya",
+		"ra" = "wa",
+		"re" = "we",
+		"ri" = "wi",
+		"ro" = "wo",
+		"ru" = "wu",
+		"la" = "wa",
+		"le" = "we",
+		"lo" = "wo",
+		"lu" = "wu",
+		"ali" = "awi",
+		"eli" = "ewi",
+		"ili" = "iwi",
+		"oli" = "owi",
+		"uli" = "uwi",
+		"rl" = "wl",
+		"wr" = "w",
+		"st" = "sht",
+		"sp" = "shp",
+		"ns " = "nzh ",
+		"ns" = "nsh",
+		"nu" = "nyu",
+		"you" = "nyu",
+		" yeah" = " yah",
+		" yah" = " ya",
+		" ya" = " yes",
+		" yes" = " yea",
+		"nce" = "nse",
+		"ese " = "ezhe ",
+		"of" = "owf",
+		"hi " = "hai ",
+		"se " = "she ",
+		"some" = "sum",
+		"awe" = "awh",
+		"aw" = "awh",
+		"aw " = "ah ",
+		"er " = "ahz ",
+		"as " = "ash ",
+		" see" = " shee",
+		"ts" = "tsh",
+		"ood" = "oowd",
+		"ude" = "uwde",
+		"ten " = "tin ",
+		"ing " = "in ",
+		"by" = "bai",
+		"bye" = "bai",
+		"nda" = "nya",
+		"nde" = "nye",
+		"ndi" = "nyi",
+		"ndo" = "nyo",
+		"ndu" = "nyu",
+		"thu" = "tu",
+		"ath" = "af",
+		"eth" = "ef",
+		"ooth" = "oof",
+		"ka" = "kya",
+		"ki" = "kyi",
+		"ko" = "kyo",
+		"ku" = "kyu",
+		"du" = "dyu",
+		"to" = "tyo",
+		" do " = " dyu ",
+		"ace " = "aype ",
+		"ake" = "ayke",
+		"orn" = "own",
+		"ld" = "wd",
+		"and" = "an",
+		"ll" = "ww",
+		"rr" = "ww",
+		"this " = "dish ",
+		"sq" = "shq",
+		" ok " = " oki ",
+		" okay" = " oki",
+		"them" = "dem",
+		"for" = "fow",
+		"four" = "fouw",
+		"ir" = "iw",
+		"cu" = "cyu",
+		"nci" = "nshi",
+		"use" = "uzhe",
+		"used" = "uzhed",
+		"cs" = "csh",
+		"sis" = "sish",
+		"rs" = "ws",
+		"ers " = "ahz ",
+		"el" = "ew",
+		"oth" = "owf",
+		"or" = "ow",
+		"ves" = "vez",
+		"ning" = "nin",
+		"zz" = "zzh",
+		"my" = "mai",
+		"ci" = "shi",
+		"so" = "sho",
+		"ma" = "mwa",
+		"yse" = "yshe",
+		"ctu" = "cshu",
+		"just" = "jus",
+		"cce" = "cshe",
+		"ndl" = "nydl",
+		"lg" = "wg",
+		"ear" = "eaw",
+		"yth" = "yt",
+		"oes" = "oezh",
+		"rn" = "wn",
+		"nne" = "nnye",
+		"sed " = "shed ",
+		"ort" = "owt",
+		"ja" = "jya",
+		"je" = "jye",
+		"jo" = "jyo",
+		"ju" = "jyu",
+		"ben" = "bwen",
+		"lt" = "wt",
+		"moo" = "mwoo",
+		"mu" = "mwu",
+		"sel" = "shew",
+		" se" = " she",
+		"fer" = "fuw",
+		"x" = "ks"
+	)
+	for(var/orig in intraword)
+		if(findtext(orig, " "))
+			intraword_space_rules += list(list(regex(orig, "ig"), intraword[orig]))
+		else
+			intraword_rules += list(list(regex(orig, "ig"), intraword[orig]))
+
+	// 4. Punctuation (the translator's comma rule is broken, so it is not ported).
+	punctuation_rules += list(list(regex("\\.", "g"), ", nya~"))
+	punctuation_rules += list(list(regex("\\!", "g"), ", nyan~!"))
+	punctuation_rules += list(list(regex("\\?", "g"), ", nya?"))
+	punctuation_rules += list(list(regex(";", "g"), "; nya"))
+
+/datum/speech_filter/felinid/FilterSpeech(var/msg)
+	//The stock sequential FilterSpeech would run the intraword rules over the output of
+	//whole-word rules as well (love -> lub -> wub). The reference translator does not
+	//re-scan whole words, so each token is processed once: a whole-word hit is final,
+	//otherwise the intraword rules are applied to it.
+	//Whisper runs treat_speech three times, so revert our own suffixes before
+	//re-applying them: otherwise the inserted punctuation gets suffixed again.
+	while(findtext(msg, ", nyan~!"))
+		msg = replacetext(msg, ", nyan~!", "!")
+	while(findtext(msg, ", nya?"))
+		msg = replacetext(msg, ", nya?", "?")
+	while(findtext(msg, ", nya~"))
+		msg = replacetext(msg, ", nya~", ".")
+
+	var/regex/R
+	for(var/list/rule in phrase_rules)
+		R = rule[1]
+		var/phrase_result = R.Replace(msg, rule[2])
+		if(phrase_result)
+			msg = phrase_result
+
+	var/list/outtokens = list()
+	var/newtoken
+	for(var/token in splittext(msg, " "))
+		var/word_matched = FALSE
+		for(var/list/rule in word_rules)
+			R = rule[1]
+			newtoken = R.Replace(token, rule[2])
+			if(newtoken && newtoken != token)
+				token = newtoken
+				word_matched = TRUE
+				break
+		if(!word_matched)
+			for(var/list/rule in intraword_rules)
+				R = rule[1]
+				newtoken = R.Replace(token, rule[2])
+				if(newtoken)
+					token = newtoken
+		outtokens += token
+
+	msg = jointext(outtokens, " ")
+	//Space-bearing intraword rules need the whole message, not a single token.
+	for(var/list/rule in intraword_space_rules)
+		R = rule[1]
+		var/space_result = R.Replace(msg, rule[2])
+		if(space_result)
+			msg = space_result
+	for(var/list/rule in punctuation_rules)
+		R = rule[1]
+		var/punct_result = R.Replace(msg, rule[2])
+		if(punct_result)
+			msg = punct_result
+	return msg
+
 // LIZARDS-SS-S
 /datum/speech_filter/unathi
 	expressions = list()

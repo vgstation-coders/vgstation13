@@ -25,6 +25,14 @@
 	var/mob/pointer
 	var/atom/target
 
+/obj/effect/decal/point/New()
+	..()
+	//Species with a laser instinct can't resist a dot on the floor. The proc handles chance/cooldown.
+	for(var/mob/living/carbon/human/H in view(src, 7))
+		if(H.incapacitated() || !H.species)
+			continue
+		H.species.laser_instinct(src, H)
+
 /obj/effect/decal/point/cargo_load
 	icon_state = "load_this"
 

@@ -164,3 +164,28 @@ var/list/global_diseases = list()
 	if(iscultist(mob))
 		return FALSE
 	return TRUE
+
+/datum/disease2/disease/predefined/toxoplasmosis
+	form = "Space Toxoplasmosis"
+	category = DISEASE_TOXO
+	infectionchance = 30
+	infectionchance_base = 30
+	stage_variance = 0
+	can_kill = list()
+
+	effects = list(
+		new /datum/disease2/effect/toxo_rhinitis,
+		new /datum/disease2/effect/toxo_affinity,
+		new /datum/disease2/effect/toxo_ears,
+		new /datum/disease2/effect/toxo_felinid
+	)
+
+	spread = SPREAD_BLOOD | SPREAD_CONTACT
+	robustness = 100
+	mutation_modifier = 0
+
+	color = "#c9a227"
+	pattern = 2
+	pattern_color = "#5b3a1e"
+
+	origin = "Space Toxoplasmosis"

@@ -257,6 +257,9 @@
 	if(isrambler(src) && !(attacker == src)) //Redundant check for punching a soul rambler. Kicking is in carbon/human/human_attackhand.dm
 		attacker.say(pick("Take that!", "Taste the pain!"))
 
+	if(species)
+		species.on_unarmed_attacked(src, attacker, damage, damage_type, zone)
+
 	..()
 
 /mob/living/carbon/human/proc/perform_cpr(mob/living/target)

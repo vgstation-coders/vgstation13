@@ -273,6 +273,17 @@ var/global/list/damage_icon_parts = list()
 		if(eye_style)
 			stand_icon.Blend(icon('icons/mob/makeup.dmi', "eyeshadow_[eye_style]_light_s"), ICON_OVERLAY)
 
+		//Persistent species ears (2019-style anatomy, not a hairstyle).
+		if(species && species.ears && (species.anatomy_flags & HAS_EARS))
+			var/obj/item/head_wear = get_item_by_slot(slot_head)
+			if(!head_wear || !is_slot_hidden(head_wear.body_parts_covered, HIDEHEADHAIR))
+				var/icon/ears_icon = new/icon('icons/effects/species.dmi', "[species.ears]_s")
+				ears_icon.Blend(rgb(my_appearance.r_hair, my_appearance.g_hair, my_appearance.b_hair), ICON_ADD)
+				if(icon_exists('icons/effects/species.dmi', "inner_[species.ears]_s"))
+					var/icon/earbit = new/icon('icons/effects/species.dmi', "inner_[species.ears]_s")
+					ears_icon.Blend(earbit, ICON_OVERLAY)
+				stand_icon.Blend(ears_icon, ICON_OVERLAY)
+
 
 	//Underwear
 	var/list/undielist
@@ -1310,11 +1321,15 @@ var/global/list/damage_icon_parts = list()
 	var/mutable_appearance/tail_overlay = mutable_appearance(tail_file, tail_icon_state, -TAIL_LAYER)
 	if(species.anatomy_flags & MULTICOLOR)
 		tail_overlay.color = COLOR_MATRIX_ADD(rgb(multicolor_skin_r, multicolor_skin_g, multicolor_skin_b))
+	else if(species.hair_color_uses_tail)
+		tail_overlay.color = COLOR_MATRIX_ADD(rgb(my_appearance.r_hair, my_appearance.g_hair, my_appearance.b_hair))
 	if(tail_organ.overlap_overlays) // Tail is overlapped by limbs, so we need special tail icon generation
 		// Gives the underlimbs layer SEW directions since it's overlayed by limbs and just about everything else anyway.
 		var/mutable_appearance/tail_underlimbs_overlay = mutable_appearance(tail_file, "[tail_icon_state]_BEHIND", -TAIL_UNDERLIMBS_LAYER)
 		if(species.anatomy_flags & MULTICOLOR)
 			tail_underlimbs_overlay.color = COLOR_MATRIX_ADD(rgb(multicolor_skin_r, multicolor_skin_g, multicolor_skin_b))
+		else if(species.hair_color_uses_tail)
+			tail_underlimbs_overlay.color = COLOR_MATRIX_ADD(rgb(my_appearance.r_hair, my_appearance.g_hair, my_appearance.b_hair))
 		if(body_alphas.len)
 			tail_underlimbs_overlay.alpha = get_lowest_body_alpha()
 		overlays += overlays_standing[TAIL_UNDERLIMBS_LAYER] = tail_underlimbs_overlay

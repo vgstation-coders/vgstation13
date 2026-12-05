@@ -349,6 +349,10 @@
 	brainloss = min(max(brainloss + (amount * brain_damage_modifier), 0),(maxHealth*2))
 	return 1
 
+//Multiplier for loud-sound effects (flashbangs). Species may override via the datum.
+/mob/living/proc/get_sound_sensitivity()
+	return 1
+
 /mob/living/proc/setBrainLoss(var/amount)
 	if(status_flags & GODMODE)
 		return 0	//godmode

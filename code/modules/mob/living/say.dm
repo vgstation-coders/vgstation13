@@ -752,10 +752,10 @@ var/list/headset_modes = list(
 	return ..()
 
 // Use this when the mob speaks a given language.
-/mob/proc/get_spoken_verb(var/msg)
+/mob/proc/get_spoken_verb(var/msg, var/mode = SPEECH_MODE_SAY)
 	return ""
 
-/mob/living/get_spoken_verb(var/msg)
+/mob/living/get_spoken_verb(var/msg, var/mode = SPEECH_MODE_SAY)
 	if (stuttering)
 		return "stammers"
 	if (getBrainLoss(SPEECH_L) >= 60)

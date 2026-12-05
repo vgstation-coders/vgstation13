@@ -49,9 +49,11 @@ var/global/list/emag_cloneable_species = list()
 	var/tail_icon = 'icons/mob/tails.dmi'
 	var/tail_type
 	var/tail_overlapping = TRUE
+	var/ears													// Persistent species ears icon state in icons/effects/species.dmi.
 	var/list/known_languages = list(LANGUAGE_GALACTIC_COMMON)	// Languages that this species innately knows.
 	var/default_language = LANGUAGE_GALACTIC_COMMON				// Default language is used when 'say' is used without modifiers.
 	var/attack_verb = "punches"									// Empty hand hurt intent verb.
+	var/say_mod = "says"										// Plain statement verb ("Name says, ..."); ?/! endings still override in say_quote.
 	var/punch_damage = 0										// Extra empty hand attack damage.
 	var/punch_sharpness = 0										// Slicing/cutting force of punches. Independent of the sharpness added by claws.
 	var/punch_throw_range = 0
@@ -116,6 +118,12 @@ var/global/list/emag_cloneable_species = list()
 	var/max_skin_tone = 1
 	///How this species stores hair colour. See the HAIR_COLOR_* defines.
 	var/hair_color_mode = HAIR_COLOR_RGB
+	///Tint the species tail with the mob's hair colour. See update_tail_layer().
+	var/hair_color_uses_tail = FALSE
+	///Multiplier on flashbang/bang ear damage and deafness. 1 = baseline.
+	var/sound_sensitivity = 1.0
+	///Corgis/dogs growl and bark at members of this species.
+	var/hated_by_dogs = FALSE
 
 	var/uniform_icons       = 'icons/mob/uniform.dmi'
 	var/fat_uniform_icons   = 'icons/mob/uniform_fat.dmi'
@@ -204,6 +212,21 @@ var/global/list/emag_cloneable_species = list()
 				if(gene.OnSay(H,speech))
 					return 0
 	return 1
+
+//Species hooks called from shared code. Defaults are inert; species override the ones they care about.
+/datum/species/proc/laser_instinct(var/atom/dot, var/mob/living/carbon/human/H)
+	return FALSE
+
+/datum/species/proc/water_spray_reaction(var/mob/living/carbon/human/H)
+	return FALSE
+
+//Called when a human help-clicks another human they are dragging; return TRUE to consume the click.
+/datum/species/proc/attack_hand_help(var/mob/living/carbon/human/target, var/mob/living/carbon/human/user)
+	return FALSE
+
+//Called when this human takes an unarmed hit. Default no-op; species may react.
+/datum/species/proc/on_unarmed_attacked(var/mob/living/carbon/human/H, var/mob/living/attacker, var/damage, var/damage_type, var/zone)
+	return
 
 /datum/species/proc/clear_organs(var/mob/living/carbon/human/H)
 	if(H.organs)
@@ -361,6 +384,97 @@ var/global/list/emag_cloneable_species = list()
 	anatomy_flags = HAS_SKIN_TONE | HAS_LIPS | HAS_UNDERWEAR | CAN_BE_FAT | HAS_SWEAT_GLANDS
 
 	max_skin_tone = 220
+
+/datum/species/human/felinid // /vg/ - not even a real race, just the aftermath of a bad decision
+	name = "Felinid"
+	known_languages = list(LANGUAGE_HUMAN, LANGUAGE_CATBEAST)
+	tail = "cat_tail"
+	tail_type = "felinid"
+	tail_overlapping = FALSE //2019 single-sprite tail; it is not split under the limbs.
+	ears = "nekomimi"
+	hair_color_uses_tail = TRUE //Fur (ears + tail) is tinted to match the hair.
+	say_mod = "meows" //Plain statements meow; ?/! still "asks"/"exclaims" (tg parity).
+	sound_sensitivity = 2.0 //Sensitive hearing: bangs hurt and deafen more.
+	hated_by_dogs = TRUE //Dogs can smell the cat on them.
+
+	//Still a human underneath: human organs, human icobase, human skin tones. Just... cat.
+	anatomy_flags = HAS_SKIN_TONE | HAS_LIPS | HAS_UNDERWEAR | CAN_BE_FAT | HAS_SWEAT_GLANDS | HAS_TAIL | HAS_EARS
+	flags = 0 //Not whitelisted, not playable, not even emag-cloneable. The only way in is the disease.
+
+	species_intro = "You are a Felinid: a baseline human whose brain and body have been permanently rewritten by Space Toxoplasmosis.<br>\
+					You have cat ears, a cat tail, and a deep, abiding affection for station cats.<br>\
+					Curing the disease will not make you human again."
+
+	//Per-mob cooldowns (the species datum is instantiated per mob in set_species()).
+	var/last_laser_pounce = 0
+	var/last_water_spray = 0
+	var/last_fight_or_flight = 0
+
+/datum/species/human/felinid/New()
+	..()
+	speech_filter = new /datum/speech_filter/felinid
+
+//The base /datum/species/conditional_playable() already returns FALSE; kept here as explicit documentation only.
+/datum/species/human/felinid/conditional_playable()
+	return FALSE
+
+/datum/species/human/felinid/attack_hand_help(var/mob/living/carbon/human/target, var/mob/living/carbon/human/user)
+	return target.try_felinid_lick(user)
+
+/datum/species/human/felinid/on_unarmed_attacked(var/mob/living/carbon/human/H, var/mob/living/attacker, var/damage, var/damage_type, var/zone)
+	if(!H || !attacker || attacker == H)
+		return
+	//Fight or flight only when starved: a fed felinid keeps her manners.
+	if(H.nutrition > STARVATION_MIN)
+		return
+	if(REALTIMEOFDAY < last_fight_or_flight)
+		return
+	if(!prob(35))
+		return
+	last_fight_or_flight = REALTIMEOFDAY + 10 SECONDS
+	var/bite_zone = ran_zone("chest")
+	var/bite_damage = rand(8, 14)
+	var/datum/organ/external/affecting = null
+	var/armor = 0
+	if(ishuman(attacker))
+		affecting = attacker.get_organ(bite_zone)
+		armor = attacker.run_armor_check(affecting, "melee")
+	H.visible_message("<span class='danger'>[H] snaps and bites [attacker] in a feral panic!</span>", "<span class='danger'>You snap and sink your teeth into [attacker]!</span>")
+	attacker.apply_damage(bite_damage, BRUTE, bite_zone, armor, 1)
+	if(affecting)
+		affecting.createwound(CUT, 6)
+	playsound(H.loc, 'sound/weapons/bite.ogg', 50, 1)
+
+/datum/species/human/felinid/handle_post_spawn(var/mob/living/carbon/human/H)
+	if(myhuman != H)
+		return
+	H.regenerate_icons()
+
+//Laser dots are irresistible. Called by /obj/effect/decal/point/New().
+/datum/species/human/felinid/laser_instinct(var/atom/dot, var/mob/living/carbon/human/H)
+	if(!H || !dot)
+		return FALSE
+	if(REALTIMEOFDAY < last_laser_pounce)
+		return FALSE
+	if(!prob(35))
+		return FALSE
+	last_laser_pounce = REALTIMEOFDAY + 3 SECONDS
+	H.emote("me", EMOTE_VISIBLE, "pounces at the dot!")
+	to_chat(H, "<span class='notice'>You couldn't help yourself.</span>")
+	step_towards(H, dot)
+	return TRUE
+
+//Being sprayed with water is the end of the world. Called by spray bottles.
+/datum/species/human/felinid/water_spray_reaction(var/mob/living/carbon/human/H)
+	if(!H)
+		return FALSE
+	if(REALTIMEOFDAY < last_water_spray)
+		return FALSE
+	last_water_spray = REALTIMEOFDAY + 4 SECONDS
+	H.emote("me", EMOTE_AUDIBLE, "hisses and scrambles away from the spray!")
+	to_chat(H, "<span class='warning'>Your fur! It's RUINED!</span>")
+	H.confused = max(H.confused, 1)
+	return TRUE
 
 /datum/species/manifested
 	name = "Manifested"
