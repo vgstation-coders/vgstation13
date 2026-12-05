@@ -274,11 +274,13 @@
 		in_chamber.def_zone = LIMB_CHEST
 
 	if(targloc == curloc)
+		in_chamber.shot_from = src
+		user.delayNextAttack(delay_user) // TODO: Should be delayed per-gun.
+		play_firesound(user, reflex)
 		target.bullet_act(in_chamber)
 		QDEL_NULL(in_chamber)
 		update_icon()
-		play_firesound(user, reflex)
-		return
+		return TRUE
 
 	if(recoil)
 		spawn()
