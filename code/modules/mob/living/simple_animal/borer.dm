@@ -646,7 +646,8 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 		if(istype(host,/mob/living/carbon/human))
 			var/mob/living/carbon/human/H = host
 			var/datum/organ/external/implanted = H.get_organ(hostlimb)
-			implanted.implants -= src
+			if(implanted)
+				implanted.implants -= src
 
 	src.forceMove(get_turf(src))
 	controlling = 0
@@ -840,12 +841,11 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 
 		var/mob/living/carbon/human/H = M
 		var/datum/organ/external/O = H.get_organ(region)
+		if(!O || !O.is_existing())
+			to_chat(src, "This host does not have a [limb_to_name(region)]!")
+			return
 		if(!O.is_organic())
 			to_chat(src, "You cannot infest this host's inorganic [limb_to_name(region)]!")
-			return
-
-		if(!O.is_existing())
-			to_chat(src, "This host does not have a [limb_to_name(region)]!")
 			return
 
 	if(M.has_brain_worms(region))
@@ -915,7 +915,8 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 	if(istype(M,/mob/living/carbon/human))
 		var/mob/living/carbon/human/H = M
 		var/datum/organ/external/implanted = H.get_organ(body_region)
-		implanted.implants += src
+		if(implanted)
+			implanted.implants += src
 
 	host_brain.name = M.name
 	host_brain.real_name = M.real_name
