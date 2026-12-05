@@ -184,6 +184,18 @@
 			return FALSE
 	return holder && holder.Adjacent(A)
 
+// The mob that can receive carrier-targeted pAI actions (chem injection, food,
+// holomap). A pAI slotted into a shell is not a carrier: the shell is the
+// controlled body, not something to inject, feed, or hang a HUD on.
+/mob/living/silicon/pai/proc/get_valid_pai_carrier()
+	var/atom/movable/holder = card?.loc
+	if(istype(holder) && holder.integratedpai == card)
+		return null
+	var/mob/M = get_holder_of_type(loc, /mob)
+	if(!M || !iscarbon(M))
+		return null
+	return M
+
 /mob/living/silicon/pai/blob_act()
 	if(flags & INVULNERABLE)
 		return
@@ -313,8 +325,8 @@
 		CtrlClickOn(A)
 		return
 
-	if(istype(card.loc, /obj))
-		var/obj/O = card.loc
+	if(istype(card.loc, /atom/movable))
+		var/atom/movable/O = card.loc
 		if(O.integratedpai == card)
 			if(O == A)
 				O.attack_integrated_pai(src)
@@ -337,8 +349,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				O.equipkey_integrated_pai(P)
 
@@ -352,8 +364,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				O.attack_integrated_pai(P)
 
@@ -365,8 +377,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				switch(input)
 					if(I_HELP)
@@ -385,8 +397,8 @@
 /mob/living/silicon/pai/relaymove(dir)
 	if(incapacitated())
 		return
-	if(istype(card.loc, /obj))
-		var/obj/O = card.loc
+	if(istype(card.loc, /atom/movable))
+		var/atom/movable/O = card.loc
 		if(O.integratedpai == card)
 			O.pAImove(src, dir)
 	if (holomap_device)
