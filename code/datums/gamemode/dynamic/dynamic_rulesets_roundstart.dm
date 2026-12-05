@@ -43,7 +43,7 @@
 	var/traitor_scaling_coeff = 10 - max(0,round(mode.threat_level/10)-5)//above 50 threat level, coeff goes down by 1 for every 10 levels
 	var/num_traitors = min(round(mode.roundstart_pop_ready / traitor_scaling_coeff) + 1, candidates.len)
 	for (var/i = 1 to num_traitors)
-		var/mob/M = pick(candidates)
+		var/mob/M = pick_candidate()
 		assigned += M
 		candidates -= M
 		if (i > traitor_threshold)
@@ -91,7 +91,7 @@
 	var/traitor_scaling_coeff = 10 - max(0,round(mode.threat_level/10)-5)//above 50 threat level, coeff goes down by 1 for every 10 levels
 	var/num_traitors = clamp(round(mode.roundstart_pop_ready / traitor_scaling_coeff) + 1, required_candidates, candidates.len)
 	for (var/i = 1 to num_traitors)
-		var/mob/M = pick(candidates)
+		var/mob/M = pick_candidate()
 		assigned += M
 		candidates -= M
 		if (i > traitor_threshold)
@@ -164,7 +164,7 @@
 				mode.spend_threat(additional_cost)
 			else
 				break
-		var/mob/M = pick(candidates)
+		var/mob/M = pick_candidate()
 		assigned += M
 		candidates -= M
 	return (assigned.len > 0)
@@ -211,7 +211,7 @@
 /datum/dynamic_ruleset/roundstart/vampire/choose_candidates()
 	var/num_vampires = min(round(mode.roundstart_pop_ready / 10) + 1, candidates.len)
 	for (var/i = 1 to num_vampires)
-		var/mob/M = pick(candidates)
+		var/mob/M = pick_candidate()
 		assigned += M
 		candidates -= M
 		// Above 2 vampires, we start to cost a bit more.
@@ -293,7 +293,7 @@
 
 /datum/dynamic_ruleset/roundstart/cwc/choose_candidates()
 	for(var/wizards_number = 1 to total_wizards)
-		var/mob/new_player/M = pick(candidates)
+		var/mob/new_player/M = pick_candidate()
 		assigned += M
 		candidates -= M
 	return (assigned.len > 0)
@@ -357,7 +357,7 @@
 	for (var/i = 1 to cultists)
 		if(candidates.len <= 0)
 			break
-		var/mob/M = pick(candidates)
+		var/mob/M = pick_candidate()
 		assigned += M
 		candidates -= M
 	return (assigned.len > 0)
@@ -408,7 +408,7 @@ Assign your candidates in choose_candidates() instead.
 	for(var/cultists_number = 1 to required_candidates)
 		if(candidates.len <= 0)
 			break
-		var/mob/M = pick(candidates)
+		var/mob/M = pick_candidate()
 		assigned += M
 		candidates -= M
 		var/datum/role/legacy_cultist/newCultist = new
@@ -455,7 +455,7 @@ Assign your candidates in choose_candidates() instead.
 	for(var/operatives_number = 1 to operatives)
 		if(candidates.len <= 0)
 			break
-		var/mob/new_player/M = pick(candidates)
+		var/mob/new_player/M = pick_candidate()
 		assigned += M
 		candidates -= M
 	return (assigned.len > 0)
@@ -546,10 +546,13 @@ Assign your candidates in choose_candidates() instead.
 				candidates -= M
 				return M
 	while(candidates.len)
-		var/mob/M = pick_n_take(candidates)
+		var/mob/M = pick_candidate()
+		candidates -= M
 		if(!jobban_isbanned(M, "AI"))
 			assigned += M
 			return M
+		if(SSseeding)
+			SSseeding.release_antag_slot(M)
 
 /datum/dynamic_ruleset/roundstart/malf/execute()
 	var/datum/faction/malf/unction = find_active_faction_by_type(/datum/faction/malf)
@@ -745,7 +748,7 @@ Assign your candidates in choose_candidates() instead.
 	for(var/i = 1 to max_canditates)
 		if(candidates.len <= 0)
 			break
-		var/mob/M = pick(candidates)
+		var/mob/M = pick_candidate()
 		assigned += M
 		candidates -= M
 		assigned_ckeys += M.ckey

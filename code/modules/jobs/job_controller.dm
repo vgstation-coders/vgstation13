@@ -272,6 +272,8 @@ var/global/alt_job_limit = 0 //list of alternate jobs available for new hires
 		var/list/candidates = FindOccupationCandidates(job, level)
 		if(!candidates.len)
 			continue
+		if(SSseeding) // Overtime Credits job priority
+			candidates = SSseeding.priority_pool(candidates)
 		var/mob/new_player/candidate = pick(candidates)
 		AssignRole(candidate, command_position)
 	return
@@ -316,6 +318,8 @@ var/global/alt_job_limit = 0 //list of alternate jobs available for new hires
 
 	//Shuffle players and jobs
 	unassigned = shuffle(unassigned)
+	if(SSseeding) // Overtime Credits job priority: buyers choose first
+		unassigned = SSseeding.prioritize(unassigned)
 
 	HandleFeedbackGathering()
 

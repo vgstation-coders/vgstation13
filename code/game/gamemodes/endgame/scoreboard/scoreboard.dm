@@ -376,6 +376,8 @@ var/global/heatmap_snapshot = ""
 			break
 		else
 			dat += "[i++]) <b>$[cash]</b> by <b>[entry.fields["ckey"]]</b>. That shift lasted [entry.fields["shift_duration"]]. Date: [entry.fields["date"]]<br>"
+	if(SSseeding)
+		dat += SSseeding.leaderboard_html()
 	return dat
 
 /mob/proc/display_round_end_scoreboard()

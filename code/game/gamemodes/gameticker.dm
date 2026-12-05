@@ -174,6 +174,8 @@ var/datum/controller/gameticker/ticker
 	//Configure mode and assign player to special mode stuff
 	job_master.DivideOccupations() //Distribute jobs
 
+	if(SSseeding)
+		SSseeding.reset_antag_slot() // Overtime Credits: a setup that failed and went back to the lobby may have rolled it
 	var/can_continue = mode.Setup()//Setup special modes
 	if(!can_continue)
 		current_state = GAME_STATE_PREGAME
@@ -272,6 +274,8 @@ var/datum/controller/gameticker/ticker
 		var/datum/job/job = job_master.GetJob(rank)
 		if(job)
 			job.equip(M, job.priority) // Outfit datum.
+		if(ishuman(M))
+			equip_seeding_picks(M, M.ckey)
 
 
 
@@ -305,6 +309,8 @@ var/datum/controller/gameticker/ticker
 			data_core.manifest_inject(player)
 
 	mode.PostSetup() //provides antag objectives
+	if(SSseeding)
+		SSseeding.refund_antag_priority()
 	gamestart_time = world.time / 10
 	current_state = GAME_STATE_PLAYING
 
