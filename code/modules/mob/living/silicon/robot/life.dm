@@ -134,9 +134,6 @@
 	see_invisible = SEE_INVISIBLE_LEVEL_ONE
 	see_in_dark = 8
 
-	if(client)
-		client.color = initial(client.color)
-
 	if(isDead())
 		change_sight(adding = SEE_TURFS|SEE_MOBS|SEE_OBJS)
 		return
