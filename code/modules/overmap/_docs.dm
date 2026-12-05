@@ -1,0 +1,72 @@
+/*
+OVERMAP
+=======
+
+The overmap is a 2D chart of the sector a map's ships fly around in. Ships and points of interest (PoIs) have
+positions on it; travelling between two of them takes time in proportion to the distance. It is map-agnostic:
+a map opts in by setting /datum/map/var/overmap_type. In v1 only the Odyssey does (maps/odyssey/overmap.dm).
+
+Scope of v1
+-----------
+- Movement is "plot a course": pick a PoI (or, for ships that can stop in deep space, any point) on the star map,
+  the ship waits out its pre-flight delay, enters its hyperspace transit vLevel and stays there until the overmap
+  says it has arrived. There is no free flight or thrust.
+- The helm of a ship with can_reroute (the Odyssey) can change course or drop out to deep space mid-flight.
+- Everything on the chart is always visible (no fog of war). The Deep Space Scanner only adds new PoIs.
+  Exceptions: planets an admin hid from the scanner, and `secret` PoIs (an antag's home base) that only ships with
+  a docking port there can see.
+- Travel costs time only. No fuel, power or extra cooldown.
+- Other shuttles (trader, vox, salvage...) are tracked as ships too and travel at their own speed, so reaching a
+  far-away Odyssey takes longer.
+- Small craft (the Odyssey's transfer shuttle) can only fly to points within `range` of their mothership.
+- The round-end Bluespace Jump stays special: CentComm is not on the chart and the jump takes over from any course.
+
+Coordinates and time
+--------------------
+Overmap units are abstract; the chart is `width` x `height` units with (0,0) at the bottom left. Ship speed is in
+units per second. A trip takes max(distance / speed, overmap.min_travel_time). Trips shorter than
+OVERMAP_LOCAL_DISTANCE (two ports at the same PoI) are local: the shuttle uses its own transit_delay as before.
+
+Objects (code/modules/overmap/objects.dm, ship.dm)
+-------------------------------------------------
+/datum/overmap_object                 name, kind, sprite (icons/ui/overmap/overmap.dmi), x/y, secret
+	/poi                              owns one or more vLevels (vz.overmap_poi points back)
+		/site                         fixed places: the outpost, derelict, DJ sat, rendezvous, vox parking...
+		/planet                       a generated planet; visible unless planet.hidden
+		/encounter                    a scanner encounter zone
+		/deep_space                   invisible; where a ship that stopped in empty space is parked
+	/ship                             wraps a /datum/shuttle (shuttle.overmap_ship points back)
+
+A docking port resolves to an overmap object through /datum/overmap/proc/object_for_port():
+1. a port aboard a tracked ship (shuttle.docking_ports_aboard) -> that ship
+2. a ship's own parking port -> its deep_space PoI
+3. otherwise the port's vLevel -> vz.overmap_poi
+4. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
+
+An idle ship sits on its `anchor` (the object its current port resolves to) and follows it, so a shuttle docked
+to the Odyssey moves with the Odyssey. A travelling ship moves toward its target each SSovermap tick; if the
+target is another ship it chases it.
+
+Travel flow
+-----------
+1. The console plots a course: idle ships go through /datum/shuttle/proc/travel_to() as usual (access, cooldown,
+   warm-up, announcements). Travelling ships with can_reroute call ship.reroute() instead.
+2. /datum/shuttle/proc/pre_flight() asks overmap_ship.wants_transit(destination). If the trip is not local it
+   calls enter_overmap_transit(): the ship moves into its transit vLevel and ship.begin_transit() starts the
+   clock. No spawn() timer and no transit_timeout: SSovermap decides when the ship arrives.
+3. Each tick the ship moves toward the target. On arrival it calls shuttle.complete_flight(). If the destination
+   port is taken, it holds position in hyperspace until the port frees up or the helm picks another.
+4. Shuttle hooks on_overmap_departed/eta/arriving/rerouted/holding let a map announce things (the Odyssey uses
+   them for captain announcements and the status displays).
+
+Discovery
+---------
+SSmapping calls SSovermap.on_planet_generated() when a planet finishes generating and on_encounter_generated()
+when the scanner makes an encounter; load_dungeon() calls on_vlevel_loaded(). The map's overmap decides where the
+new PoI goes (random, keeping min_spacing from other PoIs).
+
+Later (not v1)
+--------------
+Fog of war and sensor range, fuel, hazards (asteroid fields, ion storms) that fire events when crossed, other
+station maps opting in, ship-to-ship interception.
+*/

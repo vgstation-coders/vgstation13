@@ -50,6 +50,7 @@
 	center_x = 150
 	center_y = 150
 	planet_size = 140
+	overmap_type = /datum/overmap/odyssey
 	shuttle_call_label = "Begin Bluespace Jump"
 	shuttle_cancel_label = "Cancel Bluespace Jump"
 
@@ -218,5 +219,6 @@
 #include "odyssey/shuttles.dm"
 #include "odyssey/events.dm"
 #include "odyssey/jobs.dm"
+#include "odyssey/overmap.dm"
 #include "odyssey.dmm"
 #endif
