@@ -11,7 +11,8 @@
  * current session. Steps are posted to Discord, and reaching the target starts a crew transfer vote so the newcomers
  * get a fresh round.
  *
- * Credits are spent in the Overtime Credits window on perks and keepsakes for one round at a time (shop.dm).
+ * Credits are spent in the Overtime Credits window on perks for one round at a time (shop.dm). What a player earns in
+ * a month unlocks free keepsakes (keepsakes.dm) and ranks them on the monthly leaderboard at round end.
  */
 
 var/datum/subsystem/seeding/SSseeding
@@ -28,7 +29,8 @@ var/datum/subsystem/seeding/SSseeding
 	var/list/steps_reached = list()		// steps already paid out today
 	var/list/hold_minutes = list()		// "[step]" -> consecutive minutes the population has been at or above it
 	var/list/round_picks = list()		// ckey -> offer ids bought for this round (see shop.dm)
-	var/list/respawns_used = list()		// ckeys that have used the respawn they bought this round
+	var/antag_slot_rolled = FALSE		// whether this round's first round start antag pick, the antag priority slot, has happened
+	var/antag_slot_ckey					// the antag priority buyer who got that slot, if one did (see pick_antag())
 	var/list/cash_paid = list()			// ckeys that have had the cash they bought this round, so a respawn doesn't pay it twice
 
 /datum/subsystem/seeding/New()
@@ -55,6 +57,12 @@ var/datum/subsystem/seeding/SSseeding
 
 /proc/seeding_day()
 	return time2text(world.realtime, "YYYY-MM-DD")
+
+// The month of a seeding_day(), today's by default: "YYYY-MM".
+/proc/seeding_month(var/day)
+	if(isnull(day))
+		day = seeding_day()
+	return copytext(day, 1, 8)
 
 // Credits a minute of play is worth at this population, before the soft cap.
 /proc/seeding_base_rate(var/players, var/target, var/low_pop)
@@ -209,6 +217,18 @@ var/datum/subsystem/seeding/SSseeding
 		return
 	var/ping = config.seeding_ping_at && pop_step >= config.seeding_ping_at && !pinged_today
 	send2discord("[active_players] players are on and the server is filling up. Join now: until it reaches [target], everyone playing earns Overtime Credits.", "seeding", ping)
+
+// The round end summary's monthly leaderboard, like the richest escapees' and traders'.
+/datum/subsystem/seeding/proc/leaderboard_html()
+	if(!config.seeding_incentives)
+		return ""
+	. = "<br><b>MONTHLY TOP 5 OVERTIME CREDITS EARNERS:</b><br>"
+	var/list/top = ledger.top_earners(seeding_month())
+	if(!top.len)
+		return . + "Nobody has earned Overtime Credits yet this month!<br>"
+	var/i = 1
+	for(var/list/entry in top)
+		. += "[i++]) <b>[round(entry["credits"])] OC</b> by <b>[entry["ckey"]]</b><br>"
 
 // The players who just arrived want a fresh round, not a latejoin into one that has been running at low population.
 /datum/subsystem/seeding/proc/start_transfer_vote()

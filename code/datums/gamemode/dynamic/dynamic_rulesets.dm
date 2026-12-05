@@ -98,12 +98,13 @@
 		candidates -= M
 	return (assigned.len > 0)
 
-// A random candidate. Round start rulesets pick players who bought antag priority with Overtime Credits first.
+// A random candidate. The round's first round start pick goes to a candidate who bought antag priority with Overtime
+// Credits, if any did.
 /datum/dynamic_ruleset/proc/pick_candidate()
 	return pick(candidates)
 
 /datum/dynamic_ruleset/roundstart/pick_candidate()
-	return pick(SSseeding ? SSseeding.priority_pool(candidates, SEEDING_PERK_ANTAG) : candidates)
+	return SSseeding ? SSseeding.pick_antag(candidates) : pick(candidates)
 
 /datum/dynamic_ruleset/proc/latespawn_interaction(var/mob/living/newPlayer)//persistent rulesets will attempt to hire latejoiners when applicable
 	return FALSE

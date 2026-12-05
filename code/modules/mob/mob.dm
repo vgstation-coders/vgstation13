@@ -1194,11 +1194,28 @@ Use this proc preferably at the end of an equipment loadout
 	else
 		return "<font color='#ffa000'><b>[copytext(msg, 1, 64)]...<a href='?src=\ref[src];show_flavor_text=1'>More</a></b></font>"
 
+// A player who respawns has to come back as someone new: not a character they or anyone else has played this round.
+var/global/list/round_character_names = list()	// lowercase names of the characters played this round
+var/global/list/respawned_ckeys = list()			// players who have respawned this round
+
+/proc/note_character_name(var/name)
+	if(name)
+		round_character_names |= lowertext(name)
+
+/proc/respawn_name_taken(var/name)
+	name = lowertext(name)
+	if(name in round_character_names)
+		return TRUE
+	for(var/datum/data/record/R in data_core.general) // the crew manifest, which follows renames
+		if(lowertext(R.fields["name"]) == name)
+			return TRUE
+	return FALSE
+
 /mob/verb/abandon_mob()
 	set name = "Respawn"
 	set category = "OOC"
 
-	var/seeding_respawn = FALSE // Overtime Credits: a respawn bought for this round
+	var/seeding_respawn = FALSE // Overtime Credits: respawns bought for this round
 	if (!( abandon_allowed ))
 		if(SSseeding && SSseeding.allows_respawn(src))
 			seeding_respawn = TRUE
@@ -1232,15 +1249,16 @@ Use this proc preferably at the end of an equipment loadout
 		if (deathtime < respawn_delay*600)
 			to_chat(usr, "You must wait [respawn_delay] minutes to respawn!")
 			return
-		else if(seeding_respawn)
-			SSseeding.use_respawn(src)
-			to_chat(usr, "You use the respawn you bought with Overtime Credits. Enjoy your new life!")
 		else
 			to_chat(usr, "You can respawn now, enjoy your new life!")
 
 	log_game("[usr.name]/[usr.key] used abandon mob[seeding_respawn ? " (Overtime Credits respawn)" : ""].")
 
-	to_chat(usr, "<span class='notice'> <B>Make sure to play a different character, and please roleplay correctly!</B></span>")
+	to_chat(usr, "<span class='notice'> <B>You'll have to play a different character, and please roleplay correctly!</B></span>")
+	respawned_ckeys |= ckey
+	if(mind && isliving(mind.current)) // the character being left behind, under any name it took after spawning
+		note_character_name(mind.name)
+		note_character_name(mind.current.real_name)
 
 	if(!client)
 		log_game("[usr.key] AM failed due to disconnect.")

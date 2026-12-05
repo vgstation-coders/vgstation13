@@ -27,19 +27,27 @@
 /datum/subsystem/seeding/ui_static_data(mob/user)
 	var/list/offers = list()
 	for(var/list/offer in seeding_offers)
-		var/obj/item/path = offer["path"]
 		offers += list(list(
 			"id" = offer["id"],
 			"cost" = offer["cost"],
-			"perk" = !path,
-			"name" = path ? capitalize(initial(path.name)) : offer["name"],
-			"tip" = path ? initial(path.desc) : seeding_perk_tip(offer["id"]),
+			"name" = offer["name"],
+			"tip" = seeding_perk_tip(offer["id"]),
+		))
+	var/list/keepsakes = list()
+	for(var/list/keepsake in seeding_keepsakes)
+		var/obj/item/path = keepsake["path"]
+		keepsakes += list(list(
+			"id" = keepsake["id"],
+			"unlock" = keepsake["unlock"],
+			"name" = capitalize(initial(path.name)),
+			"tip" = initial(path.desc),
 		))
 	return list(
 		"softCap" = config.seeding_soft_cap,
 		"minAccountAge" = config.seeding_min_account_age,
 		"tiers" = seeding_rate_tiers(config.seeding_target, config.seeding_low_pop),
 		"offers" = offers,
+		"keepsakes" = keepsakes,
 	)
 
 /datum/subsystem/seeding/ui_data(mob/user)
@@ -55,8 +63,10 @@
 		"eligible" = C ? is_eligible(C) : FALSE,
 		"credits" = R ? round(R.credits) : 0,
 		"earnedToday" = R ? round(R.earned_on(seeding_day())) : 0,
+		"earnedMonth" = R ? round(R.earned_in(seeding_month())) : 0,
 		"submitted" = C && round_picks[C.ckey], // null until the player submits this round
 		"lastPicks" = R ? (seeding_sort_picks(splittext(R.last_picks, ",")) || list()) : list(),
+		"keepsakesOff" = R ? seeding_keepsake_ids(R.keepsakes_off) : list(),
 		"unavailable" = length(unavailable) ? unavailable : null,
 		"blocked" = submit_blocker(user),
 	)
@@ -65,11 +75,15 @@
 	. = ..()
 	if(.)
 		return
-	if(action != "submit")
-		return
-	if(!submit_picks(ui.user, params["picks"]))
-		to_chat(ui.user, "<span class='warning'>Your Overtime Credits picks couldn't be locked in.</span>")
-	return TRUE
+	switch(action)
+		if("submit")
+			if(!submit_picks(ui.user, params["picks"]))
+				to_chat(ui.user, "<span class='warning'>Your Overtime Credits picks couldn't be locked in.</span>")
+			return TRUE
+		if("keepsake")
+			if(config.seeding_incentives && ui.user.client)
+				set_keepsake(ui.user.ckey, params["id"], !!params["on"])
+			return TRUE
 
 /datum/subsystem/seeding/proc/on_lobby_login(var/mob/new_player/player)
 	if(!config.seeding_incentives || !player.client)

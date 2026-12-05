@@ -1,15 +1,58 @@
-// Hands a player what they bought with Overtime Credits for this round (see shop.dm) when they spawn: keepsakes come in a
-// box, and starting cash goes into their bank account, or into the box if their job has no account.
+// Keepsakes: graveyard shift apparel, free to anyone who has earned enough Overtime Credits this month. Each one is
+// handed out every time the player spawns, unless they've turned it off in the Overtime Credits window. Ids are saved
+// in the ledger (keepsakes_off), so never change a live one.
+//
+// Unlocks are twice the minutes of play they should take at the low-pop rate of 2 credits a minute: 1, 3, 6 and 12 hours.
+var/global/list/seeding_keepsakes = list(
+	list("id" = "pin", "unlock" = 120, "path" = /obj/item/clothing/accessory/medal/graveyard_shift),
+	list("id" = "armband", "unlock" = 360, "path" = /obj/item/clothing/accessory/armband/linen/graveyard_shift),
+	list("id" = "beanie", "unlock" = 720, "path" = /obj/item/clothing/head/beanie/graveyard_shift),
+	list("id" = "hoodie", "unlock" = 1440, "path" = /obj/item/clothing/suit/storage/wintercoat/hoodie/graveyard_shift),
+)
 
+/proc/seeding_keepsake(var/id)
+	for(var/list/keepsake in seeding_keepsakes)
+		if(keepsake["id"] == id)
+			return keepsake
+
+/proc/seeding_keepsake_ids(var/text)
+	return splittext(text, ",") - ""
+
+// The keepsakes this player gets when they spawn: the ones this month's earnings have unlocked, minus any turned off.
+/datum/subsystem/seeding/proc/keepsake_paths(var/ckey)
+	. = list()
+	var/datum/seeding_record/R = ledger.get_record(ckey)
+	if(!R)
+		return
+	var/earned = R.earned_in(seeding_month())
+	var/list/off = seeding_keepsake_ids(R.keepsakes_off)
+	for(var/list/keepsake in seeding_keepsakes)
+		if(earned >= keepsake["unlock"] && !(keepsake["id"] in off))
+			. += keepsake["path"]
+
+// Turns a keepsake on or off for this player's future spawns. Locked ones can be turned off ahead of time.
+/datum/subsystem/seeding/proc/set_keepsake(var/ckey, var/id, var/on)
+	var/datum/seeding_record/R = ledger.get_record(ckey)
+	if(!R || !seeding_keepsake(id))
+		return FALSE
+	var/list/off = seeding_keepsake_ids(R.keepsakes_off)
+	if(on)
+		off -= id
+	else
+		off |= id
+	R.keepsakes_off = jointext(off, ",")
+	return ledger.save_record(R)
+
+// Hands a player their keepsakes and what they bought with Overtime Credits for this round (see shop.dm) when they
+// spawn: keepsakes come in a box, and starting cash goes into their bank account, or into the box if their job has no
+// account.
 /proc/equip_seeding_picks(var/mob/living/carbon/human/H, var/ckey)
 	if(!config.seeding_incentives || !SSseeding || !istype(H) || !ckey)
 		return
 	var/list/picks = SSseeding.round_picks[ckey]
-	if(!picks)
-		return
-	var/list/keepsakes = seeding_keepsake_paths(picks)
+	var/list/keepsakes = SSseeding.keepsake_paths(ckey)
 	var/cash = 0
-	if((SEEDING_PERK_CASH in picks) && !SSseeding.cash_paid[ckey])
+	if(picks && (SEEDING_PERK_CASH in picks) && !SSseeding.cash_paid[ckey])
 		SSseeding.cash_paid[ckey] = TRUE
 		cash = SEEDING_CASH_AMOUNT
 		var/datum/money_account/account = H.mind && H.mind.initial_account

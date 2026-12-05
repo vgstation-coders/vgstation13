@@ -19,7 +19,13 @@ import { Window } from '../layouts';
 type Offer = {
   id: string;
   cost: number;
-  perk: BooleanLike;
+  name: string;
+  tip: string;
+};
+
+type Keepsake = {
+  id: string;
+  unlock: number;
   name: string;
   tip: string;
 };
@@ -36,13 +42,16 @@ type Data = {
   minAccountAge: number;
   tiers: Tier[];
   offers: Offer[];
+  keepsakes: Keepsake[];
   // Updated every minute
   activePlayers: number;
   eligible: BooleanLike;
   credits: number;
   earnedToday: number;
+  earnedMonth: number;
   submitted: string[] | null;
   lastPicks: string[];
+  keepsakesOff: string[];
   unavailable: Record<string, string> | null;
   blocked: string | null;
 };
@@ -62,24 +71,23 @@ export const OvertimeCredits = (props) => {
         ? ticked.filter((other) => other !== id)
         : [...ticked, id],
     );
-  const offerList = (perks: boolean) => (
-    <OfferList
-      offers={offers.filter((offer) => !!offer.perk === perks)}
-      picks={picks}
-      locked={!!submitted}
-      unavailable={unavailable}
-      onToggle={toggle}
-    />
-  );
   return (
-    <Window title="Overtime Credits" width={400} height={570}>
+    <Window title="Overtime Credits" width={400} height={545}>
       <Window.Content>
         <Stack vertical fill>
           <Stack.Item grow basis={0} overflowY="auto">
             <Balance />
             <EarningRate />
-            <Section title="Perks">{offerList(true)}</Section>
-            <Section title="Keepsakes">{offerList(false)}</Section>
+            <Section title="Perks">
+              <OfferList
+                offers={offers}
+                picks={picks}
+                locked={!!submitted}
+                unavailable={unavailable}
+                onToggle={toggle}
+              />
+            </Section>
+            <Keepsakes />
           </Stack.Item>
           <Stack.Item>
             <Section>
@@ -267,5 +275,62 @@ const OfferList = (props: OfferListProps) => {
         );
       })}
     </>
+  );
+};
+
+// Free: each unlocks at a total earned this month, and comes in a box on every spawn unless turned off.
+const Keepsakes = (props) => {
+  const { act, data } = useBackend<Data>();
+  const { keepsakes, keepsakesOff, earnedMonth } = data;
+  return (
+    <Section
+      title="Keepsakes"
+      buttons={
+        <Box color="label" mt={0.5}>
+          <Box as="span" bold color="white">
+            {earnedMonth.toLocaleString()}
+          </Box>{' '}
+          earned this month
+        </Box>
+      }
+    >
+      {keepsakes.map((keepsake) => {
+        const unlocked = earnedMonth >= keepsake.unlock;
+        const on = unlocked && !keepsakesOff.includes(keepsake.id);
+        return (
+          <Stack key={keepsake.id} align="center" mb={0.25}>
+            <Stack.Item>
+              <Button.Checkbox
+                checked={on}
+                disabled={!unlocked}
+                tooltip={
+                  unlocked
+                    ? null
+                    : `Unlocks at ${keepsake.unlock.toLocaleString()} this month`
+                }
+                onClick={() => act('keepsake', { id: keepsake.id, on: !on })}
+              />
+            </Stack.Item>
+            <Stack.Item grow color={unlocked ? undefined : 'label'}>
+              <Tooltip content={keepsake.tip} position="bottom-start">
+                <Box
+                  inline
+                  style={{
+                    borderBottom: '1px dotted rgba(255, 255, 255, 0.4)',
+                    cursor: 'help',
+                  }}
+                >
+                  {keepsake.name}
+                </Box>
+              </Tooltip>
+            </Stack.Item>
+            <Stack.Item color={unlocked ? 'good' : 'label'}>
+              <Icon name={unlocked ? 'unlock' : 'lock'} mr={0.5} />
+              {keepsake.unlock.toLocaleString()} OC
+            </Stack.Item>
+          </Stack>
+        );
+      })}
+    </Section>
   );
 };

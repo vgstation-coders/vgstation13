@@ -343,6 +343,12 @@
 	mind.transfer_to(cluwne)
 	qdel(src)
 
+// The name create_human() will give this player's character, or null if it will be a random one.
+/mob/new_player/proc/joining_name()
+	if(ticker.random_players || appearance_isbanned(src) || client.prefs.get_pref(/datum/preference_setting/toggle/be_random_name))
+		return null
+	return client.prefs.get_pref(/datum/preference_setting/string/real_name)
+
 /mob/new_player/proc/AttemptLateSpawn(rank)
 	if (src != usr)
 		return 0
@@ -363,6 +369,11 @@
 	if(job.species_blacklist.len)
 		if(job.species_blacklist.Find(client.prefs.get_pref(/datum/preference_setting/string/species)))
 			to_chat(src, alert("[rank] is not available for [client.prefs.get_pref(/datum/preference_setting/string/species)]."))
+			return 0
+	if((ckey in respawned_ckeys) && !(rank in silicon_console_positions))
+		var/name = joining_name()
+		if(name && respawn_name_taken(name))
+			alert(src, "[name] has already been played this round. Respawn as someone new: pick another character in Setup Character.")
 			return 0
 
 	job_master.AssignRole(src, rank, 1)
@@ -858,6 +869,7 @@
 		message_admins("latejoin, key transfer.")
 		new_character.key = key
 
+	note_character_name(new_character.real_name) // so a respawn can't bring this character back
 	return new_character
 
 //Basically, a stripped down version of create_human(). We don't care about DNA, prefs, species, etc. and we skip some rather lengthy setup for each step.

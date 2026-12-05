@@ -551,6 +551,8 @@ Assign your candidates in choose_candidates() instead.
 		if(!jobban_isbanned(M, "AI"))
 			assigned += M
 			return M
+		if(SSseeding)
+			SSseeding.release_antag_slot(M)
 
 /datum/dynamic_ruleset/roundstart/malf/execute()
 	var/datum/faction/malf/unction = find_active_faction_by_type(/datum/faction/malf)
