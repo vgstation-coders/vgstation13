@@ -12,6 +12,45 @@ nanoui is used to open and update nano browser uis
 #define STATUS_DISABLED 0 // RED Visability
 #define STATUS_CLOSE -1 // Close the window
 
+/**
+ * The z levels a NanoUI map may show. Mirrors the levels the old "zlevel"
+ * dialog offered, but drops entries the current map does not actually have so
+ * the UI never asks the client for a missing minimap.
+ *
+ * The result is fixed for the round: it depends only on the map datum and
+ * world.maxz, and every caller runs after map load. Cache it (it used to be
+ * rebuilt for every config push) and rebuild if world.maxz changes, which
+ * covers a call made before the map finished setting the world up.
+ *
+ * @return list of valid z level numbers; shared, callers must not mutate it
+ */
+/proc/get_nanoui_map_zlevels()
+	var/static/list/cached_levels
+	var/static/cached_maxz
+	if (isnull(cached_levels) || cached_maxz != world.maxz)
+		var/list/levels = list()
+		for (var/z in list(map.zMainStation, map.zTCommSat, map.zDerelict, map.zAsteroid, map.zDeepSpace))
+			if (!isnum(z) || z < 1 || z > world.maxz)
+				continue
+			if (z in levels)
+				continue
+			levels += z
+		cached_levels = levels
+		cached_maxz = world.maxz
+	return cached_levels
+
+/**
+ * The z level a NanoUI map shows until the user picks another one.
+ * Defaults to the map's main station level so the initial view matches the
+ * first Z button, with level 1 as a fallback for maps without one.
+ *
+ * @return a valid z level
+ */
+/proc/get_nanoui_default_map_z()
+	if (map && isnum(map.zMainStation) && map.zMainStation >= 1 && map.zMainStation <= world.maxz)
+		return map.zMainStation
+	return 1
+
 /datum/nanoui
 	// the user who opened this ui
 	var/mob/user
@@ -50,8 +89,8 @@ nanoui is used to open and update nano browser uis
 	var/state_key = "default"
 	// show the map ui, this is used by the default layout
 	var/show_map = 0
-	// the map z level to display
-	var/map_z_level = 1
+	// the map z level to display (set by New via get_nanoui_default_map_z())
+	var/map_z_level = 0
 	// initial data, containing the full data structure, must be sent to the ui (the data structure cannot be extended later on)
 	var/list/initial_data[0]
 	// set to 1 to update the ui automatically every master_controller tick
@@ -86,6 +125,7 @@ nanoui is used to open and update nano browser uis
 	window_id = "[ui_key]\ref[src_object]"
 	distance_check = !ignore_distance
 	status_proc = nstatus_proc
+	map_z_level = get_nanoui_default_map_z()
 	// add the passed template filename as the "main" template, this is required
 	add_template("main", ntemplate_filename)
 
@@ -240,6 +280,7 @@ nanoui is used to open and update nano browser uis
 					"autoUpdateContent" = auto_update_content,
 					"showMap" = show_map,
 					"mapZLevel" = map_z_level,
+					"mapZLevels" = get_nanoui_map_zlevels(),
 					"mapLongName" = map.nameLong,
 					"mapName" = map.nameShort,
 					"worldmaxx" = world.maxx,
@@ -365,6 +406,20 @@ nanoui is used to open and update nano browser uis
 	show_map = nstate
 
  /**
+  * Whether this window's client-side map is enabled.
+  *
+  * The map functionality is enabled by the presence of the "mapContent"
+  * template (see nano_state.js), not by show_map: map windows start with the
+  * map pane hidden and show_map only toggles which pane is visible. Use this
+  * to decide whether the window needs the minimap assets, so a map window gets
+  * them on first open instead of on the first "Show Tracker Map" click.
+  *
+  * @return 1 if the window can render the map
+  */
+/datum/nanoui/proc/uses_map()
+	return !isnull(templates["mapContent"])
+
+ /**
   * Toggle showing the map ui
   *
   * @param nstate_key boolean 1 to show map, 0 to hide (default is 0)
@@ -407,13 +462,21 @@ nanoui is used to open and update nano browser uis
 
 	var/template_data_json = "{}" // An empty JSON object
 	if (templates.len > 0)
-		template_data_json = replacetext(json_encode(templates), "'", "&#39;")
+		template_data_json = nano_escape_attr(json_encode(templates))
 
+	// Every body attribute below lives in single quotes, so nano_escape_attr()
+	// is the whole client-side encoding contract. The browser entity-decodes
+	// the attribute before the client reads it, so the JavaScript must NOT
+	// url_decode it. No strip_improper() pass is needed: json_encode() drops
+	// the \proper/\improper name markers by itself (verified with text2ascii,
+	// nested and mid-string too), so the markers never reach the client.
 	var/list/send_data = get_send_data(initial_data)
-	var/initial_data_json = url_encode(json_encode(send_data))
-	initial_data_json = replacetext(initial_data_json, "+", "%20") // dont let the window show the spaces as + instead
+	var/initial_data_json = nano_escape_attr(json_encode(send_data))
 
-	var/url_parameters_json = json_encode(list("src" = "\ref[src]"))
+	var/url_parameters_json = nano_escape_attr(json_encode(list("src" = "\ref[src]")))
+
+	// Expose the ui key so client-side error reporting can name the window that failed.
+	var/ui_key_attr = nano_escape_attr(ui_key)
 
 	return {"
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
@@ -434,7 +497,7 @@ nanoui is used to open and update nano browser uis
 		</script>
 		[head_content]
 	</head>
-	<body scroll=auto data-template-data='[template_data_json]' data-url-parameters='[url_parameters_json]' data-initial-data='[initial_data_json]'>
+	<body scroll=auto data-ui-key='[ui_key_attr]' data-template-data='[template_data_json]' data-url-parameters='[url_parameters_json]' data-initial-data='[initial_data_json]'>
 		<div id='uiLayout'>
 		</div>
 		<noscript>
@@ -466,7 +529,17 @@ nanoui is used to open and update nano browser uis
 			effective_height = round(height * user.client.dpiScale)
 		window_size = "size=[effective_width]x[effective_height]"
 	update_status(0)
-	user << browse(get_html(), "window=[window_id];[window_size][window_options]")
+
+	// get_html() adds the layout template/stylesheet, so build the page first
+	// and then ship every file this window references before browse() so the
+	// client never parses a page whose scripts/templates have not arrived.
+	// The minimaps follow the window's map, not every UI: only send them when
+	// the client will actually be able to render the map.
+	var/html = get_html()
+	var/datum/tg_asset/nanoui/nano_assets = get_tg_asset_datum(/datum/tg_asset/nanoui)
+	nano_assets.send_templates(user.client, templates, uses_map())
+
+	user << browse(html, "window=[window_id];[window_size][window_options]")
 	winset(user, "mapwindow.map", "focus=true") // return keyboard focus to map
 	on_close_winset()
 	//onclose(user, window_id)
@@ -520,6 +593,9 @@ nanoui is used to open and update nano browser uis
 
 //	to_chat(user, json_encode(data))// used for debugging
 
+	// Raw JSON through output(); it must not be html/url encoded here.
+	// json_encode() already drops the \proper/\improper markers, so this
+	// per-update path needs no strip_improper() pass.
 	user << output(list2params(list(json_encode(send_data))),"[window_id].browser:receiveUpdateData")
 
  /**
@@ -555,12 +631,22 @@ nanoui is used to open and update nano browser uis
 		map_update = 1
 
 	if(href_list["zlevel"])
-		var/listed_zlevels = list(map.zMainStation, map.zTCommSat, map.zDerelict, map.zAsteroid, map.zDeepSpace)
+		var/list/listed_zlevels = get_nanoui_map_zlevels()
 		var/newz = input("Choose Z-Level to view.","Z-Levels",1) as null|anything in listed_zlevels
 		if(!newz || isnull(newz))
 			return 0
 		if(!(newz in listed_zlevels))
 			to_chat(usr, "<span class='danger'>Unable to establish a connection</span>")
+			return 0
+		if(newz != map_z_level)
+			set_map_z_level(newz)
+			map_update = 1
+
+	// Z level buttons in the default layout (see layout_default.tmpl).
+	if(href_list["mapZLevel"])
+		var/list/listed_zlevels = get_nanoui_map_zlevels()
+		var/newz = text2num(href_list["mapZLevel"])
+		if(!newz || !(newz in listed_zlevels))
 			return 0
 		if(newz != map_z_level)
 			set_map_z_level(newz)
@@ -617,8 +703,11 @@ nanoui is used to open and update nano browser uis
 	set name = "Fix NanoUI"
 	set category = "OOC"
 
-	world.log << "[key_name(src)] used the Fix NanoUI verb. Open UIs: [length(open_uis)]"
-	for(var/datum/nanoui/ui in open_uis)
+	world.log << "[key_name(src)] used the Fix NanoUI verb. Open UIs: [length(nano_open_uis)]"
+	// The verb was a no-op after the 516 port renamed the mob's UI list; this
+	// targets nano_open_uis again. for-in iterates a snapshot, so close()
+	// removing entries mid-loop is safe.
+	for(var/datum/nanoui/ui in nano_open_uis)
 		CHECK_TICK
 		world.log << url_decode(winget(ui.user, ui.window_id, "*"))
 		ui.close()

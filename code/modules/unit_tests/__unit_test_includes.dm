@@ -14,6 +14,8 @@
 #include "icons.dm"
 #include "events.dm"
 #include "names.dm"
+#include "nanoui_templates.dm"
+#include "nanoui_encoding.dm"
 #include "reagent_recipe_collisions.dm"
 #include "turretid.dm"
 #include "outfit_datums.dm"
