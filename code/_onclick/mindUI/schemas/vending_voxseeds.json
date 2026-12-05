@@ -1,0 +1,308 @@
+{
+	"version": 1,
+	"id": "vending_voxseeds",
+	"description": "The diegetic interface of the Vox Seed 'n' Feed. A chamfered sandy vox shell ribbed like chitin, a glass front of plant shelves and a green-lit slot. Its frame is 128x206 pixels, centred on the screen. See code/_onclick/mindUI/vending/vending_window.dm",
+	"anchor_x": "CENTER-2",
+	"anchor_y": "CENTER-3",
+	"layer_group": "B",
+	"single_instance": true,
+	"elements": [
+		{
+			"id": "shelf",
+			"icon": "icons/ui/vending/frame_voxseeds.dmi",
+			"icon_state": "shelf_{category_state}",
+			"x": 16,
+			"y": 9,
+			"layer": 10,
+			"mouse_opacity": 0
+		},
+		{
+			"id": "frame",
+			"icon": "icons/ui/vending/frame_voxseeds.dmi",
+			"icon_state": "frame",
+			"x": 16,
+			"y": 9,
+			"layer": 10.375
+		},
+		{
+			"id": "glass",
+			"icon": "icons/ui/vending/frame_voxseeds.dmi",
+			"icon_state": "glass",
+			"x": 16,
+			"y": 9,
+			"layer": 10.5,
+			"mouse_opacity": 0
+		},
+		{
+			"id": "bin",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
+			"x": 49,
+			"y": 13,
+			"layer": 10.1875
+		},
+		{
+			"id": "ticker",
+			"type": "/obj/abstract/mind_ui_element/vending_ticker",
+			"x": 30,
+			"y": 190,
+			"layer": 11.25,
+			"text_width": 99,
+			"text_color": "#78ffc8"
+		},
+		{
+			"id": "display",
+			"type": "/obj/abstract/mind_ui_element/vending_display",
+			"x": 112,
+			"y": 153,
+			"layer": 11.25,
+			"text_color": "#78ffc8"
+		},
+		{
+			"id": "coin_slot",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_coin_slot",
+			"x": 110,
+			"y": 95,
+			"layer": 11,
+			"show_if": "has_coin_slot"
+		},
+		{
+			"id": "card_reader",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_card_reader",
+			"x": 110,
+			"y": 71,
+			"layer": 11
+		},
+		{
+			"id": "hatch",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_hatch",
+			"x": 110,
+			"y": 17,
+			"layer": 11
+		},
+		{
+			"id": "category",
+			"type": "/obj/abstract/mind_ui_element/vending_led_text",
+			"x": 33,
+			"y": 51,
+			"layer": 11.25,
+			"text": "{category_name}",
+			"text_width": 64,
+			"text_color": "#78ffc8",
+			"text_align": "center"
+		},
+		{
+			"id": "move",
+			"kind": "move",
+			"x": 110,
+			"y": 215
+		},
+		{
+			"id": "close",
+			"kind": "close",
+			"x": 128,
+			"y": 215
+		}
+	],
+	"children": [
+		{
+			"id": "products",
+			"x": 19,
+			"y": 137,
+			"repeat": "products",
+			"as": "product",
+			"columns": 3,
+			"step_x": 30,
+			"step_y": -37,
+			"max": 9,
+			"elements": [
+				{
+					"id": "product",
+					"type": "/obj/abstract/mind_ui_element/hoverable/vending_product",
+					"icon": "icons/ui/vending/holders_crate.dmi",
+					"layer": 10.125
+				}
+			]
+		},
+		{
+			"id": "category_buttons",
+			"x": 16,
+			"y": 9,
+			"show_if": "show_categories",
+			"elements": [
+				{
+					"id": "previous_category",
+					"kind": "button",
+					"name": "Previous shelf",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "prev",
+					"x": 7,
+					"y": 40,
+					"layer": 11,
+					"tooltip_title": "Previous shelf",
+					"tooltip": "Looks at another shelf of products.",
+					"action": "category",
+					"params": {
+						"dir": "-1"
+					},
+					"click_state": "prev_pressed"
+				},
+				{
+					"id": "next_category",
+					"kind": "button",
+					"name": "Next shelf",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "next",
+					"x": 82,
+					"y": 40,
+					"layer": 11,
+					"tooltip_title": "Next shelf",
+					"tooltip": "Looks at another shelf of products.",
+					"action": "category",
+					"params": {
+						"dir": "1"
+					},
+					"click_state": "next_pressed"
+				}
+			]
+		},
+		{
+			"id": "page_buttons",
+			"x": 16,
+			"y": 9,
+			"show_if": "show_pages",
+			"elements": [
+				{
+					"id": "previous_page",
+					"kind": "button",
+					"name": "Previous page",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "up",
+					"x": 94,
+					"y": 48,
+					"layer": 11,
+					"tooltip_title": "Previous page",
+					"tooltip": "Shows the previous products of this shelf.",
+					"action": "page",
+					"params": {
+						"dir": "-1"
+					},
+					"click_state": "up_pressed"
+				},
+				{
+					"id": "next_page",
+					"kind": "button",
+					"name": "Next page",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "down",
+					"x": 115,
+					"y": 48,
+					"layer": 11,
+					"tooltip_title": "Next page",
+					"tooltip": "Shows the next products of this shelf.",
+					"action": "page",
+					"params": {
+						"dir": "1"
+					},
+					"click_state": "down_pressed"
+				},
+				{
+					"id": "page",
+					"type": "/obj/abstract/mind_ui_element/vending_led_text",
+					"x": 103,
+					"y": 51,
+					"layer": 11.25,
+					"text": "{page_text}",
+					"text_width": 12,
+					"text_color": "#78ffc8",
+					"text_align": "center"
+				}
+			]
+		},
+		{
+			"id": "keypad",
+			"type": "/datum/mind_ui/vending_controls/keypad",
+			"x": 110,
+			"y": 110
+		},
+		{
+			"id": "wire_panel",
+			"type": "/datum/mind_ui/vending_controls/wire_panel",
+			"x": 148,
+			"y": 100
+		}
+	],
+	"preview_data": {
+		"category_state": "standard",
+		"category_name": "Standard",
+		"show_categories": 1,
+		"show_pages": 1,
+		"page_text": "1/2",
+		"has_coin_slot": 1,
+		"products": [
+			{
+				"index": 1,
+				"code": "01",
+				"name": "Breadfruit",
+				"amount": 5,
+				"price": "$10",
+				"selected": 1
+			},
+			{
+				"index": 2,
+				"code": "02",
+				"name": "Woodapple",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 3,
+				"code": "03",
+				"name": "Chickenshroom",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 4,
+				"code": "04",
+				"name": "Garlic",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 5,
+				"code": "05",
+				"name": "Aloe",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 6,
+				"code": "06",
+				"name": "Pitcher",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 7,
+				"code": "07",
+				"name": "Vaporsac",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 8,
+				"code": "08",
+				"name": "Mushroomman spores",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			}
+		]
+	}
+}

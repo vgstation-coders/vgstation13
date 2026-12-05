@@ -1,0 +1,347 @@
+{
+	"version": 1,
+	"id": "vending_circus",
+	"description": "The diegetic interface of the Circus of Values. A big top: a striped tent roof with a waving pennant, striped walls and chasing marquee bulbs. Its frame is 136x220 pixels, centred on the screen. See code/_onclick/mindUI/vending/vending_window.dm",
+	"anchor_x": "CENTER-2",
+	"anchor_y": "CENTER-3",
+	"layer_group": "B",
+	"single_instance": true,
+	"elements": [
+		{
+			"id": "shelf",
+			"icon": "icons/ui/vending/frame_circus.dmi",
+			"icon_state": "shelf_{category_state}",
+			"x": 12,
+			"y": 2,
+			"layer": 10,
+			"mouse_opacity": 0
+		},
+		{
+			"id": "frame",
+			"icon": "icons/ui/vending/frame_circus.dmi",
+			"icon_state": "frame",
+			"x": 12,
+			"y": 2,
+			"layer": 10.375
+		},
+		{
+			"id": "glass",
+			"icon": "icons/ui/vending/frame_circus.dmi",
+			"icon_state": "glass",
+			"x": 12,
+			"y": 2,
+			"layer": 10.5,
+			"mouse_opacity": 0
+		},
+		{
+			"id": "bin",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
+			"x": 48,
+			"y": 4,
+			"layer": 10.1875
+		},
+		{
+			"id": "display",
+			"type": "/obj/abstract/mind_ui_element/vending_display",
+			"x": 117,
+			"y": 146,
+			"layer": 11.25,
+			"text_color": "#ffdc5a"
+		},
+		{
+			"id": "coin_slot",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_coin_slot",
+			"x": 115,
+			"y": 88,
+			"layer": 11,
+			"show_if": "has_coin_slot"
+		},
+		{
+			"id": "card_reader",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_card_reader",
+			"x": 115,
+			"y": 64,
+			"layer": 11
+		},
+		{
+			"id": "hatch",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_hatch",
+			"x": 115,
+			"y": 8,
+			"layer": 11
+		},
+		{
+			"id": "category",
+			"type": "/obj/abstract/mind_ui_element/vending_led_text",
+			"x": 33,
+			"y": 40,
+			"layer": 11.25,
+			"text": "{category_name}",
+			"text_width": 64,
+			"text_color": "#ffdc5a",
+			"text_align": "center"
+		},
+		{
+			"id": "move",
+			"kind": "move",
+			"x": 114,
+			"y": 222
+		},
+		{
+			"id": "close",
+			"kind": "close",
+			"x": 132,
+			"y": 222
+		}
+	],
+	"children": [
+		{
+			"id": "products",
+			"x": 16,
+			"y": 129,
+			"repeat": "products",
+			"as": "product",
+			"columns": 4,
+			"step_x": 22,
+			"step_y": -36,
+			"max": 12,
+			"elements": [
+				{
+					"id": "product",
+					"type": "/obj/abstract/mind_ui_element/hoverable/vending_product",
+					"icon": "icons/ui/vending/holders_shelf.dmi",
+					"layer": 10.125
+				}
+			]
+		},
+		{
+			"id": "category_buttons",
+			"x": 12,
+			"y": 2,
+			"show_if": "show_categories",
+			"elements": [
+				{
+					"id": "previous_category",
+					"kind": "button",
+					"name": "Previous shelf",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "prev",
+					"x": 11,
+					"y": 36,
+					"layer": 11,
+					"tooltip_title": "Previous shelf",
+					"tooltip": "Looks at another shelf of products.",
+					"action": "category",
+					"params": {
+						"dir": "-1"
+					},
+					"click_state": "prev_pressed"
+				},
+				{
+					"id": "next_category",
+					"kind": "button",
+					"name": "Next shelf",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "next",
+					"x": 86,
+					"y": 36,
+					"layer": 11,
+					"tooltip_title": "Next shelf",
+					"tooltip": "Looks at another shelf of products.",
+					"action": "category",
+					"params": {
+						"dir": "1"
+					},
+					"click_state": "next_pressed"
+				}
+			]
+		},
+		{
+			"id": "page_buttons",
+			"x": 12,
+			"y": 2,
+			"show_if": "show_pages",
+			"elements": [
+				{
+					"id": "previous_page",
+					"kind": "button",
+					"name": "Previous page",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "up",
+					"x": 103,
+					"y": 48,
+					"layer": 11,
+					"tooltip_title": "Previous page",
+					"tooltip": "Shows the previous products of this shelf.",
+					"action": "page",
+					"params": {
+						"dir": "-1"
+					},
+					"click_state": "up_pressed"
+				},
+				{
+					"id": "next_page",
+					"kind": "button",
+					"name": "Next page",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "down",
+					"x": 124,
+					"y": 48,
+					"layer": 11,
+					"tooltip_title": "Next page",
+					"tooltip": "Shows the next products of this shelf.",
+					"action": "page",
+					"params": {
+						"dir": "1"
+					},
+					"click_state": "down_pressed"
+				},
+				{
+					"id": "page",
+					"type": "/obj/abstract/mind_ui_element/vending_led_text",
+					"x": 112,
+					"y": 51,
+					"layer": 11.25,
+					"text": "{page_text}",
+					"text_width": 12,
+					"text_color": "#ffdc5a",
+					"text_align": "center"
+				}
+			]
+		},
+		{
+			"id": "keypad",
+			"type": "/datum/mind_ui/vending_controls/keypad",
+			"x": 115,
+			"y": 103
+		},
+		{
+			"id": "wire_panel",
+			"type": "/datum/mind_ui/vending_controls/wire_panel",
+			"x": 152,
+			"y": 100
+		}
+	],
+	"preview_data": {
+		"category_state": "standard",
+		"category_name": "Standard",
+		"show_categories": 1,
+		"show_pages": 1,
+		"page_text": "1/2",
+		"has_coin_slot": 1,
+		"products": [
+			{
+				"index": 1,
+				"code": "01",
+				"name": "Balloon",
+				"amount": 5,
+				"price": "$10",
+				"selected": 1
+			},
+			{
+				"index": 2,
+				"code": "02",
+				"name": "Water balloon",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 3,
+				"code": "03",
+				"name": "Blink toy",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 4,
+				"code": "04",
+				"name": "Spinning toy",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 5,
+				"code": "05",
+				"name": "Toy bomb",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 6,
+				"code": "06",
+				"name": "Mini meteor",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 7,
+				"code": "07",
+				"name": "Snap pops",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 8,
+				"code": "08",
+				"name": "NT balloon",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 9,
+				"code": "09",
+				"name": "Toy sword",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 10,
+				"code": "10",
+				"name": "Toy katana",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 11,
+				"code": "11",
+				"name": "Foam blade",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 12,
+				"code": "12",
+				"name": "Capsule",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 13,
+				"code": "13",
+				"name": "Cards",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 14,
+				"code": "14",
+				"name": "Une cards",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			}
+		]
+	}
+}

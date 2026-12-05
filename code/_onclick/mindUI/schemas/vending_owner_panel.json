@@ -1,0 +1,194 @@
+{
+	"version": 1,
+	"id": "vending_owner_panel",
+	"description": "The owner panel the custom vending machines (is_custom_machine) show beside them while their owner has them in edit mode: the stock chute, the price and removal of the selected product, the machine's name, its slogans, and whether sold out products show. 128x200 pixels. Machine schemas include it with a /datum/mind_ui/vending_controls/owner_panel child. See code/_onclick/mindUI/vending/vending_window.dm",
+	"children": [
+		{
+			"id": "owner_panel",
+			"show_if": "edit_mode",
+			"elements": [
+				{
+					"id": "panel",
+					"icon": "icons/ui/vending/owner_panel.dmi",
+					"icon_state": "panel",
+					"layer": 10.375
+				},
+				{
+					"id": "name",
+					"type": "/obj/abstract/mind_ui_element/vending_led_text",
+					"x": 8,
+					"y": 157,
+					"layer": 11.25,
+					"text": "{name}",
+					"text_width": 112,
+					"text_color": "#62ff5a",
+					"text_align": "center"
+				},
+				{
+					"id": "rename",
+					"kind": "button",
+					"name": "Rename",
+					"icon": "icons/ui/vending/owner_buttons.dmi",
+					"icon_state": "rename",
+					"x": 90,
+					"y": 168,
+					"layer": 11,
+					"tooltip_title": "Rename",
+					"tooltip": "Gives the machine another name.",
+					"action": "rename",
+					"click_state": "rename_pressed"
+				},
+				{
+					"id": "selected",
+					"type": "/obj/abstract/mind_ui_element/vending_led_text",
+					"x": 8,
+					"y": 132,
+					"layer": 11.25,
+					"text": "{owner_selected}",
+					"text_width": 112,
+					"text_color": "#62ff5a",
+					"text_align": "center"
+				},
+				{
+					"id": "price",
+					"kind": "button",
+					"name": "Set price",
+					"icon": "icons/ui/vending/owner_buttons.dmi",
+					"icon_state": "{price_state}",
+					"x": 6,
+					"y": 114,
+					"layer": 11,
+					"tooltip_title": "Set price",
+					"tooltip": "{price_tip}",
+					"action": "set_price",
+					"click_state": "price_pressed"
+				},
+				{
+					"id": "remove",
+					"kind": "button",
+					"name": "Remove",
+					"icon": "icons/ui/vending/owner_buttons.dmi",
+					"icon_state": "{remove_state}",
+					"x": 38,
+					"y": 114,
+					"layer": 11,
+					"tooltip_title": "Remove",
+					"tooltip": "{remove_tip}",
+					"action": "remove_entry",
+					"click_state": "remove_pressed"
+				},
+				{
+					"id": "sold_out",
+					"kind": "button",
+					"name": "Sold out products",
+					"icon": "icons/ui/vending/owner_buttons.dmi",
+					"icon_state": "{sold_out_state}",
+					"x": 108,
+					"y": 115,
+					"layer": 11,
+					"tooltip_title": "Sold out products",
+					"tooltip": "{sold_out_tip}",
+					"action": "sold_out"
+				},
+				{
+					"id": "add_slogan",
+					"kind": "button",
+					"name": "Add a slogan",
+					"icon": "icons/ui/vending/owner_buttons.dmi",
+					"icon_state": "{add_state}",
+					"x": 90,
+					"y": 98,
+					"layer": 11,
+					"tooltip_title": "Add a slogan",
+					"tooltip": "{add_tip}",
+					"action": "add_slogan",
+					"click_state": "add_pressed"
+				},
+				{
+					"id": "stock",
+					"kind": "button",
+					"name": "Stock chute",
+					"icon": "icons/ui/vending/owner_buttons.dmi",
+					"icon_state": "chute",
+					"x": 88,
+					"y": 6,
+					"layer": 11,
+					"tooltip_title": "Stock chute",
+					"tooltip": "Put an item in here to sell it. To set its price, select it on the shelf and press PRICE.",
+					"item_action": "stock"
+				}
+			],
+			"children": [
+				{
+					"id": "slogans",
+					"x": 8,
+					"y": 85,
+					"repeat": "slogans",
+					"as": "slogan",
+					"step_y": -10,
+					"max": 5,
+					"elements": [
+						{
+							"id": "slogan_number",
+							"type": "/obj/abstract/mind_ui_element/vending_led_text",
+							"layer": 11.25,
+							"text": "{index}",
+							"text_width": 3,
+							"text_color": "#62ff5a"
+						},
+						{
+							"id": "slogan_text",
+							"type": "/obj/abstract/mind_ui_element/vending_led_text",
+							"x": 8,
+							"y": 0,
+							"layer": 11.25,
+							"text": "{slogan.led}",
+							"text_width": 91,
+							"text_color": "#62ff5a"
+						},
+						{
+							"id": "delete_slogan",
+							"kind": "button",
+							"name": "Delete slogan",
+							"icon": "icons/ui/vending/owner_buttons.dmi",
+							"icon_state": "delete",
+							"x": 103,
+							"y": -2,
+							"layer": 11,
+							"tooltip_title": "Delete this slogan",
+							"tooltip": "{slogan.text}",
+							"action": "delete_slogan",
+							"params": {
+								"slogan": "{index}"
+							},
+							"click_state": "delete_pressed"
+						}
+					]
+				}
+			]
+		}
+	],
+	"preview_data": {
+		"edit_mode": 1,
+		"name": "Sales",
+		"owner_selected": "01 DONK-POCKET",
+		"price_state": "price",
+		"price_tip": "Sets the price of Donk-pocket. It's $10.",
+		"remove_state": "remove_off",
+		"remove_tip": "Only sold out products can be removed.",
+		"sold_out_state": "toggle_on",
+		"sold_out_tip": "Sold out products show on the shelf. Click to hide them.",
+		"add_state": "add",
+		"add_tip": "Adds a slogan the machine says now and then, of 50 characters at most. It can have 5.",
+		"slogans": [
+			{
+				"text": "Best prices in space!",
+				"led": "BEST PRICES IN SPACE!"
+			},
+			{
+				"text": "Buy, sell, repeat.",
+				"led": "BUY, SELL, REPEAT."
+			}
+		]
+	}
+}

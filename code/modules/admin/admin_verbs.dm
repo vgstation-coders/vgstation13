@@ -192,6 +192,7 @@ var/list/admin_verbs_debug = list(
 	/client/proc/reset_style_sheet,
 	/client/proc/test_movable_UI,
 	/client/proc/test_snap_UI,
+	/client/proc/mind_control,
 	/client/proc/configFood,
 	///client/proc/configThermDiss,
 	/client/proc/configHat,

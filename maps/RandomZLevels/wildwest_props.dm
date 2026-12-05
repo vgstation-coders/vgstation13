@@ -65,6 +65,7 @@
 	)
 	vend_reply = "Scrip, scip, lovely scrip!"
 	icon_state = "mining"
+	mind_ui_schema = "vending_deepvein"
 	vouched = list(
 		/obj/item/weapon/pickaxe/drill = 10,
 		/obj/item/weapon/lazarus_injector = 10,

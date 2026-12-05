@@ -243,6 +243,15 @@
 
 	default_setting = TRUE
 
+// Use the diegetic interfaces of the vending machines (see code/_onclick/mindUI/vending/) instead of their HTML windows
+/datum/preference_setting/toggle/diegetic_vendors
+	name = "Diegetic vendors"
+	sql_name = "diegetic_vendors"
+	sql_table = "client"
+	enabled = TRUE
+
+	default_setting = TRUE
+
 /datum/preference_setting/toggle/stumble
 	name = "Stumble"
 	sql_name = "stumble"
