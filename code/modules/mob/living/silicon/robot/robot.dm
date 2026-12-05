@@ -1103,6 +1103,8 @@
 		unequip_sight()
 
 /mob/living/silicon/robot/proc/unequip_sight()
+	for(var/datum/visioneffect/V in huds.Copy())
+		remove_hud(V)
 	sensor_mode = 0
 	update_sight_hud()
 
