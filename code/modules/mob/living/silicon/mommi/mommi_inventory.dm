@@ -24,7 +24,8 @@
 	if(tool_state)
 		var/obj/item/TS = tool_state
 		if(!is_in_modules(tool_state))
-			drop_item(TS)
+			if(!drop_item(TS, failmsg = TRUE))
+				return FALSE
 		else
 			TS.forceMove(module)
 		contents -= tool_state
@@ -74,6 +75,13 @@
 	return null
 
 /mob/living/silicon/robot/mommi/drop_item(var/obj/item/to_drop, var/atom/target, force_drop = FALSE, dontsay = null, failmsg)
+	if(failmsg == TRUE)
+		failmsg = to_drop ? "<span class='warning'>You can't let go of \the [to_drop]!</span>" : null
+	if(!candrop)
+		if(failmsg)
+			to_chat(src, failmsg)
+		return FALSE
+
 	if(!target)
 		target = loc
 	if(!istype(to_drop))
@@ -81,6 +89,10 @@
 	if(to_drop)
 		if(is_in_modules(to_drop))
 			to_chat(src, "<span class='warning'>This item cannot be dropped.</span>")
+			return FALSE
+		if(to_drop.cant_drop > 0 && !force_drop)
+			if(failmsg)
+				to_chat(src, failmsg)
 			return FALSE
 
 		remove_from_mob(to_drop) //clean out any refs
@@ -102,12 +114,14 @@
 
 	if((module_active in src.contents) && !(module_active in src.module.modules) && (module_active != src.module.emag) && candrop)
 		TS = tool_state
-		drop_item(TS)
+		if(!drop_item(TS, failmsg = TRUE))
+			return
 	if(tool_state == module_active)
 		//var/obj/item/found = locate(tool_state) in src.module.modules
 		TS = tool_state
 		if(!is_in_modules(TS))
-			drop_item()
+			if(!drop_item(TS, failmsg = TRUE))
+				return
 		if (client)
 			client.screen -= tool_state
 		contents -= tool_state
@@ -128,13 +142,14 @@
 // Unequips an object from the MoMMI's head
 /mob/living/silicon/robot/mommi/proc/unequip_head()
 	if(head_state) // If there is a hat on the MoMMI's head
-		drop_item(head_state)
+		drop_item(head_state, force_drop = TRUE, failmsg = TRUE)
 
 /mob/living/silicon/robot/mommi/proc/unequip_tool()
 	if(tool_state)
 		var/obj/item/TS=tool_state
 		if(!is_in_modules(TS))
-			drop_item()
+			if(!drop_item(TS, force_drop = TRUE, failmsg = TRUE))
+				return
 		if(client)
 			client.screen -= tool_state
 		contents -= tool_state
@@ -199,7 +214,8 @@
 			to_chat(src, "<span class='warning'>You cannot equip a module to your head.</span>")
 			return FALSE
 		// Remove the item in the MoMMI's claw
-		drop_item(W,src)
+		if(!drop_item(W, src, force_drop = TRUE, failmsg = TRUE))
+			return FALSE
 
 	// For each equipment slot that the MoMMI can equip to
 	switch(slot)

@@ -134,8 +134,7 @@ They can only use one tool at a time, they can't choose modules, and they have 1
 			to_chat(user, "Close the panel first.")
 		else if(get_cell())
 			to_chat(user, "There is a power cell already installed.")
-		else
-			user.drop_item(W, src)
+		else if(user.drop_item(W, src, force_drop = TRUE, failmsg = TRUE))
 			add_cell(W,user)
 			to_chat(user, "You insert the power cell.")
 		updateicon()
@@ -214,17 +213,19 @@ They can only use one tool at a time, they can't choose modules, and they have 1
 					var/obj/item/found = locate(tool_state) in module.modules
 					if(!found)
 						var/obj/item/TS = tool_state
-						drop_item(TS)
-						if(TS && TS.loc)
+						if(TS && drop_item(TS))
 							visible_message("<span class='warning'><B>[src]'s robotic arm loses grip on what it was holding</span>")
 					return
 				if(randn <= 50)//MoMMI's robot arm is stronger than a human's, but not by much
 					var/obj/item/found = locate(tool_state) in module.modules
 					if(!found)
 						var/obj/item/TS = tool_state
-						drop_item(TS)
-						playsound(loc, 'sound/weapons/thudswoosh.ogg', 50, 1, -1)
-						visible_message("<span class='danger'>[user] has disarmed [src]!</span>")
+						if(TS && drop_item(TS))
+							playsound(loc, 'sound/weapons/thudswoosh.ogg', 50, 1, -1)
+							visible_message("<span class='danger'>[user] has disarmed [src]!</span>")
+						else
+							playsound(loc, 'sound/weapons/punchmiss.ogg', 25, 1, -1)
+							visible_message("<span class='danger'>[user] attempted to disarm [src]!</span>")
 					else
 						playsound(loc, 'sound/weapons/punchmiss.ogg', 25, 1, -1)
 						visible_message("<span class='danger'>[user] attempted to disarm [src]!</span>")
