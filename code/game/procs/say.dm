@@ -102,7 +102,7 @@ var/global/lastDecTalkUse = 0
 	//return "[speech.speaker.GetVoice()][speech.speaker.get_alt_name()]"
 	return "[speech.name][speech.render_as_name()]"
 
-/atom/movable/proc/render_speech(var/datum/speech/speech)
+/atom/movable/proc/render_speech(var/datum/speech/speech, var/prepared = FALSE)
 	say_testing(src, "render_speech() - Freq: [speech.frequency], radio=\ref[speech.radio]")
 	var/freqpart = ""
 	var/colorpart
@@ -110,21 +110,24 @@ var/global/lastDecTalkUse = 0
 		freqpart = " \[[get_radio_name(speech.frequency)]\]"
 		speech.wrapper_classes.Add(get_radio_span(speech.frequency))
 		colorpart = get_radio_color(speech.frequency)
-	var/pooled=0
+	var/pooled = FALSE
 	var/datum/speech/filtered_speech
-	if(speech.language)
+	if(prepared)
+		filtered_speech = speech
+	else if(speech.language)
 		filtered_speech = speech.language.filter_speech(speech.clone())
 	else
 		filtered_speech = speech
 
-	var/atom/movable/source = speech.speaker.GetSource()
-	say_testing(speech.speaker, "Checking if [src]([type]) understands [source]([source.type])")
-	if(!say_understands(source, speech.language))
-		say_testing(speech.speaker," We don't understand this fuck, adding stars().")
-		filtered_speech=filtered_speech.scramble()
-		pooled=1
-	else
-		say_testing(speech.speaker," We <i>do</i> understand this gentle\[wo\]man.")
+	if(!prepared)
+		var/atom/movable/source = speech.speaker.GetSource()
+		say_testing(speech.speaker, "Checking if [src]([type]) understands [source]([source.type])")
+		if(!say_understands(source, speech.language))
+			say_testing(speech.speaker," We don't understand this fuck, adding stars().")
+			filtered_speech=filtered_speech.scramble()
+			pooled = TRUE
+		else
+			say_testing(speech.speaker," We <i>do</i> understand this gentle\[wo\]man.")
 
 #ifdef SAY_DEBUG
 	var/enc_wrapclass=jointext(filtered_speech.wrapper_classes, ", ")
