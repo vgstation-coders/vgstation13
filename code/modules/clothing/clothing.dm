@@ -1042,6 +1042,9 @@ var/global/maxStackDepth = 10
 
 /obj/item/clothing/equipped(var/mob/user, var/slot, hand_index = 0)
 	..()
+	if(!isnull(slot)) //Held items also call equipped(), but their accessories are not being worn.
+		for(var/obj/item/clothing/accessory/A in accessories.Copy())
+			A.on_equipped(user)
 	if (hood && (force_hood || auto_hood) && !hand_index)
 		if (auto_hood && (user.get_item_by_slot(slot_head) && user.get_item_by_slot(slot_head) != hood))
 			return//we want to still be able to equip the suit even if the hood is blocked
@@ -1049,6 +1052,8 @@ var/global/maxStackDepth = 10
 
 /obj/item/clothing/unequipped(var/mob/living/carbon/human/user)
 	..()
+	for(var/obj/item/clothing/accessory/A in accessories.Copy())
+		A.on_unequipped(user)
 	if(hood && istype(user) && user.get_item_by_slot(slot_head) == hood)
 		hooddown(user)
 
