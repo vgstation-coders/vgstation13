@@ -1,4 +1,19 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aaa" = (
+/obj/structure/disposalpipe/segment{
+	dir = 4
+	},
+/obj/structure/grille,
+/turf/simulated/floor/plating/airless,
+/area)
+"aab" = (
+/obj/docking_port/destination/syndicate/west_shield,
+/turf/space,
+/area)
+"aac" = (
+/obj/docking_port/destination/vox/west_shield_station,
+/turf/space,
+/area)
 "aas" = (
 /obj/structure/window{
 	dir = 4
@@ -37,6 +52,14 @@
 	dir = 8;
 	name = "_West APC";
 	pixel_x = -25
+	},
+/obj/structure/sign/directions/security{
+	pixel_y = -12;
+	pixel_x = -32
+	},
+/obj/structure/sign/directions/trader{
+	pixel_x = -32;
+	pixel_y = 10
 	},
 /turf/simulated/floor,
 /area/hallway/primary/port)
@@ -7804,6 +7827,11 @@
 	name = "Firelock North"
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/structure/sign/directions/carg{
+	pixel_x = 32;
+	dir = 1;
+	pixel_y = 11
+	},
 /turf/simulated/floor{
 	dir = 4;
 	icon_state = "escape"
@@ -16157,6 +16185,19 @@
 	name = "Firelock South"
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/structure/sign/directions/carg{
+	pixel_x = 32;
+	dir = 1
+	},
+/obj/structure/sign/directions/security{
+	pixel_x = 32;
+	pixel_y = 6;
+	dir = 1
+	},
+/obj/structure/sign/directions/trader{
+	pixel_y = -6;
+	pixel_x = 32
+	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
 "cdm" = (
@@ -22869,6 +22910,10 @@
 	name = "Firelock South"
 	},
 /obj/structure/disposalpipe/segment,
+/obj/structure/sign/directions/trader{
+	pixel_y = -12;
+	pixel_x = -32
+	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
 "cTN" = (
@@ -28404,6 +28449,10 @@
 	dir = 1;
 	name = "Fore Primary West"
 	},
+/obj/structure/sign/directions/evac{
+	dir = 4;
+	pixel_y = -37
+	},
 /turf/simulated/floor,
 /area/hallway/primary/fore)
 "dCb" = (
@@ -31454,6 +31503,26 @@
 /area/station/garage{
 	name = "\improper Pool"
 	})
+"dSH" = (
+/obj/structure/disposalpipe/segment{
+	desc = "An underfloor disposal pipe. Directly connected to cargo for station exports.";
+	name = "export disposal pipe";
+	color = "#4287f5"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/door/firedoor/border_only{
+	name = "Firelock South"
+	},
+/obj/structure/sign/directions/evac{
+	pixel_x = 32;
+	pixel_y = -12
+	},
+/obj/structure/sign/directions/chap{
+	pixel_x = 32;
+	pixel_y = 14
+	},
+/turf/simulated/floor,
+/area/hallway/primary/central)
 "dSI" = (
 /obj/machinery/light{
 	dir = 4
@@ -40574,6 +40643,10 @@
 	color = "#4287f5"
 	},
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/obj/structure/sign/directions/evac{
+	pixel_y = -13;
+	pixel_x = -32
+	},
 /turf/simulated/floor,
 /area/hallway/primary/port)
 "fbF" = (
@@ -49087,6 +49160,20 @@
 /obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden{
 	dir = 8
 	},
+/obj/structure/sign/directions/carg{
+	pixel_x = -32;
+	dir = 1
+	},
+/obj/structure/sign/directions/security{
+	pixel_x = -32;
+	pixel_y = 6;
+	dir = 1
+	},
+/obj/structure/sign/directions/evac{
+	pixel_x = -32;
+	pixel_y = -6;
+	dir = 4
+	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
 "gfv" = (
@@ -49669,6 +49756,17 @@
 /obj/machinery/camera{
 	dir = 4;
 	name = "Port Primary South"
+	},
+/obj/structure/sign/directions/engineering{
+	pixel_x = -32
+	},
+/obj/structure/sign/directions/medical{
+	pixel_x = -32;
+	pixel_y = -6
+	},
+/obj/structure/sign/directions/science{
+	pixel_x = -32;
+	pixel_y = 7
 	},
 /turf/simulated/floor,
 /area/hallway/primary/port)
@@ -58675,6 +58773,16 @@
 	name = "Firelock South"
 	},
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/obj/structure/sign/directions/medical{
+	pixel_y = -9;
+	dir = 1;
+	pixel_x = -32
+	},
+/obj/structure/sign/directions/science{
+	dir = 1;
+	pixel_x = -32;
+	pixel_y = -14
+	},
 /turf/simulated/floor{
 	dir = 8;
 	icon_state = "blue"
@@ -72952,6 +73060,10 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 4
 	},
+/obj/structure/sign/directions/engineering{
+	dir = 8;
+	pixel_y = -35
+	},
 /turf/simulated/floor{
 	icon_state = "blue"
 	},
@@ -78598,6 +78710,23 @@
 	icon_state = "freezerfloor"
 	},
 /area/crew_quarters/toilet)
+"kcl" = (
+/obj/structure/disposalpipe/segment{
+	desc = "Anti Sneaks, Perpetrators and Rogue Engineers pipe. Or Anti SPARE for short.";
+	name = "anti spare-rush pipe";
+	dir = 2;
+	color = "#EFBF04"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/obj/structure/sign/directions/trader{
+	pixel_x = -32
+	},
+/obj/structure/sign/directions/evac{
+	pixel_x = -32;
+	pixel_y = -6
+	},
+/turf/simulated/floor,
+/area/hallway/primary/central)
 "kco" = (
 /obj/structure/cable/yellow{
 	icon_state = "1-2"
@@ -83273,6 +83402,14 @@
 /obj/machinery/power/apc{
 	dir = 4;
 	pixel_x = 24
+	},
+/obj/structure/sign/directions/trader{
+	pixel_y = 11;
+	pixel_x = 32
+	},
+/obj/structure/sign/directions/evac{
+	pixel_x = 32;
+	pixel_y = -10
 	},
 /turf/simulated/floor{
 	dir = 4;
@@ -88311,6 +88448,19 @@
 	d2 = 8;
 	icon_state = "2-8"
 	},
+/obj/structure/sign/directions/medical{
+	pixel_x = -32;
+	dir = 4
+	},
+/obj/structure/sign/directions/science{
+	dir = 4;
+	pixel_x = -32;
+	pixel_y = -5
+	},
+/obj/structure/sign/directions/engineering{
+	pixel_x = -32;
+	pixel_y = 6
+	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
 "lmo" = (
@@ -89396,6 +89546,21 @@
 	icon_state = "metal8"
 	},
 /area/vox_trading_post/dorms)
+"lsY" = (
+/obj/structure/disposalpipe/segment{
+	desc = "An underfloor disposal pipe. Directly connected to cargo for station exports.";
+	name = "export disposal pipe";
+	dir = 8;
+	color = "#4287f5"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
+/obj/structure/sign/pods{
+	pixel_y = 32
+	},
+/turf/simulated/floor,
+/area/hallway/primary/starboard)
 "lsZ" = (
 /turf/simulated/wall/r_wall,
 /area/prison/medical)
@@ -103416,6 +103581,10 @@
 	dir = 8;
 	color = "#EFBF04"
 	},
+/obj/structure/sign/directions/podbay{
+	dir = 8;
+	pixel_y = 32
+	},
 /turf/simulated/floor,
 /area/hallway/primary/fore)
 "ngd" = (
@@ -106832,6 +107001,19 @@
 	name = "corpse pipe";
 	color = "#000000";
 	desc = "An underfloor disposal pipe. This one seems specifically placed to send corpses somewhere. Gross."
+	},
+/obj/structure/sign/directions/engineering{
+	pixel_x = 32
+	},
+/obj/structure/sign/directions/medical{
+	pixel_x = 32;
+	pixel_y = 6;
+	dir = 1
+	},
+/obj/structure/sign/directions/science{
+	pixel_x = 32;
+	pixel_y = -5;
+	dir = 1
 	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
@@ -114943,6 +115125,14 @@
 	dir = 8;
 	icon_state = "pipe-c"
 	},
+/obj/structure/sign/directions/trader{
+	dir = 4;
+	pixel_y = -34
+	},
+/obj/structure/sign/directions/chap{
+	pixel_y = -40;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "blue"
 	},
@@ -116222,6 +116412,20 @@
 	icon_state = "carpetside"
 	},
 /area/centcom/control)
+"oPQ" = (
+/obj/structure/disposalpipe/segment{
+	name = "corpse pipe";
+	color = "#000000";
+	desc = "An underfloor disposal pipe. This one seems specifically placed to send corpses somewhere. Gross."
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/structure/sign/directions/evac{
+	pixel_x = 32
+	},
+/turf/simulated/floor,
+/area/hallway/primary/aft{
+	name = "\improper Aft Starboard Primary Hallway"
+	})
 "oPR" = (
 /obj/structure/cable/white{
 	d1 = 4;
@@ -119516,6 +119720,25 @@
 	},
 /turf/simulated/floor,
 /area/hallway/primary/fore)
+"pkZ" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
+/obj/machinery/light,
+/obj/structure/sign/directions/engineering{
+	dir = 4;
+	pixel_y = -32
+	},
+/obj/structure/sign/directions/science{
+	pixel_y = -25;
+	dir = 4
+	},
+/obj/structure/sign/directions/medical{
+	dir = 4;
+	pixel_y = -38
+	},
+/turf/simulated/floor,
+/area/hallway/primary/fore)
 "plb" = (
 /obj/structure/grille,
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
@@ -119732,6 +119955,10 @@
 	},
 /obj/machinery/door/firedoor/border_only{
 	name = "Firelock South"
+	},
+/obj/structure/sign/directions/chap{
+	pixel_x = 32;
+	pixel_y = -12
 	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
@@ -121781,6 +122008,17 @@
 	},
 /obj/structure/disposalpipe/segment{
 	dir = 4
+	},
+/obj/structure/sign/directions/medical{
+	pixel_y = 32;
+	dir = 4
+	},
+/obj/structure/sign/directions/science{
+	pixel_y = 27;
+	dir = 4
+	},
+/obj/structure/sign/directions/evac{
+	pixel_y = 38
 	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
@@ -127749,11 +127987,27 @@
 /area/hallway/primary/port)
 "qmK" = (
 /obj/structure/disposalpipe/segment{
-	dir = 4
+	desc = "Anti Sneaks, Perpetrators and Rogue Engineers pipe. Or Anti SPARE for short.";
+	name = "anti spare-rush pipe";
+	dir = 2;
+	color = "#EFBF04"
 	},
-/obj/structure/grille,
-/turf/simulated/floor/plating/airless,
-/area)
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/obj/structure/sign/directions/engineering{
+	pixel_x = -32
+	},
+/obj/structure/sign/directions/medical{
+	pixel_x = -32;
+	pixel_y = 6;
+	dir = 1
+	},
+/obj/structure/sign/directions/science{
+	dir = 1;
+	pixel_x = -32;
+	pixel_y = -5
+	},
+/turf/simulated/floor,
+/area/hallway/primary/central)
 "qmO" = (
 /obj/machinery/door/airlock/maintenance{
 	name = "Firefighting equipment";
@@ -131275,6 +131529,16 @@
 	name = "Central Primary North West";
 	pixel_x = 23
 	},
+/obj/structure/sign/directions/engineering{
+	pixel_y = 32
+	},
+/obj/structure/sign/directions/carg{
+	pixel_y = 26;
+	dir = 8
+	},
+/obj/structure/sign/directions/trader{
+	pixel_y = 38
+	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
 "qHP" = (
@@ -133465,6 +133729,9 @@
 	},
 /obj/machinery/light{
 	dir = 4
+	},
+/obj/structure/sign/directions/evac{
+	pixel_x = 32
 	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
@@ -146440,6 +146707,20 @@
 	dir = 1;
 	name = "Firelock North"
 	},
+/obj/structure/sign/directions/engineering{
+	pixel_x = -32;
+	dir = 1
+	},
+/obj/structure/sign/directions/medical{
+	pixel_x = -32;
+	pixel_y = -6;
+	dir = 1
+	},
+/obj/structure/sign/directions/science{
+	dir = 1;
+	pixel_y = 7;
+	pixel_x = -32
+	},
 /turf/simulated/floor,
 /area/hallway/primary/aft{
 	name = "\improper Aft Starboard Primary Hallway"
@@ -146917,6 +147198,10 @@
 	},
 /obj/structure/disposalpipe/segment{
 	dir = 4
+	},
+/obj/structure/sign/directions/trader{
+	pixel_y = 11;
+	pixel_x = 32
 	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
@@ -155901,6 +156186,24 @@
 	icon_state = "redbluefull"
 	},
 /area/tdome/tdomeobserve)
+"tOZ" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/structure/disposalpipe/segment{
+	desc = "Anti Sneaks, Perpetrators and Rogue Engineers pipe. Or Anti SPARE for short.";
+	name = "anti spare-rush pipe";
+	dir = 2;
+	color = "#EFBF04"
+	},
+/obj/structure/sign/directions/trader{
+	pixel_x = 32;
+	pixel_y = 10
+	},
+/obj/structure/sign/directions/evac{
+	pixel_y = 4;
+	pixel_x = 32
+	},
+/turf/simulated/floor,
+/area/hallway/primary/port)
 "tPg" = (
 /obj/structure/grille,
 /obj/structure/window/reinforced{
@@ -156801,6 +157104,13 @@
 	},
 /obj/machinery/camera{
 	name = "Central Primary North East"
+	},
+/obj/structure/sign/directions/engineering{
+	pixel_y = 32
+	},
+/obj/structure/sign/directions/science{
+	dir = 4;
+	pixel_y = 27
 	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
@@ -170367,6 +170677,28 @@
 	icon_state = "dark"
 	},
 /area/security/interrogation)
+"vFS" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/structure/disposalpipe/segment{
+	name = "corpse pipe";
+	color = "#000000";
+	desc = "An underfloor disposal pipe. This one seems specifically placed to send corpses somewhere. Gross."
+	},
+/obj/structure/sign/directions/carg{
+	pixel_x = 32;
+	dir = 1
+	},
+/obj/structure/sign/directions/security{
+	pixel_x = 32;
+	pixel_y = 6;
+	dir = 1
+	},
+/obj/structure/sign/directions/trader{
+	pixel_y = -6;
+	pixel_x = 32
+	},
+/turf/simulated/floor,
+/area/hallway/primary/central)
 "vFW" = (
 /obj/machinery/suit_storage_unit/elite,
 /obj/effect/decal/warning_stripes{
@@ -174858,6 +175190,18 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 5
 	},
+/obj/structure/sign/directions/carg{
+	dir = 4;
+	pixel_y = -32
+	},
+/obj/structure/sign/directions/security{
+	dir = 4;
+	pixel_y = -26
+	},
+/obj/structure/sign/directions/trader{
+	dir = 4;
+	pixel_y = -38
+	},
 /turf/simulated/floor,
 /area/hallway/primary/fore)
 "wfR" = (
@@ -175184,6 +175528,10 @@
 /area/science/showroom{
 	name = "\improper Gift Shop"
 	})
+"whx" = (
+/obj/structure/sign/directions/chap,
+/turf/simulated/floor/plating,
+/area/maintenance/port)
 "whF" = (
 /obj/structure/cable/yellow{
 	d1 = 1;
@@ -176142,6 +176490,15 @@
 /obj/machinery/door/firedoor/border_only{
 	dir = 1;
 	name = "Firelock North"
+	},
+/obj/structure/sign/directions/carg{
+	pixel_x = -32;
+	dir = 1
+	},
+/obj/structure/sign/directions/security{
+	pixel_x = -32;
+	pixel_y = 6;
+	dir = 1
 	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
@@ -179401,6 +179758,10 @@
 /obj/machinery/alarm{
 	pixel_y = 23
 	},
+/obj/structure/sign/directions/carg{
+	pixel_y = 38;
+	dir = 8
+	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
 "wIf" = (
@@ -181586,6 +181947,14 @@
 	dir = 8;
 	pixel_x = -26
 	},
+/obj/structure/sign/directions/carg{
+	pixel_x = -32;
+	pixel_y = 13
+	},
+/obj/structure/sign/directions/security{
+	pixel_y = -12;
+	pixel_x = -32
+	},
 /turf/simulated/floor,
 /area/hallway/primary/port)
 "wWR" = (
@@ -181654,6 +182023,16 @@
 	general_area_name = "Off-Station";
 	icon_state = "engine"
 	})
+"wXg" = (
+/obj/machinery/door/firedoor/border_only{
+	name = "Firelock South"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/obj/structure/sign/directions/chap{
+	pixel_x = -32
+	},
+/turf/simulated/floor,
+/area/hallway/primary/central)
 "wXh" = (
 /obj/machinery/telecomms/relay/preset/ruskie,
 /turf/simulated/floor{
@@ -183537,6 +183916,27 @@
 	icon_state = "whitepurplecorner"
 	},
 /area/science/hallway)
+"xhW" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
+/obj/structure/disposalpipe/segment{
+	dir = 4
+	},
+/obj/structure/sign/directions/engineering{
+	dir = 8;
+	pixel_y = -32
+	},
+/obj/structure/sign/directions/carg{
+	pixel_y = -26;
+	dir = 8
+	},
+/obj/structure/sign/directions/security{
+	pixel_y = -38;
+	dir = 8
+	},
+/turf/simulated/floor,
+/area/hallway/primary/starboard)
 "xie" = (
 /turf/simulated/floor{
 	dir = 8;
@@ -184369,6 +184769,23 @@
 	general_area_name = "Birdorovich's Bunker";
 	jammed = 1
 	})
+"xoi" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
+/obj/structure/disposalpipe/segment{
+	dir = 4
+	},
+/obj/structure/sign/directions/trader{
+	dir = 8;
+	pixel_y = -32
+	},
+/obj/structure/sign/directions/evac{
+	dir = 8;
+	pixel_y = -26
+	},
+/turf/simulated/floor,
+/area/hallway/primary/starboard)
 "xoj" = (
 /obj/structure/sign/securearea{
 	desc = "A warning sign which reads 'HIGH VOLTAGE'";
@@ -186779,6 +187196,17 @@
 	name = "Firelock North"
 	},
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/obj/structure/sign/directions/engineering{
+	pixel_x = -32
+	},
+/obj/structure/sign/directions/medical{
+	pixel_x = -32;
+	pixel_y = -6
+	},
+/obj/structure/sign/directions/science{
+	pixel_x = -32;
+	pixel_y = 7
+	},
 /turf/simulated/floor,
 /area/hallway/primary/port)
 "xET" = (
@@ -191515,6 +191943,10 @@
 	dir = 8;
 	color = "#EFBF04"
 	},
+/obj/structure/sign/directions/podbay{
+	dir = 1;
+	pixel_y = 32
+	},
 /turf/simulated/floor,
 /area/hallway/primary/port)
 "yjC" = (
@@ -192012,21 +192444,6 @@
 	icon_state = "red"
 	},
 /area/security/main)
-"aaa" = (
-/obj/structure/disposalpipe/segment{
-	dir = 4
-	},
-/obj/structure/grille,
-/turf/simulated/floor/plating/airless,
-/area)
-"aab" = (
-/obj/docking_port/destination/syndicate/west_shield,
-/turf/space,
-/area)
-"aac" = (
-/obj/docking_port/destination/vox/west_shield_station,
-/turf/space,
-/area)
 
 (1,1,1) = {"
 kBG
@@ -260008,7 +260425,7 @@ eoq
 nGS
 nGS
 eoq
-qmK
+aaa
 obg
 bbd
 bbd
@@ -283566,7 +283983,7 @@ gio
 lgl
 dDr
 fIW
-jsv
+pkZ
 wPs
 tJR
 vJk
@@ -298664,7 +299081,7 @@ wBy
 lCf
 lCf
 lCf
-lCf
+whx
 lCf
 lCf
 lCf
@@ -299697,8 +300114,8 @@ lCf
 lCf
 ktA
 qnu
-kzC
-kzC
+kcl
+qmK
 wnh
 xQd
 wWY
@@ -301640,7 +302057,7 @@ nQj
 vtx
 rpq
 hEX
-pOP
+tOZ
 elH
 rTL
 fXo
@@ -315735,7 +316152,7 @@ szH
 wId
 cHz
 bLu
-qFl
+dSH
 mZY
 sFC
 sFC
@@ -319799,7 +320216,7 @@ gNQ
 tuk
 tuk
 gNQ
-pxs
+wXg
 jzy
 btK
 plW
@@ -320784,7 +321201,7 @@ keu
 hqR
 ljH
 nEv
-jqJ
+vFS
 qVw
 bWq
 xIs
@@ -320808,7 +321225,7 @@ ifC
 ntu
 emY
 cdf
-clx
+oPQ
 rgG
 wMS
 uek
@@ -324761,7 +325178,7 @@ aQN
 aQN
 aQN
 aQN
-twe
+lsY
 hFJ
 pAh
 pji
@@ -334301,7 +334718,7 @@ bQO
 hbY
 eAT
 hFJ
-dXX
+xhW
 grl
 grl
 grl
@@ -334803,7 +335220,7 @@ dzR
 dlq
 jCN
 hFJ
-dXX
+xoi
 vas
 gYj
 cLb
