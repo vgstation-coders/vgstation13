@@ -555,6 +555,7 @@
 #include "code\datums\outfit\captain.dm"
 #include "code\datums\outfit\cargo.dm"
 #include "code\datums\outfit\civilian.dm"
+#include "code\datums\outfit\maid.dm"
 #include "code\datums\outfit\engineering.dm"
 #include "code\datums\outfit\medical.dm"
 #include "code\datums\outfit\outfit.dm"

@@ -476,6 +476,43 @@ var/global/list/emag_cloneable_species = list()
 	H.confused = max(H.confused, 1)
 	return TRUE
 
+//Spawn-side novelty: a felinid who is also a maid. Not roundstart, not a disease outcome;
+//the disease still turns people into a plain Felinid.
+/datum/species/human/felinid/maid
+	name = "Maid Catgirl"
+
+/datum/species/human/felinid/maid/handle_post_spawn(var/mob/living/carbon/human/H)
+	if(myhuman != H)
+		return
+	//Anime fur: pastel hair, which the anatomy ears and tail tint from automatically.
+	var/list/palette = list(
+		list(255, 183, 197), //pink
+		list(160, 200, 240), //blue
+		list(200, 168, 240), //lavender
+		list(168, 232, 192), //mint
+		list(255, 216, 176), //peach
+		list(216, 216, 224), //silver
+	)
+	var/list/anime_color = pick(palette)
+	H.my_appearance.r_hair = anime_color[1]
+	H.my_appearance.g_hair = anime_color[2]
+	H.my_appearance.b_hair = anime_color[3]
+	var/list/female_styles = list()
+	for(var/style_name in valid_sprite_accessories(hair_styles_list, FEMALE, name, HAIRSTYLE_CANTRIP))
+		var/datum/sprite_accessory/hair/candidate = hair_styles_list[style_name]
+		if(candidate && candidate.gender == FEMALE)
+			female_styles += style_name
+	H.my_appearance.h_style = female_styles.len ? pick(female_styles) : random_hair_style(FEMALE, name)
+	final_equip(H)
+	H.regenerate_icons()
+
+/datum/species/human/felinid/maid/final_equip(var/mob/living/carbon/human/H)
+	//set_species calls handle_post_spawn, which delegates here; job outfits call this directly.
+	if(H.w_uniform && istype(H.w_uniform, /obj/item/clothing/under/maid))
+		return
+	var/datum/outfit/maid/O = new /datum/outfit/maid
+	O.equip_items(O.items_to_spawn["Default"], H, "Default")
+
 /datum/species/manifested
 	name = "Manifested"
 	icobase = 'icons/mob/human_races/r_manifested.dmi'
