@@ -8,6 +8,7 @@
 	equip_cooldown = 10
 	energy_drain = 0
 	range = MELEE
+	active = FALSE
 	var/obj/machinery/power/rad_collector/mech/collector
 
 /obj/item/mecha_parts/mecha_equipment/tool/collector/New()

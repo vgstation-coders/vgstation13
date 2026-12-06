@@ -145,8 +145,9 @@
 		EG.set_active(FALSE)
 		return 0
 	if(prob(EG.reliability))
-		EG.critfail()
+		EG.set_active(FALSE) //before critfail(), which can qdel the generator
 		stop()
+		EG.critfail()
 		return 0
 	var/cur_charge = EG.chassis.get_charge()
 	if(isnull(cur_charge))

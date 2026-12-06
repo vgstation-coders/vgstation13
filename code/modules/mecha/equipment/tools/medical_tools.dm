@@ -516,7 +516,7 @@
 
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/proc/add_known_reagent(r_id,r_name)
 	set_ready_state(0)
-	start_cooldown()
+	do_after_cooldown() //paces the analysis: one equip_cooldown per reagent
 	if(!(r_id in known_reagents))
 		known_reagents += r_id
 		known_reagents[r_id] = r_name

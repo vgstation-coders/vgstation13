@@ -1,5 +1,9 @@
 // Mecha equipment: teleporter and wormhole generator (split out of tools.dm).
 
+// Deciseconds a wormhole stays open on top of the generator's cooldown.
+#define WORMHOLE_LIFETIME_MIN 150
+#define WORMHOLE_LIFETIME_MAX 300
+
 /obj/item/mecha_parts/mecha_equipment/teleporter
 	name = "\improper Exosuit-Mounted Teleporter"
 	desc = "An exosuit module that allows exosuits to teleport to any position in view."
@@ -66,6 +70,11 @@
 	P.icon_state = "anom"
 	P.name = "wormhole"
 	start_cooldown()
+	var/lifetime = get_wormhole_lifetime()
 	src = null
-	spawn(rand(150,300))
+	spawn(lifetime)
 		qdel(P)
+
+//The portal's delete timer used to start after the equip_cooldown sleep, so the cooldown counts towards its lifetime.
+/obj/item/mecha_parts/mecha_equipment/wormhole_generator/proc/get_wormhole_lifetime()
+	return equip_cooldown + rand(WORMHOLE_LIFETIME_MIN, WORMHOLE_LIFETIME_MAX)
