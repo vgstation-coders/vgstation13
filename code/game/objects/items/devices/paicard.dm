@@ -103,7 +103,8 @@
 		attack_self(usr)
 	if(href_list["wires"])
 		var/t1 = text2num(href_list["wires"])
-		if(pai.radio)
+		// Only the wires the menu above offers.
+		if(pai?.radio && (t1 == WIRE_RECEIVE || t1 == WIRE_TRANSMIT))
 			pai.radio.wires.CutWireIndex(t1)
 		attack_self(usr)
 	if(href_list["setlaws"])
