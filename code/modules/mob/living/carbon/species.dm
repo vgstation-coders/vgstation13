@@ -124,6 +124,8 @@ var/global/list/emag_cloneable_species = list()
 	var/sound_sensitivity = 1.0
 	///Corgis/dogs growl and bark at members of this species.
 	var/hated_by_dogs = FALSE
+	///Sound files used for this species' scream emote. null = the existing human behaviour.
+	var/list/scream_file
 
 	var/uniform_icons       = 'icons/mob/uniform.dmi'
 	var/fat_uniform_icons   = 'icons/mob/uniform_fat.dmi'
@@ -396,6 +398,7 @@ var/global/list/emag_cloneable_species = list()
 	say_mod = "meows" //Plain statements meow; ?/! still "asks"/"exclaims" (tg parity).
 	sound_sensitivity = 2.0 //Sensitive hearing: bangs hurt and deafen more.
 	hated_by_dogs = TRUE //Dogs can smell the cat on them.
+	scream_file = list('sound/effects/meow1.ogg') //Felinids are heard: their scream is a cat sound.
 
 	//Still a human underneath: human organs, human icobase, human skin tones. Just... cat.
 	anatomy_flags = HAS_SKIN_TONE | HAS_LIPS | HAS_UNDERWEAR | CAN_BE_FAT | HAS_SWEAT_GLANDS | HAS_TAIL | HAS_EARS

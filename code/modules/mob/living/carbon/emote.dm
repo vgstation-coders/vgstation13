@@ -353,6 +353,8 @@
 /datum/emote/living/carbon/sound/scream/choose_sound(var/mob/living/carbon/human/H, key)
 	if(!istype(H))
 		return
+	if(H.species && H.species.scream_file)
+		return H.species.scream_file
 	if(H.species.name == "Vox")
 		return vox_shriek_sound
 	if(H.species.name == "Insectoid")
