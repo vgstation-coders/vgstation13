@@ -139,6 +139,23 @@
 	buf.dna.SE=new_SE
 	buf.dna.SetSEValueRange(MONKEYBLOCK,0xDAC, 0xFFF)
 
+//A cloning template for a Felinid. The cloner builds the body from buf.dna.species, so loading this
+//into a cloning console and cloning it yields a felinid. The DNA is copied from a real felinid so the
+//unique identifiers, structural enzymes and species all agree.
+/obj/item/weapon/disk/data/felinid
+	name = "data disk - 'Mr. Mittens'"
+	read_only = TRUE
+
+/obj/item/weapon/disk/data/felinid/New()
+	..()
+	Initialize()
+	buf.types = DNA2_BUF_UI|DNA2_BUF_UE|DNA2_BUF_SE
+	var/mob/living/carbon/human/felinid/template = new /mob/living/carbon/human/felinid(null)
+	buf.dna = template.dna.Clone()
+	buf.dna.real_name = "Mr. Mittens"
+	buf.dna.unique_enzymes = md5(buf.dna.real_name)
+	qdel(template)
+
 
 //Find a dead mob with a brain and client.
 /proc/find_dead_player(var/find_key)
