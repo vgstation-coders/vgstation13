@@ -58,6 +58,8 @@
 	maxHealth = rand(1,6)
 	health = maxHealth
 
+	use_idle_tree()
+
 /mob/living/simple_animal/cricket/death(var/gore = 1)
 	global_cricket_population--
 	if(gore)

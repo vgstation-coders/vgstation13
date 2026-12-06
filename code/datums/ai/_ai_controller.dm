@@ -1,0 +1,498 @@
+// Behavior tree controller for the behavior tree port.
+//
+// Owns the blackboard, the resolved tree, target lifecycle, sentience, movement
+// and the subsystem status. See code/datums/ai/README.md.
+//
+// Ported from tgstation/tgstation (code/datums/ai/_ai_controller.dm).
+
+/datum/ai_controller
+	/// The mob this controller is controlling. May be null in isolated tree tests.
+	var/mob/living/pawn = null
+	/// Associative list of data the AI knows and behaviors consume.
+	var/alist/blackboard = alist()
+	/// Roots of the behavior trees this controller runs.
+	var/list/behavior_nodes = null
+	/// First acquire_target leaf in the resolved tree. Gameplay code that needs a
+	/// target immediately (hostile FindTarget()) runs this once instead of
+	/// scanning again with the legacy pipeline.
+	var/datum/bt_node/ai_behavior/acquire_target/default_acquire_node = null
+	/// Runtime override slots (assoc override_id -> /datum/bt_node/subtree).
+	var/list/override_slots = null
+	/// Decorators that poll their condition because vg has no DCS signals.
+	var/list/polling_observers = null
+	/// Current AI status; only controllers not in AI_STATUS_OFF are ticked.
+	var/ai_status = AI_STATUS_OFF
+	/// Seconds since the previous SelectBehaviors tick. Movement uses it to keep
+	/// the legacy step rate when a planning pass is delayed.
+	var/seconds_per_tick = 1
+	/// world.time of the previous SelectBehaviors tick; 0 right after a status change.
+	var/last_bt_tick = 0
+	/// Minimum world time between planning passes. Mobs whose legacy logic ran
+	/// on the 2 s Life() tick set this to 2 s so the 1 s controller tick cannot
+	/// double their timers. 0 means every controller tick.
+	var/plan_interval = 0
+	/// world.time of the next allowed planning pass.
+	var/next_plan_time = 0
+	/// Movement adapter used by movement behaviors.
+	var/datum/ai_movement/ai_movement = null
+	/// Set by cancel_current_plan() mid-tick so composites abort the current tick loop.
+	var/cancelled_during_tick = FALSE
+	/// Execution index of the last leaf that returned BT_RUNNING.
+	var/active_execution_index = 0
+	/// Execution index of the leaf whose tick() is currently running.
+	var/ticking_execution_index = 0
+	/// Z bucket this controller is indexed under in its subsystem (null = none).
+	var/ai_indexed_z = null
+	/// The acquire_target leaf that stored the current BB_TARGET. Chase leaves
+	/// ask it whether the target is still worth chasing; null when the target
+	/// was seeded from outside the tree (then default_acquire_node answers).
+	var/datum/bt_node/ai_behavior/acquire_target/target_acquirer = null
+
+/datum/ai_controller/New(mob/living/new_pawn)
+	change_ai_movement_type(/datum/ai_movement/basic)
+	if(!isnull(new_pawn))
+		PossessPawn(new_pawn)
+	return ..()
+
+/datum/ai_controller/Destroy()
+	// Stops the controller, drops the pawn's event registrations and detaches
+	// from the pawn; a replaced controller must not stay in registered_events.
+	UnpossessPawn()
+	target_acquirer = null
+	QDEL_NULL(ai_movement)
+	// behavior_nodes may still contain typepaths or descriptors if initialization
+	// never ran; only qdel resolved datum instances.
+	for(var/datum/entry in behavior_nodes)
+		qdel(entry)
+	behavior_nodes = null
+	override_slots = null
+	polling_observers = null
+	blackboard = null
+	return ..()
+
+/// Attaches this controller to a living mob.
+/datum/ai_controller/proc/PossessPawn(mob/living/new_pawn)
+	if(!new_pawn)
+		return FALSE
+	if(pawn)
+		UnpossessPawn()
+	if(new_pawn.ai_controller)
+		QDEL_NULL(new_pawn.ai_controller)
+	pawn = new_pawn
+	pawn.ai_controller = src
+	blackboard[BB_MY_PAWN] = pawn
+	pawn.register_event(/event/death, src, nameof(src::on_pawn_death()))
+	pawn.register_event(/event/living_login, src, nameof(src::on_pawn_login()))
+	pawn.register_event(/event/logout, src, nameof(src::on_pawn_logout()))
+	// A pawn that already has a client is player-driven: keep the AI idle until
+	// the client leaves.
+	set_ai_status(new_pawn.client ? AI_STATUS_OFF : AI_STATUS_ON)
+	return TRUE
+
+/// Detaches this controller from its pawn and stops processing it.
+/datum/ai_controller/proc/UnpossessPawn()
+	set_ai_status(AI_STATUS_OFF)
+	if(pawn)
+		pawn.unregister_event(/event/death, src, nameof(src::on_pawn_death()))
+		pawn.unregister_event(/event/living_login, src, nameof(src::on_pawn_login()))
+		pawn.unregister_event(/event/logout, src, nameof(src::on_pawn_logout()))
+		if(pawn.ai_controller == src)
+			pawn.ai_controller = null
+		pawn = null
+	blackboard.Remove(BB_MY_PAWN)
+
+/// Stops the AI when the pawn dies.
+/datum/ai_controller/proc/on_pawn_death(mob/living/user, body_destroyed)
+	set_ai_status(AI_STATUS_OFF)
+
+/// Stops the AI while a client is driving the pawn.
+/datum/ai_controller/proc/on_pawn_login(mob/user)
+	if(!pawn || QDELETED(pawn))
+		return
+	set_ai_status(AI_STATUS_OFF)
+
+/// Resumes the AI when the client leaves, unless the pawn is dead or parked.
+/datum/ai_controller/proc/on_pawn_logout(mob/user)
+	resume_ai()
+
+/// Turns the AI back on after whatever switched it off ended. Returns FALSE
+/// (and leaves the controller alone) while the pawn is dead or still parked.
+/datum/ai_controller/proc/resume_ai()
+	if(!pawn || QDELETED(pawn) || pawn.stat == DEAD || pawn.ai_is_parked())
+		return FALSE
+	set_ai_status(AI_STATUS_ON)
+	return TRUE
+
+/// Replaces the movement adapter. Takes a movement datum typepath.
+/datum/ai_controller/proc/change_ai_movement_type(datum/ai_movement/new_movement)
+	if(ai_movement)
+		QDEL_NULL(ai_movement)
+	ai_movement = new new_movement
+
+/// Returns the subsystem that ticks controllers in this status, if any.
+/datum/ai_controller/proc/get_subsystem_for_status(status)
+	if(status == AI_STATUS_ON)
+		return SSai_controllers
+	return null
+
+/// Moves the controller between the AI status lists/subsystems.
+/datum/ai_controller/proc/set_ai_status(new_status)
+	if(ai_status == new_status)
+		return FALSE
+
+	var/datum/subsystem/ai_controllers/old_subsystem = get_subsystem_for_status(ai_status)
+	if(old_subsystem)
+		old_subsystem.unindex_controller(src)
+	else if(ai_status != AI_STATUS_OFF)
+		ai_controllers_pending -= src
+
+	var/datum/subsystem/ai_controllers/new_subsystem = get_subsystem_for_status(new_status)
+	if(new_subsystem)
+		new_subsystem.index_controller(src)
+	else if(new_status != AI_STATUS_OFF)
+		// The map loads before the subsystems start, so mapped mobs create their
+		// controllers first. Wait here until the owner subsystem adopts us.
+		if(!(src in ai_controllers_pending))
+			ai_controllers_pending.Add(src)
+
+	ai_status = new_status
+	if(ai_status == AI_STATUS_OFF)
+		// A dead/unpossessed pawn must not keep walking: the movement ticker is
+		// independent of the plan tick, so stop it explicitly as well.
+		if(ai_movement)
+			ai_movement.stop_moving_towards(src)
+		// An idle controller keeps no target: a stale reference would pin the
+		// target in memory and be chased on revive before anything revalidated
+		// it. The legacy hostile `target` var is left alone (the base kept it).
+		blackboard?.Remove(BB_TARGET)
+		target_acquirer = null
+		// Also resets the chase leaf's own target through reset_tick_state().
+		cancel_current_plan()
+	return TRUE
+
+
+/// Builds the behavior tree roots from behavior_nodes (typepaths or descriptors).
+/datum/ai_controller/proc/initialize_behavior_tree()
+	if(!behavior_nodes || !length(behavior_nodes))
+		return
+
+	var/list/temp_subtree_list = list()
+	if(!isnull(behavior_nodes[BT_DESC_TYPE]))
+		var/datum/bt_node/node_instance = get_or_build_node(behavior_nodes)
+		if(isnull(node_instance))
+			stack_trace("[type]'s behavior_nodes BT descriptor could not be built")
+		else
+			temp_subtree_list += node_instance
+	else
+		for(var/entry in behavior_nodes)
+			var/datum/bt_node/node_instance = get_or_build_node(entry)
+			if(isnull(node_instance))
+				stack_trace("[type]'s behavior_nodes contains unknown entry: [entry]")
+				continue
+			temp_subtree_list += node_instance
+	behavior_nodes = temp_subtree_list
+	finalize_tree()
+
+/// Walks the resolved tree to set owning_controller on all nodes, populates
+/// override_slots, and assigns pre-order execution indices.
+/datum/ai_controller/proc/finalize_tree()
+	if(!behavior_nodes || !length(behavior_nodes))
+		return
+	override_slots = null
+	polling_observers = null
+	var/list/to_visit = behavior_nodes.Copy()
+	var/index = 1
+	var/datum/bt_node/ai_behavior/acquire_target/found_acquire = null
+	while(index <= length(to_visit))
+		var/datum/bt_node/node = to_visit[index++]
+		node.finalize_node(src, to_visit)
+		if(isnull(found_acquire) && istype(node, /datum/bt_node/ai_behavior/acquire_target))
+			found_acquire = node
+	default_acquire_node = found_acquire
+	var/counter = 1
+	for(var/datum/bt_node/root in behavior_nodes)
+		counter = root.assign_execution_indices(counter)
+
+/// Ticks the roots until one is still running.
+/datum/ai_controller/proc/SelectBehaviors(seconds_per_tick)
+	// Leaves call legacy procs whose rare overrides can sleep; the async action
+	// path is where sleeping actions belong.
+	// Safety net for death overrides that skip ..() and never fire /event/death.
+	src.seconds_per_tick = (isnull(seconds_per_tick) || seconds_per_tick <= 0) ? 1 : seconds_per_tick
+	if(plan_interval)
+		// The subsystem ticks every second; pawns ported from the 2 s Life()
+		// pipeline must not run their timers twice as fast.
+		if(world.time < next_plan_time)
+			return
+		next_plan_time = world.time + plan_interval
+	if(pawn && pawn.stat == DEAD)
+		set_ai_status(AI_STATUS_OFF)
+		return
+	// Legacy hostile Life() returned while pacified (hostile.dm:166); the
+	// subsystem ticks the tree independently of Life(), so the same gate has to
+	// hold here. Drop the walker too: a pawn pacified mid-chase must stop
+	// instead of coasting on a path seeded before the aura appeared. is_pacified()
+	// also owns the UNPACIFIABLE and NO_PACIFICATION exceptions, so they still
+	// apply. Its registry keeps the no-aura case free.
+	if(istype(pawn, /mob/living/simple_animal/hostile) && pawn.is_pacified())
+		if(ai_movement)
+			ai_movement.stop_moving_towards(src)
+		return
+	cancelled_during_tick = FALSE
+	if(polling_observers)
+		for(var/datum/bt_node/decorator/observer in polling_observers.Copy())
+			observer.poll_condition(src)
+	// An observer abort already cancelled the plan; do not run a half tick.
+	if(cancelled_during_tick)
+		cancelled_during_tick = FALSE
+		return
+	if(!behavior_nodes)
+		return
+	for(var/datum/bt_node/node in behavior_nodes)
+		if(node.tick(src, seconds_per_tick) == BT_RUNNING)
+			break
+
+/// Cancels the current plan and resets every running leaf in the tree.
+/datum/ai_controller/proc/cancel_current_plan()
+	active_execution_index = 0
+	cancelled_during_tick = TRUE
+	reset_bt_tick_states()
+
+/// Resets tick state across every root subtree.
+/datum/ai_controller/proc/reset_bt_tick_states()
+	if(!behavior_nodes)
+		return
+	for(var/datum/bt_node/root in behavior_nodes)
+		root.reset_subtree_tick_states()
+
+/// Resolves the children/child of a composite, decorator or subtree node.
+/datum/ai_controller/proc/resolve_node_children(datum/bt_node/node)
+	if(istype(node, /datum/bt_node/composite))
+		var/datum/bt_node/composite/comp = node
+		if(!comp.children_typepaths || !length(comp.children_typepaths) || (comp.children && length(comp.children)))
+			return
+		var/list/resolved_children = list()
+		for(var/child_type in comp.children_typepaths)
+			var/list/config = comp.children_typepaths[child_type]
+			var/datum/bt_node/child = resolve_child_node(child_type, config)
+			if(isnull(child))
+				stack_trace("BT composite [node.type] references unknown child type [child_type]")
+				continue
+			resolved_children += child
+		comp.children = resolved_children
+	else if(istype(node, /datum/bt_node/decorator))
+		var/datum/bt_node/decorator/dec = node
+		if(isnull(dec.child_typepath) || !isnull(dec.child))
+			return
+		dec.child = resolve_child_node(dec.child_typepath, null)
+		if(isnull(dec.child))
+			stack_trace("BT decorator [node.type] references unknown child type [dec.child_typepath]")
+	else if(istype(node, /datum/bt_node/subtree))
+		var/datum/bt_node/subtree/sub = node
+		if(!isnull(sub.behavior_nodes) && isnull(sub.root))
+			sub.root = build_node_from_descriptor(sub.behavior_nodes)
+		else if(!isnull(sub.behavior_tree_json) && isnull(sub.root))
+			var/list/raw_desc = json_decode(file2text(file(BT_COMPILED_PATH(sub.behavior_tree_json))))
+			if(raw_desc)
+				sub.root = build_node_from_descriptor(raw_desc)
+
+/// Always creates a fresh instance regardless of whether config is provided.
+/datum/ai_controller/proc/resolve_child_node(child_type, list/config)
+	if(!ispath(child_type, /datum/bt_node))
+		return null
+	var/datum/bt_node/child = new child_type
+	if(config)
+		child.configure(config)
+	resolve_node_children(child)
+	return child
+
+/// Builds a node from a typepath or a descriptor list.
+/datum/ai_controller/proc/get_or_build_node(entry)
+	if(ispath(entry))
+		if(!ispath(entry, /datum/bt_node))
+			stack_trace("get_or_build_node() received non-BT typepath: [entry]")
+			return null
+		var/datum/bt_node/node = new entry
+		resolve_node_children(node)
+		return node
+	if(islist(entry))
+		return build_node_from_descriptor(entry)
+	stack_trace("get_or_build_node() received unexpected entry type: [entry]")
+	return null
+
+/// Builds a node and its children from a descriptor list.
+/datum/ai_controller/proc/build_node_from_descriptor(list/desc)
+	var/node_type = desc[BT_DESC_TYPE]
+	if(!ispath(node_type, /datum/bt_node))
+		stack_trace("BT descriptor has invalid node type: [node_type]")
+		return null
+
+	var/datum/bt_node/node = new node_type
+	var/list/config = desc.Copy()
+	config -= BT_DESC_TYPE
+	config -= BT_DESC_CHILDREN
+	config -= BT_DESC_OVERRIDE_ID
+	node.configure(config)
+
+	if(istype(node, /datum/bt_node/subtree) && !isnull(desc[BT_DESC_OVERRIDE_ID]))
+		var/datum/bt_node/subtree/sub = node
+		sub.override_id = desc[BT_DESC_OVERRIDE_ID]
+
+	if(!isnull(desc[BT_DESC_CHILDREN]))
+		node.set_descriptor_children(desc[BT_DESC_CHILDREN], src)
+
+	resolve_node_children(node)
+	return node
+
+/// Loads and decodes a compiled behavior tree JSON file into a node tree.
+/datum/ai_controller/proc/load_tree_from_json(path)
+	var/list/desc = json_decode(file2text(file(path)))
+	if(!desc)
+		return null
+	return build_node_from_descriptor(json_to_descriptor(desc))
+
+/// Recursively converts a decoded JSON descriptor into a runtime descriptor.
+/// The compiler writes DM typepaths as strings, so "type" (and any config value
+/// that looks like a typepath) is resolved with text2path().
+/datum/ai_controller/proc/json_to_descriptor(list/desc)
+	if(!islist(desc))
+		return desc
+	var/list/converted = list()
+	for(var/key in desc)
+		var/value = desc[key]
+		if(key == BT_DESC_TYPE && istext(value))
+			converted[key] = text2path(value)
+		else if(key == BT_DESC_CHILDREN && islist(value))
+			var/list/children = list()
+			for(var/child in value)
+				// `+=` would flatten the child descriptor list; append it whole.
+				children.len++
+				children[children.len] = json_to_descriptor(child)
+			converted[key] = children
+		else if(istext(value) && copytext(value, 1, 2) == "/")
+			converted[key] = text2path(value)
+		else
+			converted[key] = value
+	return converted
+
+/// Runs the tree's target acquisition once and returns the stored target.
+/// Gameplay code (hostile FindTarget()) uses this when it needs an answer
+/// immediately instead of waiting for the next planning tick.
+/datum/ai_controller/proc/find_target_now()
+	if(!default_acquire_node)
+		return blackboard[BB_TARGET]
+	default_acquire_node.perform(seconds_per_tick, src)
+	return blackboard[BB_TARGET]
+
+/// Returns the acquire leaf that owns the validity rules of the target under
+/// `key`: the leaf that stored it, or the tree's first acquire leaf for targets
+/// seeded from outside the tree. Null when no leaf is responsible for that key.
+/datum/ai_controller/proc/get_target_validator(key = BB_TARGET)
+	var/datum/bt_node/ai_behavior/acquire_target/validator = target_acquirer
+	if(!validator || QDELETED(validator))
+		validator = default_acquire_node
+	if(!validator || QDELETED(validator) || validator.target_key != key)
+		return null
+	return validator
+
+/// TRUE while the stored target is still worth chasing, by the same rules the
+/// acquire leaf applies (range, container exception, CanAttack()). Chase leaves
+/// run it every plan tick because a blocking chase never re-runs the acquire
+/// leaf that precedes it. Without a responsible leaf only existence is checked.
+/datum/ai_controller/proc/is_target_still_valid(atom/existing, key = BB_TARGET)
+	if(!existing || QDELETED(existing))
+		return FALSE
+	var/datum/bt_node/ai_behavior/acquire_target/validator = get_target_validator(key)
+	if(!validator)
+		return TRUE
+	return validator.is_still_valid(src, existing)
+
+/// TRUE unless `goal` is the stored target (or the container it hides in) and
+/// that target is no longer valid. Movement uses it to stop a chase that
+/// outlived its target.
+/datum/ai_controller/proc/is_chase_goal_valid(atom/goal)
+	var/atom/tracked = blackboard[BB_TARGET]
+	if(!tracked || (goal != tracked && goal != tracked.loc))
+		return TRUE
+	return is_target_still_valid(tracked, BB_TARGET)
+
+/// Returns TRUE if we have a blackboard key and it is not qdeleting.
+/datum/ai_controller/proc/blackboard_key_exists(key)
+	var/datum/key_value = blackboard[key]
+	if(isdatum(key_value))
+		return !QDELETED(key_value)
+	if(islist(key_value))
+		return length(key_value) > 0
+	return !!key_value
+
+/datum/ai_controller/proc/set_blackboard_key(key, value)
+	blackboard[key] = value
+
+/datum/ai_controller/proc/clear_blackboard_key(key)
+	blackboard.Remove(key)
+
+// Attached controllers. Defined here so the AI port does not need to edit living.dm.
+/mob/living
+	var/datum/ai_controller/ai_controller = null
+	/// Pauses the tree's wander leaf without taking the controller offline.
+	var/ai_wander_paused = FALSE
+
+/// Creates a controller and installs a single tree on it. `tree_type` may be a
+/// typepath or a descriptor list. Callers keep their own policy (wander flags,
+/// pending targets, tree selection); this only removes the repeated
+/// new/behavior_nodes/initialize_behavior_tree block.
+/mob/living/proc/set_ai_tree(var/tree_type)
+	var/datum/ai_controller/controller = new(src)
+	controller.behavior_nodes = list(tree_type)
+	controller.initialize_behavior_tree()
+	return controller
+
+// Hooks called by the target acquisition leaf when the controller gains or drops
+// a target. Mobs override these for emotes/sounds; the leaves stay generic.
+/mob/living/proc/ai_target_acquired(atom/target)
+	return
+
+/mob/living/proc/ai_target_lost(atom/target)
+	return
+
+/// TRUE while something other than death or a player keeps this pawn out of
+/// the AI's hands (a lazarus capsule). Mobs with their own parking states
+/// (the snail's shell) extend it; resume_ai() refuses while it is TRUE.
+/mob/living/proc/ai_is_parked()
+	return istype(loc, /obj/item/device/mobcapsule)
+
+/// Called by the hunt leaf when the pawn reaches its prey. Defaults to a normal
+/// attack; mobs with a special kill (the cat's splat) override it.
+/mob/living/proc/ai_hunt_kill(atom/target)
+	if(target)
+		UnarmedAttack(target)
+	return TRUE
+
+/// Returns the mob this pawn follows (pets and chickens with a master).
+/mob/living/proc/ai_get_follow_target()
+	return null
+
+/// Runs one unit of idle work (nurse spiders spin webs and lay eggs). Called
+/// from the idle_work leaf in a background context, so it may sleep.
+/mob/living/proc/ai_idle_work()
+	return
+
+/// TRUE when the pawn is hungry enough for the food target source to look for
+/// snacks. Defaults to never; pets override it.
+/mob/living/proc/ai_wants_food()
+	return FALSE
+
+/// Seconds the move_to_target leaf should chase one target before giving up.
+/// Zero means never. Mobs with unreachable targets override this.
+/mob/living/proc/ai_get_chase_timeout()
+	return 0
+
+/// Called by fetch_food when the snack is held by a human and the pawn would beg
+/// instead of eating it. Mobs override this for their own line/emote.
+/mob/living/proc/ai_beg_for_food(atom/target, mob/living/holder)
+	return
+
+/// TRUE when this controller currently has a blackboard target. Mobs use it to
+/// drive visual state that the legacy AI keyed off `stance` (nazi gun overlays).
+/mob/living/proc/ai_has_target()
+	return ai_controller && ai_controller.blackboard && ai_controller.blackboard[BB_TARGET]

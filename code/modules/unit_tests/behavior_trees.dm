@@ -1,0 +1,1811 @@
+// Behavior tree port: state-ownership invariants.
+//
+// These cover the transitions the legacy Life() pipeline used to perform on its
+// own (drop a target that left the view, drop object targets when damaged,
+// restore object searching once nothing is left to fight) plus the cocoon guard
+// that stops spin_cocoon() from nesting cocoons on every retry.
+//
+// The map's bottom-left corner is space and mobs spawned there are relocated, so
+// the tests look for an open floor pair instead of using run_loc_bottom_left.
+// Each test qdels what it creates; the framework's area cleanup cannot reach it.
+
+/// Returns two adjacent open simulated floor turfs on z1, or null.
+/proc/unit_test_bt_floor_pair()
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || T.density)
+			continue
+		var/turf/E = get_step(T, EAST)
+		if(E && istype(E, /turf/simulated/floor) && !E.density)
+			return list(T, E)
+	return null
+
+/datum/unit_test/behavior_tree_target_dropped_when_contained/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider/Q = new(pair[1])
+	var/obj/item/device/radio/intercom/IC = new(pair[2])
+	if(!Q.ai_controller)
+		qdel(IC)
+		qdel(Q)
+		return fail("the queen spider has no AI controller")
+
+	Q.ai_controller.blackboard[BB_TARGET] = IC
+	var/vision_bump = 3
+	Q.vision_range = Q.idle_vision_range + vision_bump
+	Q.ai_search_objects_suspended = TRUE
+	// Legacy AttackTarget() dropped targets that were no longer in ListTargets().
+	var/obj/effect/spider/cocoon/C = new(get_turf(IC))
+	IC.forceMove(C)
+	for(var/i in 1 to 3)
+		Q.ai_controller:SelectBehaviors(1)
+		if(Q.ai_controller.blackboard[BB_TARGET] != IC)
+			if(Q.vision_range != Q.idle_vision_range)
+				qdel(IC)
+				qdel(C)
+				qdel(Q)
+				return fail("dropping a target did not reset the vision range (legacy LoseAggro)")
+			if(Q.ai_search_objects_suspended)
+				qdel(IC)
+				qdel(C)
+				qdel(Q)
+				return fail("dropping a target left object searching suspended")
+			qdel(IC)
+			qdel(C)
+			qdel(Q)
+			return
+	qdel(IC)
+	qdel(C)
+	qdel(Q)
+	fail("a cocooned target stayed on the blackboard")
+
+/datum/unit_test/behavior_tree_damage_drops_object_target/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider/Q = new(pair[1])
+	var/obj/item/device/radio/intercom/IC = new(pair[2])
+	if(!Q.ai_controller)
+		qdel(IC)
+		qdel(Q)
+		return fail("the queen spider has no AI controller")
+
+	Q.ai_controller.blackboard[BB_TARGET] = IC
+	Q.adjustBruteLoss(10)
+	if(Q.search_objects)
+		fail("damage did not suspend object searching")
+	if(Q.ai_controller.blackboard[BB_TARGET])
+		fail("the object target stayed on the blackboard after damage")
+	if(!Q.ai_search_objects_suspended)
+		fail("the suspended flag was not set")
+	qdel(IC)
+	qdel(Q)
+
+/datum/unit_test/behavior_tree_restores_object_search/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider/Q = new(pair[1])
+	var/datum/ai_controller/controller = new(Q)
+	// A prey type that is not in the test world: no candidates, so the leaf takes
+	// the "nothing left to fight" path (legacy LoseAggro()).
+	var/datum/bt_node/ai_behavior/acquire_target/node = new
+	node.target_source_type = /datum/target_source/prey
+	node.target_source_config = list("prey_type" = /mob/living/simple_animal/hostile/monster/cyber_horror)
+
+	Q.search_objects = 0
+	Q.ai_search_objects_suspended = TRUE
+	node.perform(1, controller)
+	if(Q.search_objects != initial(Q.search_objects))
+		fail("object searching was not restored once no target was left")
+	if(Q.ai_search_objects_suspended)
+		fail("the suspended flag was not cleared")
+	qdel(node)
+	qdel(controller)
+	qdel(Q)
+
+/datum/unit_test/behavior_tree_cocoon_guard/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/turf/target_turf = pair[2]
+	var/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider/Q = new(pair[1])
+	var/obj/item/weapon/reagent_containers/food/snacks/cracker/S = new(target_turf)
+	new /obj/effect/spider/cocoon(target_turf)
+	var/cocoons_before = 0
+	for(var/obj/effect/spider/cocoon/found in target_turf)
+		cocoons_before++
+
+	// The guard must return before do_after(), so this call is instant and the
+	// snack is not swallowed by a second, nested cocoon.
+	Q.spin_cocoon(S)
+	if(S.loc != target_turf)
+		fail("a target on an already cocooned turf was moved again")
+	var/cocoons_after = 0
+	for(var/obj/effect/spider/cocoon/found in target_turf)
+		cocoons_after++
+	if(cocoons_after != cocoons_before)
+		fail("spin_cocoon nested cocoons ([cocoons_before] -> [cocoons_after])")
+	for(var/obj/effect/spider/cocoon/found in target_turf)
+		qdel(found)
+	qdel(S)
+	qdel(Q)
+
+/datum/unit_test/behavior_tree_attack_cadence/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider/Q = new(pair[1])
+	var/mob/living/simple_animal/mouse/target = new(pair[2])
+	// Keep the victim alive: a dead target makes the nurse cocoon it (5 s do_after)
+	// and turns the cadence check into a slow test.
+	target.maxHealth = 100000
+	target.health = 100000
+	var/datum/ai_controller/controller = new(Q)
+	var/datum/bt_node/ai_behavior/attack_target/node = new
+	controller.blackboard[BB_TARGET] = target
+
+	// Legacy hostile Life() attacked once per 2 s tick; the first attack lands and
+	// starts the cooldown, the next tick must not attack again.
+	node.do_attack(controller, target)
+	if(node.next_attack_time <= world.time)
+		fail("the first attack did not start the cooldown")
+	var/health_after_first = target.health
+	node.do_attack(controller, target)
+	if(target.health != health_after_first)
+		fail("the leaf attacked twice inside the legacy 2 s cadence")
+	if(node.next_attack_time <= world.time)
+		fail("the attack cooldown was not refreshed")
+	qdel(node)
+	qdel(controller)
+	qdel(target)
+	qdel(Q)
+
+/datum/unit_test/behavior_tree_movement_cadence/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	B.move_to_delay = 2
+	var/datum/ai_controller/controller = new(B)
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	if(!istype(movement))
+		qdel(B)
+		return fail("the controller has no basic movement adapter")
+
+	// move_to_delay is in world ticks, exactly like walk_to()/Goto() before the
+	// port, so the adapter interval is move_to_delay * world.tick_lag.
+	var/expected = 2 * world.tick_lag
+	var/actual = movement.get_step_interval(controller)
+	if(abs(actual - expected) > 0.001)
+		fail("step interval [actual] does not match the legacy [expected] for move_to_delay 2")
+	qdel(controller)
+	qdel(B)
+
+/// The movement adapter must never spend more than one step in a single world
+/// tick: the old step-credit loop turned a whole second of walking into an
+/// instant teleport during the planning tick.
+/datum/unit_test/behavior_tree_movement_no_burst/start()
+	// Other tests qdel mobs between ticks; a deferred qdel still blocks its turf,
+	// so look for a pair that is actually clear instead of trusting the type.
+	var/turf/from_turf = null
+	var/turf/to_turf = null
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || is_blocked_turf(T))
+			continue
+		var/turf/E = get_step(T, EAST)
+		if(E && istype(E, /turf/simulated/floor) && !is_blocked_turf(E))
+			from_turf = T
+			to_turf = E
+			break
+	if(!from_turf)
+		return fail("no clear floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(from_turf)
+	B.move_to_delay = 2
+	var/datum/ai_controller/controller = new(B)
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	if(!istype(movement) || !SSpathfinder)
+		qdel(controller)
+		qdel(B)
+		return fail("the movement adapter or the pathfinder subsystem is missing")
+
+	if(!movement.start_moving_towards(controller, to_turf))
+		qdel(controller)
+		qdel(B)
+		return fail("the adapter could not start moving")
+	if(!(controller in ai_movement_active))
+		qdel(controller)
+		qdel(B)
+		return fail("the moving controller was not registered with SSai_movement")
+
+	// The path may start one tile away; a map mob can also wander onto the
+	// destination while get_path_to() stoplag()s, so do not require the Move to
+	// succeed. The invariant is that only one step is attempted per tick.
+	var/moved_first = movement.process(controller)
+	var/next_due = movement.next_step_time[controller]
+	var/turf/after_first = get_turf(B)
+	var/moved_second = movement.process(controller)
+	var/turf/after_second = get_turf(B)
+	var/failure = null
+	if(isnull(next_due) || next_due <= world.time)
+		failure = "the adapter did not schedule the next step for a later tick"
+	else if(moved_second || after_second != after_first)
+		failure = "the adapter spent more than one step in the same world tick"
+	else if(!moved_first && !movement.take_blocked(controller))
+		failure = "a refused step neither moved the pawn nor reported a blocker"
+
+	movement.stop_moving_towards(controller)
+	if(controller in ai_movement_active)
+		failure = failure || "stop_moving_towards() left the controller in the movement ticker"
+	qdel(controller)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Ranged mobs keep the legacy chase: a goliath with no retreat distance has to
+/// close in while its tentacle attack cools down, not hold position at range.
+/// A cached path stays valid while the target is still on the turf the path was
+/// built for. Re-pathing on a step count made crowds recompute A* every second
+/// against a target that had not moved.
+/// An open corridor uses the straight-line route instead of A*: the path is
+/// walkable, cardinal and ends adjacent to a melee prey. An obstacle in the line
+/// removes the direct option so the caller falls back to get_path_to().
+/// A due step must actually move the pawn. vg's living Move() can return null
+/// while moving, so the adapter has to compare turfs instead of trusting the
+/// return value; trusting it dropped the path after every step and made every
+/// tree pawn crawl at one tile per planning tick.
+/// Idle-only mobs are behavior too: the chick and the capybara now run an idle
+/// tree, and their flavor timers (growth, rest) must not re-enable the legacy
+/// wander alongside it.
+/datum/unit_test/behavior_tree_idle_walkers_ported/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/chick/C = new /mob/living/simple_animal/chick(pair[1])
+	var/mob/living/simple_animal/capybara/K = new /mob/living/simple_animal/capybara(pair[2])
+	var/failure = null
+	if(!C.ai_controller || !islist(C.ai_controller.behavior_nodes) || !length(C.ai_controller.behavior_nodes))
+		failure = "the chick has no idle behavior tree"
+	else if(C.wander)
+		failure = "the chick kept legacy wandering enabled"
+	else if(!K.ai_controller || !islist(K.ai_controller.behavior_nodes) || !length(K.ai_controller.behavior_nodes))
+		failure = "the capybara has no idle behavior tree"
+	else if(K.wander)
+		failure = "the capybara kept legacy wandering enabled"
+	else
+		// Waking up from a rest must not switch the legacy wander back on.
+		K.lying = TRUE
+		K.update_icons()
+		K.Move(get_step(K, EAST))
+		if(K.wander)
+			failure = "the capybara re-enabled legacy wandering when it woke up"
+		C.Life()
+		if(C.amount_grown <= 0)
+			failure = "the chick stopped growing after the tree install"
+	qdel(K)
+	qdel(C)
+	if(failure)
+		fail(failure)
+
+/// The pacify-aura gate must still pacify a mob next to an aura mob, but must not
+/// scan view() when no aura mob exists at all (the registry makes that case free).
+/// It uses its own isolated floor so a qdel-pending aura mob from another test
+/// cannot pacify the subject before the assertion.
+/// The controller tick is independent of Life(), so the same gate has to hold in
+/// SelectBehaviors(): a pacified hostile must not seed a chase or attack, and it
+/// must resume planning once the aura goes away.
+/datum/unit_test/behavior_tree_pacify_aura_gate/start()
+	var/turf/from_turf = locate(60, 60, 1)
+	var/turf/to_turf = locate(61, 60, 1)
+	var/turf/prey_turf = locate(62, 60, 1)
+	if(!from_turf || !to_turf || !prey_turf)
+		return fail("the test map has no turfs at 60,60")
+	if(!istype(from_turf, /turf/simulated/floor))
+		new /turf/simulated/floor/plating(from_turf)
+	if(!istype(to_turf, /turf/simulated/floor))
+		new /turf/simulated/floor/plating(to_turf)
+	if(!istype(prey_turf, /turf/simulated/floor))
+		new /turf/simulated/floor/plating(prey_turf)
+	var/mob/living/simple_animal/hostile/bear/B = new(from_turf)
+	var/mob/living/simple_animal/capybara/K = null
+	var/mob/living/carbon/monkey/prey = null
+	var/failure = null
+	if(B.is_pacified())
+		failure = "a mob with no pacify aura nearby was already pacified"
+	else
+		K = new(to_turf)
+		if(!(K in pacify_aura_mobs))
+			failure = "the capybara's aura was not registered"
+		else if(!B.is_pacified())
+			failure = "an adjacent pacify aura did not pacify the mob"
+		else
+			prey = new(prey_turf)
+			prey.maxHealth = 100000
+			prey.health = 100000
+			B.GiveTarget(prey)
+			B.ai_controller.SelectBehaviors(1)
+			if(B.ai_controller.ai_movement.has_path(B.ai_controller))
+				failure = "a pacified hostile still seeded a chase path"
+			else if(prey.health != prey.maxHealth)
+				failure = "a pacified hostile attacked its target"
+			else
+				K.set_pacify_aura(FALSE)
+				if(K in pacify_aura_mobs)
+					failure = "clearing the aura left the mob in the registry"
+				else if(B.is_pacified())
+					failure = "the mob stayed pacified after the aura was cleared"
+				else
+					B.ai_controller.SelectBehaviors(1)
+					if(!B.ai_controller.ai_movement.has_path(B.ai_controller))
+						failure = "the unpacified hostile did not resume planning"
+	if(prey)
+		qdel(prey)
+	if(K)
+		qdel(K)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// External code still talks to the legacy API: GiveTarget()/LoseTarget() must
+/// seed and clear the tree's blackboard, not just the old target var.
+/datum/unit_test/behavior_tree_give_target_bridge/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/mob/living/carbon/monkey/prey = new(pair[2])
+	var/datum/ai_controller/controller = B.ai_controller
+	if(!controller)
+		qdel(prey)
+		qdel(B)
+		return fail("the bear has no AI controller")
+
+	var/failure = null
+	B.GiveTarget(prey)
+	if(controller.blackboard[BB_TARGET] != prey)
+		failure = "GiveTarget() did not seed BB_TARGET"
+	else if(B.target != prey)
+		failure = "GiveTarget() did not mirror the target onto the legacy var"
+	else if(!B.ai_has_target())
+		failure = "the pawn did not report the tree target"
+	else
+		B.LoseTarget()
+		if(controller.blackboard[BB_TARGET])
+			failure = "LoseTarget() left the tree target on the blackboard"
+		else if(B.target)
+			failure = "LoseTarget() left the legacy target set"
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Wolves used to hand pack members a target by writing the legacy `target` var;
+/// that must also seed the pack member's tree.
+/datum/unit_test/behavior_tree_wolf_pack_target/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/wolf/alpha = new(pair[1])
+	var/mob/living/simple_animal/hostile/wolf/pack = new(pair[2])
+	var/mob/living/carbon/monkey/prey = new(pair[2])
+	prey.maxHealth = 1000000
+	prey.health = 1000000
+	var/datum/ai_controller/alpha_controller = alpha.ai_controller
+	if(!alpha_controller)
+		alpha_controller = alpha.use_hostile_tree()
+	var/datum/ai_controller/pack_controller = pack.ai_controller
+	if(!pack_controller)
+		pack_controller = pack.use_hostile_tree()
+	alpha.pack_alpha = alpha
+	pack.pack_alpha = alpha
+
+	alpha.target = prey
+	alpha.AttackingTarget()
+
+	var/failure = null
+	if(pack_controller.blackboard[BB_TARGET] != prey)
+		failure = "the pack member's tree did not receive the alpha's target"
+	qdel(prey)
+	qdel(pack)
+	qdel(alpha)
+	if(failure)
+		fail(failure)
+
+/// A hostile stored in a lazarus capsule must stop planning, or the movement
+/// ticker can walk it out of the capsule.
+/datum/unit_test/behavior_tree_mobcapsule_pauses_ai/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/mob/living/carbon/monkey/prey = new(pair[2])
+	var/mob/living/carbon/human/user = new(pair[1])
+	var/obj/item/device/mobcapsule/capsule = new(pair[2])
+	var/datum/ai_controller/controller = B.ai_controller
+	if(!controller)
+		qdel(capsule)
+		qdel(user)
+		qdel(prey)
+		qdel(B)
+		return fail("the bear has no AI controller")
+	B.GiveTarget(prey)
+
+	var/failure = null
+	if(capsule.insert(B, user) != 1)
+		failure = "the capsule refused the hostile"
+	else if(controller.ai_status != AI_STATUS_OFF)
+		failure = "the captured hostile kept its AI running"
+	else if(controller.blackboard[BB_TARGET])
+		failure = "the captured hostile kept its target"
+	else
+		capsule.dump_contents(user)
+		if(controller.ai_status != AI_STATUS_ON)
+			failure = "the released hostile did not resume its AI"
+	qdel(capsule)
+	qdel(user)
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Death parks the controller; a revive (lazarus injector or admin rejuvenate)
+/// must put it back to work instead of leaving the mob standing inert.
+/datum/unit_test/behavior_tree_revive_reenables_ai/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/datum/ai_controller/controller = B.ai_controller
+	if(!controller)
+		qdel(B)
+		return fail("the bear has no AI controller")
+	B.death()
+	var/failure = null
+	if(controller.ai_status != AI_STATUS_OFF)
+		failure = "death left the controller running"
+	else
+		B.revive()
+		B.Life() // simple animals become conscious again on their next Life() tick
+		if(controller.ai_status != AI_STATUS_ON)
+			failure = "revive left the controller parked"
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Legacy FindTarget() scanned oview(vision_range); the acquire leaf must keep
+/// that reach instead of the generic fallback.
+/datum/unit_test/behavior_tree_acquire_uses_vision_range/start()
+	var/corridor_length = 5
+	var/short_sight = 3
+	var/long_sight = corridor_length + 1
+	var/turf/base = null
+	var/turf/prey_turf = null
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || T.density)
+			continue
+		var/turf/candidate = T
+		var/clear = TRUE
+		for(var/i in 1 to corridor_length)
+			candidate = get_step(candidate, EAST)
+			if(!candidate || !istype(candidate, /turf/simulated/floor) || is_blocked_turf(candidate))
+				clear = FALSE
+				break
+		if(clear)
+			base = T
+			prey_turf = candidate
+			break
+	if(!base)
+		return fail("no clear [corridor_length]-tile corridor on z1")
+
+	var/mob/living/simple_animal/hostile/bear/B = new(base)
+	var/mob/living/carbon/monkey/prey = new(prey_turf)
+	var/datum/ai_controller/controller = new(B)
+	var/datum/bt_node/ai_behavior/acquire_target/node = new
+	node.target_source_type = /datum/target_source/enemies
+
+	var/failure = null
+	B.vision_range = short_sight
+	node.perform(1, controller)
+	if(controller.blackboard[BB_TARGET])
+		failure = "a mob with vision_range [short_sight] acquired a target [corridor_length] tiles away"
+	else if(node.get_search_range(B) != short_sight)
+		failure = "the acquire leaf ignored the pawn's vision range"
+	else
+		B.vision_range = long_sight
+		node.perform(1, controller)
+		if(controller.blackboard[BB_TARGET] != prey)
+			failure = "a mob with vision_range [long_sight] did not acquire a target [corridor_length] tiles away"
+
+	qdel(node)
+	qdel(controller)
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// The tree wander must not fight the legacy Life() wander or a mob that paused
+/// its automated movement (feeding, cocooning).
+/datum/unit_test/behavior_tree_wander_respects_legacy_flags/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/datum/ai_controller/controller = new(B)
+	var/datum/bt_node/ai_behavior/wander/node = new
+	node.move_chance = 100
+	node.cooldown = 0
+
+	var/failure = null
+	B.wander = TRUE
+	if(node.perform(1, controller) != AI_BEHAVIOR_FAILED)
+		failure = "a hostile with legacy wander enabled still wandered from the tree"
+	else
+		B.wander = FALSE
+		if(node.perform(1, controller) == AI_BEHAVIOR_FAILED)
+			failure = "a hostile without legacy wander could not wander from the tree"
+
+	// The permanent stop flag (set by tree mobs to switch legacy wander off)
+	// must not freeze the tree once `wander` is already 0.
+	var/mob/living/simple_animal/cow/paused = null
+	var/datum/ai_controller/paused_controller = null
+	if(!failure)
+		paused = new(pair[2])
+		paused_controller = new(paused)
+		paused.wander = TRUE
+		paused.stop_automated_movement = TRUE
+		if(node.perform(1, paused_controller) != AI_BEHAVIOR_FAILED)
+			failure = "a frozen animal still wandered from the tree"
+		else
+			paused.wander = FALSE
+			if(node.perform(1, paused_controller) == AI_BEHAVIOR_FAILED)
+				failure = "the permanent stop flag froze a tree-driven animal"
+
+	if(paused_controller)
+		qdel(paused_controller)
+	if(paused)
+		qdel(paused)
+	qdel(node)
+	qdel(controller)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// The hamster's treadmill is a tree branch: it is detected on the pawn's turf
+/// and dropped once the wheel is gone.
+/datum/unit_test/hamster_wheel_tree/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hamster/H = new(pair[1])
+	if(!H.ai_controller)
+		qdel(H)
+		return fail("the hamster has no AI controller")
+	var/obj/machinery/power/treadmill/T = new(pair[1])
+	var/datum/bt_node/ai_behavior/hamster_wheel/node = new
+	var/failure = null
+	if(!node.setup(H.ai_controller))
+		failure = "the treadmill was not detected on the hamster's turf"
+	else if(H.my_wheel != T)
+		failure = "the hamster did not remember its wheel"
+	else
+		qdel(T)
+		if(node.setup(H.ai_controller))
+			failure = "a deleted wheel still counts as the hamster's wheel"
+	qdel(node)
+	qdel(H)
+	if(failure)
+		fail(failure)
+
+/// The heavy's shield is a tree leaf now: it must toggle at the health line.
+/datum/unit_test/grey_heavy_shield_toggle/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy/heavy = new(pair[1])
+	var/datum/bt_node/ai_behavior/grey_heavy_shield/node = new
+	var/failure = null
+	if(!heavy.ai_controller)
+		failure = "the heavy has no AI controller"
+	else
+		heavy.health = GREY_HEAVY_SHIELD_HEALTH - 10
+		node.perform(1, heavy.ai_controller)
+		if(!heavy.shield_up)
+			failure = "the shield did not raise below the health line"
+		else
+			heavy.health = GREY_HEAVY_SHIELD_HEALTH + 10
+			node.perform(1, heavy.ai_controller)
+			if(heavy.shield_up)
+				failure = "the shield did not lower above the health line"
+	qdel(node)
+	qdel(heavy)
+	if(failure)
+		fail(failure)
+
+/// The wounded space trooper backs off and returns when healed.
+/datum/unit_test/grey_space_ranged_stance/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/humanoid/grey/soldier/space/ranged/trooper = new(pair[1])
+	var/datum/bt_node/ai_behavior/grey_space_ranged_stance/node = new
+	var/failure = null
+	if(!trooper.ai_controller)
+		failure = "the trooper has no AI controller"
+	else
+		trooper.health = GREY_SPACE_RANGED_DEFENSIVE_HEALTH - 10
+		node.perform(1, trooper.ai_controller)
+		if(!trooper.defensive_stance || trooper.retreat_distance != GREY_SPACE_RANGED_DEFENSIVE_DISTANCE)
+			failure = "the wounded trooper did not back off"
+		else
+			trooper.health = GREY_SPACE_RANGED_DEFENSIVE_HEALTH + 10
+			node.perform(1, trooper.ai_controller)
+			if(trooper.defensive_stance || trooper.retreat_distance != GREY_SPACE_RANGED_FIRE_DISTANCE)
+				failure = "the healed trooper did not return to the firing line"
+	qdel(node)
+	qdel(trooper)
+	if(failure)
+		fail(failure)
+
+/// The lich's soul support left Life() for a tree branch; it still heals skeletons.
+/datum/unit_test/lich_soul_support/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/humanoid/skellington/lich/lich = new(pair[1])
+	var/mob/living/simple_animal/hostile/humanoid/skellington/skeleton = new(pair[2])
+	if(!lich.ai_controller)
+		lich.use_hostile_tree()
+	var/before = skeleton.health
+	var/datum/bt_node/ai_behavior/lich_soul_support/node = new
+	var/failure = null
+	if(!lich.ai_controller)
+		failure = "the lich has no AI controller"
+	else
+		node.perform(1, lich.ai_controller)
+		if(skeleton.health <= before)
+			failure = "the skeleton was not healed by soul support"
+	qdel(node)
+	qdel(skeleton)
+	qdel(lich)
+	if(failure)
+		fail(failure)
+
+/// Legacy adjustBruteLoss acquired a target synchronously; the tree must do the
+/// same instead of waiting for the next plan tick.
+/datum/unit_test/behavior_tree_damage_acquires_immediately/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/mob/living/carbon/monkey/prey = new(pair[2])
+	var/datum/ai_controller/controller = B.ai_controller
+	if(!controller)
+		qdel(prey)
+		qdel(B)
+		return fail("the bear has no AI controller")
+
+	var/failure = null
+	B.adjustBruteLoss(5)
+	if(controller.blackboard[BB_TARGET] != prey)
+		failure = "damage did not acquire the nearby target immediately"
+	else if(B.target != prey)
+		failure = "damage acquisition did not mirror the legacy target var"
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// External MoveToTarget() callers must get a path queued now, not after the
+/// next 1 s plan tick.
+/datum/unit_test/behavior_tree_move_to_target_seeds_path/start()
+	var/turf/base = null
+	var/turf/prey_turf = null
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || T.density)
+			continue
+		var/turf/candidate = T
+		var/clear = TRUE
+		for(var/i in 1 to 4)
+			candidate = get_step(candidate, EAST)
+			if(!candidate || !istype(candidate, /turf/simulated/floor) || is_blocked_turf(candidate))
+				clear = FALSE
+				break
+		if(clear)
+			base = T
+			prey_turf = candidate
+			break
+	if(!base)
+		return fail("no clear four-tile corridor on z1")
+
+	var/mob/living/simple_animal/hostile/bear/B = new(base)
+	var/mob/living/carbon/monkey/prey = new(prey_turf)
+	var/datum/ai_controller/controller = B.ai_controller
+	if(!controller || !controller.ai_movement)
+		qdel(prey)
+		qdel(B)
+		return fail("the bear has no AI movement adapter")
+
+	var/failure = null
+	B.GiveTarget(prey)
+	B.MoveToTarget()
+	if(!controller.ai_movement.has_path(controller))
+		failure = "MoveToTarget() did not seed a path immediately"
+	controller.ai_movement.stop_moving_towards(controller)
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/datum/unit_test/behavior_tree_move_step_advances/start()
+	var/turf/from_turf = null
+	var/turf/to_turf = null
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || is_blocked_turf(T))
+			continue
+		var/turf/E = get_step(T, EAST)
+		if(E && istype(E, /turf/simulated/floor) && !is_blocked_turf(E))
+			from_turf = T
+			to_turf = E
+			break
+	if(!from_turf)
+		return fail("no clear floor pair on z1")
+
+	var/mob/living/simple_animal/hostile/bear/B = new(from_turf)
+	B.move_to_delay = 2
+	var/datum/ai_controller/controller = new(B)
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	if(!istype(movement))
+		qdel(controller)
+		qdel(B)
+		return fail("the controller has no basic movement adapter")
+
+	if(!movement.start_moving_towards(controller, to_turf))
+		qdel(controller)
+		qdel(B)
+		return fail("the adapter could not start moving")
+
+	var/moved = movement.process(controller)
+	var/at_target = get_turf(B) == to_turf
+	movement.stop_moving_towards(controller)
+	qdel(controller)
+	qdel(B)
+	if(!moved)
+		fail("a successful step was reported as blocked (Move() null return)")
+	else if(!at_target)
+		fail("the step was reported as successful but the pawn did not reach the target turf")
+
+/datum/unit_test/behavior_tree_direct_path/start()
+	var/turf/base = null
+	var/turf/prey_turf = null
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || T.density)
+			continue
+		var/turf/candidate = T
+		var/clear = TRUE
+		for(var/i in 1 to 4)
+			candidate = get_step(candidate, EAST)
+			if(!candidate || !istype(candidate, /turf/simulated/floor) || is_blocked_turf(candidate))
+				clear = FALSE
+				break
+		if(clear)
+			base = T
+			prey_turf = candidate
+			break
+	if(!base)
+		return fail("no clear four-tile corridor on z1")
+
+	var/mob/living/simple_animal/hostile/bear/B = new(base)
+	var/mob/living/carbon/monkey/prey = new(prey_turf)
+	var/datum/ai_controller/controller = new(B)
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	if(!istype(movement))
+		qdel(controller)
+		qdel(prey)
+		qdel(B)
+		return fail("the controller has no basic movement adapter")
+
+	var/failure = null
+	var/list/path = movement.try_direct_path(controller, prey)
+	if(!islist(path))
+		failure = "the open corridor did not produce a direct path"
+	else if(length(path) != 3)
+		failure = "the direct path covered [length(path)] steps instead of 3"
+	else
+		var/turf/middle = get_step(base, EAST)
+		var/obj/structure/table/blocker = new(middle)
+		if(movement.try_direct_path(controller, prey))
+			failure = "a blocked corridor still produced a direct path"
+		qdel(blocker)
+
+	qdel(controller)
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/datum/unit_test/behavior_tree_path_reused_while_goal_unchanged/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/mob/living/carbon/monkey/prey = new(pair[2])
+	var/datum/ai_controller/controller = new(B)
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	if(!istype(movement))
+		qdel(controller)
+		qdel(prey)
+		qdel(B)
+		return fail("the controller has no basic movement adapter")
+
+	var/failure = null
+	if(!movement.start_moving_towards(controller, prey))
+		failure = "the adapter could not start moving"
+	else if(movement.needs_repath(controller, prey))
+		failure = "the cached path was invalidated while the target stood still"
+	else
+		prey.forceMove(pair[1])
+		if(!movement.needs_repath(controller, prey))
+			failure = "moving the target out of the path goal did not invalidate the path"
+
+	movement.stop_moving_towards(controller)
+	qdel(controller)
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/datum/unit_test/behavior_tree_ranged_chases_to_min_distance/start()
+	var/turf/base = null
+	var/turf/prey_turf = null
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || T.density)
+			continue
+		var/turf/candidate = T
+		var/clear = TRUE
+		for(var/i in 1 to 4)
+			candidate = get_step(candidate, EAST)
+			if(!candidate || !istype(candidate, /turf/simulated/floor) || is_blocked_turf(candidate))
+				clear = FALSE
+				break
+		if(clear)
+			base = T
+			prey_turf = candidate
+			break
+	if(!base)
+		return fail("no clear four-tile corridor on z1")
+
+	var/mob/living/simple_animal/hostile/asteroid/goliath/goliath = new(base)
+	var/mob/living/carbon/monkey/prey = new(prey_turf)
+	prey.maxHealth = 1000000
+	prey.health = 1000000
+	var/datum/ai_controller/controller = goliath.ai_controller
+	// Lazy controller install happens on the first Life(); do it explicitly so a
+	// missing tree fails here instead of being hidden by a null check.
+	if(!controller)
+		controller = goliath.use_hostile_tree()
+	goliath.GiveTarget(prey)
+	// The first tick may take the ranged attack branch; the second must chase.
+	controller.SelectBehaviors(1)
+	controller.SelectBehaviors(1)
+
+	var/failure = null
+	if(get_dist(goliath, prey) <= goliath.minimum_distance)
+		failure = "the test setup put the prey inside minimum_distance"
+	else if(!controller.ai_movement.has_path(controller) && !(controller in ai_movement_active))
+		failure = "the ranged goliath held position instead of chasing"
+
+	controller.ai_movement.stop_moving_towards(controller)
+	qdel(controller)
+	qdel(prey)
+	qdel(goliath)
+	if(failure)
+		fail(failure)
+
+/datum/unit_test/behavior_tree_pathfinder_budget/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/datum/ai_controller/controller = new(B)
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	if(!SSpathfinder || !SSpathfinder.mobs || !istype(movement))
+		qdel(controller)
+		qdel(B)
+		return fail("the pathfinder cache or movement adapter is missing")
+
+	// Pretend every pathfinder slot is taken. get_path_to() would stoplag() until
+	// one frees up; the adapter must take the single greedy step instead.
+	var/old_run = SSpathfinder.mobs.run
+	SSpathfinder.mobs.run = SSpathfinder.mobs.lcount
+	var/started = movement.start_moving_towards(controller, pair[2])
+	SSpathfinder.mobs.run = old_run
+	if(!started)
+		fail("the adapter did not start moving on a busy pathfinder")
+	var/list/path = movement.paths[controller]
+	if(!islist(path) || length(path) != 1)
+		fail("the adapter did not fall back to a single greedy step on a busy pathfinder")
+	qdel(controller)
+	qdel(B)
+
+/datum/unit_test/behavior_tree_async_path
+	var/received = FALSE
+	var/list/received_path = null
+
+/datum/unit_test/behavior_tree_async_path/proc/on_path(list/path)
+	received = TRUE
+	received_path = path
+
+/datum/unit_test/behavior_tree_async_path/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	if(!SSpathfinder)
+		return fail("the pathfinder subsystem is missing")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/datum/path_request/request = new
+	request.caller = B
+	request.target = pair[2]
+	request.skip_first = FALSE
+	request.on_finish = new /callback(src, nameof(src::on_path()))
+	SSpathfinder.queue_path(request)
+	if(!(request in SSpathfinder.requests))
+		qdel(B)
+		return fail("the async request was not queued")
+	SSpathfinder.requests -= request
+	SSpathfinder.process_request(request)
+	if(!received)
+		fail("the async path callback did not run")
+	else if(!islist(received_path) || !length(received_path))
+		fail("the async request returned no path")
+	qdel(B)
+
+/datum/unit_test/behavior_tree_food_target_reachability/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider/Q = new(pair[1])
+	var/mob/living/simple_animal/mouse/holder = new(pair[2])
+	var/obj/item/weapon/reagent_containers/food/snacks/cracker/snack = new(holder)
+	var/datum/target_source/food/source = new
+
+	// A snack in a visible mob's hand is a valid food target...
+	if(!source.is_reachable_target(null, Q, snack, 7))
+		fail("a snack held by a visible mob was considered unreachable")
+	// ...but once it is inside a container it is gone, like any other target.
+	var/obj/effect/spider/cocoon/C = new(get_turf(holder))
+	snack.forceMove(C)
+	if(source.is_reachable_target(null, Q, snack, 7))
+		fail("a contained snack stayed reachable")
+	qdel(snack)
+	qdel(C)
+	qdel(holder)
+	qdel(Q)
+
+/// Destructive complex animals have to smash the barrier between them and the
+/// prey. The hunt leaf passes the chase target to fuckshitup(); reading the
+/// legacy `target` var instead made the smash a no-op because the tree only
+/// sets it at eating range.
+/datum/unit_test/behavior_tree_complex_destructive_smash/start()
+	var/turf/base = null
+	var/turf/blocked = null
+	var/turf/prey_turf = null
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || T.density)
+			continue
+		var/turf/second = get_step(T, EAST)
+		var/turf/third = get_step(second, EAST)
+		if(second && third && istype(second, /turf/simulated/floor) && istype(third, /turf/simulated/floor) && !is_blocked_turf(second) && !is_blocked_turf(third))
+			base = T
+			blocked = second
+			prey_turf = third
+			break
+	if(!base)
+		return fail("no clear three-tile corridor on z1")
+
+	var/mob/living/simple_animal/complex/bear/B = new(base)
+	var/mob/living/carbon/monkey/prey = new(prey_turf)
+	var/obj/structure/table/barrier = new(blocked)
+	var/datum/ai_controller/controller = B.ai_controller
+	if(!controller)
+		qdel(barrier)
+		qdel(prey)
+		qdel(B)
+		return fail("the bear has no AI controller")
+
+	B.nutrition = 0
+	B.food_target = prey
+	var/datum/bt_node/ai_behavior/complex_action/complex_hunt/node = new
+	node.perform(1, controller)
+
+	var/failure = null
+	if(!QDELETED(barrier) && barrier.loc == blocked)
+		failure = "a destructive complex animal did not smash the table blocking its prey"
+	qdel(node)
+	qdel(barrier)
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Legacy MoveToTarget() attacked an adjacent target and then backed off while it
+/// was inside retreat_distance. Melee mobs such as hogs set that var at runtime.
+/datum/unit_test/behavior_tree_melee_retreat/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/spacehog/hog = new(pair[1])
+	var/mob/living/carbon/monkey/prey = new(pair[2])
+	prey.maxHealth = 100000
+	prey.health = 100000
+	var/datum/ai_controller/controller = hog.ai_controller
+	if(!controller)
+		controller = hog.use_hostile_tree()
+	hog.retreat_distance = 8
+	controller.blackboard[BB_TARGET] = prey
+	controller.SelectBehaviors(1)
+
+	var/failure = null
+	if(!controller.ai_movement.has_path(controller))
+		failure = "a melee mob inside retreat_distance did not back off"
+	else if(prey.health >= prey.maxHealth)
+		failure = "the melee mob did not attack the adjacent target before retreating"
+
+	controller.ai_movement.stop_moving_towards(controller)
+	qdel(prey)
+	qdel(hog)
+	if(failure)
+		fail(failure)
+
+/// Spiderlings have no attack; the legacy behavior was to acquire a threat and
+/// flee. The ported idle tree dropped that branch entirely.
+/datum/unit_test/behavior_tree_spiderling_flees/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/giant_spider/spiderling/S = new(pair[1])
+	var/mob/living/carbon/human/prey = new(pair[2])
+	var/datum/ai_controller/controller = S.ai_controller
+	if(!controller)
+		controller = S.use_hostile_tree()
+	S.GiveTarget(prey)
+	controller.SelectBehaviors(1)
+
+	var/failure = null
+	if(S.retreat_distance != 10)
+		failure = "the spiderling did not enter its flee stance"
+	else if(!controller.ai_movement.has_path(controller))
+		failure = "the spiderling did not move away from the threat"
+
+	controller.ai_movement.stop_moving_towards(controller)
+	qdel(prey)
+	qdel(S)
+	if(failure)
+		fail(failure)
+
+/// Any tree pawn stored in a lazarus capsule must stop planning, not just
+/// hostiles: the movement ticker reads the pawn, not its AI status.
+/datum/unit_test/behavior_tree_capsule_parks_any_tree_pawn/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/cat/C = new(pair[1])
+	var/mob/living/carbon/human/user = new(pair[1])
+	var/obj/item/device/mobcapsule/capsule = new(pair[2])
+	var/datum/ai_controller/controller = C.ai_controller
+	if(!controller)
+		qdel(capsule)
+		qdel(user)
+		qdel(C)
+		return fail("the cat has no AI controller")
+
+	var/failure = null
+	if(capsule.insert(C, user) != 1)
+		failure = "the capsule refused the cat"
+	else if(controller.ai_status != AI_STATUS_OFF)
+		failure = "the captured cat kept its AI running"
+	else
+		capsule.dump_contents(user)
+		if(controller.ai_status != AI_STATUS_ON)
+			failure = "the released cat did not resume its AI"
+	qdel(capsule)
+	qdel(user)
+	qdel(C)
+	if(failure)
+		fail(failure)
+
+/// Mobs ported from the 2 s Life() pipeline must plan at that cadence; the
+/// controller tick alone runs at 1 s and would double their timers.
+/datum/unit_test/behavior_tree_life_tick_plan_interval/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/complex/bear/B = new(pair[1])
+	var/mob/living/simple_animal/bee/bee = new(pair[2])
+	var/mob/living/simple_animal/hostile/spacehog/hog = new(pair[2])
+	var/datum/ai_controller/hog_controller = hog.ai_controller
+	if(!hog_controller)
+		hog_controller = hog.use_hostile_tree()
+
+	var/failure = null
+	if(!B.ai_controller || B.ai_controller.plan_interval != 2 SECONDS)
+		failure = "the complex animal did not keep the 2 s planning cadence"
+	else if(!bee.ai_controller || bee.ai_controller.plan_interval != 2 SECONDS)
+		failure = "the bee swarm did not keep the 2 s planning cadence"
+	else if(!hog_controller || hog_controller.plan_interval != 2 SECONDS)
+		failure = "the space hog did not keep the 2 s planning cadence"
+
+	qdel(hog)
+	qdel(bee)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Legacy AttackTarget() gated melee on `target.Adjacent(src)`, not on
+/// Chebyshev distance: a closed border windoor blocks the bite at distance 1.
+/// The port used get_dist() <= 1 and bit through the glass.
+/datum/unit_test/behavior_tree_melee_requires_adjacency/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/mob/living/carbon/monkey/prey = new(pair[2])
+	prey.maxHealth = 100000
+	prey.health = 100000
+	var/datum/ai_controller/controller = new(B)
+	var/datum/bt_node/ai_behavior/attack_target/node = new
+	controller.blackboard[BB_TARGET] = prey
+
+	var/failure = null
+	if(get_dist(B, prey) != 1)
+		failure = "the test setup is not adjacent ([get_dist(B, prey)] tiles)"
+	else if(!prey.Adjacent(B))
+		failure = "a plain adjacent pair reported no adjacency"
+	else if(node.perform(1, controller) == AI_BEHAVIOR_FAILED)
+		failure = "a plain adjacent target was not attacked"
+	else
+		var/health_after_bite = prey.health
+		// Same turf distance, but a closed windoor owns the boundary: the legacy
+		// Adjacent() gate refused this bite.
+		var/obj/machinery/door/window/border = new(pair[1])
+		border.dir = EAST
+		border.density = 1
+		node.next_attack_time = 0
+		if(prey.Adjacent(B))
+			failure = "a closed border windoor did not remove adjacency"
+		else if(node.perform(1, controller) != AI_BEHAVIOR_FAILED)
+			failure = "an unadjacent target was attacked through a closed windoor"
+		else if(prey.health != health_after_bite)
+			failure = "the bite landed through a closed windoor"
+		qdel(border)
+
+	qdel(node)
+	qdel(controller)
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Legacy ListTargets() added occupied mechs even while !search_objects; the
+/// port's object branch only ran for object searchers. An empty mech is still
+/// not a target (CanAttack keeps the occupant gate).
+/datum/unit_test/behavior_tree_occupied_mech_targeted/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/carp/C = new(pair[1])
+	var/obj/mecha/working/ripley/R = new(pair[2])
+	var/mob/living/carbon/human/pilot = new(pair[2])
+	var/datum/target_source/enemies/source = new
+	// Legacy vision_range is 12; keep the scan short so no map mob interferes.
+	var/search_range = 3
+
+	var/failure = null
+	if(C.search_objects)
+		failure = "the carp searches for objects; the legacy mech rule is for !search_objects"
+	else if(R in source.find_targets(null, C, search_range))
+		failure = "an empty mech was acquired as a target"
+	else
+		pilot.forceMove(R)
+		R.occupant = pilot
+		if(!C.CanAttack(R))
+			failure = "CanAttack() rejected an occupied mech"
+		else if(!(R in source.find_targets(null, C, search_range)))
+			failure = "an occupied mech was not acquired as a target"
+
+	qdel(source)
+	// Clearing the occupant first keeps Exited() from running the open-topped
+	// visholder cleanup, which a bare spawn has no visholder for.
+	R.occupant = null
+	pilot.forceMove(get_turf(R))
+	qdel(pilot)
+	qdel(R)
+	qdel(C)
+	if(failure)
+		fail(failure)
+
+/// A corpse must stay on the blackboard for a mob whose stat_attack accepts it.
+/// The port's acquire leaf rejected every dead target, then re-picked it on the
+/// next pass, which churned LoseAggro()/Aggro() once per controller tick.
+/mob/living/simple_animal/hostile/wolf/unit_test_aggro_counter
+	var/aggro_calls = 0
+	var/lose_aggro_calls = 0
+
+/mob/living/simple_animal/hostile/wolf/unit_test_aggro_counter/Aggro()
+	aggro_calls++
+	return ..()
+
+/mob/living/simple_animal/hostile/wolf/unit_test_aggro_counter/LoseAggro()
+	lose_aggro_calls++
+	return ..()
+
+/datum/unit_test/behavior_tree_corpse_target_retained/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/wolf/unit_test_aggro_counter/W = new(pair[1])
+	var/mob/living/carbon/human/corpse = new(pair[2])
+	corpse.maxHealth = 1000
+	corpse.health = 0
+	corpse.stat = DEAD
+	W.nutrition = 250 // The wolf has to be hungry to eat a corpse.
+	var/datum/ai_controller/controller = W.ai_controller
+	if(!controller)
+		controller = W.use_hostile_tree()
+
+	var/failure = null
+	if(!W.CanAttack(corpse))
+		failure = "the wolf cannot attack a corpse at all"
+	else
+		W.GiveTarget(corpse)
+		var/aggro_before = W.aggro_calls
+		var/lose_aggro_before = W.lose_aggro_calls
+		var/datum/bt_node/ai_behavior/acquire_target/node = controller.default_acquire_node
+		if(!node)
+			failure = "the wolf tree has no acquire node"
+		else
+			var/target_plan_ticks = 5
+			for(var/i in 1 to target_plan_ticks)
+				node.perform(1, controller)
+				if(controller.blackboard[BB_TARGET] != corpse)
+					failure = "the corpse target was dropped on plan tick [i]"
+					break
+			if(!failure && W.aggro_calls != aggro_before)
+				failure = "re-picking the same corpse called Aggro() ([W.aggro_calls - aggro_before] times)"
+			if(!failure && W.lose_aggro_calls != lose_aggro_before)
+				failure = "keeping the same corpse called LoseAggro() ([W.lose_aggro_calls - lose_aggro_before] times)"
+
+	qdel(corpse)
+	qdel(W)
+	if(failure)
+		fail(failure)
+
+/// A mouse locked in a critter cage sits on the cage's turf, so the old
+/// isturf(loc) check still offered it to the cat. The legacy cat could not kill
+/// caged mice and never hunted them.
+/datum/unit_test/behavior_tree_caged_prey_ignored/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/cat/C = new(pair[1])
+	var/mob/living/simple_animal/mouse/M = new(pair[2])
+	var/obj/item/critter_cage/cage = new(pair[2])
+	var/datum/target_source/prey/source = new
+	source.prey_type = /mob/living/simple_animal/mouse
+
+	var/failure = null
+	if(!cage.lock_atom(M, cage.lock_type))
+		failure = "the cage refused the mouse"
+	else if(!isturf(M.loc))
+		failure = "the caged mouse is not on a turf; the test does not exercise the cage rule"
+	else if(M in source.find_targets(null, C, BT_DEFAULT_SEARCH_RANGE))
+		failure = "a caged mouse was still offered as prey"
+	else
+		cage.unlock_atom(M)
+		if(!(M in source.find_targets(null, C, BT_DEFAULT_SEARCH_RANGE)))
+			failure = "an uncaged mouse was not offered as prey"
+
+	qdel(source)
+	qdel(cage)
+	qdel(M)
+	qdel(C)
+	if(failure)
+		fail(failure)
+
+/// A mob inside a container reports z = 0 because its loc is the container.
+/// The AI z gate has to read the containing turf, or every client that enters a
+/// locker/mech/sleeper freezes the AI on their real z level.
+/datum/unit_test/behavior_tree_container_z_level/start()
+	var/turf/T = locate(80, 80, 1)
+	if(!T)
+		return fail("the test map has no turf at 80,80")
+	var/obj/structure/closet/locker = new /obj/structure/closet(T)
+	var/mob/living/carbon/human/H = new(T)
+	var/turf/floor_z = get_turf(H)
+	H.forceMove(locker)
+
+	var/failure = null
+	if(H.z != 0)
+		failure = "the contained mob did not report z = 0; the test does not exercise the container case"
+	else if(!SSai_controllers)
+		failure = "the ai_controllers subsystem is missing"
+	else if(SSai_controllers.get_mob_z_level(H) != floor_z.z)
+		failure = "a contained mob reported z [SSai_controllers.get_mob_z_level(H)] instead of [floor_z.z]"
+	else if(SSai_controllers.get_mob_z_level(H) == 0)
+		failure = "a contained mob reported z 0"
+
+	qdel(H)
+	qdel(locker)
+	if(failure)
+		fail(failure)
+
+/// BYOND Move() accepts any turf, so a cached path step that is no longer
+/// adjacent would teleport the pawn. The movement ticker has to drop the stale
+/// route instead of calling Move() blindly.
+/datum/unit_test/behavior_tree_stale_path_step_rejected/start()
+	var/turf/from_turf = null
+	var/turf/to_turf = null
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || is_blocked_turf(T))
+			continue
+		var/turf/E = get_step(T, EAST)
+		if(E && istype(E, /turf/simulated/floor) && !is_blocked_turf(E))
+			from_turf = T
+			to_turf = E
+			break
+	if(!from_turf)
+		return fail("no clear floor pair on z1")
+	var/turf/far_turf = locate(min(world.maxx, from_turf.x + 3), from_turf.y, from_turf.z)
+	if(!far_turf || get_dist(from_turf, far_turf) <= 1)
+		return fail("no distant turf to build a stale step from")
+
+	var/mob/living/simple_animal/hostile/bear/B = new(from_turf)
+	var/datum/ai_controller/controller = new(B)
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	if(!istype(movement))
+		qdel(controller)
+		qdel(B)
+		return fail("the controller has no basic movement adapter")
+
+	// A path step left over from before the pawn was displaced: still a valid
+	// turf, but three tiles away.
+	movement.paths[controller] = list(far_turf)
+	movement.path_targets[controller] = to_turf
+	movement.next_step_time[controller] = 0
+	var/moved = movement.process(controller)
+	var/failure = null
+	if(moved)
+		failure = "a non-adjacent cached step was reported as a move"
+	else if(get_turf(B) != from_turf)
+		failure = "a non-adjacent cached step teleported the pawn"
+	else if(movement.has_path(controller))
+		failure = "the stale path was not dropped"
+
+	movement.stop_moving_towards(controller)
+	qdel(controller)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// The #12 restoration: a ported hostile with no target keeps the legacy base
+/// wander, which Life() steps while the controller has no target. Zeroing
+/// `wander` left bears standing still forever.
+/datum/unit_test/behavior_tree_ported_hostile_idle_wanders/start()
+	var/turf/from_turf = null
+	// A 3x3 clear block so any cardinal picked by the wander moves the pawn.
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || is_blocked_turf(T))
+			continue
+		var/clear = TRUE
+		for(var/direction in cardinal)
+			var/turf/neighbor = get_step(T, direction)
+			if(!neighbor || !istype(neighbor, /turf/simulated/floor) || is_blocked_turf(neighbor))
+				clear = FALSE
+				break
+		if(clear)
+			from_turf = T
+			break
+	if(!from_turf)
+		return fail("no clear 3x3 floor block on z1")
+
+	var/mob/living/simple_animal/hostile/bear/B = new(from_turf)
+	var/failure = null
+	if(!B.ai_controller)
+		failure = "the bear has no AI controller"
+	else if(B.ai_controller.blackboard[BB_TARGET])
+		failure = "the test bear started with a target; it would not wander"
+	else if(!B.wander)
+		failure = "the ported bear lost its legacy idle wander"
+	else
+		// Feed the wander loop one due move without waiting turns_per_move ticks.
+		B.turns_per_move = 1
+		B.turns_since_move = 1
+		B.Life()
+		if(get_turf(B) == from_turf)
+			failure = "the idle bear did not take a wander step"
+
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+// ---------------------------------------------------------------------------
+// Review round 2: chase revalidation, lazy bridge install, controller teardown,
+// parallel bookkeeping, parked pawns and stale target state.
+// ---------------------------------------------------------------------------
+
+/// Tiles in the corridor the chase tests walk along (start tile excluded).
+#define BT_TEST_CORRIDOR_STEPS 6
+/// How far the prey starts from the chaser in the chase tests.
+#define BT_TEST_CHASE_START_DISTANCE 3
+/// A path budget smaller than the distance to the far goal.
+#define BT_TEST_SHORT_PATH_BUDGET 3
+/// How far past the direct-route range the far goal sits.
+#define BT_TEST_BEYOND_DIRECT_RANGE 8
+/// Delay of the parallel secondary repeat in the bookkeeping test.
+#define BT_TEST_REPEAT_DELAY (5 SECONDS)
+
+/// Returns a west-to-east list of BT_TEST_CORRIDOR_STEPS + 1 clear floor turfs on
+/// z1, or null when the map has no such corridor.
+/proc/unit_test_bt_corridor()
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || is_blocked_turf(T))
+			continue
+		var/list/line = list(T)
+		var/turf/candidate = T
+		for(var/i in 1 to BT_TEST_CORRIDOR_STEPS)
+			candidate = get_step(candidate, EAST)
+			if(!candidate || !istype(candidate, /turf/simulated/floor) || is_blocked_turf(candidate))
+				line = null
+				break
+			line += candidate
+		if(line)
+			return line
+	return null
+
+/// Returns the first move_to_target leaf of the controller's resolved tree.
+/proc/unit_test_bt_find_chase_node(datum/ai_controller/controller)
+	var/list/to_visit = controller.behavior_nodes ? controller.behavior_nodes.Copy() : list()
+	var/index = 1
+	while(index <= length(to_visit))
+		var/datum/bt_node/node = to_visit[index++]
+		if(istype(node, /datum/bt_node/ai_behavior/move_to_target))
+			return node
+		var/list/children = node.get_children()
+		if(children)
+			to_visit += children
+	return null
+
+/// Base MoveToTarget() ran `!CanAttack(target)` -> LoseTarget() on every tick
+/// (before-clean hostile.dm:271-273). A blocking chase must drop a target that
+/// died on the way instead of walking to the corpse.
+/datum/unit_test/behavior_tree_chase_drops_dead_target/start()
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return fail("no clear corridor on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(line[1])
+	var/mob/living/carbon/monkey/prey = new(line[1 + BT_TEST_CHASE_START_DISTANCE])
+	B.stat_attack = 0
+	var/datum/ai_controller/controller = B.ai_controller
+
+	var/failure = null
+	if(!controller)
+		failure = "the bear has no AI controller"
+	else
+		B.GiveTarget(prey)
+		controller.SelectBehaviors(1)
+		if(!controller.ai_movement.has_path(controller))
+			failure = "the chase did not start; the test does not exercise a mid-chase target"
+		else
+			prey.stat = DEAD
+			controller.SelectBehaviors(1)
+			if(controller.blackboard[BB_TARGET] == prey)
+				failure = "the chase kept a dead target that CanAttack() rejects (stat_attack 0)"
+			else if(controller.ai_movement.has_path(controller))
+				failure = "the walker kept stepping towards the dead target"
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Base MoveToTarget() fell through to LostTarget() when the target left
+/// ListTargets() and was beyond vision_range (hostile.dm:292, 308-320).
+/datum/unit_test/behavior_tree_chase_drops_out_of_vision_target/start()
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return fail("no clear corridor on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(line[1])
+	var/mob/living/carbon/monkey/prey = new(line[1 + BT_TEST_CHASE_START_DISTANCE])
+	B.vision_range = BT_TEST_CHASE_START_DISTANCE
+	B.idle_vision_range = BT_TEST_CHASE_START_DISTANCE
+	B.aggro_vision_range = BT_TEST_CHASE_START_DISTANCE
+	var/datum/ai_controller/controller = B.ai_controller
+
+	var/failure = null
+	if(!controller)
+		failure = "the bear has no AI controller"
+	else
+		B.GiveTarget(prey)
+		controller.SelectBehaviors(1)
+		if(!controller.ai_movement.has_path(controller))
+			failure = "the chase did not start; the test does not exercise a mid-chase target"
+		else
+			prey.forceMove(line[length(line)])
+			controller.SelectBehaviors(1)
+			if(controller.blackboard[BB_TARGET] == prey)
+				failure = "the chase kept a target that left the vision range"
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// The one legacy exception: a target hiding in a closet within range is still
+/// chased (FindHidden(), hostile.dm:308-315).
+/datum/unit_test/behavior_tree_chase_keeps_hidden_target/start()
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return fail("no clear corridor on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(line[1])
+	var/obj/structure/closet/locker = new(line[1 + BT_TEST_CHASE_START_DISTANCE])
+	var/mob/living/carbon/monkey/prey = new(line[1 + BT_TEST_CHASE_START_DISTANCE])
+	prey.forceMove(locker)
+	var/datum/ai_controller/controller = B.ai_controller
+
+	var/failure = null
+	if(!controller)
+		failure = "the bear has no AI controller"
+	else if(isturf(prey.loc))
+		failure = "the prey is not inside the closet; the test does not exercise the hidden case"
+	else
+		B.GiveTarget(prey)
+		for(var/i in 1 to 2)
+			controller.SelectBehaviors(1)
+		if(controller.blackboard[BB_TARGET] != prey)
+			failure = "a target hiding in a closet within range was dropped"
+		else if(!controller.ai_movement.has_path(controller))
+			failure = "the chase did not walk towards the closet"
+	qdel(prey)
+	qdel(locker)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// The greedy fallback (no route found) used to ignore max_distance and walk
+/// towards any living target forever.
+/datum/unit_test/behavior_tree_greedy_fallback_respects_max_distance/start()
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return fail("no clear corridor on z1")
+	var/turf/start_turf = line[1]
+	var/mob/living/simple_animal/hostile/bear/B = new(start_turf)
+	var/far_x = start_turf.x + AI_DIRECT_PATH_RANGE + BT_TEST_BEYOND_DIRECT_RANGE
+	if(far_x > world.maxx)
+		far_x = start_turf.x - AI_DIRECT_PATH_RANGE - BT_TEST_BEYOND_DIRECT_RANGE
+	var/turf/far_turf = locate(far_x, start_turf.y, start_turf.z)
+	var/mob/living/carbon/monkey/prey = far_turf ? new(far_turf) : null
+	var/datum/ai_controller/controller = B.ai_controller
+	var/datum/ai_movement/basic/movement = controller ? controller.ai_movement : null
+
+	var/failure = null
+	if(!prey || !movement)
+		failure = "no far goal or movement adapter for the test"
+	else if(get_dist(B, prey) <= AI_DIRECT_PATH_RANGE)
+		failure = "the far goal is inside the direct route range"
+	else if(movement.start_moving_towards(controller, prey, BT_TEST_SHORT_PATH_BUDGET))
+		failure = "the greedy fallback started a chase towards a target beyond max_distance"
+	else if(movement.has_path(controller))
+		failure = "a failed start left a path behind"
+	if(movement)
+		movement.stop_moving_towards(controller)
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// The movement ticker re-issues greedy steps by itself; it must stop when the
+/// controller is OFF or the target stopped being a valid one.
+/datum/unit_test/behavior_tree_greedy_refill_stops_when_invalid/start()
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return fail("no clear corridor on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(line[1])
+	var/mob/living/carbon/monkey/prey = new(line[length(line)])
+	B.stat_attack = 0
+	var/datum/ai_controller/controller = B.ai_controller
+	var/datum/ai_movement/basic/movement = controller ? controller.ai_movement : null
+
+	var/failure = null
+	if(!movement)
+		failure = "the bear has no movement adapter"
+	else
+		B.GiveTarget(prey)
+		movement.path_targets[controller] = prey
+		movement.path_stop[controller] = 1
+		movement.greedy_paths[controller] = TRUE
+		if(!movement.refill_greedy_path(controller))
+			failure = "a live target with the controller ON was not refilled; the test setup is wrong"
+		else
+			controller.ai_status = AI_STATUS_OFF
+			if(movement.refill_greedy_path(controller))
+				failure = "the greedy refill kept stepping while the controller was OFF"
+			controller.ai_status = AI_STATUS_ON
+			prey.stat = DEAD
+			if(!failure && movement.refill_greedy_path(controller))
+				failure = "the greedy refill kept stepping towards a dead target"
+	if(movement)
+		movement.stop_moving_towards(controller)
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Spawners (cult backup) call FindTarget()/GiveTarget()/MoveToTarget() right
+/// after `new`, before Life() has installed the lazy controller.
+/datum/unit_test/behavior_tree_bridge_installs_controller/start()
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return fail("no clear corridor on z1")
+	var/mob/living/simple_animal/hostile/creature/cult/C = new(line[1])
+	var/mob/living/carbon/monkey/prey = new(line[1 + BT_TEST_CHASE_START_DISTANCE])
+
+	var/failure = null
+	if(C.ai_controller)
+		failure = "the creature already has a controller; the test no longer covers the lazy install"
+	else
+		var/new_target = C.FindTarget()
+		C.GiveTarget(new_target)
+		C.MoveToTarget()
+		var/datum/ai_controller/controller = C.ai_controller
+		if(!controller)
+			failure = "the bridge calls did not install a controller"
+		else if(new_target != prey || controller.blackboard[BB_TARGET] != prey)
+			failure = "FindTarget()/GiveTarget() did not leave the prey on the blackboard"
+		else if(!controller.ai_movement.has_path(controller))
+			failure = "MoveToTarget() did not start a chase before the first Life() tick"
+	qdel(prey)
+	qdel(C)
+	if(failure)
+		fail(failure)
+
+/// Replacing a controller must drop the old one from the pawn's event lists.
+/datum/unit_test/behavior_tree_replaced_controller_unregisters_events/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/datum/ai_controller/old_controller = B.ai_controller
+
+	var/failure = null
+	if(!old_controller)
+		failure = "the bear has no AI controller"
+	else
+		var/datum/ai_controller/new_controller = new(B)
+		for(var/event_type in B.registered_events)
+			var/list/handlers = B.registered_events[event_type]
+			for(var/key in handlers)
+				var/list/handler = handlers[key]
+				if(handler[1] == old_controller)
+					failure = "the pawn still lists the replaced controller for [event_type]"
+		if(!failure && B.ai_controller != new_controller)
+			failure = "the new controller was not attached"
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// secondary_ready_at was a bare list() indexed by child number: out of bounds.
+/datum/unit_test/behavior_tree_parallel_repeat_secondary_delay/start()
+	var/datum/ai_controller/controller = new
+	var/datum/bt_node/composite/parallel/node = new
+	node.repeat_secondary = TRUE
+	node.repeat_secondary_delay = BT_TEST_REPEAT_DELAY
+	var/datum/bt_node/ai_behavior/test/succeed/first = new
+	var/datum/bt_node/ai_behavior/test/succeed/second = new
+	var/datum/bt_node/ai_behavior/test/succeed/third = new
+	node.children = list(first, second, third)
+	node.finalize_node(controller, list())
+
+	node.tick(controller, 1)
+	node.tick(controller, 1)
+	var/failure = null
+	if(second.perform_calls != 1 || third.perform_calls != 1)
+		failure = "the delayed secondaries ran [second.perform_calls]/[third.perform_calls] times; expected 1 each"
+	else if(first.perform_calls != 2)
+		failure = "the primary child did not tick every pass"
+	qdel(node)
+	qdel(controller)
+	if(failure)
+		fail(failure)
+
+/// A capsule parks its pawn (AI OFF); a logout event must not undo that.
+/datum/unit_test/behavior_tree_logout_keeps_capsuled_pawn_off/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/mob/living/carbon/human/user = new(pair[1])
+	var/obj/item/device/mobcapsule/capsule = new(pair[2])
+	var/datum/ai_controller/controller = B.ai_controller
+
+	var/failure = null
+	if(!controller)
+		failure = "the bear has no AI controller"
+	else if(capsule.insert(B, user) != 1)
+		failure = "the capsule refused the bear"
+	else
+		controller.on_pawn_logout(B)
+		if(controller.ai_status != AI_STATUS_OFF)
+			failure = "a logout event re-enabled the AI of a pawn parked in a capsule"
+		else
+			capsule.dump_contents(user)
+			if(controller.ai_status != AI_STATUS_ON)
+				failure = "the released bear did not resume its AI"
+	qdel(capsule)
+	qdel(user)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// A snail in its shell is parked by its own Life(); a logout must not wake it.
+/datum/unit_test/behavior_tree_logout_keeps_shelled_snail_off/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/snail/S = new(pair[1])
+	var/datum/ai_controller/controller = S.ai_controller
+
+	var/failure = null
+	if(!controller)
+		failure = "the snail has no AI controller"
+	else
+		S.recoil()
+		if(controller.ai_status != AI_STATUS_OFF)
+			failure = "the recoiling snail kept its AI on; the test setup is wrong"
+		else
+			controller.on_pawn_logout(S)
+			if(controller.ai_status != AI_STATUS_OFF)
+				failure = "a logout event woke a snail that is hiding in its shell"
+	qdel(S)
+	if(failure)
+		fail(failure)
+
+/// An OFF controller must not hold on to a target: the blackboard entry and the
+/// chase leaf's own target go, the legacy `target` var stays (base kept it on
+/// death), and re-enabling the controller acquires normally again.
+/datum/unit_test/behavior_tree_off_clears_target_state/start()
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return fail("no clear corridor on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(line[1])
+	var/mob/living/carbon/monkey/prey = new(line[1 + BT_TEST_CHASE_START_DISTANCE])
+	var/datum/ai_controller/controller = B.ai_controller
+	var/datum/bt_node/ai_behavior/move_to_target/chase = controller ? unit_test_bt_find_chase_node(controller) : null
+
+	var/failure = null
+	if(!controller || !chase)
+		failure = "the bear has no controller or chase leaf"
+	else
+		B.GiveTarget(prey)
+		controller.SelectBehaviors(1)
+		if(chase.chase_target != prey)
+			failure = "the chase leaf did not start on the prey; the test setup is wrong"
+		else
+			controller.on_pawn_death(B)
+			if(controller.blackboard[BB_TARGET])
+				failure = "an OFF controller kept its blackboard target"
+			else if(chase.chase_target)
+				failure = "an OFF controller kept its chase target"
+			else if(B.target != prey)
+				failure = "death cleared the legacy target var; the base kept it"
+			else
+				controller.set_ai_status(AI_STATUS_ON)
+				controller.SelectBehaviors(1)
+				if(controller.blackboard[BB_TARGET] != prey)
+					failure = "the re-enabled controller did not acquire the prey again"
+	qdel(prey)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+#undef BT_TEST_CORRIDOR_STEPS
+#undef BT_TEST_CHASE_START_DISTANCE
+#undef BT_TEST_SHORT_PATH_BUDGET
+#undef BT_TEST_BEYOND_DIRECT_RANGE
+#undef BT_TEST_REPEAT_DELAY

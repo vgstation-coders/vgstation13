@@ -1,0 +1,558 @@
+# Behavior trees (WIP port from tgstation)
+
+Source: [tgstation/tgstation](https://github.com/tgstation/tgstation) `master`,
+`code/datums/ai/_ai_bt_*.dm`, `code/datums/ai/_ai_behavior.dm`,
+`code/datums/ai/_ai_controller.dm` and `code/__DEFINES/ai/behavior_trees.dm`.
+
+**Status:** phase 27. The core, subsystem/possession path, sentience hooks,
+z-level-gated subsystems, path-cached movement, starter behavior leaves (attack,
+flee, retreat, hold, smash, wait, wander, hunt, follow, idle work, speak,
+blackboard keys), async actions, target lifecycle hooks and target sources
+(enemies, wounded, retaliate, prey, food, pointer, wires, including wanted
+objects), an ability system with a ranged and a charge ability, a health
+decorator, the `.bt.json` compiler, the admin BT viewer, an example hostile
+consumer and the full hostile simple animal tree (every hostile mob gets a
+controller, either explicitly or lazily on its first `Life()` tick) plus the
+out-of-dir `complex_animal` branch set and a set of non-hostile idle mobs
+compile and pass the auxtools scenario. The remaining player-controlled/no-AI
+mobs (borer, shade, spiderbot, space_worm, constructs, vox armalis, dracson, grue_egg)
+are out of scope.
+
+## Documentation
+
+- [System overview](../../../docs/behavior-trees.md): what the system does, how a
+  decision runs, what is migrated and how to debug it.
+- [Contributor guide](../../../docs/behavior-trees-guide.md): add a mob, a leaf, a
+  target source or an ability, with testing and pitfalls.
+- This file: the full port log, the per-mob migration notes and the
+  state-ownership contract.
+
+## Ported so far
+
+- `trees/*.bt.json` + `compiled/*.compiled.json`: `.bt.json` sources and their
+  committed compiled output (`guard` and the shared `combat` subtree).
+- `tools/behavior_tree/bt_compiler.py`: validates sources against the scanned
+  `/datum/bt_node` declarations, expands subtrees, converts enum names to DM
+  defines and emits full-typepath descriptors. `--check` guards against stale
+  output in CI.
+- `__DEFINES/behavior_trees.dm`: statuses, abort modes, subplan and
+  parallel policies, descriptor keys, AI statuses, starter blackboard keys.
+- `_ai_bt_node.dm`: node base, execution indices, tick/reset/finalize hooks.
+- `_ai_bt_composites.dm`: sequence, selector, subplan, parallel.
+- `_ai_bt_decorators.dm`: condition gate, blackboard key conditions, polling
+  observer aborts, override slot gate, `pawn_health_below` health gate.
+- `_ai_bt_subtree.dm`: named reusable subtree and runtime override slots.
+- `_ai_behavior.dm`: behavior leaf base (setup/perform/finish/cooldown) with the
+  async path: `perform()` may return `AI_BEHAVIOR_ASYNC`, which starts
+  `async_perform()` in a background context; a token invalidates results from
+  cancelled actions.
+- `_ai_controller.dm`: blackboard, descriptor/typepath tree construction,
+  `SelectBehaviors()`, cancellation, tick-state reset, AI status, possession,
+  sentience (`/event/living_login`, `/event/logout`), subsystem routing, movement
+  adapter, pawn death handling and the `ai_target_acquired()` /
+  `ai_target_lost()` mob hooks.
+- `_ai_movement.dm`: basic walker for short unobstructed chases (a cardinal
+  straight-line route) with a `get_path_to()` fallback that caches the path per
+  controller/target, plus a greedy step while the pathfinder is busy or has no
+  route. Repaths only when the target changes or leaves the turf the cached path
+  ends on. The path is stepped by `SSai_movement` (a ticker subsystem), never by
+  the planning tick.
+- `_ai_target_sources.dm`: `target_source` base plus `enemies` (closest pick,
+  legacy distance rule, `isValidTarget()`/`CanAttack()` filters, plus wanted
+  objects while the pawn still searches for them), `enemies/wounded` (weakest
+  pick), `enemies/retaliate` (only mobs already in the pawn's legacy `enemies`
+  list) and `prey` (a specific mob type, ignoring `CanAttack` so friendly hunters
+  work) sources.
+- `_ai_abilities.dm`: `ai_ability` base with cooldowns, plus `ranged_attack`
+  (wraps the legacy `OpenFire`/`ranged_cooldown`) and `charge` (closes two tiles).
+- `_ai_behaviors_basic.dm`: `acquire_target` (target sources, dead/invalid target
+  cleanup), `move_to_target`, `attack_target`, `flee_target` (also the
+  `retreat_from_target` keep-distance stance), `speak_line`, `use_ability`,
+  `smash_surroundings`, `wait`, `set_blackboard_key`,
+  `clear_blackboard_key` and `wander`, plus the `bt_hostile_combat_tree()` /
+  `bt_basic_hostile_tree()` / `bt_fleeing_hostile_tree()` /
+  `bt_ranged_hostile_tree()` / `bt_idle_tree()` / `bt_idle_hostile_tree()` /
+  `bt_hunting_idle_tree()` / `bt_following_idle_tree()` descriptors and the
+  `hunt_target` and `follow_leader` leaves.
+- `bt_guard.dm`: example first consumer, a hostile simple animal whose decision
+  layer is a behavior tree controller (not mapped; admin/spawn use). It composes
+  a fleeing combat tree in parallel with ambient chatter.
+- `bear.dm`: first existing mapped mob migration. Space bears (and their
+  subtypes) now run the shared starter tree; the legacy hostile target
+  acquisition is disabled.
+- `carp.dm`: second existing mapped mob migration. Space carp (and their
+  subtypes) now run the shared starter tree; their legacy target acquisition is
+  disabled and the "gnashes at" emote moved to the `ai_target_acquired()` hook.
+- `hivebot.dm`: third migration and the ranged consumers. `hivebot/strong`,
+  `hivebot/range` and `hivebot/rapid` run `bt_ranged_hostile_tree()`: melee when
+  adjacent, fire at range, back off to `retreat_distance`, chase otherwise. The
+  base `Life()` wander stays enabled for every hivebot variant, matching the
+  pre-port idle drift. The beacon-spawned base `hivebot` and the `tele` beacon
+  itself stay on the legacy AI on purpose.
+- `viscerator.dm` + `bear.dm`: fourth migration. Both run the plain combat tree
+  with the base `Life()` wander left on (the tree has no idle layer), so an idle
+  bear/viscerator still takes the pre-port occasional step; the viscerator is
+  also the first migrated mob that deletes itself on death, so it exercises
+  controller cleanup (see below).
+- `cow.dm`: fifth migration and the first non-hostile consumer. Cows run
+  `bt_idle_tree()` (wander/rest); legacy automated movement is disabled and
+  legacy speech/milking stay untouched.
+- `goat.dm`: sixth migration and the first production retaliator. Goats run the
+  retaliate combat tree: passive while the legacy `enemies` list stays empty
+  (anger or damage fills it), then fight; base wander keeps the idle behavior.
+  `Calm()` clears the tree's blackboard target as well as the legacy one.
+- `chicken.dm`: seventh migration. Chickens run `bt_following_idle_tree()`; a
+  befriended chicken (`master` set by petting) trails its owner within a few
+  tiles, otherwise it wanders/rests. Egg laying, feather regen and speech stay in
+  `Life()`.
+- `cat.dm`: eighth migration and the first hunter. Cats run
+  `bt_hunting_idle_tree(/mob/living/simple_animal/mouse)`: the `prey` source finds
+  mice, `hunt_target` walks over and calls `ai_hunt_kill()`, which the cat
+  overrides to splat the mouse with its legacy kill verbs. The legacy Life hunt
+  loop was removed; the growl moved to `ai_target_acquired()`.
+- `crab.dm` + `bigroach.dm`: ninth and tenth migrations. The megamadcrab and the
+  roaches (queen included) run the shared combat tree; the queen keeps laying
+  eggs because `attack_target` bridges to the legacy `AttackingTarget()` hook.
+- `gingerbreadman.dm`, `gingerbreadmobs.dm` + `skeletonjack.dm`: eleventh to
+  thirteenth migrations. The gingerbread man, the whole ginger family (chef,
+  knight, broodmother, ...) and skeleton jack run the shared combat tree; the
+  broodmother's special attack and skeleton jack's candybucket drop are untouched.
+- `warriorbug.dm`, `retaliate/clown.dm`, `retaliate/mime.dm`,
+  `retaliate/tomato.dm` + `puddi.dm`: fourteenth to eighteenth migrations. The
+  warrior bug fights with the shared combat tree; clown, mime and tomato use
+  `use_retaliating_tree()` (added on the retaliate base, now shared with the
+  goat); puddi is a friendly idle/wander pet.
+- `giant_spider/hunter.dm`: nineteenth migration. The hunter runs the idle combat
+  tree, keeps the base spider's poison bite through the `AttackingTarget()` bridge
+  and still smashes wanted objects (lights/bots) because `enemies` now includes
+  them while `search_objects` is set.
+- `human/pirate.dm` + `human/russian.dm`: twentieth and twenty-first migrations.
+  A shared `use_humanoid_tree()` picks the ranged tree when `ranged_mode()` is set
+  (gunner variants) and the melee combat tree otherwise; corpses/items on death
+  are untouched.
+- `giant_spider/nurse.dm`: twenty-second and twenty-third migrations (nurse and
+  queen). They run a cocooning tree with async attacks (do_after cocoons no longer
+  stall the tick), async idle work (web spinning, egg laying, evolution checks)
+  and the queen's web projectile through the ranged ability.
+- `human/syndicate.dm`, `human/mummy.dm` + `human/jackal.dm`: the syndicate,
+  mummy and jackal families run `use_humanoid_tree()` (melee or gunner variants).
+  The mummy priests and jackal pyromaniac keep their custom `Shoot()` spells
+  because `ranged_attack` points the legacy `target` var at the shot target; the
+  jackal embalmer targets dead bodies through the normal `CanAttack`/stat_attack
+  rules.
+- `human/vox.dm`: the vox families (prisoners, spaceraiders, crossbows, ions) run
+  `use_humanoid_tree()`. Vox loot works because spacecash is a wanted object (the
+  tree targets it and `AttackingTarget()` pockets it) and `ranged_attack` asks
+  `ranged_mode()` with the blackboard target, so raiders run to the money instead
+  of shooting it.
+- `human/grey.dm`: the grey family (prisoners, soldiers, researchers, leader) runs
+  `use_humanoid_tree()`. Weapon-mode switching and grenadier reloading live in
+  `Shoot()`, the heavy's shield, the wounded space trooper's stance and the
+  leader's psychic support are tree branches, and the leader's legacy focus-fire
+  propagation was removed because it would flip soldiers back to the legacy
+  stance/movement.
+- `human/nazi.dm`: the nazi family runs `use_humanoid_tree()`. Ammo counting and
+  the "out of ammo -> knife" switch stay in `afterShoot()`; the drawn-weapon
+  overlays now also key off `ai_has_target()` because the tree does not touch
+  `stance`.
+- `hostile.dm` (generic migration): every hostile simple animal that survives
+  `New()` gets a controller. Mobs that do not install a custom tree are migrated
+  lazily on their first `Life()` tick by `use_hostile_tree()`: retaliators get
+  the retaliate combat tree, ranged mobs get the keep-distance tree and the rest
+  share the melee combat tree. The legacy stance switch and `Life()`-driven
+  target/move/attack code are gone; the compatibility procs (`FindTarget()`,
+  `GiveTarget()`, `LoseTarget()`, `AttackTarget()`) ask or seed the blackboard
+  instead of running a second decision layer. Legacy base wandering is **not**
+  disabled: `simple_animal/Life()` keeps running it while the controller has no
+  target, and the tree owns movement only while a target exists. `is_legacy_idle()`
+  / `is_legacy_engaged()` let idle flavor code (wolf pack following, grue feeding,
+  glare/light checks) keep running only while the tree has no target; the
+  alien/queen/leaper/rockernaut idle work uses the `idle_work` leaf instead.
+  The controller re-checks `is_pacified()` every planning tick because the legacy
+  `Life()` early return no longer covers the tree; a pacified pawn also has its
+  walker stopped, matching the old "return 0 mid-Life" behaviour.
+- `arcane_golem.dm`: uses the new companion tree: it attacks adjacent enemies and
+  otherwise follows its master through `ai_get_follow_target()` instead of the
+  legacy `Goto(master)` loop.
+- `mining_mobs.dm`: the basilisk cold stare and the goldgrub ore/flee reactions
+  moved from `GiveTarget()` overrides to `ai_target_acquired()`, which the tree
+  calls on acquisition.
+- `hive_aliens.dm`: the hive defender returns to movement mode through
+  `ai_target_lost()` because the tree no longer calls `LostTarget()`.
+- `simple_animal.dm` (generic friendly migration): `use_idle_tree()` installs
+  the idle/wander tree on non-hostile mobs. Penguins, rabbits, pet slimes,
+  cockroaches, crickets, snails, pollywogs, amogus flashes and holograms now use
+  it instead of the base `wander` block. The wander leaf routes through
+  `wander_move()`, so custom flavors (cricket chirps, roach animation, snail
+  trails and romance) still run. The snail pauses its controller while shelled
+  or romantic. `ai_wander_paused` lets a mob (the saint corgi) pause just the
+  wander leaf without taking the controller offline.
+- `friendly/corgi.dm`: the corgi's `corgi_status` state machine became
+  `bt_corgi_tree()`: food target (`target_source/food`, gated by
+  `ai_wants_food()`), pointer target (`target_source/pointer`, owner always
+  wins) and idle. `fetch_food` is generic; the corgi overrides
+  `ai_beg_for_food()` for its puppy-face line. The saint corgi keeps its rescue
+  `Life()` and uses a plain idle tree.
+- `friendly/mouse.dm`: mice run `bt_mouse_tree()`: snacks first, then an
+  occasional cable chew (`target_source/wires`, 10% poll gate), then idle. The
+  disease, cage and nutrition code stays in `Life()`.
+- `parrot.dm`: the perch/steal/return/flee state machine became
+  `bt_parrot_tree()` leaves (`parrot_flee`, `parrot_attack`, `parrot_steal`,
+  `parrot_return`, `parrot_perch`, `parrot_wander`). The damage/attack handlers
+  still set the legacy `parrot_state` bits and `parrot_interest`, which the leaves
+  consume; the headset speech cycling moved to `parrot_cycle_radio_speech()`.
+- `bees/bees_mob.dm`: the swarm state machine became `bt_bee_tree()`, a sequence
+  of `bee_upkeep` (poison, calming, merging/splitting, noise, intent re-evaluation),
+  an intent selector (`bee_combat`, `bee_pollinate`, `bee_go_home`, `bee_roam`,
+  `bee_build`) and `bee_finish` (icon refresh). The swarm still tracks its legacy
+  `intent` and bee datums; the leaves gate on them.
+- `scp_173.dm`: the statue's `Life()` is gone. `bt_scp_tree()` is a sequence of
+  `scp_active_gate` (not player-controlled, not hibernating) and `scp_los_gate`
+  (nobody observing, darkness counts as unobserved), then a selector of
+  `scp_snap_adjacent`, `scp_chase` (nearest conscious human) and `scp_idle`
+  (stroll/vent, async because the vent slide sleeps). The existing
+  `handle_target()` / `handle_idle()` procs stay as the action bodies and remain
+  usable by the player-controlled `ClickOn`.
+- `_ai_behaviors_basic.dm` idle-work tree: `bt_idle_hostile_work_tree()` puts an
+  async `idle_work` leaf between combat and the idle wander layer. The alien nest
+  dragging, queen nest/egg laying, necro zombie evolution, leaper vent climbing
+  and rockernaut burrowing moved from `Life()` into `ai_idle_work()`.
+- `gremlin.dm`: the unreachable-target give-up moved into `move_to_target` via
+  `ai_get_chase_timeout()`; `stand_still()` now extends that timeout instead of a
+  Life counter.
+- `duck.dm`: the roboduck keeps its legacy `enemies` list and only attacks mobs
+  that attacked it first. `target_source/enemies/duck` reads that list at any
+  range (legacy `ListTargets()` returned it whole), so a far enemy is acquired
+  and `ai_target_acquired()` keeps the gag: it teleports the duck next to a
+  target beyond `vision_range` and `Aggro()` still plays the angered animation.
+- `wendigo.dm` + `wolf.dm`: campfire avoidance is the `flee_hazard` leaf in
+  `bt_hazard_hostile_tree()`, not a `walk_away` loop in `Life()`.
+- `hog.dm`: foraging is `bt_hog_tree()`: `target_source/hog_food` keeps the
+  legacy idle_search priority list and `hog_forage` walks/eats it.
+- `grue.dm`: `bt_grue_tree()`: combat, then `ai_idle_work()` (moulting, feeding,
+  egg laying), then the light-aware `grue_wander` leaf.
+- `complex_animal/base.dm`: `bt_complex_tree()` is a selector with one branch per
+  behavior: retaliation (`revenge_target` set by the damage hooks), hunger
+  (`pick_food_target()` ranking + eat on contact), territorial defense,
+  fleeing, bespoke special flavor and idle. Each branch owns its target and
+  returns RUNNING while engaged, preserving the old state-machine priority
+  (revenge > hunger > territory > fear > special > idle) without a
+  `behavior_state` variable. Subtypes extend `complex_idle_action()`,
+  `complex_special_action()`, `complex_flee_tick()` and
+  `complex_revenge_tick()`. The once-per-Life gate keeps the 2 s cadence.
+- `power/gourmonger.dm`: `bt_gourmonger_tree()` keeps the legacy hunger/sniff/
+  charge behavior: `target_source/enemies/gourmonger_sniff` adds client mobs
+  within 50 tiles while hangry, `gourmonger_charge` drives the through-wall
+  charge, `gourmonger_escape` leaves a structure when there is nobody to chase,
+  and the generic combat tree handles food/corpses with the legacy random target
+  pick. `AttackingTarget()` captures its target before the eating thread sleeps.
+- `bloodcult/bloodcult_mobs_and_constructs.dm`: the hex runs `bt_hex_tree()`.
+  Guard mode fights normally and walks back to `guard_spot` afterwards; escort
+  mode shoots/melees without chasing and trails the master's satellite through
+  `get_escort_anchor()`; roaming keeps the ranged tree plus idle wander.
+- `giant_spider/spiderling.dm`: `bt_spiderling_tree()` is the idle tree;
+  spiderlings wander/grow and do not acquire combat targets, matching the
+  legacy behavior.
+- `mining/mine_items.dm`: `bt_mining_drone_tree()` switches between collect
+  (ore target + wander) and combat (ranged tree) on every tick through the
+  `mining_drone_collect` decorator; mode toggles clear the stale target, and
+  collecting an ore clears its blackboard entry.
+- `hostile.dm`: `LoseTarget()` clears `BB_TARGET` on controlled mobs as well, so
+  legacy give-up paths release the tree target. Target sources pick through the
+  legacy `PickTarget()` fuzzy rules, so target priority matches the old AI.
+- `_ai_target_sources.dm`: added `food`, `pointer` and `wires` sources.
+- `mimic.dm`: mimics run the combat tree with `target_source/enemies/mimic`,
+  which stays empty until `anger()`; losing the target calls `calm_down()` again
+  (re-disguise) because the tree never calls `LoseTarget()`.
+- `frog.dm`: hoppers run the ranged tree; their `Shoot()` (leap or spear throw)
+  keeps working because `ranged_attack` sets the legacy target, and the
+  spear/climb logic stays in `AttackingTarget()`/`Life()`.
+- `deer.dm`: deer acquire targets with the tree and set `BB_SPOOKED` through
+  `ai_target_acquired()`; a decorator runs the flee stance and self-aborts when
+  `calm_down()` clears the flag. Nearby deer get spooked too.
+- `_ai_bt_viewer.dm` + `code/modules/admin/verbs/behavior_trees.dm`: admin
+  "View Behavior Tree" verb rendering the tree, blackboard and live markers.
+- `living.dm`: `/mob/living/Destroy()` now deletes the attached
+  `ai_controller`, so a qdeleted pawn cannot leave an orphaned entry in the AI
+  subsystem.
+- `code/controllers/subsystem/ai_controllers.dm`: `SSai_controllers` ticks
+  `AI_STATUS_ON` controllers once a second (mobs ported from the 2 s `Life()`
+  pipeline throttle themselves with `plan_interval`). Controllers created
+  before the subsystem starts (mapped mobs load first) wait in
+  `ai_controllers_pending` and are adopted when it starts.
+- `behavior_tree_test.dm`: test leaves used by the auxtools scenario.
+
+## Descriptor format
+
+Trees are nested lists keyed by `BT_DESC_TYPE`, `BT_DESC_CHILDREN` and optional
+config vars (`configure()` assigns them to same-named vars). A decorator wraps
+exactly one child, so the child node must go inside the decorator's
+`BT_DESC_CHILDREN`; listing it next to the decorator leaves the decorator
+childless and it fails every tick.
+
+## Deliberate deviations from tgstation
+
+- **No DCS signals.** vgstation uses `/event` handlers instead of TG's
+  `RegisterSignal`/`COMSIG` system. Decorator observer aborts use the polling
+  fallback (`polling_observers` + `polling_rate`) instead of signals, and
+  sentience listens to the vg `/event/living_login` and `/event/logout` events.
+- **Two controller subsystems, z-level buckets, player gating.** Each subsystem
+  keeps controllers in per-z buckets and skips z levels without a client: an
+  unobserved z level does not need to simulate decisions. Buckets self-heal when
+  a pawn changes z (`sync_z_buckets()`). The per-controller rate is unchanged.
+- **Simplified movement.** `ai_movement/basic` first tries a cardinal straight
+  line (`try_direct_path()`, up to `AI_DIRECT_PATH_RANGE`) and only calls
+  `get_path_to()` when something obstructs it; both share the per-controller path
+  cache. If `SSpathfinder.mobs` is not initialized or returns no route, it falls
+  back to a greedy step instead of runtiming. The ticker re-issues the next greedy
+  step itself between planning passes, so an unpathable chase (space, a saturated
+  pathfinder) keeps the legacy walking rate instead of one tile per plan tick.
+  That fallback has no obstacle avoidance: a blocked step is reported through
+  `take_blocked()`, the movement leaf fails and the tree retries or smashes on the
+  next planning tick, so a pawn can stall on a single blocker.
+- **Starter hostile behavior only.** The shared trees have acquire/move/attack,
+  plus opt-in flee (`bt_fleeing_hostile_tree`), ranged combat with retreat, the
+  ranged ability and chase to `minimum_distance` (`bt_ranged_hostile_tree`) and
+  `speak_line`. Chatting leaves should pass explicit lines when the mob keeps
+  legacy `handle_automated_speech()` to avoid double-speaking.
+- **Ranged stance is selector-based.** The ranged tree evaluates melee, ability,
+  retreat, chase to `minimum_distance` and the shared combat tree in order. The
+  melee branch comes first so a cornered ranged mob fights instead of failing to
+  retreat, and a mob without `retreat_distance` (the goliath) keeps closing until
+  it can punch. `use_ability` is checked before the retreat so a backing-off mob
+  still fires, mirroring legacy `MoveToTarget()` (OpenFire, then walk_away). Both
+  the retreat and the chase are non-blocking: they seed a path, report success
+  and let `SSai_movement` step the pawn, so the selector re-checks `use_ability`
+  every planning tick. A RUNNING chase/retreat used to pin the selector and a
+  ranged mob stopped firing as soon as it started walking. The retreat goal is
+  `retreat_distance` measured from the target (like `walk_away()`), not the map
+  edge, so backing off stops at the keep distance.
+- **The rampage hog plans at the legacy 2 s cadence.** `rampagingspacehog/New()`
+  sets `controller.plan_interval = 2 SECONDS` on its own controller, so the dash
+  leaf still spends `dashspeed` steps per 2 s `Life()` tick (~1.5 tiles/s) and
+  the idle wander is one attempt per tick. The dash leaf fails when it has no
+  path, falling through to `bt_idle_tree()` (the mob's only mover, since
+  `use_idle_tree()` zeroes the legacy `wander`).
+- **Environment smashing is a fallback branch.** It calls the legacy
+  `DestroySurroundings()` on a 2 second cooldown, only after the chase branch
+  failed to move. It does not replace the legacy `EscapeConfinement()` loop.
+- **Retaliation reads the legacy enemies list.** `target_source/enemies/retaliate`
+  filters to `pawn.enemies`, which the `/hostile/retaliate` base fills on damage
+  (and the goat fills on anger). The base damage hook acquires immediately, but
+  `Retaliate()` runs just after it, so a retaliator still reacts on its next
+  controller tick. Mob code that clears the legacy target (`goat/Calm()`) must
+  also clear `BB_TARGET`; the goat does.
+- **Prey sources bypass CanAttack.** `target_source/prey` matches its configured
+  `prey_type` on a turf instead, so a friendly hunter (the cat) can target mice it
+  is not allowed to "attack". The kill goes through the `ai_hunt_kill()` pawn
+  hook, which defaults to `UnarmedAttack()` and is overridden for special kills.
+- **attack_target bridges to legacy `AttackingTarget()`.** For hostile pawns the
+  leaf points the legacy `target` var at the blackboard target and invokes
+  `AttackingTarget()`. It stays pointed at the current target between attacks, so
+  external readers (pack code, legacy hooks) see the target that the tree is
+  actually chasing. Non-hostile pawns fall back to `UnarmedAttack()`.
+- **Target acquisition calls `Aggro()`.** Acquiring a new target invokes the
+  legacy `Aggro()` hook (vision range, spider icon swap, russian taunt).
+  `LoseAggro()` is deliberately not called because it re-enables legacy automated
+  movement; mobs that need an idle state restore it themselves.
+- **Following uses a pawn hook.** `follow_leader` asks `ai_get_follow_target()`
+  (default null; the chicken returns its `master`) and gives up when the leader is
+  on another z level or farther than `max_distance`, falling back to idle.
+- **Target sources are polled, not event driven.** `acquire_target` asks its
+  `target_source` for candidates on every run, so sources are cheap filters
+  instead of signal subscriptions.
+- **Abilities run synchronously.** `ai_ability/perform` must not sleep; anything
+  with a windup belongs in a behavior leaf using `AI_BEHAVIOR_DELAY`. The ranged
+  ability also respects the mob's legacy `ranged_cooldown`.
+- **Legacy entry points are compatibility bridges.** `FindTarget()` runs the
+  tree's acquisition, `GiveTarget()`/`LoseTarget()` seed/clear the blackboard and
+  the legacy `target` var, `MoveToTarget()` seeds the movement adapter and
+  `AttackTarget()` hits an adjacent blackboard target. The legacy `Life()` stance
+  switch and its target/move/attack code are gone; mob flavor that used to live
+  in `FindTarget()` overrides now uses `ai_target_acquired()`. The target leaf
+  also drops dead or unattackable targets instead of chasing them forever.
+- **Death and sentience hooks.** Possession registers `/event/death`,
+  `/event/living_login` and `/event/logout`; a client turns the AI off and
+  logout resumes it unless the pawn is dead.
+- **Compiled trees are generated, not authored in DM.** Sources live in
+  `code/datums/ai/trees/*.bt.json`; `tools/behavior_tree/bt_compiler.py` validates
+  them against the scanned `/datum/bt_node` declarations and writes
+  `code/datums/ai/compiled/*.compiled.json` (committed). `--check` fails when the
+  output is stale. Subtree references are expanded inline, so override slots are
+  not reachable through JSON yet.
+- **Async actions run in a background context.** `async_perform()` may sleep (the
+  nurse's `do_after` cocoons use this). Cancellation invalidates the action's
+  result through a token, but it cannot interrupt a `do_after` already in
+  progress: the side effect may still land. Event logging (`EVLOG_*`) is still
+  deferred; the viewer renders on demand and does not drain a per-tick log.
+- **Synchronous leaves are may-sleep.** `SelectBehaviors()`, `bt_node/tick()`,
+  `ai_behavior/perform()` and `ai_ability/perform()` are marked
+  `SHOULD_NOT_SLEEP(FALSE)` because legacy leaf actions can reach rare sleeping
+  overrides (`Move()`/`Crossed`, death, emotes, attacks). Anything that must
+  sleep belongs in `async_perform()`; the async path is the only one that
+  intentionally sleeps.
+- **Ranged shots set the legacy target.** Some legacy `Shoot()` overrides ignore
+  their arguments and read `src.target`; `ranged_attack` sets it before
+  `OpenFire()`. The legacy `Life()`'s idle `GiveTarget(null)` clears it again.
+  `can_use()` also exposes the blackboard target while it asks `ranged_mode()`, so
+  overrides like the vox raider's can tell money from a real target.
+- **Ranged retreat distance is dynamic.** The ranged tree's retreat leaf reads
+  `pawn.retreat_distance` on every activation, so mobs that change it at runtime
+  (grey grenadier reloading, nazi switching to a knife when out of ammo) stop or
+  start keeping distance without rebuilding the tree.
+- **Dead bodies are not pre-filtered.** For simple animals the enemy source leaves
+  the dead/alive decision to `CanAttack()` (which encodes `stat_attack` and
+  `stat_exclusive`), so embalmers and nurse spiders can target corpses.
+- **Controller death safety net.** `SelectBehaviors()` turns the AI off when the
+  pawn is dead, covering death overrides that skip `..()` and never fire
+  `/event/death`.
+
+## State ownership contract
+
+Every bug in this port so far came from a legacy proc doing two jobs at once:
+deciding *and* maintaining state. Keep these rules when touching a migrated mob:
+
+- **The blackboard is the target.** `target`/`stance`/`search_objects` stay as
+  compatibility fields for `AttackingTarget()` and the non-migrated subtypes;
+  the tree reads and writes `BB_TARGET`.
+- **Target sources answer both questions.** `find_targets()`/`pick_target()`
+  decide whether to start something; `is_reachable_target()`/`is_valid_target()`
+  decide whether the stored target is still valid. Reachability defaults to
+  `oview(search_range)` (the legacy `ListTargets()` gate); hostile pawns inherit
+  their legacy `vision_range`, everything else falls back to
+  `BT_DEFAULT_SEARCH_RANGE`. Sources that track a contained target (a snack in
+  someone's hand) override `is_reachable_target()`. The one container exception is
+  the legacy `FindHidden()` set (closet, disposal, sleeper): a target inside one of
+  those stays reachable for a hostile that can smash containers, its chase anchor
+  becomes the container (`ai_chase_anchor()`), and `smash_surroundings` attacks the
+  container itself. Every other contained target is dropped.
+- **Melee is `Adjacent()`, not `get_dist()`.** The attack leaf gates on
+  `target.Adjacent(pawn)` (legacy `AttackTarget()`), so a border window, an airlock
+  edge or a wall corner blocks a bite even at distance 1. The receiver is the
+  target so a target inside a container stays unreachable; the smasher anchor
+  above is what closes that gap.
+- **Mechs are candidates without `search_objects`.** Legacy `ListTargets()` added
+  every visible mech while `!search_objects`; the enemies source keeps that
+  behaviour and lets `CanAttack()` reject an empty mech and apply the pilot's
+  faction/stat rules (`CanAttack(M.occupant)`).
+- **Keep the legacy cadence.** The controller ticks at 1 s, legacy `Life()` at
+  2 s. A leaf that calls an action which used to run once per state tick needs
+  `time_between_perform`, `AI_BEHAVIOR_DELAY` or an explicit `world.time` gate.
+  Anything with visible output (`visible_message`, `do_after`, icon work) needs
+  one, without exception.
+- **Damage is a transition, not just health.** `adjustBruteLoss()` drops object
+  targets, suspends `search_objects`, aggros tree pawns and, for mobs that are not
+  currently searching objects, acquires a target immediately (legacy parity).
+  `acquire_target()` restores object searching once nothing is left. Never put
+  `!ai_controller` around a block that only maintains state.
+- **Async leaves own their target** for the whole action. Legacy procs that
+  sleep (`spin_cocoon`, `lay_eggs`) must be safe to re-enter and guard against
+  double work: `spin_cocoon()` checks the turf, because after the first success
+  the target lives inside the cocoon.
+- **One movement system per mob.** Migrated pawns use `controller.ai_movement`;
+  `start_walk_to()` (greedy `walk_to`, no pathfinding) is only for the documented
+  legacy exceptions. Leaves only start/refresh the path; `SSai_movement` (a
+  `SS_TICKER` subsystem, one fire per world tick) spends at most one step per
+  tick at the legacy rate (`get_step_interval()` = `move_to_delay` world ticks).
+  Never move several tiles inside one planning tick: that is a teleport to every
+  observer. A blocked step drops the path and sets `take_blocked()`, so the tree
+  can fall through to `smash_surroundings` instead of retrying the wall. Before
+  every step the adapter requires `get_dist(pawn, next_step) <= 1` and passes that
+  direction to `Move()`; BYOND accepts a non-adjacent turf, so a stale cached step
+  used to teleport the pawn, and a displaced pawn now drops the route and repaths
+  on the next plan tick. A mob that keeps the greedy walk handles "cannot reach
+  it" itself: the parrot skips a target it failed to reach for
+  `PARROT_UNREACHABLE_COOLDOWN`.
+- **The z gate is a deliberate optimization.** Only z levels with a client are
+  ticked; controllers on unobserved z levels are skipped because nobody can see
+  them act. A client is counted on the z of its turf, so a player inside a mech,
+  locker, sleeper or vent (`mob.z == 0`) still keeps their level awake. The lobby
+  mob reports z = 0, so no AI runs before a round starts (that is why mobs look
+  frozen while you are still in the lobby). On a watched z,
+  pawns floating in the base `/area` (space) are additionally skipped unless a
+  client is within `AI_NEARBY_CLIENT_RANGE`; station and ruin areas always tick.
+- **The plan tick never sleeps.** `get_path_to()` `stoplag()`s until a pathfinder
+  slot frees up, so the movement adapter checks `SSpathfinder.mobs.run`: when the
+  cache is full it queues the path on the pathfinder subsystem (`/datum/path_request`,
+  drained by its own fire only while a slot is free, with a callback) and takes
+  the greedy step until the queued path arrives. Async actions (`do_after`) stay
+  in the async leaf path.
+- **Telemetry is part of the subsystem.** The stat entry reports the pass cost,
+  the rolling average and the worst controller of the last pass, so a regression
+  is visible in the MC tab instead of only in a benchmark.
+
+## Legacy AI exceptions
+
+- `bait` and `meat_blob_chunk` live outside the `simple_animal/` directory and
+  have no decision AI to port: `bait` is a static lure and `meat_blob_chunk` is
+  a dead corpse that deletes itself on `Life()`. The hamster's treadmill run is
+  a `hamster_wheel` tree branch, with `bt_idle_tree()` as the off-wheel fallback.
+  The chick and the capybara now run `bt_idle_tree()`; their growth/rest flavor
+  stays in their own procs.
+- The `GiveTarget()` compatibility bridge seeds the blackboard for controlled
+  mobs and stores `pending_ai_target` for minions spawned before their lazy
+  controller install, so legacy aggro propagation still works. `LoseTarget()`
+  clears the same blackboard key.
+
+## Next phases
+
+1. **Behaviors:** port the remaining basic mob leaves (speech variants, more
+   target sources, mob-specific specials, idle/wander) and keep migrating
+   existing mobs.
+2. **Controller integration:** z-level lists if AI becomes a hotspot; higher
+   level path caching and multi-step movement.
+3. **Tree tooling:** richer viewer (execution log, TGUI window) and a subtree
+   override editor.
+4. **Migration:** complete for simple animal decision AI. The hostile tree covers
+   every `/hostile` simple animal, the idle tree covers the simple non-hostiles,
+   and the out-of-dir `complex_animal` decision layer is tree branches.
+   Player-controlled/no-AI mobs (borer, shade, spiderbot, space_worm, constructs,
+   vox armalis, dracson, grue_egg) are out of scope.
+
+## Testing
+
+The repo unit tests (`code/modules/unit_tests/behavior_trees.dm`) pin the state
+invariants above: a target contained in a non-hiding container is dropped, damage
+suspends object searching and clears the blackboard, object searching is restored
+once nothing is left, `spin_cocoon()` does not nest cocoons, and a held snack
+stays reachable through its holder.
+
+The repository also has a live-world auxtools scenario and a legacy-vs-tree
+parity scenario (not tracked here); the parity run has the same DM scenario on
+the pre-port ref and on this branch and diffs melee cadence, cocoon count, the
+parrot steal and the damage retarget. The scenario builds a
+sequence/selector/decorator/subtree, tick it across RUNNING/SUCCESS/
+FAILURE, exercise the descriptor builder, cancel a running leaf, possess a mob,
+verify sentience login/logout and high/low subsystem routing (per-z buckets),
+trigger its death event, test the path cache, load and run the compiled
+`guard.bt.compiled.json` tree, render a tree with the BT viewer, move it towards
+a blackboard target, drive the
+example `bt_guard` against an adjacent victim, make it flee while badly hurt and
+resume combat after healing (in a cleared arena so the path is deterministic),
+say a line, drop a dead target during acquisition, verify the closest and
+wounded target sources pick the expected victim, fire the strong hivebot's
+ranged ability, make it melee at adjacency, charge with a pawn, verify a ranged
+hivebot retreats to its keep distance, smash surroundings as a hostile pawn,
+test the wait/blackboard-key leaves, verify a retaliator stays passive until its
+enemies list is filled, verify a destroyed pawn deletes its controller, verify
+the cow and chicken idle trees wander, verify the goat fights its enemies and
+`Calm()` clears the tree target, verify the cat hunts and kills a mouse, verify a
+befriended chicken follows its master, verify the crab attacks through the combat
+tree, verify the queen roach lays an egg through the legacy `AttackingTarget()`
+bridge, verify the gingerbread/ginger/skeleton jack batch attacks through the
+combat tree, verify the warrior bug/clown/tomato batch attacks, verify puddi's
+idle tree wanders, verify the spider hunter targets a wanted object and then
+attacks a living victim, verify the pirate/russian melee batch attacks and the
+pirate gunner fires its ranged ability, exercise the async leaf state machine,
+verify the nurse spider has the async attack leaf and spins a web in idle work,
+verify the syndicate melee/gunner, mummy warrior/priest and jackal embalmer
+families behave, verify the vox assassin fires and the base raider loots
+spacecash, verify the grey regular fires and a grey prisoner melees, verify the
+nazi trooper fires at its keep distance, verify the mimic stays passive until
+angered, verify the frog leaps and the deer spooks/flees/calms, verify the
+migrated space bear and space carp attack adjacent humans, verify the complex
+animal tree hunts, retaliates, defends its territory and flees, generic hostiles
+keep their legacy base wander, the four bespoke AIs keep their tree controllers,
+and the `GiveTarget()`/`LoseTarget()` bridge seeds and clears the blackboard.
+Keep the test leaves in `behavior_tree_test.dm` until real leaves and unit tests
+replace them.

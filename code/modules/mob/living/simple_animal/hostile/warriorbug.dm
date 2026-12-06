@@ -38,3 +38,8 @@
 	min_n2 = 0
 	max_n2 = 0
 	minbodytemp = 0
+
+/mob/living/simple_animal/hostile/warriorbug/New()
+	..()
+	use_hostile_tree(bt_basic_hostile_tree())
+

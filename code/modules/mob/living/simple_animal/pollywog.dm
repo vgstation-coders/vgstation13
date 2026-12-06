@@ -5,6 +5,10 @@
 	icon_state = "pollywog"
 	var/changing = FALSE
 
+/mob/living/simple_animal/pollywog/New()
+	..()
+	use_idle_tree()
+
 /mob/living/simple_animal/pollywog/Life()
 	.=..()
 	if(!.)

@@ -51,11 +51,11 @@
 	return ..()
 
 
-/mob/living/simple_animal/complex/panther/aggro_drawn(var/victim,var/state=ANIMAL_STATE_ATTACKING)
+/mob/living/simple_animal/complex/panther/aggro_drawn(var/victim,var/skipsmg=FALSE)
 	playsound(loc, 'sound/voice/cathiss.ogg', 50, 1)
-	if(behavior_state!=state)
+	if(!skipsmg)
 		emote("me", EMOTE_AUDIBLE, "hisses!")
-	if(state==ANIMAL_STATE_ATTACKING && istype(victim,/mob))
+	if(istype(victim,/mob))
 		modify_affinity(victim,-1.0)
 	..()
 

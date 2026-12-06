@@ -67,7 +67,7 @@
 /mob/living/simple_animal/hostile/giant_spider/spiderling/Aggro()
 	..()
 
-	stance = HOSTILE_STANCE_ATTACK
+
 	retreat_distance = 10
 	minimum_distance = 10
 	search_objects = 1
@@ -78,7 +78,7 @@
 	retreat_distance = 0
 	minimum_distance = 0
 	search_objects = 0
-	stance = HOSTILE_STANCE_IDLE
+
 
 /mob/living/simple_animal/hostile/giant_spider/spiderling/Life()
 	if(timestopped)
@@ -101,11 +101,42 @@
 		else
 			hud_used.spiderling_growth_display.maptext = "<div align='center' valign='middle' style='position:relative; top:0px; left:6px'>Growth:<br><font color='#FFFF00'>[min(amount_grown,100)]%</font></div>"
 
-/mob/living/simple_animal/hostile/giant_spider/spiderling/GiveTarget(var/new_target)
-	if(isliving(target) && (ishuman(target)||isrobot(target)) && !isMoMMI(target))
-		target = new_target
-		Aggro()
-		visible_message("<span class='danger'>The [src.name] tries to flee from [target.name]!</span>")
+/mob/living/simple_animal/hostile/giant_spider/spiderling/ai_target_acquired(atom/the_target)
+	if(isliving(the_target) && (ishuman(the_target)||isrobot(the_target)) && !isMoMMI(the_target))
+		visible_message("<span class='danger'>The [src.name] tries to flee from [the_target.name]!</span>")
+
+/mob/living/simple_animal/hostile/giant_spider/spiderling/use_hostile_tree()
+	return ..(bt_spiderling_tree())
+
+/// Spiderlings cannot damage anything; the legacy behavior was to notice a
+/// threat, emote, and back off until it left their aggro radius.
+/proc/bt_spiderling_tree()
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/composite/selector,
+		BT_DESC_CHILDREN = list(
+			list(
+				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
+				BT_DESC_CHILDREN = list(
+					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target),
+					list(
+						BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target/retreat,
+						use_pawn_retreat_distance = TRUE,
+					),
+				),
+			),
+			bt_idle_tree(50, 5 SECONDS, 4 SECONDS, FALSE),
+		),
+	)
+
+/mob/living/simple_animal/hostile/giant_spider/spiderling/ai_target_lost(atom/target)
+	..()
+	// Do not call LoseAggro(): it re-enables the legacy automated movement that
+	// the controller replaced.
+	retreat_distance = 0
+	minimum_distance = 0
+	search_objects = 0
+
+	vision_range = idle_vision_range
 
 /mob/living/simple_animal/hostile/giant_spider/spiderling/proc/growth()
 	if(isturf(loc) && (client || amount_grown > 0))//player-controlled spiderlings will always eventually mature, others have a 75% chance.

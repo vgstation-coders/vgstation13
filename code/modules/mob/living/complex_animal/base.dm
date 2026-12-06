@@ -28,7 +28,6 @@
 #define ANIMAL_STATE_DEFENDING 2	//from territorial
 #define ANIMAL_STATE_ATTACKING 3	//from retaliation
 #define ANIMAL_STATE_FLEEING 4	//oh SHIT
-#define ANIMAL_STATE_MATING 5	//the birds and the birds. why would they try it with a bee? you sicken me.
 #define ANIMAL_STATE_SPECIAL 6 //for special behaviors for the mob to do
 
 /mob/living/simple_animal/complex
@@ -42,11 +41,21 @@
 	var/max_food = 50
 	var/food_per_tick = 0.0005 //how much of max_food should be deducted from food per tick. This number gives us about 4000 seconds until we starve
 	var/food_flags = 0
-	var/behavior_state = ANIMAL_STATE_IDLE
 	var/animal_flags = 0
-	var/last_state = -1
-	var/ticks_this_state=0
+	/// life_tick of the last tree AI step; the tree runs once per Life tick.
+	var/last_ai_tick = -1
+	/// Long-lived targets kept between planning ticks, one per tree branch.
 	var/atom/target = null
+	var/atom/food_target = null
+	var/atom/revenge_target = null
+	/// Ticks the revenge leaf has spent on the current target (subtype flavor).
+	var/revenge_ticks = 0
+	var/atom/trespass_target = null
+	var/atom/flee_target = null
+	/// Bespoke subtype flavor (parrot perch, capybara rest, dinosaur stomp) runs
+	/// through the special branch. This is not a state machine: the leaf owns the
+	/// whole behavior while the flag is set.
+	var/special_mode = FALSE
 	var/turf/territory=null //turf location
 	environment_smash_flags = 0xFFFFFF
 	var/movespeed=5 //lower=faster.
@@ -58,6 +67,8 @@
 	var/healthregen=0.01
 	var/lasthealth=0.0
 	var/ticks_dead=0
+	/// world.time of the next idle wander/flavor tick.
+	var/next_idle_tick = 0
 	
 	//cache vars. we use this for extra SPEEEEEED. so you can ignore it for vving stuff.
 	var/list/cache_objects_in_view=list()
@@ -71,6 +82,16 @@
 	if(prob(50))
 		gender="male"
 	territory=locate(x,y,z) //store turf where we were born/created
+	use_idle_tree(bt_complex_tree())
+
+/// The old complex-animal state machine ran once per 2 s Life() tick. The
+/// controller ticks every second, so slow the planning pass down to the legacy
+/// cadence; the movement adapter still steps at the animal's movespeed.
+/mob/living/simple_animal/complex/use_idle_tree(tree_type)
+	var/datum/ai_controller/controller = ..()
+	if(controller)
+		controller.plan_interval = 2 SECONDS
+	return controller
 
 /mob/living/simple_animal/complex/Destroy()
 	territory=null
@@ -123,8 +144,12 @@
 			if(prob(10))
 				visible_message("<b>\The [src]</b>'s corpse rots away into nothing...")
 				qdel(src)
-	walk(src,0)
-	behavior_state=ANIMAL_STATE_IDLE
+	ai_stop_moving()
+	food_target = null
+	revenge_target = null
+	trespass_target = null
+	flee_target = null
+	target = null
 
 /mob/living/simple_animal/complex/Life()
 	update_icon()
@@ -137,12 +162,6 @@
 
 	cache_objects_in_extended_area = range(src,16)
 	cache_objects_in_view = view(src,7) //refresh it every life tick.
-
-	if(last_state!=behavior_state)
-		ticks_this_state=0
-		last_state=behavior_state
-	else
-		ticks_this_state++		
 
 	reagents?.metabolize(src)
 
@@ -159,81 +178,47 @@
 	if(health<=0 && stat != DEAD)
 		death()
 		return 0
-	
-	escape()
 
-	interrupt_hunger() //prioritize eating over all other things
-	interrupt_territory() //next, prioritize defending our home
-	interrupt_fear() //then, prioritize saving our own ass.
+	// The decision layer is bt_complex_tree(); the AI runs once per Life tick.
 
-
-	if (behavior_state==ANIMAL_STATE_IDLE==last_state && (ticks_this_state % 3!=1) ) //throttle idle ticking
-		walk(src,0)
-		return 1
-
-	switch(behavior_state)
-		if(ANIMAL_STATE_IDLE)
-			tick_state_idle()
-		if(ANIMAL_STATE_HUNTING)
-			tick_state_hunting()
-		if(ANIMAL_STATE_DEFENDING)
-			tick_state_defending()
-		if(ANIMAL_STATE_ATTACKING)
-			tick_state_attacking()
-		if(ANIMAL_STATE_FLEEING)
-			tick_state_fleeing()
-		if(ANIMAL_STATE_SPECIAL)
-			tick_state_special()
 	return 1
 
-//runs independently of other states so we won't starve to death running away.
-/mob/living/simple_animal/complex/proc/interrupt_hunger()
-	if(behavior_state==ANIMAL_STATE_HUNTING || behavior_state==ANIMAL_STATE_ATTACKING || behavior_state==ANIMAL_STATE_DEFENDING)
-		return FALSE
-	if(nutrition<max_food*0.5)
-		visible_message("<b>\the [src]</b> looks hungry...")
-		abort_target()
-		behavior_state=ANIMAL_STATE_HUNTING
-		return TRUE
+// ---------------------------------------------------------------------------
+// Tree action bodies. The tree owns the decision order; these procs own the
+// per-branch targets and the flavor that used to live in the state machine.
+// ---------------------------------------------------------------------------
 
-//so we aren't too busy to run from a bear.
-/mob/living/simple_animal/complex/proc/interrupt_fear()
-	if(behavior_state==ANIMAL_STATE_HUNTING || behavior_state==ANIMAL_STATE_ATTACKING || behavior_state==ANIMAL_STATE_DEFENDING)
-		return FALSE
-	for(var/mob/living/M in cache_objects_in_view) //check for danger and flee
-		if(determine_isthreat(M))
-			get_flee_msg(M)
-			abort_target()
-			target=M
-			behavior_state = ANIMAL_STATE_FLEEING
-			return TRUE
+/// Picks the best ranked food source using the legacy hunger thresholds.
+/mob/living/simple_animal/complex/proc/pick_food_target()
+	var/list/possible = rank_foodsources(get_food())
+	var/list/pickfrom = list()
+	var/highestprio = -999999
+	if(nutrition > max_food * 0.2) //avoid disliked targets, unless we are really desperate for food.
+		highestprio = 0
+	else if(nutrition > max_food * 0.05)
+		highestprio = -4
+	for(var/atom/A in possible)
+		var/rank = possible[A]
+		if(rank > highestprio)
+			pickfrom = list(A)
+			highestprio = rank
+		else if(rank == highestprio)
+			pickfrom += A
+	return pickfrom.len ? pick(pickfrom) : null
 
-//defend our /turf before other stuff
-/mob/living/simple_animal/complex/proc/interrupt_territory()
-	if(behavior_state==ANIMAL_STATE_HUNTING || behavior_state==ANIMAL_STATE_ATTACKING || behavior_state==ANIMAL_STATE_DEFENDING)
-		return FALSE
-	if(!(behavior_flags & ANIMAL_BEHAVIOR_TERRITORIAL))
-		return FALSE
-	for(var/mob/living/M in cache_objects_in_view) //if not, check for trespassers
-		if(get_dist(M,territory)<5 && determine_tresspass(M) )
-			get_tesspass_msg(M)
-			abort_target()
-			behavior_state = ANIMAL_STATE_DEFENDING
-			target=M
-			return TRUE
-
-//state functions return TRUE if the behavior_state is unchanged, and FALSE if not. basically just do if(..())
-/mob/living/simple_animal/complex/proc/tick_state_idle()
-	if(target)
-		abort_target()
-
+/// Idle flavor: sounds, territory drift and a slow wander. Subtypes extend this
+/// (crocodile water, wild capybara rest, parrot perch, dinosaur stomp).
+/mob/living/simple_animal/complex/proc/complex_idle_action()
 	get_idle_sounds()
 
-	//move around randomly sometimes
+	if(world.time < next_idle_tick)
+		return
+	next_idle_tick = world.time + 3 SECONDS
+
 	if(behavior_flags & ANIMAL_BEHAVIOR_TERRITORIAL && territory)
-		walk_to(src,locate(territory.x+rand(-3,3),territory.y+rand(-3,3),territory.z),0,movespeed)
+		ai_move_to(locate(territory.x+rand(-3,3),territory.y+rand(-3,3),territory.z))
 	else
-		walk_to(src,locate(x+rand(-3,3),y+rand(-3,3),z),0,movespeed)
+		ai_move_to(locate(x+rand(-3,3),y+rand(-3,3),z))
 
 	if(territory) //randomly move the territory
 		if(behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS) //move our territory closer to pack members
@@ -250,118 +235,33 @@
 						territory =T
 		else //just random movment
 			territory=locate(territory.x+rand(-4,4),territory.y+rand(-4,4),territory.z)
-	return TRUE
 
-/mob/living/simple_animal/complex/proc/tick_state_hunting()
-	if(nutrition>max_food*0.60)
-		abort_target()
-		return FALSE
-	if(!verify_target(target,16,TRUE) || (ticks_this_state>9 && prob(25)) )
-		abort_target(FALSE)
-		var/list/possible=rank_foodsources(get_food())
-		var/list/pickfrom=list()
-		var/highestprio=-999999
-		
-		if(nutrition>max_food*0.2) //avoid disliked targets, unless we are really desperate for food.
-			highestprio = 0
-		else if(nutrition>max_food*0.05) //I NEEEEEEEED IIIIIIIIT
-			highestprio= -4
-		
-		for(var/atom/A in possible) //get the highest ranked objects
-			var/rank=possible[A]
-			if(rank>highestprio)
-				pickfrom=list(A)
-				highestprio=rank
-			else if(rank==highestprio)
-				pickfrom+=A
-		if(pickfrom.len)
-			target=pick(pickfrom)
-		if(!target) //if we can't find a suitable target, move around randomly
-			walk_to(src,locate(x+rand(-15,15),y+rand(-15,15),z),0,movespeed)
-		else
-			get_hunting_msg(target)
-			aggro_drawn(target,ANIMAL_STATE_HUNTING,TRUE)
-	else
-		fuckshitup()
-		if(get_dist(src,target)>1)
-			walk_to(src,target,0,movespeed)
-		else //attack em!
-			tryeat(target)
-	return TRUE
+/// Bespoke subtype flavor. Runs only while special_mode is set; the subtype clears
+/// the flag when its action is done.
+/mob/living/simple_animal/complex/proc/complex_special_action()
+	special_mode = FALSE
+	return FALSE
 
-/mob/living/simple_animal/complex/proc/tick_state_defending()
-	if(!verify_target(target))
-		abort_target()
-		return FALSE
-	else
-		if(get_dist(territory,target)>10) //if they're far enough from our territory, forget about them
-			abort_target()
-			return FALSE
-		if(get_dist(src,target)>1)
-			fuckshitup()
-			walk_to(src,target,0,movespeed)
-		else //attack em!
-			attack(target)
-	return TRUE
+/// Rally pack members onto a hunt target without turning it into retaliation.
+/mob/living/simple_animal/complex/proc/rally_hunt(atom/victim)
+	if(!(behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS))
+		return
+	if(!istype(victim, /mob/living))
+		return
+	var/mob/living/T = victim
+	if(T.stat == DEAD)
+		return
+	for(var/mob/living/simple_animal/complex/M in cache_objects_in_view)
+		if(is_kin(M) && !M.is_kin(victim) && !M.food_target)
+			M.food_target = victim
 
-/mob/living/simple_animal/complex/proc/tick_state_attacking()
-	if(!verify_target(target,15))
-		abort_target()
-		return FALSE
-	else
-		fuckshitup()
-		aggro_drawn(target,ANIMAL_STATE_ATTACKING,TRUE)
-		if(get_dist(src,target)>1)
-			walk_to(src,target,0,movespeed)
-		else //attack em!
-			attack(target)
-	return TRUE
+/// Called by the flee leaf once per tick. Returning TRUE means "forgiven/stop".
+/mob/living/simple_animal/complex/proc/complex_flee_tick()
+	return FALSE
 
-/mob/living/simple_animal/complex/proc/tick_state_fleeing()
-	if(!verify_target(target,10))
-		abort_target()
-		return FALSE
-	else
-		fuckshitup()
-		walk_away(src,target,10,movespeed)
-	return TRUE
-
-/mob/living/simple_animal/complex/proc/tick_state_mating()
-	if(!verify_target(target,16)) //ignores line of sight and has increased range to help sparse populations not die out.
-		for(var/mob/living/simple_animal/complex/CA in cache_objects_in_extended_area )
-			if(CA.behavior_state==ANIMAL_STATE_MATING && !CA.target && can_offspring(CA) && CA.can_offspring(src)) //you better believe we're going to enforce the communicative property.
-				visible_message("<b>\the [src]</b> looks lovingly at \the [CA].")
-				target=CA
-				CA.visible_message("<b>\the [CA]</b> looks lovingly at \the [src].")
-				CA.target=src
-				walk_to(src,CA,0,src.movespeed)
-				walk_to(CA,src,0,CA.movespeed)
-		if(!target) //if we can't find one, exit back to idle
-			abort_target()
-			return FALSE
-	else
-		if(!istype(target,/mob/living/simple_animal/complex)) //something has gone terribly wrong
-			abort_target()
-			return FALSE
-		var/mob/living/simple_animal/complex/M = target
-		if(get_dist(src,M)>1)
-			walk_to(src,M,0,movespeed)
-		else
-			if(gender=="female")
-				if(generate_offspring(M))
-					M.nutrition-=(M.size*7.5)
-					M.abort_target()
-
-					nutrition-=(size*7.5)
-					abort_target()
-
-					M.lastmate=M.matingcooldown
-					src.lastmate=src.matingcooldown
-					return FALSE
-	return TRUE
-
-/mob/living/simple_animal/complex/proc/tick_state_special()
-	return TRUE
+/// Called by the revenge leaf once per tick. Returning TRUE gives up the target.
+/mob/living/simple_animal/complex/proc/complex_revenge_tick()
+	return FALSE
 
 
 //checks our target variable and returns if it's valid.
@@ -379,11 +279,27 @@
 			return FALSE
 	return TRUE
 
-/mob/living/simple_animal/complex/proc/abort_target(var/reset_state=TRUE)
+/mob/living/simple_animal/complex/proc/abort_target()
 	target=null
-	walk(src,0)
-	if(reset_state)
-		behavior_state=ANIMAL_STATE_IDLE
+	ai_stop_moving()
+
+/// Moves a complex animal through the controller's movement ticker instead of the
+/// legacy walk_to(). Returns TRUE when a path is (or already was) in flight.
+/mob/living/simple_animal/complex/proc/ai_move_to(atom/destination, max_distance = 30)
+	if(!destination)
+		return FALSE
+	var/datum/ai_controller/controller = ai_controller
+	if(!controller || !controller.ai_movement)
+		return FALSE
+	if(!controller.ai_movement.needs_repath(controller, destination))
+		return TRUE
+	return controller.ai_movement.start_moving_towards(controller, destination, max_distance)
+
+/// Stops both the tree movement and any bespoke legacy walk a subtype started.
+/mob/living/simple_animal/complex/proc/ai_stop_moving()
+	if(ai_controller?.ai_movement)
+		ai_controller.ai_movement.stop_moving_towards(ai_controller)
+	walk(src, 0)
 
 /mob/living/simple_animal/complex/proc/is_kin(var/mob/target)
 	if(target.faction == src.faction && src.faction!="neutral")
@@ -460,23 +376,23 @@
 		delayNextAttack(2 SECONDS) //fixes hitting same object multiple times rapidly
 			
 
-/mob/living/simple_animal/complex/proc/aggro_drawn(var/victim,var/state=ANIMAL_STATE_ATTACKING,var/skipsmg=FALSE)
+/mob/living/simple_animal/complex/proc/aggro_drawn(var/victim,var/skipsmg=FALSE)
 	if(!victim)
 		return
-	if(!skipsmg && target!=victim && state!=behavior_state)
+	if(!skipsmg && revenge_target != victim)
 		get_aggro_msg(victim)
-	target=victim
-	behavior_state=state
+	if(revenge_target != victim)
+		revenge_ticks = 0
+	revenge_target = victim
 	if( !(behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS))
 		return
-	if(istype(target,/mob/living))
-		var/mob/living/T=target
-		if(T.stat!=DEAD)
+	if(istype(revenge_target,/mob/living))
+		var/mob/living/T = revenge_target
+		if(T.stat != DEAD)
 			for(var/mob/living/simple_animal/complex/M in cache_objects_in_view)
-				if( (behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS))
-					if(is_kin(M) && !M.is_kin(target)) //rally the pack to us, if the target is not kin
-						if(M.behavior_state!=state) //if the pack member is not engaged in similar activity
-							M.aggro_drawn(victim,state) //do this recursively for each. don't kick the bee hive.
+				if(is_kin(M) && !M.is_kin(revenge_target)) //rally the pack to us, if the target is not kin
+					if(M.revenge_target != revenge_target) //if the pack member is not already on this target
+						M.aggro_drawn(victim, TRUE) //do this recursively for each. don't kick the bee hive.
 
 
 /mob/living/simple_animal/complex/proc/attack(var/victim)
@@ -494,14 +410,15 @@
 /mob/living/simple_animal/complex/proc/tryeat(var/victim)
 	if(!verify_target(victim,1,TRUE))
 		return FALSE
-	if(istype(target,/mob/living))
-		var/mob/living/M=target
+	target = victim
+	if(istype(victim,/mob/living))
+		var/mob/living/M=victim
 		if(M.stat!=DEAD)
 			return attack(victim)
 		else
 			if(unarmed_attack_mob(victim))
 				nutrition+=M.size*5
-				emote("me",MESSAGE_SEE,"chomps on \the [target], tearing them apart!")
+				emote("me",MESSAGE_SEE,"chomps on \the [victim], tearing them apart!")
 				if(M.butchering_drops && M.butchering_drops.len)
 					for(var/datum/butchering_product/product in M.butchering_drops)
 						while(product.spawn_result(M.loc,M))
@@ -511,28 +428,28 @@
 						;  //see above.
 				M.gib()
 				return TRUE
-	else if(istype(target,/obj/item/organ))
-		var/obj/item/organ/O=target
+	else if(istype(victim,/obj/item/organ))
+		var/obj/item/organ/O=victim
 		emote("me",MESSAGE_SEE,"scarfs down \the [O].")
 		nutrition+=O.w_class*4
 		qdel(O)
-		target=null
-	else if(istype(target,/obj/structure/flora))
-		if(istype(target,/obj/structure/flora/jungle_berries))
-			var/obj/structure/flora/jungle_berries/bush=target
+		food_target=null
+	else if(istype(victim,/obj/structure/flora))
+		if(istype(victim,/obj/structure/flora/jungle_berries))
+			var/obj/structure/flora/jungle_berries/bush=victim
 			if(bush.hasberries)
-				visible_message("<b>\The [src]</b> shakes \the [target].")
+				visible_message("<b>\The [src]</b> shakes \the [victim].")
 				bush.attack_hand(src)
-				target=null //loose target so it doesn't destroy the bush by then eating it.
+				food_target=null //loose target so it doesn't destroy the bush by then eating it.
 				return TRUE
 		if(prob(20))
-			visible_message("<b>\The [src]</b> nibbles at what's left of \the [target] into nothing...")
-			qdel(target)
+			visible_message("<b>\The [src]</b> nibbles at what's left of \the [victim] into nothing...")
+			qdel(victim)
 		else
-			visible_message("<b>\The [src]</b> nibbles at \the [target].")
+			visible_message("<b>\The [src]</b> nibbles at \the [victim].")
 		nutrition+=5
-	else if(istype(target,/obj/item/weapon/reagent_containers/food/snacks))
-		var/obj/item/weapon/reagent_containers/food/snacks/F=target
+	else if(istype(victim,/obj/item/weapon/reagent_containers/food/snacks))
+		var/obj/item/weapon/reagent_containers/food/snacks/F=victim
 		visible_message("<b>\The [src]</b> takes a bite out of <b>\the [F]</b>.")
 		F.consume(src)
 	return TRUE
@@ -548,13 +465,15 @@
 		UnarmedAttack(A, Adjacent(A))
 
 //stolen from simple_animal/hostile
-/mob/living/simple_animal/complex/proc/fuckshitup()
-	if(!target)
+/mob/living/simple_animal/complex/proc/fuckshitup(var/atom/aim)
+	if(!aim)
+		aim = target
+	if(!aim)
 		return
 	if(!(behavior_flags & ANIMAL_BEHAVIOR_DESTRUCTIVE))
 		return
 	var/list/smash_dirs = list(0)
-	var/targdir = get_dir(src, target)
+	var/targdir = get_dir(src, aim)
 	smash_dirs |= widen_dir(targdir) //otherwise smash towards the target
 	for(var/dir in smash_dirs)
 		var/turf/T = get_step(src, dir)
@@ -668,12 +587,10 @@
 			death()
 		else
 			if(behavior_flags & ANIMAL_BEHAVIOR_RETALIATE)
-				behavior_state=behavior_state=ANIMAL_STATE_ATTACKING
-				aggro_drawn(H,ANIMAL_STATE_ATTACKING)
+				aggro_drawn(H)
 			else
+				flee_target = H
 				get_flee_msg(H)
-				behavior_state = ANIMAL_STATE_FLEEING
-				target=H
 		return
 	else if(H.a_intent==I_HELP)
 		if(stat!=DEAD)
@@ -692,23 +609,19 @@
 	if(stat!=DEAD)
 		if(!weak_assault)
 			if(behavior_flags & ANIMAL_BEHAVIOR_RETALIATE)
-				behavior_state=ANIMAL_STATE_ATTACKING
-				aggro_drawn(M,ANIMAL_STATE_ATTACKING)
+				aggro_drawn(M)
 			else
+				flee_target = M
 				get_flee_msg(M)
-				behavior_state = ANIMAL_STATE_FLEEING
-				target=M
 	return ..()
 
 /mob/living/simple_animal/complex/unarmed_attacked(mob/living/attacker, damage, damage_type, zone)
 	if(stat!=DEAD)
 		if(behavior_flags & ANIMAL_BEHAVIOR_RETALIATE)
-			behavior_state=behavior_state=ANIMAL_STATE_ATTACKING
-			aggro_drawn(attacker,ANIMAL_STATE_ATTACKING)
+			aggro_drawn(attacker)
 		else
+			flee_target = attacker
 			get_flee_msg(attacker)
-			behavior_state = ANIMAL_STATE_FLEEING
-			target=attacker
 	return ..()
 
 /mob/living/simple_animal/complex/getarmor(var/def_zone, var/type)
@@ -733,6 +646,201 @@
 	update_icon()
 	emote("me", EMOTE_AUDIBLE, "cries out in pain")
 	if(behavior_flags & ANIMAL_BEHAVIOR_AVOID_CAPTURE )
-		behavior_state = ANIMAL_STATE_ATTACKING
-		target = src
+		revenge_target = src
 	return TRUE
+
+/*
+ * Behavior tree leaves. The complex animal is a state machine; the tree maps
+ * the escape/interrupt order and each state to a leaf, and runs the same state
+ * ticks once per Life() tick (the controller ticks at 1 s, Life at 2 s).
+ */
+
+/datum/bt_node/ai_behavior/complex_action
+/datum/bt_node/ai_behavior/complex_action/proc/get_complex(datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = controller.pawn
+	if(!istype(animal, /mob/living/simple_animal/complex) || QDELETED(animal))
+		return null
+	return animal
+
+/// Runs the AI only once per Life tick, matching the old state machine cadence.
+/datum/bt_node/ai_behavior/complex_action/complex_tick_gate
+/datum/bt_node/ai_behavior/complex_action/complex_tick_gate/setup(datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	if(!animal)
+		return FALSE
+	return animal.last_ai_tick != animal.life_tick
+
+/datum/bt_node/ai_behavior/complex_action/complex_tick_gate/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	if(!animal)
+		return AI_BEHAVIOR_FAILED
+	animal.last_ai_tick = animal.life_tick
+	return AI_BEHAVIOR_SUCCEEDED
+
+/datum/bt_node/ai_behavior/complex_action/complex_escape
+/datum/bt_node/ai_behavior/complex_action/complex_escape/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	if(animal)
+		animal.escape()
+	return AI_BEHAVIOR_SUCCEEDED
+
+/datum/bt_node/ai_behavior/complex_action/complex_revenge
+/datum/bt_node/ai_behavior/complex_action/complex_revenge/setup(datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	return animal && animal.revenge_target
+
+/datum/bt_node/ai_behavior/complex_action/complex_revenge/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	if(!animal)
+		return AI_BEHAVIOR_FAILED
+	var/atom/targ = animal.revenge_target
+	if(!targ || QDELETED(targ) || !animal.verify_target(targ, 15))
+		animal.revenge_target = null
+		animal.ai_stop_moving()
+		return AI_BEHAVIOR_FAILED
+	animal.aggro_drawn(targ, TRUE)
+	animal.revenge_ticks++
+	if(animal.complex_revenge_tick())
+		animal.revenge_target = null
+		animal.ai_stop_moving()
+		return AI_BEHAVIOR_FAILED
+	animal.fuckshitup(targ)
+	if(get_dist(animal, targ) > 1)
+		animal.ai_move_to(targ, 15)
+	else
+		animal.attack(targ)
+	return AI_BEHAVIOR_DELAY
+
+/datum/bt_node/ai_behavior/complex_action/complex_hunt
+/datum/bt_node/ai_behavior/complex_action/complex_hunt/setup(datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	if(!animal)
+		return FALSE
+	return animal.food_target || animal.nutrition < animal.max_food * 0.5
+
+/datum/bt_node/ai_behavior/complex_action/complex_hunt/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	if(!animal)
+		return AI_BEHAVIOR_FAILED
+	if(animal.nutrition > animal.max_food * 0.6)
+		animal.food_target = null
+		animal.ai_stop_moving()
+		return AI_BEHAVIOR_FAILED
+	var/atom/targ = animal.food_target
+	if(!targ || QDELETED(targ) || !animal.verify_target(targ, 16, TRUE))
+		animal.food_target = animal.pick_food_target()
+		targ = animal.food_target
+		if(targ)
+			animal.get_hunting_msg(targ)
+			animal.rally_hunt(targ)
+		else //if we can't find a suitable target, move around randomly
+			animal.ai_move_to(locate(animal.x+rand(-15,15),animal.y+rand(-15,15),animal.z))
+			return AI_BEHAVIOR_DELAY
+	if(get_dist(animal, targ) > 1)
+		animal.fuckshitup(targ)
+		animal.ai_move_to(targ, 16)
+	else
+		animal.tryeat(targ)
+	return AI_BEHAVIOR_DELAY
+
+/datum/bt_node/ai_behavior/complex_action/complex_territory
+/datum/bt_node/ai_behavior/complex_action/complex_territory/setup(datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	if(!animal || !animal.territory || !(animal.behavior_flags & ANIMAL_BEHAVIOR_TERRITORIAL))
+		return FALSE
+	return TRUE
+
+/datum/bt_node/ai_behavior/complex_action/complex_territory/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	if(!animal)
+		return AI_BEHAVIOR_FAILED
+	var/atom/targ = animal.trespass_target
+	if(targ && (QDELETED(targ) || !animal.verify_target(targ) || get_dist(animal.territory, targ) > 10 || !animal.determine_tresspass(targ)))
+		animal.trespass_target = null
+		targ = null
+	if(!targ)
+		for(var/mob/living/M in animal.cache_objects_in_view)
+			if(get_dist(M, animal.territory) < 5 && animal.determine_tresspass(M))
+				animal.trespass_target = M
+				animal.get_tesspass_msg(M)
+				targ = M
+				break
+	if(!targ)
+		animal.ai_stop_moving()
+		return AI_BEHAVIOR_FAILED
+	if(get_dist(animal, targ) > 1)
+		animal.fuckshitup(targ)
+		animal.ai_move_to(targ, 10)
+	else
+		animal.attack(targ)
+	return AI_BEHAVIOR_DELAY
+
+/datum/bt_node/ai_behavior/complex_action/complex_flee
+/datum/bt_node/ai_behavior/complex_action/complex_flee/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	if(!animal)
+		return AI_BEHAVIOR_FAILED
+	var/atom/threat = animal.flee_target
+	if(!threat)
+		for(var/mob/living/M in animal.cache_objects_in_view)
+			if(animal.determine_isthreat(M))
+				animal.flee_target = M
+				animal.get_flee_msg(M)
+				threat = M
+				break
+	if(!threat)
+		return AI_BEHAVIOR_FAILED
+	if(QDELETED(threat) || !animal.verify_target(threat, 10) || animal.complex_flee_tick())
+		animal.flee_target = null
+		animal.ai_stop_moving()
+		return AI_BEHAVIOR_FAILED
+	animal.fuckshitup(threat)
+	var/away_dir = get_dir(threat, animal)
+	if(away_dir)
+		animal.ai_move_to(get_ranged_target_turf(animal, away_dir, 10), 20)
+	return AI_BEHAVIOR_DELAY
+
+/datum/bt_node/ai_behavior/complex_action/complex_special
+/datum/bt_node/ai_behavior/complex_action/complex_special/setup(datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	return animal && animal.special_mode
+
+/datum/bt_node/ai_behavior/complex_action/complex_special/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	if(!animal || !animal.special_mode)
+		return AI_BEHAVIOR_FAILED
+	animal.complex_special_action()
+	if(animal.special_mode)
+		return AI_BEHAVIOR_DELAY
+	return AI_BEHAVIOR_SUCCEEDED
+
+/datum/bt_node/ai_behavior/complex_action/complex_idle
+/datum/bt_node/ai_behavior/complex_action/complex_idle/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	if(!animal)
+		return AI_BEHAVIOR_FAILED
+	animal.complex_idle_action()
+	return AI_BEHAVIOR_SUCCEEDED
+
+/// Escape, then retaliation/hunger/territory/flee/special flavour, then idle.
+/// Each branch owns its own target and returns RUNNING while engaged, so a lower
+/// urgency branch cannot preempt it - the same priority the old state machine had.
+/proc/bt_complex_tree()
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/composite/sequence,
+		BT_DESC_CHILDREN = list(
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_tick_gate),
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_escape),
+			list(
+				BT_DESC_TYPE = /datum/bt_node/composite/selector,
+				BT_DESC_CHILDREN = list(
+					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_revenge),
+					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_hunt),
+					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_territory),
+					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_flee),
+					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_special),
+					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_idle),
+				),
+			),
+		),
+	)
