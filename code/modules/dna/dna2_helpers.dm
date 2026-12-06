@@ -155,7 +155,9 @@
 	my_appearance.b_eyes   = dna.GetUIValueRange(DNA_UI_EYES_B,    255)
 
 	if (species)
-		if (species.name == "Human")
+		//Must mirror how dna2.dm encodes it (the HAS_SKIN_TONE flag), or any species with skin tones
+		//other than "Human" (felinids) decodes to a different tone than it was stored with.
+		if (species.anatomy_flags & HAS_SKIN_TONE)
 			my_appearance.s_tone   = 35 - dna.GetUIValueRange(DNA_UI_SKIN_TONE, species.max_skin_tone)
 		else
 			my_appearance.s_tone   = dna.GetUIValueRange(DNA_UI_SKIN_TONE, species.max_skin_tone)
