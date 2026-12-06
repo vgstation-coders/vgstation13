@@ -322,6 +322,41 @@
 	punctuation_rules += list(list(regex("\\?", "g"), ", nya?"))
 	punctuation_rules += list(list(regex(";", "g"), "; nya"))
 
+//The intraword rules match case-insensitively but carry lowercase replacements, so shouting
+//"DISGUSTING" came out "DISGUshtING". Carry the matched text's case over to the replacement:
+//ALL CAPS stays ALL CAPS, a capitalized match stays capitalized.
+/datum/speech_filter/felinid/proc/replace_keep_case(var/regex/R, var/text, var/replacement)
+	var/out = ""
+	var/last = 1
+	var/pos = 1
+	while(pos <= length(text) && R.Find(text, pos))
+		var/match = R.match
+		var/idx = R.index
+		if(!length(match))
+			pos = idx + 1
+			continue
+		out += copytext(text, last, idx)
+		var/matched_upper = (match == uppertext(match)) && (match != lowertext(match))
+		var/rep = replacement
+		if(matched_upper)
+			var/letters = 0
+			for(var/i in 1 to length(match))
+				if(uppertext(copytext(match, i, i + 1)) != lowertext(copytext(match, i, i + 1)))
+					letters++
+			var/shouting = letters > 1
+			if(!shouting) //A lone capital: shout only if the neighbouring letters are capitals too.
+				var/before = idx > 1 ? copytext(text, idx - 1, idx) : ""
+				var/after = copytext(text, idx + length(match), idx + length(match) + 1)
+				shouting = (before && before == uppertext(before) && before != lowertext(before)) || (after && after == uppertext(after) && after != lowertext(after))
+			rep = shouting ? uppertext(replacement) : capitalize(replacement)
+		else if(uppertext(copytext(match, 1, 2)) == copytext(match, 1, 2) && lowertext(copytext(match, 1, 2)) != copytext(match, 1, 2))
+			rep = capitalize(replacement)
+		out += rep
+		last = idx + length(match)
+		pos = max(R.next, idx + 1)
+	out += copytext(text, last)
+	return out
+
 /datum/speech_filter/felinid/FilterSpeech(var/msg)
 	//The stock sequential FilterSpeech would run the intraword rules over the output of
 	//whole-word rules as well (love -> lub -> wub). The reference translator does not
@@ -356,19 +391,13 @@
 				break
 		if(!word_matched)
 			for(var/list/rule in intraword_rules)
-				R = rule[1]
-				newtoken = R.Replace(token, rule[2])
-				if(newtoken)
-					token = newtoken
+				token = replace_keep_case(rule[1], token, rule[2])
 		outtokens += token
 
 	msg = jointext(outtokens, " ")
 	//Space-bearing intraword rules need the whole message, not a single token.
 	for(var/list/rule in intraword_space_rules)
-		R = rule[1]
-		var/space_result = R.Replace(msg, rule[2])
-		if(space_result)
-			msg = space_result
+		msg = replace_keep_case(rule[1], msg, rule[2])
 	for(var/list/rule in punctuation_rules)
 		R = rule[1]
 		var/punct_result = R.Replace(msg, rule[2])
