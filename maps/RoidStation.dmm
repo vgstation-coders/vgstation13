@@ -23644,6 +23644,7 @@
 	pixel_y = -24
 	},
 /obj/structure/sign/directions/evac{
+	dir = 1;
 	pixel_y = -30
 	},
 /turf/simulated/floor,
@@ -46754,6 +46755,7 @@
 	dir = 4
 	},
 /obj/structure/sign/directions/evac{
+	dir = 1;
 	pixel_y = 24
 	},
 /turf/simulated/floor{
