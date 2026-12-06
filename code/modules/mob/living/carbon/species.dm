@@ -483,6 +483,7 @@ var/global/list/emag_cloneable_species = list()
 //the disease still turns people into a plain Felinid.
 /datum/species/human/felinid/maid
 	name = "Maid Catgirl"
+	flags = WHITELISTED | PLAYABLE //Selectable at spawn as its own subtype; the plain Felinid stays disease-only.
 
 /datum/species/human/felinid/maid/handle_post_spawn(var/mob/living/carbon/human/H)
 	if(myhuman != H)

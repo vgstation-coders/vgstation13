@@ -39,6 +39,20 @@
 	my_appearance.h_style = "Tajaran Ears"
 	regenerate_icons()
 
+//Spawnable mob atoms, so the admin Spawn verb (which only lists /atom types) can
+//instantiate these directly. The species datums alone are not atoms and never appear there.
+//Spawn the base human first, then switch species after full init: the felinid/maid
+//handle_post_spawn rebuilds icons (and the maid equips her outfit), which needs a built body.
+/mob/living/carbon/human/felinid/New(var/new_loc, delay_ready_dna = 0)
+	..(new_loc, null, delay_ready_dna)
+	set_species("Felinid")
+	regenerate_icons()
+
+/mob/living/carbon/human/maid/New(var/new_loc, delay_ready_dna = 0)
+	..(new_loc, null, delay_ready_dna)
+	set_species("Maid Catgirl")
+	regenerate_icons()
+
 /mob/living/carbon/human/unathi/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Unathi")
 	my_appearance.h_style = "Unathi Horns"
