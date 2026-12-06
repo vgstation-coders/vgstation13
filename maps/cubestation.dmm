@@ -58781,7 +58781,7 @@
 /obj/structure/sign/directions/science{
 	dir = 1;
 	pixel_x = -32;
-	pixel_y = -14
+	pixel_y = -15
 	},
 /turf/simulated/floor{
 	dir = 8;
@@ -88455,7 +88455,7 @@
 /obj/structure/sign/directions/science{
 	dir = 4;
 	pixel_x = -32;
-	pixel_y = -5
+	pixel_y = -6
 	},
 /obj/structure/sign/directions/engineering{
 	pixel_x = -32;
@@ -107012,7 +107012,7 @@
 	},
 /obj/structure/sign/directions/science{
 	pixel_x = 32;
-	pixel_y = -5;
+	pixel_y = -6;
 	dir = 1
 	},
 /turf/simulated/floor,
@@ -122014,7 +122014,7 @@
 	dir = 4
 	},
 /obj/structure/sign/directions/science{
-	pixel_y = 27;
+	pixel_y = 26;
 	dir = 4
 	},
 /obj/structure/sign/directions/evac{
@@ -128004,7 +128004,7 @@
 /obj/structure/sign/directions/science{
 	dir = 1;
 	pixel_x = -32;
-	pixel_y = -5
+	pixel_y = -6
 	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
@@ -157110,7 +157110,7 @@
 	},
 /obj/structure/sign/directions/science{
 	dir = 4;
-	pixel_y = 27
+	pixel_y = 26
 	},
 /turf/simulated/floor,
 /area/hallway/primary/central)
@@ -175528,10 +175528,6 @@
 /area/science/showroom{
 	name = "\improper Gift Shop"
 	})
-"whx" = (
-/obj/structure/sign/directions/chap,
-/turf/simulated/floor/plating,
-/area/maintenance/port)
 "whF" = (
 /obj/structure/cable/yellow{
 	d1 = 1;
@@ -299081,7 +299077,7 @@ wBy
 lCf
 lCf
 lCf
-whx
+lCf
 lCf
 lCf
 lCf
