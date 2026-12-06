@@ -142,11 +142,7 @@
 		to_chat(H, "<span class='notice'>You feel right at home... more than you already do.</span>")
 		return
 	if(isbasichuman(H))
-		//force_organs rebuilds the body so the tail cosmetic organ is created for the new species.
-		H.set_species("Felinid", TRUE, null, TRUE)
-		H.regenerate_icons()
-		playsound(get_turf(H), 'sound/effects/meow1.ogg', 50, TRUE)
-		to_chat(H, "<span class='danger'>Your body twists and reshapes itself. Somewhere, whoever ported this race deeply regrets everything.</span>")
+		H.felinize("Your body twists and reshapes itself. Somewhere, whoever ported this race deeply regrets everything.")
 	else
 		to_chat(H, "<span class='warning'>The disease reaches your brain, takes one long look at your body, and gives up.</span>")
 

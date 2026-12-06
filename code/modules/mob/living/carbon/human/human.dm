@@ -1427,6 +1427,18 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 		to_chat(src, "<span class = 'notice'>[species.species_intro]</span>")
 	return 1
 
+//Permanently turns a baseline human into a Felinid (the end of Space Toxoplasmosis, and Mass Purrbation).
+//Anything that is not a baseline human is left alone. Returns TRUE if the transformation happened.
+/mob/living/carbon/human/proc/felinize(var/message = "Your body twists and reshapes itself.")
+	if(!isbasichuman(src))
+		return FALSE
+	//force_organs rebuilds the body so the tail cosmetic organ is created for the new species.
+	set_species("Felinid", TRUE, null, TRUE)
+	regenerate_icons()
+	playsound(get_turf(src), 'sound/effects/meow1.ogg', 50, TRUE)
+	to_chat(src, "<span class='danger'>[message]</span>")
+	return TRUE
+
 /mob/living/carbon/human/proc/apply_stored_damages(var/list/recorded_external_damage, var/list/recorded_internal_damage)
 	for(var/datum/organ/external/new_external in organs)
 		for(var/datum/record_organ/external/old_external in recorded_external_damage)

@@ -885,7 +885,7 @@ var/global/floorIsLava = 0
 			<A href='?src=\ref[src];secretsfun=experimentalguns'>Distribute experimental guns to the crew</A><BR>
 			<A href='?src=\ref[src];secretsfun=flicklights'>Ghost Mode</A><BR>
 			<A href='?src=\ref[src];secretsfun=monkey'>Turn all humans into monkeys</A><BR>
-			<A href='?src=\ref[src];secretsfun=masspurrbation'>Mass Purrbation (infect the crew with Space Toxoplasmosis)</A><BR>
+			<A href='?src=\ref[src];secretsfun=masspurrbation'>Mass Purrbation (turn every baseline human into a felinid)</A><BR>
 			<BR>
 			<A href='?src=\ref[src];secretsfun=mass_equip_outfit'>Equip outfit on all player humans</A><BR>
 			<A href='?src=\ref[src];secretsfun=sec_all_clothes'>Remove ALL clothing</A><BR>
