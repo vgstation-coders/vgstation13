@@ -48,8 +48,8 @@
 	set_species("Felinid")
 	regenerate_icons()
 
-/mob/living/carbon/human/maid/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, null, delay_ready_dna)
+/mob/living/carbon/human/felinid/maid/New(var/new_loc, delay_ready_dna = 0)
+	..(new_loc, delay_ready_dna)
 	set_species("Maid Catgirl")
 	regenerate_icons()
 

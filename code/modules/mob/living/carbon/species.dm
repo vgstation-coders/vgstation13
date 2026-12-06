@@ -488,6 +488,10 @@ var/global/list/emag_cloneable_species = list()
 /datum/species/human/felinid/maid/handle_post_spawn(var/mob/living/carbon/human/H)
 	if(myhuman != H)
 		return
+	//She is a catGIRL: force female regardless of what the base human rolled.
+	H.setGender(FEMALE)
+	H.my_appearance.gender = FEMALE
+	H.my_appearance.f_style = "Shaved" //No beard on the maid.
 	//Anime fur: pastel hair, which the anatomy ears and tail tint from automatically.
 	var/list/palette = list(
 		list(255, 183, 197), //pink
@@ -501,12 +505,31 @@ var/global/list/emag_cloneable_species = list()
 	H.my_appearance.r_hair = anime_color[1]
 	H.my_appearance.g_hair = anime_color[2]
 	H.my_appearance.b_hair = anime_color[3]
-	var/list/female_styles = list()
-	for(var/style_name in valid_sprite_accessories(hair_styles_list, FEMALE, name, HAIRSTYLE_CANTRIP))
-		var/datum/sprite_accessory/hair/candidate = hair_styles_list[style_name]
-		if(candidate && candidate.gender == FEMALE)
-			female_styles += style_name
-	H.my_appearance.h_style = female_styles.len ? pick(female_styles) : random_hair_style(FEMALE, name)
+	//Long, anime-style hair only; never a short cut or a male style.
+	var/list/anime_styles = list(
+		"Very Long Hair",
+		"Long Hair",
+		"Long Hair Alt",
+		"Long Fringe",
+		"Longer Fringe",
+		"Long Ponytail",
+		"High Ponytail",
+		"Ponytail 2",
+		"Pigtails",
+		"Hime Cut",
+		"Odango",
+		"Drillruru",
+		"Twincurls",
+		"Twincurls 2",
+		"Twintails",
+		"Blunt Bangs",
+	)
+	var/list/valid_styles = valid_sprite_accessories(hair_styles_list, FEMALE, name, HAIRSTYLE_CANTRIP)
+	var/list/valid_anime = list()
+	for(var/style_name in anime_styles)
+		if(style_name in valid_styles)
+			valid_anime += style_name
+	H.my_appearance.h_style = valid_anime.len ? pick(valid_anime) : random_hair_style(FEMALE, name)
 	final_equip(H)
 	H.regenerate_icons()
 
