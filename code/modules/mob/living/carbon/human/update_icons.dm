@@ -274,15 +274,12 @@ var/global/list/damage_icon_parts = list()
 			stand_icon.Blend(icon('icons/mob/makeup.dmi', "eyeshadow_[eye_style]_light_s"), ICON_OVERLAY)
 
 		//Persistent species ears (2019-style anatomy, not a hairstyle).
-		if(species && species.ears && (species.anatomy_flags & HAS_EARS))
+		if(species)
 			var/obj/item/head_wear = get_item_by_slot(slot_head)
 			if(!head_wear || !is_slot_hidden(head_wear.body_parts_covered, HIDEHEADHAIR))
-				var/icon/ears_icon = new/icon('icons/effects/species.dmi', "[species.ears]_s")
-				ears_icon.Blend(rgb(my_appearance.r_hair, my_appearance.g_hair, my_appearance.b_hair), ICON_MULTIPLY)
-				if(icon_exists('icons/effects/species.dmi', "inner_[species.ears]_s"))
-					var/icon/earbit = new/icon('icons/effects/species.dmi', "inner_[species.ears]_s")
-					ears_icon.Blend(earbit, ICON_OVERLAY)
-				stand_icon.Blend(ears_icon, ICON_OVERLAY)
+				var/icon/ears_icon = species.get_ears_icon(my_appearance.r_hair, my_appearance.g_hair, my_appearance.b_hair)
+				if(ears_icon)
+					stand_icon.Blend(ears_icon, ICON_OVERLAY)
 
 
 	//Underwear

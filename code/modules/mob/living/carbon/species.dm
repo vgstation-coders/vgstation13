@@ -324,6 +324,17 @@ var/global/list/emag_cloneable_species = list()
 /datum/species/proc/hair_color_uses_sprite()
 	return hair_color_mode == HAIR_COLOR_VOX
 
+///Persistent species ears, tinted with the given (hair) colour. Null if this species has none.
+///Shared by the in-game body icon and the character setup preview so they cannot drift apart.
+/datum/species/proc/get_ears_icon(var/red, var/green, var/blue)
+	if(!ears || !(anatomy_flags & HAS_EARS))
+		return null
+	var/icon/ears_icon = new/icon('icons/effects/species.dmi', "[ears]_s")
+	ears_icon.Blend(rgb(red, green, blue), ICON_MULTIPLY)
+	if(icon_exists('icons/effects/species.dmi', "inner_[ears]_s"))
+		ears_icon.Blend(new/icon('icons/effects/species.dmi', "inner_[ears]_s"), ICON_OVERLAY)
+	return ears_icon
+
 /datum/species/proc/handle_environment(var/datum/gas_mixture/environment, var/mob/living/carbon/human/host)
 
 // Used for species-specific names (Vox, etc)

@@ -159,7 +159,8 @@
 
 		preview_icon.Blend(temp, ICON_OVERLAY)
 	//Tail
-	if(current_species && (current_species.anatomy_flags & HAS_TAIL))
+	//Hair-tinted tails are added after the skin tone below, so the tone does not wash the tint out.
+	if(current_species && (current_species.anatomy_flags & HAS_TAIL) && !current_species.hair_color_uses_tail)
 		var/tail_icon_state = current_species.tail
 		if(current_species.name == "Vox")
 			switch(s_tone)
@@ -191,6 +192,16 @@
 			preview_icon.Blend(rgb(-s_tone,  -s_tone,  -s_tone), ICON_SUBTRACT)
 	if(current_species && (current_species.anatomy_flags & RGBSKINTONE))
 		preview_icon.Blend(rgb(r_hair, g_hair, b_hair), ICON_ADD)
+	//Tail and ears tinted to match the hair, same as the in-game body (see update_tail_layer / get_ears_icon).
+	if(current_species && (current_species.anatomy_flags & HAS_TAIL) && current_species.hair_color_uses_tail)
+		var/icon/hair_tail = icon(current_species.tail_icon, current_species.tail_overlapping ? "[current_species.tail]_BEHIND" : current_species.tail)
+		hair_tail.Blend(rgb(r_hair, g_hair, b_hair), ICON_MULTIPLY)
+		//A split "_BEHIND" tail sits under the body; a single-sprite tail is drawn over it (clothes still go on top later).
+		preview_icon.Blend(hair_tail, current_species.tail_overlapping ? ICON_UNDERLAY : ICON_OVERLAY)
+	if(current_species)
+		var/icon/preview_ears = current_species.get_ears_icon(r_hair, g_hair, b_hair)
+		if(preview_ears)
+			preview_icon.Blend(preview_ears, ICON_OVERLAY)
 
 	var/icon/eyes_s = new/icon("icon" = 'icons/mob/hair_styles.dmi', "icon_state" = current_species ? current_species.eyes : "eyes_s")
 	eyes_s.Blend(rgb(r_eyes, g_eyes, b_eyes), ICON_ADD)
