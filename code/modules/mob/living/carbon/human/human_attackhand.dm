@@ -207,15 +207,6 @@
 		to_chat(M, "<span class='warning'>You can't use your [temp.display_name].</span>")
 		return
 
-	//Felinid wound licking (ported from tgstation, datums/wounds/slash.dm): a felinid
-	//dragging someone can help-intent lick the bleeding cut on the limb they're targeting.
-	//Cat saliva is antiseptic "or whatever", so it slows the bleeding — and every disease
-	//in the victim's blood comes home with the kiss. Which is how plagues spread, folks.
-	//The species datum decides whether it reacts; other species consume nothing here.
-	if(M != src && M.pulling == src && M.a_intent == I_HELP && M.species)
-		if(M.species.attack_hand_help(src, M))
-			return TRUE
-
 	..()
 
 	if((M != src) && check_shields(0, M))
@@ -299,60 +290,6 @@
 				attack_hand_contact_diseases(M)
 			return disarm_attempt
 	return
-
-//Ported from tgstation (datums/wounds/slash.dm, slash wound try_handling/lick_wounds):
-//felinids can lick a bleeding cut on a mob they are dragging to slow the bleeding.
-//The trade: they forcibly contract every disease the victim is carrying. One-way
-//transmission, patient -> felinid, exactly like the real parasite would want it.
-//Returns TRUE if the click was consumed (lick started or blocked by a covered mouth or clothes),
-//FALSE if there was nothing lickable and normal intent handling should proceed.
-/mob/living/carbon/human/proc/try_felinid_lick(var/mob/living/carbon/human/M)
-	var/datum/organ/external/affecting = get_organ(M.zone_sel.selecting)
-	if(!affecting || affecting.open)
-		return FALSE
-
-	var/datum/wound/lucky_wound
-	for(var/datum/wound/W in affecting.wounds)
-		if(W.internal)
-			continue
-		if(W.damage_type == CUT && W.bleeding())
-			lucky_wound = W
-			break
-	if(!lucky_wound)
-		return FALSE
-
-	//Can't reach the skin through clothing. Coverage (not sterility) decides this.
-	if(src.check_body_part_coverage(affecting.body_part))
-		to_chat(M, "<span class='warning'>You can't lick [src]'s wounds through their clothes!</span>")
-		return TRUE
-
-	//Gotta have a mouth free for this sort of advanced medicine.
-	if(M.wear_mask && (M.wear_mask.body_parts_covered & FACE))
-		to_chat(M, "<span class='warning'>Your mouth is covered. You can't lick [src]'s wounds!</span>")
-		return TRUE
-
-	visible_message("<span class='notice'>[M] begins licking \the [lucky_wound.desc] on [src]'s [affecting.display_name].</span>")
-	to_chat(M, "<span class='notice'>You begin licking \the [lucky_wound.desc] on [src]'s [affecting.display_name]...</span>")
-	to_chat(src, "<span class='notice'>[M] begins licking the wounds on your [affecting.display_name].</span>")
-
-	if(!do_after(M, src, 3 SECONDS))
-		return TRUE
-
-	//One-way transmission: patient -> felinid. Hope it was worth it.
-	//Use the virus2 system so dedupe, immune resistance, logging and goggle view all apply.
-	for(var/ID in virus2)
-		var/datum/disease2/disease/D = virus2[ID]
-		if(!istype(D))
-			continue
-		M.infect_disease2(D, TRUE, "Licked off of \the [src]")
-
-	//Bleeding halves with each lick; a small heal can demote the wound a stage.
-	lucky_wound.bleed_timer = round(lucky_wound.bleed_timer / 2)
-	lucky_wound.heal_damage(rand(1, 3))
-
-	visible_message("<span class='notice'>[M] licks the wounds on [src]'s [affecting.display_name].</span>")
-	to_chat(M, "<span class='green'>You lick \the [lucky_wound.desc] on [src]'s [affecting.display_name] clean. That's totally how antiseptics work.</span>")
-	return TRUE
 
 /mob/living/carbon/human/proc/afterattack(atom/target as mob|obj|turf|area, mob/living/user as mob|obj, inrange, params)
 	return

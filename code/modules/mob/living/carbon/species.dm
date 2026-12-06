@@ -222,10 +222,6 @@ var/global/list/emag_cloneable_species = list()
 /datum/species/proc/water_spray_reaction(var/mob/living/carbon/human/H)
 	return FALSE
 
-//Called when a human help-clicks another human they are dragging; return TRUE to consume the click.
-/datum/species/proc/attack_hand_help(var/mob/living/carbon/human/target, var/mob/living/carbon/human/user)
-	return FALSE
-
 //Called when this human takes an unarmed hit. Default no-op; species may react.
 /datum/species/proc/on_unarmed_attacked(var/mob/living/carbon/human/H, var/mob/living/attacker, var/damage, var/damage_type, var/zone)
 	return
@@ -420,9 +416,6 @@ var/global/list/emag_cloneable_species = list()
 //The base /datum/species/conditional_playable() already returns FALSE; kept here as explicit documentation only.
 /datum/species/human/felinid/conditional_playable()
 	return FALSE
-
-/datum/species/human/felinid/attack_hand_help(var/mob/living/carbon/human/target, var/mob/living/carbon/human/user)
-	return target.try_felinid_lick(user)
 
 /datum/species/human/felinid/on_unarmed_attacked(var/mob/living/carbon/human/H, var/mob/living/attacker, var/damage, var/damage_type, var/zone)
 	if(!H || !attacker || attacker == H)
