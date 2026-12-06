@@ -25,7 +25,7 @@
 	var/autoupdate = TRUE
 	/// If the UI has been initialized yet.
 	var/initialized = FALSE
-	/// The REALTIMEOFDAY this UI has to finish its first handshake by, set once in open()
+	/// The world.time this UI has to finish its first handshake by, set once in open()
 	var/initialization_deadline
 	/// Stops further updates when close() was called.
 	var/closing = FALSE
@@ -94,7 +94,7 @@
 		return FALSE
 	window.acquire_lock(src)
 	if(!window.is_ready())
-		initialization_deadline = REALTIMEOFDAY + TGUI_WINDOW_STARTUP_TIMEOUT
+		initialization_deadline = world.time + TGUI_WINDOW_STARTUP_TIMEOUT
 		window.initialize(
 			strict_mode = TRUE,
 			fancy = user.client.prefs.get_pref(/datum/preference_setting/toggle/tgui_fancy),
@@ -102,7 +102,7 @@
 				get_tg_asset_datum(/datum/tg_asset/simple/tgui),
 			))
 	else
-		initialization_deadline = REALTIMEOFDAY + TGUI_PING_TIMEOUT
+		initialization_deadline = world.time + TGUI_PING_TIMEOUT
 		window.send_message("ping")
 	send_assets()
 	window.send_message("update", get_payload(
@@ -306,9 +306,9 @@
 	if(QDELETED(src_object) || QDELETED(host) || QDELETED(user) || QDELETED(window))
 		close(can_be_suspended = FALSE)
 		return
-	// Validate ping. REALTIMEOFDAY, not world.time: game time stops while the
-	// server sleeps and long ticks count as a single tick.
-	if(!initialized && REALTIMEOFDAY > initialization_deadline)
+	// Validate ping. world.time, not real time: when the server stalls the
+	// deadline stretches with it, since assets may be reaching clients slower too.
+	if(!initialized && world.time > initialization_deadline)
 		log_tgui(user, "Error: Zombie window detected, closing.",
 			window = window,
 			src_object = src_object)
