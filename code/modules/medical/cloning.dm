@@ -143,18 +143,33 @@
 //into a cloning console and cloning it yields a felinid. The DNA is copied from a real felinid so the
 //unique identifiers, structural enzymes and species all agree.
 /obj/item/weapon/disk/data/felinid
-	name = "data disk - 'Mr. Mittens'"
+	name = "data disk - 'Felinid'"
 	read_only = TRUE
+	var/disk_gender //MALE or FEMALE; left null the disk rolls one.
 
 /obj/item/weapon/disk/data/felinid/New()
 	..()
 	Initialize()
 	buf.types = DNA2_BUF_UI|DNA2_BUF_UE|DNA2_BUF_SE
 	var/mob/living/carbon/human/felinid/template = new /mob/living/carbon/human/felinid(null)
+	var/template_gender = disk_gender || pick(MALE, FEMALE)
+	template.setGender(template_gender)
+	//The spawn atom rolled its look before we picked a gender; redo the gendered parts.
+	template.my_appearance.h_style = random_hair_style(template_gender, "Felinid")
+	template.my_appearance.f_style = (template_gender == FEMALE) ? "Shaved" : random_facial_hair_style(template_gender, "Felinid")
+	template.update_dna_from_appearance()
 	buf.dna = template.dna.Clone()
-	buf.dna.real_name = "Mr. Mittens"
+	buf.dna.real_name = random_name(template_gender, "Felinid")
 	buf.dna.unique_enzymes = md5(buf.dna.real_name)
 	qdel(template)
+
+/obj/item/weapon/disk/data/felinid/waifu
+	name = "data disk - 'Waifu'"
+	disk_gender = FEMALE
+
+/obj/item/weapon/disk/data/felinid/husbando
+	name = "data disk - 'Husbando'"
+	disk_gender = MALE
 
 
 //Find a dead mob with a brain and client.
