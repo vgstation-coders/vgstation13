@@ -127,7 +127,7 @@
 	//Catnip makes a cat a very happy cat. Emotes only: no stats, no damage, no combat effect.
 	if(!isUnconscious() && reagents && reagents.has_reagent(CATNIP))
 		if(prob(5))
-			emote("me", EMOTE_VISIBLE, pick("rolls around in bliss.", "rubs against everything within reach.", "purrs thunderously."))
+			emote("me", EMOTE_VISIBLE, pick("rolls around in bliss.", "swats at something only it can see.", "purrs thunderously."))
 		if(prob(2) && isturf(loc) && !locked_to)
 			step(src, pick(cardinal))
 

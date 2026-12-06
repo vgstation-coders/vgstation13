@@ -222,6 +222,11 @@ var/global/list/emag_cloneable_species = list()
 /datum/species/proc/water_spray_reaction(var/mob/living/carbon/human/H)
 	return FALSE
 
+//Called when a human of this species examines an item that opts in (e.g. kitty ears). Default no-op;
+//a species may add flavour text here instead of the item checking for the species.
+/datum/species/proc/on_examine_item(var/obj/item/I, var/mob/living/carbon/human/viewer)
+	return
+
 //Called when this human takes an unarmed hit. Default no-op; species may react.
 /datum/species/proc/on_unarmed_attacked(var/mob/living/carbon/human/H, var/mob/living/attacker, var/damage, var/damage_type, var/zone)
 	return
@@ -427,6 +432,14 @@ var/global/list/emag_cloneable_species = list()
 //The base /datum/species/conditional_playable() already returns FALSE; kept here as explicit documentation only.
 /datum/species/human/felinid/conditional_playable()
 	return FALSE
+
+/datum/species/human/felinid/on_examine_item(var/obj/item/I, var/mob/living/carbon/human/viewer)
+	if(!istype(I, /obj/item/clothing/head/kitty))
+		return
+	if(!I.canremove)
+		to_chat(viewer, "<span class='notice'>You remember when yours were fake. These ones don't come off.</span>")
+	else
+		to_chat(viewer, "<span class='notice'>You remember when yours were fake.</span>")
 
 /datum/species/human/felinid/on_unarmed_attacked(var/mob/living/carbon/human/H, var/mob/living/attacker, var/damage, var/damage_type, var/zone)
 	if(!H || !attacker || attacker == H)

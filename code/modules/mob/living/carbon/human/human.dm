@@ -52,6 +52,7 @@
 	my_appearance.r_hair = fur[1]
 	my_appearance.g_hair = fur[2]
 	my_appearance.b_hair = fur[3]
+	my_appearance.s_tone = random_skin_tone("Human") //Felinids keep human skin tones; the helper is keyed by species name.
 	update_dna_from_appearance()
 	regenerate_icons()
 

@@ -251,11 +251,9 @@
 
 /obj/item/clothing/head/kitty/examine(mob/user)
 	..()
-	if(isfelinid(user))
-		if(!canremove)
-			to_chat(user, "<span class='notice'>You remember when yours were fake. These ones don't come off.</span>")
-		else
-			to_chat(user, "<span class='notice'>You remember when yours were fake.</span>")
+	if(ishuman(user))
+		var/mob/living/carbon/human/viewer = user
+		viewer.species?.on_examine_item(src, viewer)
 
 /obj/item/clothing/head/kitty/collectable
 	desc = "A pair of black kitty ears. Meow!"

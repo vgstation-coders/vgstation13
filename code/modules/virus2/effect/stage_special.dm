@@ -100,7 +100,7 @@
 		if(2)
 			mob.emote("me", EMOTE_AUDIBLE, "purrs.")
 		else
-			mob.emote("me", EMOTE_AUDIBLE, "rubs against the nearest surface, purring.")
+			mob.emote("me", EMOTE_AUDIBLE, "kneads at the air, purring.")
 
 /datum/disease2/effect/toxo_affinity/affect_mob_voice(var/datum/speech/speech)
 	if(prob(10))
