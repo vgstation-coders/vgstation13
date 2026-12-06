@@ -475,7 +475,7 @@ var/global/list/emag_cloneable_species = list()
 //Spawn-side novelty: a felinid who is also a maid. Not roundstart, not a disease outcome;
 //the disease still turns people into a plain Felinid.
 /datum/species/human/felinid/maid
-	name = "Maid Catgirl"
+	name = "Felinid Maid"
 	flags = WHITELISTED | PLAYABLE //Selectable at spawn as its own subtype; the plain Felinid stays disease-only.
 
 /datum/species/human/felinid/maid/handle_post_spawn(var/mob/living/carbon/human/H)

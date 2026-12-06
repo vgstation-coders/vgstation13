@@ -46,11 +46,18 @@
 /mob/living/carbon/human/felinid/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, null, delay_ready_dna)
 	set_species("Felinid")
+	//A generic felinid, not a bald black-haired blank: roll an ordinary look for her.
+	my_appearance.h_style = random_hair_style(gender, "Felinid")
+	var/list/fur = random_hair_color()
+	my_appearance.r_hair = fur[1]
+	my_appearance.g_hair = fur[2]
+	my_appearance.b_hair = fur[3]
+	update_dna_from_appearance()
 	regenerate_icons()
 
 /mob/living/carbon/human/felinid/maid/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, delay_ready_dna)
-	set_species("Maid Catgirl")
+	set_species("Felinid Maid")
 	regenerate_icons()
 
 /mob/living/carbon/human/unathi/New(var/new_loc, delay_ready_dna = 0)
