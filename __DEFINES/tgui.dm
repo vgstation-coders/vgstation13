@@ -16,7 +16,8 @@
 /// Maximum number of open windows
 #define TGUI_WINDOW_HARD_LIMIT 9
 
-/// Maximum ping timeout allowed to detect zombie windows
+/// How long an already loaded (ready) pooled window gets to answer the open ping
+/// before it is treated as a zombie window and closed
 #define TGUI_PING_TIMEOUT 4 SECONDS
 
 /// How long a new window gets to load and send ready before we close it
