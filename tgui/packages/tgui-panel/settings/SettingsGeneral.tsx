@@ -170,6 +170,7 @@ export function SettingsGeneral(props) {
                 }),
               )
             }
+            tickWhileDragging
           />
         </LabeledList.Item>
       </LabeledList>
