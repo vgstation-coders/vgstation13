@@ -9,8 +9,10 @@
 	test_get_html_attributes()
 
 /datum/unit_test/nanoui_encoding/proc/hostile_payloads()
-	// Built from numeric references so the .dm source stays ASCII while the
-	// runtime text still holds the non-ASCII cases (ÿ, emoji).
+	// Built from code points so the .dm source stays ASCII while the runtime
+	// text still holds the non-ASCII cases (ÿ, emoji). Not html_decode():
+	// it turns "&#255;" into a raw 0xFF byte, which BYOND reads as the start of
+	// a \proper-style marker, and leaves "&#128512;" undecoded.
 	return list(
 		"'",
 		"\"",
@@ -20,8 +22,8 @@
 		"&quot;",
 		"&amp;",
 		"&lt;",
-		html_decode("&#255;"),
-		html_decode("&#128512;"),
+		ascii2text(255),
+		ascii2text(128512),
 		"Don't panic",
 		"<script>alert('x')</script> & \"quoted\"",
 	)
@@ -50,7 +52,7 @@
 			fail("Escaped [json_encode(input)] contains an entity that is not part of the contract: [escaped]")
 
 		var/decoded = decode_nano_attr(escaped)
-		if (!cmptext(decoded, input))
+		if (!cmptextEx(decoded, input))
 			fail("Round trip failed for [json_encode(input)]: escaped [escaped], decoded [json_encode(decoded)]")
 
 // A window whose initial data was built from real markers must not leak U+FFFD
@@ -98,7 +100,7 @@
 /datum/unit_test/nanoui_encoding/proc/test_get_html_attributes()
 	var/mob/user = new /mob()
 	var/datum/nanoui/ui = new(user, null, "hostile'key", "layout_default.tmpl", "Hostile test")
-	var/hostile_law = "Don't panic &quot; 1 < 2 > 0 " + html_decode("&#255;") + " " + html_decode("&#128512;")
+	var/hostile_law = "Don't panic &quot; 1 < 2 > 0 " + ascii2text(255) + " " + ascii2text(128512)
 	ui.set_initial_data(list("laws" = list(hostile_law)))
 
 	var/html = ui.get_html()
@@ -123,7 +125,7 @@
 		return
 
 	var/list/laws = parsed["data"]["laws"]
-	if (!islist(laws) || length(laws) != 1 || !cmptext(laws[1], hostile_law))
+	if (!islist(laws) || length(laws) != 1 || !cmptextEx(laws[1], hostile_law))
 		fail("A law with quotes/entities/non-ASCII text did not survive get_html(): [json_encode(laws)]")
 
 	var/template_attr = extract_single_quoted_attribute(html, "data-template-data")
