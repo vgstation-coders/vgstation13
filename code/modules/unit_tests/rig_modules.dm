@@ -1,9 +1,9 @@
 // Rigsuit module complexity budget, install/uninstall lifecycle and the
 // legacy loadout balance guard.
 
-//Test-only cost: above every real suit's budget, below civilian + expander, so
-//both the refusal and expander tests stay meaningful. Deliberately not a
-//capacity define.
+//Test-only cost: above the civilian/departmental budget (30) and below
+//30 + expander (55), so both the refusal and expander tests stay meaningful.
+//Deliberately not a capacity define.
 #define RIG_MODULE_COST_TEST_HEAVY 40
 
 /obj/item/rig_module/rig_test
