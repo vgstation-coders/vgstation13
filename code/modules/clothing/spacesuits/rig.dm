@@ -483,7 +483,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	return choices
 
 /obj/item/clothing/suit/space/rig/proc/toggle_module_menu(mob/user)
-	if(!user || user.incapacitated() || user != wearer || !user.is_wearing_item(src, slot_wear_suit))
+	if(!user || user.incapacitated()) //Stunned or restrained: no menu, and no "not wearing it" scolding.
+		return
+	if(user != wearer || !user.is_wearing_item(src, slot_wear_suit))
 		to_chat(user, "<span class='warning'>You must be wearing \the [src].</span>")
 		return
 	if(!activated)

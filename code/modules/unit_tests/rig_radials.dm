@@ -102,6 +102,62 @@
 	assert_eq(muscle.activated, FALSE)
 	assert_eq(suit.canremove, TRUE)
 
+/datum/unit_test/rig_radials/glued_rig_stays_on_when_muscle_tissue_is_toggled_off/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/wearer = make_wearer()
+	suit.wearer = wearer
+	var/obj/item/rig_module/muscle_tissue/muscle = add_module(suit, /obj/item/rig_module/muscle_tissue)
+	muscle.activated = TRUE
+	suit.activated = TRUE
+	suit.glue_act(1 SECONDS, GLUE_STATE_PERMA)
+	assert_eq(suit.canremove, FALSE)
+
+	suit.toggle_module(muscle, wearer)
+	assert_eq(muscle.activated, FALSE)
+	assert_eq(suit.canremove, FALSE)
+
+/datum/unit_test/rig_radials/unglued_rig_can_be_removed_when_muscle_tissue_is_toggled_off/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/wearer = make_wearer()
+	suit.wearer = wearer
+	var/obj/item/rig_module/muscle_tissue/muscle = add_module(suit, /obj/item/rig_module/muscle_tissue)
+	muscle.activated = TRUE
+	suit.activated = TRUE
+	suit.canremove = FALSE
+
+	suit.toggle_module(muscle, wearer)
+	assert_eq(muscle.activated, FALSE)
+	assert_eq(suit.canremove, TRUE)
+
+/datum/unit_test/rig_radials/glued_rig_stays_on_when_muscle_tissue_deactivates_without_a_wearer/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/obj/item/rig_module/muscle_tissue/muscle = add_module(suit, /obj/item/rig_module/muscle_tissue)
+	muscle.activated = TRUE
+	suit.glue_act(1 SECONDS, GLUE_STATE_PERMA)
+	assert_eq(suit.canremove, FALSE)
+
+	suit.wearer = null
+	muscle.deactivate()
+	assert_eq(muscle.activated, FALSE)
+	assert_eq(suit.canremove, FALSE)
+
+/datum/unit_test/rig_radials/glued_rig_stays_on_when_the_suit_is_deactivated/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/wearer = make_wearer()
+	suit.forceMove(wearer)
+	suit.wearer = wearer
+	wearer.wear_suit = suit
+	var/obj/item/rig_module/muscle_tissue/muscle = add_module(suit, /obj/item/rig_module/muscle_tissue)
+	muscle.activated = TRUE
+	suit.activated = TRUE
+	suit.glue_act(1 SECONDS, GLUE_STATE_PERMA)
+	assert_eq(suit.canremove, FALSE)
+
+	suit.deactivate_suit(FALSE)
+	assert_eq(suit.activated, FALSE)
+	assert_eq(muscle.activated, FALSE)
+	assert_eq(suit.canremove, FALSE)
+
 /datum/unit_test/rig_radials/muscle_tissue_removes_hulk_from_a_wearer/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
 	var/mob/living/carbon/human/wearer = make_wearer()

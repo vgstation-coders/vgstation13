@@ -255,7 +255,7 @@
 		H.mutations.Remove(M_HULK)
 		H.update_mutations()
 	say_to_wearer("Reactive sensors offline.")
-	rig.canremove = TRUE
+	rig.canremove = !rig.current_glue_state //Superglue keeps the suit on; only clear the module's own lock.
 	say_to_wearer("Safety lock disabled.")
 	..()
 
