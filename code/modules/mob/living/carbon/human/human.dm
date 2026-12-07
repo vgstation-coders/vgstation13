@@ -1070,8 +1070,6 @@
 
 /mob/living/carbon/human/clean_act(var/cleanliness, var/list/zone_sels)
 	..()
-	for(var/obj/item/I in held_items)
-		I.clean_act(cleanliness)
 
 	if(!zone_sels)
 		zone_sels = ALL_LIMBS
@@ -1079,6 +1077,10 @@
 	var/clean_all = zone_sels.len >= ALL_LIMBS.len
 	var/clean_head = (LIMB_HEAD in zone_sels) || (TARGET_EYES in zone_sels) || (TARGET_MOUTH in zone_sels)
 	var/clean_hands = (LIMB_LEFT_HAND in zone_sels) || (LIMB_RIGHT_HAND in zone_sels)
+
+	if(clean_all || clean_hands)
+		for(var/obj/item/I in held_items)
+			I.clean_act(cleanliness)
 
 	var/body_parts = 0
 	for(var/zone in zone_sels)

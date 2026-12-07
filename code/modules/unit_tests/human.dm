@@ -120,6 +120,32 @@
 	assert_eq(test_copy.fireloss_mult, 1.5)
 	assert_eq(test_copy.default_language, LANGUAGE_VOX)
 
+// A splash only cleans the items in the hands it reaches. A feet-only splash
+// must not unglue a held item, but washing the hands or the whole body must.
+/datum/unit_test/human/clean_act_held_items_respect_zones/start()
+	var/turf/centre = locate(100, 100, 1)
+	var/mob/living/carbon/human/test_human = new(centre)
+	var/obj/item/weapon/pen/test_pen = new(centre)
+	assert_eq(test_human.put_in_l_hand(test_pen), TRUE)
+
+	test_pen.glue_act(3 MINUTES, GLUE_STATE_TEMP)
+	assert_eq(test_pen.cant_drop, TRUE)
+
+	test_human.clean_act(CLEANLINESS_WATER, list(LIMB_LEFT_FOOT))
+	assert_eq(test_pen.cant_drop, TRUE)
+
+	test_human.clean_act(CLEANLINESS_WATER, list(LIMB_LEFT_HAND))
+	assert_eq(test_pen.cant_drop, FALSE)
+
+	test_pen.glue_act(3 MINUTES, GLUE_STATE_TEMP)
+	assert_eq(test_pen.cant_drop, TRUE)
+
+	test_human.clean_act(CLEANLINESS_WATER, ALL_LIMBS)
+	assert_eq(test_pen.cant_drop, FALSE)
+
+	qdel(test_pen)
+	qdel(test_human)
+
 // A same-species graft must keep the donor's snapshot after being removed and
 // reattached: the recipient's DNA is not proof that the limb came from it.
 /datum/unit_test/human/limb_regraft_keeps_donor_species/start()
