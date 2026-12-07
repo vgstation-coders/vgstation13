@@ -551,7 +551,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return ..()
 
 	//Claim only what this proc actually handles. Everything else has to fall
-	//through so item afterattack() behaviour (monster-hide reinforcement) runs.
+	//through to /obj/item/clothing/attackby() (monster-hide reinforcement and
+	//the rest of the clothing click handling).
 	if(istype(I, /obj/item/rig_module))
 		if(wearer)
 			to_chat(user, "<span class='warning'>You can't modify \the [src] while it is being worn. Use a modification station.</span>")

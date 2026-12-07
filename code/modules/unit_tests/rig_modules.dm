@@ -1,6 +1,11 @@
 // Rigsuit module complexity budget, install/uninstall lifecycle and the
 // legacy loadout balance guard.
 
+//Test-only cost: above every real suit's budget, below civilian + expander, so
+//both the refusal and expander tests stay meaningful. Deliberately not a
+//capacity define.
+#define RIG_MODULE_COST_TEST_HEAVY 40
+
 /obj/item/rig_module/rig_test
 	complexity = RIG_MODULE_COST_MINOR
 	var/installed_calls = 0
@@ -26,7 +31,7 @@
 	incompatible_modules = list(/obj/item/rig_module/rig_test)
 
 /obj/item/rig_module/rig_test/heavy
-	complexity = RIG_CAPACITY_ADVANCED
+	complexity = RIG_MODULE_COST_TEST_HEAVY
 
 /datum/unit_test/rig_modules/start()
 
@@ -409,62 +414,29 @@
 	assert_eq(suit.attackby(screwdriver, user), TRUE)
 	assert_eq((module in suit.modules), TRUE)
 
-// Monster-hide reinforcement parity: attackby must fall through for hides and
-// module work must never touch the reinforced appearance or armor.
+// Step-3-specific hide parity. The full hide/clothing matrix lives in
+// hide_plating.dm; these only assert that the rig's own attackby path and
+// module lifecycle do not interfere with it.
 
-/datum/unit_test/rig_modules/attackby_falls_through_for_goliath_hides/start()
+/datum/unit_test/rig_modules/plating_still_works_with_the_panel_open/start()
 	var/obj/item/clothing/suit/space/rig/mining/suit = new(run_loc_bottom_left)
 	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
 	var/obj/item/asteroid/goliath_hide/hide = new(run_loc_bottom_left)
+	suit.panel_open = TRUE
 
-	assert_eq(!suit.attackby(hide, user), TRUE)
-	hide.afterattack(suit, user, 1)
+	//attackby() must reach /obj/item/clothing/attackby() -> reinforce_with_hide().
+	assert_eq(suit.attackby(hide, user), TRUE)
 	assert_eq(suit.hidecount, 1)
 	assert_eq(suit.armor["melee"], 50)
 	assert_eq(suit.name, "reinforced mining hardsuit")
 	assert_eq(suit.icon_state, "rig-mining_goliath1")
 	assert_eq(suit._color, "mining_goliath1")
 
-/datum/unit_test/rig_modules/attackby_falls_through_for_hides_with_the_panel_open/start()
-	var/obj/item/clothing/suit/space/rig/mining/suit = new(run_loc_bottom_left)
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/item/asteroid/goliath_hide/hide = new(run_loc_bottom_left)
-	suit.panel_open = TRUE
-
-	assert_eq(!suit.attackby(hide, user), TRUE)
-	hide.afterattack(suit, user, 1)
-	assert_eq(suit.hidecount, 1)
-	assert_eq(suit.armor["melee"], 50)
-	assert_eq(suit.name, "reinforced mining hardsuit")
-	assert_eq(suit.icon_state, "rig-mining_goliath1")
-
-/datum/unit_test/rig_modules/attackby_falls_through_for_hivelord_and_basilisk_hides/start()
-	var/obj/item/clothing/suit/space/rig/mining/suit = new(run_loc_bottom_left)
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/item/asteroid/hivelord_core/hivelord = new(run_loc_bottom_left)
-
-	assert_eq(!suit.attackby(hivelord, user), TRUE)
-	hivelord.afterattack(suit, user, 1)
-	assert_eq(suit.hidecount, 1)
-	assert_eq(suit.armor["rad"], 20)
-	assert_eq(suit.name, "reinforced mining hardsuit")
-	assert_eq(suit.icon_state, "rig-mining_hivelord1")
-
-	var/obj/item/clothing/suit/space/rig/mining/other_suit = new(run_loc_bottom_left)
-	var/obj/item/asteroid/basilisk_hide/basilisk = new(run_loc_bottom_left)
-
-	assert_eq(!other_suit.attackby(basilisk, user), TRUE)
-	basilisk.afterattack(other_suit, user, 1)
-	assert_eq(other_suit.hidecount, 1)
-	assert_eq(other_suit.armor["laser"], 25)
-	assert_eq(other_suit.name, "reinforced mining hardsuit")
-	assert_eq(other_suit.icon_state, "rig-mining_basilisk1")
-
 /datum/unit_test/rig_modules/module_work_does_not_reset_hide_reinforcement/start()
 	var/obj/item/clothing/suit/space/rig/mining/suit = new(run_loc_bottom_left)
 	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
 	var/obj/item/asteroid/goliath_hide/hide = new(run_loc_bottom_left)
-	hide.afterattack(suit, user, 1)
+	assert_eq(suit.attackby(hide, user), TRUE)
 
 	var/reinforced_name = suit.name
 	var/reinforced_icon = suit.icon_state
