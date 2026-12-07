@@ -245,10 +245,13 @@
        a tile in from the left/bottom anchor; translate() moves the 2px box back
        by that half tile plus half its own size (1px), centring it on the tile.
        The offset lives in the transform and not in a margin on purpose:
-       browsers snap layout boxes to whole pixels before the zoom on #uiMap is
-       applied, so a fractional margin turns into half a tile at x2.5, while
-       the transform is applied after and stays exact. Map px are scaled with
-       #uiMap, so this holds at every zoom level. */
+       #uiMap zooms with transform: scale(), so its layout box is never
+       re-laid-out at the zoomed size - the marker's translate is part of the
+       same painted transform that the zoom scales, and stays exact at every
+       level. (An older note here blamed browsers snapping layout boxes to
+       whole pixels; that only described the legacy non-standard zoom
+       property. Do not read it as a reason to drop the offset.) Map px are
+       scaled with #uiMap, so this holds at every zoom level. */
     transform: translate(-1.5px, 1.5px) scale(0.125);
     transform-origin: left bottom;
 }
