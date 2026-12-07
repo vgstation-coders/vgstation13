@@ -287,8 +287,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		used += M.complexity
 	return used
 
-/// Single source of truth for module installation. Used by New(), the suit
-/// modification station and the direct (panel + tools) path.
+/// Single source of truth for module installation. Used by New() and the suit
+/// modification station.
 /obj/item/clothing/suit/space/rig/proc/can_install_module(var/obj/item/rig_module/M, var/mob/user, var/feedback = TRUE)
 	if(!M || !istype(M))
 		return FALSE

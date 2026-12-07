@@ -334,6 +334,18 @@
 	assert_eq(user.get_active_hand(), module)
 	assert_eq((module in user.held_items), TRUE)
 
+/datum/unit_test/rig_modules/install_module_itself_drops_a_held_module/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/user = make_human()
+	var/obj/item/rig_module/rig_test/module = make_module()
+
+	assert_eq(user.put_in_hands(module), TRUE)
+	assert_eq(suit.install_module(module, null, TRUE), TRUE)
+	assert_eq(user.get_active_hand(), null)
+	assert_eq((module in user.held_items), FALSE)
+	assert_eq(module.loc, suit)
+	assert_eq(module.rig, suit)
+
 // Step-3-specific hide parity. The full hide/clothing matrix lives in
 // hide_plating.dm; this only asserts that the module lifecycle does not reset
 // plating. Hides apply through clothing attackby, modules through install/uninstall.
