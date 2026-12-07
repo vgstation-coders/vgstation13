@@ -153,12 +153,15 @@
 		TS.forceMove(src.module)
 	hud_used.update_robot_modules_display()
 
-/mob/living/silicon/robot/mommi/uneq_all()
+/mob/living/silicon/robot/mommi/uneq_all(var/low_power = FALSE)
 	module_active = null
+	var/modulesdisabled = tool_state ? 1 : 0
 
 	unequip_sight()
 	unequip_tool()
-	unequip_head()
+	if(!low_power)
+		unequip_head()
+	return modulesdisabled
 
 // Unequips an object from the MoMMI's head
 /mob/living/silicon/robot/mommi/proc/unequip_head()
