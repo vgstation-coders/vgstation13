@@ -1,0 +1,5 @@
+author: DamianX
+delete-after: true
+changes:
+- bugfix: Harmful spells that wait for you to click a target now check whether you're
+    pacified when you click, not only when you ready them.
