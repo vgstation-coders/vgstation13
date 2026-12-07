@@ -37,14 +37,14 @@
 		spawn_pai_hologram()
 
 /obj/item/device/hologram_projector/eject_integratedpai_if_present()
+	// Clear the hologram while the card is still slotted, so clear_holo can hand
+	// the client back to its pAI. Do it even if the parent then refuses to move
+	// the card (no turf), or the player would stay in the hologram.
+	if(integratedpai)
+		clear_holo()
 	var/obj/item/device/paicard/ejected = ..()
-	if(ejected)
-		if(ejected.pai)
-			ejected.pai.verbs -= /obj/item/device/hologram_projector/proc/spawn_hologram
-		// The parent has unset integratedpai by now, so pass the card so
-		// clear_holo can still hand the client back to its pAI before the
-		// hologram is deleted.
-		clear_holo(ejected)
+	if(ejected?.pai)
+		ejected.pai.verbs -= /obj/item/device/hologram_projector/proc/spawn_hologram
 	return ejected
 
 /obj/item/device/hologram_projector/on_pai_card_destroyed(obj/item/device/paicard/P)
@@ -116,14 +116,13 @@
 		icon_state = "shield1"
 		update_ray()
 
-/obj/item/device/hologram_projector/proc/clear_holo(var/obj/item/device/paicard/return_to)
+/obj/item/device/hologram_projector/proc/clear_holo()
 	if(holoperson)
 		holoperson.clearing_holo = TRUE
-		var/obj/item/device/paicard/owner_card = return_to || integratedpai
-		if(owner_card)
-			if (!owner_card.pai)//shouldn't occur but hey just in case
-				owner_card.pai = new (owner_card)
-			owner_card.pai.key = holoperson.key
+		if(integratedpai)
+			if (!integratedpai.pai)//shouldn't occur but hey just in case
+				integratedpai.pai = new (integratedpai)
+			integratedpai.pai.key = holoperson.key
 		visible_message("<span class='warning'>The image of [holoperson] fades away.</span>")
 		var/atom/movable/overlay/fade_out = anim(location = get_turf(holoperson))
 		fade_out.appearance = holoperson.appearance
