@@ -892,8 +892,10 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 		return
 
 	if(M in view(1, src))
+		if(!src.perform_infestation(M, region))
+			to_chat(src, "<span class='warning'>You can't get into [M].</span>")
+			return
 		to_chat(src, "[region == LIMB_HEAD ? "You wiggle into [M]'s ear." : "You burrow under [M]'s skin."]")
-		src.perform_infestation(M, region)
 
 		return
 	else
@@ -905,6 +907,17 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 		error("[src]: Unable to perform_infestation on [M]!")
 		return 0
 
+	// Look the organ up before touching the host state. If the limb the borer is
+	// supposed to live in is gone, refusing here leaves the borer outside instead
+	// of half-attached with host/hostlimb set and no organ listing it.
+	var/datum/organ/external/implanted
+	if(istype(M, /mob/living/carbon/human))
+		var/mob/living/carbon/human/H = M
+		implanted = H.get_organ(body_region)
+		if(!implanted)
+			error("[src]: Unable to perform_infestation on [M]: no [body_region] organ!")
+			return 0
+
 	hostlimb = body_region
 	src.host = M
 
@@ -912,11 +925,8 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 
 	src.forceMove(M)
 
-	if(istype(M,/mob/living/carbon/human))
-		var/mob/living/carbon/human/H = M
-		var/datum/organ/external/implanted = H.get_organ(body_region)
-		if(implanted)
-			implanted.implants += src
+	if(implanted)
+		implanted.implants += src
 
 	host_brain.name = M.name
 	host_brain.real_name = M.real_name

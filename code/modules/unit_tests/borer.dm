@@ -47,3 +47,34 @@
 	qdel(host)
 	if(failure)
 		fail(failure)
+
+/// perform_infestation() must look the organ up before touching the host state.
+/// A host whose limb organ is gone has to refuse the infestation instead of
+/// half-attaching the borer to it.
+/datum/unit_test/borer/infestation_without_organ/start()
+	var/turf/some_place = locate(100, 92, 1)
+	var/mob/living/carbon/human/host = new(some_place)
+	var/mob/living/simple_animal/borer/test_borer = new(some_place)
+
+	var/datum/organ/external/head/head_organ = host.get_organ(LIMB_HEAD)
+	host.organs_by_name[LIMB_HEAD] = null
+
+	var/attached = test_borer.perform_infestation(host, LIMB_HEAD)
+
+	var/failure = null
+	if(attached)
+		failure = "perform_infestation() accepted a host with no head organ"
+	else if(test_borer.host)
+		failure = "a refused infestation left the borer with a host"
+	else if(test_borer.hostlimb)
+		failure = "a refused infestation left the host limb set"
+	else if(test_borer.loc == host)
+		failure = "the borer was moved into the host anyway"
+
+	// Restore the organ so deleting the host does not hit the missing-parent path.
+	host.organs_by_name[LIMB_HEAD] = head_organ
+	qdel(test_borer)
+	qdel(host)
+	if(failure)
+		fail(failure)
+

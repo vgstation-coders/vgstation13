@@ -930,7 +930,8 @@
 				B.brainmob.mind.transfer_to(src)
 
 			if(B.borer)
-				B.borer.perform_infestation(src)
+				if(!B.borer.perform_infestation(src))
+					B.borer.forceMove(get_turf(src))
 				B.borer=null
 
 			decapitated = null
