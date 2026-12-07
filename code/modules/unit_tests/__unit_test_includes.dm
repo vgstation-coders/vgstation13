@@ -27,6 +27,7 @@
 #include "smelting.dm"
 #include "supermatter_airflow.dm"
 #include "languages.dm"
+#include "rig_power.dm"
 #include "hour_calculations.dm"
 #include "sqlite_prefs.dm"
 #include "vent_scrubber.dm"
