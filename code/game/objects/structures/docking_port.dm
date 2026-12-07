@@ -57,7 +57,8 @@ var/global/list/all_docking_ports = list()
 /obj/docking_port/shuttle_act(datum/shuttle/S)
 	if(istype(src,/obj/docking_port/shuttle))
 		var/obj/docking_port/shuttle/D = src
-		message_admins("<span class='notice'>WARNING: A shuttle docking port linked to [D.linked_shuttle ? "[D.linked_shuttle.name] ([D.linked_shuttle.type])" : "nothing"] has been destroyed by [S.name] ([S.type]). The linked shuttle will be broken! [formatJumpTo(get_turf(src))]</span>")
+		if(D.warn_admins_on_loss)
+			message_admins("<span class='notice'>WARNING: A shuttle docking port linked to [D.linked_shuttle ? "[D.linked_shuttle.name] ([D.linked_shuttle.type])" : "nothing"] has been destroyed by [S.name] ([S.type]). The linked shuttle will be broken! [formatJumpTo(get_turf(src))]</span>")
 	return ..()
 
 /obj/docking_port/proc/link_to_shuttle(var/datum/shuttle/S)
@@ -114,9 +115,11 @@ var/global/list/all_docking_ports = list()
 	areaname = "shuttle"
 
 	var/datum/shuttle/linked_shuttle
+	var/warn_admins_on_loss = TRUE // Losing this port breaks its shuttle, so admins are told when it's destroyed or deleted
 
 /obj/docking_port/shuttle/Destroy()
-	message_admins("<span class='warning'>WARNING: A shuttle docking port (linked to [linked_shuttle ? (linked_shuttle.name) : "nothing"]) has been deleted.</span>")
+	if(warn_admins_on_loss)
+		message_admins("<span class='warning'>WARNING: A shuttle docking port (linked to [linked_shuttle ? (linked_shuttle.name) : "nothing"]) has been deleted.</span>")
 	if(linked_shuttle)
 		unlink_from_shuttle(linked_shuttle)
 

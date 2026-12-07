@@ -225,6 +225,7 @@ where it is. A target that departs calls off any approach still under way.
 	name = "dynamic docking port"
 	icon_state = "docking_dynamic"
 	areaname = "dynamic docking port"
+	warn_admins_on_loss = FALSE // Not the shuttle's main port, so losing one doesn't break anything
 
 	// If not empty, only shuttles that istype() one of these may dock here
 	var/list/shuttle_whitelist = null
