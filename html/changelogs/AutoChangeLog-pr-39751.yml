@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- rscadd: Mirrors now show a reflection of whoever stands in front of them.
