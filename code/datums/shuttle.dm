@@ -60,6 +60,10 @@
 	//If there isn't a transit port, this has no effect. Use the pre_flight_delay var instead
 	var/transit_delay = 100
 
+	//Space left around the shuttle on each side of its transit level, in turfs (null: world.view). Shuttles docked
+	//to us travel through it too, so raise this for a ship that others dock to: one that doesn't fit is left behind.
+	var/transit_buffer = null
+
 	//If the shuttle is currently moving
 	var/moving = 0
 
@@ -252,6 +256,9 @@
 
 /datum/shuttle/proc/get_transit_delay()
 	return transit_delay
+
+/datum/shuttle/proc/get_transit_buffer()
+	return isnull(transit_buffer) ? world.view : transit_buffer
 
 /datum/shuttle/proc/get_pre_flight_delay()
 	return pre_flight_delay
