@@ -62,14 +62,12 @@
 				ME.on_mech_step()
 			else
 				ME.on_mech_turn()
-		can_move = 0
 		COOLDOWN_START(src, move_cooldown, step_in)
 		use_power(step_energy_drain)
 		if(drifts && istype(src.loc, /turf/space))
 			if(!src.check_for_support())
 				src.pr_inertial_movement.start(list(src,direction))
 				src.log_message("Movement control lost. Inertial movement started.")
-		can_move = 1
 		return 1
 	return 0
 

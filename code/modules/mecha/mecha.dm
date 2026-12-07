@@ -174,14 +174,7 @@
 		var/obj/effect/decal/mecha_wreckage/WR = new wreckage(T)
 		WR.icon_state = initial_icon + "-broken"
 		for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
-			if(E.salvageable && prob(30))
-				WR.crowbar_salvage += E
-				E.forceMove(WR)
-				E.set_ready_state(1)
-				E.reliability = round(rand(E.reliability/3,E.reliability))
-			else
-				E.forceMove(T)
-				qdel(E)
+			WR.add_salvagable_equipment(E)
 		if(cell)
 			WR.crowbar_salvage += cell
 			cell.forceMove(WR)

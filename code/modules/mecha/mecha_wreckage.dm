@@ -50,6 +50,8 @@
 		crowbar_salvage += E
 		E.forceMove(src)
 		E.set_ready_state(1)
+		if(E.toggleable)
+			E.set_active(FALSE)
 		E.reliability = round(rand(E.reliability/3,E.reliability))
 	else
 		E.forceMove(get_turf(src))

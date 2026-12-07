@@ -215,6 +215,8 @@
 	chassis.refresh_spells()
 	chassis = null
 	set_ready_state(1)
+	if(toggleable)
+		set_active(FALSE)
 	return
 
 /obj/item/mecha_parts/mecha_equipment/Topic(href,href_list)

@@ -8,21 +8,25 @@
 	return (get_charge()>=amount)
 
 /obj/mecha/proc/get_charge()
+	if(!src.cell)
+		return
 	for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
 		var/charge = E.get_mecha_charge()
 		if(!isnull(charge))
 			return charge
-	if(!src.cell)
-		return
 	return max(0, src.cell.charge)
 
 /obj/mecha/proc/use_power(amount)
+	if(!src.cell)
+		return 0
 	if(get_charge())
 		cell.use(amount)
 		return 1
 	return 0
 
 /obj/mecha/proc/give_power(amount)
+	if(!src.cell)
+		return 0
 	if(!isnull(get_charge()))
 		cell.give(amount)
 		return 1

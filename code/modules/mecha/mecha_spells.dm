@@ -34,15 +34,20 @@
 	linked_equipment = null
 
 /spell/mech/cast(list/targets, mob/user)
-	if(!linked_mech || !linked_equipment || !(linked_equipment in linked_mech.equipment))
+	if(!linked_mech)
 		return
-	if(linked_mech.selected != linked_equipment)
-		linked_equipment.activate()
-	else
-		linked_equipment.alt_action()
+	if(linked_equipment)
+		if(!(linked_equipment in linked_mech.equipment))
+			return
+		if(linked_mech.selected != linked_equipment)
+			linked_equipment.activate()
+		else
+			linked_equipment.alt_action()
 
 /spell/mech/cast_check(skipcharge = 0, mob/user = usr)
-	if(!linked_mech || !linked_equipment || !(linked_equipment in linked_mech.equipment))
+	if(!linked_mech)
+		return FALSE
+	if(linked_equipment && !(linked_equipment in linked_mech.equipment))
 		return FALSE
 	if((user!=linked_mech.occupant) || (linked_mech.get_charge() <= 0))
 		return FALSE

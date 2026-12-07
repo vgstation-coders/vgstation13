@@ -145,9 +145,7 @@
 		EG.set_active(FALSE)
 		return 0
 	if(prob(EG.reliability))
-		EG.set_active(FALSE) //before critfail(), which can qdel the generator
-		stop()
-		EG.critfail()
+		critfail_shutdown(EG)
 		return 0
 	var/cur_charge = EG.chassis.get_charge()
 	if(isnull(cur_charge))
@@ -163,6 +161,11 @@
 	EG.fuel.amount -= min(use_fuel/EG.fuel.perunit,EG.fuel.amount)
 	EG.update_equip_info()
 	return 1
+
+/datum/global_iterator/mecha_generator/proc/critfail_shutdown(var/obj/item/mecha_parts/mecha_equipment/generator/EG)
+	EG.set_active(FALSE) //before critfail(), which can qdel the generator
+	stop()
+	EG.critfail()
 
 /obj/item/mecha_parts/mecha_equipment/generator/nuclear
 	name = "\improper ExoNuclear Reactor"
