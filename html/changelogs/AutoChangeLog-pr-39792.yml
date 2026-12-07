@@ -1,0 +1,4 @@
+author: DamianX
+delete-after: true
+changes:
+- bugfix: Saving an empty law list in the State Laws panel no longer hangs.
