@@ -1128,8 +1128,16 @@ Use this proc preferably at the end of an equipment loadout
 		memory()
 */
 
+//What the Examine verb offers in the right-click menu.
+//view() from inside something (a pAI in its card, a mob in a locker or a mech) only holds that container and what is in it,
+//so add what the mob sees from there. tview() alone would drop the mob's own contents and whatever shares its container.
+/mob/proc/examinable_atoms()
+	. = view(src)
+	if(!isturf(loc))
+		. |= tview(src)
+
 //mob verbs are faster than object verbs. See http://www.byond.com/forum/?post=1326139&page=2#comment8198716 for why this isn't atom/verb/examine()
-/mob/verb/examination(atom/A as mob|obj|turf in view(src)) //It used to be oview(12), but I can't really say why
+/mob/verb/examination(atom/A as mob|obj|turf in examinable_atoms()) //It used to be oview(12), but I can't really say why
 	set name = "Examine"
 	set category = "IC"
 
