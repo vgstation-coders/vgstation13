@@ -456,7 +456,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 /obj/item/clothing/suit/space/rig/proc/get_module_radial_choices()
 	var/list/choices = list()
 	for(var/obj/item/rig_module/M in modules)
-		if(QDELETED(M))
+		if(QDELETED(M) || !M.toggleable) //Passive modules have nothing to switch; examining the suit lists them.
 			continue
 		var/menu_state = M.radial_icon_state ? "[M.radial_icon_state]_[M.activated ? "on" : "off"]" : null
 		var/image/module_icon
@@ -464,22 +464,15 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 			module_icon = image(icon = M.radial_icon, icon_state = menu_state)
 		else //No sprite for this module (or its on/off state): use the generic module icon.
 			module_icon = image(icon = M.radial_icon, icon_state = "module")
-			if(M.activated)
-				module_icon.color = "#9fff9f"
 		var/status
-		if(!M.toggleable)
-			status = "passive"
-		else if(M.activated)
+		if(M.activated)
 			status = "active"
 		else if(M.manual_disabled)
 			status = "disabled"
 		else
 			status = "inactive"
 		var/power = M.active_power_usage ? " ([M.active_power_usage] W)" : ""
-		if(M.toggleable)
-			choices += list(list(M, module_icon, "[M.name] - [status][power]"))
-		else //Locked entries need a name override, which becomes their return value; clicks are blocked anyway
-			choices += list(list(M, module_icon, "[M.name] - [status][power]", M.name, TRUE))
+		choices += list(list(M, module_icon, "[M.name] - [status][power]"))
 	return choices
 
 /obj/item/clothing/suit/space/rig/proc/toggle_module_menu(mob/user)
@@ -493,7 +486,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return
 	var/list/choices = get_module_radial_choices()
 	if(!choices.len)
-		to_chat(user, "<span class='warning'>\The [src] has no modules installed.</span>")
+		to_chat(user, "<span class='warning'>\The [src] has no switchable modules installed.</span>")
 		return
 	var/obj/item/rig_module/chosen = show_radial_menu(user, user, choices, close_other_menus = TRUE)
 	if(!chosen || user.incapacitated() || user != wearer || !activated || !(chosen in modules))

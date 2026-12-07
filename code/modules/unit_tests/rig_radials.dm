@@ -73,6 +73,30 @@
 	assert_eq(passive.activated, TRUE)
 	assert_eq(passive.manual_disabled, FALSE)
 
+/datum/unit_test/rig_radials/passive_modules_are_not_in_the_radial_choices/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/obj/item/rig_module/passive = add_module(suit, /obj/item/rig_module/health_readout)
+	var/obj/item/rig_module/switchable = add_module(suit, /obj/item/rig_module/speed_boost)
+
+	var/list/choices = suit.get_module_radial_choices()
+	assert_eq(choices.len, 1)
+	assert_eq(choices[1][1], switchable)
+	assert_eq(choices.Find(passive), 0)
+
+/datum/unit_test/rig_radials/nothing_switchable_gives_no_radial_choices/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/wearer = make_wearer()
+	suit.forceMove(wearer)
+	suit.wearer = wearer
+	wearer.wear_suit = suit
+	suit.activated = TRUE
+	assert_eq(suit.get_module_radial_choices().len, 0) //No modules at all
+
+	add_module(suit, /obj/item/rig_module/health_readout)
+	assert_eq(suit.get_module_radial_choices().len, 0) //Only passive modules
+
+	suit.toggle_module_menu(wearer) //Must warn and return instead of opening an empty menu (would hang the test otherwise)
+
 /datum/unit_test/rig_radials/radial_icons_fall_back_to_the_generic_state/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
 	var/obj/item/rig_module/known = add_module(suit, /obj/item/rig_module/speed_boost)
@@ -86,8 +110,16 @@
 	assert_eq(choices[2][2].icon_state, "module")
 
 	known.activated = TRUE
+	unknown.activated = TRUE
 	choices = suit.get_module_radial_choices()
 	assert_eq(choices[1][2].icon_state, "speed_on")
+	assert_eq(choices[2][2].icon_state, "module") //Same generic state while on, no tint
+	assert_eq(choices[2][2].color, null)
+
+	var/obj/item/rig_module/no_prefix = add_module(suit)
+	no_prefix.radial_icon_state = null
+	choices = suit.get_module_radial_choices()
+	assert_eq(choices[3][2].icon_state, "module")
 
 /datum/unit_test/rig_radials/muscle_tissue_restores_canremove_without_a_wearer/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
