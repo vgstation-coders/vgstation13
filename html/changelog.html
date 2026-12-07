@@ -82,6 +82,9 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 			<ul class="changes bgimages16">
 				<li class="bugfix">Harmful spells that wait for you to click a target now check whether you&#39;re pacified when you click, not only when you ready them.</li>
 				<li class="bugfix">Cyborgs and MoMMIs no longer turn their store button into a throw button.</li>
+				<li class="bugfix">Radio announcements no longer pop up over the machine that sent them for everyone listening on the radio.</li>
+				<li class="tweak">The lottery vendor now says its winner announcement out loud, so people at the machine see it.</li>
+				<li class="bugfix">Resending a shuttle to the same dock right after a failed landing no longer leaves it stuck in transit.</li>
 			</ul>
 			<h3 class="author">SECBATON-GRIFFON updated:</h3>
 			<ul class="changes bgimages16">
@@ -116,6 +119,7 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<li class="bugfix">New TGUI windows are no longer closed while they are still loading on slow clients.</li>
 				<li class="bugfix">Scrollable TGUI layouts no longer keep stale scroll nodes when the scrollable state changes.</li>
 				<li class="bugfix">Renaming a chat tab now saves the name you typed.</li>
+				<li class="bugfix">Runechat now shows the same garbled text as chat when the listener does not understand what was said.</li>
 			</ul>
 			<h3 class="author">west3436 updated:</h3>
 			<ul class="changes bgimages16">
@@ -125,6 +129,7 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<li class="rscadd">Mirrors now show a reflection of whoever stands in front of them.</li>
 				<li class="experiment">Reworked the mind UI framework. On-screen UIs can now be opened on an object, follow the same access rules as TGUI windows, and close themselves when you walk away or the object is destroyed.</li>
 				<li class="bugfix">Fixed the Odyssey crew transfer shuttle (and anyone inside it) being deleted when the Odyssey departed while it was docked. The transfer shuttle now undocks and returns to the NT Outpost when the Odyssey leaves.</li>
+				<li class="bugfix">Shuttles no longer get stuck in transit forever when another shuttle has landed on their planetary landing zone. They now pick a new landing zone, or abort the landing so a new destination can be chosen.</li>
 			</ul>
 			<h2 class="date">2026.12.06</h2>
 			<h3 class="author">CrazyAmphibian updated:</h3>

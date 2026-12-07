@@ -1,6 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Shuttles no longer get stuck in transit forever when another shuttle has
-    landed on their planetary landing zone. They now pick a new landing zone, or abort
-    the landing so a new destination can be chosen.

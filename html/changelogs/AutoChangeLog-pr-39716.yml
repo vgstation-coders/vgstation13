@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Runechat now shows the same garbled text as chat when the listener does
-    not understand what was said.

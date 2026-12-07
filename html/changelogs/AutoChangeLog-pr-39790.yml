@@ -1,7 +1,0 @@
-author: DamianX
-delete-after: true
-changes:
-- bugfix: Radio announcements no longer pop up over the machine that sent them for
-    everyone listening on the radio.
-- tweak: The lottery vendor now says its winner announcement out loud, so people at
-    the machine see it.

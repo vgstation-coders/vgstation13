@@ -1,5 +1,0 @@
-author: DamianX
-delete-after: true
-changes:
-- bugfix: Resending a shuttle to the same dock right after a failed landing no longer
-    leaves it stuck in transit.
