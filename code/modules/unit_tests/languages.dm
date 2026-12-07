@@ -142,3 +142,91 @@
 	assert_eq(fallback, original)
 
 	qdel(test_human)
+
+#define TEST_SPEECH_MESSAGE "hello there friend"
+
+// A listener that understands the speech, with no need to compose its own line,
+// reads the original speech: no filtered or garbled copy is made for it.
+/datum/unit_test/languages/understood_speech_makes_no_copy/start()
+	var/mob/living/listener = new()
+	var/datum/language/language = get_test_language()
+	if (!language)
+		fail("no non-restricted language to test with")
+		qdel(listener)
+		return
+	listener.languages.Add(language)
+	var/datum/speech/speech = new_test_speech(listener, language)
+
+	assert_eq(listener.prepare_heard_speech(speech, TRUE), speech)
+	assert_eq(speech.message, TEST_SPEECH_MESSAGE)
+
+	qdel(speech)
+	qdel(listener)
+
+// force_compose (AI hrefs) still needs the filtered copy, but it keeps the text
+// readable; the original speech is left untouched.
+/datum/unit_test/languages/force_compose_filters_a_copy/start()
+	var/mob/living/listener = new()
+	var/datum/language/language = get_test_language()
+	if (!language)
+		fail("no non-restricted language to test with")
+		qdel(listener)
+		return
+	listener.languages.Add(language)
+	listener.force_compose = TRUE
+	var/datum/speech/speech = new_test_speech(listener, language)
+
+	var/datum/speech/prepared = listener.prepare_heard_speech(speech, TRUE)
+	assert_eq(prepared != speech, TRUE)
+	assert_eq(prepared.message, capitalize(TEST_SPEECH_MESSAGE))
+	assert_eq(speech.message, TEST_SPEECH_MESSAGE)
+
+	qdel(prepared)
+	qdel(speech)
+	qdel(listener)
+
+// A listener that does not understand the language reads one garbled copy, and
+// the original speech stays intact for everybody else.
+/datum/unit_test/languages/foreign_speech_is_garbled_in_a_copy/start()
+	var/mob/living/listener = new()
+	var/datum/language/language = get_test_language()
+	if (!language)
+		fail("no non-restricted language to test with")
+		qdel(listener)
+		return
+	var/datum/speech/speech = new_test_speech(listener, language)
+
+	var/datum/speech/prepared = listener.prepare_heard_speech(speech, FALSE)
+	assert_eq(prepared != speech, TRUE)
+	assert_eq(prepared.message != TEST_SPEECH_MESSAGE, TRUE)
+	assert_eq(speech.message, TEST_SPEECH_MESSAGE)
+
+	qdel(prepared)
+	qdel(speech)
+	qdel(listener)
+
+// Language-less speech is never copied here; render_speech() applies its own
+// stars() garble for listeners that do not understand it.
+/datum/unit_test/languages/languageless_speech_makes_no_copy/start()
+	var/mob/living/listener = new()
+	var/datum/speech/speech = new_test_speech(listener, null)
+
+	assert_eq(listener.prepare_heard_speech(speech, TRUE), speech)
+	assert_eq(listener.prepare_heard_speech(speech, FALSE), speech)
+
+	qdel(speech)
+	qdel(listener)
+
+/datum/unit_test/languages/proc/get_test_language()
+	for (var/language_name in all_languages)
+		var/datum/language/candidate = all_languages[language_name]
+		if (!(candidate.flags & RESTRICTED))
+			return candidate
+	return null
+
+/datum/unit_test/languages/proc/new_test_speech(var/atom/movable/speaker, var/datum/language/language)
+	var/datum/speech/speech = new /datum/speech
+	speech.speaker = speaker
+	speech.message = TEST_SPEECH_MESSAGE
+	speech.language = language
+	return speech
