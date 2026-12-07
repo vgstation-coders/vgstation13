@@ -160,7 +160,8 @@
 		valid_states = extra_states ? default_configurable_states + extra_states : default_configurable_states
 
 	var/state_data = valid_states[target_state]
-	ASSERT(state_data)
+	if(!state_data) //Invalid href, including a core part sent an amputated/peg state.
+		return FALSE
 
 	var/limb_internal_state = state_data["internal_name"]
 
