@@ -456,7 +456,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 /obj/item/clothing/suit/space/rig/proc/get_module_radial_choices()
 	var/list/choices = list()
 	for(var/obj/item/rig_module/M in modules)
-		if(QDELETED(M) || !M.toggleable) //Passive modules have nothing to switch; examining the suit lists them.
+		if(QDELETED(M) || !M.toggleable) //Passive modules have nothing to switch, so they are left out of the menu.
 			continue
 		var/menu_state = M.radial_icon_state ? "[M.radial_icon_state]_[M.activated ? "on" : "off"]" : null
 		var/image/module_icon
