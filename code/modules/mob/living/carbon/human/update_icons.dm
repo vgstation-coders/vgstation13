@@ -257,10 +257,11 @@ var/global/list/damage_icon_parts = list()
 		husk_over.Blend(mask, ICON_ADD)
 		stand_icon.Blend(husk_over, ICON_OVERLAY)
 	if(has_head)
-		//A robotic head has no organic eyes or face to paint on.
+		//A robotic head has no organic face to paint makeup on, but it still
+		//gets the species eye overlay in the chosen eye colour.
 		var/robotic_head = !!(head.status & ORGAN_ROBOT)
 		//Eyes
-		if(!skeleton && !robotic_head)
+		if(!skeleton)
 			var/icon/eyes = icon('icons/mob/hair_styles.dmi', species.eyes)
 			eyes.Blend(rgb(my_appearance.r_eyes, my_appearance.g_eyes, my_appearance.b_eyes), ICON_ADD)
 			stand_icon.Blend(eyes, ICON_OVERLAY)

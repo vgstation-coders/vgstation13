@@ -497,6 +497,37 @@
 
 	qdel(H)
 
+// A robotic head still draws the species eye overlay (in the chosen eye
+// colour), while hair remains suppressed.
+/datum/unit_test/fbp/robotic_head_overlays/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	H.dir = SOUTH
+	H.my_appearance.h_style = "Short Hair"
+	H.my_appearance.f_style = null
+	H.my_appearance.r_eyes = 255
+	H.my_appearance.g_eyes = 0
+	H.my_appearance.b_eyes = 0
+	H.my_appearance.r_hair = 0
+	H.my_appearance.g_hair = 255
+	H.my_appearance.b_hair = 0
+
+	H.update_body(FALSE)
+	var/red_pixels = 0
+	for(var/x = 1 to H.stand_icon.Width())
+		for(var/y = 1 to H.stand_icon.Height())
+			var/pixel = H.stand_icon.GetPixel(x, y)
+			if(!pixel)
+				continue
+			var/list/rgb = ReadRGB(pixel)
+			if(rgb[1] > 180 && rgb[2] < 80 && rgb[3] < 80)
+				red_pixels++
+
+	ASSERT(red_pixels > 0) //Eyes are drawn on the robotic head.
+	H.update_hair(FALSE)
+	ASSERT(H.overlays_standing[HAIR_LAYER] == null) //Hair is still suppressed.
+
+	qdel(H)
+
 // A destroyed head does not undo the body plan.
 /datum/unit_test/fbp/destroyed_head_keeps_trait/start()
 	var/mob/living/carbon/human/H = make_fbp()

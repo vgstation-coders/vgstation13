@@ -201,11 +201,10 @@
 	if(current_species && (current_species.anatomy_flags & RGBSKINTONE))
 		preview_icon.Blend(rgb(r_hair, g_hair, b_hair), ICON_ADD)
 
-	var/icon/eyes_s = new/icon('icons/mob/human.dmi', "blank")
-	if(organ_data[LIMB_HEAD] != "cyborg")
-		eyes_s = new/icon("icon" = 'icons/mob/hair_styles.dmi', "icon_state" = current_species ? current_species.eyes : "eyes_s")
-		eyes_s.Blend(rgb(r_eyes, g_eyes, b_eyes), ICON_ADD)
+	var/icon/eyes_s = new/icon("icon" = 'icons/mob/hair_styles.dmi', "icon_state" = current_species ? current_species.eyes : "eyes_s")
+	eyes_s.Blend(rgb(r_eyes, g_eyes, b_eyes), ICON_ADD)
 
+	if(organ_data[LIMB_HEAD] != "cyborg")
 		var/datum/sprite_accessory/hair_style = hair_styles_list[h_style]
 		if(current_species && current_species.hair_color_uses_sprite())
 			if(hair_style)
