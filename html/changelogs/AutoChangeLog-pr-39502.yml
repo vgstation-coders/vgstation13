@@ -1,5 +1,0 @@
-author: SECBATON-GRIFFON
-delete-after: true
-changes:
-- tweak: Fences now have border collision like windows and railings. This now means
-    that they no longer automatically orientate on building, but still smooth.

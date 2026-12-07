@@ -1,6 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- experiment: Reworked the mind UI framework. On-screen UIs can now be opened on an
-    object, follow the same access rules as TGUI windows, and close themselves when
-    you walk away or the object is destroyed.
