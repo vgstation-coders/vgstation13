@@ -1,0 +1,7 @@
+author: DamianX
+delete-after: true
+changes:
+- bugfix: Cyborgs whose meson vision is shut off while their player is disconnected
+    no longer see through the dark afterwards.
+- bugfix: Cyborgs can no longer enable a sensor augmentation from a picker left open
+    through a module reset or a stun.
