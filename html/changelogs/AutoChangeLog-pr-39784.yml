@@ -1,0 +1,10 @@
+author: DamianX
+delete-after: true
+changes:
+- bugfix: Shuttles docked to the NTEV Odyssey (like the vox skipjack) are now released
+    before the ship leaves if they can't come along, instead of getting stranded in
+    hyperspace.
+- bugfix: The vox skipjack docked at the Odyssey's port breach now fits in hyperspace
+    and no longer pokes out into empty space.
+- bugfix: A shuttle released by the Odyssey can dock back at the same spot once the
+    ship returns.

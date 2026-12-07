@@ -188,7 +188,7 @@
 	return new_vz
 
 /datum/map/proc/addTransitVLevel(datum/shuttle/shuttle, var/system = FALSE)
-	var/buffer = world.view
+	var/buffer = shuttle.get_transit_buffer()
 	var/list/dims = shuttle.get_size()
 	var/shuttle_width = dims[1]
 	var/shuttle_height = dims[2]

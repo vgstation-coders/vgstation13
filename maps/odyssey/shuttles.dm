@@ -16,6 +16,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	pre_flight_delay = 30 SECONDS
 	transit_delay = 120 SECONDS
 	transit_timeout = 0 // Disable transit safety recall - shuttle can remain in hyperspace indefinitely
+	transit_buffer = 15 // Room for the vox skipjack, which sticks out 15 turfs past the hull at either breach, to ride along
 	use_transit = TRANSIT_ALWAYS
 	stable = 0
 	var/bluespace_jump_state = JUMP_NONE
