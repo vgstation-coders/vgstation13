@@ -453,22 +453,17 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return
 	toggle_piece(HARDSUIT_GLOVES,wearer)
 
-/obj/item/clothing/suit/space/rig/proc/toggle_module_menu(mob/user)
-	if(!user || user.incapacitated() || user != wearer || !user.is_wearing_item(src, slot_wear_suit))
-		to_chat(user, "<span class='warning'>You must be wearing \the [src].</span>")
-		return
-	if(!activated)
-		to_chat(user, "<span class='warning'>Activate \the [src] first.</span>")
-		return
+/obj/item/clothing/suit/space/rig/proc/get_module_radial_choices()
 	var/list/choices = list()
 	for(var/obj/item/rig_module/M in modules)
 		if(QDELETED(M))
 			continue
+		var/menu_state = M.radial_icon_state ? "[M.radial_icon_state]_[M.activated ? "on" : "off"]" : null
 		var/image/module_icon
-		if(M.radial_icon_state)
-			module_icon = image(icon = M.radial_icon, icon_state = "[M.radial_icon_state]_[M.activated ? "on" : "off"]")
-		else
-			module_icon = image(icon = M.icon, icon_state = M.icon_state)
+		if(has_icon(M.radial_icon, menu_state)) //Same helper cyborgs use to pick overlay states.
+			module_icon = image(icon = M.radial_icon, icon_state = menu_state)
+		else //No sprite for this module (or its on/off state): use the generic module icon.
+			module_icon = image(icon = M.radial_icon, icon_state = "module")
 			if(M.activated)
 				module_icon.color = "#9fff9f"
 		var/status
@@ -485,6 +480,16 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 			choices += list(list(M, module_icon, "[M.name] - [status][power]"))
 		else //Locked entries need a name override, which becomes their return value; clicks are blocked anyway
 			choices += list(list(M, module_icon, "[M.name] - [status][power]", M.name, TRUE))
+	return choices
+
+/obj/item/clothing/suit/space/rig/proc/toggle_module_menu(mob/user)
+	if(!user || user.incapacitated() || user != wearer || !user.is_wearing_item(src, slot_wear_suit))
+		to_chat(user, "<span class='warning'>You must be wearing \the [src].</span>")
+		return
+	if(!activated)
+		to_chat(user, "<span class='warning'>Activate \the [src] first.</span>")
+		return
+	var/list/choices = get_module_radial_choices()
 	if(!choices.len)
 		to_chat(user, "<span class='warning'>\The [src] has no modules installed.</span>")
 		return

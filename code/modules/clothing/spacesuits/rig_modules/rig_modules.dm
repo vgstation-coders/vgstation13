@@ -18,7 +18,7 @@
 	if(activated && rig)
 		deactivate()
 	rig = null
-	..()
+	return ..()
 
 /obj/item/rig_module/proc/can_install(var/obj/item/clothing/suit/space/rig/target)
    if ((locate(type) in target.modules)) //by default only allow one module of a type
@@ -248,11 +248,12 @@
 	..()
 
 /obj/item/rig_module/muscle_tissue/deactivate()
-	if(!check_deactivate(TRUE))
+	if(!check_deactivate())
 		return
 	var/mob/living/carbon/human/H = rig.wearer
-	H.mutations.Remove(M_HULK)
-	H.update_mutations()
+	if(ishuman(H)) //The wearer may be gone or non-human; the mutation only comes off a human.
+		H.mutations.Remove(M_HULK)
+		H.update_mutations()
 	say_to_wearer("Reactive sensors offline.")
 	rig.canremove = TRUE
 	say_to_wearer("Safety lock disabled.")
@@ -291,7 +292,7 @@
 	var/threshold_announced = 0 //Will record the last threshold surpassed to avoid spam messages. This resets when the RAD is recharged.
 
 /obj/item/rig_module/rad_shield/New()
-	..()
+	. = ..()
 	first_threshold = max_capacity * 0.5
 	second_threshold = max_capacity * 0.75
 	third_threshold = max_capacity * 0.9
