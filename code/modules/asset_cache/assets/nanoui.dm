@@ -123,14 +123,11 @@
 			minimaps[asset_name] = ACI
 			pending_minimaps -= asset_name
 
-/// Pick up minimaps generated after SSassets initialised.
+/// Pick up minimaps generated after SSassets initialised, and z levels that
+/// only became valid map levels later (get_nanoui_map_zlevels() follows
+/// world.maxz). register_minimaps() skips the ones already registered.
 /datum/tg_asset/nanoui/ensure_ready()
-	if (length(pending_minimaps))
-		for (var/asset_name in pending_minimaps)
-			var/datum/asset_cache_item/ACI = register_file(asset_name, pending_minimaps[asset_name])
-			if (ACI)
-				minimaps[asset_name] = ACI
-				pending_minimaps -= asset_name
+	register_minimaps()
 	return src
 
 /// Send the common files plus the minimaps (the base /datum/tg_asset/send()
@@ -178,10 +175,25 @@
 			continue
 		to_send[template_name] = ACI
 
-	. = SSassets.transport.send_assets(client, to_send)
+	// Silent: the first window sends ~30 files, which would otherwise print
+	// "Sending Resources..." in the middle of play. The old login push was silent.
+	. = SSassets.transport.send_assets(client, to_send, TRUE)
 	if (send_map)
-		. = SSassets.transport.send_assets(client, minimaps) || .
-	. = SSassets.transport.send_assets(client, common) || .
+		. = SSassets.transport.send_assets(client, minimaps, TRUE) || .
+	. = SSassets.transport.send_assets(client, common, TRUE) || .
+
+/// Send some of the common files by name, for non-NanoUI windows that load
+/// them (see /datum/html_interface/nanotrasen/sendAssets()). Those used to
+/// rely on every nano file being pushed at login.
+/datum/tg_asset/nanoui/proc/send_common_files(client/client, list/asset_names)
+	var/list/to_send = list()
+	for (var/asset_name in asset_names)
+		var/datum/asset_cache_item/ACI = common[asset_name]
+		if (!ACI)
+			log_debug("NanoUI: `[asset_name]` is not a registered common asset")
+			continue
+		to_send[asset_name] = ACI
+	return SSassets.transport.send_assets(client, to_send, TRUE)
 
 /datum/tg_asset/nanoui/get_url_mappings()
 	. = list()

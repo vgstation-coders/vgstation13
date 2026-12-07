@@ -110,8 +110,9 @@
 /// Sends a list of browser assets to a client
 /// client - a client or mob
 /// asset_list - A list of asset filenames to be sent to the client. Can optionally be assoicated with the asset's asset_cache_item datum.
+/// silent - don't tell the client "Sending Resources..." however many files go out
 /// Returns TRUE if any assets were sent.
-/datum/asset_transport/proc/send_assets(client/client, list/asset_list)
+/datum/asset_transport/proc/send_assets(client/client, list/asset_list, silent = FALSE)
 #if defined(UNIT_TESTS)
 	return
 #endif
@@ -148,7 +149,7 @@
 		unreceived[asset_name] = ACI
 
 	if (unreceived.len)
-		if (unreceived.len >= ASSET_CACHE_TELL_CLIENT_AMOUNT)
+		if (!silent && unreceived.len >= ASSET_CACHE_TELL_CLIENT_AMOUNT)
 			to_chat(client, ("<span class='info'>Sending Resources...</span>"))
 
 		for (var/asset_name in unreceived)
