@@ -1,6 +1,8 @@
 //Refer to life.dm for caller
 
 /mob/living/carbon/human/proc/handle_pulse()
+	if(is_full_body_prosthetic())
+		return PULSE_NONE
 	if(life_tick % 5)
 		return pulse //Update pulse every 5 life ticks (~1 tick/sec, depending on server load)
 

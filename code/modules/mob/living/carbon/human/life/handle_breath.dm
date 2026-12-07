@@ -16,6 +16,8 @@
 	return null
 
 /mob/living/carbon/human/needs_to_breathe()
+	if(is_full_body_prosthetic())
+		return FALSE
 	if(undergoing_hypothermia() == PROFOUND_HYPOTHERMIA) // we're not breathing. see handle_hypothermia.dm for details.
 		return FALSE
 	if (species && (species.flags & NO_BREATHE))

@@ -1065,7 +1065,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 	return
 
-/datum/organ/external/proc/robotize()
+/datum/organ/external/proc/robotize(var/recursive = TRUE)
 	src.status &= ~ORGAN_BROKEN
 	src.status &= ~ORGAN_BLEEDING
 	src.status &= ~ORGAN_SPLINTED
@@ -1077,9 +1077,10 @@ Note that amputating the affected organ does in fact remove the infection from t
 	src.status |= ORGAN_ROBOT
 	src.species = null
 	src.destspawn = 0
-	for (var/datum/organ/external/T in children)
-		if(T)
-			T.robotize()
+	if(recursive)
+		for (var/datum/organ/external/T in children)
+			if(T)
+				T.robotize()
 
 /datum/organ/external/proc/peggify()
 	src.status &= ~ORGAN_BROKEN
@@ -2260,6 +2261,9 @@ Note that amputating the affected organ does in fact remove the infection from t
 							var/obj/item/organ/internal/brain/B = organ_data.removed_type
 							B.transfer_identity(brainmob)
 						I.forceMove(T)
+					else if(ispath(organ_data.removed_type, /obj/item/device/mmi/posibrain))
+						var/obj/item/device/mmi/posibrain/B = new organ_data.removed_type(T)
+						B.absorb_brainmob(brainmob)
 					else
 						var/obj/item/organ/internal/brain/B = new organ_data.removed_type(T)
 						B.transfer_identity(brainmob)

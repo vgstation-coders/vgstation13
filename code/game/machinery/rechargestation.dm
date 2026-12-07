@@ -238,8 +238,12 @@
 				return
 			restock_modules()
 		else if(ishuman(occupant) && autoborger && !is_borging)
-			do_autoborg()
-			return
+			var/mob/living/carbon/human/H = occupant
+			// A full body prosthesis is already the finished product; do not
+			// feed it to the borg converter, just charge it.
+			if(!H.is_full_body_prosthetic())
+				do_autoborg()
+				return
 		charge_cell(occupant.get_cell())
 
 /obj/machinery/recharge_station/proc/charge_cell(var/obj/item/weapon/cell/C)
@@ -349,7 +353,9 @@
 				if(word)
 					to_chat(R, "<big><span class='notice'>Power Cell [word] available. You may opt in with the 'Apply Cell Upgrade' verb in the Object tab.</span></big>")
 	else if(ishuman(R) && autoborger && !is_borging)
-		do_autoborg()
+		var/mob/living/carbon/human/H = R
+		if(!H.is_full_body_prosthetic())
+			do_autoborg()
 
 
 /obj/machinery/recharge_station/togglePanelOpen(var/obj/toggleitem, mob/user)
@@ -378,7 +384,7 @@
 	if(!ishuman(occupant))
 		return
 	var/mob/living/carbon/human/H = occupant
-	if(is_borging)
+	if(is_borging || H.is_full_body_prosthetic())
 		return
 	is_borging = TRUE
 

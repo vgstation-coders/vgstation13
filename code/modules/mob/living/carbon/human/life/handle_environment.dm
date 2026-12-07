@@ -70,6 +70,9 @@
 
 // Helper proc to map body temperatures to its corresponding heat/cold damage value
 /mob/living/carbon/human/proc/get_body_temperature_damage(var/temperature)
+	// Metal does not freeze, but it still burns.
+	if(is_full_body_prosthetic() && temperature < species.cold_level_1)
+		return 0
 	if (temperature < species.cold_level_3)
 		return COLD_DAMAGE_LEVEL_3
 	else if (temperature < species.cold_level_2)

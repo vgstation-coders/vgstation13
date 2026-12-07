@@ -281,6 +281,9 @@
 			if(R.activated)
 				stat("\The [R.name]", "Modules: [english_list(R.modules)]")
 
+		if(is_full_body_prosthetic())
+			stat("Power", fbp_status_line())
+
 /mob/living/carbon/human/attack_slime(mob/living/carbon/slime/M as mob)
 	M.unarmed_attack_mob(src)
 
@@ -2063,6 +2066,8 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 			return extractedorgan
 
 /mob/living/carbon/human/feels_pain()
+	if(is_full_body_prosthetic())
+		return FALSE
 	if(!species) //should really really not happen!!
 		return FALSE
 	if(species.flags & NO_PAIN)
@@ -2322,6 +2327,11 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 
 /mob/living/carbon/human/on_syringe_injection(var/mob/user, var/obj/item/weapon/reagent_containers/syringe/tool)
 	ASSERT(species)
+	if(is_full_body_prosthetic())
+		user.visible_message(
+			"<span class='warning'>\The [user] tries to pierce [src] with \the [tool] but it won't go in!</span>",
+			"<span class='warning'>You try to pierce [src] with \the [tool] but it won't go in!</span>")
+		return INJECTION_RESULT_FAIL
 	if(species.chem_flags & NO_INJECT)
 		user.visible_message(
 			"<span class='warning'>\The [user] tries to pierce [src] with \the [tool] but it won't go in!</span>",
@@ -2471,6 +2481,8 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 	..()
 
 /mob/living/carbon/human/can_be_infected()
+	if(is_full_body_prosthetic())
+		return FALSE
 	return 1
 
 //this method handles user getting attacked with an emag - the original logic was in human_defense.dm,

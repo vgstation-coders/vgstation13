@@ -6,8 +6,14 @@
 		return
 	var/total_burn	= 0
 	var/total_brute	= 0
+	// Robotic limbs only contribute to health for a full body prosthesis; a
+	// single prosthetic arm on an otherwise organic human stays cosmetic so
+	// partial prosthetics keep their old health behaviour.
+	var/include_robotic = is_full_body_prosthetic()
 	for(var/datum/organ/external/O in organs)	//hardcoded to streamline things a bit
-		if(O.is_organic() && O.is_existing())
+		if(!O.is_existing())
+			continue
+		if(O.is_organic() || include_robotic)
 			total_brute	+= O.brute_dam
 			total_burn	+= O.burn_dam
 	var/prevhealth = health

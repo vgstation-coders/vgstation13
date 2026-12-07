@@ -58,6 +58,8 @@ var/const/BLOOD_VOLUME_SURVIVE = 122
 // Takes care blood loss and regeneration
 /mob/living/carbon/human/proc/handle_blood()
 
+	if(is_full_body_prosthetic())
+		return
 
 	if(species && species.anatomy_flags & NO_BLOOD)
 		return

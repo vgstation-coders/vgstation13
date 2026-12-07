@@ -36,7 +36,7 @@
 		return
 	if(ishuman(M))
 		var/mob/living/carbon/human/H = M
-		if(H.species && (H.species.chem_flags & NO_INJECT))
+		if(H.chem_flag_blocked(NO_INJECT))
 			to_chat(user, "<span classs='notice'>\The [src]'s needle fails to pierce [H]")
 			return
 	if(iscarbon(M))

@@ -256,22 +256,25 @@ var/global/list/damage_icon_parts = list()
 		husk_over.Blend(mask, ICON_ADD)
 		stand_icon.Blend(husk_over, ICON_OVERLAY)
 	if(has_head)
+		//A robotic head has no organic eyes or face to paint on.
+		var/robotic_head = !!(head.status & ORGAN_ROBOT)
 		//Eyes
-		if(!skeleton)
+		if(!skeleton && !robotic_head)
 			var/icon/eyes = icon('icons/mob/hair_styles.dmi', species.eyes)
 			eyes.Blend(rgb(my_appearance.r_eyes, my_appearance.g_eyes, my_appearance.b_eyes), ICON_ADD)
 			stand_icon.Blend(eyes, ICON_OVERLAY)
 
 
-		if (face_style)
-			stand_icon.Blend(icon('icons/mob/makeup.dmi', "facepaint_[face_style]_s"), ICON_OVERLAY)
+		if(!robotic_head)
+			if (face_style)
+				stand_icon.Blend(icon('icons/mob/makeup.dmi', "facepaint_[face_style]_s"), ICON_OVERLAY)
 
-		//Mouth	(lipstick!)
-		if(lip_style)
-			stand_icon.Blend(icon('icons/mob/makeup.dmi', "lips_[lip_style]_s"), ICON_OVERLAY)
+			//Mouth	(lipstick!)
+			if(lip_style)
+				stand_icon.Blend(icon('icons/mob/makeup.dmi', "lips_[lip_style]_s"), ICON_OVERLAY)
 
-		if(eye_style)
-			stand_icon.Blend(icon('icons/mob/makeup.dmi', "eyeshadow_[eye_style]_light_s"), ICON_OVERLAY)
+			if(eye_style)
+				stand_icon.Blend(icon('icons/mob/makeup.dmi', "eyeshadow_[eye_style]_light_s"), ICON_OVERLAY)
 
 
 	//Underwear
@@ -320,7 +323,7 @@ var/global/list/damage_icon_parts = list()
 		return
 	remove_overlay(HAIR_LAYER)
 	var/datum/organ/external/head/head_organ = get_organ(LIMB_HEAD)
-	if( !head_organ || (head_organ.status & ORGAN_DESTROYED) || head_organ.disfigured)
+	if( !head_organ || (head_organ.status & ORGAN_DESTROYED) || head_organ.disfigured || (head_organ.status & ORGAN_ROBOT))
 		if(update_icons)
 			update_icons()
 		return

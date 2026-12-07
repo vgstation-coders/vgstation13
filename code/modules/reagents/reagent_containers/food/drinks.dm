@@ -349,7 +349,7 @@
 		if(reagents.total_volume)
 			if (ishuman(M))
 				var/mob/living/carbon/human/H = M
-				if(H.species.chem_flags & NO_DRINK)
+				if(H.chem_flag_blocked(NO_DRINK))
 					reagents.reaction(get_turf(H), TOUCH)
 					H.visible_message("<span class='warning'>The contents in [src] fall through and splash onto the ground, what a mess!</span>")
 					reagents.remove_any(gulp_size)

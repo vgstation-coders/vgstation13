@@ -2,6 +2,11 @@
 
 /mob/living/carbon/human/proc/handle_chemicals_in_body()
 
+	// Robotic bodies do not metabolise.  Reagents that reach the body via a
+	// touch/splash reaction still resolve at the application site.
+	if(is_full_body_prosthetic())
+		return
+
 	if(reagents)
 
 		var/alien = 0 //Not the best way to handle it, but neater than checking this for every single reagent proc.

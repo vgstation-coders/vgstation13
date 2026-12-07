@@ -158,7 +158,7 @@
 			return
 		if(ishuman(target))
 			var/mob/living/carbon/human/H = target
-			if(H.species && (H.species.chem_flags & NO_INJECT))
+			if(H.chem_flag_blocked(NO_INJECT))
 				user.visible_message("<span class='warning'>[user] attempts to poke [H] with \the [src] but it won't go in!</span>", "<span class='notice'>You fail to pierce [H] with \the [src]</span>")
 				return
 

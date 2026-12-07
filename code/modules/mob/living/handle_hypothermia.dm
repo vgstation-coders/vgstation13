@@ -17,6 +17,8 @@ var/global/list/coldwarning_hard = list("Holy shit, it's freezing cold!","You sh
 	return NO_HYPOTHERMIA
 
 /mob/living/carbon/human/undergoing_hypothermia()
+	if(is_full_body_prosthetic())
+		return NO_HYPOTHERMIA
 	. = ..()
 	if(.)
 		if(species && species.flags & HYPOTHERMIA_IMMUNE)
