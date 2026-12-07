@@ -82,6 +82,15 @@
 /datum/unit_test/hide_plating/proc/expects_sprite_change(var/obj/item/clothing/clothing, var/hide_type)
 	return has_icon(clothing.icon, "[initial(clothing.item_state)]_[hide_suffix(hide_type)]1")
 
+// The sprite family a plated item's _color is named after: rigs keep their own
+// variant, everything else uses the mining sprites.
+/datum/unit_test/hide_plating/proc/expected_color_family(var/obj/item/clothing/clothing)
+	if(istype(clothing, /obj/item/clothing/suit/space/rig))
+		return copytext(initial(clothing.icon_state), length("rig-") + 1)
+	if(istype(clothing, /obj/item/clothing/head/helmet/space/rig))
+		return initial(clothing._color)
+	return "mining"
+
 /datum/unit_test/hide_plating/proc/all_flagged_families()
 	return list(
 		"mining rig suit" = /obj/item/clothing/suit/space/rig/mining,
@@ -142,7 +151,7 @@
 				check(clothing.name, "reinforced [name_before]", "[context] name")
 				check(clothing.item_state, "[item_state_before]_[hide_suffix(hide_type)]1", "[context] item_state")
 				check(clothing.icon_state, "[icon_state_before]_[hide_suffix(hide_type)]1", "[context] icon_state")
-				check(clothing._color, "mining_[hide_suffix(hide_type)]1", "[context] _color")
+				check(clothing._color, "[expected_color_family(clothing)]_[hide_suffix(hide_type)]1", "[context] _color")
 			else
 				check(clothing.name, name_before, "[context] name unchanged")
 				check(clothing.item_state, item_state_before, "[context] item_state unchanged")
@@ -323,7 +332,8 @@
 	qdel(dummy)
 	qdel(control_hide)
 
-// Plating a lit helmet resolves the same unlit rig0- hide key as an unlit one.
+// Plating a lit helmet resolves the same unlit rig0- hide key as an unlit one,
+// and the helmet keeps its lit sprite.
 /datum/unit_test/hide_plating/lit_rig_helmet_uses_unlit_hide_key/start()
 	var/mob/user = new_user()
 	var/obj/item/clothing/head/helmet/space/rig/mining/helmet = new_clothing(/obj/item/clothing/head/helmet/space/rig/mining)
@@ -333,7 +343,7 @@
 	check(helmet.hidecount, 1, "lit helmet hidecount")
 	check(helmet.get_hide_reinforcement_color("goliath"), "mining_goliath1", "lit helmet hide color")
 	check(helmet.get_hide_reinforcement_state("goliath", helmet.get_hide_reinforcement_color("goliath")), "rig0-mining_goliath1", "lit helmet hide key")
-	check(helmet.icon_state, "rig0-mining_goliath1", "lit helmet sprite")
+	check(helmet.icon_state, "rig1-mining_goliath1", "lit helmet sprite")
 	check(helmet.item_state, "rig0-mining_goliath1", "lit helmet item_state")
 	check(helmet._color, "mining_goliath1", "lit helmet _color")
 	qdel(helmet)

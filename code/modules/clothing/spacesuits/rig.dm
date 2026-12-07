@@ -108,6 +108,12 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 /obj/item/clothing/head/helmet/space/rig/get_hide_reinforcement_color(var/hide_suffix)
 	return "[initial(_color)]_[hide_suffix][hidecount]"
 
+//The plated sprite is set from the unlit initial icon_state, so rebuild it from
+//rig[on]-[_color] or a helmet plated while lit would look unlit.
+/obj/item/clothing/head/helmet/space/rig/apply_hide_reinforcement(var/hide_suffix)
+	..()
+	update_icon()
+
 /obj/item/clothing/head/helmet/space/rig/unequipped(mob/living/carbon/human/user, var/from_slot = null)
 	..()
 	if(from_slot == slot_head && istype(user))
@@ -205,8 +211,10 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 /obj/item/clothing/suit/space/rig/get_hide_reinforcement_color(var/hide_suffix)
 	return "[get_hide_reinforcement_variant()]_[hide_suffix][hidecount]"
 
+//Looked up under the icon_state apply_hide_reinforcement() assigns, so a rig
+//can't pass the check on one state and then be given another.
 /obj/item/clothing/suit/space/rig/get_hide_reinforcement_state(var/hide_suffix, var/new_color)
-	return "rig-[new_color]"
+	return "[initial(icon_state)]_[hide_suffix][hidecount]"
 
 /obj/item/clothing/suit/space/rig/emp_act(severity)
 	for(var/obj/item/rig_module/M in modules)
