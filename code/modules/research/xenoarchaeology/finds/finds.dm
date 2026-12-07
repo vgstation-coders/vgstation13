@@ -693,10 +693,6 @@
 	responsive_reagent = IRON
 	additional_desc = TRUE
 
-#define XENOARCH_AMMO_WEIGHT_357 50
-#define XENOARCH_AMMO_WEIGHT_75 10
-#define XENOARCH_AMMO_WEIGHT_38 30
-#define XENOARCH_AMMO_WEIGHT_12MM 10
 #define XENOARCH_AMMO_MAX_SHELLS 12
 #define XENOARCH_AMMO_FILL_CHANCE 33
 
@@ -707,41 +703,26 @@
 	var/obj/item/weapon/gun/projectile/new_gun = new gun_type
 
 	//let's get some ammunition in this gun : weighted to pick available ammo
-	var/caliber_choice = pick(XENOARCH_AMMO_WEIGHT_357;POINT357,
-						 XENOARCH_AMMO_WEIGHT_75;POINT75,
-						 XENOARCH_AMMO_WEIGHT_38;POINT38,
-						 XENOARCH_AMMO_WEIGHT_12MM;MM12)
+	//the gun's caliber is read from the casing, so the two always match
+	var/ammo_path = pickweight(list(
+		/obj/item/ammo_casing/a357 = 50,
+		/obj/item/ammo_casing/a75 = 10,
+		/obj/item/ammo_casing/c38 = 30,
+		/obj/item/ammo_casing/a12mm = 10))
+	var/obj/item/ammo_casing/casing = ammo_path
 	new_gun.caliber = list()
-	new_gun.caliber[caliber_choice] = 1
-	switch(caliber_choice)
-		if(POINT357)
-			new_gun.ammo_type = "/obj/item/ammo_casing/a357"
-		if(POINT75)
-			new_gun.ammo_type = "/obj/item/ammo_casing/a75"
-		if(POINT38)
-			new_gun.ammo_type = "/obj/item/ammo_casing/c38"
-		if(MM12)
-			new_gun.ammo_type = "/obj/item/ammo_casing/a12mm"
-
-	// The gun's New() loaded its default ammo before the caliber was rolled.
-	for(var/obj/item/old_round in new_gun.loaded.Copy())
-		qdel(old_round)
-	new_gun.loaded = list()
+	new_gun.caliber[initial(casing.caliber)] = 1
+	new_gun.ammo_type = "[ammo_path]"
 
 	//33% chance to fill it with a random amount of bullets
 	new_gun.max_shells = rand(1,XENOARCH_AMMO_MAX_SHELLS)
 	if(prob(XENOARCH_AMMO_FILL_CHANCE))
 		var/num_bullets = rand(1,new_gun.max_shells)
-		var/A = text2path(new_gun.ammo_type)
 		for(var/i = 1, i <= num_bullets, i++)
-			new_gun.loaded += new A(new_gun)
+			new_gun.loaded += new ammo_path(new_gun)
 
 	return new_gun
 
-#undef XENOARCH_AMMO_WEIGHT_357
-#undef XENOARCH_AMMO_WEIGHT_75
-#undef XENOARCH_AMMO_WEIGHT_38
-#undef XENOARCH_AMMO_WEIGHT_12MM
 #undef XENOARCH_AMMO_MAX_SHELLS
 #undef XENOARCH_AMMO_FILL_CHANCE
 
@@ -749,6 +730,7 @@
 	icon = 'icons/obj/xenoarchaeology.dmi'
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/xenoarch.dmi', "right_hand" = 'icons/mob/in-hand/right/xenoarch.dmi')
 	desc = ""
+	ammo_type = null //spawns empty: /datum/find/gun/spawn_item() rolls the ammo and loads it
 
 /obj/item/weapon/gun/projectile/xenoarch/gun1
 	icon_state = "gun1"
