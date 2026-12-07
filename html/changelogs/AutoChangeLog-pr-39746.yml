@@ -1,0 +1,7 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Point-blank gunshots now report success and no longer runtime while playing
+    their fire sound.
+- bugfix: Dual-wielded guns now shoot mobs within reach on harm intent instead of
+    pistol-whipping them.
