@@ -232,11 +232,10 @@ var/updated_stats = 0
 		world.update_status()
 	//Admin Authorisation
 	var/static/list/localhost_addresses = list("127.0.0.1","::1")
-	if(config.localhost_autoadmin)
+	holder = admin_datums[ckey]
+	if(!holder && config.localhost_autoadmin)
 		if((!address && !world.port) || (address in localhost_addresses))
 			holder = new /datum/admins("Host", R_HOST, src.ckey)
-	else
-		holder = admin_datums[ckey]
 
 	if(holder)
 		if(prefs.get_pref(/datum/preference_setting/binary_flag/toggles) & AUTO_DEADMIN)
@@ -547,7 +546,8 @@ var/updated_stats = 0
 	set category = "OOC"
 
 	to_chat(usr, "<span class='notice'>Re-sending NanoUI resources.  This may result in lag.</span>")
-	nanomanager.send_resources(src)
+	var/datum/tg_asset/nanoui/nano_assets = get_tg_asset_datum(/datum/tg_asset/nanoui)
+	nano_assets.send_all(src)
 	send_html_resources()
 
 //send resources to the client. It's here in its own proc so we can move it around easiliy if need be
@@ -565,10 +565,8 @@ var/updated_stats = 0
 		if(src in clients) //Did we log out before we reached this part of the function?
 			send_html_resources()
 
-	// Send NanoUI resources to this client
-	spawn()
-		if(src in clients) //Did we log out before we reached this part of the function?
-			nanomanager.send_resources(src)
+	// NanoUI assets are sent on demand by /datum/nanoui/open(), through
+	// /datum/tg_asset/nanoui, instead of being pushed to every login.
 
 // Sends resources to the client asynchronously.
 /client/proc/preload_resource(var/rsc)

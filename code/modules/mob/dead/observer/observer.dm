@@ -581,7 +581,8 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 			var/choose_outfit = select_loadout()
 			if(choose_outfit)
 				var/datum/outfit/concrete_outfit = new choose_outfit
-				var/mob/living/carbon/human/sHuman = new /mob/living/carbon/human(get_turf(src))
+				// Spawn as the prefs species, so copy_to() applies appearance to the body it was made for
+				var/mob/living/carbon/human/sHuman = new /mob/living/carbon/human(get_turf(src), client?.prefs.get_pref(/datum/preference_setting/string/species))
 				sHuman.name = name
 				sHuman.real_name = real_name
 				concrete_outfit.equip(sHuman, TRUE)

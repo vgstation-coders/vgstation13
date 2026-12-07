@@ -14463,7 +14463,7 @@
 	pixel_y = 32
 	},
 /obj/structure/sign/directions/evac{
-	dir = 1;
+	dir = 8;
 	pixel_y = 24
 	},
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
@@ -19136,7 +19136,7 @@
 	dir = 4
 	},
 /obj/structure/sign/directions/evac{
-	dir = 1;
+	dir = 8;
 	pixel_y = -8;
 	pixel_x = 33
 	},
@@ -28659,7 +28659,7 @@
 	},
 /obj/structure/sign/directions/evac{
 	pixel_y = -35;
-	dir = 1
+	dir = 8
 	},
 /obj/structure/hanging_lantern/dim,
 /obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden,
@@ -40351,7 +40351,7 @@
 /area/centcom/living)
 "onm" = (
 /obj/structure/sign/directions/evac{
-	dir = 1
+	dir = 8
 	},
 /turf/simulated/wall/r_wall,
 /area/surface/jungle/fenced)
@@ -48711,7 +48711,7 @@
 	dir = 8
 	},
 /obj/structure/sign/directions/evac{
-	dir = 1;
+	dir = 8;
 	pixel_y = -41
 	},
 /obj/structure/sign/directions/engineering{
@@ -57081,7 +57081,9 @@
 	},
 /area/supply/storage)
 "ukS" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /turf/simulated/wall/r_wall,
 /area/surface/jungle/fenced)
 "ukV" = (

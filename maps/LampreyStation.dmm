@@ -15135,7 +15135,7 @@
 /area/lamprey/warzonemaintenanceblob)
 "aKw" = (
 /obj/structure/sign/directions/evac{
-	dir = 1
+	dir = 8
 	},
 /turf/simulated/wall,
 /area/lamprey/foreporthallways)
@@ -15517,7 +15517,7 @@
 /area/lamprey/bronxmaintenanceblob)
 "aLA" = (
 /obj/structure/sign/directions/evac{
-	dir = 8
+	dir = 1
 	},
 /turf/simulated/wall/r_wall,
 /area/lamprey/mining)
@@ -16668,7 +16668,7 @@
 /area/lamprey/warzonemaintenanceblob)
 "aOy" = (
 /obj/structure/sign/directions/evac{
-	dir = 1
+	dir = 8
 	},
 /turf/simulated/wall/r_wall,
 /area/lamprey/kitchen)
@@ -44282,7 +44282,9 @@
 	},
 /area/lamprey/tinyroomzone)
 "bYY" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /turf/simulated/wall,
 /area/lamprey/tinyroomzone)
 "bZa" = (
@@ -51257,7 +51259,7 @@
 /area/lamprey/moon)
 "cpc" = (
 /obj/structure/sign/directions/evac{
-	dir = 8
+	dir = 1
 	},
 /turf/simulated/wall/r_wall,
 /area/lamprey/medbaywarehousemaintenanceblob)
@@ -78480,6 +78482,7 @@
 	dir = 1
 	},
 /obj/structure/sign/directions/evac{
+	dir = 1;
 	pixel_y = 10
 	},
 /turf/simulated/floor{
@@ -113641,7 +113644,9 @@
 /turf/space,
 /area)
 "eSk" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /turf/simulated/wall,
 /area)
 "eSl" = (
@@ -144943,7 +144948,9 @@
 /turf/space,
 /area)
 "gkM" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /obj/structure/sign/directions/security{
 	dir = 4;
 	pixel_y = -6
@@ -164842,7 +164849,9 @@
 /turf/space,
 /area)
 "gWx" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /obj/structure/sign/directions/security{
 	dir = 4;
 	pixel_y = -6
@@ -166861,7 +166870,9 @@
 /turf/simulated/wall/r_wall,
 /area)
 "hai" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /obj/structure/sign/directions/medical{
 	dir = 8;
 	pixel_y = 6
@@ -174352,7 +174363,7 @@
 /area)
 "hnq" = (
 /obj/structure/sign/directions/evac{
-	dir = 8
+	dir = 1
 	},
 /obj/structure/sign/directions/security{
 	dir = 4;
