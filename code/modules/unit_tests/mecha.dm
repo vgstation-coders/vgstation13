@@ -111,7 +111,7 @@
 
 		if(istype(M, /obj/mecha/combat/gygax))
 			var/obj/mecha/combat/gygax/G = M
-			var/spell/mech/gygax/overload/O = locate() in M.intrinsic_spells
+			var/spell/mech/gygax/overload/O = locate(/spell/mech/gygax/overload) in M.intrinsic_spells
 			var/initial_step = G.step_in
 			O.cast(list(H), H)
 			if(!G.overload || G.step_in >= initial_step)
@@ -205,5 +205,22 @@
 		fail("A mech with no cell reported using power.")
 	if(M.give_power(1))
 		fail("A mech with no cell reported gaining power.")
+	A.power_equip = power_equip
+	qdel(M)
+
+/datum/unit_test/mecha_relay_with_cell_overrides_charge/start()
+	var/turf/T = locate(100, 100, 1)
+	var/obj/mecha/working/ripley/M = new(T)
+	var/obj/item/mecha_parts/mecha_equipment/tesla_energy_relay/R = new(M)
+	var/area/A = get_area(M)
+	var/power_equip = A.power_equip
+	A.power_equip = 1
+	R.set_active(TRUE)
+	M.cell.charge = 0
+	var/relay_charge = R.get_mecha_charge()
+	if(isnull(relay_charge))
+		fail("An active relay in a powered area reported no charge.")
+	if(M.get_charge() != relay_charge)
+		fail("A mech with an active relay used the cell's [M.cell.charge] instead of the relay's [relay_charge].")
 	A.power_equip = power_equip
 	qdel(M)
