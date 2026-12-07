@@ -1,4 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Saving custom lawsets in the State Laws panel no longer hangs.
