@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- rscadd: Adds the ability to load shuttles as map elements.
