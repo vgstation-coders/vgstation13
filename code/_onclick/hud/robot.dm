@@ -131,8 +131,8 @@
 	using.name = "store"
 	using.screen_loc = ui_borg_store
 
-	mymob.throw_icon = using
-	using.pointer_to_var = &mymob.throw_icon
+	mymob.store_icon = using
+	using.pointer_to_var = &mymob.store_icon
 
 //Photography stuff
 	using = new /obj/abstract/screen
@@ -198,7 +198,7 @@
 
 	mymob.client.reset_screen()
 
-	mymob.client.screen += list( mymob.throw_icon, mymob.zone_sel, mymob.hands, mymob.healths, mymob.pullin, mymob.gun_setting_icon, mymob.camera_icon, mymob.album_icon)
+	mymob.client.screen += list( mymob.store_icon, mymob.zone_sel, mymob.hands, mymob.healths, mymob.pullin, mymob.gun_setting_icon, mymob.camera_icon, mymob.album_icon)
 	mymob.client.screen += src.adding + src.other
 
 	return

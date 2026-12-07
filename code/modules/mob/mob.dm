@@ -145,6 +145,11 @@
 		if(client)
 			client.screen -= throw_icon
 		throw_icon = null
+	if(store_icon)
+		qdel(store_icon)
+		if(client)
+			client.screen -= store_icon
+		store_icon = null
 	if(damageoverlay)
 		qdel(damageoverlay)
 		if(client)
