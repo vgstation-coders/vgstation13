@@ -142,6 +142,8 @@
 			bt_target_finder(/datum/target_source/food, BT_FETCH_SEARCH_RANGE),
 			bt_target_finder(/datum/target_source/pointer, BT_FETCH_SEARCH_RANGE),
 		)),
+		// The old Life() looked once per 2 s tick.
+		AI_ACTION_INTERVAL,
 	)
 
 /mob/living/simple_animal/corgi/regular_hud_updates()

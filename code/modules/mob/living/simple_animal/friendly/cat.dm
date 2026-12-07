@@ -80,7 +80,9 @@
 
 /mob/living/simple_animal/cat/New()
 	..()
-	use_idle_tree(bt_hunting_idle_tree(/mob/living/simple_animal/mouse))
+	// The old Life() splatted an adjacent mouse on every 2 s tick and looked for
+	// one to chase (oview 3) every sixth tick; one finder every 2 s covers both.
+	use_idle_tree(bt_hunting_idle_tree(/mob/living/simple_animal/mouse, AI_ACTION_INTERVAL))
 
 /// The old hunt walked with start_walk_to(movement_target, 0, 3).
 /mob/living/simple_animal/cat/ai_step_delay()

@@ -616,6 +616,37 @@ deciding *and* maintaining state. Keep these rules when touching a migrated mob:
   drained by its own fire only while a slot is free, with a callback) and takes
   the greedy step until the queued path arrives. Async actions (`do_after`) stay
   in the async leaf path.
+- **The idle schedule.** A controller whose main root is a finder parallel
+  (`bt_with_target_finder()`) or the plain idle leaf, with nothing to decide (no
+  target stored, no root RUNNING, no path being walked), is passed again only at
+  the earliest deadline a leaf asked for with `request_wake()` (the finder's
+  next slot, the wander step, idle work) and at the latest after
+  `BT_FIND_TARGET_RATE` (`update_idle_schedule()`, `next_pass_time`; the
+  subsystem skips it until then and hands the next pass the real elapsed time,
+  so every timer, interval and chance keeps its rate). `wake()` puts it back on
+  every pass: blackboard writes (`set_blackboard_key()` /
+  `clear_blackboard_key()`, which `GiveTarget()`, `LoseTarget()`, the deer, the
+  goat and the gourmonger use), `find_target_now()`, hostile damage
+  (`adjustBruteLoss()`), `Retaliate()` (and the allies it hands enemies to),
+  status changes, a rebuilt tree and the hex's mode switch. Grue and gourmonger
+  opt out (`ai_allow_idle_schedule()`); trees with other roots (complex
+  animals, bees, the parrot, SCP-173, the rampage hog, the hamster, the
+  following chicken, the grey and lich wrappers) are never on it.
+- **Validation is paced, attacks are not.** The combat gate, the blocking chase
+  and the walker re-validate the stored target at most once per
+  `AI_SCAN_INTERVAL` (`is_target_still_valid_paced()`; a deleted target fails
+  at once, a target the finder just stored counts as validated). The attack
+  itself validates in full before it lands (`attack_target/do_attack()`).
+- **Per-pass bookkeeping is trimmed.** The finder parallel only resets a
+  secondary that is still RUNNING; a SELF-only observer is not polled while its
+  child is idle (the baseline is taken when the child starts);
+  `is_controller_watched()` is cached per controller for a second; the enemies
+  scan applies the base faction rule before `isValidTarget()`/`CanAttack()`
+  except for the types in `bt_faction_skip_excluded`.
+- **Pets search at the old rate.** `bt_with_target_finder(..., rate)`: the
+  corgi, the mouse and the cat look every 2 s (`AI_ACTION_INTERVAL`), as their
+  old `Life()` did; hostile finders stay at 1 s. The finder's interval also caps
+  the elapsed time a source rolls its chances over (`poll_cap`).
 - **Telemetry is part of the subsystem.** The stat entry reports the pass cost,
   the rolling average and the worst controller of the last pass, so a regression
   is visible in the MC tab instead of only in a benchmark.

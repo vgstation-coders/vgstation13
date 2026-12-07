@@ -195,6 +195,11 @@
 	/// TRUE once the first phase was picked. A plan cancel clears
 	/// secondary_ready_at; the secondaries then run on the next tick, as before.
 	var/secondary_phase_seeded = FALSE
+	/// Children 2+ that returned RUNNING on their last tick (index -> TRUE).
+	/// finish_on_primary only has something to cancel in those: a child that
+	/// finished was reset when it finished, and one that was not ticked holds no
+	/// running state, so the other subtrees are not walked on every pass.
+	var/list/secondary_running = null
 
 /// Phase counter shared by every staggered parallel: consecutive picks land on
 /// consecutive controller passes, so a group of mobs spreads evenly.
@@ -229,6 +234,8 @@ var/bt_parallel_phase_counter = 0
 			// The pass nearest the deadline runs it (AI_PASS_SLACK): against an
 			// exact deadline a 1 s repeat would slip to every 1.25 s.
 			if(ready_at && ready_at > world.time + AI_PASS_SLACK)
+				// An idle controller must still be passed when this slot is due.
+				controller.request_wake(ready_at)
 				continue
 
 		var/child_result = child.tick(controller, seconds_per_tick)
@@ -247,16 +254,32 @@ var/bt_parallel_phase_counter = 0
 				if(!secondary_ready_at)
 					secondary_ready_at = new /list(length(children))
 				secondary_ready_at[i] = world.time + repeat_secondary_delay
+				controller.request_wake(secondary_ready_at[i])
 		else
 			if(child_result == BT_SUCCESS)
 				succeeded++
 			else if(child_result == BT_FAILURE)
 				failed++
+		if(i > 1)
+			if(child_result == BT_RUNNING)
+				if(!secondary_running)
+					secondary_running = list()
+				secondary_running["[i]"] = TRUE
+			else if(secondary_running)
+				secondary_running -= "[i]"
 
 	if(finish_on_primary && primary_result != BT_RUNNING)
-		for(var/i in 2 to length(children))
-			var/datum/bt_node/child = children[i]
-			child.reset_subtree_tick_states()
+		if(repeat_secondary)
+			// Only a secondary still RUNNING holds state to cancel.
+			if(length(secondary_running))
+				for(var/key in secondary_running.Copy())
+					var/datum/bt_node/child = children[text2num(key)]
+					child.reset_subtree_tick_states()
+				secondary_running = null
+		else
+			for(var/i in 2 to length(children))
+				var/datum/bt_node/child = children[i]
+				child.reset_subtree_tick_states()
 		return primary_result
 
 	if((failure_policy == BT_PARALLEL_FAILURE_CHILD_ONE && primary_result == BT_FAILURE) || \
@@ -270,3 +293,4 @@ var/bt_parallel_phase_counter = 0
 /datum/bt_node/composite/parallel/reset_tick_state()
 	. = ..()
 	secondary_ready_at = null
+	secondary_running = null

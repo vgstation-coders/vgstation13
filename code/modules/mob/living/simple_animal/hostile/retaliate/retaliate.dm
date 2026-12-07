@@ -31,6 +31,8 @@
 	for(var/mob/living/simple_animal/hostile/retaliate/H in around)
 		if(!attack_same && !H.attack_same && H.faction == faction)
 			H.enemies |= enemies
+			H.ai_controller?.wake()
+	ai_controller?.wake()
 	return 0
 
 /// Installs the retaliating combat tree on this mob. Subtypes keep their

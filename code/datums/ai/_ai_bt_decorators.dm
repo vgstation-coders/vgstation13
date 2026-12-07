@@ -71,6 +71,10 @@
 	else if(!!check_condition(controller) == invert)
 		return BT_FAILURE
 	else
+		// The condition holds as the child starts: that is the observer's
+		// baseline (polls are skipped while a SELF-only observer's child is idle).
+		if(observer_abort == BT_ABORT_SELF)
+			last_poll_result = TRUE
 		ticking_child = TRUE
 		result = child.tick(controller, seconds_per_tick)
 		ticking_child = FALSE
@@ -101,6 +105,12 @@
 /// Polls the condition when this decorator has an observer_abort and vg has no
 /// signal equivalent. Called by SelectBehaviors before ticking the tree.
 /datum/bt_node/decorator/proc/poll_condition(datum/ai_controller/controller)
+	// A SELF-only observer can only abort its own running child: with the child
+	// idle there is nothing to abort, so skip the evaluation. tick() sets the
+	// baseline again when the child starts.
+	if(observer_abort == BT_ABORT_SELF && !child_active && !ticking_child)
+		last_poll_result = null
+		return
 	if(polling_rate && last_poll_time + polling_rate > world.time)
 		return
 	last_poll_time = world.time
@@ -194,10 +204,15 @@
 	var/atom/target = controller.blackboard[key]
 	if(!target)
 		return FALSE
+	// Fast path: validated less than a second ago (and not deleted since).
+	if(!source_type && target == controller.validated_target && world.time + AI_PASS_SLACK < controller.validated_at + AI_SCAN_INTERVAL && !QDELETED(target))
+		return TRUE
 	if(!source_matches(controller))
 		return FALSE
 	var/datum/bt_node/ai_behavior/acquire_target/validator = controller.get_target_validator(key)
-	if(!QDELETED(target) && (!validator || validator.is_still_valid(controller, target)))
+	// Re-validated at most once per AI_SCAN_INTERVAL (a deleted target at once);
+	// the attack itself validates in full before it lands.
+	if(!QDELETED(target) && (!validator || controller.is_target_still_valid_paced(target, key)))
 		return TRUE
 	if(validator)
 		validator.drop_target(controller, target)

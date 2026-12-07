@@ -358,7 +358,7 @@ var/global/gourmonger_saturation = 0
 		// Oh hey meat. Also lets them eat each other if they're too hungry, but
 		// not specifically seek to.
 		if(ai_controller)
-			ai_controller.blackboard[BB_TARGET] = L
+			ai_controller.set_blackboard_key(BB_TARGET, L)
 		else
 			target = L
 
@@ -376,6 +376,11 @@ var/global/gourmonger_saturation = 0
 
 /mob/living/simple_animal/hostile/gourmonger/use_hostile_tree()
 	return ..(bt_gourmonger_tree())
+
+/// The gourmonger's escape leaf reacts to being stuck in a structure; keep its
+/// measured per-pass behaviour.
+/mob/living/simple_animal/hostile/gourmonger/ai_allow_idle_schedule()
+	return FALSE
 
 /// Gourmongers pick a random target instead of the closest one, so a pack does
 /// not all starve staring at the same pumpkin.

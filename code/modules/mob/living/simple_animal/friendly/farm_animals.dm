@@ -79,7 +79,7 @@
 	LoseTarget()
 	// The tree keeps its own target in the blackboard; drop it too.
 	if(ai_controller)
-		ai_controller.blackboard.Remove(BB_TARGET)
+		ai_controller.clear_blackboard_key(BB_TARGET)
 	src.visible_message("<span class='notice'>[src] calms down.</span>")
 
 /mob/living/simple_animal/hostile/retaliate/goat/Retaliate()

@@ -17,6 +17,8 @@ var/list/ai_controllers_pending = list()
 /// How often fire() re-sorts the z buckets (sync_z_buckets() walks and copies
 /// every bucket, too much for every 0.25 s pass).
 #define AI_BUCKET_SYNC_INTERVAL (1 SECONDS)
+/// How long is_controller_watched() keeps its answer for one controller.
+#define AI_WATCH_CACHE_TIME (1 SECONDS)
 
 /datum/subsystem/ai_controllers
 	name = "AI Controllers"
@@ -76,7 +78,17 @@ var/list/ai_controllers_pending = list()
 /// Pawns floating in space only need to think while a client can see them.
 /// Station and away-mission areas always tick, and the z gate in fire() already
 /// skips bare z levels, so this only trims the empty parts of a watched z.
+/// The answer is cached on the controller for AI_WATCH_CACHE_TIME: only a pawn in
+/// the base space area needs the client loop, and a client a few tiles nearer
+/// or farther does not need to be noticed within the same second.
 /datum/subsystem/ai_controllers/proc/is_controller_watched(datum/ai_controller/controller)
+	if(world.time < controller.watched_until)
+		return controller.watched
+	controller.watched = compute_controller_watched(controller)
+	controller.watched_until = world.time + AI_WATCH_CACHE_TIME
+	return controller.watched
+
+/datum/subsystem/ai_controllers/proc/compute_controller_watched(datum/ai_controller/controller)
 	var/mob/living/pawn = controller.pawn
 	if(!pawn || QDELETED(pawn))
 		return TRUE
@@ -195,6 +207,10 @@ var/list/ai_controllers_pending = list()
 
 		if(!controller || controller.gcDestroyed || controller.ai_status == AI_STATUS_OFF)
 			continue
+		// The idle schedule: nothing to decide before next_pass_time. The skipped
+		// time is handed to the next pass through last_bt_tick below.
+		if(controller.next_pass_time && world.time + AI_PASS_SLACK < controller.next_pass_time)
+			continue
 		if(!is_controller_watched(controller))
 			continue
 		// Legacy Life() returned immediately while time was stopped; the tree must
@@ -221,3 +237,4 @@ var/list/ai_controllers_pending = list()
 			return
 
 #undef AI_BUCKET_SYNC_INTERVAL
+#undef AI_WATCH_CACHE_TIME

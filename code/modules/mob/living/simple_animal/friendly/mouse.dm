@@ -94,6 +94,8 @@
 			bt_target_finder(/datum/target_source/food, BT_FETCH_SEARCH_RANGE),
 			bt_target_finder(/datum/target_source/wires, BT_FETCH_SEARCH_RANGE),
 		), preempt = TRUE),
+		// The old Life() looked once per 2 s tick.
+		AI_ACTION_INTERVAL,
 	)
 
 /mob/living/simple_animal/mouse/can_be_infected()

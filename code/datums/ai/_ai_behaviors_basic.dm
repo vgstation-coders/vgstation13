@@ -56,14 +56,18 @@
 
 /// Wraps a tree's branches (tried in order, as a selector) in tgstation's finder
 /// parallel: the branches are the primary child and tick every pass; `finder` is
-/// the secondary, re-run once per BT_FIND_TARGET_RATE at a staggered phase.
-/proc/bt_with_target_finder(list/primary_children, list/finder)
+/// the secondary, re-run once per `rate` (BT_FIND_TARGET_RATE for hostiles; pets
+/// pass their old Life() search rate) at a staggered phase.
+/proc/bt_with_target_finder(list/primary_children, list/finder, rate = BT_FIND_TARGET_RATE)
+	// The sources roll their per-search chances over the time since the last
+	// search, which is at most one finder interval.
+	bt_set_finder_interval(finder, rate)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/parallel,
 		failure_policy = BT_PARALLEL_FAILURE_CHILD_ONE,
 		success_policy = BT_PARALLEL_SUCCESS_CHILD_ONE,
 		repeat_secondary = TRUE,
-		repeat_secondary_delay = BT_FIND_TARGET_RATE,
+		repeat_secondary_delay = rate,
 		stagger_secondary = TRUE,
 		finish_on_primary = TRUE,
 		BT_DESC_CHILDREN = list(
@@ -74,6 +78,16 @@
 			finder,
 		),
 	)
+
+/// Writes the finder interval into every acquire_target descriptor under `desc`.
+/proc/bt_set_finder_interval(list/desc, rate)
+	if(!islist(desc))
+		return
+	if(ispath(desc[BT_DESC_TYPE], /datum/bt_node/ai_behavior/acquire_target))
+		desc["search_interval"] = rate
+	var/list/children = desc[BT_DESC_CHILDREN]
+	for(var/list/child in children)
+		bt_set_finder_interval(child, rate)
 
 /// Runs `child` only while a valid target is stored (see
 /// /datum/bt_node/decorator/bb_key_exists/valid_target). `source_type` limits it
@@ -208,13 +222,14 @@
 	)
 
 /// Hunts a specific prey type with the hunt leaf; otherwise wanders/rests.
-/proc/bt_hunting_idle_tree(prey_type)
+/proc/bt_hunting_idle_tree(prey_type, rate = BT_FIND_TARGET_RATE)
 	return bt_with_target_finder(
 		list(
 			bt_target_gate(list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/hunt_target)),
 			bt_idle_tree(),
 		),
 		bt_target_finder(/datum/target_source/prey, BT_HUNT_SEARCH_RANGE, list("prey_type" = prey_type)),
+		rate,
 	)
 
 /// Hostile tree with an idle-work branch: fight first, then run the pawn's
@@ -317,6 +332,9 @@
 	var/list/target_source_config = null
 	/// Lazily built instance of target_source_type.
 	var/datum/target_source/target_source = null
+	/// How often this finder runs (deciseconds), set by bt_with_target_finder().
+	/// Caps the elapsed time a source rolls its chances over (poll_elapsed()).
+	var/search_interval = BT_FIND_TARGET_RATE
 	/// Position in a bt_target_finders() slot (1 = tried first); 0 outside one.
 	var/finder_rank = 0
 	/// Set by bt_target_finders(preempt = TRUE): while a later finder of the slot
@@ -334,6 +352,7 @@
 		QDEL_NULL(target_source)
 		if(ispath(target_source_type, /datum/target_source))
 			target_source = new target_source_type
+			target_source.poll_cap = search_interval
 			if(target_source_config)
 				target_source.configure(target_source_config)
 	return target_source
@@ -378,6 +397,7 @@
 	var/mob/living/pawn = controller.pawn
 	controller.blackboard.Remove(target_key)
 	controller.target_acquirer = null
+	controller.validated_target = null
 	if(!pawn || QDELETED(pawn))
 		return
 	pawn.ai_target_lost(existing)
@@ -461,6 +481,9 @@
 /datum/bt_node/ai_behavior/acquire_target/proc/store_target(datum/ai_controller/controller, mob/living/pawn, atom/picked)
 	controller.blackboard[target_key] = picked
 	controller.target_acquirer = src
+	// The source has just checked it (CanAttack() and friends): validated.
+	controller.validated_target = picked
+	controller.validated_at = world.time
 	pawn.ai_target_acquired(picked)
 	// Fidelity: legacy GiveTarget() called Aggro(), which resets vision range and
 	// drives mob overrides (spider icon swap, russian taunt). Only on a new target.
@@ -524,7 +547,7 @@
 	// again, so the target is revalidated with the finder's own rules (legacy
 	// MoveToTarget(): CanAttack() every tick, LostTarget() once the target left
 	// view or range; a target hiding in a smashable container still counts).
-	if(!controller.is_target_still_valid(target, target_key))
+	if(!controller.is_target_still_valid_paced(target, target_key))
 		var/datum/bt_node/ai_behavior/acquire_target/validator = controller.get_target_validator(target_key)
 		if(validator)
 			validator.drop_target(controller, target)
@@ -609,10 +632,10 @@
 	var/attack_cooldown = 2 SECONDS
 
 /datum/bt_node/ai_behavior/attack_target/setup(datum/ai_controller/controller)
+	// Only the cheap part: perform() runs the adjacency test on the same pass,
+	// once.
 	var/atom/target = controller.blackboard[target_key]
-	if(!target || QDELETED(target) || !controller.pawn)
-		return FALSE
-	return can_attack(controller, target)
+	return target && !QDELETED(target) && controller.pawn
 
 /// Returns TRUE when the blackboard target is still adjacent and attackable.
 /datum/bt_node/ai_behavior/attack_target/proc/can_attack(datum/ai_controller/controller, atom/target)
@@ -624,8 +647,8 @@
 	// edge or a wall corner blocks the attack even when get_dist() is 1. The
 	// target is the receiver so a target inside a container is unreachable, as
 	// with the legacy call (`atom/movable/Adjacent()` returns 0 when its own loc
-	// is not a turf).
-	if(!isturf(pawn.loc))
+	// is not a turf). Farther than one tile is never adjacent: skip the test.
+	if(!isturf(pawn.loc) || get_dist(pawn, target) > 1)
 		return FALSE
 	return target.Adjacent(pawn)
 
@@ -636,6 +659,17 @@
 	// deadline every attack would slip to the pass after it.
 	if(world.time + AI_PASS_SLACK < controller.blackboard[BB_NEXT_ATTACK_TIME])
 		return AI_BEHAVIOR_SUCCEEDED
+	// The combat gate re-validates the stored target only once a second; the
+	// blow itself must never land on something the legacy CanAttack()/
+	// isValidTarget() would refuse, so check in full here, once per attack
+	// (unless that full check already ran on this very tick).
+	if((target != controller.validated_target || controller.validated_at != world.time) && !controller.is_target_still_valid(target, target_key))
+		var/datum/bt_node/ai_behavior/acquire_target/validator = controller.get_target_validator(target_key)
+		if(validator)
+			validator.drop_target(controller, target)
+		else
+			controller.clear_blackboard_key(target_key)
+		return AI_BEHAVIOR_FAILED
 	controller.blackboard[BB_NEXT_ATTACK_TIME] = world.time + attack_cooldown
 	// Bridge to the legacy combat hook so mob overrides keep working: the queen
 	// roach lays eggs, the flying skull plays its bite animation, and so on.
@@ -1065,6 +1099,15 @@
 	/// world.time this leaf last ran.
 	var/last_pass = 0
 
+/// A fighting pawn reaches this root on every pass its tree is not RUNNING; the
+/// answer is always "no step" then, so skip the leaf bookkeeping. last_pass is
+/// still stamped, exactly as perform() does before it refuses.
+/datum/bt_node/ai_behavior/wander/tick(datum/ai_controller/controller, seconds_per_tick)
+	if(controller.blackboard[BB_TARGET])
+		last_pass = world.time
+		return BT_FAILURE
+	return ..()
+
 /datum/bt_node/ai_behavior/wander/perform(seconds_per_tick, datum/ai_controller/controller)
 	// A pass on which the main tree is RUNNING never reaches this root (idle
 	// work such as web spinning or evolving runs in the background and holds
@@ -1074,14 +1117,24 @@
 	if(last_pass)
 		elapsed = max(elapsed, (world.time - last_pass) / 10)
 	last_pass = world.time
+	// Cheapest refusals first; none of them banks time, so the order does not
+	// change the cadence.
+	if(controller.blackboard[BB_TARGET])
+		return AI_BEHAVIOR_FAILED
 	var/mob/living/simple_animal/animal = controller.pawn
 	if(!istype(animal) || QDELETED(animal) || animal.stat != CONSCIOUS || animal.locked_to)
 		return AI_BEHAVIOR_FAILED
-	if(controller.blackboard[BB_TARGET] || !animal.can_wander())
+	if(!animal.can_wander())
 		return AI_BEHAVIOR_FAILED
-	if(!animal.ai_wander_interval)
-		animal.ai_wander_interval = new
-	if(!animal.ai_wander_interval.due(elapsed, interval || animal.turns_per_move * 2 SECONDS))
+	var/datum/ai_interval/wander_interval = animal.ai_wander_interval
+	if(!wander_interval)
+		wander_interval = new
+		animal.ai_wander_interval = wander_interval
+	var/step_interval = interval || animal.turns_per_move * 2 SECONDS
+	if(!wander_interval.due(elapsed, step_interval))
+		// On the idle schedule, be passed on the first pass at or after the step
+		// is due (the pass condition already allows AI_PASS_SLACK early).
+		controller.request_wake(world.time + step_interval - wander_interval.banked + AI_PASS_SLACK)
 		return AI_BEHAVIOR_FAILED
 	if(animal.stop_automated_movement_when_pulled && animal.pulledby) //Some animals don't move when pulled
 		return AI_BEHAVIOR_FAILED
@@ -1193,7 +1246,11 @@
 	var/mob/living/pawn = controller.pawn
 	if(!pawn || QDELETED(pawn))
 		return FALSE
-	return world.time + AI_PASS_SLACK >= next_work_time
+	if(world.time + AI_PASS_SLACK >= next_work_time)
+		return TRUE
+	// On the idle schedule, be passed when the work is due again.
+	controller.request_wake(next_work_time)
+	return FALSE
 
 /datum/bt_node/ai_behavior/idle_work/perform(seconds_per_tick, datum/ai_controller/controller)
 	next_work_time = world.time + cooldown

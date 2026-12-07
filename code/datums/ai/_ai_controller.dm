@@ -48,6 +48,27 @@
 	/// when the target was seeded from outside the tree (then
 	/// default_acquire_node answers).
 	var/datum/bt_node/ai_behavior/acquire_target/target_acquirer = null
+	/// TRUE when the tree may be passed on the idle schedule (see
+	/// update_idle_schedule()): set by finalize_tree() for trees whose main root
+	/// is a finder parallel (bt_with_target_finder()) or the plain idle leaf.
+	var/idle_schedule = FALSE
+	/// world.time before which SSai_controllers skips this controller. 0 = pass
+	/// it on the next pass. Set at the end of an idle pass; wake() clears it.
+	var/next_pass_time = 0
+	/// is_controller_watched() cache: the answer and until when it holds.
+	var/watched = TRUE
+	var/watched_until = 0
+	/// Earliest deadline a leaf asked for during the current pass (request_wake()).
+	var/next_wake = INFINITY
+	/// Set during a pass when a root returned RUNNING.
+	var/pass_was_running = FALSE
+	/// Number of passes that reached the tree (telemetry; the tests count it).
+	var/passes_run = 0
+	/// The target the stored-target validation last passed for, and when. The
+	/// combat gate and the chase leaf re-validate at most once per
+	/// AI_SCAN_INTERVAL (the old game validated once per 2 s Life() tick).
+	var/atom/validated_target = null
+	var/validated_at = 0
 
 /datum/ai_controller/New(mob/living/new_pawn)
 	change_ai_movement_type(/datum/ai_movement/basic)
@@ -140,6 +161,7 @@
 /datum/ai_controller/proc/set_ai_status(new_status)
 	if(ai_status == new_status)
 		return FALSE
+	wake()
 
 	var/datum/subsystem/ai_controllers/old_subsystem = get_subsystem_for_status(ai_status)
 	if(old_subsystem)
@@ -210,6 +232,9 @@
 		if(isnull(found_acquire) && istype(node, /datum/bt_node/ai_behavior/acquire_target))
 			found_acquire = node
 	default_acquire_node = found_acquire
+	var/datum/bt_node/main_root = behavior_nodes[1]
+	idle_schedule = pawn?.ai_allow_idle_schedule() && (istype(main_root, /datum/bt_node/ai_behavior/idle) || (istype(main_root, /datum/bt_node/composite/parallel) && main_root:stagger_secondary))
+	wake()
 	var/counter = 1
 	for(var/datum/bt_node/root in behavior_nodes)
 		counter = root.assign_execution_indices(counter)
@@ -238,8 +263,13 @@
 				ai_movement.stop_moving_towards(src)
 			return
 	cancelled_during_tick = FALSE
+	passes_run++
+	next_pass_time = 0
+	next_wake = INFINITY
+	pass_was_running = FALSE
 	if(polling_observers)
-		for(var/datum/bt_node/decorator/observer in polling_observers.Copy())
+		// Polling never adds or removes observers, so no copy of the list.
+		for(var/datum/bt_node/decorator/observer in polling_observers)
 			observer.poll_condition(src)
 	// An observer abort already cancelled the plan; do not run a half tick.
 	if(cancelled_during_tick)
@@ -249,7 +279,36 @@
 		return
 	for(var/datum/bt_node/node in behavior_nodes)
 		if(node.tick(src, seconds_per_tick) == BT_RUNNING)
+			pass_was_running = TRUE
 			break
+	update_idle_schedule()
+
+/// The idle schedule. A controller with nothing to decide between its target
+/// search and its next timed action (no target, nothing RUNNING, no path being
+/// walked) is not passed again until the earliest deadline a leaf asked for
+/// (request_wake(): the finder's next slot, the wander step, idle work), and at
+/// the latest after BT_FIND_TARGET_RATE. The subsystem hands the next pass the
+/// real time since this one, so every timer, interval and chance keeps its
+/// rate. Anything outside the tree that changes what the controller should do
+/// calls wake().
+/datum/ai_controller/proc/update_idle_schedule()
+	if(!idle_schedule || pass_was_running || cancelled_during_tick || blackboard[BB_TARGET])
+		return
+	if(ai_movement && (ai_movement.has_path(src) || (src in ai_movement_active)))
+		return
+	next_pass_time = min(next_wake, world.time + BT_FIND_TARGET_RATE)
+
+/// Lets a leaf ask for a pass by `time` (world.time) while the controller is on
+/// the idle schedule.
+/datum/ai_controller/proc/request_wake(time)
+	if(time < next_wake)
+		next_wake = time
+
+/// Puts the controller back on every pass, from the next one on: something
+/// outside the tree changed what it should do (a target handed over, damage, a
+/// mode switch, a status change).
+/datum/ai_controller/proc/wake()
+	next_pass_time = 0
 
 /// Cancels the current plan and resets every running leaf in the tree.
 /datum/ai_controller/proc/cancel_current_plan()
@@ -381,6 +440,7 @@
 /// an answer immediately; it does not wait for the finder's once-a-second slot
 /// and does not move that slot.
 /datum/ai_controller/proc/find_target_now()
+	wake()
 	if(!default_acquire_node)
 		return blackboard[BB_TARGET]
 	default_acquire_node.acquire(src, TRUE)
@@ -406,6 +466,22 @@
 		return null
 	return validator
 
+/// is_target_still_valid() for the per-pass callers (the combat gate, the chase
+/// leaf, the walker): a target that passed is not checked again for
+/// AI_SCAN_INTERVAL, as the old game validated once per 2 s Life() tick. A
+/// deleted target always fails at once. The attack itself validates in full.
+/datum/ai_controller/proc/is_target_still_valid_paced(atom/existing, key = BB_TARGET)
+	if(!existing || QDELETED(existing))
+		return FALSE
+	if(existing == validated_target && world.time + AI_PASS_SLACK < validated_at + AI_SCAN_INTERVAL)
+		return TRUE
+	if(!is_target_still_valid(existing, key))
+		validated_target = null
+		return FALSE
+	validated_target = existing
+	validated_at = world.time
+	return TRUE
+
 /// TRUE while the stored target is still worth chasing, by the rules of the
 /// finder responsible for it (range, container exception, CanAttack()). The
 /// combat gate runs it whenever the tree reaches it and chase leaves every plan
@@ -426,7 +502,7 @@
 	var/atom/tracked = blackboard[BB_TARGET]
 	if(!tracked || (goal != tracked && goal != tracked.loc))
 		return TRUE
-	return is_target_still_valid(tracked, BB_TARGET)
+	return is_target_still_valid_paced(tracked, BB_TARGET)
 
 /// Returns TRUE if we have a blackboard key and it is not qdeleting.
 /datum/ai_controller/proc/blackboard_key_exists(key)
@@ -439,9 +515,11 @@
 
 /datum/ai_controller/proc/set_blackboard_key(key, value)
 	blackboard[key] = value
+	wake()
 
 /datum/ai_controller/proc/clear_blackboard_key(key)
 	blackboard.Remove(key)
+	wake()
 
 // Attached controllers. Defined here so the AI port does not need to edit living.dm.
 /mob/living
@@ -499,6 +577,11 @@
 /// Complex animals walked with walk_to(src, target, 0, movespeed).
 /mob/living/simple_animal/complex/ai_step_delay()
 	return movespeed > 0 ? movespeed : ..()
+
+/// FALSE for mobs whose tree must be passed every 0.25 s even while idle (see
+/// /datum/ai_controller/proc/update_idle_schedule()).
+/mob/living/proc/ai_allow_idle_schedule()
+	return TRUE
 
 /// Returns the mob this pawn follows (pets and chickens with a master).
 /mob/living/proc/ai_get_follow_target()

@@ -10,12 +10,14 @@
 /datum/target_source
 	/// world.time of the last poll_elapsed() call.
 	var/last_poll_time = 0
+	/// Longest elapsed time poll_elapsed() reports: the finder's interval.
+	var/poll_cap = AI_SCAN_INTERVAL
 
 /// Seconds since the previous call, for chances that a source rolls while it
 /// searches. The tree's finder searches once per BT_FIND_TARGET_RATE and only
 /// while it has no target, so a poll stands for at most one search interval.
 /datum/target_source/proc/poll_elapsed()
-	. = last_poll_time ? min(world.time - last_poll_time, AI_SCAN_INTERVAL) : AI_SCAN_INTERVAL
+	. = last_poll_time ? min(world.time - last_poll_time, poll_cap) : poll_cap
 	last_poll_time = world.time
 	. /= 10
 
@@ -72,6 +74,42 @@
 /// Living mobs the pawn is able to attack. Picks through the same fuzzy rules
 /// the legacy hostile AI used so target priority is unchanged.
 /datum/target_source/enemies
+	/// Apply the base faction rule before isValidTarget()/CanAttack() in
+	/// scan_candidates(). Off only to compare in the unit tests.
+	var/faction_skip = TRUE
+
+/// Hostile types whose CanAttack()/isValidTarget() may accept a living mob the
+/// base hostile faction rule rejects (they answer without calling ..(): lizard,
+/// glow orb, magmaw, syphoner, mantini, the gourmonger's own copy, the wolf's
+/// alpha rules, the necro zombie's food check) or have side effects a skipped
+/// call would lose (the supermatter humanoid irradiates every candidate, the
+/// wolf whimpers at campfires, the roboduck trims its enemies list). Every other
+/// override only adds refusals before or after ..(), so the skip changes
+/// nothing for them.
+var/list/bt_faction_skip_excluded = list(
+	/mob/living/simple_animal/hostile/lizard,
+	/mob/living/simple_animal/hostile/glow_orb,
+	/mob/living/simple_animal/hostile/asteroid/magmaw,
+	/mob/living/simple_animal/hostile/syphoner,
+	/mob/living/simple_animal/hostile/mantini,
+	/mob/living/simple_animal/hostile/gourmonger,
+	/mob/living/simple_animal/hostile/wolf,
+	/mob/living/simple_animal/hostile/necro/zombie,
+	/mob/living/simple_animal/hostile/humanoid/supermatter,
+	/mob/living/simple_animal/hostile/roboduck,
+)
+/// type -> TRUE/FALSE cache for faction_skip_allowed().
+var/list/bt_faction_skip_by_type = list()
+
+/datum/target_source/enemies/proc/faction_skip_allowed(mob/living/simple_animal/hostile/pawn)
+	. = bt_faction_skip_by_type[pawn.type]
+	if(isnull(.))
+		. = TRUE
+		for(var/excluded in bt_faction_skip_excluded)
+			if(istype(pawn, excluded))
+				. = FALSE
+				break
+		bt_faction_skip_by_type[pawn.type] = .
 
 /datum/target_source/enemies/pick_target(datum/ai_controller/controller, mob/living/pawn, list/candidates)
 	var/mob/living/simple_animal/hostile/hostile_pawn = istype(pawn, /mob/living/simple_animal/hostile) ? pawn : null
@@ -92,6 +130,17 @@
 /datum/target_source/enemies/proc/scan_candidates(datum/ai_controller/controller, mob/living/pawn, search_range)
 	var/list/candidates = list()
 	var/mob/living/simple_animal/hostile/hostile_pawn = istype(pawn, /mob/living/simple_animal/hostile) ? pawn : null
+	// The base hostile CanAttack() faction rule, applied before the per-mob
+	// filters so a crowd of carp does not run isValidTarget()/CanAttack() on
+	// each other. Only where it gives the same answer (see faction_skip_allowed()).
+	var/skip_faction = faction_skip && hostile_pawn && hostile_pawn.search_objects < 2 && faction_skip_allowed(hostile_pawn)
+	var/my_faction
+	var/attack_same
+	var/attack_faction
+	if(skip_faction)
+		my_faction = hostile_pawn.faction
+		attack_same = hostile_pawn.attack_same
+		attack_faction = hostile_pawn.attack_faction
 	// Legacy ListTargets() scanned ohearers() while the mob was not searching for
 	// objects: hostiles noticed targets through walls. Object searchers used
 	// oview() so they did not chase loot through the hull.
@@ -108,6 +157,10 @@
 			continue
 		if(isliving(candidate))
 			var/mob/living/living_candidate = candidate
+			if(skip_faction)
+				var/their_faction = living_candidate.faction
+				if((their_faction == my_faction && !attack_same) || (their_faction != my_faction && attack_same == 2) || (attack_faction && their_faction != attack_faction))
+					continue
 			// CanAttack() is vg's "would I attack this" contract: hostile mobs
 			// override it with faction and stat_attack rules (embalmers and nurse
 			// spiders target dead bodies), while the base simple_animal version
@@ -245,11 +298,13 @@
 	var/list/candidates = list()
 	if(!pawn || !pawn.ai_wants_food())
 		return candidates
-	for(var/obj/item/weapon/reagent_containers/food/snacks/snack in view(search_range, pawn))
+	// One view() for both loops: the same list the two calls returned.
+	var/list/seen = view(search_range, pawn)
+	for(var/obj/item/weapon/reagent_containers/food/snacks/snack in seen)
 		if(isturf(snack.loc))
 			candidates += snack
 	if(include_held)
-		for(var/mob/living/carbon/holder in view(search_range, pawn))
+		for(var/mob/living/carbon/holder in seen)
 			for(var/obj/item/held in holder.held_items)
 				if(istype(held, /obj/item/weapon/reagent_containers/food/snacks))
 					candidates += held

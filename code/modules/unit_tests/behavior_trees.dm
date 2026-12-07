@@ -1268,11 +1268,19 @@ var/unit_test_bt_pass_index = 0
 		unit_test_bt_next_pass(animal.ai_action_interval)
 		unit_test_bt_next_pass(animal.ai_wander_interval)
 	controller.SelectBehaviors(ds / 10)
+	unit_test_bt_shift_deadlines(controller, ds)
+
+/// Moves every world.time deadline of the controller and its tree back by `ds`
+/// (a simulated pass of `ds` deciseconds).
+/proc/unit_test_bt_shift_deadlines(datum/ai_controller/controller, ds = SS_WAIT_AI_CONTROLLERS)
 	if(QDELETED(controller) || !controller.blackboard)
 		return
 	if(!isnull(controller.blackboard[BB_NEXT_ATTACK_TIME]))
 		controller.blackboard[BB_NEXT_ATTACK_TIME] -= ds
 	controller.next_pacified_check -= ds
+	controller.validated_at -= ds
+	if(controller.next_pass_time)
+		controller.next_pass_time -= ds
 	var/list/to_visit = controller.behavior_nodes ? controller.behavior_nodes.Copy() : list()
 	var/index = 1
 	while(index <= length(to_visit))
@@ -1326,7 +1334,7 @@ var/unit_test_bt_pass_index = 0
 			var/datum/bt_node/child = children[i]
 			to_visit += child
 			if(P && i > 1)
-				on_side[child] = P.repeat_secondary && P.stagger_secondary && P.repeat_secondary_delay == BT_FIND_TARGET_RATE
+				on_side[child] = P.repeat_secondary && P.stagger_secondary && P.repeat_secondary_delay >= BT_FIND_TARGET_RATE
 			else
 				on_side[child] = side
 	return found
@@ -2230,6 +2238,8 @@ var/unit_test_bt_pass_index = 0
 			failure = "the chase did not start; the test does not exercise a mid-chase target"
 		else
 			prey.stat = DEAD
+			// The stored target is re-checked once a second: let that second pass.
+			controller.validated_at -= AI_SCAN_INTERVAL
 			controller.SelectBehaviors(1)
 			if(controller.blackboard[BB_TARGET] == prey)
 				failure = "the chase kept a dead target that CanAttack() rejects (stat_attack 0)"
@@ -2263,6 +2273,7 @@ var/unit_test_bt_pass_index = 0
 			failure = "the chase did not start; the test does not exercise a mid-chase target"
 		else
 			prey.forceMove(line[length(line)])
+			controller.validated_at -= AI_SCAN_INTERVAL
 			controller.SelectBehaviors(1)
 			if(controller.blackboard[BB_TARGET] == prey)
 				failure = "the chase kept a target that left the vision range"
@@ -2362,6 +2373,7 @@ var/unit_test_bt_pass_index = 0
 				failure = "the greedy refill kept stepping while the controller was OFF"
 			controller.ai_status = AI_STATUS_ON
 			prey.stat = DEAD
+			controller.validated_at -= AI_SCAN_INTERVAL
 			if(!failure && movement.refill_greedy_path(controller))
 				failure = "the greedy refill kept stepping towards a dead target"
 	if(movement)
@@ -3088,6 +3100,301 @@ var/unit_test_bt_pass_index = 0
 	qdel(B)
 	if(failure)
 		fail(failure)
+
+
+/// Simulated clock for unit_test_bt_ss_pass(), in deciseconds.
+var/unit_test_bt_sim_now = 0
+/// controller -> unit_test_bt_sim_now of its last pass.
+var/list/unit_test_bt_sim_last = list()
+
+/// One simulated SSai_controllers pass for `controller`, through the
+/// subsystem's own loop (tick_ai_controllers(): the idle schedule's skip and the
+/// real elapsed time since the controller's last pass). Returns TRUE when the
+/// controller was passed.
+/proc/unit_test_bt_ss_pass(datum/ai_controller/controller)
+	unit_test_bt_pass_index++
+	unit_test_bt_sim_now += SS_WAIT_AI_CONTROLLERS
+	var/last = unit_test_bt_sim_last[controller]
+	if(isnull(last))
+		last = unit_test_bt_sim_now - SS_WAIT_AI_CONTROLLERS
+	controller.last_bt_tick = world.time - (unit_test_bt_sim_now - last)
+	controller.watched = TRUE
+	controller.watched_until = world.time + 100000
+	if(istype(controller.pawn, /mob/living/simple_animal))
+		var/mob/living/simple_animal/animal = controller.pawn
+		unit_test_bt_next_pass(animal.ai_action_interval)
+		unit_test_bt_next_pass(animal.ai_wander_interval)
+	var/before = controller.passes_run
+	SSai_controllers.tick_ai_controllers(list(controller), SS_WAIT_AI_CONTROLLERS / 10)
+	. = controller.passes_run != before
+	if(.)
+		unit_test_bt_sim_last[controller] = unit_test_bt_sim_now
+	unit_test_bt_shift_deadlines(controller, SS_WAIT_AI_CONTROLLERS)
+
+/// An idle hostile controller is passed about once a second by the subsystem's
+/// own loop (its finder's slot), and on the very next pass after anything hands
+/// it something to do: damage, a target, a status change, find_target_now(),
+/// a blackboard write, a retaliation.
+/datum/unit_test/behavior_tree_idle_schedule/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	B.wander = 0
+	var/datum/ai_controller/controller = B.ai_controller
+	var/datum/bt_node/ai_behavior/acquire_target/node = controller?.default_acquire_node
+	var/failure = null
+	if(!node || !controller.idle_schedule)
+		failure = "the bear has no finder or is not on the idle schedule"
+	else
+		node.target_source_type = /datum/target_source/enemies/unit_test_counter
+		var/datum/target_source/enemies/unit_test_counter/source = node.get_target_source()
+		var/passes = 0
+		for(var/i in 1 to 40)
+			if(unit_test_bt_ss_pass(controller))
+				passes++
+		if(passes < 9 || passes > 12)
+			failure = "an idle controller was passed [passes] times in 10 s, expected about 10"
+		else if(source.scans != 10)
+			failure = "an idle controller searched [source.scans] times in 10 s, expected 10"
+		else
+			var/list/wakes = list(
+				"damage" = "damage",
+				"GiveTarget()" = "give",
+				"find_target_now()" = "find",
+				"a blackboard write" = "bb",
+				"a status change" = "status",
+			)
+			var/mob/living/carbon/monkey/M = new(pair[2])
+			for(var/what in wakes)
+				// Back on the idle schedule first.
+				if(controller.blackboard[BB_TARGET])
+					B.LoseTarget()
+				for(var/i in 1 to 8)
+					unit_test_bt_ss_pass(controller)
+				if(!controller.next_pass_time)
+					failure = "the controller did not go back on the idle schedule before testing [what]"
+					break
+				switch(wakes[what])
+					if("damage")
+						B.adjustBruteLoss(1)
+					if("give")
+						B.GiveTarget(M)
+					if("find")
+						controller.find_target_now()
+					if("bb")
+						controller.set_blackboard_key("unit_test_key", TRUE)
+					if("status")
+						controller.set_ai_status(AI_STATUS_OFF)
+						controller.set_ai_status(AI_STATUS_ON)
+				if(!unit_test_bt_ss_pass(controller))
+					failure = "an idle controller was not passed on the next pass after [what]"
+					break
+			qdel(M)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// A retaliator that is hit (Retaliate()) is woken, and so are the allies it
+/// hands its enemies to.
+/datum/unit_test/behavior_tree_idle_schedule_retaliate/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/retaliate/clown/C = new(pair[1])
+	C.wander = 0
+	var/datum/ai_controller/controller = C.ai_controller
+	var/failure = null
+	if(!controller)
+		failure = "the clown has no AI controller"
+	else
+		for(var/i in 1 to 8)
+			unit_test_bt_ss_pass(controller)
+		if(!controller.next_pass_time)
+			failure = "the idle clown is not on the idle schedule"
+		else
+			C.Retaliate()
+			if(!unit_test_bt_ss_pass(controller))
+				failure = "a retaliator was not passed on the next pass after Retaliate()"
+	qdel(C)
+	if(failure)
+		fail(failure)
+
+/// Counts wander steps instead of taking them.
+/mob/living/simple_animal/cow/unit_test_wander
+	var/steps = 0
+
+/mob/living/simple_animal/cow/unit_test_wander/take_wander_step()
+	steps++
+
+/// On the idle schedule the wander leaf keeps its rate: one step per
+/// turns_per_move x 2 s, banked over the real time between passes.
+/datum/unit_test/behavior_tree_idle_schedule_wander/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	for(var/turns in list(5, 1))
+		var/mob/living/simple_animal/cow/unit_test_wander/W = new(pair[1])
+		W.turns_per_move = turns
+		W.stop_automated_movement = FALSE
+		W.wander = TRUE
+		var/datum/ai_controller/controller = W.ai_controller
+		if(!controller || !controller.idle_schedule)
+			qdel(W)
+			return fail("the cow has no controller on the idle schedule")
+		var/passes = 0
+		// 120 s.
+		for(var/i in 1 to 480)
+			if(unit_test_bt_ss_pass(controller))
+				passes++
+		var/expected = 120 / (turns * 2)
+		var/steps = W.steps
+		qdel(W)
+		if(steps < expected - 1 || steps > expected)
+			return fail("turns_per_move [turns]: [steps] wander steps in 120 s on the idle schedule, expected [expected - 1]-[expected]")
+		if(passes > 130)
+			return fail("turns_per_move [turns]: an idle wanderer was passed [passes] times in 120 s, expected about 120")
+
+/// A stored target that stops being valid is dropped within 1 s, and the attack
+/// that falls due in that second does not land on it.
+/datum/unit_test/behavior_tree_invalid_target_never_attacked/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	B.wander = 0
+	B.stat_attack = 0
+	var/mob/living/carbon/monkey/M = new(pair[2])
+	M.anchored = TRUE
+	M.maxHealth = 100000
+	M.health = 100000
+	var/datum/ai_controller/controller = B.ai_controller
+	var/failure = null
+	if(!controller)
+		failure = "the bear has no AI controller"
+	else
+		controller.find_target_now()
+		var/attacked = FALSE
+		for(var/i in 1 to 4)
+			unit_test_bt_pass(controller)
+			if(!isnull(controller.blackboard[BB_NEXT_ATTACK_TIME]))
+				attacked = TRUE
+				break
+		if(!attacked)
+			failure = "the bear never attacked the adjacent monkey; the test setup is wrong"
+		else
+			// Just before the next attack falls due: well inside the gate's
+			// one-second validation window.
+			for(var/i in 1 to 7)
+				unit_test_bt_pass(controller)
+			M.stat = DEAD
+			var/next_attack = controller.blackboard[BB_NEXT_ATTACK_TIME]
+			for(var/i in 1 to 4)
+				unit_test_bt_pass(controller)
+				next_attack -= SS_WAIT_AI_CONTROLLERS
+				if(controller.blackboard[BB_NEXT_ATTACK_TIME] > next_attack + 0.01)
+					failure = "the bear attacked a target CanAttack() refuses (dead, stat_attack 0)"
+					break
+			if(!failure && controller.blackboard[BB_TARGET] == M)
+				failure = "a target that stopped being valid was still stored 1 s later"
+	qdel(M)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// The faction skip in scan_candidates() returns exactly the candidates of the
+/// unskipped scan.
+/datum/unit_test/behavior_tree_faction_skip_equivalent/start()
+	var/turf/center = null
+	for(var/turf/T in block(locate(4, 4, 1), locate(world.maxx - 4, world.maxy - 4, 1)))
+		if(!istype(T, /turf/simulated/floor) || is_blocked_turf(T))
+			continue
+		var/clear = TRUE
+		for(var/turf/N in block(locate(T.x - 2, T.y - 1, 1), locate(T.x + 2, T.y + 1, 1)))
+			if(!istype(N, /turf/simulated/floor) || is_blocked_turf(N))
+				clear = FALSE
+				break
+		if(clear)
+			center = T
+			break
+	if(!center)
+		return fail("no clear 5x3 floor block on z1")
+	var/list/crowd = list()
+	var/list/crowd_types = list(/mob/living/simple_animal/hostile/carp, /mob/living/simple_animal/hostile/carp, /mob/living/simple_animal/hostile/bear, /mob/living/carbon/monkey, /mob/living/carbon/human, /mob/living/simple_animal/hostile/hivebot, /mob/living/simple_animal/hostile/giant_spider, /mob/living/simple_animal/corgi)
+	var/i = 0
+	for(var/crowd_type in crowd_types)
+		i++
+		var/mob/living/L = new crowd_type(locate(center.x - 2 + (i % 5), center.y - 1 + round(i / 5), 1))
+		L.anchored = TRUE
+		crowd += L
+	var/list/pawn_types = list(
+		/mob/living/simple_animal/hostile/carp,
+		/mob/living/simple_animal/hostile/bear,
+		/mob/living/simple_animal/hostile/hivebot/strong,
+		/mob/living/simple_animal/hostile/giant_spider/nurse,
+		/mob/living/simple_animal/hostile/alien,
+		/mob/living/simple_animal/hostile/retaliate/clown,
+		/mob/living/simple_animal/hostile/viscerator,
+		/mob/living/simple_animal/hostile/humanoid/russian,
+	)
+	var/failure = null
+	var/datum/target_source/enemies/source = new
+	for(var/pawn_type in pawn_types)
+		var/mob/living/simple_animal/hostile/H = new pawn_type(center)
+		// A carp of the crowd's own faction, then one that attacks its own kind.
+		for(var/attack_same in list(0, 1, 2))
+			H.attack_same = attack_same
+			source.faction_skip = TRUE
+			var/list/with_skip = source.scan_candidates(null, H, 7)
+			source.faction_skip = FALSE
+			var/list/without_skip = source.scan_candidates(null, H, 7)
+			if(length(with_skip) != length(without_skip) || length(with_skip - without_skip))
+				failure = "[pawn_type] (attack_same [attack_same]): the faction skip found [length(with_skip)] candidates, the full scan [length(without_skip)]"
+				break
+		qdel(H)
+		if(failure)
+			break
+	qdel(source)
+	for(var/atom/A in crowd)
+		qdel(A)
+	if(failure)
+		fail(failure)
+
+/// Pets look for food, prey and points at their old Life() rate (2 s); hostile
+/// enemy finders stay at 1 s.
+/datum/unit_test/behavior_tree_pet_finder_rate/start()
+	var/list/trees = list(
+		"bt_corgi_tree" = list(bt_corgi_tree(), AI_ACTION_INTERVAL),
+		"bt_mouse_tree" = list(bt_mouse_tree(), AI_ACTION_INTERVAL),
+		"cat" = list(bt_hunting_idle_tree(/mob/living/simple_animal/mouse, AI_ACTION_INTERVAL), AI_ACTION_INTERVAL),
+		"bt_hostile_combat_tree" = list(bt_hostile_combat_tree(), BT_FIND_TARGET_RATE),
+		"bt_ranged_hostile_tree" = list(bt_ranged_hostile_tree(), BT_FIND_TARGET_RATE),
+	)
+	for(var/name in trees)
+		var/list/entry = trees[name]
+		var/datum/ai_controller/controller = new
+		controller.behavior_nodes = list(entry[1])
+		controller.initialize_behavior_tree()
+		var/datum/bt_node/composite/parallel/P = controller.behavior_nodes[1]
+		var/failure = null
+		if(!istype(P) || P.repeat_secondary_delay != entry[2])
+			failure = "[name]: the finder runs every [istype(P) ? P.repeat_secondary_delay : "?"] ds, expected [entry[2]]"
+		else
+			for(var/datum/bt_node/ai_behavior/acquire_target/finder in unit_test_bt_finders(controller.behavior_nodes))
+				if(finder.search_interval != entry[2] || finder.get_target_source().poll_cap != entry[2])
+					failure = "[name]: a finder rolls its chances over [finder.search_interval] ds, expected [entry[2]]"
+		qdel(controller)
+		if(failure)
+			return fail(failure)
+	// The cat's real tree.
+	var/list/pair = unit_test_bt_floor_pair()
+	if(pair)
+		var/mob/living/simple_animal/cat/C = new(pair[1])
+		var/datum/bt_node/composite/parallel/P = C.ai_controller?.behavior_nodes[1]
+		var/delay = istype(P) ? P.repeat_secondary_delay : null
+		qdel(C)
+		if(delay != AI_ACTION_INTERVAL)
+			return fail("the cat's prey finder runs every [delay] ds, expected [AI_ACTION_INTERVAL]")
 
 #undef BT_TEST_CORRIDOR_STEPS
 #undef BT_TEST_CHASE_START_DISTANCE

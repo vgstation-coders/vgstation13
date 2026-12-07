@@ -361,6 +361,11 @@ The rules that keep it fast:
   waits belong to subsystems or `async_perform()`.
 - **Movement is a ticker.** Never spend multiple steps inside one planning tick;
   that is a teleport to every observer.
+- **Idle mobs are passed about once a second.** A controller with nothing to
+  decide waits for the next deadline a leaf asked for (finder slot, wander
+  step, idle work); anything outside the tree that hands it work calls
+  `controller.wake()`. Fighting mobs re-validate their target once a second
+  and in full before each attack. See the README for the details.
 - **Target acquisition is the only scan**: each tree has one finder per kind of
   target, run on the side once per `BT_FIND_TARGET_RATE` at a staggered phase,
   and it scans only while no target is stored, however short the controller

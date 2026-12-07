@@ -251,6 +251,11 @@
 /mob/living/simple_animal/hostile/grue/use_hostile_tree()
 	return ..(bt_grue_tree())
 
+/// The grue's light-aware wander and idle work (moulting, feeding, egg laying)
+/// were measured on every pass; keep it off the idle schedule.
+/mob/living/simple_animal/hostile/grue/ai_allow_idle_schedule()
+	return FALSE
+
 /// Moulting, feeding and egg laying used to live in grue_ai(); they are idle
 /// work now, so combat keeps priority.
 /mob/living/simple_animal/hostile/grue/ai_idle_work()

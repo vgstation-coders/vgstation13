@@ -85,8 +85,8 @@
 	// `target` is only used for the message below; the tree keeps its own copy.
 	target = T
 	if(ai_controller)
-		ai_controller.blackboard[BB_SPOOKED] = TRUE
-		ai_controller.blackboard[BB_TARGET] = T
+		ai_controller.set_blackboard_key(BB_SPOOKED, TRUE)
+		ai_controller.set_blackboard_key(BB_TARGET, T)
 	visible_message("<span class='danger'>\The [src] tries to flee from \the [target]!</span>")
 	retreat_distance = 25
 	minimum_distance = 25
@@ -119,8 +119,8 @@
 	minimum_distance = 0
 	LoseTarget()
 	if(ai_controller)
-		ai_controller.blackboard.Remove(BB_SPOOKED)
-		ai_controller.blackboard.Remove(BB_TARGET)
+		ai_controller.clear_blackboard_key(BB_SPOOKED)
+		ai_controller.clear_blackboard_key(BB_TARGET)
 
 
 

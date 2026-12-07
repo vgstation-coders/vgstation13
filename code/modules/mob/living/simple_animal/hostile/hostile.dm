@@ -281,7 +281,7 @@
 		// No acquire leaf picked this one: the tree's default leaf validates it.
 		ai_controller.target_acquirer = null
 		if(new_target)
-			ai_controller.blackboard[BB_TARGET] = new_target
+			ai_controller.set_blackboard_key(BB_TARGET, new_target)
 			ai_target_acquired(new_target)
 			Aggro()
 		else
@@ -326,6 +326,8 @@
 			ai_controller.clear_blackboard_key(BB_TARGET)
 	if(!ai_controller)
 		return
+	// Off the idle schedule: a hit mob reacts on the next pass.
+	ai_controller.wake()
 	Aggro()
 	// Legacy adjustBruteLoss reacted immediately: find a target when idle and
 	// occasionally re-evaluate a current one. Object searchers keep the next-tick

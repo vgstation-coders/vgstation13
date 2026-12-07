@@ -98,6 +98,13 @@ Rules for the shape:
   `bt_ranged_combat_branch()`) inside your own primary list instead. Prefixing a
   full tree with leaves that always fail (the grey heavy's shield toggle) is
   fine.
+- **Idle mobs sleep between deadlines.** A finder tree with no target is
+  passed only when a leaf asked for it (`controller.request_wake(time)`) or once
+  a second. Code outside the tree that changes what the mob should do must go
+  through `set_blackboard_key()`/`clear_blackboard_key()` or call
+  `controller.wake()`, never write the blackboard directly; a new leaf with its
+  own deadline that runs while idle should call `request_wake()` when it is not
+  due yet.
 - Gameplay code that needs a target now calls `controller.find_target_now()`;
   it runs the finder once without moving its slot.
 - `unit_test_bt_check_finders()` in the unit tests checks the shape; add your
