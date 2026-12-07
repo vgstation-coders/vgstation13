@@ -37,12 +37,21 @@
 		spawn_pai_hologram()
 
 /obj/item/device/hologram_projector/eject_integratedpai_if_present()
-	clear_holo()
+	// Clear the hologram while the card is still slotted, so clear_holo can hand
+	// the client back to its pAI. Do it even if the parent then refuses to move
+	// the card (no turf), or the player would stay in the hologram.
 	if(integratedpai)
-		var/obj/item/device/paicard/P = integratedpai
-		if(P?.pai)
-			P.pai.verbs -= /obj/item/device/hologram_projector/proc/spawn_hologram
-	..()
+		clear_holo()
+	var/obj/item/device/paicard/ejected = ..()
+	if(ejected?.pai)
+		ejected.pai.verbs -= /obj/item/device/hologram_projector/proc/spawn_hologram
+	return ejected
+
+/obj/item/device/hologram_projector/on_pai_card_destroyed(obj/item/device/paicard/P)
+	clear_holo()
+	if(P?.pai)
+		P.pai.verbs -= /obj/item/device/hologram_projector/proc/spawn_hologram
+	return ..()
 
 /obj/item/device/hologram_projector/proc/spawn_hologram()
 	set category = "pAI Commands"
