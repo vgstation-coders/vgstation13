@@ -393,6 +393,102 @@
 	qdel(surgeon)
 	qdel(V)
 
+// An organic head with a robotic chest/groin is a normal human with a large
+// prosthesis: organic internals, breathing, blood and no FBP rules.
+/datum/unit_test/fbp/mixed_core_not_fbp/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	H.get_organ(LIMB_CHEST).robotize(FALSE)
+	H.get_organ(LIMB_GROIN).robotize(FALSE)
+
+	assert_eq(H.is_full_body_prosthetic(), FALSE)
+	assert_eq(istype(H.get_heart(), /datum/organ/internal/heart/cell), FALSE)
+	assert_eq(H.needs_to_breathe(), TRUE)
+	ASSERT(H.vessel.get_reagent_amount(BLOOD) > 0)
+	ASSERT(H.counts_robotic_damage())
+
+	var/health_before = H.health
+	H.apply_damage(40, BRUTE, LIMB_CHEST)
+	H.updatehealth()
+	ASSERT(H.health < health_before)
+
+	qdel(H)
+
+// The shortcut and the core rows round-trip through the same organ_data keys.
+/datum/unit_test/fbp/full_body_toggle_roundtrip/start()
+	var/datum/preferences/P = new()
+	P.set_fbp_organ_data(TRUE)
+	ASSERT(P.is_full_body_prosthesis_pref())
+	for(var/name in list(
+		LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND,
+		LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT,
+		LIMB_CHEST, LIMB_GROIN, LIMB_HEAD,
+	))
+		assert_eq(P.organ_data[name], "cyborg")
+
+	P.set_fbp_organ_data(FALSE)
+	assert_eq(P.is_full_body_prosthesis_pref(), FALSE)
+	assert_eq(P.organ_data[LIMB_CHEST], null)
+	assert_eq(P.organ_data[LIMB_GROIN], null)
+	assert_eq(P.organ_data[LIMB_HEAD], null)
+
+	qdel(P)
+
+// Setting every part through the pref keys produces the same FBP as the
+// shortcut.
+/datum/unit_test/fbp/pref_keys_make_fbp/start()
+	var/datum/preferences/P = new()
+	P.set_fbp_organ_data(TRUE)
+	var/mob/living/carbon/human/H = new(test_turf)
+	for(var/name in list(
+		LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND,
+		LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT,
+		LIMB_CHEST, LIMB_GROIN, LIMB_HEAD,
+	))
+		if(P.organ_data[name] == "cyborg")
+			H.get_organ(name).robotize(FALSE)
+	H.make_full_body_prosthetic()
+
+	ASSERT(H.is_full_body_prosthetic())
+	assert_eq(istype(H.get_heart(), /datum/organ/internal/heart/cell), TRUE)
+
+	qdel(H)
+	qdel(P)
+
+// Core parts only accept Normal/Prosthesis; disallowed values sanitize to
+// null instead of amputating a chest or peg-leg'ing a head.
+/datum/unit_test/fbp/core_values_sanitize/start()
+	var/datum/preferences/P = new()
+	var/datum/preference_setting/enum/organ_data/limb_chest/chest = new(P)
+	var/datum/preference_setting/enum/organ_data/limb_groin/groin = new(P)
+	var/datum/preference_setting/enum/organ_data/limb_head/head = new(P)
+
+	for(var/datum/preference_setting/enum/organ_data/setting in list(chest, groin, head))
+		for(var/bad in list("amputated", "peg"))
+			setting.setting = setting.sanitize_setting(bad)
+			assert_eq(setting.setting, null)
+			assert_eq(P.organ_data[setting.sql_name], null)
+
+	var/mob/living/carbon/human/H = new(test_turf)
+	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+		var/datum/organ/external/O = H.get_organ(name)
+		ASSERT(O.is_organic())
+
+	qdel(chest)
+	qdel(groin)
+	qdel(head)
+	qdel(H)
+	qdel(P)
+
+// A non-gated species has no core rows and its keys normalize to organic.
+/datum/unit_test/fbp/non_gated_core_rows/start()
+	var/datum/preferences/P = new()
+	assert_eq(P.species_can_be_fbp("Vox"), FALSE)
+	P.organ_data[LIMB_CHEST] = "cyborg"
+	P.organ_data[LIMB_GROIN] = "cyborg"
+	P.organ_data[LIMB_HEAD] = "cyborg"
+
+	qdel(P)
+
 // A robotic limb on a non-FBP Vox uses the Vox robotic icon, not the human one.
 /datum/unit_test/fbp/vox_partial_limb_icon/start()
 	var/mob/living/carbon/human/V = new(test_turf, "Vox")

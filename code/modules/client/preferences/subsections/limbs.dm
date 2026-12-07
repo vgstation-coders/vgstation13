@@ -18,6 +18,17 @@
 		)
 	)
 
+	// Core parts only offer Normal/Prosthesis; amputation and pegs are not
+	// valid for the chest, groin or head.
+	var/static/list/core_configurable_states = list(
+		"Normal" = list(
+			"internal_name" = null,
+		),
+		"Prosthesis" = list(
+			"internal_name" = "cyborg",
+		),
+	)
+
 	var/static/list/peg_limb_data = list(
 		"internal_name" = "peg",
 		"mode" = LIMB_MODE_AFFECT_CHILD,
@@ -76,15 +87,34 @@
 			"extra_states" = foot_configurable_states,
 			"parent_limb" = LIMB_RIGHT_LEG,
 		),
+		"Chest" = list(
+			"internal_name" = LIMB_CHEST,
+			"core" = TRUE,
+		),
+		"Groin" = list(
+			"internal_name" = LIMB_GROIN,
+			"core" = TRUE,
+		),
+		"Head" = list(
+			"internal_name" = LIMB_HEAD,
+			"core" = TRUE,
+		),
 	)
 
 /datum/preferences_subsection/limbs/proc/show_menu(var/mob/user, var/list/href_list)
+	var/current_species = prefs.get_pref(/datum/preference_setting/string/species)
 	var/dat = list()
 	for(var/limb_english_name in configurable_limbs)
 		var/entry_data = configurable_limbs[limb_english_name]
+		if(entry_data["core"] && !prefs.species_can_be_fbp(current_species))
+			continue
 		var/limb_internal_name = entry_data["internal_name"]
-		var/list/extra_states = entry_data["extra_states"]
-		var/list/states = extra_states ? default_configurable_states + extra_states : default_configurable_states
+		var/list/states
+		if(entry_data["core"])
+			states = core_configurable_states
+		else
+			var/list/extra_states = entry_data["extra_states"]
+			states = extra_states ? default_configurable_states + extra_states : default_configurable_states
 		dat += "<span style='display: inline-block; width: 100px;'>[limb_english_name]:</span>"
 		for(var/english_state_name in states)
 			dat += "&nbsp;"
@@ -95,7 +125,6 @@
 				dat += "<a href='?_src_=prefs;subsection=limbs;task=input;target_limb=[limb_english_name];target_state=[english_state_name]'>[english_state_name]</a>"
 		dat += "<br>"
 
-	var/current_species = prefs.get_pref(/datum/preference_setting/string/species)
 	dat += "<hr><span style='display: inline-block; width: 150px;'><b>Full Body Prosthesis:</b></span>"
 	if(!prefs.species_can_be_fbp(current_species))
 		dat += "Unavailable for [current_species]."
@@ -123,8 +152,12 @@
 	var/limb_internal_name = configurable_limb_data["internal_name"]
 	ASSERT(limb_internal_name)
 
-	var/list/extra_states = configurable_limb_data["extra_states"]
-	var/list/valid_states = extra_states ? default_configurable_states + extra_states : default_configurable_states
+	var/list/valid_states
+	if(configurable_limb_data["core"])
+		valid_states = core_configurable_states
+	else
+		var/list/extra_states = configurable_limb_data["extra_states"]
+		valid_states = extra_states ? default_configurable_states + extra_states : default_configurable_states
 
 	var/state_data = valid_states[target_state]
 	ASSERT(state_data)

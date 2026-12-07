@@ -596,12 +596,21 @@ var/const/MAX_SAVE_SLOTS = 16
 /datum/preferences/proc/species_can_be_fbp(var/species_name)
 	return species_supports_fbp(all_species[species_name])
 
+// The shortcut is on only when every limb and core part is a prosthesis.
 /datum/preferences/proc/is_full_body_prosthesis_pref()
-	return organ_data[LIMB_CHEST] == "cyborg" && organ_data[LIMB_GROIN] == "cyborg" && organ_data[LIMB_HEAD] == "cyborg"
+	var/list/all_parts = list(
+		LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND,
+		LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT,
+		LIMB_CHEST, LIMB_GROIN, LIMB_HEAD,
+	)
+	for(var/part in all_parts)
+		if(organ_data[part] != "cyborg")
+			return FALSE
+	return TRUE
 
-/datum/preferences/proc/set_full_body_prosthesis(var/enabled)
-	if(enabled && !species_can_be_fbp(get_pref(/datum/preference_setting/string/species)))
-		return FALSE
+// Mutates the preference data without touching the preference datums, so the
+// menu and tests can round-trip the shortcut.
+/datum/preferences/proc/set_fbp_organ_data(var/enabled)
 	var/list/external_limbs = list(
 		LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND,
 		LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT,
@@ -610,10 +619,15 @@ var/const/MAX_SAVE_SLOTS = 16
 	var/list/internal_organs = list(LIMB_HEART, LIMB_EYES, LIMB_LUNG, LIMB_LIVER, LIMB_KIDNEYS)
 	for(var/limb in external_limbs)
 		organ_data[limb] = enabled ? "cyborg" : null
-		change_pref_datum_limb(limb, organ_data[limb])
 	for(var/organ in internal_organs)
 		organ_data[organ] = enabled ? "mechanical" : null
-		change_pref_datum_limb(organ, organ_data[organ])
+
+/datum/preferences/proc/set_full_body_prosthesis(var/enabled)
+	if(enabled && !species_can_be_fbp(get_pref(/datum/preference_setting/string/species)))
+		return FALSE
+	set_fbp_organ_data(enabled)
+	for(var/name in organ_data)
+		change_pref_datum_limb(name, organ_data[name])
 	update_preview_icon()
 	return TRUE
 

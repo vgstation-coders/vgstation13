@@ -720,18 +720,21 @@
 	name = "Chest"
 	sql_name = LIMB_CHEST
 	enabled = TRUE
+	allowed_values = list(null, "cyborg")
 
 
 /datum/preference_setting/enum/organ_data/limb_groin
 	name = "Groin"
 	sql_name = LIMB_GROIN
 	enabled = TRUE
+	allowed_values = list(null, "cyborg")
 
 
 /datum/preference_setting/enum/organ_data/limb_head
 	name = "Head"
 	sql_name = LIMB_HEAD
 	enabled = TRUE
+	allowed_values = list(null, "cyborg")
 
 /datum/preference_setting/enum/organ_data/organ
 	enabled = FALSE
