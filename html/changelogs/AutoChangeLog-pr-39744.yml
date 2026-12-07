@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Ninjas hiding in a moved stealth poster now exit at the poster's current
+    location.
