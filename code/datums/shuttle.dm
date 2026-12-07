@@ -676,8 +676,14 @@
 
 				moved_shuttles |= S
 				if(!S.move_to_dock(our_moved_dock, ignore_innacuracy = 1))
-					message_admins("<span class='notice'>WARNING: [S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname] and was left behind at [formatJumpTo(S.linked_port)].</span>")
-					log_game("[S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname].")
+					// It's still where we were and its dock has left with us: undock it, so it doesn't think it's
+					// still docked to us (and isn't dragged along from afar next time) and its crew can fly it away.
+					S.linked_port.undock()
+					S.current_port = null
+					for(var/obj/machinery/computer/shuttle_control/C in S.control_consoles)
+						C.announce("Docking clamps released: the [name] departed without us. The shuttle is adrift.")
+					message_admins("<span class='notice'>WARNING: [S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname]. It was undocked and left behind at [formatJumpTo(S.linked_port)].</span>")
+					log_game("[S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname]. It was undocked and left behind.")
 
 		log_game("[name] ([type]) moved to [D.areaname]")
 
