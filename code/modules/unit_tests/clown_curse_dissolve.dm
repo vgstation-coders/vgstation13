@@ -17,6 +17,14 @@
 	curse_gear.forceMove(wearer.loc)
 	qdel(bag)
 
+	//Held in the hand of someone who is clumsy: held is not worn
+	wearer.mutations.Add(M_CLUMSY)
+	wearer.put_in_hands(curse_gear)
+	assert_eq(curse_gear.loc, wearer)
+	assert_eq(curse_gear.dissolvable(), normal_result)
+	wearer.drop_item(curse_gear, wearer.loc, force_drop = TRUE)
+	wearer.mutations.Remove(M_CLUMSY)
+
 	//Worn by someone who is not clumsy: the curse is cured
 	wearer.equip_to_slot_if_possible(curse_gear, slot, TRUE)
 	assert_eq(curse_gear.loc, wearer)

@@ -195,7 +195,8 @@
 	canremove = 0
 
 /obj/item/clothing/mask/gas/clown_hat/stickymagic/dissolvable()
-	if(clumsy_check(loc))
+	var/mob/living/wearer = loc
+	if(istype(wearer) && wearer.is_wearing_item(src, slot_wear_mask) && clumsy_check(wearer))
 		return FALSE
 	return ..()
 
