@@ -190,8 +190,12 @@
 		// Depart as pre_flight() and complete_flight() do, then clean up the transit level the way
 		// move_to_dock() does 10 seconds after leaving it. Calling it directly saves sleeping in the test.
 		var/datum/virtual_z/transit_vz = ship.transit_port.get_virtual_z()
+		ship.destination_port = D // Set during a real flight: shuttles that can't come along to D are let go before we leave
+		ship.moving = 1
 		ship.move_to_dock(ship.transit_port)
 		ship.move_to_dock(D)
+		ship.destination_port = null
+		ship.moving = 0
 		ship.cleaup_transit_level(transit_vz)
 
 		check_shuttles(before, "the [ship.name] flew to [D.areaname]")
@@ -220,6 +224,7 @@
 		for(var/obj/docking_port/destination/D in S.docking_ports)
 			if(D.docked_with || !ship.has_area(get_area(D)))
 				continue
+			// A shuttle let go here before the last departure is still in place: move_to_dock() docks it where it is
 			if(S.current_port != D && !S.move_to_dock(D))
 				fail("Couldn't dock [S.name] to the [ship.name] at [D.areaname] to set up the test")
 			break
@@ -233,14 +238,19 @@
 			docked[S] = S.current_port
 	return docked
 
-// Each shuttle that was docked to the ship must have come along to its dock, or be properly docked elsewhere
-// (e.g. sent home before the ship left). Keeping its contents isn't enough: a shuttle that failed to follow
-// keeps them too, stranded where the ship left it.
+// Each shuttle that was docked to the ship must have come along to its dock, be properly docked elsewhere (e.g. sent
+// home before the ship left), or have been let go before the ship left because it couldn't come along. Keeping its
+// contents isn't enough: a shuttle that failed to follow keeps them too, stranded in the ship's transit level.
 /datum/unit_test/shuttle_departure/proc/check_docked(list/docked, reason)
 	for(var/datum/shuttle/S in docked)
 		var/obj/docking_port/destination/dock = docked[S]
 		var/obj/docking_port/destination/P = S.current_port
-		if(!P || P.docked_with != S.linked_port || get_turf(S.linked_port) != P.get_docking_turf())
+		if(!P)
+			var/datum/virtual_z/vz = S.linked_port.get_virtual_z()
+			if(vz && vz.level_type == VZ_TRANSIT)
+				fail("[S.name] was stranded in [vz.name] when [reason]")
+			continue
+		if(P.docked_with != S.linked_port || get_turf(S.linked_port) != P.get_docking_turf())
 			fail("[S.name] was left behind instead of staying docked at [dock.areaname] when [reason]")
 
 // Puts a human in every shuttle docked to the ship. Returns them, associated with their shuttle.
