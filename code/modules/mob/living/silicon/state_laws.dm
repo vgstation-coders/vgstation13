@@ -68,7 +68,9 @@
 	if(href_list["reset_laws"])
 		state_laws_ui.selected_laws = null
 		return 1
-	if(href_list["edited_laws"])
+	if(!isnull(href_list["edited_laws"])) //an emptied textarea submits "", which still has to be saved
+		if(!state_laws_ui.freeform || !state_laws_ui.freeform_editing_unlocked)
+			return 0 //only the freeform editor may replace the selected laws
 		state_laws_ui.freeform_editing_unlocked = FALSE
 		var/edited_laws = href_list["edited_laws"]
 		var/regex/emptylines = new(@"(?:\n(?:[^\S\n]*(?=\n))?){2,}", "mg") //thanks stackexchange
@@ -78,6 +80,8 @@
 		split_laws = split_laws.Copy(1, min(split_laws.len + 1, 51)) //no more than 50 laws permitted
 		var/list/tmplist = new/list()
 		for(var/str in split_laws)
+			if(!length(trim(str)))
+				continue //a blank line is not a law
 			tmplist[++tmplist.len] = list("text" = copytext(str, 1, MAX_MESSAGE_LEN), "enabled" = TRUE) //no bee movie for you, buddy
 		state_laws_ui.selected_laws = tmplist
 		nanomanager.update_user_uis(usr, null, "state_laws")

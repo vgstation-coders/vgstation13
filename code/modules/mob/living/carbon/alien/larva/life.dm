@@ -105,7 +105,7 @@
 		blinded = 1
 		silent = 0
 	else				//ALIVE. LIGHTS ARE ON
-		if((health < -25 || !has_brain()) && !(status_flags & BUDDHAMODE))
+		if((health <= -25 || !has_brain()) && !(status_flags & BUDDHAMODE))
 			death()
 			blinded = 1
 			silent = 0

@@ -169,7 +169,7 @@ var/list/shuttle_control_themes = list(
 
 	light_color = LIGHT_COLOR_BLUE
 
-	var/theme = "retro_green"
+	var/theme = "ntos"
 
 	var/datum/shuttle/shuttle
 
