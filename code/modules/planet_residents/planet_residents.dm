@@ -2,7 +2,7 @@
 // Every resident goes to the same planet, picked at random the first time someone settles,
 // and spawns in a themed camp that is placed on that planet at the same time.
 
-/// Residents allowed per round, on every map
+/// Residents allowed alive at once, on every map
 #define PLANET_RESIDENT_MAX 5
 /// Players needed before residents are allowed, unless the map says otherwise (see /datum/map/var/planet_residents_ignore_population)
 #define PLANET_RESIDENT_MIN_PLAYERS 15
@@ -26,12 +26,30 @@ var/datum/planet_resident_controller/planet_residents = new
 	var/list/turf/spawn_points = list()
 	/// Middle of the camp, used if the camp had no landmarks
 	var/turf/camp_center
-	/// Residents spawned this round
-	var/residents_spawned = 0
+	/// Every resident body spawned this round, dead or alive. Deleted bodies drop out.
+	var/list/mob/living/residents = list()
 	/// Set while a camp is being loaded, so two ghosts can't settle two planets at once
 	var/placing_camp = FALSE
 	/// planet_type path => theme instance
 	var/list/themes_by_planet
+	/// What planet generation scatters on open ground. A camp may be placed over these, but over no other objects.
+	var/list/camp_scenery_types = list(
+		/obj/structure/flora,
+		/obj/effect,
+		/obj/structure/geyser,
+		/obj/structure/sealedgeyser,
+		/obj/structure/acid_puddle,
+		/obj/structure/grille/broken,
+		/obj/item/weapon/shard,
+		/obj/item/clothing/mask/facehugger,
+	)
+	/// What the map loader leaves in place when it loads over a tile (see /dmm_suite/proc/parse_grid()), so these never block a camp
+	var/list/camp_loader_kept_types = list(
+		/mob/dead/observer,
+		/mob/dview,
+		/atom/movable/lighting_overlay,
+		/atom/movable/border_dummy,
+	)
 
 /datum/planet_resident_controller/proc/get_theme(var/datum/planet_type/P)
 	if(!themes_by_planet)
@@ -67,8 +85,8 @@ var/datum/planet_resident_controller/planet_residents = new
 		return "Respawning as a planet resident is disabled."
 	if(!world.has_round_started())
 		return "The game has not started yet."
-	if(residents_spawned >= PLANET_RESIDENT_MAX)
-		return "Enough people have settled on the planets this round."
+	if(living_resident_count() >= PLANET_RESIDENT_MAX)
+		return "[PLANET_RESIDENT_MAX] residents are already alive. Try again when one of them dies."
 	if(!map.planet_residents_ignore_population && clients.len < PLANET_RESIDENT_MIN_PLAYERS)
 		return "At least [PLANET_RESIDENT_MIN_PLAYERS] players need to be connected before anyone can settle on a planet."
 	if(!home_is_valid())
@@ -76,6 +94,15 @@ var/datum/planet_resident_controller/planet_residents = new
 		if(!candidates.len)
 			return "There are no explored planets to settle on yet."
 	return null
+
+/datum/planet_resident_controller/proc/living_resident_count()
+	. = 0
+	for(var/mob/living/M in residents)
+		if(M.stat != DEAD)
+			.++
+
+/datum/planet_resident_controller/proc/resident_destroyed(datum/thing)
+	residents -= thing
 
 /datum/planet_resident_controller/proc/become_resident(var/mob/dead/observer/O)
 	if(!O?.client)
@@ -225,13 +252,29 @@ var/datum/planet_resident_controller/planet_residents = new
 		if(strict && (istype(A, /area/planet/cave) || T.density || istype(T, /turf/unsimulated/mineral)))
 			return FALSE
 		for(var/atom/movable/AM in T)
-			if(istype(AM, /obj/docking_port) || istype(AM, /obj/machinery))
+			if(!camp_may_delete(AM))
 				return FALSE
-			if(ismob(AM))
-				var/mob/M = AM
-				if(M.mind || M.client)
-					return FALSE
 	return TRUE
+
+/// Whether placing a camp may delete this. Only the planet's own scenery and wildlife may go.
+/// Anything else (dropped items, crates, built structures, mechs) belongs to someone, and so does anything with a player in it.
+/datum/planet_resident_controller/proc/camp_may_delete(var/atom/movable/AM)
+	if(is_type_in_list(AM, camp_loader_kept_types))
+		return TRUE
+	// isobj() is also true for plain /atom/movables
+	if(isobj(AM) && !is_type_in_list(AM, camp_scenery_types))
+		return FALSE
+	if(ismob(AM) && is_player_mob(AM))
+		return FALSE
+	if(AM.contents.len)
+		for(var/mob/M in get_contents_in_object(AM, /mob))
+			if(is_player_mob(M))
+				return FALSE
+	return TRUE
+
+/// Someone who is or was played. Ghosts don't count: the map loader leaves them alone.
+/datum/planet_resident_controller/proc/is_player_mob(var/mob/M)
+	return !isobserver(M) && (M.mind || M.client)
 
 /proc/rects_overlap(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2)
 	return !(ax2 < bx1 || ax1 > bx2 || ay2 < by1 || ay1 > by2)
@@ -268,7 +311,8 @@ var/datum/planet_resident_controller/planet_residents = new
 	H.regenerate_icons()
 
 	H.key = O.key
-	residents_spawned++
+	residents += H
+	H.register_event(/event/destroyed, src, nameof(src::resident_destroyed()))
 
 	log_admin("([H.ckey]/[H]) became a [theme.role_name] on [home_planet.planet_name] as a ghost.")
 	to_chat(H, "<B>You are a [theme.role_name] of [home_planet.planet_name].</B>")
