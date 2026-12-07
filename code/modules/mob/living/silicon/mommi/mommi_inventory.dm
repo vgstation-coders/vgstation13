@@ -14,18 +14,20 @@
 		return FALSE
 	if(get_cell_charge(src) <= ROBOT_LOW_POWER)
 		if(!is_in_modules(W))
-			drop_item(W)
+			if(!drop_item(W))
+				refuse_item(W)
 			return FALSE
 		return TRUE
 	if(istype(W, /obj/item/device/material_synth) && !is_in_modules(W)) //Crab no
-		drop_item(W)
+		if(!drop_item(W))
+			refuse_item(W)
 		return FALSE
 
 	if(tool_state)
 		var/obj/item/TS = tool_state
 		if(!is_in_modules(tool_state))
 			if(!drop_item(TS, failmsg = TRUE))
-				return FALSE
+				return refuse_item(W)
 		else
 			TS.forceMove(module)
 		contents -= tool_state
@@ -43,6 +45,15 @@
 
 	update_items()
 	return TRUE
+
+// We couldn't take W into the claw: put it on the floor, as /mob/put_in_hands() does, instead of leaving it
+// wherever it was (often inside us, for items created in our contents). Module items stay in the module.
+/mob/living/silicon/robot/mommi/proc/refuse_item(obj/item/W)
+	if(!is_in_modules(W))
+		W.forceMove(W.loc ? get_turf(W) : get_turf(src))
+		W.reset_plane_and_layer()
+		W.dropped()
+	return FALSE
 
 /mob/living/silicon/robot/mommi/u_equip(W as obj)
 	if(W == tool_state)
@@ -63,8 +74,12 @@
 	// If we have anything active, deactivate it.
 	if(!W)
 		return 0
-	if(get_active_hand())
+	var/obj/item/held = get_active_hand()
+	if(held)
 		uneq_active()
+		// Still stuck in the claw: uneq_active() already said why, so don't try (and complain) again.
+		if(tool_state == held && !is_in_modules(held) && (!candrop || held.cant_drop > 0))
+			return FALSE
 	return put_in_hands(W)
 
 /mob/living/silicon/robot/mommi/get_multitool(var/active_only = FALSE)
@@ -219,8 +234,8 @@
 		if(is_in_modules(tool_state))
 			to_chat(src, "<span class='warning'>You cannot equip a module to your head.</span>")
 			return FALSE
-		// Remove the item in the MoMMI's claw
-		if(!drop_item(W, src, force_drop = TRUE, failmsg = TRUE))
+		// Remove the item in the MoMMI's claw. A glued item stays there, as mob_can_equip() would have it.
+		if(!drop_item(W, src))
 			return FALSE
 
 	// For each equipment slot that the MoMMI can equip to
