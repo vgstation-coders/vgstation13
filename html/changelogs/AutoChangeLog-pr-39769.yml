@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Added a Hardware Failure screen alert that lists every vital borg component
+    that is not functioning.
