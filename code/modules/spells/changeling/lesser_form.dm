@@ -24,6 +24,9 @@
 	if(!istype(H) || !H.species.primitive)
 		to_chat(user, "<span class='warning'>We cannot perform this ability in this form!</span>")
 		return FALSE
+	if(H.is_full_body_prosthetic())
+		to_chat(user, "<span class='warning'>Our metal body cannot shrink into a lesser form!</span>")
+		return FALSE
 	if(M_HUSK in user.mutations)
 		to_chat(user, "<span class = 'warning'>This hosts genetic code is too scrambled. We can not change form until we have removed this burden.</span>")
 		return FALSE

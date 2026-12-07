@@ -21,6 +21,11 @@
 	var/humanform = TRUE
 
 /spell/shapeshift/cast_check(skipcharge = 0, mob/user = usr)
+	if(ishuman(user))
+		var/mob/living/carbon/human/H = user
+		if(H.is_full_body_prosthetic())
+			to_chat(user, "<span class='warning'>Our metal body cannot shapeshift!</span>")
+			return FALSE
 	. = ..()
 	if (!.)
 		return FALSE

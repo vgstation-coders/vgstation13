@@ -249,6 +249,92 @@
 	qdel(step)
 	qdel(H)
 
+// Lesser Form refuses an FBP changeling without spending chemicals.
+/datum/unit_test/fbp/lesser_form_blocked/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	give_identity(H)
+	var/datum/role/changeling/C = new(H.mind, null, null, TRUE)
+	C.chem_charges = 100
+
+	var/spell/changeling/lesserform/S = new()
+	var/chem_before = C.chem_charges
+	ASSERT(!S.cast_check(TRUE, H))
+	assert_eq(C.chem_charges, chem_before)
+	ASSERT(ishuman(H))
+
+	qdel(S)
+	qdel(C)
+	qdel(H)
+
+// Transform refuses a different species for an FBP, and copies same-species
+// DNA cosmetically without rebuilding the body.
+/datum/unit_test/fbp/transform_species_gate/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/dna/other = H.dna.Clone()
+	other.species = "Unathi"
+	other.real_name = "Other Species"
+
+	var/spell/changeling/transform/S = new()
+	var/datum/dna/original_dna = H.dna
+	var/original_name = H.real_name
+	ASSERT(!S.can_assume_dna(H, other))
+	assert_eq(H.dna, original_dna)
+	assert_eq(H.real_name, original_name)
+
+	var/datum/dna/same = H.dna.Clone()
+	same.real_name = "Same Species"
+	ASSERT(S.can_assume_dna(H, same))
+	ASSERT(S.apply_transform(H, same))
+	assert_eq(H.real_name, "Same Species")
+	ASSERT(H.is_full_body_prosthetic())
+
+	qdel(S)
+	qdel(H)
+
+// Horror Form refuses an FBP with no partial state or chem cost.
+/datum/unit_test/fbp/horrorform_blocked/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	give_identity(H)
+	var/datum/role/changeling/C = new(H.mind, null, null, TRUE)
+	C.chem_charges = 100
+	C.absorbedcount = 1
+
+	var/spell/changeling/horrorform/S = new()
+	var/health_before = H.maxHealth
+	var/name_before = H.real_name
+	ASSERT(!S.cast_check(TRUE, H))
+	assert_eq(H.maxHealth, health_before)
+	assert_eq(H.real_name, name_before)
+	assert_eq(C.chem_charges, 100)
+
+	qdel(S)
+	qdel(C)
+	qdel(H)
+
+// Shapeshift refuses an FBP.
+/datum/unit_test/fbp/shapeshift_blocked/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/spell/shapeshift/S = new()
+	ASSERT(!S.cast_check(TRUE, H))
+	assert_eq(H.species.name, "Human")
+
+	qdel(S)
+	qdel(H)
+
+// A jungle-fever monkey bite skips an FBP instead of dereferencing a null
+// monkeyize() result.
+/datum/unit_test/fbp/jungle_fever_bite/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/mob/living/carbon/monkey/M = new(test_turf)
+	M.viruses += new /datum/disease/jungle_fever
+
+	M.after_unarmed_attack(H, 1, BRUTE, H.get_organ(LIMB_HEAD), 0)
+	ASSERT(ishuman(H))
+	assert_eq(H.virus2.len, 0)
+
+	qdel(M)
+	qdel(H)
+
 // Cloning a fully mechanical body needs a matching disk; the clone itself is
 // an ordinary organic human.
 /datum/unit_test/fbp/cloning/start()

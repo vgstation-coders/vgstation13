@@ -15,6 +15,11 @@
 	. = ..()
 	if (!.)
 		return FALSE
+	if(ishuman(user))
+		var/mob/living/carbon/human/H = user
+		if(H.is_full_body_prosthetic())
+			to_chat(user, "<span class='warning'>Our metal body cannot take the horror form!</span>")
+			return FALSE
 	if(istype(user.loc, /obj/mecha))
 		to_chat(user, "<span class='warning'>We cannot transform here!</span>")
 		return FALSE
@@ -39,6 +44,8 @@
 
 
 /spell/changeling/horrorform/proc/activate(var/mob/living/carbon/human/user)
+	if(user.is_full_body_prosthetic())
+		return
 	//scale health so they don't get free heals all the time
 	user.maxHealth = horrorFormMaxHealth
 	user.setToxLoss(user.getToxLoss()*horrorFormMaxHealth/100)
