@@ -78,7 +78,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return
 	if(rig)
 		on = !on
-		if(!rig.has_cell_charge())
+		var/obj/item/weapon/cell/C = rig.get_cell()
+		if(!C || C.charge < light_power_usage) //Not enough for even one tick of light.
 			on = FALSE
 		update_brightness()
 		if(user)
@@ -191,8 +192,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 			return
 	for(var/obj/item/I in all_hardsuit_parts)
 		I.emp_act(severity)
-	if(cell)
-		cell.emp_act(severity)
+	var/obj/item/weapon/cell/C = get_cell()
+	if(C)
+		C.emp_act(severity)
 	if(activated)
 		deactivate_suit(FALSE)
 	..(severity)

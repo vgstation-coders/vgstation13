@@ -70,18 +70,20 @@
 	desc = "Self-lubricating joints allow for ease of movement when walking in a rigsuit."
 	active_power_usage = 10
 	var/boost_factor = RIG_SPEED_BOOST_FACTOR
+	var/previous_slowdown //The suit's slowdown from before the boost, restored on deactivation
 
 /obj/item/rig_module/speed_boost/activate()
 	if(!check_activate())
 		return
 	say_to_wearer("Speed module engaged.")
+	previous_slowdown = rig.slowdown
 	rig.slowdown = max(NO_SLOWDOWN, rig.slowdown / boost_factor)
 	..()
 
 /obj/item/rig_module/speed_boost/deactivate()
 	if(!check_deactivate())
 		return
-	rig.slowdown = initial(rig.slowdown)
+	rig.slowdown = previous_slowdown
 	..()
 
 
@@ -249,7 +251,8 @@
 	active_power_usage = 1
 
 /obj/item/rig_module/emp_shield/emp_act(severity)
-	if(activated && rig?.cell?.use(round(300/severity, 50))) // 300/150/100 cell drain to shield the suit. It might sound bad but at least the suit is keeping itself activated.
+	var/obj/item/weapon/cell/C = rig?.get_cell()
+	if(activated && C?.use(round(300/severity, 50))) // 300/150/100 cell drain to shield the suit. It might sound bad but at least the suit is keeping itself activated.
 		return TRUE
 	return FALSE
 
