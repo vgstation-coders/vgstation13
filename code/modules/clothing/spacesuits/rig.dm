@@ -162,8 +162,6 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/complexity_max = RIG_CAPACITY_CIVILIAN
 	/// The suit's slowdown before any module modifies it; recalculate_slowdown() restores from this.
 	var/base_slowdown = null
-	/// Maintenance panel, pried open with a crowbar for direct module installation and removal.
-	var/panel_open = FALSE
 
 	var/obj/item/clothing/head/helmet/space/rig/H = null
 	var/obj/item/clothing/gloves/G = null
@@ -271,11 +269,6 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	for(var/obj/item/rig_module/M in modules)
 		M.examine_addition(user)
 	to_chat(user, "<span class='notice'>It has [get_complexity_used()]/[complexity_max] complexity in use.</span>")
-	if(panel_open)
-		for(var/obj/item/rig_module/M in modules)
-			if(QDELETED(M))
-				continue
-			to_chat(user, "<span class='notice'>It has \the [M] installed ([M.complexity] complexity).</span>")
 
 /obj/item/clothing/suit/space/rig/get_cell()
 	if(QDELETED(cell))
@@ -545,54 +538,6 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 						return
 				else
 					to_chat(wearer, "\The [src] reports: <span class = 'binaryradio'>[use_obj.name] deployed successfully.</span>")
-
-/obj/item/clothing/suit/space/rig/attackby(var/obj/item/I, var/mob/user)
-	if(!user)
-		return ..()
-
-	//Claim only what this proc actually handles. Everything else has to fall
-	//through to /obj/item/clothing/attackby() (monster-hide reinforcement and
-	//the rest of the clothing click handling).
-	if(istype(I, /obj/item/rig_module))
-		if(wearer)
-			to_chat(user, "<span class='warning'>You can't modify \the [src] while it is being worn. Use a modification station.</span>")
-			return TRUE
-		if(!panel_open)
-			to_chat(user, "<span class='warning'>You need to open \the [src]'s maintenance panel first.</span>")
-			return TRUE
-		var/obj/item/rig_module/M = I
-		if(!can_install_module(M, user))
-			return TRUE
-		if(!user.drop_item(M, src))
-			to_chat(user, "<span class='warning'>You can't let go of \the [M].</span>")
-			return TRUE
-		if(install_module(M, user, TRUE))
-			to_chat(user, "<span class='notice'>You install \the [M] into \the [src].</span>")
-		return TRUE
-
-	if(iscrowbar(I))
-		if(wearer)
-			to_chat(user, "<span class='warning'>You can't open \the [src]'s maintenance panel while it is being worn.</span>")
-			return TRUE
-		panel_open = !panel_open
-		to_chat(user, "<span class='notice'>You [panel_open ? "pry open" : "pry closed"] \the [src]'s maintenance panel.</span>")
-		return TRUE
-
-	if(panel_open && I.is_screwdriver(user))
-		if(wearer)
-			to_chat(user, "<span class='warning'>You can't modify \the [src] while it is being worn. Use a modification station.</span>")
-			return TRUE
-		if(!modules.len)
-			to_chat(user, "<span class='notice'>\The [src] has no modules installed.</span>")
-			return TRUE
-		var/obj/item/rig_module/M = input(user, "Choose a module to remove from \the [src].", "Module removal") as null|anything in modules
-		if(!M || !(M in modules) || !panel_open || !user.Adjacent(src))
-			return TRUE
-		if(uninstall_module(M, user))
-			to_chat(user, "<span class='notice'>You remove \the [M] from \the [src].</span>")
-		return TRUE
-
-	return ..()
 
 /obj/item/clothing/suit/space/rig/verb/toggle_helmet()
 

@@ -317,120 +317,26 @@
 	suit.unequipped(wearer, slot_wear_suit)
 	assert_eq(module.on_unequip_calls, 1)
 
-// Field installation: crowbar panel, hands, worn refusals.
+// Modules are only installed by spawn loadouts and the modification station;
+// using one on a rig by hand must fall through to normal clothing handling.
 
-/datum/unit_test/rig_modules/crowbar_toggles_the_panel_and_worn_suits_refuse/start()
-	var/obj/item/clothing/suit/space/rig/suit = make_suit()
-	var/mob/living/carbon/human/user = make_human()
-	var/obj/item/tool/crowbar/crowbar = new(run_loc_bottom_left)
-
-	assert_eq(suit.panel_open, FALSE)
-	assert_eq(suit.attackby(crowbar, user), TRUE)
-	assert_eq(suit.panel_open, TRUE)
-	assert_eq(suit.attackby(crowbar, user), TRUE)
-	assert_eq(suit.panel_open, FALSE)
-
-	suit.wearer = user
-	assert_eq(suit.attackby(crowbar, user), TRUE)
-	assert_eq(suit.panel_open, FALSE)
-
-/datum/unit_test/rig_modules/field_install_takes_the_module_out_of_the_hand/start()
+/datum/unit_test/rig_modules/module_used_on_an_unworn_rig_does_not_install/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
 	var/mob/living/carbon/human/user = make_human()
 	var/obj/item/rig_module/rig_test/module = make_module()
-	suit.panel_open = TRUE
 
 	assert_eq(user.put_in_hands(module), TRUE)
 	assert_eq(user.get_active_hand(), module)
-	assert_eq(suit.attackby(module, user), TRUE)
+	suit.attackby(module, user)
 
-	assert_eq((module in suit.modules), TRUE)
-	assert_eq(module.rig, suit)
-	assert_eq(module.loc, suit)
-	assert_eq(user.get_active_hand(), null)
-	assert_eq((module in user.held_items), FALSE)
-
-	//With a clean hand there is nothing to install into a second suit.
-	var/obj/item/clothing/suit/space/rig/second_suit = make_suit()
-	second_suit.panel_open = TRUE
-	assert_eq(user.get_active_hand(), null)
-	assert_eq(second_suit.modules.len, 0)
-
-/datum/unit_test/rig_modules/install_module_itself_drops_a_held_module/start()
-	var/obj/item/clothing/suit/space/rig/suit = make_suit()
-	var/mob/living/carbon/human/user = make_human()
-	var/obj/item/rig_module/rig_test/module = make_module()
-
-	assert_eq(user.put_in_hands(module), TRUE)
-	assert_eq(suit.install_module(module, null, TRUE), TRUE)
-	assert_eq(user.get_active_hand(), null)
-	assert_eq((module in user.held_items), FALSE)
-	assert_eq(module.loc, suit)
-	assert_eq(module.rig, suit)
-
-/datum/unit_test/rig_modules/field_install_is_refused_on_a_worn_suit/start()
-	var/obj/item/clothing/suit/space/rig/suit = make_suit()
-	var/mob/living/carbon/human/user = make_human()
-	var/obj/item/rig_module/rig_test/module = make_module()
-	suit.panel_open = TRUE
-	suit.wearer = user
-
-	assert_eq(user.put_in_hands(module), TRUE)
-	assert_eq(suit.attackby(module, user), TRUE)
 	assert_eq((module in suit.modules), FALSE)
 	assert_eq(module.rig, null)
 	assert_eq(user.get_active_hand(), module)
 	assert_eq((module in user.held_items), TRUE)
 
-/datum/unit_test/rig_modules/field_install_refusal_keeps_the_module_in_hand/start()
-	var/obj/item/clothing/suit/space/rig/suit = make_suit()
-	var/mob/living/carbon/human/user = make_human()
-	var/obj/item/rig_module/rig_test/heavy = make_module(/obj/item/rig_module/rig_test/heavy)
-	suit.panel_open = TRUE
-
-	assert_eq(user.put_in_hands(heavy), TRUE)
-	assert_eq(suit.attackby(heavy, user), TRUE)
-	assert_eq((heavy in suit.modules), FALSE)
-	assert_eq(user.get_active_hand(), heavy)
-	assert_eq(heavy.loc, user)
-
-/datum/unit_test/rig_modules/screwdriver_removal_puts_the_module_in_the_hand/start()
-	var/obj/item/clothing/suit/space/rig/suit = make_suit()
-	var/mob/living/carbon/human/user = make_human()
-	var/obj/item/rig_module/rig_test/module = make_module()
-	var/obj/item/tool/screwdriver/screwdriver = new(run_loc_bottom_left)
-	suit.panel_open = TRUE
-
-	assert_eq(suit.install_module(module, null), TRUE)
-	//This is exactly the call the screwdriver branch makes after its prompt.
-	assert_eq(suit.uninstall_module(module, user), TRUE)
-	assert_eq(module.loc, user)
-	assert_eq(user.get_active_hand(), module)
-	assert_eq((module in user.held_items), TRUE)
-
-	//Worn suits refuse the screwdriver branch outright.
-	assert_eq(suit.install_module(module, null), TRUE)
-	suit.wearer = user
-	assert_eq(suit.attackby(screwdriver, user), TRUE)
-	assert_eq((module in suit.modules), TRUE)
-
 // Step-3-specific hide parity. The full hide/clothing matrix lives in
-// hide_plating.dm; these only assert that the rig's own attackby path and
-// module lifecycle do not interfere with it.
-
-/datum/unit_test/rig_modules/plating_still_works_with_the_panel_open/start()
-	var/obj/item/clothing/suit/space/rig/mining/suit = new(run_loc_bottom_left)
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/item/asteroid/goliath_hide/hide = new(run_loc_bottom_left)
-	suit.panel_open = TRUE
-
-	//attackby() must reach /obj/item/clothing/attackby() -> reinforce_with_hide().
-	assert_eq(suit.attackby(hide, user), TRUE)
-	assert_eq(suit.hidecount, 1)
-	assert_eq(suit.armor["melee"], 50)
-	assert_eq(suit.name, "reinforced mining hardsuit")
-	assert_eq(suit.icon_state, "rig-mining_goliath1")
-	assert_eq(suit._color, "mining_goliath1")
+// hide_plating.dm; this only asserts that the module lifecycle does not reset
+// plating. Hides apply through clothing attackby, modules through install/uninstall.
 
 /datum/unit_test/rig_modules/module_work_does_not_reset_hide_reinforcement/start()
 	var/obj/item/clothing/suit/space/rig/mining/suit = new(run_loc_bottom_left)
