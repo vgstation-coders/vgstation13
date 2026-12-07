@@ -41,6 +41,7 @@ var/global/list/emag_cloneable_species = list()
 
 	var/icobase = 'icons/mob/human_races/r_human.dmi'		// Normal icon set.
 	var/deform = 'icons/mob/human_races/r_def_human.dmi'	// Mutated icon set.
+	var/robot_icobase = 'icons/mob/human_races/o_robot.dmi'	// Icon set for robotic limbs and a full body prosthesis.
 	var/override_icon = null								// DMI for overriding the icon.  states: [lowertext(species.name)]_[gender][fat?"_fat":""]
 	var/eyes = "eyes_s"										// Icon for eyes.
 
@@ -188,6 +189,7 @@ var/global/list/emag_cloneable_species = list()
 	// Icon state, changed by updatespeciescolor().
 	new_species.icobase = icobase
 	new_species.deform = deform
+	new_species.robot_icobase = robot_icobase
 	new_species.override_icon = override_icon
 
 	// Runtime state, changed on live mobs by advanced_mutate(), viruses and cosmetics.

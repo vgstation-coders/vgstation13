@@ -133,7 +133,7 @@
 	if(disabilites&DISABILITY_FLAG_FAT && current_species.anatomy_flags & CAN_BE_FAT)
 		fat="_fat"
 
-	var/robot_icobase = 'icons/mob/human_races/o_robot.dmi'
+	var/robot_icobase = (current_species && current_species.robot_icobase) ? current_species.robot_icobase : 'icons/mob/human_races/o_robot.dmi'
 	var/torso_icobase = (organ_data[LIMB_CHEST] == "cyborg") ? robot_icobase : icobase
 	var/torso_state = (organ_data[LIMB_CHEST] == "cyborg") ? "torso" : "torso_[g][fat]"
 	preview_icon = new /icon(torso_icobase, torso_state)
@@ -162,7 +162,7 @@
 		if(organ_data[name] == "peg")
 			o_icobase='icons/mob/human_races/o_peg.dmi'
 		else if(organ_data[name] == "cyborg")
-			o_icobase='icons/mob/human_races/o_robot.dmi'
+			o_icobase=robot_icobase
 
 		var/icon/temp = new /icon(o_icobase, "[name]")
 

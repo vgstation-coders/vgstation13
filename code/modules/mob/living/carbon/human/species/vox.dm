@@ -2,10 +2,11 @@
 	name = "Vox"
 	icobase = 'icons/mob/human_races/vox/r_vox.dmi'
 	deform = 'icons/mob/human_races/vox/r_def_vox.dmi'
+	robot_icobase = 'icons/mob/human_races/o_robot_vox.dmi'
 	known_languages = list(LANGUAGE_VOX)
 	meat_type = /obj/item/weapon/reagent_containers/food/snacks/meat/rawchicken/vox
 	tacklePower = 40
-	anatomy_flags = HAS_SWEAT_GLANDS | HAS_ICON_SKIN_TONE | HAS_TAIL
+	anatomy_flags = HAS_SWEAT_GLANDS | HAS_ICON_SKIN_TONE | HAS_TAIL | CAN_BE_FBP
 
 	survival_gear = /obj/item/weapon/storage/box/survival/vox
 
@@ -59,6 +60,9 @@
 
 // -- Outfit datums --
 /datum/species/vox/final_equip(var/mob/living/carbon/human/H)
+	// A full body prosthesis does not breathe; do not force nitrogen internals.
+	if(H.is_full_body_prosthetic())
+		return
 	var/tank_slot = slot_s_store
 	var/tank_slot_name = "suit storage"
 	if(tank_slot)
