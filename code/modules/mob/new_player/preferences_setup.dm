@@ -133,16 +133,16 @@
 	if(disabilites&DISABILITY_FLAG_FAT && current_species.anatomy_flags & CAN_BE_FAT)
 		fat="_fat"
 
-	var/robot_icobase = 'icons/mob/human_races/o_robot.dmi'
-	var/torso_icobase = (organ_data[LIMB_CHEST] == "cyborg") ? robot_icobase : icobase
+	var/robotic_icobase = 'icons/mob/human_races/o_robot.dmi'
+	var/torso_icobase = (organ_data[LIMB_CHEST] == "cyborg") ? robotic_icobase : icobase
 	var/torso_state = (organ_data[LIMB_CHEST] == "cyborg") ? "torso" : "torso_[g][fat]"
 	preview_icon = new /icon(torso_icobase, torso_state)
 	if(organ_data[LIMB_GROIN] == "cyborg")
-		preview_icon.Blend(new /icon(robot_icobase, "groin"), ICON_OVERLAY)
+		preview_icon.Blend(new /icon(robotic_icobase, "groin"), ICON_OVERLAY)
 	else
 		preview_icon.Blend(new /icon(icobase, "groin_[g]"), ICON_OVERLAY)
 	if(organ_data[LIMB_HEAD] == "cyborg")
-		preview_icon.Blend(new /icon(robot_icobase, "head"), ICON_OVERLAY)
+		preview_icon.Blend(new /icon(robotic_icobase, "head"), ICON_OVERLAY)
 	else
 		preview_icon.Blend(new /icon(icobase, "head_[g]"), ICON_OVERLAY)
 
@@ -162,7 +162,7 @@
 		if(organ_data[name] == "peg")
 			o_icobase='icons/mob/human_races/o_peg.dmi'
 		else if(organ_data[name] == "cyborg")
-			o_icobase=robot_icobase
+			o_icobase=robotic_icobase
 
 		var/icon/temp = new /icon(o_icobase, "[name]")
 
