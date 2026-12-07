@@ -40,4 +40,5 @@
 #include "vent_scrubber.dm"
 #include "xgm.dm"
 #include "pai_href.dm"
+#include "radio_speech.dm"
 #endif
