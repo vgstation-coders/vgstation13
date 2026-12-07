@@ -159,7 +159,8 @@
 
 	mutations.Add(M_HUSK)
 	var/datum/organ/external/head/head_organ = get_organ(LIMB_HEAD)
-	head_organ.disfigure("brute")
+	if(head_organ)
+		head_organ.disfigure("brute")
 	update_body(0)
 	update_mutantrace()
 	vessel.remove_reagent(BLOOD,vessel.get_reagent_amount(BLOOD))

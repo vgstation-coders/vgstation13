@@ -201,31 +201,33 @@
 	if(current_species && (current_species.anatomy_flags & RGBSKINTONE))
 		preview_icon.Blend(rgb(r_hair, g_hair, b_hair), ICON_ADD)
 
-	var/icon/eyes_s = new/icon("icon" = 'icons/mob/hair_styles.dmi', "icon_state" = current_species ? current_species.eyes : "eyes_s")
-	eyes_s.Blend(rgb(r_eyes, g_eyes, b_eyes), ICON_ADD)
+	var/icon/eyes_s = new/icon('icons/mob/human.dmi', "blank")
+	if(organ_data[LIMB_HEAD] != "cyborg")
+		eyes_s = new/icon("icon" = 'icons/mob/hair_styles.dmi', "icon_state" = current_species ? current_species.eyes : "eyes_s")
+		eyes_s.Blend(rgb(r_eyes, g_eyes, b_eyes), ICON_ADD)
 
-	var/datum/sprite_accessory/hair_style = hair_styles_list[h_style]
-	if(current_species && current_species.hair_color_uses_sprite())
-		if(hair_style)
-			var/list/hair_color = current_species.sanitize_hair_color(list(r_hair, g_hair, b_hair))
-			var/hair_index = hair_color[1]
-			var/icon/hair_s = new/icon("icon" = hair_style.icon, "icon_state" = "[hair_style.icon_state]_[hair_index]_s")
+		var/datum/sprite_accessory/hair_style = hair_styles_list[h_style]
+		if(current_species && current_species.hair_color_uses_sprite())
+			if(hair_style)
+				var/list/hair_color = current_species.sanitize_hair_color(list(r_hair, g_hair, b_hair))
+				var/hair_index = hair_color[1]
+				var/icon/hair_s = new/icon("icon" = hair_style.icon, "icon_state" = "[hair_style.icon_state]_[hair_index]_s")
+				if(hair_style.additional_accessories)
+					hair_s.Blend(icon("icon" = hair_style.icon, "icon_state" = "[hair_style.icon_state]_[hair_index]_acc"), ICON_OVERLAY)
+				eyes_s.Blend(hair_s, ICON_OVERLAY)
+		else if(hair_style)
+			var/icon/hair_s = new/icon("icon" = hair_style.icon, "icon_state" = "[hair_style.icon_state]_s")
+			if(hair_style.do_colouration)
+				hair_s.Blend(rgb(r_hair, g_hair, b_hair), ICON_ADD)
 			if(hair_style.additional_accessories)
-				hair_s.Blend(icon("icon" = hair_style.icon, "icon_state" = "[hair_style.icon_state]_[hair_index]_acc"), ICON_OVERLAY)
+				hair_s.Blend(icon("icon" = hair_style.icon, "icon_state" = "[hair_style.icon_state]_acc"), ICON_OVERLAY)
 			eyes_s.Blend(hair_s, ICON_OVERLAY)
-	else if(hair_style)
-		var/icon/hair_s = new/icon("icon" = hair_style.icon, "icon_state" = "[hair_style.icon_state]_s")
-		if(hair_style.do_colouration)
-			hair_s.Blend(rgb(r_hair, g_hair, b_hair), ICON_ADD)
-		if(hair_style.additional_accessories)
-			hair_s.Blend(icon("icon" = hair_style.icon, "icon_state" = "[hair_style.icon_state]_acc"), ICON_OVERLAY)
-		eyes_s.Blend(hair_s, ICON_OVERLAY)
 
-	var/datum/sprite_accessory/facial_hair_style = facial_hair_styles_list[f_style]
-	if(facial_hair_style)
-		var/icon/facial_s = new/icon("icon" = facial_hair_style.icon, "icon_state" = "[facial_hair_style.icon_state]_s")
-		facial_s.Blend(rgb(r_facial, g_facial, b_facial), ICON_ADD)
-		eyes_s.Blend(facial_s, ICON_OVERLAY)
+		var/datum/sprite_accessory/facial_hair_style = facial_hair_styles_list[f_style]
+		if(facial_hair_style)
+			var/icon/facial_s = new/icon("icon" = facial_hair_style.icon, "icon_state" = "[facial_hair_style.icon_state]_s")
+			facial_s.Blend(rgb(r_facial, g_facial, b_facial), ICON_ADD)
+			eyes_s.Blend(facial_s, ICON_OVERLAY)
 
 	var/icon/clothes_s = null
 

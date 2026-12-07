@@ -470,7 +470,7 @@
 
 	if(ishuman(eater))
 		var/mob/living/carbon/human/H = eater
-		if(H.chem_flag_blocked(NO_EAT) && !(src.food_flags & FOOD_SKELETON_FRIENDLY))
+		if(H.is_full_body_prosthetic() || (H.chem_flag_blocked(NO_EAT) && !(src.food_flags & FOOD_SKELETON_FRIENDLY)))
 			if(ismob(loc))
 				var/mob/M = loc
 				M.drop_from_inventory(src)
