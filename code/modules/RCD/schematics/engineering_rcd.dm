@@ -350,7 +350,7 @@
 		return 0
 
 	for(var/atom/A2 in T.contents)
-		if(A2.type==/obj/structure/fence && A2.dir == user.dir)
+		if(istype(A2, /obj/structure/fence) && A2.dir == user.dir)
 			to_chat(user, "There's already a [name] here!")
 			return 0
 	playsound(linked_rcd, 'sound/machines/click.ogg', 50, 1)

@@ -40,9 +40,15 @@
 		S.layer = FENCE_SIGN_LAYER
 
 /obj/structure/fence/Destroy()
-	for(var/obj/structure/sign/S in loc)
-		S.plane = initial(S.plane)
-		S.layer = initial(S.layer)
+	var/other_fence = FALSE
+	for(var/obj/structure/fence/F in loc)
+		if(F != src)
+			other_fence = TRUE
+			break
+	if(!other_fence) // signs stay raised while any fence on the turf is left to hang them on
+		for(var/obj/structure/sign/S in loc)
+			S.plane = initial(S.plane)
+			S.layer = initial(S.layer)
 	. = ..()
 
 /obj/structure/fence/examine(mob/user)
@@ -115,6 +121,10 @@
 			pixel_x = -14
 			pixel_y = 0
 			layer = FENCE_MID_LAYER
+
+/obj/structure/fence/map_element_rotate(angle)
+	..()
+	update_dir() // the parent rotates pixel offsets that update_dir() already set for the new dir; set them again
 
 /obj/structure/fence/north
 	dir = NORTH
@@ -267,6 +277,9 @@
 		var/turf/drop = get_turf(src)
 		if(get_turf(user) == drop)
 			drop = get_step(src,dir)
+		if(!drop || drop.density)
+			to_chat(user, "<span class='warning'>There's no room on the other side of \the [src] to push \the [W] through.</span>")
+			return
 		if(user.drop_item(W, drop))
 			return
 
@@ -316,7 +329,7 @@
 		var/turf/T = get_turf(src)
 		if(get_turf(user) == T)
 			T = get_step(src,dir)
-		if(!T || T.density || T.has_dense_content(src))
+		if(climb_blocked(T))
 			to_chat(user,"<span class='danger'>You cannot climb through \the [src], the way is blocked!</span>")
 			return
 
@@ -326,10 +339,30 @@
 		user.visible_message("<span class='danger'>\The [user] starts climbing through \the [src]!</span>",\
 		"<span class='info'>You start climbing through \the [src]. This will take about [CLIMB_TIME / 10] seconds.</span>")
 		if(do_after(user, src, CLIMB_TIME))
+			if(hole_size < MEDIUM_HOLE || climb_blocked(T)) // repaired or blocked while climbing
+				to_chat(user,"<span class='danger'>You cannot climb through \the [src], the way is blocked!</span>")
+				return 1
 			user.forceMove(T)
 			user.visible_message("<span class='danger'>\The [user] climbs through \the [src]!</span>")
 
 	return 1
+
+// Whether something on T stops a climber coming through src's hole.
+// Border objects (other fences, windows, railings) only block the edge they sit on,
+// so only one on the edge the climber enters T through counts.
+/obj/structure/fence/proc/climb_blocked(turf/T)
+	if(!T || T.density)
+		return TRUE
+	var/entry_dir = (T == get_turf(src)) ? dir : opposite_dirs[dir]
+	for(var/atom/movable/AM in T)
+		if(AM == src || !AM.density)
+			continue
+		if(AM.flow_flags & ON_BORDER)
+			if(AM.dir == entry_dir)
+				return TRUE
+			continue
+		return TRUE
+	return FALSE
 
 /obj/structure/fence/proc/update_cut_status()
 	setDensity(TRUE)
@@ -358,19 +391,24 @@
 		return 1
 	if(istype(mover) && mover.checkpass(pass_flags_self))
 		return 1
-	else
-		return !density || bounds_dist(border_dummy, mover) >= 0
+	if(!density || bounds_dist(border_dummy, mover) >= 0)
+		return 1
+	// mover is coming in through the fence from outside
+	if(istype(mover, /obj/item/projectile))
+		var/obj/item/projectile/projectile = mover
+		return prob(projectile.grillepasschance) //Fairly hit chance
+	return 0
 
 /obj/structure/fence/border_dummy_Cross(atom/movable/mover)
 	if(!density)
 		return 1
 	if(istype(mover) && mover.checkpass(pass_flags_self))
 		return 1
-	if(istype(mover, /obj/item/projectile))
+	// only roll when the projectile is leaving through the fence from its own tile, not when it merely passes in front of it
+	if(istype(mover, /obj/item/projectile) && bounds_dist(src, mover) < 0)
 		var/obj/item/projectile/projectile = mover
 		return prob(projectile.grillepasschance) //Fairly hit chance
-	else
-		return . = ..()
+	return ..()
 
 //Mostly copied from grille.dm
 /obj/structure/fence/proc/shock(mob/user, prb = 100, siemens_coefficient = 1)
@@ -554,9 +592,8 @@
 	// must be on same turf
 	if(!user.incapacitated() && get_turf(user) == get_turf(src) && user.dexterity_check() && (allowed(user) || emagged))
 		inverted = !inverted
-		var/print_dir = dir
-		if(inverted)
-			print_dir = opposite_dirs[print_dir]
+		// not inverted: opened from the fence's own turf, on the side opposite dir. inverted: from the turf in dir
+		var/print_dir = inverted ? dir : opposite_dirs[dir]
 		to_chat(user, "<span class='notice'>You flip the door latch to the other side of the door. It now faces [dir2text(print_dir)].</span>")
 	. = ..()
 
