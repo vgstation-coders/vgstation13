@@ -224,13 +224,8 @@
 		for(var/obj/docking_port/destination/D in S.docking_ports)
 			if(D.docked_with || !ship.has_area(get_area(D)))
 				continue
-			if(S.current_port == D)
-				break
-			if(get_turf(S.linked_port) == D.get_docking_turf())
-				// Let go here before the last departure and never moved: moving onto its own spot would be refused
-				S.linked_port.dock(D)
-				S.current_port = D
-			else if(!S.move_to_dock(D))
+			// A shuttle let go here before the last departure is still in place: move_to_dock() docks it where it is
+			if(S.current_port != D && !S.move_to_dock(D))
 				fail("Couldn't dock [S.name] to the [ship.name] at [D.areaname] to set up the test")
 			break
 	return TRUE

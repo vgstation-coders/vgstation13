@@ -655,24 +655,6 @@
 			docked_shuttles |= S.linked_shuttle
 			docked_shuttles[S.linked_shuttle]=dock
 
-	//Let go of docked shuttles that couldn't come along, while they're still somewhere safe. When heading into transit,
-	//that includes the ones that couldn't come along to where the flight ends: they'd be stranded in our transit level.
-	var/list/legs = list(D)
-	if(D == transit_port && destination_port && destination_port != D)
-		legs += destination_port
-	var/list/cast_off = list()
-	for(var/datum/shuttle/S in docked_shuttles)
-		for(var/obj/docking_port/P in legs)
-			if(!docked_shuttle_can_follow(S, docked_shuttles[S], P))
-				cast_off[S] = P
-				break
-	for(var/datum/shuttle/S in cast_off)
-		var/obj/docking_port/P = cast_off[S]
-		docked_shuttles -= S
-		cast_off_docked_shuttle(S, "the [name] is departing for [P.areaname], where there's no room for us alongside it")
-		message_admins("<span class='notice'>[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname]. [formatJumpTo(S.linked_port)]</span>")
-		log_game("[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname].")
-
 	//******Handle rotation*********
 	var/rotate = 0
 	if(src.can_rotate)
@@ -698,6 +680,32 @@
 			turf_list|=T
 
 		target_turf = pick(turf_list)
+
+	//Already sitting exactly where we'd land, e.g. let go here and the ship we were docked to came back: just dock.
+	//move_area_to() refuses to move a shuttle onto its own turfs. Nothing moves, so this isn't a flight: no after_flight().
+	if(!rotate && target_turf == get_turf(linked_port))
+		linked_port.dock(D)
+		current_port = D
+		log_game("[name] ([type]) docked in place at [D.areaname]")
+		return 1
+
+	//Let go of docked shuttles that couldn't come along, while they're still somewhere safe. When heading into transit,
+	//that includes the ones that couldn't come along to where the flight ends: they'd be stranded in our transit level.
+	var/list/legs = list(D)
+	if(D == transit_port && destination_port && destination_port != D)
+		legs += destination_port
+	var/list/cast_off = list()
+	for(var/datum/shuttle/S in docked_shuttles)
+		for(var/obj/docking_port/P in legs)
+			if(!docked_shuttle_can_follow(S, docked_shuttles[S], P))
+				cast_off[S] = P
+				break
+	for(var/datum/shuttle/S in cast_off)
+		var/obj/docking_port/P = cast_off[S]
+		docked_shuttles -= S
+		cast_off_docked_shuttle(S, "the [name] is departing for [P.areaname], where there's no room for us alongside it")
+		message_admins("<span class='notice'>[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname]. [formatJumpTo(S.linked_port)]</span>")
+		log_game("[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname].")
 
 	//****Finally, move the area***
 	if(move_area_to(get_turf(linked_port), target_turf, rotate))
