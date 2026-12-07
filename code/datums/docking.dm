@@ -471,6 +471,13 @@ where it is. A target that departs calls off any approach still under way.
 	moving = 0
 	reset_visuals()
 
+// Called when a flight to D stopped short: forbid_movement() kept src from leaving, or move_to_dock() couldn't land it.
+// An approach to a dock ends there, freeing the ports and the footprint it reserved.
+/datum/shuttle/proc/docking_flight_aborted(obj/docking_port/D)
+	var/datum/shuttle_dock_request/R = active_dock
+	if(R?.state == SDR_STATE_INBOUND && D == R.dest)
+		R.end("Docking approach aborted: the shuttle couldn't reach the dock.", "[name]'s approach has been called off.")
+
 // Called by actually_travel_to() when a departure countdown starts. Warns shuttles docked with src and closes the doors
 // at those docks, and calls off approaches to src.
 /datum/shuttle/proc/docking_departure_scheduled(obj/docking_port/D)

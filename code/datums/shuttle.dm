@@ -489,6 +489,7 @@
 				moving = 0
 				destination_port = null
 				reset_visuals()
+				docking_flight_aborted(D)
 				return
 			for(var/atom/movable/AA in shuttle_contents())
 				INVOKE_EVENT(AA, /event/v_transition, "user" = AA, "to_v" = D.get_virtual_z(), "from_v" = linked_port.get_virtual_z())
@@ -565,8 +566,11 @@
 /datum/shuttle/proc/complete_flight()
 	if(destination_port)
 		animate_landing()
-		move_to_dock(destination_port)
+		var/obj/docking_port/D = destination_port
+		var/arrived = move_to_dock(D)
 		destination_port = null
+		if(!arrived)
+			docking_flight_aborted(D)
 
 	moving = 0
 	previous_port = null
