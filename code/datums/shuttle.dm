@@ -104,8 +104,13 @@
 	// loaded dynamically by a gamemode/event). Holds a typepath, not an instance.
 	var/starting_area_path
 
+	// Set when this shuttle is loaded through a /datum/map_element/shuttle: the destination port
+	// the loader placed under the shuttle in its own parking vLevel. Also one of docking_ports.
+	var/obj/docking_port/destination/parking_port
+
 /datum/shuttle/New(var/area/starting_area)
 	.=..()
+	all_shuttle_datums += src
 
 	if(starting_area)
 		if(ispath(starting_area))
@@ -133,13 +138,21 @@
 		if(istype(A, starting_area_path))
 			linked_areas |= A
 	// Set linked_area to the first area that has turfs (for z-level checks, etc.)
-	if(!linked_area)
+	// An empty linked_area is replaced too, since the area may have existed before its turfs were loaded.
+	if(!linked_area || !linked_area.contents.len)
+		linked_area = null
 		for(var/area/A in linked_areas)
 			if(A.contents.len)
 				linked_area = A
 				break
 		if(!linked_area && linked_areas.len)
 			linked_area = linked_areas[1]
+
+// Called for every shuttle with a docking port at the end of setup_shuttles(), after all shuttles are initialized and
+// loaded shuttles have their parking and transit docks. Also called after a runtime load_shuttle().
+// Override for setup that needs those docks (announcements, transit decoration, etc.).
+/datum/shuttle/proc/post_setup()
+	return
 
 // Returns the combined contents of all linked areas
 /datum/shuttle/proc/shuttle_contents()
@@ -234,6 +247,7 @@
 
 /datum/shuttle/Destroy()
 	shuttles -= src
+	all_shuttle_datums -= src
 	..()
 
 /datum/shuttle/proc/get_transit_delay()
@@ -705,7 +719,15 @@
 					continue
 
 				moved_shuttles |= S
-				S.move_to_dock(our_moved_dock, ignore_innacuracy = 1)
+				if(!S.move_to_dock(our_moved_dock, ignore_innacuracy = 1))
+					// It's still where we were and its dock has left with us: undock it, so it doesn't think it's
+					// still docked to us (and isn't dragged along from afar next time) and its crew can fly it away.
+					S.linked_port.undock()
+					S.current_port = null
+					for(var/obj/machinery/computer/shuttle_control/C in S.control_consoles)
+						C.announce("Docking clamps released: the [name] departed without us. The shuttle is adrift.")
+					message_admins("<span class='notice'>WARNING: [S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname]. It was undocked and left behind at [formatJumpTo(S.linked_port)].</span>")
+					log_game("[S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname]. It was undocked and left behind.")
 
 		log_game("[name] ([type]) moved to [D.areaname]")
 
@@ -729,10 +751,13 @@
 	return
 
 //Wipes any obj/mob left behind in a transit vlevel after the shuttle has moved out.
+//Turfs belonging to a shuttle area are skipped, so a shuttle stranded in the transit vlevel (e.g. one that was docked to us and failed to follow) isn't wiped.
 /datum/shuttle/proc/cleaup_transit_level(var/datum/virtual_z/vz)
 	if(!vz)
 		return
 	for(var/turf/T in vz.get_turfs())
+		if(istype(T.loc, /area/shuttle))
+			continue
 		for(var/mob/living/L in T)
 			if(L.client)
 				L.gib()
@@ -1224,17 +1249,34 @@
 	return 1
 
 /datum/shuttle/proc/move_atom(var/atom/movable/AM, var/new_turf, var/rotate)
+	var/obj/machinery/camera/moved_camera = get_moved_camera(AM)
+	if(moved_camera)
+		cameranet.removeCamera(moved_camera) //The camera is leaving its old chunks.
+
 	if(AM.locs.len > 1) //If the moved object is on multiple tiles, move it after everything else (using spawn())
 		AM.forceMove(null) //Without this, ALL neighbouring turfs attempt to move this object too, resulting in the object getting shifted to north/east
 
 		spawn()
 			AM.forceMove(new_turf)
+			if(moved_camera)
+				cameranet.addCamera(moved_camera) //And joining the chunks at its new position.
 
 	else
 		AM.forceMove(new_turf)
+		if(moved_camera)
+			cameranet.addCamera(moved_camera)
 
 	if(rotate)
 		AM.map_element_rotate(rotate)
+
+//Returns the camera that moves along with this atom, if any.
+/datum/shuttle/proc/get_moved_camera(var/atom/movable/AM)
+	if(istype(AM, /obj/machinery/camera))
+		return AM
+	if(isrobot(AM))
+		var/mob/living/silicon/robot/R = AM
+		return R.camera
+	return null
 
 /proc/setup_shuttles()
 
@@ -1261,6 +1303,13 @@
 				else
 					log_debug("[S.name] ([S.type]) couldn't connect to a destination port on init - unless this is intended, there might be problems.")
 
+	// Shuttles from map.load_shuttles get their parking and transit docks now that they're initialized.
+	for(var/datum/map_element/shuttle/ME in loaded_shuttle_elements)
+		ME.finalize()
+
+	for(var/datum/shuttle/S in shuttles)
+		if(S.linked_port) // A shuttle with no docking port can't have docks to set up
+			S.post_setup()
 
 	//THE MOST IMPORTANT PIECE OF CODE HERE
 	emergency_shuttle.shuttle = escape_shuttle

@@ -67,6 +67,11 @@ body {
 }
 
 #uiMap {
+    /* Same geometry as the old zoom: 4. zoom anchored at the element's
+       top-left and the negative margins place that corner half the zoomed
+       256px box above/left of the container center. transform: scale() with
+       transform-origin: left top reproduces both, and the zoom callback
+       updates the margins for x1.5/x2.0/x2.5 the way the old code did. */
     position: absolute;
     top: 50%;
     left: 50%;
@@ -74,7 +79,8 @@ body {
     width: 256px;
     height: 256px;
     overflow: hidden;
-    zoom: 4;
+    transform: scale(4);
+    transform-origin: left top;
 }
 
 #uiMapImage {
