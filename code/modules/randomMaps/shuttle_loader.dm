@@ -81,6 +81,17 @@ var/global/list/datum/map_element/shuttle/loaded_shuttle_elements = list()
 		warning("[type]: couldn't read the dimensions of [file_path]")
 		return FALSE
 
+	// vLevels can't be freed, so catch a DMM that lacks the shuttle's areas or a main docking port before allocating one.
+	// The checks after load() still catch a port mapped outside the shuttle's areas.
+	var/dmm = file2text(file_path)
+	if(!findtext(dmm, "[S.starting_area_path]"))
+		warning("[type]: [file_path] doesn't map [S.starting_area_path]")
+		return FALSE
+	var/static/regex/main_port_regex = regex(@"/obj/docking_port/shuttle(?!/dynamic\b)(?!\w)")
+	if(!main_port_regex.Find(dmm))
+		warning("[type]: [file_path] has no /obj/docking_port/shuttle other than dynamic docking ports")
+		return FALSE
+
 	var/buffer = (isnull(parking_buffer) ? SHUTTLE_PARKING_BUFFER : parking_buffer) + S.docking_clearance
 	if(buffer <= TRANSITIONEDGE)
 		warning("[type]: parking_buffer [buffer] is within TRANSITIONEDGE, using [TRANSITIONEDGE + 1] instead")
