@@ -1,6 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: MoMMIs no longer lose a switchtool's deployed tool when clicking a table.
-- bugfix: MoMMIs can no longer drop items that are glued to their claw or while their
-    drop ability is disabled.
