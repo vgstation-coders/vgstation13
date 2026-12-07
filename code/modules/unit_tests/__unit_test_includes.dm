@@ -42,4 +42,5 @@
 #include "xgm.dm"
 #include "pai_href.dm"
 #include "radio_speech.dm"
+#include "pai_bioscan.dm"
 #endif
