@@ -10,6 +10,7 @@ var/global/list/all_languages[0]
 var/global/list/all_species = list()
 var/global/list/whitelisted_species = list("Human")
 var/global/list/playable_species = list("Human")
+var/global/list/emag_cloneable_species = list()
 
 /proc/buildSpeciesLists()
 	var/datum/language/L
@@ -29,6 +30,8 @@ var/global/list/playable_species = list("Human")
 			whitelisted_species += S.name
 			if(S.flags & PLAYABLE || S.conditional_playable())
 				playable_species += S.name
+		if(S.flags & EMAG_CLONEABLE)
+			emag_cloneable_species += S.name
 	return
 
 ////////////////////////////////////////////////////////////////
@@ -111,6 +114,8 @@ var/global/list/playable_species = list("Human")
 	var/flesh_color = DEFAULT_FLESH //Pink.
 	var/base_color      //Used when setting species.
 	var/max_skin_tone = 1
+	///How this species stores hair colour. See the HAIR_COLOR_* defines.
+	var/hair_color_mode = HAIR_COLOR_RGB
 
 	var/uniform_icons       = 'icons/mob/uniform.dmi'
 	var/fat_uniform_icons   = 'icons/mob/uniform_fat.dmi'
@@ -173,6 +178,56 @@ var/global/list/playable_species = list("Human")
 		clear_organs(myhuman)
 		myhuman = null
 	..()
+
+/// Returns an independent copy of this species datum with its runtime icon state
+/// and mutable stats. Detached organs use this so they don't keep a reference to
+/// a mob's species datum, which is deleted together with the mob.
+/datum/species/proc/Copy()
+	var/datum/species/new_species = new type
+
+	// Icon state, changed by updatespeciescolor().
+	new_species.icobase = icobase
+	new_species.deform = deform
+	new_species.override_icon = override_icon
+
+	// Runtime state, changed on live mobs by advanced_mutate(), viruses and cosmetics.
+	new_species.flags = flags
+	new_species.anatomy_flags = anatomy_flags
+	new_species.chem_flags = chem_flags
+	new_species.brute_mod = brute_mod
+	new_species.burn_mod = burn_mod
+	new_species.tox_mod = tox_mod
+	new_species.rad_mod = rad_mod
+	new_species.brute_resist = brute_resist
+	new_species.burn_resist = burn_resist
+	new_species.body_temperature = body_temperature
+	new_species.power_multiplier = power_multiplier
+	new_species.punch_sharpness = punch_sharpness
+	new_species.blood_color = blood_color
+	new_species.flesh_color = flesh_color
+	new_species.punch_damage = punch_damage
+	new_species.max_hurt_damage = max_hurt_damage
+	new_species.breath_type = breath_type
+	new_species.heat_level_1 = heat_level_1
+	new_species.heat_level_2 = heat_level_2
+	new_species.heat_level_3 = heat_level_3
+	new_species.cold_level_1 = cold_level_1
+	new_species.cold_level_2 = cold_level_2
+	new_species.cold_level_3 = cold_level_3
+	new_species.hazard_high_pressure = hazard_high_pressure
+	new_species.warning_high_pressure = warning_high_pressure
+	new_species.hazard_low_pressure = hazard_low_pressure
+	new_species.warning_low_pressure = warning_low_pressure
+	new_species.tacklePower = tacklePower
+	new_species.tackleRange = tackleRange
+	new_species.attack_verb = attack_verb
+	new_species.fireloss_mult = fireloss_mult
+	new_species.default_language = default_language
+
+	new_species.damage_overlays = damage_overlays.Copy()
+	new_species.default_blocks = default_blocks.Copy()
+	new_species.default_mutations = default_mutations.Copy()
+	return new_species
 
 /datum/species/proc/gib(var/mob/living/carbon/human/H, animation, meat)
 	if(H.status_flags & BUDDHAMODE)
@@ -273,26 +328,30 @@ var/global/list/playable_species = list("Human")
 /datum/species/proc/updatespeciescolor(var/mob/living/carbon/human/H) //Handles changing icobase for species that have multiple skin colors.
 	return
 
-// Sent from /datum/lung_gas/metabolizable.
-/datum/species/proc/receiveGas(var/gas_id, var/ratio, var/moles, var/mob/living/carbon/human/H)
-	//testing("receiveGas: [gas_id] ? [breath_type] - ratio=[ratio], moles=[moles]")
-	if(ratio <= 0 || gas_id != breath_type)
-		//testing("  ratio is 0 or gas_id doesn't match up, adding oxyLoss.")
-		H.adjustOxyLoss(HUMAN_MAX_OXYLOSS)
-		H.failed_last_breath = 1
-		return 0
-	else if(ratio >= 1)
-		//testing("  we cool")
-		H.failed_last_breath = 0
-		H.adjustOxyLoss(-5)
-		H.oxygen_alert = 0
-		return moles/GAS_CONSUME_TO_WASTE_DENOMINATOR
-	else
-		//testing("  ratio < 1, adding oxyLoss.")
-		H.adjustOxyLoss(HUMAN_MAX_OXYLOSS * (1 - ratio)) //Damage proportional to how much gas you didn't get
-		H.failed_last_breath = 1
-		H.oxygen_alert = 1
-		return moles*ratio/GAS_CONSUME_TO_WASTE_DENOMINATOR
+/datum/species/proc/generate_hair_color()
+	switch(hair_color_mode)
+		if(HAIR_COLOR_VOX)
+			return list(rand(1,7), 0, 0)
+		if(HAIR_COLOR_INSECTOID)
+			return list(rand(0,80), rand(0,50), rand(0,35))
+	return random_hair_color()
+
+/datum/species/proc/sanitize_hair_color(var/list/color)
+	switch(hair_color_mode)
+		if(HAIR_COLOR_VOX)
+			if(color[1] < 1 || color[1] > 7)
+				// Deterministic so the same stored value always maps to the same sprite
+				color[1] = (round(abs(color[1])) % 7) + 1
+			color[2] = 0
+			color[3] = 0
+		if(HAIR_COLOR_INSECTOID)
+			color[1] = clamp(color[1], 0, 80)
+			color[2] = clamp(color[2], 0, 50)
+			color[3] = clamp(color[3], 0, 35)
+	return color
+
+/datum/species/proc/hair_color_uses_sprite()
+	return hair_color_mode == HAIR_COLOR_VOX
 
 /datum/species/proc/handle_environment(var/datum/gas_mixture/environment, var/mob/living/carbon/human/host)
 
@@ -345,6 +404,7 @@ var/global/list/playable_species = list("Human")
 
 /datum/species/human
 	name = "Human"
+	flags = EMAG_CLONEABLE
 	known_languages = list(LANGUAGE_HUMAN)
 	primitive = /mob/living/carbon/monkey
 
@@ -420,7 +480,7 @@ var/global/list/playable_species = list("Human")
 	heat_level_2 = 480 //Default 400
 	heat_level_3 = 1100 //Default 1000
 
-	flags = WHITELISTED
+	flags = WHITELISTED | EMAG_CLONEABLE
 	anatomy_flags = HAS_LIPS | HAS_UNDERWEAR | HAS_TAIL
 
 	default_mutations=list(M_CLAWS)
@@ -512,7 +572,7 @@ var/global/list/playable_species = list("Human")
 
 	primitive = /mob/living/carbon/monkey/tajara
 
-	flags = WHITELISTED
+	flags = WHITELISTED | EMAG_CLONEABLE
 	anatomy_flags = HAS_LIPS | HAS_UNDERWEAR | HAS_TAIL | HAS_SWEAT_GLANDS | HAS_ICON_SKIN_TONE
 
 	default_mutations=list(M_CLAWS)
@@ -588,7 +648,7 @@ var/global/list/playable_species = list("Human")
 
 	primitive = /mob/living/carbon/monkey/grey
 
-	flags = PLAYABLE | WHITELISTED
+	flags = PLAYABLE | WHITELISTED | EMAG_CLONEABLE
 	anatomy_flags = HAS_LIPS | HAS_SWEAT_GLANDS | ACID4WATER | HAS_ICON_SKIN_TONE
 
 	spells = list(/spell/targeted/telepathy)
@@ -706,7 +766,7 @@ var/global/list/playable_species = list("Human")
 	known_languages = list(LANGUAGE_SKRELLIAN)
 	primitive = /mob/living/carbon/monkey/skrell
 
-	flags = WHITELISTED
+	flags = WHITELISTED | EMAG_CLONEABLE
 	anatomy_flags = HAS_LIPS | HAS_UNDERWEAR | HAS_SWEAT_GLANDS
 
 	flesh_color = "#8CD7A3"
@@ -1104,8 +1164,9 @@ var/list/has_died_as_golem = list()
 	meat_type = /obj/item/weapon/reagent_containers/food/snacks/meat/insectoid
 	primitive = /mob/living/carbon/monkey/roach
 
-	flags = WHITELISTED | PLAYABLE
+	flags = WHITELISTED | PLAYABLE | EMAG_CLONEABLE
 	anatomy_flags = HAS_LIPS | HAS_SWEAT_GLANDS | NO_BALD | RGBSKINTONE
+	hair_color_mode = HAIR_COLOR_INSECTOID
 
 	burn_mod = 1.1
 	tox_mod = 0.5

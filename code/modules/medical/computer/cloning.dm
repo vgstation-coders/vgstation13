@@ -20,8 +20,8 @@
 	var/list/records = list()
 	var/datum/dna2/record/active_record = null
 	var/obj/item/weapon/disk/data/diskette = null //Mostly so the geneticist can steal everything.
+	var/list/available_species // Species available to emagged consoles. Per-instance copy to allow adminbus.
 	var/loading = 0 // Nice loading text
-	var/available_species = list("Human","Tajaran","Skrell","Unathi","Grey","Plasmamen","Vox", "Insectoid")
 
 	light_color = LIGHT_COLOR_BLUE
 
@@ -60,6 +60,7 @@
 	..()
 
 /obj/machinery/computer/cloning/initialize()
+	available_species = emag_cloneable_species.Copy()
 	updatemodules()
 
 /obj/machinery/computer/cloning/multitool_menu(var/mob/user, var/obj/item/device/multitool/P)
@@ -78,7 +79,7 @@
 	if(istype(O, /obj/machinery/cloning/clonepod))
 		pods += O
 		var/obj/machinery/cloning/clonepod/C = O
-		C.connected += src
+		C.connected |= src
 		return 1
 
 /obj/machinery/computer/cloning/proc/updatemodules()
@@ -98,13 +99,13 @@
 		// If found, then we add the scanner to the return
 		if (!isnull(scannerf))
 			. += scannerf
-			scannerf.connected += src
+			scannerf.connected |= src
 
 /obj/machinery/computer/cloning/proc/findcloners()
 	. = list()
 	for (var/obj/machinery/cloning/clonepod/pod_found in orange(src, CLONEPODRANGE))
 		. += pod_found
-		pod_found.connected += src
+		pod_found.connected |= src
 
 #undef CLONEPODRANGE
 
@@ -380,7 +381,7 @@
 					temp += " "
 					i++
 					switch(code)
-						if(ERR_NO_CLONEPOD)	
+						if(ERR_NO_CLONEPOD)
 							temp += "Clone pod [i] unlinkable."
 						if(ERR_CLONEPOD_OCCUPIED)
 							temp += "Clone pod [i] is currently occupied."
@@ -491,6 +492,7 @@
 	R.default_language = subject.default_language
 	R.times_cloned = subject.times_cloned
 	R.talkcount = subject.talkcount
+	R.clown = (M_CLUMSY in subject.mutations)
 
 	if (!isnull(subject.mind)) //Save that mind so traitors can continue traitoring after cloning.
 		R.mind = "\ref[subject.mind]"

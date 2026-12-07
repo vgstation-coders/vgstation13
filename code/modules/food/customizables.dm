@@ -19,8 +19,11 @@
 	if(!handle_customizable_addition(I, user, params, /obj/item/weapon/reagent_containers/food/snacks/customizable/sandwich/nova))
 		return ..()
 
+/obj/item/weapon/reagent_containers/food/snacks/bun
+	var/custom_burger_path = /obj/item/weapon/reagent_containers/food/snacks/customizable/burger
+
 /obj/item/weapon/reagent_containers/food/snacks/bun/attackby(obj/item/I, mob/user, params)
-	if(!handle_customizable_addition(I, user, params, /obj/item/weapon/reagent_containers/food/snacks/customizable/burger))
+	if(!handle_customizable_addition(I, user, params, custom_burger_path))
 		return ..()
 
 /obj/item/weapon/reagent_containers/food/snacks/sliceable/flatdough/attackby(obj/item/I, mob/user, params)
@@ -52,6 +55,7 @@
 		F.pixel_y = pixel_y
 		F.attackby(I, user, params)
 		P?.update_icon()
+		reagents.trans_to(F, reagents.total_volume)
 		qdel(src)
 		return TRUE
 
@@ -311,6 +315,7 @@
 	icon_state = "soup"
 	item_state = "bowl"
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/newsprites_lefthand.dmi', "right_hand" = 'icons/mob/in-hand/right/newsprites_righthand.dmi')
+	w_type = RECYK_WOOD
 
 /obj/item/trash/bowl/attackby(obj/item/I,mob/user,params)
 	if(istype(I,/obj/item/stack/sheet/metal))

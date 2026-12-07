@@ -17,11 +17,11 @@
 	for(var/datum/organ/external/cosmetic_organ in cosmetic_organs)
 		cosmetic_organ.droplimb(TRUE, TRUE)
 	var/gib_radius = 0
-	if(reagents.has_any_reagents(LUBES))
+	if(reagents?.has_any_reagents(LUBES))
 		gib_radius = 6 //Your insides are all lubed, so gibs travel much further
 
 	anim(target = src, a_icon = 'icons/mob/mob.dmi', flick_anim = "gibbed-h", sleeptime = 15)
-	hgibs(loc, virus2, dna, species.flesh_color, species.blood_color, gib_radius)
+	hgibs(loc, virus2, dna, species?.flesh_color, species?.blood_color, gib_radius)
 	spawn()
 		qdel(src)
 
@@ -75,6 +75,9 @@
 			update_faction_icons()
 			to_chat(shade, "<span class='sinister'>Dark energies rip your dying body appart, anchoring your soul inside the form of a Shade. You retain your memories, and devotion to the cult.</span>")
 
+	..()
+
+	// After ..(), because mob/Destroy() deletes worn items, and unequipping them updates icons that read these.
 	if(species)
 		QDEL_NULL(species)
 
@@ -82,8 +85,6 @@
 		QDEL_NULL(vessel)
 
 	my_appearance = null
-
-	..()
 
 /mob/living/carbon/human/death(gibbed)
 	if((status_flags & BUDDHAMODE) || stat == DEAD)

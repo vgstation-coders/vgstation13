@@ -238,7 +238,8 @@
 				H.w_uniform.add_fingerprint(M)
 			src.sleeping = max(0,src.sleeping-10)
 			if(src.sleeping == 0)
-				src.resting = 0
+				if(src.resting)
+					src.rest_action()
 			AdjustParalysis(-3)
 			AdjustStunned(-3)
 			AdjustKnockdown(-3)
@@ -473,11 +474,13 @@
 	// Health is in deep shit and we're not already dead
 	return (health < config.health_threshold_crit) && (stat != DEAD)
 
+// Doesn't call the parent: humans fall back to their species language instead.
+// A default picked through universal speak can stop being speakable, so drop it
+// (back to init_language when that still works) rather than keep speaking it.
 /mob/living/carbon/get_default_language()
-	if(default_language)
-		return default_language
-
-	return null
+	if(default_language && !can_speak_lang(default_language))
+		default_language = (init_language && can_speak_lang(init_language)) ? init_language : null
+	return default_language
 
 /mob/living/carbon/html_mob_check(var/typepath)
 	for(var/atom/movable/AM in html_machines)
@@ -789,3 +792,20 @@
 		if(internal)
 			return internal.remove_air_volume(volume_needed)
 	return null
+
+/mob/living/carbon/t_scanner_expose(ray_range)
+	if(alpha < OPAQUE || (invisibility > 0 && invisibility < INVISIBILITY_OBSERVER) || body_alphas.len)
+		var/old_alpha = alpha
+		var/old_invisibility = invisibility
+		var/list/old_body_alphas = body_alphas.Copy()
+		body_alphas.Cut()
+		alpha = OPAQUE
+		invisibility = 0
+		regenerate_icons()
+		spawn(1 SECONDS)
+			if(src)
+				if(old_body_alphas.len)
+					body_alphas = old_body_alphas.Copy()
+					regenerate_icons()
+				alpha = old_alpha
+				invisibility = old_invisibility

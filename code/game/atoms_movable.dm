@@ -61,6 +61,12 @@
 
 	var/silence_sprayed = FALSE //sprayed by silencing spray
 
+	// pAI slot. Any movable atom can host a pAI card; the pAI stays inside the card and drives the host through relaymove().
+	var/can_take_pai = FALSE
+	var/obj/item/device/paicard/integratedpai = null
+	var/datum/delay_controller/pAImove_delayer
+	var/pAImovement_delay = 0
+
 /atom/movable/New()
 	. = ..()
 	if((flags & HEAR) && !ismob(src))
@@ -1377,3 +1383,137 @@
 
 /atom/movable/proc/remove_silence()
 	silence_sprayed = FALSE
+
+/atom/movable/proc/t_scanner_expose(ray_range)
+	return
+
+/atom/movable/proc/try_insert_pai(obj/item/W, mob/user)	//generic "insert a pAI card into this movable" handler. Returns TRUE when the card was handled.
+	if(!can_take_pai || !istype(W, /obj/item/device/paicard))
+		return FALSE
+	if(integratedpai)
+		to_chat(user, "<span class='notice'>There's already a Personal AI inserted.</span>")
+		return TRUE
+	var/obj/item/device/paicard/P = W
+	if(!P.pai)
+		to_chat(user, "<span class='notice'>\The [P] has no intelligence within it.</span>")
+		return TRUE
+	if(!user.drop_item(P))
+		return TRUE
+	to_chat(user, "You insert \the [P] into a slot in \the [src].")
+	install_pai(P)
+	state_controls_pai(P)
+	playsound(src, 'sound/misc/cartridge_in.ogg', 25)
+	return TRUE
+
+/atom/movable/proc/install_pai(obj/item/device/paicard/P)
+	if(!P || !istype(P))
+		return FALSE
+	P.forceMove(src)
+	integratedpai = P
+	verbs += /atom/movable/proc/remove_pai
+	QDEL_NULL(pAImove_delayer)
+	pAImove_delayer = new(1, ARBITRARILY_LARGE_NUMBER)
+
+/atom/movable/proc/state_controls_pai(obj/item/device/paicard/P)			//text the pAI receives when is inserted into something. EXAMPLE: to_chat(P.pai, "Welcome to your new body")
+	if(P.pai)
+		return TRUE
+	return FALSE
+
+/atom/movable/proc/attack_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI clicks on the host, or uses the attack_self() hotkey
+	return
+
+/atom/movable/proc/swapkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the swap_hand() hotkey
+	return
+
+/atom/movable/proc/throwkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the toggle_throw_mode() hotkey
+	return
+
+/atom/movable/proc/dropkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the drop hotkey
+	return
+
+/atom/movable/proc/equipkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the equip hotkey
+	return
+
+/atom/movable/proc/intentright_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the cycle-intent-right hotkey
+	return
+
+/atom/movable/proc/intentleft_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the cycle-intent-left hotkey
+	return
+
+/atom/movable/proc/intenthelp_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the help intent hotkey
+	return
+
+/atom/movable/proc/intentdisarm_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the disarm intent hotkey
+	return
+
+/atom/movable/proc/intentgrab_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the grab intent hotkey
+	return
+
+/atom/movable/proc/intenthurt_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the hurt intent hotkey
+	return
+
+/atom/movable/proc/pAImove(mob/living/user, dir)								//called when integrated pAI attempts to move
+	// A pulse demon in the same bot shares this delayer. Deleting a slotted
+	// card (or ejecting its pAI) tears the delayer down, so rebuild it on the
+	// next move instead of no-oping every move for the remaining occupant.
+	if(!pAImove_delayer)
+		pAImove_delayer = new(1, ARBITRARILY_LARGE_NUMBER)
+	if(pAImove_delayer.blocked())
+		user.last_movement=world.time
+		return FALSE
+	else
+		delayNextpAIMove(getpAIMovementDelay())
+		if (user.client && user.client.prefs.get_pref(/datum/preference_setting/toggle/stumble) && ((world.time - user.last_movement) > 5) && getpAIMovementDelay() < 2)
+			delayNextpAIMove(3)	//if set, delays the second step when a mob starts moving to attempt to make precise high ping movement easier
+		user.last_movement=world.time
+		return TRUE
+
+/atom/movable/proc/getpAIMovementDelay()
+	return pAImovement_delay
+
+/atom/movable/proc/delayNextpAIMove(var/delay, var/additive=0)
+	pAImove_delayer.delayNext(delay,additive)
+
+/atom/movable/proc/on_integrated_pai_click(mob/living/silicon/pai/user, var/atom/A)
+	if(istype(A,/obj/machinery)||(istype(A,/mob)&&user.secHUD))
+		A.attack_pai(user)
+
+/atom/movable/proc/remove_pai()
+	set name = "Remove pAI"
+	set category = "Object"
+	set src in range(1)
+
+	var/mob/M = usr
+	if(!M.Adjacent(src))
+		return
+	if(!M.dexterity_check())
+		to_chat(usr, "You don't have the dexterity to do this!")
+		return
+	if(M.incapacitated())
+		to_chat(M, "You can't do that while you're incapacitated!")
+		return
+
+	to_chat(M, "You eject \the [integratedpai] from \the [src].")
+	M.put_in_hands(eject_integratedpai_if_present())
+	playsound(src, 'sound/misc/cartridge_out.ogg', 25)
+
+/atom/movable/proc/eject_integratedpai_if_present()
+	if(integratedpai)
+		var/turf/T = get_turf(src)
+		// A host deleted in nullspace has nowhere to put the card. Keep the
+		// reference instead of orphaning it inside a host nobody can reach.
+		if(!T)
+			return FALSE
+		integratedpai.forceMove(T)
+		verbs -= /atom/movable/proc/remove_pai
+		var/obj/item/device/paicard/P = integratedpai
+		integratedpai = null
+		QDEL_NULL(pAImove_delayer)
+		return P
+	return FALSE
+
+/atom/movable/proc/on_pai_card_destroyed(obj/item/device/paicard/P)
+	if(integratedpai == P)
+		integratedpai = null
+		QDEL_NULL(pAImove_delayer)
+		verbs -= /atom/movable/proc/remove_pai

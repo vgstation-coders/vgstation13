@@ -182,12 +182,12 @@
 	if(isturf(loc))
 		return ..()
 	if(isliving(user) && !user.incapacitated() && user.Adjacent(src) && accessories.len)
-		removeaccessory()
+		attack_hand(user)
 
 /obj/item/clothing/examine(mob/user)
 	..()
 	for(var/obj/item/clothing/accessory/A in accessories)
-		to_chat(user, "<span class='info'>\A [A] is clipped to it.</span>")
+		A.examine_attached(user,src)
 
 /obj/item/clothing/emp_act(severity)
 	for(var/obj/item/clothing/accessory/accessory in accessories)

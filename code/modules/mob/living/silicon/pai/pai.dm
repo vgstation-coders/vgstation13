@@ -54,7 +54,7 @@
 	var/obj/item/device/gps/planetary/pai/xps_device = null //our planetary expedition tracker
 	var/sharedfirmware = FALSE
 
-	var/obj/machinery/newscaster/painews //our copy of the Newscaster
+	var/obj/machinery/newscaster/pai/painews //our copy of the Newscaster
 
 	var/obj/item/device/station_map/holomap_device = null // Our holomap device.
 	var/holo_target = "show_map" // Our holomap target.
@@ -155,7 +155,7 @@
 // this function shows the information about being silenced as a pAI in the Status panel
 /mob/living/silicon/pai/proc/show_silenced()
 	if(silence_time)
-		var/timeleft = round((silence_time - world.timeofday)/10 ,1)
+		var/timeleft = round((silence_time - world.time)/10 ,1)
 		stat(null, "Communications system reboot in -[(timeleft / 60) % 60]:[add_zero(num2text(timeleft % 60), 2)]")
 
 
@@ -173,6 +173,33 @@
 		return null
 	user.reset_view(current)
 	return 1
+
+// The pAI lives inside its card, so check reach from whatever is carrying the card (or the card itself if it's on the floor).
+// Stop at anything that isn't an item or a mob, so a card shut inside a locker or crate can't read through it.
+/mob/living/silicon/pai/can_read_paper(var/atom/A)
+	var/atom/movable/holder = src
+	while(holder && !isturf(holder.loc))
+		holder = holder.loc
+		if(!istype(holder, /obj/item) && !ismob(holder))
+			return FALSE
+	return holder && holder.Adjacent(A)
+
+// The mob that can receive carrier-targeted pAI actions (chem injection, food,
+// holomap). A pAI slotted into a mob host is not a carrier: the host is the
+// controlled body, not something to inject, feed, or hang a HUD on. Object
+// hosts keep the parent behaviour: the mob holding or wearing the host is the
+// carrier. Pass require_carbon for actions that need a carbon body, such as
+// chem injection.
+/mob/living/silicon/pai/proc/get_valid_pai_carrier(var/require_carbon = FALSE)
+	if(gcDestroyed || !loc)
+		return null
+	var/atom/movable/holder = card?.loc
+	if(ismob(holder) && holder.integratedpai == card)
+		return null
+	var/mob/M = get_holder_of_type(loc, /mob)
+	if(!M || (require_carbon && !iscarbon(M)))
+		return null
+	return M
 
 /mob/living/silicon/pai/blob_act()
 	if(flags & INVULNERABLE)
@@ -207,10 +234,10 @@
 	if(pps_device)
 		pps_device.emp_act(severity)
 	if(!software.Find("redundant threading"))
-		silence_time = world.timeofday + 120 * 10		// Silence for 2 minutes
+		silence_time = world.time + 2 MINUTES		// Silence for 2 minutes
 	else
 		to_chat(src, "<font color=green>Your redundant threading begins pipelining new processes... communication circuit restored in one quarter minute.</font>")
-		silence_time = world.timeofday + 15 * 10
+		silence_time = world.time + 15 SECONDS
 
 	if(prob(20) && !software.Find("redundant threading"))
 		visible_message("<span class='warning'>A shower of sparks spray from [src]'s inner workings.</span>", 1, "<span class='warning'>You hear and smell the ozone hiss of electrical sparks being expelled violently.</span>", 2)
@@ -303,8 +330,8 @@
 		CtrlClickOn(A)
 		return
 
-	if(istype(card.loc, /obj))
-		var/obj/O = card.loc
+	if(istype(card.loc, /atom/movable))
+		var/atom/movable/O = card.loc
 		if(O.integratedpai == card)
 			if(O == A)
 				O.attack_integrated_pai(src)
@@ -327,8 +354,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				O.equipkey_integrated_pai(P)
 
@@ -342,8 +369,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				O.attack_integrated_pai(P)
 
@@ -355,8 +382,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				switch(input)
 					if(I_HELP)
@@ -375,8 +402,8 @@
 /mob/living/silicon/pai/relaymove(dir)
 	if(incapacitated())
 		return
-	if(istype(card.loc, /obj))
-		var/obj/O = card.loc
+	if(istype(card.loc, /atom/movable))
+		var/atom/movable/O = card.loc
 		if(O.integratedpai == card)
 			O.pAImove(src, dir)
 	if (holomap_device)

@@ -229,7 +229,12 @@ GENERAL PROCS
 					ijob = 80
 
 				if (U.sensor_mode >= 1)
-					life_status = H.stat //CONSCIOUS, UNCONSCIOUS, DEAD
+					if(H.stat == DEAD)
+						life_status = DEAD
+					else if(H.isInCrit() || (H.stat == UNCONSCIOUS && H.getOxyLoss() > 50))
+						life_status = UNCONSCIOUS
+					else
+						life_status = CONSCIOUS
 
 				if (U.sensor_mode >= 2)
 					damage = list(round(H.getOxyLoss(),1), round(H.getToxLoss(),1), round(H.getFireLoss(),1), round(H.getBruteLoss(),1))
@@ -508,7 +513,7 @@ TGUI PROCS
 			var/list/crew_entry = list()
 
 			crew_entry["name"] = entry[ENTRY_NAME]
-			crew_entry["job"] = entry[ENTRY_ASSIGNMENT]
+			crew_entry["job"] = entry[ENTRY_ASSIGNMENT] || ""
 			crew_entry["vitals"] = entry[ENTRY_STAT]
 			crew_entry["area"] = entry[ENTRY_AREA]
 
