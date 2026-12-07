@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Patrolmen's pedometers now track steps while worn on the belt, in pockets,
-    or inside a worn belt.
