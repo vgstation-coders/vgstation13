@@ -489,17 +489,6 @@
 
 	qdel(P)
 
-// A robotic limb on a non-FBP Vox uses the Vox robotic icon, not the human one.
-/datum/unit_test/fbp/vox_partial_limb_icon/start()
-	var/mob/living/carbon/human/V = new(test_turf, "Vox")
-	var/datum/organ/external/arm = V.get_organ(LIMB_RIGHT_ARM)
-	arm.robotize(FALSE)
-
-	var/icon/expected = icon('icons/mob/human_races/o_robot_vox.dmi', "r_arm")
-	assert_eq(icon2base64(arm.get_icon()), icon2base64(expected))
-
-	qdel(V)
-
 // Body-changing mutations are stripped, including ones added directly.
 /datum/unit_test/fbp/body_mutations_blocked/start()
 	var/mob/living/carbon/human/H = make_fbp()

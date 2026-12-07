@@ -116,13 +116,6 @@
 	// one, and leaving it organic would keep the whole body clonable.
 	delete_internal_organ("appendix")
 
-	// Cosmetic external organs (for example a Vox tail) use the existing
-	// robotic tail states.
-	for(var/datum/organ/external/cosmetic in cosmetic_organs)
-		cosmetic.robotize(FALSE)
-	for(var/datum/organ/external/tail/tail_organ in cosmetic_organs)
-		tail_organ.update_tail(src)
-
 	sanitize_fbp_mutations()
 	strip_organic_fluids()
 	updatehealth()
