@@ -503,6 +503,7 @@
 				to_v.mob_entered(LL)
 				from_v.mob_exited(LL)
 
+		docking_departure_committed(D)
 
 		if(transit_port && get_transit_delay())
 			if(broadcast)

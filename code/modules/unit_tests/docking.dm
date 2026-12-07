@@ -138,7 +138,8 @@
 		check_approach_called_off(S, ship, label)
 
 // Flies S toward the ship for real, then has the ship start its own departure countdown before S leaves.
-// S's flight must be called off at once, and its countdown must then do nothing when it runs out.
+// The countdown alone must leave S's approach alone, since it can still be aborted. Once the ship's departure is
+// committed, S's flight must be called off, and its countdown must then do nothing when it runs out.
 /datum/unit_test/docking/ship_shuttle/proc/check_approach_called_off(datum/shuttle/S, datum/shuttle/ship, label)
 	var/obj/docking_port/destination/home = S.current_port
 	S.last_moved = world.time - S.cooldown - 1
@@ -161,6 +162,10 @@
 		S.cancel_flight()
 		R.end()
 		return
+	if(R.state != SDR_STATE_INBOUND || S.destination_port != dock_port)
+		fail("[label]: [ship.name] starting its departure countdown called off the approach before it was committed")
+	// What actually_travel_to() does once the ship's countdown runs out
+	ship.docking_departure_committed(ship.transit_port)
 	if(R.state != SDR_STATE_ENDED || S.active_dock || ship.visiting_requests.len || R.pa.reserved_by || R.pb.reserved_by)
 		fail("[label]: [ship.name] departing didn't call off its approach")
 	if(S.destination_port || S.moving)

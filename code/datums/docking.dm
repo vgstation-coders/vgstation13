@@ -478,21 +478,31 @@ where it is. A target that departs calls off any approach still under way.
 	if(R?.state == SDR_STATE_INBOUND && D == R.dest)
 		R.end("Docking approach aborted: the shuttle couldn't reach the dock.", "[name]'s approach has been called off.")
 
-// Called by actually_travel_to() when a departure countdown starts. Warns shuttles docked with src and closes the doors
-// at those docks, and calls off approaches to src.
+// Called by actually_travel_to() when a departure countdown starts. Warns shuttles docked with or flying to src, and
+// closes the doors at the docks. Approaches aren't called off yet, since the countdown can still be aborted
+// (see docking_departure_committed()).
 /datum/shuttle/proc/docking_departure_scheduled(obj/docking_port/D)
 	var/datum/shuttle_dock_request/R = active_dock
 	if(R?.state == SDR_STATE_DOCKED && D != R.dest)
 		R.seal_airlocks()
 		docking_announce("Undocking from [R.target.name]. Closing the airlocks at the dock.")
 		R.target.docking_announce("[name] is undocking. Closing the airlocks at the dock.")
+	for(var/datum/shuttle_dock_request/V in visiting_requests)
+		if(V.state == SDR_STATE_INBOUND)
+			V.initiator.docking_announce("[name] is preparing to depart. Our approach will be called off if it leaves before we dock.")
+		else if(V.state == SDR_STATE_DOCKED)
+			V.seal_airlocks()
+			V.initiator.docking_announce("[name] is departing and will release us. Closing the airlocks at the dock.")
+			docking_announce("Departing. Releasing [V.initiator.name] and closing the airlocks at the dock.")
+
+// Called by actually_travel_to() once a departure countdown has run out and nothing stopped src from leaving.
+// Calls off approaches to src, and closes the doors at docks made during the countdown.
+/datum/shuttle/proc/docking_departure_committed(obj/docking_port/D)
 	for(var/datum/shuttle_dock_request/V in visiting_requests.Copy())
 		if(V.state == SDR_STATE_INBOUND)
 			V.abort_approach("[name] is departing.")
 		else if(V.state == SDR_STATE_DOCKED)
 			V.seal_airlocks()
-			V.initiator.docking_announce("[name] is departing and will release us. Closing the airlocks at the dock.")
-			docking_announce("Departing. Releasing [V.initiator.name] and closing the airlocks at the dock.")
 
 // Called by move_to_dock() after src moved from old_port to D. old_port and D are the same port when src was carried
 // along by the shuttle that port is aboard, but src still moved away from whoever docked with it.
