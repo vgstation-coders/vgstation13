@@ -512,6 +512,8 @@
 	H.my_appearance.b_hair = 0
 
 	H.update_body(FALSE)
+	// The red-pixel check assumes eyes are the only tinted overlay in an FBP's
+	// stand_icon: makeup is suppressed and hair sits on a separate layer.
 	var/red_pixels = 0
 	for(var/x = 1 to H.stand_icon.Width())
 		for(var/y = 1 to H.stand_icon.Height())
