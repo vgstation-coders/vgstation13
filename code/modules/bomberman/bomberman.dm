@@ -272,10 +272,7 @@ var/global/list/bombermangear = list()
 #define POMEGRENADE_BURN_PER_FUEL 3			//...plus this much for every tile the blast still had to go...
 #define POMEGRENADE_MAX_BURN 25				//...up to this much.
 #define POMEGRENADE_MAX_LAUNCH 4			//How many tiles the blast can send a mob flying.
-#define POMEGRENADE_SINGE_COOLDOWN (2 SECONDS)	//After getting blasted, a mob shrugs off other pomegrenades for this long.
 #define POMEGRENADE_BLAST_PASS_FLAGS (PASSTABLE|PASSGRILLE|PASSRAILING)
-
-var/global/list/pomegrenade_singed = list()	//"\ref[mob]" = world.time until which that mob is safe from pomegrenades. Stops chains and piles from stacking damage.
 
 /obj/structure/bomberman/pomegrenade
 	name = "pomegrenade"
@@ -330,10 +327,24 @@ var/global/list/pomegrenade_singed = list()	//"\ref[mob]" = world.time until whi
 	icon_state = "explosion_core_alt"
 	pass_flags = POMEGRENADE_BLAST_PASS_FLAGS
 	var/core = FALSE	//the tile the pomegrenade itself was on
+	var/list/blasted	//mobs this blast already hit, shared by all of its flames. One blast, one hit: the flame checks its tile twice, and it catches up with whoever it sends flying.
 
-/obj/structure/bomberflame/pomegrenade/New(turf/loc, var/initial=1, var/power=1, var/flame_dir=SOUTH, var/destroy=0, var/hurt=0, var/arcane=0)
+/obj/structure/bomberflame/pomegrenade/New(turf/loc, var/initial=1, var/power=1, var/flame_dir=SOUTH, var/destroy=0, var/hurt=0, var/arcane=0, var/list/already_blasted)
 	core = initial
+	blasted = already_blasted || list()
 	..()
+
+/obj/structure/bomberflame/pomegrenade/Destroy()
+	blasted = null
+	..()
+
+/obj/structure/bomberflame/pomegrenade/propagate(var/init)
+	if(init)
+		for(var/direction in cardinal)
+			spawn()
+				new type(get_turf(src), 0, fuel-1, direction, 0, 0, 0, blasted)
+	else
+		new type(get_turf(src), 0, fuel-1, dir, 0, 0, 0, blasted)
 
 /obj/structure/bomberflame/pomegrenade/collisions(var/turf/T)
 	..()
@@ -343,10 +354,9 @@ var/global/list/pomegrenade_singed = list()	//"\ref[mob]" = world.time until whi
 /obj/structure/bomberflame/pomegrenade/proc/blast_mob(var/mob/living/L)
 	if(L.flags & INVULNERABLE)
 		return
-	var/singed_ref = "\ref[L]"
-	if(pomegrenade_singed[singed_ref] > world.time)
+	if(L in blasted)
 		return
-	pomegrenade_singed[singed_ref] = world.time + POMEGRENADE_SINGE_COOLDOWN
+	blasted += L
 
 	var/burn = min(POMEGRENADE_BASE_BURN + POMEGRENADE_BURN_PER_FUEL * fuel, POMEGRENADE_MAX_BURN)
 	L.apply_damage(burn, BURN, null, clamp(L.getarmor(null, "bomb"), 0, 100))
@@ -399,7 +409,6 @@ var/global/list/pomegrenade_singed = list()	//"\ref[mob]" = world.time until whi
 #undef POMEGRENADE_BURN_PER_FUEL
 #undef POMEGRENADE_MAX_BURN
 #undef POMEGRENADE_MAX_LAUNCH
-#undef POMEGRENADE_SINGE_COOLDOWN
 #undef POMEGRENADE_BLAST_PASS_FLAGS
 
 
@@ -496,9 +505,9 @@ var/global/list/pomegrenade_singed = list()	//"\ref[mob]" = world.time until whi
 	if(init)
 		for(var/direction in cardinal)
 			spawn()	//so we don't wait for the flame to die before it spawns the next one, duh
-				new type(get_turf(src),0,fuel-1,direction,destroy_environnement,hurt_players)
+				new /obj/structure/bomberflame(get_turf(src),0,fuel-1,direction,destroy_environnement,hurt_players)
 	else
-		new type(get_turf(src),0,fuel-1,dir,destroy_environnement,hurt_players)
+		new /obj/structure/bomberflame(get_turf(src),0,fuel-1,dir,destroy_environnement,hurt_players)
 
 
 /obj/structure/bomberflame/to_bump(atom/obstacle)	//if an explosion reaches a bomb, it detonates
