@@ -330,7 +330,7 @@
 
 	M.after_unarmed_attack(H, 1, BRUTE, H.get_organ(LIMB_HEAD), 0)
 	ASSERT(ishuman(H))
-	assert_eq(H.virus2.len, 0)
+	assert_eq(H.viruses.len, 0)
 
 	qdel(M)
 	qdel(H)
