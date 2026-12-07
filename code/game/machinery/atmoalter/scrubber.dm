@@ -16,6 +16,8 @@
 
 /obj/machinery/portable_atmospherics/scrubber/New()
 	..()
+	for(var/gas_id in XGM.gases)
+		scrubbed_gases[gas_id] = FALSE
 	for(var/gas_id in default_scrubbed_gases)
 		scrubbed_gases[gas_id] = TRUE
 

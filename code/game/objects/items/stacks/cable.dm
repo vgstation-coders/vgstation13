@@ -86,22 +86,22 @@ var/global/list/datum/stack_recipe/cable_recipes = list ( \
 /obj/item/stack/cable_coil/attack(mob/M as mob, mob/user as mob)
 	if(ishuman(M))
 		var/mob/living/carbon/human/H = M
-		var/datum/organ/external/S = H.get_organ(user.zone_sel.selecting)
+		var/datum/organ/external/S = H.get_organ(user.zone_sel?.selecting)
 
-		if(!(S.is_robotic()) || user.a_intent != I_HELP)
+		if(!S || !(S.is_robotic()) || user.a_intent != I_HELP)
 			return ..()
 
 		if(S.burn_dam > 0 && use(1))
 			S.heal_damage(0, 15, 0, 1)
 
 			if(user != H)
-				user.visible_message("<span class='warning'>\The [user] repairs some burn damage on their [S.display_name] with \the [src].</span>",\
-				"<span class='warning'>You repair some burn damage on your [S.display_name].</span>",\
-				"<span class='warning'>You hear wires being cut.</span>")
+				user.visible_message("<span class='notice'>\The [user] repairs some burn damage on \the [H]'s [S.display_name] with \the [src].</span>",\
+				"<span class='notice'>You repair some burn damage on \the [H]'s [S.display_name].</span>",\
+				"<span class='notice'>You hear wires being spliced.</span>")
 			else
-				user.visible_message("<span class='warning'>\The [user] repairs some burn damage on their [S.display_name] with \the [src].</span>",\
-				"<span class='warning'>You repair some burn damage on your [S.display_name].</span>",\
-				"<span class='warning'>You hear wires being cut.</span>")
+				user.visible_message("<span class='notice'>\The [user] repairs some burn damage on their [S.display_name] with \the [src].</span>",\
+				"<span class='notice'>You repair some burn damage on your [S.display_name].</span>",\
+				"<span class='notice'>You hear wires being spliced.</span>")
 		else
 			to_chat(user, "<span class='warning'>There's nothing to fix on this limb!</span>")
 	else

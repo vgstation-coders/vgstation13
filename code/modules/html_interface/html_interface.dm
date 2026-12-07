@@ -165,6 +165,18 @@ mob/verb/test()
 	send_asset(client, "html_interface.js")
 	send_asset(client, "html_interface_icons.css")
 
+	// html_interface_icons.css draws its icons from NanoUI's sprite sheets.
+	// NanoUI sends those only with its own windows, so send them here too.
+	var/datum/tg_asset/nanoui/nano_assets = get_tg_asset_datum(/datum/tg_asset/nanoui)
+	nano_assets.send_common_files(client, list(
+		"uiIcons16.png",
+		"uiIcons16Green.png",
+		"uiIcons16Orange.png",
+		"uiIcons16Red.png",
+		"uiIcons24.png",
+		"uiLinkPendingIcon.gif",
+	))
+
 /*                 * Public API */
 /datum/html_interface/proc/getTitle()
 	return src.title
