@@ -73,6 +73,7 @@
 #define SS_WAIT_WEATHER         	2 SECONDS
 #define SS_WAIT_MACHINERY           2 SECONDS //TODO move the rest of these to defines
 #define SS_WAIT_BOTS           		1 SECONDS
+#define SS_WAIT_AI_CONTROLLERS		0.25 SECONDS //tgstation's AI controller rate
 #define SS_WAIT_FAST_MACHINERY      0.7 SECONDS
 #define SS_WAIT_FAST_OBJECTS        0.5 SECONDS
 #define SS_WAIT_THERM_ENTROPY     	2 SECONDS

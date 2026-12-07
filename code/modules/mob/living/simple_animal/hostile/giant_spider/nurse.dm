@@ -26,9 +26,7 @@
 	add_spell(new /spell/spider_eggs, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 	// The nurse (and queen) run a cocooning behavior tree: the ranged web
 	// ability for the queen, async attacks (do_after cocoons), async idle work
-	// (webs/eggs) and finally wander/rest.
-	stop_automated_movement = TRUE
-	wander = 0
+	// (webs/eggs) and finally rest. Wandering is the controller's wander root.
 	var/list/tree_children = list()
 	if(ranged_mode())
 		tree_children += list(list(

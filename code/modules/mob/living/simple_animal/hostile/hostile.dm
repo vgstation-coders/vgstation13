@@ -48,8 +48,8 @@
 
 /// Installs the behavior tree controller on this hostile mob. Retaliators
 /// consume their legacy `enemies` list, ranged mobs get the keep-distance tree
-/// and the rest share the melee combat tree. Legacy base wandering is left
-/// enabled: the tree only takes over acquisition/movement while it has a target.
+/// and the rest share the melee combat tree. Idle wandering is the controller's
+/// wander root (set_ai_tree()), which steps only while there is no target.
 /// Mobs that need a custom tree (mimics, deer, spiders) install their own
 /// controller in New() instead.
 /mob/living/simple_animal/hostile/proc/use_hostile_tree(tree_type)
@@ -298,7 +298,7 @@
 	// The tree owns movement, but gameplay callers (bible shades, cult backup)
 	// expect a freshly aggroed pawn to start moving now. Seed the movement
 	// adapter so the ticker takes over on the next world tick instead of waiting
-	// for the next 1 s plan tick.
+	// for the next plan pass.
 	if(!ensure_ai_controller() || !ai_controller.ai_movement)
 		return
 	var/atom/current = ai_controller.blackboard[BB_TARGET]

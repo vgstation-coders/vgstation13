@@ -269,6 +269,9 @@
 
 /// Light-aware wandering: prefer dark tiles, never step from dark into light.
 /datum/bt_node/ai_behavior/grue_wander
+	/// The legacy Life() counted turns_since_move up once per 2 s tick.
+	var/datum/ai_interval/turn_interval = null
+
 /datum/bt_node/ai_behavior/grue_wander/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/grue/grue = controller.pawn
 	if(!istype(grue) || QDELETED(grue))
@@ -280,8 +283,12 @@
 	if(grue.stop_automated_movement_when_pulled && grue.pulledby)
 		return AI_BEHAVIOR_FAILED
 
-	// The controller ticks every second; the legacy Life moved every 2 s.
-	grue.turns_since_move += 2
+	// One step every turns_per_move x 2 s, counted like the old Life().
+	if(!turn_interval)
+		turn_interval = new
+	if(!turn_interval.due(seconds_per_tick, 2 SECONDS))
+		return AI_BEHAVIOR_SUCCEEDED
+	grue.turns_since_move++
 	if(grue.turns_since_move < grue.turns_per_move)
 		return AI_BEHAVIOR_SUCCEEDED
 

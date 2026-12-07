@@ -63,6 +63,9 @@
 	var/food_search_radius = 7
 	var/mood = HOG_SKITTISH
 	var/panic = 0 //Ticks down, when positive cause aggro
+	/// before_retreat() runs on every retreat pass of the tree; the legacy
+	/// MoveToTarget() called it once per 2 s Life() tick, so it acts once per 2 s.
+	var/datum/ai_interval/panic_interval = null
 
 /mob/living/simple_animal/hostile/spacehog/death(var/gibbed = FALSE)
 	..(gibbed)
@@ -72,6 +75,11 @@
 	return 1 //All spacehogs are proficient in space navigation
 
 /mob/living/simple_animal/hostile/spacehog/before_retreat() //Before we take a step away, if the most direct route is blocked and the enemy is near, panic
+	// Once per 2 s of retreating, so panic still grows by whole steps of 2.
+	if(!panic_interval)
+		panic_interval = new
+	if(!panic_interval.due(ai_controller ? ai_controller.seconds_per_tick : 2, 2 SECONDS))
+		return
 	var/target_distance = get_dist(src,target)
 	if(target_distance <= 2)
 		var/turf/T = get_step(src, get_dir(target,src)) //calculate the next space
@@ -111,11 +119,7 @@
 	nutrition--
 
 /mob/living/simple_animal/hostile/spacehog/use_hostile_tree()
-	var/datum/ai_controller/controller = ..(bt_hog_tree())
-	// The rampage dash spends its step budget per legacy 2 s Life() tick.
-	if(controller)
-		controller.plan_interval = 2 SECONDS
-	return controller
+	return ..(bt_hog_tree())
 
 /// Food source: keeps the hog's legacy idle_search priority list, while the
 /// tree owns the walk/eat. Low nutrition makes a curious hog commit to a search.
@@ -127,7 +131,10 @@
 	if(hog.mood == HOG_CURIOUS)
 		var/odds_of_new_food_search = max(300 - hog.nutrition, 0)
 		//every nutrition under HOG_FED increases odds of a new search by 1%
-		if(prob(odds_of_new_food_search))
+		// The legacy roll was odds percent per 2 s Life() tick. Take the elapsed
+		// time first: the macro skips its time argument at odds of 0.
+		var/elapsed = poll_elapsed()
+		if(SPT_PROB_PER(odds_of_new_food_search, 2, elapsed))
 			hog.mood = HOG_SKITTISH
 		return list()
 	var/atom/food = hog.idle_search()
@@ -173,7 +180,7 @@
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/hog_forage),
 				),
 			),
-			bt_idle_tree(50, 5 SECONDS, 4 SECONDS, FALSE),
+			bt_idle_tree(),
 		),
 	)
 
@@ -470,12 +477,10 @@ if ungreased adult: l containers
 	..()
 	homes += loc
 	CS = new(src) //The hog can already squeeze through any door, but this makes sure he knows it.
-	// The path-dash movement loop is a behavior tree leaf. The legacy dash
-	// spent its dashspeed steps once per 2 s Life() tick; plan at that cadence so
-	// the controller does not dash twice as fast.
-	var/datum/ai_controller/controller = use_idle_tree(bt_rampage_hog_tree())
-	if(controller)
-		controller.plan_interval = 2 SECONDS
+	// The path-dash movement loop is a behavior tree leaf. The leaf also takes the
+	// random wander step, first, the way the old Life() did before dashing,
+	// whether or not a path exists.
+	set_ai_tree(bt_rampage_hog_tree(), wander_root = FALSE)
 
 /mob/living/simple_animal/rampagingspacehog/Destroy()
 	QDEL_NULL(CS)
@@ -523,14 +528,20 @@ if ungreased adult: l containers
 	return TRUE
 
 /// Behavior tree leaf for the rampage hog's path dash. The path is built by
-/// adjustBruteLoss(); this leaf consumes up to dashspeed steps per tick.
+/// adjustBruteLoss(); this leaf consumes up to dashspeed steps every 2 s
+/// (AI_ACTION_INTERVAL), after the random wander step of that interval.
 /datum/bt_node/ai_behavior/rampage_dash
+
 /datum/bt_node/ai_behavior/rampage_dash/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/rampagingspacehog/hog = controller.pawn
 	if(!istype(hog, /mob/living/simple_animal/rampagingspacehog) || QDELETED(hog))
 		return AI_BEHAVIOR_FAILED
+	// Banks time and, on the due pass, takes the wander step: with or without a path.
+	var/due = hog.ai_action_due(seconds_per_tick)
 	if(!hog.path || !hog.path.len)
 		return AI_BEHAVIOR_FAILED
+	if(!due)
+		return AI_BEHAVIOR_SUCCEEDED
 	for(var/i in 1 to hog.dashspeed)
 		if(hog.path && hog.path.len > 0)
 			hog.process_path_step()
@@ -538,16 +549,10 @@ if ungreased adult: l containers
 			break
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// The dash owns the pawn while a path exists; otherwise the hog idles like the
-/// legacy Life() wander (one attempt per 2 s tick, no extra chance gate).
+/// The dash is the whole tree. It fails while there is no path, but still takes
+/// the hog's random wander step every 2 s.
 /proc/bt_rampage_hog_tree()
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/rampage_dash),
-			bt_idle_tree(100, 0, 2 SECONDS, FALSE),
-		),
-	)
+	return list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/rampage_dash)
 
 //This is a new forme of your living nightmares
 /mob/living/simple_animal/rampagingspacehog/sleeperclown

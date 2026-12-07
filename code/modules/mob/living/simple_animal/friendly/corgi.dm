@@ -138,7 +138,7 @@
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/react_to_pointer),
 				),
 			),
-			bt_idle_tree(50, 5 SECONDS, 4 SECONDS, FALSE),
+			bt_idle_tree(),
 		),
 	)
 
@@ -701,7 +701,6 @@
 		if(victim && (!IsVictim(victim) || !(victim.loc in can_see)))
 			victim = null
 			stop_automated_movement = FALSE
-			ai_wander_paused = FALSE
 		if(!victim)
 			for(var/mob/living/carbon/M in can_see)
 				if(IsVictim(M))
@@ -709,7 +708,6 @@
 					break
 		if(victim)
 			stop_automated_movement = TRUE
-			ai_wander_paused = TRUE
 			step_towards(src,victim)
 			if(Adjacent(victim) && IsVictim(victim)) //Seriously don't try to rescue the dead.
 				rescue(victim)

@@ -75,7 +75,7 @@
 		return " (ability [ability.ability_type], [ability.min_distance]-[ability.max_distance])"
 	if(istype(node, /datum/bt_node/ai_behavior/wander))
 		var/datum/bt_node/ai_behavior/wander/wander = node
-		return " (chance [wander.move_chance]%, cooldown [wander.cooldown])"
+		return wander.interval ? " (every [wander.interval / 10] s)" : " (every turns_per_move x 2 s)"
 	return ""
 
 /// Returns the plain-text rendering (tests and debug logs).

@@ -58,13 +58,14 @@ var/global/list/cloudnine_stuff = list(
 	use_idle_tree(bt_hamster_tree())
 
 /// The treadmill run is special movement, so it gets its own branch. Without a
-/// wheel the hamster idles like any other pet.
+/// wheel the hamster idles and wanders like any other pet; on a wheel it stops
+/// wandering (`wander`), as before the port.
 /proc/bt_hamster_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
 		BT_DESC_CHILDREN = list(
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/hamster_wheel),
-			bt_idle_tree(50, 10 SECONDS, 10 SECONDS),
+			bt_idle_tree(),
 		),
 	)
 
@@ -77,11 +78,14 @@ var/global/list/cloudnine_stuff = list(
 	if(hamster.my_wheel)
 		if(QDELETED(hamster.my_wheel) || hamster.my_wheel.loc != hamster.loc)
 			hamster.my_wheel = null
+			hamster.wander = TRUE
 			return FALSE
 		return TRUE
 	var/obj/machinery/power/treadmill/wheel = locate(/obj/machinery/power/treadmill) in hamster.loc
 	if(!wheel)
+		hamster.wander = TRUE
 		return FALSE
+	hamster.wander = FALSE
 	hamster.my_wheel = wheel
 	return TRUE
 
@@ -99,6 +103,7 @@ var/global/list/cloudnine_stuff = list(
 	spawn(0)
 		while(repeat > 0 && !stat)
 			if(!my_wheel || my_wheel.loc != loc) //no longer share a tile with our wheel
+				wander = TRUE
 				my_wheel = null
 				break
 			step(src,my_wheel.dir)

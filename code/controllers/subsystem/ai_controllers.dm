@@ -2,9 +2,10 @@
 // This is the vg subsystem adapter for the tgstation behavior tree port;
 // see code/datums/ai/README.md.
 //
-// SSai_controllers ticks every controller in AI_STATUS_ON once a second and keeps
-// them in per-z buckets. Pawns ported from the 2 s Life() pipeline stay at that
-// cadence through ai_controller.plan_interval instead of a second subsystem.
+// SSai_controllers ticks every controller in AI_STATUS_ON every 0.25 s and keeps
+// them in per-z buckets. Leaves ported from the 2 s Life() pipeline are written
+// against elapsed time (seconds_per_tick), as in tgstation, so they keep the
+// legacy rates without a second subsystem or a planning throttle.
 
 var/datum/subsystem/ai_controllers/SSai_controllers
 /// Controllers created before the subsystem exists (the map loads first); the
@@ -13,7 +14,7 @@ var/list/ai_controllers_pending = list()
 
 /datum/subsystem/ai_controllers
 	name = "AI Controllers"
-	wait = SS_WAIT_BOTS
+	wait = SS_WAIT_AI_CONTROLLERS
 	flags = SS_NO_INIT | SS_KEEP_TIMING
 	priority = SS_PRIORITY_MOB
 

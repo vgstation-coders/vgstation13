@@ -76,11 +76,25 @@ root again, so higher-priority branches can preempt naturally.
 
 | subsystem | rate | purpose |
 |---|---|---|
-| `SSai_controllers` | 1 s | full-rate decisions (`AI_STATUS_ON`) |
+| `SSai_controllers` | 0.25 s (`SS_WAIT_AI_CONTROLLERS`, tgstation's rate) | decisions (`AI_STATUS_ON`) |
 | `SSai_movement` | every world tick | steps movement paths at the legacy walk rate |
 
-Mobs ported from the 2 s `Life()` pipeline keep that cadence with the
-controller's `plan_interval`, not with a second controller subsystem.
+The controller plans on every pass, as in tgstation; nothing paces a tree at
+the old 2 s `Life()` rate. Leaves are written against elapsed time instead:
+timers hold deciseconds and advance by `seconds_per_tick SECONDS`, chances are
+"X percent per N seconds" (`SPT_PROB_PER()`), and actions with a rate (a
+random step every `turns_per_move` x 2 s, one attack every 2 s) use a
+`/datum/ai_interval`, which banks elapsed time and carries the remainder, or a
+`world.time` deadline allowed through `AI_PASS_SLACK` (half a pass) early.
+Searches (`view()`, `ohearers()`, client loops, path rebuilds) run at most once
+per `AI_SCAN_INTERVAL` (1 s) per leaf, so the short pass does not multiply them.
+
+Random wandering is the tree's job: `set_ai_tree()` gives every simple animal
+the `wander` leaf as a second root. It honours the legacy `wander` and
+`stop_automated_movement` flags, waits while the controller has a target, and
+steps at the pawn's pre-port rate; `simple_animal/Life()` only wanders mobs
+without a controller. Bees, complex animals and the rampaging hog take that
+step themselves in `ai_action_due()`, before the action of each 2 s interval.
 
 `SSai_controllers` keeps controllers in **per-z buckets** and skips z
 levels without a client (nobody can see them act), adopts controllers created
@@ -207,7 +221,8 @@ greedy step meanwhile, so the planning tick never sleeps.
   and wanted objects, invulnerable/MoMMI exclusions. The enemy source uses them.
 - Acquiring a target calls `Aggro()`; losing it calls `ai_target_lost()`. Mobs use
   `ai_target_acquired()` for flavor that used to live in `FindTarget()` overrides.
-  `LoseAggro()` is deliberately not called because it re-enables legacy wandering.
+  Dropping a target also calls `LoseAggro()`, which clears
+  `stop_automated_movement` as before, so the idle wander resumes.
 - `attack_target` bridges to the legacy `AttackingTarget()` (queen roach eggs,
   flying skull animation, spider venom), and `GiveTarget()`/`LoseTarget()` keep
   working for spells and aggro propagation.
@@ -235,7 +250,10 @@ branch per behavior:
 Each branch owns its target and returns running while engaged, which preserves
 the old priority (retaliation > hunger > territory > fear > special > idle)
 without a `behavior_state` variable. Subtypes extend `complex_idle_action()`,
-`complex_special_action()`, `complex_flee_tick()` and `complex_revenge_tick()`.
+`complex_special_action()`, `complex_flee_tick()` and `complex_revenge_tick()`,
+which all receive `seconds_per_tick`. Attacks, bites and idle wander goals
+happen every 2 s on the pass `ai_action_due()` reports, after that interval's
+random wander step, the order the old `Life()` had.
 
 ## Debugging
 
@@ -269,8 +287,9 @@ The rules that keep it fast:
   waits belong to subsystems or `async_perform()`.
 - **Movement is a ticker.** Never spend multiple steps inside one planning tick;
   that is a teleport to every observer.
-- **Target acquisition is the only scan**, and it runs on the controller cadence,
-  not per world tick.
+- **Target acquisition is the only scan**, and each acquire leaf searches at
+  most once per `AI_SCAN_INTERVAL` while it has no target, however short the
+  controller pass. Path rebuilds and the pacify-aura check have the same budget.
 - **Aura and other global scans are gated** by cheap registries.
 
 ## Deliberate deviations from tgstation
@@ -298,8 +317,6 @@ The rules that keep it fast:
 - JSON subtrees are expanded inline; runtime override slots are not reachable
   through the compiler yet.
 - Async cancellation cannot stop an in-flight legacy `do_after`.
-- `LoseAggro()` is not called when a target is lost (it would re-enable legacy
-  wandering); mobs that need an idle state restore it themselves.
 
 ## Where the code lives
 

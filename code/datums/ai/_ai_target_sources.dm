@@ -8,6 +8,16 @@
 // DCS signals, so sources are polled by the leaf each time it runs.
 
 /datum/target_source
+	/// world.time of the last poll_elapsed() call.
+	var/last_poll_time = 0
+
+/// Seconds since the previous call, for chances that a source rolls while it
+/// searches. The acquire leaf searches at most once per AI_SCAN_INTERVAL and only
+/// while it has no target, so a poll stands for at most one search interval.
+/datum/target_source/proc/poll_elapsed()
+	. = last_poll_time ? min(world.time - last_poll_time, AI_SCAN_INTERVAL) : AI_SCAN_INTERVAL
+	last_poll_time = world.time
+	. /= 10
 
 /// Returns every candidate this source considers valid right now.
 /datum/target_source/proc/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
@@ -245,25 +255,30 @@
 /// Follows someone's point emote. The pointer target is picked and the pointing
 /// mob is stored back on a corgi pawn so the reaction can tell friend from foe.
 /datum/target_source/pointer
-	/// Percent chance to actually react on a poll; the owner always gets through.
+	/// Percent chance to actually react to a point; the owner always gets through.
 	var/follow_chance = 35
 	/// target -> pointing mob for the candidates found this poll.
 	var/list/callers = list()
+	/// Point effects that already lost their roll. The legacy corgi rolled once
+	/// per point, while a point stays visible over several searches.
+	var/list/ignored_points = list()
 
 /datum/target_source/pointer/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
 	callers = list()
+	for(var/obj/effect/decal/point/stale in ignored_points)
+		if(QDELETED(stale))
+			ignored_points -= stale
 	var/list/candidates = list()
 	var/mob/living/simple_animal/corgi/corgi = istype(pawn, /mob/living/simple_animal/corgi) ? pawn : null
 	for(var/obj/effect/decal/point/pointer in view(search_range, pawn))
 		var/atom/pointer_target = pointer.target
 		if(!pointer_target || pointer_target == pawn || QDELETED(pointer_target))
 			continue
-		if(callers[pointer_target])
+		if(callers[pointer_target] || (pointer in ignored_points))
 			continue
 		// The owner always gets the corgi's attention; strangers only sometimes.
-		if(corgi && corgi.master && pointer.pointer != corgi.master && !prob(follow_chance))
-			continue
-		if(!corgi && !prob(follow_chance))
+		if((!corgi || !corgi.master || pointer.pointer != corgi.master) && !prob(follow_chance))
+			ignored_points += pointer
 			continue
 		callers[pointer_target] = pointer.pointer
 		candidates += pointer_target
@@ -277,10 +292,10 @@
 			corgi.pointer_caller = callers[best]
 	return best
 
-/// Chewable cables for wire-chewing mice. Gated by a per-poll chance so the mouse
-/// does not spend every tick hunting cables.
+/// Chewable cables for wire-chewing mice. Gated by a chance so the mouse does not
+/// spend all its time hunting cables.
 /datum/target_source/wires
-	/// Percent chance a poll yields any cable at all.
+	/// Percent chance per 2 s (the legacy Life() roll) that a search yields any cable.
 	var/chew_chance = 10
 
 /datum/target_source/wires/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
@@ -288,7 +303,8 @@
 	var/mob/living/simple_animal/mouse/mouse = istype(pawn, /mob/living/simple_animal/mouse) ? pawn : null
 	if(mouse && !mouse.can_chew_wires)
 		return candidates
-	if(!prob(chew_chance))
+	var/elapsed = poll_elapsed()
+	if(!SPT_PROB_PER(chew_chance, 2, elapsed))
 		return candidates
 	for(var/obj/structure/cable/wire in view(search_range, pawn))
 		candidates += wire

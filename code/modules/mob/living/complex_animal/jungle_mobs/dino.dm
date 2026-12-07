@@ -17,8 +17,11 @@
 	movespeed=7
 	
 
-/mob/living/simple_animal/complex/dinosaur/complex_idle_action()
+/mob/living/simple_animal/complex/dinosaur/complex_idle_action(seconds_per_tick)
 	..()
+	// The range() search runs every 2 s, as the old idle state did.
+	if(!ai_action_due(seconds_per_tick))
+		return
 	var/shouldwalk=FALSE
 	for(var/mob/living/carbon/M in range(src,7))
 		if(M.resting)
@@ -37,7 +40,11 @@
 			return FALSE
 	return ..()
 
-/mob/living/simple_animal/complex/dinosaur/complex_special_action()
+/mob/living/simple_animal/complex/dinosaur/complex_special_action(seconds_per_tick)
+	// Every 2 s, as the old special state: the range() search, then the stomp
+	// (four 0.5 s steps, one interval long).
+	if(!ai_action_due(seconds_per_tick))
+		return special_mode
 	var/shouldwalk=FALSE
 	for(var/mob/living/carbon/M in range(src,7))
 		if(M.resting || M.stat==DEAD)
@@ -62,8 +69,8 @@
 		if(3)
 			emote("me", MESSAGE_SEE, "nibbles at \the [individual]!")
 
-/mob/living/simple_animal/complex/dinosaur/get_idle_sounds()
-	if(prob(10))
+/mob/living/simple_animal/complex/dinosaur/get_idle_sounds(seconds_per_tick)
+	if(SPT_PROB_PER(10, 2, seconds_per_tick))
 		var/i=rand(1,3)
 		switch(i)
 			if(1)

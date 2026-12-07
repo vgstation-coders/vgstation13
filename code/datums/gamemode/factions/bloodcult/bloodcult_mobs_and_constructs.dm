@@ -381,6 +381,8 @@
 /mob/living/simple_animal/hostile/hex/Life()
 	if(timestopped)
 		return 0
+	if (mode != HEX_MODE_ROAMING)
+		stop_automated_movement = 1
 	. = ..()
 	if (!no_master)
 		if (!master || master.gcDestroyed || master.isDead())
@@ -457,8 +459,11 @@
 
 /// Guard movement: walk back to the spot the hex was placed on once it has no
 /// target again. Outside 50 tiles (or another z-level) it adopts its current
-/// turf as the new spot, like the legacy Life() guard branch.
+/// turf as the new spot, like the legacy Life() guard branch. On its spot it
+/// turns a quarter turn every 2 s, the old once-per-Life() look-around.
 /datum/bt_node/ai_behavior/hex_guard_return
+	var/datum/ai_interval/turn_interval = null
+
 /datum/bt_node/ai_behavior/hex_guard_return/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/hex/hex = controller.pawn
 	if (!istype(hex) || hex.mode != HEX_MODE_GUARD || !controller.ai_movement)
@@ -472,7 +477,10 @@
 		hex.guard_spot = T
 		return FALSE
 	if (T == hex.guard_spot)
-		hex.dir = turn(hex.dir, -90)
+		if (!turn_interval)
+			turn_interval = new
+		if (turn_interval.due(controller.seconds_per_tick, 2 SECONDS))
+			hex.dir = turn(hex.dir, -90)
 		return FALSE
 	return TRUE
 
@@ -548,9 +556,10 @@
 					),
 				),
 			),
-			// Roaming: the usual ranged hostile behavior plus idle wandering.
+			// Roaming: the usual ranged hostile behavior; idle wandering is the
+			// controller's wander root.
 			bt_ranged_hostile_tree(retreat_distance = 4),
-			bt_idle_tree(50, 5 SECONDS, 4 SECONDS, FALSE),
+			bt_idle_tree(),
 		),
 	)
 

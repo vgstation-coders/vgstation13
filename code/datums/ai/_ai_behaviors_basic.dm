@@ -74,40 +74,22 @@
 		),
 	)
 
-/// Idle layer: wander occasionally, otherwise rest. Used by non-hostile mobs
-/// and as the fallback of the idle hostile tree. With blocking_wait the rest leaf
-/// returns RUNNING, so a selector holds it instead of re-running acquisition every
-/// tick; hostile trees pass FALSE so combat is re-checked each tick.
-/proc/bt_idle_tree(wander_chance = 50, wander_cooldown = 5 SECONDS, rest_time = 4 SECONDS, blocking_wait = TRUE)
-	var/list/rest_leaf
-	if(blocking_wait)
-		rest_leaf = list(
-			BT_DESC_TYPE = /datum/bt_node/ai_behavior/wait,
-			wait_time = rest_time,
-		)
-	else
-		rest_leaf = list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle)
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			list(
-				BT_DESC_TYPE = /datum/bt_node/ai_behavior/wander,
-				move_chance = wander_chance,
-				cooldown = wander_cooldown,
-			),
-			rest_leaf,
-		),
-	)
+/// Idle layer: rest without holding the tree. The random wandering of an idle
+/// pawn is the wander leaf set_ai_tree() installs as the controller's second
+/// root, which runs whenever this tree is not RUNNING; nothing here may block
+/// it, or a pet would stop wandering (or change its rhythm) while it rests.
+/proc/bt_idle_tree()
+	return list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle)
 
 /// Hostile tree with an idle layer: fight when there is a target, otherwise
-/// wander/rest. The rest leaf does not hold the selector, so a mob that is
-/// provoked (or whose legacy enemies list fills) reacts on the next tick.
-/proc/bt_idle_hostile_tree(target_source_type = /datum/target_source/enemies, wander_chance = 50, wander_cooldown = 5 SECONDS, rest_time = 4 SECONDS)
+/// rest (and wander through the controller's wander root). The rest leaf does
+/// not hold the selector, so a provoked mob reacts on the next pass.
+/proc/bt_idle_hostile_tree(target_source_type = /datum/target_source/enemies)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
 		BT_DESC_CHILDREN = list(
 			bt_hostile_combat_tree(target_source_type),
-			bt_idle_tree(wander_chance, wander_cooldown, rest_time, FALSE),
+			bt_idle_tree(),
 		),
 	)
 
@@ -136,7 +118,7 @@
 /// ai_idle_work() (evolving, burrowing, nest dragging, egg laying), then
 /// wander/rest. The work leaf is async and has its own cooldown. Ranged pawns
 /// keep their keep-distance combat tree.
-/proc/bt_idle_hostile_work_tree(target_source_type = /datum/target_source/enemies, work_cooldown = 5 SECONDS, ranged = FALSE, retreat_distance = 0)
+/proc/bt_idle_hostile_work_tree(target_source_type = /datum/target_source/enemies, work_cooldown = 2 SECONDS, ranged = FALSE, retreat_distance = 0)
 	var/list/combat_tree
 	if(ranged)
 		combat_tree = bt_ranged_hostile_tree(retreat_distance = retreat_distance)
@@ -150,17 +132,18 @@
 				BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle_work,
 				cooldown = work_cooldown,
 			),
-			bt_idle_tree(50, 5 SECONDS, 4 SECONDS, FALSE),
+			bt_idle_tree(),
 		),
 	)
 
-/// Follows the pawn's leader when it wanders off, otherwise wanders/rests.
-/proc/bt_following_idle_tree(wander_chance = 50, wander_cooldown = 5 SECONDS, rest_time = 4 SECONDS)
+/// Follows the pawn's leader when it wanders off, otherwise rests (and wanders
+/// through the controller's wander root).
+/proc/bt_following_idle_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
 		BT_DESC_CHILDREN = list(
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/follow_leader),
-			bt_idle_tree(wander_chance, wander_cooldown, rest_time),
+			bt_idle_tree(),
 		),
 	)
 
@@ -280,6 +263,10 @@
 	var/list/target_source_config = null
 	/// Lazily built instance of target_source_type.
 	var/datum/target_source/target_source = null
+	/// world.time of the next allowed search while there is no target. Keeping a
+	/// target is checked on every pass; looking for a new one (view(), ohearers(),
+	/// client loops) at most once per AI_SCAN_INTERVAL.
+	var/next_scan_time = 0
 
 /datum/bt_node/ai_behavior/acquire_target/Destroy()
 	QDEL_NULL(target_source)
@@ -367,6 +354,9 @@
 		// Drop dead or otherwise invalid targets instead of chasing them forever.
 		drop_target(controller, existing)
 
+	if(world.time + AI_PASS_SLACK < next_scan_time)
+		return AI_BEHAVIOR_FAILED
+	next_scan_time = world.time + AI_SCAN_INTERVAL
 	var/atom/picked = source.pick_target(controller, pawn, source.find_targets(controller, pawn, get_search_range(pawn)))
 	if(!picked)
 		controller.blackboard.Remove(target_key)
@@ -527,11 +517,10 @@
 /// is not adjacent so a selector can fall through to a movement branch.
 /datum/bt_node/ai_behavior/attack_target
 	var/target_key = BB_TARGET
-	/// Legacy hostile Life() attacked once per 2 s tick; the controller ticks at
-	/// 1 s, so the leaf keeps the legacy rate instead of doubling melee DPS.
+	/// Legacy hostile Life() attacked once per 2 s tick, so a melee attack every
+	/// 2 s keeps the legacy damage rate. The deadline lives in the blackboard
+	/// (BB_NEXT_ATTACK_TIME), shared by every attack leaf of the tree.
 	var/attack_cooldown = 2 SECONDS
-	/// world.time of the next allowed attack.
-	var/next_attack_time = 0
 
 /datum/bt_node/ai_behavior/attack_target/setup(datum/ai_controller/controller)
 	var/atom/target = controller.blackboard[target_key]
@@ -557,9 +546,11 @@
 /// Runs the attack (or the mob's legacy AttackingTarget override) once.
 /datum/bt_node/ai_behavior/attack_target/proc/do_attack(datum/ai_controller/controller, atom/target)
 	var/mob/living/pawn = controller.pawn
-	if(world.time < next_attack_time)
+	// The pass nearest the deadline attacks (AI_PASS_SLACK): against an exact
+	// deadline every attack would slip to the pass after it.
+	if(world.time + AI_PASS_SLACK < controller.blackboard[BB_NEXT_ATTACK_TIME])
 		return AI_BEHAVIOR_SUCCEEDED
-	next_attack_time = world.time + attack_cooldown
+	controller.blackboard[BB_NEXT_ATTACK_TIME] = world.time + attack_cooldown
 	// Bridge to the legacy combat hook so mob overrides keep working: the queen
 	// roach lays eggs, the flying skull plays its bite animation, and so on.
 	// The legacy hook reads src.target; keep it pointing at the blackboard target
@@ -712,17 +703,27 @@
 	var/max_distance = 10
 	/// How far to look for a hazard.
 	var/search_range = 7
+	/// Last hazard found and when to look again: the view() search runs at most
+	/// once per AI_SCAN_INTERVAL.
+	var/atom/cached_hazard = null
+	var/next_scan_time = 0
 
 /datum/bt_node/ai_behavior/flee_hazard/proc/find_nearest_hazard(datum/ai_controller/controller)
 	var/mob/living/pawn = controller.pawn
 	if(!pawn || QDELETED(pawn) || !hazard_type)
 		return null
+	if(world.time + AI_PASS_SLACK < next_scan_time)
+		if(cached_hazard && QDELETED(cached_hazard))
+			cached_hazard = null
+		return cached_hazard
+	next_scan_time = world.time + AI_SCAN_INTERVAL
 	var/atom/best = null
 	for(var/atom/hazard in view(search_range, pawn))
 		if(!istype(hazard, hazard_type))
 			continue
 		if(!best || get_dist(pawn, hazard) < get_dist(pawn, best))
 			best = hazard
+	cached_hazard = best
 	return best
 
 /datum/bt_node/ai_behavior/flee_hazard/setup(datum/ai_controller/controller)
@@ -865,7 +866,7 @@
 		return AI_BEHAVIOR_FAILED
 	// Fail (instead of returning DELAY) so the selector keeps re-evaluating the
 	// higher-priority branches while the smash is on cooldown.
-	if(world.time < next_smash_time)
+	if(world.time + AI_PASS_SLACK < next_smash_time)
 		return AI_BEHAVIOR_FAILED
 	// Legacy MoveToTarget() went straight for the container a target hid in:
 	// FindHidden() + `UnarmedAttack(A, Adjacent(A))` once the closet/disposal/
@@ -962,65 +963,41 @@
 	controller.clear_blackboard_key(key)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Takes one random step, or fails so an idle sibling branch (wait) can run.
-/// A manual cooldown keeps a selector from re-triggering it every tick.
+/// The random wander of an idle simple animal, the tree's replacement for the
+/// step the old Life() took. set_ai_tree() installs it as the controller's
+/// second root. It steps once per interval, by default the pawn's legacy rate of
+/// one step every turns_per_move Life() ticks (turns_per_move x 2 s), and only
+/// when the legacy Life() wander would have: `wander` set,
+/// `stop_automated_movement` clear, on a turf, able to move, not player-driven.
+/// Like the old hostile wander it also waits while the controller has a target.
+/// Fails when it does not step, so an idle sibling can run.
 /datum/bt_node/ai_behavior/wander
-	/// Percent chance to take a step when off cooldown.
-	var/move_chance = 50
-	/// Cooldown between step attempts.
-	var/cooldown = 5 SECONDS
-	/// world.time before which this leaf reports failure.
-	var/next_move_time = 0
+	/// Deciseconds between steps. 0 reads the pawn: turns_per_move x 2 s.
+	var/interval = 0
+	/// world.time this leaf last ran.
+	var/last_pass = 0
 
 /datum/bt_node/ai_behavior/wander/perform(seconds_per_tick, datum/ai_controller/controller)
-	var/mob/living/pawn = controller.pawn
-	if(!pawn || QDELETED(pawn))
+	// A pass on which the main tree is RUNNING never reaches this root (idle
+	// work such as web spinning or evolving runs in the background and holds
+	// the tree for a pass or more every 2 s). The old Life() wander kept counting
+	// through that, so bank the time since this leaf last ran, not just this pass.
+	var/elapsed = seconds_per_tick
+	if(last_pass)
+		elapsed = max(elapsed, (world.time - last_pass) / 10)
+	last_pass = world.time
+	var/mob/living/simple_animal/animal = controller.pawn
+	if(!istype(animal) || QDELETED(animal) || animal.stat != CONSCIOUS || animal.locked_to)
 		return AI_BEHAVIOR_FAILED
-	if(pawn.stat != CONSCIOUS || pawn.locked_to)
+	if(controller.blackboard[BB_TARGET] || !animal.can_wander())
 		return AI_BEHAVIOR_FAILED
-	// Legacy Life() wander required a turf, canmove, no anchor, and an
-	// invulnerability-free pawn; a pulled animal stayed put when its
-	// stop_automated_movement_when_pulled flag was set.
-	if(!pawn.canmove || !isturf(pawn.loc) || pawn.anchored || (pawn.flags & INVULNERABLE))
+	if(!animal.ai_wander_interval)
+		animal.ai_wander_interval = new
+	if(!animal.ai_wander_interval.due(elapsed, interval || animal.turns_per_move * 2 SECONDS))
 		return AI_BEHAVIOR_FAILED
-	if(istype(pawn, /mob/living/simple_animal))
-		var/mob/living/simple_animal/checked_animal = pawn
-		if(checked_animal.stop_automated_movement_when_pulled && checked_animal.pulledby)
-			return AI_BEHAVIOR_FAILED
-	// A mob can pause its idle wander without taking the controller offline
-	// (the saint corgi does this while rescuing a victim).
-	if(pawn.ai_wander_paused)
+	if(animal.stop_automated_movement_when_pulled && animal.pulledby) //Some animals don't move when pulled
 		return AI_BEHAVIOR_FAILED
-	// Legacy freeze flag: feeding, cocooning and other special movement set
-	// stop_automated_movement while they own the pawn's position. Migrated mobs
-	// also set it permanently to switch the legacy Life() wander off; when
-	// `wander` is already 0 the tree is the only mover, so the flag must not
-	// freeze it too.
-	if(istype(pawn, /mob/living/simple_animal))
-		var/mob/living/simple_animal/paused_animal = pawn
-		if(paused_animal.stop_automated_movement && paused_animal.wander)
-			return AI_BEHAVIOR_FAILED
-		// Migrated hostiles that still have legacy wander enabled keep the base
-		// Life() wander: moving from both systems made idle mobs twitch twice.
-		if(istype(paused_animal, /mob/living/simple_animal/hostile) && paused_animal.wander)
-			return AI_BEHAVIOR_FAILED
-	if(world.time < next_move_time)
-		return AI_BEHAVIOR_FAILED
-
-	next_move_time = world.time + cooldown
-	if(!prob(move_chance))
-		return AI_BEHAVIOR_FAILED
-
-	var/turf/destination = get_step(pawn, pick(alldirs))
-	if(!destination)
-		return AI_BEHAVIOR_FAILED
-	// Route through wander_move() so mob overrides (cricket chirps, roach
-	// animation, snail trails) keep their flavor.
-	if(istype(pawn, /mob/living/simple_animal))
-		var/mob/living/simple_animal/animal = pawn
-		animal.wander_move(destination)
-	else
-		pawn.Move(destination)
+	animal.take_wander_step()
 	return AI_BEHAVIOR_SUCCEEDED
 
 /// Moves to the blackboard target and lets the pawn kill it through
@@ -1114,8 +1091,9 @@
 /// Runs the pawn's idle work (web spinning, egg laying, ...) in a background
 /// action so do_after() cannot stall the controller tick.
 /datum/bt_node/ai_behavior/idle_work
-	/// Cooldown between idle work attempts.
-	var/cooldown = 5 SECONDS
+	/// Cooldown between idle work attempts. The idle work of every ported mob ran
+	/// once per 2 s Life() tick before the port.
+	var/cooldown = 2 SECONDS
 	/// world.time before which the leaf reports failure.
 	var/next_work_time = 0
 
@@ -1123,7 +1101,7 @@
 	var/mob/living/pawn = controller.pawn
 	if(!pawn || QDELETED(pawn))
 		return FALSE
-	return world.time >= next_work_time
+	return world.time + AI_PASS_SLACK >= next_work_time
 
 /datum/bt_node/ai_behavior/idle_work/perform(seconds_per_tick, datum/ai_controller/controller)
 	next_work_time = world.time + cooldown

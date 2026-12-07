@@ -40,9 +40,9 @@
 		heard_phrases |= speech.message
 	..()
 
-/mob/living/simple_animal/complex/parrot/complex_idle_action()
+/mob/living/simple_animal/complex/parrot/complex_idle_action(seconds_per_tick)
 	..()
-	if(prob(50))
+	if(SPT_PROB_PER(50, 2, seconds_per_tick))
 		var/obj/perch=find_pearch()
 		if(perch)
 			visible_message("\The [src] flies to a comfortable spot.")
@@ -50,12 +50,12 @@
 			ai_move_to(perch)
 			cur_perch=perch
 
-/mob/living/simple_animal/complex/parrot/complex_special_action()
+/mob/living/simple_animal/complex/parrot/complex_special_action(seconds_per_tick)
 	if(Adjacent(cur_perch))
 		forceMove(cur_perch.loc)
 	if(loc==cur_perch?.loc)
 		icon_state = "parrot_sit"
-	if(prob(20) || !cur_perch)
+	if(SPT_PROB_PER(20, 2, seconds_per_tick) || !cur_perch)
 		cur_perch=null
 		icon_state="parrot_fly"
 		special_mode = FALSE
@@ -63,8 +63,8 @@
 	return special_mode
 
 
-/mob/living/simple_animal/complex/parrot/get_idle_sounds()
-	if(prob(10))
+/mob/living/simple_animal/complex/parrot/get_idle_sounds(seconds_per_tick)
+	if(SPT_PROB_PER(10, 2, seconds_per_tick))
 		var/list/allphrases=list()
 		allphrases|=builtin_phrases
 		allphrases|=heard_phrases

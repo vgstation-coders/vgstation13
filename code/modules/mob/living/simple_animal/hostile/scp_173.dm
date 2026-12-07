@@ -33,7 +33,9 @@
 
 /mob/living/simple_animal/scp_173/New()
 	. = ..()
-	use_idle_tree(bt_scp_tree())
+	// The old Life() never called the base Life(), so the statue never took the
+	// random wander step; it only strolls through handle_idle().
+	set_ai_tree(bt_scp_tree(), wander_root = FALSE)
 
 /mob/living/simple_animal/scp_173/death(var/gibbed = FALSE)
 	if(!gibbed)
@@ -101,11 +103,19 @@
 		return null
 	return scp
 
-/// Fails while a player controls SCP-173 or it is hibernating.
+/// Fails while a player controls SCP-173 or it is hibernating. The statue's whole
+/// AI (the sight check, the snap, the search for a victim) ran once per 2 s
+/// Life() tick, so the gate also lets the tree through once every 2 s.
 /datum/bt_node/ai_behavior/scp_action/scp_active_gate
+	var/datum/ai_interval/think_interval = null
+
 /datum/bt_node/ai_behavior/scp_action/scp_active_gate/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/scp_173/scp = get_scp(controller)
 	if(!scp)
+		return AI_BEHAVIOR_FAILED
+	if(!think_interval)
+		think_interval = new
+	if(!think_interval.due(seconds_per_tick, 2 SECONDS))
 		return AI_BEHAVIOR_FAILED
 	if(scp.mind || scp.client || scp.key || scp.ckey)
 		return AI_BEHAVIOR_FAILED

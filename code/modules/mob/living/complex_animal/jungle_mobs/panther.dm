@@ -22,8 +22,8 @@
 	affinity_list=null
 	..()
 
-/mob/living/simple_animal/complex/panther/get_idle_sounds()
-	if(prob(20))
+/mob/living/simple_animal/complex/panther/get_idle_sounds(seconds_per_tick)
+	if(SPT_PROB_PER(20, 2, seconds_per_tick))
 		var/i=rand(1,3)
 		switch(i)
 			if(1)

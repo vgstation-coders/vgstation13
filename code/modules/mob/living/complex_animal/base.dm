@@ -42,14 +42,13 @@
 	var/food_per_tick = 0.0005 //how much of max_food should be deducted from food per tick. This number gives us about 4000 seconds until we starve
 	var/food_flags = 0
 	var/animal_flags = 0
-	/// life_tick of the last tree AI step; the tree runs once per Life tick.
-	var/last_ai_tick = -1
 	/// Long-lived targets kept between planning ticks, one per tree branch.
 	var/atom/target = null
 	var/atom/food_target = null
 	var/atom/revenge_target = null
-	/// Ticks the revenge leaf has spent on the current target (subtype flavor).
-	var/revenge_ticks = 0
+	/// Deciseconds the revenge leaf has spent on the current target (subtype
+	/// flavor), counted like the old ticks_this_state: from the second pass on.
+	var/revenge_time = 0
 	var/atom/trespass_target = null
 	var/atom/flee_target = null
 	/// Bespoke subtype flavor (parrot perch, capybara rest, dinosaur stomp) runs
@@ -67,8 +66,6 @@
 	var/healthregen=0.01
 	var/lasthealth=0.0
 	var/ticks_dead=0
-	/// world.time of the next idle wander/flavor tick.
-	var/next_idle_tick = 0
 	
 	//cache vars. we use this for extra SPEEEEEED. so you can ignore it for vving stuff.
 	var/list/cache_objects_in_view=list()
@@ -82,16 +79,11 @@
 	if(prob(50))
 		gender="male"
 	territory=locate(x,y,z) //store turf where we were born/created
-	use_idle_tree(bt_complex_tree())
-
-/// The old complex-animal state machine ran once per 2 s Life() tick. The
-/// controller ticks every second, so slow the planning pass down to the legacy
-/// cadence; the movement adapter still steps at the animal's movespeed.
-/mob/living/simple_animal/complex/use_idle_tree(tree_type)
-	var/datum/ai_controller/controller = ..()
-	if(controller)
-		controller.plan_interval = 2 SECONDS
-	return controller
+	// The legacy complex animal took its random wander step every 2 s in every
+	// state (idle, hunting, mid-fight), right before it acted. That step is part
+	// of how often it lands an attack and how far it roams, so the leaves take it
+	// through ai_action_due() instead of the controller's idle wander root.
+	set_ai_tree(bt_complex_tree(), wander_root = FALSE)
 
 /mob/living/simple_animal/complex/Destroy()
 	territory=null
@@ -179,7 +171,7 @@
 		death()
 		return 0
 
-	// The decision layer is bt_complex_tree(); the AI runs once per Life tick.
+	// The decision layer is bt_complex_tree(), whose leaves run on every controller tick.
 
 	return 1
 
@@ -206,14 +198,45 @@
 			pickfrom += A
 	return pickfrom.len ? pick(pickfrom) : null
 
-/// Idle flavor: sounds, territory drift and a slow wander. Subtypes extend this
-/// (crocodile water, wild capybara rest, parrot perch, dinosaur stomp).
-/mob/living/simple_animal/complex/proc/complex_idle_action()
-	get_idle_sounds()
+/// Attacks once per AI_ACTION_INTERVAL (2 s), on the pass that interval comes
+/// due, right after its wander step: an animal that has just stepped away from
+/// its victim walks back instead of attacking, as with the old Life(). A mob
+/// attack has no cooldown of its own; an object attack goes through
+/// UnarmedAttack(), whose 2 s attack delay already paces it.
+/mob/living/simple_animal/complex/proc/paced_attack(atom/victim, seconds_per_tick)
+	if(ismob(victim) && !ai_action_due(seconds_per_tick))
+		square_up(victim)
+		return FALSE
+	return attack(victim)
 
-	if(world.time < next_idle_tick)
+/// The old state ticks walked with walk_to(src, target, 0, movespeed), a walk
+/// to the target's own tile that kept running between ticks: an animal a wander
+/// step had left diagonal to its target slid to a side of it before its next
+/// tick. From a side, the next random step leaves reach one time in four; from
+/// a corner, two in four. Taking that slide (one step, between the 2 s actions)
+/// keeps the old share of attacks that land.
+/mob/living/simple_animal/complex/proc/square_up(atom/targ)
+	if(!targ || get_dist(src, targ) != 1 || !isturf(loc) || !canmove)
 		return
-	next_idle_tick = world.time + 3 SECONDS
+	var/direction = get_dir(src, targ)
+	if(!(direction & (direction - 1))) // already on a side
+		return
+	for(var/side in shuffle(list(direction & (NORTH|SOUTH), direction & (EAST|WEST))))
+		var/turf/from = loc
+		Move(get_step(src, side), side)
+		if(loc != from)
+			return
+
+/// Idle flavor: sounds, territory drift and a slow wander, run on every pass.
+/// The sounds roll their chance per 2 s; the wander goal and the territory drift
+/// change once every 2 s (AI_ACTION_INTERVAL), as with the old idle state.
+/// Subtypes extend this (crocodile water, wild capybara rest, parrot perch,
+/// dinosaur stomp).
+/mob/living/simple_animal/complex/proc/complex_idle_action(seconds_per_tick)
+	get_idle_sounds(seconds_per_tick)
+
+	if(!ai_action_due(seconds_per_tick))
+		return
 
 	if(behavior_flags & ANIMAL_BEHAVIOR_TERRITORIAL && territory)
 		ai_move_to(locate(territory.x+rand(-3,3),territory.y+rand(-3,3),territory.z))
@@ -237,8 +260,9 @@
 			territory=locate(territory.x+rand(-4,4),territory.y+rand(-4,4),territory.z)
 
 /// Bespoke subtype flavor. Runs only while special_mode is set; the subtype clears
-/// the flag when its action is done.
-/mob/living/simple_animal/complex/proc/complex_special_action()
+/// the flag when its action is done. Runs on every pass: chances are rolled per
+/// 2 s with SPT_PROB_PER() and once-per-2-seconds actions use ai_action_due().
+/mob/living/simple_animal/complex/proc/complex_special_action(seconds_per_tick)
 	special_mode = FALSE
 	return FALSE
 
@@ -255,12 +279,15 @@
 		if(is_kin(M) && !M.is_kin(victim) && !M.food_target)
 			M.food_target = victim
 
-/// Called by the flee leaf once per tick. Returning TRUE means "forgiven/stop".
-/mob/living/simple_animal/complex/proc/complex_flee_tick()
+/// Called by the flee leaf on every controller pass, with the time that passed.
+/// Returning TRUE means "forgiven/stop".
+/mob/living/simple_animal/complex/proc/complex_flee_tick(seconds_per_tick)
 	return FALSE
 
-/// Called by the revenge leaf once per tick. Returning TRUE gives up the target.
-/mob/living/simple_animal/complex/proc/complex_revenge_tick()
+/// Called by the revenge leaf on every controller pass, with the time that
+/// passed; revenge_time holds how long the fight has lasted. Returning TRUE gives
+/// up the target.
+/mob/living/simple_animal/complex/proc/complex_revenge_tick(seconds_per_tick)
 	return FALSE
 
 
@@ -382,7 +409,7 @@
 	if(!skipsmg && revenge_target != victim)
 		get_aggro_msg(victim)
 	if(revenge_target != victim)
-		revenge_ticks = 0
+		revenge_time = 0
 	revenge_target = victim
 	if( !(behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS))
 		return
@@ -552,8 +579,8 @@
 /mob/living/simple_animal/complex/proc/get_attack_msg(var/individual)
 	emote("me",MESSAGE_SEE,"attacks \the [individual]!")
 
-/mob/living/simple_animal/complex/proc/get_idle_sounds()
-	if(prob(10))
+/mob/living/simple_animal/complex/proc/get_idle_sounds(seconds_per_tick)
+	if(SPT_PROB_PER(10, 2, seconds_per_tick))
 		emote("me",MESSAGE_HEAR, "vocalizes.")
 
 
@@ -651,8 +678,11 @@
 
 /*
  * Behavior tree leaves. The complex animal is a state machine; the tree maps
- * the escape/interrupt order and each state to a leaf, and runs the same state
- * ticks once per Life() tick (the controller ticks at 1 s, Life at 2 s).
+ * the escape/interrupt order and each state to a leaf. The leaves run on every
+ * controller pass and are written against elapsed time: timers hold deciseconds,
+ * chances roll per 2 s with SPT_PROB_PER(), and the attack, the bite and the
+ * idle wander goal happen once every 2 s on the pass ai_action_due() reports,
+ * after that interval's random wander step. Decisions run on every pass.
  */
 
 /datum/bt_node/ai_behavior/complex_action
@@ -662,20 +692,12 @@
 		return null
 	return animal
 
-/// Runs the AI only once per Life tick, matching the old state machine cadence.
-/datum/bt_node/ai_behavior/complex_action/complex_tick_gate
-/datum/bt_node/ai_behavior/complex_action/complex_tick_gate/setup(datum/ai_controller/controller)
+/datum/bt_node/ai_behavior/complex_action/tick(datum/ai_controller/controller, seconds_per_tick)
+	// Bank the pass (and take the due wander step first) whichever leaf runs
+	// first: a pass that resumes an engaged branch skips the leaves before it.
 	var/mob/living/simple_animal/complex/animal = get_complex(controller)
-	if(!animal)
-		return FALSE
-	return animal.last_ai_tick != animal.life_tick
-
-/datum/bt_node/ai_behavior/complex_action/complex_tick_gate/perform(seconds_per_tick, datum/ai_controller/controller)
-	var/mob/living/simple_animal/complex/animal = get_complex(controller)
-	if(!animal)
-		return AI_BEHAVIOR_FAILED
-	animal.last_ai_tick = animal.life_tick
-	return AI_BEHAVIOR_SUCCEEDED
+	animal?.ai_action_due(seconds_per_tick)
+	return ..()
 
 /datum/bt_node/ai_behavior/complex_action/complex_escape
 /datum/bt_node/ai_behavior/complex_action/complex_escape/perform(seconds_per_tick, datum/ai_controller/controller)
@@ -685,8 +707,13 @@
 	return AI_BEHAVIOR_SUCCEEDED
 
 /datum/bt_node/ai_behavior/complex_action/complex_revenge
+	/// TRUE until the first perform of an engagement: like the old
+	/// ticks_this_state, the pass that starts the fight does not count.
+	var/first_perform = FALSE
+
 /datum/bt_node/ai_behavior/complex_action/complex_revenge/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/complex/animal = get_complex(controller)
+	first_perform = TRUE
 	return animal && animal.revenge_target
 
 /datum/bt_node/ai_behavior/complex_action/complex_revenge/perform(seconds_per_tick, datum/ai_controller/controller)
@@ -698,9 +725,13 @@
 		animal.revenge_target = null
 		animal.ai_stop_moving()
 		return AI_BEHAVIOR_FAILED
-	animal.aggro_drawn(targ, TRUE)
-	animal.revenge_ticks++
-	if(animal.complex_revenge_tick())
+	// The legacy attacking state re-drew aggro (pack rally, panther hiss) every 2 s.
+	if(animal.ai_action_due(seconds_per_tick))
+		animal.aggro_drawn(targ, TRUE)
+	if(!first_perform)
+		animal.revenge_time += seconds_per_tick SECONDS
+	first_perform = FALSE
+	if(animal.complex_revenge_tick(seconds_per_tick))
 		animal.revenge_target = null
 		animal.ai_stop_moving()
 		return AI_BEHAVIOR_FAILED
@@ -708,7 +739,7 @@
 	if(get_dist(animal, targ) > 1)
 		animal.ai_move_to(targ, 15)
 	else
-		animal.attack(targ)
+		animal.paced_attack(targ, seconds_per_tick)
 	return AI_BEHAVIOR_DELAY
 
 /datum/bt_node/ai_behavior/complex_action/complex_hunt
@@ -734,13 +765,18 @@
 			animal.get_hunting_msg(targ)
 			animal.rally_hunt(targ)
 		else //if we can't find a suitable target, move around randomly
-			animal.ai_move_to(locate(animal.x+rand(-15,15),animal.y+rand(-15,15),animal.z))
+			// A new random destination every 2 s, as before.
+			if(animal.ai_action_due(seconds_per_tick))
+				animal.ai_move_to(locate(animal.x+rand(-15,15),animal.y+rand(-15,15),animal.z))
 			return AI_BEHAVIOR_DELAY
 	if(get_dist(animal, targ) > 1)
 		animal.fuckshitup(targ)
 		animal.ai_move_to(targ, 16)
-	else
+	else if(animal.ai_action_due(seconds_per_tick))
+		// One bite every 2 s: eating has no cooldown of its own.
 		animal.tryeat(targ)
+	else
+		animal.square_up(targ)
 	return AI_BEHAVIOR_DELAY
 
 /datum/bt_node/ai_behavior/complex_action/complex_territory
@@ -772,7 +808,7 @@
 		animal.fuckshitup(targ)
 		animal.ai_move_to(targ, 10)
 	else
-		animal.attack(targ)
+		animal.paced_attack(targ, seconds_per_tick)
 	return AI_BEHAVIOR_DELAY
 
 /datum/bt_node/ai_behavior/complex_action/complex_flee
@@ -790,7 +826,7 @@
 				break
 	if(!threat)
 		return AI_BEHAVIOR_FAILED
-	if(QDELETED(threat) || !animal.verify_target(threat, 10) || animal.complex_flee_tick())
+	if(QDELETED(threat) || !animal.verify_target(threat, 10) || animal.complex_flee_tick(seconds_per_tick))
 		animal.flee_target = null
 		animal.ai_stop_moving()
 		return AI_BEHAVIOR_FAILED
@@ -809,7 +845,7 @@
 	var/mob/living/simple_animal/complex/animal = get_complex(controller)
 	if(!animal || !animal.special_mode)
 		return AI_BEHAVIOR_FAILED
-	animal.complex_special_action()
+	animal.complex_special_action(seconds_per_tick)
 	if(animal.special_mode)
 		return AI_BEHAVIOR_DELAY
 	return AI_BEHAVIOR_SUCCEEDED
@@ -819,7 +855,7 @@
 	var/mob/living/simple_animal/complex/animal = get_complex(controller)
 	if(!animal)
 		return AI_BEHAVIOR_FAILED
-	animal.complex_idle_action()
+	animal.complex_idle_action(seconds_per_tick)
 	return AI_BEHAVIOR_SUCCEEDED
 
 /// Escape, then retaliation/hunger/territory/flee/special flavour, then idle.
@@ -829,7 +865,6 @@
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 		BT_DESC_CHILDREN = list(
-			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_tick_gate),
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_escape),
 			list(
 				BT_DESC_TYPE = /datum/bt_node/composite/selector,

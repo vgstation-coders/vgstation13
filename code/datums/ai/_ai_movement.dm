@@ -6,9 +6,8 @@
 // LinkBlockedWithAccess() checks); anything obstructed falls back to A*.
 //
 // Movement is stepped by SSai_movement (one tile per world tick, at the legacy
-// move_to_delay rate) instead of by the 1 s planning tick. Decisions are slow on
-// purpose; moving a whole second of steps inside one plan tick made pawns
-// visibly teleport.
+// move_to_delay rate) instead of by the planning pass: moving several steps
+// inside one plan pass made pawns visibly teleport.
 
 /datum/ai_movement
 	/// controller -> list of turfs to walk through.
@@ -119,12 +118,17 @@
 	/// crawled at one tile per second in space), and the plan tick keeps trying
 	/// for a real path because this flag forces needs_repath().
 	var/list/greedy_paths = list()
+	/// controller -> world.time the current route was built. A live route to the
+	/// same goal is rebuilt (a moving target, the greedy stand-in) at most once per
+	/// AI_SCAN_INTERVAL, not on every 0.25 s pass.
+	var/list/path_built_at = list()
 
 /datum/ai_movement/basic/Destroy()
 	path_targets = null
 	path_goal = null
 	path_stop = null
 	greedy_paths = null
+	path_built_at = null
 	greedy_max_distance = null
 	next_step_time = null
 	step_blocked = null
@@ -151,6 +155,7 @@
 	return max(1, lag) * world.tick_lag
 
 /datum/ai_movement/basic/stop_moving_towards(datum/ai_controller/controller)
+	path_built_at -= controller
 	path_targets -= controller
 	path_goal -= controller
 	path_stop -= controller
@@ -207,15 +212,19 @@
 		ai_movement_active.Add(controller)
 
 /datum/ai_movement/basic/needs_repath(datum/ai_controller/controller, atom/target)
-	// The greedy fallback is blind and cannot route around obstacles: keep asking
-	// the plan tick for a real path while it stands in, exactly like the old
-	// one-step cache did. A real path accepted here clears the flag.
-	if(greedy_paths[controller])
-		return TRUE
 	if(!has_path(controller))
 		return TRUE
 	// A different target always invalidates the cached path.
 	if(!target || path_targets[controller] != target)
+		return TRUE
+	// A route to this goal was built recently: keep walking it instead of
+	// searching again on every pass.
+	if(world.time + AI_PASS_SLACK < path_built_at[controller] + AI_SCAN_INTERVAL)
+		return FALSE
+	// The greedy fallback is blind and cannot route around obstacles: keep asking
+	// the plan tick for a real path while it stands in, exactly like the old
+	// one-step cache did. A real path accepted here clears the flag.
+	if(greedy_paths[controller])
 		return TRUE
 	// The cached path still ends where the target is standing. Step-count based
 	// repathing used to recompute A* twice a second in a crowd even when the
@@ -280,9 +289,10 @@
 			return FALSE
 		// No route exists (space, or the pathfinder budget is saturated): queue a
 		// greedy step and let the movement ticker re-issue the next one itself.
-		// Waiting for the 1 s plan tick between steps is what made an unpathable
+		// Waiting for the plan tick between steps is what made an unpathable
 		// chase crawl at one tile per second.
 		paths[controller] = list(fallback_step)
+		path_built_at[controller] = world.time
 		path_targets[controller] = target
 		path_goal[controller] = get_turf(target)
 		path_stop[controller] = get_stop_distance(controller, target)
@@ -293,6 +303,7 @@
 		return TRUE
 
 	paths[controller] = path
+	path_built_at[controller] = world.time
 	path_targets[controller] = target
 	path_goal[controller] = get_turf(target)
 	path_stop[controller] = get_stop_distance(controller, target)

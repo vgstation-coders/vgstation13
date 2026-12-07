@@ -83,16 +83,22 @@ Add the tree factory next to the mob:
 	use_idle_tree(bt_idle_tree())
 ```
 
-`use_idle_tree()` sets `wander = 0` (the legacy base wander off) and installs the
-wander/rest tree. The tree's wander leaf calls `wander_move()`, so a custom
-`wander_move()` override (cricket chirps, snail trails, capybara rest) keeps
-working — but it must accept the destination argument and forward to `..(dest)`.
+`use_idle_tree()` installs the idle tree. Random wandering belongs to the tree:
+`set_ai_tree()` adds the `wander` leaf as the controller's second root, and
+`simple_animal/Life()` no longer wanders a mob that has a controller. The leaf
+keeps the pre-port contract: it steps once every `turns_per_move` x 2 s, only
+while `wander` is set, `stop_automated_movement` is clear and the controller has
+no target, through `take_wander_step()`, so a custom `wander_move()` override
+(cricket chirps, snail trails, capybara rest) keeps working — but it must accept
+the destination argument and forward to `..(dest)`. Keep the mob's pre-port
+`wander`/`stop_automated_movement` values; toggle them at runtime as before.
 
 Both helpers end in `set_ai_tree(tree)`, which creates the controller and
-installs one tree. Call it directly for a mob whose tree needs neither the
-hostile selection nor the idle `wander = 0` policy (the deer, the nurse spider
-and the test guard do this); do not repeat the
-`new`/`behavior_nodes`/`initialize_behavior_tree` block in `New()`.
+installs one tree. Call it directly for a mob whose tree does not need the
+hostile selection (the deer, the nurse spider and the test guard do this); do
+not repeat the `new`/`behavior_nodes`/`initialize_behavior_tree` block in
+`New()`. Pass `wander_root = FALSE` only for a mob that takes its wander step
+itself (`ai_action_due()`) or never had the base wander (SCP-173).
 
 ### Pets and hunters
 
@@ -210,9 +216,18 @@ Return flags:
 
 - **Do not sleep in `perform()`.** Use `async_perform()` for `do_after` and
   friends; the async context is the only one that may sleep.
-- **Keep the legacy cadence.** The controller ticks at 1 s, `Life()` at 2 s. An
-  action that used to run once per state tick needs `time_between_perform`,
-  `AI_BEHAVIOR_DELAY` or a `world.time` gate.
+- **Write against elapsed time.** The controller passes every 0.25 s and the
+  old `Life()` ran every 2 s; a leaf must be right at any pass length. Timers
+  hold deciseconds (`timer -= seconds_per_tick SECONDS`; a legacy `> N` tick
+  counter fired after (N + 1) x 2 s), chances are
+  `SPT_PROB_PER(percent, period_seconds, seconds_per_tick)`, and an action that
+  used to run once per tick runs once per interval: a `/datum/ai_interval`, or a
+  `world.time` deadline allowed through `AI_PASS_SLACK` early (also through
+  `get_cooldown()` for `time_between_perform`). A plain deadline lands on the
+  pass after it, every time.
+- **Search at most once per `AI_SCAN_INTERVAL`.** `view()`, `oview()`,
+  `ohearers()`, `range()` and client loops must not run four times as often
+  because the pass got shorter: keep a time stamp.
 - **Gate visible output.** `visible_message`, icon work and speech need a
   cooldown or a chance gate.
 - **Use `setup()` for activation checks**, `perform()` for the action, and
@@ -257,7 +272,9 @@ The four hooks:
   in a hand) overrides it. This replaces the old `ListTargets()` scan.
 - `is_valid_target()` — still worth chasing (faction, stat, anger, custom).
 
-Keep sources cheap: they run on the controller cadence (1 s), not per tick.
+Keep sources cheap. `find_targets()` runs at most once per `AI_SCAN_INTERVAL`
+per acquire leaf; a chance rolled inside it uses `poll_elapsed()`, the time since
+the previous search.
 
 ## Write an ability
 
@@ -329,8 +346,8 @@ return AI_BEHAVIOR_DELAY
   do not call them from new code.
 - `attack_target` points the legacy `target` var at the blackboard target for
   `AttackingTarget()` and clears it afterwards, so mob overrides keep working.
-- Acquiring a target calls `Aggro()`; losing one does **not** call `LoseAggro()`
-  (it re-enables legacy wandering). Restore any idle state yourself.
+- Acquiring a target calls `Aggro()`; dropping one calls `LoseAggro()`, which
+  clears `stop_automated_movement` so the idle wander resumes.
 - Damage handling must keep dropping object targets and suspending
   `search_objects`; the acquisition leaf restores object searching when there is
   nothing left to fight.
@@ -356,14 +373,14 @@ return AI_BEHAVIOR_DELAY
 | symptom | cause | fix |
 |---|---|---|
 | mob teleports several tiles | several `Move()`s in one tick, or `walk()` + ticker both running | one step per tick; stop the legacy walk when installing the tree |
-| mob never moves | tree ticked at 1 s but leaf moves in a loop; or `process()` called from the leaf and the ticker gate blocks it | only start the path; let `SSai_movement` step |
+| mob never moves | leaf moves in a loop; or `process()` called from the leaf and the ticker gate blocks it | only start the path; let `SSai_movement` step |
 | mob frozen in the lobby | z gate: no client on its z (lobby is z = 0) | expected; test in a live round |
 | decorator never fires | child listed next to the decorator instead of inside it | put the child in `BT_DESC_CHILDREN` |
 | target never drops | source does not implement `is_valid_target`/`is_reachable_target` | implement both; return false when out of range/dead |
-| attacks too fast | leaf runs at 1 s, action used to run at 2 s | `time_between_perform`/`AI_BEHAVIOR_DELAY` |
+| attacks too fast | leaf runs every 0.25 s pass, action used to run every 2 s | an interval or a deadline with `AI_PASS_SLACK` |
 | runtime and a stalled tick | `perform()` sleeps (`do_after`, `sleep`) | move it to `async_perform()` |
 | double speech | `handle_automated_speech` + `speak_line` | drop one, or gate the leaf on the legacy speech |
-| mob wanders back to the old code | `LoseAggro()` called on target loss | do not call it; reset state explicitly |
+| mob never wanders | `wander` zeroed or `stop_automated_movement` left set, or `wander_root = FALSE` | keep the pre-port flags; let the wander root step |
 | mob stalls on a wall | path blocked, no smash branch | add `smash_surroundings`, or fail via `take_blocked()` |
 | mob walks into a window | direct path/A* should reject it; check `LinkBlockedWithAccess` and the turf/area | do not bypass `LinkBlockedWithAccess` |
 | target scan is slow | source rebuilds `view()` per tick | scan on acquisition only; use cheap range checks for validity |

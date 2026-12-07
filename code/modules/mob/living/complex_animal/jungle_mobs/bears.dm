@@ -18,8 +18,8 @@
 	kin_check_type_path=/mob/living/simple_animal/complex/bear
 	var/sea_bear=TRUE
 
-/mob/living/simple_animal/complex/bear/get_idle_sounds()
-	if(prob(10))
+/mob/living/simple_animal/complex/bear/get_idle_sounds(seconds_per_tick)
+	if(SPT_PROB_PER(10, 2, seconds_per_tick))
 		var/i=rand(1,2)
 		switch(i)
 			if(1)

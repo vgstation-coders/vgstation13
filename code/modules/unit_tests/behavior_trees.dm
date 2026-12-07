@@ -131,36 +131,6 @@
 	qdel(S)
 	qdel(Q)
 
-/datum/unit_test/behavior_tree_attack_cadence/start()
-	var/list/pair = unit_test_bt_floor_pair()
-	if(!pair)
-		return fail("no open floor pair on z1")
-	var/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider/Q = new(pair[1])
-	var/mob/living/simple_animal/mouse/target = new(pair[2])
-	// Keep the victim alive: a dead target makes the nurse cocoon it (5 s do_after)
-	// and turns the cadence check into a slow test.
-	target.maxHealth = 100000
-	target.health = 100000
-	var/datum/ai_controller/controller = new(Q)
-	var/datum/bt_node/ai_behavior/attack_target/node = new
-	controller.blackboard[BB_TARGET] = target
-
-	// Legacy hostile Life() attacked once per 2 s tick; the first attack lands and
-	// starts the cooldown, the next tick must not attack again.
-	node.do_attack(controller, target)
-	if(node.next_attack_time <= world.time)
-		fail("the first attack did not start the cooldown")
-	var/health_after_first = target.health
-	node.do_attack(controller, target)
-	if(target.health != health_after_first)
-		fail("the leaf attacked twice inside the legacy 2 s cadence")
-	if(node.next_attack_time <= world.time)
-		fail("the attack cooldown was not refreshed")
-	qdel(node)
-	qdel(controller)
-	qdel(target)
-	qdel(Q)
-
 /datum/unit_test/behavior_tree_movement_cadence/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	if(!pair)
@@ -254,39 +224,6 @@
 /// while moving, so the adapter has to compare turfs instead of trusting the
 /// return value; trusting it dropped the path after every step and made every
 /// tree pawn crawl at one tile per planning tick.
-/// Idle-only mobs are behavior too: the chick and the capybara now run an idle
-/// tree, and their flavor timers (growth, rest) must not re-enable the legacy
-/// wander alongside it.
-/datum/unit_test/behavior_tree_idle_walkers_ported/start()
-	var/list/pair = unit_test_bt_floor_pair()
-	if(!pair)
-		return fail("no open floor pair on z1")
-	var/mob/living/simple_animal/chick/C = new /mob/living/simple_animal/chick(pair[1])
-	var/mob/living/simple_animal/capybara/K = new /mob/living/simple_animal/capybara(pair[2])
-	var/failure = null
-	if(!C.ai_controller || !islist(C.ai_controller.behavior_nodes) || !length(C.ai_controller.behavior_nodes))
-		failure = "the chick has no idle behavior tree"
-	else if(C.wander)
-		failure = "the chick kept legacy wandering enabled"
-	else if(!K.ai_controller || !islist(K.ai_controller.behavior_nodes) || !length(K.ai_controller.behavior_nodes))
-		failure = "the capybara has no idle behavior tree"
-	else if(K.wander)
-		failure = "the capybara kept legacy wandering enabled"
-	else
-		// Waking up from a rest must not switch the legacy wander back on.
-		K.lying = TRUE
-		K.update_icons()
-		K.Move(get_step(K, EAST))
-		if(K.wander)
-			failure = "the capybara re-enabled legacy wandering when it woke up"
-		C.Life()
-		if(C.amount_grown <= 0)
-			failure = "the chick stopped growing after the tree install"
-	qdel(K)
-	qdel(C)
-	if(failure)
-		fail(failure)
-
 /// The pacify-aura gate must still pacify a mob next to an aura mob, but must not
 /// scan view() when no aura mob exists at all (the registry makes that case free).
 /// It uses its own isolated floor so a qdel-pending aura mob from another test
@@ -335,6 +272,9 @@
 				else if(B.is_pacified())
 					failure = "the mob stayed pacified after the aura was cleared"
 				else
+					// The controller keeps the aura answer for AI_SCAN_INTERVAL;
+					// unit tests get no real time, so expire it by hand.
+					B.ai_controller.next_pacified_check = 0
 					B.ai_controller.SelectBehaviors(1)
 					if(!B.ai_controller.ai_movement.has_path(B.ai_controller))
 						failure = "the unpacified hostile did not resume planning"
@@ -512,6 +452,9 @@
 		failure = "the acquire leaf ignored the pawn's vision range"
 	else
 		B.vision_range = long_sight
+		// The leaf searches at most once per AI_SCAN_INTERVAL; unit tests get no
+		// real time, so expire the wait by hand.
+		node.next_scan_time = 0
 		node.perform(1, controller)
 		if(controller.blackboard[BB_TARGET] != prey)
 			failure = "a mob with vision_range [long_sight] did not acquire a target [corridor_length] tiles away"
@@ -519,53 +462,6 @@
 	qdel(node)
 	qdel(controller)
 	qdel(prey)
-	qdel(B)
-	if(failure)
-		fail(failure)
-
-/// The tree wander must not fight the legacy Life() wander or a mob that paused
-/// its automated movement (feeding, cocooning).
-/datum/unit_test/behavior_tree_wander_respects_legacy_flags/start()
-	var/list/pair = unit_test_bt_floor_pair()
-	if(!pair)
-		return fail("no open floor pair on z1")
-	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
-	var/datum/ai_controller/controller = new(B)
-	var/datum/bt_node/ai_behavior/wander/node = new
-	node.move_chance = 100
-	node.cooldown = 0
-
-	var/failure = null
-	B.wander = TRUE
-	if(node.perform(1, controller) != AI_BEHAVIOR_FAILED)
-		failure = "a hostile with legacy wander enabled still wandered from the tree"
-	else
-		B.wander = FALSE
-		if(node.perform(1, controller) == AI_BEHAVIOR_FAILED)
-			failure = "a hostile without legacy wander could not wander from the tree"
-
-	// The permanent stop flag (set by tree mobs to switch legacy wander off)
-	// must not freeze the tree once `wander` is already 0.
-	var/mob/living/simple_animal/cow/paused = null
-	var/datum/ai_controller/paused_controller = null
-	if(!failure)
-		paused = new(pair[2])
-		paused_controller = new(paused)
-		paused.wander = TRUE
-		paused.stop_automated_movement = TRUE
-		if(node.perform(1, paused_controller) != AI_BEHAVIOR_FAILED)
-			failure = "a frozen animal still wandered from the tree"
-		else
-			paused.wander = FALSE
-			if(node.perform(1, paused_controller) == AI_BEHAVIOR_FAILED)
-				failure = "the permanent stop flag froze a tree-driven animal"
-
-	if(paused_controller)
-		qdel(paused_controller)
-	if(paused)
-		qdel(paused)
-	qdel(node)
-	qdel(controller)
 	qdel(B)
 	if(failure)
 		fail(failure)
@@ -696,7 +592,7 @@
 		fail(failure)
 
 /// External MoveToTarget() callers must get a path queued now, not after the
-/// next 1 s plan tick.
+/// next plan pass.
 /datum/unit_test/behavior_tree_move_to_target_seeds_path/start()
 	var/turf/base = null
 	var/turf/prey_turf = null
@@ -844,8 +740,13 @@
 		failure = "the cached path was invalidated while the target stood still"
 	else
 		prey.forceMove(pair[1])
-		if(!movement.needs_repath(controller, prey))
-			failure = "moving the target out of the path goal did not invalidate the path"
+		// A route is rebuilt at most once per AI_SCAN_INTERVAL, however short the pass.
+		if(movement.needs_repath(controller, prey))
+			failure = "a moving target rebuilt the path inside the search interval"
+		else
+			movement.path_built_at[controller] -= AI_SCAN_INTERVAL
+			if(!movement.needs_repath(controller, prey))
+				failure = "moving the target out of the path goal did not invalidate the path"
 
 	movement.stop_moving_towards(controller)
 	qdel(controller)
@@ -1113,30 +1014,548 @@
 	if(failure)
 		fail(failure)
 
-/// Mobs ported from the 2 s Life() pipeline must plan at that cadence; the
-/// controller tick alone runs at 1 s and would double their timers.
-/datum/unit_test/behavior_tree_life_tick_plan_interval/start()
+/// Pass lengths (seconds) the elapsed-time tests replay: tgstation's 0.25 s
+/// controller pass, a 1 s pass and the old 2 s Life() tick must all give the
+/// same result.
+/proc/unit_test_bt_pass_lengths()
+	return list(0.25, 1, 2)
+
+/// Unit tests get no real time, so world.time never moves between simulated
+/// passes; forget the interval's same-pass memo so the next due() banks again.
+/proc/unit_test_bt_next_pass(datum/ai_interval/interval)
+	if(interval)
+		interval.banked_at = null
+
+/// SPT_PROB_PER() keeps the chance of a "percent per N seconds" roll over any N
+/// seconds, never passes at 0 or less, always passes at 100 or more, and never
+/// raises a negative base to a fractional power.
+/datum/unit_test/behavior_tree_spt_prob_per/start()
+	for(var/i in 1 to 50)
+		if(SPT_PROB_PER(0, 2, 1) || SPT_PROB_PER(-30, 2, 1))
+			return fail("a chance of 0 or less passed")
+		if(!SPT_PROB_PER(100, 2, 0.25) || !SPT_PROB_PER(250, 2, 1))
+			return fail("a chance of 100 or more failed")
+	if(abs(SPT_PROB_RATE(0.3, 2 / 2) - 0.3) > 0.0001)
+		return fail("a whole period does not keep the chance")
+	if(abs((1 - (1 - SPT_PROB_RATE(0.3, 1 / 2)) ** 2) - 0.3) > 0.0001)
+		return fail("two 1 s rolls of a 2 s chance do not add up to it")
+	if(abs((1 - (1 - SPT_PROB_RATE(0.3, 0.25 / 2)) ** 8) - 0.3) > 0.0001)
+		return fail("eight 0.25 s rolls of a 2 s chance do not add up to it")
+
+/// An interval pays out once per interval of elapsed time whatever the pass
+/// length, also when passes land a world tick early or late, never on two
+/// passes in a row, and only once after a long gap.
+/datum/unit_test/behavior_tree_ai_interval/start()
+	for(var/pass_length in unit_test_bt_pass_lengths())
+		var/datum/ai_interval/interval = new
+		var/dues = 0
+		for(var/i in 1 to round(20 / pass_length))
+			unit_test_bt_next_pass(interval)
+			if(interval.due(pass_length, 2 SECONDS))
+				dues++
+		if(dues != 10)
+			return fail("[dues] payouts in 20 s of [pass_length] s passes, expected 10")
+
+	// 0.25 s controller passes land 0.231 or 0.264 s apart at tick_lag 0.33.
+	var/datum/ai_interval/jitter = new
+	var/dues = 0
+	var/last_due = -100
+	for(var/i in 1 to 160)
+		unit_test_bt_next_pass(jitter)
+		if(jitter.due(pick(0.231, 0.264), 2 SECONDS))
+			if(i - last_due < 2)
+				return fail("the interval paid out on two passes in a row")
+			last_due = i
+			dues++
+	if(dues < 19 || dues > 21)
+		return fail("[dues] payouts in about 40 s of jittery 0.25 s passes")
+
+	var/datum/ai_interval/gap = new
+	unit_test_bt_next_pass(gap)
+	if(!gap.due(60, 2 SECONDS))
+		return fail("the interval did not pay out after a long gap")
+	unit_test_bt_next_pass(gap)
+	if(gap.due(0.25, 2 SECONDS))
+		return fail("a long gap made the interval pay out twice in a row")
+	// Leaves asking again in the same world tick share the first answer.
+	var/answer = gap.due(1, 2 SECONDS)
+	if(gap.due(1, 2 SECONDS) != answer || gap.due(1, 2 SECONDS) != answer)
+		return fail("asking twice in one pass banked the time twice")
+
+/// Returns a floor turf on z1 whose four cardinal neighbours are clear, or null.
+/proc/unit_test_bt_clear_block()
+	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
+		if(!istype(T, /turf/simulated/floor) || is_blocked_turf(T))
+			continue
+		var/clear = TRUE
+		for(var/direction in cardinal)
+			var/turf/neighbor = get_step(T, direction)
+			if(!neighbor || !istype(neighbor, /turf/simulated/floor) || is_blocked_turf(neighbor))
+				clear = FALSE
+				break
+		if(clear)
+			return T
+	return null
+
+/// Every controller-driven simple animal wanders through its tree, at its
+/// pre-port rate: one step every turns_per_move x 2 s, whatever the pass length.
+/datum/unit_test/behavior_tree_wander_interval/start()
+	var/turf/T = unit_test_bt_clear_block()
+	if(!T)
+		return fail("no clear floor block on z1")
+	var/failure = null
+	var/datum/bt_node/ai_behavior/wander/node = new
+	for(var/mob_type in list(/mob/living/simple_animal/cow, /mob/living/simple_animal/chicken, /mob/living/simple_animal/corgi, /mob/living/simple_animal/hostile/carp, /mob/living/simple_animal/hostile/bear))
+		for(var/pass_length in unit_test_bt_pass_lengths())
+			var/mob/living/simple_animal/animal = new mob_type(T)
+			var/datum/ai_controller/controller = animal.ai_controller
+			if(!controller && istype(animal, /mob/living/simple_animal/hostile))
+				var/mob/living/simple_animal/hostile/hostile_animal = animal
+				controller = hostile_animal.use_hostile_tree()
+			if(!controller || !(locate(/datum/bt_node/ai_behavior/wander) in controller.behavior_nodes))
+				failure = "[mob_type] has no wander leaf in its tree"
+			else if(!animal.wander)
+				failure = "[mob_type] lost its pre-port `wander`"
+			else
+				var/interval = animal.turns_per_move * 2 SECONDS
+				var/steps = 0
+				var/elapsed = 0
+				while(elapsed < 3 * interval)
+					unit_test_bt_next_pass(animal.ai_wander_interval)
+					animal.forceMove(T)
+					if(node.perform(pass_length, controller) == AI_BEHAVIOR_SUCCEEDED)
+						steps++
+					elapsed += pass_length SECONDS
+				if(steps != 3)
+					failure = "[mob_type] stepped [steps] times in [elapsed / 10] s of [pass_length] s passes, expected 3 (one per [interval / 10] s)"
+			qdel(animal)
+			if(failure)
+				break
+		if(failure)
+			break
+	qdel(node)
+	if(failure)
+		fail(failure)
+
+/// The wander leaf honours `wander`, `stop_automated_movement` and a target, as
+/// the pre-port Life() wander did; Life() no longer moves a mob with a controller.
+/datum/unit_test/behavior_tree_wander_respects_legacy_flags/start()
+	var/turf/T = unit_test_bt_clear_block()
+	if(!T)
+		return fail("no clear floor block on z1")
+	var/mob/living/simple_animal/cow/cow = new(T)
+	var/datum/ai_controller/controller = cow.ai_controller
+	var/datum/bt_node/ai_behavior/wander/node = new
+	node.interval = 1 // every pass
+	var/failure = null
+	if(!controller)
+		failure = "the cow has no controller"
+	else
+		cow.wander = FALSE
+		unit_test_bt_next_pass(cow.ai_wander_interval)
+		if(node.perform(1, controller) != AI_BEHAVIOR_FAILED)
+			failure = "a mob with `wander` off still wandered"
+		cow.wander = TRUE
+		cow.stop_automated_movement = TRUE
+		unit_test_bt_next_pass(cow.ai_wander_interval)
+		if(!failure && node.perform(1, controller) != AI_BEHAVIOR_FAILED)
+			failure = "a mob with `stop_automated_movement` set still wandered"
+		cow.stop_automated_movement = FALSE
+		controller.blackboard[BB_TARGET] = cow
+		unit_test_bt_next_pass(cow.ai_wander_interval)
+		if(!failure && node.perform(1, controller) != AI_BEHAVIOR_FAILED)
+			failure = "a mob with a target still wandered"
+		controller.blackboard.Remove(BB_TARGET)
+		unit_test_bt_next_pass(cow.ai_wander_interval)
+		if(!failure && node.perform(1, controller) != AI_BEHAVIOR_SUCCEEDED)
+			failure = "a free mob did not wander"
+		if(!failure)
+			cow.forceMove(T)
+			cow.turns_per_move = 1
+			cow.turns_since_move = 5
+			cow.Life()
+			if(get_turf(cow) != T || cow.turns_since_move != 5)
+				failure = "Life() wandered a mob that has a controller"
+	qdel(node)
+	qdel(cow)
+	if(failure)
+		fail(failure)
+
+/// The chick and the capybara run the idle tree and keep their pre-port
+/// `wander`; the capybara's rest switches it off and getting up switches it on.
+/datum/unit_test/behavior_tree_idle_walkers_ported/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	if(!pair)
 		return fail("no open floor pair on z1")
-	var/mob/living/simple_animal/complex/bear/B = new(pair[1])
-	var/mob/living/simple_animal/bee/bee = new(pair[2])
-	var/mob/living/simple_animal/hostile/spacehog/hog = new(pair[2])
-	var/datum/ai_controller/hog_controller = hog.ai_controller
-	if(!hog_controller)
-		hog_controller = hog.use_hostile_tree()
+	var/mob/living/simple_animal/chick/C = new /mob/living/simple_animal/chick(pair[1])
+	var/mob/living/simple_animal/capybara/K = new /mob/living/simple_animal/capybara(pair[2])
+	var/failure = null
+	if(!C.ai_controller || !(locate(/datum/bt_node/ai_behavior/wander) in C.ai_controller.behavior_nodes))
+		failure = "the chick does not wander through its tree"
+	else if(!C.wander)
+		failure = "the chick lost its pre-port `wander`"
+	else if(!K.ai_controller || !(locate(/datum/bt_node/ai_behavior/wander) in K.ai_controller.behavior_nodes))
+		failure = "the capybara does not wander through its tree"
+	else if(!K.wander)
+		failure = "the capybara lost its pre-port `wander`"
+	else
+		K.lying = TRUE
+		K.wander = FALSE
+		K.update_icons()
+		K.Move(get_step(K, EAST))
+		if(!K.wander)
+			failure = "the capybara did not resume wandering when it got up"
+		C.Life()
+		if(C.amount_grown <= 0)
+			failure = "the chick stopped growing after the tree install"
+	qdel(K)
+	qdel(C)
+	if(failure)
+		fail(failure)
+
+/// A hostile without a target looks for one at most once per second, however
+/// short the controller pass.
+/datum/target_source/enemies/unit_test_counter
+	var/scans = 0
+
+/datum/target_source/enemies/unit_test_counter/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
+	scans++
+	return list()
+
+/datum/unit_test/behavior_tree_target_scan_paced/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	var/datum/ai_controller/controller = new(B)
+	var/datum/bt_node/ai_behavior/acquire_target/node = new
+	node.target_source_type = /datum/target_source/enemies/unit_test_counter
+	var/datum/target_source/enemies/unit_test_counter/source = node.get_target_source()
+	// 10 s of 0.25 s passes. Unit tests get no real time, so each pass moves the
+	// leaf's deadline instead of the clock.
+	for(var/i in 1 to 40)
+		node.perform(0.25, controller)
+		node.next_scan_time -= 0.25 SECONDS
+	var/scans = source.scans
+	qdel(node)
+	qdel(controller)
+	qdel(B)
+	if(scans != 10)
+		fail("[scans] target searches in 10 s of 0.25 s passes, expected 10")
+
+/// One melee attack per 2 s at 0.25 s passes, shared by every attack leaf of
+/// the tree (a branch switch cannot attack inside the cooldown).
+/datum/unit_test/behavior_tree_attack_cadence/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider/Q = new(pair[1])
+	var/mob/living/simple_animal/mouse/target = new(pair[2])
+	// Keep the victim alive: a dead target makes the nurse cocoon it (5 s do_after)
+	// and turns the cadence check into a slow test.
+	target.maxHealth = 100000
+	target.health = 100000
+	var/datum/ai_controller/controller = new(Q)
+	var/datum/bt_node/ai_behavior/attack_target/first = new
+	var/datum/bt_node/ai_behavior/attack_target/second = new
+	controller.blackboard[BB_TARGET] = target
+	var/attacks = 0
+	for(var/i in 1 to 80)
+		var/before = controller.blackboard[BB_NEXT_ATTACK_TIME]
+		// Alternate the leaves, as a selector switching branches would.
+		var/datum/bt_node/ai_behavior/attack_target/node = (i % 2) ? first : second
+		node.do_attack(controller, target)
+		if(controller.blackboard[BB_NEXT_ATTACK_TIME] != before)
+			attacks++
+		// Unit tests get no real time: move the shared deadline instead.
+		controller.blackboard[BB_NEXT_ATTACK_TIME] -= 0.25 SECONDS
+	qdel(first)
+	qdel(second)
+	qdel(controller)
+	qdel(target)
+	qdel(Q)
+	if(attacks != 10)
+		fail("[attacks] attacks in 20 s of 0.25 s passes, expected 10")
+
+/// Builds a one-bee swarm on `T` with the given intent for the bee tests.
+/proc/unit_test_bt_swarm(turf/T, intent)
+	var/mob/living/simple_animal/bee/swarm = new(T)
+	var/datum/bee/B = new
+	swarm.addBee(B)
+	B.intent = intent
+	swarm.intent = intent
+	swarm.wander = FALSE
+	return swarm
+
+/// The swarm's timers end after the same simulated time whatever the pass
+/// length: calm 14 s counting the pass it starts in, fruitless flower searching
+/// sends a bee home at 42 s and fruitless fighting at 62 s.
+/datum/unit_test/behavior_tree_bee_timers_elapsed_time/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/failure = null
+	var/datum/bt_node/ai_behavior/bee_action/bee_upkeep/upkeep = new
+	var/datum/bt_node/ai_behavior/bee_action/bee_pollinate/pollinate = new
+	var/datum/bt_node/ai_behavior/bee_action/bee_combat/combat = new
+	var/obj/machinery/apiary/hive = new(pair[1])
+	var/mob/living/carbon/monkey/victim = new(pair[2])
+	victim.maxHealth = 100000
+	victim.health = 100000
+
+	for(var/pass_length in unit_test_bt_pass_lengths())
+		if(failure)
+			break
+		var/mob/living/simple_animal/bee/swarm = unit_test_bt_swarm(pair[1], BEE_ROAMING)
+		var/datum/bee/B = swarm.bees[1]
+		swarm.calmed = 14 SECONDS
+		var/elapsed = 0
+		while(swarm.calmed > 0 && elapsed < 100)
+			unit_test_bt_next_pass(swarm.ai_action_interval)
+			upkeep.perform(pass_length, swarm.ai_controller)
+			elapsed += pass_length
+		if(elapsed != 14)
+			failure = "calming ended after [elapsed] s of [pass_length] s passes, expected 14"
+			qdel(swarm)
+			break
+
+		B.intent = BEE_OUT_FOR_PLANTS
+		swarm.intent = BEE_OUT_FOR_PLANTS
+		elapsed = 0
+		while(B.intent == BEE_OUT_FOR_PLANTS && elapsed < 100)
+			unit_test_bt_next_pass(swarm.ai_action_interval)
+			pollinate.perform(pass_length, swarm.ai_controller)
+			elapsed += pass_length
+			if(swarm.target_plant)
+				failure = "a hydroponics tray is in reach of the test floor"
+				break
+		if(!failure && elapsed != 42)
+			failure = "fatigue sent the bee home after [elapsed] s of [pass_length] s passes, expected 42"
+
+		if(!failure)
+			B.home = hive
+			B.intent = BEE_OUT_FOR_ENEMIES
+			swarm.intent = BEE_OUT_FOR_ENEMIES
+			swarm.target = victim
+			elapsed = 0
+			while(B.intent == BEE_OUT_FOR_ENEMIES && elapsed < 100)
+				unit_test_bt_next_pass(swarm.ai_action_interval)
+				combat.perform(pass_length, swarm.ai_controller)
+				elapsed += pass_length
+			walk(swarm, 0)
+			if(elapsed != 62)
+				failure = "boredom sent the bee home after [elapsed] s of [pass_length] s passes, expected 62"
+		qdel(swarm)
+
+	qdel(upkeep)
+	qdel(pollinate)
+	qdel(combat)
+	qdel(victim)
+	qdel(hive)
+	if(failure)
+		fail(failure)
+
+/// Complex animals run their leaves on every pass. Schnapps forgives after 10 s
+/// of fighting not counting the first pass, and a fight lands one attack per
+/// 2 s, whatever the pass length.
+/datum/unit_test/behavior_tree_complex_timers_elapsed_time/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/failure = null
+	var/mob/living/carbon/monkey/victim = new(pair[2])
+	victim.maxHealth = 100000
+	victim.health = 100000
+	var/datum/bt_node/ai_behavior/complex_action/complex_revenge/revenge = new
+
+	for(var/pass_length in unit_test_bt_pass_lengths())
+		var/mob/living/simple_animal/complex/crocodile/schnapps/croc = new(pair[1])
+		croc.wander = FALSE
+		croc.revenge_target = victim
+		croc.revenge_time = 0
+		var/elapsed = -pass_length // the first pass does not count
+		var/result = null
+		revenge.setup(croc.ai_controller)
+		while(elapsed < 100)
+			unit_test_bt_next_pass(croc.ai_action_interval)
+			result = revenge.perform(pass_length, croc.ai_controller)
+			elapsed += pass_length
+			if(result == AI_BEHAVIOR_FAILED)
+				break
+		qdel(croc)
+		if(elapsed != 10)
+			failure = "Schnapps forgave after [elapsed] s of [pass_length] s passes, expected 10"
+			break
+
+		var/mob/living/simple_animal/complex/bear/bear = new(pair[1])
+		bear.wander = FALSE
+		var/hits = 0
+		for(var/i in 1 to round(20 / pass_length))
+			unit_test_bt_next_pass(bear.ai_action_interval)
+			var/health_before = victim.health
+			bear.paced_attack(victim, pass_length)
+			if(victim.health < health_before)
+				hits++
+		qdel(bear)
+		if(hits != 10)
+			failure = "a complex animal hit [hits] times in 20 s of [pass_length] s passes, expected 10"
+			break
+
+	qdel(revenge)
+	qdel(victim)
+	if(failure)
+		fail(failure)
+
+/// Records the order of the complex animal's wander step and attack.
+/mob/living/simple_animal/complex/bear/unit_test_order
+	var/list/events = list()
+
+/mob/living/simple_animal/complex/bear/unit_test_order/take_wander_step()
+	events += "step"
+
+/mob/living/simple_animal/complex/bear/unit_test_order/attack(var/victim)
+	events += "attack"
+	return TRUE
+
+/// The old complex animal Life() took its random wander step, then acted, in
+/// every state. On the pass its 2 s interval comes due, the tree does the same:
+/// the step first, then the attack, and nothing on the other passes.
+/datum/unit_test/behavior_tree_complex_step_then_attack/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/carbon/monkey/victim = new(pair[2])
+	victim.maxHealth = 100000
+	victim.health = 100000
+	var/mob/living/simple_animal/complex/bear/unit_test_order/bear = new(pair[1])
+	bear.turns_per_move = 1
+	bear.revenge_target = victim
+	var/datum/bt_node/ai_behavior/complex_action/complex_revenge/revenge = new
+	var/list/order = list()
+	for(var/i in 1 to 8)
+		unit_test_bt_next_pass(bear.ai_action_interval)
+		bear.events.Cut()
+		revenge.tick(bear.ai_controller, 0.25)
+		order += "[jointext(bear.events, "+")]"
+	qdel(revenge)
+	qdel(bear)
+	qdel(victim)
+	// Eight 0.25 s passes: the interval comes due on the last one only.
+	var/expected = list("", "", "", "", "", "", "", "step+attack")
+	if(jointext(order, ",") != jointext(expected, ","))
+		fail("passes did [jointext(order, ",")], expected [jointext(expected, ",")]")
+
+/// The rampaging hog spends dashspeed path steps per 2 s of elapsed time and
+/// takes its random wander step first, whatever the pass length.
+/mob/living/simple_animal/rampagingspacehog/unit_test_step_counter
+	var/steps = 0
+	var/wanders = 0
+
+/mob/living/simple_animal/rampagingspacehog/unit_test_step_counter/process_path_step()
+	// Count instead of moving: a real dash leaves lube on the shared test floor.
+	steps++
+	path.Cut(1, 2)
+	return path.len > 0
+
+/mob/living/simple_animal/rampagingspacehog/unit_test_step_counter/take_wander_step()
+	wanders++
+
+/datum/unit_test/behavior_tree_rampage_hog_dash_bank/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/failure = null
+	for(var/pass_length in list(0.25, 0.5, 1))
+		var/mob/living/simple_animal/rampagingspacehog/unit_test_step_counter/hog = new(pair[1])
+		var/datum/ai_controller/controller = hog.ai_controller
+		var/datum/bt_node/ai_behavior/rampage_dash/dash = controller && length(controller.behavior_nodes) ? controller.behavior_nodes[1] : null
+		if(!istype(dash))
+			failure = "the rampaging hog does not run the dash leaf"
+		else if(!hog.wander)
+			failure = "the rampaging hog lost its pre-port `wander`"
+		else
+			hog.path = list()
+			for(var/i in 1 to 100)
+				hog.path += pair[2]
+			for(var/i in 1 to round(10 / pass_length))
+				unit_test_bt_next_pass(hog.ai_action_interval)
+				controller.SelectBehaviors(pass_length)
+			if(hog.steps != hog.dashspeed * 5)
+				failure = "the hog took [hog.steps] path steps in 10 s of [pass_length] s passes, expected [hog.dashspeed * 5]"
+			else if(hog.wanders != 5)
+				failure = "the hog wandered [hog.wanders] times in 10 s of [pass_length] s passes, expected 5"
+		hog.path = list()
+		qdel(hog)
+		if(failure)
+			break
+	if(failure)
+		fail(failure)
+
+/// A cornered space hog panics by 2 once per 2 s of retreating, as the legacy
+/// once-per-Life() MoveToTarget() did, not on every retreat pass.
+/datum/unit_test/behavior_tree_hog_panic_bank/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/turf/behind = get_step(pair[1], WEST)
+	if(!behind)
+		return fail("the test floor has no turf west of it")
+	var/obj/structure/grille/blocker = null
+	if(!behind.density)
+		blocker = new(behind)
+	var/mob/living/carbon/monkey/threat = new(pair[2])
+	var/failure = null
+	for(var/pass_length in unit_test_bt_pass_lengths())
+		var/mob/living/simple_animal/hostile/spacehog/piglet/hog = new(pair[1])
+		var/datum/ai_controller/controller = hog.ai_controller
+		if(!controller)
+			controller = hog.use_hostile_tree()
+		hog.target = threat
+		hog.panic = 0
+		controller.seconds_per_tick = pass_length
+		for(var/i in 1 to round(10 / pass_length))
+			unit_test_bt_next_pass(hog.panic_interval)
+			hog.before_retreat()
+		var/panic = hog.panic
+		qdel(hog)
+		if(panic != 10)
+			failure = "a cornered hog gained [panic] panic in 10 s of [pass_length] s passes, expected 10"
+			break
+	qdel(threat)
+	if(blocker)
+		qdel(blocker)
+	if(failure)
+		fail(failure)
+
+/// The hog's curiosity roll is "odds percent per 2 s", rolled for the time
+/// since the last search: none when no time passed, always at odds of 100 or more.
+/datum/unit_test/behavior_tree_hog_curiosity_roll_scaled/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/spacehog/adult/hog = new(pair[1])
+	var/datum/ai_controller/controller = hog.ai_controller
+	if(!controller)
+		controller = hog.use_hostile_tree()
+	var/datum/target_source/hog_food/source = new
 
 	var/failure = null
-	if(!B.ai_controller || B.ai_controller.plan_interval != 2 SECONDS)
-		failure = "the complex animal did not keep the 2 s planning cadence"
-	else if(!bee.ai_controller || bee.ai_controller.plan_interval != 2 SECONDS)
-		failure = "the bee swarm did not keep the 2 s planning cadence"
-	else if(!hog_controller || hog_controller.plan_interval != 2 SECONDS)
-		failure = "the space hog did not keep the 2 s planning cadence"
-
+	hog.mood = HOG_CURIOUS
+	hog.nutrition = 300 // odds 0: starts the clock without flipping
+	source.find_targets(controller, hog, HOG_FOOD_SEARCH_RANGE)
+	hog.nutrition = 250
+	for(var/i in 1 to 20)
+		source.find_targets(controller, hog, HOG_FOOD_SEARCH_RANGE)
+	if(hog.mood != HOG_CURIOUS)
+		failure = "the curiosity roll fired without any time passing"
+	else
+		// Odds above 100 (a starving hog) are a certainty, not a math error.
+		hog.nutrition = 0
+		source.find_targets(controller, hog, HOG_FOOD_SEARCH_RANGE)
+		if(hog.mood != HOG_SKITTISH)
+			failure = "a certain curiosity roll did not fire"
+	qdel(source)
 	qdel(hog)
-	qdel(bee)
-	qdel(B)
 	if(failure)
 		fail(failure)
 
@@ -1169,7 +1588,7 @@
 		var/obj/machinery/door/window/border = new(pair[1])
 		border.dir = EAST
 		border.density = 1
-		node.next_attack_time = 0
+		controller.blackboard[BB_NEXT_ATTACK_TIME] = 0
 		if(prey.Adjacent(B))
 			failure = "a closed border windoor did not remove adjacency"
 		else if(node.perform(1, controller) != AI_BEHAVIOR_FAILED)
@@ -1382,47 +1801,6 @@
 
 	movement.stop_moving_towards(controller)
 	qdel(controller)
-	qdel(B)
-	if(failure)
-		fail(failure)
-
-/// The #12 restoration: a ported hostile with no target keeps the legacy base
-/// wander, which Life() steps while the controller has no target. Zeroing
-/// `wander` left bears standing still forever.
-/datum/unit_test/behavior_tree_ported_hostile_idle_wanders/start()
-	var/turf/from_turf = null
-	// A 3x3 clear block so any cardinal picked by the wander moves the pawn.
-	for(var/turf/T in block(locate(1, 1, 1), locate(world.maxx, world.maxy, 1)))
-		if(!istype(T, /turf/simulated/floor) || is_blocked_turf(T))
-			continue
-		var/clear = TRUE
-		for(var/direction in cardinal)
-			var/turf/neighbor = get_step(T, direction)
-			if(!neighbor || !istype(neighbor, /turf/simulated/floor) || is_blocked_turf(neighbor))
-				clear = FALSE
-				break
-		if(clear)
-			from_turf = T
-			break
-	if(!from_turf)
-		return fail("no clear 3x3 floor block on z1")
-
-	var/mob/living/simple_animal/hostile/bear/B = new(from_turf)
-	var/failure = null
-	if(!B.ai_controller)
-		failure = "the bear has no AI controller"
-	else if(B.ai_controller.blackboard[BB_TARGET])
-		failure = "the test bear started with a target; it would not wander"
-	else if(!B.wander)
-		failure = "the ported bear lost its legacy idle wander"
-	else
-		// Feed the wander loop one due move without waiting turns_per_move ticks.
-		B.turns_per_move = 1
-		B.turns_since_move = 1
-		B.Life()
-		if(get_turf(B) == from_turf)
-			failure = "the idle bear did not take a wander step"
-
 	qdel(B)
 	if(failure)
 		fail(failure)

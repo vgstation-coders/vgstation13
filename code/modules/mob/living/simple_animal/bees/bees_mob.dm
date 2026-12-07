@@ -1,13 +1,21 @@
 //Beekeeping 3.0 on 07/20/2017 by Deity Link
 
-#define TIME_TO_POLLINATE	4//how long (in seconds) will a bee remain on a plant before moving to the next one
-#define DURATION_OF_POLLINATION	8//how long (in seconds) will the plant be enhanced by the bees (starts as soon as the bees begin pollination)
-#define FATIGUE_PER_POLLINATIONS	4//how much extra fatigue does the bee receive from performing a successful pollination (if set to 0, the bee won't stop until there are no more flowers in range)
-#define FATIGUE_TO_RETURN	20//once reached, the bee will head back to its hive
+// Bee timers hold deciseconds. The numbers come from the old 2 s Life() tick:
+// a counter that went up by one per tick and fired on `> N` fired after
+// (N + 1) x 2 seconds.
+#define TIME_TO_POLLINATE	(8 SECONDS)//how long will a bee remain on a plant before moving to the next one
+#define DURATION_OF_POLLINATION	8//how long (in plant ticks) will the plant be enhanced by the bees (starts as soon as the bees begin pollination)
+#define FATIGUE_PER_POLLINATIONS	(8 SECONDS)//how much extra fatigue does the bee receive from performing a successful pollination (if set to 0, the bee won't stop until there are no more flowers in range)
+#define FATIGUE_PER_BLOCKED_STEP	(2 SECONDS)//extra fatigue when the way to a flower is blocked
+#define FATIGUE_TO_RETURN	(42 SECONDS)//once reached, the bee will head back to its hive. Fruitless searching adds fatigue at one second per second.
 
-#define BOREDOM_TO_RETURN	30//once reached, the bee will head back to its hive
+#define BOREDOM_TO_RETURN	(62 SECONDS)//once reached, the bee will head back to its hive
 
-#define EXHAUSTION_TO_DIE	300//once reached, the bee will begin to die
+#define EXHAUSTION_TO_DIE	(602 SECONDS)//once reached, the bee will begin to die
+#define EXHAUSTION_DAMAGE_PER_SECOND	0.5//brute damage per second of an exhausted bee
+
+#define QUEEN_SEARCH_TO_BUILD	(122 SECONDS)//how long a homeless queen's swarm looks for an apiary before building one
+#define CALM_DURATION	(14 SECONDS)//how long water or holy water keeps a swarm calm
 
 var/bee_mobs_count = 0
 
@@ -39,8 +47,8 @@ var/list/bee_calmers = list(
 	var/current_physical_damage = 0
 	var/current_poison_damage = 0
 	var/obj/machinery/apiary/home = null
-	var/calmed = 0
-	var/pollinating = 0
+	var/calmed = 0 //deciseconds of calm left
+	var/pollinating = 0 //deciseconds of pollination left
 	var/obj/machinery/portable_atmospherics/hydroponics/target_plant = null
 	var/list/visited_plants = list()
 	var/datum/bee_species/bee_species = null
@@ -83,17 +91,9 @@ var/list/bee_calmers = list(
 	..()
 	bee_mobs_count++
 	home = new_home
-	use_idle_tree(bt_bee_tree())
-
-/// The legacy swarm advanced its timers (calming, boredom, fatigue, exhaustion)
-/// once per 2 s Life() tick. The controller ticks every second, so plan at the
-/// old rate instead of running the swarm twice as fast.
-/mob/living/simple_animal/bee/use_idle_tree(tree_type)
-	var/datum/ai_controller/controller = ..()
-	if(controller)
-		controller.plan_interval = 2 SECONDS
-	return controller
-
+	// The swarm takes its random wander step through ai_action_due(), first in
+	// each 2 s interval as the old Life() did, not through the idle wander root.
+	set_ai_tree(bt_bee_tree(), wander_root = FALSE)
 
 /mob/living/simple_animal/bee/Destroy()
 	walk(src, 0) //walk_to holds a ref even after the function returns so it needs to be canceled manually
@@ -259,6 +259,12 @@ var/list/bee_calmers = list(
  * Behavior tree leaves. The swarm intent (intent) is still set by the bee datum
  * mood changes; the leaves gate on it and run the same steps the legacy Life()
  * state machine did. A sequence runs upkeep before the intent action each tick.
+ *
+ * The leaves run on every controller pass and are written against elapsed time:
+ * timers hold deciseconds, chances roll per 2 s with SPT_PROB_PER(), and the
+ * swarm's steps, stings, splits, searches and icon jiggle happen once every 2 s,
+ * on the pass ai_action_due() reports (after that interval's wander step, as in
+ * the old Life()). Decisions (targets, intent, arrival) run on every pass.
  */
 
 /datum/bt_node/ai_behavior/bee_action
@@ -268,12 +274,15 @@ var/list/bee_calmers = list(
 		return null
 	return bee
 
+
 /// Shared swarm upkeep: poison, calming, merging/splitting, noise and intent.
 /datum/bt_node/ai_behavior/bee_action/bee_upkeep
 /datum/bt_node/ai_behavior/bee_action/bee_upkeep/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/bee/bee = get_bee(controller)
 	if(!bee)
 		return AI_BEHAVIOR_FAILED
+	// Upkeep starts every pass: bank it, and on the due pass wander first.
+	var/action_due = bee.ai_action_due(seconds_per_tick)
 	if(!bee.bees || bee.bees.len <= 0)
 		qdel(bee)
 		return AI_BEHAVIOR_SUCCEEDED
@@ -288,7 +297,7 @@ var/list/bee_calmers = list(
 
 	//Taking damage from high toxicity
 	if(((bee.current_poison_damage - bee.bees.len) / bee.bees.len * 100) > bee.bee_species.toxic_threshold_death)
-		if(prob((((bee.current_poison_damage - bee.bees.len) / bee.bees.len * 100) - 50) * 2))
+		if(SPT_PROB_PER((((bee.current_poison_damage - bee.bees.len) / bee.bees.len * 100) - 50) * 2, 2, seconds_per_tick))
 			bee.adjustBruteLoss(3)
 		if(bee.bees.len <= 0)
 			return AI_BEHAVIOR_SUCCEEDED
@@ -301,11 +310,11 @@ var/list/bee_calmers = list(
 			break
 
 	if(bee.calmed > 0)
-		bee.calmed--
+		bee.calmed = max(bee.calmed - seconds_per_tick SECONDS, 0)
 		//Calmed bees will split apart until there's no more than 5 bee per swarm.
 		if(bee.target)
 			bee.target = null
-		if(bee.bees.len > 5)
+		if(bee.bees.len > 5 && action_due)
 			//calm down and spread out a little
 			var/list/bees_to_split = list()
 			for(var/datum/bee/B in bee.bees)
@@ -315,7 +324,7 @@ var/list/bee_calmers = list(
 						break
 			step_rand(bee.SplitSwarm(bees_to_split, bee.intent))
 
-		if(!bee.calmed)//wild bees will re-become angry right away
+		if(bee.calmed <= 0)//wild bees will re-become angry right away
 			for(var/datum/bee/B in bee.bees)
 				if(B.wild)
 					B.intent = BEE_OUT_FOR_ENEMIES
@@ -326,7 +335,7 @@ var/list/bee_calmers = list(
 		bee.UpdateIntent()
 
 	//Making noise
-	if(prob(1))
+	if(SPT_PROB_PER(1, 2, seconds_per_tick))
 		if(prob(50))
 			bee.visible_message("<span class='notice'>[pick("Buzzzz.","Hmmmmm.","Bzzz.")]</span>")
 		playsound(bee, 'sound/effects/bees.ogg', min(20 * bee.bees.len, 100), 1)
@@ -346,13 +355,13 @@ var/list/bee_calmers = list(
 			continue
 		//angry bees will drag other bees along with them
 		if(bee.intent == BEE_OUT_FOR_ENEMIES)
-			if((prob(10) && B_mob.intent == BEE_OUT_FOR_PLANTS) || (prob(60) && B_mob.intent == BEE_OUT_FOR_ENEMIES))
+			if((SPT_PROB_PER(10, 2, seconds_per_tick) && B_mob.intent == BEE_OUT_FOR_PLANTS) || (SPT_PROB_PER(60, 2, seconds_per_tick) && B_mob.intent == BEE_OUT_FOR_ENEMIES))
 				bee.MergeSwarms(B_mob)
-		else if((bee.intent == BEE_BUILDING) || (prob(30) && bee.intent != BEE_OUT_FOR_ENEMIES && bee.pollinating <= 0 && B_mob.pollinating <= 0 && bee.intent == B_mob.intent))
+		else if((bee.intent == BEE_BUILDING) || (SPT_PROB_PER(30, 2, seconds_per_tick) && bee.intent != BEE_OUT_FOR_ENEMIES && bee.pollinating <= 0 && B_mob.pollinating <= 0 && bee.intent == B_mob.intent))
 			bee.MergeSwarms(B_mob)
 
 	//We might also randomly split up, with increased chance the more bees in the swarm
-	if(bee.bees.len > 1 && bee.pollinating <= 0 && prob(bee.bees.len * 2) && bee.intent != BEE_SWARM && bee.intent != BEE_BUILDING && bee.intent != BEE_HEADING_HOME)
+	if(bee.bees.len > 1 && bee.pollinating <= 0 && SPT_PROB_PER(bee.bees.len * 2, 2, seconds_per_tick) && bee.intent != BEE_SWARM && bee.intent != BEE_BUILDING && bee.intent != BEE_HEADING_HOME)
 		var/queen = 0
 		for(var/single_B in bee.bees)
 			if(istype(single_B, /datum/bee/queen_bee))
@@ -373,26 +382,29 @@ var/list/bee_calmers = list(
 	var/mob/living/simple_animal/bee/bee = get_bee(controller)
 	if(!bee)
 		return AI_BEHAVIOR_FAILED
+	var/action_due = bee.ai_action_due(seconds_per_tick)
 	bee.target_turf = null
 	if(bee.target && (bee.target in view(bee, 7)) && bee.target.stat != DEAD)
 		bee.target_turf = get_turf(bee.target)
 		bee.wander = 0
-	else
+	else if(action_due)
+		// The view() search for a new target runs every 2 s, as before.
 		bee.FindTarget()
 
 	if(bee.target_turf)
-		bee.MoveToTarget()
+		bee.MoveToTarget(seconds_per_tick)
 		if(bee.loc == bee.target_turf)
 			bee.wander = 1
 
-	if(bee.target in view(bee, 1))
+	// One sting every 2 s.
+	if(action_due && (bee.target in view(bee, 1)))
 		bee.AttackTarget()
 
 	//bees out for enemies eventually get bored and go back home
 	for(var/datum/bee/B in bee.bees)
 		if(!B.wild)//unless they're "wild"!
-			B.bored++
-			if(B.bored > BOREDOM_TO_RETURN)
+			B.bored += seconds_per_tick SECONDS
+			if(B.bored >= BOREDOM_TO_RETURN)
 				if(B.home)
 					B.homeCall()
 	return AI_BEHAVIOR_SUCCEEDED
@@ -407,45 +419,51 @@ var/list/bee_calmers = list(
 	var/mob/living/simple_animal/bee/bee = get_bee(controller)
 	if(!bee)
 		return AI_BEHAVIOR_FAILED
+	var/action_due = bee.ai_action_due(seconds_per_tick)
 	if(bee.pollinating <= 0)
 		bee.target_turf = null
 		if(bee.target_plant && (bee.target_plant in view(bee, 7)))
 			bee.target_turf = get_turf(bee.target_plant)
 			bee.wander = 0
 		else
-			var/list/nearbyPlants = list()
-			for(var/obj/machinery/portable_atmospherics/hydroponics/H in view(bee, 2))
-				if(!H.dead && H.seed && !H.closed_system)
-					nearbyPlants += H
-			nearbyPlants -= bee.visited_plants
-			if(nearbyPlants.len > 0)
-				bee.target_plant = pick(nearbyPlants)
-			else
+			bee.target_plant = null
+			// The view() search for flowers runs every 2 s, as before; searching
+			// in vain tires the bees for as long as it lasts.
+			if(action_due)
+				var/list/nearbyPlants = list()
+				for(var/obj/machinery/portable_atmospherics/hydroponics/H in view(bee, 2))
+					if(!H.dead && H.seed && !H.closed_system)
+						nearbyPlants += H
+				nearbyPlants -= bee.visited_plants
+				if(nearbyPlants.len > 0)
+					bee.target_plant = pick(nearbyPlants)
+			if(!bee.target_plant)
 				for(var/datum/bee/B in bee.bees)
-					B.fatigue++
-					if(B.fatigue > FATIGUE_TO_RETURN)
+					B.fatigue += seconds_per_tick SECONDS
+					if(B.fatigue >= FATIGUE_TO_RETURN)
 						B.homeCall()
 		if(bee.target_turf)
-			if(bee.calmed <= 0)
+			// One step every 2 s; a blocked step adds fatigue, as before.
+			if(bee.calmed <= 0 && action_due)
 				var/turf/loc_old = bee.loc
 				step_to(bee, bee.target_turf)
 				if(bee.loc == loc_old)//our path is blocked for whatever reason
 					for(var/datum/bee/B in bee.bees)
-						B.fatigue++
-						if(B.fatigue > FATIGUE_TO_RETURN)
+						B.fatigue += FATIGUE_PER_BLOCKED_STEP
+						if(B.fatigue >= FATIGUE_TO_RETURN)
 							B.homeCall()
 			if(bee.loc == bee.target_turf)
 				bee.add_plants(list(bee.target_plant))
 				bee.pollinating = TIME_TO_POLLINATE
 				bee.target_plant.pollination = DURATION_OF_POLLINATION//technically the plant gets the benefits immediately
 	else if(bee.pollinating > 0)
-		bee.pollinating--
-		if(bee.pollinating == 0)
+		bee.pollinating = max(bee.pollinating - seconds_per_tick SECONDS, 0)
+		if(bee.pollinating <= 0)
 			for(var/datum/bee/B in bee.bees)
 				B.pollens += bee.target_plant.seed
 				B.toxins += bee.target_plant.get_toxinlevel()
 				B.fatigue += FATIGUE_PER_POLLINATIONS
-				if(B.fatigue > FATIGUE_TO_RETURN)
+				if(B.fatigue >= FATIGUE_TO_RETURN)
 					B.homeCall()
 			bee.target_plant = null
 			bee.wander = 1
@@ -474,7 +492,7 @@ var/list/bee_calmers = list(
 				bee.visible_message("<span class='notice'>A swarm has lost its way.</span>")
 				bee.home = null
 				bee.mood_change(BEE_ROAMING)
-		if(bee.calmed <= 0)
+		if(bee.calmed <= 0 && bee.ai_action_due(seconds_per_tick))
 			step_to(bee, bee.target_turf)
 	else
 		bee.visible_message("<span class='notice'>A swarm has lost its way.</span>")
@@ -503,8 +521,9 @@ var/list/bee_calmers = list(
 		if(istype(D, /datum/bee/queen_bee))
 			queen_list.Add(D)
 			queen = D
+	var/action_due = bee.ai_action_due(seconds_per_tick)
 	if(queen)//a queen being part of the swarm will keep it alive indefinitely
-		if(bee.bees.len < MAX_BEES_PER_SWARM)
+		if(bee.bees.len < MAX_BEES_PER_SWARM && action_due)
 			var/turf/T = get_turf(bee.loc)
 			for(var/mob/living/simple_animal/bee/B in range(bee, 3))
 				if(bee.bee_species == B.bee_species && B.intent == BEE_ROAMING && B.loc != T)
@@ -512,7 +531,8 @@ var/list/bee_calmers = list(
 
 		if(bee.bees.len >= 11)
 			//once there's enough of us, let's find a new home
-			for(var/obj/machinery/apiary/A in range(bee, 3))
+			// (the range() searches run every 2 s, as before)
+			for(var/obj/machinery/apiary/A in (action_due ? range(bee, 3) : list()))
 				if(bee.exile_swarm(A))
 					bee.mood_change(BEE_SWARM, null, A)
 					A.reserve_apiary(bee)
@@ -521,8 +541,8 @@ var/list/bee_calmers = list(
 					return AI_BEHAVIOR_SUCCEEDED
 
 			for(var/datum/bee/queen_bee/QB in queen_list)
-				QB.searching++
-				if(QB.searching > 60)
+				QB.searching += seconds_per_tick SECONDS
+				if(QB.searching >= QUEEN_SEARCH_TO_BUILD && action_due)
 					//and if there isn't any decent home nearby (after searching for a while)...let's build one!
 					var/list/available_turfs = list()
 					for(var/turf/simulated/floor/T in range(bee, 2))
@@ -536,9 +556,9 @@ var/list/bee_calmers = list(
 	else//swarms without a queen will eventually die of exhaustion, unless they're hornets or the produce of infestations
 		for(var/datum/bee/B in bee.bees)
 			if(!B.wild)
-				B.exhaustion++
-				if(B.exhaustion > EXHAUSTION_TO_DIE)
-					bee.adjustBruteLoss(1)
+				B.exhaustion += seconds_per_tick SECONDS
+				if(B.exhaustion >= EXHAUSTION_TO_DIE)
+					bee.adjustBruteLoss(EXHAUSTION_DAMAGE_PER_SECOND * seconds_per_tick)
 
 	if(bee.intent == BEE_ROAMING && bee.home && bee.home.loc)
 		bee.mood_change(BEE_HEADING_HOME)
@@ -560,6 +580,9 @@ var/list/bee_calmers = list(
 		if(istype(D, /datum/bee/queen_bee))
 			queen = D
 	if(queen && bee.building)
+		// Gathering, the step and the work happen once every 2 s.
+		if(!bee.ai_action_due(seconds_per_tick))
+			return AI_BEHAVIOR_SUCCEEDED
 		if(bee.bees.len < MAX_BEES_PER_SWARM)//Gathering some more volunteers.
 			var/turf/T = get_turf(bee.loc)
 			for(var/mob/living/simple_animal/bee/B in range(bee, 3))
@@ -578,11 +601,11 @@ var/list/bee_calmers = list(
 		bee.mood_change(BEE_ROAMING)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Refresh the swarm icon at the end of the tick.
+/// Refresh the swarm icon (and its random jiggle) once every 2 s.
 /datum/bt_node/ai_behavior/bee_action/bee_finish
 /datum/bt_node/ai_behavior/bee_action/bee_finish/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/bee/bee = get_bee(controller)
-	if(bee)
+	if(bee && bee.ai_action_due(seconds_per_tick))
 		bee.update_icon()
 	return AI_BEHAVIOR_SUCCEEDED
 
@@ -728,11 +751,12 @@ var/list/bee_calmers = list(
 			else
 				visible_message("<span class='warning'>The [common]s swarm after [target]!</span>")
 
-/mob/living/simple_animal/bee/proc/MoveToTarget()
+/mob/living/simple_animal/bee/proc/MoveToTarget(seconds_per_tick = 2)
 	if (!target_turf)
 		return
 	if (bee_species.slow)
-		step_to(src, target_turf)//1 step per Life()
+		if(ai_action_due(seconds_per_tick))
+			step_to(src, target_turf)//1 step every 2 s
 	else
 		start_walk_to(target, 0, 2)//fast bees however never stop chasing until their target is either dead or out of sight.
 
@@ -844,7 +868,7 @@ var/list/bee_calmers = list(
 			mood_change(BEE_ROAMING)
 
 /mob/living/simple_animal/bee/proc/calming()
-	calmed = 7
+	calmed = CALM_DURATION
 	if (intent == BEE_OUT_FOR_ENEMIES)
 		src.visible_message("<span class='notice'>The bees calm down!</span>")
 		mood_change(BEE_HEADING_HOME)
@@ -912,6 +936,11 @@ var/list/bee_calmers = list(
 #undef TIME_TO_POLLINATE
 #undef DURATION_OF_POLLINATION
 #undef FATIGUE_PER_POLLINATIONS
+#undef FATIGUE_PER_BLOCKED_STEP
 #undef FATIGUE_TO_RETURN
 
 #undef BOREDOM_TO_RETURN
+#undef EXHAUSTION_TO_DIE
+#undef EXHAUSTION_DAMAGE_PER_SECOND
+#undef QUEEN_SEARCH_TO_BUILD
+#undef CALM_DURATION

@@ -27,12 +27,11 @@
 	var/seconds_per_tick = 1
 	/// world.time of the previous SelectBehaviors tick; 0 right after a status change.
 	var/last_bt_tick = 0
-	/// Minimum world time between planning passes. Mobs whose legacy logic ran
-	/// on the 2 s Life() tick set this to 2 s so the 1 s controller tick cannot
-	/// double their timers. 0 means every controller tick.
-	var/plan_interval = 0
-	/// world.time of the next allowed planning pass.
-	var/next_plan_time = 0
+	/// is_pacified() searches for pacifying auras; its answer is cached until
+	/// this world.time so a 0.25 s pass does not search four times as often.
+	var/next_pacified_check = 0
+	/// Cached is_pacified() answer for the hostile pawn.
+	var/pawn_pacified = FALSE
 	/// Movement adapter used by movement behaviors.
 	var/datum/ai_movement/ai_movement = null
 	/// Set by cancel_current_plan() mid-tick so composites abort the current tick loop.
@@ -219,12 +218,6 @@
 	// path is where sleeping actions belong.
 	// Safety net for death overrides that skip ..() and never fire /event/death.
 	src.seconds_per_tick = (isnull(seconds_per_tick) || seconds_per_tick <= 0) ? 1 : seconds_per_tick
-	if(plan_interval)
-		// The subsystem ticks every second; pawns ported from the 2 s Life()
-		// pipeline must not run their timers twice as fast.
-		if(world.time < next_plan_time)
-			return
-		next_plan_time = world.time + plan_interval
 	if(pawn && pawn.stat == DEAD)
 		set_ai_status(AI_STATUS_OFF)
 		return
@@ -234,10 +227,14 @@
 	// instead of coasting on a path seeded before the aura appeared. is_pacified()
 	// also owns the UNPACIFIABLE and NO_PACIFICATION exceptions, so they still
 	// apply. Its registry keeps the no-aura case free.
-	if(istype(pawn, /mob/living/simple_animal/hostile) && pawn.is_pacified())
-		if(ai_movement)
-			ai_movement.stop_moving_towards(src)
-		return
+	if(istype(pawn, /mob/living/simple_animal/hostile))
+		if(world.time + AI_PASS_SLACK >= next_pacified_check)
+			next_pacified_check = world.time + AI_SCAN_INTERVAL
+			pawn_pacified = pawn.is_pacified()
+		if(pawn_pacified)
+			if(ai_movement)
+				ai_movement.stop_moving_towards(src)
+			return
 	cancelled_during_tick = FALSE
 	if(polling_observers)
 		for(var/datum/bt_node/decorator/observer in polling_observers.Copy())
@@ -381,6 +378,8 @@
 /datum/ai_controller/proc/find_target_now()
 	if(!default_acquire_node)
 		return blackboard[BB_TARGET]
+	// An immediate request skips the leaf's search pacing.
+	default_acquire_node.next_scan_time = 0
 	default_acquire_node.perform(seconds_per_tick, src)
 	return blackboard[BB_TARGET]
 
@@ -434,16 +433,21 @@
 // Attached controllers. Defined here so the AI port does not need to edit living.dm.
 /mob/living
 	var/datum/ai_controller/ai_controller = null
-	/// Pauses the tree's wander leaf without taking the controller offline.
-	var/ai_wander_paused = FALSE
 
 /// Creates a controller and installs a single tree on it. `tree_type` may be a
-/// typepath or a descriptor list. Callers keep their own policy (wander flags,
-/// pending targets, tree selection); this only removes the repeated
+/// typepath or a descriptor list. Callers keep their own policy (pending targets,
+/// tree selection); this only removes the repeated
 /// new/behavior_nodes/initialize_behavior_tree block.
-/mob/living/proc/set_ai_tree(var/tree_type)
+/// Simple animals also get the wander leaf as a second root, the tree's
+/// replacement for the random step of the old Life(): it runs on every pass the
+/// main tree is not RUNNING and steps only while the mob has no target and its
+/// legacy `wander`/`stop_automated_movement` flags allow it. Mobs that take that
+/// step themselves (ai_action_due()) pass wander_root = FALSE.
+/mob/living/proc/set_ai_tree(var/tree_type, wander_root = TRUE)
 	var/datum/ai_controller/controller = new(src)
 	controller.behavior_nodes = list(tree_type)
+	if(wander_root && istype(src, /mob/living/simple_animal))
+		controller.behavior_nodes += /datum/bt_node/ai_behavior/wander
 	controller.initialize_behavior_tree()
 	return controller
 

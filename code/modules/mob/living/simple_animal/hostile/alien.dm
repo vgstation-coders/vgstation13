@@ -65,7 +65,7 @@ var/list/nest_locations = list()
 		acid++
 
 /mob/living/simple_animal/hostile/alien/use_hostile_tree()
-	return ..(bt_idle_hostile_work_tree(work_cooldown = 2 SECONDS, ranged = ranged_mode(), retreat_distance = retreat_distance ? retreat_distance : 0))
+	return ..(bt_idle_hostile_work_tree(ranged = ranged_mode(), retreat_distance = retreat_distance ? retreat_distance : 0))
 
 /// Nest dragging used to live in Life(); it now runs from the idle-work leaf.
 /mob/living/simple_animal/hostile/alien/ai_idle_work()

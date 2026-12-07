@@ -58,8 +58,8 @@
 	..()
 
 // Space bears run the shared combat tree; the legacy hostile AI no longer
-// acquires targets. The base Life() wander stays enabled: the tree has no idle
-// layer, and Life() only wanders while the controller has no target.
+// acquires targets. Idle wandering is the controller's wander root, which only
+// steps while the controller has no target.
 /mob/living/simple_animal/hostile/bear/New()
 	..()
 	use_hostile_tree(bt_basic_hostile_tree())

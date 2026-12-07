@@ -17,9 +17,10 @@
 	food_per_tick = 0.0001
 	var/stuntracker=FALSE //prevents being stunlocked
 	
-/mob/living/simple_animal/complex/crocodile/complex_idle_action() //we like water.
+/mob/living/simple_animal/complex/crocodile/complex_idle_action(seconds_per_tick) //we like water.
 	..()
-	if(prob(50))
+	// Every 2 s, half the time, the wander goal becomes a water tile instead.
+	if(!ai_action_due(seconds_per_tick) || prob(50))
 		return
 	var/list/watertiles=list()
 	for(var/turf/unsimulated/floor/planetary/water/jungle/W in cache_objects_in_view)
@@ -43,8 +44,8 @@
 /mob/living/simple_animal/complex/crocodile/get_attack_msg(var/individual)
 	emote("me", MESSAGE_SEE, "[prob(50) ? "bites" : "chomps"] \the [individual]!")
 
-/mob/living/simple_animal/complex/crocodile/get_idle_sounds()
-	if(prob(10))
+/mob/living/simple_animal/complex/crocodile/get_idle_sounds(seconds_per_tick)
+	if(SPT_PROB_PER(10, 2, seconds_per_tick))
 		var/i=rand(1,2)
 		switch(i)
 			if(1)
@@ -79,8 +80,8 @@
 /mob/living/simple_animal/complex/crocodile/get_butchering_products()
 	return list(/datum/butchering_product/skin/lizard/lots, /datum/butchering_product/teeth/lots)
 
-/mob/living/simple_animal/complex/crocodile/schnapps/complex_revenge_tick()
-	if(revenge_ticks > 4) //forgives you after 10 seconds
+/mob/living/simple_animal/complex/crocodile/schnapps/complex_revenge_tick(seconds_per_tick)
+	if(revenge_time >= 10 SECONDS) //forgives you after 10 seconds
 		emote("me",MESSAGE_SEE,"looks more calm.")
 		return TRUE
 	return FALSE

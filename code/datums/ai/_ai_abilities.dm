@@ -13,7 +13,7 @@
 
 /// Returns TRUE when the ability is ready for this controller.
 /datum/ai_ability/proc/can_use(datum/ai_controller/controller)
-	return world.time >= next_use_time
+	return world.time + AI_PASS_SLACK >= next_use_time
 
 /// Runs the ability against target. Returns AI_BEHAVIOR_* flags.
 /// Abilities wrap legacy shots/charges whose overrides may sleep; no

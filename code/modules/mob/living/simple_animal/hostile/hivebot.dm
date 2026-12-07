@@ -37,8 +37,8 @@
 
 // Installs a behavior tree controller on a hivebot combat variant. Kept as
 // a proc so the combat variants can pick their exact tree; the base hivebot and
-// the beacon are migrated by the generic hostile hook. The base Life() wander
-// stays enabled: none of the hivebot trees has an idle layer.
+// the beacon are migrated by the generic hostile hook. Idle wandering is the
+// controller's wander root.
 /mob/living/simple_animal/hostile/hivebot/proc/use_behavior_tree(list/tree)
 	return set_ai_tree(tree)
 

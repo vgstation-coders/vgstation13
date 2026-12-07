@@ -316,6 +316,7 @@
 #include "code\datums\ai\_ai_bt_subtree.dm"
 #include "code\datums\ai\_ai_bt_viewer.dm"
 #include "code\datums\ai\_ai_controller.dm"
+#include "code\datums\ai\_ai_interval.dm"
 #include "code\datums\ai\_ai_movement.dm"
 #include "code\datums\ai\_ai_target_sources.dm"
 #include "code\datums\centcomm_orders\centcomm_orders.dm"

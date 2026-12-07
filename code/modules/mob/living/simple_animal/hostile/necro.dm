@@ -812,7 +812,7 @@
 	..()
 
 /mob/living/simple_animal/hostile/necro/necromorph/leaper/use_hostile_tree()
-	return ..(bt_idle_hostile_work_tree(work_cooldown = 2 SECONDS))
+	return ..(bt_idle_hostile_work_tree())
 
 /mob/living/simple_animal/hostile/necro/necromorph/leaper/ai_idle_work()
 	if(isUnconscious() || client)

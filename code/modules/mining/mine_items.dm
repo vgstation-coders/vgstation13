@@ -758,7 +758,7 @@
 						BT_DESC_TYPE = /datum/bt_node/composite/selector,
 						BT_DESC_CHILDREN = list(
 							bt_basic_hostile_tree(),
-							bt_idle_tree(50, 5 SECONDS, 4 SECONDS, FALSE),
+							bt_idle_tree(),
 						),
 					),
 				),

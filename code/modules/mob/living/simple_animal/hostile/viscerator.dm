@@ -49,8 +49,8 @@
 	return ..(the_target)
 
 // The viscerator runs the shared combat tree. It deletes itself on death,
-// which exercises controller cleanup in /mob/living/Destroy(). The base Life()
-// wander stays enabled because the tree has no idle layer.
+// which exercises controller cleanup in /mob/living/Destroy(). Idle wandering
+// is the controller's wander root.
 /mob/living/simple_animal/hostile/viscerator/New()
 	..()
 	use_hostile_tree(bt_basic_hostile_tree())

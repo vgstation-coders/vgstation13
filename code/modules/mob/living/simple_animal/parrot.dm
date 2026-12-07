@@ -60,8 +60,8 @@
 
 	var/parrot_damage_upper = 10
 	var/parrot_state = PARROT_WANDER //Hunt for a perch when created
-	var/parrot_sleep_max = 25 //The time the parrot sits while perched before looking around. Mosly a way to avoid the parrot's AI in life() being run every single tick.
-	var/parrot_sleep_dur = 25 //Same as above, this is the var that physically counts down
+	var/parrot_sleep_max = 50 SECONDS //The time the parrot sits while perched before looking around. Mosly a way to avoid the parrot's AI in life() being run every single tick.
+	var/parrot_sleep_dur = 50 SECONDS //Same as above, this is the var that physically counts down (deciseconds)
 
 	var/parrot_speed = 5 //"Delay in world ticks between movement." according to byond. Yeah, that's BS but it does directly affect movement. Higher number = slower.
 	//var/parrot_been_shot = 0 this wasn't working right, and parrots don't survive bullets.((Parrots get a speed bonus after being shot. This will deincrement every Life() and at 0 the parrot will return to regular speed.))
@@ -421,7 +421,10 @@
 /*
  * Behavior tree leaves. The damage/attack handlers still set the legacy
  * parrot_state bits and parrot_interest; the tree re-evaluates them every
- * controller tick instead of Life() walking a state machine.
+ * controller pass instead of Life() walking a state machine. The state bodies
+ * (an attack, a grab, a wander step, the stuck check, the searches) ran once per
+ * 2 s Life() tick, so each leaf runs its body on the pass ai_action_due()
+ * reports and otherwise just holds its branch while the flight goes on.
  */
 
 /datum/bt_node/ai_behavior/parrot_action
@@ -445,6 +448,8 @@
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
 	if(!parrot)
 		return AI_BEHAVIOR_FAILED
+	if(!parrot.ai_action_due(seconds_per_tick))
+		return AI_BEHAVIOR_SUCCEEDED
 	var/mob/living/threat = parrot.parrot_interest
 	if(!threat || !isliving(threat) || QDELETED(threat) || get_dist(parrot, threat) > 7)
 		parrot.parrot_interest = null
@@ -467,6 +472,8 @@
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
 	if(!parrot)
 		return AI_BEHAVIOR_FAILED
+	if(!parrot.ai_action_due(seconds_per_tick))
+		return AI_BEHAVIOR_SUCCEEDED
 	var/mob/living/victim = parrot.parrot_interest
 	if(!victim || !isliving(victim) || QDELETED(victim) || !(victim in view(parrot)))
 		parrot.parrot_interest = null
@@ -510,6 +517,8 @@
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
 	if(!parrot)
 		return AI_BEHAVIOR_FAILED
+	if(!parrot.ai_action_due(seconds_per_tick))
+		return AI_BEHAVIOR_SUCCEEDED
 	var/atom/movable/interest = parrot.parrot_interest
 	if(!interest || parrot.held_item || QDELETED(interest) || !(interest in view(parrot)))
 		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
@@ -544,6 +553,8 @@
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
 	if(!parrot)
 		return AI_BEHAVIOR_FAILED
+	if(!parrot.ai_action_due(seconds_per_tick))
+		return AI_BEHAVIOR_SUCCEEDED
 	if(!parrot.parrot_perch || !isturf(parrot.parrot_perch.loc))
 		parrot.parrot_perch = null
 		parrot.parrot_state = PARROT_WANDER
@@ -559,7 +570,7 @@
 	parrot.isStuck()
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Sit on the perch, count down, and every parrot_sleep_max ticks look for loot.
+/// Sit on the perch, count down, and every parrot_sleep_max deciseconds look for loot.
 /datum/bt_node/ai_behavior/parrot_action/parrot_perch
 /datum/bt_node/ai_behavior/parrot_action/parrot_perch/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
@@ -572,8 +583,7 @@
 	if(!parrot)
 		return AI_BEHAVIOR_FAILED
 	parrot.icon_state = "parrot_sit"
-	// The legacy Life() tick is 2 s; the controller ticks at 1 s.
-	parrot.parrot_sleep_dur -= seconds_per_tick / 2
+	parrot.parrot_sleep_dur -= seconds_per_tick SECONDS
 	if(parrot.parrot_sleep_dur > 0)
 		return AI_BEHAVIOR_SUCCEEDED
 	parrot.parrot_sleep_dur = parrot.parrot_sleep_max
@@ -588,8 +598,6 @@
 
 /// Random flight, occasionally finding a perch or something to steal.
 /datum/bt_node/ai_behavior/parrot_action/parrot_wander
-	/// world.time of the next wander step; the legacy Life() tick is 2 s.
-	var/next_wander_time = 0
 
 /datum/bt_node/ai_behavior/parrot_action/parrot_wander/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
@@ -597,9 +605,8 @@
 		return AI_BEHAVIOR_FAILED
 	stop_flying(parrot)
 	parrot.parrot_interest = null
-	if(world.time < next_wander_time)
+	if(!parrot.ai_action_due(seconds_per_tick))
 		return AI_BEHAVIOR_SUCCEEDED
-	next_wander_time = world.time + 2 SECONDS
 	if(prob(90))
 		step(parrot, pick(cardinal))
 		return AI_BEHAVIOR_SUCCEEDED
@@ -655,16 +662,14 @@
 /// chance. The perch/steal state machine replaced that block, so the buffer kept
 /// filling but the parrot never learned anything.
 /datum/bt_node/ai_behavior/parrot_action/parrot_mimicry
-	/// world.time of the next 2 s Life-tick roll.
-	var/next_mimic_time = 0
 
 /datum/bt_node/ai_behavior/parrot_action/parrot_mimicry/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
 	if(!parrot || parrot.client || parrot.stat)
 		return AI_BEHAVIOR_FAILED
-	if(world.time < next_mimic_time)
+	// Banks the pass for every parrot leaf: this leaf runs first on every pass.
+	if(!parrot.ai_action_due(seconds_per_tick))
 		return AI_BEHAVIOR_FAILED
-	next_mimic_time = world.time + 2 SECONDS
 	if(parrot.speech_buffer.len && prob(10))
 		if(parrot.speak.len)
 			parrot.speak.Remove(pick(parrot.speak))

@@ -640,6 +640,10 @@
 /datum/bt_node/ai_behavior/lich_soul_support
 	time_between_perform = 2 SECONDS
 
+/// The pass nearest the 2 s mark acts, not always the one after it.
+/datum/bt_node/ai_behavior/lich_soul_support/get_cooldown(datum/ai_controller/controller)
+	return time_between_perform - AI_PASS_SLACK
+
 /datum/bt_node/ai_behavior/lich_soul_support/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/humanoid/skellington/lich/lich = controller.pawn
 	if(!istype(lich) || QDELETED(lich))

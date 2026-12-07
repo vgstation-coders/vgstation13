@@ -55,6 +55,17 @@
 // Integers beyond the 24 bit range are represented as single-precision floating points, and thus will lose accuracy beyond the range of +/- 16777216
 #define SHORT_REAL_LIMIT 16777216
 
+/// The chance of an event that has prob_per_second (0 to 1) each second happening at least once in seconds_per_tick seconds.
+/// Ported from tgstation. prob_per_second must stay within 0 to 1.
+#define SPT_PROB_RATE(prob_per_second, seconds_per_tick) (1 - (1 - (prob_per_second)) ** (seconds_per_tick))
+
+/// prob() for an event with prob_per_second_percent chance each second, rolled once per seconds_per_tick seconds.
+#define SPT_PROB(prob_per_second_percent, seconds_per_tick) (prob(100*SPT_PROB_RATE((prob_per_second_percent)/100, (seconds_per_tick))))
+
+/// prob() for an event with percent chance once every period_seconds, rolled over seconds_per_tick seconds:
+/// the chance over any whole period stays percent. 100 or more always passes, 0 or less never does.
+#define SPT_PROB_PER(percent, period_seconds, seconds_per_tick) ((percent) >= 100 || ((percent) > 0 && prob(100 * SPT_PROB_RATE(min((percent), 100) / 100, (seconds_per_tick) / (period_seconds)))))
+
 #define manhattan_distance(a, b) (abs(a.x - b.x) + abs(a.y - b.y))
 
 #define IS_INT(x) (x == round(x))

@@ -419,8 +419,11 @@ var/global/gourmonger_saturation = 0
 		return FALSE
 	return ..(controller, pawn, existing)
 
-/// Charges at the sniffed target through walls and machinery.
+/// Charges at the sniffed target through walls and machinery: one charge step
+/// every 2 s, the legacy "1 tile a tick" of the old Life().
 /datum/bt_node/ai_behavior/gourmonger_charge
+	var/datum/ai_interval/charge_interval = null
+
 /datum/bt_node/ai_behavior/gourmonger_charge/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/gourmonger/gour = controller.pawn
 	var/atom/target = controller.blackboard[BB_TARGET]
@@ -433,7 +436,10 @@ var/global/gourmonger_saturation = 0
 	var/atom/target = controller.blackboard[BB_TARGET]
 	if(!istype(gour) || !target || QDELETED(target) || get_dist(gour, target) <= 1)
 		return AI_BEHAVIOR_FAILED
-	gour.chargeToPrey(target)
+	if(!charge_interval)
+		charge_interval = new
+	if(charge_interval.due(seconds_per_tick, 2 SECONDS))
+		gour.chargeToPrey(target)
 	return AI_BEHAVIOR_SUCCEEDED
 
 /// Legacy findPrey() escaped a gourmonger that was stuck inside a structure
