@@ -176,7 +176,7 @@
 		blinded = 1
 		silent = 0
 	else				//ALIVE. LIGHTS ARE ON
-		if((health < config.health_threshold_dead || !has_brain()) && !(status_flags & BUDDHAMODE))
+		if((health <= config.health_threshold_dead || !has_brain()) && !(status_flags & BUDDHAMODE))
 			death()
 			blinded = 1
 			stat = DEAD

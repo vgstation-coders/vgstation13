@@ -73,6 +73,8 @@
 	//Map elements that should be loaded together with this map. Stuff like the holodeck areas, etc.
 	var/list/load_map_elements = list()
 	var/list/load_custom_fixedvaults = list() //don't use this
+	//Shuttles loaded from their own DMM into their own parking vLevel after fixedvaults. Entries are /datum/map_element/shuttle paths or instances.
+	var/list/load_shuttles = list()
 	var/center_x = 226
 	var/center_y = 254
 

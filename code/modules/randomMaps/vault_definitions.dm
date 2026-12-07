@@ -7,6 +7,7 @@ var/list/existing_vaults = list()
 
 	var/list/exclusive_to_maps = list() //Only spawn on these maps (accepts nameShort and nameLong, for more info see maps/_map.dm). No effect if empty
 	var/list/map_blacklist = list() //Don't spawn on these maps
+	var/encounter_eligible = TRUE //If FALSE, don't spawn in NTEV Odyssey scanner encounters (e.g. vaults that depend on /area/random_vault existing)
 
 	var/only_spawn_once = 1 //If 0, this vault can spawn multiple times on a single map
 

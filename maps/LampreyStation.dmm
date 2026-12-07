@@ -855,9 +855,12 @@
 /turf/simulated/floor/wood,
 /area/lamprey/detoxins)
 "acr" = (
-/obj/structure/fence,
-/turf/simulated/floor/plating/damaged/broken,
-/area/lamprey/detoxins)
+/obj/structure/bed/chair/wood/wings{
+	dir = 8
+	},
+/obj/structure/fence/east,
+/turf/unsimulated/floor/mars/air,
+/area/centcom/holding)
 "act" = (
 /obj/effect/landmark/corpse/chef,
 /turf/simulated/floor/wood,
@@ -15132,7 +15135,7 @@
 /area/lamprey/warzonemaintenanceblob)
 "aKw" = (
 /obj/structure/sign/directions/evac{
-	dir = 1
+	dir = 8
 	},
 /turf/simulated/wall,
 /area/lamprey/foreporthallways)
@@ -15514,7 +15517,7 @@
 /area/lamprey/bronxmaintenanceblob)
 "aLA" = (
 /obj/structure/sign/directions/evac{
-	dir = 8
+	dir = 1
 	},
 /turf/simulated/wall/r_wall,
 /area/lamprey/mining)
@@ -16665,7 +16668,7 @@
 /area/lamprey/warzonemaintenanceblob)
 "aOy" = (
 /obj/structure/sign/directions/evac{
-	dir = 1
+	dir = 8
 	},
 /turf/simulated/wall/r_wall,
 /area/lamprey/kitchen)
@@ -44279,7 +44282,9 @@
 	},
 /area/lamprey/tinyroomzone)
 "bYY" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /turf/simulated/wall,
 /area/lamprey/tinyroomzone)
 "bZa" = (
@@ -51254,7 +51259,7 @@
 /area/lamprey/moon)
 "cpc" = (
 /obj/structure/sign/directions/evac{
-	dir = 8
+	dir = 1
 	},
 /turf/simulated/wall/r_wall,
 /area/lamprey/medbaywarehousemaintenanceblob)
@@ -78477,6 +78482,7 @@
 	dir = 1
 	},
 /obj/structure/sign/directions/evac{
+	dir = 1;
 	pixel_y = 10
 	},
 /turf/simulated/floor{
@@ -113638,7 +113644,9 @@
 /turf/space,
 /area)
 "eSk" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /turf/simulated/wall,
 /area)
 "eSl" = (
@@ -128982,6 +128990,7 @@
 /area/centcom/holding)
 "fBo" = (
 /obj/machinery/vending/cigarette,
+/obj/structure/fence/east,
 /turf/unsimulated/floor/grass,
 /area/centcom/holding)
 "fBp" = (
@@ -144939,7 +144948,9 @@
 /turf/space,
 /area)
 "gkM" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /obj/structure/sign/directions/security{
 	dir = 4;
 	pixel_y = -6
@@ -164838,7 +164849,9 @@
 /turf/space,
 /area)
 "gWx" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /obj/structure/sign/directions/security{
 	dir = 4;
 	pixel_y = -6
@@ -166857,7 +166870,9 @@
 /turf/simulated/wall/r_wall,
 /area)
 "hai" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /obj/structure/sign/directions/medical{
 	dir = 8;
 	pixel_y = 6
@@ -174348,7 +174363,7 @@
 /area)
 "hnq" = (
 /obj/structure/sign/directions/evac{
-	dir = 8
+	dir = 1
 	},
 /obj/structure/sign/directions/security{
 	dir = 4;
@@ -289146,9 +289161,9 @@ aiW
 aaa
 aaa
 acc
-acr
+acf
 alb
-acr
+acf
 acw
 acA
 acI
@@ -291155,7 +291170,7 @@ aaa
 acc
 acc
 acf
-acr
+acf
 alb
 acw
 acw
@@ -398207,9 +398222,9 @@ aaa
 aaa
 aaa
 acc
-acr
+acf
 alb
-acr
+acf
 acw
 acw
 acC
@@ -400216,7 +400231,7 @@ aaa
 acc
 acc
 acf
-acr
+acf
 alb
 acw
 acw
@@ -499243,7 +499258,7 @@ fxI
 fxP
 fxP
 fxI
-fxI
+acr
 fBo
 fBP
 fBP
@@ -499745,8 +499760,8 @@ fxK
 fxP
 fzO
 fAO
-fAO
-fAO
+fxK
+fxK
 fBQ
 fCq
 fCq

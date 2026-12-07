@@ -127,6 +127,15 @@
 	var/mob/living/carbon/human/donor = new(centre, "Vox")
 	var/mob/living/carbon/human/recipient = new(centre, "Vox")
 
+	// A body created without a name gets its DNA from a random first name, so
+	// the donor and the recipient could occasionally roll the same name and end
+	// up with identical unique_enzymes, which attach() treats as the same body.
+	// Name them explicitly so the graft always has two distinct bodies.
+	donor.real_name = "Donor Vox"
+	donor.dna.ready_dna(donor)
+	recipient.real_name = "Recipient Vox"
+	recipient.dna.ready_dna(recipient)
+
 	donor.my_appearance.s_tone = VOXEMERALD
 	donor.update_mutantrace()
 	recipient.my_appearance.s_tone = VOXAZURE
