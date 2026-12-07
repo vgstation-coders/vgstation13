@@ -28,6 +28,7 @@
 #include "skin_tone.dm"
 #include "ray.dm"
 #include "vector.dm"
+#include "vision_effects.dm"
 #include "reagent_ids.dm"
 #include "smelting.dm"
 #include "supermatter_airflow.dm"
