@@ -114,6 +114,7 @@
 	pre_equip_disabilities(H, L)
 	equip_items(L, H, species)
 	equip_backbag(H, species)
+	H.give_fbp_backup_dna()
 	give_implants(H)
 	species_final_equip(H)
 	spawn_id(H)
