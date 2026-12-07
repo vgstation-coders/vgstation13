@@ -176,7 +176,8 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 	if(emag_check(W,user))
 		. = 1
 
-	try_insert_pai(W, user)
+	if(try_insert_pai(W, user))
+		return 1
 	if(W)
 		if(W.material_type)
 			W.material_type.on_use(W, src, user)
