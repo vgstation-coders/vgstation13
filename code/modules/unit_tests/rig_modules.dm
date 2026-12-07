@@ -2,7 +2,7 @@
 // legacy loadout balance guard.
 
 /obj/item/rig_module/rig_test
-	complexity = RIG_MODULE_COMPLEXITY_MINOR
+	complexity = RIG_MODULE_COST_MINOR
 	var/installed_calls = 0
 	var/uninstalled_calls = 0
 	var/on_equip_calls = 0
@@ -26,7 +26,7 @@
 	incompatible_modules = list(/obj/item/rig_module/rig_test)
 
 /obj/item/rig_module/rig_test/heavy
-	complexity = RIG_COMPLEXITY_ADVANCED
+	complexity = RIG_CAPACITY_ADVANCED
 
 /datum/unit_test/rig_modules/start()
 
@@ -35,6 +35,9 @@
 
 /datum/unit_test/rig_modules/proc/make_module(var/module_type = /obj/item/rig_module/rig_test)
 	return new module_type(run_loc_bottom_left)
+
+/datum/unit_test/rig_modules/proc/make_human()
+	return new /mob/living/carbon/human(run_loc_bottom_left)
 
 /datum/unit_test/rig_modules/proc/legacy_module_types()
 	return list(
@@ -132,10 +135,11 @@
 	//inspect it, and this is the exact hook the real destruction path runs.
 	suit.Destroy()
 
-	//QDEL_LIST_NULL() clears the whole list after the uninstall pass.
-	assert_eq(isnull(suit.modules), TRUE)
+	assert_eq(suit.modules.len, 0)
 	assert_eq(module.uninstalled_calls, 1)
 	assert_eq(module.rig, null)
+	//The suit deletes the modules it uninstalled instead of leaking them.
+	assert_eq(module.gcDestroyed != null, TRUE)
 
 /datum/unit_test/rig_modules/complexity_used_ignores_deleted_modules/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
@@ -161,7 +165,7 @@
 		total += module.complexity
 		qdel(module)
 
-	assert_eq(total, RIG_MODULE_COMPLEXITY_LEGACY_SET)
+	assert_eq(total, RIG_MODULE_COST_LEGACY_SET)
 
 	for(var/suit_type in subtypesof(/obj/item/clothing/suit/space/rig))
 		var/obj/item/clothing/suit/space/rig/suit = new suit_type(run_loc_bottom_left)
@@ -307,6 +311,103 @@
 
 	suit.unequipped(wearer, slot_wear_suit)
 	assert_eq(module.on_unequip_calls, 1)
+
+// Field installation: crowbar panel, hands, worn refusals.
+
+/datum/unit_test/rig_modules/crowbar_toggles_the_panel_and_worn_suits_refuse/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/user = make_human()
+	var/obj/item/tool/crowbar/crowbar = new(run_loc_bottom_left)
+
+	assert_eq(suit.panel_open, FALSE)
+	assert_eq(suit.attackby(crowbar, user), TRUE)
+	assert_eq(suit.panel_open, TRUE)
+	assert_eq(suit.attackby(crowbar, user), TRUE)
+	assert_eq(suit.panel_open, FALSE)
+
+	suit.wearer = user
+	assert_eq(suit.attackby(crowbar, user), TRUE)
+	assert_eq(suit.panel_open, FALSE)
+
+/datum/unit_test/rig_modules/field_install_takes_the_module_out_of_the_hand/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/user = make_human()
+	var/obj/item/rig_module/rig_test/module = make_module()
+	suit.panel_open = TRUE
+
+	assert_eq(user.put_in_hands(module), TRUE)
+	assert_eq(user.get_active_hand(), module)
+	assert_eq(suit.attackby(module, user), TRUE)
+
+	assert_eq((module in suit.modules), TRUE)
+	assert_eq(module.rig, suit)
+	assert_eq(module.loc, suit)
+	assert_eq(user.get_active_hand(), null)
+	assert_eq((module in user.held_items), FALSE)
+
+	//With a clean hand there is nothing to install into a second suit.
+	var/obj/item/clothing/suit/space/rig/second_suit = make_suit()
+	second_suit.panel_open = TRUE
+	assert_eq(user.get_active_hand(), null)
+	assert_eq(second_suit.modules.len, 0)
+
+/datum/unit_test/rig_modules/install_module_itself_drops_a_held_module/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/user = make_human()
+	var/obj/item/rig_module/rig_test/module = make_module()
+
+	assert_eq(user.put_in_hands(module), TRUE)
+	assert_eq(suit.install_module(module, null, TRUE), TRUE)
+	assert_eq(user.get_active_hand(), null)
+	assert_eq((module in user.held_items), FALSE)
+	assert_eq(module.loc, suit)
+	assert_eq(module.rig, suit)
+
+/datum/unit_test/rig_modules/field_install_is_refused_on_a_worn_suit/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/user = make_human()
+	var/obj/item/rig_module/rig_test/module = make_module()
+	suit.panel_open = TRUE
+	suit.wearer = user
+
+	assert_eq(user.put_in_hands(module), TRUE)
+	assert_eq(suit.attackby(module, user), TRUE)
+	assert_eq((module in suit.modules), FALSE)
+	assert_eq(module.rig, null)
+	assert_eq(user.get_active_hand(), module)
+	assert_eq((module in user.held_items), TRUE)
+
+/datum/unit_test/rig_modules/field_install_refusal_keeps_the_module_in_hand/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/user = make_human()
+	var/obj/item/rig_module/rig_test/heavy = make_module(/obj/item/rig_module/rig_test/heavy)
+	suit.panel_open = TRUE
+
+	assert_eq(user.put_in_hands(heavy), TRUE)
+	assert_eq(suit.attackby(heavy, user), TRUE)
+	assert_eq((heavy in suit.modules), FALSE)
+	assert_eq(user.get_active_hand(), heavy)
+	assert_eq(heavy.loc, user)
+
+/datum/unit_test/rig_modules/screwdriver_removal_puts_the_module_in_the_hand/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/user = make_human()
+	var/obj/item/rig_module/rig_test/module = make_module()
+	var/obj/item/tool/screwdriver/screwdriver = new(run_loc_bottom_left)
+	suit.panel_open = TRUE
+
+	assert_eq(suit.install_module(module, null), TRUE)
+	//This is exactly the call the screwdriver branch makes after its prompt.
+	assert_eq(suit.uninstall_module(module, user), TRUE)
+	assert_eq(module.loc, user)
+	assert_eq(user.get_active_hand(), module)
+	assert_eq((module in user.held_items), TRUE)
+
+	//Worn suits refuse the screwdriver branch outright.
+	assert_eq(suit.install_module(module, null), TRUE)
+	suit.wearer = user
+	assert_eq(suit.attackby(screwdriver, user), TRUE)
+	assert_eq((module in suit.modules), TRUE)
 
 // Monster-hide reinforcement parity: attackby must fall through for hides and
 // module work must never touch the reinforced appearance or armor.

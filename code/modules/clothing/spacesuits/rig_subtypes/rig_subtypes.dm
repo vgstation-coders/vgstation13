@@ -23,7 +23,7 @@
 	pressure_resistance = 200 * ONE_ATMOSPHERE
 	head_type = /obj/item/clothing/head/helmet/space/rig/engineer
 	initial_modules = list(/obj/item/rig_module/rad_shield)
-	complexity_max = RIG_COMPLEXITY_DEPARTMENTAL
+	complexity_max = RIG_CAPACITY_DEPARTMENTAL
 	dyeable_parts = list("visor","primary","secondary")
 
 //Chief Engineer's rig
@@ -53,7 +53,7 @@
 	allowed = list(/obj/item/device/flashlight,/obj/item/weapon/tank,/obj/item/weapon/storage/bag/ore,/obj/item/device/t_scanner,/obj/item/weapon/pickaxe, /obj/item/device/rcd, /obj/item/tool/wrench/socket, /obj/item/tool/irons)
 	cell_type = /obj/item/weapon/cell/super
 	head_type = /obj/item/clothing/head/helmet/space/rig/engineer/elite
-	complexity_max = RIG_COMPLEXITY_ADVANCED
+	complexity_max = RIG_CAPACITY_ADVANCED
 	dyeable_parts = list()
 
 /obj/item/clothing/head/helmet/space/rig/engineer/elite/test
@@ -73,7 +73,7 @@
 	tank_type = /obj/item/weapon/tank/oxygen
 	cell_type = /obj/item/weapon/cell/rad/large
 	initial_modules = list(/obj/item/rig_module/health_readout, /obj/item/rig_module/tank_refiller)
-	complexity_max = RIG_COMPLEXITY_ADVANCED
+	complexity_max = RIG_CAPACITY_ADVANCED
 	dyeable_parts = list()
 
 //Mining rig
@@ -100,7 +100,7 @@
 	pressure_resistance = 40 * ONE_ATMOSPHERE
 	clothing_flags = GOLIATH_REINFORCEABLE|HIVELORD_REINFORCEABLE|BASILISK_REINFORCEABLE
 	head_type = /obj/item/clothing/head/helmet/space/rig/mining
-	complexity_max = RIG_COMPLEXITY_DEPARTMENTAL
+	complexity_max = RIG_CAPACITY_DEPARTMENTAL
 	allowed = list(
 		/obj/item/device/flashlight,
 		/obj/item/weapon/tank,
@@ -154,7 +154,7 @@
 
 	species_restricted = null
 	head_type = /obj/item/clothing/head/helmet/space/rig/syndi
-	complexity_max = RIG_COMPLEXITY_FIELD
+	complexity_max = RIG_CAPACITY_FIELD
 
 /obj/item/clothing/head/helmet/space/rig/syndi/commander
 	name = "large blood-red hardsuit helmet"
@@ -171,7 +171,7 @@
 	icon_state = "rig-syndi-commander"
 	armor = list(melee = 65, bullet = 55, laser = 35, energy = 20, bomb = 40, bio = 100, rad = 60)
 	head_type = /obj/item/clothing/head/helmet/space/rig/syndi/commander
-	complexity_max = RIG_COMPLEXITY_ELITE
+	complexity_max = RIG_CAPACITY_ELITE
 	species_fit = list()
 
 //Elite Strike Team rig
@@ -202,7 +202,7 @@
 
 	species_restricted = null
 	head_type = /obj/item/clothing/head/helmet/space/rig/syndicate_elite
-	complexity_max = RIG_COMPLEXITY_PRIME
+	complexity_max = RIG_CAPACITY_PRIME
 
 
 //Wizard Rig
@@ -240,7 +240,7 @@
 	species_restricted = null
 	head_type = /obj/item/clothing/head/helmet/space/rig/wizard
 	allowed = list(/obj/item/device/flashlight,/obj/item/weapon/tank,/obj/item/weapon/teleportation_scroll,/obj/item/weapon/gun/energy/staff)
-	complexity_max = RIG_COMPLEXITY_FIELD
+	complexity_max = RIG_CAPACITY_FIELD
 
 /obj/item/clothing/suit/space/rig/wizard/dissolvable()
 	return FALSE
@@ -261,7 +261,7 @@
 	species_restricted = list(UNDEAD_SHAPED)
 	body_parts_covered = ARMS|LEGS|FULL_TORSO|HANDS
 	head_type=/obj/item/clothing/head/helmet/space/rig/wizard/lich_king
-	complexity_max = RIG_COMPLEXITY_PRIME
+	complexity_max = RIG_CAPACITY_PRIME
 
 //Medical Rig
 /obj/item/clothing/head/helmet/space/rig/medical
@@ -286,7 +286,7 @@
 	allowed = list(/obj/item/device/flashlight,/obj/item/weapon/tank,/obj/item/weapon/storage/firstaid,/obj/item/device/healthanalyzer,/obj/item/stack/medical, /obj/item/roller)
 	pressure_resistance = 40 * ONE_ATMOSPHERE
 	head_type = /obj/item/clothing/head/helmet/space/rig/medical
-	complexity_max = RIG_COMPLEXITY_DEPARTMENTAL
+	complexity_max = RIG_CAPACITY_DEPARTMENTAL
 
 
 //Security
@@ -327,7 +327,7 @@
 	pressure_resistance = 40 * ONE_ATMOSPHERE
 	head_type = /obj/item/clothing/head/helmet/space/rig/security
 	on_armory_manifest = TRUE
-	complexity_max = RIG_COMPLEXITY_DEPARTMENTAL
+	complexity_max = RIG_CAPACITY_DEPARTMENTAL
 
 /obj/item/clothing/suit/space/rig/security/fat
 	name = "expanded security hardsuit"
@@ -395,7 +395,7 @@
 	pressure_resistance = 400 * ONE_ATMOSPHERE
 	head_type = /obj/item/clothing/head/helmet/space/rig/atmos
 	dyeable_parts = list("visor","primary","secondary")
-	complexity_max = RIG_COMPLEXITY_DEPARTMENTAL
+	complexity_max = RIG_CAPACITY_DEPARTMENTAL
 
 
 //Firefighting/Atmos RIG (old /vg/)
@@ -426,7 +426,7 @@
 	allowed = list(/obj/item/device/flashlight,/obj/item/weapon/tank,/obj/item/weapon/storage/backpack/satchel_norm,/obj/item/device/t_scanner,/obj/item/weapon/pickaxe, /obj/item/device/rcd, /obj/item/weapon/extinguisher, /obj/item/weapon/extinguisher/foam, /obj/item/weapon/storage/toolbox, /obj/item/tool/wrench/socket, /obj/item/tool/irons)
 	head_type = /obj/item/clothing/head/helmet/space/rig/atmos/gold
 	dyeable_parts = list()
-	complexity_max = RIG_COMPLEXITY_FIELD
+	complexity_max = RIG_CAPACITY_FIELD
 
 //ADMINBUS RIGS. SOVIET + NAZI
 /obj/item/clothing/head/helmet/space/rig/nazi
@@ -452,7 +452,7 @@
 	allowed = list(/obj/item/weapon/gun,/obj/item/device/flashlight,/obj/item/weapon/tank,/obj/item/weapon/melee/)
 	pressure_resistance = 40 * ONE_ATMOSPHERE
 	head_type = /obj/item/clothing/head/helmet/space/rig/nazi
-	complexity_max = RIG_COMPLEXITY_DEPARTMENTAL
+	complexity_max = RIG_CAPACITY_DEPARTMENTAL
 
 /obj/item/clothing/head/helmet/space/rig/soviet
 	name = "soviet hardhelmet"
@@ -477,7 +477,7 @@
 	allowed = list(/obj/item/weapon/gun,/obj/item/device/flashlight,/obj/item/weapon/tank,/obj/item/weapon/melee/)
 	pressure_resistance = 40 * ONE_ATMOSPHERE
 	head_type = /obj/item/clothing/head/helmet/space/rig/soviet
-	complexity_max = RIG_COMPLEXITY_FIELD
+	complexity_max = RIG_CAPACITY_FIELD
 
 //Adminbus RIGsuit: Trauma Team
 /obj/item/clothing/head/helmet/space/rig/traumateam
@@ -518,7 +518,7 @@
 	siemens_coefficient = 0.7
 	pressure_resistance = 40 * ONE_ATMOSPHERE
 	head_type = /obj/item/clothing/head/helmet/space/rig/traumateam
-	complexity_max = RIG_COMPLEXITY_ADVANCED
+	complexity_max = RIG_CAPACITY_ADVANCED
 
 //Death squad rig
 /obj/item/clothing/head/helmet/space/rig/deathsquad
@@ -547,7 +547,7 @@
 	species_restricted = list("exclude",VOX_SHAPED)
 	clothing_flags = PLASMAGUARD
 	head_type = /obj/item/clothing/head/helmet/space/rig/deathsquad
-	complexity_max = RIG_COMPLEXITY_MAXIMUM
+	complexity_max = RIG_CAPACITY_MAXIMUM
 
 
 //Knight armour rigs
@@ -578,7 +578,7 @@
 	species_restricted = list("exclude",VOX_SHAPED)
 	clothing_flags = PLASMAGUARD|GOLIATH_REINFORCEABLE|HIVELORD_REINFORCEABLE|BASILISK_REINFORCEABLE
 	head_type = /obj/item/clothing/head/helmet/space/rig/knight
-	complexity_max = RIG_COMPLEXITY_ADVANCED
+	complexity_max = RIG_CAPACITY_ADVANCED
 
 /obj/item/clothing/head/helmet/space/rig/knight/black
 	name = "Black Knight's helm"
@@ -597,7 +597,7 @@
 	armor = list(melee = 70, bullet = 65, laser = 50,energy = 25, bomb = 60, bio = 100, rad = 60)
 	species_fit = list(GREY_SHAPED)
 	head_type = /obj/item/clothing/head/helmet/space/rig/knight/black
-	complexity_max = RIG_COMPLEXITY_ELITE
+	complexity_max = RIG_CAPACITY_ELITE
 
 /obj/item/clothing/head/helmet/space/rig/knight/solaire
 	name = "Solar helm"
@@ -614,7 +614,7 @@
 	item_state = "rig-solaire"
 	armor = list(melee = 60, bullet = 65, laser = 90,energy = 30, bomb = 60, bio = 100, rad = 100)
 	head_type = /obj/item/clothing/head/helmet/space/rig/knight/solaire
-	complexity_max = RIG_COMPLEXITY_ELITE
+	complexity_max = RIG_CAPACITY_ELITE
 
 
 /obj/item/clothing/suit/space/rig/t51b
@@ -624,7 +624,7 @@
 	item_state = "rig-t51b"
 	armor = list(melee = 35, bullet = 35, laser = 40, energy = 40, bomb = 80, bio = 100, rad = 100)
 	head_type = /obj/item/clothing/head/helmet/space/rig/t51b
-	complexity_max = RIG_COMPLEXITY_PRIME
+	complexity_max = RIG_CAPACITY_PRIME
 
 /obj/item/clothing/head/helmet/space/rig/t51b
 	name = "T-51b Power Armor Helmet"
@@ -703,7 +703,7 @@
 	armor = list(melee = 40, bullet = 0, laser = 0,energy = 0, bomb = 65, bio = 100, rad = 50)
 	clothing_flags = GOLIATH_REINFORCEABLE|HIVELORD_REINFORCEABLE|BASILISK_REINFORCEABLE
 	head_type = /obj/item/clothing/head/helmet/space/rig/ror
-	complexity_max = RIG_COMPLEXITY_DEPARTMENTAL
+	complexity_max = RIG_CAPACITY_DEPARTMENTAL
 
 /obj/item/clothing/head/helmet/space/rig/ror
 	name = "survivor's hardsuit helmet"
@@ -726,7 +726,7 @@
 	item_state = "arch_hardsuit"
 	armor = list(melee = 40, bullet = 0, laser = 0,energy = 0, bomb = 65, bio = 100, rad = 50)
 	head_type = /obj/item/clothing/head/helmet/space/rig/arch
-	complexity_max = RIG_COMPLEXITY_DEPARTMENTAL
+	complexity_max = RIG_CAPACITY_DEPARTMENTAL
 	species_fit = list(INSECT_SHAPED)
 
 /obj/item/clothing/head/helmet/space/rig/arch
@@ -747,7 +747,7 @@
 	icon_state = "sundowner_suit"
 	item_state = "sundowner_suit"
 	head_type = /obj/item/clothing/head/helmet/space/rig/sundowner
-	complexity_max = RIG_COMPLEXITY_PRIME
+	complexity_max = RIG_CAPACITY_PRIME
 	boots_type = /obj/item/clothing/shoes/ninja/redsun
 	body_parts_covered = ARMS|LEGS|FULL_TORSO
 	armor = list(melee = 60, bullet = 50, laser = 30,energy = 15, bomb = 30, bio = 30, rad = 30)

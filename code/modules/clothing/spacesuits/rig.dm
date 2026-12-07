@@ -159,7 +159,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/list/modules = list()
 	var/list/initial_modules = list()
 	/// Complexity budget for installed modules.
-	var/complexity_max = RIG_COMPLEXITY_CIVILIAN
+	var/complexity_max = RIG_CAPACITY_CIVILIAN
 	/// The suit's slowdown before any module modifies it; recalculate_slowdown() restores from this.
 	var/base_slowdown = null
 	/// Maintenance panel, pried open with a crowbar for direct module installation and removal.
@@ -253,11 +253,13 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	G = null
 	T = null
 	MB = null
-	// Run the uninstall hooks before deleting the modules, so no module keeps a
-	// buff on the wearer or a reference back to this suit.
-	while(modules.len)
-		uninstall_module(modules[modules.len], null, TRUE)
-	QDEL_LIST_NULL(modules)
+	// Uninstall first (hooks run while rig is still set, no module keeps a buff
+	// on the wearer), then delete the uninstalled modules themselves. modules
+	// is empty by then, so delete a snapshot instead of QDEL_LIST_NULL(modules).
+	var/list/old_modules = modules.Copy()
+	for(var/obj/item/rig_module/M in old_modules)
+		uninstall_module(M, null, TRUE)
+	QDEL_LIST_NULL(old_modules)
 	if(cell)
 		qdel(cell)
 	cell = null
@@ -326,6 +328,13 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return FALSE
 	if(!bypass_checks && !can_install_module(M, user))
 		return FALSE
+	// A module can only be installed from a mob's hands through the proper
+	// inventory removal, otherwise held_items keeps a stale reference and the
+	// same module can be installed on a second suit.
+	if(ismob(M.loc))
+		var/mob/holder = M.loc
+		if(!holder.drop_item(M, src))
+			return FALSE
 	if(!(M in modules))
 		modules.Add(M)
 	M.rig = src
@@ -355,7 +364,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 /// module's modifier. Replaces the old single previous_slowdown saved by the
 /// speed module, which broke when two modules touched the same value.
 /obj/item/clothing/suit/space/rig/proc/recalculate_slowdown()
-	var/value = base_slowdown || slowdown
+	var/value = isnull(base_slowdown) ? slowdown : base_slowdown
 	for(var/obj/item/rig_module/M in modules)
 		if(QDELETED(M) || !M.activated)
 			continue
@@ -551,7 +560,12 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 			to_chat(user, "<span class='warning'>You need to open \the [src]'s maintenance panel first.</span>")
 			return TRUE
 		var/obj/item/rig_module/M = I
-		if(install_module(M, user))
+		if(!can_install_module(M, user))
+			return TRUE
+		if(!user.drop_item(M, src))
+			to_chat(user, "<span class='warning'>You can't let go of \the [M].</span>")
+			return TRUE
+		if(install_module(M, user, TRUE))
 			to_chat(user, "<span class='notice'>You install \the [M] into \the [src].</span>")
 		return TRUE
 
@@ -564,6 +578,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return TRUE
 
 	if(panel_open && I.is_screwdriver(user))
+		if(wearer)
+			to_chat(user, "<span class='warning'>You can't modify \the [src] while it is being worn. Use a modification station.</span>")
+			return TRUE
 		if(!modules.len)
 			to_chat(user, "<span class='notice'>\The [src] has no modules installed.</span>")
 			return TRUE

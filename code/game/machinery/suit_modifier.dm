@@ -317,8 +317,10 @@
 		spawn(rand(4 SECONDS, 5 SECONDS) / apply_multiplier)
 			playsound(src, 'sound/items/Welder.ogg', 50, 1)
 		if(do_after(H, src, 8 SECONDS / apply_multiplier, needhand = FALSE))
-			R.install_module(RM, H, TRUE)
-			modules_to_install.Remove(RM)
+			if(R.install_module(RM, H, TRUE))
+				modules_to_install.Remove(RM)
+			else
+				say("Could not install \the [RM] into \the [R].", class = "binaryradio")
 	if(cell) //Can't answer the prompt if you're incapacitated.
 		var/choice = alert(H, "Do you wish to install [cell]?", src, "Yes", "No")
 		if((choice == "Yes") && H.Adjacent(src) && !H.incapacitated())
