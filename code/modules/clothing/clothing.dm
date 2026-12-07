@@ -227,8 +227,63 @@
 		else
 			to_chat(user, "<span class='warning'>There is no paint on \the [P].</span>")
 		return 1
+	if(istype(I, /obj/item/asteroid) && reinforce_with_hide(I, user))
+		return 1
 
 	..()
+
+//Monster hide plating. The hide carries the data (required and cleared flags,
+//armor gains, sprite suffix); the clothing decides whether it can take it and
+//how its sprite is named. Rigs override the sprite helpers below.
+/obj/item/clothing/proc/reinforce_with_hide(var/obj/item/asteroid/hide, var/mob/user)
+	if(!hide || !hide.reinforce_flag)
+		return FALSE
+	if(!(clothing_flags & hide.reinforce_flag))
+		return FALSE
+
+	clothing_flags &= ~hide.reinforce_clears
+	hidecount++
+
+	var/armor_improved = FALSE
+	for(var/armor_key in hide.reinforce_armor)
+		var/list/armor_gain = hide.reinforce_armor[armor_key]
+		if(armor[armor_key] < armor_gain["cap"])
+			armor_improved = TRUE
+			break
+
+	var/hide_suffix = hide.reinforce_sprite_suffix
+	if(armor_improved)
+		for(var/armor_key in hide.reinforce_armor)
+			var/list/armor_gain = hide.reinforce_armor[armor_key]
+			armor[armor_key] = min(armor[armor_key] + armor_gain["step"], armor_gain["cap"])
+		to_chat(user, "<span class='info'>You strengthen [src], improving its [hide.reinforce_message].</span>")
+		qdel(hide)
+	else
+		to_chat(user, "<span class='info'>You can't improve [src] any further.</span>")
+
+	apply_hide_reinforcement(hide_suffix)
+	if(user.is_wearing_item(src))
+		user.regenerate_icons()
+	return TRUE
+
+//The _color a plated item uses. Base clothing follows the mining sprite family;
+//rigs override this with their own variant so a plated rig keeps its key.
+/obj/item/clothing/proc/get_hide_reinforcement_color(var/hide_suffix)
+	return "[HIDE_REINFORCEMENT_COLOR_PREFIX][hide_suffix][hidecount]"
+
+//The icon_state a hide sprite is looked for under. Base clothing names it after
+//the item's initial item_state; rigs override this for their _color sprites.
+/obj/item/clothing/proc/get_hide_reinforcement_state(var/hide_suffix, var/new_color)
+	return "[initial(item_state)]_[hide_suffix][hidecount]"
+
+/obj/item/clothing/proc/apply_hide_reinforcement(var/hide_suffix)
+	var/new_color = get_hide_reinforcement_color(hide_suffix)
+	if(!has_icon(icon, get_hide_reinforcement_state(hide_suffix, new_color)))
+		return
+	name = "reinforced [initial(name)]"
+	item_state = "[initial(item_state)]_[hide_suffix][hidecount]"
+	icon_state = "[initial(icon_state)]_[hide_suffix][hidecount]"
+	_color = new_color
 
 /obj/item/clothing/attack_hand(mob/user)
 	if(accessories.len && src.loc == user)

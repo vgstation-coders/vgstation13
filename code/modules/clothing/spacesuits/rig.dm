@@ -4,6 +4,7 @@
 #define HARDSUIT_GLOVES "h_gloves"
 #define HARDSUIT_BOOTS "h_boots"
 #define RIG_LIGHT_POWER_USAGE 1
+#define RIG_ICON_STATE_PREFIX "rig-"
 
 var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_BOOTS)
 
@@ -100,6 +101,14 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	icon_state = "rig[on]-[_color]" //No need for complicated if trees
 	..()
 
+//Monster hide plating names the rig sprite after the rig's own _color instead
+//of the flat item_state suffix used by normal clothing.
+/obj/item/clothing/head/helmet/space/rig/get_hide_reinforcement_color(var/hide_suffix)
+	return "[initial(_color)]_[hide_suffix][hidecount]"
+
+/obj/item/clothing/head/helmet/space/rig/get_hide_reinforcement_state(var/hide_suffix, var/new_color)
+	return "rig[on]-[new_color]"
+
 /obj/item/clothing/head/helmet/space/rig/unequipped(mob/living/carbon/human/user, var/from_slot = null)
 	..()
 	if(from_slot == slot_head && istype(user))
@@ -185,6 +194,20 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 			modules += new_module
 			new_module.rig = src
 	processing_objects |= src
+
+//Monster hide plating names the rig sprite after the rig's own variant instead
+//of the flat item_state suffix used by normal clothing.
+/obj/item/clothing/suit/space/rig/proc/get_hide_reinforcement_variant()
+	var/base_state = initial(icon_state)
+	if(copytext(base_state, 1, length(RIG_ICON_STATE_PREFIX) + 1) == RIG_ICON_STATE_PREFIX)
+		return copytext(base_state, length(RIG_ICON_STATE_PREFIX) + 1)
+	return base_state
+
+/obj/item/clothing/suit/space/rig/get_hide_reinforcement_color(var/hide_suffix)
+	return "[get_hide_reinforcement_variant()]_[hide_suffix][hidecount]"
+
+/obj/item/clothing/suit/space/rig/get_hide_reinforcement_state(var/hide_suffix, var/new_color)
+	return "rig-[new_color]"
 
 /obj/item/clothing/suit/space/rig/emp_act(severity)
 	for(var/obj/item/rig_module/M in modules)
