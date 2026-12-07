@@ -30,6 +30,10 @@
 			qdel(src)
 		if("start")
 			newplayer_start += loc
+			// If this landmark comes from a map element, lobby players who logged in before it loaded were put at (1,1,1). Bring them here.
+			for(var/mob/new_player/NP in player_list)
+				if(!(NP.loc in newplayer_start))
+					NP.loc = loc
 			qdel(src)
 
 		if("wizard")
@@ -90,9 +94,6 @@
 
 		if("grinchstart")
 			grinchstart += loc
-
-		if("hobostart")
-			hobostart += loc
 
 		if("voxstart")
 			voxstart += loc
@@ -156,6 +157,14 @@
 
 /obj/effect/landmark/hobostart
 	name = "hobostart"
+	var/preset = /datum/hobo_preset
+
+/obj/effect/landmark/hobostart/New()
+	. = ..()
+	hobostart[loc] = preset
+
+/obj/effect/landmark/hobostart/grey
+	preset = /datum/hobo_preset/grey
 
 var/list/map_landmarks = list()
 

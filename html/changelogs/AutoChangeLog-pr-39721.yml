@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Harmless spell shortcuts no longer print the pacification message near chill
+    bugs.
