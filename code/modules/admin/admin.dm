@@ -993,7 +993,7 @@ var/global/floorIsLava = 0
 			"}
 		var/datum/shuttle_dock_request/active = selected_shuttle.active_dock
 		if(active)
-			dat += "<b>[active.state == SDR_STATE_DOCKED ? "Docked to" : "Approaching"]:</b> [active.target.name]<br>"
+			dat += "<b>[active.state == SDR_STATE_DOCKED ? "Docked to" : (active.target_left ? "Flying to the empty dock of" : "Approaching")]:</b> [active.target.name]<br>"
 		for(var/datum/shuttle_dock_request/visit in selected_shuttle.visiting_requests)
 			dat += "<b>[visit.state == SDR_STATE_DOCKED ? "Docked here" : "Inbound"]:</b> [visit.initiator.name]<br>"
 		dat += {"<hr>

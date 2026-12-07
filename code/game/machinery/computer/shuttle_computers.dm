@@ -513,7 +513,12 @@ var/list/shuttle_control_themes = list(
 		return L
 	var/datum/shuttle_dock_request/R = shuttle.active_dock
 	if(R)
-		L += (R.state == SDR_STATE_DOCKED) ? "Docked to [R.target.name] at [R.dock_location()]" : "Approaching [R.target.name]"
+		if(R.state == SDR_STATE_DOCKED)
+			L += "Docked to [R.target.name] at [R.dock_location()]"
+		else if(R.target_left)
+			L += "Flying to the docking position [R.target.name] left"
+		else
+			L += "Approaching [R.target.name]"
 	for(var/datum/shuttle_dock_request/V in shuttle.visiting_requests)
 		L += (V.state == SDR_STATE_DOCKED) ? "[V.initiator.name] docked at [V.dock_location()]" : "[V.initiator.name] approaching [V.dock_location()]"
 	return L

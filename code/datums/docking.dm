@@ -9,7 +9,9 @@ A /datum/shuttle_dock_request goes through these states:
 		rejects, the initiator cancels, or the request expires after SDR_REQUEST_TIMEOUT.
 	INBOUND: accept() checked everything again, placed a temporary destination port where the initiator's
 		docking port will land, reserved both dynamic ports and the turfs the initiator's hull will cover,
-		and sent the initiator on its way.
+		and sent the initiator on its way. If the target leaves while the initiator is in transit and has nowhere
+		to turn back to, the request lets the target go but stays INBOUND, keeping the footprint reserved, until the
+		initiator lands at the empty spot. Then it ends.
 	DOCKED: the initiator arrived.
 	ENDED: one of the shuttles left, or the approach was called off. The temporary port is deleted once the
 		initiator is no longer on it or flying to it.
@@ -34,6 +36,7 @@ where it is. A target that departs calls off any approach still under way.
 	var/list/footprint // Turfs the initiator's hull will cover. Reserved while INBOUND, so nobody else plans to dock there.
 	var/state = SDR_STATE_PENDING
 	var/expires_at = 0
+	var/target_left = FALSE // INBOUND only: the target left while the initiator was in transit with nowhere to turn back to, so it's only flying to the empty spot
 
 // The temporary destination port of an accepted request
 /obj/docking_port/destination/dock_request
@@ -149,6 +152,9 @@ where it is. A target that departs calls off any approach still under way.
 /datum/shuttle_dock_request/proc/arrived()
 	if(state != SDR_STATE_INBOUND)
 		return
+	if(target_left)
+		end("Arrived at the docking position. [target.name] has left, so there's nothing to dock with.")
+		return
 	state = SDR_STATE_DOCKED
 	footprint = null // Its hull is there now, and areas taken by shuttles are already off limits
 	initiator.docking_announce("Docking complete. Docked to [target.name] at [dock_location()].")
@@ -177,7 +183,8 @@ where it is. A target that departs calls off any approach still under way.
 		target.docking_announce(target_message)
 
 // The target is leaving while the initiator is still on its way. A flight still counting down is called off,
-// and one already in transit turns back to where it came from. If that's taken, it carries on to the empty spot.
+// and one already in transit turns back to where it came from. If that's taken, it carries on to the empty spot,
+// which stays reserved until it lands there (see arrived()).
 /datum/shuttle_dock_request/proc/abort_approach(reason)
 	if(state != SDR_STATE_INBOUND)
 		return
@@ -188,6 +195,15 @@ where it is. A target that departs calls off any approach still under way.
 			if(S.previous_port && !S.previous_port.docked_with)
 				S.destination_port = S.previous_port
 				outcome = " Returning to [S.previous_port.areaname]."
+			else
+				// Let the target go, but keep our port and the footprint until we land
+				target_left = TRUE
+				if(pb?.reserved_by == src)
+					pb.reserved_by = null
+				target.visiting_requests -= src
+				S.docking_announce("Docking aborted: [reason] There's nowhere to turn back to, so we're carrying on to the docking position.")
+				target.docking_announce("[S.name]'s approach has been called off.")
+				return
 		else
 			S.cancel_flight()
 			outcome = " Flight cancelled."
