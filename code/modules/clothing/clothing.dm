@@ -520,55 +520,17 @@
 			return CAN_EQUIP
 
 	if(species_restricted && istype(M,/mob/living/carbon/human) && (slot != slot_l_store && slot != slot_r_store))
-
-		var/wearable = null
-		var/exclusive = null
 		var/mob/living/carbon/human/H = M
-
-		if("exclude" in species_restricted)
-			exclusive = 1
-
-		var/datum/species/base_species = H.species
-		if(!base_species)
+		if(!H.species)
 			return
 
-		var/base_species_can_wear = 1 //If the body's main species can wear this
-
-		if(exclusive)
-			if(!species_restricted.Find(base_species.name))
-				wearable = 1
-			else
-				base_species_can_wear = 0
-		else
-			if(species_restricted.Find(base_species.name))
-				wearable = 1
-			else
-				base_species_can_wear = 0
-
-		//Check ALL organs covered by the slot. If any of the organ's species can't wear this, return 0
-
-		for(var/datum/organ/external/OE in get_organs_by_slot(slot, H)) //Go through all organs covered by the item
-			if(!OE.species) //Species same as of the body
-				if(!base_species_can_wear) //And the body's species can't wear
-					wearable = 0
-					break
-				continue
-
-			if(exclusive)
-				if(!species_restricted.Find(OE.species.name))
-					wearable = 1
-				else
-					to_chat(M, "<span class='warning'>Your misshapen [OE.display_name] prevents you from wearing \the [src].</span>")
-					return CANNOT_EQUIP
-			else
-				if(species_restricted.Find(OE.species.name))
-					wearable = 1
-				else
-					to_chat(M, "<span class='warning'>Your misshapen [OE.display_name] prevents you from wearing \the [src].</span>")
-					return CANNOT_EQUIP
-
-		if(!wearable) //But we are a species that CAN'T wear it (sidenote: slots 15 and 16 are pockets)
+		var/conflict = species_restriction_conflict(H, slot)
+		if(conflict == TRUE) //The body's own species cannot wear it
 			to_chat(M, "<span class='warning'>Your species cannot wear [src].</span>")//Let us know
+			return CANNOT_EQUIP
+		if(conflict) //A grafted organ's species cannot wear it
+			var/datum/organ/external/OE = conflict
+			to_chat(M, "<span class='warning'>Your misshapen [OE.display_name] prevents you from wearing \the [src].</span>")
 			return CANNOT_EQUIP
 
 	//return ..()
@@ -579,6 +541,8 @@
 /obj/item/clothing/fits_species(var/mob/living/carbon/human/H, var/slot)
 	if(!istype(H) || !H.species)
 		return TRUE
+	if(!..())
+		return FALSE
 
 	var/fits_every_size = (clothing_flags & ONESIZEFITSALL)
 
@@ -597,20 +561,19 @@
 
 	return !species_restriction_blocks(H, slot)
 
-//TRUE when any body part the slot wraps belongs to a species with a bulky build,
-//so only a one-size item can cover it.
-/obj/item/clothing/proc/slot_covers_bulky_organ(var/mob/living/carbon/human/H, var/slot)
-	for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
-		var/datum/species/covered_species = OE.species || H.species
-		if(covered_species && (covered_species.anatomy_flags & IS_BULKY))
-			return TRUE
-	return FALSE
-
-//The species_restricted block of mob_can_equip(), without the messages. TRUE when
-//the whitelist/blacklist keeps the item off the mob's body or off a grafted limb.
+//TRUE when the species whitelist/blacklist keeps this item off the mob. Boolean
+//form of species_restriction_conflict() for callers that only need a yes/no.
 /obj/item/clothing/proc/species_restriction_blocks(var/mob/living/carbon/human/H, var/slot)
-	if(!species_restricted || slot == slot_l_store || slot == slot_r_store)
-		return FALSE
+	return species_restriction_conflict(H, slot) != null
+
+//The species_restricted block of mob_can_equip(), without the messages. Returns
+//null when the species list fits, TRUE when the body's own species cannot wear
+//it, or the grafted organ whose species cannot wear it.
+/obj/item/clothing/proc/species_restriction_conflict(var/mob/living/carbon/human/H, var/slot)
+	if(!species_restricted || (slot == slot_l_store || slot == slot_r_store))
+		return null
+	if(!H || !H.species)
+		return null
 
 	var/exclusive = ("exclude" in species_restricted)
 	var/base_species_can_wear = TRUE
@@ -627,6 +590,8 @@
 		else
 			base_species_can_wear = FALSE
 
+	//Check ALL organs covered by the slot. If any of the organ's species can't
+	//wear this, that organ is the reason.
 	for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
 		if(!OE.species) //Organ has the body's species
 			if(!base_species_can_wear)
@@ -635,10 +600,10 @@
 
 		var/organ_species_allowed = exclusive ? !species_restricted.Find(OE.species.name) : species_restricted.Find(OE.species.name)
 		if(!organ_species_allowed)
-			return TRUE
+			return OE
 		wearable = TRUE
 
-	return !wearable
+	return wearable ? null : TRUE
 
 /obj/item/clothing/proc/role_check(mob/user)
 	if(!user || !user.mind || !user.mind.antag_roles.len)

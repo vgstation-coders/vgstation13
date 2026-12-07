@@ -171,3 +171,69 @@
 
 	qdel(mask)
 	qdel(H)
+
+/// Mouth items need a mouth. Mushroom is the species without one.
+/datum/unit_test/set_species/mouth_item_drops_on_mouthless_species/start()
+	var/turf/some_place = locate(100, 93, 1)
+	var/mob/living/carbon/human/H = new(some_place)
+	var/obj/item/clothing/mask/cigarette/cig = new(some_place)
+
+	assert_eq(cig.goes_in_mouth, TRUE)
+	assert_eq(H.hasmouth(), TRUE)
+	H.equip_to_slot(cig, slot_wear_mask)
+	assert_eq(H.wear_mask, cig)
+
+	H.set_species("Mushroom")
+	assert_eq(H.hasmouth(), FALSE)
+	assert_eq(H.wear_mask, null)
+
+	qdel(cig)
+	qdel(H)
+
+/// mob_can_equip() builds on the same species rules as fits_species(), so the two
+/// must never disagree. This is the drift guard for the shared helpers.
+/datum/unit_test/set_species/mob_can_equip_matches_fits_species/start()
+	var/turf/some_place = locate(100, 93, 1)
+	var/mob/living/carbon/human/human = new(some_place)
+	var/mob/living/carbon/human/vox = new(some_place, "Vox")
+	var/mob/living/carbon/human/mouthless = new(some_place, "Mushroom")
+	var/mob/living/carbon/human/fat = new(some_place)
+	fat.mutations |= M_FAT
+
+	var/obj/item/clothing/under/color/grey/uniform = new(some_place)
+	uniform.clothing_flags &= ~ONESIZEFITSALL
+	var/obj/item/clothing/mask/breath/vox/vox_mask = new(some_place)
+	var/obj/item/clothing/mask/cigarette/cig = new(some_place)
+	var/obj/item/clothing/mask/gas/mask = new(some_place)
+
+	// Plain, restricted and mouthless species.
+	assert_eq(uniform.fits_species(human, slot_w_uniform), TRUE)
+	assert_eq(uniform.mob_can_equip(human, slot_w_uniform), CAN_EQUIP)
+	assert_eq(vox_mask.fits_species(human, slot_wear_mask), FALSE)
+	assert_eq(vox_mask.mob_can_equip(human, slot_wear_mask), CANNOT_EQUIP)
+	assert_eq(vox_mask.fits_species(vox, slot_wear_mask), TRUE)
+	assert_eq(vox_mask.mob_can_equip(vox, slot_wear_mask), CAN_EQUIP)
+	assert_eq(cig.fits_species(mouthless, slot_wear_mask), FALSE)
+	assert_eq(cig.mob_can_equip(mouthless, slot_wear_mask), CANNOT_EQUIP)
+
+	// Fatness.
+	assert_eq(uniform.fits_species(fat, slot_w_uniform), FALSE)
+	assert_eq(uniform.mob_can_equip(fat, slot_w_uniform), CANNOT_EQUIP)
+
+	// A bulky grafted limb is bulky for both checks too.
+	var/datum/organ/external/head/head = human.get_organ(LIMB_HEAD)
+	head.species = all_species["Golem"]
+	assert_eq(mask.fits_species(human, slot_wear_mask), FALSE)
+	assert_eq(mask.mob_can_equip(human, slot_wear_mask), CANNOT_EQUIP)
+	head.species = null
+	assert_eq(mask.fits_species(human, slot_wear_mask), TRUE)
+	assert_eq(mask.mob_can_equip(human, slot_wear_mask), CAN_EQUIP)
+
+	qdel(uniform)
+	qdel(vox_mask)
+	qdel(cig)
+	qdel(mask)
+	qdel(human)
+	qdel(vox)
+	qdel(mouthless)
+	qdel(fat)

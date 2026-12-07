@@ -596,7 +596,23 @@ var/global/objects_thrown_when_explode = FALSE
 //wielding, cant_drop or per-item override rules, because it also runs on items
 //that are already worn. Subtypes that know about species override it.
 /obj/item/proc/fits_species(var/mob/living/carbon/human/H, var/slot)
+	if(!mouth_fits_species(H, slot))
+		return FALSE
 	return TRUE
+
+//TRUE when an in-mouth item fits the mob. Its own helper because it also applies
+//to items that are not clothing.
+/obj/item/proc/mouth_fits_species(var/mob/living/carbon/human/H, var/slot)
+	return !(slot == slot_wear_mask && goes_in_mouth && H && H.species && !H.hasmouth())
+
+//TRUE when any body part the slot wraps belongs to a species with a bulky build,
+//so only a one-size item can cover it.
+/obj/item/proc/slot_covers_bulky_organ(var/mob/living/carbon/human/H, var/slot)
+	for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
+		var/datum/species/covered_species = OE.species || H.species
+		if(covered_species && (covered_species.anatomy_flags & IS_BULKY))
+			return TRUE
+	return FALSE
 
 //the mob M is attempting to equip this item into the slot passed through as 'slot'. Return 1 if it can do this and 0 if it can't.
 //If you are making custom procs but would like to retain partial or complete functionality of this one, include a 'return ..()' to where you want this to happen.
@@ -632,36 +648,22 @@ var/global/objects_thrown_when_explode = FALSE
 						to_chat(H, "<span class='warning'>You're too fat to wear the [name].</span>")
 					return CANNOT_EQUIP
 
-			for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
-				if(!OE.species) //Organ has same species as body
-					if(H.species.anatomy_flags & IS_BULKY && !(clothing_flags & ONESIZEFITSALL)) //Use the body's base species
-						if(!disable_warning)
-							to_chat(H, "<span class='warning'>You can't get \the [src] to fit over your bulky exterior!</span>")
-						return CANNOT_EQUIP
-				else //Organ's species is different from body
-					if(OE.species.anatomy_flags & IS_BULKY && !(clothing_flags & ONESIZEFITSALL))
-						if(!disable_warning)
-							to_chat(H, "<span class='warning'>You can't get \the [src] to fit over your bulky exterior!</span>")
-						return CANNOT_EQUIP
+			if(!(clothing_flags & ONESIZEFITSALL) && slot_covers_bulky_organ(H, slot))
+				if(!disable_warning)
+					to_chat(H, "<span class='warning'>You can't get \the [src] to fit over your bulky exterior!</span>")
+				return CANNOT_EQUIP
 
 		switch(slot)
 			if(slot_wear_mask)
 				if( !(slot_flags & SLOT_MASK) )
 					return CANNOT_EQUIP
 
-				for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
-					if(!OE.species) //Organ has same species as body
-						if(H.species.anatomy_flags & IS_BULKY && !(clothing_flags & ONESIZEFITSALL)) //Use the body's base species
-							if(!disable_warning)
-								to_chat(H, "<span class='warning'>You can't get \the [src] to fasten around your thick head!</span>")
-							return CANNOT_EQUIP
-					else //Organ's species is different from body
-						if(OE.species.anatomy_flags & IS_BULKY && !(clothing_flags & ONESIZEFITSALL))
-							if(!disable_warning)
-								to_chat(H, "<span class='warning'>You can't get \the [src] to fasten around your thick head!</span>")
-							return CANNOT_EQUIP
+				if(!(clothing_flags & ONESIZEFITSALL) && slot_covers_bulky_organ(H, slot))
+					if(!disable_warning)
+						to_chat(H, "<span class='warning'>You can't get \the [src] to fasten around your thick head!</span>")
+					return CANNOT_EQUIP
 
-				if(goes_in_mouth && !H.hasmouth()) //Item is equipped to the mouth but the species has no mouth.
+				if(!mouth_fits_species(H, slot)) //Item is equipped to the mouth but the species has no mouth.
 					to_chat(H, "<span class='warning'>You have no mouth.</span>")
 					return CANNOT_EQUIP
 
@@ -693,17 +695,10 @@ var/global/objects_thrown_when_explode = FALSE
 				if( !(slot_flags & SLOT_OCLOTHING) )
 					return CANNOT_EQUIP
 
-				for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
-					if(!OE.species) //Organ has same species as body
-						if(H.species.anatomy_flags & IS_BULKY && !(clothing_flags & ONESIZEFITSALL)) //Use the body's base species
-							if(!disable_warning)
-								to_chat(H, "<span class='warning'>You can't get \the [src] to fasten around your bulky exterior!</span>")
-							return CANNOT_EQUIP
-					else //Organ's species is different from body
-						if(OE.species.anatomy_flags & IS_BULKY && !(clothing_flags & ONESIZEFITSALL))
-							if(!disable_warning)
-								to_chat(H, "<span class='warning'>You can't get \the [src] to fasten around your bulky exterior!</span>")
-							return CANNOT_EQUIP
+				if(!(clothing_flags & ONESIZEFITSALL) && slot_covers_bulky_organ(H, slot))
+					if(!disable_warning)
+						to_chat(H, "<span class='warning'>You can't get \the [src] to fasten around your bulky exterior!</span>")
+					return CANNOT_EQUIP
 
 				if(H.wear_suit)
 					if(automatic)
@@ -717,13 +712,10 @@ var/global/objects_thrown_when_explode = FALSE
 			if(slot_gloves)
 				if(!(slot_flags & SLOT_GLOVES))
 					return CANNOT_EQUIP
-				for(var/datum/organ/external/hand_datum in get_organs_by_slot(slot, H))
-					var/obj/item/organ/external/hand_obj = new hand_datum.generic_type()
-					var/failed_gloves_equip = FALSE
-					var/datum/species/checked_species = hand_datum.species || H.species
-					if(!(clothing_flags & ONESIZEFITSALL))
-						if(checked_species.anatomy_flags & IS_BULKY)
-							failed_gloves_equip = TRUE
+				if(!(clothing_flags & ONESIZEFITSALL))
+					var/failed_gloves_equip = slot_covers_bulky_organ(H, slot)
+					for(var/datum/organ/external/hand_datum in get_organs_by_slot(slot, H))
+						var/obj/item/organ/external/hand_obj = new hand_datum.generic_type()
 						if(hand_obj.forbid_gloves)
 							failed_gloves_equip = TRUE
 					if(failed_gloves_equip)
@@ -743,17 +735,10 @@ var/global/objects_thrown_when_explode = FALSE
 				if( !(slot_flags & SLOT_FEET) )
 					return CANNOT_EQUIP
 
-				for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
-					if(!OE.species) //Organ has same species as body
-						if(H.species.anatomy_flags & IS_BULKY && !(clothing_flags & ONESIZEFITSALL)) //Use the body's base species
-							if(!disable_warning)
-								to_chat(H, "<span class='warning'>You can't get \the [src] to fasten around your bulky feet!</span>")
-							return CANNOT_EQUIP
-					else //Organ's species is different from body
-						if(OE.species.anatomy_flags & IS_BULKY && !(clothing_flags & ONESIZEFITSALL))
-							if(!disable_warning)
-								to_chat(H, "<span class='warning'>You can't get \the [src] to fasten around your bulky feet!</span>")
-							return CANNOT_EQUIP
+				if(!(clothing_flags & ONESIZEFITSALL) && slot_covers_bulky_organ(H, slot))
+					if(!disable_warning)
+						to_chat(H, "<span class='warning'>You can't get \the [src] to fasten around your bulky feet!</span>")
+					return CANNOT_EQUIP
 
 				if(H.shoes)
 					if(automatic)
