@@ -37,6 +37,7 @@
 		if(!park_and_dock_everything(ship, parking))
 			break
 		var/list/before = snapshot_shuttles()
+		var/list/docked = docked_shuttles(ship)
 		var/list/passengers = board_passengers(ship)
 
 		// Depart as pre_flight() and complete_flight() do, then clean up the transit level the way
@@ -47,6 +48,7 @@
 		ship.cleaup_transit_level(transit_vz)
 
 		check_shuttles(before, "the [ship.name] flew to [D.areaname]")
+		check_docked(docked, "the [ship.name] flew to [D.areaname]")
 		for(var/mob/living/carbon/human/H in passengers)
 			var/datum/shuttle/S = passengers[H]
 			if(QDELETED(H) || H.isDead() || !S.has_area(get_area(H)))
@@ -75,6 +77,24 @@
 				fail("Couldn't dock [S.name] to the [ship.name] at [D.areaname] to set up the test")
 			break
 	return TRUE
+
+// Every shuttle docked to the ship, associated with the dock it's at.
+/datum/unit_test/shuttle_departure/proc/docked_shuttles(datum/shuttle/ship)
+	var/list/docked = list()
+	for(var/datum/shuttle/S in shuttles)
+		if(S != ship && S.current_port && ship.has_area(get_area(S.current_port)))
+			docked[S] = S.current_port
+	return docked
+
+// Each shuttle that was docked to the ship must have come along to its dock, or be properly docked elsewhere
+// (e.g. sent home before the ship left). Keeping its contents isn't enough: a shuttle that failed to follow
+// keeps them too, stranded where the ship left it.
+/datum/unit_test/shuttle_departure/proc/check_docked(list/docked, reason)
+	for(var/datum/shuttle/S in docked)
+		var/obj/docking_port/destination/dock = docked[S]
+		var/obj/docking_port/destination/P = S.current_port
+		if(!P || P.docked_with != S.linked_port || get_turf(S.linked_port) != P.get_docking_turf())
+			fail("[S.name] was left behind instead of staying docked at [dock.areaname] when [reason]")
 
 // Puts a human in every shuttle docked to the ship. Returns them, associated with their shuttle.
 /datum/unit_test/shuttle_departure/proc/board_passengers(datum/shuttle/ship)
