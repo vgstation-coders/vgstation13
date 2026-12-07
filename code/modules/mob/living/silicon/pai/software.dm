@@ -267,14 +267,23 @@
 				hacktarget = null
 		if(SOFT_CS)
 			if(href_list["chem"])
+				var/mob/M = get_valid_pai_carrier(TRUE)
 				if(!can_synth_chem(href_list["chem"]))
 					to_chat(src, "<span class='warning'>That chemical is not in the synthesizer's database.</span>")
-				else if(!get_holder_of_type(loc, /mob))
-					to_chat(src, "<span class='warning'>You must have a carrier to inject with chemicals!</span>")
+				else if(!M)
+					to_chat(src, "<span class='warning'>You need a carbon carrier to inject with chemicals!</span>")
 				else if(!charge && chargeloop(SOFT_CS))
-					var/mob/M = get_holder_of_type(loc, /mob)
+					// The carrier can drop the card or be deleted during the charge.
+					// Resolve it again after the wait so we inject whoever holds it now.
+					// The pAI itself can also be deleted with its card, in which case
+					// there is nobody to inject and no carrier to notify.
+					if(gcDestroyed || !loc)
+						return
+					M = get_valid_pai_carrier(TRUE)
+					if(!M)
+						to_chat(src, "<span class='warning'>You no longer have a carrier to inject with chemicals!</span>")
 					// The charge loop sleeps, so the menu may have changed since the link was checked.
-					if(M && can_synth_chem(href_list["chem"]))
+					else if(can_synth_chem(href_list["chem"]))
 						M.reagents.add_reagent(href_list["chem"], 15)
 						playsound(loc, 'sound/effects/bubbles.ogg', 50, 1)
 				else
@@ -290,7 +299,7 @@
 
 				if (found)
 					var/obj/item/weapon/reagent_containers/food/F = new foodType(get_turf(src))
-					var/mob/M = get_holder_of_type(loc, /mob)
+					var/mob/M = get_valid_pai_carrier()
 					if(M)
 						M.put_in_hands(F)
 					playsound(loc, 'sound/machines/foodsynth.ogg', 50, 1)
@@ -326,9 +335,11 @@
 				else
 					holo_target = initial(holo_target)
 			if(href_list["show_user"])
-				var/mob/M = get_holder_of_type(loc, /mob)
-				if(M) //Sanity
+				var/mob/M = get_valid_pai_carrier()
+				if(M)
 					holomap_device.toggleHolomap(M)
+				else
+					to_chat(src, "<span class='warning'>You have no carrier to show the holomap to.</span>")
 			if(href_list["show_map"])
 				holomap_device.toggleHolomap(src)
 		if(SOFT_VE)

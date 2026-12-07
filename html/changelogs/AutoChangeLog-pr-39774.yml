@@ -1,0 +1,9 @@
+author: jknpj
+delete-after: true
+changes:
+- tweak: Only carbon carriers receive chemicals, food or the holomap from a pAI.
+- bugfix: Removing a pAI from a medbot, mulebot or hologram projector puts the card
+    in your hand.
+- bugfix: Deleting a slotted pAI card clears the bot overlay and the projector hologram,
+    and removing a pAI no longer breaks a pulse demon's control of the bot.
+- bugfix: pAIs in a cleanbot no longer runtime when scrubbing a floor with no decals.

@@ -24,6 +24,9 @@
 
 /obj/item/device/paicard/Destroy()
 	paicard_list.Remove(src)
+	var/atom/movable/host = loc
+	if(istype(host) && host.integratedpai == src)
+		host.on_pai_card_destroyed(src)
 	//Will stop people throwing friend pAIs into the singularity so they can respawn
 	if(!isnull(pai))
 		pai.death(0)
