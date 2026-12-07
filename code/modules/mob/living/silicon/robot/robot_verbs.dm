@@ -136,6 +136,9 @@
 			sensor_type = "Disable"
 	else
 		sensor_type = input("Please select sensor type.", "Sensor Integration", null) as null|anything in module.sensor_augs
+		//The picker can sit open through a stun or a module reset.
+		if(incapacitated() || !istype(module) || !(sensor_type in module.sensor_augs))
+			return
 	if(sensor_type)
 		unequip_sight()
 		switch(sensor_type)
