@@ -60,10 +60,13 @@ var/list/restrict_with_subtypes = list(
 
 /obj/item/weapon/gun/projectile/roulette_revolver/examine(mob/user)
 	..()
-	if(!shots_left)
+	var/shots = shots_left
+	if(in_chamber && !infinite)
+		shots++ //process_chambered() already took the chambered shot out of shots_left.
+	if(shots < 1)
 		to_chat(user, "<span class='info'>\The [src] is empty.</span>")
 	else
-		to_chat(user, "<span class='info'>\The [src] has [shots_left] shots left.</span>")
+		to_chat(user, "<span class='info'>\The [src] has [shots] shots left.</span>")
 
 /obj/item/weapon/gun/projectile/roulette_revolver/proc/choose_projectile()
 	if(bullet_type_override)
@@ -85,22 +88,28 @@ var/list/restrict_with_subtypes = list(
 		return
 
 /obj/item/weapon/gun/projectile/roulette_revolver/process_chambered()
-	if(!infinite && !shots_left)
-		return FALSE
 	if(!in_chamber)
+		if(!infinite && shots_left < 1)
+			return FALSE
 		choose_projectile()
-	if(!in_chamber)
-		return FALSE
+		if(!in_chamber)
+			return FALSE
+		if(!infinite)
+			shots_left-- //The shot is spent here, so it counts however the chamber gets used up: fired, point blank or in the mouth.
 	recoil = istype(in_chamber, /obj/item/projectile/bullet) ? TRUE : FALSE
 	chambered_projectile_name = in_chamber.name
 	return TRUE
+
+//Without this, gun/attack() pistol-whips an adjacent mob instead of shooting it: there are no casings for the parent to find.
+/obj/item/weapon/gun/projectile/roulette_revolver/can_discharge()
+	if(in_chamber || infinite || shots_left > 0)
+		return TRUE
+	return FALSE
 
 /obj/item/weapon/gun/projectile/roulette_revolver/Fire(atom/target, mob/living/user, params, reflex = 0, struggle = 0, var/use_shooter_turf = FALSE)
 	. = ..()
 	if(.)
 		user.visible_message("<span class='danger'>[user] fires \a [chambered_projectile_name] from \his [src.name]!</span>","<span class='danger'>You fire \a [chambered_projectile_name] from your [src.name]!</span>")
-		if(!infinite)
-			shots_left--
 	return .
 
 /obj/item/weapon/gun/projectile/roulette_revolver/infinite
