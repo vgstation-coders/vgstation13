@@ -1,0 +1,4 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: MoMMIs no longer drop their hats when going into low power mode.
