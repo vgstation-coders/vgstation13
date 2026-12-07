@@ -96,7 +96,6 @@
 /obj/item/rig_module/health_readout
 	name = "articulated spine"
 	desc = "Lets passer-bys read your health from a distance."
-	radial_icon_state = "health"
 	toggleable = FALSE
 
 /obj/item/rig_module/health_readout/examine_addition(mob/user)
