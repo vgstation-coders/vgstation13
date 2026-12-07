@@ -126,9 +126,15 @@
 
 /mob/living/silicon/pai/Topic(href, href_list)
 	. = ..()
+	if(usr != src)	// The parent only returns for itself, so other mobs must not drive this menu either.
+		return
 	if(href_list["priv_msg"])	// Admin-PMs were triggering the interface popup. Hopefully this will stop it.
 		return
 	var/soft = href_list["software"]
+	// Purchasable software only works once it has been downloaded, whatever the link says.
+	if(available_software.Find(soft) && !software.Find(soft))
+		to_chat(src, "<span class='warning'>That software is not installed.</span>")
+		return
 	var/sub = href_list["sub"]
 	if(soft)
 		screen = soft
@@ -139,7 +145,9 @@
 		if(SOFT_BY)
 			if(subscreen == 1)
 				var/target = href_list["buy"]
-				if(available_software.Find(target))
+				if(software.Find(target))
+					temp = "Trunk <TT> \"[target]\"</TT> is already installed."
+				else if(available_software.Find(target))
 					var/cost = available_software[target]
 					if(ram >= cost)
 						ram -= cost
@@ -209,8 +217,10 @@
 						if(silence_time)
 							return alert("Communications circuits remain unitialized.")
 
-						var/target = locate(href_list["target"])
-						app.create_message(src, target)
+						var/obj/item/device/pda/target = locate(href_list["target"])
+						// Only the PDAs the messenger menu lists.
+						if(target in get_viewable_pdas())
+							app.create_message(src, target)
 
 		// Accessing medical records
 		if(SOFT_MS)
@@ -257,11 +267,23 @@
 				hacktarget = null
 		if(SOFT_CS)
 			if(href_list["chem"])
-				if(!get_holder_of_type(loc, /mob))
-					to_chat(src, "<span class='warning'>You must have a carrier to inject with chemicals!</span>")
+				var/mob/M = get_valid_pai_carrier(TRUE)
+				if(!can_synth_chem(href_list["chem"]))
+					to_chat(src, "<span class='warning'>That chemical is not in the synthesizer's database.</span>")
+				else if(!M)
+					to_chat(src, "<span class='warning'>You need a carbon carrier to inject with chemicals!</span>")
 				else if(!charge && chargeloop(SOFT_CS))
-					var/mob/M = get_holder_of_type(loc, /mob)
-					if(M) //Sanity
+					// The carrier can drop the card or be deleted during the charge.
+					// Resolve it again after the wait so we inject whoever holds it now.
+					// The pAI itself can also be deleted with its card, in which case
+					// there is nobody to inject and no carrier to notify.
+					if(gcDestroyed || !loc)
+						return
+					M = get_valid_pai_carrier(TRUE)
+					if(!M)
+						to_chat(src, "<span class='warning'>You no longer have a carrier to inject with chemicals!</span>")
+					// The charge loop sleeps, so the menu may have changed since the link was checked.
+					else if(can_synth_chem(href_list["chem"]))
 						M.reagents.add_reagent(href_list["chem"], 15)
 						playsound(loc, 'sound/effects/bubbles.ogg', 50, 1)
 				else
@@ -277,7 +299,7 @@
 
 				if (found)
 					var/obj/item/weapon/reagent_containers/food/F = new foodType(get_turf(src))
-					var/mob/M = get_holder_of_type(loc, /mob)
+					var/mob/M = get_valid_pai_carrier()
 					if(M)
 						M.put_in_hands(F)
 					playsound(loc, 'sound/machines/foodsynth.ogg', 50, 1)
@@ -305,15 +327,19 @@
 				ram += 10
 				to_chat(src, "Shared software dependencies with the pAI position tracker, RAM cost refunded.")
 		if(SOFT_HM)
+			if(!holomap_device)
+				holomap_device = new(src)
 			if(href_list["switch_target"])
 				if(holo_target == initial(holo_target))
 					holo_target = "show_user"
 				else
 					holo_target = initial(holo_target)
 			if(href_list["show_user"])
-				var/mob/M = get_holder_of_type(loc, /mob)
-				if(M) //Sanity
+				var/mob/M = get_valid_pai_carrier()
+				if(M)
 					holomap_device.toggleHolomap(M)
+				else
+					to_chat(src, "<span class='warning'>You have no carrier to show the holomap to.</span>")
 			if(href_list["show_map"])
 				holomap_device.toggleHolomap(src)
 		if(SOFT_VE)
@@ -333,7 +359,7 @@
 				uninstallprogress = -1
 			if(subscreen == 1)
 				var/target = href_list[SOFT_UN]
-				if(software.Find(target))
+				if(software.Find(target) && available_software[target]) // built-in software has no RAM cost and cannot be removed
 					var/cost = available_software[target]
 					uninstallprogress = 0 //when canceled or not uninstalling it sits at -1. needs to be 0 or more for the uninstall loop to proceed.
 					if(uninstall_loop(cost))//uninstall operation must finish before refunding RAM
@@ -604,16 +630,15 @@
 		dat += {"<h3>Medical Analysis Suite</h3><br>
 				 <h4>Host Bioscan</h4>"}
 		var/mob/living/M = loc
-		if(!istype(M, /mob/living))
-			while (!istype(M, /mob/living))
-				M = M.loc
-				if(istype(M, /turf))
-					temp = "Error: No biological host found. <br>"
-					dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=0'>Return to Records</a><br>"
-					subscreen = 0
-					return dat
-				dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=2'>Update Scan</a><br>"
-				dat += healthanalyze(M, src, TRUE)
+		while(!istype(M, /mob/living))
+			if(!M || istype(M, /turf))
+				temp = "Error: No biological host found. <br>"
+				dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=0'>Return to Records</a><br>"
+				subscreen = 0
+				return dat
+			M = M.loc
+		dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=2'>Update Scan</a><br>"
+		dat += healthanalyze(M, src, TRUE)
 		dat += "<br/><a href='byond://?src=\ref[src];software=[SOFT_MS];sub=0'>Return to Records</a><br>"
 	return dat
 
@@ -749,6 +774,17 @@ Target Machine: "}
 	else
 		dat += "Charging... [charge]u ready.<br><br>Deploying at 15u."
 	return dat
+
+// Whether the synthesizer menu above currently offers this reagent ID.
+/mob/living/silicon/pai/proc/can_synth_chem(var/chem_id)
+	for(var/chem in synthable_default_chems)
+		if(synthable_default_chems[chem] == chem_id)
+			return TRUE
+	if(SOFT_MS in software)
+		for(var/chem in synthable_medical_chems)
+			if(synthable_medical_chems[chem] == chem_id)
+				return TRUE
+	return FALSE
 
 /mob/living/silicon/pai/proc/softwareFood()
 	var/dat = "<h3>Nutrition Synthesizer</h3>"
