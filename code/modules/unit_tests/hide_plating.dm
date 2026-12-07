@@ -9,6 +9,14 @@
 
 /datum/unit_test/hide_plating/start()
 
+// Spy for the generic /atom/movable/attackby hit (attack animation plus the
+// bystander "has been hit by" message).
+/mob/living/carbon/human/hide_plating_test_user
+	var/attack_animation_played = FALSE
+
+/mob/living/carbon/human/hide_plating_test_user/do_attack_animation(atom/target, atom/tool, var/icon/I)
+	attack_animation_played = TRUE
+
 /datum/unit_test/hide_plating/proc/new_user()
 	return new /mob/living/carbon/human(run_loc_bottom_left)
 
@@ -80,6 +88,8 @@
 		"mining rig helmet" = /obj/item/clothing/head/helmet/space/rig/mining,
 		"knight rig suit" = /obj/item/clothing/suit/space/rig/knight,
 		"knight rig helmet" = /obj/item/clothing/head/helmet/space/rig/knight,
+		"black knight rig suit" = /obj/item/clothing/suit/space/rig/knight/black,
+		"black knight rig helmet" = /obj/item/clothing/head/helmet/space/rig/knight/black,
 		"survivor rig suit" = /obj/item/clothing/suit/space/rig/ror,
 		"survivor rig helmet" = /obj/item/clothing/head/helmet/space/rig/ror,
 		"plate armour" = /obj/item/clothing/suit/armor/knight,
@@ -286,3 +296,83 @@
 	check(clothing.icon_state, "rig-mining_goliath1", "worn rig icon_state")
 	var/mutable_appearance/worn_overlay = user.overlays_standing[SUIT_LAYER]
 	check(worn_overlay && worn_overlay.icon_state, "rig-mining_goliath1", "worn overlay sprite")
+
+// The hide resolves the click, so /atom/movable/attackby's generic hit (attack
+// animation plus "has been hit by" to bystanders) does not run while plating.
+/datum/unit_test/hide_plating/plating_does_not_run_the_generic_hit/start()
+	var/mob/living/carbon/human/hide_plating_test_user/user = new(run_loc_bottom_left)
+	var/obj/item/clothing/suit/space/rig/mining/clothing = new_clothing(/obj/item/clothing/suit/space/rig/mining)
+	var/obj/item/asteroid/goliath_hide/hide = new_hide(/obj/item/asteroid/goliath_hide)
+	check(clothing.attackby(hide, user), 1, "suit plating resolves the click")
+	check(user.attack_animation_played, FALSE, "suit plating runs no generic hit")
+
+	var/obj/item/clothing/head/helmet/space/rig/mining/helmet = new_clothing(/obj/item/clothing/head/helmet/space/rig/mining)
+	var/obj/item/asteroid/goliath_hide/helmet_hide = new_hide(/obj/item/asteroid/goliath_hide)
+	helmet.attackby(helmet_hide, user)
+	check(!!QDELETED(helmet_hide), TRUE, "helmet still plated")
+	check(user.attack_animation_played, FALSE, "helmet plating runs no generic hit")
+
+	// Control: the spy does see a real generic hit.
+	var/atom/movable/dummy = new(run_loc_bottom_left)
+	var/obj/item/asteroid/goliath_hide/control_hide = new_hide(/obj/item/asteroid/goliath_hide)
+	dummy.attackby(control_hide, user)
+	check(user.attack_animation_played, TRUE, "spy observes a generic hit")
+
+	qdel(clothing)
+	qdel(helmet)
+	qdel(dummy)
+	qdel(control_hide)
+
+// Plating a lit helmet resolves the same unlit rig0- hide key as an unlit one.
+/datum/unit_test/hide_plating/lit_rig_helmet_uses_unlit_hide_key/start()
+	var/mob/user = new_user()
+	var/obj/item/clothing/head/helmet/space/rig/mining/helmet = new_clothing(/obj/item/clothing/head/helmet/space/rig/mining)
+	helmet.on = TRUE
+	var/obj/item/asteroid/goliath_hide/hide = new_hide(/obj/item/asteroid/goliath_hide)
+	use_hide_on(helmet, hide, user)
+	check(helmet.hidecount, 1, "lit helmet hidecount")
+	check(helmet.get_hide_reinforcement_color("goliath"), "mining_goliath1", "lit helmet hide color")
+	check(helmet.get_hide_reinforcement_state("goliath", helmet.get_hide_reinforcement_color("goliath")), "rig0-mining_goliath1", "lit helmet hide key")
+	check(helmet.icon_state, "rig0-mining_goliath1", "lit helmet sprite")
+	check(helmet.item_state, "rig0-mining_goliath1", "lit helmet item_state")
+	check(helmet._color, "mining_goliath1", "lit helmet _color")
+	qdel(helmet)
+
+// The survivor rig follows the standard rig naming: its old states were renamed
+// to rig-ror / rig0-ror and the generic rig hide keys resolve.
+/datum/unit_test/hide_plating/ror_rig_uses_generic_rig_keys/start()
+	var/obj/item/clothing/suit/space/rig/ror/suit = new_clothing(/obj/item/clothing/suit/space/rig/ror)
+	var/obj/item/clothing/head/helmet/space/rig/ror/helmet = new_clothing(/obj/item/clothing/head/helmet/space/rig/ror)
+	suit.hidecount = 1
+	helmet.hidecount = 1
+
+	var/suit_color = suit.get_hide_reinforcement_color("goliath")
+	var/helmet_color = helmet.get_hide_reinforcement_color("goliath")
+	check(suit_color, "ror_goliath1", "ror suit hide color")
+	check(helmet_color, "ror_goliath1", "ror helmet hide color")
+	check(suit.get_hide_reinforcement_state("goliath", suit_color), "rig-ror_goliath1", "ror suit hide key")
+	check(helmet.get_hide_reinforcement_state("goliath", helmet_color), "rig0-ror_goliath1", "ror helmet hide key")
+
+	// Every DMI that had the old names has the renamed states and no old ones.
+	var/list/renamed = list(
+		'icons/obj/clothing/suits.dmi' = list("rig-ror"),
+		'icons/obj/clothing/hats.dmi' = list("rig0-ror"),
+		'icons/mob/suit.dmi' = list("rig-ror", "rig-ror_platesonly"),
+		'icons/mob/head.dmi' = list("rig0-ror"),
+		'icons/mob/species/insectoid/suit.dmi' = list("rig-ror", "rig-ror_platesonly"),
+		'icons/mob/species/insectoid/head.dmi' = list("rig0-ror"),
+	)
+	for(var/dmi in renamed)
+		for(var/state in renamed[dmi])
+			check(has_icon(dmi, state), TRUE, "[dmi] has [state]")
+
+	check(has_icon('icons/obj/clothing/suits.dmi', "rorsuit"), FALSE, "suits.dmi old rorsuit gone")
+	check(has_icon('icons/obj/clothing/hats.dmi', "rorhelm"), FALSE, "hats.dmi old rorhelm gone")
+	check(has_icon('icons/mob/suit.dmi', "rorsuit"), FALSE, "mob/suit.dmi old rorsuit gone")
+	check(has_icon('icons/mob/suit.dmi', "rorsuit_platesonly"), FALSE, "mob/suit.dmi old platesonly gone")
+	check(has_icon('icons/mob/head.dmi', "rorhelm"), FALSE, "mob/head.dmi old rorhelm gone")
+	check(has_icon('icons/mob/species/insectoid/suit.dmi', "rorsuit"), FALSE, "insectoid suit old rorsuit gone")
+	check(has_icon('icons/mob/species/insectoid/suit.dmi', "rorsuit_platesonly"), FALSE, "insectoid suit old platesonly gone")
+	check(has_icon('icons/mob/species/insectoid/head.dmi', "rorhelm"), FALSE, "insectoid head old rorhelm gone")
+	qdel(suit)
+	qdel(helmet)

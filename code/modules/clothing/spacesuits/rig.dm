@@ -102,12 +102,11 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	..()
 
 //Monster hide plating names the rig sprite after the rig's own _color instead
-//of the flat item_state suffix used by normal clothing.
+//of the flat item_state suffix used by normal clothing. The state itself stays
+//the unlit initial item_state so a lit helmet resolves the same sprite as an
+//unlit one.
 /obj/item/clothing/head/helmet/space/rig/get_hide_reinforcement_color(var/hide_suffix)
 	return "[initial(_color)]_[hide_suffix][hidecount]"
-
-/obj/item/clothing/head/helmet/space/rig/get_hide_reinforcement_state(var/hide_suffix, var/new_color)
-	return "rig[on]-[new_color]"
 
 /obj/item/clothing/head/helmet/space/rig/unequipped(mob/living/carbon/human/user, var/from_slot = null)
 	..()
