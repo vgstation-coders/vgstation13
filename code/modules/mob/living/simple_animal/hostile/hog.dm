@@ -163,25 +163,28 @@
 	controller.clear_blackboard_key(target_key)
 	return AI_BEHAVIOR_SUCCEEDED
 
+/// Fight, else forage, else rest. Enemies and food have one finder each, tried
+/// in that order on the side; each branch only takes its own kind of target,
+/// and an enemy found while foraging replaces the food.
 /proc/bt_hog_tree()
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			bt_basic_hostile_tree(),
-			list(
+	return bt_with_target_finder(
+		list(
+			bt_target_gate(bt_melee_combat_selector(), /datum/target_source/enemies),
+			bt_target_gate(list(
 				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = /datum/target_source/hog_food,
-						search_range = HOG_FOOD_SEARCH_RANGE,
-					),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target, max_distance = 7),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/hog_forage),
 				),
-			),
+			), /datum/target_source/hog_food),
 			bt_idle_tree(),
 		),
+		// The old hostile FindTarget() ran on every Life() tick while the hog
+		// foraged (food_target was a separate var), so enemies preempt food.
+		bt_target_finders(list(
+			bt_target_finder(),
+			bt_target_finder(/datum/target_source/hog_food, HOG_FOOD_SEARCH_RANGE),
+		), preempt = TRUE),
 	)
 
 /* Priorities:

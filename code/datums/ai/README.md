@@ -40,7 +40,8 @@ are out of scope.
 - `_ai_bt_node.dm`: node base, execution indices, tick/reset/finalize hooks.
 - `_ai_bt_composites.dm`: sequence, selector, subplan, parallel.
 - `_ai_bt_decorators.dm`: condition gate, blackboard key conditions, polling
-  observer aborts, override slot gate, `pawn_health_below` health gate.
+  observer aborts, override slot gate, `pawn_health_below` health gate and the
+  combat gate `bb_key_exists/valid_target`.
 - `_ai_bt_subtree.dm`: named reusable subtree and runtime override slots.
 - `_ai_behavior.dm`: behavior leaf base (setup/perform/finish/cooldown) with the
   async path: `perform()` may return `AI_BEHAVIOR_ASYNC`, which starts
@@ -61,13 +62,15 @@ are out of scope.
 - `_ai_target_sources.dm`: `target_source` base plus `enemies` (closest pick,
   legacy distance rule, `isValidTarget()`/`CanAttack()` filters, plus wanted
   objects while the pawn still searches for them), `enemies/wounded` (weakest
-  pick), `enemies/retaliate` (only mobs already in the pawn's legacy `enemies`
-  list) and `prey` (a specific mob type, ignoring `CanAttack` so friendly hunters
+  pick), `enemies/retaliate` (legacy `ListTargets()` order: `hostile` switch ->
+  plain enemies scan, empty `enemies` list -> no scan, otherwise the scan
+  narrowed to `enemies`) and `prey` (a specific mob type, ignoring `CanAttack` so friendly hunters
   work) sources.
 - `_ai_abilities.dm`: `ai_ability` base with cooldowns, plus `ranged_attack`
   (wraps the legacy `OpenFire`/`ranged_cooldown`) and `charge` (closes two tiles).
-- `_ai_behaviors_basic.dm`: `acquire_target` (target sources, dead/invalid target
-  cleanup), `move_to_target`, `attack_target`, `flee_target` (also the
+- `_ai_behaviors_basic.dm`: the hostile tree builders (see "Hostile tree
+  shape"), `acquire_target` (the tree's finder: target sources, dead/invalid
+  target cleanup), `move_to_target`, `attack_target`, `flee_target` (also the
   `retreat_from_target` keep-distance stance), `speak_line`, `use_ability`,
   `smash_surroundings`, `wait`, `set_blackboard_key`,
   `clear_blackboard_key` and `wander`, plus the `bt_hostile_combat_tree()` /
@@ -310,6 +313,69 @@ are out of scope.
   `ai_controllers_pending` and are adopted when it starts.
 - `behavior_tree_test.dm`: test leaves used by the auxtools scenario.
 
+## Hostile tree shape
+
+Every tree that looks for targets has tgstation's layout
+(`basic_mobs/simple_hostile_combat.bt.json`):
+
+```
+parallel (finish_on_primary, repeat_secondary every BT_FIND_TARGET_RATE, stagger_secondary)
+  primary:   selector
+               bb_key_exists/valid_target (observer abort SELF) -> combat branch
+               ...the mob's other branches (idle work, follow, forage, idle)
+  secondary: acquire_target (the finder), or a selector of finders
+```
+
+- **One finder per kind of target, on the side.** `acquire_target` is the only
+  node that searches. The parallel re-runs it once per `BT_FIND_TARGET_RATE`
+  (1 s), allowed through `AI_PASS_SLACK` early; with a target stored it keeps it
+  and does not scan. The leaf has no pacing of its own. `stagger_secondary`
+  starts each parallel's slot at a phase spread over the passes of the second
+  (`bt_parallel_phase_counter`, consecutive controllers on consecutive passes)
+  and picks a new phase when the parallel was not ticked for a whole delay (z
+  level asleep, pawn pacified), so mobs woken together do not scan on the same
+  pass. A plan cancel clears the slot; the finder then runs on the next pass, as
+  tgstation's does.
+- **Combat leaves read the stored target.** The gate re-checks it with the rules
+  of the finder responsible for it (`controller.get_target_validator()`:
+  `target_acquirer`, else `default_acquire_node`) whenever the tree reaches the
+  gate, and drops an invalid one through `drop_target()` (hooks, `LoseAggro()`,
+  walker stop). A blocking chase does the same on every pass. The observer only
+  watches whether the key is set. `source_type` on the gate limits a branch to
+  targets of one finder (corgi food/pointer, hog enemies/food).
+- `find_target_now()` calls `acquire(controller, TRUE)` on the default finder:
+  re-check a stored target, search if none is left (or if the stored target
+  belongs to a finder it outranks, below). It does not move the slot.
+- `bt_target_finders(finders, preempt)` numbers its finders (`finder_rank`).
+  With `preempt = TRUE` (hog, mouse) an earlier finder keeps searching while a
+  later finder's target is stored and replaces it (`outranks()`, old target
+  dropped through its own finder, new one stored with the hooks); the gate's
+  observer also watches `source_type`, so the branch working on the replaced
+  target stops. `stored_target_outranked()` lets hostile `adjustBruteLoss()`
+  treat such a pawn as idle and look for the attacker at once (the old hog was
+  still in HOSTILE_STANCE_IDLE while foraging). Corgi and gourmonger keep a
+  started errand (old corgi states, gourmonger sniff only without a target).
+- Builders: `bt_target_finder()`, `bt_target_finders()`,
+  `bt_with_target_finder()`, `bt_target_gate()`, `bt_melee_combat_selector()` /
+  `bt_hostile_combat_branch()`, `bt_ranged_combat_selector()` /
+  `bt_ranged_combat_branch()`. Mob trees with extra branches (hex, hog, corgi,
+  mouse, gourmonger, grue, nurse, deer, mining drone, spiderling) build their own
+  primary list from these pieces.
+- Deviations from tgstation's shape, kept for vg behaviour: the combat branch is
+  the vg selector (retreat distance, attack if adjacent, chase then attack,
+  smash; ranged: melee if adjacent, ability, non-blocking retreat, non-blocking
+  chase to `minimum_distance`, smash; nothing in it holds RUNNING, so the gun is
+  re-checked every pass)
+  rather than tg's attack/move parallel, because that order is what reproduces
+  the legacy `MoveToTarget()`/`AttackTarget()` cadence; the gate re-checks
+  validity when ticked (tg's only checks the key) because the legacy AI re-ran
+  `CanAttack()` on every tick; the gate aborts `SELF` only, not `BOTH`, so a
+  running lower-priority branch (async idle work, escort/guard walks, foraging)
+  finishes before combat is evaluated, as it did before, and because a polled
+  lower-priority abort would cost a whole pass on every acquisition
+  (`active_execution_index` is sticky); random walk stays the controller's
+  wander root (below) instead of the tree's fallback.
+
 ## Descriptor format
 
 Trees are nested lists keyed by `BT_DESC_TYPE`, `BT_DESC_CHILDREN` and optional
@@ -327,7 +393,9 @@ childless and it fails every tick.
 - **Two controller subsystems, z-level buckets, player gating.** Each subsystem
   keeps controllers in per-z buckets and skips z levels without a client: an
   unobserved z level does not need to simulate decisions. Buckets self-heal when
-  a pawn changes z (`sync_z_buckets()`). The per-controller rate is unchanged.
+  a pawn changes z (`sync_z_buckets()`, run by `fire()` once a second, so a pawn
+  that changed level is picked up within a second). The per-controller rate is
+  unchanged.
 - **Simplified movement.** `ai_movement/basic` first tries a cardinal straight
   line (`try_direct_path()`, up to `AI_DIRECT_PATH_RANGE`) and only calls
   `get_path_to()` when something obstructs it; both share the per-controller path
@@ -363,8 +431,13 @@ childless and it fails every tick.
   `DestroySurroundings()` on a 2 second cooldown, only after the chase branch
   failed to move. It does not replace the legacy `EscapeConfinement()` loop.
 - **Retaliation reads the legacy enemies list.** `target_source/enemies/retaliate`
-  filters to `pawn.enemies`, which the `/hostile/retaliate` base fills on damage
-  (and the goat fills on anger). The base damage hook acquires immediately, but
+  follows the legacy `ListTargets()`: with the `hostile` switch on (the
+  malfunctioning combat drone) it scans like `enemies`; with an empty `enemies`
+  list it returns nothing without scanning; otherwise it scans and keeps only
+  `pawn.enemies`, which the `/hostile/retaliate` base fills on damage (and the
+  goat fills on anger). A stored target that is not an enemy is invalid while
+  `hostile` is off (legacy `MoveToTarget()` dropped targets missing from
+  `ListTargets()`). The base damage hook acquires immediately, but
   `Retaliate()` runs just after it, so a retaliator still reacts on its next
   controller tick. Mob code that clears the legacy target (`goat/Calm()`) must
   also clear `BB_TARGET`; the goat does.
@@ -384,9 +457,9 @@ childless and it fails every tick.
 - **Following uses a pawn hook.** `follow_leader` asks `ai_get_follow_target()`
   (default null; the chicken returns its `master`) and gives up when the leader is
   on another z level or farther than `max_distance`, falling back to idle.
-- **Target sources are polled, not event driven.** `acquire_target` asks its
-  `target_source` for candidates on every run, so sources are cheap filters
-  instead of signal subscriptions.
+- **Target sources are polled, not event driven.** The tree's finder asks its
+  `target_source` for candidates on each run (once a second while no target is
+  stored), so sources are cheap filters instead of signal subscriptions.
 - **Abilities run synchronously.** `ai_ability/perform` must not sleep; anything
   with a windup belongs in a behavior leaf using `AI_BEHAVIOR_DELAY`. The ranged
   ability also respects the mob's legacy `ranged_cooldown`.
@@ -483,10 +556,11 @@ deciding *and* maintaining state. Keep these rules when touching a migrated mob:
     parrot, the rampaging hog) act on `ai_action_due()`: one action per 2 s, after
     that interval's wander step where the old `Life()` took one.
   - Searches (`view()`, `oview()`, `ohearers()`, `range()`, client loops) run at
-    most once per `AI_SCAN_INTERVAL` (1 s) per leaf: `acquire_target` while it
-    has no target, the target sources it calls, `flee_hazard`, the movement
-    adapter's path rebuilds and the controller's pacify-aura check. Re-validating
-    a target the leaf already holds runs every pass.
+    most once per `AI_SCAN_INTERVAL` (1 s): the tree's one finder per kind of
+    target (on the side, staggered, only while no target is stored) and the
+    target sources it calls, `flee_hazard`, the movement adapter's path rebuilds
+    and the controller's pacify-aura check. Re-validating the stored target (the
+    combat gate, a blocking chase) runs every pass the branch is evaluated.
 - **Damage is a transition, not just health.** `adjustBruteLoss()` drops object
   targets, suspends `search_objects`, aggros tree pawns and, for mobs that are not
   currently searching objects, acquires a target immediately (legacy parity).
@@ -562,7 +636,15 @@ The repo unit tests (`code/modules/unit_tests/behavior_trees.dm`) pin the state
 invariants above: a target contained in a non-hiding container is dropped, damage
 suspends object searching and clears the blackboard, object searching is restored
 once nothing is left, `spin_cocoon()` does not nest cocoons, and a held snack
-stays reachable through its holder.
+stays reachable through its holder. The tree-shape tests check that every
+hostile tree has one finder per kind of target on the side
+(`behavior_tree_single_finder_per_tree`), that an idle mob searches once a second
+(`behavior_tree_target_scan_paced`), that an unprovoked retaliator does not scan
+(`behavior_tree_retaliate_scan_gate`), that a target is noticed within 1 s and
+attacked, that a dead or deleted target is dropped with the loss hook firing
+once, and that mobs woken together search on different passes
+(`behavior_tree_finder_stagger`). `unit_test_bt_pass()` simulates a pass by
+moving the trees' world.time deadlines back instead of the clock forward.
 
 The repository also has a live-world auxtools scenario and a legacy-vs-tree
 parity scenario (not tracked here); the parity run has the same DM scenario on

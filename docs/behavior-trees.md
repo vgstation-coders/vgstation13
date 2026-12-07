@@ -87,7 +87,66 @@ random step every `turns_per_move` x 2 s, one attack every 2 s) use a
 `/datum/ai_interval`, which banks elapsed time and carries the remainder, or a
 `world.time` deadline allowed through `AI_PASS_SLACK` (half a pass) early.
 Searches (`view()`, `ohearers()`, client loops, path rebuilds) run at most once
-per `AI_SCAN_INTERVAL` (1 s) per leaf, so the short pass does not multiply them.
+per `AI_SCAN_INTERVAL` (1 s), so the short pass does not multiply them.
+
+### The hostile tree shape
+
+Every tree that looks for targets has tgstation's layout
+(`simple_hostile_combat.bt.json`):
+
+```
+parallel  (finish_on_primary, repeat_secondary every BT_FIND_TARGET_RATE = 1 s)
+  primary:   selector
+               combat gate (decorator: a valid target is stored) -> combat branch
+               ...the mob's other branches (idle work, follow, forage, idle)
+  secondary: the target finder (acquire_target), or a selector of finders
+             when the mob looks for several kinds of target
+             (bt_target_finders(); with preempt = TRUE an earlier finder keeps
+             searching while a later one's target is stored and takes over)
+```
+
+- **One finder per kind of target, on the side.** The finder is the only node
+  that searches. The parallel runs it once a second, and only while no target
+  is stored does it scan. Its first run is at a phase spread over the passes of
+  the second (consecutive controllers get consecutive passes), and it picks a new
+  phase after the controller was not ticked for a whole second, so mobs woken
+  together (a player arriving on a level) do not all scan on the same pass.
+- **The combat leaves never search.** They read `BB_TARGET`. The combat gate
+  (`decorator/bb_key_exists/valid_target`) re-checks the stored target with the
+  finder's rules (range, the hidden-in-a-closet exception, `isValidTarget()`,
+  `CanAttack()`) each time the tree reaches it and drops an invalid one with the
+  legacy `LostTarget()` side effects, so nothing attacks a target the old AI
+  would have refused. A blocking chase re-checks it on every pass itself. The
+  polled observer watches only whether the key is set and stops a running
+  combat branch once it is cleared.
+- **Inside the gate the vg branch order is kept**: retreat distance, attack when
+  adjacent, chase then attack, smash surroundings; ranged mobs: melee if
+  adjacent, use the ability, keep the retreat distance (non-blocking), close to
+  `minimum_distance` (non-blocking), smash when the walk failed. Nothing in the
+  ranged stance holds RUNNING, so the gun is re-checked on every pass while the
+  mob chases, backs off or is blocked (a blocking chase there used to pin the
+  stance and stop it firing for the whole chase).
+- **Several kinds of target.** `bt_target_finders(list(...), preempt)` tries its
+  finders in order once a second. Without `preempt` a stored target is kept
+  until it is done or invalid (corgi: food or a point, as the old IDLE-only
+  state machine; gourmonger: it only sniffed while it had no target). With
+  `preempt = TRUE` an earlier finder keeps searching while a later finder's
+  target is stored and replaces it when it finds one, with `ai_target_lost()` /
+  `ai_target_acquired()` (hog: enemies over food, the old `FindTarget()` ran
+  every tick while it foraged; mouse: food over a cable). Damage treats such a
+  pawn as idle (`controller.stored_target_outranked()`), so a foraging hog turns
+  on its attacker at once, and `find_target_now()` follows the same rule.
+- The builders are `bt_target_finder()`, `bt_target_finders()`,
+  `bt_with_target_finder()`, `bt_target_gate()`, `bt_hostile_combat_branch()` /
+  `bt_melee_combat_selector()` and `bt_ranged_combat_branch()` /
+  `bt_ranged_combat_selector()`; the shared trees (`bt_hostile_combat_tree()`,
+  `bt_ranged_hostile_tree()`, ...) are built from them.
+
+Retaliators use `target_source/enemies/retaliate`, which follows the legacy
+`ListTargets()`: while the `hostile` switch is on (the malfunctioning combat
+drone) it is an ordinary enemies scan; with an empty `enemies` list it returns
+nothing without scanning; otherwise it scans and keeps only the enemies. A
+target that is not an enemy stops being valid once `hostile` is off again.
 
 Random wandering is the tree's job: `set_ai_tree()` gives every simple animal
 the `wander` leaf as a second root. It honours the legacy `wander` and
@@ -98,7 +157,9 @@ step themselves in `ai_action_due()`, before the action of each 2 s interval.
 
 `SSai_controllers` keeps controllers in **per-z buckets** and skips z
 levels without a client (nobody can see them act), adopts controllers created
-before the subsystem starts, and moves a controller when its pawn changes z. On a
+before the subsystem starts, and moves a controller when its pawn changes z (the
+buckets are re-sorted once a second, so a mob that changed level is picked up
+within a second). On a
 watched z, pawns floating in the base `/area` (space) are skipped unless a client
 is nearby; stations and ruins always tick. This is why mobs look frozen in the
 lobby: the lobby mob is on z = 0.
@@ -120,7 +181,8 @@ lobby: the lobby mob is on z = 0.
 ### The blackboard
 
 Leaves never rely on hidden state: they read and write the blackboard. The
-controller's `find_target_now()` runs the tree's acquisition leaf once for legacy
+controller's `find_target_now()` runs the tree's finder once (re-checking a
+stored target first) for legacy
 code that needs an immediate answer (for example `FindTarget()` in spells or
 `GiveTarget()` callers). `GiveTarget(target)` writes `BB_TARGET` (and
 `pending_ai_target` for minions spawned before their controller), `LoseTarget()`
@@ -136,8 +198,8 @@ A tree is a list:
 list(
 	BT_DESC_TYPE = /datum/bt_node/composite/selector,
 	BT_DESC_CHILDREN = list(
-		list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target),
-		list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/attack_target),
+		list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle),
+		list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/wait, wait_time = 2 SECONDS),
 	),
 )
 ```
@@ -155,6 +217,7 @@ of the `AI_BEHAVIOR_*` flags from `perform()`.
 | `composite/subplan` | a resumable sub-plan (success/failure policies) |
 | `composite/parallel` | ticks children together (success/failure policies) |
 | `decorator/bb_key_exists` / `bb_key_equals` / `bb_key_greater` | blackboard gates |
+| `decorator/bb_key_exists/valid_target` | the combat gate: a stored target that is still valid |
 | `decorator/pawn_health_below` | health threshold, with observer abort |
 | `decorator/override_id_set` | runtime subtree override slot gate |
 
@@ -176,7 +239,8 @@ of holding position.
 
 ### Target sources
 
-`acquire_target` asks a `/datum/target_source` for candidates and a pick:
+`acquire_target`, the tree's finder, asks a `/datum/target_source` for
+candidates and a pick:
 
 - `find_targets(controller, pawn, search_range)` — candidates in range;
 - `pick_target(controller, pawn, candidates)` — closest by default; `enemies`
@@ -287,9 +351,12 @@ The rules that keep it fast:
   waits belong to subsystems or `async_perform()`.
 - **Movement is a ticker.** Never spend multiple steps inside one planning tick;
   that is a teleport to every observer.
-- **Target acquisition is the only scan**, and each acquire leaf searches at
-  most once per `AI_SCAN_INTERVAL` while it has no target, however short the
-  controller pass. Path rebuilds and the pacify-aura check have the same budget.
+- **Target acquisition is the only scan**: each tree has one finder per kind of
+  target, run on the side once per `BT_FIND_TARGET_RATE` at a staggered phase,
+  and it scans only while no target is stored, however short the controller
+  pass. An unprovoked retaliator does not scan at all. Path rebuilds and the
+  pacify-aura check have the same 1 s budget, and the z buckets are re-sorted
+  once a second instead of on every pass.
 - **Aura and other global scans are gated** by cheap registries.
 
 ## Deliberate deviations from tgstation
@@ -301,6 +368,13 @@ The rules that keep it fast:
 - Movement is vg's `get_path_to()` (JPS) plus a straight-line fast path, stepped
   by a ticker subsystem, not tg's cell-tracker/Move loop.
 - Target sources are polled, not event driven.
+- The hostile trees keep tgstation's layout (finder parallel, combat gate) but
+  not its combat branch: inside the gate the vg selector keeps the legacy order
+  (retreat, attack, chase, smash) instead of tg's attack/move parallel, the gate
+  re-checks the target's validity when ticked, and its observer abort is
+  `BT_ABORT_SELF`, not `BT_ABORT_BOTH`: a running lower-priority branch (idle
+  work, escort/guard walks, foraging) finishes before combat is evaluated again,
+  as before the layout change. Random walk stays the controller's wander root.
 - Abilities run synchronously and must not sleep.
 - Async actions cannot interrupt a `do_after` already in progress; cancellation
   only invalidates the result, so the side effect may still land.

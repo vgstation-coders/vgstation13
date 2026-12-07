@@ -429,6 +429,10 @@ var/global/gourmonger_saturation = 0
 	var/atom/target = controller.blackboard[BB_TARGET]
 	if(!istype(gour) || !target || QDELETED(target))
 		return FALSE
+	// Legacy MoveToTarget() only charged while hangry (and not eating); the sniff
+	// finder's own rules used to gate this branch.
+	if(!gour.hangry || gour.currentlyMunching)
+		return FALSE
 	return get_dist(gour, target) > 1
 
 /datum/bt_node/ai_behavior/gourmonger_charge/perform(seconds_per_tick, datum/ai_controller/controller)
@@ -458,22 +462,25 @@ var/global/gourmonger_saturation = 0
 	gour.gourEscape()
 	return AI_BEHAVIOR_SUCCEEDED
 
+/// The charge while hangry, then the normal melee stance, both on the stored
+/// target; the escape when there is none. The sniff finder (hangry only, 50
+/// tiles) and the local prey finder share the side slot, in that order.
 /proc/bt_gourmonger_tree()
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			list(
-				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
+	return bt_with_target_finder(
+		list(
+			bt_target_gate(list(
+				BT_DESC_TYPE = /datum/bt_node/composite/selector,
 				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = /datum/target_source/enemies/gourmonger_sniff,
-						search_range = GOURMONGER_SNIFF_RANGE,
-					),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/gourmonger_charge),
+					bt_melee_combat_selector(),
 				),
-			),
-			bt_hostile_combat_tree(/datum/target_source/enemies/gourmonger_prey),
+			)),
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/gourmonger_escape),
 		),
+		// No preemption: the old Life() only sniffed (findPrey()) while it had
+		// no target.
+		bt_target_finders(list(
+			bt_target_finder(/datum/target_source/enemies/gourmonger_sniff, GOURMONGER_SNIFF_RANGE),
+			bt_target_finder(/datum/target_source/enemies/gourmonger_prey),
+		)),
 	)

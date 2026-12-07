@@ -187,17 +187,49 @@
 	var/list/secondary_ready_at = null
 	/// If TRUE, when child 1 finishes (non-RUNNING), all children 2+ are cancelled and the parallel returns child 1's result.
 	var/finish_on_primary = FALSE
+	/// vg: if TRUE, the delayed secondaries start at a spread phase instead of on
+	/// the first tick, and pick a new one after the parallel was not ticked for a
+	/// whole delay (its z level had no client, the pawn was pacified). Mobs woken
+	/// together then run their once-a-second target search on different passes.
+	var/stagger_secondary = FALSE
+	/// TRUE once the first phase was picked. A plan cancel clears
+	/// secondary_ready_at; the secondaries then run on the next tick, as before.
+	var/secondary_phase_seeded = FALSE
+
+/// Phase counter shared by every staggered parallel: consecutive picks land on
+/// consecutive controller passes, so a group of mobs spreads evenly.
+var/bt_parallel_phase_counter = 0
+
+/// Returns the delay (deciseconds) before a staggered secondary first runs: a
+/// whole number of controller passes inside one repeat_secondary_delay.
+/datum/bt_node/composite/parallel/proc/next_secondary_phase()
+	var/slots = max(1, round(repeat_secondary_delay / (SS_WAIT_AI_CONTROLLERS)))
+	bt_parallel_phase_counter = (bt_parallel_phase_counter + 1) % slots
+	return bt_parallel_phase_counter * (SS_WAIT_AI_CONTROLLERS)
 
 /datum/bt_node/composite/parallel/tick(datum/ai_controller/controller, seconds_per_tick)
 	var/succeeded = 0
 	var/failed = 0
 	var/primary_result
+	var/seed_phase = stagger_secondary && !secondary_phase_seeded
+	if(seed_phase)
+		secondary_phase_seeded = TRUE
 
 	for(var/i in 1 to length(children))
 		var/datum/bt_node/child = children[i]
 
-		if(i > 1 && repeat_secondary && repeat_secondary_delay > 0 && secondary_ready_at && secondary_ready_at[i] > world.time)
-			continue
+		if(i > 1 && repeat_secondary && repeat_secondary_delay > 0)
+			if(!secondary_ready_at)
+				// One slot per child, indexed by child number.
+				secondary_ready_at = new /list(length(children))
+			var/ready_at = secondary_ready_at[i]
+			if(stagger_secondary && (isnull(ready_at) ? seed_phase : ready_at + repeat_secondary_delay < world.time))
+				ready_at = world.time + next_secondary_phase()
+				secondary_ready_at[i] = ready_at
+			// The pass nearest the deadline runs it (AI_PASS_SLACK): against an
+			// exact deadline a 1 s repeat would slip to every 1.25 s.
+			if(ready_at && ready_at > world.time + AI_PASS_SLACK)
+				continue
 
 		var/child_result = child.tick(controller, seconds_per_tick)
 		if(controller.cancelled_during_tick)
@@ -213,7 +245,6 @@
 			child.reset_tick_state()
 			if(repeat_secondary_delay > 0)
 				if(!secondary_ready_at)
-					// One slot per child, indexed by child number.
 					secondary_ready_at = new /list(length(children))
 				secondary_ready_at[i] = world.time + repeat_secondary_delay
 		else

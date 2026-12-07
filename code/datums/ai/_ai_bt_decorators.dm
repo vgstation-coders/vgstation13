@@ -159,6 +159,52 @@
 /datum/bt_node/decorator/bb_key_exists/check_condition(datum/ai_controller/controller)
 	return bb_key_exists(controller, key)
 
+/// The combat gate of the hostile trees (tgstation's bb_key_set decorator with an
+/// observer abort around the combat branch). It passes while the blackboard holds
+/// a target and, each time the tree reaches it, re-checks that target with the
+/// rules of the acquire leaf responsible for it (range, the hidden-in-a-container
+/// exception, isValidTarget()/CanAttack()): a target that stopped being valid is
+/// dropped here, with the legacy LostTarget() side effects, before any leaf under
+/// the gate can attack or shoot it. The leaves under the gate never search.
+/// The polled observer only watches whether the key is set (and, with
+/// source_type, still holds this branch's kind of target), as the tgstation
+/// signal does, so a branch that is running stops once the target is cleared or
+/// taken over.
+/datum/bt_node/decorator/bb_key_exists/valid_target
+	key = BB_TARGET
+	observer_abort = BT_ABORT_SELF
+	/// When set, only pass for targets whose acquire leaf uses this target source
+	/// type, so a tree with several finders (food and pointer, food and cables)
+	/// sends each kind of target to its own branch. Other targets are left alone.
+	var/source_type = null
+
+/datum/bt_node/decorator/bb_key_exists/valid_target/evaluate_for_observer(datum/ai_controller/controller)
+	return (controller.blackboard_key_exists(key) && source_matches(controller)) != invert
+
+/// TRUE when no source_type is set or the stored target's finder uses it. Also
+/// watched by the observer: a target taken over by another finder (the hog's
+/// food replaced by an enemy) stops this branch.
+/datum/bt_node/decorator/bb_key_exists/valid_target/proc/source_matches(datum/ai_controller/controller)
+	if(!source_type)
+		return TRUE
+	var/datum/bt_node/ai_behavior/acquire_target/validator = controller.get_target_validator(key)
+	return validator && validator.target_source_type == source_type
+
+/datum/bt_node/decorator/bb_key_exists/valid_target/check_condition(datum/ai_controller/controller)
+	var/atom/target = controller.blackboard[key]
+	if(!target)
+		return FALSE
+	if(!source_matches(controller))
+		return FALSE
+	var/datum/bt_node/ai_behavior/acquire_target/validator = controller.get_target_validator(key)
+	if(!QDELETED(target) && (!validator || validator.is_still_valid(controller, target)))
+		return TRUE
+	if(validator)
+		validator.drop_target(controller, target)
+	else
+		controller.clear_blackboard_key(key)
+	return FALSE
+
 /// Gate on a blackboard key equalling a value.
 /datum/bt_node/decorator/bb_key_equals
 	var/key = null

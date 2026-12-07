@@ -111,21 +111,15 @@
 /// Spiderlings cannot damage anything; the legacy behavior was to notice a
 /// threat, emote, and back off until it left their aggro radius.
 /proc/bt_spiderling_tree()
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			list(
-				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
-				BT_DESC_CHILDREN = list(
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target),
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target/retreat,
-						use_pawn_retreat_distance = TRUE,
-					),
-				),
-			),
+	return bt_with_target_finder(
+		list(
+			bt_target_gate(list(
+				BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target/retreat,
+				use_pawn_retreat_distance = TRUE,
+			)),
 			bt_idle_tree(),
 		),
+		bt_target_finder(),
 	)
 
 /mob/living/simple_animal/hostile/giant_spider/spiderling/ai_target_lost(atom/target)

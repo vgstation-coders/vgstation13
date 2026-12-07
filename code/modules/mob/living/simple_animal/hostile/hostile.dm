@@ -332,7 +332,9 @@
 	// path so their object-search suspension is not undone here.
 	if(object_search_suspended)
 		return
-	if(!ai_has_target())
+	// A target from a lower-priority finder (the hog's food) counts as idle:
+	// the legacy pawn was still in HOSTILE_STANCE_IDLE while it foraged.
+	if(!ai_has_target() || ai_controller.stored_target_outranked())
 		ai_controller.find_target_now()
 	else if(prob(HOSTILE_DAMAGE_RETARGET_CHANCE))
 		ai_controller.clear_blackboard_key(BB_TARGET)

@@ -136,6 +136,10 @@
 /// planning tick the port started with set this budget; a 0.25 s pass must not
 /// search four times as often.
 #define AI_SCAN_INTERVAL (1 SECONDS)
+/// How often a tree's single target finder runs (tgstation's
+/// BASIC_MOB_FIND_TARGET_RATE): the repeat delay of the finder parallel built by
+/// bt_with_target_finder(). The old Life() searched once per 2 s tick.
+#define BT_FIND_TARGET_RATE AI_SCAN_INTERVAL
 /// Mobs whose whole AI ran in the 2 s Life() tick before the port (bees, complex
 /// animals, the rampaging hog) act on this rhythm: one attack, bite, sting or
 /// dash per interval, with the random wander step taken first. See

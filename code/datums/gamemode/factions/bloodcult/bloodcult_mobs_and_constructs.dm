@@ -423,6 +423,9 @@
 	return istype(hex) && hex.mode == mode
 
 /// Escort movement: stay on the master's trailing satellite, never chase.
+/// Non-blocking: it seeds the path and reports success, so the escort selector
+/// re-checks the gun on every pass while SSai_movement walks the hex (a RUNNING
+/// walk used to pin the selector and stop the escort firing while it moved).
 /datum/bt_node/ai_behavior/hex_escort_follow
 /datum/bt_node/ai_behavior/hex_escort_follow/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/hex/hex = controller.pawn
@@ -450,10 +453,11 @@
 		return AI_BEHAVIOR_FAILED
 	if (controller.ai_movement.needs_repath(controller, anchor) && !controller.ai_movement.start_moving_towards(controller, anchor, 50))
 		return AI_BEHAVIOR_FAILED
-	return AI_BEHAVIOR_DELAY
+	return AI_BEHAVIOR_SUCCEEDED
 
 /datum/bt_node/ai_behavior/hex_escort_follow/finish_action(datum/ai_controller/controller, succeeded)
-	if (controller?.ai_movement)
+	// A success only means "the path is seeded": keep the walker stepping.
+	if (controller?.ai_movement && (!succeeded || !controller.ai_movement.has_path(controller)))
 		controller.ai_movement.stop_moving_towards(controller)
 	return ..()
 
@@ -488,6 +492,10 @@
 	var/mob/living/simple_animal/hostile/hex/hex = controller.pawn
 	if (!istype(hex) || !controller.ai_movement || !hex.guard_spot)
 		return AI_BEHAVIOR_FAILED
+	// A target found on the way back: stop walking, so the guard selector
+	// reaches the combat branch again on the next pass.
+	if (hex.ai_has_target())
+		return AI_BEHAVIOR_FAILED
 	if (hex.z != hex.guard_spot.z || get_dist(hex, hex.guard_spot) >= 50)
 		hex.guard_spot = get_turf(hex)
 		return AI_BEHAVIOR_FAILED
@@ -502,10 +510,10 @@
 		controller.ai_movement.stop_moving_towards(controller)
 	return ..()
 
+/// One finder on the side; each mode's branches read the stored target.
 /proc/bt_hex_tree()
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
+	return bt_with_target_finder(
+		list(
 			// Escort: shoot and melee, but never chase; otherwise trail the master.
 			list(
 				BT_DESC_TYPE = /datum/bt_node/decorator/hex_mode,
@@ -514,27 +522,21 @@
 					list(
 						BT_DESC_TYPE = /datum/bt_node/composite/selector,
 						BT_DESC_CHILDREN = list(
-							list(
-								BT_DESC_TYPE = /datum/bt_node/composite/sequence,
+							bt_target_gate(list(
+								BT_DESC_TYPE = /datum/bt_node/composite/selector,
 								BT_DESC_CHILDREN = list(
-									list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target),
+									list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/attack_target),
 									list(
-										BT_DESC_TYPE = /datum/bt_node/composite/selector,
-										BT_DESC_CHILDREN = list(
-											list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/attack_target),
-											list(
-												BT_DESC_TYPE = /datum/bt_node/ai_behavior/use_ability,
-												// Legacy escort fired through OpenFire() whenever the
-												// target was at least 2 tiles away and the gun was ready
-												// (bloodcult_mobs_and_constructs.dm:478 at a60da86c3a1).
-												ability_type = /datum/ai_ability/ranged_attack,
-												min_distance = 2,
-												max_distance = 7,
-											),
-										),
+										BT_DESC_TYPE = /datum/bt_node/ai_behavior/use_ability,
+										// Legacy escort fired through OpenFire() whenever the
+										// target was at least 2 tiles away and the gun was ready
+										// (bloodcult_mobs_and_constructs.dm:478 at a60da86c3a1).
+										ability_type = /datum/ai_ability/ranged_attack,
+										min_distance = 2,
+										max_distance = 7,
 									),
 								),
-							),
+							)),
 							list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/hex_escort_follow),
 							list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle),
 						),
@@ -549,7 +551,7 @@
 					list(
 						BT_DESC_TYPE = /datum/bt_node/composite/selector,
 						BT_DESC_CHILDREN = list(
-							bt_ranged_hostile_tree(retreat_distance = 4),
+							bt_ranged_combat_branch(retreat_distance = 4),
 							list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/hex_guard_return),
 							list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle),
 						),
@@ -558,9 +560,10 @@
 			),
 			// Roaming: the usual ranged hostile behavior; idle wandering is the
 			// controller's wander root.
-			bt_ranged_hostile_tree(retreat_distance = 4),
+			bt_ranged_combat_branch(retreat_distance = 4),
 			bt_idle_tree(),
 		),
+		bt_target_finder(),
 	)
 
 /mob/living/simple_animal/hostile/hex/Cross(var/atom/movable/mover, var/turf/target, var/height=1.5, var/air_group = 0)

@@ -747,9 +747,8 @@
 	return istype(drone, /mob/living/simple_animal/hostile/mining_drone) && drone.is_collecting()
 
 /proc/bt_mining_drone_tree()
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
+	return bt_with_target_finder(
+		list(
 			// Collect mode: scoop up loose ore, wander when there is none nearby.
 			list(
 				BT_DESC_TYPE = /datum/bt_node/decorator/mining_drone_collect,
@@ -757,15 +756,18 @@
 					list(
 						BT_DESC_TYPE = /datum/bt_node/composite/selector,
 						BT_DESC_CHILDREN = list(
-							bt_basic_hostile_tree(),
+							bt_hostile_combat_branch(),
 							bt_idle_tree(),
 						),
 					),
 				),
 			),
 			// Combat mode: keep the laser/melee behavior.
-			bt_ranged_hostile_tree(retreat_distance = 1),
+			bt_ranged_combat_branch(retreat_distance = 1),
 		),
+		// One finder for both modes: the drone's search_objects decides whether
+		// the enemies source looks for ore or for mobs.
+		bt_target_finder(),
 	)
 
 /**********************Lazarus Injector**********************/

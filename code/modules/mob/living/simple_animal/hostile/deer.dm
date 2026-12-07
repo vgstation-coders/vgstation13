@@ -21,9 +21,8 @@
 // acquisition side of the deer behavior.
 /mob/living/simple_animal/hostile/deer/New()
 	..()
-	set_ai_tree(list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
+	set_ai_tree(bt_with_target_finder(
+		list(
 			list(
 				BT_DESC_TYPE = /datum/bt_node/decorator/bb_key_exists,
 				key = BB_SPOOKED,
@@ -34,8 +33,9 @@
 					hold_while_target_alive = TRUE,
 				)),
 			),
-			bt_hostile_combat_tree(),
+			bt_hostile_combat_branch(),
 		),
+		bt_target_finder(),
 	))
 
 /mob/living/simple_animal/hostile/deer/ai_target_acquired(atom/target)

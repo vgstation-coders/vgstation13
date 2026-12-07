@@ -452,9 +452,6 @@
 		failure = "the acquire leaf ignored the pawn's vision range"
 	else
 		B.vision_range = long_sight
-		// The leaf searches at most once per AI_SCAN_INTERVAL; unit tests get no
-		// real time, so expire the wait by hand.
-		node.next_scan_time = 0
 		node.perform(1, controller)
 		if(controller.blackboard[BB_TARGET] != prey)
 			failure = "a mob with vision_range [long_sight] did not acquire a target [corridor_length] tiles away"
@@ -1213,35 +1210,375 @@
 	if(failure)
 		fail(failure)
 
-/// A hostile without a target looks for one at most once per second, however
-/// short the controller pass.
+/// Counts full scans. A subtype of the retaliate source, so the retaliate rules
+/// (hostile switch, empty enemies list) decide whether the scan runs at all.
+/datum/target_source/enemies/retaliate/unit_test_counter
+	var/scans = 0
+	/// unit_test_bt_pass_index at each scan.
+	var/list/scan_passes = list()
+
+/datum/target_source/enemies/retaliate/unit_test_counter/scan_candidates(datum/ai_controller/controller, mob/living/pawn, search_range)
+	scans++
+	scan_passes += unit_test_bt_pass_index
+	return ..()
+
+/// Counts full scans of the plain enemies source and never finds anything.
 /datum/target_source/enemies/unit_test_counter
 	var/scans = 0
+	/// unit_test_bt_pass_index at each scan.
+	var/list/scan_passes = list()
 
-/datum/target_source/enemies/unit_test_counter/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
+/datum/target_source/enemies/unit_test_counter/scan_candidates(datum/ai_controller/controller, mob/living/pawn, search_range)
 	scans++
+	scan_passes += unit_test_bt_pass_index
 	return list()
 
+/// Counts full scans of the plain enemies source and finds normally.
+/datum/target_source/enemies/unit_test_finding_counter
+	var/scans = 0
+
+/datum/target_source/enemies/unit_test_finding_counter/scan_candidates(datum/ai_controller/controller, mob/living/pawn, search_range)
+	scans++
+	return ..()
+
+/// Number of the simulated pass unit_test_bt_pass() is running.
+var/unit_test_bt_pass_index = 0
+
+/// Runs one controller pass of `ds` deciseconds. Unit tests get no real time, so
+/// instead of the clock moving forward, every world.time deadline the trees use
+/// moves back by `ds`: the finder parallel's repeat slots, the shared attack
+/// cooldown, leaf cooldowns, the smash, idle-work and ability deadlines and the
+/// pacify cache.
+/proc/unit_test_bt_pass(datum/ai_controller/controller, ds = SS_WAIT_AI_CONTROLLERS)
+	unit_test_bt_pass_index++
+	controller.SelectBehaviors(ds / 10)
+	if(QDELETED(controller) || !controller.blackboard)
+		return
+	if(!isnull(controller.blackboard[BB_NEXT_ATTACK_TIME]))
+		controller.blackboard[BB_NEXT_ATTACK_TIME] -= ds
+	controller.next_pacified_check -= ds
+	var/list/to_visit = controller.behavior_nodes ? controller.behavior_nodes.Copy() : list()
+	var/index = 1
+	while(index <= length(to_visit))
+		var/datum/bt_node/node = to_visit[index++]
+		if(istype(node, /datum/bt_node/composite/parallel))
+			var/datum/bt_node/composite/parallel/P = node
+			if(P.secondary_ready_at)
+				for(var/i in 1 to length(P.secondary_ready_at))
+					if(!isnull(P.secondary_ready_at[i]))
+						P.secondary_ready_at[i] -= ds
+		if(istype(node, /datum/bt_node/ai_behavior))
+			var/datum/bt_node/ai_behavior/leaf = node
+			leaf.next_perform_time -= ds
+		if(istype(node, /datum/bt_node/ai_behavior/smash_surroundings))
+			var/datum/bt_node/ai_behavior/smash_surroundings/smash = node
+			smash.next_smash_time -= ds
+		if(istype(node, /datum/bt_node/ai_behavior/idle_work))
+			var/datum/bt_node/ai_behavior/idle_work/work = node
+			work.next_work_time -= ds
+		if(istype(node, /datum/bt_node/ai_behavior/use_ability))
+			var/datum/bt_node/ai_behavior/use_ability/ability_leaf = node
+			if(ability_leaf.ability)
+				ability_leaf.ability.next_use_time -= ds
+		var/list/children = node.get_children()
+		if(children)
+			to_visit += children
+
+/// Every acquire_target leaf of a resolved tree, each with TRUE when it sits in
+/// the repeated secondary slot of a staggered finder parallel (assoc).
+/proc/unit_test_bt_finders(list/roots)
+	var/list/found = list()
+	var/list/to_visit = list()
+	var/list/on_side = list()
+	for(var/datum/bt_node/root in roots)
+		to_visit += root
+		on_side[root] = FALSE
+	var/index = 1
+	while(index <= length(to_visit))
+		var/datum/bt_node/node = to_visit[index++]
+		var/side = on_side[node]
+		if(istype(node, /datum/bt_node/ai_behavior/acquire_target))
+			found[node] = side
+		var/list/children = node.get_children()
+		if(!children)
+			continue
+		var/datum/bt_node/composite/parallel/P = istype(node, /datum/bt_node/composite/parallel) ? node : null
+		for(var/i in 1 to length(children))
+			var/datum/bt_node/child = children[i]
+			to_visit += child
+			if(P && i > 1)
+				on_side[child] = P.repeat_secondary && P.stagger_secondary && P.repeat_secondary_delay == BT_FIND_TARGET_RATE
+			else
+				on_side[child] = side
+	return found
+
+/// Checks one resolved tree: exactly one finder per (target key, target source),
+/// every finder on the side. Returns a failure string or null.
+/proc/unit_test_bt_check_finders(name, list/roots)
+	var/list/finders = unit_test_bt_finders(roots)
+	if(!length(finders))
+		return "[name] has no target finder"
+	var/list/seen = list()
+	for(var/datum/bt_node/ai_behavior/acquire_target/finder in finders)
+		if(!finders[finder])
+			return "[name] has a finder ([finder.target_source_type]) outside the side slot of a finder parallel"
+		var/kind = "[finder.target_key]|[finder.target_source_type]"
+		if(seen[kind])
+			return "[name] has more than one finder for [kind]"
+		seen[kind] = TRUE
+	return null
+
+/// In every hostile tree exactly one node searches for each kind of target, and
+/// it runs on the side (the repeated secondary slot of the finder parallel); the
+/// combat leaves only read the stored target.
+/datum/unit_test/behavior_tree_single_finder_per_tree/start()
+	var/list/trees = list(
+		"bt_hostile_combat_tree" = bt_hostile_combat_tree(),
+		"bt_hostile_combat_tree(retaliate)" = bt_hostile_combat_tree(/datum/target_source/enemies/retaliate),
+		"bt_basic_hostile_tree" = bt_basic_hostile_tree(),
+		"bt_ranged_hostile_tree" = bt_ranged_hostile_tree(retreat_distance = 3),
+		"bt_idle_hostile_tree" = bt_idle_hostile_tree(),
+		"bt_idle_hostile_work_tree" = bt_idle_hostile_work_tree(),
+		"bt_idle_hostile_work_tree(ranged)" = bt_idle_hostile_work_tree(ranged = TRUE, retreat_distance = 2),
+		"bt_fleeing_hostile_tree" = bt_fleeing_hostile_tree(),
+		"bt_companion_hostile_tree" = bt_companion_hostile_tree(),
+		"bt_hunting_idle_tree" = bt_hunting_idle_tree(/mob/living/simple_animal/mouse),
+		"bt_hazard_hostile_tree" = bt_hazard_hostile_tree(/obj/machinery/space_heater/campfire),
+		"bt_hex_tree" = bt_hex_tree(),
+		"bt_corgi_tree" = bt_corgi_tree(),
+		"bt_mouse_tree" = bt_mouse_tree(),
+		"bt_spiderling_tree" = bt_spiderling_tree(),
+		"bt_hog_tree" = bt_hog_tree(),
+		"bt_gourmonger_tree" = bt_gourmonger_tree(),
+		"bt_grue_tree" = bt_grue_tree(),
+		"bt_mining_drone_tree" = bt_mining_drone_tree(),
+		"bt_grey_heavy_tree" = bt_grey_heavy_tree(2),
+		"bt_grey_space_ranged_tree" = bt_grey_space_ranged_tree(5),
+		"bt_grey_leader_tree" = bt_grey_leader_tree(8),
+		"bt_lich_tree" = bt_lich_tree(3),
+	)
+	var/failure = null
+	for(var/name in trees)
+		var/datum/ai_controller/controller = new
+		controller.behavior_nodes = list(trees[name])
+		controller.initialize_behavior_tree()
+		failure = unit_test_bt_check_finders(name, controller.behavior_nodes)
+		if(!failure && !controller.default_acquire_node)
+			failure = "[name] has no default acquire node for find_target_now()"
+		qdel(controller)
+		if(failure)
+			return fail(failure)
+
+	// Trees built inline in New(): check the installed controllers.
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	for(var/mob_type in list(/mob/living/simple_animal/hostile/giant_spider/nurse, /mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider, /mob/living/simple_animal/hostile/deer))
+		var/mob/living/simple_animal/M = new mob_type(pair[1])
+		if(!M.ai_controller)
+			failure = "[mob_type] has no AI controller"
+		else
+			failure = unit_test_bt_check_finders("[mob_type]", M.ai_controller.behavior_nodes)
+		qdel(M)
+		if(failure)
+			return fail(failure)
+
+/// An idle hostile mob runs at most one target search per second over many
+/// 0.25 s passes: its one finder runs on the side once a second.
 /datum/unit_test/behavior_tree_target_scan_paced/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	if(!pair)
 		return fail("no open floor pair on z1")
 	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
-	var/datum/ai_controller/controller = new(B)
-	var/datum/bt_node/ai_behavior/acquire_target/node = new
+	B.wander = 0
+	var/datum/ai_controller/controller = B.ai_controller
+	var/datum/bt_node/ai_behavior/acquire_target/node = controller?.default_acquire_node
+	if(!node)
+		qdel(B)
+		return fail("the bear has no target finder")
 	node.target_source_type = /datum/target_source/enemies/unit_test_counter
 	var/datum/target_source/enemies/unit_test_counter/source = node.get_target_source()
-	// 10 s of 0.25 s passes. Unit tests get no real time, so each pass moves the
-	// leaf's deadline instead of the clock.
+	// 10 s of 0.25 s passes.
 	for(var/i in 1 to 40)
-		node.perform(0.25, controller)
-		node.next_scan_time -= 0.25 SECONDS
-	var/scans = source.scans
-	qdel(node)
-	qdel(controller)
+		unit_test_bt_pass(controller)
+	var/list/passes = source.scan_passes.Copy()
 	qdel(B)
-	if(scans != 10)
-		fail("[scans] target searches in 10 s of 0.25 s passes, expected 10")
+	if(length(passes) != 10)
+		return fail("[length(passes)] target searches in 10 s of 0.25 s passes, expected 10")
+	for(var/i in 2 to length(passes))
+		if(passes[i] - passes[i - 1] != 4)
+			return fail("two searches were [passes[i] - passes[i - 1]] passes apart, expected 4 (1 s)")
+
+/// Legacy retaliate ListTargets(): an unprovoked retaliator does not scan at all;
+/// the `hostile` switch (malfunctioning combat drone) makes it scan and attack
+/// anyone, and a non-enemy target is dropped once the switch is off again.
+/datum/unit_test/behavior_tree_retaliate_scan_gate/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/retaliate/clown/C = new(pair[1])
+	var/mob/living/carbon/monkey/M = new(pair[2])
+	C.wander = 0
+	var/datum/ai_controller/controller = C.ai_controller
+	var/datum/bt_node/ai_behavior/acquire_target/node = controller?.default_acquire_node
+	var/failure = null
+	if(!node)
+		failure = "the clown has no target finder"
+	else
+		node.target_source_type = /datum/target_source/enemies/retaliate/unit_test_counter
+		var/datum/target_source/enemies/retaliate/unit_test_counter/source = node.get_target_source()
+		C.enemies = list()
+		for(var/i in 1 to 12)
+			unit_test_bt_pass(controller)
+		if(source.scans)
+			failure = "an unprovoked retaliator ran [source.scans] scans in 3 s"
+		else if(controller.blackboard[BB_TARGET])
+			failure = "an unprovoked retaliator took a target"
+		else
+			C.hostile = 1
+			for(var/i in 1 to 4)
+				unit_test_bt_pass(controller)
+			if(!source.scans)
+				failure = "a hostile retaliator did not scan within 1 s"
+			else if(controller.blackboard[BB_TARGET] != M)
+				failure = "a hostile retaliator did not take the monkey as its target"
+			else
+				C.hostile = 0
+				unit_test_bt_pass(controller)
+				if(controller.blackboard[BB_TARGET])
+					failure = "a retaliator kept a non-enemy target after its hostile switch went off"
+	qdel(M)
+	qdel(C)
+	if(failure)
+		fail(failure)
+
+/// A hostile mob notices a target that appears within 1 s and then attacks it.
+/datum/unit_test/behavior_tree_target_acquired_within_second/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/B = new(pair[1])
+	B.wander = 0
+	var/datum/ai_controller/controller = B.ai_controller
+	var/failure = null
+	if(!controller)
+		qdel(B)
+		return fail("the bear has no AI controller")
+	// Settle into the finder's rhythm with nobody around.
+	for(var/i in 1 to 6)
+		unit_test_bt_pass(controller)
+	var/mob/living/carbon/monkey/M = new(pair[2])
+	M.maxHealth = 100000
+	M.health = 100000
+	var/acquired_at = 0
+	for(var/i in 1 to 4)
+		unit_test_bt_pass(controller)
+		if(controller.blackboard[BB_TARGET] == M)
+			acquired_at = i
+			break
+	if(!acquired_at)
+		failure = "the bear did not notice an adjacent monkey within 1 s (4 passes)"
+	else
+		unit_test_bt_pass(controller)
+		if(isnull(controller.blackboard[BB_NEXT_ATTACK_TIME]))
+			failure = "the bear did not attack the target it acquired"
+	qdel(M)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Bear that counts its target hooks.
+/mob/living/simple_animal/hostile/bear/unit_test_hooks
+	var/acquired_count = 0
+	var/lost_count = 0
+
+/mob/living/simple_animal/hostile/bear/unit_test_hooks/ai_target_acquired(atom/target)
+	..()
+	acquired_count++
+
+/mob/living/simple_animal/hostile/bear/unit_test_hooks/ai_target_lost(atom/target)
+	..()
+	lost_count++
+
+/// A target that dies or is deleted is dropped within the old 2 s, with the
+/// legacy LostTarget() side effects, and the loss hook fires once.
+/datum/unit_test/behavior_tree_dead_target_dropped_once/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/bear/unit_test_hooks/B = new(pair[1])
+	B.wander = 0
+	var/datum/ai_controller/controller = B.ai_controller
+	if(!controller)
+		qdel(B)
+		return fail("the bear has no AI controller")
+	var/failure = null
+	for(var/stage in list("dies", "is deleted"))
+		var/mob/living/carbon/monkey/M = new(pair[2])
+		M.maxHealth = 100000
+		M.health = 100000
+		B.acquired_count = 0
+		B.lost_count = 0
+		controller.find_target_now()
+		if(controller.blackboard[BB_TARGET] != M || B.acquired_count != 1)
+			failure = "the bear did not acquire the monkey (stage: [stage])"
+		else
+			if(stage == "dies")
+				M.death()
+			else
+				qdel(M)
+			// 2 s of passes: the old game dropped it on its next Life().
+			for(var/i in 1 to 8)
+				unit_test_bt_pass(controller)
+			if(controller.blackboard[BB_TARGET] == M)
+				failure = "a target that [stage] stayed on the blackboard for 2 s"
+			else if(B.lost_count != 1)
+				failure = "the loss hook fired [B.lost_count] times when the target [stage]"
+			else if(B.target)
+				failure = "the legacy target var still points at a target that [stage]"
+			else if(B.vision_range != B.idle_vision_range)
+				failure = "losing a target that [stage] did not reset the vision range"
+		if(!QDELETED(M))
+			qdel(M)
+		if(failure)
+			break
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Mobs woken together do not search on the same pass: each finder starts at
+/// its own phase inside the second, and keeps one search per second.
+/datum/unit_test/behavior_tree_finder_stagger/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/list/bears = list()
+	var/list/sources = list()
+	for(var/i in 1 to 2)
+		var/mob/living/simple_animal/hostile/bear/B = new(pair[i])
+		B.wander = 0
+		bears += B
+		var/datum/bt_node/ai_behavior/acquire_target/node = B.ai_controller?.default_acquire_node
+		if(!node)
+			QDEL_LIST(bears)
+			return fail("a bear has no target finder")
+		node.target_source_type = /datum/target_source/enemies/unit_test_counter
+		sources += node.get_target_source()
+	// Both are woken on the same pass, then run 3 s of passes side by side.
+	for(var/i in 1 to 12)
+		for(var/mob/living/simple_animal/hostile/bear/B in bears)
+			unit_test_bt_pass_index = i - 1
+			unit_test_bt_pass(B.ai_controller)
+	var/datum/target_source/enemies/unit_test_counter/first = sources[1]
+	var/datum/target_source/enemies/unit_test_counter/second = sources[2]
+	var/list/first_passes = first.scan_passes.Copy()
+	var/list/second_passes = second.scan_passes.Copy()
+	QDEL_LIST(bears)
+	if(length(first_passes) != 3 || length(second_passes) != 3)
+		return fail("[length(first_passes)] and [length(second_passes)] searches in 3 s, expected 3 each")
+	for(var/pass in first_passes)
+		if(pass in second_passes)
+			return fail("two mobs woken together searched on the same pass ([pass])")
 
 /// One melee attack per 2 s at 0.25 s passes, shared by every attack leaf of
 /// the tree (a branch switch cannot attack inside the cooldown).
@@ -2179,6 +2516,115 @@
 					failure = "the re-enabled controller did not acquire the prey again"
 	qdel(prey)
 	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Runs the ranged-fire scene: a strong hivebot with its target kept 4-5 tiles
+/// ahead and moved once a second, 26 s of 0.25 s passes, the legacy Life()
+/// ranged cooldown counted down every 2 s. With `force_blocks` one blocked step
+/// is reported to the chase 2.5 s in: a blocking chase reached through that
+/// failure used to hold the stance for the rest of the chase, and the mob never
+/// fired again. Returns the shot count, or a failure text.
+/proc/unit_test_bt_ranged_chase_shots(force_blocks)
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return "no clear corridor on z1"
+	var/mob/living/simple_animal/hostile/hivebot/strong/H = new(line[1])
+	H.wander = 0
+	var/mob/living/carbon/monkey/M = new(line[5])
+	M.maxHealth = 100000
+	M.health = 100000
+	var/datum/ai_controller/controller = H.ai_controller
+	if(!controller)
+		qdel(M)
+		qdel(H)
+		return "the hivebot has no AI controller"
+	H.GiveTarget(M)
+	H.ranged_cooldown = 0
+	var/shots = 0
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	for(var/i in 1 to 104)
+		if(i % 4 == 0)
+			// The target keeps walking: 4 and 5 tiles ahead in turn.
+			M.forceMove(M.loc == line[5] ? line[6] : line[5])
+		if(i % 8 == 0)
+			H.ranged_cooldown = max(0, H.ranged_cooldown - 1)
+		if(force_blocks && i == 10 && istype(movement))
+			movement.step_blocked[controller] = TRUE
+		var/before = H.ranged_cooldown
+		unit_test_bt_pass(controller)
+		if(H.ranged_cooldown > before)
+			shots++
+		if(controller.blackboard[BB_TARGET] != M)
+			qdel(M)
+			qdel(H)
+			return "the hivebot lost its target on pass [i]"
+	qdel(M)
+	qdel(H)
+	return shots
+
+/// A ranged mob keeps firing on its cooldown while it chases a moving target,
+/// also when its walk is blocked (nothing under the ranged stance may hold
+/// RUNNING ahead of use_ability).
+/datum/unit_test/behavior_tree_ranged_fires_while_chasing/start()
+	for(var/force_blocks in list(FALSE, TRUE))
+		var/result = unit_test_bt_ranged_chase_shots(force_blocks)
+		if(istext(result))
+			return fail(result)
+		if(result < 4 || result > 5)
+			return fail("[result] shots in 26 s while chasing[force_blocks ? " with blocked steps" : ""], expected 4 or 5 (one per cooldown)")
+
+/// Returns the hog's finder for `source_type`.
+/proc/unit_test_bt_finder_for(datum/ai_controller/controller, source_type)
+	for(var/datum/bt_node/ai_behavior/acquire_target/finder in unit_test_bt_finders(controller.behavior_nodes))
+		if(finder.target_source_type == source_type)
+			return finder
+	return null
+
+/// Old hog: FindTarget() ran every Life() tick while it foraged and damage looked
+/// for a target at once. An enemy that appears replaces the food target within
+/// 1 s, and damage while foraging takes the attacker at once.
+/datum/unit_test/behavior_tree_hog_enemy_preempts_food/start()
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return fail("no clear corridor on z1")
+	var/mob/living/simple_animal/hostile/spacehog/H = new(line[1])
+	H.wander = 0
+	// Hogs get their controller lazily, on the first Life() tick.
+	var/datum/ai_controller/controller = H.ensure_ai_controller()
+	var/datum/bt_node/ai_behavior/acquire_target/food_finder = controller ? unit_test_bt_finder_for(controller, /datum/target_source/hog_food) : null
+	if(!food_finder)
+		qdel(H)
+		return fail("the hog has no food finder")
+	var/obj/item/weapon/reagent_containers/food/snacks/cracker/food = new(line[5])
+	var/failure = null
+	for(var/stage in list("appears", "attacks"))
+		controller.blackboard[BB_TARGET] = food
+		controller.target_acquirer = food_finder
+		unit_test_bt_pass(controller)
+		if(controller.blackboard[BB_TARGET] != food)
+			failure = "the hog dropped its food target with nobody around ([stage])"
+			break
+		var/mob/living/carbon/monkey/M = new(line[2])
+		M.maxHealth = 100000
+		M.health = 100000
+		if(stage == "appears")
+			for(var/i in 1 to 4)
+				unit_test_bt_pass(controller)
+				if(controller.blackboard[BB_TARGET] == M)
+					break
+			if(controller.blackboard[BB_TARGET] != M)
+				failure = "an enemy next to a foraging hog was not targeted within 1 s"
+		else
+			H.adjustBruteLoss(1)
+			if(controller.blackboard[BB_TARGET] != M)
+				failure = "a hog damaged while foraging did not target the monkey at once"
+		qdel(M)
+		unit_test_bt_pass(controller)
+		if(failure)
+			break
+	qdel(food)
+	qdel(H)
 	if(failure)
 		fail(failure)
 

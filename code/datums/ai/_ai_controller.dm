@@ -12,9 +12,10 @@
 	var/alist/blackboard = alist()
 	/// Roots of the behavior trees this controller runs.
 	var/list/behavior_nodes = null
-	/// First acquire_target leaf in the resolved tree. Gameplay code that needs a
-	/// target immediately (hostile FindTarget()) runs this once instead of
-	/// scanning again with the legacy pipeline.
+	/// The tree's target finder (its first acquire_target leaf). Gameplay code
+	/// that needs a target immediately (hostile FindTarget(), damage) runs it once
+	/// instead of scanning again with the legacy pipeline, and it validates
+	/// targets seeded from outside the tree (GiveTarget()).
 	var/datum/bt_node/ai_behavior/acquire_target/default_acquire_node = null
 	/// Runtime override slots (assoc override_id -> /datum/bt_node/subtree).
 	var/list/override_slots = null
@@ -42,9 +43,10 @@
 	var/ticking_execution_index = 0
 	/// Z bucket this controller is indexed under in its subsystem (null = none).
 	var/ai_indexed_z = null
-	/// The acquire_target leaf that stored the current BB_TARGET. Chase leaves
-	/// ask it whether the target is still worth chasing; null when the target
-	/// was seeded from outside the tree (then default_acquire_node answers).
+	/// The acquire_target leaf that stored the current BB_TARGET. The combat gate
+	/// and chase leaves ask it whether the target is still worth chasing; null
+	/// when the target was seeded from outside the tree (then
+	/// default_acquire_node answers).
 	var/datum/bt_node/ai_behavior/acquire_target/target_acquirer = null
 
 /datum/ai_controller/New(mob/living/new_pawn)
@@ -372,16 +374,26 @@
 			converted[key] = value
 	return converted
 
-/// Runs the tree's target acquisition once and returns the stored target.
-/// Gameplay code (hostile FindTarget()) uses this when it needs an answer
-/// immediately instead of waiting for the next planning tick.
+/// Runs the tree's target finder once and returns the stored target: a stored
+/// target is re-checked (and dropped when invalid), then a search runs if none
+/// is left, or if the default finder outranks the one that stored the target
+/// (then a find replaces it). Gameplay code (hostile FindTarget(), damage) uses this when it needs
+/// an answer immediately; it does not wait for the finder's once-a-second slot
+/// and does not move that slot.
 /datum/ai_controller/proc/find_target_now()
 	if(!default_acquire_node)
 		return blackboard[BB_TARGET]
-	// An immediate request skips the leaf's search pacing.
-	default_acquire_node.next_scan_time = 0
-	default_acquire_node.perform(seconds_per_tick, src)
+	default_acquire_node.acquire(src, TRUE)
 	return blackboard[BB_TARGET]
+
+/// TRUE when the stored target was found by a finder that the tree's default
+/// finder outranks (bt_target_finders(preempt = TRUE)): the pawn is busy with
+/// something like foraging, not fighting, so damage should look for the
+/// attacker as it does for an idle pawn.
+/datum/ai_controller/proc/stored_target_outranked(key = BB_TARGET)
+	if(!blackboard[key] || !default_acquire_node)
+		return FALSE
+	return default_acquire_node.outranks(get_target_validator(key))
 
 /// Returns the acquire leaf that owns the validity rules of the target under
 /// `key`: the leaf that stored it, or the tree's first acquire leaf for targets
@@ -394,10 +406,11 @@
 		return null
 	return validator
 
-/// TRUE while the stored target is still worth chasing, by the same rules the
-/// acquire leaf applies (range, container exception, CanAttack()). Chase leaves
-/// run it every plan tick because a blocking chase never re-runs the acquire
-/// leaf that precedes it. Without a responsible leaf only existence is checked.
+/// TRUE while the stored target is still worth chasing, by the rules of the
+/// finder responsible for it (range, container exception, CanAttack()). The
+/// combat gate runs it whenever the tree reaches it and chase leaves every plan
+/// tick, because a blocking chase does not pass the gate again. Without a
+/// responsible leaf only existence is checked.
 /datum/ai_controller/proc/is_target_still_valid(atom/existing, key = BB_TARGET)
 	if(!existing || QDELETED(existing))
 		return FALSE

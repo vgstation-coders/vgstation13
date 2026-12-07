@@ -315,13 +315,13 @@
 	return AI_BEHAVIOR_SUCCEEDED
 
 /proc/bt_grue_tree()
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			bt_basic_hostile_tree(),
+	return bt_with_target_finder(
+		list(
+			bt_hostile_combat_branch(),
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle_work, cooldown = 2 SECONDS),
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/grue_wander),
 		),
+		bt_target_finder(),
 	)
 
 /mob/living/simple_animal/hostile/grue/New()

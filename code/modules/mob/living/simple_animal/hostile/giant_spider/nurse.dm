@@ -24,29 +24,27 @@
 	add_spell(new /spell/aoe_turf/conjure/web, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 	add_spell(new /spell/spin_cocoon, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 	add_spell(new /spell/spider_eggs, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
-	// The nurse (and queen) run a cocooning behavior tree: the ranged web
-	// ability for the queen, async attacks (do_after cocoons), async idle work
-	// (webs/eggs) and finally rest. Wandering is the controller's wander root.
-	var/list/tree_children = list()
+	// The nurse (and queen) run a cocooning behavior tree: under the combat gate
+	// the async attacks (do_after cocoons), for the queen inside the ranged
+	// stance so her web keeps firing while she walks; then async idle work
+	// (webs/eggs) and finally rest, with the one target finder on the side.
+	// Wandering is the controller's wander root.
+	var/list/combat_stance
 	if(ranged_mode())
-		tree_children += list(list(
-			BT_DESC_TYPE = /datum/bt_node/ai_behavior/use_ability,
-			ability_type = /datum/ai_ability/ranged_attack,
-			min_distance = 2,
-			max_distance = 7,
-		))
-	tree_children += list(
-		bt_hostile_combat_tree(/datum/target_source/enemies, /datum/bt_node/ai_behavior/attack_target/async),
+		combat_stance = bt_ranged_combat_selector(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target/async)
+	else
+		combat_stance = bt_melee_combat_selector(/datum/bt_node/ai_behavior/attack_target/async)
+	var/datum/ai_controller/controller = set_ai_tree(bt_with_target_finder(
 		list(
-			BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle_work,
-			// Legacy nursemaids spun webs/laid eggs once per 2 s Life tick.
-			cooldown = 2 SECONDS,
+			bt_target_gate(combat_stance),
+			list(
+				BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle_work,
+				// Legacy nursemaids spun webs/laid eggs once per 2 s Life tick.
+				cooldown = 2 SECONDS,
+			),
+			bt_idle_tree(),
 		),
-		bt_idle_tree(),
-	)
-	var/datum/ai_controller/controller = set_ai_tree(list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = tree_children,
+		bt_target_finder(),
 	))
 	return controller
 

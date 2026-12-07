@@ -12,7 +12,7 @@
 	var/last_poll_time = 0
 
 /// Seconds since the previous call, for chances that a source rolls while it
-/// searches. The acquire leaf searches at most once per AI_SCAN_INTERVAL and only
+/// searches. The tree's finder searches once per BT_FIND_TARGET_RATE and only
 /// while it has no target, so a poll stands for at most one search interval.
 /datum/target_source/proc/poll_elapsed()
 	. = last_poll_time ? min(world.time - last_poll_time, AI_SCAN_INTERVAL) : AI_SCAN_INTERVAL
@@ -84,6 +84,12 @@
 	return ..()
 
 /datum/target_source/enemies/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
+	return scan_candidates(controller, pawn, search_range)
+
+/// The full scan (ohearers()/oview() plus the CanAttack() filter on every
+/// candidate): the expensive part of a target search. Subtypes that can answer
+/// without it (an unprovoked retaliator) skip calling it.
+/datum/target_source/enemies/proc/scan_candidates(datum/ai_controller/controller, mob/living/pawn, search_range)
 	var/list/candidates = list()
 	var/mob/living/simple_animal/hostile/hostile_pawn = istype(pawn, /mob/living/simple_animal/hostile) ? pawn : null
 	// Legacy ListTargets() scanned ohearers() while the mob was not searching for
@@ -154,24 +160,32 @@
 /// Only fights mobs the pawn already considers enemies. The legacy
 /// /hostile/retaliate base keeps that list ("enemies") and fills it on damage;
 /// a behavior-tree retaliator shares the same list, so it stays passive until
-/// something attacks it.
+/// something attacks it. The legacy ListTargets() order is kept: the `hostile`
+/// switch (the malfunctioning combat drone) makes it an ordinary hostile, an
+/// empty enemies list costs no scan at all, and only then is the normal scan
+/// narrowed to the enemies.
 /datum/target_source/enemies/retaliate
 
 /datum/target_source/enemies/retaliate/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
-	var/list/candidates = ..()
-	if(!length(candidates))
-		return candidates
-
 	var/mob/living/simple_animal/hostile/retaliate/retaliator = pawn
 	if(!istype(retaliator))
 		return list()
+	if(retaliator.hostile)
+		return ..()
 	if(!length(retaliator.enemies))
 		return list()
-
-	for(var/candidate in candidates.Copy())
-		if(!(candidate in retaliator.enemies))
-			candidates -= candidate
+	var/list/candidates = ..()
+	candidates &= retaliator.enemies
 	return candidates
+
+/// Legacy MoveToTarget() dropped a target that fell out of ListTargets(): once
+/// the drone's hostile spell ends (or the enemies list is cleared), a target
+/// that is not an enemy is no longer valid.
+/datum/target_source/enemies/retaliate/is_valid_target(datum/ai_controller/controller, mob/living/pawn, atom/existing)
+	var/mob/living/simple_animal/hostile/retaliate/retaliator = pawn
+	if(istype(retaliator) && !retaliator.hostile && !(existing in retaliator.enemies))
+		return FALSE
+	return ..()
 
 /// Like enemies, but only once the mimic has been angered (opened, pulled or
 /// hit). Keeps mimics disguised and passive until something disturbs them.

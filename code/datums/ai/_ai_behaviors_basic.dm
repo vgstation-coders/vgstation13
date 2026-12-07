@@ -2,10 +2,96 @@
 // These are intentionally small and use simple_animal primitives; the full
 // basic mob behavior set is still to be ported.
 
-// Shared starter trees for hostile consumers. These are building blocks: a mob
-// can use bt_basic_hostile_tree() directly or compose it with extra branches.
-// Try to attack an adjacent target, otherwise acquire and walk to it, then attack.
-/proc/bt_hostile_combat_tree(target_source_type = /datum/target_source/enemies, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
+// Shared hostile trees, in tgstation's layout (simple_hostile_combat.bt.json):
+//
+//   parallel (finish_on_primary, repeat_secondary every BT_FIND_TARGET_RATE)
+//     primary:   selector
+//                  combat gate (target stored and still valid) -> combat branch
+//                  ...fallback branches (idle work, follow, idle)
+//     secondary: the tree's single target finder (acquire_target)
+//
+// The finder is the only node that searches. It runs on the side once a second,
+// at a phase spread across the controller passes, and only searches while no
+// target is stored. The combat leaves read the stored target; the gate re-checks
+// it with the finder's rules every time the tree reaches it. Random wandering is
+// the wander leaf set_ai_tree() installs as the controller's second root, which
+// runs whenever this tree is not RUNNING.
+//
+// The builders below are the pieces: bt_target_finder() (the search leaf),
+// bt_with_target_finder() (the parallel), bt_target_gate() (the gate) and the
+// combat branches. A mob that adds branches builds its own primary selector
+// around those pieces so its tree still has one finder per kind of target.
+
+/// The search leaf for one kind of target. Goes in the secondary slot of
+/// bt_with_target_finder(), never under the combat gate.
+/proc/bt_target_finder(target_source_type = /datum/target_source/enemies, search_range = 0, list/target_source_config = null)
+	var/list/finder = list(
+		BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
+		target_source_type = target_source_type,
+	)
+	if(search_range)
+		finder["search_range"] = search_range
+	if(target_source_config)
+		finder["target_source_config"] = target_source_config
+	return finder
+
+/// Several finders for different kinds of target sharing one secondary slot:
+/// tried in order, once per BT_FIND_TARGET_RATE, as tgstation's
+/// simple_hostile_combat_with_retaliate tries its two target leaves. With
+/// `preempt` an earlier finder also searches while a later one's target is
+/// stored, and takes over when it finds something (the hog drops its food for
+/// an enemy); without it a stored target is kept until it is done or invalid
+/// (the old corgi's food/point states, the gourmonger's sniff only while it had
+/// no target).
+/proc/bt_target_finders(list/finders, preempt = FALSE)
+	var/rank = 0
+	for(var/list/finder in finders)
+		finder["finder_rank"] = ++rank
+		if(preempt)
+			finder["preempt_lower"] = TRUE
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/composite/selector,
+		BT_DESC_CHILDREN = finders,
+	)
+
+/// Wraps a tree's branches (tried in order, as a selector) in tgstation's finder
+/// parallel: the branches are the primary child and tick every pass; `finder` is
+/// the secondary, re-run once per BT_FIND_TARGET_RATE at a staggered phase.
+/proc/bt_with_target_finder(list/primary_children, list/finder)
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/composite/parallel,
+		failure_policy = BT_PARALLEL_FAILURE_CHILD_ONE,
+		success_policy = BT_PARALLEL_SUCCESS_CHILD_ONE,
+		repeat_secondary = TRUE,
+		repeat_secondary_delay = BT_FIND_TARGET_RATE,
+		stagger_secondary = TRUE,
+		finish_on_primary = TRUE,
+		BT_DESC_CHILDREN = list(
+			list(
+				BT_DESC_TYPE = /datum/bt_node/composite/selector,
+				BT_DESC_CHILDREN = primary_children,
+			),
+			finder,
+		),
+	)
+
+/// Runs `child` only while a valid target is stored (see
+/// /datum/bt_node/decorator/bb_key_exists/valid_target). `source_type` limits it
+/// to targets found by the finder with that target source.
+/proc/bt_target_gate(list/child, source_type = null)
+	var/list/gate = list(
+		BT_DESC_TYPE = /datum/bt_node/decorator/bb_key_exists/valid_target,
+		BT_DESC_CHILDREN = list(child),
+	)
+	if(source_type)
+		gate["source_type"] = source_type
+	return gate
+
+/// The vg melee stance, in the legacy MoveToTarget()/AttackTarget() order: keep
+/// the retreat distance, attack when adjacent, chase then attack, and break what
+/// is in the way as the last resort. Reads the stored target; never searches.
+/// Use it under bt_target_gate() (bt_hostile_combat_branch()).
+/proc/bt_melee_combat_selector(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
 		BT_DESC_CHILDREN = list(
@@ -17,10 +103,6 @@
 				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 				BT_DESC_CHILDREN = list(
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/require_retreat_distance),
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = target_source_type,
-					),
 					list(
 						BT_DESC_TYPE = /datum/bt_node/composite/selector,
 						BT_DESC_CHILDREN = list(
@@ -34,44 +116,79 @@
 					),
 				),
 			),
+			list(BT_DESC_TYPE = attack_leaf_type),
 			list(
 				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = target_source_type,
-					),
-					list(BT_DESC_TYPE = attack_leaf_type),
-				),
-			),
-			list(
-				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
-				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = target_source_type,
-					),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target),
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = target_source_type,
-					),
 					list(BT_DESC_TYPE = attack_leaf_type),
 				),
 			),
 			// Last resort when the chase branch could not move: break what is in
 			// the way instead of standing still forever.
-			list(
-				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
-				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = target_source_type,
-					),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/smash_surroundings),
-				),
-			),
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/smash_surroundings),
 		),
+	)
+
+/// The guarded melee combat branch.
+/proc/bt_hostile_combat_branch(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
+	return bt_target_gate(bt_melee_combat_selector(attack_leaf_type))
+
+/// The vg ranged stance, legacy MoveToTarget() for a ranged mob: melee when
+/// adjacent, fire when ready, keep the retreat distance, close to
+/// minimum_distance, and break what is in the way when the walk is blocked.
+/// The melee branch comes first so a cornered ranged mob fights instead of
+/// failing to back off. use_ability comes before the retreat so a backing-off
+/// mob still fires: legacy MoveToTarget() called OpenFire() and then
+/// walk_away() in the same Life() tick.
+///
+/// Nothing here may hold RUNNING: both walks are non-blocking (they seed the
+/// path, report success and let SSai_movement step), the attacks and the smash
+/// are instant, so the selector re-checks the gun on every pass whether the mob
+/// chases, backs off or is blocked. A blocking chase anywhere in this selector
+/// (the melee stance's, which used to be the fallback) pins it and starves
+/// use_ability for the whole chase. Reads the stored target; never searches.
+/proc/bt_ranged_combat_selector(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 7, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/composite/selector,
+		BT_DESC_CHILDREN = list(
+			list(BT_DESC_TYPE = attack_leaf_type),
+			list(
+				BT_DESC_TYPE = /datum/bt_node/ai_behavior/use_ability,
+				ability_type = ability_type,
+				min_distance = min_distance,
+				max_distance = max_distance,
+			),
+			list(
+				BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target/retreat,
+				flee_distance = retreat_distance,
+				use_pawn_retreat_distance = TRUE,
+			),
+			// Legacy MoveToTarget() kept closing to the pawn's own minimum
+			// distance while the attack was on cooldown. Holding position here
+			// left goliaths (no retreat distance, minimum 1) standing at range
+			// and never punching, so the chase reads minimum_distance at runtime
+			// (1, adjacency, once ranged_mode() is off: a nazi out of ammo).
+			list(
+				BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target,
+				non_blocking = TRUE,
+			),
+			// The walk failed (a blocked step, no route): smash, on its own 2 s
+			// cooldown; the walk is retried on the next pass.
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/smash_surroundings),
+		),
+	)
+
+/// The guarded ranged combat branch.
+/proc/bt_ranged_combat_branch(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 7, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
+	return bt_target_gate(bt_ranged_combat_selector(ability_type, min_distance, max_distance, retreat_distance, attack_leaf_type))
+
+/// Melee hostile tree: the guarded melee branch with one finder on the side.
+/// Fails while there is no target, so a pawn without one wanders (wander root).
+/proc/bt_hostile_combat_tree(target_source_type = /datum/target_source/enemies, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
+	return bt_with_target_finder(
+		list(bt_hostile_combat_branch(attack_leaf_type)),
+		bt_target_finder(target_source_type),
 	)
 
 /// Idle layer: rest without holding the tree. The random wandering of an idle
@@ -85,55 +202,41 @@
 /// rest (and wander through the controller's wander root). The rest leaf does
 /// not hold the selector, so a provoked mob reacts on the next pass.
 /proc/bt_idle_hostile_tree(target_source_type = /datum/target_source/enemies)
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			bt_hostile_combat_tree(target_source_type),
-			bt_idle_tree(),
-		),
+	return bt_with_target_finder(
+		list(bt_hostile_combat_branch(), bt_idle_tree()),
+		bt_target_finder(target_source_type),
 	)
 
 /// Hunts a specific prey type with the hunt leaf; otherwise wanders/rests.
 /proc/bt_hunting_idle_tree(prey_type)
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			list(
-				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
-				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = /datum/target_source/prey,
-						target_source_config = list("prey_type" = prey_type),
-						search_range = BT_HUNT_SEARCH_RANGE,
-					),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/hunt_target),
-				),
-			),
+	return bt_with_target_finder(
+		list(
+			bt_target_gate(list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/hunt_target)),
 			bt_idle_tree(),
 		),
+		bt_target_finder(/datum/target_source/prey, BT_HUNT_SEARCH_RANGE, list("prey_type" = prey_type)),
 	)
 
 /// Hostile tree with an idle-work branch: fight first, then run the pawn's
 /// ai_idle_work() (evolving, burrowing, nest dragging, egg laying), then
 /// wander/rest. The work leaf is async and has its own cooldown. Ranged pawns
-/// keep their keep-distance combat tree.
+/// keep their keep-distance combat branch.
 /proc/bt_idle_hostile_work_tree(target_source_type = /datum/target_source/enemies, work_cooldown = 2 SECONDS, ranged = FALSE, retreat_distance = 0)
-	var/list/combat_tree
+	var/list/combat_branch
 	if(ranged)
-		combat_tree = bt_ranged_hostile_tree(retreat_distance = retreat_distance)
+		combat_branch = bt_ranged_combat_branch(retreat_distance = retreat_distance)
 	else
-		combat_tree = bt_hostile_combat_tree(target_source_type)
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			combat_tree,
+		combat_branch = bt_hostile_combat_branch()
+	return bt_with_target_finder(
+		list(
+			combat_branch,
 			list(
 				BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle_work,
 				cooldown = work_cooldown,
 			),
 			bt_idle_tree(),
 		),
+		bt_target_finder(target_source_type),
 	)
 
 /// Follows the pawn's leader when it wanders off, otherwise rests (and wanders
@@ -156,29 +259,19 @@
 /// only when a target is already adjacent, otherwise trail the follow target
 /// (ai_get_follow_target). The arcane golem uses this.
 /proc/bt_companion_hostile_tree(target_source_type = /datum/target_source/enemies)
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			list(
-				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
-				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = target_source_type,
-					),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/attack_target),
-				),
-			),
+	return bt_with_target_finder(
+		list(
+			bt_target_gate(list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/attack_target)),
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/follow_leader, follow_distance = 2, max_distance = 40),
 		),
+		bt_target_finder(target_source_type),
 	)
 
 /// Combat tree that prefers to flee while badly hurt. The decorator self-aborts
 /// (through the polling observer) once health recovers, so combat resumes.
 /proc/bt_fleeing_hostile_tree(flee_below_health = 0.3, flee_distance = 5)
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
+	return bt_with_target_finder(
+		list(
 			list(
 				BT_DESC_TYPE = /datum/bt_node/decorator/pawn_health_below,
 				threshold = flee_below_health,
@@ -191,67 +284,28 @@
 					),
 				),
 			),
-			bt_hostile_combat_tree(),
+			bt_hostile_combat_branch(),
 		),
+		bt_target_finder(),
 	)
 
-/// Ranged tree: melee when adjacent, fire when ready, keep the retreat distance,
-/// and only then chase. The melee branch comes first so a cornered ranged mob
-/// fights instead of failing to back off. use_ability comes before the retreat so
-/// a backing-off mob still fires: legacy MoveToTarget() called OpenFire() and
-/// then walk_away() in the same Life() tick. Both movement branches are
-/// non-blocking, so the selector re-checks the gun instead of holding on a
-/// RUNNING walk (the bug that made a chasing bot stop firing).
+/// Ranged tree: the guarded ranged branch (bt_ranged_combat_selector()) with one
+/// finder on the side.
 /proc/bt_ranged_hostile_tree(target_source_type = /datum/target_source/enemies, ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 7, retreat_distance = 0)
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			list(
-				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
-				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = target_source_type,
-					),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/attack_target),
-				),
-			),
-			list(
-				BT_DESC_TYPE = /datum/bt_node/ai_behavior/use_ability,
-				ability_type = ability_type,
-				min_distance = min_distance,
-				max_distance = max_distance,
-			),
-			list(
-				BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target/retreat,
-				flee_distance = retreat_distance,
-				use_pawn_retreat_distance = TRUE,
-			),
-			// Legacy MoveToTarget() kept closing to the pawn's own minimum
-			// distance while the attack was on cooldown. Holding position here
-			// left goliaths (no retreat distance, minimum 1) standing at range
-			// and never punching, so the chase reads minimum_distance at runtime.
-			list(
-				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
-				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = target_source_type,
-					),
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target,
-						non_blocking = TRUE,
-					),
-				),
-			),
-			bt_hostile_combat_tree(target_source_type),
-		),
+	return bt_with_target_finder(
+		list(bt_ranged_combat_branch(ability_type, min_distance, max_distance, retreat_distance)),
+		bt_target_finder(target_source_type),
 	)
 
-/// Finds a living target in view and stores it in the blackboard. The pawn's
-/// ai_target_acquired()/ai_target_lost() hooks are called on changes so mobs can
-/// react (emotes, sounds) without replacing this leaf. The candidate list and
-/// priority come from target_source_type.
+/// The tree's target finder: searches for a target and stores it in the
+/// blackboard. The pawn's ai_target_acquired()/ai_target_lost() hooks are called
+/// on changes so mobs can react (emotes, sounds) without replacing this leaf.
+/// The candidate list and priority come from target_source_type.
+///
+/// It sits in the secondary slot of the finder parallel, which runs it once per
+/// BT_FIND_TARGET_RATE; it has no pacing of its own. With a target stored it
+/// keeps it and does not search: the combat gate and the chase leaf re-check the
+/// stored target with is_still_valid() whenever they run.
 /datum/bt_node/ai_behavior/acquire_target
 	var/target_key = BB_TARGET
 	/// How far to look for a target, in tiles. 0 means "inherit": hostile mobs
@@ -263,10 +317,13 @@
 	var/list/target_source_config = null
 	/// Lazily built instance of target_source_type.
 	var/datum/target_source/target_source = null
-	/// world.time of the next allowed search while there is no target. Keeping a
-	/// target is checked on every pass; looking for a new one (view(), ohearers(),
-	/// client loops) at most once per AI_SCAN_INTERVAL.
-	var/next_scan_time = 0
+	/// Position in a bt_target_finders() slot (1 = tried first); 0 outside one.
+	var/finder_rank = 0
+	/// Set by bt_target_finders(preempt = TRUE): while a later finder of the slot
+	/// holds the target, this one keeps searching and replaces it when it finds
+	/// its own kind (the old hostile FindTarget() ran every Life() tick, foraging
+	/// or not).
+	var/preempt_lower = FALSE
 
 /datum/bt_node/ai_behavior/acquire_target/Destroy()
 	QDEL_NULL(target_source)
@@ -315,8 +372,8 @@
 	return source.is_valid_target(controller, controller.pawn, existing)
 
 /// Drops a target that stopped being valid, like the legacy LostTarget() did:
-/// clear it, tell the pawn and stop the walker. Also used by chase leaves that
-/// notice the invalid target before this leaf runs again.
+/// clear it, tell the pawn and stop the walker. The combat gate and the chase
+/// leaf call it on the leaf responsible for the target.
 /datum/bt_node/ai_behavior/acquire_target/proc/drop_target(datum/ai_controller/controller, atom/existing)
 	var/mob/living/pawn = controller.pawn
 	controller.blackboard.Remove(target_key)
@@ -338,7 +395,14 @@
 		hostile_pawn.ai_search_objects_suspended = FALSE
 
 /datum/bt_node/ai_behavior/acquire_target/perform(seconds_per_tick, datum/ai_controller/controller)
+	return acquire(controller, FALSE)
 
+/// Keeps the stored target or searches for one. With `revalidate` a stored
+/// target is first re-checked (and dropped when invalid) before it is kept;
+/// controller.find_target_now() asks for that, the tree's own runs do not (the
+/// gate has already checked it on this pass, and a branch that holds a target
+/// without a gate, a flee, must keep it as before).
+/datum/bt_node/ai_behavior/acquire_target/proc/acquire(datum/ai_controller/controller, revalidate = FALSE)
 	var/mob/living/pawn = controller.pawn
 	if(!pawn || QDELETED(pawn))
 		return AI_BEHAVIOR_FAILED
@@ -349,14 +413,22 @@
 
 	var/atom/existing = controller.blackboard[target_key]
 	if(existing)
-		if(is_still_valid(controller, existing))
-			return AI_BEHAVIOR_SUCCEEDED
+		var/datum/bt_node/ai_behavior/acquire_target/validator = controller.get_target_validator(target_key)
+		if(!QDELETED(existing) && (!revalidate || controller.is_target_still_valid(existing, target_key)))
+			if(!outranks(validator))
+				return AI_BEHAVIOR_SUCCEEDED
+			// A lower-priority finder of this slot holds the target (the hog's
+			// food): keep looking for our own kind, and take over if we find one.
+			var/atom/better = source.pick_target(controller, pawn, source.find_targets(controller, pawn, get_search_range(pawn)))
+			if(!better || better == existing)
+				return AI_BEHAVIOR_FAILED
+			validator.drop_target(controller, existing)
+			return store_target(controller, pawn, better)
 		// Drop dead or otherwise invalid targets instead of chasing them forever.
-		drop_target(controller, existing)
+		if(!validator)
+			validator = src
+		validator.drop_target(controller, existing)
 
-	if(world.time + AI_PASS_SLACK < next_scan_time)
-		return AI_BEHAVIOR_FAILED
-	next_scan_time = world.time + AI_SCAN_INTERVAL
 	var/atom/picked = source.pick_target(controller, pawn, source.find_targets(controller, pawn, get_search_range(pawn)))
 	if(!picked)
 		controller.blackboard.Remove(target_key)
@@ -375,6 +447,18 @@
 				hostile_pawn.ai_search_objects_suspended = FALSE
 		return AI_BEHAVIOR_FAILED
 
+	return store_target(controller, pawn, picked)
+
+/// TRUE when this finder takes precedence over `other`, the finder that stored
+/// the current target: both share a bt_target_finders() slot built with
+/// preempt = TRUE and this one comes first.
+/datum/bt_node/ai_behavior/acquire_target/proc/outranks(datum/bt_node/ai_behavior/acquire_target/other)
+	if(!preempt_lower || !other || other == src || QDELETED(other))
+		return FALSE
+	return other.target_key == target_key && other.finder_rank > finder_rank
+
+/// Stores a newly found target and runs the acquisition hooks.
+/datum/bt_node/ai_behavior/acquire_target/proc/store_target(datum/ai_controller/controller, mob/living/pawn, atom/picked)
 	controller.blackboard[target_key] = picked
 	controller.target_acquirer = src
 	pawn.ai_target_acquired(picked)
@@ -436,8 +520,8 @@
 	if(!target || QDELETED(target) || !pawn || QDELETED(pawn))
 		return AI_BEHAVIOR_FAILED
 
-	// A blocking chase resumes here every tick and never re-runs the acquire leaf
-	// before it, so the target is revalidated with that leaf's own rules (legacy
+	// A blocking chase resumes here every tick without passing the combat gate
+	// again, so the target is revalidated with the finder's own rules (legacy
 	// MoveToTarget(): CanAttack() every tick, LostTarget() once the target left
 	// view or range; a target hiding in a smashable container still counts).
 	if(!controller.is_target_still_valid(target, target_key))
@@ -761,17 +845,19 @@
 		controller.ai_movement.stop_moving_towards(controller)
 	return ..()
 
-/// Basic hostile tree with a hazard-avoidance branch in front of combat.
+/// Basic hostile tree with a hazard-avoidance branch in front of combat. The
+/// hazard leaf looks for its hazard itself (at most once per AI_SCAN_INTERVAL);
+/// targets are still found by the one finder on the side.
 /proc/bt_hazard_hostile_tree(hazard_type)
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
+	return bt_with_target_finder(
+		list(
 			list(
 				BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_hazard,
 				hazard_type = hazard_type,
 			),
-			bt_basic_hostile_tree(),
+			bt_hostile_combat_branch(),
 		),
+		bt_target_finder(),
 	)
 
 /// Says one of the provided lines (or the pawn's speak list) on a cooldown.

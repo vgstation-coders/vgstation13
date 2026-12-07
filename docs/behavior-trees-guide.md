@@ -55,25 +55,53 @@ any `pending_ai_target` (minions that were given a target before their first
 tick). It does **not** disable legacy speech, health or your subtype's `Life()`
 flavor — only acquisition/movement/attacks are the tree's.
 
-Add the tree factory next to the mob:
+Add the tree factory next to the mob. Build it from the shared pieces so the
+tree keeps tgstation's layout: your branches in the primary slot of
+`bt_with_target_finder()`, the combat branch behind the combat gate, and **one**
+finder on the side:
 
 ```dm
 /proc/bt_my_mob_tree()
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			list(
-				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
-				BT_DESC_CHILDREN = list(
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/attack_target),
-				),
-			),
+	return bt_with_target_finder(
+		list(
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_hazard, hazard_type = /obj/structure/fire),
+			bt_hostile_combat_branch(),	// or bt_target_gate(<your own branch>)
 			bt_idle_tree(),
 		),
+		bt_target_finder(/datum/target_source/enemies),
 	)
 ```
+
+Rules for the shape:
+
+- **Never put an `acquire_target` leaf in a branch.** The finder is the only node
+  that searches; it runs on the side once a second (`BT_FIND_TARGET_RATE`, at a
+  staggered phase) and only scans while no target is stored. Branches read
+  `BB_TARGET` behind `bt_target_gate()`, which re-checks the target with the
+  finder's rules and drops it (`ai_target_lost()`, `LoseAggro()`, walker
+  stopped) once it is invalid.
+- **One finder per kind of target.** A mob that looks for two kinds (the corgi:
+  food and points; the mouse: food and cables; the hog: enemies and food) puts
+  both finders in `bt_target_finders(list(...))`, tried in order on the side, and
+  gives each branch `bt_target_gate(branch, source_type)` so it only takes the
+  targets its finder found. Pass `preempt = TRUE` when the first kind should
+  interrupt the second, as the old AI did (the hog drops its food for an enemy,
+  the mouse a cable for food); leave it off when a started errand ran to its
+  end (the corgi, the gourmonger). Check the old `Life()` before choosing.
+- **Nothing ahead of `use_ability` may hold RUNNING.** In a ranged stance every
+  walk must be non-blocking (`non_blocking = TRUE`, or a leaf that seeds the
+  path and returns success), or the selector resumes at the walk and never
+  re-checks the gun; `bt_ranged_combat_selector()` is built that way.
+- **Do not embed a whole `bt_*_tree()` in a selector next to other target
+  branches**: that adds a second finder. Use the branch builders
+  (`bt_hostile_combat_branch()`, `bt_melee_combat_selector()`,
+  `bt_ranged_combat_branch()`) inside your own primary list instead. Prefixing a
+  full tree with leaves that always fail (the grey heavy's shield toggle) is
+  fine.
+- Gameplay code that needs a target now calls `controller.find_target_now()`;
+  it runs the finder once without moving its slot.
+- `unit_test_bt_check_finders()` in the unit tests checks the shape; add your
+  tree to `behavior_tree_single_finder_per_tree`.
 
 ### Non-hostiles
 
@@ -142,9 +170,8 @@ list(
 			BT_DESC_CHILDREN = list(
 				list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target, flee_distance = 6),
 			)),
-		list(BT_DESC_TYPE = /datum/bt_node/composite/sequence,
+		list(BT_DESC_TYPE = /datum/bt_node/decorator/bb_key_exists/valid_target,
 			BT_DESC_CHILDREN = list(
-				list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target),
 				list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/attack_target),
 			)),
 		bt_idle_tree(),
@@ -152,7 +179,8 @@ list(
 )
 ```
 
-Any extra key is assigned to a same-named variable by `configure()`. Decorators
+(That selector is the primary of a finder parallel; on its own it would never
+get a target.) Any extra key is assigned to a same-named variable by `configure()`. Decorators
 wrap **exactly one** child: put the child inside the decorator's
 `BT_DESC_CHILDREN`, otherwise the decorator is childless and fails every tick.
 
@@ -227,7 +255,8 @@ Return flags:
   pass after it, every time.
 - **Search at most once per `AI_SCAN_INTERVAL`.** `view()`, `oview()`,
   `ohearers()`, `range()` and client loops must not run four times as often
-  because the pass got shorter: keep a time stamp.
+  because the pass got shorter: keep a time stamp. Target searches belong in a
+  target source run by the tree's finder, which is already paced.
 - **Gate visible output.** `visible_message`, icon work and speech need a
   cooldown or a chance gate.
 - **Use `setup()` for activation checks**, `perform()` for the action, and
@@ -264,7 +293,12 @@ Return flags:
 
 The four hooks:
 
-- `find_targets()` — candidates in range. Called on acquisition only.
+- `find_targets()` — candidates in range. Called on acquisition only, by the
+  tree's finder while no target is stored. Return early without scanning when
+  the answer is known to be empty (`enemies/retaliate` does this for an
+  unprovoked retaliator: `hostile` switch on → plain enemies scan, empty
+  `enemies` list → no scan, otherwise the scan narrowed to the enemies).
+  Enemy-like sources call `scan_candidates()` for the scan itself.
 - `pick_target()` — one candidate. Defaults to closest; `enemies` applies the
   legacy fuzzy rules; `wounded` picks the weakest.
 - `is_reachable_target()` — still on a turf and in range. The default is
@@ -272,8 +306,8 @@ The four hooks:
   in a hand) overrides it. This replaces the old `ListTargets()` scan.
 - `is_valid_target()` — still worth chasing (faction, stat, anger, custom).
 
-Keep sources cheap. `find_targets()` runs at most once per `AI_SCAN_INTERVAL`
-per acquire leaf; a chance rolled inside it uses `poll_elapsed()`, the time since
+Keep sources cheap. `find_targets()` runs at most once per `BT_FIND_TARGET_RATE`
+per finder; a chance rolled inside it uses `poll_elapsed()`, the time since
 the previous search.
 
 ## Write an ability

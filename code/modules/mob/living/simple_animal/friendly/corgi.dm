@@ -109,37 +109,34 @@
 	controller.clear_blackboard_key(target_key)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Food first, then a point reaction, then ordinary pet idling.
+/// Food first, then a point reaction, then ordinary pet idling. One finder per
+/// kind of target, on the side; each branch only takes the targets its finder
+/// found.
 /proc/bt_corgi_tree()
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			list(
+	return bt_with_target_finder(
+		list(
+			bt_target_gate(list(
 				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = /datum/target_source/food,
-						search_range = BT_FETCH_SEARCH_RANGE,
-					),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target, max_distance = 7),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/fetch_food),
 				),
-			),
-			list(
+			), /datum/target_source/food),
+			bt_target_gate(list(
 				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = /datum/target_source/pointer,
-						search_range = BT_FETCH_SEARCH_RANGE,
-					),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target, max_distance = 7),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/react_to_pointer),
 				),
-			),
+			), /datum/target_source/pointer),
 			bt_idle_tree(),
 		),
+		// No preemption: the old corgi only looked for food or points while
+		// IDLE, so a hunt or a point chase ran to its end.
+		bt_target_finders(list(
+			bt_target_finder(/datum/target_source/food, BT_FETCH_SEARCH_RANGE),
+			bt_target_finder(/datum/target_source/pointer, BT_FETCH_SEARCH_RANGE),
+		)),
 	)
 
 /mob/living/simple_animal/corgi/regular_hud_updates()

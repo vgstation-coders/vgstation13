@@ -69,37 +69,27 @@
 /mob/living/simple_animal/mouse/ai_wants_food()
 	return TRUE
 
-/// Food first, then the occasional cable chew, then ordinary idling.
+/// Food first, then the occasional cable chew, then ordinary idling. The two
+/// finders share the side slot; both kinds of target are walked to and eaten
+/// (or chewed) by the same branch.
 /proc/bt_mouse_tree()
-	return list(
-		BT_DESC_TYPE = /datum/bt_node/composite/selector,
-		BT_DESC_CHILDREN = list(
-			list(
+	return bt_with_target_finder(
+		list(
+			bt_target_gate(list(
 				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = /datum/target_source/food,
-						search_range = BT_FETCH_SEARCH_RANGE,
-					),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target, max_distance = 5),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/fetch_food),
 				),
-			),
-			list(
-				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
-				BT_DESC_CHILDREN = list(
-					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
-						target_source_type = /datum/target_source/wires,
-						search_range = BT_FETCH_SEARCH_RANGE,
-					),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target, max_distance = 5),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/fetch_food),
-				),
-			),
+			)),
 			bt_idle_tree(),
 		),
+		// The old Life() looked for food on every tick it had none, whatever
+		// cable it was walking to, so food preempts a cable.
+		bt_target_finders(list(
+			bt_target_finder(/datum/target_source/food, BT_FETCH_SEARCH_RANGE),
+			bt_target_finder(/datum/target_source/wires, BT_FETCH_SEARCH_RANGE),
+		), preempt = TRUE),
 	)
 
 /mob/living/simple_animal/mouse/can_be_infected()

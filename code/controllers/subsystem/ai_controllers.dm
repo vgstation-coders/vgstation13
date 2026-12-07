@@ -3,7 +3,9 @@
 // see code/datums/ai/README.md.
 //
 // SSai_controllers ticks every controller in AI_STATUS_ON every 0.25 s and keeps
-// them in per-z buckets. Leaves ported from the 2 s Life() pipeline are written
+// them in per-z buckets, re-sorted once a second (AI_BUCKET_SYNC_INTERVAL) so a
+// pawn that changed z is picked up within a second. Leaves ported from the 2 s
+// Life() pipeline are written
 // against elapsed time (seconds_per_tick), as in tgstation, so they keep the
 // legacy rates without a second subsystem or a planning throttle.
 
@@ -11,6 +13,10 @@ var/datum/subsystem/ai_controllers/SSai_controllers
 /// Controllers created before the subsystem exists (the map loads first); the
 /// subsystem adopts them when it starts.
 var/list/ai_controllers_pending = list()
+
+/// How often fire() re-sorts the z buckets (sync_z_buckets() walks and copies
+/// every bucket, too much for every 0.25 s pass).
+#define AI_BUCKET_SYNC_INTERVAL (1 SECONDS)
 
 /datum/subsystem/ai_controllers
 	name = "AI Controllers"
@@ -31,6 +37,8 @@ var/list/ai_controllers_pending = list()
 	var/worst_controller = null
 	/// CPU cost (ms) of the most expensive controller of the last pass.
 	var/worst_cost = 0
+	/// world.time of the next sync_z_buckets() run.
+	var/next_bucket_sync = 0
 
 /datum/subsystem/ai_controllers/New()
 	NEW_SS_GLOBAL(SSai_controllers)
@@ -122,7 +130,9 @@ var/list/ai_controllers_pending = list()
 			ai_controllers_by_z -= key
 	controller.ai_indexed_z = null
 
-/// Moves controllers whose pawn changed z since they were indexed.
+/// Moves controllers whose pawn changed z since they were indexed. fire() runs
+/// it once per AI_BUCKET_SYNC_INTERVAL; until then a pawn that changed z is
+/// still ticked (or skipped) with the z level it was indexed under.
 /datum/subsystem/ai_controllers/proc/sync_z_buckets()
 	for(var/key in ai_controllers_by_z.Copy())
 		var/z = text2num(key)
@@ -158,7 +168,9 @@ var/list/ai_controllers_pending = list()
 
 /datum/subsystem/ai_controllers/fire(resumed = FALSE)
 	if(!resumed)
-		sync_z_buckets()
+		if(world.time + AI_PASS_SLACK >= next_bucket_sync)
+			next_bucket_sync = world.time + AI_BUCKET_SYNC_INTERVAL
+			sync_z_buckets()
 		currentrun = list()
 		pass_cost = 0
 		worst_controller = null
@@ -207,3 +219,5 @@ var/list/ai_controllers_pending = list()
 				worst_controller = "[controller.pawn || controller] [round(controller_cost, 0.01)]ms"
 		if(MC_TICK_CHECK)
 			return
+
+#undef AI_BUCKET_SYNC_INTERVAL
