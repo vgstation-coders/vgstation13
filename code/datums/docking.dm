@@ -269,11 +269,18 @@ where it is. A target that departs calls off any approach still under way.
 	for(var/obj/machinery/computer/shuttle_control/C in control_consoles)
 		C.announce(message)
 
+// The vLevel the shuttle is sitting in, or null while it's moving. A shuttle let go by the one it was docked to
+// (see cast_off_docked_shuttle()) is adrift there with no current_port, but it's parked all the same.
+/datum/shuttle/proc/get_parked_vlevel()
+	if(moving)
+		return null
+	if(current_port)
+		return current_port.get_virtual_z()
+	return linked_port?.get_virtual_z()
+
 // True if the shuttle is parked in open space (VZ_PARKING or VZ_SPACE) and not moving
 /datum/shuttle/proc/is_in_dockable_vlevel()
-	if(moving || !current_port)
-		return FALSE
-	var/datum/virtual_z/vz = current_port.get_virtual_z()
+	var/datum/virtual_z/vz = get_parked_vlevel()
 	if(!vz)
 		return FALSE
 	return vz.level_type == VZ_PARKING || vz.level_type == VZ_SPACE
@@ -286,7 +293,7 @@ where it is. A target that departs calls off any approach still under way.
 		return SDR_ERR_PROHIBITED
 	if(!linked_port || !dynamic_ports.len || !target.dynamic_ports.len)
 		return SDR_ERR_NO_COMPATIBLE_PORT
-	if(moving || target.moving || !current_port || !target.current_port)
+	if(moving || target.moving)
 		return SDR_ERR_TRANSIT
 	if(!is_in_dockable_vlevel() || !target.is_in_dockable_vlevel())
 		return SDR_ERR_BAD_LOCATION
@@ -400,7 +407,7 @@ where it is. A target that departs calls off any approach still under way.
  */
 /datum/shuttle/proc/find_dock_pair(datum/shuttle/target, list/out_error)
 	SDR_DEBUG("find_dock_pair: [name] -> [target?.name]")
-	var/datum/virtual_z/vz = target?.current_port?.get_virtual_z()
+	var/datum/virtual_z/vz = target?.get_parked_vlevel()
 	if(!vz)
 		if(out_error)
 			out_error[1] = SDR_ERR_BAD_LOCATION

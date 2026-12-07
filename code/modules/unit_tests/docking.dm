@@ -4,7 +4,7 @@
 
 // Every shuttle that allows docking must be able to dock alongside the map's ship (map.ship_shuttle, like the Odyssey
 // or the Theseus) while the ship sits at its parking port, and undock again without either hull losing turfs.
-// The first one also stays put while the ship leaves without it. Maps without a ship skip this test.
+// The first one docks while both are adrift, and stays put while the ship leaves without it. Maps without a ship skip this test.
 /datum/unit_test/docking/ship_shuttle/start()
 	var/datum/shuttle/ship = map.ship_shuttle
 	if(!ship)
@@ -67,6 +67,15 @@
 			return
 	var/turfs = count_turfs(S)
 	var/list/size = S.get_size()
+
+	// The first one docks with both shuttles adrift, as cast_off_docked_shuttle() leaves a shuttle that couldn't follow
+	// the one it was docked to: undocked where it is, with no current_port. They're still parked in open space.
+	if(check_release)
+		for(var/datum/shuttle/adrift in list(S, ship))
+			adrift.linked_port.undock()
+			adrift.current_port = null
+			if(!adrift.is_in_dockable_vlevel())
+				fail("[adrift.name]: adrift in open space, but not counted as parked there")
 
 	var/code = S.request_docking(ship, null, instant = TRUE)
 	if(code != SDR_OK_ACCEPTED)
