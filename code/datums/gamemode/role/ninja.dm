@@ -535,6 +535,11 @@ var/list/valid_ninja_suits = list(
 /obj/structure/sign/poster/stealth/design()
 	design = new /datum/poster/special/ninja
 
+/obj/structure/sign/poster/stealth/map_element_rotate(var/angle)
+	..()
+	if(entry_dir)
+		entry_dir = turn(entry_dir, -angle)
+
 /obj/structure/sign/poster/stealth/proc/get_exit_turf()
 	var/turf/poster_turf = get_turf(src)
 	if(!poster_turf)
