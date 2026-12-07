@@ -94,6 +94,16 @@
 			else
 				dat += "<a href='?_src_=prefs;subsection=limbs;task=input;target_limb=[limb_english_name];target_state=[english_state_name]'>[english_state_name]</a>"
 		dat += "<br>"
+
+	var/current_species = prefs.get_pref(/datum/preference_setting/string/species)
+	dat += "<hr><span style='display: inline-block; width: 150px;'><b>Full Body Prosthesis:</b></span>"
+	if(!prefs.species_can_be_fbp(current_species))
+		dat += "Unavailable for [current_species]."
+	else if(prefs.is_full_body_prosthesis_pref())
+		dat += "On (<a href='?_src_=prefs;subsection=limbs;task=fbp;enable=0'>Disable</a>)"
+	else
+		dat += "Off (<a href='?_src_=prefs;subsection=limbs;task=fbp;enable=1'>Enable</a>)"
+
 	dat = jointext(dat, null)
 
 	var/datum/browser/popup = new(user, "\ref[src]-limbs", "Limbs", 500, 220, src)
@@ -147,6 +157,9 @@
 			return show_menu(arglist(args))
 		if("input")
 			. = handle_input(arglist(args))
+			show_menu(arglist(args))
+		if("fbp")
+			prefs.set_full_body_prosthesis(text2num(href_list["enable"]))
 			show_menu(arglist(args))
 		else
 			CRASH("Unknown task: [task]")

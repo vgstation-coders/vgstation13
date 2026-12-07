@@ -133,9 +133,18 @@
 	if(disabilites&DISABILITY_FLAG_FAT && current_species.anatomy_flags & CAN_BE_FAT)
 		fat="_fat"
 
-	preview_icon = new /icon(icobase, "torso_[g][fat]")
-	preview_icon.Blend(new /icon(icobase, "groin_[g]"), ICON_OVERLAY)
-	preview_icon.Blend(new /icon(icobase, "head_[g]"), ICON_OVERLAY)
+	var/robot_icobase = 'icons/mob/human_races/o_robot.dmi'
+	var/torso_icobase = (organ_data[LIMB_CHEST] == "cyborg") ? robot_icobase : icobase
+	var/torso_state = (organ_data[LIMB_CHEST] == "cyborg") ? "torso" : "torso_[g][fat]"
+	preview_icon = new /icon(torso_icobase, torso_state)
+	if(organ_data[LIMB_GROIN] == "cyborg")
+		preview_icon.Blend(new /icon(robot_icobase, "groin"), ICON_OVERLAY)
+	else
+		preview_icon.Blend(new /icon(icobase, "groin_[g]"), ICON_OVERLAY)
+	if(organ_data[LIMB_HEAD] == "cyborg")
+		preview_icon.Blend(new /icon(robot_icobase, "head"), ICON_OVERLAY)
+	else
+		preview_icon.Blend(new /icon(icobase, "head_[g]"), ICON_OVERLAY)
 
 	var/list/limbies = list(LIMB_LEFT_ARM,LIMB_RIGHT_ARM,LIMB_LEFT_LEG,LIMB_RIGHT_LEG,LIMB_LEFT_FOOT,LIMB_RIGHT_FOOT,LIMB_LEFT_HAND,LIMB_RIGHT_HAND)
 	for(var/name in limbies)

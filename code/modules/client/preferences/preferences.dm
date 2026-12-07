@@ -519,6 +519,13 @@ var/const/MAX_SAVE_SLOTS = 16
 			I?.mechanize()
 		else
 			continue
+
+	// Once every external part is robotic the body is a full prosthesis:
+	// install the robotic internals (including the cell heart) and strip the
+	// organic fluids.  The brain is intentionally left untouched.
+	if(character.is_full_body_prosthetic())
+		character.make_full_body_prosthetic()
+
 	var/disabilities = get_pref(/datum/preference_setting/binary_flag/disabilities)
 	var/datum/species/chosen_species = all_species[species]
 	if( (disabilities & DISABILITY_FLAG_FAT) && (chosen_species.anatomy_flags & CAN_BE_FAT) )
@@ -582,6 +589,29 @@ var/const/MAX_SAVE_SLOTS = 16
 	return the_setting.setting
 
 // limbs & organs
+/datum/preferences/proc/species_can_be_fbp(var/species_name)
+	var/datum/species/S = all_species[species_name]
+	return S && (S.anatomy_flags & CAN_BE_FBP)
+
+/datum/preferences/proc/is_full_body_prosthesis_pref()
+	return organ_data[LIMB_CHEST] == "cyborg" && organ_data[LIMB_GROIN] == "cyborg" && organ_data[LIMB_HEAD] == "cyborg"
+
+/datum/preferences/proc/set_full_body_prosthesis(var/enabled)
+	var/list/external_limbs = list(
+		LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND,
+		LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT,
+		LIMB_CHEST, LIMB_GROIN, LIMB_HEAD,
+	)
+	var/list/internal_organs = list(LIMB_HEART, LIMB_EYES, LIMB_LUNG, LIMB_LIVER, LIMB_KIDNEYS)
+	for(var/limb in external_limbs)
+		organ_data[limb] = enabled ? "cyborg" : null
+		change_pref_datum_limb(limb, organ_data[limb])
+	for(var/organ in internal_organs)
+		organ_data[organ] = enabled ? "mechanical" : null
+		change_pref_datum_limb(organ, organ_data[organ])
+	update_preview_icon()
+	return TRUE
+
 /datum/preferences/proc/change_pref_datum_limb(var/limb_internal_name, var/limb_internal_state)
 	for (var/key, setting_datum in preference_settings_character)
 		var/datum/preference_setting/setting_type = key

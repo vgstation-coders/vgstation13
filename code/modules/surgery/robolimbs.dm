@@ -264,3 +264,62 @@
 	user.visible_message("<span class='warning'>[user]'s hand slips, damaging connectors on [target]'s [affected.display_name]!</span>", \
 	"<span class='warning'>Your hand slips, damaging connectors on [target]'s [affected.display_name]!</span>")
 	target.apply_damage(10, BRUTE, affected)
+
+
+
+/////ROBOTIZE IN PLACE///////
+// Replaces the working parts of an existing organic limb with robotic ones
+// without detaching it.  The limb must be opened first, like any deep surgery.
+/datum/surgery_step/limb/robotize
+	allowed_tools = list(
+		/obj/item/stack/cable_coil = 100,
+		/obj/item/tool/weldingtool = 50,
+		)
+
+	can_infect = 0
+	blood_level = 0
+	duration = 10 SECONDS
+	priority = 1
+
+/datum/surgery_step/limb/robotize/proc/is_core_zone(var/target_zone)
+	return target_zone == LIMB_CHEST || target_zone == LIMB_GROIN || target_zone == LIMB_HEAD
+
+/datum/surgery_step/limb/robotize/can_use(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
+	if(!hasorgans(target))
+		return 0
+	var/datum/organ/external/affected = target.get_organ(target_zone)
+	if(!affected || !affected.is_existing() || !affected.is_organic())
+		return 0
+	if(affected.open < 1)
+		return 0
+	// Converting the core (chest/groin/head) produces a full robotic body, so
+	// it is limited to species that have the sprites for one.  Single limbs
+	// keep existing behaviour.
+	if(is_core_zone(target_zone) && !target.can_be_full_body_prosthetic_species())
+		to_chat(user, "<span class='warning'>You can't fit a full robotic body to \a [target.species ? target.species.name : "creature"].</span>")
+		return 0
+	return 1
+
+/datum/surgery_step/limb/robotize/begin_step(mob/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
+	var/datum/organ/external/affected = target.get_organ(target_zone)
+	user.visible_message("[user] starts replacing the flesh and bone in [target]'s [affected.display_name] with robotic parts.", \
+	"You start replacing the flesh and bone in [target]'s [affected.display_name] with robotic parts.")
+	..()
+
+/datum/surgery_step/limb/robotize/end_step(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
+	var/datum/organ/external/affected = target.get_organ(target_zone)
+	user.visible_message("<span class='notice'>[user] has finished converting [target]'s [affected.display_name] into a robotic limb.</span>", \
+	"<span class='notice'>You have finished converting [target]'s [affected.display_name] into a robotic limb.</span>")
+	affected.robotize(FALSE)
+	affected.wounds = list()
+	affected.brute_dam = 0
+	affected.burn_dam = 0
+	affected.germ_level = 0
+	affected.open = 0
+	target.refresh_full_body_prosthesis()
+
+/datum/surgery_step/limb/robotize/fail_step(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
+	var/datum/organ/external/affected = target.get_organ(target_zone)
+	user.visible_message("<span class='warning'>[user]'s hand slips, damaging the half-built connectors in [target]'s [affected.display_name]!</span>", \
+	"<span class='warning'>Your hand slips, damaging the half-built connectors in [target]'s [affected.display_name]!</span>")
+	target.apply_damage(10, BRUTE, affected)
