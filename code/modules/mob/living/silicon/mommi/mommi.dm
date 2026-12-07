@@ -134,7 +134,7 @@ They can only use one tool at a time, they can't choose modules, and they have 1
 			to_chat(user, "Close the panel first.")
 		else if(get_cell())
 			to_chat(user, "There is a power cell already installed.")
-		else if(user.drop_item(W, src, force_drop = TRUE, failmsg = TRUE))
+		else if(user.drop_item(W, src, failmsg = TRUE))
 			add_cell(W,user)
 			to_chat(user, "You insert the power cell.")
 		updateicon()

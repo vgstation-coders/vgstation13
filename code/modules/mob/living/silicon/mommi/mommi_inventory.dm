@@ -103,6 +103,12 @@
 	return FALSE
 
 
+// The drop key must respect cant_drop, unlike the cyborg version which forces the drop.
+/mob/living/silicon/robot/mommi/drop_item_v()
+	if(!incapacitated() && isturf(loc))
+		return drop_item()
+	return FALSE
+
 /*-------TODOOOOOOOOOO--------*/
 // Called by store button
 /mob/living/silicon/robot/mommi/uneq_active()
@@ -142,13 +148,13 @@
 // Unequips an object from the MoMMI's head
 /mob/living/silicon/robot/mommi/proc/unequip_head()
 	if(head_state) // If there is a hat on the MoMMI's head
-		drop_item(head_state, force_drop = TRUE, failmsg = TRUE)
+		drop_item(head_state, force_drop = TRUE)
 
 /mob/living/silicon/robot/mommi/proc/unequip_tool()
 	if(tool_state)
 		var/obj/item/TS=tool_state
 		if(!is_in_modules(TS))
-			if(!drop_item(TS, force_drop = TRUE, failmsg = TRUE))
+			if(!drop_item(TS, force_drop = TRUE))
 				return
 		if(client)
 			client.screen -= tool_state

@@ -127,7 +127,7 @@
 			to_chat(user, "Close the wiring panel first.")
 		else if(get_cell() || cellhold)
 			to_chat(user, "There is a power cell already installed.")
-		else if(user.drop_item(W, src, force_drop = TRUE, failmsg = TRUE))
+		else if(user.drop_item(W, src, failmsg = TRUE))
 			if(anchored)
 				add_cell(W,user)
 			else
