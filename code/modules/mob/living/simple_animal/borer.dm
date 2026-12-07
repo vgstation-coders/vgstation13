@@ -943,6 +943,8 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 
 	extend_o_arm.forceMove(host)
 
+	return 1
+
 // So we can hear our host doing things.
 // NOTE:  We handle both visible and audible emotes because we're a brainslug that can see the impulses and shit.
 /mob/living/simple_animal/borer/proc/host_emote(var/list/arguments)
