@@ -1,0 +1,4 @@
+author: DamianX
+delete-after: true
+changes:
+- bugfix: MoMMIs can no longer engage their parking brake while inside pipes.

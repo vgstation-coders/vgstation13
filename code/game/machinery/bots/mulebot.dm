@@ -856,12 +856,18 @@ var/global/mulebot_count = 0
 	P.pai.verbs += /obj/machinery/bot/mulebot/verb/pai_honk
 
 /obj/machinery/bot/mulebot/eject_integratedpai_if_present()
-	if(integratedpai)
-		var/obj/item/device/paicard/P = integratedpai
-		if(istype(P))
-			P.pai.verbs -= /obj/machinery/bot/mulebot/verb/pai_honk
-	if(..())
+	var/obj/item/device/paicard/ejected = ..()
+	if(ejected)
+		if(ejected.pai)
+			ejected.pai.verbs -= /obj/machinery/bot/mulebot/verb/pai_honk
 		overlays -= image('icons/obj/aibots.dmi', "mulebot1_pai")
+	return ejected
+
+/obj/machinery/bot/mulebot/on_pai_card_destroyed(obj/item/device/paicard/P)
+	if(P?.pai)
+		P.pai.verbs -= /obj/machinery/bot/mulebot/verb/pai_honk
+	overlays -= image('icons/obj/aibots.dmi', "mulebot1_pai")
+	return ..()
 
 /obj/machinery/bot/mulebot/getpAIMovementDelay()
 	return ((wires.Motor1() ? 1 : 0) + (wires.Motor2() ? 2 : 0) - 1) * 2
