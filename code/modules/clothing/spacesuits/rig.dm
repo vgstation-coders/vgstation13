@@ -282,9 +282,14 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return
 
 	if(!has_cell_charge())
+		var/shut_down = FALSE
 		for(var/obj/item/rig_module/R in modules)
 			if(R.activated)
 				R.deactivate()
+				if(!R.activated)
+					shut_down = TRUE
+		if(shut_down && wearer)
+			to_chat(wearer, "\The [src] reports: <span class = 'binaryradio'>Not enough power available! Modules shutting down.</span>")
 		return
 
 	for(var/obj/item/rig_module/R in modules)
@@ -329,7 +334,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	if(is_fully_equipped()) //Fully equipped? GOOD!
 		if(H && wearer?.is_wearing_item(H, slot_head)) //I know we JUST ran a check, but still...
 			H.toggle_light(wearer) //Lights on
-			if(T && (wearer.wear_mask?.clothing_flags & MASKINTERNALS)) //We have a built-in tank, mask and our built-in helmet is equipped.
+			//We have a built-in tank, mask and our built-in helmet is equipped. Only connect: toggling would cut off internals that are already running.
+			if(T && !wearer.internal && (wearer.wear_mask?.clothing_flags & MASKINTERNALS))
 				wearer.toggle_internals(wearer, T)
 		if(!has_cell_charge()) //No power to run the modules.
 			return

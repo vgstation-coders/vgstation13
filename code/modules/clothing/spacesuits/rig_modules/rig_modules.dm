@@ -136,6 +136,11 @@
 	var/obj/item/weapon/tank/T = H.internal
 	if(!T?.air_contents || T.air_contents.pressure >= target_pressure)
 		return 0
+	if(!gas_id || !H.loc)
+		return 0
+	var/datum/gas_mixture/environment = H.loc.return_air()
+	if(!environment || !environment[gas_id]) //Nothing to siphon here, e.g. in space.
+		return 0
 	return active_power_usage
 
 /obj/item/rig_module/tank_refiller/do_process()
