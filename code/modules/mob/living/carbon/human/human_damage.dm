@@ -9,11 +9,11 @@
 	// Robotic limbs only contribute to health for a full body prosthesis; a
 	// single prosthetic arm on an otherwise organic human stays cosmetic so
 	// partial prosthetics keep their old health behaviour.
-	var/include_robotic = is_full_body_prosthetic()
+	var/is_fbp = is_full_body_prosthetic()
 	for(var/datum/organ/external/O in organs)	//hardcoded to streamline things a bit
 		if(!O.is_existing())
 			continue
-		if(O.is_organic() || include_robotic)
+		if(O.is_organic() || is_fbp)
 			total_brute	+= O.brute_dam
 			total_burn	+= O.burn_dam
 	var/prevhealth = health
@@ -21,7 +21,8 @@
 	critlog(health,prevhealth)
 	if((maxHealth - total_burn) < config.health_threshold_dead)
 		death(FALSE)
-		ChangeToHusk()
+		if(!is_fbp) //A metal body does not turn into an organic husk.
+			ChangeToHusk()
 	return
 
 /mob/living/carbon/human/getBrainLoss(var/type)

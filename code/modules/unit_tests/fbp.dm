@@ -98,6 +98,11 @@
 	H.updatehealth()
 	ASSERT(H.health < health_before)
 
+	H.apply_damage(2000, BURN, LIMB_CHEST)
+	H.updatehealth()
+	assert_eq(H.stat, DEAD)
+	assert_eq((M_HUSK in H.mutations), FALSE)
+
 	qdel(H)
 
 // A single robotic limb on an organic human keeps the old health accounting.
