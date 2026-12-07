@@ -1,0 +1,6 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Fixed the Odyssey crew transfer shuttle (and anyone inside it) being deleted
+    when the Odyssey departed while it was docked. The transfer shuttle now undocks
+    and returns to the NT Outpost when the Odyssey leaves.
