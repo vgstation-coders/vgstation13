@@ -1,0 +1,10 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Hardsuit speed modules now reduce the suit's slowdown instead of removing
+    it entirely.
+- bugfix: Active hardsuit modules are shut down when the suit is destroyed instead
+    of leaving their effects on the wearer.
+- bugfix: The hardsuit tank pressurizer no longer activates without a usable gas supply.
+- bugfix: The hardsuit tank pressurizer no longer drains the cell when the tank is
+    full.
