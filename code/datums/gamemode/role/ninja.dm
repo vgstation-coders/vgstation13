@@ -544,10 +544,8 @@ var/list/valid_ninja_suits = list(
 	var/turf/poster_turf = get_turf(src)
 	if(!poster_turf)
 		return
-	if(entry_dir)
-		var/turf/entry_side = get_step(poster_turf, entry_dir)
-		if(entry_side && !entry_side.density)
-			return entry_side
+	if(entry_dir) //Placed by a ninja: only ever leave on the side they came in from
+		return get_step(poster_turf, entry_dir)
 	if(!poster_turf.density)
 		return poster_turf
 	for(var/d in cardinal)
@@ -559,15 +557,19 @@ var/list/valid_ninja_suits = list(
 /obj/structure/sign/poster/stealth/relaymove(mob/user as mob)
 	if(user.stat)
 		return
+	var/turf/exit_turf = get_exit_turf()
+	if(!exit_turf || exit_turf.density)
+		to_chat(user, "<span class='warning'>Something is blocking the way out.</span>")
+		return
 	playsound(src, 'sound/items/poster_ripped.ogg', 100, 1)
 	if(ishuman(user))
 		var/mob/living/carbon/human/H = user
-		H.forceMove(get_exit_turf())
+		H.forceMove(exit_turf)
 		H.put_in_hands(new /obj/item/mounted/poster/stealth(loc,design))
 		qdel(src)
 
 /obj/structure/sign/poster/stealth/proc/dropall()
-	var/turf/T = get_exit_turf()
+	var/turf/T = get_exit_turf() || get_turf(src)
 	for(var/atom/movable/A in contents)
 		A.forceMove(T)
 
