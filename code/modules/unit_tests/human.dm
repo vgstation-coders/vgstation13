@@ -128,7 +128,7 @@
 	var/obj/item/weapon/pen/test_pen = new(centre)
 	assert_eq(test_human.put_in_l_hand(test_pen), TRUE)
 
-	test_pen.glue_act(3 MINUTES, GLUE_STATE_TEMP)
+	test_pen.glue_act(1 SECONDS, GLUE_STATE_TEMP)
 	assert_eq(test_pen.cant_drop, TRUE)
 
 	test_human.clean_act(CLEANLINESS_WATER, list(LIMB_LEFT_FOOT))
@@ -137,7 +137,7 @@
 	test_human.clean_act(CLEANLINESS_WATER, list(LIMB_LEFT_HAND))
 	assert_eq(test_pen.cant_drop, FALSE)
 
-	test_pen.glue_act(3 MINUTES, GLUE_STATE_TEMP)
+	test_pen.glue_act(1 SECONDS, GLUE_STATE_TEMP)
 	assert_eq(test_pen.cant_drop, TRUE)
 
 	test_human.clean_act(CLEANLINESS_WATER, ALL_LIMBS)
