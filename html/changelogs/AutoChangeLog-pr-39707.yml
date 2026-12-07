@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Rain and thunderstorms now burn greys, and acid rain no longer hurts them.
-- bugfix: Weather no longer damages mobs inside mechs, lockers or other containers.
