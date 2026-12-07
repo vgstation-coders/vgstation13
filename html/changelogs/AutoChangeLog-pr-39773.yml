@@ -1,6 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: The atmos monitoring computer's station map renders again instead of a blank
-    starfield on modern clients.
-- experiment: A failed NanoUI window now shows a named error instead of staying blank.
