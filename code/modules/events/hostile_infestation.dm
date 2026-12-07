@@ -23,7 +23,7 @@
 				M << 'sound/effects/bumpinthenight.ogg'
 
 	var/location = pick(LOC_KITCHEN, LOC_ATMOS, LOC_INCIN, LOC_CHAPEL, LOC_LIBRARY, LOC_HYDRO, LOC_VAULT, LOC_TECH)
-	if (override_location)
+	if (!isnull(override_location))
 		location = override_location
 	var/spawn_area_type
 
@@ -57,7 +57,7 @@
 	var/max_number
 	var/monster = pick(MONSTER_BEAR, MONSTER_CREATURE, MONSTER_XENO, MONSTER_HIVEBOT, MONSTER_ZOMBIE, MONSTER_SKRITE, MONSTER_SQUEEN, MONSTER_FROG, MONSTER_GOLIATH, MONSTER_DAVID,
 	MONSTER_MADCRAB, MONSTER_MEATBALLER, MONSTER_BIG_ROACH, MONSTER_ROACH_QUEEN)
-	if (override_monster)
+	if (!isnull(override_monster))
 		monster = override_monster
 	switch(monster)
 		if(MONSTER_BEAR)

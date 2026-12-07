@@ -5,67 +5,10 @@
 	var/nano_open_uis[0]
 	// a list of current open /nanoui UIs, not grouped, for use in processing
 	var/list/processing_uis = list()
-	// a list of asset filenames which are to be sent to the client on user logon
-	var/list/asset_files = list()
 
- /**
-  * Create a new nanomanager instance.
-  * This proc generates a list of assets which are to be sent to each client on connect
-  *
-  * @return /nanomanager new nanomanager object
-  */
-
-  //Uncomment to enable nano file debugging
-  // #define NANO_DEBUG 1
-
-
-/datum/nanomanager/proc/rebuild_asset_dirs()
-	asset_files.len = 0
-	var/list/nano_asset_dirs = list(\
-		"nano/css/",\
-		"nano/images/",\
-		"nano/js/",\
-		"nano/templates/"\
-	)
-	var/list/filenames = null
-	for (var/path in nano_asset_dirs)
-		#ifdef NANO_DEBUG
-		world.log << "loading [path]"
-		#endif
-		filenames = flist(path)
-		for(var/filename in filenames)
-			if(copytext(filename, length(filename)) != "/") // filenames which end in "/" are actually directories, which we want to ignore
-				if(fexists(path + filename))
-					#ifdef NANO_DEBUG
-					world.log << "Found [path+filename]!"
-					#endif
-					asset_files.Add(fcopy_rsc(path + filename)) // add this file to asset_files for sending to clients when they connect
-	return
-
-
-/datum/nanomanager/New()
-	var/list/nano_asset_dirs = list(\
-		"nano/css/",\
-		"nano/images/",\
-		"nano/js/",\
-		"nano/templates/"\
-	)
-
-	var/list/filenames = null
-	for (var/path in nano_asset_dirs)
-		#ifdef NANO_DEBUG
-		world.log << "loading [path]"
-		#endif
-		filenames = flist(path)
-		for(var/filename in filenames)
-			if(copytext(filename, length(filename)) != "/") // filenames which end in "/" are actually directories, which we want to ignore
-				if(fexists(path + filename))
-					#ifdef NANO_DEBUG
-					world.log << "Found [path+filename]!"
-					#endif
-					asset_files.Add(fcopy_rsc(path + filename)) // add this file to asset_files for sending to clients when they connect
-
-	return
+// NanoUI assets are delivered by /datum/tg_asset/nanoui
+// (code/modules/asset_cache/assets/nanoui.dm) when a window opens. The manager
+// itself only tracks open windows; it is no longer the resource pipe.
 
  /**
   * Get an open /nanoui ui for the current user, src_object and ui_key and try to update it with data
@@ -177,6 +120,7 @@
 		return 0 // has no open uis
 
 	var/close_count = 0
+	// for-in iterates a snapshot, so close() removing entries mid-loop is safe.
 	for (var/datum/nanoui/ui in user.nano_open_uis)
 		if ((isnull(src_object) || !isnull(src_object) && ui.src_object == src_object) && (isnull(ui_key) || !isnull(ui_key) && ui.ui_key == ui_key))
 			ui.close()
@@ -293,20 +237,6 @@
 	oldMob.nano_open_uis.len = 0
 
 	return 1 // success
-
- /**
-  * Sends all nano assets to the client
-  * This is called on user login
-  *
-  * @param client /client The user's client
-  *
-  * @return nothing
-  */
-
-/datum/nanomanager/proc/send_resources(client)
-	for(var/file in asset_files)
-		world.log << file
-		client << browse_rsc(file)	// send the file to the client
 
  /**
   * Sends a message to the client-side JS of UIs on the object.

@@ -338,8 +338,7 @@
 		qdel(src)
 		return
 
-	if(usr.is_pacified() && (spell.spell_flags & IS_HARMFUL))
-		to_chat(usr, "<span class='notice'>You really don't feel like casting that spell right now...</span>")
+	if((spell.spell_flags & IS_HARMFUL) && usr.is_pacified(VIOLENCE_DEFAULT))
 		return
 
 	var/list/param_list = params2list(params)
