@@ -34,6 +34,7 @@
 #include "supermatter_airflow.dm"
 #include "languages.dm"
 #include "mommi_drop.dm"
+#include "mommi_parking_brake.dm"
 #include "mind_ui.dm"
 #include "rig_power.dm"
 #include "hour_calculations.dm"
