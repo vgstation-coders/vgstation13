@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Radio jammer shutdown messages are only sent to the person carrying the
+    jammer.
