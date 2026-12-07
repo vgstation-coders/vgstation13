@@ -1128,12 +1128,18 @@ Use this proc preferably at the end of an equipment loadout
 		memory()
 */
 
+//Whether the mob is looking at its own surroundings: as itself, or from the thing it is inside
+//(closets, disposals, wrapping and the like move the client's eye there), rather than through a camera or another remote view.
+//Shift-click and the Examine verb both go by this, so they always agree.
+/mob/proc/views_own_surroundings()
+	return client && (client.eye == src || client.eye == loc)
+
 //What the Examine verb offers in the right-click menu.
-//view() from inside something (a pAI in its card, a mob in a locker or a mech) only holds that container and what is in it,
+//view() from inside something (a pAI in its card, a mob in a locker) only holds that container and what is in it,
 //so add what the mob sees from there. tview() alone would drop the mob's own contents and whatever shares its container.
 /mob/proc/examinable_atoms()
 	. = view(src)
-	if(!isturf(loc))
+	if(!isturf(loc) && views_own_surroundings())
 		. |= tview(src)
 
 //mob verbs are faster than object verbs. See http://www.byond.com/forum/?post=1326139&page=2#comment8198716 for why this isn't atom/verb/examine()
