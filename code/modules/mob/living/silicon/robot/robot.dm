@@ -1060,12 +1060,16 @@
 		return
 
 	if(href_list["mod"])
+		if(incapacitated() || lockdown)
+			return
 		var/obj/item/O = locate(href_list["mod"])
-		if(O)
+		if(O && activated(O))
 			O.attack_self(src)
 
 	if(href_list["act"])
 		if(isMoMMI(src))
+			return
+		if(incapacitated() || lockdown)
 			return
 		var/obj/item/O = locate(href_list["act"])
 		activate_module(O)

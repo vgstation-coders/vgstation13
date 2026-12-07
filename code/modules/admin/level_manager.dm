@@ -45,15 +45,9 @@
 		var/map_active = FALSE
 		if(z_data["usesHolomap"])
 			map_active = (active_holomap_z == Z.z)
-		else if(user && user.mind && ("zlevel_map" in user.mind.activeUIs))
-			var/datum/mind_ui/zlevel_map/zmap = user.mind.activeUIs["zlevel_map"]
-			// Only consider it active if it's actually showing AND it's showing this z-level
-			// We check the first virtual_z_display element to see which z it's displaying
-			if(zmap && zmap.active)
-				for(var/obj/abstract/mind_ui_element/hoverable/virtual_z_display/vz_disp in zmap.elements)
-					if(vz_disp.v && vz_disp.v.parent_z.z == Z.z)
-						map_active = TRUE
-						break
+		else if(user?.mind)
+			var/datum/mind_ui/window/zlevel_map/zmap = user.mind.GetWindow(/datum/mind_ui/window/zlevel_map, Z)
+			map_active = zmap?.active ? TRUE : FALSE
 
 		z_data["holomapActive"] = map_active
 		z_data["vLevels"] = list()
@@ -392,41 +386,19 @@
 					to_chat(usr, "<span class='warning'>You need a mind to view the virtual z-level map.</span>")
 					return FALSE
 
-				// Check if it's already open for this z-level
-				var/datum/mind_ui/zlevel_map/existing_zmap
-				var/showing_this_z = FALSE
-				if("zlevel_map" in usr.mind.activeUIs)
-					existing_zmap = usr.mind.activeUIs["zlevel_map"]
-					// Check if it's showing this specific z-level
-					if(existing_zmap.active)
-						for(var/obj/abstract/mind_ui_element/hoverable/virtual_z_display/vz_disp in existing_zmap.elements)
-							if(vz_disp.v && vz_disp.v.parent_z.z == Z.z)
-								showing_this_z = TRUE
-								break
-
-				// If already showing this z-level, hide it
-				if(showing_this_z)
-					existing_zmap.Hide()
+				// If already showing this z-level, close it
+				var/datum/mind_ui/window/zlevel_map/existing_zmap = usr.mind.GetWindow(/datum/mind_ui/window/zlevel_map, Z)
+				if(existing_zmap)
+					existing_zmap.Close()
 					to_chat(usr, "<span class='notice'>Closed virtual z-level map for Z-[Z.z] ([Z.name]).</span>")
 					log_admin("[key_name(usr)] closed virtual z-level map for Z-[Z.z] ([Z.name]).")
 					return TRUE
 
-				// Get or create the zlevel_map UI
-				var/datum/mind_ui/zlevel_map/zmap
-				if(existing_zmap)
-					zmap = existing_zmap
-				else
-					// Create new UI by calling DisplayUI, which will instantiate it
-					usr.DisplayUI("zlevel_map")
-					if("zlevel_map" in usr.mind.activeUIs)
-						zmap = usr.mind.activeUIs["zlevel_map"]
-
-				if(!zmap)
+				// Opening it closes the map of any other z-level (don't set active_holomap_z - that's only for holomaps)
+				if(!usr.mind.OpenWindow(/datum/mind_ui/window/zlevel_map, Z))
 					to_chat(usr, "<span class='warning'>Failed to initialize z-level map interface.</span>")
 					return FALSE
 
-				// Display with the specific z-level (don't set active_holomap_z - that's only for holomaps)
-				zmap.Display(Z.z)
 				log_admin("[key_name(usr)] opened virtual z-level map for Z-[Z.z] ([Z.name]).")
 
 			return TRUE

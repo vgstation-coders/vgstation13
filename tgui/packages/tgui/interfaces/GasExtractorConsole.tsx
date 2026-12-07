@@ -85,7 +85,7 @@ export const GasExtractorConsole = () => {
 
           {!linked && !broken ? (
             <Stack.Item>
-              <NoticeBox warning>
+              <NoticeBox>
                 Not linked to a surface gas receiver
               </NoticeBox>
             </Stack.Item>

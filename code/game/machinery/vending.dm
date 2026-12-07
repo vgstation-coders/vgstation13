@@ -4019,7 +4019,10 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 
 /obj/machinery/vending/lotto/proc/AnnounceWinner(var/obj/machinery/vending/lotto/lottovend, var/mob/living/carbon/human/character, var/winnings)
 		var/rank = character.mind.role_alt_title
-		var/datum/speech/speech = announcement_intercom.create_speech("[character.real_name],[rank ? " [rank]," : " visitor," ] has won [winnings] credits in the lottery!", transmitter=announcement_intercom)
+		var/announcement = "[character.real_name],[rank ? " [rank]," : " visitor," ] has won [winnings] credits in the lottery!"
+		// Said out loud too, so people at the machine see the win over it.
+		lottovend.speak(announcement)
+		var/datum/speech/speech = announcement_intercom.create_speech(announcement, transmitter=announcement_intercom)
 		speech.speaker = lottovend
 		speech.name = "Lottery Tickets Vendor"
 		speech.job = "Automated Announcement"

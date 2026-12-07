@@ -112,13 +112,13 @@
 	using.pointer_to_var = &M.robot_modules_background
 
 	// Store
-	mymob.throw_icon = new /obj/abstract/screen
-	mymob.throw_icon.icon = 'icons/mob/screen1_robot.dmi'
-	mymob.throw_icon.icon_state = "store"
-	mymob.throw_icon.name = "store"
-	mymob.throw_icon.screen_loc = ui_mommi_store
+	mymob.store_icon = new /obj/abstract/screen
+	mymob.store_icon.icon = 'icons/mob/screen1_robot.dmi'
+	mymob.store_icon.icon_state = "store"
+	mymob.store_icon.name = "store"
+	mymob.store_icon.screen_loc = ui_mommi_store
 
-	mymob.throw_icon.pointer_to_var = &mymob.throw_icon
+	mymob.store_icon.pointer_to_var = &mymob.store_icon
 
 	// Pulling
 	mymob.pullin = new /obj/abstract/screen
@@ -140,5 +140,5 @@
 	// Reset the client's screen
 	mymob.client.reset_screen()
 	// Add everything to their screen
-	mymob.client.screen += list(mymob.throw_icon, mymob.zone_sel, mymob.hands, mymob.healths, mymob.pullin)
+	mymob.client.screen += list(mymob.store_icon, mymob.zone_sel, mymob.hands, mymob.healths, mymob.pullin)
 	mymob.client.screen += src.adding + src.other
