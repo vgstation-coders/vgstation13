@@ -82,8 +82,12 @@
 	brute_damage = max(0, brute_damage - brute)
 	electronics_damage = max(0, electronics_damage - electronics)
 
+//Installed and not destroyed, whether or not it is switched on or has power.
+/datum/robot_component/proc/is_intact()
+	return (installed == COMPONENT_INSTALLED) && (brute_damage + electronics_damage < max_damage)
+
 /datum/robot_component/proc/is_powered()
-	return (installed == COMPONENT_INSTALLED) && (brute_damage + electronics_damage < max_damage) && (!energy_consumption || powered)
+	return is_intact() && (!energy_consumption || powered)
 
 
 /datum/robot_component/proc/consume_power()
