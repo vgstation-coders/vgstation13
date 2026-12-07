@@ -37,6 +37,9 @@
 		failure = "detach left the borer attached to the host"
 	else if(test_borer.hostlimb)
 		failure = "detach left the host limb set"
+	// detach() could not reach the organ, so the borer is still registered in
+	// it. Unregister it, or deleting the host deletes the borer a second time.
+	limb_organ.implants -= test_borer
 	// Restore the organ so deleting the host does not hit the unrelated
 	// internal-organ teardown path for a missing parent limb.
 	host.organs_by_name[limb] = limb_organ
