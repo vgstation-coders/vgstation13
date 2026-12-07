@@ -273,16 +273,9 @@
 	else
 		in_chamber.def_zone = LIMB_CHEST
 
-	if(targloc == curloc)
-		in_chamber.shot_from = src
-		user.delayNextAttack(delay_user) // TODO: Should be delayed per-gun.
-		play_firesound(user, reflex)
-		target.bullet_act(in_chamber)
-		QDEL_NULL(in_chamber)
-		update_icon()
-		return TRUE
+	var/same_tile = (targloc == curloc) //No path to fly: the projectile is set up like any other shot, then hits at once.
 
-	if(recoil)
+	if(recoil && !same_tile)
 		spawn()
 			directional_recoil(user, recoil, get_angle(user, target))
 		if(user.locked_to && isobj(user.locked_to) && !user.locked_to.anchored )
@@ -348,10 +341,15 @@
 
 	play_firesound(user, reflex)
 
-	spawn()
-		if(in_chamber)
-			in_chamber.process()
-	sleep(1)
+	if(same_tile)
+		if(in_chamber && !in_chamber.gcDestroyed) //OnFired() may already have replaced the projectile, as buckshot does with its pellets.
+			in_chamber.dir = user.dir
+			in_chamber.hit_on_own_tile(target)
+	else
+		spawn()
+			if(in_chamber)
+				in_chamber.process()
+		sleep(1)
 	in_chamber = null
 
 	update_icon()
