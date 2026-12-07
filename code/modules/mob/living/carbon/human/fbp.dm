@@ -85,6 +85,14 @@
 	// one, and leaving it organic would keep the whole body clonable.
 	delete_internal_organ("appendix")
 
+	// Cosmetic external organs (for example a Vox tail) use the existing
+	// robotic tail states.
+	for(var/datum/organ/external/cosmetic in cosmetic_organs)
+		cosmetic.robotize(FALSE)
+	for(var/datum/organ/external/tail/tail_organ in cosmetic_organs)
+		tail_organ.update_tail(src)
+
+	sanitize_fbp_mutations()
 	strip_organic_fluids()
 	updatehealth()
 	update_icons()
@@ -94,6 +102,7 @@
 // (spawn conversion or the robotize surgery).
 /mob/living/carbon/human/proc/refresh_full_body_prosthesis()
 	if(is_full_body_prosthetic())
+		sanitize_fbp_mutations()
 		strip_organic_fluids()
 		updatehealth()
 		update_icons()
@@ -102,6 +111,7 @@
 	if(vessel)
 		vessel.clear_reagents()
 	virus2 = list()
+	butchering_drops = list() //No organic meat or skin from a metal body.
 
 // -- Survival rules -------------------------------------------------------
 // The rules themselves live as short guards at the original call sites
@@ -143,6 +153,20 @@
 
 // The existing /datum/organ/internal/heart/cell already charges itself from
 // nutrition, and the recharging station charges it directly through get_cell().
+
+// -- Mutation gate ---------------------------------------------------------
+
+// Mutations that change an organic body.  An FBP has no organic body to
+// change, so these are stripped whenever they would otherwise be applied.
+/mob/living/carbon/human/proc/is_body_mutation(var/mutation)
+	return mutation in list(M_HULK, M_FAT, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS, M_STONE_SKIN, M_MORPH, M_HUSK)
+
+/mob/living/carbon/human/proc/sanitize_fbp_mutations()
+	if(!is_full_body_prosthetic())
+		return
+	for(var/mutation in mutations.Copy())
+		if(is_body_mutation(mutation))
+			mutations -= mutation
 
 // -- Backup DNA ------------------------------------------------------------
 

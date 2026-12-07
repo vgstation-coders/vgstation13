@@ -189,18 +189,22 @@
 		throw_alert(SCREEN_ALARM_SLEEP, /obj/abstract/screen/alert/carbon/i_slep)
 	else
 		clear_alert(SCREEN_ALARM_SLEEP)
-	switch(nutrition)
-		if(450 to INFINITY)
-			throw_alert(SCREEN_ALARM_FOOD, /obj/abstract/screen/alert/carbon/food/fat, 0)
-		if(250 to 450)
-			clear_alert(SCREEN_ALARM_FOOD)
-		if(150 to 250)
-			throw_alert(SCREEN_ALARM_FOOD, /obj/abstract/screen/alert/carbon/food/hungry, 3)
-		else
-			throw_alert(SCREEN_ALARM_FOOD, /obj/abstract/screen/alert/carbon/food/starving, 4)
-	if(ticker && ticker.hardcore_mode) //Hardcore mode: flashing nutrition indicator when starving!
-		if(nutrition < STARVATION_MIN)
-			throw_alert(SCREEN_ALARM_FOOD, /obj/abstract/screen/alert/carbon/food/starving, 5)
+	if(is_full_body_prosthetic())
+		// No hunger; the Stat panel's Power line is the equivalent indicator.
+		clear_alert(SCREEN_ALARM_FOOD)
+	else
+		switch(nutrition)
+			if(450 to INFINITY)
+				throw_alert(SCREEN_ALARM_FOOD, /obj/abstract/screen/alert/carbon/food/fat, 0)
+			if(250 to 450)
+				clear_alert(SCREEN_ALARM_FOOD)
+			if(150 to 250)
+				throw_alert(SCREEN_ALARM_FOOD, /obj/abstract/screen/alert/carbon/food/hungry, 3)
+			else
+				throw_alert(SCREEN_ALARM_FOOD, /obj/abstract/screen/alert/carbon/food/starving, 4)
+		if(ticker && ticker.hardcore_mode) //Hardcore mode: flashing nutrition indicator when starving!
+			if(nutrition < STARVATION_MIN)
+				throw_alert(SCREEN_ALARM_FOOD, /obj/abstract/screen/alert/carbon/food/starving, 5)
 
 	update_pull_icon()
 

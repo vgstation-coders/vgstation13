@@ -207,13 +207,14 @@
 
 	msg += "<span class='warning'>"
 
-	if(nutrition < 100)
-		if(hardcore_mode_on && eligible_for_hardcore_mode(src))
-			msg += "<span class='danger'>[t_He] [t_is] severely malnourished.</span>\n"
-		else
-			msg += "[t_He] [t_is] severely malnourished.\n"
-	else if(nutrition >= 500)
-		msg += "[t_He] [t_is] quite chubby.\n"
+	if(!is_full_body_prosthetic())
+		if(nutrition < 100)
+			if(hardcore_mode_on && eligible_for_hardcore_mode(src))
+				msg += "<span class='danger'>[t_He] [t_is] severely malnourished.</span>\n"
+			else
+				msg += "[t_He] [t_is] severely malnourished.\n"
+		else if(nutrition >= 500)
+			msg += "[t_He] [t_is] quite chubby.\n"
 
 	msg += "</span>"
 

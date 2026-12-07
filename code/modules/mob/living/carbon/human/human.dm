@@ -1290,6 +1290,14 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 /mob/living/carbon/human/proc/set_species(var/new_species_name, var/force_organs, var/default_colour, var/transfer_damage = 0, var/mob/living/carbon/human/target_override)
 	set waitfor = FALSE
 
+	// A full body prosthesis is built for one species' body plan.  Replacing
+	// the species would either create organic parts or leave the robot parts
+	// using the wrong icon set, so refuse it.  Admin VV of `species` is not
+	// intercepted by this check.
+	if(is_full_body_prosthetic() && new_species_name && (!species || new_species_name != species.name))
+		to_chat(src, "<span class='warning'>You can't change the species of a full body prosthesis.</span>")
+		return FALSE
+
 	// Target override, in case we want to transfer stuff from a previous mob (the override) to the current one.
 	// Only applied to the damage transfer system.
 	var/mob/living/carbon/human/target = src

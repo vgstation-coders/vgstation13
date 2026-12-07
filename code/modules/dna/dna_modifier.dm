@@ -251,6 +251,13 @@
 			to_chat(user, "<span class='notice'>For some reason, the scanner is unable to read that organisms's genes.</span>")
 		return
 
+	if(ishuman(M))
+		var/mob/living/carbon/human/H = M
+		if(!H.has_organic_organ())
+			if(user)
+				to_chat(user, "<span class='warning'>The scanner cannot read a body with no organic tissue.</span>")
+			return FALSE
+
 	if(user)
 		if(!ishigherbeing(user) && !isrobot(user)) //No ghosts or mice putting people into the scanner
 			return

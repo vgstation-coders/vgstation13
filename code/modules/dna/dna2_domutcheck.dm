@@ -101,6 +101,9 @@
 
 			gene.activate(M,connected,flags)
 			if(M)
+				if(ishuman(M))
+					var/mob/living/carbon/human/H = M
+					H.sanitize_fbp_mutations()
 				M.active_genes |= gene.type
 				M.update_icon = 1
 		// If Gene is NOT active:

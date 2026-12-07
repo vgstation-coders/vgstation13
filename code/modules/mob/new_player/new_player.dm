@@ -819,6 +819,7 @@
 
 	new_character.dna.UpdateSE()
 	domutcheck(new_character, null, MUTCHK_FORCED)
+	new_character.sanitize_fbp_mutations()
 
 	var/rank = new_character.mind.assigned_role
 	if(!late_join && rank != "MODE")
