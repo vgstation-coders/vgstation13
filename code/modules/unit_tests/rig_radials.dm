@@ -116,6 +116,21 @@
 	assert_eq(muscle.activated, FALSE)
 	assert_eq(suit.canremove, FALSE)
 
+/datum/unit_test/rig_radials/temporarily_glued_rig_stays_on_when_muscle_tissue_is_toggled_off/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/wearer = make_wearer()
+	suit.wearer = wearer
+	var/obj/item/rig_module/muscle_tissue/muscle = add_module(suit, /obj/item/rig_module/muscle_tissue)
+	muscle.activated = TRUE
+	suit.activated = TRUE
+	suit.glue_act(1 SECONDS, GLUE_STATE_TEMP)
+	assert_eq(suit.current_glue_state, GLUE_STATE_TEMP)
+	assert_eq(suit.canremove, FALSE)
+
+	suit.toggle_module(muscle, wearer)
+	assert_eq(muscle.activated, FALSE)
+	assert_eq(suit.canremove, FALSE)
+
 /datum/unit_test/rig_radials/unglued_rig_can_be_removed_when_muscle_tissue_is_toggled_off/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
 	var/mob/living/carbon/human/wearer = make_wearer()
