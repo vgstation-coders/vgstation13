@@ -38,6 +38,21 @@
 	qdel(src)
 
 
+//Moves the spells that belong to the player, not to the body or to a role, over to their new body.
+//The original datums move, so charges and upgrades survive.
+/mob/living/carbon/human/proc/transfer_player_spells(var/mob/living/new_body)
+	for(var/spell/S in spell_list.Copy())
+		if(species && (S.type in species.spells))
+			continue
+		if(S.spell_flags & LOSE_IN_TRANSFER) //Spells that don't survive a mind transfer don't survive this either
+			continue
+		//Roles hand back their own spells after the mind transfer. Copying those here too would leave two copies of each.
+		if(mind && mind.role_restores_spell(S))
+			continue
+		if(locate(S.type) in new_body.spell_list)
+			continue
+		transfer_spell(new_body, src, S)
+
 /mob/proc/monkeyize(var/ignore_primitive = FALSE, var/choose_name = FALSE)
 	if(ismonkey(src)) //What's the point
 		return
@@ -82,6 +97,9 @@
 		if (L.immune_system)
 			L.immune_system.transfer_to(Mo)
 		Mo.languages |= L.languages
+		if(ishuman(L))
+			var/mob/living/carbon/human/old_human = L
+			old_human.transfer_player_spells(Mo)
 	Mo.delayNextAttack(0)
 	Postmorph(Mo, choose_name, "You have been turned into a monkey! Pick a monkey name for your new monkey self.")
 	return Mo
@@ -317,30 +335,7 @@
 		new_human.languages |= L.languages
 		if(ishuman(L))
 			var/mob/living/carbon/human/old_human = L
-			if(old_human.species)
-				// Wizard/apprentice roles re-add their tracked spells after the
-				// mind transfer. Copying those here too would leave the new body
-				// with two independent copies of every wizard spell.
-				var/list/role_spells = (src.mind && src.mind.wizard_spells) ? src.mind.wizard_spells : null
-				for(var/spell/S in old_human.spell_list.Copy())
-					if(S.type in old_human.species.spells)
-						continue
-					if(role_spells)
-						var/role_keeps = FALSE
-						for(var/spell/kept in role_spells)
-							if(kept.type == S.type)
-								role_keeps = TRUE
-								break
-						if(role_keeps)
-							continue
-					var/already_present = FALSE
-					for(var/spell/existing in new_human.spell_list)
-						if(existing.type == S.type)
-							already_present = TRUE
-							break
-					if(!already_present)
-						// Move the original datum so charges and upgrades survive.
-						transfer_spell(new_human, old_human, S)
+			old_human.transfer_player_spells(new_human)
 	new_human.generate_name()
 	Postmorph(new_human)
 	return new_human

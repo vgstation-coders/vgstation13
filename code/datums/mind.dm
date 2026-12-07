@@ -585,6 +585,14 @@
 		if(istype(R, type))
 			return R
 
+//Does any of this mind's roles hand the spell back by itself after a mind transfer?
+/datum/mind/proc/role_restores_spell(var/spell/S)
+	for(var/role_id in antag_roles)
+		var/datum/role/R = antag_roles[role_id]
+		if(R.manages_spell(S))
+			return TRUE
+	return FALSE
+
 /datum/mind/proc/GetFactionFromRole(var/role_id)
 	var/datum/role/R = GetRole(role_id)
 	if(R)
