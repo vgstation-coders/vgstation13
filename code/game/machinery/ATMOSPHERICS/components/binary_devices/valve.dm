@@ -124,6 +124,10 @@
 	add_hiddenprint(user)
 	return attack_hand(user)
 
+/obj/machinery/atmospherics/binary/valve/digital/attack_robot(mob/user)
+	add_hiddenprint(user)
+	return attack_hand(user)
+
 //Radio remote control
 
 /obj/machinery/atmospherics/binary/valve/digital/set_frequency(new_frequency)
