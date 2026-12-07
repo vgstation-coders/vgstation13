@@ -52,3 +52,50 @@
 	assert_eq(wearer.registered_events?[/event/irradiate], null)
 
 	qdel(wearer)
+
+// A dosimeter must be registered only while the clothing it is clipped to is
+// worn: equipping the jumpsuit registers it on the wearer, taking the jumpsuit
+// off drops the handler.
+/datum/unit_test/rad_patch_clothing_hooks/start()
+	var/mob/living/carbon/human/wearer = new(run_loc_bottom_left)
+	var/obj/item/clothing/under/color/grey/jumpsuit = new(run_loc_bottom_left)
+	var/obj/item/clothing/accessory/rad_patch/patch = new(run_loc_bottom_left)
+	jumpsuit.attach_accessory(patch)
+	assert_eq(patch.registered_on, null)
+
+	wearer.equip_to_slot_if_possible(jumpsuit, slot_w_uniform)
+	assert_eq(wearer.w_uniform, jumpsuit)
+	assert_eq(patch.registered_on, wearer)
+	assert_eq(wearer.registered_events?[/event/irradiate]?.len, 1)
+
+	wearer.u_equip(jumpsuit)
+	assert_eq(wearer.w_uniform, null)
+	assert_eq(patch.registered_on, null)
+	assert_eq(wearer.registered_events?[/event/irradiate], null)
+
+	qdel(patch)
+	qdel(jumpsuit)
+	qdel(wearer)
+
+// Destroying a patch leaves it in its clothing's accessory list, so wearing that
+// clothing must not register the deleted patch on the wearer again.
+/datum/unit_test/rad_patch_deleted_patch_stays_unregistered/start()
+	var/mob/living/carbon/human/wearer = new(run_loc_bottom_left)
+	var/obj/item/clothing/under/color/grey/jumpsuit = new(run_loc_bottom_left)
+	var/obj/item/clothing/accessory/rad_patch/patch = new(run_loc_bottom_left)
+	jumpsuit.attach_accessory(patch)
+
+	wearer.equip_to_slot_if_possible(jumpsuit, slot_w_uniform)
+	assert_eq(patch.registered_on, wearer)
+
+	qdel(patch)
+	assert_eq(wearer.registered_events?[/event/irradiate], null)
+
+	wearer.u_equip(jumpsuit)
+	wearer.equip_to_slot_if_possible(jumpsuit, slot_w_uniform)
+	assert_eq(wearer.registered_events?[/event/irradiate], null)
+
+	qdel(jumpsuit)
+	qdel(wearer)
+
+#undef TEST_STORM_BURST

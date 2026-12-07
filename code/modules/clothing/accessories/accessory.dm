@@ -576,7 +576,7 @@ var/global/list/rad_patches = list()
 		rad_last_warn=floor(rad_absorbed/rad_warn_increment)*rad_warn_increment
 
 /obj/item/clothing/accessory/rad_patch/proc/register_wearer(var/mob/living/carbon/human/user)
-	if(!ishuman(user) || user == registered_on)
+	if(!ishuman(user) || user == registered_on || QDELETED(src))
 		return
 	unregister_wearer()
 	registered_on = user
