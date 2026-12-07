@@ -158,6 +158,12 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/activated = FALSE
 	var/list/modules = list()
 	var/list/initial_modules = list()
+	/// Complexity budget for installed modules.
+	var/complexity_max = RIG_COMPLEXITY_CIVILIAN
+	/// The suit's slowdown before any module modifies it; recalculate_slowdown() restores from this.
+	var/base_slowdown = null
+	/// Maintenance panel, pried open with a crowbar for direct module installation and removal.
+	var/panel_open = FALSE
 
 	var/obj/item/clothing/head/helmet/space/rig/H = null
 	var/obj/item/clothing/gloves/G = null
@@ -177,6 +183,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 
 /obj/item/clothing/suit/space/rig/New()
 	..()
+	base_slowdown = slowdown
 	if(cell_type)
 		cell = new cell_type(src)
 	if(head_type)
@@ -195,9 +202,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		all_hardsuit_parts += part
 	if(initial_modules && initial_modules.len)
 		for(var/path in initial_modules)
-			var/obj/item/rig_module/new_module = new path(src)
-			modules += new_module
-			new_module.rig = src
+			//Bypass the budget: map-spawned loadouts keep working even if a
+			//future balance pass lowers a capacity.
+			install_module(new path(src), null, TRUE)
 	processing_objects |= src
 
 //Monster hide plating names the rig sprite after the rig's own variant instead
@@ -246,6 +253,10 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	G = null
 	T = null
 	MB = null
+	// Run the uninstall hooks before deleting the modules, so no module keeps a
+	// buff on the wearer or a reference back to this suit.
+	while(modules.len)
+		uninstall_module(modules[modules.len], null, TRUE)
 	QDEL_LIST_NULL(modules)
 	if(cell)
 		qdel(cell)
@@ -257,6 +268,12 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	..()
 	for(var/obj/item/rig_module/M in modules)
 		M.examine_addition(user)
+	to_chat(user, "<span class='notice'>It has [get_complexity_used()]/[complexity_max] complexity in use.</span>")
+	if(panel_open)
+		for(var/obj/item/rig_module/M in modules)
+			if(QDELETED(M))
+				continue
+			to_chat(user, "<span class='notice'>It has \the [M] installed ([M.complexity] complexity).</span>")
 
 /obj/item/clothing/suit/space/rig/get_cell()
 	if(QDELETED(cell))
@@ -267,14 +284,100 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/obj/item/weapon/cell/C = get_cell()
 	return C && C.charge > 0
 
+/obj/item/clothing/suit/space/rig/proc/get_complexity_used()
+	var/used = 0
+	for(var/obj/item/rig_module/M in modules)
+		if(QDELETED(M))
+			continue
+		used += M.complexity
+	return used
+
+/// Single source of truth for module installation. Used by New(), the suit
+/// modification station and the direct (panel + tools) path.
+/obj/item/clothing/suit/space/rig/proc/can_install_module(var/obj/item/rig_module/M, var/mob/user, var/feedback = TRUE)
+	if(!M || !istype(M))
+		return FALSE
+	if(M in modules)
+		if(feedback && user)
+			to_chat(user, "<span class='warning'>\The [M] is already installed in \the [src].</span>")
+		return FALSE
+	if(!M.redundant && locate(M.type) in modules)
+		if(feedback && user)
+			to_chat(user, "<span class='warning'>\The [src] already has a module of that type.</span>")
+		return FALSE
+	for(var/obj/item/rig_module/O in modules)
+		if(QDELETED(O))
+			continue
+		if(is_type_in_list(M, O.incompatible_modules) || is_type_in_list(O, M.incompatible_modules))
+			if(feedback && user)
+				to_chat(user, "<span class='warning'>\The [M] is incompatible with \the [O].</span>")
+			return FALSE
+	var/used = get_complexity_used()
+	if(used + M.complexity > complexity_max)
+		if(feedback && user)
+			to_chat(user, "<span class='warning'>\The [src] cannot support \the [M]: complexity [used + M.complexity]/[complexity_max].</span>")
+		return FALSE
+	if(!M.can_install(src, user, feedback))
+		return FALSE
+	return TRUE
+
+/obj/item/clothing/suit/space/rig/proc/install_module(var/obj/item/rig_module/M, var/mob/user, var/bypass_checks = FALSE)
+	if(!M || (M in modules))
+		return FALSE
+	if(!bypass_checks && !can_install_module(M, user))
+		return FALSE
+	if(!(M in modules))
+		modules.Add(M)
+	M.rig = src
+	M.forceMove(src)
+	M.installed(user)
+	recalculate_slowdown()
+	if(wearer)
+		M.on_equip()
+	return TRUE
+
+/obj/item/clothing/suit/space/rig/proc/uninstall_module(var/obj/item/rig_module/M, var/mob/user, var/deleting = FALSE)
+	if(!M || !(M in modules))
+		return FALSE
+	if(!deleting && !M.can_uninstall(src, user, TRUE))
+		return FALSE
+	M.deactivate() //While rig is still set, so event-registering modules can unregister.
+	modules.Remove(M)
+	M.rig = null
+	M.uninstalled(src, user)
+	if(!deleting)
+		if(!user || !user.put_in_hands(M))
+			M.forceMove(get_turf(src))
+	recalculate_slowdown()
+	return TRUE
+
+/// Restores slowdown from the unmodified base and re-applies every active
+/// module's modifier. Replaces the old single previous_slowdown saved by the
+/// speed module, which broke when two modules touched the same value.
+/obj/item/clothing/suit/space/rig/proc/recalculate_slowdown()
+	var/value = base_slowdown || slowdown
+	for(var/obj/item/rig_module/M in modules)
+		if(QDELETED(M) || !M.activated)
+			continue
+		value = M.modify_slowdown(value)
+	slowdown = value
+
 /obj/item/clothing/suit/space/rig/equipped(mob/living/carbon/human/user, var/slot)
 	if(slot == slot_wear_suit)
 		wearer = user
+		for(var/obj/item/rig_module/M in modules)
+			if(QDELETED(M))
+				continue
+			M.on_equip()
 	..()
 
 /obj/item/clothing/suit/space/rig/unequipped(mob/living/carbon/human/user, var/from_slot = null)
 	if(from_slot == slot_wear_suit)
 		deactivate_suit(TRUE)
+		for(var/obj/item/rig_module/M in modules)
+			if(QDELETED(M))
+				continue
+			M.on_unequip()
 	wearer = null
 	..()
 
@@ -373,6 +476,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 			if(!module.activated) //Skip what is already activated.
 				module.activate()
 		activated = TRUE
+		recalculate_slowdown()
 
 /obj/item/clothing/suit/space/rig/proc/deactivate_suit(var/unequip_all = TRUE, var/unequip_single_piece = null)
 	if(unequip_all)
@@ -383,6 +487,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	for(var/obj/item/rig_module/R in modules)
 		R.deactivate()
 	activated = FALSE
+	recalculate_slowdown()
 
 /obj/item/clothing/suit/space/rig/proc/toggle_piece(var/piece, var/mob/living/initiator, var/deploy_mode)
 	if(!has_cell_charge() || !wearer || !piece)
@@ -431,6 +536,45 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 						return
 				else
 					to_chat(wearer, "\The [src] reports: <span class = 'binaryradio'>[use_obj.name] deployed successfully.</span>")
+
+/obj/item/clothing/suit/space/rig/attackby(var/obj/item/I, var/mob/user)
+	if(!user)
+		return ..()
+
+	//Claim only what this proc actually handles. Everything else has to fall
+	//through so item afterattack() behaviour (monster-hide reinforcement) runs.
+	if(istype(I, /obj/item/rig_module))
+		if(wearer)
+			to_chat(user, "<span class='warning'>You can't modify \the [src] while it is being worn. Use a modification station.</span>")
+			return TRUE
+		if(!panel_open)
+			to_chat(user, "<span class='warning'>You need to open \the [src]'s maintenance panel first.</span>")
+			return TRUE
+		var/obj/item/rig_module/M = I
+		if(install_module(M, user))
+			to_chat(user, "<span class='notice'>You install \the [M] into \the [src].</span>")
+		return TRUE
+
+	if(iscrowbar(I))
+		if(wearer)
+			to_chat(user, "<span class='warning'>You can't open \the [src]'s maintenance panel while it is being worn.</span>")
+			return TRUE
+		panel_open = !panel_open
+		to_chat(user, "<span class='notice'>You [panel_open ? "pry open" : "pry closed"] \the [src]'s maintenance panel.</span>")
+		return TRUE
+
+	if(panel_open && I.is_screwdriver(user))
+		if(!modules.len)
+			to_chat(user, "<span class='notice'>\The [src] has no modules installed.</span>")
+			return TRUE
+		var/obj/item/rig_module/M = input(user, "Choose a module to remove from \the [src].", "Module removal") as null|anything in modules
+		if(!M || !(M in modules) || !panel_open || !user.Adjacent(src))
+			return TRUE
+		if(uninstall_module(M, user))
+			to_chat(user, "<span class='notice'>You remove \the [M] from \the [src].</span>")
+		return TRUE
+
+	return ..()
 
 /obj/item/clothing/suit/space/rig/verb/toggle_helmet()
 

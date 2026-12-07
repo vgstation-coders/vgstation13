@@ -9,19 +9,48 @@
 	var/obj/item/clothing/suit/space/rig/rig
 	var/activated = FALSE
 	var/active_power_usage = 0 //Energy consumption per tick
+	var/complexity = RIG_MODULE_COMPLEXITY_MINOR //Budget this module consumes on its host suit
+	var/list/incompatible_modules = list() //Module types that cannot share a suit with this one
+	var/redundant = FALSE //TRUE allows more than one module of this exact type on a suit
+	var/removable = TRUE //FALSE makes the module permanent; can_uninstall refuses
+
 
 /obj/item/rig_module/Destroy()
-	if(activated && rig)
+	if(rig)
+		rig.uninstall_module(src, null, TRUE)
+	else if(activated)
 		deactivate()
-	rig = null
-	..()
+	return ..()
 
-/obj/item/rig_module/proc/can_install(var/obj/item/clothing/suit/space/rig/target)
-   if ((locate(type) in target.modules)) //by default only allow one module of a type
-      return list(FALSE, "Could not install the " + name + ": module already present.") 
-   else
-      return list(TRUE, name +": successfully installed.")  //redundant second string to return, but just in case
-   
+
+/obj/item/rig_module/examine(mob/user)
+	..()
+	to_chat(user, "<span class='notice'>Complexity: [complexity].</span>")
+
+/obj/item/rig_module/proc/can_install(var/obj/item/clothing/suit/space/rig/target, var/mob/user, var/feedback = FALSE)
+	return TRUE
+
+/obj/item/rig_module/proc/can_uninstall(var/obj/item/clothing/suit/space/rig/target, var/mob/user, var/feedback = FALSE)
+	if(!removable)
+		if(feedback && user)
+			to_chat(user, "<span class='warning'>\The [src] is permanently attached to \the [target].</span>")
+		return FALSE
+	return TRUE
+
+/obj/item/rig_module/proc/installed(var/mob/user)
+	return
+
+/obj/item/rig_module/proc/uninstalled(var/obj/item/clothing/suit/space/rig/former, var/mob/user)
+	return
+
+/obj/item/rig_module/proc/on_equip()
+	return
+
+/obj/item/rig_module/proc/on_unequip()
+	return
+
+/obj/item/rig_module/proc/modify_slowdown(var/value)
+	return value
 
 /obj/item/rig_module/proc/examine_addition(mob/user)
 	return
@@ -68,29 +97,49 @@
 /obj/item/rig_module/speed_boost
 	name = "rig speed module"
 	desc = "Self-lubricating joints allow for ease of movement when walking in a rigsuit."
+	complexity = RIG_MODULE_COMPLEXITY_LOW
 	active_power_usage = 10
+	incompatible_modules = list(/obj/item/rig_module/speed_boost/overdrive)
+
 	var/boost_factor = RIG_SPEED_BOOST_FACTOR
-	var/previous_slowdown //The suit's slowdown from before the boost, restored on deactivation
+
+/obj/item/rig_module/speed_boost/modify_slowdown(var/value)
+	return max(NO_SLOWDOWN, value / boost_factor)
 
 /obj/item/rig_module/speed_boost/activate()
 	if(!check_activate())
 		return
 	say_to_wearer("Speed module engaged.")
-	previous_slowdown = rig.slowdown
-	rig.slowdown = max(NO_SLOWDOWN, rig.slowdown / boost_factor)
 	..()
+	if(rig)
+		rig.recalculate_slowdown()
 
 /obj/item/rig_module/speed_boost/deactivate()
 	if(!check_deactivate())
 		return
-	rig.slowdown = previous_slowdown
 	..()
+	if(rig)
+		rig.recalculate_slowdown()
+
+//Servo overdrive: removes slowdown entirely at a steep power and complexity cost.
+/obj/item/rig_module/speed_boost/overdrive
+	name = "servo overdrive array"
+	desc = "An overclocked set of suit actuators. Diverts a large amount of cell power into the joints, trading runtime for unrestricted movement."
+	complexity = RIG_COMPLEXITY_MAJOR
+	active_power_usage = RIG_OVERDRIVE_POWER_USAGE
+	radial_icon_state = "overdrive"
+	incompatible_modules = list(/obj/item/rig_module/speed_boost)
+
+/obj/item/rig_module/speed_boost/overdrive/modify_slowdown(var/value)
+	return NO_SLOWDOWN
 
 
 //Health readout module
 /obj/item/rig_module/health_readout
 	name = "articulated spine"
 	desc = "Lets passer-bys read your health from a distance."
+	complexity = RIG_MODULE_COMPLEXITY_MINOR
+
 
 /obj/item/rig_module/health_readout/examine_addition(mob/user)
 	if(!ishuman(rig.wearer))
@@ -103,6 +152,8 @@
 /obj/item/rig_module/tank_refiller
 	name = "tank pressurizer"
 	desc = "When in atmosphere, syphons from the air to refill the tank connected to your internals."
+	complexity = RIG_MODULE_COMPLEXITY_LOW
+
 	var/gas_id
 	var/amount = 50
 	var/target_pressure = TANK_REFILL_TARGET_PRESSURE
@@ -192,6 +243,7 @@
 /obj/item/rig_module/plasma_proof
 	name = "plasma-proof sealing authority"
 	desc = "Brings the suit it is installed into up to plasma environment standards."
+	complexity = RIG_MODULE_COMPLEXITY_LOW
 	active_power_usage = 5
 
 /obj/item/rig_module/plasma_proof/activate()
@@ -212,18 +264,20 @@
 		rig.H.clothing_flags &= ~PLASMAGUARD
 	..()
 
-/obj/item/rig_module/plasma_proof/can_install(var/obj/item/clothing/suit/space/rig/target)
-   var/parent_check=..()
-   if(!parent_check[1])
-      return list(FALSE,parent_check[2]) 
-   if(target.clothing_flags & PLASMAGUARD)
-      return list(FALSE,"Could not install the " + name +": suit is already plasma sealed.")
-   return list(TRUE, name +": successfully installed.") 
+/obj/item/rig_module/plasma_proof/can_install(var/obj/item/clothing/suit/space/rig/target, var/mob/user, var/feedback = FALSE)
+	if(!..())
+		return FALSE
+	if(target.clothing_flags & PLASMAGUARD)
+		if(feedback && user)
+			to_chat(user, "<span class='warning'>\The [target] is already plasma sealed.</span>")
+		return FALSE
+	return TRUE
 
 //Muscle tissue/Hulk module
 /obj/item/rig_module/muscle_tissue
 	name = "artificial muscle tissue"
 	desc = "A flexible tissue with a number of sensors stretched between its surface and interior of the suit. When these sensors detected an impact, the artificial muscle reacts instantaneously, contracting and diffusing the damage."
+	complexity = RIG_COMPLEXITY_EXTREME
 	active_power_usage = 100
 
 /obj/item/rig_module/muscle_tissue/activate()
@@ -253,6 +307,7 @@
 /obj/item/rig_module/emp_shield
 	name = "\improper EMP dissipation module"
 	desc = "A bewilderingly complex bundle of optic fibers and silicon photonic circuitry."
+	complexity = RIG_MODULE_COMPLEXITY_LOW
 	active_power_usage = 1
 
 /obj/item/rig_module/emp_shield/emp_act(severity)
@@ -266,7 +321,10 @@
 /obj/item/rig_module/rad_shield
 	name = "radiation absorption device"
 	desc = "Its acronym, R.A.D., and full name both convey the application of this module. By using similar technology as radiation collectors it protects the suit wearer from incoming radiation until its collectors are full. It can be reset by using a suit storage unit's cleaning operation."
+	complexity = RIG_MODULE_COMPLEXITY_MINOR
 	active_power_usage = 1
+	incompatible_modules = list(/obj/item/rig_module/rad_shield/adv)
+
 	var/event_key
 	var/initial_suit = 0
 	var/initial_helmet = 0
@@ -351,25 +409,41 @@
 	if(current_capacity >= max_capacity)
 		deactivate()
 
-/obj/item/rig_module/rad_shield/can_install(var/obj/item/clothing/suit/space/rig/target)
-   var/parent_check=..()
-   if(!parent_check[1])
-      return list(FALSE,parent_check[2])
-   if(locate(/obj/item/rig_module/rad_shield/adv) in target.modules) //don't allow both rad mods at once
-      return list(FALSE,"Could not install the " + name +": a radiation absorption device is already present.")
-   return list(TRUE, name +": successfully installed.") 
+
 
 
 
 /obj/item/rig_module/rad_shield/adv
 	name = "high capacity radiation absorption device"
 	desc = "Its acronym, R.A.D., and full name both convey the application of this module. By using similar technology as radiation collectors, it protects the suit wearer from incoming radiation until its collectors are full. This model features a higher capacity than the basic version. It can be reset by using a suit storage unit's cleaning operation."
+	complexity = RIG_MODULE_COMPLEXITY_MEDIUM
 	max_capacity = 800 //About 7-8 "item touches" worth based on the same conditions as the above testing.
+	incompatible_modules = list(/obj/item/rig_module/rad_shield)
 
-/obj/item/rig_module/rad_shield/adv/can_install(var/obj/item/clothing/suit/space/rig/target)
-   var/parent_check=..()
-   if(!parent_check[1])
-      return list(FALSE,parent_check[2])
-   if(locate(/obj/item/rig_module/rad_shield) in target.modules) //don't allow both rad mods at once
-      return list(FALSE,"Could not install the " + name +": a radiation absorption device is already present.")
-   return list(TRUE, name +": successfully installed.") 
+//Capacity expansion module
+/obj/item/rig_module/expansion
+	name = "hardsuit capacity expander"
+	desc = "An auxiliary power bus and mounting rail that lets a hardsuit carry one more module than its frame was built for."
+	complexity = 0 //It must not consume the capacity it provides.
+	toggleable = FALSE
+	radial_icon_state = "expansion"
+	var/capacity_bonus = RIG_EXPANSION_CAPACITY
+
+/obj/item/rig_module/expansion/installed(var/mob/user)
+	..()
+	rig.complexity_max += capacity_bonus
+
+/obj/item/rig_module/expansion/uninstalled(var/obj/item/clothing/suit/space/rig/former, var/mob/user)
+	..()
+	former.complexity_max -= capacity_bonus
+
+/obj/item/rig_module/expansion/can_uninstall(var/obj/item/clothing/suit/space/rig/target, var/mob/user, var/feedback = FALSE)
+	if(!..())
+		return FALSE
+	var/remaining = target.get_complexity_used() - complexity
+	var/remaining_max = target.complexity_max - capacity_bonus
+	if(remaining > remaining_max)
+		if(feedback && user)
+			to_chat(user, "<span class='warning'>\The [target] cannot lose \the [src]: its remaining modules need [remaining]/[remaining_max] complexity.</span>")
+		return FALSE
+	return TRUE

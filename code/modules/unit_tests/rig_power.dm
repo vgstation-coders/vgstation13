@@ -41,16 +41,15 @@
 	qdel(suit.cell)
 	assert_eq(shield.emp_act(1), FALSE)
 
-/datum/unit_test/rig_power/speed_module_restores_the_previous_slowdown/start()
+/datum/unit_test/rig_power/speed_module_restores_the_base_slowdown/start()
 	var/obj/item/clothing/suit/space/rig/suit = new(run_loc_bottom_left)
 	var/obj/item/rig_module/speed_boost/boost = new(suit)
-	boost.rig = suit
-	suit.slowdown = initial(suit.slowdown) + NO_SLOWDOWN
-	var/previous_slowdown = suit.slowdown
+	assert_eq(suit.install_module(boost, null, TRUE), TRUE)
+	var/base_slowdown = suit.slowdown
 
 	boost.activate()
 	assert_eq(boost.activated, TRUE)
-	assert_eq(suit.slowdown < previous_slowdown, TRUE)
+	assert_eq(suit.slowdown < base_slowdown, TRUE)
 
 	boost.deactivate()
-	assert_eq(suit.slowdown, previous_slowdown)
+	assert_eq(suit.slowdown, base_slowdown)

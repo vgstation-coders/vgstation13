@@ -44,6 +44,7 @@
 #include "mommi_drop.dm"
 #include "mommi_parking_brake.dm"
 #include "mind_ui.dm"
+#include "rig_modules.dm"
 #include "rig_power.dm"
 #include "hour_calculations.dm"
 #include "sqlite_prefs.dm"

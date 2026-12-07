@@ -309,18 +309,15 @@
 	activation_animation()
 	working_animation()
 	for(var/obj/item/rig_module/RM in modules_to_install)
-		var/install_result=RM.can_install(R)
-		if(!install_result[1]) //more versatile check, allows for custom install conditions.
-			say(install_result[2], class = "binaryradio")
+		if(!R.can_install_module(RM, H))
+			say("Unable to install \the [RM] into \the [R].", class = "binaryradio")
 			continue
 		say("Installing \the [RM] into \the [R].", class = "binaryradio")
 		playsound(src, 'sound/mecha/hydraulic.ogg', 40, 1)
 		spawn(rand(4 SECONDS, 5 SECONDS) / apply_multiplier)
 			playsound(src, 'sound/items/Welder.ogg', 50, 1)
 		if(do_after(H, src, 8 SECONDS / apply_multiplier, needhand = FALSE))
-			R.modules.Add(RM)
-			RM.rig = R
-			RM.forceMove(R)
+			R.install_module(RM, H, TRUE)
 			modules_to_install.Remove(RM)
 	if(cell) //Can't answer the prompt if you're incapacitated.
 		var/choice = alert(H, "Do you wish to install [cell]?", src, "Yes", "No")
@@ -370,15 +367,22 @@
 		use_power = MACHINE_POWER_USE_IDLE
 		activated = FALSE
 		return
+	if(!RM.can_uninstall(R, H, TRUE))
+		cancel_animation()
+		if(!R.current_glue_state)
+			R.canremove = TRUE
+		unlock_atom(H)
+		R.initialize_suit()
+		use_power = MACHINE_POWER_USE_IDLE
+		activated = FALSE
+		return
 	working_animation()
 	say("Uninstalling \the [RM] from \the [R].", class = "binaryradio")
 	playsound(src, 'sound/mecha/hydraulic.ogg', 40, 1)
 	spawn(rand(4 SECONDS, 5 SECONDS) / apply_multiplier)
 		playsound(src, 'sound/items/Welder.ogg', 60, 1)
 	if(do_after(H, src, 8 SECONDS / apply_multiplier, needhand = FALSE))
-		R.modules.Remove(RM)
-		RM.rig = null
-		RM.forceMove(get_turf(src))
+		R.uninstall_module(RM, null)
 	if(!R.current_glue_state)
 		R.canremove = TRUE
 	R.initialize_suit()
