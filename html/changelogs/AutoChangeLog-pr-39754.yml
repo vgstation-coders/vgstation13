@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Cyborg sensor augmentations (thermal, meson, night vision) now turn off
-    when the module is reset, power is lost, or a meson-blocking area is entered.
