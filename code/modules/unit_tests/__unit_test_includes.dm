@@ -30,4 +30,5 @@
 #include "sqlite_prefs.dm"
 #include "vent_scrubber.dm"
 #include "xgm.dm"
+#include "pai_href.dm"
 #endif
