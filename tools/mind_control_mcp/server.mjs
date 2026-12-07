@@ -268,7 +268,7 @@ function byondTopic(port, query, timeout = 5000) {
 
 async function live(op, params = {}) {
 	const info = readLive();
-	if (!info) return {ok: false, offline: true, error: "No local server is running: " + rel(LIVE_FILE) + " is written by a server started from this repository, with a port (Dream Daemon, or the BYOND pager's Host)."};
+	if (!info) return {ok: false, offline: true, error: "No local server is running: " + rel(LIVE_FILE) + " is written by a server started from this repository, with a port (Dream Daemon, or the BYOND pager's Host), and compiled with DEVELOPER_MODE set to 1 in __DEFINES/__compile_options.dm."};
 	const query = new URLSearchParams({mind_control: op});
 	for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== false && v !== "") query.set(k, v === true ? "1" : String(v));
 	query.set("token", info.token);
@@ -283,7 +283,7 @@ async function live(op, params = {}) {
 			for (const c of Array.isArray(r.coders) ? r.coders : []) if (MC.isObj(c) && "has_mind" in c) c.has_mind = !!c.has_mind;
 		}
 		return r;
-	} catch (e) { return {ok: false, error: "The server answered something that isn't JSON: " + JSON.stringify(text.slice(0, 200)) + ". Does it have the Mind Control live hook (code/_onclick/mindUI/_mind_control.dm)?"}; }
+	} catch (e) { return {ok: false, error: "The server answered something that isn't JSON: " + JSON.stringify(text.slice(0, 200)) + ". It probably wasn't compiled with DEVELOPER_MODE set to 1 in __DEFINES/__compile_options.dm, which the Mind Control live hook needs, and " + rel(LIVE_FILE) + " was left by an earlier server."}; }
 }
 
 // After a schema file changed: has the running server read it again, if there is one

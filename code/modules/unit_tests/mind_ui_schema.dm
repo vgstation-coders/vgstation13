@@ -229,6 +229,7 @@
 	M.current = null
 	H.mind = null
 
+#if MIND_CONTROL_ENABLED
 // Mind Control's live hook only answers the server's machine with its token, and reloads schemas from their files
 /datum/unit_test/mind_control_live/start()
 	var/live_file = "data/mind_control_live.json"
@@ -288,3 +289,4 @@
 	qdel(session)
 
 	mind_control_live_token = previous_token
+#endif // MIND_CONTROL_ENABLED

@@ -32,7 +32,7 @@
 
 	* Code-driven UIs list their element and child types in element_types_to_spawn and sub_uis_to_spawn, as always.
 	* Data-driven UIs are described by a JSON schema in code/_onclick/mindUI/schemas/, which can be edited with Mind Control:
-	  live in game from the Debug tab, or by opening html/mind_control.html in a browser.
+	  live in game from the Debug tab (in builds with MIND_CONTROL_ENABLED), or by opening html/mind_control.html in a browser.
 	  Open one as a window with mind.OpenSchemaWindow(schema_id, host).
 	* A code-driven UI that sets schema_id also builds the schema's elements and children, after its own.
 	See code/_onclick/mindUI/_mindUI_schema.dm and code/_onclick/mindUI/schemas/README.md.
@@ -56,7 +56,9 @@ var/list/mind_ui_ID2type = list()
 			warning("Mind UI types [mind_ui_ID2type[ID]] and [mind_ui_type] share the uniqueID \"[ID]\", only one of them can be registered per mind.")
 		mind_ui_ID2type[ID] = mind_ui_type
 	get_mind_ui_schemas() // reads the schemas in code/_onclick/mindUI/schemas/
+#if MIND_CONTROL_ENABLED
 	mind_control_start_live() // lets tools on this machine reload them, see _mind_control.dm
+#endif
 
 //////////////////////MIND UI PROCS/////////////////////////////
 

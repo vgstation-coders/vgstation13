@@ -40,7 +40,8 @@ Files are written in the format the server and Mind Control save, so the unit te
 
 ## Live
 
-When a server started from this repository is running (Dream Daemon with a port, or *Host* in the BYOND pager), it
+When a server started from this repository is running (Dream Daemon with a port, or *Host* in the BYOND pager), and
+was compiled with `DEVELOPER_MODE` set to 1 in `__DEFINES/__compile_options.dm` (which turns on `MIND_CONTROL_ENABLED`), it
 writes `data/mind_control_live.json`, and every tool that writes a schema reloads it there: the UIs built from it are
 rebuilt at once, on everyone's screen. `live_preview` opens a schema on the screen of a connected client with
 `+DEBUG`, and `live_actions` returns what its buttons sent. The ops are described in the schemas README.
