@@ -8,6 +8,7 @@
 #include "encounter_vaults.dm"
 #include "examine.dm"
 #include "hexadecimal.dm"
+#include "hide_plating.dm"
 #include "highscores.dm"
 #include "human.dm"
 #include "suffocation.dm"
