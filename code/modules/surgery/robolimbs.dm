@@ -306,20 +306,19 @@
 		return 0
 	if(!part_matches(target_zone, part))
 		return 0
+	// Silently decline a core conversion for a species without the sprites;
+	// do_surgery's generic fallback is the user-facing message.
+	if(is_core_zone(target_zone) && !target.can_be_full_body_prosthetic_species())
+		return 0
 	return 1
 
 /datum/surgery_step/limb/robotize/begin_step(mob/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
-	if(is_core_zone(target_zone) && !target.can_be_full_body_prosthetic_species())
-		to_chat(user, "<span class='warning'>You can't fit a full robotic body to \a [target.species ? target.species.name : "creature"].</span>")
-		return
 	var/datum/organ/external/affected = target.get_organ(target_zone)
 	user.visible_message("[user] starts replacing the flesh and bone in [target]'s [affected.display_name] with robotic parts.", \
 	"You start replacing the flesh and bone in [target]'s [affected.display_name] with robotic parts.")
 	..()
 
 /datum/surgery_step/limb/robotize/end_step(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
-	if(is_core_zone(target_zone) && !target.can_be_full_body_prosthetic_species())
-		return
 	var/datum/organ/external/affected = target.get_organ(target_zone)
 	user.visible_message("<span class='notice'>[user] has finished converting [target]'s [affected.display_name] into a robotic limb.</span>", \
 	"<span class='notice'>You have finished converting [target]'s [affected.display_name] into a robotic limb.</span>")

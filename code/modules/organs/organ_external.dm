@@ -1228,7 +1228,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 	else if(is_peg())
 		baseicon = 'icons/mob/human_races/o_peg.dmi'
 	else if(is_robotic())
-		var/datum/species/robospecies = species || owner.species
+		var/datum/species/robospecies = species || owner?.species
 		baseicon = (robospecies && robospecies.robot_icobase) ? robospecies.robot_icobase : 'icons/mob/human_races/o_robot.dmi'
 		icon_state = icon_name
 	if(forced_icon_file)
@@ -1738,7 +1738,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 	if(is_peg())
 		baseicon = 'icons/mob/human_races/o_peg.dmi'
 	if(is_robotic())
-		var/datum/species/robospecies = species || owner.species
+		var/datum/species/robospecies = species || owner?.species
 		baseicon = (robospecies && robospecies.robot_icobase) ? robospecies.robot_icobase : 'icons/mob/human_races/o_robot.dmi'
 		icon_state = icon_name
 	return icon(baseicon, icon_state)
