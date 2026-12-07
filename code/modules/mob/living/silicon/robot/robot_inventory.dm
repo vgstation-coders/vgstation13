@@ -277,6 +277,10 @@
 		return drop_item(force_drop = TRUE)
 	return FALSE
 
+//Robots have no hands to throw with.
+/mob/living/silicon/robot/throw_mode_on()
+	to_chat(src, "<span class='warning'>You have no hands with which to throw.</span>")
+
 /mob/living/silicon/robot/drop_item(var/obj/item/to_drop, var/atom/target, force_drop = FALSE, dontsay = null, failmsg)
 	if(!target)
 		target = loc
