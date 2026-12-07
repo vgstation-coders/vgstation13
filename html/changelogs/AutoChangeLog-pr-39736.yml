@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Repairing someone else's robotic limb with cable no longer says you repaired
-    your own limb.
