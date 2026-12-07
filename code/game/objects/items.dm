@@ -590,6 +590,14 @@ var/global/objects_thrown_when_explode = FALSE
 		A.Remove(user)
 	return
 
+//Would this item keep fitting the mob if it changed species? This is the
+//side-effect-free part of mob_can_equip(): only the rules that depend on the
+//species belong here. It must never message, sleep or care about slot occupancy,
+//wielding, cant_drop or per-item override rules, because it also runs on items
+//that are already worn. Subtypes that know about species override it.
+/obj/item/proc/fits_species(var/mob/living/carbon/human/H, var/slot)
+	return TRUE
+
 //the mob M is attempting to equip this item into the slot passed through as 'slot'. Return 1 if it can do this and 0 if it can't.
 //If you are making custom procs but would like to retain partial or complete functionality of this one, include a 'return ..()' to where you want this to happen.
 //Set disable_warning to 1 if you wish it to not give you outputs.
@@ -617,7 +625,7 @@ var/global/objects_thrown_when_explode = FALSE
 		var/mob/living/carbon/human/H = M
 
 		if(istype(src, /obj/item/clothing/under) || istype(src, /obj/item/clothing/suit))
-			if(M_FAT in H.mutations)
+			if(H.is_fat())
 				//testing("[M] TOO FAT TO WEAR [src]!")
 				if(!(clothing_flags & ONESIZEFITSALL))
 					if(!disable_warning)

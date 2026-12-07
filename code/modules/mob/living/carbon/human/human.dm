@@ -1381,22 +1381,16 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 	meat_type = species.meat_type
 	src.movement_speed_modifier = species.move_speed_multiplier
 
-	if(!(species.anatomy_flags & CAN_BE_FAT) && (M_FAT in mutations))
-		mutations.Remove(M_FAT)
-		overeatduration = 0
-		update_body()
-		update_mutantrace(0)
-		update_mutations(0)
-		update_inv_w_uniform(0)
-		update_inv_wear_suit()
-
 	for(var/slot in list(slot_back, slot_wear_mask, slot_wear_suit, slot_w_uniform, slot_gloves, slot_glasses, slot_head, slot_ears, slot_shoes, slot_belt, slot_wear_id))
 		var/obj/item/equipped_item = get_item_by_slot(slot)
-		// canremove == 0 is deliberately stuck (sealed RIG pieces, cursed gear).
-		// mob_can_equip() reports CANNOT_EQUIP for those because the slot is
-		// occupied by the item itself, not because the new species cannot wear
-		// it, so a species change must not pop them off in vacuum.
-		if(equipped_item && equipped_item.canremove && equipped_item.mob_can_equip(src, slot, TRUE) == CANNOT_EQUIP)
+		// canremove == 0 is deliberately stuck (sealed RIG pieces, cursed gear) and
+		// cant_drop items are pinned in place, so neither can leave the mob anyway.
+		if(!equipped_item || !equipped_item.canremove || equipped_item.cant_drop)
+			continue
+		// Ask whether the item still fits the new species, not whether the mob could
+		// put it on right now: mob_can_equip() also cares about the slots the item is
+		// already in, and its overrides message, sleep and run their own rules.
+		if(!equipped_item.fits_species(src, slot))
 			u_equip(equipped_item, TRUE)
 
 	if(dna)

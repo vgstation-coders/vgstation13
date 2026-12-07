@@ -573,6 +573,73 @@
 
 	//return ..()
 
+//See /obj/item/proc/fits_species(). This is the species-dependent half of
+//mob_can_equip(): a body that is too fat or too bulky for the cut of the item,
+//and the species whitelist/blacklist. Nothing here messages or sleeps.
+/obj/item/clothing/fits_species(var/mob/living/carbon/human/H, var/slot)
+	if(!istype(H) || !H.species)
+		return TRUE
+
+	var/fits_every_size = (clothing_flags & ONESIZEFITSALL)
+
+	//mob_can_equip() starts with the fat and bulk rules for undersuits and suits...
+	if(istype(src, /obj/item/clothing/under) || istype(src, /obj/item/clothing/suit))
+		if(H.is_fat() && !fits_every_size)
+			return FALSE
+		if(!fits_every_size && slot_covers_bulky_organ(H, slot))
+			return FALSE
+
+	switch(slot)
+		//...and repeats the bulk rule on every slot that wraps a body part.
+		if(slot_wear_suit, slot_wear_mask, slot_gloves, slot_shoes)
+			if(!fits_every_size && slot_covers_bulky_organ(H, slot))
+				return FALSE
+
+	return !species_restriction_blocks(H, slot)
+
+//TRUE when any body part the slot wraps belongs to a species with a bulky build,
+//so only a one-size item can cover it.
+/obj/item/clothing/proc/slot_covers_bulky_organ(var/mob/living/carbon/human/H, var/slot)
+	for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
+		var/datum/species/covered_species = OE.species || H.species
+		if(covered_species && (covered_species.anatomy_flags & IS_BULKY))
+			return TRUE
+	return FALSE
+
+//The species_restricted block of mob_can_equip(), without the messages. TRUE when
+//the whitelist/blacklist keeps the item off the mob's body or off a grafted limb.
+/obj/item/clothing/proc/species_restriction_blocks(var/mob/living/carbon/human/H, var/slot)
+	if(!species_restricted || slot == slot_l_store || slot == slot_r_store)
+		return FALSE
+
+	var/exclusive = ("exclude" in species_restricted)
+	var/base_species_can_wear = TRUE
+	var/wearable = FALSE
+
+	if(exclusive)
+		if(!species_restricted.Find(H.species.name))
+			wearable = TRUE
+		else
+			base_species_can_wear = FALSE
+	else
+		if(species_restricted.Find(H.species.name))
+			wearable = TRUE
+		else
+			base_species_can_wear = FALSE
+
+	for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
+		if(!OE.species) //Organ has the body's species
+			if(!base_species_can_wear)
+				return TRUE
+			continue
+
+		var/organ_species_allowed = exclusive ? !species_restricted.Find(OE.species.name) : species_restricted.Find(OE.species.name)
+		if(!organ_species_allowed)
+			return TRUE
+		wearable = TRUE
+
+	return !wearable
+
 /obj/item/clothing/proc/role_check(mob/user)
 	if(!user || !user.mind || !user.mind.antag_roles.len)
 		return TRUE //No roles to check
