@@ -1,4 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Law upload consoles no longer claim a missing silicon is too far away.
