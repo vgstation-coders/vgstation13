@@ -1,7 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Xenoarch guns no longer spawn with ammunition that does not match their
-    caliber.
-- tweak: Xenoarch guns now fire the ammunition of their caliber, including explosive
-    .75 rounds.
