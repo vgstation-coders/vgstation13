@@ -655,6 +655,24 @@
 			docked_shuttles |= S.linked_shuttle
 			docked_shuttles[S.linked_shuttle]=dock
 
+	//Let go of docked shuttles that couldn't come along, while they're still somewhere safe. When heading into transit,
+	//that includes the ones that couldn't come along to where the flight ends: they'd be stranded in our transit level.
+	var/list/legs = list(D)
+	if(D == transit_port && destination_port && destination_port != D)
+		legs += destination_port
+	var/list/cast_off = list()
+	for(var/datum/shuttle/S in docked_shuttles)
+		for(var/obj/docking_port/P in legs)
+			if(!docked_shuttle_can_follow(S, docked_shuttles[S], P))
+				cast_off[S] = P
+				break
+	for(var/datum/shuttle/S in cast_off)
+		var/obj/docking_port/P = cast_off[S]
+		docked_shuttles -= S
+		cast_off_docked_shuttle(S, "the [name] is departing for [P.areaname], where there's no room for us alongside it")
+		message_admins("<span class='notice'>[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname]. [formatJumpTo(S.linked_port)]</span>")
+		log_game("[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname].")
+
 	//******Handle rotation*********
 	var/rotate = 0
 	if(src.can_rotate)
@@ -699,10 +717,8 @@
 				if(!S.move_to_dock(our_moved_dock, ignore_innacuracy = 1))
 					// It's still where we were and its dock has left with us: undock it, so it doesn't think it's
 					// still docked to us (and isn't dragged along from afar next time) and its crew can fly it away.
-					S.linked_port.undock()
-					S.current_port = null
-					for(var/obj/machinery/computer/shuttle_control/C in S.control_consoles)
-						C.announce("Docking clamps released: the [name] departed without us. The shuttle is adrift.")
+					// docked_shuttle_can_follow() normally catches this before we move; it can't predict rotations.
+					cast_off_docked_shuttle(S, "the [name] departed without us")
 					message_admins("<span class='notice'>WARNING: [S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname]. It was undocked and left behind at [formatJumpTo(S.linked_port)].</span>")
 					log_game("[S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname]. It was undocked and left behind.")
 
@@ -726,6 +742,52 @@
 
 		return 1
 	return
+
+//Undocks S, which is docked to us but won't be coming along, and tells its crew why.
+/datum/shuttle/proc/cast_off_docked_shuttle(datum/shuttle/S, reason)
+	S.linked_port.undock()
+	S.current_port = null
+	for(var/obj/machinery/computer/shuttle_control/C in S.control_consoles)
+		C.announce("Docking clamps released: [reason]. The shuttle is adrift.")
+
+//Could S, docked to us at dock, come along if we moved to P? A docked shuttle sits beside us, so when we move without
+//rotating it moves by the same offset (see the docked shuttles loop in move_to_dock()). Returns TRUE when that can't be
+//predicted (we'd rotate, or land off target): the move itself then decides.
+/datum/shuttle/proc/docked_shuttle_can_follow(datum/shuttle/S, obj/docking_port/destination/dock, obj/docking_port/P)
+	var/turf/our_turf = get_turf(linked_port)
+	var/turf/their_turf = get_turf(S.linked_port)
+	if(!our_turf || !their_turf || their_turf != dock.get_docking_turf())
+		return TRUE
+	if(innacuracy || (can_rotate && linked_port.dir != turn(P.dir, 180)))
+		return TRUE
+	var/turf/target = P.get_docking_turf()
+	if(!target)
+		return FALSE
+	return S.fits_when_shifted(target.x - our_turf.x, target.y - our_turf.y, target.z, P.get_virtual_z())
+
+//Would every turf of ours have somewhere to go if we were shifted by (dx, dy) onto z-level z? Mirrors the checks
+//move_area_to() makes before moving anything, for a move without rotation. If vz is given we must also fit inside it,
+//so we don't crush whatever is in the vlevel next door.
+/datum/shuttle/proc/fits_when_shifted(dx, dy, z, datum/virtual_z/vz)
+	var/list/our_own_turfs = list()
+	var/list/our_turfs = list()
+	for(var/area/shuttle_area in linked_areas)
+		for(var/turf/T in shuttle_area.contents)
+			our_turfs += T
+			our_own_turfs["[T.x];[T.y];[T.z]"] = TRUE
+	for(var/turf/T in our_turfs)
+		var/new_x = T.x + dx
+		var/new_y = T.y + dy
+		if(vz && (new_x < vz.x_min || new_x > vz.x_max || new_y < vz.y_min || new_y > vz.y_max))
+			return FALSE
+		var/area/A = get_area(locate(new_x, new_y, z))
+		if(!A)
+			return FALSE
+		if(!destroy_everything && !A.shuttle_can_crush)
+			return FALSE
+		if(our_own_turfs["[new_x];[new_y];[z]"])
+			return FALSE
+	return TRUE
 
 //Wipes any obj/mob left behind in a transit vlevel after the shuttle has moved out.
 //Turfs belonging to a shuttle area are skipped, so a shuttle stranded in the transit vlevel (e.g. one that was docked to us and failed to follow) isn't wiped.
