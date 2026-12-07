@@ -188,15 +188,16 @@
 // holomap). A pAI slotted into a mob host is not a carrier: the host is the
 // controlled body, not something to inject, feed, or hang a HUD on. Object
 // hosts keep the parent behaviour: the mob holding or wearing the host is the
-// carrier.
-/mob/living/silicon/pai/proc/get_valid_pai_carrier()
+// carrier. Pass require_carbon for actions that need a carbon body, such as
+// chem injection.
+/mob/living/silicon/pai/proc/get_valid_pai_carrier(var/require_carbon = FALSE)
 	if(gcDestroyed || !loc)
 		return null
 	var/atom/movable/holder = card?.loc
 	if(ismob(holder) && holder.integratedpai == card)
 		return null
 	var/mob/M = get_holder_of_type(loc, /mob)
-	if(!M || !iscarbon(M))
+	if(!M || (require_carbon && !iscarbon(M)))
 		return null
 	return M
 

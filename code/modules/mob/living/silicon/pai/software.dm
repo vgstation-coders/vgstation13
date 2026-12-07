@@ -257,7 +257,7 @@
 				hacktarget = null
 		if(SOFT_CS)
 			if(href_list["chem"])
-				var/mob/M = get_valid_pai_carrier()
+				var/mob/M = get_valid_pai_carrier(TRUE)
 				if(!M)
 					to_chat(src, "<span class='warning'>You need a carbon carrier to inject with chemicals!</span>")
 				else if(!charge && chargeloop(SOFT_CS))
@@ -267,7 +267,7 @@
 					// there is nobody to inject and no carrier to notify.
 					if(gcDestroyed || !loc)
 						return
-					M = get_valid_pai_carrier()
+					M = get_valid_pai_carrier(TRUE)
 					if(!M)
 						to_chat(src, "<span class='warning'>You no longer have a carrier to inject with chemicals!</span>")
 					else
@@ -324,7 +324,7 @@
 				if(M)
 					holomap_device.toggleHolomap(M)
 				else
-					to_chat(src, "<span class='warning'>You have no carbon carrier to show the holomap to.</span>")
+					to_chat(src, "<span class='warning'>You have no carrier to show the holomap to.</span>")
 			if(href_list["show_map"])
 				holomap_device.toggleHolomap(src)
 		if(SOFT_VE)
