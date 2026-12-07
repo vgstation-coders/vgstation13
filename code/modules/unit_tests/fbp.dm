@@ -367,33 +367,31 @@
 	qdel(pod)
 	qdel(H)
 
-// Vox FBPs use the Vox robotic body icon, survive without internals, and do
-// not get the forced nitrogen tank.
-/datum/unit_test/fbp/vox_setup/start()
-	var/mob/living/carbon/human/H = make_fbp("Vox")
+// Vox cannot become an FBP, through prefs or through core robotize surgery.
+/datum/unit_test/fbp/vox_cannot_fbp/start()
+	var/mob/living/carbon/human/V = new(test_turf, "Vox")
+	assert_eq(V.can_be_full_body_prosthetic_species(), FALSE)
 
-	assert_eq(H.is_full_body_prosthetic(), TRUE)
-	assert_eq(H.can_be_full_body_prosthetic_species(), CAN_BE_FBP)
-	assert_eq(H.species.robot_icobase, 'icons/mob/human_races/o_robot_vox.dmi')
+	// Stale prefs are normalized at spawn.
+	for(var/datum/organ/external/O in V.organs)
+		O.robotize(FALSE)
+	V.normalize_fbp_organs()
+	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+		ASSERT(V.get_organ(name).is_organic())
+	assert_eq(V.is_full_body_prosthetic(), FALSE)
 
-	var/icon/expected_head = icon('icons/mob/human_races/o_robot_vox.dmi', "head")
-	assert_eq(icon2base64(H.get_organ(LIMB_HEAD).get_icon("m")), icon2base64(expected_head))
-	var/icon/expected_torso = icon('icons/mob/human_races/o_robot_vox.dmi', "torso")
-	assert_eq(icon2base64(H.get_organ(LIMB_CHEST).get_icon("m")), icon2base64(expected_torso))
+	// The core robotize step does not match.
+	var/mob/living/carbon/human/surgeon = new(test_turf)
+	var/datum/surgery_step/limb/robotize/step = new()
+	var/obj/item/robot_parts/chest/part = new(test_turf)
+	var/datum/organ/external/chest = V.get_organ(LIMB_CHEST)
+	chest.open = 1
+	assert_eq(step.can_use(surgeon, V, LIMB_CHEST, part), 0)
 
-	H.internal = null
-	H.forceMove(test_turf)
-	assert_eq(H.needs_to_breathe(), FALSE)
-	H.breathe()
-	assert_eq(H.getOxyLoss(), 0)
-
-	H.s_store = null
-	H.species.final_equip(H)
-	assert_eq(H.internal, null)
-
-	assert_eq(H.butchering_drops.len, 0)
-
-	qdel(H)
+	qdel(part)
+	qdel(step)
+	qdel(surgeon)
+	qdel(V)
 
 // A robotic limb on a non-FBP Vox uses the Vox robotic icon, not the human one.
 /datum/unit_test/fbp/vox_partial_limb_icon/start()
