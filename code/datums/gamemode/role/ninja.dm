@@ -511,6 +511,7 @@ var/list/valid_ninja_suits = list(
 	name = "machinery poster"
 	desc = "A poster depicting a wall-mounted structure."
 	var/entry_dir
+	var/last_blocked_message = 0
 
 /obj/structure/sign/poster/stealth/New(loc, var/datum/poster/predesign)
 	..()
@@ -559,7 +560,9 @@ var/list/valid_ninja_suits = list(
 		return
 	var/turf/exit_turf = get_exit_turf()
 	if(!exit_turf || exit_turf.density)
-		to_chat(user, "<span class='warning'>Something is blocking the way out.</span>")
+		if(world.time >= last_blocked_message + 2 SECONDS) //relaymove fires on every movement key press
+			last_blocked_message = world.time
+			to_chat(user, "<span class='warning'>Something is blocking the way out.</span>")
 		return
 	playsound(src, 'sound/items/poster_ripped.ogg', 100, 1)
 	if(ishuman(user))
