@@ -19,6 +19,7 @@
 #include "nanoui_templates.dm"
 #include "nanoui_encoding.dm"
 #include "nanoui_assets.dm"
+#include "nanoui_minimap.dm"
 #include "reagent_recipe_collisions.dm"
 #include "turretid.dm"
 #include "weather_damage.dm"
