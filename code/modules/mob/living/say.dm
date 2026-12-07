@@ -263,16 +263,18 @@ var/list/headset_modes = list(
 	return FALSE
 
 // Returns the copy of the speech this listener's chat line and runechat read.
-// Speech the listener understands, and language-less speech, is returned as is:
-// no clone is made unless a filtered or garbled copy is actually used.
+// Speech the listener understands is returned as is, unless force_compose needs
+// a filtered copy of it: no clone is made unless a changed copy is actually used.
+// Speech the listener does not understand is garbled here, once, so the chat
+// line and runechat show the same garbled text.
 /mob/living/proc/prepare_heard_speech(var/datum/speech/speech, var/understands_speech)
-	if(!speech.language || (understands_speech && !force_compose))
+	if(understands_speech && (!speech.language || !force_compose))
 		return speech
-	var/datum/speech/prepared_speech = speech.language.filter_speech(speech.clone())
+	var/datum/speech/prepared_speech = speech.clone()
+	if(speech.language)
+		speech.language.filter_speech(prepared_speech)
 	if(!understands_speech)
-		var/datum/speech/scrambled_speech = prepared_speech.scramble()
-		qdel(prepared_speech)
-		prepared_speech = scrambled_speech
+		prepared_speech.message = speech.language ? speech.language.scramble(prepared_speech.message) : stars(prepared_speech.message, 10)
 	return prepared_speech
 
 /mob/living/Hear(var/datum/speech/speech, var/rendered_message = null)
@@ -313,10 +315,8 @@ var/list/headset_modes = list(
 	var/prepared_speech_owned = (prepared_speech != speech)
 
 	if(!understands_speech || force_compose) //force_compose is so AIs don't end up without their hrefs.
-		// A language-less speech was never filtered here; let render_speech()
-		// run its own understanding check so listeners who do not understand it
-		// still get the legacy stars() garble instead of raw text.
-		rendered_message = prepared_speech_owned ? render_speech(prepared_speech, TRUE) : render_speech(speech)
+		// Already filtered and garbled for this listener: render it as is.
+		rendered_message = render_speech(prepared_speech, TRUE)
 
 	// Understood speech keeps its raw text on the map; only the garbled copy differs.
 	var/runechat_message = understands_speech ? speech.message : prepared_speech.message
@@ -345,9 +345,9 @@ var/list/headset_modes = list(
 
 	// Runechat messages
 	if (ismob(speech.speaker) && client?.prefs.get_pref(/datum/preference_setting/toggle/mob_chat_on_map) && stat != UNCONSCIOUS && !is_deaf())
-		create_chat_message(speech.speaker, null, runechat_message, speech.mode, speech.wrapper_classes, TRUE)
+		create_chat_message(speech.speaker, null, runechat_message, speech.mode, speech.wrapper_classes)
 	else if (client?.prefs.get_pref(/datum/preference_setting/toggle/obj_chat_on_map) && stat != UNCONSCIOUS && !is_deaf())
-		create_chat_message(speech.speaker, null, runechat_message, speech.mode, speech.wrapper_classes, TRUE)
+		create_chat_message(speech.speaker, null, runechat_message, speech.mode, speech.wrapper_classes)
 	if (ismob(speech.speaker))
 		show_message(rendered_message, type, deaf_message, deaf_type, src, speech.speaker)
 	else if (!client.prefs.get_pref(/datum/preference_setting/toggle/no_goonchat_for_obj) || length_char(speech.message) > client?.prefs.get_pref(/datum/preference_setting/numerical/max_chat_length)) // Objects : only display if no goonchat on map or if the runemessage is too small.

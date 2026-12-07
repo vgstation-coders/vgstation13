@@ -154,7 +154,6 @@
 		fail("no non-restricted language to test with")
 		qdel(listener)
 		return
-	listener.languages.Add(language)
 	var/datum/speech/speech = new_test_speech(listener, language)
 
 	assert_eq(listener.prepare_heard_speech(speech, TRUE), speech)
@@ -172,7 +171,6 @@
 		fail("no non-restricted language to test with")
 		qdel(listener)
 		return
-	listener.languages.Add(language)
 	listener.force_compose = TRUE
 	var/datum/speech/speech = new_test_speech(listener, language)
 
@@ -200,22 +198,36 @@
 	assert_eq(prepared != speech, TRUE)
 	assert_eq(prepared.message != TEST_SPEECH_MESSAGE, TRUE)
 	assert_eq(speech.message, TEST_SPEECH_MESSAGE)
+	assert_chat_line_shows(listener, prepared)
 
 	qdel(prepared)
 	qdel(speech)
 	qdel(listener)
 
-// Language-less speech is never copied here; render_speech() applies its own
-// stars() garble for listeners that do not understand it.
-/datum/unit_test/languages/languageless_speech_makes_no_copy/start()
+// Language-less speech a listener understands is never copied; one it does not
+// understand is stars()-garbled in a copy, once, for both chat and runechat.
+/datum/unit_test/languages/languageless_speech_is_garbled_in_a_copy/start()
 	var/mob/living/listener = new()
 	var/datum/speech/speech = new_test_speech(listener, null)
 
 	assert_eq(listener.prepare_heard_speech(speech, TRUE), speech)
-	assert_eq(listener.prepare_heard_speech(speech, FALSE), speech)
 
+	var/datum/speech/prepared = listener.prepare_heard_speech(speech, FALSE)
+	assert_eq(prepared != speech, TRUE)
+	assert_eq(prepared.message != TEST_SPEECH_MESSAGE, TRUE)
+	assert_eq(speech.message, TEST_SPEECH_MESSAGE)
+	assert_chat_line_shows(listener, prepared)
+
+	qdel(prepared)
 	qdel(speech)
 	qdel(listener)
+
+// The chat line rendered from a prepared copy carries exactly the text runechat
+// shows, so the two never disagree.
+/datum/unit_test/languages/proc/assert_chat_line_shows(var/mob/living/listener, var/datum/speech/prepared)
+	var/rendered = listener.render_speech(prepared, TRUE)
+	if (!findtext(rendered, html_encode(prepared.message)))
+		fail("chat line \"[rendered]\" does not contain the runechat text \"[prepared.message]\"")
 
 /datum/unit_test/languages/proc/get_test_language()
 	for (var/language_name in all_languages)
@@ -230,3 +242,5 @@
 	speech.message = TEST_SPEECH_MESSAGE
 	speech.language = language
 	return speech
+
+#undef TEST_SPEECH_MESSAGE
