@@ -276,34 +276,57 @@
 		if(after[S] < before[S])
 			fail("[S.name] lost [before[S] - after[S]] of its [before[S]] machines and structures when [reason]")
 
-// No shuttle may get stuck because of a landing zone conflict. For every pair of shuttles that can fly to
-// planets: shuttle A plots a course to a planet, then shuttle B lands right where A planned to land.
+// No shuttle may get stuck because of a landing zone conflict. For every shuttle A that can fly to planets:
+// A plots a course to a planet, then another shuttle B lands right where A planned to land.
 // When A arrives it must still land on the planet instead of being stranded in transit.
 /datum/unit_test/shuttle_landing_conflict
+	var/list/start_ports = list()
 
 /datum/unit_test/shuttle_landing_conflict/start()
-	// Shuttles that fly through transit, i.e. the ones that land on planets
-	var/list/flyers = list()
-	for(var/datum/shuttle/S in shuttles)
-		if(S.transit_port && S.linked_port && S.linked_area && S.current_port)
-			flyers += S
-	if(flyers.len < 2)
+	var/list/landers = find_landers()
+	if(!landers.len)
+		// Most maps have none (test_tiny's only transit shuttle, the escape shuttle, crushes whatever is in its way),
+		// so bring in the vox skipjack fixture from the top of this file. load_all above has usually loaded it already.
+		load_shuttle(/datum/map_element/shuttle/unit_test_vox)
+		landers = find_landers()
+	if(!landers.len)
+		fail("Found no shuttle that flies through transit and can be blocked from landing")
 		return
 
-	var/list/start_ports = list()
-	for(var/datum/shuttle/S in flyers)
+	// Any other shuttle can block, it only has to be put down on the planet. Each lander gets one blocker
+	// (another lander if there is one), which keeps this to one test planet per lander.
+	var/list/blockers = list()
+	for(var/datum/shuttle/S in shuttles)
+		if(S.linked_port && S.linked_area && S.current_port)
+			blockers += S
+	for(var/datum/shuttle/S in blockers)
 		start_ports[S] = S.current_port
 
-	for(var/datum/shuttle/A in flyers)
-		for(var/datum/shuttle/B in flyers)
-			if(A != B)
-				check_pair(A, B)
+	for(var/datum/shuttle/A in landers)
+		var/datum/shuttle/B
+		for(var/datum/shuttle/S in landers + blockers)
+			if(S != A)
+				B = S
+				break
+		if(!B)
+			fail("Found no second shuttle to block [A.name]'s landing zone with")
+			continue
+		check_pair(A, B)
 
 	// Put everything back where it was
 	for(var/datum/shuttle/S in start_ports)
 		var/obj/docking_port/destination/D = start_ports[S]
 		if(S.current_port != D && !D.docked_with)
 			S.move_to_dock(D)
+
+// Shuttles that fly through transit, i.e. the ones that land on planets. Shuttles with destroy_everything are left
+// out: they crush whatever is in their way (the other shuttle included), so their landing can't be blocked.
+/datum/unit_test/shuttle_landing_conflict/proc/find_landers()
+	var/list/landers = list()
+	for(var/datum/shuttle/S in shuttles)
+		if(S.transit_port && S.linked_port && S.linked_area && S.current_port && !S.destroy_everything)
+			landers += S
+	return landers
 
 /datum/unit_test/shuttle_landing_conflict/proc/check_pair(datum/shuttle/A, datum/shuttle/B)
 	var/list/size_a = A.get_size()
@@ -342,8 +365,8 @@
 	else if(A.current_port?.get_virtual_z() != planet_vz)
 		fail("[A.name] didn't land on the planet after [B.name] landed in its landing zone")
 
-	// Leave the planet so the next pair starts clean
-	B.move_to_dock(B.transit_port)
+	// Leave the planet so the next pair starts clean. Not every blocker has a transit port, so send it back home.
+	B.move_to_dock(start_ports[B])
 	if(A.current_port != A.transit_port)
 		A.move_to_dock(A.transit_port)
 	qdel(b_port)
