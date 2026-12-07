@@ -396,7 +396,7 @@ where it is. A target that departs calls off any approach still under way.
 
 /* Picks the dynamic ports for src to dock at target with. Returns list(pa, pb, footprint, rotation), or null and sets out_error[1].
  * Both ports must be free and admit the other shuttle, src must be able to turn to line them up, and its hull must land on clear space.
- * Ports with a whitelist that admits src are preferred over the rest, then pairs that need no rotation.
+ * Ports whose whitelist admits the other shuttle are preferred over the rest (on either side), then pairs that need no rotation.
  */
 /datum/shuttle/proc/find_dock_pair(datum/shuttle/target, list/out_error)
 	SDR_DEBUG("find_dock_pair: [name] -> [target?.name]")
@@ -434,7 +434,7 @@ where it is. A target that departs calls off any approach still under way.
 				SDR_DEBUG("skip pa ([pa.x],[pa.y]) dir [pa.dir] / pb ([pb.x],[pb.y]) dir [pb.dir]: needs a rotation [name] can't do")
 				continue
 			found_compatible = TRUE
-			var/score = (length(pb.shuttle_whitelist) ? 2 : 0) + (rotation ? 0 : 1)
+			var/score = (length(pa.shuttle_whitelist) ? 2 : 0) + (length(pb.shuttle_whitelist) ? 2 : 0) + (rotation ? 0 : 1)
 			if(score <= best_score)
 				continue
 			var/list/footprint = dock_footprint(pa, pb, rotation, hull, vz, shuttle_areas, blocked)
