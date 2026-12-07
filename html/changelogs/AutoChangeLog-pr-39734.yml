@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: The chief engineer's advanced contacts now say the meson HUD is on when
-    enabling it.
