@@ -5478,8 +5478,13 @@ access_sec_doors,access_salvage_captain,access_cent_ert,access_syndicate,access_
 			if(choice != "Yes")
 				return
 
-		if( !(locate(/obj/docking_port/shuttle) in A) )
-			to_chat(usr, "Please create a shuttle docking port (/obj/docking_port/shuttle) in this area!")
+		var/has_main_port = FALSE
+		for(var/obj/docking_port/shuttle/P in A)
+			if(!istype(P, /obj/docking_port/shuttle/dynamic)) //Dynamic docking ports can't be a shuttle's main port, see /datum/shuttle/proc/find_primary_docking_port()
+				has_main_port = TRUE
+				break
+		if(!has_main_port)
+			to_chat(usr, "Please create a shuttle docking port (/obj/docking_port/shuttle, not a dynamic one) in this area!")
 			return
 
 		var/name = input(usr, "Please name the new shuttle", "Shuttlify", A.name) as text|null

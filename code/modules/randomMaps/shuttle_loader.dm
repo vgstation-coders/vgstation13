@@ -92,7 +92,7 @@ var/global/list/datum/map_element/shuttle/loaded_shuttle_elements = list()
 		warning("[type]: [file_path] has no /obj/docking_port/shuttle other than dynamic docking ports")
 		return FALSE
 
-	var/buffer = (isnull(parking_buffer) ? SHUTTLE_PARKING_BUFFER : parking_buffer) + S.docking_clearance
+	var/buffer = isnull(parking_buffer) ? SHUTTLE_PARKING_BUFFER : parking_buffer
 	if(buffer <= TRANSITIONEDGE)
 		warning("[type]: parking_buffer [buffer] is within TRANSITIONEDGE, using [TRANSITIONEDGE + 1] instead")
 		buffer = TRANSITIONEDGE + 1

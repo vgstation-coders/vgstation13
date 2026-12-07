@@ -33,7 +33,7 @@ where it is. A target that departs calls off any approach still under way.
 	var/obj/docking_port/shuttle/dynamic/pa // Dynamic port on the initiator
 	var/obj/docking_port/shuttle/dynamic/pb // Dynamic port on the target
 	var/obj/docking_port/destination/dock_request/dest // Temporary port the initiator's docking port docks with
-	var/list/footprint // Turfs the initiator's hull will cover. Reserved while INBOUND, so nobody else plans to dock there.
+	var/list/footprint // Turfs the initiator's hull and the shuttles it carries along will cover. Reserved while INBOUND, so nobody else plans to dock there.
 	var/state = SDR_STATE_PENDING
 	var/expires_at = 0
 	var/target_left = FALSE // INBOUND only: the target left while the initiator was in transit with nowhere to turn back to, so it's only flying to the empty spot
@@ -369,40 +369,125 @@ where it is. A target that departs calls off any approach still under way.
 		return null
 	return rotation
 
-/* The turfs src's hull would cover with pa docked against pb, after the given rotation, or null if they aren't all clear.
- * pa lands on the turf pb faces. This is the same transform move_area_to() applies around the docking turf.
- * Clear means open space, more than TRANSITIONEDGE tiles inside the vLevel, in no shuttle's area, not in blocked,
- * and crushable by src.
- */
-/datum/shuttle/proc/dock_footprint(obj/docking_port/shuttle/dynamic/pa, obj/docking_port/shuttle/dynamic/pb, rotation, list/hull, datum/virtual_z/vz, list/shuttle_areas, list/blocked)
-	var/turf/anchor = get_step(pb, pb.dir)
-	if(!anchor || anchor.z != vz.z())
+// The shuttle docked to dock, a destination port aboard src, which move_to_dock() carries along wherever src goes. Null if there's none.
+/datum/shuttle/proc/carried_shuttle_at(obj/docking_port/destination/dock)
+	if(QDELETED(dock))
 		return null
+	var/obj/docking_port/shuttle/P = dock.docked_with
+	if(!istype(P) || P == linked_port)
+		return null
+	return P.linked_shuttle
+
+// Where move_to_dock() puts S, carried along at dock, when src moves so that the turf old_pivot lands on new_pivot, turned clockwise
+// by rotation degrees: list(the turf S's docking port lands on, S's own rotation), or null if that's off the map.
+/datum/shuttle/proc/carried_landing(datum/shuttle/S, obj/docking_port/destination/dock, turf/old_pivot, turf/new_pivot, rotation)
+	var/c = round(cos(rotation), 1)
+	var/s = round(sin(rotation), 1)
+	var/dx = dock.x - old_pivot.x
+	var/dy = dock.y - old_pivot.y
+	var/turf/new_dock = locate(new_pivot.x + c * dx + s * dy, new_pivot.y - s * dx + c * dy, new_pivot.z)
+	var/new_dir = turn(dock.dir, -rotation)
+	var/turf/landing = new_dock ? get_step(new_dock, new_dir) : null
+	if(!landing)
+		return null
+	var/carried_rotation = 0
+	if(S.can_rotate && S.linked_port.dir != turn(new_dir, 180))
+		carried_rotation = dir2angle(turn(new_dir, 180)) - dir2angle(S.linked_port.dir)
+		if(carried_rotation < 0)
+			carried_rotation += 360
+	return list(landing, carried_rotation)
+
+/* Adds to footprint the turfs src's hull would cover if it moved so that the turf old_pivot lands on new_pivot, turned clockwise by
+ * rotation degrees (the transform move_area_to() applies). Then does the same for every shuttle docked to a destination
+ * port aboard src, since move_to_dock() carries those along. Returns FALSE as soon as one of those turfs isn't clear.
+ * Clear means open space, more than TRANSITIONEDGE tiles inside vz, in no shuttle's area, in neither blocked nor
+ * footprint, and crushable by the shuttle landing there.
+ * hulls caches each shuttle's hull_turfs() across calls. visited keeps a shuttle from being counted twice.
+ */
+/datum/shuttle/proc/add_dock_footprint(list/footprint, turf/old_pivot, turf/new_pivot, rotation, datum/virtual_z/vz, list/shuttle_areas, list/blocked, list/hulls, list/visited)
+	if(!old_pivot || !new_pivot || new_pivot.z != vz.z())
+		return FALSE
+	visited[src] = TRUE
+	var/list/hull = hulls[src]
+	if(!hull)
+		hull = hull_turfs()
+		hulls[src] = hull
 	var/x_lo = vz.x_min + TRANSITIONEDGE + 1
 	var/x_hi = vz.x_max - TRANSITIONEDGE - 1
 	var/y_lo = vz.y_min + TRANSITIONEDGE + 1
 	var/y_hi = vz.y_max - TRANSITIONEDGE - 1
 	var/c = round(cos(rotation), 1)
 	var/s = round(sin(rotation), 1)
-	var/list/footprint = list()
 	for(var/turf/T in hull)
-		var/dx = T.x - pa.x
-		var/dy = T.y - pa.y
-		var/nx = anchor.x + c * dx + s * dy
-		var/ny = anchor.y - s * dx + c * dy
+		var/dx = T.x - old_pivot.x
+		var/dy = T.y - old_pivot.y
+		var/nx = new_pivot.x + c * dx + s * dy
+		var/ny = new_pivot.y - s * dx + c * dy
 		if(nx < x_lo || nx > x_hi || ny < y_lo || ny > y_hi)
-			return null
-		var/turf/N = locate(nx, ny, anchor.z)
-		if(!istype(N, /turf/space) || blocked[N])
-			return null
+			return FALSE
+		var/turf/N = locate(nx, ny, new_pivot.z)
+		if(!istype(N, /turf/space) || blocked[N] || footprint[N])
+			return FALSE
 		var/area/A = N.loc
 		if(shuttle_areas[A] || (!A.shuttle_can_crush && !destroy_everything))
-			return null
-		footprint += N
+			return FALSE
+		footprint[N] = TRUE
+
+	for(var/obj/docking_port/destination/dock in docking_ports_aboard)
+		var/datum/shuttle/S = carried_shuttle_at(dock)
+		if(!S || visited[S])
+			continue
+		var/list/landing = carried_landing(S, dock, old_pivot, new_pivot, rotation)
+		if(!landing || !S.add_dock_footprint(footprint, get_turf(S.linked_port), landing[1], landing[2], vz, shuttle_areas, blocked, hulls, visited))
+			return FALSE
+	return TRUE
+
+/* The turfs src would cover with pa docked against pb after the given rotation, along with the shuttles docked to it
+ * that it carries along, or null if they aren't all clear (see add_dock_footprint()). pa lands on the turf pb faces.
+ * Returns an associative list of turfs.
+ */
+/datum/shuttle/proc/dock_footprint(obj/docking_port/shuttle/dynamic/pa, obj/docking_port/shuttle/dynamic/pb, rotation, datum/virtual_z/vz, list/shuttle_areas, list/blocked, list/hulls)
+	var/list/footprint = list()
+	if(!add_dock_footprint(footprint, get_turf(pa), get_step(pb, pb.dir), rotation, vz, shuttle_areas, blocked, hulls, list()))
+		return null
 	return footprint
 
+// Fills shuttle_areas with every shuttle's areas, and blocked with the turfs other shuttles' approaches have reserved
+/datum/shuttle/proc/get_docking_obstacles(list/shuttle_areas, list/blocked)
+	for(var/datum/shuttle/S in shuttles)
+		for(var/area/A in S.linked_areas)
+			shuttle_areas[A] = TRUE
+		var/datum/shuttle_dock_request/R = S.active_dock
+		if(S != src && R?.state == SDR_STATE_INBOUND)
+			for(var/turf/T in R.footprint)
+				blocked[T] = TRUE
+
+// Docking alongside another shuttle at P: would S, docked to dock aboard src, land clear (see add_dock_footprint())?
+// find_dock_pair() checked the shuttles docked to src when the request was accepted, but another may have docked since.
+/datum/shuttle/proc/carried_shuttle_fits_at_dock(datum/shuttle/S, obj/docking_port/destination/dock, obj/docking_port/P)
+	var/turf/old_pivot = get_turf(linked_port)
+	var/turf/new_pivot = P.get_docking_turf()
+	var/datum/virtual_z/vz = P.get_virtual_z()
+	if(!old_pivot || !new_pivot || !vz)
+		return FALSE
+	var/rotation = 0 // As move_to_dock() works it out
+	if(can_rotate && linked_port.dir != turn(P.dir, 180))
+		rotation = dir2angle(turn(P.dir, 180)) - dir2angle(linked_port.dir)
+		if(rotation < 0)
+			rotation += 360
+	var/list/landing = carried_landing(S, dock, old_pivot, new_pivot, rotation)
+	if(!landing)
+		return FALSE
+	var/list/shuttle_areas = list()
+	var/list/blocked = list()
+	get_docking_obstacles(shuttle_areas, blocked)
+	var/list/visited = list()
+	visited[src] = TRUE
+	return S.add_dock_footprint(list(), get_turf(S.linked_port), landing[1], landing[2], vz, shuttle_areas, blocked, list(), visited)
+
 /* Picks the dynamic ports for src to dock at target with. Returns list(pa, pb, footprint, rotation), or null and sets out_error[1].
- * Both ports must be free and admit the other shuttle, src must be able to turn to line them up, and its hull must land on clear space.
+ * Both ports must be free and admit the other shuttle, src must be able to turn to line them up, and its hull must land
+ * on clear space, along with the hulls of the shuttles docked to it that it carries along.
  * Ports whose whitelist admits the other shuttle are preferred over the rest (on either side), then pairs that need no rotation.
  */
 /datum/shuttle/proc/find_dock_pair(datum/shuttle/target, list/out_error)
@@ -415,15 +500,9 @@ where it is. A target that departs calls off any approach still under way.
 
 	var/list/shuttle_areas = list()
 	var/list/blocked = list()
-	for(var/datum/shuttle/S in shuttles)
-		for(var/area/A in S.linked_areas)
-			shuttle_areas[A] = TRUE
-		var/datum/shuttle_dock_request/R = S.active_dock
-		if(S != src && R?.state == SDR_STATE_INBOUND)
-			for(var/turf/T in R.footprint)
-				blocked[T] = TRUE
+	get_docking_obstacles(shuttle_areas, blocked)
 
-	var/list/hull = hull_turfs()
+	var/list/hulls = list()
 	var/found_compatible = FALSE
 	var/list/best = null
 	var/best_score = -1
@@ -444,9 +523,9 @@ where it is. A target that departs calls off any approach still under way.
 			var/score = (length(pa.shuttle_whitelist) ? 2 : 0) + (length(pb.shuttle_whitelist) ? 2 : 0) + (rotation ? 0 : 1)
 			if(score <= best_score)
 				continue
-			var/list/footprint = dock_footprint(pa, pb, rotation, hull, vz, shuttle_areas, blocked)
+			var/list/footprint = dock_footprint(pa, pb, rotation, vz, shuttle_areas, blocked, hulls)
 			if(!footprint)
-				SDR_DEBUG("skip pa ([pa.x],[pa.y]) / pb ([pb.x],[pb.y]): the hull doesn't fit")
+				SDR_DEBUG("skip pa ([pa.x],[pa.y]) / pb ([pb.x],[pb.y]): the hull, or a shuttle docked to it, doesn't fit")
 				continue
 			SDR_DEBUG("candidate pa ([pa.x],[pa.y]) / pb ([pb.x],[pb.y]), rotation [rotation], score [score]")
 			best = list(pa, pb, footprint, rotation)
@@ -488,11 +567,13 @@ where it is. A target that departs calls off any approach still under way.
 		qdel(D)
 
 // Calls off a flight whose countdown hasn't finished. actually_travel_to() sees destination_port change and stops there.
+// The shuttle never left, so its engines don't need to cool down from it.
 /datum/shuttle/proc/cancel_flight()
 	destination_port?.stop_warning_lights()
 	current_port?.stop_warning_lights()
 	destination_port = null
 	moving = 0
+	last_moved = last_moved_before_flight
 	reset_visuals()
 
 // Called when a flight to D stopped short: forbid_movement() kept src from leaving, or move_to_dock() couldn't land it.

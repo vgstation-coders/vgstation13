@@ -308,6 +308,7 @@ var/list/shuttle_control_themes = list(
 	data["procgen_selected"] = procgen_target
 	data["disk"] = disk_payload()
 	data["dock_enabled"] = shuttle.dockability != SHUTTLE_DOCKING_PROHIBITED
+	data["dock_auto_accept"] = !!shuttle.auto_accept_requests
 	data["dock_request"] = dock_request_payload()
 	data["dock_links"] = dock_links_payload()
 	data["dockable_now"] = !!shuttle.is_in_dockable_vlevel()
@@ -500,6 +501,7 @@ var/list/shuttle_control_themes = list(
 		return null
 	var/datum/shuttle_dock_request/req = shuttle.pending_request
 	return list(
+		"ref" = "\ref[req]",
 		"is_initiator" = (req.initiator == shuttle),
 		"other_name" = (req.initiator == shuttle) ? req.target.name : req.initiator.name,
 		"secs_left" = max(round((req.expires_at - world.time) * 0.1), 0),
@@ -614,27 +616,40 @@ var/list/shuttle_control_themes = list(
 			if(code != SDR_OK_PENDING && code != SDR_OK_ACCEPTED)
 				to_chat(usr, "<span class='warning'>Cannot request docking: [shuttle.dock_request_error_message(code)]</span>")
 			return TRUE
+		// Answers carry the ref of the request they were made for, so they never reach a request that replaced it
 		if("dock_request_cancel")
 			if(!allowed(usr))
 				to_chat(usr, "<span class='red'>Access denied.</span>")
 				return TRUE
-			if(shuttle?.pending_request && shuttle.pending_request.initiator == shuttle)
-				shuttle.pending_request.cancel()
+			var/datum/shuttle_dock_request/req = shuttle?.pending_request
+			if(req?.initiator == shuttle && params["ref"] == "\ref[req]")
+				req.cancel()
 			return TRUE
 		if("dock_request_accept")
 			if(!allowed(usr))
 				to_chat(usr, "<span class='red'>Access denied.</span>")
 				return TRUE
-			if(shuttle?.pending_request && shuttle.pending_request.target == shuttle)
-				shuttle.pending_request.accept()
+			var/datum/shuttle_dock_request/req = shuttle?.pending_request
+			if(req?.target == shuttle && params["ref"] == "\ref[req]")
+				req.accept()
 			return TRUE
 		if("dock_request_reject")
 			if(!allowed(usr))
 				to_chat(usr, "<span class='red'>Access denied.</span>")
 				return TRUE
-			if(!(shuttle?.pending_request && shuttle.pending_request.target == shuttle))
+			var/datum/shuttle_dock_request/req = shuttle?.pending_request
+			if(req?.target == shuttle && params["ref"] == "\ref[req]")
+				req.reject(params["reason"]) // Sanitized by reject()
+			return TRUE
+		if("dock_toggle_auto_accept")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
 				return TRUE
-			shuttle.pending_request.reject(params["reason"]) // Sanitized by reject()
+			if(!shuttle || shuttle.dockability == SHUTTLE_DOCKING_PROHIBITED)
+				return TRUE
+			shuttle.auto_accept_requests = !shuttle.auto_accept_requests
+			shuttle.docking_announce("Automatic acceptance of docking requests [shuttle.auto_accept_requests ? "enabled" : "disabled"].")
+			log_game("[key_name(usr)] turned [shuttle.auto_accept_requests ? "on" : "off"] automatic acceptance of docking requests on [shuttle.name] ([shuttle.type])")
 			return TRUE
 		if("set_coord")
 			var/value = text2num(params["value"])

@@ -32,8 +32,6 @@
 	var/list/visiting_requests = list() // Accepted requests of shuttles on their way to us or docked with us
 	var/list/dynamic_ports = list() // Dynamic docking ports aboard. Set up by initialize().
 	var/list/temporary_destinations = list() // Destination ports made for our docks. Each is deleted once we leave it.
-	// Extra empty space around this shuttle in its parking vLevel (generate_parking_area() or the shuttle loader), so other shuttles have room to dock alongside it
-	var/docking_clearance = 0
 
 	//The shuttle's main area - it contains the linked_port
 	var/area/linked_area
@@ -86,6 +84,7 @@
 	var/list/req_access = list()
 
 	var/last_moved = 0
+	var/last_moved_before_flight = 0 //last_moved before the current flight was scheduled, put back if the flight is called off before the shuttle leaves (see cancel_flight())
 	var/cooldown = 100
 
 	var/obj/docking_port/destination/previous_port //Last port used before entering a transit area
@@ -456,6 +455,7 @@
 		eject_mobs()
 
 	destination_port = D
+	last_moved_before_flight = last_moved
 	last_moved = world.time
 	moving = 1
 	docking_departure_scheduled(D)
@@ -717,17 +717,10 @@
 	//See all destination ports that move with us. A port that's merely sitting in our area, like the one under a
 	//shuttle docked alongside us or one we landed on, stays behind, and so does whatever is docked to it.
 	for(var/obj/docking_port/destination/dock in docking_ports_aboard)
-		if(QDELETED(dock))
-			continue
-		//If somebody is docked to it (and it isn't us (that would be weird but better be sure))
-		if(dock.docked_with && !(dock.docked_with == linked_port))
-			//Get the docking port that's docked to it, and then its shuttle
-			var/obj/docking_port/shuttle/S = dock.docked_with
-			if(!S || !S.linked_shuttle)
-				continue
-
-			docked_shuttles |= S.linked_shuttle
-			docked_shuttles[S.linked_shuttle]=dock
+		//If somebody is docked to it (and it isn't us (that would be weird but better be sure)), get its shuttle
+		var/datum/shuttle/S = carried_shuttle_at(dock)
+		if(S)
+			docked_shuttles[S] = dock
 
 	//******Handle rotation*********
 	var/rotate = 0
@@ -838,6 +831,8 @@
 //rotating it moves by the same offset (see the docked shuttles loop in move_to_dock()). Returns TRUE when that can't be
 //predicted (we'd rotate, or land off target): the move itself then decides.
 /datum/shuttle/proc/docked_shuttle_can_follow(datum/shuttle/S, obj/docking_port/destination/dock, obj/docking_port/P)
+	if(P in temporary_destinations) //Docking alongside another shuttle, which predicts rotations and keeps clear of the vlevel's edges
+		return carried_shuttle_fits_at_dock(S, dock, P)
 	var/turf/our_turf = get_turf(linked_port)
 	var/turf/their_turf = get_turf(S.linked_port)
 	if(!our_turf || !their_turf || their_turf != dock.get_docking_turf())

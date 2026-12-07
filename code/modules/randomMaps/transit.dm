@@ -27,11 +27,11 @@
 	return result
 
 //generate_parking_area proc
-//Creates a small virtual z-level with space turfs for a shuttle to park in, with the shuttle's docking_clearance of extra room around it
+//Creates a small virtual z-level with space turfs for a shuttle to park in
 //Arguments: shuttle (/datum/shuttle object)
 //Returns: docking port
 /proc/generate_parking_area(datum/shuttle/shuttle)
-	var/buffer = SHUTTLE_PARKING_BUFFER + shuttle.docking_clearance
+	var/buffer = SHUTTLE_PARKING_BUFFER
 	var/list/dims = shuttle.get_size()
 	if(!dims)
 		return null

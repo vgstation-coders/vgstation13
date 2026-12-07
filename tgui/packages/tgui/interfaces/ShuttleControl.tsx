@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Box,
   Button,
@@ -53,6 +53,7 @@ type AdminData = {
 };
 
 type DockRequest = {
+  ref: string;
   is_initiator: number;
   other_name: string;
   secs_left: number;
@@ -84,6 +85,7 @@ type Data = {
   disk: DiskData;
   admin: AdminData;
   dock_enabled: number;
+  dock_auto_accept: number;
   dock_request: DockRequest | null;
   dock_links: string[];
   dockable_now: number;
@@ -494,20 +496,53 @@ const AdminPanel = (props: {
 //  - a request we received: Accept / Reject
 //  - a request we sent: Cancel
 //  - otherwise: a picker to send one, or why we can't
+//  - always: the auto-accept toggle
 const DockingProtocols = (props: {
   data: Data;
   act: (action: string, params?: object) => void;
 }) => {
   const { data, act } = props;
-  const { dock_enabled, dock_request, dock_links, dockable_now, dock_targets } =
-    data;
+  const {
+    dock_enabled,
+    dock_auto_accept,
+    dock_request,
+    dock_links,
+    dockable_now,
+    dock_targets,
+  } = data;
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [rejectOpen, setRejectOpen] = useState(false);
+  // Ref of the request the reject dialog was opened for. It only shows while that request is pending.
+  const [rejectFor, setRejectFor] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+
+  // The picker closes once it can't be used, so it doesn't come back by itself later
+  const canRequest =
+    !dock_request &&
+    !!dockable_now &&
+    !!dock_targets &&
+    dock_targets.length > 0;
+  useEffect(() => {
+    if (!canRequest) {
+      setPickerOpen(false);
+    }
+  }, [canRequest]);
 
   if (!dock_enabled) {
     return null;
   }
+
+  const autoAccept = (
+    <Box mt={0.5}>
+      <Button.Checkbox
+        fluid
+        checked={!!dock_auto_accept}
+        tooltip="Accept incoming docking requests without asking."
+        onClick={() => act('dock_toggle_auto_accept')}
+      >
+        Auto-accept Requests
+      </Button.Checkbox>
+    </Box>
+  );
 
   const links =
     dock_links && dock_links.length > 0 ? (
@@ -547,11 +582,14 @@ const DockingProtocols = (props: {
               fluid
               icon="ban"
               color="bad"
-              onClick={() => act('dock_request_cancel')}
+              onClick={() =>
+                act('dock_request_cancel', { ref: dock_request.ref })
+              }
             >
               Cancel Request
             </Button>
           </Box>
+          {autoAccept}
         </Section>
       );
     }
@@ -572,7 +610,9 @@ const DockingProtocols = (props: {
               fluid
               icon="check"
               color="good"
-              onClick={() => act('dock_request_accept')}
+              onClick={() =>
+                act('dock_request_accept', { ref: dock_request.ref })
+              }
             >
               Accept
             </Button>
@@ -583,7 +623,7 @@ const DockingProtocols = (props: {
               icon="times"
               color="bad"
               onClick={() => {
-                setRejectOpen(true);
+                setRejectFor(dock_request.ref);
                 setRejectReason('');
               }}
             >
@@ -591,7 +631,8 @@ const DockingProtocols = (props: {
             </Button>
           </Flex.Item>
         </Flex>
-        {rejectOpen && (
+        {autoAccept}
+        {rejectFor === dock_request.ref && (
           <Modal>
             <Box bold mb={1}>
               Reject docking request from {dock_request.other_name}
@@ -610,8 +651,11 @@ const DockingProtocols = (props: {
                   fluid
                   color="bad"
                   onClick={() => {
-                    act('dock_request_reject', { reason: rejectReason });
-                    setRejectOpen(false);
+                    act('dock_request_reject', {
+                      ref: dock_request.ref,
+                      reason: rejectReason,
+                    });
+                    setRejectFor(null);
                     setRejectReason('');
                   }}
                 >
@@ -622,7 +666,7 @@ const DockingProtocols = (props: {
                 <Button
                   fluid
                   onClick={() => {
-                    setRejectOpen(false);
+                    setRejectFor(null);
                     setRejectReason('');
                   }}
                 >
@@ -643,14 +687,15 @@ const DockingProtocols = (props: {
         <Box color="label">
           The shuttle must be parked in open space to request docking.
         </Box>
-      ) : !dock_targets || dock_targets.length === 0 ? (
+      ) : !canRequest ? (
         <Box color="label">No other shuttles are available to dock with.</Box>
       ) : (
         <Button fluid icon="link" onClick={() => setPickerOpen(true)}>
           Request Docking...
         </Button>
       )}
-      {pickerOpen && dock_targets && (
+      {autoAccept}
+      {pickerOpen && canRequest && (
         <Modal>
           <Box bold mb={1}>
             Request docking with...
