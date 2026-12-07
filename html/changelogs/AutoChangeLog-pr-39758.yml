@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: The pAI Host Bioscan no longer prints duplicate Update Scan links or scans
+    a non-living holder.
