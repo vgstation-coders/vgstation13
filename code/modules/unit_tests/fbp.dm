@@ -10,8 +10,8 @@
 	..()
 	test_turf = locate(2, 2, 1)
 
-/datum/unit_test/fbp/proc/make_fbp()
-	var/mob/living/carbon/human/H = new(test_turf)
+/datum/unit_test/fbp/proc/make_fbp(var/species_name = "Human")
+	var/mob/living/carbon/human/H = new(test_turf, species_name)
 	for(var/datum/organ/external/O in H.organs)
 		O.robotize(FALSE)
 	H.make_full_body_prosthetic()
@@ -271,4 +271,106 @@
 
 	qdel(clone)
 	qdel(pod)
+	qdel(H)
+
+// Vox FBPs use the Vox robotic body icon, survive without internals, and do
+// not get the forced nitrogen tank.
+/datum/unit_test/fbp/vox_setup/start()
+	var/mob/living/carbon/human/H = make_fbp("Vox")
+
+	assert_eq(H.is_full_body_prosthetic(), TRUE)
+	assert_eq(H.can_be_full_body_prosthetic_species(), CAN_BE_FBP)
+	assert_eq(H.species.robot_icobase, 'icons/mob/human_races/o_robot_vox.dmi')
+
+	var/icon/expected_head = icon('icons/mob/human_races/o_robot_vox.dmi', "head")
+	assert_eq(icon2base64(H.get_organ(LIMB_HEAD).get_icon("m")), icon2base64(expected_head))
+	var/icon/expected_torso = icon('icons/mob/human_races/o_robot_vox.dmi', "torso")
+	assert_eq(icon2base64(H.get_organ(LIMB_CHEST).get_icon("m")), icon2base64(expected_torso))
+
+	H.internal = null
+	H.forceMove(test_turf)
+	assert_eq(H.needs_to_breathe(), FALSE)
+	H.breathe()
+	assert_eq(H.getOxyLoss(), 0)
+
+	H.s_store = null
+	H.species.final_equip(H)
+	assert_eq(H.internal, null)
+
+	assert_eq(H.butchering_drops.len, 0)
+
+	qdel(H)
+
+// A robotic limb on a non-FBP Vox uses the Vox robotic icon, not the human one.
+/datum/unit_test/fbp/vox_partial_limb_icon/start()
+	var/mob/living/carbon/human/V = new(test_turf, "Vox")
+	var/datum/organ/external/arm = V.get_organ(LIMB_RIGHT_ARM)
+	arm.robotize(FALSE)
+
+	var/icon/expected = icon('icons/mob/human_races/o_robot_vox.dmi', "r_arm")
+	assert_eq(icon2base64(arm.get_icon()), icon2base64(expected))
+
+	qdel(V)
+
+// Body-changing mutations are stripped, including ones added directly.
+/datum/unit_test/fbp/body_mutations_blocked/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	H.mutations.Add(M_HULK, M_FAT, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS)
+	H.update_mutations()
+
+	for(var/mutation in list(M_HULK, M_FAT, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS))
+		ASSERT(!(mutation in H.mutations))
+
+	qdel(H)
+
+// Species changes, monkeyization and humanization are refused.
+/datum/unit_test/fbp/transformations_blocked/start()
+	var/mob/living/carbon/human/H = make_fbp()
+
+	assert_eq(H.set_species("Unathi"), FALSE)
+	assert_eq(H.species.name, "Human")
+
+	H.monkeyize()
+	assert_eq(ishuman(H), TRUE)
+
+	H.Humanize()
+	assert_eq(ishuman(H), TRUE)
+
+	qdel(H)
+
+// Genetics works while an organic organ remains, and is refused once nothing
+// organic is left.
+/datum/unit_test/fbp/genetics_gate/start()
+	var/mob/living/carbon/human/surgeon = new(test_turf)
+	var/mob/living/carbon/human/organic_brain = make_fbp()
+	var/obj/machinery/dna_scannernew/scanner = new(test_turf)
+	ASSERT(scanner.put_in(organic_brain, surgeon))
+	scanner.go_out()
+	qdel(scanner)
+	qdel(organic_brain)
+
+	var/mob/living/carbon/human/mechanical = make_fbp()
+	mechanical.replace_internal_organ("brain", /datum/organ/internal/brain/posibrain)
+	assert_eq(mechanical.has_organic_organ(), FALSE)
+	var/obj/machinery/dna_scannernew/refusing_scanner = new(test_turf)
+	assert_eq(refusing_scanner.put_in(mechanical, surgeon), FALSE)
+	qdel(refusing_scanner)
+
+	var/original_name = mechanical.real_name
+	var/obj/item/weapon/dnainjector/injector = new(test_turf)
+	injector.inject(mechanical, surgeon)
+	assert_eq(mechanical.real_name, original_name)
+
+	qdel(injector)
+	qdel(mechanical)
+	qdel(surgeon)
+
+// Facehuggers bounce off a completely metal body.
+/datum/unit_test/fbp/facehugger_blocked/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/obj/item/clothing/mask/facehugger/hugger = new(test_turf)
+	assert_eq(hugger.Attach(H), FALSE)
+	assert_eq((H.status_flags & XENO_HOST), 0)
+
+	qdel(hugger)
 	qdel(H)
