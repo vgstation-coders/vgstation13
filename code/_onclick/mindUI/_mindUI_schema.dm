@@ -75,10 +75,17 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 /datum/mind_ui_schema/proc/Save()
 	var/path = file || "[MIND_UI_SCHEMA_DIR][id].json"
 	var/text = mind_ui_schema_to_json(data)
+	// Written to a temporary file first, so a failed write doesn't lose the one that was there
+	var/temp = "data/mind_ui_schema_[id].tmp"
+	if (fexists(temp))
+		fdel(temp)
+	if (!text2file(copytext(text, 1, -1), temp)) // text2file() adds the last newline itself
+		return FALSE
 	if (fexists(path))
 		fdel(path)
-	if (!text2file(copytext(text, 1, -1), path)) // text2file() adds the last newline itself
-		return FALSE
+	if (!fcopy(temp, path))
+		return FALSE // the new text is still in temp
+	fdel(temp)
 	file = path
 	dirty = FALSE
 	return TRUE
@@ -202,6 +209,8 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 	var/from_schema = FALSE			// Built by its parent's schema, and so deleted when that schema is rebuilt
 	var/schema_depth = 0			// How many schema children deep this UI is
 	var/schema_element_count = 0	// Roots only: how many elements schemas built in this tree
+	var/schema_spawning = FALSE			// TRUE while SpawnSchemaChild() creates a child of a DM type, see /datum/mind_ui/New()
+	var/list/schema_spawning_context = null	// The schema_context that child gets
 
 // Data the templates, conditions and repeats of this UI's schema read. Only called on roots.
 // Windows read their host's mind_ui_data(). Override it to give data to UIs that aren't windows.
@@ -359,9 +368,9 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 			element = new element_type(null, src)
 			if (QDELETED(element))
 				return null
-			element.schema_def = def
 			mind_ui_schema_apply_common(element, def)
 			element.UpdateUIScreenLoc()
+			element.schema_def = def // only once it's built: elements with a schema_def take themselves off the count when deleted
 		else
 			element = new /obj/abstract/mind_ui_element/hoverable/movable/schema(null, src, def)
 			if (QDELETED(element))
@@ -386,12 +395,14 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 			var/child_type = istext(type_text) ? text2path(type_text) : null
 			if (!ispath(child_type, /datum/mind_ui) || ispath(child_type, /datum/mind_ui/window))
 				return null
+			// The child takes from_schema, schema_depth and its context in New(), before it builds its own schema if it has one
+			schema_spawning = TRUE
+			schema_spawning_context = context
 			child = new child_type(mind, src)
+			schema_spawning = FALSE
+			schema_spawning_context = null
 			if (QDELETED(child))
 				return null
-			child.from_schema = TRUE
-			child.schema_context = context
-			child.schema_depth = schema_depth + 1
 			var/shift_x = offset_x + dx + (isnum(node["x"]) ? node["x"] : 0)
 			var/shift_y = offset_y + dy + (isnum(node["y"]) ? node["y"] : 0)
 			if (shift_x || shift_y)
@@ -401,6 +412,8 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 			if (QDELETED(child))
 				return null
 	catch (var/exception/e)
+		schema_spawning = FALSE
+		schema_spawning_context = null
 		warning("Mind UI [type] couldn't build the schema child [node["id"] || node["type"]]: [e].")
 		if (child && !child.gcDestroyed)
 			qdel(child)
@@ -746,19 +759,20 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 //																  //
 ////////////////////////////////////////////////////////////////////
 
-// JSON objects and arrays both decode to lists. This tells them apart, except an empty one, and {"key": null}.
+// JSON objects and arrays both decode to lists. This tells them apart, except an empty one, which is both.
 /proc/mind_ui_is_dict(var/list/L)
 	if (!islist(L))
 		return FALSE
 	if (!L.len)
 		return TRUE
-	var/has_value = FALSE
 	for (var/key in L)
 		if (!istext(key))
 			return FALSE
 		if (!isnull(L[key]))
-			has_value = TRUE
-	return has_value
+			return TRUE
+	// Every value is null: {"key": null} and ["key"] look the same from DM, but the list remembers its keys have values,
+	// and json_encode() writes it back as the object it was
+	return copytext(json_encode(L), 1, 2) == "{"
 
 /proc/mind_ui_schema_valid_id(var/id)
 	if (!istext(id))

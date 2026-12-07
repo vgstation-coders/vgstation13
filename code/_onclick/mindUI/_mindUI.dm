@@ -254,6 +254,10 @@ var/list/mind_ui_windows_by_host = list()
 		return
 	mind = M
 	parent = parent_ui
+	if (parent?.schema_spawning) // a DM type placed by its parent's schema, see SpawnSchemaChild()
+		from_schema = TRUE
+		schema_depth = parent.schema_depth + 1
+		schema_context = parent.schema_spawning_context
 	if (uniqueID)
 		var/datum/mind_ui/previous = mind.activeUIs[uniqueID]
 		if (previous && previous != src)

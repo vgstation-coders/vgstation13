@@ -21,7 +21,7 @@
 // Saving writes exactly what mind_ui_schema_to_json() returns, and reverting reads it back
 /datum/unit_test/mind_ui_schema_save/start()
 	var/path = "data/logs/mind_ui_schema_unit_test.json"
-	var/datum/mind_ui_schema/S = new("unit_test_save", list("description" = "Saved", "elements" = list(list("id" = "a", "x" = 1, "hover_state" = 0))), path)
+	var/datum/mind_ui_schema/S = new("unit_test_save", list("description" = "Saved", "elements" = list(list("id" = "a", "x" = 1, "hover_state" = 0)), "preview_data" = list("kept" = 1, "nulled" = null, "only_null" = list("a" = null))), path)
 	if (!S.Save())
 		fail("Couldn't save to [path].")
 		return
@@ -30,6 +30,10 @@
 		fail("The saved file isn't what mind_ui_schema_to_json() returned: [json_encode(on_disk)]")
 	if (!findtext(on_disk, "\"hover_state\": false"))
 		fail("Booleans weren't saved as true and false: [json_encode(on_disk)]")
+	if (!findtext(on_disk, "\"nulled\": null") || !findtext(on_disk, "\"a\": null") || findtext(on_disk, "\[\"a\"\]"))
+		fail("Objects with keys set to null weren't saved as objects: [json_encode(on_disk)]")
+	if (fexists("data/mind_ui_schema_unit_test_save.tmp"))
+		fail("Save() left its temporary file behind.")
 	S.SetData(list("description" = "Changed"))
 	if (!S.dirty)
 		fail("Changing the schema didn't mark it as changed.")
@@ -53,6 +57,12 @@
 	for (var/expected in list("error id", "error elements\[0\].kind", "error elements\[0\].x", "error elements\[0\].icon", "error elements\[0\].color", "warning elements\[0\].unknown", "error children\[0\].repeat", "error children\[0\].type"))
 		if (!found[expected])
 			fail("Validation didn't report \"[expected]\". It reported: [json_encode(problems)]")
+
+	// Objects whose values are all null are still objects
+	if (!mind_ui_is_dict(json_decode("{\"a\": null}")) || mind_ui_is_dict(json_decode("\[\"a\"\]")))
+		fail("mind_ui_is_dict() mixed up {\"a\": null} and \[\"a\"\].")
+	if (mind_ui_schema_validate(list("id" = "nulls", "preview_data" = json_decode("{\"selected\": null}"))).len)
+		fail("A preview_data whose values are all null was refused.")
 
 	// Mind Control ops
 	var/list/data = list("elements" = list(list("x" = 1), list("x" = 2)), "params" = list())
@@ -228,6 +238,29 @@
 	schemas -= S.id
 	M.current = null
 	H.mind = null
+
+// A UI whose schema places a child of its own type
+/datum/mind_ui/unit_test_recursive
+	schema_id = "unit_test_recursive"
+
+// Children of DM types know they come from a schema while they build, so the depth limit stops a schema that nests itself
+/datum/unit_test/mind_ui_schema_typed_child/start()
+	var/list/schemas = get_mind_ui_schemas()
+	var/datum/mind_ui_schema/S = new("unit_test_recursive", list("children" = list(list("type" = "/datum/mind_ui/unit_test_recursive"))), null)
+	schemas[S.id] = S
+	var/datum/mind/M = new("mind_ui_schema_typed_child_unit_test")
+	var/datum/mind_ui/root = new /datum/mind_ui/unit_test_recursive(M)
+	var/depth = 0
+	var/datum/mind_ui/ui = root
+	while (ui.subUIs.len && depth <= MIND_UI_SCHEMA_MAX_DEPTH)
+		ui = ui.subUIs[1]
+		depth++
+		if (!ui.from_schema || ui.schema_depth != depth)
+			fail("The child [depth] deep has from_schema [ui.from_schema] and schema_depth [ui.schema_depth].")
+			break
+	assert_eq(depth, MIND_UI_SCHEMA_MAX_DEPTH)
+	qdel(root)
+	schemas -= S.id
 
 #if MIND_CONTROL_ENABLED
 // Mind Control's live hook only answers the server's machine with its token, and reloads schemas from their files
