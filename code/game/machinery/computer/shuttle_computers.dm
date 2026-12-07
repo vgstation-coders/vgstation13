@@ -704,6 +704,8 @@ var/list/shuttle_control_themes = list(
 
 	var/list/ports = list()
 	for(var/obj/docking_port/shuttle/S in shuttle.shuttle_contents())
+		if(istype(S, /obj/docking_port/shuttle/dynamic))
+			continue // Dynamic docking ports are for docking alongside other shuttles, never the shuttle's main port
 		var/portname = capitalize(S.areaname)
 		ports += portname
 		ports[portname] = S
