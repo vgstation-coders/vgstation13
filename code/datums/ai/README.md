@@ -111,8 +111,11 @@ are out of scope.
 - `cat.dm`: eighth migration and the first hunter. Cats run
   `bt_hunting_idle_tree(/mob/living/simple_animal/mouse)`: the `prey` source finds
   mice, `hunt_target` walks over and calls `ai_hunt_kill()`, which the cat
-  overrides to splat the mouse with its legacy kill verbs. The legacy Life hunt
-  loop was removed; the growl moved to `ai_target_acquired()`.
+  overrides to splat the mouse with its legacy kill verbs, only when the mouse
+  is `Adjacent()` (never through a thin window or a wall corner, as the old
+  `Life()` loop required). The legacy Life hunt loop was removed; the growl
+  moved to `ai_target_acquired()`. Melee chases in general arrive on
+  `Adjacent()`, not on distance 1 (`goal_reached()`, `move_to_target`).
 - `crab.dm` + `bigroach.dm`: ninth and tenth migrations. The megamadcrab and the
   roaches (queen included) run the shared combat tree; the queen keeps laying
   eggs because `attack_target` bridges to the legacy `AttackingTarget()` hook.
@@ -245,6 +248,9 @@ are out of scope.
   range (legacy `ListTargets()` returned it whole), so a far enemy is acquired
   and `ai_target_acquired()` keeps the gag: it teleports the duck next to a
   target beyond `vision_range` and `Aggro()` still plays the angered animation.
+  The `roboduck_teleport` leaf under the combat gate repeats the teleport while
+  the target stays at or beyond `vision_range`, at most once per 2 s counting
+  the acquisition one, as the old `MoveToTarget()` did every `Life()` tick.
 - `wendigo.dm` + `wolf.dm`: campfire avoidance is the `flee_hazard` leaf in
   `bt_hazard_hostile_tree()`, not a `walk_away` loop in `Life()`.
 - `hog.dm`: foraging is `bt_hog_tree()`: `target_source/hog_food` keeps the
@@ -257,7 +263,14 @@ are out of scope.
   fleeing, bespoke special flavor and idle. Each branch owns its target and
   returns RUNNING while engaged, preserving the old state-machine priority
   (revenge > hunger > territory > fear > special > idle) without a
-  `behavior_state` variable. Subtypes extend `complex_idle_action()`,
+  `behavior_state` variable. Each of the first four branches is wrapped in a
+  `complex_interrupt` watch with a polled lower-priority abort, so a running
+  branch is still left the way the old `Life()` left a state: revenge
+  (`aggro_drawn()`) at once over everything, hunger (`interrupt_hunger()`) over
+  flee and special, territory (`interrupt_territory()`) over flee and special,
+  fear (`interrupt_fear()`) over special, the last three checked every 2 s.
+  Hunger and territory never interrupt each other (HUNTING and DEFENDING were
+  exempt from the old interrupts). Subtypes extend `complex_idle_action()`,
   `complex_special_action()`, `complex_flee_tick()` and
   `complex_revenge_tick()`, which all take `seconds_per_tick`. The leaves run on
   every pass against elapsed time: `revenge_time` holds deciseconds, flavor rolls

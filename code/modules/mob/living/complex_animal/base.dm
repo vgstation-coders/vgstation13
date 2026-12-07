@@ -858,9 +858,68 @@
 	animal.complex_idle_action(seconds_per_tick)
 	return AI_BEHAVIOR_SUCCEEDED
 
+/// Interrupt watch around one branch of bt_complex_tree(). It never gates the
+/// branch (the leaf's own setup does); it only polls the old Life() interrupt
+/// for that branch and, when it turns on, aborts a RUNNING lower-priority branch
+/// (BT_ABORT_LOWER_PRIORITY), because the tree's selector would otherwise keep
+/// resuming the running branch.
+/datum/bt_node/decorator/complex_interrupt
+	observer_abort = BT_ABORT_LOWER_PRIORITY
+	/// Which interrupt: "revenge", "hunger", "territory" or "fear".
+	var/interrupt = null
+
+/datum/bt_node/decorator/complex_interrupt/check_condition(datum/ai_controller/controller)
+	return TRUE
+
+/datum/bt_node/decorator/complex_interrupt/evaluate_for_observer(datum/ai_controller/controller)
+	var/mob/living/simple_animal/complex/animal = controller.pawn
+	if(!istype(animal, /mob/living/simple_animal/complex) || QDELETED(animal))
+		return FALSE
+	switch(interrupt)
+		if("revenge")
+			// aggro_drawn() switched the old animal to ATTACKING in any state.
+			return !!animal.revenge_target
+		if("hunger")
+			// interrupt_hunger(): not while hunting, attacking or defending.
+			return animal.nutrition < animal.max_food * 0.5 && !animal.trespass_target
+		if("territory")
+			// interrupt_territory(): a trespasser near the territory.
+			if(!animal.territory || !(animal.behavior_flags & ANIMAL_BEHAVIOR_TERRITORIAL))
+				return FALSE
+			if(animal.trespass_target)
+				return TRUE
+			for(var/mob/living/M in animal.cache_objects_in_view)
+				if(get_dist(M, animal.territory) < 5 && animal.determine_tresspass(M))
+					return TRUE
+			return FALSE
+		if("fear")
+			// interrupt_fear(): a threat in view (or a damage handler's flee_target).
+			if(animal.flee_target)
+				return TRUE
+			for(var/mob/living/M in animal.cache_objects_in_view)
+				if(animal.determine_isthreat(M))
+					return TRUE
+			return FALSE
+	return FALSE
+
+/// Wraps a complex branch leaf in its interrupt watch. The old Life() checked
+/// hunger, territory and fear once per 2 s tick; aggro_drawn() acted at once.
+/proc/bt_complex_interrupt(leaf_type, interrupt, polling_rate = 0)
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/decorator/complex_interrupt,
+		interrupt = interrupt,
+		polling_rate = polling_rate,
+		BT_DESC_CHILDREN = list(list(BT_DESC_TYPE = leaf_type)),
+	)
+
 /// Escape, then retaliation/hunger/territory/flee/special flavour, then idle.
-/// Each branch owns its own target and returns RUNNING while engaged, so a lower
-/// urgency branch cannot preempt it - the same priority the old state machine had.
+/// Each branch owns its own target and returns RUNNING while engaged. A running
+/// branch is left when a higher one's old Life() interrupt turns on: revenge
+/// (aggro_drawn()) at once over every other branch, hunger (interrupt_hunger())
+/// over flee and special but not territory, territory (interrupt_territory())
+/// over flee and special, fear (interrupt_fear()) over special. Hunger and
+/// territory do not interrupt each other, as HUNTING and DEFENDING were exempt
+/// from the old interrupts.
 /proc/bt_complex_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/sequence,
@@ -869,10 +928,10 @@
 			list(
 				BT_DESC_TYPE = /datum/bt_node/composite/selector,
 				BT_DESC_CHILDREN = list(
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_revenge),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_hunt),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_territory),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_flee),
+					bt_complex_interrupt(/datum/bt_node/ai_behavior/complex_action/complex_revenge, "revenge"),
+					bt_complex_interrupt(/datum/bt_node/ai_behavior/complex_action/complex_hunt, "hunger", AI_ACTION_INTERVAL),
+					bt_complex_interrupt(/datum/bt_node/ai_behavior/complex_action/complex_territory, "territory", AI_ACTION_INTERVAL),
+					bt_complex_interrupt(/datum/bt_node/ai_behavior/complex_action/complex_flee, "fear", AI_ACTION_INTERVAL),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_special),
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/complex_action/complex_idle),
 				),

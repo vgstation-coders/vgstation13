@@ -552,7 +552,9 @@
 		anchor = hostile_pawn.ai_chase_anchor(target)
 		if(hostile_pawn.ranged_mode() && hostile_pawn.minimum_distance > stop_distance)
 			stop_distance = hostile_pawn.minimum_distance
-	if(get_dist(pawn, anchor) <= stop_distance)
+	// A melee chase arrives when the target is really Adjacent(): at distance 1
+	// behind a thin window or a wall corner it keeps walking round, or fails.
+	if(get_dist(pawn, anchor) <= stop_distance && (stop_distance > 1 || anchor.Adjacent(pawn)))
 		if(controller.ai_movement)
 			controller.ai_movement.stop_moving_towards(controller)
 		return AI_BEHAVIOR_SUCCEEDED
@@ -1109,7 +1111,11 @@
 	if(!target || QDELETED(target) || !pawn || QDELETED(pawn))
 		return AI_BEHAVIOR_FAILED
 
-	if(get_dist(pawn, target) <= 1)
+	// The old cat only splatted a mouse it was Adjacent() to (cat.dm:91-92):
+	// never through a thin window or a wall corner. At distance 1 without
+	// adjacency it keeps walking round; a route that cannot be found fails the
+	// leaf, so the tree gives up instead of freezing.
+	if(isturf(pawn.loc) && target.Adjacent(pawn))
 		pawn.ai_hunt_kill(target)
 		if(controller.ai_movement)
 			controller.ai_movement.stop_moving_towards(controller)

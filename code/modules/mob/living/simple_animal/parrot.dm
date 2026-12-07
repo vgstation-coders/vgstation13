@@ -484,7 +484,9 @@
 		parrot.melee_damage_upper = parrot.parrot_damage_upper
 		parrot.a_intent = I_HURT
 
-	if(get_dist(parrot, victim) <= 1)
+	// Legacy: Adjacent(parrot_interest), so a thin window or a wall corner
+	// keeps the parrot flying instead of clawing through it.
+	if(parrot.Adjacent(victim))
 		stop_flying(parrot)
 		if(victim.stat)
 			parrot.parrot_interest = null
@@ -524,7 +526,9 @@
 		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
 		return AI_BEHAVIOR_SUCCEEDED
 
-	if(get_dist(parrot, interest) <= 1)
+	// Legacy: Adjacent(parrot_interest), not distance: no stealing through a
+	// thin window.
+	if(parrot.Adjacent(interest))
 		stop_flying(parrot)
 		if(isliving(interest))
 			parrot.steal_from_mob()
@@ -559,7 +563,8 @@
 		parrot.parrot_perch = null
 		parrot.parrot_state = PARROT_WANDER
 		return AI_BEHAVIOR_SUCCEEDED
-	if(get_dist(parrot, parrot.parrot_perch) <= 1)
+	// Legacy: Adjacent(parrot_perch).
+	if(parrot.Adjacent(parrot.parrot_perch))
 		stop_flying(parrot)
 		parrot.forceMove(parrot.parrot_perch.loc)
 		parrot.drop_held_item()

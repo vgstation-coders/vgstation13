@@ -309,6 +309,15 @@
 		ai_movement_active.Add(controller)
 	return TRUE
 
+/// TRUE when the pawn is close enough to stop walking: within `stop_distance`,
+/// and for a melee stop (1) really Adjacent(), as the old code required before
+/// it attacked or killed. Across a thin window or a wall corner the pawn keeps
+/// walking (or the route fails) instead of standing at distance 1 forever.
+/datum/ai_movement/basic/proc/goal_reached(mob/living/pawn, atom/goal, stop_distance)
+	if(get_dist(pawn, goal) > stop_distance)
+		return FALSE
+	return stop_distance > 1 || goal.Adjacent(pawn)
+
 /// TRUE when the blind greedy fallback should refuse this goal: it is a mob or
 /// object farther away than max_distance. Turf goals are exempt because a flee
 /// goal is the map edge on purpose, far beyond any path budget.
@@ -331,7 +340,7 @@
 		return FALSE
 	if(exceeds_greedy_bound(pawn, goal, greedy_max_distance[controller] || AI_DEFAULT_PATH_RANGE))
 		return FALSE
-	if(get_dist(pawn, goal) <= (path_stop[controller] || 1))
+	if(goal_reached(pawn, goal, path_stop[controller] || 1))
 		return FALSE
 	var/turf/next_step = get_step_towards(pawn, goal)
 	if(!next_step)
@@ -422,7 +431,7 @@
 	// branch preempted the chase), so stop here instead of stepping into a mob
 	// that has already closed in.
 	var/atom/goal = path_targets[controller]
-	if(goal && !QDELETED(goal) && isliving(goal) && get_dist(pawn, goal) <= (path_stop[controller] || 1))
+	if(goal && !QDELETED(goal) && isliving(goal) && goal_reached(pawn, goal, path_stop[controller] || 1))
 		paths -= controller
 		ai_movement_active -= controller
 		greedy_paths -= controller
