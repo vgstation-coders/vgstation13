@@ -280,6 +280,10 @@
 	if(!I)
 		to_chat(src, "<span class='notice'>You are not holding anything to equip.</span>")
 		return
+	// Same message as mob_can_equip() gives through the HUD slot
+	if(I.cant_drop > 0)
+		to_chat(src, "<span class='danger'>It's stuck to your hands!</span>")
+		return
 	// Attempt to equip it and, if it succedes, update our icon
 	if(equip_to_slot(I, slot_head))
 		update_items()
