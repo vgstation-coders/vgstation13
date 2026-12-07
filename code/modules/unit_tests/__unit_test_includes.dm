@@ -31,6 +31,7 @@
 #include "smelting.dm"
 #include "supermatter_airflow.dm"
 #include "languages.dm"
+#include "mommi_drop.dm"
 #include "mind_ui.dm"
 #include "rig_power.dm"
 #include "hour_calculations.dm"
