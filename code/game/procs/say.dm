@@ -106,9 +106,10 @@ var/global/lastDecTalkUse = 0
 	say_testing(src, "render_speech() - Freq: [speech.frequency], radio=\ref[speech.radio]")
 	var/freqpart = ""
 	var/colorpart
+	var/radio_span // Added to this line's classes only: the speech is shared with every other listener.
 	if(speech.frequency)
 		freqpart = " \[[get_radio_name(speech.frequency)]\]"
-		speech.wrapper_classes.Add(get_radio_span(speech.frequency))
+		radio_span = get_radio_span(speech.frequency)
 		colorpart = get_radio_color(speech.frequency)
 	var/pooled = FALSE
 	var/datum/speech/filtered_speech
@@ -129,9 +130,11 @@ var/global/lastDecTalkUse = 0
 		else
 			say_testing(speech.speaker," We <i>do</i> understand this gentle\[wo\]man.")
 
+	var/wrapper_classes = filtered_speech.render_wrapper_classes()
+	if(radio_span)
+		wrapper_classes += " [radio_span]"
 #ifdef SAY_DEBUG
-	var/enc_wrapclass=jointext(filtered_speech.wrapper_classes, ", ")
-	say_testing(src, "render_speech() - wrapper_classes = \[[enc_wrapclass]\]")
+	say_testing(src, "render_speech() - wrapper_classes = \[[wrapper_classes]\]")
 #endif
 	// Below, but formatted nicely, and with the optional color override.
 	/*
@@ -146,7 +149,7 @@ var/global/lastDecTalkUse = 0
 		</span>"}
 	*/
 	// All this font_color spam is annoying but it's the only way to work it right.
-	. = "<span class='[filtered_speech.render_wrapper_classes()]'><span class='name'>"
+	. = "<span class='[wrapper_classes]'><span class='name'>"
 	if(colorpart)
 		. += "<font color = [colorpart]>"
 		say_testing(src, "render_speech() - colorpart = \[[colorpart]\]")
