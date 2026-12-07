@@ -1,0 +1,11 @@
+author: jknpj
+delete-after: true
+changes:
+- tweak: TGUI now uses tgui-core 6.1.5.
+- bugfix: The MSGS target pressure input now applies the value you select instead
+    of the previous value.
+- bugfix: New TGUI windows are no longer closed while they are still loading on slow
+    clients.
+- bugfix: Scrollable TGUI layouts no longer keep stale scroll nodes when the scrollable
+    state changes.
+- bugfix: Renaming a chat tab now saves the name you typed.
