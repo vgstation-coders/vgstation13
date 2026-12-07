@@ -2051,24 +2051,27 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 //Removes organ from src, places organ object in user's hands
 //example: H.remove_internal_organ(H,H.internal_organs_by_name["heart"],H.get_organ(LIMB_CHEST))
 /mob/living/carbon/human/remove_internal_organ(var/mob/living/user, var/datum/organ/internal/targetorgan, var/datum/organ/external/affectedarea)
-	var/obj/item/organ/internal/extractedorgan
+	var/obj/item/extractedorgan
 	if(targetorgan && istype(targetorgan))
 		extractedorgan = targetorgan.remove(user) //The organ that comes out at the end
 		if(extractedorgan && istype(extractedorgan))
-			// Stop the organ from continuing to reject.
-			extractedorgan.organ_data.rejecting = null
+			var/obj/item/organ/internal/organ_item = extractedorgan
+			if(istype(organ_item))
+				// Stop the organ from continuing to reject.
+				organ_item.organ_data.rejecting = null
 
-			// Transfer over some blood data, if the organ doesn't have data.
-			var/datum/reagent/blood/organ_blood = extractedorgan.reagents.reagent_list[BLOOD]
+				// Transfer over some blood data, if the organ doesn't have data.
+				var/datum/reagent/blood/organ_blood = organ_item.reagents.reagent_list[BLOOD]
+				if(!organ_blood || !organ_blood.data["blood_DNA"])
+					vessel.trans_to(organ_item, 5, 1, 1)
+
 			var/organstring = targetorgan.organ_type
-			if(!organ_blood || !organ_blood.data["blood_DNA"])
-				vessel.trans_to(extractedorgan, 5, 1, 1)
-
 			internal_organs_by_name[organstring] = null
 			internal_organs_by_name -= organstring
-			internal_organs -= extractedorgan.organ_data
-			affectedarea.internal_organs -= extractedorgan.organ_data
-			extractedorgan.removed(src,user)
+			internal_organs -= targetorgan
+			affectedarea.internal_organs -= targetorgan
+			if(istype(organ_item))
+				organ_item.removed(src,user)
 			user.put_in_hands(extractedorgan)
 
 			return extractedorgan
@@ -2335,12 +2338,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 
 /mob/living/carbon/human/on_syringe_injection(var/mob/user, var/obj/item/weapon/reagent_containers/syringe/tool)
 	ASSERT(species)
-	if(is_full_body_prosthetic())
-		user.visible_message(
-			"<span class='warning'>\The [user] tries to pierce [src] with \the [tool] but it won't go in!</span>",
-			"<span class='warning'>You try to pierce [src] with \the [tool] but it won't go in!</span>")
-		return INJECTION_RESULT_FAIL
-	if(species.chem_flags & NO_INJECT)
+	if(chem_flag_blocked(NO_INJECT))
 		user.visible_message(
 			"<span class='warning'>\The [user] tries to pierce [src] with \the [tool] but it won't go in!</span>",
 			"<span class='warning'>You try to pierce [src] with \the [tool] but it won't go in!</span>")

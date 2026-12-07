@@ -4,6 +4,7 @@
 	icon = 'icons/obj/assemblies.dmi'
 	icon_state = "posibrain"
 	w_class = W_CLASS_MEDIUM
+	var/datum/organ/internal/organ_data //Set while this posibrain is the brain organ.
 	origin_tech = Tc_ENGINEERING + "=4;" + Tc_MATERIALS + "=4;" + Tc_BLUESPACE + "=2;" + Tc_PROGRAMMING + "=4"
 
 	var/searching = 0

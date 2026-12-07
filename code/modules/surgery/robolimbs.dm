@@ -271,42 +271,55 @@
 // Replaces the working parts of an existing organic limb with robotic ones
 // without detaching it.  The limb must be opened first, like any deep surgery.
 /datum/surgery_step/limb/robotize
+	// A robot part is the explicit opt-in: cable coil and welders already
+	// belong to routine surgery steps and must not be hijacked.
 	allowed_tools = list(
-		/obj/item/stack/cable_coil = 100,
-		/obj/item/tool/weldingtool = 50,
+		/obj/item/robot_parts = 100,
 		)
 
 	can_infect = 0
 	blood_level = 0
 	duration = 10 SECONDS
-	priority = 1
 
 /datum/surgery_step/limb/robotize/proc/is_core_zone(var/target_zone)
 	return target_zone == LIMB_CHEST || target_zone == LIMB_GROIN || target_zone == LIMB_HEAD
 
+/datum/surgery_step/limb/robotize/proc/part_matches(var/target_zone, var/obj/item/robot_parts/part)
+	if(target_zone == LIMB_HEAD)
+		return istype(part, /obj/item/robot_parts/head)
+	if(target_zone == LIMB_CHEST || target_zone == LIMB_GROIN)
+		return istype(part, /obj/item/robot_parts/chest)
+	if(part.part)
+		return target_zone in part.part
+	return FALSE
+
 /datum/surgery_step/limb/robotize/can_use(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
 	if(!hasorgans(target))
+		return 0
+	var/obj/item/robot_parts/part = tool
+	if(!istype(part))
 		return 0
 	var/datum/organ/external/affected = target.get_organ(target_zone)
 	if(!affected || !affected.is_existing() || !affected.is_organic())
 		return 0
 	if(affected.open < 1)
 		return 0
-	// Converting the core (chest/groin/head) produces a full robotic body, so
-	// it is limited to species that have the sprites for one.  Single limbs
-	// keep existing behaviour.
-	if(is_core_zone(target_zone) && !target.can_be_full_body_prosthetic_species())
-		to_chat(user, "<span class='warning'>You can't fit a full robotic body to \a [target.species ? target.species.name : "creature"].</span>")
+	if(!part_matches(target_zone, part))
 		return 0
 	return 1
 
 /datum/surgery_step/limb/robotize/begin_step(mob/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
+	if(is_core_zone(target_zone) && !target.can_be_full_body_prosthetic_species())
+		to_chat(user, "<span class='warning'>You can't fit a full robotic body to \a [target.species ? target.species.name : "creature"].</span>")
+		return
 	var/datum/organ/external/affected = target.get_organ(target_zone)
 	user.visible_message("[user] starts replacing the flesh and bone in [target]'s [affected.display_name] with robotic parts.", \
 	"You start replacing the flesh and bone in [target]'s [affected.display_name] with robotic parts.")
 	..()
 
 /datum/surgery_step/limb/robotize/end_step(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
+	if(is_core_zone(target_zone) && !target.can_be_full_body_prosthetic_species())
+		return
 	var/datum/organ/external/affected = target.get_organ(target_zone)
 	user.visible_message("<span class='notice'>[user] has finished converting [target]'s [affected.display_name] into a robotic limb.</span>", \
 	"<span class='notice'>You have finished converting [target]'s [affected.display_name] into a robotic limb.</span>")
@@ -316,6 +329,7 @@
 	affected.burn_dam = 0
 	affected.germ_level = 0
 	affected.open = 0
+	qdel(tool)
 	target.refresh_full_body_prosthesis()
 
 /datum/surgery_step/limb/robotize/fail_step(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)

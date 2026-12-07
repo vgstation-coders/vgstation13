@@ -11,13 +11,29 @@
 // robot that loses an arm stays a robot.
 
 // A strong EMP shuts the whole platform down for a moment and eats into the
-// heart cell.  Both values are tuning knobs, not buried literals.
-#define FBP_EMP_PARALYSIS_DURATION (5 SECONDS)
+// heart cell.  Paralysis is in Life ticks (roughly two seconds each), so this
+// is a few seconds of knockout.
+#define FBP_EMP_PARALYSIS_TICKS 3
 #define FBP_EMP_CELL_DRAIN_FRACTION 0.5
 
 // Only species with robotic body sprites can use the full conversion.
+/proc/species_supports_fbp(var/datum/species/S)
+	return S && (S.anatomy_flags & CAN_BE_FBP)
+
 /mob/living/carbon/human/proc/can_be_full_body_prosthetic_species()
-	return species && (species.anatomy_flags & CAN_BE_FBP)
+	return species_supports_fbp(species)
+
+// A non-gated species can still have robotic limbs, but not a robotic core.
+// Normalize any stale preference data instead of leaving an FBP-shaped body
+// whose damage would not count.
+/mob/living/carbon/human/proc/normalize_fbp_organs()
+	if(can_be_full_body_prosthetic_species())
+		return
+	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+		var/datum/organ/external/O = organs_by_name[name]
+		if(O && O.is_robotic())
+			O.fleshify()
+			O.species = null
 
 /mob/living/carbon/human/proc/is_full_body_prosthetic()
 	if(!can_be_full_body_prosthetic_species())
@@ -25,15 +41,30 @@
 	var/datum/organ/external/chest = organs_by_name[LIMB_CHEST]
 	var/datum/organ/external/groin = organs_by_name[LIMB_GROIN]
 	var/datum/organ/external/head = organs_by_name[LIMB_HEAD]
-	for(var/datum/organ/external/core in list(chest, groin, head))
-		if(!core || !core.is_existing() || !core.is_robotic())
-			return FALSE
+	// A destroyed or missing core part does not undo the body plan; it just
+	// is not there to check.  This keeps the trait on a decapitated robot.
+	if(!chest || (chest.is_existing() && !chest.is_robotic()))
+		return FALSE
+	if(!groin || (groin.is_existing() && !groin.is_robotic()))
+		return FALSE
+	if(!head || (head.is_existing() && !head.is_robotic()))
+		return FALSE
 	for(var/datum/organ/external/O in organs)
 		if(O.cosmetic_only || !O.is_existing())
 			continue
 		if(!O.is_robotic())
 			return FALSE
 	return TRUE
+
+// Whether robotic part damage should count toward health.  This deliberately
+// does not require the whole-body trait: a robot-core body must never reach a
+// state where its torso damage is ignored, even if one organic limb was
+// grafted on.
+/mob/living/carbon/human/proc/counts_robotic_damage()
+	if(!can_be_full_body_prosthetic_species())
+		return FALSE
+	var/datum/organ/external/chest = organs_by_name[LIMB_CHEST]
+	return chest && chest.is_robotic()
 
 // True when at least one still-living organ is biological.  Used by cloning:
 // any organic part is enough to read the person's DNA the normal way.
@@ -144,9 +175,9 @@
 /mob/living/carbon/human/proc/full_body_prosthetic_emp(var/severity)
 	if(!is_full_body_prosthetic() || severity > 1)
 		return
-	Paralyse(FBP_EMP_PARALYSIS_DURATION)
+	Paralyse(FBP_EMP_PARALYSIS_TICKS)
 	var/datum/organ/internal/heart/cell/cell_heart = get_heart()
-	if(cell_heart && cell_heart.cell && cell_heart.cell.charge)
+	if(istype(cell_heart) && cell_heart.cell && cell_heart.cell.charge)
 		cell_heart.cell.use(cell_heart.cell.charge * FBP_EMP_CELL_DRAIN_FRACTION)
 
 // -- Power ----------------------------------------------------------------
@@ -227,19 +258,30 @@
 	removed_type = /obj/item/device/mmi/posibrain
 
 /datum/organ/internal/brain/posibrain/remove(var/mob/user, var/quiet = 0)
-	var/obj/item/device/mmi/posibrain/P = new /obj/item/device/mmi/posibrain(get_turf(user))
-	if(owner)
-		P.brainmob.name = owner.real_name
-		P.brainmob.real_name = owner.real_name
-		if(owner.dna)
-			P.brainmob.dna = owner.dna.Clone()
-		if(owner.mind)
-			owner.mind.transfer_to(P.brainmob)
+	var/mob/living/carbon/human/H = owner
+	var/turf/T = H ? get_turf(H) : get_turf(user)
+	var/obj/item/device/mmi/posibrain/P = new /obj/item/device/mmi/posibrain(T)
+	if(H)
+		P.brainmob.name = H.real_name
+		P.brainmob.real_name = H.real_name
+		if(H.dna)
+			P.brainmob.dna = H.dna.Clone()
+		if(H.mind)
+			H.mind.transfer_to(P.brainmob)
 		else
-			P.brainmob.key = owner.key
+			P.brainmob.key = H.key
 		P.brainmob.container = P
 		P.name = "positronic brain ([P.brainmob.name])"
 		P.icon_state = "posibrain-occupied"
+		// Unlink here so the caller does not depend on an organ item.
+		if(H.internal_organs_by_name[organ_type] == src)
+			H.internal_organs_by_name -= organ_type
+		H.internal_organs -= src
+		var/datum/organ/external/parent = H.organs_by_name[parent_organ]
+		if(parent)
+			parent.internal_organs -= src
+		owner = null
+	P.organ_data = src
 	return P
 
 // Move a brain mob (for example the mind held by a severed head) into a
@@ -271,5 +313,5 @@
 		return "Power: no cell"
 	return "Power: [round(C.charge)] / [C.maxcharge]"
 
-#undef FBP_EMP_PARALYSIS_DURATION
+#undef FBP_EMP_PARALYSIS_TICKS
 #undef FBP_EMP_CELL_DRAIN_FRACTION

@@ -6,14 +6,15 @@
 		return
 	var/total_burn	= 0
 	var/total_brute	= 0
-	// Robotic limbs only contribute to health for a full body prosthesis; a
-	// single prosthetic arm on an otherwise organic human stays cosmetic so
-	// partial prosthetics keep their old health behaviour.
-	var/is_fbp = is_full_body_prosthetic()
+	// Robotic damage counts when the chest is robotic on a gated species.  A
+	// single prosthetic arm on an organic chest stays cosmetic, exactly as
+	// before.  This does not depend on the whole-body trait, so grafting one
+	// organic limb cannot make the robotic torso's damage disappear.
+	var/count_robotic = counts_robotic_damage()
 	for(var/datum/organ/external/O in organs)	//hardcoded to streamline things a bit
 		if(!O.is_existing())
 			continue
-		if(O.is_organic() || is_fbp)
+		if(O.is_organic() || count_robotic)
 			total_brute	+= O.brute_dam
 			total_burn	+= O.burn_dam
 	var/prevhealth = health
@@ -21,7 +22,7 @@
 	critlog(health,prevhealth)
 	if((maxHealth - total_burn) < config.health_threshold_dead)
 		death(FALSE)
-		if(!is_fbp) //A metal body does not turn into an organic husk.
+		if(!count_robotic) //A metal body does not turn into an organic husk.
 			ChangeToHusk()
 	return
 

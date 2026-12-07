@@ -95,7 +95,6 @@
 	icon_state = LIMB_HEAD
 	var/obj/item/device/flash/flash1 = null
 	var/obj/item/device/flash/flash2 = null
-	var/mob/living/carbon/brain/brainmob = null // Set when a brain or posibrain is fitted into the braincase.
 
 /obj/item/robot_parts/robot_suit
 	name = "robot endoskeleton"

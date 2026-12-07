@@ -158,7 +158,7 @@
 	cell.charge = cell.maxcharge
 
 	H.emp_act(1)
-	ASSERT(H.paralysis > 0)
+	assert_eq(H.paralysis, 3) //Life ticks; a few seconds, not a minute.
 	ASSERT(cell.charge < cell.maxcharge)
 
 	qdel(H)
@@ -209,6 +209,30 @@
 
 	qdel(H)
 
+// Robotizing must not hijack a routine cable-coil surgery step (clamp bleeders)
+// on an open organic chest.
+/datum/unit_test/fbp/robotize_does_not_hijack/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/mob/living/carbon/human/surgeon = new(test_turf)
+	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
+	chest.open = 1
+	chest.status |= ORGAN_BLEEDING
+	H.sleeping = 1
+
+	var/obj/item/stack/cable_coil/cable = new(test_turf)
+	var/datum/surgery_step/chosen
+	for(var/datum/surgery_step/S in surgery_steps)
+		if(S.tool_quality(cable, surgeon) && S.can_use(surgeon, H, LIMB_CHEST, cable) && S.is_valid_mutantrace(H))
+			chosen = S
+			break
+
+	ASSERT(chosen)
+	ASSERT(chosen.type == /datum/surgery_step/generic/clamp_bleeders)
+
+	qdel(cable)
+	qdel(H)
+	qdel(surgeon)
+
 // The robotize surgery replaces one limb in place.
 /datum/unit_test/fbp/robotize_surgery/start()
 	var/mob/living/carbon/human/H = new(test_turf)
@@ -216,29 +240,13 @@
 	arm.open = 1
 
 	var/datum/surgery_step/limb/robotize/step = new()
-	step.end_step(H, H, LIMB_RIGHT_ARM, new /obj/item/stack/cable_coil())
+	var/obj/item/robot_parts/r_arm/part = new(test_turf)
+	ASSERT(step.can_use(H, H, LIMB_RIGHT_ARM, part))
+	step.end_step(H, H, LIMB_RIGHT_ARM, part)
 	ASSERT(arm.is_robotic())
 	ASSERT(!arm.is_organic())
 
-	qdel(H)
-
-// A robot head attached to a body hands its stored identity to the body.
-/datum/unit_test/fbp/attach_robot_head_identity/start()
-	var/mob/living/carbon/human/H = new(test_turf)
-	var/datum/mind/M = give_identity(H)
-	var/datum/organ/external/head/head_organ = H.get_organ(LIMB_HEAD)
-	head_organ.status |= ORGAN_ATTACHABLE
-	H.op_stage.head_reattach = 4
-
-	var/obj/item/robot_parts/head/part = new(test_turf)
-	part.brainmob = new /mob/living/carbon/brain(part)
-	part.brainmob.mind = M
-
-	var/datum/surgery_step/head/attach_robot/step = new()
-	step.end_step(H, H, LIMB_HEAD, part)
-	assert_eq(M.current, H)
-
-	qdel(part)
+	qdel(step)
 	qdel(H)
 
 // Cloning a fully mechanical body needs a matching disk; the clone itself is
@@ -373,4 +381,90 @@
 	assert_eq((H.status_flags & XENO_HOST), 0)
 
 	qdel(hugger)
+	qdel(H)
+
+// Stale FBP prefs on a non-gated species must not leave a robotic core.
+/datum/unit_test/fbp/non_gated_species_normalized/start()
+	var/mob/living/carbon/human/U = new(test_turf, "Unathi")
+	for(var/datum/organ/external/O in U.organs)
+		O.robotize(FALSE)
+	U.normalize_fbp_organs()
+
+	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+		ASSERT(U.get_organ(name).is_organic())
+	assert_eq(U.is_full_body_prosthetic(), FALSE)
+
+	qdel(U)
+
+// A surgery-converted FBP keeps its organic heart; a strong EMP must not
+// assume a cell heart.
+/datum/unit_test/fbp/surgery_converted_emp/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	for(var/datum/organ/external/O in H.organs)
+		O.robotize(FALSE)
+	H.refresh_full_body_prosthesis()
+	ASSERT(H.is_full_body_prosthetic())
+	ASSERT(H.get_cell() == null)
+
+	H.emp_act(1)
+	ASSERT(H.paralysis > 0)
+
+	qdel(H)
+
+// A destroyed head does not undo the body plan.
+/datum/unit_test/fbp/destroyed_head_keeps_trait/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/organ/external/head/head = H.get_organ(LIMB_HEAD)
+	head.status |= ORGAN_DESTROYED
+	head.destspawn = 1
+
+	ASSERT(H.is_full_body_prosthetic())
+
+	qdel(H)
+
+// Grafting one organic limb turns the trait off, but the robotic torso's
+// damage must still count.
+/datum/unit_test/fbp/grafted_organic_limb_health/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	arm.fleshify()
+	assert_eq(H.is_full_body_prosthetic(), FALSE)
+
+	var/health_before = H.health
+	H.apply_damage(40, BRUTE, LIMB_CHEST)
+	H.updatehealth()
+	ASSERT(H.health < health_before)
+
+	qdel(H)
+
+// Extracting a posibrain organ must unlink it and hand the mind to the item.
+/datum/unit_test/fbp/posibrain_extraction/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/mind/M = give_identity(H)
+	H.replace_internal_organ("brain", /datum/organ/internal/brain/posibrain)
+
+	var/datum/organ/internal/brain/posibrain/brain = H.internal_organs_by_name["brain"]
+	var/obj/item/device/mmi/posibrain/P = H.remove_internal_organ(H, brain, H.get_organ(LIMB_HEAD))
+	ASSERT(istype(P))
+	assert_eq(H.has_brain(), 0)
+	assert_eq(P.brainmob.mind, M)
+
+	qdel(P)
+	qdel(H)
+
+// A decapitated posibrain head hands the mind to a posibrain item.
+/datum/unit_test/fbp/posibrain_decap_absorb/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/mind/M = give_identity(H)
+	H.replace_internal_organ("brain", /datum/organ/internal/brain/posibrain)
+
+	var/obj/item/organ/external/head/head_item = H.get_organ(LIMB_HEAD).droplimb(TRUE, TRUE, TRUE, FALSE)
+	ASSERT(head_item && head_item.brainmob)
+
+	var/obj/item/device/mmi/posibrain/P = new /obj/item/device/mmi/posibrain(test_turf)
+	P.absorb_brainmob(head_item.brainmob)
+	assert_eq(P.brainmob.mind, M)
+
+	qdel(P)
+	qdel(head_item)
 	qdel(H)

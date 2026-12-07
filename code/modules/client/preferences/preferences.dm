@@ -520,6 +520,10 @@ var/const/MAX_SAVE_SLOTS = 16
 		else
 			continue
 
+	// Stale preference data from a non-gated species must not leave a robotic
+	// core behind.
+	character.normalize_fbp_organs()
+
 	// Once every external part is robotic the body is a full prosthesis:
 	// install the robotic internals (including the cell heart) and strip the
 	// organic fluids.  The brain is intentionally left untouched.
@@ -590,13 +594,14 @@ var/const/MAX_SAVE_SLOTS = 16
 
 // limbs & organs
 /datum/preferences/proc/species_can_be_fbp(var/species_name)
-	var/datum/species/S = all_species[species_name]
-	return S && (S.anatomy_flags & CAN_BE_FBP)
+	return species_supports_fbp(all_species[species_name])
 
 /datum/preferences/proc/is_full_body_prosthesis_pref()
 	return organ_data[LIMB_CHEST] == "cyborg" && organ_data[LIMB_GROIN] == "cyborg" && organ_data[LIMB_HEAD] == "cyborg"
 
 /datum/preferences/proc/set_full_body_prosthesis(var/enabled)
+	if(enabled && !species_can_be_fbp(get_pref(/datum/preference_setting/string/species)))
+		return FALSE
 	var/list/external_limbs = list(
 		LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND,
 		LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT,

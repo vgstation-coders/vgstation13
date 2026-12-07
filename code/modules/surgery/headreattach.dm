@@ -231,13 +231,6 @@
 	"<span class='notice'>You have attached \the [tool] to the bodies reshaped neck.</span>")
 	affected.amputated = 0
 	affected.destspawn = 0
-	var/obj/item/robot_parts/head/B = tool
-	if(istype(B) && B.brainmob)
-		if(B.brainmob.mind)
-			B.brainmob.mind.transfer_to(target)
-		target.languages = B.brainmob.languages
-		target.default_language = B.brainmob.default_language
-		target.init_language = target.default_language
 	affected.attach(tool)
 	target.decapitated = null
 	target.op_stage.head_reattach = 0
