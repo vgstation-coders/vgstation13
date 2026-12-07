@@ -20,7 +20,7 @@ Used In File(s): \code\workinprogress\mini\atmos_control.dm
     <div style="float: right; width: 365px;">
         <span style="float: left;">Z Level:&nbsp;</span>
         {{for config.mapZLevels :zValue:zIndex}}
-            {{:helper.link(zValue, 'close', {'mapZLevel' : zValue}, null, config.mapZLevel == zValue ? 'selected' : null)}}
+            {{:helper.link(zValue, null, {'mapZLevel' : zValue}, null, 'mapZLevelLink mapZLevel-' + zValue + (config.mapZLevel == zValue ? ' selected' : ''))}}
         {{/for}}
         <span style="float: left;">Zoom Level:&nbsp;</span>
         <div unselectable="on" class="link zoomLink" data-zoom-level="4">x1.0</div>

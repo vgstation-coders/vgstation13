@@ -119,6 +119,11 @@ NanoBaseCallbacks = function ()
 					});
 				});
 
+				// The default layout is only rendered once, so its Z level
+				// buttons would keep the highlight of the first render.
+				$('.mapZLevelLink').removeClass('selected');
+				$('.mapZLevel-' + updateData['config']['mapZLevel']).addClass('selected');
+
 				$('#uiMapImage').attr('src', updateData['config']['mapName'] + updateData['config']['mapZLevel'] + '.png');
 				$('#uiMapImage').css('width', updateData['config']['worldmaxx']);
 				$('#uiMapImage').css('height', updateData['config']['worldmaxy']);

@@ -5,7 +5,7 @@
         <div style="float: right; width: 240px;">
             <span style="float: left;">Z Level:&nbsp;</span>
             {{for config.mapZLevels :zValue:zIndex}}
-                {{:helper.link(zValue, 'close', {'mapZLevel' : zValue}, null, config.mapZLevel == zValue ? 'selected' : null)}}
+                {{:helper.link(zValue, null, {'mapZLevel' : zValue}, null, 'mapZLevelLink mapZLevel-' + zValue + (config.mapZLevel == zValue ? ' selected' : ''))}}
             {{/for}}
         </div>
         <div style="float: right; width: 240px;">
