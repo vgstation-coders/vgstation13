@@ -65,6 +65,10 @@
 	// Food and cable seeking are behavior tree branches.
 	use_idle_tree(bt_mouse_tree())
 
+/// The old Life() took one step_towards() its food (or a cable) per 2 s tick.
+/mob/living/simple_animal/mouse/ai_step_delay()
+	return 2 SECONDS
+
 /// Mice always chase a snack they can see.
 /mob/living/simple_animal/mouse/ai_wants_food()
 	return TRUE

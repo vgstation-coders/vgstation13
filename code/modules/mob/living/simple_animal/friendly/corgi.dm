@@ -75,6 +75,11 @@
 	// The decision layer is a behavior tree (food -> pointer -> idle).
 	use_idle_tree(can_fetch ? bt_corgi_tree() : bt_idle_tree())
 
+/// The old food hunt and point chase took one step_towards() per
+/// time_between_directed_steps deciseconds.
+/mob/living/simple_animal/corgi/ai_step_delay()
+	return max(1, time_between_directed_steps)
+
 /// The corgi only hunts snacks while it is not already full.
 /mob/living/simple_animal/corgi/ai_wants_food()
 	var/fullness = nutrition + (reagents ? reagents.get_reagent_amount(NUTRIMENT) * 25 : 0)

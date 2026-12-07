@@ -143,12 +143,12 @@
 		qdel(B)
 		return fail("the controller has no basic movement adapter")
 
-	// move_to_delay is in world ticks, exactly like walk_to()/Goto() before the
-	// port, so the adapter interval is move_to_delay * world.tick_lag.
-	var/expected = 2 * world.tick_lag
+	// move_to_delay is in deciseconds, the delay the old Goto() chase loop slept
+	// between steps (and the Lag of walk_to()/walk_away(), also deciseconds).
+	var/expected = 2
 	var/actual = movement.get_step_interval(controller)
 	if(abs(actual - expected) > 0.001)
-		fail("step interval [actual] does not match the legacy [expected] for move_to_delay 2")
+		fail("step interval [actual] does not match the legacy [expected] ds for move_to_delay 2")
 	qdel(controller)
 	qdel(B)
 
@@ -2625,6 +2625,125 @@ var/unit_test_bt_pass_index = 0
 			break
 	qdel(food)
 	qdel(H)
+	if(failure)
+		fail(failure)
+
+/// Lets the movement ticker walk `pawn` for up to `max_ds` of real time and
+/// returns the world.time of every tile change.
+/proc/unit_test_bt_record_steps(mob/living/pawn, max_ds)
+	var/list/times = list()
+	var/turf/last = get_turf(pawn)
+	var/start = world.time
+	while(world.time - start < max_ds)
+		sleep(world.tick_lag)
+		if(get_turf(pawn) != last)
+			last = get_turf(pawn)
+			times += world.time
+	return times
+
+/// Checks that consecutive steps are `delay` deciseconds apart (within a tick).
+/proc/unit_test_bt_check_step_times(list/times, delay, what)
+	if(length(times) < 3)
+		return "[what]: only [length(times)] steps in [delay * 5] ds"
+	for(var/i in 2 to length(times))
+		var/gap = times[i] - times[i - 1]
+		if(abs(gap - delay) > world.tick_lag + 0.01)
+			return "[what]: steps [round(gap, 0.01)] ds apart, expected [delay] (move_to_delay [delay], deciseconds)"
+	return null
+
+/// A mob with move_to_delay N takes one step per N deciseconds while chasing and
+/// while retreating, as the old Goto()/walk_away() loops did (they slept N
+/// deciseconds between steps; N is not a count of world ticks). Real time: the
+/// movement ticker walks the path.
+/datum/unit_test/behavior_tree_step_rate/start()
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return fail("no clear corridor on z1")
+	var/delay = 3
+	var/failure = null
+	// Chase.
+	var/mob/living/simple_animal/hostile/bear/B = new(line[1])
+	B.wander = 0
+	B.move_to_delay = delay
+	var/mob/living/carbon/monkey/M = new(line[length(line)])
+	M.anchored = TRUE
+	var/datum/ai_controller/controller = B.ai_controller || B.ensure_ai_controller()
+	controller.set_ai_status(AI_STATUS_OFF)
+	if(!controller.ai_movement.start_moving_towards(controller, M))
+		failure = "the chase did not start"
+	else
+		failure = unit_test_bt_check_step_times(unit_test_bt_record_steps(B, delay * 5), delay, "chase")
+	controller.ai_movement.stop_moving_towards(controller)
+	qdel(M)
+	qdel(B)
+	if(failure)
+		return fail(failure)
+	// Retreat: the keep-distance leaf seeds the path, the ticker walks it.
+	B = new(line[2])
+	B.wander = 0
+	B.move_to_delay = delay
+	M = new(line[1])
+	M.anchored = TRUE
+	controller = B.ai_controller || B.ensure_ai_controller()
+	controller.set_ai_status(AI_STATUS_OFF)
+	controller.blackboard[BB_TARGET] = M
+	var/datum/bt_node/ai_behavior/flee_target/retreat/leaf = new
+	leaf.flee_distance = length(line) - 1
+	leaf.owning_controller = controller
+	if(!(leaf.perform(0.25, controller) & AI_BEHAVIOR_SUCCEEDED))
+		failure = "the retreat did not start"
+	else
+		failure = unit_test_bt_check_step_times(unit_test_bt_record_steps(B, delay * 5), delay, "retreat")
+	controller.ai_movement.stop_moving_towards(controller)
+	qdel(leaf)
+	qdel(M)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// A melee chase whose step is blocked by another mob next to the target slides
+/// to a free side of the target instead of dropping its route (the old chase's
+/// step_to()/diagonal bursts got every carp of a crowd next to its victim).
+/datum/unit_test/behavior_tree_crowd_step/start()
+	// A 5x3 clear block: target in the middle of the east part.
+	var/turf/center = null
+	for(var/turf/T in block(locate(4, 4, 1), locate(world.maxx - 4, world.maxy - 4, 1)))
+		if(!istype(T, /turf/simulated/floor))
+			continue
+		var/clear = TRUE
+		for(var/turf/N in block(locate(T.x - 2, T.y - 1, 1), locate(T.x + 1, T.y + 1, 1)))
+			if(!istype(N, /turf/simulated/floor) || is_blocked_turf(N))
+				clear = FALSE
+				break
+		if(clear)
+			center = T
+			break
+	if(!center)
+		return fail("no clear 4x3 floor block on z1")
+	var/mob/living/carbon/monkey/target = new(center)
+	target.anchored = TRUE
+	var/mob/living/carbon/monkey/blocker = new(locate(center.x - 1, center.y, 1))
+	blocker.anchored = TRUE
+	var/mob/living/simple_animal/hostile/carp/C = new(locate(center.x - 2, center.y, 1))
+	C.wander = 0
+	var/datum/ai_controller/controller = C.ai_controller
+	var/failure = null
+	if(!controller)
+		failure = "the carp has no AI controller"
+	else
+		controller.set_ai_status(AI_STATUS_OFF)
+		var/datum/ai_movement/basic/movement = controller.ai_movement
+		if(!movement.start_moving_towards(controller, target))
+			failure = "the chase did not start"
+		else
+			movement.process(controller)
+			if(!target.Adjacent(C))
+				failure = "a carp blocked by another mob did not slide to a free side of its target (at [C.x - center.x],[C.y - center.y])"
+			else if(movement.take_blocked(controller))
+				failure = "the slide was reported as a blocked step"
+	qdel(C)
+	qdel(blocker)
+	qdel(target)
 	if(failure)
 		fail(failure)
 

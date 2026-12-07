@@ -485,6 +485,21 @@
 		UnarmedAttack(target)
 	return TRUE
 
+/// Deciseconds between two steps of the controller's walker. Defaults to the
+/// legacy delay the mob walked with before the port; see overrides.
+/mob/living/proc/ai_step_delay()
+	return AI_DEFAULT_MOVE_DELAY
+
+/// Hostiles chased with Goto(target, move_to_delay) and retreated with
+/// walk_away(src, target, retreat_distance, move_to_delay): one step per
+/// move_to_delay deciseconds.
+/mob/living/simple_animal/hostile/ai_step_delay()
+	return move_to_delay > 0 ? move_to_delay : ..()
+
+/// Complex animals walked with walk_to(src, target, 0, movespeed).
+/mob/living/simple_animal/complex/ai_step_delay()
+	return movespeed > 0 ? movespeed : ..()
+
 /// Returns the mob this pawn follows (pets and chickens with a master).
 /mob/living/proc/ai_get_follow_target()
 	return null

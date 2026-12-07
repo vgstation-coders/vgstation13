@@ -82,6 +82,10 @@
 	..()
 	use_idle_tree(bt_hunting_idle_tree(/mob/living/simple_animal/mouse))
 
+/// The old hunt walked with start_walk_to(movement_target, 0, 3).
+/mob/living/simple_animal/cat/ai_step_delay()
+	return 3
+
 // Keep the legacy once-per-Life growl while a mouse is in view; the tree owns
 // the actual hunt, but this flavor was not part of the decision layer.
 /mob/living/simple_animal/cat/Life()

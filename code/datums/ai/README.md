@@ -574,7 +574,12 @@ deciding *and* maintaining state. Keep these rules when touching a migrated mob:
   `start_walk_to()` (greedy `walk_to`, no pathfinding) is only for the documented
   legacy exceptions. Leaves only start/refresh the path; `SSai_movement` (a
   `SS_TICKER` subsystem, one fire per world tick) spends at most one step per
-  tick at the legacy rate (`get_step_interval()` = `move_to_delay` world ticks).
+  tick at the legacy rate (`get_step_interval()` = the pawn's `ai_step_delay()`,
+  deciseconds: `move_to_delay` for hostiles, `movespeed` for complex animals,
+  the old walker's delay for the cat, corgi and mouse), with the glide set from
+  that delay. Near a live target a step blocked by another mob slides towards
+  the nearest free side of the target (`crowd_step()`) instead of dropping the
+  route.
   Never move several tiles inside one planning pass: that is a teleport to every
   observer. A blocked step drops the path and sets `take_blocked()`, so the tree
   can fall through to `smash_surroundings` instead of retrying the wall. Before

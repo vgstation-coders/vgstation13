@@ -87,7 +87,7 @@
 #define BT_DEFAULT_HEALTH_THRESHOLD 0.3
 /// Minimum seconds a delayed controller pass may report.
 #define AI_MIN_SECONDS_PER_TICK 0.1
-/// Fallback move_to_delay when a pawn has none, in world ticks.
+/// Fallback step delay (deciseconds) for a tree pawn with no legacy walk delay.
 #define AI_DEFAULT_MOVE_DELAY 5
 /// Default max path cost for movement behaviors.
 #define AI_DEFAULT_PATH_RANGE 30
@@ -95,8 +95,10 @@
 /// open room is just a handful of LinkBlockedWithAccess() checks; anything with
 /// an obstacle falls back to the real A* search.
 #define AI_DIRECT_PATH_RANGE 12
-/// Sub-tick epsilon for the movement step scheduler.
-#define AI_STEP_TIME_EPSILON 0.001
+/// How close (tiles) a melee chase must be to its target before a blocked step
+/// slides around the crowd towards a free side of the target instead of
+/// dropping the route (/datum/ai_movement/basic/proc/crowd_step()).
+#define AI_CROWD_STEP_RANGE 3
 
 // AI controller / hostile behavior tuning.
 /// How close a client must be for a pawn floating in space to keep planning.

@@ -270,11 +270,21 @@ if(controller.ai_movement.needs_repath(controller, target))
 	controller.ai_movement.start_moving_towards(controller, target, max_distance)
 ```
 
-`SSai_movement` takes at most **one tile per world tick** at the legacy rate
-(`move_to_delay` world ticks). Short unobstructed chases use a cardinal
+`SSai_movement` takes at most **one tile per world tick**, one step per `ai_step_delay()` deciseconds: `move_to_delay` for hostiles
+(the old `Goto()` chase loop slept that many deciseconds per step, and
+`walk_away()`'s Lag is deciseconds too), `movespeed` for complex animals (old
+`walk_to()` Lag), 3 for the cat, `time_between_directed_steps` for the corgi,
+2 s for the mouse, 5 otherwise; never faster than one step per tick, let
+through half a tick early, with the glide set from the delay
+(`DELAY2GLIDESIZE`) as the old walkers did. Short unobstructed chases use a cardinal
 straight-line route; only obstructed routes call `get_path_to()`. A failed step
 drops the path and sets `take_blocked()`, which lets the tree fall through to
-`smash_surroundings` instead of retrying a wall forever. When the pathfinder
+`smash_surroundings` instead of retrying a wall forever. Routes are planned
+through other mobs, so near a live target (3 tiles) a step blocked by the
+crowd slides one tile (diagonals allowed) towards the nearest free side of the
+target instead (`crowd_step()`), as the old chase's `step_to()` and diagonal
+path bursts did; in a 30-carp brawl that is what gets them all next to their
+victims. When the pathfinder
 cache is busy, the adapter queues the real path on `SSpathfinder` and takes a
 greedy step meanwhile, so the planning tick never sleeps.
 

@@ -118,6 +118,9 @@
 	/// crawled at one tile per second in space), and the plan tick keeps trying
 	/// for a real path because this flag forces needs_repath().
 	var/list/greedy_paths = list()
+	/// TRUE to slide around a crowd near the target (crowd_step()). A mob whose
+	/// chase must stay on its planned route can turn it off.
+	var/crowd_steps = TRUE
 	/// controller -> world.time the current route was built. A live route to the
 	/// same goal is rebuilt (a moving target, the greedy stand-in) at most once per
 	/// AI_SCAN_INTERVAL, not on every 0.25 s pass.
@@ -135,24 +138,18 @@
 	pending_paths = null
 	return ..()
 
-/// Delay between steps in deciseconds. move_to_delay is in world ticks, exactly
-/// like the Lag walk_to()/Goto() used before the port, so the adapter scales the
-/// tick count by world.tick_lag. The floor is one world tick: a faster step than
-/// the ticker can deliver would just bunch up again.
+/// Delay between steps in deciseconds: the pawn's ai_step_delay(), which is the
+/// delay the old game walked with (hostile Goto()/walk_away() move_to_delay,
+/// complex walk_to() movespeed, ...). Those loops stepped once per `delay`
+/// DECISECONDS (sleep(delay) in the hostile chase loop, BYOND walk Lag), not
+/// world ticks. The floor is one world tick: a faster step than the ticker can
+/// deliver would just bunch up again.
 /datum/ai_movement/basic/proc/get_step_interval(datum/ai_controller/controller)
 	var/mob/living/pawn = controller.pawn
-	var/lag = AI_DEFAULT_MOVE_DELAY
-	if(istype(pawn, /mob/living/simple_animal/hostile))
-		var/mob/living/simple_animal/hostile/hostile_pawn = pawn
-		if(hostile_pawn.move_to_delay > 0)
-			lag = hostile_pawn.move_to_delay
-	else if(istype(pawn, /mob/living/simple_animal/complex))
-		// Complex animals use movespeed instead of move_to_delay; same tick units
-		// as the walk_to() they used before the port.
-		var/mob/living/simple_animal/complex/complex_pawn = pawn
-		if(complex_pawn.movespeed > 0)
-			lag = complex_pawn.movespeed
-	return max(1, lag) * world.tick_lag
+	var/delay = pawn ? pawn.ai_step_delay() : AI_DEFAULT_MOVE_DELAY
+	if(!(delay > 0))
+		delay = AI_DEFAULT_MOVE_DELAY
+	return max(world.tick_lag, delay)
 
 /datum/ai_movement/basic/stop_moving_towards(datum/ai_controller/controller)
 	path_built_at -= controller
@@ -342,6 +339,59 @@
 	paths[controller] = list(next_step)
 	return TRUE
 
+/// Routes are planned through other mobs, so near the target a crowd blocks the
+/// planned step. The old chase stepped with step_to() and fell back to a short
+/// diagonal path burst whenever it stopped gaining ground (hostile/chase.dm), so
+/// a mob slid around the others until it reached a free side of its target.
+/// Do the same: when the step towards a live goal within AI_CROWD_STEP_RANGE is
+/// blocked, take one step (diagonals allowed) towards the nearest free tile next
+/// to the goal. Returns TRUE when the pawn moved.
+/datum/ai_movement/basic/proc/crowd_step(datum/ai_controller/controller, mob/living/pawn, atom/goal)
+	if(!crowd_steps || !isliving(goal) || QDELETED(goal))
+		return FALSE
+	var/turf/here = get_turf(pawn)
+	var/turf/goal_turf = get_turf(goal)
+	if(!here || !goal_turf || here.z != goal_turf.z || !isturf(goal.loc))
+		return FALSE
+	if(get_dist(here, goal_turf) > AI_CROWD_STEP_RANGE)
+		return FALSE
+	// Ranged pawns keep their distance; the crowd only matters for melee.
+	if((path_stop[controller] || 1) > 1)
+		return FALSE
+	var/turf/slot = null
+	var/slot_dist = INFINITY
+	for(var/direction in alldirs)
+		var/turf/T = get_step(goal_turf, direction)
+		if(!T)
+			continue
+		if(T == here)
+			return FALSE // already on a side of the goal
+		if(is_blocked_turf(T, pawn) || goal_turf.LinkBlockedWithAccess(T, pawn))
+			continue
+		var/distance = get_dist(here, T)
+		if(distance < slot_dist)
+			slot = T
+			slot_dist = distance
+	if(!slot)
+		return FALSE
+	var/turf/best = null
+	var/best_dist = slot_dist
+	var/best_goal_dist = INFINITY
+	for(var/direction in alldirs)
+		var/turf/T = get_step(here, direction)
+		if(!T || is_blocked_turf(T, pawn) || here.LinkBlockedWithAccess(T, pawn))
+			continue
+		var/distance = get_dist(T, slot)
+		var/goal_distance = get_dist(T, goal_turf)
+		if(distance < best_dist || (distance == best_dist && best && goal_distance < best_goal_dist))
+			best = T
+			best_dist = distance
+			best_goal_dist = goal_distance
+	if(!best)
+		return FALSE
+	pawn.Move(best, get_dir(here, best))
+	return get_turf(pawn) != here
+
 /datum/ai_movement/basic/process(datum/ai_controller/controller)
 	var/mob/living/pawn = controller.pawn
 	var/list/path = paths[controller]
@@ -361,9 +411,11 @@
 		paths -= controller
 		ai_movement_active -= controller
 		return FALSE
-	// Small epsilon so a tick-quantised world.time cannot land one ulp below the
-	// scheduled time and delay the step by a whole extra tick.
-	next_step_time[controller] = world.time + get_step_interval(controller) - AI_STEP_TIME_EPSILON
+	// The ticker only fires on world ticks: let a step through up to half a tick
+	// early, so a 2 ds delay steps every 6 ticks (1.98 ds at tick_lag 0.33), as
+	// the old sleep(2) did, instead of always slipping to the 7th.
+	var/step_interval = get_step_interval(controller)
+	next_step_time[controller] = world.time + step_interval - world.tick_lag / 2
 
 	// Legacy Goto()/walk_to() stopped at minimum_distance from a live target. The
 	// cached route can outlive the decision that built it (a higher-priority
@@ -396,7 +448,17 @@
 		ai_movement_active -= controller
 		greedy_paths -= controller
 		return FALSE
+	// The old chase loop and walk_to() set the glide from the walk delay so the
+	// sprite slides one tile per step instead of jumping (DELAY2GLIDESIZE).
+	pawn.set_glide_size(DELAY2GLIDESIZE(step_interval))
 	pawn.Move(next_step, get_dir(pawn, next_step))
+	if(get_turf(pawn) == from_turf && goal && crowd_step(controller, pawn, goal))
+		// Slid around the mob in the way towards a free side of the target: the
+		// route is stale, but the pawn is not stuck. The plan tick rebuilds it.
+		paths -= controller
+		ai_movement_active -= controller
+		greedy_paths -= controller
+		return TRUE
 	if(get_turf(pawn) == from_turf)
 		// The route is stale or blocked: drop it. The plan tick rebuilds it, and
 		// take_blocked() lets the tree try a branch that can clear the way.

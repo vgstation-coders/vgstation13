@@ -351,8 +351,9 @@ return AI_BEHAVIOR_DELAY
 - Never move several tiles in one planning tick — that is a teleport.
 - `take_blocked(controller)` tells you the last step failed; return failure so a
   selector can try `smash_surroundings` or another branch.
-- `get_step_interval()` uses `move_to_delay` (hostiles) or `movespeed` (complex)
-  in world ticks. Adjust those variables, not the adapter.
+- `get_step_interval()` reads the pawn's `ai_step_delay()` in deciseconds:
+  `move_to_delay` (hostiles), `movespeed` (complex), or a per-mob override with
+  the delay the old code walked with. Adjust those, not the adapter.
 - Obstacles: the direct path checks doors/windows with
   `LinkBlockedWithAccess()`; a blocked line falls back to A*. Closed airlocks
   still block a mob without access, by design.
