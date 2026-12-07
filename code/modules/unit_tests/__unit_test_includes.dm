@@ -11,6 +11,7 @@
 #include "hexadecimal.dm"
 #include "highscores.dm"
 #include "human.dm"
+#include "fbp.dm"
 #include "suffocation.dm"
 #include "icons.dm"
 #include "events.dm"

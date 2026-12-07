@@ -1,0 +1,7 @@
+author: jknpj
+delete-after: true
+changes:
+- rscadd: "Added a Full Body Prosthesis toggle to character setup for Humans. It robotizes every limb plus the chest, groin and head, installs robotic internals and a cell heart, and can be disabled again."
+- rscadd: "Robotics can now robotize an existing limb in place, including the chest, groin and head."
+- rscadd: "Fully robotic characters carry a backup DNA disk; cloning a body with no organic organs requires that disk."
+- bugfix: "Robotic chest, head and groin damage now counts toward health for a full body prosthesis instead of being ignored."
