@@ -148,7 +148,7 @@
 		if(!linked_area && linked_areas.len)
 			linked_area = linked_areas[1]
 
-// Called for every shuttle at the end of setup_shuttles(), after all shuttles are initialized and
+// Called for every shuttle with a docking port at the end of setup_shuttles(), after all shuttles are initialized and
 // loaded shuttles have their parking and transit docks. Also called after a runtime load_shuttle().
 // Override for setup that needs those docks (announcements, transit decoration, etc.).
 /datum/shuttle/proc/post_setup()
@@ -1250,7 +1250,8 @@
 		ME.finalize()
 
 	for(var/datum/shuttle/S in shuttles)
-		S.post_setup()
+		if(S.linked_port) // A shuttle with no docking port can't have docks to set up
+			S.post_setup()
 
 	//THE MOST IMPORTANT PIECE OF CODE HERE
 	emergency_shuttle.shuttle = escape_shuttle

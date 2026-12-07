@@ -80,6 +80,11 @@ var/global/list/datum/map_element/shuttle/loaded_shuttle_elements = list()
 	if(!width || !height)
 		warning("[type]: couldn't read the dimensions of [file_path]")
 		return FALSE
+	// Nothing can free a vLevel, so catch a missing shuttle port before allocating one.
+	// This doesn't check that the port is inside the shuttle's areas; that's checked after loading.
+	if(!findtext(file2text(file_path), "/obj/docking_port/shuttle"))
+		warning("[type]: [file_path] has no /obj/docking_port/shuttle")
+		return FALSE
 
 	var/buffer = isnull(parking_buffer) ? SHUTTLE_PARKING_BUFFER : parking_buffer
 	if(buffer <= TRANSITIONEDGE)
