@@ -102,9 +102,10 @@
 
   &__Title,
   &__Button {
-    @include button.button-color(var(--color-base));
+    --color: var(--color-base);
+    @include button.button-color();
     background-color: hsl(from var(--color-base) h s l / 0);
-    color: button.$color-transparent-text;
+    color: var(--color-text-translucent);
     position: relative;
 
     display: flex;

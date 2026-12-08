@@ -30,6 +30,10 @@
 			qdel(src)
 		if("start")
 			newplayer_start += loc
+			// If this landmark comes from a map element, lobby players who logged in before it loaded were put at (1,1,1). Bring them here.
+			for(var/mob/new_player/NP in player_list)
+				if(!(NP.loc in newplayer_start))
+					NP.loc = loc
 			qdel(src)
 
 		if("wizard")

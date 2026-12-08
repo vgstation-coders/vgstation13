@@ -23,6 +23,7 @@
 	var/obj/abstract/screen/inv2 = null
 	var/obj/abstract/screen/inv3 = null
 	var/obj/abstract/screen/sensor = null
+	var/list/sensor_huds = list() //Vision effects applied by the sensor augmentation, as opposed to anything else in huds.
 
 	var/shown_robot_modules = FALSE
 	var/obj/abstract/screen/robot_modules_background
@@ -1102,7 +1103,20 @@
 		to_chat(src, "<span class='warning'>Your Meson Vision augmentation [pick("force-quits","shuts down unexpectedly","has received an update and needs to close")]!</span>")
 		unequip_sight()
 
+//Applies a vision effect on behalf of the sensor augmentation, so unequip_sight() knows which ones to take away.
+/mob/living/silicon/robot/proc/apply_sensor_hud(var/hud_type)
+	var/datum/visioneffect/V = new hud_type
+	sensor_huds += V
+	apply_hud(V)
+
 /mob/living/silicon/robot/proc/unequip_sight()
+	if(sensor_huds.len)
+		for(var/datum/visioneffect/V in sensor_huds)
+			remove_hud(V)
+		sensor_huds.Cut()
+		//Drop the sight flags now rather than on the next Life() tick, then give back those of any effect still active.
+		handle_sensor_modes()
+		handle_vision_effect_updates()
 	sensor_mode = 0
 	update_sight_hud()
 

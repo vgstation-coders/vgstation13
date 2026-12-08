@@ -41,6 +41,34 @@
 	else
 		clear_alert(SCREEN_ALARM_ROBOT_MODULELOCK)
 
+	//Power shortages are left to the cell alert: a component's powered flag is only refreshed by use_power(), after this runs.
+	var/list/failed_components = list()
+	var/list/disabled_components = list()
+	if(!isDead())
+		for(var/V in components)
+			var/datum/robot_component/C = components[V]
+			if(!C.vital)
+				continue
+			if(istype(C, /datum/robot_component/cell) && !get_cell())
+				continue //The missing cell alert already covers this.
+			if(!C.is_intact())
+				failed_components += C.name
+			else if(!C.toggled)
+				disabled_components += C.name
+
+	if(failed_components.len || disabled_components.len)
+		throw_alert(SCREEN_ALARM_ROBOT_COMPONENT, /obj/abstract/screen/alert/robot/component)
+		var/obj/abstract/screen/alert/robot/component/failure = alerts[SCREEN_ALARM_ROBOT_COMPONENT]
+		if(failure)
+			var/list/problems = list()
+			if(failed_components.len)
+				problems += "This unit's [english_list(failed_components)] [failed_components.len == 1 ? "is" : "are"] not functioning. Visit robotics for repairs."
+			if(disabled_components.len)
+				problems += "This unit's [english_list(disabled_components)] [disabled_components.len == 1 ? "has" : "have"] been switched off."
+			failure.desc = jointext(problems, " ")
+	else
+		clear_alert(SCREEN_ALARM_ROBOT_COMPONENT)
+
 
 	if(emagged || illegal_weapons)
 		throw_alert(SCREEN_ALARM_ROBOT_HACK, /obj/abstract/screen/alert/robot/hacked)

@@ -37,6 +37,11 @@
 	if(incapacitated())
 		return
 
+	//Parked MoMMIs can't move, and inside a pipe that leaves them stuck with no hint as to why. Releasing is still allowed.
+	if(!anchored && is_ventcrawling)
+		to_chat(src, "<span class='warning'>You can't engage your parking brake while vent crawling!</span>")
+		return
+
 	anchored = !anchored //This is fucking stupid
 	update_canmove()
 	updateicon()

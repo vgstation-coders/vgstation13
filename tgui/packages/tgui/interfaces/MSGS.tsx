@@ -55,12 +55,9 @@ export const MSGS = (props) => {
                 step={100}
                 onChange={(value) => {
                   setLocalPressure(value);
-                  act('set_pressure', { 'new_pressure': localPressure });
+                  act('set_pressure', { 'new_pressure': value });
                 }}
-                onDrag={(value) => {
-                  setLocalPressure(value);
-                  act('set_pressure', { 'new_pressure': localPressure });
-                }} />
+                tickWhileDragging />
             </LabeledList.Item>
           </LabeledList>
         </Section>
