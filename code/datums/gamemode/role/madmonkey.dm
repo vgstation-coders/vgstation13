@@ -72,14 +72,8 @@
 		else if (countdown == 30)
 			to_chat(antag.current, "<span class='alert'>You feel like you're about to go ape.</span>")
 		else if (countdown <= 0)
-			var/can_monkeyize = TRUE
-			if(ishuman(antag.current))
-				var/mob/living/carbon/human/H = antag.current
-				if(H.is_full_body_prosthetic())
-					can_monkeyize = FALSE //A metal body cannot become a monkey.
-			if(can_monkeyize)
-				var/mob/living/carbon/monkey/M = antag.current.monkeyize()
-				M.contract_disease(new /datum/disease/jungle_fever, 1)
+			var/mob/living/carbon/monkey/M = antag.current.monkeyize()
+			M.contract_disease(new /datum/disease/jungle_fever, 1)
 	if (antag && antag.current.hud_used)
 		if(antag.current.hud_used.countdown_display)
 			antag.current.hud_used.countdown_display.overlays.len = 0

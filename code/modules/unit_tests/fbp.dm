@@ -344,90 +344,86 @@
 	qdel(pod)
 	qdel(H)
 
-// Lesser Form refuses an FBP changeling without spending chemicals.
-/datum/unit_test/fbp/lesser_form_blocked/start()
+// A staff-of-change style monkeyize() turns an FBP into a monkey.
+/datum/unit_test/fbp/monkeyize_works/start()
 	var/mob/living/carbon/human/H = make_fbp()
-	give_identity(H)
-	var/datum/role/changeling/C = new(H.mind, null, null, TRUE)
+	var/obj/structure/closet/C = new(test_turf)
+	H.forceMove(C) // avoid the monkeyize animation sleep
+	var/mob/living/carbon/monkey/M = H.monkeyize()
+	ASSERT(M)
+	ASSERT(ismonkey(M))
+	qdel(M)
+	qdel(C)
+
+// The monkey gene (the mutation roll used by genetics) monkeyizes an FBP
+// without a runtime.
+/datum/unit_test/fbp/monkey_gene_works/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/obj/structure/closet/C = new(test_turf)
+	H.forceMove(C)
+	H.dna.SetSEState(MONKEYBLOCK, TRUE)
+	domutcheck(H, null, MUTCHK_FORCED)
+	sleep(1)
+	var/mob/living/carbon/monkey/M = locate(/mob/living/carbon/monkey) in C
+	ASSERT(M)
+	qdel(M)
+	qdel(C)
+
+// Humanize() into another species works; the old shell is discarded.
+/datum/unit_test/fbp/humanize_works/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/mob/living/carbon/human/U = H.Humanize("Unathi")
+	sleep(1)
+	ASSERT(U)
+	ASSERT(ishuman(U))
+	assert_eq(U.species.name, "Unathi")
+	assert_eq(U.is_full_body_prosthetic(), FALSE)
+	ASSERT(U.get_organ(LIMB_CHEST).is_organic())
+	qdel(U)
+
+// Lesser Form works on an FBP changeling.
+/datum/unit_test/fbp/lesser_form_works/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/mind/M = give_identity(H)
+	var/datum/role/changeling/C = new(M, null, null, TRUE)
 	C.chem_charges = 100
+	var/obj/structure/closet/closet = new(test_turf)
+	H.forceMove(closet)
 
 	var/spell/changeling/lesserform/S = new()
-	var/chem_before = C.chem_charges
-	ASSERT(!S.cast_check(TRUE, H))
-	assert_eq(C.chem_charges, chem_before)
-	ASSERT(ishuman(H))
+	ASSERT(S.cast_check(TRUE, H))
+	S.cast(list(H), H)
+	sleep(1)
 
+	ASSERT(M.current)
+	ASSERT(ismonkey(M.current))
+	ASSERT(M.GetRole(CHANGELING))
+
+	qdel(M.current)
+	qdel(closet)
 	qdel(S)
 	qdel(C)
-	qdel(H)
 
-// Transform refuses a different species for an FBP, and copies same-species
-// DNA cosmetically without rebuilding the body.
-/datum/unit_test/fbp/transform_species_gate/start()
+// Transform's post-input body works on an FBP changeling: the target species
+// rebuilds the body as upstream.
+/datum/unit_test/fbp/transform_works/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/dna/other = H.dna.Clone()
 	other.species = "Unathi"
 	other.real_name = "Other Species"
 
-	var/spell/changeling/transform/S = new()
-	var/datum/dna/original_dna = H.dna
-	var/original_name = H.real_name
-	ASSERT(!S.can_assume_dna(H, other))
-	assert_eq(H.dna, original_dna)
-	assert_eq(H.real_name, original_name)
+	H.dna = other.Clone()
+	H.real_name = other.real_name
+	H.flavor_text = other.flavor_text
+	H.set_species(H.dna.species, 1)
+	H.UpdateAppearance()
+	domutcheck(H, null)
+	sleep(1)
 
-	var/datum/dna/same = H.dna.Clone()
-	same.real_name = "Same Species"
-	ASSERT(S.can_assume_dna(H, same))
-	ASSERT(S.apply_transform(H, same))
-	assert_eq(H.real_name, "Same Species")
-	ASSERT(H.is_full_body_prosthetic())
+	assert_eq(H.species.name, "Unathi")
+	assert_eq(H.is_full_body_prosthetic(), FALSE)
+	ASSERT(H.get_organ(LIMB_CHEST).is_organic())
 
-	qdel(S)
-	qdel(H)
-
-// Horror Form refuses an FBP with no partial state or chem cost.
-/datum/unit_test/fbp/horrorform_blocked/start()
-	var/mob/living/carbon/human/H = make_fbp()
-	give_identity(H)
-	var/datum/role/changeling/C = new(H.mind, null, null, TRUE)
-	C.chem_charges = 100
-	C.absorbedcount = 1
-
-	var/spell/changeling/horrorform/S = new()
-	var/health_before = H.maxHealth
-	var/name_before = H.real_name
-	ASSERT(!S.cast_check(TRUE, H))
-	assert_eq(H.maxHealth, health_before)
-	assert_eq(H.real_name, name_before)
-	assert_eq(C.chem_charges, 100)
-
-	qdel(S)
-	qdel(C)
-	qdel(H)
-
-// Shapeshift refuses an FBP.
-/datum/unit_test/fbp/shapeshift_blocked/start()
-	var/mob/living/carbon/human/H = make_fbp()
-	var/spell/shapeshift/S = new()
-	ASSERT(!S.cast_check(TRUE, H))
-	assert_eq(H.species.name, "Human")
-
-	qdel(S)
-	qdel(H)
-
-// A jungle-fever monkey bite skips an FBP instead of dereferencing a null
-// monkeyize() result.
-/datum/unit_test/fbp/jungle_fever_bite/start()
-	var/mob/living/carbon/human/H = make_fbp()
-	var/mob/living/carbon/monkey/M = new(test_turf)
-	M.viruses += new /datum/disease/jungle_fever
-
-	M.after_unarmed_attack(H, 1, BRUTE, H.get_organ(LIMB_HEAD), 0)
-	ASSERT(ishuman(H))
-	assert_eq(H.viruses.len, 0)
-
-	qdel(M)
 	qdel(H)
 
 // Body-changing mutations are stripped, including ones added directly.
@@ -441,19 +437,14 @@
 
 	qdel(H)
 
-// Species changes, monkeyization and humanization are refused.
-/datum/unit_test/fbp/transformations_blocked/start()
+// Radiation-storm mutation rolls reach an FBP; non-body mutations stick and
+// body mutations are stripped by sanitize_fbp_mutations.  The storm path calls
+// randmutb/randmutg then domutcheck (events/radiation_storm.dm:109).
+/datum/unit_test/fbp/radiation_mutation_allowed/start()
 	var/mob/living/carbon/human/H = make_fbp()
-
-	assert_eq(H.set_species("Unathi"), FALSE)
-	assert_eq(H.species.name, "Human")
-
-	H.monkeyize()
-	assert_eq(ishuman(H), TRUE)
-
-	H.Humanize()
-	assert_eq(ishuman(H), TRUE)
-
+	H.dna.SetSEState(XRAYBLOCK, TRUE)
+	domutcheck(H, null, MUTCHK_FORCED)
+	ASSERT(M_XRAY in H.mutations)
 	qdel(H)
 
 // Stale FBP prefs on a non-gated species must not leave a robotic core.

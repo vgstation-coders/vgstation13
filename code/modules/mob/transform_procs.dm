@@ -39,11 +39,6 @@
 
 
 /mob/proc/monkeyize(var/ignore_primitive = FALSE, var/choose_name = FALSE)
-	if(ishuman(src))
-		var/mob/living/carbon/human/fbp_check = src
-		if(fbp_check.is_full_body_prosthetic())
-			to_chat(src, "<span class='warning'>You can't turn a full body prosthesis into a monkey.</span>")
-			return
 	if(ismonkey(src)) //What's the point
 		return
 	if(!Premorph())
@@ -304,11 +299,6 @@
 	return new_aunt
 
 /mob/proc/Humanize(var/new_species = null)
-	if(ishuman(src))
-		var/mob/living/carbon/human/fbp_check = src
-		if(fbp_check.is_full_body_prosthetic())
-			to_chat(src, "<span class='warning'>You are already a full body prosthesis.</span>")
-			return
 	if(!Premorph())
 		return
 	var/mob/living/carbon/human/new_human = new /mob/living/carbon/human(loc, delay_ready_dna=TRUE)

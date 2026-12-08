@@ -83,7 +83,8 @@
 // -- Mutation gate ---------------------------------------------------------
 
 // Mutations that change an organic body.  The shell has no organic exterior
-// for them to change.
+// for them to change.  The monkey gene is a transformation (monkeyize), not a
+// body mutation, so it is deliberately absent from this list.
 /mob/living/carbon/human/proc/is_body_mutation(var/mutation)
 	return mutation in list(M_HULK, M_FAT, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS, M_STONE_SKIN, M_MORPH, M_HUSK)
 

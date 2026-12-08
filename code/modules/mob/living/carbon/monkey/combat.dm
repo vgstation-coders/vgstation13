@@ -39,9 +39,8 @@
 
 			if(istype(D, /datum/disease/jungle_fever) && ishuman(target)) //Jungle fever - special case
 				var/mob/living/carbon/human/H = target
-				if(!H.is_full_body_prosthetic())
-					var/mob/living/carbon/monkey/M = H.monkeyize()
-					M.contract_disease(D, 1, 0)
+				var/mob/living/carbon/monkey/M = H.monkeyize()
+				M.contract_disease(D, 1, 0)
 
 			else if(D.spread == "Bite")
 				target.contract_disease(D, 1, 0)
