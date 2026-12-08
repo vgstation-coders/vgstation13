@@ -884,9 +884,9 @@ The access requirements on the Asteroid Shuttles' consoles have now been revoked
 /datum/command_alert/relax_access_start
 	name = "Access Requirement Relaxation"
 	alert = null
-	message = "Due to low staffing, Nanotrasen has relaxed access requirements on select airlocks in order to increase productivity. Modified access will remain in effect until more staff are assigned to the station."
+	message = "Due to low staffing, Nanotrasen has relaxed access requirements in order to increase productivity. Modified access will remain in effect until more staff are assigned to the station."
 
 
 /datum/command_alert/relax_access_end
 	name = "Access Requirement Reapplication"
-	message = "Due to increased staffing, airlock access requirements are being reinstated for security reasons. All staff should vacate areas they are no longer permitted to be in. Access will be reverted shortly, and violating crew are considered trespassing."
+	message = "Due to increased staffing, access requirements are being reinstated for security reasons. All staff should vacate areas they are no longer permitted to be in. Access will be reverted shortly, and violating crew are considered trespassing."

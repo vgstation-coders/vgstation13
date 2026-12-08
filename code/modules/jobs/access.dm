@@ -250,11 +250,11 @@
 		kitchen and hydroponics, so that the crew can eat
 		minor engine and external airlocks, so that the lights can stay on
 		*/
-		var/list/access_copy=req_one_access.copy() //copy list since we will modify it
+		var/list/access_copy=req_one_access.Copy() //copy list since we will modify it
 		for(var/a in freebies)
 			if(a in req_one_access)
 				return 1
-			access_copy.remove(a)
+			access_copy.Remove(a)
 		if (access_copy.len==0) //if empty, this means that only the free accesses we provide are required, so let them in
 			return 1
 		
