@@ -80,8 +80,12 @@
 	var/suiciding = FALSE //Do not allow revives for this person if they have sudoku'd
 
 	var/list/activeUIs = list()
+	var/list/activeWindows = list() // the /datum/mind_ui/window this mind has open, see code/_onclick/mindUI/_mindUI.dm
 
 	var/mob_legacy_fac
+
+	/// Spell type -> world.time of its last cast, for spells that are recreated with their mob but whose cooldown must carry over (see /spell/aoe_turf/boo)
+	var/list/spell_last_cast
 
 /datum/mind/New(var/key)
 	src.key = key
@@ -572,7 +576,7 @@
 /datum/mind/proc/GetRole(var/role_id)
 	if (role_id in antag_roles)
 		return antag_roles[role_id]
-	return FALSE
+	return null
 
 /datum/mind/proc/GetRoleByType(var/type)
 	// antag_roles is keyed by role id, so a typed for loop over it finds no

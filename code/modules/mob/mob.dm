@@ -145,6 +145,11 @@
 		if(client)
 			client.screen -= throw_icon
 		throw_icon = null
+	if(store_icon)
+		qdel(store_icon)
+		if(client)
+			client.screen -= store_icon
+		store_icon = null
 	if(damageoverlay)
 		qdel(damageoverlay)
 		if(client)
@@ -2203,7 +2208,10 @@ Use this proc preferably at the end of an equipment loadout
 	if (reagents && (reagents.has_reagent(CHILLWAX) || (reagents.has_reagent(INCENSE_POPPIES) && prob(50))))
 		switch (message)
 			if (VIOLENCE_DEFAULT)//unarmed, melee weapon, spell
-				to_chat(src, "<span class='notice'>[pick("Like...violence...what is it even good for?","Nah, you don't feel like doing that.","What did \the [target] even do to you? Chill out.")]</span>")
+				var/list/flavor = list("Like...violence...what is it even good for?","Nah, you don't feel like doing that.")
+				if (target)//spell HUD clicks have no target yet
+					flavor += "What did \the [target] even do to you? Chill out."
+				to_chat(src, "<span class='notice'>[pick(flavor)]</span>")
 			if (VIOLENCE_GUN)//gun, projectile weapon
 				to_chat(src, "<span class='notice'>[pick("Hey that's dangerous...wouldn't want hurting people.","You don't feel like firing \the [weapon] at \the [target].","Peace, my [gender == FEMALE ? "girl" : "man"]...")]</span>")
 		return TRUE

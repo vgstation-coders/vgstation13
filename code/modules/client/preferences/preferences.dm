@@ -484,7 +484,7 @@ var/const/MAX_SAVE_SLOTS = 16
 	character.my_appearance.g_facial = get_pref(/datum/preference_setting/numerical/g_facial)
 	character.my_appearance.b_facial = get_pref(/datum/preference_setting/numerical/b_facial)
 
-	character.my_appearance.s_tone = get_pref(/datum/preference_setting/numerical/s_tone)
+	character.my_appearance.s_tone = get_pref(/datum/preference_setting/numerical/s_tone) //ResetUIFrom() below clamps it to the species' range
 
 	character.my_appearance.h_style = get_pref(/datum/preference_setting/string/h_style)
 	character.my_appearance.f_style = get_pref(/datum/preference_setting/string/f_style)
@@ -492,7 +492,7 @@ var/const/MAX_SAVE_SLOTS = 16
 	character.dna.ResetUIFrom(character)
 
 	if(get_pref(/datum/preference_setting/toggle/be_random_body))
-		character.my_appearance.randomise()
+		character.my_appearance.randomise(null, character.species.name)
 
 	// Destroy/cyborgize organs
 

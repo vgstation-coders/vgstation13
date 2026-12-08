@@ -25,7 +25,7 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<b>Visit our IRC channel:</b><a href="irc://irc.rizon.net/vgstation">#vgstation on irc.rizon.net</a>
 			</p>
 			<p>
-				<em>Code licensed under <a href="http://www.gnu.org/licenses/gpl.html">GPLv3</a>. Content licensed under <a href="http://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</em>
+				<em>Code licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPLv3</a> (code from before September 2024: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a>). Content licensed under <a href="http://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</em>
 			</p>
 
 			<h2>/vg/station 13 Credits</h2>
@@ -73,10 +73,191 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 		*** DO NOT FUCK WITH THIS FILE OR YOU WILL CAUSE MERGE CONFLICTS. ***
 		-->
 		<div class="commit sansserif">
+			<h2 class="date">2026.12.07</h2>
+			<h3 class="author">13spacemen updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="tweak">Localhosts autoadmin is on by default and can be toggled off</li>
+			</ul>
+			<h3 class="author">DamianX updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Harmful spells that wait for you to click a target now check whether you&#39;re pacified when you click, not only when you ready them.</li>
+				<li class="bugfix">Cyborgs and MoMMIs no longer turn their store button into a throw button.</li>
+				<li class="bugfix">Radio announcements no longer pop up over the machine that sent them for everyone listening on the radio.</li>
+				<li class="tweak">The lottery vendor now says its winner announcement out loud, so people at the machine see it.</li>
+				<li class="bugfix">Resending a shuttle to the same dock right after a failed landing no longer leaves it stuck in transit.</li>
+				<li class="bugfix">Saving an empty law list in the State Laws panel no longer hangs.</li>
+				<li class="bugfix">Cyborgs whose meson vision is shut off while their player is disconnected no longer see through the dark afterwards.</li>
+				<li class="bugfix">Cyborgs can no longer enable a sensor augmentation from a picker left open through a module reset or a stun.</li>
+				<li class="bugfix">Shooting something on your own tile now works like any other shot: temperature guns use their setting, buckshot spreads into pellets, low-power Polar Star shots are weak, rockets explode, flare shots leave a flare, and the hit is logged.</li>
+				<li class="tweak">Shots at a target on your own tile can now miss, the same way shots at an adjacent target can.</li>
+				<li class="bugfix">MoMMIs can no longer engage their parking brake while inside pipes.</li>
+				<li class="bugfix">Shuttles docked to the NTEV Odyssey (like the vox skipjack) are now released before the ship leaves if they can&#39;t come along, instead of getting stranded in hyperspace.</li>
+				<li class="bugfix">The vox skipjack docked at the Odyssey&#39;s port breach now fits in hyperspace and no longer pokes out into empty space.</li>
+				<li class="bugfix">A shuttle released by the Odyssey can dock back at the same spot once the ship returns.</li>
+			</ul>
+			<h3 class="author">SECBATON-GRIFFON updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="tweak">Fences now have border collision like windows and railings. This now means that they no longer automatically orientate on building, but still smooth.</li>
+			</ul>
+			<h3 class="author">jknpj updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="tweak">Only carbon carriers receive chemicals, food or the holomap from a pAI.</li>
+				<li class="bugfix">Removing a pAI from a medbot, mulebot or hologram projector puts the card in your hand.</li>
+				<li class="bugfix">Deleting a slotted pAI card clears the bot overlay and the projector hologram, and removing a pAI no longer breaks a pulse demon&#39;s control of the bot.</li>
+				<li class="bugfix">pAIs in a cleanbot no longer runtime when scrubbing a floor with no decals.</li>
+				<li class="bugfix">Ninjas hiding in a moved stealth poster now exit at the poster&#39;s current location.</li>
+				<li class="bugfix">pAI software links now only work for installed software, and the chemical synthesizer only injects chemicals from its own menu.</li>
+				<li class="bugfix">Other players can no longer use a pAI&#39;s software through crafted links.</li>
+				<li class="bugfix">pAI recruitment links now only work for ready observers, from next to the card that asked for them.</li>
+				<li class="bugfix">Hardsuit speed modules now reduce the suit&#39;s slowdown instead of removing it entirely.</li>
+				<li class="bugfix">Active hardsuit modules are shut down when the suit is destroyed instead of leaving their effects on the wearer.</li>
+				<li class="bugfix">The hardsuit tank pressurizer no longer activates without a usable gas supply.</li>
+				<li class="bugfix">The hardsuit tank pressurizer no longer drains the cell when the tank is full.</li>
+				<li class="bugfix">The atmos monitoring computer&#39;s station map renders again instead of a blank starfield on modern clients.</li>
+				<li class="experiment">A failed NanoUI window now shows a named error instead of staying blank.</li>
+				<li class="bugfix">Added a Hardware Failure screen alert that lists every vital borg component that is not functioning.</li>
+				<li class="bugfix">Radio jammer shutdown messages are only sent to the person carrying the jammer.</li>
+				<li class="bugfix">Repairing someone else&#39;s robotic limb with cable no longer says you repaired your own limb.</li>
+				<li class="bugfix">Harmless spell shortcuts no longer print the pacification message near chill bugs.</li>
+				<li class="bugfix">MoMMIs no longer lose a switchtool&#39;s deployed tool when clicking a table.</li>
+				<li class="bugfix">MoMMIs can no longer drop items that are glued to their claw or while their drop ability is disabled.</li>
+				<li class="bugfix">Law upload consoles no longer claim a missing silicon is too far away.</li>
+				<li class="bugfix">MoMMIs no longer drop their hats when going into low power mode.</li>
+				<li class="tweak">TGUI now uses tgui-core 6.1.5.</li>
+				<li class="bugfix">The MSGS target pressure input now applies the value you select instead of the previous value.</li>
+				<li class="bugfix">New TGUI windows are no longer closed while they are still loading on slow clients.</li>
+				<li class="bugfix">Scrollable TGUI layouts no longer keep stale scroll nodes when the scrollable state changes.</li>
+				<li class="bugfix">Renaming a chat tab now saves the name you typed.</li>
+				<li class="bugfix">Runechat now shows the same garbled text as chat when the listener does not understand what was said.</li>
+				<li class="bugfix">The chief engineer&#39;s advanced contacts now say the meson HUD is on when enabling it.</li>
+				<li class="bugfix">Patrolmen&#39;s pedometers now track steps while worn on the belt, in pockets, or inside a worn belt.</li>
+				<li class="bugfix">Clown curse shoes and mask can be dissolved after the curse is cured.</li>
+				<li class="bugfix">The pAI Host Bioscan no longer prints duplicate Update Scan links or scans a non-living holder.</li>
+				<li class="bugfix">Saving custom lawsets in the State Laws panel no longer hangs.</li>
+				<li class="bugfix">Point-blank gunshots now report success and no longer runtime while playing their fire sound.</li>
+				<li class="bugfix">Dual-wielded guns now shoot mobs within reach on harm intent instead of pistol-whipping them.</li>
+				<li class="bugfix">Cyborg sensor augmentations (thermal, meson, night vision) now turn off when the module is reset, power is lost, or a meson-blocking area is entered.</li>
+				<li class="bugfix">Xenoarch guns no longer spawn with ammunition that does not match their caliber.</li>
+				<li class="tweak">Xenoarch guns now fire the ammunition of their caliber, including explosive .75 rounds.</li>
+				<li class="bugfix">Cyborgs can now operate digital valves.</li>
+			</ul>
+			<h3 class="author">west3436 updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Rain and thunderstorms now burn greys, and acid rain no longer hurts them.</li>
+				<li class="bugfix">Weather no longer damages mobs inside mechs, lockers or other containers.</li>
+				<li class="rscadd">Adds the ability to load shuttles as map elements.</li>
+				<li class="rscadd">Mirrors now show a reflection of whoever stands in front of them.</li>
+				<li class="experiment">Reworked the mind UI framework. On-screen UIs can now be opened on an object, follow the same access rules as TGUI windows, and close themselves when you walk away or the object is destroyed.</li>
+				<li class="bugfix">Fixed the Odyssey crew transfer shuttle (and anyone inside it) being deleted when the Odyssey departed while it was docked. The transfer shuttle now undocks and returns to the NT Outpost when the Odyssey leaves.</li>
+				<li class="bugfix">Shuttles no longer get stuck in transit forever when another shuttle has landed on their planetary landing zone. They now pick a new landing zone, or abort the landing so a new destination can be chosen.</li>
+			</ul>
+			<h2 class="date">2026.12.06</h2>
+			<h3 class="author">CrazyAmphibian updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="rscadd">Added more signs to cubestation</li>
+			</ul>
+			<h2 class="date">2026.12.04</h2>
+			<h3 class="author">DamianX updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Math circuits no longer throw errors on MOD by zero or when reading a text value. MOD by zero gives 0, and text counts as its number, or 0.</li>
+				<li class="bugfix">Importing an assembly frame configuration that contains a math loop now skips the looping connection and tells you, instead of keeping a connection that does nothing.</li>
+			</ul>
+			<h3 class="author">Eneocho updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="rscadd">Scanners have revealed a new &#34;hoboshack&#34; in the middle of the asteroid. It seems to be intercepting our data packets.</li>
+			</ul>
+			<h3 class="author">jknpj updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Stunned crew no longer show as Critical on the crew monitor.</li>
+				<li class="bugfix">Cyborg module panel links no longer activate modules that are no longer equipped, and are ignored while the cyborg is incapacitated or locked down.</li>
+				<li class="bugfix">MoMMI module panel tool links no longer fire twice.</li>
+				<li class="bugfix">Monkeys now die when their health reaches the configured death threshold, such as when they are choked to 200 oxygen damage.</li>
+				<li class="bugfix">Math circuits can no longer be connected into indirect loops that hang the server.</li>
+				<li class="bugfix">Shallow water no longer leaves its overlay stuck on you after walking through it.</li>
+				<li class="bugfix">Vent scrubbers now initialize their gas filters before broadcasting status.</li>
+				<li class="bugfix">Portable scrubbers now include every known XGM gas in their filter list.</li>
+				<li class="tweak">XGM gas overlays and scrubber filters now follow the gas registry instead of hardcoded lists.</li>
+				<li class="tweak">XGM reactions that share a reactant are scaled as a group; unrelated reactions are no longer slowed down.</li>
+				<li class="tweak">The XGM debug panel now requires +VAREDIT.</li>
+				<li class="bugfix">Admin vermin and hostile infestations now spawn the selected type in the selected location instead of ignoring the kitchen and mice/space bear choices.</li>
+				<li class="bugfix">Borgs and other silicons now use their square speech bubble for the typing indicator.</li>
+				<li class="bugfix">AI cameras and cyborg cameras now update their camera network chunks when a shuttle moves them.</li>
+				<li class="bugfix">The improvised defibrillator no longer &#34;revives&#34; living targets or shows the resurrection message when used on them.</li>
+			</ul>
+			<h3 class="author">west3436 updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="tweak">Shuttle consoles now use the NtOS theme by default.</li>
+				<li class="bugfix">NTEV Odyssey scanner encounters no longer spawn the keycard vault without its keycards.</li>
+			</ul>
+			<h2 class="date">2026.12.03</h2>
+			<h3 class="author">jknpj updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Silicons no longer fall unconscious or get knocked down by the Rest verb.</li>
+				<li class="bugfix">Ctrl-clicking clothing no longer removes accessories that require a tool, such as tactical lights.</li>
+				<li class="bugfix">Mirrors and beam splitters can no longer reflect 0 damage beams forever.</li>
+			</ul>
+			<h2 class="date">2026.11.30</h2>
+			<h3 class="author">Cairo283 updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Cube Station: Heads of staff bedrooms now have proper access, among other windoors.</li>
+				<li class="tweak">Cube Station: Moved the HoP&#39;s bedroom window down a tile on so he can actually see out of it. Added a few more sound systems in rooms lacking them. Traders now late-join inside their outpost. Maintenance goblins looted some things from the spare cargo warehouse. Escape and the gift shop now have status displays in them. Added a couple of signs for departments for the dullards.</li>
+			</ul>
+			<h2 class="date">2026.11.29</h2>
+			<h3 class="author">jknpj updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Saved skin tones are clamped to the chosen species before DNA setup.</li>
+			</ul>
+			<h2 class="date">2026.11.27</h2>
+			<h3 class="author">DamianX updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="tweak">The &#34;Boo!&#34; ghost spell now starts fully charged.</li>
+				<li class="tweak">The &#34;Boo!&#34; ghost spell&#39;s cooldown is no longer reset by re-entering and leaving a corpse. It keeps running from the last cast.</li>
+				<li class="tweak">Adminghosts no longer have a &#34;Boo!&#34; cooldown.</li>
+			</ul>
+			<h3 class="author">jknpj updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Death Squad leaders are no longer named &#34;Rescue Leader&#34;.</li>
+				<li class="bugfix">The Death Squad commander now gets the Creed Commander ID and can pilot the Seraph again.</li>
+				<li class="bugfix">Death Squad members are now told to follow the actual squad leader.</li>
+				<li class="bugfix">Spider queens no longer feed on cocooned silicons, drones, golems and other meatless mobs.</li>
+				<li class="bugfix">The robotics console killswitch now shows its confirmation and can be halted reliably.</li>
+				<li class="bugfix">Hookshot chains can no longer be sealed inside crates, and a hookshot tether can&#39;t drag what it hooked into a container.</li>
+				<li class="bugfix">Detached heads and limbs keep their species&#39; appearance after the donor body is deleted.</li>
+				<li class="bugfix">Languages granted by universal speak/understand can now be selected as your default language and show up in the Known Languages list.</li>
+			</ul>
 			<h2 class="date">2026.11.26</h2>
 			<h3 class="author">DamianX updated:</h3>
 			<ul class="changes bgimages16">
 				<li class="bugfix">Vampires can use Cheat Death again after being borged and restored, or after being revived another way while the &#34;Return to unlife&#34; button was pending.</li>
+				<li class="bugfix">AIs ejecting the cell of a space heater or air conditioner no longer leave it stuck inside the machine.</li>
+				<li class="bugfix">Air conditioners can be set below 15°C again.</li>
+				<li class="bugfix">Space heater and air conditioner temperature can no longer be changed while the hatch is closed.</li>
+				<li class="tweak">Space heater and air conditioner cells ejected remotely by silicons or telekinesis, or by cyborgs with no free gripper, drop on the machine&#39;s tile.</li>
+				<li class="tweak">Cyborgs can eject space heater and air conditioner cells remotely with a module selected.</li>
+				<li class="bugfix">Changing species in character setup now gives a skin or feather colour valid for the new species, instead of an invalid one that broke spawning with your limb, disability, underwear and backpack choices.</li>
+				<li class="bugfix">Mobs changed into another species get a random hair style and colour of that species, instead of always being bald and default-coloured.</li>
+				<li class="bugfix">Stack recipes that need a second material (sword handle, chest, brass/clockwork parts) now accept it from your off hand.</li>
+				<li class="bugfix">pAIs EMP&#39;d shortly before midnight server time are no longer silenced for the rest of the round.</li>
+				<li class="bugfix">Newscasters stop announcing news as soon as they lose power, instead of up to 1.5 seconds later.</li>
+				<li class="bugfix">Cloning computers no longer add themselves to their DNA scanners and clone pods again every time they are opened.</li>
+				<li class="bugfix">Clone pod status messages reach the cloning computer again.</li>
+				<li class="bugfix">Kitchen gun shots that miss no longer count towards cleaning.</li>
+				<li class="bugfix">Secbots and ED-209s you attack now report a threat level that accounts for your ID, weapons and records again.</li>
+				<li class="bugfix">Water sprays, smoke and foam calm bees even when a dry effect of the same kind is on the same tile.</li>
+				<li class="tweak">Removed steam and mist from the effects that calm bees. They never carry water and never actually calmed bees.</li>
+				<li class="bugfix">Cards you hold up now take priority when paying or getting access at consoles (cargo, shuttles, communications, suit dispensers), followed by your worn ID. A PDA or card on your belt or in suit storage no longer outranks either.</li>
+				<li class="bugfix">Security and wage HUDs show the ID you&#39;re wearing, not a card you&#39;re holding or keeping in a pocket.</li>
+			</ul>
+			<h3 class="author">Pancakemines updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="tweak">Extinguished campfires can now have their wood recovered or be scattered.</li>
+				<li class="bugfix">Campfires no longer accept more whole planks than their remaining fuel capacity.</li>
+			</ul>
+			<h3 class="author">SECBATON-GRIFFON updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="rscadd">Clown, mime, ghost, ass, donut, robo and spell burgers can now be made as burgers with custom fillings from dough buns!</li>
+				<li class="rscadd">Ghost burgers can now be eaten by actual ghosts.</li>
+				<li class="rscadd">Novaflour can now be used to make nova burgers with 1 slice of monkey meat with 5 units of nova flour, or as ingredients added to a bun cooked from a dough ball (egg on a sack of it) in a microwave.</li>
 			</ul>
 			<h3 class="author">jknpj updated:</h3>
 			<ul class="changes bgimages16">
@@ -87,6 +268,14 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<li class="bugfix">Cyborgs can no longer have a power cell installed through the component slot while their wires are exposed, and the screwdriver closes the wires instead of popping the radio key.</li>
 				<li class="bugfix">Borgs and MoMMIs no longer keep antagonist roles that forbid cyborgs, so a borged revolutionary leader no longer shows the leader HUD icon.</li>
 				<li class="bugfix">Borged vampires keep their role and get their powers back if their brain is later put into a body.</li>
+				<li class="bugfix">Fixed a runtime for kitchen gun bullets that had no firing gun.</li>
+				<li class="bugfix">Unpowered newscasters no longer beep and announce breaking news.</li>
+				<li class="bugfix">Zone fire processing no longer crashes on atoms that stopped being flammable.</li>
+				<li class="bugfix">Hair and carapace colour randomization now respects each species&#39; colour rules, and be_random_body uses the character&#39;s species.</li>
+				<li class="bugfix">Stack recipes no longer runtime when a reagentless mob builds them.</li>
+				<li class="bugfix">Newscasters now recognize IDs stored in wallets and PDAs.</li>
+				<li class="bugfix">The jury-rigged space helmet now updates its worn sprite when its light is toggled.</li>
+				<li class="bugfix">The clown deathgasp trombone now respects its 60 second cooldown.</li>
 			</ul>
 			<h2 class="date">2026.11.25</h2>
 			<h3 class="author">CrazyAmphibian updated:</h3>
@@ -1332,163 +1521,6 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 			<h3 class="author">vampirebat74 updated:</h3>
 			<ul class="changes bgimages16">
 				<li class="rscadd">Adds containment cell vaults and the &#34;abnormality&#34; spawner</li>
-			</ul>
-			<h2 class="date">2026.01.03</h2>
-			<h3 class="author">CrazyAmphibian updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">equalizone no longer increases total damage when you have non-organic limbs</li>
-				<li class="tweak">equalizone synthesis is now more efficent</li>
-				<li class="tweak">all fission reactions now take half as long, and make/require double the power</li>
-				<li class="bugfix">Fixed multitools being unable to change frequencies of atmos devices</li>
-			</ul>
-			<h3 class="author">DeityLink updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="rscadd">All mechas can now punch mobs, windows and grilles, when they have no weapons equipped, a feat no longer reserved to combat mechas. By default their punchs deal 10 damage to mobs, ripleys and clarkes deal 15, and combat mechas deal 30 (those are still the only one that can break walls).</li>
-				<li class="rscadd">Mecha punchs are now also compatible with attack animations, courtesy of Dilt</li>
-				<li class="rscadd">Honkers punch deal no damage but play the bikehorn sound.</li>
-				<li class="tweak">Unarmed mecha punchs now only have a 50% chance of paralyzing players, down from 100%, giving their victims a chance of escaping.</li>
-				<li class="bugfix">Unarmed mechas on harm intent can now punch down cult structures.</li>
-				<li class="bugfix">Fixed mechas being able to punch mobs and objects through windows.</li>
-			</ul>
-			<h3 class="author">Inorien updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Roundstart open digital/manual valves no longer have a chance to be bricked</li>
-				<li class="bugfix">AIs can once again toggle digital T valves</li>
-			</ul>
-			<h3 class="author">SECBATON-GRIFFON updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="rscadd">Detective scanners, fingerprint cards, evidence bags, and other relevant items can now be placed inside the detective&#39;s forensic computer without fiddling with menus, if logged in and possible to do so.</li>
-				<li class="tweak">Detective forensics computers now auto update their screen when scanning.</li>
-				<li class="tweak">Detective forensic computers now have some actual nice looks to their UI, with some formatting consistency on user messages too.</li>
-				<li class="rscadd">R&amp;D can now make stasis and bluespace vials, both for bluespace 4 and materials 6 research at 250 units of glass, iron, uranium and diamond; 1000 total. Bluespace vials hold double the amount at 50 units, and stasis vials do not allow any reactions. Relevant sprites for the vial boxes have also been added.</li>
-				<li class="imageadd">Vox and plasmamen now have unique suffocation warning sprites, based on the air they breathe.</li>
-			</ul>
-			<h3 class="author">SonixApache updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="tweak">Synergy: Fixed some brig issues.</li>
-			</ul>
-			<h3 class="author">jwhitak updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="rscadd">The library may contain several library books already printed at round start.</li>
-				<li class="rscadd">Library books may now be rarely found in maint.</li>
-			</ul>
-			<h3 class="author">vampirebat74 updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Fixed the fact that SCP-173 could not be pushed or pulled.</li>
-				<li class="tweak">SCP-173 invulnerability removed and cooldowns assigned</li>
-			</ul>
-			<h3 class="author">west3436 updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="tweak">Implemented backend changes to speed up zLevel creation.</li>
-			</ul>
-			<h2 class="date">2026.01.02</h2>
-			<h3 class="author">DeityLink updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="soundadd">enhanced the smash sound that plays when hitting people with fire extinguisher and some other weapons</li>
-				<li class="rscadd">Cultists that just died now have a gauge on their screen that ticks down how much time they have left to turn into shades. The gauge can be clicked as a shortcut to the ghost verb.</li>
-				<li class="bugfix">Fixed cultists opening the prompt to turn into a shade but clicking the Shade button after the 60 seconds are up, resulting into their body turning to dust...without them turning into a shade.</li>
-				<li class="rscadd">Cult: The Obsidian Pillars that spawn across the station during the bloodstone phase now emit a stream of blood particles that drift straight toward the bloodstone, revealing its location to the crew much more explicitely.</li>
-				<li class="rscadd">Cult: The Obsidian Pillars also show up on the cult altar&#39;s holomap now because it looks neat.</li>
-				<li class="bugfix">Cult: Fixed many items (surgery tools for instance) being unable to damage cult buildings due to subtype shenanigans. This is especially beneficial to the crew as melee weapons deal extra damage to cult buildings, a circular saw can break the Bloodstone in 30 hits.</li>
-				<li class="bugfix">Cult: Fixed only the first 4 of the crystals on the Tear Reality ritual lighting up. All 8 crystals will now light up as the dance proceeds.</li>
-			</ul>
-			<h3 class="author">Inorien updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Piano UI doesn&#39;t flicker any more and can even be resized too</li>
-				<li class="bugfix">After 8 years, robotic limbs once again spark when dropping something while malfunctioning</li>
-				<li class="bugfix">CHEATERS NEVER PROSPER Tetris won&#39;t remind you on every single line clear</li>
-			</ul>
-			<h3 class="author">west3436 updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Removed a light tube floating in space on Box.</li>
-				<li class="bugfix">Removed the Gas Extraction Console on the Box bridge.</li>
-			</ul>
-			<h2 class="date">2025.12.30</h2>
-			<h3 class="author">Inorien updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">UI colour can once again be set in Character Prefs (no immediate update mid-round)</li>
-			</ul>
-			<h3 class="author">SECBATON-GRIFFON updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Shuttle turfs now count as blocked again for supply crate buying.</li>
-			</ul>
-			<h2 class="date">2025.12.29</h2>
-			<h3 class="author">CrazyAmphibian updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="rscadd">multitools have been given a firmware update that allows them to modify the settings of certian atmospheric devices, such as vent pumps and scrubbers</li>
-			</ul>
-			<h3 class="author">Inorien updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Dead, unconscious and otherwise movement-impaired people can no longer resist out of inflatable shelters</li>
-				<li class="rscadd">Borgs may use the markers {AINAME} and {###} in their names for substitution to their controlling AI name (or &#34;AI&#34; if one doesnt exist) and 3-digit ident code respectively.</li>
-				<li class="bugfix">People who got borged by machines like autoborger and malf recharge station will no longer be called literal {AINAME} Minion {###}</li>
-				<li class="bugfix">Assemblies can now be detached from door wires and vending machines and stuff using an empty hand</li>
-				<li class="bugfix">Areas now update properly when radstorms and such begin and end</li>
-			</ul>
-			<h3 class="author">SECBATON-GRIFFON updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="tweak">Handheld TVs can now view their camera bugs in their own window, with much easier switching between them.</li>
-				<li class="tweak">The PDA multi-messager now has a proper UI with an option to turn poll sending on or off on the page.</li>
-				<li class="bugfix">Snow on cargo shuttles no longer blocks space for crates to be ordered.</li>
-				<li class="tweak">Table doors can now be NPC tampered, wirejacked and AI hacked when electronics are installed.</li>
-				<li class="tweak">People can now be tabled on table doors when closed.</li>
-				<li class="tweak">Table doors are now a little more animated when opening and closing.</li>
-				<li class="bugfix">Table doors can now be emagged without access.</li>
-				<li class="bugfix">Installing working electronics to a table door now removes the emagged state of it.</li>
-			</ul>
-			<h3 class="author">boy2mantwicethefam updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="tweak">Cryoxadone and Clonexadone now provide double the amount of healing if the occupant has a body temperature below 95K.</li>
-				<li class="bugfix">Fixed a 2 year old bug I accidentally caused where fireballs dealt far less damage than they should. They are now powerful again.</li>
-			</ul>
-			<h3 class="author">hacker-on-steroids updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="tweak">mech RED module now uses the new RCD interface</li>
-			</ul>
-			<h2 class="date">2025.12.26</h2>
-			<h3 class="author">Inorien updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Custom religions work again</li>
-				<li class="bugfix">Magnetically Suspended Gas Storage machine mouse drag pressure setting works again</li>
-			</ul>
-			<h2 class="date">2025.12.25</h2>
-			<h3 class="author">Inorien updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Timers running on their own (no assembly) can count down once again, after a week of holiday</li>
-				<li class="bugfix">Cryo tubes now update their appearance correctly when equipment power drops</li>
-			</ul>
-			<h3 class="author">SECBATON-GRIFFON updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="tweak">The wallrot random event no longer targets shuttles or shuttle walls.</li>
-			</ul>
-			<h3 class="author">braplord updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Deff: paramedic station is now powered</li>
-				<li class="bugfix">eva tank storage no longer has plasma</li>
-				<li class="bugfix">removed an out of place pipe</li>
-			</ul>
-			<h3 class="author">hacker-on-steroids updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="rscadd">robotics console should now display cyborg location</li>
-			</ul>
-			<h3 class="author">jwhitak updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Admins will not get as spammed when research servers lose tech levels due to heat damage.</li>
-			</ul>
-			<h3 class="author">west3436 updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Fixed turfs changed on shuttles after roundstart aren&#39;t changed into /turf/space on movement.</li>
-				<li class="bugfix">Fixed incorrect exploration lockdown timing.</li>
-				<li class="bugfix">Fixed the incorrectly-typed docking port on Deff preventing the Exploration Shuttle from working.</li>
-			</ul>
-			<h2 class="date">2025.12.24</h2>
-			<h3 class="author">Inorien updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Archive-ready Diskset no longer contains an un-archivable NT disk if it was researched</li>
-			</ul>
-			<h3 class="author">west3436 updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="rscadd">Added Surface Gas Extractors which can be used to mine gasses on planets and send them to a linked Gas Receiver.</li>
 			</ul>
 		</div>
 		<!--
