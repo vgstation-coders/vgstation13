@@ -19,7 +19,11 @@
 		for(var/client/C in clients)
 			//only count clients if they've a mob and they're not in centcomm (because clients are placed at centcomm for the loading screen)
 			if(C.mob && (C.mob.z != map.zCentcomm))
-				clientcount++
+				if(istype(C.mob,/mob/dead)) //check if they're a player who got owned or just a neverplayer obsgang
+					if(C.mob.mind.current && !istype(C.mob.mind.current,/mob/dead)) //check previous body
+						clientcount++
+				else
+					clientcount++
 		if(clientcount>config.lowpop_access_relaxation_end_threshold)
 			endWhen=activeFor+30 //give a minute for crew to leave the areas.
 			command_alert(/datum/command_alert/relax_access_end)
