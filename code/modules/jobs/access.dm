@@ -242,7 +242,7 @@
 		return 1
 	
 	// Are we in deadpoop? check the door they want in a bit more.
-	if(/datum/event/relaxed_access_lowpop in events)
+	if(locate(/datum/event/relaxed_access_lowpop) in events)
 		var/list/freebies=list(access_cargo,access_mailsorting,access_kitchen,access_hydroponics,access_medical,access_surgery,access_engine_minor,access_external_airlocks)
 		/* reasons for each access:
 		cargo and mailsorting, so that the crew can order new supplies if they need them
