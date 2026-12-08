@@ -4,6 +4,8 @@
 #define OVERMAP_LOCAL_DISTANCE 0.5
 /// How long before arrival a ship gets its on_overmap_arriving() warning
 #define OVERMAP_ARRIVAL_WARNING (10 SECONDS)
+/// Most waypoints one course can have
+#define OVERMAP_MAX_WAYPOINTS 8
 
 // Overmap object kinds; the star map uses them to layer markers and place labels
 #define OVERMAP_KIND_SITE "site"

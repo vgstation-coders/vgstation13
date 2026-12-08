@@ -11,6 +11,10 @@ Scope of v1
 - Movement is "plot a course": pick a PoI (or, for ships that can stop in deep space, any point) on the star map,
   the ship waits out its pre-flight delay, enters its hyperspace transit vLevel and stays there until the overmap
   says it has arrived. There is no free flight or thrust.
+- A course can bend through up to OVERMAP_MAX_WAYPOINTS waypoints (shift-click on the star map). The ETA and the
+  trip's length follow the whole path.
+- Ships that can stop in deep space can orbit a planet: they park in deep space on the planet's spot. Landing from
+  orbit is a local hop.
 - The helm of a ship with can_reroute (the Odyssey) can change course or drop out to deep space mid-flight.
 - Everything on the chart is always visible (no fog of war). The Deep Space Scanner only adds new PoIs.
   Exceptions: planets an admin hid from the scanner, and `secret` PoIs (an antag's home base) that only ships with
@@ -53,9 +57,11 @@ Travel flow
    warm-up, announcements). Travelling ships with can_reroute call ship.reroute() instead.
 2. /datum/shuttle/proc/pre_flight() asks overmap_ship.wants_transit(destination). If the trip is not local it
    calls enter_overmap_transit(): the ship moves into its transit vLevel and ship.begin_transit() starts the
-   clock. No spawn() timer and no transit_timeout: SSovermap decides when the ship arrives.
-3. Each tick the ship moves toward the target. On arrival it calls shuttle.complete_flight(). If the destination
-   port is taken, it holds position in hyperspace until the port frees up or the helm picks another.
+   clock. No spawn() timer and no transit_timeout: SSovermap decides when the ship arrives. A local trip calls
+   ship.begin_local_hop() instead, which moves the deep space point when the hop parks the ship there.
+3. Each tick the ship moves along its route (the waypoints left, then the target). On arrival it calls
+   shuttle.complete_flight(). If the destination port is taken, it holds position in hyperspace until the port
+   frees up or the helm picks another.
 4. Shuttle hooks on_overmap_departed/eta/arriving/rerouted/holding let a map announce things (the Odyssey uses
    them for captain announcements and the status displays).
 

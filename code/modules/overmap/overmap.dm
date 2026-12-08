@@ -1,6 +1,15 @@
 /proc/overmap_distance(ax, ay, bx, by)
 	return sqrt((ax - bx) ** 2 + (ay - by) ** 2)
 
+/// Length of the path from (fx, fy) through each waypoint (list(x, y)) in order, then to (tx, ty)
+/proc/overmap_path_length(fx, fy, list/waypoints, tx, ty)
+	. = 0
+	for(var/list/W in waypoints)
+		. += overmap_distance(fx, fy, W[1], W[2])
+		fx = W[1]
+		fy = W[2]
+	. += overmap_distance(fx, fy, tx, ty)
+
 /**
  * # Overmap
  *

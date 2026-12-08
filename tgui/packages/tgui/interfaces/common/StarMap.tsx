@@ -1,10 +1,28 @@
-import { type CSSProperties, type MouseEvent, useState } from 'react';
-import { Box, Button, Dropdown, Flex, Section } from 'tgui-core/components';
+import {
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Box,
+  Button,
+  Dropdown,
+  Flex,
+  Section,
+  Stack,
+} from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
 // Star map for overmap-tracked shuttles. Data comes from
 // /obj/machinery/computer/shuttle_control/proc/overmap_payload().
 // Sprites come from the "overmap" spritesheet (code/modules/overmap/assets.dm).
+//
+// Click picks a destination; clicking it again clears it.
+// Shift-click adds a waypoint; clicking a waypoint removes it.
+// Drag pans, the wheel zooms.
 
 type OvermapKind =
   | 'site'
@@ -20,6 +38,8 @@ type OvermapPort = {
   in_use: number;
 };
 
+type Point = { x: number; y: number };
+
 export type OvermapObject = {
   id: string;
   name: string;
@@ -30,10 +50,11 @@ export type OvermapObject = {
   y: number;
   self: number;
   traveling?: number;
-  dest_x?: number;
-  dest_y?: number;
+  /** The rest of a travelling ship's course: waypoints left, then its target */
+  route?: Point[];
   ports?: OvermapPort[];
   plottable?: number;
+  orbitable?: number;
   in_range?: number;
   eta_s?: number;
 };
@@ -43,16 +64,18 @@ export type OvermapData = {
   width: number;
   height: number;
   self_id: string;
+  anchor_id: string | null;
+  orbiting_id: string | null;
   offmap: number;
   objects: OvermapObject[];
   travel: {
     active: number;
     dest_name: string | null;
     dest_id: string | null;
-    dest_x: number | null;
-    dest_y: number | null;
     eta_s: number | null;
     holding: number;
+    /** Our course: the rest of the trip, or the one we take after the countdown */
+    route: Point[];
   };
   can_reroute: number;
   can_stop: number;
@@ -60,23 +83,48 @@ export type OvermapData = {
   mothership_id: string | null;
   selected: string | null;
   point: { x: number; y: number; eta_s: number; in_range: number } | null;
+  waypoints: (Point & { in_range: number })[];
+  max_waypoints: number;
 };
 
 type Act = (action: string, params?: object) => void;
 
 type Rect = { x: number; y: number; w: number; h: number };
 
-// The chart is drawn at 1:1 pixels so the sprites stay crisp
-const MAP_PX = 480;
+type View = { zoom: number; cx: number; cy: number };
+
+/** A waypoint's index, the selected deep space point, or nothing */
+type Hit = number | 'point' | null;
+
 const SPRITE_PX = 32;
+/** Markers grow with the square root of the zoom, up to this scale */
+const MAX_MARKER_SCALE = 3;
+const BG_PX = 480;
+/** The starfield stops growing past this scale, so it stays crisp when zoomed in */
+const BG_MAX_SCALE = 2;
 const LABEL_FONT = '11px Verdana, Geneva, sans-serif';
 const LABEL_H = 13;
+
+const MAX_ZOOM = 10;
+const ZOOM_STEP = 1.25;
+/** Share of the viewport the whole chart fills when zoomed out */
+const FIT_MARGIN = 0.94;
+/** How far (px) the chart edge may be dragged past the viewport edge */
+const PAN_SLACK_PX = 48;
+/** Mouse travel (px) before a press counts as a drag rather than a click */
+const DRAG_PX = 4;
+/** How close (px) a click must land to a waypoint or point to hit it */
+const HIT_PX = 9;
+/** Grid cells are at least this many pixels wide */
+const GRID_MIN_PX = 70;
 
 const COLOR_SELF = '#5fe08a';
 const COLOR_SHIP = '#e0a46a';
 const COLOR_RANGE = '#4f8fe6';
 const COLOR_LABEL = '#c8d2dc';
 const COLOR_HALO = '#080b12';
+const COLOR_PLAN = '#ffffff';
+const COLOR_BAD = '#e05050';
 
 const SELF_OUTLINE = [
   `drop-shadow(1px 0 0 ${COLOR_SELF})`,
@@ -84,6 +132,9 @@ const SELF_OUTLINE = [
   `drop-shadow(0 1px 0 ${COLOR_SELF})`,
   `drop-shadow(0 -1px 0 ${COLOR_SELF})`,
 ].join(' ');
+
+const clamp = (v: number, lo: number, hi: number) =>
+  Math.min(Math.max(v, lo), hi);
 
 export const formatEta = (seconds: number | null | undefined) => {
   if (seconds === null || seconds === undefined) {
@@ -101,15 +152,17 @@ export const formatEta = (seconds: number | null | undefined) => {
 const HEADINGS = ['e', 'ne', 'n', 'nw', 'w', 'sw', 's', 'se'];
 
 const heading = (o: OvermapObject) => {
-  if (!o.traveling || o.dest_x === undefined || o.dest_y === undefined) {
+  const next = o.traveling
+    ? o.route?.find(
+        (p) => Math.abs(p.x - o.x) >= 0.05 || Math.abs(p.y - o.y) >= 0.05,
+      )
+    : undefined;
+  if (!next) {
     return 'n';
   }
-  const dx = o.dest_x - o.x;
-  const dy = o.dest_y - o.y;
-  if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) {
-    return 'n';
-  }
-  const step = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
+  const step = Math.round(
+    Math.atan2(next.y - o.y, next.x - o.x) / (Math.PI / 4),
+  );
   return HEADINGS[((step % 8) + 8) % 8];
 };
 
@@ -118,7 +171,7 @@ const spriteName = (o: OvermapObject) =>
     ? `${o.sprite || 'ship_shuttle'}_${heading(o)}`
     : o.sprite || 'site_generic';
 
-/** Size of the box a marker covers, for label placement and the reticle */
+/** Size of the box a marker covers when zoomed out, for label placement and the reticle */
 const footprint = (o: OvermapObject) => (o.kind === 'ship' ? 20 : 28);
 
 let measurer: CanvasRenderingContext2D | null | undefined;
@@ -145,21 +198,131 @@ const KIND_RANK: Record<string, number> = {
 };
 const kindRank = (o: OvermapObject) => KIND_RANK[o.kind] ?? 4;
 
+const polyline = (points: Point[]) =>
+  points.map((p) => `${p.x},${p.y}`).join(' ');
+
+/** Tracks an element's inner size */
+const useElementSize = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) {
+      return;
+    }
+    const update = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, size] as const;
+};
+
 export const StarMap = (props: {
   overmap: OvermapData;
   status: string;
   act: Act;
+  /** Console buttons for the bar above the chart */
+  toolbar?: ReactNode;
 }) => {
-  const { overmap, status, act } = props;
-  const { width, height, objects, travel, selected, point } = overmap;
+  const { overmap, status, act, toolbar } = props;
+  const { width, height, objects, travel, selected, point, waypoints } =
+    overmap;
   const [portChoice, setPortChoice] = useState<Record<string, string>>({});
+  const [viewRef, size] = useElementSize();
+  const [view, setView] = useState<View>({
+    zoom: 1,
+    cx: width / 2,
+    cy: height / 2,
+  });
+  const [hover, setHover] = useState<Hit>(null);
+  const [dragging, setDragging] = useState(false);
+  const suppressClick = useRef(false);
 
-  // Overmap units to chart pixels; map y grows north, screen y grows down
-  const ppu = MAP_PX / Math.max(width, height);
-  const pxW = Math.round(width * ppu);
-  const pxH = Math.round(height * ppu);
-  const toX = (x: number) => Math.round(x * ppu);
-  const toY = (y: number) => Math.round((height - y) * ppu);
+  // At zoom 1 the whole chart fits the viewport
+  const fit =
+    size.w > 0 && size.h > 0
+      ? Math.min(size.w / width, size.h / height) * FIT_MARGIN
+      : 1;
+
+  /** Keeps the chart on screen: centred when it fits, else edge to edge */
+  const clampView = (v: View): View => {
+    const zoom = clamp(v.zoom, 1, MAX_ZOOM);
+    const p = fit * zoom;
+    const axis = (c: number, viewPx: number, span: number) => {
+      const half = viewPx / 2 / p;
+      if (half * 2 >= span) {
+        return span / 2;
+      }
+      const slack = PAN_SLACK_PX / p;
+      return clamp(c, half - slack, span - half + slack);
+    };
+    return {
+      zoom,
+      cx: axis(v.cx, size.w, width),
+      cy: axis(v.cy, size.h, height),
+    };
+  };
+
+  const cv = clampView(view);
+  const ppu = fit * cv.zoom;
+  const markerScale = clamp(Math.sqrt(cv.zoom), 1, MAX_MARKER_SCALE);
+  /** Size of the box a marker covers at this zoom */
+  const markerSize = (o: OvermapObject) => footprint(o) * markerScale;
+
+  // Overmap units to viewport pixels; map y grows north, screen y grows down
+  const toX = (x: number) => size.w / 2 + (x - cv.cx) * ppu;
+  const toY = (y: number) => size.h / 2 - (y - cv.cy) * ppu;
+  const fromX = (px: number) => cv.cx + (px - size.w / 2) / ppu;
+  const fromY = (py: number) => cv.cy - (py - size.h / 2) / ppu;
+
+  const zoomAt = (factor: number, px: number, py: number) => {
+    setView((prev) => {
+      const cur = clampView(prev);
+      const zoom = clamp(cur.zoom * factor, 1, MAX_ZOOM);
+      if (zoom === cur.zoom) {
+        return prev;
+      }
+      // Keep the spot under the cursor where it is
+      const p0 = fit * cur.zoom;
+      const p1 = fit * zoom;
+      const wx = cur.cx + (px - size.w / 2) / p0;
+      const wy = cur.cy - (py - size.h / 2) / p0;
+      return clampView({
+        zoom,
+        cx: wx - (px - size.w / 2) / p1,
+        cy: wy + (py - size.h / 2) / p1,
+      });
+    });
+  };
+
+  // React's wheel listeners are passive, so preventDefault needs a native one
+  const onWheel = useRef<(e: WheelEvent) => void>(() => undefined);
+  onWheel.current = (e: WheelEvent) => {
+    const el = viewRef.current;
+    if (!el) {
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    zoomAt(
+      e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP,
+      e.clientX - rect.left - el.clientLeft,
+      e.clientY - rect.top - el.clientTop,
+    );
+  };
+  useEffect(() => {
+    const el = viewRef.current;
+    if (!el) {
+      return;
+    }
+    const listener = (e: WheelEvent) => {
+      e.preventDefault();
+      onWheel.current(e);
+    };
+    el.addEventListener('wheel', listener, { passive: false });
+    return () => el.removeEventListener('wheel', listener);
+  }, []);
 
   const self = objects.find((o) => !!o.self);
   const mothership = objects.find((o) => o.id === overmap.mothership_id);
@@ -171,9 +334,9 @@ export const StarMap = (props: {
 
   // Where each marker is drawn. Ships docked at a point of interest sit in a
   // row above and beside it, own ship nearest, so neither hides the other.
-  const pos: Record<string, { x: number; y: number }> = {};
+  const pos: Record<string, Point> = {};
   for (const o of objects) {
-    pos[o.id] = { x: toX(o.x), y: toY(o.y) };
+    pos[o.id] = { x: Math.round(toX(o.x)), y: Math.round(toY(o.y)) };
   }
   const hosts = drawn.filter((o) => o.kind !== 'ship');
   const docked: Record<string, OvermapObject[]> = {};
@@ -190,21 +353,30 @@ export const StarMap = (props: {
   }
   for (const hostId of Object.keys(docked)) {
     const host = pos[hostId];
-    const side = host.x > pxW - 90 ? -1 : 1;
+    const side = host.x > size.w - 90 * markerScale ? -1 : 1;
     docked[hostId]
       .sort((a, b) => b.self - a.self)
       .forEach((o, i) => {
-        pos[o.id] = { x: host.x + side * (26 + i * 22), y: host.y - 10 };
+        pos[o.id] = {
+          x: Math.round(host.x + side * (26 + i * 22) * markerScale),
+          y: Math.round(host.y - 10 * markerScale),
+        };
       });
   }
   const selfPos = self && pos[self.id];
+  const onScreen = (p: Point, margin: number) =>
+    p.x > -margin &&
+    p.y > -margin &&
+    p.x < size.w + margin &&
+    p.y < size.h + margin;
 
   // Names go below their marker if there is room, else above, right or left.
   // Ships in flight don't push names around.
+  const screen: Rect = { x: 0, y: 0, w: size.w, h: size.h };
   const markers: { id: string; r: Rect }[] = drawn
     .filter((o) => !o.traveling)
     .map((o) => {
-      const f = footprint(o);
+      const f = markerSize(o);
       return {
         id: o.id,
         r: { x: pos[o.id].x - f / 2, y: pos[o.id].y - f / 2, w: f, h: f },
@@ -212,29 +384,24 @@ export const StarMap = (props: {
     });
   const placed: Rect[] = [];
   const labels = drawn
-    .filter((o) => o.kind !== 'ship')
+    .filter((o) => o.kind !== 'ship' && onScreen(pos[o.id], 120))
     .sort((a, b) => kindRank(a) - kindRank(b))
     .map((o) => {
       const p = pos[o.id];
-      const half = footprint(o) / 2;
+      const half = markerSize(o) / 2;
       const w = Math.ceil(textWidth(o.name)) + 4;
       const h = LABEL_H;
-      const fit = (r: Rect): Rect => ({
-        x: Math.min(Math.max(r.x, 2), pxW - w - 2),
-        y: Math.min(Math.max(r.y, 2), pxH - h - 2),
-        w,
-        h,
-      });
-      const options = [
+      const options: Rect[] = [
         { x: p.x - w / 2, y: p.y + half + 1, w, h },
         { x: p.x - w / 2, y: p.y - half - h - 1, w, h },
         { x: p.x + half + 2, y: p.y - h / 2, w, h },
         { x: p.x - half - w - 2, y: p.y - h / 2, w, h },
-      ].map(fit);
+      ];
       let best = options[0];
       let bestCost = Infinity;
       for (const r of options) {
-        let cost = 0;
+        // Labels cut off by the viewport edge cost the part that's hidden
+        let cost = (w * h - overlap(r, screen)) * 4;
         for (const m of markers) {
           if (m.id !== o.id) {
             cost += overlap(r, m.r);
@@ -255,217 +422,505 @@ export const StarMap = (props: {
       return { o, r: best };
     });
 
-  const onMapClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (!overmap.can_stop) {
+  const wpPos = waypoints.map((w) => ({ x: toX(w.x), y: toY(w.y) }));
+
+  /** What a click at (px, py) lands on: waypoints first (newest on top), then the selected point */
+  const hitTest = (px: number, py: number): Hit => {
+    for (let i = wpPos.length - 1; i >= 0; i--) {
+      if (Math.hypot(wpPos[i].x - px, wpPos[i].y - py) <= HIT_PX) {
+        return i;
+      }
+    }
+    if (
+      selected === 'point' &&
+      point &&
+      Math.hypot(toX(point.x) - px, toY(point.y) - py) <= HIT_PX
+    ) {
+      return 'point';
+    }
+    return null;
+  };
+
+  const localPos = (e: { clientX: number; clientY: number }) => {
+    const el = viewRef.current;
+    if (!el) {
+      return { px: 0, py: 0 };
+    }
+    const rect = el.getBoundingClientRect();
+    return {
+      px: e.clientX - rect.left - el.clientLeft,
+      py: e.clientY - rect.top - el.clientTop,
+    };
+  };
+
+  const onMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) {
       return;
     }
-    const el = e.currentTarget;
-    const rect = el.getBoundingClientRect();
-    const mx = (e.clientX - rect.left - el.clientLeft) / ppu;
-    const my = height - (e.clientY - rect.top - el.clientTop) / ppu;
-    act('overmap_select_point', { x: mx, y: my });
+    suppressClick.current = false;
+    const start = { sx: e.clientX, sy: e.clientY, cx: cv.cx, cy: cv.cy };
+    let moved = false;
+    const p = ppu;
+    const onMove = (ev: MouseEvent) => {
+      const dx = ev.clientX - start.sx;
+      const dy = ev.clientY - start.sy;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < DRAG_PX) {
+        return;
+      }
+      if (!moved) {
+        moved = true;
+        setDragging(true);
+        setHover(null);
+      }
+      setView((prev) =>
+        clampView({
+          zoom: prev.zoom,
+          cx: start.cx - dx / p,
+          cy: start.cy + dy / p,
+        }),
+      );
+    };
+    const onUp = () => {
+      suppressClick.current = moved;
+      setDragging(false);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
   };
 
-  const select = (e: MouseEvent, id: string) => {
-    e.stopPropagation();
-    act('overmap_select', { id });
+  const onMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (dragging) {
+      return;
+    }
+    const { px, py } = localPos(e);
+    const hit = hitTest(px, py);
+    if (hit !== hover) {
+      setHover(hit);
+    }
   };
 
-  const gridLines: number[] = [];
-  for (let g = 10; g < Math.max(width, height); g += 10) {
-    gridLines.push(g);
+  const onMapClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    if (overmap.offmap) {
+      return;
+    }
+    const { px, py } = localPos(e);
+    const hit = hitTest(px, py);
+    if (hit === 'point') {
+      act('overmap_deselect');
+      return;
+    }
+    if (hit !== null) {
+      act('overmap_remove_waypoint', { index: hit + 1 });
+      return;
+    }
+    const x = clamp(fromX(px), 0, width);
+    const y = clamp(fromY(py), 0, height);
+    if (e.shiftKey) {
+      act('overmap_add_waypoint', { x, y });
+      return;
+    }
+    const marker = (e.target as Element).closest?.('[data-om-id]');
+    const id = marker?.getAttribute('data-om-id');
+    if (id) {
+      act('overmap_select', { id });
+      return;
+    }
+    if (overmap.can_stop) {
+      act('overmap_select_point', { x, y });
+    }
+  };
+
+  const resetView = () => setView({ zoom: 1, cx: width / 2, cy: height / 2 });
+  const centerOnShip = () =>
+    self &&
+    setView((prev) =>
+      clampView({ zoom: Math.max(prev.zoom, 2.5), cx: self.x, cy: self.y }),
+    );
+
+  // Starfield tiles, anchored to the chart's top left corner
+  const bgTile = Math.round(
+    BG_PX * clamp((width * ppu) / BG_PX, 1, BG_MAX_SCALE),
+  );
+  const chartLeft = toX(0);
+  const chartTop = toY(height);
+  const tiles: Point[] = [];
+  if (size.w > 0 && size.h > 0) {
+    const startX = Math.round(
+      chartLeft - Math.ceil(chartLeft / bgTile) * bgTile,
+    );
+    const startY = Math.round(chartTop - Math.ceil(chartTop / bgTile) * bgTile);
+    for (let tx = startX; tx < size.w; tx += bgTile) {
+      for (let ty = startY; ty < size.h; ty += bgTile) {
+        tiles.push({ x: tx, y: ty });
+      }
+    }
   }
 
-  // Where a course from here would go: the selection, or the current trip
-  let preview: { x: number; y: number } | null = null;
+  // Grid lines every 1, 2, 5 or 10 units, whichever is the finest that isn't cramped
+  const gridStep = [1, 2, 5, 10].find((s) => s * ppu >= GRID_MIN_PX) ?? 10;
+  const gridX: number[] = [];
+  const gridY: number[] = [];
+  for (
+    let g = Math.max(gridStep, Math.ceil(fromX(0) / gridStep) * gridStep);
+    g < Math.min(width, fromX(size.w));
+    g += gridStep
+  ) {
+    gridX.push(g);
+  }
+  for (
+    let g = Math.max(gridStep, Math.ceil(fromY(size.h) / gridStep) * gridStep);
+    g < Math.min(height, fromY(0));
+    g += gridStep
+  ) {
+    gridY.push(g);
+  }
+  const gridColor = (g: number) => (g % 10 === 0 ? '#ffffff1c' : '#ffffff0b');
+
+  // The course a plot would fly: our position, the waypoints, then the selection
+  let previewEnd: Point | null = null;
   if (selectedObj && !selectedObj.self) {
-    preview = pos[selectedObj.id];
+    previewEnd = pos[selectedObj.id];
   } else if (selected === 'point' && point) {
-    preview = { x: toX(point.x), y: toY(point.y) };
+    previewEnd = { x: toX(point.x), y: toY(point.y) };
   }
+  const plan: Point[] =
+    selfPos && (waypoints.length || previewEnd)
+      ? [selfPos, ...wpPos, ...(previewEnd ? [previewEnd] : [])]
+      : [];
+
+  const course: Point[] =
+    selfPos && travel.route.length
+      ? [selfPos, ...travel.route.map((p) => ({ x: toX(p.x), y: toY(p.y) }))]
+      : [];
 
   // Corner brackets around the selected marker
   let reticle: Rect | null = null;
-  if (selectedObj && selectedObj.kind !== 'deep_space') {
-    const f = footprint(selectedObj) + 6;
+  if (selectedObj) {
+    const f = markerSize(selectedObj) + 6;
     const p = pos[selectedObj.id];
     reticle = { x: p.x - f / 2, y: p.y - f / 2, w: f, h: f };
   }
 
   const layer: CSSProperties = { position: 'absolute', left: 0, top: 0 };
+  const stop = (e: ReactMouseEvent) => e.stopPropagation();
+
+  let cursor = overmap.can_stop ? 'crosshair' : 'default';
+  if (dragging) {
+    cursor = 'grabbing';
+  } else if (hover !== null) {
+    cursor = 'pointer';
+  }
 
   return (
-    <Box>
-      <Flex justify="center">
-        <Flex.Item>
-          <div
-            onClick={onMapClick}
-            style={{
-              position: 'relative',
-              width: `${pxW}px`,
-              height: `${pxH}px`,
-              overflow: 'hidden',
-              border: '1px solid #2a3340',
-              background: '#080b12',
-              cursor: overmap.can_stop ? 'crosshair' : 'default',
-              boxSizing: 'content-box',
-            }}
-          >
+    <Stack vertical fill>
+      <Stack.Item>
+        <Flex align="center">
+          <Flex.Item grow>
+            <Box bold color="label">
+              {overmap.name}
+            </Box>
+          </Flex.Item>
+          <Flex.Item>{toolbar}</Flex.Item>
+        </Flex>
+      </Stack.Item>
+
+      <Stack.Item grow style={{ position: 'relative', minHeight: '240px' }}>
+        <div
+          ref={viewRef}
+          onMouseDown={onMouseDown}
+          onMouseMove={onMouseMove}
+          onMouseLeave={() => setHover(null)}
+          onClick={onMapClick}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            overflow: 'hidden',
+            border: '1px solid #2a3340',
+            background: COLOR_HALO,
+            cursor,
+            userSelect: 'none',
+          }}
+        >
+          {tiles.map((t) => (
             <span
+              key={`${t.x},${t.y}`}
               className="overmap480x480 chart_bg"
-              style={{ ...layer, imageRendering: 'pixelated' }}
+              style={{
+                ...layer,
+                left: `${t.x}px`,
+                top: `${t.y}px`,
+                transform: `scale(${bgTile / BG_PX})`,
+                transformOrigin: '0 0',
+                imageRendering: 'pixelated',
+              }}
+            />
+          ))}
+
+          <svg width={size.w} height={size.h} style={layer}>
+            {/* Dim everything off the chart */}
+            <path
+              d={`M0,0H${size.w}V${size.h}H0Z M${toX(0)},${toY(height)}V${toY(0)}H${toX(width)}V${toY(height)}Z`}
+              fill="#000000"
+              fillOpacity={0.5}
+              fillRule="evenodd"
+            />
+            <rect
+              x={Math.round(toX(0)) + 0.5}
+              y={Math.round(toY(height)) + 0.5}
+              width={Math.round(width * ppu)}
+              height={Math.round(height * ppu)}
+              fill="none"
+              stroke="#3a4656"
+              shapeRendering="crispEdges"
             />
 
-            <svg width={pxW} height={pxH} style={layer}>
-              {gridLines.map((g) => (
-                <g key={g} stroke="#ffffff10" shapeRendering="crispEdges">
-                  {g < width && (
-                    <line x1={toX(g) + 0.5} y1={0} x2={toX(g) + 0.5} y2={pxH} />
-                  )}
-                  {g < height && (
-                    <line x1={0} y1={toY(g) + 0.5} x2={pxW} y2={toY(g) + 0.5} />
-                  )}
-                </g>
+            <g shapeRendering="crispEdges">
+              {gridX.map((g) => (
+                <line
+                  key={`gx${g}`}
+                  x1={Math.round(toX(g)) + 0.5}
+                  y1={Math.max(0, toY(height))}
+                  x2={Math.round(toX(g)) + 0.5}
+                  y2={Math.min(size.h, toY(0))}
+                  stroke={gridColor(g)}
+                />
+              ))}
+              {gridY.map((g) => (
+                <line
+                  key={`gy${g}`}
+                  x1={Math.max(0, toX(0))}
+                  y1={Math.round(toY(g)) + 0.5}
+                  x2={Math.min(size.w, toX(width))}
+                  y2={Math.round(toY(g)) + 0.5}
+                  stroke={gridColor(g)}
+                />
+              ))}
+            </g>
+
+            {overmap.range > 0 && mothership && (
+              <circle
+                cx={toX(mothership.x)}
+                cy={toY(mothership.y)}
+                r={overmap.range * ppu}
+                fill={`${COLOR_RANGE}14`}
+                stroke={COLOR_RANGE}
+                strokeWidth={1}
+                strokeDasharray="6 4"
+              />
+            )}
+
+            {drawn
+              .filter(
+                (o) => o.kind === 'ship' && !o.self && o.traveling && o.route,
+              )
+              .map((o) => (
+                <polyline
+                  key={`course-${o.id}`}
+                  points={polyline([
+                    pos[o.id],
+                    ...(o.route || []).map((p) => ({
+                      x: toX(p.x),
+                      y: toY(p.y),
+                    })),
+                  ])}
+                  fill="none"
+                  stroke={COLOR_SHIP}
+                  strokeWidth={1}
+                  strokeDasharray="4 4"
+                  opacity={0.7}
+                />
               ))}
 
-              {overmap.range > 0 && mothership && (
-                <circle
-                  cx={toX(mothership.x)}
-                  cy={toY(mothership.y)}
-                  r={overmap.range * ppu}
-                  fill={`${COLOR_RANGE}14`}
-                  stroke={COLOR_RANGE}
-                  strokeWidth={1}
-                  strokeDasharray="6 4"
-                />
-              )}
-
-              {drawn
-                .filter((o) => o.kind === 'ship' && !o.self && o.traveling)
-                .map((o) => (
-                  <line
-                    key={`course-${o.id}`}
-                    x1={pos[o.id].x}
-                    y1={pos[o.id].y}
-                    x2={toX(o.dest_x ?? o.x)}
-                    y2={toY(o.dest_y ?? o.y)}
-                    stroke={COLOR_SHIP}
-                    strokeWidth={1}
-                    strokeDasharray="4 4"
-                    opacity={0.7}
-                  />
-                ))}
-
-              {selfPos && !!travel.active && travel.dest_x !== null && (
-                <line
-                  x1={selfPos.x}
-                  y1={selfPos.y}
-                  x2={toX(travel.dest_x)}
-                  y2={toY(travel.dest_y ?? 0)}
+            {course.length > 1 && (
+              <>
+                <polyline
+                  points={polyline(course)}
+                  fill="none"
                   stroke={COLOR_SELF}
                   strokeWidth={2}
                   strokeDasharray="8 5"
                 />
-              )}
+                {course.slice(1, -1).map((p, i) => (
+                  <circle
+                    key={`course-wp-${i}`}
+                    cx={p.x}
+                    cy={p.y}
+                    r={3}
+                    fill={COLOR_SELF}
+                  />
+                ))}
+              </>
+            )}
 
-              {selfPos && preview && (
-                <line
-                  x1={selfPos.x}
-                  y1={selfPos.y}
-                  x2={preview.x}
-                  y2={preview.y}
-                  stroke="#ffffff"
-                  strokeWidth={1}
-                  strokeDasharray="2 4"
-                  opacity={0.8}
-                />
-              )}
+            {plan.length > 1 && (
+              <polyline
+                points={polyline(plan)}
+                fill="none"
+                stroke={COLOR_PLAN}
+                strokeWidth={1}
+                strokeDasharray="2 4"
+                opacity={0.8}
+              />
+            )}
 
-              {labels.map(({ o, r }) => (
-                <text
-                  key={`label-${o.id}`}
-                  x={r.x + 2}
-                  y={r.y + r.h - 3}
-                  style={{ font: LABEL_FONT, cursor: 'pointer' }}
-                  fill={COLOR_LABEL}
-                  stroke={COLOR_HALO}
-                  strokeWidth={3}
-                  strokeLinejoin="round"
-                  paintOrder="stroke"
-                  onClick={(e) => select(e, o.id)}
-                >
-                  {o.name}
-                </text>
-              ))}
-            </svg>
+            {labels.map(({ o, r }) => (
+              <text
+                key={`label-${o.id}`}
+                data-om-id={o.id}
+                x={r.x + 2}
+                y={r.y + r.h - 3}
+                style={{ font: LABEL_FONT, cursor: 'pointer' }}
+                fill={COLOR_LABEL}
+                stroke={COLOR_HALO}
+                strokeWidth={3}
+                strokeLinejoin="round"
+                paintOrder="stroke"
+              >
+                {o.name}
+              </text>
+            ))}
+          </svg>
 
-            {[...drawn]
-              .sort(
-                (a, b) =>
-                  Number(a.kind === 'ship') - Number(b.kind === 'ship') ||
-                  a.self - b.self,
-              )
-              .map((o) => (
-                <span
-                  key={o.id}
-                  title={o.name}
-                  className={classes([
-                    `overmap${SPRITE_PX}x${SPRITE_PX}`,
-                    spriteName(o),
-                  ])}
-                  onClick={(e) => select(e, o.id)}
-                  style={{
-                    position: 'absolute',
-                    left: `${pos[o.id].x - SPRITE_PX / 2}px`,
-                    top: `${pos[o.id].y - SPRITE_PX / 2}px`,
-                    cursor: 'pointer',
-                    imageRendering: 'pixelated',
-                    filter: o.self ? SELF_OUTLINE : undefined,
-                  }}
-                />
-              ))}
+          {[...drawn]
+            .filter((o) => onScreen(pos[o.id], SPRITE_PX * markerScale))
+            .sort(
+              (a, b) =>
+                Number(a.kind === 'ship') - Number(b.kind === 'ship') ||
+                a.self - b.self,
+            )
+            .map((o) => (
+              <span
+                key={o.id}
+                data-om-id={o.id}
+                title={o.name}
+                className={classes([
+                  `overmap${SPRITE_PX}x${SPRITE_PX}`,
+                  spriteName(o),
+                ])}
+                style={{
+                  position: 'absolute',
+                  left: `${pos[o.id].x - SPRITE_PX / 2}px`,
+                  top: `${pos[o.id].y - SPRITE_PX / 2}px`,
+                  transform:
+                    markerScale > 1 ? `scale(${markerScale})` : undefined,
+                  cursor: 'pointer',
+                  imageRendering: 'pixelated',
+                  filter: o.self ? SELF_OUTLINE : undefined,
+                }}
+              />
+            ))}
 
-            <svg
-              width={pxW}
-              height={pxH}
-              style={{ ...layer, pointerEvents: 'none' }}
-              shapeRendering="crispEdges"
-            >
-              {reticle && (
-                <path
-                  d={[
-                    `M${reticle.x + 0.5},${reticle.y + 6.5}v-6h6`,
-                    `M${reticle.x + reticle.w - 6.5},${reticle.y + 0.5}h6v6`,
-                    `M${reticle.x + reticle.w - 0.5},${reticle.y + reticle.h - 6.5}v6h-6`,
-                    `M${reticle.x + 6.5},${reticle.y + reticle.h - 0.5}h-6v-6`,
-                  ].join('')}
-                  fill="none"
-                  stroke="#ffffff"
-                  strokeWidth={1}
-                />
-              )}
-              {selected === 'point' && point && (
-                <path
-                  d={`M${toX(point.x) - 4.5},${toY(point.y) - 4.5}l9,9M${toX(point.x) - 4.5},${toY(point.y) + 4.5}l9,-9`}
-                  stroke="#ffffff"
-                  strokeWidth={2}
-                  shapeRendering="auto"
-                />
-              )}
-            </svg>
+          <svg
+            width={size.w}
+            height={size.h}
+            style={{ ...layer, pointerEvents: 'none' }}
+          >
+            {reticle && (
+              <path
+                d={[
+                  `M${reticle.x + 0.5},${reticle.y + 6.5}v-6h6`,
+                  `M${reticle.x + reticle.w - 6.5},${reticle.y + 0.5}h6v6`,
+                  `M${reticle.x + reticle.w - 0.5},${reticle.y + reticle.h - 6.5}v6h-6`,
+                  `M${reticle.x + 6.5},${reticle.y + reticle.h - 0.5}h-6v-6`,
+                ].join('')}
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth={1}
+                shapeRendering="crispEdges"
+              />
+            )}
+            {selected === 'point' && point && (
+              <path
+                d={`M${toX(point.x) - 4.5},${toY(point.y) - 4.5}l9,9M${toX(point.x) - 4.5},${toY(point.y) + 4.5}l9,-9`}
+                stroke={hover === 'point' ? COLOR_BAD : '#ffffff'}
+                strokeWidth={2}
+              />
+            )}
+            {waypoints.map((w, i) => {
+              const p = wpPos[i];
+              const hot = hover === i;
+              const color = hot || !w.in_range ? COLOR_BAD : COLOR_PLAN;
+              return (
+                <g key={`wp-${i}`}>
+                  <circle
+                    cx={p.x}
+                    cy={p.y}
+                    r={7}
+                    fill={COLOR_HALO}
+                    fillOpacity={0.85}
+                    stroke={color}
+                    strokeWidth={1.5}
+                  />
+                  <text
+                    x={p.x}
+                    y={p.y + 3.5}
+                    textAnchor="middle"
+                    style={{ font: 'bold 9px Verdana, Geneva, sans-serif' }}
+                    fill={color}
+                  >
+                    {hot ? '×' : i + 1}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          <div
+            onMouseDown={stop}
+            onClick={stop}
+            style={{ position: 'absolute', top: '6px', right: '6px' }}
+          >
+            <Button
+              icon="plus"
+              tooltip="Zoom in"
+              onClick={() => zoomAt(ZOOM_STEP, size.w / 2, size.h / 2)}
+            />
+            <Button
+              icon="minus"
+              tooltip="Zoom out"
+              onClick={() => zoomAt(1 / ZOOM_STEP, size.w / 2, size.h / 2)}
+            />
+            <Button
+              icon="crosshairs"
+              tooltip="Find ship"
+              onClick={centerOnShip}
+            />
+            <Button icon="expand" tooltip="Whole chart" onClick={resetView} />
           </div>
-        </Flex.Item>
-      </Flex>
 
-      <CoursePanel
-        overmap={overmap}
-        status={status}
-        selectedObj={selectedObj}
-        portChoice={portChoice}
-        setPortChoice={setPortChoice}
-        act={act}
-      />
-    </Box>
+          <Box
+            color="label"
+            fontSize="0.85em"
+            style={{
+              position: 'absolute',
+              left: '6px',
+              bottom: '4px',
+              pointerEvents: 'none',
+              opacity: 0.7,
+            }}
+          >
+            Shift-click: waypoint · Drag: pan · Wheel: zoom
+          </Box>
+        </div>
+      </Stack.Item>
+
+      <Stack.Item>
+        <CoursePanel
+          overmap={overmap}
+          status={status}
+          selectedObj={selectedObj}
+          portChoice={portChoice}
+          setPortChoice={setPortChoice}
+          act={act}
+        />
+      </Stack.Item>
+    </Stack>
   );
 };
 
@@ -484,6 +939,13 @@ const kindLabel = (o: OvermapObject) => {
   }
 };
 
+type CourseAction = {
+  label: string;
+  icon?: string;
+  disabled?: boolean;
+  onClick: () => void;
+};
+
 const CoursePanel = (props: {
   overmap: OvermapData;
   status: string;
@@ -494,143 +956,221 @@ const CoursePanel = (props: {
 }) => {
   const { overmap, status, selectedObj, portChoice, setPortChoice, act } =
     props;
-  const { travel, point, selected } = overmap;
+  const { travel, point, selected, waypoints, objects } = overmap;
   const traveling = !!travel.active;
-  const ready = status === 'ready';
+  // A ship underway can only change course if it can reroute
+  const canAct = traveling ? !!overmap.can_reroute : status === 'ready';
+  const canDropOut = traveling && !!overmap.can_stop && !!overmap.can_reroute;
+  const waypointsOk = waypoints.every((w) => !!w.in_range);
+  const planned = waypoints.length > 0;
 
   if (overmap.offmap) {
     return (
-      <Section mt={1}>
+      <Section>
         <Box color="label">Outside the sector.</Box>
       </Section>
     );
   }
 
-  let title = 'No target';
+  const byId = (id: string | null) =>
+    id ? objects.find((o) => o.id === id) : undefined;
+  const orbited = byId(overmap.orbiting_id);
+  const anchor = byId(overmap.anchor_id);
+
+  let title = traveling ? `En route to ${travel.dest_name}` : 'No destination';
+  let detail = 'Click a destination';
   let eta: number | null = null;
   let inRange = true;
-  let canTarget = false;
-  let ports: OvermapPort[] = [];
-  let detail = '';
+  // Whose ports the dropdown lists
+  let portsOf: OvermapObject | undefined;
+  const actions: CourseAction[] = [];
 
-  // The progress bar above already shows the current trip
-  const pickedDest =
-    traveling && !!selectedObj && selectedObj.id === travel.dest_id;
-  const canDropOut = traveling && !!overmap.can_stop && !!overmap.can_reroute;
+  const plotParams = (target: OvermapObject, mode?: string) => ({
+    id: target.id,
+    mode,
+    port:
+      portChoice[target.id] ||
+      (target.ports?.length ? target.ports[0].ref : undefined),
+  });
+  const verb = (idle: string) => (traveling ? 'Reroute' : idle);
 
-  if (pickedDest || (traveling && !selectedObj && selected !== 'point')) {
-    return (
-      <Section mt={1}>
-        {canDropOut ? (
-          <Button
-            fluid
-            icon="hand"
-            color="average"
-            textAlign="center"
-            onClick={() => act('overmap_abort')}
-          >
-            Drop out
-          </Button>
-        ) : (
-          <Box color="label">Underway</Box>
-        )}
-      </Section>
-    );
-  }
-
-  if (selectedObj && !selectedObj.self) {
+  if (selectedObj?.self) {
     title = selectedObj.name;
+    if (traveling) {
+      detail = `En route to ${travel.dest_name}`;
+    } else if (orbited) {
+      detail = `In orbit of ${orbited.name}`;
+    } else if (anchor) {
+      detail =
+        anchor.kind === 'planet'
+          ? `Landed on ${anchor.name}`
+          : `Docked at ${anchor.name}`;
+    } else {
+      detail = 'Deep space';
+    }
+    // From orbit, the ship can land on the planet below
+    if (orbited && !traveling) {
+      eta = orbited.eta_s ?? null;
+      portsOf = orbited;
+      actions.push({
+        label: `Land on ${orbited.name}`,
+        icon: 'arrow-down',
+        disabled: !canAct || !orbited.plottable || !waypointsOk,
+        onClick: () => act('overmap_plot', plotParams(orbited, 'land')),
+      });
+    }
+  } else if (selectedObj) {
+    title = selectedObj.name;
+    detail = kindLabel(selectedObj);
     eta = selectedObj.eta_s ?? null;
     inRange = !!selectedObj.in_range;
-    canTarget = !!selectedObj.plottable;
-    ports = selectedObj.ports || [];
-    detail = kindLabel(selectedObj);
+    portsOf = selectedObj;
+    const blocked = !canAct || !inRange || !waypointsOk;
+    if (selectedObj.kind === 'planet') {
+      const inOrbit = orbited?.id === selectedObj.id;
+      const landed = !traveling && anchor?.id === selectedObj.id;
+      if (inOrbit) {
+        detail += ', in orbit';
+      } else if (landed) {
+        detail += ', landed';
+      }
+      if (selectedObj.orbitable) {
+        actions.push({
+          label: inOrbit && !planned ? 'In orbit' : 'Orbit',
+          icon: 'circle-notch',
+          disabled: blocked || (inOrbit && !planned),
+          onClick: () => act('overmap_plot', plotParams(selectedObj, 'orbit')),
+        });
+      }
+      actions.push({
+        label: landed && !planned ? 'Landed' : 'Land',
+        icon: 'arrow-down',
+        disabled: blocked || !selectedObj.plottable || (landed && !planned),
+        onClick: () => act('overmap_plot', plotParams(selectedObj, 'land')),
+      });
+    } else if (traveling && selectedObj.id === travel.dest_id && !planned) {
+      detail += ', current destination';
+    } else {
+      actions.push({
+        label: verb('Plot course'),
+        icon: 'location-arrow',
+        disabled: blocked || !selectedObj.plottable,
+        onClick: () => act('overmap_plot', plotParams(selectedObj)),
+      });
+    }
   } else if (selected === 'point' && point) {
     title = 'Deep space';
+    detail = `${point.x.toFixed(1)}, ${point.y.toFixed(1)}`;
     eta = point.eta_s;
     inRange = !!point.in_range;
-    canTarget = !!overmap.can_stop;
-    detail = `${point.x.toFixed(1)}, ${point.y.toFixed(1)}`;
-  } else if (selectedObj && selectedObj.self) {
-    title = selectedObj.name;
-    detail = 'this ship';
+    actions.push({
+      label: verb('Plot course'),
+      icon: 'location-arrow',
+      disabled: !canAct || !inRange || !waypointsOk || !overmap.can_stop,
+      onClick: () => act('overmap_plot'),
+    });
+  } else if (planned) {
+    detail = 'Pick where the course ends';
   }
 
-  const chosenPort =
-    (selectedObj && portChoice[selectedObj.id]) ||
-    (ports.length ? ports[0].ref : undefined);
+  if (traveling && !overmap.can_reroute) {
+    for (const a of actions) {
+      a.label = 'Underway';
+      a.disabled = true;
+    }
+  }
+
+  const ports = portsOf?.ports || [];
   const portOptions = ports.map((p) => ({
     displayText: p.in_use ? `${p.name} (in use)` : p.name,
     value: p.ref,
   }));
+  const chosenPort =
+    (portsOf && portChoice[portsOf.id]) ||
+    (ports.length ? ports[0].ref : undefined);
   const chosenPortEntry = portOptions.find((p) => p.value === chosenPort);
 
-  const plotDisabled = !canTarget || !inRange || (!traveling && !ready);
-  const plotLabel = traveling ? 'Reroute' : 'Plot course';
-
   return (
-    <Section mt={1}>
-      {canDropOut && (
-        <Button
-          fluid
-          mb={1}
-          icon="hand"
-          color="average"
-          textAlign="center"
-          onClick={() => act('overmap_abort')}
-        >
-          Drop out
-        </Button>
-      )}
-
+    <Section>
       <Flex align="center">
-        <Flex.Item grow>
+        <Flex.Item grow basis={0}>
           <Box bold>{title}</Box>
           <Box color="label" fontSize="0.9em">
             {detail}
           </Box>
         </Flex.Item>
+        {!inRange && (
+          <Flex.Item mx={1}>
+            <Box color="bad">Out of range ({overmap.range} u)</Box>
+          </Flex.Item>
+        )}
         {eta !== null && (
-          <Flex.Item>
+          <Flex.Item mx={1}>
             <Box bold fontSize="1.2em">
               {formatEta(eta)}
             </Box>
           </Flex.Item>
         )}
+        {canDropOut && (
+          <Flex.Item>
+            <Button
+              icon="hand"
+              color="average"
+              onClick={() => act('overmap_abort')}
+            >
+              Drop out
+            </Button>
+          </Flex.Item>
+        )}
       </Flex>
 
-      {!inRange && (
-        <Box color="bad" mt={0.5}>
-          Out of range ({overmap.range} u)
-        </Box>
+      {(actions.length > 0 || ports.length > 1) && (
+        <Flex mt={0.5} align="center">
+          {ports.length > 1 && (
+            <Flex.Item grow basis={0} mr={0.5}>
+              <Dropdown
+                width="100%"
+                options={portOptions}
+                selected={chosenPortEntry || null}
+                displayText={chosenPortEntry?.displayText}
+                onSelected={(value) =>
+                  portsOf &&
+                  setPortChoice({ ...portChoice, [portsOf.id]: value })
+                }
+              />
+            </Flex.Item>
+          )}
+          {actions.map((a) => (
+            <Flex.Item key={a.label} grow basis={0} ml={0.5}>
+              <Button
+                fluid
+                icon={a.icon}
+                textAlign="center"
+                color={a.disabled ? undefined : 'good'}
+                disabled={a.disabled}
+                onClick={a.onClick}
+              >
+                {a.label}
+              </Button>
+            </Flex.Item>
+          ))}
+        </Flex>
       )}
 
-      {ports.length > 1 && (
-        <Box mt={0.5}>
-          <Dropdown
-            width="100%"
-            options={portOptions}
-            selected={chosenPortEntry || null}
-            displayText={chosenPortEntry?.displayText}
-            onSelected={(value) =>
-              selectedObj &&
-              setPortChoice({ ...portChoice, [selectedObj.id]: value })
-            }
-          />
-        </Box>
-      )}
-
-      {(selectedObj ? !selectedObj.self : selected === 'point') && (
-        <Button
-          fluid
-          mt={1}
-          textAlign="center"
-          color={plotDisabled ? undefined : 'good'}
-          disabled={plotDisabled || (traveling && !overmap.can_reroute)}
-          onClick={() => act('overmap_plot', { port: chosenPort })}
-        >
-          {traveling && !overmap.can_reroute ? 'Underway' : plotLabel}
-        </Button>
+      {planned && (
+        <Flex mt={0.5} align="center">
+          <Flex.Item grow>
+            <Box color={waypointsOk ? 'label' : 'bad'}>
+              {waypoints.length}/{overmap.max_waypoints} waypoints
+              {!waypointsOk && `, one is out of range (${overmap.range} u)`}
+            </Box>
+          </Flex.Item>
+          <Flex.Item>
+            <Button icon="times" onClick={() => act('overmap_clear_waypoints')}>
+              Clear
+            </Button>
+          </Flex.Item>
+        </Flex>
       )}
     </Section>
   );

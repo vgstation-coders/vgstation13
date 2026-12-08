@@ -488,8 +488,11 @@
 	if(vz.planet)
 		vz.spawn_lz_warnings(src)
 	// Trips across the overmap wait in hyperspace until SSovermap lands them; see code/modules/overmap
-	if(overmap_ship?.wants_transit(destination_port) && enter_overmap_transit())
-		return
+	if(overmap_ship?.wants_transit(destination_port))
+		if(enter_overmap_transit())
+			return
+	else
+		overmap_ship?.begin_local_hop(destination_port)
 	if(transit_port && get_transit_delay() && destination_port != transit_port)
 		if(transit_check())
 			close_all_doors()

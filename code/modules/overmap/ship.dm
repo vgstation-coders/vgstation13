@@ -32,6 +32,10 @@
 	var/target_y = 0
 	/// list(x, y) for the next trip to parking_port, set when a course to empty space is plotted
 	var/list/planned_point
+	/// Waypoints (each list(x, y)) for the next trip, set when a course is plotted and used once the ship enters hyperspace
+	var/list/planned_waypoints
+	/// Waypoints still ahead on the current trip, in order. The ship flies through each before heading for the target.
+	var/list/route = list()
 	var/depart_time = 0
 	var/last_tick = 0
 	var/arrival_warned = FALSE
@@ -141,14 +145,49 @@
 	var/list/pos = destination_position(D)
 	if(!pos)
 		return FALSE
-	return overmap_distance(get_x(), get_y(), pos[1], pos[2]) > OVERMAP_LOCAL_DISTANCE
+	return overmap_path_length(get_x(), get_y(), planned_waypoints, pos[1], pos[2]) > OVERMAP_LOCAL_DISTANCE
 
-/// Deciseconds to fly from where we are to (px, py)
-/datum/overmap_object/ship/proc/travel_time_to(px, py)
-	var/dist = overmap_distance(get_x(), get_y(), px, py)
+/// Deciseconds to fly from where we are to (px, py), through waypoints if given
+/datum/overmap_object/ship/proc/travel_time_to(px, py, list/waypoints = null)
+	var/dist = overmap_path_length(get_x(), get_y(), waypoints, px, py)
 	if(dist <= OVERMAP_LOCAL_DISTANCE)
 		return 0
 	return max(dist / speed * 10, overmap.min_travel_time)
+
+/// Deciseconds a course to (px, py) through waypoints would take if plotted now. Matches get_eta() once underway.
+/datum/overmap_object/ship/proc/course_time(px, py, list/waypoints = null)
+	if(state == OVERMAP_SHIP_TRAVELING) // A reroute keeps the trip's clock running
+		var/dist = overmap_path_length(x, y, waypoints, px, py)
+		return max(dist / speed * 10, depart_time + overmap.min_travel_time - world.time, 0)
+	. = travel_time_to(px, py, waypoints)
+	if(!. && shuttle?.transit_port) // A local hop, like landing from orbit, goes through the shuttle's own transit
+		. = shuttle.get_transit_delay()
+
+/// Whether every waypoint is within a small craft's range of its mothership
+/datum/overmap_object/ship/proc/waypoints_in_range(list/waypoints)
+	for(var/list/W in waypoints)
+		if(!in_range(W[1], W[2]))
+			return FALSE
+	return TRUE
+
+/// The visible planet at (px, py), if any. A ship stopped there is in its orbit.
+/datum/overmap_object/ship/proc/planet_at(px, py)
+	for(var/datum/overmap_object/poi/planet/P in overmap?.objects)
+		if(P.is_visible_to(src) && overmap_distance(px, py, P.get_x(), P.get_y()) <= OVERMAP_LOCAL_DISTANCE)
+			return P
+
+/// The planet this ship is orbiting: stopped in deep space on the planet's spot
+/datum/overmap_object/ship/proc/orbiting()
+	if(state != OVERMAP_SHIP_IDLE || !deep_space || anchor != deep_space)
+		return null
+	return planet_at(deep_space.x, deep_space.y)
+
+/// The rest of the current course as a list of list(x, y): the waypoints left, then the target
+/datum/overmap_object/ship/proc/course_points()
+	. = list()
+	for(var/list/W in route)
+		. += list(W.Copy())
+	. += list(list(target_get_x(), target_get_y()))
 
 /// Whether (px, py) is within a small craft's range of its mothership
 /datum/overmap_object/ship/proc/in_range(px, py)
@@ -184,12 +223,23 @@
 	anchor = null
 	state = OVERMAP_SHIP_TRAVELING
 	set_target(D, pos)
+	route = planned_waypoints ? planned_waypoints.Copy() : list()
+	planned_waypoints = null
 	planned_point = null
 	depart_time = world.time
 	last_tick = world.time
 	arrival_warned = FALSE
 	holding = FALSE
 	shuttle.on_overmap_departed(target_name())
+
+/// Called when the shuttle starts a hop that doesn't cross the overmap, like lifting off a planet into its orbit
+/datum/overmap_object/ship/proc/begin_local_hop(obj/docking_port/destination/D)
+	if(D && D == parking_port && deep_space && state != OVERMAP_SHIP_OFFMAP)
+		var/list/pos = destination_position(D)
+		deep_space.x = pos[1]
+		deep_space.y = pos[2]
+	planned_point = null
+	planned_waypoints = null
 
 /datum/overmap_object/ship/proc/set_target(obj/docking_port/destination/D, list/pos)
 	if(D == parking_port)
@@ -216,13 +266,16 @@
 		return target.name
 	if(shuttle?.destination_port && shuttle.destination_port != parking_port)
 		return capitalize(shuttle.destination_port.areaname)
+	var/datum/overmap_object/planet = planet_at(target_x, target_y)
+	if(planet)
+		return "orbit of [planet.name]"
 	return "deep space"
 
-/// Deciseconds until arrival
+/// Deciseconds until arrival, following the waypoints left
 /datum/overmap_object/ship/proc/get_eta()
 	if(state != OVERMAP_SHIP_TRAVELING)
 		return 0
-	var/dist = overmap_distance(x, y, target_get_x(), target_get_y())
+	var/dist = overmap_path_length(x, y, route, target_get_x(), target_get_y())
 	return max(dist / speed * 10, depart_time + overmap.min_travel_time - world.time, 0)
 
 /datum/overmap_object/ship/proc/travel_tick()
@@ -237,16 +290,23 @@
 		if(chased.state == OVERMAP_SHIP_OFFMAP)
 			fail_travel("[chased.name] has left the sector.")
 			return
-	var/tx = target_get_x()
-	var/ty = target_get_y()
-	var/dist = overmap_distance(x, y, tx, ty)
+	// Fly through the waypoints in order, carrying any distance left over into the next leg
 	var/step = speed * dt
-	if(dist > step)
-		x += (tx - x) * step / dist
-		y += (ty - y) * step / dist
-	else
+	while(step > 0)
+		var/list/W = route.len ? route[1] : null
+		var/tx = W ? W[1] : target_get_x()
+		var/ty = W ? W[2] : target_get_y()
+		var/dist = overmap_distance(x, y, tx, ty)
+		if(dist > step)
+			x += (tx - x) * step / dist
+			y += (ty - y) * step / dist
+			break
 		x = tx
 		y = ty
+		step -= dist
+		if(!W)
+			break
+		route.Cut(1, 2)
 	var/eta = get_eta()
 	shuttle.on_overmap_eta(eta)
 	if(!arrival_warned && eta <= OVERMAP_ARRIVAL_WARNING && eta > 0)
@@ -271,6 +331,7 @@
 		deep_space.y = y
 	state = OVERMAP_SHIP_IDLE
 	target = null
+	route.Cut()
 	shuttle.on_overmap_eta(0)
 	shuttle.complete_flight()
 	refresh_anchor()
@@ -281,6 +342,7 @@
 		return
 	state = OVERMAP_SHIP_IDLE
 	target = null
+	route.Cut()
 	holding = FALSE
 	if(shuttle)
 		shuttle.on_overmap_eta(0)
@@ -310,19 +372,20 @@
 	if(vz?.planet && shuttle)
 		vz.clear_lz_warnings(shuttle)
 
-/// Points the current trip at D without the checks reroute() does
-/datum/overmap_object/ship/proc/retarget(obj/docking_port/destination/D, list/pos)
+/// Points the current trip at D, through waypoints if given, without the checks reroute() does
+/datum/overmap_object/ship/proc/retarget(obj/docking_port/destination/D, list/pos, list/waypoints = null)
 	clear_lz_warnings(shuttle.destination_port)
 	shuttle.destination_port = D
 	var/datum/virtual_z/vz = D.get_virtual_z()
 	if(vz?.planet)
 		vz.spawn_lz_warnings(shuttle)
 	set_target(D, pos || destination_position(D))
+	route = waypoints ? waypoints.Copy() : list()
 	arrival_warned = FALSE
 	holding = FALSE
 
-/// Changes course mid-flight. pos is only needed for points in deep space.
-/datum/overmap_object/ship/proc/reroute(obj/docking_port/destination/D, list/pos, mob/user, obj/machinery/computer/shuttle_control/broadcast)
+/// Changes course mid-flight. pos is only needed for points in deep space; waypoints replace the ones left.
+/datum/overmap_object/ship/proc/reroute(obj/docking_port/destination/D, list/pos, mob/user, obj/machinery/computer/shuttle_control/broadcast, list/waypoints = null)
 	var/fail_msg
 	if(state != OVERMAP_SHIP_TRAVELING)
 		fail_msg = "The [name] is not underway."
@@ -334,6 +397,8 @@
 		fail_msg = "[capitalize(D.areaname)] is in use by another shuttle."
 	else if(D.require_admin_permission)
 		fail_msg = "[capitalize(D.areaname)] requires docking clearance. Stop the ship first."
+	else if(!waypoints_in_range(waypoints))
+		fail_msg = "A waypoint is out of range. Small craft must stay within [range] units of the [mothership.name]."
 	if(fail_msg)
 		if(broadcast)
 			broadcast.announce(fail_msg)
@@ -345,7 +410,7 @@
 	if(!can_reach(D, user, broadcast) || !shuttle.overmap_can_plot(D, user, broadcast))
 		planned_point = null
 		return FALSE
-	retarget(D, D == parking_port ? (pos || list(x, y)) : null)
+	retarget(D, D == parking_port ? (pos || list(x, y)) : null, waypoints)
 	planned_point = null
 	log_game("[user ? key_name(user) : "Something"] rerouted [shuttle.name] to [target_name()]")
 	shuttle.on_overmap_rerouted(target_name())

@@ -1,10 +1,15 @@
-// Star map support for the shuttle control console. The TGUI side is the "Star Map" tab of ShuttleControl.tsx.
+// Star map support for the shuttle control console. The TGUI side is ShuttleControl.tsx and common/StarMap.tsx.
 
 /obj/machinery/computer/shuttle_control
 	/// Star map selection: an overmap object id, "point" for a spot in deep space, or null
 	var/overmap_selected = null
 	/// list(x, y) when overmap_selected is "point"
 	var/list/overmap_point = null
+	/// Waypoints (each list(x, y)) the next course flies through, in order
+	var/list/overmap_waypoints = list()
+	/// Set once someone picks a theme. Until then, consoles flying a ship on the overmap use TGUI's default theme
+	/// instead of the generic green one.
+	var/theme_picked = FALSE
 
 /obj/machinery/computer/shuttle_control/ui_assets(mob/user)
 	if(SSovermap?.overmap)
@@ -15,6 +20,19 @@
 	if(!SSovermap?.overmap || !shuttle)
 		return null
 	return shuttle.overmap_ship
+
+/// The TGUI theme to send, or null for TGUI's default
+/obj/machinery/computer/shuttle_control/proc/ui_theme()
+	if(!theme_picked && theme == SHUTTLE_CONSOLE_DEFAULT_THEME && get_overmap_ship())
+		return null
+	if(theme == "default")
+		return null
+	return theme
+
+/proc/overmap_points_payload(list/points)
+	. = list()
+	for(var/list/P in points)
+		. += list(list("x" = round(P[1], 0.1), "y" = round(P[2], 0.1)))
 
 /obj/machinery/computer/shuttle_control/proc/overmap_payload(mob/user)
 	var/datum/overmap_object/ship/self = get_overmap_ship()
@@ -42,8 +60,7 @@
 			var/datum/overmap_object/ship/S = O
 			entry["traveling"] = S.state == OVERMAP_SHIP_TRAVELING
 			if(S.state == OVERMAP_SHIP_TRAVELING)
-				entry["dest_x"] = round(S.target_get_x(), 0.1)
-				entry["dest_y"] = round(S.target_get_y(), 0.1)
+				entry["route"] = overmap_points_payload(S.course_points())
 		if(!is_self)
 			var/list/ports = list()
 			for(var/obj/docking_port/destination/D in O.ports_for(shuttle))
@@ -54,34 +71,57 @@
 				))
 			entry["ports"] = ports
 			entry["plottable"] = !!O.can_host(shuttle)
+			entry["orbitable"] = O.kind == OVERMAP_KIND_PLANET && !!self.parking_port
 			entry["in_range"] = self.in_range(O.get_x(), O.get_y()) || self.mothership == O
-			entry["eta_s"] = round(self.travel_time_to(O.get_x(), O.get_y()) / 10)
+			entry["eta_s"] = round(self.course_time(O.get_x(), O.get_y(), overmap_waypoints) / 10)
 		objects += list(entry)
+
+	// Where the ship is headed: the rest of the trip, or the course it takes once the pre-flight countdown ends
+	var/list/course = null
+	if(traveling)
+		course = self.course_points()
+	else if(shuttle.moving && shuttle.destination_port)
+		var/list/pos = self.destination_position(shuttle.destination_port)
+		if(pos)
+			course = list()
+			for(var/list/W in self.planned_waypoints)
+				course += list(W)
+			course += list(pos)
 
 	var/list/travel = list(
 		"active" = traveling,
 		"dest_name" = traveling ? self.target_name() : null,
 		"dest_id" = traveling ? self.target?.id : null,
-		"dest_x" = traveling ? round(self.target_get_x(), 0.1) : null,
-		"dest_y" = traveling ? round(self.target_get_y(), 0.1) : null,
 		"eta_s" = traveling ? round(self.get_eta() / 10) : null,
 		"holding" = traveling && self.holding,
+		"route" = overmap_points_payload(course),
 	)
+
+	var/list/waypoints = list()
+	for(var/list/W in overmap_waypoints)
+		waypoints += list(list(
+			"x" = W[1],
+			"y" = W[2],
+			"in_range" = self.in_range(W[1], W[2]),
+		))
 
 	var/list/point = null
 	if(overmap_selected == "point" && overmap_point)
 		point = list(
 			"x" = overmap_point[1],
 			"y" = overmap_point[2],
-			"eta_s" = round(self.travel_time_to(overmap_point[1], overmap_point[2]) / 10),
+			"eta_s" = round(self.course_time(overmap_point[1], overmap_point[2], overmap_waypoints) / 10),
 			"in_range" = self.in_range(overmap_point[1], overmap_point[2]),
 		)
 
+	var/datum/overmap_object/orbited = self.orbiting()
 	return list(
 		"name" = OM.name,
 		"width" = OM.width,
 		"height" = OM.height,
 		"self_id" = self.id,
+		"anchor_id" = (self.state == OVERMAP_SHIP_IDLE) ? self.anchor?.id : null,
+		"orbiting_id" = orbited?.id,
 		"offmap" = self.state == OVERMAP_SHIP_OFFMAP,
 		"objects" = objects,
 		"travel" = travel,
@@ -91,6 +131,8 @@
 		"mothership_id" = self.mothership?.id,
 		"selected" = overmap_selected,
 		"point" = point,
+		"waypoints" = waypoints,
+		"max_waypoints" = OVERMAP_MAX_WAYPOINTS,
 	)
 
 /// Handles star map actions. Returns TRUE if the action was one of ours.
@@ -99,7 +141,12 @@
 		if("overmap_select")
 			var/datum/overmap/OM = SSovermap?.overmap
 			var/datum/overmap_object/O = OM?.find_by_id(params["id"])
-			overmap_selected = O?.id
+			// Clicking the selection again clears it
+			overmap_selected = (O && O.id != overmap_selected) ? O.id : null
+			overmap_point = null
+			return TRUE
+		if("overmap_deselect")
+			overmap_selected = null
 			overmap_point = null
 			return TRUE
 		if("overmap_select_point")
@@ -111,11 +158,30 @@
 			overmap_selected = "point"
 			overmap_point = list(round(clamp(px, 0, OM.width), 0.1), round(clamp(py, 0, OM.height), 0.1))
 			return TRUE
+		if("overmap_add_waypoint")
+			var/datum/overmap/OM = SSovermap?.overmap
+			var/px = text2num(params["x"])
+			var/py = text2num(params["y"])
+			if(!OM || isnull(px) || isnull(py))
+				return TRUE
+			if(overmap_waypoints.len >= OVERMAP_MAX_WAYPOINTS)
+				to_chat(user, "<span class='warning'>A course can have at most [OVERMAP_MAX_WAYPOINTS] waypoints.</span>")
+				return TRUE
+			overmap_waypoints += list(list(round(clamp(px, 0, OM.width), 0.1), round(clamp(py, 0, OM.height), 0.1)))
+			return TRUE
+		if("overmap_remove_waypoint")
+			var/index = text2num(params["index"])
+			if(!isnull(index) && index >= 1 && index <= overmap_waypoints.len)
+				overmap_waypoints.Cut(index, index + 1)
+			return TRUE
+		if("overmap_clear_waypoints")
+			overmap_waypoints.Cut()
+			return TRUE
 		if("overmap_plot")
 			if(!allowed(user))
 				to_chat(user, "<span class='red'>Access denied.</span>")
 				return TRUE
-			overmap_plot(user, params["port"])
+			overmap_plot(user, params["port"], params["mode"], params["id"])
 			return TRUE
 		if("overmap_abort")
 			if(!allowed(user))
@@ -124,37 +190,74 @@
 			var/datum/overmap_object/ship/self = get_overmap_ship()
 			self?.abort(user, src)
 			return TRUE
+		if("overmap_disk_send")
+			if(!allowed(user))
+				to_chat(user, "<span class='red'>Access denied.</span>")
+				return TRUE
+			overmap_disk_send(user)
+			return TRUE
 	return FALSE
 
-/obj/machinery/computer/shuttle_control/proc/overmap_plot(mob/user, port_ref)
+/**
+ * Plots a course to the selection (or to target_id), through the planned waypoints.
+ * mode "orbit" stops in deep space on a planet's spot; anything else docks or lands at the target.
+ */
+/obj/machinery/computer/shuttle_control/proc/overmap_plot(mob/user, port_ref, mode, target_id)
 	var/datum/overmap_object/ship/self = get_overmap_ship()
 	if(!self)
 		return
 	if(self.state == OVERMAP_SHIP_OFFMAP)
 		announce("The [self.name] is outside the sector.")
 		return
+	var/list/waypoints = overmap_waypoints.Copy()
+	if(!self.waypoints_in_range(waypoints))
+		announce("A waypoint is out of range. Small craft must stay within [self.range] units of the [self.mothership.name].")
+		return
 
-	if(overmap_selected == "point")
+	var/datum/overmap_object/O
+	if(target_id || overmap_selected != "point")
+		O = SSovermap.overmap.find_by_id(target_id || overmap_selected)
+		if(!O || O == self || !O.is_visible_to(self))
+			announce("No destination selected.")
+			return
+
+	// Stopping in deep space: a point on the chart, or a planet's orbit
+	var/list/stop_at
+	var/stop_name
+	if(!O)
+		if(!overmap_point)
+			return
+		stop_at = overmap_point.Copy()
+		stop_name = "deep space"
+	else if(mode == "orbit")
+		if(O.kind != OVERMAP_KIND_PLANET)
+			announce("Only planets can be orbited.")
+			return
+		stop_at = list(O.get_x(), O.get_y())
+		stop_name = "orbit of [O.name]"
+	if(stop_at)
 		if(!self.parking_port)
 			announce("The [self.name] cannot stop in deep space.")
 			return
-		if(!overmap_point)
-			return
 		if(self.state == OVERMAP_SHIP_TRAVELING)
-			self.reroute(self.parking_port, overmap_point.Copy(), user, src)
+			if(self.reroute(self.parking_port, stop_at, user, src, waypoints))
+				overmap_plotted()
 			return
-		self.planned_point = overmap_point.Copy()
+		if(shuttle.current_port == self.parking_port && !waypoints.len && overmap_distance(self.get_x(), self.get_y(), stop_at[1], stop_at[2]) <= OVERMAP_LOCAL_DISTANCE)
+			announce("The [self.name] is already there.")
+			return
+		self.planned_point = stop_at
+		self.planned_waypoints = waypoints
 		if(shuttle.transit_port)
-			shuttle.transit_port.areaname = "transit to deep space"
+			shuttle.transit_port.areaname = "transit to [stop_name]"
 		send_via_try_move(self.parking_port, user)
-		if(shuttle.destination_port != self.parking_port)
-			self.planned_point = null // Didn't leave
+		if(shuttle.destination_port == self.parking_port)
+			overmap_plotted()
+		else // Didn't leave
+			self.planned_point = null
+			self.planned_waypoints = null
 		return
 
-	var/datum/overmap_object/O = SSovermap.overmap.find_by_id(overmap_selected)
-	if(!O || O == self || !O.is_visible_to(self))
-		announce("No destination selected.")
-		return
 	var/obj/docking_port/destination/D
 	if(port_ref)
 		D = locate(port_ref) in O.ports_for(shuttle)
@@ -165,13 +268,44 @@
 		return
 
 	if(self.state == OVERMAP_SHIP_TRAVELING)
-		self.reroute(D, null, user, src)
+		if(self.reroute(D, null, user, src, waypoints))
+			overmap_plotted()
 		return
+	self.planned_waypoints = waypoints
 	if(shuttle.transit_port)
 		shuttle.transit_port.areaname = "transit to [O.name]"
 	send_via_try_move(D, user)
+	if(shuttle.destination_port == D)
+		overmap_plotted()
+	else
+		self.planned_waypoints = null
 
-/// Sends the shuttle to D the same way the Destinations tab does, so console subtypes' try_move() checks apply
+/// A course was plotted: its waypoints now belong to the ship
+/obj/machinery/computer/shuttle_control/proc/overmap_plotted()
+	overmap_waypoints.Cut()
+	if(overmap_selected == "point")
+		overmap_selected = null
+		overmap_point = null
+
+/// Sends the shuttle to the inserted coordinates disk's destination
+/obj/machinery/computer/shuttle_control/proc/overmap_disk_send(mob/user)
+	if(!disk || !shuttle || !disk.compatible(shuttle))
+		return
+	selected_port = null
+	procgen_target = null
+	if(istype(disk, /obj/item/weapon/disk/shuttle_coords/procedural))
+		var/obj/item/weapon/disk/shuttle_coords/procedural/proc_disk = disk
+		if(proc_disk.planet_ref)
+			procgen_target = proc_disk.planet_ref.planet_name
+		else if(proc_disk.encounter_ref)
+			procgen_target = proc_disk.encounter_ref.encounter_name
+	if(!procgen_target)
+		if(!disk.destination)
+			return
+		selected_port = disk.destination
+	try_move(user)
+
+/// Sends the shuttle to D the same way the old destination list did, so console subtypes' try_move() checks apply
 /obj/machinery/computer/shuttle_control/proc/send_via_try_move(obj/docking_port/destination/D, mob/user)
 	selected_port = D
 	procgen_target = null

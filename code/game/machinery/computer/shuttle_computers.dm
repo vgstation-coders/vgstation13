@@ -135,7 +135,11 @@
 
 #define MAX_SHUTTLE_NAME_LEN
 
+/// The theme shuttle consoles start with, unless a subtype picks its own
+#define SHUTTLE_CONSOLE_DEFAULT_THEME "retro_green"
+
 var/list/shuttle_control_themes = list(
+	"default", // TGUI's own theme
 	"retro_green",
 	"retro",
 	"ntos",
@@ -169,7 +173,7 @@ var/list/shuttle_control_themes = list(
 
 	light_color = LIGHT_COLOR_BLUE
 
-	var/theme = "retro_green"
+	var/theme = SHUTTLE_CONSOLE_DEFAULT_THEME
 
 	var/datum/shuttle/shuttle
 
@@ -246,7 +250,7 @@ var/list/shuttle_control_themes = list(
 
 /obj/machinery/computer/shuttle_control/ui_data(mob/user)
 	var/list/data = list()
-	data["theme"] = theme
+	data["theme"] = ui_theme()
 	data["themes"] = shuttle_control_themes
 	data["can_change_theme"] = has_theme_access(user)
 	data["admin"] = list(
@@ -609,6 +613,7 @@ var/list/shuttle_control_themes = list(
 			var/new_theme = params["theme"]
 			if(new_theme in shuttle_control_themes)
 				theme = new_theme
+				theme_picked = TRUE
 			return TRUE
 
 /obj/machinery/computer/shuttle_control/proc/handle_scan(mob/user)
