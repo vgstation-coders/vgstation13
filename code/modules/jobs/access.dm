@@ -289,7 +289,7 @@
 	if(!region_id)
 		log_debug("Progressive department access denied ([get_access_desc(req)] was not in a region)")
 		return 0
-	if(!main_accesses_by_region[region_id] in your_access) // Check if your access actually overlaps with the central area of your department at all
+	if(!(main_accesses_by_region[region_id] in your_access)) // Check if your access actually overlaps with the central area of your department at all
 		log_debug("Progressive department access denied (user access was not in [get_region_accesses_name(region_id)])")
 		return 0
 	for(var/mob/living/P in player_list)
