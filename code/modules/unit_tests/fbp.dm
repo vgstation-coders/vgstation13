@@ -10,6 +10,13 @@
 	..()
 	test_turf = locate(2, 2, 1)
 
+/datum/unit_test/fbp/proc/prefs_for_species(var/species_name)
+	var/datum/preferences/P = new()
+	var/datum/preference_setting/string/species/S = new(P)
+	P.preference_settings_character[/datum/preference_setting/string/species] = S
+	S.setting = species_name
+	return P
+
 /datum/unit_test/fbp/proc/make_fbp(var/species_name = "Human")
 	var/mob/living/carbon/human/H = new(test_turf, species_name)
 	for(var/datum/organ/external/O in H.organs)
@@ -479,15 +486,28 @@
 	qdel(H)
 	qdel(P)
 
-// A non-gated species has no core rows and its keys normalize to organic.
+// A non-gated species cannot set the core through the shortcut or the rows,
+// and a core row rejects an invalid state for a Human.
 /datum/unit_test/fbp/non_gated_core_rows/start()
-	var/datum/preferences/P = new()
-	assert_eq(P.species_can_be_fbp("Vox"), FALSE)
-	P.organ_data[LIMB_CHEST] = "cyborg"
-	P.organ_data[LIMB_GROIN] = "cyborg"
-	P.organ_data[LIMB_HEAD] = "cyborg"
+	var/datum/preferences/P = prefs_for_species("Vox")
+	ASSERT(!P.set_full_body_prosthesis(TRUE))
+	assert_eq(P.organ_data[LIMB_CHEST], null)
+	assert_eq(P.organ_data[LIMB_GROIN], null)
+	assert_eq(P.organ_data[LIMB_HEAD], null)
+	assert_eq(P.organ_data[LIMB_LEFT_ARM], null)
 
+	var/datum/preferences_subsection/limbs/L = new(P)
+	ASSERT(!L.handle_input(null, list("target_limb" = "Chest", "target_state" = "Prosthesis")))
+	assert_eq(P.organ_data[LIMB_CHEST], null)
+	qdel(L)
 	qdel(P)
+
+	var/datum/preferences/H = prefs_for_species("Human")
+	var/datum/preferences_subsection/limbs/HL = new(H)
+	ASSERT(!HL.handle_input(null, list("target_limb" = "Chest", "target_state" = "Amputated")))
+	assert_eq(H.organ_data[LIMB_CHEST], null)
+	qdel(HL)
+	qdel(H)
 
 // Body-changing mutations are stripped, including ones added directly.
 /datum/unit_test/fbp/body_mutations_blocked/start()

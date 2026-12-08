@@ -152,6 +152,9 @@
 	var/limb_internal_name = configurable_limb_data["internal_name"]
 	ASSERT(limb_internal_name)
 
+	if(configurable_limb_data["core"] && !prefs.species_can_be_fbp(prefs.get_pref(/datum/preference_setting/string/species)))
+		return FALSE
+
 	var/list/valid_states
 	if(configurable_limb_data["core"])
 		valid_states = core_configurable_states
