@@ -20,8 +20,25 @@
 	if(reagents?.has_any_reagents(LUBES))
 		gib_radius = 6 //Your insides are all lubed, so gibs travel much further
 
+	var/robotic_shell = is_full_body_prosthetic()
+	if(!robotic_shell)
+		for(var/datum/organ/external/E in organs)
+			if(E.is_robotic())
+				robotic_shell = TRUE
+				break
+
 	anim(target = src, a_icon = 'icons/mob/mob.dmi', flick_anim = "gibbed-h", sleeptime = 15)
-	hgibs(loc, virus2, dna, species?.flesh_color, species?.blood_color, gib_radius)
+	if(is_full_body_prosthetic())
+		//The shell is metal; its organic internals are destroyed with it.
+		robogibs(loc, virus2)
+		new /obj/effect/decal/cleanable/blood/oil(loc)
+	else
+		hgibs(loc, virus2, dna, species?.flesh_color, species?.blood_color, gib_radius)
+		if(robotic_shell)
+			//Mixed body: metal parts leave robot debris and oil alongside the
+			//organic gore.
+			robogibs(loc, virus2)
+			new /obj/effect/decal/cleanable/blood/oil(loc)
 	spawn()
 		qdel(src)
 

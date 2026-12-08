@@ -99,6 +99,49 @@
 
 	qdel(H)
 
+// A destroyed robotic limb leaves robot debris and oil, never human gore.
+/datum/unit_test/fbp/robot_limb_explode/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	arm.robotize(FALSE)
+	var/turf/T = get_turf(H)
+
+	arm.explode()
+
+	ASSERT(locate(/obj/effect/decal/cleanable/blood/gibs/robot) in T)
+	ASSERT(locate(/obj/effect/decal/cleanable/blood/oil) in T)
+	for(var/obj/effect/decal/cleanable/blood/gibs/G in T)
+		ASSERT(istype(G, /obj/effect/decal/cleanable/blood/gibs/robot))
+
+	qdel(H)
+
+// A full FBP gibs into robot debris and oil; no human gore.
+/datum/unit_test/fbp/fbp_gib/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/turf/T = get_turf(H)
+
+	H.gib()
+
+	ASSERT(locate(/obj/effect/decal/cleanable/blood/gibs/robot) in T)
+	ASSERT(locate(/obj/effect/decal/cleanable/blood/oil) in T)
+	for(var/obj/effect/decal/cleanable/blood/gibs/G in T)
+		ASSERT(istype(G, /obj/effect/decal/cleanable/blood/gibs/robot))
+
+// A plain human still gibs into human gore.
+/datum/unit_test/fbp/plain_human_gib/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/turf/T = get_turf(H)
+
+	H.gib()
+
+	var/human_gibs = FALSE
+	for(var/obj/effect/decal/cleanable/blood/gibs/G in T)
+		if(!istype(G, /obj/effect/decal/cleanable/blood/gibs/robot))
+			human_gibs = TRUE
+	ASSERT(human_gibs)
+	ASSERT(!locate(/obj/effect/decal/cleanable/blood/gibs/robot) in T)
+	ASSERT(!locate(/obj/effect/decal/cleanable/blood/oil) in T)
+
 // Robotic damage counts toward health for an FBP; partial prosthetics keep
 // the old accounting.
 /datum/unit_test/fbp/damage_counts/start()

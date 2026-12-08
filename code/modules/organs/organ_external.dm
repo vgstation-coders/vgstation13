@@ -140,6 +140,7 @@
 
 		if(is_robotic())
 			T.hotspot_expose(1000,MEDIUM_FLAME,1)
+			new /obj/effect/decal/cleanable/blood/oil(T)
 		else
 			playsound(T, 'sound/effects/gib3.ogg', 50, 1)
 
@@ -943,6 +944,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 					O.removed(owner,owner)
 					O.loc = headloc
 				QDEL_NULL(organ)
+		if(is_robotic() && !no_explode && organ)
+			new /obj/effect/decal/cleanable/blood/oil(get_turf(owner))
 	organ?.update_icon()
 	return organ
 
