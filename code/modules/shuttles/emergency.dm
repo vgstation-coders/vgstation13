@@ -56,6 +56,10 @@ var/global/datum/shuttle/escape/escape_shuttle = new(starting_area=/area/shuttle
 	var/obj/machinery/podcomputer/podcomputer
 	var/crashing_this_pod = 0
 
+//Maps have different numbers of escape pods
+/datum/shuttle/escape/pod/is_map_optional()
+	return 1
+
 /datum/shuttle/escape/pod/initialize()
 	. = ..()
 	// Only register as a live escape pod if our area actually exists on this map.

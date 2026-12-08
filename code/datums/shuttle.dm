@@ -272,6 +272,10 @@
 /datum/shuttle/proc/is_special()
 	return 0
 
+//Special shuttles that not every map has at roundstart return 1, so a missing starting area isn't warned about
+/datum/shuttle/proc/is_map_optional()
+	return 0
+
 //Adds a docking port to list of travel destinations, accepts path or the port itself
 /datum/shuttle/proc/add_dock(var/D)
 	if(ispath(D))
@@ -1365,7 +1369,7 @@
 		switch(S.initialize())
 			if(INIT_NO_AREA)
 				shuttles -= S
-				if(S.is_special())
+				if(S.is_special() && !S.is_map_optional())
 					var/msg = S.starting_area_path ? "- \"[S.starting_area_path]\" was given as a starting area." : ""
 					warning("Invalid or missing starting area for [S.name] ([S.type]) [msg]")
 				else
