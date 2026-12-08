@@ -6,15 +6,13 @@
 		return
 	var/total_burn	= 0
 	var/total_brute	= 0
-	// Robotic damage counts when the chest is robotic on a gated species.  A
-	// single prosthetic arm on an organic chest stays cosmetic, exactly as
-	// before.  This does not depend on the whole-body trait, so grafting one
-	// organic limb cannot make the robotic torso's damage disappear.
-	var/count_robotic = counts_robotic_damage()
+	// Robotic core damage (chest, groin, head) always counts, for every
+	// species.  Robotic limb damage counts only when the chest is robotic; a
+	// single prosthetic arm on an organic chest stays cosmetic as before.
 	for(var/datum/organ/external/O in organs)	//hardcoded to streamline things a bit
 		if(!O.is_existing())
 			continue
-		if(O.is_organic() || count_robotic)
+		if(O.is_organic() || counts_robotic_damage(O))
 			total_brute	+= O.brute_dam
 			total_burn	+= O.burn_dam
 	var/prevhealth = health
@@ -22,7 +20,7 @@
 	critlog(health,prevhealth)
 	if((maxHealth - total_burn) < config.health_threshold_dead)
 		death(FALSE)
-		if(!count_robotic) //A metal body does not turn into an organic husk.
+		if(!counts_robotic_damage()) //A metal core does not turn into an organic husk.
 			ChangeToHusk()
 	return
 

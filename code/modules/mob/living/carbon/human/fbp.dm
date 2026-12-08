@@ -51,14 +51,23 @@
 			return FALSE
 	return TRUE
 
-// Whether robotic part damage should count toward health.  This deliberately
-// does not require the whole-body trait, so grafting one organic limb cannot
-// make the robotic torso's damage disappear.
-/mob/living/carbon/human/proc/counts_robotic_damage()
-	if(!can_be_full_body_prosthetic_species())
-		return FALSE
-	var/datum/organ/external/chest = organs_by_name[LIMB_CHEST]
-	return chest && chest.is_robotic()
+// Whether a robotic part's damage should count toward health.
+// Robotic core parts (chest, groin, head) always count, for every species.
+// Robotic limbs count only when the chest is robotic, so a single prosthetic
+// arm on an organic chest stays cosmetic as before.  With no argument, this
+// reports whether the body has any robotic core part at all (used to key the
+// no-husk rule).
+/mob/living/carbon/human/proc/counts_robotic_damage(var/datum/organ/external/O)
+	if(O)
+		if(O.name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+			return O.is_robotic()
+		var/datum/organ/external/chest = organs_by_name[LIMB_CHEST]
+		return O.is_robotic() && chest && chest.is_robotic()
+	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+		var/datum/organ/external/core = organs_by_name[name]
+		if(core && core.is_existing() && core.is_robotic())
+			return TRUE
+	return FALSE
 
 // Called when a body crosses the "all external parts robotic" line.  The
 // shell no longer drops organic meat or skin; internals are still removed with
@@ -67,7 +76,6 @@
 	if(!is_full_body_prosthetic())
 		return
 	sanitize_fbp_mutations()
-	butchering_drops = list()
 	updatehealth()
 	update_icons()
 
@@ -82,11 +90,13 @@
 
 // -- Mutation gate ---------------------------------------------------------
 
-// Mutations that change an organic body.  The shell has no organic exterior
-// for them to change.  The monkey gene is a transformation (monkeyize), not a
-// body mutation, so it is deliberately absent from this list.
+// Mutations that visibly change the organic body or limb shape.  The shell has
+// no organic exterior for them to change.  M_FAT and M_HUSK are deliberately
+// not stripped: fat can be a roundstart disability (re-adding it every tick
+// would spam), and husk is changeling absorb state.  The monkey gene is a
+// transformation (monkeyize), not a body mutation, so it is absent too.
 /mob/living/carbon/human/proc/is_body_mutation(var/mutation)
-	return mutation in list(M_HULK, M_FAT, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS, M_STONE_SKIN, M_MORPH, M_HUSK)
+	return mutation in list(M_HULK, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS, M_STONE_SKIN, M_MORPH)
 
 /mob/living/carbon/human/proc/sanitize_fbp_mutations()
 	if(!is_full_body_prosthetic())

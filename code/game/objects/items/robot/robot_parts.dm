@@ -15,6 +15,10 @@
 /obj/item/robot_parts/proc/on_attach(datum/organ/external/attached_site)
 	return
 
+/obj/item/robot_parts/proc/drop_part_contents(atom/location)
+	for(var/atom/movable/A in src)
+		A.forceMove(location)
+
 /obj/item/robot_parts/l_arm
 	name = "robot left arm"
 	desc = "A skeletal limb wrapped in pseudomuscles, with a low-conductivity case."

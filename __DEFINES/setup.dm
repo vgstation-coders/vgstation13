@@ -1015,7 +1015,7 @@ var/list/RESTRICTED_CAMERA_NETWORKS = list( //Those networks can only be accesse
 #define NO_BALD 			(1<<13) //cannot lose hair through being shaved/radiation/etc
 #define RGBSKINTONE 		(1<<14)
 #define HAS_ICON_SKIN_TONE 	(1<<15)
-#define CAN_BE_FBP 			(1<<16) //Has robotic body sprites; may use a full body prosthesis.
+#define CAN_BE_FBP 			(1<<16) //Can use the full body prosthesis conversion.
 
 var/default_colour_matrix = list(1,0,0,0,\
 								 0,1,0,0,\

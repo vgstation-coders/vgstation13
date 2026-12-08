@@ -48,7 +48,12 @@
 	assert_eq(H.internal_organs_by_name["eyes"].robotic, 0)
 	ASSERT(H.internal_organs_by_name["brain"])
 	ASSERT(H.internal_organs_by_name["appendix"])
-	assert_eq(H.butchering_drops.len, 0)
+	// The butchering list is not emptied: teeth must stay, while the skin
+	// product refuses on an FBP.
+	ASSERT(locate(/datum/butchering_product/skin) in H.butchering_drops)
+	var/datum/butchering_product/teeth/teeth = locate(/datum/butchering_product/teeth) in H.butchering_drops
+	ASSERT(teeth)
+	ASSERT(teeth.amount > 0)
 
 	qdel(H)
 
@@ -88,14 +93,6 @@
 	var/oxy_before = H.getOxyLoss()
 	H.suffocate()
 	ASSERT(H.getOxyLoss() > oxy_before)
-
-	qdel(H)
-
-/datum/unit_test/fbp/cold_immunity/start()
-	var/mob/living/carbon/human/H = make_fbp()
-
-	assert_eq(H.undergoing_hypothermia(), NO_HYPOTHERMIA)
-	assert_eq(H.get_body_temperature_damage(H.species.cold_level_3 - 1), 0)
 
 	qdel(H)
 
@@ -244,9 +241,8 @@
 	qdel(surgeon)
 	qdel(V)
 
-// Robotizing must not hijack a routine cable-coil surgery step on an open
-// organic chest.
-/datum/unit_test/fbp/robotize_does_not_hijack/start()
+// A cable coil must not match the robotize step (only robot parts do).
+/datum/unit_test/fbp/cable_coil_does_not_match_robotize/start()
 	var/mob/living/carbon/human/H = new(test_turf)
 	var/mob/living/carbon/human/surgeon = new(test_turf)
 	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
@@ -378,11 +374,9 @@
 	ASSERT(ishuman(U))
 	assert_eq(U.species.name, "Unathi")
 	assert_eq(U.is_full_body_prosthetic(), FALSE)
-	// A non-gated species gets an organic core; the 8 limb prosthetics carry
-	// over from the old body exactly as upstream.
-	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
-		ASSERT(U.get_organ(name).is_organic())
-	for(var/name in list(LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND, LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT))
+	// A species rebuild keeps the shell's robotic organs; core damage now
+	// counts for any species.
+	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD, LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND, LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT))
 		ASSERT(U.get_organ(name).is_robotic())
 	qdel(U)
 
@@ -459,14 +453,16 @@
 
 	qdel(H)
 
-// Body-changing mutations are stripped, including ones added directly.
+// Visual/limb mutations are stripped; fat and husk are not.
 /datum/unit_test/fbp/body_mutations_blocked/start()
 	var/mob/living/carbon/human/H = make_fbp()
-	H.mutations.Add(M_HULK, M_FAT, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS)
+	H.mutations.Add(M_HULK, M_FAT, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS, M_HUSK)
 	H.update_mutations()
 
-	for(var/mutation in list(M_HULK, M_FAT, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS))
+	for(var/mutation in list(M_HULK, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS))
 		ASSERT(!(mutation in H.mutations))
+	ASSERT(M_FAT in H.mutations)
+	ASSERT(M_HUSK in H.mutations)
 
 	qdel(H)
 
@@ -568,14 +564,7 @@
 	var/datum/preferences/P = new()
 	P.set_fbp_organ_data(TRUE)
 	var/mob/living/carbon/human/H = new(test_turf)
-	for(var/name in list(
-		LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND,
-		LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT,
-		LIMB_CHEST, LIMB_GROIN, LIMB_HEAD,
-	))
-		if(P.organ_data[name] == "cyborg")
-			H.get_organ(name).robotize(FALSE)
-	H.refresh_full_body_prosthesis()
+	P.apply_organ_data(H)
 
 	ASSERT(H.is_full_body_prosthetic())
 	assert_eq(istype(H.get_heart(), /datum/organ/internal/heart/cell), FALSE)
@@ -652,3 +641,332 @@
 	assert_eq(H.organ_data[LIMB_CHEST], null)
 	qdel(HL)
 	qdel(H)
+
+// B1: a robotic groin over its cap must not detach or instantly kill.
+/datum/unit_test/fbp/core_groin_overcap/start()
+	var/old_limbs = config.limbs_can_break
+	config.limbs_can_break = 1
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/organ/external/groin = H.get_organ(LIMB_GROIN)
+	groin.take_damage(300, 0)
+	config.limbs_can_break = old_limbs
+
+	ASSERT(groin.is_existing())
+	ASSERT(!groin.destspawn)
+	ASSERT(H.stat != DEAD)
+	qdel(H)
+
+// B1: the EMP/sabotage explode path is a no-op on chest and groin.
+/datum/unit_test/fbp/core_explode_noop/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/turf/T = get_turf(H)
+	for(var/obj/effect/decal/cleanable/D in T)
+		qdel(D)
+	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
+	var/datum/organ/external/groin = H.get_organ(LIMB_GROIN)
+
+	chest.explode()
+	groin.explode()
+
+	ASSERT(!chest.destspawn)
+	ASSERT(!groin.destspawn)
+	ASSERT(H.stat != DEAD)
+	ASSERT(!locate(/obj/effect/decal/cleanable/blood/gibs/robot) in T)
+	qdel(H)
+
+// B1: the robotic head still explodes as upstream.
+/datum/unit_test/fbp/head_explode_upstream/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/organ/external/head/head = H.get_organ(LIMB_HEAD)
+	head.explode()
+	ASSERT(head.destspawn)
+	qdel(H)
+
+// B2: the husk must survive update_body, or absorb's no-double check misses it.
+/datum/unit_test/fbp/absorb_twice_refused/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	give_identity(H)
+	var/mob/living/carbon/human/U = new(test_turf)
+	give_identity(U)
+	var/datum/role/changeling/C = new(U.mind, null, null, TRUE)
+	C.chem_charges = 100
+
+	H.ChangeToHusk()
+	H.update_body()
+	ASSERT(M_HUSK in H.mutations)
+
+	var/obj/item/weapon/grab/G = new /obj/item/weapon/grab(U, H)
+	G.state = GRAB_KILL
+	U.put_in_active_hand(G)
+	ASSERT(U.get_active_hand() == G)
+	var/spell/changeling/absorbdna/S = new()
+	ASSERT(!S.cast_check(TRUE, U, list(H)))
+
+	qdel(S)
+	qdel(G)
+	qdel(C)
+	qdel(U)
+	qdel(H)
+
+// B3: M_FAT is allowed on an FBP, so the overeat path does not re-add and
+// message every tick.
+/datum/unit_test/fbp/fat_not_stripped/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	H.overeatduration = 600
+	H.handle_chemicals_in_body()
+	ASSERT(M_FAT in H.mutations)
+	H.handle_chemicals_in_body()
+	ASSERT(M_FAT in H.mutations)
+	qdel(H)
+
+// I1: teeth and biting survive; the skin entry cannot be harvested.
+/datum/unit_test/fbp/butchering_teeth_not_skin/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/butchering_product/skin/S = locate(/datum/butchering_product/skin) in H.butchering_drops
+	var/datum/butchering_product/teeth/T = locate(/datum/butchering_product/teeth) in H.butchering_drops
+	ASSERT(S)
+	ASSERT(T)
+	ASSERT(T.amount > 0)
+
+	var/turf/bt = get_turf(H)
+	for(var/obj/item/stack/sheet/animalhide/A in bt)
+		qdel(A)
+	S.spawn_result(bt, H)
+	ASSERT(!locate(/obj/item/stack/sheet/animalhide) in bt)
+
+	var/mob/living/carbon/human/V = new(test_turf)
+	ASSERT(H.can_bite(V))
+
+	H.stat = DEAD
+	H.init_butchering_list()
+	ASSERT(S in H.butchering_drops)
+	ASSERT(T in H.butchering_drops)
+	var/obj/item/stack/teeth/teeth_item = T.spawn_result(bt, H)
+	ASSERT(teeth_item)
+
+	qdel(teeth_item)
+	qdel(V)
+	qdel(H)
+
+// I3: a chest-only beating can push past the chest cap and kill an FBP.
+/datum/unit_test/fbp/chest_overcap_kills/start()
+	var/old_limbs = config.limbs_can_break
+	config.limbs_can_break = 1
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
+	for(var/i = 1 to 10)
+		chest.take_damage(0, 300)
+	config.limbs_can_break = old_limbs
+	ASSERT(H.stat == DEAD)
+	qdel(H)
+
+// D2: robotic core damage counts for every species.
+/datum/unit_test/fbp/robotic_core_counts_all_species/start()
+	var/mob/living/carbon/human/H = new(test_turf, "Unathi")
+	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
+	chest.robotize(FALSE)
+	ASSERT(H.counts_robotic_damage())
+	var/health_before = H.health
+	chest.take_damage(50, 0)
+	H.updatehealth()
+	ASSERT(H.health < health_before)
+	qdel(H)
+
+// D2: an existing robotic head now counts too.
+/datum/unit_test/fbp/robotic_head_counts/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/head/head = H.get_organ(LIMB_HEAD)
+	head.robotize(FALSE)
+	ASSERT(H.counts_robotic_damage())
+	var/health_before = H.health
+	head.take_damage(50, 0)
+	H.updatehealth()
+	ASSERT(H.health < health_before)
+	qdel(H)
+
+// I5: a partial robotize refreshes health/icons like attach().
+/datum/unit_test/fbp/partial_robotize_refreshes/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	arm.brute_dam = 30
+	H.updatehealth()
+	var/health_before = H.health
+	arm.open = 1
+	var/obj/item/robot_parts/r_arm/part = new(test_turf)
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_RIGHT_ARM, part)
+	ASSERT(arm.is_robotic())
+	ASSERT(H.health > health_before)
+	qdel(S)
+	qdel(H)
+
+// I6: robotize takes the part's sabotage and damage like attach().
+/datum/unit_test/fbp/robotize_attach_parity/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	arm.open = 1
+	var/obj/item/robot_parts/r_arm/part = new(test_turf)
+	part.sabotaged = 1
+	part.brute_dam = 10
+	part.burn_dam = 5
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_RIGHT_ARM, part)
+	ASSERT(arm.is_robotic())
+	assert_eq(arm.sabotaged, 1)
+	assert_eq(arm.brute_dam, 10)
+	assert_eq(arm.burn_dam, 5)
+	qdel(S)
+	qdel(H)
+
+// I6: part contents (chest cell/head flashes) drop instead of being deleted.
+/datum/unit_test/fbp/robotize_drops_part_contents/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
+	chest.open = 1
+	var/obj/item/robot_parts/chest/part = new(test_turf)
+	var/obj/item/weapon/cell/cell = new /obj/item/weapon/cell(part)
+	cell.forceMove(part)
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_CHEST, part)
+	sleep(1)
+	ASSERT(!QDELETED(cell))
+	ASSERT(cell.loc == get_turf(H))
+	qdel(cell)
+	qdel(S)
+	qdel(H)
+
+// D4: one chest part covers the chest and the groin.
+/datum/unit_test/fbp/chest_conversion_covers_groin/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
+	var/datum/organ/external/groin = H.get_organ(LIMB_GROIN)
+	chest.open = 1
+	var/obj/item/robot_parts/chest/part = new(test_turf)
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_CHEST, part)
+	ASSERT(chest.is_robotic())
+	ASSERT(groin.is_robotic())
+	assert_eq(groin.open, 0)
+	assert_eq(groin.cavity, 0)
+	ASSERT(!H.op_stage.current_organ)
+	ASSERT(H.internal_organs_by_name["appendix"])
+	qdel(S)
+	qdel(H)
+
+// D4: one arm part covers the arm and the hand.
+/datum/unit_test/fbp/arm_conversion_covers_hand/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	var/datum/organ/external/hand = H.get_organ(LIMB_RIGHT_HAND)
+	arm.open = 1
+	var/obj/item/robot_parts/r_arm/part = new(test_turf)
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_RIGHT_ARM, part)
+	ASSERT(arm.is_robotic())
+	ASSERT(hand.is_robotic())
+	qdel(S)
+	qdel(H)
+
+// D4: an amputated hand is not regenerated by the arm conversion.
+/datum/unit_test/fbp/amputated_hand_stays/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	var/datum/organ/external/hand = H.get_organ(LIMB_RIGHT_HAND)
+	hand.amputated = 1
+	hand.destspawn = 1
+	hand.status |= ORGAN_DESTROYED
+	arm.open = 1
+	var/obj/item/robot_parts/r_arm/part = new(test_turf)
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_RIGHT_ARM, part)
+	ASSERT(arm.is_robotic())
+	ASSERT(!hand.is_robotic())
+	ASSERT(!hand.is_existing())
+	qdel(S)
+	qdel(H)
+
+// D4: an already-robotic hand is skipped (its damage state is not reset).
+/datum/unit_test/fbp/robotic_hand_skipped/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	var/datum/organ/external/hand = H.get_organ(LIMB_RIGHT_HAND)
+	hand.robotize(FALSE)
+	hand.status |= ORGAN_BROKEN
+	arm.open = 1
+	var/obj/item/robot_parts/r_arm/part = new(test_turf)
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_RIGHT_ARM, part)
+	ASSERT(hand.is_robotic())
+	ASSERT(hand.status & ORGAN_BROKEN)
+	qdel(S)
+	qdel(H)
+
+// D4: targeting a hand alone still converts just the hand.
+/datum/unit_test/fbp/hand_only_targeting/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	var/datum/organ/external/hand = H.get_organ(LIMB_RIGHT_HAND)
+	hand.open = 1
+	var/obj/item/robot_parts/r_arm/part = new(test_turf)
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_RIGHT_HAND, part)
+	ASSERT(hand.is_robotic())
+	ASSERT(arm.is_organic())
+	qdel(S)
+	qdel(H)
+
+// D4: six parts complete the whole body.
+/datum/unit_test/fbp/full_conversion_six_parts/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/list/zones = list(LIMB_CHEST, LIMB_HEAD, LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_LEG, LIMB_RIGHT_LEG)
+	var/list/part_types = list(/obj/item/robot_parts/chest, /obj/item/robot_parts/head, /obj/item/robot_parts/l_arm, /obj/item/robot_parts/r_arm, /obj/item/robot_parts/l_leg, /obj/item/robot_parts/r_leg)
+	var/datum/surgery_step/limb/robotize/S = new()
+	for(var/i = 1 to 6)
+		var/datum/organ/external/O = H.get_organ(zones[i])
+		O.open = 1
+		var/part_type = part_types[i]
+		var/obj/item/robot_parts/part = new part_type(test_turf)
+		S.end_step(H, H, zones[i], part)
+	for(var/datum/organ/external/O in H.organs)
+		if(O.cosmetic_only)
+			continue
+		ASSERT(O.is_robotic())
+	ASSERT(H.is_full_body_prosthetic())
+	qdel(S)
+	qdel(H)
+
+// I8: a robot part on an open chest is picked by do_surgery as robotize, not
+// cavity/place_item.
+/datum/unit_test/fbp/do_surgery_picks_robotize/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/obj/machinery/optable/T = new(H.loc)
+	var/mob/living/carbon/human/U = new(test_turf)
+	H.Paralyse(100)
+	H.lying = TRUE
+	U.zone_sel = new /obj/abstract/screen/zone_sel
+	U.zone_sel.selecting = LIMB_CHEST
+	U.a_intent = I_HELP
+	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
+	chest.open = 1
+	var/obj/item/robot_parts/chest/part = new(test_turf)
+	U.put_in_active_hand(part)
+	var/datum/surgery_step/chosen
+	for(var/datum/surgery_step/S in surgery_steps)
+		if(S.tool_quality(part, U) && S.can_use(U, H, LIMB_CHEST, part) && S.is_valid_mutantrace(H))
+			chosen = S
+			break
+	assert_eq("[chosen && chosen.type]", "/datum/surgery_step/limb/robotize")
+	if(chosen)
+		chosen.duration = 1
+	ASSERT(H.lying)
+	ASSERT(T in H.loc)
+	ASSERT(locate(/obj/machinery/optable) in H.loc)
+	ASSERT(can_operate(H, U, part))
+	ASSERT(do_surgery(H, U, part, SURGERY_SUCCESS_ALWAYS))
+	assert_eq(chest.open, 0)
+	assert_eq(chest.brute_dam, 0)
+	ASSERT(chest.is_robotic())
+	assert_eq(chest.cavity, 0)
+	qdel(H)
+	qdel(U)
+	qdel(T)

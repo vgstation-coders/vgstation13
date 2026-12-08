@@ -715,6 +715,7 @@
 		var/datum/organ/external/E = pick(valid_external_organs)
 		E.robotize()
 		H.update_body()
+		H.refresh_full_body_prosthesis()
 	else if(valid_internal_organs.len)
 
 		var/datum/organ/internal/I = pick(valid_internal_organs)

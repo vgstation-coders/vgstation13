@@ -75,7 +75,7 @@
 		"Left foot" = list(
 			"internal_name" = LIMB_LEFT_FOOT,
 			"extra_states" = foot_configurable_states,
-			"parent_limb" = LIMB_LEFT_ARM,
+			"parent_limb" = LIMB_LEFT_LEG,
 		),
 		"Right leg" = list(
 			"internal_name" = LIMB_RIGHT_LEG,
@@ -135,7 +135,7 @@
 
 	dat = jointext(dat, null)
 
-	var/datum/browser/popup = new(user, "\ref[src]-limbs", "Limbs", 500, 220, src)
+	var/datum/browser/popup = new(user, "\ref[src]-limbs", "Limbs", 600, 420, src)
 	popup.set_content(dat)
 	popup.open()
 	return TRUE

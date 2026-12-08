@@ -1420,14 +1420,6 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 				recorded_internal_damage -= old_internal
 				QDEL_NULL(old_internal)
 				break
-	// The 8 limbs keep their robotic/peg state exactly as upstream.  A
-	// non-gated species cannot keep a robotic/peg core, though: its damage
-	// would not be counted.
-	if(!can_be_full_body_prosthetic_species())
-		for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
-			var/datum/organ/external/core = organs_by_name[name]
-			if(core)
-				core.status &= ~(ORGAN_ROBOT | ORGAN_PEG)
 	src.handle_organs(TRUE) //Now update them
 
 #define BLOODOODLE_NOSOURCE	0

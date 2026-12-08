@@ -117,6 +117,11 @@
 	return (burn_dam + brute_dam)
 
 /datum/organ/external/proc/explode()
+	// The chest and groin cannot be lost; an EMP or sabotage cannot detach
+	// them.  A robotic head still explodes as upstream (its override ejects
+	// the brain first).
+	if(body_part == UPPER_TORSO || body_part == LOWER_TORSO)
+		return
 	if(is_peg())
 		return droplimb(1)
 
@@ -282,7 +287,22 @@
 		burn -= bonus_burn_damage
 		if(burn > 0 || brute > 0)
 			if(!is_organic())
-				droplimb(1) //Non-organic limbs just drop off with no further complications
+				if(body_part == UPPER_TORSO || body_part == LOWER_TORSO)
+					// A robotic core cannot drop; spread the excess like an
+					// organic core instead of discarding it.
+					if(spread_damage)
+						var/list/datum/organ/external/possible_points = list()
+						if(parent)
+							possible_points += parent
+						if(children)
+							possible_points += children
+						if(forbidden_limbs.len)
+							possible_points -= forbidden_limbs
+						if(possible_points.len)
+							var/datum/organ/external/target = pick(possible_points)
+							target.take_damage(brute, burn, sharp, edge, used_weapon, forbidden_limbs + src, no_damage_modifier = no_damage_modifier)
+				else
+					droplimb(1) //Non-organic limbs just drop off with no further complications
 			else
 				if(spread_damage)
 					//List organs we can pass it to
@@ -813,7 +833,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 /datum/organ/external/proc/droplimb(var/override = 0, var/no_explode = 0, var/spawn_limb = 1, var/display_message = TRUE, var/skip_oil = 0)
 	if(destspawn)
 		return
-	if(body_part == (UPPER_TORSO || LOWER_TORSO)) //We can't lose either, those cannot be amputated and will cause extremely serious problems
+	if(body_part == UPPER_TORSO || body_part == LOWER_TORSO) //We can't lose either, those cannot be amputated and will cause extremely serious problems
 		return
 
 	var/datum/species/species = src.species || owner?.species
@@ -1190,6 +1210,9 @@ Note that amputating the affected organ does in fact remove the infection from t
 	else
 		throw EXCEPTION("Bad item passed to attach(): '[I]'")
 
+	if(istype(I, /obj/item/robot_parts))
+		var/obj/item/robot_parts/part = I
+		part.drop_part_contents(owner.loc)
 	qdel(I)
 
 	owner.handle_organs(1)

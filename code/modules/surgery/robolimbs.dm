@@ -271,8 +271,8 @@
 // Replaces the working parts of an existing organic limb with robotic ones
 // without detaching it.  The limb must be opened first, like any deep surgery.
 /datum/surgery_step/limb/robotize
-	// A robot part is the explicit opt-in: cable coil and welders already
-	// belong to routine surgery steps and must not be hijacked.
+	// A robot part is the explicit opt-in; routine tools keep their own
+	// surgery steps.
 	allowed_tools = list(
 		/obj/item/robot_parts = 100,
 		)
@@ -318,17 +318,55 @@
 	"You start replacing the flesh and bone in [target]'s [affected.display_name] with robotic parts.")
 	..()
 
+/datum/surgery_step/limb/robotize/proc/covered_organs(var/datum/organ/external/affected, var/obj/item/robot_parts/part)
+	// Explicit coverage.  Do not use robotize(TRUE): the chest's children
+	// include the head and arms, and recursive robotize clears destroyed/
+	// amputated state on parts that must stay missing.
+	var/list/datum/organ/external/covered = list()
+	var/list/names = list()
+	if(affected.name == LIMB_CHEST)
+		names = list(LIMB_GROIN) // the groin only
+	else if(affected.name in list(LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_LEG, LIMB_RIGHT_LEG))
+		names = part.part // arm + hand, leg + foot
+	for(var/name in names)
+		var/datum/organ/external/O = affected.owner.get_organ(name)
+		if(!O || O == affected)
+			continue
+		if(!O.is_existing() || !O.is_organic() || O.amputated)
+			continue
+		if(O.status & (ORGAN_ROBOT | ORGAN_PEG | ORGAN_DESTROYED | ORGAN_ATTACHABLE))
+			continue
+		covered += O
+	return covered
+
+/datum/surgery_step/limb/robotize/proc/finish_robotize(var/datum/organ/external/O, var/obj/item/robot_parts/part)
+	// attach() parity: take the part's sabotage/damage, keep existing wounds
+	// and germs, and close the surgery site.
+	O.robotize(FALSE)
+	O.sabotaged = part.sabotaged
+	O.brute_dam = part.brute_dam
+	O.burn_dam = part.burn_dam
+	O.open = 0
+	O.cavity = 0
+
 /datum/surgery_step/limb/robotize/end_step(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
 	var/datum/organ/external/affected = target.get_organ(target_zone)
+	var/obj/item/robot_parts/part = tool
 	user.visible_message("<span class='notice'>[user] has finished converting [target]'s [affected.display_name] into a robotic limb.</span>", \
 	"<span class='notice'>You have finished converting [target]'s [affected.display_name] into a robotic limb.</span>")
-	affected.robotize(FALSE)
-	affected.wounds = list()
-	affected.brute_dam = 0
-	affected.burn_dam = 0
-	affected.germ_level = 0
-	affected.open = 0
-	qdel(tool)
+	finish_robotize(affected, part)
+	for(var/datum/organ/external/O in covered_organs(affected, part))
+		finish_robotize(O, part)
+	target.op_stage.current_organ = null
+	target.op_stage.ribcage = 0
+	part.drop_part_contents(target.loc)
+	qdel(part)
+	// Same refresh as attach(), so a partial conversion updates icons and
+	// damage immediately.
+	target.handle_organs(1)
+	target.update_body()
+	target.updatehealth()
+	target.UpdateDamageIcon()
 	target.refresh_full_body_prosthesis()
 
 /datum/surgery_step/limb/robotize/fail_step(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)

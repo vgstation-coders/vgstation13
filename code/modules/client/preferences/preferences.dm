@@ -634,6 +634,13 @@ var/const/MAX_SAVE_SLOTS = 16
 	update_preview_icon()
 	return TRUE
 
+// A species change only has to drop the core parts; the 8 limb choices stay.
+/datum/preferences/proc/clear_fbp_core()
+	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+		organ_data[name] = null
+		change_pref_datum_limb(name, null)
+	update_preview_icon()
+
 /datum/preferences/proc/change_pref_datum_limb(var/limb_internal_name, var/limb_internal_state)
 	for (var/key, setting_datum in preference_settings_character)
 		var/datum/preference_setting/setting_type = key
