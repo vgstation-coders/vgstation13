@@ -378,8 +378,41 @@
 	ASSERT(ishuman(U))
 	assert_eq(U.species.name, "Unathi")
 	assert_eq(U.is_full_body_prosthetic(), FALSE)
-	ASSERT(U.get_organ(LIMB_CHEST).is_organic())
+	// A non-gated species gets an organic core; the 8 limb prosthetics carry
+	// over from the old body exactly as upstream.
+	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+		ASSERT(U.get_organ(name).is_organic())
+	for(var/name in list(LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND, LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT))
+		ASSERT(U.get_organ(name).is_robotic())
 	qdel(U)
+
+// A single robotic arm on an otherwise organic human keeps its robotic status
+// across a species change with damage transfer, as upstream.
+/datum/unit_test/fbp/partial_robotic_arm_carries_over/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	H.get_organ(LIMB_RIGHT_ARM).robotize()
+	H.set_species("Tajaran", transfer_damage = TRUE)
+	sleep(1)
+
+	assert_eq(H.species.name, "Tajaran")
+	ASSERT(H.get_organ(LIMB_RIGHT_ARM).is_robotic())
+	ASSERT(H.get_organ(LIMB_CHEST).is_organic())
+
+	qdel(H)
+
+// A Human -> Human rebuild with damage transfer keeps the robotic core; only
+// non-gated species get the core rebuilt organic.
+/datum/unit_test/fbp/same_species_rebuild_keeps_robotic_core/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/mob/living/carbon/human/N = new(test_turf)
+	N.set_species("Human", transfer_damage = TRUE, target_override = H)
+	sleep(1)
+
+	ASSERT(N.is_full_body_prosthetic())
+	ASSERT(N.get_organ(LIMB_CHEST).is_robotic())
+
+	qdel(N)
+	qdel(H)
 
 // Lesser Form works on an FBP changeling.
 /datum/unit_test/fbp/lesser_form_works/start()

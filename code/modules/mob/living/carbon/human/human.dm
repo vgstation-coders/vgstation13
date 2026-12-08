@@ -1255,9 +1255,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 		burn_damage = E.burn_dam
 		wounds = E.wounds.Copy()
 		E.wounds = list() //Because otherwise the wounds would get caught in the garbage collection and fully heal the mob as they get deleted
-		// The new species' create_organs() made organic parts; do not carry
-		// the old body's robotic/peg material state across the rebuild.
-		status_flags = E.status & ~(ORGAN_ROBOT | ORGAN_PEG)
+		status_flags = E.status
 
 /datum/record_organ/external/apply_values(var/datum/organ/external/E)
 	if(E && istype(E))
@@ -1422,6 +1420,14 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 				recorded_internal_damage -= old_internal
 				QDEL_NULL(old_internal)
 				break
+	// The 8 limbs keep their robotic/peg state exactly as upstream.  A
+	// non-gated species cannot keep a robotic/peg core, though: its damage
+	// would not be counted.
+	if(!can_be_full_body_prosthetic_species())
+		for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+			var/datum/organ/external/core = organs_by_name[name]
+			if(core)
+				core.status &= ~(ORGAN_ROBOT | ORGAN_PEG)
 	src.handle_organs(TRUE) //Now update them
 
 #define BLOODOODLE_NOSOURCE	0
