@@ -339,22 +339,27 @@
 		covered += O
 	return covered
 
-/datum/surgery_step/limb/robotize/proc/finish_robotize(var/datum/organ/external/O, var/obj/item/robot_parts/part)
-	// attach() parity: take the part's sabotage/damage, keep existing wounds
-	// and germs, and close the surgery site.
+/datum/surgery_step/limb/robotize/proc/finish_robotize(var/datum/organ/external/O, var/obj/item/robot_parts/part, var/is_target = FALSE)
+	// Keep the organ's existing wounds and let update_damages() recompute the
+	// totals, so a fresh part cannot free-heal it.  Only the targeted organ
+	// gets the part's damage and sabotage; covered children are fresh.
 	O.robotize(FALSE)
-	O.sabotaged = part.sabotaged
-	O.brute_dam = part.brute_dam
-	O.burn_dam = part.burn_dam
+	if(is_target)
+		O.sabotaged = part.sabotaged
+		if(part.brute_dam > 0)
+			O.createwound(BRUISE, part.brute_dam)
+		if(part.burn_dam > 0)
+			O.createwound(BURN, part.burn_dam)
 	O.open = 0
 	O.cavity = 0
+	O.update_damages()
 
 /datum/surgery_step/limb/robotize/end_step(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
 	var/datum/organ/external/affected = target.get_organ(target_zone)
 	var/obj/item/robot_parts/part = tool
 	user.visible_message("<span class='notice'>[user] has finished converting [target]'s [affected.display_name] into a robotic limb.</span>", \
 	"<span class='notice'>You have finished converting [target]'s [affected.display_name] into a robotic limb.</span>")
-	finish_robotize(affected, part)
+	finish_robotize(affected, part, TRUE)
 	for(var/datum/organ/external/O in covered_organs(affected, part))
 		finish_robotize(O, part)
 	target.op_stage.current_organ = null

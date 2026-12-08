@@ -69,9 +69,9 @@
 			return TRUE
 	return FALSE
 
-// Called when a body crosses the "all external parts robotic" line.  The
-// shell no longer drops organic meat or skin; internals are still removed with
-// organ surgery.
+// Called when a body crosses the "all external parts robotic" line.  The skin
+// product refuses, but meat from the organic internals is still available;
+// internals are still removed with organ surgery.
 /mob/living/carbon/human/proc/refresh_full_body_prosthesis()
 	if(!is_full_body_prosthetic())
 		return

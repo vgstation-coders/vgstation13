@@ -16,6 +16,10 @@
 	return
 
 /obj/item/robot_parts/proc/drop_part_contents(atom/location)
+	// The endoskeleton's Destroy() handles its own sub-parts; dropping them
+	// would create loose cyborg assemblies.
+	if(istype(src, /obj/item/robot_parts/robot_suit))
+		return
 	for(var/atom/movable/A in src)
 		A.forceMove(location)
 
@@ -88,6 +92,10 @@
 /obj/item/robot_parts/chest/get_cell()
 	return cell
 
+/obj/item/robot_parts/chest/drop_part_contents(atom/location)
+	. = ..()
+	cell = null
+
 /obj/item/robot_parts/chest/reinforced
 	name = "reinforced robot torso"
 	desc = "A heavily reinforced case containing cyborg logic boards, space for a standard power cell, and several pre-installed reinforced robot components."
@@ -99,6 +107,11 @@
 	icon_state = LIMB_HEAD
 	var/obj/item/device/flash/flash1 = null
 	var/obj/item/device/flash/flash2 = null
+
+/obj/item/robot_parts/head/drop_part_contents(atom/location)
+	. = ..()
+	flash1 = null
+	flash2 = null
 
 /obj/item/robot_parts/robot_suit
 	name = "robot endoskeleton"

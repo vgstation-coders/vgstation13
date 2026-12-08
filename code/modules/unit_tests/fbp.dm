@@ -784,19 +784,74 @@
 	ASSERT(H.health < health_before)
 	qdel(H)
 
-// I5: a partial robotize refreshes health/icons like attach().
+// I5: a partial robotize refreshes health/icons without free-healing.
 /datum/unit_test/fbp/partial_robotize_refreshes/start()
 	var/mob/living/carbon/human/H = new(test_turf)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
-	arm.brute_dam = 30
+	arm.createwound(BRUISE, 30)
+	arm.update_damages()
 	H.updatehealth()
-	var/health_before = H.health
 	arm.open = 1
 	var/obj/item/robot_parts/r_arm/part = new(test_turf)
 	var/datum/surgery_step/limb/robotize/S = new()
 	S.end_step(H, H, LIMB_RIGHT_ARM, part)
 	ASSERT(arm.is_robotic())
-	ASSERT(H.health > health_before)
+	ASSERT(abs(arm.brute_dam - 30) <= 1)
+	qdel(S)
+	qdel(H)
+
+// A fresh part must not free-heal existing real wounds; totals are recomputed
+// from the wounds, and a later hit adds the robotic-scaled damage.
+/datum/unit_test/fbp/robotize_preserves_real_wounds/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	arm.open = 1
+	arm.createwound(BRUISE, 60)
+	arm.update_damages()
+	H.updatehealth()
+	var/brute_before = arm.brute_dam
+	ASSERT(brute_before >= 59 && brute_before <= 61)
+
+	var/obj/item/robot_parts/r_arm/part = new(test_turf)
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_RIGHT_ARM, part)
+	ASSERT(arm.is_robotic())
+	ASSERT(abs(arm.brute_dam - brute_before) <= 0.1)
+	var/brute_after_conversion = arm.brute_dam
+	arm.take_damage(5, 0)
+	ASSERT(abs(arm.brute_dam - (brute_after_conversion + 3.3)) <= 0.5)
+	qdel(S)
+	qdel(H)
+
+// The part's damage goes only to the target, as real wounds.
+/datum/unit_test/fbp/robotize_part_damage_target_only/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	var/datum/organ/external/hand = H.get_organ(LIMB_RIGHT_HAND)
+	arm.open = 1
+	var/obj/item/robot_parts/r_arm/part = new(test_turf)
+	part.brute_dam = 30
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_RIGHT_ARM, part)
+	ASSERT(arm.is_robotic())
+	ASSERT(hand.is_robotic())
+	ASSERT(abs(arm.brute_dam - 30) <= 0.1)
+	ASSERT(hand.brute_dam == 0)
+	qdel(S)
+	qdel(H)
+
+// The part's sabotage goes only to the target, not the covered hand.
+/datum/unit_test/fbp/robotize_sabotage_target_only/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	var/datum/organ/external/hand = H.get_organ(LIMB_RIGHT_HAND)
+	arm.open = 1
+	var/obj/item/robot_parts/r_arm/part = new(test_turf)
+	part.sabotaged = 1
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_RIGHT_ARM, part)
+	ASSERT(arm.sabotaged)
+	ASSERT(!hand.sabotaged)
 	qdel(S)
 	qdel(H)
 
@@ -956,13 +1011,14 @@
 			chosen = S
 			break
 	assert_eq("[chosen && chosen.type]", "/datum/surgery_step/limb/robotize")
-	if(chosen)
-		chosen.duration = 1
+	var/chosen_duration = chosen.duration
+	chosen.duration = 1
 	ASSERT(H.lying)
 	ASSERT(T in H.loc)
 	ASSERT(locate(/obj/machinery/optable) in H.loc)
 	ASSERT(can_operate(H, U, part))
 	ASSERT(do_surgery(H, U, part, SURGERY_SUCCESS_ALWAYS))
+	chosen.duration = chosen_duration
 	assert_eq(chest.open, 0)
 	assert_eq(chest.brute_dam, 0)
 	ASSERT(chest.is_robotic())
@@ -986,10 +1042,11 @@
 			chosen2 = S
 			break
 	assert_eq("[chosen2 && chosen2.type]", "/datum/surgery_step/cavity/place_item")
-	if(chosen2)
-		chosen2.duration = 1
+	var/chosen2_duration = chosen2.duration
+	chosen2.duration = 1
 	ASSERT(can_operate(H2, U, part2))
 	ASSERT(do_surgery(H2, U, part2, SURGERY_SUCCESS_ALWAYS))
+	chosen2.duration = chosen2_duration
 	ASSERT(!chest2.is_robotic())
 	ASSERT(chest2.hidden == part2)
 
