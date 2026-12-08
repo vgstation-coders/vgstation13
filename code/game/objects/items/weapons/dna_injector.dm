@@ -71,11 +71,6 @@
 		return buf.dna.SetUIValue(real_block,val)
 
 /obj/item/weapon/dnainjector/proc/inject(mob/M as mob, mob/user as mob)
-	if(ishuman(M))
-		var/mob/living/carbon/human/H = M
-		if(!H.has_organic_organ())
-			to_chat(user, "<span class='warning'>\The [src] can't alter a body with no organic tissue.</span>")
-			return
 	if(ismanifested(M))
 		to_chat(M, "<span class='warning'> Apparently it didn't work.</span>")
 		if(M != user)

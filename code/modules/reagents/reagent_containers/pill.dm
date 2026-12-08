@@ -72,7 +72,7 @@
 	user.drop_from_inventory(src) // Update icon
 	if (ishuman(target))
 		var/mob/living/carbon/human/H = target
-		if(H.chem_flag_blocked(NO_EAT))
+		if(H.species.chem_flags & NO_EAT)
 			src.forceMove(get_turf(H))
 			H.visible_message("<span class='warning'>\The [src] falls through and onto the ground.</span>", "<span class='notice'>You hear \the [src] plinking around for a second before it hits the ground below you.</span>")
 			return

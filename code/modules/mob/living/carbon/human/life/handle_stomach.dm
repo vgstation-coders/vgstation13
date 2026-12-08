@@ -1,8 +1,6 @@
 //Refer to life.dm for caller
 
 /mob/living/carbon/human/proc/handle_stomach()
-	if(is_full_body_prosthetic())
-		return
 	for(var/mob/living/M in stomach_contents)
 		if(M.loc != src)
 			stomach_contents.Remove(M)

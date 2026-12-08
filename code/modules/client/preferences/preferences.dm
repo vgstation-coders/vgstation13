@@ -444,6 +444,36 @@ var/const/MAX_SAVE_SLOTS = 16
 	// We made it this far, means link was unprocessed
 	CRASH("unprocessed href for [client]; data=[json_encode(href_list)]")
 
+/datum/preferences/proc/apply_organ_data(mob/living/carbon/human/character)
+	for(var/name in organ_data)
+		var/datum/organ/external/O = character.organs_by_name[name]
+		var/datum/organ/internal/I = character.internal_organs_by_name[name]
+		var/status = organ_data[name]
+
+		// The core parts only have two valid states.  A tampered DB row or a
+		// malformed href is treated as Normal here as well as in sanitize.
+		if((name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD)) && !(status in list(null, "cyborg")))
+			continue
+
+		if(status == "amputated")
+			O.status &= ~ORGAN_ROBOT
+			O.status &= ~ORGAN_PEG
+			O.amputated = 1
+			O.status |= ORGAN_DESTROYED
+			O.destspawn = 1
+		else if(status == "cyborg")
+			O.status &= ~ORGAN_PEG
+			O.status |= ORGAN_ROBOT
+		else if(status == "peg")
+			O.status &= ~ORGAN_ROBOT
+			O.status |= ORGAN_PEG
+		else if(status == "assisted")
+			I?.mechassist()
+		else if(status == "mechanical")
+			I?.mechanize()
+		else
+			continue
+
 /datum/preferences/proc/copy_to(mob/living/carbon/human/character, safety = 0)
 	var/datum/preference_setting/name_setting = get_pref_datum(/datum/preference_setting/string/real_name)
 	var/species = get_pref(/datum/preference_setting/string/species)
@@ -495,40 +525,16 @@ var/const/MAX_SAVE_SLOTS = 16
 		character.my_appearance.randomise(null, character.species.name)
 
 	// Destroy/cyborgize organs
-
-	for(var/name in organ_data)
-		var/datum/organ/external/O = character.organs_by_name[name]
-		var/datum/organ/internal/I = character.internal_organs_by_name[name]
-		var/status = organ_data[name]
-
-		if(status == "amputated")
-			O.status &= ~ORGAN_ROBOT
-			O.status &= ~ORGAN_PEG
-			O.amputated = 1
-			O.status |= ORGAN_DESTROYED
-			O.destspawn = 1
-		else if(status == "cyborg")
-			O.status &= ~ORGAN_PEG
-			O.status |= ORGAN_ROBOT
-		else if(status == "peg")
-			O.status &= ~ORGAN_ROBOT
-			O.status |= ORGAN_PEG
-		else if(status == "assisted")
-			I?.mechassist()
-		else if(status == "mechanical")
-			I?.mechanize()
-		else
-			continue
+	apply_organ_data(character)
 
 	// Stale preference data from a non-gated species must not leave a robotic
 	// core behind.
 	character.normalize_fbp_organs()
 
-	// Once every external part is robotic the body is a full prosthesis:
-	// install the robotic internals (including the cell heart) and strip the
-	// organic fluids.  The brain is intentionally left untouched.
+	// Once every external part is robotic the body is a full prosthesis.  The
+	// internals stay organic; the shell only loses its organic butchering drops.
 	if(character.is_full_body_prosthetic())
-		character.make_full_body_prosthetic()
+		character.refresh_full_body_prosthesis()
 
 	var/disabilities = get_pref(/datum/preference_setting/binary_flag/disabilities)
 	var/datum/species/chosen_species = all_species[species]
@@ -616,11 +622,8 @@ var/const/MAX_SAVE_SLOTS = 16
 		LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT,
 		LIMB_CHEST, LIMB_GROIN, LIMB_HEAD,
 	)
-	var/list/internal_organs = list(LIMB_HEART, LIMB_EYES, LIMB_LUNG, LIMB_LIVER, LIMB_KIDNEYS)
 	for(var/limb in external_limbs)
 		organ_data[limb] = enabled ? "cyborg" : null
-	for(var/organ in internal_organs)
-		organ_data[organ] = enabled ? "mechanical" : null
 
 /datum/preferences/proc/set_full_body_prosthesis(var/enabled)
 	if(enabled && !species_can_be_fbp(get_pref(/datum/preference_setting/string/species)))

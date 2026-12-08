@@ -670,7 +670,7 @@
 
 /datum/preference_setting/enum/organ_data/sanitize_setting(var/new_setting)
 	. = ..()
-	parent.organ_data[sql_name] = setting
+	parent.organ_data[sql_name] = .
 
 /datum/preference_setting/enum/organ_data/limb_left_arm
 	name = "Left Arm"

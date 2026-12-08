@@ -430,21 +430,6 @@
 		scantemp = "Error: Mental interface failure."
 		return
 
-	// A completely mechanical body has no tissue to read DNA from.  It is
-	// cloneable only through a backup cloning disk bound to the same person.
-	var/datum/dna/dna_source = subject.dna
-	if(ishuman(subject))
-		var/mob/living/carbon/human/H = subject
-		dna_source = H.get_cloning_dna_source()
-		if(!dna_source)
-			for(var/obj/item/weapon/disk/data/candidate in get_contents_in_object(src))
-				if(candidate.buf && candidate.buf.dna && candidate.buf.ckey == H.ckey)
-					dna_source = candidate.buf.dna
-					break
-		if(!dna_source)
-			scantemp = "Error: No organic material to scan. A backup DNA disk matching the subject is required."
-			return
-
 	if(subject.mind && subject.mind.suiciding) //We cannot clone this guy because he suicided. Believe it or not, some people who suicide don't know about this. Let's tell them what's wrong.
 		scantemp = "Error: Mental interface failure."
 		if(subject.client)
@@ -480,7 +465,7 @@
 		return
 
 
-	dna_source.check_integrity()
+	subject.dna.check_integrity()
 
 	// Borer sanity checks.
 	var/mob/living/simple_animal/borer/B=subject.has_brain_worms()
@@ -496,7 +481,7 @@
 //		R.dna = Brain.owner_dna.Clone()
 //	else
 //		R.dna=subject.dna.Clone()
-	R.dna=dna_source.Clone()
+	R.dna=subject.dna.Clone()
 
 	R.ckey = subject.ckey
 	R.id= copytext(md5(R.dna.real_name), 2, 6)

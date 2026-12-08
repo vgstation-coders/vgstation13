@@ -2261,9 +2261,6 @@ Note that amputating the affected organ does in fact remove the infection from t
 							var/obj/item/organ/internal/brain/B = organ_data.removed_type
 							B.transfer_identity(brainmob)
 						I.forceMove(T)
-					else if(ispath(organ_data.removed_type, /obj/item/device/mmi/posibrain))
-						var/obj/item/device/mmi/posibrain/B = new organ_data.removed_type(T)
-						B.absorb_brainmob(brainmob)
 					else
 						var/obj/item/organ/internal/brain/B = new organ_data.removed_type(T)
 						B.transfer_identity(brainmob)
