@@ -84,7 +84,7 @@ var/global/list/organ_damage_overlays = list(
 // Doing this during species init breaks shit.
 /mob/living/carbon/human/proc/DeferredSpeciesSetup()
 	var/mut_update=0
-	if(species.default_mutations.len>0 && !is_full_body_prosthetic())
+	if(species.default_mutations.len>0)
 		for(var/mutation in species.default_mutations)
 			if(!(mutation in mutations))
 				mutations.Add(mutation)
