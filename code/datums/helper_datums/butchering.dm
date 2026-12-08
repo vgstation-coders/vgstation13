@@ -148,6 +148,10 @@
 	return ..()
 
 /datum/butchering_product/skin/desc_modifier(mob/parent)
+	if(ishuman(parent))
+		var/mob/living/carbon/human/H = parent
+		if(H.is_full_body_prosthetic())
+			return
 	if(!amount)
 		var/pronoun = "It"
 		if(parent.gender == MALE)

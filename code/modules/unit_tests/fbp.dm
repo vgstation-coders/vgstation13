@@ -967,6 +967,34 @@
 	assert_eq(chest.brute_dam, 0)
 	ASSERT(chest.is_robotic())
 	assert_eq(chest.cavity, 0)
+
+	// With the cavity fully opened, the same part is an explicit cavity item.
+	// That is fine: robotize is the open=1 path, and a deliberately opened
+	// cavity is the item-insertion state.
+	var/mob/living/carbon/human/H2 = new(test_turf)
+	var/obj/machinery/optable/T2 = new(H2.loc)
+	H2.Paralyse(100)
+	H2.lying = TRUE
+	var/datum/organ/external/chest2 = H2.get_organ(LIMB_CHEST)
+	chest2.open = 3 // encased chest
+	chest2.cavity = 1
+	var/obj/item/robot_parts/chest/part2 = new(test_turf)
+	U.put_in_active_hand(part2)
+	var/datum/surgery_step/chosen2
+	for(var/datum/surgery_step/S in surgery_steps)
+		if(S.tool_quality(part2, U) && S.can_use(U, H2, LIMB_CHEST, part2) && S.is_valid_mutantrace(H2))
+			chosen2 = S
+			break
+	assert_eq("[chosen2 && chosen2.type]", "/datum/surgery_step/cavity/place_item")
+	if(chosen2)
+		chosen2.duration = 1
+	ASSERT(can_operate(H2, U, part2))
+	ASSERT(do_surgery(H2, U, part2, SURGERY_SUCCESS_ALWAYS))
+	ASSERT(!chest2.is_robotic())
+	ASSERT(chest2.hidden == part2)
+
 	qdel(H)
 	qdel(U)
 	qdel(T)
+	qdel(H2)
+	qdel(T2)
