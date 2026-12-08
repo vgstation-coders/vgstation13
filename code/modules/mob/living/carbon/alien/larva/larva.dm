@@ -3,7 +3,7 @@
 	real_name = "alien larva"
 	icon_state = "larva0"
 	status_flags = CANSTUN|UNPACIFIABLE
-	pass_flags = PASSTABLE
+	pass_flags = PASSTABLE | PASSRAILING
 
 	maxHealth = 25
 	health = 25
@@ -13,12 +13,11 @@
 
 	var/growth = 0
 	var/time_of_birth
+	var/stowaway = FALSE // If TRUE, evolution is restricted to Hunter only (set by odyssey_xeno ruleset)
 
 //This is fine right now, if we're adding organ specific damage this needs to be updated
 /mob/living/carbon/alien/larva/New()
-	var/datum/reagents/R = new/datum/reagents(100)
-	reagents = R
-	R.my_atom = src
+	create_reagents(100)
 	if(name == "alien larva")
 		name = "alien larva ([rand(1, 1000)])"
 	real_name = name
@@ -148,8 +147,6 @@
 		return TRUE //under effects of time magick
 
 	return FALSE
-
-/mob/living/carbon/alien/larva/var/co2overloadtime = null
 
 // new damage icon system
 // now constructs damage icon for each organ from mask * damage field

@@ -24,12 +24,17 @@
 	var/g_eyes = 0
 	var/b_eyes = 0
 
+	var/permanently_bald = FALSE
+
 /mob/living/carbon/human/
 	var/datum/human_appearance/my_appearance
 
 /mob/living/carbon/human/proc/switch_appearance(var/datum/human_appearance/new_looks)
 	if (!istype(new_looks))
 		return
+	if (my_appearance.permanently_bald && new_looks.h_style != "Bald")
+		to_chat(src, "<span class='warning'>It is no use! The Curse O' Norwood is too strong!</span>")
+		new_looks.h_style = "Bald"
 	my_appearance = new_looks
 	regenerate_icons()
 
@@ -60,7 +65,12 @@
 	h_style = random_hair_style(gender, species)
 	f_style = random_facial_hair_style(gender, species)
 
-	var/list/hair_colour = randomize_hair_color("hair")
+	var/datum/species/species_datum = istype(species, /datum/species) ? species : all_species[species]
+	var/list/hair_colour
+	if(species_datum)
+		hair_colour = species_datum.generate_hair_color()
+	else
+		hair_colour = randomize_hair_color("hair")
 	var/list/facial_hair_colour = randomize_hair_color("facial")
 	var/list/eye_colour = randomize_eyes_color()
 

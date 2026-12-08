@@ -8,6 +8,7 @@
 
 #define MINIMUM_VAULT_AMOUNT 5 //Amount of guaranteed vault spawns
 #define MAXIMUM_VAULT_AMOUNT 15
+#define VAULT_POINT_MULTIPLIER 3
 
 #define MAX_VAULT_WIDTH  80 //Vaults bigger than that have a slight chance of overlapping with other vaults
 #define MAX_VAULT_HEIGHT 80
@@ -31,7 +32,7 @@
 //This a random vault spawns somewhere in this area. Then this area is replaced with space!
 /area/random_vault
 	name = "random vault area"
-	desc = "Spawn a vault in there somewhere"
+	desc = "Spawn a vault in there somewhere."
 	icon_state = "random_vault"
 	flags = NO_PERSISTENCE|NO_PACIFICATION
 
@@ -47,11 +48,6 @@
 
 	//Compare all objects with the map and remove non-compactible ones
 	for(var/datum/map_element/vault/V in list_of_vaults)
-		//See code/modules/randomMaps/dungeons.dm
-		if(V.require_dungeons && !dungeon_area)
-			list_of_vaults.Remove(V)
-			continue
-
 		if(map.only_spawn_map_exclusive_vaults || V.exclusive_to_maps.len) //Remove this vault if it isn't exclusive to this map
 			if(!V.exclusive_to_maps.Find(map.nameShort) && !V.exclusive_to_maps.Find(map.nameLong))
 				list_of_vaults.Remove(V)
@@ -64,12 +60,17 @@
 
 	return list_of_vaults
 
+/proc/generate_fixedvaults()
+	while(map_landmarks.len)
+		for(var/obj/effect/landmark/map_element/M in map_landmarks)
+			M.mapload()
+
 /proc/generate_vaults()
 	var/area/space = get_space_area()
 
 	var/list/list_of_vaults = get_map_element_objects()
 
-	var/vault_number = rand(MINIMUM_VAULT_AMOUNT, min(list_of_vaults.len, MAXIMUM_VAULT_AMOUNT))
+	var/vault_number = (rand(MINIMUM_VAULT_AMOUNT, min(list_of_vaults.len, MAXIMUM_VAULT_AMOUNT)) * VAULT_POINT_MULTIPLIER)
 
 	#ifdef SPAWN_ALL_VAULTS
 	#warn Spawning ALL vaults!
@@ -328,6 +329,7 @@
 
 	return start_turf && (start_turf.z <= map.zDeepSpace)
 
+
 //Proc that populates a single area with many vaults, randomly
 //A is the area OR a list of turfs where the placement happens
 //map_element_objects is a list of vaults that have to be placed. Defaults to subtypes of /datum/map_element/vault (meaning all vaults are spawned)
@@ -445,13 +447,16 @@
 			else if(config.disable_vault_rotation)
 				message_admins("<span class='info'>[ME.file_path] was not rotated, DISABLE_VAULT_ROTATION enabled in config.</span>")
 			successes++
-			if(amount > 0)
-				amount--
-
-				if(amount == 0)
-					break
+			if(amount > 0)	//Allowing overflow is intentional, ie: 1 point left and the last picked vault costs 4 points
+				if(istype(ME, /datum/map_element/vault))
+					var/datum/map_element/vault/VE = ME
+					amount -= VE.spawn_cost
+				else
+					amount--
+			if(amount <= 0)
+				break
 		else
-			message_admins("<span class='danger'>Can't find [ME.file_path]!</span>")
+			message_admins("<span class='danger'>[ME.file_path] could not be loaded!</span>")
 
 		CHECK_TICK
 

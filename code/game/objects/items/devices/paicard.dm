@@ -24,6 +24,9 @@
 
 /obj/item/device/paicard/Destroy()
 	paicard_list.Remove(src)
+	var/atom/movable/host = loc
+	if(istype(host) && host.integratedpai == src)
+		host.on_pai_card_destroyed(src)
 	//Will stop people throwing friend pAIs into the singularity so they can respawn
 	if(!isnull(pai))
 		pai.death(0)
@@ -59,7 +62,7 @@
 			dat += {"No personality is installed.<br>
 				<A href='byond://?src=\ref[src];request=1'>\[Request personal AI personality\]</a><br>
 				Each time this button is pressed, a request will be sent out to any available personalities. Check back often and alot time for personalities to respond. This process could take anywhere from 15 seconds to several minutes, depending on the available personalities' timeliness."}
-	user << browse(dat, "window=paicard")
+	user << browse(HTML_SKELETON(dat), "window=paicard")
 	onclose(user, "paicard")
 
 /obj/item/device/paicard/attack_ghost(var/mob/dead/observer/O)
@@ -103,7 +106,8 @@
 		attack_self(usr)
 	if(href_list["wires"])
 		var/t1 = text2num(href_list["wires"])
-		if(pai.radio)
+		// Only the wires the menu above offers.
+		if(pai?.radio && (t1 == WIRE_RECEIVE || t1 == WIRE_TRANSMIT))
 			pai.radio.wires.CutWireIndex(t1)
 		attack_self(usr)
 	if(href_list["setlaws"])

@@ -18,7 +18,7 @@
 
 /obj/item/weapon/stock_parts/console_screen
 	name = "console screen"
-	desc = "Used in the construction of computers and other devices with a interactive console."
+	desc = "Used in the construction of computers and other devices with an interactive console."
 	icon_state = "screen"
 	origin_tech = Tc_MATERIALS + "=1"
 	starting_materials = list(MAT_GLASS = 200)
@@ -104,7 +104,6 @@
 //currently uses their upgraded qualities.
 /obj/item/weapon/stock_parts/console_screen/reinforced
 	name = "reinforced console screen"
-	desc = "Used in the construction of computers and other devices with a interactive console."
 	icon_state = "rscreen"
 	origin_tech = Tc_MATERIALS + "=3"
 	rating = 2
@@ -155,7 +154,6 @@
 
 /obj/item/weapon/stock_parts/console_screen/reinforced/plasma
 	name = "plasma console screen"
-	desc = "Used in the construction of computers and other devices with a interactive console."
 	icon_state = "pscreen"
 	origin_tech = Tc_MATERIALS + "=5;" + Tc_PLASMATECH + "=3"
 	rating = 3
@@ -207,7 +205,6 @@
 
 /obj/item/weapon/stock_parts/console_screen/reinforced/plasma/rplasma
 	name = "reinforced plasma console screen"
-	desc = "Used in the construction of computers and other devices with a interactive console."
 	icon_state = "pscreen"
 	origin_tech = Tc_MATERIALS + "=7;" + Tc_PLASMATECH + "=3"
 	rating = 4
@@ -255,7 +252,6 @@
 	origin_tech = Tc_MAGNETS + "=7"
 	rating = 4
 	starting_materials = list(MAT_IRON = 50, MAT_GLASS = 20, MAT_SILVER = 10, MAT_PHAZON = 5)
-
 
 // Subspace stock parts
 
@@ -307,3 +303,33 @@
 	desc = "A large piece of equipment used to open a window into the subspace dimension."
 	origin_tech = Tc_MAGNETS + "=5;" + Tc_MATERIALS + "=5;" + Tc_BLUESPACE + "=3"
 	starting_materials = list(MAT_IRON = 50)
+
+// ayylium stock parts
+
+/obj/item/weapon/stock_parts/ayy/abductor
+	name = "zepto abductor"
+	icon_state = "zepto_abductor"
+	desc = "Alien electronics used to pull things towards itself."
+	origin_tech = Tc_MAGNETS + "=5;" + Tc_MATERIALS + "=5;" + Tc_ALIEN + "=2"
+	starting_materials = list(MAT_URANIUM = 50, MAT_RETICULITE = 50)
+	
+/obj/item/weapon/stock_parts/ayy/gravitator
+	name = "gravitation module"
+	icon_state = "gravitation_module"
+	desc = "Alien device used to suspend gravity around itself."
+	origin_tech = Tc_MAGNETS + "=5;" + Tc_MATERIALS + "=5;" + Tc_ALIEN + "=2"
+	starting_materials = list(MAT_GOLD = 50, MAT_RETICULITE = 50)
+	
+/obj/item/weapon/stock_parts/ayy/scrambler
+	name = "zepto scrambler"
+	icon_state = "zepto_scrambler"
+	desc = "Alien instrument used to scramble the material composition of things."
+	origin_tech = Tc_PROGRAMMING + "=4;" + Tc_MATERIALS + "=5;" + Tc_ALIEN + "=2"
+	starting_materials = list(MAT_DIAMOND = 50, MAT_RETICULITE = 50)
+		
+/obj/item/weapon/stock_parts/ayy/prober
+	name = "probing module"
+	icon_state = "probing_module"
+	desc = "Alien module used to probe things for inspection."
+	origin_tech = Tc_PROGRAMMING + "=4;" + Tc_MATERIALS + "=5;" + Tc_ALIEN + "=2"
+	starting_materials = list(MAT_SILVER = 50, MAT_RETICULITE = 50)

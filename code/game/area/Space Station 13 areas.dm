@@ -98,6 +98,8 @@ NOTE: there are two lists of areas in the end of this file: centcom and station 
 
 	var/destroy_after_marker = FALSE	//The area is deleted after its holomap marker is created. Useful for shuttle docking zones that need to remain area-free.
 
+	var/short_name
+
 /*Adding a wizard area teleport list because motherfucking lag -- Urist*/
 /*I am far too lazy to make it a proper list of areas so I'll just make it run the usual telepot routine at the start of the game*/
 var/list/teleportlocs = list()
@@ -144,6 +146,10 @@ var/global/list/adminbusteleportlocs = list()
 
 	sortTim(adminbusteleportlocs, /proc/cmp_text_asc)
 
+/area/proc/on_turf_removed(var/turf/T)
+
+/area/proc/on_turf_added(var/turf/T)
+
 
 /*-----------------------------------------------------------------------------*/
 
@@ -156,7 +162,6 @@ var/global/list/adminbusteleportlocs = list()
 	power_light = 0
 	power_environ = 0
 	always_unpowered = 0
-	dynamic_lighting = 1
 	shuttle_can_crush = TRUE
 
 /area/arrival
@@ -197,11 +202,14 @@ var/global/list/adminbusteleportlocs = list()
 
 /area/shuttle
 	requires_power = 0
-	dynamic_lighting = 1 //Lighting STILL disabled, even with the new bay engine, because lighting doesn't play nice with our shuttles, might just be our shuttle code, or the small changes in the lighting engine we have from bay.
-	//haha fuck you we dynamic lights now
 	shuttle_can_crush = FALSE
 	flags = NO_PERSISTENCE
 	holomap_draw_override = HOLOMAP_DRAW_EMPTY
+
+/area/shuttle/Exited(atom/movable/Obj)
+	..()
+	animate(Obj)
+	Obj.pixel_y = initial(Obj.pixel_y)
 
 /area/shuttle/arrival
 	name = "\improper Arrival Shuttle"
@@ -373,7 +381,6 @@ var/global/list/adminbusteleportlocs = list()
 	name = "\improper Nuclear Operative Shuttle"
 	icon_state = "yellow"
 	requires_power = 0
-	dynamic_lighting = 1
 	shuttle_can_crush = FALSE
 	flags = NO_PERSISTENCE
 
@@ -492,14 +499,12 @@ var/global/list/adminbusteleportlocs = list()
 	name = "\improper Vox Skipjack"
 	icon_state = "yellow"
 	requires_power = 0
-	dynamic_lighting = 1
 	holomap_draw_override = HOLOMAP_DRAW_EMPTY
 
 /area/shuttle/lightship
 	name = "\improper Lightspeed Ship"
 	requires_power = 1
 	icon_state = "firingrange"
-	dynamic_lighting = 1
 	holomap_draw_override = HOLOMAP_DRAW_EMPTY
 
 /area/shuttle/lightship/start
@@ -509,7 +514,6 @@ var/global/list/adminbusteleportlocs = list()
 	name = "\improper Broken UFO"
 	requires_power = 1
 	icon_state = "firingrange"
-	dynamic_lighting = 1
 	holomap_draw_override = HOLOMAP_DRAW_EMPTY
 
 /area/shuttle/brokeufo/start
@@ -572,6 +576,9 @@ var/global/list/adminbusteleportlocs = list()
 	name = "\improper Trading Post"
 	icon_state = "yellow"
 
+/area/shuttle/exploration
+	name = "\improper Exploration Shuttle"
+	icon_state = "yellow"
 
 /area/airtunnel1/      // referenced in airtunnel.dm:759
 
@@ -668,6 +675,7 @@ var/global/list/adminbusteleportlocs = list()
 
 /area/asteroid					// -- TLE
 	name = "\improper Asteroid"
+	short_name = "Roid"
 	icon_state = "asteroid"
 	requires_power = 0
 	shuttle_can_crush = FALSE
@@ -879,6 +887,7 @@ var/global/list/adminbusteleportlocs = list()
 //Maintenance
 
 /area/maintenance
+	short_name = "Maint"
 	shuttle_can_crush = FALSE
 	ambient_sounds = list(
 		/datum/ambience/maint1,
@@ -1119,6 +1128,7 @@ var/global/list/adminbusteleportlocs = list()
 
 /area/crew_quarters/sleep
 	name = "\improper Dormitories"
+	short_name = "Dorms"
 	icon_state = "Sleep"
 
 /area/crew_quarters/sleep_male
@@ -1148,6 +1158,10 @@ var/global/list/adminbusteleportlocs = list()
 /area/crew_quarters/fitness
 	name = "\improper Fitness Room"
 	icon_state = "fitness"
+
+/area/crew_quarters/barber
+	name = "\improper Barber"
+	icon_state = "purple"
 
 /area/crew_quarters/cafeteria
 	name = "\improper Cafeteria"
@@ -1354,6 +1368,10 @@ var/global/list/adminbusteleportlocs = list()
 	name = "Antimatter Engine Room"
 	icon_state = "antimatter"
 
+/area/engineering/reactor_room
+	name = "Fission Reactor Room"
+	icon_state = "fission"
+
 /area/engineering/engineering_auxiliary
 	name = "Auxiliary Engineering"
 	icon_state = "engiaux"
@@ -1366,8 +1384,8 @@ var/global/list/adminbusteleportlocs = list()
 //Solars
 
 /area/solar
+	short_name = "Solars"
 	requires_power = 0
-	dynamic_lighting = 1
 	holomap_color = HOLOMAP_AREACOLOR_ENGINEERING
 	shuttle_can_crush = FALSE
 
@@ -1582,6 +1600,10 @@ var/global/list/adminbusteleportlocs = list()
 	name = "\improper Paramedic Station"
 	icon_state = "paramedics"
 
+/area/medical/eva
+    name = "\improper Emergency Rescue Unit"
+    icon_state = "rescue_unit"
+
 //Security
 /area/security
 	holomap_color = HOLOMAP_AREACOLOR_SECURITY
@@ -1609,6 +1631,7 @@ var/global/list/adminbusteleportlocs = list()
 
 /area/security/perma
 	name = "\improper Permanent Confinement"
+	short_name = "Perma"
 	icon_state = "sec_perma"
 
 /area/security/gas_chamber
@@ -1663,6 +1686,7 @@ var/global/list/adminbusteleportlocs = list()
 
 /area/security/armory
 	name = "\improper Secure Armory"
+	short_name = "Armory"
 	icon_state = "Armory"
 	holomap_color = HOLOMAP_AREACOLOR_COMMAND
 	jammed=1
@@ -1804,6 +1828,7 @@ var/global/list/adminbusteleportlocs = list()
 
 /area/science/xenobiology
 	name = "\improper Xenobiology Lab"
+	short_name = "Xenobio"
 	icon_state = "xenobio"
 
 /area/science/xenobiology/specimen_1
@@ -1875,6 +1900,7 @@ var/global/list/adminbusteleportlocs = list()
 //Storage
 
 /area/storage
+	short_name = "Storage"
 	shuttle_can_crush = FALSE
 
 /area/storage/tools
@@ -1913,6 +1939,7 @@ var/global/list/adminbusteleportlocs = list()
 
 /area/storage/nuke_storage
 	name = "\improper Vault"
+	short_name = null
 	icon_state = "nuke_storage"
 	holomap_color = HOLOMAP_AREACOLOR_COMMAND
 
@@ -2030,6 +2057,192 @@ var/global/list/adminbusteleportlocs = list()
 	name = "\improper Southeast Reaches"
 	icon_state = "tundra4"
 
+//JUNGLE STATION
+/area/surface/jungle
+	name = "\improper Untamed Wilderness"
+	holomap_draw_override = HOLOMAP_DRAW_EMPTY
+	icon_state="jungle_wild"
+	always_unpowered=TRUE
+
+/area/surface/jungle/on_turf_removed(var/turf/T)
+	var/datum/virtual_z/vz = T.get_virtual_z()
+	var/datum/climate/C = SSweather.get_climate(vz)
+	if(C)
+		C.unregister_weather_turf(T)
+
+/area/surface/jungle/on_turf_added(var/turf/T)
+	var/datum/virtual_z/vz = T.get_virtual_z()
+	var/datum/climate/C = SSweather.get_climate(vz)
+	if(C)
+		C.register_weather_turf(T)
+
+//Climates are looked up from turfs, not from src.v: one area instance can span several z-levels (the main jungle area also has turfs on the derelict), so its v is whichever level initialized last.
+/area/surface/jungle/Entered(atom/movable/Obj, atom/OldLoc)
+	. = ..()
+	if(!isliving(Obj) && !Obj.contents.len)
+		return
+	var/datum/climate/new_climate = SSweather.get_climate_from_turf(get_turf(Obj))
+	//moving between jungle areas under the same climate (e.g. into a patio, or across the surface z-levels) keeps the sound going. a different climate (e.g. going underground) still needs a change.
+	if(istype(get_area(OldLoc), /area/surface/jungle) && SSweather.get_climate_from_turf(get_turf(OldLoc)) == new_climate)
+		return
+	//Obj itself if it's a mob, plus any mobs it carries (a locker's or a mech's occupant)
+	for(var/mob/living/L in recursive_type_check(Obj, /mob/living))
+		L.update_weather_sounds(!new_climate)
+
+/area/surface/jungle/Exited(atom/movable/Obj, atom/NewLoc)
+	. = ..()
+	//moves into another jungle area are handled by its Entered(), which knows both turfs
+	if(istype(get_area(NewLoc), /area/surface/jungle))
+		return
+	if(!isliving(Obj) && !Obj.contents.len)
+		return
+	for(var/mob/living/L in recursive_type_check(Obj, /mob/living))
+		L.update_weather_sounds(TRUE)
+
+//to hide vaults on the main station z-level
+/area/surface/jungle/vault
+	icon_state="jungle_landing"
+
+
+/area/surface/jungle/roid //i have no idea if using the same zone for 2 z-levels will cause technical issues, but i don't want to take the chance.
+
+//vault spawning on Z4
+/area/surface/jungle/roid/vaults
+	icon_state="jungle_landing"
+
+/area/surface/jungle/mining
+	name = "\proper Meteor Impact"
+	icon_state="jungle_fenced"
+	always_unpowered=FALSE
+
+/area/surface/jungle/mining/unexplored
+	icon_state="jungle_zone"
+
+/area/surface/jungle/fenced
+	name = "\improper Outdoors"
+	icon_state="jungle_fenced"
+	holomap_draw_override = HOLOMAP_DRAW_PATH
+	holomap_color = HOLOMAP_AREACOLOR_HALLWAYS
+	always_unpowered=FALSE
+
+/area/surface/jungle/fenced/trader
+	name= "\improper Vox Outpost"
+
+/area/surface/jungle/fenced/trader/solars
+	name= "\improper Vox Outpost Solar Array"
+
+/area/surface/jungle/underground
+	name = "\improper Underground"
+	icon_state="jungle_wild"
+	always_unpowered=TRUE
+
+/area/surface/jungle/underground/zoned
+	forbid_apc=FALSE
+	construction_zone=FALSE
+	always_unpowered=FALSE
+	icon_state="jungle_zone"
+
+/area/surface/jungle/underground/zoned/speakeasy
+	name = "\improper Speakeasy"
+
+/area/surface/jungle/underground/zoned/ghettosurgery
+	name = "\improper Ghetto Surgery"
+
+/area/surface/jungle/underground/zoned/ghettomining
+	name = "\improper Refinery"
+
+/area/surface/jungle/underground/zoned/casino
+	name = "\improper Casino"
+
+/area/surface/jungle/underground/zoned/ghetto_morgue
+	name = "\improper Crypt"
+
+/area/surface/jungle/underground/zoned/tcomms
+	name = "\proper Underground Relay"
+
+/area/surface/jungle/underground/zoned/roid_tcomms
+	name = "\proper Underground Relay"
+
+/area/surface/jungle/underground/zoned/ghetto_research
+	name = "\improper Ghetto Research"
+
+/area/surface/jungle/zoned
+	forbid_apc=FALSE
+	construction_zone=FALSE
+	always_unpowered=FALSE
+	icon_state="jungle_zone"
+	holomap_draw_override = HOLOMAP_DRAW_FULL
+	holomap_color = HOLOMAP_AREACOLOR_HALLWAYS
+
+/area/surface/jungle/zoned/prison_yard
+	name = "\improper Prison Yard"
+
+/area/surface/jungle/zoned/outdoor_bar
+	name = "\improper Outdoor Dining Area"
+
+/area/surface/jungle/zoned/atmos_outside
+	name = "\improper Exterior Atmospherics"
+	holomap_color = HOLOMAP_AREACOLOR_ENGINEERING
+
+/area/surface/jungle/zoned/sme_outside
+	name = "\improper Supermatter Cooling Zone"
+	holomap_color = HOLOMAP_AREACOLOR_ENGINEERING
+
+/area/surface/jungle/zoned/reactor_outside
+	name = "\improper Reactor Cooling Zone"
+	holomap_color = HOLOMAP_AREACOLOR_ENGINEERING
+
+/area/surface/jungle/zoned/botanty_outside
+	name = "\improper Outdoor Botany Area"
+
+/area/surface/jungle/zoned/storage_shed
+	name = "\improper Tool Shed"
+
+/area/surface/jungle/zoned/tradearea
+	name = "\improper Bazaar"
+
+/area/surface/jungle/zoned/art_zone
+	name = "\improper Portrait Zone"
+
+/area/surface/jungle/zoned/dump
+	name = "\improper Dump"
+	holomap_color = HOLOMAP_AREACOLOR_CARGO
+
+/area/surface/jungle/zoned/aifenced
+	name = "\improper AI Restricted Fenced Zone"
+	holomap_color = HOLOMAP_AREACOLOR_COMMAND
+
+/area/surface/jungle/zoned/dorms_patio
+	name = "\improper Dormitory Patio"
+
+/area/surface/jungle/zoned/medbay_patio
+	name = "\improper Medbay Break Patio"
+	holomap_color = HOLOMAP_AREACOLOR_MEDICAL
+
+/area/surface/jungle/zoned/solars
+	name = "\improper Solar Array"
+	holomap_color = HOLOMAP_AREACOLOR_ENGINEERING
+
+/area/surface/jungle/zoned/cargogarage
+	name = "\improper Cargo Parking"
+	holomap_color = HOLOMAP_AREACOLOR_CARGO
+
+/area/surface/jungle/zoned/cargolobby
+	name = "\improper Cargo Lobby"
+	holomap_color = HOLOMAP_AREACOLOR_CARGO
+
+/area/surface/jungle/zoned/bombrange
+	name = "\improper Bomb Range"
+
+/area/surface/jungle/zoned/roid_prep
+	name = "\improper Mine Solar Array"
+
+/area/surface/jungle/landing
+	name = "\improper Landing Area"
+	icon_state="jungle_landing"
+	base_turf_type=/turf/unsimulated/floor/planetary/concrete/jungle
+	holomap_color = HOLOMAP_AREACOLOR_ESCAPE
+
 //DJSTATION
 
 /area/djstation
@@ -2041,129 +2254,6 @@ var/global/list/adminbusteleportlocs = list()
 /area/djstation/solars
 	name = "\improper DJ Station Solars"
 	icon_state = "DJ"
-
-//DERELICT
-
-/area/derelict
-	name = "\improper Derelict Station"
-	icon_state = "storage"
-
-	general_area = /area/derelict
-	general_area_name = "Derelict Station"
-	shuttle_can_crush = FALSE
-
-/area/derelict/hallway
-	holomap_color = HOLOMAP_AREACOLOR_HALLWAYS
-
-/area/derelict/hallway/primary
-	name = "\improper Derelict Primary Hallway"
-	icon_state = "hallP"
-
-/area/derelict/hallway/secondary
-	name = "\improper Derelict Secondary Hallway"
-	icon_state = "hallS"
-
-/area/derelict/arrival
-	name = "\improper Derelict Arrival Centre"
-	icon_state = "yellow"
-	holomap_color = HOLOMAP_AREACOLOR_ARRIVALS
-
-/area/derelict/storage/equipment
-	name = "Derelict Equipment Storage"
-
-/area/derelict/storage/storage_access
-	name = "Derelict Storage Access"
-
-/area/derelict/storage/engine_storage
-	name = "Derelict Engine Storage"
-	icon_state = "green"
-	holomap_color = HOLOMAP_AREACOLOR_ENGINEERING
-
-/area/derelict/bridge
-	name = "\improper Derelict Control Room"
-	icon_state = "bridge"
-	holomap_color = HOLOMAP_AREACOLOR_COMMAND
-
-/area/derelict/secret
-	name = "\improper Derelict Secret Room"
-	icon_state = "library"
-	holomap_draw_override = HOLOMAP_DRAW_EMPTY
-
-/area/derelict/bridge/access
-	name = "Derelict Control Room Access"
-	icon_state = "auxstorage"
-	holomap_color = HOLOMAP_AREACOLOR_COMMAND
-
-/area/derelict/bridge/ai_upload
-	name = "\improper Derelict Computer Core"
-	icon_state = "ai"
-	holomap_color = HOLOMAP_AREACOLOR_COMMAND
-
-/area/derelict/solar_control
-	name = "\improper Derelict Solar Control"
-	icon_state = "engine"
-	holomap_color = HOLOMAP_AREACOLOR_ENGINEERING
-
-/area/derelict/atmos
-	name = "\improper Derelict Atmospherics"
-	icon_state = "atmos"
-	holomap_color = HOLOMAP_AREACOLOR_ENGINEERING
-
-/area/derelict/research
-	name = "\improper Derelict Research"
-	icon_state = "toxins"
-	holomap_color = HOLOMAP_AREACOLOR_SCIENCE
-
-/area/derelict/crew_quarters
-	name = "\improper Derelict Crew Quarters"
-	icon_state = "fitness"
-
-/area/derelict/medical
-	name = "Derelict Medbay"
-	icon_state = "medbay"
-	holomap_color = HOLOMAP_AREACOLOR_MEDICAL
-
-/area/derelict/medical/morgue
-	name = "\improper Derelict Morgue"
-	icon_state = "morgue"
-	holomap_color = HOLOMAP_AREACOLOR_MEDICAL
-
-/area/derelict/medical/chapel
-	name = "\improper Derelict Chapel"
-	icon_state = "chapel"
-
-/area/derelict/teleporter
-	name = "\improper Derelict Teleporter"
-	icon_state = "teleporter"
-	holomap_color = HOLOMAP_AREACOLOR_COMMAND
-
-/area/derelict/eva
-	name = "Derelict EVA Storage"
-	icon_state = "eva"
-	holomap_color = HOLOMAP_AREACOLOR_COMMAND
-
-/area/derelict/ship
-	name = "\improper Abandoned Ship"
-	icon_state = "yellow"
-	holomap_draw_override = HOLOMAP_DRAW_EMPTY
-
-/area/solar/derelict_starboard
-	name = "\improper Derelict Starboard Solar Array"
-	icon_state = "panelsS"
-
-/area/solar/derelict_aft
-	name = "\improper Derelict Aft Solar Array"
-	icon_state = "aft"
-
-/area/derelict/singularity_engine
-	name = "\improper Derelict Singularity Engine"
-	icon_state = "engine"
-	holomap_color = HOLOMAP_AREACOLOR_ENGINEERING
-
-/area/derelict/research
-	name = "\improper Derelict Research"
-	icon_state = "toxmisc"
-	holomap_color = HOLOMAP_AREACOLOR_SCIENCE
 
 //Construction
 
@@ -2601,7 +2691,6 @@ var/global/list/adminbusteleportlocs = list()
 /area/awaymission/beach
 	name = "Beach"
 	icon_state = "null"
-	dynamic_lighting = 1
 	requires_power = 0
 
 /area/awaymission/leviathan
@@ -2752,14 +2841,6 @@ var/list/the_station_areas = list (
 	name = "\improper Prison Solar Array"
 	icon_state = "panelsA"
 
-/area/derelict/bar
-	name = "Derelict Bar"
-	icon_state = "bar"
-
-/area/derelict/holodeck
-	name = "Derelict Holodeck"
-	icon_state = "Holodeck"
-
 /area/tcomms/storage2
 	name = "Telecoms Auxiliary Storage"
 	icon_state = "storage"
@@ -2842,7 +2923,6 @@ var/list/shack_names = list("abandoned","deserted","forsaken","stranded","isolat
 	name = "shack"
 	requires_power = 0
 	icon_state = "firingrange"
-	dynamic_lighting = 1
 
 	holomap_draw_override = HOLOMAP_DRAW_FULL
 
@@ -2857,6 +2937,7 @@ var/list/shack_names = list("abandoned","deserted","forsaken","stranded","isolat
 			allthings.change_area(src, new_area)
 
 	new_area.tag = "[new_area.type]/\ref[ME]"
+	areas |= new_area
 
 	var/pick_name = pick(shack_names)
 	shack_names -= pick_name

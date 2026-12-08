@@ -5,7 +5,7 @@
 ////////////////////////////////
 // Definitions
 ////////////////////////////////
-/datum/stack_recipe/cable_cuffs/finish_building(var/mob/usr, var/obj/item/stack/cable_coil/S, var/obj/item/weapon/handcuffs/cable/C)
+/datum/stack_recipe/cable_cuffs/finish_building(var/mob/user, var/obj/item/stack/cable_coil/S, var/obj/item/weapon/handcuffs/cable/C)
 	C.color = S.color
 
 var/global/list/datum/stack_recipe/cable_recipes = list ( \
@@ -32,7 +32,6 @@ var/global/list/datum/stack_recipe/cable_recipes = list ( \
 	starting_materials = list(MAT_IRON = CC_PER_SHEET_METAL)
 	w_type = RECYK_METAL
 	flags =  FPRINT
-	autoignition_temperature = AUTOIGNITION_PLASTIC
 	siemens_coefficient = 1.5 //Extra conducting
 	slot_flags = SLOT_BELT
 	attack_verb = list("whips", "lashes", "disciplines", "flogs")
@@ -87,22 +86,22 @@ var/global/list/datum/stack_recipe/cable_recipes = list ( \
 /obj/item/stack/cable_coil/attack(mob/M as mob, mob/user as mob)
 	if(ishuman(M))
 		var/mob/living/carbon/human/H = M
-		var/datum/organ/external/S = H.get_organ(user.zone_sel.selecting)
+		var/datum/organ/external/S = H.get_organ(user.zone_sel?.selecting)
 
-		if(!(S.is_robotic()) || user.a_intent != I_HELP)
+		if(!S || !(S.is_robotic()) || user.a_intent != I_HELP)
 			return ..()
 
 		if(S.burn_dam > 0 && use(1))
 			S.heal_damage(0, 15, 0, 1)
 
 			if(user != H)
-				user.visible_message("<span class='warning'>\The [user] repairs some burn damage on their [S.display_name] with \the [src].</span>",\
-				"<span class='warning'>You repair some burn damage on your [S.display_name].</span>",\
-				"<span class='warning'>You hear wires being cut.</span>")
+				user.visible_message("<span class='notice'>\The [user] repairs some burn damage on \the [H]'s [S.display_name] with \the [src].</span>",\
+				"<span class='notice'>You repair some burn damage on \the [H]'s [S.display_name].</span>",\
+				"<span class='notice'>You hear wires being spliced.</span>")
 			else
-				user.visible_message("<span class='warning'>\The [user] repairs some burn damage on their [S.display_name] with \the [src].</span>",\
-				"<span class='warning'>You repair some burn damage on your [S.display_name].</span>",\
-				"<span class='warning'>You hear wires being cut.</span>")
+				user.visible_message("<span class='notice'>\The [user] repairs some burn damage on their [S.display_name] with \the [src].</span>",\
+				"<span class='notice'>You repair some burn damage on your [S.display_name].</span>",\
+				"<span class='notice'>You hear wires being spliced.</span>")
 		else
 			to_chat(user, "<span class='warning'>There's nothing to fix on this limb!</span>")
 	else
@@ -396,9 +395,18 @@ var/global/list/datum/stack_recipe/cable_recipes = list ( \
 /obj/item/stack/cable_coil/white
 	color = "#D0D0D0"
 
+/obj/item/stack/cable_coil/random
+	var/list/colors = list("#FF0000","#FFED00","#0B8400","#005C84","#CA00B6")
+
+/obj/item/stack/cable_coil/random/toolbox
+	colors = list("#FF0000","#FFED00","#0B8400","#005C84","#CA00B6","#CA6900","#00B5CA","#D0D0D0")
+
+/obj/item/stack/cable_coil/random/etoolbox
+	colors = list("red","yellow","green","blue","pink","orange","cyan","white")
+
 /obj/item/stack/cable_coil/random/New(loc, amount, var/param_color = null)
 	..()
-	color = pick("#FF0000","#FFED00","#0B8400","#005C84","#CA00B6")
+	color = pick(colors)
 	update_icon()
 	if (ismob(loc))
 		var/mob/M = loc

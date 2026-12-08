@@ -40,7 +40,7 @@
 
 /datum/design/mech_repair_droid
 	name = "Module Design (Repair Droid Module)"
-	desc = "Automated Repair Droid. BEEP BOOP"
+	desc = "Automated Repair Droid. BEEP BOOP!"
 	id = "mech_repair_droid"
 	build_type = MECHFAB
 	req_tech = list(Tc_MAGNETS = 3, Tc_PROGRAMMING = 3, Tc_ENGINEERING = 3)
@@ -288,3 +288,23 @@
 	build_path = /obj/item/mecha_parts/mecha_equipment/passive/runningboard
 	category = "Exosuit_Modules"
 	materials = list(MAT_IRON=10000)
+
+/datum/design/mechabductor
+	name = "Module Design (Carbon Abductor)"
+	desc = "Allows for the construction of the Carbon Abductor."
+	id = "mech_abductor"
+	build_type = MECHFAB
+	req_tech = list(Tc_MATERIALS = 6, Tc_ALIEN = 6)
+	build_path = /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor
+	category = "Exosuit_Modules"
+	materials = list(MAT_IRON=10000,MAT_RETICULITE=10000)
+
+/datum/design/mechprober
+	name = "Module Design (Carbon Prober)"
+	desc = "Allows for the construction of the Carbon Prober."
+	id = "mech_prober"
+	build_type = MECHFAB
+	req_tech = list(Tc_MATERIALS = 6, Tc_ALIEN = 6)
+	build_path = /obj/item/mecha_parts/mecha_equipment/tool/ayy/prober
+	category = "Exosuit_Modules"
+	materials = list(MAT_IRON=10000,MAT_RETICULITE=10000)

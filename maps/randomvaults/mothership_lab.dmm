@@ -69,7 +69,7 @@
 /turf/unsimulated/floor/lab_asteroid,
 /area/vault/mothership_lab/asteroid)
 "aR" = (
-/obj/structure/acidsink{
+/obj/structure/wc/sink/acid{
 	dir = 4;
 	pixel_x = -11
 	},
@@ -275,24 +275,16 @@
 	},
 /turf/unsimulated/floor/ayy,
 /area/vault/mothership_lab/entrance)
-"fs" = (
-/obj/structure/fence{
-	dir = 4
-	},
-/turf/unsimulated/floor/asteroid,
-/area/vault/mothership_lab/asteroid)
 "fx" = (
 /obj/structure/closet/walllocker/emerglocker{
 	pixel_x = -30
 	},
-/turf/unsimulated/floor{
-	icon_state = "platingdmg1"
+/turf/unsimulated/floor/broken{
+	icon_state = "plating"
 	},
 /area/vault/mothership_lab/entrance)
 "fz" = (
-/turf/unsimulated/floor/lab_underplating{
-	icon_state = "panelscorched"
-	},
+/turf/unsimulated/floor/lab_underplating/scorched,
 /area/vault/mothership_lab/control_room)
 "fG" = (
 /obj/effect/decal/cleanable/dirt,
@@ -428,7 +420,7 @@
 /area/vault/mothership_lab/entrance)
 "hN" = (
 /obj/structure/curtain/open/shower/left,
-/obj/machinery/acidshower{
+/obj/machinery/shower/acid{
 	dir = 8
 	},
 /turf/unsimulated/floor/lab_sterile,
@@ -491,7 +483,7 @@
 	},
 /area/vault/mothership_lab/control_room)
 "iG" = (
-/obj/structure/acidsink{
+/obj/structure/wc/sink/acid{
 	dir = 4;
 	pixel_x = -11
 	},
@@ -557,9 +549,7 @@
 /turf/unsimulated/floor/lab_asteroid,
 /area/vault/mothership_lab/asteroid)
 "jD" = (
-/turf/unsimulated/floor/lab_underplating{
-	icon_state = "panelscorched"
-	},
+/turf/unsimulated/floor/lab_underplating/scorched,
 /area/vault/mothership_lab/asteroid)
 "jE" = (
 /obj/machinery/light/he{
@@ -569,8 +559,7 @@
 /area/vault/mothership_lab/entrance)
 "jH" = (
 /obj/structure/rack,
-/obj/item/weapon/pickaxe/shovel,
-/obj/item/weapon/pickaxe/shovel,
+/obj/item/weapon/gun/energy/smalldisintegrator,
 /turf/unsimulated/floor/airless{
 	dir = 10;
 	icon_state = "asteroidwarning"
@@ -724,6 +713,10 @@
 	},
 /turf/unsimulated/floor/ayy/maint,
 /area/vault/mothership_lab/entrance)
+"lQ" = (
+/obj/structure/fence/east,
+/turf/unsimulated/floor/asteroid,
+/area/vault/mothership_lab/asteroid)
 "lX" = (
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/pacifier,
 /obj/item/device/flashlight/flare/ever_bright,
@@ -760,6 +753,19 @@
 	},
 /turf/unsimulated/floor/ayy,
 /area/vault/mothership_lab/entrance)
+"mr" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/structure/closet/secure_closet/guncabinet{
+	anchored = 1;
+	name = "raider gun cabinet";
+	req_access = null
+	},
+/obj/item/ammo_storage/magazine/m380auto,
+/obj/item/ammo_storage/magazine/m380auto,
+/obj/item/weapon/gun/projectile/glock,
+/obj/item/weapon/gun/projectile/glock,
+/turf/unsimulated/floor/lab_asteroid,
+/area/vault/mothership_lab/raidtunnel_upper)
 "mu" = (
 /obj/effect/decal/cleanable/dirt,
 /turf/unsimulated/floor/asteroid/air,
@@ -769,6 +775,8 @@
 /area/vault/mothership_lab/asteroid)
 "my" = (
 /obj/structure/rack,
+/obj/item/weapon/pickaxe/shovel,
+/obj/item/weapon/pickaxe/shovel,
 /obj/item/weapon/pickaxe/drill,
 /obj/item/weapon/pickaxe/drill,
 /obj/item/weapon/pickaxe/drill,
@@ -933,7 +941,7 @@
 /turf/unsimulated/wall/ayy,
 /area/vault/mothership_lab/entrance)
 "nL" = (
-/obj/structure/acidtoilet{
+/obj/structure/wc/toilet/acid{
 	dir = 4
 	},
 /turf/unsimulated/floor/lab_sterile,
@@ -1021,8 +1029,8 @@
 /obj/machinery/light/he/broken{
 	dir = 8
 	},
-/turf/unsimulated/floor{
-	icon_state = "panelscorched"
+/turf/unsimulated/floor/scorched{
+	icon_state = "plating"
 	},
 /area/vault/mothership_lab/entrance)
 "pq" = (
@@ -1127,8 +1135,8 @@
 /area/vault/mothership_lab/entrance)
 "qZ" = (
 /obj/structure/catwalk/invulnerable,
-/turf/unsimulated/floor{
-	icon_state = "platingdmg1"
+/turf/unsimulated/floor/broken{
+	icon_state = "plating"
 	},
 /area/vault/mothership_lab/entrance)
 "ra" = (
@@ -1234,9 +1242,7 @@
 /turf/unsimulated/floor/ayy/fancy,
 /area/vault/mothership_lab/asteroid)
 "sK" = (
-/obj/structure/fence/door/secure/from_east{
-	dir = 8
-	},
+/obj/structure/fence/door/secure/inverted/east,
 /turf/unsimulated/floor/asteroid/plating,
 /area/vault/mothership_lab/asteroid)
 "sN" = (
@@ -1272,7 +1278,7 @@
 /turf/unsimulated/floor/ayy/maint,
 /area/vault/mothership_lab/entrance)
 "tf" = (
-/obj/structure/acidtoilet{
+/obj/structure/wc/toilet/acid{
 	dir = 8
 	},
 /obj/machinery/light/small{
@@ -1319,8 +1325,8 @@
 /turf/unsimulated/floor/ayy,
 /area/vault/mothership_lab/entrance)
 "tN" = (
-/turf/unsimulated/floor{
-	icon_state = "platingdmg3"
+/turf/unsimulated/floor/broken{
+	icon_state = "plating"
 	},
 /area/vault/mothership_lab/entrance)
 "ug" = (
@@ -1331,15 +1337,10 @@
 /obj/machinery/door/window{
 	name = "Shower"
 	},
-/obj/machinery/acidshower{
+/obj/machinery/shower/acid{
 	dir = 4
 	},
 /turf/unsimulated/floor/lab_sterile,
-/area/vault/mothership_lab/entrance)
-"un" = (
-/turf/unsimulated/floor{
-	icon_state = "platingdmg1"
-	},
 /area/vault/mothership_lab/entrance)
 "uo" = (
 /obj/structure/rack,
@@ -1491,8 +1492,8 @@
 	dir = 1
 	},
 /obj/effect/decal/cleanable/dirt,
-/turf/unsimulated/floor{
-	icon_state = "panelscorched"
+/turf/unsimulated/floor/scorched{
+	icon_state = "plating"
 	},
 /area/vault/mothership_lab/entrance)
 "wt" = (
@@ -1606,8 +1607,8 @@
 /turf/unsimulated/floor/ayy/fancy,
 /area/vault/mothership_lab/entrance)
 "xX" = (
-/obj/item/weapon/melee/stunprobe,
-/obj/item/weapon/melee/stunprobe,
+/obj/item/weapon/melee/baton/stunprobe,
+/obj/item/weapon/melee/baton/stunprobe,
 /obj/structure/closet/secure_closet/ayy2{
 	anchored = 1;
 	req_access_txt = "162";
@@ -1626,7 +1627,7 @@
 /obj/structure/mirror{
 	pixel_x = 28
 	},
-/obj/structure/acidsink{
+/obj/structure/wc/sink/acid{
 	dir = 8;
 	pixel_x = 10
 	},
@@ -1637,7 +1638,7 @@
 /turf/unsimulated/floor/lab_asteroid,
 /area/vault/mothership_lab/entrance)
 "yk" = (
-/obj/machinery/acidshower{
+/obj/machinery/shower/acid{
 	dir = 4
 	},
 /obj/machinery/door/window{
@@ -1757,11 +1758,6 @@
 /obj/structure/closet/crate/ayy2,
 /turf/unsimulated/floor/ayy/fancy,
 /area/vault/mothership_lab/entrance)
-"zk" = (
-/turf/unsimulated/floor/lab_underplating{
-	icon_state = "platingdmg1"
-	},
-/area/vault/mothership_lab/entrance)
 "zr" = (
 /turf/space,
 /area)
@@ -1798,7 +1794,6 @@
 /obj/item/clothing/shoes/jackboots/mothership,
 /obj/item/clothing/under/grey/grey_scout,
 /obj/structure/closet/crate/ayy,
-/obj/item/weapon/reagent_containers/food/snacks/zambiscuit_radical,
 /turf/unsimulated/floor/ayy/fancy,
 /area/vault/mothership_lab/entrance)
 "zX" = (
@@ -1928,8 +1923,8 @@
 /area/vault/mothership_lab/entrance)
 "BG" = (
 /obj/effect/decal/cleanable/dirt,
-/turf/unsimulated/floor{
-	icon_state = "panelscorched"
+/turf/unsimulated/floor/scorched{
+	icon_state = "plating"
 	},
 /area/vault/mothership_lab/entrance)
 "BJ" = (
@@ -1943,7 +1938,9 @@
 /obj/structure/table,
 /obj/item/weapon/paper,
 /obj/item/weapon/pen/multi,
-/obj/item/weapon/gun/energy/smalldisintegrator,
+/obj/machinery/recharger{
+	pixel_x = 30
+	},
 /turf/unsimulated/floor/ayy/maint,
 /area/vault/mothership_lab/entrance)
 "BX" = (
@@ -2008,9 +2005,7 @@
 /turf/unsimulated/floor/lab_asteroid,
 /area/vault/mothership_lab/raidtunnel_upper)
 "Dk" = (
-/turf/unsimulated/floor/lab_underplating{
-	icon_state = "platingdmg3"
-	},
+/turf/unsimulated/floor/lab_underplating/broken,
 /area/vault/mothership_lab/entrance)
 "Dl" = (
 /obj/effect/decal/cleanable/blood/drip{
@@ -2407,9 +2402,7 @@
 /area/vault/mothership_lab/entrance)
 "JU" = (
 /obj/effect/decal/cleanable/dirt,
-/turf/unsimulated/floor/lab_underplating{
-	icon_state = "platingdmg1"
-	},
+/turf/unsimulated/floor/lab_underplating/broken,
 /area/vault/mothership_lab/entrance)
 "JX" = (
 /obj/structure/table/flipped{
@@ -2710,12 +2703,10 @@
 /obj/machinery/atmospherics/unary/tank/air{
 	dir = 4
 	},
-/turf/unsimulated/floor/lab_underplating{
-	icon_state = "panelscorched"
-	},
+/turf/unsimulated/floor/lab_underplating/scorched,
 /area/vault/mothership_lab/control_room)
 "PC" = (
-/obj/structure/acidtoilet{
+/obj/structure/wc/toilet/acid{
 	dir = 8
 	},
 /turf/unsimulated/floor/lab_sterile,
@@ -2898,8 +2889,8 @@
 /area/vault/mothership_lab/raidtunnel_upper)
 "SD" = (
 /obj/effect/mine/stun,
-/turf/unsimulated/floor{
-	icon_state = "platingdmg3"
+/turf/unsimulated/floor/broken{
+	icon_state = "plating"
 	},
 /area/vault/mothership_lab/entrance)
 "SS" = (
@@ -3101,9 +3092,7 @@
 	},
 /obj/item/clothing/suit/armor/mothership/explorer,
 /obj/item/clothing/head/helmet/mothership_explorer,
-/obj/item/weapon/reagent_containers/food/snacks/zambiscuit_radical,
-/obj/item/weapon/reagent_containers/food/snacks/zambiscuit_radical,
-/obj/item/weapon/reagent_containers/food/snacks/zambiscuit_radical,
+/obj/item/weapon/card/id/mothership_soldier,
 /turf/unsimulated/floor/ayy/fancy,
 /area/vault/mothership_lab/entrance)
 "Ww" = (
@@ -3325,12 +3314,12 @@
 "YU" = (
 /obj/structure/table/reinforced,
 /obj/structure/window/reinforced/plasma,
-/obj/item/weapon/melee/stunprobe,
+/obj/item/weapon/melee/baton/stunprobe,
 /turf/unsimulated/floor/ayy/fancy,
 /area/vault/mothership_lab/control_room)
 "Zh" = (
-/turf/unsimulated/floor{
-	icon_state = "panelscorched"
+/turf/unsimulated/floor/scorched{
+	icon_state = "plating"
 	},
 /area/vault/mothership_lab/entrance)
 "Zi" = (
@@ -4398,7 +4387,7 @@ Rj
 Rj
 HZ
 BB
-zk
+Dk
 BB
 BB
 BB
@@ -4633,7 +4622,7 @@ Rj
 Rj
 nl
 BB
-zk
+Dk
 BB
 aM
 QI
@@ -5132,7 +5121,7 @@ GL
 GL
 MD
 Qz
-bq
+mr
 cn
 MQ
 Qz
@@ -5274,7 +5263,7 @@ Au
 Qz
 Qz
 Qz
-MQ
+nd
 Qz
 MD
 zr
@@ -5623,7 +5612,7 @@ BB
 Ei
 BB
 vt
-un
+tN
 fG
 gn
 vt
@@ -5819,7 +5808,7 @@ Dk
 Yo
 Ei
 Ei
-zk
+Dk
 aI
 BB
 BB
@@ -6012,7 +6001,7 @@ nj
 Rj
 WP
 du
-un
+tN
 Yx
 BB
 BB
@@ -6627,9 +6616,9 @@ MD
 MD
 Dp
 Au
-Wf
+lQ
 sK
-Wf
+lQ
 Au
 MD
 MD
@@ -6654,7 +6643,7 @@ XO
 GL
 eQ
 GL
-fs
+Wf
 ZW
 GL
 GL
@@ -6748,7 +6737,7 @@ Nq
 GL
 GL
 GL
-fs
+Wf
 Xd
 GL
 ly

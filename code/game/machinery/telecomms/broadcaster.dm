@@ -14,6 +14,7 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 	name = "telecommunications subspace broadcaster"
 	icon = 'icons/obj/machines/telecomms.dmi'
 	icon_state = "broadcaster"
+	moody_state = "overlay_broadcaster"
 	desc = "A dish-shaped machine used to broadcast processed subspace signals."
 	density = 1
 	anchored = 1
@@ -75,13 +76,28 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 
 		signal.data["level"] |= listening_level
 
+		// Collect coverage from every relay (planetary, ship, or preset) reachable through our hub that can broadcast this signal.
+		if(!signal.data["virtual_z"])
+			signal.data["virtual_z"] = list()
+		var/datum/virtual_z/broadcaster_vz = get_virtual_z()
+		if(broadcaster_vz)
+			signal.data["virtual_z"] |= broadcaster_vz
+		for(var/obj/machinery/telecomms/hub/H in links)
+			for(var/obj/machinery/telecomms/relay/R in H.links)
+				if(!R.can_send(signal))
+					continue
+				signal.data["level"] |= R.listening_level
+				var/datum/virtual_z/rvz = R.get_virtual_z()
+				if(rvz)
+					signal.data["virtual_z"] |= rvz
+
 	   /** #### - Normal Broadcast - #### **/
 
 		if(signal.data["type"] == 0)
 			var/datum/speech/speech = new /datum/speech
 			speech.from_signal(signal)
 			/* ###### Broadcast a message using signal.data ###### */
-			Broadcast_Message(speech, signal.data["vmask"], 0, signal.data["compression"], signal.data["level"])
+			Broadcast_Message(speech, signal.data["vmask"], 0, signal.data["compression"], signal.data["level"], signal.data["virtual_z"])
 
 
 
@@ -97,7 +113,7 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 			var/datum/speech/speech = new /datum/speech
 			speech.from_signal(signal)
 			/* ###### Broadcast a message using signal.data ###### */
-			Broadcast_Message(speech, signal.data["vmask"], null, signal.data["compression"], signal.data["level"])
+			Broadcast_Message(speech, signal.data["vmask"], null, signal.data["compression"], signal.data["level"], signal.data["virtual_z"])
 
 
 
@@ -111,7 +127,7 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 			var/datum/speech/speech = new /datum/speech
 			speech.from_signal(signal)
 			/* ###### Broadcast a message using signal.data ###### */
-			Broadcast_Message(speech, signal.data["vmask"], 4, signal.data["compression"], signal.data["level"])
+			Broadcast_Message(speech, signal.data["vmask"], 4, signal.data["compression"], signal.data["level"], signal.data["virtual_z"])
 
 
 		if(!message_delay)
@@ -121,6 +137,9 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 				recentmessages = list()
 
 		/* --- Do a snazzy animation! --- */
+		update_moody_light('icons/lighting/moody_lights.dmi', "overlay_broadcaster_send")
+		spawn(22)
+			update_moody_light('icons/lighting/moody_lights.dmi', moody_state)
 		flick("broadcaster_send", src)
 
 /obj/machinery/telecomms/broadcaster/Destroy()
@@ -254,7 +273,8 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 		var/vmask,               // voice mask (bool)
 		var/data,                // ???
 		var/compression,         // Level of compression
-		var/list/level)          // z-levels that can hear us
+		var/list/level,          // z-levels that can hear us
+		var/list/virtual_z)    // virtual z-levels that can hear us
 
 #ifdef SAY_DEBUG
 	if(speech.speaker)
@@ -266,6 +286,10 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 
 	if(!speech.message)
 		return
+
+	// Marks this as heard through a radio, so listeners don't also show it as runechat.
+	// Speech built from a signal already has it; speech built by hand (announcements) may not.
+	speech.wrapper_classes |= "radio"
 
 	var/list/radios = list()
 	/// Jamming code
@@ -285,7 +309,7 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 	switch (data)
 		if (1) // broadcast only to intercom devices
 			for (var/obj/item/device/radio/intercom/R in all_radios["[speech.frequency]"])
-				if (R && R.receive_range(speech.frequency, level) > -1)
+				if (R && R.receive_range(speech.frequency, level, virtual_z) > -1)
 					jamming_severity = radio_jamming_severity(R)
 					if (is_completely_jammed(jamming_severity))
 						continue
@@ -298,7 +322,7 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 				if (istype(R, /obj/item/device/radio/headset))
 					continue
 
-				if (R && R.receive_range(speech.frequency, level) > -1)
+				if (R && R.receive_range(speech.frequency, level, virtual_z) > -1)
 					jamming_severity = radio_jamming_severity(R)
 					if (is_completely_jammed(jamming_severity))
 						continue
@@ -308,7 +332,7 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 					radios += R
 		else // broadcast to ALL radio devices
 			for (var/obj/item/device/radio/R in all_radios["[speech.frequency]"])
-				if (R && R.receive_range(speech.frequency, level) > -1)
+				if (R && R.receive_range(speech.frequency, level, virtual_z) > -1)
 					jamming_severity = radio_jamming_severity(R)
 					if (is_completely_jammed(jamming_severity))
 						continue
@@ -341,7 +365,7 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 	for (var/atom/movable/listener in listeners)
 		if (listener)
 			listener.Hear(speech, rendered)
-	
+
 	// Note that a mob can hear both fine and fucked up version of the same message - this is intentional
 	for (var/J in gibberish_listeners)
 		var/datum/jammed_mob_dst/dst = gibberish_listeners[J]
@@ -350,7 +374,7 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 			var/datum/speech/nu_speech = speech.clone()
 			nu_speech.message = Gibberish(nu_speech.message, dst.severity)
 			dst.attached.Hear(nu_speech, virt.render_speech(nu_speech))
-	
+
 	if (length(gibberish_listeners))
 		gibberish_listeners = null
 
@@ -402,7 +426,7 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 /atom/proc/test_telecomms()
 	var/datum/signal/signal = src.telecomms_process()
 	var/turf/position = get_turf(src)
-	return (position.z in signal.data["level"] && signal.data["done"])
+	return ((position.z in signal.data["level"]) && signal.data["done"])
 
 /atom/proc/telecomms_process()
 	// First, we want to generate a new radio signal
@@ -419,7 +443,8 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 		"type" = 4, // determines what type of radio input it is: test broadcast
 		"reject" = 0,
 		"done" = 0,
-		"level" = pos.z // The level it is being broadcasted at.
+		"level" = pos.z, // The level it is being broadcasted at.
+		"source_virtual_z" = get_virtual_z()
 	)
 	signal.frequency = COMMON_FREQ// Common channel
 

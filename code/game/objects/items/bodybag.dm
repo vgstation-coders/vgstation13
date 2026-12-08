@@ -10,7 +10,7 @@
 	var/obj/structure/closet/body_bag/R = new /obj/structure/closet/body_bag(user.loc)
 	R.add_fingerprint(user)
 	qdel(src)
-
+	
 
 /obj/item/weapon/storage/box/bodybags
 	name = "body bag kit"
@@ -40,7 +40,7 @@
 	icon_opened = "bodybag_open"
 	density = 0
 	sound_file = 'sound/items/zip.ogg'
-	autoignition_temperature = AUTOIGNITION_PLASTIC
+	w_type = NOT_RECYCLABLE
 
 /obj/structure/closet/body_bag/attackby(obj/item/W, mob/user)
 	if(istype(W,/obj/item/stack/sheet/metal))
@@ -118,7 +118,8 @@
 /obj/structure/closet/body_bag/olympics/New()
 	..()
 	var/mob/living/carbon/human/torso = new
-	torso.resting = TRUE
+	if(!torso.resting)
+		torso.rest_action()
 	for(var/datum/organ/external/limb in torso.get_organs(LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_ARM, LIMB_RIGHT_ARM))
 		var/obj/limb_obj = limb.droplimb(override = TRUE, no_explode = TRUE, spawn_limb = TRUE, display_message = FALSE)
 		limb_obj.forceMove(src)
@@ -159,7 +160,7 @@
 		O.name = "used stasis bag"
 		O.icon = src.icon
 		O.icon_state = "bodybag_used"
-		O.desc = "Pretty useless now.."
+		O.desc = "Pretty useless now."
 		qdel(src)
 
 /obj/structure/closet/body_bag/cryobag/MouseDropFrom(over_object, src_location, over_location)

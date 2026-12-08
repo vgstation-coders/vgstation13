@@ -23,6 +23,7 @@
 	var/obj/abstract/screen/healths = null
 	var/obj/abstract/screen/healths2 = null
 	var/obj/abstract/screen/throw_icon = null
+	var/obj/abstract/screen/store_icon = null //Silicon "store active module" button
 	var/obj/abstract/screen/camera_icon = null
 	var/obj/abstract/screen/album_icon = null
 	var/obj/abstract/screen/damageoverlay = null
@@ -128,7 +129,7 @@
 	var/cpr_time = 1.0//Carbon
 
 
-	var/bodytemperature = 310.055	//98.7 F
+	var/bodytemperature = BODYTEMP_DEFAULT
 	var/drowsyness = 0.0//Carbon
 	var/dizziness = 0//Carbon
 	var/jitteriness = 0//Carbon
@@ -215,7 +216,7 @@
 	*/
 
 //The last mob/living/carbon to push/drag/grab/harm this mob
-	var/mob/LAssailant = null
+	var/datum/weakref/lastassailant = null
 
 //Wizard mode, but can be used in other modes thanks to the brand new "Give Spell" badmin button
 	var/list/spell/spell_list = list()
@@ -292,4 +293,15 @@
 	var/original_density = 1
 	var/old_assigned_role // If they ghosted, what role did they have?
 
-	var/list/crit_rampup = list() // Of the form timestamp/damage
+	var/list/crit_rampup = list() // damage values keyed by text timestamps
+
+	var/list/huds = list() // List of active huds on a mob
+
+	var/is_dexterous = FALSE //allows mobs to be made dextrous, mostly for monkeys
+
+	// Log things.
+	var/datum/weakref/last_bumped_by = null // weakrefs
+	var/last_bumped_by_timestamp = -INFINITY
+
+	var/datum/weakref/last_thrown_by = null // weakrefs
+	var/last_thrown_by_timestamp = -INFINITY

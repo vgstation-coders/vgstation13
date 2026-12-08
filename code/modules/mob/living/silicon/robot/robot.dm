@@ -23,6 +23,7 @@
 	var/obj/abstract/screen/inv2 = null
 	var/obj/abstract/screen/inv3 = null
 	var/obj/abstract/screen/sensor = null
+	var/list/sensor_huds = list() //Vision effects applied by the sensor augmentation, as opposed to anything else in huds.
 
 	var/shown_robot_modules = FALSE
 	var/obj/abstract/screen/robot_modules_background
@@ -37,13 +38,20 @@
 	var/mob/living/silicon/ai/connected_ai = null
 	var/AIlink = TRUE //Do we start linked to an AI?
 
-	var/obj/item/weapon/cell/cell = null
 	var/cell_type = /obj/item/weapon/cell/high/cyborg //The cell_type we're actually using.
 
 	var/obj/machinery/camera/camera = null
 
 	// Components are basically robot organs.
-	var/list/components = list()
+	var/list/components = list(
+		"actuator" = /datum/robot_component/actuator,
+		"radio" = /datum/robot_component/radio,
+		"power cell" = /datum/robot_component/cell,
+		"diagnosis unit" = /datum/robot_component/diagnosis_unit,
+		"camera" = /datum/robot_component/camera,
+		"comms" = /datum/robot_component/binary_communication,
+		"armour" = /datum/robot_component/armour
+	)
 	var/component_extension = null
 
 	var/obj/item/device/mmi/mmi = null
@@ -56,7 +64,6 @@
 	mob_push_flags = ALLMOBS //trundle trundle
 
 	var/opened = FALSE
-	var/emagged = FALSE
 	var/pulsecompromised = FALSE //Used for pulsedemons
 	var/illegal_weapons = FALSE
 	var/wiresexposed = FALSE
@@ -91,8 +98,8 @@
 	var/list/req_access = list(access_robotics) //Access needed to open cover
 	var/list/robot_access = list(access_ai_upload, access_robotics, access_maint_tunnels, access_external_airlocks) //Our current access
 
-	var/last_tase_timeofday
-	var/last_high_damage_taken_timeofday
+	var/last_tase_time
+	var/last_high_damage_taken_time
 
 /mob/living/silicon/robot/New(loc, var/mob/living/silicon/ai/malfAI = null)
 	ident = rand(1, 999)
@@ -122,20 +129,18 @@
 		if(wires.IsCameraCut()) // 5 = BORG CAMERA
 			camera.status = 0
 
-	initialize_components()
 	// Create all the robot parts.
-	for(var/V in components) if(V != "power cell")
+	for(var/V in components)
+		var/comptype = components[V]
+		components[V] = new comptype(src)
 		var/datum/robot_component/C = components[V]
 		C.installed = COMPONENT_INSTALLED
 		C.wrapped = new C.external_type
 
-	if(!cell)
-		cell = new cell_type(src)
-
 	updateicon()
 
-	hud_list[DIAG_HEALTH_HUD] = image('icons/mob/hud.dmi', src, "huddiagmax")
-	hud_list[DIAG_CELL_HUD] = image('icons/mob/hud.dmi', src, "hudbattmax")
+	hud_list[DIAG_HEALTH_HUD] = new/image/hud('icons/mob/hud.dmi', src, "huddiagmax")
+	hud_list[DIAG_CELL_HUD] = new/image/hud('icons/mob/hud.dmi', src, "hudbattmax")
 
 	..()
 
@@ -144,13 +149,8 @@
 
 	if(mind && !stored_freqs)
 		spawn(1)
-			mind.store_memory("Frequencies list: <br/><b>Command:</b> [COMM_FREQ] <br/> <b>Security:</b> [SEC_FREQ] <br/> <b>Medical:</b> [MED_FREQ] <br/> <b>Science:</b> [SCI_FREQ] <br/> <b>Engineering:</b> [ENG_FREQ] <br/> <b>Service:</b> [SER_FREQ] <b>Cargo:</b> [SUP_FREQ]<br/> <b>AI private:</b> [AIPRIV_FREQ]<br/>")
+			mind.store_memory("Frequencies list: <br/><b>Command:</b> [COMM_FREQ] <br/> <b>Security:</b> [SEC_FREQ] <br/> <b>Medical:</b> [MED_FREQ] <br/> <b>Science:</b> [SCI_FREQ] <br/> <b>Engineering:</b> [ENG_FREQ] <br/> <b>Service:</b> [SER_FREQ] <b>Cargo:</b> [SUP_FREQ]<br/> <b>AI private:</b> [AIPRIV_FREQ]<br/>", category=MIND_MEMORY_GENERAL, forced=TRUE)
 		stored_freqs = 1
-
-	if(cell)
-		var/datum/robot_component/cell_component = components["power cell"]
-		cell_component.wrapped = cell
-		cell_component.installed = COMPONENT_INSTALLED
 
 	playsound(src, startup_sound, 75, startup_vary)
 
@@ -211,6 +211,7 @@
 			if(initial(I.isupgrade))
 				I = new NC
 				C.installed = COMPONENT_INSTALLED
+				C.upgraded = TRUE
 				qdel(C.wrapped)
 				C.wrapped = I
 				C.vulnerability = I.vulnerability
@@ -244,26 +245,30 @@
 		sensor = null
 
 /mob/living/silicon/robot/proc/getModules()
-	return getAvailableRobotModules()
+	return getAvailableRobotModules(src)
 
 // /vg/: Enable forcing module type
 /mob/living/silicon/robot/proc/pick_module(var/forced_module=null)
 	if(module)
 		return
 	var/list/modules = getModules()
+	var/selected_module
 	if(forced_module)
-		modtype = forced_module
+		selected_module = forced_module
 	else
-		modtype = input("Please, select a module!", "Robot", null, null) as null|anything in modules
+		selected_module = input("Please, select a module!", "Robot", null, null) as null|anything in modules
 	// END forced modules.
 
+	if(!selected_module)
+		return
 	if(module)
 		return
-	if(!(modtype in all_robot_modules))
+	if(!(selected_module in all_robot_modules))
 		return
 
-	var/module_type = all_robot_modules[modtype]
+	var/module_type = all_robot_modules[selected_module]
 	module = new module_type(src)
+	modtype = selected_module
 
 	feedback_inc("cyborg_[lowertext(modtype)]",1)
 	updatename()
@@ -301,6 +306,8 @@
 
 	var/changed_name = ""
 	if(custom_name)
+		custom_name = replacetext(custom_name, "{AINAME}", (connected_ai ? connected_ai.name : "AI"))
+		custom_name = replacetext(custom_name, "{###}", num2text(ident))
 		changed_name = custom_name
 	else
 		changed_name = "[modtype] [braintype]-[num2text(ident)]"
@@ -339,7 +346,7 @@
 		dat += "<BR>\n"
 
 	viewalerts = TRUE
-	src << browse(dat, "window=robotalerts&can_close=0")
+	src << browse(HTML_SKELETON(dat), "window=robotalerts&can_close=0")
 
 /mob/living/silicon/robot/can_diagnose()
 	return is_component_functioning("diagnosis unit")
@@ -419,6 +426,7 @@
 
 // this function displays the cyborgs current cell charge in the stat panel
 /mob/living/silicon/robot/proc/show_cell_power()
+	var/obj/item/weapon/cell/cell = get_cell()
 	if(cell)
 		stat(null, text("Charge Left: [cell.charge]/[cell.maxcharge]"))
 	else
@@ -492,11 +500,11 @@
 	updatehealth()
 	if(!HAS_MODULE_QUIRK(src, MODULE_HAS_PROJ_RES))
 		if(istype(Proj, /obj/item/projectile/energy/electrode))
-			last_tase_timeofday = world.timeofday
+			last_tase_time = REALTIMEOFDAY
 			if(can_diagnose())
 				to_chat(src, "<span class='alert' style=\"font-family:Courier\">Warning: Actuators overloaded.</span>")
 		if(Proj.damage >= SILICON_HIGH_DAMAGE_SLOWDOWN_THRESHOLD)
-			last_high_damage_taken_timeofday = world.timeofday
+			last_high_damage_taken_time = REALTIMEOFDAY
 	if(prob(75) && Proj.damage > 0)
 		spark(src, 5, FALSE)
 	return PROJECTILE_COLLISION_DEFAULT
@@ -614,23 +622,16 @@
 
 /mob/living/silicon/robot/attackby(obj/item/weapon/W as obj, mob/user as mob)
 	if(opened) // Are they trying to insert something?
+		if(ispowercell(W) && wiresexposed)
+			to_chat(user, "Close the panel first.")
+			return
 		for(var/V in components)
 			var/datum/robot_component/C = components[V]
 			if(!C.installed && istype(W, C.external_type))
-				var/obj/item/robot_parts/robot_component/I = W
-				C.installed = COMPONENT_INSTALLED
-				C.wrapped = W
-				C.electronics_damage = I.electronics_damage
-				C.brute_damage = I.brute_damage
-				C.vulnerability = I.vulnerability
-				C.install()
-				user.drop_item(W)
+				if(!user.drop_item(W, failmsg = TRUE))
+					return
+				C.install(user,W)
 				W.forceMove(null)
-
-				to_chat(usr, "<span class='notice'>You install the [W.name].</span>")
-				if(can_diagnose())
-					to_chat(src, "<span class='info' style=\"font-family:Courier\">New [W.name] installed.</span>")
-
 				return
 
 	if(iswelder(W))
@@ -664,7 +665,7 @@
 
 	else if(iscrowbar(W))	// crowbar means open or close the cover
 		if(opened)
-			if(cell)
+			if(get_cell())
 				to_chat(user, "You close the cover.")
 				if(can_diagnose())
 					to_chat(src, "<span class='info' style=\"font-family:Courier\">Cover closed.</span>")
@@ -699,24 +700,10 @@
 				if(!remove)
 					return
 				var/datum/robot_component/C = components[remove]
-				if(istype(C.wrapped, /obj/item/broken_device))
-					var/obj/item/broken_device/I = C.wrapped
-					to_chat(user, "You remove \the [I].")
-					if(can_diagnose())
-						to_chat(src, "<span class='info' style=\"font-family:Courier\">Destroyed [C] removed.</span>")
-					I.forceMove(loc)
-				else
-					var/obj/item/robot_parts/robot_component/I = C.wrapped
-					I.brute_damage = C.brute_damage
-					I.electronics_damage = C.electronics_damage
-					to_chat(user, "You remove \the [I].")
-					if(can_diagnose())
-						to_chat(src, "<span class='info' style=\"font-family:Courier\">Functional [I.name] removed.</span>")
-					I.forceMove(loc)
-
-				if(C.installed == COMPONENT_INSTALLED)
-					C.uninstall()
-				C.installed = FALSE
+				if(C.wrapped)
+					C.wrapped.forceMove(loc)
+					user.put_in_hands(C.wrapped)
+				C.uninstall(user)
 
 		else
 			if(locked)
@@ -728,52 +715,15 @@
 				opened = TRUE
 				updateicon()
 
-	else if(istype(W, /obj/item/weapon/cell) && opened)	// trying to put a cell inside
+	else if(ispowercell(W) && opened)	// trying to put a cell inside
 		var/datum/robot_component/C = components["power cell"]
-		if(wiresexposed)
-			to_chat(user, "Close the panel first.")
+		if(!user.drop_item(W, src, failmsg = TRUE))
 			return
-		else if(cell)
-			to_chat(user, "You swap the power cell within with the new cell in your hand.")
-			var/obj/item/weapon/cell/oldpowercell = cell
-			C.wrapped = null
-			C.installed = COMPONENT_MISSING
-			cell = W
-			oldpowercell.electronics_damage = C.electronics_damage
-			oldpowercell.brute_damage = C.brute_damage
-			user.drop_item(W, src)
-			user.put_in_hands(oldpowercell)
-			if(can_diagnose())
-				to_chat(src, "<span class='info' style=\"font-family:Courier\">Cell removed.</span>")
-			C.installed = COMPONENT_INSTALLED
-			C.wrapped = W
-			C.electronics_damage = cell.electronics_damage
-			C.brute_damage = cell.brute_damage
-			C.install()
-			if(can_diagnose())
-				to_chat(src, "<span class='info' style=\"font-family:Courier\">New power source installed. Type: [cell.name]. Charge: [cell.charge] out of [cell.maxcharge].</span>")
-		else
-			user.drop_item(W, src)
-			cell = W
-			to_chat(user, "You insert the power cell.")
-
-			C.installed = COMPONENT_INSTALLED
-			C.wrapped = W
-			C.electronics_damage = cell.electronics_damage
-			C.brute_damage = cell.brute_damage
-			C.install()
-			if(can_diagnose())
-				to_chat(src, "<span class='info' style=\"font-family:Courier\">New power source installed. Type: [cell.name]. Charge: [cell.charge] out of [cell.maxcharge].</span>")
-		if(cell.occupant)
-			to_chat(cell.occupant,"<span class='notice'>You are now inside \the [src], in control of its targeting.</span>")
-			pulsecompromised = 1
-			cell.occupant.loc = src
-			cell.occupant.current_robot = src
-			cell.occupant = null
-			to_chat(src, "<span class='danger'>ERRORERRORERROR</span>")
-			spawn(2 SECONDS)
-				to_chat(src, "<span class='danger'>ALERT: ELECTRICAL MALEVOLENCE DETECTED, TARGETING SYSTEMS HIJACKED, REPORT ALL UNWANTED ACTIVITY IN VERBAL FORM</span>")
-		updateicon()
+		var/obj/item/weapon/cell/cell = get_cell()
+		if(cell)
+			C.uninstall(user)
+			user.put_in_hands(cell)
+		C.install(user,W)
 
 	else if(iswiretool(W))
 		if(wiresexposed)
@@ -781,14 +731,14 @@
 		else
 			to_chat(user, "You can't reach the wiring.")
 
-	else if(W.is_screwdriver(user) && opened && !cell)	// haxing
+	else if(W.is_screwdriver(user) && opened && (wiresexposed || !get_cell()))	// haxing
 		wiresexposed = !wiresexposed
 		to_chat(user, "The wires have been [wiresexposed ? "exposed" : "unexposed"].")
 		if(can_diagnose())
 			to_chat(src, "<span class='info' style=\"font-family:Courier\">Internal wiring [wiresexposed ? "exposed" : "unexposed"].</span>")
 		updateicon()
 
-	else if(W.is_screwdriver(user) && opened && cell)	// radio
+	else if(W.is_screwdriver(user) && opened && get_cell())	// radio
 		if(radio)
 			radio.attackby(W,user)//Push it to the radio to let it handle everything
 			if(can_diagnose())
@@ -819,6 +769,8 @@
 				updateicon()
 			else
 				to_chat(user, "<span class='warning'>Access denied.</span>")
+	else if(isEmag(W))
+		emag_check(W,user)
 	else if(istype(W, /obj/item/device/toner))
 		if(toner >= tonermax)
 			to_chat(user, "The toner level of [src] is at its highest level possible")
@@ -838,6 +790,9 @@
 	else if(istype(W, /obj/item/device/camera_bug))
 		help_shake_act(user)
 		return FALSE
+
+	else if(istype(W, /obj/item/weapon/storage/bag/gadgets/part_replacer))
+		return exchange_parts(user, W)
 
 	else
 		if(W.force > 0)
@@ -945,22 +900,19 @@
 
 /mob/living/silicon/robot/attack_animal(mob/living/simple_animal/M)
 	M.unarmed_attack_mob(src)
+	return 1
 
 /mob/living/silicon/robot/attack_hand(mob/living/user)
 	add_fingerprint(user)
 
 	if(opened && !wiresexposed && (!istype(user, /mob/living/silicon)))
 		var/datum/robot_component/cell_component = components["power cell"]
+		var/obj/item/weapon/cell/cell = get_cell()
 		if(cell)
-			cell.electronics_damage = cell_component.electronics_damage
-			cell.brute_damage = cell_component.brute_damage
+			cell_component.uninstall(user,TRUE)
 			cell.updateicon()
 			cell.add_fingerprint(user)
 			user.put_in_hands(cell)
-			user.visible_message("<span class='warning'>[user] removes [src]'s [cell.name].</span>", \
-			"<span class='notice'>You remove [src]'s [cell.name].</span>")
-			if(can_diagnose())
-				to_chat(src, "<span class='info' style=\"font-family:Courier\">Cell removed.</span>")
 			attack_log += "\[[time_stamp()]\] <font color='orange'>Has had their [cell.name] removed by [user.name] ([user.ckey])</font>"
 			user.attack_log += "\[[time_stamp()]\] <font color='red'>Removed the [cell.name] of [name] ([ckey])</font>"
 			log_attack("<font color='red'>[user.name] ([user.ckey]) removed [src]'s [cell.name] ([ckey])</font>")
@@ -994,17 +946,17 @@
 		if(I_DISARM)
 			disarm_mob(user)
 
-/mob/living/silicon/robot/proc/allowed(mob/M)
+/mob/living/silicon/robot/proc/allowed(atom/A)
 	//check if it doesn't require any access at all
 	if(check_access(null))
 		return TRUE
-	if(istype(M, /mob/living/carbon/human))
-		var/mob/living/carbon/human/H = M
+	if(istype(A, /mob/living/carbon/human))
+		var/mob/living/carbon/human/H = A
 		//if they are holding or wearing a card that has access, that works
 		if(check_access(H.get_active_hand()) || check_access(H.wear_id))
 			return TRUE
-	else if(istype(M, /mob/living/carbon/monkey))
-		var/mob/living/carbon/monkey/george = M
+	else if(istype(A, /mob/living/carbon/monkey))
+		var/mob/living/carbon/monkey/george = A
 		//they can only hold things :(
 		if(istype(george.get_active_hand(), /obj/item))
 			return check_access(george.get_active_hand())
@@ -1029,6 +981,7 @@
 /mob/living/silicon/robot/proc/updateicon(var/overlay_layer = ABOVE_LIGHTING_LAYER, var/overlay_plane = ABOVE_LIGHTING_PLANE)
 	overlays.Cut()
 	update_fire()
+	var/obj/item/weapon/cell/cell = get_cell()
 	if(!stat && cell != null)
 		eyes = image(icon,"eyes-[icon_state]", overlay_layer)
 		eyes.plane = overlay_plane
@@ -1087,7 +1040,7 @@
 		else
 			dat += text("[obj]: <A HREF=?src=\ref[src];act=\ref[obj]>Activate</A><BR>")
 
-	src << browse(dat, "window=robotmod&can_close=1")
+	src << browse(HTML_SKELETON(dat), "window=robotmod&can_close=1")
 	onclose(src,"robotmod") // Register on-close shit, which unsets machinery.
 
 
@@ -1108,12 +1061,16 @@
 		return
 
 	if(href_list["mod"])
+		if(incapacitated() || lockdown)
+			return
 		var/obj/item/O = locate(href_list["mod"])
-		if(O)
+		if(O && activated(O))
 			O.attack_self(src)
 
 	if(href_list["act"])
 		if(isMoMMI(src))
+			return
+		if(incapacitated() || lockdown)
 			return
 		var/obj/item/O = locate(href_list["act"])
 		activate_module(O)
@@ -1146,7 +1103,20 @@
 		to_chat(src, "<span class='warning'>Your Meson Vision augmentation [pick("force-quits","shuts down unexpectedly","has received an update and needs to close")]!</span>")
 		unequip_sight()
 
+//Applies a vision effect on behalf of the sensor augmentation, so unequip_sight() knows which ones to take away.
+/mob/living/silicon/robot/proc/apply_sensor_hud(var/hud_type)
+	var/datum/visioneffect/V = new hud_type
+	sensor_huds += V
+	apply_hud(V)
+
 /mob/living/silicon/robot/proc/unequip_sight()
+	if(sensor_huds.len)
+		for(var/datum/visioneffect/V in sensor_huds)
+			remove_hud(V)
+		sensor_huds.Cut()
+		//Drop the sight flags now rather than on the next Life() tick, then give back those of any effect still active.
+		handle_sensor_modes()
+		handle_vision_effect_updates()
 	sensor_mode = 0
 	update_sight_hud()
 
@@ -1321,10 +1291,14 @@
 		component.electronics_damage = 0
 		component.brute_damage = 0
 		component.installed = COMPONENT_INSTALLED
-	if(!cell)
-		cell = new(src)
-	cell.maxcharge = max(15000, cell.maxcharge)
-	cell.charge = cell.maxcharge
+		if(!component.wrapped || istype(component.wrapped, /obj/item/broken_device))
+			if(component.wrapped)
+				qdel(component.wrapped)
+			component.wrapped = new component.external_type(src)
+		if(istype(component, /datum/robot_component/cell))
+			var/obj/item/weapon/cell/cell = component.wrapped
+			cell.maxcharge = max(15000, cell.maxcharge)
+			cell.charge = cell.maxcharge
 	..()
 	updatehealth()
 
@@ -1339,14 +1313,6 @@
 			client.screen -= A
 	module.remove_languages(src)
 	module = null
-
-/mob/living/silicon/robot/hasHUD(var/hud_kind)
-	switch(hud_kind)
-		if(HUD_MEDICAL)
-			return sensor_mode == 2
-		if(HUD_SECURITY)
-			return sensor_mode == 1
-	return FALSE
 
 /mob/living/silicon/robot/identification_string()
 	return "[name] ([modtype] [braintype])"
@@ -1369,8 +1335,34 @@
 /mob/living/silicon/robot/hasFullAccess()
 	return FALSE
 
+/mob/living/silicon/robot/proc/add_cell(var/obj/item/weapon/cell/C,var/mob/user)
+	if(components && components.len)
+		var/datum/robot_component/cellcomp = components["power cell"]
+		cellcomp.install(user,C)
+
+/mob/living/silicon/robot/proc/clear_cell()
+	if(components && components.len)
+		var/datum/robot_component/cellcomp = components["power cell"]
+		cellcomp.wrapped = null
+
 /mob/living/silicon/robot/get_cell()
-	return cell
+	if(components && components.len)
+		var/datum/robot_component/cellcomp = components["power cell"]
+		if(cellcomp)
+			return cellcomp.wrapped
+
+/mob/living/silicon/robot/proc/get_cell_charge_fraction()
+	var/obj/item/weapon/cell/cell = get_cell()
+	return cell ? cell.charge/cell.maxcharge : 0
+
+/mob/living/silicon/robot/proc/get_cell_maxcharge()
+	var/obj/item/weapon/cell/cell = get_cell()
+	return cell ? cell.maxcharge : 0
+
+/mob/living/silicon/robot/proc/drain_cell()
+	var/obj/item/weapon/cell/cell = get_cell()
+	if(cell)
+		cell.charge = 0
 
 /mob/living/silicon/robot/proc/toggle_modulelock()
 	modulelock = !modulelock
@@ -1378,4 +1370,10 @@
 
 //Currently only used for borg movement, to avoid awkward situations where borgs with RTG or basic cells are always slowed down
 /mob/living/silicon/robot/proc/get_percentage_power_for_movement()
-	return clamp(round(cell.maxcharge/4), 0, SILI_LOW_TRIGGER)
+	return clamp(round(get_cell_maxcharge()/4), 0, SILI_LOW_TRIGGER)
+
+/mob/living/silicon/robot/ignite()
+	if(module && locate(/obj/item/borg/fire_shield, module.modules))
+		return
+	else
+		..()

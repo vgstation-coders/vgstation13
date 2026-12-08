@@ -7,7 +7,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 /obj/item/weapon/reagent_containers/food/drinks
 	name = "drink"
-	desc = "yummy"
+	desc = "Yummy."
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/drinkingglass.dmi', "right_hand" = 'icons/mob/in-hand/right/drinkingglass.dmi')
 	icon = 'icons/obj/drinks.dmi'
 	icon_state = "glassbottle"
@@ -27,7 +27,7 @@
 	var/bottleheight = 23 //To offset the molotov rag and fire - beer and ale are 23
 	var/smashtext = "bottle of " //To handle drinking glasses and the flask of holy water
 	var/smashname = "broken bottle" //As above
-	var/flammable = 0
+	var/can_be_lit = 0
 	var/flammin = 0
 	var/flammin_color = null
 	var/base_icon_state = "glassbottle"
@@ -43,6 +43,9 @@
 		gulp_size = 5
 	else
 		gulp_size = max(round(reagents.total_volume / 5), 5)
+
+	if(is_empty())
+		update_icon() //we just got emptied, so let's update our icon once, if only to remove the ice overlay.
 
 /obj/item/weapon/reagent_containers/food/drinks/proc/try_consume(mob/user)
 	if(!is_open_container())
@@ -65,22 +68,92 @@
 
 /obj/item/weapon/reagent_containers/food/drinks/arcane_act(mob/user)
 	..()
-	cant_drop = 1
+	processing_objects.Add(src)
 	return prob(50) ? "D'TA EX'P'GED!" : "R'D'CTED!"
 
 /obj/item/weapon/reagent_containers/food/drinks/bless()
 	..()
 	cant_drop = 0
+	processing_objects.Remove(src)
+	var/mob/living/carbon/human/H = is_arcaneheld()
+	if(H)
+		H.unregister_event(/event/death, src, nameof(src::drop_arcane()))
+
+/obj/item/weapon/reagent_containers/food/drinks/process()
+	var/mob/living/carbon/human/H = is_arcaneheld()
+	if(H)
+		if(!reagents.is_full())
+			var/transfer_rate = (reagents.maximum_volume-reagents.total_volume)/2
+			if(H.reagents.total_volume)
+				H.reagents.trans_to(reagents,transfer_rate)
+			if(H.vessel.total_volume)
+				H.vessel.trans_to(reagents,transfer_rate)
+			H.nutrition += 3
+		else
+			H.overeatduration = 0
+			H.nutrition -= 10
+	var/turf/loca = get_turf(src)
+	if(lit && loca)
+//		to_chat(world, "<span  class='warning'>Burning...</span>")
+		loca.hotspot_expose(700, SMALL_FLAME)
+	return
+
+/obj/item/weapon/reagent_containers/food/drinks/proc/drop_arcane(mob/user, body_destroyed)
+	if(prob(75)) // percent of time in the SCP it does this
+		var/list/obj/structure/table/tables = list()
+		for(var/obj/structure/table/T in view(world.view,src))
+			tables += T
+		var/obj/structure/table/ourtable = pick(tables)
+		var/spawntype = pick(subtypesof(/obj/item/weapon/reagent_containers/food/drinks))
+		var/obj/item/weapon/reagent_containers/food/drinks/D = new spawntype(ourtable.loc)
+		D.arcane_act(arcanetampered)
+		D.reagents.clear_reagents()
+		var/static/list/blocked = list(
+			/datum/reagent/drink,
+			/datum/reagent/drink/cold,
+		)
+		var/list/things_can_add = existing_typesof(/datum/reagent/drink) - blocked
+		var/list/things2add
+		for(var/addtype in things_can_add)
+			var/datum/reagent/R = addtype
+			things2add += list(initial(R.id))
+		D.reagents.add_reagent(pick(things2add),reagents.maximum_volume/rand(4,5))
+		qdel(src)
+	else
+		cant_drop = 0
+		user.drop_item(src, user.loc)
+		reagents.clear_reagents()
+
+/obj/item/weapon/reagent_containers/food/drinks/proc/is_arcaneheld(checks_cantdrop = TRUE)
+	if(checks_cantdrop && !cant_drop)
+		return
+	if(arcanetampered && ishuman(loc))
+		var/mob/living/carbon/human/H = loc
+		if(src in H.held_items)
+			return H
+
+/obj/item/weapon/reagent_containers/food/drinks/Destroy()
+	. = ..()
+	var/mob/living/carbon/human/H = is_arcaneheld()
+	if(H)
+		H.unregister_event(/event/death, src, nameof(src::drop_arcane()))
 
 /obj/item/weapon/reagent_containers/food/drinks/pickup(var/mob/user)
 	..()
 	if(ishuman(user) && arcanetampered) // wizards turn it into SCP-198
-		var/mob/living/carbon/human/H = user
-		reagents.clear_reagents()
-		H.audible_scream()
-		H.adjustHalLoss(50)
-		H.vessel.trans_to(reagents,reagents.maximum_volume)
-	if (can_flip && (M_SOBER in user.mutations) && (user.a_intent == I_GRAB))
+		spawn(rand(20,50)) // how long it takes to kick in in the SCP
+			if(is_arcaneheld(FALSE))
+				user.register_event(/event/death, src, nameof(src::drop_arcane()))
+				var/mob/living/carbon/human/H = user
+				reagents.clear_reagents()
+				H << 'sound/items/cautery.ogg'
+				to_chat(H,"<span class='danger'>You feel a sharp burning pain in your hard as \the [src] sticks to it!</span>")
+				H.audible_scream()
+				H.adjustHalLoss(50)
+				H.vessel.trans_to(reagents,reagents.maximum_volume)
+				cant_drop = 1
+	update_icon()
+	if (can_flip && !arcanetampered && (M_SOBER in user.mutations) && (user.a_intent == I_GRAB))
 		if (flipping && (M_CLUMSY in user.mutations) && prob(20))
 			to_chat(user, "<span class='warning'>Your clumsy fingers fail to catch back \the [src].</span>")
 			user.drop_item(src, user.loc, 1)
@@ -163,7 +236,7 @@
 
 /obj/item/weapon/reagent_containers/food/drinks/attack(mob/living/M as mob, mob/user as mob, def_zone)
 	//Smashing on someone
-	if(!controlled_splash && user.a_intent == I_HURT && isGlass && molotov != 1)  //To smash a bottle on someone, the user must be harm intent, the bottle must be out of glass, and we don't want a rag in here
+	if(!arcanetampered && !controlled_splash && user.a_intent == I_HURT && isGlass && molotov != 1)  //To smash a bottle on someone, the user must be harm intent, the bottle must be out of glass, and we don't want a rag in here
 
 		if(!M) //This really shouldn't be checked here, but sure
 			return
@@ -232,11 +305,7 @@
 		user.attack_log += text("\[[time_stamp()]\] <font color='red'>Has attacked [M.name] ([M.ckey]) with a bottle!</font>")
 		M.attack_log += text("\[[time_stamp()]\] <font color='orange'>Has been smashed with a bottle by [user.name] ([user.ckey])</font>")
 		log_attack("<font color='red'>[user.name] ([user.ckey]) attacked [M.name] with a bottle. ([M.ckey])</font>")
-		if(!iscarbon(user))
-			M.LAssailant = null
-		else
-			M.LAssailant = user
-			M.assaulted_by(user)
+		M.assaulted_by(user)
 
 		//The reagents in the bottle splash all over the target, thanks for the idea Nodrak
 		if(src.reagents)
@@ -275,11 +344,7 @@
 		user.attack_log += text("\[[time_stamp()]\] <font color='red'>Fed [M.name] by [M.name] ([M.ckey]) Reagents: [reagentlist(src)]</font>")
 		log_attack("<font color='red'>[user.name] ([user.ckey]) fed [M.name] ([M.ckey]) with [src.name] (INTENT: [uppertext(user.a_intent)])</font>")
 
-		if(!iscarbon(user))
-			M.LAssailant = null
-		else
-			M.LAssailant = user
-			M.assaulted_by(user)
+		M.assaulted_by(user)
 
 		if(reagents.total_volume)
 			if (ishuman(M))
@@ -294,9 +359,7 @@
 			spawn(5)
 				reagents.trans_to(M, gulp_size)
 
-		if(isrobot(user)) //Cyborg modules that include drinks automatically refill themselves, but drain the borg's cell
-			var/mob/living/silicon/robot/bro = user
-			bro.cell.use(30)
+		if(use_cell_charge(user,30)) //Cyborg modules that include drinks automatically refill themselves, but drain the borg's cell
 			var/refill = reagents.get_master_reagent_id()
 			spawn(600)
 				reagents.add_reagent(refill, gulp_size)
@@ -410,22 +473,22 @@
 	icon_state = "milk"
 	vending_cat = "dairy products"
 	can_flip = TRUE
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/milk/New()
 	..()
 	reagents.add_reagent(MILK, 50)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/flour
 	name = "\improper flour sack"
 	desc = "A big bag of flour. Good for baking!"
 	icon = 'icons/obj/food_condiment.dmi'
 	icon_state = "flour"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/flour/New()
 	..()
 	reagents.add_reagent(FLOUR, 50)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soymilk
 	name = "soy milk"
@@ -434,77 +497,97 @@
 	icon_state = "soymilk"
 	vending_cat = "dairy products"//it's not a dairy product but oh come on who cares
 	can_flip = TRUE
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soymilk/New()
 	..()
 	reagents.add_reagent(SOYMILK, 50)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
-
 
 /obj/item/weapon/reagent_containers/food/drinks/coffee
 	name = "Robust Coffee"
 	desc = "Careful, the beverage you're about to enjoy is extremely hot."
 	icon_state = "coffee"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/coffee/New()
 	..()
 	reagents.add_reagent(COFFEE, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+
+/obj/item/weapon/reagent_containers/food/drinks/coffee/on_vending_machine_spawn()
+	reagents.chem_temp = COOKTEMP_READY
 
 /obj/item/weapon/reagent_containers/food/drinks/latte
 	name = "Smooth Latte"
 	desc = "A pleasant soft taste of latte will sooth any and all pain, while relaxing music plays in your head."
 	icon_state = "coffee"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/latte/New()
 	..()
 	reagents.add_reagent(CAFE_LATTE, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+
+/obj/item/weapon/reagent_containers/food/drinks/latte/on_vending_machine_spawn()
+	reagents.chem_temp = COOKTEMP_READY
 
 /obj/item/weapon/reagent_containers/food/drinks/soy_latte
 	name = "Soy Latte"
 	desc = "Soy version of a latte for soy people."
 	icon_state = "coffee"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soy_latte/New()
 	..()
 	reagents.add_reagent(SOY_LATTE, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+
+/obj/item/weapon/reagent_containers/food/drinks/soy_latte/on_vending_machine_spawn()
+	reagents.chem_temp = COOKTEMP_READY
 
 /obj/item/weapon/reagent_containers/food/drinks/cappuccino
 	name = "Cappuccino"
 	desc = "You will ask yourself: how is cappuccino different from latte? It tastes the same; and you will be right."
 	icon_state = "coffee"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/cappuccino/New()
 	..()
 	reagents.add_reagent(CAPPUCCINO, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+
+/obj/item/weapon/reagent_containers/food/drinks/cappuccino/on_vending_machine_spawn()
+	reagents.chem_temp = COOKTEMP_READY
 
 /obj/item/weapon/reagent_containers/food/drinks/espresso
 	name = "Zip Espresso"
 	desc = "When you need a small and quick kick."
 	icon_state = "coffee"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/espresso/New()
 	..()
 	reagents.add_reagent(ESPRESSO, 15)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+
+/obj/item/weapon/reagent_containers/food/drinks/espresso/on_vending_machine_spawn()
+	reagents.chem_temp = COOKTEMP_READY
 
 /obj/item/weapon/reagent_containers/food/drinks/doppio
 	name = "Doppio x2"
 	desc = "Double espresso made only out of the finest twin coffee beans."
 	icon_state = "coffee"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/doppio/New()
 	..()
 	reagents.add_reagent(DOPPIO, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+
+/obj/item/weapon/reagent_containers/food/drinks/doppio/on_vending_machine_spawn()
+	reagents.chem_temp = COOKTEMP_READY
 
 /obj/item/weapon/reagent_containers/food/drinks/tea
 	name = "Tea"
-	icon_state = "tea"
+	icon = 'icons/obj/cafe.dmi'
+	icon_state = "mug_empty"
 	item_state = "mug_empty"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/tea/New()
 	..()
 	switch(pick(1,2,3))
@@ -520,75 +603,101 @@
 			name = "Hippie Farms Eco-Tea"
 			desc = "Remember when the station was powered by solar panels instead of raping space for its plasma, then creating an engine of destruction? Hippie Farms remembers, maaaan."
 			reagents.add_reagent(GREENTEA, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+
+/obj/item/weapon/reagent_containers/food/drinks/tea/on_reagent_change()
+	..()
+	update_icon()
+
+/obj/item/weapon/reagent_containers/food/drinks/tea/update_icon()
+	..()
+	if (reagents.reagent_list.len > 0)
+		mug_reagent_overlay()
+
+/obj/item/weapon/reagent_containers/food/drinks/tea/on_vending_machine_spawn()
+	reagents.chem_temp = COOKTEMP_READY
 
 /obj/item/weapon/reagent_containers/food/drinks/chifir
 	name = "Siberian Chifir"
 	desc = "Only a true siberian can appreciate its deep and rich flavor. Embrace siberian tradition!"
+	icon = 'icons/obj/cafe.dmi'
 	icon_state = "tea"
 	item_state = "mug_empty"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/chifir/New()
 	..()
 	reagents.add_reagent(CHIFIR, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+
+/obj/item/weapon/reagent_containers/food/drinks/chifir/on_vending_machine_spawn()
+	reagents.chem_temp = COOKTEMP_READY
 
 /obj/item/weapon/reagent_containers/food/drinks/ice
 	name = "\improper ice cup"
 	desc = "Careful, cold ice, do not chew."
 	icon_state = "icecup"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
+
 /obj/item/weapon/reagent_containers/food/drinks/ice/New()
 	..()
 	reagents.add_reagent(ICE, 30, reagtemp = T0C)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/tomatosoup
 	name = "Tomato Soup"
 	desc = "Tomato Soup! In a cup!"
 	icon_state = "tomatosoup"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/tomatosoup/New()
 	..()
 	reagents.add_reagent(TOMATO_SOUP, 30, reagtemp = T0C + 80)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+
+/obj/item/weapon/reagent_containers/food/drinks/tomatosoup/on_vending_machine_spawn()
+	reagents.chem_temp = COOKTEMP_READY
 
 /obj/item/weapon/reagent_containers/food/drinks/h_chocolate
 	name = "Dutch Hot Coco"
 	desc = "Made in Space South America."
-	icon_state = "tea"
+	icon = 'icons/obj/cafe.dmi'
+	icon_state = "mug_empty"
 	item_state = "mug_empty"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/h_chocolate/New()
 	..()
 	reagents.add_reagent(HOT_COCO, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+
+/obj/item/weapon/reagent_containers/food/drinks/h_chocolate/on_reagent_change()
+	..()
+	update_icon()
+
+/obj/item/weapon/reagent_containers/food/drinks/h_chocolate/update_icon()
+	..()
+	if (reagents.reagent_list.len > 0)
+		mug_reagent_overlay()
+
+/obj/item/weapon/reagent_containers/food/drinks/h_chocolate/on_vending_machine_spawn()
+	reagents.chem_temp = COOKTEMP_READY
 
 /obj/item/weapon/reagent_containers/food/drinks/dry_ramen
 	name = "\improper cup ramen"
 	desc = "A taste that reminds you of your school years."
 	icon_state = "ramen"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/dry_ramen/New()
 	..()
 	reagents.add_reagent(DRY_RAMEN, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/dry_ramen/heating //vendor version
-	name = "\improper cup ramen"
-	desc = "Just add 12ml water, self heats!"
-	icon_state = "ramen"
-/obj/item/weapon/reagent_containers/food/drinks/dry_ramen/heating/New()
-	..()
-	reagents.add_reagent(CALCIUMOXIDE, 2)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+	desc = "Self-heating: just add 10u water!"
 
 /obj/item/weapon/reagent_containers/food/drinks/groans
 	name = "Groans Soda"
 	desc = "Groans Soda: We'll make you groan."
 	icon_state = "groans"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/groans/New()
 	..()
 	switch(pick(1,2,3,4,5))
@@ -621,13 +730,13 @@
 			icon_state += "_doubledew"
 			reagents.add_reagent(DISCOUNT, 20)
 	reagents.add_reagent(DISCOUNT, 10)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/filk
 	name = "Filk"
 	desc = "Only the best Filk for your crew."
 	icon_state = "filk"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/filk/New()
 	..()
 	switch(pick(1,2,3,4,5))
@@ -649,13 +758,13 @@
 			name = "Filk: Pure Filk Edition"
 			reagents.add_reagent(DISCOUNT, 20)
 	reagents.add_reagent(DISCOUNT, 10)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/grifeo
 	name = "Grifeo"
 	desc = "A quality drink."
 	icon_state = "griefo"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/grifeo/New()
 	..()
 	switch(pick(1,2,3,4,5))
@@ -678,13 +787,13 @@
 			name = "Grifeo: Pure"
 			reagents.add_reagent(DISCOUNT, 20)
 	reagents.add_reagent(DISCOUNT, 10)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/groansbanned
 	name = "Groans: Banned Edition"
 	desc = "Banned literally everywhere."
 	icon_state = "groansevil"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/groansbanned/New()
 	..()
 	switch(pick(1,2,3,4,5))
@@ -704,30 +813,28 @@
 			name = "Groans Banned Soda: Quadruple Dan"
 			reagents.add_reagent(DISCOUNT, 40)
 	reagents.add_reagent(DISCOUNT, 10)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/zam_nitrofreeze
 	name = "Zam Nitro Freeze"
 	desc = "The mothership has synthesized the coldest of cold drinks! Can your brain handle the freeze?" // It is not wise to chug this whole drink.
 	icon_state = "Zam_NitroFreeze"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/zam_nitrofreeze/New()
 	..()
 	reagents.add_reagent(NITROGEN, 25)
 	reagents.add_reagent(FROSTOIL, 15)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/mannsdrink
 	name = "Mann's Drink"
 	desc = "The only thing a <B>REAL MAN</B> needs."
 	icon_state = "mannsdrink"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/mannsdrink/New()
 	..()
 	reagents.add_reagent(DISCOUNT, 30)
 	reagents.add_reagent(MANNITOL, 20)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/groans
 	name = "Groan-o-matic 9000"
@@ -745,6 +852,8 @@
 	desc = "Discount Dan is proud to introduce his own take on noodle soups, with this on the go treat! Simply pull the tab, and a self heating mechanism activates!"
 	icon_state = "ramen"
 	var/list/ddname = list("Discount Deng's Quik-Noodles - Sweet and Sour Lo Mein Flavor","Frycook Dan's Quik-Noodles - Curly Fry Ketchup Hoedown Flavor","Rabatt Dan's Snabb-Nudlar - Inkokt Lax Sm?rg?sbord Smak","Discount Deng's Quik-Noodles - Teriyaki TVP Flavor","Sconto Danilo's Quik-Noodles - Italian Strozzapreti Lunare Flavor")
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/discount_ramen_hot/New()
 	..()
 	name = pick(ddname)
@@ -752,14 +861,14 @@
 	reagents.add_reagent(DISCOUNT, 10)
 	reagents.add_reagent(GLOWINGRAMEN, 8)
 	reagents.add_reagent(TOXICWASTE, 8)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/discount_ramen
 	name = "Discount Dan's Noodle Soup"
 	desc = "Discount Dan is proud to introduce his own take on noodle soups, with this on the go treat! Simply pull the tab, and a self heating mechanism activates!"
 	icon_state = "ramen"
 	var/list/ddname = list("Discount Deng's Quik-Noodles - Sweet and Sour Lo Mein Flavor","Frycook Dan's Quik-Noodles - Curly Fry Ketchup Hoedown Flavor","Rabatt Dan's Snabb-Nudlar - Inkokt Lax Sm?rg?sbord Smak","Discount Deng's Quik-Noodles - Teriyaki TVP Flavor","Sconto Danilo's Quik-Noodles - Italian Strozzapreti Lunare Flavor")
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/discount_ramen/New()
 	..()
 	name = pick(ddname)
@@ -769,14 +878,12 @@
 	reagents.add_reagent(GREENRAMEN, 4)
 	reagents.add_reagent(GLOWINGRAMEN, 4)
 	reagents.add_reagent(DEEPFRIEDRAMEN, 4)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/discount_ramen/attack_self(mob/user as mob)
 	to_chat(user, "You pull the tab, you feel the drink heat up in your hands, and its horrible fumes hits your nose like a ton of bricks. You drop the soup in disgust.")
 	var/turf/T = get_turf(user.loc)
 	var/obj/item/weapon/reagent_containers/food/drinks/discount_ramen_hot/A = new /obj/item/weapon/reagent_containers/food/drinks/discount_ramen_hot(T)
-	A.desc += " It feels warm.." //This is required
+	A.desc += " It feels warm." //This is required
 	user.drop_from_inventory(src)
 	qdel(src)
 
@@ -789,12 +896,11 @@
 	molotov = -1 //can become a molotov
 	isGlass = 1
 	can_flip = TRUE
-
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/beer/New()
 	..()
 	reagents.add_reagent(BEER, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/ale
 	name = "Magm-Ale"
@@ -804,12 +910,11 @@
 	molotov = -1 //can become a molotov
 	isGlass = 1
 	can_flip = TRUE
-
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/ale/New()
 	..()
 	reagents.add_reagent(ALE, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans
 	vending_cat = "carbonated drinks"
@@ -818,12 +923,17 @@
 	var/list/open_sounds = list('sound/effects/can_open1.ogg', 'sound/effects/can_open2.ogg', 'sound/effects/can_open3.ogg')
 	var/tabself = "You pull back the tab of"
 
-
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/update_icon()
-	overlays.len = 0
+	..()
 	if (flags & OPENCONTAINER)
 		overlays += image(icon = icon, icon_state = "soda_open")
-		update_blood_overlay()
+		set_blood_overlay()
+
+/obj/item/weapon/reagent_containers/food/drinks/soda_cans/attackby(var/obj/item/I, mob/user as mob)
+	..()
+	if(istype(I, /obj/item/weapon/kitchen/canopener))
+		if(!is_open_container())
+			return pop_open(user)
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/attack_self(var/mob/user)
 	if(!is_open_container())
@@ -850,11 +960,21 @@
 	name = "Space Cola"
 	desc = "Cola. in space."
 	icon_state = "cola"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/cola/New()
 	..()
 	reagents.add_reagent(COLA, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
+
+/obj/item/weapon/reagent_containers/food/drinks/soda_cans/cryocola //looks identical to space cola.
+	name = "Space Cola"
+	desc = "Cola. in space."
+	icon_state = "cola"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
+/obj/item/weapon/reagent_containers/food/drinks/soda_cans/cryocola/New()
+	..()
+	reagents.add_reagent(CRYOCOLA, 30)
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/tonic
 	name = "T-Borg's Tonic Water"
@@ -876,26 +996,28 @@
 	name = "Lemon-Lime"
 	desc = "You wanted ORANGE. It gave you Lemon Lime."
 	icon_state = "lemon-lime"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/lemon_lime/New()
 	..()
 	reagents.add_reagent(LEMON_LIME, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/space_up
 	name = "Space-Up"
 	desc = "Tastes like a hull breach in your mouth."
 	icon_state = "space-up"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/space_up/New()
 	..()
 	reagents.add_reagent(SPACE_UP, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/starkist
 	name = "Star-kist"
 	desc = "The taste of a star in liquid form. And, a bit of tuna...?"
 	icon_state = "starkist"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/starkist/New()
 	..()
 	if(prob(30))
@@ -904,38 +1026,37 @@
 		return
 	reagents.add_reagent(COLA, 15)
 	reagents.add_reagent(ORANGEJUICE, 15)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/space_mountain_wind
 	name = "Space Mountain Wind"
 	desc = "Blows right through you like a space wind."
 	icon_state = "space_mountain_wind"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/space_mountain_wind/New()
 	..()
 	reagents.add_reagent(SPACEMOUNTAINWIND, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/thirteenloko
 	name = "Thirteen Loko"
 	desc = "The CMO has advised crew members that consumption of Thirteen Loko may result in seizures, blindness, drunkeness, or even death. Please Drink Responsably."
 	icon_state = "thirteen_loko"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
+
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/thirteenloko/New()
 	..()
 	reagents.add_reagent(THIRTEENLOKO, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/dr_gibb
 	name = "Dr. Gibb"
 	desc = "A delicious mixture of 42 different flavors."
 	icon_state = "dr_gibb"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/dr_gibb/New()
 	..()
 	reagents.add_reagent(DR_GIBB, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/nuka
 	name = "Nuka Cola"
@@ -945,12 +1066,11 @@
 	molotov = -1 //can become a molotov
 	isGlass = 1
 	can_flip = TRUE
-
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/nuka/New()
 	..()
 	reagents.add_reagent(NUKA_COLA, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 	update_icon()
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/nuka/pop_open(var/mob/user)
@@ -967,7 +1087,7 @@
 	overlays.len = 0
 	if (!(flags & OPENCONTAINER))
 		overlays += image(icon = icon, icon_state = "bottle_cap")
-	update_blood_overlay()
+	set_blood_overlay()
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/quantum
 	name = "Nuka Cola Quantum"
@@ -976,12 +1096,11 @@
 	molotov = -1 //can become a molotov
 	isGlass = 1
 	can_flip = TRUE
-
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/quantum/New()
 	..()
 	reagents.add_reagent(QUANTUM, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/quantum/pop_open(var/mob/user)
 	..()
@@ -997,17 +1116,17 @@
 	overlays.len = 0
 	if (!(flags & OPENCONTAINER))
 		overlays += image(icon = icon, icon_state = "bottle_cap")
-	update_blood_overlay()
+	set_blood_overlay()
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/sportdrink
 	name = "Brawndo"
 	icon_state = "brawndo"
 	desc = "It has what plants crave! Electrolytes!"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/sportdrink/New()
 	..()
 	reagents.add_reagent(SPORTDRINK, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/gunka_cola
 	name = "Gunka-Cola Family Sized"
@@ -1073,11 +1192,11 @@
 	icon_state = "vial"
 	volume = 25
 	possible_transfer_amounts = list(1,5)
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/coloring/New()
 	..()
 	reagents.add_reagent(BLACKCOLOR, 25)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/sillycup
 	name = "\improper paper cup"
@@ -1085,10 +1204,10 @@
 	icon_state = "water_cup_e"
 	possible_transfer_amounts = null
 	volume = 10
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/sillycup/New()
 	..()
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/sillycup/on_reagent_change()
 	..()
@@ -1101,12 +1220,11 @@
 	name = "Discount Dan's 'Malt' Whiskey"
 	desc = "The very cheapest and most sickening method of liver failure."
 	icon_state = "dans_whiskey"
-
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/danswhiskey/New()
 	..()
 	reagents.add_reagent(DANS_WHISKEY, 30)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 //Beer cans for the Off Licence
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/blebweiser
@@ -1139,8 +1257,8 @@
 	icon_state = "gibness"
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/gibness/New()
 	..()
-	reagents.add_reagent(BEER, 25)
-	reagents.add_reagent(POTATO, 25)
+	reagents.add_reagent(STOUT, 45)
+	reagents.add_reagent(POTATO, 5)
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/geometer
 	name = "Geometer"
@@ -1169,8 +1287,7 @@
 	icon_state = "orchardtides"
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/orchardtides/New()
 	..()
-	reagents.add_reagent(BEER, 20)
-	reagents.add_reagent(APPLEJUICE, 30)
+	reagents.add_reagent(CIDER, 50)
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/sleimiken
 	name = "Sleimiken"
@@ -1187,8 +1304,7 @@
 	icon_state = "strongebow"
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/strongebow/New()
 	..()
-	reagents.add_reagent(BEER, 30)
-	reagents.add_reagent(APPLEJUICE, 20)
+	reagents.add_reagent(CIDER, 50)
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/cannedcoffee
 	name = "Kiririn FIRE"
@@ -1208,7 +1324,7 @@
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/engicoffee
 	name = "Energizer"
-	desc = "Smells a bit like Battery Acid"
+	desc = "Smells a bit like Battery Acid."
 	icon_state = "engicoffee"
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/engicoffee/New()
 	..()
@@ -1216,7 +1332,7 @@
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/engicoffee_shard
 	name = "Supermatter Sea Salt Soda "
-	desc = "Mmmmm Blurple"
+	desc = "Mmmmm... blurple."
 	icon_state = "engicoffee_shard"
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/engicoffee_shard/New()
 	..()
@@ -1279,39 +1395,41 @@
 	name = "Zam Sulphuric Splash"
 	desc = "Taste the splashy tang! The flavor will melt your taste buds."
 	icon_state = "Zam_SulphuricSplash"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_sulphuricsplash/New()
 	..()
 	reagents.add_reagent(LEMONJUICE, 25)
 	reagents.add_reagent(SACID, 15)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_formicfizz
 	name = "Zam Formic Fizz"
 	desc = "Sulphuric Splash is for brainless minions. This is a REAL grey's drink."
 	icon_state = "Zam_FormicFizz"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_formicfizz/New()
 	..()
 	reagents.add_reagent(LIMEJUICE, 25)
 	reagents.add_reagent(FORMIC_ACID, 15)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_tannicthunder
 	name = "Zam Tannic Thunder"
 	desc = "Humans and lightweights may find this beverage agreeable if they dislike the stronger acids." // This is supposed to be a way to heal burns caused by consuming the more acidic drinks. But humans take brute damage from ingesting acid for some reason?
 	icon_state = "Zam_TannicThunder"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_tannicthunder/New()
 	..()
 	reagents.add_reagent(ORANGEJUICE, 25)
 	reagents.add_reagent(TANNIC_ACID, 15)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_trustytea
 	name = "Zam Trusty Tea"
 	desc = "All trusty tea is made with real opok juice. Zam's honor!" // Now with REAL Opok Juice!
 	icon_state = "Zam_TrustyTea"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_trustytea/New()
 	..()
 	if(prob(5))
@@ -1321,13 +1439,13 @@
 	reagents.add_reagent(ACIDTEA, 25)
 	reagents.add_reagent(OPOKJUICE, 10)
 	reagents.add_reagent(CAFFEINE, 5)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_humanhydrator
 	name = "Zam Human Hydrator"
 	desc = "The mothership provides only the best mineral water for humans to drink, REAL minerals included."
 	icon_state = "Zam_HumanHydrator"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_humanhydrator/New()
 	..()
 	reagents.add_reagent(WATER, 35)
@@ -1336,21 +1454,19 @@
 	reagents.add_reagent(SILVER, 1)
 	reagents.add_reagent(GOLD, 1)
 	reagents.add_reagent(DIAMONDDUST, 1)
-	pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_polytrinicpalooza
 	name = "Zam Polytrinic Palooza"
 	desc = "This drink has been banned in all mothership controlled territories. Consume at your own risk."
 	icon_state = "Zam_PolytrinicPalooza"
+	on_spawn_randomized_x = 10
+	on_spawn_randomized_y = 10
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_polytrinicpalooza/New()
 	..()
 	reagents.add_reagent(HOOCH, 20)
 	reagents.add_reagent(PACID, 14)
 	reagents.add_reagent(MINDBREAKER, 1)
 	reagents.add_reagent(COCAINE, 5)
-	src.pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 
 //////////////////////////drinkingglass and shaker//
 //Note by Darem: This code handles the mixing of drinks. New drinks go in three places: In Chemistry-Reagents.dm (for the drink
@@ -1368,7 +1484,6 @@
 	can_flip = TRUE
 	var/shaking = FALSE
 	var/obj/item/weapon/reagent_containers/food/drinks/shaker/reaction/reaction = null
-	thermal_variation_modifier = 0.2
 
 /obj/item/weapon/reagent_containers/food/drinks/shaker/New()
 	..()
@@ -1393,15 +1508,16 @@
 		shaking = TRUE
 		var/adjective = pick("furiously","passionately","with vigor","with determination","like a devil","with care and love","like there is no tomorrow")
 		user.visible_message("<span class='notice'>\The [user] shakes \the [src] [adjective]!</span>","<span class='notice'>You shake \the [src] [adjective]!</span>")
-		icon_state = "shaker-shake"
+		icon_state = icon_state + "-shake"
 		if(iscarbon(loc))
 			var/mob/living/carbon/M = loc
 			M.update_inv_hands()
 		playsound(user, 'sound/items/boston_shaker.ogg', 80, 1)
-		if(do_after(user, src, 30))
+		var/callback/shaker_do_after_callback/shaker_callback=new()
+		if(do_after(user, src, 30,custom_checks=shaker_callback))
 			reagents.trans_to(reaction,volume)
 			reaction.reagents.trans_to(reagents,volume)
-		icon_state = "shaker"
+		icon_state = initial(icon_state)
 		if(iscarbon(loc))
 			var/mob/living/carbon/M = loc
 			M.update_inv_hands()
@@ -1409,6 +1525,31 @@
 
 /obj/item/weapon/reagent_containers/food/drinks/shaker/reaction
 	flags = FPRINT  | OPENCONTAINER | SILENTCONTAINER
+	volume = 300
+
+//allows you to move around while shaking the shaker.
+/callback/shaker_do_after_callback/invoke(var/mob/user, var/turf/use_user_turf, var/user_original_location, var/atom/target, var/target_original_location, var/needhand, var/obj/item/originally_held_item)
+	if(!user || user.isStunned())
+		return FALSE
+	if(target.loc != target_original_location)
+		return FALSE
+	if(!originally_held_item)
+		return FALSE
+	if(!user.is_holding_item(originally_held_item))
+		return FALSE
+	return TRUE
+
+//bluespace shaker
+
+/obj/item/weapon/reagent_containers/food/drinks/shaker/bluespaceshaker
+	name = "\improper bluespace shaker"
+	desc = "A bluespace shaker to mix drinks in."
+	icon_state = "bluespaceshaker"
+	origin_tech = Tc_BLUESPACE + "=4;" + Tc_MATERIALS + "=6"
+	starting_materials = list(MAT_IRON = 5000, MAT_GLASS = 5000)
+	w_type = RECYK_GLASS
+	w_class = W_CLASS_SMALL
+	volume = 300
 
 /obj/item/weapon/reagent_containers/food/drinks/discount_shaker
 	name = "\improper Discount Shaker"
@@ -1421,21 +1562,95 @@
 
 /obj/item/weapon/reagent_containers/food/drinks/thermos
 	name = "\improper Thermos"
-	desc = "A metal flask which insulates its contents from temperature - keeping hot beverages hot, and cold ones cold."
+	desc = "A metal flask which insulates its contents from temperature - keeping hot beverages hot, and cold ones cold. You can remove its cap to use as a cup."
 	icon_state = "vacuumflask"
 	origin_tech = Tc_MATERIALS + "=1"
 	amount_per_transfer_from_this = 10
 	volume = 100
 	thermal_variation_modifier = 0
+	var/obj/item/weapon/reagent_containers/food/drinks/thermos_cap/cap
+
+/obj/item/weapon/reagent_containers/food/drinks/thermos/New()
+	..()
+	cap = new(src)
+
+/obj/item/weapon/reagent_containers/food/drinks/thermos/attack_self(var/mob/user)
+	if (cap)
+		to_chat(user, "<span class='warning'>Remove the cap with your other hand first.</span>")
+		return
+	else
+		..()
+
+/obj/item/weapon/reagent_containers/food/drinks/thermos/attack_hand(var/mob/user)
+	if (cap && (loc == user) && (src == user.get_inactive_hand()))
+		user.put_in_hands(cap)
+		cap = null
+		to_chat(user, "<span class='notice'>You remove the Thermos' cap.</span>")
+		playsound(loc, 'sound/machines/click.ogg', 50, 1, -3)
+		icon_state = "vacuumflask_open"
+		update_temperature_overlays()
+		if(iscarbon(loc))
+			var/mob/living/carbon/M = loc
+			M.update_inv_hands()
+	else
+		..()
+
+/obj/item/weapon/reagent_containers/food/drinks/thermos/attackby(var/obj/item/I, var/mob/user, params)
+	..()
+	if (!cap && istype(I, /obj/item/weapon/reagent_containers/food/drinks/thermos_cap))
+		var/obj/item/weapon/reagent_containers/food/drinks/thermos_cap/C = I
+		if (C.reagents.total_volume)
+			return ..()
+		if(user.drop_item(C, src))
+			cap = C
+		playsound(loc, 'sound/effects/slap2.ogg', 50, 1, -3)
+		to_chat(user, "<span class='notice'>You place the Thermos' cap back on.</span>")
+		icon_state = "vacuumflask"
+		update_temperature_overlays()
+		if(iscarbon(loc))
+			var/mob/living/carbon/M = loc
+			M.update_inv_hands()
+	else
+		..()
 
 /obj/item/weapon/reagent_containers/food/drinks/thermos/thermal_entropy()
 	thermal_entropy_containers.Remove(src)
 	update_icon()
 
+/obj/item/weapon/reagent_containers/food/drinks/thermos/update_temperature_overlays()
+	//we only care about the steam
+
+	if(!cap && reagents && reagents.total_volume)
+		steam_spawn_adjust(reagents.chem_temp)
+	else
+		steam_spawn_adjust(0)
+
 /obj/item/weapon/reagent_containers/food/drinks/thermos/full/New()
 	..()
 	var/new_reagent = pick(COFFEE, HOT_COCO, ICECOFFEE, TEA, ICETEA, WATER, ICE, ICED_BEER)
 	reagents.add_reagent(new_reagent, rand(50,100))
+	reagents.chem_temp = COOKTEMP_READY
+
+/obj/item/weapon/reagent_containers/food/drinks/thermos_cap
+	name = "\improper Thermos cap"
+	desc = "You can use the Thermos' cap as a small cup. The liquids in the cap will react to the environment's temperature."
+	amount_per_transfer_from_this = 30
+	volume = 30
+	icon_state = "vacuumflask_cap"
+
+/obj/item/weapon/reagent_containers/food/drinks/thermos_cap/on_reagent_change()
+	..()
+	update_icon()
+
+/obj/item/weapon/reagent_containers/food/drinks/thermos_cap/update_icon()
+	..()
+	if (reagents.reagent_list.len > 0)
+		icon_state = base_icon_state
+		var/image/filling = image('icons/obj/reagentfillings.dmi', src, "thermos_cap")
+		filling.icon += mix_color_from_reagents(reagents.reagent_list)
+		filling.alpha = mix_alpha_from_reagents(reagents.reagent_list)
+		overlays += filling
+
 
 /obj/item/weapon/reagent_containers/food/drinks/plastic
 	name = "\improper plastic bottle"
@@ -1523,11 +1738,13 @@
 
 /obj/item/weapon/reagent_containers/food/drinks/flagmug/on_reagent_change()
 	..()
+	update_icon()
+
+/obj/item/weapon/reagent_containers/food/drinks/flagmug/update_icon()
+	..()
 	if (reagents.reagent_list.len > 0)
 		mug_reagent_overlay()
-	else
-		overlays.len = 0
-	update_blood_overlay()
+	set_blood_overlay()
 
 /obj/item/weapon/reagent_containers/food/drinks/flagmug/britcup
 	name = "\improper cup"
@@ -1830,7 +2047,7 @@
 
 /obj/item/weapon/reagent_containers/food/drinks/bottle/kahlua
 	name = "Robert Robust's Coffee Liqueur"
-	desc = "A widely known, Mexican coffee-flavoured liqueur. In production since 1936, HONK"
+	desc = "A widely known, Mexican coffee-flavoured liqueur. In production since 1936, HONK!"
 	icon_state = "kahluabottle"
 	vending_cat = "fermented"
 	molotov = -1
@@ -2008,15 +2225,17 @@
 				user?.attack_log += text("\[[time_stamp()]\] <span class='danger'>Threw a [lit ? "lit" : "unlit"] molotov to \the [hit_atom], containing [reagents.get_reagent_ids()]</span>")
 				log_attack("[lit ? "Lit" : "Unlit"] molotov shattered at [formatJumpTo(get_turf(hit_atom))], thrown by [key_name(user)] and containing [reagents.get_reagent_ids()]")
 				message_admins("[lit ? "Lit" : "Unlit"] molotov shattered at [formatJumpTo(get_turf(hit_atom))], thrown by [key_name_admin(user)] and containing [reagents.get_reagent_ids()]")
-			reagents.splashplosion(reagents.total_volume >= (reagents.maximum_volume/2))//splashing everything on the tile hit, and the surrounding ones if we're over half full.
+			reagents.splashplosion(0)//splashing everything on the tile hit, and the surrounding ones if we're over half full.
 		invisibility = INVISIBILITY_MAXIMUM  //so it stays a while to ignite any fuel
 
 		if(molotov == 1) //for molotovs
 			if(lit)
 				new /obj/effect/decal/cleanable/ash(get_turf(src))
 				var/turf/loca = get_turf(src)
+				var/fueltemp = possible_fuels[FUEL]
 				if(loca)
-					loca.hotspot_expose(700, 1000,surfaces=istype(loc,/turf))
+					new /obj/effect/fire(loca)
+					loca.hotspot_expose(fueltemp["max_temperature"], FULL_FLAME,1)
 			else
 				new /obj/item/weapon/reagent_containers/glass/rag(get_turf(src))
 
@@ -2061,9 +2280,11 @@
 		update_icon()
 		return 1
 	else if(I.is_hot())
-		attempt_heating(I, user)
 		light(user,I)
 		update_brightness(user)
+		if(molotov == 1)
+			return
+		attempt_heating(I, user)
 	else if(istype(I, /obj/item/device/assembly/igniter))
 		var/obj/item/device/assembly/igniter/C = I
 		C.activate()
@@ -2074,6 +2295,26 @@
 		if(reagents.total_volume)
 			var/obj/item/weapon/reagent_containers/food/snacks/donut/D = I
 			D.dip(src, user)
+			return
+	..()
+
+/obj/item/weapon/reagent_containers/food/drinks/fire_act(datum/gas_mixture/air, exposed_temperature, exposed_volume)
+	if(!(molotov == 1))
+		return
+	if(lit)
+		return
+	ignite()
+
+/obj/item/weapon/reagent_containers/food/drinks/ignite()
+	if(lit)
+		return
+	light("<span class='danger'>The raging fire sets \the [src] alight.</span>")
+
+/obj/item/weapon/reagent_containers/food/drinks/extinguish()
+	lit = 0
+	update_brightness()
+	update_icon()
+	..()
 
 /obj/item/weapon/reagent_containers/food/drinks/molotov
 	name = "incendiary cocktail"
@@ -2098,13 +2339,18 @@
 		visible_message(flavor_text)
 		processing_objects.Add(src)
 		update_icon()
-	if(!lit && flammable)
+	if(!lit && can_be_lit)
 		lit = 1
 		visible_message(flavor_text)
-		flammable = 0
-		name = "Flaming [name]"
-		desc += " Damn that looks hot!"
-		icon_state += "-flamin"
+		can_be_lit = 0
+		update_icon()
+
+/obj/item/weapon/reagent_containers/food/drinks/blow_act(var/mob/living/user)
+	if(lit)
+		lit = 0
+		visible_message("<span  class='rose'>The light on \the [name] goes out.</span>")
+		processing_objects.Remove(src)
+		set_light(0)
 		update_icon()
 
 /obj/item/weapon/reagent_containers/food/drinks/proc/update_brightness(var/mob/user = null)
@@ -2134,8 +2380,7 @@
 ////////
 
 /obj/item/weapon/reagent_containers/food/drinks/update_icon()
-	src.overlays.len = 0
-	update_blood_overlay()
+	..()
 	var/image/Im
 	if(molotov == 1)
 		Im = image('icons/obj/grenade.dmi', icon_state = "molotov_rag")
@@ -2151,14 +2396,6 @@
 		var/mob/living/carbon/human/H = src.loc
 		H.update_inv_belt()
 
-	return
-
-
-/obj/item/weapon/reagent_containers/food/drinks/process()
-	var/turf/loca = get_turf(src)
-	if(lit && loca)
-//		to_chat(world, "<span  class='warning'>Burning...</span>")
-		loca.hotspot_expose(700, 1000,surfaces=istype(loc,/turf))
 	return
 
 // Sliding from one table to another
@@ -2178,8 +2415,8 @@
 				return ..()
 
 			// Geometrically checking if we're on a straight line.
-			var/vector/V = atoms2vector(src, over_location)
-			var/vector/V_norm = V.normalized()
+			var/_vector/V = atoms2vector(src, over_location)
+			var/_vector/V_norm = V.normalized()
 			if (!V_norm.is_integer())
 				return ..() // Only a cardinal vector (north, south, east, west) can pass this test
 
@@ -2190,7 +2427,7 @@
 			do
 				temp_turf = temp_turf.get_translated_turf(V_norm)
 				if (!locate(/obj/structure/table) in temp_turf)
-					var/vector/V2 = atoms2vector(src, temp_turf)
+					var/_vector/V2 = atoms2vector(src, temp_turf)
 					vector_translate(V2, 0.1 SECONDS)
 					user.visible_message("<span class='warning'>\The [user] slides \the [src] down the table... and straight into the ground!</span>", "<span class='warning'>You slide \the [src] down the table, and straight into the ground!</span>")
 					create_broken_bottle()

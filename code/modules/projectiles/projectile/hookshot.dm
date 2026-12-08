@@ -58,7 +58,7 @@
 						hookshot.rewind_chain()
 				bullet_die()
 
-		sleep(sleeptime)
+		sleep(sleeptime * projectile_speed)
 
 /obj/item/projectile/hookshot/proc/drop_item()	//fleshshot only
 	return
@@ -117,7 +117,7 @@
 				var/max_chains = length-1
 				for(var/i = 1; i < max_chains; i++)		//first we create tether links on every turf that has one of the projectile's chain parts.
 					var/obj/effect/overlay/hookchain/HC = hookshot.links["[i]"]
-					if(!HC.loc || (HC.loc == hookshot))
+					if(!isturf(HC.loc))	//still in the hookshot, or stuffed inside something
 						max_chains = i
 						break
 					var/obj/effect/overlay/chain/C = new chain_overlay_path(HC.loc)
@@ -180,6 +180,7 @@
 	sharpness = 1.2
 	failure_message = "Your hand slips and the whip falls loose..."
 	can_tether = FALSE
+	projectile_speed = 0.33
 	var/whipitgood_bonus = 5
 
 /obj/item/projectile/hookshot/whip/on_hit(var/atom/atarget, var/blocked = 0)

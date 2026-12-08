@@ -3,8 +3,6 @@
 	desc = "This shouldn't exist."
 	icon_state = ""
 	explosion_block = 1
-	var/last_event = 0
-	var/active = null
 
 /turf/simulated/wall/mineral/wood
 	name = "wooden wall"
@@ -17,12 +15,18 @@
 
 /turf/simulated/wall/mineral/wood/attackby(var/obj/item/W, var/mob/user)
 	if(W.sharpness_flags & CHOPWOOD)
-		playsound(src, 'sound/effects/woodcuttingshort.ogg', 50, 1)
-		user.visible_message("<span class='warning'>[user] smashes through \the [src] with \the [W].</span>", \
-							"<span class='notice'>You smash through \the [src].</span>",\
-							"<span class='warning'>You hear the sound of wood being cut</span>"
-							)
-		dismantle_wall()
+		user.visible_message("<span class='notice'>[user] starts chopping at \the [src] with \the [W].</span>", \
+				"<span class='notice'>You start chopping at \the [src] with \the [W].</span>", \
+				"<span class='warning'>You hear the sound of wood being cut.</span>")
+		W.playtoolsound(src, 100)
+		var/choptime = 50
+		if(istype(W, /obj/item/weapon/fireaxe))
+			choptime = 10
+		if(do_after(user, src, choptime))
+			user.visible_message("<span class='warning'>[user] smashes through \the [src] with \the [W].</span>", \
+						"<span class='notice'>You smash through \the [src].</span>")
+			W.playtoolsound(src, 100)
+			dismantle_wall()
 	else
 		..()
 
@@ -102,6 +106,54 @@
 	walltype = "clown"
 	mineral = "clown"
 
+/turf/simulated/wall/mineral/phazon
+	name = "phazon wall"
+	desc = "A wall with phazon plating. You can't seem to make out any shapes on it."
+	icon_state = "phazon0"
+	walltype = "phazon"
+	mineral = "phazon"
+	var/spam_flag = 0
+
+/turf/simulated/wall/mineral/phazon/New()
+	. = ..()
+	phazontiles += src
+	color = list(1,0,0,0,
+				0,1,0,0,
+				rand(1,5)/10,0,1,0,
+				0,0,0,1,
+				0,0,0,0)
+
+/turf/simulated/wall/mineral/phazon/proc/teleport_hit(AM as mob|obj)
+	if(!spam_flag)
+		spam_flag = 1
+		phazon_teleport(AM)
+		color = list(1,0,0,0,
+					0,1,0,0,
+					rand(1,5)/10,0,1,0,
+					0,0,0,1,
+					0,0,0,0)
+		spawn(20)
+			spam_flag = 0
+
+/turf/simulated/wall/mineral/phazon/Bumped(AM as mob|obj)
+	..()
+	teleport_hit(AM)
+
+/turf/simulated/wall/mineral/phazon/attack_hand(mob/living/user)
+	. = ..()
+	teleport_hit(user)
+
+/proc/phazon_teleport(AM as mob|obj)
+	var/turf/destination = pick(phazontiles)
+	if(destination.density)
+		var/turf/other
+		for(var/direction in cardinal)
+			other = get_step(destination,direction)
+			if(other && !other.density)
+				destination = other
+				break
+	do_teleport(AM, destination)
+
 /turf/simulated/wall/mineral/sandstone
 	name = "sandstone wall"
 	desc = "A wall with sandstone plating."
@@ -126,6 +178,8 @@
 	walltype = "uranium"
 	mineral = "uranium"
 	explosion_block = 2
+	var/active = null
+	var/last_event = 0
 
 /turf/simulated/wall/mineral/uranium/proc/radiate()
 	if(!active)
@@ -172,7 +226,7 @@
 		investigation_log(I_ATMOS, "with a pdiff of [pdiff] has caught on fire at [formatJumpTo(get_turf(src))]!")
 		message_admins("\The [src] with a pdiff of [pdiff] has caught of fire at [formatJumpTo(get_turf(src))]!")
 	spawn(2)
-	new /obj/structure/girder(src)
+	new girder_type(src)
 	src.ChangeTurf(/turf/simulated/floor)
 	for(var/turf/simulated/floor/target_tile in range(0,src))
 		/*if(target_tile.parent && target_tile.parent.group_processing)
@@ -182,13 +236,15 @@
 		napalm.temperature = 400+T0C
 		napalm.adjust_gas(GAS_PLASMA, toxinsToDeduce)
 		target_tile.assume_air(napalm)
-		spawn (0) target_tile.hotspot_expose(temperature, 400,surfaces=1)
+		spawn (0) target_tile.hotspot_expose(temperature, MEDIUM_FLAME,1)
 	for(var/obj/structure/falsewall/plasma/F in range(3,src))//Hackish as fuck, but until fire_act works, there is nothing I can do -Sieve
 		var/turf/T = get_turf(F)
 		T.ChangeTurf(/turf/simulated/wall/mineral/plasma/)
 		QDEL_NULL (F)
 	for(var/turf/simulated/wall/mineral/plasma/W in range(3,src))
 		W.ignite((temperature/4))//Added so that you can't set off a massive chain reaction with a small flame
+	for(var/turf/simulated/wall/r_wall/mineral/plasma/W2 in range(3,src))
+		W2.ignite((temperature/4))
 	for(var/obj/machinery/door/airlock/plasma/D in range(3,src))
 		D.ignite(temperature/4)
 

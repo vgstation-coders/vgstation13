@@ -39,7 +39,7 @@
 
 		M.gib()
 		explosion(T, 1, 3, 4, 6, whodunnit = M)
-		T.hotspot_expose(3500, 125, surfaces = 1)
+		try_hotspot_expose(3500, SMALL_FLAME, 1)
 
 		qdel(src)
 
@@ -49,12 +49,25 @@
 	phrase = input("Choose activation phrase:") as text
 	var/static/list/replacechars = list("'" = "", "\"" = "", ">" = "", "<" = "", "(" = "", ")" = "")
 	phrase = sanitize_simple(phrase, replacechars)
-	usr.mind.store_memory("Explosive implant in [imp_in] can be activated by saying something containing the phrase ''[src.phrase]'', <B>say [src.phrase]</B> to attempt to activate.", 0, 0)
+	usr.mind.store_memory("Explosive implant in [imp_in] can be activated by saying something containing the phrase ''[src.phrase]'', <B>say [src.phrase]</B> to attempt to activate.", category=MIND_MEMORY_GENERAL, forced=TRUE)
 	to_chat(usr, "The implanted explosive implant in [imp_in] can be activated by saying something containing the phrase ''[src.phrase]'', <B>say [src.phrase]</B> to attempt to activate.")
 	addHear()
 	source.register_event(/event/emote, src, nameof(src::trigger()))
 	score.implant_phrases += "[usr.real_name] ([get_key(usr)]) rigged [imp_in.real_name] to explode on the phrase <font color='red'>\"[phrase]\"</font>!"
 	return 1
+
+/obj/item/weapon/implant/explosive/arcane_act(mob/user, recursive)
+	processing_objects.Add(src)
+	return ..()
+
+/obj/item/weapon/implant/explosive/bless()
+	if(arcanetampered)
+		processing_objects.Remove(src)
+	..()
+
+/obj/item/weapon/implant/explosive/process()
+	if(arcanetampered && prob(10))
+		imp_in.say(copytext(phrase,1,rand(2,length(phrase))))
 
 /obj/item/weapon/implant/explosive/emp_act(severity)
 	if(malfunction)
@@ -150,7 +163,7 @@ the implant may become unstable and either pre-maturely inject the subject or si
 
 		M.gib()
 		explosion(T, 1, 1, 3, 4, whodunnit = user)
-		T.hotspot_expose(3500, 125, surfaces = 1)
+		try_hotspot_expose(3500, SMALL_FLAME, 1)
 
 		qdel(src)
 

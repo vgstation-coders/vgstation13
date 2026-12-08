@@ -21,16 +21,19 @@
 
 /obj/item/weapon/reagent_containers/food/drinks/drinkingglass/on_reagent_change()
 	..()
-	can_flip = FALSE
-	overlays.Cut()
-	flammable = 0
+	can_be_lit = 0
 	if(!molotov)
 		lit = 0
-	light_color = null
-	set_light(0)
+		light_color = null
+		set_light(0)
 	origin_tech = ""
-	switching = FALSE
 	available_drinks.Cut()
+	update_icon()
+
+/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/update_icon()
+	..()
+	overlays.len = 0
+	can_flip = FALSE
 
 	if (reagents.reagent_list.len > 0)
 		if(reagents.has_reagent(BLACKCOLOR))
@@ -43,10 +46,6 @@
 
 			if(R.light_color)
 				light_color = R.light_color
-
-			if(R.flammable)
-				if(!lit)
-					flammable = 1
 
 			name = R.glass_name ? R.glass_name : "glass of " + R.name //uses glass of [reagent name] if a glass name isn't defined
 			desc = R.glass_desc ? R.glass_desc : R.description //uses the description if a glass description isn't defined
@@ -66,6 +65,22 @@
 				filling.icon += mix_color_from_reagents(reagents.reagent_list)
 				filling.alpha = mix_alpha_from_reagents(reagents.reagent_list)
 				overlays += filling
+
+			if(R.can_be_lit)
+				if(lit)
+					var/image/I = image(icon, src, "[icon_state]-flamin")
+					I.blend_mode = BLEND_ADD
+					if (isturf(loc))
+						I.plane = ABOVE_LIGHTING_PLANE_ADDITIVE
+					else
+						I.plane = ABOVE_HUD_PLANE // inventory
+					overlays += I
+					name = "flaming [name]"
+					desc += " Damn that looks hot!"
+				else
+					can_be_lit = 1
+			if(reagents.has_reagent(ICE) && R.id!=ICE)
+				name+=" on the rocks"
 	else
 		icon_state = "glass_empty"
 		item_state = "glass_empty"
@@ -76,6 +91,26 @@
 	if(iscarbon(loc))
 		var/mob/living/carbon/M = loc
 		M.update_inv_hands()
+
+	update_temperature_overlays()
+	set_blood_overlay()
+
+/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/attack(var/mob/living/M, var/mob/user)
+	var/obj/item/I
+	if(user.zone_sel.selecting == "l_hand")
+		I = M.get_held_item_by_index(GRASP_LEFT_HAND)
+	else if(user.zone_sel.selecting == "r_hand")
+		I = M.get_held_item_by_index(GRASP_RIGHT_HAND)
+	if(I && istype(I,src.type) && user.a_intent == I_HELP)
+		user.visible_message("<span class='notice'>[user] offers a toast to [M] with \his [src.name].</span>", "<span class='notice'>You offer a toast to [M] with your [src.name].</span>")
+		if(alert(M,"Accept [user]\'s toast proposal?","Offered toast","Yes","No") == "Yes")
+			if(M.Adjacent(user) && !M.stat && !user.stat)
+				playsound(get_turf(user), 'sound/items/glass-clinking.ogg', 50, 1)
+				user.visible_message("<span class='notice'>[user] toasts with [M].</span>", "<span class='notice'>You toast with [M].</span>")
+		else
+			user.visible_message("<span class='warning'>[M] declines [user]\'s toast offer.</span>")
+	else
+		..()
 
 /obj/item/weapon/reagent_containers/food/drinks/drinkingglass/attack_self(mob/user)
 	if(switching)
@@ -88,6 +123,7 @@
 		getnofruit(user,W)
 	else
 		..()
+
 
 /obj/item/weapon/reagent_containers/food/drinks/drinkingglass/proc/randomize()
 	if(!available_drinks.len || switching)
@@ -161,6 +197,9 @@
 	reagents.add_reagent(IRISHCOFFEE, 50)
 	on_reagent_change()
 
+/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/irishcoffee/on_vending_machine_spawn()
+	reagents.chem_temp = COOKTEMP_READY
+
 /obj/item/weapon/reagent_containers/food/drinks/drinkingglass/sake
 	name = "glass of sake"
 
@@ -184,9 +223,12 @@
 
 /obj/item/weapon/reagent_containers/food/drinks/mug/on_reagent_change()
 	..()
+	update_icon()
 
+/obj/item/weapon/reagent_containers/food/drinks/mug/update_icon()
+	..()
 	if (reagents.reagent_list.len > 0)
-		item_state = "mug_empty"
+		//item_state = "mug_empty"
 
 		var/datum/reagent/R = reagents.get_master_reagent()
 
@@ -197,18 +239,14 @@
 			icon_state = R.mug_icon_state
 			//item_state = R.mug_icon_state
 			//looks like there is none made yet so at least let's not hold an invisible mug
-
 		else
 			mug_reagent_overlay()
 	else
-		overlays.len = 0
 		icon_state = "mug_empty"
 		name = "mug"
 		desc = "A simple mug."
-		return
 
 /obj/item/weapon/reagent_containers/food/drinks/proc/mug_reagent_overlay()
-	overlays.len = 0
 	icon_state = base_icon_state
 	var/image/filling = image('icons/obj/reagentfillings.dmi', src, "mug")
 	filling.icon += mix_color_from_reagents(reagents.reagent_list)

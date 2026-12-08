@@ -5,13 +5,21 @@
 	icon_state = "rollstart"
 	flags = FPRINT
 	w_class = W_CLASS_TINY
+	w_type = RECYK_PLASTIC
 	restraint_resist_time = 20 SECONDS
 	toolsounds = list('sound/weapons/cablecuff.ogg')
 	var/turf/start
 	var/turf/end
 	var/tape_type = /obj/item/tape
+	var/syndie_type = /obj/item/taperoll/syndie
 	var/icon_base
-	autoignition_temperature = AUTOIGNITION_PAPER
+	flammable = TRUE
+
+/obj/item/taperoll/arcane_act(mob/user, recursive)
+	. = ..()
+	if(syndie_type)
+		new syndie_type(loc)
+		qdel(src)
 
 /obj/item/tape
 	name = "tape"
@@ -20,9 +28,19 @@
 	density = 1
 	layer = ABOVE_DOOR_LAYER
 	pass_flags_self = PASSGLASS
+	w_class = W_CLASS_TINY
+	w_type = RECYK_PLASTIC
+	flammable = TRUE
+	var/syndie_type
 	var/icon_base
 	var/robot_compatibility
-	autoignition_temperature = AUTOIGNITION_PAPER
+
+/obj/item/tape/arcane_act(mob/user, recursive)
+	. = ..()
+	if(syndie_type)
+		var/obj/item/tape/P = new syndie_type(loc)
+		P.icon_state = icon_state
+		qdel(src)
 
 /obj/item/taperoll/police
 	name = "police tape"
@@ -30,6 +48,7 @@
 	icon_state = "police_start"
 	tape_type = /obj/item/tape/police
 	icon_base = "police"
+	syndie_type = /obj/item/taperoll/syndie/police
 
 /obj/item/tape/police
 	name = "police tape"
@@ -37,6 +56,7 @@
 	req_access = list(access_security)
 	icon_base = "police"
 	robot_compatibility = MODULE_CAN_LIFT_SECTAPE
+	syndie_type = /obj/item/tape/police/syndie
 
 /obj/item/taperoll/engineering
 	name = "engineering tape"
@@ -44,6 +64,7 @@
 	icon_state = "engineering_start"
 	tape_type = /obj/item/tape/engineering
 	icon_base = "engineering"
+	syndie_type = /obj/item/taperoll/syndie/engineering
 
 /obj/item/tape/engineering
 	name = "engineering tape"
@@ -51,6 +72,7 @@
 	req_one_access = list(access_engine_minor,access_atmospherics)
 	icon_base = "engineering"
 	robot_compatibility = MODULE_CAN_LIFT_ENGITAPE
+	syndie_type = /obj/item/tape/engineering/syndie
 
 /obj/item/taperoll/atmos
 	name = "atmospherics tape"
@@ -58,6 +80,7 @@
 	icon_state = "atmos_start"
 	tape_type = /obj/item/tape/atmos
 	icon_base = "atmos"
+	syndie_type = /obj/item/taperoll/syndie/atmos
 
 /obj/item/tape/atmos
 	name = "atmospherics tape"
@@ -65,6 +88,7 @@
 	req_one_access = list(access_engine_major,access_atmospherics)
 	icon_base = "atmos"
 	robot_compatibility = MODULE_CAN_LIFT_ENGITAPE
+	syndie_type = /obj/item/tape/atmos/syndie
 
 /obj/item/taperoll/viro
 	name = "biohazard tape"
@@ -72,6 +96,7 @@
 	icon_state = "viro_start"
 	tape_type = /obj/item/tape/viro
 	icon_base = "viro"
+	syndie_type = /obj/item/taperoll/syndie/viro
 
 /obj/item/tape/viro
 	name = "biohazard tape"
@@ -79,6 +104,7 @@
 	req_access = list(access_medical)
 	icon_base = "viro"
 	robot_compatibility = MODULE_CAN_LIFT_VIROTAPE
+	syndie_type = /obj/item/tape/viro/syndie
 
 /obj/item/taperoll/attack_self(mob/user as mob)
 	..()
@@ -164,7 +190,7 @@
 	if(proximity_flag == 0)//Check adjacency.
 		return 0
 
-	if(istype(target, /obj/machinery/door/airlock) || istype(target, /obj/machinery/door/firedoor))	//Make sure we can tape the target.
+	if(istype(target, /obj/machinery/door/airlock))	//Make sure we can tape the target.
 		var/turf = get_turf(target)
 
 		//Check to see if the object already has any tape of any kind on it.
@@ -181,24 +207,17 @@
 			to_chat(user, "<span class='notice'>You placed \the [src].</span>")
 			return 1
 
-/obj/item/tape/blocks_doors()
+/obj/item/tape/blocks_doors(var/obj/machinery/door/D)
+	if (istype(D, /obj/machinery/door/firedoor/border_only))
+		return FALSE
 	return TRUE
-
-/obj/item/tape/Bumped(var/atom/movable/AM)
-	if(allowed(AM))
-		var/turf/T = get_turf(src)
-		for(var/atom/A in T) //Check to see if there's anything solid on the tape's turf (it's possible to build on it)
-			if(A.density)
-				return
-		if (T) // no sending things into nullspace!
-			AM.forceMove(T)
 
 /obj/item/tape/Cross(atom/movable/mover, turf/target, height = 1.5, air_group = 0)
 	if(!density)
 		return 1
 	if(air_group || (height == 0))
 		return 1
-	if((mover.checkpass(pass_flags_self) || istype(mover, /obj/item/projectile/meteor) || mover.throwing == 1))
+	if(mover.checkpass(pass_flags_self) || istype(mover, /obj/item/projectile/meteor) || mover.throwing == 1 || allowed(mover))
 		return 1
 	else
 		return 0
@@ -223,9 +242,9 @@
 	if(Adjacent(user))
 		return attack_hand(user)
 
-/obj/item/tape/allowed(mob/user)
-	if(isrobot(user) && !isMoMMI(user))
-		var/mob/living/silicon/robot/R = user
+/obj/item/tape/allowed(atom/A)
+	if(isrobot(A) && !isMoMMI(A))
+		var/mob/living/silicon/robot/R = A
 		return HAS_MODULE_QUIRK(R, robot_compatibility)
 
 	return ..()
@@ -278,6 +297,8 @@
 //Syndie tapes
 // -- /taperoll/syndie = contains all the things dealing with charges
 /obj/item/taperoll/syndie
+	mech_flags = MECH_SCAN_ILLEGAL
+	origin_tech = Tc_SYNDICATE + "=1"
 	var/charges_left = 12
 
 /obj/item/taperoll/syndie/police

@@ -3,7 +3,7 @@
 	icon_state = "bullet"
 	damage = 60
 	damage_type = BRUTE
-	nodamage = 0
+	nodamage = FALSE
 	phase_type = PROJREACT_WINDOWS
 	penetration = 5 //bullets can now by default move through up to 5 windows, or 2 reinforced windows, or 1 plasma window. (reinforced plasma windows still have enough dampening to completely block them)
 	flag = "bullet"
@@ -53,25 +53,61 @@
 /obj/item/projectile/bullet/weakbullet/booze/on_hit(var/atom/target, var/blocked = 0)
 	if(..(target, blocked))
 		var/mob/living/M = target
-		M.dizziness += 20
+		M.AdjustDizzy(20)
 		M:slurring += 20
 		M.confused += 20
 		M.eye_blurry += 20
 		M.drowsyness += 20
 		if(M.dizziness <= 150)
 			M.Dizzy(150)
-			M.dizziness = 150
 		for(var/datum/reagent/ethanol/A in M.reagents.reagent_list)
-			M.AdjustParalysis(2)
-			M.dizziness += 10
-			M:slurring += 10
-			M.confused += 10
-			M.eye_blurry += 10
-			M.drowsyness += 10
+			M.AdjustParalysis(0.2*A.tick)
+			M.AdjustDizzy(2*A.tick)
+			M:slurring += A.tick
+			M.confused += A.tick
+			M.eye_blurry += A.tick
+			M.drowsyness += A.tick
 			A.volume += 5 //Because we can
-			M.dizziness += 10
+		if(ishuman(M) && M.paralysis > 0)
+			var/mob/living/carbon/human/H = M
+			var/datum/organ/internal/liver/L = H.internal_organs_by_name["liver"]
+			if(!L)
+				H.adjustToxLoss(5*M.paralysis)
+			else if(istype(L))
+				L.take_damage(0.05*M.paralysis, 0.5)
+			H.adjustToxLoss(0.5*M.paralysis)
 		return 1
 	return 0
+
+/obj/item/projectile/bullet/weakbullet/fanshot
+	name = "FaNshot"
+	projectile_speed = 0.5
+	var/hardthrow = FALSE
+	var/powermult = 1
+
+/obj/item/projectile/bullet/weakbullet/fanshot/to_bump(atom/A)
+	. = ..()
+	if(ismovable(A))
+		var/atom/movable/AM = A
+		var/run = AM.x - starting.x
+		var/rise = AM.y - starting.y
+		var/dist = get_dist(starting,AM)
+		var/multiplier = (7 / (dist > 0 && dist <= 7 ? dist : 7)) * powermult
+		if(ishuman(A))
+			var/mob/living/carbon/human/H = A
+			if(M_HULK in H.mutations)
+				multiplier /= 2
+		if(ismecha(A))
+			multiplier /= 2
+		var/turf/finalturf = locate(starting.x+(run*multiplier),starting.y+(rise*multiplier),AM.z)
+		if(finalturf != get_turf(AM) && !AM.anchored)
+			AM.throw_at(finalturf,INFINITY,superthrow = hardthrow)
+
+/obj/item/projectile/bullet/weakbullet/fanshot/super
+	name = "high force FaNshot"
+	damage = 30
+	hardthrow = TRUE
+	powermult = 2
 
 /obj/item/projectile/bullet/shrapnel
 
@@ -160,6 +196,34 @@
 	damage = 15
 	agony = 15
 	penetration = 2
+
+/obj/item/projectile/bullet/auto380/to_bump(atom/A)
+	var/already_bumped = bumped
+	var/turf/T = get_turf(A) //Stored now in case the bullet destroys A
+	. = ..()
+	if(!A || already_bumped || (A == firer && !reflected))
+		return
+	if(special_collision != PROJECTILE_COLLISION_DEFAULT && special_collision != PROJECTILE_COLLISION_BLOCKED)
+		return //The bullet missed, bounced off or went through a portal
+	if(!shot_from || shot_from.type != /obj/item/weapon/gun/projectile/glock/fancy/kitchengun)
+		return
+	var/obj/item/weapon/gun/projectile/glock/fancy/kitchengun/K = shot_from
+	var/datum/weakref/target = makeweakref(A) //So the gun doesn't keep its targets from being deleted
+	var/shots = K.cleaning_targets[target] + 1 // BANG BANG BANG
+	K.cleaning_targets -= target //Re-added at the end, so the list stays ordered from least to most recently shot
+	if(shots <= 2)
+		if(!A.gcDestroyed)
+			K.cleaning_targets[target] = shots
+			if(K.cleaning_targets.len > K.max_cleaning_targets)
+				K.cleaning_targets.Cut(1, 2) //Forget whatever has gone longest without being shot
+		return
+	// BUT WITH THREE SHOTS FROM KITCHEN GUN
+	if(T)
+		T.clean_act(CLEANLINESS_BLEACH)
+		for(var/obj/O in T)
+			O.clean_act(CLEANLINESS_BLEACH)
+	if(!A.gcDestroyed)
+		A.clean_act(CLEANLINESS_BLEACH) // AND IT SPARKLES LIKE NEW
 
 /obj/item/projectile/bullet/auto380/practice
 	damage = 2
@@ -438,6 +502,18 @@
 	penetration = 10
 	projectile_speed = 1
 
+/obj/item/projectile/bullet/a76239mm_financial
+	name = "7.6239mm financial round"
+	damage = 1
+
+/obj/item/projectile/bullet/a76239mm_financial/on_hit(var/atom/target, var/blocked = 0)
+	if(blocked)
+		blocked = 100 // completely useless against armor
+	. = ..(target, blocked)
+	if(. && damage > 200 && (def_zone == LIMB_CHEST || def_zone == LIMB_GROIN) && isliving(target))
+		var/mob/living/L = target
+		L.gib()
+
 /obj/item/projectile/bullet/beegun
 	name = "bee"
 	icon = 'icons/obj/projectiles_experimental.dmi'
@@ -487,7 +563,7 @@
 	var/mob/living/simple_animal/bee/BEE = new bee_type(T,null)
 	if(istype(A,/mob/living))
 		var/mob/living/M = A
-		visible_message("<span class='warning'>\the [M.name] is hit by \the [src.name] in the [parse_zone(def_zone)]!</span>")
+		visible_message("<span class='warning'>\The [M.name] is hit by \the [src.name] in the [parse_zone(def_zone)]!</span>")
 		M.bullet_act(src, def_zone)
 		admin_warn(M)
 		BEE.forceMove(M.loc)
@@ -521,9 +597,10 @@
 		M.gib()
 	else if(istype(atarget, /obj/machinery/singularity/narsie) && blessed && damage >= 200) //MINE IS THE ROD THAT SHALL PIERCE THE HEAVENS
 		var/obj/machinery/singularity/narsie/N = atarget
-		if(!N.wounded)
-			N.visible_message("<span class = 'danger'>\The [src] strikes \the [N], wounding them. This god can bleed!</span>", range = 20)
-		N.wounded++
+		N.visible_message("<span class = 'danger'>\The [src] strikes \the [N], ripping through them and splattering blood around. This god can bleed!<span class = 'sinister'>...of course it can...it's a god of blood...and now you have its attention.</span></span>", range = 20)
+		if (firer)
+			N.acquire(firer)
+			new /obj/effect/cult_ritual/confusion(firer.loc)
 		bullet_die()
 		return
 	else
@@ -1023,7 +1100,7 @@
 	name = "syringe"
 	icon_state = "syringe"
 	damage = 0
-	nodamage = 1
+	nodamage = TRUE
 	phase_type = null
 	penetration = 0
 	fire_sound = 'sound/items/syringeproj.ogg'
@@ -1084,7 +1161,7 @@
 /obj/item/projectile/bullet/syringe/candycane
 	name = "Candycane"
 	icon_state = "candycane"
-	nodamage = 0
+	nodamage = FALSE
 	damage = 20
 	capacity = 15
 	decay_type = null
@@ -1094,3 +1171,131 @@
 	..()
 	reagents.add_reagent(DIABEETUSOL, 4)
 	reagents.add_reagent(SUGAR, 5)
+
+/obj/item/projectile/bullet/rocksalt
+	name = "rock-salt slug"
+	icon_state = "rsshell"
+	damage = 10
+	agony = 20
+	penetration = 1
+
+/obj/item/projectile/bullet/rocksalt/New()
+	..()
+	create_reagents(10)
+	reagents.add_reagent(HOLYSALTS, 5)
+	reagents.add_reagent(HOLYWATER, 5)
+
+/obj/item/projectile/bullet/rocksalt/on_hit(var/atom/atarget, var/blocked = 0)
+	..()
+	if(!blocked && ishuman(atarget))
+		reagents.trans_to(atarget, reagents.total_volume)
+	else
+		reagents.reaction(atarget)
+
+/obj/item/projectile/bullet/superbeanbag
+	name = "super beanbag"
+	icon_state = "bbshell"
+	damage = 0
+	nodamage = TRUE
+	stun = 5
+	weaken = 10
+	stutter = 5
+	embed = 0
+	penetration = 0
+
+/obj/item/projectile/bullet/concussiveblast
+	name = "concussive blast"
+	icon_state = "bolter"
+	damage_type = BURN
+	damage = 0
+	penetration = -1
+	embed = 0
+	bounce_sound = null
+	custom_impact = 1
+	penetration_message = 0
+	var/max_range = 1
+	var/stepped_range = 0
+
+/obj/item/projectile/bullet/concussiveblast/to_bump(var/atom/target)
+	bullet_die()
+
+/obj/item/projectile/bullet/concussiveblast/process_step()
+	..()
+	if(stepped_range <= max_range)
+		stepped_range++
+	else
+		bullet_die()
+		return
+
+/obj/item/projectile/bullet/concussiveblast/OnDeath()
+	var/turf/T = get_turf(src)
+	anim(location = T, a_icon = 'icons/effects/effects.dmi', a_icon_state = "explosionpulse", sleeptime = 5)
+	flashbangprime(TRUE,FALSE,FALSE)
+	..()
+
+/obj/item/projectile/bullet/buckshot/pepperblast
+	name = "pepperblast shell"
+	damage = 1
+	penetration = 0
+	embed = 0
+	icon_state = null
+	variance_angle = 33
+	total_amount_to_fire = 6
+	type_to_fire = /obj/item/projectile/bullet/pepperball
+
+/obj/item/projectile/bullet/pepperball
+	name = "pepperball"
+	damage = 1
+	icon_state = "pbshell"
+	penetration = 0
+	embed = 0
+
+/obj/item/projectile/bullet/pepperball/New()
+	..()
+	create_reagents(10)
+	reagents.add_reagent(CONDENSEDCAPSAICIN, 10)
+
+/obj/item/projectile/bullet/pepperball/OnDeath()
+	..()
+
+/obj/item/projectile/bullet/pepperball/on_hit(var/atom/atarget, var/blocked = 0)
+	..()
+	anim(target = atarget, a_icon = 'icons/effects/effects.dmi', a_icon_state = "pepper", sleeptime = 5)
+	if(!blocked && ishuman(atarget))
+		reagents.trans_to(atarget, reagents.total_volume/2)
+	reagents.reaction(atarget)
+
+/obj/item/projectile/bullet/duckshotduck
+	name = "duckshot"
+	damage = 3
+	penetration = 0
+	embed = 0
+	icon_state = "duck"
+
+/obj/item/projectile/bullet/bb
+	name = "bb"
+	damage = 2
+	penetration = 0
+	embed = 0
+	icon_state = "tinybullet"
+	projectile_speed = 0.5
+
+/obj/item/projectile/bullet/buckshot/duckshot
+	name = "duckshot shell"
+	damage = 1
+	penetration = 0
+	embed = 0
+	icon_state = null
+	variance_angle = 33
+
+/obj/item/projectile/bullet/buckshot/duckshot/OnFired()
+	for(var/I = 1; I <=9; I++)
+		var/proj
+		if(!(I % 3))
+			proj = /obj/item/projectile/bullet/duckshotduck
+		else
+			proj = /obj/item/projectile/bullet/bb
+		var/obj/item/projectile/P = new proj(src.loc)
+		P.firer = firer
+		P.launch_at(original, tar_zone = src.def_zone, from = src.shot_from, variance_angle = src.variance_angle)
+	bullet_die()

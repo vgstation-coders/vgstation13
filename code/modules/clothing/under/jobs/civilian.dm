@@ -84,6 +84,7 @@
 	_color = "clown"
 	clothing_flags = ONESIZEFITSALL
 	species_fit = list(VOX_SHAPED, GREY_SHAPED, INSECT_SHAPED)
+	stuns_arcane_loyalty = TRUE
 
 
 /obj/item/clothing/under/rank/head_of_personnel
@@ -248,7 +249,7 @@
 	item_state = "bridgeofficer"
 	_color = "bridgeofficer"
 	clothing_flags = ONESIZEFITSALL
-	species_fit = list(INSECT_SHAPED)
+	species_fit = list(INSECT_SHAPED, VOX_SHAPED)
 
 
 

@@ -71,28 +71,28 @@ var/const/BLOOD_VOLUME_SURVIVE = 122
 		if(blood_volume < (disabilities & ANEMIA ? BLOOD_VOLUME_SAFE+10 : BLOOD_VOLUME_MAX) && blood_volume)
 			var/datum/reagent/blood/B = locate() in vessel.reagent_list //Grab some blood
 			if(B) // Make sure there's some blood at all
-				B.volume += 0.1 // regenerate blood VERY slowly
-				if(M_REGEN in mutations)
-					B.volume += 0.4 //A big chunky boost. If you have nutriment and iron you can regenerate 4.1 blood per tick
-				if (iscultist(src) && (iscultist(src) in blood_communion))//cultists that take on the blood communion tattoo get a slight blood regen bonus
-					if(M_REGEN in mutations)
-						B.volume += 0.6
-					else
-						B.volume += 0.3
-				if (reagents.has_reagent(NUTRIMENT))	//Getting food speeds it up
-					if(M_REGEN in mutations)
-						B.volume += 1.2
-						reagents.remove_reagent(NUTRIMENT, 0.5)
-					else
-						B.volume += 0.6
-						reagents.remove_reagent(NUTRIMENT, 0.5)
-				if (reagents.has_reagent(IRON))	//Hematogen candy anyone?
-					if(M_REGEN in mutations)
-						B.volume += 2.4
-						reagents.remove_reagent(IRON, 0.5)
-					else
-						B.volume += 1.2
-						reagents.remove_reagent(IRON, 0.5)
+				if(reagents.has_reagent(ZETADUST) && !isgrey(src))
+					B.volume = max(0,B.volume - 0.2) // drains it less slowly on non greys, stops the regen properties of below
+				else
+					B.volume += 0.1 // regenerate blood VERY slowly
+					var/regenmult = (M_REGEN in mutations) ? 2 : 1
+					if(regenmult > 1)
+						B.volume += 0.4 //A big chunky boost. If you have nutriment and iron you can regenerate 4.1 blood per tick
+					var/datum/role/cultist/C = iscultist(src)
+					if (C && C.blood_pool)//cultists that take on the blood communion tattoo get a slight blood regen bonus
+						B.volume += 0.3*regenmult
+					if (reagents.has_reagent(NUTRIMENT))	//Getting food speeds it up
+						B.volume += 0.6*regenmult
+						if(regenmult > 1)
+							reagents.remove_reagent(NUTRIMENT, 0.5)
+					if (reagents.has_reagent(IRON))	//Hematogen candy anyone?
+						B.volume += 1.2*regenmult
+						if(regenmult > 1)
+							reagents.remove_reagent(IRON, 0.5)
+					if (reagents.has_reagent(ZETADUST) && isgrey(src))
+						B.volume += 1.2*regenmult
+						if(regenmult > 1)
+							reagents.remove_reagent(ZETADUST, 0.5)
 
 		// Damaged heart virtually reduces the blood volume, as the blood isn't
 		// being pumped properly anymore.
@@ -221,6 +221,9 @@ var/const/BLOOD_VOLUME_SURVIVE = 122
 	if(reagents.has_reagent(CLOTTING_AGENT) || reagents.has_reagent(BIOFOAM)) //Clotting agent and biofoam stop bleeding entirely
 		blood_factor = 0
 
+	if(reagents.has_reagent(FEVERFEW)) //A powerful anticoagulant that overrides clotting agents
+		blood_factor = 1
+
 	if(bodytemperature < 170) //Cryo stops bleeding entirely
 		blood_factor = 0
 
@@ -240,6 +243,31 @@ var/const/BLOOD_VOLUME_SURVIVE = 122
 	blood_splatter(src,src)
 	stat_collection.blood_spilled += amt
 	return 1
+
+/**
+ * Sprays blood in a given direction and strength.
+ *
+ * Strength indicates how far the blood will travel, covering each tile it passes.
+ *
+ * Arguments:
+ * splat_dir: The direction to spray the blood in.
+ * splat_strength: How many tiles it will travel.
+*/
+/mob/living/proc/spray_blood(splat_dir, splat_strength = 3)
+	return
+
+/mob/living/carbon/human/spray_blood(splat_dir, splat_strength = 3)
+	if(!isturf(loc))
+		return
+	if(species && species.anatomy_flags & NO_BLOOD)
+		return
+	var/obj/effect/decal/cleanable/blood/hitsplatter/splat = new(loc)
+	splat.add_blood(src)
+	splat.blood_data = get_blood_data()
+	splat.color = splat.blood_data["blood_colour"]
+	var/turf/targ = get_ranged_target_turf(src, splat_dir, splat_strength)
+	var/callback/C = new /callback(splat, nameof(splat::fly_towards()))
+	C.invoke_async(targ,splat_strength)
 
 /****************************************************
 				BLOOD TRANSFERS

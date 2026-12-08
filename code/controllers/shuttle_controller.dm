@@ -18,7 +18,7 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 /datum/emergency_shuttle
 	var/alert = 0 //0 = emergency, 1 = crew cycle
 
-	var/location = 0 //0 = in transit (or on standby), 1 = at the station, 2 = at centcom
+	var/location = 0 //0 = in transit (or on standby) [SHUTTLE_ON_STANDBY], 1 = at the station [SHUTTLE_ON_STATION], 2 = at centcom [SHUTTLE_ON_CENTCOM]
 	var/online = 0
 	var/direction = 0 //-1 = going back to centcom (recalled), 0 = on standby, 1 = going to the station, 2 = in transit to centcom (not recalled)
 
@@ -45,6 +45,10 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 
 	var/was_early_launched = FALSE //had timer shortened to 10 seconds
 
+	var/extremely_hihg_speed = FALSE
+
+	var/last_second_tick = 0
+
 	// call the shuttle
 	// if not called before, set the endtime to T+600 seconds
 	// otherwise if outgoing, switch to incoming
@@ -55,11 +59,11 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 	if((!universe.OnShuttleCall(null) || deny_shuttle) && alert == 1) //crew transfer shuttle does not gets recalled by gamemode
 		return
 	if(endtime)
-		setdirection(1)
+		setdirection(EMERGENCY_SHUTTLE_GOING_TO_STATION)
 	else
 		settimeleft(SHUTTLEARRIVETIME*coeff)
 		online = 1
-		setdirection(1)
+		setdirection(EMERGENCY_SHUTTLE_GOING_TO_STATION)
 		if(always_fake_recall)
 			fake_recall = rand(300,500)
 	//turning on the red lights in hallways
@@ -79,14 +83,14 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 		return
 	if(!can_recall)
 		return
-	if(direction == 1)
+	if(direction == EMERGENCY_SHUTTLE_GOING_TO_STATION)
 		var/timeleft = timeleft()
 		if(alert == 0)
 			if(timeleft >= 600)
 				return
 			command_alert(/datum/command_alert/emergency_shuttle_recalled)
 			world << sound('sound/AI/shuttlerecalled.ogg')
-			setdirection(-1)
+			setdirection(EMERGENCY_SHUTTLE_RECALLED)
 			online = 1
 			for(var/area/A in areas)
 				if(istype(A, /area/hallway))
@@ -94,7 +98,7 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 			return
 		else //makes it possible to send shuttle back.
 			captain_announce("The shuttle has been recalled.")
-			setdirection(-1)
+			setdirection(EMERGENCY_SHUTTLE_RECALLED)
 			online = 1
 			return
 
@@ -104,6 +108,9 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 	if(online)
 		var/timeleft = round((endtime - world.time)/10 ,1)
 		if(direction >= 0)
+			if(world.time - last_second_tick >= 1 SECONDS)
+				INVOKE_EVENT(src, /event/shuttletimer, "time" = timeleft, "direction" = direction)
+				last_second_tick = world.time
 			return timeleft
 		else
 			return SHUTTLEARRIVETIME-timeleft
@@ -112,8 +119,18 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 
 // sets the time left to a given delay (in seconds)
 /datum/emergency_shuttle/proc/settimeleft(var/delay)
-	endtime = world.time + delay * 10
-	timelimit = delay
+	if (extremely_hihg_speed)
+		endtime = world.time + 60 SECONDS
+		timelimit = 60
+	else
+		endtime = world.time + delay * 10
+		timelimit = delay
+
+/datum/emergency_shuttle/proc/get_shuttle_timer()
+	var/shuttle_time_left = timeleft()
+	if(shuttle_time_left)
+		return "[add_zero(num2text((shuttle_time_left / 60) % 60),2)]:[add_zero(num2text(shuttle_time_left % 60), 2)]"
+	return ""
 
 // sets the shuttle direction
 // 1 = towards SS13, -1 = back to centcom
@@ -137,7 +154,7 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 			if(!S.move_to_dock(S.dock_station, 0))
 				message_admins("Warning: [S] failed to move to station.")
 		if("centcom")
-			if(S.current_port != S.dock_shuttle)
+			if(!S.dock_shuttle || S.current_port != S.dock_shuttle)
 				if(!S.move_to_dock(S.dock_centcom, 0))
 					message_admins("Warning: [S] failed to move to centcom.")
 		if("transit")
@@ -149,18 +166,70 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 			playsound(shuttle.linked_port, 'sound/misc/weather_warning.ogg', 80, 0, 7, 0, 0)
 
 	spawn()
-		for(var/obj/machinery/door/D in S.linked_area)
+		for(var/obj/machinery/door/D in S.shuttle_contents())
 			if(destination == "transit" || destination == "shuttle")
 				D.close()
 			else
 				D.open()
 
+// Returns the shuttle's linked docking port for use in admin log messages.
+// Overridden by map-specific subtypes that don't use the escape shuttle var.
+/datum/emergency_shuttle/proc/get_linked_port()
+	return shuttle ? shuttle.linked_port : null
+
+// --- Admin panel hooks --------------------------------------------------
+// These let map-specific controllers (e.g. Odyssey's Bluespace Jump) tell the
+// admin shuttle panel which controls are meaningful and how to label state,
+// without the panel needing to know about each map.
+
+// Whether this controller manages multi-pod evacuation.
+/datum/emergency_shuttle/proc/uses_escape_pods()
+	return TRUE
+
+// Whether the given shuttle phase ("station", "transit", "centcom") is applicable to this controller.
+/datum/emergency_shuttle/proc/supports_phase(phase)
+	return TRUE
+
+// Whether the controller's `shuttle` var represents a real shuttle whose station/transit/centcom docks are meaningful to reposition.
+/datum/emergency_shuttle/proc/manages_shuttle_docks()
+	return TRUE
+
+// Title shown at the top of the admin shuttle panel.
+/datum/emergency_shuttle/proc/panel_title()
+	return "Emergency Shuttle Control"
+
+// Returns a turf the admin panel links to so an observer can jump to where the shuttle currently is.
+/datum/emergency_shuttle/proc/get_panel_jump_turf()
+	var/area/A = locate(/area/shuttle/escape/centcom)
+	if(A && A.area_turfs && A.area_turfs.len)
+		return pick(A.area_turfs)
+	return null
+
+// Status text shown in the admin panel for the current location/direction.
+/datum/emergency_shuttle/proc/get_status_label()
+	switch(location)
+		if(SHUTTLE_ON_STANDBY)
+			switch(direction)
+				if(EMERGENCY_SHUTTLE_RECALLED)
+					return "<b>In transit</b> (Recalled)"
+				if(EMERGENCY_SHUTTLE_STANDBY)
+					return "<b>At Central Command</b> (on standby)"
+				if(EMERGENCY_SHUTTLE_GOING_TO_STATION)
+					return "<b>In transit</b> (To Station)"
+				if(EMERGENCY_SHUTTLE_GOING_TO_CENTCOMM)
+					return "<b>In transit</b> (To Centcom - Round End)"
+		if(SHUTTLE_ON_STATION)
+			return "<b>At the Station</b>"
+		if(SHUTTLE_ON_CENTCOM)
+			return "<b>At Central Command</b> (Round Ended)"
+	return "<b>Unknown</b>"
+
 /datum/emergency_shuttle/proc/force_shutdown()
 	online=0
 	shutdown=1
 
-	if(direction == 2)
-		location = 1
+	if(direction == EMERGENCY_SHUTTLE_GOING_TO_CENTCOMM)
+		location = SHUTTLE_ON_STATION
 
 		//main shuttle
 		if(shuttle && istype(shuttle,/datum/shuttle/escape))
@@ -223,7 +292,7 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 /datum/emergency_shuttle/proc/shuttle_phase(var/phase, var/casual = 1)
 	switch (phase)
 		if ("station")
-			location = 1
+			location = SHUTTLE_ON_STATION
 
 			if(shuttle && istype(shuttle,/datum/shuttle/escape))
 				var/datum/shuttle/escape/E = shuttle
@@ -249,23 +318,23 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 					to_chat(world, "<span class='sinister' style='font-size:3'> A vile force of darkness is making its way toward the escape shuttle.</span>")
 				*/
 		if ("transit")
-			location = 0 // in deep space
+			location = SHUTTLE_ON_STANDBY // in deep space
 
-			for(var/obj/machinery/door/unpowered/shuttle/D in shuttle.linked_area)
+			for(var/obj/machinery/door/unpowered/shuttle/D in shuttle.shuttle_contents())
 				spawn(0)
 					D.close()
 					D.locked = 1
 
 			if (casual)
-				direction = 1
+				direction = EMERGENCY_SHUTTLE_GOING_TO_STATION
 			else
 				departed = 1 // It's going!
-				direction = 2 // heading to centcom
+				direction = EMERGENCY_SHUTTLE_GOING_TO_CENTCOMM // heading to centcom
 				settimeleft(SHUTTLETRANSITTIME)
 
 				command_alert(/datum/command_alert/emergency_shuttle_left)
 				vote_preload()
-				
+
 				/* Handle jukebox updates */
 				spawn()
 					for(var/obj/machinery/media/jukebox/superjuke/shuttle/SJ in machines)
@@ -277,7 +346,7 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 				var/datum/shuttle/escape/E = shuttle
 				E.close_all_doors()
 
-				for(var/obj/structure/shuttle/engine/propulsion/P in E.linked_area)
+				for(var/obj/structure/shuttle/engine/propulsion/P in E.shuttle_contents())
 					spawn()
 						P.shoot_exhaust(backward = 3)
 
@@ -290,14 +359,14 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 
 		if ("centcom")
 			if (casual)
-				location = 0
-				direction = 0
+				location = SHUTTLE_ON_STANDBY
+				direction = EMERGENCY_SHUTTLE_STANDBY
 			else
 				vote_preload()
-				location = 2
+				location = EMERGENCY_SHUTTLE_GOING_TO_CENTCOMM
 
 			//if the crew brought items ordered by centcom with them, they get paid for those as if it were the supply shuttle
-			for(var/atom/movable/MA in shuttle.linked_area)
+			for(var/atom/movable/MA in shuttle.shuttle_contents())
 				if(MA.anchored && !ismecha(MA))
 					continue
 
@@ -344,11 +413,23 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 		warmup_sound = 0
 
 	switch(location)
-		if(0)
+		if(SHUTTLE_ON_STANDBY)
 
 			/* --- Shuttle is in transit toward centcom --- */
-			if(direction == 2)
-				for(var/obj/structure/shuttle/engine/propulsion/P in shuttle.linked_area)
+			if(direction == EMERGENCY_SHUTTLE_GOING_TO_CENTCOMM)
+				if(timeleft <= 0)
+				/* --- Shuttle has arrived at centcom --- */
+
+					//main shuttle
+					shuttle_phase("centcom",0)
+
+					//pods
+					for (var/pod in escape_pods)
+						move_pod(pod, "centcom")
+
+					hyperspace_sounds("end")
+					return 1
+				for(var/obj/structure/shuttle/engine/propulsion/P in shuttle.shuttle_contents())
 					spawn()
 						P.shoot_exhaust(backward = 3)
 
@@ -361,23 +442,9 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 				if(collision_imminent)
 					playsound(shuttle.linked_port, 'sound/misc/weather_warning.ogg', 80, 0, 7, 0, 0)
 
-				if(timeleft>0)
-					return 0
-
-				/* --- Shuttle has arrived at centcom --- */
-				else
+				return 0
 
 
-
-					//main shuttle
-					shuttle_phase("centcom",0)
-
-					//pods
-					for (var/pod in escape_pods)
-						move_pod(pod, "centcom")
-
-					hyperspace_sounds("end")
-					return 1
 
 			/* --- Shuttle has docked centcom after being recalled --- */
 			if(timeleft>timelimit)
@@ -398,25 +465,9 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 				shuttle_phase("station",0)
 				return 1
 
-		if(1)
-			if(timeleft <= 6 && !warmup_sound)
-				warmup_sound = 1
-				hyperspace_sounds("begin")
-			// Just before it leaves, close the damn doors!
-			if(timeleft == 2 || timeleft == 1)
-				for(var/obj/machinery/door/unpowered/shuttle/D in shuttle.linked_area)
-					spawn(0)
-						D.close()
-						D.locked = 1
-				for(var/obj/structure/shuttle/engine/propulsion/P in shuttle.linked_area)
-					spawn()
-						P.shoot_exhaust(backward = 3)
-
-			if(timeleft>0)
-				return 0
-
+		if(SHUTTLE_ON_STATION)
+			if(timeleft <= 0)
 			/* --- Shuttle leaves the station, enters transit --- */
-			else
 
 				//main shuttle
 				shuttle_phase ("transit",0)
@@ -429,6 +480,23 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 
 
 				return 1
+
+			else if(timeleft <= 2) // Just before it leaves, close the damn doors!
+				for(var/obj/machinery/door/unpowered/shuttle/D in shuttle.shuttle_contents())
+					spawn(0)
+						D.close()
+						D.locked = 1
+				for(var/obj/structure/shuttle/engine/propulsion/P in shuttle.shuttle_contents())
+					spawn()
+						P.shoot_exhaust(backward = 3)
+
+			else if(timeleft <= 6 && !warmup_sound)
+				warmup_sound = 1
+				hyperspace_sounds("begin")
+
+			else
+				return 0
+
 
 		else
 			return 1

@@ -25,6 +25,32 @@ body {
     text-align: center;
 }
 
+/* Shown by NanoUtility.showFatalError() when a UI cannot initialise. */
+#uiFatalError {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    margin: -70px 0 0 -190px;
+    width: 380px;
+    max-height: 140px;
+    overflow: auto;
+    background: #ffffff;
+    border: 2px solid #ff0000;
+    color: #000000;
+    font-size: 11px;
+    z-index: 9999;
+    padding: 8px 12px;
+}
+
+#uiFatalError h2 {
+    margin: 0 0 6px 0;
+    font-size: 14px;
+}
+
+#uiFatalError p {
+    margin: 0;
+}
+
 hr {
     background-color: #40628a;
     height: 1px;
@@ -433,6 +459,11 @@ div.notice {
 
 .floatRight {
     float: right;
+}
+
+.floatNone {
+    float: none;
+	width: max-content;
 }
 
 .noOverflow {

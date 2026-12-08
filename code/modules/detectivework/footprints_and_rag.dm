@@ -4,6 +4,7 @@
 	var/track_blood = 0
 	var/list/feet_blood_DNA
 	var/feet_blood_color
+	var/feet_blood_lum = 0
 	var/track_blood_type
 
 /obj/item/clothing/shoes
@@ -23,8 +24,8 @@
 	body_parts_covered = MOUTH
 	goes_in_mouth = TRUE
 	is_muzzle = MUZZLE_SOFT
-	autoignition_temperature = AUTOIGNITION_FABRIC
 	w_type = RECYK_FABRIC
+	flammable = TRUE
 	starting_materials = list(MAT_FABRIC = 50)
 	var/mob/current_target = null
 
@@ -80,7 +81,7 @@
 				else
 					current_target = M
 					user.visible_message("<span class='notice'>[user] uses \a [src] to stem the bleeding on [M]'s [targetorgan.display_name].</span>", \
-					"<span class='notice'>You use your [src] to stem the bleeding on [M]'s [targetorgan.display_name].</span>")
+					"<span class='notice'>You use your [src.name] to stem the bleeding on [M]'s [targetorgan.display_name].</span>")
 					qdel(src)
 			else
 				to_chat(user, "<span class='notice'>[M]'s [targetorgan.display_name] is cut wide open, you'll need more than a rag!</span>")
@@ -105,7 +106,7 @@
 		return  //we used the rag as a bandage
 	if(!proximity_flag)
 		return 0 // Not adjacent
-	if (istype(target,/obj/structure/sink))
+	if (istype(target,/obj/structure/wc/sink))
 		return	// We're here to fill the rag, not use it pointlessly
 	if(reagents.total_volume < 1)
 		to_chat(user, "<span class='notice'>Your rag is dry!</span>")
@@ -142,3 +143,10 @@
 /obj/item/weapon/reagent_containers/glass/rag/unequipped(mob/living/carbon/human/user, from_slot = null)
 	..()
 	processing_objects.Remove(src)
+
+/obj/item/weapon/reagent_containers/glass/rag/attackby(var/obj/item/I, var/mob/user)
+	if(I.is_hot())
+		user.drop_item(src,get_turf(src))
+		ignite()
+		return
+	..()

@@ -37,6 +37,7 @@
 		new /obj/item/ammo_storage/box/b380auto(), \
 		new /obj/item/ammo_storage/box/b380auto/practice(), \
 		new /obj/item/ammo_storage/box/b380auto/rubber(), \
+		new /obj/item/ammo_storage/box/b380auto/pepperball(), \
 		new /obj/item/ammo_storage/box/c9mm(), \
 		new /obj/item/ammo_storage/box/c38(), \
 		new /obj/item/ammo_storage/box/a357(), \
@@ -81,6 +82,8 @@
 		new /obj/item/ammo_storage/box/a75(), \
 		new /obj/item/ammo_casing/shotgun/dragonsbreath(), \
 		new /obj/item/weapon/storage/box/dragonsbreathshells(), \
+		new /obj/item/ammo_casing/shotgun/fanshot(), \
+		new /obj/item/weapon/storage/box/fanshotshells(), \
 		)
 	)
 

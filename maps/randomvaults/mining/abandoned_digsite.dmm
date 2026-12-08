@@ -91,7 +91,7 @@
 /obj/item/weapon/pickaxe,
 /obj/item/weapon/pickaxe/hand,
 /obj/item/clothing/gloves/latex,
-/obj/item/clothing/glasses/science,
+/obj/item/clothing/glasses/scanner/science,
 /turf/unsimulated/floor/asteroid,
 /area/mining_surprise)
 "H" = (
@@ -132,9 +132,7 @@
 /turf/unsimulated/floor/asteroid,
 /area/mining_surprise)
 "Q" = (
-/obj/structure/fence{
-	dir = 4
-	},
+/obj/structure/fence,
 /turf/unsimulated/floor/asteroid,
 /area/mining_surprise)
 "S" = (

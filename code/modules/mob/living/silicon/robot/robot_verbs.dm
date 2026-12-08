@@ -136,16 +136,25 @@
 			sensor_type = "Disable"
 	else
 		sensor_type = input("Please select sensor type.", "Sensor Integration", null) as null|anything in module.sensor_augs
+		//The picker can sit open through a stun or a module reset.
+		if(incapacitated() || !istype(module) || !(sensor_type in module.sensor_augs))
+			return
 	if(sensor_type)
+		unequip_sight()
 		switch(sensor_type)
 			if("Security")
 				sensor_mode = SEC_HUD
+				apply_sensor_hud(/datum/visioneffect/security/arrest)
+				apply_sensor_hud(/datum/visioneffect/job)
+				apply_sensor_hud(/datum/visioneffect/implant)
 				to_chat(src, "<span class='notice'>Security records overlay enabled.</span>")
 			if("Medical")
 				sensor_mode = MED_HUD
+				apply_sensor_hud(/datum/visioneffect/medical)
 				to_chat(src, "<span class='notice'>Life signs monitor overlay enabled.</span>")
 			if("Light Amplification")
 				sensor_mode = NIGHT
+				apply_sensor_hud(/datum/visioneffect/night)
 				to_chat(src, "<span class='notice'>Light amplification mode enabled.</span>")
 			if("Mesons")
 				var/area/A = get_area(src)
@@ -153,9 +162,11 @@
 					to_chat(src, "<span class = 'warning'>Unable to initialize Meson Vision. Probable cause: [pick("Atmospheric anomaly","Poor boot paramater","Bulb burn-out")]</span>")
 				else
 					sensor_mode = MESON_VISION
+					apply_sensor_hud(/datum/visioneffect/meson)
 					to_chat(src, "<span class='notice'>Meson Vision augmentation enabled.</span>")
 			if("Thermal")
 				sensor_mode = THERMAL_VISION
+				apply_sensor_hud(/datum/visioneffect/thermal)
 				to_chat(src, "<span class='notice'>Thermal Optics augmentation enabled.</span>")
 			if("Disable")
 				sensor_mode = 0

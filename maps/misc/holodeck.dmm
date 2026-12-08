@@ -221,7 +221,7 @@
 /turf/simulated/floor/holofloor/grass,
 /area/holodeck/source_zoo)
 "aH" = (
-/obj/structure/sink/puddle,
+/obj/structure/wc/sink/puddle,
 /turf/simulated/floor/holofloor/grass,
 /area/holodeck/source_zoo)
 "aI" = (
@@ -613,12 +613,6 @@
 	icon_state = "wood"
 	},
 /area/holodeck/source_dining)
-"bN" = (
-/obj/structure/fence{
-	dir = 4
-	},
-/turf/simulated/floor/holofloor/grass,
-/area/holodeck/source_zoo)
 "bO" = (
 /obj/structure/fence/door,
 /turf/simulated/floor/holofloor/grass,
@@ -1128,7 +1122,7 @@
 	},
 /area/holodeck/source_checkers)
 "dt" = (
-/obj/structure/sink/puddle,
+/obj/structure/wc/sink/puddle,
 /obj/structure/flora/ausbushes/reedbush{
 	pixel_y = 6
 	},
@@ -1382,10 +1376,8 @@
 	},
 /area/holodeck/source_chess)
 "ee" = (
-/obj/structure/fence{
-	dir = 4
-	},
-/obj/structure/fence,
+/obj/structure/fence/north,
+/obj/structure/fence/east,
 /turf/simulated/floor/holofloor/grass,
 /area/holodeck/source_zoo)
 "ef" = (
@@ -2298,28 +2290,13 @@
 	icon_state = "carpet9-4"
 	},
 /area/holodeck/source_library)
-"gP" = (
-/obj/structure/fence/corner{
-	dir = 8
-	},
-/turf/simulated/floor/holofloor{
-	icon_state = "grass1";
-	name = "Holodeck Projector Floor"
-	},
-/area/holodeck/source_medieval)
 "gQ" = (
-/obj/structure/fence{
-	dir = 4
-	},
-/turf/simulated/floor/holofloor{
-	dir = 4;
-	icon_state = "asteroid2"
-	},
-/area/holodeck/source_medieval)
+/obj/structure/fence/door/north,
+/obj/structure/fence/north,
+/turf/simulated/floor/holofloor/grass,
+/area/holodeck/source_zoo)
 "gR" = (
-/obj/structure/fence{
-	dir = 4
-	},
+/obj/structure/fence,
 /turf/simulated/floor/holofloor{
 	icon_state = "grass1";
 	name = "Holodeck Projector Floor"
@@ -2327,21 +2304,6 @@
 /area/holodeck/source_medieval)
 "gS" = (
 /obj/structure/fence/door,
-/turf/simulated/floor/holofloor{
-	icon_state = "grass1";
-	name = "Holodeck Projector Floor"
-	},
-/area/holodeck/source_medieval)
-"gT" = (
-/obj/structure/fence{
-	dir = 4
-	},
-/turf/simulated/floor/holofloor{
-	icon_state = "asteroid"
-	},
-/area/holodeck/source_medieval)
-"gU" = (
-/obj/structure/fence/corner,
 /turf/simulated/floor/holofloor{
 	icon_state = "grass1";
 	name = "Holodeck Projector Floor"
@@ -2357,14 +2319,10 @@
 /turf/simulated/floor/holofloor,
 /area/holodeck/source_catnip)
 "gW" = (
-/obj/structure/fence{
-	density = 0;
-	desc = "It's a pole.";
-	name = "pole"
-	},
 /obj/structure/window/reinforced/holo{
 	dir = 1
 	},
+/obj/structure/fence/west,
 /turf/simulated/floor/holofloor,
 /area/holodeck/source_catnip)
 "gX" = (
@@ -2537,17 +2495,12 @@
 	icon_state = "carpet13-5"
 	},
 /area/holodeck/source_library)
-"hy" = (
-/obj/structure/fence,
-/turf/simulated/floor/holofloor{
-	icon_state = "grass1";
-	name = "Holodeck Projector Floor"
-	},
-/area/holodeck/source_medieval)
 "hz" = (
 /obj/structure/table/holotable/wood,
 /obj/item/clothing/suit/armor/knight/red,
 /obj/item/clothing/head/helmet/knight/red,
+/obj/structure/fence/north,
+/obj/structure/fence/west,
 /turf/simulated/floor/holofloor{
 	icon_state = "asteroid"
 	},
@@ -2560,6 +2513,7 @@
 /obj/item/weapon/claymore{
 	pixel_x = 5
 	},
+/obj/structure/fence/north,
 /turf/simulated/floor/holofloor{
 	icon_state = "grass1";
 	name = "Holodeck Projector Floor"
@@ -2569,6 +2523,7 @@
 /obj/structure/table/holotable/wood,
 /obj/item/weapon/melee/morningstar,
 /obj/item/weapon/shield/riot/buckler,
+/obj/structure/fence/north,
 /turf/simulated/floor/holofloor{
 	icon_state = "grass1";
 	name = "Holodeck Projector Floor"
@@ -2578,6 +2533,8 @@
 /obj/structure/table/holotable/wood,
 /obj/item/clothing/suit/armor/knight/blue,
 /obj/item/clothing/head/helmet/knight/blue,
+/obj/structure/fence/north,
+/obj/structure/fence/east,
 /turf/simulated/floor/holofloor{
 	icon_state = "grass1";
 	name = "Holodeck Projector Floor"
@@ -2590,15 +2547,11 @@
 /turf/simulated/floor/holofloor,
 /area/holodeck/source_catnip)
 "hE" = (
-/obj/structure/fence{
-	density = 0;
-	desc = "It's a pole.";
-	name = "pole"
-	},
 /mob/living/simple_animal/hologram/tajaran_dancer{
 	canmove = 0;
 	dir = 4
 	},
+/obj/structure/fence/east,
 /turf/simulated/floor/holofloor,
 /area/holodeck/source_catnip)
 "hF" = (
@@ -2611,27 +2564,20 @@
 /area/holodeck/source_catnip)
 "hH" = (
 /obj/effect/decal/cleanable/dirt,
-/obj/structure/fence{
-	density = 0;
-	desc = "It's a pole.";
-	name = "pole"
-	},
 /mob/living/simple_animal/hologram/tajaran_dancer{
 	canmove = 0;
 	dir = 1
 	},
+/obj/structure/fence/west,
+/obj/structure/fence/east,
 /turf/simulated/floor/holofloor,
 /area/holodeck/source_catnip)
 "hI" = (
-/obj/structure/fence{
-	density = 0;
-	desc = "It's a pole.";
-	name = "pole"
-	},
 /mob/living/simple_animal/hologram/tajaran_dancer{
 	canmove = 0;
 	dir = 8
 	},
+/obj/structure/fence/west,
 /turf/simulated/floor/holofloor,
 /area/holodeck/source_catnip)
 "hJ" = (
@@ -2709,7 +2655,7 @@
 	},
 /area/holodeck/source_boxingcourt)
 "hU" = (
-/obj/structure/fence,
+/obj/structure/fence/east,
 /turf/simulated/floor/holofloor{
 	icon_state = "asteroid"
 	},
@@ -2829,6 +2775,7 @@
 /area/holodeck/source_ragecage)
 "ir" = (
 /obj/effect/decal/cleanable/dirt,
+/obj/structure/fence/west,
 /turf/simulated/floor/holofloor{
 	icon_state = "asteroid"
 	},
@@ -3067,6 +3014,8 @@
 /obj/structure/table/holotable/wood,
 /obj/item/clothing/suit/armor/knight,
 /obj/item/clothing/head/helmet/knight,
+/obj/structure/fence,
+/obj/structure/fence/west,
 /turf/simulated/floor/holofloor{
 	icon_state = "asteroid"
 	},
@@ -3075,6 +3024,7 @@
 /obj/structure/table/holotable/wood,
 /obj/item/weapon/spear/wooden,
 /obj/item/weapon/legcuffs/bolas,
+/obj/structure/fence,
 /turf/simulated/floor/holofloor{
 	icon_state = "grass1";
 	name = "Holodeck Projector Floor"
@@ -3102,6 +3052,7 @@
 	pixel_x = -4;
 	pixel_y = 4
 	},
+/obj/structure/fence,
 /turf/simulated/floor/holofloor{
 	icon_state = "asteroid"
 	},
@@ -3110,19 +3061,17 @@
 /obj/structure/table/holotable/wood,
 /obj/item/clothing/suit/armor/knight/yellow,
 /obj/item/clothing/head/helmet/knight/yellow,
+/obj/structure/fence,
+/obj/structure/fence/east,
 /turf/simulated/floor/holofloor{
 	icon_state = "asteroid"
 	},
 /area/holodeck/source_medieval)
 "ji" = (
-/obj/structure/fence{
-	density = 0;
-	desc = "It's a pole.";
-	name = "pole"
-	},
 /mob/living/simple_animal/hologram/tajaran_dancer{
 	canmove = 0
 	},
+/obj/structure/fence/east,
 /turf/simulated/floor/holofloor,
 /area/holodeck/source_catnip)
 "jj" = (
@@ -3268,12 +3217,6 @@
 	icon_state = "carpet10-8"
 	},
 /area/holodeck/source_library)
-"jB" = (
-/obj/structure/fence/corner,
-/turf/simulated/floor/holofloor{
-	icon_state = "asteroid"
-	},
-/area/holodeck/source_medieval)
 "jC" = (
 /obj/structure/window/reinforced/holo,
 /obj/structure/window/reinforced/holo{
@@ -3406,6 +3349,75 @@
 	icon_state = "iron12"
 	},
 /area)
+"oM" = (
+/obj/structure/fence,
+/obj/structure/fence/east,
+/turf/simulated/floor/holofloor/grass,
+/area/holodeck/source_zoo)
+"xo" = (
+/obj/structure/window/reinforced/holo{
+	dir = 1
+	},
+/obj/structure/fence/west,
+/obj/structure/fence/east,
+/turf/simulated/floor/holofloor,
+/area/holodeck/source_catnip)
+"yA" = (
+/obj/structure/fence/door/north,
+/turf/simulated/floor/holofloor{
+	icon_state = "grass1";
+	name = "Holodeck Projector Floor"
+	},
+/area/holodeck/source_medieval)
+"DC" = (
+/obj/structure/fence/west,
+/turf/simulated/floor/holofloor{
+	icon_state = "asteroid"
+	},
+/area/holodeck/source_medieval)
+"DD" = (
+/obj/structure/flora/ausbushes/fullgrass,
+/obj/structure/fence,
+/turf/simulated/floor/holofloor{
+	icon_state = "grass1";
+	name = "Holodeck Projector Floor"
+	},
+/area/holodeck/source_medieval)
+"Er" = (
+/obj/structure/fence/east,
+/turf/simulated/floor/holofloor/grass,
+/area/holodeck/source_zoo)
+"Gf" = (
+/obj/structure/window/reinforced/holo{
+	dir = 1
+	},
+/obj/structure/fence/east,
+/turf/simulated/floor/holofloor,
+/area/holodeck/source_catnip)
+"Ir" = (
+/obj/structure/fence/north,
+/turf/simulated/floor/holofloor{
+	icon_state = "grass1";
+	name = "Holodeck Projector Floor"
+	},
+/area/holodeck/source_medieval)
+"NW" = (
+/obj/structure/fence/north,
+/turf/simulated/floor/holofloor{
+	icon_state = "asteroid"
+	},
+/area/holodeck/source_medieval)
+"Rt" = (
+/mob/living/simple_animal/hologram/tajaran_dancer{
+	canmove = 0
+	},
+/obj/structure/fence/west,
+/turf/simulated/floor/holofloor,
+/area/holodeck/source_catnip)
+"Vo" = (
+/obj/structure/fence/north,
+/turf/simulated/floor/holofloor/grass,
+/area/holodeck/source_zoo)
 
 (1,1,1) = {"
 aa
@@ -6436,12 +6448,12 @@ jS
 ab
 aG
 aG
-bN
+aJ
 cm
 aK
 aG
 cm
-bN
+Vo
 eB
 eZ
 fc
@@ -6461,12 +6473,12 @@ jT
 ab
 aG
 aI
-bN
+aJ
 cm
 aG
 aG
 cm
-bN
+Vo
 eB
 eC
 fc
@@ -6491,7 +6503,7 @@ cm
 cm
 cm
 cm
-bO
+gQ
 eB
 eB
 fc
@@ -6511,12 +6523,12 @@ jT
 ab
 aI
 bp
-bN
+aJ
 cm
 bq
 aG
 cm
-bN
+Vo
 eC
 eB
 fc
@@ -6536,12 +6548,12 @@ jT
 ab
 aG
 aG
-bN
+aJ
 cm
 aG
 aG
 cm
-bN
+Vo
 eB
 eB
 fc
@@ -6559,16 +6571,16 @@ jT
 "}
 (127,1,1) = {"
 ab
-aJ
-aJ
-bN
+Er
+Er
+oM
 cm
 aG
 aG
 cm
 ee
-aJ
-aJ
+Er
+Er
 fc
 fM
 gE
@@ -6586,12 +6598,12 @@ jT
 ab
 aK
 aL
-bN
+aJ
 cm
 aG
 aG
 cm
-bN
+Vo
 bq
 eD
 fc
@@ -6611,12 +6623,12 @@ jT
 ab
 aL
 aG
-bN
+aJ
 cm
 aG
 aK
 cm
-bN
+Vo
 aG
 aG
 fc
@@ -6641,7 +6653,7 @@ cm
 cm
 cm
 cm
-bO
+gQ
 aG
 bp
 fc
@@ -6661,12 +6673,12 @@ jT
 ab
 aL
 bq
-bN
+aJ
 cm
 cN
 aG
 cm
-bN
+Vo
 eD
 aG
 fc
@@ -6686,12 +6698,12 @@ jT
 ab
 aG
 aG
-bN
+aJ
 cm
 aG
 aG
 cm
-bN
+Vo
 aG
 fa
 fc
@@ -7071,14 +7083,14 @@ aQ
 aQ
 fc
 fV
-gP
-hy
-hy
-hU
-hU
-hy
-hU
-gP
+fU
+fU
+fU
+fV
+fV
+fU
+fV
+fU
 fU
 fc
 "}
@@ -7096,14 +7108,14 @@ aQ
 aQ
 fc
 fU
-gQ
+iK
 hz
-fV
+DC
 ir
-fV
-fV
+DC
+DC
 je
-gT
+fV
 fU
 fc
 "}
@@ -7121,14 +7133,14 @@ aQ
 aQ
 fc
 fW
-gR
+fU
 hA
 fV
 fV
 fV
 iU
 jf
-gR
+fU
 fX
 fc
 "}
@@ -7146,14 +7158,14 @@ ef
 aQ
 fc
 fU
-gR
 fU
+Ir
 fV
 fV
 fV
 fV
-fX
-gR
+DD
+fU
 fU
 fc
 "}
@@ -7171,14 +7183,14 @@ aQ
 aQ
 fc
 fU
-gS
 fU
+yA
 fV
 is
 fV
 fV
-fU
 gS
+fU
 fU
 fc
 "}
@@ -7196,14 +7208,14 @@ bs
 aQ
 fc
 fU
-gT
+fV
+NW
 fV
 fV
 fV
 fV
-fV
-fU
 gR
+fU
 fV
 fc
 "}
@@ -7221,14 +7233,14 @@ bs
 aQ
 fc
 fU
-gR
+fU
 hB
 fU
 fV
 fV
 fV
 jg
-gR
+fU
 fU
 fc
 "}
@@ -7246,14 +7258,14 @@ bs
 aQ
 fc
 fU
-gR
+fU
 hC
-fV
-fV
-fV
-fV
+hU
+hU
+hU
+hU
 jh
-gR
+fU
 fU
 fc
 "}
@@ -7271,14 +7283,14 @@ aQ
 aQ
 fc
 fU
-gU
-hy
-hU
-hU
-hU
-hU
-hy
-jB
+fU
+fU
+fV
+fV
+fV
+fV
+fU
+fV
 fU
 fc
 "}
@@ -7396,12 +7408,12 @@ eH
 aR
 ab
 ga
-gW
+Gf
 hE
 hG
 iu
 fY
-gW
+Gf
 ji
 hW
 fY
@@ -7471,7 +7483,7 @@ eK
 aR
 ab
 ga
-gW
+xo
 hH
 hW
 fY
@@ -7552,7 +7564,7 @@ hG
 iu
 iL
 gW
-ji
+Rt
 hW
 fY
 fc

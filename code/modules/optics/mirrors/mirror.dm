@@ -1,3 +1,5 @@
+#define MAX_OPTIC_REFLECTIONS 5
+
 var/global/list/obj/machinery/mirror/mirror_list = list()
 /obj/machinery/mirror
 	name = "mirror"
@@ -17,6 +19,8 @@ var/global/list/obj/machinery/mirror/mirror_list = list()
 	var/list/emitted_beams[4] // directions
 
 	machine_flags = WRENCHMOVE | SCREWTOGGLE | CROWDESTROY
+	verb_rotates = TRUE
+	alt_click_rotates = TRUE
 
 /obj/machinery/mirror/New()
 	..()
@@ -61,31 +65,10 @@ var/global/list/obj/machinery/mirror/mirror_list = list()
 	var/obj/structure/mirror_frame/MF = new (src.loc)
 	MF.anchored=anchored
 
-/obj/machinery/mirror/verb/rotate_cw()
-	set name = "Rotate (Clockwise)"
-	set category = "Object"
-	set src in oview(1)
-
-	if (src.anchored)
-		to_chat(usr, "It is fastened to the floor!")
-		return 0
-	src.dir = turn(src.dir, -90)
+/obj/machinery/mirror/change_dir(new_dir, changer)
+	. = ..()
 	kill_all_beams()
 	update_beams()
-	return 1
-
-/obj/machinery/mirror/verb/rotate_ccw()
-	set name = "Rotate (Counter-Clockwise)"
-	set category = "Object"
-	set src in oview(1)
-
-	if (src.anchored)
-		to_chat(usr, "It is fastened to the floor!")
-		return 0
-	src.dir = turn(src.dir, 90)
-	kill_all_beams()
-	update_beams()
-	return 1
 
 /obj/machinery/mirror/wrenchAnchor(var/mob/user, var/obj/item/I)
 	. = ..()
@@ -124,10 +107,13 @@ var/global/list/obj/machinery/mirror/mirror_list = list()
 		qdel(beam)
 		emitted_beams[i]=null
 		beam=null
+
+	kill_moody_light_all()
 	emitted_beams.len = 4
 
 /obj/machinery/mirror/proc/update_beams()
 	overlays.len = 0
+	kill_moody_light_all()
 
 	var/list/beam_dirs[4] // dir = list(
                         //  type = power
@@ -156,9 +142,10 @@ var/global/list/obj/machinery/mirror/mirror_list = list()
 			// For recursion protection
 			spawners |= B.sources
 
-			var/beamdir=get_dir(src,B)
+			var/beamdir = get_dir(src,B)
 
 			overlays += B.get_machine_underlay(beamdir)
+			update_moody_light_index("inbeam_dir[beamdir]",'icons/lighting/moody_lights.dmi', "overlay_emitter_beam_underlay", moody_color = "#66ffff", dir_override = beamdir)
 
 			// Figure out how much power to emit in each direction
 			var/list/deflections = get_deflections(beamdir)
@@ -218,6 +205,7 @@ var/global/list/obj/machinery/mirror/mirror_list = list()
 					EB.power = dirdata[beamtype]
 
 				overlays += beam.get_machine_underlay(cdir)
+				update_moody_light_index("outbeam_dir[cdir]",'icons/lighting/moody_lights.dmi', "overlay_emitter_beam_underlay", moody_color = "#66ffff", dir_override = cdir)
 
 				if(newbeam)
 					beam.emit(spawn_by=spawners)
@@ -252,6 +240,8 @@ var/global/list/obj/machinery/mirror/mirror_list = list()
 /obj/machinery/mirror/bullet_act(var/obj/item/projectile/P, var/def_zone)
 	if(!istype(P, /obj/item/projectile/beam))
 		return ..()
+	if(P.reflections >= MAX_OPTIC_REFLECTIONS) //A 0 damage beam never drops below the damage threshold below.
+		return ..()
 	if(P.damage < initial(P.damage)/4)  //Can only be reflected 5 times, let's say
 		return ..()
 	var/list/deflections = get_deflections(get_dir(src,P))
@@ -269,6 +259,9 @@ var/global/list/obj/machinery/mirror/mirror_list = list()
 		B.xo = target.y - T.x
 		B.OnFired()
 		B.damage = P.damage/2
+		B.reflections = P.reflections + 1
 		spawn()
 			B.process()
 	return ..()
+
+#undef MAX_OPTIC_REFLECTIONS

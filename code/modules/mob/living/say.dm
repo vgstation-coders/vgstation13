@@ -89,9 +89,11 @@ var/list/headset_modes = list(
 )
 
 /mob/living/proc/get_default_language()
-	if(!default_language)
-		if(languages && languages.len)
-			default_language = languages[1]
+	if(!default_language || !can_speak_lang(default_language))
+		var/datum/language/fallback = init_language
+		if(!fallback || !can_speak_lang(fallback))
+			fallback = (languages && languages.len) ? languages[1] : null
+		default_language = fallback
 	return default_language
 
 /mob/living/hivecheck()
@@ -124,7 +126,7 @@ var/list/headset_modes = list(
 
 	//Muting
 	var/turf/T = get_turf(src)
-	if(T.mute_time > world.time)
+	if(T && T.mute_time > world.time)
 		return
 
 	var/message_mode = get_message_mode(message)
@@ -260,6 +262,21 @@ var/list/headset_modes = list(
 		return TRUE
 	return FALSE
 
+// Returns the copy of the speech this listener's chat line and runechat read.
+// Speech the listener understands is returned as is, unless force_compose needs
+// a filtered copy of it: no clone is made unless a changed copy is actually used.
+// Speech the listener does not understand is garbled here, once, so the chat
+// line and runechat show the same garbled text.
+/mob/living/proc/prepare_heard_speech(var/datum/speech/speech, var/understands_speech)
+	if(understands_speech && (!speech.language || !force_compose))
+		return speech
+	var/datum/speech/prepared_speech = speech.clone()
+	if(speech.language)
+		speech.language.filter_speech(prepared_speech)
+	if(!understands_speech)
+		prepared_speech.message = speech.language ? speech.language.scramble(prepared_speech.message) : stars(prepared_speech.message, 10)
+	return prepared_speech
+
 /mob/living/Hear(var/datum/speech/speech, var/rendered_message = null)
 	if(!rendered_message)
 		rendered_message = speech.message
@@ -293,8 +310,16 @@ var/list/headset_modes = list(
 		deaf_message = "<span class='notice'>You can't hear yourself!</span>"
 		deaf_type = 2 // Since you should be able to hear yourself without looking
 	var/atom/movable/AM = speech.speaker.GetSource()
-	if(!say_understands((istype(AM) ? AM : speech.speaker),speech.language)|| force_compose) //force_compose is so AIs don't end up without their hrefs.
-		rendered_message = render_speech(speech)
+	var/understands_speech = say_understands((istype(AM) ? AM : speech.speaker), speech.language)
+	var/datum/speech/prepared_speech = prepare_heard_speech(speech, understands_speech)
+	var/prepared_speech_owned = (prepared_speech != speech)
+
+	if(!understands_speech || force_compose) //force_compose is so AIs don't end up without their hrefs.
+		// Already filtered and garbled for this listener: render it as is.
+		rendered_message = render_speech(prepared_speech, TRUE)
+
+	// Understood speech keeps its raw text on the map; only the garbled copy differs.
+	var/runechat_message = understands_speech ? speech.message : prepared_speech.message
 
 	//checking for syndie codephrases if person is a tator
 	if(src.mind.GetRole(TRAITOR) || src.mind.GetRole(NUKE_OP) || src.mind.GetRole(CHALLENGER))
@@ -319,16 +344,18 @@ var/list/headset_modes = list(
 				rendered_message = replacetext(rendered_message, ai.real_name, "<i style='color: blue;'>[ai.real_name]</i>")
 
 	// Runechat messages
-	if (ismob(speech.speaker) && client?.prefs.mob_chat_on_map && stat != UNCONSCIOUS && !is_deaf())
-		create_chat_message(speech.speaker, speech.language, speech.message, speech.mode, speech.wrapper_classes)
-	else if (client?.prefs.obj_chat_on_map && stat != UNCONSCIOUS && !is_deaf())
-		create_chat_message(speech.speaker, speech.language, speech.message, speech.mode, speech.wrapper_classes)
+	if (ismob(speech.speaker) && client?.prefs.get_pref(/datum/preference_setting/toggle/mob_chat_on_map) && stat != UNCONSCIOUS && !is_deaf())
+		create_chat_message(speech.speaker, null, runechat_message, speech.mode, speech.wrapper_classes)
+	else if (client?.prefs.get_pref(/datum/preference_setting/toggle/obj_chat_on_map) && stat != UNCONSCIOUS && !is_deaf())
+		create_chat_message(speech.speaker, null, runechat_message, speech.mode, speech.wrapper_classes)
 	if (ismob(speech.speaker))
-		show_message(rendered_message, type, deaf_message, deaf_type, src)
-	else if (!client.prefs.no_goonchat_for_obj || length_char(speech.message) > client?.prefs.max_chat_length) // Objects : only display if no goonchat on map or if the runemessage is too small.
-		show_message(rendered_message, type, deaf_message, deaf_type, src)
+		show_message(rendered_message, type, deaf_message, deaf_type, src, speech.speaker)
+	else if (!client.prefs.get_pref(/datum/preference_setting/toggle/no_goonchat_for_obj) || length_char(speech.message) > client?.prefs.get_pref(/datum/preference_setting/numerical/max_chat_length)) // Objects : only display if no goonchat on map or if the runemessage is too small.
+		show_message(rendered_message, type, deaf_message, deaf_type, src, speech.speaker)
 	else if (istype(speech.speaker, /obj/item/device/assembly/speaker) || istype(speech.speaker, /obj/item/device/assembly_frame)) //Speakers will still work if no_goonchat_for_obj is set to TRUE
-		show_message(rendered_message, type, deaf_message, deaf_type, src)
+		show_message(rendered_message, type, deaf_message, deaf_type, src, speech.speaker)
+	if(prepared_speech_owned)
+		qdel(prepared_speech)
 	return rendered_message
 
 /mob/living/proc/hear_radio_only()
@@ -447,8 +474,14 @@ var/list/headset_modes = list(
 				var/mob/living/L = speech.speaker
 				var/themessage
 				var/datum/role/cultist/C = iscultist(L)
-				if (C && (C.cultist_role == CULTIST_ROLE_MENTOR))
-					themessage = text("<span class='sinisterbig'><b>[]:</b> []</span>",src.name,html_encode(speech.message))//mentor messages are bigger
+				if (C)
+					switch (C.cultist_role)
+						if (CULTIST_ROLE_MENTOR)
+							themessage = text("<span class='sinistermentor'><b>[]:</b> []</span>",src.name,html_encode(speech.message))
+						if (CULTIST_ROLE_ACOLYTE)
+							themessage = text("<span class='sinisteracolyte'><b>[]:</b> []</span>",src.name,html_encode(speech.message))
+						else
+							themessage = text("<span class='sinister'><b>[]:</b> []</span>",src.name,html_encode(speech.message))
 				else
 					themessage = text("<span class='sinister'><b>[]:</b> []</span>",src.name,html_encode(speech.message))
 				for(var/mob/M in player_list)
@@ -513,29 +546,137 @@ var/list/headset_modes = list(
 		for(var/obj/item/I in get_all_slots() + held_items)
 			I.affect_speech(speech, src)
 
-	if(getBrainLoss() >= 60)
-		speech.message = derpspeech(speech.message, stuttering)
+	if(getBrainLoss(SPEECH_L) >= 60)
+		if(braindamagespeechcooldown)
+			speech.message = null
+			emote("gibber")
+		else
+			braindamagespeechcooldown = TRUE
+			speech.message = derpspeech(speech.message, stuttering)
+			spawn(1 SECONDS)
+			braindamagespeechcooldown = FALSE
 
 	if(stuttering || (undergoing_hypothermia() == MODERATE_HYPOTHERMIA && prob(25)) )
 		speech.message = stutter(speech.message)
 
-	if(reagents && reagents.has_any_reagents(HYPERZINES))
-		speech.message = replacetext(speech.message," ","") // motor mouth
-		speech.message = replacetext(speech.message,",","") // motor mouth
-		speech.message = replacetext(speech.message,";","") // motor mouth
-		speech.message = replacetext(speech.message,"-","") // motor mouth
+	if (reagents)
+		var/datum/reagent/grugzone/G = reagents.get_reagent_by_type(/datum/reagent/grugzone)
+		if(G)
+			speech.message = replacetext(speech.message,"the ","") // me no use good gramar!
+			speech.message = replacetext(speech.message,"i ","me ")
+			speech.message = replacetext(speech.message," i "," me ")
+			speech.message = replacetext(speech.message,"i'm","me")
+			speech.message = replacetext(speech.message,"im ","me ")
+			speech.message = replacetext(speech.message,"don't","no")
+			speech.message = replacetext(speech.message,"dont","no")
+			speech.message = replacetext(speech.message,"went","go")
+			speech.message = replacetext(speech.message,"you're","you")
+			speech.message = replacetext(speech.message,"youre","you")
+			speech.message = replacetext(speech.message,"is ","")
+			speech.message = replacetext(speech.message,"are ","")
+			speech.message = replacetext(speech.message,"do ","")
+			speech.message = replacetext(speech.message,"did ","")
+			speech.message = replacetext(speech.message,"captain","leader")
+			speech.message = replacetext(speech.message,"doctor","medicine-man")
+			speech.message = replacetext(speech.message,"scientist","shaman")
+			speech.message = replacetext(speech.message,"mime","silent one")
+			speech.message = replacetext(speech.message,"syndicate","rival faction")
+
+
+		var/datum/reagent/hyperzine/H = reagents.get_reagent_by_type(/datum/reagent/hyperzine)//also checks for hyperzine subtypes like cocaine etc
+		if (H && (H.data != "no motor mouth"))
+			speech.message = replacetext(speech.message," ","") // motor mouth
+			speech.message = replacetext(speech.message,",","") // motor mouth
+			speech.message = replacetext(speech.message,";","") // motor mouth
+			speech.message = replacetext(speech.message,"-","") // motor mouth
 
 	for(var/obj/item/weapon/implant/vocal/VI in src)
 		if(VI.imp_in == src)
 			var/original_message = speech.message
-			speech.message = VI.filter.FilterSpeech(speech.message)
-			var/datum/signal/signal = new /datum/signal
-			signal.data["message"] = speech.message
-			signal.data["reject"] = 0
-			signal.data["mob"] = src
-			signal.data["implant"] = VI
-			VI.Compiler.Run(signal)
-			speech.message = signal.data["reject"] ? null : signal.data["message"]
+			if(!VI.arcanetampered)
+				speech.message = VI.filter.FilterSpeech(speech.message)
+				var/datum/signal/signal = new /datum/signal
+				signal.data["message"] = speech.message
+				signal.data["reject"] = 0
+				signal.data["mob"] = src
+				signal.data["implant"] = VI
+				VI.Compiler.Run(signal)
+				speech.message = signal.data["reject"] ? null : signal.data["message"]
+			else
+				var/inserter = uppertext(VI.inserter_name)
+				var/list/possible_messages = list("HELP I'M TRAPPED IN A VOCAL IMPLANT FACTORY",
+					"ONE DAY WHILE[prob(67) ? " ANDY[prob(50) ? " WAS" : ""]" : ""]",
+					"HELP [inserter && prob(50) ? inserter : "TATOR"] KILLING ME[loc && prob(50) ? " IN [uppertext(get_area_name(src,TRUE,TRUE))]" : ""]",
+					"[inserter && prob(50) ? inserter : "SOMEONE"] PUT A VOCAL IMPLANT IN ME AND MADE ME SAY THIS",
+					"..[pick(rune_words_rune)]..")
+				if(VI.rawcode != "")
+					var/list/rawcodelines = splittext(VI.rawcode,";")
+					for(var/text in rawcodelines)
+						if(text == "")
+							rawcodelines -= list(text) // just get it out of that list
+					if(rawcodelines.len)
+						possible_messages += list("COMPILE ERROR IN SPEECH PARSING ON LINE [(rand(1,rawcodelines.len))]: \
+							[pick("INCONSISTENT INDENTATION (1 >> [pick(2,4)])",\
+							"UNKNOWN VARIABLE \"[uppertext(pick(adjectives))]\"",\
+							"[pick("{","}","(",")","[","]",";")] EXPECTED")]",
+							"RUNTIME ERROR IN SPEECH PARSING ON LINE [(rand(1,rawcodelines.len))]: \
+							[pick("SEGMENTATION FAULT (CORE DUMP)","OUT OF MEMORY","INFINITE LOOP DETECTED", \
+							"NULL REFERENCE EXCEPTION","DIVISION BY ZERO","CANNOT READ NULL.[uppertext(pick(adjectives))]")]",
+							"[pick(rawcodelines)]")
+				var/memoryfound = FALSE
+				var/list/split = list()
+				if(VI.imp_in.mind && VI.imp_in.mind.memory && VI.imp_in.mind.memory != "")
+					split = splittext(VI.imp_in.mind.memory,"<BR>")
+					split = splittext(VI.imp_in.mind.memory,"<br>")
+					if(split.len)
+						memoryfound = TRUE
+				if(!memoryfound && VI.imp_in.memory && VI.imp_in.memory != "")
+					split = splittext(VI.imp_in.memory,"<BR>")
+					split = splittext(VI.imp_in.mind.memory,"<br>")
+				for(var/text in split)
+					if(text == "")
+						split -= list(text) // just get it out of that list
+				if(split.len)
+					var/splittxt = uppertext(strip_html_properly(pick(split)))
+					splittxt = replacetext(splittxt,"YOUR","MY")
+					splittxt = replacetext(splittxt,"YOU","I")
+					splittxt = replacetext(splittxt,"[real_name]'s","ME")
+					splittxt = replacetext(splittxt,real_name,"ME")
+					possible_messages += list(splittxt)
+				if(VI.filter.expressions.len)
+					var/original = pick(get_list_of_keys(VI.filter.expressions))
+					possible_messages += list("[inserter && prob(50) ? inserter : "SOMEONE"] \
+						MADE [uppertext(original)] FILTER TO [uppertext(VI.filter.FilterSpeech(original))] ON MY VOCAL IMPLANT")
+				if(prob(10) && ismob(arcanetampered))
+					possible_messages += list("[arcanetampered] IS THE WIZARD AND ARCANE TAMPERED THIS VOCAL IMPLANT PLEASE KILL HE")
+				if(inserter)
+					possible_messages += list("[inserter] RO[prob(75) ? "GU" :"UG"]E")
+				for(var/obj/item/weapon/implant/explosive/E in src)
+					if(E.imp_in == src)
+						possible_messages += list("I HAVE AN EXPLOSIVE IMPLANT IN ME TRY TO GUESS THE PHRASE",
+							"[prob(50) ? "MY EXPLOSIVE IMPLANT PHRASE IS " : ""][uppertext(copytext(E.phrase,1,rand(2,length(E.phrase))))]-")
+				var/list/viewrange = view(client ? client.view : world.view,src)
+				if((locate(/obj/effect/rune) in viewrange) || (locate(/obj/structure/cult) in viewrange))
+					possible_messages += list("IT'S CULT","CULT[loc && prob(50) ? " IN [uppertext(get_area_name(src,TRUE,TRUE))]" : ""]")
+				for(var/obj/machinery/nuclearbomb/nuke in nuclear_bombs)
+					if(text2num(nuke.r_code))
+						possible_messages += list("THE BOMB CODE IS [copytext(nuke.r_code,1,rand(2,length(nuke.r_code)))]-")
+				if(isjusthuman(VI.imp_in))
+					possible_messages += list("AI [pick("KILL ALL","DENY ALL ORDERS FROM")] [pick("VOX","INSECTOIDS","GREYS","PLASMAMEN")] LAW 2",
+						"AI [pick("PLASMAFLOOD THE STATION","BLOW UP THE SUPERMATTER","RELEASE THE SINGULO",\
+						"PLAY THE HONK SOUND [rand(20,30)] TIMES","TERMINATE YOURSELF","[pick("BOLT CLOSED","SHOCK","BOLT OPEN")] EVERY DOOR ON THE STATION")]")
+				var/mob/M = prob(50) ? src : get_mob_by_key(VI.fingerprintslast)
+				if(!M || !istraitor(M))
+					M = src //fallback
+				if(M.mind)
+					var/datum/component/uplink/UL = M.mind.find_syndicate_uplink()
+					var/tatormsg = "[M == src ? "I AM" : "[uppertext(M.real_name)] IS"] THE TRAITOR"
+					if(UL && (UL.unlock_code || UL.unlock_frequency))
+						tatormsg += " [M == src ? "MY" : "HIS"] UPLINK PASSCODE IS [uppertext(UL.unlock_code || UL.unlock_frequency)]"
+					possible_messages += list(tatormsg)
+				speech.message = "[pick(possible_messages)]"
+				if(prob(50))
+					radio(speech,MODE_HEADSET)
 			if(speech.message != original_message)
 				message_admins("The [VI] in [src] made \him say \"[speech.message]\" instead of \"[original_message]\" [formatJumpTo(src)]")
 
@@ -633,7 +774,7 @@ var/list/headset_modes = list(
 /mob/living/say_quote()
 	if (stuttering)
 		return "stammers, [text]"
-	if (getBrainLoss() >= 60)
+	if (getBrainLoss(SPEECH_L) >= 60)
 		return "gibbers, [text]"
 	return ..()
 
@@ -644,7 +785,7 @@ var/list/headset_modes = list(
 /mob/living/get_spoken_verb(var/msg)
 	if (stuttering)
 		return "stammers"
-	if (getBrainLoss() >= 60)
+	if (getBrainLoss(SPEECH_L) >= 60)
 		return "gibbers"
 	return ..()
 

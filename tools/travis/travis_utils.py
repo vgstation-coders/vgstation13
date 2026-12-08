@@ -1,5 +1,4 @@
 import asyncio
-import sys
 
 ensure_future = None
 
@@ -15,26 +14,20 @@ except AttributeError:
 # So... Travis kills it.
 # Thanks DM.
 # This repeats messages like travis_wait (which I couldn't get working) does to prevent that.
-@asyncio.coroutine
-def run_with_timeout_guards(args):
-    target_process = yield from asyncio.create_subprocess_exec(*args, stderr=asyncio.subprocess.STDOUT)
+async def run_with_timeout_guards(args):
+    target_process = await asyncio.create_subprocess_exec(*args, stderr=asyncio.subprocess.STDOUT)
     task = ensure_future(print_timeout_guards())
 
-    ret = yield from target_process.wait()
+    ret = await target_process.wait()
     task.cancel()
     return ret
 
-@asyncio.coroutine
-def print_timeout_guards():
+async def print_timeout_guards():
     while True:
-        yield from asyncio.sleep(8*60)
+        await asyncio.sleep(8*60)
         print("Keeping Travis alive. Ignore this!")
 
-# Windows needs a different event loop to manage subprocesses
-def get_platform_event_loop():
-    if sys.platform == "win32" or sys.platform == "cygwin":
-        loop = asyncio.ProactorEventLoop()
-        asyncio.set_event_loop(loop)
-        return loop
-    else:
-        return asyncio.get_event_loop()
+# Runs the given command to completion and returns its exit code.
+# asyncio.run picks an event loop that can manage subprocesses on every platform.
+def run_command(args):
+    return asyncio.run(run_with_timeout_guards(args))

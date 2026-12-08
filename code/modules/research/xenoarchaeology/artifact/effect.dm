@@ -10,9 +10,9 @@
 	var/chargelevelmax = 10
 	var/artifact_id = ""
 	var/list/copy_for_battery  //add any effect-specific variables you need copied for anomaly batteries as a list of strings
-	var/effect_type = 0
+	var/effect_hint = EFFECT_HINT_LOW_LEVEL_EMISSIONS
 	var/isolated = 0
-	var/list/valid_style_types = list(ARTIFACT_STYLE_ANOMALY)
+	var/list/valid_artifact_styles = list(ARTIFACT_STYLE_ANOMALY)
 	var/triggered = 0 //set to 1 if it has been activated at least once
 	var/activation_sound = null
 
@@ -156,7 +156,7 @@
 	if(istype(H.gloves,/obj/item/clothing/gloves/latex))
 		protected += 0.1
 
-	if(istype(H.glasses,/obj/item/clothing/glasses/science))
+	if(istype(H.glasses,/obj/item/clothing/glasses/scanner/science))
 		protected += 0.1
 
 	return 1 - protected

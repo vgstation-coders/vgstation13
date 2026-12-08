@@ -1,6 +1,7 @@
 var/global/list/del_profiling = list()
 var/global/list/gdel_profiling = list()
 var/global/list/ghdel_profiling = list()
+var/global/list/ghdel_profiling_roundstart = list()
 
 #define HOLYWATER_DURATION 8 MINUTES
 
@@ -44,7 +45,8 @@ var/global/list/ghdel_profiling = list()
 	var/timestopped
 
 	appearance_flags = TILE_BOUND|LONG_GLIDE|TILE_MOVER
-
+	/// sources of setting KEEP_TOGETHER on an atom
+	var/list/keep_together_sources
 	var/slowdown_modifier //modified on how fast a person can move over the tile we are on, see turf.dm for more info
 	/// Last name used to calculate a color for the chatmessage overlays
 	var/chat_color_name
@@ -55,7 +57,18 @@ var/global/list/ghdel_profiling = list()
 	/// The chat color var, without alpha.
 	var/chat_color_hover
 
+	// The planet the atom is on, if any.
+	var/datum/planet_type/planet = null
+
+	var/emagged = 0 // Some things other than machinery can be
+	var/emag_cost = 0 // Emag energy cost (in MJ)
 	var/arcanetampered = 0 //A looot of things can be
+
+	var/cardinal_reflect = FALSE //For beams
+	var/disperse_coeff = 0.95
+
+	var/image/moody_light
+	var/list/moody_lights
 
 /atom/proc/beam_connect(var/obj/effect/beam/B)
 	if(!last_beamchecks)
@@ -126,7 +139,7 @@ var/global/list/ghdel_profiling = list()
 		pixel_x = initialpixelx
 		pixel_y = initialpixely
 
-
+//xy: 1 if shakes horizontally, 2 if vertical, 3 if both
 /atom/proc/shake(var/xy, var/intensity, mob/user) //Zth. SHAKE IT. Vending machines' kick uses this
 	var/old_pixel_x = pixel_x
 	var/old_pixel_y = pixel_y
@@ -151,8 +164,10 @@ var/global/list/ghdel_profiling = list()
 /atom/proc/throw_impact(atom/hit_atom, var/speed, mob/user, var/list/impact_whitelist)
 	if(istype(hit_atom,/mob/living))
 		var/mob/living/M = hit_atom
-		playsound(src, src.throw_impact_sound, 80, 1)
-		M.hitby(src,speed,src.dir,impact_whitelist)
+		if (M.hitby(src,speed,src.dir,impact_whitelist))
+			playsound(loc,'sound/effects/slap2.ogg', 15, 1)//grabbed the item
+		else
+			playsound(src, src.throw_impact_sound, 80, 1)
 		log_attack("<font color='red'>[hit_atom] ([M ? M.ckey : "what"]) was hit by [src] thrown by [user] ([user ? user.ckey : "what"])</font>")
 
 	else if(isobj(hit_atom))
@@ -165,16 +180,16 @@ var/global/list/ghdel_profiling = list()
 	else if(isturf(hit_atom) && !istype(src,/obj/mecha))//heavy mechs don't just bounce off walls, also it can fuck up rocket dashes
 		var/turf/T = hit_atom
 		if(T.density)
-			spawn(2)
-				step(src, turn(src.dir, 180))
+			if (isturf(loc))
+				spawn(2)
+					step(src, turn(src.dir, 180))
 			if(istype(src,/mob/living))
 				var/mob/living/M = src
 				M.take_organ_damage(10)
-	INVOKE_EVENT(src, /event/throw_impact, "hit_atom" = hit_atom, "speed" = speed, "user" = user)
+	INVOKE_EVENT(src, /event/throw_impact, "hit_atom" = hit_atom, "speed" = speed, "user" = user, "thrown_atom" = src)
 
 /atom/Destroy()
 	QDEL_NULL(reagents)
-
 	if(density)
 		densityChanged()
 	// Idea by ChuckTheSheep to make the object even more unreferencable.
@@ -189,6 +204,7 @@ var/global/list/ghdel_profiling = list()
 				B.master.target = null
 		beams.len = 0
 	*/
+	remove_particles()
 	QDEL_NULL(firelightdummy)
 	..()
 
@@ -244,6 +260,9 @@ var/global/list/ghdel_profiling = list()
 /atom/proc/is_open_container()
 	return flags & OPENCONTAINER
 
+/atom/proc/reagent_transfer_message(var/transfer_amt)
+	return "<span class='notice'>You transfer [transfer_amt] units of the solution to \the [src.name].</span>"
+
 // For when we want an open container that doesn't show its reagents on examine
 /atom/proc/hide_own_reagents()
 	return FALSE
@@ -292,13 +311,12 @@ var/global/list/ghdel_profiling = list()
 		return 1
 	return
 
-/atom/proc/recursive_in_contents_of(var/atom/container, var/atom/searching_for = src)
-	if(isturf(searching_for))
+/atom/proc/recursive_in_contents_of(atom/container)
+	if(!loc)
 		return FALSE
 	if(loc == container)
 		return TRUE
-	return recursive_in_contents_of(container, src.loc)
-
+	return loc.recursive_in_contents_of(container)
 
 /atom/proc/projectile_check()
 	return
@@ -452,7 +470,7 @@ its easier to just keep the beam vertical.
 	if(desc)
 		to_chat(user, desc)
 
-	if(reagents && is_open_container() && !ismob(src) && !hide_own_reagents()) //is_open_container() isn't really the right proc for this, but w/e
+	if(reagents && is_open_container() && !hide_own_reagents()) //is_open_container() isn't really the right proc for this, but w/e
 		if(get_dist(user,src) > 3)
 			to_chat(user, "<span class='info'>You can't make out the contents.</span>")
 		else
@@ -460,7 +478,6 @@ its easier to just keep the beam vertical.
 	if(on_fire)
 		user.simple_message("<span class='danger'>OH SHIT! IT'S ON FIRE!</span>",\
 			"<span class='info'>It's on fire, man.</span>")
-
 	if(min_harm_label && harm_labeled)
 		if(harm_labeled < min_harm_label)
 			to_chat(user, harm_label_examine[1])
@@ -476,6 +493,11 @@ its easier to just keep the beam vertical.
 			to_chat(user, "<a href='?src=\ref[src];bug=\ref[bug]'>There's something hidden in there.</a>")
 		else if(isobserver(user) || prob(100 / (distance + 2)))
 			to_chat(user, "There's something hidden in there.")
+	if(isliving(user) && user.mind)
+		for(var/datum/role/R in get_list_of_elements(user.mind.antag_roles))
+			var/antag_text = R.role_examine_text_addition(src)
+			if(antag_text)
+				to_chat(user, "[antag_text]\n")
 	INVOKE_EVENT(src, /event/examined, "user" = user)
 
 /atom/Topic(href, href_list)
@@ -491,7 +513,7 @@ its easier to just keep the beam vertical.
 			bug.removed(usr)
 
 /atom/proc/relaymove()
-	return
+	INVOKE_EVENT(src, /event/relaymoved, "mover" = src)
 
 // Try to override a mob's eastface(), westface() etc. (CTRL+RIGHTARROW, CTRL+LEFTARROW). Return 1 if successful, which blocks the mob's own eastface() etc.
 // Called first on the mob's loc (turf, locker, mech), then on whatever the mob is buckled to, if anything.
@@ -540,6 +562,11 @@ its easier to just keep the beam vertical.
 		clean_blood()
 	if (cleanliness >= CLEANLINESS_BLEACH)
 		color = ""
+	if (cleanliness >= CLEANLINESS_WATER)//I mean, not sure why we'd ever add a rank below water but, futur-proofing and all that jazz
+		extinguish()//Fire.dm
+
+/atom/proc/wind_act(var/differential, var/list/connecting_turfs)
+	return
 
 //Called on every object in a shuttle which rotates
 /atom/proc/map_element_rotate(var/angle)
@@ -561,6 +588,18 @@ its easier to just keep the beam vertical.
 
 /atom/proc/singularity_pull()
 	return
+
+/**
+ * Returns the cost of emagging this machine (emag_cost by default)
+ * @param user /mob The mob that used the emag.
+ * @param emag /obj/item/weapon/card/emag The emag used on this device.
+ * @return number Cost to emag.
+ */
+/atom/proc/getEmagCost(var/mob/user, var/obj/item/weapon/card/emag/emag)
+	return emag_cost
+
+/atom/proc/can_emag()
+	return TRUE
 
 /atom/proc/emag_act(var/mob/user)
 	return
@@ -755,7 +794,11 @@ its easier to just keep the beam vertical.
 	if(!istype(blood_DNA, /list))	//if our list of DNA doesn't exist yet (or isn't a list) initialise it.
 		blood_DNA = list()
 
-	blood_color = blood_DNA.len ? BlendRYB(blood_color, blood_data["blood_colour"], 0.5) : blood_data["blood_colour"] //mix new color into existing blood_color if applicable
+	if (blood_color && blood_DNA.len)
+		blood_color = BlendRYB(blood_color, blood_data["blood_colour"], 0.5) //mix new color into existing blood_color if applicable
+	else
+		blood_color = blood_data["blood_colour"]
+
 	return TRUE
 
 /atom/proc/add_vomit_floor(mob/living/carbon/M, toxvomit = 0, active = 0, steal_reagents_from_mob = 1)
@@ -774,7 +817,7 @@ its easier to just keep the beam vertical.
 			this.icon_state = "vomittox_[pick(1,4)]"
 
 		if(active && steal_reagents_from_mob && M && M.reagents)
-			M.reagents.trans_to(this, M.reagents.total_volume * 0.1)
+			M.reagents.trans_removable_to(this, 0.1, 1)
 
 
 /atom/proc/clean_blood()
@@ -855,15 +898,23 @@ its easier to just keep the beam vertical.
 /mob/var/list/atom/arcane_tampered_atoms = list()
 
 /atom/proc/arcane_act(var/mob/user, var/recursive = FALSE)
-	if(user)
+	if(ismob(user))
 		arcanetampered = user
 		user.arcane_tampered_atoms.Add(src)
 	else
 		arcanetampered = TRUE
+	. = "E'MAGI!"
 	if(recursive)
 		for(var/atom/A in contents)
-			A.arcane_act(user,TRUE)
-	return "E'MAGI!"
+			var/invoke = A.arcane_act(user,TRUE)
+			if(invoke != "E'MAGI!") //anything other than the default recursively? return that instead
+				. = invoke
+	if(reagents)
+		for(var/datum/reagent/R in reagents.reagent_list)
+			if(R.arcane_id)
+				var/oldamt = R.volume
+				reagents.remove_reagent(R.id, oldamt*R.arcane_ratio)
+				reagents.add_reagent(R.arcane_id, oldamt*R.arcane_ratio)
 
 //Called on holy_water's reaction_obj()
 /atom/proc/bless()
@@ -872,11 +923,18 @@ its easier to just keep the beam vertical.
 			var/mob/M = arcanetampered
 			M.arcane_tampered_atoms.Remove(src)
 		arcanetampered = FALSE
+		visible_message("<span class='sinister'>The arcane properties of \the [src] vanish!</span>")
 		for(var/atom/A in contents)
 			A.bless()
 	blessed = 1
 
 /atom/proc/update_icon()
+
+/atom/proc/add_overlay(overlay_appearances)
+	overlays += overlay_appearances
+
+/atom/proc/cut_overlay(overlay_appearances)
+	overlays -= overlay_appearances
 
 /atom/proc/splashable()
 	return TRUE
@@ -933,13 +991,57 @@ its easier to just keep the beam vertical.
 		if(uppertext(C.ckey) == uppertext(fingerprintslast))
 			return C.mob
 
+/atom/New()
+	if(skip_turf_init)
+		return
+
+	// Incase any lighting vars are on in the typepath we turn the light on in New().
+	if (light_power && light_range)
+		update_light()
+
+	if (opacity && isturf(loc))
+		var/turf/T = loc
+		T.has_opaque_atom = TRUE // No need to recalculate it in this case, it's guaranteed to be on afterwards anyways.
+
+	//atom creation method that preloads variables at creation
+	if(use_preloader && (src.type == _preloader.target_path))//in case the instanciated atom is creating other atoms in New()
+		_preloader.load(src)
+
+	. = ..()
+
+	particle_systems = list() //Lazy init
+
+	if(ticker && ticker.current_state >= GAME_STATE_PLAYING && canSmoothWith())
+		relativewall()
+		relativewall_neighbours()
+
 /atom/initialize()
+	if(skip_turf_init)
+		flags |= ATOM_INITIALIZED
+		return
 	if(canSmoothWith())
 		relativewall()
 	flags |= ATOM_INITIALIZED
 
 /atom/proc/get_cell()
 	return
+
+/atom/proc/get_cell_charge(var/mob/living/silicon/robot/R)
+	if(istype(R))
+		var/obj/item/weapon/cell/Rcell = R.get_cell()
+		if(Rcell)
+			return Rcell.charge
+	return 0
+
+/atom/proc/use_cell_charge(var/mob/living/silicon/robot/R,var/amount,var/silent=FALSE)
+	if(istype(R))
+		var/obj/item/weapon/cell/Rcell = R.get_cell()
+		if(!Rcell || Rcell.charge < amount)
+			if(!silent)
+				to_chat(R, "<span class='warning'>You don't have enough charge to use \the [src].</span>")
+			return FALSE
+		return Rcell.use(amount)
+	return FALSE
 
 /atom/proc/on_syringe_injection(var/mob/user, var/obj/item/weapon/reagent_containers/syringe/tool)
 	if(!reagents)
@@ -954,6 +1056,11 @@ its easier to just keep the beam vertical.
 
 /atom/proc/thermal_energy_transfer()
 	return
+
+/atom/proc/update_keep_together()
+	appearance_flags &= ~KEEP_TOGETHER
+	if(length(keep_together_sources))
+		appearance_flags |= KEEP_TOGETHER
 
 /atom/proc/suitable_colony()
 	return FALSE
@@ -1013,6 +1120,9 @@ its easier to just keep the beam vertical.
 /atom/proc/update_temperature_overlays()
 	return
 
+/atom/proc/on_vending_machine_spawn()
+	return
+
 /atom/proc/get_stain_text(colored_text = TRUE) //"blood-and-vomit-stained"
 	if (blood_DNA?.len)
 		var/stains[0]
@@ -1046,13 +1156,6 @@ its easier to just keep the beam vertical.
 		stain_text = "<span style='color: [get_stain_text_color()]'>[stain_text]</span>"
 	return indef_art + " " + stain_text
 
-/atom/proc/heat_dissipation_updates()
-	if (reagents in thermal_dissipation_reagents)
-		if (!reagents.total_volume)
-			thermal_dissipation_reagents -= reagents
-	else if (reagents.total_volume)
-		thermal_dissipation_reagents += reagents
-
 /atom/proc/get_heat_conductivity()
 	return 1
 
@@ -1060,3 +1163,51 @@ its easier to just keep the beam vertical.
 	if (blood_color && blood_DNA && blood_DNA.len)
 		return TRUE
 	return FALSE
+
+/atom/proc/silicate_act(var/atom/A, var/mob/user)
+	return FALSE
+
+/atom/proc/assembly_pulse(var/obj/item/device/assembly/A)
+	return
+
+// Returns the virtual_z datum for this atom's area, or null if none
+/atom/proc/get_virtual_z()
+	var/turf/T = get_turf(src)
+	if(!T)
+		return null
+	var/datum/virtual_z/vz = T.v
+	if(!vz)
+		for(var/datum/virtual_z/check_vz in map.getAllVLevels())
+			if(check_vz.parent_z?.z != T.z)
+				continue
+			if(check_vz.x_min <= T.x && check_vz.x_max >= T.x && check_vz.y_min <= T.y && check_vz.y_max >= T.y)
+				vz = check_vz
+				break
+	return vz
+
+// Returns the virtual x coordinate of this atom
+/atom/proc/vx()
+	if(z <= 6)
+		return x
+	var/datum/virtual_z/V = get_virtual_z()
+	if(!V)
+		return x
+	return V.vx(src)
+
+// Returns the virtual y coordinate of this atom
+/atom/proc/vy()
+	if(z <= 6)
+		return y
+	var/datum/virtual_z/V = get_virtual_z()
+	if(!V)
+		return y
+	return V.vy(src)
+
+// Returns the virtual z coordinate of this atom
+/atom/proc/vz()
+	if(z <= 6)
+		return z
+	var/datum/virtual_z/V = get_virtual_z()
+	if(!V)
+		return z
+	return V.vz(src)

@@ -86,9 +86,12 @@ Included in the repo is an IRC bot capable of relaying adminhelps to a specified
 
 ### LICENSE
 
-All code is licensed under the [GNU GPL v3.0](https://www.gnu.org/licenses/gpl-3.0.html) unless specified otherwise.
+All code after [commit 661340b00fe, merged on 2024-09-13](https://github.com/vgstation-coders/vgstation13/commit/661340b00feabe33e5a1ac54573074fd1de344ea) is licensed under [GNU AGPL v3](https://www.gnu.org/licenses/agpl-3.0.html).
+All code before [commit 661340b00fe, merged on 2024-09-13](https://github.com/vgstation-coders/vgstation13/commit/661340b00feabe33e5a1ac54573074fd1de344ea) is licensed under the [GNU GPL v3.0](https://www.gnu.org/licenses/gpl-3.0.html). (Including tools unless their readme specifies otherwise.)
 
-TGUI is licensed under the MIT license.
+See LICENSE and GPLv3.txt for more details.
+
+TGUI and the tgstation-server DMAPI are licensed under the MIT license.
 
 Goonchat is licensed under [CC BY-NC-SA 3.0](http://creativecommons.org/licenses/by-nc-sa/3.0/us/).
 

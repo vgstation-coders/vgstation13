@@ -33,6 +33,7 @@ var/global/list/assembly_short_name_to_type = list() //Please, I beg you, don't 
 
 	var/show_status = 1 //in order to prevent the signaler button in signaler.dm from saying "... is ready!" when examined
 	var/secured = 1
+	var/silent = 0
 	var/list/attached_overlays = list()
 	var/obj/item/device/assembly_holder/holder = null
 	var/cooldown = 0//To prevent spam
@@ -191,6 +192,9 @@ var/global/list/assembly_short_name_to_type = list() //Please, I beg you, don't 
 /obj/item/device/assembly/proc/set_value(var/var_name, var/new_value) //Actually change the assembly's var. No sanity or anything
 	vars[var_name] = new_value
 
+/obj/item/device/assembly/proc/can_connect_to(var/obj/item/device/assembly/A) //Return FALSE to refuse a connection from this assembly to A in an assembly frame (for example to prevent infinite loops)
+	return TRUE
+
 /obj/item/device/assembly/proc/connected(var/obj/item/device/assembly/A, in_frame = 0) //Called when assembly is connected to another assembly. in_frame is 1 if the connection occured in an assembly frame
 	return
 
@@ -241,11 +245,10 @@ var/global/list/assembly_short_name_to_type = list() //Please, I beg you, don't 
 		if(holder && (wires & WIRE_PULSE_SPECIAL))
 			holder.process_activation(src, 0, 1)
 
-	if(istype(loc,/obj/item/weapon/grenade)) // This is a hack.  Todo: Manage this better -Sayu
-		var/obj/item/weapon/grenade/G = loc
-		G.prime() 							 // Adios, muchachos
-//		if(radio && (wires & WIRE_RADIO_PULSE))
-		//Not sure what goes here quite yet send signal?
+	if(loc)
+		//if(radio && (wires & WIRE_RADIO_PULSE)) //TODO: uncomment this? only kept here to make a PR atomic
+		loc.assembly_pulse(src)
+
 	return 1
 
 

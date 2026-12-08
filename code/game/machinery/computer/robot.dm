@@ -70,27 +70,35 @@
 	for(var/mob/living/silicon/robot/R in cyborg_list)
 		if(!can_control(R,user))
 			continue
+		var/obj/item/weapon/cell/Rcell = R.get_cell()
+		var/borg_location = get_area_name(R)
+		var/turf/A = get_turf(R)
+		if(!isnull(A))
+			var/borg_x = A.x - get_world_x_offset(A.vz())
+			var/borg_y = A.y - get_world_y_offset(A.vz())
+			var/borg_z = A.z
+			borg_location += "([borg_x], [borg_y], [borg_z])"
 		var/list/cyborg_data = list(
-			name = R.name,
-			locked_down = R.lockdown,
-			status = R.stat,
-			charge = R.cell ? R.cell.percent() : null,
-			module = R.module ? "[R.modtype] Module" : "No Module Installed",
-			master = R.connected_ai,
-			emagged = R.emagged,
-			borgimage = iconsouth2base64(getFlatIcon(R)),
-			ref = ref(R)
+			"name" = R.name,
+			"locked_down" = R.lockdown,
+			"status" = R.stat,
+			"location" = borg_location,
+			"charge" = Rcell ? Rcell.percent() : null,
+			"module" = R.module ? "[R.modtype] Module" : "No Module Installed",
+			"master" = R.connected_ai,
+			"emagged" = R.emagged,
+			"borgimage" = iconsouth2base64(getFlatIconDeluxe(sort_image_datas(get_content_image_datas(R)), override_dir = SOUTH)),
+			"ref" = ref(R)
 		)
 		data["cyborgs"] += list(cyborg_data)
 
 	return data
 
 
-/obj/machinery/computer/robotics/ui_act(action, params)
+/obj/machinery/computer/robotics/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
 		return
-
 	switch(action)
 		if("killbot")
 			if(allowed(usr))
@@ -106,7 +114,7 @@
 					to_chat(R.connected_ai, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ALERT</span>\] Slaved Cyborg [R.name] detonated. Signal traced to [get_area(src).name].</b></span>")
 					R.connected_ai << 'sound/machines/twobeep.ogg'
 				R.self_destruct()
-
+				SStgui.try_update_ui(ui.user, src, ui)
 			else
 				to_chat(usr, "<span class='warning'>Access Denied.</span>")
 
@@ -120,14 +128,15 @@
 				if(!R.SetLockdown(!R.lockdown, TRUE))
 					return TRUE
 				if(R.connected_ai && usr != R.connected_ai)
-					message_admins("[key_name(usr)] [formatJumpTo(usr)] [!R.lockdown ? "locked down" : "released"] [key_name(R)] [formatJumpTo(R)] using a robotics console!")
-					log_game("[key_name(usr)] [!R.lockdown ? "locked down" : "released"] [key_name(R)] using a robotics console at [T.loc] (@[T.x],[T.y],[T.z])!")
+					message_admins("[key_name(usr)] [formatJumpTo(usr)] [R.lockdown ? "locked down" : "released"] [key_name(R)] [formatJumpTo(R)] using a robotics console!")
+					log_game("[key_name(usr)] [R.lockdown ? "locked down" : "released"] [key_name(R)] using a robotics console at [T.loc] (@[T.x],[T.y],[T.z])!")
 					if(R.lockdown)
 						to_chat(R.connected_ai, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ALERT</span>\] Slaved Cyborg [R.name] locked down. Signal traced to [get_area(src).name]</b></span>")
 						R.connected_ai << 'sound/machines/twobeep.ogg'
 					else
 						to_chat(R.connected_ai, "<span style=\"font-family:Courier\"><b>\[<span class='notice'>INFO</span>\] The lockdown on cyborg [R.name] has been lifted. Signal traced to [get_area(src).name]</b></span>")
 						R.connected_ai << 'sound/misc/notice2.ogg'
+				SStgui.try_update_ui(ui.user, src, ui)
 			else
 				to_chat(usr, "<span class='warning'>Access Denied.</span>")
 		if("hack")
@@ -137,6 +146,7 @@
 				log_game("[key_name(usr)] emagged [key_name(R)] using a robotics console!")
 				message_admins("[key_name(usr)] emagged [key_name(R)] using a robotics console!")
 				R.SetEmagged(TRUE)
+				SStgui.try_update_ui(ui.user, src, ui)
 			if(can_control(R, usr) && ismalf(usr))
 				if (!hacking)
 					hacking = 1
@@ -148,17 +158,24 @@
 					to_chat(usr, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ERROR</span>\] [R.name]: SAFETIES DISABLED.</b></span>")
 					usr << 'sound/misc/notice2.ogg'
 					hacking = 0
+					SStgui.try_update_ui(ui.user, src, ui)
 				else
 					to_chat(usr, "You are already hacking a cyborg.")
 		if("sequence")
-			if(cyborg_detonation_time == 0 || cyborg_detonation_time < world.time)
-				start_sequence()
-				message_admins("<span class='notice'>[key_name_admin(usr)] [formatJumpTo(usr)] has initiated the global cyborg killswitch!</span>")
-				log_game("<span class='notice'>[key_name(usr)] has initiated the global cyborg killswitch!</span>")
-			else
+			var/halt = text2num(params["halt"])
+			var/active = cyborg_detonation_time > world.time // same test as ui_data's sequence_activated
+			if(halt ? !active : active)
+				// Stale UI: the killswitch is already in the state this button asked for.
+				to_chat(usr, "<span class='warning'>The self-destruct sequence is [active ? "already running" : "not running"].</span>")
+				return TRUE
+			if(halt)
 				stop_sequence()
 				message_admins("<span class='notice'>[key_name_admin(usr)] [formatJumpTo(usr)] has halted the global cyborg killswitch!</span>")
 				log_game("<span class='notice'>[key_name(usr)] has halted the global cyborg killswitch!</span>")
+			else
+				start_sequence()
+				message_admins("<span class='notice'>[key_name_admin(usr)] [formatJumpTo(usr)] has initiated the global cyborg killswitch!</span>")
+				log_game("<span class='notice'>[key_name(usr)] has initiated the global cyborg killswitch!</span>")
 	return TRUE
 
 /obj/machinery/computer/robotics/proc/can_control(var/mob/living/silicon/robot/robot, var/mob/controller)
@@ -172,7 +189,7 @@
 
 
 /obj/machinery/computer/robotics/proc/start_sequence()
-	speak("Emergency self-destruct sequence initiatied.")
+	speak("Emergency self-destruct sequence initiated.")
 	cyborg_detonation_time = world.time + DEFAULT_SEQUENCE_TIME
 	update_icon()
 

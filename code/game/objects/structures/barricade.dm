@@ -16,8 +16,8 @@
 	health = 60 //Fairly strong
 	layer = ABOVE_DOOR_LAYER
 	pass_flags_self = PASSGLASS
+	sheet_type = /obj/item/stack/sheet/wood
 	var/busy = 0 //Oh god fucking do_after's
-	var/materialtype = /obj/item/stack/sheet/wood
 
 	fire_temp_threshold = 100 //Wooden barricades REALLY don't like fire
 	fire_volume_mod = 10 //They REALLY DON'T
@@ -116,7 +116,7 @@
 /obj/structure/window/barricade/Destroy(var/brokenup)
 
 	setDensity(FALSE) //Sanity while we do the rest
-	new materialtype(loc, sheetamount)
+	new sheet_type(loc, sheetamount)
 
 	..()
 
@@ -133,6 +133,8 @@
 	sheetamount = 3
 	layer = ABOVE_DOOR_LAYER
 	is_fulltile = TRUE
+	verb_rotates = FALSE
+	alt_click_rotates = FALSE
 
 //Basically the barricade version of full windows, and inherits the former rather than the later
 /obj/structure/window/barricade/full/New(loc)
@@ -143,7 +145,9 @@
 /obj/structure/window/barricade/full/setup_border_dummy()
 	return
 
-/obj/structure/window/barricade/full/blocks_doors()
+/obj/structure/window/barricade/full/blocks_doors(var/obj/machinery/door/D)
+	if (istype(D, /obj/machinery/door/firedoor/border_only))
+		return FALSE
 	return TRUE
 
 /obj/structure/window/barricade/full/Cross(atom/movable/mover, turf/target, height = 1.5, air_group = 0)

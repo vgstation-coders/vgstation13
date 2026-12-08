@@ -1,3 +1,8 @@
+// How much of the raw initial-data blob to include in the console error when
+// it cannot be parsed. The full blob can be hundreds of KB; this is enough to
+// identify the offending byte without flooding the console.
+var NANO_STATE_MANAGER_ERROR_SNIPPET_CHARS = 200;
+
 // NanoStateManager handles data from the server and uses it to render templates
 NanoStateManager = function ()
 {
@@ -38,13 +43,37 @@ NanoStateManager = function ()
 	var init = function ()
 	{
 		// We store initialData and templateData in the body tag, it's as good a place as any
-		_data = $('body').data('initialData');
+		var uiKey = $('body').attr('data-ui-key') || '(unknown)';
+		var rawAttr = $('body').attr('data-initial-data');
 
-		_data = parseBYOND(JSON.stringify(_data)) //Can't pass a reviver to data(), so this is the easiest way to parse the special BYOND values. Hilarious in a morbid sense.
-
-		if (_data == null || !_data.hasOwnProperty('config') || !_data.hasOwnProperty('data'))
+		try
 		{
-			alert('Error: Initial data did not load correctly.');
+			// The server sends nano_escape_attr(json_encode(...)); the browser has
+			// already decoded the HTML entities by the time attr() returns, so this
+			// must NOT be url-decoded (the old mechanism did). json_encode() itself
+			// drops the \proper/\improper markers.
+			_data = JSON.parse(rawAttr);
+
+			_data = parseBYOND(JSON.stringify(_data)); //Can't pass a reviver to data(), so this is the easiest way to parse the special BYOND values. Hilarious in a morbid sense.
+		}
+		catch (error)
+		{
+			// A single bad byte used to kill the whole UI with no explanation.
+			// Log a bounded snippet so the offender can be identified later.
+			var snippet = (typeof rawAttr === 'string')
+				? rawAttr.substring(0, NANO_STATE_MANAGER_ERROR_SNIPPET_CHARS)
+				: String(rawAttr);
+			var reason = (error && error.message) ? error.message : String(error);
+			NanoUtility.logError('NanoUI ' + uiKey + ' failed to parse initial data (' + reason + '): ' + snippet);
+			NanoUtility.showFatalError('NanoUI failed to load data', 'The data for this window could not be read. Close and reopen the window.');
+			return;
+		}
+
+		if (!_data || typeof _data !== 'object' || !_data.hasOwnProperty('config') || !_data.hasOwnProperty('data'))
+		{
+			NanoUtility.logError('NanoUI ' + uiKey + ' received initial data without config/data.');
+			NanoUtility.showFatalError('NanoUI failed to load data', 'The data for this window was incomplete. Close and reopen the window.');
+			return;
 		}
 
 		var stateKey = 'default';
@@ -73,7 +102,9 @@ NanoStateManager = function ()
 		}
 		catch (error)
 		{
-			alert(error.name + ": " + error.Message + " at: " + error.at + " (" + error.text + ")");
+			var reason = (error && error.message) ? error.message : String(error);
+			NanoUtility.logError('NanoUI update data could not be parsed: ' + reason);
+			NanoUtility.showFatalError('NanoUI update failed', 'This window received data it could not read. Close and reopen the window.');
 			return;
 		}
 
@@ -91,6 +122,9 @@ NanoStateManager = function ()
 
 		if (_isInitialised) // all templates have been registered, so render them
 		{
+			// The update was read and is about to render, so an earlier update
+			// failure notice no longer describes the window.
+			NanoUtility.clearFatalError();
 			doUpdate(updateData);
 		}
 		else
@@ -127,7 +161,7 @@ NanoStateManager = function ()
 	{
 		for (var key in callbacks)
 		{
-			if (callbacks.hasOwnProperty(key) && jQuery.isFunction(callbacks[key]))
+			if (callbacks.hasOwnProperty(key) && typeof callbacks[key] === 'function')
 			{
 				data = callbacks[key].call(this, data);
 			}

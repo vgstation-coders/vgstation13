@@ -6,6 +6,7 @@ var/list/labor_console_categories = list(
 	"Medical" = medical_positions,
 	"Science" = science_positions,
 	"Cargo" = cargo_positions,
+	"Silicon" = silicon_console_positions,
 	)
 
 /obj/machinery/computer/labor
@@ -16,6 +17,7 @@ var/list/labor_console_categories = list(
 	light_color = LIGHT_COLOR_GREEN
 	req_access = list(access_hop)
 	circuit = "/obj/item/weapon/circuitboard/labor"
+	moody_state = "overlay_labor"
 
 	var/awaiting_swipe = FALSE
 	var/verifying = FALSE
@@ -53,7 +55,10 @@ var/list/labor_console_categories = list(
 	if(awaiting_swipe)
 		dat += "<div class='modal'><div class='modal-content'><div class='line'>Swipe a valid ID to confirm:</div><br>"
 		if(freeing != "")
+			var/datum/job/freeing_datum = job_master.GetJob(freeing)
 			dat += "<b>Freeing</b> <div class='line'>[uppertext(freeing)]</div> Job Slot"
+			if(freeing_datum && freeing_datum.latejoin_fee)
+				dat += "<br>Nanotrasen will bill the station account $[freeing_datum.latejoin_fee] on arrival."
 		else if(closing != "")
 			dat += "<b>Closing</b> <div class='line'>[uppertext(closing)]</div> Job Slot"
 		else if(toggling_priority != "")
@@ -82,7 +87,7 @@ var/list/labor_console_categories = list(
 		dat += "<tr><td>[job_datum.title]</td> <td>([job_datum.current_positions]/[job_datum.get_total_positions()])</td> <td>"
 		if(job_datum.current_positions >= job_datum.get_total_positions())
 			var/reason = job_datum.reject_new_slots()
-			dat += "[reason ? "([reason])" : "<A href='?src=\ref[src];free=[job_datum.title]'>(Free Slot)</A>"]"
+			dat += "[reason ? "([reason])" : "<A href='?src=\ref[src];free=[job_datum.title]'>(Free Slot[job_datum.latejoin_fee ? " - $[job_datum.latejoin_fee]" : ""])</A>"]"
 		else
 			if(job_datum.xtra_positions>0) //not all available positions are filled AND there freed slots
 				dat += "<A href='?src=\ref[src];close=[job_datum.title]'>(Close Slot)</A> "
@@ -142,9 +147,28 @@ var/list/labor_console_categories = list(
 		if(isEmag(W))
 			playsound(src, get_sfx("card_swipe"), 60, 1, -5)
 			verified(user)
+	if(istype(W,/obj/item/weapon/disk/jobdisk))
+		to_chat(user, "<span class='notice'>You begin installing the alternate database.</span>")
+		if(!user.drop_item(W, failmsg = TRUE))
+			return
+		W.forceMove(src)
+		if(do_after(user,src,30))
+			playsound(src, 'sound/machines/ping.ogg', 35, 0, -2)
+			to_chat(user, "<span class='notice'>Alternate jobs database successfully installed.</span>")
+			job_master.alt_database_active = TRUE
+			W.forceMove(loc)
+			qdel(W)
+			update_icon()
+			alt_job_limit += 3 //each disk opens 3 spaces
+		else
+			W.forceMove(loc)
 
 /obj/machinery/computer/labor/kick_act(mob/user)
 	..()
+	if(job_master.alt_database_active)
+		to_chat(user,"<span class='warning'>Percussive maintenance has cleared the database bug!")
+		job_master.alt_database_active = FALSE
+		update_icon()
 	if(prob(5))
 		verified(user, FALSE)
 
@@ -207,8 +231,9 @@ var/list/labor_console_categories = list(
 
 /obj/machinery/computer/labor/update_icon()
 	..()
-	overlays = 0
+	overlays -= awaiting_overlay
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return
+	icon_state = job_master.alt_database_active ? "labor_alt" : "labor"
 	if(awaiting_swipe || verifying)
 		overlays += awaiting_overlay

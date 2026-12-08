@@ -18,8 +18,9 @@
 	icon_off = "cabinetdetective_broken"
 	is_wooden = TRUE
 	starting_materials = list(MAT_WOOD = 2*CC_PER_SHEET_WOOD)
+	thermal_mass = 25
 	w_type = RECYK_WOOD
-	autoignition_temperature = AUTOIGNITION_WOOD
+	flammable = TRUE
 	var/wonder_whitelist = list(
 	/obj/item/clothing/mask/morphing/corgi,
 	/obj/item/clothing/under/rank/vice,
@@ -32,7 +33,7 @@
 	list(/obj/item/clothing/suit/space/rig/wizard, /obj/item/clothing/gloves/purple/wizard, /obj/item/clothing/shoes/sandal),
 	list(/obj/item/clothing/suit/space/ancient, /obj/item/clothing/head/helmet/space/ancient),
 	list(/obj/item/clothing/shoes/clockwork_boots, /obj/item/clothing/suit/clockwork_robes),
-	/obj/item/clothing/mask/necklace/xeno_claw,
+	/obj/item/clothing/accessory/necklace/xeno_claw,
 	/obj/item/clothing/under/newclothes,
 	/obj/item/clothing/suit/storage/draculacoat,
 	list(/obj/item/clothing/head/helmet/richard, /obj/item/clothing/under/jacketsuit),
@@ -70,7 +71,7 @@
 	icon_state = "pbag"	//Supposed to look kind of shitty, cubes aren't even wrapped
 	foldable = /obj/item/weapon/paper
 	can_only_hold = list("/obj/item/weapon/reagent_containers/food/snacks/monkeycube/mysterycube")
-	autoignition_temperature = AUTOIGNITION_PAPER
+
 
 /obj/item/weapon/storage/box/mysterycubes/New()
 	..()
@@ -113,7 +114,8 @@
 		BLOCKIZINE,
 		AUTISTNANITES,
 		XENOMICROBES,
-		PAISMOKE
+		PAISMOKE,
+		PANACEA
 	)
 
 /obj/item/weapon/reagent_containers/glass/beaker/vial/mystery/New()
@@ -195,6 +197,7 @@
 		/obj/item/stack/sheet/snow = 25,
 		/obj/item/stack/sheet/cardboard = 20,
 		/obj/item/stack/telecrystal = 2,	//Emergent gameplay!
+		/obj/item/stack/sheet/mineral/reticulite = 1,
 		/obj/item/stack/teeth/gold = 10,
 		/obj/item/stack/tile/slime = 20
 	)
@@ -413,7 +416,7 @@
 /obj/item/dictionary/dsquad/New()
 	name = "redacted nanodictionary"
 	desc += " Is it in some kind of code?"
-	icon_state = "booknuclear"
+	icon_state = "bookNuclear"
 	tongue = all_languages[LANGUAGE_DEATHSQUAD]
 	progress_goal = 20
 	progress_time = 15 SECONDS

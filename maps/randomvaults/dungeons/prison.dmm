@@ -9,34 +9,10 @@
 /turf/unsimulated/floor/mars/border,
 /area)
 "ad" = (
-/obj/structure/fence/corner{
-	dir = 8
-	},
-/turf/unsimulated/floor/mars/border,
-/area)
-"ae" = (
-/obj/structure/fence{
-	dir = 4
-	},
-/turf/unsimulated/floor/mars/border,
-/area)
-"af" = (
-/obj/structure/fence/post{
-	dir = 4
-	},
-/turf/unsimulated/floor/mars/border,
-/area)
-"ag" = (
-/obj/structure/fence/corner{
-	dir = 4
-	},
-/turf/unsimulated/floor/mars/border,
-/area)
-"ah" = (
 /obj/structure/fence,
 /turf/unsimulated/floor/mars/border,
 /area)
-"ai" = (
+"af" = (
 /obj/structure/fence/post,
 /turf/unsimulated/floor/mars/border,
 /area)
@@ -91,7 +67,7 @@
 	},
 /area/vault/prison)
 "aq" = (
-/obj/structure/toilet{
+/obj/structure/wc/toilet{
 	dir = 4
 	},
 /obj/machinery/shower{
@@ -102,7 +78,7 @@
 	},
 /area/vault/prison)
 "ar" = (
-/obj/structure/sink{
+/obj/structure/wc/sink{
 	dir = 4;
 	pixel_x = 11
 	},
@@ -593,32 +569,16 @@
 /obj/structure/disposalpipe/segment,
 /turf/simulated/wall/r_wall,
 /area/vault/prison)
-"bG" = (
-/obj/structure/fence{
-	dir = 4
-	},
-/turf/simulated/floor{
-	icon_state = "pattern_red"
-	},
-/area/vault/prison)
 "bH" = (
-/obj/structure/fence/door/secure/from_north,
+/obj/effect/decal/cleanable/blood/drip,
+/obj/structure/fence/east,
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
 /area/vault/prison)
 "bI" = (
-/obj/structure/fence/post{
-	dir = 4
-	},
-/turf/simulated/floor{
-	icon_state = "pattern_red"
-	},
-/area/vault/prison)
-"bJ" = (
-/obj/structure/fence/corner{
-	dir = 4
-	},
+/obj/structure/fence/east,
+/obj/structure/fence/north,
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
@@ -664,18 +624,15 @@
 	},
 /turf/unsimulated/floor/mars,
 /area)
-"bQ" = (
-/obj/structure/fence,
-/turf/unsimulated/floor/mars,
-/area)
 "bR" = (
 /obj/effect/landmark/corpse/civilian,
+/obj/structure/fence/north,
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
 /area/vault/prison)
 "bS" = (
-/obj/structure/fence,
+/obj/structure/fence/north,
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
@@ -686,22 +643,22 @@
 	pixel_x = 8;
 	pixel_y = 2
 	},
+/obj/structure/fence/east,
+/obj/structure/fence/north,
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
 /area/vault/prison)
 "bU" = (
-/obj/effect/decal/cleanable/blood,
 /obj/effect/decal/cleanable/blood/drip,
+/obj/structure/fence/door/secure/inverted/east,
+/obj/structure/fence/north,
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
 /area/vault/prison)
 "bV" = (
-/obj/structure/fence/door/secure/from_east{
-	dir = 4
-	},
-/obj/effect/decal/cleanable/blood/drip,
+/obj/structure/fence/door/secure/inverted/north,
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
@@ -770,6 +727,7 @@
 	pixel_x = 12;
 	pixel_y = 2
 	},
+/obj/structure/fence/east,
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
@@ -790,17 +748,18 @@
 	},
 /area/vault/prison)
 "cg" = (
-/obj/effect/decal/cleanable/blood/drip,
+/obj/effect/decal/cleanable/blood,
+/obj/effect/decal/cleanable/blood{
+	pixel_y = -32
+	},
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
 /area/vault/prison)
 "ch" = (
-/obj/structure/fence,
 /obj/effect/decal/cleanable/blood,
-/obj/effect/decal/cleanable/blood{
-	pixel_y = -32
-	},
+/obj/effect/decal/cleanable/blood/drip,
+/obj/structure/fence/north,
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
@@ -816,20 +775,20 @@
 	},
 /area/vault/prison)
 "cj" = (
-/obj/effect/landmark/corpse/mutilated{
-	burn_dmg = 50
+/obj/effect/decal/cleanable/blood{
+	pixel_y = -32
 	},
-/obj/effect/decal/cleanable/blood,
-/obj/effect/decal/cleanable/blood/drip,
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
 /area/vault/prison)
 "ck" = (
-/obj/structure/fence/post,
-/obj/effect/decal/cleanable/blood{
-	pixel_y = -32
+/obj/effect/landmark/corpse/mutilated{
+	burn_dmg = 50
 	},
+/obj/effect/decal/cleanable/blood,
+/obj/effect/decal/cleanable/blood/drip,
+/obj/structure/fence/east,
 /turf/simulated/floor{
 	icon_state = "pattern_red"
 	},
@@ -853,7 +812,7 @@
 	},
 /area/vault/prison)
 "co" = (
-/obj/structure/sink{
+/obj/structure/wc/sink{
 	dir = 4;
 	pixel_x = 11
 	},
@@ -874,24 +833,12 @@
 /obj/item/weapon/reagent_containers/food/snacks/donkpocket,
 /turf/unsimulated/floor/mars,
 /area)
-"cr" = (
-/obj/structure/fence/post,
-/turf/unsimulated/floor/mars,
-/area)
 "cs" = (
-/obj/structure/fence{
-	dir = 4
-	},
+/obj/structure/fence,
 /turf/unsimulated/floor/mars,
 /area)
 "ct" = (
-/obj/structure/fence/post{
-	dir = 4
-	},
-/turf/unsimulated/floor/mars,
-/area)
-"cu" = (
-/obj/structure/fence/corner,
+/obj/structure/fence/post,
 /turf/unsimulated/floor/mars,
 /area)
 
@@ -1223,7 +1170,7 @@ be
 bc
 bt
 aJ
-bG
+aJ
 bR
 cd
 aj
@@ -1257,8 +1204,8 @@ be
 bc
 bu
 aJ
-bH
 aJ
+bV
 aJ
 aj
 ac
@@ -1291,8 +1238,8 @@ be
 bc
 bv
 aJ
-bG
 aJ
+bI
 ce
 aj
 ac
@@ -1325,9 +1272,9 @@ bf
 bc
 bw
 aJ
-bI
+aJ
 bS
-bS
+aJ
 aj
 ac
 ab
@@ -1344,8 +1291,8 @@ aa
 aa
 ac
 ad
-ah
-ai
+ad
+af
 aj
 aj
 aj
@@ -1359,9 +1306,9 @@ bf
 bc
 bx
 bA
-bG
 aJ
-aJ
+bV
+cf
 aj
 ac
 ab
@@ -1377,7 +1324,7 @@ aa
 aa
 aa
 ac
-ae
+ad
 ab
 ab
 ab
@@ -1393,9 +1340,9 @@ bf
 bc
 bx
 aJ
-bH
 aJ
-cf
+bT
+bH
 aj
 ac
 ab
@@ -1427,8 +1374,8 @@ bf
 bc
 bx
 aJ
-bG
-bT
+aJ
+bS
 cg
 aj
 ac
@@ -1445,7 +1392,7 @@ aa
 ab
 ab
 ac
-ae
+ad
 ab
 ab
 ab
@@ -1461,9 +1408,9 @@ bf
 bc
 aM
 aJ
-bI
-bS
+aJ
 ch
+ci
 aj
 ac
 ab
@@ -1479,7 +1426,7 @@ ab
 ab
 ab
 ac
-ae
+ad
 ab
 ab
 ab
@@ -1495,9 +1442,9 @@ bc
 bc
 aJ
 aJ
-bG
+aJ
 bU
-ci
+ck
 aj
 ac
 ab
@@ -1529,7 +1476,7 @@ aJ
 bl
 aJ
 aJ
-bG
+aJ
 aJ
 cj
 aj
@@ -1547,7 +1494,7 @@ ab
 ab
 ab
 ac
-ae
+ad
 ab
 ab
 ab
@@ -1563,9 +1510,9 @@ aJ
 bc
 aJ
 aJ
-bJ
-bV
-ck
+aJ
+aJ
+aJ
 aj
 ac
 ab
@@ -1581,7 +1528,7 @@ ab
 ab
 ab
 ac
-ae
+ad
 ab
 ab
 ab
@@ -1649,7 +1596,7 @@ aa
 aa
 ab
 ac
-ae
+ad
 ab
 ab
 ab
@@ -1683,7 +1630,7 @@ aa
 aa
 ab
 ac
-ae
+ad
 ab
 ab
 ab
@@ -1751,7 +1698,7 @@ aa
 ab
 ab
 ac
-ae
+ad
 ab
 ab
 ab
@@ -1785,9 +1732,9 @@ ab
 ab
 ab
 ac
-ag
-ah
-ai
+ad
+ad
+af
 aj
 aj
 aj
@@ -1971,10 +1918,10 @@ aj
 aj
 aj
 aj
-bQ
-bQ
-cr
-cu
+cs
+cs
+ct
+cs
 ac
 ab
 ab

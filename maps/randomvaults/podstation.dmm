@@ -117,6 +117,12 @@
 	icon_state = "asteroidwarning"
 	},
 /area/vault/podstation/exterior)
+"bt" = (
+/obj/structure/fence/west,
+/turf/unsimulated/floor/airless{
+	icon_state = "asteroidfloor"
+	},
+/area/vault/podstation/exterior)
 "bB" = (
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
 	dir = 10;
@@ -459,7 +465,7 @@
 /area/vault/podstation/exterior)
 "hD" = (
 /mob/living/simple_animal/cockroach,
-/obj/structure/sink{
+/obj/structure/wc/sink{
 	dir = 8;
 	pixel_x = -12;
 	pixel_y = 2
@@ -516,10 +522,7 @@
 /area/vault/podstation/interior)
 "iv" = (
 /obj/effect/decal/cleanable/dirt,
-/obj/structure/urinal{
-	dir = 4;
-	pixel_x = -30
-	},
+/obj/structure/wc/urinal/east,
 /obj/structure/mopbucket,
 /obj/item/weapon/mop,
 /turf/simulated/floor,
@@ -1011,9 +1014,7 @@
 /area/vault/podstation/interior)
 "rh" = (
 /obj/effect/decal/cleanable/dirt,
-/obj/structure/fence{
-	dir = 4
-	},
+/obj/structure/fence,
 /turf/unsimulated/floor/airless{
 	icon_state = "asteroidfloor"
 	},
@@ -1022,14 +1023,6 @@
 /obj/structure/reagent_dispensers/silicate,
 /obj/effect/decal/warning_stripes{
 	icon_state = "bot"
-	},
-/turf/unsimulated/floor/airless{
-	icon_state = "asteroidfloor"
-	},
-/area/vault/podstation/exterior)
-"rx" = (
-/obj/structure/fence/corner{
-	dir = 1
 	},
 /turf/unsimulated/floor/airless{
 	icon_state = "asteroidfloor"
@@ -1044,7 +1037,7 @@
 /area/vault/podstation/interior)
 "sb" = (
 /obj/effect/decal/cleanable/dirt,
-/obj/item/trash/mayo_packet,
+/obj/item/trash/packet/mayo,
 /obj/machinery/light/small/broken{
 	dir = 4
 	},
@@ -1566,7 +1559,7 @@
 	},
 /area/vault/podstation/exterior)
 "GO" = (
-/obj/structure/sink/kitchen,
+/obj/structure/wc/sink/kitchen,
 /turf/simulated/wall,
 /area/vault/podstation/interior)
 "Hg" = (
@@ -1583,14 +1576,6 @@
 	pixel_y = 1
 	},
 /obj/item/device/spacepod_equipment/locking/lock,
-/turf/unsimulated/floor/airless{
-	icon_state = "asteroidfloor"
-	},
-/area/vault/podstation/exterior)
-"HJ" = (
-/obj/structure/fence/corner{
-	dir = 8
-	},
 /turf/unsimulated/floor/airless{
 	icon_state = "asteroidfloor"
 	},
@@ -1786,12 +1771,6 @@
 	},
 /turf/space,
 /area/vault/podstation/exterior)
-"Np" = (
-/obj/structure/fence,
-/turf/unsimulated/floor/airless{
-	icon_state = "asteroidfloor"
-	},
-/area/vault/podstation/exterior)
 "NA" = (
 /obj/effect/decal/warning_stripes{
 	icon_state = "bot"
@@ -1800,7 +1779,7 @@
 /area/vault/podstation/exterior)
 "NF" = (
 /obj/effect/decal/cleanable/dirt,
-/obj/item/trash/mayo_packet,
+/obj/item/trash/packet/mayo,
 /turf/unsimulated/floor/airless{
 	icon_state = "asteroidfloor"
 	},
@@ -1808,7 +1787,7 @@
 "NS" = (
 /obj/structure/closet/crate/trashcart,
 /obj/item/trash/chips,
-/obj/item/trash/donitos_coolranch,
+/obj/item/trash/chips/donitos_coolranch,
 /obj/item/trash/fries_punet,
 /obj/effect/decal/cleanable/dirt,
 /obj/item/weapon/storage/fancy/cigarettes/shoalsticks,
@@ -2044,6 +2023,13 @@
 	icon_state = "cafeteria"
 	},
 /area/vault/podstation/interior)
+"SQ" = (
+/obj/structure/fence,
+/obj/structure/fence/west,
+/turf/unsimulated/floor/airless{
+	icon_state = "asteroidfloor"
+	},
+/area/vault/podstation/exterior)
 "SS" = (
 /obj/effect/decal/warning_stripes{
 	icon_state = "bot"
@@ -2118,14 +2104,6 @@
 	icon_state = "asteroidfloor"
 	},
 /area/vault/podstation/exterior)
-"VJ" = (
-/obj/structure/fence/corner{
-	dir = 10
-	},
-/turf/unsimulated/floor/airless{
-	icon_state = "asteroidfloor"
-	},
-/area/vault/podstation/exterior)
 "VP" = (
 /turf/unsimulated/floor/airless{
 	dir = 8;
@@ -2142,18 +2120,8 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
 /turf/simulated/floor,
 /area/vault/podstation/interior)
-"VU" = (
-/obj/structure/fence{
-	dir = 4
-	},
-/turf/unsimulated/floor/airless{
-	icon_state = "asteroidfloor"
-	},
-/area/vault/podstation/exterior)
 "VW" = (
-/obj/structure/fence/corner{
-	dir = 5
-	},
+/obj/structure/fence,
 /turf/unsimulated/floor/airless{
 	icon_state = "asteroidfloor"
 	},
@@ -2193,8 +2161,8 @@
 /obj/item/weapon/storage/wallet,
 /obj/item/trash/fries_cone,
 /obj/item/trash/fries_cone,
-/obj/item/trash/ketchup_packet,
-/obj/item/trash/vinegar_packet,
+/obj/item/trash/packet/ketchup,
+/obj/item/trash/packet/vinegar,
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/hanging_lantern{
 	dir = 4
@@ -2399,7 +2367,7 @@
 	},
 /area/vault/podstation/exterior)
 "ZP" = (
-/obj/structure/toilet{
+/obj/structure/wc/toilet{
 	dir = 8
 	},
 /obj/effect/decal/cleanable/vomit/pre_dry,
@@ -2444,9 +2412,9 @@ pU
 pU
 ES
 ES
-HJ
-Np
-VJ
+VW
+bt
+SQ
 ES
 VS
 aI
@@ -2491,7 +2459,7 @@ ES
 Yx
 HV
 Yx
-VU
+VW
 ES
 ES
 VS
@@ -2536,9 +2504,9 @@ ES
 En
 cE
 Yx
-VW
-Np
-rx
+Yx
+bt
+SQ
 ES
 pU
 pU

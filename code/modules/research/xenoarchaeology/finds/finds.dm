@@ -122,7 +122,7 @@
 
 /datum/find/bowl/additional_description(var/obj/item/I)
 	if(prob(20))
-		I.desc += "There appear to be [pick("dark","faintly glowing","pungent","bright")] [pick("red","purple","green","blue")] stains inside."
+		I.desc += " There appear to be [pick("dark","faintly glowing","pungent","bright")] [pick("red","purple","green","blue")] stains inside."
 
 
 /datum/find/urn
@@ -143,7 +143,7 @@
 
 /datum/find/urn/additional_description(var/obj/item/I)
 	if(prob(20))
-		I.desc += "It [pick("whispers faintly","makes a quiet roaring sound","whistles softly","thrums quietly","throbs")] if you put it to your ear."
+		I.desc += " It [pick("whispers faintly","makes a quiet roaring sound","whistles softly","thrums quietly","throbs")] if you put it to your ear."
 		anomaly_factor = 1
 
 /datum/find/cutlery
@@ -161,7 +161,7 @@
 		return new /obj/item/weapon/kitchen/utensil/spoon
 
 /datum/find/cutlery/additional_description(var/obj/item/I)
-	I.desc += "[pick("It's like no [item_type] you've ever seen before",\
+	I.desc += " [pick("It's like no [item_type] you've ever seen before",\
 	"It's a mystery how anyone is supposed to eat with this",\
 	"You wonder what the creator's mouth was shaped like")]."
 
@@ -234,7 +234,7 @@
 	return new_item
 
 /datum/find/knife/additional_description(var/obj/item/I)
-	I.desc += "[pick("It doesn't look safe.",\
+	I.desc += " [pick("It doesn't look safe",\
 			"It looks wickedly jagged",\
 			"There appear to be [pick("dark red","dark purple","dark green","dark blue")] stains along the edges")]."
 
@@ -249,7 +249,7 @@
 	return new_item
 
 /datum/find/ritualknife/additional_description(var/obj/item/I)
-	I.desc += "[pick("It doesn't look safe.",\
+	I.desc += " [pick("It doesn't look safe",\
 			"It looks wickedly jagged",\
 			"There appear to be [pick("dark red","dark purple","dark green","dark blue")] stains along the edges")]."
 
@@ -277,7 +277,7 @@
 	return new /obj/item/weapon/handcuffs
 
 /datum/find/handcuffs/additional_description(var/obj/item/I)
-	I.desc += "[pick("They appear to be for securing two things together","Looks kinky","Doesn't seem like a children's toy")]."
+	I.desc += " [pick("They appear to be for securing two things together","Looks kinky","Doesn't seem like a children's toy")]."
 
 /datum/find/beartrap
 	find_ID = ARCHAEO_BEARTRAP
@@ -290,7 +290,7 @@
 	return new /obj/item/weapon/beartrap
 
 /datum/find/beartrap/additional_description(var/obj/item/I)
-	I.desc += "[pick("It looks like it could take a limb off",\
+	I.desc += " [pick("It looks like it could take a limb off",\
 			"Could be some kind of animal trap",\
 			"There appear to be [pick("dark red","dark purple","dark green","dark blue")] stains along part of it")]."
 
@@ -307,7 +307,7 @@
 
 
 /datum/find/lighter/additional_description(var/obj/item/I)
-	I.desc += "There is a tiny device attached."
+	I.desc += " There is a tiny device attached."
 
 /datum/find/box
 	find_ID = ARCHAEO_BOX
@@ -341,7 +341,7 @@
 	return new_item
 
 /datum/find/gastank/additional_description(var/obj/item/I)
-	I.desc += "It [pick("gloops","sloshes")] slightly when you shake it."
+	I.desc += " It [pick("gloops","sloshes")] slightly when you shake it."
 
 /datum/find/tool
 	find_ID = ARCHAEO_TOOL
@@ -358,7 +358,7 @@
 		return new /obj/item/tool/screwdriver
 
 /datum/find/tool/additional_description(var/obj/item/I)
-	I.desc += "[pick("It doesn't look safe.",\
+	I.desc += " [pick("It doesn't look safe",\
 			"You wonder what it was used for",\
 			"There appear to be [pick("dark red","dark purple","dark green","dark blue")] stains on it")]."
 
@@ -434,7 +434,7 @@
 	return new_find
 
 /datum/find/crystal/additional_description(var/obj/item/I)
-	I.desc += pick("It shines faintly as it catches the light.","It appears to have a faint inner glow.","It seems to draw you inward as you look it at.","Something twinkles faintly as you look at it.","It's mesmerizing to behold.")
+	I.desc += " [pick("It shines faintly as it catches the light","It appears to have a faint inner glow","It seems to draw you inward as you look it at","Something twinkles faintly as you look at it","It's mesmerizing to behold")]."
 
 /datum/find/cultblade
 	find_ID = ARCHAEO_CULTBLADE
@@ -492,26 +492,7 @@
 	responsive_reagent = POTASSIUM
 
 /datum/find/cultrobes/spawn_item()
-
-	//75% chance to get a headgear
-	//25% chance to get a suit
-
-	//33% chance to get current cult hood/robes
-	//26.6% chance to get red cult hood/robes
-	//20% chance to get magus hood/robes
-	//13% chance to get current cult helmet/armor
-	//6.6% chance to get legacy cult helmet/armor
-
-	var/choice = pick(
-	25;/obj/item/clothing/suit/cultrobes,
-	20;/obj/item/clothing/suit/cultrobes/old,
-	45;/obj/item/clothing/head/magus,
-	15;/obj/item/clothing/suit/magusred,
-	30;/obj/item/clothing/head/helmet/space/cult,
-	10;/obj/item/clothing/suit/space/cult,
-	15;/obj/item/clothing/head/helmet/space/legacy_cult,
-	5;/obj/item/clothing/suit/space/legacy_cult)
-	return new choice
+	return new /obj/item/weapon/blood_tesseract/xenoarchfind
 
 /datum/find/soulstone
 	find_ID = ARCHAEO_SOULSTONE
@@ -698,9 +679,9 @@
 	return new_gun
 
 /datum/find/laser/additional_description(var/obj/item/I)
-	I.desc += "Looks like an antique energy weapon, you're not sure if it will fire or not."
+	I.desc += " Looks like an antique energy weapon, you're not sure if it will fire or not."
 	if(istype(I, /obj/item/weapon/gun/energy/bison))
-		I.desc += "There seems to be some sort of pump on the back of the stock."
+		I.desc += " There seems to be some sort of pump on the back of the stock."
 	if(prob(10)) // 10% chance to be a smart gun
 		I.can_take_pai = TRUE
 		I.desc += " There seems to be some sort of slot in the handle."
@@ -712,6 +693,9 @@
 	responsive_reagent = IRON
 	additional_desc = TRUE
 
+#define XENOARCH_AMMO_MAX_SHELLS 12
+#define XENOARCH_AMMO_FILL_CHANCE 33
+
 /datum/find/gun/spawn_item()
 	// use subtypes to change icon_state.
 	// because gun code relies on initial(icon_state)
@@ -719,40 +703,34 @@
 	var/obj/item/weapon/gun/projectile/new_gun = new gun_type
 
 	//let's get some ammunition in this gun : weighted to pick available ammo
-	new_gun.caliber = pick(50;list(POINT357 = 1),
-						   10;list(POINT75 = 1),
-						   30;list(POINT38 = 1),
-						   10;list(MM12 = 1))
+	//the gun's caliber is read from the casing, so the two always match
+	var/ammo_path = pickweight(list(
+		/obj/item/ammo_casing/a357 = 50,
+		/obj/item/ammo_casing/a75 = 10,
+		/obj/item/ammo_casing/c38 = 30,
+		/obj/item/ammo_casing/a12mm = 10))
+	var/obj/item/ammo_casing/casing = ammo_path
+	new_gun.caliber = list()
+	new_gun.caliber[initial(casing.caliber)] = 1
+	new_gun.ammo_type = "[ammo_path]"
 
 	//33% chance to fill it with a random amount of bullets
-	new_gun.max_shells = rand(1,12)
-	if(prob(33))
+	new_gun.max_shells = rand(1,XENOARCH_AMMO_MAX_SHELLS)
+	if(prob(XENOARCH_AMMO_FILL_CHANCE))
 		var/num_bullets = rand(1,new_gun.max_shells)
-		if(num_bullets < new_gun.loaded.len)
-			new_gun.loaded.len = 0
-			for(var/i = 1, i <= num_bullets, i++)
-				var/A = text2path(new_gun.ammo_type)
-				new_gun.loaded += new A(new_gun)
-		else
-			for(var/obj/item/I in new_gun)
-				if(new_gun.loaded.len > num_bullets)
-					if(I in new_gun.loaded)
-						new_gun.loaded.Remove(I)
-						I.forceMove(null)
-				else
-					break
-	else
-		for(var/obj/item/I in new_gun)
-			if(I in new_gun.loaded)
-				new_gun.loaded.Remove(I)
-				I.forceMove(null)
+		for(var/i = 1, i <= num_bullets, i++)
+			new_gun.loaded += new ammo_path(new_gun)
 
 	return new_gun
+
+#undef XENOARCH_AMMO_MAX_SHELLS
+#undef XENOARCH_AMMO_FILL_CHANCE
 
 /obj/item/weapon/gun/projectile/xenoarch
 	icon = 'icons/obj/xenoarchaeology.dmi'
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/xenoarch.dmi', "right_hand" = 'icons/mob/in-hand/right/xenoarch.dmi')
 	desc = ""
+	ammo_type = null //spawns empty: /datum/find/gun/spawn_item() rolls the ammo and loads it
 
 /obj/item/weapon/gun/projectile/xenoarch/gun1
 	icon_state = "gun1"
@@ -771,7 +749,7 @@
 	item_state = "gun4"
 
 /datum/find/gun/additional_description(var/obj/item/I)
-	I.desc += "Looks like an antique projectile weapon, you're not sure if it will fire or not."
+	I.desc += " Looks like an antique projectile weapon, you're not sure if it will fire or not."
 	if(prob(10)) // 10% chance to be a smart gun
 		I.can_take_pai = TRUE
 		I.desc += " There seems to be some sort of slot in the handle."
@@ -807,7 +785,7 @@
 	return new spawn_type()
 
 /datum/find/fossil/additional_description(var/obj/item/I)
-	I.desc += "A fossilised part of an alien, long dead."
+	I.desc += " A fossilised part of an alien, long dead."
 
 /datum/find/shell
 	find_ID = ARCHAEO_SHELL
@@ -823,7 +801,7 @@
 	return new_item
 
 /datum/find/shell/additional_description(var/obj/item/I)
-	I.desc += "A fossilised, pre-Stygian alien crustacean."
+	I.desc += " A fossilised, pre-Stygian alien crustacean."
 
 /datum/find/plant
 	find_ID = ARCHAEO_PLANT
@@ -838,7 +816,7 @@
 	return new_item
 
 /datum/find/plant/additional_description(var/obj/item/I)
-	I.desc += "A fossilised shred of alien plant matter."
+	I.desc += " A fossilised shred of alien plant matter."
 
 /datum/find/egg
 	find_ID = ARCHAEO_EGG
@@ -868,13 +846,13 @@
 	return new_item
 
 /datum/find/remains_human/additional_description(var/obj/item/I)
-	I.desc = pick("They appear almost human.",
-	"They are contorted in a most gruesome way.",
-	"They look almost peaceful.",
-	"The bones are yellowing and old, but remarkably well preserved.",
-	"The bones are scored by numerous burns and partially melted.",
-	"The are battered and broken, in some cases less than splinters are left.",
-	"The mouth is wide open in a death rictus, the victim would appear to have died screaming.")
+	I.desc = " [pick("They appear almost human",
+	"They are contorted in a most gruesome way",
+	"They look almost peaceful",
+	"The bones are yellowing and old, but remarkably well preserved",
+	"The bones are scored by numerous burns and partially melted",
+	"The are battered and broken, in some cases less than splinters are left",
+	"The mouth is wide open in a death rictus, the victim would appear to have died screaming")]."
 
 /datum/find/remains_robot
 	find_ID = ARCHAEO_REMAINS_ROBOT
@@ -892,13 +870,13 @@
 	return new_item
 
 /datum/find/remains_robot/additional_description(var/obj/item/I)
-	I.desc = pick("Almost mistakeable for the remains of a modern cyborg.",
-	"They are barely recognisable as anything other than a pile of waste metals.",
-	"It looks like the battered remains of an ancient robot chassis.",
-	"The chassis is rusting and old, but remarkably well preserved.",
-	"The chassis is scored by numerous burns and partially melted.",
-	"The chassis is battered and broken, in some cases only chunks of metal are left.",
-	"A pile of wires and crap metal that looks vaguely robotic.")
+	I.desc = " [pick("Almost mistakeable for the remains of a modern cyborg",
+	"They are barely recognisable as anything other than a pile of waste metals",
+	"It looks like the battered remains of an ancient robot chassis",
+	"The chassis is rusting and old, but remarkably well preserved",
+	"The chassis is scored by numerous burns and partially melted",
+	"The chassis is battered and broken, in some cases only chunks of metal are left",
+	"A pile of wires and crap metal that looks vaguely robotic")]."
 
 
 /datum/find/remains_xeno
@@ -917,14 +895,14 @@
 	return new_item
 
 /datum/find/remains_xeno/additional_description(var/obj/item/I)
-	I.desc = pick("It looks vaguely reptilian, but with more teeth.",\
-			"They are faintly unsettling.",\
-			"There is a faint aura of unease about them.",\
-			"The bones are yellowing and old, but remarkably well preserved.",\
-			"The bones are scored by numerous burns and partially melted.",\
-			"The are battered and broken, in some cases less than splinters are left.",\
-			"This creature would have been twisted and monstrous when it was alive.",\
-			"It doesn't look human.")
+	I.desc = " [pick("It looks vaguely reptilian, but with more teeth",\
+			"They are faintly unsettling",\
+			"There is a faint aura of unease about them",\
+			"The bones are yellowing and old, but remarkably well preserved",\
+			"The bones are scored by numerous burns and partially melted",\
+			"The are battered and broken, in some cases less than splinters are left",\
+			"This creature would have been twisted and monstrous when it was alive",\
+			"It doesn't look human")]."
 
 /datum/find/mask
 	find_ID = ARCHAEO_MASK
@@ -956,8 +934,7 @@
 	responsive_reagent = POTASSIUM
 
 /datum/find/spacesuit/spawn_item()
-	var/result = pick(/obj/item/clothing/suit/space/ancient, /obj/item/clothing/head/helmet/space/ancient)
-	return new result
+	return new /obj/item/weapon/storage/box/large/nasasuit
 
 /datum/find/excasuit
 	find_ID = ARCHAEO_EXCASUIT
@@ -966,8 +943,7 @@
 	responsive_reagent = POTASSIUM
 
 /datum/find/excasuit/spawn_item()
-	var/result = pick(/obj/item/clothing/suit/space/anomaly, /obj/item/clothing/head/helmet/space/anomaly)
-	return new result
+	return new /obj/item/weapon/storage/box/large/xa_excasuit
 
 /datum/find/anomsuit
 	find_ID = ARCHAEO_ANOMSUIT
@@ -976,8 +952,7 @@
 	responsive_reagent = POTASSIUM
 
 /datum/find/anomsuit/spawn_item()
-	var/result = pick(/obj/item/clothing/suit/bio_suit/anomaly/old, /obj/item/clothing/head/bio_hood/anomaly/old)
-	return new result
+	return new /obj/item/weapon/storage/box/large/xa_anomsuit
 
 /datum/find/lance
 	find_ID = ARCHAEO_LANCE
@@ -1065,9 +1040,16 @@
 	apply_image_decorations = FALSE
 	anomaly_factor = 4
 	responsive_reagent = IRON
+	var/list/possible_spawns = list(
+	/obj/item/weapon/nullrod/sword/chaos/mimicry,
+	/obj/item/weapon/nullrod/sword/chaos
+	)
 
 /datum/find/chaosblade/spawn_item()
-	return new /obj/item/weapon/nullrod/sword/chaos
+	var/newitem = pick(possible_spawns)
+	if(ispath(newitem,/obj/item/weapon/nullrod/sword/chaos/mimicry))
+		apply_prefix = FALSE
+	return new newitem
 
 /datum/find/guitar
 	find_ID = ARCHAEO_GUITAR
@@ -1177,3 +1159,16 @@
 /obj/item/weapon/archaeological_find/New(loc)
 	..()
 	icon_state = "unknown[rand(1,4)]"
+
+//Debug proc to help test and debug xenoarch finds
+/proc/debug_spawn_find()
+	if(!usr)
+		return
+	if(!usr.client || !usr.client.holder)
+		to_chat(usr, "<span class='warning'>You need to be an administrator to access this.</span>")
+		return
+	var/result = filter_typelist_input("What type of find?", "Small Find Spawn List", subtypesof(/datum/find))
+	if(!result)
+		return
+	var/datum/find/our_find = new result()
+	our_find.create_find(usr.loc)

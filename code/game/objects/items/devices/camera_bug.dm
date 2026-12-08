@@ -8,6 +8,7 @@
 	throw_speed = 4
 	throw_range = 20
 	flags = FPRINT | NO_ATTACK_MSG
+	origin_tech = Tc_MAGNETS + "=1"
 	var/c_tag = ""
 	var/active = FALSE
 	var/network = ""
@@ -82,8 +83,7 @@
 	if(bug)
 		to_chat(user, "<span class='warning'>\A [bug] is already on \the [A].</span>")
 		return 1
-	if(!user.drop_item(src, A))
-		to_chat(user, "<span class='warning'>You can't let go of \the [src]!</span>")
+	if(!user.drop_item(src, A, failmsg = TRUE))
 		return 1
 	to_chat(user, "<span class='notice'>You stealthily place \the [src] onto \the [A].</span>")
 	active = TRUE

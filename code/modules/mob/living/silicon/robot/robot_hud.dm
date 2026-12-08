@@ -2,16 +2,15 @@
 	handle_sensor_modes()
 
 	regular_hud_updates() //Handles MED/SEC HUDs for borgs.
-	switch(sensor_mode)
-		if(SEC_HUD)
-			process_sec_hud(src, 1)
-		if(MED_HUD)
-			process_med_hud(src)
+
+	handle_vision_effect_updates()
+
+	check_dark_vision()
 
 	handle_health_hud()
 
-	if(cell)
-		var/cellcharge = cell.charge/cell.maxcharge
+	if(get_cell())
+		var/cellcharge = get_cell_charge_fraction()
 		switch(cellcharge)
 			if(0.5 to INFINITY)
 				clear_alert(SCREEN_ALARM_ROBOT_CELL)
@@ -42,6 +41,34 @@
 	else
 		clear_alert(SCREEN_ALARM_ROBOT_MODULELOCK)
 
+	//Power shortages are left to the cell alert: a component's powered flag is only refreshed by use_power(), after this runs.
+	var/list/failed_components = list()
+	var/list/disabled_components = list()
+	if(!isDead())
+		for(var/V in components)
+			var/datum/robot_component/C = components[V]
+			if(!C.vital)
+				continue
+			if(istype(C, /datum/robot_component/cell) && !get_cell())
+				continue //The missing cell alert already covers this.
+			if(!C.is_intact())
+				failed_components += C.name
+			else if(!C.toggled)
+				disabled_components += C.name
+
+	if(failed_components.len || disabled_components.len)
+		throw_alert(SCREEN_ALARM_ROBOT_COMPONENT, /obj/abstract/screen/alert/robot/component)
+		var/obj/abstract/screen/alert/robot/component/failure = alerts[SCREEN_ALARM_ROBOT_COMPONENT]
+		if(failure)
+			var/list/problems = list()
+			if(failed_components.len)
+				problems += "This unit's [english_list(failed_components)] [failed_components.len == 1 ? "is" : "are"] not functioning. Visit robotics for repairs."
+			if(disabled_components.len)
+				problems += "This unit's [english_list(disabled_components)] [disabled_components.len == 1 ? "has" : "have"] been switched off."
+			failure.desc = jointext(problems, " ")
+	else
+		clear_alert(SCREEN_ALARM_ROBOT_COMPONENT)
+
 
 	if(emagged || illegal_weapons)
 		throw_alert(SCREEN_ALARM_ROBOT_HACK, /obj/abstract/screen/alert/robot/hacked)
@@ -50,22 +77,23 @@
 
 	update_pull_icon()
 
-	if(eye_blind || blinded)
-		overlay_fullscreen("blind", /obj/abstract/screen/fullscreen/blind)
-	else
-		clear_fullscreen("blind")
-	if(disabilities & NEARSIGHTED)
-		overlay_fullscreen("impaired", /obj/abstract/screen/fullscreen/impaired)
-	else
-		clear_fullscreen("impaired")
+	filter_update_delay = -1
+
+	var/impaired_vision = get_impaired_vision_range()
+	if(impaired_vision > 0)
+		enable_nearsightedness(impaired_vision)
+	else if (perception_filters.enabled_filters & P_FILTER_IMPAIRED_VISION)
+		disable_nearsightedness()
+
 	if(eye_blurry)
-		overlay_fullscreen("blurry", /obj/abstract/screen/fullscreen/blurry)
-	else
-		clear_fullscreen("blurry")
+		enable_blurriness(eye_blurry)
+	else if (perception_filters.enabled_filters & P_FILTER_BLURRY_VISION)
+		disable_blurriness()
+
 	if(druggy)
-		overlay_fullscreen("high", /obj/abstract/screen/fullscreen/high)
+		enable_druggy_overlays()
 	else
-		clear_fullscreen("high")
+		disable_druggy_overlays()
 
 	if(!isDead())
 		if(machine)

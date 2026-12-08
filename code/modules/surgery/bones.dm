@@ -8,7 +8,7 @@
 /datum/surgery_step/glue_bone
 	allowed_tools = list(
 		/obj/item/tool/bonegel = 100,
-		/obj/item/tool/screwdriver = 75,
+		"screwdriver" = 75,
 		)
 	can_infect = 1
 	blood_level = 1
@@ -46,7 +46,7 @@
 /datum/surgery_step/set_bone
 	allowed_tools = list(
 		/obj/item/tool/bonesetter = 100,
-		/obj/item/tool/wrench = 75,
+		"wrench" = 75,
 		)
 
 	duration = 6 SECONDS
@@ -85,7 +85,7 @@
 /datum/surgery_step/mend_skull
 	allowed_tools = list(
 		/obj/item/tool/bonesetter = 100,
-		/obj/item/tool/wrench = 75,
+		"wrench"= 75,
 		)
 
 	duration = 6 SECONDS
@@ -95,8 +95,8 @@
 	return affected.name == LIMB_HEAD && (affected.open >= 2 || (target.species.anatomy_flags & NO_SKIN))&& affected.stage == 1
 
 /datum/surgery_step/mend_skull/begin_step(mob/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
-	user.visible_message("[user] is beginning piece together [target]'s skull with \the [tool]."  , \
-		"You are beginning piece together [target]'s skull with \the [tool].")
+	user.visible_message("[user] is beginning to piece together [target]'s skull with \the [tool]."  , \
+		"You are beginning to piece together [target]'s skull with \the [tool].")
 	..()
 
 /datum/surgery_step/mend_skull/end_step(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
@@ -119,7 +119,7 @@
 /datum/surgery_step/finish_bone
 	allowed_tools = list(
 		/obj/item/tool/bonegel = 100,
-		/obj/item/tool/screwdriver = 75,
+		"screwdriver" = 75,
 		)
 
 	can_infect = 1

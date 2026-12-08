@@ -4,9 +4,12 @@
 	desc = "Mirror mirror on the wall, who's the most robust of them all? Touching the mirror will bring out Nanotrasen's state of the art hair modification system."
 	icon = 'icons/obj/watercloset.dmi'
 	icon_state = "mirror"
-	density = 0
-	anchored = 1
-	var/shattered = 0
+	density = FALSE
+	anchored = TRUE
+	cardinal_reflect = TRUE //it's on walls, works better like this
+	var/shattered = FALSE
+	/// Whether or not using this mirror makes you permanently bald or not.
+	var/norwood_cursed = FALSE
 
 /obj/structure/mirror/proc/can_use(mob/living/user, mob/living/carbon/human/target)
 	if(shattered)
@@ -32,8 +35,7 @@
 	return FALSE
 
 /obj/structure/mirror/proc/vampire_check(mob/living/user, mob/living/carbon/human/target)
-	var/datum/role/vampire/V = isvampire(target)
-	if(V && !(locate(/datum/power/vampire/mature) in V.current_powers))
+	if(!casts_reflection(target))
 		to_chat(user, "<span class='notice'>You don't see anything in \the [src].</span>")
 		return FALSE
 	return TRUE
@@ -71,15 +73,18 @@
 				//do nothing
 	if(arcanetampered)
 		to_chat(user, "<span class='sinister'>You feel different.</span>")
-		target.Humanize(pick("Unathi","Tajaran","Insectoid","Grey",/*and worst of all*/"Vox"))
-		var/list/species_facial_hair = valid_sprite_accessories(facial_hair_styles_list, target.gender, target.species.name)
+		// Humanize() deletes the old body and returns the new one
+		var/mob/living/carbon/human/H = target.Humanize(pick("Unathi","Tajaran","Insectoid","Grey",/*and worst of all*/"Vox"))
+		if(!H)
+			return
+		var/list/species_facial_hair = valid_sprite_accessories(facial_hair_styles_list, H.gender, H.species.name)
 		if(species_facial_hair.len)
-			target.my_appearance.f_style = pick(species_facial_hair)
-			target.update_hair()
-		var/list/species_hair = valid_sprite_accessories(hair_styles_list, null, target.species.name)
+			H.my_appearance.f_style = pick(species_facial_hair)
+			H.update_hair()
+		var/list/species_hair = valid_sprite_accessories(hair_styles_list, null, H.species.name)
 		if(species_hair.len)
-			target.my_appearance.h_style = pick(species_hair)
-			target.update_hair()
+			H.my_appearance.h_style = pick(species_hair)
+			H.update_hair()
 		return
 	var/which = alert(user, "What would you like to change?", "Appearance", "Hair", "Beard", "Undies")
 
@@ -103,6 +108,13 @@
 			if(species_hair.len)
 				var/new_style = input(user, "Select a hair style", "Grooming", target.my_appearance.h_style) as null|anything in species_hair
 				if(!new_style || !attempt(user, target, which))
+					return
+				if (norwood_cursed)
+					to_chat(target, "<span class = 'userwarning'>Oh no! It's the curse of Norwood!</span>")
+					target.visible_message("<span class='warning'>[target]'s hair vanishes in a flash!</span>")
+					target.my_appearance.h_style = "Bald"
+					target.update_hair()
+					target.my_appearance.permanently_bald = TRUE
 					return
 				target.my_appearance.h_style = new_style
 				target.update_hair()
@@ -132,15 +144,19 @@
 		return
 	shattered = 1
 	icon_state = "[icon_state]_broke"
+	update_reflection()
 	playsound(src, "shatter", 70, 1)
 	desc = "Oh no, seven years of bad luck!"
 
 	//Curse the shatterer with bad luck
-	var/datum/blesscurse/brokenmirror/mirrorcurse = new /datum/blesscurse/brokenmirror
-	shatterer.add_blesscurse(mirrorcurse)
+	if(ismob(shatterer)) // Projectiles from turrets and the like have no firer
+		var/datum/blesscurse/brokenmirror/mirrorcurse = new /datum/blesscurse/brokenmirror
+		shatterer.add_blesscurse(mirrorcurse)
 
 
 /obj/structure/mirror/bullet_act(var/obj/item/projectile/Proj)
+	if(!shattered && istype(Proj, /obj/item/projectile/beam))
+		return PROJECTILE_COLLISION_REBOUND
 	if(prob(Proj.damage * 2))
 		if(!shattered)
 			shatter(Proj.firer)
@@ -157,7 +173,8 @@
 		else
 			stack.use(2)
 			shattered = 0
-			icon_state = "mirror"
+			icon_state = initial(icon_state)
+			update_reflection()
 			playsound(src, 'sound/items/Deconstruct.ogg', 80, 1)
 
 	else if(istype(I, /obj/item/tool/crowbar))

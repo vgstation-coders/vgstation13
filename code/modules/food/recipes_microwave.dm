@@ -14,24 +14,29 @@
 	reagents = list(FLOUR = 5)
 	items = list(/obj/item/weapon/reagent_containers/food/snacks/egg)
 	result = /obj/item/weapon/reagent_containers/food/snacks/donut/normal
+	silver_slime_result = /obj/item/weapon/reagent_containers/food/snacks/donut/normal/frosted
 
 /datum/recipe/jellydonut
 	reagents = list(BERRYJUICE = 5, FLOUR = 5)
 	items = list(/obj/item/weapon/reagent_containers/food/snacks/egg)
 	result = /obj/item/weapon/reagent_containers/food/snacks/donut/jelly
+	silver_slime_result = /obj/item/weapon/reagent_containers/food/snacks/donut/jelly/frosted
 
 /datum/recipe/jellydonut/slime
 	reagents = list(SLIMEJELLY = 5, FLOUR = 5)
 	result = /obj/item/weapon/reagent_containers/food/snacks/donut/slimejelly
+	silver_slime_result = /obj/item/weapon/reagent_containers/food/snacks/donut/slimejelly/frosted
 
 /datum/recipe/jellydonut/cherry
 	reagents = list(CHERRYJELLY = 5, FLOUR = 5)
 	result = /obj/item/weapon/reagent_containers/food/snacks/donut/cherryjelly
+	silver_slime_result = /obj/item/weapon/reagent_containers/food/snacks/donut/cherryjelly/frosted
 
 /datum/recipe/chaosdonut
 	reagents = list(FROSTOIL = 5, CAPSAICIN = 5, FLOUR = 5)
 	items = list(/obj/item/weapon/reagent_containers/food/snacks/egg)
 	result = /obj/item/weapon/reagent_containers/food/snacks/donut/chaos
+	silver_slime_result = /obj/item/weapon/reagent_containers/food/snacks/donut/chaos/frosted
 
 /datum/recipe/bagel
 	reagents = list(FLOUR = 5)
@@ -48,10 +53,68 @@
 	items = list(/obj/item/weapon/reagent_containers/food/snacks/dough)
 	result = /obj/item/weapon/reagent_containers/food/snacks/bun
 
+/datum/recipe/nova_bun
+	items = list(/obj/item/weapon/reagent_containers/food/snacks/nova_dough)
+	result = /obj/item/weapon/reagent_containers/food/snacks/bun/nova
+
+/datum/recipe/robo_bun
+	items = list(
+		/obj/item/weapon/reagent_containers/food/snacks/dough,
+		/obj/item/robot_parts/head
+		)
+	result = /obj/item/weapon/reagent_containers/food/snacks/bun/robo
+
+/datum/recipe/ghost_bun
+	items = list(
+		/obj/item/weapon/reagent_containers/food/snacks/dough,
+		/obj/item/weapon/ectoplasm
+		)
+	result = /obj/item/weapon/reagent_containers/food/snacks/bun/ghost
+
+/datum/recipe/clown_bun
+	items = list(
+		/obj/item/weapon/reagent_containers/food/snacks/dough,
+		/obj/item/clothing/mask/gas/clown_hat
+		)
+	result = /obj/item/weapon/reagent_containers/food/snacks/bun/clown
+
+/datum/recipe/mime_bun
+	items = list(
+		/obj/item/weapon/reagent_containers/food/snacks/dough,
+		/obj/item/clothing/head/beret
+		)
+	result = /obj/item/weapon/reagent_containers/food/snacks/bun/mime
+
+/datum/recipe/donut_bun
+	items = list(
+		/obj/item/weapon/reagent_containers/food/snacks/donut/normal,
+		/obj/item/weapon/reagent_containers/food/snacks/donut/normal
+		)
+	result = /obj/item/weapon/reagent_containers/food/snacks/bun/donut
+
+/datum/recipe/ass_bun
+	items = list(
+		/obj/item/weapon/reagent_containers/food/snacks/dough,
+		/obj/item/clothing/head/butt
+		)
+	result = /obj/item/weapon/reagent_containers/food/snacks/bun/ass
+
+/datum/recipe/spell_bun
+	items = list(
+		/obj/item/weapon/reagent_containers/food/snacks/dough,
+		/obj/item/clothing/head/wizard
+		)
+	result = /obj/item/weapon/reagent_containers/food/snacks/bun/spell
+
 /datum/recipe/plainburger
 	reagents = list(FLOUR = 5)
 	items = list(/obj/item/weapon/reagent_containers/food/snacks/meat/animal)
 	result = /obj/item/weapon/reagent_containers/food/snacks/monkeyburger
+
+/datum/recipe/novaburger
+	reagents = list(NOVAFLOUR = 5)
+	items = list(/obj/item/weapon/reagent_containers/food/snacks/meat/animal)
+	result = /obj/item/weapon/reagent_containers/food/snacks/novaburger
 
 /datum/recipe/appendixburger
 	reagents = list(FLOUR = 5)
@@ -62,6 +125,11 @@
 	reagents = list(FLOUR = 5)
 	items = list(/obj/item/weapon/reagent_containers/food/snacks/meat/syntiflesh)
 	result = /obj/item/weapon/reagent_containers/food/snacks/monkeyburger/synth
+
+/datum/recipe/syntinovaburger
+	reagents = list(NOVAFLOUR = 5)
+	items = list(/obj/item/weapon/reagent_containers/food/snacks/meat/syntiflesh)
+	result = /obj/item/weapon/reagent_containers/food/snacks/novaburger/synth
 
 /datum/recipe/brainburger
 	reagents = list(FLOUR = 5)
@@ -102,6 +170,10 @@
 	reagents = list(FLOUR = 5)
 	items = list(/obj/item/clothing/head/beret)
 	result = /obj/item/weapon/reagent_containers/food/snacks/mimeburger
+
+/datum/recipe/nothingburger
+	reagents = list(FLOUR = 5, NOTHING = 5)
+	result = /obj/item/weapon/reagent_containers/food/snacks/nothingburger
 
 /datum/recipe/donutburger
 	items = list(
@@ -269,6 +341,11 @@
 		/obj/item/stack/sheet/glass/glass)
 	result = /obj/item/weapon/reagent_containers/food/snacks/glassburger
 
+/datum/recipe/dinonugget
+	reagents = list(FLOUR = 5)
+	items = list(/obj/item/weapon/reagent_containers/food/snacks/meat/oogabooga)
+	result = /obj/item/weapon/reagent_containers/food/snacks/dinonuggies
+
 // Burger sliders //////////////////////////////////////////////
 
 /datum/recipe/sliders
@@ -327,6 +404,12 @@
 		)
 	result = /obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/mime
 
+/datum/recipe/sliders/nothing
+	priority = 1
+	reagents = list(FLOUR = 10, NOTHING = 10)
+	items = list()
+	result = /obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/nothing
+
 /datum/recipe/sliders/slippery
 	reagents = list(FLOUR = 10, LUBE = 5)
 	items = list(
@@ -341,6 +424,10 @@
 /datum/recipe/friedegg
 	reagents = list(SODIUMCHLORIDE = 1, BLACKPEPPER = 1)
 	items = list(/obj/item/weapon/reagent_containers/food/snacks/egg)
+	result = /obj/item/weapon/reagent_containers/food/snacks/friedegg
+
+/datum/recipe/friedeggalt
+	reagents = list(SODIUMCHLORIDE = 1, BLACKPEPPER = 1, EGGYOLK = 4) //one egg worth
 	result = /obj/item/weapon/reagent_containers/food/snacks/friedegg
 
 /datum/recipe/boiledegg
@@ -472,6 +559,10 @@
 	reagents = list(PANCAKE = 5)
 	result = /obj/item/weapon/reagent_containers/food/snacks/pancake
 
+/datum/recipe/paincake
+	reagents = list(PAINCAKE = 5)
+	result = /obj/item/weapon/reagent_containers/food/snacks/pancake/pain
+
 /datum/recipe/sugarcookie
 	reagents = list(FLOUR = 5, SUGARS = 5)
 	items = list(/obj/item/weapon/reagent_containers/food/snacks/egg)
@@ -505,6 +596,46 @@
 		/obj/item/slime_extract/grey
 		)
 	result = /mob/living/simple_animal/hostile/gingerbread
+
+/datum/recipe/taaitaai
+	reagents = list(CINNAMON = 5, SUGARS = 5, WATER = 5, FLOUR = 5) //no nutmeg, anise, clove, cardamom, etc so this works
+	result = /obj/item/weapon/reagent_containers/food/snacks/multispawner/taaitaai
+
+/datum/recipe/chocoladeletter
+	items = list(/obj/item/weapon/reagent_containers/food/snacks/chocolatebar, /obj/item/weapon/paper)
+	result = /obj/item/weapon/reagent_containers/food/snacks/chocoladeletter
+
+/datum/recipe/chocoladeletter/make_food(var/obj/container, var/mob/user, var/passedletter = "S")
+	var/obj/item/weapon/paper/paper_item = locate(/obj/item/weapon/paper) in container
+	if(paper_item.info)
+		passedletter = strip_html_properly(paper_item.info)
+	var/obj/item/weapon/reagent_containers/food/snacks/chocoladeletter/result_obj = new /obj/item/weapon/reagent_containers/food/snacks/chocoladeletter(loc=container,letterfood=passedletter)
+
+	for(var/obj/O in (container.contents - result_obj))
+		if(O.arcanetampered && istype(container,/obj/machinery/microwave))
+			var/obj/machinery/microwave/M = container
+			M.fail(O.arcanetampered)
+			return
+		if(O.reagents)
+			//Should we have forbidden reagents, purge them first.
+			for(var/r_r in reagents_forbidden)
+				if(islist(r_r))
+					var/list/L = r_r
+					for(var/I in L)
+						O.reagents.del_reagent(I)
+				O.reagents.del_reagent(r_r)
+			//Transfer any reagents found in the object, to the resulting object
+			O.reagents.trans_to(result_obj, O.reagents.total_volume)
+		//Transfer any luckiness from the ingredients, to the resulting item
+		if(isitem(result_obj) && isitem(O))
+			var/obj/item/I = O
+			var/obj/item/result_item = result_obj
+			if(I.luckiness)
+				result_item.luckiness += I.luckiness
+		qdel(O)
+	container.reagents.clear_reagents() //Clear all the reagents we haven't transfered, for instance if we need to cook in water
+	score.meals++
+	return result_obj
 
 /datum/recipe/candy_cane
 	reagents = list(SUGARS = 5, WATER = 5)
@@ -846,6 +977,7 @@
 /datum/recipe/popcorn
 	items = list(/obj/item/weapon/reagent_containers/food/snacks/grown/corn)
 	result = /obj/item/weapon/reagent_containers/food/snacks/popcorn
+	silver_slime_result = /obj/item/weapon/reagent_containers/food/snacks/popcorn/allpopped
 
 /datum/recipe/syntisteak
 	reagents = list(SODIUMCHLORIDE = 1, BLACKPEPPER = 1)
@@ -1157,6 +1289,7 @@
 	reagents = list(FLOUR = 10)
 	items = list(/obj/item/weapon/reagent_containers/food/snacks/grown/mushroom/plumphelmet)
 	result = /obj/item/weapon/reagent_containers/food/snacks/pie/plump_pie
+	silver_slime_result = /obj/item/weapon/reagent_containers/food/snacks/pie/plump_pie/perfect
 
 /datum/recipe/asspie
 	reagents = list(FLOUR = 10)
@@ -1369,6 +1502,7 @@
 	reagents = list(FLOUR = 5)
 	items = list(/obj/item/weapon/reagent_containers/food/snacks/grown/mushroom/plumphelmet)
 	result = /obj/item/weapon/reagent_containers/food/snacks/plumphelmetbiscuit
+	silver_slime_result = /obj/item/weapon/reagent_containers/food/snacks/plumphelmetbiscuit/perfect
 
 /datum/recipe/chawanmushi
 	reagents = list(WATER = 5, SOYSAUCE = 5)
@@ -1419,6 +1553,7 @@
 /datum/recipe/wishsoup
 	reagents = list(WATER = 20)
 	result = /obj/item/weapon/reagent_containers/food/snacks/wishsoup
+	silver_slime_result = /obj/item/weapon/reagent_containers/food/snacks/wishsoup/perfect
 
 /datum/recipe/stew
 	reagents = list(WATER = 10)
@@ -1552,11 +1687,13 @@
 	reagents = list(ZAMMILD = 5, CREAM = 5)
 	items = list()
 	result = /obj/item/weapon/reagent_containers/food/snacks/mothershipbroth
+	silver_slime_result = /obj/item/weapon/reagent_containers/food/snacks/mothershipbroth/abducted
 
 /datum/recipe/mothershipbroth_spicy
 	reagents = list(ZAMSPICYTOXIN = 5, CREAM = 5)
 	items = list()
 	result = /obj/item/weapon/reagent_containers/food/snacks/mothershipbroth_spicy
+	silver_slime_result = /obj/item/weapon/reagent_containers/food/snacks/mothershipbroth_spicy/abducted
 
 /datum/recipe/cheesybroth
 	reagents = list(ZAMMILD = 5, CREAM = 5)
@@ -1912,7 +2049,7 @@
 		/obj/item/weapon/reagent_containers/food/snacks/grown/bluetomato,
 		/obj/item/weapon/reagent_containers/food/snacks/grown/koibeans,
 		/obj/item/weapon/reagent_containers/food/snacks/grown/lemon,
-		/obj/item/weapon/reagent_containers/food/snacks/mint
+		/obj/item/weapon/reagent_containers/food/snacks/grown/mint
 		)
 	result = /obj/item/weapon/reagent_containers/food/snacks/orzosalad
 
@@ -2742,6 +2879,26 @@
 		)
 	result = /obj/item/claypot
 
+//I hate this please for the love of god someone enable microwaves to batch produce items
+/datum/recipe/waxcake
+	reagents = list(WAX = 5)
+	result = /obj/item/stack/sheet/wax
+/datum/recipe/waxcake_times_two
+	reagents = list(WAX = 10)
+	result = /obj/item/stack/sheet/wax/times_two
+/datum/recipe/waxcake_times_three
+	reagents = list(WAX = 15)
+	result = /obj/item/stack/sheet/wax/times_three
+/datum/recipe/waxcake_times_four
+	reagents = list(WAX = 20)
+	result = /obj/item/stack/sheet/wax/times_four
+/datum/recipe/waxcake_times_ten
+	reagents = list(WAX = 50)
+	result = /obj/item/stack/sheet/wax/times_ten
+/datum/recipe/waxcake_times_twenty
+	reagents = list(WAX = 100)
+	result = /obj/item/stack/sheet/wax/bigstack
+
 /datum/recipe/cinnamonroll
 	reagents = list(MILK = 5, SUGARS = 10, FLOUR = 5, CINNAMON = 5)
 	items = list(
@@ -2758,16 +2915,23 @@
 
 /datum/recipe/ijzerkoekje
 	reagents = list(FLOUR = 30, IRON = 30)
-	result = /obj/item/weapon/reagent_containers/food/snacks/ijzerkoekje_helper_dummy
+	result = /obj/item/weapon/reagent_containers/food/snacks/ijzerkoekje
 
-/obj/item/weapon/reagent_containers/food/snacks/ijzerkoekje_helper_dummy
-	name = "Helper Dummy"
-	desc = "You should never see this text."
+/datum/recipe/ijzerkoekje/make_food(obj/container, mob/user)
+	// fixing a buggy old hack, dont ask any questions
+	for (var/i = 1 to 5)
+		new result(get_turf(container))
+	return ..()
 
-/obj/item/weapon/reagent_containers/food/snacks/ijzerkoekje_helper_dummy/New()
-	for(var/i = 1 to 6)
-		new /obj/item/weapon/reagent_containers/food/snacks/ijzerkoekje(get_turf(src))
-	qdel(src)
+/datum/recipe/vreemdkoekje
+	reagents = list(FLOUR = 30, ZETADUST = 30)
+	result = /obj/item/weapon/reagent_containers/food/snacks/vreemdkoekje
+
+/datum/recipe/vreemdkoekje/make_food(obj/container, mob/user)
+	// fixing a buggy old hack, dont ask any questions
+	for (var/i = 1 to 5)
+		new result(get_turf(container))
+	return ..()
 
 /datum/recipe/pimiento
 	items = list(
@@ -2978,7 +3142,11 @@
 
 /datum/recipe/toxicmint
 	reagents = list(SUGARS = 1)
-	items = list(/obj/item/weapon/reagent_containers/food/snacks/grown/aloe)
+	items = list(/obj/item/weapon/reagent_containers/food/snacks/grown/mint)
+	result = /obj/item/weapon/reagent_containers/food/snacks/mint
+
+/datum/recipe/toxicmintalt
+	reagents = list(SUGARS = 1, MINTTOXIN = 1)
 	result = /obj/item/weapon/reagent_containers/food/snacks/mint
 
 /datum/recipe/vanishingstew
@@ -3557,6 +3725,13 @@
 		)
 	result = /obj/item/weapon/reagent_containers/food/snacks/sweetroll
 
+/datum/recipe/sosigroll
+	items = list(
+		/obj/item/weapon/reagent_containers/food/snacks/sausage,
+		/obj/item/weapon/reagent_containers/food/snacks/doughslice,
+		)
+	result = /obj/item/weapon/reagent_containers/food/snacks/sosigroll
+
 // You have now entered the Ayy food zone
 
 /datum/recipe/greytvdinnerclassic
@@ -3668,6 +3843,22 @@
 		/obj/item/weapon/reagent_containers/food/snacks/egg,
 		)
 	result = /obj/item/weapon/reagent_containers/food/snacks/skitter/supergunkburger
+
+/datum/recipe/sliders/roachgunk
+	priority = 1 //flour is inherited from the original slider recipe
+	items = list(
+		/obj/item/weapon/reagent_containers/food/snacks/meat/roach,
+		/obj/item/weapon/reagent_containers/food/snacks/meat/roach
+		)
+	result = /obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/gunk
+
+/datum/recipe/sliders/cricketgunk
+	priority = 1
+	items = list(
+		/obj/item/weapon/reagent_containers/food/snacks/meat/cricket,
+		/obj/item/weapon/reagent_containers/food/snacks/meat/cricket
+		)
+	result = /obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/gunk
 
 /datum/recipe/hopcorn
 	items = list(
@@ -3783,3 +3974,23 @@
 		/obj/item/weapon/reagent_containers/food/snacks/meat/roach,
 		)
 	result = /obj/item/weapon/reagent_containers/food/snacks/roachesonstick
+
+//////////////////////////////////
+// YE HAVE LEFT THE GUNK ZONE ///
+////////////////////////////////
+
+/datum/recipe/sugarcube
+	reagents = list(SODIUMCHLORIDE = 10)
+	result = /obj/item/weapon/reagent_containers/food/snacks/multispawner/saltcube
+	cookable_with = COOKABLE_WITH_MIXING
+
+/datum/recipe/saltcube
+	reagents = list(SUGARS = 10)
+	result = /obj/item/weapon/reagent_containers/food/snacks/multispawner/sugarcube
+	cookable_with = COOKABLE_WITH_MIXING
+
+/datum/recipe/trackingbacon
+	reagents = list(CORNOIL = 10, SODIUMCHLORIDE = 5) //fried, salted, and not actually bacon
+	items = list(
+		/obj/item/weapon/reagent_containers/food/snacks/meat)
+	result = /obj/item/weapon/reagent_containers/food/snacks/telebacon

@@ -47,7 +47,10 @@
 		displayed_holomap.update_holomap()
 
 /mob/living/carbon/attack_animal(mob/living/simple_animal/M as mob)//humans and slimes have their own
+	if(check_shields(0, M))
+		return 0
 	M.unarmed_attack_mob(src)
+	return 1
 
 /mob/living/carbon/relaymove(var/mob/user, direction)
 	if(user in src.stomach_contents)
@@ -150,9 +153,6 @@
 	active_hand = selhand
 	update_hands_icons()
 
-/mob/living/carbon/proc/update_inv_by_slot(var/slot_flags)
-	return
-
 /mob/living/carbon/proc/update_hands_icons()
 	if(!hud_used)
 		return
@@ -238,7 +238,8 @@
 				H.w_uniform.add_fingerprint(M)
 			src.sleeping = max(0,src.sleeping-10)
 			if(src.sleeping == 0)
-				src.resting = 0
+				if(src.resting)
+					src.rest_action()
 			AdjustParalysis(-3)
 			AdjustStunned(-3)
 			AdjustKnockdown(-3)
@@ -473,11 +474,13 @@
 	// Health is in deep shit and we're not already dead
 	return (health < config.health_threshold_crit) && (stat != DEAD)
 
+// Doesn't call the parent: humans fall back to their species language instead.
+// A default picked through universal speak can stop being speakable, so drop it
+// (back to init_language when that still works) rather than keep speaking it.
 /mob/living/carbon/get_default_language()
-	if(default_language)
-		return default_language
-
-	return null
+	if(default_language && !can_speak_lang(default_language))
+		default_language = (init_language && can_speak_lang(init_language)) ? init_language : null
+	return default_language
 
 /mob/living/carbon/html_mob_check(var/typepath)
 	for(var/atom/movable/AM in html_machines)
@@ -649,6 +652,10 @@
 	. = ..()
 	if(!istype(loc, /turf/space))
 		for(var/obj/item/I in get_all_slots())
+			if(I == get_item_by_slot(slot_shoes) && istype(loc, /turf/simulated/floor))
+				var/turf/simulated/floor/T = loc
+				if(T.material == "alien_tile1") // these ignore magboots
+					continue
 			if(I == src.back)
 				. *= max(1,I.slowdown / 2) // heavy items worn on the back. those shouldn't slow you down as much.
 			else if(!isclothing(I) || (isclothing(I) && (I in get_clothing_items())))
@@ -690,6 +697,9 @@
 		spawn(time)
 			make_visible(source_define)
 
+/mob/living/carbon
+	var/ice_sliding = 0
+
 /mob/living/carbon/make_visible(var/source_define)
 	if(!source_define)
 		return
@@ -705,38 +715,61 @@
 	if(unslippable) //if unslippable, don't even bother making checks
 		return FALSE
 
+	var/slide_dir = dir
 	switch(P.wet)
 		if(TURF_WET_WATER)
 			if(Slip(stun_amount = 5, weaken_amount = 3, slip_on_walking = FALSE, overlay_type = TURF_WET_WATER, onwhat = "the wet floor", otherscansee = TRUE, spanclass = "warning"))
-				step(src, dir)
+				step(src, slide_dir)
 			else
 				return FALSE
 
 		if(TURF_WET_LUBE)
-			step(src, dir)
+			step(src, slide_dir)
 			if(Slip(stun_amount = 5, weaken_amount = 3, slip_on_walking = TRUE, overlay_type = TURF_WET_LUBE, slip_on_magbooties = TRUE, onwhat = "the floor", otherscansee = TRUE, spanclass = "warning"))
 				for(var/i = 1 to 4)
 					spawn(i)
 						if(!locked_to)
-							step(src, dir)
+							step(src, slide_dir)
 				take_organ_damage(2) // Was 5 -- TLE
 			else
 				return FALSE
 
 
 		if(TURF_WET_ICE)
-			if(prob(30) && Slip(stun_amount = 4, weaken_amount = 3,  overlay_type = TURF_WET_ICE, onwhat = "the icy floor", otherscansee = TRUE, spanclass = "warning"))
-				step(src, dir)
+			if(!ice_sliding && prob(15) && Slip(stun_amount = 4, weaken_amount = 3,  overlay_type = TURF_WET_ICE, onwhat = "the icy floor", otherscansee = TRUE, spanclass = "warning"))
+				ice_sliding = 1
+				// Wait movement_delay(), which is how long it takes for the movement step onto the slippery tile to finish.
+				spawn(ceil(movement_delay()))
+					var/slide_speed = movement_delay()*4
+					var/turf/next_turf = get_turf(src)
+					// Loop until you reach a tile that doesn't have ice on it. Speed progressively gets slower. next_turf represents the turf you expect to be on
+					// after the next step completes - if you're not on that, it indicates the user manually moved and thus the slide is over.
+					while(can_apply_inertia())
+						if(next_turf != get_turf(src))
+							break
+						next_turf = get_step(src, slide_dir)
+						set_glide_size(DELAY2GLIDESIZE(slide_speed))
+						step(src, slide_dir)
+						sleep(ceil(slide_speed))
+						slide_speed *= 1.1
+						var/obj/effect/overlay/puddle/ice/next = locate(/obj/effect/overlay/puddle/ice) in next_turf
+						if(!next)
+							break
+						if(	next.wet != TURF_WET_ICE)
+							break
+					ice_sliding = 0
 			else
 				return FALSE
 
 	return TRUE
 
 
-/mob/living/carbon/proc/check_can_revive() // doesn't check suicides
+/mob/living/carbon/proc/check_can_revive()
 	if (!isDead())
 		return CAN_REVIVE_NO
 	if (!mind)
+		return CAN_REVIVE_NO
+	if (mind.suiciding)
 		return CAN_REVIVE_NO
 	if (client)
 		return CAN_REVIVE_IN_BODY
@@ -747,3 +780,32 @@
 	if (!ghostmob)
 		return CAN_REVIVE_NO
 	return CAN_REVIVE_GHOSTING
+
+/mob/living/carbon/proc/get_breath_from_internal(volume_needed)
+	if(internal)
+		if(!contents.Find(internal))
+			internal = null
+		var/obj/item/mask = get_item_by_slot(slot_wear_mask)
+		if(!mask || !(mask.clothing_flags & MASKINTERNALS) )
+			internal = null
+		update_internals()
+		if(internal)
+			return internal.remove_air_volume(volume_needed)
+	return null
+
+/mob/living/carbon/t_scanner_expose(ray_range)
+	if(alpha < OPAQUE || (invisibility > 0 && invisibility < INVISIBILITY_OBSERVER) || body_alphas.len)
+		var/old_alpha = alpha
+		var/old_invisibility = invisibility
+		var/list/old_body_alphas = body_alphas.Copy()
+		body_alphas.Cut()
+		alpha = OPAQUE
+		invisibility = 0
+		regenerate_icons()
+		spawn(1 SECONDS)
+			if(src)
+				if(old_body_alphas.len)
+					body_alphas = old_body_alphas.Copy()
+					regenerate_icons()
+				alpha = old_alpha
+				invisibility = old_invisibility

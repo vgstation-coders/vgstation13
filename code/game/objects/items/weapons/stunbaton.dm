@@ -2,7 +2,7 @@
 	name = "stun baton"
 	desc = "A stun baton for incapacitating people with."
 	icon_state = "stun baton"
-	item_state = "baton0"
+	item_state = "baton"
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/swords_axes.dmi', "right_hand" = 'icons/mob/in-hand/right/swords_axes.dmi')
 	flags = FPRINT
 	slot_flags = SLOT_BELT
@@ -16,7 +16,10 @@
 	var/obj/item/weapon/cell/bcell = null
 	var/hitcost = 100 // 10 hits on crap cell
 	var/stunsound = 'sound/weapons/Egloves.ogg'
-	var/swingsound = "swing_hit"
+	var/can_swap_cell = TRUE // Determines whether the cell can be swapped
+	var/has_stun_message = TRUE // Determines if it'll say that the target has been stunned. Only important for the alien stun probe currently
+	var/attacklogverb = "stunned"
+	hitsound = "swing_hit"
 
 /obj/item/weapon/melee/baton/get_cell()
 	return bcell
@@ -60,15 +63,8 @@
 
 
 /obj/item/weapon/melee/baton/update_icon()
-	if(status)
-		icon_state = "[initial(name)]_active"
-		item_state = "baton1"
-	else if(!bcell)
-		icon_state = "[initial(name)]_nocell"
-		item_state = "baton0"
-	else
-		icon_state = "[initial(name)]"
-		item_state = "baton0"
+	icon_state = "[initial(name)][status ? "_active" : bcell ? "" : "_nocell"]"
+	item_state = "[initial(item_state)][status ? "1" : "0"]"
 
 	if (istype(loc,/mob/living/carbon))
 		var/mob/living/carbon/M = loc
@@ -78,9 +74,9 @@
 /obj/item/weapon/melee/baton/examine(mob/user)
 	..()
 	if(bcell)
-		to_chat(user, "<span class='info'>The baton is [round(bcell.percent())]% charged.</span>")
+		to_chat(user, "<span class='info'>\The [src] is [round(bcell.percent())]% charged.</span>")
 	if(!bcell)
-		to_chat(user, "<span class='warning'>The baton does not have a power source installed.</span>")
+		to_chat(user, "<span class='warning'>\The [src] does not have a power source installed.</span>")
 
 /obj/item/weapon/melee/baton/attackby(obj/item/weapon/W, mob/user)
 	if(ispowercell(W))
@@ -93,7 +89,7 @@
 			to_chat(user, "<span class='notice'>[src] already has a cell.</span>")
 
 	else if(W.is_screwdriver(user))
-		if(bcell)
+		if(bcell && can_swap_cell)
 			bcell.updateicon()
 			bcell.forceMove(get_turf(src.loc))
 			bcell = null
@@ -125,13 +121,11 @@
 				qdel(HONKER)
 				qdel(src)
 
-/obj/item/weapon/melee/baton/proc/apply_baton_effect(mob/victim)
-	victim.Knockdown(stunforce)
-	victim.Stun(stunforce)
-	if(iscarbon(victim))
-		var/mob/living/L = victim
+/obj/item/weapon/melee/baton/proc/apply_baton_effect(mob/living/L)
+	L.Knockdown(stunforce)
+	L.Stun(stunforce)
+	if(iscarbon(L))
 		L.apply_effect(10, STUTTER)
-	return
 
 /obj/item/weapon/melee/baton/attack_self(mob/user)
 	if(status && clumsy_check(user) && prob(50))
@@ -169,16 +163,18 @@
 		return
 
 	if(isrobot(M))
-		..()
-		return
+		return ..()
 	if(!isliving(M))
 		return
 
 	var/mob/living/L = M
 
+	var/baton_tap = TRUE //Used in determining if the stun is applied
 	if(user.a_intent == I_HURT) // Harm intent : possibility to miss (in exchange for doing actual damage)
-		. = ..() // Does the actual damage and missing chance. Returns null on sucess ; 0 on failure (blame oldcoders)
-		playsound(loc, swingsound, 50, 1, -1)
+		. = ..() // Does the actual damage and missing chance. Returns 1 on success, 0 on failure.
+		if(!.) //We didn't hit, do not attempt to stun.
+			return
+		baton_tap = FALSE
 
 	else
 		if(!status) // Help intent + no charge = nothing
@@ -186,37 +182,36 @@
 				self_drugged_message="<span class='warning'>\The [name] decides to spare this one.</span>")
 			return
 
-	if(iscarbon(L))
+	if(baton_tap && iscarbon(L)) //Shield checking is already handled in ..(), this is for non-harmful stunbatons.
 		var/mob/living/carbon/C = L
 		if(C.check_shields(force,src))
-			return FALSE //That way during a harmbaton it will not check for the shield twice
+			return FALSE
 
-	if(status && . != FALSE) // This is charged : we stun
+	//Has to be turned on.
+	//Either hit (returned 1 on harm intent attack), or isn't on harm intent (we quit early if it is on harm intent and failed).
+	//Help intent has no chance to miss on an attack.
+	if(status && (. || baton_tap)) // This is charged : we stun
 		user.lastattacked = L
 		L.lastattacker = user
 
 		apply_baton_effect(L)
-
-		L.visible_message("<span class='danger'>\The [L] has been stunned with \the [src] by [user]!</span>",\
-			"<span class='userdanger'>You have been stunned with \the [src] by \the [user]!</span>",\
-			self_drugged_message="<span class='userdanger'>\The [user]'s [src] sucks the life right out of you!</span>")
+		if(has_stun_message)
+			L.visible_message("<span class='danger'>\The [L] has been [attacklogverb] with \the [src] by [user]!</span>",\
+				"<span class='userdanger'>You have been [attacklogverb] with \the [src] by \the [user]!</span>",\
+				self_drugged_message="<span class='userdanger'>\The [user]'s [src] sucks the life right out of you!</span>")
 		playsound(loc, stunsound, 50, 1, -1)
 
 		deductcharge(hitcost)
 
 		L.forcesay(hit_appends)
 
-		user.attack_log += "\[[time_stamp()]\]<font color='red'> Stunned [L.name] ([L.ckey]) with [name]</font>"
-		L.attack_log += "\[[time_stamp()]\]<font color='orange'> Stunned by [user.name] ([user.ckey]) with [name]</font>"
-		log_attack("<font color='red'>[user.name] ([user.ckey]) stunned [L.name] ([L.ckey]) with [name]</font>" )
-		if(!iscarbon(user))
-			M.LAssailant = null
-		else
-			M.LAssailant = user
-			M.assaulted_by(user)
+		user.attack_log += "\[[time_stamp()]\]<font color='red'> [capitalize(attacklogverb)] [L.name] ([L.ckey]) with [name]</font>"
+		L.attack_log += "\[[time_stamp()]\]<font color='orange'> [capitalize(attacklogverb)] by [user.name] ([user.ckey]) with [name]</font>"
+		log_attack("<font color='red'>[user.name] ([user.ckey]) [attacklogverb] [L.name] ([L.ckey]) with [name]</font>" )
+		M.assaulted_by(user)
 
 /obj/item/weapon/melee/baton/throw_impact(atom/hit_atom)
-	if(prob(50))
+	if(prob(50) || isrobot(hit_atom)) //Landed handle-first into the target, or is a robot that's not supposed to be affected by baton effects.
 		return ..()
 	if(!isliving(hit_atom) || !status)
 		return
@@ -229,21 +224,18 @@
 
 	apply_baton_effect(L)
 
-	L.visible_message("<span class='danger'>[L] has been stunned with [src] by [foundmob ? foundmob : "Unknown"]!</span>")
+	if(has_stun_message)
+		L.visible_message("<span class='danger'>[L] has been [attacklogverb] with [src] by [foundmob ? foundmob : "Unknown"]!</span>")
 	playsound(loc, stunsound, 50, 1, -1)
 
 	deductcharge(hitcost)
 
 	L.forcesay(hit_appends)
 
-	foundmob.attack_log += "\[[time_stamp()]\]<font color='red'> Stunned [L.name] ([L.ckey]) with [name]</font>"
-	L.attack_log += "\[[time_stamp()]\]<font color='orange'> Stunned by thrown [src] by [istype(foundmob) ? foundmob.name : ""] ([istype(foundmob) ? foundmob.ckey : ""])</font>"
-	log_attack("<font color='red'>Flying [src.name], thrown by [istype(foundmob) ? foundmob.name : ""] ([istype(foundmob) ? foundmob.ckey : ""]) stunned [L.name] ([L.ckey])</font>" )
-	if(!iscarbon(foundmob))
-		L.LAssailant = null
-	else
-		L.LAssailant = foundmob
-		L.assaulted_by(foundmob)
+	foundmob.attack_log += "\[[time_stamp()]\]<font color='red'> [capitalize(attacklogverb)] [L.name] ([L.ckey]) with [name]</font>"
+	L.attack_log += "\[[time_stamp()]\]<font color='orange'> [capitalize(attacklogverb)] by thrown [src] by [istype(foundmob) ? foundmob.name : ""] ([istype(foundmob) ? foundmob.ckey : ""])</font>"
+	log_attack("<font color='red'>Flying [src.name], thrown by [istype(foundmob) ? foundmob.name : ""] ([istype(foundmob) ? foundmob.ckey : ""]) [attacklogverb] [L.name] ([L.ckey])</font>" )
+	L.assaulted_by(foundmob)
 
 /obj/item/weapon/melee/baton/emp_act(severity)
 	if(bcell)
@@ -252,7 +244,7 @@
 			bcell.reliability -= 10 / severity
 	..()
 
-/obj/item/weapon/melee/baton/restock()
+/obj/item/weapon/melee/baton/restock(nanobots = FALSE)
 	if(bcell)
 		bcell.charge = bcell.maxcharge
 
@@ -265,7 +257,6 @@
 	name = "stunprod"
 	desc = "An improvised stun baton."
 	icon_state = "stunprod_nocell"
-	item_state = "prod"
 	force = 3
 	throwforce = 5
 	stunforce = 5
@@ -281,15 +272,11 @@
 	return
 
 /obj/item/weapon/melee/baton/loaded/borg/deductcharge(var/chrgdeductamt)
-	if (isrobot(loc))
-		var/mob/living/silicon/robot/R = loc
-		if (R.cell)
-			R.cell.use(hitcost)
+	use_cell_charge(loc,hitcost)
 
 /obj/item/weapon/melee/baton/harm
 	desc = "A baton for permanently incapacitating people with."
 	icon_state = "harmbaton"
-	item_state = "baton0"
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/swords_axes.dmi', "right_hand" = 'icons/mob/in-hand/right/swords_axes.dmi')
 	origin_tech = Tc_COMBAT + "=2;" + Tc_SYNDICATE + "=3"
 	attack_verb = list("robusts", "harms")
@@ -305,7 +292,6 @@
 	L.apply_effect(10, STUTTER) //sanity
 	L.apply_effect(stunforce, AGONY) //apply pain by throwing, it doesn't damage them though
 	L.audible_scream()
-	return
 
 /obj/item/weapon/melee/baton/harm/attack_self(mob/user) //putting this here because having damage increases closer to harm baton is more clear
 	if(status && clumsy_check(user) && prob(50))

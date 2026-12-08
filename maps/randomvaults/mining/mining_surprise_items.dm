@@ -17,11 +17,11 @@
 	initialize_NPC_components()
 
 /mob/living/simple_animal/robot/NPC/proc/initialize_NPC_components()
-	add_component(/datum/component/controller/movement/astar)
+	add_component(/datum/component/controller/movement/pathed)
 
 /mob/living/simple_animal/robot/NPC/dusky
 	name = "Dusky"
-	desc = "A little rusted at the creases, but this barbot is still happy to serve so long as the generator is running"
+	desc = "A little rusted at the creases, but this barbot is still happy to serve so long as the generator is running."
 	icon_state = "kodiak-service"
 
 /mob/living/simple_animal/robot/NPC/dusky/initialize_NPC_components()
@@ -204,7 +204,7 @@
 					if(is_type_in_list(O,list(/obj/item/stack/sheet/glass/plasmaglass,
 											/obj/item/stack/sheet/glass/plasmarglass,
 											/obj/item/weapon/shard/plasma,
-											/obj/item/stack/glass_tile/rglass/plasma,
+											/obj/item/stack/tile/rglass/plasma,
 											/obj/item/weapon/stock_parts/console_screen/reinforced/plasma)))
 						// not bothered to write plasma glass tile lines
 						M.say(pick("Well, you gone and smelted some plasma alright, but you got too much of that there glass in it to be any use to me.",

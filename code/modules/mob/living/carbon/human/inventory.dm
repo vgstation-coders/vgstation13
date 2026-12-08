@@ -1,6 +1,17 @@
 /mob/living/carbon/human/get_all_slots()
 	. = get_head_slots() | get_body_slots()
 
+// The card you're holding up comes first, then the one worn in the ID slot, like GetAccess().
+// Only then the rest, so a PDA or card on the belt or in suit storage doesn't outrank the worn ID.
+// For the ID people can see on you (HUDs, beepsky), use get_visible_id() instead.
+/mob/living/carbon/human/get_id_card()
+	var/obj/item/I = get_active_hand()
+	. = I?.GetID()
+	if(!.)
+		. = wear_id?.GetID()
+	if(!.)
+		return ..()
+
 /mob/living/carbon/human/proc/get_body_slots()
 	return list(
 //ordered body items by which would appear on top
@@ -70,13 +81,14 @@
 /mob/living/carbon/human/proc/check_hidden_head_flags(var/hidden_flags = 0)
 	return check_hidden_flags(get_clothing_items(get_head_slots()), hidden_flags)
 
-/mob/living/carbon/human/proc/check_hidden_body_flags(var/hidden_flags = 0)
-	return check_hidden_flags(get_clothing_items(get_body_slots()), hidden_flags)
+/mob/living/carbon/human/proc/check_hidden_body_flags(var/hidden_flags = 0, force_check = FALSE)
+	return check_hidden_flags(get_clothing_items(get_body_slots()), hidden_flags, force_check)
 
-/mob/living/carbon/human/proc/check_hidden_flags(var/list/items, var/hidden_flags = 0)
+/mob/living/carbon/human/proc/check_hidden_flags(var/list/items, var/hidden_flags = 0, force_check = FALSE)
 	if(!items || !istype(items))
 		items = get_clothing_items()
-	items -= list(gloves,shoes,w_uniform,glasses,ears) // now that these can hide stuff they need to be excluded
+	if(!force_check)
+		items -= list(gloves,shoes,w_uniform,glasses,ears) // now that these can hide stuff they need to be excluded
 	if(!hidden_flags)
 		return 0
 	var/ignore_slot
@@ -179,7 +191,7 @@
 /mob/living/carbon/human/has_organ(name)
 
 	var/datum/organ/external/O = organs_by_name[name]
-	return O.is_existing()
+	return O?.is_existing()
 
 /mob/living/carbon/human/has_organ_for_slot(slot)
 	switch(slot)
@@ -283,9 +295,7 @@
 		success = 1
 		slot = slot_wear_mask
 		if(internal)
-			if(internals)
-				internals.icon_state = "internal0"
-			internal = null
+			equip_internals(null)
 		update_inv_wear_mask()
 	else if (W == wear_id)
 		wear_id = null

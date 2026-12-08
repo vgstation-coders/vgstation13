@@ -4,7 +4,7 @@
 #define REV_ENG_RESEARCHBASE 150
 
 /obj/machinery/r_n_d/reverse_engine
-	name = "Reverse Engine"
+	name = "\improper Reverse Engine"
 	desc = ""
 	icon = 'icons/obj/machines/mechanic.dmi'
 	icon_state = "reverse-engine"
@@ -53,7 +53,7 @@
 	if(..())
 		return 1
 	if(busy)
-		to_chat(user, "<span class='notice'>The [src] is currently busy, please wait until the current operation is finished.</span>")
+		to_chat(user, "<span class='notice'>\The [src] is currently busy, please wait until the current operation is finished.</span>")
 		return
 	if(istype(O, /obj/item/device/device_analyser))
 		var/obj/item/device/device_analyser/DA = O
@@ -101,7 +101,7 @@
 			to_chat(user, "<span class='notice'>The [design.name] has already been researched by \the [src]!</span>")
 			return
 	if(research_queue.len >= max_queue_len)
-		to_chat(user, "<span class='notice'>The [src]'s research queue is full. Research some designs first before adding more.</span>")
+		to_chat(user, "<span class='notice'>\The [src]'s research queue is full. Research some designs first before adding more.</span>")
 		return
 	if(design in design_list) //let's make sure, here
 		research_queue += design
@@ -120,8 +120,8 @@
 		//message_admins("We have a techlist and a linked_console")
 		for(var/checktech in techlist)
 			//message_admins("Looking at [checktech] with value of [techlist[checktech]]")
-			for(var/ID in tech_list) //if we find that technology
-				var/datum/tech/pointed_tech = tech_list[ID]
+			for(var/ID in all_tech) //if we find that technology
+				var/datum/tech/pointed_tech = all_tech[ID]
 				if(pointed_tech.id == checktech)
 					if(techlist[checktech] > pointed_tech.level) //if the machine board's research level is higher than the one on the console
 						//message_admins("Found a difference of [techlist[checktech] - pointed_tech.level]")

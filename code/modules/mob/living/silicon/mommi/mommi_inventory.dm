@@ -12,17 +12,22 @@
 	// And before you ask, this is how /mob handles NULLs, too.
 	if(!W)
 		return FALSE
-	if(cell && cell.charge <= ROBOT_LOW_POWER)
-		drop_item(W)
-		return FALSE
+	if(get_cell_charge(src) <= ROBOT_LOW_POWER)
+		if(!is_in_modules(W))
+			if(!drop_item(W))
+				refuse_item(W)
+			return FALSE
+		return TRUE
 	if(istype(W, /obj/item/device/material_synth) && !is_in_modules(W)) //Crab no
-		drop_item(W)
+		if(!drop_item(W))
+			refuse_item(W)
 		return FALSE
 
 	if(tool_state)
 		var/obj/item/TS = tool_state
 		if(!is_in_modules(tool_state))
-			drop_item(TS)
+			if(!drop_item(TS, failmsg = TRUE))
+				return refuse_item(W)
 		else
 			TS.forceMove(module)
 		contents -= tool_state
@@ -40,6 +45,15 @@
 
 	update_items()
 	return TRUE
+
+// We couldn't take W into the claw: put it on the floor, as /mob/put_in_hands() does, instead of leaving it
+// wherever it was (often inside us, for items created in our contents). Module items stay in the module.
+/mob/living/silicon/robot/mommi/proc/refuse_item(obj/item/W)
+	if(!is_in_modules(W))
+		W.forceMove(W.loc ? get_turf(W) : get_turf(src))
+		W.reset_plane_and_layer()
+		W.dropped()
+	return FALSE
 
 /mob/living/silicon/robot/mommi/u_equip(W as obj)
 	if(W == tool_state)
@@ -60,8 +74,12 @@
 	// If we have anything active, deactivate it.
 	if(!W)
 		return 0
-	if(get_active_hand())
+	var/obj/item/held = get_active_hand()
+	if(held)
 		uneq_active()
+		// Still stuck in the claw: uneq_active() already said why, so don't try (and complain) again.
+		if(tool_state == held && !is_in_modules(held) && (!candrop || held.cant_drop > 0))
+			return FALSE
 	return put_in_hands(W)
 
 /mob/living/silicon/robot/mommi/get_multitool(var/active_only = FALSE)
@@ -71,7 +89,14 @@
 		return tool_state
 	return null
 
-/mob/living/silicon/robot/mommi/drop_item(var/obj/item/to_drop, var/atom/target, force_drop = FALSE, dontsay = null)
+/mob/living/silicon/robot/mommi/drop_item(var/obj/item/to_drop, var/atom/target, force_drop = FALSE, dontsay = null, failmsg)
+	if(failmsg == TRUE)
+		failmsg = to_drop ? "<span class='warning'>You can't let go of \the [to_drop]!</span>" : null
+	if(!candrop)
+		if(failmsg)
+			to_chat(src, failmsg)
+		return FALSE
+
 	if(!target)
 		target = loc
 	if(!istype(to_drop))
@@ -79,6 +104,10 @@
 	if(to_drop)
 		if(is_in_modules(to_drop))
 			to_chat(src, "<span class='warning'>This item cannot be dropped.</span>")
+			return FALSE
+		if(to_drop.cant_drop > 0 && !force_drop)
+			if(failmsg)
+				to_chat(src, failmsg)
 			return FALSE
 
 		remove_from_mob(to_drop) //clean out any refs
@@ -88,6 +117,12 @@
 		return TRUE
 	return FALSE
 
+
+// The drop key must respect cant_drop, unlike the cyborg version which forces the drop.
+/mob/living/silicon/robot/mommi/drop_item_v()
+	if(!incapacitated() && isturf(loc))
+		return drop_item()
+	return FALSE
 
 /*-------TODOOOOOOOOOO--------*/
 // Called by store button
@@ -100,12 +135,14 @@
 
 	if((module_active in src.contents) && !(module_active in src.module.modules) && (module_active != src.module.emag) && candrop)
 		TS = tool_state
-		drop_item(TS)
+		if(!drop_item(TS, failmsg = TRUE))
+			return
 	if(tool_state == module_active)
 		//var/obj/item/found = locate(tool_state) in src.module.modules
 		TS = tool_state
 		if(!is_in_modules(TS))
-			drop_item()
+			if(!drop_item(TS, failmsg = TRUE))
+				return
 		if (client)
 			client.screen -= tool_state
 		contents -= tool_state
@@ -116,23 +153,27 @@
 		TS.forceMove(src.module)
 	hud_used.update_robot_modules_display()
 
-/mob/living/silicon/robot/mommi/uneq_all()
+/mob/living/silicon/robot/mommi/uneq_all(var/low_power = FALSE)
 	module_active = null
+	var/modulesdisabled = tool_state ? 1 : 0
 
 	unequip_sight()
 	unequip_tool()
-	unequip_head()
+	if(!low_power)
+		unequip_head()
+	return modulesdisabled
 
 // Unequips an object from the MoMMI's head
 /mob/living/silicon/robot/mommi/proc/unequip_head()
 	if(head_state) // If there is a hat on the MoMMI's head
-		drop_item(head_state)
+		drop_item(head_state, force_drop = TRUE)
 
 /mob/living/silicon/robot/mommi/proc/unequip_tool()
 	if(tool_state)
 		var/obj/item/TS=tool_state
 		if(!is_in_modules(TS))
-			drop_item()
+			if(!drop_item(TS, force_drop = TRUE))
+				return
 		if(client)
 			client.screen -= tool_state
 		contents -= tool_state
@@ -196,8 +237,9 @@
 		if(is_in_modules(tool_state))
 			to_chat(src, "<span class='warning'>You cannot equip a module to your head.</span>")
 			return FALSE
-		// Remove the item in the MoMMI's claw
-		drop_item(W,src)
+		// Remove the item in the MoMMI's claw. A glued item stays there, as mob_can_equip() would have it.
+		if(!drop_item(W, src))
+			return FALSE
 
 	// For each equipment slot that the MoMMI can equip to
 	switch(slot)
@@ -240,6 +282,10 @@
 	var/obj/item/I = tool_state
 	if(!I)
 		to_chat(src, "<span class='notice'>You are not holding anything to equip.</span>")
+		return
+	// Same message as mob_can_equip() gives through the HUD slot
+	if(I.cant_drop > 0)
+		to_chat(src, "<span class='danger'>It's stuck to your hands!</span>")
 		return
 	// Attempt to equip it and, if it succedes, update our icon
 	if(equip_to_slot(I, slot_head))

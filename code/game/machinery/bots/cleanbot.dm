@@ -101,7 +101,7 @@ Weird button pressed: []"},
 text("<A href='?src=\ref[src];operation=screw'>[src.screwloose ? "Yes" : "No"]</A>"),
 text("<A href='?src=\ref[src];operation=oddbutton'>[src.oddbutton ? "Yes" : "No"]</A>"))
 
-	user << browse("<HEAD><TITLE>Cleaner v1.0 controls</TITLE></HEAD>[dat]", "window=autocleaner")
+	user << browse(HTML_SKELETON_TITLE("Cleaner v1.0 controls", dat), "window=autocleaner")
 	onclose(user, "autocleaner")
 	return
 
@@ -377,10 +377,11 @@ text("<A href='?src=\ref[src];operation=oddbutton'>[src.oddbutton ? "Yes" : "No"
 
 		if (istype(T, /turf/simulated/floor))
 			var/turf/simulated/floor/F = T
-			F.overlays -= F.advanced_graffiti_overlay
-			F.advanced_graffiti_overlay = null
-			qdel(F.advanced_graffiti)
-			cleanables += "advanced graffiti"
+			if(F.advanced_graffiti)
+				F.overlays -= F.advanced_graffiti_overlay
+				F.advanced_graffiti_overlay = null
+				qdel(F.advanced_graffiti)
+				cleanables += "advanced graffiti"
 
 		if(!cleanables.len)
 			user.simple_message("<span class='notice'>You fail to clean anything.</span>",
@@ -392,9 +393,13 @@ text("<A href='?src=\ref[src];operation=oddbutton'>[src.oddbutton ? "Yes" : "No"
 			if(d && istype(d))
 				C = d
 				break
-		user.simple_message("<span class='notice'>You scrub \the [C.name] out.</span>",
-			"<span class='warning'>You destroy [pick("an artwork","a valuable artwork","a rare piece of art","a rare piece of modern art")].</span>")
-		qdel(C)
+		if(C)
+			user.simple_message("<span class='notice'>You scrub \the [C.name] out.</span>",
+				"<span class='warning'>You destroy [pick("an artwork","a valuable artwork","a rare piece of art","a rare piece of modern art")].</span>")
+			qdel(C)
+		else	// the only thing left was advanced graffiti, which has no decal to name
+			user.simple_message("<span class='notice'>You scrub the graffiti out.</span>",
+				"<span class='warning'>You destroy [pick("an artwork","a valuable artwork","a rare piece of art","a rare piece of modern art")].</span>")
 	else
 		user.simple_message("<span class='notice'>You clean \the [target.name].</span>",
 			"<span class='warning'>You [pick("deface","ruin","stain")] \the [target.name].</span>")
@@ -424,7 +429,7 @@ text("<A href='?src=\ref[src];operation=oddbutton'>[src.oddbutton ? "Yes" : "No"
 	else if(W.type == /obj/item/weapon/kitchen/utensil/knife/large && !armed && user.a_intent != I_HURT)
 		if(user.drop_item(W))
 			qdel(W)
-			to_chat(user, "<span class='notice'>\the [src] extends a tiny arm from a hidden compartment and grasps \the [W]. Its light blinks excitedly for a moment before returning to normal.</span>")
+			to_chat(user, "<span class='notice'>\The [src] extends a tiny arm from a hidden compartment and grasps \the [W]. Its light blinks excitedly for a moment before returning to normal.</span>")
 			armed++
 			icon_state = "maidbot_battle[on]"
 			icon_initial = "maidbot_battle"

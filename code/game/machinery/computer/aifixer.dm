@@ -67,7 +67,7 @@
 
 	user.set_machine(src)
 
-	user << browse(dat, "window=computer;size=400x500")
+	user << browse(HTML_SKELETON(dat), "window=computer;size=400x500")
 	onclose(user, "computer")
 	return
 
@@ -111,6 +111,8 @@
 	// Broken / Unpowered
 	if(stat & (BROKEN | NOPOWER | FORCEDISABLE))
 		return
+
+	update_moody_light('icons/lighting/moody_lights.dmi', moody_state)
 
 	if (occupant)
 		switch (occupant.stat)

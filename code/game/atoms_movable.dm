@@ -59,6 +59,14 @@
 
 	var/atom/movable/border_dummy/border_dummy //Used for border objects. The old Uncross() method fails miserably with pixel movement or large hitboxes.
 
+	var/silence_sprayed = FALSE //sprayed by silencing spray
+
+	// pAI slot. Any movable atom can host a pAI card; the pAI stays inside the card and drives the host through relaymove().
+	var/can_take_pai = FALSE
+	var/obj/item/device/paicard/integratedpai = null
+	var/datum/delay_controller/pAImove_delayer
+	var/pAImovement_delay = 0
+
 /atom/movable/New()
 	. = ..()
 	if((flags & HEAR) && !ismob(src))
@@ -71,8 +79,8 @@
 
 /atom/movable/Destroy()
 	var/turf/T
-	if (opacity && isturf(loc))
-		T = loc // recalc_atom_opacity() is called later on this
+	if (isturf(loc) && opacity)
+		T = loc
 		T.reconsider_lights()
 
 	if(materials)
@@ -93,6 +101,9 @@
 
 	break_all_tethers()
 
+	for(var/atom/movable/AM in src)
+		qdel(AM)
+
 	forceMove(null, harderforce = TRUE)
 
 	if (T)
@@ -101,20 +112,20 @@
 	if(virtualhearer)
 		QDEL_NULL(virtualhearer)
 
-	for(var/atom/movable/AM in src)
-		qdel(AM)
-
-	..()
+	. = ..()
 
 /atom/movable/Del()
 	if (gcDestroyed)
 		if (hard_deleted)
-			delete_profile("[type]", 1)
+			if (ticker.current_state == GAME_STATE_PLAYING)
+				delete_profile("[type]", HARD_DELETED_IN_ROUND)
+			else
+				delete_profile("[type]", HARD_DELETED_ROUNDSTART)
 		else
-			delete_profile("[type]", 2)
+			delete_profile("[type]", SOFT_DEL)
 
 	else // direct del calls or nulled explicitly.
-		delete_profile("[type]", 0)
+		delete_profile("[type]", DIRECT_DEL_CALL)
 		Destroy()
 
 	..()
@@ -271,7 +282,7 @@
 // For category you should pass the typepath of the category, however strings should be used for slots made dynamically at runtime.
 /atom/movable/proc/lock_atom(var/atom/movable/AM, var/datum/locking_category/category = /datum/locking_category)
 	locking_init()
-	if (AM in locked_atoms || AM.locked_to || !istype(AM))
+	if ((AM in locked_atoms) || AM.locked_to || !istype(AM))
 		return FALSE
 
 	category = get_lock_cat(category)
@@ -306,9 +317,15 @@
 		M.canmove = 1
 
 	category.unlock(AM)
+	if((category.flags & LOCKED_STAY_INSIDE) && AM.loc == src)
+		AM.forceMove(src.loc)
 	//AM.reset_glide_size() // FIXME: Currently broken.
 
 	return TRUE
+
+/atom/movable/proc/unlock_atoms(var/category, var/subtypes = FALSE)
+	for(var/atom/movable/AM in get_locked(category, subtypes))
+		unlock_atom(AM)
 
 /atom/movable/proc/unlock_from()
 	if(!locked_to)
@@ -468,6 +485,12 @@
 	var/list/atom/old_locs = locs //locs is implicitly copied on assignment, not aliased
 	var/atom/old_loc = loc //Just for convenience; should be equivalent to old_locs[1].
 	var/list/atom/uncrossing
+
+	if (destination == null)
+		var/turf/simulated/S = get_turf(old_loc)
+		if (istype(S))
+			S.zone?.burnable_atoms -= src
+
 	if(isturf(loc)) //obounds() provides nonsense results when Ref.loc isn't a turf.
 		uncrossing = obounds(src)
 	else
@@ -507,8 +530,8 @@
 
 	var/turf/from_turf = get_turf(old_loc)
 	var/turf/to_turf = get_turf(destination)
-	if(from_turf && to_turf && (from_turf.z != to_turf.z))
-		INVOKE_EVENT(src, /event/z_transition, "user" = src, "from_z" = from_turf.z, "to_z" = to_turf.z)
+	if(from_turf && to_turf && (from_turf.get_virtual_z() != to_turf.get_virtual_z()))
+		INVOKE_EVENT(src, /event/v_transition, "user" = src, "from_v" = from_turf.get_virtual_z(), "to_v" = to_turf.get_virtual_z())
 
 	INVOKE_EVENT(src, /event/after_move)
 	return 1
@@ -568,7 +591,24 @@
 					throwing = 0
 					. = 0
 
-/atom/movable/proc/throw_at(atom/target, range, speed, override = TRUE, var/fly_speed = 0, var/list/whitelist) //fly_speed parameter: if 0, does nothing. Otherwise, changes how fast the object flies WITHOUT affecting damage!
+/atom/movable/proc/special_thrown_behaviour()
+	return
+
+/atom/movable/proc/get_afterimage()
+	return ""
+
+/atom/movable/proc/spawn_afterimage(var/afterimage,var/afterimage_step)
+	switch(afterimage)
+		if ("red")
+			new /obj/effect/afterimage/red(loc,src)
+		if ("richter tackle")
+			var/obj/effect/afterimage/richter_tackle/RT = new (loc,src)
+			RT.overlays += image('icons/effects/effects.dmi', src, "castlevania_tackle", dir = turn(SOUTH, 90 * afterimage_step))
+		if("charge")
+			var/obj/effect/afterimage/charge/RT = new (loc,src)
+			RT.overlays += image(dir = turn(SOUTH, 90 * afterimage_step))
+
+/atom/movable/proc/throw_at(atom/target, range, speed, override = TRUE, fly_speed = 0, list/whitelist, superthrow = FALSE) //fly_speed parameter: if 0, does nothing. Otherwise, changes how fast the object flies WITHOUT affecting damage!
 	set waitfor = FALSE
 	if(!target || !src)
 		return 0
@@ -588,22 +628,12 @@
 		if(M_HULK in usr.mutations)
 			src.throwing = 2 // really strong throw!
 
-	if(istype(src,/obj/mecha))
-		var/obj/mecha/M = src
-		M.dash_dir = dir
-		src.throwing = 2// mechas will crash through windows, grilles, tables, people, you name it
+	special_thrown_behaviour()
+	var/afterimage = get_afterimage()
+	var/afterimage_step = 0
 
-	if(istype(src,/mob/living/simple_animal/hostile/humanoid/nurseunit))
-		var/mob/living/simple_animal/hostile/humanoid/nurseunit/M = src
-		M.dash_dir = dir
+	if(superthrow)
 		src.throwing = 2
-
-	var/afterimage = 0
-	if(istype(src,/mob/living/simple_animal/construct/armoured/perfect))
-		var/mob/living/simple_animal/construct/armoured/perfect/M = src
-		M.dash_dir = dir
-		src.throwing = 2
-		afterimage = 1
 
 	var/dist_x = abs(target.x - src.x)
 	var/dist_y = abs(target.y - src.y)
@@ -643,8 +673,8 @@
 			if(kinetic_acceleration>kinetic_sum)
 				fly_speed += kinetic_acceleration-kinetic_sum
 				kinetic_sum = kinetic_acceleration
-			if(afterimage)
-				new /obj/effect/afterimage/red(loc,src)
+			spawn_afterimage(afterimage,afterimage_step)
+			afterimage_step++
 			if(error < 0)
 				var/atom/step = get_step(src, dy)
 				if(!step) // going off the edge of the map makes get_step return null, don't let things go off the edge
@@ -684,8 +714,8 @@
 			if(kinetic_acceleration>0)
 				fly_speed += kinetic_acceleration
 				kinetic_acceleration = 0
-			if(afterimage)
-				new /obj/effect/afterimage/red(loc,src)
+			spawn_afterimage(afterimage,afterimage_step)
+			afterimage_step++
 			if(error < 0)
 				var/atom/step = get_step(src, dx)
 				if(!step) // going off the edge of the map makes get_step return null, don't let things go off the edge
@@ -879,14 +909,24 @@
 /atom/movable/proc/process_inertia(turf/start)
 	set waitfor = 0
 	if(Process_Spacemove(1))
-		inertia_dir  = 0
+		inertia_dir = 0
 		return
 
 	sleep(INERTIA_MOVEDELAY)
 
 	if(can_apply_inertia() && (src.loc == start))
 		if(!inertia_dir)
-			return //inertia_dir = last_move
+			return
+
+		set_glide_size(DELAY2GLIDESIZE(INERTIA_MOVEDELAY))
+		step(src, inertia_dir)
+
+/atom/movable/proc/process_inertia_ignore_gravity(turf/start)
+	sleep(INERTIA_MOVEDELAY)
+
+	if(can_apply_inertia() && (src.loc == start))
+		if(!inertia_dir)
+			return
 
 		set_glide_size(DELAY2GLIDESIZE(INERTIA_MOVEDELAY))
 		step(src, inertia_dir)
@@ -1269,7 +1309,7 @@
 		CRASH("border_dummy was collision checked while not locked to anything! ([x], [y], [z])")
 	return (mover == locked_to) || locked_to.border_dummy_Cross(mover) //An object will hit its own border_dummy if the (mover == locked_to) isn't included.
 
-/atom/movable/border_dummy/throw_at(atom/target, range, speed, override = 1, var/fly_speed = 0)
+/atom/movable/border_dummy/throw_at(atom/target, range, speed, override = TRUE, fly_speed = 0, list/whitelist, superthrow = FALSE)
 	return //It wouldn't actually move even without this override, but it would still hit things on its own tile.
 
 /atom/movable/border_dummy/get_bump_target()
@@ -1334,3 +1374,146 @@
 			change_dir(new_dir)
 			sleep(1)
 	change_dir(prev_dir)
+
+/atom/movable/proc/make_silent(var/duration)
+	silence_sprayed = TRUE
+	if(duration > 0)
+		spawn(duration)
+			silence_sprayed = FALSE
+
+/atom/movable/proc/remove_silence()
+	silence_sprayed = FALSE
+
+/atom/movable/proc/t_scanner_expose(ray_range)
+	return
+
+/atom/movable/proc/try_insert_pai(obj/item/W, mob/user)	//generic "insert a pAI card into this movable" handler. Returns TRUE when the card was handled.
+	if(!can_take_pai || !istype(W, /obj/item/device/paicard))
+		return FALSE
+	if(integratedpai)
+		to_chat(user, "<span class='notice'>There's already a Personal AI inserted.</span>")
+		return TRUE
+	var/obj/item/device/paicard/P = W
+	if(!P.pai)
+		to_chat(user, "<span class='notice'>\The [P] has no intelligence within it.</span>")
+		return TRUE
+	if(!user.drop_item(P))
+		return TRUE
+	to_chat(user, "You insert \the [P] into a slot in \the [src].")
+	install_pai(P)
+	state_controls_pai(P)
+	playsound(src, 'sound/misc/cartridge_in.ogg', 25)
+	return TRUE
+
+/atom/movable/proc/install_pai(obj/item/device/paicard/P)
+	if(!P || !istype(P))
+		return FALSE
+	P.forceMove(src)
+	integratedpai = P
+	verbs += /atom/movable/proc/remove_pai
+	QDEL_NULL(pAImove_delayer)
+	pAImove_delayer = new(1, ARBITRARILY_LARGE_NUMBER)
+
+/atom/movable/proc/state_controls_pai(obj/item/device/paicard/P)			//text the pAI receives when is inserted into something. EXAMPLE: to_chat(P.pai, "Welcome to your new body")
+	if(P.pai)
+		return TRUE
+	return FALSE
+
+/atom/movable/proc/attack_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI clicks on the host, or uses the attack_self() hotkey
+	return
+
+/atom/movable/proc/swapkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the swap_hand() hotkey
+	return
+
+/atom/movable/proc/throwkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the toggle_throw_mode() hotkey
+	return
+
+/atom/movable/proc/dropkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the drop hotkey
+	return
+
+/atom/movable/proc/equipkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the equip hotkey
+	return
+
+/atom/movable/proc/intentright_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the cycle-intent-right hotkey
+	return
+
+/atom/movable/proc/intentleft_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the cycle-intent-left hotkey
+	return
+
+/atom/movable/proc/intenthelp_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the help intent hotkey
+	return
+
+/atom/movable/proc/intentdisarm_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the disarm intent hotkey
+	return
+
+/atom/movable/proc/intentgrab_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the grab intent hotkey
+	return
+
+/atom/movable/proc/intenthurt_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the hurt intent hotkey
+	return
+
+/atom/movable/proc/pAImove(mob/living/user, dir)								//called when integrated pAI attempts to move
+	// A pulse demon in the same bot shares this delayer. Deleting a slotted
+	// card (or ejecting its pAI) tears the delayer down, so rebuild it on the
+	// next move instead of no-oping every move for the remaining occupant.
+	if(!pAImove_delayer)
+		pAImove_delayer = new(1, ARBITRARILY_LARGE_NUMBER)
+	if(pAImove_delayer.blocked())
+		user.last_movement=world.time
+		return FALSE
+	else
+		delayNextpAIMove(getpAIMovementDelay())
+		if (user.client && user.client.prefs.get_pref(/datum/preference_setting/toggle/stumble) && ((world.time - user.last_movement) > 5) && getpAIMovementDelay() < 2)
+			delayNextpAIMove(3)	//if set, delays the second step when a mob starts moving to attempt to make precise high ping movement easier
+		user.last_movement=world.time
+		return TRUE
+
+/atom/movable/proc/getpAIMovementDelay()
+	return pAImovement_delay
+
+/atom/movable/proc/delayNextpAIMove(var/delay, var/additive=0)
+	pAImove_delayer.delayNext(delay,additive)
+
+/atom/movable/proc/on_integrated_pai_click(mob/living/silicon/pai/user, var/atom/A)
+	if(istype(A,/obj/machinery)||(istype(A,/mob)&&user.secHUD))
+		A.attack_pai(user)
+
+/atom/movable/proc/remove_pai()
+	set name = "Remove pAI"
+	set category = "Object"
+	set src in range(1)
+
+	var/mob/M = usr
+	if(!M.Adjacent(src))
+		return
+	if(!M.dexterity_check())
+		to_chat(usr, "You don't have the dexterity to do this!")
+		return
+	if(M.incapacitated())
+		to_chat(M, "You can't do that while you're incapacitated!")
+		return
+
+	to_chat(M, "You eject \the [integratedpai] from \the [src].")
+	M.put_in_hands(eject_integratedpai_if_present())
+	playsound(src, 'sound/misc/cartridge_out.ogg', 25)
+
+/atom/movable/proc/eject_integratedpai_if_present()
+	if(integratedpai)
+		var/turf/T = get_turf(src)
+		// A host deleted in nullspace has nowhere to put the card. Keep the
+		// reference instead of orphaning it inside a host nobody can reach.
+		if(!T)
+			return FALSE
+		integratedpai.forceMove(T)
+		verbs -= /atom/movable/proc/remove_pai
+		var/obj/item/device/paicard/P = integratedpai
+		integratedpai = null
+		QDEL_NULL(pAImove_delayer)
+		return P
+	return FALSE
+
+/atom/movable/proc/on_pai_card_destroyed(obj/item/device/paicard/P)
+	if(integratedpai == P)
+		integratedpai = null
+		QDEL_NULL(pAImove_delayer)
+		verbs -= /atom/movable/proc/remove_pai

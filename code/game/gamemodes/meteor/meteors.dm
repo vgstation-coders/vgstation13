@@ -224,8 +224,8 @@ var/list/meteor_warnings = list()
 	if(end)
 		throw_at(end)
 
-/obj/item/projectile/meteor/throw_at(atom/end)
-	original = end
+/obj/item/projectile/meteor/throw_at(atom/target, range, speed, override = TRUE, fly_speed = 0, list/whitelist, superthrow = FALSE)
+	original = target
 	starting = loc
 	current = loc
 	OnFired()
@@ -283,13 +283,24 @@ var/list/meteor_warnings = list()
 	name = "small meteor"
 	desc = "The mineral version of armed C4, coming right for your walls."
 	icon_state = "small"
-	pass_flags = PASSTABLE
+	pass_flags = PASSTABLE | PASSRAILING
 
 /obj/item/projectile/meteor/small/to_bump(atom/A)
 	if(loc == null)
 		return
 
 	explosion(get_turf(src), -1, 1, 3, 4, 0, 1, 0) //Tiny meteor doesn't cause too much damage
+	qdel(src)
+
+/obj/item/projectile/meteor/small/microdebris
+	name = "micro debris"
+	desc = "A tiny fragment of rock. It stings."
+
+/obj/item/projectile/meteor/small/microdebris/to_bump(atom/A)
+	if(loc == null)
+		return
+
+	explosion(get_turf(src), -1, 0, 1, 2, 0, 1, 0)
 	qdel(src)
 
 /obj/item/projectile/meteor/small/flash
@@ -572,9 +583,9 @@ var/list/blob_candidates = list()
 	log_admin("Blob core meteor impacted at [formatJumpTo(T)] controlled by [key_name(blob_candidate)].")
 	message_admins("Blob core meteor impacted at [formatJumpTo(T)] controlled by [key_name(blob_candidate)].")
 	if(blob_candidate && istype(blob_candidate.mob, /mob/dead/observer))
-		new/obj/effect/blob/core(T, new_overmind = blob_candidate, no_morph = 1)
+		new/obj/effect/blob/core(T, new_overmind = blob_candidate, no_morph = 1, new_rate = 4)
 	else
-		new/obj/effect/blob/core(T, no_morph = 1)
+		new/obj/effect/blob/core(T, no_morph = 1, new_rate = 4)
 	blob_candidate = null
 
 //It's a tool to debug and test stuff, ok? Pls don't hand them out to players unless you just want to set the world on fire.
@@ -614,7 +625,7 @@ var/list/blob_candidates = list()
 
 /obj/item/projectile/meteor/firework
 	name = "firework"
-	desc = "Oooh! Aaaaah"
+	desc = "Oooh! Aaaaah..."
 	icon_state = "firework"
 
 /obj/item/projectile/meteor/firework/New()

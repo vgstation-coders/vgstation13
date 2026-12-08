@@ -1,5 +1,8 @@
 var/global/datum/controller/vote/vote = new()
-#define vote_head "<script type=\"text/javascript\" src=\"3-jquery.timers.js\"></script><script type=\"text/javascript\" src=\"libraries.min.js\"></script><link rel=\"stylesheet\" type=\"text/css\" href=\"html_interface_icons.css\" /><link rel=\"stylesheet\" type=\"text/css\" href=\"voting.css\" /><script type=\"text/javascript\" src=\"voting.js\"></script>"
+// voting.js needs only the jQuery html_interface already loads. The NanoUI bundle
+// (libraries.min.js) is no longer pushed at login, and loading it here would
+// replace that jQuery with a second copy.
+#define vote_head "<link rel=\"stylesheet\" type=\"text/css\" href=\"html_interface_icons.css\" /><link rel=\"stylesheet\" type=\"text/css\" href=\"voting.css\" /><script type=\"text/javascript\" src=\"voting.js\"></script>"
 
 #define VOTE_SCREEN_WIDTH 400
 #define VOTE_SCREEN_HEIGHT 400
@@ -52,6 +55,8 @@ var/global/datum/controller/vote/vote = new()
 	// Jesus fuck some shitcode is breaking because it's sleeping and the SS doesn't like it.
 	var/lock = FALSE
 	name               = "datum"
+
+	var/forced_map	   = null
 
 /datum/controller/vote/New()
 	. = ..()
@@ -207,7 +212,7 @@ var/global/datum/controller/vote/vote = new()
 	return text
 
 /datum/controller/vote/proc/persistent()
-	var/datum/persistence_task/vote/task = SSpersistence_misc.tasks["/datum/persistence_task/vote"]
+	var/datum/persistence_task/vote/task = SSpersistence_tasks.tasks["/datum/persistence_task/vote"]
 	task.insert_counts(tally)
 	task.on_shutdown()
 	return majority()
@@ -249,7 +254,8 @@ var/global/datum/controller/vote/vote = new()
 					init_shift_change(null, 1)
 			if("map")
 				//logging
-				watchdog.map_path = map_paths[winner]
+				var/map_choice = forced_map ? forced_map : winner
+				watchdog.map_path = map_paths[map_choice]
 				log_game("Players voted and chose.... [watchdog.map_path]!")
 
 	if(restart)
@@ -371,11 +377,11 @@ var/global/datum/controller/vote/vote = new()
 				if(!choices.len)
 					to_chat(world, "<span class='danger'>Failed to initiate map vote, no maps found.</span>")
 					return 0
-				map_paths = maps
+				map_paths = get_all_maps()
 				var/msg = "A map vote was initiated with these options: [english_list(get_list_of_keys(maps))]."
 				send2maindiscord(msg)
 				send2mainirc(msg)
-				send2ickdiscord("**A round has ended.** You can discuss it at https://boards.4chan.org/vg/catalog#s=ss13g. A new round will begin soon.")
+				send2ickdiscord("**A round has ended.** You can discuss it at https://boards.4chan.org/vm/catalog#s=ss13g. A new round will begin soon.")
 			else
 				return 0
 
@@ -387,7 +393,7 @@ var/global/datum/controller/vote/vote = new()
 		choices = shuffle(choices)
 		//initialize tally
 		if(config.toggle_vote_method == PERSISTENT && mode == "map")
-			var/datum/persistence_task/vote/task = SSpersistence_misc.tasks["/datum/persistence_task/vote"]
+			var/datum/persistence_task/vote/task = SSpersistence_tasks.tasks["/datum/persistence_task/vote"]
 			for(var/i = 1; i <= choices.len; i++)
 				if(isnull(task.data[choices[i]]))
 					tally += choices[i]
@@ -486,7 +492,7 @@ var/global/datum/controller/vote/vote = new()
 		interface = new/datum/html_interface/nanotrasen/vote(src, "Voting Panel", 400, 400, vote_head)
 		interface.updateContent("content", "<div id='vote_main'></div><div id='vote_choices'></div><div id='vote_admin'></div>")
 
-	if(world.time < last_update + 2)
+	if(world.time < last_update + 0.2 SECONDS)
 		return
 	last_update = world.time
 	status_data.len = 0
@@ -556,7 +562,13 @@ var/global/datum/controller/vote/vote = new()
 				to_chat(user, "<span class='notice'> You can't do that!")
 		if("map")
 			if(user.client.holder)
-				initiate_vote("map",user.client.key)
+				switch(alert("Notice: early map votes are not necessary to force the next map anymore","Map Vote?", "Continue","Cancel"))
+					if("Continue")
+						initiate_vote("map",user.client.key)
+					else
+						update()
+						user.vote()
+						return
 			else if(!length(admins) && !living_players)
 				initiate_vote("map",user.client.key)
 			else
@@ -603,6 +615,7 @@ var/global/datum/controller/vote/vote = new()
 			rigged_choice = input(usr,"Add a result.","Add a result","") as text|null
 		if(!rigged_choice)
 			return
+		if(!(rigged_choice in choices)) choices += rigged_choice
 		tally[rigged_choice]  = ARBITRARILY_LARGE_NUMBER
 	message_admins("Admin [key_name_admin(usr)] rigged the vote for [rigged_choice].")
 	log_admin("Admin [key_name(usr)] rigged the vote for [rigged_choice].")

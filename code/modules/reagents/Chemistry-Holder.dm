@@ -32,7 +32,7 @@ var/const/INGEST = 2
 
 		for (var/path in typesof(/datum/reagent) - /datum/reagent)
 			var/datum/reagent/D = new path()
-			if(D.id == EXPLICITLY_INVALID_REAGENT_ID)
+			if(D.id == EXPLICITLY_INVALID_REAGENT_ID || D.id == EVEN_MORE_EXPLICITLY_INVALID_REAGENT_ID)
 				continue
 			chemical_reagents_list[D.id] = D
 
@@ -177,6 +177,7 @@ var/const/INGEST = 2
 		return
 
 	var/datum/reagents/R
+	var/to_mob = FALSE
 	if (istype(target, /datum/reagents))
 		R = target
 	else
@@ -185,6 +186,8 @@ var/const/INGEST = 2
 			return
 		else
 			R = AM.reagents
+			if (ismob(AM))
+				to_mob = TRUE
 
 	amount = min(min(amount, src.total_volume), R.maximum_volume-R.total_volume)
 	var/part = amount / src.total_volume
@@ -207,11 +210,16 @@ var/const/INGEST = 2
 		var/current_reagent_transfer = current_reagent.volume * part
 		if(preserve_data)
 			trans_data = current_reagent.data
+		if(current_reagent.id in reagents_to_always_log)
+			log_transfer = TRUE
 		if(log_transfer)
 			logged_message += "[current_reagent_transfer]u of [current_reagent.name]"
 			if(current_reagent.id in reagents_to_log)
 				adminwarn_message += "[current_reagent_transfer]u of <span class='warning'>[current_reagent.name]</span>"
-		R.add_reagent(current_reagent.id, (current_reagent_transfer * multiplier), trans_data, chem_temp)
+		if (to_mob)
+			R.add_reagent(current_reagent.id, (current_reagent_transfer * multiplier), trans_data, chem_temp, current_reagent.adj_temp)
+		else
+			R.add_reagent(current_reagent.id, (current_reagent_transfer * multiplier), trans_data, chem_temp)
 		src.remove_reagent(current_reagent.id, current_reagent_transfer)
 
 	for(var/datum/reagent/reagent_datum in R.reagent_list) //Wake up all of the reagents in our target, let them know we did stuff
@@ -229,10 +237,10 @@ var/const/INGEST = 2
 		var/turf/T = get_turf(my_atom)
 		if(!T) //we got removed, duh
 			T = get_turf(R.my_atom)
-		minimal_investigation_log(I_CHEMS, "[whodunnit ? "[key_name(whodunnit)]" : "(N/A, last user processed: [usr.ckey])"] \
+		minimal_investigation_log(I_CHEMS, "[whodunnit ? "[key_name(whodunnit)]" : "(N/A, last user processed: [key_name(usr)])"] \
 		transferred [english_list(logged_message)] from \a [my_atom] \ref[my_atom] to \a [R.my_atom] \ref[R.my_atom].", prefix=" ([T.x],[T.y],[T.z])")
 		if(adminwarn_message.len)
-			message_admins("[whodunnit ? "[key_name_and_info(whodunnit)] " : "(unknown whodunnit, last whodunnit processed: [usr.ckey])"]\
+			message_admins("[whodunnit ? "[key_name_and_info(whodunnit)] " : "(unknown whodunnit, last whodunnit processed: [key_name(usr)])"]\
 			has transferred [english_list(adminwarn_message)] from \a [my_atom] (<A HREF='?_src_=vars;Vars=\ref[my_atom]'>VV</A>) to \a [R.my_atom] (<A HREF='?_src_=vars;Vars=\ref[R.my_atom]'>VV</A>).\
 			[whodunnit ? " [formatJumpTo(whodunnit)]" : ""]")
 
@@ -392,6 +400,14 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 	return total_transfered
 */
 
+/datum/reagents/proc/trans_removable_to(var/obj/target, var/transfer_frac=0.1, var/transfer_flat=1)
+	var/total_transfered = 0
+	for (var/datum/reagent/current_reagent in reagent_list)
+		if(! (current_reagent.flags & CHEMFLAG_NOTREMOVABLE))
+			var/amt = (get_reagent_amount(current_reagent.id)*transfer_frac) + transfer_flat
+			total_transfered += trans_id_to(target, current_reagent.id, amt)
+	return total_transfered
+
 /datum/reagents/proc/metabolize(var/mob/living/M, var/alien)
 	if(M && chem_temp != M.bodytemperature)
 		chem_temp = M.bodytemperature
@@ -550,7 +566,7 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 				my_atom.visible_message("<span class='notice'>[bicon(my_atom)] The solution begins to bubble.</span>")
 				C.log_reaction(src, created_volume)
 			if(!(my_atom.flags & SILENTCONTAINER))
-				playsound(my_atom, 'sound/effects/bubbles.ogg', 80, 1)
+				playsound(my_atom, C.reaction_sound, 80, 1)
 
 		C.on_reaction(src, created_volume)
 		if(C.react_discretely)
@@ -610,10 +626,11 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 	total_thermal_mass = get_thermal_mass()
 	return 0
 
-/datum/reagents/proc/clear_reagents()
+/datum/reagents/proc/clear_reagents(var/preserve_unremovable=FALSE)
 	amount_cache.len = 0
 	for(var/datum/reagent/R in reagent_list)
-		del_reagent(R.id,update_totals=0)
+		if( !(preserve_unremovable && (R.flags & CHEMFLAG_NOTREMOVABLE)) )
+			del_reagent(R.id,update_totals=0)
 	// Only call ONCE. -- N3X
 	update_total()
 	if(my_atom)
@@ -683,11 +700,12 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 				if (second != "lance")
 					third_list += "lances through" //don't say "lance lances"
 				custom_pain_msg = "[pick("A burning", "A searing", "A boiling")] [second] of pain [pick(third_list)] [which_organ ? "your " + which_organ.display_name : "you"]!"
+			else if (method == INGEST)
+				custom_pain_msg = "You burn your lips and tongue!"
 			else
 				custom_pain_msg = "Pain sears [which_organ ? " your " + which_organ.display_name : ""]!"
 			H.custom_pain(custom_pain_msg, post_mod_predicted_dmg >= SCALD_AGONIZING, post_mod_predicted_dmg >= SCALD_PAINFUL)
 		L.apply_effect(burn_dmg, AGONY) //pain
-		L.apply_damage(burn_dmg, BURN, which_organ)
 
 #undef SCALD_PAINFUL
 #undef SCALD_AGONIZING
@@ -702,7 +720,7 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 		warning("[usr] tried to equalize the temperature of a thermally-massless mixture.")
 		return T0C+20 //Sanity but this shouldn't happen.
 
-/datum/reagents/proc/add_reagent(var/reagent, var/amount, var/list/data=null, var/reagtemp = T0C+20, var/mob/admin, var/list/additional_data=null)
+/datum/reagents/proc/add_reagent(var/reagent, var/amount, var/list/data=null, var/reagtemp = T0C+20, var/temp_adj = null, var/mob/admin, var/list/additional_data=null, var/name_override = null)
 	if(!my_atom)
 		return 0
 	if(!amount)
@@ -713,7 +731,7 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 	if(total_volume + amount > maximum_volume)
 		amount = (maximum_volume - total_volume) //Doesnt fit in. Make it disappear. Shouldn't happen. Will happen.
 	for (var/datum/reagent/R in reagent_list)
-		if (R.id == reagent)
+		if (R.id == reagent) //target already has reagent in their system
 
 			//Equalize temperatures
 			chem_temp = get_equalized_temperature(chem_temp, get_thermal_mass(), reagtemp, amount * R.density * R.specheatcap * CC_PER_U)
@@ -721,6 +739,8 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 			R.handle_data_mix(data, amount, admin)
 			if (additional_data)
 				R.handle_additional_data(additional_data)
+			if(!isnull(temp_adj) && amount > 0) //amount can be clamped to zero or below when the holder is full
+				R.adj_temp = ((R.adj_temp * R.volume) + (temp_adj * amount)) / (R.volume + amount)
 			R.volume += amount
 			update_total()
 			handle_special_behaviours()
@@ -729,33 +749,36 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 			return 0
 
 	var/datum/reagent/D = chemical_reagents_list[reagent]
-	if(D)
-
-		var/datum/reagent/R = new D.type()
-
-		//Equalize temperatures
-		chem_temp = get_equalized_temperature(chem_temp, get_thermal_mass(), reagtemp, amount * R.density * R.specheatcap * CC_PER_U)
-
-		reagent_list += R
-		R.holder = src
-		R.handle_data_copy(data, amount, admin)
-		if (additional_data)
-			R.handle_additional_data(additional_data)
-		R.volume = amount
-
-		R.on_introduced()
-
-		update_total()
-		handle_special_behaviours()
-		my_atom.on_reagent_change()
-		handle_reactions()
-		return 0
-	else
+	if(!D)
 		warning("[my_atom] attempted to add a reagent called '[reagent]' which doesn't exist. ([usr])")
+		handle_reactions()
+		return 1
 
+	//target does not have the reagent in their system
+	var/datum/reagent/R = new D.type()
+	//Equalize temperatures
+	if(!total_volume)
+		chem_temp = reagtemp//adding reagents to an empty container? reset chem_temp
+	chem_temp = get_equalized_temperature(chem_temp, get_thermal_mass(), reagtemp, amount * R.density * R.specheatcap * CC_PER_U)
+
+	reagent_list += R
+	R.holder = src
+	if(name_override)
+		R.name = name_override
+	R.handle_data_copy(data, amount, admin)
+	if (additional_data)
+		R.handle_additional_data(additional_data)
+	R.volume = amount
+	if (!isnull(temp_adj))
+		R.adj_temp = temp_adj
+
+	R.on_introduced()
+
+	update_total()
+	handle_special_behaviours()
+	my_atom.on_reagent_change()
 	handle_reactions()
-
-	return 1
+	return 0
 
 /datum/reagents/proc/handle_special_behaviours()
 	for (var/datum/reagent/R in reagent_list)
@@ -904,6 +927,11 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 /datum/reagents/proc/get_reagent_amount(var/reagent)
 	return amount_cache[reagent] + 0 //Convert null to 0.
 
+/datum/reagents/proc/get_reagent_amounts(var/list/input_reagents)
+	. = 0
+	for(var/i in input_reagents)
+		. += get_reagent_amount(i)
+
 /datum/reagents/proc/get_reagents()
 	var/res = ""
 	for(var/datum/reagent/A in reagent_list)
@@ -965,7 +993,12 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 	reagent_list.Cut()
 
 	if(my_atom)
-		my_atom.reagents = null
+		// Sometimes atoms use /datum/reagents internal vars which are NOT their actual reagents datums
+		// This causes them to hard-del because the atom.reagents is nulled early in the Destroy() chain
+		// And is never deleted properly.
+		// The proper fix is of course to rework how datum/reagents work but I'll not do that.
+		if (my_atom.reagents == src)
+			my_atom.reagents = null
 		my_atom = null
 	..()
 
@@ -1032,6 +1065,25 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 		return
 	handle_reactions()
 
+/datum/reagents/proc/adjust_consumed_reagents_temp()
+	for(var/datum/reagent/R in reagent_list)
+		if (R.adj_temp != 0)//if the reagent already has a set adjust, we ignore its actual temperature
+			continue
+		else
+			switch(chem_temp)
+				if (-INFINITY to T0C)
+					R.adj_temp = -3
+				if (T0C to (T0C+10))
+					R.adj_temp = -1.5
+				if ((T0C + 30) to STEAMTEMP)
+					R.adj_temp = min(chem_temp - (T0C + 30), 20)
+				if (STEAMTEMP to INFINITY)
+					R.adj_temp = 20
+
+/datum/reagents/proc/reset_consumed_reagents_temp()
+	for(var/datum/reagent/R in reagent_list)
+		R.adj_temp = initial(R.adj_temp)
+
 /datum/reagents/proc/get_examine(var/mob/user, var/vis_override, var/blood_type)
 	if(obscured && !vis_override)
 		to_chat(user, "<span class='info'>You can't quite make out the contents.</span>")
@@ -1039,9 +1091,9 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 	if (istype(my_atom,/obj/item/weapon/reagent_containers/food/drinks/drinkingglass) && reagent_list.len)
 		to_chat(user, "<span class='info'>It contains [total_volume] units of what looks like [get_master_reagent_name()].</span>")
 		return
-	to_chat(user, "It contains:")
 	if(!user.hallucinating())
 		if(reagent_list.len)
+			to_chat(user, "It contains:")
 			for(var/datum/reagent/R in reagent_list)
 				if(blood_type && R.id == BLOOD)
 					var/type = R.data["blood_type"]
@@ -1049,9 +1101,13 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 				else
 					to_chat(user, "<span class='info'>[R.volume] units of [R.name]</span>")
 		else
-			to_chat(user, "<span class='info'>Nothing.</span>")
+			if (istype(my_atom,/obj/machinery/portable_atmospherics/hydroponics))
+				to_chat(user, "It contains <span class='info'>no reagents</span>.")//I mean, there's probably a big ass plant in there.
+			else
+				to_chat(user, "It contains <span class='info'>nothing</span>.")
 
 	else //Show stupid things to hallucinating mobs
+		to_chat(user, "It contains:")
 		var/list/fake_reagents = list("Water", "Orange juice", "Banana juice", "Tungsten", "Chloral Hydrate", "Helium",\
 			"Sea water", "Energy drink", "Gushin' Granny", "Salt", "Sugar", "something yellow", "something red", "something blue",\
 			"something suspicious", "something smelly", "something sweet", "Soda", "something that reminds you of home",\
@@ -1065,17 +1121,30 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 
 ///////////////////////////////////////////////////////////////////////////////////
 
-
+/*
+  * Helper proc that gets a default name from a reagent ID.
+  */
 /proc/reagent_name(id)
 	var/datum/reagent/D = chemical_reagents_list[id]
 	if(D)
 		return D.name
 
 /*
+  * Helper proc that gets a default description from a reagent ID.
+  */
+/proc/reagent_info(id)
+	var/datum/reagent/D = chemical_reagents_list[id]
+	if(D)
+		return D.description
+
+/*
  * Convenience proc to create a reagents holder for an atom
  * max_vol is maximum volume of holder
  */
 /atom/proc/create_reagents(const/max_vol)
+	if (reagents)
+		stack_trace("double reagents creation for [type]")
+		QDEL_NULL(reagents)
 	reagents = new/datum/reagents(max_vol)
 	reagents.my_atom = src
 

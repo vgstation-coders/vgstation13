@@ -29,6 +29,7 @@
 #define APC_UPOVERLAY_ENVIRON2 2048
 #define APC_UPOVERLAY_LOCKED 4096
 #define APC_UPOVERLAY_OPERATING 8192
+#define APC_UPOVERLAY_PULSELOCK 16384
 
 #define APC_UPDATE_ICON_COOLDOWN 100 // 10 seconds
 
@@ -106,14 +107,24 @@
 
 	var/make_alerts = TRUE // Should this APC make power alerts to the area?
 	var/atom/movable/fake_camera_image/malfimage
+	var/atom/movable/fake_camera_image/fake_camera_buttons/malfbuttons
 
 	machine_flags = WIREJACK
+
+	plane = OBJ_PLANE
+
+	light_range = 1
+	light_power = 1
+	light_color = LIGHT_COLOR_APC_RED
 
 	power_priority = POWER_PRIORITY_APC
 	var/power_recharge_priority = POWER_PRIORITY_APC_RECHARGE // Should always be at least one level lower than power_priority
 	monitoring_enabled = TRUE
 
 	var/recharge_load = 0 // How much power we've requested for recharging purposes
+
+	var/datum/pulselock/pulselock = null // Handled in pulsedemon.dm
+	var/icon/pulselock_overlay = null // Applies a separate overlay that shouldn't get replaced by icon state changes such as blue APCs.
 
 /obj/machinery/power/apc/get_cell()
 	return cell
@@ -127,6 +138,8 @@
 // Frame only.
 /obj/machinery/power/apc/frame
 	icon_state = "apcmaint"
+	light_range = 0
+	light_power = 0
 
 /obj/machinery/power/apc/frame/New()
 	return ..(loc, dir, 1)
@@ -264,8 +277,12 @@
 	if(update & 1) // Updating the icon state
 		if(update_state & UPSTATE_ALLGOOD)
 			icon_state = "apc0"
+			light_range = 1
+			light_power = 1
 		else if(update_state & (UPSTATE_OPENED1|UPSTATE_OPENED2))
 			var/basestate = "apc[ cell ? "2" : "1" ]"
+			light_range = 0
+			light_power = 0
 			if(update_state & UPSTATE_OPENED1)
 				if(update_state & (UPSTATE_MAINT|UPSTATE_BROKE))
 					icon_state = "apcmaint" //disabled APC cannot hold cell
@@ -275,18 +292,42 @@
 				icon_state = "[basestate]-nocover"
 		else if(update_state & UPSTATE_BROKE)
 			icon_state = "apc-b"
+			light_range = 0
+			light_power = 0
 		else if(update_state & UPSTATE_SHUNT)
+			light_range = 1
+			light_power = 1
 			icon_state = "apcshunt"
 		else if(update_state & UPSTATE_BLUESCREEN)
 			icon_state = "apcemag"
+			light_range = 1
+			light_power = 1
 		else if(update_state & UPSTATE_WIREEXP)
 			icon_state = "apcewires"
+			light_range = 0
+			light_power = 0
 
-
+	if (!(stat & (BROKEN|MAINT)))
+		if(update_state & UPSTATE_SHUNT)
+			light_color = LIGHT_COLOR_APC_SHUNT
+		else if (update_state & UPSTATE_BLUESCREEN)
+			light_color = LIGHT_COLOR_APC_BLUE
+		else
+			switch (charging)
+				if (0)
+					light_color = LIGHT_COLOR_APC_RED
+				if (1)
+					light_color = LIGHT_COLOR_APC_YELLOW
+				if (2)
+					light_color = LIGHT_COLOR_APC_GREEN
 
 	if(!(update_state & UPSTATE_ALLGOOD))
 		if(overlays.len)
 			overlays = 0
+			if (!(stat & (BROKEN|MAINT)) && light_range)
+				update_moody_light('icons/lighting/moody_lights.dmi', "overlay_apc", 255, light_color)
+			if(pulselock)
+				overlays += pulselock_overlay
 			return
 	if(update & 2)
 
@@ -300,11 +341,13 @@
 				overlays += status_overlays_equipment[equipment+1]
 				overlays += status_overlays_lighting[lighting+1]
 				overlays += status_overlays_environ[environ+1]
+		if(pulselock)
+			overlays += pulselock_overlay
 
+	if (!(stat & (BROKEN|MAINT)) && light_range)
+		update_moody_light('icons/lighting/moody_lights.dmi', "overlay_apc", 255, light_color)
 
 /obj/machinery/power/apc/proc/check_updates()
-
-
 	var/last_update_state = update_state
 	var/last_update_overlay = update_overlay
 	update_state = 0
@@ -321,6 +364,8 @@
 			update_state |= UPSTATE_OPENED1
 		if(opened==2)
 			update_state |= UPSTATE_OPENED2
+	else if(malfai && occupant)
+		update_state |= UPSTATE_SHUNT
 	else if(emagged || malfai || spooky || pulsecompromising)
 		update_state |= UPSTATE_BLUESCREEN
 	else if(wiresexposed)
@@ -346,22 +391,25 @@
 			update_overlay |= APC_UPOVERLAY_EQUIPMENT0
 		else if(equipment == 1)
 			update_overlay |= APC_UPOVERLAY_EQUIPMENT1
-		else if(equipment == 2)
+		else if(equipment >= 2)
 			update_overlay |= APC_UPOVERLAY_EQUIPMENT2
 
 		if(!lighting)
 			update_overlay |= APC_UPOVERLAY_LIGHTING0
 		else if(lighting == 1)
 			update_overlay |= APC_UPOVERLAY_LIGHTING1
-		else if(lighting == 2)
+		else if(lighting >= 2)
 			update_overlay |= APC_UPOVERLAY_LIGHTING2
 
 		if(!environ)
 			update_overlay |= APC_UPOVERLAY_ENVIRON0
 		else if(environ==1)
 			update_overlay |= APC_UPOVERLAY_ENVIRON1
-		else if(environ==2)
+		else if(environ>=2)
 			update_overlay |= APC_UPOVERLAY_ENVIRON2
+
+		if(pulselock)
+			update_overlay |= APC_UPOVERLAY_PULSELOCK
 
 	var/results = 0
 	if(last_update_state == update_state && last_update_overlay == update_overlay)
@@ -522,7 +570,7 @@
 				nanomanager.update_uis(src)
 			else
 				to_chat(user, "<span class='warning'>Access denied.</span>")
-	else if (istype(W, /obj/item/weapon/card/emag) && !(emagged || malfhack))		// trying to unlock with an emag card
+	else if (isEmag(W) && !(emagged || malfhack))		// trying to unlock with an emag card
 		if(opened)
 			to_chat(user, "You must close the cover to swipe an ID card.")
 		else if(wiresexposed)
@@ -640,6 +688,7 @@
 			user.delayNextAttack(8)
 			if (prob(20))
 				opened = 2
+				wiresexposed = 0 //The cover is gone
 				user.visible_message("<span class='warning'>The APC cover was knocked down with the [W.name] by [user.name]!</span>", \
 					"<span class='warning'>You knock down the APC cover with your [W.name]!</span>", \
 					"You hear something metallic being hit, and falling on the floor.")
@@ -907,11 +956,11 @@
 
 	var/mob/living/carbon/human/H = user
 	if (istype(H))
-		if(H.getBrainLoss() >= 60)
+		if(H.getBrainLoss(INTELLIGENCE_L) >= 60)
 			for(var/mob/M in viewers(src, null))
 				to_chat(M, "<span class='warning'>[H] stares cluelessly at [src] and drools.</span>")
 			return 0
-		else if(prob(H.getBrainLoss()))
+		else if(prob(H.getBrainLoss(INTELLIGENCE_L)))
 			to_chat(user, "<span class='warning'>You momentarily forget how to use [src].</span>")
 			return 0
 	return 1
@@ -1050,6 +1099,7 @@
 					point.target = A //The pinpointer tracks the AI back into its core.
 		new /obj/effect/malf_jaunt(loc, occupant, occupant.parent, TRUE)
 		src.occupant = null
+		update_icon()
 	else
 		if(forced)
 			src.occupant.forceMove(src.loc)
@@ -1108,7 +1158,6 @@
 		return 0
 
 /obj/machinery/power/apc/process()
-
 	if(stat & (BROKEN|MAINT|FORCEDISABLE))
 		return
 	var/area/this_area = get_area(src)
@@ -1409,6 +1458,11 @@
 
 	if(malfimage)
 		qdel(malfimage)
+	if(malfbuttons)
+		qdel(malfbuttons)
+
+	if(pulselock)
+		QDEL_NULL(pulselock)
 
 	..()
 

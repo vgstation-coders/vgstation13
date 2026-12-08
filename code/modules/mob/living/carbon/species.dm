@@ -10,6 +10,7 @@ var/global/list/all_languages[0]
 var/global/list/all_species = list()
 var/global/list/whitelisted_species = list("Human")
 var/global/list/playable_species = list("Human")
+var/global/list/emag_cloneable_species = list()
 
 /proc/buildSpeciesLists()
 	var/datum/language/L
@@ -29,6 +30,8 @@ var/global/list/playable_species = list("Human")
 			whitelisted_species += S.name
 			if(S.flags & PLAYABLE || S.conditional_playable())
 				playable_species += S.name
+		if(S.flags & EMAG_CLONEABLE)
+			emag_cloneable_species += S.name
 	return
 
 ////////////////////////////////////////////////////////////////
@@ -42,7 +45,10 @@ var/global/list/playable_species = list("Human")
 	var/eyes = "eyes_s"										// Icon for eyes.
 
 	var/primitive												// Lesser form, if any (ie. monkey for humans)
-	var/tail													// Name of tail image in species effects icon file.
+	var/tail													// Name of tail icon state
+	var/tail_icon = 'icons/mob/tails.dmi'
+	var/tail_type
+	var/tail_overlapping = TRUE
 	var/list/known_languages = list(LANGUAGE_GALACTIC_COMMON)	// Languages that this species innately knows.
 	var/default_language = LANGUAGE_GALACTIC_COMMON				// Default language is used when 'say' is used without modifiers.
 	var/attack_verb = "punches"									// Empty hand hurt intent verb.
@@ -108,6 +114,8 @@ var/global/list/playable_species = list("Human")
 	var/flesh_color = DEFAULT_FLESH //Pink.
 	var/base_color      //Used when setting species.
 	var/max_skin_tone = 1
+	///How this species stores hair colour. See the HAIR_COLOR_* defines.
+	var/hair_color_mode = HAIR_COLOR_RGB
 
 	var/uniform_icons       = 'icons/mob/uniform.dmi'
 	var/fat_uniform_icons   = 'icons/mob/uniform_fat.dmi'
@@ -122,7 +130,7 @@ var/global/list/playable_species = list("Human")
 	var/wear_mask_icons     = 'icons/mob/mask.dmi'
 	var/back_icons          = 'icons/mob/back.dmi'
 	var/id_icons            = 'icons/mob/ids.dmi'
-
+	var/accessory_icons		= 'icons/mob/clothing_accessories.dmi'
 
 	//Used in icon caching.
 	var/race_key = 0
@@ -155,6 +163,8 @@ var/global/list/playable_species = list("Human")
 
 	var/datum/speech_filter/speech_filter
 
+	var/list/damage_overlays = list("brute", "burn") //What damage overlays will be rendered on the species when harmed
+
 /datum/species/New()
 	..()
 	if(all_species[name])
@@ -169,15 +179,68 @@ var/global/list/playable_species = list("Human")
 		myhuman = null
 	..()
 
-/datum/species/proc/gib(var/mob/living/carbon/human/H)
+/// Returns an independent copy of this species datum with its runtime icon state
+/// and mutable stats. Detached organs use this so they don't keep a reference to
+/// a mob's species datum, which is deleted together with the mob.
+/datum/species/proc/Copy()
+	var/datum/species/new_species = new type
+
+	// Icon state, changed by updatespeciescolor().
+	new_species.icobase = icobase
+	new_species.deform = deform
+	new_species.override_icon = override_icon
+
+	// Runtime state, changed on live mobs by advanced_mutate(), viruses and cosmetics.
+	new_species.flags = flags
+	new_species.anatomy_flags = anatomy_flags
+	new_species.chem_flags = chem_flags
+	new_species.brute_mod = brute_mod
+	new_species.burn_mod = burn_mod
+	new_species.tox_mod = tox_mod
+	new_species.rad_mod = rad_mod
+	new_species.brute_resist = brute_resist
+	new_species.burn_resist = burn_resist
+	new_species.body_temperature = body_temperature
+	new_species.power_multiplier = power_multiplier
+	new_species.punch_sharpness = punch_sharpness
+	new_species.blood_color = blood_color
+	new_species.flesh_color = flesh_color
+	new_species.punch_damage = punch_damage
+	new_species.max_hurt_damage = max_hurt_damage
+	new_species.breath_type = breath_type
+	new_species.heat_level_1 = heat_level_1
+	new_species.heat_level_2 = heat_level_2
+	new_species.heat_level_3 = heat_level_3
+	new_species.cold_level_1 = cold_level_1
+	new_species.cold_level_2 = cold_level_2
+	new_species.cold_level_3 = cold_level_3
+	new_species.hazard_high_pressure = hazard_high_pressure
+	new_species.warning_high_pressure = warning_high_pressure
+	new_species.hazard_low_pressure = hazard_low_pressure
+	new_species.warning_low_pressure = warning_low_pressure
+	new_species.tacklePower = tacklePower
+	new_species.tackleRange = tackleRange
+	new_species.attack_verb = attack_verb
+	new_species.fireloss_mult = fireloss_mult
+	new_species.default_language = default_language
+
+	new_species.damage_overlays = damage_overlays.Copy()
+	new_species.default_blocks = default_blocks.Copy()
+	new_species.default_mutations = default_mutations.Copy()
+	return new_species
+
+/datum/species/proc/gib(var/mob/living/carbon/human/H, animation, meat)
 	if(H.status_flags & BUDDHAMODE)
 		H.adjustBruteLoss(200)
 		return
-	H.death(1)
-	H.monkeyizing = 1
-	H.canmove = 0
-	H.icon = null
-	H.invisibility = 101
+	if(!H.isUnconscious())
+		H.forcesay("-")
+	H.default_gib(H, animation, meat)
+
+/datum/species/proc/dust(var/mob/living/carbon/human/H, drop_everything)
+	if(!H.isUnconscious())
+		H.forcesay("-")
+	H.default_dust(H, drop_everything)
 
 /datum/species/proc/handle_speech(var/datum/speech/speech, mob/living/carbon/human/H)
 	if(speech_filter)
@@ -201,9 +264,15 @@ var/global/list/playable_species = list("Human")
 		for(var/datum/organ/I in H.internal_organs)
 			qdel(I)
 		H.internal_organs.len=0
+	if(H.cosmetic_organs)
+		for(var/organ in H.cosmetic_organs)
+			qdel(organ)
+		H.cosmetic_organs.len=0
 	//The rest SHOULD only refer to organs that were already deleted by the above loops, so we can just clear the lists.
 	if(H.organs_by_name)
 		H.organs_by_name.len=0
+	if(H.cosmetic_organs_by_name)
+		H.cosmetic_organs_by_name.len = 0
 	if(H.internal_organs_by_name)
 		H.internal_organs_by_name.len=0
 	if(H.grasp_organs)
@@ -216,6 +285,7 @@ var/global/list/playable_species = list("Human")
 
 	//This is a basic humanoid limb setup.
 	H.organs = list()
+	H.cosmetic_organs = list()
 	H.organs_by_name[LIMB_CHEST] = new/datum/organ/external/chest()
 	H.organs_by_name[LIMB_GROIN] = new/datum/organ/external/groin(H.organs_by_name[LIMB_CHEST])
 	H.organs_by_name[LIMB_HEAD] = new/datum/organ/external/head(H.organs_by_name[LIMB_CHEST])
@@ -223,10 +293,12 @@ var/global/list/playable_species = list("Human")
 	H.organs_by_name[LIMB_RIGHT_ARM] = new/datum/organ/external/r_arm(H.organs_by_name[LIMB_CHEST])
 	H.organs_by_name[LIMB_RIGHT_LEG] = new/datum/organ/external/r_leg(H.organs_by_name[LIMB_GROIN])
 	H.organs_by_name[LIMB_LEFT_LEG] = new/datum/organ/external/l_leg(H.organs_by_name[LIMB_GROIN])
-	H.organs_by_name[LIMB_LEFT_HAND] = new/datum/organ/external/l_hand(H.organs_by_name[LIMB_LEFT_ARM])
-	H.organs_by_name[LIMB_RIGHT_HAND] = new/datum/organ/external/r_hand(H.organs_by_name[LIMB_RIGHT_ARM])
+	H.organs_by_name[LIMB_LEFT_HAND] = new/datum/organ/external/hand/l_hand(H.organs_by_name[LIMB_LEFT_ARM])
+	H.organs_by_name[LIMB_RIGHT_HAND] = new/datum/organ/external/hand/r_hand(H.organs_by_name[LIMB_RIGHT_ARM])
 	H.organs_by_name[LIMB_LEFT_FOOT] = new/datum/organ/external/l_foot(H.organs_by_name[LIMB_LEFT_LEG])
 	H.organs_by_name[LIMB_RIGHT_FOOT] = new/datum/organ/external/r_foot(H.organs_by_name[LIMB_RIGHT_LEG])
+
+	H.cosmetic_organs_by_name[COSMETIC_ORGAN_TAIL] = new/datum/organ/external/tail(H.organs_by_name[LIMB_GROIN], src)
 
 	H.internal_organs = list()
 	for(var/organ in has_organ)
@@ -242,9 +314,13 @@ var/global/list/playable_species = list("Human")
 		H.organs += OE
 		if(OE.grasp_id)
 			H.grasp_organs += OE
-
-	for(var/datum/organ/external/O in H.organs)
-		O.owner = H
+	for(var/organ in H.cosmetic_organs_by_name)
+		var/datum/organ/external/cosmetic_organ = H.cosmetic_organs_by_name[organ]
+		H.cosmetic_organs += cosmetic_organ
+	for(var/datum/organ/external/external_organ in H.organs)
+		external_organ.owner = H
+	for(var/datum/organ/external/cosmetic_organ as anything in H.cosmetic_organs)
+		cosmetic_organ.owner = H
 
 /datum/species/proc/handle_post_spawn(var/mob/living/carbon/human/H) //Handles anything not already covered by basic species assignment.
 	return
@@ -252,26 +328,30 @@ var/global/list/playable_species = list("Human")
 /datum/species/proc/updatespeciescolor(var/mob/living/carbon/human/H) //Handles changing icobase for species that have multiple skin colors.
 	return
 
-// Sent from /datum/lung_gas/metabolizable.
-/datum/species/proc/receiveGas(var/gas_id, var/ratio, var/moles, var/mob/living/carbon/human/H)
-	//testing("receiveGas: [gas_id] ? [breath_type] - ratio=[ratio], moles=[moles]")
-	if(ratio <= 0 || gas_id != breath_type)
-		//testing("  ratio is 0 or gas_id doesn't match up, adding oxyLoss.")
-		H.adjustOxyLoss(HUMAN_MAX_OXYLOSS)
-		H.failed_last_breath = 1
-		return 0
-	else if(ratio >= 1)
-		//testing("  we cool")
-		H.failed_last_breath = 0
-		H.adjustOxyLoss(-5)
-		H.oxygen_alert = 0
-		return moles/GAS_CONSUME_TO_WASTE_DENOMINATOR
-	else
-		//testing("  ratio < 1, adding oxyLoss.")
-		H.adjustOxyLoss(HUMAN_MAX_OXYLOSS * (1 - ratio)) //Damage proportional to how much gas you didn't get
-		H.failed_last_breath = 1
-		H.oxygen_alert = 1
-		return moles*ratio/GAS_CONSUME_TO_WASTE_DENOMINATOR
+/datum/species/proc/generate_hair_color()
+	switch(hair_color_mode)
+		if(HAIR_COLOR_VOX)
+			return list(rand(1,7), 0, 0)
+		if(HAIR_COLOR_INSECTOID)
+			return list(rand(0,80), rand(0,50), rand(0,35))
+	return random_hair_color()
+
+/datum/species/proc/sanitize_hair_color(var/list/color)
+	switch(hair_color_mode)
+		if(HAIR_COLOR_VOX)
+			if(color[1] < 1 || color[1] > 7)
+				// Deterministic so the same stored value always maps to the same sprite
+				color[1] = (round(abs(color[1])) % 7) + 1
+			color[2] = 0
+			color[3] = 0
+		if(HAIR_COLOR_INSECTOID)
+			color[1] = clamp(color[1], 0, 80)
+			color[2] = clamp(color[2], 0, 50)
+			color[3] = clamp(color[3], 0, 35)
+	return color
+
+/datum/species/proc/hair_color_uses_sprite()
+	return hair_color_mode == HAIR_COLOR_VOX
 
 /datum/species/proc/handle_environment(var/datum/gas_mixture/environment, var/mob/living/carbon/human/host)
 
@@ -319,18 +399,18 @@ var/global/list/playable_species = list("Human")
 /datum/species/proc/conditional_playable()
 	return 0
 
+/datum/species/proc/fallback()
+	return "Human"
+
 /datum/species/human
 	name = "Human"
+	flags = EMAG_CLONEABLE
 	known_languages = list(LANGUAGE_HUMAN)
 	primitive = /mob/living/carbon/monkey
 
 	anatomy_flags = HAS_SKIN_TONE | HAS_LIPS | HAS_UNDERWEAR | CAN_BE_FAT | HAS_SWEAT_GLANDS
 
 	max_skin_tone = 220
-
-/datum/species/human/gib(mob/living/carbon/human/H)
-	..()
-	H.default_gib()
 
 /datum/species/manifested
 	name = "Manifested"
@@ -386,7 +466,8 @@ var/global/list/playable_species = list("Human")
 	icobase = 'icons/mob/human_races/r_lizard.dmi'
 	deform = 'icons/mob/human_races/r_def_lizard.dmi'
 	known_languages = list(LANGUAGE_UNATHI)
-	tail = "sogtail"
+	tail = "unathi"
+	tail_type = "unathi"
 	attack_verb = "scratches"
 	punch_damage = 2
 	primitive = /mob/living/carbon/monkey/unathi
@@ -399,7 +480,7 @@ var/global/list/playable_species = list("Human")
 	heat_level_2 = 480 //Default 400
 	heat_level_3 = 1100 //Default 1000
 
-	flags = WHITELISTED
+	flags = WHITELISTED | EMAG_CLONEABLE
 	anatomy_flags = HAS_LIPS | HAS_UNDERWEAR | HAS_TAIL
 
 	default_mutations=list(M_CLAWS)
@@ -413,10 +494,6 @@ var/global/list/playable_species = list("Human")
 /datum/species/unathi/New()
 	..()
 	speech_filter = new /datum/speech_filter/unathi
-
-/datum/species/unathi/gib(mob/living/carbon/human/H)
-	..()
-	H.default_gib()
 
 /datum/species/skellington // /vg/
 	name = "Skellington"
@@ -445,11 +522,14 @@ var/global/list/playable_species = list("Human")
 					You have no skin, no blood, no lips, and only just enough brain to function.<br>\
 					You can not eat normally, as your necrotic state only permits you to only eat raw flesh. As you lack skin, you can not be injected via syringe.<br>\
 					You are also incredibly weak to brute damage, but you're fast and don't need to breathe, so that's going for you."
+	damage_overlays = list()
 
 /datum/species/skellington/conditional_playable()
 	var/MM = text2num(time2text(world.timeofday, "MM"))
 	return MM == 10 //October
 
+/datum/species/skellington/fallback()
+	return "Plasmaman"
 
 /datum/species/skellington/handle_speech(var/datum/speech/speech, mob/living/carbon/human/H)
 	if (prob(25))
@@ -472,61 +552,13 @@ var/global/list/playable_species = list("Human")
 	H.drop_all()
 	qdel(src)
 
-
-/datum/species/skellington/skelevox // Science never goes too far, it's the public that's too conservative
-	name = "Skeletal Vox"
-	icobase = 'icons/mob/human_races/vox/r_voxboney.dmi'
-	deform = 'icons/mob/human_races/vox/r_voxboney.dmi' //Do bones deform noticeably?
-	known_languages = list(LANGUAGE_VOX, LANGUAGE_CLATTER)
-
-	survival_gear = /obj/item/weapon/storage/box/survival/vox
-
-	primitive = /mob/living/carbon/monkey/vox/skeletal
-
-	warning_low_pressure = 50
-	hazard_low_pressure = 0
-
-	cold_level_1 = 80
-	cold_level_2 = 50
-	cold_level_3 = 0
-
-	eyes = "vox_eyes_s"
-
-	default_mutations = list(M_BEAK, M_TALONS)
-
-	footprint_type = /obj/effect/decal/cleanable/blood/tracks/footprints/vox
-
-	uniform_icons = 'icons/mob/species/vox/uniform.dmi'
-//	fat_uniform_icons = 'icons/mob/uniform_fat.dmi'
-	gloves_icons    = 'icons/mob/species/vox/gloves.dmi'
-	glasses_icons   = 'icons/mob/species/vox/eyes.dmi'
-//	ears_icons      = 'icons/mob/ears.dmi'
-	shoes_icons 	= 'icons/mob/species/vox/shoes.dmi'
-	head_icons      = 'icons/mob/species/vox/head.dmi'
-//	belt_icons      = 'icons/mob/belt.dmi'
-	wear_suit_icons = 'icons/mob/species/vox/suit.dmi'
-	wear_mask_icons = 'icons/mob/species/vox/masks.dmi'
-//	back_icons      = 'icons/mob/back.dmi'
-
-	has_organ = list(
-		"brain" =    /datum/organ/internal/brain,
-		"eyes" =     /datum/organ/internal/eyes/vox
-	)
-
-/datum/species/skellington/skelevox/makeName(var/gender,var/mob/living/carbon/human/H=null)
-	var/sounds = rand(3,8)
-	var/newname = ""
-
-	for(var/i = 1 to sounds)
-		newname += pick(vox_name_syllables)
-	return capitalize(newname)
-
 /datum/species/tajaran
 	name = "Tajaran"
 	icobase = 'icons/mob/human_races/r_tajaran.dmi'
 	deform = 'icons/mob/human_races/r_def_tajaran.dmi'
 	known_languages = list(LANGUAGE_CATBEAST, LANGUAGE_MOUSE)
-	tail = "tajtail"
+	tail = "tajaran_brown"
+	tail_type = "tajaran"
 	attack_verb = "scratches"
 	punch_damage = 2 //Claws add 3 damage without gloves, so the total is 5
 
@@ -540,8 +572,8 @@ var/global/list/playable_species = list("Human")
 
 	primitive = /mob/living/carbon/monkey/tajara
 
-	flags = WHITELISTED
-	anatomy_flags = HAS_LIPS | HAS_UNDERWEAR | HAS_TAIL | HAS_SWEAT_GLANDS
+	flags = WHITELISTED | EMAG_CLONEABLE
+	anatomy_flags = HAS_LIPS | HAS_UNDERWEAR | HAS_TAIL | HAS_SWEAT_GLANDS | HAS_ICON_SKIN_TONE
 
 	default_mutations=list(M_CLAWS)
 
@@ -573,18 +605,20 @@ var/global/list/playable_species = list("Human")
 	updatespeciescolor(H)
 	H.update_icon()
 
-/datum/species/tajaran/updatespeciescolor(var/mob/living/carbon/human/H)
-	switch(H.my_appearance.s_tone)
+/datum/species/tajaran/updatespeciescolor(mob/living/carbon/human/tajaran)
+	var/datum/organ/external/tail/tajaran_tail = tajaran.get_cosmetic_organ(COSMETIC_ORGAN_TAIL)
+	switch(tajaran.my_appearance.s_tone)
 		if(CATBEASTBLACK)
 			icobase = 'icons/mob/human_races/r_tajaranblack.dmi'
 			deform = 'icons/mob/human_races/r_def_tajaranblack.dmi'
-			tail = "tajtailb"
-			H.my_appearance.h_style = "Black Tajaran Ears"
+			tajaran.my_appearance.h_style = "Black Tajaran Ears"
 		else
 			icobase = 'icons/mob/human_races/r_tajaran.dmi'
 			deform = 'icons/mob/human_races/r_def_tajaran.dmi'
-			tail = "tajtail"
-			H.my_appearance.h_style = "Tajaran Ears"
+			tajaran.my_appearance.h_style = "Tajaran Ears"
+	if(tajaran_tail && (tajaran_tail.status & ORGAN_DESTROYED))
+		return
+	tajaran_tail.update_tail(tajaran)
 
 /datum/species/tajaran/handle_speech(var/datum/speech/speech, mob/living/carbon/human/H)
 	if (prob(15))
@@ -595,10 +629,6 @@ var/global/list/playable_species = list("Human")
 
 		speech.message += pick("KILL ME", "END MY SUFFERING", "I CAN'T DO THIS ANYMORE")
 	return ..()
-
-/datum/species/tajaran/gib(mob/living/carbon/human/H)
-	..()
-	H.default_gib()
 
 /datum/species/grey // /vg/
 	name = "Grey"
@@ -618,8 +648,8 @@ var/global/list/playable_species = list("Human")
 
 	primitive = /mob/living/carbon/monkey/grey
 
-	flags = PLAYABLE | WHITELISTED
-	anatomy_flags = HAS_LIPS | HAS_SWEAT_GLANDS | ACID4WATER
+	flags = PLAYABLE | WHITELISTED | EMAG_CLONEABLE
+	anatomy_flags = HAS_LIPS | HAS_SWEAT_GLANDS | ACID4WATER | HAS_ICON_SKIN_TONE
 
 	spells = list(/spell/targeted/telepathy)
 
@@ -691,9 +721,6 @@ var/global/list/playable_species = list("Human")
 		else
 			icobase = 'icons/mob/human_races/grey/r_grey.dmi'
 			deform = 'icons/mob/human_races/grey/r_def_grey.dmi'
-/datum/species/grey/gib(mob/living/carbon/human/H)
-	..()
-	H.default_gib()
 
 /datum/species/muton // /vg/
 	name = "Muton"
@@ -732,10 +759,6 @@ var/global/list/playable_species = list("Human")
 	H.u_equip(H.head,1)
 	move_speed_mod = 1
 
-/datum/species/muton/gib(mob/living/carbon/human/H)
-	..()
-	H.default_gib()
-
 /datum/species/skrell
 	name = "Skrell"
 	icobase = 'icons/mob/human_races/r_skrell.dmi'
@@ -743,7 +766,7 @@ var/global/list/playable_species = list("Human")
 	known_languages = list(LANGUAGE_SKRELLIAN)
 	primitive = /mob/living/carbon/monkey/skrell
 
-	flags = WHITELISTED
+	flags = WHITELISTED | EMAG_CLONEABLE
 	anatomy_flags = HAS_LIPS | HAS_UNDERWEAR | HAS_SWEAT_GLANDS
 
 	flesh_color = "#8CD7A3"
@@ -751,122 +774,6 @@ var/global/list/playable_species = list("Human")
 
 	head_icons      = 'icons/mob/species/skrell/head.dmi'
 	wear_suit_icons = 'icons/mob/species/skrell/suit.dmi'
-
-/datum/species/skrell/gib(mob/living/carbon/human/H)
-	..()
-	H.default_gib()
-
-/datum/species/vox
-	name = "Vox"
-	icobase = 'icons/mob/human_races/vox/r_vox.dmi'
-	deform = 'icons/mob/human_races/vox/r_def_vox.dmi'
-	known_languages = list(LANGUAGE_VOX)
-	meat_type = /obj/item/weapon/reagent_containers/food/snacks/meat/rawchicken/vox
-	tacklePower = 40
-	anatomy_flags = HAS_SWEAT_GLANDS
-
-	survival_gear = /obj/item/weapon/storage/box/survival/vox
-
-	primitive = /mob/living/carbon/monkey/vox
-
-	cold_level_1 = 80
-	cold_level_2 = 50
-	cold_level_3 = 0
-
-	eyes = "vox_eyes_s"
-	breath_type = GAS_NITROGEN
-
-	default_mutations = list(M_BEAK, M_TALONS)
-	flags = PLAYABLE | WHITELISTED
-
-	blood_color = VOX_BLOOD
-	flesh_color = "#808D11"
-	max_skin_tone = 6
-
-	footprint_type = /obj/effect/decal/cleanable/blood/tracks/footprints/vox //Bird claws
-
-	uniform_icons = 'icons/mob/species/vox/uniform.dmi'
-//	fat_uniform_icons = 'icons/mob/uniform_fat.dmi'
-	gloves_icons    = 'icons/mob/species/vox/gloves.dmi'
-	glasses_icons   = 'icons/mob/species/vox/eyes.dmi'
-//	ears_icons      = 'icons/mob/ears.dmi'
-	shoes_icons 	= 'icons/mob/species/vox/shoes.dmi'
-	head_icons      = 'icons/mob/species/vox/head.dmi'
-//	belt_icons      = 'icons/mob/belt.dmi'
-	wear_suit_icons = 'icons/mob/species/vox/suit.dmi'
-	wear_mask_icons = 'icons/mob/species/vox/masks.dmi'
-	back_icons      = 'icons/mob/species/vox/back.dmi'
-
-	has_mutant_race = 0
-	has_organ = list(
-		"heart" =    /datum/organ/internal/heart,
-		"lungs" =    /datum/organ/internal/lungs/vox,
-		"liver" =    /datum/organ/internal/liver,
-		"kidneys" =  /datum/organ/internal/kidney,
-		"brain" =    /datum/organ/internal/brain,
-		"appendix" = /datum/organ/internal/appendix,
-		"eyes" =     /datum/organ/internal/eyes/vox
-	)
-
-	species_intro = "You are a Vox.<br>\
-					You are somewhat more adept at handling the lower pressures of space and colder temperatures.<br>\
-					You have talons with which you can slice others in a fist fight, and a beak which can be used to butcher corpses without the need for finer tools.<br>\
-					However, Oxygen is incredibly toxic to you, in breathing it or consuming it. You can only breathe nitrogen."
-
-// -- Outfit datums --
-/datum/species/vox/final_equip(var/mob/living/carbon/human/H)
-	var/tank_slot = slot_s_store
-	var/tank_slot_name = "suit storage"
-	if(tank_slot)
-		H.equip_or_collect(new/obj/item/weapon/tank/nitrogen(H), tank_slot)
-	else
-		H.put_in_hands(new/obj/item/weapon/tank/nitrogen(H))
-	to_chat(H, "<span class='info'>You are now running on nitrogen internals from the [H.s_store] in your [tank_slot_name].</span>")
-	var/obj/item/weapon/tank/nitrogen/N = H.get_item_by_slot(tank_slot)
-	if(!N)
-		N = H.get_item_by_slot(slot_back)
-	H.internal = N
-	if (H.internals)
-		H.internals.icon_state = "internal1"
-
-/datum/species/vox/makeName(var/gender,var/mob/living/carbon/human/H=null)
-	var/sounds = rand(3,8)
-	var/newname = ""
-
-	for(var/i = 1 to sounds)
-		newname += pick(vox_name_syllables)
-	return capitalize(newname)
-
-/datum/species/vox/handle_post_spawn(var/mob/living/carbon/human/H)
-	if(myhuman != H)
-		return
-	updatespeciescolor(H)
-	H.update_icon()
-
-/datum/species/vox/updatespeciescolor(var/mob/living/carbon/human/H)
-	switch(H.my_appearance.s_tone)
-		if(6)
-			icobase = 'icons/mob/human_races/vox/r_voxemrl.dmi'
-			deform = 'icons/mob/human_races/vox/r_def_voxemrl.dmi'
-		if(5)
-			icobase = 'icons/mob/human_races/vox/r_voxazu.dmi'
-			deform = 'icons/mob/human_races/vox/r_def_voxazu.dmi'
-		if(4)
-			icobase = 'icons/mob/human_races/vox/r_voxlgrn.dmi'
-			deform = 'icons/mob/human_races/vox/r_def_voxlgrn.dmi'
-		if(3)
-			icobase = 'icons/mob/human_races/vox/r_voxgry.dmi'
-			deform = 'icons/mob/human_races/vox/r_def_voxgry.dmi'
-		if(2)
-			icobase = 'icons/mob/human_races/vox/r_voxbrn.dmi'
-			deform = 'icons/mob/human_races/vox/r_def_voxbrn.dmi'
-		else
-			icobase = 'icons/mob/human_races/vox/r_vox.dmi'
-			deform = 'icons/mob/human_races/vox/r_def_vox.dmi'
-
-/datum/species/vox/gib(mob/living/carbon/human/H)
-	..()
-	H.default_gib()
 
 /datum/species/diona
 	name = "Diona"
@@ -921,10 +828,6 @@ var/global/list/playable_species = list("Human")
 		"eyes" =     /datum/organ/internal/eyes
 	)
 
-/datum/species/diona/gib(mob/living/carbon/human/H)
-	..()
-	H.default_gib()
-
 /datum/species/golem
 	name = "Golem"
 	icobase = 'icons/mob/human_races/r_golem.dmi'
@@ -977,7 +880,7 @@ var/global/list/playable_species = list("Human")
 
 var/list/has_died_as_golem = list()
 
-/datum/species/golem/handle_death(var/mob/living/carbon/human/H) //Handles any species-specific death events (such as dionaea nymph spawns).
+/datum/species/golem/handle_death(var/mob/living/carbon/human/H, gibbed) //Handles any species-specific death events (such as dionaea nymph spawns).
 	if(!isgolem(H))
 		return
 	var/datum/mind/golemmind = H.mind
@@ -996,13 +899,34 @@ var/list/has_died_as_golem = list()
 			A.real_name = H.real_name
 			A.desc = "The remains of what used to be [A.real_name]."
 		A.key = H.key
-	qdel(H)
 
 /datum/species/golem/can_artifact_revive()
-	return 0
+	return FALSE
 
-/datum/species/golem/gib(mob/living/carbon/human/H)
-	handle_death()
+/datum/species/golem/gib(var/mob/living/carbon/human/H, animation, meat)
+	if(H.status_flags & BUDDHAMODE)
+		H.adjustBruteLoss(200)
+		return
+	if(!H.isUnconscious())
+		H.forcesay("-")
+	H.death(1)
+	H.handle_body_destroyed()
+	var/gib_radius = 0
+	if(H.reagents.has_any_reagents(LUBES))
+		gib_radius = 6
+	hgibs(H.loc, H.virus2, H.dna, flesh_color, blood_color, gib_radius)
+	spawn()
+		qdel(H)
+
+/datum/species/golem/dust(var/mob/living/carbon/human/H, drop_everything)
+	if(!H.isUnconscious())
+		H.forcesay("-")
+	H.death(1)
+	H.handle_body_destroyed()
+	if(drop_everything)
+		H.drop_all()
+	spawn()
+		qdel(H)
 
 /mob/living/adamantine_dust //serves as the corpse of adamantine golems
 	name = "adamantine dust"
@@ -1016,7 +940,7 @@ var/list/has_died_as_golem = list()
 /mob/living/adamantine_dust/attackby(obj/item/I, mob/user)
 	if(istype(I, /obj/item/slime_extract/adamantine))
 		var/obj/item/slime_extract/adamantine/A = I
-		if(A.Uses)
+		if(A.uses)
 			if(!mind)
 				to_chat(user, "<span class='warning'>You press \the [A] into \the [src], but nothing happens.</span>")
 			else
@@ -1068,10 +992,6 @@ var/list/has_died_as_golem = list()
 /datum/species/vampire/makeName()
 	return "vampire"
 
-/datum/species/vampire/gib(mob/living/carbon/human/H)
-	..()
-	H.default_gib()
-
 /datum/species/ghoul
 	name = "Ghoul"
 	icobase = 'icons/mob/human_races/r_ghoul.dmi'
@@ -1088,10 +1008,6 @@ var/list/has_died_as_golem = list()
 	blood_color = GHOUL_BLOOD
 
 	primitive = /mob/living/carbon/monkey //Just to keep them SoC friendly.
-
-/datum/species/ghoul/gib(mob/living/carbon/human/H)
-	..()
-	H.default_gib()
 
 /datum/species/slime
 	name = "Slime"
@@ -1132,8 +1048,7 @@ var/list/has_died_as_golem = list()
 
 /datum/species/slime/handle_death(var/mob/living/carbon/human/H, gibbed) //Handles any species-specific death events (such as dionaea nymph spawns).
 	H.dropBorers(gibbed)
-	for(var/atom/movable/I in H.contents)
-		I.forceMove(H.loc)
+	H.unequip_everything()
 	anim(target = H, a_icon = 'icons/mob/mob.dmi', flick_anim = "liquify", sleeptime = 15)
 	if(!gibbed)
 		handle_slime_puddle(H)
@@ -1150,7 +1065,7 @@ var/list/has_died_as_golem = list()
 			//Override the current limb status and don't cause an explosion
 			E.droplimb(1, 1)
 	var/gib_radius = 0
-	if(H.reagents.has_reagent(LUBE))
+	if(H.reagents.has_any_reagents(LUBES))
 		gib_radius = 6
 
 	anim(target = H, a_icon = 'icons/mob/mob.dmi', flick_anim = "gibbed-h", sleeptime = 15)
@@ -1249,8 +1164,9 @@ var/list/has_died_as_golem = list()
 	meat_type = /obj/item/weapon/reagent_containers/food/snacks/meat/insectoid
 	primitive = /mob/living/carbon/monkey/roach
 
-	flags = WHITELISTED | PLAYABLE
+	flags = WHITELISTED | PLAYABLE | EMAG_CLONEABLE
 	anatomy_flags = HAS_LIPS | HAS_SWEAT_GLANDS | NO_BALD | RGBSKINTONE
+	hair_color_mode = HAIR_COLOR_INSECTOID
 
 	burn_mod = 1.1
 	tox_mod = 0.5
@@ -1269,6 +1185,7 @@ var/list/has_died_as_golem = list()
 //	belt_icons      = 'icons/mob/belt.dmi'
 	wear_suit_icons = 'icons/mob/species/insectoid/suit.dmi'
 	wear_mask_icons = 'icons/mob/species/insectoid/mask.dmi'
+	accessory_icons = 'icons/mob/species/insectoid/clothing_accessories.dmi'
 //	back_icons      = 'icons/mob/back.dmi'
 
 
@@ -1298,9 +1215,6 @@ var/list/has_died_as_golem = list()
 	for(var/i = 1 to sounds)
 		newname += pick(insectoid_name_syllables)
 	return capitalize(newname)
-
-/datum/species/insectoid/gib(mob/living/carbon/human/H) //changed from Skrell to Insectoid for testing
-	H.default_gib()
 
 /datum/species/mushroom
 	name = "Mushroom"
@@ -1368,10 +1282,6 @@ var/list/has_died_as_golem = list()
 /datum/species/mushroom/makeName()
 	return capitalize(pick(mush_first)) + " " + capitalize(pick(mush_last))
 
-/datum/species/mushroom/gib(mob/living/carbon/human/H)
-	..()
-	H.default_gib()
-
 /datum/species/mushroom/silent_speech(mob/M, message)
 	if(!message)
 		return
@@ -1432,6 +1342,7 @@ var/list/has_died_as_golem = list()
 					A more refined version of the skellington, you're not as brittle, but not quite as fast.<br>\
 					You have no skin, no blood, and only a brain to guide you.<br>\
 					You can not eat normally, as your necrotic state permits you to only eat raw flesh. As you lack skin, you can not be injected via syringe."
+	damage_overlays = list()
 
 /datum/species/lich/gib(mob/living/carbon/human/H)
 	..()

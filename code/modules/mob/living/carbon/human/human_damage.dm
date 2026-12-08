@@ -18,7 +18,7 @@
 		ChangeToHusk()
 	return
 
-/mob/living/carbon/human/getBrainLoss()
+/mob/living/carbon/human/getBrainLoss(var/type)
 	var/res = brainloss
 	if(species && species.has_organ["brain"])
 		var/datum/organ/internal/brain/sponge = internal_organs_by_name["brain"]
@@ -30,9 +30,22 @@
 			if (sponge.is_broken())
 				res += 50
 
+		if(type && (type in sponge.specific_damages))
+			res += sponge.specific_damages[type]
 		res = min(res,maxHealth*2)
 		return res
 	return 0
+
+/mob/living/carbon/human/proc/format_brain_issues()
+	var/datum/organ/internal/brain/B = internal_organs_by_name["brain"]
+	if(B)
+		var/list/issues = list()
+		for(var/damage in B.specific_damages)
+			if(B.specific_damages[damage] > 0)
+				issues += get_key_by_element(partstobraindamagetype,damage)
+		if(issues.len)
+			return "Brain cut on [english_list(issues)]"
+	return ""
 
 //These procs fetch a cumulative total damage from all organs
 /mob/living/carbon/human/getBruteLoss(var/ignore_inorganic = FALSE)
@@ -129,6 +142,14 @@
 	if(M_HULK in mutations)
 		return
 	..()
+
+// the following heals the compartmentalised stuff in surgery
+/*/mob/living/carbon/human/adjustBrainLoss(var/amount)
+	if(..() && amount < 0 && species && species.has_organ["brain"])
+		var/datum/organ/internal/brain/sponge = internal_organs_by_name["brain"]
+		if(sponge)
+			for(var/damage in sponge.specific_damages)
+				sponge.specific_damages[damage] = max(sponge.specific_damages[damage] + (amount * brain_damage_modifier), 0)*/
 
 /mob/living/carbon/human/adjustCloneLoss(var/amount)
 	..()
@@ -249,12 +270,7 @@ In most cases it makes more sense to use apply_damage() instead! And make sure t
 		UpdateDamageIcon()
 
 // damage MANY external organs, in random order
-/mob/living/carbon/human/take_overall_damage(var/brute, var/burn, var/sharp = 0, var/edge = 0, var/used_weapon = null)
-	if(species && species.burn_mod)
-		burn = burn*species.burn_mod
-	if(species && species.brute_mod)
-		brute = brute*species.brute_mod
-
+/mob/living/carbon/human/take_overall_damage(var/brute, var/burn, var/sharp = 0, var/edge = 0, var/used_weapon = null, var/no_damage_change = FALSE)
 	if(status_flags & GODMODE)
 		return 0	//godmode
 
@@ -267,11 +283,25 @@ In most cases it makes more sense to use apply_damage() instead! And make sure t
 
 		var/brute_was = picked.brute_dam
 		var/burn_was = picked.burn_dam
-
-		update |= picked.take_damage(brute,burn,sharp,edge,used_weapon)
-		brute	-= (picked.brute_dam - brute_was)
-		burn	-= (picked.burn_dam - burn_was)
-
+		var/damage_cap = picked.max_damage - picked.get_health() //the limb cannot take more than this much damage
+		//Multiplied damage is already handled at the limb level
+		update |= picked.take_damage(brute,burn,sharp,edge,used_weapon, no_damage_modifier = no_damage_change, spread_damage = FALSE)
+		if(!picked.is_existing())
+			//the organ got cut off or removed! the organ takes no damage in these cases for some reason...
+			//So we'll rule in favor of the damage taker and assume the organ took the most it can accept from both
+			brute	-= damage_cap
+			burn	-= damage_cap
+		else if(picked.max_damage - picked.get_health() > 0)
+			//since the damage cannot spread: if we did not max out the limb's damage, then we're done!
+			break
+		else
+			//The organ has taken the maximum damage it's allowed, we will have leftover damage
+			brute	-= (picked.brute_dam - brute_was)
+			burn	-= (picked.burn_dam - burn_was)
+		if(brute < 0)
+			brute = 0
+		if(burn < 0)
+			burn = 0
 		parts -= picked
 	updatehealth()
 	hud_updateflag |= 1 << HEALTH_HUD
@@ -307,14 +337,20 @@ This function restores all organs.
 	return
 
 
-/mob/living/carbon/human/get_organ(var/zone)
+/mob/living/carbon/human/get_organ(var/zone, cosmetic = FALSE)
 	RETURN_TYPE(/datum/organ/external)
 	if(!zone)
 		zone = LIMB_CHEST
 	if (zone in list( "eyes", "mouth" ))
 		zone = LIMB_HEAD
-	return organs_by_name[zone]
+	var/list/organ_list = organs_by_name.Copy()
+	if(cosmetic)
+		organ_list |= cosmetic_organs_by_name
+	return organ_list[zone]
 
+/mob/living/carbon/human/proc/get_cosmetic_organ(zone)
+	RETURN_TYPE(/datum/organ/external)
+	return cosmetic_organs_by_name[zone]
 
 //Picks a random usable organ from the organs passed to the arguments
 //You can feed organ references, or organ strings into this obj

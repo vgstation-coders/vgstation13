@@ -73,8 +73,12 @@
 			if(92 to INFINITY)
 				filling.icon_state = "[icon_state]30"
 
-		filling.icon += mix_color_from_reagents(reagents.reagent_list)
-		filling.alpha = mix_alpha_from_reagents(reagents.reagent_list)
+		var/mixed = mix_color_from_reagents(reagents.reagent_list)
+		if (mixed)
+			filling.icon += mixed
+		var/mixed_alpha = mix_alpha_from_reagents(reagents.reagent_list)
+		if (mixed_alpha)
+			filling.alpha = mixed_alpha
 		overlays += filling
 
 	if(!is_open_container())
@@ -299,12 +303,10 @@
 	amount_per_transfer_from_this = 5
 
 /obj/item/weapon/reagent_containers/glass/bottle/gbs/New()
-	var/datum/reagents/R = new/datum/reagents(20)
-	reagents = R
-	R.my_atom = src
+	create_reagents(20)
 	var/datum/disease/F = new /datum/disease/gbs
 	var/list/data = list("virus"= F)
-	R.add_reagent(BLOOD, 20, data)
+	reagents.add_reagent(BLOOD, 20, data)
 
 /obj/item/weapon/reagent_containers/glass/bottle/fake_gbs
 	name = "GBS culture bottle"
@@ -336,9 +338,7 @@
 	amount_per_transfer_from_this = 5
 
 /obj/item/weapon/reagent_containers/glass/bottle/rhumba_beat/New()
-	var/datum/reagents/R = new/datum/reagents(20)
-	reagents = R
-	R.my_atom = src
+	create_reagents(20)
 	var/datum/disease/F = new /datum/disease/rhumba_beat
 	var/list/data = list("virus"= F)
 	R.add_reagent(BLOOD, 20, data)
@@ -542,6 +542,15 @@ var/datum/disease2/disease/wizarditis = null
 /obj/item/weapon/reagent_containers/glass/bottle/sacid/New()
 	..()
 	reagents.add_reagent(SACID, 30)
+
+/obj/item/weapon/reagent_containers/glass/bottle/thermite
+	name = "Thermite Bottle"
+	desc = "A small bottle. Contains a small amount of thermite."
+	icon = 'icons/obj/chemical.dmi'
+
+/obj/item/weapon/reagent_containers/glass/bottle/thermite/New()
+	..()
+	reagents.add_reagent(THERMITE, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/rezadone
 	name = "Rezadone Bottle"

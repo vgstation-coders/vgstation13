@@ -27,10 +27,11 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	var/lit = 0
 	var/smoketime = 10
 	var/brightness_on = 1 //Barely enough to see where you're standing, it's a shitty discount match
-	heat_production = 1000
+	heat_production = 5000
 	source_temperature = TEMPERATURE_FLAME
-	autoignition_temperature = AUTOIGNITION_PAPER
 	w_class = W_CLASS_TINY
+	w_type = RECYK_WOOD
+	flammable = FALSE //matches are LIT and should not catch on fire
 	origin_tech = Tc_MATERIALS + "=1"
 	var/list/unlit_attack_verb = list("prods", "pokes")
 	var/list/lit_attack_verb = list("burns", "singes")
@@ -54,12 +55,17 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	return 0
 
 /obj/item/weapon/match/ignite(temperature)
-	. = ..()
 	light()
 
 /obj/item/weapon/match/proc/light()
 	lit = 1
 	update_brightness()
+
+/obj/item/weapon/match/extinguish()
+	if (lit > 0)
+		visible_message("<span class='notice'>\The [name] goes out.</span>")
+		lit = -1
+		update_brightness()
 
 /obj/item/weapon/match/examine(mob/user)
 	..()
@@ -73,6 +79,11 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 
 //Also updates the name, the damage and item_state for good measure
 /obj/item/weapon/match/update_icon()
+	overlays.len = 0
+	dynamic_overlay["[HAND_LAYER]-[GRASP_LEFT_HAND]"] = null
+	dynamic_overlay["[HAND_LAYER]-[GRASP_RIGHT_HAND]"] = null
+	set_blood_overlay()
+
 	switch(lit)
 		if(1)
 			name = "lit [base_name]"
@@ -80,6 +91,22 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 			item_state = icon_state
 			damtype = BURN
 			attack_verb = lit_attack_verb
+
+			var/image/I = image(icon,src,"match-light")
+			I.appearance_flags = RESET_COLOR
+			I.blend_mode = BLEND_ADD
+			I.plane = LIGHTING_PLANE
+			overlays += I
+
+			//dynamic in-hands
+			var/image/left_I = image(inhand_states["left_hand"], src, "match-light")
+			var/image/right_I = image(inhand_states["right_hand"], src, "match-light")
+			left_I.blend_mode = BLEND_ADD
+			left_I.plane = LIGHTING_PLANE
+			right_I.blend_mode = BLEND_ADD
+			right_I.plane = LIGHTING_PLANE
+			dynamic_overlay["[HAND_LAYER]-[GRASP_LEFT_HAND]"] = left_I
+			dynamic_overlay["[HAND_LAYER]-[GRASP_RIGHT_HAND]"] = right_I
 		if(0)
 			name = "[base_name]"
 			icon_state = "[base_icon]_unlit"
@@ -120,8 +147,8 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 		update_brightness()
 		if(M)
 			to_chat(M, "The flame on \the [src] suddenly goes out in a weak fashion.")
-	if(location)
-		location.hotspot_expose(source_temperature, 5, surfaces = istype(loc, /turf))
+	if(location && lit == 1)
+		try_hotspot_expose(source_temperature, SMALL_FLAME, -1)
 		return
 
 /obj/item/weapon/match/attack(mob/living/carbon/M as mob, mob/living/carbon/user as mob)
@@ -147,8 +174,8 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 
 /obj/item/weapon/match/strike_anywhere/s_a_k/process()//never burns out, extra swiss quality magic matches
 	var/turf/location = get_turf(src)
-	if(location)
-		location.hotspot_expose(source_temperature, 5, surfaces = istype(loc, /turf))
+	if(location && lit == 1)
+		try_hotspot_expose(source_temperature, SMALL_FLAME, -1)
 
 /obj/item/weapon/match/strike_anywhere/afterattack(atom/target, mob/user, prox_flags)
 	if(!prox_flags == 1)
@@ -179,16 +206,18 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	item_state = null
 	species_fit = list(INSECT_SHAPED, GREY_SHAPED, VOX_SHAPED)
 	w_class = W_CLASS_TINY
+	w_type = RECYK_WOOD
 	body_parts_covered = 0
 	var/list/unlit_attack_verb = list("prods", "pokes")
 	var/list/lit_attack_verb = list("burns", "singes")
 	attack_verb = list("prods", "pokes")
-	heat_production = 1000
+	heat_production = 5000
 	source_temperature = TEMPERATURE_FLAME
 	light_color = LIGHT_COLOR_FIRE
 	slot_flags = SLOT_MASK|SLOT_EARS
 	goes_in_mouth = TRUE
 	var/lit = 0
+	flammable = FALSE //cigs are LIT not IGNITED
 	var/overlay_on = "ciglit" //Apparently not used
 	var/type_butt = /obj/item/trash/cigbutt
 	var/lastHolder = null
@@ -201,6 +230,9 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	var/base_icon = "cig"
 	var/burn_on_end = FALSE
 	surgerysound = 'sound/items/cautery.ogg'
+	var/light_icon = "cig-light"
+	var/requires_oxygen = TRUE
+	var/dragon = 0.0 //world.time
 
 /obj/item/clothing/mask/cigarette/New()
 	base_name = name
@@ -227,6 +259,11 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 
 //Also updates the name, the damage and item_state for good measure
 /obj/item/clothing/mask/cigarette/update_icon()
+	overlays.len = 0
+	dynamic_overlay["[FACEMASK_LAYER]"] = null
+	dynamic_overlay["[HAND_LAYER]-[GRASP_LEFT_HAND]"] = null
+	dynamic_overlay["[HAND_LAYER]-[GRASP_RIGHT_HAND]"] = null
+	set_blood_overlay()
 
 	switch(lit)
 		if(1)
@@ -235,6 +272,26 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 			icon_state = "[base_icon]on"
 			damtype = BURN
 			attack_verb = lit_attack_verb
+
+			var/image/I = image(icon,src,light_icon)
+			I.appearance_flags = RESET_COLOR
+			I.blend_mode = BLEND_ADD
+			I.plane = LIGHTING_PLANE
+			overlays += I
+
+			//dynamic in-hands
+			var/image/face_I = image('icons/mob/mask.dmi', src, light_icon)
+			var/image/left_I = image(inhand_states["left_hand"], src, light_icon)
+			var/image/right_I = image(inhand_states["right_hand"], src, light_icon)
+			face_I.blend_mode = BLEND_ADD
+			face_I.plane = LIGHTING_PLANE
+			left_I.blend_mode = BLEND_ADD
+			left_I.plane = LIGHTING_PLANE
+			right_I.blend_mode = BLEND_ADD
+			right_I.plane = LIGHTING_PLANE
+			dynamic_overlay["[FACEMASK_LAYER]"] = face_I
+			dynamic_overlay["[HAND_LAYER]-[GRASP_LEFT_HAND]"] = left_I
+			dynamic_overlay["[HAND_LAYER]-[GRASP_RIGHT_HAND]"] = right_I
 		if(0)
 			name = filling ? "[filling] [base_name]" : "[base_name]"
 			item_state = "[base_icon]off"
@@ -258,7 +315,26 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 /obj/item/clothing/mask/cigarette/fire_act(datum/gas_mixture/air, exposed_temperature, exposed_volume)
 	if(lit)
 		return
+	ignite()
+
+/obj/item/clothing/mask/cigarette/ignite()
+	if(lit)
+		return
 	light("<span class='danger'>The raging fire sets \the [src] alight.</span>")
+
+/obj/item/clothing/mask/cigarette/extinguish()
+	..()
+	if(lit)
+		if (ismob(loc))
+			loc.visible_message("<span class='notice'>[loc]'s [name] goes out.</span>","<span class='notice'>Your [name] goes out.</span>")
+		else
+			visible_message("<span class='notice'>\The [name] goes out.</span>")
+		var/turf/T = get_turf(src)
+		var/atom/new_butt = new type_butt(T)
+		transfer_fingerprints_to(new_butt)
+		lit = 0 //Needed for proper update
+		update_brightness()
+		qdel(src)
 
 /obj/item/clothing/mask/cigarette/is_hot()
 	if(lit)
@@ -314,7 +390,7 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 
 /obj/item/clothing/mask/cigarette/afterattack(obj/reagentholder, mob/user as mob)
 	..()
-	if(reagentholder.is_open_container() && !ismob(reagentholder) && reagentholder.reagents)
+	if(reagentholder.is_open_container() && reagentholder.reagents)
 		if(reagentholder.reagents.has_reagent(SACID) || reagentholder.reagents.has_reagent(PACID)) //Dumping into acid, a dumb idea
 			var/atom/new_butt = new type_butt(get_turf(reagentholder))
 			transfer_fingerprints_to(new_butt)
@@ -392,13 +468,11 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 /obj/item/clothing/mask/cigarette/process()
 	var/turf/location = get_turf(src)
 	var/mob/living/M = get_holder_of_type(src,/mob/living)
-	if(isliving(loc))
-		M.IgniteMob()
 	smoketime--
 	if (smoketime == 5 && ismob(loc))
 		to_chat(M, "<span class='warning'>Your [name] is about to go out.</span>")
 	var/datum/gas_mixture/env = location.return_air()
-	if(smoketime <= 0 || env.molar_density(GAS_OXYGEN) < (5 / CELL_VOLUME))
+	if(smoketime <= 0 || (requires_oxygen && env.molar_density(GAS_OXYGEN) < (5 / CELL_VOLUME)))
 		if(smoketime > 0 && ishuman(loc))
 			var/mob/living/carbon/human/mysmoker = loc
 			if(mysmoker.internal?.air_contents.partial_pressure(GAS_OXYGEN) > 0)
@@ -429,11 +503,11 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 			M.u_equip(src, 0)	//Un-equip it so the overlays can update
 		qdel(src)
 		return
-	if(location)
-		location.hotspot_expose(source_temperature, 5, surfaces = istype(loc, /turf))
+	if(location && lit == 1)
+		try_hotspot_expose(source_temperature, SMALL_FLAME, -1)
 	//Oddly specific and snowflakey reagent transfer system below
 	if(reagents && reagents.total_volume)	//Check if it has any reagents at all
-		if(iscarbon(M) && ((src == M.wear_mask) || (loc == M.wear_mask))) //If it's in the human/monkey mouth, transfer reagents to the mob
+		if(iscarbon(M) && ((src == M.wear_mask) || (loc == M.wear_mask || dragon))) //If it's in the human/monkey mouth, transfer reagents to the mob
 			if(M.reagents.has_any_reagents(LEXORINS) || (M_NO_BREATH in M.mutations) || istype(M.loc, /obj/machinery/atmospherics/unary/cryo_cell))
 				reagents.remove_any(REAGENTS_METABOLISM)
 			else
@@ -446,13 +520,30 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 
 /obj/item/clothing/mask/cigarette/attack_self(mob/user as mob)
 	if(lit)
-		user.visible_message("<span class='notice'>[user] calmly drops and treads on the [name], putting it out.</span>")
-		var/turf/T = get_turf(src)
-		var/atom/new_butt = new type_butt(T)
-		transfer_fingerprints_to(new_butt)
-		lit = 0 //Needed for proper update
-		update_brightness()
-		qdel(src)
+		if(user.a_intent == I_DISARM || user.a_intent == I_HURT)
+			user.visible_message("<span class='notice'>[user] calmly drops and treads on the [name], putting it out.</span>")
+			var/turf/T = get_turf(src)
+			var/atom/new_butt = new type_butt(T)
+			transfer_fingerprints_to(new_butt)
+			lit = 0 //Needed for proper update
+			update_brightness()
+			qdel(src)
+		else if(dragon==0.0 && user.get_item_by_slot(slot_wear_mask)==null)
+			dragon=world.time //because the callback does not send how long do_after was being done for, so we have to do this instead. thanks, oldcoders
+			var/list/pmsg=list("slowly inhales from \the [src].","takes a drag from \the [src].","gently draws from \the [src].")
+			user.emote("me",MESSAGE_SEE,pick(pmsg))
+			
+			var/callback/take_drag_do_after_callback/cb = new()
+			cb.cig=src
+			
+			do_after(user,src,2 SECONDS,custom_checks=cb) //need callback for stuff like moving the item and mask covering, ect.
+			user.add_particles(PS_CIG_SMOKE)
+			spawn( 0.75*(world.time-dragon) )
+				user.adjust_particles(PVAR_SPAWNING,FALSE,PS_CIG_SMOKE)
+				spawn(0.5 SECONDS) //do this so that the particle effect will naturally decay instead of abruptly stopping. it looks much better like this.
+					user.remove_particles(PS_CIG_SMOKE)
+			dragon=0.0
+			
 
 /obj/item/clothing/mask/cigarette/attack(mob/living/carbon/M, mob/living/carbon/user)
 	if(!istype(M))
@@ -477,6 +568,32 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	else
 		return ..()
 
+
+/callback/take_drag_do_after_callback
+	var/obj/item/clothing/mask/cigarette/cig=null
+
+/callback/take_drag_do_after_callback/invoke(var/mob/user, var/turf/use_user_turf, var/user_original_location, var/atom/target, var/target_original_location, var/needhand, var/obj/item/originally_held_item)
+	if(!user)
+		return FALSE
+	if(user.isStunned())
+		return FALSE
+	if(target.loc != target_original_location)
+		return FALSE
+		
+	var/mask_slot=user.get_item_by_slot(slot_wear_mask)
+	if(mask_slot)
+		return FALSE	
+		
+	if(originally_held_item)
+		if(!user.is_holding_item(originally_held_item))
+			return FALSE
+	else
+		if(user.get_active_hand())
+			return FALSE
+	if(!cig.lit)
+		return FALSE
+	return TRUE
+
 //////////////
 //FANCY CIGS//
 //////////////
@@ -489,6 +606,7 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	slot_flags = SLOT_MASK
 	type_butt = /obj/item/trash/cigbutt/bidibutt
 	burn_on_end = TRUE
+	requires_oxygen = FALSE
 
 /obj/item/clothing/mask/cigarette/goldencarp
 	name = "\improper Golden Carp cigarette"
@@ -529,6 +647,7 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	overlay_on = "ntstandardlit"
 	slot_flags = SLOT_MASK
 	type_butt = /obj/item/trash/cigbutt/ntstandardbutt
+	light_color = LIGHT_COLOR_CYAN
 
 /obj/item/clothing/mask/cigarette/spaceport
 	name = "\improper Spaceport cigarette"
@@ -548,7 +667,7 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 		return
 
 /obj/item/clothing/mask/cigarette/bugged/attack_self(mob/user as mob)
-	if(lit)
+	if(cig_tag && lit)
 		user.visible_message("<span class='notice'>[user] calmly drops and treads on the [name], putting it out.</span>")
 		var/turf/T = get_turf(src)
 		var/obj/item/trash/cigbutt/bugged/new_butt = new /obj/item/trash/cigbutt/bugged(T)
@@ -583,12 +702,14 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	desc = "There's little more you could want from a cigar."
 	icon_state = "cigar2"
 	overlay_on = "cigar2lit"
+	light_icon = "cig2-light"
 	species_fit = list(VOX_SHAPED, GREY_SHAPED, INSECT_SHAPED)
 
 /obj/item/clothing/mask/cigarette/cigar/havana
 	name = "\improper Premium Havanian Cigar"
 	desc = "A cigar fit for only the best for the best."
 	icon_state = "cigar2"
+	light_icon = "cig2-light"
 	overlay_on = "cigar2lit"
 	smoketime = 7200
 	chem_volume = 30
@@ -600,8 +721,10 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	icon = 'icons/obj/clothing/masks.dmi'
 	icon_state = "cigbutt"
 	w_class = W_CLASS_TINY
+	starting_materials = list(MAT_CARDBOARD = 50)
+	w_type = RECYK_MISC
 	throwforce = 1
-	autoignition_temperature = 0 //The filter doesn't burn
+	flammable = FALSE
 
 /obj/item/trash/cigbutt/bidibutt
 	name = "bidi butt"
@@ -615,6 +738,7 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	desc = "Leftovers of a fancy smoke."
 	icon = 'icons/obj/clothing/masks.dmi'
 	icon_state = "goldencarpbutt"
+	starting_materials = list(MAT_CARDBOARD = 49, MAT_GOLD = 1)
 
 /obj/item/trash/cigbutt/starlightbutt
 	name = "cigarette butt"
@@ -682,10 +806,11 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	name = "blunt"
 	desc = "A special homemade cigar. Light it up and pass it around."
 	icon_state = "blunt"
+	light_icon = "blunt-light"
 	overlay_on = "bluntlit"
 	type_butt = /obj/item/trash/cigbutt/bluntbutt
 	slot_flags = SLOT_MASK
-	species_fit = list(GREY_SHAPED, INSECT_SHAPED)
+	species_fit = list(GREY_SHAPED, INSECT_SHAPED, VOX_SHAPED)
 
 	lit_attack_verb = list("burns", "singes", "blunts")
 	smoketime = 420
@@ -693,7 +818,18 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 
 	burn_on_end = TRUE
 
-/obj/item/clothing/mask/cigarette/blunt/rolled //grown.dm handles reagents for these
+/obj/item/clothing/mask/cigarette/blunt/New(Loc, obj/item/weapon/reagent_containers/food/snacks/grown/held)
+	..(Loc)
+	if(held)
+		add_from_grown(held)
+
+/obj/item/clothing/mask/cigarette/blunt/proc/add_from_grown(obj/item/weapon/reagent_containers/food/snacks/grown/held)
+	return
+
+/obj/item/clothing/mask/cigarette/blunt/rolled/add_from_grown(obj/item/weapon/reagent_containers/food/snacks/grown/held) //grown.dm handles reagents for these // not anymore! have fun badmins
+	name = "[held.name] blunt"
+	filling = "[held.name]"
+	held.reagents.trans_to(src, held.reagents.total_volume)
 
 /obj/item/clothing/mask/cigarette/blunt/cruciatus
 
@@ -726,7 +862,9 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	reagents.add_reagent(SPACE_DRUGS, 5)
 	update_brightness()*/
 
-/obj/item/clothing/mask/cigarette/blunt/deus/rolled
+/obj/item/clothing/mask/cigarette/blunt/deus/rolled/add_from_grown(obj/item/weapon/reagent_containers/food/snacks/grown/held)
+	held.reagents.trans_to(src, held.reagents.total_volume)
+	light_color = held.filling_color
 
 /obj/item/trash/cigbutt/bluntbutt
 	name = "blunt butt"
@@ -748,7 +886,7 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	slot_flags = SLOT_MASK
 	overlay_on = "pipelit"
 	species_fit = list(VOX_SHAPED, GREY_SHAPED)
-	smoketime = 100
+	smoketime = 200
 
 /obj/item/clothing/mask/cigarette/pipe/light(var/flavor_text = "[usr] lights the [name].")
 	if(!src.lit)
@@ -781,8 +919,8 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 				M.update_inv_wear_mask(0)
 		update_brightness()
 		return
-	if(location)
-		location.hotspot_expose(source_temperature, 5, surfaces = istype(loc, /turf))
+	if(location && lit == 1)
+		try_hotspot_expose(source_temperature, SMALL_FLAME, -1)
 	return
 
 /obj/item/clothing/mask/cigarette/pipe/attack_self(mob/user as mob) //Refills the pipe. Can be changed to an attackby later, if loose tobacco is added to vendors or something. //Later meaning never
@@ -836,7 +974,7 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	var/lightersound = list('sound/items/lighter1.ogg','sound/items/lighter2.ogg')
 	var/fuel = 20
 	var/fueltime
-	heat_production = 1500
+	heat_production = 10000
 	source_temperature = TEMPERATURE_FLAME
 	slot_flags = SLOT_BELT
 	var/list/unlit_attack_verb = list("prods", "pokes")
@@ -844,8 +982,11 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	attack_verb = list("prods", "pokes")
 	light_color = LIGHT_COLOR_FIRE
 	var/lit = 0
+	flammable = FALSE //lit not ignited
 	var/base_icon = "lighter"
 	surgerysound = 'sound/items/cautery.ogg'
+	var/light_icon = "lighter-light"
+	var/requires_oxygen=TRUE //if we're underwater, then how is there a fire...?
 
 /obj/item/weapon/lighter/New()
 	..()
@@ -875,10 +1016,15 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 
 /obj/item/weapon/lighter/examine(mob/user)
 	..()
-	to_chat(user, "The lighter is [lit ? "":"un"]lit")
+	to_chat(user, "The lighter is [lit ? "":"un"]lit.")
 
 //Also updates the name, the damage and item_state for good measure
 /obj/item/weapon/lighter/update_icon()
+	overlays.len = 0
+	dynamic_overlay["[HAND_LAYER]-[GRASP_LEFT_HAND]"] = null
+	dynamic_overlay["[HAND_LAYER]-[GRASP_RIGHT_HAND]"] = null
+	set_blood_overlay()
+
 	switch(lit)
 		if(1)
 			initial_name = name
@@ -887,6 +1033,22 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 			item_state = icon_state
 			damtype = BURN
 			attack_verb = lit_attack_verb
+
+			var/image/I = image(icon,src,light_icon)
+			I.appearance_flags = RESET_COLOR
+			I.blend_mode = BLEND_ADD
+			I.plane = LIGHTING_PLANE
+			overlays += I
+
+			//dynamic in-hands
+			var/image/left_I = image(inhand_states["left_hand"], src, light_icon)
+			var/image/right_I = image(inhand_states["right_hand"], src, light_icon)
+			left_I.blend_mode = BLEND_ADD
+			left_I.plane = LIGHTING_PLANE
+			right_I.blend_mode = BLEND_ADD
+			right_I.plane = LIGHTING_PLANE
+			dynamic_overlay["[HAND_LAYER]-[GRASP_LEFT_HAND]"] = left_I
+			dynamic_overlay["[HAND_LAYER]-[GRASP_RIGHT_HAND]"] = right_I
 		if(0)
 			if(!initial_name)
 				initial_name = name
@@ -923,7 +1085,7 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	var/turf/T = get_turf(src)
 	var/datum/gas_mixture/env = T.return_air()
 	user.delayNextAttack(5) //Hold on there cowboy
-	if(!fuel || env.molar_density(GAS_OXYGEN) < (5 / CELL_VOLUME))
+	if(requires_oxygen && (!fuel || env.molar_density(GAS_OXYGEN) < (5 / CELL_VOLUME)))
 		user.visible_message("<span class='rose'>[user] attempts to light \the [src] to no avail.</span>", \
 		"<span class='notice'>You try to light \the [src], but no flame appears.</span>")
 		return
@@ -947,6 +1109,13 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 		"<span class='notice'>You quietly shut off \the [src].</span>")
 		update_brightness()
 
+/obj/item/weapon/lighter/extinguish()
+	..()
+	if (lit)
+		fueltime = null
+		lit = 0
+		update_brightness()
+
 /obj/item/weapon/lighter/is_hot()
 	if(lit)
 		return source_temperature
@@ -967,8 +1136,8 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 
 /obj/item/weapon/lighter/process()
 	var/turf/location = get_turf(src)
-	if(location)
-		location.hotspot_expose(source_temperature, 5, surfaces = istype(loc, /turf))
+	if(location && lit == 1)
+		try_hotspot_expose(source_temperature, SMALL_FLAME, -1)
 	if(!fueltime)
 		fueltime = world.time + 100
 	if(world.time > fueltime)
@@ -980,7 +1149,7 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 			visible_message("<span class='warning'>Without warning, \the [src] suddenly shuts off.</span>")
 			fueltime = null
 	var/datum/gas_mixture/env = location.return_air()
-	if(env.molar_density(GAS_OXYGEN) < (5 / CELL_VOLUME))
+	if(requires_oxygen && env.molar_density(GAS_OXYGEN) < (5 / CELL_VOLUME))
 		lit = 0
 		update_brightness()
 		visible_message("<span class='warning'>Without warning, the flame on \the [src] suddenly goes out in a weak fashion.</span>")
@@ -997,6 +1166,7 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	var/open_sound = list('sound/items/zippo_open.ogg')
 	var/close_sound = list('sound/items/zippo_close.ogg')
 	fuel = 100 //Zippos da bes
+	light_icon = "zippo-light"
 
 /obj/item/weapon/lighter/zippo/attack_self(mob/living/user)
 	var/turf/T = get_turf(src)
@@ -1018,3 +1188,13 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 		user.visible_message("<span class='rose'>You hear a quiet click as [user] shuts off \the [src] without even looking at what they're doing. Wow.</span>", \
 		"<span class='rose'>You hear a quiet click as you shut off \the [src] without even looking at what you are doing.</span>")
 	update_brightness()
+
+
+//it even works in nitrogen!
+/obj/item/weapon/lighter/vox
+	name = "shoal lighter"
+	desc = "A budget lighter. Engineered to be as cheap as possible, and work without oxygen."
+	icon_state = "lighter-vox"
+	light_icon = "lighter-vox-on"
+	color_suffix = null
+	requires_oxygen=FALSE

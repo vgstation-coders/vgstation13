@@ -9,19 +9,31 @@
 	flags = FPRINT
 	slot_flags = 0
 	w_class = W_CLASS_SMALL
+	quick_equip_priority = list(slot_w_uniform)
+	species_fit = list(VOX_SHAPED)
 	var/accessory_exclusion = DECORATION
 	var/obj/item/clothing/attached_to = null
 	var/image/inv_overlay
 	var/ignoreinteract = FALSE //for accessories that should not come off when attached to object is touched
 
+	var/icon/worn_icon = 'icons/mob/clothing_accessories.dmi' // should do this to all obj/item/clothing types someday
+	var/worn_state = null
+
+	var/accessory_overlay_icon = 'icons/obj/clothing/accessory_overlays.dmi'
+	var/accessory_overlay_state = null
+
 /obj/item/clothing/accessory/New()
 	..()
+	if(isnull(worn_state))
+		worn_state = icon_state
+	if(isnull(accessory_overlay_state))
+		accessory_overlay_state = icon_state
 	update_icon()
 
 /obj/item/clothing/accessory/update_icon()
 	if(attached_to)
 		attached_to.overlays -= inv_overlay
-	inv_overlay = image("icon" = 'icons/obj/clothing/accessory_overlays.dmi', "icon_state" = "[_color || icon_state]")
+	inv_overlay = image("icon" = accessory_overlay_icon, "icon_state" = "[_color || accessory_overlay_state]")
 	if(color)
 		inv_overlay.color = color
 
@@ -49,9 +61,9 @@
 
 	if(attached_to)
 		attached_to.overlays += inv_overlay
-		if(ishuman(attached_to.loc))
-			var/mob/living/carbon/human/H = attached_to.loc
-			H.update_inv_by_slot(attached_to.slot_flags)
+		if(iscarbon(attached_to.loc))
+			var/mob/living/carbon/carbon_attached_to = attached_to.loc
+			carbon_attached_to.update_inv_by_slot(attached_to.slot_flags)
 
 /obj/item/clothing/accessory/proc/can_attach_to(obj/item/clothing/C)
 	return istype(C, /obj/item/clothing/under) //By default, accessories can only be attached to jumpsuits
@@ -68,7 +80,7 @@
 	to_chat(user, "<span class='notice'>You remove [src] from [attached_to].</span>")
 	attached_to.overlays -= inv_overlay
 	attached_to = null
-	forceMove(get_turf(user || src))
+	forceMove(get_turf(src))
 	if(user)
 		user.put_in_hands(src)
 		add_fingerprint(user)
@@ -91,27 +103,26 @@
 /obj/item/proc/generate_accessory_overlays()
 	return
 
-/obj/item/clothing/generate_accessory_overlays(var/obj/abstract/Overlays/O)
-	if(accessories.len)
-		for(var/obj/item/clothing/accessory/accessory in accessories)
-			var/image/I = image('icons/mob/clothing_accessories.dmi',null,"[accessory._color || accessory.icon_state]")
-			I.color = accessory.color
-
-			for (var/part in accessory.dyed_parts)
-				var/list/dye_data = accessory.dyed_parts[part]
-				var/dye_color = dye_data[1]
-				var/dye_alpha = dye_data[2]
-
-				var/_state = accessory.dye_base_iconstate_override
-				if (!_state)
-					_state = accessory.icon_state
-
-				var/image/worn_overlay = image('icons/mob/clothing_accessories.dmi', null, "[_state]-[part]")
-				worn_overlay.appearance_flags = RESET_COLOR
-				worn_overlay.color = dye_color
-				worn_overlay.alpha = dye_alpha
-				I.overlays += worn_overlay
-			O.overlays += I
+/obj/item/clothing/generate_accessory_overlays(mutable_appearance/accessory_overlay_final, datum/species/species)
+	if(!accessories.len)
+		return
+	if(!species && ishuman(loc))
+		var/mob/living/carbon/human/wearer = loc
+		species = wearer.species
+	for(var/obj/item/clothing/accessory/accessory in accessories)
+		var/mutable_appearance/accessory_overlay = mutable_appearance(accessory.worn_icon, "[accessory._color || accessory.worn_state]")
+		if(species && (species.name in accessory.species_fit) && icon_exists(species.accessory_icons, accessory_overlay.icon_state))
+			accessory_overlay.icon = species.accessory_icons
+		accessory_overlay.color = accessory.color
+		for(var/part in accessory.dyed_parts)
+			var/list/dye_data = accessory.dyed_parts[part]
+			var/dye_color = dye_data[1]
+			var/dye_alpha = dye_data[2]
+			var/_state = accessory.dye_base_iconstate_override || accessory.icon_state
+			var/mutable_appearance/worn_overlay = mutable_appearance(accessory.worn_icon, "[_state]-[part]", alpha = dye_alpha, appearance_flags = RESET_COLOR)
+			worn_overlay.color = dye_color
+			accessory_overlay.overlays += worn_overlay
+		accessory_overlay_final.overlays += accessory_overlay
 
 //Defining this at item level to prevent CASTING HELL
 /obj/item/proc/description_accessories()
@@ -123,6 +134,9 @@
 /obj/item/clothing/description_accessories()
 	if(accessories.len)
 		return " It has [counted_english_list(accessories)]."
+
+/obj/item/clothing/accessory/proc/examine_attached(var/mob/user,var/obj/item/clothing/worn)
+	to_chat(user, "<span class='info'>\A [src] is clipped to it.</span>")
 
 /obj/item/clothing/accessory/pinksquare
 	name = "pink square"
@@ -304,33 +318,28 @@
 	_color = "holobadge"
 	slot_flags = SLOT_BELT
 
-	var/emagged = 0 //Emagging removes Sec check.
 	var/stored_name = null
+	var/flash_animation = FLASH_BADGE_ANIM
 
 /obj/item/clothing/accessory/holobadge/cord
 	icon_state = "holobadge-cord"
 	_color = "holobadge-cord"
 	slot_flags = SLOT_MASK
+	flash_animation = FLASH_BADGE_CORD_ANIM
 
 /obj/item/clothing/accessory/holobadge/attack_self(mob/user as mob)
 	if(!stored_name)
 		to_chat(user, "Waving around a badge before swiping an ID would be pretty pointless.")
 		return
 	if(isliving(user))
+		user.delayNextAttack(0.5 SECONDS)
+		add_fingerprint(user)
 		user.visible_message("<span class='warning'>[user] displays their Nanotrasen Internal Security Legal Authorization Badge.\nIt reads: [stored_name], NT Security.</span>","<span class='warning'>You display your Nanotrasen Internal Security Legal Authorization Badge.\nIt reads: [stored_name], NT Security.</span>")
+		flash_object_animation(user, src, flash_animation)
 
 /obj/item/clothing/accessory/holobadge/attackby(var/obj/item/O as obj, var/mob/user as mob)
 
-	if (istype(O, /obj/item/weapon/card/emag))
-		if (emagged)
-			to_chat(user, "<span class='warning'>[src] is already cracked.</span>")
-			return
-		else
-			emagged = 1
-			to_chat(user, "<span class='warning'>You swipe [O] and crack the holobadge security checks.</span>")
-			return
-
-	else if(istype(O, /obj/item/weapon/card/id) || istype(O, /obj/item/device/pda))
+	if(istype(O, /obj/item/weapon/card/id) || istype(O, /obj/item/device/pda))
 
 		var/obj/item/weapon/card/id/id_card = null
 
@@ -349,6 +358,13 @@
 			to_chat(user, "[src] rejects your insufficient access rights.")
 		return
 	..()
+
+/obj/item/clothing/accessory/holobadge/emag_act(mob/user)
+	if (emagged)
+		to_chat(user, "<span class='warning'>[src] is already cracked.</span>")
+	else
+		emagged = 1
+		to_chat(user, "<span class='warning'>You swipe the cryptographic sequencer and crack the holobadge security checks.</span>")
 
 /obj/item/clothing/accessory/holobadge/attack(mob/living/carbon/human/M, mob/living/user)
 	if(isliving(user))
@@ -403,28 +419,68 @@
 	inv_overlay
 	var/obj/item/clothing/suit/tag/source_vest
 
+	worn_icon = 'icons/mob/suit.dmi'
+
 /obj/item/clothing/accessory/lasertag/can_attach_to(obj/item/clothing/C)
 	return ..() || istype(C, /obj/item/clothing/monkeyclothes)
 
 /obj/item/clothing/accessory/lasertag/update_icon()
 	if(source_vest)
 		appearance = source_vest.appearance
-		if(attached_to)
-			var/image/vestoverlay = image('icons/mob/suit.dmi', src, icon_state)
-			attached_to.dynamic_overlay["[UNIFORM_LAYER]"] = vestoverlay
-			if(ismob(attached_to.loc))
-				var/mob/M = attached_to.loc
-				M.regenerate_icons()
+		worn_state = icon_state
+		accessory_overlay_state = icon_state
 	..()
 
 /obj/item/clothing/accessory/lasertag/on_removed(mob/user)
 	if(!attached_to)
 		return
-	attached_to.dynamic_overlay["[UNIFORM_LAYER]"] = null
 	attached_to.overlays -= inv_overlay
 	if(ismob(attached_to.loc))
 		var/mob/M = attached_to.loc
 		M.regenerate_icons()
+	to_chat(user, "<span class='notice'>You remove [src] from [attached_to].</span>")
+	attached_to = null
+	if(source_vest)
+		source_vest.forceMove(get_turf(src))
+		if(user)
+			user.put_in_hands(source_vest)
+		add_fingerprint(user)
+		transfer_fingerprints(src,source_vest)
+		source_vest = null
+	qdel(src)
+
+
+/obj/item/clothing/accessory/wcoat
+	name = "waistcoat"
+	desc = "For some classy, murderous fun."
+	icon = null
+	icon_state = "vest"
+	inv_overlay
+	var/obj/item/clothing/suit/wcoat/source_vest
+
+	worn_icon = 'icons/mob/suit.dmi'
+
+/obj/item/clothing/accessory/wcoat/can_attach_to(obj/item/clothing/C)
+	if(!istype(C, /obj/item/clothing/under))
+		return FALSE
+	for(var/obj/item/clothing/accessory/wcoat/W in C.accessories)
+		if(W != src)
+			return FALSE
+	return TRUE
+
+/obj/item/clothing/accessory/wcoat/update_icon()
+	if(source_vest)
+		appearance = source_vest.appearance
+	..()
+
+/obj/item/clothing/accessory/wcoat/on_removed(mob/user)
+	if(!attached_to)
+		return
+	attached_to.overlays -= inv_overlay
+	if(ismob(attached_to.loc))
+		var/mob/M = attached_to.loc
+		M.regenerate_icons()
+	to_chat(user, "<span class='notice'>You remove [src] from [attached_to].</span>")
 	attached_to = null
 	if(source_vest)
 		source_vest.forceMove(get_turf(src))
@@ -468,33 +524,38 @@
 	..()
 
 /obj/item/clothing/accessory/rad_patch
-	name = "radiation detection patch"
-	desc = "A paper patch that you can attach to your clothing. Changes color to black when it absorbs over a certain amount of radiation."
-	icon_state = "patch_0"
+	name = "\improper dosimeter"
+	desc = "A small device that you can attach to your clothing. Records cumulative received radiation."
+	icon_state = "patch_1"
 	var/rad_absorbed = 0
-	var/rad_threshold = 45
-	var/triggered = FALSE
+	var/rad_warn_increment = 10
+	var/rad_last_warn=0
 	var/event_key
-	autoignition_temperature = AUTOIGNITION_PAPER
-	fire_fuel = 1
+
 	w_class = W_CLASS_TINY
-	w_type = RECYK_WOOD
+	w_type = RECYK_METAL
+
+/obj/item/clothing/accessory/rad_patch/attack_self(var/mob/user)
+	to_chat(user, "<span class = 'notice'>You reset \the [src]'s dose counter.</span>")
+	rad_absorbed=0
+	rad_last_warn=0
+
+/obj/item/clothing/accessory/rad_patch/examine_attached(var/mob/user,var/obj/item/clothing/worn)
+	to_chat(user, "<span class='info'>\A [src] is clipped to it. </span> <span class='warning'> It reports [rad_absorbed] rads.</span>")
 
 /obj/item/clothing/accessory/rad_patch/proc/check_rads(mob/living/carbon/human/user, rads)
-	if(triggered)
-		return
-	rad_absorbed += rads
-
-	if(rad_absorbed > rad_threshold)
-		triggered = TRUE
-		update_icon()
-		to_chat(user, "<span class = 'warning'>You hear \the [src] tick!</span>")
-
-		user.unregister_event(/event/irradiate, src, nameof(src::check_rads()))
+	
+	rads-=user.getarmorabsorb(null,"rad")
+	rads*=(100-user.getarmor(null, "rad"))/100
+	rad_absorbed += max(rads,0)
+	
+	if (rad_absorbed>rad_last_warn+rad_warn_increment)
+		to_chat(user, "<span class = 'warning'>\the [src] beeps \"cumulative dose: [floor(rad_absorbed/rad_warn_increment)*rad_warn_increment] rads\"</span>")
+		rad_last_warn=floor(rad_absorbed/rad_warn_increment)*rad_warn_increment
 
 /obj/item/clothing/accessory/rad_patch/on_attached(obj/item/clothing/C)
 	..()
-	if(ismob(C.loc) && !triggered)
+	if(ismob(C.loc))
 		var/mob/user = C.loc
 		user.register_event(/event/irradiate, src, nameof(src::check_rads()))
 
@@ -504,14 +565,10 @@
 
 /obj/item/clothing/accessory/rad_patch/examine(mob/user)
 	..(user)
-	if(triggered)
-		to_chat(user, "<span class = 'warning'>It is a deep dark color!</span>")
+	to_chat(user, "<span class = 'warning'>It reports a cumulative dose of [rad_absorbed] rads.</span>")
 
 /obj/item/clothing/accessory/rad_patch/update_icon()
-	if(triggered)
-		icon_state = "patch_1"
-	else
-		icon_state = "patch_0"
+	icon_state = "patch_1"
 	..()
 
 /obj/item/clothing/accessory/rabbit_foot
@@ -570,3 +627,21 @@
 	icon_state = "gold_medal"
 	_color = "gold_medal"
 
+/obj/item/clothing/accessory/rose
+	name = "rose"
+	desc = "A symbol of peace and love."
+	icon = 'icons/obj/clothing/accessories.dmi'
+	icon_state = "rose"
+	_color = "rose"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/flowers.dmi', "right_hand" = 'icons/mob/in-hand/right/flowers.dmi')
+	item_state = "rose"
+
+/obj/item/clothing/accessory/rose/proc/generate_icon_state()
+	if(!attached_to || !icon_state)
+		return
+	icon_state = initial(icon_state)
+	if(istype(attached_to, /obj/item/clothing/suit))
+		icon_state = "[initial(icon_state)]rose"
+
+/obj/item/clothing/accessory/rose/can_attach_to(obj/item/clothing/C)
+	return (istype(C, /obj/item/clothing/under) || istype(C, /obj/item/clothing/suit))

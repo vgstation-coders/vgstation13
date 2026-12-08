@@ -191,6 +191,7 @@
 	icon = 'icons/obj/wizard.dmi'
 	icon_state = "phylactery_empty_noglow"
 	var/charges = 0
+	var/datum/action/phylacteryrevive/revive_action
 	var/mob/bound_soul
 	var/datum/mind/bound_mind
 
@@ -199,9 +200,9 @@
 	if(user.mind == bound_mind)
 		to_chat(user, "<span class='notice'>It has [charges ? "[charges]" : "no"] charges left!</span>")
 	if(iswizard(user)) //Wizards are scholars
-		to_chat(user, "<span class='notice'>This is a phylactery! Whoever is bound to it will come back as a lich wherever the phylactery may be, as long as it is charged.</span>")
-		to_chat(user, "<span class='notice'>You can charge it using filled soulstones. The more charges you have, the faster you will revive.</span>")
-		to_chat(user, "<span class='notice'>The phylactery will revive you faster the closer you are to it when perishing, up to ten times faster if you are 3 tiles away from it.</span>")
+		to_chat(user, "<span class='notice'>This is a phylactery! Whoever is bound to it will come back as a lich wherever the phylactery may be, as long as it is charged.<BR>\
+						You can charge it using filled soulstones. The more charges you have, the faster you will revive.<BR>\
+						The phylactery will revive you faster the closer you are to it when perishing, up to ten times faster if you are 3 tiles away from it.</span>")
 
 /obj/item/phylactery/attackby(obj/item/I, mob/user)
 	if(istype(I, /obj/item/soulstone))
@@ -212,14 +213,17 @@
 			S.name = initial(S.name)
 			charges++
 			update_icon()
+			S.icon_state = "soulstone"
+			S.shade = null
 			qdel(sacrifice)
 	else
 		..()
 
 /obj/item/phylactery/Destroy()
 	if(bound_soul)
+		QDEL_NULL(revive_action)
 		bound_soul.unregister_event(/event/death, src, nameof(src::revive_soul()))
-		bound_soul.unregister_event(/event/z_transition, src, nameof(src::z_block()))
+		bound_soul.unregister_event(/event/v_transition, src, nameof(src::v_block()))
 		to_chat(bound_soul, "<span class = 'warning'><b>You feel your form begin to unwind!</b></span>")
 		spawn(rand(5 SECONDS, 15 SECONDS))
 			bound_soul.dust()
@@ -257,13 +261,15 @@
 		unbind()
 		return
 	var/mob/living/original = user
-	if(original.mind)
+	if(original.mind && original.ckey)
 		var/mob/living/carbon/human/H = new /mob/living/carbon/human/lich(src)
 		H.real_name = original.real_name
 		H.flavor_text = original.flavor_text
-		for(var/spell/S in original.spell_list)
-			original.remove_spell(S)
-			H.add_spell(S)
+		//So that non-wizards can enjoy the spells.
+		//Wizards are already doing their own transfer_spell and doing that while the mob is mindless leads to bugs
+		if((!iswizard(original) && !isapprentice(original)))
+			for(var/spell/S in original.mind.wizard_spells)
+				transfer_spell(H, original, S)
 		//Let's give the lich some spooky clothes. Including non-wizards.
 		H.equip_to_slot_or_del(new /obj/item/clothing/head/wizard/skelelich(H), slot_head)
 		H.equip_to_slot_or_del(new /obj/item/clothing/suit/wizrobe/skelelich(H), slot_wear_suit)
@@ -282,19 +288,41 @@
 		spawn(release_time)
 			to_chat(H, "<span class = 'notice'>\The [src] permits you exit from it.</span>")
 			H.forceMove(get_turf(src))
-	charges--
-	update_icon()
+		charges--
+		update_icon()
+	else if(!revive_action) //backup in case the mob was logged out on death
+		revive_action = new(phylactery = src)
+		revive_action.Grant(original)
+
+/datum/action/phylacteryrevive
+	name = "Return to Life"
+	desc = "Regenerate your body as a lich."
+	icon_icon = 'icons/obj/wizard.dmi'
+	button_icon_state = "phylactery"
+	var/obj/item/phylactery/phylac
+
+/datum/action/phylacteryrevive/New(location, obj/item/phylactery)
+	..()
+	if(phylactery)
+		phylac = phylactery
+
+/datum/action/phylacteryrevive/Trigger()
+	if(!phylac)
+		to_chat(owner, "Somehow, you clicked this alert but the phylactery was destroyed and your body wasn't dusted, report this to coders.")
+		return
+	phylac.revive_soul(owner)
+	qdel(src)
 
 /obj/item/phylactery/proc/unbind()
 	if(bound_soul)
-		bound_soul.unregister_event(/event/z_transition, src, nameof(src::z_block()))
+		bound_soul.unregister_event(/event/v_transition, src, nameof(src::v_block()))
 		bound_soul.unregister_event(/event/death, src, nameof(src::revive_soul()))
 	bound_soul = null
 	update_icon()
 
 /obj/item/phylactery/proc/bind(var/mob/to_bind)
 	to_bind.register_event(/event/death, src, nameof(src::revive_soul()))
-	to_bind.register_event(/event/z_transition, src, nameof(src::z_block()))
+	to_bind.register_event(/event/v_transition, src, nameof(src::v_block()))
 	bound_soul = to_bind
 
 /obj/item/phylactery/proc/unbind_mind()
@@ -311,20 +339,20 @@
 	bind(bound_mind.current)
 	update_icon()
 
-/obj/item/phylactery/proc/z_block(mob/user, to_z, from_z)
+/obj/item/phylactery/proc/v_block(mob/user, var/datum/virtual_z/to_v, var/datum/virtual_z/from_v)
 	if(user != bound_soul)
 		unbind()
 		return
 	if(is_holder_of(user, src))
 		return //We're in their pocket, you ash-happy bottle of soul!
 	var/turf/T = get_turf(src)
-	if(to_z != T.z)
+	if(to_v != T.get_virtual_z())
 		to_chat(user, "<span class = 'warning'><b>As you stray further and further away from \the [src], you feel your form unravel!</b></span>")
 		spawn(rand(5 SECONDS, 15 SECONDS)) //Mr. Wizman, I don't feel so good
 			if(user.gcDestroyed)
 				return
 			T = get_turf(src)
-			if(user.z != T.z || is_holder_of(user, src))
+			if(user.get_virtual_z() != T.get_virtual_z() || is_holder_of(user, src))
 				user.dust()
 
 /obj/item/clothing/shoes/blindingspeed
@@ -445,9 +473,9 @@
 
 	user_type = USER_TYPE_ARTIFACT
 
-	charge_type = Sp_RECHARGE
-	charge_max = 30 SECONDS
-	invocation_type = SpI_SHOUT
+	charge_type = SP_RECHARGE
+	charge_cooldown_max = 30 SECONDS
+	invocation_type = SP_INV_SHOUT
 	invocation = "FA'R N' AL'ENC'ED"
 	range = 0
 	spell_flags = NEEDSCLOTHES | NEEDSHUMAN

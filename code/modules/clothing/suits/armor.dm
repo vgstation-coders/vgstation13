@@ -21,11 +21,8 @@
 	heat_conductivity = ARMOUR_HEAT_CONDUCTIVITY
 	max_heat_protection_temperature = ARMOR_MAX_HEAT_PROTECTION_TEMPERATURE
 	siemens_coefficient = 0.6
-	autoignition_temperature = ARMOR_MAX_HEAT_PROTECTION_TEMPERATURE
 	on_armory_manifest = TRUE
-
-	autoignition_temperature = 0
-	fire_fuel = 0
+	flammable = FALSE
 
 
 /obj/item/clothing/suit/armor/vest
@@ -237,7 +234,6 @@
 	species_fit = list(INSECT_SHAPED)
 	body_parts_covered = ARMS|LEGS|FULL_TORSO|FEET|HANDS
 	armor = list(melee = 50, bullet = 50, laser = 15, energy = 5, bomb = 35, bio = 0, rad = 0)
-	slowdown = HARDSUIT_SLOWDOWN_LOW
 	siemens_coefficient = 0.5
 
 /obj/item/clothing/suit/armor/xcomsquaddie/verb/toggle_sleeves()
@@ -257,7 +253,7 @@
 		src.item_state = "xcomarmor2_sleeveless"
 		to_chat(usr, "You roll up your sleeves.")
 	else
-		to_chat(usr, "You roll up some imaginary sleeves on your [src].")
+		to_chat(usr, "You roll up some imaginary sleeves on your [src.name].")
 		return
 	usr.update_inv_wear_suit()
 
@@ -280,7 +276,6 @@
 	species_fit = list(INSECT_SHAPED)
 	body_parts_covered = ARMS|LEGS|FULL_TORSO|FEET|HANDS|IGNORE_INV
 	armor = list(melee = 50, bullet = 15, laser = 50, energy = 20, bomb = 25, bio = 0, rad = 0)
-	slowdown = HARDSUIT_SLOWDOWN_LOW
 	siemens_coefficient = 0.5
 
 /obj/item/clothing/suit/armor/xcomarmor/equipped(mob/living/carbon/human/H, equipped_slot)
@@ -336,16 +331,6 @@
 	basereflectchance = 300
 
 	armor = list(melee = 0, bullet = 0, laser = 0, energy = 0, bomb = 0, bio = 0, rad = 0)
-
-/obj/item/clothing/suit/armor/laserproof/become_defective()
-	if(!defective)
-		..()
-		if(prob(75))
-			basereflectchance -= rand(basereflectchance/3, basereflectchance)
-		if(prob(50))
-			slowdown++
-		if(prob(50))
-			slowdown++
 
 /obj/item/clothing/suit/armor/swat/officer
 	name = "officer jacket"

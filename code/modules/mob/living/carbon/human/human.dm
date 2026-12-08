@@ -9,8 +9,13 @@
 	meat_type = /obj/item/weapon/reagent_containers/food/snacks/meat/human
 	var/datum/species/species //Contains icon generation and language information, set during New().
 	var/embedded_flag	  //To check if we've need to roll for damage on movement while an item is imbedded in us.
-
+	var/footsound = FOOTSOUND_HUMAN
+	var/stepstaken = 0
+	var/modulo_step = 2
 	var/fartCooldown = 20 SECONDS
+	//why are these here? Because Vox are humans wearing chickensuits.
+	var/original_vox_tone
+	var/feather_regen = 0
 
 /mob/living/carbon/human/dummy
 	real_name = "Test Dummy"
@@ -42,6 +47,7 @@
 /mob/living/carbon/human/vox/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Vox")
 	my_appearance.h_style = "Short Vox Quills"
+	footsound = FOOTSOUND_VOX
 	regenerate_icons()
 
 /mob/living/carbon/human/diona/New(var/new_loc, delay_ready_dna = 0)
@@ -91,13 +97,14 @@
 /mob/living/carbon/human/insectoid/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Insectoid")
 	my_appearance.h_style = "Insectoid Antennae"
+	footsound = FOOTSOUND_VOX
 	regenerate_icons()
 
 /mob/living/carbon/human/NPC/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc)
 	initialize_basic_NPC_components()
 
-/mob/living/carbon/human/frankenstein/New(var/new_loc, delay_ready_dna = 0) //Just fuck my shit up: the mob
+/mob/living/carbon/human/frankenstein/New(var/new_loc, delay_ready_dna = 0, no_tail = FALSE) //Just fuck my shit up: the mob
 	var/list/valid_species = (all_species - list("Krampus", "Horror", "Manifested"))
 
 	var/datum/species/new_species = all_species[pick(valid_species)]
@@ -109,7 +116,20 @@
 
 	for(var/datum/organ/external/E in organs)
 		E.species = all_species[pick(valid_species)]
-
+	var/datum/organ/external/tail/tail_datum = get_cosmetic_organ(COSMETIC_ORGAN_TAIL)
+	if(no_tail)
+		tail_datum.droplimb(TRUE, spawn_limb = FALSE)
+	else
+		var/list/tailed_species = list()
+		for(var/species_name in all_species)
+			var/datum/species/picked_species = all_species[species_name]
+			if(picked_species.anatomy_flags & HAS_TAIL)
+				tailed_species += picked_species
+		var/datum/species/species_with_tail = pick(tailed_species)
+		tail_datum.fleshify()
+		tail_datum.create_tail_info(species_with_tail)
+		tail_datum.species = species_with_tail
+		tail_datum.update_tail(src, random = TRUE)
 	update_body()
 
 /mob/living/carbon/human/mushroom/New(var/new_loc, delay_ready_dna = 0)
@@ -133,6 +153,8 @@
 	multicolor_skin_g = rand(0,255)
 	multicolor_skin_b = rand(0,255)
 
+	create_reagents(1000) //Moved it here because it could sometimes lead to errors in set_species() in certain cases
+
 	if(!src.species)
 		if(new_species_name)
 			src.set_species(new_species_name)
@@ -144,49 +166,24 @@
 	default_language = get_default_language()
 	init_language = default_language
 
-	create_reagents(1000)
-
 	if(!dna)
 		dna = new /datum/dna(null)
 		dna.species=species.name
 		dna.b_type = random_blood_type()
 
-	hud_list[HEALTH_HUD]      = image('icons/mob/hud.dmi', src, "hudhealth100")
-	hud_list[STATUS_HUD]      = image('icons/mob/hud.dmi', src, "hudhealthy")
-	hud_list[RECORD_HUD]      = image('icons/mob/hud.dmi', src, "hudactive")
-	hud_list[ID_HUD]          = image('icons/mob/hud.dmi', src, "hudunknown")
-	hud_list[WANTED_HUD]      = image('icons/mob/hud.dmi', src, "hudblank")
-	hud_list[IMPLOYAL_HUD]    = image('icons/mob/hud.dmi', src, "hudblank")
-	hud_list[IMPCHEM_HUD]     = image('icons/mob/hud.dmi', src, "hudblank")
-	hud_list[IMPHOLY_HUD]     = image('icons/mob/hud.dmi', src, "hudblank")
-	hud_list[IMPTRACK_HUD]    = image('icons/mob/hud.dmi', src, "hudblank")
-	hud_list[SPECIALROLE_HUD] = image('icons/mob/hud.dmi', src, "hudblank")
-	hud_list[STATUS_HUD_OOC]  = image('icons/mob/hud.dmi', src, "hudhealthy")
-
-	obj_overlays[FIRE_LAYER]		= new /obj/abstract/Overlays/fire_layer
-	obj_overlays[MUTANTRACE_LAYER]	= new /obj/abstract/Overlays/mutantrace_layer
-	obj_overlays[MUTATIONS_LAYER]	= new /obj/abstract/Overlays/mutations_layer
-	obj_overlays[DAMAGE_LAYER]	= new /obj/abstract/Overlays/damage_layer
-	obj_overlays[UNIFORM_LAYER]		= new /obj/abstract/Overlays/uniform_layer
-	obj_overlays[ID_LAYER]			= new /obj/abstract/Overlays/id_layer
-	obj_overlays[SHOES_LAYER]		= new /obj/abstract/Overlays/shoes_layer
-	obj_overlays[GLOVES_LAYER]		= new /obj/abstract/Overlays/gloves_layer
-	obj_overlays[EARS_LAYER]		= new /obj/abstract/Overlays/ears_layer
-	obj_overlays[SUIT_LAYER]		= new /obj/abstract/Overlays/suit_layer
-	obj_overlays[GLASSES_LAYER]		= new /obj/abstract/Overlays/glasses_layer
-	obj_overlays[BELT_LAYER]		= new /obj/abstract/Overlays/belt_layer
-	obj_overlays[SUIT_STORE_LAYER]	= new /obj/abstract/Overlays/suit_store_layer
-	obj_overlays[BACK_LAYER]		= new /obj/abstract/Overlays/back_layer
-	obj_overlays[HAIR_LAYER]		= new /obj/abstract/Overlays/hair_layer
-	obj_overlays[GLASSES_OVER_HAIR_LAYER] = new /obj/abstract/Overlays/glasses_over_hair_layer
-	obj_overlays[FACEMASK_LAYER]	= new /obj/abstract/Overlays/facemask_layer
-	obj_overlays[HEAD_LAYER]		= new /obj/abstract/Overlays/head_layer
-	obj_overlays[HANDCUFF_LAYER]	= new /obj/abstract/Overlays/handcuff_layer
-	obj_overlays[MUTUALCUFF_LAYER]	= new /obj/abstract/Overlays/mutualcuff_layer
-	obj_overlays[LEGCUFF_LAYER]		= new /obj/abstract/Overlays/legcuff_layer
-	//obj_overlays[HAND_LAYER]		= new /obj/abstract/Overlays/hand_layer
-	obj_overlays[TAIL_LAYER]		= new /obj/abstract/Overlays/tail_layer
-	obj_overlays[TARGETED_LAYER]	= new /obj/abstract/Overlays/targeted_layer
+	hud_list[HEALTH_HUD]      = new/image/hud('icons/mob/hud.dmi', src, "hudhealth100")
+	hud_list[STATUS_HUD]      = new/image/hud('icons/mob/hud.dmi', src, "hudhealthy")
+	hud_list[PHYSRECORD_HUD]  = new/image/hud('icons/mob/hud.dmi', src, "hudactive")
+	hud_list[MENTRECORD_HUD]  = new/image/hud('icons/mob/hud.dmi', src, "hudblank")
+	hud_list[ID_HUD]          = new/image/hud('icons/mob/hud.dmi', src, "hudunknown")
+	hud_list[WANTED_HUD]      = new/image/hud('icons/mob/hud.dmi', src, "hudblank")
+	hud_list[IMPLOYAL_HUD]    = new/image/hud('icons/mob/hud.dmi', src, "hudblank")
+	hud_list[IMPCHEM_HUD]     = new/image/hud('icons/mob/hud.dmi', src, "hudblank")
+	hud_list[IMPHOLY_HUD]     = new/image/hud('icons/mob/hud.dmi', src, "hudblank")
+	hud_list[IMPTRACK_HUD]    = new/image/hud('icons/mob/hud.dmi', src, "hudblank")
+	hud_list[SPECIALROLE_HUD] = new/image/hud('icons/mob/hud.dmi', src, "hudblank")
+	hud_list[STATUS_HUD_OOC]  = new/image/hud('icons/mob/hud.dmi', src, "hudhealthy")
+	hud_list[WAGE_HUD]        = new/image/hud('icons/mob/hud.dmi', src, "hudblank")
 
 	..()
 
@@ -293,8 +290,6 @@
 	if (istype(wear_suit, /obj/item/clothing/suit/strait_jacket))
 		return TRUE
 	return FALSE
-
-/mob/living/carbon/human/var/co2overloadtime = null
 
 // called when something steps onto a human
 // this could be made more general, but for now just handle mulebot
@@ -560,7 +555,7 @@
 			show_inv(machine)
 
 	else if (href_list["criminal"])
-		if(!usr.hasHUD(HUD_SECURITY) || isjustobserver(usr))
+		if(!usr.hasHUD(HUD_SECURITY) || !usr.hasHUD(HUD_ARRESTACCESS) || isjustobserver(usr))
 			return
 		var/perpname = get_identification_name(get_face_name())
 		var/datum/data/record/sec_record = data_core.find_security_record_by_name(perpname)
@@ -610,10 +605,24 @@
 		if(!gen_record)
 			to_chat(usr, "<span class='warning'>Unable to locate a data core entry for this person.</span>")
 			return
-		var/setmedical = input(usr, "Specify a new medical status for this person.", "Medical HUD", gen_record.fields["p_stat"]) as null|anything in list("*SSD*", "*Deceased*", "Physically Unfit", "Active", "Disabled")
+		var/setmedical = input(usr, "Specify a new physical medical status for this person.", "Medical HUD", gen_record.fields["p_stat"]) as null|anything in list("*SSD*", "*Deceased*", "Physically Unfit", "Active", "Disabled")
 		if(!setmedical|| (usr.incapacitated() && !isAdminGhost(usr)) || !usr.hasHUD(HUD_MEDICAL))
 			return
 		gen_record.fields["p_stat"] = setmedical
+		if(PDA_Manifest.len)
+			PDA_Manifest.len = 0
+	else if (href_list["medicalsanity"])
+		if(!usr.hasHUD(HUD_MEDICAL) || isjustobserver(usr))
+			return
+		var/perpname = get_identification_name(get_face_name())
+		var/datum/data/record/gen_record = data_core.find_general_record_by_name(perpname)
+		if(!gen_record)
+			to_chat(usr, "<span class='warning'>Unable to locate a data core entry for this person.</span>")
+			return
+		var/setmedical = input(usr, "Specify a new mental medical status for this person.", "Medical HUD", gen_record.fields["m_stat"]) as null|anything in list("*Insane*", "*Unstable*", "*Watch*", "Stable")
+		if(!setmedical|| (usr.incapacitated() && !isAdminGhost(usr)) || !usr.hasHUD(HUD_MEDICAL))
+			return
+		gen_record.fields["m_stat"] = setmedical
 		if(PDA_Manifest.len)
 			PDA_Manifest.len = 0
 	else if (href_list["medrecord"])
@@ -697,6 +706,9 @@
 	if (istype(eyewear))
 		. += eyewear.eyeprot
 
+	for(var/datum/visioneffect/V in huds)
+		. += V.eyeprot
+
 	if(E)
 		. += E.eyeprot
 
@@ -759,7 +771,7 @@
 			xylophone=0
 	return
 
-/mob/living/carbon/human/proc/vomit(hairball = 0, instant = 0)
+/mob/living/carbon/human/proc/vomit(hairball = 0, instant = 0, vomitvolume = 0.1)
 	if(species && species.flags & SPECIES_NO_MOUTH)
 		return
 
@@ -786,10 +798,13 @@
 			else
 				var/skip_message = 0
 
-				var/obj/structure/toilet/T = locate(/obj/structure/toilet) in location //Look for a toilet
+				var/obj/structure/wc/toilet/T = locate(/obj/structure/wc/toilet) in location //Look for a toilet
 				if(T && T.open)
 					src.visible_message("<span class='warning'>[src] throws up into \the [T]!</span>", "<span class='danger'>You throw up into \the [T]!</span>")
 					skip_message = 1
+					var/datum/reagents/temp = new/datum/reagents(100)
+					reagents?.trans_removable_to(temp, vomitvolume, 1)
+					qdel(temp)
 				else //Look for a bucket
 
 					for(var/obj/item/weapon/reagent_containers/glass/G in (location.contents + src.get_active_hand() + src.get_inactive_hand()))
@@ -802,8 +817,7 @@
 
 						if(G.reagents.total_volume <= G.reagents.maximum_volume-7) //Container can fit 7 more units of chemicals - vomit into it
 							G.reagents.add_reagent(VOMIT, rand(3,10))
-							if(src.reagents)
-								reagents.trans_to(G, 1 + reagents.total_volume * 0.1)
+							reagents?.trans_removable_to(G, vomitvolume, 1)
 						else //Container is nearly full - fill it to the brim with vomit and spawn some more on the floor
 							G.reagents.add_reagent(VOMIT, 10)
 							spawn_vomit_on_floor = 1
@@ -922,6 +936,9 @@
 			decapitated = null
 
 			qdel(B)
+	else
+		for(var/damage in BBrain.specific_damages)
+			BBrain.specific_damages[damage] = 0
 
 	for(var/datum/organ/internal/I in internal_organs)
 		I.damage = 0
@@ -931,16 +948,20 @@
 
 	..()
 
-/mob/living/carbon/human/proc/is_lung_ruptured()
-	var/datum/organ/internal/lungs/L = internal_organs_by_name["lungs"]
-	return L && L.is_bruised()
+/mob/living/carbon/proc/is_lung_ruptured()
+	return
 
-/mob/living/carbon/human/proc/rupture_lung()
+/mob/living/carbon/human/is_lung_ruptured()
 	var/datum/organ/internal/lungs/L = internal_organs_by_name["lungs"]
+	return L && L.is_ruptured()
 
-	if(L && !L.is_bruised())
-		src.custom_pain("You feel a stabbing pain in your chest!", 1)
-		L.damage = L.min_bruised_damage
+/mob/living/carbon/proc/rupture_lung()
+	return
+
+/mob/living/carbon/human/rupture_lung()
+	var/datum/organ/internal/lungs/L = internal_organs_by_name["lungs"]
+	if(L)
+		L.rupture()
 
 /*
 /mob/living/carbon/human/verb/simulate()
@@ -1002,27 +1023,16 @@
 	update_inv_gloves()	//handles bloody hands overlays and updating
 	return TRUE //we applied blood to the item
 
-/mob/living/carbon/human/proc/add_blood_to_feet(var/_amount, var/_color, var/list/_blood_DNA=list())
+/mob/living/carbon/human/proc/add_blood_to_feet(var/_amount, var/_color, var/list/_blood_DNA=list(), var/luminous = FALSE)
 	if(shoes)
 		var/obj/item/clothing/shoes/S = shoes
 		S.track_blood = max(0, _amount, S.track_blood)                //Adding blood to shoes
-
-		if(!blood_overlays["[S.type][S.icon_state]"]) //If there isn't a precreated blood overlay make one
-			S.set_blood_overlay()
-
-		if(S.blood_overlay != null) // Just if(blood_overlay) doesn't work.  Have to use isnull here.
-			S.overlays.Remove(S.blood_overlay)
-		else
-			S.blood_overlay = blood_overlays["[S.type][S.icon_state]"]
-
+		S.luminous_paint = luminous
 		if(!S.blood_DNA)
 			S.blood_DNA = list()
-
 		var/newcolor = (S.blood_color && S.blood_DNA.len) ? BlendRYB(S.blood_color, _color, 0.5) : _color
-		S.blood_overlay.color = newcolor
-		S.overlays += S.blood_overlay
 		S.blood_color = newcolor
-
+		S.set_blood_overlay()
 		if(_blood_DNA)
 			S.blood_DNA |= _blood_DNA.Copy()
 		update_inv_shoes(1)
@@ -1032,6 +1042,8 @@
 		if(!feet_blood_DNA)
 			feet_blood_DNA = list()
 
+		feet_blood_lum = luminous
+
 		if(!istype(_blood_DNA, /list))
 			_blood_DNA = list()
 		else
@@ -1040,6 +1052,13 @@
 		feet_blood_color = (feet_blood_color && feet_blood_DNA.len) ? BlendRYB(feet_blood_color, _color, 0.5) : _color
 
 		update_inv_shoes(1)
+
+/mob/living/carbon/human/proc/luminous_feet()
+	if(shoes)
+		var/obj/item/clothing/shoes/S = shoes
+		return S.luminous_paint
+	else
+		return feet_blood_lum
 
 /mob/living/carbon/human/clean_blood()
 	.=..()
@@ -1135,6 +1154,7 @@
 	if(prob(10)) //I'M SO ANEMIC I COULD JUST -DIE-.
 		var/datum/wound/internal_bleeding/I = new (15)
 		affected.wounds += I
+		affected.internally_bleeding = TRUE
 		custom_pain("Something tears wetly in your [affected] as [selection] is pulled free!", 1)
 	return 1
 
@@ -1209,11 +1229,92 @@
 	else
 		to_chat(usr, "<span class='info'>You moved while counting. Try again.</span>")
 
-/mob/living/carbon/human/proc/set_species(var/new_species_name, var/force_organs, var/default_colour)
+//Record_organ datum, stores as much info as it can about each organ
+var/datum/record_organ //This is just a dummy proc, not storing any variables here even if it is "name"
+
+/datum/record_organ/proc/can_record(var/datum/organ/O) //To optimize things a little, see if the limb should be recorded in the first place
+
+/datum/record_organ/proc/record_values(var/datum/organ/O)
+
+/datum/record_organ/proc/apply_values(var/datum/organ/O)
+
+/datum/record_organ/external
+	var/name //This is only used for tracking which limb has to be affected, don't paste this over in apply_values
+	var/brute_damage
+	var/burn_damage
+	var/list/wounds = list()
+	var/status_flags
+
+/datum/record_organ/external/can_record(var/datum/organ/external/E)
+	return (E.brute_dam || E.burn_dam || E.wounds.len || E.status)
+
+/datum/record_organ/external/record_values(var/datum/organ/external/E)
+	if(E && istype(E))
+		name = E.name
+		brute_damage = E.brute_dam
+		burn_damage = E.burn_dam
+		wounds = E.wounds.Copy()
+		E.wounds = list() //Because otherwise the wounds would get caught in the garbage collection and fully heal the mob as they get deleted
+		status_flags = E.status
+
+/datum/record_organ/external/apply_values(var/datum/organ/external/E)
+	if(E && istype(E))
+		E.brute_dam = brute_damage
+		E.burn_dam = burn_damage
+		E.wounds = wounds.Copy()
+		wounds = list() //Now get rid of this here
+		E.status = status_flags
+
+/datum/record_organ/internal
+	var/name
+	var/damage
+	var/robotic
+
+/datum/record_organ/internal/can_record(var/datum/organ/internal/I)
+	return (I.damage || I.robotic)
+
+/datum/record_organ/internal/record_values(var/datum/organ/internal/I)
+	if(I && istype(I))
+		name = I.name
+		damage = I.damage
+		robotic = I.robotic
+
+/datum/record_organ/internal/apply_values(var/datum/organ/internal/I)
+	if(I && istype(I))
+		I.damage = damage
+		I.robotic = robotic
+
+/mob/living/carbon/human/proc/set_species(var/new_species_name, var/force_organs, var/default_colour, var/transfer_damage = 0, var/mob/living/carbon/human/target_override)
 	set waitfor = FALSE
+
+	// Target override, in case we want to transfer stuff from a previous mob (the override) to the current one.
+	// Only applied to the damage transfer system.
+	var/mob/living/carbon/human/target = src
+	if(target_override && istype(target_override))
+		target = target_override
+
+	//A list of organs and their associated damages
+	//External and internal organs have different damage systems
+	var/list/recorded_external_damage = list()
+	var/list/recorded_internal_damage = list()
+
+	if(transfer_damage) //Don't bother recording any of it if we're not transferring the damage
+		for(var/datum/organ/external/E in target.organs) //"organs" is actually external organs
+			var/datum/record_organ/external/external_data = new
+			if(external_data.can_record(E))
+				external_data.record_values(E)
+				recorded_external_damage += external_data
+		for(var/datum/organ/internal/I in target.internal_organs)
+			var/datum/record_organ/internal/internal_data = new
+			if(internal_data.can_record(I))
+				internal_data.record_values(I)
+				recorded_internal_damage += internal_data
 
 	if(new_species_name)
 		if(src.species && src.species.name && (src.species.name == new_species_name))
+			if(transfer_damage)
+				if(target != src) //This mob is a new mob, let's apply the damage from the previous mob
+					apply_stored_damages(recorded_external_damage, recorded_internal_damage)
 			return
 	else if(src.dna)
 		new_species_name = src.dna.species
@@ -1282,16 +1383,19 @@
 
 	if(dna)
 		dna.species = new_species_name
+	//Now re-apply all the damages from before the transformation
+	if(transfer_damage)
+		apply_stored_damages(recorded_external_damage, recorded_internal_damage)
 
 	if(my_appearance)
 		var/list/valid_hair = valid_sprite_accessories(hair_styles_list, null, species.name)
 		if (!(my_appearance.h_style in valid_hair))
-			my_appearance.h_style = random_hair_style(gender, species)
+			my_appearance.h_style = random_hair_style(gender, species.name)
 		var/list/valid_facial_hair = valid_sprite_accessories(facial_hair_styles_list, null, species.name)
 		if (!(my_appearance.f_style in valid_facial_hair))
-			my_appearance.f_style = random_facial_hair_style(gender, species)
+			my_appearance.f_style = random_facial_hair_style(gender, species.name)
 		if (((my_appearance.s_tone < 0) && !(species.anatomy_flags & HAS_SKIN_TONE)) || (my_appearance.s_tone > species.max_skin_tone))
-			my_appearance.s_tone = random_skin_tone(species)
+			my_appearance.s_tone = random_skin_tone(species.name)
 		if(dna)
 			update_dna_from_appearance()
 
@@ -1300,6 +1404,23 @@
 	if(species.species_intro)
 		to_chat(src, "<span class = 'notice'>[species.species_intro]</span>")
 	return 1
+
+/mob/living/carbon/human/proc/apply_stored_damages(var/list/recorded_external_damage, var/list/recorded_internal_damage)
+	for(var/datum/organ/external/new_external in organs)
+		for(var/datum/record_organ/external/old_external in recorded_external_damage)
+			if(new_external.name == old_external.name)
+				old_external.apply_values(new_external)
+				recorded_external_damage -= old_external //Trim the list so it doesn't search as much
+				QDEL_NULL(old_external)
+				break //We found a matching record for this organ, move on to the next organ
+	for(var/datum/organ/internal/new_internal in internal_organs)
+		for(var/datum/record_organ/internal/old_internal in recorded_internal_damage)
+			if(new_internal.name == old_internal.name)
+				old_internal.apply_values(new_internal)
+				recorded_internal_damage -= old_internal
+				QDEL_NULL(old_internal)
+				break
+	src.handle_organs(TRUE) //Now update them
 
 #define BLOODOODLE_NOSOURCE	0
 #define BLOODOODLE_HANDS	1
@@ -1502,10 +1623,13 @@
 		dark_plane.colours = null
 		dark_plane.blend_mode = BLEND_ADD
 
-	if (master_plane)
-		master_plane.blend_mode = BLEND_MULTIPLY
+	if (lighting_planemaster)
+		lighting_planemaster.blend_mode = BLEND_MULTIPLY
 
 	if(client && dark_plane)
+		if(dna && (dna.mutantrace == "shadow"))
+			dark_plane.alphas["shadow"] = 155
+
 		var/datum/organ/internal/eyes/E = src.internal_organs_by_name["eyes"]
 		if(E)
 			E.update_perception(src)
@@ -1518,6 +1642,11 @@
 					break
 		if(dark_plane_alpha_override)
 			dark_plane.alphas["override"] = dark_plane_alpha_override
+
+	for(var/datum/visioneffect/V in huds)
+		V.process_update_perception(src)
+		if (dark_plane && V.my_dark_plane_alpha_override && V.my_dark_plane_alpha_override_value)
+			dark_plane.alphas["[V.my_dark_plane_alpha_override]"] = V.my_dark_plane_alpha_override_value
 
 	if (istype(glasses))
 		glasses.update_perception(src)
@@ -1553,7 +1682,7 @@
 				threatcount += 2
 		return threatcount
 	//Check for ID
-	var/obj/item/weapon/card/id/idcard = get_id_card()
+	var/obj/item/weapon/card/id/idcard = get_visible_id()
 	if(judgebot.idcheck && !idcard)
 		threatcount += 4
 	//Check for weapons
@@ -1591,6 +1720,8 @@
 	//Agent cards lower threatlevel.
 	if(istype(idcard, /obj/item/weapon/card/id/syndicate))
 		threatcount -= 2
+	return threatcount
+
 /mob/living/carbon/human/has_brain()
 	if(internal_organs_by_name["brain"])
 		var/datum/organ/internal/brain = internal_organs_by_name["brain"]
@@ -1649,12 +1780,16 @@
 /mob/living/carbon/human/dexterity_check()
 	if (stat != CONSCIOUS)
 		return FALSE
+	var/datum/organ/external/hand_organ_datum = get_active_hand_organ()
+	var/obj/item/organ/external/hand_obj = new hand_organ_datum.generic_type
+	if(!(hand_obj.is_dexterous))
+		return FALSE
 	if(gloves && istype(gloves, /obj/item/clothing/gloves))
 		var/obj/item/clothing/gloves/G = gloves
 		if(!G.dexterity_check())//some gloves might make it harder to interact with complex technologies, or fit your index in a gun's trigger
 			return FALSE
-	if(getBrainLoss() >= 60)
-		if(!reagents.has_reagent(METHYLIN))//methylin supercedes brain damage, but not uncomfortable gloves
+	if(getBrainLoss(INTELLIGENCE_L) >= 60)
+		if(!(reagents.has_reagent(METHYLIN) ||  is_dexterous))//methylin and the is_dextrous var supercede brain damage, but not uncomfortable gloves
 			return FALSE
 	return TRUE//humans are dexterous enough by default
 
@@ -1850,7 +1985,7 @@
 	if(new_amount > held_items.len)
 		for(var/i = (held_items.len + 1) to new_amount) //For all the new indexes, create a hand organ
 			if(!find_organ_by_grasp_index(i))
-				var/datum/organ/external/OE = new/datum/organ/external/r_hand(organs_by_name[LIMB_GROIN]) //Fuck it the new hand will grow out of the groin (it doesn't matter anyways)
+				var/datum/organ/external/OE = new/datum/organ/external/hand/r_hand(organs_by_name[LIMB_GROIN]) //Fuck it the new hand will grow out of the groin (it doesn't matter anyways)
 				OE.grasp_id = i
 				OE.owner = src
 
@@ -1987,6 +2122,9 @@
 	if(!can_be_fat)
 		species.anatomy_flags &= ~CAN_BE_FAT
 
+	species.blood_color = get_random_colour()
+	species.flesh_color = get_random_colour()
+
 /mob/living/carbon/human/send_to_past(var/duration)
 	..()
 	var/static/list/resettable_vars = list(
@@ -2044,7 +2182,8 @@
 	else return image(icon = 'icons/mob/attackanims.dmi', icon_state = "default")
 
 /mob/living/carbon/human/proc/initialize_barebones_NPC_components()	//doesn't actually do anything, but contains tools needed for other types to do things
-	add_component(/datum/component/controller/movement/astar)
+	add_component(/datum/component/controller/movement/pathed)
+	zone_sel = new /obj/abstract/screen/zone_sel
 
 /mob/living/carbon/human/proc/initialize_basic_NPC_components()	//will wander around
 	initialize_barebones_NPC_components()
@@ -2070,10 +2209,13 @@
 	// Or being a husk...
 	if(M_HUSK in mutations)
 		return FALSE
+	// Or being appearance banned...
+	if(appearance_isbanned(src))
+		return FALSE
 	// ...means no flavor text for you. Otherwise, good to go.
 	return TRUE
 
-/mob/living/carbon/human/proc/zombify(mob/master, var/retain_mind = TRUE, var/crabzombie = FALSE)
+/mob/living/carbon/human/proc/zombify(mob/master, var/retain_mind = TRUE, var/crabzombie = FALSE, var/cannot_evolve)
 	if(crabzombie)
 		dropBorers()
 		var/mob/living/simple_animal/hostile/necro/zombie/headcrab/T = new(get_turf(src), master, (retain_mind ? src : null))
@@ -2085,10 +2227,11 @@
 		return T
 	else if(stat == DEAD || InCritical())
 		dropBorers()
-		var/mob/living/simple_animal/hostile/necro/zombie/turned/T = new(get_turf(src), master, (retain_mind ? src : null))
+		var/mob/living/simple_animal/hostile/necro/zombie/turned/T = new(get_turf(src), master, (retain_mind ? src : null), cannot_evolve = cannot_evolve)
 		if(master && master.faction)
 			T.faction = "\ref[master]"
-		T.add_spell(/spell/aoe_turf/necro/zombie/evolve)
+		if(T.can_evolve)
+			T.add_spell(/spell/aoe_turf/necro/zombie/evolve)
 		if(isgrey(src))
 			T.icon_state = "mauled_laborer"
 			T.icon_living = "mauled_laborer"
@@ -2110,6 +2253,29 @@
 	else
 		become_zombie = TRUE
 
+/mob/living/carbon/human/drop_hands(var/atom/Target, force_drop = 0)
+	if (istype(gloves, /obj/item/clothing/gloves/hunter))
+		for(var/obj/item/I in held_items)
+			if (istype(I, /obj/item/weapon/gun/hookshot/whip))
+				to_chat(src, "<span class='notice'>You hold your grip onto your [I.name]</span>")
+			else
+				drop_item(I, Target, force_drop = force_drop)
+	else
+		..()
+
+/mob/living/carbon/human/get_afterimage()
+	if (istype(w_uniform, /obj/item/clothing/under/hunter)\
+		&& istype(wear_suit, /obj/item/clothing/suit/hunter)\
+		&& istype(shoes, /obj/item/clothing/shoes/hunter)\
+		&& istype(head, /obj/item/clothing/head/hunter)\
+		&& istype(gloves, /obj/item/clothing/gloves/hunter))
+		playsound(src, 'sound/weapons/authenticrichtertackleslide.ogg', 70, 0)
+		anim(target = src, a_icon = 'icons/effects/effects.dmi', flick_anim = "castlevania_tackle_flick", plane = ABOVE_LIGHTING_PLANE)
+		return "richter tackle"
+	if (src.charge_gene_active)
+		anim(target=src)
+		return "charge"
+
 /mob/living/carbon/human/throw_item(var/atom/target,var/atom/movable/what=null)
 	var/atom/movable/item = get_active_hand()
 	if(what)
@@ -2121,15 +2287,37 @@
 			G.on_wearer_threw_item(src,target,item)
 
 /mob/living/carbon/human/hasHUD(var/hud_kind)
-	var/glasses = get_item_by_slot(slot_glasses)
 	switch(hud_kind)
 		if(HUD_MEDICAL)
-			return istype(glasses, /obj/item/clothing/glasses/hud/health)
+			for(var/datum/visioneffect/medical/H in huds)
+				return TRUE
+			return FALSE
 		if(HUD_SECURITY)
-			if(istype(glasses, /obj/item/clothing/glasses/sunglasses/sechud/syndishades))
-				var/obj/item/clothing/glasses/sunglasses/sechud/syndishades/S = glasses
-				return S.full_access
-			return is_type_in_list(glasses, list(/obj/item/clothing/glasses/hud/security, /obj/item/clothing/glasses/sunglasses/sechud))
+			var/glasses = get_item_by_slot(slot_glasses)
+			if(glasses)
+				if(istype(glasses, /obj/item/clothing/glasses/hud/security/sunglasses/syndishades))
+					var/obj/item/clothing/glasses/hud/security/sunglasses/syndishades/S = glasses
+					return S.full_access
+			for(var/datum/visioneffect/security/H in huds)
+				return TRUE
+			return FALSE
+		if(HUD_ARRESTACCESS)
+			var/glasses = get_item_by_slot(slot_glasses)
+			if(glasses)
+				if(istype(glasses, /obj/item/clothing/glasses/hud/security/sunglasses/syndishades))
+					var/obj/item/clothing/glasses/hud/security/sunglasses/syndishades/S = glasses
+					return S.full_access
+			for(var/datum/visioneffect/security/arrest/H in huds)
+				return TRUE
+			return FALSE
+		if(HUD_WAGE)
+			for(var/datum/visioneffect/accountdb/wage/H in huds)
+				return TRUE
+			return FALSE
+		if(HUD_MESON)
+			for(var/datum/visioneffect/meson/H in huds)
+				return TRUE
+			return FALSE
 	return FALSE
 
 /mob/living/carbon/human/on_syringe_injection(var/mob/user, var/obj/item/weapon/reagent_containers/syringe/tool)
@@ -2148,6 +2336,16 @@
 	if(wear_suit && wear_suit.get_cell())
 		return wear_suit.get_cell()
 
+/mob/living/carbon/human/proc/butt_blast()
+	var/mob/living/carbon/C = src
+	if(C.op_stage.butt != SURGERY_NO_BUTT)
+		if(remove_butt())
+			to_chat(src, "<span class='warning'>Your ass just blew up!</span>")
+	playsound(src, 'sound/effects/superfart.ogg', 50, 1)
+	C.apply_damage(40, BRUTE, LIMB_GROIN)
+	C.apply_damage(10, BURN, LIMB_GROIN)
+	score.assesblasted++
+
 // Returns null on failure, the butt on success.
 /mob/living/carbon/human/proc/remove_butt(var/where = loc)
 	if(op_stage.butt == SURGERY_NO_BUTT)
@@ -2165,6 +2363,11 @@
 	if(isUnconscious() || stunned || paralysis || !check_crawl_ability() || pulledby || grabbed_by.len || locked_to || client.move_delayer.blocked())
 		return FALSE
 	var/crawldelay = 0.2 SECONDS
+	if(istype(target, /turf/simulated/floor/engine/bolted))
+		adjustBruteLoss(5)
+		delayNextMove(crawldelay)
+		to_chat(src, "<span class='warning'>You injure yourself trying to crawl onto the bolted floor!</span>")
+		return FALSE
 	if (crawlcounter >= max_crawls_before_fatigue)
 		if (prob(10))
 			to_chat(src, "<span class='warning'>You get tired from all this crawling around.</span>")
@@ -2403,11 +2606,11 @@
 			return list(/datum/butchering_product/teeth/human)
 		if ("Tajaran")
 			return list(/datum/butchering_product/teeth/human, /datum/butchering_product/skin/cat/lots)
+		if ("Vox")
+			return list(/datum/butchering_product/teeth/human, /datum/butchering_product/feathers/vox)
 	return list()
 		/*	Missing Sprites, pls contribute
 
-		if ("Vox")
-			return list(
 		if ("Diona")
 			return list(
 		if ("Skeletal Vox")
@@ -2432,3 +2635,31 @@
 			return list(
 
 		*/
+
+/mob/living/carbon/human/beartrap_act(var/obj/item/weapon/beartrap/trap)
+	trap.trappedorgan = pick_usable_organ(LIMB_LEFT_LEG, LIMB_RIGHT_LEG)
+	if(!trap.trappedorgan)//no leg to snap to
+		return FALSE
+	trap.trapped = 1
+	trap.trappeduser = src
+	trap.armed = 0
+
+	playsound(trap, 'sound/effects/snap.ogg', 60, 1)
+	audible_scream()
+	trap.lock_atom(src, /datum/locking_category/beartrap)
+	register_event(/event/moved, trap, nameof(trap::forcefully_remove()))
+
+	if(trap.trappedorgan.take_damage(15, 0, 25, SERRATED_BLADE & SHARP_BLADE))
+		UpdateDamageIcon()
+		updatehealth()
+
+	if(!pick_usable_organ(trap.trappedorgan)) //check if they lost their leg, and get them out of the trap
+		to_chat(src, "<span class='warning'>With your leg missing, you slip out of the bear trap!</span>")
+		trap.trapped = 0
+		trap.trappeduser.unregister_event(/event/moved, trap, nameof(trap::forcefully_remove()))
+		trap.trappeduser = null
+		trap.unlock_atom(src)
+		trap.anchored = FALSE
+
+	update_canmove()
+	return TRUE

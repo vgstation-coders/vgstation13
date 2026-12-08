@@ -23,6 +23,7 @@
 	pass_flags_self = PASSTABLE
 	var/parts = /obj/item/weapon/table_parts
 	var/flipped = 0
+	var/tableform = 0 //Stores last known configuration for this table
 	health = 100
 
 /obj/structure/table/splashable()
@@ -141,7 +142,8 @@
 					continue
 			if(!skip_sum) //means there is a window between the two tiles in this direction
 				var/obj/structure/table/T = locate(/obj/structure/table,get_step(src,direction))
-				if(T && !T.flipped)
+				var/obj/machinery/door/table/DT = locate(/obj/machinery/door/table,get_step(src,direction))
+				if((T && !T.flipped) || (DT && DT.density))
 					if(direction <5)
 						dir_sum += direction
 					else
@@ -225,6 +227,7 @@
 						dir_sum = 2 //These translate the dir_sum to the correct dirs from the 'tabledir' icon_state.
 		if(dir_sum%16 == 15)
 			table_type = 4 //4-way intersection, the 'middle' table sprites will be used.
+		tableform = table_type
 		switch(table_type)
 			if(0)
 				icon_state = "[initial(icon_state)]"
@@ -265,7 +268,12 @@
 
 	if(!usr)
 		return
-	do_flip()
+	if(flipped)
+		if(get_dir(loc, usr) != dir)
+			return
+		do_put()
+	else
+		do_flip()
 
 /obj/structure/table/glass/kick_act()
 	health -= 5
@@ -290,8 +298,8 @@
 	visible_message("<span class='danger'>[user] slices [src] apart!</span>")
 	destroy()
 
-/obj/structure/table/attack_animal(mob/living/simple_animal/user)
-	if(user.environment_smash_flags & SMASH_LIGHT_STRUCTURES)
+/obj/structure/table/attack_animal(var/mob/living/simple_animal/user)
+	if(istype(user,/mob/living/simple_animal) && user.environment_smash_flags & SMASH_LIGHT_STRUCTURES)
 		user.do_attack_animation(src, user)
 		visible_message("<span class='danger'>[user] smashes [src] apart!</span>")
 		destroy()
@@ -371,7 +379,7 @@
 		return
 	return ..()
 
-/obj/structure/table/proc/TryToThrowOnTable(var/mob/user,var/mob/victim)
+/obj/proc/TryToThrowOnTable(var/mob/user,var/mob/victim)
 	var/turf/oldloc = get_turf(victim)
 	for (var/atom/A in loc)
 		if (A == src || A == victim || A == user)
@@ -596,8 +604,10 @@
 	icon_state = "woodtable"
 	parts = /obj/item/weapon/table_parts/wood
 	health = 50
-	autoignition_temperature = AUTOIGNITION_WOOD // TODO:  Special ash subtype that looks like charred table legs.
-	fire_fuel = 5
+	w_class = W_CLASS_LARGE
+	w_type = RECYK_WOOD
+	flammable = TRUE
+
 
 /obj/structure/table/woodentable/cultify()
 	return
@@ -747,6 +757,9 @@
 	desc = "A plastic table perfect for on a space patio."
 	icon_state = "plastictable"
 	parts = /obj/item/weapon/table_parts/plastic
+	w_class = W_CLASS_LARGE
+	w_type = RECYK_PLASTIC
+	flammable = TRUE
 
 /*
  * Racks
@@ -786,14 +799,14 @@
 			destroy(FALSE)
 		if(2.0)
 			if(prob(50))
-				destroy(TRUE)
-			else
 				destroy(FALSE)
+			else
+				destroy(TRUE)
 		if(3.0)
 			if(prob(25))
-				destroy(TRUE)
-			else
 				destroy(FALSE)
+			else
+				destroy(TRUE)
 
 /obj/structure/rack/proc/checkhealth()
 	if(health <= 0)
@@ -866,11 +879,13 @@
 	visible_message("<span class='danger'>[user] slices [src] apart!</span>")
 	destroy()
 
-/obj/structure/rack/attack_animal(mob/living/simple_animal/user)
-	if(user.environment_smash_flags & SMASH_LIGHT_STRUCTURES)
-		user.do_attack_animation(src, user)
-		visible_message("<span class='danger'>[user] smashes [src] apart!</span>")
-		destroy()
+/obj/structure/rack/attack_animal(mob/living/user)
+	if(istype(user,/mob/living/simple_animal))
+		var/mob/living/simple_animal/SA=user
+		if(SA.environment_smash_flags & SMASH_LIGHT_STRUCTURES)
+			user.do_attack_animation(src, user)
+			visible_message("<span class='danger'>[user] smashes [src] apart!</span>")
+			destroy()
 
 /obj/structure/rack/attack_tk() // no telehulk sorry
 	return

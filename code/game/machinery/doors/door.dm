@@ -61,11 +61,18 @@ var/list/all_doors = list()
 	var/being_cut = FALSE
 	var/explosion_block = 0 //regular airlocks are 1, blast doors are 3, higher values mean increasingly effective at blocking explosions.
 	var/obj/machinery/door/arcane_linked_door = null
+	var/arcane_teleport_chance = 100
 
 /obj/machinery/door/proc/bashed_in(mob/user)
 	playsound(src, 'sound/items/Deconstruct.ogg', 50, 1)
 	new /obj/effect/decal/cleanable/dirt(get_turf(src))
 	qdel(src)
+
+/obj/machinery/door/kick_act(mob/living/carbon/human/kicker)
+	..()
+	var/obj/item/clothing/shoes/S = kicker.shoes
+	if(istype(S))
+		S.on_kick_obj(kicker, src)
 
 /obj/machinery/door/proc/attempt_slicing(mob/user)
 	being_cut = TRUE
@@ -146,7 +153,7 @@ var/list/all_doors = list()
 /obj/machinery/door/proc/headbutt_check(mob/user, var/stun_time = 0, var/knockdown_time = 0, var/damage = 0) //This is going to be an airlock proc until someone makes headbutting a more official thing
 	if(prob(HEADBUTT_PROBABILITY) && density && ishuman(user))
 		var/mob/living/carbon/human/H = user
-		if(H.getBrainLoss() >= BRAINLOSS_FOR_HEADBUTT)
+		if(H.getBrainLoss(COORDINATION_L) >= BRAINLOSS_FOR_HEADBUTT)
 			playsound(src, 'sound/effects/bang.ogg', 25, 1)
 			H.visible_message("<span class='warning'>[user] headbutts the airlock.</span>")
 			if(!istype(H.head, /obj/item/clothing/head/helmet))
@@ -271,7 +278,7 @@ var/list/all_doors = list()
 	if(!ticker)
 		return 0
 	for (var/obj/O in src.loc)
-		if (O.blocks_doors())
+		if (O.blocks_doors(src))
 			return 0
 	if(arcanetampered && arcane_linked_door && arcane_linked_door.density)
 		spawn(1)
@@ -285,23 +292,23 @@ var/list/all_doors = list()
 	if(!arcanetampered || !arcane_linked_door)
 		set_opacity(0)
 	door_animate("opening")
+	var/current_delay = animation_delay
 	if (animation_delay_predensity_opening)
-		sleep(animation_delay_predensity_opening)
-	else
-		sleep(animation_delay)
-	plane = open_plane
-	layer = open_layer
-	setDensity(FALSE)
-	update_nearby_tiles()
-	if (animation_delay_predensity_opening)
-		sleep(animation_delay - animation_delay_predensity_opening)
-	update_icon()
-	if(!arcane_linked_door)
-		set_opacity(0)
-	//update_freelook_sight()
+		current_delay = animation_delay_predensity_opening
+	spawn(current_delay)
+		plane = open_plane
+		layer = open_layer
+		setDensity(FALSE)
+		update_nearby_tiles()
+		if (animation_delay_predensity_opening)
+			sleep(animation_delay - animation_delay_predensity_opening)
+		update_icon()
+		if(!arcane_linked_door)
+			set_opacity(0)
+		//update_freelook_sight()
 
-	if(operating == 1)
-		operating = 0
+		if(operating == 1)
+			operating = 0
 
 	return 1
 
@@ -316,7 +323,7 @@ var/list/all_doors = list()
 		return
 
 	for (var/obj/O in src.loc)
-		if (O.blocks_doors())
+		if (O.blocks_doors(src))
 			return 0
 
 	if(arcanetampered && arcane_linked_door && !arcane_linked_door.density)
@@ -393,12 +400,27 @@ var/list/all_doors = list()
 
 /obj/machinery/door/arcane_act(mob/user)
 	..()
-	if(!(flow_flags & ON_BORDER))
-		while(!arcane_linked_door || arcane_linked_door == src || arcane_linked_door.flow_flags & ON_BORDER || arcane_linked_door.z == map.zCentcomm) // no windoors or centcomm pls
-			arcane_linked_door = pick(all_doors)
-		arcane_linked_door.arcanetampered = arcanetampered
-		arcane_linked_door.arcane_linked_door = src
+	if(arcane_linkable() && all_doors.len > 1)
+		var/list/door_selection = all_doors.Copy()
+		while(!arcane_linked_door || arcane_linked_door == src || arcane_linked_door.z != src.z || !arcane_linked_door.arcane_linkable())
+			arcane_linked_door = pick_n_take(door_selection)
+			if(!door_selection.len)
+				break
+		if(arcane_linked_door)
+			arcane_linked_door.arcanetampered = arcanetampered
+			arcane_linked_door.arcane_linked_door = src
 		return "D'R ST'K!"
+
+/obj/machinery/door/proc/arcane_linkable()
+	// no windoors, blocked doors or centcomm pls
+	if(!(flow_flags & ON_BORDER) && z != map.zCentcomm)
+		var/turf/T = get_turf(src)
+		if(T && !is_blocked_turf(T, src))
+			for(var/dir in shuffle(cardinal))
+				var/turf/T2 = get_step(T,dir)
+				if(T2 && !is_blocked_turf(T2))
+					return T2
+	return 0
 
 /obj/machinery/door/bless()
 	..()
@@ -425,18 +447,15 @@ var/list/all_doors = list()
 /obj/machinery/door/Crossed(AM as mob|obj) //Since we can't actually quite open AS the car goes through us, we'll do the next best thing: open as the car goes into our tile.
 	if(istype(AM, /obj/structure/bed/chair/vehicle/firebird)) //Which is not 100% correct for things like windoors but it's close enough.
 		open()
-	if(arcanetampered && arcane_linked_door && !density && istype(AM,/atom/movable))
+	if(arcanetampered && arcane_linked_door && !density && istype(AM,/atom/movable) && prob(arcane_teleport_chance))
 		var/atom/movable/A = AM
-		var/turf/T = get_turf(arcane_linked_door)
-		if(T && T.Cross())
-			for(var/dir in cardinal)
-				var/turf/T2 = get_step(T,dir)
-				if(T2 && T2.Cross())
-					A.forceMove(T2)
-					if(A.dir != dir)
-						A.change_dir(dir)
+		var/turf/goodturf = arcane_linked_door.arcane_linkable()
+		if(goodturf)
+			A.forceMove(goodturf)
+			if(A.dir != get_dir(arcane_linked_door, goodturf))
+				A.dir = get_dir(arcane_linked_door, goodturf)
 
-/obj/machinery/door/CanAStarPass(var/obj/item/weapon/card/id/ID)
+/obj/machinery/door/CanPathPass(var/obj/item/weapon/card/id/ID)
 	return !density || check_access(ID)
 
 

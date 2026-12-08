@@ -1,4 +1,7 @@
-var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXIN, MINDBREAKER, SPIRITBREAKER, CYANIDE, IMPEDREZENE, LUBE)
+//reagents that should adminwarn upon transfer
+var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXIN, MINDBREAKER, SPIRITBREAKER, CYANIDE, IMPEDREZENE, LUBE, CHEFSPECIAL, AMANITIN)
+//dangerous reagents that should always be logged upon transfer no matter what
+var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECIAL, AMANITIN)
 
 /obj
 	var/origin_tech = null	//Used by R&D to determine what research bonuses it grants.
@@ -30,15 +33,10 @@ var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXI
 
 	plane = OBJ_PLANE
 
-	var/defective = 0
 	var/quality = B_AVERAGE //What level of quality this object is.
 	var/datum/material/material_type //What material this thing is made out of
 	var/sheet_type = /obj/item/stack/sheet/metal
 	var/sheet_amt = 1
-	var/can_take_pai = FALSE
-	var/obj/item/device/paicard/integratedpai = null
-	var/datum/delay_controller/pAImove_delayer
-	var/pAImovement_delay = 0
 
 	//Can we wrench/weld this to a turf with a dense /obj on it?
 	var/can_affix_to_dense_turf=0
@@ -48,8 +46,11 @@ var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXI
 	var/current_glue_state = GLUE_STATE_NONE
 	var/last_glue_application = 0
 
-	//Does this item have a slime installed?
-	var/has_slime = 0
+	//Does this item have slimes installed? Bitflag for each type.
+	var/has_slimes = 0
+	var/slimeadd_message = "You add the slime extract to SRCTAG"
+	var/slimeadd_success_message
+	var/slimes_accepted = 0
 
 	var/on_armory_manifest = FALSE // Does this get included in the armory manifest paper?
 	var/holds_armory_items = FALSE // Does this check inside the object for stuff to include?
@@ -58,14 +59,44 @@ var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXI
 	var/is_cooktop //If true, the object can be used in conjunction with a cooking vessel, eg. a frying pan, to cook food.
 	var/obj/item/weapon/reagent_containers/pan/cookvessel //The vessel being used to cook food in. If generalized out to other types of vessels, make sure to also generalize the frying pan's cook_start(), etc. as well.
 
+	var/verb_rotates = FALSE
+	var/alt_click_rotates = FALSE
+	var/ghost_can_rotate = FALSE
+	var/rotates_anchored = FALSE
+	var/rotate_type = null
+
+	var/thermal_variation_from_environment = 0.055//how much of the environmental temperature do we want to match per entropy procs.
+	var/thermal_variation_modifier = 1//if set to 0, no entropy will occur in that container. Range not binary, anything over 1 means faster cooling anything between 0 to 1 means slower.
+	var/image/ice_overlay = null
+	var/ice_alpha = 64
+
 /obj/New()
 	..()
 	if(breakable_flags)
 		breakable_init()
 	if(is_cooktop)
 		add_component(/datum/component/cooktop)
-	if(autoignition_temperature)
-		burnableatoms+=src
+	if(!thermal_mass)
+		switch(w_class)
+			if(W_CLASS_TINY, W_CLASS_SMALL)
+				thermal_mass = 0.1
+			if(W_CLASS_MEDIUM)
+				thermal_mass = 1.0
+			if(W_CLASS_LARGE)
+				thermal_mass = 5.0
+			if(W_CLASS_HUGE)
+				thermal_mass = 20.0
+			if(W_CLASS_GIANT)
+				thermal_mass = 50.0
+	if(thermal_mass)
+		initial_thermal_mass = thermal_mass
+	if(flammable)
+		var/turf/simulated/T = get_turf(src)
+		if(istype(T))
+			T.zone?.burnable_atoms |= src
+	if(verb_rotates)
+		verbs += /obj/proc/rotate_cw
+		verbs += /obj/proc/rotate_ccw
 
 //More cooking stuff:
 /obj/proc/can_cook() //Returns true if object is currently in a state that would allow for food to be cooked on it (eg. the grill is currently powered on). Can (and generally should) be overriden to check for more specific conditions.
@@ -89,6 +120,9 @@ var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXI
 		cookvesselimage.pixel_x = offset_x
 		cookvesselimage.pixel_y = offset_y
 		overlays += cookvesselimage
+		adjust_particles(PVAR_POSITION, list(offset_x,offset_y))
+	else
+		adjust_particles(PVAR_POSITION, 0)
 
 /obj/proc/cook_temperature() //Returns the temperature the object cooks at.
 	return COOKTEMP_DEFAULT
@@ -130,16 +164,8 @@ var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXI
 
 /obj/item/proc/is_used_on(obj/O, mob/user)
 
-/obj/proc/blocks_doors()
+/obj/proc/blocks_doors(var/obj/machinery/door/D)
 	return 0
-
-/obj/proc/install_pai(obj/item/device/paicard/P)
-	if(!P || !istype(P))
-		return 0
-	P.forceMove(src)
-	integratedpai = P
-	verbs += /obj/proc/remove_pai
-	pAImove_delayer = new(1, ARBITRARILY_LARGE_NUMBER)
 
 /obj/attackby(obj/item/weapon/W, mob/user)
 	INVOKE_EVENT(src, /event/attackby, "attacker" = user, "item" = W)
@@ -147,107 +173,58 @@ var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXI
 	if(handle_item_attack(W, user))
 		return
 
-	if(can_take_pai && istype(W, /obj/item/device/paicard))
-		if(integratedpai)
-			to_chat(user, "<span class = 'notice'>There's already a Personal AI inserted.</span>")
-			return
+	if(emag_check(W,user))
+		. = 1
 
-		if(user.drop_item(W))
-			to_chat(user, "You insert \the [W] into a slot in \the [src].")
-			install_pai(W)
-			state_controls_pai(W)
-			playsound(src, 'sound/misc/cartridge_in.ogg', 25)
+	if(try_insert_pai(W, user))
+		return 1
 	if(W)
 		if(W.material_type)
 			W.material_type.on_use(W, src, user)
 
-/obj/proc/state_controls_pai(obj/item/device/paicard/P)			//text the pAI receives when is inserted into something. EXAMPLE: to_chat(P.pai, "Welcome to your new body")
-	if(P.pai)
-		return 1
-	return 0
+/obj/AltClick(mob/user)
+	if(alt_click_rotates & Adjacent(user))
+		rotate_ccw()
+	return ..()
 
-/obj/proc/attack_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI clicks on the object, or uses the attack_self() hotkey
-	return
-
-/obj/proc/swapkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the swap_hand() hotkey
-	return
-
-/obj/proc/throwkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the toggle_throw_mode() hotkey
-	return
-
-/obj/proc/dropkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the drop hotkey
-	return
-
-/obj/proc/equipkey_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the equip hotkey
-	return
-
-/obj/proc/intentright_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the cycle-intent-right hotkey
-	return
-
-/obj/proc/intentleft_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the cycle-intent-left hotkey
-	return
-
-/obj/proc/intenthelp_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the help intent hotkey
-	return
-
-/obj/proc/intentdisarm_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the disarm intent hotkey
-	return
-
-/obj/proc/intentgrab_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the grab intent hotkey
-	return
-
-/obj/proc/intenthurt_integrated_pai(mob/living/silicon/pai/user)	//called when integrated pAI uses the hurt intent hotkey
-	return
-
-/obj/proc/pAImove(mob/living/user, dir)								//called when integrated pAI attempts to move
-	if(pAImove_delayer.blocked())
-		user.last_movement=world.time
-		return 0
-	else
-		delayNextpAIMove(getpAIMovementDelay())
-		if (user.client.prefs.stumble && ((world.time - user.last_movement) > 5) && getpAIMovementDelay() < 2)
-			delayNextpAIMove(3)	//if set, delays the second step when a mob starts moving to attempt to make precise high ping movement easier
-		user.last_movement=world.time
-		return 1
-
-/obj/proc/getpAIMovementDelay()
-	return pAImovement_delay
-
-/obj/proc/delayNextpAIMove(var/delay, var/additive=0)
-	pAImove_delayer.delayNext(delay,additive)
-
-/obj/proc/on_integrated_pai_click(mob/living/silicon/pai/user, var/atom/A)
-	if(istype(A,/obj/machinery)||(istype(A,/mob)&&user.secHUD))
-		A.attack_pai(user)
-
-/obj/proc/remove_pai()
-	set name = "Remove pAI"
+/obj/proc/rotate_cw()
+	set name = "Rotate Clockwise"
 	set category = "Object"
-	set src in range(1)
+	set src in oview(1)
 
-	var/mob/M = usr
-	if(!M.Adjacent(src))
-		return
-	if(!M.dexterity_check())
-		to_chat(usr, "You don't have the dexterity to do this!")
-		return
-	if(M.incapacitated())
-		to_chat(M, "You can't do that while you're incapacitated!")
-		return
+	rotate(270)
+	return 1
 
-	to_chat(M, "You eject \the [integratedpai] from \the [src].")
-	M.put_in_hands(eject_integratedpai_if_present())
-	playsound(src, 'sound/misc/cartridge_out.ogg', 25)
+/obj/proc/rotate_ccw()
+	set name = "Rotate Counter Clockwise"
+	set category = "Object"
+	set src in oview(1)
 
-/obj/proc/eject_integratedpai_if_present()
-	if(integratedpai)
-		integratedpai.forceMove(get_turf(src))
-		verbs -= /obj/proc/remove_pai
-		var/obj/item/device/paicard/P = integratedpai
-		integratedpai = null
-		QDEL_NULL(pAImove_delayer)
-		return P
-	return 0
+	rotate(90)
+	return 1
+
+/obj/proc/rotate(var/angle = 90)
+	if(ghost_can_rotate && isobserver(usr))
+		var/mob/dead/observer/ghost = usr
+		if(ghost.last_obj_spin <= world.time - 5) //do not spam this
+			investigation_log(I_GHOST, "|| was rotated by [key_name(ghost)][ghost.locked_to ? ", who was haunting [ghost.locked_to]" : ""]")
+		ghost.last_obj_spin = world.time
+	else if (usr.incapacitated())
+		to_chat(usr, "<span class='warning'>You cannot rotate this while incapacitated!</span>")
+		return 0
+	if(!rotates_anchored && anchored)
+		var/turf/T = loc
+		if(T)
+			for(var/obj/O in T)
+				var/rotated_type = rotate_type || src.type
+				if(istype(O,rotated_type) && !O.anchored && O.dir == src.dir)
+					O.rotate(angle)
+					return 0
+		to_chat(usr, "<span class='warning'>\The [src] is fastened to the floor, therefore you can't rotate it!</span>")
+		return 0
+
+	change_dir(turn(dir, angle))
+	return 1
 
 /obj/recycle(var/datum/materials/rec)
 	if(..())
@@ -363,6 +340,22 @@ var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXI
 					attack_hand(M, TRUE)
 		in_use = is_in_use
 
+/obj/item/updateUsrDialog()
+	if(in_use)
+		var/is_in_use = 0
+		if(_using && usr)
+			_using |= usr
+		if(_using && _using.len)
+			for(var/mob/M in _using) // Only check things actually messing with us.
+				if (!M || !M.client || !in_range(loc,M))  // NOT ON MOB
+					_using.Remove(M)
+					continue
+				is_in_use = 1
+				src.attack_self(M)
+
+		// check for TK users
+		in_use = is_in_use
+
 /obj/proc/updateDialog()
 	// Check that people are actually using the machine. If not, don't update anymore.
 	if(in_use)
@@ -387,7 +380,7 @@ var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXI
 /obj/suicide_act(var/mob/living/user)
 	if (is_hot())
 		user.visible_message("<span class='danger'>[user] is immolating \himself on \the [src]! It looks like \he's trying to commit suicide.</span>")
-		user.IgniteMob()
+		user.ignite()
 		return SUICIDE_ACT_FIRELOSS
 	else if (sharpness >= 1)
 		user.visible_message("<span class='danger'>[user] impales himself on \the [src]! It looks like \he's trying to commit suicide.</span>")
@@ -399,6 +392,10 @@ var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXI
 			playsound(user, 'sound/items/trayhit2.ogg', 50, 1)
 		user.visible_message("<span class='danger'>[user] strikes his head on \the [src]! It looks like \he's trying to commit suicide.</span>")
 		return SUICIDE_ACT_BRUTELOSS
+
+/obj/ignite()
+	if(..())
+		remove_particles(PS_SMOKE)
 
 /obj/singularity_act()
 	if(flags & INVULNERABLE)
@@ -412,9 +409,13 @@ var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXI
 	return qdel(src)
 
 /obj/slime_act(primarytype, mob/user)
-	if(has_slime)
-		to_chat(user, "\the [src] already has a slime extract attached.")
+	if(has_slimes & primarytype)
+		to_chat(user, "\the [src] already has this kind of slime extract attached.")
 		return FALSE
+	has_slimes |= primarytype
+	slimeadd_message = replacetext(slimeadd_message,"SRCTAG","\the [src]")
+	to_chat(user, "[slimeadd_message][slimeadd_success_message && (slimes_accepted & primarytype) ? ". [slimeadd_success_message]" : ""].")
+	return TRUE
 
 /obj/singularity_pull(S, current_size, repel = FALSE)
 	INVOKE_EVENT(src, /event/before_move)
@@ -435,109 +436,8 @@ var/global/list/reagents_to_log = list(FUEL, PLASMA, PACID, SACID, AMUTATIONTOXI
 /obj/proc/multitool_menu(var/mob/user,var/obj/item/device/multitool/P)
 	return "<b>NO MULTITOOL_MENU!</b>"
 
-/obj/proc/linkWith(var/mob/user, var/obj/buffer, var/list/context)
-	return 0
-
 /obj/proc/shouldReInitOnMultitoolLink(var/mob/user, var/obj/buffer, var/list/context)
 	return FALSE
-
-/obj/proc/unlinkFrom(var/mob/user, var/obj/buffer)
-	return 0
-
-/obj/proc/canLink(var/obj/O, var/list/context)
-	return 0
-
-/obj/proc/isLinkedWith(var/obj/O)
-	return 0
-
-/obj/proc/getLink(var/idx)
-	return null
-
-/obj/proc/canClone(var/obj/O)
-	return 0
-
-/obj/proc/clone(var/obj/O)
-	return 0
-
-/obj/proc/linkMenu(var/obj/O)
-	var/dat=""
-	if(canLink(O, list()))
-		dat += " <a href='?src=\ref[src];link=1'>\[Link\]</a> "
-	return dat
-
-/obj/proc/format_tag(var/label,var/varname, var/act="set_tag")
-	var/value = vars[varname]
-	if(!value || value=="")
-		value="-----"
-	return "<b>[label]:</b> <a href=\"?src=\ref[src];[act]=[varname]\">[value]</a>"
-
-
-/obj/proc/update_multitool_menu(mob/user as mob)
-	var/obj/item/device/multitool/P = get_multitool(user)
-
-	if(!istype(P))
-		return 0
-
-	// Cloning stuff goes here.
-	var/obj/machinery/bufRef = P.buffer?.get();
-	if(P.clone && bufRef) // Cloning is on.
-		if(!canClone(bufRef))
-			to_chat(user, "<span class='attack'>A red light flashes on \the [P]; you cannot clone to this device!</span>")
-			return
-
-		if(!clone(bufRef))
-			to_chat(user, "<span class='attack'>A red light flashes on \the [P]; something went wrong when cloning to this device!</span>")
-			return
-
-		to_chat(user, "<span class='confirm'>A green light flashes on \the [P], confirming the device was cloned to.</span>")
-		return
-
-	var/dat = {"<html>
-	<head>
-		<title>[name] Configuration</title>
-		<style type="text/css">
-html,body {
-	font-family:courier;
-	background:#999999;
-	color:#333333;
-}
-
-a {
-	color:#000000;
-	text-decoration:none;
-	border-bottom:1px solid black;
-}
-		</style>
-	</head>
-	<body>
-		<h3>[name]</h3>
-"}
-	dat += multitool_menu(user,P)
-	if(P)
-		if(bufRef)
-			var/id = null
-			if(istype(bufRef, /obj/machinery/telecomms))
-				var/obj/machinery/telecomms/buffer = bufRef//Casting is better than using colons
-				id = buffer.id
-			else if(bufRef.vars["id_tag"])//not doing in vars here incase the var is empty, it'd show ()
-				id = bufRef:id_tag//sadly, : is needed
-
-			dat += "<p><b>MULTITOOL BUFFER:</b> [bufRef] [id ? "([id])" : ""]"//If you can't into the ? operator, that will make it not display () if there's no ID.
-
-			dat += linkMenu(bufRef)
-
-			if(bufRef)
-				dat += "<a href='?src=\ref[src];flush=1'>\[Flush\]</a>"
-			dat += "</p>"
-		else
-			dat += "<p><b>MULTITOOL BUFFER:</b> <a href='?src=\ref[src];buffer=1'>\[Add Machine\]</a></p>"
-	dat += "</body></html>"
-	user << browse(dat, "window=mtcomputer")
-	user.set_machine(src)
-	onclose(user, "mtcomputer")
-
-/obj/update_icon()
-	return
 
 /mob/proc/unset_machine()
 	if(machine)
@@ -602,6 +502,13 @@ a {
 		user.visible_message(	"<span class='notice'>[user] [anchored ? "wrench" : "unwrench"]es \the [src] [anchored ? "in place" : "from its fixture"]</span>",
 								"<span class='notice'>[bicon(src)] You [anchored ? "wrench" : "unwrench"] \the [src] [anchored ? "in place" : "from its fixture"].</span>",
 								"<span class='notice'>You hear a ratchet.</span>")
+		if(verb_rotates)
+			if(anchored)
+				verbs |= /obj/proc/rotate_cw
+				verbs |= /obj/proc/rotate_ccw
+			else
+				verbs -= /obj/proc/rotate_cw
+				verbs -= /obj/proc/rotate_ccw
 		return TRUE
 	return FALSE
 
@@ -616,21 +523,6 @@ a {
 
 /obj/proc/hide(h)
 	return
-
-/obj/proc/container_resist()
-	return
-
-/obj/proc/can_pickup(mob/living/user)
-	return 0
-
-/obj/proc/verb_pickup(mob/living/user)
-	return 0
-
-/obj/proc/can_quick_store(var/obj/item/I) //proc used to check that the current object can store another through quick equip
-	return 0
-
-/obj/proc/quick_store(var/obj/item/I,mob/user) //proc used to handle quick storing
-	return 0
 
 /**
  * Called when a mob inside this obj's contents logs out.
@@ -658,7 +550,7 @@ a {
 	else
 		return PACID
 
-/obj/proc/t_scanner_expose()
+/obj/t_scanner_expose(ray_range)
 	//don't reveal docking ports or spawns
 	if(invisibility > 0 && invisibility < INVISIBILITY_OBSERVER || alpha < 255)
 		var/old_invisibility = invisibility
@@ -672,17 +564,12 @@ a {
 				invisibility = old_invisibility
 				alpha = old_alpha
 
-/obj/proc/become_defective()
-	if(!defective)
-		defective = 1
-		desc += "\nIt doesn't look to be in the best shape."
-
 /obj/proc/clumsy_check(var/mob/living/user)
 	if(istype(user))
 		if(isrobot(user))
 			var/mob/living/silicon/robot/R = user
 			return HAS_MODULE_QUIRK(R, MODULE_IS_A_CLOWN)
-		return (M_CLUMSY in user.mutations) || user.reagents.has_reagent(INCENSE_BANANA) || user.reagents.has_reagent(HONKSERUM) || arcanetampered
+		return (M_CLUMSY in user.mutations) || (user.reagents?.has_reagent(INCENSE_BANANA)) || (user.reagents?.has_reagent(HONKSERUM)) || arcanetampered
 	return 0
 
 //Proc that handles NPCs (gremlins) "tampering" with this object.
@@ -789,13 +676,14 @@ a {
 		additional_description = "On \the [src] is a carving, it depicts:\n"
 		var/list/characters = list()
 		for(var/i = 1 to material_mod)
+			var/add_character
 			if(prob(50)) //We're gonna use an atom
 				var/atom/AM = pick(existing_typesof(/mob/living/simple_animal))
-				characters |= initial(AM.name)
+				add_character =  initial(AM.name)
 			else
-				var/strangething = pick("captain","clown","mime","\improper CMO","cargo technician","medical doctor","[user ? user : "stranger"]","octopus","changeling","\improper Nuclear Operative", "[pick("greyshirt", "greytide", "assistant")]", "xenomorph","catbeast","[user && user.mind && user.mind.heard_before.len ? pick(user.mind.heard_before) : "strange thing"]","Central Command","\improper Ian","[ticker.Bible_deity_name]","Nar-Sie","\improper Poly the Parrot","\improper Wizard","vox")
-				characters |= strangething
-			additional_description += "[i == material_mod ? " & a " : "[i > 1 ? ", a ": " A "]"][characters[i]]"
+				add_character = pick("captain","clown","mime","\improper CMO","cargo technician","medical doctor","[user ? user : "stranger"]","octopus","changeling","\improper Nuclear Operative", "[pick("greyshirt", "greytide", "assistant")]", "xenomorph","catbeast","[user && user.mind && user.mind.heard_before.len ? pick(user.mind.heard_before) : "strange thing"]","Central Command","\improper Ian","[ticker.Bible_deity_name]","Nar-Sie","\improper Poly the Parrot","\improper Wizard","vox")
+			characters |= add_character
+			additional_description += "[i == material_mod ? " & a " : "[i > 1 ? ", a ": " A "]"][add_character]"
 		additional_description += ". They are in \the [pick("captains office","Space","mining outpost","vox outpost","a space station","[station_name()]","bar","kitchen","library","Science","void","Bluespace","Hell","Central Command")]"
 		if(material_mod > 2)
 			additional_description += ". They are [pick("[pick("fighting","robusting","attacking","beating up", "abusing")] [pick("each other", pick(characters))]","playing cards","firing lasers at [pick("something",pick(characters))]","crying","laughing","blank faced","screaming","cooking [pick("something", pick(characters))]", "eating [pick("something", pick(characters))]")]. "
@@ -807,7 +695,7 @@ a {
 	if(additional_description)
 		desc = "[initial(desc)] \n [additional_description]"
 
-/obj/proc/dorfify(var/datum/material/mat, var/additional_quality, var/min_quality)
+/obj/proc/dorfify(var/datum/material/mat, var/additional_quality, var/min_quality = 0)
 	if(mat)
 		/*var/icon/original = icon(icon, icon_state) Icon operations keep making mustard gas
 		if(mat.color)
@@ -862,20 +750,21 @@ a {
 			if(ishuman(AM))
 				var/mob/living/carbon/human/H = AM
 				var/danger = FALSE
+				var/datum/organ/external/foot = H.has_vulnerable_foot()
+				if(foot)
+					danger = TRUE
 
-				var/datum/organ/external/foot = H.pick_usable_organ(LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT)
-				if(foot && !H.organ_has_mutation(foot, M_STONE_SKIN) && !H.check_body_part_coverage(FEET))
-					if(foot.is_organic())
-						danger = TRUE
-
-						if(!H.lying && H.feels_pain())
-							H.Knockdown(knockdown)
-							H.Stun(knockdown)
-						if(foot.take_damage(damage, 0))
-							H.UpdateDamageIcon()
-						H.updatehealth()
+					if(!H.lying && H.feels_pain())
+						H.Knockdown(knockdown)
+						H.Stun(knockdown)
+					if(foot.take_damage(damage, 0))
+						H.UpdateDamageIcon()
+					H.updatehealth()
 
 				to_chat(AM, "<span class='[danger ? "danger" : "notice"]'>You step in \the [src]!</span>")
+
+/obj/proc/post_ruin_load()
+	return
 
 /**
  * This proc is used for telling whether something can pass by this object in a given direction, for use by the pathfinding system.
@@ -886,10 +775,13 @@ a {
  * Arguments:
  * * ID- An ID card representing what access we have (and thus if we can open things like airlocks or windows to pass through them). The ID card's physical location does not matter, just the reference
  * * to_dir- What direction we're trying to move in, relevant for things like directional windows that only block movement in certain directions
- * * caller- The movable we're checking pass flags for, if we're making any such checks
+ * * path_caller- The movable we're checking pass flags for, if we're making any such checks
  **/
-/obj/proc/CanAStarPass(obj/item/weapon/card/id/ID, to_dir, atom/movable/caller)
-	if(istype(caller) && (caller.pass_flags & pass_flags_self))
+/obj/proc/CanPathPass(obj/item/weapon/card/id/ID, to_dir, atom/movable/path_caller)
+	if(istype(path_caller) && (path_caller.pass_flags & pass_flags_self))
+		return TRUE
+	// Border objects only block the edge they face.
+	if((flow_flags & ON_BORDER) && dir != to_dir)
 		return TRUE
 	. = !density
 
@@ -952,3 +844,131 @@ a {
 
 /obj/get_heat_conductivity() //So keeping something in a closet can have an insulating effect.
 	return 0.5
+
+////////////THERMAL ENTROPY///////////////////////////////////////////////////////////////////////////////////////////////////
+
+//an overly simple thermal entropy proc that lets objects match the temperature of their environnement over time
+//we don't send the temperature difference back to the environnement because frankly it's not gonna matter in 99.999% of the cases.
+//furthermore, we stop looping once the temperature is less than a degree away from the environment, until we get moved or picked up.
+//won't resume on passive temperature changes in a room, but we can always add a subsystem later that checks for additional temperature changes every minute or so I guess
+
+/obj/proc/thermal_entropy()
+	set waitfor = FALSE
+
+	if (!reagents || !reagents.total_volume)
+		thermal_entropy_containers.Remove(src)
+		update_temperature_overlays()
+		return
+
+	var/datum/gas_mixture/air = return_air()
+
+	if (!air)
+		thermal_entropy_containers.Remove(src)
+		return
+
+	var/diff = air.temperature - reagents.chem_temp
+
+	if (!isturf(loc) && (air.pressure < 100))//low pressure environments slow down entropy, unless the item is laid directly onto the floor so space meat remains frozen until brought in
+		diff *= air.pressure/100
+
+	//we only bother if there's less than a 1 degree difference
+	if (abs(diff) < 2)
+		thermal_entropy_containers.Remove(src)
+
+	//based on newton's law of cooling
+	reagents.chem_temp = reagents.chem_temp + diff * thermal_variation_from_environment * thermal_variation_modifier
+
+	if(!(reagents.skip_flags & SKIP_RXN_CHECK_ON_HEATING))
+		reagents.handle_reactions()
+
+	update_icon()
+
+	return
+
+/obj/process_temperature()
+	thermal_entropy_containers |= src
+
+/obj/update_temperature_overlays()
+	if(reagents && reagents.total_volume)
+		if (reagents.chem_temp <= (T0C+2))
+			ice_alpha = 96 + clamp((-64*((reagents.chem_temp-T0C)/80)),0,64)
+			if(!ice_overlays["[type][icon_state]"])
+				set_ice_overlay()
+			else
+				update_ice_overlay()
+		steam_spawn_adjust(reagents.chem_temp)
+	else
+		remove_particles(PS_STEAM)
+
+///////////ICE OVERLAY///////////////////////////////////////////////////////////////////////////////////////////////////////////
+//appears when the food item's reagents' temperature falls to 0°C or below
+//based on how blood overlays are generated
+
+var/global/list/image/ice_overlays = list()
+/obj/proc/set_ice_overlay()
+	if(update_ice_overlay())
+		return
+
+	var/icon/I = new /icon(icon, icon_state)
+	//fills the icon_state with white (except where it's transparent)
+	I.Blend(rgb(255,255,255),ICON_ADD)
+	//inspired by urist's old cult rune drawing method, will let us add a 1px ice border around the object
+	var/list/border_pixels = list()
+	for(var/x = 1, x <= 32, x++)
+		for(var/y = 1, y <= 32, y++)
+			var/p = I.GetPixel(x, y)
+
+			if(p == null)
+				var/n = I.GetPixel(x, y + 1)
+				var/s = I.GetPixel(x, y - 1)
+				var/e = I.GetPixel(x + 1, y)
+				var/w = I.GetPixel(x - 1, y)
+
+				if(n == "#ffffff" || s == "#ffffff" || e == "#ffffff" || w == "#ffffff")
+					border_pixels += list(list(x,y))
+	for (var/list/L in border_pixels)
+		I.DrawBox(rgb(255, 255, 255), L[1], L[2])
+	//adds the ice texture
+	I.Blend(new /icon('icons/effects/effects.dmi', "ice"),ICON_MULTIPLY)
+
+	var/image/img = image(I)
+	img.name = "ice_overlay"
+	ice_overlays["[type][icon_state]"] = img
+	update_ice_overlay()
+
+/obj/proc/update_ice_overlay()
+	if(ice_overlays["[type][icon_state]"])
+		if (ice_overlay)
+			overlays -= ice_overlay
+		ice_overlay = image(ice_overlays["[type][icon_state]"])
+		ice_overlay.appearance_flags = RESET_COLOR|RESET_ALPHA
+		ice_overlay.alpha = ice_alpha
+		overlays += ice_overlay
+		return 1
+
+///////////STEAM PARTICLES/////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/obj/proc/steam_spawn_adjust(var/_temp)
+	if (!(PS_STEAM in particle_systems))
+		add_particles(PS_STEAM)
+	var/obj/abstract/particles_holder/steam_holder = particle_systems[PS_STEAM]
+	if (_temp < STEAMTEMP)
+		steam_holder.particles.spawning = 0
+	else
+		steam_holder.particles.spawning = clamp(0.1 + 0.002 * (_temp - STEAMTEMP),0.1,0.5)
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+//This subtype is used by stuff that should generally not be disturbed by those procs
+/obj/abstract
+	anchored = TRUE
+/obj/abstract/cultify()
+	return
+/obj/abstract/ex_act()
+	return
+/obj/abstract/emp_act()
+	return
+/obj/abstract/blob_act()
+	return
+/obj/abstract/singularity_act()
+	return

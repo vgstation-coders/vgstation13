@@ -40,11 +40,15 @@
 	set desc = "Toggles Medical HUD allowing you to see how everyone is doing"
 	if(!client)
 		return
-	if(selectedHUD == HUD_MEDICAL)
-		selectedHUD = HUD_NONE
+	var/datum/visioneffect/medical/detected_hud = null
+	for(var/datum/visioneffect/medical/H in huds)
+		detected_hud = H
+		break
+	if(detected_hud)
+		remove_hud(detected_hud)
 		to_chat(src, "<span class='notice'><B>Medical HUD disabled.</B></span>")
 	else
-		selectedHUD = HUD_MEDICAL
+		apply_hud(new /datum/visioneffect/medical)
 		to_chat(src, "<span class='notice'><B>Medical HUD enabled.</B></span>")
 
 /mob/dead/observer/verb/toggle_secHUD()
@@ -53,12 +57,24 @@
 
 	if(!client)
 		return
-	if(selectedHUD == HUD_SECURITY)
-		selectedHUD = HUD_NONE
-		to_chat(src, "<span class='notice'><B>Security HUD disabled.</b></span>")
+	var/detected_hud = FALSE
+	for(var/datum/visioneffect/H in huds)
+		if(istype(H,/datum/visioneffect/security))
+			remove_hud(H)
+			detected_hud = TRUE
+		else if(istype(H,/datum/visioneffect/job))
+			remove_hud(H)
+			detected_hud = TRUE
+		else if(istype(H,/datum/visioneffect/implant))
+			remove_hud(H)
+			detected_hud = TRUE
+	if(detected_hud)
+		to_chat(src, "<span class='notice'><B>Security HUD disabled.</B></span>")
 	else
-		selectedHUD = HUD_SECURITY
-		to_chat(src, "<span class='notice'><B>Security HUD enabled.</b></span>")
+		apply_hud_by_type(/datum/visioneffect/security)
+		apply_hud_by_type(/datum/visioneffect/job)
+		apply_hud_by_type(/datum/visioneffect/implant)
+		to_chat(src, "<span class='notice'><B>Security HUD enabled.</B></span>")
 
 /mob/dead/observer/verb/toggle_diagHUD()
 	set category = "Ghost"
@@ -66,8 +82,16 @@
 
 	if(!client)
 		return
-	diagHUD = !diagHUD
-	to_chat(src, "<span class='notice'><B>Diagnostic HUD [diagHUD ? "enabled" : "disabled"].")
+	var/datum/visioneffect/diagnostic/detected_hud = null
+	for(var/datum/visioneffect/diagnostic/H in huds)
+		detected_hud = H
+		break
+	if(detected_hud)
+		remove_hud(detected_hud)
+		to_chat(src, "<span class='notice'><B>Diagnostic HUD disabled.</B></span>")
+	else
+		apply_hud(new /datum/visioneffect/diagnostic)
+		to_chat(src, "<span class='notice'><B>Diagnostic HUD enabled.</B></span>")
 
 /mob/dead/observer/verb/toggle_antagHUD()
 	set category = "Ghost"
@@ -82,18 +106,22 @@
 	if(jobban_isbanned(M, "AntagHUD"))
 		to_chat(src, "<span class='danger'>You have been banned from using this feature.</span>")
 		return
-	if(config.antag_hud_restricted && !M.has_enabled_antagHUD &&!client.holder)
+	if(config.antag_hud_restricted && !M.has_enabled_antagHUD && !client.holder)
 		var/response = alert(src, "If you turn this on, you will not be able to take any part in the round.","Are you sure you want to turn this feature on?","Yes","No")
 		if(response == "No")
 			return
 		M.can_reenter_corpse = 0
 	if(!M.has_enabled_antagHUD && !client.holder)
 		M.has_enabled_antagHUD = 1
-	if(M.antagHUD)
-		M.antagHUD = 0
+	var/datum/visioneffect/antag/detected_hud = null
+	for(var/datum/visioneffect/antag/H in huds)
+		detected_hud = H
+		break
+	if(detected_hud)
+		remove_hud(detected_hud)
 		to_chat(src, "<span class='notice'><B>AntagHUD Disabled</B></span>")
 	else
-		M.antagHUD = 1
+		apply_hud(new /datum/visioneffect/antag)
 		to_chat(src, "<span class='notice'><B>AntagHUD Enabled</B></span>")
 
 
@@ -103,36 +131,16 @@
 	set desc = "Toggles Pathogen HUD allowing you to see airborne pathogenic clouds, and infected items and splatters"
 	if(!client)
 		return
-	if(pathogenHUD)
-		pathogenHUD = FALSE
+	var/datum/visioneffect/pathogen/detected_hud = null
+	for(var/datum/visioneffect/pathogen/H in huds)
+		detected_hud = H
+		break
+	if(detected_hud)
+		remove_hud(detected_hud)
 		to_chat(src, "<span class='notice'><B>Pathogen HUD disabled.</B></span>")
-		science_goggles_wearers.Remove(src)
-		if (client)
-			for (var/obj/item/I in infected_items)
-				client.images -= I.pathogen
-			for (var/mob/living/L in infected_contact_mobs)
-				client.images -= L.pathogen
-			for (var/obj/effect/pathogen_cloud/C in pathogen_clouds)
-				client.images -= C.pathogen
-			for (var/obj/effect/decal/cleanable/C in infected_cleanables)
-				client.images -= C.pathogen
 	else
-		pathogenHUD = TRUE
+		apply_hud(new /datum/visioneffect/pathogen)
 		to_chat(src, "<span class='notice'><B>Pathogen HUD enabled.</B></span>")
-		science_goggles_wearers.Add(src)
-		if (client)
-			for (var/obj/item/I in infected_items)
-				if (I.pathogen)
-					client.images |= I.pathogen
-			for (var/mob/living/L in infected_contact_mobs)
-				if (L.pathogen)
-					client.images |= L.pathogen
-			for (var/obj/effect/pathogen_cloud/C in pathogen_clouds)
-				if (C.pathogen)
-					client.images |= C.pathogen
-			for (var/obj/effect/decal/cleanable/C in infected_cleanables)
-				if (C.pathogen)
-					client.images |= C.pathogen
 
 /mob/dead/observer/verb/become_mouse()
 	set name = "Become mouse"
@@ -284,7 +292,7 @@
 			var/is_safe = gas.is_human_safe(environment[g], environment)
 			to_chat(src, "<span class='[is_safe ? "notice" : "warning"]'>[XGM.name[g]]: [round(environment[g] / total_moles * 100)]% ([round(environment.molar_density(g) * CELL_VOLUME, 0.01)] moles)</span>")
 
-		to_chat(src, "<span class='notice'>Temperature: [round(environment.temperature - T0C, 0.01)]&deg;C</span>")
+		to_chat(src, "<span class='notice'>Temperature: [environment.temperature_celsius_pretty()]&deg;C</span>")
 		to_chat(src, "<span class='notice'>Heat Capacity: [round(environment.heat_capacity() / tiles, 0.01)]</span>")
 
 /mob/dead/observer/verb/view_manfiest()
@@ -295,7 +303,7 @@
 	dat += "<h4>Crew Manifest</h4>"
 	dat += data_core.get_manifest(OOC = 1)
 
-	src << browse(dat, "window=manifest;size=370x420;can_close=1")
+	src << browse(HTML_SKELETON(dat), "window=manifest;size=370x420;can_close=1")
 
 //Used for drawing on walls with blood puddles as a spooky ghost.
 /mob/dead/verb/bloody_doodle()
@@ -314,10 +322,7 @@
 	if(C && C.members.len > config.cult_ghostwriter_req_cultists)
 		ghosts_can_write = TRUE
 
-	//TODO (UPHEAVAL PART 2): Allow ghosts_can_write during Eclipse
-	//if (veil_thickness >= CULT_ACT_III)
-	//	ghosts_can_write = TRUE
-	if (invisibility == 0)
+	if (invisibility == 0)//All ghosts become visible during the Eclipse ritual
 		ghosts_can_write = TRUE
 
 	if(!ghosts_can_write)
@@ -454,7 +459,7 @@
 /mob/dead/observer/verb/find_arena()
 	set category = "Ghost"
 	set name = "Find Arenas"
-	set desc = "Try to find an Arena to polish your robust bomb placement skills.."
+	set desc = "Try to find an Arena to polish your robust bomb placement skills."
 
 	if(!arenas.len)
 		to_chat(usr, "There are no arenas in the world! Ask the admins to spawn one.")
@@ -493,7 +498,7 @@
 	to_chat(src, "<span class='notice'>Pooling other ghosts for a bomberman arena...</span>")
 	if (!creating_arena)
 		creating_arena = TRUE
-		new /datum/bomberman_arena(locate(250, 250, 2), pick("15x13 (2 players)","15x15 (4 players)","39x23 (10 players)"), src)
+		new /datum/bomberman_arena(locate(250, 250, map.zCentcomm), pick("15x13 (2 players)","15x15 (4 players)","39x23 (10 players)"), src)
 		if (!arenas.len) // Someone hit the cancel option
 			creating_arena = FALSE
 		return
@@ -561,18 +566,33 @@
 	if(response != "Yeah!" || !src.key)
 		return  //Hit the wrong key...again.
 
-	var/mob/living/carbon/human/hobo = new(pick(hobostart))
-	hobo.key = src.key
-	hobo.set_species(pick(200;"Human",50;"Vox",50;"Insectoid",25;"Diona",25;"Grey",1;"Tajaran",10;"Unathi"))
+	var/turf/spawn_turf = pick(hobostart)
+	var/preset_type = hobostart[spawn_turf]
+	var/datum/hobo_preset/preset = new preset_type
+	var/mob/living/carbon/human/hobo = preset.create_hobo(spawn_turf, src.key)
+	log_admin("([hobo.ckey]/[hobo]) became a space hobo as a ghost.")
+	hoboamount++
+
+//What a hobo spawning at a hobostart landmark looks like. hobostart maps each spawn turf to one of these types
+/datum/hobo_preset
+	var/list/species_weights = list("Human" = 200, "Vox" = 50, "Insectoid" = 50, "Diona" = 25, "Grey" = 25, "Tajaran" = 1, "Unathi" = 10)
+
+/datum/hobo_preset/proc/create_hobo(turf/spawn_turf, key)
+	var/mob/living/carbon/human/hobo = new(spawn_turf)
+	hobo.key = key
+	hobo.set_species(pickweight(species_weights))
 	hobo.generate_name()
 	var/datum/outfit/special/with_id/hobo/hobo_outfit = new
 	hobo_outfit.equip(hobo)
-	log_admin("([hobo.ckey]/[hobo]) became a space hobo as a ghost.")
 	to_chat(hobo, "<B>You are a Space Hobo.</B>")
 	// somewhat taken from CEV eris
 	to_chat(hobo, "<b>The ID you wear is likely not even your own. At least as far as you can remember. But this chunk of plastic still can be a rare oddity that can change your character. Find a way to stay out of trouble, and survive. Though this does not mean you have no home, as the asteroid is your home. Whatever planet you may have come from is now a distant memory.</b>")
 	to_chat(hobo, "<b>Despite not being a member of the crew, by default you are <u>not</u> an antagonist. Cooperating with antagonists is allowed - within reason. Ask admins via adminhelp if you're not sure.</b>")
-	hoboamount++
+	return hobo
+
+//Hacker shack
+/datum/hobo_preset/grey
+	species_weights = list("Human" = 200, "Vox" = 50, "Insectoid" = 50, "Diona" = 25, "Grey" = 400, "Tajaran" = 1, "Unathi" = 10)
 
 /mob/dead/observer/verb/pai_signup()
 	set name = "Sign up as pAI"

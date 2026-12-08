@@ -48,7 +48,7 @@
 		return
 
 	if(loaded_food)
-		to_chat(user, "<span class='notice'>There's already [loaded_food] on your [src].</span>")
+		to_chat(user, "<span class='notice'>There's already [loaded_food] on your [src.name].</span>")
 		return
 
 	if(snack.wrapped)
@@ -104,8 +104,7 @@
 
 /obj/item/weapon/kitchen/utensil/spoon/New()
 	..()
-	reagents = new(10)
-	reagents.my_atom = src
+	create_reagents(10)
 
 /obj/item/weapon/kitchen/utensil/spoon/examine(mob/user)
 	..()
@@ -119,11 +118,11 @@
 		var/obj/item/weapon/reagent_containers/food/snacks/customizable/fullycustom/plated_food = snack
 		if (plated_food.ingredients.len)
 			var/obj/item/weapon/reagent_containers/food/snacks/ingredient = pick(plated_food.ingredients)
-			newcolor = ingredient.filling_color != "#FFFFFF" ? ingredient.filling_color : AverageColor(getFlatIcon(ingredient, ingredient.dir, 0), 1, 1)
+			newcolor = ingredient.filling_color != "#FFFFFF" ? ingredient.filling_color : AverageColor(getFlatIconDeluxe(sort_image_datas(get_content_image_datas(ingredient)), override_dir = ingredient.dir), 1, 1)
 		else
-			newcolor = snack.filling_color != "#FFFFFF" ? snack.filling_color : AverageColor(getFlatIcon(snack, snack.dir, 0), 1, 1)
+			newcolor = snack.filling_color != "#FFFFFF" ? snack.filling_color : AverageColor(getFlatIconDeluxe(sort_image_datas(get_content_image_datas(snack)), override_dir = snack.dir), 1, 1)
 	else
-		newcolor = snack.filling_color != "#FFFFFF" ? snack.filling_color : AverageColor(getFlatIcon(snack, snack.dir, 0), 1, 1)
+		newcolor = snack.filling_color != "#FFFFFF" ? snack.filling_color : AverageColor(getFlatIconDeluxe(sort_image_datas(get_content_image_datas(snack)), override_dir = snack.dir), 1, 1)
 	food_overlay.color = newcolor
 	overlays += food_overlay
 
@@ -186,10 +185,18 @@
 	icon_state = "pspoon"
 	force = 1
 	melt_temperature = MELTPOINT_PLASTIC
-	autoignition_temperature = AUTOIGNITION_PLASTIC
 	bendable = FALSE
 	starting_materials = list(MAT_PLASTIC = 1*CC_PER_SHEET_MISC) //Recipe calls for 1 sheet
 	w_type = RECYK_PLASTIC
+	flammable = TRUE
+
+/obj/item/weapon/kitchen/utensil/spoon/plastic/teflon
+	name = "teflon spoon"
+	desc = "Less likely to dissolve when scooping up a bowl of mothership stew."
+	icon_state = "tspoon"
+
+/obj/item/weapon/kitchen/utensil/spoon/plastic/teflon/dissolvable()
+	return FALSE
 
 /*
  * Sporks
@@ -207,8 +214,7 @@
 
 /obj/item/weapon/kitchen/utensil/spork/New()
 	..()
-	reagents = new(10)
-	reagents.my_atom = src
+	create_reagents(10)
 
 /obj/item/weapon/kitchen/utensil/spork/examine(mob/user)
 	..()
@@ -223,11 +229,11 @@
 			var/obj/item/weapon/reagent_containers/food/snacks/customizable/fullycustom/plated_food = snack
 			if (plated_food.ingredients.len)
 				var/obj/item/weapon/reagent_containers/food/snacks/ingredient = pick(plated_food.ingredients)
-				newcolor = ingredient.filling_color != "#FFFFFF" ? ingredient.filling_color : AverageColor(getFlatIcon(ingredient, ingredient.dir, 0), 1, 1)
+				newcolor = ingredient.filling_color != "#FFFFFF" ? ingredient.filling_color : AverageColor(getFlatIconDeluxe(sort_image_datas(get_content_image_datas(ingredient)), override_dir = ingredient.dir), 1, 1)
 			else
-				newcolor = snack.filling_color != "#FFFFFF" ? snack.filling_color : AverageColor(getFlatIcon(snack, snack.dir, 0), 1, 1)
+				newcolor = snack.filling_color != "#FFFFFF" ? snack.filling_color : AverageColor(getFlatIconDeluxe(sort_image_datas(get_content_image_datas(snack)), override_dir = snack.dir), 1, 1)
 		else
-			newcolor = snack.filling_color != "#FFFFFF" ? snack.filling_color : AverageColor(getFlatIcon(snack, snack.dir, 0), 1, 1)
+			newcolor = snack.filling_color != "#FFFFFF" ? snack.filling_color : AverageColor(getFlatIconDeluxe(sort_image_datas(get_content_image_datas(snack)), override_dir = snack.dir), 1, 1)
 		food_overlay.color = newcolor
 		overlays += food_overlay
 	else
@@ -235,11 +241,11 @@
 		if (istype(snack, /obj/item/weapon/reagent_containers/food/snacks/customizable/fullycustom))
 			var/obj/item/weapon/reagent_containers/food/snacks/customizable/fullycustom/plated_food = snack
 			if (plated_food.ingredients.len)
-				food_to_load = getFlatIcon(pick(plated_food.ingredients)) // So the plate doesn't appear on the fork
+				food_to_load = getFlatIconDeluxe(sort_image_datas(get_content_image_datas(pick(plated_food.ingredients)))) // So the plate doesn't appear on the fork
 			else
-				food_to_load = getFlatIcon(snack)
+				food_to_load = getFlatIconDeluxe(sort_image_datas(get_content_image_datas(snack)))
 		else
-			food_to_load = getFlatIcon(snack)
+			food_to_load = getFlatIconDeluxe(sort_image_datas(get_content_image_datas(snack)))
 		food_to_load.Scale(16,16)
 		food_overlay = image(food_to_load)
 		food_overlay.pixel_x = 8 * PIXEL_MULTIPLIER + pixel_x
@@ -289,7 +295,7 @@
 	desc = "Plork!"
 	icon_state = "pspork"
 	melt_temperature = MELTPOINT_PLASTIC
-	autoignition_temperature = AUTOIGNITION_PLASTIC
+	flammable = TRUE
 	starting_materials = list(MAT_PLASTIC = 1*CC_PER_SHEET_MISC) //Recipe calls for 1 sheet
 	w_type = RECYK_PLASTIC
 
@@ -297,6 +303,7 @@
 	name = "teflon spork"
 	desc = "Tlork!"
 	icon_state = "tspork"
+	flammable = FALSE
 
 /obj/item/weapon/kitchen/utensil/spork/plastic/teflon/dissolvable()
 	return FALSE
@@ -316,8 +323,7 @@
 
 /obj/item/weapon/kitchen/utensil/fork/New()
 	..()
-	reagents = new(10)
-	reagents.my_atom = src
+	create_reagents(10)
 
 /obj/item/weapon/kitchen/utensil/fork/attack(var/mob/living/carbon/M, var/mob/living/carbon/user)
 	if(!istype(M) || !istype(user))
@@ -371,11 +377,11 @@
 	if (istype(snack, /obj/item/weapon/reagent_containers/food/snacks/customizable/fullycustom))
 		var/obj/item/weapon/reagent_containers/food/snacks/customizable/fullycustom/plated_food = snack
 		if (plated_food.ingredients.len)
-			food_to_load = getFlatIcon(pick(plated_food.ingredients)) // So the plate doesn't appear on the fork
+			food_to_load = getFlatIconDeluxe(sort_image_datas(get_content_image_datas(pick(plated_food.ingredients)))) // So the plate doesn't appear on the fork
 		else
-			food_to_load = getFlatIcon(snack)
+			food_to_load = getFlatIconDeluxe(sort_image_datas(get_content_image_datas(snack)))
 	else
-		food_to_load = getFlatIcon(snack)
+		food_to_load = getFlatIconDeluxe(sort_image_datas(get_content_image_datas(snack)))
 	food_to_load.Scale(16,16)
 	food_overlay = image(food_to_load)
 	food_overlay.pixel_x = 8 * PIXEL_MULTIPLIER + pixel_x
@@ -387,23 +393,25 @@
 	desc = "Yay, no washing up to do."
 	icon_state = "pfork"
 	melt_temperature = MELTPOINT_PLASTIC
-	autoignition_temperature = AUTOIGNITION_PLASTIC
+	flammable = TRUE
 	starting_materials = list(MAT_PLASTIC = 1*CC_PER_SHEET_MISC) //Recipe calls for 1 sheet
 	w_type = RECYK_PLASTIC
 
-/obj/item/weapon/kitchen/utensil/fork/teflon
+/obj/item/weapon/kitchen/utensil/fork/plastic/teflon
 	name = "teflon fork"
-	desc = "Less likely to dissolve when picking up a forkful of mothership stew."
+	desc = "Tork!"
 	icon_state = "tfork"
-	melt_temperature = MELTPOINT_PLASTIC
-	autoignition_temperature = AUTOIGNITION_PLASTIC
+	flammable = FALSE
+
+/obj/item/weapon/kitchen/utensil/fork/plastic/teflon/dissolvable()
+	return FALSE
 
 /*
  * Knives
  */
 /obj/item/weapon/kitchen/utensil/knife
 	name = "small knife"
-	desc = "A round tipped knife used to cut food food."
+	desc = "A round tipped knife used to cut food."
 	icon_state = "smallknife"
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/swords_axes.dmi', "right_hand" = 'icons/mob/in-hand/right/swords_axes.dmi')
 	force = 5.0
@@ -432,9 +440,21 @@
 	throwforce = 1
 	sharpness = 0.8
 	melt_temperature = MELTPOINT_PLASTIC
-	autoignition_temperature = AUTOIGNITION_PLASTIC
+	flammable = TRUE
 	starting_materials = list(MAT_PLASTIC = 1*CC_PER_SHEET_MISC) //Recipe calls for 1 sheet
 	w_type = RECYK_PLASTIC
+
+/obj/item/weapon/kitchen/utensil/knife/plastic/teflon
+	name = "teflon knife"
+	desc = "More suited for cutting through mothership meals."
+	force = 3 //Yes, it's plastic, but it's SUPER plastic
+	throwforce = 5
+	sharpness = 1
+	icon_state = "tknife"
+	flammable = FALSE
+
+/obj/item/weapon/kitchen/utensil/knife/plastic/teflon/dissolvable()
+	return FALSE
 
 /obj/item/weapon/kitchen/utensil/knife/nazi
 	name = "nazi knife"
@@ -486,22 +506,25 @@
 	if(iswelder(W))
 		var/obj/item/tool/weldingtool/WT = W
 		if(WT.remove_fuel(1, user))
-			to_chat(user, "You slice the handle off of \the [src].")
-			WT.playtoolsound(user, 50)
-			if(src.loc == user)
-				user.drop_item(src, force_drop = 1)
-				var/obj/item/weapon/metal_blade/I = new (get_turf(user))
-				user.put_in_hands(I)
-			else
-				new /obj/item/weapon/metal_blade(get_turf(src.loc))
-			qdel(src)
-			return
+			user.create_in_hands(src, /obj/item/weapon/metal_blade, msg = "You slice the handle off of \the [src].")
 
 /obj/item/weapon/kitchen/utensil/knife/large/ritual
 	name = "ritual knife"
 	desc = "The unearthly energies that once powered this blade are now dormant."
 	icon = 'icons/obj/wizard.dmi'
 	icon_state = "render"
+
+/obj/item/weapon/kitchen/utensil/knife/large/ritual/attack(var/mob/living/target, var/mob/living/carbon/human/user)
+	if (iscultist(user) && !iscultist(target) && !target.isDead())
+		var/datum/role/cultist/C = user.mind.GetRole(CULTIST)
+		if (target.mind)
+			C.gain_devotion(30, DEVOTION_TIER_3, "attack_ritualknife", target)
+		else
+			C.gain_devotion(30, DEVOTION_TIER_2, "attack_ritualknife_nomind", target)
+	..()
+
+/obj/item/weapon/kitchen/utensil/knife/large/ritual/cultify()
+	return
 
 /*
  * Butcher's cleaver
@@ -562,11 +585,7 @@
 			H.attack_log += "\[[time_stamp()]\] Was chopped up into meat by <b>\the [key_name(M)]</b>"
 			user.attack_log += "\[[time_stamp()]\] Chopped up <b>\the [key_name(H)]</b> into meat</b>"
 			msg_admin_attack("\The [key_name(user)] chopped up \the [key_name(H)] into meat (<A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[user.x];Y=[user.y];Z=[user.z]'>JMP</a>)")
-			if(!iscarbon(user))
-				H.LAssailant = null
-			else
-				H.LAssailant = user
-				H.assaulted_by(user)
+			H.assaulted_by(user)
 			qdel(H)
 		return TRUE
 
@@ -584,22 +603,19 @@
 	throw_speed = 2
 	throw_range = 7
 	w_class = W_CLASS_MEDIUM
-	autoignition_temperature=AUTOIGNITION_WOOD
+	w_type = RECYK_WOOD
+	flammable = TRUE
 	attack_verb = list("bashes", "batters", "bludgeons", "thrashes", "whacks") //I think the rollingpin attackby will end up ignoring this anyway.
 
 /obj/item/weapon/kitchen/rollingpin/attack(mob/living/M as mob, mob/living/user as mob)
 	if (clumsy_check(user) && prob(50))
-		to_chat(user, "<span class='warning'>The [src] slips out of your hand and hits your head.</span>")
+		to_chat(user, "<span class='warning'>\The [src] slips out of your hand and hits your head.</span>")
 		user.take_organ_damage(10)
 		user.Paralyse(2)
 		return
 
 	log_attack("<font color='red'>[user.name] ([user.ckey]) used the [src.name] to attack [M.name] ([M.ckey])</font>")
-	if(!iscarbon(user))
-		M.LAssailant = null
-	else
-		M.LAssailant = user
-		M.assaulted_by(user)
+	M.assaulted_by(user)
 
 	var/t = user.zone_sel.selecting
 	if (t == LIMB_HEAD)
@@ -620,7 +636,7 @@
 				else
 					H.eye_blurry += 3
 			if(H.stat < UNCONSCIOUS)
-				H.visible_message("<span class='warning'>[user] tried to knock [H] unconscious!</span>", "<span class='warning'>[user] tried to knock you unconscious!</span>")	
+				H.visible_message("<span class='warning'>[user] tried to knock [H] unconscious!</span>", "<span class='warning'>[user] tried to knock you unconscious!</span>")
 	return ..()
 
 /*
@@ -641,14 +657,13 @@
 	starting_materials = list(MAT_IRON = 3000)
 	w_type = RECYK_METAL
 	melt_temperature = MELTPOINT_STEEL
-	var/list/carrying = list() // List of things on the tray. - Doohl
 	var/max_carry = 10 // w_class = W_CLASS_TINY -- takes up 1
 					   // w_class = W_CLASS_SMALL -- takes up 3
 					   // w_class = W_CLASS_MEDIUM -- takes up 5
 	var/cooldown = 0	//shield bash cooldown. based on world.time
 
 /obj/item/weapon/tray/Destroy()
-	QDEL_LIST_NULL(carrying)
+	send_items_flying()
 	..()
 
 /obj/item/weapon/tray/attack(mob/living/carbon/M as mob, mob/living/carbon/user as mob)
@@ -678,11 +693,7 @@
 		user.attack_log += text("\[[time_stamp()]\] <font color='red'>Used the [src.name] to attack [M.name] ([M.ckey])</font>")
 
 		log_attack("<font color='red'>[user.name] ([user.ckey]) used the [src.name] to attack [M.name] ([M.ckey])</font>")
-		if(!iscarbon(user))
-			M.LAssailant = null
-		else
-			M.LAssailant = user
-			M.assaulted_by(user)
+		M.assaulted_by(user)
 
 		if(prob(15))
 			M.Knockdown(3)
@@ -785,54 +796,34 @@
 		return
 	if(user.drop_item(W, user.loc))
 		W.forceMove(src)
-		carrying.Add(W)
+		vis_contents += W
 		W.setPixelOffsetsFromParams(params, user)
-		var/image/image = image(icon = null)
-		image.appearance = W.appearance
-		image.layer = W.layer + 30
-		image.plane = FLOAT_PLANE
-
-		overlays += image
+		W.vis_flags |= VIS_INHERIT_PLANE
+		W.register_event(/event/moved, src, /obj/item/weapon/tray/proc/tray_remove_proc)
 	else
 		..()
+
+/obj/item/weapon/tray/proc/tray_remove_proc(atom/movable/mover)
+	removeitemfromtray(mover)
+
+/obj/item/weapon/tray/proc/removeitemfromtray(atom/movable/removed_item)
+	src.vis_contents -= removed_item
+	removed_item.vis_flags &= ~VIS_INHERIT_PLANE
+	removed_item.unregister_event(/event/moved, src, /obj/item/weapon/tray/proc/tray_remove_proc)
+
 /obj/item/weapon/tray/proc/calc_carry()
 	// calculate the weight of the items on the tray
 	. = 0 // value to return
 
-	for(var/obj/item/I in carrying)
+	for(var/obj/item/I in contents)
 		. += I.get_trayweight() || INFINITY
-/* previous functionality of trays,
-/obj/item/weapon/tray/prepickup(mob/user)
-	..()
 
-	if(!isturf(loc))
-		return
+/obj/item/weapon/tray/update_icon()
+	for (var/obj/item/I in vis_contents)
+		if (!(I in contents))
+			vis_contents -= I
+	return
 
-	for(var/obj/item/I in loc)
-		if( I != src && !I.anchored && !is_type_in_list(I, list(/obj/item/clothing/under, /obj/item/clothing/suit, /obj/item/projectile, /obj/item/weapon/tray)) )
-			var/add = 0
-			if(I.w_class > W_CLASS_TINY)
-				add = 1
-			else if(I.w_class == W_CLASS_SMALL)
-				add = 3
-			else if(I.w_class > W_CLASS_MEDIUM)
-				add = 5
-			else
-				continue
-			if(calc_carry() + add >= max_carry)
-				break
-
-			I.forceMove(src)
-			carrying.Add(I)
-
-			var/image/image = image(icon = null) //image(appearance = ...) doesn't work, and neither does image().
-			image.appearance = I.appearance
-			image.layer = I.layer + 30
-			image.plane = FLOAT_PLANE
-
-			overlays += image
-			//overlays += image("icon" = I.icon, "icon_state" = I.icon_state, "layer" = 30 + I.layer)
-*/
 /obj/item/weapon/tray/dropped(mob/user)
 	spawn() //because throwing drops items before setting their throwing var, and a lot of other zany bullshit
 		if(throwing)
@@ -844,7 +835,6 @@
 			return*/
 		if(isturf(loc))
 			for(var/obj/structure/table/T in loc)
-				remove_items()
 				..()
 				return
 			// if no table, presume that the person just shittily dropped the tray on the ground and made a mess everywhere!
@@ -856,21 +846,31 @@
 		whoops()
 	..()
 
-/obj/item/weapon/tray/proc/remove_items()
-	overlays.len = 0
-	for(var/obj/item/I in carrying)
-		I.forceMove(get_turf(src))
-		carrying.Remove(I)
-
 /obj/item/weapon/tray/proc/send_items_flying()
 	overlays.len = 0
-	for(var/obj/item/I in carrying)
+	for(var/obj/item/I in contents)
 		I.forceMove(get_turf(src))
-		carrying.Remove(I)
 		spawn(rand(1,3))
 			if(I && prob(75))
 				step(I, pick(alldirs))
+	update_icon()
 
 /obj/item/weapon/tray/proc/whoops()
 	playsound(src, "trayhit", 35, 1)
 	send_items_flying()
+
+
+/obj/item/weapon/kitchen/canopener
+	name = "can opener"
+	desc = "Open soda cans in style."
+	icon_state = "can_opener"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/misc_tools.dmi', "right_hand" = 'icons/mob/in-hand/right/misc_tools.dmi')
+	force = 7
+	w_class = W_CLASS_TINY
+	throwforce = 5
+	throw_speed = 3
+	throw_range = 5
+	flags = FPRINT
+	siemens_coefficient = 1
+	origin_tech = Tc_MATERIALS + "=1"
+	attack_verb = list("attacks", "stabs", "pokes")

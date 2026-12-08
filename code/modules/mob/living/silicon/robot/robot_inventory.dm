@@ -101,7 +101,7 @@
 	else
 		to_chat(src, "<span class='notice'>You need to disable a module first!</span>")
 
-/mob/living/silicon/robot/proc/uneq_all()
+/mob/living/silicon/robot/proc/uneq_all(var/low_power = FALSE)
 	module_active = null
 	var/modulesdisabled = 0
 
@@ -277,7 +277,11 @@
 		return drop_item(force_drop = TRUE)
 	return FALSE
 
-/mob/living/silicon/robot/drop_item(var/obj/item/to_drop, var/atom/target, force_drop = FALSE, dontsay = null)
+//Robots have no hands to throw with.
+/mob/living/silicon/robot/throw_mode_on()
+	to_chat(src, "<span class='warning'>You have no hands with which to throw.</span>")
+
+/mob/living/silicon/robot/drop_item(var/obj/item/to_drop, var/atom/target, force_drop = FALSE, dontsay = null, failmsg)
 	if(!target)
 		target = loc
 	for(var/obj/item/weapon/gripper/G in get_all_slots())
@@ -292,7 +296,7 @@
 /mob/living/silicon/robot/put_in_hands(var/obj/item/W)
 	if(!W)
 		return FALSE
-	if(cell && cell.charge <= ROBOT_LOW_POWER)
+	if(get_cell_charge(src) <= ROBOT_LOW_POWER)
 		drop_from_inventory(W)
 		return FALSE
 	for(var/obj/item/weapon/gripper/G in get_all_slots())
@@ -314,7 +318,7 @@
 	if(client)
 		client.screen -= contents
 		for(var/obj/I in contents)
-			if(I!=cell && I!=radio && I!=camera && I!=mmi && I!=rbPDA && I!=aicamera)
+			if(I!=get_cell() && I!=radio && I!=camera && I!=mmi && I!=rbPDA && I!=aicamera)
 				client.screen += I
 	if(module_state_1)
 		module_state_1:screen_loc = ui_inv1

@@ -25,7 +25,7 @@
 	explosion_block = 1
 
 	holomap_draw_override = HOLOMAP_DRAW_FULL
-	var/mob/living/peeper = null
+	var/list/mob/living/peepers
 
 /turf/simulated/wall/initialize()
 	..()
@@ -37,7 +37,6 @@
 	var/static/list/smoothables = list(
 		/turf/simulated/wall,
 		/obj/structure/falsewall,
-		/obj/structure/falserwall,
 	)
 	return smoothables
 
@@ -56,15 +55,20 @@
 	if(src.engraving)
 		to_chat(user, src.engraving)
 
-/turf/simulated/wall/dismantle_wall(devastated = 0, explode = 0)
+/turf/simulated/wall/proc/get_sheet_type()
 	if(mineral == "metal")
-		new /obj/item/stack/sheet/metal(src, 2)
+		return /obj/item/stack/sheet/metal
 	else if(mineral == "wood")
-		new /obj/item/stack/sheet/wood(src, 2)
+		return /obj/item/stack/sheet/wood
+	else if(mineral == "plasteel")
+		return /obj/item/stack/sheet/plasteel
 	else
-		var/M = text2path("/obj/item/stack/sheet/mineral/[mineral]")
-		if(M)
-			new M(src, 2)
+		return text2path("/obj/item/stack/sheet/mineral/[mineral]")
+
+/turf/simulated/wall/dismantle_wall(devastated = 0, explode = 0)
+	var/spawn_sheet = get_sheet_type()
+	if(spawn_sheet)
+		new spawn_sheet(src, 2)
 
 	if(devastated)
 		new /obj/item/stack/sheet/metal(src)
@@ -79,7 +83,10 @@
 			var/obj/structure/sign/poster/P = O
 			P.roll_and_drop(src)
 
-	reset_view()
+	if(peepers)
+		reset_view()
+	if(mineral == "phazon")
+		phazontiles -= src
 	ChangeTurf(dismantle_type)
 	update_near_walls()
 
@@ -164,15 +171,22 @@
 					new /obj/effect/cult_shortcut(src)
 					user.visible_message("<span class='warning'>[user] has painted a strange sigil on \the [src].</span>", \
 						"<span class='notice'>You finish drawing the sigil.</span>")
+					var/datum/role/cultist/cul = iscultist(user)
+					cul.gain_devotion(5, DEVOTION_TIER_4, "shortcut_sigil", src)
 			return
 
 	if(bullet_marks)
-		peeper = user
-		peeper.client.perspective = EYE_PERSPECTIVE
-		peeper.client.eye = src
-		peeper.visible_message("<span class='notice'>[peeper] leans in and looks through \the [src].</span>", \
-		"<span class='notice'>You lean in and look through \the [src].</span>")
-		src.add_fingerprint(peeper)
+		if(user in peepers)
+			reset_view(user, FALSE)
+		else
+			if(!peepers)
+				peepers = list()
+			peepers += user
+			user.reset_view(src)
+			user.visible_message("<span class='notice'>[user] leans in and looks through \the [src].</span>", \
+			"<span class='notice'>You lean in and look through \the [src].</span>")
+			user.register_event(/event/moved, src, nameof(src::reset_view()))
+		src.add_fingerprint(user)
 		return ..()
 
 	user.visible_message("<span class='notice'>[user] pushes \the [src].</span>", \
@@ -181,22 +195,46 @@
 	src.add_fingerprint(user)
 	return ..()
 
-/turf/simulated/wall/proc/reset_view()
-	if(!peeper)
+/turf/simulated/wall/proc/reset_view(atom/movable/mover, var/adjacency_check = TRUE)
+	if(!peepers)
 		return
-	peeper.client.eye = peeper.client.mob
-	peeper.client.perspective = MOB_PERSPECTIVE
+	var/list/mob/living/mobs2reset
+	if(isliving(mover) && (mover in peepers))
+		if(adjacency_check && Adjacent(mover))
+			return
+		mobs2reset = list(mover)
+	else if(!mover)
+		mobs2reset = peepers.Copy()
+	for(var/mob/living/L in mobs2reset)
+		L.reset_view()
+		L.visible_message("<span class='notice'>[L] stops looking through \the [src].</span>", \
+		"<span class='notice'>You stop looking through \the [src].</span>")
+		L.unregister_event(/event/moved, src, nameof(src::reset_view()))
+		peepers -= L
 
 /turf/simulated/wall/proc/attack_rotting(mob/user as mob)
-	if(istype(src, /turf/simulated/wall/r_wall)) //I wish I didn't have to do typechecks
-		to_chat(user, "<span class='notice'>This [src] feels rather unstable.</span>")
+	//Should be a normal wall or a mineral wall, SHOULD
+	user.visible_message("<span class='warning'>\The [src] crumbles under [user]'s touch.</span>", \
+	"<span class='notice'>\The [src] crumbles under your touch.</span>")
+	dismantle_wall()
+
+/turf/simulated/wall/r_wall/attack_rotting(mob/user as mob)
+	to_chat(user, "<span class='notice'>This [src] feels rather unstable.</span>")
+
+/turf/simulated/wall/proc/remove_holes(obj/item/tool/solder/S, mob/user)
+	if(!S.remove_fuel(bullet_marks*2,user))
 		return
-	else
-		//Should be a normal wall or a mineral wall, SHOULD
-		user.visible_message("<span class='warning'>\The [src] crumbles under [user]'s touch.</span>", \
-		"<span class='notice'>\The [src] crumbles under your touch.</span>")
-		dismantle_wall()
-		return
+	S.playtoolsound(src, 100)
+	to_chat(user, "<span class='notice'>You remove the hole[bullet_marks > 1 ? "s" : ""] with \the [S].</span>")
+	bullet_marks = 0
+	icon = initial(icon)
+	if(peepers)
+		reset_view()
+
+/turf/simulated/wall/bullet_act(obj/item/projectile/Proj)
+	if(mineral == "diamond" && istype(Proj, /obj/item/projectile/beam))
+		return PROJECTILE_COLLISION_REBOUND
+	. = ..()
 
 /turf/simulated/wall/attackby(obj/item/weapon/W as obj, mob/user as mob)
 	user.delayNextAttack(W.attack_delay)
@@ -204,15 +242,8 @@
 		to_chat(user, "<span class='warning'>You don't have the dexterity to do this!</span>")
 		return
 
-	if(istype(W,/obj/item/tool/solder) && bullet_marks)
-		var/obj/item/tool/solder/S = W
-		if(!S.remove_fuel(bullet_marks*2,user))
-			return
-		playsound(loc, 'sound/items/Welder.ogg', 100, 1)
-		to_chat(user, "<span class='notice'>You remove the hole[bullet_marks > 1 ? "s" : ""] with \the [W].</span>")
-		bullet_marks = 0
-		icon = initial(icon)
-		reset_view()
+	if(issolder(W) && bullet_marks)
+		remove_holes(W,user)
 		return
 
 	//Get the user's location
@@ -324,7 +355,7 @@
 		var/obj/item/weapon/pickaxe/PK = W
 		if(!(PK.diggables & DIG_WALLS))
 			return
-		if(mineral == "diamond")
+		if(walltype == "diamond")
 			return
 
 		user.visible_message("<span class='warning'>[user] begins [PK.drill_verb] straight into \the [src].</span>", \
@@ -332,7 +363,7 @@
 		PK.playtoolsound(src, 100)
 		if(do_after(user, src, (MINE_DURATION * PK.toolspeed) * 10))
 			user.visible_message("<span class='notice'>[user]'s [PK] tears though the last of \the [src], leaving nothing but a girder.</span>", \
-			"<span class='notice'>Your [PK] tears though the last of \the [src], leaving nothing but a girder.</span>")
+			"<span class='notice'>Your [PK.name] tears though the last of \the [src], leaving nothing but a girder.</span>")
 			dismantle_wall()
 
 			var/pdiff = performWallPressureCheck(src)
@@ -367,7 +398,7 @@
 	rotting = 0
 
 /turf/simulated/wall/proc/thermitemelt(var/mob/user)
-	if(mineral == "diamond")
+	if(walltype == "diamond")
 		return
 	var/obj/effect/overlay/O = new/obj/effect/overlay(src)
 	O.name = "thermite"
@@ -401,7 +432,7 @@
 		investigation_log(I_ATMOS, "with a pdiff of [pdiff] has been thermited through by [user.real_name] ([formatPlayerPanel(user, user.ckey)]) at [formatJumpTo(get_turf(src))]!")
 		message_admins("\The [src] with a pdiff of [pdiff] has been thermited by [user.real_name] ([formatPlayerPanel(user, user.ckey)]) at [formatJumpTo(get_turf(src))]!")
 
-	hotspot_expose(3000, 125, surfaces = 1) //Only works once when the thermite is created, but else it would need to not be an effect to work
+	hotspot_expose(3000, LARGE_FLAME, 1) //Only works once when the thermite is created, but else it would need to not be an effect to work
 	spawn(100)
 		if(O)
 			visible_message("<span class='danger'>\The [O] melts right through \the [src].</span>")
@@ -410,7 +441,7 @@
 
 //Generic wall melting proc.
 /turf/simulated/wall/melt()
-	if(mineral == "diamond")
+	if(walltype == "diamond")
 		return
 
 	src.ChangeTurf(/turf/simulated/floor/plating)
@@ -423,7 +454,7 @@
 	visible_message("<span class='danger'>\The [src] spontaenously combusts!.</span>") //!!OH SHIT!!
 	return
 
-/turf/simulated/wall/ChangeTurf(var/turf/N, var/tell_universe=1, var/force_lighting_update = 0, var/allow = 1)
+/turf/simulated/wall/ChangeTurf(var/turf/N, var/tell_universe=1, var/force_lighting_update = 0, var/allow = 1, var/defer_edges = FALSE)
 	remove_rot()
 	for(var/obj/effect/E in src)
 		if(E.name == "sigil")
@@ -433,7 +464,10 @@
 /turf/simulated/wall/cultify()
 	ChangeTurf(/turf/simulated/wall/cult)
 	turf_animation('icons/effects/effects.dmi',"cultwall", 0, 0, MOB_LAYER-1, anim_plane = TURF_PLANE)
-	return
+
+/turf/simulated/wall/decultify()
+	..()
+	ChangeTurf(/turf/simulated/wall)
 
 /turf/simulated/wall/attack_construct(mob/user as mob)
 	if(istype(user,/mob/living/simple_animal/construct/builder))

@@ -28,14 +28,8 @@ var/global/list/light_colors = list(
 	plane = ABOVE_HUMAN_PLANE
 	layer = LIGHT_FIXTURE_LAYER
 	var/stage = 1
-	var/fixture_type = "tube"
+	var/fixture_type = /obj/machinery/light/built
 	var/sheets_refunded = 2
-	var/obj/machinery/light/newlight = null
-
-/obj/machinery/light_construct/New()
-	..()
-	if (fixture_type == "bulb")
-		icon_state = "bulb-construct-stage1"
 
 /obj/machinery/light_construct/examine(mob/user)
 	..()
@@ -71,20 +65,17 @@ var/global/list/light_colors = list(
 			var/obj/item/stack/cable_coil/coil = W
 			coil.use(1)
 			switch(fixture_type)
-				if ("tube")
+				if (/obj/machinery/light/built)
 					src.icon_state = "tube-empty"
-				if("bulb")
+				if(/obj/machinery/light/small/built)
 					src.icon_state = "bulb-empty"
+				if(/obj/machinery/light/floor/built)
+					src.icon_state = "floor-empty"
 			src.stage = 2
 			user.visible_message("[user.name] adds wires to \the [src].", \
 				"You add wires to \the [src]")
 
-			switch(fixture_type)
-				if("tube")
-					newlight = new /obj/machinery/light/built(src.loc)
-				if ("bulb")
-					newlight = new /obj/machinery/light/small/built(src.loc)
-
+			var/obj/machinery/light/newlight = new fixture_type(src.loc)
 			newlight.dir = src.dir
 			src.transfer_fingerprints_to(newlight)
 			qdel(src)
@@ -107,14 +98,18 @@ var/global/list/light_colors = list(
 /obj/machinery/light_construct/small
 	name = "small light fixture frame"
 	desc = "A small light fixture under construction."
-	icon = 'icons/obj/lighting.dmi'
 	icon_state = "bulb-construct-stage1"
-	anchored = 1
-	plane = OBJ_PLANE
-	layer = ABOVE_DOOR_LAYER
-	stage = 1
-	fixture_type = "bulb"
+	fixture_type = /obj/machinery/light/small/built
 	sheets_refunded = 1
+
+/obj/machinery/light_construct/floor
+	name = "floor light frame"
+	desc = "A floor light fixture under construction."
+	icon_state = "floor-empty"
+	plane = ABOVE_TURF_PLANE
+	layer = ABOVE_TILE_LAYER
+	fixture_type = /obj/machinery/light/floor/built
+	sheets_refunded = 2
 
 var/global/list/obj/machinery/light/alllights = list()
 
@@ -125,8 +120,8 @@ var/global/list/obj/machinery/light/alllights = list()
 	icon_state = "ltube1"
 	desc = "A lighting fixture."
 	anchored = 1
-	plane = OBJ_PLANE
-	layer = ABOVE_DOOR_LAYER
+	plane = ABOVE_HUMAN_PLANE
+	layer = LIGHT_FIXTURE_LAYER
 	use_power = MACHINE_POWER_USE_ACTIVE
 	idle_power_usage = 2
 	active_power_usage = 20
@@ -136,8 +131,10 @@ var/global/list/obj/machinery/light/alllights = list()
 	var/static_power_used = 0
 	var/flickering = 0
 	var/obj/item/weapon/light/current_bulb = null
+	var/area/lights_area
 	var/spawn_with_bulb = /obj/item/weapon/light/tube
 	var/fitting = "tube"
+	var/break_chance = 2
 	var/rgb_upgrade = FALSE //add plastic to enable RGB mode
 
 	// No ghost interaction.
@@ -154,15 +151,15 @@ var/global/list/obj/machinery/light/alllights = list()
 	else
 		update(0)
 	alllights += src
+	lights_area = get_area(src)
+	if(lights_area)
+		lights_area.lights += src
 
-	if(map.broken_lights)
-		switch(fitting)
-			if("tube")
-				if(prob(2))
-					broken(1)
-			if("bulb")
-				if(prob(5))
-					broken(1)
+	if(map.broken_lights && break_chance)
+		if(ticker && ticker.current_state == GAME_STATE_PREGAME) // only change the chance before roundstart
+			break_chance = clamp(break_chance-(last_crewscore/(10000/break_chance)),0,break_chance*2) // 10% at highest, 0% at lowest
+		if(prob(break_chance))
+			broken(1)
 
 /obj/machinery/light/supports_holomap()
 	return TRUE
@@ -211,8 +208,9 @@ var/global/list/obj/machinery/light/alllights = list()
 
 /obj/machinery/light/small
 	icon_state = "lbulb1"
-	fitting = "bulb"
 	desc = "A small lighting fixture."
+	fitting = "bulb"
+	break_chance = 5
 	spawn_with_bulb = /obj/item/weapon/light/bulb
 
 /obj/machinery/light/small/broken
@@ -222,6 +220,7 @@ var/global/list/obj/machinery/light/alllights = list()
 /obj/machinery/light/spot
 	name = "spotlight"
 	fitting = "large tube"
+	break_chance = 0
 	spawn_with_bulb = /obj/item/weapon/light/tube/large
 
 /obj/machinery/light/built
@@ -232,6 +231,40 @@ var/global/list/obj/machinery/light/alllights = list()
 	icon_state = "lbulb-empty" //for the mapper
 	spawn_with_bulb = null
 
+/obj/machinery/light/floor
+	name = "floor light"
+	desc = "A floor-mounted lighting fixture."
+	icon_state = "floor1"
+	fitting = "bulb"
+	plane = ABOVE_TURF_PLANE
+	layer = ABOVE_TILE_LAYER
+	spawn_with_bulb = /obj/item/weapon/light/bulb
+
+/obj/machinery/light/floor/update_icon()
+	if(current_bulb)
+		switch(current_bulb.status)
+			if(LIGHT_OK)
+				icon_state = "floor[on]"
+				if(on)
+					color = current_bulb.brightness_color
+			if(LIGHT_BURNED)
+				icon_state = "floor-broken"
+				on = 0
+			if(LIGHT_BROKEN)
+				icon_state = "floor-broken"
+				on = 0
+	else
+		icon_state = "floor-empty"
+		on = 0
+
+/obj/machinery/light/floor/broken
+	icon_state = "floor-broken"
+	spawn_with_bulb = /obj/item/weapon/light/bulb/broken
+
+/obj/machinery/light/floor/built
+	icon_state = "floor-empty"
+	spawn_with_bulb = null
+
 /obj/machinery/light/initialize()
 	..()
 	add_self_to_holomap()
@@ -240,6 +273,8 @@ var/global/list/obj/machinery/light/alllights = list()
 	seton(0)
 	..()
 	alllights -= src
+	if(lights_area)
+		lights_area.lights -= src
 
 /obj/machinery/light/update_icon()
 
@@ -348,7 +383,7 @@ var/global/list/obj/machinery/light/alllights = list()
 				current_bulb.brightness_range = clamp(new_range, 0, initial(current_bulb.brightness_range))
 		update()
 		return
-		
+
 	if (istype(W,/obj/item/stack/light_w))
 		if(rgb_upgrade)
 			to_chat(user, "This light is already customizable.")
@@ -358,8 +393,8 @@ var/global/list/obj/machinery/light/alllights = list()
 		rgb_upgrade = TRUE
 		to_chat(user, "You insert \the [W] into \the [src], allowing multitool customization.")
 		return
-	
-	
+
+
 	if(rgb_upgrade && iscrowbar(W))
 		W.playtoolsound(src, 75)
 		user.visible_message("[user.name] removes some plastic from \the [src].", \
@@ -369,7 +404,7 @@ var/global/list/obj/machinery/light/alllights = list()
 		drop_stack(/obj/item/stack/light_w, get_turf(src), 1, user)
 		return
 	user.delayNextAttack(8)
-	
+
 	// attempt to insert light
 	if(istype(W, /obj/item/weapon/light))
 		if(current_bulb)
@@ -379,8 +414,7 @@ var/global/list/obj/machinery/light/alllights = list()
 			src.add_fingerprint(user)
 			var/obj/item/weapon/light/L = W
 			if(L.fitting == fitting)
-				if(!user.drop_item(L, src))
-					user << "<span class='warning'>You can't let go of \the [L]!</span>"
+				if(!user.drop_item(L, src, failmsg = TRUE))
 					return
 
 				to_chat(user, "You insert \the [L.name].")
@@ -426,14 +460,17 @@ var/global/list/obj/machinery/light/alllights = list()
 			user.visible_message("[user.name] removes \the [src]'s wires.", \
 				"You remove \the [src]'s wires.", "You hear a noise.")
 			var/obj/machinery/light_construct/newlight = null
-			switch(fitting)
-				if("tube")
-					newlight = new /obj/machinery/light_construct(src.loc)
-					newlight.icon_state = "tube-construct-stage1"
+			if(istype(src, /obj/machinery/light/floor))
+				newlight = new /obj/machinery/light_construct/floor(src.loc)
+			else
+				switch(fitting)
+					if("tube")
+						newlight = new /obj/machinery/light_construct(src.loc)
+						newlight.icon_state = "tube-construct-stage1"
 
-				if("bulb")
-					newlight = new /obj/machinery/light_construct/small(src.loc)
-					newlight.icon_state = "bulb-construct-stage1"
+					if("bulb")
+						newlight = new /obj/machinery/light_construct/small(src.loc)
+						newlight.icon_state = "bulb-construct-stage1"
 			new /obj/item/stack/cable_coil(get_turf(src.loc), 1, "red")
 			newlight.dir = src.dir
 			newlight.stage = 1
@@ -462,7 +499,7 @@ var/global/list/obj/machinery/light/alllights = list()
 		return FALSE
 	if(!this_area.haslightswitch || !this_area.requires_power)
 		return TRUE
-	for(var/obj/machinery/light_switch/L in this_area)
+	for(var/obj/machinery/light_switch/L in this_area.lightswitches)
 		if(L.on)
 			success = TRUE
 		break
@@ -628,8 +665,8 @@ var/global/list/obj/machinery/light/alllights = list()
 /*
  * Called when area power state changes.
  */
-/obj/machinery/light/power_change()
-	spawn(10)
+/obj/machinery/light/power_change(var/non_instant = TRUE)
+	spawn(10 * non_instant)
 		seton(has_power())
 
 // called when on fire
@@ -648,6 +685,12 @@ var/global/list/obj/machinery/light/alllights = list()
 		explosion(get_turf(src), 0, 0, 2, 2, whodunnit = user)
 		sleep(1)
 		qdel(src)
+
+/obj/machinery/light/clean_act(cleanliness)
+	. = ..()
+	if(current_bulb && current_bulb.brightness_color == COLOR_PULSEDEMON)
+		current_bulb.brightness_color = initial(current_bulb.brightness_color)
+		update(0)
 
 // the light item
 // can be tube or bulb subtypes
@@ -775,6 +818,11 @@ var/global/list/obj/machinery/light/alllights = list()
 	brightness_power = 2
 	starting_materials = list(MAT_GLASS = 300, MAT_IRON = 60)
 
+/obj/item/weapon/light/clean_act(cleanliness)
+	. = ..()
+	if(brightness_color == COLOR_PULSEDEMON)
+		brightness_color = initial(brightness_color)
+
 // update the icon state and description of the light
 
 /obj/item/weapon/light/proc/update()
@@ -838,3 +886,41 @@ var/global/list/obj/machinery/light/alllights = list()
 		force = 5
 		playsound(src, 'sound/effects/Glasshit.ogg', 75, 1)
 		update()
+
+// Floor light frame item - used to construct floor lights
+/obj/item/floor_light_frame
+	name = "floor light frame"
+	desc = "A frame for constructing a floor light. Use it on a floor to install."
+	icon = 'icons/obj/lighting.dmi'
+	icon_state = "floor-empty"
+	flags = FPRINT
+
+/obj/item/floor_light_frame/afterattack(atom/target, mob/user, proximity_flag)
+	if(!proximity_flag)
+		return ..()
+	if(!istype(target, /turf/simulated/floor))
+		to_chat(user, "<span class='rose'>[src] can only be installed on a floor.</span>")
+		return
+	var/turf/T = get_turf(target)
+	if(locate(/obj/machinery/light_construct/floor) in T || locate(/obj/machinery/light/floor) in T)
+		to_chat(user, "<span class='warning'>There is already a floor light here!</span>")
+		return
+	to_chat(user, "You begin installing [src] into the floor.")
+	playsound(src, 'sound/machines/click.ogg', 75, 1)
+	if(!do_after(user, target, 30))
+		return
+	var/obj/machinery/light_construct/floor/newlight = new(T)
+	newlight.fingerprints = src.fingerprints
+	newlight.fingerprintshidden = src.fingerprintshidden
+	newlight.fingerprintslast = src.fingerprintslast
+	user.visible_message("[user] installs [src] into the floor.", \
+		"You install [src] into the floor.")
+	qdel(src)
+
+/obj/item/floor_light_frame/attackby(obj/item/weapon/W, mob/user)
+	if(W.is_wrench(user))
+		var/obj/item/stack/sheet/metal/M = new(get_turf(src))
+		M.amount = 2
+		qdel(src)
+		return
+	..()

@@ -16,10 +16,12 @@
 	desc = "Does card things."
 	icon = 'icons/obj/card.dmi'
 	w_class = W_CLASS_TINY
+	w_type = RECYK_PLASTIC
+	flammable = TRUE
 	var/associated_account_number = 0
 
 	var/list/files = list(  )
-	autoignition_temperature = AUTOIGNITION_PLASTIC
+	quick_equip_priority = list(slot_wear_id)
 
 /obj/item/weapon/card/data
 	name = "data disk"
@@ -54,6 +56,14 @@
 /*
  * ID CARDS
  */
+ 
+/obj/item/weapon/card/fake_emag
+	desc = "It's a card with a magnetic strip attached to some circuitry... NOT!"
+	name = "cryptographic sequencer"
+	icon_state = "emag"
+	item_state = "card-id"
+	slot_flags = SLOT_ID
+
 /obj/item/weapon/card/emag
 	desc = "It's a card with a magnetic strip attached to some circuitry."
 	name = "cryptographic sequencer"
@@ -61,6 +71,7 @@
 	item_state = "card-id"
 	slot_flags = SLOT_ID
 	origin_tech = Tc_MAGNETS + "=2;" + Tc_SYNDICATE + "=2"
+	flags = FPRINT | NO_ATTACK_MSG //because of overrides
 
 	/**
 	 * Number of uses left.  -1 = infinite
@@ -88,12 +99,15 @@
 	var/recharge_rate = 0
 
 	var/nticks=0
+	var/disable_config_sync = FALSE
+	var/flash_animation = FLASH_ID_ANIM
+	var/flash_post_delay = 0.5 SECONDS
 
-/obj/item/weapon/card/emag/New(var/loc, var/disable_tuning=0)
+/obj/item/weapon/card/emag/New(var/loc, var/disable_tuning=1)
 	..(loc)
 
 	// For standardized subtypes, once they're established.
-	if(disable_tuning)
+	if(disable_tuning || disable_config_sync)
 		return
 
 	if(ticker)
@@ -128,14 +142,14 @@
 		nticks = 0
 		processing_objects.Remove(src)
 
-/obj/item/weapon/card/emag/proc/canUse(var/mob/user, var/obj/machinery/M)
+/obj/item/weapon/card/emag/proc/canUse(var/mob/user, var/atom/A)
 	// We've already checked for emaggability.  All we do here is check cost.
 
 	// Infinite uses?  Just return true.
 	if(energy < 0)
 		return 1
 
-	var/cost=M.getEmagCost(user,src)
+	var/cost=A.getEmagCost(user,src)
 
 	// Free to emag?  Return true every time.
 	if(cost == 0)
@@ -171,23 +185,24 @@
 
 //perform individual emag_act() stuff on children overriding the method here
 /obj/item/weapon/card/emag/afterattack(var/atom/target, mob/user, proximity)
-	if(!proximity)
+	if(!proximity || !canUse(user,target))
 		return
-	if (istype(target, /mob/living/carbon/human))
+	if (ishuman(target))
 		var/mob/living/carbon/target_living = target
 		//get target zone with 0% chance of missing
 		var/zone = ran_zone(user.zone_sel.selecting, 100)
 		var/datum/organ/external/organ = target_living.get_organ(zone)
 		target_living.emag_act(user, organ, src)
-		return
-	if(istype(target,/obj/machinery))
-		return // Handled in machine attackby()
-	if(arcanetampered && prob(50))
-		target.arcane_act(user)
-		if(prob(50))
-			return
-	target.emag_act(user)
 
+/obj/item/weapon/card/emag/attack_self(var/mob/user)
+	if(isliving(user) && !user.incapacitated())
+		user.delayNextAttack(flash_post_delay)
+		add_fingerprint(user)
+		user.visible_message("<span class='warning'>[user] displays \the [src] like an absolute madman.</span>","<span class='warning'>You proudly display \the [src].</span>")
+		flash_object_animation(user, src, flash_animation)
+
+/mob/living/carbon/human/emag_check(obj/item/weapon/card/emag/E, mob/user) //handled above!
+	return FALSE
 
 var/list/global/id_cards = list()
 
@@ -203,6 +218,7 @@ var/list/global/id_cards = list()
 	var/registered_name = "Unknown" // The name registered_name on the card
 	slot_flags = SLOT_ID
 
+	var/show_biometrics = TRUE //Necessary to display the below stats
 	var/blood_type = "\[UNSET\]"
 	var/dna_hash = "\[UNSET\]"
 	var/fingerprint_hash = "\[UNSET\]"
@@ -213,6 +229,8 @@ var/list/global/id_cards = list()
 	var/dorm = 0		// determines if this ID has claimed a dorm already
 
 	var/datum/money_account/virtual_wallet = 1	//money! If 0, don't create a wallet. Otherwise create one!
+
+	var/flash_post_delay = 0.5 SECONDS
 
 /obj/item/weapon/card/id/New()
 	..()
@@ -236,22 +254,24 @@ var/list/global/id_cards = list()
 			user.show_message(text("The current assignment on the card is [assignment]."),1)
 		else
 			user.show_message(text("No assignment has been set. Use an identification computer to edit."),1)
-		if (dna_hash == "\[UNSET\]")
-			user.show_message(text("No biometric data referenced. Use a body scanner at Medbay to imprint."),1)
-		else
-			user.show_message("Blood Type: [blood_type].",1)
-			user.show_message("DNA: [dna_hash].",1)
-			user.show_message("Fingerprint: [fingerprint_hash].",1)
+		if(show_biometrics)
+			if (dna_hash == "\[UNSET\]")
+				user.show_message(text("No biometric data referenced. Use a body scanner at Medbay to imprint."),1)
+			else
+				user.show_message("Blood Type: [blood_type].",1)
+				user.show_message("DNA: [dna_hash].",1)
+				user.show_message("Fingerprint: [fingerprint_hash].",1)
 		if(dchip && dchip.stamped.len)
 			to_chat(user,"<span class='bad'>It has a demotion modchip with the following stamps: [english_list(uniquenamelist(dchip.stamped))].</span>")
 
 /obj/item/weapon/card/id/attack_self(var/mob/user)
 	if(user.attack_delayer.blocked())
 		return
-	user.visible_message("[user] shows you: [bicon(src)] [name]: assignment: [assignment]",\
-		"You flash your ID card: [bicon(src)] [name]: assignment: [assignment]")
-	user.delayNextAttack(1 SECONDS)
+	user.visible_message("[user] shows you: [bicon(src)] [name]. Assignment: [assignment]",\
+		"You flash your ID card: [bicon(src)] [name]. Assignment: [assignment]")
+	user.delayNextAttack(flash_post_delay)
 	add_fingerprint(user)
+	flash_object_animation(user, src, FLASH_ID_ANIM)
 
 /obj/item/weapon/card/id/GetAccess()
 	if(arcanetampered)
@@ -316,7 +336,7 @@ var/list/global/id_cards = list()
 		return jobName
 	if(alt_jobName in get_all_job_icons()) //Check if the base job has a hud icon
 		return alt_jobName
-	if(jobName in get_all_centcom_jobs() || (alt_jobName in get_all_centcom_jobs())) //Return with the NT logo if it is a Centcom job
+	if((jobName in get_all_centcom_jobs()) || (alt_jobName in get_all_centcom_jobs())) //Return with the NT logo if it is a Centcom job
 		return "Centcom"
 	return "Unknown" //Return unknown if none of the above apply
 
@@ -358,6 +378,15 @@ var/list/global/id_cards = list()
 		"Nathan Aufweisser",
 		"Dee Tekteev",
 		"Scheitt Couritty",
+		"Valyd Huntre",
+		"Gunther Arrest",
+		"Obi Theelaw",
+		"Tazzhizzazz",
+		"Ziccurizzy",
+		"Kachaindaact",
+		"Wakitakiki",
+		"Kiyuritii",
+		"Yakkitisaks",
 	)
 
 /obj/item/weapon/card/id/nt_disguise/attack_self(mob/user)
@@ -437,13 +466,14 @@ var/list/global/id_cards = list()
 	access = AGENT_CARD_DEFAULT_ACCESS
 	base_access = list(access_syndicate)
 	origin_tech = Tc_SYNDICATE + "=3"
+	blocks_tracking = TRUE
 	var/registered_user=null
 	var/copy_appearance = FALSE
 
 /obj/item/weapon/card/id/syndicate/AltClick()
 	if (can_use(usr)) // Checks that the this is in our inventory. This will be checked by the proc anyways, but we don't want to generate an error message if not.
 		copy_appearance = !copy_appearance
-		to_chat(usr, "<span class='notice'>The [src] is now set to copy [copy_appearance ? "the appearance along with" : "just"] the access.</span>")
+		to_chat(usr, "<span class='notice'>\The [src] is now set to copy [copy_appearance ? "the appearance along with" : "just"] the access.</span>")
 		return
 	return ..()
 
@@ -453,21 +483,29 @@ var/list/global/id_cards = list()
 	return 0
 
 /obj/item/weapon/card/id/syndicate/commando
-	name = "Hacked syndie card"
+	name = "hacked syndie card"
 
 /obj/item/weapon/card/id/syndicate/commando/New()
 	..()
 	access = get_all_accesses()
 
+/obj/item/weapon/card/id/syndicate/arcane_act(mob/user, recursive)
+	registered_name = prob(75) ? pick(clown_names) : user.real_name
+	icon_state = "clown"
+	assignment = pickweight(list("Clown" = 50,"Jester" = 25,"Syndicate" = 10,"Wizard" = 10,"ID that got arcane tampered" = 5))
+	UpdateName()
+	return ..()
+
 /obj/item/weapon/card/id/syndicate/afterattack(var/obj/item/weapon/O as obj, mob/user as mob)
 	if(istype(O, /obj/item/weapon/card/id))
 		var/obj/item/weapon/card/id/I = O
-		to_chat(user, "<span class='notice'>The [src]'s microscanners activate as you pass it over \the [I], copying its access[copy_appearance ? " and appearance" : ""].</span>")
+		to_chat(user, "<span class='notice'>\The [src]'s microscanners activate as you pass it over \the [I], copying its access[copy_appearance ? " and appearance" : ""].</span>")
 		access |= I.access
 		if(copy_appearance)
-			registered_name = I.registered_name
-			icon_state = I.icon_state
-			assignment = I.assignment
+			if(!arcanetampered)
+				registered_name = I.registered_name
+				icon_state = I.icon_state
+				assignment = I.assignment
 			associated_account_number = I.associated_account_number
 			blood_type = I.blood_type
 			dna_hash = I.dna_hash
@@ -489,7 +527,7 @@ var/list/global/id_cards = list()
 			src.registered_name = ""
 			return
 		src.assignment = u
-		src.name = "[src.registered_name]'s ID Card ([src.assignment])"
+		UpdateName()
 		to_chat(user, "<span class='notice'>You successfully forge the ID card.</span>")
 		registered_user = user
 	else if(!registered_user || registered_user == user)
@@ -503,6 +541,10 @@ var/list/global/id_cards = list()
 			if("Edit")
 				switch(input(user,"What would you like to edit on \the [src]?") in list("Name","Appearance","Occupation","Money account","Blood type","DNA hash","Fingerprint hash","Reset card"))
 					if("Name")
+						if(arcanetampered)
+							to_chat(user,"<span class='sinister'>HONK!</span>")
+							user << 'sound/items/bikehorn.ogg'
+							return
 						var/new_name = reject_bad_name(input(user,"What name would you like to put on this card?","Agent card name", ishuman(user) ? user.real_name : user.name))
 						if(!Adjacent(user))
 							return
@@ -512,6 +554,10 @@ var/list/global/id_cards = list()
 						to_chat(user, "Name changed to [new_name].")
 
 					if("Appearance")
+						if(arcanetampered)
+							to_chat(user,"<span class='sinister'>HONK!</span>")
+							user << 'sound/items/bikehorn.ogg'
+							return
 						var/list/appearances = list(
 							"data",
 							"id",
@@ -549,6 +595,10 @@ var/list/global/id_cards = list()
 						to_chat(usr, "Appearance changed to [choice].")
 
 					if("Occupation")
+						if(arcanetampered)
+							to_chat(user,"<span class='sinister'>HONK!</span>")
+							user << 'sound/items/bikehorn.ogg'
+							return
 						var/new_job = sanitize(stripped_input(user,"What job would you like to put on this card?\nChanging occupation will not grant or remove any access levels.","Agent card occupation", "Assistant", MAX_MESSAGE_LEN))
 						if(!Adjacent(user))
 							return
@@ -606,10 +656,11 @@ var/list/global/id_cards = list()
 						to_chat(user, "Fingerprint hash changed to [new_fingerprint_hash].")
 
 					if("Reset card")
-						name = initial(name)
-						registered_name = initial(registered_name)
-						icon_state = initial(icon_state)
-						assignment = initial(assignment)
+						if(!arcanetampered)
+							name = initial(name)
+							registered_name = initial(registered_name)
+							icon_state = initial(icon_state)
+							assignment = initial(assignment)
 						associated_account_number = initial(associated_account_number)
 						blood_type = initial(blood_type)
 						dna_hash = initial(dna_hash)
@@ -658,6 +709,9 @@ var/list/global/id_cards = list()
 
 /obj/item/weapon/card/id/admin/New()
 	access = get_absolutely_all_accesses()
+	if(!centcomm_account)
+		centcomm_account = create_account("Centcomm Account", starting_funds = INFINITY, source_db=null, wage_payout=0, security_pref=1, ratio_pref=0, makehidden=TRUE, isStationAccount=FALSE)
+	associated_account_number = centcomm_account.account_number
 	..()
 
 /obj/item/weapon/card/id/centcom
@@ -669,6 +723,9 @@ var/list/global/id_cards = list()
 
 /obj/item/weapon/card/id/centcom/New()
 	access = get_all_centcom_access()
+	if(!centcomm_account)
+		centcomm_account = create_account("Centcomm Account", starting_funds = INFINITY, source_db=null, wage_payout=0, security_pref=1, ratio_pref=0, makehidden=TRUE, isStationAccount=FALSE)
+	associated_account_number = centcomm_account.account_number
 	..()
 
 /obj/item/weapon/card/id/salvage_captain

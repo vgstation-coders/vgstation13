@@ -8,7 +8,7 @@ var/global/list/chef_stuff = list(
 	/obj/item/apiary/langstroth,/obj/item/apiary/langstroth,
 	//one of a kind
 	/obj/item/weapon/vinyl/echoes, //media/jukebox.dm
-	/obj/item/sushimat,
+	/obj/item/sushimat/bottomless,
 	/obj/structure/dishwasher,
 	/obj/item/cricketfarm,
 	/obj/structure/bed/chair/vehicle/mower,
@@ -31,13 +31,38 @@ var/global/list/chef_stuff = list(
 
 var/list/sushi_recipes = list()
 var/list/acceptable_sushi_inputs = list()
+
 /obj/item/sushimat
-	name = "bottomless sushi mat"
-	desc = "Since the 1800s, top researchers, clowns, and magicians have known that there are alternate dimensions full of one object repeated forever. Previously this was thought to be limited to just dimensions of colorful handkerchiefs, doves, etc. -- but this mat connects to limitless rice to feed your sushi addiction."
+	name = "sushi mat"
+	desc = "A mat for sushi."
 	w_class = W_CLASS_LARGE
 	icon = 'icons/obj/items_weird.dmi'
 	icon_state = "sushimat"
 	var/lastroll = 0
+	var/rice = 0
+
+/obj/item/sushimat/update_icon()
+	overlays.Cut()
+	if (rice == 0)
+		overlays+=image(icon, src, "rice_bowl_empty")
+	else if (rice==1)
+		overlays+=image(icon, src, "rice_bowl_almost_empty")
+	else if (rice>1)
+		overlays+=image(icon, src, "rice_bowl_full")
+
+/obj/item/sushimat/examine()
+	..()
+	if (rice==0)
+		to_chat(usr, "<span class='notice'>It's out of rice.</span>")
+	else if (rice > 0)
+		to_chat(usr, "<span class='notice'>You think there's enough rice for [rice] batches of sushi.</span>")
+	else
+		to_chat(usr, "<span class='notice'>It looks like there's infinite rice!</span>")
+
+/obj/item/sushimat/bottomless
+	name = "bottomless sushi mat"
+	desc = "Since the 1800s, top researchers, clowns, and magicians have known that there are alternate dimensions full of one object repeated forever. Previously this was thought to be limited to just dimensions of colorful handkerchiefs, doves, etc. -- but this mat connects to limitless rice to feed your sushi addiction."
+	rice = -1
 
 /obj/item/sushimat/New()
 	..()
@@ -56,23 +81,38 @@ var/list/acceptable_sushi_inputs = list()
 	for(var/datum/recipe/recipe in sushi_recipes)
 		for (var/item in recipe.items)
 			acceptable_sushi_inputs += item
+	update_icon()
 
 #define FLICKFRAMES 11
 /obj/item/sushimat/attackby(obj/item/I, mob/user)
+	if (istype(I, /obj/item/weapon/reagent_containers/food/snacks/boiledrice) && rice>=0)
+		to_chat(user, "<span class='notice'>You add some rice to the rice bowl.</span>")
+		rice += 3
+		qdel(I)
+		update_icon()
+		return
 	if(!is_type_in_list(I,acceptable_sushi_inputs))
 		return ..()
 	if(lastroll + FLICKFRAMES > world.time)
 		return
 	for(var/datum/recipe/R in sushi_recipes)
 		if(istype(I, R.items[1])) //Compare to the only remaining item in the recipe
-			flick("sushimat-flickfast", src)
-			lastroll = world.time
-			playsound(loc, 'sound/effects/bamboo_rattle.ogg', 75, 1, -1)
-			visible_message("<span class='notice'>[user] rolls the sushi!</span>")
-			qdel(I)
-			spawn(FLICKFRAMES)
-				var/obj/item/newsushi = new R.result(src)
-				newsushi.forceMove(loc) //to trigger multispawners
+			if (rice == 0)
+				to_chat(user, "<span class='notice'>You don't have enough rice for more sushi.</span>")
+				return
+			if (user.drop_item(I, src))
+				flick("sushimat-flickfast", src)
+				lastroll = world.time
+				playsound(loc, 'sound/effects/bamboo_rattle.ogg', 75, 1, -1)
+				visible_message("<span class='notice'>[user] rolls the sushi!</span>")
+				spawn(FLICKFRAMES)
+					var/obj/item/newsushi = R.make_food(src, user)
+					if (newsushi)
+						newsushi.forceMove(loc) //to trigger multispawners
+				if (rice>0)
+					rice-=1
+	update_icon()
+
 #undef FLICKFRAMES
 
 var/global/global_cricket_population = 0
@@ -157,7 +197,7 @@ var/global/global_cricket_population = 0
 			if(prob(15))
 				eggs += rand(1,5)
 
-/obj/item/cricketfarm/throw_at(var/atom/targ, var/range, var/speed, var/override = 1, var/fly_speed = 0)
+/obj/item/cricketfarm/throw_at(atom/target, range, speed, override = TRUE, fly_speed = 0, list/whitelist, superthrow = FALSE)
 	..()
 	escape()
 
@@ -326,7 +366,7 @@ var/global/global_cricket_population = 0
 	desc = "A heads-up display that displays information on plants and farm animals. It appears to feature corrective lenses too."
 	icon_state = "hydrohud"
 	item_state = "rwelding-g"
-	nearsighted_modifier = -3
+	perfect_sight = TRUE
 	var/obj/item/device/analyzer/plant_analyzer/my_analyzer
 
 /obj/item/clothing/glasses/hud/hydro/New()
@@ -378,6 +418,15 @@ var/global/global_cricket_population = 0
 		weedlevel = 0
 		update_icon_after_process = TRUE
 	..()
+
+//works as a lawnmower
+/obj/structure/bed/chair/vehicle/mower/Move(NewLoc, Dir = 0, step_x = 0, step_y = 0, var/glide_size_override = 0)
+	//if we successfully moved clear the flora in the current tile. We can't use newloc because we can't really check if we actually moved. i tried checking, and it doesn't work.
+	if(istype(loc,/turf))
+		var/turf/T=loc
+		for(var/obj/structure/flora/F in T.contents)
+			qdel(F)
+	return ..()
 
 /obj/effect/plantsegment/Crossed(var/atom/movable/AM)
 	if(istype(AM,/obj/structure/bed/chair/vehicle/mower))
@@ -443,9 +492,8 @@ var/global/global_cricket_population = 0
 
 
 /obj/item/apiary/langstroth
-	name = "\improper Langstroth hive"
+	name = "\improper Langstroth hive kit"
 	desc = "A vertically-modular tray-based apiary. You can simply reach in with your hand and smokers will protect you while you harvest honeycombs."
-	icon = 'icons/obj/items_weird.dmi'
 	icon_state = "langstroth_item"
 	buildtype = /obj/machinery/apiary/langstroth
 
@@ -554,7 +602,7 @@ var/global/global_cricket_population = 0
 	var/aim = 1
 	var/luck = 1
 
-/obj/item/dart/throw_at(var/atom/A, throw_range, throw_speed)
+/obj/item/dart/throw_at(atom/target, range, speed, override = TRUE, fly_speed = 0, list/whitelist, superthrow = FALSE)
 	if(ishuman(usr))
 		var/mob/living/carbon/human/H = usr
 		var/common_data = 1
@@ -577,9 +625,25 @@ var/global/global_cricket_population = 0
 
 /obj/machinery/apiary/langstroth
 	name = "\improper Langstroth hive"
+	icon_state = "langstroth"
 	apiary_icon = "langstroth"
+	kit_type = /obj/item/apiary/langstroth
 
 /obj/machinery/apiary/langstroth/attack_hand(mob/user)
-	if(harvest_honeycombs())
-		playsound(loc, 'sound/effects/fan.ogg', 75, 1, -1)
-		visible_message("<span class='good'>\The [itemform] fans smoke, calming the residents for the harvest.</span>")
+	if(reagents.total_volume <= 0)
+		alert(user,"There's no honey to harvest yet!","[name]","Ok")
+		return
+
+	if(alert(user,"Harvest the honeycombs?[((queen_bees_inside || worker_bees_inside) && species.angery) ? " Be ready to handle some angry bees!" : ""]","[name]","Yes","No")== "Yes")
+		user.visible_message("<span class='notice'>\The [user] begins dismantling the apiary.</span>","<span class='danger'>You begin harvesting the honeycombs.</span>")
+
+		if((queen_bees_inside || worker_bees_inside) && species.angery)
+			playsound(loc, 'sound/effects/fan.ogg', 75, 1, -1)
+			anim(target = loc, a_icon = 'icons/effects/160x160.dmi', flick_anim = "incense", offX = -WORLD_ICON_SIZE*2+pixel_x, offY = -WORLD_ICON_SIZE*2+pixel_y)
+			visible_message("<span class='good'>The hive fans smoke, calming the residents for the harvest.</span>")
+
+		if(do_after(user, loc, 50))
+			if(harvest_honeycombs())
+				to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")
+			else
+				to_chat(user, "<span class='notice'>You somehow didn't find a single honeycomb in there.</span>")

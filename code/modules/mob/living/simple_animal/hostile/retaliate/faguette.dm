@@ -55,7 +55,6 @@
 	if(ismob(AM))
 		var/mob/M = AM
 		to_chat(src, "<span class='danger'>You are too depressed to push [M] out of the way.</span>")
-		M.LAssailant = src
 		M.assaulted_by(src)
 		return
 	..()
@@ -84,7 +83,6 @@
 			L.visible_message("<span class='danger'>\The [src.name] silences \the [L.name]!</span>")
 			return
 	return ..()
-
 
 /mob/living/simple_animal/hostile/retaliate/faguette/goblin
 	name = "mime goblin"
@@ -126,6 +124,11 @@
 
 /mob/living/simple_animal/hostile/retaliate/faguette/goblin/death(var/gibbed = FALSE)
 	..(TRUE)
+	if(gibbed)
+		return
+	handle_loot_drop()
+
+/mob/living/simple_animal/hostile/retaliate/faguette/goblin/proc/handle_loot_drop()
 	new /obj/item/clothing/head/beret(src.loc)
 	new /obj/item/clothing/gloves/white(src.loc)
 	qdel(src)

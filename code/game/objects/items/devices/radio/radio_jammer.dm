@@ -14,7 +14,7 @@ var/global/list/obj/item/device/radio_jammer/radio_jammer_list = list()
 	w_type = RECYK_ELECTRONIC
 	melt_temperature = MELTPOINT_PLASTIC
 	origin_tech = Tc_MAGNETS + "=3;" + Tc_ENGINEERING + "=4;" + Tc_MATERIALS + "=4;" + Tc_PROGRAMMING + "=3;" + Tc_SYNDICATE + "=3;" + Tc_BLUESPACE + "=3"
-	autoignition_temperature = AUTOIGNITION_PLASTIC
+	flammable = TRUE
 	var/on = 0
 	var/cover_open = 0
 	var/base_state = "radio_jammer"
@@ -61,6 +61,9 @@ var/global/list/obj/item/device/radio_jammer/radio_jammer_list = list()
 			if (electrocute_mob(user, power_src, src))
 				user.visible_message("<span class='warning'>[user] gets shocked as [src] is still working!</span>", "<span class='warning'>You get shocked as [src] is still working!</span>")
 				spark(src)
+			// No cell, no power: it's off now, and leaves processing on its next tick
+			on = 0
+			icon_state = "[base_state][on]"
 
 		src.power_src = null
 		user.visible_message("<span class='notice'>[user] removes the cell from [src].</span>", "<span class='notice'>You remove the cell from [src].</span>")
@@ -93,10 +96,12 @@ var/global/list/obj/item/device/radio_jammer/radio_jammer_list = list()
 	..()
 
 /obj/item/device/radio_jammer/process()
-	if (power_src == null || !power_src.use(power_usage))
+	if (on && (power_src == null || !power_src.use(power_usage)))
 		on = 0
 		icon_state = "[base_state][on]"
-		visible_message("<span class='warning'>[src] suddenly shuts down!</span>")
+		var/mob/holder = get_holder_of_type(src, /mob)
+		if(holder)
+			holder.show_message("<span class='warning'>[src] suddenly shuts down!</span>", MESSAGE_SEE, "<span class='warning'>You hear [src] suddenly power down.</span>", MESSAGE_HEAR)
 
 	if (!on)
 		processing_objects.Remove(src)

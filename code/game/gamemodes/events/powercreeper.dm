@@ -16,9 +16,9 @@
 	plane = OBJ_PLANE
 	layer = OBJ_LAYER
 	level = LEVEL_ABOVE_FLOOR
-	pass_flags = PASSTABLE | PASSGRILLE | PASSGIRDER | PASSMACHINE
+	pass_flags = PASSTABLE | PASSGRILLE | PASSGIRDER | PASSMACHINE | PASSRAILING
 	slowdown_modifier = 2
-	autoignition_temperature = AUTOIGNITION_PAPER
+
 	var/add_state = "_bare"
 	var/grown = 0
 	var/growdirs = 0
@@ -85,6 +85,9 @@
 			var/turf/T = loc
 			environment = T.return_air()
 			if(environment.temperature < T0C)
+				die()
+				return
+			if(istype(T,/turf/unsimulated/floor/planetary) && prob(25))
 				die()
 				return
 		//add power to powernet through converting atmospheric heat to power
@@ -166,6 +169,8 @@
 		return 0
 	if(T.has_dense_content())
 		return CANZAP
+	if(istype(T,/turf/unsimulated/floor/planetary) && prob(90))
+		return 0
 	return CANGROW|CANZAP
 
 

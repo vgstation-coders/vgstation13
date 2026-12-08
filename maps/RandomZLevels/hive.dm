@@ -58,9 +58,9 @@
 	/obj/item/weapon/gun/stickybomb,
 	/obj/item/weapon/gun/projectile/rocketlauncher/nikita,
 	/obj/item/weapon/cloakingcloak/hive,
-	/obj/item/weapon/invisible_spray,
+	/obj/item/weapon/syndie_spray/invisible_spray,
 	/obj/item/clothing/gloves/powerfist,
-	/obj/item/clothing/glasses/thermal/eyepatch
+	/obj/item/clothing/glasses/hud/thermal/eyepatch
 	)
 
 /datum/map_element/away_mission/hive/pre_load()
@@ -838,7 +838,7 @@ var/list/hive_pylons = list()
 		L.apply_effect(stunforce, STUTTER)
 
 		if(L)
-			to_chat(L, "<span class='userdanger'>As you approach \the [source], your [src] explodes in a burst of energy, knocking you back. Phew, that was close.</span>")
+			to_chat(L, "<span class='userdanger'>As you approach \the [source], your [src.name] explodes in a burst of energy, knocking you back. Phew, that was close.</span>")
 
 	if(!infinite)
 		.=..()

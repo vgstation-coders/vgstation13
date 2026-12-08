@@ -11,20 +11,30 @@
 /event/irradiate
 
 // Called whenever an atom's z-level changes.
-// Seems to be invoked all over the place, actually. Someone should sort this out.
+// Only retained for multiz compat; should use /event/v_transition in all other cases.
 // Arguments:
 // atom/movable/user: The atom that moved.
 // to_z: The new z.
 // from_z: The old z.
 /event/z_transition
 
-// TODO: docs
-/event/post_z_transition
+// Called whenever an atom's v-level changes.
+// Arguments:
+// atom/movable/user: The atom that moved.
+// to_v: The new v.
+// from_v: The old v.
+/event/v_transition
+/event/post_v_transition // same args as previous
 
 // Called whenever an /atom/movable moves.
 // Arguments:
 // atom/movable/mover: the movable itself.
 /event/moved
+
+// Called whenever an /atom/movable relay-moves.
+// Arguments:
+// atom/movable/mover: the movable itself.
+/event/relaymoved
 
 // Called right before an /atom/movable attempts to move or change dir.
 /event/before_move
@@ -215,6 +225,7 @@
 // atom/hit_atom: the atom hit by the throw impact
 // speed: the speed at which the thrown atom was thrown
 // mob/living/user: the mob who threw the atom, if any
+// thrown_atom: the atom that was thrown
 /event/throw_impact
 
 //Called by examine
@@ -261,6 +272,33 @@
 // Arguments:
 // atom/movable/exiter: the movable exiting the area
 /event/area_exited
+
+// Arguments:
+// mob/killer: the person who killed
+// mob/victim: the person who got killed
+/event/kill
+
+// Arguments:
+// time: shuttle timer
+// direction: shuttle direction
+/event/shuttletimer
+
+// Called when a shuttle arrives at a virtual_z (after all turfs have been placed)
+// Arguments:
+// datum/virtual_z/vz: the virtual z-level the shuttle arrived at
+// datum/shuttle/shuttle: the shuttle that arrived
+/event/shuttle_arrived
+
+// Called when a shuttle departs from a virtual_z (after all turfs have been replaced with base turfs)
+// Arguments:
+// datum/virtual_z/vz: the virtual z-level the shuttle departed from
+// datum/shuttle/shuttle: the shuttle that departed
+/event/shuttle_departed
+
+// Called by miscellaneous functions not covered by entered, equipped and unequipped events for cameranet updates
+// Arguments:
+// atom/movable/mover: the atom changing status on the cameranet
+/event/camera_sight_changed
 
 // Called by both area/Entered and area/Exited if the atom changing areas is a mob
 // Arguments:
@@ -325,13 +363,20 @@
 /datum/proc/invoke_event(event/event_type, list/arguments)
 	SHOULD_NOT_OVERRIDE(TRUE)
 	var/list/event_handlers = registered_events[event_type]
+	var/list/dead_keys
 	for(var/key in event_handlers)
 		var/list/handler = event_handlers[key]
 		var/objRef = handler[EVENT_HANDLER_OBJREF_INDEX]
 		var/procName = handler[EVENT_HANDLER_PROCNAME_INDEX]
+		// Skip handlers whose target was destroyed without unregistering. Defer removal until iteration finishes so we don't reshuffle the list mid-loop.
+		if(!objRef)
+			LAZYADD(dead_keys, key)
+			continue
 		// not |= because `null |= list()` is a runtime error
 		// but `null = null | list()` is not.
 		. = . | call(objRef, procName)(arglist(arguments))
+	if(dead_keys)
+		event_handlers -= dead_keys
 
 /**
   * Registers a proc to be called on an object whenever the specified event_type
@@ -349,8 +394,8 @@
 		registered_events[event_type] = list()
 	var/key = "[ref(target)]:[procname]"
 	registered_events[event_type][key] = list(
-		EVENT_HANDLER_OBJREF_INDEX = target,
-		EVENT_HANDLER_PROCNAME_INDEX = procname
+		/*EVENT_HANDLER_OBJREF_INDEX*/ target,
+		/*EVENT_HANDLER_PROCNAME_INDEX*/ procname
 	)
 
 /**
@@ -373,6 +418,18 @@
 		registered_events -= event_type
 	if(!registered_events.len)
 		registered_events = null
+
+/**
+  * Checks if a datum has a registered event.
+  * Arguments:
+  * * event/event_type Required. The typepath of the event to unregister.
+  * * datum/target Required. The object that's been previously registered.
+  * * procname Required. The proc of the object.
+  */
+/datum/proc/has_event(event/event_type, datum/target, procname)
+	if(!target || !procname)
+		return registered_events && registered_events[event_type]
+	return registered_events && registered_events[event_type] && registered_events[event_type]["[ref(target)]:[procname]"]
 
 #undef EVENT_HANDLER_OBJREF_INDEX
 #undef EVENT_HANDLER_PROCNAME_INDEX

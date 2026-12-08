@@ -166,8 +166,8 @@ var/list/map_dimension_cache = list()
 		clipmax_x = min(clipmax_x,map_width)
 		clipmax_y = min(clipmax_y,map_height)
 
-		var/x_check = rotate == 0 || rotate == 180 ? map_width + x_offset : map_height + y_offset
-		var/y_check = rotate == 0 || rotate == 180 ? map_height + y_offset : map_width + x_offset
+		var/x_check = rotate == 0 || rotate == 180 ? map_width + x_offset : max(map_width, map_height) + x_offset
+		var/y_check = rotate == 0 || rotate == 180 ? map_height + y_offset : map_width + y_offset
 		if(world.maxx < x_check)
 			var/old_max_x = world.maxx + 1
 			if(!map.can_enlarge)
@@ -328,7 +328,10 @@ var/list/map_dimension_cache = list()
 
 	//Locate the area object
 	instance = locate(members[index])
-
+	if(!isarea(instance))
+		WARNING("Instance at [members[index]] is not an area!")
+	if(istype(instance, /area/template_noop))
+		instance = get_area(locate(xcrd,ycrd,zcrd))
 	if(!isspace(instance)) //Space is the default area and contains every loaded turf by default
 		instance.contents.Add(locate(xcrd,ycrd,zcrd))
 		spawned_atoms.Add(instance)
@@ -340,7 +343,6 @@ var/list/map_dimension_cache = list()
 	//We have to add it manually
 	if(!areas.Find(instance))
 		var/area/A = instance
-
 		if(istype(A))
 			areas.Add(instance)
 
@@ -363,7 +365,7 @@ var/list/map_dimension_cache = list()
 		last_turf_index++
 
 	//instanciate the last /turf
-	var/turf/T = instance_atom(members[last_turf_index],members_attributes[last_turf_index],xcrd,ycrd,zcrd,rotate)
+	var/turf/T = instance_atom(members[last_turf_index],members_attributes[last_turf_index],xcrd,ycrd,zcrd,rotate,overwrite)
 
 	if(first_turf_index != last_turf_index) //More than one turf is present - go from the lowest turf to the turf before the last one
 		var/turf_index = first_turf_index
@@ -379,9 +381,15 @@ var/list/map_dimension_cache = list()
 
 	//finally instance all remainings objects/mobs
 	for(index=1,index < first_turf_index,index++)
-		var/atom/new_atom = instance_atom(members[index],members_attributes[index],xcrd,ycrd,zcrd,rotate)
+		var/atom/new_atom = instance_atom(members[index],members_attributes[index],xcrd,ycrd,zcrd,rotate,overwrite)
+		// dont keep refs to things that qdel themselves in New() (like /obj/effect/decal/warning_stripes or whatever paint decals or something)
+		// prevent hdel
+		if(new_atom && new_atom.gcDestroyed)
+			continue
 		spawned_atoms.Add(new_atom)
 
+	if(!spawned_atoms.len)
+		WARNING("No atoms spawned in grid parse! (Model key: [model])")
 	return spawned_atoms
 
 ////////////////
@@ -389,16 +397,21 @@ var/list/map_dimension_cache = list()
 ////////////////
 
 //Instance an atom at (x,y,z) and gives it the variables in attributes
-/dmm_suite/proc/instance_atom(var/path,var/list/attributes, var/x, var/y, var/z, var/rotate)
+/dmm_suite/proc/instance_atom(var/path,var/list/attributes, var/x, var/y, var/z, var/rotate, var/overwrite)
 	if(!path)
+		return
+	if(!overwrite && path == get_base_turf(z))
 		return
 	var/timestart = world.timeofday
 	var/atom/instance
 	_preloader.setup(attributes, path)
 
 	var/turf/T = locate(x,y,z)
+	if(!T)
+		WARNING("Turf at [x], [y], [z] not found!")
+		return
 	if(ispath(path, /turf)) //Turfs use ChangeTurf
-		if(path != T.type)
+		if(path != T.type && path != /turf/template_noop)
 			instance = T.ChangeTurf(path, allow = 1)
 			T = instance
 	else
@@ -414,6 +427,8 @@ var/list/map_dimension_cache = list()
 	var/timetook2instance = world.timeofday - timestart
 	if(timetook2instance > 1)
 		log_debug("Slow atom instance. [instance] ([instance.type]) at [T?.x],[T?.y],[T?.z] took [timetook2instance/10] seconds to instance.")
+	//if(!instance)
+		//WARNING("No instance created or found at [T?.x],[T?.y],[T?.z]!")
 	return instance
 
 //text trimming (both directions) helper proc
@@ -505,22 +520,6 @@ var/list/map_dimension_cache = list()
 		placed.opacity = 1
 	placed.underlays += turfs_underlays
 
-/atom/New()
-	// Incase any lighting vars are on in the typepath we turn the light on in New().
-
-	if (light_power && light_range)
-		update_light()
-
-	if (opacity && isturf(loc))
-		var/turf/T = loc
-		T.has_opaque_atom = TRUE // No need to recalculate it in this case, it's guaranteed to be on afterwards anyways.
-
-	//atom creation method that preloads variables at creation
-	if(use_preloader && (src.type == _preloader.target_path))//in case the instanciated atom is creating other atoms in New()
-		_preloader.load(src)
-
-	. = ..()
-
 //////////////////
 //Preloader datum
 //////////////////
@@ -547,3 +546,11 @@ var/use_preloader = FALSE
 	var/list/what_vars = what.vars
 	for(var/attribute in local_attributes)
 		what_vars[attribute] = local_attributes[attribute]
+
+/turf/template_noop
+	name = "Template Passthrough"
+	icon_state = "noop"
+
+/area/template_noop
+	name = "Template Passthrough"
+	icon_state = "noop"

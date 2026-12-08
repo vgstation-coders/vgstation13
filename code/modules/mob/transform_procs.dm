@@ -1,5 +1,3 @@
-#define MONKEY_ANIM_TIME 22
-
 // A standardized proc for turning a mob into a monkey
 // ignore_primitive will force the mob to specifically become a monkey and not its primitive type
 // returns the monkey mob
@@ -148,18 +146,34 @@
 			comm.ai += O
 	if(mind)
 		mind.transfer_to(O)
+		O.mind.assigned_role = "AI"
 	else
 		O.key = key
 	O.verbs += /mob/living/silicon/ai/proc/show_laws_verb
 	O.verbs += /mob/living/silicon/ai/proc/ai_statuschange
 	O.job = "AI"
-	O.mind.assigned_role = "AI"
 	mob_rename_self(O,"ai", null, 1)
 	. = O
 	if(del_mob)
 		qdel(src)
 
 	O.show_intro_text()
+
+// The mind keeps its antagonist roles when it moves into a new shell. Roles that
+// opt in via drops_on_borging are dropped here; roles that support silicon
+// bodies (like vampires) stay on the mind and restore themselves later.
+/mob/proc/drop_antag_roles_on_borging()
+	if(!mind)
+		return
+	for(var/role_id in mind.antag_roles.Copy())
+		var/datum/role/R = mind.antag_roles[role_id]
+		if(!R || !R.drops_on_borging)
+			continue
+		if(istype(R, /datum/role/revolutionary))
+			var/datum/role/revolutionary/rev = R
+			rev.Drop(TRUE)
+		else
+			R.Drop()
 
 /mob/proc/Robotize(var/delete_items = FALSE, var/skipnaming=FALSE, var/malfAI=null)
 	if(!Premorph(delete_items))
@@ -176,7 +190,8 @@
 	O.forceMove(loc)
 	O.mmi = new /obj/item/device/mmi(O)
 	O.mmi.transfer_identity(src)//Does not transfer key/client.
-	var/datum/job/job_datum = job_master.GetJob("Cyborg")
+	O.drop_antag_roles_on_borging()
+	var/datum/job/job_datum = locate(/datum/job/cyborg) in job_master.occupations
 	if(jobban_isbanned(O, "Cyborg") || (job_datum ? !job_datum.player_old_enough(O.client) : 0)) //You somehow managed to get borged, congrats.
 		to_chat(src, "<span class='warning' style=\"font-family:Courier\">WARNING: Illegal operation detected.</span>")
 		to_chat(src, "<span class='danger'>Self-destruct mechanism engaged.</span>")
@@ -187,7 +202,8 @@
 	if(!skipnaming)
 		spawn()
 			O.Namepick()
-	O.mind.assigned_role = "Cyborg"
+	if(O.mind) //Otherwise it would runtime if done against mindless mobs
+		O.mind.assigned_role = "Cyborg"
 	qdel(src)
 	return O
 
@@ -206,6 +222,7 @@
 	O.forceMove(loc)
 	O.mmi = new /obj/item/device/mmi(O)
 	O.mmi.transfer_identity(src)//Does not transfer key/client.
+	O.drop_antag_roles_on_borging()
 	if(jobban_isbanned(O, "Mobile MMI")) //You somehow managed to get MoMMI'd, congrats.
 		to_chat(src, "<span class='warning' style=\"font-family:Courier\">WARNING: Illegal operation detected.</span>")
 		to_chat(src, "<span class='danger'>Self-destruct mechanism engaged.</span>")
@@ -215,7 +232,8 @@
 	if(!skipnaming)
 		spawn()
 			O.Namepick()
-	O.mind.assigned_role = "Mobile MMI"
+	if(O.mind)
+		O.mind.assigned_role = "Mobile MMI"
 	qdel(src)
 	return O
 
@@ -291,7 +309,8 @@
 	new_human.randomise_appearance_for(new_human.gender)
 	if(!new_species || !(new_species in all_species))
 		new_species = pick(whitelisted_species)
-	new_human.set_species(new_species)
+	new_human.set_species(new_species, transfer_damage = TRUE, target_override = src) //Transfer damage from the current mob to the new one
+	new_human.regenerate_icons()
 	if(isliving(src))
 		var/mob/living/L = src
 		new_human.languages |= L.languages
@@ -313,7 +332,7 @@
 
 /mob/proc/Animalize()
 	var/mobtext = input("Filter to a type name", "Choose a type") as text
-	var/mobpath = filter_list_input("Which type of mob should [src] turn into?", "Choose a type", get_matching_types(mobtext, /mob/living/simple_animal))
+	var/mobpath = filter_typelist_input("Which type of mob should [src] turn into?", "Choose a type", get_matching_types(mobtext, /mob/living/simple_animal))
 	if(!mobpath)
 		return
 	if(!safe_animal(mobpath))
@@ -378,5 +397,6 @@
 		my_appearance.b_facial = my_appearance.b_hair = 5
 		update_hair() //wie zal dat zijn?
 
-
-#undef MONKEY_ANIM_TIME
+		drop_hands(force_drop = 1)
+		var/strooigoed = new /obj/item/weapon/reagent_containers/food/snacks/kruidnoten(get_active_hand())
+		put_in_hands(strooigoed)

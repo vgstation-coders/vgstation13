@@ -97,6 +97,11 @@ var/list/pinpointerpinpointer_list = list()
 		else
 			to_chat(user,"<span class='info'>No active nuclear devices detected.</span>")
 
+/obj/item/weapon/pinpointer/Move(var/newloc, var/direction, var/step_x, var/step_y, var/glide_size_override)
+	var/temp = dir
+	..(newloc, direction, step_x, step_y, glide_size_override)
+	dir = temp	//do not update dir when dragged around
+
 /obj/item/weapon/pinpointer/advpinpointer
 	name = "Advanced Pinpointer"
 	icon = 'icons/obj/device.dmi'
@@ -260,14 +265,16 @@ var/list/pinpointerpinpointer_list = list()
 	desc = "A pinpointer that has been illegally modified to track the PDA of a crewmember for malicious reasons."
 	watches_nuke = FALSE
 	pinpointable = FALSE
+	mech_flags = MECH_SCAN_ILLEGAL
+	origin_tech = Tc_SYNDICATE + "=1"
 	var/dna_profile
 	var/nextuse
 
 /obj/item/weapon/pinpointer/pdapinpointer/examine(mob/user)
 	..()
 	var/timeuntil = altFormatTimeDuration(max(0, nextuse-world.time))
-	to_chat(user, "<span class='notice'>[src] [timeuntil ? "can select a target again in [timeuntil]." : "is ready to select a new target!"]</span>") 
-	
+	to_chat(user, "<span class='notice'>[src] [timeuntil ? "can select a target again in [timeuntil]." : "is ready to select a new target!"]</span>")
+
 
 /obj/item/weapon/pinpointer/pdapinpointer/attack_self()
 	if(!active)
@@ -288,10 +295,10 @@ var/list/pinpointerpinpointer_list = list()
 	set category = "Object"
 	set name = "Select pinpointer target"
 	set src in view(1)
-	
+
 	if(usr.stat || !src.Adjacent(usr))
 		return
-	
+
 	if(!dna_profile)
 		dna_profile = usr.dna.unique_enzymes
 		to_chat(usr, "<span class='notice'>You submit a DNA sample to [src]</span>")
@@ -384,4 +391,20 @@ var/list/pinpointerpinpointer_list = list()
 		if(distance < closest_distance)
 			closest_distance = distance
 			target = dude
+	point_at(target)
+
+/obj/item/weapon/pinpointer/outpost
+	name = "trading outpost pinpointer"
+	desc = "A modified pinpointer for traders traveling through space to get to their station more easily."
+	watches_nuke = FALSE
+	//Attunes to the first window it detects sharing a z-level with the device.
+	//There should probably only be one trade window, but this is future-proof.
+
+/obj/item/weapon/pinpointer/outpost/process()
+	while(!target)
+		var/obj/structure/trade_window/TW = pick(SStrade.all_twindows)
+		var/turf/T = get_turf(src)
+		if(TW.z == T.z)
+			target = TW
+		return
 	point_at(target)

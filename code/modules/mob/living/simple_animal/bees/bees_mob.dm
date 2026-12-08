@@ -11,6 +11,15 @@
 
 var/bee_mobs_count = 0
 
+//Lingering effects that keep bees calm while they carry water or holy water.
+//Direct splashes are handled by /datum/reagent/water/reaction_animal
+var/list/bee_calmers = list(
+	/obj/effect/decal/chemical_puff,
+	/obj/effect/smoke/chem,
+	/obj/effect/water,
+	/obj/effect/foam,
+	)
+
 /mob/living/simple_animal/bee
 	name = "swarm of bees"
 	icon = 'icons/obj/apiary_bees_etc.dmi'
@@ -36,7 +45,7 @@ var/bee_mobs_count = 0
 	var/list/visited_plants = list()
 	var/datum/bee_species/bee_species = null
 	var/turf/building = null
-	pass_flags = PASSTABLE
+	pass_flags = PASSTABLE | PASSRAILING
 	turns_per_move = 6
 	density = 0
 	gender = PLURAL
@@ -77,6 +86,8 @@ var/bee_mobs_count = 0
 
 
 /mob/living/simple_animal/bee/Destroy()
+	walk(src, 0) //walk_to holds a ref even after the function returns so it needs to be canceled manually
+	apiary_reservation -= src //we may have been added by reserve_apiary() and not yet removed by its spawn(300) (lmao)
 	bee_mobs_count--
 	if(home)
 		for (var/datum/bee/B in bees)
@@ -84,7 +95,9 @@ var/bee_mobs_count = 0
 		home = null
 	destination = null
 	target = null
+	target_turf = null
 	target_plant = null
+	building = null
 	for (var/datum/bee/B in bees)
 		qdel(B)//it'll get removed from the bees list in the datum's Destroy() proc.
 	bees.len = 0
@@ -247,18 +260,9 @@ var/bee_mobs_count = 0
 			return
 
 	//Calming bees
-	var/list/calmers = list(
-		/obj/effect/decal/chemical_puff,
-		/obj/effect/smoke/chem,
-		/obj/effect/water,
-		/obj/effect/foam,
-		/obj/effect/steam,
-		/obj/effect/mist,
-		)
-
-	for(var/this_type in calmers)
-		var/obj/effect/check_effect = locate(this_type) in src.loc
-		if(check_effect && (check_effect.reagents.has_reagent(WATER) || check_effect.reagents.has_reagent(HOLYWATER)))
+	for(var/obj/effect/check_effect in loc)
+		if(check_effect.reagents && is_type_in_list(check_effect, bee_calmers) && \
+			(check_effect.reagents.has_reagent(WATER) || check_effect.reagents.has_reagent(HOLYWATER)))
 			calming()
 			break
 
@@ -639,6 +643,10 @@ var/bee_mobs_count = 0
 		return
 	if (!Adjacent(target))
 		return
+	if(isliving(target))
+		var/mob/living/L = target
+		if(!L.tangibility)
+			return
 	var/mob/living/carbon/human/M = target
 	var/sting_prob = 100
 	if(istype(M))
@@ -668,9 +676,9 @@ var/bee_mobs_count = 0
 			bee_species.after_sting(sting_quality)
 			return
 		if (BEE_STING_PIERCE)
-			M.visible_message("<span class='warning'>\The [src] are stinging \the [M] through their protection!</span>", "<span class='warning'>You have been stung by \the [src] through your protection!</span>")
+			M.visible_message("<span class='warning'>\The [src] [gender == PLURAL ? "are" : "is"] stinging \the [M] through their protection!</span>", "<span class='warning'>You have been stung by \the [src] through your protection!</span>")
 		if (BEE_STING_NORMAL)
-			M.visible_message("<span class='warning'>\The [src] are stinging \the [M]!</span>", "<span class='warning'>You have been stung by \the [src]!</span>")
+			M.visible_message("<span class='warning'>\The [src] [gender == PLURAL ? "are" : "is"] stinging \the [M]!</span>", "<span class='warning'>You have been stung by \the [src]!</span>")
 	M.apply_damage(current_physical_damage, BRUTE)
 	M.apply_damage(current_poison_damage, TOX)
 	M.flash_pain()

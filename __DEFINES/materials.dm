@@ -11,6 +11,7 @@
 #define MAT_CARDBOARD   "$cardboard"
 #define MAT_WOOD		"$wood"
 #define MAT_FABRIC		"$fabric"
+#define MAT_WAX			"$wax"
 #define MAT_BRASS   	"$brass"
 #define MAT_RALLOY   	"$ralloy"
 #define MAT_ICE			"$ice"
@@ -30,8 +31,10 @@
 #define MAT_CERENKITE "$cerenkite"
 #define MAT_MOLITZ    "$molitz"
 #define MAT_GINGERBREAD "$gingerbread"
+#define MAT_RETICULITE "$reticulite"
 
 
+#define VALUE_MISC 0.1
 #define VALUE_IRON 0.2
 #define VALUE_GLASS 0.2
 #define VALUE_DIAMOND 50
@@ -44,6 +47,9 @@
 #define VALUE_MYTHRIL 1
 #define VALUE_TELECRYSTAL 1
 
+//wax sheets
+#define WAX_PER_HONEYCOMB 4
+#define WAX_SHEETS_PER_POWDER 0.2
 
 #define CC_PER_SHEET_MISC        2000
 
@@ -65,6 +71,7 @@
 #define CC_PER_SHEET_CARDBOARD   CC_PER_SHEET_METAL
 #define CC_PER_SHEET_WOOD        CC_PER_SHEET_METAL
 #define CC_PER_SHEET_FABRIC      CC_PER_SHEET_METAL
+#define CC_PER_SHEET_WAX         CC_PER_SHEET_METAL
 #define CC_PER_SHEET_BRASS       CC_PER_SHEET_METAL
 #define CC_PER_SHEET_RALLOY      CC_PER_SHEET_METAL
 
@@ -81,5 +88,7 @@
 #define CC_PER_SHEET_CERENKITE   CC_PER_SHEET_METAL
 #define CC_PER_SHEET_MOLITZ      CC_PER_SHEET_METAL
 #define CC_PER_SHEET_GINGERBREAD CC_PER_SHEET_METAL
+#define CC_PER_SHEET_RETICULITE  CC_PER_SHEET_DIAMOND
 
 #define CC_PER_U 10 //How many cc per 1 u of reagent in eg. a glass of water or a human's bloodstream.
+#define U_PER_SHEET 20 //Same as above, but for making sheets

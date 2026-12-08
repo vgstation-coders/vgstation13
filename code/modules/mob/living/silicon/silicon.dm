@@ -4,6 +4,9 @@
 	can_butcher = 0
 	mob_property_flags = MOB_ROBOTIC
 	meat_type = null
+	standard_dizzy_reduce = 2 //This literally only exists because it was reworked a little and it keeps them behaving the same as before, set to 1 if you don't want that
+	rested_dizzy_reduce = 2 //They don't use this
+	rested_jitter_reduce = 1 //Likewise
 
 	var/flashed = 0
 	var/syndicate = 0
@@ -27,6 +30,7 @@
 	var/datum/state_laws_ui/state_laws_ui = new() //holds the UI state for the State Laws verb. See: state_laws.dm
 
 	var/stored_freqs = 0
+	var/time_last_speech = 0 // Used to prevent spam, put here so silicons can properly talk.
 
 /mob/living/silicon/hasFullAccess()
 	return 1
@@ -34,8 +38,14 @@
 /mob/living/silicon/GetAccess()
 	return get_all_accesses()
 
+/mob/living/silicon/rest_action()
+	to_chat(src, "<span class='notice'>You don't need to rest in this form.</span>")
+
 /mob/living/silicon/feels_pain()
 	return FALSE
+
+/mob/living/silicon/get_typing_indicator_state()
+	return TYPING_INDICATOR_SILICON
 
 /mob/living/silicon/proc/can_diagnose()
 	return null
@@ -124,13 +134,13 @@
 			for(var/i = 1; i < alarm_types_clear.len; i++)
 				alarm_types_clear[i] = 0
 
-/mob/living/silicon/drop_item(var/obj/item/to_drop, var/atom/Target, force_drop = 0)
+/mob/living/silicon/drop_item(var/obj/item/to_drop, var/atom/Target, force_drop = 0, failmsg)
 	return 1
 
 /mob/living/silicon/emp_act(severity)
 	for(var/obj/item/stickybomb/B in src)
 		if(B.stuck_to)
-			visible_message("<span class='warning'>\the [B] stuck on \the [src] suddenly deactivates itself and falls to the ground.</span>")
+			visible_message("<span class='warning'>\The [B] stuck on \the [src] suddenly deactivates itself and falls to the ground.</span>")
 			B.deactivate()
 			B.unstick()
 
@@ -155,7 +165,7 @@
 /mob/living/silicon/bullet_act(var/obj/item/projectile/Proj)
 	if(!Proj.nodamage)
 		adjustBruteLoss(Proj.damage)
-	Proj.on_hit(src,2)
+	Proj.robot_on_hit(src,100) //Unique variant of on_hit
 	return PROJECTILE_COLLISION_DEFAULT
 
 /mob/living/silicon/apply_effect(var/effect = 0,var/effecttype = STUN, var/blocked = 0)
@@ -223,10 +233,11 @@
 		show_station_time()
 		show_emergency_shuttle_eta()
 		show_system_integrity()
-		for(var/datum/faction/F in ticker.mode.factions)
-			var/F_stat = F.get_statpanel_addition()
-			if(F_stat)
-				stat(null, "[F_stat]")
+		if(ticker?.mode)
+			for(var/datum/faction/F in ticker.mode.factions)
+				var/F_stat = F.get_statpanel_addition()
+				if(F_stat)
+					stat(null, "[F_stat]")
 
 // this function displays the stations manifest in a separate window
 /mob/living/silicon/proc/show_station_manifest()
@@ -235,7 +246,7 @@
 	if(data_core)
 		dat += data_core.get_manifest(1) // make it monochrome
 	dat += "<br>"
-	src << browse(dat, "window=airoster")
+	src << browse(HTML_SKELETON(dat), "window=airoster")
 	onclose(src, "airoster")
 
 /mob/living/silicon/electrocute_act(const/shock_damage, const/obj/source, const/siemens_coeff = 1.0)
@@ -301,17 +312,22 @@
 	if(default_language)
 		dat += "Current default language: [default_language] - <a href='byond://?src=\ref[src];default_lang=reset'>reset</a><br/><br/>"
 
-	for(var/datum/language/L in languages)
+	var/list/spoken_languages = get_spoken_languages()
+
+	for(var/datum/language/L in get_known_languages())
 		var/default_str
 		if(L == default_language)
 			default_str = " - default - <a href='byond://?src=\ref[src];default_lang=reset'>reset</a>"
 		else
-			default_str = " - <a href='byond://?src=\ref[src];default_lang=[L]'>set default</a>"
+			default_str = " - <a href='byond://?src=\ref[src];default_lang=[html_encode("[L]")]'>set default</a>"
 
 		var/synth = (L in speech_synthesizer_langs)
-		dat += "<b>[L.name] (:[L.key])</b>[synth ? default_str : null]<br/>Speech Synthesizer: <i>[synth ? "YES" : "NOT SUPPORTED"]</i><br/>[L.desc]<br/><br/>"
+		// Universal speak lets the mob speak languages the synthesizer cannot, so
+		// the default link follows the same spoken list as set_default_language()
+		// while the marker stays about the synthesizer itself.
+		dat += "<b>[L.name] (:[L.key])</b>[(L in spoken_languages) ? default_str : null]<br/>Speech Synthesizer: <i>[synth ? "YES" : "NOT SUPPORTED"]</i><br/>[L.desc]<br/><br/>"
 
-	src << browse(dat, "window=checklanguage")
+	src << browse(HTML_SKELETON(dat), "window=checklanguage")
 	return
 
 /mob/living/silicon/dexterity_check()
@@ -362,3 +378,11 @@
 		return
 	if(ui_key == "state_laws")
 		return state_laws_ui_interact(user, ui_key, ui, force_open) //state_laws.dm
+
+//A separate check from attacked_by (a carbon-level proc), with only a fragment in order to play hitsounds
+/mob/living/silicon/attacked_by(var/obj/item/I, var/mob/living/user, def_zone, originator, crit, flavor, force)
+	if(!..())
+		return FALSE
+	if(I.hitsound)
+		playsound(loc, I.hitsound, 50, 1, -1)
+	return TRUE

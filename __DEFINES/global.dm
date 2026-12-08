@@ -85,6 +85,9 @@ var/station_name = null
 var/game_version = "veegee"
 var/changelog_hash = ""
 var/game_year = (text2num(time2text(world.realtime, "YYYY")) + 544)
+var/time_taken_to_init = 0
+var/time_taken_in_lobby = 0
+var/roundstart_timestamp = 0
 
 var/going = 1.0
 var/master_mode = "extended"//"extended"
@@ -105,6 +108,7 @@ var/list/bombers = list(  )
 var/list/admin_log = list (  )
 var/list/lawchanges = list(  ) //Stores who uploaded laws to which silicon-based lifeform, and what the law was
 var/list/shuttles = list(  )
+var/list/all_shuttle_datums = list() //Every existing /datum/shuttle, including ones setup_shuttles() dropped from shuttles because their area wasn't loaded yet
 var/list/reg_dna = list(  )
 
 var/CELLRATE = 0.002  // multiplier for watts per tick <> cell storage (eg: .002 means if there is a load of 1000 watts, 20 units will be taken from a cell per second)
@@ -124,7 +128,7 @@ var/airtunnel_bottom = 72 // default
 var/list/monkeystart = list()
 var/list/wizardstart = list()
 var/list/grinchstart = list()
-var/list/hobostart = list()
+var/list/hobostart = list() //spawn turf -> /datum/hobo_preset type for hobos spawning there
 var/list/newplayer_start = list()
 var/list/latejoin = list()
 var/list/assistant_latejoin = list()
@@ -302,23 +306,26 @@ var/holomaps_initialized = 0
 
 //Broken mob list
 var/list/blacklisted_mobs = list(
-		/mob/living/simple_animal/space_worm,							// Unfinished. Very buggy, they seem to just spawn additional space worms everywhere and eating your own tail results in new worms spawning.
-		/mob/living/simple_animal/hostile/humanoid,						// JUST DON'T DO IT, OK?
-		/mob/living/simple_animal/hostile/retaliate/cockatrice,			// I'm just copying this from transmog.
-		/mob/living/simple_animal/hostile/giant_spider/hunter/dead,		// They are dead.
-		/mob/living/simple_animal/hostile/asteroid/hivelordbrood,		// Your motherfucking life ends in 5 seconds.
-		/mob/living/simple_animal/hologram,								// Can't live outside the holodeck.
-		/mob/living/simple_animal/hostile/carp/holocarp,				// These can but they're just a retarded hologram carp reskin for the love of god.
-		/mob/living/slime_pile,											// They are dead.
-		/mob/living/adamantine_dust, 									// Ditto
-		/mob/living/simple_animal/hostile/viscerator,					// Nope.
-		/mob/living/simple_animal/hostile/mining_drone,					// This thing is super broken in the hands of a player and it was never meant to be summoned out of actual mining drone cubes.
-		/mob/living/simple_animal/bee,									// Aren't set up to be playable
-		/mob/living/simple_animal/hostile/asteroid/goliath/david/dave,	// Isn't supposed to be spawnable by xenobio
-		/mob/living/simple_animal/hostile/bunnybot,						// See viscerator
-		/mob/living/carbon/human/NPC,									// Unfinished, with its own AI that conflicts with player movements.
-		/mob/living/simple_animal/hostile/pulse_demon/,					// Your motherfucking life ends in 0 seconds.
-		/mob/living/simple_animal/hostile/slime,						// Instantly kills player and destroys the MC.
+		/mob/living/simple_animal/space_worm,								// Unfinished. Very buggy, they seem to just spawn additional space worms everywhere and eating your own tail results in new worms spawning.
+		/mob/living/simple_animal/hostile/humanoid,							// JUST DON'T DO IT, OK?
+		/mob/living/simple_animal/hostile/retaliate/cockatrice,				// I'm just copying this from transmog.
+		/mob/living/simple_animal/hostile/giant_spider/hunter/dead,			// They are dead.
+		/mob/living/simple_animal/hostile/asteroid/hivelordbrood,			// Your motherfucking life ends in 5 seconds.
+		/mob/living/simple_animal/hostile/asteroid/hivelordbrood/guardian,	// Ditto
+		/mob/living/simple_animal/hologram,									// Can't live outside the holodeck.
+		/mob/living/simple_animal/hostile/carp/holocarp,					// These can but they're just a retarded hologram carp reskin for the love of god.
+		/mob/living/slime_pile,												// They are dead.
+		/mob/living/adamantine_dust, 										// Ditto
+		/mob/living/simple_animal/hostile/viscerator,						// Nope.
+		/mob/living/simple_animal/hostile/mining_drone,						// This thing is super broken in the hands of a player and it was never meant to be summoned out of actual mining drone cubes.
+		/mob/living/simple_animal/bee,										// Aren't set up to be playable
+		/mob/living/simple_animal/hostile/asteroid/goliath/david/dave,		// Isn't supposed to be spawnable by xenobio
+		/mob/living/simple_animal/hostile/bunnybot,							// See viscerator
+		/mob/living/carbon/human/NPC,										// Unfinished, with its own AI that conflicts with player movements.
+		/mob/living/simple_animal/hostile/pulse_demon,						// Your motherfucking life ends in 0 seconds.
+		/mob/living/simple_animal/hostile/pulse_demon/maxedout,				// Admin testing mob, do not ever spawn otherwise.
+		/mob/living/simple_animal/hostile/slime,							// Instantly kills player and destroys the MC.
+		/mob/living/simple_animal/hostile/asteroid/goldgrub,				// High chance of running off and disappearing.
 		)
 
 //Boss monster list
@@ -401,3 +408,6 @@ var/list/machinery_rating_cache = list() // list of type path -> number
 
 var/runescape_pvp = FALSE
 var/runescape_skull_display = FALSE
+
+//Custom Harm Alarm lines
+var/global/harm_alarm_line = fexists("config/custom_lines.txt") ? pick(file2list("config/custom_lines.txt")) : "BZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZT"

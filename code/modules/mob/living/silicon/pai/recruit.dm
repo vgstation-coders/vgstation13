@@ -35,30 +35,40 @@ var/datum/paiController/paiController			// Global handler for pAI candidates
 	if(href_list["download"])
 		var/datum/paiCandidate/candidate = locate(href_list["candidate"])
 		var/obj/item/device/paicard/card = locate(href_list["device"])
-		if(card.pai)
+		if(!istype(card) || !istype(candidate))
 			return
-		if(istype(card,/obj/item/device/paicard) && istype(candidate,/datum/paiCandidate))
-			var/mob/living/silicon/pai/pai = new(card)
-			if(!candidate.name)
-				pai.name = pick(ninja_names)
-			else
-				pai.name = candidate.name
-			pai.real_name = pai.name
-			pai.key = candidate.key
+		if(card.pai || !card.looking_for_personality)
+			return
+		// Same reach check as the card's own menu (paicard/Topic).
+		if(!usr || usr.incapacitated() || !in_range(card, usr))
+			return
+		// The link may be stale: the candidate must still be a ready, connected observer.
+		if(!(candidate in pai_candidates) || !candidate.ready || !get_candidate_observer(candidate))
+			return
+		var/mob/living/silicon/pai/pai = new(card)
+		if(!candidate.name)
+			pai.name = pick(ninja_names)
+		else
+			pai.name = candidate.name
+		pai.real_name = pai.name
+		pai.key = candidate.key
 
-			card.setPersonality(pai)
-			card.looking_for_personality = 0
+		card.setPersonality(pai)
+		card.looking_for_personality = 0
 
-			//RemoveAllFactionIcons(card.pai.mind)
+		//RemoveAllFactionIcons(card.pai.mind)
 
-			pai_candidates -= candidate
-			for(var/obj/item/device/paicard/p in paicard_list)
-				if(!p.pai && !pai_candidates.len)
-					p.removeNotification()
-			usr << browse(null, "window=findPai")
+		pai_candidates -= candidate
+		for(var/obj/item/device/paicard/p in paicard_list)
+			if(!p.pai && !pai_candidates.len)
+				p.removeNotification()
+		usr << browse(null, "window=findPai")
 
 	if(href_list["new"])
 		var/datum/paiCandidate/candidate = locate(href_list["candidate"])
+		// Only the candidate's own player may edit it.
+		if(!istype(candidate) || !(candidate in pai_candidates) || !usr || !usr.key || candidate.key != usr.key)
+			return
 		var/option = href_list["option"]
 		var/t = ""
 
@@ -147,19 +157,20 @@ var/datum/paiController/paiController			// Global handler for pAI candidates
 		<h3><a href='byond://?src=\ref[src];option=submit;new=1;candidate=\ref[candidate]'>Submit Personality</a></h3><br>
 		<a href='byond://?src=\ref[src];option=save;new=1;candidate=\ref[candidate]'>Save Personality</a><br>
 		<a href='byond://?src=\ref[src];option=load;new=1;candidate=\ref[candidate]'>Load Personality</a><br>"}
-	M << browse(dat, "window=paiRecruit")
+	M << browse(HTML_SKELETON(dat), "window=paiRecruit")
+
+// The connected observer currently playing this candidate, or null (the player is in a living mob or gone).
+/datum/paiController/proc/get_candidate_observer(var/datum/paiCandidate/candidate)
+	for(var/mob/dead/observer/o in player_list)
+		if(o.key == candidate.key)
+			return o
 
 /datum/paiController/proc/findPAI(var/obj/item/device/paicard/p, var/mob/user)
 	requestRecruits(p)
 	var/list/available = list()
 	for(var/datum/paiCandidate/c in paiController.pai_candidates)
-		if(c.ready)
-			var/found = 0
-			for(var/mob/dead/observer/o in player_list)
-				if(o.key == c.key)
-					found = 1
-			if(found)
-				available.Add(c)
+		if(c.ready && get_candidate_observer(c))
+			available.Add(c)
 	var/dat = ""
 
 	dat += {"
@@ -191,13 +202,13 @@ var/datum/paiController/paiController			// Global handler for pAI candidates
 
 	dat += "</table>"
 
-	user << browse(dat, "window=findPai")
+	user << browse(HTML_SKELETON(dat), "window=findPai")
 
 /datum/paiController/proc/requestRecruits(var/obj/item/device/paicard/p)
 	for(var/mob/dead/observer/O in player_list) // We handle polling ourselves.
 		if(O.client && get_role_desire_str(O.client.prefs.roles[ROLE_PAI]) != "Never")
 			if(check_recruit(O))
-				to_chat(O, "<span class='recruit'>A pAI card is looking for personalities. (<a href='?src=\ref[src];signup=1'>Sign Up</a> | <a href='?src=\ref[O];follow=\ref[p]'>Teleport</a>)</span>")
+				to_chat(O, "<span class='recruit'>A pAI card is looking for personalities. (<a href='?src=\ref[src];signup=1'>Sign Up</a> | [formatFollow(p,"Teleport")])</span>")
 				//question(O.client)
 
 /datum/paiController/proc/check_recruit(var/mob/dead/observer/O)

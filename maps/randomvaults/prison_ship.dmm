@@ -45,10 +45,6 @@
 /obj/effect/landmark/corpse/civilian,
 /turf/simulated/floor/shuttle/brig,
 /area/vault/prison_ship)
-"m" = (
-/obj/structure/fence,
-/turf/simulated/floor/shuttle/brig,
-/area/vault/prison_ship)
 "n" = (
 /obj/item/device/flashlight/flare/ever_bright,
 /turf/simulated/floor/shuttle/brig,
@@ -63,17 +59,11 @@
 /turf/simulated/floor/shuttle/brig,
 /area/vault/prison_ship)
 "q" = (
-/obj/structure/fence{
-	dir = 4
-	},
+/obj/structure/fence,
 /turf/simulated/floor/shuttle/brig,
 /area/vault/prison_ship)
 "r" = (
-/obj/structure/fence/door/secure/from_south,
-/turf/simulated/floor/shuttle/brig,
-/area/vault/prison_ship)
-"s" = (
-/obj/structure/fence/corner,
+/obj/structure/fence/door/secure/inverted,
 /turf/simulated/floor/shuttle/brig,
 /area/vault/prison_ship)
 "t" = (
@@ -116,6 +106,15 @@
 	dir = 4
 	},
 /turf/space,
+/area/vault/prison_ship)
+"E" = (
+/obj/structure/fence/east,
+/turf/simulated/floor/shuttle/brig,
+/area/vault/prison_ship)
+"P" = (
+/obj/structure/fence,
+/obj/structure/fence/east,
+/turf/simulated/floor/shuttle/brig,
 /area/vault/prison_ship)
 
 (1,1,1) = {"
@@ -182,8 +181,8 @@ C
 a
 a
 B
-m
-s
+E
+P
 t
 t
 C

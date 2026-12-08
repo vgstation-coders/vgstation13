@@ -56,7 +56,7 @@
 	restraint_check = TRUE
 	replace_pronouns = FALSE
 
-/datum/emote/living/dance/cult/can_run_emote(var/mob/user, var/status_check)
+/datum/emote/living/dance/cult/can_run_emote(mob/user, status_check = TRUE, show_message = TRUE)
 	if (user.occult_muted())
 		return FALSE
 	if (iscultist(user) || istype(user, /mob/living/simple_animal/astral_projection))
@@ -96,9 +96,10 @@
 	. = ..()
 	if(params && isalienadult(user))
 		playsound(user.loc, 'sound/voice/hiss6.ogg', 80, 1, 1)
-	if(ishuman(user) && ((M_CLUMSY in user.mutations) || user.reagents.has_reagent(INCENSE_BANANA) || user.reagents.has_reagent(HONKSERUM)))
+	if(. && ishuman(user) && ((M_CLUMSY in user.mutations) || user.reagents.has_reagent(INCENSE_BANANA) || user.reagents.has_reagent(HONKSERUM)))
 		var/mob/living/carbon/human/H = user
 		if(world.time - H.lastDeathgasp > 60 SECONDS)
+			H.lastDeathgasp = world.time
 			playsound(user, 'sound/misc/sadtrombone.ogg', 70, 1)
 	if (. && user.stat == UNCONSCIOUS && !params)
 		user.succumb_proc(0, 1)
@@ -159,7 +160,7 @@ var/list/animals_with_wings = list(
 	message = "flaps their wings ANGRILY!"
 	message_mobtype = list(/mob/living/silicon/robot/mommi = "flaps its utility arms ANGRILY!")
 
-/datum/emote/living/flap/can_run_emote(var/mob/user, var/status_check)
+/datum/emote/living/flap/can_run_emote(mob/user, status_check = TRUE, show_message = TRUE)
 	if (isMoMMI(user))
 		return TRUE
 	if (is_type_in_list(user,animals_with_wings))
@@ -195,7 +196,7 @@ var/list/animals_with_wings = list(
 	message = "jumps!"
 	restraint_check = TRUE
 
-/datum/emote/living/laugh/can_run_emote(mob/living/user, var/status_check = TRUE)
+/datum/emote/living/laugh/can_run_emote(mob/user, status_check = TRUE, show_message = TRUE)
 	. = ..()
 	if(. && iscarbon(user))
 		var/mob/living/carbon/C = user
@@ -293,6 +294,7 @@ var/list/animals_with_wings = list(
 	key_third_person = "surrenders"
 	key_shorthand = "sur"
 	message = "puts their hands on their head and falls to the ground. They surrender%s!"
+	message_mobtype = list(/mob/living/silicon/robot = "powers down its systems and lies still. It surrenders!")
 	emote_type = EMOTE_AUDIBLE
 
 /datum/emote/living/surrender/run_emote(mob/user, params)
@@ -352,6 +354,9 @@ var/list/animals_with_wings = list(
 				else
 					alert("Unable to use this emote, must be either hearable or visible.")
 					return
+			var/display_runechat = input("Display Runechat?") as null|anything in list("Yes", "No")
+			if(display_runechat == "No")
+				emote_type |= EMOTE_NO_RUNECHAT
 			message = custom_emote
 	else
 		message = params
@@ -377,7 +382,7 @@ var/list/animals_with_wings = list(
 		E = emote_list[e]
 		if(E.key in keys)
 			continue
-		if(E.can_run_emote(user, status_check = FALSE))
+		if(E.can_run_emote(user, FALSE, FALSE))
 			keys += E.key
 
 	keys = sortList(keys)
@@ -394,3 +399,10 @@ var/list/animals_with_wings = list(
 
 	to_chat(user, message)
 	return TRUE
+
+/datum/emote/living/gibber
+    key = "gibber"
+    key_third_person = "gibbers"
+    message = "gibbers incoherently!"
+    message_mime = "rapidly moves their hands around incoherently."
+    emote_type = EMOTE_AUDIBLE

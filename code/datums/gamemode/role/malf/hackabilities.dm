@@ -10,6 +10,12 @@
 /datum/malfhack_ability/New(var/obj/machinery/M)
 	machine = M
 
+/datum/malfhack_ability/Destroy()
+	if (machine) // In case we got destroyed but the machine wasn't, this can happen in edge cases.
+		machine.hack_abilities -= src
+		machine = null
+	. = ..()
+
 /datum/malfhack_ability/proc/activate(var/mob/living/silicon/A)
 	var/datum/role/malfAI/M = A.mind.GetRole(MALF)
 	if(!istype(A) || !istype(M))
@@ -241,7 +247,7 @@
 			T.cover.shake_animation(4, 4, 0.2 SECONDS, 20)
 	else
 		machine.shake_animation(4, 4, 0.2 SECONDS, 20)
-	spark(machine)
+	spark(machine, surfaceburn = TRUE)
 	spawn(4 SECONDS)
 		if(machine)
 			explosion(get_turf(machine), -1, 2, 3, 4) // Welding tank sized explosion
@@ -299,7 +305,7 @@
 /datum/malfhack_ability/fake_message/activate(mob/living/silicon/A)
 	if(!machine.hack_overlay) // shouldn't happen
 		return
-	var/fakename = copytext(sanitize(input(A, "Please enter a name for the message.", "Name?", "") as text|null, 1), MAX_NAME_LEN)
+	var/fakename = copytext(sanitize(input(A, "Please enter a name for the message.", "Name?", "") as text|null), 1, MAX_NAME_LEN)
 	if(!fakename)
 		to_chat(A, "<span class='warning'>Message cancelled.</span>")
 		return
@@ -317,7 +323,7 @@
 	else
 		to_chat(A, "<span class='warning'>Message cancelled.</span>")
 		return
-	var/message = copytext(sanitize(input(usr, "Please enter a message.", "Message?", "") as text|null,1), MAX_BROADCAST_LEN)
+	var/message = copytext(sanitize(input(usr, "Please enter a message.", "Message?", "") as text|null), 1, MAX_BROADCAST_LEN)
 	if(!message)
 		to_chat(A, "<span class='warning'>Message cancelled.</span>")
 		return
@@ -422,9 +428,11 @@
 	var/obj/machinery/computer/security/S = machine
 	if(!istype(S))
 		return
-	var/obj/abstract/screen/plane_master/fakecamera_planemaster/F = locate(/obj/abstract/screen/plane_master/fakecamera_planemaster) in S.cam_plane_masters
-	if(F)
+	var/obj/abstract/screen/plane_master/fakecamera_screen_planemaster/F = locate(/obj/abstract/screen/plane_master/fakecamera_screen_planemaster) in S.cam_plane_masters
+	var/obj/abstract/screen/plane_master/fakecamera_button_planemaster/G = locate(/obj/abstract/screen/plane_master/fakecamera_button_planemaster) in S.cam_plane_masters
+	if(F && G)
 		F.alpha = 255  // make the fake image visible
+		G.alpha = 255
 		to_chat(A, "<span class='warning'>You reprogram the image processing software on \the [machine]</span>")
 
 //--------------------------------------------------------

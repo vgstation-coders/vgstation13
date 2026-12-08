@@ -7,18 +7,16 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 	icon = 'icons/obj/chemical.dmi'
 	icon_state = null
 	w_class = W_CLASS_TINY
+	heat_conductivity = 0.90
 	var/amount_per_transfer_from_this = 5
 	var/possible_transfer_amounts = list(5,10,15,25,30)
 	var/volume = 30
 	var/amount_per_imbibe = 5
 	var/attack_mob_instead_of_feed //If true, the reagent container will be used as a melee weapon rather than as a vessel to feed another mob with (in attack()).
 
-	var/thermal_entropy_delay = 2 SECONDS//we run thermal_entropy() every X ticks
-	var/thermal_variation_from_environment = 0.055//how much of the environmental temperature do we want to match per entropy procs
-	var/thermal_variation_modifier = 1//if set to 0, no entropy will occur in that container. More than 1 means it reaches room temperature quicker.
-
 	var/controlled_splash = FALSE	//If true, splashing someone/something with the reagent container will only usr the current amount_per_transfer_from_this instead of all of it
 									//Honestly we should try setting this to TRUE by default for all containers at some point, it's just convenient.
+	var/being_heated = FALSE
 
 /obj/item/weapon/reagent_containers/verb/set_APTFT() //set amount_per_transfer_from_this
 	set name = "Set transfer amount"
@@ -77,7 +75,7 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 	return ..()
 
 /obj/item/weapon/reagent_containers/MiddleAltClick(var/mob/living/user)
-	if(!is_holder_of(user, src))
+	if(user.stat || !Adjacent(user, src))
 		return
 	if(!reagents || !reagents.total_volume)
 		to_chat(user, "<span class='warning'>\The [src] is desperately empty.</span>")
@@ -88,6 +86,7 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 			to_chat(user, "<span class='warning'>You stare at \the [src] intently. Wishing you had a mouth to interact with it.</span>")
 			return
 	thermal_entropy()
+	blow_act(user)
 	playsound(user, 'sound/effects/blow.ogg', 5, 1, -2)
 	var/can_it_burn = round(user.get_splash_burn_damage(amount_per_imbibe, reagents.chem_temp))
 	if (can_it_burn)
@@ -96,6 +95,9 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 		user.visible_message("[user] blows on \the [src].","You blow on \the [src], helping it reach room temperature faster. <span class='warning'>It feels pretty cold still...</span>")
 	else
 		user.visible_message("[user] blows on \the [src].","You blow on \the [src], helping it reach room temperature faster. <span class='notice'>Temperature seems safe...</span>")
+
+/obj/item/weapon/reagent_containers/proc/blow_act(var/mob/living/user)
+	return
 
 /obj/item/weapon/reagent_containers/New()
 	..()
@@ -111,7 +113,7 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 	if(istype(loc, /obj/machinery/iv_drip))
 		var/obj/machinery/iv_drip/holder = loc
 		holder.remove_container()
-	thermal_dissipation_reagents -= reagents
+	thermal_entropy_containers.Remove(src)
 	all_reagent_containers.Remove(src)
 	. = ..()
 
@@ -315,7 +317,7 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 
 		if(success)
 			if (success > 0)
-				to_chat(user, "<span class='notice'>You transfer [success] units of the solution to \the [target].</span>")
+				to_chat(user, target.reagent_transfer_message(success))
 
 			return (success)
 	if(!success)
@@ -403,7 +405,9 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 		reagents.reaction(user, INGEST, amount_override = min(reagents.total_volume,amount_per_imbibe)/(reagents.reagent_list.len))
 		spawn(5)
 			if(reagents)
+				reagents.adjust_consumed_reagents_temp()
 				reagents.trans_to(user, amount_per_imbibe)
+				reagents.reset_consumed_reagents_temp()
 
 	return 1
 
@@ -431,13 +435,34 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 	..()
 	attempt_heating(I, user)
 	process_temperature()
+	if(istype(I,/obj/item/ice_crystal))
+		if(!is_open_container())
+			to_chat(user,"\The [src]'s lid is in the way...")
+			return
+		if(reagents.total_volume>=volume)
+			to_chat(user,"There's no room in \the [src] to fit \the [I]!")
+			return
+		to_chat(user,"You add \the [I] into \the [src].")
+		reagents.add_reagent(ICE, 10, reagtemp = T0C)
+		qdel(I)
 
 /obj/item/weapon/reagent_containers/attempt_heating(atom/A, mob/user)
 	var/temperature = A.is_hot()
-	if(temperature && reagents)
+	if(!(temperature && reagents))
+		return
+	if(!user)
 		reagents.heating(A.thermal_energy_transfer(), temperature)
-		if(user)
-			to_chat(user, "<span class='notice'>You heat \the [src] with \the [A].</span>")
+		return
+	if(being_heated)
+		return
+	being_heated = TRUE
+	to_chat(user, "<span class='notice'>You heat \the [src] with \the [A].</span>")
+	while(user && temperature && do_after(user,src,20)) //Have to keep checking if the thing is hot, welders run out of fuel...
+		temperature = A.is_hot()
+		if(temperature)
+			reagents.heating(A.thermal_energy_transfer(), temperature)
+	to_chat(user, "<span class='notice'>You stop heating \the [src] with \the [A].</span>")
+	being_heated = FALSE
 
 /obj/item/weapon/reagent_containers/Hear(var/datum/speech/speech, var/rendered_speech="")
 	. = ..()
@@ -449,52 +474,9 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 
 /obj/item/weapon/reagent_containers/on_reagent_change()
 	. = ..()
-	//Reagent containers can exchange heat with the surrounding air.
-	heat_dissipation_updates() //Every reagent_containers that should be added to the heat dissipation subsystem should call this on_reagent_change(). If you add something that breaks the supercall chain, be sure to call this.
 	process_temperature()
-
-////////////THERMAL ENTROPY///////////////////////////////////////////////////////////////////////////////////////////////////
-
-//an overly simple thermal entropy proc that lets food match the temperature of their environnement over time
-//we don't send the temperature difference back to the environnement because frankly it's not gonna matter in 99.999% of the cases.
-//furthermore, we stop looping once the temperature is less than a degree away from the environment, until we get moved or picked up.
-//won't resume on passive temperature changes in a room, but we can always add a subsystem later that checks for additional temperature changes every minute or so I guess
-/obj/item/weapon/reagent_containers/process_temperature()
-	thermal_entropy_containers |= src
-
-/obj/item/weapon/reagent_containers/proc/thermal_entropy()
-	set waitfor = FALSE
-
-	if (!reagents || !reagents.total_volume)
-		thermal_entropy_containers.Remove(src)
-		update_temperature_overlays()
-		return
-
-	var/datum/gas_mixture/air = return_air()
-
-	if (!air)
-		thermal_entropy_containers.Remove(src)
-		return
-
-	var/diff = air.temperature - reagents.chem_temp
-
-	//we only bother if there's less than a 1 degree difference
-	if (abs(diff) < 2)
-		thermal_entropy_containers.Remove(src)
-
-	//based on newton's law of cooling
-	reagents.chem_temp = reagents.chem_temp + diff * thermal_variation_from_environment * thermal_variation_modifier
-
-	if(!(reagents.skip_flags & SKIP_RXN_CHECK_ON_HEATING))
-		reagents.handle_reactions()
-
-	update_icon()
 
 /obj/item/weapon/reagent_containers/Move(NewLoc, Dir = 0, step_x = 0, step_y = 0, var/glide_size_override = 0)
-	..()
-	process_temperature()
-
-/obj/item/weapon/reagent_containers/forceMove(atom/destination, step_x = 0, step_y = 0, no_tp = FALSE, harderforce = FALSE, glide_size_override = 0)
 	..()
 	process_temperature()
 
@@ -505,3 +487,8 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 /obj/item/weapon/reagent_containers/pickup(var/mob/user)
 	..()
 	process_temperature()
+
+/obj/item/weapon/reagent_containers/forceMove(atom/destination, step_x = 0, step_y = 0, no_tp = FALSE, harderforce = FALSE, glide_size_override = 0)
+	..()
+	if (!harderforce) // This causes hard del to happen.
+		process_temperature()

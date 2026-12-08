@@ -1,9 +1,9 @@
-/proc/dopage(src,target)
+/proc/dopage(source,target)
 	var/href_list
 	var/href
-	href_list = params2list("src=\ref[src]&[target]=1")
-	href = "src=\ref[src];[target]=1"
-	src:Topic(href, href_list)
+	href_list = params2list("src=\ref[source]&[target]=1")
+	href = "src=\ref[source];[target]=1"
+	source:Topic(href, href_list)
 	return null
 
 /proc/get_area(const/atom/O)
@@ -20,11 +20,17 @@
 			return A
 	return 0
 
-/proc/get_area_name(atom/X, format_text = FALSE)
+/proc/get_area_name(atom/X, format_text = FALSE, short = FALSE)
 	var/area/A = isarea(X) ? X : get_area(X)
 	if(!A)
 		return null
-	return format_text ? format_text(A.name) : A.name
+	if(short)
+		if(A.short_name)
+			. = A.short_name
+		else
+			. = replacetext(format_text(get_first_word(A.name)),"'s","")
+	else
+		. = format_text ? format_text(A.name) : A.name
 
 /proc/get_coordinates_string(var/atom/A)
 	var/turf/T = get_turf(A)
@@ -336,6 +342,32 @@
 		if(client_needed && !M.client)
 			continue
 		if(our_area != get_area(M))
+			continue
+		mobs_found += M
+	return mobs_found
+
+/proc/mobs_in_zlevel(var/target_z, var/client_needed=0, var/moblist=mob_list)
+	var/list/mobs_found = list()
+	for(var/mob/M in moblist)
+		if(client_needed && !M.client)
+			continue
+		var/turf/T = get_turf(M)
+		if(T?.z != target_z)
+			continue
+		mobs_found += M
+	return mobs_found
+
+/proc/mobs_in_vlevel(var/datum/virtual_z/vz, var/client_needed=FALSE, var/moblist=mob_list)
+	if(!vz)
+		return list()
+	if(vz.size_x == ALLOCATION_FULL && vz.size_y == ALLOCATION_FULL)
+		return mobs_in_zlevel(vz.z(), client_needed, moblist)
+	var/list/mobs_found = list()
+	for(var/mob/M in moblist)
+		if(client_needed && !M.client)
+			continue
+		var/turf/T = get_turf(M)
+		if(T?.v != vz)
 			continue
 		mobs_found += M
 	return mobs_found

@@ -108,7 +108,7 @@ var/list/valid_ninja_suits = list(
 	)
 
 /obj/item/stack/shuriken
-	name = "EM shuriken"
+	name = "\improper EM shuriken"
 	desc = "A specially designed shuriken that can only be used to its full potential by one trained in Spider Clan techniques. Highly effective against unarmored targets."
 	icon = 'icons/obj/weapons.dmi'
 	icon_state = "shuriken"
@@ -135,7 +135,7 @@ var/list/valid_ninja_suits = list(
 		L.throw_item(target)
 		return 1
 
-/obj/item/stack/shuriken/throw_at(var/atom/A, throw_range, throw_speed)
+/obj/item/stack/shuriken/throw_at(atom/target, range, speed, override = TRUE, fly_speed = 0, list/whitelist, superthrow = FALSE)
 	if(ishuman(usr))
 		var/mob/living/carbon/human/H = usr
 		var/datum/role/ninja/N = H.mind.GetRole(NINJA)
@@ -147,7 +147,7 @@ var/list/valid_ninja_suits = list(
 			if(amount>1)
 				use(1)
 				var/obj/item/stack/shuriken/S = new(loc)
-				S.throw_at(A, throw_range, throw_speed)
+				S.throw_at(target, range, speed, override, fly_speed, whitelist, superthrow)
 				H.put_in_hands(src)
 				//statistics collection: ninja shuriken thrown
 				if(istype(N.stat_datum, /datum/stat/role/ninja))
@@ -169,11 +169,11 @@ var/list/valid_ninja_suits = list(
 	if(!..() && isliving(impacted_atom))
 		var/mob/living/L = impacted_atom
 		forceMove(L)
-		visible_message("<span class='warning'>The [src] sticks to \the [L]!</span>")
+		visible_message("<span class='warning'>\The [src] sticks to \the [L]!</span>")
 		sleep(5 SECONDS)
 		if(!gcDestroyed)
 			forceMove(L.loc)
-			visible_message("<span class='warning'>The [src] falls off \the [L].", "<span class='warning'>You hear something clattering on the floor.</span>")
+			visible_message("<span class='warning'>\The [src] falls off \the [L].", "<span class='warning'>You hear something clattering on the floor.</span>")
 
 /obj/item/stack/shuriken/pickup(mob/user)
 	var/datum/role/ninja/weeb = isninja(user)
@@ -289,6 +289,7 @@ var/list/valid_ninja_suits = list(
 	max_heat_protection_temperature = GLOVES_MAX_HEAT_PROTECTION_TEMPERATURE
 	heat_conductivity = INS_GLOVES_HEAT_CONDUCTIVITY
 	pressure_resistance = 200 * ONE_ATMOSPHERE
+	blocks_tracking = TRUE
 	var/cooldown = 0
 	var/shuriken_icon = "radial_print"
 	actions_types = list(
@@ -495,7 +496,7 @@ var/list/valid_ninja_suits = list(
 		var/mob/living/carbon/human/H = user
 		var/datum/role/ninja/N = H.mind.GetRole(NINJA)
 		if(N && P)
-			P.entry_turf = get_turf(user)
+			P.entry_dir = get_dir(P, T)
 			user.forceMove(P)
 			//statistics collection: ninja stealth posters posted
 			if(istype(N.stat_datum, /datum/stat/role/ninja))
@@ -509,7 +510,8 @@ var/list/valid_ninja_suits = list(
 /obj/structure/sign/poster/stealth
 	name = "machinery poster"
 	desc = "A poster depicting a wall-mounted structure."
-	var/entry_turf
+	var/entry_dir
+	var/last_blocked_message = 0
 
 /obj/structure/sign/poster/stealth/New(loc, var/datum/poster/predesign)
 	..()
@@ -534,25 +536,43 @@ var/list/valid_ninja_suits = list(
 /obj/structure/sign/poster/stealth/design()
 	design = new /datum/poster/special/ninja
 
+/obj/structure/sign/poster/stealth/map_element_rotate(var/angle)
+	..()
+	if(entry_dir)
+		entry_dir = turn(entry_dir, -angle)
+
+/obj/structure/sign/poster/stealth/proc/get_exit_turf()
+	var/turf/poster_turf = get_turf(src)
+	if(!poster_turf)
+		return
+	if(entry_dir) //Placed by a ninja: only ever leave on the side they came in from
+		return get_step(poster_turf, entry_dir)
+	if(!poster_turf.density)
+		return poster_turf
+	for(var/d in cardinal)
+		var/turf/adjacent = get_step(poster_turf, d)
+		if(adjacent && !adjacent.density)
+			return adjacent
+	return poster_turf
+
 /obj/structure/sign/poster/stealth/relaymove(mob/user as mob)
 	if(user.stat)
+		return
+	var/turf/exit_turf = get_exit_turf()
+	if(!exit_turf || exit_turf.density)
+		if(world.time >= last_blocked_message + 2 SECONDS) //relaymove fires on every movement key press
+			last_blocked_message = world.time
+			to_chat(user, "<span class='warning'>Something is blocking the way out.</span>")
 		return
 	playsound(src, 'sound/items/poster_ripped.ogg', 100, 1)
 	if(ishuman(user))
 		var/mob/living/carbon/human/H = user
-		if(!entry_turf)
-			H.forceMove(get_turf(src))
-		else
-			H.forceMove(entry_turf)
+		H.forceMove(exit_turf)
 		H.put_in_hands(new /obj/item/mounted/poster/stealth(loc,design))
 		qdel(src)
 
 /obj/structure/sign/poster/stealth/proc/dropall()
-	var/turf/T
-	if(entry_turf)
-		T = entry_turf
-	else
-		T = get_turf(src)
+	var/turf/T = get_exit_turf() || get_turf(src)
 	for(var/atom/movable/A in contents)
 		A.forceMove(T)
 
@@ -608,6 +628,7 @@ Helpers For Both Variants
 	active_state = "blade1"
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/swords_axes.dmi', "right_hand" = 'icons/mob/in-hand/right/swords_axes.dmi')
 	activeforce = 40
+	sharpness_on = 2
 	siemens_coefficient = 0
 	onsound = null
 	actions_types = list(/datum/action/item_action/toggle_teleport)
@@ -665,7 +686,7 @@ Helpers For Both Variants
 /obj/item/weapon/melee/energy/sword/ninja/equipped(mob/user)
 	if(!isninja(user) && active)
 		toggleActive(user,togglestate = "off")
-		to_chat(user,"<span class='warning'>The [src] shuts off.</span>")
+		to_chat(user,"<span class='warning'>\The [src] shuts off.</span>")
 	..()
 
 /*=======
@@ -773,7 +794,7 @@ Suit and assorted
 	item_state = "s-ninja"
 	permeability_coefficient = 0.01
 	mag_slow = NO_SLOWDOWN
-	clothing_flags = NOSLIP | MAGPULSE
+	clothing_flags = NOSLIP | MAGPULSE | SILENT_SHOES
 	species_fit = list(VOX_SHAPED)
 
 /obj/item/clothing/shoes/ninja/redsun
@@ -916,9 +937,7 @@ Suit and assorted
 	spaceninja.equip_to_slot_or_del(new /obj/item/stack/shuriken(spaceninja,10), slot_l_store)
 	spaceninja.equip_to_slot_or_del(new /obj/item/device/radio/headset, slot_ears)
 	spaceninja.equip_to_slot_or_del(new /obj/item/weapon/tank/emergency_oxygen/double(spaceninja), slot_r_store)
-	spaceninja.internal = spaceninja.get_item_by_slot(slot_r_store)
-	if (spaceninja.internals)
-		spaceninja.internals.icon_state = "internal1"
+	spaceninja.equip_internals(spaceninja.get_item_by_slot(slot_r_store))
 
 	spaceninja.see_in_dark_override = 8
 	spaceninja.dark_plane_alpha_override = 155

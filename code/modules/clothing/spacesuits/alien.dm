@@ -322,9 +322,9 @@
     step_sound = "clownstep"
 
 /obj/item/clothing/suit/space/vox/civ/trader/stealth/step_action()
-    if(ishuman(loc)&&Holiday == APRIL_FOOLS_DAY)
-        var/mob/living/carbon/human/H = loc
-        playsound(H, step_sound, 20, 1)
+	if(ishuman(loc)&&Holiday == APRIL_FOOLS_DAY)
+		var/mob/living/carbon/human/H = loc
+		playsound(H, step_sound, 20, 1)
 
 /obj/item/clothing/head/helmet/space/vox/civ/trader/stealth //blackhelmet
 	name = "alien stealth helmet"
@@ -450,6 +450,7 @@
 	icon_state = "vox-civ-engineer"
 	item_state = "vox-pressure-engineer"
 	armor = list(melee = 5, bullet = 5, laser = 5, energy = 5, bomb = 0, bio = 100, rad = 50)
+	armor_absorb = list(melee = 0,bullet = 0,laser = 0,energy = 0,bomb = 0, bio = 0, rad = 8)
 	allowed = list(/obj/item/device/flashlight, /obj/item/weapon/tank, /obj/item/device/t_scanner, /obj/item/device/rcd, /obj/item/tool/wrench/socket)
 	max_heat_protection_temperature = SPACE_SUIT_MAX_HEAT_PROTECTION_TEMPERATURE
 	pressure_resistance = 200 * ONE_ATMOSPHERE
@@ -460,6 +461,7 @@
 	item_state = "vox-pressure-engineer"
 	desc = "A very alien-looking helmet for vox crewmembers. This one comes with more radiation protection."
 	armor = list(melee = 5, bullet = 5, laser = 5, energy = 5, bomb = 0, bio = 100, rad = 50)
+	armor_absorb = list(melee = 0,bullet = 0,laser = 0,energy = 0,bomb = 0, bio = 0, rad = 2)
 	max_heat_protection_temperature = SPACE_SUIT_MAX_HEAT_PROTECTION_TEMPERATURE
 	pressure_resistance = 200 * ONE_ATMOSPHERE
 	eyeprot = 3
@@ -485,16 +487,20 @@
 	desc = "A cheap and oddly-shaped pressure suit made for vox crewmembers. Has some heat protection."
 	icon_state = "vox-civ-atmos"
 	armor = list(melee = 5, bullet = 5, laser = 5, energy = 5, bomb = 0, bio = 100, rad = 10)
+	armor_absorb = list(melee = 0,bullet = 0,laser = 0,energy = 0,bomb = 0, bio = 0, rad = 0)
 	clothing_flags = PLASMAGUARD
 	max_heat_protection_temperature = FIRESUIT_MAX_HEAT_PROTECTION_TEMPERATURE
+	pressure_resistance = 400 * ONE_ATMOSPHERE
 
 /obj/item/clothing/head/helmet/space/vox/civ/engineer/atmos
 	name = "vox atmos pressure helmet"
 	icon_state = "vox-civ0_atmos"
 	desc = "A very alien-looking helmet for vox crewmembers. Has some heat protection."
 	armor = list(melee = 5, bullet = 5, laser = 5, energy = 5, bomb = 0, bio = 100, rad = 10)
+	armor_absorb = list(melee = 0,bullet = 0,laser = 0,energy = 0,bomb = 0, bio = 0, rad = 0)
 	clothing_flags = PLASMAGUARD
 	max_heat_protection_temperature = FIRE_HELMET_MAX_HEAT_PROTECTION_TEMPERATURE
+	pressure_resistance = 400 * ONE_ATMOSPHERE
 	_color = "atmos"
 
 /obj/item/clothing/suit/space/vox/civ/engineer/ce
@@ -504,6 +510,7 @@
 	armor = list(melee = 10, bullet = 5, laser = 10, energy = 5, bomb = 10, bio = 100, rad = 50)
 	clothing_flags = PLASMAGUARD
 	max_heat_protection_temperature = FIRESUIT_MAX_HEAT_PROTECTION_TEMPERATURE
+	pressure_resistance = 400 * ONE_ATMOSPHERE
 
 /obj/item/clothing/head/helmet/space/vox/civ/engineer/ce
 	name = "vox chief engineer pressure helmet"
@@ -511,6 +518,7 @@
 	desc = "A very alien-looking helmet for vox crewmembers. Has some radiation and heat protection."
 	clothing_flags = PLASMAGUARD
 	max_heat_protection_temperature = FIRE_HELMET_MAX_HEAT_PROTECTION_TEMPERATURE
+	pressure_resistance = 400 * ONE_ATMOSPHERE
 	_color = "ce"
 
 //Science
@@ -754,6 +762,7 @@
 	heat_conductivity = SPACESUIT_HEAT_CONDUCTIVITY
 	body_parts_covered = FULL_HEAD|IGNORE_INV
 	species_restricted = list("Martian")
+	blocks_tracking = TRUE
 	var/obj/item/weapon/tank/tank
 
 /obj/item/clothing/head/helmet/space/martian/attackby(obj/item/W,mob/user)
@@ -787,7 +796,7 @@
 
 /obj/item/clothing/head/helmet/space/skrell/black
 	name = "skrell combat helmet"
-	desc = "a military Skrell space helmet."
+	desc = "A military Skrell space helmet."
 	armor = list(melee = 60, bullet = 10, laser = 30, energy = 5, bomb = 45, bio = 100, rad = 10)
 	species_restricted = list(SKRELL_SHAPED)
 	species_fit = list(SKRELL_SHAPED)
@@ -797,7 +806,7 @@
 
 /obj/item/clothing/suit/space/skrell/black
 	name = "skrell combat suit"
-	desc = "a military Skrell space suit."
+	desc = "A military Skrell space suit."
 	icon_state = "skrell_black"
 	item_state = "syndicate-black"
 	armor = list(melee = 60, bullet = 10, laser = 30, energy = 5, bomb = 45, bio = 100, rad = 10)
@@ -820,7 +829,7 @@
 
 /obj/item/clothing/head/helmet/space/skrell/white
 	name = "skrell space helmet"
-	desc = "a civilian Skrell space helmet."
+	desc = "A civilian Skrell space helmet."
 	armor = list(melee = 30, bullet = 5, laser = 20,energy = 10, bomb = 20, bio = 10, rad = 20)
 	species_restricted = list(SKRELL_SHAPED)
 	species_fit = list(SKRELL_SHAPED)
@@ -830,7 +839,7 @@
 
 /obj/item/clothing/suit/space/skrell/white
 	name = "skrell space suit"
-	desc = "a civilian Skrell space suit."
+	desc = "A civilian Skrell space suit."
 	icon_state = "skrell_white"
 	item_state = "medical_hardsuit"
 	armor = list(melee = 30, bullet = 5, laser = 20,energy = 10, bomb = 20, bio = 10, rad = 20)

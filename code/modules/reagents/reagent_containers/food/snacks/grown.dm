@@ -14,6 +14,9 @@ var/list/special_fruits = list()
 	var/hydroflags = 0
 	var/datum/seed/seed
 	var/fragrance
+	var/blunttype = /obj/item/clothing/mask/cigarette/blunt/rolled
+	w_type = RECYK_BIOLOGICAL
+	flammable = TRUE
 
 	icon = 'icons/obj/hydroponics/apple.dmi'
 	icon_state = "produce"
@@ -82,8 +85,6 @@ var/list/special_fruits = list()
 
 	if(reagents.total_volume > 0)
 		bitesize = 1 + round(reagents.total_volume/2, 1)
-	src.pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
-	src.pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
 
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/throw_impact(atom/hit_atom, var/speed, mob/user)
@@ -95,25 +96,29 @@ var/list/special_fruits = list()
 	// We ONLY want to apply special effects if we're hitting a turf! That's because throw_impact will always be
 	// called on a turf AFTER it's called on the things ON the turf, and will runtime if the item doesn't exist anymore.
 	if(isturf(hit_atom))
-		do_splat_effects(hit_atom,user)
-	return
+		return do_splat_effects(hit_atom,user)
+
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/proc/do_splat_effects(atom/hit_atom, mob/user)
 	if(seed.teleporting)
 		splat_reagent_reaction(get_turf(hit_atom),user)
 		if(do_fruit_teleport(hit_atom, usr, potency))
-			visible_message("<span class='danger'>The [src] splatters, causing a distortion in space-time!</span>")
+			visible_message("<span class='danger'>\The [src] splatters, causing a distortion in space-time!</span>")
 		else if(splat_decal(get_turf(hit_atom)))
 			visible_message("<span class='notice'>The [src.name] has been squashed.</span>","<span class='moderate'>You hear a smack.</span>")
 		qdel(src)
-		return
+		return 1
 
 	if(seed.juicy)
 		splat_decal(get_turf(hit_atom))
 		splat_reagent_reaction(get_turf(hit_atom),user)
+		var/splasharea = (seed.juicy*ceil(seed.potency/100)) //2 at 200 potency
+		reagents.splashplosion(splasharea, TRUE)
 		visible_message("<span class='notice'>The [src.name] has been squashed.</span>","<span class='moderate'>You hear a smack.</span>")
 		qdel(src)
-		return
+		return 1
+
+	return 0
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/attack(mob/living/M, mob/user, def_zone)
 	if(user.a_intent == I_HURT)
@@ -126,8 +131,7 @@ var/list/special_fruits = list()
 					add_attacklogs(user, M, "stung", object = src, addition = "Reagents: [english_list(seed.get_reagent_names())]", admin_warn = 1)
 			to_chat(user, "<span class='alert'>Some of \the [src]'s stingers break off in the hit!</span>")
 			potency -= rand(1,(potency/3)+1)
-		do_splat_effects(M,user)
-		return
+		return do_splat_effects(M,user)
 	return ..()
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/Crossed(var/mob/living/carbon/M)
@@ -174,7 +178,7 @@ var/list/special_fruits = list()
 					H.drop_item(src)
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/after_consume(var/mob/living/carbon/human/H)
-	if((seed.thorny || arcanetampered) && istype(H))
+	if((seed?.thorny || arcanetampered) && istype(H))
 		var/datum/organ/external/affecting = H.get_organ(LIMB_HEAD)
 		if(affecting)
 			if(thorns_apply_damage(H, affecting))
@@ -205,7 +209,7 @@ var/list/special_fruits = list()
 		if(filling_color != "#FFFFFF")
 			S.color = filling_color
 		else
-			S.color = AverageColor(getFlatIcon(src, src.dir, 0), 1, 1)
+			S.color = AverageColor(getFlatIconDeluxe(sort_image_datas(get_content_image_datas(src)), override_dir = dir), 1, 1)
 		S.name = "[seed.seed_name] smudge"
 	if(seed.biolum && seed.biolum_colour)
 		S.set_light(1, l_color = seed.biolum_colour)
@@ -239,13 +243,13 @@ var/list/special_fruits = list()
 
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/proc/do_fruit_teleport(atom/hit_atom, mob/M, var/potency)	//Does this need logging?
-	var/datum/zLevel/L = get_z_level(src)
-	if(!L || L.teleJammed)
-		return 0
 	var/picked = pick_rand_tele_turf(hit_atom, potency/15, potency/10) // Does nothing at base potency since inner_radius == 0
 	if(!isturf(picked))
 		return 0
 	var/turf/hit_turf = get_turf(hit_atom)
+	var/datum/virtual_z/vz_hit = hit_turf.get_virtual_z()
+	if(!vz_hit || vz_hit.teleJammed == VZ_TELEPORTATION_FORBIDDEN)
+		return 0
 	var/turf_has_mobs = locate(/mob) in hit_turf
 	if((!istype(M) || prob(50)) && turf_has_mobs) //50% chance to teleport the person who was hit by the fruit
 		spark(hit_atom)
@@ -256,6 +260,8 @@ var/list/special_fruits = list()
 			spawn()
 				spark(A)
 	else //Teleports the thrower instead.
+		if(!M)
+			return 0 //Nobody to teleport... There was a runtime here!!
 		spark(M)
 		new/obj/effect/decal/cleanable/molten_item(M.loc) //Leaves a pile of goo behind for dramatic effect.
 		M.unlock_from()
@@ -302,6 +308,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	filling_color = "#FFEE00"
 	trash = /obj/item/weapon/corncob
 	fragrance = INCENSE_CORNOIL
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "corn"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/corn/attackby(var/obj/item/weapon/W, var/mob/user)
 	if(W.is_sharp() && W.sharpness_flags & SHARP_BLADE)
@@ -337,16 +345,47 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	desc = "\"I'll sweeten thy sad grave: thou shalt not lack the flower that's like thy face, pale primrose, nor the azured hare-bell, like thy veins; no, nor the leaf of eglantine, whom not to slander, out-sweeten’d not thy breath.\""
 	potency = 1
 	filling_color = "#D4B2C9"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/flowers.dmi', "right_hand" = 'icons/mob/in-hand/right/flowers.dmi')
+	item_state = "harebell"
 	plantname = "harebells"
 	fragrance = INCENSE_HAREBELLS
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/dandelion
+	name = "dandelion"
+	desc = "A vibrant yellow flower, but smells like a wet dog."
+	potency = 1
+	filling_color = "#FECC23"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/flowers.dmi', "right_hand" = 'icons/mob/in-hand/right/flowers.dmi')
+	item_state = "dandelion"
+	plantname = "dandelions"
+	fragrance = INCENSE_LEAFY
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/rose
+	name = "rose"
+	desc = "A symbol of peace and love."
+	potency = 1
+	throwforce = 1
+	filling_color = "#660531"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/flowers.dmi', "right_hand" = 'icons/mob/in-hand/right/flowers.dmi')
+	item_state = "rose"
+	plantname = "roses"
+	fragrance = INCENSE_ROSES
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/rose/attack_self(mob/user as mob)
+	Destroy(/obj/item/weapon/reagent_containers/food/snacks/grown/rose)
+	new/obj/item/clothing/accessory/rose(user.loc)
+	to_chat(user, "<span class='notice'>You fold a pin into the rose.</span>")
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/moonflower
 	name = "moonflower"
 	desc = "Store in a location at least 50 yards away from werewolves."
 	potency = 25
 	filling_color = "#E6E6FA"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/flowers.dmi', "right_hand" = 'icons/mob/in-hand/right/flowers.dmi')
+	item_state = "moonflower"
 	plantname = "moonflowers"
 	fragrance = INCENSE_MOONFLOWERS
+	slot_flags = SLOT_HEAD
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/potato
 	name = "potato"
@@ -374,6 +413,9 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	desc = "Nutritious!"
 	filling_color = "#A332AD"
 	plantname = "grapes"
+	harmfultocorgis = TRUE
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "grape"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/greengrapes
 	name = "bunch of green grapes"
@@ -381,6 +423,9 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 25
 	filling_color = "#A6FFA3"
 	plantname = "greengrapes"
+	harmfultocorgis = TRUE
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "greengrape"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/peanut
 	name = "peanut"
@@ -388,6 +433,7 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	filling_color = "857e27"
 	potency = 25
 	plantname = "peanut"
+	harmfultocorgis = TRUE
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/rocknut
 	name = "rocknut"
@@ -433,6 +479,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	filling_color = "#A2B5A1"
 	plantname = "cabbage"
 	fragrance = INCENSE_LEAFY
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "cabbage"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/plasmacabbage
 	name = "plasma cabbage"
@@ -441,6 +489,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 25
 	filling_color = "#99335C"
 	plantname = "plasmacabbage"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "cabbageplasma"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/berries
 	name = "bunch of berries"
@@ -466,6 +516,7 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 50
 	filling_color = "#9C8E54"
 	plantname = "cocoa"
+	harmfultocorgis = TRUE
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/sugarcane
 	name = "sugarcane"
@@ -505,15 +556,10 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/attackby(var/obj/item/weapon/O as obj, var/mob/user as mob)
 	if(istype(O, /obj/item/weapon/paper))
-		qdel(O)
-		to_chat(user, "<span class='notice'>You roll a blunt out of \the [src].</span>")
-		var/obj/item/clothing/mask/cigarette/blunt/rolled/B = new/obj/item/clothing/mask/cigarette/blunt/rolled(src.loc)
-		B.name = "[src.name] blunt"
-		B.filling = "[src.name]"
-		reagents.trans_to(B, (reagents.total_volume))
-		user.put_in_hands(B)
-		user.drop_from_inventory(src)
-		qdel(src)
+		var/createmsg = "blunt out of \the [src]"
+		if(blunttype == /obj/item/clothing/mask/cigarette/blunt/deus/rolled)
+			createmsg = "godly blunt"
+		user.create_in_hands(src, new blunttype(src.loc, src), O, msg = "<span class='notice'>You roll a [createmsg].</span>")
 	else
 		return ..()
 
@@ -523,19 +569,7 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 10
 	filling_color = "#229E11"
 	plantname = "ambrosiadeus"
-
-/obj/item/weapon/reagent_containers/food/snacks/grown/ambrosiavulgaris/deus/attackby(var/obj/item/weapon/O as obj, var/mob/user as mob)
-	if(istype(O, /obj/item/weapon/paper))
-		qdel(O)
-		to_chat(user, "<span class='notice'>You roll a godly blunt.</span>")
-		var/obj/item/clothing/mask/cigarette/blunt/deus/rolled/B = new/obj/item/clothing/mask/cigarette/blunt/deus/rolled(src.loc)
-		reagents.trans_to(B, (reagents.total_volume))
-		B.light_color = filling_color
-		user.put_in_hands(B)
-		user.drop_from_inventory(src)
-		qdel(src)
-	else
-		return ..()
+	blunttype = /obj/item/clothing/mask/cigarette/blunt/deus/rolled
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/apple
 	name = "apple"
@@ -543,6 +577,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 15
 	filling_color = "#DFE88B"
 	plantname = "apple"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "apple"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/apple/poisoned
 	filling_color = "#B3BD5E"
@@ -554,6 +590,47 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 15
 	filling_color = "#F5CB42"
 	plantname = "goldapple"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "goldapple"
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/apple/crabapple
+	name = "crab apple"
+	desc = "An even smaller piece of Eden."
+	potency = 15
+	plantname = "crabapple"
+	var/alive = TRUE
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "crabapple"
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/apple/crabapple/after_consume(mob/living/carbon/eater)
+	if(!alive)
+		return ..()
+	to_chat(eater, "<span class='warning'>The [src] skitters away from your grip!</span>")
+	create_crab(eater, TRUE)
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/apple/crabapple/attack_self(mob/user as mob)
+	if(!alive)
+		return ..()
+	to_chat(user, "<span class='notice'>You plant the crab apple.</span>")
+	create_crab(user)
+
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/apple/crabapple/proc/create_crab(mob/user as mob, aggro = FALSE)
+	if(istype(user.loc, /turf/space))
+		return
+	alive = FALSE
+	var/mob/living/simple_animal/hostile/retaliate/crabapple/T = new(user.loc)
+	T.harm_intent_damage = clamp(potency/10, 1, 10)
+	T.melee_damage_lower = clamp(potency/20, 1, 5)
+	T.melee_damage_upper = clamp(potency/10, 1, 15)
+	T.health = clamp(potency/3, 5, 25)
+	T.maxHealth = clamp(potency/3, 5, 25)
+	T.sneed = seed
+	if(aggro)
+		T.hostile = TRUE
+		T.health -= clamp(potency/6, 2, 12)
+	qdel(src)
+
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/watermelon
 	name = "watermelon"
@@ -564,6 +641,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	slices_num = 5
 	storage_slots = 3
 	plantname = "watermelon"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "watermelon"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/pumpkin
 	name = "pumpkin"
@@ -571,6 +650,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 10
 	filling_color = "#FAB728"
 	plantname = "pumpkin"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "pumpkin"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/pumpkin/attackby(obj/item/weapon/W as obj, mob/user as mob)
 	..()
@@ -580,12 +661,21 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 		qdel(src)
 		return
 
+/obj/item/weapon/reagent_containers/food/snacks/grown/pumpkin/squash
+	name = "slammed squash"
+	desc = "Sometimes used to stop zombies invading your lawn."
+	potency = 10
+	filling_color = "#F5CD62"
+	plantname = "squash"
+
 /obj/item/weapon/reagent_containers/food/snacks/grown/lime
 	name = "lime"
 	desc = "It's so sour, your face will twist."
 	potency = 20
 	filling_color = "#28FA59"
 	plantname = "lime"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "lime"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/lemon
 	name = "lemon"
@@ -593,6 +683,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 20
 	filling_color = "#FAF328"
 	plantname = "lemon"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "lemon"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/orange
 	name = "orange"
@@ -600,6 +692,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 20
 	filling_color = "#FAAD28"
 	plantname = "orange"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "orange"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/silicatecitrus
 	name = "silicate citrus"
@@ -621,6 +715,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	filling_color = "#FCF695"
 	trash = /obj/item/weapon/bananapeel
 	plantname = "banana"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "banana"
 	fragrance = INCENSE_BANANA
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/banana/isHandgun()
@@ -637,6 +733,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	desc = "It's an excellent prop for a comedy."
 	filling_color = "#FCF695"
 	plantname = "bluespacebanana"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "bluespacebanana"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/bluespacebanana/isHandgun()
 	return TRUE
@@ -652,6 +750,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	desc = "It's spicy! Wait... IT'S BURNING ME!!"
 	filling_color = "#FF0000"
 	plantname = "chili"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "chili"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/eggplant
 	name = "eggplant"
@@ -679,6 +779,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	filling_color = "#FF0000"
 	potency = 10
 	plantname = "tomato"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "tomato"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/bluespacetomato
 	name = "tomato" //"blue-space" is applied on new(), provided it's teleporting trait hasn't been removed
@@ -687,6 +789,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	origin_tech = Tc_BLUESPACE + "=3"
 	filling_color = "#91F8FF"
 	plantname = "bluespacetomato"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "bluespacetomato"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/bluespacetomato/testing
 	potency = 100
@@ -718,6 +822,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 10
 	filling_color = "#FF0000"
 	plantname = "bloodtomato"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "bloodtomato"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/bluetomato
 	name = "blue-tomato"
@@ -725,6 +831,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 10
 	filling_color = "#586CFC"
 	plantname = "bluetomato"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "bluetomato"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/wheat
 	name = "wheat"
@@ -752,6 +860,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 20
 	filling_color = "#66CEED"
 	plantname = "icechili"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "chilice"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/ghostpepper
 	name = "ghost pepper"
@@ -759,14 +869,9 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 20
 	filling_color = "#66CEED"
 	plantname = "ghostpepper"
-
-/obj/item/weapon/reagent_containers/food/snacks/grown/ghostpepper/spook()
-	visible_message("<span class='warning'>A specter takes a bite of \the [src] from beyond the grave!</span>")
-	playsound(src,'sound/items/eatfood.ogg', rand(10,50), 1)
-	bitecount++
-	reagents.remove_any(bitesize)
-	if(!reagents.total_volume)
-		qdel(src)
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "chilighost"
+	ghost_edible = TRUE
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/carrot
 	name = "carrot"
@@ -774,6 +879,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 10
 	filling_color = "#FFC400"
 	plantname = "carrot"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "carrot"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/carrot/diamond
 	name = "diamond carrot"
@@ -892,6 +999,7 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	filling_color = "EDEDE1"
 	plantname = "garlic"
 	hydroflags = HYDRO_VOX
+	harmfultocorgis = TRUE
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/breadfruit
 	name = "breadfruit"
@@ -1017,26 +1125,13 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 		return
 	verbs -= /obj/item/weapon/reagent_containers/food/snacks/grown/nofruit/verb/pick_leaf
 	switching = 0
-	var/N = rand(1,3)
 	if(get_turf(user))
-		switch(N)
-			if(1)
-				playsound(user, 'sound/weapons/genhit1.ogg', 50, 1)
-			if(2)
-				playsound(user, 'sound/weapons/genhit2.ogg', 50, 1)
-			if(3)
-				playsound(user, 'sound/weapons/genhit3.ogg', 50, 1)
+		playsound(user, "sound/weapons/genhit[rand(1,3)].ogg", 50, 1)
 	if(W)
 		user.visible_message("[user] smacks \the [src] with \the [W].","You smack \the [src] with \the [W].")
 	else
 		user.visible_message("[user] smacks \the [src].","You smack \the [src].")
-	if(src.loc == user)
-		user.drop_item(src, force_drop = 1)
-		var/I = new current_path(get_turf(user))
-		user.put_in_hands(I)
-	else
-		new current_path(get_turf(src))
-	qdel(src)
+	user.create_in_hands(src,current_path)
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/avocado
 	name = "avocado"
@@ -1044,6 +1139,7 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	icon = 'icons/obj/hydroponics/avocado.dmi'
 	filling_color = "#EAE791"
 	plantname = "avocado"
+	harmfultocorgis = TRUE
 	var/cant_eat_msg = "'s skin is much too tough to chew."
 	var/cut = FALSE
 
@@ -1057,27 +1153,19 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	..()
 	if(W.sharpness_flags & SHARP_BLADE)
 		if(cut && cant_eat_msg)
-			user.visible_message("\The [user] removes the pit from \the [src] with \the [W].","You remove the pit from \the [src] with \the [W].")
-			new /obj/item/seeds/avocadoseed/whole(get_turf(user))
-			if(loc == user)
-				if(src in user.held_items)
-					user.drop_item(src, force_drop = 1)
-					var/obj/item/weapon/reagent_containers/food/snacks/grown/avocado/cut/pitted/P = new(get_turf(src))
-					user.put_in_hands(P)
-					qdel(src)
-					return
-			new /obj/item/weapon/reagent_containers/food/snacks/grown/avocado/cut/pitted(get_turf(src))
-			qdel(src)
+			var/obj/item/seeds/avocadoseed/whole/sneed = new(get_turf(src))
+			var/obj/item/weapon/reagent_containers/food/snacks/grown/avocado/cut/pitted/slice = new(get_turf(src))
+			reagents.trans_to(slice, reagents.total_volume)
+			sneed.seed = seed
+			sneed.update_seed()
+			user.create_in_hands(src, slice, vismsg = "\The [user] removes the pit from \the [src] with \the [W].", msg = "You remove the pit from \the [src] with \the [W].")
 		else if(!cut)
-			user.visible_message("\The [user] slices \the [src] in half with \the [W].","You slice \the [src] in half with \the [W].")
-			var/list/halves = list(new /obj/item/weapon/reagent_containers/food/snacks/grown/avocado/cut(get_turf(src)), new /obj/item/weapon/reagent_containers/food/snacks/grown/avocado/cut/pitted(get_turf(src)))
-			if(loc == user)
-				if(src in user.held_items)
-					user.drop_item(src, force_drop = 1)
-					user.put_in_hands(pick(halves))
-					qdel(src)
-					return
-			qdel(src)
+			var/obj/item/weapon/reagent_containers/food/snacks/grown/avocado/cut/mypit = new(get_turf(src))
+			var/list/halves = list(new /obj/item/weapon/reagent_containers/food/snacks/grown/avocado/cut/pitted(get_turf(src)), mypit)
+			for(var/obj/item/weapon/reagent_containers/food/snacks/grown/avocado/cado in halves)
+				reagents.trans_to(cado, (reagents.total_volume/2))
+			user.create_in_hands(src, pick(halves), vismsg = "\The [user] slices \the [src] in half with \the [W].", msg = "You slice \the [src] in half with \the [W].")
+			mypit.seed = seed
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/avocado/cut
 	name = "avocado half"
@@ -1092,12 +1180,89 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	icon_state = "pitted"
 	cant_eat_msg = null
 
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegranate
+	name = "pomegranate"
+	desc = "A large red fruit with a hard outer layer, containing a bunch of sweetly acidic seeds"
+	icon = 'icons/obj/hydroponics/pomegranate.dmi'
+	filling_color = "#ED436E"
+	plantname = "pomegranate"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "pomegranate"
+	harmfultocorgis = FALSE
+	var/cut = FALSE
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegranate/can_consume(var/mob/living/carbon/eater, var/mob/user)
+	if(!cut)
+		to_chat(user, "<span class='warning'>This [name]'s skin is much too tough to chew. Slice it open first.</span>")
+	else
+		return ..()
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegranate/attackby(var/obj/item/weapon/W, var/mob/user)
+	..()
+	if(!cut && (W.sharpness_flags & SHARP_BLADE))
+		cut = TRUE
+		user.visible_message("\The [user] slices \the [src] open with \the [W].", "You slice \the [src] open with \the [W].")
+		icon_state = "cut"
+		item_state = "pomegranate_cut"
+
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade
+	name = "pomegrenade"
+	desc = "A large red fruit with a hard outer layer, containing some highly repressed feelings about to burst out!"
+	icon = 'icons/obj/hydroponics/pomegrenade.dmi'
+	filling_color = "#ED436E"
+	plantname = "pomegrenade"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "pomegrenade"
+	harmfultocorgis = TRUE
+	potency = 20
+	var/blasting = FALSE
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade/can_consume(mob/living/carbon/eater, mob/user)
+	to_chat(user, "<span class='warning'>You can feel the [name]'s pulse, it lives, and it wants to be thrown...</span>")
+	if(iscarbon(user))
+		var/mob/living/carbon/C = user
+		C.throw_mode_on()
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade/attackby(var/obj/item/weapon/W, var/mob/user)
+	..()
+	if(W.sharpness_flags & SHARP_BLADE)
+		to_chat(user, "As you prick \the [src] with the tip of your [W], a violent change appears to take place.")
+		blast()
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade/throw_impact(var/atom/hit_atom)
+	. = ..()
+	if (.)
+		return
+	blast()
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade/ex_act(var/severity)
+	blast()
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade/proc/blast(var/short = FALSE)
+	if (blasting)
+		return
+	blasting = TRUE
+	var/turf/T = get_turf(src)
+	if (!T)
+		qdel(src)
+		return
+	log_admin("LOG: Pomegrenade going off at [T.loc] (@[T.x],[T.y],[T.z]), last touched by [fingerprintslast].")
+	message_admins("LOG: Pomegrenade going off at [formatJumpTo(T)], last touched by [fingerprintslast].")
+	var/obj/structure/bomberman/pomegrenade/pom = new (T)
+	pom.bombpower = max(1, floor(potency / 10))
+	if (short)
+		pom.countdown = 1
+	qdel(src)
+
 /obj/item/weapon/reagent_containers/food/snacks/grown/pear
 	name = "pear"
 	desc = "The inferior alternative to apples."
 	potency = 15
 	filling_color = "#DFE88B"
 	plantname = "pear"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/fruits.dmi', "right_hand" = 'icons/mob/in-hand/right/fruits.dmi')
+	item_state = "pear"
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/silverpear
 	name = "silver pear"
@@ -1215,3 +1380,25 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	potency = 20
 	filling_color = "#7E80DE"
 	plantname = "flax"
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/mint
+	name = "mint"
+	desc = "The essence of pure freshness in plant form."
+	potency = 20
+	filling_color = "#7edeae"
+	plantname = "mint"
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/berries/jungle
+	icon = 'icons/obj/hydroponics/berry.dmi'
+	icon_state = "produce2"
+	desc = "They taste like... burning."
+	plantname=null
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/berries/jungle/New(var/loc,var/mob/berry_picker=null)
+	..(loc)
+	icon_state = "produce2" //the icon state is set in ..()
+	reagents.add_reagent(NUTRIMENT,1) //we want 3 total. there's already 2 from ..()
+	bitesize=3 //consume it in 1 bite.
+	if(berry_picker ? (berry_picker.lucky_prob_rand() < 0.3333) : prob(33) ) //33% base chance to be poison, improved by luck
+		reagents.add_reagent(TOXIN,1)
+		bitesize=4
