@@ -115,6 +115,32 @@
 
 	qdel(H)
 
+// A drug-path amputation (the hypozine no-heart branch calls droplimb(1,1))
+// leaves oil for a robotic limb.
+/datum/unit_test/fbp/drug_amputation_oil/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	arm.robotize()
+	// Make get_heart() return null so dehypozine takes its deterministic
+	// "no heart" limb-drop branch.
+	H.internal_organs_by_name["heart"] = null
+	// Drop the robotic arm before the head so the limb list mutation cannot
+	// skip it.
+	H.organs.Remove(arm)
+	H.organs.Insert(1, arm)
+	var/turf/T = get_turf(H)
+
+	var/datum/reagent/hypozine/R = new()
+	R.has_been_hypozined = 1
+	R.has_had_heart_explode = 0
+	R.dehypozine(H, 30, 1, 1)
+
+	ASSERT(arm.destspawn)
+	ASSERT(locate(/obj/effect/decal/cleanable/blood/oil) in T)
+
+	qdel(R)
+	qdel(H)
+
 // A full FBP gibs into robot debris and oil; no human gore.
 /datum/unit_test/fbp/fbp_gib/start()
 	var/mob/living/carbon/human/H = make_fbp()
@@ -428,16 +454,6 @@
 	H.Humanize()
 	assert_eq(ishuman(H), TRUE)
 
-	qdel(H)
-
-// Facehuggers bounce off a completely metal body.
-/datum/unit_test/fbp/facehugger_blocked/start()
-	var/mob/living/carbon/human/H = make_fbp()
-	var/obj/item/clothing/mask/facehugger/hugger = new(test_turf)
-	assert_eq(hugger.Attach(H), FALSE)
-	assert_eq((H.status_flags & XENO_HOST), 0)
-
-	qdel(hugger)
 	qdel(H)
 
 // Stale FBP prefs on a non-gated species must not leave a robotic core.

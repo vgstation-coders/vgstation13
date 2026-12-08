@@ -231,11 +231,6 @@
 	var/preggers = rand(MIN_IMPREGNATION_TIME,MAX_IMPREGNATION_TIME)
 	if(isalien(L))
 		return FALSE
-	if(ishuman(L))
-		var/mob/living/carbon/human/H = L
-		if(H.is_full_body_prosthetic())
-			visible_message("<span class='danger'>\The [src] bounces off \the [H]'s metal faceplate!</span>")
-			return FALSE
 	if(L.status_flags & XENO_HOST)
 		visible_message("<span class='danger'>An alien tries to place a facehugger on [L] but it refuses sloppy seconds!</span>")
 		return FALSE

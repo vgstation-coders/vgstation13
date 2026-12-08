@@ -60,26 +60,6 @@
 	var/datum/organ/external/chest = organs_by_name[LIMB_CHEST]
 	return chest && chest.is_robotic()
 
-// Replace one internal organ with another type, keeping the organ lists
-// consistent (the datum's New() only fills internal_organs, not the by-name
-// lookup).
-/mob/living/carbon/human/proc/delete_internal_organ(var/organ_tag)
-	var/datum/organ/internal/old = internal_organs_by_name[organ_tag]
-	if(!old)
-		return
-	var/datum/organ/external/parent = organs_by_name[old.parent_organ]
-	if(parent)
-		parent.internal_organs -= old
-	internal_organs -= old
-	internal_organs_by_name -= organ_tag
-	qdel(old)
-
-/mob/living/carbon/human/proc/replace_internal_organ(var/organ_tag, var/organ_type)
-	delete_internal_organ(organ_tag)
-	var/datum/organ/internal/new_organ = new organ_type(src)
-	internal_organs_by_name[organ_tag] = new_organ
-	return new_organ
-
 // Called when a body crosses the "all external parts robotic" line.  The
 // shell no longer drops organic meat or skin; internals are still removed with
 // organ surgery.

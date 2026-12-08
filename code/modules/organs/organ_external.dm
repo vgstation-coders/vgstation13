@@ -140,7 +140,6 @@
 
 		if(is_robotic())
 			T.hotspot_expose(1000,MEDIUM_FLAME,1)
-			new /obj/effect/decal/cleanable/blood/oil(T)
 		else
 			playsound(T, 'sound/effects/gib3.ogg', 50, 1)
 
@@ -811,7 +810,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 //Handles dismemberment
 //Returns the organ item
-/datum/organ/external/proc/droplimb(var/override = 0, var/no_explode = 0, var/spawn_limb = 1, var/display_message = TRUE)
+/datum/organ/external/proc/droplimb(var/override = 0, var/no_explode = 0, var/spawn_limb = 1, var/display_message = TRUE, var/skip_oil = 0)
 	if(destspawn)
 		return
 	if(body_part == (UPPER_TORSO || LOWER_TORSO)) //We can't lose either, those cannot be amputated and will cause extremely serious problems
@@ -832,14 +831,14 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 			//If any organs are attached to this, attach them to the dropped organ item
 			for(var/datum/organ/external/O in children)
-				var/obj/item/organ/external/child_organ = O.droplimb(1, display_message = FALSE)
+				var/obj/item/organ/external/child_organ = O.droplimb(1, display_message = FALSE, skip_oil = TRUE)
 
 				if(istype(child_organ) && istype(organ))
 					organ.add_child(child_organ)
 		else
 			//If any organs are attached to this, destroy them
 			for(var/datum/organ/external/O in children)
-				O.droplimb(1, no_explode, spawn_limb, display_message)
+				O.droplimb(1, no_explode, spawn_limb, display_message, TRUE)
 
 		for(var/implant in implants)
 			qdel(implant)
@@ -944,7 +943,10 @@ Note that amputating the affected organ does in fact remove the infection from t
 					O.removed(owner,owner)
 					O.loc = headloc
 				QDEL_NULL(organ)
-		if(is_robotic() && !no_explode && organ)
+		//A robotic limb severed by any non-gib path leaves oil.  The whole-body
+		//gib pre-pass passes skip_oil, because it spawns its own robogibs and
+		//oil; recursive child drops share the parent's spill.
+		if(is_robotic() && !skip_oil)
 			new /obj/effect/decal/cleanable/blood/oil(get_turf(owner))
 	organ?.update_icon()
 	return organ
@@ -1779,7 +1781,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 	owner.update_hair()
 
-/datum/organ/external/head/droplimb(override, no_explode, spawn_limb, display_message)
+/datum/organ/external/head/droplimb(override, no_explode, spawn_limb, display_message, skip_oil)
 	. = ..()
 	owner.update_hair(1)
 	return .
