@@ -37,6 +37,8 @@
 	var/zAdditionalStationZlevel = 0 // 0 because surely nothing will ever go to Z 0, right? why not null? because nullspace
 
 	var/skip_hobo_shack = FALSE // if true, skips hobo shack generation. set to TRUE if you want to map your own custom one for the map.
+	var/skip_fixedvault_generation = FALSE // if true, skips generic fixed vault generation, map-wide. load_custom_fixedvaults still load. If you're just testing things out, change config.txt instead.
+	var/skip_vault_generation = FALSE // if true, skips random vault and asteroid secret generation, map-wide. If you're just testing things out, change config.txt instead.
 
 	//Holomap offsets
 	var/list/holomap_offset_x = list()
