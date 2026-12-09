@@ -1,7 +1,6 @@
 import {
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
-  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -60,7 +59,6 @@ export type OvermapObject = {
 };
 
 export type OvermapData = {
-  name: string;
   width: number;
   height: number;
   self_id: string;
@@ -223,10 +221,8 @@ export const StarMap = (props: {
   overmap: OvermapData;
   status: string;
   act: Act;
-  /** Console buttons for the bar above the chart */
-  toolbar?: ReactNode;
 }) => {
-  const { overmap, status, act, toolbar } = props;
+  const { overmap, status, act } = props;
   const { width, height, objects, travel, selected, point, waypoints } =
     overmap;
   const [portChoice, setPortChoice] = useState<Record<string, string>>({});
@@ -619,17 +615,6 @@ export const StarMap = (props: {
 
   return (
     <Stack vertical fill>
-      <Stack.Item>
-        <Flex align="center">
-          <Flex.Item grow>
-            <Box bold color="label">
-              {overmap.name}
-            </Box>
-          </Flex.Item>
-          <Flex.Item>{toolbar}</Flex.Item>
-        </Flex>
-      </Stack.Item>
-
       <Stack.Item grow style={{ position: 'relative', minHeight: '240px' }}>
         <div
           ref={viewRef}
@@ -1073,6 +1058,16 @@ const CoursePanel = (props: {
     detail = 'Pick where the course ends';
   }
 
+  // The button row stays put so the chart above doesn't jump
+  if (!actions.length) {
+    actions.push({
+      label: verb('Plot course'),
+      icon: 'location-arrow',
+      disabled: true,
+      onClick: () => undefined,
+    });
+  }
+
   if (traveling && !overmap.can_reroute) {
     for (const a of actions) {
       a.label = 'Underway';
@@ -1099,9 +1094,12 @@ const CoursePanel = (props: {
             {detail}
           </Box>
         </Flex.Item>
-        {!inRange && (
+        {(!inRange || !waypointsOk) && (
           <Flex.Item mx={1}>
-            <Box color="bad">Out of range ({overmap.range} u)</Box>
+            <Box color="bad">
+              {inRange ? 'Waypoint out of range' : 'Out of range'} (
+              {overmap.range} u)
+            </Box>
           </Flex.Item>
         )}
         {eta !== null && (
@@ -1124,54 +1122,45 @@ const CoursePanel = (props: {
         )}
       </Flex>
 
-      {(actions.length > 0 || ports.length > 1) && (
-        <Flex mt={0.5} align="center">
-          {ports.length > 1 && (
-            <Flex.Item grow basis={0} mr={0.5}>
-              <Dropdown
-                width="100%"
-                options={portOptions}
-                selected={chosenPortEntry || null}
-                displayText={chosenPortEntry?.displayText}
-                onSelected={(value) =>
-                  portsOf &&
-                  setPortChoice({ ...portChoice, [portsOf.id]: value })
-                }
-              />
-            </Flex.Item>
-          )}
-          {actions.map((a) => (
-            <Flex.Item key={a.label} grow basis={0} ml={0.5}>
-              <Button
-                fluid
-                icon={a.icon}
-                textAlign="center"
-                color={a.disabled ? undefined : 'good'}
-                disabled={a.disabled}
-                onClick={a.onClick}
-              >
-                {a.label}
-              </Button>
-            </Flex.Item>
-          ))}
-        </Flex>
-      )}
-
-      {planned && (
-        <Flex mt={0.5} align="center">
-          <Flex.Item grow>
-            <Box color={waypointsOk ? 'label' : 'bad'}>
-              {waypoints.length}/{overmap.max_waypoints} waypoints
-              {!waypointsOk && `, one is out of range (${overmap.range} u)`}
-            </Box>
+      <Flex mt={0.5} align="center">
+        {ports.length > 1 && (
+          <Flex.Item grow basis={0} mr={0.5}>
+            <Dropdown
+              width="100%"
+              options={portOptions}
+              selected={chosenPortEntry || null}
+              displayText={chosenPortEntry?.displayText}
+              onSelected={(value) =>
+                portsOf && setPortChoice({ ...portChoice, [portsOf.id]: value })
+              }
+            />
           </Flex.Item>
-          <Flex.Item>
-            <Button icon="times" onClick={() => act('overmap_clear_waypoints')}>
-              Clear
+        )}
+        {actions.map((a) => (
+          <Flex.Item key={a.label} grow basis={0} ml={0.5}>
+            <Button
+              fluid
+              icon={a.icon}
+              textAlign="center"
+              color={a.disabled ? undefined : 'good'}
+              disabled={a.disabled}
+              onClick={a.onClick}
+            >
+              {a.label}
             </Button>
           </Flex.Item>
-        </Flex>
-      )}
+        ))}
+        <Flex.Item ml={0.5}>
+          <Button
+            icon="times"
+            disabled={!planned}
+            tooltip={`Clear waypoints (${waypoints.length}/${overmap.max_waypoints})`}
+            onClick={() => act('overmap_clear_waypoints')}
+          >
+            Clear
+          </Button>
+        </Flex.Item>
+      </Flex>
     </Section>
   );
 };

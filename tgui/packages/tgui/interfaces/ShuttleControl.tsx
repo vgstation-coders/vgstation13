@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   Box,
   Button,
@@ -137,7 +138,10 @@ export const ShuttleControl = (props) => {
       <Window.Content>
         <Stack vertical fill>
           <Stack.Item>
-            <StatusBar progress={progress} />
+            <StatusBar
+              progress={progress}
+              buttons={showMap ? consoleButtons : undefined}
+            />
           </Stack.Item>
 
           {!!no_shuttle && (
@@ -188,12 +192,7 @@ export const ShuttleControl = (props) => {
             <>
               {showMap && overmap && (
                 <Stack.Item grow>
-                  <StarMap
-                    overmap={overmap}
-                    status={status}
-                    act={act}
-                    toolbar={consoleButtons}
-                  />
+                  <StarMap overmap={overmap} status={status} act={act} />
                 </Stack.Item>
               )}
 
@@ -261,8 +260,12 @@ export const ShuttleControl = (props) => {
   );
 };
 
-const StatusBar = (props: { progress: Progress }) => {
-  const { progress } = props;
+const StatusBar = (props: {
+  progress: Progress;
+  /** Console buttons; also puts the bar on the same row so the height never changes */
+  buttons?: ReactNode;
+}) => {
+  const { progress, buttons } = props;
   const { phase, label, value, remaining_s } = progress;
 
   let barColor: string | undefined = 'good';
@@ -276,6 +279,34 @@ const StatusBar = (props: { progress: Progress }) => {
   const showBar =
     phase === 'warmup' || phase === 'transit' || phase === 'cooldown';
 
+  const bar = (
+    <ProgressBar value={value} minValue={0} maxValue={1} color={barColor} />
+  );
+  const timeLeft = remaining_s !== null && remaining_s > 0 && (
+    <Flex.Item>
+      <Box color="label">{remaining_s}s</Box>
+    </Flex.Item>
+  );
+
+  if (buttons) {
+    return (
+      <Section>
+        <Flex align="center">
+          <Flex.Item>
+            <Box bold color={barColor} nowrap>
+              {label}
+            </Box>
+          </Flex.Item>
+          <Flex.Item grow basis={0} mx={1}>
+            {showBar && bar}
+          </Flex.Item>
+          {timeLeft}
+          <Flex.Item ml={1}>{buttons}</Flex.Item>
+        </Flex>
+      </Section>
+    );
+  }
+
   return (
     <Section>
       <Flex align="center" justify="space-between" mb={showBar ? 0.5 : 0}>
@@ -284,15 +315,9 @@ const StatusBar = (props: { progress: Progress }) => {
             {label}
           </Box>
         </Flex.Item>
-        {remaining_s !== null && remaining_s > 0 && (
-          <Flex.Item>
-            <Box color="label">{remaining_s}s</Box>
-          </Flex.Item>
-        )}
+        {timeLeft}
       </Flex>
-      {showBar && (
-        <ProgressBar value={value} minValue={0} maxValue={1} color={barColor} />
-      )}
+      {showBar && bar}
     </Section>
   );
 };

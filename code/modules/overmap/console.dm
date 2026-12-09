@@ -116,7 +116,6 @@
 
 	var/datum/overmap_object/orbited = self.orbiting()
 	return list(
-		"name" = OM.name,
 		"width" = OM.width,
 		"height" = OM.height,
 		"self_id" = self.id,
