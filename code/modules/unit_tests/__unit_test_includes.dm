@@ -44,6 +44,7 @@
 #include "xgm.dm"
 #include "pai_href.dm"
 #include "radio_speech.dm"
+#include "radio_vlevels.dm"
 #include "pai_bioscan.dm"
 #include "state_laws.dm"
 #endif

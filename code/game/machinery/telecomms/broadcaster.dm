@@ -79,6 +79,8 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 		// Collect coverage from every relay (planetary, ship, or preset) reachable through our hub that can broadcast this signal.
 		if(!signal.data["virtual_z"])
 			signal.data["virtual_z"] = list()
+		if(original) // So the sender can tell which vLevels its signal reached, not just which z-levels.
+			original.data["virtual_z"] = signal.data["virtual_z"]
 		var/datum/virtual_z/broadcaster_vz = get_virtual_z()
 		if(broadcaster_vz)
 			signal.data["virtual_z"] |= broadcaster_vz
@@ -422,11 +424,24 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 	spawn(50)
 		qdel(virt)
 
+// Whether a broadcast to the z-levels in level and the vLevels in v_levels reaches A.
+// 0 in level reaches every z-level. vLevels act as separate z-levels, so when v_levels
+// is given, A's vLevel must be in it too. Without v_levels, every vLevel on a listed
+// z-level is reached.
+/proc/broadcast_reaches(atom/A, list/level, list/v_levels)
+	if(0 in level)
+		return TRUE
+	var/turf/T = get_turf(A)
+	if(!T || !(T.z in level))
+		return FALSE
+	if(length(v_levels) && !(T.get_virtual_z() in v_levels))
+		return FALSE
+	return TRUE
+
 //Use this to test if an obj can communicate with a Telecommunications Network
 /atom/proc/test_telecomms()
 	var/datum/signal/signal = src.telecomms_process()
-	var/turf/position = get_turf(src)
-	return ((position.z in signal.data["level"]) && signal.data["done"])
+	return (signal.data["done"] && broadcast_reaches(src, signal.data["level"], signal.data["virtual_z"]))
 
 /atom/proc/telecomms_process()
 	// First, we want to generate a new radio signal
