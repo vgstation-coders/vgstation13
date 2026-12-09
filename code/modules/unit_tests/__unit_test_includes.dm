@@ -46,4 +46,5 @@
 #include "radio_speech.dm"
 #include "pai_bioscan.dm"
 #include "state_laws.dm"
+#include "timers.dm"
 #endif
