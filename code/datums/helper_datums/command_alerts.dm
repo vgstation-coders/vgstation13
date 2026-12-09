@@ -856,7 +856,7 @@ The access requirements on the Asteroid Shuttles' consoles have now been revoked
 	message = "The Vox trade probe is departing in 1 minute. Crewmen are advised to exit the probe immediately."
 
 /datum/command_alert/tradeaversion_closedport
-	alert_title = "Irrational Port Closure"
+	c = "Irrational Port Closure"
 	message = "The Vox Shoal notes disappointment at an inability to send a trade probe. Your station port is closed."
 
 /datum/command_alert/tradeaversion_mismanagement
@@ -882,11 +882,10 @@ The access requirements on the Asteroid Shuttles' consoles have now been revoked
 	message = "Your station's fourth spatial axis has been intersected by a non-Euclidean moksha void. Given that Nanotrasen is a business, total detachment from the material world is not endorsed per company policy. Station crew are advised to wait for the sensation to pass and avoid contemplating the inescapable cycle of samsara."
 
 /datum/command_alert/relax_access_start
-	name = "Access Requirement Relaxation"
-	alert = null
+	alert_title = "Access Requirement Relaxation"
 	message = "Due to low staffing, Nanotrasen has relaxed access requirements in order to increase productivity. Modified access will remain in effect until more staff are assigned to the station."
 
 
 /datum/command_alert/relax_access_end
-	name = "Access Requirement Reapplication"
+	alert_title = "Access Requirement Reapplication"
 	message = "Due to increased staffing, access requirements are being reinstated for security reasons. All staff should vacate areas they are no longer permitted to be in. Access will be reverted shortly, and violating crew are considered trespassing."
