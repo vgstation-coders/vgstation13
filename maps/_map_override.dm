@@ -35,9 +35,11 @@
 		#include "test_tiny.dm"
 		#define MAP_OVERRIDE 6
 	#elif MAP_OVERRIDE == 7
+		// tgstation.dm is the map vgstation13.dme includes, so just let the .dme include it.
+		// Including it here as well would include it twice, which tools/ci/od_lints.dm makes
+		// an OpenDream error. If the .dme ever includes another map, include tgstation.dm here
+		// like the others and give that map this treatment instead.
 		#undef MAP_OVERRIDE
-		#include "tgstation.dm"
-		#define MAP_OVERRIDE 7
 	#elif MAP_OVERRIDE == 8
 		#undef MAP_OVERRIDE
 		#include "snaxi.dm"
