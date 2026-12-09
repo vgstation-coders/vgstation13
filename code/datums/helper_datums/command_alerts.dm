@@ -856,7 +856,7 @@ The access requirements on the Asteroid Shuttles' consoles have now been revoked
 	message = "The Vox trade probe is departing in 1 minute. Crewmen are advised to exit the probe immediately."
 
 /datum/command_alert/tradeaversion_closedport
-	c = "Irrational Port Closure"
+	alert_title = "Irrational Port Closure"
 	message = "The Vox Shoal notes disappointment at an inability to send a trade probe. Your station port is closed."
 
 /datum/command_alert/tradeaversion_mismanagement
