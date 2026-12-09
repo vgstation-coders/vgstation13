@@ -60,6 +60,10 @@
 	//If there isn't a transit port, this has no effect. Use the pre_flight_delay var instead
 	var/transit_delay = 100
 
+	//Space left around the shuttle on each side of its transit level, in turfs (null: world.view). Shuttles docked
+	//to us travel through it too, so raise this for a ship that others dock to: one that doesn't fit is left behind.
+	var/transit_buffer = null
+
 	//If the shuttle is currently moving
 	var/moving = 0
 
@@ -75,6 +79,7 @@
 
 	var/obj/docking_port/destination/previous_port //Last port used before entering a transit area
 	var/transit_timeout = 45 SECONDS //Longest time the shuttle can stay in a transit area before getting recalled to the previous location
+	var/flight_id = 0 //Incremented by every pre_flight(), so a transit timeout only ever acts on the flight that started it
 
 	//When the shuttle moves, coordinates of its final location will be offset by rand(-innacuracy, innacuracy)
 	var/innacuracy = 0
@@ -104,8 +109,13 @@
 	// loaded dynamically by a gamemode/event). Holds a typepath, not an instance.
 	var/starting_area_path
 
+	// Set when this shuttle is loaded through a /datum/map_element/shuttle: the destination port
+	// the loader placed under the shuttle in its own parking vLevel. Also one of docking_ports.
+	var/obj/docking_port/destination/parking_port
+
 /datum/shuttle/New(var/area/starting_area)
 	.=..()
+	all_shuttle_datums += src
 
 	if(starting_area)
 		if(ispath(starting_area))
@@ -133,13 +143,21 @@
 		if(istype(A, starting_area_path))
 			linked_areas |= A
 	// Set linked_area to the first area that has turfs (for z-level checks, etc.)
-	if(!linked_area)
+	// An empty linked_area is replaced too, since the area may have existed before its turfs were loaded.
+	if(!linked_area || !linked_area.contents.len)
+		linked_area = null
 		for(var/area/A in linked_areas)
 			if(A.contents.len)
 				linked_area = A
 				break
 		if(!linked_area && linked_areas.len)
 			linked_area = linked_areas[1]
+
+// Called for every shuttle with a docking port at the end of setup_shuttles(), after all shuttles are initialized and
+// loaded shuttles have their parking and transit docks. Also called after a runtime load_shuttle().
+// Override for setup that needs those docks (announcements, transit decoration, etc.).
+/datum/shuttle/proc/post_setup()
+	return
 
 // Returns the combined contents of all linked areas
 /datum/shuttle/proc/shuttle_contents()
@@ -234,11 +252,15 @@
 
 /datum/shuttle/Destroy()
 	shuttles -= src
+	all_shuttle_datums -= src
 	QDEL_NULL(overmap_ship)
 	..()
 
 /datum/shuttle/proc/get_transit_delay()
 	return transit_delay
+
+/datum/shuttle/proc/get_transit_buffer()
+	return isnull(transit_buffer) ? world.view : transit_buffer
 
 /datum/shuttle/proc/get_pre_flight_delay()
 	return pre_flight_delay
@@ -478,6 +500,7 @@
 /datum/shuttle/proc/pre_flight()
 	if(!destination_port)
 		return
+	var/this_flight = ++flight_id
 
 	// Safety: force-retract any ROSAs that haven't finished retracting
 	for(var/obj/machinery/power/rosa/rosa in rosa_machines)
@@ -497,7 +520,8 @@
 		if(transit_check())
 			close_all_doors()
 			previous_port = current_port
-			move_to_dock(transit_port)
+			if(current_port != transit_port) //Already in transit (e.g. after an aborted landing), no need to move
+				move_to_dock(transit_port)
 			spawn(max(1,get_transit_delay()-5))
 				for(var/obj/structure/shuttle/engine/propulsion/P in shuttle_contents())
 					spawn()
@@ -509,10 +533,10 @@
 					M << sound("sound/machines/hyperspace_progress.ogg", repeat = 0, wait = 1, channel = CHANNEL_AMBIENCE, volume = 75)
 			spawn(get_transit_delay())
 				complete_flight()
-			var/obj/docking_port/destination/initial_d = destination_port
 			if(transit_timeout > 0)
 				spawn(transit_timeout)
-					if(destination_port && initial_d == destination_port && current_port == transit_port)
+					//A later flight (e.g. a relaunch after an aborted landing) must not be cancelled by this flight's timer, even if it goes to the same port
+					if(flight_id == this_flight && destination_port && current_port == transit_port)
 						log_game("[name] ([type]) timed out in transit after [transit_timeout / 10] seconds, returning to previous port.")
 						var/obj/docking_port/destination/return_port = previous_port
 						destination_port = null
@@ -528,11 +552,40 @@
 /datum/shuttle/proc/complete_flight()
 	if(destination_port)
 		animate_landing()
-		move_to_dock(destination_port)
+		var/obj/docking_port/destination/D = destination_port
+		var/landed = move_to_dock(D)
 		destination_port = null
+		if(!landed)
+			handle_failed_landing(D)
 
 	moving = 0
 	previous_port = null
+
+//Called by complete_flight() when the shuttle couldn't move to its destination (usually because something, like another shuttle, is in the way)
+//Planetary landing zones get one retry at a freshly picked landing zone. Otherwise the shuttle stays where it is so the crew can pick another destination
+//Returns 1 if the shuttle managed to land somewhere, 0 otherwise
+/datum/shuttle/proc/handle_failed_landing(var/obj/docking_port/destination/D)
+	if(!D)
+		return 0
+	var/dest_name = D.areaname
+
+	if(istype(D, /obj/docking_port/destination/planet_surface))
+		var/datum/virtual_z/vz = D.get_virtual_z()
+		if(vz?.planet)
+			//This deletes the obstructed landing zone (and D with it) and picks a new one
+			var/obj/docking_port/destination/planet_surface/new_port = vz.get_shuttle_landing_zone(src, get_size(), force_new = TRUE)
+			if(new_port)
+				new_port.link_to_shuttle(src)
+				if(move_to_dock(new_port))
+					log_game("[name] ([type]) was unable to land at its landing zone on [dest_name], landed at a new landing zone instead.")
+					return 1
+			vz.clear_lz_warnings(src)
+
+	log_game("[name] ([type]) was unable to land at [dest_name], destination obstructed. Landing aborted.")
+	for(var/obj/machinery/computer/shuttle_control/C in control_consoles)
+		C.announce("Landing at [dest_name] aborted: the destination is obstructed. Please select another destination.")
+	reset_visuals()
+	return 0
 
 /datum/shuttle/proc/transit_check()
 	if(use_transit == NO_TRANSIT) // no transit
@@ -672,6 +725,32 @@
 
 		target_turf = pick(turf_list)
 
+	//Already sitting exactly where we'd land, e.g. let go here and the ship we were docked to came back: just dock.
+	//move_area_to() refuses to move a shuttle onto its own turfs. Nothing moves, so this isn't a flight: no after_flight().
+	if(!rotate && target_turf == get_turf(linked_port))
+		linked_port.dock(D)
+		current_port = D
+		log_game("[name] ([type]) docked in place at [D.areaname]")
+		return 1
+
+	//Let go of docked shuttles that couldn't come along, while they're still somewhere safe. When heading into transit,
+	//that includes the ones that couldn't come along to where the flight ends: they'd be stranded in our transit level.
+	var/list/legs = list(D)
+	if(D == transit_port && destination_port && destination_port != D)
+		legs += destination_port
+	var/list/cast_off = list()
+	for(var/datum/shuttle/S in docked_shuttles)
+		for(var/obj/docking_port/P in legs)
+			if(!docked_shuttle_can_follow(S, docked_shuttles[S], P))
+				cast_off[S] = P
+				break
+	for(var/datum/shuttle/S in cast_off)
+		var/obj/docking_port/P = cast_off[S]
+		docked_shuttles -= S
+		cast_off_docked_shuttle(S, "the [name] is departing for [P.areaname], where there's no room for us alongside it")
+		message_admins("<span class='notice'>[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname]. [formatJumpTo(S.linked_port)]</span>")
+		log_game("[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname].")
+
 	//****Finally, move the area***
 	if(move_area_to(get_turf(linked_port), target_turf, rotate))
 
@@ -687,7 +766,13 @@
 					continue
 
 				moved_shuttles |= S
-				S.move_to_dock(our_moved_dock, ignore_innacuracy = 1)
+				if(!S.move_to_dock(our_moved_dock, ignore_innacuracy = 1))
+					// It's still where we were and its dock has left with us: undock it, so it doesn't think it's
+					// still docked to us (and isn't dragged along from afar next time) and its crew can fly it away.
+					// docked_shuttle_can_follow() normally catches this before we move; it can't predict rotations.
+					cast_off_docked_shuttle(S, "the [name] departed without us")
+					message_admins("<span class='notice'>WARNING: [S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname]. It was undocked and left behind at [formatJumpTo(S.linked_port)].</span>")
+					log_game("[S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname]. It was undocked and left behind.")
 
 		log_game("[name] ([type]) moved to [D.areaname]")
 
@@ -710,11 +795,60 @@
 		return 1
 	return
 
+//Undocks S, which is docked to us but won't be coming along, and tells its crew why.
+/datum/shuttle/proc/cast_off_docked_shuttle(datum/shuttle/S, reason)
+	S.linked_port.undock()
+	S.current_port = null
+	for(var/obj/machinery/computer/shuttle_control/C in S.control_consoles)
+		C.announce("Docking clamps released: [reason]. The shuttle is adrift.")
+
+//Could S, docked to us at dock, come along if we moved to P? A docked shuttle sits beside us, so when we move without
+//rotating it moves by the same offset (see the docked shuttles loop in move_to_dock()). Returns TRUE when that can't be
+//predicted (we'd rotate, or land off target): the move itself then decides.
+/datum/shuttle/proc/docked_shuttle_can_follow(datum/shuttle/S, obj/docking_port/destination/dock, obj/docking_port/P)
+	var/turf/our_turf = get_turf(linked_port)
+	var/turf/their_turf = get_turf(S.linked_port)
+	if(!our_turf || !their_turf || their_turf != dock.get_docking_turf())
+		return TRUE
+	if(innacuracy || (can_rotate && linked_port.dir != turn(P.dir, 180)))
+		return TRUE
+	var/turf/target = P.get_docking_turf()
+	if(!target)
+		return FALSE
+	return S.fits_when_shifted(target.x - our_turf.x, target.y - our_turf.y, target.z, P.get_virtual_z())
+
+//Would every turf of ours have somewhere to go if we were shifted by (dx, dy) onto z-level z? Mirrors the checks
+//move_area_to() makes before moving anything, for a move without rotation. If vz is given we must also fit inside it,
+//so we don't crush whatever is in the vlevel next door.
+/datum/shuttle/proc/fits_when_shifted(dx, dy, z, datum/virtual_z/vz)
+	var/list/our_own_turfs = list()
+	var/list/our_turfs = list()
+	for(var/area/shuttle_area in linked_areas)
+		for(var/turf/T in shuttle_area.contents)
+			our_turfs += T
+			our_own_turfs["[T.x];[T.y];[T.z]"] = TRUE
+	for(var/turf/T in our_turfs)
+		var/new_x = T.x + dx
+		var/new_y = T.y + dy
+		if(vz && (new_x < vz.x_min || new_x > vz.x_max || new_y < vz.y_min || new_y > vz.y_max))
+			return FALSE
+		var/area/A = get_area(locate(new_x, new_y, z))
+		if(!A)
+			return FALSE
+		if(!destroy_everything && !A.shuttle_can_crush)
+			return FALSE
+		if(our_own_turfs["[new_x];[new_y];[z]"])
+			return FALSE
+	return TRUE
+
 //Wipes any obj/mob left behind in a transit vlevel after the shuttle has moved out.
+//Turfs belonging to a shuttle area are skipped, so a shuttle stranded in the transit vlevel (e.g. one that was docked to us and failed to follow) isn't wiped.
 /datum/shuttle/proc/cleaup_transit_level(var/datum/virtual_z/vz)
 	if(!vz)
 		return
 	for(var/turf/T in vz.get_turfs())
+		if(istype(T.loc, /area/shuttle))
+			continue
 		for(var/mob/living/L in T)
 			if(L.client)
 				L.gib()
@@ -1206,17 +1340,34 @@
 	return 1
 
 /datum/shuttle/proc/move_atom(var/atom/movable/AM, var/new_turf, var/rotate)
+	var/obj/machinery/camera/moved_camera = get_moved_camera(AM)
+	if(moved_camera)
+		cameranet.removeCamera(moved_camera) //The camera is leaving its old chunks.
+
 	if(AM.locs.len > 1) //If the moved object is on multiple tiles, move it after everything else (using spawn())
 		AM.forceMove(null) //Without this, ALL neighbouring turfs attempt to move this object too, resulting in the object getting shifted to north/east
 
 		spawn()
 			AM.forceMove(new_turf)
+			if(moved_camera)
+				cameranet.addCamera(moved_camera) //And joining the chunks at its new position.
 
 	else
 		AM.forceMove(new_turf)
+		if(moved_camera)
+			cameranet.addCamera(moved_camera)
 
 	if(rotate)
 		AM.map_element_rotate(rotate)
+
+//Returns the camera that moves along with this atom, if any.
+/datum/shuttle/proc/get_moved_camera(var/atom/movable/AM)
+	if(istype(AM, /obj/machinery/camera))
+		return AM
+	if(isrobot(AM))
+		var/mob/living/silicon/robot/R = AM
+		return R.camera
+	return null
 
 /proc/setup_shuttles()
 
@@ -1243,6 +1394,13 @@
 				else
 					log_debug("[S.name] ([S.type]) couldn't connect to a destination port on init - unless this is intended, there might be problems.")
 
+	// Shuttles from map.load_shuttles get their parking and transit docks now that they're initialized.
+	for(var/datum/map_element/shuttle/ME in loaded_shuttle_elements)
+		ME.finalize()
+
+	for(var/datum/shuttle/S in shuttles)
+		if(S.linked_port) // A shuttle with no docking port can't have docks to set up
+			S.post_setup()
 
 	//THE MOST IMPORTANT PIECE OF CODE HERE
 	emergency_shuttle.shuttle = escape_shuttle
@@ -1608,6 +1766,10 @@
 		var/rel_y = T.y - vz.y_min + 1
 		var/found = TRUE
 
+		// Don't pick a spot reserved by another shuttle's landing zone
+		if(overlaps_other_lz(shuttle, T.x, T.y, T.x + x_dim - 1, T.y + y_dim - 1))
+			continue
+
 		for(var/dx = 0; dx < x_dim && found; dx++)
 			for(var/dy = 0; dy < y_dim && found; dy++)
 				var/check_x = rel_x + dx
@@ -1620,7 +1782,7 @@
 					found = FALSE
 					continue
 				var/turf/target = turf_matrix[check_key]
-				if(!target || !istype(target, T.type))
+				if(!target || !istype(target, T.type) || !istype(target.loc, /area/planet)) // Shuttles can't crush non-planet areas (e.g. other shuttles)
 					found = FALSE
 
 		if(found)
@@ -1634,6 +1796,32 @@
 			var/port_dir = turn(shuttle.linked_port.dir, 180)
 
 			return list("bottom_left" = T, "port_turf" = port_turf, "port_dir" = port_dir)
+
+//Returns TRUE if the given rectangle (absolute coordinates) overlaps the landing zone of any other shuttle in this virtual z
+/datum/landing_zone/proc/overlaps_other_lz(var/datum/shuttle/shuttle, var/x1, var/y1, var/x2, var/y2)
+	if(!vz)
+		return FALSE
+	for(var/datum/shuttle/S in vz.shuttle_landing_zones)
+		if(S == shuttle)
+			continue
+		var/datum/landing_zone/other = vz.shuttle_landing_zones[S]
+		if(!other || other == src || !other.docking_port?.loc)
+			continue
+		if(x1 <= other.max_x && x2 >= other.min_x && y1 <= other.max_y && y2 >= other.min_y)
+			return TRUE
+	return FALSE
+
+//Returns TRUE if the shuttle can still land here: the whole footprint is still planet surface, and no other shuttle's landing zone overlaps it
+/datum/landing_zone/proc/is_still_valid(var/datum/shuttle/shuttle)
+	if(!vz || !docking_port?.loc)
+		return FALSE
+	if(shuttle && (shuttle.current_port == docking_port || shuttle.destination_port == docking_port)) //We're sitting on it or already flying to it, complete_flight() handles that case
+		return TRUE
+	update_turfs()
+	for(var/turf/T in turf_list)
+		if(!istype(T.loc, /area/planet))
+			return FALSE
+	return !overlaps_other_lz(shuttle, min_x, min_y, max_x, max_y)
 
 /datum/landing_zone/proc/spawn_warnings()
 	clear_warnings()

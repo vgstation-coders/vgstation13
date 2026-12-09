@@ -101,7 +101,7 @@
 	else
 		to_chat(src, "<span class='notice'>You need to disable a module first!</span>")
 
-/mob/living/silicon/robot/proc/uneq_all()
+/mob/living/silicon/robot/proc/uneq_all(var/low_power = FALSE)
 	module_active = null
 	var/modulesdisabled = 0
 
@@ -276,6 +276,10 @@
 	if(!incapacitated() && isturf(loc))
 		return drop_item(force_drop = TRUE)
 	return FALSE
+
+//Robots have no hands to throw with.
+/mob/living/silicon/robot/throw_mode_on()
+	to_chat(src, "<span class='warning'>You have no hands with which to throw.</span>")
 
 /mob/living/silicon/robot/drop_item(var/obj/item/to_drop, var/atom/target, force_drop = FALSE, dontsay = null, failmsg)
 	if(!target)

@@ -16,7 +16,8 @@
 	close_all_doors()
 	previous_port = current_port
 	overmap_ship.begin_transit(destination_port)
-	if(!move_to_dock(transit_port))
+	// Already in hyperspace after an aborted landing: no need to move
+	if(current_port != transit_port && !move_to_dock(transit_port))
 		overmap_ship.cancel_travel()
 		previous_port = null
 		reset_visuals()

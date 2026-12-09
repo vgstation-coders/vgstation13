@@ -46,9 +46,9 @@
 </div>
 {{/if}}
 <div class="item">
-    <form id="lawedit" name="lawedit" action="byond://" method="post">
+    <form id="lawedit" name="lawedit" action="byond://" method="get">
     <input type="hidden" id="src" name="src" value="{{:data.src}}">
-    <input type="hidden" id="src" name="ui_key" value="state_laws">
+    <input type="hidden" id="ui_key" name="ui_key" value="state_laws">
     <div class="line">
         {{:helper.link("Reset", "arrowreturn-1-w", {"ui_key": "state_laws", "reset_laws": 1}, null, 'floatRight')}}
         {{if data.freeform && !data.freeform_editing_unlocked}}
@@ -84,8 +84,8 @@
 </div>
 <div class="item">
     <form id="keyedit" name="keyedit" action="byond://" method="get">
-        <input type="hidden" id="src" name="src" value="{{:data.src}}">
-        <input type="hidden" id="ui_key" name="ui_key" value="state_laws">
+        <input type="hidden" id="keyedit_src" name="src" value="{{:data.src}}">
+        <input type="hidden" id="keyedit_ui_key" name="ui_key" value="state_laws">
         <input type="hidden" id="speak_laws" name="speak_laws" value="1">
         <div class="line">
             {{:helper.submitButton("State Laws", "volume-on", "keyedit")}}

@@ -84,8 +84,7 @@ type Data = {
   procgen_selected: string | null;
   disk: DiskData;
   admin: AdminData;
-  // null means TGUI's default theme
-  theme: string | null;
+  theme: string;
   themes: string[];
   can_change_theme: number;
   overmap: OvermapData | null;
@@ -117,7 +116,7 @@ export const ShuttleControl = (props) => {
           <Dropdown
             width="130px"
             options={themes}
-            selected={theme || 'default'}
+            selected={theme}
             onSelected={(value) => act('set_theme', { theme: value })}
           />
         </Box>
@@ -133,7 +132,7 @@ export const ShuttleControl = (props) => {
       title={shuttle_name || 'Shuttle Control'}
       width={overmap ? 760 : 480}
       height={overmap ? 900 : 520}
-      theme={theme || undefined}
+      theme={theme}
     >
       <Window.Content>
         <Stack vertical fill>

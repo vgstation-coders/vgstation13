@@ -80,6 +80,7 @@
 	var/suiciding = FALSE //Do not allow revives for this person if they have sudoku'd
 
 	var/list/activeUIs = list()
+	var/list/activeWindows = list() // the /datum/mind_ui/window this mind has open, see code/_onclick/mindUI/_mindUI.dm
 
 	var/mob_legacy_fac
 

@@ -15,6 +15,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	pre_flight_delay = 30 SECONDS
 	transit_delay = 120 SECONDS
 	transit_timeout = 0 // Disable transit safety recall - shuttle can remain in hyperspace indefinitely
+	transit_buffer = 15 // Room for the vox skipjack, which sticks out 15 turfs past the hull at either breach, to ride along
 	use_transit = TRANSIT_ALWAYS
 	stable = 0
 	var/bluespace_jump_state = JUMP_NONE
@@ -174,6 +175,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		transit_port.areaname = "Hyperspace"
 	if(current_port != transit_port)
 		captain_announce("The [map.nameLong] will be departing to [transit_destination_name] in 30 seconds.")
+		if(istype(odyssey_transfer_shuttle?.current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
+			for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in odyssey_transfer_shuttle.control_consoles)
+				C.announce("The [map.nameLong] will be departing in 30 seconds. This shuttle will undock and return to the NT Outpost.")
 		liftoff_time = world.time + get_pre_flight_delay()
 		// Seal the outer port/starboard airlocks before takeoff so nobody gets vented.
 		for(var/obj/machinery/door/airlock/A in shuttle_contents())
@@ -213,6 +217,13 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	transit_destination_name = ""
 	..()
 
+/datum/shuttle/odyssey/handle_failed_landing(obj/docking_port/destination/D)
+	var/dest_name = D?.areaname
+	. = ..()
+	if(!.)
+		// The rest of the crew heard the arrival announcement, let them know we're still in hyperspace
+		captain_announce("The [map.nameLong] was unable to land at [capitalize(dest_name)]: the landing zone is obstructed. The ship is holding in hyperspace until a new destination is selected.")
+
 /datum/shuttle/odyssey/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
 	if(jump_blocks_travel(D, broadcast, user))
 		return 0
@@ -249,6 +260,38 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /datum/shuttle/odyssey/on_overmap_holding(obj/docking_port/destination/D)
 	captain_announce("[capitalize(D.areaname)] is occupied. The [map.nameLong] is holding position in hyperspace.")
+
+/datum/shuttle/odyssey/move_to_dock(var/obj/docking_port/D, var/ignore_innacuracy = 0, var/rotate_after = 0)
+	// Covers regular flights (pre_flight() moving us into transit), the Bluespace jump and admin moves.
+	if(D)
+		release_transfer_shuttle()
+	return ..()
+
+/// The crew transfer shuttle only docks with the ship while it is parked in deep space and was never meant to
+/// ride along. If it's dragged along it can fail to follow us out of our transit vlevel, get stranded there and
+/// have its contents wiped by cleaup_transit_level(). Send it home to the NT Outpost before the ship moves.
+/datum/shuttle/odyssey/proc/release_transfer_shuttle()
+	var/datum/shuttle/odyssey_transfer/T = odyssey_transfer_shuttle
+	if(!T || !istype(T.current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
+		return
+	var/obj/docking_port/destination/ship_dock = T.current_port
+	T.auto_return_timer = 0
+	if(!T.outpost_dock || T.outpost_dock.docked_with)
+		message_admins("WARNING: [T.name] is docked to the departing [map.nameLong] but its NT Outpost dock is unavailable. It will be dragged along with the ship.")
+		return
+	for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in T.control_consoles)
+		C.announce("The [map.nameLong] is departing. Emergency undock - returning to the NT Outpost.")
+	if(!T.move_to_dock(T.outpost_dock))
+		message_admins("WARNING: [T.name] failed to undock from the departing [map.nameLong]. It will be dragged along with the ship.")
+		return
+	log_game("[T.name] ([T.type]) was sent back to the NT Outpost because the [map.nameLong] departed while it was docked.")
+	if(T.moving)
+		// Cancel whatever flight the transfer shuttle had queued, it's already home.
+		ship_dock.stop_warning_lights()
+		T.outpost_dock.stop_warning_lights()
+		T.destination_port = null
+		T.moving = 0
+		T.reset_visuals()
 
 /obj/item/weapon/circuitboard/shuttle_control/odyssey
 	build_path = /obj/machinery/computer/shuttle_control/odyssey
@@ -334,6 +377,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /datum/shuttle/odyssey_transfer/after_flight()
 	..()
 	if(istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
+		// Arrived just as the ship is departing (or after it left deep space)? Don't ride along, go straight home.
+		var/datum/virtual_z/odyssey_vz = odyssey_shuttle?.current_port?.get_virtual_z()
+		if(odyssey_shuttle && (odyssey_shuttle.moving || !odyssey_vz || odyssey_vz.level_type != VZ_PARKING))
+			odyssey_shuttle.release_transfer_shuttle()
+			return
 		for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in control_consoles)
 			C.announce("Docked with the [map.nameLong]. Auto-return to the NT Outpost in 60 seconds.")
 		auto_return_timer = world.time + 60 SECONDS
@@ -363,6 +411,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		var/datum/virtual_z/odyssey_vz = odyssey_shuttle?.current_port?.get_virtual_z()
 		if(!odyssey_vz || odyssey_vz.level_type != VZ_PARKING)
 			announce("The [map.nameLong] is not in deep space. Transfer shuttle cannot dock with the [map.nameLong].")
+			return
+		if(odyssey_shuttle.moving)
+			announce("The [map.nameLong] is preparing to depart. Transfer shuttle cannot dock with the [map.nameLong].")
 			return
 	return ..()
 

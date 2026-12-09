@@ -7,9 +7,6 @@
 	var/list/overmap_point = null
 	/// Waypoints (each list(x, y)) the next course flies through, in order
 	var/list/overmap_waypoints = list()
-	/// Set once someone picks a theme. Until then, consoles flying a ship on the overmap use TGUI's default theme
-	/// instead of the generic green one.
-	var/theme_picked = FALSE
 
 /obj/machinery/computer/shuttle_control/ui_assets(mob/user)
 	if(SSovermap?.overmap)
@@ -20,14 +17,6 @@
 	if(!SSovermap?.overmap || !shuttle)
 		return null
 	return shuttle.overmap_ship
-
-/// The TGUI theme to send, or null for TGUI's default
-/obj/machinery/computer/shuttle_control/proc/ui_theme()
-	if(!theme_picked && theme == SHUTTLE_CONSOLE_DEFAULT_THEME && get_overmap_ship())
-		return null
-	if(theme == "default")
-		return null
-	return theme
 
 /proc/overmap_points_payload(list/points)
 	. = list()
