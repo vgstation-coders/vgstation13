@@ -49,6 +49,7 @@ jobs:
         with:
           sparse-checkout: |
             /__DEFINES/__compile_options.dm
+            /vgstation13.dme
             /maps/*.dm
             /maps/**/*.dm
             /tools/ci/opendream_maps.py

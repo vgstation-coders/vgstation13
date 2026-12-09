@@ -2,8 +2,8 @@
 """Picks the maps that .github/workflows/opendream_maps.yml tests on OpenDream.
 
 Prints a JSON list for a job matrix, [{"map": "odyssey", "override": 19}, ...], from the maps a server
-can select with MAP_OVERRIDE (__DEFINES/__compile_options.dm, resolved through maps/_map_override.dm).
-Run it from the repository root.
+can select with MAP_OVERRIDE (__DEFINES/__compile_options.dm, resolved through maps/_map_override.dm, or
+to the map vgstation13.dme includes for a value that includes none). Run it from the repository root.
 
   all                   every map
   named <map>...        those maps, by the name of their file in maps/ ("odyssey" for maps/odyssey.dm)
@@ -21,6 +21,7 @@ from pathlib import PurePosixPath
 
 COMPILE_OPTIONS = "__DEFINES/__compile_options.dm"
 MAP_OVERRIDE_FILE = "maps/_map_override.dm"
+DME = "vgstation13.dme"
 SELF = {
     ".github/workflows/opendream_maps.yml",
     "tools/ci/opendream_maps.py",
@@ -30,6 +31,9 @@ SELF_TEST_MAP = "test_tiny"
 
 DEFINE_RE = re.compile(r"^\s*(?://\s*)?#define\s+MAP_OVERRIDE\s+(\d+)\b")
 OVERRIDE_RE = re.compile(r"^\s*#(?:el)?if\s+MAP_OVERRIDE\s*==\s*(\d+)\s*$")
+BRANCH_END_RE = re.compile(r"^\s*#(?:elif|else|endif)\b")
+# The .dme's map line, as tools/travis/build.py matches it.
+DME_MAP_RE = re.compile(r'^#include "maps\\([a-zA-Z0-9][a-zA-Z0-9_]*)\.dm"')
 INCLUDE_RE = re.compile(r'^\s*#include\s+"([^"]+)"')
 
 
@@ -39,6 +43,14 @@ def read_lines(path):
             return file.read().splitlines()
     except FileNotFoundError:
         return None
+
+
+def dme_map():
+    for line in read_lines(DME) or []:
+        match = DME_MAP_RE.match(line)
+        if match:
+            return match.group(1) + ".dm"
+    return None
 
 
 def list_maps():
@@ -55,14 +67,22 @@ def list_maps():
         match = OVERRIDE_RE.match(line)
         if match:
             current = int(match.group(1))
+            files.setdefault(current, None)
+            continue
+        if BRANCH_END_RE.match(line):
+            current = None
             continue
         include = INCLUDE_RE.match(line)
-        if include and current is not None and current not in files:
+        if include and current is not None and files[current] is None:
             files[current] = include.group(1)
+    # A value that includes no map leaves MAP_OVERRIDE undefined, so the .dme's own map compiles.
+    for override, file in files.items():
+        if file is None:
+            files[override] = dme_map()
 
     maps = []
     for override in overrides:
-        if override not in files:
+        if not files.get(override):
             print(f"::warning::{MAP_OVERRIDE_FILE} has no map for MAP_OVERRIDE {override}", file=sys.stderr)
             continue
         name = PurePosixPath(files[override].replace("\\", "/")).stem

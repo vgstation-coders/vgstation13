@@ -105,7 +105,12 @@ if [[ -n "$map_override" ]]; then
 	map_name="$(awk -v n="$map_override" '
 		$0 ~ "MAP_OVERRIDE == " n "[[:space:]]*$" { found = 1; next }
 		found && /#include/ { sub(/.*#include[[:space:]]*"/, ""); sub(/\.dm".*/, ""); print; exit }
-		found && /#(elif|endif)/ { exit }' maps/_map_override.dm)"
+		found && /#(elif|else|endif)/ { print "<dme>"; exit }' maps/_map_override.dm)"
+	if [[ "$map_name" == "<dme>" ]]; then
+		# A value that includes no map leaves MAP_OVERRIDE undefined, so the map vgstation13.dme includes
+		# compiles (MAP_OVERRIDE 7 does this for tgstation). That's the line tools/travis/build.py replaces.
+		map_name="$(sed -n -E 's/^#include "maps\\([a-zA-Z0-9][a-zA-Z0-9_]*)\.dm".*/\1/p' vgstation13.dme | head -n 1)"
+	fi
 	if [[ -z "$map_name" ]]; then
 		annotate error "maps/_map_override.dm doesn't include a map for MAP_OVERRIDE $map_override"
 		exit 1
