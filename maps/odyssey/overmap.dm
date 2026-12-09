@@ -26,6 +26,9 @@
 		return add_site(vz, "Unknown Signal", OVERMAP_KIND_SITE, pick(edges), secret = TRUE, sprite = "site_hideout")
 	return ..()
 
+/datum/overmap/odyssey/home_ship()
+	return odyssey_shuttle?.overmap_ship
+
 /datum/overmap/odyssey/configure_ship(datum/overmap_object/ship/O)
 	var/datum/shuttle/S = O.shuttle
 	if(S == odyssey_shuttle)

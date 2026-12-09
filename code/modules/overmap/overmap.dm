@@ -244,6 +244,10 @@
 /datum/overmap/proc/configure_ship(datum/overmap_object/ship/O)
 	return
 
+/// The sector's own ship, which star maps not mounted on a ship follow. Maps override this.
+/datum/overmap/proc/home_ship()
+	return null
+
 /datum/overmap/proc/ship_for_shuttle(datum/shuttle/S)
 	return S?.overmap_ship
 

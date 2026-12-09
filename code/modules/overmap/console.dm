@@ -23,18 +23,21 @@
 	for(var/list/P in points)
 		. += list(list("x" = round(P[1], 0.1), "y" = round(P[2], 0.1)))
 
-/obj/machinery/computer/shuttle_control/proc/overmap_payload(mob/user)
-	var/datum/overmap_object/ship/self = get_overmap_ship()
-	if(!self)
+/**
+ * The chart as self sees it, for common/StarMap.tsx: what's on it and where self is headed.
+ * self may be null (a wall star map with no ship to follow): then only the chart is sent.
+ * console, if given, adds what plotting a course from it needs to each entry; see overmap_payload().
+ */
+/proc/overmap_chart_payload(datum/overmap_object/ship/self, obj/machinery/computer/shuttle_control/console = null)
+	var/datum/overmap/OM = SSovermap?.overmap
+	if(!OM)
 		return null
-	var/datum/overmap/OM = SSovermap.overmap
-	var/traveling = self.state == OVERMAP_SHIP_TRAVELING
+	var/traveling = self?.state == OVERMAP_SHIP_TRAVELING
 
 	var/list/objects = list()
 	for(var/datum/overmap_object/O in OM.objects)
 		if(!O.is_visible_to(self))
 			continue
-		var/is_self = O == self
 		var/list/entry = list(
 			"id" = O.id,
 			"name" = O.name,
@@ -43,39 +46,37 @@
 			"sprite" = O.sprite,
 			"x" = round(O.get_x(), 0.1),
 			"y" = round(O.get_y(), 0.1),
-			"self" = is_self,
+			"self" = O == self,
 		)
 		if(istype(O, /datum/overmap_object/ship))
 			var/datum/overmap_object/ship/S = O
 			entry["traveling"] = S.state == OVERMAP_SHIP_TRAVELING
 			if(S.state == OVERMAP_SHIP_TRAVELING)
 				entry["route"] = overmap_points_payload(S.course_points())
-		if(!is_self)
-			var/list/ports = list()
-			for(var/obj/docking_port/destination/D in O.ports_for(shuttle))
-				ports += list(list(
-					"ref" = "\ref[D]",
-					"name" = capitalize(D.areaname),
-					"in_use" = !!D.docked_with,
-				))
-			entry["ports"] = ports
-			entry["plottable"] = !!O.can_host(shuttle)
-			entry["orbitable"] = O.kind == OVERMAP_KIND_PLANET && !!self.parking_port
-			entry["in_range"] = self.in_range(O.get_x(), O.get_y()) || self.mothership == O
-			entry["eta_s"] = round(self.course_time(O.get_x(), O.get_y(), overmap_waypoints) / 10)
+		if(console && O != self)
+			console.overmap_plot_info(entry, O, self)
 		objects += list(entry)
 
 	// Where the ship is headed: the rest of the trip, or the course it takes once the pre-flight countdown ends
 	var/list/course = null
+	var/departing_to = null
+	var/datum/shuttle/shuttle = self?.shuttle
 	if(traveling)
 		course = self.course_points()
-	else if(shuttle.moving && shuttle.destination_port)
+	else if(shuttle?.moving && shuttle.destination_port)
 		var/list/pos = self.destination_position(shuttle.destination_port)
 		if(pos)
 			course = list()
 			for(var/list/W in self.planned_waypoints)
 				course += list(W)
 			course += list(pos)
+			var/datum/overmap_object/planet = shuttle.destination_port == self.parking_port ? self.planet_at(pos[1], pos[2]) : null
+			if(planet)
+				departing_to = "orbit of [planet.name]"
+			else if(shuttle.destination_port == self.parking_port)
+				departing_to = "deep space"
+			else
+				departing_to = capitalize(shuttle.destination_port.areaname)
 
 	var/list/travel = list(
 		"active" = traveling,
@@ -84,7 +85,50 @@
 		"eta_s" = traveling ? round(self.get_eta() / 10) : null,
 		"holding" = traveling && self.holding,
 		"route" = overmap_points_payload(course),
+		"departing_to" = departing_to,
 	)
+
+	var/datum/overmap_object/orbited = self?.orbiting()
+	return list(
+		"width" = OM.width,
+		"height" = OM.height,
+		"self_id" = self?.id,
+		"self_name" = self?.name,
+		"anchor_id" = (self?.state == OVERMAP_SHIP_IDLE) ? self.anchor?.id : null,
+		"orbiting_id" = orbited?.id,
+		"offmap" = self?.state == OVERMAP_SHIP_OFFMAP,
+		"objects" = objects,
+		"travel" = travel,
+		"can_reroute" = !!self?.can_reroute,
+		"can_stop" = !!self?.parking_port,
+		"range" = self?.range || 0,
+		"mothership_id" = self?.mothership?.id,
+		"selected" = null,
+		"point" = null,
+		"waypoints" = list(),
+		"max_waypoints" = OVERMAP_MAX_WAYPOINTS,
+	)
+
+/// Adds what plotting a course to O from this console needs to O's star map entry
+/obj/machinery/computer/shuttle_control/proc/overmap_plot_info(list/entry, datum/overmap_object/O, datum/overmap_object/ship/self)
+	var/list/ports = list()
+	for(var/obj/docking_port/destination/D in O.ports_for(shuttle))
+		ports += list(list(
+			"ref" = "\ref[D]",
+			"name" = capitalize(D.areaname),
+			"in_use" = !!D.docked_with,
+		))
+	entry["ports"] = ports
+	entry["plottable"] = !!O.can_host(shuttle)
+	entry["orbitable"] = O.kind == OVERMAP_KIND_PLANET && !!self.parking_port
+	entry["in_range"] = self.in_range(O.get_x(), O.get_y()) || self.mothership == O
+	entry["eta_s"] = round(self.course_time(O.get_x(), O.get_y(), overmap_waypoints) / 10)
+
+/obj/machinery/computer/shuttle_control/proc/overmap_payload(mob/user)
+	var/datum/overmap_object/ship/self = get_overmap_ship()
+	if(!self)
+		return null
+	. = overmap_chart_payload(self, src)
 
 	var/list/waypoints = list()
 	for(var/list/W in overmap_waypoints)
@@ -93,35 +137,16 @@
 			"y" = W[2],
 			"in_range" = self.in_range(W[1], W[2]),
 		))
+	.["waypoints"] = waypoints
 
-	var/list/point = null
+	.["selected"] = overmap_selected
 	if(overmap_selected == "point" && overmap_point)
-		point = list(
+		.["point"] = list(
 			"x" = overmap_point[1],
 			"y" = overmap_point[2],
 			"eta_s" = round(self.course_time(overmap_point[1], overmap_point[2], overmap_waypoints) / 10),
 			"in_range" = self.in_range(overmap_point[1], overmap_point[2]),
 		)
-
-	var/datum/overmap_object/orbited = self.orbiting()
-	return list(
-		"width" = OM.width,
-		"height" = OM.height,
-		"self_id" = self.id,
-		"anchor_id" = (self.state == OVERMAP_SHIP_IDLE) ? self.anchor?.id : null,
-		"orbiting_id" = orbited?.id,
-		"offmap" = self.state == OVERMAP_SHIP_OFFMAP,
-		"objects" = objects,
-		"travel" = travel,
-		"can_reroute" = self.can_reroute,
-		"can_stop" = !!self.parking_port,
-		"range" = self.range,
-		"mothership_id" = self.mothership?.id,
-		"selected" = overmap_selected,
-		"point" = point,
-		"waypoints" = waypoints,
-		"max_waypoints" = OVERMAP_MAX_WAYPOINTS,
-	)
 
 /// Handles star map actions. Returns TRUE if the action was one of ours.
 /obj/machinery/computer/shuttle_control/proc/overmap_act(action, list/params, mob/user)

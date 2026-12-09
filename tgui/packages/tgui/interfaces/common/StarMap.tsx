@@ -16,12 +16,12 @@ import {
 import { classes } from 'tgui-core/react';
 
 // Star map for overmap-tracked shuttles. Data comes from
-// /obj/machinery/computer/shuttle_control/proc/overmap_payload().
+// overmap_chart_payload() in code/modules/overmap/console.dm.
 // Sprites come from the "overmap" spritesheet (code/modules/overmap/assets.dm).
 //
 // Click picks a destination; clicking it again clears it.
 // Shift-click adds a waypoint; clicking a waypoint removes it.
-// Drag pans, the wheel zooms.
+// Drag pans, the wheel zooms. A readOnly map (the wall star map) only pans and zooms.
 
 type OvermapKind =
   | 'site'
@@ -61,7 +61,9 @@ export type OvermapObject = {
 export type OvermapData = {
   width: number;
   height: number;
-  self_id: string;
+  /** The ship the map follows; null on a wall star map with none */
+  self_id: string | null;
+  self_name: string | null;
   anchor_id: string | null;
   orbiting_id: string | null;
   offmap: number;
@@ -74,6 +76,8 @@ export type OvermapData = {
     holding: number;
     /** Our course: the rest of the trip, or the one we take after the countdown */
     route: Point[];
+    /** Where we head once the countdown ends */
+    departing_to: string | null;
   };
   can_reroute: number;
   can_stop: number;
@@ -219,10 +223,15 @@ const useElementSize = () => {
 
 export const StarMap = (props: {
   overmap: OvermapData;
-  status: string;
-  act: Act;
+  /** The shuttle's status; not needed when readOnly */
+  status?: string;
+  /** Not needed when readOnly */
+  act?: Act;
+  /** Only pan and zoom: no selecting, no plotting */
+  readOnly?: boolean;
 }) => {
-  const { overmap, status, act } = props;
+  const { overmap, status = 'ready', readOnly } = props;
+  const act: Act = props.act || (() => undefined);
   const { width, height, objects, travel, selected, point, waypoints } =
     overmap;
   const [portChoice, setPortChoice] = useState<Record<string, string>>({});
@@ -502,7 +511,7 @@ export const StarMap = (props: {
       suppressClick.current = false;
       return;
     }
-    if (overmap.offmap) {
+    if (readOnly || overmap.offmap) {
       return;
     }
     const { px, py } = localPos(e);
@@ -607,6 +616,11 @@ export const StarMap = (props: {
   const stop = (e: ReactMouseEvent) => e.stopPropagation();
 
   let cursor = overmap.can_stop ? 'crosshair' : 'default';
+  if (readOnly) {
+    cursor = 'grab';
+  }
+  /** Markers and names are clickable on a map that plots courses */
+  const markerCursor = readOnly ? undefined : 'pointer';
   if (dragging) {
     cursor = 'grabbing';
   } else if (hover !== null) {
@@ -760,7 +774,7 @@ export const StarMap = (props: {
                 data-om-id={o.id}
                 x={r.x + 2}
                 y={r.y + r.h - 3}
-                style={{ font: LABEL_FONT, cursor: 'pointer' }}
+                style={{ font: LABEL_FONT, cursor: markerCursor }}
                 fill={COLOR_LABEL}
                 stroke={COLOR_HALO}
                 strokeWidth={3}
@@ -794,7 +808,7 @@ export const StarMap = (props: {
                   top: `${pos[o.id].y - SPRITE_PX / 2}px`,
                   transform:
                     markerScale > 1 ? `scale(${markerScale})` : undefined,
-                  cursor: 'pointer',
+                  cursor: markerCursor,
                   imageRendering: 'pixelated',
                   filter: o.self ? SELF_OUTLINE : undefined,
                 }}
@@ -874,6 +888,7 @@ export const StarMap = (props: {
             <Button
               icon="crosshairs"
               tooltip="Find ship"
+              disabled={!self}
               onClick={centerOnShip}
             />
             <Button icon="expand" tooltip="Whole chart" onClick={resetView} />
@@ -890,20 +905,26 @@ export const StarMap = (props: {
               opacity: 0.7,
             }}
           >
-            Shift-click: waypoint · Drag: pan · Wheel: zoom
+            {readOnly
+              ? 'Drag: pan · Wheel: zoom'
+              : 'Shift-click: waypoint · Drag: pan · Wheel: zoom'}
           </Box>
         </div>
       </Stack.Item>
 
       <Stack.Item>
-        <CoursePanel
-          overmap={overmap}
-          status={status}
-          selectedObj={selectedObj}
-          portChoice={portChoice}
-          setPortChoice={setPortChoice}
-          act={act}
-        />
+        {readOnly ? (
+          <ShipStatus overmap={overmap} />
+        ) : (
+          <CoursePanel
+            overmap={overmap}
+            status={status}
+            selectedObj={selectedObj}
+            portChoice={portChoice}
+            setPortChoice={setPortChoice}
+            act={act}
+          />
+        )}
       </Stack.Item>
     </Stack>
   );
@@ -922,6 +943,67 @@ const kindLabel = (o: OvermapObject) => {
     default:
       return 'site';
   }
+};
+
+/** Where the followed ship is, or where it's going */
+const shipWhereabouts = (overmap: OvermapData) => {
+  const { travel, objects } = overmap;
+  const byId = (id: string | null) =>
+    id ? objects.find((o) => o.id === id) : undefined;
+  const orbited = byId(overmap.orbiting_id);
+  const anchor = byId(overmap.anchor_id);
+  if (overmap.offmap) {
+    return 'Outside the sector';
+  }
+  if (travel.active) {
+    return travel.holding
+      ? `Holding near ${travel.dest_name}`
+      : `En route to ${travel.dest_name}`;
+  }
+  if (travel.departing_to) {
+    return `Departing for ${travel.departing_to}`;
+  }
+  if (orbited) {
+    return `In orbit of ${orbited.name}`;
+  }
+  if (anchor) {
+    return anchor.kind === 'planet'
+      ? `Landed on ${anchor.name}`
+      : `Docked at ${anchor.name}`;
+  }
+  return 'Deep space';
+};
+
+/** The followed ship's whereabouts and ETA, under a read-only map */
+const ShipStatus = (props: { overmap: OvermapData }) => {
+  const { overmap } = props;
+  const { travel } = overmap;
+  if (!overmap.self_id) {
+    return (
+      <Section>
+        <Box color="label">No ship to follow.</Box>
+      </Section>
+    );
+  }
+  return (
+    <Section>
+      <Flex align="center">
+        <Flex.Item grow basis={0}>
+          <Box bold>{overmap.self_name}</Box>
+          <Box color="label" fontSize="0.9em">
+            {shipWhereabouts(overmap)}
+          </Box>
+        </Flex.Item>
+        {!!travel.active && (
+          <Flex.Item mx={1}>
+            <Box bold fontSize="1.2em">
+              {formatEta(travel.eta_s)}
+            </Box>
+          </Flex.Item>
+        )}
+      </Flex>
+    </Section>
+  );
 };
 
 type CourseAction = {
@@ -981,18 +1063,7 @@ const CoursePanel = (props: {
 
   if (selectedObj?.self) {
     title = selectedObj.name;
-    if (traveling) {
-      detail = `En route to ${travel.dest_name}`;
-    } else if (orbited) {
-      detail = `In orbit of ${orbited.name}`;
-    } else if (anchor) {
-      detail =
-        anchor.kind === 'planet'
-          ? `Landed on ${anchor.name}`
-          : `Docked at ${anchor.name}`;
-    } else {
-      detail = 'Deep space';
-    }
+    detail = shipWhereabouts(overmap);
     // From orbit, the ship can land on the planet below
     if (orbited && !traveling) {
       eta = orbited.eta_s ?? null;

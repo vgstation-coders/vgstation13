@@ -2379,6 +2379,7 @@
 #include "code\modules\overmap\overmap.dm"
 #include "code\modules\overmap\ship.dm"
 #include "code\modules\overmap\shuttle.dm"
+#include "code\modules\overmap\star_map.dm"
 #include "code\modules\painting\colors.dm"
 #include "code\modules\painting\easel.dm"
 #include "code\modules\painting\paint_bucket.dm"

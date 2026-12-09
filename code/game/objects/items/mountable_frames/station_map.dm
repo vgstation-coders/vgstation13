@@ -19,6 +19,7 @@
 	density = 0
 
 	var/datum/construction/construct
+	var/construct_type = /datum/construction/reversible/station_map
 
 /obj/machinery/station_map_frame/attackby(var/obj/item/W, var/mob/user)
 	if(!construct || !construct.action(W, user))
@@ -41,7 +42,7 @@
 			pixel_x = -1*WORLD_ICON_SIZE
 			pixel_y = 0
 
-	construct = new /datum/construction/reversible/station_map(src)
+	construct = new construct_type(src)
 	/*
 /obj/machinery/station_map_frame/update_icon()
 	icon_state = "station_map_frame[build]"
