@@ -153,6 +153,13 @@
 		<a href='?_src_=prefs;preference=plane_filters;task=input'><b>[get_pref(/datum/preference_setting/toggle/plane_filters) ? "Enabled" : "Disabled"]</b></a><br>
 	"}
 
+#ifdef OPENDREAM
+	dat += {"
+		<b>Smooth Wall Shadows:</b>
+		<a href='?_src_=prefs;preference=pixel_shadows;task=input'><b>[get_pref(/datum/preference_setting/toggle/pixel_shadows) ? "Enabled" : "Disabled"]</b></a><br>
+	"}
+#endif
+
 	return dat
 
 /datum/preferences/proc/setup_UI(var/dat, var/user)

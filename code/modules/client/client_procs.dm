@@ -364,9 +364,19 @@ var/updated_stats = 0
 
 	fps = (prefs.get_pref(/datum/preference_setting/numerical/fps) < 0) ? RECOMMENDED_CLIENT_FPS : prefs.get_pref(/datum/preference_setting/numerical/fps)
 
+#ifdef OPENDREAM
+	update_pixel_shadows()
+#endif
+
 // This is wrapped so that if the winset fucks up somehow, this doesn't crash the entire client login proc.
 /client/proc/winset_wrapper(control_id, params)
 	winset(src, control_id, params)
+
+#ifdef OPENDREAM
+// Smooth wall shadows are drawn by the OpenDream client, which its .pixel-shadows command switches
+/client/proc/update_pixel_shadows()
+	winset_wrapper(null, "command=\".pixel-shadows [prefs.get_pref(/datum/preference_setting/toggle/pixel_shadows) ? "on" : "off"]\"")
+#endif
 
 	//////////////
 	//DISCONNECT//
