@@ -144,6 +144,11 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 /datum/subsystem/mapping/Initialize(timeofday)
 	var/watch
 
+	// Rolled first, since it weights the planets that the map queues below
+	if(map.has_sector_modifier && !sector_modifier)
+		set_sector_modifier(roll_sector_modifier())
+		log_startup_progress("Sector modifier: [sector_modifier ? sector_modifier.name : "none"].")
+
 	if (config.enable_roundstart_away_missions)
 		log_startup_progress("Attempting to generate an away mission...")
 		createRandomZlevel()
@@ -521,9 +526,18 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 		biomes[biome_path] += biome_instance
 
 /datum/subsystem/mapping/proc/queue_planets(var/count = 1)
-	var/list/available_planets = SSmapping.planet_types.Copy()
 	for(var/i = 1 to count)
-		queued_planets += pick(available_planets)
+		queued_planets += pick_planet_type()
+
+/// Returns planet_types as type = weight. Even odds, unless the sector modifier weights some types.
+/datum/subsystem/mapping/proc/get_planet_type_weights()
+	var/list/weights = list()
+	for(var/planet_type in planet_types)
+		weights[planet_type] = sector_modifier ? sector_modifier.planet_weight(planet_type) : 1
+	return weights
+
+/datum/subsystem/mapping/proc/pick_planet_type()
+	return pickweight(get_planet_type_weights())
 
 /**
  * Spawns a new planet asynchronously with optional ruin

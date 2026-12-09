@@ -39,6 +39,7 @@
 #include "rig_power.dm"
 #include "hour_calculations.dm"
 #include "sqlite_prefs.dm"
+#include "sector_modifier.dm"
 #include "shuttles.dm"
 #include "vent_scrubber.dm"
 #include "xgm.dm"

@@ -52,6 +52,7 @@
 	planet_size = 140
 	shuttle_call_label = "Begin Bluespace Jump"
 	shuttle_cancel_label = "Cancel Bluespace Jump"
+	has_sector_modifier = TRUE //See odyssey/sector_modifiers.dm
 
 	event_whitelist = list(
 		// Odyssey-native events
@@ -217,6 +218,7 @@
 #include "odyssey/fixedvaults.dm"
 #include "odyssey/shuttles.dm"
 #include "odyssey/events.dm"
+#include "odyssey/sector_modifiers.dm"
 #include "odyssey/jobs.dm"
 #include "odyssey.dmm"
 #endif

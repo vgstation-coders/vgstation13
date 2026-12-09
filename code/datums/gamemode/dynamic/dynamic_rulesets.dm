@@ -157,6 +157,8 @@
 /datum/dynamic_ruleset/proc/get_weight()
 	var/result = weight
 	result *= map.ruleset_multiplier(src)
+	if(sector_modifier)
+		result *= sector_modifier.ruleset_weight(src)
 	result *= weight_time_day()
 
 	for(var/datum/dynamic_ruleset/DR in mode.executed_rules)
