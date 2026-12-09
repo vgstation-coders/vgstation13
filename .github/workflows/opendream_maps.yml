@@ -1,0 +1,149 @@
+name: OpenDream maps
+
+# Compiles each map a pull request changes with OpenDream's DMCompiler (vgstation-coders/OpenDream master),
+# then boots it on OpenDreamServer the way ci.yml runs the unit tests: unit tests compiled in, the round
+# starts on its own, the tests run and the world shuts down.
+#
+# A compile error fails the check. Boot problems (runtimes, failed unit tests, a server that doesn't stop)
+# are annotated and listed in the job summary, but don't fail the check yet: most maps still log runtimes
+# on OpenDream that a mapper didn't cause. Remove continue-on-error from the boot step once they boot clean.
+#
+# tools/ci/opendream_maps.py picks the maps and says what counts as a map's files.
+# tools/ci/opendream_map_test.sh compiles and boots one map.
+
+on:
+  pull_request:
+    branches: [ Bleeding-Edge ]
+    paths:
+    - 'maps/**'
+    - '__DEFINES/__compile_options.dm'
+    - '.github/workflows/opendream_maps.yml'
+    - 'tools/ci/opendream_map*'
+  workflow_dispatch:
+    inputs:
+      maps:
+        description: 'Maps to test, by file name in maps/ (for example "odyssey theseus"), or "all"'
+        default: all
+      boot:
+        description: Boot each map after compiling it
+        type: boolean
+        default: true
+
+concurrency:
+  group: opendream-maps-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pick-maps:
+    name: Pick maps
+    runs-on: ubuntu-24.04
+    outputs:
+      maps: ${{ steps.pick.outputs.maps }}
+      opendream-sha: ${{ steps.opendream.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            /__DEFINES/__compile_options.dm
+            /maps/*.dm
+            /maps/**/*.dm
+            /tools/ci/opendream_maps.py
+          sparse-checkout-cone-mode: false
+
+      - name: Pick maps
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MAPS: ${{ inputs.maps }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+              --jq '.[] | .filename, (.previous_filename // empty)' > changed.txt
+            maps=$(python3 tools/ci/opendream_maps.py changed changed.txt)
+          elif [[ -z "$MAPS" || "$MAPS" == all ]]; then
+            maps=$(python3 tools/ci/opendream_maps.py all)
+          else
+            # shellcheck disable=SC2086 # one argument per map name
+            maps=$(python3 tools/ci/opendream_maps.py named $MAPS)
+          fi
+          echo "maps=$maps" >> "$GITHUB_OUTPUT"
+          echo "Maps to test: $maps" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Every map job builds the same commit, and the build is cached under it.
+      - name: Pick OpenDream commit
+        id: opendream
+        run: echo "sha=$(git ls-remote https://github.com/vgstation-coders/OpenDream.git refs/heads/master | cut -f1)" >> "$GITHUB_OUTPUT"
+
+  map:
+    name: ${{ matrix.map }}
+    needs: pick-maps
+    if: needs.pick-maps.outputs.maps != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      # One broken map shouldn't hide the others.
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.pick-maps.outputs.maps) }}
+    env:
+      BOOT: ${{ github.event_name == 'pull_request' || inputs.boot }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: vgstation13
+
+      # OpenDreamServer finds its resources relative to bin/, so it runs from an OpenDream checkout.
+      - name: Checkout OpenDream
+        uses: actions/checkout@v7
+        with:
+          repository: vgstation-coders/OpenDream
+          ref: ${{ needs.pick-maps.outputs.opendream-sha }}
+          path: opendream
+          submodules: recursive
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.x
+
+      - name: Restore OpenDream build
+        id: opendream-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: opendream/bin
+          key: opendream-bin-${{ runner.os }}-${{ needs.pick-maps.outputs.opendream-sha }}
+
+      - name: Build OpenDream
+        if: steps.opendream-cache.outputs.cache-hit != 'true'
+        run: |
+          dotnet build opendream/DMCompiler/DMCompiler.csproj --configuration Release --property WarningLevel=0 /m
+          dotnet build opendream/OpenDreamServer/OpenDreamServer.csproj --configuration Release --property WarningLevel=0 /m
+
+      # Saved right away, so a map that fails still leaves the build for the next run.
+      - name: Save OpenDream build
+        if: steps.opendream-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: opendream/bin
+          key: opendream-bin-${{ runner.os }}-${{ needs.pick-maps.outputs.opendream-sha }}
+
+      - name: Compile ${{ matrix.map }}
+        run: vgstation13/tools/ci/opendream_map_test.sh --map ${{ matrix.override }} --compile-only opendream logs/compile
+
+      - name: Boot ${{ matrix.map }}
+        if: env.BOOT == 'true'
+        # Reported, not enforced yet: see the comment at the top.
+        continue-on-error: true
+        run: vgstation13/tools/ci/opendream_map_test.sh --map ${{ matrix.override }} opendream logs/boot
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: opendream-${{ matrix.map }}-logs
+          path: logs/
+          if-no-files-found: warn
