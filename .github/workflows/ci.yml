@@ -82,7 +82,7 @@ jobs:
       - name: Install OpenDream
         uses: robinraju/release-downloader@v1.13
         with:
-          repository: "OpenDreamProject/OpenDream"
+          repository: "vgstation-coders/OpenDream"
           tag: "latest"
           fileName: "DMCompiler_linux-x64.tar.gz"
           extract: true
