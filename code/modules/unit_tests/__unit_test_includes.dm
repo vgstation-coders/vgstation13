@@ -40,6 +40,7 @@
 #include "hour_calculations.dm"
 #include "sqlite_prefs.dm"
 #include "shuttles.dm"
+#include "ship_command.dm"
 #include "vent_scrubber.dm"
 #include "xgm.dm"
 #include "pai_href.dm"

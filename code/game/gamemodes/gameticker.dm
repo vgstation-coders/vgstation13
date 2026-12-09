@@ -743,6 +743,7 @@ var/datum/controller/gameticker/ticker
 			play_vox_sound(sound,map.zMainStation,null)
 
 	create_random_orders(3) //Populate the order system so cargo has something to do
+	map.start_ship_naming() //Ship maps with a new ship every round: the acting captain may rename it
 	if(istype(mode, /datum/gamemode/dynamic))
 		var/datum/gamemode/dynamic/D = mode
 		if(D.roundstart_pop_ready < 6) // Fill all the SMES to capacity if there's 5 or less players, to give players more time to set up the power.
