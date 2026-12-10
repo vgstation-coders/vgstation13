@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Cyborg light amplification no longer loses its green overlay every tick.
+- bugfix: A cyborg's sensor mode no longer stays on after dying.
