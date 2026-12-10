@@ -306,23 +306,29 @@
 	var/mutable_appearance/worn_overlay = user.overlays_standing[SUIT_LAYER]
 	check(worn_overlay && worn_overlay.icon_state, "rig-mining_goliath1", "worn overlay sprite")
 
-// The hide resolves the click, so /atom/movable/attackby's generic hit (attack
-// animation plus "has been hit by" to bystanders) does not run while plating.
+// Plating a suit or a helmet plays no attack animation on the plater. That is what
+// this test pins, and it is not something the plating refactor changed: on
+// Bleeding-Edge the same clicks are silent too, because /obj/attackby (objs.dm:170)
+// never reaches the /atom/movable attackby that runs the animation and prints
+// "has been hit by" to bystanders.
 /datum/unit_test/hide_plating/plating_does_not_run_the_generic_hit/start()
 	var/mob/living/carbon/human/hide_plating_test_user/user = new(run_loc_bottom_left)
 	var/obj/item/clothing/suit/space/rig/mining/clothing = new_clothing(/obj/item/clothing/suit/space/rig/mining)
 	var/obj/item/asteroid/goliath_hide/hide = new_hide(/obj/item/asteroid/goliath_hide)
 	check(clothing.attackby(hide, user), 1, "suit plating resolves the click")
-	check(user.attack_animation_played, FALSE, "suit plating runs no generic hit")
+	check(user.attack_animation_played, FALSE, "suit plating plays no attack animation")
 
 	var/obj/item/clothing/head/helmet/space/rig/mining/helmet = new_clothing(/obj/item/clothing/head/helmet/space/rig/mining)
 	var/obj/item/asteroid/goliath_hide/helmet_hide = new_hide(/obj/item/asteroid/goliath_hide)
 	helmet.attackby(helmet_hide, user)
 	check(!!QDELETED(helmet_hide), TRUE, "helmet still plated")
-	check(user.attack_animation_played, FALSE, "helmet plating runs no generic hit")
+	check(user.attack_animation_played, FALSE, "helmet plating plays no attack animation")
 
+	qdel(hide)
+	qdel(helmet_hide)
 	qdel(clothing)
 	qdel(helmet)
+	qdel(user)
 
 // Plating a lit helmet resolves the same unlit rig0- hide key as an unlit one,
 // and the helmet keeps its lit sprite.
