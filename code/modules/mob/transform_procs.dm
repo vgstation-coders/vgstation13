@@ -38,11 +38,25 @@
 	qdel(src)
 
 
+/// TRUE when a spell belongs to this body rather than the player. A gene's spell lives and dies
+/// with the DNA (grant_spell, goon_powers.dm:86-109); the new body's own DNA grants its copy.
+/mob/living/proc/is_body_spell(var/spell/S)
+	for(var/gene_type in dna_genes)
+		var/datum/dna/gene/basic/grant_spell/G = dna_genes[gene_type]
+		if(istype(G) && (S in G.granted_spells))
+			return TRUE
+	return FALSE
+
+/mob/living/carbon/human/is_body_spell(var/spell/S)
+	if(species && (S.type in species.spells))
+		return TRUE
+	return ..()
+
 //Moves the spells that belong to the player, not to the body or to a role, over to their new body.
 //The original datums move, so charges and upgrades survive.
-/mob/living/carbon/human/proc/transfer_player_spells(var/mob/living/new_body)
+/mob/living/proc/transfer_player_spells(var/mob/living/new_body)
 	for(var/spell/S in spell_list.Copy())
-		if(species && (S.type in species.spells))
+		if(is_body_spell(S))
 			continue
 		if(S.spell_flags & LOSE_IN_TRANSFER) //Spells that don't survive a mind transfer don't survive this either
 			continue
@@ -97,9 +111,7 @@
 		if (L.immune_system)
 			L.immune_system.transfer_to(Mo)
 		Mo.languages |= L.languages
-		if(ishuman(L))
-			var/mob/living/carbon/human/old_human = L
-			old_human.transfer_player_spells(Mo)
+		L.transfer_player_spells(Mo)
 	Mo.delayNextAttack(0)
 	Postmorph(Mo, choose_name, "You have been turned into a monkey! Pick a monkey name for your new monkey self.")
 	return Mo
@@ -333,9 +345,7 @@
 	if(isliving(src))
 		var/mob/living/L = src
 		new_human.languages |= L.languages
-		if(ishuman(L))
-			var/mob/living/carbon/human/old_human = L
-			old_human.transfer_player_spells(new_human)
+		L.transfer_player_spells(new_human)
 	new_human.generate_name()
 	Postmorph(new_human)
 	return new_human
