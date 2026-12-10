@@ -23,7 +23,7 @@ var/global/datum/shuttle/vox/vox_shuttle = new(starting_area=/area/shuttle/vox/s
 	return 1
 
 //Maps without a skipjack load it when the raiders spawn (see /datum/faction/vox_shoal)
-/datum/shuttle/vox/is_map_optional()
+/datum/shuttle/vox/may_be_absent()
 	return 1
 
 /datum/shuttle/vox/initialize()

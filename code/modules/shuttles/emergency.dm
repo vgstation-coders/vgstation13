@@ -57,7 +57,7 @@ var/global/datum/shuttle/escape/escape_shuttle = new(starting_area=/area/shuttle
 	var/crashing_this_pod = 0
 
 //Maps have different numbers of escape pods
-/datum/shuttle/escape/pod/is_map_optional()
+/datum/shuttle/escape/pod/may_be_absent()
 	return 1
 
 /datum/shuttle/escape/pod/initialize()
