@@ -121,7 +121,7 @@
 		Mo.virus2 = virus_copylist(L.virus2)
 		if (L.immune_system)
 			L.immune_system.transfer_to(Mo)
-		Mo.languages |= L.languages
+		Mo.languages |= L.player_languages()
 		L.transfer_player_spells(Mo)
 	Mo.delayNextAttack(0)
 	Postmorph(Mo, choose_name, "You have been turned into a monkey! Pick a monkey name for your new monkey self.")
@@ -355,7 +355,7 @@
 	new_human.regenerate_icons()
 	if(isliving(src))
 		var/mob/living/L = src
-		new_human.languages |= L.languages
+		new_human.languages |= L.player_languages()
 		L.transfer_player_spells(new_human)
 	new_human.generate_name()
 	Postmorph(new_human)

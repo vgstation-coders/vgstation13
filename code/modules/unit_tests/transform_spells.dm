@@ -161,3 +161,26 @@
 	for(var/spell_type in drone_spells)
 		assert_eq(count_spells(result, spell_type), 0)
 	qdel(result)
+
+// The monkey body grants itself the Monkey language in New(); that one belongs to the
+// body and must not follow the player back out through the gene (west3436 final review).
+/datum/unit_test/transform_spells/monkey_language_does_not_follow_back/start()
+	var/turf/centre = locate(100, 100, 1)
+	var/mob/living/carbon/human/player = make_player(centre)
+	player.add_language(LANGUAGE_GUTTER)
+	assert_eq((all_languages[LANGUAGE_MONKEY] in player.languages), FALSE)
+
+	var/mob/living/carbon/monkey/monkey = player.monkeyize()
+	assert_eq((all_languages[LANGUAGE_MONKEY] in monkey.languages), TRUE)
+	var/datum/mind/player_mind = monkey.mind
+
+	var/obj/machinery/dna_scannernew/scanner = new(centre)
+	var/datum/dna/gene/monkey/gene = new
+	gene.deactivate(monkey, scanner)
+
+	var/mob/living/carbon/human/result = player_mind.current
+	assert_eq((all_languages[LANGUAGE_MONKEY] in result.languages), FALSE)
+	assert_eq((all_languages[LANGUAGE_GUTTER] in result.languages), TRUE)
+
+	qdel(result)
+	qdel(scanner)
