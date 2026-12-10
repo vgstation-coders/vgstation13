@@ -110,8 +110,8 @@
 
 	var/mob/living/carbon/human/result = player_mind.current
 	assert_eq(istype(result, /mob/living/carbon/human), TRUE)
-	assert_eq(all_languages[LANGUAGE_GUTTER] in result.languages, TRUE)
-	assert_eq(all_languages[LANGUAGE_TRADEBAND] in result.languages, TRUE)
+	assert_eq((all_languages[LANGUAGE_GUTTER] in result.languages), TRUE)
+	assert_eq((all_languages[LANGUAGE_TRADEBAND] in result.languages), TRUE)
 	assert_eq(count_spells(result, /spell/aoe_turf/conjure/forcewall/mime), 1)
 	qdel(result)
 	qdel(scanner)

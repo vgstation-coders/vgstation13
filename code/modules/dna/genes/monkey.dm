@@ -59,6 +59,9 @@
 	if(Mo.greaterform)
 		O.set_species(Mo.greaterform) //Damage transfer is handled later in the code
 	Mo.transferImplantsTo(O)
+	// The gene's own way back to human: keep what belongs to the player, like Humanize() does.
+	O.languages |= Mo.languages
+	Mo.transfer_player_spells(O)
 
 	if (M.dna.GetUIState(DNA_UI_GENDER))
 		O.setGender(FEMALE)
