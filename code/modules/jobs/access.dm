@@ -251,11 +251,15 @@
 		minor engine and external airlocks, so that the lights can stay on
 		*/
 		var/list/access_copy=req_access ? req_access.Copy() : list() //copy list since we will modify it
+		var/one_acc_passed= (req_one_access && req_one_access.len) ? FALSE : TRUE
 		for(var/a in freebies)
 			if(req_one_access && (a in req_one_access))
-				return 1
+				one_acc_passed=TRUE
 			access_copy.Remove(a)
+		var/all_acc_passed= (req_access && req_access.len) ? FALSE : TRUE
 		if (access_copy.len==0 && req_access && req_access.len>0) //if empty, this means that only the free accesses we provide are required, so let them in
+			all_acc_passed=TRUE
+		if(all_acc_passed && one_acc_passed)
 			return 1
 		
 
