@@ -1,5 +1,0 @@
-author: DamianX
-delete-after: true
-changes:
-- bugfix: Examining from inside something now works with both shift-click and the
-    right-click menu, such as a pAI in its card or a mob in a locker.
