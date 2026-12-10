@@ -87,40 +87,37 @@ var/global/list/obj/machinery/keycard_auth/authenticators = list()
 
 	user.set_machine(src)
 
-	var/dat = "<h1>Keycard Authentication Device</h1>"
-
-
-	dat += {"This device is used to trigger some high security events. It requires the simultaneous swipe of two high-level ID cards.
+	var/dat = {"This device is used to trigger some high security events. It requires the simultaneous swipe of two high-level ID cards.
 		<br><hr><br>"}
 	if(screen == 1)
-
-		dat += {"Select an event to trigger:<ul>
-			<li><A href='?src=\ref[src];triggerevent=Rainbow alert'>Rainbow alert</A></li>
-			<li><A href='?src=\ref[src];triggerevent=Red alert'>Red alert</A></li>"}
+		dat += {"Select an event to trigger:<br>
+			<A href='?src=\ref[src];triggerevent=Rainbow alert'>Rainbow alert</A><br>
+			<A href='?src=\ref[src];triggerevent=Red alert'>Red alert</A><br>"}
 		if((get_security_level() in list("red", "delta")))
-			dat += "<li><A href='?src=\ref[src];triggerevent=Emergency Response Team'>Emergency Response Team</A></li>"
+			dat += "<A href='?src=\ref[src];triggerevent=Emergency Response Team'>Emergency Response Team</A><br>"
 		else
-			dat += "<li>Emergency Response Team (Disabled while below Code Red)</li>"
-		dat += "<li><A href='?src=\ref[src];triggerevent=Toggle Emergency Maintenance Access'>[(access_maint_tunnels in all_access_list) ? "Revoke" : "Grant"] Emergency Maintenance Access</A></li>"
-		dat += "<li><A href='?src=\ref[src];triggerevent=Toggle Emergency Security Access'>[(access_security in all_access_list) ? "Revoke" : "Grant"] Emergency Security Access</A></li>"
-		dat += "<li><A href='?src=\ref[src];triggerevent=Toggle Emergency Medical Access'>[(access_medical in all_access_list) ? "Revoke" : "Grant"] Emergency Medical Access</A></li>"
-		dat += "<li><A href='?src=\ref[src];triggerevent=Toggle Emergency Science Access'>[(access_science in all_access_list) ? "Revoke" : "Grant"] Emergency Science Access</A></li>"
-		dat += "<li><A href='?src=\ref[src];triggerevent=Toggle Emergency Engineering Access'>[(access_engine_minor in all_access_list) ? "Revoke" : "Grant"] Emergency Engineering Access</A></li>"
+			dat += "Emergency Response Team (Disabled while below Code Red)"
+		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Maintenance Access'>[(access_maint_tunnels in all_access_list) ? "Revoke" : "Grant"] Emergency Maintenance Access</A>"
+		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Security Access'>[(access_security in all_access_list) ? "Revoke" : "Grant"] Emergency Security Access</A>"
+		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Medical Access'>[(access_medical in all_access_list) ? "Revoke" : "Grant"] Emergency Medical Access</A>"
+		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Science Access'>[(access_science in all_access_list) ? "Revoke" : "Grant"] Emergency Science Access</A>"
+		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Engineering Access'>[(access_engine_minor in all_access_list) ? "Revoke" : "Grant"] Emergency Engineering Access</A>"
 		//no public command, we're not commies
-		dat += "<li><A href='?src=\ref[src];triggerevent=Toggle Emergency Civilian areas Access'>[(access_bar in all_access_list) ? "Revoke" : "Grant"] Emergency Civilian areas Access</A></li>"
-		dat += "<li><A href='?src=\ref[src];triggerevent=Toggle Emergency Supply Access'>[(access_cargo in all_access_list) ? "Revoke" : "Grant"] Emergency Supply Access</A></li>"
-			
-		user << browse(HTML_SKELETON(dat), "window=keycard_auth;size=500x400")
+		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Civilian areas Access'>[(access_bar in all_access_list) ? "Revoke" : "Grant"] Emergency Civilian areas Access</A>"
+		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Supply Access'>[(access_cargo in all_access_list) ? "Revoke" : "Grant"] Emergency Supply Access</A>"
+		if(config.keycard_progressive_department_change)
+			dat += "<A href='?src=\ref[src];triggerevent=Toggle Department Access'>[config.keycard_progressive_department_change ? "Revoke" : "Grant"] Department Access to Unmanned Areas</A><br>"
+		if(config.keycard_progressive_change)
+			dat += "<A href='?src=\ref[src];triggerevent=Toggle Unmanned Access'>[config.keycard_progressive_change ? "Revoke" : "Grant"] All Access to Unmanned Areas</A><br>"
 	if(screen == 2)
-
 		dat += "Please swipe your card to authorize the following event: <b>[event]</b>"
 		if(event == "Emergency Response Team")
 			dat += "<p>Given reason for ERT request: '[ert_reason]'"
 
 		dat += "<p><A href='?src=\ref[src];reset=1'>Back</A>"
-		user << browse(HTML_SKELETON(dat), "window=keycard_auth;size=500x300")
-	return
-
+	var/datum/browser/popup = new(user, "keycard_auth", "Keycard Authentication Device", 500, 300)
+	popup.set_content(dat)
+	popup.open()
 
 /obj/machinery/keycard_auth/Topic(href, href_list)
 	if(..())
@@ -200,7 +197,7 @@ var/global/list/obj/machinery/keycard_auth/authenticators = list()
 				feedback_inc("alert_keycard_auth_secRevoke",1)
 			else
 				make_doors_all_access(get_region_accesses(1))
-				feedback_inc("alert_keycard_auth_secGrant",1)			
+				feedback_inc("alert_keycard_auth_secGrant",1)
 		if("Toggle Emergency Medical Access")
 			if(access_medical in all_access_list)
 				revoke_doors_all_access(get_region_accesses(2))
@@ -214,29 +211,58 @@ var/global/list/obj/machinery/keycard_auth/authenticators = list()
 				feedback_inc("alert_keycard_auth_sciRevoke",1)
 			else
 				make_doors_all_access(get_region_accesses(3))
-				feedback_inc("alert_keycard_auth_sciGrant",1)	
+				feedback_inc("alert_keycard_auth_sciGrant",1)
 		if("Toggle Emergency Engineering Access")
 			if(access_engine_minor in all_access_list)
 				revoke_doors_all_access(get_region_accesses(4) - list(access_maint_tunnels))
 				feedback_inc("alert_keycard_auth_engRevoke",1)
 			else
 				make_doors_all_access(get_region_accesses(4) - list(access_maint_tunnels))
-				feedback_inc("alert_keycard_auth_engGrant",1)	
+				feedback_inc("alert_keycard_auth_engGrant",1)
 		if("Toggle Emergency Civilian areas Access")
 			if(access_bar in all_access_list)
 				revoke_doors_all_access(get_region_accesses(6))
 				feedback_inc("alert_keycard_auth_civRevoke",1)
 			else
 				make_doors_all_access(get_region_accesses(6))
-				feedback_inc("alert_keycard_auth_civGrant",1)	
+				feedback_inc("alert_keycard_auth_civGrant",1)
 		if("Toggle Emergency Supply Access")
 			if(access_cargo in all_access_list)
 				revoke_doors_all_access(get_region_accesses(7))
 				feedback_inc("alert_keycard_auth_supRevoke",1)
 			else
 				make_doors_all_access(get_region_accesses(7))
-				feedback_inc("alert_keycard_auth_supGrant",1)	
-		
+				feedback_inc("alert_keycard_auth_supGrant",1)
+
+		if("Toggle Department Access")
+			config.progressive_department_access = !config.progressive_department_access
+			if(config.progressive_department_access)
+				for(var/mob/M in player_list)
+					if(!istype(M,/mob/new_player) && M.client)
+						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned department area access requirements revoked.</span>")
+						M << 'sound/vox/_dadeda.wav'
+				feedback_inc("alert_keycard_auth_deptGrant",1)
+			else
+				for(var/mob/M in player_list)
+					if(!istype(M,/mob/new_player) && M.client)
+						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned department area access requirements readded.</span>")
+						M << 'sound/vox/_dadeda.wav'
+				feedback_inc("alert_keycard_auth_deptRevoke",1)
+		if("Toggle Unmanned Access")
+			config.progressive_access = !config.progressive_access
+			if(config.progressive_access)
+				for(var/mob/M in player_list)
+					if(!istype(M,/mob/new_player) && M.client)
+						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned area access requirements revoked.</span>")
+						M << 'sound/vox/_dadeda.wav'
+				feedback_inc("alert_keycard_auth_deptGrant",1)
+			else
+				for(var/mob/M in player_list)
+					if(!istype(M,/mob/new_player) && M.client)
+						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned area access requirements readded.</span>")
+						M << 'sound/vox/_dadeda.wav'
+				feedback_inc("alert_keycard_auth_deptRevoke",1)
+
 		if("Emergency Response Team")
 			var/datum/striketeam/ert/response_team = new()
 			response_team.mission = ert_reason
