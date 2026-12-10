@@ -295,7 +295,7 @@
 
 			H.adjustToxLoss(rand(1,3))
 	if(method == TOUCH)
-		M.clean_act(CLEANLINESS_WATER)
+		M.clean_act(CLEANLINESS_WATER, zone_sels)
 
 /datum/reagent/water/reaction_turf(var/turf/simulated/T, var/volume)
 	if(..())
