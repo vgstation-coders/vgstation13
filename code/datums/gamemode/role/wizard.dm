@@ -80,6 +80,9 @@
 			//Transfer the spell without doing on_added() or on_removed(), instead doing on_transfer()
 			transfer_spell(new_character, old_character, S)
 
+/datum/role/wizard/manages_spell(var/spell/S)
+	return (S in antag.wizard_spells) || ..()
+
 /datum/role/wizard/GetScoreboard()
 	. = ..()
 	if(!disallow_job) //It's a survivor wizzie

@@ -30,7 +30,7 @@ var/list/lighting_update_lights_lowpriority = list() // List of lighting sources
 
 /datum/subsystem/lighting/fire(resumed=FALSE, allow_breaks=TRUE)
 	var/real_tick_limit = CURRENT_TICKLIMIT
-	CURRENT_TICKLIMIT = (real_tick_limit - world.tick_usage)/3
+	CURRENT_TICKLIMIT = ((real_tick_limit - world.tick_usage)/3)+world.tick_usage
 	var/i = 0
 	
 	

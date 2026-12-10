@@ -1381,6 +1381,18 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 	meat_type = species.meat_type
 	src.movement_speed_modifier = species.move_speed_multiplier
 
+	for(var/slot in list(slot_back, slot_wear_mask, slot_wear_suit, slot_w_uniform, slot_gloves, slot_glasses, slot_head, slot_ears, slot_shoes, slot_belt, slot_wear_id))
+		var/obj/item/equipped_item = get_item_by_slot(slot)
+		// canremove == 0 is deliberately stuck (sealed RIG pieces, cursed gear) and
+		// cant_drop items are pinned in place, so neither can leave the mob anyway.
+		if(!equipped_item || !equipped_item.canremove || equipped_item.cant_drop)
+			continue
+		// Ask whether the item still fits the new species, not whether the mob could
+		// put it on right now: mob_can_equip() also cares about the slots the item is
+		// already in, and its overrides message, sleep and run their own rules.
+		if(!equipped_item.fits_species(src, slot))
+			u_equip(equipped_item, TRUE)
+
 	if(dna)
 		dna.species = new_species_name
 	//Now re-apply all the damages from before the transformation

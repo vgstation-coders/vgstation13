@@ -18,10 +18,12 @@ var/timer_id = 1
 	..("T:[timers.L.len]")
 
 /datum/subsystem/timer/fire(resumed = FALSE)
-	for(var/entry in timers.L)
-		var/datum/timer/timer = entry
+	var/list/queue = timers.L
+	while(queue.len)
+		var/datum/timer/timer = queue[1]
 		if(timer.when > world.time)
 			return
+		queue.Cut(1, 2)
 		timer.callback.invoke_async()
 		qdel(timer)
 
