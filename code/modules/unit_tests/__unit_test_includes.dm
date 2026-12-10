@@ -31,6 +31,7 @@
 #include "vision_effects.dm"
 #include "reagent_ids.dm"
 #include "smelting.dm"
+#include "transform_spells.dm"
 #include "supermatter_airflow.dm"
 #include "languages.dm"
 #include "mommi_drop.dm"
