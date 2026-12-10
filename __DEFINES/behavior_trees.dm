@@ -94,3 +94,26 @@
 #define AI_DIRECT_PATH_RANGE 12
 /// Sub-tick epsilon for the movement step scheduler.
 #define AI_STEP_TIME_EPSILON 0.001
+
+// AI controller / hostile behavior tuning.
+/// How close a client must be for a pawn floating in space to keep planning.
+#define AI_NEARBY_CLIENT_RANGE 12
+/// Chance (percent) a hostile retargets on damage instead of keeping its target.
+#define HOSTILE_DAMAGE_RETARGET_CHANCE 25
+/// Radius the hog food branch scans; matches the legacy default food_search_radius.
+#define HOG_FOOD_SEARCH_RANGE 7
+/// The gourmonger smells food across most of a screen before charging it.
+#define GOURMONGER_SNIFF_RANGE 50
+/// How long a target the parrot could not reach is skipped by the item search.
+#define PARROT_UNREACHABLE_COOLDOWN 30 SECONDS
+
+// Feral grey behavior tuning.
+#define GREY_GRENADIER_FIRE_DISTANCE 6
+#define GREY_GRENADIER_RELOAD_DISTANCE 9
+#define GREY_GRENADIER_RELOAD_TIME 8 SECONDS
+#define GREY_HEAVY_SHIELD_HEALTH 150
+#define GREY_SPACE_RANGED_FIRE_DISTANCE 5
+#define GREY_SPACE_RANGED_DEFENSIVE_DISTANCE 8
+#define GREY_SPACE_RANGED_DEFENSIVE_HEALTH 70
+#define GREY_LEADER_FIRE_DISTANCE 8
+#define GREY_LEADER_AGGRESSIVE_DISTANCE 2

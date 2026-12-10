@@ -1,5 +1,3 @@
-#define HOSTILE_DAMAGE_RETARGET_CHANCE 25
-
 /mob/living/simple_animal/hostile
 	faction = "hostile"
 	stop_automated_movement_when_pulled = 0

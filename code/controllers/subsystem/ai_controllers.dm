@@ -11,9 +11,6 @@ var/datum/subsystem/ai_controllers/SSai_controllers
 /// subsystem adopts them when it starts.
 var/list/ai_controllers_pending = list()
 
-/// How close a client must be for a pawn floating in space to keep planning.
-#define AI_NEARBY_CLIENT_RANGE 12
-
 /datum/subsystem/ai_controllers
 	name = "AI Controllers"
 	wait = SS_WAIT_BOTS

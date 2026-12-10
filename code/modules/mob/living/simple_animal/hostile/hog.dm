@@ -8,9 +8,6 @@
 #define HOG_HIT_AND_RUN 2
 #define HOG_ASSAULT 3
 
-/// Radius the food branch scans; matches the legacy default food_search_radius.
-#define HOG_FOOD_SEARCH_RANGE 7
-
 /********************************************************
 *                                                       *
 *       At the top level, this is abstract.			    *

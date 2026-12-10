@@ -1,13 +1,3 @@
-#define GREY_GRENADIER_FIRE_DISTANCE 6
-#define GREY_GRENADIER_RELOAD_DISTANCE 9
-#define GREY_GRENADIER_RELOAD_TIME 8 SECONDS
-#define GREY_HEAVY_SHIELD_HEALTH 150
-#define GREY_SPACE_RANGED_FIRE_DISTANCE 5
-#define GREY_SPACE_RANGED_DEFENSIVE_DISTANCE 8
-#define GREY_SPACE_RANGED_DEFENSIVE_HEALTH 70
-#define GREY_LEADER_FIRE_DISTANCE 8
-#define GREY_LEADER_AGGRESSIVE_DISTANCE 2
-
 ///////////////////////////////////////////////////////////////////FERAL GREY///////////
 //Previously found in Blacksite Prism
 /mob/living/simple_animal/hostile/humanoid/grey

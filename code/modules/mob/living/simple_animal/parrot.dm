@@ -25,10 +25,6 @@
 #define PARROT_RETURN 32	//Flying towards its perch
 #define PARROT_FLEE 64		//Flying away from its attacker
 
-//How long a target the parrot could not reach is skipped by the item search.
-#define PARROT_UNREACHABLE_COOLDOWN 30 SECONDS
-
-
 /mob/living/simple_animal/parrot
 	name = "parrot"
 	desc = "The parrot squaks, \"It's a Parrot! BAWWK!\""

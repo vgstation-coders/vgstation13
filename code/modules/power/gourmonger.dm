@@ -2,8 +2,6 @@
 #define GOURMONGER_HUNGRY 150
 #define GOURMONGER_SATISFIED 500
 #define TOO_MANY_GOURS 30
-/// The gourmonger smells food across most of a screen before charging it.
-#define GOURMONGER_SNIFF_RANGE 50
 
 var/global/gourmonger_saturation = 0
 
