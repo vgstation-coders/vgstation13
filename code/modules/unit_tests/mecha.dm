@@ -70,19 +70,16 @@
 	var/obj/mecha/medical/odysseus/M = new(T)
 	var/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/S = new(M)
 	var/reagent_id = "mecha_test_reagent"
-	//Put the gun in the state add_known_reagent leaves it in for one equip cooldown:
-	//busy on the chassis, not ready, and nothing learned yet.
-	M.start_equipment_cooldown(S.type, S.equip_cooldown)
-	S.cooldown_active = TRUE
-	S.set_ready_state(0)
-	if(reagent_id in S.known_reagents)
-		fail("The syringe gun learned a reagent instantly instead of waiting out its equip cooldown.")
+	if(!S.add_known_reagent(reagent_id, reagent_id))
+		fail("The syringe gun did not accept the analyzed reagent.")
+	if(!(reagent_id in S.known_reagents))
+		fail("The syringe gun did not learn the analyzed reagent.")
+	//The analysis must leave the gun busy for its full equip cooldown.
 	if(S.is_ready())
 		fail("The syringe gun reported ready while it was still analysing a reagent.")
 	if(M.get_equipment_cooldown(S.type) < S.equip_cooldown)
 		fail("The analysis did not hold the gun for its full equip cooldown.")
-	//Simulate the equip cooldown elapsing by moving the chassis timestamp into the past
-	//instead of sleeping through it.
+	//Simulate the equip cooldown elapsing by moving the chassis timestamp into the past.
 	M.equipment_cooldowns["[S.type]"] = world.time - 1
 	if(!S.is_ready())
 		fail("The syringe gun stayed busy after its analysis cooldown elapsed.")
