@@ -1,0 +1,10 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Changing species now drops clothing the new species cannot wear.
+- bugfix: A fat mutation left over from a previous species no longer blocks clothing
+    on a species that cannot be fat.
+- bugfix: In-mouth items such as cigarettes fall off when changing to a species without
+    a mouth.
+- bugfix: A fat mutation left over from a previous species no longer slows a species
+    that cannot be fat.
