@@ -30,6 +30,7 @@
 #include "vector.dm"
 #include "vision_effects.dm"
 #include "reagent_ids.dm"
+#include "set_species.dm"
 #include "smelting.dm"
 #include "transform_spells.dm"
 #include "supermatter_airflow.dm"
