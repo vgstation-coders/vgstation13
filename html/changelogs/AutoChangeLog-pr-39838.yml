@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Fixed timers waiting on later timers before firing.
+- tweak: Reduced server lag spikes.
