@@ -5,6 +5,7 @@
 
 /datum/unit_test/nanoui_minimap
 	var/const/callbacks_file = "nano/js/nano_base_callbacks.js"
+	var/const/css_file = "nano/css/icons.css"
 
 /datum/unit_test/nanoui_minimap/start()
 	test_config_span()
@@ -57,7 +58,7 @@
 
 // nano/css/icons.css places the marker for tile (x, y) with "left: x; bottom: y"
 // on a picture that is minimapTiles = MAX_ICON_DIMENSION / ICON_SIZE CSS pixels
-// wide (one CSS pixel per tile) and centres it with translate(-1.5px, 1.5px),
+// wide (one CSS pixel per tile) and centres it with translate(-1.75px, 1.75px),
 // i.e. it assumes tile X is drawn over picture pixels X-1 to X.
 //
 // generateMiniMap() writes tile (x, y) with
@@ -66,7 +67,8 @@
 // 1-based, so passing (x - 1) * ICON_SIZE puts the first picture pixel on the
 // 1-based column (x - 1) * ICON_SIZE, one pixel before the 0-based origin the
 // CSS assumes. Every tile is drawn 1 / ICON_SIZE of a tile (0.25 tile, 0.25 CSS
-// px at minimapTiles = 500) to the left and up of its marker.
+// px at minimapTiles = 500) to the left and up of its marker, so the marker's
+// translate has to carry that extra quarter tile on top of the half tile.
 /datum/unit_test/nanoui_minimap/proc/test_generator_tile_origin()
 	var/tile_x = 110
 	var/tile_y = 93
@@ -93,15 +95,46 @@
 			if (!min_y || py < min_y)
 				min_y = py
 
-	// What the CSS marker grid assumes, in 1-based picture pixels.
-	var/expected_x = (tile_x - 1) * ICON_SIZE + 1
-	var/expected_y = (tile_y - 1) * ICON_SIZE + 1
+	// What a 0-based drawing of tile (x, y) would start on, in 1-based pixels.
+	var/grid_x = (tile_x - 1) * ICON_SIZE + 1
+	var/grid_y = (tile_y - 1) * ICON_SIZE + 1
 
 	if (pixels != ICON_SIZE * ICON_SIZE)
-		fail("Could not measure the blended tile: found [pixels] pixel(s) of the [ICON_SIZE * ICON_SIZE] expected near ([expected_x],[expected_y]).")
+		fail("Could not measure the blended tile: found [pixels] pixel(s) of the [ICON_SIZE * ICON_SIZE] expected near ([grid_x],[grid_y]).")
 		return
 
-	if (min_x != expected_x || min_y != expected_y)
-		var/off_x = expected_x - min_x
-		var/off_y = expected_y - min_y
-		fail("Blend() drew tile ([tile_x],[tile_y]) at picture pixel ([min_x],[min_y]), not ([expected_x],[expected_y]): the generateMiniMap() offsets land [off_x] px left and [off_y] px up of the tile grid nano/css/icons.css assumes. That is [off_x] picture pixel = [off_x / ICON_SIZE] of a tile = [off_x / ICON_SIZE] CSS px (the picture is minimapTiles = [MAX_ICON_DIMENSION / ICON_SIZE] px wide), so the marker's translate must be -[1.5 + off_x / ICON_SIZE]px, [1.5 + off_y / ICON_SIZE]px, not -1.5px, 1.5px.")
+	// Blend() is 1-based: the generator's offsets land one picture pixel left and up
+	// of the tile grid the marker is placed on.
+	var/off_x = grid_x - min_x
+	var/off_y = grid_y - min_y
+	if (off_x != 1 || off_y != 1)
+		fail("Blend() drew tile ([tile_x],[tile_y]) at picture pixel ([min_x],[min_y]), [off_x] px left and [off_y] px up of the tile grid ([grid_x],[grid_y]); the generator is expected to land exactly 1 px off, so this changed and nano/css/icons.css has to follow it.")
+		return
+
+	// The marker's translate has to make up that offset: half a tile plus half its
+	// own 2 px box, shifted by the generator's offset in tiles.
+	var/want_x = -(1.5 + off_x / ICON_SIZE)
+	var/want_y = (1.5 + off_y / ICON_SIZE)
+
+	var/css = file2text(css_file)
+	if (!css)
+		fail("Could not read [css_file].")
+		return
+
+	var/translate
+	for (var/line in splittext(css, "\n"))
+		if (findtext(line, "transform: translate(") && findtext(line, "scale(0.125)"))
+			translate = trim(line)
+			break
+
+	if (!translate)
+		fail("Did not find the marker translate in [css_file].")
+		return
+
+	var/pair = splittext(splittext(translate, "translate(")[2], ")")[1]
+	var/values = splittext(pair, ",")
+	var/got_x = text2num(replacetext(trim(values[1]), "px", ""))
+	var/got_y = text2num(replacetext(trim(values[2]), "px", ""))
+
+	if (got_x != want_x || got_y != want_y)
+		fail("The marker translate is ([got_x]px, [got_y]px), expected ([want_x]px, [want_y]px): the generator draws every tile [off_x] picture pixel ([off_x / ICON_SIZE] of a tile) off its marker grid, so the marker has to move that much further to stay centred.")
