@@ -47,7 +47,7 @@
 #if !defined(MAP_OVERRIDE_FILES)
 	#define MAP_OVERRIDE_FILES
 	#include "packedstation\misc.dm"
-	#include "packedstation\telecomms.dm"
+	// packedstation\telecomms.dm is ticked in vgstation13.dme, because other maps use its telecomms machines.
 	/* This is gonna stay just in case - Prometh
 	#include "packedstation\uplink_item.dm"
 	#include "packedstation\job\jobs.dm" //Job changes removed for now

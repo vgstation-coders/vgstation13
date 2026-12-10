@@ -210,12 +210,12 @@
 	armor = list(melee = 40, bullet = 20, laser = 20,energy = 20, bomb = 35, bio = 100, rad = 60)
 	siemens_coefficient = 0.7
 
-	wizard_garb = 1
+	wizard_garb = TRUE
 
 	species_restricted = null
 
 /obj/item/clothing/head/helmet/space/rig/wizard/dissolvable()
-	return 0
+	return FALSE
 
 /obj/item/clothing/suit/space/rig/wizard
 	icon_state = "rig-wiz"
@@ -228,14 +228,14 @@
 	armor = list(melee = 40, bullet = 20, laser = 20,energy = 20, bomb = 35, bio = 100, rad = 60)
 	siemens_coefficient = 0.7
 
-	wizard_garb = 1
+	wizard_garb = TRUE
 
 	species_restricted = null
 	head_type = /obj/item/clothing/head/helmet/space/rig/wizard
 	allowed = list(/obj/item/device/flashlight,/obj/item/weapon/tank,/obj/item/weapon/teleportation_scroll,/obj/item/weapon/gun/energy/staff)
 
 /obj/item/clothing/suit/space/rig/wizard/dissolvable()
-	return 0
+	return FALSE
 
 /obj/item/clothing/head/helmet/space/rig/wizard/lich_king
 	name = "helm of domination"
@@ -346,7 +346,7 @@
 	_color = "storm"
 	name = "stormtrooper helmet"
 	desc = "Even with the finest vision enhancement tech, you still can't hit shit."
-	no_light = 1
+	no_light = TRUE
 
 /obj/item/clothing/suit/space/rig/security/stormtrooper
 	icon_state = "rig-storm"
@@ -456,7 +456,7 @@
 	desc = "Crafted with the pride of the proletariat. The last thing the enemy sees is the bottom of this armor's boot."
 	item_state = "rig-soviet"
 	icon_state = "rig-soviet"
-	slowdown = 1
+	slowdown = NO_SLOWDOWN
 	species_fit = list(GREY_SHAPED, INSECT_SHAPED)
 	species_restricted = list("exclude",VOX_SHAPED)//HET
 	armor = list(melee = 40, bullet = 30, laser = 30, energy = 15, bomb = 35, bio = 100, rad = 20)
@@ -621,7 +621,7 @@
 	item_state = "ghettorig0"
 	light_power = 1.5
 	var/brightness_on = 4 //luminosity when on
-	var/on = 0
+	var/on = FALSE
 	_color = "ghetto"
 	pressure_resistance = 4 * ONE_ATMOSPHERE
 	armor = list(melee = 30, bullet = 5, laser = 20,energy = 10, bomb = 20, bio = 10, rad = 20)
@@ -676,8 +676,8 @@
 /obj/item/clothing/suit/space/rig/ror
 	name = "survivor's hardsuit"
 	desc = "...and so he left the asteroid, with everything but his humanity."
-	icon_state = "rorsuit"
-	item_state = "rorsuit"
+	icon_state = "rig-ror"
+	item_state = "rig-ror"
 	species_fit = list(INSECT_SHAPED)
 	armor = list(melee = 40, bullet = 0, laser = 0,energy = 0, bomb = 65, bio = 100, rad = 50)
 	clothing_flags = GOLIATH_REINFORCEABLE|HIVELORD_REINFORCEABLE|BASILISK_REINFORCEABLE
@@ -686,8 +686,9 @@
 /obj/item/clothing/head/helmet/space/rig/ror
 	name = "survivor's hardsuit helmet"
 	desc = "...and so he left the asteroid, with everything but his humanity."
-	icon_state = "rorhelm"
-	item_state = "rorhelm"
+	icon_state = "rig0-ror"
+	item_state = "rig0-ror"
+	_color = "ror"
 	species_fit = list(INSECT_SHAPED)
 	armor = list(melee = 40, bullet = 0, laser = 0,energy = 0, bomb = 65, bio = 100, rad = 50)
 	clothing_flags = GOLIATH_REINFORCEABLE|HIVELORD_REINFORCEABLE|BASILISK_REINFORCEABLE

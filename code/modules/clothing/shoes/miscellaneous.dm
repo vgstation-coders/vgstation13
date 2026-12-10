@@ -309,7 +309,10 @@
 	wizard_garb = 1
 
 /obj/item/clothing/shoes/clown_shoes/stickymagic/dissolvable()
-	return 0
+	var/mob/living/wearer = loc
+	if(istype(wearer) && wearer.is_wearing_item(src, slot_shoes) && clumsy_check(wearer))
+		return FALSE
+	return ..()
 
 /obj/item/clothing/shoes/clown_shoes/slippy
 	canremove = 0

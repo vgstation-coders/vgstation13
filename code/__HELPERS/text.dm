@@ -4,6 +4,29 @@
 
 #define PREVENT_CHARACTER_TRIM_LOSS(length) (length + 1)
 
+/**
+ * Escape text for a single-quoted HTML attribute, deterministically.
+ *
+ * html_encode() is not usable for this: BYOND does not document whether it
+ * re-escapes text that already looks like an entity, and the quote handling
+ * differs between versions. Escaping in this fixed order (ampersand first)
+ * decodes back to the exact original text, literal entity sequences included.
+ *
+ * @param input_text any value; null becomes an empty string
+ * @return escaped text safe inside a '...' attribute
+ */
+/proc/nano_escape_attr(input_text)
+	if (isnull(input_text))
+		return ""
+	var/text = "[input_text]"
+	// '&' must go first or the entities produced below would be escaped again.
+	text = replacetext(text, "&", "&amp;")
+	text = replacetext(text, "<", "&lt;")
+	text = replacetext(text, ">", "&gt;")
+	text = replacetext(text, "\"", "&quot;")
+	text = replacetext(text, "'", "&#39;")
+	return text
+
 /*
  * Holds procs designed to help with filtering text
  * Contains groups:

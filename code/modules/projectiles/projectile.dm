@@ -59,6 +59,7 @@ var/list/impact_master = list()
 	var/destroy = 0	//if set to 1, will destroy wall, tables and racks on impact (or at least, has a chance to)
 
 	var/reflected = 0
+	var/reflections = 0 //How many times this projectile has been reflected by optics.
 
 	var/bounce_sound = 'sound/items/metal_impact.ogg'
 	var/bounce_type = null//PROJREACT_WALLS, PROJREACT_WINDOWS, PROJREACT_OBJS, PROJREACT_MOBS, PROJREACT_BLOB
@@ -641,6 +642,14 @@ var/list/impact_master = list()
 				return 1//so laser beams visually stop when they hit their target
 	return 0
 
+//For a target that shares the tile we are fired from. There is no path to fly, so we arrive at once and the shot ends there.
+/obj/item/projectile/proc/hit_on_own_tile(var/atom/A)
+	if(A == firer)
+		reflected = 1 //to_bump() refuses to hit our firer otherwise, and people do shoot themselves.
+	to_bump(A)
+	if(!gcDestroyed)
+		bullet_die()
+
 /obj/item/projectile/process()
 	var/first = 1
 	var/tS = 0
@@ -866,6 +875,10 @@ var/list/impact_master = list()
 	var/trajectory = locate(src.x + xo, src.y + yo, src.z) //Send projectile towards a not-original tile while preserving original for targetting stunned/lying mobs.
 	OnFired(trajectory)
 	def_zone = tar_zone
+	if(!isturf(target) && get_turf(target) == get_turf(curloc))
+		if(!gcDestroyed)
+			hit_on_own_tile(target)
+		return
 	spawn()
 		process()
 

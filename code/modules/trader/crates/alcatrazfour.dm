@@ -574,6 +574,16 @@ var/global/list/alcatraz_stuff = list(
 	var/list/regular_rewards = list(/obj/item/weapon/reagent_containers/food/drinks/soda_cans/cannedcopcoffee,
 									/obj/item/weapon/reagent_containers/food/snacks/donutiron,
 									/obj/item/ammo_storage/speedloader/energy)
+	var/static/list/tracked_slots = list(slot_belt, slot_l_store, slot_r_store)
+	var/mob/tracked_mob //whose steps are being counted
+
+/obj/item/pedometer/Destroy()
+	if(istype(loc, /obj/item/weapon/storage))
+		loc.unregister_event(/event/equipped, src, nameof(src::container_equipped()))
+	if(tracked_mob)
+		tracked_mob.unregister_event(/event/moved, src, nameof(src::mob_moved()))
+		tracked_mob = null
+	..()
 
 /obj/item/pedometer/examine(mob/user)
 	..()
@@ -581,13 +591,64 @@ var/global/list/alcatraz_stuff = list(
 
 /obj/item/pedometer/pickup(mob/user)
 	..()
-	user.register_event(/event/moved, src, nameof(src::mob_moved()))
+	update_tracking()
 
 /obj/item/pedometer/dropped(mob/user)
 	..()
-	user.unregister_event(/event/moved, src, nameof(src::mob_moved()))
+	update_tracking()
+
+/obj/item/pedometer/equipped(mob/user, slot, hand_index = 0)
+	..()
+	update_tracking()
+
+/obj/item/pedometer/unequipped(mob/user, from_slot = null)
+	..()
+	update_tracking()
+
+/obj/item/pedometer/on_enter_storage(obj/item/weapon/storage/S)
+	..()
+	S.register_event(/event/equipped, src, nameof(src::container_equipped()))
+	update_tracking()
+
+/obj/item/pedometer/on_exit_storage(obj/item/weapon/storage/S)
+	..()
+	S.unregister_event(/event/equipped, src, nameof(src::container_equipped()))
+	update_tracking()
+
+//The storage item we're in (a belt, say) was put on.
+/obj/item/pedometer/proc/container_equipped(mob/user)
+	update_tracking()
+
+//Whose steps count: someone holding us, wearing us in a tracked slot, or wearing the storage item we're in on their belt slot.
+/obj/item/pedometer/proc/get_wearer()
+	var/mob/M = loc
+	if(ismob(M))
+		if(M.is_holding_item(src))
+			return M
+		for(var/slot in tracked_slots)
+			if(M.get_item_by_slot(slot) == src)
+				return M
+		return null
+	if(istype(loc, /obj/item/weapon/storage))
+		M = loc.loc
+		if(ismob(M) && M.get_item_by_slot(slot_belt) == loc)
+			return M
+	return null
+
+/obj/item/pedometer/proc/update_tracking()
+	var/mob/wearer = get_wearer()
+	if(wearer == tracked_mob)
+		return
+	if(tracked_mob)
+		tracked_mob.unregister_event(/event/moved, src, nameof(src::mob_moved()))
+	tracked_mob = wearer
+	if(wearer)
+		wearer.register_event(/event/moved, src, nameof(src::mob_moved()))
 
 /obj/item/pedometer/proc/mob_moved(atom/movable/mover)
+	if(get_wearer() != mover) //nothing tells us when the belt we're in is taken off, so check here
+		update_tracking()
+		return
 	var/turf/T = get_turf(src)
 	var/area/A = get_area(T)
 	if(is_type_in_list(A,approved_areas))
