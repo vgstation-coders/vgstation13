@@ -23,8 +23,7 @@
 	return s.Join()
 
 // Base datum for html_interface interactive maps.
-var/const/MAX_ICON_DIMENSION = 2000
-var/const/ICON_SIZE = 4
+// MAX_ICON_DIMENSION and ICON_SIZE are in __DEFINES/nanoui.dm
 var/const/ALLOW_CENTCOMM = FALSE
 
 /datum/interactive_map
