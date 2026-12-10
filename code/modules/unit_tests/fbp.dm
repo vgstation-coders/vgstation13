@@ -1055,3 +1055,118 @@
 	qdel(T)
 	qdel(H2)
 	qdel(T2)
+
+// west3436 review of #39806, point 1.
+// butterfly_skin/on_touch() loops on pick(H.organs) until it finds a part that
+// is neither robotic nor a peg.  A full shell has none, so the loop never ends
+// (BYOND reports "Infinite loop suspected" and the world stops).
+//
+// The real proc is not called here: an unbounded loop in one test hangs the
+// whole suite instead of failing it.  The bounded replay below is the same
+// loop written with a hard cap, so the defect shows up as a test failure.
+/datum/unit_test/fbp/butterfly_skin_full_shell_no_hang/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/disease2/effect/butterfly_skin/effect = new()
+	effect.count = 1
+
+	// Same predicate as stage_3.dm:444, capped instead of endless.
+	var/bounded_picks = 5000
+	var/datum/organ/external/E
+	for(var/i in 1 to bounded_picks)
+		E = pick(H.organs)
+		if(E && !(E.status & ORGAN_ROBOT) && !(E.status & ORGAN_PEG))
+			break
+
+	if(!E || (E.status & ORGAN_ROBOT) || (E.status & ORGAN_PEG))
+		fail("stage_3.dm:444: butterfly_skin/on_touch() cannot terminate on a full body prosthesis. [H.organs.len] organs, all robotic/peg, so pick(H.organs) never satisfies the loop condition. Bounded replay gave up after [bounded_picks] picks; the real proc spins forever and freezes the server.")
+	else
+		// If a fix makes a pick land on an eligible part the real call is safe.
+		var/damage_before = E.brute_dam
+		effect.on_touch(H, H, H)
+		ASSERT(E.brute_dam > damage_before)
+
+	qdel(effect)
+	qdel(H)
+
+// west3436 review of #39806, point 2.
+// robotize() (organ_external.dm:1093) clears BROKEN/BLEEDING/SPLINTED/CUT_AWAY/
+// ATTACHABLE/DESTROYED/PEG/MALFUNCTIONING and sets ORGAN_ROBOT, but never clears
+// ORGAN_DEAD or ORGAN_MUTATED.  is_usable() (organ_external.dm:1283) rejects
+// both, so a necrotic limb runs through the new in-place conversion and is left
+// attached, robotic and unusable, while amputate+attach gives a working limb.
+/datum/unit_test/fbp/robotize_necrotic_limb_usable/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_LEFT_ARM)
+	var/datum/organ/external/hand = H.get_organ(LIMB_LEFT_HAND)
+
+	// Necrosis as an untreated infection leaves it (organ_external.dm:661).
+	arm.status |= ORGAN_DEAD
+	hand.status |= ORGAN_DEAD
+	ASSERT(!arm.is_usable())
+	ASSERT(!hand.is_usable())
+
+	arm.open = 1
+	var/obj/item/robot_parts/l_arm/part = new(test_turf)
+	var/datum/surgery_step/limb/robotize/S = new()
+	S.end_step(H, H, LIMB_LEFT_ARM, part)
+
+	ASSERT(arm.is_robotic())
+	ASSERT(hand.is_robotic())
+	if(!arm.is_usable())
+		fail("organ_external.dm:1093: robotize() left the converted left arm with ORGAN_DEAD set (status [arm.status]), so is_usable() is false and the arm stays unusable. The ORGAN_DEAD bit should be cleared on conversion.")
+	if(!hand.is_usable())
+		fail("organ_external.dm:1093: robotize() left the converted left hand with ORGAN_DEAD set (status [hand.status]), so is_usable() is false and the hand cannot hold anything. The ORGAN_DEAD bit should be cleared on conversion.")
+
+	qdel(S)
+	qdel(H)
+
+// west3436 review of #39806, point 3.
+// pref_datums_character.dm:495 clears the FBP core on a species change only
+// when is_full_body_prosthesis_pref() is true, i.e. when all 11 parts are
+// robotic.  With just the chest (or head) set to Prosthesis the robotic core
+// survives a switch to a species that cannot be an FBP: the Chest/Groin/Head
+// rows are hidden and the preview keeps drawing the robotic part.
+//
+// choose_setting() is driven by input(), so this asserts the reachable state
+// the gate is supposed to prevent instead of driving the interactive menu.
+/datum/unit_test/fbp/partial_core_cleared_on_species_change/start()
+	var/datum/preferences/P = prefs_for_species("Human")
+	var/datum/preference_setting/enum/organ_data/limb_chest/chest = new(P)
+	chest.set_setting("cyborg")
+	assert_eq(P.organ_data[LIMB_CHEST], "cyborg")
+
+	// The species is changed the way choose_setting() does it, then the gate it
+	// runs at pref_datums_character.dm:495 must drop the robotic core.
+	var/datum/preference_setting/string/species/S = P.get_pref_datum(/datum/preference_setting/string/species)
+	S.setting = "Vox"
+
+	ASSERT(!P.species_can_be_fbp("Vox"))
+	if(P.organ_data[LIMB_CHEST] == "cyborg" && !P.species_can_be_fbp("Vox"))
+		fail("pref_datums_character.dm:495: a partial robotic core survives a species switch. is_full_body_prosthesis_pref() is [P.is_full_body_prosthesis_pref()] with only the chest set to Prosthesis, so clear_fbp_core() never runs and LIMB_CHEST stays \"cyborg\" for Vox.")
+
+	qdel(chest)
+	qdel(P)
+
+// west3436 review of #39806, point 5 (the extra issue comment).
+// organ_external.dm:111 deals 15 brute to every robotic part on a severity-1
+// EMP (9.9 after the 0.66 robotic multiplier at organ_external.dm:190), and
+// human_damage.dm:15 now counts robotic core/limb damage toward health for a
+// full shell.  11 parts x 9.9 drops a 100-health shell to -8.9 on one grenade,
+// and it stays unconscious instead of taking the short knockout that
+// fbp.dm:14/full_body_prosthetic_emp() promises.
+/datum/unit_test/fbp/emp_damage_full_shell/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/health_before = H.health
+	assert_eq(health_before, 100)
+
+	H.emp_act(1)
+	// The knockout itself is intended and covered by emp_shutdown.
+	assert_eq(H.paralysis, 3)
+
+	H.updatehealth()
+	// A single EMP grenade may not cost the shell more than a small fraction of
+	// its health; the description promises a brief knockout, not a killing blow.
+	if(H.health < health_before - 20)
+		fail("organ_external.dm:111: one severity-1 EMP took the shell from [health_before] to [H.health] health ([health_before - H.health] damage) because all 11 robotic parts take 15 brute (9.9 after the robotic multiplier) and human_damage.dm:15 counts it. The full shell should only take the brief knockout.")
+
+	qdel(H)
