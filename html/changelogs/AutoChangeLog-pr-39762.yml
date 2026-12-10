@@ -1,6 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Autotraitor no longer runtimes when the only living players are AIs or MoMMIs;
-    the ruleset does not fire without an eligible candidate.
-- bugfix: Forcing autotraitor with no eligible candidates no longer spends threat.

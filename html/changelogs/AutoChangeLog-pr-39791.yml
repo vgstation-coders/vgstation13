@@ -1,4 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Plating a lit hardsuit helmet no longer makes it look unlit.
