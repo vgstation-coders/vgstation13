@@ -91,6 +91,41 @@
 #define AI_DEFAULT_MOVE_DELAY 5
 /// Default max path cost for movement behaviors.
 #define AI_DEFAULT_PATH_RANGE 30
+/// A roam plan looks no farther than the steps the pawn takes before its next
+/// 2 s roam goal (AI_ACTION_INTERVAL / step delay) plus this margin...
+#define AI_ROAM_RANGE_MARGIN 0
+/// ...and at least / at most this many tiles.
+#define AI_ROAM_RANGE_MIN 4
+#define AI_ROAM_RANGE_MAX 10
+/// Node cap of a roam search, run within the pass (best effort: the path to the
+/// closest tile found).
+#define AI_ROAM_SEARCH_NODES 8
+/// A straggler's detour search towards a far roam goal: path length limit, node
+/// cap (spread over the movement ticker), and how far a later roam goal may be
+/// from it for the detour to be kept (at least; half the pawn's distance to the
+/// goal when that is more).
+#define AI_ROAM_DETOUR_RANGE 40
+#define AI_ROAM_DETOUR_NODES 200
+#define AI_ROAM_DETOUR_KEEP 8
+/// After a detour search that found nothing to walk, no new one for this long.
+#define AI_ROAM_DETOUR_COOLDOWN (10 SECONDS)
+/// A detour step blocked (another mob in the way) is tried again up to this
+/// many times in a row before the detour is dropped.
+#define AI_ROAM_DETOUR_BLOCKED_STEPS 8
+/// Jump scans of a detour search stop after this many tiles (/datum/pathfind
+/// scan_cap): a node then costs at most about 0.3 ms on open ground, instead of
+/// 5 ms for scans that run to the search range.
+#define AI_ROAM_DETOUR_SCAN 8
+/// A finished detour is joined from where the pawn stands (it may have taken
+/// wander steps meanwhile): by a straight line to one of the path's first
+/// AI_ROAM_DETOUR_JOIN tiles at most AI_ROAM_DETOUR_JOIN_GAP tiles away.
+#define AI_ROAM_DETOUR_JOIN 8
+#define AI_ROAM_DETOUR_JOIN_GAP 3
+/// Per world tick the movement ticker gives the oldest detour search this many
+/// nodes, then spends up to AI_ROAM_SEARCH_TICK_MS milliseconds in all on the
+/// searches, oldest first.
+#define AI_ROAM_SEARCH_TICK_NODES 4
+#define AI_ROAM_SEARCH_TICK_MS 1
 /// Maximum distance covered by the cheap straight-line route. A short chase in an
 /// open room is just a handful of LinkBlockedWithAccess() checks; anything with
 /// an obstacle falls back to the real A* search.

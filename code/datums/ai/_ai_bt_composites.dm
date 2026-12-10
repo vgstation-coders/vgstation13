@@ -200,6 +200,18 @@
 	/// finished was reset when it finished, and one that was not ticked holds no
 	/// running state, so the other subtrees are not walked on every pass.
 	var/list/secondary_running = null
+	/// vg: if TRUE, a hostile pawn whose search_objects is on repeats the
+	/// secondaries every AI_ACTION_INTERVAL instead (its old Life() search rate);
+	/// with search_objects off the delay is repeat_secondary_delay again.
+	var/object_search_rate = FALSE
+
+/// The repeat delay in force for the controller's pawn.
+/datum/bt_node/composite/parallel/proc/current_secondary_delay(datum/ai_controller/controller)
+	if(object_search_rate)
+		var/mob/living/simple_animal/hostile/hostile_pawn = controller.pawn
+		if(istype(hostile_pawn) && hostile_pawn.search_objects)
+			return max(repeat_secondary_delay, AI_ACTION_INTERVAL)
+	return repeat_secondary_delay
 
 /// Phase counter shared by every staggered parallel: consecutive picks land on
 /// consecutive controller passes, so a group of mobs spreads evenly.
@@ -216,6 +228,9 @@ var/bt_parallel_phase_counter = 0
 	var/succeeded = 0
 	var/failed = 0
 	var/primary_result
+	if(stagger_secondary)
+		// The idle schedule waits at most this long between passes.
+		controller.idle_pass_cap = current_secondary_delay(controller)
 	var/seed_phase = stagger_secondary && !secondary_phase_seeded
 	if(seed_phase)
 		secondary_phase_seeded = TRUE
@@ -228,6 +243,13 @@ var/bt_parallel_phase_counter = 0
 				// One slot per child, indexed by child number.
 				secondary_ready_at = new /list(length(children))
 			var/ready_at = secondary_ready_at[i]
+			// A pawn that stopped searching for objects (it was hit) is back on
+			// the short delay from now on, not after the long one runs out.
+			if(object_search_rate && ready_at)
+				var/delay_now = current_secondary_delay(controller)
+				if(ready_at > world.time + delay_now)
+					ready_at = world.time + delay_now
+					secondary_ready_at[i] = ready_at
 			if(stagger_secondary && (isnull(ready_at) ? seed_phase : ready_at + repeat_secondary_delay < world.time))
 				ready_at = world.time + next_secondary_phase()
 				secondary_ready_at[i] = ready_at
@@ -253,7 +275,7 @@ var/bt_parallel_phase_counter = 0
 			if(repeat_secondary_delay > 0)
 				if(!secondary_ready_at)
 					secondary_ready_at = new /list(length(children))
-				secondary_ready_at[i] = world.time + repeat_secondary_delay
+				secondary_ready_at[i] = world.time + current_secondary_delay(controller)
 				controller.request_wake(secondary_ready_at[i])
 		else
 			if(child_result == BT_SUCCESS)

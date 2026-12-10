@@ -620,8 +620,9 @@ deciding *and* maintaining state. Keep these rules when touching a migrated mob:
   (`bt_with_target_finder()`) or the plain idle leaf, with nothing to decide (no
   target stored, no root RUNNING, no path being walked), is passed again only at
   the earliest deadline a leaf asked for with `request_wake()` (the finder's
-  next slot, the wander step, idle work) and at the latest after
-  `BT_FIND_TARGET_RATE` (`update_idle_schedule()`, `next_pass_time`; the
+  next slot, the wander step, idle work) and at the latest after the finder
+  rate in force (`idle_pass_cap`; `BT_FIND_TARGET_RATE` without a finder)
+  (`update_idle_schedule()`, `next_pass_time`; the
   subsystem skips it until then and hands the next pass the real elapsed time,
   so every timer, interval and chance keeps its rate). `wake()` puts it back on
   every pass: blackboard writes (`set_blackboard_key()` /
@@ -629,9 +630,51 @@ deciding *and* maintaining state. Keep these rules when touching a migrated mob:
   goat and the gourmonger use), `find_target_now()`, hostile damage
   (`adjustBruteLoss()`), `Retaliate()` (and the allies it hands enemies to),
   status changes, a rebuilt tree and the hex's mode switch. Grue and gourmonger
-  opt out (`ai_allow_idle_schedule()`); trees with other roots (complex
-  animals, bees, the parrot, SCP-173, the rampage hog, the hamster, the
-  following chicken, the grey and lich wrappers) are never on it.
+  opt out (`ai_allow_idle_schedule()`); trees with other roots (bees, the
+  parrot, SCP-173, the rampage hog, the hamster, the following chicken, the
+  grey and lich wrappers) are never on it.
+- **Complex animals have their own idle schedule** (`ai_custom_idle_schedule()`,
+  `ai_idle_next_pass()`). A pass that ended in the idle branch (no revenge,
+  food, trespasser or threat, no special state, not trapped or inside
+  something) puts the next pass on the pass at or after the next 2 s action
+  (what `ai_action_interval` has left), also while the roam path is walked; the
+  hunger/territory/fear polls are moved onto that pass, so each keeps one poll
+  per 2 s. `aggro_drawn()`, the damage handlers that set `flee_target`,
+  `beartrap_act()` and `rally_hunt()` call `wake()`. Their surroundings list is
+  built on demand (`get_objects_in_view()`, reused for 2 s) instead of in
+  `Life()`; `allow_msg()` walks the clients instead of building range(src,16).
+  Roam goals (idle wander, territory drift, the hungry roam, the crocodile's
+  water) go through `ai_roam_to()`, the old `walk_to(src, goal, 0, movespeed)`:
+  onto the goal, next to it when nothing can stand on it
+  (`goal_enterable()`, then `mintargetdist` 1), and as far towards it as the
+  ground allows when it is out of reach or far away (`start_roam()`). Either
+  straight staircase costs no search. Otherwise a best-effort search (path to
+  the closest tile found, at most `AI_ROAM_SEARCH_NODES` nodes, scans held to
+  the range by `bound_subscans`) looks no farther than `roam_range()`, the
+  steps walked before the next 2 s goal plus `AI_ROAM_RANGE_MARGIN`
+  (`AI_ROAM_RANGE_MIN`..`AI_ROAM_RANGE_MAX` tiles); a goal beyond it is
+  approached through the tile on the straight line at that range. A straggler
+  that gets no closer that way runs one detour search towards the goal itself
+  (`AI_ROAM_DETOUR_RANGE`, `AI_ROAM_DETOUR_NODES`, jump scans cut every
+  `AI_ROAM_DETOUR_SCAN` tiles by `/datum/pathfind`'s `scan_cap` so one node
+  costs at most about 0.3 ms, run on the movement ticker through
+  `begin_search()`/`step_search()`/`finish_search()`). Each world tick the
+  ticker gives the oldest search `AI_ROAM_SEARCH_TICK_NODES` nodes, then spends
+  up to `AI_ROAM_SEARCH_TICK_MS` on the searches, oldest first: five pending
+  together all finish within about a second. The animal stands meanwhile but
+  may take its wander steps; the finished path is joined from where it stands
+  (`join_detour()`: a straight line to one of the first `AI_ROAM_DETOUR_JOIN`
+  tiles within `AI_ROAM_DETOUR_JOIN_GAP`), and so is a detour a wander step
+  knocks it off while walking. A blocked detour step (another animal in the
+  way) is tried again up to `AI_ROAM_DETOUR_BLOCKED_STEPS` times. The detour is
+  kept, pending or walked, while later goals stay within `AI_ROAM_DETOUR_KEEP`
+  tiles of its goal, or half the distance to it when that is more; one that
+  finds nothing to walk blocks new ones for `AI_ROAM_DETOUR_COOLDOWN`.
+- **Object searchers search at their old rate.** While a hostile pawn's
+  `search_objects` is on, the finder parallel repeats every
+  `AI_ACTION_INTERVAL` (`object_search_rate`, `current_secondary_delay()`); once
+  it drops object search (it was hit) it is back on `BT_FIND_TARGET_RATE` at
+  once.
 - **Validation is paced, attacks are not.** The combat gate, the blocking chase
   and the walker re-validate the stored target at most once per
   `AI_SCAN_INTERVAL` (`is_target_still_valid_paced()`; a deleted target fails

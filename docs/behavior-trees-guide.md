@@ -98,6 +98,11 @@ Rules for the shape:
   `bt_ranged_combat_branch()`) inside your own primary list instead. Prefixing a
   full tree with leaves that always fail (the grey heavy's shield toggle) is
   fine.
+- **Complex animals:** read the surroundings through `get_objects_in_view()`,
+  walk to random roam goals with `ai_roam_to()` (real targets keep
+  `ai_move_to()`), and call `ai_controller?.wake()` whenever code outside the
+  animal's own pass sets `revenge_target`, `food_target`, `trespass_target`,
+  `flee_target` or `special_mode`.
 - **Idle mobs sleep between deadlines.** A finder tree with no target is
   passed only when a leaf asked for it (`controller.request_wake(time)`) or once
   a second. Code outside the tree that changes what the mob should do must go

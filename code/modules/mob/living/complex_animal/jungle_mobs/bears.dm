@@ -82,6 +82,7 @@
 	if(!victim)
 		return
 	revenge_target=victim
+	ai_controller?.wake()
 	if(!skipsmg)
 		get_aggro_msg(victim)
 	if( !(behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS) )

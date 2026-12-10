@@ -37,7 +37,7 @@
 /// Builds a cardinal straight-line route to the target and stops at the pawn's
 /// own minimum distance. Returns null when anything blocks the line (wall, closed
 /// airlock, window, space) so the caller can fall back to get_path_to().
-/datum/ai_movement/basic/proc/try_direct_path(datum/ai_controller/controller, atom/target)
+/datum/ai_movement/basic/proc/try_direct_path(datum/ai_controller/controller, atom/target, stop_distance = null, smaller_gap_first = FALSE)
 	var/mob/living/pawn = controller.pawn
 	var/turf/current = get_turf(pawn)
 	var/turf/goal = get_turf(target)
@@ -46,7 +46,8 @@
 	if(get_dist(current, goal) > AI_DIRECT_PATH_RANGE)
 		return null
 
-	var/stop_distance = get_stop_distance(controller, target)
+	if(isnull(stop_distance))
+		stop_distance = get_stop_distance(controller, target)
 
 	var/list/path = list()
 	var/guard = 0
@@ -54,7 +55,8 @@
 		var/dx = goal.x - current.x
 		var/dy = goal.y - current.y
 		var/turf/next
-		if(abs(dx) >= abs(dy) && dx)
+		var/x_first = smaller_gap_first ? (dx && (abs(dx) <= abs(dy) || !dy)) : (abs(dx) >= abs(dy) && dx)
+		if(x_first)
 			next = get_step(current, dx > 0 ? EAST : WEST)
 		else if(dy)
 			next = get_step(current, dy > 0 ? NORTH : SOUTH)
@@ -125,8 +127,26 @@
 	/// same goal is rebuilt (a moving target, the greedy stand-in) at most once per
 	/// AI_SCAN_INTERVAL, not on every 0.25 s pass.
 	var/list/path_built_at = list()
+	/// controller -> /datum/pathfind of a roam search still in progress (see
+	/// start_moving_towards(), roam). SSai_movement advances it a few nodes per
+	/// world tick and adopts the path when it is done.
+	var/list/roam_searches = list()
+	/// controller -> TRUE while the path or search is a straggler's detour
+	/// towards a far roam goal (start_roam()).
+	var/list/roam_detour = list()
+	/// controller -> world.time a detour search found nothing to walk: no new
+	/// one for AI_ROAM_DETOUR_COOLDOWN (a goal in a sealed room).
+	var/list/roam_detour_failed = list()
+	/// controller -> steps of its detour blocked in a row (see process()).
+	var/list/roam_detour_blocked = list()
 
 /datum/ai_movement/basic/Destroy()
+	for(var/datum/ai_controller/controller in roam_searches)
+		cancel_roam_search(controller)
+	roam_searches = null
+	roam_detour = null
+	roam_detour_failed = null
+	roam_detour_blocked = null
 	path_targets = null
 	path_goal = null
 	path_stop = null
@@ -152,6 +172,10 @@
 	return max(world.tick_lag, delay)
 
 /datum/ai_movement/basic/stop_moving_towards(datum/ai_controller/controller)
+	cancel_roam_search(controller)
+	roam_detour -= controller
+	roam_detour_failed -= controller
+	roam_detour_blocked -= controller
 	path_built_at -= controller
 	path_targets -= controller
 	path_goal -= controller
@@ -209,6 +233,9 @@
 		ai_movement_active.Add(controller)
 
 /datum/ai_movement/basic/needs_repath(datum/ai_controller/controller, atom/target)
+	// A roam search towards this goal is still running on the ticker.
+	if(roam_searches[controller] && path_targets[controller] == target)
+		return FALSE
 	if(!has_path(controller))
 		return TRUE
 	// A different target always invalidates the cached path.
@@ -229,7 +256,25 @@
 	// take_blocked() and rebuilds the route when the world changed.
 	return get_turf(target) != path_goal[controller]
 
-/datum/ai_movement/basic/start_moving_towards(datum/ai_controller/controller, atom/target, max_distance = 30)
+/// TRUE unless the goal turf can never be entered under the path search's own
+/// rules (CAN_STEP in code/__HELPERS/path.dm): a dense turf, a space turf, or
+/// something on it that LinkBlockedWithAccess() refuses from every cardinal side
+/// (a diagonal entry needs a legal cardinal corner too). Conservative: a goal
+/// the search could enter is never called blocked.
+/datum/ai_movement/basic/proc/goal_enterable(mob/living/pawn, turf/goal)
+	if(!goal || goal.density)
+		return FALSE
+	if(SSpathfinder?.space_type_cache && SSpathfinder.space_type_cache[goal.type])
+		return FALSE
+	for(var/direction in cardinal)
+		var/turf/neighbour = get_step(goal, direction)
+		if(neighbour && !neighbour.LinkBlockedWithAccess(goal, pawn))
+			return TRUE
+	return FALSE
+
+/// `roam` TRUE is a walk to a random roam goal turf: see start_roam().
+/// `max_distance` is ignored for roams.
+/datum/ai_movement/basic/start_moving_towards(datum/ai_controller/controller, atom/target, max_distance = 30, roam = FALSE)
 	var/mob/living/pawn = controller.pawn
 	if(!pawn || !target || QDELETED(target) || QDELETED(pawn))
 		return FALSE
@@ -240,7 +285,10 @@
 	// so external MoveToTarget() callers cannot bypass it either.
 	if(!pawn.canmove || !isturf(pawn.loc))
 		return FALSE
-	if(istype(pawn, /mob/living/simple_animal))
+	// Complex animals walked with a bare walk_to() and never ran space_check():
+	// besides gating the move, its Process_Spacemove() rolls the 5% "You
+	// slipped!" step on every call, on solid ground too.
+	if(istype(pawn, /mob/living/simple_animal) && !istype(pawn, /mob/living/simple_animal/complex))
 		var/mob/living/simple_animal/animal = pawn
 		if(!animal.space_check())
 			return FALSE
@@ -252,7 +300,10 @@
 
 	// Pathfinding can be unavailable while the pathfinder subsystem is still
 	// starting; fall back to one greedy step instead of runtiming.
-	var/list/path = try_direct_path(controller, target)
+	if(roam)
+		return start_roam(controller, target)
+	var/stop_distance = get_stop_distance(controller, target)
+	var/list/path = try_direct_path(controller, target, stop_distance)
 	var/datum/flowcache/slots = SSpathfinder ? SSpathfinder.mobs : null
 	// get_path_to() stoplag()s until a pathfinder slot frees up, and a planning
 	// tick must never sleep. If the cache is full, queue the real path on the
@@ -308,6 +359,175 @@
 	if(!(controller in ai_movement_active))
 		ai_movement_active.Add(controller)
 	return TRUE
+
+/// How far a roam plan is worth looking (tiles): the steps the pawn takes before
+/// its next 2 s roam goal replaces this one, plus a margin, within bounds.
+/datum/ai_movement/basic/proc/roam_range(mob/living/pawn)
+	var/steps = round(AI_ACTION_INTERVAL / max(world.tick_lag, pawn.ai_step_delay()))
+	return clamp(steps + AI_ROAM_RANGE_MARGIN, AI_ROAM_RANGE_MIN, AI_ROAM_RANGE_MAX)
+
+/// The tile `range` tiles from `here` on the straight line to `goal`.
+/datum/ai_movement/basic/proc/roam_aim(turf/here, turf/goal, range)
+	var/dx = goal.x - here.x
+	var/dy = goal.y - here.y
+	var/d = max(abs(dx), abs(dy))
+	if(d <= range)
+		return goal
+	return locate(here.x + round(dx * range / d), here.y + round(dy * range / d), here.z)
+
+/// A roam search: best effort (the path to the closest tile found), its jump
+/// scans held to `range` tiles.
+/datum/ai_movement/basic/proc/new_roam_search(mob/living/pawn, turf/aim, range, stop_distance, total_nodes)
+	var/datum/pathfind/search = new(pawn, aim, null, range, stop_distance, TRUE, null, FALSE, TRUE, TRUE, 0, total_nodes)
+	search.bound_subscans = TRUE
+	search.soft_cleanup = TRUE
+	return search
+
+/// A walk to a random roam goal, the old walk_to(src, goal, 0, lag): onto it,
+/// next to it when nothing can stand on it, and as far towards it as the
+/// ground allows. Straight lines (either staircase) cost no search. Otherwise a
+/// search looks no farther than roam_range() (what the pawn walks before its
+/// next goal): towards the goal, or for a goal beyond that range towards the
+/// tile on the straight line at that range. A straggler that makes no progress
+/// that way gets a detour search towards the goal itself (AI_ROAM_DETOUR_RANGE,
+/// spread over the movement ticker), and keeps walking it while its next roam
+/// goals stay near that goal.
+/datum/ai_movement/basic/proc/start_roam(datum/ai_controller/controller, turf/goal)
+	var/mob/living/pawn = controller.pawn
+	var/turf/here = get_turf(pawn)
+	goal = get_turf(goal)
+	if(!here || !goal || here.z != goal.z || here == goal)
+		stop_moving_towards(controller)
+		return FALSE
+	// A detour (pending or being walked) stays while the new goal is near its
+	// goal: within AI_ROAM_DETOUR_KEEP, or half the way there for a far one, as
+	// the territory goals jitter and drift around.
+	if(roam_detour[controller] && path_goal[controller] && (has_path(controller) || roam_searches[controller]))
+		if(get_dist(goal, path_goal[controller]) <= max(AI_ROAM_DETOUR_KEEP, round(get_dist(here, goal) / 2)))
+			path_targets[controller] = goal
+			return TRUE
+	roam_detour -= controller
+	cancel_roam_search(controller)
+	var/stop_distance = goal_enterable(pawn, goal) ? 0 : 1
+	var/list/path = try_direct_path(controller, goal, stop_distance) || try_direct_path(controller, goal, stop_distance, TRUE)
+	if(!length(path))
+		var/range = roam_range(pawn)
+		var/turf/aim = roam_aim(here, goal, range)
+		var/aim_stop = stop_distance
+		if(aim != goal)
+			aim_stop = goal_enterable(pawn, aim) ? 0 : 1
+			path = try_direct_path(controller, aim, aim_stop) || try_direct_path(controller, aim, aim_stop, TRUE)
+		if(!length(path))
+			var/datum/pathfind/search = new_roam_search(pawn, aim, range, aim_stop, AI_ROAM_SEARCH_NODES)
+			if(!search.begin_search())
+				path = without_start(search.path)
+			else
+				search.step_search(0)
+				path = without_start(search.finish_search())
+			qdel(search)
+		// A straggler that gets no closer to the goal this way (a wall across
+		// the line): one detour search towards the goal itself.
+		if((!length(path) || get_dist(path[length(path)], goal) >= get_dist(here, goal)) && world.time >= (roam_detour_failed[controller] || -INFINITY) + AI_ROAM_DETOUR_COOLDOWN)
+			var/datum/pathfind/detour = new_roam_search(pawn, goal, AI_ROAM_DETOUR_RANGE, stop_distance, AI_ROAM_DETOUR_NODES)
+			detour.scan_cap = AI_ROAM_DETOUR_SCAN
+			roam_detour[controller] = TRUE
+			if(!detour.begin_search())
+				path = without_start(detour.path)
+				qdel(detour)
+			else
+				// Entirely on the movement ticker: nothing of it in this pass.
+				paths -= controller
+				greedy_paths -= controller
+				roam_searches[controller] = detour
+				path_targets[controller] = goal
+				path_goal[controller] = goal
+				path_stop[controller] = stop_distance
+				path_built_at[controller] = world.time
+				ai_roam_searching |= controller
+				return TRUE
+	if(!length(path))
+		// Nowhere closer to go: the greedy stand-in, as before.
+		var/turf/fallback_step = get_step_towards(pawn, goal)
+		if(!fallback_step)
+			stop_moving_towards(controller)
+			return FALSE
+		path = list(fallback_step)
+		greedy_paths[controller] = TRUE
+		greedy_max_distance[controller] = AI_DEFAULT_PATH_RANGE
+	else
+		greedy_paths -= controller
+	paths[controller] = path
+	path_built_at[controller] = world.time
+	path_targets[controller] = goal
+	path_goal[controller] = goal
+	path_stop[controller] = stop_distance
+	ai_movement_active |= controller
+	return TRUE
+
+/// A search result without its first tile (the pawn's own), as get_path_to()
+/// returns it with skip_first.
+/datum/ai_movement/basic/proc/without_start(list/path)
+	if(length(path))
+		return path.Copy(2)
+	return path
+
+/// Drops a roam search in progress.
+/datum/ai_movement/basic/proc/cancel_roam_search(datum/ai_controller/controller)
+	var/datum/pathfind/search = roam_searches[controller]
+	if(!search)
+		return
+	roam_searches -= controller
+	ai_roam_searching -= controller
+	qdel(search)
+
+/// Called by SSai_movement: advances the roam search by `budget` nodes. Returns
+/// the nodes spent. The pawn may take wander steps meanwhile: when the search is
+/// over its path is joined from wherever the pawn stands (join_detour()).
+/datum/ai_movement/basic/proc/step_roam_search(datum/ai_controller/controller, budget)
+	var/datum/pathfind/search = roam_searches[controller]
+	var/mob/living/pawn = controller.pawn
+	var/turf/here = pawn && get_turf(pawn)
+	if(!search || QDELETED(pawn) || controller.ai_status == AI_STATUS_OFF || !here || !search.start || here.z != search.start.z)
+		cancel_roam_search(controller)
+		return 0
+	var/before = search.nodes_expanded
+	if(!search.step_search(budget))
+		return search.nodes_expanded - before
+	var/spent = search.nodes_expanded - before
+	roam_searches -= controller
+	ai_roam_searching -= controller
+	var/list/path = join_detour(controller, search.finish_search())
+	qdel(search)
+	if(length(path))
+		paths[controller] = path
+		greedy_paths -= controller
+		ai_movement_active |= controller
+	else
+		// Nothing to walk: the next roam goal plans afresh, without a detour
+		// for a while.
+		roam_detour -= controller
+		roam_detour_failed[controller] = world.time
+	return spent
+
+/// The rest of a finished detour `path` (its first tile is where the search
+/// started) from where the pawn stands now: from its own tile if it is on the
+/// path, else by a straight line to one of the first AI_ROAM_DETOUR_JOIN tiles
+/// at most AI_ROAM_DETOUR_JOIN_GAP away, the farthest such tile first. Null when
+/// neither works.
+/datum/ai_movement/basic/proc/join_detour(datum/ai_controller/controller, list/path)
+	var/turf/here = get_turf(controller.pawn)
+	if(!here)
+		return null
+	for(var/i = min(length(path), AI_ROAM_DETOUR_JOIN) to 1 step -1)
+		var/turf/joint = path[i]
+		if(joint == here)
+			return path.Copy(i + 1)
+		if(get_dist(here, joint) > AI_ROAM_DETOUR_JOIN_GAP)
+			continue
+		var/list/link = try_direct_path(controller, joint, 0) || try_direct_path(controller, joint, 0, TRUE)
+		if(link)
+			return link + path.Copy(i + 1)
+	return null
 
 /// TRUE when the pawn is close enough to stop walking: within `stop_distance`,
 /// and for a melee stop (1) really Adjacent(), as the old code required before
@@ -438,6 +658,14 @@
 		return FALSE
 
 	var/turf/next_step = path[1]
+	// A wander step took the pawn off its detour: back onto it, as walk_to()
+	// carried on from wherever the step left it.
+	if(next_step && roam_detour[controller] && get_dist(pawn, next_step) > 1)
+		var/list/rejoined = join_detour(controller, path)
+		if(length(rejoined))
+			path = rejoined
+			paths[controller] = path
+			next_step = path[1]
 	path.Cut(1, 2)
 	// Do not trust Move()'s return value: on a living mob vg's Move() can return
 	// null while still moving it, which used to make the adapter drop the path
@@ -468,6 +696,14 @@
 		ai_movement_active -= controller
 		greedy_paths -= controller
 		return TRUE
+	if(get_turf(pawn) == from_turf && roam_detour[controller] && roam_detour_blocked[controller] < AI_ROAM_DETOUR_BLOCKED_STEPS)
+		// Another animal in the way on a detour (a pack squeezing round the end
+		// of a wall): try the step again next time, as walk_to() did, instead
+		// of dropping the detour and searching it again.
+		roam_detour_blocked[controller]++
+		path.Insert(1, next_step)
+		return FALSE
+	roam_detour_blocked -= controller
 	if(get_turf(pawn) == from_turf)
 		// The route is stale or blocked: drop it. The plan tick rebuilds it, and
 		// take_blocked() lets the tree try a branch that can clear the way.

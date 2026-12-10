@@ -2976,7 +2976,7 @@ var/unit_test_bt_pass_index = 0
 	var/mob/living/simple_animal/complex/bear/B = new bear_type(T)
 	B.wander = FALSE
 	B.nutrition = B.max_food
-	B.cache_objects_in_view = list()
+	B.set_objects_in_view(list())
 	return B
 
 /// Runs passes until the leaf of `leaf_type` is running; returns the pass count
@@ -3067,7 +3067,7 @@ var/unit_test_bt_pass_index = 0
 		if(!unit_test_bt_until_running(controller, /datum/bt_node/ai_behavior/complex_action/complex_flee, 8))
 			failure = "the bear did not start fleeing; the test setup is wrong"
 		else
-			B.cache_objects_in_view = list(trespasser)
+			B.set_objects_in_view(list(trespasser))
 			if(!unit_test_bt_until_running(controller, /datum/bt_node/ai_behavior/complex_action/complex_territory, 12))
 				failure = "a fleeing territorial animal did not defend against a trespasser within 3 s"
 	qdel(trespasser)
@@ -3395,6 +3395,444 @@ var/list/unit_test_bt_sim_last = list()
 		qdel(C)
 		if(delay != AI_ACTION_INTERVAL)
 			return fail("the cat's prey finder runs every [delay] ds, expected [AI_ACTION_INTERVAL]")
+
+
+/// allow_msg() walks the clients instead of building range(src,16): for every
+/// placement a client's mob can have, "on a turf, same z, within 16 tiles" is
+/// exactly "in range(src,16)".
+/datum/unit_test/behavior_tree_complex_allow_msg_range/start()
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return fail("no clear corridor on z1")
+	var/turf/start = line[1]
+	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(start)
+	var/list/placements = list()
+	for(var/offset in list(16, 17))
+		var/turf/T = locate(start.x + offset, start.y, start.z)
+		if(T)
+			placements["ghost at [offset] tiles"] = new /mob/dead/observer(T)
+	placements["living mob on a turf"] = new /mob/living/carbon/monkey(line[3])
+	var/obj/structure/closet/locker = new(line[4])
+	var/mob/living/carbon/monkey/hidden = new(locker)
+	placements["mob inside a locker"] = hidden
+	if(world.maxz >= 2)
+		var/turf/far = locate(start.x, start.y, 2)
+		if(far)
+			placements["mob on another z level"] = new /mob/living/carbon/monkey(far)
+	var/failure = null
+	var/list/in_range = range(B, 16)
+	for(var/what in placements)
+		var/mob/M = placements[what]
+		if(B.player_mob_near(M) != (M in in_range))
+			failure = "[what]: allow_msg() says [B.player_mob_near(M) ? "near" : "not near"], range(src,16) says [(M in in_range) ? "in range" : "out of range"]"
+			break
+	if(!failure)
+		var/old_answer = FALSE
+		for(var/mob/m in in_range)
+			if(m.client)
+				old_answer = TRUE
+		if(B.allow_msg() != old_answer)
+			failure = "with the test world's clients allow_msg() says [B.allow_msg()], the old range() scan [old_answer]"
+	for(var/what in placements)
+		qdel(placements[what])
+	qdel(locker)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// The surroundings list is built on demand: Life() builds none, a reader gets
+/// the same list for 2 s and a fresh one after.
+/datum/unit_test/behavior_tree_complex_view_on_demand/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/complex/bear/B = new(pair[1])
+	var/failure = null
+	B.Life()
+	if(!isnull(B.cache_objects_in_view))
+		failure = "Life() built the surroundings list"
+	else
+		var/list/first = B.get_objects_in_view()
+		if(B.get_objects_in_view() != first)
+			failure = "a second reader within 2 s got a new list"
+		else
+			B.cache_objects_in_view_at -= AI_ACTION_INTERVAL
+			if(B.get_objects_in_view() == first)
+				failure = "a reader 2 s later got the old list"
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// Finds a floor turf with a clear 7x7 block around it (for the roam tests).
+/proc/unit_test_bt_open_block(radius = 3)
+	for(var/turf/T in block(locate(radius + 2, radius + 2, 1), locate(world.maxx - radius - 2, world.maxy - radius - 2, 1)))
+		if(!istype(T, /turf/simulated/floor))
+			continue
+		var/clear = TRUE
+		for(var/turf/N in block(locate(T.x - radius, T.y - radius, 1), locate(T.x + radius, T.y + radius, 1)))
+			if(!istype(N, /turf/simulated/floor) || is_blocked_turf(N))
+				clear = FALSE
+				break
+		if(clear)
+			return T
+	return null
+
+/// Runs a pending roam search to the end, as the movement ticker would, and
+/// returns the most nodes one step expanded.
+/proc/unit_test_bt_finish_roam(datum/ai_controller/controller)
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	var/most = 0
+	var/guard = 0
+	while(movement.roam_searches[controller] && guard++ < 100)
+		most = max(most, movement.step_roam_search(controller, AI_ROAM_SEARCH_NODES))
+	return most
+
+/// The path get_path_to(pawn, goal, 30, 0, null, TRUE, null, TRUE, FALSE, FALSE,
+/// TRUE) returns, by a search that never sleeps.
+/proc/unit_test_bt_plain_path(mob/pawn, turf/goal)
+	var/datum/pathfind/search = new(pawn, goal, null, 30, 0, TRUE, null, FALSE, FALSE, TRUE)
+	var/list/path
+	if(!search.begin_search())
+		path = search.path
+	else
+		search.step_search(0, FALSE)
+		path = search.finish_search()
+	qdel(search)
+	if(length(path))
+		return path.Copy(2)
+	return list()
+
+/// Roam goals walk like the old walk_to(src, goal, 0): next to a tile nothing
+/// can stand on, as close as possible to an enclosed one (at a bounded cost),
+/// and onto a reachable one within the roam range by the same path the plain
+/// search finds.
+/datum/unit_test/behavior_tree_complex_roam_search/start()
+	var/turf/center = unit_test_bt_open_block(3)
+	if(!center)
+		return fail("no clear 7x7 floor block on z1")
+	var/failure = null
+	var/list/spawned = list()
+	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(locate(center.x - 3, center.y, 1))
+	var/datum/ai_controller/controller = B.ai_controller
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	// 1. A goal tile with a grille on it, and a grille in the straight line so
+	// the cheap route fails: the walk ends next to the goal.
+	var/turf/goal = locate(center.x + 1, center.y + 1, 1)
+	spawned += new /obj/structure/grille(goal)
+	spawned += new /obj/structure/grille(locate(center.x - 2, center.y, 1))
+	B.ai_roam_to(goal)
+	unit_test_bt_finish_roam(controller)
+	var/list/path = movement.paths[controller]
+	if(!length(path))
+		failure = "a roam towards a blocked tile got no path"
+	else if(get_dist(path[length(path)], goal) != 1)
+		failure = "a roam towards a blocked tile ends [get_dist(path[length(path)], goal)] tiles from it, expected next to it"
+	movement.stop_moving_towards(controller)
+	for(var/atom/A in spawned)
+		qdel(A)
+	spawned.Cut()
+	// 2. An enterable tile enclosed by grilles on its four sides: the search is
+	// capped and the walk goes to the closest tile it found.
+	if(!failure)
+		// Within the bear's roam range (roam_range()), so the goal itself is searched.
+		B.forceMove(locate(center.x - 1, center.y, 1))
+		goal = locate(center.x + 2, center.y, 1)
+		for(var/direction in cardinal)
+			spawned += new /obj/structure/grille(get_step(goal, direction))
+		var/searches = jps_searches
+		B.ai_roam_to(goal)
+		var/most = unit_test_bt_finish_roam(controller)
+		path = movement.paths[controller]
+		if(jps_searches == searches)
+			failure = "a roam towards an enclosed tile ran no search; the test setup is wrong"
+		else if(most > AI_ROAM_SEARCH_NODES)
+			failure = "a roam search expanded [most] nodes in one step, the per-step budget is [AI_ROAM_SEARCH_NODES]"
+		else if(jps_last_nodes > AI_ROAM_SEARCH_NODES + 1)
+			failure = "the roam search towards an enclosed tile expanded [jps_last_nodes] nodes, cap [AI_ROAM_SEARCH_NODES]"
+		else if(!length(path) || get_dist(path[length(path)], goal) > 1)
+			failure = "a roam towards an enclosed tile does not get as close as it can ([length(path) ? get_dist(path[length(path)], goal) : "no path"])"
+		movement.stop_moving_towards(controller)
+		for(var/atom/A in spawned)
+			qdel(A)
+		spawned.Cut()
+	// 3. A reachable goal behind an obstacle: onto the goal, by the same path as
+	// the plain search.
+	if(!failure)
+		// A four-tile path round the grille: within the bear's roam range.
+		B.forceMove(locate(center.x - 2, center.y, 1))
+		goal = locate(center.x, center.y, 1)
+		spawned += new /obj/structure/grille(locate(center.x - 1, center.y, 1))
+		// The plain search without get_path_to(): that one can sleep (waiting
+		// for a pathfinder slot, CHECK_TICK), and the test must stay in one tick.
+		var/list/old_path = unit_test_bt_plain_path(B, goal)
+		var/turf/bear_turf = get_turf(B)
+		B.ai_roam_to(goal)
+		unit_test_bt_finish_roam(controller)
+		var/list/new_path = movement.paths[controller]
+		if(!length(old_path))
+			failure = "the reachable roam goal has no path; the test setup is wrong"
+		else if(bear_turf != locate(center.x - 2, center.y, 1) || get_turf(B) != bear_turf)
+			failure = "the bear moved during the test; the test setup is wrong"
+		else if(length(new_path) != length(old_path) || length(new_path - old_path))
+			var/list/roam_tiles = list()
+			for(var/turf/step_turf in new_path)
+				roam_tiles += "[step_turf.x - center.x],[step_turf.y - center.y]"
+			var/list/plain_tiles = list()
+			for(var/turf/step_turf in old_path)
+				plain_tiles += "[step_turf.x - center.x],[step_turf.y - center.y]"
+			failure = "the roam path differs from the plain search's path ([length(new_path)] vs [length(old_path)] steps): roam [jointext(roam_tiles, " ")], plain [jointext(plain_tiles, " ")], bear at [B.x - center.x],[B.y - center.y], centre [center.x],[center.y]"
+		else if(new_path[length(new_path)] != goal)
+			failure = "a reachable roam goal is not walked onto"
+		movement.stop_moving_towards(controller)
+		for(var/atom/A in spawned)
+			qdel(A)
+	qdel(B)
+	if(failure)
+		fail(failure)
+
+/// A pocket of grilles around `center` (inside a clear radius 4 block), open to
+/// the west: a pawn in its back column (x = center.x) needs 12 steps to get east
+/// of it. Returns the grilles.
+/proc/unit_test_bt_roam_pocket(turf/center)
+	var/list/grilles = list()
+	for(var/dy in -3 to 3)
+		grilles += new /obj/structure/grille(locate(center.x + 1, center.y + dy, 1))
+	for(var/dx in -2 to 0)
+		grilles += new /obj/structure/grille(locate(center.x + dx, center.y + 3, 1))
+		grilles += new /obj/structure/grille(locate(center.x + dx, center.y - 3, 1))
+	return grilles
+
+/// A bear for the detour tests: slow enough that its roam range is
+/// AI_ROAM_RANGE_MIN, far less than the 12 steps out of the pocket.
+/proc/unit_test_bt_straggler(turf/T)
+	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(T)
+	B.movespeed = AI_ACTION_INTERVAL / AI_ROAM_RANGE_MIN
+	return B
+
+/// A roam goal east of the pocket and beyond `pawn`'s roam range, so the roam
+/// plan makes no progress and a detour search starts.
+/proc/unit_test_bt_detour_goal(mob/living/pawn)
+	var/datum/ai_movement/basic/movement = pawn.ai_controller.ai_movement
+	var/range = movement.roam_range(pawn)
+	return locate(min(world.maxx, pawn.x + range + 2), pawn.y, 1)
+
+/// A straggler's detour search runs on the movement ticker while the animal
+/// takes its wander steps. A later roam goal a few tiles away keeps the search,
+/// and the finished path is joined from where the animal stands.
+/datum/unit_test/behavior_tree_complex_roam_detour_wander/start()
+	var/turf/center = unit_test_bt_open_block(4)
+	if(!center)
+		return fail("no clear 9x9 floor block on z1")
+	var/list/spawned = unit_test_bt_roam_pocket(center)
+	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_straggler(center)
+	var/datum/ai_controller/controller = B.ai_controller
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	var/turf/start = get_turf(B)
+	var/turf/goal = unit_test_bt_detour_goal(B)
+	var/failure = null
+	B.ai_roam_to(goal)
+	var/datum/pathfind/search = movement.roam_searches[controller]
+	if(!search)
+		failure = "a roam goal past the pocket started no detour search; the test setup is wrong"
+	else
+		movement.step_roam_search(controller, 2)
+		// Two wander steps, west then north, and the next roam goal 3 tiles off.
+		B.forceMove(get_step(B, WEST))
+		B.forceMove(get_step(B, NORTH))
+		B.ai_roam_to(locate(goal.x, goal.y + 3, 1))
+		if(get_turf(B) != locate(center.x - 1, center.y + 1, 1))
+			failure = "the wander steps did not move the bear; the test setup is wrong"
+		else if(movement.roam_searches[controller] != search)
+			failure = "the detour search was dropped or restarted by the wander steps or a roam goal 3 tiles off"
+		else
+			unit_test_bt_finish_roam(controller)
+			var/list/path = movement.paths[controller]
+			if(!length(path))
+				failure = "the finished detour was thrown away after the wander steps"
+			else if(get_dist(B, path[1]) != 1)
+				failure = "the detour path does not start next to the bear ([get_dist(B, path[1])] tiles)"
+			else if(get_dist(path[length(path)], goal) >= get_dist(start, goal))
+				failure = "the detour path gets no closer to the goal"
+			else
+				var/turf/at = get_turf(B)
+				for(var/turf/step_turf in path)
+					if(get_dist(at, step_turf) != 1 || at.LinkBlockedWithAccess(step_turf, B))
+						failure = "the detour path has a step the bear cannot take ([at.x - center.x],[at.y - center.y] to [step_turf.x - center.x],[step_turf.y - center.y])"
+						break
+					at = step_turf
+	movement.stop_moving_towards(controller)
+	qdel(B)
+	for(var/atom/A in spawned)
+		qdel(A)
+	if(failure)
+		fail(failure)
+
+/// Five stragglers start detour searches together: on the movement ticker's
+/// per-tick node floor alone (the time budget aside) every one gets its path
+/// within 5 * AI_ROAM_DETOUR_NODES / AI_ROAM_SEARCH_TICK_NODES world ticks.
+/datum/unit_test/behavior_tree_complex_roam_detour_queue/start()
+	var/turf/center = unit_test_bt_open_block(4)
+	if(!center)
+		return fail("no clear 9x9 floor block on z1")
+	var/list/spawned = unit_test_bt_roam_pocket(center)
+	var/list/bears = list()
+	var/failure = null
+	// Only these searches on the ticker: the world's own would share the budget.
+	var/list/world_searches = ai_roam_searching
+	ai_roam_searching = list()
+	for(var/dy in -2 to 2)
+		var/mob/living/simple_animal/complex/bear/B = unit_test_bt_straggler(locate(center.x, center.y + dy, 1))
+		bears += B
+		B.ai_roam_to(unit_test_bt_detour_goal(B))
+		var/datum/ai_movement/basic/movement = B.ai_controller.ai_movement
+		if(!movement.roam_searches[B.ai_controller])
+			failure = "a straggler in the pocket started no detour search; the test setup is wrong"
+	var/bound = -round(-5 * AI_ROAM_DETOUR_NODES / AI_ROAM_SEARCH_TICK_NODES)
+	var/ticks = 0
+	while(!failure && length(ai_roam_searching) && ticks < bound)
+		SSai_movement.advance_roam_searches()
+		ticks++
+	if(!failure && length(ai_roam_searching))
+		failure = "[length(ai_roam_searching)] of 5 detour searches still pending after [ticks] world ticks"
+	if(!failure)
+		for(var/mob/living/simple_animal/complex/bear/B in bears)
+			var/datum/ai_movement/basic/movement = B.ai_controller.ai_movement
+			if(!length(movement.paths[B.ai_controller]))
+				failure = "a straggler got no detour path"
+				break
+	ai_roam_searching = world_searches
+	for(var/mob/living/simple_animal/complex/bear/B in bears)
+		B.ai_controller.ai_movement.stop_moving_towards(B.ai_controller)
+		qdel(B)
+	for(var/atom/A in spawned)
+		qdel(A)
+	if(failure)
+		fail(failure)
+
+/// Counts what the idle complex animal does.
+/mob/living/simple_animal/complex/bear/unit_test_idle
+	var/wander_steps = 0
+	var/roam_goals = 0
+
+/mob/living/simple_animal/complex/bear/unit_test_idle/take_wander_step()
+	wander_steps++
+
+/mob/living/simple_animal/complex/bear/unit_test_idle/ai_roam_to(turf/destination)
+	roam_goals++
+
+/// Runs a simulated minute for an idle complex bear and returns its counts.
+/proc/unit_test_bt_idle_complex_minute(turf/T, schedule)
+	var/mob/living/simple_animal/complex/bear/unit_test_idle/B = unit_test_bt_complex_bear(T, /mob/living/simple_animal/complex/bear/unit_test_idle)
+	B.wander = TRUE
+	B.turns_per_move = 2
+	var/datum/ai_controller/controller = B.ai_controller
+	controller.idle_schedule = schedule
+	var/list/polls = list()
+	for(var/datum/bt_node/decorator/complex_interrupt/watch in controller.polling_observers)
+		if(watch.polling_rate)
+			polls[watch.interrupt] = 0
+	var/list/last_polls = list()
+	var/start_passes = controller.passes_run
+	for(var/i in 1 to 240)
+		for(var/datum/bt_node/decorator/complex_interrupt/watch in controller.polling_observers)
+			if(watch.polling_rate)
+				last_polls[watch.interrupt] = watch.last_poll_time
+		unit_test_bt_ss_pass(controller)
+		for(var/datum/bt_node/decorator/complex_interrupt/watch in controller.polling_observers)
+			// unit_test_bt_ss_pass() shifted it back one pass: a poll stamped it now.
+			if(watch.polling_rate && watch.last_poll_time > last_polls[watch.interrupt] - SS_WAIT_AI_CONTROLLERS / 2)
+				polls[watch.interrupt]++
+	var/list/result = list("passes" = controller.passes_run - start_passes, "wander" = B.wander_steps, "roam" = B.roam_goals)
+	for(var/key in polls)
+		result["poll [key]"] = polls[key]
+	qdel(B)
+	return result
+
+/// An idle complex animal is passed about once per 2 s, with the same wander
+/// steps, roam goals and interrupt polls as when it is passed every 0.25 s.
+/datum/unit_test/behavior_tree_complex_idle_schedule/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/list/every_pass = unit_test_bt_idle_complex_minute(pair[1], FALSE)
+	var/list/scheduled = unit_test_bt_idle_complex_minute(pair[1], TRUE)
+	if(scheduled["passes"] < 28 || scheduled["passes"] > 34)
+		return fail("an idle complex animal was passed [scheduled["passes"]] times in a minute, expected about 30 (every pass: [every_pass["passes"]])")
+	for(var/key in every_pass)
+		if(key == "passes")
+			continue
+		if(abs(every_pass[key] - scheduled[key]) > 1)
+			return fail("[key]: [scheduled[key]] in a minute on the idle schedule, [every_pass[key]] when passed every 0.25 s")
+	if(every_pass["roam"] < 25)
+		return fail("only [every_pass["roam"]] roam goals in a minute; the test setup is wrong")
+
+/// aggro_drawn(), an attack that sends a non-retaliating animal fleeing and a
+/// pack member's rally_hunt() each bring the next pass at once.
+/datum/unit_test/behavior_tree_complex_idle_wakes/start()
+	var/list/line = unit_test_bt_corridor()
+	if(!line)
+		return fail("no clear corridor on z1")
+	var/mob/living/carbon/monkey/M = new(line[length(line)])
+	M.anchored = TRUE
+	var/failure = null
+	for(var/what in list("aggro_drawn()", "an attack (flee)", "rally_hunt()"))
+		var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(line[1])
+		var/mob/living/simple_animal/complex/bear/ally = null
+		var/datum/ai_controller/controller = B.ai_controller
+		for(var/i in 1 to 12)
+			unit_test_bt_ss_pass(controller)
+		if(!controller.next_pass_time)
+			failure = "[what]: the idle bear is not on the idle schedule; the test setup is wrong"
+		else
+			switch(what)
+				if("aggro_drawn()")
+					B.aggro_drawn(M)
+				if("an attack (flee)")
+					B.behavior_flags &= ~ANIMAL_BEHAVIOR_RETALIATE
+					B.unarmed_attacked(M, 0, BRUTE, LIMB_CHEST)
+				if("rally_hunt()")
+					ally = unit_test_bt_complex_bear(line[2])
+					ally.set_objects_in_view(list(B))
+					ally.rally_hunt(M)
+			if(!unit_test_bt_ss_pass(controller))
+				failure = "an idle complex animal was not passed on the next pass after [what]"
+		if(ally)
+			qdel(ally)
+		qdel(B)
+		if(failure)
+			break
+	qdel(M)
+	if(failure)
+		fail(failure)
+
+/// A hostile mob searching for objects runs its finder every 2 s (its old Life()
+/// rate), and every second once it stops searching for objects.
+/datum/unit_test/behavior_tree_object_searcher_rate/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	if(!pair)
+		return fail("no open floor pair on z1")
+	var/mob/living/simple_animal/hostile/giant_spider/S = new(pair[1])
+	S.wander = 0
+	S.search_objects = 1
+	var/datum/ai_controller/controller = S.ensure_ai_controller()
+	var/datum/bt_node/ai_behavior/acquire_target/node = controller?.default_acquire_node
+	if(!node)
+		qdel(S)
+		return fail("the spider has no target finder")
+	node.target_source_type = /datum/target_source/enemies/unit_test_counter
+	var/datum/target_source/enemies/unit_test_counter/source = node.get_target_source()
+	for(var/i in 1 to 80)
+		unit_test_bt_pass(controller)
+	var/with_objects = source.scans
+	S.search_objects = 0
+	for(var/i in 1 to 80)
+		unit_test_bt_pass(controller)
+	var/without_objects = source.scans - with_objects
+	qdel(S)
+	if(with_objects < 9 || with_objects > 11)
+		return fail("[with_objects] searches in 20 s while searching for objects, expected 10")
+	if(without_objects < 19 || without_objects > 21)
+		return fail("[without_objects] searches in 20 s after object search stopped, expected 20")
 
 #undef BT_TEST_CORRIDOR_STEPS
 #undef BT_TEST_CHASE_START_DISTANCE

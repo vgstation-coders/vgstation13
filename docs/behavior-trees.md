@@ -361,6 +361,14 @@ The rules that keep it fast:
   waits belong to subsystems or `async_perform()`.
 - **Movement is a ticker.** Never spend multiple steps inside one planning tick;
   that is a teleport to every observer.
+- **Idle complex animals are passed once per 2 s action**, also while they walk
+  a roam path, and build their surroundings list only when a leaf reads it.
+  Roam goals are walked like the old `walk_to()` (onto the goal, next to a
+  blocked one, as close as possible to an unreachable one) with a search that
+  looks only as far as the animal walks before its next goal; a straggler
+  behind a wall gets one detour search spread over the movement ticker (about
+  1 ms per world tick while any is pending), and keeps it through its wander
+  steps and the jitter of its territory goals. Hostiles searching for objects (spiders) look every 2 s.
 - **Idle mobs are passed about once a second.** A controller with nothing to
   decide waits for the next deadline a leaf asked for (finder slot, wander
   step, idle work); anything outside the tree that hands it work calls

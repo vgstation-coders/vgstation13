@@ -58,6 +58,9 @@
 	/// is_controller_watched() cache: the answer and until when it holds.
 	var/watched = TRUE
 	var/watched_until = 0
+	/// Longest wait between idle passes: the finder rate in force (set by the
+	/// finder parallel each pass), BT_FIND_TARGET_RATE when there is none.
+	var/idle_pass_cap = BT_FIND_TARGET_RATE
 	/// Earliest deadline a leaf asked for during the current pass (request_wake()).
 	var/next_wake = INFINITY
 	/// Set during a pass when a root returned RUNNING.
@@ -233,7 +236,7 @@
 			found_acquire = node
 	default_acquire_node = found_acquire
 	var/datum/bt_node/main_root = behavior_nodes[1]
-	idle_schedule = pawn?.ai_allow_idle_schedule() && (istype(main_root, /datum/bt_node/ai_behavior/idle) || (istype(main_root, /datum/bt_node/composite/parallel) && main_root:stagger_secondary))
+	idle_schedule = pawn?.ai_allow_idle_schedule() && (pawn.ai_custom_idle_schedule() || istype(main_root, /datum/bt_node/ai_behavior/idle) || (istype(main_root, /datum/bt_node/composite/parallel) && main_root:stagger_secondary))
 	wake()
 	var/counter = 1
 	for(var/datum/bt_node/root in behavior_nodes)
@@ -294,9 +297,14 @@
 /datum/ai_controller/proc/update_idle_schedule()
 	if(!idle_schedule || pass_was_running || cancelled_during_tick || blackboard[BB_TARGET])
 		return
+	if(pawn?.ai_custom_idle_schedule())
+		var/custom = pawn.ai_idle_next_pass(src)
+		if(custom)
+			next_pass_time = custom
+		return
 	if(ai_movement && (ai_movement.has_path(src) || (src in ai_movement_active)))
 		return
-	next_pass_time = min(next_wake, world.time + BT_FIND_TARGET_RATE)
+	next_pass_time = min(next_wake, world.time + idle_pass_cap)
 
 /// Lets a leaf ask for a pass by `time` (world.time) while the controller is on
 /// the idle schedule.
@@ -577,6 +585,16 @@
 /// Complex animals walked with walk_to(src, target, 0, movespeed).
 /mob/living/simple_animal/complex/ai_step_delay()
 	return movespeed > 0 ? movespeed : ..()
+
+/// TRUE for mobs that decide their own idle schedule (ai_idle_next_pass()):
+/// complex animals, whose tree is not a finder parallel.
+/mob/living/proc/ai_custom_idle_schedule()
+	return FALSE
+
+/// For ai_custom_idle_schedule() mobs: world.time of the next pass after an idle
+/// pass, or 0 to stay on every pass.
+/mob/living/proc/ai_idle_next_pass(datum/ai_controller/controller)
+	return 0
 
 /// FALSE for mobs whose tree must be passed every 0.25 s even while idle (see
 /// /datum/ai_controller/proc/update_idle_schedule()).

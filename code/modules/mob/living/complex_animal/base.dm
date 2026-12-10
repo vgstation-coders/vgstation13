@@ -67,9 +67,11 @@
 	var/lasthealth=0.0
 	var/ticks_dead=0
 	
-	//cache vars. we use this for extra SPEEEEEED. so you can ignore it for vving stuff.
-	var/list/cache_objects_in_view=list()
-	var/list/cache_objects_in_extended_area=list()
+	/// view(src,7), built on demand by get_objects_in_view() and reused for at
+	/// most AI_ACTION_INTERVAL (the old Life() rebuilt it every 2 s tick).
+	var/list/cache_objects_in_view = null
+	/// world.time cache_objects_in_view was built.
+	var/cache_objects_in_view_at = 0
 
 
 /mob/living/simple_animal/complex/New(var/loc)
@@ -88,16 +90,45 @@
 /mob/living/simple_animal/complex/Destroy()
 	territory=null
 	cache_objects_in_view=null
-	cache_objects_in_extended_area=null
 	target=null
 	..()
 
 
+/// Only emote and talk while a player is nearby: a mob with a client in
+/// range(src,16), the old cached list. range() holds the mobs standing on the
+/// turfs within 16 tiles of the animal's turf (ghosts included, not mobs inside
+/// lockers or on other z levels), so walking the clients answers the same
+/// without building a 33x33 list. An animal that is not on a turf itself keeps
+/// the old range() scan.
 /mob/living/simple_animal/complex/proc/allow_msg()
-	for(var/mob/m in cache_objects_in_extended_area) //only do emotes/say things if a player is nearby. this is to reduce log spam and make obsgang not want to die, even though they should just play the game.
-		if(m.client)
+	if(!isturf(loc))
+		for(var/mob/m in range(src,16))
+			if(m.client)
+				return TRUE
+		return FALSE
+	for(var/client/C in clients)
+		if(player_mob_near(C.mob))
 			return TRUE
 	return FALSE
+
+/// For allow_msg(): TRUE when `M` would be in range(src,16) of this animal,
+/// which is on a turf: M stands on a turf of the same z within 16 tiles.
+/mob/living/simple_animal/complex/proc/player_mob_near(mob/M)
+	return M && isturf(M.loc) && M.z == z && get_dist(src, M) <= 16
+
+/// view(src,7) for the tree and the idle flavour: built when a reader first
+/// asks and reused for AI_ACTION_INTERVAL, so no reader sees a list older than
+/// the old Life() refresh allowed and no pass builds it twice.
+/mob/living/simple_animal/complex/proc/get_objects_in_view()
+	if(isnull(cache_objects_in_view) || world.time >= cache_objects_in_view_at + AI_ACTION_INTERVAL)
+		cache_objects_in_view = view(src,7)
+		cache_objects_in_view_at = world.time
+	return cache_objects_in_view
+
+/// Replaces the surroundings list (the unit tests inject what the animal sees).
+/mob/living/simple_animal/complex/proc/set_objects_in_view(list/seen)
+	cache_objects_in_view = seen
+	cache_objects_in_view_at = world.time
 
 /mob/living/simple_animal/complex/emote(act, m_type = null, message = null, ignore_status = FALSE, var/arguments)
 	if(allow_msg())
@@ -151,9 +182,6 @@
 	if(!..())
 		return 0
 	ticks_dead=0
-
-	cache_objects_in_extended_area = range(src,16)
-	cache_objects_in_view = view(src,7) //refresh it every life tick.
 
 	reagents?.metabolize(src)
 
@@ -239,14 +267,14 @@
 		return
 
 	if(behavior_flags & ANIMAL_BEHAVIOR_TERRITORIAL && territory)
-		ai_move_to(locate(territory.x+rand(-3,3),territory.y+rand(-3,3),territory.z))
+		ai_roam_to(locate(territory.x+rand(-3,3),territory.y+rand(-3,3),territory.z))
 	else
-		ai_move_to(locate(x+rand(-3,3),y+rand(-3,3),z))
+		ai_roam_to(locate(x+rand(-3,3),y+rand(-3,3),z))
 
 	if(territory) //randomly move the territory
 		if(behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS) //move our territory closer to pack members
 			var/list/mob/living/simple_animal/complex/members=list()
-			for(var/mob/living/simple_animal/complex/M in cache_objects_in_view)
+			for(var/mob/living/simple_animal/complex/M in get_objects_in_view())
 				if(is_kin(M))
 					members+=M
 			if(members.len)
@@ -275,9 +303,10 @@
 	var/mob/living/T = victim
 	if(T.stat == DEAD)
 		return
-	for(var/mob/living/simple_animal/complex/M in cache_objects_in_view)
+	for(var/mob/living/simple_animal/complex/M in get_objects_in_view())
 		if(is_kin(M) && !M.is_kin(victim) && !M.food_target)
 			M.food_target = victim
+			M.ai_controller?.wake()
 
 /// Called by the flee leaf on every controller pass, with the time that passed.
 /// Returning TRUE means "forgiven/stop".
@@ -322,6 +351,49 @@
 		return TRUE
 	return controller.ai_movement.start_moving_towards(controller, destination, max_distance)
 
+/// Complex animals schedule their own idle passes: see ai_idle_next_pass().
+/mob/living/simple_animal/complex/ai_custom_idle_schedule()
+	return TRUE
+
+/// An animal whose pass ended in the idle branch (no revenge, food, trespasser
+/// or threat, no special state, not trapped or inside something it escapes
+/// from) has nothing to decide before its next 2 s action: the movement ticker
+/// walks its roam path. Its next pass is when that action comes due (what
+/// ai_action_interval has left; the pass at or after it, AI_PASS_SLACK), and the
+/// 2 s hunger/territory/fear polls are moved onto that same pass so none of them
+/// loses a poll and there is still one pass per 2 s. Anything that hands it
+/// something to do in between calls wake() (aggro_drawn(), the damage handlers,
+/// beartrap_act(), rally_hunt()).
+/mob/living/simple_animal/complex/ai_idle_next_pass(datum/ai_controller/controller)
+	if(stat || revenge_target || food_target || trespass_target || flee_target || special_mode)
+		return 0
+	if(locked_to || !isturf(loc) || !ai_action_interval)
+		return 0
+	var/action_due = world.time + max(0, AI_ACTION_INTERVAL - ai_action_interval.banked)
+	for(var/datum/bt_node/decorator/complex_interrupt/watch in controller.polling_observers)
+		if(watch.polling_rate && watch.last_poll_time + watch.polling_rate > action_due)
+			watch.last_poll_time = action_due - watch.polling_rate
+	return action_due + AI_PASS_SLACK
+
+/// Walks to a random roam goal (idle wander, territory drift, a hungry animal
+/// with no food in sight, the crocodile's water), as the old walk_to(src, goal,
+/// 0, movespeed) did: onto the goal, next to it when nothing can stand on it,
+/// and as far towards it as the ground allows when it is out of reach (see
+/// /datum/ai_movement/basic/start_moving_towards(), roam). Chases to real
+/// targets keep ai_move_to().
+/mob/living/simple_animal/complex/proc/ai_roam_to(turf/destination)
+	if(!destination)
+		return FALSE
+	var/datum/ai_controller/controller = ai_controller
+	if(!controller || !controller.ai_movement)
+		return FALSE
+	if(!controller.ai_movement.needs_repath(controller, destination))
+		return TRUE
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	if(!istype(movement))
+		return controller.ai_movement.start_moving_towards(controller, destination)
+	return movement.start_moving_towards(controller, destination, roam = TRUE)
+
 /// Stops both the tree movement and any bespoke legacy walk a subtype started.
 /mob/living/simple_animal/complex/proc/ai_stop_moving()
 	if(ai_controller?.ai_movement)
@@ -342,25 +414,25 @@
 /mob/living/simple_animal/complex/proc/get_food()
 	var/list/foodsources=list()
 	if(food_flags & ANIMAL_HERBIVORE)
-		for(var/obj/structure/flora/A in cache_objects_in_view)
+		for(var/obj/structure/flora/A in get_objects_in_view())
 			if(!istype(A,/obj/structure/flora/tree) && !istype(A,/obj/structure/flora/rock))
 				foodsources+=A
 	
 	else if(food_flags & ANIMAL_FRUGIVORE)
-		for(var/obj/structure/flora/jungle_berries/A in cache_objects_in_view)
+		for(var/obj/structure/flora/jungle_berries/A in get_objects_in_view())
 			if(A.hasberries)
 				foodsources+=A
 	
 	if(food_flags & ANIMAL_CARNIVORE)
-		for(var/obj/item/organ/A in cache_objects_in_view)
+		for(var/obj/item/organ/A in get_objects_in_view())
 			if(!istype(A,/obj/item/organ/external/head) && !istype(A,/obj/item/organ/internal/brain)) //we don't want to round remove people
 				foodsources+=A 
 		if((behavior_flags & ANIMAL_BEHAVIOR_PREDATORY) && !is_pacified())
-			for(var/mob/living/A in cache_objects_in_view)
+			for(var/mob/living/A in get_objects_in_view())
 				if(A.stat!=DEAD && A!=src)
 					foodsources+=A 
 	
-	for(var/obj/item/weapon/reagent_containers/food/snacks/A in cache_objects_in_view) //no easy way to check if it's meat. oh well.
+	for(var/obj/item/weapon/reagent_containers/food/snacks/A in get_objects_in_view()) //no easy way to check if it's meat. oh well.
 		foodsources+=A
 	
 	return foodsources
@@ -408,6 +480,7 @@
 		return
 	if(!skipsmg && revenge_target != victim)
 		get_aggro_msg(victim)
+	ai_controller?.wake()
 	if(revenge_target != victim)
 		revenge_time = 0
 	revenge_target = victim
@@ -416,7 +489,7 @@
 	if(istype(revenge_target,/mob/living))
 		var/mob/living/T = revenge_target
 		if(T.stat != DEAD)
-			for(var/mob/living/simple_animal/complex/M in cache_objects_in_view)
+			for(var/mob/living/simple_animal/complex/M in get_objects_in_view())
 				if(is_kin(M) && !M.is_kin(revenge_target)) //rally the pack to us, if the target is not kin
 					if(M.revenge_target != revenge_target) //if the pack member is not already on this target
 						M.aggro_drawn(victim, TRUE) //do this recursively for each. don't kick the bee hive.
@@ -617,6 +690,7 @@
 				aggro_drawn(H)
 			else
 				flee_target = H
+				ai_controller?.wake()
 				get_flee_msg(H)
 		return
 	else if(H.a_intent==I_HELP)
@@ -639,6 +713,7 @@
 				aggro_drawn(M)
 			else
 				flee_target = M
+				ai_controller?.wake()
 				get_flee_msg(M)
 	return ..()
 
@@ -648,6 +723,7 @@
 			aggro_drawn(attacker)
 		else
 			flee_target = attacker
+			ai_controller?.wake()
 			get_flee_msg(attacker)
 	return ..()
 
@@ -674,6 +750,7 @@
 	emote("me", EMOTE_AUDIBLE, "cries out in pain")
 	if(behavior_flags & ANIMAL_BEHAVIOR_AVOID_CAPTURE )
 		revenge_target = src
+	ai_controller?.wake()
 	return TRUE
 
 /*
@@ -767,7 +844,7 @@
 		else //if we can't find a suitable target, move around randomly
 			// A new random destination every 2 s, as before.
 			if(animal.ai_action_due(seconds_per_tick))
-				animal.ai_move_to(locate(animal.x+rand(-15,15),animal.y+rand(-15,15),animal.z))
+				animal.ai_roam_to(locate(animal.x+rand(-15,15),animal.y+rand(-15,15),animal.z))
 			return AI_BEHAVIOR_DELAY
 	if(get_dist(animal, targ) > 1)
 		animal.fuckshitup(targ)
@@ -795,7 +872,7 @@
 		animal.trespass_target = null
 		targ = null
 	if(!targ)
-		for(var/mob/living/M in animal.cache_objects_in_view)
+		for(var/mob/living/M in animal.get_objects_in_view())
 			if(get_dist(M, animal.territory) < 5 && animal.determine_tresspass(M))
 				animal.trespass_target = M
 				animal.get_tesspass_msg(M)
@@ -818,7 +895,7 @@
 		return AI_BEHAVIOR_FAILED
 	var/atom/threat = animal.flee_target
 	if(!threat)
-		for(var/mob/living/M in animal.cache_objects_in_view)
+		for(var/mob/living/M in animal.get_objects_in_view())
 			if(animal.determine_isthreat(M))
 				animal.flee_target = M
 				animal.get_flee_msg(M)
@@ -888,7 +965,7 @@
 				return FALSE
 			if(animal.trespass_target)
 				return TRUE
-			for(var/mob/living/M in animal.cache_objects_in_view)
+			for(var/mob/living/M in animal.get_objects_in_view())
 				if(get_dist(M, animal.territory) < 5 && animal.determine_tresspass(M))
 					return TRUE
 			return FALSE
@@ -896,7 +973,7 @@
 			// interrupt_fear(): a threat in view (or a damage handler's flee_target).
 			if(animal.flee_target)
 				return TRUE
-			for(var/mob/living/M in animal.cache_objects_in_view)
+			for(var/mob/living/M in animal.get_objects_in_view())
 				if(animal.determine_isthreat(M))
 					return TRUE
 			return FALSE

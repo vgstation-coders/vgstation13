@@ -85,7 +85,7 @@
 
 /mob/living/simple_animal/complex/parrot/proc/find_pearch()
 	var/list/obj/candidates=list()
-	for(var/obj/O in cache_objects_in_view)
+	for(var/obj/O in get_objects_in_view())
 		for(var/T in valid_perches)
 			if(istype(O,T))
 				candidates+=O

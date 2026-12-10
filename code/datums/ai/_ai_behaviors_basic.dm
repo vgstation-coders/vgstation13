@@ -69,6 +69,7 @@
 		repeat_secondary = TRUE,
 		repeat_secondary_delay = rate,
 		stagger_secondary = TRUE,
+		object_search_rate = TRUE,
 		finish_on_primary = TRUE,
 		BT_DESC_CHILDREN = list(
 			list(

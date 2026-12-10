@@ -23,12 +23,12 @@
 	if(!ai_action_due(seconds_per_tick) || prob(50))
 		return
 	var/list/watertiles=list()
-	for(var/turf/unsimulated/floor/planetary/water/jungle/W in cache_objects_in_view)
+	for(var/turf/unsimulated/floor/planetary/water/jungle/W in get_objects_in_view())
 		watertiles+=W
 	if(!watertiles.len)
 		return
 	var/turf/unsimulated/floor/planetary/water/jungle/waterspot = pick(watertiles)
-	ai_move_to(waterspot)
+	ai_roam_to(waterspot)
 
 /mob/living/simple_animal/complex/crocodile/attack(var/victim)
 	.=..()
