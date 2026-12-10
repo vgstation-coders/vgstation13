@@ -1139,8 +1139,10 @@
 	var/datum/organ/external/arm = H.get_organ(LIMB_LEFT_ARM)
 	var/datum/organ/external/hand = H.get_organ(LIMB_LEFT_HAND)
 
-	// Necrosis as an untreated infection leaves it (organ_external.dm:661).
+	// Necrosis as an untreated infection leaves it (organ_external.dm:661), plus
+	// a mutation, which is_usable() also rejects.
 	arm.status |= ORGAN_DEAD
+	arm.status |= ORGAN_MUTATED
 	hand.status |= ORGAN_DEAD
 	ASSERT(!arm.is_usable())
 	ASSERT(!hand.is_usable())
@@ -1152,6 +1154,7 @@
 
 	ASSERT(arm.is_robotic())
 	ASSERT(hand.is_robotic())
+	ASSERT(!(arm.status & ORGAN_MUTATED))
 	if(!arm.is_usable())
 		fail("organ_external.dm:1093: robotize() left the converted left arm with ORGAN_DEAD set (status [arm.status]), so is_usable() is false and the arm stays unusable. The ORGAN_DEAD bit should be cleared on conversion.")
 	if(!hand.is_usable())

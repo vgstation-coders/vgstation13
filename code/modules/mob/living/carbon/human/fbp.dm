@@ -56,9 +56,10 @@
 // behaves the same on a full body prosthesis and on anyone else. With no argument, this reports
 // whether the body has any robotic core part at all (used to key the no-husk rule).
 /mob/living/carbon/human/proc/counts_robotic_damage(var/datum/organ/external/O)
+	var/static/list/core_names = list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD)
 	if(O)
-		return (O.name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD)) && O.is_robotic()
-	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+		return (O.name in core_names) && O.is_robotic()
+	for(var/name in core_names)
 		var/datum/organ/external/core = organs_by_name[name]
 		if(core && core.is_existing() && core.is_robotic())
 			return TRUE
