@@ -5,7 +5,7 @@
 	for(var/path in typesof(/datum/map_element/vault/keycards))
 		var/datum/map_element/vault/keycards/K = path
 		if(initial(K.encounter_eligible))
-			fail("[path] is encounter_eligible, but its keycards can't spawn outside /area/random_vault")
+			TEST_FAIL("[path] is encounter_eligible, but its keycards can't spawn outside /area/random_vault")
 
 	// A vault that may only spawn once must leave the pool once it exists
 	var/list/pool = SSmapping.get_encounter_vaults()
@@ -21,5 +21,5 @@
 	existing_vaults -= sample
 	for(var/datum/map_element/vault/V in pool)
 		if(V.type == sample.type)
-			fail("[sample.type] already exists, but is still in the scanner encounter vault pool")
+			TEST_FAIL("[sample.type] already exists, but is still in the scanner encounter vault pool")
 			break

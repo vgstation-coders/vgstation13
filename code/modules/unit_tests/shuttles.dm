@@ -7,7 +7,8 @@
 	file_path = "maps/misc/voxshuttle.dmm"
 	shuttle_datum_path = /datum/shuttle/vox
 
-/datum/unit_test/shuttles/start()
+/datum/unit_test/shuttles
+	abstract_type = /datum/unit_test/shuttles
 
 // Every shuttle element: the ones in map.load_shuttles must have loaded at init, and every other one must load mid-round.
 // Each must end up docked in a parking vLevel of its own, survive a round trip through transit, and refuse to load twice.
@@ -21,7 +22,7 @@
 				loaded = ME
 				break
 		if(!loaded)
-			fail("[entry] is in map.load_shuttles but didn't load")
+			TEST_FAIL("[entry] is in map.load_shuttles but didn't load")
 			continue
 		checked_types |= loaded.type
 		check_loaded_shuttle(loaded)
@@ -34,11 +35,11 @@
 			continue // Abstract parent
 		var/shuttle_path = initial(element_path.shuttle_datum_path)
 		if(!shuttle_path)
-			fail("[element_type] has a file_path but no shuttle_datum_path")
+			TEST_FAIL("[element_type] has a file_path but no shuttle_datum_path")
 			continue
 		var/datum/shuttle/S = find_shuttle_datum(shuttle_path)
 		if(!S)
-			fail("[element_type]: no /datum/shuttle of type [shuttle_path] exists")
+			TEST_FAIL("[element_type]: no /datum/shuttle of type [shuttle_path] exists")
 			continue
 		if(shuttle_on_map(S))
 			// A shuttle type can only exist once. This map already has it, or another element loaded it.
@@ -48,7 +49,7 @@
 		var/datum/map_element/shuttle/ME = new element_type
 		var/datum/shuttle/loaded_shuttle = load_shuttle(ME)
 		if(loaded_shuttle != S)
-			fail("[element_type]: load_shuttle() returned [loaded_shuttle ? loaded_shuttle.type : "null"] instead of [shuttle_path]")
+			TEST_FAIL("[element_type]: load_shuttle() returned [loaded_shuttle ? loaded_shuttle.type : "null"] instead of [shuttle_path]")
 			continue
 		checked_types |= element_type
 		check_loaded_shuttle(ME)
@@ -70,29 +71,29 @@
 	var/label = "[ME.type]"
 	var/datum/shuttle/S = ME.shuttle
 	if(!S)
-		fail("[label]: has no shuttle datum")
+		TEST_FAIL("[label]: has no shuttle datum")
 		return
 	if(S != find_shuttle_datum(ME.shuttle_datum_path))
-		fail("[label]: loaded [S.type], not [ME.shuttle_datum_path]")
+		TEST_FAIL("[label]: loaded [S.type], not [ME.shuttle_datum_path]")
 	if(!(S in shuttles))
-		fail("[label]: [S.name] isn't in the shuttles list")
+		TEST_FAIL("[label]: [S.name] isn't in the shuttles list")
 
 	// A parking vLevel of its own
 	var/datum/virtual_z/vz = ME.parking_vz
 	if(!vz)
-		fail("[label]: has no parking vLevel")
+		TEST_FAIL("[label]: has no parking vLevel")
 		return
 	if(map.getVLevel(vz.id) != vz)
-		fail("[label]: parking vLevel id [vz.id] resolves to a different vLevel")
+		TEST_FAIL("[label]: parking vLevel id [vz.id] resolves to a different vLevel")
 	if(vz.linked_shuttle != S)
-		fail("[label]: parking vLevel isn't linked to [S.name]")
+		TEST_FAIL("[label]: parking vLevel isn't linked to [S.name]")
 	for(var/datum/virtual_z/other in map.getAllVLevels())
 		if(other == vz)
 			continue
 		if(other.id == vz.id)
-			fail("[label]: parking vLevel shares id [vz.id] with [other.name]")
+			TEST_FAIL("[label]: parking vLevel shares id [vz.id] with [other.name]")
 		if(other.parent_z == vz.parent_z && vz.x_min <= other.x_max && other.x_min <= vz.x_max && vz.y_min <= other.y_max && other.y_min <= vz.y_max)
-			fail("[label]: parking vLevel overlaps [other.name]")
+			TEST_FAIL("[label]: parking vLevel overlaps [other.name]")
 
 	// The whole hull inside it, far enough from the edges that crew stepping outside don't drift away
 	var/turf_count = 0
@@ -104,46 +105,46 @@
 			continue
 		min_edge = min(min_edge, T.x - vz.x_min, vz.x_max - T.x, T.y - vz.y_min, vz.y_max - T.y)
 	if(!turf_count)
-		fail("[label]: [S.name] has no turfs")
+		TEST_FAIL("[label]: [S.name] has no turfs")
 		return
 	if(min_edge < 0)
-		fail("[label]: [S.name] has turfs outside its parking vLevel")
+		TEST_FAIL("[label]: [S.name] has turfs outside its parking vLevel")
 	else if(min_edge <= TRANSITIONEDGE)
-		fail("[label]: [S.name] is [min_edge] tiles from its parking vLevel's edge, within TRANSITIONEDGE ([TRANSITIONEDGE])")
+		TEST_FAIL("[label]: [S.name] is [min_edge] tiles from its parking vLevel's edge, within TRANSITIONEDGE ([TRANSITIONEDGE])")
 
 	// Docked at a parking port it can fly back to
 	if(!S.linked_port)
-		fail("[label]: [S.name] has no docking port")
+		TEST_FAIL("[label]: [S.name] has no docking port")
 		return
 	if(!ME.parking_port || S.current_port != ME.parking_port)
-		fail("[label]: [S.name] isn't docked at its parking port")
+		TEST_FAIL("[label]: [S.name] isn't docked at its parking port")
 		return
 	if(!(ME.parking_port in S.docking_ports))
-		fail("[label]: the parking port isn't one of [S.name]'s destinations")
+		TEST_FAIL("[label]: the parking port isn't one of [S.name]'s destinations")
 	if(ME.parking_port.get_virtual_z() != vz)
-		fail("[label]: the parking port isn't in the parking vLevel")
+		TEST_FAIL("[label]: the parking port isn't in the parking vLevel")
 
 	// A round trip through transit keeps the whole ship
 	if(S.use_transit != NO_TRANSIT)
 		if(!S.transit_port)
-			fail("[label]: [S.name] has no transit port")
+			TEST_FAIL("[label]: [S.name] has no transit port")
 		else if(S.transit_port.get_virtual_z() == vz)
-			fail("[label]: [S.name]'s transit port is in its parking vLevel")
+			TEST_FAIL("[label]: [S.name]'s transit port is in its parking vLevel")
 		else if(!S.move_to_dock(S.transit_port, ignore_innacuracy = TRUE) || S.current_port != S.transit_port)
-			fail("[label]: [S.name] couldn't move into transit")
+			TEST_FAIL("[label]: [S.name] couldn't move into transit")
 		else if(!S.move_to_dock(ME.parking_port, ignore_innacuracy = TRUE) || S.current_port != ME.parking_port)
-			fail("[label]: [S.name] couldn't move from transit back to its parking port")
+			TEST_FAIL("[label]: [S.name] couldn't move from transit back to its parking port")
 		else
 			var/turf_count_after = count_turfs(S)
 			if(turf_count_after != turf_count)
-				fail("[label]: [S.name] had [turf_count] turfs before the round trip and [turf_count_after] after")
+				TEST_FAIL("[label]: [S.name] had [turf_count] turfs before the round trip and [turf_count_after] after")
 
 	// A second copy is refused without allocating a vLevel
 	var/vlevel_count = map.vLevels.len
 	if(load_shuttle(ME.type))
-		fail("[label]: loaded a second [S.name]")
+		TEST_FAIL("[label]: loaded a second [S.name]")
 	if(map.vLevels.len != vlevel_count)
-		fail("[label]: a refused load left a vLevel behind")
+		TEST_FAIL("[label]: a refused load left a vLevel behind")
 
 // When the ship (map.ship_shuttle, e.g. the Odyssey) departs, no shuttle may disappear: every shuttle that
 // was docked to it must keep its machinery, structures and passengers, wherever the ship flies to.
@@ -203,7 +204,7 @@
 		for(var/mob/living/carbon/human/H in passengers)
 			var/datum/shuttle/S = passengers[H]
 			if(QDELETED(H) || H.isDead() || !S.has_area(get_area(H)))
-				fail("A passenger of [S.name] [QDELETED(H) ? "was deleted" : (H.isDead() ? "died" : "was left behind")] when the [ship.name] flew to [D.areaname]")
+				TEST_FAIL("A passenger of [S.name] [QDELETED(H) ? "was deleted" : (H.isDead() ? "died" : "was left behind")] when the [ship.name] flew to [D.areaname]")
 			if(!QDELETED(H))
 				qdel(H)
 
@@ -216,7 +217,7 @@
 // Moves the ship to its parking spot and docks every other shuttle that has a docking port on it.
 /datum/unit_test/shuttle_departure/proc/park_and_dock_everything(datum/shuttle/ship, obj/docking_port/destination/parking)
 	if(ship.current_port != parking && !ship.move_to_dock(parking))
-		fail("Couldn't move the [ship.name] to [parking.areaname] to set up the test")
+		TEST_FAIL("Couldn't move the [ship.name] to [parking.areaname] to set up the test")
 		return FALSE
 	for(var/datum/shuttle/S in shuttles)
 		if(S == ship || !S.linked_port || !S.linked_area)
@@ -226,7 +227,7 @@
 				continue
 			// A shuttle let go here before the last departure is still in place: move_to_dock() docks it where it is
 			if(S.current_port != D && !S.move_to_dock(D))
-				fail("Couldn't dock [S.name] to the [ship.name] at [D.areaname] to set up the test")
+				TEST_FAIL("Couldn't dock [S.name] to the [ship.name] at [D.areaname] to set up the test")
 			break
 	return TRUE
 
@@ -248,10 +249,10 @@
 		if(!P)
 			var/datum/virtual_z/vz = S.linked_port.get_virtual_z()
 			if(vz && vz.level_type == VZ_TRANSIT)
-				fail("[S.name] was stranded in [vz.name] when [reason]")
+				TEST_FAIL("[S.name] was stranded in [vz.name] when [reason]")
 			continue
 		if(P.docked_with != S.linked_port || get_turf(S.linked_port) != P.get_docking_turf())
-			fail("[S.name] was left behind instead of staying docked at [dock.areaname] when [reason]")
+			TEST_FAIL("[S.name] was left behind instead of staying docked at [dock.areaname] when [reason]")
 
 // Puts a human in every shuttle docked to the ship. Returns them, associated with their shuttle.
 /datum/unit_test/shuttle_departure/proc/board_passengers(datum/shuttle/ship)
@@ -262,7 +263,7 @@
 		for(var/turf/simulated/floor/F in S.shuttle_contents())
 			if(F.density || F.has_dense_content())
 				continue
-			var/mob/living/carbon/human/H = new(F, "Human")
+			var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, F, "Human")
 			passengers[H] = S
 			break
 	return passengers
@@ -284,7 +285,7 @@
 	var/list/after = snapshot_shuttles()
 	for(var/datum/shuttle/S in before)
 		if(after[S] < before[S])
-			fail("[S.name] lost [before[S] - after[S]] of its [before[S]] machines and structures when [reason]")
+			TEST_FAIL("[S.name] lost [before[S] - after[S]] of its [before[S]] machines and structures when [reason]")
 
 // No shuttle may get stuck because of a landing zone conflict. For every shuttle A that can fly to planets:
 // A plots a course to a planet, then another shuttle B lands right where A planned to land.
@@ -300,7 +301,7 @@
 		load_shuttle(/datum/map_element/shuttle/unit_test_vox)
 		landers = find_landers()
 	if(!landers.len)
-		fail("Found no shuttle that flies through transit and can be blocked from landing")
+		TEST_FAIL("Found no shuttle that flies through transit and can be blocked from landing")
 		return
 
 	// Any other shuttle can block, it only has to be put down on the planet. Each lander gets one blocker
@@ -319,7 +320,7 @@
 				B = S
 				break
 		if(!B)
-			fail("Found no second shuttle to block [A.name]'s landing zone with")
+			TEST_FAIL("Found no second shuttle to block [A.name]'s landing zone with")
 			continue
 		check_pair(A, B)
 
@@ -346,7 +347,7 @@
 	// A plots a course to the planet, as the shuttle console does
 	var/obj/docking_port/destination/planet_surface/a_port = planet_vz.get_shuttle_landing_zone(A, size_a)
 	if(!a_port)
-		fail("[A.name] couldn't find a landing zone on an empty planet")
+		TEST_FAIL("[A.name] couldn't find a landing zone on an empty planet")
 		return
 	a_port.link_to_shuttle(A)
 
@@ -360,7 +361,7 @@
 	var/obj/docking_port/destination/b_port = new(get_turf(a_port))
 	b_port.dir = a_port.dir
 	if(!B.move_to_dock(b_port))
-		fail("Couldn't land [B.name] in [A.name]'s landing zone to set up the test")
+		TEST_FAIL("Couldn't land [B.name] in [A.name]'s landing zone to set up the test")
 		A.destination_port = null
 		A.moving = 0
 		return
@@ -369,11 +370,11 @@
 	A.complete_flight()
 
 	if(A.moving || A.destination_port)
-		fail("[A.name] is still flying after arriving at a planet where [B.name] blocked its landing zone")
+		TEST_FAIL("[A.name] is still flying after arriving at a planet where [B.name] blocked its landing zone")
 	if(A.current_port == A.transit_port)
-		fail("[A.name] got stuck in transit because [B.name] landed in its landing zone")
+		TEST_FAIL("[A.name] got stuck in transit because [B.name] landed in its landing zone")
 	else if(A.current_port?.get_virtual_z() != planet_vz)
-		fail("[A.name] didn't land on the planet after [B.name] landed in its landing zone")
+		TEST_FAIL("[A.name] didn't land on the planet after [B.name] landed in its landing zone")
 
 	// Leave the planet so the next pair starts clean. Not every blocker has a transit port, so send it back home.
 	B.move_to_dock(start_ports[B])

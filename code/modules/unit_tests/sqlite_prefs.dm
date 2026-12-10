@@ -3,7 +3,7 @@
 // -- Targets the empty file
 /datum/preferences/unit_testing
 	// We only target the baseline DB so that we cant EVER even accidentally touch player prefs
-    db = ("players2_empty.sqlite")
+	db = ("players2_empty.sqlite")
 
 // -- Only inits its datums
 /datum/preferences/unit_testing/New()
@@ -31,15 +31,23 @@
 	clear_db()
 	return ..()
 
+/datum/unit_test/sqlite
+	var/datum/preferences/unit_testing/test_prefs
+
+/datum/unit_test/sqlite/Destroy()
+	if(test_prefs)
+		del test_prefs // Explicitly clears out the DB
+	return ..()
+
 /datum/unit_test/sqlite/start()
-	var/datum/preferences/unit_testing/test_prefs = new
+	test_prefs = new
 	test_prefs.clear_db()
 	var/dummy_ckey = "this_ckey_does_not_exist" // this dummy ckey contains _, so we won't ever accidentally collide with an existing ckey
 	var/DEFAULT_SLOT = 1
 
 	// TEST 1: loading a pref for a new client
 	var/load_pref = test_prefs.try_load_preferences(dummy_ckey, null) // Here, `null` simply means there is no mob to recieve confirmation messages
-	ASSERT(load_pref)
+	TEST_ASSERT(load_pref, "could not load preferences for a new client")
 
 	// TEST 2: creating a new save
 	test_prefs.try_load_save_sqlite(dummy_ckey, null, DEFAULT_SLOT)
@@ -48,7 +56,7 @@
 	var/database/query/check_existing = new
 	check_existing.Add("SELECT ckey FROM client WHERE ckey = ?", dummy_ckey)
 	check_existing.Execute(test_prefs.db)
-	ASSERT(check_existing.NextRow()) // there should be at least one row.
+	TEST_ASSERT(check_existing.NextRow(), "creating a save did not add the client to the client table")
 
 	// TEST 4: loading a character works
 	test_prefs.load_character_sqlite(dummy_ckey, null, DEFAULT_SLOT)
@@ -61,7 +69,8 @@
 
 		// Cannot check for default values since body is randomised at first entry.
 		var/datum/preference_setting/test = test_prefs.get_pref_datum(setting)
-		ASSERT(test.enabled)
+		if(!test)
+			TEST_FAIL("The preferences have no datum for the enabled setting [setting].")
 
 	// TEST 6: Checking if vars are equal to what is on the database
 	// For client
@@ -78,7 +87,7 @@
 		var/actual_value = the_setting.setting
 
 		if(!(actual_value ~= db_value))
-			stack_trace("equal values test failed. actual_value = [actual_value], db_value = [db_value]. Setting type = [setting]")
+			TEST_FAIL("equal values test failed. actual_value = [actual_value], db_value = [db_value]. Setting type = [setting]")
 
 	// For body
 	var/sql = test_prefs.load_character_sql()
@@ -105,7 +114,7 @@
 		var/actual_value = the_setting.setting
 
 		if(!(actual_value ~= db_value))
-			stack_trace("equal values test failed. actual_value = [islist(actual_value) ? json_encode(actual_value) : actual_value], db_value = [islist(db_value) ? json_encode(db_value) : db_value]. Setting type = [setting]")
+			TEST_FAIL("equal values test failed. actual_value = [islist(actual_value) ? json_encode(actual_value) : actual_value], db_value = [islist(db_value) ? json_encode(db_value) : db_value]. Setting type = [setting]")
 
 	// 7. Change some vars (will be checked later)
 
@@ -124,7 +133,7 @@
 
 	var/NEW_SLOT = 2
 	var/load_new_slot_result = test_prefs.try_load_slot(dummy_ckey, null, NEW_SLOT)
-	ASSERT(load_new_slot_result)
+	TEST_ASSERT(load_new_slot_result, "could not create a character on an empty slot")
 
 	// Simulate default slot change
 	var/datum/preference_setting/slot_pref = test_prefs.get_pref_datum(/datum/preference_setting/numerical/default_slot)
@@ -136,27 +145,28 @@
 	var/database/query/check_slot = new
 	var/list/data_default_slot = list()
 	check_slot.Add("SELECT [slot_pref.sql_name] FROM [slot_pref.sql_table] WHERE ckey = ?", dummy_ckey)
-	ASSERT(check_slot.Execute(test_prefs.db))
+	TEST_ASSERT(check_slot.Execute(test_prefs.db), "could not read the default slot back from the database")
 	while(check_slot.NextRow())
 		var/list/row = check_slot.GetRowData()
 		for(var/a in row)
 			data_default_slot[a] = row[a]
 
 	var/def_slot_db_result = slot_pref.load_sql(data_default_slot[slot_pref.sql_name])
-	assert_eq(slot_pref.setting, def_slot_db_result)
+	TEST_ASSERT_EQUAL(slot_pref.setting, def_slot_db_result, "The default slot saved to the database is not the one chosen.")
 
 	// 10. Load back initial slot
 	var/load_initial_slot_result = test_prefs.try_load_slot(dummy_ckey, null, DEFAULT_SLOT)
-	ASSERT(load_initial_slot_result)
+	TEST_ASSERT(load_initial_slot_result, "could not load the first slot back")
 
-	// 11. Check if we get our vars back
+	// 11. Check if we get our vars back. The client settings are read back from the database too.
+	TEST_ASSERT(test_prefs.load_preferences_sqlite(dummy_ckey), "could not load the client preferences back")
 
 	for (var/type, setting in test_prefs.preference_settings_client)
 		var/datum/preference_setting/the_setting = setting
-		the_setting.check_setting_change()
+		if(!the_setting.check_setting_change())
+			TEST_FAIL("[type] did not keep its changed value through a save and reload: [the_setting.setting]")
 
 	for (var/type, setting in test_prefs.preference_settings_character)
 		var/datum/preference_setting/the_setting = setting
-		the_setting.check_setting_change()
-
-	del test_prefs // Explicitly clears out the DB
+		if(!the_setting.check_setting_change())
+			TEST_FAIL("[type] did not keep its changed value through a save and reload: [the_setting.setting]")
