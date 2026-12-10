@@ -1098,6 +1098,36 @@
 	qdel(effect)
 	qdel(H)
 
+// The "every part tried" exit must not discard an organic part that happened to
+// be the last one picked, or one touch in eleven would silently do nothing on a
+// body with a single organic limb left.
+/datum/unit_test/fbp/butterfly_skin_hits_last_organic_part/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	arm.fleshify()
+	ASSERT(arm.is_organic())
+	var/datum/disease2/effect/butterfly_skin/effect = new()
+	effect.count = 1
+	effect.skip = FALSE
+	var/obj/item/pen = new(test_turf)
+
+	// 30 touches would sever a limb that is allowed to break; the damage total is
+	// what matters here, so keep the arm attached.
+	var/old_limbs = config.limbs_can_break
+	config.limbs_can_break = 0
+
+	for(var/i in 1 to 30)
+		var/brute_before = arm.brute_dam
+		effect.on_touch(H, H, pen, BUMP)
+		if(arm.brute_dam <= brute_before)
+			fail("stage_3.dm:449: touch [i] of 30 did no damage to the only organic part. The loop exit dropped an organic E because every part had been checked.")
+			break
+
+	config.limbs_can_break = old_limbs
+	qdel(pen)
+	qdel(effect)
+	qdel(H)
+
 // west3436 review of #39806, point 2.
 // robotize() (organ_external.dm:1093) clears BROKEN/BLEEDING/SPLINTED/CUT_AWAY/
 // ATTACHABLE/DESTROYED/PEG/MALFUNCTIONING and sets ORGAN_ROBOT, but never clears

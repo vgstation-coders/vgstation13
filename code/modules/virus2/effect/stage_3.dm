@@ -448,7 +448,8 @@
 				E = pick(H.organs)
 				have_checked |= E
 				if(length(have_checked) >= length(H.organs))
-					E = null
+					if(E.status & (ORGAN_ROBOT|ORGAN_PEG))
+						E = null
 					break
 			if(!E)
 				return
