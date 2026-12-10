@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Borers no longer get stuck or half-attached when their host's limb organ
+    disappears.
