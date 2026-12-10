@@ -45,11 +45,14 @@
 
 //Increases delay as the server gets more overloaded,
 //as sleeps aren't cheap and sleeping only to wake up and sleep again is wasteful
-//Not during subsystem init: one Initialize() can run for seconds without yielding,
-//so tick_usage reads in the thousands and the next sleep would be just as long
-#define DELTA_CALC (Master.initializing ? 1 : max(((max(world.tick_usage, world.cpu) / 100) * max(Master.sleep_delta,1)), 1))
+#define DELTA_CALC max(((max(world.tick_usage, world.cpu) / 100) * max(Master.sleep_delta,1)), 1)
 
 /proc/stoplag(initial_delay)
+	//During subsystem init one Initialize() can run for seconds without yielding, so tick_usage reads in the thousands
+	//and a sleep scaled by it would last as long as the work just did. Sleep a single tick instead.
+	if(!Master || Master.initializing)
+		sleep(world.tick_lag)
+		return 1
 	. = 0
 	var/i = 1
 	if(!initial_delay)
