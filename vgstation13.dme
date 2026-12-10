@@ -318,10 +318,10 @@
 #include "code\datums\ai\_ai_controller.dm"
 #include "code\datums\ai\_ai_movement.dm"
 #include "code\datums\ai\_ai_target_sources.dm"
-#include "code\datums\ai\behavior_tree_test.dm"
-// Test consumer only: keep the mob out of production builds (it would otherwise
-// enter existing_typesof() pools such as the gold slime hostile spawn).
+// Test-only nodes, plus a test guard mob. Keep both out of production builds: the
+// mob would otherwise enter existing_typesof() pools such as the gold slime hostile spawn.
 #if UNIT_TESTS_ENABLED
+#include "code\datums\ai\behavior_tree_test.dm"
 #include "code\datums\ai\bt_guard.dm"
 #endif
 #include "code\datums\centcomm_orders\centcomm_orders.dm"
