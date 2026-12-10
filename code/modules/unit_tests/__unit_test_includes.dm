@@ -3,6 +3,7 @@
 #include "autolathe.dm"
 #include "borer.dm"
 #include "circuitboards.dm"
+#include "cyborg_sensor_mode.dm"
 #include "clown_curse_dissolve.dm"
 #include "dna_and_disabilities.dm"
 #include "dynamic_mode.dm"
