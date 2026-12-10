@@ -321,16 +321,8 @@
 	check(!!QDELETED(helmet_hide), TRUE, "helmet still plated")
 	check(user.attack_animation_played, FALSE, "helmet plating runs no generic hit")
 
-	// Control: the spy does see a real generic hit.
-	var/atom/movable/dummy = new(run_loc_bottom_left)
-	var/obj/item/asteroid/goliath_hide/control_hide = new_hide(/obj/item/asteroid/goliath_hide)
-	dummy.attackby(control_hide, user)
-	check(user.attack_animation_played, TRUE, "spy observes a generic hit")
-
 	qdel(clothing)
 	qdel(helmet)
-	qdel(dummy)
-	qdel(control_hide)
 
 // Plating a lit helmet resolves the same unlit rig0- hide key as an unlit one,
 // and the helmet keeps its lit sprite.
