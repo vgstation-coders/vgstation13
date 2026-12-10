@@ -51,18 +51,13 @@
 			return FALSE
 	return TRUE
 
-// Whether a robotic part's damage should count toward health.
-// Robotic core parts (chest, groin, head) always count, for every species.
-// Robotic limbs count only when the chest is robotic, so a single prosthetic
-// arm on an organic chest stays cosmetic as before.  With no argument, this
-// reports whether the body has any robotic core part at all (used to key the
-// no-husk rule).
+// Whether a robotic part's damage counts toward health. Only the robotic core (chest, groin,
+// head) counts, for every species; robotic limbs stay outside health as upstream, so a limb
+// behaves the same on a full body prosthesis and on anyone else. With no argument, this reports
+// whether the body has any robotic core part at all (used to key the no-husk rule).
 /mob/living/carbon/human/proc/counts_robotic_damage(var/datum/organ/external/O)
 	if(O)
-		if(O.name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
-			return O.is_robotic()
-		var/datum/organ/external/chest = organs_by_name[LIMB_CHEST]
-		return O.is_robotic() && chest && chest.is_robotic()
+		return (O.name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD)) && O.is_robotic()
 	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
 		var/datum/organ/external/core = organs_by_name[name]
 		if(core && core.is_existing() && core.is_robotic())

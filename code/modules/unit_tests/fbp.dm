@@ -31,6 +31,25 @@
 	H.mind = M
 	return M
 
+// take_damage() moves up to half of a limb hit into an internal organ on a 5% roll, which would
+// make the health arithmetic in these tests non-deterministic.  Park the core parts' internals
+// for the hit and restore them afterwards.
+/datum/unit_test/fbp/proc/park_core_internals(var/mob/living/carbon/human/H)
+	var/list/parked = list()
+	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+		var/datum/organ/external/O = H.get_organ(name)
+		if(!O)
+			continue
+		parked[name] = O.internal_organs
+		O.internal_organs = null
+	return parked
+
+/datum/unit_test/fbp/proc/restore_core_internals(var/mob/living/carbon/human/H, var/list/parked)
+	for(var/name in parked)
+		var/datum/organ/external/O = H.get_organ(name)
+		if(O)
+			O.internal_organs = parked[name]
+
 // The shell is robotic; the internals are the normal organic set.
 /datum/unit_test/fbp/setup_organs/start()
 	var/mob/living/carbon/human/H = make_fbp()
@@ -1151,27 +1170,28 @@
 	qdel(H)
 
 // west3436 review of #39806, point 5 (the extra issue comment).
-// emp_act() used to deal 15 brute to every robotic part on a severity-1 EMP
-// (9.9 after the 0.66 robotic multiplier at organ_external.dm:190), and
-// human_damage.dm:15 counts robotic core/limb damage toward health for a full
-// shell, so one grenade took a 100-health shell to -8.9.  Parts whose damage
-// counts toward health now take a reduced 6 brute instead; the knockout and the
-// malfunction roll are unchanged.
+// emp_act() is upstream again: 15 brute per robotic part on a severity-1 EMP,
+// 9.9 after the 0.66 robotic multiplier at organ_external.dm:190.  Only the
+// robotic core parts (chest, groin, head) count toward health, so one grenade
+// costs a full shell 3 x 9.9 = 29.7 health instead of 11 x 9.9 = 108.9.
 /datum/unit_test/fbp/emp_damage_full_shell/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/health_before = H.health
 	assert_eq(health_before, 100)
 
-	// A second EMP would explode the parts the first one flagged as
-	// malfunctioning, so this test only fires one grenade; 11 x 6 brute is
-	// 43.6 health after the robotic multiplier, far below the death threshold.
+	// take_damage() can move half of a hit into an internal organ on a 5% roll;
+	// parked so the total is deterministic.  This is the flake guard.
+	var/list/parked = park_core_internals(H)
+
 	H.emp_act(1)
 	// The knockout itself is intended and covered by emp_shutdown.
 	assert_eq(H.paralysis, 3)
+	restore_core_internals(H, parked)
 
 	H.updatehealth()
+	// 3 core parts x 15 x 0.66 = 29.7, so health lands on 70.3.
 	ASSERT(H.stat != DEAD)
-	ASSERT(H.health >= 50 && H.health <= 65)
+	ASSERT(H.health >= 65 && H.health <= 75)
 
 	qdel(H)
 
@@ -1191,5 +1211,28 @@
 	ASSERT(abs(arm.brute_dam - 9.9) <= 0.5)
 	H.updatehealth()
 	ASSERT(H.health == health_before)
+
+	qdel(H)
+
+// Limb damage is the same on a full shell as on anyone else: only the robotic
+// core counts toward health.
+/datum/unit_test/fbp/robotic_limb_damage_not_in_health/start()
+	var/mob/living/carbon/human/H = make_fbp()
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
+	ASSERT(chest.is_robotic())
+	var/health_before = H.health
+
+	arm.take_damage(20)
+	H.updatehealth()
+	ASSERT(arm.brute_dam > 0)
+	assert_eq(H.health, health_before)
+
+	var/list/parked = park_core_internals(H)
+	chest.take_damage(20)
+	restore_core_internals(H, parked)
+	H.updatehealth()
+	ASSERT(H.health < health_before)
+	ASSERT(abs((health_before - H.health) - 13.2) <= 0.1)
 
 	qdel(H)

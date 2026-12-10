@@ -7,8 +7,8 @@
 	var/total_burn	= 0
 	var/total_brute	= 0
 	// Robotic core damage (chest, groin, head) always counts, for every
-	// species.  Robotic limb damage counts only when the chest is robotic; a
-	// single prosthetic arm on an organic chest stays cosmetic as before.
+	// species.  Robotic limb damage never does, so a limb behaves the same on a
+	// full body prosthesis and on anyone else.
 	for(var/datum/organ/external/O in organs)	//hardcoded to streamline things a bit
 		if(!O.is_existing())
 			continue
