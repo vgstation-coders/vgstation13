@@ -244,11 +244,6 @@
        0.125. Tile X,Y spans X-1..X by Y-1..Y on the map, so its centre is half
        a tile in from the left/bottom anchor; translate() moves the 2px box back
        by that half tile plus half its own size (1px), centring it on the tile.
-       Blend() offsets are 1-based (interactive_map.dm:206 draws tile (x,y) at
-       picture pixel ((x-1)*ICON_SIZE, (y-1)*ICON_SIZE)), not at the 0-based
-       origin that grid assumes, so every tile sits one picture pixel further
-       down-left than its marker: a quarter tile at ICON_SIZE 4, which the
-       extra 0.25px in the translate below makes up for.
        The offset lives in the transform and not in a margin on purpose:
        #uiMap zooms with transform: scale(), so its layout box is never
        re-laid-out at the zoomed size - the marker's translate is part of the
@@ -257,7 +252,7 @@
        whole pixels; that only described the legacy non-standard zoom
        property. Do not read it as a reason to drop the offset.) Map px are
        scaled with #uiMap, so this holds at every zoom level. */
-    transform: translate(-1.75px, 1.75px) scale(0.125);
+    transform: translate(-1.5px, 1.5px) scale(0.125);
     transform-origin: left bottom;
 }
 .mapIcon16.dead {
