@@ -51,53 +51,45 @@
 	return user
 
 // A disabled dispenser never fires: neither the panel's Activate link nor the AI's
-// shift-click gets foam out of it, and both leave the uses alone.
+// shift-click gets foam out of it, and both leave the uses alone. dispense_foam()
+// starts slip_process() in a separate proc, so both calls return without waiting.
 /datum/unit_test/foam_dispenser/disabled_dispenser_does_not_fire/start()
 	var/mob/living/carbon/human/user = make_user(centre)
 
 	var/obj/machinery/ai_slipper/panel_dispenser = make_dispenser(get_step(centre, NORTH), 3, TRUE)
-	spawn()
-		usr = user
-		panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
-	sleep(1)
+	usr = user
+	panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
 	assert_eq(panel_dispenser.disabled, TRUE)
 	assert_eq(panel_dispenser.uses, 3)
 	assert_eq(panel_dispenser.cooldown_on, FALSE)
 
 	var/obj/machinery/ai_slipper/ai_dispenser = make_dispenser(get_step(centre, SOUTH), 3, TRUE)
-	spawn()
-		ai_dispenser.AIShiftClick(user)
-	sleep(1)
+	ai_dispenser.AIShiftClick(user)
 	assert_eq(ai_dispenser.disabled, TRUE)
 	assert_eq(ai_dispenser.uses, 3)
 	assert_eq(ai_dispenser.cooldown_on, FALSE)
 
 // An enabled dispenser fires from both controls, and a second activation during
-// the cooldown does nothing.
+// the cooldown does nothing. The cooldown_on flag is set synchronously by
+// dispense_foam(), so no elapsed time is needed to see it.
 /datum/unit_test/foam_dispenser/enabled_dispenser_fires/start()
 	var/mob/living/carbon/human/user = make_user(centre)
 
 	var/obj/machinery/ai_slipper/panel_dispenser = make_dispenser(get_step(centre, NORTH), 3, FALSE)
-	spawn()
-		usr = user
-		panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
-	sleep(1)
+	usr = user
+	panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
 	assert_eq(panel_dispenser.disabled, FALSE)
 	assert_eq(panel_dispenser.uses, 2)
 	assert_eq(panel_dispenser.cooldown_on, TRUE)
 
 	var/obj/machinery/ai_slipper/ai_dispenser = make_dispenser(get_step(centre, SOUTH), 3, FALSE)
-	spawn()
-		ai_dispenser.AIShiftClick(user)
-	sleep(1)
+	ai_dispenser.AIShiftClick(user)
 	assert_eq(ai_dispenser.disabled, FALSE)
 	assert_eq(ai_dispenser.uses, 2)
 	assert_eq(ai_dispenser.cooldown_on, TRUE)
 
 	// Still cooling down: a second activation does nothing.
-	spawn()
-		ai_dispenser.AIShiftClick(user)
-	sleep(1)
+	ai_dispenser.AIShiftClick(user)
 	assert_eq(ai_dispenser.uses, 2)
 
 // An empty dispenser must not fire or go below zero uses, from either control.
@@ -105,25 +97,21 @@
 	var/mob/living/carbon/human/user = make_user(centre)
 
 	var/obj/machinery/ai_slipper/panel_dispenser = make_dispenser(get_step(centre, NORTH), 0, FALSE)
-	spawn()
-		usr = user
-		panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
-	sleep(1)
+	usr = user
+	panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
 	assert_eq(panel_dispenser.uses, 0)
 	assert_eq(panel_dispenser.cooldown_on, FALSE)
 
 	var/obj/machinery/ai_slipper/ai_dispenser = make_dispenser(get_step(centre, SOUTH), 0, FALSE)
-	spawn()
-		ai_dispenser.AIShiftClick(user)
-	sleep(1)
+	ai_dispenser.AIShiftClick(user)
 	assert_eq(ai_dispenser.uses, 0)
 	assert_eq(ai_dispenser.cooldown_on, FALSE)
 
 // Activate fires an enabled dispenser and the panel that offered it is redrawn:
 // Topic()'s toggleUse branch no longer returns early, so it falls through to the
-// redraw, and dispense_foam() hands slip_process() to spawn(0), so the redraw does
-// not wait out the 10 second cooldown. The panel is rendered by attack_ai(), which
-// sets the user's machine.
+// redraw, and dispense_foam() starts slip_process() in a separate proc, so the
+// redraw does not wait out the 10 second cooldown. The panel is rendered by
+// attack_ai(), which sets the user's machine.
 /datum/unit_test/foam_dispenser/activation_redraws_the_panel/start()
 	var/mob/living/carbon/human/user = make_user(centre)
 	var/obj/machinery/ai_slipper/dispenser = make_dispenser(get_step(centre, NORTH), 3, FALSE)
@@ -131,10 +119,8 @@
 	assert_eq(user.machine, null)
 	assert_eq(dispenser.disabled, FALSE)
 
-	spawn()
-		usr = user
-		dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
-	sleep(1)
+	usr = user
+	dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
 
 	assert_eq(dispenser.uses, 2)
 	assert_eq(user.machine, dispenser)
