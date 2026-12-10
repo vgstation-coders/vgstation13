@@ -34,6 +34,7 @@
 #include "vector.dm"
 #include "vision_effects.dm"
 #include "reagent_ids.dm"
+#include "roulette_revolver.dm"
 #include "foam_dispenser.dm"
 #include "set_species.dm"
 #include "smelting.dm"
