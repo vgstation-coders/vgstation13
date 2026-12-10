@@ -307,6 +307,23 @@
 #include "code\datums\supplypacks.dm"
 #include "code\datums\tether.dm"
 #include "code\datums\uplink_item.dm"
+#include "code\datums\ai\_ai_abilities.dm"
+#include "code\datums\ai\_ai_behavior.dm"
+#include "code\datums\ai\_ai_behaviors_basic.dm"
+#include "code\datums\ai\_ai_bt_composites.dm"
+#include "code\datums\ai\_ai_bt_decorators.dm"
+#include "code\datums\ai\_ai_bt_node.dm"
+#include "code\datums\ai\_ai_bt_subtree.dm"
+#include "code\datums\ai\_ai_bt_viewer.dm"
+#include "code\datums\ai\_ai_controller.dm"
+#include "code\datums\ai\_ai_movement.dm"
+#include "code\datums\ai\_ai_target_sources.dm"
+#include "code\datums\ai\behavior_tree_test.dm"
+// Test consumer only: keep the mob out of production builds (it would otherwise
+// enter existing_typesof() pools such as the gold slime hostile spawn).
+#if UNIT_TESTS_ENABLED
+#include "code\datums\ai\bt_guard.dm"
+#endif
 #include "code\datums\centcomm_orders\centcomm_orders.dm"
 #include "code\datums\centcomm_orders\orders_cargo.dm"
 #include "code\datums\centcomm_orders\orders_engineering.dm"
@@ -3145,23 +3162,4 @@
 #include "maps\ruins\urban_ruin.dm"
 #include "maps\ruins\xeno_ruin.dm"
 #include "maps\wheelstation\areas.dm"
-
-// AI behavior trees (WIP port from tgstation)
-#include "code\datums\ai\_ai_bt_node.dm"
-#include "code\datums\ai\_ai_bt_composites.dm"
-#include "code\datums\ai\_ai_bt_decorators.dm"
-#include "code\datums\ai\_ai_bt_subtree.dm"
-#include "code\datums\ai\_ai_behavior.dm"
-#include "code\datums\ai\_ai_movement.dm"
-#include "code\datums\ai\_ai_target_sources.dm"
-#include "code\datums\ai\_ai_abilities.dm"
-#include "code\datums\ai\_ai_behaviors_basic.dm"
-#include "code\datums\ai\_ai_controller.dm"
-#include "code\datums\ai\_ai_bt_viewer.dm"
-#include "code\datums\ai\behavior_tree_test.dm"
-// Test consumer only: keep the mob out of production builds (it would otherwise
-// enter existing_typesof() pools such as the gold slime hostile spawn).
-#if UNIT_TESTS_ENABLED
-#include "code\datums\ai\bt_guard.dm"
-#endif
 // END_INCLUDE
