@@ -15,6 +15,7 @@
 #include "human.dm"
 #include "suffocation.dm"
 #include "icons.dm"
+#include "mech_pilot.dm"
 #include "events.dm"
 #include "mirror_reflection.dm"
 #include "names.dm"
