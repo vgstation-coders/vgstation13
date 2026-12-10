@@ -271,6 +271,9 @@
 			living_players -= player//we don't autotator people with roles already
 
 /datum/dynamic_ruleset/midround/autotraitor/ready(var/forced = 0)
+	// Even a forced run needs somebody to turn, or the threat is spent on nothing (dynamic.dm:563-568).
+	if(!living_players.len)
+		return 0
 	if (forced)
 		return ..()
 	var/player_count = mode.living_players.len
