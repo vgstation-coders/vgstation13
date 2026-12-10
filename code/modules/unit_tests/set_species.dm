@@ -237,3 +237,34 @@
 	qdel(vox)
 	qdel(mouthless)
 	qdel(fat)
+
+/// The issue's leftover fat still slows a species that cannot be fat, because the
+/// movement check reads M_FAT directly instead of is_fat() (#15823).
+/datum/unit_test/set_species/leftover_fat_does_not_slow_species_that_cannot_be_fat/start()
+	var/turf/some_place = locate(100, 93, 1)
+	var/mob/living/carbon/human/H = new(some_place)
+	H.set_species("Slime")
+	var/unfat_multiplier = H.movement_tally_multiplier()
+
+	// A slime person cannot be fat, so a left-over mutation must not count.
+	H.mutations |= M_FAT
+	assert_eq(H.is_fat(), FALSE)
+	assert_eq(H.movement_tally_multiplier(), unfat_multiplier)
+
+	qdel(H)
+
+/// The same leftover mutation is never removed, because the slimming block only
+/// runs for CAN_BE_FAT species, so lipozine cannot fix the slime person (#15823).
+/datum/unit_test/set_species/leftover_fat_is_removed_on_species_that_cannot_be_fat/start()
+	var/turf/some_place = locate(100, 93, 1)
+	var/mob/living/carbon/human/H = new(some_place)
+	H.set_species("Slime")
+	H.mutations |= M_FAT
+
+	// Lipozine has brought overeatduration under 100; the next Life() tick should
+	// notice and clear the mutation, as it does for a fat-capable species.
+	H.overeatduration = 0
+	H.handle_chemicals_in_body()
+	assert_eq(M_FAT in H.mutations, FALSE)
+
+	qdel(H)
