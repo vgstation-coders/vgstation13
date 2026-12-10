@@ -1100,6 +1100,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	src.status &= ~ORGAN_PEG
 	src.status &= ~ORGAN_MALFUNCTIONING
 	src.status |= ORGAN_ROBOT
+	src.status &= ~ORGAN_DEAD // a robotic part cannot be necrotic (is_usable() rejects ORGAN_DEAD)
+	src.status &= ~ORGAN_MUTATED
 	src.species = null
 	src.destspawn = 0
 	if(recursive)
