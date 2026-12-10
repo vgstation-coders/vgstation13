@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: The foam dispenser's control panel no longer shows an Activate link that
+    does nothing while the dispenser is disabled.
