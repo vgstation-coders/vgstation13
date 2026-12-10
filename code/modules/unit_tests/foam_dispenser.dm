@@ -47,11 +47,34 @@
 	created += user
 	return user
 
-// The panel's Activate link and the AI's shift-click both enable a disabled dispenser and fire it.
-/datum/unit_test/foam_dispenser/activation_enables_and_fires/start()
+// A disabled dispenser never fires: neither the panel's Activate link nor the AI's
+// shift-click gets foam out of it, and both leave the uses alone.
+/datum/unit_test/foam_dispenser/disabled_dispenser_does_not_fire/start()
 	var/mob/living/carbon/human/user = make_user(centre)
 
 	var/obj/machinery/ai_slipper/panel_dispenser = make_dispenser(get_step(centre, NORTH), 3, TRUE)
+	spawn()
+		usr = user
+		panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
+	sleep(1)
+	assert_eq(panel_dispenser.disabled, TRUE)
+	assert_eq(panel_dispenser.uses, 3)
+	assert_eq(panel_dispenser.cooldown_on, FALSE)
+
+	var/obj/machinery/ai_slipper/ai_dispenser = make_dispenser(get_step(centre, SOUTH), 3, TRUE)
+	spawn()
+		ai_dispenser.AIShiftClick(user)
+	sleep(1)
+	assert_eq(ai_dispenser.disabled, TRUE)
+	assert_eq(ai_dispenser.uses, 3)
+	assert_eq(ai_dispenser.cooldown_on, FALSE)
+
+// An enabled dispenser fires from both controls, and a second activation during
+// the cooldown does nothing.
+/datum/unit_test/foam_dispenser/enabled_dispenser_fires/start()
+	var/mob/living/carbon/human/user = make_user(centre)
+
+	var/obj/machinery/ai_slipper/panel_dispenser = make_dispenser(get_step(centre, NORTH), 3, FALSE)
 	spawn()
 		usr = user
 		panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
@@ -60,7 +83,7 @@
 	assert_eq(panel_dispenser.uses, 2)
 	assert_eq(panel_dispenser.cooldown_on, TRUE)
 
-	var/obj/machinery/ai_slipper/ai_dispenser = make_dispenser(get_step(centre, SOUTH), 3, TRUE)
+	var/obj/machinery/ai_slipper/ai_dispenser = make_dispenser(get_step(centre, SOUTH), 3, FALSE)
 	spawn()
 		ai_dispenser.AIShiftClick(user)
 	sleep(1)
@@ -93,24 +116,22 @@
 	assert_eq(ai_dispenser.uses, 0)
 	assert_eq(ai_dispenser.cooldown_on, FALSE)
 
-// Activate re-enables the dispenser (code/game/machinery/ai_slipper.dm:117-120),
-// but the panel that offered it is not redrawn afterwards: Topic()'s toggleUse
-// branch returns straight after dispense_foam() (ai_slipper.dm:99-101), so the
-// window still reads "unactive - Enable?" and clicking that link turns the
-// dispenser back off. The panel is rendered by attack_ai(), which sets the
-// user's machine, so a redraw after Activate leaves machine set to the dispenser.
+// Activate fires an enabled dispenser and the panel that offered it is redrawn:
+// Topic()'s toggleUse branch no longer returns early, so it falls through to the
+// redraw, and dispense_foam() hands slip_process() to spawn(0), so the redraw does
+// not wait out the 10 second cooldown. The panel is rendered by attack_ai(), which
+// sets the user's machine.
 /datum/unit_test/foam_dispenser/activation_redraws_the_panel/start()
 	var/mob/living/carbon/human/user = make_user(centre)
-	var/obj/machinery/ai_slipper/dispenser = make_dispenser(get_step(centre, NORTH), 3, TRUE)
+	var/obj/machinery/ai_slipper/dispenser = make_dispenser(get_step(centre, NORTH), 3, FALSE)
 
 	assert_eq(user.machine, null)
-	assert_eq(dispenser.disabled, TRUE)
+	assert_eq(dispenser.disabled, FALSE)
 
 	spawn()
 		usr = user
 		dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
 	sleep(1)
 
-	// The dispenser was switched on, so the panel it was switched on from is stale.
-	assert_eq(dispenser.disabled, FALSE)
+	assert_eq(dispenser.uses, 2)
 	assert_eq(user.machine, dispenser)

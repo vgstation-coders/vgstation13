@@ -63,7 +63,10 @@
 		t += "<I>(Swipe ID card to unlock control panel.)</I><BR>"
 	else
 		t += text("Dispenser [src.disabled ? "unactive":"active"] - <A href='?src=\ref[src];toggleOn=1'>[src.disabled?"Enable":"Disable"]?</a><br>\n")
-		t += text("Uses Left: [uses]. <A href='?src=\ref[src];toggleUse=1'>Activate the dispenser?</A><br>\n")
+		if(src.disabled)
+			t += "Uses Left: [uses]. <I>(Enable the dispenser to activate it.)</I><br>\n"
+		else
+			t += text("Uses Left: [uses]. <A href='?src=\ref[src];toggleUse=1'>Activate the dispenser?</A><br>\n")
 
 	user << browse(HTML_SKELETON(t), "window=computer;size=575x450")
 	onclose(user, "computer")
@@ -98,29 +101,30 @@
 		icon_state = src.disabled? "motion0":"motion3"
 	if(href_list["toggleUse"])
 		dispense_foam(usr)
-		return
 
-	src.attack_hand(usr)
+	// Redraw through attack_ai(): /obj/machinery/attack_hand() only fingerprints and never
+	// renders this panel, so enabling or activating from the window left it stale.
+	src.attack_ai(usr)
 	return
 
-//Manual activation, from the control panel or the AI's shift-click: enables a disabled dispenser and fires it.
+//Manual activation, from the control panel or the AI's shift-click: fires an enabled dispenser, and says why it cannot otherwise.
 /obj/machinery/ai_slipper/proc/dispense_foam(mob/user)
+	if(disabled)
+		to_chat(user, "It's turned off!")
+		return
 	if(uses <= 0)
 		to_chat(user, "It's out of foam!")
 		return
 	if(cooldown_on)
 		to_chat(user, "It's still on cooldown!")
 		return
-	if(disabled)
-		disabled = FALSE
-		icon_state = "motion3"
 
 	new /obj/effect/foam(src.loc)
 	src.uses--
 	cooldown_on = TRUE
 	cooldown_time = REALTIMEOFDAY + 10 SECONDS
 	to_chat(user, "Uses left: [uses].")
-	slip_process()
+	spawn(0) slip_process()
 
 /obj/machinery/ai_slipper/proc/slip_process()
 	while(cooldown_time - REALTIMEOFDAY > 0)
