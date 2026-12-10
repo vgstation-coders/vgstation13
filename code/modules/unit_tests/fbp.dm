@@ -1151,25 +1151,45 @@
 	qdel(H)
 
 // west3436 review of #39806, point 5 (the extra issue comment).
-// organ_external.dm:111 deals 15 brute to every robotic part on a severity-1
-// EMP (9.9 after the 0.66 robotic multiplier at organ_external.dm:190), and
-// human_damage.dm:15 now counts robotic core/limb damage toward health for a
-// full shell.  11 parts x 9.9 drops a 100-health shell to -8.9 on one grenade,
-// and it stays unconscious instead of taking the short knockout that
-// fbp.dm:14/full_body_prosthetic_emp() promises.
+// emp_act() used to deal 15 brute to every robotic part on a severity-1 EMP
+// (9.9 after the 0.66 robotic multiplier at organ_external.dm:190), and
+// human_damage.dm:15 counts robotic core/limb damage toward health for a full
+// shell, so one grenade took a 100-health shell to -8.9.  Parts whose damage
+// counts toward health now take a reduced 6 brute instead; the knockout and the
+// malfunction roll are unchanged.
 /datum/unit_test/fbp/emp_damage_full_shell/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/health_before = H.health
 	assert_eq(health_before, 100)
 
+	// A second EMP would explode the parts the first one flagged as
+	// malfunctioning, so this test only fires one grenade; 11 x 6 brute is
+	// 43.6 health after the robotic multiplier, far below the death threshold.
 	H.emp_act(1)
 	// The knockout itself is intended and covered by emp_shutdown.
 	assert_eq(H.paralysis, 3)
 
 	H.updatehealth()
-	// A single EMP grenade may not cost the shell more than a small fraction of
-	// its health; the description promises a brief knockout, not a killing blow.
-	if(H.health < health_before - 20)
-		fail("organ_external.dm:111: one severity-1 EMP took the shell from [health_before] to [H.health] health ([health_before - H.health] damage) because all 11 robotic parts take 15 brute (9.9 after the robotic multiplier) and human_damage.dm:15 counts it. The full shell should only take the brief knockout.")
+	ASSERT(H.stat != DEAD)
+	ASSERT(H.health >= 50 && H.health <= 65)
+
+	qdel(H)
+
+// A robotic limb on an organic chest does not count toward health, so it keeps
+// the upstream EMP damage (15 brute, 9.9 after the robotic multiplier).
+/datum/unit_test/fbp/emp_damage_organic_chest_limb/start()
+	var/mob/living/carbon/human/H = new(test_turf)
+	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
+	arm.robotize(FALSE)
+	ASSERT(arm.is_robotic())
+	ASSERT(!H.counts_robotic_damage(arm))
+	assert_eq(arm.brute_dam, 0)
+	var/health_before = H.health
+
+	H.emp_act(1)
+
+	ASSERT(abs(arm.brute_dam - 9.9) <= 0.5)
+	H.updatehealth()
+	ASSERT(H.health == health_before)
 
 	qdel(H)

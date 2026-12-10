@@ -94,6 +94,12 @@
 			   DAMAGE PROCS
 ****************************************************/
 
+/// EMP damage on a robotic part whose damage counts toward health (a robotic core part, or a limb
+/// on a robotic chest; counts_robotic_damage()). About 40 health over a full 11-part shell after
+/// the 0.66 robotic multiplier, in line with other servers' prosthetic EMP tuning.
+#define EMP_COUNTED_PART_DAMAGE_HEAVY 6
+#define EMP_COUNTED_PART_DAMAGE_LIGHT 1
+
 /datum/organ/external/proc/emp_act(severity)
 	if(!is_robotic()) //Meatbags do not care about EMP
 		return
@@ -108,7 +114,13 @@
 		else
 			status |= ORGAN_MALFUNCTIONING
 			to_chat(owner, "<span class = 'warning'>Your [display_name] malfunctions!</span>")
+	var/mob/living/carbon/human/H = owner
+	if(istype(H) && H.counts_robotic_damage(src))
+		damage = (severity == 2) ? EMP_COUNTED_PART_DAMAGE_LIGHT : EMP_COUNTED_PART_DAMAGE_HEAVY
 	take_damage(damage, 0, 1, used_weapon = "EMP")
+
+#undef EMP_COUNTED_PART_DAMAGE_HEAVY
+#undef EMP_COUNTED_PART_DAMAGE_LIGHT
 
 /**
  * This returns the amount of DAMAGE on the limb, unlike what the proc suggests
