@@ -92,3 +92,25 @@
 	sleep(1)
 	assert_eq(ai_dispenser.uses, 0)
 	assert_eq(ai_dispenser.cooldown_on, FALSE)
+
+// Activate re-enables the dispenser (code/game/machinery/ai_slipper.dm:117-120),
+// but the panel that offered it is not redrawn afterwards: Topic()'s toggleUse
+// branch returns straight after dispense_foam() (ai_slipper.dm:99-101), so the
+// window still reads "unactive - Enable?" and clicking that link turns the
+// dispenser back off. The panel is rendered by attack_ai(), which sets the
+// user's machine, so a redraw after Activate leaves machine set to the dispenser.
+/datum/unit_test/foam_dispenser/activation_redraws_the_panel/start()
+	var/mob/living/carbon/human/user = make_user(centre)
+	var/obj/machinery/ai_slipper/dispenser = make_dispenser(get_step(centre, NORTH), 3, TRUE)
+
+	assert_eq(user.machine, null)
+	assert_eq(dispenser.disabled, TRUE)
+
+	spawn()
+		usr = user
+		dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
+	sleep(1)
+
+	// The dispenser was switched on, so the panel it was switched on from is stale.
+	assert_eq(dispenser.disabled, FALSE)
+	assert_eq(user.machine, dispenser)
