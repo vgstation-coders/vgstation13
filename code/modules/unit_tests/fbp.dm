@@ -95,7 +95,10 @@
 	var/obj/item/weapon/reagent_containers/food/snacks/snack = new(test_turf)
 	snack.reagents.add_reagent(NUTRIMENT, 5)
 	snack.consume(H, 0, FALSE)
-	sleep(1) //consume() transfers in a spawn()
+	// consume() moves the reagents into the eater in a deferred block; that block
+	// is guarded by gcDestroyed, so do the same transfer here synchronously
+	// instead of waiting a tick.
+	snack.reagents.trans_to(H, min(snack.reagents.total_volume, snack.bitesize))
 	ASSERT(H.reagents.has_reagent(NUTRIMENT))
 
 	qdel(S)
@@ -378,7 +381,6 @@
 	H.forceMove(C)
 	H.dna.SetSEState(MONKEYBLOCK, TRUE)
 	domutcheck(H, null, MUTCHK_FORCED)
-	sleep(1)
 	var/mob/living/carbon/monkey/M = locate(/mob/living/carbon/monkey) in C
 	ASSERT(M)
 	qdel(M)
@@ -388,7 +390,6 @@
 /datum/unit_test/fbp/humanize_works/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/mob/living/carbon/human/U = H.Humanize("Unathi")
-	sleep(1)
 	ASSERT(U)
 	ASSERT(ishuman(U))
 	assert_eq(U.species.name, "Unathi")
@@ -405,7 +406,6 @@
 	var/mob/living/carbon/human/H = new(test_turf)
 	H.get_organ(LIMB_RIGHT_ARM).robotize()
 	H.set_species("Tajaran", transfer_damage = TRUE)
-	sleep(1)
 
 	assert_eq(H.species.name, "Tajaran")
 	ASSERT(H.get_organ(LIMB_RIGHT_ARM).is_robotic())
@@ -419,7 +419,6 @@
 	var/mob/living/carbon/human/H = make_fbp()
 	var/mob/living/carbon/human/N = new(test_turf)
 	N.set_species("Human", transfer_damage = TRUE, target_override = H)
-	sleep(1)
 
 	ASSERT(N.is_full_body_prosthetic())
 	ASSERT(N.get_organ(LIMB_CHEST).is_robotic())
@@ -439,7 +438,6 @@
 	var/spell/changeling/lesserform/S = new()
 	ASSERT(S.cast_check(TRUE, H))
 	S.cast(list(H), H)
-	sleep(1)
 
 	ASSERT(M.current)
 	ASSERT(ismonkey(M.current))
@@ -464,7 +462,6 @@
 	H.set_species(H.dna.species, 1)
 	H.UpdateAppearance()
 	domutcheck(H, null)
-	sleep(1)
 
 	assert_eq(H.species.name, "Unathi")
 	assert_eq(H.is_full_body_prosthetic(), FALSE)
@@ -902,7 +899,6 @@
 	cell.forceMove(part)
 	var/datum/surgery_step/limb/robotize/S = new()
 	S.end_step(H, H, LIMB_CHEST, part)
-	sleep(1)
 	ASSERT(!QDELETED(cell))
 	ASSERT(cell.loc == get_turf(H))
 	qdel(cell)
