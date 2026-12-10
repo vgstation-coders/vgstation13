@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Holy artifacts now protect against simple mob vampires.
+- bugfix: Thralls are now immune to the simple mob vampire's glare and death shriek.
