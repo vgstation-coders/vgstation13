@@ -1,8 +1,10 @@
 #if UNIT_TESTS_ENABLED
 #include "_unit_test.dm"
 #include "autolathe.dm"
+#include "behavior_tree_test.dm"
 #include "behavior_trees.dm"
 #include "borer.dm"
+#include "bt_guard.dm"
 #include "circuitboards.dm"
 #include "dna_and_disabilities.dm"
 #include "dynamic_mode.dm"
