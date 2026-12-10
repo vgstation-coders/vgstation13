@@ -265,6 +265,6 @@
 	// notice and clear the mutation, as it does for a fat-capable species.
 	H.overeatduration = 0
 	H.handle_chemicals_in_body()
-	assert_eq(M_FAT in H.mutations, FALSE)
+	assert_eq((M_FAT in H.mutations), FALSE)
 
 	qdel(H)
