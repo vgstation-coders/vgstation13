@@ -243,7 +243,6 @@
 #include "code\controllers\subsystem\init\finishing.dm"
 #include "code\controllers\subsystem\init\humans.dm"
 #include "code\controllers\subsystem\init\job.dm"
-#include "code\controllers\subsystem\init\minimaps.dm"
 #include "code\controllers\subsystem\init\more_init_stuff.dm"
 #include "code\controllers\subsystem\init\rust.dm"
 #include "code\controllers\subsystem\init\spawn_ticker.dm"
