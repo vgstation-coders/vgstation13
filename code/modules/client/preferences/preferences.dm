@@ -641,6 +641,12 @@ var/const/MAX_SAVE_SLOTS = 16
 		change_pref_datum_limb(name, null)
 	update_preview_icon()
 
+// Called on a species change: a species without robotic body sprites keeps no robotic core
+// part, whether the core is complete or partial.
+/datum/preferences/proc/drop_unsupported_fbp_core(var/species_name)
+	if(!species_can_be_fbp(species_name))
+		clear_fbp_core()
+
 /datum/preferences/proc/change_pref_datum_limb(var/limb_internal_name, var/limb_internal_state)
 	for (var/key, setting_datum in preference_settings_character)
 		var/datum/preference_setting/setting_type = key

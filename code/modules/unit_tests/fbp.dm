@@ -1112,31 +1112,43 @@
 	qdel(H)
 
 // west3436 review of #39806, point 3.
-// pref_datums_character.dm:495 clears the FBP core on a species change only
-// when is_full_body_prosthesis_pref() is true, i.e. when all 11 parts are
-// robotic.  With just the chest (or head) set to Prosthesis the robotic core
-// survives a switch to a species that cannot be an FBP: the Chest/Groin/Head
-// rows are hidden and the preview keeps drawing the robotic part.
-//
-// choose_setting() is driven by input(), so this asserts the reachable state
-// the gate is supposed to prevent instead of driving the interactive menu.
+// The species-change gate used to clear the FBP core only when
+// is_full_body_prosthesis_pref() was true, i.e. when all 11 parts were robotic.
+// With just the chest (or head) set to Prosthesis the robotic core survived a
+// switch to a species that cannot be an FBP: the Chest/Groin/Head rows were
+// hidden and the preview kept drawing the robotic part.
 /datum/unit_test/fbp/partial_core_cleared_on_species_change/start()
-	var/datum/preferences/P = prefs_for_species("Human")
-	var/datum/preference_setting/enum/organ_data/limb_chest/chest = new(P)
+	// init_datums() so clear_fbp_core()'s update_preview_icon() has every
+	// preference it reads.
+	var/datum/preferences/P = new()
+	P.init_datums()
+	var/datum/preference_setting/enum/organ_data/limb_chest/chest = P.get_pref_datum(/datum/preference_setting/enum/organ_data/limb_chest)
+	var/datum/preference_setting/enum/organ_data/limb_left_arm/l_arm = P.get_pref_datum(/datum/preference_setting/enum/organ_data/limb_left_arm)
+	var/datum/preference_setting/enum/organ_data/limb_right_leg/r_leg = P.get_pref_datum(/datum/preference_setting/enum/organ_data/limb_right_leg)
 	chest.set_setting("cyborg")
+	l_arm.set_setting("cyborg")
+	r_leg.set_setting("cyborg")
 	assert_eq(P.organ_data[LIMB_CHEST], "cyborg")
+	assert_eq(P.is_full_body_prosthesis_pref(), FALSE)
 
-	// The species is changed the way choose_setting() does it, then the gate it
-	// runs at pref_datums_character.dm:495 must drop the robotic core.
-	var/datum/preference_setting/string/species/S = P.get_pref_datum(/datum/preference_setting/string/species)
-	S.setting = "Vox"
+	// Vox has no CAN_BE_FBP, so the partial core has to go and the limbs stay.
+	P.drop_unsupported_fbp_core("Vox")
+	assert_eq(P.organ_data[LIMB_CHEST], null)
+	assert_eq(P.organ_data[LIMB_GROIN], null)
+	assert_eq(P.organ_data[LIMB_HEAD], null)
+	assert_eq(P.organ_data[LIMB_LEFT_ARM], "cyborg")
+	assert_eq(P.organ_data[LIMB_RIGHT_LEG], "cyborg")
 
-	ASSERT(!P.species_can_be_fbp("Vox"))
-	if(P.organ_data[LIMB_CHEST] == "cyborg" && !P.species_can_be_fbp("Vox"))
-		fail("pref_datums_character.dm:495: a partial robotic core survives a species switch. is_full_body_prosthesis_pref() is [P.is_full_body_prosthesis_pref()] with only the chest set to Prosthesis, so clear_fbp_core() never runs and LIMB_CHEST stays \"cyborg\" for Vox.")
+	// A species that can be an FBP keeps the partial core as it is.
+	var/datum/preferences/H = new()
+	H.init_datums()
+	var/datum/preference_setting/enum/organ_data/limb_chest/chest2 = H.get_pref_datum(/datum/preference_setting/enum/organ_data/limb_chest)
+	chest2.set_setting("cyborg")
+	H.drop_unsupported_fbp_core("Human")
+	assert_eq(H.organ_data[LIMB_CHEST], "cyborg")
 
-	qdel(chest)
 	qdel(P)
+	qdel(H)
 
 // west3436 review of #39806, point 5 (the extra issue comment).
 // organ_external.dm:111 deals 15 brute to every robotic part on a severity-1

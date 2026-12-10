@@ -492,8 +492,7 @@
 		setting = input("Please select a species", "Character Generation", null) in playable_species
 	if(prev_species != setting)
 		//A species without robotic body sprites cannot keep an FBP core.
-		if(!parent.species_can_be_fbp(setting) && parent.is_full_body_prosthesis_pref())
-			parent.clear_fbp_core()
+		parent.drop_unsupported_fbp_core(setting)
 
 		//grab one of the valid hair styles for the newly chosen species
 		var/list/valid_hairstyles = valid_sprite_accessories(hair_styles_list, gender, setting, HAIRSTYLE_CANTRIP)
