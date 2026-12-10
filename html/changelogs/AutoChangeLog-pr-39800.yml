@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: The black site vault's extinguisher and watertank now hold holy water.
