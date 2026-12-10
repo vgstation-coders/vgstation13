@@ -54,7 +54,7 @@
 
 //Moves the spells that belong to the player, not to the body or to a role, over to their new body.
 //The original datums move, so charges and upgrades survive.
-/mob/living/proc/transfer_player_spells(var/mob/living/new_body)
+/mob/living/proc/move_player_spells(var/mob/living/new_body)
 	for(var/spell/S in spell_list.Copy())
 		if(is_body_spell(S))
 			continue
@@ -66,6 +66,17 @@
 		if(locate(S.type) in new_body.spell_list)
 			continue
 		transfer_spell(new_body, src, S)
+
+/// Moves the player's own spells to a new body. Only humans and monkeys carry player spells; any
+/// other body's spells are innate to it (an alien's resin, a construct's abilities) and stay behind.
+/mob/living/proc/transfer_player_spells(var/mob/living/new_body)
+	return
+
+/mob/living/carbon/human/transfer_player_spells(var/mob/living/new_body)
+	move_player_spells(new_body)
+
+/mob/living/carbon/monkey/transfer_player_spells(var/mob/living/new_body)
+	move_player_spells(new_body)
 
 /mob/proc/monkeyize(var/ignore_primitive = FALSE, var/choose_name = FALSE)
 	if(ismonkey(src)) //What's the point

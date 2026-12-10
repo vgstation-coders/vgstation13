@@ -146,3 +146,18 @@
 	assert_eq(result.dna.GetSEState(IMMOLATEBLOCK), FALSE)
 	assert_eq(count_spells(result, /spell/targeted/immolate), 0)
 	qdel(result)
+
+// A bolt of change on a non-human body must not hand its innate spells to the new human.
+// Only humans and monkeys carry player spells; a drone's resin, acid and evolve stay behind.
+/datum/unit_test/transform_spells/nonhuman_innate_spells_stay_behind/start()
+	var/turf/centre = locate(100, 100, 1)
+	var/mob/living/carbon/alien/humanoid/drone/drone = new(centre)
+	assert_eq(drone.spell_list.len > 0, TRUE) // the drone adds resin, acid and evolve in New()
+	var/list/drone_spells = list()
+	for(var/spell/S in drone.spell_list)
+		drone_spells += S.type
+
+	var/mob/living/carbon/human/result = drone.Humanize("Human")
+	for(var/spell_type in drone_spells)
+		assert_eq(count_spells(result, spell_type), 0)
+	qdel(result)
