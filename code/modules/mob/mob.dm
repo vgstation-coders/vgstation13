@@ -1505,7 +1505,8 @@ Use this proc preferably at the end of an equipment loadout
 					statpanel(S.panel,"[S.charge_cooldown_max? "[S.charge_counter]/[S.charge_cooldown_max] charges" : "Free"]",S.connected_button)
 				else if(charge_type & SP_RECHARGE || charge_type & SP_GRADUAL)
 					statpanel(S.panel,"[S.charge_cooldown_max? "[S.charge_counter/10.0]/[S.charge_cooldown_max/10] seconds" : "Free"]",S.connected_button)
-	sleep(world.tick_lag * 2)
+	// Stat panels refresh twice a second. Scheduling this in ticks re-ran every panel for every client ~10-15 times a second.
+	sleep(5)
 
 
 // facing verbs

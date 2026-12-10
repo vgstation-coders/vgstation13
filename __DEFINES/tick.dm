@@ -1,7 +1,11 @@
 //Percentage of tick to leave for master controller to run
 #define MAPTICK_MC_MIN_RESERVE 70
 //internal_tick_usage is updated every tick
-#if DM_VERSION > 513
+#if defined(OPENDREAM)
+// OpenDream doesn't implement world.map_cpu (always 0), which would let the MC use 98% of every tick
+// and leave nothing for OpenDream's own map and network work after the DM procs run.
+#define MAPTICK_LAST_INTERNAL_TICK_USAGE 30
+#elif DM_VERSION > 513
 #define MAPTICK_LAST_INTERNAL_TICK_USAGE world.map_cpu
 #else
 #define MAPTICK_LAST_INTERNAL_TICK_USAGE 50
