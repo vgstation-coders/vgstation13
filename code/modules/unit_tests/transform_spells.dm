@@ -91,3 +91,58 @@
 	var/mob/living/carbon/monkey/result = player.monkeyize()
 	assert_eq(count_spells(result, /spell/rejuvenate), 1)
 	qdel(result)
+
+// The way back from a monkey is the Monkey gene's own deactivate(), which builds a
+// brand new human and copies neither languages nor spells (west3436 review of #39718,
+// point 1; #27582 all over again).
+/datum/unit_test/transform_spells/languages_and_spells_survive_monkey_gene_deactivate/start()
+	var/turf/centre = locate(100, 100, 1)
+	var/mob/living/carbon/human/player = make_player(centre)
+	player.add_language(LANGUAGE_GUTTER)
+	player.add_language(LANGUAGE_TRADEBAND)
+	player.add_spell(new /spell/aoe_turf/conjure/forcewall/mime)
+
+	var/mob/living/carbon/monkey/monkey = player.monkeyize()
+	var/datum/mind/player_mind = monkey.mind
+	var/obj/machinery/dna_scannernew/scanner = new(centre)
+	var/datum/dna/gene/monkey/gene = new
+	gene.deactivate(monkey, scanner)
+
+	var/mob/living/carbon/human/result = player_mind.current
+	assert_eq(istype(result, /mob/living/carbon/human), TRUE)
+	assert_eq(all_languages[LANGUAGE_GUTTER] in result.languages, TRUE)
+	assert_eq(all_languages[LANGUAGE_TRADEBAND] in result.languages, TRUE)
+	assert_eq(count_spells(result, /spell/aoe_turf/conjure/forcewall/mime), 1)
+	qdel(result)
+	qdel(scanner)
+
+// Spells from a grant_spell gene belong to the body's DNA, not to the player. Copying
+// them with transfer_player_spells() duplicates them once the cloned DNA activates the
+// gene on the new body (west3436 review of #39718, point 2).
+/datum/unit_test/transform_spells/gene_spell_is_not_copied_by_monkeyize/start()
+	var/turf/centre = locate(100, 100, 1)
+	var/mob/living/carbon/human/player = make_player(centre)
+	player.dna.SetSEState(IMMOLATEBLOCK, TRUE)
+	domutcheck(player, null, MUTCHK_FORCED)
+	assert_eq(count_spells(player, /spell/targeted/immolate), 1)
+
+	var/mob/living/carbon/monkey/result = player.monkeyize()
+	// monkey/life.dm:15 runs this domutcheck on the first Life() tick.
+	domutcheck(result, null, MUTCHK_FORCED)
+	assert_eq(count_spells(result, /spell/targeted/immolate), 1)
+	qdel(result)
+
+// A gene's spell must exist only while that gene is on. Humanize() gives the new body
+// an unprepared DNA, so no gene is active and the new body must have no gene spells.
+/datum/unit_test/transform_spells/gene_spell_does_not_outlive_its_gene_after_humanize/start()
+	var/turf/centre = locate(100, 100, 1)
+	var/mob/living/carbon/human/player = make_player(centre)
+	player.dna.SetSEState(IMMOLATEBLOCK, TRUE)
+	domutcheck(player, null, MUTCHK_FORCED)
+	assert_eq(count_spells(player, /spell/targeted/immolate), 1)
+
+	var/mob/living/carbon/human/result = player.Humanize("Human")
+	domutcheck(result, null, MUTCHK_FORCED)
+	assert_eq(result.dna.GetSEState(IMMOLATEBLOCK), FALSE)
+	assert_eq(count_spells(result, /spell/targeted/immolate), 0)
+	qdel(result)
