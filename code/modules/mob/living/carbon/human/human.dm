@@ -1094,9 +1094,15 @@
 	for(var/obj/item/clothing/C in get_equipped_items())
 		if(clean_all || (C.body_parts_covered & body_parts))
 			C.clean_act(cleanliness)
-		else if(!C.body_parts_covered)
-			if((clean_head && (C == head || C == wear_mask || C == glasses || C == ears)) || (clean_hands && C == gloves))
-				C.clean_act(cleanliness)
+			continue
+		// Items that cover nothing (or only flags like HIDETAIL) are cleaned by the slot they are
+		// worn in: headwear by a head splash, gloves by a hand splash, a suit or uniform by a torso splash.
+		if(clean_head && (C == head || C == wear_mask || C == glasses || C == ears))
+			C.clean_act(cleanliness)
+		else if(clean_hands && C == gloves)
+			C.clean_act(cleanliness)
+		else if((body_parts & (UPPER_TORSO|LOWER_TORSO)) && (C == wear_suit || C == w_uniform))
+			C.clean_act(cleanliness)
 
 	if (cleanliness >= CLEANLINESS_SPACECLEANER)
 		color = ""//color is a bit easier to remove on humans, for convenience's sake
