@@ -2,10 +2,18 @@
 
 /// Controls how many buckets should be kept, each representing a tick. (1 minutes worth)
 #define BUCKET_LEN (world.fps*1*60)
+/**
+ * How far off a whole tick, in ticks, a time may be and still count as being on that tick.
+ *
+ * Not in tg's version, which gets away without it at a tick lag of 0.5. Ours is 0.33, which floats can't represent,
+ * so the tick count between two times never comes out whole. Rounding that up as is puts a timer one bucket too far,
+ * which for a timer at the far end of the buckets is the bucket being run right now, a whole BUCKET_LEN early.
+ */
+#define TIMER_TICK_FUZZ 0.25
 /// Helper for getting the correct bucket for a given timer
-#define BUCKET_POS(timer) (((ROUND_UP((timer.timeToRun - timer.timer_subsystem.head_offset) / world.tick_lag)+1) % BUCKET_LEN) || BUCKET_LEN)
+#define BUCKET_POS(timer) (((ROUND_UP((timer.timeToRun - timer.timer_subsystem.head_offset) / world.tick_lag - TIMER_TICK_FUZZ)+1) % BUCKET_LEN) || BUCKET_LEN)
 /// Gets the maximum time at which timers will be invoked from buckets, used for deferring to secondary queue
-#define TIMER_MAX(timer_ss) (timer_ss.head_offset + TICKS2DS(BUCKET_LEN + timer_ss.practical_offset - 1))
+#define TIMER_MAX(timer_ss) (timer_ss.head_offset + TICKS2DS(BUCKET_LEN + timer_ss.practical_offset - 1 - TIMER_TICK_FUZZ))
 
 var/datum/subsystem/timer/SStimer
 
@@ -154,13 +162,15 @@ var/datum/subsystem/timer/SStimer
 
 	// Check for when we have to reset buckets, typically from auto-reset
 	if ((length(bucket_list) != BUCKET_LEN) || (world.tick_lag != bucket_resolution))
-		reset_buckets()
+		// A reset forced by a broken timer clears bucket_resolution. If it's still set, the tick rate changed,
+		// which happens on every boot when the MC applies the configured tick lag, and isn't worth a warning.
+		reset_buckets(quiet = !!bucket_resolution)
 		bucket_list = src.bucket_list
 		resumed = FALSE
 
 
 	// Iterate through each bucket starting from the practical offset
-	while (practical_offset <= BUCKET_LEN && head_offset + ((practical_offset - 1) * world.tick_lag) <= world.time)
+	while (practical_offset <= BUCKET_LEN && head_offset + ((practical_offset - 1 - TIMER_TICK_FUZZ) * world.tick_lag) <= world.time)
 		var/datum/timedevent/timer
 		while ((timer = bucket_list[practical_offset]))
 			var/callback/callBack = timer.callBack
@@ -210,7 +220,7 @@ var/datum/subsystem/timer/SStimer
 					break
 
 				// Check for timers that are not capable of being scheduled to run without rebuilding buckets
-				if (timer.timeToRun < head_offset + TICKS2DS(practical_offset - 1))
+				if (timer.timeToRun < head_offset + TICKS2DS(practical_offset - 1 - TIMER_TICK_FUZZ))
 					bucket_resolution = null // force bucket recreation
 					stack_trace("[i] Invalid timer state: Timer in long run queue that would require a backtrack to transfer to \
 						short run queue. [get_timer_debug_string(timer)] world.time: [world.time], head_offset: [head_offset], practical_offset: [practical_offset]")
@@ -238,8 +248,9 @@ var/datum/subsystem/timer/SStimer
 /**
  * Destroys the existing buckets and creates new buckets from the existing timed events
  */
-/datum/subsystem/timer/proc/reset_buckets()
-	WARNING("Timer buckets has been reset, this may cause timer to lag")
+/datum/subsystem/timer/proc/reset_buckets(quiet = FALSE)
+	if (!quiet)
+		WARNING("Timer buckets has been reset, this may cause timer to lag")
 	bucket_reset_count++
 
 	var/list/bucket_list = src.bucket_list // Store local reference to datum var, this is faster
@@ -556,7 +567,7 @@ var/datum/subsystem/timer/SStimer
 	// Find the correct bucket for this timed event
 	bucket_pos = BUCKET_POS(src)
 
-	if (bucket_pos < timer_subsystem.practical_offset && timeToRun < (timer_subsystem.head_offset + TICKS2DS(BUCKET_LEN)))
+	if (bucket_pos < timer_subsystem.practical_offset && timeToRun < (timer_subsystem.head_offset + TICKS2DS(BUCKET_LEN - TIMER_TICK_FUZZ)))
 		WARNING("Bucket pos in past: bucket_pos = [bucket_pos] < practical_offset = [timer_subsystem.practical_offset] \
 			&& timeToRun = [timeToRun] < [timer_subsystem.head_offset + TICKS2DS(BUCKET_LEN)], Timer: [src]")
 		bucket_pos = timer_subsystem.practical_offset // Recover bucket_pos to avoid timer blocking queue
@@ -715,6 +726,7 @@ var/datum/subsystem/timer/SStimer
 		CRASH("Tried to update the wait of a non looping timer. This is not supported")
 	timer.wait = new_wait
 
+#undef TIMER_TICK_FUZZ
 #undef BUCKET_LEN
 #undef BUCKET_POS
 #undef TIMER_MAX
