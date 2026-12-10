@@ -1,9 +1,5 @@
 // Mecha equipment: teleporter and wormhole generator (split out of tools.dm).
 
-// Deciseconds a wormhole stays open on top of the generator's cooldown.
-#define WORMHOLE_LIFETIME_MIN 150
-#define WORMHOLE_LIFETIME_MAX 300
-
 /obj/item/mecha_parts/mecha_equipment/teleporter
 	name = "\improper Exosuit-Mounted Teleporter"
 	desc = "An exosuit module that allows exosuits to teleport to any position in view."

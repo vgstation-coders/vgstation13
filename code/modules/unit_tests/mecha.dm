@@ -38,9 +38,6 @@
 
 	qdel(M)
 
-//Sample count for the wormhole lifetime range check.
-#define MECHA_RANDOM_TEST_SAMPLES 30
-
 /datum/unit_test/mecha_generator_critfail_deactivates/start()
 	var/turf/T = locate(100, 100, 1)
 	var/obj/mecha/working/ripley/M = new(T)

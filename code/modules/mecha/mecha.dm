@@ -7,20 +7,11 @@
 #define MELEE 1
 #define RANGED 2
 
-#define STATE_BOLTSHIDDEN 0
-#define STATE_BOLTSEXPOSED 1
-#define STATE_BOLTSOPENED 2
-
 #define MECHA_FORCE_DEFAULT 10
 #define MECHA_FORCE_WORKING 15
 #define MECHA_FORCE_COMBAT 30
 
 #define MECHA_MELEE_DELAY 10
-
-#define MECHA_SLOT_WEAPON "weapon"
-#define MECHA_SLOT_UTILITY "utility"
-#define MECHA_SLOT_MEDICAL "medical"
-#define MECHA_SLOT_SPECIAL "special"
 
 /obj/mecha
 	name = "Mecha"

@@ -87,7 +87,3 @@
 			spark(mecha, 2, FALSE)
 			mecha.cell.charge -= min(20,mecha.cell.charge)
 			mecha.cell.maxcharge -= min(20,mecha.cell.maxcharge)
-
-#undef STATE_BOLTSHIDDEN
-#undef STATE_BOLTSEXPOSED
-#undef STATE_BOLTSOPENED
