@@ -1057,34 +1057,25 @@
 	qdel(T2)
 
 // west3436 review of #39806, point 1.
-// butterfly_skin/on_touch() loops on pick(H.organs) until it finds a part that
-// is neither robotic nor a peg.  A full shell has none, so the loop never ends
-// (BYOND reports "Infinite loop suspected" and the world stops).
-//
-// The real proc is not called here: an unbounded loop in one test hangs the
-// whole suite instead of failing it.  The bounded replay below is the same
-// loop written with a hard cap, so the defect shows up as a test failure.
+// butterfly_skin/on_touch() used to loop on pick(H.organs) until it found a part
+// that is neither robotic nor a peg.  A full body prosthesis has none, so the
+// loop never ended (BYOND reported "Infinite loop suspected" and the world
+// stopped).  It now stops once every part has been tried.
 /datum/unit_test/fbp/butterfly_skin_full_shell_no_hang/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/disease2/effect/butterfly_skin/effect = new()
 	effect.count = 1
+	effect.skip = FALSE
+	var/obj/item/pen = new(test_turf)
+	var/brute_before = H.getBruteLoss()
 
-	// Same predicate as stage_3.dm:444, capped instead of endless.
-	var/bounded_picks = 5000
-	var/datum/organ/external/E
-	for(var/i in 1 to bounded_picks)
-		E = pick(H.organs)
-		if(E && !(E.status & ORGAN_ROBOT) && !(E.status & ORGAN_PEG))
-			break
+	// This call used to spin forever on a full shell (stage_3.dm:447-452).
+	effect.on_touch(H, H, pen, BUMP)
 
-	if(!E || (E.status & ORGAN_ROBOT) || (E.status & ORGAN_PEG))
-		fail("stage_3.dm:444: butterfly_skin/on_touch() cannot terminate on a full body prosthesis. [H.organs.len] organs, all robotic/peg, so pick(H.organs) never satisfies the loop condition. Bounded replay gave up after [bounded_picks] picks; the real proc spins forever and freezes the server.")
-	else
-		// If a fix makes a pick land on an eligible part the real call is safe.
-		var/damage_before = E.brute_dam
-		effect.on_touch(H, H, H)
-		ASSERT(E.brute_dam > damage_before)
+	// Every part is robotic, so there is no skin to shear and no damage either way.
+	ASSERT(H.getBruteLoss() == brute_before)
 
+	qdel(pen)
 	qdel(effect)
 	qdel(H)
 
