@@ -2916,12 +2916,24 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		fail(failure)
 
-/// Returns an open floor at least `min_dist` tiles from `from` on z1, or null.
+/// TRUE when teleport_near() would find somewhere to land in view of `T`: it needs a
+/// non-dense turf without a door or window inside view(T, 4).
+/proc/unit_test_bt_teleport_landing(turf/T)
+	for(var/turf/L in view(T, 4))
+		if(L.density || (locate(/obj/machinery/door) in L.contents) || (locate(/obj/structure/window) in L.contents))
+			continue
+		return TRUE
+	return FALSE
+
+/// Returns an open floor at least `min_dist` tiles from `from` on z1, with somewhere
+/// for teleport_near() to land, or null.
 /proc/unit_test_bt_far_floor(turf/from, min_dist)
 	for(var/turf/T in block(locate(10, 10, 1), locate(world.maxx - 10, world.maxy - 10, 1)))
 		if(T.x % 3 || T.y % 3)
 			continue
 		if(!istype(T, /turf/simulated/floor) || is_blocked_turf(T) || get_area(T).type == /area)
+			continue
+		if(!unit_test_bt_teleport_landing(T))
 			continue
 		if(from && get_dist(T, from) < min_dist)
 			continue
