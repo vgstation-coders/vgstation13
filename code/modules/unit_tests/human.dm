@@ -147,17 +147,21 @@
 	qdel(test_human)
 
 // A splash must also clean the worn items it reaches when they cover nothing the
-// splash can match. The fallback in /mob/living/carbon/human/clean_act()
-// (human.dm:1097-1098) only runs for body_parts_covered == 0 and only for the
-// head/mask/glasses/ears/gloves slots, so two groups are never cleaned by a zone
-// splash: headwear that only has a hair-like flag, and suits or uniforms that
-// cover nothing. Water splashed right at them leaves them glued.
-/datum/unit_test/human/clean_act_uncovoured_worn_items/start()
+// splash can match. Items that cover no body part at all (body_parts_covered == 0,
+// or only flags like HIDETAIL) are cleaned by the slot they are worn in: headwear
+// by a head splash, gloves by a hand splash, a suit or uniform by a torso splash.
+// Water splashed right at them used to leave them glued. A suit that covers some
+// other body part is still left alone by a splash that does not reach it.
+/datum/unit_test/human/clean_act_uncovered_worn_items/start()
 	var/turf/centre = locate(100, 100, 1)
 	var/mob/living/carbon/human/test_human = new(centre)
 	var/obj/item/clothing/head/kitty/test_ears = new(centre)			//HIDETAIL, no HEAD/FACE bit
 	var/obj/item/clothing/suit/suspenders/test_suspenders = new(centre)	//body_parts_covered = 0
 	var/obj/item/clothing/under/swimsuit/black/test_swimsuit = new(centre)	//body_parts_covered = 0
+	var/obj/item/clothing/suit/red_suit/test_sleeves = new(centre)		//body_parts_covered = 0, made arms-only below
+
+	// Body-part flags: an arms-only suit covers ARMS, which is in FULL_BODY.
+	test_sleeves.body_parts_covered = ARMS
 
 	assert_eq(test_human.equip_to_slot_if_possible(test_ears, slot_head), TRUE)
 	assert_eq(test_human.equip_to_slot_if_possible(test_suspenders, slot_wear_suit), TRUE)
@@ -185,9 +189,20 @@
 	test_human.clean_act(CLEANLINESS_WATER, list(LIMB_GROIN))
 	assert_eq(test_swimsuit.canremove, TRUE)
 
+	// A suit that does cover a body part keeps the old rule: an arms-only suit is
+	// not cleaned by a chest-only splash, because the chest is not what it covers.
+	test_human.drop_from_inventory(test_suspenders)
+	assert_eq(test_human.wear_suit, null)
+	assert_eq(test_human.equip_to_slot_if_possible(test_sleeves, slot_wear_suit, TRUE), TRUE)
+	test_sleeves.glue_act(1 SECONDS, GLUE_STATE_TEMP)
+	assert_eq(test_sleeves.canremove, FALSE)
+	test_human.clean_act(CLEANLINESS_WATER, list(LIMB_CHEST))
+	assert_eq(test_sleeves.canremove, FALSE)
+
 	qdel(test_ears)
 	qdel(test_suspenders)
 	qdel(test_swimsuit)
+	qdel(test_sleeves)
 	qdel(test_human)
 
 // A same-species graft must keep the donor's snapshot after being removed and

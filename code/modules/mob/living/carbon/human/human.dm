@@ -1101,7 +1101,7 @@
 			C.clean_act(cleanliness)
 		else if(clean_hands && C == gloves)
 			C.clean_act(cleanliness)
-		else if((body_parts & (UPPER_TORSO|LOWER_TORSO)) && (C == wear_suit || C == w_uniform))
+		else if((body_parts & (UPPER_TORSO|LOWER_TORSO)) && (C == wear_suit || C == w_uniform) && !(C.body_parts_covered & FULL_BODY))
 			C.clean_act(cleanliness)
 
 	if (cleanliness >= CLEANLINESS_SPACECLEANER)
