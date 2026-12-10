@@ -30,6 +30,9 @@
 		for(var/obj/effect/foam/F in T)
 			qdel(F)
 	for(var/atom/A in created)
+		if(istype(A, /obj/machinery/ai_slipper))
+			var/obj/machinery/ai_slipper/dispenser = A
+			dispenser.cooldown_time = 0 // lets the spawned slip_process loop end instead of holding the ref for 10s
 		qdel(A)
 	created.Cut()
 
@@ -135,3 +138,8 @@
 
 	assert_eq(dispenser.uses, 2)
 	assert_eq(user.machine, dispenser)
+
+#undef FOAM_DISPENSER_TEST_X
+#undef FOAM_DISPENSER_TEST_Y
+#undef FOAM_DISPENSER_TEST_Z
+#undef FOAM_DISPENSER_TEST_RADIUS
