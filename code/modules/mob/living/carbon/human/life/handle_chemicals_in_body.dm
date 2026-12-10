@@ -75,11 +75,9 @@
 			remove_particles(PS_SHADOW_SMOKE2)
 
 	//The fucking M_FAT mutation is the greatest shit ever. It makes everyone so hot and bothered.
-	// A species that cannot be fat drops a fat mutation left over from a previous body.
-	if(!(species.anatomy_flags & CAN_BE_FAT) && (M_FAT in mutations))
-		mutations.Remove(M_FAT)
-		update_mutations(0)
-	if(species.anatomy_flags & CAN_BE_FAT)
+	// A species that cannot be fat still slims off a fat mutation left over from a previous body
+	// the normal way; it never gains one (the else branch needs CAN_BE_FAT).
+	if((species.anatomy_flags & CAN_BE_FAT) || (M_FAT in mutations))
 		if(M_FAT in mutations)
 			if(overeatduration < 100)
 				to_chat(src, "<span class='notice'>You feel fit again!</span>")

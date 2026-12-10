@@ -268,3 +268,22 @@
 	assert_eq((M_FAT in H.mutations), FALSE)
 
 	qdel(H)
+
+/// A short stay on a species that cannot be fat must not cure the mutation: it only
+/// slims off the normal way, once overeatduration drops below 100 (#15823, #39717).
+/datum/unit_test/set_species/leftover_fat_survives_a_short_stay/start()
+	var/turf/some_place = locate(100, 93, 1)
+	var/mob/living/carbon/human/H = new(some_place)
+	H.mutations |= M_FAT
+	H.overeatduration = 600
+
+	H.set_species("Vox")
+	for(var/i in 1 to 3)
+		H.handle_chemicals_in_body()
+	assert_eq((M_FAT in H.mutations), TRUE)
+
+	H.set_species("Human")
+	assert_eq((M_FAT in H.mutations), TRUE)
+	assert_eq(!!H.is_fat(), TRUE)
+
+	qdel(H)
