@@ -1,8 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Dual-wielded roulette revolvers now fire instead of un-wielding.
-- bugfix: Roulette revolvers now shoot an adjacent target point blank on harm intent
-    instead of pistol-whipping it.
-- tweak: Roulette revolvers can now be fired into your own mouth and used in the gun
-    religion's conversion ritual, like other guns. Both use up a shot.
