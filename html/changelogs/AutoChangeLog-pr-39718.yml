@@ -1,4 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Monkeyizing and humanizing now preserve non-species languages and abilities.
