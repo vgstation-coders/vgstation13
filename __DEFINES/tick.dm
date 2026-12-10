@@ -14,7 +14,7 @@
 #define TimeOfTick (world.tick_usage*0.01*world.tick_lag)
 
 #define DS2TICKS(DS) ((DS)/world.tick_lag)
-#define TICKS2DS(T) ((T) TICKS)
+#define TICKS2DS(T) ((T) * world.tick_lag)
 #define MS2DS(T) ((T) MILLISECONDS)
 #define DS2MS(T) ((T) * 100)
 
