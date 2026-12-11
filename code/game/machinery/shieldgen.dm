@@ -696,8 +696,10 @@
 /obj/machinery/shieldwall/can_overload()
 	return 0
 
-/obj/machinery/shieldwall/New(var/obj/machinery/shieldwallgen/A, var/obj/machinery/shieldwallgen/B)
-	..()
+// Created inside the generator it belongs to, then moved out
+/obj/machinery/shieldwall/initialize(mapload, var/obj/machinery/shieldwallgen/B)
+	. = ..()
+	var/obj/machinery/shieldwallgen/A = loc
 	src.gen_primary = A
 	src.gen_secondary = B
 	if(A && B)

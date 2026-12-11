@@ -14,8 +14,8 @@
 	ghost_read = 0 // Deactivate ghost touching.
 	ghost_write = 0
 
-/obj/machinery/driver_button/New(turf/loc, var/w_dir=null)
-	..()
+/obj/machinery/driver_button/initialize(mapload, var/w_dir=null)
+	. = ..()
 	machine_flags |= MULTITOOL_MENU
 	switch(w_dir)
 		if(NORTH)

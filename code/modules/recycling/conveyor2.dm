@@ -38,13 +38,10 @@
 
 // Auto conveyour is always on unless unpowered
 
-/obj/machinery/conveyor/initialize(mapload, newdir)
+/obj/machinery/conveyor/auto/initialize(mapload, newdir)
 	. = ..()
 	operating = 1
 	setmove()
-	if(frequency)
-		set_frequency(frequency)
-	update()
 
 /obj/machinery/conveyor/auto/update()
 	if(stat & BROKEN)
@@ -58,6 +55,11 @@
 	else
 		operating = 1
 	icon_state = "conveyor[operating]"
+
+/obj/machinery/conveyor/proc/radio_setup()
+	if(frequency)
+		set_frequency(frequency)
+	update()
 
 /obj/machinery/conveyor/proc/set_frequency(var/new_frequency)
 	radio_controller.remove_object(src, frequency)
@@ -90,8 +92,8 @@
 /*
  * Create a conveyor.
  */
-/obj/machinery/conveyor/New(loc, newdir = null, building = 0)
-	. = ..(loc)
+/obj/machinery/conveyor/initialize(mapload, newdir = null, building = 0)
+	. = ..()
 
 	//Gotta go fast!
 	machines -= src
@@ -101,13 +103,16 @@
 		dir = newdir
 
 	updateConfig(!building)
+	return INITIALIZE_HINT_LATELOAD // Once the neighbouring conveyors and switches are there
 
+/obj/machinery/conveyor/LateInitialize()
 	if(!id_tag) //Without an ID tag we'll never work, so let's try to copy it from one of our neighbors.
 		copy_radio_from_neighbors()
 	if(!id_tag) //still no go
 		id_tag = "[rand(9999)]"
 
 	update_nearby_conveyors() //smooth with diagonals
+	radio_setup()
 
 /obj/machinery/conveyor/Destroy()
 	var/turf/T = loc
@@ -208,7 +213,7 @@
 	backwards = dirs[2]
 
 	if(!startup) // Need to wait for the radio_controller to wake up.
-		initialize()
+		radio_setup()
 
 /obj/machinery/conveyor/proc/setmove()
 	if(operating == 1)

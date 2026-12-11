@@ -534,7 +534,7 @@
 		recycled_values[mat_id] = max(0,recycled_values[mat_id]-totake) //otherwise yank it out directly
 	..(acct,cap)
 
-/obj/machinery/mineral/processing_unit/recycle/New()
+/obj/machinery/mineral/processing_unit/recycle/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

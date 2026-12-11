@@ -23,21 +23,20 @@
 	var/last_call = 0
 	layer = ABOVE_WINDOW_LAYER
 
-/obj/machinery/door_timer/New()
-	..()
-	machines -= src
-	fast_objects += src //process every 0.5 instead of every 2
-
 /obj/machinery/door_timer/Destroy()
 	fast_objects -= src
 	..()
 
-/obj/machinery/door_timer/initialize()
+/obj/machinery/door_timer/initialize(mapload)
 	. = ..()
+	machines -= src
+	fast_objects += src //process every 0.5 instead of every 2
 
 	pixel_x = ((src.dir & 3)? (0) : (src.dir == 4 ? WORLD_ICON_SIZE : -WORLD_ICON_SIZE))
 	pixel_y = ((src.dir & 3)? (src.dir ==1 ? WORLD_ICON_SIZE : -WORLD_ICON_SIZE) : (0))
+	return INITIALIZE_HINT_LATELOAD // Once the doors, flashers and lockers are there
 
+/obj/machinery/door_timer/LateInitialize()
 	for(var/obj/machinery/door/window/brigdoor/M in all_doors)
 		if (M.id_tag == src.id_tag)
 			targets += M

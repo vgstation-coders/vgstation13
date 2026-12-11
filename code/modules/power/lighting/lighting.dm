@@ -143,24 +143,6 @@ var/global/list/obj/machinery/light/alllights = list()
 
 	var/idle = 0 // For process().
 
-// create a new lighting fixture
-/obj/machinery/light/New()
-	..()
-	if(spawn_with_bulb)
-		current_bulb = new spawn_with_bulb()
-	else
-		update(0)
-	alllights += src
-	lights_area = get_area(src)
-	if(lights_area)
-		lights_area.lights += src
-
-	if(map.broken_lights && break_chance)
-		if(ticker && ticker.current_state == GAME_STATE_PREGAME) // only change the chance before roundstart
-			break_chance = clamp(break_chance-(last_crewscore/(10000/break_chance)),0,break_chance*2) // 10% at highest, 0% at lowest
-		if(prob(break_chance))
-			broken(1)
-
 /obj/machinery/light/supports_holomap()
 	return TRUE
 
@@ -265,10 +247,25 @@ var/global/list/obj/machinery/light/alllights = list()
 	icon_state = "floor-empty"
 	spawn_with_bulb = null
 
+// create a new lighting fixture
 /obj/machinery/light/initialize(mapload)
 	. = ..()
 	if(mapload)
 		add_self_to_holomap()
+	if(spawn_with_bulb)
+		current_bulb = new spawn_with_bulb()
+	else
+		update(0)
+	alllights += src
+	lights_area = get_area(src)
+	if(lights_area)
+		lights_area.lights += src
+
+	if(map.broken_lights && break_chance)
+		if(ticker && ticker.current_state == GAME_STATE_PREGAME) // only change the chance before roundstart
+			break_chance = clamp(break_chance-(last_crewscore/(10000/break_chance)),0,break_chance*2) // 10% at highest, 0% at lowest
+		if(prob(break_chance))
+			broken(1)
 
 /obj/machinery/light/Destroy()
 	seton(0)

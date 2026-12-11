@@ -135,8 +135,11 @@
 		if(!cooldown_state)
 			playsound(src, 'sound/machines/ping.ogg', 50, 0)
 
-/obj/machinery/autoborger/conveyor/New()
-	..()
+/obj/machinery/autoborger/conveyor/initialize(mapload)
+	. = ..()
+	return INITIALIZE_HINT_LATELOAD // Once the floors around are there
+
+/obj/machinery/autoborger/conveyor/LateInitialize()
 	var/turf/T = loc
 	if(T)
 		// Spawn Conveyour Belts

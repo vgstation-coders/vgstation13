@@ -155,7 +155,7 @@
 	mask_type = /obj/item/clothing/mask/gas
 	boot_type = /obj/item/clothing/shoes/magboots/trauma
 
-/obj/machinery/suit_storage_unit/New()
+/obj/machinery/suit_storage_unit/initialize(mapload)
 	. = ..()
 	openimage = image(icon,src, "[department]_open")
 	closeimage = image(icon,src, "[department]_close")
@@ -168,6 +168,17 @@
 		mask = new mask_type(src)
 	if(boot_type)
 		boots = new boot_type(src)
+	component_parts = newlist(
+		/obj/item/weapon/circuitboard/suit_storage_unit,
+		/obj/item/weapon/stock_parts/manipulator,
+		/obj/item/weapon/stock_parts/micro_laser,
+		/obj/item/weapon/stock_parts/micro_laser,
+		/obj/item/weapon/stock_parts/scanning_module,
+		/obj/item/weapon/stock_parts/capacitor,
+		/obj/item/weapon/stock_parts/console_screen
+	)
+
+	RefreshParts()
 
 /obj/machinery/suit_storage_unit/update_icon()
 	overlays.len = 0
@@ -775,20 +786,3 @@
 			R.cell.give(30)
 
 //////////////////////////////REMINDER: Make it lock once you place some fucker inside.
-
-
-/obj/machinery/suit_storage_unit/New()
-	. = ..()
-	component_parts = newlist(
-		/obj/item/weapon/circuitboard/suit_storage_unit,
-		/obj/item/weapon/stock_parts/manipulator,
-		/obj/item/weapon/stock_parts/micro_laser,
-		/obj/item/weapon/stock_parts/micro_laser,
-		/obj/item/weapon/stock_parts/scanning_module,
-		/obj/item/weapon/stock_parts/capacitor,
-		/obj/item/weapon/stock_parts/console_screen
-	)
-
-	RefreshParts()
-
-
