@@ -28,7 +28,9 @@ var/list/infected_cleanables = list()
 	var/fake_DNA = "random splatters"//for DNA-less splatters
 	var/stain_name //a stained item will be described as "<stain_name>-stained" if stain_name isn't null. eg. stain_name = "vomit" -> "vomit-stained"
 
-/obj/effect/decal/cleanable/New(var/loc, var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
+//Applies the arguments the cleanable was created with, before initialize() picks an icon and draws it.
+//Subtypes with arguments of their own override this and take them after these.
+/obj/effect/decal/cleanable/proc/apply_constructor_args(var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
 	if(age)
 		setPersistenceAge(age)
 	if(icon_state)
@@ -42,10 +44,6 @@ var/list/infected_cleanables = list()
 		src.pixel_x = pixel_x
 	if(pixel_y)
 		src.pixel_y = pixel_y
-
-	fixDNA()
-
-	..(loc)
 
 /obj/effect/decal/cleanable/proc/fixDNA()
 	if (!istype(blood_DNA, /list))
@@ -83,8 +81,13 @@ var/list/infected_cleanables = list()
 				I.add_blood_from_data(blood_data)
 	anchored = TRUE
 
-/obj/effect/decal/cleanable/initialize(mapload)
+/obj/effect/decal/cleanable/initialize(mapload, ...) // The rest are apply_constructor_args()'s
 	. = ..()
+	apply_constructor_args(arglist(args.Copy(2)))
+	if(QDELETED(src)) // Bad arguments
+		return
+	fixDNA()
+
 	if(icon_state == initial(icon_state) && length(random_icon_states)) // Unless the map set one
 		icon_state = pick(random_icon_states)
 	blood_list += src

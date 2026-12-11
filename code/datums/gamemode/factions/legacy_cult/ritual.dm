@@ -260,14 +260,12 @@ var/runedec = 0 // Rune cap ?
 				</html>
 				"}
 
-/obj/item/weapon/tome_legacy/New(var/datum/faction/cult/narsie/our_cult) // Multiple cults with multiple words ? Why not
-	if (!istype(our_cult))
-		our_cult = find_active_faction_by_type(/datum/faction/cult/narsie) // No cult given, let's find ours
+/obj/item/weapon/tome_legacy/initialize(mapload)
+	. = ..()
+	var/datum/faction/cult/narsie/our_cult = find_active_faction_by_type(/datum/faction/cult/narsie)
 	if (istype(our_cult))
 		my_cult = our_cult
 		cultwords = my_cult.cult_words
-		return ..()
-	return FALSE
 
 /obj/item/weapon/tome_legacy/Topic(href,href_list[])
 	if (src.loc == usr)

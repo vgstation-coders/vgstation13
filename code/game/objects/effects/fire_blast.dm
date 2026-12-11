@@ -13,9 +13,6 @@
 	var/spread_start = 100
 	var/spread_chance = 20
 
-/obj/effect/fire_blast/New(atom/A, var/damage = 0, var/current_step = 0, var/age = 1, var/pressure = 0, var/blast_temperature = 0, var/fire_duration, var/origin) // Declares the arguments for new calls that name them
-	..()
-
 /obj/effect/fire_blast/initialize(mapload, var/damage = 0, var/current_step = 0, var/age = 1, var/pressure = 0, var/blast_temperature = 0, var/fire_duration, var/origin)
 	. = ..()
 	var/atom/A = loc
@@ -137,8 +134,8 @@
 	duration = 3 SECONDS
 	spread_chance = 5
 
-/obj/effect/fire_blast/blue/New(T, var/damage = 0, var/current_step = 0, var/age = 1, var/pressure = 0, var/blast_temperature = 0, var/fire_duration)
-	..(T, damage, current_step, age, pressure, blast_temperature, fire_duration)
+/obj/effect/fire_blast/blue/initialize(mapload, var/damage = 0, var/current_step = 0, var/age = 1, var/pressure = 0, var/blast_temperature = 0, var/fire_duration)
+	. = ..(mapload, damage, current_step, age, pressure, blast_temperature, fire_duration)
 
 /obj/effect/fire_blast/no_spread
 	spread = 0

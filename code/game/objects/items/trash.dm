@@ -14,7 +14,8 @@
 	var/age = 1 //For map persistence. +1 per round that this item has survived. After a certain amount, it will not carry on to the next round anymore.
 	//var/global/list/trash_items = list()
 
-/obj/item/trash/New(loc, age, icon_state, color, dir, pixel_x, pixel_y, obj/item/source)
+/obj/item/trash/initialize(mapload, age, icon_state, color, dir, pixel_x, pixel_y, obj/item/source)
+	. = ..()
 	if(age)
 		setPersistenceAge(age)
 	if(icon_state)
@@ -28,10 +29,6 @@
 	if(pixel_y)
 		src.pixel_y = pixel_y
 
-	..(loc)
-
-/obj/item/trash/initialize()
-	. = ..()
 	trash_items += src
 	if(persistence_type)
 		SSpersistence_map.track(src, persistence_type)
@@ -300,17 +297,14 @@ var/list/crushed_cans_cache = list()
 	throw_range = 8
 	throw_speed = 3
 
-// Keeps its arguments declared: cans get crushed with new /obj/item/trash/soda_cans(T, icon_state = ...)
-/obj/item/trash/soda_cans/New(var/loc, var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
+// A saved can's name comes in as its color
+/obj/item/trash/soda_cans/initialize(mapload, age, icon_state, color, dir, pixel_x, pixel_y)
 	name = color
-	..(loc, age, icon_state, null, dir, pixel_x, pixel_y)
-
-/obj/item/trash/soda_cans/initialize(mapload)
 	if (!name && mapload)//no color, therefore pre-mapped
 		persistence_type = null
-	. = ..()
-	if(icon_state != initial(icon_state)) // /obj/item/trash/New() set the icon_state it was given
-		make_crushed_can(icon_state)
+	. = ..(mapload, age, icon_state, null, dir, pixel_x, pixel_y)
+	if(src.icon_state != initial(src.icon_state)) // /obj/item/trash/initialize() set the icon_state it was given
+		make_crushed_can(src.icon_state)
 
 	if (!name)
 		var/list/random_crushed_cans = list(

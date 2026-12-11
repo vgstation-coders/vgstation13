@@ -15,20 +15,19 @@
 	stain_name = "fuel"
 	var/merges = TRUE // Takes its amount from new, merges into the liquid fuel already on its turf and spreads
 
-/obj/effect/decal/cleanable/liquid_fuel/New(newLoc,amt=1)
+/obj/effect/decal/cleanable/liquid_fuel/initialize(mapload, amt=1)
+	. = ..()
 	if(merges)
 		src.amount = amt
 
 		//Be absorbed by any other liquid fuel in the tile.
-		for(var/obj/effect/decal/cleanable/liquid_fuel/other in newLoc)
+		for(var/obj/effect/decal/cleanable/liquid_fuel/other in loc)
 			if(other != src)
 				other.amount += src.amount
 				spawn other.Spread()
-				qdel(src)
-				return
+				return INITIALIZE_HINT_QDEL
 
 		Spread()
-	. = ..()
 
 /obj/effect/decal/cleanable/liquid_fuel/proc/Spread()
 	//Allows liquid fuels to sometimes flow into other tiles.
@@ -93,12 +92,11 @@
 		anchored = 1 //Why the fuck was this set to 0
 		merges = FALSE
 
-/obj/effect/decal/cleanable/liquid_fuel/flamethrower_fuel/New(newLoc, amt = 1, d = 0)
+/obj/effect/decal/cleanable/liquid_fuel/flamethrower_fuel/initialize(mapload, amt = 1, d = 0)
+	. = ..(mapload)
 	dir = d //Setting this direction means you won't get torched by your own flamethrower.
-	var/turf/T = newLoc
-	if(istype(T))
+	if(isturf(loc))
 		try_hotspot_expose(70000, FULL_FLAME, 1)
-	..(newLoc)
 
 /obj/effect/decal/cleanable/liquid_fuel/flamethrower_fuel/Spread()
 	//The spread for flamethrower fuel is much more precise, to create a wide fire pattern.

@@ -13,7 +13,7 @@
 	var/single = 1
 	var/bee_count // A saved pile's number of bees, given to new as its color
 
-/obj/effect/decal/cleanable/bee/New(var/loc, var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
+/obj/effect/decal/cleanable/bee/apply_constructor_args(var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
 	if (isnum(color))
 		bee_count = color
 	..()

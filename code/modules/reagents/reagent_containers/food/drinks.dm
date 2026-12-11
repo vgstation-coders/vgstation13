@@ -943,7 +943,7 @@
 	else if (!isGlass && (user.a_intent == I_HURT))
 		var/turf/T = get_turf(user)
 		user.drop_item(src, T, 1)
-		var/obj/item/trash/soda_cans/crushed_can = new (T, icon_state = icon_state)
+		var/obj/item/trash/soda_cans/crushed_can = new (T, null, icon_state)
 		crushed_can.name = "crushed [name]"
 		user.put_in_active_hand(crushed_can)
 		playsound(user, 'sound/items/can_crushed.ogg', 75, 1)

@@ -99,7 +99,7 @@
 
 	for(var/turf/T in locations)
 		//Create the flames at their intended location
-		var/obj/effect/fire_blast/ring_of_fire/F = new /obj/effect/fire_blast/ring_of_fire(T, fire_duration = duration)
+		var/obj/effect/fire_blast/ring_of_fire/F = new /obj/effect/fire_blast/ring_of_fire(T, 0, 0, 1, 0, 0, duration)
 
 		var/lock_id = "\ref[F]"
 		var/datum/locking_category/ring_of_fire/locking_cat = add_lock_cat(/datum/locking_category/ring_of_fire, lock_id)

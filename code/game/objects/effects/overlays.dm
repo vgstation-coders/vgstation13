@@ -25,9 +25,6 @@
 	anchored = 1
 	var/tmp/atom/BeamSource
 
-/obj/effect/overlay/beam/New(var/turf/loc, var/lifetime = 10, var/fade = 0, var/src_icon = 'icons/effects/beam.dmi', var/icon_state = "b_beam", var/base_damage = 30, var/col_override = null, var/col_shift = null) // Declares the arguments for new calls that name them
-	..()
-
 /obj/effect/overlay/beam/initialize(mapload, var/lifetime = 10, var/fade = 0, var/src_icon = 'icons/effects/beam.dmi', var/icon_state = "b_beam", var/base_damage = 30, var/col_override = null, var/col_shift = null)
 	. = ..()
 	setup_beam(lifetime, fade, src_icon, icon_state, base_damage, col_override, col_shift)

@@ -215,9 +215,6 @@
 
 	var/failsafe = 100
 
-/obj/effect/bloodcult_jaunt/New(var/turf/loc, var/mob/user, var/turf/destination, var/turf/packup, var/mob/activator) // Declares the arguments for new calls that name them
-	..()
-
 /obj/effect/bloodcult_jaunt/initialize(mapload, var/mob/user, var/turf/destination, var/turf/packup, var/mob/activator)
 	. = ..()
 	if (!user && !packup && !force_jaunt)
@@ -1098,18 +1095,13 @@ var/list/dance_platform_prisoners = list()
 	var/near_turfs = list()
 	var/far_turfs = list()
 
-/obj/effect/cult_ritual/tear_spawners/New(turf/loc, var/datum/rune_spell/tearreality/_source)
-	if (!_source)
-		qdel(src)
-		return
-	source = _source
-	if (source.destroying_self)
-		qdel(src)
-		return
-	..()
-
 /obj/effect/cult_ritual/tear_spawners/initialize(mapload, var/datum/rune_spell/tearreality/_source)
 	. = ..()
+	if (!_source)
+		return INITIALIZE_HINT_QDEL
+	source = _source
+	if (source.destroying_self)
+		return INITIALIZE_HINT_QDEL
 	if (!finished)
 		start_loop()
 
@@ -1231,14 +1223,12 @@ var/list/dance_platform_prisoners = list()
 	finished = TRUE
 	var/obj/structure/cult/pillar
 
-/obj/effect/cult_ritual/tear_spawners/pillar_spawner/New(turf/loc, var/datum/rune_spell/tearreality/_source, var/_direction)
-	if (!_direction)
-		qdel(src)
-		return
-	..()
-
 /obj/effect/cult_ritual/tear_spawners/pillar_spawner/initialize(mapload, var/datum/rune_spell/tearreality/_source, var/_direction)
 	. = ..()
+	if (. == INITIALIZE_HINT_QDEL)
+		return
+	if (!_direction)
+		return INITIALIZE_HINT_QDEL
 	if (source)
 		source.pillar_spawners += src
 	direction = _direction
@@ -1303,6 +1293,8 @@ var/list/dance_platform_prisoners = list()
 
 /obj/effect/cult_ritual/tear_spawners/gateway_spawner/initialize(mapload, var/datum/rune_spell/tearreality/_source)
 	. = ..()
+	if (. == INITIALIZE_HINT_QDEL)
+		return
 	source?.gateway_spawners += src
 
 	for(var/direc in cardinal)

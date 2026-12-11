@@ -159,9 +159,6 @@ steam.start() -- spawns the effect
 /obj/effect/sparks/nosurfaceburn
 	surfaceburn = 0
 
-/obj/effect/sparks/New(var/travel_dir)
-	..()
-
 /obj/effect/sparks/proc/start(var/travel_dir, var/max_energy=3)
 	move_dir=travel_dir
 	energy=rand(1,max_energy)
@@ -1194,9 +1191,6 @@ steam.start() -- spawns the effect
 	anchored = 1
 	mouse_opacity = 0
 	var/overlay_state = "LZ_warn"
-
-/obj/effect/landing_zone/New(loc, var/corner = FALSE) // Declares the argument for new calls that name it
-	..()
 
 /obj/effect/landing_zone/initialize(mapload, var/corner = FALSE)
 	. = ..()

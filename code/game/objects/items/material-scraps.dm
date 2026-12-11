@@ -7,13 +7,11 @@
 	flammable = FALSE
 	var/sheet_material = MAT_IRON
 
-/obj/item/trash/scrap/New(loc, age, icon_state, color, dir, pixel_x, pixel_y, obj/item/source, material_amount = CC_PER_SHEET_DEFAULT, material_type)
+/obj/item/trash/scrap/initialize(mapload, age, icon_state, color, dir, pixel_x, pixel_y, obj/item/source, material_amount = CC_PER_SHEET_DEFAULT, material_type)
+	// Before ..(): /atom/movable/initialize() makes the materials from starting_materials
 	if(material_type)
 		sheet_material = material_type
 	starting_materials = list("[sheet_material]" = material_amount)
-	..()
-
-/obj/item/trash/scrap/initialize(mapload, age, icon_state, color, dir, pixel_x, pixel_y, obj/item/source, material_amount = CC_PER_SHEET_DEFAULT, material_type)
 	. = ..()
 	var/datum/material/mat = materials.getMaterial(sheet_material)
 	sheet_type = mat.sheettype

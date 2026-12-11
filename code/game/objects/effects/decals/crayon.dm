@@ -11,11 +11,11 @@
 	var/mainColour = "#FFFFFF"
 	var/shadeColour = "#000000"
 
-/obj/effect/decal/cleanable/crayon/New(loc,age,icon_state,color = "#FFFFFF",dir,pixel_x,pixel_y,shade = "#000000",var/type = "rune")
+/obj/effect/decal/cleanable/crayon/apply_constructor_args(age,icon_state,color = "#FFFFFF",dir,pixel_x,pixel_y,shade = "#000000",var/type = "rune")
 	src.mainColour = color
 	src.shadeColour = shade
 	name = type
-	..()
+	..(age, icon_state, color, dir, pixel_x, pixel_y)
 
 /obj/effect/decal/cleanable/crayon/initialize(mapload)
 	. = ..()
@@ -87,8 +87,8 @@
 /obj/effect/decal/cleanable/crayon/fuckyou
 	icon_state = "fuckyou"
 
-/obj/effect/decal/cleanable/crayon/fuckyou/New()
-	..(color = "#007F0E", shade = "#02560B", type = "fuckyou")
+/obj/effect/decal/cleanable/crayon/fuckyou/apply_constructor_args()
+	..(null, null, "#007F0E", null, null, null, "#02560B", "fuckyou")
 
 /obj/effect/decal/cleanable/crayon/text
 	name = "written text"
@@ -100,10 +100,10 @@
 	var/fontsize = 6
 	var/font = "Comic Sans MS"
 
-/obj/effect/decal/cleanable/crayon/text/New(loc,age,icon_state,color = "#FFFFFF",dir,pixel_x,pixel_y,shade = "#000000",var/type = "Sample Text",size = 6,fontname = "DK Cool Crayon")
+/obj/effect/decal/cleanable/crayon/text/apply_constructor_args(age,icon_state,color = "#FFFFFF",dir,pixel_x,pixel_y,shade = "#000000",var/type = "Sample Text",size = 6,fontname = "DK Cool Crayon")
 	fontsize = size
 	font = fontname
-	..()
+	..(age, icon_state, color, dir, pixel_x, pixel_y, shade, type)
 
 /obj/effect/decal/cleanable/crayon/text/update_icon()
 	desc = "\"[name]\", written in crayon."

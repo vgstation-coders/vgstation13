@@ -67,7 +67,7 @@
 /obj/effect/decal/cleanable/blood/tracks/process()
 	return PROCESS_KILL
 
-/obj/effect/decal/cleanable/blood/tracks/New(var/loc, var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y, var/basecolor, var/list/steps_to_remake)
+/obj/effect/decal/cleanable/blood/tracks/apply_constructor_args(var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y, var/basecolor, var/list/steps_to_remake)
 	if(steps_to_remake && steps_to_remake.len)
 		for(var/list/comingdir_goingdir_and_bloodcolor_in_that_order in steps_to_remake)
 			if(!comingdir_goingdir_and_bloodcolor_in_that_order || comingdir_goingdir_and_bloodcolor_in_that_order.len != 3)

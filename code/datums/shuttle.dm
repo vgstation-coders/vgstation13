@@ -1819,7 +1819,7 @@
 	clear_warnings()
 	for(var/turf/T in turf_list)
 		var/is_corner = is_corner_turf(T)
-		new /obj/effect/landing_zone(T, corner = is_corner)
+		new /obj/effect/landing_zone(T, is_corner)
 
 /datum/landing_zone/proc/clear_warnings()
 	update_turfs()

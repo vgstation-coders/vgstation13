@@ -2695,7 +2695,7 @@ var/list/seer_rituals = list()
 	playsound(T, 'sound/effects/cultjaunt_prepare.ogg', 75, 0, -3)
 	spawn(10)
 		playsound(T, 'sound/effects/cultjaunt_land.ogg', 30, 0, -3)
-		var/obj/effect/bloodcult_jaunt/new_jaunt = new /obj/effect/bloodcult_jaunt(T,null,destination,T, activator = activator)
+		var/obj/effect/bloodcult_jaunt/new_jaunt = new /obj/effect/bloodcult_jaunt(T,null,destination,T, activator)
 		C.gain_devotion(10, DEVOTION_TIER_0, "path_entrance", new_jaunt)
 		flick("cult_jaunt_land",landing_animation)
 
