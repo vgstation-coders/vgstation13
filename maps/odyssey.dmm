@@ -7130,7 +7130,7 @@
 "xJ" = (
 /obj/machinery/docklight{
 	id_tag = "NT Outpost";
-	name = "NTEV Odyssey Docking Light"
+	name = "Docking Light"
 	},
 /turf/unsimulated/floor/planetary/concrete,
 /area/surface/nt_outpost)
@@ -10925,10 +10925,7 @@
 	},
 /area/odyssey/store)
 "KA" = (
-/obj/machinery/docklight{
-	id_tag = "NTEV Odyssey Crew Transfer Shuttle Landing Zone";
-	name = "NTEV Odyssey Transfer Shuttle Docking Light"
-	},
+/obj/machinery/docklight/odyssey_transfer,
 /turf/unsimulated/floor/planetary/concrete,
 /area/surface/nt_outpost)
 "KB" = (

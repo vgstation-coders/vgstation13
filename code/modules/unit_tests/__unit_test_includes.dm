@@ -41,6 +41,7 @@
 #include "rig_power.dm"
 #include "roulette_revolver.dm"
 #include "set_species.dm"
+#include "ship_command.dm"
 #include "shuttles.dm"
 #include "skin_tone.dm"
 #include "smelting.dm"

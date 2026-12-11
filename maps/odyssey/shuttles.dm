@@ -30,8 +30,8 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	req_access = list(access_captain)
 
 /datum/shuttle/odyssey/initialize()
-	// share with theseus, derive ship name from map name rather than hardcoding it in strings
-	name = "[map.nameLong]"
+	// Shared with Theseus: the ship's name comes from the map rather than being hardcoded in strings
+	follow_ship_name()
 	.=..()
 	outpost_dock = add_dock(/obj/docking_port/destination/odyssey/outpost)
 	add_dock(/obj/docking_port/destination/odyssey/deep_space)
@@ -77,6 +77,23 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 	if(map)
 		map.ship_shuttle = src
+
+/datum/shuttle/odyssey/name_after_ship()
+	var/old_name = name
+	name = map.get_ship_name()
+	if(old_name == name)
+		return
+	// Our deep space parking spot and transit level are named after us too, as is a destination we're announcing
+	for(var/obj/docking_port/destination/D in docking_ports)
+		D.areaname = replacetext(D.areaname, old_name, name)
+	transit_destination_name = replacetext(transit_destination_name, old_name, name)
+	for(var/datum/virtual_z/vz in map.getAllVLevels())
+		if(vz.linked_shuttle == src)
+			vz.name = replacetext(vz.name, old_name, name)
+
+// The port the ship starts the round at. Its name locks when it first leaves here.
+/datum/shuttle/odyssey/proc/get_home_port()
+	return outpost_dock
 
 /datum/shuttle/odyssey/proc/update_outpost_power()
 	var/at_outpost = outpost_dock && current_port == outpost_dock
@@ -175,10 +192,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(transit_port)
 		transit_port.areaname = "Hyperspace"
 	if(current_port != transit_port)
-		captain_announce("The [map.nameLong] will be departing to [transit_destination_name] in 30 seconds.")
+		captain_announce("The [map.get_ship_name()] will be departing to [transit_destination_name] in 30 seconds.")
 		if(istype(odyssey_transfer_shuttle?.current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 			for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in odyssey_transfer_shuttle.control_consoles)
-				C.announce("The [map.nameLong] will be departing in 30 seconds. This shuttle will undock and return to the NT Outpost.")
+				C.announce("The [map.get_ship_name()] will be departing in 30 seconds. This shuttle will undock and return to the NT Outpost.")
 		liftoff_time = world.time + get_pre_flight_delay()
 		// Seal the outer port/starboard airlocks before takeoff so nobody gets vented.
 		for(var/obj/machinery/door/airlock/A in shuttle_contents())
@@ -202,7 +219,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		if(announce_delay > 0)
 			spawn(announce_delay)
 				if(destination_port)
-					captain_announce("The [map.nameLong] will be arriving at [dest_name] in 10 seconds.")
+					captain_announce("The [map.get_ship_name()] will be arriving at [dest_name] in 10 seconds.")
 	..()
 	// Start periodic engine firing if we're now in hyperspace transit
 	if(current_port == transit_port)
@@ -222,7 +239,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	. = ..()
 	if(!.)
 		// The rest of the crew heard the arrival announcement, let them know we're still in hyperspace
-		captain_announce("The [map.nameLong] was unable to land at [capitalize(dest_name)]: the landing zone is obstructed. The ship is holding in hyperspace until a new destination is selected.")
+		captain_announce("The [map.get_ship_name()] was unable to land at [capitalize(dest_name)]: the landing zone is obstructed. The ship is holding in hyperspace until a new destination is selected.")
 
 /datum/shuttle/odyssey/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
 	if(bluespace_jump_state == JUMP_COMMITTED)
@@ -244,7 +261,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	// Covers regular flights (pre_flight() moving us into transit), the Bluespace jump and admin moves.
 	if(D)
 		release_transfer_shuttle()
-	return ..()
+	var/leaving_home = D && D != current_port && current_port && current_port == get_home_port()
+	. = ..()
+	if(. && leaving_home)
+		map.lock_ship_name()
 
 /// release_transfer_shuttle() sends the crew transfer shuttle home instead of carrying it along, as long as its NT Outpost dock is free
 /datum/shuttle/odyssey/will_carry_along(datum/shuttle/S)
@@ -263,14 +283,14 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/obj/docking_port/destination/ship_dock = T.current_port
 	T.auto_return_timer = 0
 	if(!T.outpost_dock || T.outpost_dock.docked_with)
-		message_admins("WARNING: [T.name] is docked to the departing [map.nameLong] but its NT Outpost dock is unavailable. It will be dragged along with the ship.")
+		message_admins("WARNING: [T.name] is docked to the departing [map.get_ship_name()] but its NT Outpost dock is unavailable. It will be dragged along with the ship.")
 		return
 	for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in T.control_consoles)
-		C.announce("The [map.nameLong] is departing. Emergency undock - returning to the NT Outpost.")
+		C.announce("The [map.get_ship_name()] is departing. Emergency undock - returning to the NT Outpost.")
 	if(!T.move_to_dock(T.outpost_dock))
-		message_admins("WARNING: [T.name] failed to undock from the departing [map.nameLong]. It will be dragged along with the ship.")
+		message_admins("WARNING: [T.name] failed to undock from the departing [map.get_ship_name()]. It will be dragged along with the ship.")
 		return
-	log_game("[T.name] ([T.type]) was sent back to the NT Outpost because the [map.nameLong] departed while it was docked.")
+	log_game("[T.name] ([T.type]) was sent back to the NT Outpost because the [map.get_ship_name()] departed while it was docked.")
 	if(T.moving)
 		// Cancel whatever flight the transfer shuttle had queued, it's already home.
 		ship_dock.stop_warning_lights()
@@ -282,12 +302,15 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /obj/item/weapon/circuitboard/shuttle_control/odyssey
 	build_path = /obj/machinery/computer/shuttle_control/odyssey
 
-// gayly, Byond doesnt allow constexpr strings at type level so it has to be
-//  done here instead
+// Things named after the ship follow_ship_name() when they're made: BYOND doesn't allow non-constant strings at
+// type level, and the ship can be renamed during the round.
 /obj/item/weapon/circuitboard/shuttle_control/odyssey/New()
 	..()
-	name = "Circuit board ([map.nameLong] Shuttle Control)"
-	desc = "A circuit board for running the [map.nameLong]'s shuttle control computer."
+	follow_ship_name()
+
+/obj/item/weapon/circuitboard/shuttle_control/odyssey/name_after_ship()
+	name = "Circuit board ([map.get_ship_name()] Shuttle Control)"
+	desc = "A circuit board for running the [map.get_ship_name()]'s shuttle control computer."
 
 /obj/machinery/computer/shuttle_control/odyssey
 	circuit = "/obj/item/weapon/circuitboard/shuttle_control/odyssey"
@@ -295,7 +318,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /obj/machinery/computer/shuttle_control/odyssey/New()
 	link_to(odyssey_shuttle)
 	.=..()
-	name = "[map.nameLong] shuttle control computer"
+	follow_ship_name()
+
+/obj/machinery/computer/shuttle_control/odyssey/name_after_ship()
+	name = "[map.get_ship_name()] shuttle control computer"
 
 /obj/docking_port/destination/odyssey/outpost
 	areaname = "NT Outpost"
@@ -344,11 +370,14 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/auto_return_timer = 0
 
 /datum/shuttle/odyssey_transfer/initialize()
-	name = "[map.nameLong] transfer shuttle"
+	follow_ship_name()
 	.=..()
 	add_dock(/obj/docking_port/destination/odyssey_transfer/transfer)
 	add_dock(/obj/docking_port/destination/odyssey_transfer/nt_outpost)
 	outpost_dock = locate(/obj/docking_port/destination/odyssey_transfer/nt_outpost) in docking_ports
+
+/datum/shuttle/odyssey_transfer/name_after_ship()
+	name = "[map.get_ship_name()] transfer shuttle"
 
 /datum/shuttle/odyssey_transfer/after_flight()
 	..()
@@ -359,7 +388,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			odyssey_shuttle.release_transfer_shuttle()
 			return
 		for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in control_consoles)
-			C.announce("Docked with the [map.nameLong]. Auto-return to the NT Outpost in 60 seconds.")
+			C.announce("Docked with the [map.get_ship_name()]. Auto-return to the NT Outpost in 60 seconds.")
 		auto_return_timer = world.time + 60 SECONDS
 		spawn(60 SECONDS)
 			if(auto_return_timer && world.time >= auto_return_timer && istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer) && outpost_dock)
@@ -368,11 +397,31 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /obj/docking_port/destination/odyssey_transfer/transfer/New()
 	..()
-	areaname = "[map.nameLong] Crew Transfer Dock"
+	follow_ship_name()
+
+/obj/docking_port/destination/odyssey_transfer/transfer/name_after_ship()
+	areaname = "[map.get_ship_name()] Crew Transfer Dock"
 
 /obj/docking_port/destination/odyssey_transfer/nt_outpost/New()
 	..()
-	areaname = "[map.nameLong] Crew Transfer Shuttle Landing Zone"
+	follow_ship_name()
+
+/obj/docking_port/destination/odyssey_transfer/nt_outpost/name_after_ship()
+	areaname = odyssey_transfer_landing_zone_name()
+
+/proc/odyssey_transfer_landing_zone_name()
+	return "[map.get_ship_name()] Crew Transfer Shuttle Landing Zone"
+
+// Docking lights find their dock by its areaname, which here is named after the ship
+/obj/machinery/docklight/odyssey_transfer
+	name = "Transfer Shuttle Docking Light"
+
+/obj/machinery/docklight/odyssey_transfer/New()
+	..()
+	follow_ship_name()
+
+/obj/machinery/docklight/odyssey_transfer/name_after_ship()
+	id_tag = odyssey_transfer_landing_zone_name()
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer
 	icon_state = "syndishuttle"
@@ -380,33 +429,36 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /obj/machinery/computer/shuttle_control/odyssey_transfer/New()
 	link_to(odyssey_transfer_shuttle)
 	.=..()
-	name = "[map.nameLong] Crew Transfer Shuttle control computer"
+	follow_ship_name()
+
+/obj/machinery/computer/shuttle_control/odyssey_transfer/name_after_ship()
+	name = "[map.get_ship_name()] Crew Transfer Shuttle control computer"
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer/try_move(mob/user)
 	if(istype(selected_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 		var/datum/virtual_z/odyssey_vz = odyssey_shuttle?.current_port?.get_virtual_z()
 		if(!odyssey_vz || odyssey_vz.level_type != VZ_PARKING)
-			announce("The [map.nameLong] is not in deep space. Transfer shuttle cannot dock with the [map.nameLong].")
+			announce("The [map.get_ship_name()] is not in deep space. Transfer shuttle cannot dock with the [map.get_ship_name()].")
 			return
 		if(odyssey_shuttle.moving)
-			announce("The [map.nameLong] is preparing to depart. Transfer shuttle cannot dock with the [map.nameLong].")
+			announce("The [map.get_ship_name()] is preparing to depart. Transfer shuttle cannot dock with the [map.get_ship_name()].")
 			return
 	return ..()
 
 /obj/item/weapon/circuitboard/communications/odyssey
 	build_path = /obj/machinery/computer/communications/odyssey
 
-/obj/item/weapon/circuitboard/communications/odyssey/New()
-	..()
-	name = "Circuit board ([map.nameLong] Bridge Communications)"
-	desc = "A circuit board for running the [map.nameLong] bridge communications console."
-
+// On this map every communications board builds the ship's bridge console
 /obj/item/weapon/circuitboard/communications/New()
 	..()
 	if(build_path == /obj/machinery/computer/communications)
-		name = "Circuit board ([map.nameLong] Bridge Communications)"
-		desc = "A circuit board for running the [map.nameLong] bridge communications console."
 		build_path = /obj/machinery/computer/communications/odyssey
+	if(build_path == /obj/machinery/computer/communications/odyssey)
+		follow_ship_name()
+
+/obj/item/weapon/circuitboard/communications/name_after_ship()
+	name = "Circuit board ([map.get_ship_name()] Bridge Communications)"
+	desc = "A circuit board for running the [map.get_ship_name()] bridge communications console."
 
 /obj/machinery/computer/communications/odyssey
 	circuit = "/obj/item/weapon/circuitboard/communications/odyssey"
@@ -446,7 +498,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(!emergency_shuttle || emergency_shuttle.online || emergency_shuttle.departed || emergency_shuttle.shutdown)
 		return
 	emergency_shuttle.incall()
-	captain_announce("The [map.nameLong]'s bridge communications array has been destroyed; Central Command cannot authorize continued exploration operations. Automated emergency protocol engaged: the Bluespace Drive is now charging for immediate return to Central Command.")
+	captain_announce("The [map.get_ship_name()]'s bridge communications array has been destroyed; Central Command cannot authorize continued exploration operations. Automated emergency protocol engaged: the Bluespace Drive is now charging for immediate return to Central Command.")
 	log_game("Communications Console destroyed. Bluespace jump initiated.")
 	message_admins("Communications Console destroyed. Bluespace jump initiated.", 1)
 
@@ -484,7 +536,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	return FALSE
 
 /datum/emergency_shuttle/odyssey/panel_title()
-	return "Bluespace Jump Control ([map.nameLong])"
+	return "Bluespace Jump Control ([map.get_ship_name()])"
 
 /datum/emergency_shuttle/odyssey/get_panel_jump_turf()
 	if(odyssey_shuttle?.linked_area?.area_turfs?.len)
@@ -806,11 +858,17 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /obj/docking_port/destination/vox/starboard_breach/New()
 	..()
-	areaname = "breach into the [map.nameLong] from the starboard side"
+	follow_ship_name()
+
+/obj/docking_port/destination/vox/starboard_breach/name_after_ship()
+	areaname = "breach into the [map.get_ship_name()] from the starboard side"
 
 /obj/docking_port/destination/vox/port_breach/New()
 	..()
-	areaname = "breach into the [map.nameLong] from the port side"
+	follow_ship_name()
+
+/obj/docking_port/destination/vox/port_breach/name_after_ship()
+	areaname = "breach into the [map.get_ship_name()] from the port side"
 
 /datum/shuttle/vox/initialize()
 	.=..()
