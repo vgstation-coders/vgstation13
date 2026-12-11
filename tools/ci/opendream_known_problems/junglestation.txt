@@ -1,0 +1,5 @@
+# Problems junglestation is known to have on OpenDream. tools/ci/opendream_map_test.py explains this file.
+Runtime in code/modules/randomMaps/transit.dm: Cannot get index 1 of null
+Runtime in maps/_map.dm: Cannot get index 1 of null
+UNIT TEST FAIL: /datum/unit_test/mommi_drop/drop_key_keeps_glued_item
+UNIT TEST FAIL: /datum/unit_test/mommi_drop/glued_claw_refuses_item_to_floor

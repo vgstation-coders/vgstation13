@@ -4,14 +4,15 @@ name: OpenDream maps
 # then boots it on OpenDreamServer the way ci.yml runs the unit tests: unit tests compiled in, the round
 # starts on its own, the tests run and the world shuts down.
 #
-# A compile error fails the check. Boot problems (runtimes, failed unit tests, a server that doesn't stop)
-# are annotated as warnings and listed in the job summary, but don't fail the check yet: most maps still log
-# runtimes on OpenDream that a mapper didn't cause. Remove --report-only from the boot step once they boot clean.
+# A compile error fails the check. So does a boot where the server crashes or doesn't stop, where the unit
+# tests never run, or that has a runtime or a failed unit test that isn't a known problem of the map. Most maps
+# have runtimes on OpenDream that a mapper didn't cause: tools/ci/opendream_known_problems/<map>.txt lists them,
+# and changing that file boots the map.
 #
 # A change to maps/_map_override.dm compiles every map, without booting the ones whose own files didn't change.
 #
 # tools/ci/opendream_maps.py picks the maps and says what counts as a map's files.
-# tools/ci/opendream_map_test.sh compiles and boots one map.
+# tools/ci/opendream_map_test.py compiles and boots one map, and explains the known problems files.
 
 on:
   pull_request:
@@ -20,7 +21,8 @@ on:
     - 'maps/**'
     - '.github/workflows/opendream_maps.yml'
     - 'tools/ci/opendream_map*'
-    # Read or edited by opendream_map_test.sh; listed in opendream_maps.py's SELF too.
+    - 'tools/ci/opendream_known_problems/**'
+    # Read or edited by opendream_map_test.py; listed in opendream_maps.py's SELF too.
     - 'tools/ci/od_lints.dm'
     - 'tools/travis/build.py'
     - 'tools/travis/config/config.txt'
@@ -169,13 +171,12 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Compile ${{ matrix.map }}
-        run: vgstation13/tools/ci/opendream_map_test.sh --map ${{ matrix.override }} --compile-only opendream logs/compile
+        run: python3 vgstation13/tools/ci/opendream_map_test.py --map ${{ matrix.override }} --compile-only opendream logs/compile
 
       # matrix.boot is false for a map picked only because maps/_map_override.dm changed.
       - name: Boot ${{ matrix.map }}
         if: env.BOOT == 'true' && matrix.boot
-        # Reported, not enforced yet: see the comment at the top.
-        run: vgstation13/tools/ci/opendream_map_test.sh --map ${{ matrix.override }} --report-only opendream logs/boot
+        run: python3 vgstation13/tools/ci/opendream_map_test.py --map ${{ matrix.override }} opendream logs/boot
 
       - name: Upload logs
         if: always()

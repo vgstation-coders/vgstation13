@@ -13,6 +13,8 @@ A map's files are maps/<map>.dm, everything it includes (following .dm includes)
 folder it includes from, other than maps/ itself. maps/odyssey/ belongs to both odyssey and theseus, for
 example. Paths are compared case-insensitively, since BYOND resolves includes that way.
 A change to the workflow or to the files it runs selects test_tiny, so the workflow tests itself.
+A change to a map's known problems (tools/ci/opendream_known_problems/<map>.txt, see opendream_map_test.py)
+selects that map.
 A change to maps/_map_override.dm selects every map, since it decides what each MAP_OVERRIDE value
 compiles. Those maps get "boot": false, so they are only compiled, unless their own files changed too.
 """
@@ -27,14 +29,15 @@ DME = "vgstation13.dme"
 SELF = {
     ".github/workflows/opendream_maps.yml",
     "tools/ci/opendream_maps.py",
-    "tools/ci/opendream_map_test.sh",
-    # Read or edited by opendream_map_test.sh.
+    "tools/ci/opendream_map_test.py",
+    # Read or edited by opendream_map_test.py.
     "tools/ci/od_lints.dm",
     "tools/travis/build.py",
     "tools/travis/config/config.txt",
     "dependencies.sh",
 }
 SELF_TEST_MAP = "test_tiny"
+KNOWN_PROBLEMS_DIR = "tools/ci/opendream_known_problems"
 
 DEFINE_RE = re.compile(r"^\s*(?://\s*)?#define\s+MAP_OVERRIDE\s+(\d+)\b")
 OVERRIDE_RE = re.compile(r"^\s*#(?:el)?if\s+MAP_OVERRIDE\s*==\s*(\d+)\s*$")
@@ -145,6 +148,7 @@ def changed_maps(changed_list):
     for entry in list_maps():
         files, folders = map_files(entry["map"])
         touched = changed & files or any(path.startswith(folder) for path in changed for folder in folders)
+        touched = touched or normalize(f"{KNOWN_PROBLEMS_DIR}/{entry['map']}.txt") in changed
         if touched or (entry["map"] == SELF_TEST_MAP and changed & SELF):
             selected.append(entry)
         elif map_table_changed:

@@ -1,0 +1,3 @@
+# Problems cubestation is known to have on OpenDream. tools/ci/opendream_map_test.py explains this file.
+Runtime in code/modules/mecha/equipment/tools/medical_tools.dm: Cannot get field "len" from null
+Runtime in code/modules/mining/abandoned_crates/vg.dm: pick() from empty list
