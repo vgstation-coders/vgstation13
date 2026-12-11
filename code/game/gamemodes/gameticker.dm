@@ -109,6 +109,11 @@ var/datum/controller/gameticker/ticker
 				pregame_timeleft = world.timeofday + remaining_time
 				going = LOBBY_TICKING
 				remaining_time = 0
+		#if UNIT_TESTS_AUTORUN
+			// The tests need the whole world, so they wait for the subsystems that initialize after this one, however short the lobby
+			if(Master.initializing)
+				continue
+		#endif
 			if(going && world.timeofday >= pregame_timeleft)
 				current_state = GAME_STATE_SETTING_UP
 	while (!setup())
