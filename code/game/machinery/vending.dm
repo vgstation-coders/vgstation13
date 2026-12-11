@@ -56,6 +56,7 @@ var/global/num_vending_terminals = 1
 	var/last_reply = 0
 	var/last_slogan = 0			//When did we last pitch?
 	var/slogan_delay = (2 MINUTES)	//How long until we can pitch again?
+	var/next_customer_scan = 0	//Nobody was in view last time we looked; don't look again until this time.
 	var/list/slogan_languages = list()
 	var/icon_vend				//Icon_state when vending!
 	var/icon_deny				//Icon_state when vending!
@@ -1167,7 +1168,7 @@ var/global/num_vending_terminals = 1
 		src.seconds_electrified -= 2 /* Machinery processing happens every 2 seconds. */
 
 	//Pitch to the people!  Really sell it!
-	if(!shut_up && (last_slogan + slogan_delay <= world.time) && (product_slogans.len > 0))
+	if(!shut_up && (last_slogan + slogan_delay <= world.time) && (next_customer_scan <= world.time) && (product_slogans.len > 0))
 		var/mob/living/carbon/human/target
 		var/target_dist
 		for(var/mob/living/carbon/human/H in view(7, src)) //We are only going to look for customers that can probably pay
@@ -1185,6 +1186,8 @@ var/global/num_vending_terminals = 1
 				var/slogan = pick_slogan(target)
 				speak(slogan,target)
 				last_slogan = world.time
+		else
+			next_customer_scan = world.time + 10 SECONDS
 
 	if(src.shoot_inventory && prob(shoot_chance))
 		src.throw_item()

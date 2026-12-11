@@ -194,6 +194,15 @@
 	. = ..()
 	reagents.add_reagent(WATER, 1000)
 
+/obj/structure/reagent_dispensers/watertank/holy
+	name = "holy watertank"
+	desc = "A storage tank containing holy water."
+
+/obj/structure/reagent_dispensers/watertank/holy/New()
+	. = ..()
+	reagents.clear_reagents()
+	reagents.add_reagent(HOLYWATER, 1000)
+
 /obj/structure/reagent_dispensers/watertank/suicide_act(var/mob/living/user)
 	if(ishuman(user))
 		var/mob/living/carbon/human/H = user

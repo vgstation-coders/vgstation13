@@ -930,7 +930,8 @@
 				B.brainmob.mind.transfer_to(src)
 
 			if(B.borer)
-				B.borer.perform_infestation(src)
+				if(!B.borer.perform_infestation(src))
+					B.borer.forceMove(get_turf(src))
 				B.borer=null
 
 			decapitated = null
@@ -1068,13 +1069,41 @@
 		update_inv_shoes(1)
 		return 1
 
-/mob/living/carbon/human/clean_act(var/cleanliness)
+/mob/living/carbon/human/clean_act(var/cleanliness, var/list/zone_sels)
 	..()
-	for(var/obj/item/I in held_items)
-		I.clean_act(cleanliness)
+
+	if(!zone_sels)
+		zone_sels = ALL_LIMBS
+
+	var/clean_all = zone_sels.len >= ALL_LIMBS.len
+	var/clean_head = (LIMB_HEAD in zone_sels) || (TARGET_EYES in zone_sels) || (TARGET_MOUTH in zone_sels)
+	var/clean_hands = (LIMB_LEFT_HAND in zone_sels) || (LIMB_RIGHT_HAND in zone_sels)
+
+	if(clean_all || clean_hands)
+		for(var/obj/item/I in held_items)
+			I.clean_act(cleanliness)
+
+	var/body_parts = 0
+	for(var/zone in zone_sels)
+		if(zone == LIMB_HEAD || zone == TARGET_EYES || zone == TARGET_MOUTH)
+			body_parts |= HEAD|FACE
+			continue
+		var/datum/organ/external/O = get_organ(zone)
+		if(O)
+			body_parts |= O.body_part
 
 	for(var/obj/item/clothing/C in get_equipped_items())
-		C.clean_act(cleanliness)
+		if(clean_all || (C.body_parts_covered & body_parts))
+			C.clean_act(cleanliness)
+			continue
+		// Items that cover nothing (or only flags like HIDETAIL) are cleaned by the slot they are
+		// worn in: headwear by a head splash, gloves by a hand splash, a suit or uniform by a torso splash.
+		if(clean_head && (C == head || C == wear_mask || C == glasses || C == ears))
+			C.clean_act(cleanliness)
+		else if(clean_hands && C == gloves)
+			C.clean_act(cleanliness)
+		else if((body_parts & (UPPER_TORSO|LOWER_TORSO)) && (C == wear_suit || C == w_uniform) && !(C.body_parts_covered & FULL_BODY))
+			C.clean_act(cleanliness)
 
 	if (cleanliness >= CLEANLINESS_SPACECLEANER)
 		color = ""//color is a bit easier to remove on humans, for convenience's sake
@@ -1380,6 +1409,18 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 		src.do_deferred_species_setup = 1
 	meat_type = species.meat_type
 	src.movement_speed_modifier = species.move_speed_multiplier
+
+	for(var/slot in list(slot_back, slot_wear_mask, slot_wear_suit, slot_w_uniform, slot_gloves, slot_glasses, slot_head, slot_ears, slot_shoes, slot_belt, slot_wear_id))
+		var/obj/item/equipped_item = get_item_by_slot(slot)
+		// canremove == 0 is deliberately stuck (sealed RIG pieces, cursed gear) and
+		// cant_drop items are pinned in place, so neither can leave the mob anyway.
+		if(!equipped_item || !equipped_item.canremove || equipped_item.cant_drop)
+			continue
+		// Ask whether the item still fits the new species, not whether the mob could
+		// put it on right now: mob_can_equip() also cares about the slots the item is
+		// already in, and its overrides message, sleep and run their own rules.
+		if(!equipped_item.fits_species(src, slot))
+			u_equip(equipped_item, TRUE)
 
 	if(dna)
 		dna.species = new_species_name
