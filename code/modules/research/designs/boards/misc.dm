@@ -179,7 +179,7 @@
 	req_tech = list(Tc_PROGRAMMING = 3)
 	build_type = MECHFAB
 	category = "Hardsuit_Upgrades"
-	materials = list(MAT_GLASS = 4000, MAT_SILVER = 300)
+	materials = list(MAT_GLASS = 4000, MAT_SILVER = 300, MAT_DIAMOND = 2000)
 	build_path = /obj/item/rig_module/speed_boost/overdrive
 
 //Transit tube module
