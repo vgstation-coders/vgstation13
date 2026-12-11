@@ -9,8 +9,8 @@
 	var/obj/item/organ/external/head/head = null
 	var/image/display_head = null
 
-/obj/structure/headpole/New(atom/A, var/obj/item/organ/external/head/H, var/obj/item/weapon/spear/S)
-	..(A)
+/obj/structure/headpole/initialize(mapload, var/obj/item/organ/external/head/H, var/obj/item/weapon/spear/S)
+	. = ..()
 	if(istype(H))
 		head = H
 		name = "[H.name]"

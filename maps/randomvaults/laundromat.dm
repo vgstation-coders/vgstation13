@@ -26,7 +26,7 @@
 	name = "meth cauldron"
 	desc = "Yeah Mr. Petrov... Yeah, SCIENCE!"
 
-/obj/structure/reagent_dispensers/cauldron/laundromat/meth/New()
+/obj/structure/reagent_dispensers/cauldron/laundromat/meth/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(METHAMPHETAMINE, 1000)
 
@@ -34,7 +34,7 @@
 	name = "space drugs cauldron"
 	desc = "HE CAN'T KEEP GETTING AWAY WITH IT!"
 
-/obj/structure/reagent_dispensers/cauldron/laundromat/spessdrugs/New()
+/obj/structure/reagent_dispensers/cauldron/laundromat/spessdrugs/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(SPACE_DRUGS, 1000)
 

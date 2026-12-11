@@ -437,8 +437,8 @@
 
 	var/additional_slowdown = 5
 
-/turf/unsimulated/floor/evil/breathing/New()
-	..()
+/turf/unsimulated/floor/evil/breathing/initialize(mapload)
+	. = ..()
 
 	icon_state = "breathingfloor_[rand(1,6)]"
 	additional_slowdown = rand(3,7)

@@ -66,8 +66,8 @@
 	cell.charge = cell.maxcharge
 	update_icon()
 
-/obj/structure/reagent_dispensers/cauldron/witch/New()
-	..()
+/obj/structure/reagent_dispensers/cauldron/witch/initialize(mapload)
+	. = ..()
 	name = "witch's cauldron"
 	reagents.add_reagent(MUTAGEN, 100)
 

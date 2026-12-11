@@ -546,7 +546,8 @@ var/list/apiaries_list = list()
 	var/remaining_work = 10
 	health = 20
 
-/obj/structure/wild_apiary/New(turf/loc, var/p = "")
+/obj/structure/wild_apiary/initialize(mapload, var/p = "")
+	. = ..()
 	prefix = p
 	icon_state = "[prefix][base_icon_state]0"
 

@@ -92,8 +92,8 @@
 	invisibility = 101
 	var/mob/master
 
-/obj/effect/ring_of_fire/New(loc, list/locations, duration, var/living_fire)
-	..()
+/obj/effect/ring_of_fire/initialize(mapload, list/locations, duration, var/living_fire)
+	. = ..()
 
 	var/list/processing_locking_cats = list()
 

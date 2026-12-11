@@ -56,6 +56,9 @@
 	mergeConnectedNetworksOnTurf() //Merge the powernet with on turf powernets
 	getViableNeighbours()
 	updateNeighbours()
+	..()
+
+/obj/structure/cable/powercreeper/initialize(mapload)
 	. = ..()
 	//we are processing
 	processing_objects.Add(src)

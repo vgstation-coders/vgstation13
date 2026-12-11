@@ -145,10 +145,9 @@
 	temperature = T20C
 	plane = PLATING_PLANE
 
-/turf/unsimulated/floor/ayy/New()
-	..()
+/turf/unsimulated/floor/ayy/initialize(mapload)
+	. = ..()
 	footstep_sound = sounds_ayy
-
 
 /turf/unsimulated/floor/ayy/Entered(atom/A, atom/OL) // Ayy alloy tiles play walking sound effects!
 	..()
@@ -202,8 +201,8 @@
 	temperature = T20C
 	plane = PLATING_PLANE
 
-/turf/unsimulated/floor/lab_asteroid/New()
-	..()
+/turf/unsimulated/floor/lab_asteroid/initialize(mapload)
+	. = ..()
 	if(prob(20))
 		icon_state = "asteroid[rand(0,12)]"
 

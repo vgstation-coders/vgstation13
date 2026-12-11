@@ -5,8 +5,8 @@
 	nitrogen = 0.01
 	temperature = TCMB
 
-/turf/simulated/floor/airless/New()
-	..()
+/turf/simulated/floor/airless/initialize(mapload)
+	. = ..()
 	name = "floor"
 
 
@@ -17,8 +17,8 @@
 	oxygen=0 // BIRDS HATE OXYGEN FOR SOME REASON
 	nitrogen = MOLES_O2STANDARD+MOLES_N2STANDARD // So it totals to the same pressure
 
-/turf/simulated/floor/plating/vox/New()
-	..()
+/turf/simulated/floor/plating/vox/initialize(mapload)
+	. = ..()
 	name = "plating"
 
 /turf/simulated/floor/vox
@@ -28,8 +28,8 @@
 	oxygen=0 // BIRDS HATE OXYGEN FOR SOME REASON
 	nitrogen = MOLES_O2STANDARD+MOLES_N2STANDARD // So it totals to the same pressure
 
-/turf/simulated/floor/vox/New()
-	..()
+/turf/simulated/floor/vox/initialize(mapload)
+	. = ..()
 	name = "floor"
 
 /turf/simulated/floor/vox/wood
@@ -66,8 +66,8 @@
 	thermal_material = new/datum/thermal_material/wood()
 	thermal_mass = 5
 
-/turf/simulated/floor/wood/New()
-	..()
+/turf/simulated/floor/wood/initialize(mapload)
+	. = ..()
 	footstep_sound = sounds_wood
 	footstep_sound_barefoot = sounds_wood_barefoot
 	footstep_sound_claw = sounds_wood_claw
@@ -78,15 +78,15 @@
 /turf/simulated/floor/vault
 	icon_state = "rockvault"
 
-/turf/simulated/floor/vault/New(location,type)
-	..()
-	icon_state = "[type]vault"
+/turf/simulated/floor/vault/initialize(mapload, type)
+	icon_state = "[type]vault" // Before the floor's initialize(), so it's the look the floor goes back to
+	. = ..()
 
 /turf/simulated/wall/vault
 	icon_state = "rockvault"
 
-/turf/simulated/wall/vault/New(location,type)
-	..()
+/turf/simulated/wall/vault/initialize(mapload, type)
+	. = ..()
 	icon_state = "[type]vault"
 
 /turf/simulated/floor/engine
@@ -311,8 +311,8 @@
 	thermal_material = new/datum/thermal_material/wood()
 	thermal_mass = 5
 
-/turf/simulated/floor/plating/deck/New()
-	..()
+/turf/simulated/floor/plating/deck/initialize(mapload)
+	. = ..()
 	icon_state = "deck"
 
 /turf/simulated/floor/plating/deck/update_icon()
@@ -332,8 +332,8 @@
 	nitrogen = 0.01
 	temperature = TCMB
 
-/turf/simulated/floor/plating/deck/airless/New()
-	..()
+/turf/simulated/floor/plating/deck/airless/initialize(mapload)
+	. = ..()
 	name = "deck"
 
 /turf/simulated/floor/plating/create_floor_tile()
@@ -347,8 +347,8 @@
 	nitrogen = 0.01
 	temperature = TCMB
 
-/turf/simulated/floor/plating/airless/New()
-	..()
+/turf/simulated/floor/plating/airless/initialize(mapload)
+	. = ..()
 	name = "plating"
 
 /turf/simulated/floor/bluegrid
@@ -389,8 +389,8 @@
 	name = "Water"
 	icon_state = "water"
 
-/turf/simulated/floor/beach/water/New()
-	..()
+/turf/simulated/floor/beach/water/initialize(mapload)
+	. = ..()
 	if(!BW)
 		BW = new
 	vis_contents.Add(BW)
@@ -413,8 +413,8 @@
 /turf/simulated/floor/grass/create_floor_tile()
 	floor_tile = new /obj/item/stack/tile/grass(null)
 
-/turf/simulated/floor/grass/New()
-	..()
+/turf/simulated/floor/grass/initialize(mapload)
+	. = ..()
 	footstep_sound = sounds_grass
 	footstep_sound_barefoot = sounds_grass
 	footstep_sound_claw = sounds_grass
@@ -454,7 +454,7 @@
 /turf/simulated/floor/carpet/cultify()
 	return
 
-/turf/simulated/floor/carpet/broken/New()
+/turf/simulated/floor/carpet/broken/initialize(mapload)
 	. = ..()
 	break_tile()
 
@@ -591,8 +591,8 @@
 		floor_tile = new /obj/item/stack/tile/plated_catwalk(null)
 		floor_tile.amount = 1
 
-/turf/simulated/floor/plated_catwalk/New()
-	..()
+/turf/simulated/floor/plated_catwalk/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /turf/simulated/floor/plated_catwalk/dark

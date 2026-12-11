@@ -677,6 +677,9 @@
 		qdel(src)
 		return
 	..()
+
+/obj/abstract/mind_ui_element/hoverable/hex_controller/initialize(mapload, var/datum/mind_ui/hex_controller/P)
+	. = ..()
 	if (P.controller > 1)
 		offset_y = -87 + (28*(P.controller-1))
 	UpdateUIScreenLoc()
@@ -1673,6 +1676,9 @@
 		qdel(src)
 		return
 	..()
+
+/obj/abstract/mind_ui_element/hoverable/bloodcult_ritual/initialize(mapload, var/datum/mind_ui/P)
+	. = ..()
 	cult = find_active_faction_by_type(/datum/faction/bloodcult)
 	var/mob/M = GetUser()
 	if (!M)
@@ -1854,6 +1860,9 @@
 		qdel(src)
 		return
 	..()
+
+/obj/abstract/mind_ui_element/hoverable/ritual_narsie/initialize(mapload, var/datum/mind_ui/P)
+	. = ..()
 
 	//This horseshit magically lets have screen objects use animate(). Maybe I should make it a default mindUI feature at some point. -Deity
 	animate(src, pixel_y = 1 * PIXEL_MULTIPLIER , time = 10, loop = -1, easing = SINE_EASING)

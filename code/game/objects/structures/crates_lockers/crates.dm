@@ -359,7 +359,8 @@
 
 /obj/structure/closet/crate/secure/plasma/prefilled
 	var/count=10
-/obj/structure/closet/crate/secure/plasma/prefilled/New()
+/obj/structure/closet/crate/secure/plasma/prefilled/initialize(mapload)
+	. = ..()
 	for(var/i=0;i<count;i++)
 		new /obj/item/weapon/tank/plasma(src)
 

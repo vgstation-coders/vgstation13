@@ -59,8 +59,8 @@
 	plane = ABOVE_LIGHTING_PLANE
 	var/persist = 0//so mappers can make permanent sigils
 
-/obj/effect/cult_shortcut/New(var/turf/loc, var/atom/model)
-	..()
+/obj/effect/cult_shortcut/initialize(mapload, var/atom/model)
+	. = ..()
 	if (!persist)
 		spawn (60 SECONDS)
 			qdel(src)
@@ -126,20 +126,20 @@
 /obj/effect/afterimage/black
 	image_color = "black"
 
-/obj/effect/afterimage/richter_tackle/New()
-	..()
+/obj/effect/afterimage/richter_tackle/initialize(mapload)
+	. = ..()
 	transform = matrix()
 	pixel_x = 0
 	pixel_y = 0
 
-/obj/effect/afterimage/charge/New()
-	..()
+/obj/effect/afterimage/charge/initialize(mapload)
+	. = ..()
 	transform = matrix()
 	pixel_x = 0
 	pixel_y = 0
 
-/obj/effect/afterimage/New(var/turf/loc, var/atom/model, var/fadout = 5, var/initial_alpha = 255, var/lay = NARSIE_GLOW, var/pla = ABOVE_LIGHTING_PLANE)
-	..()
+/obj/effect/afterimage/initialize(mapload, var/atom/model, var/fadout = 5, var/initial_alpha = 255, var/lay = NARSIE_GLOW, var/pla = ABOVE_LIGHTING_PLANE)
+	. = ..()
 	if(model)
 		appearance = model.appearance
 		invisibility = 0
@@ -215,11 +215,13 @@
 
 	var/failsafe = 100
 
-/obj/effect/bloodcult_jaunt/New(var/turf/loc, var/mob/user, var/turf/destination, var/turf/packup, var/mob/activator)
+/obj/effect/bloodcult_jaunt/New(var/turf/loc, var/mob/user, var/turf/destination, var/turf/packup, var/mob/activator) // Declares the arguments for new calls that name them
 	..()
+
+/obj/effect/bloodcult_jaunt/initialize(mapload, var/mob/user, var/turf/destination, var/turf/packup, var/mob/activator)
+	. = ..()
 	if (!user && !packup && !force_jaunt)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 	if (user)
 		var/muted = FALSE
 		if (user.anchored)
@@ -517,8 +519,8 @@ var/bloodstone_backup = 0
 	anchored = 1
 	mouse_opacity = 1
 
-/obj/effect/cult_ritual/backup_spawn/New()
-	..()
+/obj/effect/cult_ritual/backup_spawn/initialize(mapload)
+	. = ..()
 	spawn (30)
 		bloodstone_backup++
 		var/mobtype
@@ -561,11 +563,10 @@ var/bloodstone_backup = 0
 	var/current_dots = 6
 	var/mob/victim = null
 
-/obj/effect/stun_indicator/New()
-	..()
+/obj/effect/stun_indicator/initialize(mapload)
+	. = ..()
 	if (!ismob(loc))
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	victim = loc
 	if (isalien(victim))
@@ -574,8 +575,7 @@ var/bloodstone_backup = 0
 		current_dots = clamp(round(victim.knockdown/2.5),0,5)
 
 	if (!current_dots)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	current_dots++//so we get integers from 1 to 6
 
@@ -929,11 +929,10 @@ var/list/dance_platform_prisoners = list()
 	var/prisoner = FALSE
 	var/obj/effect/cult_ritual/dance/dance_manager
 
-/obj/effect/cult_ritual/dance_platform/New(var/turf/loc, var/datum/rune_spell/tearreality/runespell)
-	..()
+/obj/effect/cult_ritual/dance_platform/initialize(mapload, var/datum/rune_spell/tearreality/runespell)
+	. = ..()
 	if (!runespell)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	var/image/I_circle = image(icon, src, "dance_platform_empty")
 	I_circle.plane = relative_plane(ABOVE_TURF_PLANE)
@@ -1072,12 +1071,12 @@ var/list/dance_platform_prisoners = list()
 	invisibility = 101
 	var/datum/rune_spell/tearreality/source
 
-/obj/structure/dance_check/New(turf/loc, var/_source)
-	..()
+/obj/structure/dance_check/initialize(mapload, var/_source)
+	. = ..()
 	if (_source)
 		source = _source
 	else
-		qdel(src)
+		return INITIALIZE_HINT_QDEL
 
 /obj/structure/dance_check/to_bump(var/atom/A)
 	source.blocker = A//So we can tell the rune's activator exactly what is blocking the dance path
@@ -1108,6 +1107,9 @@ var/list/dance_platform_prisoners = list()
 		qdel(src)
 		return
 	..()
+
+/obj/effect/cult_ritual/tear_spawners/initialize(mapload, var/datum/rune_spell/tearreality/_source)
+	. = ..()
 	if (!finished)
 		start_loop()
 
@@ -1234,6 +1236,9 @@ var/list/dance_platform_prisoners = list()
 		qdel(src)
 		return
 	..()
+
+/obj/effect/cult_ritual/tear_spawners/pillar_spawner/initialize(mapload, var/datum/rune_spell/tearreality/_source, var/_direction)
+	. = ..()
 	if (source)
 		source.pillar_spawners += src
 	direction = _direction
@@ -1296,8 +1301,8 @@ var/list/dance_platform_prisoners = list()
 /obj/effect/cult_ritual/tear_spawners/gateway_spawner
 	finished = TRUE
 
-/obj/effect/cult_ritual/tear_spawners/gateway_spawner/New(turf/loc, var/datum/rune_spell/tearreality/_source)
-	..()
+/obj/effect/cult_ritual/tear_spawners/gateway_spawner/initialize(mapload, var/datum/rune_spell/tearreality/_source)
+	. = ..()
 	source?.gateway_spawners += src
 
 	for(var/direc in cardinal)

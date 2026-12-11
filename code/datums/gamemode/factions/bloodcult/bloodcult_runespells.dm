@@ -1353,8 +1353,8 @@ var/list/converted_minds = list()
 	mouse_opacity = 0
 	var/stun_duration = 5
 
-/obj/effect/cult_ritual/stun/New(turf/loc,var/type=1,var/mob/living/carbon/caster)
-	..()
+/obj/effect/cult_ritual/stun/initialize(mapload, var/type=1, var/mob/living/carbon/caster)
+	. = ..()
 
 	switch (type)
 		if (1)
@@ -1407,8 +1407,6 @@ var/list/converted_minds = list()
 				var/mob/living/silicon/S = L
 				S.Knockdown(duration)//TODO: TEST THAT
 		qdel(src)
-
-
 
 ////////////////////////////////////////////////////////////////////
 //																  //
@@ -1464,8 +1462,8 @@ var/list/confusion_victims = list()
 	var/duration = 5
 	var/hallucination_radius=25
 
-/obj/effect/cult_ritual/confusion/New(turf/loc,var/duration=300,var/radius=25,var/mob/specific_victim=null, var/mob/culprit)
-	..()
+/obj/effect/cult_ritual/confusion/initialize(mapload, var/duration=300, var/radius=25, var/mob/specific_victim=null, var/mob/culprit)
+	. = ..()
 	//Alright, this is a pretty interesting rune, first of all we prepare the fake cult floors & walls that the victims will see.
 	var/turf/T = get_turf(src)
 	var/list/hallucinated_turfs = list()
@@ -1548,7 +1546,7 @@ var/list/confusion_victims = list()
 				C.vision_flags = BLIND//Anyone using a security cameras computer will only see darkness
 			C.setViewRange(-1)//The camera won't reveal the area for the AI anymore
 
-	qdel(src)
+	return INITIALIZE_HINT_QDEL
 
 //each affected mob gets their own
 /datum/confusion_manager
@@ -1922,13 +1920,12 @@ var/list/confusion_victims = list()
 	anim(target = loc, a_icon = 'icons/effects/effects.dmi', flick_anim = "rune_reveal-stop", lay = NARSIE_GLOW, plane = ABOVE_LIGHTING_PLANE)
 	..()
 
-/obj/effect/cult_ritual/reveal/New(var/turf/loc,var/mob/living/vic=null,var/dur=2)
-	..()
+/obj/effect/cult_ritual/reveal/initialize(mapload, var/mob/living/vic=null, var/dur=2)
+	. = ..()
 	if (!vic)
 		vic = locate() in loc
 		if (!vic)
-			qdel(src)
-			return
+			return INITIALIZE_HINT_QDEL
 	playsound(loc, 'sound/effects/shock.ogg', 20, 0, 0)
 	victim = vic
 	duration = dur
@@ -2041,8 +2038,8 @@ var/list/seer_rituals = list()
 	var/list/propension = list()
 	var/talisman = FALSE
 
-/obj/effect/cult_ritual/seer/New(var/turf/loc, var/mob/living/user, var/datum/rune_spell/seer/runespell,var/talisman_ritual = FALSE,var/talisman_duration = 60 SECONDS)
-	..()
+/obj/effect/cult_ritual/seer/initialize(mapload, var/mob/living/user, var/datum/rune_spell/seer/runespell, var/talisman_ritual = FALSE, var/talisman_duration = 60 SECONDS)
+	. = ..()
 	seer_rituals.Add(src)
 	processing_objects.Add(src)
 	talisman = talisman_ritual
@@ -2051,14 +2048,12 @@ var/list/seer_rituals = list()
 	if (!caster)
 		if (source)
 			source.abort(RITUALABORT_GONE)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 	caster.apply_hud(new /datum/visioneffect/cult_conversion)
 	to_chat(caster, "<span class='notice'>You find yourself able to see through the gaps in the veil. You can see and interact with the other side, and also find out the crew's propensity to be successfully converted, whether they are <b><font color='green'>Willing</font></b>, <b><font color='orange'>Uncertain</font></b>, or <b><font color='red'>Unconvertible</font></b>.</span>")
 	if (talisman)
 		spawn(talisman_duration)
 			qdel(src)
-
 
 /obj/effect/cult_ritual/seer/Destroy()
 	seer_rituals.Remove(src)
@@ -2583,13 +2578,12 @@ var/list/seer_rituals = list()
 	var/mob/living/caster = null
 	var/turf/source = null
 
-/obj/effect/cult_ritual/feet_portal/New(var/turf/loc, var/mob/living/user, var/datum/rune_spell/seer/runespell)
-	..()
+/obj/effect/cult_ritual/feet_portal/initialize(mapload, var/mob/living/user, var/datum/rune_spell/seer/runespell)
+	. = ..()
 	caster = user
 	source = get_turf(runespell.spell_holder)
 	if (!caster)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 /obj/effect/cult_ritual/feet_portal/Destroy()
 	caster = null

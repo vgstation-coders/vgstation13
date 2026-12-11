@@ -661,8 +661,8 @@ var/list/blob_candidates = list()
 	plane = ABOVE_LIGHTING_PLANE
 	layer = ABOVE_LIGHTING_LAYER
 
-/obj/effect/overlay/firework_sparkle/New()
-	..()
+/obj/effect/overlay/firework_sparkle/initialize(mapload)
+	. = ..()
 	var/list/colors = list(
 		list(1, 0, 0, 1),
 		list(0, 1, 0, 1),

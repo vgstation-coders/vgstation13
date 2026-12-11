@@ -32,8 +32,8 @@
 	vis_contents.Cut()
 	..()
 
-/turf/unsimulated/floor/snow/New()
-	..()
+/turf/unsimulated/floor/snow/initialize(mapload)
+	. = ..()
 	if(real_snow_tile)
 		if(initial_snowballs == -1)
 			snowballs = rand(5, 10)
@@ -333,8 +333,8 @@
 	holomap_draw_override = HOLOMAP_DRAW_EMPTY
 	precip_intensity_override = WEATHER_SEVERE
 
-/turf/unsimulated/floor/snow/heavy_blizzard/New()
-	..() //forces this to always be blizzarding regardless of blizzard rules
+/turf/unsimulated/floor/snow/heavy_blizzard/initialize(mapload)
+	. = ..()
 	if(!heavy_blizzard_image)
 		heavy_blizzard_image = new
 	vis_contents.Cut()
@@ -389,12 +389,16 @@ var/obj/effect/weather_holder/blizzard/heavy/heavy_blizzard_image = null //exist
 /obj/glacier/canSmoothWith()
 	return list(/obj/glacier)
 
-/obj/glacier/New(var/icon_update_later = 0)
+/obj/glacier/New(loc, icon_update_later = 0)
 	var/turf/unsimulated/floor/snow/T = loc
 	if(!istype(T))
 		qdel(src)
 		return
 	..()
+
+/obj/glacier/initialize(mapload, icon_update_later = 0)
+	. = ..()
+	var/turf/unsimulated/floor/snow/T = loc
 	T.snowballs = -1
 	if(icon_update_later)
 		relativewall()

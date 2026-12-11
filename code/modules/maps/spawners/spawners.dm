@@ -1469,7 +1469,7 @@
 	var/list/to_spawn = list()
 	var/where_to_spawn = SPAWN_ON_TURF
 
-/obj/abstract/spawn_all/New()
+/obj/abstract/spawn_all/initialize(mapload)
 	. = ..()
 	var/location
 	if (where_to_spawn == SPAWN_ON_TURF)
@@ -1478,7 +1478,7 @@
 		location = src.loc
 	for (var/thing in to_spawn)
 		new thing(location)
-	qdel(src)
+	return INITIALIZE_HINT_QDEL
 
 /obj/abstract/spawn_all/dredd_gear
 	to_spawn = list(

@@ -344,8 +344,8 @@
 	icon_state = "pod_civ"
 
 // placeholder
-/obj/spacepod/random/New()
-	..()
+/obj/spacepod/random/initialize(mapload)
+	. = ..()
 	icon_state = pick("pod_civ", "pod_black", "pod_mil", "pod_synd", "pod_gold", "pod_industrial")
 	switch(icon_state)
 		if("pod_civ")
@@ -724,8 +724,11 @@
 	icon = 'icons/mob/screen1.dmi'
 	icon_state = "x"
 
-/obj/effect/landmark/spacepod/guaranteed/New()
-	sleep(10)
+/obj/effect/landmark/spacepod/guaranteed/initialize(mapload)
+	. = ..()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/effect/landmark/spacepod/guaranteed/LateInitialize()
 	new /obj/spacepod/random(get_turf(src))
 	qdel(src)
 

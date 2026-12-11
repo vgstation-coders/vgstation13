@@ -69,5 +69,6 @@
 /obj/structure/lattice/wood/canSmoothWith()
 	return null
 
-/obj/structure/lattice/wood/New()
-	return
+/obj/structure/lattice/wood/initialize(mapload)
+	. = ..()
+	icon = initial(icon) // Keeps its own icon rather than the smoothing lattice one

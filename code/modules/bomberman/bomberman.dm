@@ -155,8 +155,8 @@ var/global/list/bombermangear = list()
 /obj/structure/bomberman/power/
 	icon_state = "bomb_power"
 
-/obj/structure/bomberman/New(turf/loc, var/Bpower=1, var/destroy=0, var/hurt=0, var/dispenser=null, var/line_dir=null)
-	..()
+/obj/structure/bomberman/initialize(mapload, var/Bpower=1, var/destroy=0, var/hurt=0, var/dispenser=null, var/line_dir=null)
+	. = ..()
 	bombpower = Bpower
 	destroy_environnement = destroy
 	hurt_players = hurt
@@ -173,15 +173,13 @@ var/global/list/bombermangear = list()
 		step(src,line_dir)
 		var/turf/T2 = get_turf(src)
 		if(T1 == T2)
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 		else if(parent.bomblimit > 0)
 			parent.bomblimit--
 			new /obj/structure/bomberman(T2, bombpower, destroy_environnement, hurt_players, parent, line_dir)
 
 	spawn()//how did I forget such a basic thing all those years?
 		ticking()
-
-
 
 /obj/structure/bomberman/to_bump(atom/obstacle)
 	kicked = 0
@@ -291,8 +289,8 @@ var/global/list/bombermangear = list()
 
 	var/fuel = 1
 
-/obj/structure/bomberflame/New(turf/loc, var/initial=1, var/power=1, var/flame_dir=SOUTH, var/destroy=0, var/hurt=0, var/arcane=0)
-	..()
+/obj/structure/bomberflame/initialize(mapload, var/initial=1, var/power=1, var/flame_dir=SOUTH, var/destroy=0, var/hurt=0, var/arcane=0)
+	. = ..()
 	fuel = power
 	dir = flame_dir
 	destroy_environnement = destroy
@@ -309,8 +307,7 @@ var/global/list/bombermangear = list()
 		step(src, flame_dir)
 		T2 = get_turf(src)
 		if(T1 == T2)
-			qdel(src)
-			return
+			return INITIALIZE_HINT_QDEL
 	else
 		T2 = T1
 	bombermangear += src

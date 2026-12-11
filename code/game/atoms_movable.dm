@@ -762,11 +762,11 @@
 	anchored = 1
 	lockflags = 0 //Neither dense when locking or dense when locked to something
 
-/atom/movable/overlay/New()
+/atom/movable/overlay/initialize(mapload)
 	. = ..()
 	if(!loc)
-		qdel(src)
-		CRASH("[type] created in nullspace.")
+		stack_trace("[type] created in nullspace.")
+		return INITIALIZE_HINT_QDEL
 
 	master = loc
 	name = master.name

@@ -166,8 +166,8 @@
 	opacity = 0
 	icon_state = "sparks"
 
-/obj/effect/smoke/flashbang/New()
-	..()
+/obj/effect/smoke/flashbang/initialize(mapload)
+	. = ..()
 	set_light(15)
 
 /obj/item/weapon/grenade/flashbang/clusterbang//Created by Polymorph, fixed by Sieve

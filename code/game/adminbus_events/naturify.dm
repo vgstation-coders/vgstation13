@@ -415,9 +415,11 @@ var/list/seedbush_spawns = list(
 	icon = 'icons/misc/beach2.dmi'
 	icon_state = "palm1"
 	pixel_x = 0
+	randomize_on_creation = FALSE // Would give it a regular tree's icon_state
 
-/obj/structure/flora/tree/palm/New()
+/obj/structure/flora/tree/palm/initialize(mapload)
 	icon_state = "palm[rand(1,2)]"
+	. = ..()
 
 /obj/item/clothing/suit/unathi/robe/plasmaman
 	name = "plasmaman robes"

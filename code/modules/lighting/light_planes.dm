@@ -5,9 +5,12 @@
 	layer = 1
 
 /obj/abstract/screen/plane/New(var/client/C)
-	..()
 	if(istype(C))
-		C.screen += src
+		C.screen += src // initialize() doesn't get new's first argument
+	..()
+
+/obj/abstract/screen/plane/initialize(mapload)
+	. = ..()
 	verbs.Cut()
 
 /obj/abstract/screen/plane/master
@@ -39,8 +42,8 @@
 	var/list/alphas = list()
 	var/colours = null // will animate() to that colour next check_dark_vision()
 
-/obj/abstract/screen/plane/dark/New()
-	..()
+/obj/abstract/screen/plane/dark/initialize(mapload)
+	. = ..()
 	var/matrix/M = matrix()
 	M.Scale(world.view*2.2)
 	transform = M

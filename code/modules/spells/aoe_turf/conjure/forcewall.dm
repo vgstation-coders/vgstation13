@@ -122,8 +122,8 @@ Unwall fields
 /obj/effect/unwall_field/permanent // For future mapping or bus shenanigans
 	duration = 0 // Forever
 
-/obj/effect/unwall_field/New()
-	..()
+/obj/effect/unwall_field/initialize(mapload)
+	. = ..()
 	if(duration) // Wait the duration if any and delete it, if zero, don't
 		spawn(duration)
 			qdel(src)

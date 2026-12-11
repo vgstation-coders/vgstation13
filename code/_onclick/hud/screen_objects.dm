@@ -78,6 +78,9 @@
 		qdel(src)
 		return
 	..()
+
+/obj/abstract/screen/schematics/initialize(mapload, var/datum/rcd_schematic/ourschematic)
+	. = ..()
 	src.ourschematic = ourschematic
 	icon = ourschematic.icon
 	icon_state = ourschematic.icon_state
@@ -145,6 +148,7 @@
 	screen_loc = l		//where your button will appear on the user's screen, check DM documentation for nomenclature.
 	pixel_x = px		//pixel_x should you need it
 	pixel_y = py		//pixel_y should you need it
+	..()
 
 /obj/abstract/screen/interface/Click(location,control,params)
 	machine.interface_act(user,action)

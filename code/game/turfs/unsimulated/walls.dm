@@ -73,7 +73,11 @@
 // Global var for fade-in
 var/icon/current_round_splashscreen
 
-/turf/unsimulated/wall/splashscreen/New()
+/turf/unsimulated/wall/splashscreen/initialize(mapload)
+	. = ..()
+	pick_splashscreen()
+
+/turf/unsimulated/wall/splashscreen/proc/pick_splashscreen()
 	if(SNOW_THEME)
 		icon = 'icons/splashworks_alt/snowstation.gif' // uses splashworks_alt folder instead of splashworks so it only appears when we want it to
 		return

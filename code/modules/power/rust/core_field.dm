@@ -37,8 +37,8 @@ Deuterium-tritium fusion: 4.5 x 10^7 K
 
 	var/emp_overload = 0
 
-/obj/effect/rust_em_field/New(loc, var/obj/machinery/power/rust_core/new_owned_core)
-	..()
+/obj/effect/rust_em_field/initialize(mapload, var/obj/machinery/power/rust_core/new_owned_core)
+	. = ..()
 	//create radiator
 	for(var/obj/machinery/rust/rad_source/rad in range(0))
 		radiator = rad
@@ -48,7 +48,7 @@ Deuterium-tritium fusion: 4.5 x 10^7 K
 	owned_core = new_owned_core
 
 	if(!owned_core)
-		qdel(src)
+		return INITIALIZE_HINT_QDEL
 
 	//create the gimmicky things to handle field collisions
 	var/obj/effect/rust_particle_catcher/catcher

@@ -5,12 +5,13 @@
 	icon_state = "x2"
 	var/mob/living/simple_animal/hostile/mobtype
 
-/obj/effect/landmark/procedural_mobspawn/forgottenbeast/New()
+/obj/effect/landmark/procedural_mobspawn/forgottenbeast/initialize(mapload)
+	. = ..()
 	SpawnMob(mobtype)
+	return INITIALIZE_HINT_QDEL
 
 /obj/effect/landmark/procedural_mobspawn/forgottenbeast/proc/SpawnMob()
 	new /mob/living/simple_animal/hostile/forgotten_beast(get_turf(src), new /datum/procedural_mobspawn(mobtype))
-	qdel(src)
 
 /*
 //Megabeast Template
