@@ -65,43 +65,91 @@
 			fail("A wormhole lifetime of [lifetime] is outside the equip cooldown plus the base lifetime range.")
 	qdel(M)
 
+/// Captures the cockpit messages the mecha equipment sends: a mech with no
+/// occupant drops them before they reach a mob.
+/obj/mecha/medical/odysseus/unit_test_message_sink
+	var/list/shown_messages = list()
+
+/obj/mecha/medical/odysseus/unit_test_message_sink/occupant_message(message, prevent_spam = FALSE)
+	shown_messages += message
+
 /datum/unit_test/mecha_syringe_analysis_is_paced/start()
+	var/turf/T = locate(100, 100, 1)
+	var/obj/mecha/medical/odysseus/unit_test_message_sink/M = new(T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/S = new(M)
+	var/obj/item/weapon/reagent_containers/glass/beaker/B = new(T)
+	// Not dupeable: reported at once and costs no cooldown. Then an already-known
+	// reagent and two new ones: one cooldown each.
+	B.reagents.add_reagent(COMNANOBOTS, 1)
+	B.reagents.add_reagent(INAPROVALINE, 1)
+	B.reagents.add_reagent(BICARIDINE, 1)
+	B.reagents.add_reagent(KELOTANE, 1)
+	S.analyze_reagents(B)
+	if(length(M.shown_messages) != 2)
+		fail("Expected the analysis header and the non-analysable failure at once, got [length(M.shown_messages)] messages.")
+	else
+		if(!findtext(M.shown_messages[1], "Analyzing reagents..."))
+			fail("The first message was [M.shown_messages[1]].")
+		if(!findtext(M.shown_messages[2], "Analysis of Combat Nanobots failed"))
+			fail("The non-analysable reagent was not reported at once: [M.shown_messages[2]].")
+	if(S.is_ready())
+		fail("The syringe gun reported ready before the first analysable reagent's cooldown.")
+	//Three analysable reagents (the known one plus the two new ones) cost three
+	//cooldowns; the non-analysable one cost none.
+	for(var/i in 1 to 3)
+		if(M.get_equipment_cooldown(S.type) < S.equip_cooldown)
+			fail("The analysis did not hold the gun for its full equip cooldown at step [i].")
+		S.analyze_reagent_step()
+		if(S.is_ready())
+			fail("The syringe gun reported ready during analysis step [i].")
+	var/list/expected = list(
+		"Analyzing reagents...",
+		"Analysis of Combat Nanobots failed",
+		"Analysis of Inaprovaline failed",
+		"Reagent analyzed, identified as Bicaridine",
+		"Reagent analyzed, identified as Kelotane",
+		"Analysis complete.",
+	)
+	if(length(M.shown_messages) != length(expected))
+		fail("Expected [length(expected)] messages, got [length(M.shown_messages)]: [jointext(M.shown_messages, " | ")]")
+	else
+		for(var/i in 1 to length(expected))
+			if(!findtext(M.shown_messages[i], expected[i]))
+				fail("Message [i] was [M.shown_messages[i]], expected [expected[i]].")
+	if(S.analysis_pending)
+		fail("The analysis chain did not finish after three cooldowns.")
+	//Simulate the last equip cooldown elapsing.
+	M.equipment_cooldowns["[S.type]"] = world.time - 1
+	if(!S.is_ready())
+		fail("The syringe gun stayed busy after the analysis chain finished.")
+	qdel(B)
+	qdel(M)
+
+/datum/unit_test/mecha_syringe_analysis_abort_restores_ready/start()
 	var/turf/T = locate(100, 100, 1)
 	var/obj/mecha/medical/odysseus/M = new(T)
 	var/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/S = new(M)
 	var/obj/item/weapon/reagent_containers/glass/beaker/B = new(T)
 	B.reagents.add_reagent(BICARIDINE, 1)
 	B.reagents.add_reagent(KELOTANE, 1)
-	B.reagents.add_reagent(TRAMADOL, 1)
-	var/list/order = list()
-	for(var/datum/reagent/R in B.reagents.reagent_list)
-		order += R.id
-	if(!S.analyze_reagents(B))
-		fail("The syringe gun did not start analysing the beaker.")
-	for(var/id in order)
-		if(id in S.known_reagents)
-			fail("The syringe gun learned [id] before its analysis cooldown elapsed.")
-	if(S.is_ready())
-		fail("The syringe gun reported ready before the first analysis cooldown elapsed.")
-	//Drive the chain by hand: one reagent learned per equip cooldown, and the gun
-	//stays busy for the whole chain (three cooldowns here).
-	for(var/i in 1 to length(order))
-		if(M.get_equipment_cooldown(S.type) < S.equip_cooldown)
-			fail("The analysis did not hold the gun for its full equip cooldown before reagent [i].")
-		S.analyze_reagent_step()
-		for(var/j in 1 to length(order))
-			var/should_know = j <= i
-			if(should_know != (order[j] in S.known_reagents))
-				fail("After [i] analysis steps, [order[j]] was [order[j] in S.known_reagents ? "already learned" : "still unknown"].")
-		if(S.is_ready())
-			fail("The syringe gun reported ready during analysis step [i].")
-	if(S.analysis_pending)
-		fail("The analysis chain did not finish after [length(order)] steps.")
-	//Simulate the last equip cooldown elapsing.
-	M.equipment_cooldowns["[S.type]"] = world.time - 1
-	if(!S.is_ready())
-		fail("The syringe gun stayed busy after the analysis chain finished.")
+	S.analyze_reagents(B)
+	S.analyze_reagent_step() //learns Bicaridine and starts the next cooldown
+	if(!S.analysis_success)
+		fail("The first analysable reagent was not learned.")
 	qdel(B)
+	//The scheduled step has come due; the beaker is gone.
+	M.equipment_cooldowns["[S.type]"] = world.time - 1
+	S.analyze_reagent_step()
+	if(!S.equip_ready)
+		fail("The aborted analysis left the gun not ready.")
+	if(S.cooldown_active)
+		fail("The aborted analysis left the gun's cooldown flag set.")
+	if(S.analysis_success)
+		fail("The aborted analysis left the success flag set.")
+	if(S.analysis_pending)
+		fail("The aborted analysis left the chain pending.")
+	if(!S.is_ready())
+		fail("The gun is not ready after the aborted analysis.")
 	qdel(M)
 
 /datum/unit_test/mecha_collector_starts_inactive/start()
