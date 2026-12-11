@@ -1,7 +1,7 @@
 /obj/effect/decal/warning_stripes
 	icon = 'icons/effects/floor_decals.dmi'
 
-/obj/effect/decal/warning_stripes/New()
+/obj/effect/decal/warning_stripes/initialize(mapload)
 	. = ..()
 	var/turf/T=get_turf(src)
 	var/image/I=image(icon, icon_state = icon_state, dir = dir)
@@ -9,8 +9,7 @@
 	I.pixel_y = pixel_y
 	I.color=color
 	T.AddDecal(I)
-	I = null
-	qdel(src)
+	return INITIALIZE_HINT_QDEL
 
 /obj/effect/decal/warning_stripes/oldstyle
 	icon = 'icons/effects/warning_stripes_old.dmi'
