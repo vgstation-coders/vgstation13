@@ -183,7 +183,7 @@ A child is a group of elements that moves together, and can be repeated or hidde
 ### Templates and conditions
 
 A *template* is a string where `{path}` is replaced by a value from the host's data: `"Credits: {credits}"`.
-A path is a list of keys separated by dots (`{user.name}`); a number picks a list entry (`{products.1.name}`, 1-based).
+A path is a list of keys separated by dots (`{user.name}`); a number picks a list entry (`{products.1.name}`, 1-based), and in an object it's an ordinary key.
 Inside a repeated child, the first key is looked up in the repeat first: `{item.name}`, `{index}` (1-based position)
 and `{key}` (when the list is an object). Nested repeats look in the innermost one first.
 

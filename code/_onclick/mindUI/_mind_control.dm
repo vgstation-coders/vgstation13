@@ -630,7 +630,7 @@ var/mind_control_action_seq = 0
 /proc/mind_control_ui_types()
 	var/list/result = list()
 	for (var/ui_type in subtypesof(/datum/mind_ui))
-		if (ispath(ui_type, /datum/mind_ui/window) || ispath(ui_type, /datum/mind_ui/schema_node))
+		if (!mind_ui_schema_valid_child_type(ui_type) || ispath(ui_type, /datum/mind_ui/schema_node))
 			continue
 		result += "[ui_type]"
 	return result

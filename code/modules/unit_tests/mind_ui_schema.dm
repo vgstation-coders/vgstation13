@@ -262,6 +262,92 @@
 	qdel(root)
 	schemas -= S.id
 
+// A UI a mind has only one of
+/datum/mind_ui/unit_test_unique
+	uniqueID = "Unit Test Unique"
+
+// Counts how many times it's displayed
+/datum/mind_ui/unit_test_display_count
+	display_with_parent = TRUE
+	var/displays = 0
+
+/datum/mind_ui/unit_test_display_count/Display()
+	displays++
+	..()
+
+/datum/unit_test/mind_ui_schema_edges/start()
+	var/list/schemas = get_mind_ui_schemas()
+	var/mob/living/carbon/human/H = new(run_loc_bottom_left)
+	var/datum/mind/M = new("mind_ui_schema_edges_unit_test")
+	M.current = H
+	H.mind = M
+	var/obj/item/unit_test_schema_host/host = new(run_loc_bottom_left)
+
+	// Schemas can't place UIs with a uniqueID: the copy would take the real one's place in activeUIs
+	var/datum/mind_ui_schema/unique = new("unit_test_unique", list("children" = list(list("type" = "/datum/mind_ui/unit_test_unique"))), null)
+	schemas[unique.id] = unique
+	var/reported = FALSE
+	for (var/list/problem in unique.problems)
+		if (problem["level"] == "error" && problem["path"] == "children\[0\].type")
+			reported = TRUE
+	if (!reported)
+		fail("Validation didn't refuse a child type with a uniqueID. It reported: [json_encode(unique.problems)]")
+	var/datum/mind_ui/unit_test_unique/real = new(M)
+	var/datum/mind_ui/window/W = M.OpenSchemaWindow("unit_test_unique", host)
+	if (!W)
+		fail("The window of a schema with problems didn't open.")
+	else
+		if (W.subUIs.len)
+			fail("The schema built a child with a uniqueID.")
+		W.Close()
+	if (M.activeUIs["Unit Test Unique"] != real)
+		fail("The real UI with the uniqueID lost its place in activeUIs.")
+	qdel(real)
+	schemas -= unique.id
+
+	// Copies added by Display() are displayed once, and so are those added by Refresh()
+	var/datum/mind_ui_schema/repeat = new("unit_test_repeat_display", list("children" = list(list("type" = "/datum/mind_ui/unit_test_display_count", "repeat" = "items"))), null)
+	schemas[repeat.id] = repeat
+	host.data = list("items" = list(1))
+	W = M.OpenSchemaWindow(repeat.id, host)
+	if (!W)
+		fail("The repeat window didn't open.")
+		schemas -= repeat.id
+		return
+	host.data = list("items" = list(1, 2))
+	M.OpenSchemaWindow(repeat.id, host) // displays the window already open
+	var/list/copies = W.schema_repeats[W.schema_repeats[1]]
+	assert_eq(length(copies), 2)
+	if (length(copies) == 2)
+		var/datum/mind_ui/unit_test_display_count/added = copies[2]
+		assert_eq(added.displays, 1)
+	host.data = list("items" = list(1, 2, 3))
+	update_mind_uis(host)
+	assert_eq(length(copies), 3)
+	if (length(copies) == 3)
+		var/datum/mind_ui/unit_test_display_count/refreshed = copies[3]
+		assert_eq(refreshed.displays, 1)
+
+	// A number picks a list entry, and is an ordinary key in an object
+	host.data = list("list" = list("a", "b"), "numbered" = list("1" = "one"), "named" = list("first" = "X"))
+	W.schema_data = null
+	assert_eq(W.ResolveSchemaPath("list.2"), "b")
+	assert_eq(W.ResolveSchemaPath("numbered.1"), "one")
+	if (!isnull(W.ResolveSchemaPath("named.1")))
+		fail("A number picked an entry of an object: [W.ResolveSchemaPath("named.1")].")
+
+	// A window made only of a schema closes when the schema is gone
+	schemas -= repeat.id
+	rebuild_mind_uis_using(repeat.id)
+	if (!QDELETED(W))
+		fail("The schema window stayed open after its schema was removed.")
+		W.Close()
+	if (mind_ui_schema_users[repeat.id])
+		fail("The closed window is still registered as a user of its schema.")
+
+	M.current = null
+	H.mind = null
+
 #if MIND_CONTROL_ENABLED
 // Mind Control's live hook only answers the server's machine with its token, and reloads schemas from their files
 /datum/unit_test/mind_control_live/start()
