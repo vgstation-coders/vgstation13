@@ -18,8 +18,8 @@
 	desc = "Uses bluespace technology to send you an item once certain conditions are met."
 	var/redeem_path
 
-/obj/item/voucher/warp/New()
-	..()
+/obj/item/voucher/warp/initialize(mapload)
+	. = ..()
 	processing_objects += src
 
 /obj/item/voucher/warp/Destroy()
@@ -107,8 +107,8 @@
 	single_items = 1 //One of each
 	shred_on_use = 1
 
-/obj/item/voucher/free_item/glowing/New()
-	..()
+/obj/item/voucher/free_item/glowing/initialize(mapload)
+	. = ..()
 	set_light(1.4,2,"#FFFF00")
 
 /obj/item/voucher/free_item/glockammo

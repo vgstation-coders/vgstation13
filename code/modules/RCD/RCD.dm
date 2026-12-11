@@ -48,7 +48,7 @@
 	
 	
 
-/obj/item/device/rcd/New()
+/obj/item/device/rcd/initialize(mapload)
 	. = ..()
 
 	schem_groups=new()

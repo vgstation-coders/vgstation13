@@ -17,12 +17,8 @@
 
 	var/const/climb_time = 2 SECONDS
 
-/obj/structure/z_ladder/New()
-	if(world.has_round_started())
-		initialize()
-	..()
-
-/obj/structure/z_ladder/initialize()
+/obj/structure/z_ladder/initialize(mapload)
+	. = ..()
 	// the upper will connect to the lower
 	if(allowed_directions & DOWN) //we only want to do the top one, as it will initialize the ones before it.
 		for(var/obj/structure/z_ladder/L in GetBelow(src))
@@ -139,18 +135,14 @@
 	opacity = 0
 	anchored = 1
 
-/obj/structure/stairs/New()
-	..()
-	if(world.has_round_started())
-		initialize()
+/obj/structure/stairs/initialize(mapload)
+	. = ..()
 	setup_border_dummy()
-
-/obj/structure/stairs/initialize()
 	for(var/turf/turf in locs)
 		var/turf/simulated/open/above = GetAbove(turf)
 		if(!above)
 			warning("Stair created without level above: ([loc.x], [loc.y], [loc.z])")
-			return qdel(src)
+			return INITIALIZE_HINT_QDEL
 		if(!istype(above))
 			above.ChangeTurf(/turf/simulated/open)
 

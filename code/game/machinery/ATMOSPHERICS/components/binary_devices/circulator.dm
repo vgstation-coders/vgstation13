@@ -33,7 +33,7 @@
 	machine_flags = WRENCHMOVE | FIXED2WORK
 	flags = OPENCONTAINER
 
-/obj/machinery/atmospherics/binary/circulator/New()
+/obj/machinery/atmospherics/binary/circulator/initialize(mapload)
 	. = ..()
 	create_reagents(100)
 
@@ -123,13 +123,13 @@
 		else if(dir & (EAST|WEST))
 			initialize_directions = EAST|WEST
 
-		initialize()
+		atmos_init()
 		build_network()
 		if (node1)
-			node1.initialize()
+			node1.atmos_init()
 			node1.build_network()
 		if (node2)
-			node2.initialize()
+			node2.atmos_init()
 			node2.build_network()
 
 		var/gendir = turn(dir, -90)

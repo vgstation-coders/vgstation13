@@ -15,8 +15,8 @@
 	starting_materials = list(MAT_PLASTIC = 3*CC_PER_SHEET_MISC) //Recipe calls for 3 sheets
 	w_type = RECYK_PLASTIC
 
-/obj/item/weapon/reagent_containers/blood/New()
-	..()
+/obj/item/weapon/reagent_containers/blood/initialize(mapload)
+	. = ..()
 	if(blood_type != null)
 		name = "\improper[blood_type] bloodpack"
 	reagents.add_reagent(BLOOD, 200, list("donor"=null,"viruses"=null,"blood_DNA"=null,"blood_type"=blood_type,"resistances"=null,"trace_chem"=null, "virus2"=list()))
@@ -128,8 +128,8 @@
 	desc = "Seems pretty useless... Maybe if there were a way to fill it?"
 	icon_state = "bloodpack"
 
-/obj/item/weapon/reagent_containers/blood/empty/New()
-	..()
+/obj/item/weapon/reagent_containers/blood/empty/initialize(mapload)
+	. = ..()
 	blood_type = null
 	reagents.clear_reagents()
 	update_icon()
@@ -145,8 +145,8 @@
 //not needed anymore
 //	icon = 'icons/obj/chemopack.dmi'
 ////////////////////////////////////////
-/obj/item/weapon/reagent_containers/blood/chemo/New()
-	..()
+/obj/item/weapon/reagent_containers/blood/chemo/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(PHALANXIMINE, 200)
 	update_icon()

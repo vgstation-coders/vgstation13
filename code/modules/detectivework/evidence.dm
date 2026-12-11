@@ -47,7 +47,7 @@
 	new /obj/item/weapon/storage/evidencebag(src)
 	new /obj/item/weapon/storage/evidencebag(src)
 	..()
-	return
+
 
 /obj/item/weapon/f_card
 	name = "finger print card"

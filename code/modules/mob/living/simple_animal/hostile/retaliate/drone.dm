@@ -64,8 +64,8 @@
 
 	var/datum/event/rogue_drone/from_event = null
 
-/mob/living/simple_animal/hostile/retaliate/malf_drone/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/malf_drone/initialize(mapload)
+	. = ..()
 	if(prob(5))
 		projectiletype = /obj/item/projectile/beam/pulse/drone
 		projectilesound = 'sound/weapons/pulse2.ogg'

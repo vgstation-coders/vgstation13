@@ -18,7 +18,7 @@
 	var/image/wheel_overlay
 	var/multi_people = 0
 
-/obj/structure/bed/chair/vehicle/wheelchair/New()
+/obj/structure/bed/chair/vehicle/wheelchair/initialize(mapload)
 	. = ..()
 	wheel_overlay = image("icons/obj/vehicles.dmi", "[icon_state]_overlay", MOB_LAYER + 0.1)
 	wheel_overlay.plane = MOB_PLANE
@@ -230,8 +230,8 @@
 /obj/structure/bed/chair/vehicle/wheelchair/motorized/get_cell()
 	return internal_battery
 
-/obj/structure/bed/chair/vehicle/wheelchair/motorized/New()
-	..()
+/obj/structure/bed/chair/vehicle/wheelchair/motorized/initialize(mapload)
+	. = ..()
 	internal_battery = new default_cell_path(src)
 
 /obj/structure/bed/chair/vehicle/wheelchair/motorized/examine(mob/user)

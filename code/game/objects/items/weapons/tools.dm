@@ -126,7 +126,7 @@
 						"<span class='danger'>[user] is stabbing the [src.name] into \his heart! It looks like \he's trying to commit suicide.</span>"))
 	return(SUICIDE_ACT_BRUTELOSS)
 
-/obj/item/tool/screwdriver/New()
+/obj/item/tool/screwdriver/initialize(mapload)
 	. = ..()
 
 	switch(pick("red","blue","purple","brown","green","cyan","yellow"))
@@ -218,7 +218,7 @@
 /obj/item/tool/wirecutters/is_wirecutter(mob/user)
 	return TRUE
 
-/obj/item/tool/wirecutters/New()
+/obj/item/tool/wirecutters/initialize(mapload)
 	. = ..()
 
 	if(prob(50))
@@ -240,7 +240,7 @@
 	desc = "This cuts paper."
 	icon_state = "scissors"
 
-/obj/item/tool/wirecutters/scissors/New()
+/obj/item/tool/wirecutters/scissors/initialize(mapload)
 	. = ..()
 	icon_state = "scissors"
 
@@ -295,7 +295,7 @@
 	var/last_message_severity = 0
 	toolsounds = list('sound/items/Welder.ogg', 'sound/items/Welder2.ogg')
 
-/obj/item/tool/weldingtool/New()
+/obj/item/tool/weldingtool/initialize(mapload)
 	. = ..()
 	create_reagents(max_fuel)
 	if(start_fueled)
@@ -720,8 +720,8 @@
 	miss_sound = "sounds/weapons/cbar_miss1.ogg"
 	hitsound = "crowbar_hitbod"
 
-/obj/item/tool/crowbar/red/New()
-	..()
+/obj/item/tool/crowbar/red/initialize(mapload)
+	. = ..()
 	if(Holiday == APRIL_FOOLS_DAY)
 		attack_delay = 2 // Speed of the original
 		force = 1.0 // To compensate
@@ -800,8 +800,8 @@
 	origin_tech = Tc_COMBAT + "=2"
 	var/open = 0
 
-/obj/item/weapon/conversion_kit/New()
-	..()
+/obj/item/weapon/conversion_kit/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/weapon/conversion_kit/update_icon()
@@ -843,7 +843,7 @@
 /obj/item/tool/solder/splashable()
 	return FALSE
 
-/obj/item/tool/solder/New()
+/obj/item/tool/solder/initialize(mapload)
 	. = ..()
 	create_reagents(max_fuel)
 	//Does not come fueled up
@@ -940,7 +940,7 @@
 /obj/item/tool/solder/proc/get_fuel()
 	return reagents.get_reagent_amounts(SACIDS + PACIDS + LEAD)
 
-/obj/item/tool/solder/pre_fueled/New()
+/obj/item/tool/solder/pre_fueled/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(SACID, 50)
 	update_icon()
@@ -964,7 +964,7 @@
 /obj/item/tool/solder/screw/is_screwdriver(mob/user)
 	return screwmode
 
-/obj/item/tool/solder/screw/pre_fueled/New()
+/obj/item/tool/solder/screw/pre_fueled/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(PACID, 50)
 	update_icon()
@@ -985,8 +985,8 @@
 	var/datum/reagents/slotzero = null
 	var/datum/reagents/slotone = null
 
-/obj/item/weapon/reagent_containers/glass/fuelcan/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/fuelcan/initialize(mapload)
+	. = ..()
 	slotzero = reagents
 	slotone = new/datum/reagents(volume)
 	slotone.my_atom = src

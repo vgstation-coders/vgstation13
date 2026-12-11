@@ -48,8 +48,8 @@
 	var/finished = FALSE
 	var/atom/bumped_atom = null
 
-/obj/test_reach/New(var/turf/loc,var/turf/destination,var/_pass_flags)
-	..()
+/obj/test_reach/initialize(mapload, var/turf/destination, var/_pass_flags)
+	. = ..()
 	starting = loc
 	target = destination
 	pass_flags = _pass_flags

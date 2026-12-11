@@ -22,13 +22,13 @@
 
 	var/damage_threshold_to_break = 100
 
-/obj/structure/cage/New()
-	..()
+/obj/structure/cage/initialize(mapload)
+	. = ..()
 
 	update_icon()
 
-/obj/structure/cage/autoclose/New() //Close when created - catching any creatures on the same turf
-	..()
+/obj/structure/cage/autoclose/initialize(mapload)
+	. = ..()
 
 	spawn()
 		toggle_door() //Open it
@@ -41,8 +41,8 @@
 /obj/structure/cage/autoclose/no_cover/toggle_cover(mob/user)
 	return
 
-/obj/structure/cage/autoclose/cover/New()
-	..()
+/obj/structure/cage/autoclose/cover/initialize(mapload)
+	. = ..()
 
 	spawn()
 		toggle_cover()
@@ -297,8 +297,8 @@
 				M.forceMove(src.loc)
 				. |= M
 
-/obj/structure/cage/random_mob/New()
-	..()
+/obj/structure/cage/random_mob/initialize(mapload)
+	. = ..()
 	spawn()
 		toggle_cover() // Spawn closed for cargo forwards
 		var/mobtype = pick(existing_typesof(/mob/living/simple_animal) - (existing_typesof_list(blacklisted_mobs) + existing_typesof_list(boss_mobs)))

@@ -62,8 +62,8 @@ var/global/list/assembly_short_name_to_type = list() //Please, I beg you, don't 
 
 		//The example above allows any assembly (connected to an assembly frame) to access this assembly's time, frequency and code, e.g. a math circuit can READ this assembly's time, multiply it by 90 and SET this assembly's time to the result
 
-/obj/item/device/assembly/New()
-	..()
+/obj/item/device/assembly/initialize(mapload)
+	. = ..()
 
 	if(!short_name)
 		short_name = name

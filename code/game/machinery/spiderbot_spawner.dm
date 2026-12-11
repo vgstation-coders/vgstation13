@@ -23,7 +23,7 @@
 /obj/machinery/spiderbot_fabricator/proc/get_build_time()
     return max(build_time - build_time_reduction, 0)
 
-/obj/machinery/spiderbot_fabricator/New()
+/obj/machinery/spiderbot_fabricator/initialize(mapload)
     . = ..()
     component_parts = newlist(
         /obj/item/weapon/circuitboard/spiderbot_fabricator,

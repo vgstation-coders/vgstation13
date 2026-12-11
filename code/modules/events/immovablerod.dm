@@ -73,16 +73,16 @@ var/list/all_rods = list()
 	lock_angle = 1
 	clongSound = 'sound/effects/immovablerod_clong.ogg'
 
-/obj/item/projectile/immovablerod/New()
+/obj/item/projectile/immovablerod/initialize(mapload)
+	. = ..()
 	all_rods += src
-	..()
 
 /obj/item/projectile/immovablerod/Destroy()
 	all_rods -= src
 	..()
 
-/obj/item/projectile/immovablerod/hyper/New()
-	..()
+/obj/item/projectile/immovablerod/hyper/initialize(mapload)
+	. = ..()
 	var/image/I = image('icons/obj/objects_96x96.dmi',"immrod_bottom")
 	I.plane = relative_plane(PLATING_PLANE-1)
 	overlays += I

@@ -44,8 +44,8 @@
 
 	blooded = FALSE
 
-/mob/living/simple_animal/hostile/mimic/New()
-	.=..()
+/mob/living/simple_animal/hostile/mimic/initialize(mapload)
+	. = ..()
 	apply_disguise()
 
 /mob/living/simple_animal/hostile/mimic/death(var/gibbed = FALSE)
@@ -127,20 +127,9 @@ var/global/list/crate_mimic_disguises = list(\
 
 	maxHealth = 100
 	health = 100
-
-/mob/living/simple_animal/hostile/mimic/crate/New(loc, atom/new_disguise = null)
-	if(ispath(new_disguise))
-		copied_object = new_disguise
-	else if(istype(new_disguise))
-		copied_object = new_disguise.type
-	else
-		environment_disguise()
-
-	..()
-
-	drop_meat(src)
-	meat_taken--
-	initialize() //Collect all items from its turf!
+	var/take_items_on_spawn = TRUE
+	/// The type of the disguise given to new, if any; kept for initialize(), which a map load runs later without it.
+	var/given_disguise
 
 /mob/living/simple_animal/hostile/mimic/crate/Life()
 	if(!angry)
@@ -179,14 +168,31 @@ var/global/list/crate_mimic_disguises = list(\
 
 	..()
 
-/mob/living/simple_animal/hostile/mimic/crate/initialize()
+/mob/living/simple_animal/hostile/mimic/crate/New(loc, atom/new_disguise = null)
+	if(ispath(new_disguise))
+		given_disguise = new_disguise
+	else if(istype(new_disguise))
+		given_disguise = new_disguise.type
 	..()
-	//Put all loot inside us!
-	for(var/obj/item/I in loc)
-		if(I.anchored || I.density)
-			continue
 
-		I.forceMove(src)
+/mob/living/simple_animal/hostile/mimic/crate/initialize(mapload)
+	// The disguise is picked before the parent setup applies it
+	if(given_disguise)
+		copied_object = given_disguise
+	else
+		environment_disguise()
+
+	. = ..()
+	if(take_items_on_spawn)
+		//Put all loot inside us!
+		for(var/obj/item/I in loc)
+			if(I.anchored || I.density)
+				continue
+
+			I.forceMove(src)
+
+	drop_meat(src)
+	meat_taken--
 
 /mob/living/simple_animal/hostile/mimic/crate/attackby(obj/W, mob/user)
 	if(angry) //If we're angry - proceed as normal
@@ -414,9 +420,7 @@ var/global/list/item_mimic_disguises = list(
 	copied_object = /obj/item/target //Default form for us if we accidentally morph into an item with no icon. Gets overridden on New()
 
 	var/icon/mouth_overlay = icon('icons/mob/mob.dmi', icon_state = "mimic_mouth")
-
-/mob/living/simple_animal/hostile/mimic/crate/item/initialize()
-	return //Don't take any items!
+	take_items_on_spawn = FALSE
 
 /mob/living/simple_animal/hostile/mimic/crate/item/examine(mob/user) //Total override to make the mimics look EXACTLY like items!
 	var/s_size = "normal-sized"
@@ -519,8 +523,8 @@ var/global/list/protected_objects = list(
 	var/knockdown_people = 0
 	var/time_to_die=0 // The world.time after which we expire. (0 = no time limit)
 
-/mob/living/simple_animal/hostile/mimic/copy/New(loc, var/obj/copy, var/mob/living/creator, var/destroy_original = 0, var/duration=0)
-	..(loc)
+/mob/living/simple_animal/hostile/mimic/copy/initialize(mapload, var/obj/copy, var/mob/living/creator, var/destroy_original = 0, var/duration=0)
+	. = ..()
 	CopyObject(copy, creator, destroy_original)
 	if(duration)
 		time_to_die=world.time+duration

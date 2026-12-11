@@ -301,7 +301,8 @@ var/list/potential_bonus_items = list(
 /obj/item/weapon/paper/vox_paper
 	name = "Shoal objectives"
 
-/obj/item/weapon/paper/vox_paper/initialize()
+/obj/item/weapon/paper/vox_paper/initialize(mapload)
+	. = ..()
 	var/vox_raider_data = SSpersistence_tasks.read_data(/datum/persistence_task/vox_raiders)
 	var/score_to_beat = vox_raider_data["best_score"]
 	var/best_team = vox_raider_data["winning_team"]
@@ -326,8 +327,8 @@ var/list/potential_bonus_items = list(
 /obj/item/weapon/storage/box/large/vox_equipment/raider
 	name = "Vox hunter box"
 
-/obj/item/weapon/storage/box/large/vox_equipment/raider/New()
-	..()
+/obj/item/weapon/storage/box/large/vox_equipment/raider/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/suit/space/vox/carapace(src)
 	new /obj/item/clothing/head/helmet/space/vox/carapace(src)
 	new /obj/item/weapon/melee/telebaton(src)
@@ -342,22 +343,21 @@ var/list/potential_bonus_items = list(
 /obj/item/weapon/storage/box/large/vox_equipment/engineer
 	name = "Vox engineer box"
 
-/obj/item/weapon/storage/box/large/vox_equipment/engineer/New()
-	..()
+/obj/item/weapon/storage/box/large/vox_equipment/engineer/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/suit/space/vox/pressure(src)
 	new /obj/item/clothing/head/helmet/space/vox/pressure(src)
 	new /obj/item/weapon/storage/belt/utility/full(src)
 	new /obj/item/clothing/glasses/scanner/meson(src)
 	new /obj/item/weapon/storage/box/emps(src)
 	new /obj/item/device/multitool(src)
-	var/obj/item/weapon/paper/vox_paper/VP = new(src)
-	VP.initialize()
+	new /obj/item/weapon/paper/vox_paper(src)
 
 /obj/item/weapon/storage/box/large/vox_equipment/saboteur
 	name = "Vox hacker box"
 
-/obj/item/weapon/storage/box/large/vox_equipment/saboteur/New()
-	..()
+/obj/item/weapon/storage/box/large/vox_equipment/saboteur/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/suit/space/vox/carapace(src)
 	new /obj/item/clothing/head/helmet/space/vox/carapace(src)
 	new /obj/item/weapon/storage/belt/utility/full(src)
@@ -369,8 +369,8 @@ var/list/potential_bonus_items = list(
 /obj/item/weapon/storage/box/large/vox_equipment/medic
 	name = "Vox medic box"
 
-/obj/item/weapon/storage/box/large/vox_equipment/medic/New()
-	..()
+/obj/item/weapon/storage/box/large/vox_equipment/medic/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/suit/space/vox/pressure(src)
 	new /obj/item/clothing/head/helmet/space/vox/pressure(src)
 	new /obj/item/weapon/storage/belt/utility/full(src)

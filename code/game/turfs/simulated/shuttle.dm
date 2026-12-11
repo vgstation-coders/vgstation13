@@ -75,7 +75,8 @@
 	opacity = 1
 	is_on_mesons = TRUE
 
-/obj/structure/shuttle/diag_wall/initialize()
+/obj/structure/shuttle/diag_wall/initialize(mapload)
+	. = ..()
 	var/turf/T = get_turf(src)
 	if(T)
 		if(!T.dynamic_lighting)
@@ -84,11 +85,6 @@
 		if(SSlighting && SSlighting.initialized && !T.lighting_overlay)
 			new /atom/movable/lighting_overlay(T, TRUE)
 		update_weather_overlays(T)
-
-/obj/structure/shuttle/diag_wall/New()
-	..()
-	if(world.has_round_started())
-		initialize()
 
 /obj/structure/shuttle/diag_wall/Destroy()
 	var/turf/T = get_turf(src)
@@ -387,9 +383,9 @@
 	origin_tech = Tc_MATERIALS + "=1"
 	var/wall_type = /turf/simulated/wall/shuttle/panel
 
-/obj/item/stack/shuttle_panel/New(var/loc, var/amount=null)
+/obj/item/stack/shuttle_panel/initialize(mapload, amount)
+	. = ..()
 	recipes = shuttle_panel_recipes
-	return ..()
 
 /obj/item/stack/shuttle_panel/black
 	name = "black shuttle panel"
@@ -398,9 +394,9 @@
 	icon_state = "panel_black"
 	wall_type = /turf/simulated/wall/shuttle/panel/black
 
-/obj/item/stack/shuttle_panel/black/New(var/loc, var/amount=null)
+/obj/item/stack/shuttle_panel/black/initialize(mapload, amount)
+	. = ..()
 	recipes = shuttle_panel_black_recipes
-	return ..()
 
 /turf/simulated/wall/shuttle/panel
 	name = "shuttle wall"

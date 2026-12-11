@@ -15,7 +15,11 @@
 	var/mat_type //What material this is. e.g. MAT_GLASS, MAT_DIAMOND, etc.
 	mech_flags = MECH_SCAN_FAIL
 
-/obj/item/stack/sheet/New(var/newloc, var/amount = null)
+/obj/item/stack/sheet/initialize(mapload, amount)
+	. = ..()
+	if(pixel_x == initial(pixel_x) && pixel_y == initial(pixel_y)) // Not placed by the map
+		pick_pixel_offsets()
+
+/obj/item/stack/sheet/proc/pick_pixel_offsets()
 	pixel_x = (rand(0,4)-4) * PIXEL_MULTIPLIER
 	pixel_y = (rand(0,4)-4) * PIXEL_MULTIPLIER
-	..()

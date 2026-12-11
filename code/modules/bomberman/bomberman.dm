@@ -61,8 +61,8 @@ var/global/list/bombermangear = list()
 	var/datum/bomberman_arena/arena = null
 
 
-/obj/item/weapon/bomberman/New()
-	..()
+/obj/item/weapon/bomberman/initialize(mapload)
+	. = ..()
 	if(bomberman_hurt)
 		hurt_players = 1
 	if(bomberman_destroy)
@@ -155,8 +155,8 @@ var/global/list/bombermangear = list()
 /obj/structure/bomberman/power/
 	icon_state = "bomb_power"
 
-/obj/structure/bomberman/New(turf/loc, var/Bpower=1, var/destroy=0, var/hurt=0, var/dispenser=null, var/line_dir=null)
-	..()
+/obj/structure/bomberman/initialize(mapload, var/Bpower=1, var/destroy=0, var/hurt=0, var/dispenser=null, var/line_dir=null)
+	. = ..()
 	bombpower = Bpower
 	destroy_environnement = destroy
 	hurt_players = hurt
@@ -173,15 +173,13 @@ var/global/list/bombermangear = list()
 		step(src,line_dir)
 		var/turf/T2 = get_turf(src)
 		if(T1 == T2)
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 		else if(parent.bomblimit > 0)
 			parent.bomblimit--
 			new /obj/structure/bomberman(T2, bombpower, destroy_environnement, hurt_players, parent, line_dir)
 
 	spawn()//how did I forget such a basic thing all those years?
 		ticking()
-
-
 
 /obj/structure/bomberman/to_bump(atom/obstacle)
 	kicked = 0
@@ -291,8 +289,8 @@ var/global/list/bombermangear = list()
 
 	var/fuel = 1
 
-/obj/structure/bomberflame/New(turf/loc, var/initial=1, var/power=1, var/flame_dir=SOUTH, var/destroy=0, var/hurt=0, var/arcane=0)
-	..()
+/obj/structure/bomberflame/initialize(mapload, var/initial=1, var/power=1, var/flame_dir=SOUTH, var/destroy=0, var/hurt=0, var/arcane=0)
+	. = ..()
 	fuel = power
 	dir = flame_dir
 	destroy_environnement = destroy
@@ -309,8 +307,7 @@ var/global/list/bombermangear = list()
 		step(src, flame_dir)
 		T2 = get_turf(src)
 		if(T1 == T2)
-			qdel(src)
-			return
+			return INITIALIZE_HINT_QDEL
 	else
 		T2 = T1
 	bombermangear += src
@@ -473,8 +470,8 @@ var/global/list/bombermangear = list()
 	density = 1
 	anchored = 1
 
-/obj/structure/softwall/New()
-	..()
+/obj/structure/softwall/initialize(mapload)
+	. = ..()
 	bombermangear += src
 
 /obj/structure/softwall/Destroy()
@@ -533,8 +530,8 @@ var/global/list/bombermangear = list()
 	density = 1
 	anchored = 1
 
-/obj/structure/powerup/New()
-	..()
+/obj/structure/powerup/initialize(mapload)
+	. = ..()
 	bombermangear += src
 
 /obj/structure/powerup/Destroy()
@@ -719,8 +716,8 @@ var/global/list/bombermangear = list()
 	species_restricted = list("exclude")
 	var/never_removed = 1
 
-/obj/item/clothing/suit/space/bomberman/New()
-	..()
+/obj/item/clothing/suit/space/bomberman/initialize(mapload)
+	. = ..()
 	bombermangear += src
 
 /obj/item/clothing/suit/space/bomberman/Destroy()
@@ -750,8 +747,8 @@ var/global/list/bombermangear = list()
 	if(from_slot == slot_head && istype(user))
 		user.mutations.Remove(M_NO_BREATH)
 
-/obj/item/clothing/head/helmet/space/bomberman/New()
-	..()
+/obj/item/clothing/head/helmet/space/bomberman/initialize(mapload)
+	. = ..()
 	bombermangear += src
 
 /obj/item/clothing/head/helmet/space/bomberman/Destroy()
@@ -1420,8 +1417,8 @@ var/global/list/arena_spawnpoints = list()//used by /mob/dead/observer/Logout()
 	anchored = 1
 	var/datum/bomberman_arena/arena = null
 
-/obj/structure/planner/New(turf/loc,var/a)
-	..()
+/obj/structure/planner/initialize(mapload, var/a)
+	. = ..()
 	arena = a
 
 /obj/structure/planner/Destroy()
@@ -1439,8 +1436,8 @@ var/global/list/arena_spawnpoints = list()//used by /mob/dead/observer/Logout()
 	desc = "Click to register yourself as a contestant."
 	var/datum/bomberman_spawn/spawnpoint = null
 
-/obj/structure/planner/spawnpoint/New(turf/loc,var/a,var/datum/bomberman_spawn/bs)
-	..()
+/obj/structure/planner/spawnpoint/initialize(mapload, var/a, var/datum/bomberman_spawn/bs)
+	. = ..()
 	arena = a
 	spawnpoint = bs
 

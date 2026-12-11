@@ -390,6 +390,8 @@
 	icon_state = "piano"
 	anchored = 1
 	density = 1
+	var/song_id = "piano" // Instrument the song plays.
+	var/song_ext // Sound file extension for that instrument, if not the song's default.
 	var/broken = 0
 	var/datum/song/song
 
@@ -398,14 +400,9 @@
 	icon_state = "minimoog"
 	desc = "This is a minimoog; just like a space piano, but more spacey!"
 
-/obj/structure/piano/New()
-	..()
-	if (isobj(loc))//we probably spawned inside a supply crate
-		anchored = FALSE
-	song = new("piano", src)
 
-/obj/structure/piano/random/New()
-	..()
+/obj/structure/piano/random/initialize(mapload)
+	. = ..()
 	if(prob(50))
 		name = "space minimoog"
 		desc = "This is a minimoog; just like a space piano, but more spacey!"
@@ -415,9 +412,14 @@
 	QDEL_NULL(song)
 	..()
 
-/obj/structure/piano/initialize()
+/obj/structure/piano/initialize(mapload)
+	. = ..()
+	if (isobj(loc))//we probably spawned inside a supply crate
+		anchored = FALSE
+	song = new(song_id, src)
+	if(song_ext)
+		song.instrumentExt = song_ext
 	song.tempo = song.sanitize_tempo(song.tempo) // tick_lag isn't set when the map is loaded
-	..()
 
 /obj/structure/piano/attack_hand(mob/user)
 	if(!user.dexterity_check())
@@ -488,8 +490,5 @@
 	name = "xylophone"
 	desc = "Is this even a real instrument?"
 	icon_state = "xylophone"
-
-/obj/structure/piano/xylophone/New()
-	..()
-	song = new("xylophone", src)
-	song.instrumentExt = "mid"
+	song_id = "xylophone"
+	song_ext = "mid"

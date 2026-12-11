@@ -34,7 +34,8 @@ it creates. All the menus and other manipulation commands are in the R&D console
 		"Weapons" = list(),
 		"Armor" = list(),
 		"Misc" = list(),
-		)
+	)
+
 
 /obj/machinery/r_n_d/fabricator/protolathe/power_change()
 	..()
@@ -43,7 +44,7 @@ it creates. All the menus and other manipulation commands are in the R&D console
 	else
 		set_light(0)
 
-/obj/machinery/r_n_d/fabricator/protolathe/New()
+/obj/machinery/r_n_d/fabricator/protolathe/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

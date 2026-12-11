@@ -93,8 +93,8 @@
 	desc = "A small bottle. Contains inaprovaline - used to stabilize patients."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/inaprovaline/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/inaprovaline/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(INAPROVALINE, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/toxin
@@ -102,8 +102,8 @@
 	desc = "A small bottle of toxins. Do not drink, it is poisonous."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/toxin/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/toxin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(TOXIN, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/charcoal
@@ -111,8 +111,8 @@
 	desc = "A small bottle of activated charcoal. Used for treatment of overdoses."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/charcoal/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/charcoal/initialize(mapload)
+	. = ..()
 	reagents.add_reagent("charcoal", 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/cyanide
@@ -120,8 +120,8 @@
 	desc = "A small bottle of cyanide. Bitter almonds?"
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/cyanide/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/cyanide/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CYANIDE, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/stoxin
@@ -129,8 +129,8 @@
 	desc = "A small bottle of sleep toxins. Just the fumes make you sleepy."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/stoxin/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/stoxin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(STOXIN, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/chloralhydrate
@@ -138,8 +138,8 @@
 	desc = "A small bottle of Chloral Hydrate. Mickey's Favorite!"
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/chloralhydrate/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/chloralhydrate/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CHLORALHYDRATE, 15)		//Intentionally low since it is so strong. Still enough to knock someone out.
 
 /obj/item/weapon/reagent_containers/glass/bottle/antitoxin
@@ -147,8 +147,8 @@
 	desc = "A small bottle of Anti-toxins. Counters poisons, and repairs damage, a wonder drug."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/antitoxin/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/antitoxin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ANTI_TOXIN, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/mutagen
@@ -156,8 +156,8 @@
 	desc = "A small bottle of unstable mutagen. Randomly changes the DNA structure of whoever comes in contact."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/mutagen/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/mutagen/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MUTAGEN, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/ammonia
@@ -165,8 +165,8 @@
 	desc = "A small bottle."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/ammonia/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/ammonia/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(AMMONIA, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/diethylamine
@@ -174,8 +174,8 @@
 	desc = "A small bottle."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/diethylamine/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/diethylamine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(DIETHYLAMINE, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/flu_virion
@@ -183,8 +183,8 @@
 	desc = "A small bottle. Contains H13N1 flu virion culture in synthblood medium."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/flu_virion/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/flu_virion/initialize(mapload)
+	. = ..()
 	var/datum/disease/F = new /datum/disease/advance/flu(0)
 	var/list/data = list("viruses"= list(F))
 	reagents.add_reagent(BLOOD, 20, data)
@@ -194,8 +194,8 @@
 	desc = "A small bottle. Contains Epiglottis virion culture in synthblood medium."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/epiglottis_virion/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/epiglottis_virion/initialize(mapload)
+	. = ..()
 	var/datum/disease/F = new /datum/disease/advance/voice_change(0)
 	var/list/data = list("viruses"= list(F))
 	reagents.add_reagent(BLOOD, 20, data)
@@ -205,8 +205,8 @@
 	desc = "A small bottle. Contains liver enhancement virion culture in synthblood medium."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/liver_enhance_virion/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/liver_enhance_virion/initialize(mapload)
+	. = ..()
 	var/datum/disease/F = new /datum/disease/advance/heal(0)
 	var/list/data = list("viruses"= list(F))
 	reagents.add_reagent(BLOOD, 20, data)
@@ -216,8 +216,8 @@
 	desc = "A small bottle. Contains hullucigen virion culture in synthblood medium."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/hullucigen_virion/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/hullucigen_virion/initialize(mapload)
+	. = ..()
 	var/datum/disease/F = new /datum/disease/advance/hullucigen(0)
 	var/list/data = list("viruses"= list(F))
 	reagents.add_reagent(BLOOD, 20, data)
@@ -227,8 +227,8 @@
 	desc = "A small bottle. Contains H0NI<42 virion culture in synthblood medium."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/pierrot_throat/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/pierrot_throat/initialize(mapload)
+	. = ..()
 	var/datum/disease/F = new /datum/disease/pierrot_throat(0)
 	var/list/data = list("viruses"= list(F))
 	reagents.add_reagent(BLOOD, 20, data)
@@ -238,8 +238,8 @@
 	desc = "A small bottle. Contains XY-rhinovirus culture in synthblood medium."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/cold/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/cold/initialize(mapload)
+	. = ..()
 	var/datum/disease/advance/F = new /datum/disease/advance/cold(0)
 	var/list/data = list("viruses"= list(F))
 	reagents.add_reagent(BLOOD, 20, data)
@@ -250,8 +250,8 @@
 	icon = 'icons/obj/chemical.dmi'
 	icon_state = "bottle_alt"
 
-/obj/item/weapon/reagent_containers/glass/bottle/random/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/random/initialize(mapload)
+	. = ..()
 	var/virus_choice = pick(subtypesof(/datum/disease2/disease) - typesof(/datum/disease2/disease/predefined))
 	var/datum/disease2/disease/new_virus = new virus_choice
 
@@ -290,8 +290,8 @@
 	desc = "A small bottle. Contains a retrovirus culture in a synthblood medium."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/retrovirus/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/retrovirus/initialize(mapload)
+	. = ..()
 	var/datum/disease/F = new /datum/disease/dna_retrovirus(0)
 	var/list/data = list("viruses"= list(F))
 	reagents.add_reagent(BLOOD, 20, data)
@@ -302,8 +302,8 @@
 	icon = 'icons/obj/chemical.dmi'
 	amount_per_transfer_from_this = 5
 
-/obj/item/weapon/reagent_containers/glass/bottle/gbs/New()
-	create_reagents(20)
+/obj/item/weapon/reagent_containers/glass/bottle/gbs/initialize(mapload)
+	. = ..()
 	var/datum/disease/F = new /datum/disease/gbs
 	var/list/data = list("virus"= F)
 	reagents.add_reagent(BLOOD, 20, data)
@@ -313,8 +313,8 @@
 	desc = "A small bottle. Contains Gravitokinetic Bipotential SADS- culture in synthblood medium."//Or simply - General BullShit
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/fake_gbs/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/fake_gbs/initialize(mapload)
+	. = ..()
 	var/datum/disease/F = new /datum/disease/fake_gbs(0)
 	var/list/data = list("viruses"= list(F))
 	reagents.add_reagent(BLOOD, 20, data)
@@ -324,8 +324,8 @@
 	desc = "A small bottle. Contains activated chickenpox in a vox-blood medium."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/chickenpox/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/chickenpox/initialize(mapload)
+	. = ..()
 	var/datum/disease/F = new /datum/disease2/effect/chickenpox(0)
 	var/list/data = list("viruses"= list(F))
 	reagents.add_reagent(BLOOD, 20, data)
@@ -349,8 +349,8 @@
 	desc = "A small bottle. Contains Cryptococcus Cosmosis culture in synthblood medium."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/brainrot/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/brainrot/initialize(mapload)
+	. = ..()
 	var/datum/disease/F = new /datum/disease/brainrot(0)
 	var/list/data = list("viruses"= list(F))
 	reagents.add_reagent(BLOOD, 20, data)
@@ -363,8 +363,8 @@ var/datum/disease2/disease/magnitis = null
 	icon = 'icons/obj/chemical.dmi'
 	icon_state = "bottle_alt"
 
-/obj/item/weapon/reagent_containers/glass/bottle/magnitis/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/magnitis/initialize(mapload)
+	. = ..()
 	if (!magnitis)
 		magnitis = new
 		magnitis.form = "Fukkos Miracos"
@@ -421,8 +421,8 @@ var/datum/disease2/disease/wizarditis = null
 	icon = 'icons/obj/chemical.dmi'
 	icon_state = "bottle_alt"
 
-/obj/item/weapon/reagent_containers/glass/bottle/wizarditis/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/wizarditis/initialize(mapload)
+	. = ..()
 	if (!wizarditis)
 		wizarditis = new
 		wizarditis.form = "Rincewindus Vulgaris"
@@ -476,8 +476,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. Contains a small amount of polytrinic acid."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/pacid/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/pacid/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(PACID, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/adminordrazine
@@ -485,8 +485,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. Contains the liquid essence of the gods."
 	icon = 'icons/obj/drinks.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/adminordrazine/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/adminordrazine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ADMINORDRAZINE, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/procizine
@@ -494,8 +494,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. Contains a liquid with effects decided on the whim of the gods."
 	icon = 'icons/obj/drinks.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/procizine/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/procizine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(PROCIZINE, 30)
 	for(var/procname in procizine_calls)
 		if(procizine_calls[procname] in bad_procs)
@@ -507,8 +507,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. Contains hot sauce."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/capsaicin/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/capsaicin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CAPSAICIN, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/frostoil
@@ -516,22 +516,22 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. Contains cold sauce."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/frostoil/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/frostoil/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(FROSTOIL, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/antisocial
 	//No special name or description
 
-/obj/item/weapon/reagent_containers/glass/bottle/antisocial/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/antisocial/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(BICARODYNE, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/hypozine
 
 
-/obj/item/weapon/reagent_containers/glass/bottle/hypozine/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/hypozine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HYPOZINE, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/sacid
@@ -539,8 +539,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. Contains a small amount of Sulphuric Acid."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/sacid/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/sacid/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SACID, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/thermite
@@ -548,8 +548,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. Contains a small amount of thermite."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/thermite/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/thermite/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(THERMITE, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/rezadone
@@ -557,8 +557,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. Contains a small amount of Rezadone."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/rezadone/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/rezadone/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(REZADONE, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/alkysine
@@ -566,8 +566,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. Contains a small amount of Alkysine."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/alkysine/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/alkysine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ALKYSINE, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/alkysinesmall
@@ -575,8 +575,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. Contains a small amount of Alkysine."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/alkysinesmall/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/alkysinesmall/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ALKYSINE, 10)
 
 /obj/item/weapon/reagent_containers/glass/bottle/peridaxon
@@ -584,8 +584,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. Contains peridaxon. Medicate cautiously."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/peridaxon/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/peridaxon/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(PERIDAXON, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/nanobotssmall
@@ -593,8 +593,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A small bottle. You hear beeps and boops."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/nanobotssmall/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/nanobotssmall/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NANOBOTS, 10)
 
 /obj/item/weapon/reagent_containers/glass/bottle/bleach
@@ -616,8 +616,8 @@ var/datum/disease2/disease/wizarditis = null
 		var/image/lid = image(icon, src, "lid_[initial(icon_state)]")
 		overlays += lid
 
-/obj/item/weapon/reagent_containers/glass/bottle/bleach/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/bleach/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(BLEACH, 100)
 
 /obj/item/weapon/reagent_containers/glass/bottle/acetone
@@ -639,8 +639,8 @@ var/datum/disease2/disease/wizarditis = null
 		var/image/lid = image(icon, src, "lid_[initial(icon_state)]")
 		overlays += lid
 
-/obj/item/weapon/reagent_containers/glass/bottle/acetone/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/acetone/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ACETONE, 100)
 
 /obj/item/weapon/reagent_containers/glass/bottle/pcp
@@ -660,8 +660,8 @@ var/datum/disease2/disease/wizarditis = null
 		var/image/lid = image(icon, src, "lid_[initial(icon_state)]")
 		overlays += lid
 
-/obj/item/weapon/reagent_containers/glass/bottle/pcp/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/pcp/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(LIQUIDPCP, 100)
 
 /obj/item/weapon/reagent_containers/glass/bottle/eznutrient
@@ -669,8 +669,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A bottle of standard grade fertilizer for regular uses. The label reads 'Grow your plants E-Z P-Z with E-Z-Nutrient. Easy!'."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/eznutrient/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/eznutrient/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(EZNUTRIENT, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/left4zed
@@ -678,8 +678,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A bottle of fertilizer specialized for plant mutation. A microtransactions coupon is attached, named after the eponymous game."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/left4zed/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/left4zed/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(LEFT4ZED, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/robustharvest
@@ -687,8 +687,8 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A bottle of fertilizer to increase plant yields and potency. You feel stronger and bolder just from looking at the liquid inside."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/robustharvest/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/robustharvest/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ROBUSTHARVEST, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/insecticide
@@ -696,8 +696,8 @@ var/datum/disease2/disease/wizarditis = null
 	icon = 'icons/obj/chemical.dmi'
 	desc = "A bottle of highly toxic Insecticide. There's a small, almost unreadable label warning against consumption."
 
-/obj/item/weapon/reagent_containers/glass/bottle/insecticide/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/insecticide/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(INSECTICIDE, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/plantbgone
@@ -706,36 +706,36 @@ var/datum/disease2/disease/wizarditis = null
 	icon = 'icons/obj/chemical.dmi'
 
 
-/obj/item/weapon/reagent_containers/glass/bottle/plantbgone/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/plantbgone/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(PLANTBGONE, 30)
 
-/obj/item/weapon/reagent_containers/glass/bottle/carbon/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/carbon/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CARBON, 30)
 
-/obj/item/weapon/reagent_containers/glass/bottle/silicon/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/silicon/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SILICON, 30)
 
-/obj/item/weapon/reagent_containers/glass/bottle/sugar/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/sugar/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SUGAR, 30)
 
-/obj/item/weapon/reagent_containers/glass/bottle/oxygen/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/oxygen/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(OXYGEN, 30)
 
-/obj/item/weapon/reagent_containers/glass/bottle/hydrogen/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/hydrogen/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HYDROGEN, 30)
 
-/obj/item/weapon/reagent_containers/glass/bottle/nitrogen/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/nitrogen/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NITROGEN, 30)
 
-/obj/item/weapon/reagent_containers/glass/bottle/potassium/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/potassium/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(POTASSIUM, 30)
 
 /obj/item/weapon/reagent_containers/glass/bottle/carppheromones
@@ -743,6 +743,6 @@ var/datum/disease2/disease/wizarditis = null
 	desc = "A bottle filled with pheromones. It smells awful. A small decal shows a space carp giving a thumbs... err... fins up."
 	icon = 'icons/obj/chemical.dmi'
 
-/obj/item/weapon/reagent_containers/glass/bottle/carppheromones/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/carppheromones/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CARPPHEROMONES, 30)

@@ -13,7 +13,7 @@
 
 	starting_terminal = 1
 
-/obj/machinery/power/battery_port/New()
+/obj/machinery/power/battery_port/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

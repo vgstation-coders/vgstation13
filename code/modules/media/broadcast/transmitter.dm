@@ -8,8 +8,8 @@ var/global/media_transmitters=list()
 	var/media_frequency = 1234 // 123.4 MHz
 	var/media_crypto    = null // No crypto keys.
 
-/obj/machinery/media/transmitter/New()
-	..()
+/obj/machinery/media/transmitter/initialize(mapload)
+	. = ..()
 	connect_frequency()
 
 /obj/machinery/media/transmitter/proc/broadcast(var/url="", var/start_time=0, var/finish_time=0, var/datum/song_info/song_info=null)

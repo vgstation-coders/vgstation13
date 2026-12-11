@@ -303,8 +303,8 @@ if ungreased adult: l containers
 	name = "feral space hog"
 	desc = "This one isn't greased up."
 
-/mob/living/simple_animal/hostile/spacehog/adult/New()
-	..()
+/mob/living/simple_animal/hostile/spacehog/adult/initialize(mapload)
+	. = ..()
 	add_spell(new /spell/headbutt, "wiz_fist")
 
 /mob/living/simple_animal/hostile/spacehog/adult/mama
@@ -412,8 +412,8 @@ if ungreased adult: l containers
 	var/hurt_sound = 'sound/voice/pigsqueal.ogg'
 	var/snort_sound = 'sound/voice/pigsnort.ogg'
 
-/mob/living/simple_animal/rampagingspacehog/New()
-	..()
+/mob/living/simple_animal/rampagingspacehog/initialize(mapload)
+	. = ..()
 	homes += loc
 	CS = new(src) //The hog can already squeeze through any door, but this makes sure he knows it.
 

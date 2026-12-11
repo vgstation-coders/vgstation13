@@ -96,8 +96,8 @@
 	to_chat(M, "<span class='warning'>You need to be wearing your laser tag vest!</span>")
 	return 0
 
-/obj/item/weapon/gun/energy/tag/New()
-	..()
+/obj/item/weapon/gun/energy/tag/initialize(mapload)
+	. = ..()
 	makeLaser()
 
 /obj/item/weapon/gun/energy/tag/proc/cooldown(var/time)

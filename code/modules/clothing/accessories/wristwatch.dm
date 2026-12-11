@@ -24,8 +24,8 @@
 	var/last_minute = 12
 	var/luminescent = TRUE
 
-/obj/item/clothing/accessory/wristwatch/New()
-	..()
+/obj/item/clothing/accessory/wristwatch/initialize(mapload)
+	. = ..()
 	update_icon()
 	process()
 	processing_objects += src
@@ -125,8 +125,8 @@
 	var/last_hour = 12
 	var/last_minute = 12
 
-/obj/item/pocketwatch/New()
-	..()
+/obj/item/pocketwatch/initialize(mapload)
+	. = ..()
 	update_icon()
 	process()
 	processing_objects += src
@@ -182,8 +182,8 @@
 	var/mob/caster
 	var/spell/aoe_turf/fall/fall
 
-/obj/item/pocketwatch/luna_dial/New()
-	..()
+/obj/item/pocketwatch/luna_dial/initialize(mapload)
+	. = ..()
 	caster = new
 	caster.invisibility = 101
 	caster.setDensity(FALSE)

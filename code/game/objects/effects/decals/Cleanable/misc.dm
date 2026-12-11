@@ -62,8 +62,8 @@
 	layer = TABLE_LAYER+0.1
 	age = 3
 
-/obj/effect/decal/cleanable/crumbs/New()
-	..()
+/obj/effect/decal/cleanable/crumbs/initialize(mapload)
+	. = ..()
 	pixel_x = rand (-4,4) * PIXEL_MULTIPLIER
 	pixel_y = rand (-4,4) * PIXEL_MULTIPLIER
 
@@ -77,8 +77,8 @@
 	icon = 'icons/effects/effects.dmi'
 	icon_state = "greenglow"
 
-/obj/effect/decal/cleanable/greenglow/New()
-	..()
+/obj/effect/decal/cleanable/greenglow/initialize(mapload)
+	. = ..()
 	set_light(1,2,COLOR_RADIUM)
 
 /obj/effect/decal/cleanable/blueglow
@@ -94,8 +94,8 @@
 	//icon_state = "fruit_smudge1"
 	color = LIGHT_COLOR_CYAN
 
-/obj/effect/decal/cleanable/blueglow/New()
-	..()
+/obj/effect/decal/cleanable/blueglow/initialize(mapload)
+	. = ..()
 	icon_state = "mfloor[rand(1,7)]"
 	////icon_state = "[pick("m","")]floor[rand(1,3)]"
 	//icon_state = "fruit_smudge[rand(1,3)]"
@@ -167,8 +167,8 @@
 	flags = OPENCONTAINER
 	var/dry_state = 40 //Decreases by 1. When it reaches 0, the vomit becomes dry
 
-/obj/effect/decal/cleanable/vomit/active/New()
-	..()
+/obj/effect/decal/cleanable/vomit/active/initialize(mapload)
+	. = ..()
 
 	dry_state = rand(50,80)
 	create_reagents(10)
@@ -281,8 +281,8 @@
 	anchored = 0
 	mouse_opacity = 1
 
-/obj/effect/decal/cleanable/clay_fragments/New()
-	..()
+/obj/effect/decal/cleanable/clay_fragments/initialize(mapload)
+	. = ..()
 	pixel_x = rand (-3,3) * PIXEL_MULTIPLIER
 	pixel_y = rand (-3,3) * PIXEL_MULTIPLIER
 
@@ -295,8 +295,8 @@
 	anchored = 0
 	mouse_opacity = 1
 
-/obj/effect/decal/cleanable/broken_plate/New()
-	..()
+/obj/effect/decal/cleanable/broken_plate/initialize(mapload)
+	. = ..()
 	pixel_x = rand (-3,3) * PIXEL_MULTIPLIER
 	pixel_y = rand (-3,3) * PIXEL_MULTIPLIER
 
@@ -311,8 +311,8 @@
 	persistence_type = null //Okay, this one is probably too much. A shitton of these get made every plasmaflood and it's not very interesting to clean up.
 
 
-/obj/effect/decal/cleanable/soot/New()
-	..()
+/obj/effect/decal/cleanable/soot/initialize(mapload)
+	. = ..()
 	dir = pick(cardinal)
 
 /obj/effect/decal/cleanable/lspaceclutter
@@ -331,8 +331,8 @@
 	icon_state = "cockroach_remains1"
 	reagent = ROACHSHELL
 
-/obj/effect/decal/cleanable/cockroach_remains/New()
-	..()
+/obj/effect/decal/cleanable/cockroach_remains/initialize(mapload)
+	. = ..()
 	icon_state = "cockroach_remains[rand(1,2)]"
 
 /obj/effect/decal/cleanable/cricket_remains
@@ -435,8 +435,8 @@ var/list/salts_particle_emitters = list(
 	anchored = 1
 	var/act_delay = 300 SECONDS
 
-/obj/effect/decal/cleanable/salt/New()
-	..()
+/obj/effect/decal/cleanable/salt/initialize(mapload)
+	. = ..()
 	spawn()
 		particleCheck()
 
@@ -444,7 +444,6 @@ var/list/salts_particle_emitters = list(
 		act_delay = 0//stops the recursion of particleCheck()
 		for (var/atom/movable/AM in loc)
 			AM.salt_act()
-
 
 /obj/effect/decal/cleanable/salt/proc/particleCheck()
 	if (loc && !gcDestroyed && act_delay)

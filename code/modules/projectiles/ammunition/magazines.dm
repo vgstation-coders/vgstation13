@@ -321,8 +321,8 @@
 	var/list/ammo_counters
 	var/compatible_gun_type = /obj/item/weapon/gun/lawgiver
 
-/obj/item/ammo_storage/magazine/lawgiver/New()
-	..()
+/obj/item/ammo_storage/magazine/lawgiver/initialize(mapload)
+	. = ..()
 	var/list/new_ammo_counters = list()
 	for(var/datum/lawgiver_mode/mode in lawgiver_modes[compatible_gun_type])
 		new_ammo_counters[mode] = mode.ammo_per_shot
@@ -417,8 +417,8 @@
 	var/charge_tick = 0 //for automatically recharging the doomlazor
 	var/doomlazorposition = 0 //stores position of doomlazor for recharging
 
-/obj/item/ammo_storage/magazine/lawgiver/honkgiver/New()
-	..()
+/obj/item/ammo_storage/magazine/lawgiver/honkgiver/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 	var/i=1
 	for(var/datum/lawgiver_mode/mode in ammo_counters)
@@ -453,8 +453,8 @@
 
 /obj/item/ammo_storage/magazine/lawgiver/honkgiver/ultimate
 
-/obj/item/ammo_storage/magazine/lawgiver/honkgiver/ultimate/New()
-	..()
+/obj/item/ammo_storage/magazine/lawgiver/honkgiver/ultimate/initialize(mapload)
+	. = ..()
 	for(var/datum/lawgiver_mode/mode in ammo_counters)
 		ammo_counters[mode] = 9999999
 	update_icon()

@@ -9,8 +9,8 @@
 	var/obj/structure/bed/chair/vehicle/lightcycle/summoned_cycle = null
 	var/l_color = "#FFFFFF"
 
-/obj/item/key/lightcycle/New(atom/A, var/col)
-	..(A)
+/obj/item/key/lightcycle/initialize(mapload, var/col)
+	. = ..(mapload)
 	var/hue = rand(0,360)
 	if(col)
 		var/red = GetRedPart(col)
@@ -233,8 +233,8 @@
 	var/l_color = "#FFFFFF"
 	var/erasing = FALSE
 
-/obj/effect/lightribbon/New(atom/A, var/col, var/currdir, var/lastdir)
-	..(A)
+/obj/effect/lightribbon/initialize(mapload, var/col, var/currdir, var/lastdir)
+	. = ..(mapload)
 	if(currdir)
 		if(!lastdir)
 			dir = currdir
@@ -249,8 +249,7 @@
 		else if((lastdir == EAST && currdir == NORTH) || (lastdir == SOUTH && currdir == WEST))
 			dir = NORTHWEST
 	else
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 	if(col)
 		l_color = col
 		icon += l_color

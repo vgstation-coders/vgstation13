@@ -18,6 +18,10 @@ var/list/existing_vaults = list()
 
 /datum/map_element/vault/initialize(list/objects)
 	..(objects)
+
+	for(var/area/vault/automap/A in objects)
+		A.split_for_map_element(src)
+
 	existing_vaults.Add(src)
 
 	var/datum/virtual_z/vz = location.get_virtual_z()

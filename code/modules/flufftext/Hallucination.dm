@@ -444,15 +444,14 @@ proc/check_panel(mob/M)
 			for(var/mob/O in oviewers(world.view , my_target))
 				to_chat(O, "<span class='danger'>[my_target] stumbles around.</span>")
 
-/obj/effect/fake_attacker/New()
-	..()
+/obj/effect/fake_attacker/initialize(mapload)
+	. = ..()
 	step_away(src,my_target,2)
 	spawn
 		attack_loop()
 		if(my_target)
 			my_target.hallucinations -= src
 		qdel(src)
-
 
 /obj/effect/fake_attacker/proc/updateimage()
 //	del src.currentimage

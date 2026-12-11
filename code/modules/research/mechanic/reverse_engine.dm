@@ -18,8 +18,8 @@
 
 	research_flags = NANOTOUCH
 
-/obj/machinery/r_n_d/reverse_engine/New()
-	..()
+/obj/machinery/r_n_d/reverse_engine/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/reverse_engine,

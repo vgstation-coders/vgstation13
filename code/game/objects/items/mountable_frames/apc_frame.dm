@@ -9,8 +9,8 @@
 	sheets_refunded = 0 // we handle this in the datum below
 	var/datum/construction/construct
 
-/obj/item/mounted/frame/apc_frame/New()
-	..()
+/obj/item/mounted/frame/apc_frame/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/reversible/crank_charger(src)
 
 /obj/item/mounted/frame/apc_frame/attackby(var/obj/item/W, var/mob/user)

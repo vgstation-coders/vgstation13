@@ -169,20 +169,26 @@ Class Procs:
 	new I(loc)
 	..()
 
-/obj/machinery/New()
+
+
+
+/obj/machinery/initialize(mapload)
+	. = ..()
+	
 	all_machines += src // Machines are only removed from this upon destruction
 	machines += src
 	initialize_malfhack_abilities()
-	//if(ticker) initialize()
-	return ..()
 
-/obj/machinery/initialize()
-	..()
 	if (locate(/obj/structure/table) in loc)
 		table_shift()
 	if(machine_flags & PURCHASER)
 		reconnect_database()
 		linked_account = vendor_account
+
+// Called after a multitool changes the machine's frequency, id tag or links (MT_REINIT).
+// Override to redo the radio/id registration those depend on.
+/obj/machinery/proc/multitool_reinit()
+	return
 
 /obj/machinery/examine(mob/user)
 	..()
@@ -550,7 +556,7 @@ a {
 		re_init=1
 
 	if(re_init)
-		initialize()
+		multitool_reinit()
 	if(update_mt_menu)
 		//usr.set_machine(src)
 		update_multitool_menu(usr)

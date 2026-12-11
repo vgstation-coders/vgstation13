@@ -70,6 +70,9 @@ var/global/list/obj/machinery/message_server/message_servers = list()
 	decryptkey = GenerateKey()
 	send_pda_message("System Administrator", "system", "This is an automated message. The messaging system is functioning correctly.")
 	..()
+
+/obj/machinery/message_server/initialize(mapload)
+	. = ..()
 	update_icon()
 	return
 

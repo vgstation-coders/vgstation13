@@ -43,11 +43,12 @@
 	var/canPossess = FALSE
 	var/unmonkey_anim = "monkey2h"
 
-/mob/living/carbon/monkey/New()
+/mob/living/carbon/monkey/initialize(mapload)
+	. = ..()
 	create_reagents(1000)
 
 
-	if(namenumbers)
+	if(namenumbers && name == initial(name)) //A mapped monkey keeps the name it was given
 		name = "[name] ([rand(1, 1000)])"
 	real_name = name
 
@@ -86,11 +87,9 @@
 	hud_list[HEALTH_HUD]      = new/image/hud('icons/mob/hud.dmi', src, "hudhealth100")
 	hud_list[STATUS_HUD]      = new/image/hud('icons/mob/hud.dmi', src, "hudhealthy")
 
-	..()
 	update_icons()
-	return
 
-/// New() grants the monkey body its own language (languagetoadd); that one stays with the body.
+/// initialize() grants the monkey body its own language (languagetoadd); that one stays with the body.
 /mob/living/carbon/monkey/innate_languages()
 	return list(all_languages[languagetoadd])
 
@@ -131,12 +130,12 @@
 	languagetoadd = LANGUAGE_CATBEAST
 	greaterform = "Tajaran"
 
-/mob/living/carbon/monkey/tajara/New()
-	..()
+/mob/living/carbon/monkey/tajara/initialize(mapload)
+	. = ..()
 	add_language(LANGUAGE_MOUSE)
 	dna.mutantrace = "tajaran"
 
-/// The farwa also adds Mouse in its own New(), on top of its languagetoadd.
+/// The farwa also adds Mouse in its own initialize(), on top of its languagetoadd.
 /mob/living/carbon/monkey/tajara/innate_languages()
 	return ..() + list(all_languages[LANGUAGE_MOUSE])
 
@@ -150,8 +149,8 @@
 	languagetoadd = LANGUAGE_SKRELLIAN
 	greaterform = "Skrell"
 
-/mob/living/carbon/monkey/skrell/New()
-	..()
+/mob/living/carbon/monkey/skrell/initialize(mapload)
+	. = ..()
 	dna.mutantrace = "skrell"
 
 /mob/living/carbon/monkey/unathi
@@ -165,8 +164,8 @@
 	languagetoadd = LANGUAGE_UNATHI
 	greaterform = "Unathi"
 
-/mob/living/carbon/monkey/unathi/New()
-	..()
+/mob/living/carbon/monkey/unathi/initialize(mapload)
+	. = ..()
 	dna.mutantrace = "lizard"
 
 /mob/living/carbon/monkey/grey

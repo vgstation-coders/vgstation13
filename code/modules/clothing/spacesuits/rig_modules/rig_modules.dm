@@ -278,8 +278,8 @@
 	var/third_threshold //90% capacity
 	var/threshold_announced = 0 //Will record the last threshold surpassed to avoid spam messages. This resets when the RAD is recharged.
 
-/obj/item/rig_module/rad_shield/New()
-	..()
+/obj/item/rig_module/rad_shield/initialize(mapload)
+	. = ..()
 	first_threshold = max_capacity * 0.5
 	second_threshold = max_capacity * 0.75
 	third_threshold = max_capacity * 0.9

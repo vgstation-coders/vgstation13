@@ -12,6 +12,7 @@
 #define SS_INIT_JOB                22
 #define SS_INIT_HUMANS             21
 #define SS_INIT_MAP                20
+#define SS_INIT_ATOMS              19.75 // Initializes all atoms. Must run after the map is loaded (SS_INIT_MAP) and before anything that expects atoms to be initialized.
 #define SS_INIT_COMPONENT          19.5
 #define SS_INIT_POWER              19
 #define SS_INIT_PERSISTENCE_MISC   18.5 // Because Tetris needs to read from previous rounds. It inits in 0 seconds anyway.
@@ -29,6 +30,49 @@
 #define SS_INIT_PERSISTENCE_MAP	  -98
 #define SS_INIT_PATHFINDER        -100
 #define SS_INIT_DAYNIGHT		  -200
+
+//! ## Atom initialization
+
+/// SSatoms hasn't initialized yet; New() should not call initialize(mapload). Atoms created before
+/// the subsystem runs (map load, world turf generation, etc.) are initialized by SSatoms itself.
+#define INITIALIZATION_INSSATOMS 0
+/// New() should call initialize(TRUE)
+#define INITIALIZATION_INNEW_MAPLOAD 2
+/// New() should call initialize(FALSE)
+#define INITIALIZATION_INNEW_REGULAR 1
+
+/// The type and its subtypes initialize in New(), even during a map load, instead of waiting for the rest of the load.
+/// For atoms that other code looks up before the load's atoms initialize, such as landmarks.
+#define INITIALIZE_IMMEDIATE(X) ##X/New(loc, ...){\
+	..();\
+	if(!initialized && SSatoms) {\
+		var/previous_initialized_value = SSatoms.initialized;\
+		SSatoms.initialized = INITIALIZATION_INNEW_MAPLOAD;\
+		args[1] = TRUE;\
+		SSatoms.InitAtom(src, FALSE, args);\
+		SSatoms.initialized = previous_initialized_value;\
+	}\
+}
+
+//! ### initialize() hints (return values)
+
+/// Nothing happens
+#define INITIALIZE_HINT_NORMAL 0
+/// Call LateInitialize() at the end of all atom initialization (only for maploaded atoms)
+#define INITIALIZE_HINT_LATELOAD 1
+/// qdel the atom after initialization
+#define INITIALIZE_HINT_QDEL 2
+
+//! ### Bad initialize() call reasons (bitflags, stored in SSatoms.BadInitializeCalls)
+
+/// Didn't call the parent initialize(mapload)
+#define BAD_INIT_DIDNT_INIT 1
+/// Didn't return an initialize hint
+#define BAD_INIT_NO_HINT 2
+/// qdel'd before initialize() ran
+#define BAD_INIT_QDEL_BEFORE 4
+/// Slept during initialize()
+#define BAD_INIT_SLEPT 8
 
 #define SS_PRIORITY_TIMER          1000
 #define FIRE_PRIORITY_RUNECHAT	   410

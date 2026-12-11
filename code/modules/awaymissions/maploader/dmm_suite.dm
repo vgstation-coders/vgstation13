@@ -1,6 +1,9 @@
 var/global/dmm_suite/maploader = new
 
 /dmm_suite
+	var/list/loaded_areas = list() //areas created while loading the current map
+	var/list/var_edited_areas = list() //areas created from a map's var edits, which an unedited area of their type mustn't reuse
+	var/empty_model_key //model key for a pure /turf/space,/area tile
 	/*
 
 		dmm_suite version 1.0

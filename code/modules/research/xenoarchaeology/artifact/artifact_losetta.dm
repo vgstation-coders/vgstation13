@@ -5,8 +5,8 @@
 	icon_state = "loss"
 	var/chosen_language
 
-/obj/structure/losetta_stone/New()
-	..()
+/obj/structure/losetta_stone/initialize(mapload)
+	. = ..()
 	chosen_language = pick(
 		LANGUAGE_HUMAN,
 		LANGUAGE_UNATHI,

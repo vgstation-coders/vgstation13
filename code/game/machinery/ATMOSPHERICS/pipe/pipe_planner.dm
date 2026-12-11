@@ -12,8 +12,8 @@
 	layer = OBJ_LAYER + (PIPING_LAYER_MIN - (PIPING_LAYER_DEFAULT + PIPING_LAYER_INCREMENT)) * PIPING_LAYER_LCHANGE
 	plane = OBJ_PLANE
 
-/obj/item/pipe_planner/New()
-	..()
+/obj/item/pipe_planner/initialize(mapload)
+	. = ..()
 	planner = new(src)
 
 /obj/item/pipe_planner/attackby(var/obj/item/I, mob/user, params)

@@ -11,8 +11,8 @@
 	var/obj/machinery/artifact_analyser/analyser_console = null
 	var/obj/machinery/artifact_harvester/harvester_console = null
 
-/obj/machinery/artifact_scanpad/New()
-	..()
+/obj/machinery/artifact_scanpad/initialize(mapload)
+	. = ..()
 	update_icon()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/anom/analyser/scanpad,

@@ -91,8 +91,8 @@ var/global/list/invoked_emotions = list()
 	var/forcesHand = 0
 	var/cursePower = 0
 
-/obj/item/weapon/paper/emotion_invoker/New()
-	..()
+/obj/item/weapon/paper/emotion_invoker/initialize(mapload)
+	. = ..()
 	invoked_emotions += src
 
 /obj/item/weapon/paper/emotion_invoker/canfold(mob/user)

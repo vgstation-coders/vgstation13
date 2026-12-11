@@ -38,8 +38,8 @@
 	var/list/intermediate_phrases = list("How's it going?", "What have you been up to?", "How've you been?", "I've been cooking lately.", "How about we watch a movie?", "Sorry, I can't.", "Sure, it sounds good.", "Do you wanna visit the moon?", "I will not like, subscribe, or follow.", "How do I get to my hotel?", "In the restroom, is there soap in the dispenser?")
 	var/list/advanced_phrases = list("I am literally an autodidact, not merely idiomatically.", "The particular characteristics of the orangutan flustered the blustering entomologist.", "I saw a kitten eating chicken in the kitchen.", "I slit the sheet, the sheet I slit, and on the slitted sheet I sit.", "She rebuffed my agastopia with a scrumptious riposte: a jam to jam my romantic ambitions.")
 
-/obj/item/dictionary/vox/New()
-	..()
+/obj/item/dictionary/vox/initialize(mapload)
+	. = ..()
 	name = "pidgin nanodictionary"
 	tongue = all_languages[LANGUAGE_VOX]
 

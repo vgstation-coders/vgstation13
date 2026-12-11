@@ -12,7 +12,7 @@
 
 	light_color = LIGHT_COLOR_BLUE
 
-/obj/machinery/computer/teleporter/New()
+/obj/machinery/computer/teleporter/initialize(mapload)
 	. = ..()
 	frequency = format_frequency(sanitize_frequency(frequency))
 	id = "[rand(1000, 9999)]"

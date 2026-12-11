@@ -340,10 +340,6 @@ to destroy them and players will be able to make replacements.
 	)
 	solder_time = 2
 
-/obj/item/weapon/circuitboard/blank/New()
-	..()
-	//local_fuses = new(src)
-
 /obj/item/weapon/circuitboard/blank/attackby(obj/item/O as obj, mob/user as mob)
 	/*if(O.is_multitool(user))
 		var/boardType = local_fuses.assigned_boards["[local_fuses.localbit]"] //Localbit is an int, but this is an associative list organized by strings

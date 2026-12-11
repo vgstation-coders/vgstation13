@@ -29,7 +29,6 @@
 #define ENCOUNTER_ZONE_SIZE 145
 
 var/datum/subsystem/mapping/SSmapping
-var/skip_turf_init = FALSE //NEVER change this var for anything other than incrementing world.maxz it breaks EVERYTHING!!
 
 /datum/subsystem/mapping
 	name       = "Mapping"
@@ -142,6 +141,9 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	return ..("[stage_name] [progress]% | Tp:[turfs_processed]")
 
 /datum/subsystem/mapping/Initialize(timeofday)
+	map.load_main_map()
+	carve_main_map_caves() // Now that the turfs around them are placed, and before vaults and the like go over them
+
 	var/watch
 
 	if (config.enable_roundstart_away_missions)
@@ -205,6 +207,14 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	watch = start_watch()
 	initialize_biomes()
 	log_startup_progress("Finished initializing procgen in [stop_watch(watch)]s.")
+
+	if (!config.skip_holominimap_generation)
+		watch=start_watch()
+		generateHoloMinimaps()
+		log_debug("  Finished holominimaps in [stop_watch(watch)]s.", FALSE)
+	else
+		//holomaps_initialized = 1 //Assume holominimaps were prerendered, the worst thing that happens if they're missing is that the minimap consoles don't show a minimap - NO IT'S NOT YOU DUMBFUCK, THOSE VARS EXIST FOR A REASON
+		log_startup_progress("Not generating holominimaps - SKIP_HOLOMINIMAP_GENERATION found in config/config.txt")
 
 	..()
 

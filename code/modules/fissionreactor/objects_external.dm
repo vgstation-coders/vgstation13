@@ -97,8 +97,8 @@ included:
 	overlays+=image(icon, src,"coonantpipeoverlay")
 	icon_state="case_[dirs]"
 
-/obj/machinery/atmospherics/unary/fissionreactor_coolantport/New()
-	..()
+/obj/machinery/atmospherics/unary/fissionreactor_coolantport/initialize(mapload)
+	. = ..()
 	src.buildFrom(usr,src)
 	for(var/datum/fission_reactor_holder/r in fissionreactorlist)
 		if(r.turf_in_reactor(src.loc))
@@ -187,8 +187,8 @@ included:
 	machine_flags &= ~EMAGGABLE
 	emagged=TRUE
 
-/obj/machinery/fissioncontroller/New()
-	..()
+/obj/machinery/fissioncontroller/initialize(mapload)
+	. = ..()
 	var/tl[max_temp_history]
 	temperature_history=tl
 	for(var/i=1, i<=max_temp_history,i++)
@@ -850,7 +850,8 @@ CRITICAL<br>
 	icon='icons/obj/fissionreactor/reactorcase.dmi'
 	icon_state="case"
 
-/obj/structure/fission_reactor_case/New()
+/obj/structure/fission_reactor_case/initialize(mapload)
+	. = ..()
 	for(var/datum/fission_reactor_holder/r in fissionreactorlist)
 		if(r.turf_in_reactor(src.loc))
 			if(r.adopt_part(src))

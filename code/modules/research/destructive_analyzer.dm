@@ -15,7 +15,7 @@ Note: Must be placed within 3 tiles of the R&D Console
 
 	research_flags = CONSOLECONTROL
 
-/obj/machinery/r_n_d/destructive_analyzer/New()
+/obj/machinery/r_n_d/destructive_analyzer/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

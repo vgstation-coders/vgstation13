@@ -170,8 +170,8 @@ var/static/list/badstuff2putin = list(
 		/obj/machinery/apiary/wild/angry = 4,
 	)
 
-/obj/machinery/vending/artifact/New()
-	..()
+/obj/machinery/vending/artifact/initialize(mapload)
+	. = ..()
 	build_inventories()
 
 /obj/machinery/vending/artifact/vend(datum/data/vending_product/R, mob/user, by_voucher = 0)
@@ -293,8 +293,8 @@ var/static/list/badstuff2putin = list(
 	var/objprob = 10
 	flags = FPRINT  | NOREACT | SILENTCONTAINER
 
-/obj/item/weapon/reagent_containers/food/snacks/artifact/New(loc)
-	..(loc)
+/obj/item/weapon/reagent_containers/food/snacks/artifact/initialize(mapload)
+	. = ..(mapload)
 	if(!stuff2putin || !stuff2putin.len)
 		stuff2putin = okstuff2putin.Copy()
 	var/type = /obj/item/weapon/reagent_containers/food/drinks/soda_cans
@@ -362,9 +362,11 @@ var/static/list/badstuff2putin = list(
 	var/list/stuff2putin = list()
 	flags = FPRINT  | OPENCONTAINER | NOREACT | SILENTCONTAINER
 
-/obj/item/weapon/reagent_containers/food/drinks/soda_cans/artifact/New(loc)
-	volume = rand(1,6)*50 // 50-300
-	..(loc)
+/obj/item/weapon/reagent_containers/food/drinks/soda_cans/artifact/pick_volume()
+	return rand(1,6)*50 // 50-300
+
+/obj/item/weapon/reagent_containers/food/drinks/soda_cans/artifact/initialize(mapload)
+	. = ..(mapload)
 	if(!stuff2putin || !stuff2putin.len)
 		stuff2putin = okstuff2putin.Copy()
 	var/type = /obj/item/weapon/reagent_containers/food/drinks/soda_cans
@@ -421,8 +423,8 @@ var/static/list/badstuff2putin = list(
 	path = PATH_STAGE_CONTAINER_INSERTED
 	stage = GRENADE_STAGE_COMPLETE
 
-/obj/item/weapon/grenade/chem_grenade/artifact/New()
-	..()
+/obj/item/weapon/grenade/chem_grenade/artifact/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/reagent_containers/glass/beaker/B1 = new(src)
 	var/obj/item/weapon/reagent_containers/glass/beaker/B2 = new(src)
 
@@ -473,8 +475,8 @@ var/static/list/badstuff2putin = list(
 	icon_state = initial(icon_state) +"_locked"
 	activate()
 
-/obj/item/weapon/grenade/iedcasing/preassembled/artifact/New()
-	..()
+/obj/item/weapon/grenade/iedcasing/preassembled/artifact/initialize(mapload)
+	. = ..()
 	active = 1
 	overlays -= image('icons/obj/grenade.dmi', icon_state = "improvised_grenade_filled")
 	icon_state = initial(icon_state) + "_active"

@@ -869,7 +869,7 @@
 				new_shade.real_name = "[M.real_name]"
 				new_shade.give_blade_powers()
 			if("blob")
-				var/obj/effect/blob/core/core = new(loc = get_turf(M), new_overmind = M.client)
+				var/obj/effect/blob/core/core = new(get_turf(M), 200, M.client)
 				new_mob = core.overmind
 				if(delmob)
 					qdel(M)

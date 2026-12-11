@@ -195,8 +195,8 @@
 	var/list/obj/item/weapon/photo/stored_photos = list()
 	var/photo_number = 0
 
-/obj/item/weapon/cartridge/camera/New()
-	..()
+/obj/item/weapon/cartridge/camera/initialize(mapload)
+	. = ..()
 	cart_cam = new /obj/item/device/camera/cartridge(src)
 
 /obj/item/weapon/cartridge/camera/Destroy()

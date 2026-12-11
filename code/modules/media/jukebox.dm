@@ -225,8 +225,8 @@ var/global/list/loopModeNames=list(
 	)
 	var/list/debug_last_params = new
 	var/list/debug_temp_params = new
-/obj/machinery/media/jukebox/New(loc)
-	..(loc)
+/obj/machinery/media/jukebox/initialize(mapload)
+	. = ..()
 	allowed_modes = loopModeNames.Copy()
 	wires = new(src)
 	if(department)
@@ -976,8 +976,8 @@ var/global/list/loopModeNames=list(
 		"echoes" = "Echoes"
 	)
 
-/obj/machinery/media/jukebox/superjuke/New()
-	..()
+/obj/machinery/media/jukebox/superjuke/initialize(mapload)
+	. = ..()
 	power_change() //enabling lights when admin spawned
 
 /obj/machinery/media/jukebox/superjuke/update_icon()
@@ -1137,8 +1137,8 @@ var/global/list/loopModeNames=list(
 	var/formatted
 	var/mask = "#FF0000"//red
 
-/obj/item/weapon/vinyl/New(loc,U,F)
-	..(loc)
+/obj/item/weapon/vinyl/initialize(mapload, U, F)
+	. = ..(mapload)
 	if(U)
 		unformatted = U
 	if(F)

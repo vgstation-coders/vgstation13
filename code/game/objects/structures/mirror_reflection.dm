@@ -35,8 +35,8 @@ var/list/mirror_mask_states
 	var/list/reflected_appearances
 	var/turf/watched_turf
 
-/obj/structure/mirror/New()
-	..()
+/obj/structure/mirror/initialize(mapload)
+	. = ..()
 	reflection = new
 	reflection.alpha = reflection_alpha
 	register_event(/event/moved, src, nameof(src::on_mirror_moved()))

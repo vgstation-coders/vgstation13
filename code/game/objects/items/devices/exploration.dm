@@ -315,8 +315,8 @@
 		GAS_RADON
 	)
 
-/obj/item/weapon/pinpointer/gas_dowser/New()
-	..()
+/obj/item/weapon/pinpointer/gas_dowser/initialize(mapload)
+	. = ..()
 	overlays += image(icon,src,"dowser")
 
 /obj/item/weapon/pinpointer/gas_dowser/attack_self()

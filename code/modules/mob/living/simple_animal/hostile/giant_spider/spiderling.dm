@@ -39,8 +39,8 @@
 	environment_smash_flags = 0//spiderlings cannot smash tables and windows anymore when getting stomped
 	var/static/list/spider_types = list(/mob/living/simple_animal/hostile/giant_spider, /mob/living/simple_animal/hostile/giant_spider/nurse, /mob/living/simple_animal/hostile/giant_spider/hunter)
 
-/mob/living/simple_animal/hostile/giant_spider/spiderling/New()
-	..()
+/mob/living/simple_animal/hostile/giant_spider/spiderling/initialize(mapload)
+	. = ..()
 	pixel_x = rand(6,-6) * PIXEL_MULTIPLIER
 	pixel_y = rand(6,-6) * PIXEL_MULTIPLIER
 	//75% chance to grow up

@@ -32,15 +32,15 @@ var/global/list/moneytypes = list(
 	var/stack_color = "#4E054F"
 	quick_equip_priority = list(slot_wear_id)
 
-/obj/item/weapon/spacecash/New(var/new_loc,var/new_amount=1)
-	. = ..(new_loc)
+/obj/item/weapon/spacecash/initialize(mapload, var/new_amount=1)
+	. = ..(mapload)
 	name = "[worth] credit chip"
 	amount = new_amount
 	update_icon()
 
 /obj/item/weapon/spacecash/attack_hand(mob/user as mob)
 	if (user.get_inactive_hand() == src)
-		var/obj/item/weapon/spacecash/C = new src.type(user, new_amount=1)
+		var/obj/item/weapon/spacecash/C = new src.type(user, 1)
 		C.copy_evidences(src)
 		user.put_in_hands(C)
 		src.add_fingerprint(user)

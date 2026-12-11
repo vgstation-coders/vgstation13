@@ -8,12 +8,14 @@
 	var/datum/pipe_network/network
 	var/frequency = -1
 
-/obj/machinery/atmospherics/unary/New()
-	..()
+/obj/machinery/atmospherics/unary/initialize(mapload)
+	. = ..()
 	update_dir()
 	air_contents = new
 	air_contents.temperature = T0C
 	air_contents.volume = starting_volume
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/atmospherics/unary/update_dir()
 	initialize_directions = dir
@@ -55,10 +57,10 @@
 	var/turf/T = loc
 	level = T.intact ? LEVEL_ABOVE_FLOOR : LEVEL_BELOW_FLOOR
 	update_planes_and_layers()
-	initialize()
+	atmos_init()
 	build_network()
 	if (node1)
-		node1.initialize()
+		node1.atmos_init()
 		node1.build_network()
 	if(pipe.frequency)
 		set_frequency(pipe.frequency)
@@ -96,12 +98,11 @@
 	node1 = null
 	..()
 
-/obj/machinery/atmospherics/unary/initialize()
+/obj/machinery/atmospherics/unary/atmos_init()
 	if(node1)
 		return
 	findAllConnections(initialize_directions)
 	update_icon()
-	add_self_to_holomap()
 
 /obj/machinery/atmospherics/unary/build_network()
 	if(!network && node1)

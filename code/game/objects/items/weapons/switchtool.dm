@@ -72,8 +72,8 @@
 
 
 
-/obj/item/weapon/switchtool/New()
-	..()
+/obj/item/weapon/switchtool/initialize(mapload)
+	. = ..()
 	if(spawn_empty) //No new modules
 		return
 	for(var/module in stored_modules) //making the modules
@@ -434,11 +434,12 @@
 	icon_state = "s_a_k"
 	item_state = "s_a_k"
 
-/obj/item/collectible_switchtool/New()
+/obj/item/collectible_switchtool/initialize(mapload)
+	. = ..()
 	var/random = typesof(/obj/item/weapon/switchtool/swiss_army_knife/)
 	var/to_spawn = pick(random)
 	new to_spawn(loc)
-	qdel(src)
+	return INITIALIZE_HINT_QDEL
 
 /obj/item/weapon/switchtool/swiss_army_knife/dan
 	name = "Discount Dan's discount crowrench"
@@ -448,8 +449,8 @@
 	stored_modules = list("/obj/item/tool/crowbar:crowbar" = null,
 						"/obj/item/tool/wrench:wrench" = null,)
 
-/obj/item/weapon/switchtool/swiss_army_knife/dan/New()
-	..()
+/obj/item/weapon/switchtool/swiss_army_knife/dan/initialize(mapload)
+	. = ..()
 	stored_modules += list("/obj/item/weapon/reagent_containers/food/condiment/small:sauce packet" = null)
 	stored_modules["/obj/item/weapon/reagent_containers/food/condiment/small:sauce packet"] = new /obj/item/weapon/reagent_containers/food/condiment/small/discount(src)
 	var/matrix/shrink = matrix()

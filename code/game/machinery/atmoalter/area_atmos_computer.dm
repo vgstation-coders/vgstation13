@@ -13,11 +13,12 @@
 
 	var/zone_text = "This computer is working on a wireless range, the range is currently limited to 25 meters."
 
-/obj/machinery/computer/area_atmos/New()
+/obj/machinery/computer/area_atmos/initialize(mapload)
 	..()
-	//So the scrubbers have time to spawn
-	spawn(10)
-		scanscrubbers()
+	return INITIALIZE_HINT_LATELOAD // So the scrubbers are there
+
+/obj/machinery/computer/area_atmos/LateInitialize()
+	scanscrubbers()
 
 /obj/machinery/computer/area_atmos/proc/scanscrubbers()
 	connectedscrubbers = new()

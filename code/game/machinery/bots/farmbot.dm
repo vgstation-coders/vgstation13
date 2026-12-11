@@ -51,8 +51,8 @@
 	name = "Special Vox Trader Farmbot"
 	req_access = list(access_trade)
 
-/obj/machinery/bot/farmbot/New()
-	..()
+/obj/machinery/bot/farmbot/initialize(mapload)
+	. = ..()
 	src.icon_state = "[src.icon_initial][src.on]"
 	src.botcard = new /obj/item/weapon/card/id(src)
 	src.botcard.access = req_access
@@ -431,13 +431,12 @@
 	var/created_name = "Farmbot" //To preserve the name if it's a unique farmbot I guess
 	w_class = W_CLASS_MEDIUM
 
-/obj/item/weapon/farmbot_arm_assembly/New()
-	..()
+/obj/item/weapon/farmbot_arm_assembly/initialize(mapload)
+	. = ..()
 	spawn(4) // If an admin spawned it, it won't have a watertank it, so lets make one for em!
 		var tank = locate(/obj/structure/reagent_dispensers/watertank) in contents
 		if( !tank )
 			new /obj/structure/reagent_dispensers/watertank(src)
-
 
 /obj/structure/reagent_dispensers/watertank/attackby(var/obj/item/robot_parts/S, mob/user as mob)
 

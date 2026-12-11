@@ -67,8 +67,8 @@
 	anchored = TRUE
 	mech_flags = MECH_SCAN_FAIL
 
-/obj/machinery/vending/sale/trader/probe/New()
-	..()
+/obj/machinery/vending/sale/trader/probe/initialize(mapload)
+	. = ..()
 	//Grab some items from variety packs...
 	for(var/i = 1 to TRADEPROBE_VARIETY_PACKS)
 		var/datum/trade_product/TP = SStrade.stocked_variety_pack()

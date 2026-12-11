@@ -139,7 +139,9 @@
 	*/
 
 /proc/format_text(text)
-	return replacetext(replacetext(text,"\proper ",""),"\improper ","")
+	text = replacetext(replacetext(text,"\proper ",""),"\improper ","")
+	var/literal_backslash = ascii2text(92)
+	return replacetext(replacetext(text,"[literal_backslash]proper ",""),"[literal_backslash]improper ","")
 
 //	to_chat(world, "OnClose [user]: [windowid] : ["on-close=\".windowclose [param]\""]")
 

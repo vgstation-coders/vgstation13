@@ -30,7 +30,7 @@ var/global/list/blood_list = list()
 	fake_DNA = "old blood splatters"
 	stain_name = "blood"
 
-/obj/effect/decal/cleanable/blood/New(var/loc, var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y, var/basecolor)
+/obj/effect/decal/cleanable/blood/apply_constructor_args(var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y, var/basecolor)
 	if(basecolor)
 		src.basecolor = basecolor
 	..()
@@ -97,8 +97,8 @@ var/global/list/blood_list = list()
 	var/hit_endpoint = FALSE
 	var/list/blood_data = list()
 
-/obj/effect/decal/cleanable/blood/hitsplatter/New()
-	..()
+/obj/effect/decal/cleanable/blood/hitsplatter/initialize(mapload)
+	. = ..()
 	spawn(3 SECONDS) //this should never exist for more than a few seconds
 		qdel(src)
 
@@ -191,7 +191,7 @@ var/global/list/blood_list = list()
 
 	fake_DNA = "old gibs splatters"
 
-/obj/effect/decal/cleanable/blood/gibs/New(var/loc, var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y, var/basecolor, var/fleshcolor)
+/obj/effect/decal/cleanable/blood/gibs/apply_constructor_args(var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y, var/basecolor, var/fleshcolor)
 	if(fleshcolor)
 		src.fleshcolor = fleshcolor
 	..()
@@ -248,12 +248,9 @@ var/global/list/blood_list = list()
 /obj/effect/decal/cleanable/blood/gibs/core
 	random_icon_states = list("gibmid1", "gibmid2", "gibmid3")
 
-/obj/effect/decal/cleanable/blood/gibs/core/New()
-	..()
+/obj/effect/decal/cleanable/blood/gibs/core/initialize(mapload)
+	. = ..()
 	playsound(src, get_sfx("gib"),50,1)
-
-
-
 
 /obj/effect/decal/cleanable/blood/viralsputum
 	name = "viral sputum"

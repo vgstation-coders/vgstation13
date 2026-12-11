@@ -14,8 +14,8 @@ var/list/climatecomps = list()
 	density = FALSE
 	icon_state = "climate-wall"
 
-/obj/machinery/computer/climate/New()
-	..()
+/obj/machinery/computer/climate/initialize(mapload)
+	. = ..()
 	climatecomps += src
 	link_climate()
 

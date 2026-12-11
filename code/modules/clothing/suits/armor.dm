@@ -97,13 +97,13 @@
 		icon_state = "armorsec"
 		item_state = "armor"
 
-/obj/item/clothing/suit/armor/vest/security/clown/New()
+/obj/item/clothing/suit/armor/vest/security/clown/initialize(mapload)
 	clowned = TRUE
-	update_icon()
+	. = ..() //update_icon()s
 
-/obj/item/clothing/suit/armor/vest/security/medic/New()
+/obj/item/clothing/suit/armor/vest/security/medic/initialize(mapload)
 	medic = TRUE
-	update_icon()
+	. = ..() //update_icon()s
 
 /obj/item/clothing/suit/armor/vest/warden
 	name = "Warden's jacket"

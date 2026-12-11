@@ -20,8 +20,8 @@
 	var/static/list/damage_overlays = list()
 	var/image/current_damage_overlay
 
-/turf/simulated/floor/glass/New(loc)
-	..(loc)
+/turf/simulated/floor/glass/initialize(mapload)
+	. = ..()
 	icon_state = "[((x + y) ^ ~(x * y) + z) % 25]"
 	if(!floor_overlays[glass_state])
 		var/image/floor_overlay = image('icons/turf/overlays.dmi', glass_state)

@@ -38,8 +38,8 @@ var/list/snowsound = list('sound/misc/snow1.ogg', 'sound/misc/snow2.ogg', 'sound
 		)
 
 
-/obj/structure/snow/New()
-	..()
+/obj/structure/snow/initialize(mapload)
+	. = ..()
 	if(prob(17))
 		overlays += image('icons/obj/flora/snowflora.dmi',pick(foliage))
 
@@ -129,8 +129,8 @@ var/list/snowsound = list('sound/misc/snow1.ogg', 'sound/misc/snow2.ogg', 'sound
 
 	var/datum/gas_mixture/env = null
 
-/obj/structure/snow/cosmic/New()
-	..()
+/obj/structure/snow/cosmic/initialize(mapload)
+	. = ..()
 	snow_tiles++
 	var/blocked = 0
 	for(var/atom/A in get_turf(src))
@@ -268,17 +268,18 @@ var/list/snowsound = list('sound/misc/snow1.ogg', 'sound/misc/snow2.ogg', 'sound
 
 	var/spawn_loc = null
 
-/obj/item/stack/sheet/snow/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/snow/initialize(mapload, amount)
+	. = ..()
 	recipes = snow_recipes
-	pixel_x = rand(-13,13) * PIXEL_MULTIPLIER
-	pixel_y = rand(-13,13) * PIXEL_MULTIPLIER
 
 	spawn_loc = src.loc
 
 	spawn(SNOWBALL_TIMELIMIT)
 		remove_snowball()
 
-	return ..()
+/obj/item/stack/sheet/snow/pick_pixel_offsets()
+	pixel_x = rand(-13,13) * PIXEL_MULTIPLIER
+	pixel_y = rand(-13,13) * PIXEL_MULTIPLIER
 
 /obj/item/stack/sheet/snow/emag_act(mob/user)
 	to_chat(user, "<span class='warning'>You slide the emag across the snowball. Holy fuck. You are probably the most stupid person you've ever met.</span>")
@@ -442,8 +443,8 @@ var/global/list/datum/stack_recipe/snow_recipes = list (
 	pixel_x = 16 * PIXEL_MULTIPLIER
 	pixel_y = 21 * PIXEL_MULTIPLIER
 
-/obj/structure/snow_flora/sappling/New()
-	..()
+/obj/structure/snow_flora/sappling/initialize(mapload)
+	. = ..()
 	icon_state = pick(
 		"snowbush1",
 		"snowbush2",
@@ -487,8 +488,8 @@ var/global/list/datum/stack_recipe/snow_recipes = list (
 
 	growthlevel = 30
 
-/obj/structure/snow_flora/sappling/pine/New()
-	..()
+/obj/structure/snow_flora/sappling/pine/initialize(mapload)
+	. = ..()
 	growthlevel = rand(25,35)
 
 /obj/structure/snow_flora/sappling/pine/growing()
@@ -525,8 +526,8 @@ var/global/list/datum/stack_recipe/snow_recipes = list (
 
 	pixel_y = 21 * PIXEL_MULTIPLIER//regular dead trees appear slightly to the north east, so we can justify that they don't block players.
 
-/obj/structure/snow_flora/tree/New()
-	..()
+/obj/structure/snow_flora/tree/initialize(mapload)
+	. = ..()
 	icon_state = pick(
 		"tree_1",
 		"tree_2",
@@ -574,8 +575,8 @@ var/global/list/datum/stack_recipe/snow_recipes = list (
 	pixel_x = -16 * PIXEL_MULTIPLIER
 	pixel_y = 0 * PIXEL_MULTIPLIER
 
-/obj/structure/snow_flora/tree/pine/New()
-	..()
+/obj/structure/snow_flora/tree/pine/initialize(mapload)
+	. = ..()
 	icon_state = pick(
 		"pine_1",
 		"pine_2",
@@ -617,9 +618,12 @@ var/global/list/datum/stack_recipe/snow_recipes = list (
 	icon = 'icons/obj/flora/pinetrees.dmi'
 	icon_state = "pine_c"
 
-/obj/structure/snow_flora/tree/pine/xmas/New()
-	..()
+/obj/structure/snow_flora/tree/pine/xmas/initialize(mapload)
+	. = ..()
 	icon_state = "pine_c"
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/structure/snow_flora/tree/pine/xmas/LateInitialize()
 	for(var/turf/simulated/floor/T in orange(1,src))
 		var/blocked = 0
 		for(var/atom/A in T)
@@ -632,8 +636,8 @@ var/global/list/datum/stack_recipe/snow_recipes = list (
 			call(/obj/item/weapon/winter_gift/proc/pick_a_gift)(T,5)
 
 
-/obj/structure/snow_flora/tree/pine/xmas/vg/New()
-	..()
+/obj/structure/snow_flora/tree/pine/xmas/vg/initialize(mapload)
+	. = ..()
 	icon_state = "spessmastree"
 
 /obj/item/ice_crystal

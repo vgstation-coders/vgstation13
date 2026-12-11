@@ -188,7 +188,7 @@
 
 //initialize() proc - called automatically in proc/setup_shuttles() below.
 //Returns INIT_SUCCESS, INIT_NO_AREA, INIT_NO_START or INIT_NO_PORT, depending on whether there were any errors
-/datum/shuttle/initialize()
+/datum/shuttle/proc/initialize()
 	if(!linked_area && starting_area_path)
 		resolve_linked_areas()
 		if(linked_area)
@@ -1859,7 +1859,7 @@
 	clear_warnings()
 	for(var/turf/T in turf_list)
 		var/is_corner = is_corner_turf(T)
-		new /obj/effect/landing_zone(T, corner = is_corner)
+		new /obj/effect/landing_zone(T, is_corner)
 
 /datum/landing_zone/proc/clear_warnings()
 	update_turfs()

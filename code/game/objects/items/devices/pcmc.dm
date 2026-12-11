@@ -21,8 +21,8 @@
 	var/injuryonly = FALSE
 	var/fullmode = TRUE
 
-/obj/item/device/pcmc/New()
-	..()
+/obj/item/device/pcmc/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/device/pcmc/Destroy()
@@ -236,8 +236,8 @@
 	item_state = "pcmc"
 	fullmode = FALSE
 
-/obj/item/device/pcmc/paramed/New()
-	..()
+/obj/item/device/pcmc/paramed/initialize(mapload)
+	. = ..()
 	name = pick("Vito-tron",
 				"Trauma Buddy",
 				"Treatment Notice System",

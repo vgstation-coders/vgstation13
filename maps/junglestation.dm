@@ -7,6 +7,7 @@
 	nameShort = "Jungle"
 	nameLong = "Jungle Station"
 	map_dir = "junglestation"
+	file_dir = "junglestation"
 
 	zMainStation = 1
 	zAdditionalStationZlevel = 2
@@ -275,5 +276,4 @@
 
 
 ////////////////////////////////////////////////////////////////
-#include "junglestation.dmm"
 #endif

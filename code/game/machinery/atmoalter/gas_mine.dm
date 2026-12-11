@@ -32,8 +32,8 @@
 
 	machine_flags = WRENCHMOVE | FIXED2WORK
 
-/obj/machinery/atmospherics/miner/New()
-	..()
+/obj/machinery/atmospherics/miner/initialize(mapload)
+	. = ..()
 	pumping = new
 	air_contents = new
 /*	power_connection = new(src)
@@ -310,11 +310,11 @@
 	var/warmup_time = 10 SECONDS
 	var/warmup_power_usage = 500
 
-/obj/machinery/atmospherics/miner/surface/New()
-	..()
+/obj/machinery/atmospherics/miner/surface/initialize(mapload)
+	. = ..()
 	gases = list()
 
-/obj/machinery/atmospherics/miner/surface/initialize()
+/obj/machinery/atmospherics/miner/surface/atmos_init()
 	..()
 	for(var/obj/machinery/gas_extractor/E in machines)
 		if(!E.linked_miner_ref?.get())

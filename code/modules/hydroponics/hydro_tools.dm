@@ -7,8 +7,8 @@
 	icon_state = "plantclippers"
 	item_state = "plantclippers"
 
-/obj/item/tool/wirecutters/clippers/New()
-	..()
+/obj/item/tool/wirecutters/clippers/initialize(mapload)
+	. = ..()
 	icon_state = "plantclippers"
 	item_state = "plantclippers"
 

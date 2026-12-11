@@ -23,8 +23,8 @@
 	var/entryinfo = "<big>Accounting Report</big><BR>"
 	var/list/contributors = list()
 
-/obj/machinery/computer/accounting/New()
-	..()
+/obj/machinery/computer/accounting/initialize(mapload)
+	. = ..()
 	generatenext()
 	readynext()
 

@@ -15,7 +15,7 @@
 	var/can_recycle_live = FALSE //Can we recycle a live mob?
 	var/list/datum/body_archive/ref_body_archives = list() //Body archives of all processed mobs
 
-/obj/machinery/monkey_recycler/New()
+/obj/machinery/monkey_recycler/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

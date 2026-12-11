@@ -25,22 +25,14 @@
 
 	var/monitoring_enabled = FALSE //Whether to show up in the power monitor at all
 
-/obj/machinery/power/New()
+/obj/machinery/power/initialize(mapload)
 	. = ..()
-	machines -= src
-	power_machines |= src
-	return .
 
-/obj/machinery/power/initialize()
-	..()
+	machines -= src
+	power_machines += src
 
 	if(starting_terminal)
 		find_terminal()
-
-/obj/machinery/power/spawned_by_map_element()
-	..()
-
-	find_terminal()
 
 /obj/machinery/power/proc/find_terminal()
 	for(var/d in cardinal)

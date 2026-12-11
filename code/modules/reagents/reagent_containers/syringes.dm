@@ -351,8 +351,8 @@
 	can_draw_blood = FALSE
 	can_stab = FALSE
 
-/obj/item/weapon/reagent_containers/syringe/giant/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/giant/initialize(mapload)
+	. = ..()
 	appearance_flags |= PIXEL_SCALE
 	var/matrix/gisy = matrix()
 	gisy.Scale(1.2,1.2)
@@ -383,8 +383,8 @@
 /obj/item/weapon/reagent_containers/syringe/inaprovaline
 	name = "syringe (inaprovaline)"
 	desc = "Contains inaprovaline - used to stabilize patients."
-/obj/item/weapon/reagent_containers/syringe/inaprovaline/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/inaprovaline/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(INAPROVALINE, 15)
 	mode = SYRINGE_INJECT
 	update_icon()
@@ -392,8 +392,8 @@
 /obj/item/weapon/reagent_containers/syringe/antitoxin
 	name = "syringe (anti-toxin)"
 	desc = "Contains anti-toxins."
-/obj/item/weapon/reagent_containers/syringe/antitoxin/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/antitoxin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ANTI_TOXIN, 15)
 	mode = SYRINGE_INJECT
 	update_icon()
@@ -401,8 +401,8 @@
 /obj/item/weapon/reagent_containers/syringe/antiviral
 	name = "syringe (spaceacillin)"
 	desc = "Contains a generic antipathogenic - used to reinforce the immune system and eliminate diseases."
-/obj/item/weapon/reagent_containers/syringe/antiviral/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/antiviral/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SPACEACILLIN, 15)
 	mode = SYRINGE_INJECT
 	update_icon()
@@ -410,8 +410,8 @@
 /obj/item/weapon/reagent_containers/syringe/charcoal
 	name = "syringe (activated charcoal)"
 	desc = "Contains activated charcoal - used to treat overdoses."
-/obj/item/weapon/reagent_containers/syringe/charcoal/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/charcoal/initialize(mapload)
+	. = ..()
 	reagents.add_reagent("charcoal", 15)
 	mode = SYRINGE_INJECT
 	update_icon()
@@ -419,8 +419,8 @@
 /obj/item/weapon/reagent_containers/syringe/stoxin
 	name = "syringe (sleep toxin)"
 	desc = "Contains sleep toxin - used to sedate patients."
-/obj/item/weapon/reagent_containers/syringe/stoxin/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/stoxin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(STOXIN, 15)
 	mode = SYRINGE_INJECT
 	update_icon()
@@ -428,8 +428,8 @@
 /obj/item/weapon/reagent_containers/syringe/giant/chloral
 	name = "lethal injection syringe"
 	desc = "Puts people into a sleep they'll never wake up from."
-/obj/item/weapon/reagent_containers/syringe/giant/chloral/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/giant/chloral/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CHLORALHYDRATE, 50)
 	mode = SYRINGE_INJECT
 	update_icon()
@@ -437,8 +437,8 @@
 /obj/item/weapon/reagent_containers/syringe/syndi
 	name = "syringe (syndicate mix)"
 	desc = "Contains cyanide, chloral hydrate and lexorin. Something tells you it might be lethal on arrival."
-/obj/item/weapon/reagent_containers/syringe/syndi/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/syndi/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CYANIDE, 5)
 	reagents.add_reagent(CHLORALHYDRATE, 5)
 	reagents.add_reagent(LEXORIN, 5)
@@ -448,8 +448,8 @@
 /obj/item/weapon/reagent_containers/syringe/nitrogen
 	name = "syringe (nitrogen)"
 	desc = "Contains nitrogen - used to stabilize vox."
-/obj/item/weapon/reagent_containers/syringe/nitrogen/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/nitrogen/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NITROGEN, 15)
 	mode = SYRINGE_INJECT
 	update_icon()
@@ -460,8 +460,8 @@
 /obj/item/weapon/reagent_containers/syringe/robot/antitoxin
 	name = "syringe (anti-toxin)"
 	desc = "Contains anti-toxins."
-/obj/item/weapon/reagent_containers/syringe/robot/antitoxin/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/robot/antitoxin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ANTI_TOXIN, 15)
 	mode = SYRINGE_INJECT
 	update_icon()
@@ -469,8 +469,8 @@
 /obj/item/weapon/reagent_containers/syringe/robot/inoprovaline
 	name = "syringe (inoprovaline)"
 	desc = "Contains inaprovaline - used to stabilize patients."
-/obj/item/weapon/reagent_containers/syringe/robot/inoprovaline/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/robot/inoprovaline/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(INAPROVALINE, 15)
 	mode = SYRINGE_INJECT
 	update_icon()
@@ -478,8 +478,8 @@
 /obj/item/weapon/reagent_containers/syringe/robot/charcoal
 	name = "syringe (activated charcoal)"
 	desc = "Contains activated charcoal - used to treat overdoses."
-/obj/item/weapon/reagent_containers/syringe/robot/charcoal/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/robot/charcoal/initialize(mapload)
+	. = ..()
 	reagents.add_reagent("charcoal", 15)
 	mode = SYRINGE_INJECT
 	update_icon()
@@ -487,8 +487,8 @@
 /obj/item/weapon/reagent_containers/syringe/robot/mixed
 	name = "syringe (mixed)"
 	desc = "Contains inaprovaline & anti-toxins."
-/obj/item/weapon/reagent_containers/syringe/robot/mixed/New()
-	..()
+/obj/item/weapon/reagent_containers/syringe/robot/mixed/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(INAPROVALINE, 7)
 	reagents.add_reagent(ANTI_TOXIN, 8)
 	mode = SYRINGE_INJECT

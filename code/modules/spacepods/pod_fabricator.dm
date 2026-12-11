@@ -33,8 +33,7 @@
 		)
 	)
 
-
-/obj/machinery/r_n_d/fabricator/pod/New()
+/obj/machinery/r_n_d/fabricator/pod/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

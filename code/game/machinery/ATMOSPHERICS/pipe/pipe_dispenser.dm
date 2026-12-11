@@ -13,7 +13,7 @@
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/pipedispenser/New()
+/obj/machinery/pipedispenser/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -128,7 +128,7 @@
 			var/p_type = text2num(href_list["make"])
 			var/p_dir = text2num(href_list["dir"])
 			if(!(p_type == PIPE_BSCAP && bspipe_item_list.len+bspipe_list.len >= bspipe_limit))
-				var/obj/item/pipe/P = new /obj/item/pipe(get_turf(src), pipe_type = p_type, dir = p_dir)
+				var/obj/item/pipe/P = new /obj/item/pipe(get_turf(src), p_type, p_dir)
 				P.setPipingLayer(layer_to_make)
 				P.update()
 				P.add_fingerprint(usr)
@@ -190,7 +190,7 @@
 	density = 1
 	anchored = 1.0
 
-/obj/machinery/pipedispenser/disposal/New()
+/obj/machinery/pipedispenser/disposal/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

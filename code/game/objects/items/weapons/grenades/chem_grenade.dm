@@ -298,7 +298,7 @@
 		for(var/obj/item/weapon/reagent_containers/glass/G in beakers)
 			G.forceMove(get_turf(src.loc))*/
 
-/obj/item/weapon/grenade/chem_grenade/New()
+/obj/item/weapon/grenade/chem_grenade/initialize(mapload)
 	. = ..()
 	create_reagents(1000)
 
@@ -396,8 +396,8 @@
 	path = PATH_STAGE_CONTAINER_INSERTED
 	stage = GRENADE_STAGE_COMPLETE
 
-/obj/item/weapon/grenade/chem_grenade/metalfoam/New()
-	..()
+/obj/item/weapon/grenade/chem_grenade/metalfoam/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/reagent_containers/glass/beaker/B1 = new(src)
 	var/obj/item/weapon/reagent_containers/glass/beaker/B2 = new(src)
 
@@ -417,8 +417,8 @@
 	path = PATH_STAGE_CONTAINER_INSERTED
 	stage = GRENADE_STAGE_COMPLETE
 
-/obj/item/weapon/grenade/chem_grenade/ironfoam/New()
-	..()
+/obj/item/weapon/grenade/chem_grenade/ironfoam/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/reagent_containers/glass/beaker/B1 = new(src)
 	var/obj/item/weapon/reagent_containers/glass/beaker/B2 = new(src)
 
@@ -438,8 +438,8 @@
 	path = PATH_STAGE_CONTAINER_INSERTED
 	stage = GRENADE_STAGE_COMPLETE
 
-/obj/item/weapon/grenade/chem_grenade/incendiary/New()
-	..()
+/obj/item/weapon/grenade/chem_grenade/incendiary/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/reagent_containers/glass/beaker/B1 = new(src)
 	var/obj/item/weapon/reagent_containers/glass/beaker/B2 = new(src)
 
@@ -461,8 +461,8 @@
 	path = PATH_STAGE_CONTAINER_INSERTED
 	stage = GRENADE_STAGE_COMPLETE
 
-/obj/item/weapon/grenade/chem_grenade/antiweed/New()
-	..()
+/obj/item/weapon/grenade/chem_grenade/antiweed/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/reagent_containers/glass/beaker/B1 = new(src)
 	var/obj/item/weapon/reagent_containers/glass/beaker/B2 = new(src)
 
@@ -483,8 +483,8 @@
 	stage = GRENADE_STAGE_COMPLETE
 	path = PATH_STAGE_CONTAINER_INSERTED
 
-/obj/item/weapon/grenade/chem_grenade/cleaner/New()
-	..()
+/obj/item/weapon/grenade/chem_grenade/cleaner/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/reagent_containers/glass/beaker/B1 = new(src)
 	var/obj/item/weapon/reagent_containers/glass/beaker/B2 = new(src)
 
@@ -535,8 +535,8 @@
 	stage = GRENADE_STAGE_COMPLETE
 	path = PATH_STAGE_CONTAINER_INSERTED
 
-/obj/item/weapon/grenade/chem_grenade/wind/New()
-	..()
+/obj/item/weapon/grenade/chem_grenade/wind/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/reagent_containers/glass/beaker/B1 = new(src)
 	var/obj/item/weapon/reagent_containers/glass/beaker/B2 = new(src)
 
@@ -599,8 +599,8 @@
 	path = PATH_STAGE_CONTAINER_INSERTED		//since the act of inserting an assembly hasnt technically occured these two values must be set to 1 to prevent derping
 
 
-/obj/item/weapon/grenade/chem_grenade/timer/New()
-	..()
+/obj/item/weapon/grenade/chem_grenade/timer/initialize(mapload)
+	. = ..()
 	detonator = new/obj/item/device/assembly_holder/timer_igniter(src)
 
 /obj/item/weapon/grenade/chem_grenade/teargas
@@ -609,8 +609,8 @@
 	stage = GRENADE_STAGE_COMPLETE
 	path = PATH_STAGE_CONTAINER_INSERTED
 
-/obj/item/weapon/grenade/chem_grenade/teargas/New()
-	..()
+/obj/item/weapon/grenade/chem_grenade/teargas/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/reagent_containers/glass/beaker/large/B1 = new(src)
 	var/obj/item/weapon/reagent_containers/glass/beaker/large/B2 = new(src)
 

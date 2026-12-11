@@ -183,8 +183,8 @@
 		/obj/item/clothing/shoes/blindingspeed = 1800,
 	)
 
-/obj/machinery/vending/old_vendotron/New()
-	..()
+/obj/machinery/vending/old_vendotron/initialize(mapload)
+	. = ..()
 	decideStock()
 	build_inventories()
 

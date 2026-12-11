@@ -48,7 +48,21 @@ var/creating_arena = FALSE
 	var/pathogenHUD = FALSE
 	var/manual_poltergeist_cooldown //var-edit this to manually modify a ghost's poltergeist cooldown, set it to null to reset to global
 
-/mob/dead/observer/New(var/mob/body=null, var/flags=1)
+// Callers set up the ghost as soon as new returns, even while the server is still initializing.
+INITIALIZE_IMMEDIATE(/mob/dead/observer)
+
+//new /mob/dead/observer(body, flags): the body is the loc we're created in
+/mob/dead/observer/initialize(mapload, var/flags=1)
+	var/mob/body = loc
+	var/turf/T
+	if(ismob(body))
+		T = get_turf(body)				//Where is the body located?
+	if(!T)
+		T = pick(latejoin)			//Safety in case we cannot find the body's position
+	loc = T //Before ..(), which moves us into our loc's area
+
+	. = ..()
+
 	change_sight(adding = SEE_TURFS | SEE_MOBS | SEE_OBJS | SEE_SELF)
 	see_invisible = SEE_INVISIBLE_OBSERVER
 	see_in_dark = 100
@@ -59,9 +73,7 @@ var/creating_arena = FALSE
 
 	stat = DEAD
 
-	var/turf/T
 	if(ismob(body))
-		T = get_turf(body)				//Where is the body located?
 		attack_log = body.attack_log	//preserve our attack logs by copying them to our ghost
 		if(!istype(attack_log, /list))
 			attack_log = list()
@@ -115,10 +127,6 @@ var/creating_arena = FALSE
 	add_spell(new /spell/targeted/ghost/reenter_corpse)
 	//add_spell(new /spell/ghost_show_map, "grey_spell_ready")
 
-	if(!T)
-		T = pick(latejoin)			//Safety in case we cannot find the body's position
-	loc = T
-
 	if(!name)							//To prevent nameless ghosts
 		name = capitalize(pick(first_names_male)) + " " + capitalize(pick(last_names))
 	real_name = name
@@ -129,7 +137,6 @@ var/creating_arena = FALSE
 
 	start_poltergeist_cooldown() //FUCK OFF GHOSTS
 	register_event(/event/after_move, src, nameof(src::update_holomaps()))
-	..()
 
 /mob/dead/observer/Destroy()
 	var/datum/gamemode/dynamic/dyn_mode = ticker.mode

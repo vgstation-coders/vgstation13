@@ -78,8 +78,8 @@
 	desc = "Designed to hold stray magazines and spare bullets. This one has been enlarged significantly."
 	storage_slots = 7
 
-/obj/item/weapon/storage/bag/ammo_pouch/judge/New()
-	..()
+/obj/item/weapon/storage/bag/ammo_pouch/judge/initialize(mapload)
+	. = ..()
 	for(var/i in 1 to storage_slots)
 		new /obj/item/ammo_storage/magazine/a12ga(src)
 

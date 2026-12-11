@@ -8,8 +8,8 @@
 	is_activateable = FALSE
 	var/obj/item/weapon/storage/mechrack/rack
 
-/obj/item/mecha_parts/mecha_equipment/passive/rack/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/passive/rack/initialize(mapload)
+	. = ..()
 	rack = new(src)
 	rack.mech_part = src
 

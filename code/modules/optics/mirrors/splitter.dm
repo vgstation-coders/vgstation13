@@ -7,8 +7,8 @@
 	icon_state = "splitter" // For alignment when mapping
 	nsplits = 2
 
-/obj/machinery/mirror/beamsplitter/New()
-	..()
+/obj/machinery/mirror/beamsplitter/initialize(mapload)
+	. = ..()
 	component_parts = list(
 		new /obj/item/stack/sheet/glass/plasmarglass(src,5),
 	)

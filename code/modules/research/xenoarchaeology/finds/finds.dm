@@ -1113,8 +1113,8 @@
 	var/datum/geosample/geologic_data
 	origin_tech = Tc_MATERIALS + "=5"
 
-/obj/item/weapon/strangerock/New(loc, var/datum/find/F)
-	..()
+/obj/item/weapon/strangerock/initialize(mapload, var/datum/find/F)
+	. = ..()
 	//method = rand(0,2)
 	if(F)
 		inside = F.spawn_item(src)
@@ -1156,8 +1156,8 @@
 	icon = 'icons/obj/xenoarchaeology.dmi'
 	icon_state = "unknown1"
 
-/obj/item/weapon/archaeological_find/New(loc)
-	..()
+/obj/item/weapon/archaeological_find/initialize(mapload)
+	. = ..()
 	icon_state = "unknown[rand(1,4)]"
 
 //Debug proc to help test and debug xenoarch finds

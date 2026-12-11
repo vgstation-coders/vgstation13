@@ -68,8 +68,8 @@
 // Amount of time between retries for recruits. As to not spam ghosts every minute.
 #define GRUE_EGG_RERECRUIT_DELAY 5.0 MINUTES
 
-/mob/living/simple_animal/grue_egg/New()
-	..()
+/mob/living/simple_animal/grue_egg/initialize(mapload)
+	. = ..()
 	last_ping_time = world.time
 	spawn(rand(30 SECONDS,45 SECONDS))//the egg takes a while to be ready to hatch
 		Grow()

@@ -846,8 +846,8 @@
 	stop_automated_movement = TRUE//not like it should matter but anyway
 	iscorpse = 1//no stat tracking
 
-/mob/living/simple_animal/meat_blob_chunk/New(turf/loc)
-	..()
+/mob/living/simple_animal/meat_blob_chunk/initialize(mapload)
+	. = ..()
 	death()//you're already dead meat
 
 /mob/living/simple_animal/meat_blob_chunk/Life()
@@ -867,8 +867,8 @@
 	name = "meat blob spawner"
 	invisibility = 101
 
-/obj/abstract/meatblob_spawner/New()
-	..()
+/obj/abstract/meatblob_spawner/initialize(mapload)
+	. = ..()
 	var/datum/meat_blob/new_blob = new()
 	new_blob.instantiate(loc)
-	qdel(src)
+	return INITIALIZE_HINT_QDEL

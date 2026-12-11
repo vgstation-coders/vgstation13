@@ -37,7 +37,8 @@ var/list/obj/machinery/singularity/white_hole_candidates
 	var/repels = FALSE //For pushing stuff out the other end
 	var/list/speech_messages = list() //Time is occuring in random pockets. The laws of causality no longer apply.
 
-/obj/machinery/singularity/New(loc, var/starting_energy = 50, var/temp = 0)
+/obj/machinery/singularity/initialize(mapload, var/starting_energy = 50, var/temp = 0)
+	. = ..()
 	//CARN: admin-alert for chuckle-fuckery.
 	icon_state = modifier + icon_state
 	admin_investigate_setup()
@@ -47,7 +48,6 @@ var/list/obj/machinery/singularity/white_hole_candidates
 		spawn(temp)
 			qdel(src)
 
-	..()
 	machines -= src
 	power_machines += src
 	for(var/obj/machinery/singularity_beacon/singubeacon in machines)
@@ -814,8 +814,8 @@ var/list/obj/machinery/singularity/white_hole_candidates
 	global_singularity_pool -= src
 	qdel(listener)
 
-/obj/machinery/singularity/deadchat_controlled/New(loc, var/starting_energy = 50, var/temp = 0)
-	..()
+/obj/machinery/singularity/deadchat_controlled/initialize(mapload)
+	. = ..()
 	listener = new /datum/deadchat_listener/singulo_listener
 	listener.parent = src
 	global_deadchat_listeners += listener

@@ -33,8 +33,8 @@
 	explodes_fueltanks = TRUE
 	var/datum/effect/system/trail/firebird/ion_trail
 
-/obj/structure/bed/chair/vehicle/firebird/New()
-	..()
+/obj/structure/bed/chair/vehicle/firebird/initialize(mapload)
+	. = ..()
 	ion_trail = new /datum/effect/system/trail/firebird()
 	ion_trail.set_up(src)
 	ion_trail.start()

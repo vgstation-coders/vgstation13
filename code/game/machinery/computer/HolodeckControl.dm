@@ -89,7 +89,7 @@
 	var/list/connected_holopeople = list()
 	var/maximum_holopeople = 4
 	light_color = LIGHT_COLOR_CYAN
-	var/datum/map_element/map_element_type // If null, New() tries to get one from the map's datum
+	var/datum/map_element/map_element_type // If null, LateInitialize() tries to get one from the map's datum
 										   // Set it if you want to source rooms from a different holodeck
 	var/area/alpha_area = /area/holodeck/alphadeck // This is the area of the on-station holodeck, where the rooms will be loaded into.
 
@@ -249,8 +249,11 @@
 	log_game("[key_name(usr)] emagged the Holodeck Control Computer")
 	src.updateUsrDialog()
 
-/obj/machinery/computer/HolodeckControl/New()
-	..()
+/obj/machinery/computer/HolodeckControl/initialize(mapload)
+	. = ..()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/computer/HolodeckControl/LateInitialize()
 	linkedholodeck = locate(alpha_area)
 	if(isnull(map_element_type))
 		for(var/entry in map.load_map_elements)
@@ -434,19 +437,24 @@
 /turf/simulated/floor/holofloor/grass
 	name = "lush Grass"
 	icon_state = "grass1"
+	base_icon_state = "grass"
+	min_icon_states = 1
+	max_icon_states = 4
+	variance = 100
 
 /turf/simulated/floor/holofloor/grass/create_floor_tile()
 	floor_tile = new/obj/item/stack/tile/grass
 
-/turf/simulated/floor/holofloor/grass/New()
-	icon_state = "grass[pick("1","2","3","4")]"
+/turf/simulated/floor/holofloor/grass/initialize(mapload)
 	..()
-	spawn(4)
-		update_icon()
-		for(var/direction in cardinal)
-			if(istype(get_step(src,direction),/turf/simulated/floor))
-				var/turf/simulated/floor/FF = get_step(src,direction)
-				FF.update_icon() //so siding get updated properly
+	return INITIALIZE_HINT_LATELOAD
+
+/turf/simulated/floor/holofloor/grass/LateInitialize()
+	update_icon()
+	for(var/direction in cardinal)
+		if(istype(get_step(src,direction),/turf/simulated/floor))
+			var/turf/simulated/floor/FF = get_step(src,direction)
+			FF.update_icon() //so siding get updated properly
 
 /turf/simulated/floor/holofloor/light
 	name = "light floor"
@@ -470,9 +478,9 @@
 	luminosity = 1
 	intact = 0
 
-/turf/simulated/floor/holofloor/space/New(loc)
-	..(loc)
+/turf/simulated/floor/holofloor/space/initialize(mapload)
 	icon_state = "[((x + y) ^ ~(x * y) + z) % 25]"
+	. = ..()
 
 /obj/structure/bookcase/holodeck	// TODO: Spawn random books on load? have those books despawn along with the bookcase?
 
@@ -541,12 +549,12 @@
 	flags = FPRINT | NOBLOODY
 	var/active = 0
 
-/obj/item/weapon/holo/esword/green/New()
-	..()
+/obj/item/weapon/holo/esword/green/initialize(mapload)
+	. = ..()
 	_color = "green"
 
-/obj/item/weapon/holo/esword/red/New()
-	..()
+/obj/item/weapon/holo/esword/red/initialize(mapload)
+	. = ..()
 	_color = "red"
 
 /obj/item/weapon/holo/esword/IsShield()
@@ -554,7 +562,8 @@
 		return 1
 	return 0
 
-/obj/item/weapon/holo/esword/New()
+/obj/item/weapon/holo/esword/initialize(mapload)
+	. = ..()
 	_color = pick("red","blue","green","purple")
 
 /obj/item/weapon/holo/esword/attack_self(mob/living/user as mob)

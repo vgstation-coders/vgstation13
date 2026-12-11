@@ -59,16 +59,15 @@
 	else
 		return ..()
 
-/obj/effect/portal/New(turf/loc,var/lifespan=300)
-	..()
+/obj/effect/portal/initialize(mapload, var/lifespan=300)
+	. = ..()
 	playsound(loc,open_sound,60,1)
 
 	var/area/A = get_area(src)
 	if(A.flags & NO_PORTALS)
 		visible_message("<span class='notice'>\The [src] dissipates into thin air.</span>")
 		target = null
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	if (connects_atmos)
 		spawn(5)
@@ -261,8 +260,8 @@ var/list/portal_cache = list()
 	connects_atmos = FALSE
 	marke_sparks = FALSE
 
-/obj/effect/portal/tear/blood/New(turf/loc,var/lifespan=300)
-	..()
+/obj/effect/portal/tear/blood/initialize(mapload, var/lifespan=300)
+	. = ..()
 	if (loc && !istype(loc, /turf/space) && (!locate(/obj/effect/decal/cleanable/blood/splatter) in loc))
 		var/obj/effect/decal/cleanable/blood/splatter/S = new (loc)
 		S.amount = 1

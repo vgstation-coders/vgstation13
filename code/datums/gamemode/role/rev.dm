@@ -170,8 +170,8 @@ var/list/revsquad_gear = list(/obj/item/weapon/card/emag,
 	storage_slots = 14
 	can_only_hold = list("/obj/item/weapon/grenade/iedcasing")
 
-/obj/item/clothing/accessory/storage/bandolier/chaos/New()
-	..()
+/obj/item/clothing/accessory/storage/bandolier/chaos/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to storage_slots)
 		new /obj/item/weapon/grenade/iedcasing/preassembled/withshrapnel(src)
 
@@ -179,9 +179,14 @@ var/list/revsquad_gear = list(/obj/item/weapon/card/emag,
 	desc = "Designed to hold stray magazines and spare bullets. This one has been enlarged significantly."
 	storage_slots = 8
 
-/obj/item/weapon/storage/bag/ammo_pouch/rev/New()
-	..()
+/obj/item/weapon/storage/bag/ammo_pouch/rev/initialize(mapload)
+	. = ..()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/item/weapon/storage/bag/ammo_pouch/rev/LateInitialize()
 	var/mob/living/carbon/human/H = locate(/mob/living/carbon/human) in get_turf(src)
+	if(!H)
+		return
 	var/obj/item/weapon/storage/S = H.back
 	if(!S)
 		return
@@ -201,8 +206,8 @@ var/list/revsquad_gear = list(/obj/item/weapon/card/emag,
 	name = "Lubricant spray"
 	desc = "Nothing more working class than slipping the floors."
 
-/obj/item/weapon/reagent_containers/spray/rev/New()
-	..()
+/obj/item/weapon/reagent_containers/spray/rev/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(LUBE, 250)
 	new /obj/item/weapon/reagent_containers/spray/antilube(src.loc)
 
@@ -211,8 +216,8 @@ var/list/revsquad_gear = list(/obj/item/weapon/card/emag,
 	desc = "Use to make ground manueverable, or if you hate fun."
 	color = "#FFAAAA" //Shade it red so it's easy to distinguish
 
-/obj/item/weapon/reagent_containers/spray/antilube/New()
-	..()
+/obj/item/weapon/reagent_containers/spray/antilube/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SODIUM_POLYACRYLATE, 250)
 
 //equip

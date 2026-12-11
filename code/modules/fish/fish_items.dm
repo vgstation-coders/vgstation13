@@ -65,8 +65,8 @@
 	filling_color = "#FF1C1C"
 	bitesize = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/feederfish/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/feederfish/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 
 /obj/item/weapon/fish
@@ -96,8 +96,8 @@
 	icon_state = "glofish"
 	meat_type = /obj/item/weapon/reagent_containers/food/snacks/glofishmeat
 
-/obj/item/weapon/fish/glofish/New()
-	..()
+/obj/item/weapon/fish/glofish/initialize(mapload)
+	. = ..()
 	set_light(2,1,"#99FF66")
 
 /obj/item/weapon/fish/electric_eel
@@ -136,7 +136,8 @@
 	throwforce = 5.0
 	materials = list()
 
-/obj/item/stack/teeth/shark/New()
+/obj/item/stack/teeth/shark/initialize(mapload)
+	. = ..()
 	src.pixel_x = rand(-5,5)
 	src.pixel_y = rand(-5,5)
 

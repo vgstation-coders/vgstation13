@@ -18,6 +18,7 @@
 	research_flags = NANOTOUCH | TAKESMATIN | HASOUTPUT | IGNORE_CHEMS | HASMAT_OVER | LOCKBOXES | FAB_RECYCLER
 
 	one_part_set_only = 0
+
 	part_sets = list(
 		"Weapons"=list(
 		new /obj/item/weapon/gun/projectile/glock/lockbox(), \
@@ -87,7 +88,7 @@
 		)
 	)
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/ammolathe/New()
+/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/ammolathe/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

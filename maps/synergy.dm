@@ -6,7 +6,8 @@
 /datum/map/active
 	nameShort = "SNR"
 	nameLong = "Synergy Station"
-	map_dir = "synergy"
+	map_dir = "synergy"
+	file_dir = "synergy"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,
@@ -35,6 +36,5 @@
 	center_y = 245
 
 ////////////////////////////////////////////////////////////////
-#include "synergy.dmm"
 
 #endif

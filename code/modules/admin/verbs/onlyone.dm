@@ -65,7 +65,7 @@
 /datum/only_one/proc/convert_mob(var/mob/M)
 	if(issilicon(M))
 		var/mob/living/silicon/S = M
-		var/mob/living/carbon/human/new_human = new /mob/living/carbon/human(S.loc, delay_ready_dna=1)
+		var/mob/living/carbon/human/new_human = new /mob/living/carbon/human(S.loc, null, TRUE)
 		new_human.setGender(pick(MALE, FEMALE)) //The new human's gender will be random
 		new_human.randomise_appearance_for(new_human.gender)
 		new_human.generate_name()

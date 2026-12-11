@@ -8,8 +8,8 @@
 	var/opening = 0
 	var/looted = 0
 
-/obj/structure/mann_co_crate/New()
-	..()
+/obj/structure/mann_co_crate/initialize(mapload)
+	. = ..()
 	playsound(src, 'sound/items/mann_co_crate_spawn.ogg', 100, 1, 1)
 	flick("mannco_crate_spawn", src)
 

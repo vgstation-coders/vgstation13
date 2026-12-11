@@ -22,7 +22,7 @@
 	oxygentanks = 0
 
 
-/obj/structure/dispenser/New()
+/obj/structure/dispenser/initialize(mapload)
 	. = ..()
 	while(oxygentanks>0)
 		var/obj/item/weapon/tank/oxygen/O = new(src)

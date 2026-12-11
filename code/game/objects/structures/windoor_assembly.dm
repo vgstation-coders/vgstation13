@@ -35,8 +35,8 @@
 	if(anchored && wired && electronics) //We're almost there bros
 		name = "near finished [secure ? "secure ":""][initial(name)]"
 
-/obj/structure/windoor_assembly/New()
-	..()
+/obj/structure/windoor_assembly/initialize(mapload)
+	. = ..()
 	update_nearby_tiles()
 	setup_border_dummy() //I guess? It's not dense anyway but whatever
 

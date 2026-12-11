@@ -147,8 +147,8 @@ var/global/list/mineralSpawnChance[]
 /turf/unsimulated/mineral/hive
 	mined_type = /turf/unsimulated/floor/evil
 
-/turf/unsimulated/mineral/New()
-	mineral_turfs += src
+/turf/unsimulated/mineral/initialize(mapload)
+	mineral_turfs += src // Before ..(), which can turn it into a floor; ChangeTurf() takes it off the list again
 	. = ..()
 	if(istype(src))
 		MineralSpread()
@@ -532,8 +532,8 @@ var/list/icon_state_to_appearance = list()
 	overlay_state = ""
 	sand_type = /obj/item/stack/ore/glass/cave
 
-/turf/unsimulated/floor/asteroid/underground/New()
-	..()
+/turf/unsimulated/floor/asteroid/underground/initialize(mapload)
+	. = ..()
 	icon_state = pick("cavefl_1","cavefl_2","cavefl_3","cavefl_4")
 
 /turf/unsimulated/floor/asteroid/underground/airless // Used by the pod station vault
@@ -542,8 +542,8 @@ var/list/icon_state_to_appearance = list()
 	nitrogen = 0.01
 	temperature = TCMB
 
-/turf/unsimulated/floor/asteroid/New()
-	..()
+/turf/unsimulated/floor/asteroid/initialize(mapload)
+	. = ..()
 	add_rock_overlay()
 	footstep_sound = sounds_asteroid
 
@@ -649,8 +649,8 @@ var/list/icon_state_to_appearance = list()
 /turf/simulated/floor/asteroid/create_floor_tile()
 	return
 
-/turf/simulated/floor/asteroid/New()
-	..()
+/turf/simulated/floor/asteroid/initialize(mapload)
+	. = ..()
 	icon_regular_floor = initial(icon_state)
 
 	footstep_sound = sounds_asteroid
@@ -745,6 +745,9 @@ var/list/icon_state_to_appearance = list()
 			if(mineral_name in name_to_mineral)
 				mineral = name_to_mineral[mineral_name]
 				mineral.UpdateTurf(src)
+				// Some minerals change the turf into their own type, which has run its own New() already.
+				if(!istype(src, /turf/unsimulated/mineral/random))
+					return
 			else
 				warning("Unknown mineral ID: [mineral_name]")
 
@@ -764,9 +767,9 @@ var/list/icon_state_to_appearance = list()
 	turf_flags = NO_RUINS
 
 
-/turf/unsimulated/mineral/random/snow/New()
-	base_icon_state = pick("snow_rock","snow_rock1","snow_rock2","snow_rock3","snow_rock4")
-	..()
+/turf/unsimulated/mineral/random/snow/pick_icon_state()
+	if(base_icon_state == initial(base_icon_state))
+		base_icon_state = pick("snow_rock","snow_rock1","snow_rock2","snow_rock3","snow_rock4")
 
 /turf/unsimulated/mineral/random/cave
 	name = "cave wall"
@@ -960,9 +963,9 @@ var/list/icon_state_to_appearance = list()
 	var/activated_ckey = null //These are to track who triggered the gibtonite deposit for logging purposes
 	var/activated_name = null
 
-/turf/unsimulated/mineral/gibtonite/New()
+/turf/unsimulated/mineral/gibtonite/initialize(mapload)
+	. = ..()
 	det_time = rand(8,10) //So you don't know exactly when the hot potato will explode
-	..()
 
 /turf/unsimulated/mineral/gibtonite/update_icon(var/mineral_name = "empty")
 	if(mineral_name == "empty" && !stage)
@@ -1079,6 +1082,7 @@ var/list/icon_state_to_appearance = list()
 	)
 	var/sanity = 1
 	var/turf/floor_type = /turf/unsimulated/floor/asteroid
+	var/carved = FALSE
 
 /turf/unsimulated/floor/asteroid/cave/permafrost
 	name = "rocky cave floor"
@@ -1100,7 +1104,29 @@ var/list/icon_state_to_appearance = list()
 	oxygen = MOLES_O2STANDARD_ARCTIC
 	nitrogen = MOLES_N2STANDARD_ARCTIC
 
-/turf/unsimulated/floor/asteroid/cave/New(loc, var/length, var/go_backwards = 1, var/exclude_dir = -1)
+/// Caves placed by the main map load, carved by carve_main_map_caves() before anything else is placed on the map. Null once they are.
+var/list/turf/unsimulated/floor/asteroid/cave/main_map_caves = list()
+
+/proc/carve_main_map_caves()
+	var/list/caves = main_map_caves
+	main_map_caves = null
+	for(var/turf/unsimulated/floor/asteroid/cave/C in caves)
+		C.carve()
+
+/turf/unsimulated/floor/asteroid/cave/New()
+	if(main_map_caves)
+		main_map_caves += src
+	..()
+
+// Other caves carve in initialize(): during a map load, the turfs around a cave may not be placed yet, and a tunnel stops at space.
+/turf/unsimulated/floor/asteroid/cave/initialize(mapload, var/length, var/go_backwards = 1, var/exclude_dir = -1)
+	. = ..()
+	carve(length, go_backwards, exclude_dir)
+
+/turf/unsimulated/floor/asteroid/cave/proc/carve(var/length, var/go_backwards = 1, var/exclude_dir = -1)
+	if(carved)
+		return
+	carved = TRUE
 
 	// If length (arg2) isn't defined, get a random length; otherwise assign our length to the length arg.
 	if(!length)
@@ -1119,7 +1145,6 @@ var/list/icon_state_to_appearance = list()
 		make_tunnel(backward_cave_dir)
 	// Kill ourselves by replacing ourselves with a normal floor.
 	SpawnFloor(src)
-	..()
 
 /turf/unsimulated/floor/asteroid/cave/proc/make_tunnel(var/dir)
 
@@ -1147,7 +1172,11 @@ var/list/icon_state_to_appearance = list()
 		if(istype(tunnel))
 			// Small chance to have forks in our tunnel; otherwise dig our tunnel.
 			if(i > 3 && prob(20))
-				new src.type(tunnel, rand(10, 15), 0, dir)
+				mineral_turfs -= tunnel // Replaced without its ChangeTurf(), which would take it off the list
+				var/fork_length = rand(10, 15)
+				var/turf/unsimulated/floor/asteroid/cave/fork = new src.type(tunnel, fork_length, 0, dir)
+				if(!fork.initialized) // Deferred, as while carving the main map's caves: carve it along with this one
+					fork.carve(fork_length, 0, dir) // Its initialize() won't get these arguments, and does nothing once carved
 			else
 				SpawnFloor(tunnel)
 		else //if(!istype(tunnel, src.parent)) // We hit space/normal/wall, stop our tunnel.
@@ -1218,9 +1247,9 @@ var/list/icon_state_to_appearance = list()
 /turf/unsimulated/floor/asteroid/hive/living
 	icon_state = "breathingfloor_1"
 
-/turf/unsimulated/floor/asteroid/hive/living/New()
-	icon_state = pick("breathingfloor_1","breathingfloor_2","breathingfloor_3","breathingfloor_4","breathingfloor_5","breathingfloor_6")
-	..()
+/turf/unsimulated/floor/asteroid/hive/living/pick_icon_state()
+	if(icon_state == initial(icon_state))
+		icon_state = pick("breathingfloor_1","breathingfloor_2","breathingfloor_3","breathingfloor_4","breathingfloor_5","breathingfloor_6")
 
 /turf/unsimulated/mineral/random/hive
 	name = "Corrupted deposit"
@@ -1325,7 +1354,7 @@ var/list/icon_state_to_appearance = list()
 	var/roid_size_min = 5
 	var/roid_size_max = 10
 
-/turf/space/asteroids/New()
+/turf/space/asteroids/initialize(mapload)
 	. = ..()
 	if(prob(roid_chance))
 		var/list/turf/roid_turfs = list(src)

@@ -87,8 +87,8 @@
 	//And this overrides whatever's in the chamber.
 	var/bullet_type_override
 
-/obj/item/weapon/gun/New()
-	..()
+/obj/item/weapon/gun/initialize(mapload)
+	. = ..()
 	if(isHandgun())
 		quick_equip_priority |= list(slot_w_uniform) // for holsters
 

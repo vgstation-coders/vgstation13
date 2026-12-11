@@ -14,9 +14,10 @@
 /obj/machinery/shield/dissolvable()
 	return 0
 
-/obj/machinery/shield/New()
-	src.dir = pick(1,2,3,4)
-	..()
+/obj/machinery/shield/initialize(mapload)
+	. = ..()
+	if(dir == initial(dir))
+		src.dir = pick(1,2,3,4)
 	update_nearby_tiles()
 
 /obj/machinery/shield/Destroy()
@@ -336,7 +337,8 @@
 		var/datum/radio_frequency/radio_connection
 		var/damage_multiplier = 1 // Multiplier for power consumption when shields are damaged
 
-/obj/machinery/shieldwallgen/New()
+/obj/machinery/shieldwallgen/initialize(mapload)
+	. = ..()
 	shields = list(
 		"[NORTH]" = list(),
 		"[SOUTH]" = list(),
@@ -351,7 +353,11 @@
 	)
 	power_connection = new(src)
 	power_connection.monitoring_enabled = TRUE
-	..()
+	multitool_reinit()
+
+/obj/machinery/shieldwallgen/multitool_reinit()
+	if(frequency)
+		set_frequency(frequency)
 
 /obj/machinery/shieldwallgen/Destroy()
 	cleanup()
@@ -367,12 +373,6 @@
 	frequency = new_frequency
 	if(frequency)
 		radio_connection = radio_controller.add_object(src, frequency, RADIO_AIRLOCK)
-
-/obj/machinery/shieldwallgen/initialize()
-	if(!radio_controller)
-		return
-	if(frequency)
-		set_frequency(frequency)
 
 /obj/machinery/shieldwallgen/free_access
 	req_access = null
@@ -697,8 +697,10 @@
 /obj/machinery/shieldwall/can_overload()
 	return 0
 
-/obj/machinery/shieldwall/New(var/obj/machinery/shieldwallgen/A, var/obj/machinery/shieldwallgen/B)
-	..()
+// Created inside the generator it belongs to, then moved out
+/obj/machinery/shieldwall/initialize(mapload, var/obj/machinery/shieldwallgen/B)
+	. = ..()
+	var/obj/machinery/shieldwallgen/A = loc
 	src.gen_primary = A
 	src.gen_secondary = B
 	if(A && B)

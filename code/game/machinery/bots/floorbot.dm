@@ -48,7 +48,7 @@ var/global/list/floorbot_targets=list()
 	var/skin = null
 	commanding_radios = list(/obj/item/radio/integrated/signal/bot/floorbot)
 
-/obj/machinery/bot/floorbot/New()
+/obj/machinery/bot/floorbot/initialize(mapload)
 	. = ..()
 	botcard = new /obj/item/weapon/card/id(src)
 	var/datum/job/engineer/E = new /datum/job/engineer
@@ -447,8 +447,8 @@ var/global/list/floorbot_targets=list()
 		return ..()
 	user.create_in_hands(src, new /obj/item/weapon/toolbox_tiles(loc, src), T, msg = "<span class='notice'>You add the tiles into the empty toolbox. They protrude from the top.</span>")
 
-/obj/item/weapon/toolbox_tiles/New(Loc, obj/item/weapon/storage/toolbox/oldtb)
-	..()
+/obj/item/weapon/toolbox_tiles/initialize(mapload, obj/item/weapon/storage/toolbox/oldtb)
+	. = ..()
 	if(oldtb) // Mapped ones have no toolbox and keep their default skin
 		skin = oldtb.floorbot_type()
 		icon_state = "[skin]toolbox_tiles"

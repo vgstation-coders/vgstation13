@@ -24,8 +24,8 @@
 	if(!construct || !construct.action(W, user))
 		..()
 
-/obj/machinery/station_map_frame/New(turf/loc, var/ndir)
-	..()
+/obj/machinery/station_map_frame/initialize(mapload, var/ndir)
+	. = ..()
 	dir = ndir
 	switch(ndir)
 		if(NORTH)

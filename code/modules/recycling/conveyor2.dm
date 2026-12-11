@@ -38,8 +38,8 @@
 
 // Auto conveyour is always on unless unpowered
 
-/obj/machinery/conveyor/auto/New(loc, newdir)
-	..(loc, newdir)
+/obj/machinery/conveyor/auto/initialize(mapload, newdir)
+	. = ..()
 	operating = 1
 	setmove()
 
@@ -56,10 +56,13 @@
 		operating = 1
 	icon_state = "conveyor[operating]"
 
-/obj/machinery/conveyor/initialize()
+/obj/machinery/conveyor/proc/radio_setup()
 	if(frequency)
 		set_frequency(frequency)
 	update()
+
+/obj/machinery/conveyor/multitool_reinit()
+	radio_setup()
 
 /obj/machinery/conveyor/proc/set_frequency(var/new_frequency)
 	radio_controller.remove_object(src, frequency)
@@ -92,8 +95,8 @@
 /*
  * Create a conveyor.
  */
-/obj/machinery/conveyor/New(loc, newdir = null, building = 0)
-	. = ..(loc)
+/obj/machinery/conveyor/initialize(mapload, newdir = null, building = 0)
+	. = ..()
 
 	//Gotta go fast!
 	machines -= src
@@ -103,13 +106,16 @@
 		dir = newdir
 
 	updateConfig(!building)
+	return INITIALIZE_HINT_LATELOAD // Once the neighbouring conveyors and switches are there
 
+/obj/machinery/conveyor/LateInitialize()
 	if(!id_tag) //Without an ID tag we'll never work, so let's try to copy it from one of our neighbors.
 		copy_radio_from_neighbors()
 	if(!id_tag) //still no go
 		id_tag = "[rand(9999)]"
 
 	update_nearby_conveyors() //smooth with diagonals
+	radio_setup()
 
 /obj/machinery/conveyor/Destroy()
 	var/turf/T = loc
@@ -210,7 +216,7 @@
 	backwards = dirs[2]
 
 	if(!startup) // Need to wait for the radio_controller to wake up.
-		initialize()
+		radio_setup()
 
 /obj/machinery/conveyor/proc/setmove()
 	if(operating == 1)
@@ -477,8 +483,8 @@
 				return
 	update()
 
-/obj/machinery/conveyor_switch/New()
-	..()
+/obj/machinery/conveyor_switch/initialize(mapload)
+	. = ..()
 	if(!id_tag)
 		for(var/obj/machinery/conveyor/conveyor in orange(src,1))
 			if(conveyor && conveyor.id_tag)
@@ -487,13 +493,12 @@
 				break
 	if(!id_tag) //still no go
 		id_tag = "[rand(9999)]"
-		set_frequency(frequency) //I tried just assigning the ID tag during initialize(), but that didn't work somehow, probably because it makes TOO MUCH SENSE
-	update()
-	spawn(5)		// allow map load
-		updateConfig()
+	multitool_reinit()
 
-/obj/machinery/conveyor_switch/proc/updateConfig()
-	//initialize()
+/obj/machinery/conveyor_switch/multitool_reinit()
+	if(frequency)
+		set_frequency(frequency)
+	update()
 
 // update the icon depending on the position
 
@@ -504,11 +509,6 @@
 		icon_state = "switch-fwd"
 	else
 		icon_state = "switch-off"
-
-/obj/machinery/conveyor_switch/initialize()
-	if(frequency)
-		set_frequency(frequency)
-	update()
 
 /obj/machinery/conveyor_switch/proc/set_frequency(var/new_frequency)
 	radio_controller.remove_object(src, frequency)
@@ -594,7 +594,6 @@
 		return
 	if("setconvdir" in href_list)
 		convdir = text2num(href_list["setconvdir"])
-		updateConfig()
 		return MT_UPDATE
 
 /obj/machinery/conveyor_switch/npc_tamper_act(mob/living/L)

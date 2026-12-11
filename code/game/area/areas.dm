@@ -28,12 +28,36 @@ var/area/space_area
 /area/proc/get_base_turf_type(turf/T)
 	return base_turf_type
 
+/area/proc/load_runtime_map_block(var/start_x, var/end_x, var/y, var/z)
+	contents.Add(block(locate(start_x, y, z), locate(end_x, y, z)))
+
+/area/proc/split_for_map_element(datum/map_element/ME)
+	var/area/new_area = new src.type
+
+	for(var/turf/T in src.contents)
+		new_area.contents.Add(T)
+
+		T.change_area(src, new_area)
+		for(var/atom/allthings in T.contents)
+			allthings.change_area(src, new_area)
+
+	new_area.tag = "[new_area.type]/\ref[ME]"
+	return new_area
+
 /area/New()
 	area_turfs = list()
 	icon_state = ""
 	uid = ++global_uid
 	if (x) // If we're actually located in the world
 		areas |= src
+
+	alert_holder = new(null)
+	alert_holder.parent_area = src
+
+	..()
+
+/area/initialize(mapload, ...)
+	. = ..()
 
 	if(isspace(src))	// override defaults for space. TODO: make space areas of type /area/space rather than /area
 		requires_power = 1
@@ -54,17 +78,10 @@ var/area/space_area
 		power_equip = 1
 		power_environ = 1
 
-	alert_holder = new(src)
-
-	..()
-
 //	spawn(15)
 	power_change()		// all machines set to current power level, also updates lighting icon
 
-/area/spawned_by_map_element(datum/map_element/ME, list/objects)
-	..()
-
-	power_change()
+	return INITIALIZE_HINT_NORMAL
 
 /area/Destroy()
 	..()

@@ -20,6 +20,7 @@
 	nameShort = "theseus"
 	nameLong = "NTEV Theseus"
 	map_dir = "theseus"
+	file_dir = "theseus"
 	zLevels = list(/datum/zLevel/dynamic/odyssey) //YEEHAW VLEVEL TIME
 	load_map_elements = list(
 		/datum/map_element/fixedvault/centcomm,
@@ -145,7 +146,8 @@
 	new_vz.update_settings()
 	map.vLevels |= new_vz
 
-	for(var/obj/docking_port/destination/D in all_docking_ports)
+	// The ports haven't initialized yet, so they aren't in all_docking_ports; initialize() keeps a refill_area set here
+	for(var/obj/docking_port/destination/D in world)
 		if(D.vz() == new_vz.id)
 			D.base_turf_type = /turf/unsimulated/floor/planetary/concrete
 			D.refill_area = /area/surface/nt_outpost
@@ -204,5 +206,4 @@
 #include "odyssey/shuttles.dm"
 #include "odyssey/events.dm"
 #include "odyssey/jobs.dm"
-#include "theseus.dmm"
 #endif

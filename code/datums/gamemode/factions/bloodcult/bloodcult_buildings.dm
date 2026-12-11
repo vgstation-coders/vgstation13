@@ -233,12 +233,12 @@
 
 	var/trapped = FALSE
 
-/obj/structure/cult/altar/New()
-	..()
+/obj/structure/cult/altar/initialize(mapload)
+	. = ..()
 	flick("[icon_state]-spawn", src)
-	var/image/I = image(icon, "altar_overlay")
-	I.plane = relative_plane(ABOVE_HUMAN_PLANE)
-	overlays.Add(I)
+	var/image/overlay = image(icon, "altar_overlay")
+	overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
+	overlays.Add(overlay)
 	for (var/mob/living/carbon/C in loc)
 		Crossed(C)
 
@@ -251,11 +251,6 @@
 	holomap_markers[HOLOMAP_MARKER_CULT_ALTAR+"_\ref[src]"] = holomarker
 
 	holomap_datum = new
-	if(ticker && holomaps_initialized)
-		initialize()
-
-
-/obj/structure/cult/altar/initialize()
 	holomap_datum.initialize_holomap(get_turf(src), cursor_icon = "altar-here")
 
 	//mostly for mappers
@@ -964,8 +959,8 @@ var/list/cult_spires = list()
 	light_color = "#FF0000"
 	var/stage = 1
 
-/obj/structure/cult/spire/New()
-	..()
+/obj/structure/cult/spire/initialize(mapload)
+	. = ..()
 	cult_spires += src
 	set_light(1)
 
@@ -1100,8 +1095,8 @@ var/list/cult_spires = list()
 	var/obj/effect/cult_ritual/forge/forging = null
 
 
-/obj/structure/cult/forge/New()
-	..()
+/obj/structure/cult/forge/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 	set_light(2)
 	flick("forge-spawn",src)
@@ -1351,8 +1346,8 @@ var/list/cult_spires = list()
 	plane = EFFECTS_PLANE
 	layer = PROJECTILE_LAYER
 
-/obj/effect/cult_ritual/forge/New(var/turf/loc, var/i_forge="")
-	..()
+/obj/effect/cult_ritual/forge/initialize(mapload, var/i_forge="")
+	. = ..()
 	icon_state = i_forge
 	var/image/I = image('icons/obj/cult_64x64.dmi',"[i_forge]-mask")
 	I.plane = ABOVE_LIGHTING_PLANE_ADDITIVE
@@ -1381,12 +1376,11 @@ var/list/cult_spires = list()
 	var/particle_init = 0
 	var/direction_to_bloodstone = null
 
-/obj/structure/cult/pillar/New(turf/loc, var/marker=1)
-	..()
+/obj/structure/cult/pillar/initialize(mapload, var/marker=1)
+	. = ..()
 	var/turf/T = loc
 	if (!T)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 	for (var/obj/O in loc)
 		if (istype(O, /obj/structure/window))
 			var/obj/structure/window/W = O
@@ -1486,8 +1480,8 @@ var/list/cult_spires = list()
 	var/datum/faction/bloodcult/cult
 	var/list/pillars = list()
 
-/obj/structure/cult/bloodstone/New()
-	..()
+/obj/structure/cult/bloodstone/initialize(mapload)
+	. = ..()
 	set_light(3)
 	cult = find_active_faction_by_type(/datum/faction/bloodcult)
 	image_base = image('icons/obj/cult_64x64.dmi',"bloodstone-base-old")
@@ -1889,8 +1883,8 @@ var/list/cult_spires = list()
 		broken = TRUE
 		kill_moody_light()
 
-/obj/structure/cult/pylon/New()
-	..()
+/obj/structure/cult/pylon/initialize(mapload)
+	. = ..()
 	flick("[icon_state]-spawn", src)
 	update_moody_light('icons/lighting/moody_lights.dmi', "pylon-spawn")
 	spawn(12)

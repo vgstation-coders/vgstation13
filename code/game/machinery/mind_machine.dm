@@ -63,8 +63,8 @@
 
 //////Parts and connection/////////
 
-/obj/machinery/mind_machine/mind_machine_hub/New()
-	..()
+/obj/machinery/mind_machine/mind_machine_hub/initialize(mapload)
+	. = ..()
 	illegalSwap = boss_mobs + blacklisted_mobs - list(/mob/living/simple_animal/hostile/mechahitler,
 		/mob/living/simple_animal/hostile/alien/queen/large,
 		/mob/living/simple_animal/hostile/retaliate/cockatrice,
@@ -691,8 +691,8 @@
 	var/podNumber = 0
 	var/obj/machinery/mind_machine/mind_machine_hub/connectedHub
 
-/obj/machinery/mind_machine/mind_machine_pod/New()
-	..()
+/obj/machinery/mind_machine/mind_machine_pod/initialize(mapload)
+	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/mind_machine_pod,
 		/obj/item/weapon/stock_parts/scanning_module/adv/phasic,

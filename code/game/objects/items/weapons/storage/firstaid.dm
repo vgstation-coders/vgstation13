@@ -33,10 +33,9 @@
 /obj/item/weapon/storage/firstaid/fire/empty
 	items_to_spawn = list()
 
-/obj/item/weapon/storage/firstaid/fire/New()
-	..()
+/obj/item/weapon/storage/firstaid/fire/initialize(mapload)
+	. = ..()
 	icon_state = pick("ointment","firefirstaid")
-
 
 /obj/item/weapon/storage/firstaid/regular
 	icon_state = "firstaid"
@@ -67,10 +66,9 @@
 /obj/item/weapon/storage/firstaid/toxin/empty
 	items_to_spawn = list()
 
-/obj/item/weapon/storage/firstaid/toxin/New()
-	..()
+/obj/item/weapon/storage/firstaid/toxin/initialize(mapload)
+	. = ..()
 	icon_state = pick("antitoxin","antitoxfirstaid","antitoxfirstaid2","antitoxfirstaid3")
-
 
 /obj/item/weapon/storage/firstaid/o2
 	name = "oxygen deprivation first-aid kit"
@@ -118,8 +116,8 @@
 		/obj/item/device/healthanalyzer,
 	)
 
-/obj/item/weapon/storage/firstaid/vox/New()
-	..()
+/obj/item/weapon/storage/firstaid/vox/initialize(mapload)
+	. = ..()
 	var/support = pick( //emotional support items
 		50;/obj/item/weapon/reagent_containers/food/snacks/cracker,
 		50;/obj/item/toy/plushie/cash)
@@ -144,8 +142,8 @@
 	var/melted = 0
 	var/image/colour_overlay
 
-/obj/item/weapon/storage/pill_bottle/New()
-	..()
+/obj/item/weapon/storage/pill_bottle/initialize(mapload)
+	. = ..()
 	colour_overlay = image('icons/obj/chemical.dmi',"bottle_colour")
 	overlays += colour_overlay
 
@@ -256,14 +254,14 @@ var/global/list/bottle_colour_choices = list("Blue" = "#0094FF","Dark Blue" = "#
 		/obj/item/weapon/dice,
 	)
 
-/obj/item/weapon/storage/pill_bottle/dice/New()
-	..()
+/obj/item/weapon/storage/pill_bottle/dice/initialize(mapload)
+	. = ..()
 	overlays -= colour_overlay
 	colour_overlay = null
 	verbs -= /obj/item/weapon/storage/pill_bottle/verb/change
 
-/obj/item/weapon/storage/pill_bottle/dice/d6/New()
-	..()
+/obj/item/weapon/storage/pill_bottle/dice/d6/initialize(mapload)
+	. = ..()
 	var/colorchoice = pick(
 		300; "#ffffff", //white
 		100; "#00aedb", //teal
@@ -324,7 +322,7 @@ var/global/list/bottle_colour_choices = list("Blue" = "#0094FF","Dark Blue" = "#
 			visible_message("<span class='notice'>Dice roll out of \the [src]. The results were <i>[result_string]</i>, totaling <b>[total_result]</b>.</span>")
 	..()
 
-/obj/item/weapon/storage/pill_bottle/dice/with_die/New()
+/obj/item/weapon/storage/pill_bottle/dice/with_die/initialize(mapload)
 	. = ..()
 	new /obj/item/weapon/dice/borg(src)
 
@@ -364,8 +362,8 @@ var/global/list/bottle_colour_choices = list("Blue" = "#0094FF","Dark Blue" = "#
 	icon_state = "candybag"
 	items_to_spawn = list(/obj/item/weapon/reagent_containers/food/snacks/sweet = 10)
 
-/obj/item/weapon/storage/pill_bottle/sweets/New()
-	..()
+/obj/item/weapon/storage/pill_bottle/sweets/initialize(mapload)
+	. = ..()
 	overlays -= colour_overlay
 	colour_overlay = null
 
@@ -380,10 +378,7 @@ var/global/list/bottle_colour_choices = list("Blue" = "#0094FF","Dark Blue" = "#
 	storage_slots = 50
 	items_to_spawn = list(/obj/item/weapon/reagent_containers/food/snacks/mint/syndiemint = 50)
 
-/obj/item/weapon/storage/pill_bottle/syndiemints/New()
-	..()
-	overlays = null //no overlay fuck you
-
+/obj/item/weapon/storage/pill_bottle/syndiemints/initialize(mapload)
 	switch(rand(3))
 		if(0)
 			name = "NanoFresh"
@@ -405,7 +400,8 @@ var/global/list/bottle_colour_choices = list("Blue" = "#0094FF","Dark Blue" = "#
 			desc = "Graphic Design is my passion!"
 			icon_state = "mintboxgraphicdesign"
 			items_to_spawn = list(/obj/item/weapon/reagent_containers/food/snacks/mint/syndiemint/homemade = 50)
-	..()
+	. = ..() //Fills it with the items_to_spawn picked above
+	overlays = null //no overlay fuck you
 
 /obj/item/weapon/storage/pill_bottle/mint
 	name = "You shouldn't be seeing this Mints!"
@@ -441,8 +437,8 @@ var/global/list/bottle_colour_choices = list("Blue" = "#0094FF","Dark Blue" = "#
 	can_only_hold = list("/obj/item/weapon/reagent_containers/food/snacks/lollipop","/obj/item/trash/lollipopstick")
 	items_to_spawn = list(/obj/item/weapon/reagent_containers/food/snacks/lollipop = 4)
 
-/obj/item/weapon/storage/pill_bottle/lollipops/New()
-	..()
+/obj/item/weapon/storage/pill_bottle/lollipops/initialize(mapload)
+	. = ..()
 	overlays = null
 
 /obj/item/weapon/storage/pill_bottle/nanofloxacin

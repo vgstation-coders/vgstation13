@@ -105,9 +105,9 @@ var/global/list/alert_overlays_global = list()
 	)
 
 
-/obj/machinery/door/firedoor/New(loc, new_dir)
-	. = ..()
+/obj/machinery/door/firedoor/initialize(mapload, new_dir)
 	change_dir(new_dir)
+	. = ..()
 	if(!("[src.type]" in alert_overlays_global))
 		alert_overlays_global += list("[src.type]" = list("alert_hot" = list(),
 														"alert_cold" = list())
@@ -129,10 +129,8 @@ var/global/list/alert_overlays_global = list()
 		if(F != src)
 			if(F.flow_flags & ON_BORDER && src.flow_flags & ON_BORDER && F.dir != src.dir) //two border doors on the same tile don't collide
 				continue
-			spawn(1)
-				new /obj/item/firedoor_frame(get_turf(src))
-				qdel(src)
-			return .
+			new /obj/item/firedoor_frame(get_turf(src))
+			return INITIALIZE_HINT_QDEL
 	var/area/A = get_area(src)
 	ASSERT(istype(A))
 
@@ -147,7 +145,6 @@ var/global/list/alert_overlays_global = list()
 				A.all_doors |= src
 				areas_added |= A
 
-/obj/machinery/door/firedoor/initialize()
 	if (twin) // Already paired with something
 		return
 	for (var/i = 1 to 3) // Try to find a firelock up to 3 tiles ahead
@@ -649,8 +646,8 @@ var/global/list/alert_overlays_global = list()
 	flow_flags = ON_BORDER
 	pass_flags_self = PASSDOOR|PASSGLASS
 
-/obj/machinery/door/firedoor/border_only/New()
-	..()
+/obj/machinery/door/firedoor/border_only/initialize(mapload)
+	. = ..()
 	setup_border_dummy()
 
 /obj/machinery/door/firedoor/border_only/Cross(atom/movable/mover, turf/target, height=1.5, air_group = 0)

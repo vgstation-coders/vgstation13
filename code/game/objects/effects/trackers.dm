@@ -17,7 +17,7 @@
 	var/maxdist = 320
 	var/refresh = 1
 
-/obj/effect/tracker/New()
+/obj/effect/tracker/initialize(mapload)
 	. = ..()
 	absolute_X = (x * WORLD_ICON_SIZE)
 	absolute_Y = (y * WORLD_ICON_SIZE)

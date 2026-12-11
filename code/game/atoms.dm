@@ -7,6 +7,9 @@ var/global/list/ghdel_profiling_roundstart = list()
 
 /atom
 
+	/// Has initialize(mapload) been called on this atom yet?
+	var/initialized = FALSE
+
 	var/ghost_read  = 1 // All ghosts can read
 	var/ghost_write = 0 // Only aghosts can write
 	var/blessed=0 // Chaplain did his thing. (set by bless() proc, which is called by holywater)
@@ -971,10 +974,6 @@ its easier to just keep the beam vertical.
 /atom/proc/animationBolt(var/mob/firer)
 	return
 
-//Called when loaded by the map loader
-/atom/proc/spawned_by_map_element(datum/map_element/ME, list/objects)
-	return
-
 /atom/proc/toggle_timeless()
 	flags ^= TIMELESS
 	return flags & TIMELESS
@@ -991,11 +990,35 @@ its easier to just keep the beam vertical.
 		if(uppertext(C.ckey) == uppertext(fingerprintslast))
 			return C.mob
 
-/atom/New()
-	if(skip_turf_init)
-		return
+/atom/New(loc, ...)
+	//atom creation method that preloads variables at creation
+	if(use_preloader && (src.type == _preloader.target_path))//in case the instanciated atom is creating other atoms in New()
+		_preloader.load(src)
 
-	// Incase any lighting vars are on in the typepath we turn the light on in New().
+	//If the game is running and we're adding a new atom, call initialize(mapload, ...) with new's other arguments.
+	//Atoms created before SSatoms starts, or while a map loads, are initialized by SSatoms afterwards
+	//instead, so that everything is present in the world before any initialize() runs. That initialize()
+	//gets only mapload: a type that needs new's other arguments then keeps them in vars from its own New().
+	//(SSatoms may not exist yet while the world's initial turfs are being created; those get picked up by its world sweep.)
+	if(SSatoms)
+		if(SSatoms.initialized != INITIALIZATION_INSSATOMS)
+			args[1] = (SSatoms.initialized == INITIALIZATION_INNEW_MAPLOAD)
+			if(SSatoms.InitAtom(src, FALSE, args))
+				return // we were deleted during initialize()
+		else
+			SSatoms.defer_atom(src)
+
+	. = ..()
+
+	
+/atom/proc/initialize(mapload, ...)
+	//SHOULD_NOT_SLEEP(TRUE)
+	SHOULD_CALL_PARENT(TRUE)
+	if(initialized)
+		stack_trace("[src] ([type]) called initialize() but has already been initialized!")
+	initialized = TRUE
+
+	// Incase any lighting vars are on in the typepath we turn the light on in initialize().
 	if (light_power && light_range)
 		update_light()
 
@@ -1003,25 +1026,20 @@ its easier to just keep the beam vertical.
 		var/turf/T = loc
 		T.has_opaque_atom = TRUE // No need to recalculate it in this case, it's guaranteed to be on afterwards anyways.
 
-	//atom creation method that preloads variables at creation
-	if(use_preloader && (src.type == _preloader.target_path))//in case the instanciated atom is creating other atoms in New()
-		_preloader.load(src)
-
-	. = ..()
-
 	particle_systems = list() //Lazy init
 
-	if(ticker && ticker.current_state >= GAME_STATE_PLAYING && canSmoothWith())
-		relativewall()
-		relativewall_neighbours()
-
-/atom/initialize()
-	if(skip_turf_init)
-		flags |= ATOM_INITIALIZED
-		return
 	if(canSmoothWith())
 		relativewall()
-	flags |= ATOM_INITIALIZED
+		//Only yell at the neighbours at runtime; during mapload SSatoms runs relativewall() on every
+		//atom anyway, so each one would be re-smoothed up to five times for no reason.
+		if(!mapload)
+			relativewall_neighbours()
+
+	return INITIALIZE_HINT_NORMAL
+
+/atom/proc/LateInitialize()
+	set waitfor = FALSE
+	stack_trace("[src] ([type]) called LateInitialize() but has nothing on it!")
 
 /atom/proc/get_cell()
 	return

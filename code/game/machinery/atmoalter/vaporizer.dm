@@ -23,8 +23,8 @@
 	var/unlocked = 1
 	var/power_use_this_tick = 0
 
-/obj/machinery/vaporizer/New()
-	..()
+/obj/machinery/vaporizer/initialize(mapload)
+	. = ..()
 	create_reagents(1000)
 	mixing_chamber = new(src)
 	reagents.add_reagent(VAPORSALT, 1000)

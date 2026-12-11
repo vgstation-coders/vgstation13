@@ -26,8 +26,8 @@
 /mob/living/carbon/monkey/skellington/put_in_hand_check(var/obj/item/W)
 	return 0
 
-/mob/living/carbon/monkey/skellington/New()
-	..()
+/mob/living/carbon/monkey/skellington/initialize(mapload)
+	. = ..()
 	set_hand_amount(0)
 
 /mob/living/carbon/monkey/skellington/passive_emote()

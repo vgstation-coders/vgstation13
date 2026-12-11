@@ -10,8 +10,8 @@
 	var/update_itemstate_on_twohand = FALSE //If there are different item states for holding this with one and two hands, this must be 1
 	var/const/itemstate_twohand_suffix = "_2hand" //The item state
 
-/obj/item/weapon/holder/New(loc, mob/M)
-	..()
+/obj/item/weapon/holder/initialize(mapload, mob/M)
+	. = ..()
 	processing_objects.Add(src)
 	if(M)
 		M.forceMove(src)
@@ -88,8 +88,8 @@
 	slot_flags = SLOT_HEAD
 	origin_tech = Tc_MAGNETS + "=3;" + Tc_BIOTECH + "=5"
 
-/obj/item/weapon/holder/diona/New(loc, mob/M)
-	..()
+/obj/item/weapon/holder/diona/initialize(mapload, mob/M)
+	. = ..()
 	if(M)
 		name = M.name
 
@@ -97,8 +97,8 @@
 	name = "animal holder"
 	desc = "This holder takes the mob's appearance, so it will work with any mob!"
 
-/obj/item/weapon/holder/animal/New(loc, mob/M)
-	..()
+/obj/item/weapon/holder/animal/initialize(mapload, mob/M)
+	. = ..()
 	if(M)
 		appearance = M.appearance
 		w_class = clamp((M.size - SIZE_TINY) * W_CLASS_MEDIUM, W_CLASS_TINY, W_CLASS_HUGE)
@@ -135,8 +135,8 @@
 	slot_flags = SLOT_HEAD
 	item_state = "mouse" //Credit to Hubblenaut for sprites! https://github.com/Baystation12/Baystation12/pull/9416
 
-/obj/item/weapon/holder/animal/mouse/New(loc, mob/M)
-	..()
+/obj/item/weapon/holder/animal/mouse/initialize(mapload, mob/M)
+	. = ..()
 	if(istype(M, /mob/living/simple_animal/mouse))
 		var/mob/living/simple_animal/mouse/mouse = M
 

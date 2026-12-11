@@ -246,7 +246,7 @@ var/list/large_engines = list()
 	layer = HORIZON_EXHAUST_LAYER
 	exhaust_type = /obj/item/projectile/fire_breath/shuttle_exhaust/horizon
 
-/obj/structure/shuttle/engine/propulsion/horizon/New()
+/obj/structure/shuttle/engine/propulsion/horizon/initialize(mapload)
 	. = ..()
 	large_engines += src
 
@@ -285,8 +285,8 @@ var/list/large_engines = list()
 
 // Name follows the active map variant (NTEV Odyssey / NTEV Theseus); set at runtime
 // because map.nameLong is not a constant expression usable in a type initializer.
-/obj/structure/shuttle/engine/propulsion/odyssey/New()
-	..()
+/obj/structure/shuttle/engine/propulsion/odyssey/initialize(mapload)
+	. = ..()
 	name = "[map.nameLong] propulsion engine"
 
 /obj/structure/shuttle/engine/propulsion/odyssey/proc/start_hyperspace_firing()

@@ -12,9 +12,6 @@
 /obj/item/weapon/electrolyzer/splashable()
 	return FALSE
 
-/obj/item/weapon/electrolyzer/New()
-	. = ..()
-
 /obj/item/weapon/electrolyzer/attack_self(mob/user as mob)
 	if(beakers.len)
 		for(var/obj/B in beakers)

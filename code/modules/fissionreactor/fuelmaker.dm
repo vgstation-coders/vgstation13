@@ -24,8 +24,8 @@ the machine which makes fuel reservoirs have things in them.
 /obj/machinery/atmospherics/unary/fissionfuelmaker/proc/get_pipe_dir() //the atmos gods demand a sacrifice.
 	return dir	
 
-/obj/machinery/atmospherics/unary/fissionfuelmaker/New()
-	..()
+/obj/machinery/atmospherics/unary/fissionfuelmaker/initialize(mapload)
+	. = ..()
 	src.buildFrom(usr,src)
 	interface=new /datum/html_interface(src,"isotopic separational combiner",500,300,"<link rel='stylesheet' href='nanotrasen.css'>")	
 	buildui()

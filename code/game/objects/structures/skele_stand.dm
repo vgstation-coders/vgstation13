@@ -8,8 +8,8 @@
 	var/last_rattle_time = 0
 	var/rattle_cooldown = 2 SECONDS// let's not get our rattling out of hand
 
-/obj/structure/skele_stand/New()
-	..()
+/obj/structure/skele_stand/initialize(mapload)
+	. = ..()
 	gender = pick(MALE, FEMALE)
 
 /obj/structure/skele_stand/proc/rattle_bones(mob/user, atom/thingy)
@@ -41,6 +41,6 @@
   name = "Mr. Bones"
   desc = "The ride never ends!"
 
-/obj/structure/skele_stand/mrbones/New()
-	..()
+/obj/structure/skele_stand/mrbones/initialize(mapload)
+	. = ..()
 	gender = MALE

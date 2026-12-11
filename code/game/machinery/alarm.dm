@@ -372,8 +372,8 @@ var/global/list/air_alarms = list()
 /obj/machinery/alarm/vacuum
 	preset_key = "Vacuum"
 
-/obj/machinery/alarm/New(var/loc, var/dir, var/building = 0)
-	..()
+/obj/machinery/alarm/initialize(mapload, dir, building = 0)
+	. = ..()
 	wires = new(src)
 
 	if(building)
@@ -388,13 +388,16 @@ var/global/list/air_alarms = list()
 		pixel_x = (dir & 3)? 0 : (dir == 4 ? -24 * PIXEL_MULTIPLIER : 24 * PIXEL_MULTIPLIER)
 		pixel_y = (dir & 3)? (dir ==1 ? -24 * PIXEL_MULTIPLIER: 24 * PIXEL_MULTIPLIER) : 0
 		update_icon()
-		if(ticker && ticker.current_state == 3)//if the game is running
-			src.initialize()
-		return
+	else
+		setup_sound()
+		first_run()
+		update_icon()
 
-	setup_sound()
-	first_run()
-	update_icon()
+	if(mapload)
+		add_self_to_holomap()
+	set_frequency(frequency)
+	if (!master_is_operating())
+		elect_master()
 
 /obj/machinery/alarm/Destroy()
 	if(wires)
@@ -451,12 +454,6 @@ var/global/list/air_alarms = list()
 	..()
 	oldarea.air_alarms -= src
 	newarea.air_alarms |= src
-
-/obj/machinery/alarm/initialize()
-	add_self_to_holomap()
-	set_frequency(frequency)
-	if (!master_is_operating())
-		elect_master()
 
 /obj/machinery/alarm/process()
 	if((stat & (NOPOWER|BROKEN|FORCEDISABLE)) || shorted || buildstage != 2)
@@ -1328,10 +1325,6 @@ FIRE ALARM
 /obj/machinery/firealarm/supports_holomap()
 	return TRUE
 
-/obj/machinery/firealarm/initialize()
-	..()
-	add_self_to_holomap()
-
 /obj/machinery/firealarm/update_icon()
 	overlays.len = 0
 	if(wiresexposed)
@@ -1610,8 +1603,10 @@ FIRE ALARM
 
 var/global/list/firealarms = list() //shrug
 
-/obj/machinery/firealarm/New(loc, dir, building)
-	..()
+/obj/machinery/firealarm/initialize(mapload, dir, building)
+	. = ..()
+	if(mapload)
+		add_self_to_holomap()
 	var/area/this_area = get_area(src)
 	name = "[this_area.name] fire alarm"
 	if(loc)
@@ -1666,8 +1661,8 @@ var/global/list/firealarms = list() //shrug
 	idle_power_usage = 2
 	active_power_usage = 6
 
-/obj/machinery/partyalarm/New()
-	..()
+/obj/machinery/partyalarm/initialize(mapload)
+	. = ..()
 	var/area/this_area = get_area(src)
 	name = "[this_area.name] party alarm"
 

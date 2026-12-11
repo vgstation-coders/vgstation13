@@ -13,8 +13,8 @@
 	var/mob_lock_type = /datum/locking_category/buckle/bed
 	var/buckle_range = 1 // The distance a spessman needs to be within in order
 						 // to be able to use the buckle_in_out verb
-/obj/structure/bed/New()
-	..()
+/obj/structure/bed/initialize(mapload)
+	. = ..()
 	if(material_type)
 		sheet_type = material_type.sheettype
 
@@ -250,8 +250,8 @@
 	icon_state = "psychcouch"
 	anchored = FALSE
 
-/obj/structure/bed/therapy/New()
-	..()
+/obj/structure/bed/therapy/initialize(mapload)
+	. = ..()
 	processing_objects += src
 
 /obj/structure/bed/therapy/Destroy()

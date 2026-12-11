@@ -3,8 +3,8 @@
 	icon_state = "guard"
 	icon = 'icons/mob/animal.dmi'
 
-/mob/living/component/giant_spider/New()
-	..()
+/mob/living/component/giant_spider/initialize(mapload)
+	. = ..()
 	add_component(/datum/component/controller)
 	add_component(/datum/component/ai/escape_confinement)
 	add_component(/datum/component/ai/hunt)

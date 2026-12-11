@@ -101,8 +101,8 @@
 	anchored = TRUE
 	var/lit = 0
 
-/obj/structure/uraninitecrystal/New()
-	..()
+/obj/structure/uraninitecrystal/initialize(mapload)
+	. = ..()
 	set_light(2, l_color = light_color)
 
 /obj/structure/uraninitecrystal/bullet_act()
@@ -130,8 +130,8 @@
 	spawn(2 SECONDS)
 		rad_pulse(-2) //After 2 seconds, recurse with decrement
 
-/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/dorf/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/dorf/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MANLYDORF, 50)
 	on_reagent_change()
 
@@ -160,8 +160,8 @@
 	anchored = TRUE
 	icon_state = "barrelcactus_1"
 
-/obj/structure/flora/desert/barrelcactus/New()
-	..()
+/obj/structure/flora/desert/barrelcactus/initialize(mapload)
+	. = ..()
 	icon_state = "barrelcactus_[rand(1,2)]"
 
 /obj/structure/flora/desert/barrelcactus/Crossed(atom/movable/AM)
@@ -191,8 +191,8 @@
 	desc = "The Hell Cactus has adapted to the harshest environment known to man or beast."
 	color = "#4500a1"
 
-/obj/structure/flora/desert/saguaro/New()
-	..()
+/obj/structure/flora/desert/saguaro/initialize(mapload)
+	. = ..()
 	icon_state = "saguaro_[rand(1,2)]"
 
 /obj/structure/flora/desert/tumbleweed
@@ -200,8 +200,8 @@
 	desc = "Please, just tumble away. You might need my help some day. Tumble away."
 	icon_state = "tumbleweed"
 
-/obj/structure/flora/desert/tumbleweed/New()
-	..()
+/obj/structure/flora/desert/tumbleweed/initialize(mapload)
+	. = ..()
 	processing_objects += src
 
 /obj/structure/flora/desert/tumbleweed/Destroy()
@@ -230,8 +230,8 @@
 	icon_state = "floatcandle"
 	anchored = TRUE
 
-/obj/effect/floating_candle/New()
-	..()
+/obj/effect/floating_candle/initialize(mapload)
+	. = ..()
 	set_light(4, 2, LIGHT_COLOR_CYAN)
 
 /obj/effect/tractorbeam
@@ -243,8 +243,8 @@
 	density = TRUE
 	var/turf/endpoint
 
-/obj/effect/tractorbeam/New()
-	..()
+/obj/effect/tractorbeam/initialize(mapload)
+	. = ..()
 	set_light(4, 8, LIGHT_COLOR_HALOGEN)
 	for(var/obj/effect/landmark/L in landmarks_list)
 		if(L.name == "tractor beam")

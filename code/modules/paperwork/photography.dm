@@ -187,9 +187,9 @@
 
 	var/see_ghosts = FALSE
 
-/obj/item/device/camera/New(var/empty = FALSE)
-	..()
-	if(empty == TRUE)
+/obj/item/device/camera/initialize(mapload, var/empty = FALSE)
+	. = ..()
+	if(empty)
 		start_with_bulb = FALSE
 		pictures_left = 0
 	if(start_with_bulb)
@@ -279,11 +279,11 @@
 	start_with_bulb = FALSE
 	var/obj/item/weapon/cartridge/camera/host_cart = null
 
-/obj/item/device/camera/cartridge/New()
+/obj/item/device/camera/cartridge/initialize(mapload)
+	. = ..()
 	if(!loc || !istype(loc,/obj/item/weapon/cartridge/camera))
-		qdel(src) // Do not exist outside of cartridges
-	else
-		host_cart = loc
+		return INITIALIZE_HINT_QDEL // Do not exist outside of cartridges
+	host_cart = loc
 
 /obj/item/device/camera/silicon
 	name = "silicon photo camera"
@@ -320,7 +320,7 @@
 	if(istype(I, /obj/item/stack/cable_coil))
 		if(!panelopen)
 			return
-		var/obj/item/device/blinder/Q = new(loc, empty = TRUE)
+		var/obj/item/device/blinder/Q = new(loc, TRUE)
 		handle_blinder(Q)
 		var/obj/item/stack/cable_coil/C = I
 		user.create_in_hands(src, Q, C, 5, "You attach [C.amount > 5 ? "some" : "the"] wires to \the [src]'s flash circuit.")
@@ -785,8 +785,8 @@
 	background = "mugshot"
 	icon_state = "secbooth"
 
-/obj/machinery/photobooth/New()
-	..()
+/obj/machinery/photobooth/initialize(mapload)
+	. = ..()
 	var/image/I = image(icon, src, "[icon_state]_overlay")
 	I.plane = relative_plane(ABOVE_HUMAN_PLANE)
 	I.layer = 0

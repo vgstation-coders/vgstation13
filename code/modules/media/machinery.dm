@@ -101,8 +101,8 @@
 	if(anchored)
 		update_music()
 
-/obj/machinery/media/New()
-	..()
+/obj/machinery/media/initialize(mapload)
+	. = ..()
 	if(istype(src, /obj/machinery/media/jukebox/superjuke/adminbus))//the point here is to have update_media_source() not proc on adminbus/New(), without affecting the rest of its inheritance.
 		return
 	update_media_source()

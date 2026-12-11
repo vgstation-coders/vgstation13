@@ -497,8 +497,8 @@ var/global/list/PDA_Manifest = list()
 	var/theworld
 	ignoreinvert = 1
 
-/obj/effect/stop/sleeping/New(loc, ourtime, mind, var/spell/aoe_turf/fall/F, theworld, var/ignored)
-	..()
+/obj/effect/stop/sleeping/initialize(mapload, ourtime, mind, var/spell/aoe_turf/fall/F, theworld, var/ignored)
+	. = ..()
 	sleeptime = ourtime
 	owner = mind
 	ourspell = F

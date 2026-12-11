@@ -27,8 +27,8 @@ var/list/gravpults = list()
 	var/list/holomap_images = list()//storing the images used by the interface for easy adding/removing/updating
 	var/obj/abstract/screen/interface/button_launch = null	//an ephemeral HUD element, click it to trigger the gravpult's launch sequence
 
-/obj/structure/deathsquad_gravpult/New()
-	..()
+/obj/structure/deathsquad_gravpult/initialize(mapload)
+	. = ..()
 	gravpults += src
 	station_holomaps += src
 	aim -= ID*2
@@ -121,7 +121,7 @@ var/list/gravpults = list()
 
 
 
-		button_launch = new (user.hud_used.holomap_obj,user,src,"launch",'icons/effects/64x32.dmi',"launch",l="CENTER,CENTER-4")
+		button_launch = new (user.hud_used.holomap_obj,user,src,"launch",'icons/effects/64x32.dmi',"launch","CENTER,CENTER-4")
 		button_launch.name = "Launch"
 		button_launch.alpha = 0
 		animate(button_launch, alpha = 255, time = 5, easing = LINEAR_EASING)
@@ -212,8 +212,8 @@ var/list/gravpults = list()
 	anchored = 1
 	var/obj/effect/overlay/mechaportal/target = null
 
-/obj/effect/overlay/mechaportal/New(turf/loc,var/targetX,var/targetY,var/targetZ)
-	..()
+/obj/effect/overlay/mechaportal/initialize(mapload, var/targetX, var/targetY, var/targetZ)
+	. = ..()
 	if (targetX&&targetY&&targetZ)
 		var/turf/T = locate(targetX,targetY,targetZ)
 		if (T)

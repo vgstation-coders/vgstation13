@@ -334,8 +334,8 @@ var/list/seedbush_spawns = list(
 	icon = 'icons/obj/flora/ausflora.dmi'
 	icon_state = "grassybush_1"
 
-/obj/structure/seedbush/New()
-	..()
+/obj/structure/seedbush/initialize(mapload)
+	. = ..()
 	icon_state = "grassybush_[rand(1, 4)]"
 
 /obj/structure/seedbush/attack_hand(mob/user)
@@ -363,16 +363,19 @@ var/list/seedbush_spawns = list(
 /turf/simulated/floor/planetary_grass/create_floor_tile()
 	return
 
-/turf/simulated/floor/planetary_grass/New()
+/turf/simulated/floor/planetary_grass/pick_icon_state()
 	icon_state = "grass[pick("1","2","3","4")]"
+
+/turf/simulated/floor/planetary_grass/initialize(mapload)
 	..()
-	spawn(4)
-		if(src)
-			update_icon()
-			for(var/direction in cardinal)
-				if(istype(get_step(src,direction),/turf/simulated/floor))
-					var/turf/simulated/floor/FF = get_step(src,direction)
-					FF.update_icon()
+	return INITIALIZE_HINT_LATELOAD
+
+/turf/simulated/floor/planetary_grass/LateInitialize()
+	update_icon()
+	for(var/direction in cardinal)
+		if(istype(get_step(src,direction),/turf/simulated/floor))
+			var/turf/simulated/floor/FF = get_step(src,direction)
+			FF.update_icon() //so siding get updated properly
 
 /turf/simulated/floor/planetary_grass/canBuildLattice()
 	if(src.x >= (world.maxx - TRANSITIONEDGE) || src.x <= TRANSITIONEDGE)
@@ -411,9 +414,11 @@ var/list/seedbush_spawns = list(
 	icon = 'icons/misc/beach2.dmi'
 	icon_state = "palm1"
 	pixel_x = 0
+	randomize_on_creation = FALSE // Would give it a regular tree's icon_state
 
-/obj/structure/flora/tree/palm/New()
+/obj/structure/flora/tree/palm/initialize(mapload)
 	icon_state = "palm[rand(1,2)]"
+	. = ..()
 
 /obj/item/clothing/suit/unathi/robe/plasmaman
 	name = "plasmaman robes"
@@ -550,8 +555,8 @@ var/list/seedbush_spawns = list(
 	var/revive_charge_usage = 15
 	var/attack_charge_usage = 5
 
-/obj/item/weapon/melee/defib_basic/electric_eel/New()
-	..()
+/obj/item/weapon/melee/defib_basic/electric_eel/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/weapon/melee/defib_basic/electric_eel/Destroy()

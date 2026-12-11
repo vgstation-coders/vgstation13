@@ -21,8 +21,8 @@ var/global/list/all_docking_ports = list()
 
 	var/obj/docking_port/docked_with
 
-/obj/docking_port/New()
-	.=..()
+/obj/docking_port/initialize(mapload)
+	. = ..()
 	all_docking_ports |= src
 
 /obj/docking_port/Destroy()
@@ -166,8 +166,8 @@ var/global/list/all_docking_ports = list()
 
 	var/refill_area				= null
 
-/obj/docking_port/destination/New()
-	.=..()
+/obj/docking_port/destination/initialize(mapload)
+	. = ..()
 
 	origin_turf = get_turf(src)
 	//The following few lines exist to make shuttle corners and the syndicate base Less Shit :*
@@ -177,7 +177,7 @@ var/global/list/all_docking_ports = list()
 		if(!istype(A,/area/shuttle))
 			refill_area = A.type //look at the area we're pointing at, if it's not a shuttle, make it our refill area
 	if(base_turf_override)
-		return //Allows mappers to manually set base_turf info
+		return//Allows mappers to manually set base_turf info
 	var/datum/virtual_z/vz = get_virtual_z()
 	if(vz)
 		base_turf_type = get_base_turf(vz)
@@ -279,8 +279,8 @@ var/global/list/dockinglights = list()
 	id_tag = "" //Mappers: This should match the areaname of the target destination port.
 	//Examples: "main research department", "research outpost", "deep space", "station auxillary docking", "north of the station", etc.
 
-/obj/machinery/docklight/New()
-	..()
+/obj/machinery/docklight/initialize(mapload)
+	. = ..()
 	if(!triggered) //don't add the permanently-on lights
 		dockinglights += src
 
@@ -306,6 +306,6 @@ var/global/list/dockinglights = list()
 /obj/machinery/docklight/alwayson
 	triggered = 1
 
-/obj/machinery/docklight/alwayson/New()
-	..()
+/obj/machinery/docklight/alwayson/initialize(mapload)
+	. = ..()
 	update_icon()

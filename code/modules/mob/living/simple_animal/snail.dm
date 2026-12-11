@@ -35,9 +35,9 @@ var/max_snails = 40
 	var/being_romantic = 0
 	var/mob/living/simple_animal/snail/loving_partner = null
 
-/mob/living/simple_animal/snail/New()
+/mob/living/simple_animal/snail/initialize(mapload)
+	. = ..()
 	snail_count++
-	return ..()
 
 /mob/living/simple_animal/snail/Destroy()
 	snail_count--

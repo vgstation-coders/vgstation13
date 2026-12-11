@@ -71,9 +71,6 @@
 	// This is the placed to store data for the holomap.
 	var/list/image/holomap_data
 
-	// Map element which spawned this turf
-	var/datum/map_element/map_element
-
 	var/image/viewblock
 
 	var/volume_mult = 1 //how loud are things on this turf?
@@ -114,6 +111,10 @@
 		for(var/mob/M in contents)
 			GiveReagentsTo(M)
 
+// What ChangeTurf() carries over to the turf it is about to create, which takes them in New(), before its initialize() runs.
+var/changeturf_new_flags = 0
+var/datum/virtual_z/changeturf_new_v
+
 /turf/New()
 	// Lazy list inits
 	edge_overlays = list()
@@ -121,10 +122,21 @@
 	footstep_sound_barefoot = list()
 	footstep_sound_claw = list()
 
-	if(skip_turf_init)
-		return
+	// Taken before ..(), which can run initialize(), and cleared so turfs that initialize() creates don't take them too
+	turf_flags |= changeturf_new_flags
+	if(changeturf_new_v)
+		v = changeturf_new_v
+	changeturf_new_flags = 0
+	changeturf_new_v = null
 
 	..()
+
+/turf/proc/pick_icon_state()
+	if(base_icon_state && max_icon_states && prob(variance))
+		icon_state = "[base_icon_state][rand(min_icon_states,max_icon_states)]"
+
+/turf/initialize(mapload, ...)
+	. = ..()
 
 	footstep_sound = sounds_floor
 	footstep_sound_barefoot = sounds_floor_barefoot
@@ -136,7 +148,6 @@
 	// Fire stuff
 	if(!thermal_material)
 		flammable = FALSE
-		return
 	else
 		if(!autoignition_temperature)
 			autoignition_temperature = thermal_material.autoignition_temperature
@@ -144,14 +155,6 @@
 			initial_thermal_mass = thermal_mass
 		fire_protection = world.time
 
-/turf/proc/pick_icon_state()
-	if(base_icon_state && max_icon_states && prob(variance))
-		icon_state = "[base_icon_state][rand(min_icon_states,max_icon_states)]"
-
-/turf/initialize()
-	if(skip_turf_init)
-		return
-	..()
 	if(loc)
 		var/area/A = loc
 		A.area_turfs += src
@@ -173,6 +176,8 @@
 		var/turf/below = GetBelow(src)
 		if(below)
 			below.openspace_update(src)
+
+	return INITIALIZE_HINT_NORMAL
 
 /turf/ex_act(severity)
 	return 0
@@ -491,13 +496,10 @@ var/highest_player_entry = 0
 	var/old_corners = corners
 
 	turf_flags |= DEFER_EDGING
+	changeturf_new_flags = DEFER_EDGING
+	// initialize() adds it to its area's turfs and, with DEFER_EDGING, leaves its edges to the population stage
 	var/turf/W = new N(src)
-	W.turf_flags |= DEFER_EDGING
-	// Skip initialize() — DEFER_EDGING is set, no movables on fresh space turfs, area tracking done here
 	// Skip levelupdate() — fresh turfs from space have no level-1 objects to hide
-	var/area/WA = W.loc
-	if(WA)
-		WA.area_turfs += W
 
 	has_opaque_atom = opacity
 	if(SSlighting && SSlighting.initialized)
@@ -595,6 +597,9 @@ var/highest_player_entry = 0
 
 	if(defer_edges)
 		turf_flags |= DEFER_EDGING
+	// The new turf takes these in New(), so its initialize() sees them whether it runs inside new or later
+	changeturf_new_flags = preserved_shuttle_flag | (defer_edges ? DEFER_EDGING : 0)
+	changeturf_new_v = old_v
 	if(ispath(N, /turf/simulated/floor))
 		//if the old turf had a zone, connect the new turf to it as well - Cael
 		//Adjusted by SkyMarshal 5/10/13 - The air master will handle the addition of the new turf.
@@ -604,13 +609,6 @@ var/highest_player_entry = 0
 		//		zone.SetStatus(ZONE_ACTIVE)
 
 		var/turf/simulated/W = new N(src)
-		W.v = old_v
-		if(preserved_shuttle_flag)
-			W.turf_flags |= SHUTTLE_TURF
-		if(defer_edges)
-			W.turf_flags |= DEFER_EDGING
-		if(world.has_round_started())
-			W.initialize()
 		if(env)
 			W.air = env //Copy the old environment data over if both turfs were simulated
 
@@ -634,13 +632,6 @@ var/highest_player_entry = 0
 		//		zone.SetStatus(ZONE_ACTIVE)
 
 		var/turf/W = new N(src)
-		W.v = old_v
-		if(preserved_shuttle_flag)
-			W.turf_flags |= SHUTTLE_TURF
-		if(defer_edges)
-			W.turf_flags |= DEFER_EDGING
-		if(world.has_round_started())
-			W.initialize()
 
 		if(tell_universe)
 			universe.OnTurfChange(W)
@@ -920,11 +911,6 @@ var/highest_player_entry = 0
 		change_area(old_area, A)
 		for(var/atom/AM in contents)
 			AM.change_area(old_area, A)
-
-/turf/spawned_by_map_element(datum/map_element/ME, list/objects)
-	.=..()
-
-	src.map_element = ME
 
 /turf/send_to_past(var/duration)
 	var/current_type = type

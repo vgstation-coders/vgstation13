@@ -63,7 +63,7 @@
 	lasercolor = "r"
 	projectile = /obj/item/projectile/beam/lasertag/red
 
-/obj/machinery/bot/ed209/New(loc,created_name,created_lasercolor)
+/obj/machinery/bot/ed209/initialize(mapload, created_name, created_lasercolor)
 	. = ..()
 	if(created_name)
 		name = created_name

@@ -10,7 +10,8 @@
 	var/cooldown = 0
 	mech_flags = MECH_SCAN_FAIL
 
-/obj/item/device/loic_remote/New()
+/obj/item/device/loic_remote/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/device/loic_remote/process()

@@ -16,7 +16,7 @@
 	var/obj/item/device/mmi/brain = null
 	sheet_type = /obj/item/stack/sheet/plasteel
 
-/obj/structure/AIcore/New()
+/obj/structure/AIcore/initialize(mapload)
 	. = ..()
 	laws = new base_law_type
 

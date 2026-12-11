@@ -90,8 +90,8 @@
 	mob_property_flags = MOB_UNDEAD
 	items_to_drop = list(/obj/structure/closet/crate/medical/surgeonloot)
 
-/mob/living/simple_animal/hostile/humanoid/surgeon/skeleton/New()
-	..()
+/mob/living/simple_animal/hostile/humanoid/surgeon/skeleton/initialize(mapload)
+	. = ..()
 	flick("skelesurgeon_laugh", src)
 
 
@@ -112,6 +112,6 @@
 
 	items_to_drop = null //no fancy drops
 
-/mob/living/simple_animal/hostile/humanoid/surgeon/skeleton/morph/New()
-	..()
+/mob/living/simple_animal/hostile/humanoid/surgeon/skeleton/morph/initialize(mapload)
+	. = ..()
 	flick("skelegiant_laugh", src)

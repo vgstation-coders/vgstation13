@@ -16,8 +16,8 @@
 /obj/item/weapon/gun/bulletstorm/isHandgun()
 	return FALSE
 
-/obj/item/weapon/gun/bulletstorm/New()
-	..()
+/obj/item/weapon/gun/bulletstorm/initialize(mapload)
+	. = ..()
 	in_chamber = new projectile_type(src)
 
 /obj/item/weapon/gun/bulletstorm/afterattack(atom/A, mob/living/user, flag, params, struggle = 0)

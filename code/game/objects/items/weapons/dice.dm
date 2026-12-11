@@ -13,8 +13,8 @@
 	var/activated = 0 //Eventually the dice runs out of power, if cursed
 	var/infinite = 0 //dice with 1 will not run out
 
-/obj/item/weapon/dice/New()
-	..()
+/obj/item/weapon/dice/initialize(mapload)
+	. = ..()
 	result = rand(minsides, sides)
 	update_icon()
 
@@ -413,8 +413,8 @@
 	var/possible_sides = list(2,4,6,8,10,12,20,100)
 	var/datum/context_click/digi_die/dd
 
-/obj/item/weapon/dice/borg/New()
-	..()
+/obj/item/weapon/dice/borg/initialize(mapload)
+	. = ..()
 	underlays.len = 0
 	underlays += image(icon = icon, icon_state = "ddbg")
 	dd = new(src)

@@ -17,8 +17,8 @@
 	in_dir = WEST // Sheets go in
 	out_dir = EAST //Coins come out.
 
-/obj/machinery/mineral/mint/New()
-	..()
+/obj/machinery/mineral/mint/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/coin_press,

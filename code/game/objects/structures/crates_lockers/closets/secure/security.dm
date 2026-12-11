@@ -293,8 +293,8 @@ var/sec_key_lockup
 	icon_broken = "secbroken"
 	icon_off = "secoff"
 
-/obj/structure/closet/secure_closet/sec_snowmobile_keys/New()
-	..()
+/obj/structure/closet/secure_closet/sec_snowmobile_keys/initialize(mapload)
+	. = ..()
 	if(sec_key_lockup)
 		message_admins("There was already a security key lockup. The new one will be used.")
 	sec_key_lockup = src
@@ -310,8 +310,8 @@ var/sec_key_lockup
 		/obj/item/clothing/shoes/orange,
 	)
 
-/obj/structure/closet/secure_closet/brig/New()
-	..()
+/obj/structure/closet/secure_closet/brig/initialize(mapload)
+	. = ..()
 	brig_lockers.Add(src)
 
 /obj/structure/closet/secure_closet/brig/Destroy()

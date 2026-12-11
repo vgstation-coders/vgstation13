@@ -40,8 +40,8 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	var/base_name = "match"
 	var/base_icon = "match"
 
-/obj/item/weapon/match/New()
-	..()
+/obj/item/weapon/match/initialize(mapload)
+	. = ..()
 	update_brightness() //Useful if you want to spawn burnt matches, or burning ones you maniac
 
 /obj/item/weapon/match/Destroy()
@@ -238,6 +238,9 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	base_name = name
 	base_icon = icon_state
 	..()
+
+/obj/item/clothing/mask/cigarette/initialize(mapload)
+	. = ..()
 	flags |= NOREACT // so it doesn't react until you light it
 	create_reagents(chem_volume) // making the cigarrete a chemical holder with a maximum volume of 15
 	if(Holiday == APRIL_FOOLS_DAY)
@@ -777,9 +780,11 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	species_fit = list(VOX_SHAPED, GREY_SHAPED)
 
 /obj/item/trash/cigbutt/bugged
+	persistence_type = null //Its New() never let it be tracked: don't carry hidden bugs over to the next round
 	var/obj/item/device/radio/bug/cigbug
 
-/obj/item/trash/cigbutt/bugged/New()
+/obj/item/trash/cigbutt/bugged/initialize(mapload)
+	. = ..()
 	cigbug = new /obj/item/device/radio/bug(src)
 	cigbug.frequency = BUG_FREQ
 
@@ -818,8 +823,8 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 
 	burn_on_end = TRUE
 
-/obj/item/clothing/mask/cigarette/blunt/New(Loc, obj/item/weapon/reagent_containers/food/snacks/grown/held)
-	..(Loc)
+/obj/item/clothing/mask/cigarette/blunt/initialize(mapload, obj/item/weapon/reagent_containers/food/snacks/grown/held)
+	. = ..(mapload)
 	if(held)
 		add_from_grown(held)
 
@@ -988,10 +993,14 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	var/light_icon = "lighter-light"
 	var/requires_oxygen=TRUE //if we're underwater, then how is there a fire...?
 
-/obj/item/weapon/lighter/New()
-	..()
+/obj/item/weapon/lighter/initialize(mapload)
+	. = ..()
 	base_icon = icon_state
+	color_suffix = pick_color_suffix()
 	update_icon()
+
+/obj/item/weapon/lighter/proc/pick_color_suffix()
+	return color_suffix
 
 /obj/item/weapon/lighter/Destroy()
 	. = ..()
@@ -1010,9 +1019,8 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	desc = "A limited edition, super-exclusive Nanotrasen-colored cheap lighter. You're not thrilled."
 	color_suffix = "-nt"
 
-/obj/item/weapon/lighter/random/New()
-	color_suffix = "-[pick("r","c","y","g")]"
-	..()
+/obj/item/weapon/lighter/random/pick_color_suffix()
+	return "-[pick("r","c","y","g")]"
 
 /obj/item/weapon/lighter/examine(mob/user)
 	..()

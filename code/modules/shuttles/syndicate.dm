@@ -59,7 +59,10 @@ var/global/datum/shuttle/syndicate/syndicate_shuttle = new(starting_area = /area
 
 /obj/machinery/computer/shuttle_control/syndicate/New() //Main shuttle_control code is in code/game/machinery/computer/shuttle_computer.dm
 	link_to(syndicate_shuttle)
-	.=..()
+	..()
+
+/obj/machinery/computer/shuttle_control/syndicate/initialize(mapload)
+	. = ..()
 
 	var/datum/holomap_marker/newMarker = new()
 	newMarker.id = HOLOMAP_MARKER_SYNDISHUTTLE

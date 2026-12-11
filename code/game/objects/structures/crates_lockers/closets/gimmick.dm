@@ -20,8 +20,8 @@
 	desc = "A cabinet filled with snow gear for extra-station activity."
 	var/obj/structure/hanger_rail/hanger_rail
 
-/obj/structure/closet/cabinet/snow/New()
-	..()
+/obj/structure/closet/cabinet/snow/initialize(mapload)
+	. = ..()
 	hanger_rail = new (src)
 
 /obj/structure/closet/cabinet/snow/close()
@@ -73,8 +73,8 @@
 	for(var/i = 1 to coats)
 		overlays += image(icon,"coat[i]")
 
-/obj/structure/hanger_rail/New()
-	..()
+/obj/structure/hanger_rail/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/structure/closet/cabinet/medivault

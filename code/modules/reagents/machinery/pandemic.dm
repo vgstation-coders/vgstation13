@@ -17,7 +17,7 @@
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/computer/pandemic/New()
+/obj/machinery/computer/pandemic/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

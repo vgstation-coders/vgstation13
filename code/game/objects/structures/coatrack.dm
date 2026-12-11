@@ -130,8 +130,8 @@
 
 /obj/structure/coatrack/full
 
-/obj/structure/coatrack/full/New()
-	..()
+/obj/structure/coatrack/full/initialize(mapload)
+	. = ..()
 	suit = new/obj/item/clothing/suit/storage/det_suit(src)
 	hat = new/obj/item/clothing/head/det_hat(src)
 	update_icon()

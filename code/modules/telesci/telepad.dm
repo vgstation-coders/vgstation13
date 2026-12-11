@@ -20,7 +20,7 @@
 	var/teles_left
 	var/infinite_teles //Congratulations, you upgraded the telepad enough!
 
-/obj/machinery/telepad/New()
+/obj/machinery/telepad/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

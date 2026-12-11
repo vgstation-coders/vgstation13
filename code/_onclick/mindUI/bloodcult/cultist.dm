@@ -549,8 +549,8 @@
 
 	var/image/click_me
 
-/obj/abstract/mind_ui_element/hoverable/bloodcult_panel/New()
-	..()
+/obj/abstract/mind_ui_element/hoverable/bloodcult_panel/initialize(mapload)
+	. = ..()
 	click_me = image(icon, src, "click")
 	click_me.layer = MIND_UI_FRONT
 	animate(click_me, pixel_y = 16 , time = 7, loop = -1, easing = SINE_EASING)
@@ -594,8 +594,8 @@
 
 	var/image/click_me
 
-/obj/abstract/mind_ui_element/hoverable/bloodcult_help/New()
-	..()
+/obj/abstract/mind_ui_element/hoverable/bloodcult_help/initialize(mapload)
+	. = ..()
 	click_me = image(icon, src, "click")
 	animate(click_me, pixel_y = 16 , time = 7, loop = -1, easing = SINE_EASING)
 	animate(pixel_y = 8, time = 7, loop = -1, easing = SINE_EASING)
@@ -672,11 +672,10 @@
 	offset_y = -87
 	layer = MIND_UI_BUTTON
 
-/obj/abstract/mind_ui_element/hoverable/hex_controller/New(turf/loc, var/datum/mind_ui/hex_controller/P)
+/obj/abstract/mind_ui_element/hoverable/hex_controller/initialize(mapload, var/datum/mind_ui/hex_controller/P)
+	. = ..()
 	if (!istype(P))
-		qdel(src)
-		return
-	..()
+		return INITIALIZE_HINT_QDEL
 	if (P.controller > 1)
 		offset_y = -87 + (28*(P.controller-1))
 	UpdateUIScreenLoc()
@@ -1019,8 +1018,8 @@
 
 	var/image/mask
 
-/obj/abstract/mind_ui_element/bloodcult_eclipse_gauge/New()
-	..()
+/obj/abstract/mind_ui_element/bloodcult_eclipse_gauge/initialize(mapload)
+	. = ..()
 	appearance_flags |= KEEP_TOGETHER
 	mask = image(icon, src, "eclipse_gauge_bg")
 	mask.blend_mode = BLEND_INSET_OVERLAY
@@ -1489,8 +1488,8 @@
 
 	var/image/click_me
 
-/obj/abstract/mind_ui_element/hoverable/bloodcult_role/New()
-	..()
+/obj/abstract/mind_ui_element/hoverable/bloodcult_role/initialize(mapload)
+	. = ..()
 	click_me = image(icon, src, "click")
 	click_me.layer = MIND_UI_FRONT
 	animate(click_me, pixel_y = 16 , time = 7, loop = -1, easing = SINE_EASING)
@@ -1668,11 +1667,10 @@
 	var/datum/faction/bloodcult/cult
 	var/datum/role/cultist/cultist
 
-/obj/abstract/mind_ui_element/hoverable/bloodcult_ritual/New(turf/loc, var/datum/mind_ui/P)
+/obj/abstract/mind_ui_element/hoverable/bloodcult_ritual/initialize(mapload, var/datum/mind_ui/P)
+	. = ..()
 	if (!istype(P))
-		qdel(src)
-		return
-	..()
+		return INITIALIZE_HINT_QDEL
 	cult = find_active_faction_by_type(/datum/faction/bloodcult)
 	var/mob/M = GetUser()
 	if (!M)
@@ -1692,7 +1690,7 @@
 
 /obj/abstract/mind_ui_element/hoverable/bloodcult_ritual/Appear()
 	..()
-	//we constantly remove ourself from client.screen, as the holder we spawned in New() takes care of displaying us in our animate()'d glory
+	//we constantly remove ourself from client.screen, as the holder we spawned in initialize() takes care of displaying us in our animate()'d glory
 	var/mob/M = GetUser()
 	if (!M?.client)
 		return
@@ -1849,11 +1847,10 @@
 	tooltip_content = "<span class='sinister'>Hell...</span><br><span class='sinister'>Join...</span><br><span class='sinister'>Self...</span><br>"
 	tooltip_theme = "radial-cult"
 
-/obj/abstract/mind_ui_element/hoverable/ritual_narsie/New(turf/loc, var/datum/mind_ui/P)
+/obj/abstract/mind_ui_element/hoverable/ritual_narsie/initialize(mapload, var/datum/mind_ui/P)
+	. = ..()
 	if (!istype(P))
-		qdel(src)
-		return
-	..()
+		return INITIALIZE_HINT_QDEL
 
 	//This horseshit magically lets have screen objects use animate(). Maybe I should make it a default mindUI feature at some point. -Deity
 	animate(src, pixel_y = 1 * PIXEL_MULTIPLIER , time = 10, loop = -1, easing = SINE_EASING)
@@ -1868,7 +1865,7 @@
 
 /obj/abstract/mind_ui_element/hoverable/ritual_narsie/Appear()
 	..()
-	//we constantly remove ourself from client.screen, as the holder we spawned in New() takes care of displaying us in our animate()'d glory
+	//we constantly remove ourself from client.screen, as the holder we spawned in initialize() takes care of displaying us in our animate()'d glory
 	var/mob/M = GetUser()
 	if (!M?.client)
 		return
@@ -1979,8 +1976,8 @@
 	var/role_small = ""
 	var/role = null
 
-/obj/abstract/mind_ui_element/hoverable/bloodcult_role_select/New()
-	..()
+/obj/abstract/mind_ui_element/hoverable/bloodcult_role_select/initialize(mapload)
+	. = ..()
 	overlays += "overlay_[role_small]"
 
 /obj/abstract/mind_ui_element/hoverable/bloodcult_role_select/UpdateIcon()

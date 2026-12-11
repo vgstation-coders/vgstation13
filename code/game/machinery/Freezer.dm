@@ -17,7 +17,7 @@
 	verb_rotates = TRUE
 	alt_click_rotates = TRUE
 
-/obj/machinery/atmospherics/unary/cold_sink/freezer/New()
+/obj/machinery/atmospherics/unary/cold_sink/freezer/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -75,10 +75,10 @@
 		return
 	if(anchored)
 		initialize_directions = dir
-		initialize()
+		atmos_init()
 		build_network()
 		if (node1)
-			node1.initialize()
+			node1.atmos_init()
 			node1.build_network()
 	else
 		if(node1)
@@ -163,7 +163,7 @@
 	verb_rotates = TRUE
 	alt_click_rotates = TRUE
 
-/obj/machinery/atmospherics/unary/heat_reservoir/heater/New()
+/obj/machinery/atmospherics/unary/heat_reservoir/heater/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -221,10 +221,10 @@
 		return
 	if(anchored)
 		initialize_directions = dir
-		initialize()
+		atmos_init()
 		build_network()
 		if (node1)
-			node1.initialize()
+			node1.atmos_init()
 			node1.build_network()
 	else
 		if(node1)

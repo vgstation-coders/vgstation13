@@ -14,8 +14,8 @@
 
 	var/animal_type
 
-/obj/item/stack/teeth/New(loc, amount)
-	.=..()
+/obj/item/stack/teeth/initialize(mapload, amount)
+	. = ..()
 	pixel_x = rand(-24,24) * PIXEL_MULTIPLIER
 	pixel_y = rand(-24,24) * PIXEL_MULTIPLIER
 

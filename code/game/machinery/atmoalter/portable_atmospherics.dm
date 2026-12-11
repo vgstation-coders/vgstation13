@@ -11,15 +11,14 @@
 
 	var/maximum_pressure = 90*ONE_ATMOSPHERE
 
-/obj/machinery/portable_atmospherics/New()
-	..()
+
+/obj/machinery/portable_atmospherics/initialize(mapload, ...)
+	. = ..()
 	air_contents.volume = volume
 	air_contents.temperature = T20C
+	atmos_init()
 
-	return 1
-
-/obj/machinery/portable_atmospherics/initialize()
-	. = ..()
+/obj/machinery/portable_atmospherics/proc/atmos_init()
 	spawn()
 		var/obj/machinery/atmospherics/unary/portables_connector/port = locate() in loc
 		if(port)

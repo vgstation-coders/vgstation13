@@ -45,8 +45,8 @@
 	plane = ABOVE_HUMAN_PLANE
 	layer = ABOVE_OBJ_LAYER
 
-/obj/effect/alien/resin/New()
-	..()
+/obj/effect/alien/resin/initialize(mapload)
+	. = ..()
 	linked_turf = get_turf(src)
 	linked_turf.thermal_conductivity = WALL_HEAT_TRANSFER_COEFFICIENT
 
@@ -207,7 +207,10 @@
 
 /obj/effect/alien/weeds/node/New()
 	connected_weeds = new()
-	..(src.loc, src)
+	..()
+
+/obj/effect/alien/weeds/node/initialize(mapload)
+	. = ..(mapload, src) // A node is its own node
 	spawn(HEARTBEAT_RATE)
 		heartbeat()
 
@@ -220,12 +223,11 @@
 	connected_weeds = null
 	..()
 
-/obj/effect/alien/weeds/New(pos, var/obj/effect/alien/weeds/node/N)
-	..()
+/obj/effect/alien/weeds/initialize(mapload, var/obj/effect/alien/weeds/node/N)
+	. = ..()
 
 	if(istype(loc, /turf/space))
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	for(var/obj/machinery/door/D in loc)
 		if(istype(D,/obj/machinery/door/mineral/resin))
@@ -378,8 +380,8 @@
 
 /datum/locking_category/acid
 
-/obj/effect/alien/acid/New(loc, atom/target)
-	..(loc)
+/obj/effect/alien/acid/initialize(mapload, atom/target)
+	. = ..(mapload)
 	src.target = target
 	pixel_x = target.pixel_x
 	pixel_y = target.pixel_y
@@ -460,13 +462,12 @@
 
 	flags = PROXMOVE
 
-/obj/effect/alien/egg/New()
-	if(aliens_allowed)
-		..()
-		spawn(rand(MIN_GROWTH_TIME,MAX_GROWTH_TIME))
-			Grow()
-	else
-		qdel(src)
+/obj/effect/alien/egg/initialize(mapload)
+	. = ..()
+	if(!aliens_allowed)
+		return INITIALIZE_HINT_QDEL
+	spawn(rand(MIN_GROWTH_TIME,MAX_GROWTH_TIME))
+		Grow()
 
 /obj/effect/alien/egg/attack_paw(user as mob)
 	if(isalien(user))

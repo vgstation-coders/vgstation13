@@ -39,8 +39,8 @@
 		var/mob/M = loc
 		M.regenerate_icons()
 
-/obj/item/weapon/gun/hookshot/New()
-	..()
+/obj/item/weapon/gun/hookshot/initialize(mapload)
+	. = ..()
 	for(var/i = 0;i <= maxlength; i++)
 		var/obj/effect/overlay/hookchain/HC = new chaintype(src)
 		HC.shot_from = src
@@ -541,8 +541,8 @@
 	var/list/fireSound = null
 	var/fireVolume = 0
 
-/obj/item/weapon/gun/hookshot/whip/windup_box/New()
-	..()
+/obj/item/weapon/gun/hookshot/whip/windup_box/initialize(mapload)
+	. = ..()
 	maxlength = lengthDecider
 
 /obj/item/weapon/gun/hookshot/whip/windup_box/attack_self(mob/user)

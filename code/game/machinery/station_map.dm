@@ -35,8 +35,8 @@ var/list/station_holomaps = list()
 
 	var/obj/abstract/screen/interface/button_workplace = null
 
-/obj/machinery/station_map/New()
-	..()
+/obj/machinery/station_map/initialize()
+	. = ..()
 	holomap_datum = new()
 	if (forced_zLevel)
 		original_zLevel = forced_zLevel
@@ -45,35 +45,7 @@ var/list/station_holomaps = list()
 	station_holomaps += src
 	flow_flags |= ON_BORDER
 	component_parts = 0
-	if(ticker && holomaps_initialized)
-		initialize()
 
-/obj/machinery/station_map/Destroy()
-	station_holomaps -= src
-	stopWatching()
-	holomap_datum = null
-	..()
-
-/obj/machinery/station_map/crowbarDestroy(mob/user, obj/item/tool/crowbar/C)
-	user.visible_message(	"[user] begins to pry out \the [src] from the wall.",
-							"You begin to pry out \the [src] from the wall...")
-	if(do_after(user, src, 40))
-		user.visible_message(	"[user] detaches \the [src] from the wall.",
-								"You detach \the [src] from the wall.")
-		C.playtoolsound(src, 50)
-		new /obj/item/mounted/frame/station_map(src.loc)
-
-		for(var/obj/I in src)
-			qdel(I)
-
-		new /obj/item/weapon/circuitboard/station_map(src.loc)
-		new /obj/item/stack/cable_coil(loc,5)
-		new /obj/item/stack/sheet/glass/glass(loc,1)
-
-		return 1
-	return 0
-
-/obj/machinery/station_map/initialize()
 	bogus = 0
 	var/turf/T
 	if (forced_zLevel)
@@ -103,6 +75,31 @@ var/list/station_holomaps = list()
 	floor_markings.plane = relative_plane(ABOVE_TURF_PLANE)
 	floor_markings.layer = DECAL_LAYER
 	update_icon()
+
+/obj/machinery/station_map/Destroy()
+	station_holomaps -= src
+	stopWatching()
+	holomap_datum = null
+	..()
+
+/obj/machinery/station_map/crowbarDestroy(mob/user, obj/item/tool/crowbar/C)
+	user.visible_message(	"[user] begins to pry out \the [src] from the wall.",
+							"You begin to pry out \the [src] from the wall...")
+	if(do_after(user, src, 40))
+		user.visible_message(	"[user] detaches \the [src] from the wall.",
+								"You detach \the [src] from the wall.")
+		C.playtoolsound(src, 50)
+		new /obj/item/mounted/frame/station_map(src.loc)
+
+		for(var/obj/I in src)
+			qdel(I)
+
+		new /obj/item/weapon/circuitboard/station_map(src.loc)
+		new /obj/item/stack/cable_coil(loc,5)
+		new /obj/item/stack/sheet/glass/glass(loc,1)
+
+		return 1
+	return 0
 
 /obj/machinery/station_map/attack_hand(var/mob/user)
 	if(watching_mob)
@@ -137,7 +134,7 @@ var/list/station_holomaps = list()
 				if (!get_rank)
 					return
 				if ("[get_rank]_[original_zLevel]" in workplace_markers)
-					button_workplace = new (user.hud_used.holomap_obj,user,src,"Find Workplace",'icons/effects/64x32.dmi',"workplace",l="CENTER+3,CENTER-4")
+					button_workplace = new (user.hud_used.holomap_obj,user,src,"Find Workplace",'icons/effects/64x32.dmi',"workplace","CENTER+3,CENTER-4")
 					button_workplace.name = "Find Workplace"
 					button_workplace.alpha = 0
 					animate(button_workplace, alpha = 255, time = 5, easing = LINEAR_EASING)
@@ -313,8 +310,8 @@ var/list/station_holomaps = list()
 	var/lastZ
 	var/prevent_close = 0
 
-/obj/item/device/station_map/New()
-	..()
+/obj/item/device/station_map/initialize(mapload)
+	. = ..()
 	holomap_datum = new()
 	lastZ = map.zMainStation
 
@@ -455,14 +452,11 @@ var/list/station_holomaps = list()
 	var/list/watching_mobs = list()
 	var/list/watcher_maps = list()
 
-/obj/machinery/station_map/strategic/New()
-	..()
+/obj/machinery/station_map/strategic/initialize(mapload)
+	. = ..()
 	holomap_datum = new /datum/station_holomap/strategic()
 	original_zLevel = map.zMainStation
-	if(ticker && holomaps_initialized)
-		initialize()
 
-/obj/machinery/station_map/strategic/initialize()
 	holomap_datum.initialize_holomap(get_turf(src))
 
 	small_station_map = image(extraMiniMaps[HOLOMAP_EXTRA_STATIONMAPSMALL_NORTH+"_[map.zMainStation]"])

@@ -18,12 +18,9 @@
 
 /obj/item/device/radio/intercom/universe/GhostsAlwaysHear()
 	return TRUE
-/obj/item/device/radio/intercom/initialize()
-	..()
-	add_self_to_holomap()
 
-/obj/item/device/radio/intercom/New(turf/loc, var/ndir = 0, var/building = 3)
-	..()
+/obj/item/device/radio/intercom/initialize(mapload, var/ndir = 0, var/building = 3)
+	. = ..()
 	buildstage = building
 	if(buildstage)
 		processing_objects.Add(src)
@@ -34,6 +31,9 @@
 		b_stat=1
 		on = 0
 	update_icon()
+
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/item/device/radio/intercom/Destroy()
 	processing_objects.Remove(src)
@@ -178,7 +178,7 @@
 	name = "station intercom (Medbay)"
 
 /obj/item/device/radio/intercom/medbay/initialize()
-	..()
+	. = ..()
 	set_frequency(MED_FREQ)
 
 /obj/item/device/radio/intercom/medbay/broadcast_nospeaker
@@ -189,7 +189,7 @@
 	name = "station intercom (Security)"
 
 /obj/item/device/radio/intercom/security/initialize()
-	..()
+	. = ..()
 	set_frequency(SEC_FREQ)
 
 /obj/item/device/radio/intercom/security/broadcast_nospeaker
@@ -200,7 +200,7 @@
 	name = "station intercom (Engineering)"
 
 /obj/item/device/radio/intercom/engineering/initialize()
-	..()
+	. = ..()
 	set_frequency(ENG_FREQ)
 
 /obj/item/device/radio/intercom/engineering/broadcast_nospeaker
@@ -211,7 +211,7 @@
 	name = "station intercom (Science)"
 
 /obj/item/device/radio/intercom/science/initialize()
-	..()
+	. = ..()
 	set_frequency(SCI_FREQ)
 
 /obj/item/device/radio/intercom/science/broadcast_nospeaker
@@ -222,14 +222,14 @@
 	name = "station intercom (Supply)"
 
 /obj/item/device/radio/intercom/supply/initialize()
-	..()
+	. = ..()
 	set_frequency(SUP_FREQ)
 
 /obj/item/device/radio/intercom/aiprivate
 	name = "station intercom (AI Private)"
 
 /obj/item/device/radio/intercom/aiprivate/initialize()
-	..()
+	. = ..()
 	set_frequency(AIPRIV_FREQ)
 
 /obj/item/device/radio/intercom/supply/broadcast_nospeaker

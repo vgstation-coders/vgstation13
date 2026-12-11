@@ -18,8 +18,8 @@
 	var/pinpointable = TRUE//is it being tracked by the pinpointer pinpointer
 var/list/pinpointerpinpointer_list = list()
 
-/obj/item/weapon/pinpointer/New()
-	..()
+/obj/item/weapon/pinpointer/initialize(mapload)
+	. = ..()
 	pinpointer_list.Add(src)
 	if (pinpointable == TRUE)
 		pinpointerpinpointer_list.Add(src)
@@ -112,7 +112,8 @@ var/list/pinpointerpinpointer_list = list()
 	pinpointable = FALSE
 	var/list/item_paths = list()
 
-/obj/item/weapon/pinpointer/advpinpointer/New()
+/obj/item/weapon/pinpointer/advpinpointer/initialize(mapload)
+	. = ..()
 	for(var/index in potential_theft_objectives)
 		var/list/datumlist = potential_theft_objectives[index]
 		for(var/D in datumlist)
@@ -353,8 +354,8 @@ var/list/pinpointerpinpointer_list = list()
 	pinpointable = FALSE
 
 
-/obj/item/weapon/pinpointer/pinpointerpinpointer/New()
-	..()
+/obj/item/weapon/pinpointer/pinpointerpinpointer/initialize(mapload)
+	. = ..()
 	overlays += "pinpointerpinpointer"
 
 /obj/item/weapon/pinpointer/pinpointerpinpointer/process()

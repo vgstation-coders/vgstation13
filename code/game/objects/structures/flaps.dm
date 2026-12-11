@@ -16,8 +16,8 @@
 
 var/obj/effect/plasticflaps_overlay/PO
 
-/obj/structure/plasticflaps/New()
-	..()
+/obj/structure/plasticflaps/initialize(mapload)
+	. = ..()
 	if(!PO)
 		PO = new
 	vis_contents.Add(PO)

@@ -11,8 +11,8 @@
 	species_fit = list(GREY_SHAPED, INSECT_SHAPED)
 	var/list/clothing_choices = list()
 
-/obj/item/clothing/under/chameleon/New()
-	..()
+/obj/item/clothing/under/chameleon/initialize(mapload)
+	. = ..()
 	verbs += /obj/item/clothing/under/chameleon/proc/Change_Color
 	for(var/U in existing_typesof(/obj/item/clothing/under/color))
 		clothing_choices += new U
@@ -20,7 +20,6 @@
 	for(var/U in existing_typesof(/obj/item/clothing/under/rank))
 		clothing_choices += new U
 	return
-
 
 /obj/item/clothing/under/chameleon/attackby(obj/item/clothing/under/U, mob/user)
 	..()
@@ -68,8 +67,8 @@
 	usr.update_inv_w_uniform()	//so our overlays update.
 
 
-/obj/item/clothing/under/chameleon/all/New()
-	..()
+/obj/item/clothing/under/chameleon/all/initialize(mapload)
+	. = ..()
 	var/blocked = list(/obj/item/clothing/under/chameleon, /obj/item/clothing/under/chameleon/all)
 	//to prevent an infinite loop
 	for(var/U in existing_typesof(/obj/item/clothing/under)-blocked)

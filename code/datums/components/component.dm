@@ -11,6 +11,10 @@
 
 	_join_parent(parent)
 
+//Return FALSE to reject the parent; the component is then deleted.
+/datum/component/proc/initialize(...)
+	return TRUE
+
 /datum/component/Destroy()
 	if(parent)
 		_remove_from_parent()

@@ -12,8 +12,8 @@
 	var/boardtype=null // /obj/item/weapon/circuitboard/ecb
 	var/obj/item/weapon/circuitboard/_circuitboard
 	machine_flags = MULTITOOL_MENU
-/obj/machinery/embedded_controller/New(turf/loc, var/ndir, var/building=0)
-	..()
+/obj/machinery/embedded_controller/initialize(mapload, var/ndir, var/building=0)
+	. = ..()
 
 	// offset 24 pixels in direction of dir
 	// this allows the APC to be embedded in a wall, yet still inside an area
@@ -172,7 +172,12 @@
 /obj/machinery/embedded_controller/radio/dissolvable()
 	return 0
 
-/obj/machinery/embedded_controller/radio/initialize()
+/obj/machinery/embedded_controller/radio/initialize(mapload)
+	. = ..()
+	setup_program()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/embedded_controller/radio/proc/setup_program()
 	set_frequency(frequency)
 	var/datum/computer/file/embedded_program/new_prog = new
 
@@ -188,9 +193,15 @@
 	new_prog.master = src
 	program = new_prog
 
-	spawn(10)
-		program.signalDoor(tag_exterior_door, "update")		//signals connected doors to update their status
-		program.signalDoor(tag_interior_door, "update")
+/obj/machinery/embedded_controller/radio/LateInitialize()
+	program.signalDoor(tag_exterior_door, "update")		//signals connected doors to update their status
+	program.signalDoor(tag_interior_door, "update")
+
+// The program copies the tags when it is made, so a new one picks up the changed ones
+/obj/machinery/embedded_controller/radio/multitool_reinit()
+	setup_program()
+	program.signalDoor(tag_exterior_door, "update")
+	program.signalDoor(tag_interior_door, "update")
 
 /obj/machinery/embedded_controller/radio/update_icon()
 	if(on && program)

@@ -10,8 +10,8 @@
 	var/ae_type = "Default" //Anti-emancipation override type, pretty much just fluffy.
 	var/law_type = "Default"
 
-/obj/item/weapon/robot_module/mommi/New(var/mob/living/silicon/robot/R)
-	..()
+/obj/item/weapon/robot_module/mommi/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/tool/weldingtool/largetank(src)
 	modules += new /obj/item/tool/screwdriver(src)
@@ -59,8 +59,8 @@
 		)
 	speed_modifier = MOMMI_NT_SPEED_MODIFIER
 
-/obj/item/weapon/robot_module/mommi/nt/New(var/mob/living/silicon/robot/R)
-	..()
+/obj/item/weapon/robot_module/mommi/nt/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/device/material_synth/robot/mommi(src)
 
@@ -75,8 +75,8 @@
 		"RuskieBot" = "ruskiebot"
 		)
 
-/obj/item/weapon/robot_module/mommi/soviet/New(var/mob/living/silicon/robot/R) //Powercreep!
-	..()
+/obj/item/weapon/robot_module/mommi/soviet/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/device/material_synth/robot/soviet(src)
 	modules += new /obj/item/device/rcd/borg/engineering(src)
@@ -107,8 +107,8 @@
 	var/ae_type = "Default" //Anti-emancipation override type, pretty much just fluffy.
 	var/law_type = "Default"
 
-/obj/item/weapon/robot_module/sammi/New(var/mob/living/silicon/robot/R)
-	..()
+/obj/item/weapon/robot_module/sammi/initialize(mapload)
+	. = ..()
 	
 	modules += new /obj/item/tool/weldingtool/largetank(src)
 	modules += new /obj/item/tool/screwdriver(src)

@@ -9,8 +9,8 @@
 	var/emagged_alarm_sound = 'sound/machines/warning-buzzer.ogg'
 	var/vary = TRUE
 
-/obj/item/device/harmalarm/New()
-	..()
+/obj/item/device/harmalarm/initialize(mapload)
+	. = ..()
 	emagged_alarm = uppertext(harm_alarm_line)
 
 /obj/item/device/harmalarm/attack_self(mob/user)

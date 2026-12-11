@@ -6,9 +6,6 @@
 
 	var/obj/machinery/power/rust_core/linked_core
 
-/obj/machinery/computer/rust_core_monitor/New()
-	..()
-
 
 /obj/machinery/computer/rust_core_monitor/Destroy()
 //	qdel(interface)

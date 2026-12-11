@@ -30,7 +30,7 @@
 /obj/item/device/silicate_sprayer/empty
 	start_filled = FALSE
 
-/obj/item/device/silicate_sprayer/New()
+/obj/item/device/silicate_sprayer/initialize(mapload)
 	. = ..()
 	create_reagents(max_silicate)
 

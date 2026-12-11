@@ -10,8 +10,8 @@
 	var/fail_message = "<span class='notice'>Nothing happens, though your stomach is a little unsettled. It seems the potion isn't agreeing with you.</span>"
 	var/imbibe_message = ""
 
-/obj/item/potion/New()
-	..()
+/obj/item/potion/initialize(mapload)
+	. = ..()
 	if(true_name)
 		name = true_name
 	if(true_desc)
@@ -312,8 +312,8 @@
 	true_desc = "You can't quite tell what this is supposed to do."
 	var/potiontype
 
-/obj/item/potion/random/New()
-	..()
+/obj/item/potion/random/initialize(mapload)
+	. = ..()
 	potiontype = pick(existing_typesof(/obj/item/potion))
 
 /obj/item/potion/random/imbibe_effect(mob/user)

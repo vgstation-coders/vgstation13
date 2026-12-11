@@ -19,8 +19,8 @@
 		"urinetrouble"
 	)
 
-/obj/mecha/medical/odysseus/New()
-	..()
+/obj/mecha/medical/odysseus/initialize(mapload)
+	. = ..()
 	hud = new /obj/item/clothing/glasses/hud/health/mech(src)
 	mech_parts.Add(hud)
 
@@ -64,8 +64,8 @@
 	paintable = 0
 	max_equip = 4
 
-/obj/mecha/medical/odysseus/murdysseus/New()
-	..()
+/obj/mecha/medical/odysseus/murdysseus/initialize(mapload)
+	. = ..()
 	new /obj/item/mecha_parts/mecha_equipment/weapon/energy/laser(src)
 	new /obj/item/mecha_parts/mecha_equipment/tool/sleeper(src)
 	new /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun(src)

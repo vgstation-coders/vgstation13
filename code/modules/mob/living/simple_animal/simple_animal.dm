@@ -136,8 +136,8 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 	src.health = src.maxHealth
 	return 1
 
-/mob/living/simple_animal/New()
-	..()
+/mob/living/simple_animal/initialize(mapload)
+	. = ..()
 	if(!(mob_property_flags & (MOB_UNDEAD|MOB_CONSTRUCT|MOB_ROBOTIC|MOB_HOLOGRAPHIC)))
 		create_reagents(100)
 	verbs -= /mob/verb/observe

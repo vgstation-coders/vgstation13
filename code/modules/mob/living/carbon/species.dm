@@ -1095,8 +1095,8 @@ var/list/has_died_as_golem = list()
 	meat_type = /obj/item/weapon/reagent_containers/food/snacks/meat/slime
 	var/mob/living/carbon/human/slime_person
 
-/mob/living/slime_pile/New()
-	..()
+/mob/living/slime_pile/initialize(mapload)
+	. = ..()
 	spawn(1)
 		update_icon()
 

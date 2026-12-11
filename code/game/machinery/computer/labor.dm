@@ -29,13 +29,11 @@ var/list/labor_console_categories = list(
 	var/icon/verified_overlay
 	var/icon/awaiting_overlay
 
-/obj/machinery/computer/labor/New()
-	..()
-	if(job_master)
-		job_master.labor_consoles += src
 
 /obj/machinery/computer/labor/initialize()
 	. = ..()
+	if(job_master)
+		job_master.labor_consoles += src
 	verified_overlay = image(icon, "labor_verified")
 	awaiting_overlay = image(icon, "labor_awaiting")
 	job_master.labor_consoles += src

@@ -156,16 +156,6 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 		return 0
 
 
-/obj/machinery/telecomms/New()
-	telecomms_list += src
-	..()
-
-	//Set the listening_level if there's none.
-	if(!listening_level)
-		//Defaults to our Z level!
-		var/turf/position = get_turf(src)
-		listening_level = position.z
-
 // Keep listening_level in sync when the machine is physically moved (e.g. on a shuttle).
 /obj/machinery/telecomms/forceMove(atom/destination, step_x = 0, step_y = 0, no_tp = FALSE, harderforce = FALSE, glide_size_override = 0)
 	. = ..()
@@ -175,7 +165,20 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 	if(position)
 		listening_level = position.z
 
-/obj/machinery/telecomms/initialize()
+/obj/machinery/telecomms/initialize(mapload)
+	. = ..()
+	telecomms_list += src
+
+	//Set the listening_level if there's none.
+	if(!listening_level)
+		//Defaults to our Z level!
+		var/turf/position = get_turf(src)
+		listening_level = position.z
+
+	if(autolinkers.len)
+		return INITIALIZE_HINT_LATELOAD // Once every machine is in telecomms_list
+
+/obj/machinery/telecomms/LateInitialize()
 	if(autolinkers.len)
 		// Links nearby machines
 		if(!long_range_link)
@@ -315,8 +318,8 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 	)
 
 
-/obj/machinery/telecomms/receiver/New()
-	..()
+/obj/machinery/telecomms/receiver/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/telecomms/receiver,
@@ -423,8 +426,8 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 	long_range_link = 1
 	netspeed = 40
 
-/obj/machinery/telecomms/hub/New()
-	..()
+/obj/machinery/telecomms/hub/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/telecomms/hub,
@@ -479,8 +482,8 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 	var/broadcasting = 1
 	var/receiving = 1
 
-/obj/machinery/telecomms/relay/New()
-	..()
+/obj/machinery/telecomms/relay/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/telecomms/relay,
@@ -656,8 +659,8 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 	netspeed = 40
 	var/change_frequency = 0
 
-/obj/machinery/telecomms/bus/New()
-	..()
+/obj/machinery/telecomms/bus/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/telecomms/bus,
@@ -726,8 +729,8 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 	delay = 5
 	var/process_mode = 1 // 1 = Uncompress Signals, 0 = Compress Signals
 
-/obj/machinery/telecomms/processor/New()
-	..()
+/obj/machinery/telecomms/processor/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/telecomms/processor,
@@ -801,8 +804,8 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 
 	var/list/freq_names = list() // Names to associate each frequency with on broadcast, if any
 
-/obj/machinery/telecomms/server/New()
-	..()
+/obj/machinery/telecomms/server/initialize(mapload)
+	. = ..()
 	Compiler = new()
 	Compiler.Holder = src
 	server_radio = new()

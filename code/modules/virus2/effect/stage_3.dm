@@ -923,7 +923,7 @@
 
 	var/mob/living/carbon/human/mob = M
 	mob.visible_message("<span class='danger'>[mob] vomits up blood!</span>", "<span class='danger'>You vomit up blood!</span>")
-	var/obj/effect/decal/cleanable/blood/splatter/S = new(loc = get_turf(mob), color = mob.species.blood_color)
+	var/obj/effect/decal/cleanable/blood/splatter/S = new(get_turf(mob), null, null, mob.species.blood_color)
 	S.amount = 1
 	playsound(mob, 'sound/effects/splat.ogg', 50, 1)
 	mob.vessel.remove_reagent(BLOOD,8)

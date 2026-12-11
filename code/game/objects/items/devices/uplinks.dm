@@ -13,24 +13,24 @@ A list of items and costs is stored under the datum of every game mode, alongsid
 /obj/item/device/radio/uplink
 	icon_state = "radio"
 
-/obj/item/device/radio/uplink/New()
-	..()
+/obj/item/device/radio/uplink/initialize(mapload)
+	. = ..()
 	add_component(/datum/component/uplink)
 
-/obj/item/device/radio/uplink/nukeops/New()
-	..()
+/obj/item/device/radio/uplink/nukeops/initialize(mapload)
+	. = ..()
 	var/datum/component/uplink/uplink_component = get_component(/datum/component/uplink)
 	uplink_component.telecrystals = 80
 	uplink_component.locked = FALSE
 	uplink_component.lockable = FALSE
 	uplink_component.nuke_ops_inventory = TRUE
 
-/obj/item/device/multitool/uplink/New()
-	..()
+/obj/item/device/multitool/uplink/initialize(mapload)
+	. = ..()
 	var/datum/component/uplink/uplink_comp = add_component(/datum/component/uplink)
 	uplink_comp.lockable = FALSE
 	uplink_comp.locked = FALSE
 
-/obj/item/device/radio/headset/uplink/New()
-	..()
+/obj/item/device/radio/headset/uplink/initialize(mapload)
+	. = ..()
 	add_component(/datum/component/uplink)

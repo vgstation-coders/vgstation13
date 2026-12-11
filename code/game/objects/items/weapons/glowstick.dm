@@ -21,7 +21,7 @@
 	return (SUICIDE_ACT_TOXLOSS)
 
 
-/obj/item/weapon/glowstick/New()
+/obj/item/weapon/glowstick/initialize(mapload)
 	. = ..()
 	set_light(2, l_color = light_color)
 
@@ -93,8 +93,8 @@
 	desc = "A glowstick filled with phazon material that will change colors upon agitation. It has a string on it so you can wear it."
 	origin_tech = Tc_MATERIALS + "=6;" + Tc_ANOMALY + "=2"
 
-/obj/item/clothing/accessory/glowstick/phazon/New()
-	..()
+/obj/item/clothing/accessory/glowstick/phazon/initialize(mapload)
+	. = ..()
 	colorchange()
 
 /obj/item/clothing/accessory/glowstick/phazon/proc/colorchange()
@@ -120,8 +120,8 @@
 	desc = "Provided to Internal Affairs Agents to allow them to distinguish each other during field operations, it emits a subtle green glow."
 	color = rgb(0, 100, 0) //Dark green, this is also pointless because you can't crack it.
 
-/obj/item/clothing/accessory/glowstick/nanotrasen/New()
-	..()
+/obj/item/clothing/accessory/glowstick/nanotrasen/initialize(mapload)
+	. = ..()
 	set_light(1, 3, "#006400")
 
 /obj/item/clothing/accessory/glowstick/nanotrasen/attack_self(mob/user)

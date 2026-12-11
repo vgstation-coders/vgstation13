@@ -1,5 +1,6 @@
-/mob/living/New()
-	..()
+/mob/living/initialize(mapload, ...)
+	. = ..()
+	pick_variation()
 
 	if(!species_type)
 		species_type = src.type
@@ -11,6 +12,10 @@
 
 	if(locked_to_current_v)
 		locked_to_v = get_virtual_z()
+
+//Lets a subtype roll its random looks or stats before the setup that reads them (name, maxHealth...)
+/mob/living/proc/pick_variation()
+	return
 
 /mob/living/create_reagents(const/max_vol)
 	..(max_vol)

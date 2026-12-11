@@ -48,7 +48,7 @@ var/list/poddoors = list()
 
 /obj/machinery/door/poddoor/glass/admin/ex_act(severity)
 
-/obj/machinery/door/poddoor/New()
+/obj/machinery/door/poddoor/initialize(mapload)
 	. = ..()
 	poddoors += src
 	update_moody_light(icon, "[icon_state]-moody")

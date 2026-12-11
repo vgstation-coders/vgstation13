@@ -37,6 +37,9 @@
 	add_language(LANGUAGE_XENO)
 	default_language = all_languages[LANGUAGE_XENO]
 	init_language = default_language
+	..()
+
+/mob/living/carbon/alien/initialize(mapload)
 	. = ..()
 	change_sight(adding = SEE_MOBS)
 

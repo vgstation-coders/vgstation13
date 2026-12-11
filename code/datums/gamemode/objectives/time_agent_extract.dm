@@ -43,8 +43,8 @@
 	flags = TIMELESS
 	var/last_effect
 
-/obj/effect/time_anomaly/New()
-	..()
+/obj/effect/time_anomaly/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 	last_effect = world.time
 	playsound(loc, 'sound/effects/portal_open.ogg', 60, 1)

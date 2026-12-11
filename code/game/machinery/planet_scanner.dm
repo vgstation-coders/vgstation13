@@ -170,8 +170,8 @@
 		/obj/item/weapon/stock_parts/capacitor
 	)
 
-/obj/machinery/planet_scanner/New()
-	..()
+/obj/machinery/planet_scanner/initialize(mapload)
+	. = ..()
 	RefreshParts()
 	calculate_required_energy()
 	update_icon()

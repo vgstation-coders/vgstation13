@@ -282,8 +282,8 @@
 	var/ammotype = /obj/item/weapon/coin/iron
 	var/capacitortype = /obj/item/weapon/stock_parts/capacitor/adv/super
 
-/obj/item/weapon/gun/projectile/railgun/preloaded/New()
-	..()
+/obj/item/weapon/gun/projectile/railgun/preloaded/initialize(mapload)
+	. = ..()
 	loadedassembly = new /obj/item/weapon/rail_assembly(src)
 	rails_secure = 1
 	loadedammo = new ammotype(src)

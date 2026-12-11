@@ -22,8 +22,8 @@ var/global/list/cloudnine_stuff = list(
 	/obj/item/weapon/fuelrod/challenge,
 	)
 
-/obj/structure/closet/crate/internals/cloudnine/New()
-	..()
+/obj/structure/closet/crate/internals/cloudnine/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 7)
 		if(!cloudnine_stuff.len)
 			return
@@ -143,8 +143,8 @@ var/global/list/cloudnine_stuff = list(
 	var/obj/item/airshield_projector/owner
 	var/life = 9
 
-/obj/effect/airshield/New()
-	..()
+/obj/effect/airshield/initialize(mapload)
+	. = ..()
 	countdown()
 
 /obj/effect/airshield/proc/countdown()
@@ -243,8 +243,8 @@ var/list/omnitoolable = list(/obj/machinery/alarm,/obj/machinery/power/apc)
 	flags = FPRINT | OPENCONTAINER
 
 
-/obj/item/wasteos/New()
-	..()
+/obj/item/wasteos/initialize(mapload)
+	. = ..()
 	create_reagents(60)
 	reagents.add_reagent(CHEMICAL_WASTE, 50)
 

@@ -8,8 +8,8 @@
 	var/can_color = TRUE
 	var/hatch_type = /mob/living/simple_animal/chick
 
-/obj/item/weapon/reagent_containers/food/snacks/egg/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/egg/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(EGG_YOLK, 4)
 	reagents.add_reagent(CALCIUMCARBONATE, 1)
 	src.bitesize = 3
@@ -138,8 +138,8 @@
 	can_color = FALSE
 	hatch_type = /mob/living/simple_animal/hostile/retaliate/cockatrice/chick
 
-/obj/item/weapon/reagent_containers/food/snacks/egg/cockatrice/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/egg/cockatrice/initialize(mapload)
+	. = ..()
 
 	reagents.add_reagent(PETRITRICIN, rand(5,15)/10)
 
@@ -150,8 +150,8 @@
 	can_color = FALSE
 	hatch_type = /mob/living/simple_animal/hostile/bigroach
 
-/obj/item/weapon/reagent_containers/food/snacks/egg/bigroach/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/egg/bigroach/initialize(mapload)
+	. = ..()
 
 	reagents.add_reagent(TOXIN, rand(5,15))
 	reagents.add_reagent(RADIUM, rand(1,5))
@@ -181,8 +181,8 @@
 	processing_objects.Remove(src)
 	qdel(src)
 
-/obj/item/weapon/reagent_containers/food/snacks/egg/chaos/instahatch/New(var/loc, var/faction)
-	..(loc)
+/obj/item/weapon/reagent_containers/food/snacks/egg/chaos/instahatch/initialize(mapload, var/faction)
+	. = ..(mapload)
 	var/time = rand(3,10)
 	spawn(time)
 		if(!gcDestroyed)
@@ -197,10 +197,10 @@ var/snail_egg_count = 0
 	can_color = FALSE
 	hatch_type = /mob/living/simple_animal/snail
 
-/obj/item/weapon/reagent_containers/food/snacks/egg/snail/New()
+/obj/item/weapon/reagent_containers/food/snacks/egg/snail/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 	snail_egg_count++
-	return ..()
 
 /obj/item/weapon/reagent_containers/food/snacks/egg/snail/Destroy()
 	snail_egg_count--

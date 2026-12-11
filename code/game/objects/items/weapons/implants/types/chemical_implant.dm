@@ -3,8 +3,8 @@
 	desc = "Injects chemicals."
 	allow_reagents = 1
 
-/obj/item/weapon/implant/chem/New()
-	..()
+/obj/item/weapon/implant/chem/initialize(mapload)
+	. = ..()
 	create_reagents(50)
 	chemical_implants.Add(src)
 

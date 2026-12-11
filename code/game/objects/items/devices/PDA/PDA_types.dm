@@ -11,6 +11,9 @@
 /obj/item/device/pda/medical/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/medical/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_medbay
@@ -23,6 +26,9 @@
 /obj/item/device/pda/viro/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/viro/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_medbay
@@ -40,6 +46,9 @@
 /obj/item/device/pda/security/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/security/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_brig
@@ -61,6 +70,9 @@
 /obj/item/device/pda/warden/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/warden/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_brig
@@ -70,8 +82,8 @@
 	default_cartridge = /obj/item/weapon/cartridge/janitor
 	icon_state = "pda-j"
 
-/obj/item/device/pda/janitor/New()
-	..()
+/obj/item/device/pda/janitor/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/messenger/app = locate(/datum/pda_app/messenger) in applications
 	if(app)
 		app.ttone = "slip"
@@ -84,6 +96,9 @@
 /obj/item/device/pda/toxins/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/toxins/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_rnd
@@ -97,8 +112,8 @@
 	icon_state = "pda-clown"
 	desc = "A portable microcomputer by Thinktronic Systems, LTD. The surface is coated with polytetrafluoroethylene and banana drippings."
 
-/obj/item/device/pda/clown/New()
-	..()
+/obj/item/device/pda/clown/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/messenger/app = locate(/datum/pda_app/messenger) in applications
 	if(app)
 		app.ttone = "honk"
@@ -108,8 +123,8 @@
 	default_cartridge = /obj/item/weapon/cartridge/mime
 	icon_state = "pda-mime"
 
-/obj/item/device/pda/mime/New()
-	..()
+/obj/item/device/pda/mime/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/messenger/app = locate(/datum/pda_app/messenger) in applications
 	if(app)
 		app.silent = TRUE
@@ -158,6 +173,9 @@
 /obj/item/device/pda/heads/hop/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/heads/hop/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_hop
@@ -171,6 +189,9 @@
 	starting_apps += /datum/pda_app/ringer
 	starting_apps += /datum/pda_app/light_upgrade
 	..()
+
+/obj/item/device/pda/heads/hos/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_brig
@@ -188,6 +209,9 @@
 /obj/item/device/pda/heads/cmo/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/heads/cmo/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_medbay
@@ -200,6 +224,9 @@
 /obj/item/device/pda/heads/rd/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/heads/rd/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_rnd
@@ -227,6 +254,9 @@
 /obj/item/device/pda/cargo/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/cargo/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_cargo
@@ -239,6 +269,9 @@
 /obj/item/device/pda/quartermaster/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/quartermaster/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_cargo
@@ -260,8 +293,8 @@
 	name = "Chaplain PDA"
 	icon_state = "pda-holy"
 
-/obj/item/device/pda/chaplain/New()
-	..()
+/obj/item/device/pda/chaplain/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/messenger/app = locate(/datum/pda_app/messenger) in applications
 	if(app)
 		app.ttone = "..."
@@ -271,8 +304,8 @@
 	default_cartridge = /obj/item/weapon/cartridge/lawyer
 	icon_state = "pda-lawyer"
 
-/obj/item/device/pda/lawyer/New()
-	..()
+/obj/item/device/pda/lawyer/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/messenger/app = locate(/datum/pda_app/messenger) in applications
 	if(app)
 		app.ttone = "..."
@@ -290,6 +323,9 @@
 /obj/item/device/pda/roboticist/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/roboticist/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/ringer/app = locate(/datum/pda_app/ringer) in applications
 	if(app)
 		app.frequency = deskbell_freq_rnd
@@ -302,6 +338,9 @@
 /obj/item/device/pda/librarian/New()
 	starting_apps += /datum/pda_app/newsreader
 	..()
+
+/obj/item/device/pda/librarian/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/notekeeper/app = locate(/datum/pda_app/notekeeper) in applications
 	if(app)
 		app.note = "Congratulations, your station has chosen the Thinktronic 5290 WGW-11 Series E-reader and Personal Data Assistant!"
@@ -313,8 +352,8 @@
 	icon_state = "pda-transp"
 	desc = "A portable microcomputer by Thinktronic Systems, LTD. This is model is a special edition with a transparent case."
 
-/obj/item/device/pda/clear/New()
-	..()
+/obj/item/device/pda/clear/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/notekeeper/app = locate(/datum/pda_app/notekeeper) in applications
 	if(app)
 		app.note = "Congratulations, you have chosen the Thinktronic 5230 Personal Data Assistant Deluxe Special Max Turbo Limited Edition!"
@@ -329,6 +368,9 @@
 /obj/item/device/pda/trader/New()
 	starting_apps += /datum/pda_app/ringer
 	..()
+
+/obj/item/device/pda/trader/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/notekeeper/app = locate(/datum/pda_app/notekeeper) in applications
 	if(app && !show_overlays)
 		app.note = "Congratulations, your statio RUNTIME FAULT AT 0x3ae46dc1"
@@ -384,6 +426,9 @@
 /obj/item/device/pda/ai/New()
 	starting_apps += /datum/pda_app/spam_filter
 	..()
+
+/obj/item/device/pda/ai/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/messenger/app = locate(/datum/pda_app/messenger) in applications
 	if(app)
 		app.ttone = "data"
@@ -592,8 +637,8 @@
 		playsound(loc, 'sound/items/bikehorn.ogg', 30, 1)
 	return
 
-/obj/item/device/pda/ai/pai/New()
-	..()
+/obj/item/device/pda/ai/pai/initialize(mapload)
+	. = ..()
 	var/datum/pda_app/messenger/app = locate(/datum/pda_app/messenger) in applications
 	if(app)
 		app.ttone = "assist"

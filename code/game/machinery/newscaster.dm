@@ -216,7 +216,8 @@ var/list/obj/machinery/newscaster/allCasters = list() //Global list that will co
 	name = "Security Newscaster"
 	securityCaster = TRUE
 
-/obj/machinery/newscaster/New(var/loc, var/ndir, var/building = 1)
+/obj/machinery/newscaster/initialize(mapload, var/ndir, var/building = 1)
+	. = ..()
 	article_style = new article_style_type
 	header_style = new header_style_type
 	buildstage = building
@@ -228,7 +229,6 @@ var/list/obj/machinery/newscaster/allCasters = list() //Global list that will co
 	for(var/obj/machinery/newscaster/NEWSCASTER in allCasters) // Let's give it an appropriate unit number
 		unit_no++
 	update_icon()
-	..()
 
 /obj/machinery/newscaster/Destroy()
 	allCasters -= src

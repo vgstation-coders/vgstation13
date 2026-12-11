@@ -12,8 +12,8 @@
 	wreckage_type = /obj/effect/decal/mecha_wreckage/vehicle/tractor
 	var/image/steering_overlay
 
-/obj/structure/bed/chair/vehicle/tractor/New()
-	..()
+/obj/structure/bed/chair/vehicle/tractor/initialize(mapload)
+	. = ..()
 	steering_overlay = image('goon/icons/vehicles.dmi',src,"north_steering")
 	overlays += steering_overlay
 
@@ -72,8 +72,8 @@
 	//locking variable for tampering with the fire extinguisher hoses
 	var/hose_tweaking = FALSE
 
-/obj/structure/bed/chair/vehicle/tractor/fire/New()
-	..()
+/obj/structure/bed/chair/vehicle/tractor/fire/initialize(mapload)
+	. = ..()
 	new /datum/action/vehicle/toggle_headlights/siren(src) //Sierns are special headlights
 	new /datum/action/vehicle/spray_extinguisher(src)
 

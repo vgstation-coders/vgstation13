@@ -38,8 +38,8 @@ var/list/all_GPS_list = list()
 /obj/item/device/gps/proc/update_name()
 	name = "[base_name] ([gpstag])"
 
-/obj/item/device/gps/New()
-	..()
+/obj/item/device/gps/initialize(mapload)
+	. = ..()
 	gps_list = get_gps_list()
 	gpstag = "[base_tag][gps_list.len]"
 	gps_list += src
@@ -376,8 +376,8 @@ var/list/nums_to_hl_num = list("1" = 'sound/items/one.wav', "2" = 'sound/items/t
 	base_tag = "CMD"
 	view_all = TRUE
 
-/obj/item/device/gps/secure/command/New()
-	..()
+/obj/item/device/gps/secure/command/initialize(mapload)
+	. = ..()
 	if(Holiday == APRIL_FOOLS_DAY)
 		icon_state = "af-sps-c"
 

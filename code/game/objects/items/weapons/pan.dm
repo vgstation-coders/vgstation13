@@ -44,7 +44,7 @@
 	var/open_container_override = FALSE
 
 
-/obj/item/weapon/reagent_containers/pan/New()
+/obj/item/weapon/reagent_containers/pan/initialize(mapload)
 	. = ..()
 
 	if(!available_recipes)

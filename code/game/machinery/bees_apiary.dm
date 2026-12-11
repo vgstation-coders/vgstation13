@@ -59,8 +59,8 @@ var/list/apiaries_list = list()
 /obj/machinery/apiary/splashable()
 	return FALSE
 
-/obj/machinery/apiary/New()
-	..()
+/obj/machinery/apiary/initialize(mapload)
+	. = ..()
 	apiaries_list.Add(src)
 	create_reagents(100)
 	update_icon()
@@ -546,7 +546,8 @@ var/list/apiaries_list = list()
 	var/remaining_work = 10
 	health = 20
 
-/obj/structure/wild_apiary/New(turf/loc, var/p = "")
+/obj/structure/wild_apiary/initialize(mapload, var/p = "")
+	. = ..()
 	prefix = p
 	icon_state = "[prefix][base_icon_state]0"
 
@@ -676,16 +677,13 @@ var/list/apiaries_list = list()
 
 	health = 100
 
-/obj/machinery/apiary/wild/angry/New()
-	..()
+/obj/machinery/apiary/wild/angry/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ROYALJELLY,5)
 	reagents.add_reagent(HONEY,75)
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(SUGAR, 16)
 	update_icon()
-	initialize()
-
-/obj/machinery/apiary/wild/angry/initialize()
 	species = bees_species[BEESPECIES_NORMAL]
 
 /obj/machinery/apiary/wild/angry/process()
@@ -743,14 +741,12 @@ var/list/apiaries_list = list()
 	worker_bees_inside = 8//will start producing hornets after a few seconds
 
 
-/obj/machinery/apiary/wild/angry/hornet/New()
-	..()
+/obj/machinery/apiary/wild/angry/hornet/initialize(mapload)
+	. =..()
 	reagents.clear_reagents()
 	reagents.add_reagent(ROYALJELLY,15)
 	reagents.add_reagent(NUTRIMENT, 64)
 	reagents.add_reagent(SUGAR, 21)
-
-/obj/machinery/apiary/wild/angry/hornet/initialize()
 	species = bees_species[BEESPECIES_HORNET]
 
 #undef MAX_BEES_PER_HIVE

@@ -17,8 +17,8 @@ objects used when a reactor goes boomy boom so there's some nasty rads and thing
 	anchored=0
 	var/rads=0
 
-/obj/machinery/corium/New(var/turf/location, var/radiation=0)
-	..()
+/obj/machinery/corium/initialize(mapload, var/radiation=0)
+	. = ..()
 	icon_state="corium_[rand(1,3)]"
 	rads=radiation
 

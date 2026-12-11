@@ -68,8 +68,8 @@ var/global/msg_id = 0
 	var/datum/pda_app/cart/scanner/scanning_app = null
 	var/datum/asset/simple/assets_to_send = null
 
-/obj/item/device/pda/New()
-	..()
+/obj/item/device/pda/initialize(mapload)
+	. = ..()
 	for(var/app_type in starting_apps)
 		var/datum/pda_app/app = new app_type()
 		app.onInstall(src)
@@ -77,17 +77,9 @@ var/global/msg_id = 0
 	PDAs += src
 	if(default_cartridge)
 		cartridge = new default_cartridge(src)
-		// PDA being given out to people during the cuck cube
-		if(ticker && ticker.current_state >= GAME_STATE_SETTING_UP)
-			cartridge.initialize()
 	pen = new /obj/item/weapon/pen(src)
 	MM = text2num(time2text(world.timeofday, "MM")) 	// get the current month
 	DD = text2num(time2text(world.timeofday, "DD")) 	// get the day
-
-/obj/item/device/pda/initialize()
-	. = ..()
-	if (cartridge)
-		cartridge.initialize()
 
 /obj/item/device/pda/update_icon()
 	underlays.Cut()
@@ -636,8 +628,8 @@ var/global/msg_id = 0
 	icon = 'icons/obj/pda.dmi'
 	icon_state = "pdabox"
 
-/obj/item/weapon/storage/box/PDAs/New()
-	..()
+/obj/item/weapon/storage/box/PDAs/initialize(mapload)
+	. = ..()
 	new /obj/item/device/pda(src)
 	new /obj/item/device/pda(src)
 	new /obj/item/device/pda(src)

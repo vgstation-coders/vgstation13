@@ -31,20 +31,20 @@
 /obj/machinery/disposal/supports_holomap()
 	return TRUE
 
-/obj/machinery/disposal/initialize()
+/obj/machinery/disposal/initialize(mapload)
 	..()
-	add_self_to_holomap()
+	if(mapload)
+		add_self_to_holomap()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/disposal/LateInitialize()
+	handle_trunk()
 
 /obj/machinery/disposal/no_deconstruct
 	deconstructable = FALSE
 
 // create a new disposal
 // find the attached trunk (if present) and init gas resvr.
-/obj/machinery/disposal/New()
-	..()
-	spawn(5)
-		handle_trunk()
-
 
 /obj/machinery/disposal/proc/handle_trunk()
 	for(var/obj/structure/disposalpipe/trunk/O in loc.contents)//This is more efficient than locate()
@@ -797,17 +797,16 @@
 /obj/structure/disposalpipe/supports_holomap()
 	return TRUE
 
-/obj/structure/disposalpipe/initialize()
-	..()
-	add_self_to_holomap()
-
-// new pipe, set the icon_state as on map
-/obj/structure/disposalpipe/New()
-	..()
+/obj/structure/disposalpipe/initialize(mapload)
+	. = ..()
 	plane = ABOVE_PLATING_PLANE //Set cables to the proper plane. They should NOT be on another plane outside of mapping preview
 	base_icon_state = icon_state
 	update_dir()
 	update()
+	if(mapload)
+		add_self_to_holomap()
+
+// new pipe, set the icon_state as on map
 
 // pipe is deleted
 // ensure if holder is present, it is expelled
@@ -1161,7 +1160,7 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 
 	..()
 
-/obj/structure/disposalpipe/sortjunction/New()
+/obj/structure/disposalpipe/sortjunction/initialize(mapload)
 	. = ..()
 	sort_junctions += src
 	if(sort_tags.len)
@@ -1439,7 +1438,7 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 /obj/structure/disposalpipe/wrapsortjunction/mirrored
 	icon_state = "pipe-j2ms"
 
-/obj/structure/disposalpipe/wrapsortjunction/New()
+/obj/structure/disposalpipe/wrapsortjunction/initialize(mapload)
 	. = ..()
 
 	update_dir()
@@ -1505,14 +1504,12 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 /obj/structure/disposalpipe/trunk/no_deconstruct
 	deconstructable = FALSE
 
-/obj/structure/disposalpipe/trunk/New()
-	. = ..()
-	update_dir()
+/obj/structure/disposalpipe/trunk/initialize(mapload)
+	..()
+	return INITIALIZE_HINT_LATELOAD
 
-	spawn(1)
-		getlinked()
-
-	update()
+/obj/structure/disposalpipe/trunk/LateInitialize()
+	getlinked()
 
 /obj/structure/disposalpipe/trunk/update_dir()
 	dpdir = dir
@@ -1627,8 +1624,8 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 					// i.e. will be treated as an empty turf
 	desc = "A broken piece of disposal pipe."
 
-/obj/structure/disposalpipe/broken/New()
-	..()
+/obj/structure/disposalpipe/broken/initialize(mapload)
+	. = ..()
 	update()
 
 	// called when welded
@@ -1650,8 +1647,8 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 	layer = DISPOSALS_CHUTE_LAYER
 	density = 1
 	anchored = 1
-	var/active = 0
 	var/turf/target	// this will be where the output objects are 'thrown' to.
+	var/active = 0
 	var/mode = 0
 	var/obj/structure/disposalpipe/trunk/trunk
 	var/deconstructable = TRUE
@@ -1659,26 +1656,26 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 /obj/structure/disposaloutlet/supports_holomap()
 	return TRUE
 
-/obj/structure/disposaloutlet/initialize()
+/obj/structure/disposaloutlet/initialize(mapload, new_dir)
 	..()
-	add_self_to_holomap()
+	if(new_dir)
+		dir = new_dir
+	target = get_ranged_target_turf(src, dir, 10)
+	if(mapload)
+		add_self_to_holomap()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/structure/disposaloutlet/LateInitialize()
+	trunk = locate() in loc
+	if(trunk)
+		if(trunk.disposaloutlet != src)
+			trunk.disposaloutlet = src
+		if(trunk.linked != trunk.disposaloutlet)
+			trunk.linked = trunk.disposaloutlet
 
 /obj/structure/disposaloutlet/no_deconstruct
 	deconstructable = FALSE
 
-/obj/structure/disposaloutlet/New()
-	. = ..()
-	spawn(1)
-		target = get_ranged_target_turf(src, dir, 10)
-
-		trunk = locate() in loc
-
-		if(trunk)
-			if(trunk.disposaloutlet != src)
-				trunk.disposaloutlet = src
-
-			if(trunk.linked != trunk.disposaloutlet)
-				trunk.linked = trunk.disposaloutlet
 
 /obj/structure/disposaloutlet/Destroy()
 	if(trunk)

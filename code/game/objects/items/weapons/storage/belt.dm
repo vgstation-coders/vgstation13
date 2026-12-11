@@ -54,8 +54,8 @@
 		"/obj/item/blueprints/construction_permit"
 		)
 
-/obj/item/weapon/storage/belt/utility/complete/New()
-	..()
+/obj/item/weapon/storage/belt/utility/complete/initialize(mapload)
+	. = ..()
 	new /obj/item/tool/screwdriver(src)
 	new /obj/item/tool/wrench(src)
 	new /obj/item/tool/weldingtool(src)
@@ -64,8 +64,8 @@
 	new /obj/item/device/multitool(src)
 	new /obj/item/stack/cable_coil(src,30,pick("red","yellow","orange"))
 
-/obj/item/weapon/storage/belt/utility/full/New()
-	..()
+/obj/item/weapon/storage/belt/utility/full/initialize(mapload)
+	. = ..()
 	new /obj/item/tool/screwdriver(src)
 	new /obj/item/tool/wrench(src)
 	new /obj/item/tool/weldingtool(src)
@@ -74,8 +74,8 @@
 	new /obj/item/stack/cable_coil(src,30,pick("red","yellow","orange"))
 
 
-/obj/item/weapon/storage/belt/utility/atmostech/New()
-	..()
+/obj/item/weapon/storage/belt/utility/atmostech/initialize(mapload)
+	. = ..()
 	new /obj/item/tool/screwdriver(src)
 	new /obj/item/tool/wrench(src)
 	new /obj/item/tool/weldingtool(src)
@@ -127,8 +127,8 @@
 		"/obj/item/device/pager"
 		)
 
-/obj/item/weapon/storage/belt/utility/chief/full/New() //This is mostly for testing I guess
-	..()
+/obj/item/weapon/storage/belt/utility/chief/full/initialize(mapload)
+	. = ..()
 	new /obj/item/tool/crowbar/halligan(src)
 	new /obj/item/tool/weldingtool/hugetank(src)
 	new /obj/item/tool/wirecutters(src)
@@ -205,8 +205,8 @@
 	icon_state = "greybelt"
 	item_state = "grey"
 
-/obj/item/weapon/storage/belt/slim/pro/New()
-	..()
+/obj/item/weapon/storage/belt/slim/pro/initialize(mapload)
+	. = ..()
 	new /obj/item/tool/screwdriver(src)
 	new /obj/item/tool/wrench(src)
 	new /obj/item/tool/weldingtool(src)
@@ -301,8 +301,8 @@
 	icon_state = "bmbelt"
 	item_state = "bmbelt"
 
-/obj/item/weapon/storage/belt/security/batmanbelt/New()
-	..()
+/obj/item/weapon/storage/belt/security/batmanbelt/initialize(mapload)
+	. = ..()
 	can_only_hold |= "/obj/item/weapon/gun/hookshot"
 
 /obj/item/weapon/storage/belt/soulstone
@@ -315,8 +315,8 @@
 		"/obj/item/soulstone"
 		)
 
-/obj/item/weapon/storage/belt/soulstone/full/New()
-	..()
+/obj/item/weapon/storage/belt/soulstone/full/initialize(mapload)
+	. = ..()
 	new /obj/item/soulstone(src)
 	new /obj/item/soulstone(src)
 	new /obj/item/soulstone(src)
@@ -371,8 +371,8 @@
  		"/obj/item/device/mmi",
  	)
 
-/obj/item/weapon/storage/belt/silicon/New()
-	..()
+/obj/item/weapon/storage/belt/silicon/initialize(mapload)
+	. = ..()
 	new /obj/item/device/aicard(src) //One freebie card
 
 /obj/item/weapon/storage/belt/silicon/proc/GetCyberbeltMobs()
@@ -445,8 +445,8 @@
 		"/obj/item/device/mobcapsule",
 		"/obj/item/weapon/lazarus_injector")
 
-/obj/item/weapon/storage/belt/lazarus/New()
-	..()
+/obj/item/weapon/storage/belt/lazarus/initialize(mapload)
+	. = ..()
 	update_icon()
 
 
@@ -467,8 +467,8 @@
 /obj/item/weapon/storage/belt/lazarus/antag
 	icon_state = "lazarusbelt"
 
-/obj/item/weapon/storage/belt/lazarus/antag/New(loc, mob/user)
-
+/obj/item/weapon/storage/belt/lazarus/antag/initialize(mapload, mob/user)
+	. = ..()
 	var/list/critters = existing_typesof(/mob/living/simple_animal/hostile) - (existing_typesof_list(blacklisted_mobs) + existing_typesof_list(boss_mobs)) // list of possible hostile mobs
 	critters = shuffle(critters)
 	while(contents.len < 6)
@@ -483,7 +483,7 @@
 		NM.friends += makeweakref(user)
 		MC.contained_mob = NM
 		MC.name = "lazarus capsule - [NM.name]"
-	..()
+	update_icon()
 
 /obj/item/weapon/storage/belt/thunderdome
 	name = "Thunderdome Belt"

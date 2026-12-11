@@ -5,16 +5,18 @@
 	anchored = 1
 	w_type=NOT_RECYCLABLE
 
-/obj/effect/landmark/New()
+// Map elements loaded as the world starts look for landmarks before the rest of the map initializes.
+INITIALIZE_IMMEDIATE(/obj/effect/landmark)
+
+/obj/effect/landmark/initialize(mapload)
 	. = ..()
 	tag = text("landmark*[]", name)
 	invisibility = 101
 	landmarks_list += src
-
 	switch(name)			//some of these are probably obsolete
 		if("shuttle")
 			shuttle_z = z
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 
 		if("airtunnel_stop")
 			airtunnel_stop = x
@@ -27,30 +29,30 @@
 
 		if("monkey")
 			monkeystart += loc
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 		if("start")
 			newplayer_start += loc
 			// If this landmark comes from a map element, lobby players who logged in before it loaded were put at (1,1,1). Bring them here.
 			for(var/mob/new_player/NP in player_list)
 				if(!(NP.loc in newplayer_start))
 					NP.loc = loc
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 
 		if("wizard")
 			wizardstart += loc
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 
 		if("JoinLate")
 			latejoin += loc
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 		if("AssetJoinLate")
 			assistant_latejoin += loc
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 
 		//prisoners
 		if("prisonwarp")
 			prisonwarp += loc
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 	//	if("mazewarp")
 	//		mazewarp += loc
 		if("Holding Facility")
@@ -68,29 +70,29 @@
 		//not prisoners
 		if("prisonsecuritywarp")
 			prisonsecuritywarp += loc
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 
 		//the ACTUAL prisoners
 		if("Prisoner")
 			var/turf/T = get_turf(src)
 			var/obj/structure/bed/chair/chair = locate(/obj/structure/bed/chair) in T.contents
 			prisonerstart += chair	//the prisoners start buckled in chairs that are on shuttles, add those to the list
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 
 		if("blobstart")
 			blobstart += loc
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 
 		if("xeno_spawn")
 			xeno_spawn += loc
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 
 		if("endgame_exit")
 			endgame_safespawns += loc
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 		if("bluespacerift")
 			endgame_exits += loc
-			qdel(src)
+			return INITIALIZE_HINT_QDEL
 
 		if("grinchstart")
 			grinchstart += loc
@@ -106,7 +108,6 @@
 
 		if("timeagentstart")
 			timeagentstart += loc
-	return 1
 
 /obj/effect/landmark/Destroy()
 	landmarks_list -= src
@@ -125,8 +126,8 @@
 	var/play_sound
 	var/list/saw_ckeys = list() //List of ckeys which have seen the message
 
-/obj/effect/narration/New()
-	..()
+/obj/effect/narration/initialize(mapload)
+	. = ..()
 
 	invisibility = 101
 
@@ -159,7 +160,7 @@
 	name = "hobostart"
 	var/preset = /datum/hobo_preset
 
-/obj/effect/landmark/hobostart/New()
+/obj/effect/landmark/hobostart/initialize(mapload)
 	. = ..()
 	hobostart[loc] = preset
 
@@ -174,15 +175,20 @@ var/list/map_landmarks = list()
 	var/maptype = /datum/map_element
 	var/rotatable = TRUE
 
-/obj/effect/landmark/map_element/New()
+/obj/effect/landmark/map_element/initialize(mapload)
 	. = ..()
-	map_landmarks += src
+	map_landmarks += src // Fixed vaults are placed from this list as the world starts
+
+// The map element mapload() places
+/obj/effect/landmark/map_element/proc/choose_maptype()
+	return maptype
 
 /obj/effect/landmark/map_element/Destroy()
 	map_landmarks -= src
 	. = ..()
 	
 /obj/effect/landmark/map_element/proc/mapload()
+	maptype = choose_maptype()
 	if(maptype)
 		var/datum/map_element/ME = new maptype
 		if(istype(ME))

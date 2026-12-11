@@ -72,7 +72,7 @@
 		return
 	T.toggle_rockets()
 
-/obj/item/weapon/tank/jetpack/New()
+/obj/item/weapon/tank/jetpack/initialize(mapload)
 	. = ..()
 	ion_trail = new /datum/effect/system/trail()
 	ion_trail.set_up(src)
@@ -83,7 +83,7 @@
 	icon_state = "jetpack-void"
 	item_state =  "jetpack-void"
 
-/obj/item/weapon/tank/jetpack/void/New()
+/obj/item/weapon/tank/jetpack/void/initialize(mapload)
 	. = ..()
 	air_contents.adjust_gas(GAS_OXYGEN, (6 * ONE_ATMOSPHERE) * volume / (R_IDEAL_GAS_EQUATION * T20C))
 
@@ -93,7 +93,7 @@
 	icon_state = "jetpack"
 	item_state = "jetpack"
 
-/obj/item/weapon/tank/jetpack/oxygen/New()
+/obj/item/weapon/tank/jetpack/oxygen/initialize(mapload)
 	. = ..()
 	air_contents.adjust_gas(GAS_OXYGEN, (6 * ONE_ATMOSPHERE) * volume / (R_IDEAL_GAS_EQUATION * T20C))
 
@@ -107,7 +107,7 @@
 	icon_state = "jetpack-red"
 	item_state = "jetpack-red"
 
-/obj/item/weapon/tank/jetpack/nitrogen/New()
+/obj/item/weapon/tank/jetpack/nitrogen/initialize(mapload)
 	. = ..()
 	air_contents.adjust_gas(GAS_NITROGEN, (6 * ONE_ATMOSPHERE) * volume / (R_IDEAL_GAS_EQUATION * T20C))
 
@@ -118,7 +118,7 @@
 	icon_state = "jetpack-black"
 	item_state =  "jetpack-black"
 
-/obj/item/weapon/tank/jetpack/carbondioxide/New()
+/obj/item/weapon/tank/jetpack/carbondioxide/initialize(mapload)
 	. = ..()
 	air_contents.adjust_gas(GAS_CARBON, (6 * ONE_ATMOSPHERE) * volume / (R_IDEAL_GAS_EQUATION * T20C))
 

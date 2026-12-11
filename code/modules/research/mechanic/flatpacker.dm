@@ -20,13 +20,14 @@
 		)
 
 	one_part_set_only = 0
+
 	part_sets = list(	"Machines" = list(),
 						"Computers" = list(),
 						"Misc" = list()
-		)
+	)
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/flatpacker/New()
-	..()
+/obj/machinery/r_n_d/fabricator/mechanic_fab/flatpacker/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/flatpacker,

@@ -18,17 +18,15 @@ var/list/obj/machinery/power/terminal/terminals = list()
 /obj/machinery/power/terminal/supports_holomap()
 	return TRUE
 
-/obj/machinery/power/terminal/initialize()
-	..()
-	add_self_to_holomap()
-
-/obj/machinery/power/terminal/New()
-	..()
+/obj/machinery/power/terminal/initialize(mapload)
+	. = ..()
 	terminals += src
 	var/turf/T = src.loc
 	if(level==1)
 		hide(T.intact)
-	return
+	if(mapload)
+		add_self_to_holomap()
+
 
 
 /obj/machinery/power/terminal/hide(var/i)

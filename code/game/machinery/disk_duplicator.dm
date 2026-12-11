@@ -27,7 +27,7 @@
 		/datum/malfhack_ability/oneuse/emag
 	)
 
-/obj/machinery/disk_duplicator/New()
+/obj/machinery/disk_duplicator/initialize(mapload)
 	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/disk_duplicator,

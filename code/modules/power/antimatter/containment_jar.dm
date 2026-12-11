@@ -19,8 +19,8 @@ var/list/decelerators = list()
 	var/exploded = 0
 	var/gauge_offset = 0
 
-/obj/item/weapon/am_containment/New()
-	..()
+/obj/item/weapon/am_containment/initialize(mapload)
+	. = ..()
 	decelerators += src
 	update_icon()
 

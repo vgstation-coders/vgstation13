@@ -47,7 +47,7 @@
 
 	//nanoui stuff
 	var/map_dir = ""
-	//buildmode reset
+	//Name of the map's .dmm file in maps/, without the extension. Loaded at startup and by buildmode resets.
 	var/file_dir = ""
 
 	//Fuck the preprocessor
@@ -56,7 +56,7 @@
 	var/shuttle_call_label = "Call Shuttle"
 	var/shuttle_cancel_label = "Cancel Shuttle"
 
-	//Disable holominimaps on generation, map-wide. If you're just testing things out, change config.txt instead.
+	//Disable holominimaps on generation, map-wide. If you'e just testing things out, change config.txt instead.
 	var/disable_holominimap_generation = 0
 
 	//If 1, only spawn vaults that are exclusive to this map (other vaults aren't spawned). For more info, see code/modules/randomMaps/vault_definitions.dm
@@ -94,6 +94,40 @@
 /datum/map/New()
 	. = ..()
 	src.loadZLevels(src.zLevels)
+
+//The .dmm file this map loads from.
+/datum/map/proc/get_map_path()
+	if(!file_dir)
+		CRASH("[type] ([nameLong]) has no file_dir, so its map file is unknown.")
+	return "maps/[file_dir].dmm"
+
+//Loads the map from its .dmm file at runtime instead of it being compiled into the .dmb.
+/datum/map/proc/load_main_map()
+	var/map_path = get_map_path()
+	if(!fexists(map_path))
+		CRASH("Map file for [nameLong] not found at [map_path].")
+
+	log_startup_progress("Loading [nameLong] from [map_path]...")
+	var/load_started_at = world.timeofday
+
+	var/map_file = file(map_path)
+	var/list/dimensions = maploader.get_map_dimensions(map_file)
+	if(dimensions.len < 2 || !dimensions[1] || !dimensions[2])
+		CRASH("Map file [map_path] has invalid dimensions.")
+
+	// Pre-size the world so the runtime loader keeps the configured zLevel datums instead of appending /datum/zLevel/away entries to map.zLevels.
+	world.maxz = max(world.maxz, zLevels.len)
+	world.maxx = max(world.maxx, dimensions[1])
+	world.maxy = max(world.maxy, dimensions[2])
+
+	// The maploader's collect_atoms=FALSE switches it into startup mode: pre-parsed models, bulk area assignment and batch CHECK_TICK yields.
+	maploader.load_map(map_file, 1, 0, 0, null, 0, FALSE, 0, INFINITY, 0, INFINITY, 0, INFINITY, FALSE)
+	// The loader skips pure-space tiles, so the space area never gets registered by it; make sure it's in the global areas list for power/lighting init.
+	var/area/space = get_space_area()
+	if(!areas.Find(space))
+		areas += space
+	var/load_time = (world.timeofday - load_started_at) / 10
+	log_startup_progress("Loaded [nameLong] in [load_time] seconds.")
 
 /datum/map/proc/map_ruleset(var/datum/dynamic_ruleset/DR)
 	return TRUE //If false, fails Ready()
@@ -166,10 +200,7 @@
 	// Create a new dynamic zLevel if no suitable one was found
 	if(!z_to_use)
 		z_to_use = new /datum/zLevel/dynamic()
-		// Skip turf initialization during z-level creation to avoid lag
-		skip_turf_init = TRUE
 		world.maxz++
-		skip_turf_init = FALSE
 		z_to_use.z = world.maxz
 		map.zLevels += z_to_use
 		found_x = 1
@@ -525,8 +556,6 @@ var/global/list/accessable_v_levels = list(
 
 /proc/increment_z()
 	var/target_z = world.maxz + 1
-	skip_turf_init = TRUE
 	spawn(0)
 		world.maxz++
 	UNTIL(world.maxz == target_z)
-	skip_turf_init = FALSE

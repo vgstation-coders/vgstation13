@@ -100,8 +100,8 @@
 /obj/effect/step_trigger/thrower/west
 	dir = WEST
 
-/obj/effect/step_trigger/thrower/New()
-	..()
+/obj/effect/step_trigger/thrower/initialize(mapload)
+	. = ..()
 	direction = dir
 
 /* Stops things thrown by a thrower, doesn't do anything */
@@ -151,8 +151,8 @@
 
 	teleport_z_offset = 6
 
-/obj/effect/step_trigger/teleporter/random/shuttle_transit/New()
-	..()
+/obj/effect/step_trigger/teleporter/random/shuttle_transit/initialize(mapload)
+	. = ..()
 	teleport_x_offset = world.maxx - 25
 	teleport_y_offset = world.maxy - 25
 

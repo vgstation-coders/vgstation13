@@ -120,8 +120,8 @@
 
 	var/datum/radio_frequency/radio_connection
 
-/obj/item/device/deskbell/signaler/New()
-	..()
+/obj/item/device/deskbell/signaler/initialize(mapload)
+	. = ..()
 	spawn(40)//giving time for the radio_controller to initialize
 		if(!radio_controller)
 			spawn(20)
@@ -175,39 +175,39 @@
 /obj/item/device/deskbell/signaler/cargo
 	name = "Cargo desk bell"
 
-/obj/item/device/deskbell/signaler/cargo/New()
+/obj/item/device/deskbell/signaler/cargo/initialize(mapload)
 	. = ..()
 	frequency = deskbell_freq_cargo
 
 /obj/item/device/deskbell/signaler/hop
 	name = "HoP desk bell"
 
-/obj/item/device/deskbell/signaler/hop/New()
+/obj/item/device/deskbell/signaler/hop/initialize(mapload)
 	. = ..()
 	frequency = deskbell_freq_hop
 
 /obj/item/device/deskbell/signaler/medbay
 	name = "Medbay lobby bell"
 
-/obj/item/device/deskbell/signaler/medbay/New()
+/obj/item/device/deskbell/signaler/medbay/initialize(mapload)
 	. = ..()
 	frequency = deskbell_freq_medbay
 
 /obj/item/device/deskbell/signaler/brig
 	name = "Brig entrance bell"
 
-/obj/item/device/deskbell/signaler/brig/New()
+/obj/item/device/deskbell/signaler/brig/initialize(mapload)
 	. = ..()
 	frequency = deskbell_freq_brig
 
 /obj/item/device/deskbell/signaler/rnd
 	name = "R&D counter bell"
 
-/obj/item/device/deskbell/signaler/rnd/New()
+/obj/item/device/deskbell/signaler/rnd/initialize(mapload)
 	. = ..()
 	frequency = deskbell_freq_rnd
 
-/obj/item/device/deskbell/signaler/trader/New()
+/obj/item/device/deskbell/signaler/trader/initialize(mapload)
 	. = ..()
 	frequency = deskbell_freq_pox
 

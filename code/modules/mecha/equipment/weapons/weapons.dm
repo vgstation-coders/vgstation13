@@ -157,8 +157,8 @@
 	var/projectiles
 	var/projectile_energy_cost
 
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/initialize(mapload)
+	. = ..()
 	projectiles = max_projectiles
 
 
@@ -623,8 +623,8 @@
 		///obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack,
 		)
 
-/obj/item/mecha_parts/mecha_equipment/weapon/random_weapon/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/weapon/random_weapon/initialize(mapload)
+	. = ..()
 	var/weapontype = pick(existing_typesof(/obj/item/mecha_parts/mecha_equipment/weapon) - blacklisted)
 	new weapontype (loc)
-	qdel(src)
+	return INITIALIZE_HINT_QDEL

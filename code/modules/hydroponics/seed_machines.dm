@@ -6,8 +6,8 @@
 	var/list/genes = list()
 	var/genesource = "unknown"
 
-/obj/item/weapon/disk/botany/New()
-	..()
+/obj/item/weapon/disk/botany/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-5,5) * PIXEL_MULTIPLIER
 	pixel_y = rand(-5,5) * PIXEL_MULTIPLIER
 
@@ -167,8 +167,8 @@
 
 	var/datum/seed/genetics // Currently scanned seed genetic structure.
 
-/obj/machinery/botany/extractor/New()
-	..()
+/obj/machinery/botany/extractor/initialize(mapload)
+	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/botany_centrifuge,
 		/obj/item/weapon/stock_parts/scanning_module,
@@ -333,8 +333,8 @@
 	var/mode = GENEGUN_MODE_SPLICE
 	var/times_to_splice = 1
 
-/obj/machinery/botany/editor/New()
-	..()
+/obj/machinery/botany/editor/initialize(mapload)
+	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/botany_bioballistic,
 		/obj/item/weapon/stock_parts/scanning_module,

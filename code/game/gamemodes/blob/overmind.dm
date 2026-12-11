@@ -24,9 +24,9 @@
 
 	var/list/special_blobs = list()
 
-/mob/camera/blob/New()
+/mob/camera/blob/initialize(mapload)
+	. = ..()
 	blob_overminds += src
-	..()
 	register_event(/event/living_login, src, /mob/camera/blob/proc/add_HUD)
 
 /mob/camera/blob/Destroy()

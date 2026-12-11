@@ -130,8 +130,8 @@ var/global/num_vending_terminals = 1
 	new /obj/structure/cult_legacy/forge(loc)
 	..()
 
-/obj/machinery/vending/New()
-	..()
+/obj/machinery/vending/initialize(mapload)
+	. = ..()
 	machine_id = "[name] #[multinum_display(num_vending_machines,4)]"
 	num_vending_machines++
 
@@ -148,25 +148,21 @@ var/global/num_vending_terminals = 1
 	RefreshParts()
 
 	wires = new(src)
-	spawn(4)
-		// So not all machines speak at the exact same time.
-		// The first time this machine says something will be at slogantime + this random value,
-		// so if slogantime is 10 minutes, it will say it at somewhere between 10 and 20 minutes after the machine is crated.
-		last_slogan = world.time + rand(0, slogan_delay)
-
-		power_change()
+	// So not all machines speak at the exact same time.
+	// The first time this machine says something will be at slogantime + this random value,
+	// so if slogantime is 10 minutes, it will say it at somewhere between 10 and 20 minutes after the machine is crated.
+	last_slogan = world.time + rand(0, slogan_delay)
 
 	for(var/langname in slogan_languages)
 		if(istext(langname))
 			slogan_languages -= langname
 			slogan_languages += all_languages[langname] //pull the language datum from its name
-
-	if(ticker)
-		initialize()
-
-/obj/machinery/vending/initialize()
 	build_inventories()
 	link_to_account()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/vending/LateInitialize()
+	power_change()
 
 /obj/machinery/vending/proc/build_inventories()
 	product_records = new/list()
@@ -1831,8 +1827,8 @@ var/global/num_vending_terminals = 1
 
 	pack = /obj/structure/vendomatpack/medical
 
-/obj/machinery/vending/medical/New()
-	..()
+/obj/machinery/vending/medical/initialize(mapload)
+	. = ..()
 	if(map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'
 
@@ -1913,12 +1909,12 @@ var/global/num_vending_terminals = 1
 	pack = /obj/structure/vendomatpack/medical//can be reloaded with NanoMed Plus packs
 
 ////////WALL-MOUNTED NANOMED FRAME//////
-/obj/machinery/vending/wallmed1/New(turf/loc)
-	..()
+/obj/machinery/vending/wallmed1/initialize(mapload)
+	. = ..()
 	component_parts = 0
 
-/obj/machinery/vending/wallmed2/New(turf/loc)
-	..()
+/obj/machinery/vending/wallmed2/initialize(mapload)
+	. = ..()
 	component_parts = 0
 
 /obj/machinery/vending/wallmed1/crowbarDestroy(mob/user, obj/item/tool/crowbar/C)
@@ -1970,8 +1966,8 @@ var/global/num_vending_terminals = 1
 	var/boardtype=/obj/item/weapon/circuitboard/vendomat
 	var/obj/item/weapon/circuitboard/_circuitboard
 
-/obj/machinery/wallmed_frame/New(turf/loc, var/ndir)
-	..()
+/obj/machinery/wallmed_frame/initialize(mapload, var/ndir)
+	. = ..()
 	// offset 32 pixels in direction of dir
 	// this allows the NanoMed to be embedded in a wall, yet still inside an area
 	dir = ndir
@@ -2302,11 +2298,11 @@ var/global/num_vending_terminals = 1
 	pack = /obj/structure/vendomatpack/hydroseeds
 	var/fourtwentied = FALSE
 
-/obj/machinery/vending/hydroseeds/New()
+/obj/machinery/vending/hydroseeds/build_inventories()
 	if(Get_Holiday() == FOUR_TWENTY)
 		products[/obj/item/seeds/ambrosiavulgarisseed] = 420
 		premium[/obj/item/seeds/ambrosiadeusseed] = 420
-	. = ..()
+	..()
 
 /obj/machinery/vending/hydroseeds/process()
 	. = ..()
@@ -3083,8 +3079,8 @@ var/global/num_vending_terminals = 1
 
 	pack = /obj/structure/vendomatpack/nazivend //can be reloaded with the same packs as the regular one
 
-/obj/machinery/vending/nazivend/DANGERMODE/New()
-	..()
+/obj/machinery/vending/nazivend/DANGERMODE/initialize(mapload)
+	. = ..()
 	emagged = 1
 	overlays = 0
 	update_icon()
@@ -3166,8 +3162,8 @@ var/global/num_vending_terminals = 1
 
 	pack = /obj/structure/vendomatpack/sovietvend//can be reloaded with the same packs as the regular one
 
-/obj/machinery/vending/sovietvend/DANGERMODE/New()
-	..()
+/obj/machinery/vending/sovietvend/DANGERMODE/initialize(mapload)
+	. = ..()
 	emagged = 1
 	update_icon()
 
@@ -3552,8 +3548,8 @@ var/global/num_vending_terminals = 1
 
 	pack = /obj/structure/vendomatpack/custom
 
-/obj/machinery/vending/sale/New()
-	..()
+/obj/machinery/vending/sale/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/machinery/vending/sale/link_to_account()
@@ -4005,8 +4001,8 @@ var/station_jackpot = 1000000
 
 var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 
-/obj/item/weapon/paper/lotto_numbers/New()
-	..()
+/obj/item/weapon/paper/lotto_numbers/initialize(mapload)
+	. = ..()
 	lotto_papers += src
 	for(var/i in 1 to LOTTO_SAMPLE)
 		var/newnumber = 0
@@ -4210,8 +4206,8 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 		)
 	pack = /obj/structure/vendomatpack/meat
 
-/obj/machinery/vending/meat/New()
-	..()
+/obj/machinery/vending/meat/initialize(mapload)
+	. = ..()
 	//Chance of a mouse inside of the vending machine
 	if(prob(chanceofhavingmouse))
 		hasmouse = TRUE

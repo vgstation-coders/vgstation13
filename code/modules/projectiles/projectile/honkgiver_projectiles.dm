@@ -129,8 +129,8 @@
 	var/list/random_color_list = list("#00aedb","#a200ff","#f47835","#d41243","#d11141","#00b159","#00aedb","#f37735","#ffc425","#008744","#0057e7","#d62d20","#ffa700")
 	var/list/random_liquid_list = list(HONKSERUM, BUSTANUT, LOCUTOGEN, ANTHRACENE)
 
-/obj/item/projectile/beam/liquid_stream/honkgiver_stream/New(atom/A, var/t_range=3, var/m_color, var/m_alpha=255)
-	..(A) // parent (/obj/item/projectile/beam/liquid_stream/New) already calls create_reagents(20)
+/obj/item/projectile/beam/liquid_stream/honkgiver_stream/initialize(mapload, var/t_range=3, var/m_color, var/m_alpha=255)
+	. = ..(mapload) // parent (/obj/item/projectile/beam/liquid_stream/initialize) already calls create_reagents(20)
 	reagents.add_reagent(WATER, 10)
 	reagents.add_reagent(pick(random_liquid_list), 10)
 	travel_range = t_range

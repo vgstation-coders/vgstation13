@@ -73,8 +73,8 @@
 	can_only_hold = list("/obj/item/weapon/reagent_containers/food/snacks/monkeycube/mysterycube")
 
 
-/obj/item/weapon/storage/box/mysterycubes/New()
-	..()
+/obj/item/weapon/storage/box/mysterycubes/initialize(mapload)
+	. = ..()
 	var/friendAmount = 1
 	friendAmount = rand(1, 3)
 	for(var/i = 1 to friendAmount)
@@ -85,8 +85,8 @@
 	desc = "A portable friend!"
 	var/static/list/potentialFriends = list()
 
-/obj/item/weapon/reagent_containers/food/snacks/monkeycube/mysterycube/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/monkeycube/mysterycube/initialize(mapload)
+	. = ..()
 	if(!length(potentialFriends))
 		potentialFriends = existing_typesof(/mob/living/simple_animal) - (boss_mobs + blacklisted_mobs)
 	contained_mob = pick(potentialFriends)
@@ -99,8 +99,8 @@
 	desc = "A mix of reagents from who knows where."
 	icon_state = "beaker"
 
-/obj/item/weapon/storage/box/mystery_vial/New()
-	..()
+/obj/item/weapon/storage/box/mystery_vial/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 5)
 		new /obj/item/weapon/reagent_containers/glass/beaker/vial/mystery(src)
 
@@ -118,8 +118,8 @@
 		PANACEA
 	)
 
-/obj/item/weapon/reagent_containers/glass/beaker/vial/mystery/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/vial/mystery/initialize(mapload)
+	. = ..()
 	var/list/mysteryChems = chemical_reagents_list - illegalChems
 	reagents.add_reagent(pick(mysteryChems), volume)
 
@@ -132,8 +132,8 @@
 	icon = 'icons/obj/storage/storage.dmi'
 	icon_state = "circuit"
 
-/obj/item/weapon/storage/box/mystery_circuit/New()
-	..()
+/obj/item/weapon/storage/box/mystery_circuit/initialize(mapload)
+	. = ..()
 	var/list/legalCircuits = existing_typesof(/obj/item/weapon/circuitboard) - /obj/item/weapon/circuitboard/card/centcom	//Identical to spessmart spawner
 	for(var/i = 1 to 3)
 		var/boosterPack = pick(legalCircuits)
@@ -146,8 +146,8 @@
 	name = "circuitry circus education toy booster pack legally binding permission slip"
 	desc = "Very clearly hand written."
 
-/obj/item/weapon/paper/permissionslip/New()
-	..()
+/obj/item/weapon/paper/permissionslip/initialize(mapload)
+	. = ..()
 	info = "The purchaser or purchasers of this or any other Circuitry Circus Education Toy Booster Pack <i>TM</i> recognizes, accepts, and is bound to the terms and conditions found within any Circuitry Circus Education Toy Starter Pack <i>TM</i>. This includes but is not limited to: <BR>the relinquishment of any state, country, nation, or planetary given rights protecting those of select ages from legal action based on misuse of the product.<BR>All: injuries, dismemberments, trauma (mental or physical), diseases, invasive species, deaths, memory loss, time loss, genetic recombination, or quantum displacement is the sole responsibility of the owner of the Circuitry Circus Education Toy Booster Pack <i>TM</i> <BR><BR>Please ask for your parent or guardian's permission before playing. Have fun."
 
 
@@ -159,8 +159,8 @@
 	icon = 'icons/obj/storage/storage.dmi'
 	icon_state = "circuit"
 
-/obj/item/weapon/storage/box/mystery_upgrade/New()
-	..()
+/obj/item/weapon/storage/box/mystery_upgrade/initialize(mapload)
+	. = ..()
 	var/list/legalCircuits = existing_typesof(/obj/item/borg/upgrade) - /obj/item/borg/upgrade/magnetic_gripper //Moved from old trade vendor
 	for(var/i = 1 to 3)
 		var/boosterPack = pick(legalCircuits)
@@ -202,8 +202,8 @@
 		/obj/item/stack/tile/slime = 20
 	)
 
-/obj/item/weapon/storage/box/large/mystery_material/New()
-	..()
+/obj/item/weapon/storage/box/large/mystery_material/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 6)
 		var/theSurplus = pickweight(surplusMat)
 		new theSurplus(src, surplusMat[theSurplus])
@@ -215,8 +215,8 @@
 	name = "bootleg picnic supplies"
 	desc = "Tangible proof against prohibition."
 
-/obj/structure/closet/crate/freezer/bootlegpicnic/New()
-	..()
+/obj/structure/closet/crate/freezer/bootlegpicnic/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 4)
 		var/bootlegSnack = pick(existing_typesof(/obj/item/weapon/reagent_containers/food/snacks))
 		new bootlegSnack(src)
@@ -237,8 +237,8 @@
 	var/list/rare_tongues = list(/obj/item/dictionary/dsquad,/obj/item/dictionary/cult,/obj/item/dictionary/xeno)
 
 
-/obj/structure/closet/crate/library/New()
-	..()
+/obj/structure/closet/crate/library/initialize(mapload)
+	. = ..()
 	var/pix_x = -8
 	for(var/i = 1 to 5)
 		var/path
@@ -255,8 +255,8 @@
 		O.pixel_x = pix_x
 		pix_x += 4
 
-/obj/item/dictionary/human/New()
-	..()
+/obj/item/dictionary/human/initialize(mapload)
+	. = ..()
 	name = "solcom nanodictionary"
 	desc += " The language of humans. Not to be confused with SOCOM."
 	tongue = all_languages[LANGUAGE_HUMAN]
@@ -264,8 +264,8 @@
 	progress_time = 12 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/skrell/New()
-	..()
+/obj/item/dictionary/skrell/initialize(mapload)
+	. = ..()
 	name = "skrell nanodictionary"
 	desc += " Finally, you'll be able to understand wetskrell.nt!"
 	icon_state = "book4"
@@ -274,8 +274,8 @@
 	progress_time = 6 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/catbeast/New()
-	..()
+/obj/item/dictionary/catbeast/initialize(mapload)
+	. = ..()
 	name = "catbeast nanodictionary"
 	desc += " Slightly clawed."
 	icon_state = "book9"
@@ -284,8 +284,8 @@
 	progress_time = 6 SECONDS
 	progress_fail_chance = 15
 
-/obj/item/dictionary/clown/New()
-	..()
+/obj/item/dictionary/clown/initialize(mapload)
+	. = ..()
 	name = "hilarious nanodictionary"
 	desc += " Is this a picturebook?"
 	icon_state = "bookclown"
@@ -294,7 +294,8 @@
 	progress_time = 2 SECONDS
 	progress_fail_chance = 90
 
-/obj/item/dictionary/unathi/New()
+/obj/item/dictionary/unathi/initialize(mapload)
+	. = ..()
 	name = "unathi nanodictionary"
 	desc += " This language is painstakingly slow to hiss out and learn."
 	tongue = all_languages[LANGUAGE_UNATHI]
@@ -302,7 +303,8 @@
 	progress_time = 18 SECONDS
 	progress_fail_chance = 35
 
-/obj/item/dictionary/insect/New()
+/obj/item/dictionary/insect/initialize(mapload)
+	. = ..()
 	name = "insectoid nanodictionary"
 	desc += " Lesson 1: Do not hit your teacher with books."
 	tongue = all_languages[LANGUAGE_INSECT]
@@ -310,7 +312,8 @@
 	progress_time = 4 SECONDS
 	progress_fail_chance = 10
 
-/obj/item/dictionary/root/New()
+/obj/item/dictionary/root/initialize(mapload)
+	. = ..()
 	name = "rootspeak nanodictionary"
 	desc += " Speaking like a tree is harder than you'd think."
 	tongue = all_languages[LANGUAGE_ROOTSPEAK]
@@ -318,7 +321,8 @@
 	progress_time = 14 SECONDS
 	progress_fail_chance = 55
 
-/obj/item/dictionary/monkey/New()
+/obj/item/dictionary/monkey/initialize(mapload)
+	. = ..()
 	name = "monkey nanodictionary"
 	desc += " For those with primal aspirations."
 	icon_state = "book8"
@@ -327,7 +331,8 @@
 	progress_time = 2 SECONDS
 	progress_fail_chance = 10
 
-/obj/item/dictionary/tradeband/New()
+/obj/item/dictionary/tradeband/initialize(mapload)
+	. = ..()
 	name = "tradeband nanodictionary"
 	desc += " For the guild!"
 	tongue = all_languages[LANGUAGE_TRADEBAND]
@@ -335,7 +340,8 @@
 	progress_time = 7 SECONDS
 	progress_fail_chance = 7
 
-/obj/item/dictionary/gutter/New()
+/obj/item/dictionary/gutter/initialize(mapload)
+	. = ..()
 	name = "gutter nanodictionary"
 	desc += " Surprisingly easy to pick up!"
 	tongue = all_languages[LANGUAGE_GUTTER]
@@ -343,7 +349,8 @@
 	progress_time = 8 SECONDS
 	progress_fail_chance = 5
 
-/obj/item/dictionary/mouse/New()
+/obj/item/dictionary/mouse/initialize(mapload)
+	. = ..()
 	name = "custodial nanodictionary"
 	desc += " Can this one actually work? It's dripping..."
 	icon_state = "chemistry"
@@ -352,7 +359,8 @@
 	progress_time = 15 SECONDS
 	progress_fail_chance = 20
 
-/obj/item/dictionary/clatter/New()
+/obj/item/dictionary/clatter/initialize(mapload)
+	. = ..()
 	name = "clatter nanodictionary"
 	desc += " Unusually spooky."
 	tongue = all_languages[LANGUAGE_CLATTER]
@@ -360,7 +368,8 @@
 	progress_time = 11 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/golem/New()
+/obj/item/dictionary/golem/initialize(mapload)
+	. = ..()
 	name = "golem nanodictionary"
 	desc += " What a grind."
 	icon_state = "bookstatue"
@@ -369,7 +378,8 @@
 	progress_time = 3 SECONDS
 	progress_fail_chance = 95
 
-/obj/item/dictionary/slime/New()
+/obj/item/dictionary/slime/initialize(mapload)
+	. = ..()
 	name = "slime nanodictionary"
 	desc += " Each word flows into the next."
 	icon_state = "book7"
@@ -378,7 +388,8 @@
 	progress_time = 5 SECONDS
 	progress_fail_chance = 33
 
-/obj/item/dictionary/grey/New()
+/obj/item/dictionary/grey/initialize(mapload)
+	. = ..()
 	name = "grey nanodictionary"
 	desc += " This language has no words for disobedience."
 	tongue = all_languages[LANGUAGE_GREY]
@@ -386,7 +397,8 @@
 	progress_time = 8 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/martian/New()
+/obj/item/dictionary/martian/initialize(mapload)
+	. = ..()
 	name = "martian nanodictionary"
 	desc += " You need to supply the extra arms."
 	icon_state = "book2"
@@ -395,7 +407,8 @@
 	progress_time = 12 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/cult/New()
+/obj/item/dictionary/cult/initialize(mapload)
+	. = ..()
 	name = "Commentaries on the Arcane Tome"
 	desc = "A particularly dubious-looking nanodictionary with the stated goal of translating the Arcane Tome of the Blood Cult dedicated to Nar-Sie. According to the unknown author, 'each word is razor-fed and secret, thinner than cataclysms, tarnished like red-drink.'"
 	icon_state = "book"
@@ -404,7 +417,8 @@
 	progress_time = 60 SECONDS
 	progress_fail_chance = 60
 
-/obj/item/dictionary/xeno/New()
+/obj/item/dictionary/xeno/initialize(mapload)
+	. = ..()
 	name = "unknown nanodictionary"
 	desc += " This one contains a lot of terrifying shrieks. Is this a language?"
 	icon_state = "bookHacking"
@@ -413,7 +427,8 @@
 	progress_time = 6 SECONDS
 	progress_fail_chance = 15
 
-/obj/item/dictionary/dsquad/New()
+/obj/item/dictionary/dsquad/initialize(mapload)
+	. = ..()
 	name = "redacted nanodictionary"
 	desc += " Is it in some kind of code?"
 	icon_state = "bookNuclear"

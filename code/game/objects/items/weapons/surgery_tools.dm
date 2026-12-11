@@ -30,8 +30,8 @@
 	origin_tech = Tc_MATERIALS + "=5;" + Tc_BIOTECH + "=5;" + Tc_ENGINEERING + "=4"
 	surgerysound = 'sound/items/hemostat.ogg'
 
-/obj/item/tool/retractor/manager/New()
-	..()
+/obj/item/tool/retractor/manager/initialize(mapload)
+	. = ..()
 	icon_state = "incisionmanager_off"
 
 
@@ -196,8 +196,8 @@
 	var/cauterymode = 0 //1 = cautery enabled
 	var/obj/item/tool/cautery/laser/held
 
-/obj/item/tool/scalpel/laser/New()
-	..()
+/obj/item/tool/scalpel/laser/initialize(mapload)
+	. = ..()
 	icon_state = "scalpel_laser1_off"
 	held = new /obj/item/tool/cautery/laser(src)
 
@@ -253,8 +253,8 @@
 	item_state = "laserscalpel2old"
 	toolspeed = 0.5
 
-/obj/item/tool/scalpel/laser/old/New()
-	..()
+/obj/item/tool/scalpel/laser/old/initialize(mapload)
+	. = ..()
 	icon_state = "scalpel_laser_old_off"
 	held = new /obj/item/tool/cautery/laser/old(src)
 */
@@ -269,8 +269,8 @@
 	heat_production = 10000000
 	starting_materials = list(MAT_IRON = 10000, MAT_GLASS = 5000, MAT_URANIUM = 250)
 
-/obj/item/tool/scalpel/laser/tier2/New()
-	..()
+/obj/item/tool/scalpel/laser/tier2/initialize(mapload)
+	. = ..()
 	icon_state = "scalpel_laser2_off"
 	held = new /obj/item/tool/cautery/laser/tier2(src)
 

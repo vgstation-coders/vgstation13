@@ -20,7 +20,7 @@
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/processor/New()
+/obj/machinery/processor/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

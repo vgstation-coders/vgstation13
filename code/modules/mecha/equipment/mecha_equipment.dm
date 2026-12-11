@@ -27,8 +27,8 @@
 	return 0
 
 
-/obj/item/mecha_parts/mecha_equipment/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/initialize(mapload)
+	. = ..()
 	if(istype(loc,/obj/mecha))
 		attach(loc)
 	return

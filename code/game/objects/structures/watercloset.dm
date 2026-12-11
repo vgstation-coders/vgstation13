@@ -9,7 +9,7 @@
 	var/watertype = /obj/item/reagent_core //TODO: Make /obj/item/weapon/reagent_containers/glass/beaker/water when plumbing starts to exist.
 	var/can_be_wrenched = TRUE
 
-/obj/structure/wc/New()
+/obj/structure/wc/initialize(mapload)
 	. = ..()
 	if(watertype)
 		watersource = new watertype
@@ -77,7 +77,7 @@
 	var/mob/living/swirlie = null	//the mob being given a swirlie
 	var/base_icon = "toilet"
 
-/obj/structure/wc/toilet/New()
+/obj/structure/wc/toilet/initialize(mapload)
 	. = ..()
 	open = round(rand(0, 1))
 	update_icon()
@@ -351,8 +351,8 @@
 	ghost_read = 0
 	ghost_write = 0
 
-/obj/machinery/shower/New() //Our showers actually wet people and floors now
-	..()
+/obj/machinery/shower/initialize(mapload)
+	. = ..()
 	watersource = new watertype
 
 //Add heat controls? When emagged, you can freeze to death in it?
@@ -807,7 +807,7 @@
 	origin_tech = Tc_BLUESPACE + "=1" //just so mechanics can make more of these and replace em
 	var/reagent_filled = WATER
 
-/obj/item/reagent_core/New()
+/obj/item/reagent_core/initialize(mapload)
 	. = ..()
 	create_reagents(200) //pretty heavy duty
 	reagents.add_reagent(reagent_filled,200)

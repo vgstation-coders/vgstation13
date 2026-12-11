@@ -16,8 +16,8 @@
 	icon_classic = "blob_factory"
 
 //obj/effect/blob/factory/New(loc,newlook = "new") HALLOWEEN
-/obj/effect/blob/factory/New(loc,newlook = null)
-	..()
+/obj/effect/blob/factory/initialize(mapload, newlook = null)
+	. = ..()
 	if(icon_size == 64)
 		flick("morph_factory",src)
 		spore_delay = world.time + (2 SECONDS)
@@ -93,13 +93,13 @@
 	layer = BLOB_SPORE_LAYER
 	var/looks = "new"
 
-/mob/living/simple_animal/hostile/blobspore/New(loc, var/obj/effect/blob/factory/linked_node)
+/mob/living/simple_animal/hostile/blobspore/initialize(mapload, var/obj/effect/blob/factory/linked_node)
+	. = ..()
 	if(istype(linked_node))
 		factory = linked_node
 		factory.spores += src
 		icon = factory.icon
 		looks = factory.looks
-	..()
 
 /mob/living/simple_animal/hostile/blobspore/fire_act(datum/gas_mixture/air, exposed_temperature, exposed_volume)
 	..()

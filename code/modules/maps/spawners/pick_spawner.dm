@@ -18,9 +18,13 @@
 	var/category = "" //required
 	var/spawners_to_pick = 1 //how many spawners to spawn per our category. if adding multiply types of spawner to an category, ensure this number is consistent between all of them
 	var/weight = 100 //set this higher to prioritize a certain spawner over others in the same category
+	spawns_on_initialize = FALSE // spawn_map_pickspawners() picks which of them spawn
 
-/obj/abstract/map/spawner/pick_spawner/New()
-	//deliberately not calling parent, because our parent would perform_spawn() us
+// The mapping subsystem reads the list before the rest of the map initializes.
+INITIALIZE_IMMEDIATE(/obj/abstract/map/spawner/pick_spawner)
+
+/obj/abstract/map/spawner/pick_spawner/initialize(mapload)
+	. = ..()
 	ASSERT(category)
 	if(!map_pickspawners[category])
 		map_pickspawners[category] = list()

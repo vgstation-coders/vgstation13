@@ -36,9 +36,12 @@ var/alist/spawn_targets=alist(
 	var/spawn_periodically=TRUE
 	var/ticker=0
 
-/obj/abstract/map/spawner/jungle_any/New()
+/obj/abstract/map/spawner/jungle_any/initialize(mapload)
+	. = ..()
 	if(spawn_periodically)
 		processing_objects+=src
+
+/obj/abstract/map/spawner/jungle_any/perform_spawn()
 	var/rng=rand()
 	if(rng < 0.65) //65% chance of friendly mobs
 		amount=rand(3,4)
@@ -74,7 +77,7 @@ var/alist/spawn_targets=alist(
 /obj/abstract/map/spawner/jungle_fren
 	icon_state="jungle_mob_fren"
 	
-/obj/abstract/map/spawner/jungle_fren/New()
+/obj/abstract/map/spawner/jungle_fren/perform_spawn()
 	amount=rand(3,5)
 	if(prob(20))
 		to_spawn = pick(junglemobs_passive_rare)
@@ -88,7 +91,7 @@ var/alist/spawn_targets=alist(
 /obj/abstract/map/spawner/jungle_hostile
 	icon_state="jungle_mob_hostile"
 	
-/obj/abstract/map/spawner/jungle_hostile/New()
+/obj/abstract/map/spawner/jungle_hostile/perform_spawn()
 	amount=rand(3,5)
 	to_spawn = pick(junglemobs_hostile)
 	..()

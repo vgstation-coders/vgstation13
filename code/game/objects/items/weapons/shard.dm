@@ -26,22 +26,27 @@
 	shrapnel_type = /obj/item/projectile/bullet/shrapnel/small
 	shrapnel_size = 2
 
-/obj/item/weapon/shard/New()
-
-	src.icon_state = pick("large", "medium", "small")
-	switch(src.icon_state)
+/obj/item/weapon/shard/initialize(mapload)
+	. = ..()
+	//Mapped shards keep the size and offsets they were given
+	var/size = pick("large", "medium", "small")
+	if(src.icon_state == initial(src.icon_state))
+		src.icon_state = size
+	else if(src.icon_state in list("large", "medium", "small"))
+		size = src.icon_state
+	var/spread
+	switch(size)
 		if("small")
-			src.pixel_x = rand(-12, 12) * PIXEL_MULTIPLIER
-			src.pixel_y = rand(-12, 12) * PIXEL_MULTIPLIER
+			spread = 12
 		if("medium")
-			src.pixel_x = rand(-8, 8) * PIXEL_MULTIPLIER
-			src.pixel_y = rand(-8, 8) * PIXEL_MULTIPLIER
+			spread = 8
 		if("large")
-			src.pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
-			src.pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
-		else
-	..()
-	return
+			spread = 5
+	if(!src.pixel_x)
+		src.pixel_x = rand(-spread, spread) * PIXEL_MULTIPLIER
+	if(!src.pixel_y)
+		src.pixel_y = rand(-spread, spread) * PIXEL_MULTIPLIER
+
 
 /obj/item/weapon/shard/plasma
 	name = "plasma shard"
@@ -54,8 +59,8 @@
 	glass = /obj/item/stack/sheet/glass/plasmaglass
 	shrapnel_type = /obj/item/projectile/bullet/shrapnel/small/plasma
 
-/obj/item/weapon/shard/plasma/New()
-	..()
+/obj/item/weapon/shard/plasma/initialize(mapload)
+	. = ..()
 	src.icon_state = pick("plasmalarge", "plasmamedium", "plasmasmall")
 	return
 
@@ -69,8 +74,8 @@
 	melt_temperature=MELTPOINT_STEEL
 	glass = /obj/item/stack/sheet/metal
 
-/obj/item/weapon/shard/shrapnel/New()
-	..()
+/obj/item/weapon/shard/shrapnel/initialize(mapload)
+	. = ..()
 	src.icon_state = pick("shrapnellarge", "shrapnelmedium", "shrapnelsmall")
 	return
 

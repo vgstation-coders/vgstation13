@@ -153,7 +153,8 @@ var/list/smoothable_unsims = list(
 	"rock_rf",
 	)
 
-/turf/unsimulated/wall/initialize()
+/turf/unsimulated/wall/initialize(mapload)
+	. = ..()
 	if(icon_state in smoothable_unsims)
 		relativewall()
 

@@ -6,8 +6,8 @@
 	var/pollen = null
 	var/plantname = null
 
-/obj/structure/flora/New()
-	..()
+/obj/structure/flora/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/structure/flora/Destroy()
@@ -115,8 +115,8 @@
 	var/holo = FALSE
 	var/image/transparent
 
-/obj/structure/flora/tree/New()
-	..()
+/obj/structure/flora/tree/initialize(mapload)
+	. = ..()
 
 	if(randomize_on_creation)
 		health = rand(60, 200)
@@ -256,8 +256,8 @@
 	icon = 'icons/obj/flora/pinetrees.dmi'
 	icon_state = "pine_1"
 
-/obj/structure/flora/tree/pine/New()
-	..()
+/obj/structure/flora/tree/pine/initialize(mapload)
+	. = ..()
 	icon_state = "pine_[rand(1, 3)]"
 	update_transparency()
 
@@ -269,8 +269,8 @@
 /obj/structure/flora/tree/pine/xmas/holo
 	holo = TRUE
 
-/obj/structure/flora/tree/pine/xmas/New()
-	..()
+/obj/structure/flora/tree/pine/xmas/initialize(mapload)
+	. = ..()
 	icon_state = "pine_c"
 	update_transparency()
 
@@ -283,8 +283,8 @@
 /obj/structure/flora/tree/dead/holo
 	holo = TRUE
 
-/obj/structure/flora/tree/dead/New()
-	..()
+/obj/structure/flora/tree/dead/initialize(mapload)
+	. = ..()
 	icon_state = "tree_[rand(1, 6)]"
 	update_transparency()
 
@@ -304,30 +304,30 @@
 /obj/structure/flora/grass/brown
 	icon_state = "snowgrass1bb"
 
-/obj/structure/flora/grass/brown/New()
-	..()
+/obj/structure/flora/grass/brown/initialize(mapload)
+	. = ..()
 	icon_state = "snowgrass[rand(1, 3)]bb"
 
 
 /obj/structure/flora/grass/green
 	icon_state = "snowgrass1gb"
 
-/obj/structure/flora/grass/green/New()
-	..()
+/obj/structure/flora/grass/green/initialize(mapload)
+	. = ..()
 	icon_state = "snowgrass[rand(1, 3)]gb"
 
 /obj/structure/flora/grass/both
 	icon_state = "snowgrassall1"
 
-/obj/structure/flora/grass/both/New()
-	..()
+/obj/structure/flora/grass/both/initialize(mapload)
+	. = ..()
 	icon_state = "snowgrassall[rand(1, 3)]"
 
 /obj/structure/flora/grass/white
 	icon_state = "snowgrass3"
 
-/obj/structure/flora/grass/white/New()
-	..()
+/obj/structure/flora/grass/white/initialize(mapload)
+	. = ..()
 	icon_state = "snowgrass_[rand(1, 6)]"
 
 //bushes
@@ -339,8 +339,8 @@
 	anchored = 1
 	shovelaway = TRUE
 
-/obj/structure/flora/bush/New()
-	..()
+/obj/structure/flora/bush/initialize(mapload)
+	. = ..()
 	icon_state = "snowbush[rand(1, 6)]"
 
 /obj/structure/flora/pottedplant
@@ -404,8 +404,8 @@
 	return attack_hand(user)
 
 // /vg/
-/obj/structure/flora/pottedplant/random/New()
-	..()
+/obj/structure/flora/pottedplant/random/initialize(mapload)
+	. = ..()
 	var/potted_plant_type = "[rand(1,26)]"
 	icon_state = "plant-[potted_plant_type]"
 	if (potted_plant_type in list("7","9","20"))
@@ -522,113 +522,113 @@
 	anchored = 1
 	shovelaway = TRUE
 
-/obj/structure/flora/ausbushes/New()
-	..()
+/obj/structure/flora/ausbushes/initialize(mapload)
+	. = ..()
 	icon_state = "firstbush_[rand(1, 4)]"
 
 /obj/structure/flora/ausbushes/reedbush
 	icon_state = "reedbush_1"
 
-/obj/structure/flora/ausbushes/reedbush/New()
-	..()
+/obj/structure/flora/ausbushes/reedbush/initialize(mapload)
+	. = ..()
 	icon_state = "reedbush_[rand(1, 4)]"
 
 /obj/structure/flora/ausbushes/leafybush
 	icon_state = "leafybush_1"
 
-/obj/structure/flora/ausbushes/leafybush/New()
-	..()
+/obj/structure/flora/ausbushes/leafybush/initialize(mapload)
+	. = ..()
 	icon_state = "leafybush_[rand(1, 3)]"
 
 /obj/structure/flora/ausbushes/palebush
 	icon_state = "palebush_1"
 
-/obj/structure/flora/ausbushes/palebush/New()
-	..()
+/obj/structure/flora/ausbushes/palebush/initialize(mapload)
+	. = ..()
 	icon_state = "palebush_[rand(1, 4)]"
 
 /obj/structure/flora/ausbushes/stalkybush
 	icon_state = "stalkybush_1"
 
-/obj/structure/flora/ausbushes/stalkybush/New()
-	..()
+/obj/structure/flora/ausbushes/stalkybush/initialize(mapload)
+	. = ..()
 	icon_state = "stalkybush_[rand(1, 3)]"
 
 /obj/structure/flora/ausbushes/grassybush
 	icon_state = "grassybush_1"
 
-/obj/structure/flora/ausbushes/grassybush/New()
-	..()
+/obj/structure/flora/ausbushes/grassybush/initialize(mapload)
+	. = ..()
 	icon_state = "grassybush_[rand(1, 4)]"
 
 /obj/structure/flora/ausbushes/fernybush
 	icon_state = "fernybush_1"
 
-/obj/structure/flora/ausbushes/fernybush/New()
-	..()
+/obj/structure/flora/ausbushes/fernybush/initialize(mapload)
+	. = ..()
 	icon_state = "fernybush_[rand(1, 3)]"
 
 /obj/structure/flora/ausbushes/sunnybush
 	icon_state = "sunnybush_1"
 
-/obj/structure/flora/ausbushes/sunnybush/New()
-	..()
+/obj/structure/flora/ausbushes/sunnybush/initialize(mapload)
+	. = ..()
 	icon_state = "sunnybush_[rand(1, 3)]"
 
 /obj/structure/flora/ausbushes/genericbush
 	icon_state = "genericbush_1"
 
-/obj/structure/flora/ausbushes/genericbush/New()
-	..()
+/obj/structure/flora/ausbushes/genericbush/initialize(mapload)
+	. = ..()
 	icon_state = "genericbush_[rand(1, 4)]"
 
 /obj/structure/flora/ausbushes/pointybush
 	icon_state = "pointybush_1"
 
-/obj/structure/flora/ausbushes/pointybush/New()
-	..()
+/obj/structure/flora/ausbushes/pointybush/initialize(mapload)
+	. = ..()
 	icon_state = "pointybush_[rand(1, 4)]"
 
 /obj/structure/flora/ausbushes/lavendergrass
 	icon_state = "lavendergrass_1"
 
-/obj/structure/flora/ausbushes/lavendergrass/New()
-	..()
+/obj/structure/flora/ausbushes/lavendergrass/initialize(mapload)
+	. = ..()
 	icon_state = "lavendergrass_[rand(1, 4)]"
 
 /obj/structure/flora/ausbushes/ywflowers
 	icon_state = "ywflowers_1"
 
-/obj/structure/flora/ausbushes/ywflowers/New()
-	..()
+/obj/structure/flora/ausbushes/ywflowers/initialize(mapload)
+	. = ..()
 	icon_state = "ywflowers_[rand(1, 3)]"
 
 /obj/structure/flora/ausbushes/brflowers
 	icon_state = "brflowers_1"
 
-/obj/structure/flora/ausbushes/brflowers/New()
-	..()
+/obj/structure/flora/ausbushes/brflowers/initialize(mapload)
+	. = ..()
 	icon_state = "brflowers_[rand(1, 3)]"
 
 /obj/structure/flora/ausbushes/ppflowers
 	icon_state = "ppflowers_1"
 
-/obj/structure/flora/ausbushes/ppflowers/New()
-	..()
+/obj/structure/flora/ausbushes/ppflowers/initialize(mapload)
+	. = ..()
 	icon_state = "ppflowers_[rand(1, 4)]"
 
 /obj/structure/flora/ausbushes/sparsegrass
 	icon_state = "sparsegrass_1"
 
-/obj/structure/flora/ausbushes/sparsegrass/New()
-	..()
+/obj/structure/flora/ausbushes/sparsegrass/initialize(mapload)
+	. = ..()
 	icon_state = "sparsegrass_[rand(1, 3)]"
 
 /obj/structure/flora/ausbushes/fullgrass
 	icon_state = "fullgrass_1"
 
-/obj/structure/flora/ausbushes/fullgrass/New()
-	..()
+/obj/structure/flora/ausbushes/fullgrass/initialize(mapload)
+	. = ..()
 	icon_state = "fullgrass_[rand(1, 3)]"
 
 //a rock is flora according to where the icon file is
@@ -641,8 +641,8 @@
 	anchored = 1
 	shovelaway = TRUE
 
-/obj/structure/flora/rock/New()
-	..()
+/obj/structure/flora/rock/initialize(mapload)
+	. = ..()
 	icon_state = "rock[rand(1,5)]"
 
 /obj/structure/flora/rock/pile
@@ -650,8 +650,8 @@
 	desc = "A bunch of small rocks."
 	icon_state = "rockpile1"
 
-/obj/structure/flora/rock/pile/New()
-	..()
+/obj/structure/flora/rock/pile/initialize(mapload)
+	. = ..()
 	icon_state = "rockpile[rand(1,5)]"
 
 /obj/structure/flora/rock/pile/snow
@@ -659,8 +659,8 @@
 	desc = "A bunch of small rocks, these ones are covered in a thick frost layer."
 	icon_state = "srockpile1"
 
-/obj/structure/flora/rock/pile/snow/New()
-	..()
+/obj/structure/flora/rock/pile/snow/initialize(mapload)
+	. = ..()
 	icon_state = "srockpile[rand(1,5)]"
 
 
@@ -674,8 +674,8 @@
 	var/hasberries=FALSE
 	var/tickssincelastgrowth=0
 
-/obj/structure/flora/jungle_berries/New()
-	..()
+/obj/structure/flora/jungle_berries/initialize(mapload)
+	. = ..()
 	if(prob(25))
 		hasberries=TRUE
 	if(hasberries)
@@ -730,7 +730,7 @@
 	light_power = 3
 	gender = PLURAL
 
-/obj/structure/flora/ausbushes/fullgrass/hell/New()
+/obj/structure/flora/ausbushes/fullgrass/hell/initialize(mapload)
 	. = ..()
 	icon_state = "fullgrass_[rand(1, 3)]"
 	light_color = pick("#e87800", "#780606")
@@ -743,7 +743,7 @@
 	light_power = 3
 	gender = PLURAL
 
-/obj/structure/flora/ausbushes/sparsegrass/hell/New()
+/obj/structure/flora/ausbushes/sparsegrass/hell/initialize(mapload)
 	. = ..()
 	icon_state = "sparsegrass_[rand(1, 3)]"
 	light_color = pick("#e87800", "#780606")
@@ -763,7 +763,7 @@
 	light_range = 2
 	light_power = 1
 
-/obj/structure/flora/ausbushes/hell/New()
+/obj/structure/flora/ausbushes/hell/initialize(mapload)
 	. = ..()
 	if(icon_state == "firstbush_1")
 		icon_state = "firstbush_[rand(1, 4)]"
@@ -776,7 +776,7 @@
 	light_range = 2
 	light_power = 1
 
-/obj/structure/flora/ausbushes/fernybush/hell/New()
+/obj/structure/flora/ausbushes/fernybush/hell/initialize(mapload)
 	. = ..()
 	icon_state = "fernybush_[rand(1, 3)]"
 	light_color = pick("#e87800", "#780606")
@@ -788,7 +788,7 @@
 	light_range = 2
 	light_power = 2
 
-/obj/structure/flora/ausbushes/genericbush/hell/New()
+/obj/structure/flora/ausbushes/genericbush/hell/initialize(mapload)
 	. = ..()
 	icon_state = "genericbush_[rand(1, 4)]"
 	light_color = pick("#e87800", "#780606")
@@ -812,7 +812,7 @@
 	light_power = 3
 	light_range = 2
 
-/obj/structure/flora/rock/lava/New()
+/obj/structure/flora/rock/lava/initialize(mapload)
 	. = ..()
 	icon_state = "[base_icon_state][rand(1,3)]"
 
@@ -824,7 +824,7 @@
 	var/base_icon_state = "lavarocks"
 	gender = PLURAL
 
-/obj/structure/flora/rock/pile/lava/New()
+/obj/structure/flora/rock/pile/lava/initialize(mapload)
 	. = ..()
 	icon_state = "[base_icon_state][rand(1,3)]"
 
@@ -836,7 +836,7 @@
 	density = FALSE
 	gender = PLURAL
 
-/obj/structure/flora/rock/asteroid/New()
+/obj/structure/flora/rock/asteroid/initialize(mapload)
 	. = ..()
 	icon_state = "[base_icon_state][rand(0,9)]"
 
@@ -847,7 +847,7 @@
 	icon = 'icons/obj/flora/barren_tree.dmi'
 	icon_state = "barren_large"
 
-/obj/structure/flora/tree/dead/barren/New()
+/obj/structure/flora/tree/dead/barren/initialize(mapload)
 	. = ..()
 	color = pick( "#846996", "#7b4e99", "#924fab")
 	icon_state = "barren_large"
@@ -862,7 +862,7 @@
 	light_range = 2
 	light_power = 0.85
 
-/obj/structure/flora/tree/dead/hell/New()
+/obj/structure/flora/tree/dead/hell/initialize(mapload)
 	. = ..()
 	icon_state = "tree_[rand(1,6)]"
 	update_transparency()
@@ -889,7 +889,7 @@
 	var/base_icon_state = "tree"
 	pixel_x = -16
 
-/obj/structure/flora/tree/dead/tall/New()
+/obj/structure/flora/tree/dead/tall/initialize(mapload)
 	. = ..()
 	icon_state = "[base_icon_state]_[rand(1,3)]"
 	update_transparency()
@@ -904,7 +904,7 @@
 	desc = "A majestic pine tree."
 	icon_state = "pine_1"
 
-/obj/structure/flora/tree/dead/tall/living/New()
+/obj/structure/flora/tree/dead/tall/living/initialize(mapload)
 	. = ..()
 	icon_state = pick("pine_1","pine_2","bald")
 	update_transparency()

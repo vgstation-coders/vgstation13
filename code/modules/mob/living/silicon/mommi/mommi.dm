@@ -329,12 +329,12 @@ They can only use one tool at a time, they can't choose modules, and they have 1
 /mob/living/silicon/robot/mommi/process_killswitch()
 	return
 
-/mob/living/silicon/robot/mommi/New()
+/mob/living/silicon/robot/mommi/initialize(mapload)
+	. = ..()
 	if(Holiday == APRIL_FOOLS_DAY)
 		gives_milk = TRUE
 	udder = new(50)
 	udder.my_atom = src
-	..()
 
 /mob/living/silicon/robot/mommi/Destroy()
 	QDEL_NULL(udder)

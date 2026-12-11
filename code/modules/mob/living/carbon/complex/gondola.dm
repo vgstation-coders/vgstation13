@@ -20,11 +20,11 @@
 	mob_push_flags = ALLMOBS
 	mob_swap_flags = ALLMOBS
 
-/mob/living/carbon/complex/gondola/New()
+/mob/living/carbon/complex/gondola/initialize(mapload)
+	. = ..()
 	icon_state_standing = pick("gondola","gondola_2")
 	icon_state_lying = "[icon_state_standing]_lying"
-	icon_state_dead = "[icon_state_dead]_dead"
-	..()
+	icon_state_dead = "[icon_state_standing]_dead"
 
 /mob/living/carbon/complex/gondola/Destroy()
 	if(client && iscultist(src))
@@ -45,8 +45,8 @@
 /mob/living/carbon/complex/gondola/get_butchering_products()
 	return list(/datum/butchering_product/skin/gondola, /datum/butchering_product/teeth/few)
 
-/mob/living/carbon/complex/gondola/cult/New() //fug.....
-	..()
+/mob/living/carbon/complex/gondola/cult/initialize(mapload) //fug.....
+	. = ..()
 	icon_state_standing = pick("gondola_c","gondola_c_tome")
 	icon_state_lying = "[icon_state_standing]_lying"
 	icon_state_dead = "gondola_skull"
@@ -64,8 +64,12 @@
 	var/list/obj/machinery/media/transmitter/hooked = list()
 	var/exclusive_hook=null // Disables output to the room
 
-/mob/living/carbon/complex/gondola/radio/New()
-	..()
+/mob/living/carbon/complex/gondola/radio/initialize(mapload)
+	. = ..()
+	return INITIALIZE_HINT_LATELOAD
+
+// Transmitters may not be registered yet.
+/mob/living/carbon/complex/gondola/radio/LateInitialize()
 	connect_frequency()
 
 /mob/living/carbon/complex/gondola/radio/death(var/gibbed = FALSE)

@@ -141,11 +141,35 @@
 	light_range = 0
 	light_power = 0
 
-/obj/machinery/power/apc/frame/New()
-	return ..(loc, dir, 1)
+/obj/machinery/power/apc/frame/initialize(mapload)
+	. = ..(mapload, dir, 1)
 
-/obj/machinery/power/apc/New(loc, var/ndir, var/building=0)
-	..(loc)
+/obj/machinery/power/apc/proc/init()
+	has_electronics = 2 //installed and secured
+	// is starting with a power cell installed, create it and set its charge level
+	if(cell_type)
+		src.cell = new cell_type_path(src)
+		cell.maxcharge = cell_type	// cell_type is maximum charge (old default was 1000 or 2500 (values one and two respectively)
+		cell.charge = start_charge * cell.maxcharge / 100.0 		// (convert percentage to actual value)
+
+	finalise_terminal() //creates the terminal itself
+	// A cable node on our turf may have built its powernet before the terminal existed
+	terminal.connect_to_network()
+
+/obj/machinery/power/apc/finalise_terminal()
+	// create a terminal object at the same position as original turf loc
+	// wires will attach to this
+	terminal = new/obj/machinery/power/terminal(src.loc)
+	terminal.dir = tdir
+	terminal.master = src
+
+/obj/machinery/power/apc/initialize(mapload, var/ndir, var/building=0)
+	. = ..()
+	var/area/this_area = get_area(src)
+	if(this_area.areaapc || this_area.forbid_apc)
+		var/turf/T = get_turf(src)
+		world.log << "[this_area.forbid_apc ? "Forbidden" : "Second"] APC detected in area: [this_area.name] [T.x], [T.y], [T.z]. Deleting the second APC."
+		return INITIALIZE_HINT_QDEL
 
 	wires = new(src)
 	// offset 24 pixels in direction of dir
@@ -169,43 +193,18 @@
 		operating = 0
 		stat |= MAINT
 
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-		update()
-
-/obj/machinery/power/apc/proc/init()
-	has_electronics = 2 //installed and secured
-	// is starting with a power cell installed, create it and set its charge level
-	if(cell_type)
-		src.cell = new cell_type_path(src)
-		cell.maxcharge = cell_type	// cell_type is maximum charge (old default was 1000 or 2500 (values one and two respectively)
-		cell.charge = start_charge * cell.maxcharge / 100.0 		// (convert percentage to actual value)
-
-	finalise_terminal() //creates the terminal itself
-
-/obj/machinery/power/apc/finalise_terminal()
-	// create a terminal object at the same position as original turf loc
-	// wires will attach to this
-	terminal = new/obj/machinery/power/terminal(src.loc)
-	terminal.dir = tdir
-	terminal.master = src
-	terminal.add_self_to_holomap()
-
-/obj/machinery/power/apc/initialize()
-	..()
-	var/area/this_area = get_area(src)
-	if(this_area.areaapc || this_area.forbid_apc)
-		var/turf/T = get_turf(src)
-		world.log << "[this_area.forbid_apc ? "Forbidden" : "Second"] APC detected in area: [this_area.name] [T.x], [T.y], [T.z]. Deleting the second APC."
-		qdel(src)
-		return
-
 	name = "[this_area.name] APC"
 
 	this_area.set_apc(src)
 
 	update_icon()
-	add_self_to_holomap()
+	if(mapload)
+		add_self_to_holomap()
+	// update() powers the area's machines, so wait until they have initialized too.
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/power/apc/LateInitialize()
+	update()
 
 /obj/machinery/power/apc/examine(mob/user)
 	..()

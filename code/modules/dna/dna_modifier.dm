@@ -80,7 +80,7 @@
 /obj/machinery/dna_scannernew/splashable()
 	return FALSE
 
-/obj/machinery/dna_scannernew/New()
+/obj/machinery/dna_scannernew/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -485,21 +485,19 @@
 				nanomanager.update_uis(src)
 	return
 
-/obj/machinery/computer/scan_consolenew/New()
-	..()
+/obj/machinery/computer/scan_consolenew/initialize(mapload)
+	. = ..()
 	for(var/i=1;i<=3;i++)
 		buffers[i] = new /datum/dna2/record
 	for(var/i=1;i<=DNA_SE_LENGTH;i++)
 		labels[i] = new /datum/block_label
-	if(world.has_round_started())
-		initialize()
-	spawn(250)
-		setInjectorReady()
 
-/obj/machinery/computer/scan_consolenew/initialize()
 	connected = findScanner()
 	if(connected)
 		connected.connected += src
+
+	spawn(250)
+		setInjectorReady()
 
 /obj/machinery/computer/scan_consolenew/ex_act(severity)
 	switch(severity)

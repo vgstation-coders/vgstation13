@@ -288,12 +288,12 @@
 	loadedcell.charge = 0
 	update_icon()
 
-/obj/item/weapon/gun/energy/lasmusket/New()
-	..()
+/obj/item/weapon/gun/energy/lasmusket/initialize(mapload)
+	. = ..()
 	update_icon()
 
-/obj/item/weapon/gun/energy/lasmusket/preloaded/New()
-	..()
+/obj/item/weapon/gun/energy/lasmusket/preloaded/initialize(mapload)
+	. = ..()
 	loadedassembly = new /obj/item/weapon/lens_assembly(src)
 	loadedcell = new /obj/item/weapon/cell/ultra(src)
 	loadedcell.charge = loadedcell.maxcharge
@@ -305,8 +305,8 @@
 	name = "flawless laser musket"
 	desc = "An improvised, crank-charged laser weapon. This one is of exceptionally high quality, and will never fail. The crank is astonishingly efficient."
 
-/obj/item/weapon/gun/energy/lasmusket/flawless/New()
-	..()
+/obj/item/weapon/gun/energy/lasmusket/flawless/initialize(mapload)
+	. = ..()
 	loadedassembly = new /obj/item/weapon/lens_assembly/plasma(src)
 	loadedcell = new /obj/item/weapon/cell/ultra(src)
 	loadedcell.charge = loadedcell.maxcharge

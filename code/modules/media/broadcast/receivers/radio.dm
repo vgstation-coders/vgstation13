@@ -7,7 +7,8 @@
 
 	var/on=0
 
-/obj/machinery/media/receiver/boombox/initialize()
+/obj/machinery/media/receiver/boombox/initialize(mapload)
+	. = ..()
 	if(on)
 		update_on()
 	update_icon()
@@ -102,12 +103,8 @@
 /obj/machinery/media/receiver/boombox/wallmount/supports_holomap()
 	return TRUE
 
-/obj/machinery/media/receiver/boombox/wallmount/initialize()
-	..()
-	add_self_to_holomap()
-
-/obj/machinery/media/receiver/boombox/wallmount/New(turf/loc,var/ndir=0,var/building=2)
-	..()
+/obj/machinery/media/receiver/boombox/wallmount/initialize(mapload, var/ndir=0,var/building=2)
+	. = ..()
 	buildstage = building
 	if(!buildstage)
 		pixel_x = (ndir & 3)? 0 : (ndir == 4 ? 28 * PIXEL_MULTIPLIER: -28 * PIXEL_MULTIPLIER)
@@ -116,6 +113,9 @@
 		on = 0
 	update_icon()
 	update_on(TRUE)
+
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/media/receiver/boombox/wallmount/Topic(href,href_list)
 	if(..())

@@ -37,8 +37,8 @@
 
 //lipstick wiping is in code/game/objects/items/weapons/cosmetics.dm!
 
-/obj/item/weapon/paper/New()
-	..()
+/obj/item/weapon/paper/initialize(mapload)
+	. = ..()
 	pixel_y = rand(-8, 8) * PIXEL_MULTIPLIER
 	pixel_x = rand(-9, 9) * PIXEL_MULTIPLIER
 	spawn(2)
@@ -475,7 +475,7 @@ var/global/list/paper_folding_results = list ( \
 	usr.drop_item(src, force_drop = 1)	//Drop the original paper to free our hand and call proper inventory handling code
 	var/obj/item/P
 	if(ispath(foldtype, /obj/item/weapon/p_folded))
-		P = new foldtype(get_turf(src), unfolds_into = src) //Let's make a new item that unfolds into the original paper
+		P = new foldtype(get_turf(src), src) //Let's make a new item that unfolds into the original paper
 	else
 		P = new foldtype(get_turf(src))
 	src.forceMove(P)	//and also contains it, for good measure.
@@ -566,9 +566,9 @@ var/global/list/paper_folding_results = list ( \
 		/obj/item/weapon/paper/vox_paper,
 		)
 
-/obj/item/weapon/paper/random/New()
-	..()
+/obj/item/weapon/paper/random/initialize(mapload)
+	. = ..()
 	possible = subtypesof(/obj/item/weapon/paper)
 	var/paper_type = pick(possible - blacklist)
 	new paper_type(get_turf(src))
-	qdel(src)
+	return INITIALIZE_HINT_QDEL

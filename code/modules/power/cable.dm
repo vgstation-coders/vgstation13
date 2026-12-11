@@ -71,16 +71,26 @@ By design, d1 is the smallest direction and d2 is the highest
 	color = "#D0D0D0"
 
 // the power cable object
+
 /obj/structure/cable/New(loc)
-	..(loc)
-
-	reset_plane()
-
 	// ensure d1 & d2 reflect the icon_state for entering and exiting cable
 	var/dash = findtext(icon_state, "-")
 	d1 = text2num(copytext(icon_state, 1, dash))
 	d2 = text2num(copytext(icon_state, dash + 1))
+	// d1 and d2 are set in New() before ..(): other cables read them in their own initialize(), and so does our own.
 
+	..()
+
+/obj/structure/cable/initialize(mapload)
+	. = ..()
+	reset_plane()
+	setup_on_turf()
+	if(mapload)
+		// Mid-round, whatever lays the cable sets its directions and merges the powernets itself
+		rebuild_from()
+		add_self_to_holomap()
+
+/obj/structure/cable/proc/setup_on_turf()
 	var/turf/T = src.loc	// hide if turf is not intact
 	var/obj/structure/catwalk/Catwalk = (locate(/obj/structure/catwalk) in get_turf(T))
 	if(!istype(T))
@@ -93,10 +103,6 @@ By design, d1 is the smallest direction and d2 is the highest
 
 	for (var/i in 1 to oldload.len)
 		oldload[i] = 0
-
-/obj/structure/cable/initialize()
-	..()
-	add_self_to_holomap()
 
 /obj/structure/cable/Destroy()			// called when a cable is deleted
 	if(powernet)
@@ -545,14 +551,6 @@ By design, d1 is the smallest direction and d2 is the highest
 
 		if(PN.is_empty()) // can happen with machines made nodeless when smoothing cables
 			qdel(PN) //powernets do not get qdelled
-
-/obj/structure/cable/spawned_by_map_element(datum/map_element/ME, list/objects)
-	.=..()
-
-	if(powernet)
-		return
-
-	rebuild_from()
 
 /obj/structure/cable/proc/hasDir(var/dir)
 	return (d1 == dir || d2 == dir)

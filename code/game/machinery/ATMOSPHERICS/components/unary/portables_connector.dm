@@ -12,9 +12,6 @@
 	level = 0
 
 
-/obj/machinery/atmospherics/unary/portables_connector/New()
-	..()
-
 /obj/machinery/atmospherics/unary/portables_connector/hide(var/i) //to make the little pipe section invisible, the icon changes.
 	update_icon()
 

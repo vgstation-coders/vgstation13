@@ -31,14 +31,11 @@ var/list/datum/map_element/map_elements = list()
 		return FALSE
 	return TRUE
 
-/datum/map_element/initialize(list/objects) //Called after loading the element. The "objects" list contains all spawned atoms
+/datum/map_element/proc/initialize(list/objects) //Called after loading the element. The "objects" list contains all spawned atoms
 	map_elements.Add(src)
 
 	if(!location && objects.len)
 		location = locate(/turf) in objects
-
-	for(var/atom/A in objects)
-		A.spawned_by_map_element(src, objects)
 
 
 /datum/map_element/proc/load(x, y, z, rotate=0, overwrite = FALSE, override_can_rotate = FALSE, clipmin_x=0, clipmax_x=INFINITY, clipmin_y=0, clipmax_y=INFINITY, clipmin_z=0, clipmax_z=INFINITY)

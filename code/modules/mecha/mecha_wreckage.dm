@@ -23,8 +23,8 @@
 		return 1
 	return ..()
 
-/obj/effect/decal/mecha_wreckage/New()
-	..()
+/obj/effect/decal/mecha_wreckage/initialize(mapload)
+	. = ..()
 	crowbar_salvage = new
 	return
 
@@ -133,8 +133,8 @@
 	name = "Gygax wreckage"
 	icon_state = "gygax-broken"
 
-/obj/effect/decal/mecha_wreckage/gygax/New()
-	..()
+/obj/effect/decal/mecha_wreckage/gygax/initialize(mapload)
+	. = ..()
 	var/list/parts = list(		/obj/item/mecha_parts/chassis/gygax,
 								/obj/item/mecha_parts/part/gygax_torso,
 								/obj/item/mecha_parts/part/gygax_head,
@@ -155,8 +155,8 @@
 	name = "Marauder wreckage"
 	icon_state = "marauder-broken"
 
-/obj/effect/decal/mecha_wreckage/marauder/New()
-	..()
+/obj/effect/decal/mecha_wreckage/marauder/initialize(mapload)
+	. = ..()
 	var/list/parts = list(
 		/obj/item/mecha_parts/chassis/marauder,
 		/obj/item/mecha_parts/part/marauder_torso,
@@ -184,8 +184,8 @@
 	name = "Ripley wreckage"
 	icon_state = "ripley-broken"
 
-/obj/effect/decal/mecha_wreckage/ripley/New()
-	..()
+/obj/effect/decal/mecha_wreckage/ripley/initialize(mapload)
+	. = ..()
 	var/list/parts = list(		/obj/item/mecha_parts/chassis/ripley,
 								/obj/item/mecha_parts/part/ripley_torso,
 								/obj/item/mecha_parts/part/ripley_left_arm,
@@ -212,8 +212,8 @@
 	name = "Honker wreckage"
 	icon_state = "honker-broken"
 
-/obj/effect/decal/mecha_wreckage/honker/New()
-	..()
+/obj/effect/decal/mecha_wreckage/honker/initialize(mapload)
+	. = ..()
 	var/list/parts = list(
 							/obj/item/mecha_parts/chassis/honker,
 							/obj/item/mecha_parts/part/honker_torso,
@@ -231,8 +231,8 @@
 	name = "Durand wreckage"
 	icon_state = "durand-broken"
 
-/obj/effect/decal/mecha_wreckage/durand/New()
-	..()
+/obj/effect/decal/mecha_wreckage/durand/initialize(mapload)
+	. = ..()
 	var/list/parts = list(		/obj/item/mecha_parts/chassis/durand,
 								/obj/item/mecha_parts/part/durand_torso,
 								/obj/item/mecha_parts/part/durand_head,
@@ -263,8 +263,8 @@
 	name = "MURDYSSEUS wreckage"
 	icon_state = "murdysseus-broken"
 
-/obj/effect/decal/mecha_wreckage/odysseus/New()
-	..()
+/obj/effect/decal/mecha_wreckage/odysseus/initialize(mapload)
+	. = ..()
 	var/list/parts = list(		/obj/item/mecha_parts/chassis/odysseus,
 								/obj/item/mecha_parts/part/odysseus_torso,
 								/obj/item/mecha_parts/part/odysseus_head,
@@ -280,8 +280,8 @@
 	name = "Clarke wreckage"
 	icon_state = "clarke-broken"
 
-/obj/effect/decal/mecha_wreckage/clarke/New()
-	..()
+/obj/effect/decal/mecha_wreckage/clarke/initialize(mapload)
+	. = ..()
 	var/list/parts = list(		/obj/item/mecha_parts/chassis/clarke,
 								/obj/item/mecha_parts/part/clarke_torso,
 								/obj/item/mecha_parts/part/clarke_head,

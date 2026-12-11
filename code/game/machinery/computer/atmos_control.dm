@@ -23,8 +23,8 @@ var/global/list/atmos_controllers = list()
 
 	light_color = LIGHT_COLOR_CYAN
 
-/obj/machinery/computer/atmoscontrol/New()
-	..()
+/obj/machinery/computer/atmoscontrol/initialize(mapload)
+	. = ..()
 	atmos_controllers += src
 /obj/machinery/computer/atmoscontrol/Destroy()
 	atmos_controllers -= src

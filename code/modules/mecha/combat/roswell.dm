@@ -33,8 +33,8 @@
 		playsound(loc, 'sound/mecha/ufo.ogg', 100)
 	return result
 
-/obj/mecha/combat/roswell/preloaded/New()
-	..()
+/obj/mecha/combat/roswell/preloaded/initialize(mapload)
+	. = ..()
 	new /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor(src)
 	new /obj/item/mecha_parts/mecha_equipment/tool/ayy/prober(src)
 
