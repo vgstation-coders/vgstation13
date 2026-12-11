@@ -287,6 +287,10 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 	if(!speech.message)
 		return
 
+	// Marks this as heard through a radio, so listeners don't also show it as runechat.
+	// Speech built from a signal already has it; speech built by hand (announcements) may not.
+	speech.wrapper_classes |= "radio"
+
 	var/list/radios = list()
 	/// Jamming code
 	var/list/gibberish_radios = list() // list of radios that display disrupted messages

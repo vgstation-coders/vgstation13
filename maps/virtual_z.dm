@@ -524,19 +524,24 @@
 /////////////////////////////////////
 ////////// SHUTTLE HELPERS //////////
 /////////////////////////////////////
-/datum/virtual_z/proc/get_shuttle_landing_zone(var/datum/shuttle/shuttle, var/list/size)
+//force_new: discard the shuttle's existing landing zone on this planet (if any) and pick a new one
+/datum/virtual_z/proc/get_shuttle_landing_zone(var/datum/shuttle/shuttle, var/list/size, var/force_new = FALSE)
 	if(!shuttle)
 		return null
 
 	// Check if this shuttle already has a landing zone on this planet
 	if(shuttle_landing_zones[shuttle])
 		var/datum/landing_zone/existing_lz = shuttle_landing_zones[shuttle]
-		if(existing_lz?.docking_port?.loc)
+		// Reuse it, unless the spot has been taken (e.g. by another shuttle) since it was picked
+		if(!force_new && existing_lz?.docking_port?.loc && existing_lz.is_still_valid(shuttle))
 			return existing_lz.docking_port
 		else
 			shuttle_landing_zones -= shuttle
 			shuttle.unregister_event(/event/shuttle_arrived, src, nameof(src::on_shuttle_arrived()))
 			shuttle.unregister_event(/event/shuttle_departed, src, nameof(src::on_shuttle_departed()))
+			if(existing_lz)
+				existing_lz.docking_port?.unlink_from_shuttle(shuttle)
+				qdel(existing_lz)
 
 	var/datum/landing_zone/new_lz = new(shuttle, planet)
 	if(!new_lz || !new_lz.docking_port)

@@ -124,7 +124,8 @@ var/list/one_way_windows
 
 //Allows us to quickly check if we should break the window, can handle not having an user
 /obj/structure/window/proc/healthcheck(var/mob/M, var/sound = 1)
-
+	if(gcDestroyed)
+		return
 
 	if(health <= 0)
 		if(M) //Did someone pass a mob ? If so, perform a pressure check
@@ -139,7 +140,7 @@ var/list/one_way_windows
 					message_admins("\The [src] with a pdiff of [pdiff] has been destroyed by [M.real_name] ([formatPlayerPanel(M, M.ckey)]) at [formatJumpTo(get_turf(src))]!")
 		shatter()
 	else
-		if(sound)
+		if(sound && loc)
 			playsound(loc, 'sound/effects/Glasshit.ogg', 100, 1)
 		if(!damage_overlay)
 			damage_overlay = mutable_appearance(src)

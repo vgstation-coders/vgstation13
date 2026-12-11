@@ -47,10 +47,10 @@
 /mob/living/silicon/robot/proc/use_power()
 	if(get_cell() && is_component_functioning("power cell"))
 		if(get_cell_charge(src) <= 0)
-			uneq_all()
+			uneq_all(TRUE)
 		else
 			if(get_cell_charge(src) <= ROBOT_LOW_POWER)
-				uneq_all()
+				uneq_all(TRUE)
 				use_cell_charge(src,1)
 			else
 				for(var/M in get_all_slots())
@@ -65,7 +65,7 @@
 
 			stat = CONSCIOUS
 	else
-		uneq_all()
+		uneq_all(TRUE)
 
 		if(station_holomap)
 			if(station_holomap.watching_mob)
@@ -133,9 +133,6 @@
 	change_sight(removing = SEE_TURFS|SEE_MOBS|SEE_OBJS|BLIND)
 	see_invisible = SEE_INVISIBLE_LEVEL_ONE
 	see_in_dark = 8
-
-	if(client)
-		client.color = initial(client.color)
 
 	if(isDead())
 		change_sight(adding = SEE_TURFS|SEE_MOBS|SEE_OBJS)
