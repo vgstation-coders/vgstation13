@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Picks the maps that .github/workflows/opendream_maps.yml tests on OpenDream.
 
-Prints a JSON list for a job matrix, [{"map": "odyssey", "override": 19}, ...], from the maps a server
+Prints a JSON list for a job matrix, [{"map": "odyssey", "override": 19, "boot": true}, ...], from the maps a server
 can select with MAP_OVERRIDE (__DEFINES/__compile_options.dm, resolved through maps/_map_override.dm, or
 to the map vgstation13.dme includes for a value that includes none). Run it from the repository root.
 
@@ -12,7 +12,9 @@ to the map vgstation13.dme includes for a value that includes none). Run it from
 A map's files are maps/<map>.dm, everything it includes (following .dm includes), and every file under a
 folder it includes from, other than maps/ itself. maps/odyssey/ belongs to both odyssey and theseus, for
 example. Paths are compared case-insensitively, since BYOND resolves includes that way.
-A change to the workflow or to the scripts it runs selects test_tiny, so the workflow tests itself.
+A change to the workflow or to the files it runs selects test_tiny, so the workflow tests itself.
+A change to maps/_map_override.dm selects every map, since it decides what each MAP_OVERRIDE value
+compiles. Those maps get "boot": false, so they are only compiled, unless their own files changed too.
 """
 import json
 import re
@@ -26,6 +28,11 @@ SELF = {
     ".github/workflows/opendream_maps.yml",
     "tools/ci/opendream_maps.py",
     "tools/ci/opendream_map_test.sh",
+    # Read or edited by opendream_map_test.sh.
+    "tools/ci/od_lints.dm",
+    "tools/travis/build.py",
+    "tools/travis/config/config.txt",
+    "dependencies.sh",
 }
 SELF_TEST_MAP = "test_tiny"
 
@@ -86,7 +93,7 @@ def list_maps():
             print(f"::warning::{MAP_OVERRIDE_FILE} has no map for MAP_OVERRIDE {override}", file=sys.stderr)
             continue
         name = PurePosixPath(files[override].replace("\\", "/")).stem
-        maps.append({"map": name, "override": override})
+        maps.append({"map": name, "override": override, "boot": True})
     if not maps:
         sys.exit(f"Found no maps in {COMPILE_OPTIONS} and {MAP_OVERRIDE_FILE}")
     return maps
@@ -133,12 +140,15 @@ def _collapse(path):
 
 def changed_maps(changed_list):
     changed = {normalize(line.strip()) for line in read_lines(changed_list) or [] if line.strip()}
+    map_table_changed = normalize(MAP_OVERRIDE_FILE) in changed
     selected = []
     for entry in list_maps():
         files, folders = map_files(entry["map"])
         touched = changed & files or any(path.startswith(folder) for path in changed for folder in folders)
         if touched or (entry["map"] == SELF_TEST_MAP and changed & SELF):
             selected.append(entry)
+        elif map_table_changed:
+            selected.append(dict(entry, boot=False))
     return selected
 
 

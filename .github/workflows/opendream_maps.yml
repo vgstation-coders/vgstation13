@@ -5,8 +5,10 @@ name: OpenDream maps
 # starts on its own, the tests run and the world shuts down.
 #
 # A compile error fails the check. Boot problems (runtimes, failed unit tests, a server that doesn't stop)
-# are annotated and listed in the job summary, but don't fail the check yet: most maps still log runtimes
-# on OpenDream that a mapper didn't cause. Remove continue-on-error from the boot step once they boot clean.
+# are annotated as warnings and listed in the job summary, but don't fail the check yet: most maps still log
+# runtimes on OpenDream that a mapper didn't cause. Remove --report-only from the boot step once they boot clean.
+#
+# A change to maps/_map_override.dm compiles every map, without booting the ones whose own files didn't change.
 #
 # tools/ci/opendream_maps.py picks the maps and says what counts as a map's files.
 # tools/ci/opendream_map_test.sh compiles and boots one map.
@@ -16,9 +18,13 @@ on:
     branches: [ Bleeding-Edge ]
     paths:
     - 'maps/**'
-    - '__DEFINES/__compile_options.dm'
     - '.github/workflows/opendream_maps.yml'
     - 'tools/ci/opendream_map*'
+    # Read or edited by opendream_map_test.sh; listed in opendream_maps.py's SELF too.
+    - 'tools/ci/od_lints.dm'
+    - 'tools/travis/build.py'
+    - 'tools/travis/config/config.txt'
+    - 'dependencies.sh'
   workflow_dispatch:
     inputs:
       maps:
@@ -30,7 +36,8 @@ on:
         default: true
 
 concurrency:
-  group: opendream-maps-${{ github.head_ref || github.run_id }}
+  # By pull request number: head_ref is only the branch name, which PRs from different forks can share.
+  group: opendream-maps-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -75,15 +82,58 @@ jobs:
           echo "maps=$maps" >> "$GITHUB_OUTPUT"
           echo "Maps to test: $maps" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Every map job builds the same commit, and the build is cached under it.
+      # The build job builds this commit once per run, or restores it from the cache.
       - name: Pick OpenDream commit
         id: opendream
         run: echo "sha=$(git ls-remote https://github.com/vgstation-coders/OpenDream.git refs/heads/master | cut -f1)" >> "$GITHUB_OUTPUT"
 
-  map:
-    name: ${{ matrix.map }}
+  # Builds OpenDream once and caches it under its commit, so the map jobs don't each build it and race to
+  # save it. A pull request can only read its own caches and Bleeding-Edge's, so each PR builds once per
+  # OpenDream commit; later pushes to it reuse that build.
+  build-opendream:
+    name: Build OpenDream
     needs: pick-maps
     if: needs.pick-maps.outputs.maps != '[]'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Look up OpenDream build
+        id: opendream-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: opendream/bin
+          key: opendream-bin-${{ runner.os }}-${{ needs.pick-maps.outputs.opendream-sha }}
+          lookup-only: true
+
+      - name: Checkout OpenDream
+        if: steps.opendream-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: vgstation-coders/OpenDream
+          ref: ${{ needs.pick-maps.outputs.opendream-sha }}
+          path: opendream
+          submodules: recursive
+
+      - uses: actions/setup-dotnet@v6
+        if: steps.opendream-cache.outputs.cache-hit != 'true'
+        with:
+          dotnet-version: 10.x
+
+      - name: Build OpenDream
+        if: steps.opendream-cache.outputs.cache-hit != 'true'
+        run: |
+          dotnet build opendream/DMCompiler/DMCompiler.csproj --configuration Release --property WarningLevel=0 /m
+          dotnet build opendream/OpenDreamServer/OpenDreamServer.csproj --configuration Release --property WarningLevel=0 /m
+
+      - name: Save OpenDream build
+        if: steps.opendream-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: opendream/bin
+          key: opendream-bin-${{ runner.os }}-${{ needs.pick-maps.outputs.opendream-sha }}
+
+  map:
+    name: ${{ matrix.map }}
+    needs: [pick-maps, build-opendream]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -112,34 +162,20 @@ jobs:
           dotnet-version: 10.x
 
       - name: Restore OpenDream build
-        id: opendream-cache
         uses: actions/cache/restore@v6
         with:
           path: opendream/bin
           key: opendream-bin-${{ runner.os }}-${{ needs.pick-maps.outputs.opendream-sha }}
-
-      - name: Build OpenDream
-        if: steps.opendream-cache.outputs.cache-hit != 'true'
-        run: |
-          dotnet build opendream/DMCompiler/DMCompiler.csproj --configuration Release --property WarningLevel=0 /m
-          dotnet build opendream/OpenDreamServer/OpenDreamServer.csproj --configuration Release --property WarningLevel=0 /m
-
-      # Saved right away, so a map that fails still leaves the build for the next run.
-      - name: Save OpenDream build
-        if: steps.opendream-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: opendream/bin
-          key: opendream-bin-${{ runner.os }}-${{ needs.pick-maps.outputs.opendream-sha }}
+          fail-on-cache-miss: true
 
       - name: Compile ${{ matrix.map }}
         run: vgstation13/tools/ci/opendream_map_test.sh --map ${{ matrix.override }} --compile-only opendream logs/compile
 
+      # matrix.boot is false for a map picked only because maps/_map_override.dm changed.
       - name: Boot ${{ matrix.map }}
-        if: env.BOOT == 'true'
+        if: env.BOOT == 'true' && matrix.boot
         # Reported, not enforced yet: see the comment at the top.
-        continue-on-error: true
-        run: vgstation13/tools/ci/opendream_map_test.sh --map ${{ matrix.override }} opendream logs/boot
+        run: vgstation13/tools/ci/opendream_map_test.sh --map ${{ matrix.override }} --report-only opendream logs/boot
 
       - name: Upload logs
         if: always()

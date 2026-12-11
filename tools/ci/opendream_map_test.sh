@@ -6,12 +6,13 @@
 # starts on its own, the unit tests run, and then the world deletes itself, which stops the server.
 # It fails on DM runtime errors, failed unit tests or a server that doesn't stop.
 #
-# Usage: tools/ci/opendream_map_test.sh [--map <n>] [--compile-only] <opendream_dir> <log_dir>
+# Usage: tools/ci/opendream_map_test.sh [--map <n>] [--compile-only | --report-only] <opendream_dir> <log_dir>
 #   --map <n>       Use the map that "#define MAP_OVERRIDE <n>" selects (see __DEFINES/__compile_options.dm).
 #                   Without it, a boot uses test_tiny, the map the unit test build selects, and --compile-only
 #                   uses the map vgstation13.dme includes.
 #   --compile-only  Compile the map as a server would run it, without unit tests, and don't boot it.
 #                   Run it before any boot in the same checkout: a boot adds the unit test defines.
+#   --report-only   Boot, but report boot problems as warnings and exit 0 for them. A compile error still fails.
 #   opendream_dir   OpenDream checkout with DMCompiler and OpenDreamServer built (bin/DMCompiler, bin/Content.Server).
 #   log_dir         Where compiler.log and server.log are written.
 #
@@ -23,12 +24,13 @@
 set -euo pipefail
 
 usage() {
-	echo "Usage: $0 [--map <n>] [--compile-only] <opendream_dir> <log_dir>" >&2
+	echo "Usage: $0 [--map <n>] [--compile-only | --report-only] <opendream_dir> <log_dir>" >&2
 	exit 2
 }
 
 map_override=""
 compile_only=0
+report_only=0
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 		--map)
@@ -40,6 +42,10 @@ while [[ $# -gt 0 ]]; do
 			compile_only=1
 			shift
 			;;
+		--report-only)
+			report_only=1
+			shift
+			;;
 		--)
 			shift
 			break
@@ -49,6 +55,10 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 [[ $# -eq 2 ]] || usage
+[[ $compile_only -eq 1 && $report_only -eq 1 ]] && usage
+# How boot problems are annotated.
+problem_level=error
+[[ $report_only -eq 1 ]] && problem_level=warning
 
 vg_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 od_dir="$(cd "$1" && pwd)"
@@ -159,7 +169,7 @@ if [[ $compiler_status -ne 0 || ! -f vgstation13.json ]]; then
 	# DMCompiler reports an error as "Error OD<code> at <file>:<line>:<column>: <message>", with <file>
 	# relative to the repository, so each one can be annotated on its line.
 	if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
-		sed -n -E 's/^Error (OD[0-9]+) at ([^:]+):([0-9]+):([0-9]+): (.*)$/::error file=\2,line=\3,col=\4::\1: \5/p' "$compiler_log" | head -n 10
+		sed -n -E 's/^Error (OD[0-9]+) at ([^:]+):([0-9]+):([0-9]+): (.*)$/::error file=\2,line=\3,col=\4::\1: \5/p' "$compiler_log" | head -n 10 || true
 	fi
 	annotate error "OpenDream failed to compile $label (exit code $compiler_status)"
 	summary "### $label: OpenDream compile failed after ${compile_seconds}s"
@@ -230,7 +240,7 @@ summary "| Unit tests failed | $unit_test_fail |"
 
 if [[ $runtime_count -gt 0 ]]; then
 	failed=1
-	annotate error "$label produced $runtime_count runtime error(s) on OpenDream. First: $(runtime_lines | head -n 1 | sed -E 's/^\[[A-Z]+\] world\.log: //')"
+	annotate "$problem_level" "$label produced $runtime_count runtime error(s) on OpenDream. First: $(runtime_lines | head -n 1 | sed -E 's/^\[[A-Z]+\] world\.log: //')"
 	echo "--- Runtime errors ---"
 	runtime_report
 	summary ""
@@ -242,7 +252,7 @@ fi
 
 if [[ $unit_test_fail -gt 0 ]]; then
 	failed=1
-	annotate error "$unit_test_fail unit test(s) failed on $label"
+	annotate "$problem_level" "$unit_test_fail unit test(s) failed on $label"
 	grep -A 3 'UNIT TEST FAIL' "$server_log" || true
 	summary ""
 	summary "#### Failed unit tests"
@@ -253,15 +263,15 @@ fi
 
 if [[ $((unit_test_pass + unit_test_fail)) -eq 0 ]]; then
 	failed=1
-	annotate error "$label never ran its unit tests, so the round didn't start"
+	annotate "$problem_level" "$label never ran its unit tests, so the round didn't start"
 fi
 
 if [[ $server_status -eq 124 || $server_status -eq 137 ]]; then
 	failed=1
-	annotate error "OpenDreamServer didn't shut down within ${timeout_seconds}s and was killed"
+	annotate "$problem_level" "OpenDreamServer didn't shut down within ${timeout_seconds}s and was killed"
 elif [[ $server_status -ne 0 ]]; then
 	failed=1
-	annotate error "OpenDreamServer exited with code $server_status"
+	annotate "$problem_level" "OpenDreamServer exited with code $server_status"
 fi
 
 engine_errors=$(grep -c '^\[ERRO\]' "$server_log" || true)
@@ -271,5 +281,8 @@ fi
 
 if [[ $failed -eq 0 ]]; then
 	echo "$label booted, ran its unit tests and shut down with no runtime errors."
+elif [[ $report_only -eq 1 ]]; then
+	echo "$label had boot problems; reported only (--report-only)."
+	exit 0
 fi
 exit $failed
