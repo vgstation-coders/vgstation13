@@ -31,84 +31,133 @@
 
 /mob/living/carbon/human/skrell/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Skrell")
+
+/mob/living/carbon/human/skrell/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Skrell Male Tentacles"
 	regenerate_icons()
 
 /mob/living/carbon/human/tajaran/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Tajaran")
+
+/mob/living/carbon/human/tajaran/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Tajaran Ears"
 	regenerate_icons()
 
 /mob/living/carbon/human/unathi/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Unathi")
+
+/mob/living/carbon/human/unathi/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Unathi Horns"
 	regenerate_icons()
 
 /mob/living/carbon/human/vox/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Vox")
+
+/mob/living/carbon/human/vox/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Short Vox Quills"
 	footsound = FOOTSOUND_VOX
 	regenerate_icons()
 
 /mob/living/carbon/human/diona/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Diona")
+
+/mob/living/carbon/human/diona/initialize(mapload)
+	. = ..()
 	regenerate_icons()
 
 /mob/living/carbon/human/skellington/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Skellington", delay_ready_dna)
+
+/mob/living/carbon/human/skellington/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
 /mob/living/carbon/human/skelevox/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Skeletal Vox")
+
+/mob/living/carbon/human/skelevox/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
 /mob/living/carbon/human/plasmaman/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Plasmaman")
+
+/mob/living/carbon/human/plasmaman/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
 /mob/living/carbon/human/muton/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Muton")
+
+/mob/living/carbon/human/muton/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
 /mob/living/carbon/human/grey/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Grey")
+
+/mob/living/carbon/human/grey/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
 /mob/living/carbon/human/golem/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Golem")
+
+/mob/living/carbon/human/golem/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
 /mob/living/carbon/human/vampire/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Vampire")
+
+/mob/living/carbon/human/vampire/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
 /mob/living/carbon/human/slime/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Slime")
+
+/mob/living/carbon/human/slime/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
 /mob/living/carbon/human/insectoid/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Insectoid")
+
+/mob/living/carbon/human/insectoid/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Insectoid Antennae"
 	footsound = FOOTSOUND_VOX
 	regenerate_icons()
 
 /mob/living/carbon/human/NPC/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc)
+
+/mob/living/carbon/human/NPC/initialize(mapload)
+	. = ..()
 	initialize_basic_NPC_components()
 
 /mob/living/carbon/human/frankenstein/New(var/new_loc, delay_ready_dna = 0, no_tail = FALSE) //Just fuck my shit up: the mob
 	var/list/valid_species = (all_species - list("Krampus", "Horror", "Manifested"))
 
 	var/datum/species/new_species = all_species[pick(valid_species)]
-	..(new_loc, new_species.name)
+	..(new_loc, new_species.name, null, no_tail) // no_tail is for initialize()
+
+/mob/living/carbon/human/frankenstein/initialize(mapload, new_species_name, delay_ready_dna, no_tail)
+	. = ..()
+	var/list/valid_species = (all_species - list("Krampus", "Horror", "Manifested"))
 	my_appearance.f_style = pick(facial_hair_styles_list)
 	my_appearance.h_style = pick(hair_styles_list)
 	gender = pick(MALE, FEMALE, NEUTER, PLURAL)
@@ -134,6 +183,9 @@
 
 /mob/living/carbon/human/mushroom/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Mushroom")
+
+/mob/living/carbon/human/mushroom/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Plump Helmet"
 	my_appearance.r_hair = 60
 	my_appearance.g_hair = 40
@@ -142,6 +194,9 @@
 
 /mob/living/carbon/human/lich/New(var/new_loc, delay_ready_dna = 0)
 	..(new_loc, "Undead")
+
+/mob/living/carbon/human/lich/initialize(mapload)
+	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
@@ -186,6 +241,9 @@
 	hud_list[WAGE_HUD]        = new/image/hud('icons/mob/hud.dmi', src, "hudblank")
 
 	..()
+
+/mob/living/carbon/human/initialize(mapload, new_species_name, delay_ready_dna)
+	. = ..()
 
 	if(dna)
 		dna.real_name = real_name

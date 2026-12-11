@@ -27,8 +27,8 @@
 		scoop_up(M)
 	..()
 
-/mob/living/carbon/monkey/diona/New()
-	..()
+/mob/living/carbon/monkey/diona/initialize(mapload)
+	. = ..()
 	setGender(NEUTER)
 	dna.mutantrace = "plant"
 	greaterform = "Diona"

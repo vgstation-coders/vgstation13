@@ -27,6 +27,9 @@
 	init_language = default_language
 	..()
 
+/mob/living/carbon/alien/larva/initialize(mapload)
+	. = ..()
+
 	add_spell(new /spell/aoe_turf/alien_hide, "alien_spell_ready", /obj/abstract/screen/movable/spell_master/alien)
 	add_spell(new /spell/aoe_turf/evolve/larva, "alien_spell_ready", /obj/abstract/screen/movable/spell_master/alien)
 

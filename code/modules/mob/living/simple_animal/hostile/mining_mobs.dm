@@ -548,8 +548,8 @@
 	environment_smash_flags = 0
 	pass_flags = PASSTABLE
 
-/mob/living/simple_animal/hostile/asteroid/hivelordbrood/New()
-	..()
+/mob/living/simple_animal/hostile/asteroid/hivelordbrood/initialize(mapload)
+	. = ..()
 	spawn(100)
 		qdel(src)
 
@@ -563,8 +563,8 @@
 	melee_damage_lower = 4
 	melee_damage_upper = 4
 
-/mob/living/simple_animal/hostile/asteroid/hivelordbrood/guardian/New()
-	..()
+/mob/living/simple_animal/hostile/asteroid/hivelordbrood/guardian/initialize(mapload)
+	. = ..()
 	appearance_flags |= PIXEL_SCALE
 	var/matrix/M = matrix()
 	M.Scale(1.5,1.5) //halfway between regular hivelords and the queen

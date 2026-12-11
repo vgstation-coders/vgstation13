@@ -36,9 +36,8 @@
 /mob/living/carbon/monkey/vox/get_butchering_products()
 	return list(/datum/butchering_product/feathers/voxchicken)
 
-/mob/living/carbon/monkey/vox/New()
-
-	..()
+/mob/living/carbon/monkey/vox/initialize(mapload)
+	. = ..()
 	setGender(NEUTER)
 	dna.mutantrace = "vox"
 	greaterform = "Vox"
@@ -53,9 +52,8 @@
 	icon_state = "chickenskeleton"
 	flag = NO_BREATHE
 
-/mob/living/carbon/monkey/vox/skeletal/New()
-
-	..()
+/mob/living/carbon/monkey/vox/skeletal/initialize(mapload)
+	. = ..()
 	dna.mutantrace = "skelevox"
 	greaterform = "Skeletal Vox"
 	eggsleft = 0

@@ -33,6 +33,9 @@
 
 /mob/living/carbon/New(var/new_loc, var/new_species_name = null, var/delay_ready_dna=0)
 	..()
+
+/mob/living/carbon/initialize(mapload, new_species_name, delay_ready_dna)
+	. = ..()
 	hud_list[CONVERSION_HUD] = new/image/hud('icons/mob/hud.dmi', src, "hudblank")
 	register_event(/event/after_move, src, /mob/living/carbon/proc/update_holomaps)
 

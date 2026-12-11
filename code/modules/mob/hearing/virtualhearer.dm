@@ -23,7 +23,10 @@ var/list/stationary_hearers = list(	/obj/item/device/radio/intercom,
 	animate_movement = 0
 	ignoreinvert = 1
 
+// Deliberately doesn't call the parent New(): a virtualhearer is a bare relay, not a real mob, and must stay out of
+// mob_list and the rest of /mob/initialize(). Marked initialized so SSatoms' sweeps leave it alone too.
 /mob/virtualhearer/New(atom/attachedto)
+	initialized = TRUE
 	virtualhearers += src
 	loc = get_turf(attachedto)
 	attached = attachedto

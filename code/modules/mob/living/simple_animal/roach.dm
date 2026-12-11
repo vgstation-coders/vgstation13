@@ -59,8 +59,8 @@
 
 	var/flyicon = "cockroach_fly" //here so the turk roach uses the proper fly icon
 
-/mob/living/simple_animal/cockroach/New()
-	..()
+/mob/living/simple_animal/cockroach/initialize(mapload)
+	. = ..()
 
 	pixel_x = rand(-20, 20) * PIXEL_MULTIPLIER
 	pixel_y = rand(-20, 20) * PIXEL_MULTIPLIER
@@ -353,8 +353,8 @@
 	stop_automated_movement_when_pulled = 1
 	status_flags = CANPUSH|GODMODE|BUDDHAMODE //No damage, no gibbing
 
-/mob/living/simple_animal/cockroach/turkish/lime/New()
-	..() //cockroach/New() rolls a random maxHealth, override it afterwards
+/mob/living/simple_animal/cockroach/turkish/lime/initialize(mapload)
+	. = ..() //cockroach/initialize() rolls a random maxHealth, override it afterwards
 	maxHealth = 0xFFFFFF - 1
 	health = maxHealth
 

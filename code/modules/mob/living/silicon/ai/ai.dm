@@ -138,11 +138,7 @@ var/list/ai_list = list()
 		/mob/living/silicon/ai/proc/ai_hologram_change)
 
 	if(!safety)//Only used by AIize() to successfully spawn an AI.
-		if(!B)//If there is no player/brain inside.
-			new/obj/structure/AIcore/deactivated(loc)//New empty terminal.
-			qdel(src)//Delete AI.
-			return
-		else
+		if(B) //Without a player/brain inside, initialize() deletes the AI.
 			if(B.brainmob.mind)
 				B.brainmob.mind.transfer_to(src)
 
@@ -161,8 +157,14 @@ var/list/ai_list = list()
 				stored_freqs = 1
 
 			job = "AI"
-	ai_list += src
 	..()
+
+/mob/living/silicon/ai/initialize(mapload, var/datum/ai_laws/L, var/obj/item/device/mmi/B, var/safety = FALSE)
+	. = ..()
+	if(!safety && !B)//If there is no player/brain inside.
+		new/obj/structure/AIcore/deactivated(loc)//New empty terminal.
+		return INITIALIZE_HINT_QDEL //Delete AI.
+	ai_list += src
 	if(!safety)
 		if(prob(25))
 			playsound(src, get_sfx("windows error"), 75, FALSE)

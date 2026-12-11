@@ -108,8 +108,8 @@
 		return S.slime_lifestage == SLIME_ADULT
 	return FALSE
 
-/mob/living/carbon/slime/adult/New()
-	..()
+/mob/living/carbon/slime/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/orange
 	slime_mutation[2] = /mob/living/carbon/slime/metal
 	slime_mutation[3] = /mob/living/carbon/slime/blue
@@ -949,8 +949,8 @@
 	persistent_type_replacement = /obj/effect/decal/cleanable/golem_rune/persistent
 	reagent = SLIMEJELLY
 
-/obj/effect/decal/cleanable/golem_rune/New()
-	..()
+/obj/effect/decal/cleanable/golem_rune/initialize(mapload)
+	. = ..()
 	if(!recruiter)
 		recruiter = new(src)
 		recruiter.display_name = "adamantine golem"
@@ -965,7 +965,6 @@
 		recruiter.recruited = new /callback(src, nameof(src::recruiter_recruited()))
 	spawn(5 SECONDS)
 		try_recruit()
-
 
 /obj/effect/decal/cleanable/golem_rune/proc/try_recruit()
 	if(recruiting || !src)

@@ -139,9 +139,6 @@ var/global/list/crate_mimic_disguises = list(\
 
 	..()
 
-	drop_meat(src)
-	meat_taken--
-
 /mob/living/simple_animal/hostile/mimic/crate/Life()
 	if(!angry)
 		if(health < maxHealth)
@@ -181,14 +178,16 @@ var/global/list/crate_mimic_disguises = list(\
 
 /mob/living/simple_animal/hostile/mimic/crate/initialize(mapload)
 	. = ..()
-	if(!take_items_on_spawn)
-		return
-	//Put all loot inside us!
-	for(var/obj/item/I in loc)
-		if(I.anchored || I.density)
-			continue
+	if(take_items_on_spawn)
+		//Put all loot inside us!
+		for(var/obj/item/I in loc)
+			if(I.anchored || I.density)
+				continue
 
-		I.forceMove(src)
+			I.forceMove(src)
+
+	drop_meat(src)
+	meat_taken--
 
 /mob/living/simple_animal/hostile/mimic/crate/attackby(obj/W, mob/user)
 	if(angry) //If we're angry - proceed as normal
@@ -520,7 +519,10 @@ var/global/list/protected_objects = list(
 	var/time_to_die=0 // The world.time after which we expire. (0 = no time limit)
 
 /mob/living/simple_animal/hostile/mimic/copy/New(loc, var/obj/copy, var/mob/living/creator, var/destroy_original = 0, var/duration=0)
-	..(loc)
+	..(loc, copy, creator, destroy_original, duration) // Positionally, as the named arguments only reach this proc
+
+/mob/living/simple_animal/hostile/mimic/copy/initialize(mapload, var/obj/copy, var/mob/living/creator, var/destroy_original = 0, var/duration=0)
+	. = ..()
 	CopyObject(copy, creator, destroy_original)
 	if(duration)
 		time_to_die=world.time+duration
