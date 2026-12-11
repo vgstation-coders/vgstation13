@@ -173,11 +173,11 @@
 
 	var/obj/structure/blob_volcano/parent = null
 
-/mob/living/simple_animal/hostile/blobspore/domesticated/New(loc, var/obj/structure/blob_volcano/parent_volcano)
+/mob/living/simple_animal/hostile/blobspore/domesticated/initialize(mapload, var/obj/structure/blob_volcano/parent_volcano)
+	. = ..()
 	if(istype(parent_volcano))
 		src.parent = parent_volcano
 		src.parent.spores += src
-	..()
 
 /mob/living/simple_animal/hostile/blobspore/domesticated/Destroy()
 	if(src.parent)

@@ -37,7 +37,7 @@
 
 	//produce a new body
 	var/datum/dna/new_dna = brainmob.dna.Clone()
-	var/mob/living/carbon/human/new_body = new /mob/living/carbon/human(src, new_dna.species, delay_ready_dna = TRUE)
+	var/mob/living/carbon/human/new_body = new /mob/living/carbon/human(src, new_dna.species, TRUE)
 	new_body.dna = new_dna
 	new_body.real_name = new_dna.real_name
 	new_body.flavor_text = new_dna.flavor_text

@@ -139,7 +139,7 @@ var/obj/structure/dorfpod/center/dorfpod
 					if((G.mind && (G.mind.current.stat != DEAD) ||  G.mind != clonemind))
 						return
 	var/turf/exit = get_step(src,SOUTH)
-	var/mob/living/carbon/human/H = new /mob/living/carbon/human(exit, R.dna.species, delay_ready_dna = TRUE)
+	var/mob/living/carbon/human/H = new /mob/living/carbon/human(exit, R.dna.species, TRUE)
 	H.times_cloned = R.times_cloned +1
 	H.talkcount = R.talkcount
 	if(R.clown)

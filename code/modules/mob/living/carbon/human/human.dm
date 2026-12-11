@@ -7,7 +7,7 @@
 	icon_state = "body_m_s"
 	can_butcher = 1
 	meat_type = /obj/item/weapon/reagent_containers/food/snacks/meat/human
-	var/datum/species/species //Contains icon generation and language information, set during New().
+	var/datum/species/species //Contains icon generation and language information, set during initialize().
 	var/embedded_flag	  //To check if we've need to roll for damage on movement while an item is imbedded in us.
 	var/footsound = FOOTSOUND_HUMAN
 	var/stepstaken = 0
@@ -24,37 +24,37 @@
 /mob/living/carbon/human/manifested
 	real_name = "Manifested Ghost"
 	status_flags = GODMODE|CANPUSH
-
-/mob/living/carbon/human/manifested/New(var/new_loc, delay_ready_dna = 0)
 	underwear = 0
-	..(new_loc, "Manifested")
 
-/mob/living/carbon/human/skrell/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Skrell")
+/mob/living/carbon/human/manifested/choose_species(new_species_name)
+	return "Manifested"
+
+/mob/living/carbon/human/skrell/choose_species(new_species_name)
+	return "Skrell"
 
 /mob/living/carbon/human/skrell/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Skrell Male Tentacles"
 	regenerate_icons()
 
-/mob/living/carbon/human/tajaran/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Tajaran")
+/mob/living/carbon/human/tajaran/choose_species(new_species_name)
+	return "Tajaran"
 
 /mob/living/carbon/human/tajaran/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Tajaran Ears"
 	regenerate_icons()
 
-/mob/living/carbon/human/unathi/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Unathi")
+/mob/living/carbon/human/unathi/choose_species(new_species_name)
+	return "Unathi"
 
 /mob/living/carbon/human/unathi/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Unathi Horns"
 	regenerate_icons()
 
-/mob/living/carbon/human/vox/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Vox")
+/mob/living/carbon/human/vox/choose_species(new_species_name)
+	return "Vox"
 
 /mob/living/carbon/human/vox/initialize(mapload)
 	. = ..()
@@ -62,79 +62,79 @@
 	footsound = FOOTSOUND_VOX
 	regenerate_icons()
 
-/mob/living/carbon/human/diona/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Diona")
+/mob/living/carbon/human/diona/choose_species(new_species_name)
+	return "Diona"
 
 /mob/living/carbon/human/diona/initialize(mapload)
 	. = ..()
 	regenerate_icons()
 
-/mob/living/carbon/human/skellington/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Skellington", delay_ready_dna)
+/mob/living/carbon/human/skellington/choose_species(new_species_name)
+	return "Skellington"
 
 /mob/living/carbon/human/skellington/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
-/mob/living/carbon/human/skelevox/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Skeletal Vox")
+/mob/living/carbon/human/skelevox/choose_species(new_species_name)
+	return "Skeletal Vox"
 
 /mob/living/carbon/human/skelevox/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
-/mob/living/carbon/human/plasmaman/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Plasmaman")
+/mob/living/carbon/human/plasmaman/choose_species(new_species_name)
+	return "Plasmaman"
 
 /mob/living/carbon/human/plasmaman/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
-/mob/living/carbon/human/muton/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Muton")
+/mob/living/carbon/human/muton/choose_species(new_species_name)
+	return "Muton"
 
 /mob/living/carbon/human/muton/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
-/mob/living/carbon/human/grey/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Grey")
+/mob/living/carbon/human/grey/choose_species(new_species_name)
+	return "Grey"
 
 /mob/living/carbon/human/grey/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
-/mob/living/carbon/human/golem/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Golem")
+/mob/living/carbon/human/golem/choose_species(new_species_name)
+	return "Golem"
 
 /mob/living/carbon/human/golem/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
-/mob/living/carbon/human/vampire/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Vampire")
+/mob/living/carbon/human/vampire/choose_species(new_species_name)
+	return "Vampire"
 
 /mob/living/carbon/human/vampire/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
-/mob/living/carbon/human/slime/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Slime")
+/mob/living/carbon/human/slime/choose_species(new_species_name)
+	return "Slime"
 
 /mob/living/carbon/human/slime/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
-/mob/living/carbon/human/insectoid/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Insectoid")
+/mob/living/carbon/human/insectoid/choose_species(new_species_name)
+	return "Insectoid"
 
 /mob/living/carbon/human/insectoid/initialize(mapload)
 	. = ..()
@@ -142,15 +142,9 @@
 	footsound = FOOTSOUND_VOX
 	regenerate_icons()
 
-/mob/living/carbon/human/NPC/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc)
-
 /mob/living/carbon/human/NPC/initialize(mapload)
 	. = ..()
 	initialize_basic_NPC_components()
-
-/mob/living/carbon/human/frankenstein/New(var/new_loc, delay_ready_dna = 0, no_tail = FALSE) //Just fuck my shit up: the mob
-	..(new_loc, null, null, no_tail) // no_tail is for initialize()
 
 /mob/living/carbon/human/frankenstein/choose_species(new_species_name)
 	var/list/valid_species = (all_species - list("Krampus", "Horror", "Manifested"))
@@ -158,7 +152,7 @@
 	var/datum/species/new_species = all_species[pick(valid_species)]
 	return new_species.name
 
-/mob/living/carbon/human/frankenstein/initialize(mapload, new_species_name, delay_ready_dna, no_tail)
+/mob/living/carbon/human/frankenstein/initialize(mapload, new_species_name, delay_ready_dna, no_tail = FALSE) //Just fuck my shit up: the mob
 	. = ..()
 	var/list/valid_species = (all_species - list("Krampus", "Horror", "Manifested"))
 	my_appearance.f_style = pick(facial_hair_styles_list)
@@ -184,8 +178,8 @@
 		tail_datum.update_tail(src, random = TRUE)
 	update_body()
 
-/mob/living/carbon/human/mushroom/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Mushroom")
+/mob/living/carbon/human/mushroom/choose_species(new_species_name)
+	return "Mushroom"
 
 /mob/living/carbon/human/mushroom/initialize(mapload)
 	. = ..()
@@ -195,15 +189,16 @@
 	my_appearance.b_hair = 80
 	regenerate_icons()
 
-/mob/living/carbon/human/lich/New(var/new_loc, delay_ready_dna = 0)
-	..(new_loc, "Undead")
+/mob/living/carbon/human/lich/choose_species(new_species_name)
+	return "Undead"
 
 /mob/living/carbon/human/lich/initialize(mapload)
 	. = ..()
 	my_appearance.h_style = "Bald"
 	regenerate_icons()
 
-/mob/living/carbon/human/New(var/new_loc, var/new_species_name = null, var/delay_ready_dna=0)
+/mob/living/carbon/human/initialize(mapload, new_species_name, delay_ready_dna)
+	// Species, reagents and DNA come before the parent setup, which already treats us as a human
 	new_species_name = choose_species(new_species_name)
 	my_appearance = new // Initialise how they look.
 	if(new_species_name)
@@ -241,9 +236,6 @@
 	hud_list[STATUS_HUD_OOC]  = new/image/hud('icons/mob/hud.dmi', src, "hudhealthy")
 	hud_list[WAGE_HUD]        = new/image/hud('icons/mob/hud.dmi', src, "hudblank")
 
-	..()
-
-/mob/living/carbon/human/initialize(mapload, new_species_name, delay_ready_dna)
 	. = ..()
 	multicolor_skin_r = rand(0,255)	//Only used when the human has a species datum with the MULTICOLOR anatomical flag
 	multicolor_skin_g = rand(0,255)
@@ -280,7 +272,7 @@
 	register_event(/event/equipped, src, nameof(src::update_name()))
 	register_event(/event/unequipped, src, nameof(src::update_name()))
 
-// The species New() sets up, from the one it was given (null for the default)
+// The species initialize() sets up, from the one it was given (null for the default)
 /mob/living/carbon/human/proc/choose_species(new_species_name)
 	return new_species_name
 

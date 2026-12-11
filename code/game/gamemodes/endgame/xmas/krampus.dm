@@ -27,8 +27,8 @@
 	real_name = "Krampus"
 	status_flags = GODMODE|CANPUSH|UNPACIFIABLE
 
-/mob/living/carbon/human/krampus/New(var/new_loc)
-  ..(new_loc, "Krampus")
+/mob/living/carbon/human/krampus/choose_species(new_species_name)
+	return "Krampus"
 
 /mob/living/carbon/human/krampus/initialize(mapload)
 	. = ..()

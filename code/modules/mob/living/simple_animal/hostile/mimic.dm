@@ -129,16 +129,6 @@ var/global/list/crate_mimic_disguises = list(\
 	health = 100
 	var/take_items_on_spawn = TRUE
 
-/mob/living/simple_animal/hostile/mimic/crate/New(loc, atom/new_disguise = null)
-	if(ispath(new_disguise))
-		copied_object = new_disguise
-	else if(istype(new_disguise))
-		copied_object = new_disguise.type
-	else
-		environment_disguise()
-
-	..()
-
 /mob/living/simple_animal/hostile/mimic/crate/Life()
 	if(!angry)
 		if(health < maxHealth)
@@ -176,7 +166,15 @@ var/global/list/crate_mimic_disguises = list(\
 
 	..()
 
-/mob/living/simple_animal/hostile/mimic/crate/initialize(mapload)
+/mob/living/simple_animal/hostile/mimic/crate/initialize(mapload, atom/new_disguise = null)
+	// The disguise is picked before the parent setup applies it
+	if(ispath(new_disguise))
+		copied_object = new_disguise
+	else if(istype(new_disguise))
+		copied_object = new_disguise.type
+	else
+		environment_disguise()
+
 	. = ..()
 	if(take_items_on_spawn)
 		//Put all loot inside us!
@@ -517,9 +515,6 @@ var/global/list/protected_objects = list(
 	var/destroy_objects = 0
 	var/knockdown_people = 0
 	var/time_to_die=0 // The world.time after which we expire. (0 = no time limit)
-
-/mob/living/simple_animal/hostile/mimic/copy/New(loc, var/obj/copy, var/mob/living/creator, var/destroy_original = 0, var/duration=0)
-	..(loc, copy, creator, destroy_original, duration) // Positionally, as the named arguments only reach this proc
 
 /mob/living/simple_animal/hostile/mimic/copy/initialize(mapload, var/obj/copy, var/mob/living/creator, var/destroy_original = 0, var/duration=0)
 	. = ..()

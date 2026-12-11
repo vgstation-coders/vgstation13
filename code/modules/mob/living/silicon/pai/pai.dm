@@ -102,11 +102,12 @@
 		"Sleep Toxin" = STOXIN,
 	)
 
-/mob/living/silicon/pai/New(var/obj/item/device/paicard)
+// Made with new(card): the card is our loc
+/mob/living/silicon/pai/initialize(mapload)
+	. = ..()
 	change_sight(removing = BLIND)
 	canmove = FALSE
-	forceMove(paicard)
-	card = paicard
+	card = loc
 	sradio = new(src)
 	if(!radio)
 		radio = new(src)
@@ -128,7 +129,6 @@
 	painews = new(src)
 
 	verbs.Remove(/mob/living/silicon/verb/state_laws)
-	..()
 
 /mob/living/silicon/pai/Login()
 	..()

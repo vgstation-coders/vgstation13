@@ -469,7 +469,7 @@ var/list/meteor_warnings = list()
 		var/meatamount = initial(mob_to_gib.meat_amount) ? initial(mob_to_gib.meat_amount) : initial(mob_to_gib.size)
 		for(var/i in 1 to meatamount)
 			new meattype(loc)
-	new /obj/effect/gibspawner/human(loc, fleshcolor = species ? species.flesh_color : DEFAULT_FLESH, bloodcolor = species ? species.blood_color : DEFAULT_BLOOD)
+	new /obj/effect/gibspawner/human(loc, null, null, species ? species.flesh_color : DEFAULT_FLESH, species ? species.blood_color : DEFAULT_BLOOD)
 	qdel(src)
 
 
@@ -512,7 +512,7 @@ var/list/meteor_warnings = list()
 		if(penetration >= A.penetration_dampening)	//if the obstacle is too resistant, we don't go through it.
 			penetration = max(0, penetration - A.penetration_dampening)
 
-			new/obj/effect/blob/shield(T, no_morph = 1) // if the meteor goes through, we leave a strong blob on it to prevent sudden airflow
+			new/obj/effect/blob/shield(T, null, 1) // if the meteor goes through, we leave a strong blob on it to prevent sudden airflow
 			forceMove(T)
 			update_pixel()
 			pixel_x = PixelX
@@ -537,7 +537,7 @@ var/list/meteor_warnings = list()
 	qdel(src)
 
 /obj/item/projectile/meteor/blob/proc/do_blob_stuff(var/turf/T)
-	new/obj/effect/blob/normal(T, no_morph = 1)
+	new/obj/effect/blob/normal(T, null, 1)
 
 /obj/item/projectile/meteor/blob/node
 	name = "Blob Node"
@@ -546,7 +546,7 @@ var/list/meteor_warnings = list()
 	penetration = 10
 
 /obj/item/projectile/meteor/blob/node/do_blob_stuff(var/turf/T)
-	new/obj/effect/blob/node(T, no_morph = 1)
+	new/obj/effect/blob/node(T, null, 1)
 
 var/list/blob_candidates = list()
 
@@ -587,9 +587,9 @@ var/list/blob_candidates = list()
 	log_admin("Blob core meteor impacted at [formatJumpTo(T)] controlled by [key_name(blob_candidate)].")
 	message_admins("Blob core meteor impacted at [formatJumpTo(T)] controlled by [key_name(blob_candidate)].")
 	if(blob_candidate && istype(blob_candidate.mob, /mob/dead/observer))
-		new/obj/effect/blob/core(T, new_overmind = blob_candidate, no_morph = 1, new_rate = 4)
+		new/obj/effect/blob/core(T, 200, blob_candidate, 4, null, "new", 1)
 	else
-		new/obj/effect/blob/core(T, no_morph = 1, new_rate = 4)
+		new/obj/effect/blob/core(T, 200, null, 4, null, "new", 1)
 	blob_candidate = null
 
 //It's a tool to debug and test stuff, ok? Pls don't hand them out to players unless you just want to set the world on fire.
