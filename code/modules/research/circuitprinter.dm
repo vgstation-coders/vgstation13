@@ -33,9 +33,6 @@ using metal and glass, it uses glass and reagents (usually sulfuric acis).
 
 	var/draining = FALSE
 
-/obj/machinery/r_n_d/fabricator/circuit_imprinter/initialize(mapload)
-	. = ..()
-
 	part_sets = list(
 		"Machine Boards" = list(),
 		"Console Boards" = list(),
@@ -44,6 +41,9 @@ using metal and glass, it uses glass and reagents (usually sulfuric acis).
 		"Engineering Boards" = list(),
 		"Misc" = list()
 	)
+
+/obj/machinery/r_n_d/fabricator/circuit_imprinter/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/circuit_imprinter,

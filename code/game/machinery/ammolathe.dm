@@ -19,9 +19,6 @@
 
 	one_part_set_only = 0
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/ammolathe/initialize(mapload)
-	. = ..()
-
 	part_sets = list(
 		"Weapons"=list(
 		new /obj/item/weapon/gun/projectile/glock/lockbox(), \
@@ -90,6 +87,9 @@
 		new /obj/item/weapon/storage/box/fanshotshells(), \
 		)
 	)
+
+/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/ammolathe/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/ammolathe,

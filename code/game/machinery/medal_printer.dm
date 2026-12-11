@@ -16,9 +16,6 @@
 						MAT_PLASMA
 	)
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/medal_printer/initialize(mapload)
-	. = ..()
-
 	part_sets = list(
 		"Standard_Medals"=list(
 		new /obj/item/clothing/accessory/medal/participation(), \
@@ -34,6 +31,9 @@
 		new /obj/item/clothing/accessory/medal/gold/heroism(), \
 		new /obj/item/clothing/accessory/medal/nobel_science(), \
 	))
+
+/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/medal_printer/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/medal_printer,

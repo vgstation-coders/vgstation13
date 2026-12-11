@@ -45,9 +45,6 @@
 	screen = MECH_SCREEN_MAIN
 
 
-/obj/machinery/r_n_d/fabricator/mech/initialize(mapload)
-	. = ..()
-
 	part_sets = list(//set names must be unique
 		"Robot"=list(
 		),
@@ -89,6 +86,9 @@
 		"Misc"=list(
 		)
 	)
+
+/obj/machinery/r_n_d/fabricator/mech/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/mechfab,
