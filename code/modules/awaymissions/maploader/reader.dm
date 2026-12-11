@@ -249,6 +249,15 @@ var/global/list/cached_parsed_maps = list()
 		parsed.bounds[MAP_MAXY] - parsed.bounds[MAP_MINY] + 1,
 	)
 
+/// The key loaded_areas keeps an area under: its path, plus its var edits if it has any.
+/dmm_suite/proc/area_cache_key(area_path, list/attributes)
+	if(!length(attributes))
+		return area_path
+	var/list/parts = list("[area_path]")
+	for(var/attribute in attributes)
+		parts += "[attribute]=[attributes[attribute]]"
+	return jointext(parts, ";")
+
 /dmm_suite/proc/preload_map_areas(var/list/model_cache, var/list/base_area_models)
 	empty_model_key = null
 	for(var/model_key in model_cache)
@@ -264,16 +273,23 @@ var/global/list/cached_parsed_maps = list()
 		if(!empty_model_key && is_base_area_model && area_path == world.area)
 			empty_model_key = model_key
 
-		var/area/resolved_area = loaded_areas[area_path]
+		var/area_key = area_cache_key(area_path, members_attributes[area_index])
+		var/area/resolved_area = loaded_areas[area_key]
 		if(ispath(area_path, /area) && area_path != /area/template_noop && !resolved_area)
-			resolved_area = locate(area_path) in areas
+			// An area with var edits is its own area, as in a compiled map. One without reuses the area of that exact type:
+			// locate(area_path) would also match a subtype's area.
+			if(area_key == area_path)
+				for(var/area/A in areas)
+					if(A.type == area_path)
+						resolved_area = A
+						break
 			if(!resolved_area)
 				_preloader.setup(members_attributes[area_index], area_path)
 				resolved_area = new area_path(null)
 				if(use_preloader)
 					_preloader.load(resolved_area)
 				areas |= resolved_area
-			loaded_areas[area_path] = resolved_area
+			loaded_areas[area_key] = resolved_area
 
 		if(is_base_area_model && isarea(resolved_area) && !isspace(resolved_area))
 			if(!resolved_area.alert_holder)
@@ -555,7 +571,8 @@ var/global/list/cached_parsed_maps = list()
 	if(members[area_index] == /area/template_noop)
 		instance = get_area(locate(xcrd, ycrd, zcrd))
 	else
-		instance = loaded_areas[members[area_index]]
+		var/area_key = area_cache_key(members[area_index], members_attributes[area_index])
+		instance = loaded_areas[area_key]
 		if(!isarea(instance) && ispath(members[area_index], /area))
 			var/area_path = members[area_index]
 			_preloader.setup(members_attributes[area_index], area_path)
@@ -563,7 +580,7 @@ var/global/list/cached_parsed_maps = list()
 			if(use_preloader)
 				_preloader.load(instance)
 			areas |= instance
-			loaded_areas[members[area_index]] = instance
+			loaded_areas[area_key] = instance
 		if(!isarea(instance))
 			WARNING("Instance at [members[area_index]] is not an area!")
 
