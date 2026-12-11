@@ -363,6 +363,8 @@ var/global/list/cached_parsed_maps = list()
 /// Loads TGM directly by columns instead of rebuilding complete rows.
 /dmm_suite/proc/load_tgm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models, var/batch)
 	var/list/spawned_atoms = list()
+	// Objects are placed once every area and turf of the load is down, as in maps compiled into the world.
+	var/list/deferred_objects = list()
 	var/map_width = parsed.bounds[MAP_MAXX] - parsed.bounds[MAP_MINX] + 1
 	var/map_height = parsed.bounds[MAP_MAXY] - parsed.bounds[MAP_MINY] + 1
 	var/work_since_yield = 0
@@ -430,7 +432,7 @@ var/global/list/cached_parsed_maps = list()
 					target_x = x_offset + map_height - relative_y + 1
 					target_y = y_offset + relative_x
 
-			var/list/new_atoms = parse_grid(parsed_model, target_x, target_y, z_offset + relative_z - 1, rotate, overwrite, collect_atoms)
+			var/list/new_atoms = parse_grid(parsed_model, target_x, target_y, z_offset + relative_z - 1, rotate, overwrite, collect_atoms, deferred_objects)
 			if(collect_atoms)
 				spawned_atoms |= new_atoms
 			line_index++
@@ -442,11 +444,14 @@ var/global/list/cached_parsed_maps = list()
 
 		if(collect_atoms && !remove_lag)
 			LOADER_SLEEP(batch)
+	load_deferred_objects(deferred_objects, rotate, overwrite, collect_atoms ? spawned_atoms : null, remove_lag, batch)
 	return spawned_atoms
 
 /// Loads standard DMM grid sets using each block's embedded coordinates.
 /dmm_suite/proc/load_dmm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models, var/batch)
 	var/list/spawned_atoms = list()
+	// Objects are placed once every area and turf of the load is down, as in maps compiled into the world.
+	var/list/deferred_objects = list()
 	var/map_width = parsed.bounds[MAP_MAXX] - parsed.bounds[MAP_MINX] + 1
 	var/map_height = parsed.bounds[MAP_MAXY] - parsed.bounds[MAP_MINY] + 1
 	var/key_len = parsed.key_len
@@ -522,7 +527,7 @@ var/global/list/cached_parsed_maps = list()
 						target_x = x_offset + map_height - relative_y + 1
 						target_y = y_offset + relative_x
 
-				var/list/new_atoms = parse_grid(parsed_model, target_x, target_y, z_offset + relative_z - 1, rotate, overwrite, collect_atoms)
+				var/list/new_atoms = parse_grid(parsed_model, target_x, target_y, z_offset + relative_z - 1, rotate, overwrite, collect_atoms, deferred_objects)
 				if(collect_atoms)
 					spawned_atoms |= new_atoms
 				tile_index++
@@ -534,10 +539,11 @@ var/global/list/cached_parsed_maps = list()
 
 			if(collect_atoms && !remove_lag)
 				LOADER_SLEEP(batch)
+	load_deferred_objects(deferred_objects, rotate, overwrite, collect_atoms ? spawned_atoms : null, remove_lag, batch)
 	return spawned_atoms
 
-/** Instantiates one parsed map model at a coordinate. */
-/dmm_suite/proc/parse_grid(var/list/parsed_model, var/xcrd as num, var/ycrd as num, var/zcrd as num, var/rotate as num, var/overwrite as num, var/collect_atoms = TRUE)
+/** Instantiates one parsed map model at a coordinate. Given deferred_objects, it places only the area and turf, and queues the model's objects for load_deferred_objects(). */
+/dmm_suite/proc/parse_grid(var/list/parsed_model, var/xcrd as num, var/ycrd as num, var/zcrd as num, var/rotate as num, var/overwrite as num, var/collect_atoms = TRUE, var/list/deferred_objects)
 	var/list/members = parsed_model[1]
 	var/list/members_attributes = parsed_model[2]
 	var/list/spawned_atoms = collect_atoms ? list() : null
@@ -601,15 +607,40 @@ var/global/list/cached_parsed_maps = list()
 	if(collect_atoms)
 		spawned_atoms.Add(loaded_turf)
 
-	for(var/index = 1, index < first_turf_index, index++)
-		var/atom/new_atom = instance_atom(members[index], members_attributes[index], xcrd, ycrd, zcrd, rotate, overwrite)
-		if(!collect_atoms || (new_atom && new_atom.gcDestroyed))
-			continue
-		spawned_atoms.Add(new_atom)
+	if(first_turf_index > 1)
+		if(deferred_objects)
+			var/position = deferred_objects.len
+			deferred_objects.len += 4
+			deferred_objects[position + 1] = parsed_model
+			deferred_objects[position + 2] = xcrd
+			deferred_objects[position + 3] = ycrd
+			deferred_objects[position + 4] = zcrd
+		else
+			parse_objects(parsed_model, xcrd, ycrd, zcrd, rotate, overwrite, spawned_atoms)
 
 	if(collect_atoms && !spawned_atoms.len)
 		WARNING("No atoms spawned in grid parse!")
 	return spawned_atoms
+
+/** Instantiates the objects of one parsed map model at a coordinate, adding them to spawned_atoms if given. */
+/dmm_suite/proc/parse_objects(var/list/parsed_model, var/xcrd, var/ycrd, var/zcrd, var/rotate, var/overwrite, var/list/spawned_atoms)
+	var/list/members = parsed_model[1]
+	var/list/members_attributes = parsed_model[2]
+	for(var/index = 1, index <= members.len && !ispath(members[index], /turf) && !ispath(members[index], /area), index++)
+		var/atom/new_atom = instance_atom(members[index], members_attributes[index], xcrd, ycrd, zcrd, rotate, overwrite)
+		if(spawned_atoms && new_atom && !new_atom.gcDestroyed)
+			spawned_atoms.Add(new_atom)
+
+/** Places the objects parse_grid() queued, in the order it queued them. */
+/dmm_suite/proc/load_deferred_objects(var/list/deferred_objects, var/rotate, var/overwrite, var/list/spawned_atoms, var/remove_lag, var/batch)
+	var/work_since_yield = 0
+	for(var/position = 1, position < deferred_objects.len, position += 4)
+		parse_objects(deferred_objects[position], deferred_objects[position + 1], deferred_objects[position + 2], deferred_objects[position + 3], rotate, overwrite, spawned_atoms)
+		if(remove_lag)
+			LOADER_CHECK_TICK(batch)
+		else if(++work_since_yield >= 100)
+			LOADER_CHECK_TICK(batch)
+			work_since_yield = 0
 
 /dmm_suite/proc/instance_atom(var/path, var/list/attributes, var/x, var/y, var/z, var/rotate, var/overwrite, var/direct_turf_load = FALSE)
 	if(!path)
