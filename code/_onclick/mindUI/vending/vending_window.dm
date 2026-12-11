@@ -41,6 +41,11 @@
 	var/shelf_size = MIND_UI_SCHEMA_DEFAULT_REPEAT	// How many products one page of the shelf shows, the "max" of the schema's "products" repeat
 
 /datum/mind_ui/window/vending/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum, var/schema)
+	// One machine's window replaces another's, like the HTML window does. single_instance only replaces those with the same schema.
+	if(istype(M))
+		for(var/datum/mind_ui/window/vending/other in M.activeWindows.Copy())
+			if(other.host != host_datum)
+				other.Close()
 	var/datum/mind_ui_schema/S = get_mind_ui_schema(schema)
 	shelf_size = vending_shelf_size(S?.data) // before ..(), which already lays out the shelf
 	..()
@@ -67,14 +72,17 @@
 // The machine has to be in reach, not just in sight: the window closes as soon as its user steps away from the machine, rather
 // than staying until they're out of sight. Its product bin checks it twice a second too, see /obj/abstract/mind_ui_element/hoverable/vending_bin.
 // Silicons and ghosts use machines from afar, by their state's own rules.
+// Like attack_hand() and Topic(), the machine can't be used lying down.
 /datum/mind_ui/window/vending/ComputeStatus(var/mob/user)
 	. = ..()
-	if(. <= UI_CLOSE || !isliving(user) || issilicon(user))
+	if(. <= UI_CLOSE || !isliving(user))
 		return
 	var/mob/living/L = user
 	var/atom/movable/machine = host
-	if(L.shared_living_ui_distance(machine, viewcheck = FALSE) < UI_INTERACTIVE)
+	if(!issilicon(L) && L.shared_living_ui_distance(machine, viewcheck = FALSE) < UI_INTERACTIVE)
 		return UI_CLOSE
+	if(L.lying)
+		return min(., UI_UPDATE)
 
 // The "max" of the first child repeating "products" in a schema node, or in its children
 /proc/vending_shelf_size(var/list/node)
@@ -537,9 +545,19 @@ var/list/vending_art_centrings = list()
 
 // The price of R for user, as the display and tooltips show it
 /obj/machinery/vending/proc/mind_ui_price_text(datum/data/vending_product/R, mob/user)
-	if(!R.price || (user && (issilicon(user) || isAdminGhost(user))))
+	if(!R.price || (user && mind_ui_vends_free(user)))
 		return "FREE"
 	return vending_led_price(R.price)
+
+// Whether user gets the products with a price for free, see get_vend_mode(): admin ghosts, and the cyborgs whose module lets them
+// buy, like MoMMIs. The other silicons are refused them.
+/obj/machinery/vending/proc/mind_ui_vends_free(mob/user)
+	if(isAdminGhost(user))
+		return TRUE
+	if(isrobot(user) && !is_custom_machine)
+		var/mob/living/silicon/robot/borg = user
+		return HAS_MODULE_QUIRK(borg, MODULE_CAN_BUY) ? TRUE : FALSE
+	return FALSE
 
 /proc/vending_category_name(var/category)
 	switch(category)
@@ -645,6 +663,14 @@ var/list/vending_art_centrings = list()
 		return FALSE
 	if(get_vend_mode(user) == VEND_REFUSED)
 		return FALSE
+	// An electrified machine shocks whoever touches it, like attack_hand() does each time the HTML window is used. The wires
+	// shock through their own CanUse().
+	if(action != "wire")
+		if(seconds_electrified > 0)
+			if(shock(user, 100))
+				return FALSE
+		else if(seconds_electrified)
+			seconds_electrified = 0
 
 	switch(action)
 		// What only this viewer sees
@@ -717,6 +743,11 @@ var/list/vending_art_centrings = list()
 				W.page = 1
 				W.input = ""
 		if("remove_coin")
+			// The coin pays for premium products, so it stays in while one waits for its payment
+			if(currently_vending)
+				W.ShowMessage("PAY", "OR C")
+				W.Refresh()
+				return FALSE
 			if(!remove_coin(user))
 				return FALSE
 		if("take")

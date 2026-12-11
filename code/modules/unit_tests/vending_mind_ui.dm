@@ -76,7 +76,19 @@
 	for(var/turf/T in turfs)
 		for(var/atom/movable/AM in T.contents - already_there)
 			if(!istype(AM, /mob/dview))
-				qdel(AM)
+				vending_test_delete(AM)
+
+// Deletes something a test made. The view helper's mob can also be left inside a machine, like the trade probe with its random
+// stock, so it's taken out first.
+/proc/vending_test_delete(var/atom/movable/AM)
+	for(var/mob/dview/helper in AM)
+		helper.loc = null
+	qdel(AM)
+
+// The first line W's display shows instead of the code typed, if any. Checks compare this rather than a ?: expression, which
+// assert_eq() would read wrong: it doesn't put its arguments in brackets.
+/proc/vending_test_message(var/datum/mind_ui/window/vending/W)
+	return W?.message ? W.message[1] : null
 
 /datum/unit_test/vending_mind_ui/start()
 	// Inside the station like the other tests: on run_loc_bottom_left, space transit carries the human away from the machine
@@ -147,7 +159,7 @@
 	W.Act("key", list("key" = "9"))
 	W.Act("enter")
 	assert_eq(W.input, "")
-	assert_eq(W.message ? W.message[1] : null, "ERROR")
+	assert_eq(vending_test_message(W), "ERROR")
 
 	// What lies on the machine's tile, which the window covers, shows in the product bin, which hands it over
 	var/obj/abstract/mind_ui_element/hoverable/vending_bin/bin = W.GetSchemaElement("bin")
@@ -323,7 +335,7 @@
 		W.Act("key", list("key" = copytext(code, i, i + 1)))
 	assert_eq(W.input, code)
 	W.Act("enter")
-	assert_eq(W.message ? W.message[1] : null, "DENIED")
+	assert_eq(vending_test_message(W), "DENIED")
 	assert_eq(R.amount, amount)
 
 	var/obj/item/weapon/card/id/card = new(centre)
@@ -371,7 +383,7 @@
 				var/atom/movable/thing = path
 				if(art.icon != initial(thing.icon) || art.icon_state != initial(thing.icon_state))
 					fail("[vending_type] should draw [path] with its type's icon, but doesn't.")
-		qdel(V)
+		vending_test_delete(V)
 	if(!sampled.len)
 		fail("No product of a diegetic vending machine was drawn.")
 	// Sprites drawn off the middle of their icon are centred on their slot
@@ -411,7 +423,7 @@
 			for(var/problem in vending_test_every_shelf(V, W))
 				fail("[vending_type]: [problem].")
 			qdel(W)
-		qdel(V)
+		vending_test_delete(V)
 	vending_test_clean_up(list(centre, beside), already_there)
 
 // Hacks V and puts a coin in it so every shelf it has shows, then pages through each shelf of W.
@@ -487,7 +499,7 @@
 /datum/unit_test/vending_mind_ui_odd_machines/proc/Close(var/datum/mind_ui/window/vending/unit_test/W)
 	var/obj/machinery/vending/V = W.host
 	qdel(W)
-	qdel(V)
+	vending_test_delete(V)
 
 // The Lotto machine's card reader cashes winning tickets, and its ticker shows the jackpot
 /datum/unit_test/vending_mind_ui_odd_machines/proc/Lotto()
@@ -644,3 +656,176 @@
 	assert_eq(V.product_slogans.len, 2)
 	assert_eq(V.product_slogans[2], "Sell!")
 	Close(W)
+
+// What the HTML window refuses or refreshes, the diegetic one does too
+/datum/unit_test/vending_mind_ui_parity/start()
+	var/turf/centre = locate(100, 100, 1)
+	var/turf/beside = locate(101, 100, 1)
+	var/turf/other_side = locate(99, 100, 1)
+	var/list/already_there = centre.contents + beside.contents + other_side.contents
+	var/mob/living/carbon/human/H = new(centre)
+	var/datum/mind/M = new("vending_mind_ui_parity_unit_test")
+	M.current = H
+	H.mind = M
+	var/obj/machinery/vending/cola/V = new(beside)
+	if(!V.product_records.len)
+		V.build_inventories()
+	V.stat = 0
+	V.vend_ready = 1
+	var/datum/mind_ui/window/vending/unit_test/W = M.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema)
+	if(!W)
+		fail("The cola machine's window didn't open.")
+		vending_test_clean_up(list(centre, beside, other_side), already_there)
+		return
+	var/datum/data/vending_product/R = V.product_records[1]
+	R.price = 0
+	var/amount = R.amount
+
+	// Nothing is sold to someone lying down, but they still see the machine
+	H.lying = TRUE
+	W.Act("select", list("code" = "01"))
+	W.Act("enter")
+	assert_eq(R.amount, amount)
+	if(W.gcDestroyed)
+		fail("Lying down closed the window.")
+		W = M.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema)
+	H.lying = FALSE
+	V.vend_ready = 1
+
+	// The coin stays in while a premium product waits for its payment, which it pays for
+	var/obj/item/weapon/coin/iron/coin = new(H.loc)
+	H.put_in_hands(coin)
+	W.Act("coin")
+	assert_eq(V.coin, coin)
+	var/datum/data/vending_product/premium = V.coin_records[1]
+	premium.price = 25
+	W.Act("select", list("code" = "01"))
+	W.Act("enter")
+	assert_eq(V.currently_vending, premium)
+	W.Act("remove_coin")
+	assert_eq(V.coin, coin)
+	assert_eq(vending_test_message(W), "PAY")
+	W.Act("clear")
+	W.Act("remove_coin")
+	if(V.coin)
+		fail("The coin wasn't given back once the payment was cancelled.")
+
+	// Cyborgs only get the products with a price when their module lets them buy, like MoMMIs, and only those see them as free
+	var/datum/data/vending_product/priced = V.product_records[2]
+	priced.price = 50
+	var/mob/living/silicon/robot/borg = new(centre)
+	var/mob/living/silicon/robot/mommi/mommi = new(centre)
+	mommi.module = new /obj/item/weapon/robot_module/mommi(mommi)
+	for(var/mob/living/silicon/robot/silicon in list(borg, mommi))
+		var/can_buy = (silicon == mommi)
+		var/datum/mind/silicon_mind = new("vending_mind_ui_parity_[silicon == mommi ? "mommi" : "borg"]")
+		silicon_mind.current = silicon
+		silicon.mind = silicon_mind
+		var/datum/mind_ui/window/vending/unit_test/silicon_window = silicon_mind.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema)
+		if(!silicon_window)
+			fail("[silicon]'s window didn't open.")
+			continue
+		assert_eq(V.mind_ui_price_text(R, silicon), "FREE")
+		var/expected_price = can_buy ? "FREE" : "$50" // not in assert_eq(), see vending_test_message()
+		assert_eq(V.mind_ui_price_text(priced, silicon), expected_price)
+		var/free_amount = R.amount
+		silicon_window.Act("select", list("code" = "01"))
+		silicon_window.Act("enter")
+		assert_eq(R.amount, free_amount - 1)
+		V.vend_ready = 1
+		var/expected_amount = can_buy ? priced.amount - 1 : priced.amount
+		silicon_window.Act("select", list("code" = "02"))
+		silicon_window.Act("enter")
+		assert_eq(priced.amount, expected_amount)
+		if(!can_buy)
+			assert_eq(vending_test_message(silicon_window), "REFUSED")
+		V.vend_ready = 1
+		if(V.currently_vending)
+			fail("[silicon] was asked to pay.")
+			V.cancel_purchase()
+		qdel(silicon_window)
+		silicon_mind.current = null
+		silicon.mind = null
+	qdel(borg)
+	qdel(mommi)
+	priced.price = 0
+
+	// A refill shows on the shelf at once
+	for(var/datum/data/vending_product/product in V.product_records)
+		product.amount = 0
+	W.Refresh()
+	var/obj/abstract/mind_ui_element/hoverable/vending_product/slot = W.FindElement(/obj/abstract/mind_ui_element/hoverable/vending_product)
+	if(!slot || !findtext(slot.tooltip_content, "SOLD OUT"))
+		fail("The emptied cola machine's first product isn't sold out: \"[slot?.tooltip_content]\".")
+	var/obj/structure/vendomatpack/cola/pack = new(centre)
+	V.normal_refill(pack, H)
+	if(!slot || findtext(slot.tooltip_content, "SOLD OUT"))
+		fail("The refilled cola machine's first product still shows sold out: \"[slot?.tooltip_content]\".")
+
+	// Opening another machine's window closes this one, whatever their schemas
+	var/obj/machinery/vending/snack/other = new(other_side)
+	other.stat = 0
+	var/datum/mind_ui/window/vending/unit_test/other_window = M.OpenWindow(/datum/mind_ui/window/vending/unit_test, other, other.mind_ui_schema)
+	if(!other_window)
+		fail("The snack machine's window didn't open.")
+	if(!W.gcDestroyed)
+		fail("Opening the snack machine's window left the cola machine's open.")
+		qdel(W)
+	qdel(other_window)
+	qdel(other)
+	qdel(V)
+
+	// The machines whose update_icon() is their own show their maintenance hatch opening too
+	var/obj/item/tool/screwdriver/screwdriver = new(H.loc)
+	for(var/vending_type in list(/obj/machinery/vending/meat, /obj/machinery/vending/sale))
+		var/obj/machinery/vending/machine = new vending_type(beside)
+		machine.stat = 0
+		W = M.OpenWindow(/datum/mind_ui/window/vending/unit_test, machine, machine.mind_ui_schema)
+		if(!W)
+			fail("[vending_type]'s window didn't open.")
+		else
+			machine.togglePanelOpen(screwdriver, H)
+			if(!machine.panel_open)
+				fail("The screwdriver didn't open [vending_type]'s maintenance hatch.")
+			else if(W.CountElements(/obj/abstract/mind_ui_element/hoverable/vending_wire) != machine.wires.wires.len)
+				fail("Opening [vending_type]'s maintenance hatch didn't show its wires.")
+			qdel(W)
+		qdel(machine)
+	qdel(screwdriver)
+
+	M.current = null
+	H.mind = null
+	vending_test_clean_up(list(centre, beside, other_side), already_there)
+
+// An electrified machine shocks whoever uses its window, like each use of the HTML window does, and sells them nothing.
+// In the bar, whose APC powers the shock: the arrival shuttle the other tests use has none.
+/datum/unit_test/vending_mind_ui_electrified/start()
+	var/turf/centre = locate(109, 104, 1)
+	var/turf/beside = locate(110, 104, 1)
+	var/list/already_there = centre.contents + beside.contents
+	var/mob/living/carbon/human/H = new(centre)
+	var/datum/mind/M = new("vending_mind_ui_electrified_unit_test")
+	M.current = H
+	H.mind = M
+	var/obj/machinery/vending/cola/V = new(beside)
+	if(!V.product_records.len)
+		V.build_inventories()
+	V.stat = 0
+	V.vend_ready = 1
+	var/datum/mind_ui/window/vending/unit_test/W = M.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema)
+	if(!W)
+		fail("The cola machine's window didn't open.")
+	else
+		var/datum/data/vending_product/R = V.product_records[1]
+		R.price = 0
+		var/amount = R.amount
+		V.seconds_electrified = 30
+		W.Act("select", list("code" = "01"))
+		W.Act("enter")
+		assert_eq(R.amount, amount)
+		if(!H.incapacitated())
+			fail("Buying from an electrified machine didn't shock the buyer.")
+		qdel(W)
+	M.current = null
+	H.mind = null
+	vending_test_clean_up(list(centre, beside), already_there)

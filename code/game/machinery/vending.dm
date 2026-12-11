@@ -334,8 +334,7 @@ var/global/num_vending_terminals = 1
 
 	new /obj/item/stack/sheet/cardboard(P.loc, 4)
 	qdel(P)
-	if(user.machine==src)
-		src.attack_hand(user)
+	updateUsrDialog() // the HTML windows and the diegetic ones
 
 /obj/machinery/vending/proc/custom_refill(obj/structure/vendomatpack/P, mob/user)
 	for(var/obj/item/I in P.contents)
@@ -3668,6 +3667,7 @@ var/global/num_vending_terminals = 1
 		icon_state = "[initial(icon_state)]-off"
 		kill_moody_light()
 		set_light(0)
+		update_mind_uis(src)
 	else
 		..()
 
@@ -4367,6 +4367,7 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 			hasmouse = FALSE
 			visible_message("\The [src.name] makes a sickening splatter sound.", "You hear a splat.")
 			playsound(loc, 'sound/effects/splat.ogg', 50, 1)
+			update_mind_uis(src)
 			//We don't want the !hasmouse down there to trigger, so,
 			return
 	else if (stat & (NOPOWER|FORCEDISABLE))
@@ -4379,6 +4380,7 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 		set_light(light_range_on, light_power_on)
 	if(!hasmouse)
 		icon_state += "nomouse"
+	update_mind_uis(src) // the maintenance hatch shows on the diegetic interfaces
 
 /obj/machinery/vending/meat/vend(datum/data/vending_product/R, mob/user, by_voucher = 0)
 	..()
