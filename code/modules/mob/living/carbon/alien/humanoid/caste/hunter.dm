@@ -11,11 +11,11 @@
 /mob/living/carbon/alien/humanoid/hunter/movement_tally_multiplier()
 	return ..() * 0.9 // Hunters are fast.
 
-/mob/living/carbon/alien/humanoid/hunter/New()
+/mob/living/carbon/alien/humanoid/hunter/initialize(mapload)
+	. = ..()
 	if(name == "alien hunter")
 		name = text("alien hunter ([rand(1, 1000)])")
 	real_name = name
-	..()
 
 /mob/living/carbon/alien/humanoid/hunter/handle_environment()
 	if(m_intent == "run" || resting)

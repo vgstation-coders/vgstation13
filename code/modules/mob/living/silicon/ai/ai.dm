@@ -78,7 +78,8 @@ var/list/ai_list = list()
 
 	var/static/obj/abstract/screen/nocontext/aistatic/aistatic = new()
 
-/mob/living/silicon/ai/New(loc, var/datum/ai_laws/L, var/obj/item/device/mmi/B, var/safety = FALSE)
+/mob/living/silicon/ai/initialize(mapload, var/datum/ai_laws/L, var/obj/item/device/mmi/B, var/safety = FALSE)
+	. = ..()
 
 	var/list/possibleNames = ai_names
 
@@ -106,7 +107,6 @@ var/list/ai_list = list()
 	anchored = TRUE
 	canmove = FALSE
 	setDensity(TRUE)
-	loc = loc
 
 	radio = new /obj/item/device/radio/borg/ai(src)
 	radio.recalculateChannels()
@@ -157,10 +157,7 @@ var/list/ai_list = list()
 				stored_freqs = 1
 
 			job = "AI"
-	..()
 
-/mob/living/silicon/ai/initialize(mapload, var/datum/ai_laws/L, var/obj/item/device/mmi/B, var/safety = FALSE)
-	. = ..()
 	if(!safety && !B)//If there is no player/brain inside.
 		new/obj/structure/AIcore/deactivated(loc)//New empty terminal.
 		return INITIALIZE_HINT_QDEL //Delete AI.

@@ -101,7 +101,9 @@
 	var/last_tase_time
 	var/last_high_damage_taken_time
 
-/mob/living/silicon/robot/New(loc, var/mob/living/silicon/ai/malfAI = null)
+/mob/living/silicon/robot/initialize(mapload, var/mob/living/silicon/ai/malfAI = null)
+	. = ..()
+
 	ident = rand(1, 999)
 	updatename(modtype)
 
@@ -141,11 +143,6 @@
 
 	hud_list[DIAG_HEALTH_HUD] = new/image/hud('icons/mob/hud.dmi', src, "huddiagmax")
 	hud_list[DIAG_CELL_HUD] = new/image/hud('icons/mob/hud.dmi', src, "hudbattmax")
-
-	..()
-
-/mob/living/silicon/robot/initialize(mapload, var/mob/living/silicon/ai/malfAI = null)
-	. = ..()
 
 	if(cyborg_detonation_time < world.time)	//Reset the global cyborg killswitch if it was already triggered, so an activated killswitch + missing robot consoles doesnt prevent all new borgs from instantly exploding. This probably isn't the best place for it but it should work.
 		cyborg_detonation_time = 0
