@@ -124,6 +124,10 @@
 	add_hiddenprint(user)
 	return attack_hand(user)
 
+/obj/machinery/atmospherics/binary/valve/digital/attack_robot(mob/user)
+	add_hiddenprint(user)
+	return attack_hand(user)
+
 //Radio remote control
 
 /obj/machinery/atmospherics/binary/valve/digital/set_frequency(new_frequency)
@@ -178,6 +182,7 @@
 		return 0
 
 	var/state_changed=0
+	var/opening = !open //open() and close() only change `open` a second later, once the animation is done
 	switch(signal.data["command"])
 		if("valve_open")
 			if(!open)
@@ -206,14 +211,15 @@
 				open()
 			state_changed=1
 	if(state_changed)
-		investigation_log(I_ATMOS,"was [(open ? "opened" : "closed")] by a signal")
+		investigation_log(I_ATMOS,"was [(opening ? "opened" : "closed")] by a signal")
 
 /obj/machinery/atmospherics/binary/valve/npc_tamper_act(mob/living/L)
+	var/opening = !open //open() and close() only change `open` a second later, once the animation is done
 	if(open)
 		close()
 	else
 		open()
-	investigation_log(I_ATMOS,"was [(open ? "opened" : "closed")] by [key_name(L)]")
+	investigation_log(I_ATMOS,"was [(opening ? "opened" : "closed")] by [key_name(L)]")
 
 /obj/machinery/atmospherics/binary/valve/toggle_status(var/mob/user)
 	if(!Adjacent(user))
@@ -227,11 +233,12 @@
 		to_chat(user, "<span class='warning'>You don't have the dexterity to do this!</span>")
 		return FALSE
 	src.add_fingerprint(usr)
+	var/opening = !open //open() and close() only change `open` a second later, once the animation is done
 	if (src.open)
 		src.close()
 	else
 		src.open()
-	investigation_log(I_ATMOS,"was [open ? "opened" : "closed"] by [key_name(usr)]")
+	investigation_log(I_ATMOS,"was [opening ? "opened" : "closed"] by [key_name(usr)]")
 	return TRUE
 
 /obj/machinery/atmospherics/binary/valve/digital/toggle_status(var/mob/user)
@@ -242,9 +249,10 @@
 		to_chat(user, "<span class='warning'>You don't have the dexterity to do this!</span>")
 		return FALSE
 	src.add_fingerprint(usr)
+	var/opening = !open //open() and close() only change `open` a second later, once the animation is done
 	if (src.open)
 		src.close()
 	else
 		src.open()
-	investigation_log(I_ATMOS,"was [open ? "opened" : "closed"] by [key_name(usr)]")
+	investigation_log(I_ATMOS,"was [opening ? "opened" : "closed"] by [key_name(usr)]")
 	return TRUE

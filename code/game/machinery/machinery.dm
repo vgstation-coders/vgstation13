@@ -368,11 +368,14 @@ a {
 		qdel(src)
 
 /obj/machinery/proc/auto_use_power()
+	// Many machines (firedoors, vents, scrubbers...) draw 0W; skip the area lookups for them.
 	switch (use_power)
 		if (MACHINE_POWER_USE_IDLE)
-			use_power(idle_power_usage, power_channel)
+			if (idle_power_usage)
+				use_power(idle_power_usage, power_channel)
 		if (MACHINE_POWER_USE_ACTIVE)
-			use_power(active_power_usage, power_channel)
+			if (active_power_usage)
+				use_power(active_power_usage, power_channel)
 
 	return 1
 

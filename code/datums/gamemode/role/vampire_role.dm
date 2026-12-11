@@ -687,34 +687,38 @@
 	if(mind && mind.GetRole(VAMPIRE))
 		return 0
 
-	// Non-mature vampires are not stopped by holy things.
-	if(M)
-		//Chaplains are ALWAYS resistant to vampire powers
-		if(isReligiousLeader(src))
-			if(send_message)
-				to_chat(M.current, "<span class='warning'>[src] resists our powers!</span>")
+	//Chaplains are ALWAYS resistant to vampire powers
+	if(isReligiousLeader(src))
+		if(send_message && M && M.current)
+			to_chat(M.current, "<span class='warning'>[src] resists our powers!</span>")
+		success = FALSE
+
+	var/mob/thrallcheck
+	if(client)
+		thrallcheck = src
+	else if(mind)
+		var/mob/dead/observer/ghost = mind_can_reenter(src.mind)
+		if(ghost)
+			thrallcheck = ghost.get_top_transmogrification()
+	if(thrallcheck && isthrall(thrallcheck))
+		if(send_message && M && M.current)
+			to_chat(M.current, "<span class='warning'>This one's mind is already under the influence of another!</span>")
+		return FALSE
+
+	// Null rod nullifies vampire powers, unless we're a young vamp.
+	var/obj/item/weapon/nullrod/N = locate(/obj/item/weapon/nullrod) in get_contents_in_object(src)
+	if (N)
+		if(!M)
+			// Simple mob vampires do not expose a mind, so there is no power list to inspect.
 			success = FALSE
-		var/mob/thrallcheck
-		if(client)
-			thrallcheck = src
-		else if(mind)
-			var/mob/dead/observer/ghost = mind_can_reenter(src.mind)
-			if(ghost)
-				thrallcheck = ghost.get_top_transmogrification()
-		if(isthrall(thrallcheck))
-			if(send_message)
-				to_chat(M.current, "<span class='warning'>This one's mind is already under the influence of another!</span>")
-			return FALSE
-		// Null rod nullifies vampire powers, unless we're a young vamp.
-		var/datum/role/vampire/V = M.GetRole(VAMPIRE)
-		var/obj/item/weapon/nullrod/N = locate(/obj/item/weapon/nullrod) in get_contents_in_object(src)
-		if (N)
-			if (locate(/datum/power/vampire/undying) in V.current_powers)
-				if(send_message)
+		else
+			var/datum/role/vampire/V = M.GetRole(VAMPIRE)
+			if (V && locate(/datum/power/vampire/undying) in V.current_powers)
+				if(send_message && M.current)
 					to_chat(M.current, "<span class='warning'>A holy artifact has turned our powers against us!</span>")
 				success = VAMP_FAILURE
-			else if (locate(/datum/power/vampire/jaunt) in V.current_powers)
-				if(send_message)
+			else if (V && locate(/datum/power/vampire/jaunt) in V.current_powers)
+				if(send_message && M.current)
 					to_chat(M.current, "<span class='warning'>A holy artifact protects [src]!</span>")
 				success = FALSE
 	return success
