@@ -114,6 +114,7 @@ CREATE TABLE client (
     space_dust     INTEGER,
     parallax_speed INTEGER,
     plane_filters  INTEGER,
+    pixel_shadows  INTEGER DEFAULT 1,
     stumble        INTEGER,
     attack_animation INTEGER,
     pulltoggle     INTEGER,

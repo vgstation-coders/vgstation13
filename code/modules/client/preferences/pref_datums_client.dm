@@ -221,6 +221,21 @@
 		if (!L.client.prefs.get_pref(/datum/preference_setting/toggle/plane_filters))
 			L.disable_all_visual_filters()
 
+#ifdef OPENDREAM
+// OpenDream clients can shade what walls block pixel by pixel, instead of hiding whole tiles
+/datum/preference_setting/toggle/pixel_shadows
+	name = "Smooth wall shadows"
+	sql_name = "pixel_shadows"
+	sql_table = "client"
+	enabled = TRUE
+
+	default_setting = TRUE
+
+/datum/preference_setting/toggle/pixel_shadows/choose_setting(var/mob/user)
+	. = ..()
+	parent.client?.update_pixel_shadows()
+#endif
+
 /datum/preference_setting/enum/special_popup
 	name = "Special popup"
 	sql_name = "special" // HISTORICAL REASONS :tm:
