@@ -1,5 +1,9 @@
 /**********************Light************************/
 
+// Mining drone search_objects modes, also used by the pAI slot code.
+#define MINING_DRONE_MODE_OFFENSE 0
+#define MINING_DRONE_MODE_COLLECT 2
+
 //this item is intended to give the effect of entering the mine, so that light gradually fades
 /obj/effect/light_emitter
 	name = "Light-emtter"
@@ -567,7 +571,7 @@
 	environment_smash_flags = 0
 	attacktext = "drills"
 	attack_sound = 'sound/weapons/circsawhit.ogg'
-	ranged = 1
+	ranged = TRUE
 	ranged_message = "shoots"
 	ranged_cooldown_cap = 3
 	projectiletype = /obj/item/projectile/beam
@@ -577,6 +581,7 @@
 	mob_property_flags = MOB_ROBOTIC
 	can_take_pai = TRUE
 	pAImovement_delay = 2
+	pai_insert_delay = 3 SECONDS
 	var/list/datum/action/pai_shell/pai_actions
 	var/image/eye_overlay
 
@@ -612,8 +617,16 @@
 
 /mob/living/simple_animal/hostile/mining_drone/Destroy()
 	if(integratedpai)
-		eject_integratedpai_if_present()
-	..()
+		var/obj/item/device/paicard/P = integratedpai
+		if(!eject_integratedpai_if_present())
+			// No turf to eject to (host destroyed in nullspace). Detach and
+			// clean the slot so the dying host leaves no dangling reference.
+			clear_pai_actions()
+			integratedpai = null
+			verbs -= /atom/movable/proc/remove_pai
+			QDEL_NULL(pAImove_delayer)
+			P.forceMove(null)
+	return ..()
 
 /mob/living/simple_animal/hostile/mining_drone/New()
 	..()
@@ -640,16 +653,18 @@
 	update_eye_overlay()
 
 /mob/living/simple_animal/hostile/mining_drone/proc/update_eye_overlay()
-	if(eye_overlay)
-		overlays -= eye_overlay
-		eye_overlay = null
 	var/state
 	if(integratedpai)
 		state = "mining_drone_eye_pai"
-	else if(search_objects == 2)
+	else if(search_objects == MINING_DRONE_MODE_COLLECT)
 		state = "mining_drone_eye"
 	else
 		state = "mining_drone_offense_eye"
+	if(eye_overlay && eye_overlay.icon_state == state && eye_overlay.dir == dir)
+		return
+	if(eye_overlay)
+		overlays -= eye_overlay
+		eye_overlay = null
 	eye_overlay = image('icons/obj/aibots.dmi', state, MOB_LAYER + 0.1)
 	eye_overlay.dir = dir
 	overlays += eye_overlay
@@ -705,13 +720,20 @@
 		CollectOre()
 		return
 	if(ismob(A) && A != src)
+		if(src.attack_delayer.blocked())
+			return
+		if(!src.CanAttack(A))
+			return
 		src.target = A
 		src.stance = HOSTILE_STANCE_ATTACK
 		if(src.Adjacent(A))
-			src.AttackingTarget()
+			// Same path a client-driven drone used: UnarmedAttack applies the
+			// normal click delay and calls attack_animal.
+			src.UnarmedAttack(A, TRUE)
 		else if(src.ranged && src.ranged_cooldown <= 0)
 			// The slotted pAI can use the old possessed-drone capability: fire
 			// the mining kinetic projectile at a distant target.
+			src.delayNextAttack(10)
 			src.OpenFire(A)
 		return
 	if(istype(A, /turf/unsimulated/mineral) && src.ranged && src.ranged_cooldown <= 0)
@@ -739,21 +761,21 @@
 
 /mob/living/simple_animal/hostile/mining_drone/proc/ToggleModes(mob/user)
 	switch(search_objects)
-		if(0)
+		if(MINING_DRONE_MODE_OFFENSE)
 			SetCollectBehavior()
 			if(user != src)
 				to_chat(user, "<span class='info'>\The [src] will now search and store loose ore.</span>")
-		if(2)
+		if(MINING_DRONE_MODE_COLLECT)
 			SetOffenseBehavior()
 			if(user != src)
 				to_chat(user, "<span class='info'>\The [src] will now attack hostile wildlife.</span>")
 
 /mob/living/simple_animal/hostile/mining_drone/proc/SetCollectBehavior()
-	stop_automated_movement_when_pulled = 1
+	stop_automated_movement_when_pulled = TRUE
 	idle_vision_range = 9
-	search_objects = 2
-	wander = 1
-	ranged = 0
+	search_objects = MINING_DRONE_MODE_COLLECT
+	wander = TRUE
+	ranged = FALSE
 	minimum_distance = 1
 	retreat_distance = null
 	icon_state = "mining_drone"
@@ -762,11 +784,11 @@
 	update_eye_overlay()
 
 /mob/living/simple_animal/hostile/mining_drone/proc/SetOffenseBehavior()
-	stop_automated_movement_when_pulled = 0
+	stop_automated_movement_when_pulled = FALSE
 	idle_vision_range = 5
-	search_objects = 0
-	wander = 0
-	ranged = 1
+	search_objects = MINING_DRONE_MODE_OFFENSE
+	wander = FALSE
+	ranged = TRUE
 	retreat_distance = 1
 	minimum_distance = 2
 	icon_state = "mining_drone_offense"
@@ -821,7 +843,7 @@
 
 /mob/living/simple_animal/hostile/mining_drone/UnarmedAttack(atom/A)
 	. = ..()
-	if(client && search_objects == 2 && (istype(A, /obj/item/stack/ore) || isturf(A)) && !attack_delayer.blocked())
+	if(client && search_objects == MINING_DRONE_MODE_COLLECT && (istype(A, /obj/item/stack/ore) || isturf(A)) && !attack_delayer.blocked())
 		delayNextAttack(8)
 		CollectOre()
 

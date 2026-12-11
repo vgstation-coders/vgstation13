@@ -66,6 +66,7 @@
 	var/obj/item/device/paicard/integratedpai = null
 	var/datum/delay_controller/pAImove_delayer
 	var/pAImovement_delay = 0
+	var/pai_insert_delay = 0
 
 /atom/movable/New()
 	. = ..()
@@ -1396,6 +1397,10 @@
 	var/obj/item/device/paicard/P = W
 	if(!P.pai)
 		to_chat(user, "<span class='notice'>\The [P] has no intelligence within it.</span>")
+		return TRUE
+	if(pai_insert_delay && !do_after(user, src, pai_insert_delay))
+		return TRUE
+	if(integratedpai || !P.pai || P.loc != user)
 		return TRUE
 	if(!user.drop_item(P))
 		return TRUE
