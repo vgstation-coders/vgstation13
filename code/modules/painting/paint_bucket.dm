@@ -197,9 +197,11 @@ var/global/list/paint_types = subtypesof(/datum/reagent/paint)
 
 /obj/item/weapon/reagent_containers/glass/metal_bucket/paint/filled/initialize(mapload, var/p_color)
 	. = ..()
-	if (p_color)
-		paint_color = p_color
+	paint_color = choose_paint_color(p_color)
 	reagents.add_reagent(ACRYLIC, volume, list("color" = paint_color))
+
+/obj/item/weapon/reagent_containers/glass/metal_bucket/paint/filled/proc/choose_paint_color(p_color)
+	return p_color || paint_color
 
 /obj/item/weapon/reagent_containers/glass/metal_bucket/paint/filled/red
 	paint_color	= "#D52127"
@@ -230,9 +232,8 @@ var/global/list/paint_types = subtypesof(/datum/reagent/paint)
 /obj/item/weapon/reagent_containers/glass/metal_bucket/paint/filled/white
 	paint_color	= "#FFFFFF"
 
-/obj/item/weapon/reagent_containers/glass/metal_bucket/paint/filled/random/New(turf/loc, var/p_color)
-	paint_color = pick(colors_all)
-	..(loc, paint_color)
+/obj/item/weapon/reagent_containers/glass/metal_bucket/paint/filled/random/choose_paint_color(p_color)
+	return pick(colors_all)
 
 //-------------------------------------------------------------------------------------------------
 

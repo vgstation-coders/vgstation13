@@ -150,10 +150,13 @@
 	initialize_basic_NPC_components()
 
 /mob/living/carbon/human/frankenstein/New(var/new_loc, delay_ready_dna = 0, no_tail = FALSE) //Just fuck my shit up: the mob
+	..(new_loc, null, null, no_tail) // no_tail is for initialize()
+
+/mob/living/carbon/human/frankenstein/choose_species(new_species_name)
 	var/list/valid_species = (all_species - list("Krampus", "Horror", "Manifested"))
 
 	var/datum/species/new_species = all_species[pick(valid_species)]
-	..(new_loc, new_species.name, null, no_tail) // no_tail is for initialize()
+	return new_species.name
 
 /mob/living/carbon/human/frankenstein/initialize(mapload, new_species_name, delay_ready_dna, no_tail)
 	. = ..()
@@ -201,12 +204,10 @@
 	regenerate_icons()
 
 /mob/living/carbon/human/New(var/new_loc, var/new_species_name = null, var/delay_ready_dna=0)
+	new_species_name = choose_species(new_species_name)
 	my_appearance = new // Initialise how they look.
 	if(new_species_name)
 		my_appearance.s_tone = random_skin_tone(new_species_name)
-	multicolor_skin_r = rand(0,255)	//Only used when the human has a species datum with the MULTICOLOR anatomical flag
-	multicolor_skin_g = rand(0,255)
-	multicolor_skin_b = rand(0,255)
 
 	create_reagents(1000) //Moved it here because it could sometimes lead to errors in set_species() in certain cases
 
@@ -244,6 +245,9 @@
 
 /mob/living/carbon/human/initialize(mapload, new_species_name, delay_ready_dna)
 	. = ..()
+	multicolor_skin_r = rand(0,255)	//Only used when the human has a species datum with the MULTICOLOR anatomical flag
+	multicolor_skin_g = rand(0,255)
+	multicolor_skin_b = rand(0,255)
 
 	if(dna)
 		dna.real_name = real_name
@@ -275,6 +279,10 @@
 
 	register_event(/event/equipped, src, nameof(src::update_name()))
 	register_event(/event/unequipped, src, nameof(src::update_name()))
+
+// The species New() sets up, from the one it was given (null for the default)
+/mob/living/carbon/human/proc/choose_species(new_species_name)
+	return new_species_name
 
 /mob/living/carbon/human/proc/update_name()
 	name = get_visible_name()

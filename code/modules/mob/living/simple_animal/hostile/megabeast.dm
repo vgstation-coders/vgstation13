@@ -86,7 +86,8 @@
 		return
 	..()
 
-/mob/living/simple_animal/hostile/forgotten_beast/New(loc, var/datum/procedural_mobspawn/add_template)
+// Before the parent's setup, which reads maxHealth and name
+/mob/living/simple_animal/hostile/forgotten_beast/initialize(mapload, var/datum/procedural_mobspawn/add_template)
 	appearance_flags |= PIXEL_SCALE
 	if(!add_template) //no template provided
 		if(!procgen_mob_datums.len) //if no pre-generated templates available...
@@ -118,7 +119,7 @@
 	vapors = template.vapors
 	loot = template.randomloot[1]
 	loot_count = template.randomloot[2]
-	..()
+	. = ..()
 
 /mob/living/simple_animal/hostile/forgotten_beast/proc/BreathAttack(atom/A = target)
 	if(world.time < (special_cooldown + 10 SECONDS))

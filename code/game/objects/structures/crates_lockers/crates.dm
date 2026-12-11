@@ -374,7 +374,12 @@
 
 /obj/structure/closet/crate/secure/initialize(mapload)
 	. = ..()
+	choose_icons()
 	update_icon()
+
+// Sets icon_opened and icon_closed before setup uses them
+/obj/structure/closet/crate/secure/proc/choose_icons()
+	return
 
 /obj/structure/closet/crate/rcd/initialize(mapload)
 	. = ..()

@@ -268,17 +268,18 @@ var/list/snowsound = list('sound/misc/snow1.ogg', 'sound/misc/snow2.ogg', 'sound
 
 	var/spawn_loc = null
 
-/obj/item/stack/sheet/snow/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/snow/initialize(mapload, amount)
+	. = ..()
 	recipes = snow_recipes
-	pixel_x = rand(-13,13) * PIXEL_MULTIPLIER
-	pixel_y = rand(-13,13) * PIXEL_MULTIPLIER
 
 	spawn_loc = src.loc
 
 	spawn(SNOWBALL_TIMELIMIT)
 		remove_snowball()
 
-	return ..()
+/obj/item/stack/sheet/snow/pick_pixel_offsets()
+	pixel_x = rand(-13,13) * PIXEL_MULTIPLIER
+	pixel_y = rand(-13,13) * PIXEL_MULTIPLIER
 
 /obj/item/stack/sheet/snow/emag_act(mob/user)
 	to_chat(user, "<span class='warning'>You slide the emag across the snowball. Holy fuck. You are probably the most stupid person you've ever met.</span>")

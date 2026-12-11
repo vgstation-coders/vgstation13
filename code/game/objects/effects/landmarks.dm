@@ -182,11 +182,16 @@ var/list/map_landmarks = list()
 	. = ..()
 	map_landmarks += src // Fixed vaults are placed from this list as the world starts, before SSatoms initializes anything
 
+// The map element mapload() places
+/obj/effect/landmark/map_element/proc/choose_maptype()
+	return maptype
+
 /obj/effect/landmark/map_element/Destroy()
 	map_landmarks -= src
 	. = ..()
 	
 /obj/effect/landmark/map_element/proc/mapload()
+	maptype = choose_maptype()
 	if(maptype)
 		var/datum/map_element/ME = new maptype
 		if(istype(ME))

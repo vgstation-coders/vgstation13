@@ -15,7 +15,8 @@
 /mob/living/carbon/alien/humanoid/queen/feels_pain()
 	return FALSE // Queens are slow enough as they are
 
-/mob/living/carbon/alien/humanoid/queen/New()
+/mob/living/carbon/alien/humanoid/queen/initialize(mapload)
+	. = ..()
 	//there should only be one queen
 	for(var/mob/living/carbon/alien/humanoid/queen/Q in living_mob_list)
 		if(Q == src)
@@ -27,7 +28,6 @@
 			break
 
 	real_name = src.name
-	..()
 
 /mob/living/carbon/alien/humanoid/queen/add_spells_and_verbs()
 	..()

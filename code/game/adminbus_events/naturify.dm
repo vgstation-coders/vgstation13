@@ -363,9 +363,8 @@ var/list/seedbush_spawns = list(
 /turf/simulated/floor/planetary_grass/create_floor_tile()
 	return
 
-/turf/simulated/floor/planetary_grass/New()
+/turf/simulated/floor/planetary_grass/pick_icon_state()
 	icon_state = "grass[pick("1","2","3","4")]"
-	..()
 
 /turf/simulated/floor/planetary_grass/initialize(mapload)
 	..()

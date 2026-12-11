@@ -33,10 +33,10 @@
 /obj/item/weapon/lipstick/random
 	name = "lipstick"
 
-/obj/item/weapon/lipstick/random/New()
+/obj/item/weapon/lipstick/random/initialize(mapload)
+	. = ..()
 	colour = pick("red","purple","jade","black","blue")
 	name = "[colour] lipstick"
-	..()
 
 
 /obj/item/weapon/lipstick/attack_self(mob/user as mob)
@@ -111,10 +111,10 @@
 /obj/item/weapon/eyeshadow/random
 	name = "eyeshadow"
 
-/obj/item/weapon/eyeshadow/random/New()
+/obj/item/weapon/eyeshadow/random/initialize(mapload)
+	. = ..()
 	colour = pick("purple","jade","black")
 	name = "[colour] eyeshadow"
-	..()
 
 /obj/item/weapon/eyeshadow/attack(mob/M, mob/user)
 	if(!istype(M, /mob))

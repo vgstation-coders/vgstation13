@@ -10,11 +10,11 @@
 	. = ..()
 	. *= 2 // Drones are slow
 
-/mob/living/carbon/alien/humanoid/drone/New()
+/mob/living/carbon/alien/humanoid/drone/initialize(mapload)
+	. = ..()
 	if(src.name == "alien drone")
 		src.name = text("alien drone ([rand(1, 1000)])")
 	src.real_name = src.name
-	..()
 
 /mob/living/carbon/alien/humanoid/drone/add_spells_and_verbs()
 	..()

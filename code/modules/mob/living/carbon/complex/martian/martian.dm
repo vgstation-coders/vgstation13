@@ -53,14 +53,18 @@
 	base_insulation = 0.5
 
 /mob/living/carbon/complex/martian/New()
-	name = pick("martian","scootaloo","squid","rootmarian","phoronitian","sepiida","octopodiforme",\
-	"bolitaenides","belemnites","astrocanthoteuthis","octodad","ocotillo","kalamarian")
 	add_language(LANGUAGE_MARTIAN)
 	default_language = all_languages[LANGUAGE_MARTIAN]
 	init_language = default_language
 	hud_list[STATUS_HUD]      = new/image/hud('icons/mob/hud.dmi', src, "hudhealthy")
 	hud_list[HEALTH_HUD]      = new/image/hud('icons/mob/hud.dmi', src, "hudhealth100")
 	..()
+
+/mob/living/carbon/complex/martian/initialize(mapload)
+	. = ..()
+	if(name == initial(name))
+		name = pick("martian","scootaloo","squid","rootmarian","phoronitian","sepiida","octopodiforme",\
+		"bolitaenides","belemnites","astrocanthoteuthis","octodad","ocotillo","kalamarian")
 
 // Every martian body knows Martian from New(); the player's own languages are the rest.
 /mob/living/carbon/complex/martian/innate_languages()

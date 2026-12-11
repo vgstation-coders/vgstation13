@@ -771,9 +771,9 @@ var/list/icon_state_to_appearance = list()
 	turf_flags = NO_RUINS
 
 
-/turf/unsimulated/mineral/random/snow/New()
-	base_icon_state = pick("snow_rock","snow_rock1","snow_rock2","snow_rock3","snow_rock4")
-	..()
+/turf/unsimulated/mineral/random/snow/pick_icon_state()
+	if(base_icon_state == initial(base_icon_state))
+		base_icon_state = pick("snow_rock","snow_rock1","snow_rock2","snow_rock3","snow_rock4")
 
 /turf/unsimulated/mineral/random/cave
 	name = "cave wall"
@@ -967,9 +967,9 @@ var/list/icon_state_to_appearance = list()
 	var/activated_ckey = null //These are to track who triggered the gibtonite deposit for logging purposes
 	var/activated_name = null
 
-/turf/unsimulated/mineral/gibtonite/New()
+/turf/unsimulated/mineral/gibtonite/initialize(mapload)
+	. = ..()
 	det_time = rand(8,10) //So you don't know exactly when the hot potato will explode
-	..()
 
 /turf/unsimulated/mineral/gibtonite/update_icon(var/mineral_name = "empty")
 	if(mineral_name == "empty" && !stage)
@@ -1225,9 +1225,9 @@ var/list/icon_state_to_appearance = list()
 /turf/unsimulated/floor/asteroid/hive/living
 	icon_state = "breathingfloor_1"
 
-/turf/unsimulated/floor/asteroid/hive/living/New()
-	icon_state = pick("breathingfloor_1","breathingfloor_2","breathingfloor_3","breathingfloor_4","breathingfloor_5","breathingfloor_6")
-	..()
+/turf/unsimulated/floor/asteroid/hive/living/pick_icon_state()
+	if(icon_state == initial(icon_state))
+		icon_state = pick("breathingfloor_1","breathingfloor_2","breathingfloor_3","breathingfloor_4","breathingfloor_5","breathingfloor_6")
 
 /turf/unsimulated/mineral/random/hive
 	name = "Corrupted deposit"

@@ -14,7 +14,7 @@ var/global/list/valid_abandoned_crate_types = typesof(/obj/structure/closet/crat
 	var/min = 1
 	var/max = 10
 
-/obj/structure/closet/crate/secure/loot/New()
+/obj/structure/closet/crate/secure/loot/choose_icons()
 	var/chest_icon = pickweight(list(
 						"rustysecurecrate" = 5,
 						"chestsecure" = 1,
@@ -23,7 +23,6 @@ var/global/list/valid_abandoned_crate_types = typesof(/obj/structure/closet/crat
 	icon_state = chest_icon
 	icon_opened = chest_icon + "open"
 	icon_closed = chest_icon
-	..()
 
 /obj/structure/closet/crate/secure/loot/initialize(mapload)
 	. = ..()

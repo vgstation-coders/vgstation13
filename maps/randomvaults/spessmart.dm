@@ -356,10 +356,15 @@ var/list/clothing_prices = list()	//gets filled on initialize()
 	meat_type = null
 
 /mob/living/simple_animal/robot/initialize(mapload)
+	pick_identity()
 	. = ..()
 
 	if(icon == 'icons/mob/robots.dmi')
 		overlays.Add(image('icons/mob/robots.dmi', icon_state = "eyes-[src.icon_state]"))
+
+// Sets name and icon_state before setup uses them
+/mob/living/simple_animal/robot/proc/pick_identity()
+	return
 
 /mob/living/simple_animal/robot/death(var/gibbed = FALSE)
 	..(TRUE)
@@ -567,17 +572,19 @@ var/list/clothing_prices = list()	//gets filled on initialize()
 
 	to_chat(user, "Its ID tag is \"[id_tag]\", and its ID number is \"[id_num]\".")
 
-/mob/living/simple_animal/robot/food_samples/New()
+/mob/living/simple_animal/robot/food_samples/pick_identity()
 	var/list/all_food_types = (existing_typesof(/obj/item/weapon/reagent_containers/food/snacks) - typesof(/obj/item/weapon/reagent_containers/food/snacks/customizable) - typesof(/obj/item/weapon/reagent_containers/food/snacks/sliceable) - /obj/item/weapon/reagent_containers/food/snacks/slimesoup - typesof(/obj/item/weapon/reagent_containers/food/snacks/sweet))
 	food_type = pick(all_food_types)
 
 	var/name_preffix = "[random_name(pick(MALE, FEMALE), (prob(30) ? "vox" : "human"))]'s "
 
-	name = "[name_preffix][name]"
+	if(name == initial(name)) // Not set by the map
+		name = "[name_preffix][name]"
 	id_tag = pick(first_names_female)
 	id_num = rand(1,1000)
 
-	icon_state = "booty-[pick("red","white","green","flower","yellow","blue")]"
+	if(icon_state == initial(icon_state))
+		icon_state = "booty-[pick("red","white","green","flower","yellow","blue")]"
 
 	if(prob(50))
 		name_preffix = "[name_preffix][pick("delicious", "tasty", "delightful", "appetizing", "mouth-watering", "unique", "authentic", "natural", "real", "satisfactory", "enjoyable", "genuine", "[pick("double", "triple", "quadruple")]-layered")] "
@@ -594,8 +601,6 @@ var/list/clothing_prices = list()	//gets filled on initialize()
 		color = food_color,
 		transform = M.Scale(0.75, 0.75)
 	)
-
-	..()
 
 /mob/living/simple_animal/robot/food_samples/initialize(mapload)
 	. = ..()

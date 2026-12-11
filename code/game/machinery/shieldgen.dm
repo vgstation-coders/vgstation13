@@ -14,12 +14,10 @@
 /obj/machinery/shield/dissolvable()
 	return 0
 
-/obj/machinery/shield/New()
-	src.dir = pick(1,2,3,4)
-	..()
-
 /obj/machinery/shield/initialize(mapload)
 	. = ..()
+	if(dir == initial(dir))
+		src.dir = pick(1,2,3,4)
 	update_nearby_tiles()
 
 /obj/machinery/shield/Destroy()

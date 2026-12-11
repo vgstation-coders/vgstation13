@@ -125,10 +125,10 @@
 	desc = "What was once a chittering insectoid, now part of a new hive."
 	icon_state = "insectoid_cyber_horror"
 
-/mob/living/simple_animal/hostile/monster/cyber_horror/monster/New(loc, var/mob/living/who_we_were)
+// Before the parent's setup, which reads maxHealth
+/mob/living/simple_animal/hostile/monster/cyber_horror/monster/initialize(mapload, var/mob/living/who_we_were)
 	if(!istype(who_we_were))
-		..()
-		return
+		return ..()
 	name = who_we_were.name+" cyber horror"
 	desc = "What was once \a [who_we_were], twisted by machine."
 	var/multiplier = min(3,who_we_were.reagents.has_reagent(MEDNANOBOTS)?who_we_were.reagents.get_reagent_amount(MEDNANOBOTS)/10:1)
@@ -166,4 +166,4 @@
 		melee_damage_upper = C.get_unarmed_damage()*rand(multiplier/2,multiplier)
 	maxHealth = who_we_were.maxHealth*rand(multiplier/2,multiplier*2)
 	health = maxHealth
-	..()
+	. = ..()

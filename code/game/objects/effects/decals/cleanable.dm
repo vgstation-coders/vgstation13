@@ -33,8 +33,7 @@ var/list/infected_cleanables = list()
 		setPersistenceAge(age)
 	if(icon_state)
 		src.icon_state = icon_state
-	else if(random_icon_states && length(src.random_icon_states) > 0)
-		src.icon_state = pick(src.random_icon_states)
+		random_icon_states = null // Chosen already, initialize() mustn't pick another
 	if(color)
 		src.color = color
 	if(dir)
@@ -86,6 +85,8 @@ var/list/infected_cleanables = list()
 
 /obj/effect/decal/cleanable/initialize(mapload)
 	. = ..()
+	if(icon_state == initial(icon_state) && length(random_icon_states)) // Unless the map set one
+		icon_state = pick(random_icon_states)
 	blood_list += src
 	update_icon()
 

@@ -70,13 +70,17 @@
 /mob/living/carbon/slime/New()
 	lifestage_updates() //Set values according to whether the slime is a baby or an adult.
 	create_reagents(100)
-	name = "[colour] slime ([rand(1, 1000)])"
 	desc = "\An [lifestage_name()] [colour] slime."
 	icon_state = "[iconstate_color()] [lifestage_name()] slime"
-	real_name = name
 	spawn (0)
 		regenerate_icons()
 	..()
+
+/mob/living/carbon/slime/initialize(mapload)
+	. = ..()
+	if(name == initial(name))
+		name = "[colour] slime ([rand(1, 1000)])"
+	real_name = name
 
 /mob/living/carbon/slime/proc/lifestage_updates()
 	switch (slime_lifestage)

@@ -516,10 +516,10 @@ var/list/blob_looks_player = list(//Options available to players
 	health = 21
 	layer = BLOB_BASE_LAYER
 
-/obj/effect/blob/normal/New(turf/loc,newlook = null,no_morph = 0)
-	if (!asleep)
+/obj/effect/blob/normal/initialize(mapload, newlook = null, no_morph = 0)
+	. = ..()
+	if (!asleep && dir == initial(dir))
 		dir = pick(cardinal)
-	..()
 
 /obj/effect/blob/normal/Delete()
 	..()

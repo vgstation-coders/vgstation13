@@ -467,8 +467,8 @@
 /obj/item/weapon/storage/belt/lazarus/antag
 	icon_state = "lazarusbelt"
 
-/obj/item/weapon/storage/belt/lazarus/antag/New(loc, mob/user)
-
+/obj/item/weapon/storage/belt/lazarus/antag/initialize(mapload, mob/user)
+	. = ..()
 	var/list/critters = existing_typesof(/mob/living/simple_animal/hostile) - (existing_typesof_list(blacklisted_mobs) + existing_typesof_list(boss_mobs)) // list of possible hostile mobs
 	critters = shuffle(critters)
 	while(contents.len < 6)
@@ -483,7 +483,7 @@
 		NM.friends += makeweakref(user)
 		MC.contained_mob = NM
 		MC.name = "lazarus capsule - [NM.name]"
-	..()
+	update_icon()
 
 /obj/item/weapon/storage/belt/thunderdome
 	name = "Thunderdome Belt"
