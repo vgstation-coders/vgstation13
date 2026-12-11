@@ -1107,7 +1107,9 @@ var/list/icon_state_to_appearance = list()
 	oxygen = MOLES_O2STANDARD_ARCTIC
 	nitrogen = MOLES_N2STANDARD_ARCTIC
 
-/turf/unsimulated/floor/asteroid/cave/New(loc, var/length, var/go_backwards = 1, var/exclude_dir = -1)
+// Carves in initialize(): during a map load, the turfs around a cave may not be placed yet, and a tunnel stops at space.
+/turf/unsimulated/floor/asteroid/cave/initialize(mapload, var/length, var/go_backwards = 1, var/exclude_dir = -1)
+	. = ..()
 
 	// If length (arg2) isn't defined, get a random length; otherwise assign our length to the length arg.
 	if(!length)
@@ -1126,7 +1128,6 @@ var/list/icon_state_to_appearance = list()
 		make_tunnel(backward_cave_dir)
 	// Kill ourselves by replacing ourselves with a normal floor.
 	SpawnFloor(src)
-	..()
 
 /turf/unsimulated/floor/asteroid/cave/proc/make_tunnel(var/dir)
 
