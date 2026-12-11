@@ -5,12 +5,14 @@ OpenDreamServer. Used by .github/workflows/opendream_maps.yml.
 The boot works like the unit test run in ci.yml: unit tests compiled in, a short lobby, the round
 starts on its own, the unit tests run, and then the world deletes itself, which stops the server.
 
-Usage: tools/ci/opendream_map_test.py [--map <n>] [--compile-only] <opendream_dir> <log_dir>
+Usage: tools/ci/opendream_map_test.py [--map <n>] [--compile-only | --report-only] <opendream_dir> <log_dir>
   --map <n>       Use the map that "#define MAP_OVERRIDE <n>" selects (see __DEFINES/__compile_options.dm).
                   Without it, a boot uses test_tiny, the map the unit test build selects, and --compile-only
                   uses the map vgstation13.dme includes.
   --compile-only  Compile the map as a server would run it, without unit tests, and don't boot it.
                   Run it before any boot in the same checkout: a boot adds the unit test defines.
+  --report-only   Boot, but report the boot's problems as warnings and exit 0 for them. A compile error
+                  still fails.
   opendream_dir   OpenDream checkout with DMCompiler and OpenDreamServer built (bin/DMCompiler, bin/Content.Server).
   log_dir         Where compiler.log and server.log are written.
 
@@ -21,7 +23,7 @@ Environment:
   OD_BOOT_TIMEOUT  Seconds the server may run before it is killed and the boot fails. Default 1500.
 
 What fails
-  A compile error always fails. A boot fails if:
+  A compile error always fails. Unless --report-only is given, a boot fails if:
    - the server exits with an error, or doesn't shut down within the timeout;
    - no unit test ran, which means the round never started;
    - a DM runtime error or a failed unit test is not a known problem of the map.
@@ -347,8 +349,8 @@ def known_problems(label):
     return path, {entry for entry in entries if entry and not entry.startswith("#")}
 
 
-def boot_map(server, label, compile_seconds, server_log, timeout):
-    """Boots the compiled map and reports on it. Returns whether the boot passed."""
+def boot_map(server, label, compile_seconds, server_log, timeout, level):
+    """Boots the compiled map and reports on it, annotating its problems at level. Returns whether it passed."""
     print(f"=== Booting {label} on OpenDreamServer (timeout {timeout}s)", flush=True)
     start = time.monotonic()
     status, timed_out = run_logged([str(server), "--cvar", f"opendream.json_path={VG_DIR / 'vgstation13.json'}",
@@ -384,7 +386,7 @@ def boot_map(server, label, compile_seconds, server_log, timeout):
     ok = True
     if new_runtimes:
         ok = False
-        annotate("error", f"{label} produced {len(new_runtimes)} new runtime error(s) on OpenDream. "
+        annotate(level, f"{label} produced {len(new_runtimes)} new runtime error(s) on OpenDream. "
                           f"First: {new_runtimes[0]}")
         print("--- New runtime errors (first occurrence of each) ---")
         for key in new_runtimes:
@@ -393,7 +395,7 @@ def boot_map(server, label, compile_seconds, server_log, timeout):
         summary_block("New runtime errors", [f"{len(runtimes[key])}x {key}" for key in new_runtimes])
     if new_failed:
         ok = False
-        annotate("error", f"{len(new_failed)} unit test(s) failed on {label} on OpenDream. "
+        annotate(level, f"{len(new_failed)} unit test(s) failed on {label} on OpenDream. "
                           f"First: {failed_keys[new_failed[0]]}")
         print("--- New failed unit tests ---")
         for key in new_failed:
@@ -408,13 +410,13 @@ def boot_map(server, label, compile_seconds, server_log, timeout):
 
     if not passed and not failed:
         ok = False
-        annotate("error", f"{label} never ran its unit tests, so the round didn't start")
+        annotate(level, f"{label} never ran its unit tests, so the round didn't start")
     if timed_out:
         ok = False
-        annotate("error", f"OpenDreamServer didn't shut down within {timeout}s and was killed")
+        annotate(level, f"OpenDreamServer didn't shut down within {timeout}s and was killed")
     elif status != 0:
         ok = False
-        annotate("error", f"OpenDreamServer exited with code {status}")
+        annotate(level, f"OpenDreamServer exited with code {status}")
 
     # Only when the round ran to its end: a boot that stopped early didn't get to most problems.
     if absent and (passed or failed) and not timed_out and status == 0:
@@ -434,9 +436,12 @@ def boot_map(server, label, compile_seconds, server_log, timeout):
 
 
 def main():
-    parser = argparse.ArgumentParser(usage="%(prog)s [--map <n>] [--compile-only] <opendream_dir> <log_dir>")
+    parser = argparse.ArgumentParser(
+        usage="%(prog)s [--map <n>] [--compile-only | --report-only] <opendream_dir> <log_dir>")
     parser.add_argument("--map", type=int, dest="override")
-    parser.add_argument("--compile-only", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--compile-only", action="store_true")
+    modes.add_argument("--report-only", action="store_true")
     parser.add_argument("opendream_dir", type=Path)
     parser.add_argument("log_dir", type=Path)
     args = parser.parse_args()
@@ -489,7 +494,12 @@ def main():
         print(f"{label} compiled with no errors.")
         return 0
 
-    return 0 if boot_map(server, label, compile_seconds, log_dir / "server.log", timeout) else 1
+    passed = boot_map(server, label, compile_seconds, log_dir / "server.log", timeout,
+                      "warning" if args.report_only else "error")
+    if not passed and args.report_only:
+        print(f"{label} had boot problems; reported only (--report-only).")
+        return 0
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":

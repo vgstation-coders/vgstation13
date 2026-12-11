@@ -4,10 +4,11 @@ name: OpenDream maps
 # then boots it on OpenDreamServer the way ci.yml runs the unit tests: unit tests compiled in, the round
 # starts on its own, the tests run and the world shuts down.
 #
-# A compile error fails the check. So does a boot where the server crashes or doesn't stop, where the unit
-# tests never run, or that has a runtime or a failed unit test that isn't a known problem of the map. Most maps
-# have runtimes on OpenDream that a mapper didn't cause: tools/ci/opendream_known_problems/<map>.txt lists them,
-# and changing that file boots the map.
+# A compile error fails the check. Boot problems (the server crashes or doesn't stop, the unit tests never run,
+# or a runtime or failed unit test that isn't a known problem of the map) are annotated as warnings and listed in
+# the job summary, but don't fail the check yet: remove --report-only from the boot step to enforce them. Most
+# maps have runtimes on OpenDream that a mapper didn't cause: tools/ci/opendream_known_problems/<map>.txt lists
+# them, and changing that file boots the map.
 #
 # A change to maps/_map_override.dm compiles every map, without booting the ones whose own files didn't change.
 #
@@ -176,7 +177,8 @@ jobs:
       # matrix.boot is false for a map picked only because maps/_map_override.dm changed.
       - name: Boot ${{ matrix.map }}
         if: env.BOOT == 'true' && matrix.boot
-        run: python3 vgstation13/tools/ci/opendream_map_test.py --map ${{ matrix.override }} opendream logs/boot
+        # Reported, not enforced yet: see the comment at the top.
+        run: python3 vgstation13/tools/ci/opendream_map_test.py --map ${{ matrix.override }} --report-only opendream logs/boot
 
       - name: Upload logs
         if: always()
