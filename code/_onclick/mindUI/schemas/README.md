@@ -43,16 +43,18 @@ the server's `world/Topic()` with `mind_control=<op>&token=<token>`; other machi
 
 So you can edit schema files with anything and see them change in game:
 
-- **Agents** use the MCP server below, which reloads every schema it writes.
+- **Agents** use the tools below, whose writing tools reload every schema they write.
 - **You**, with standalone Mind Control or a text editor: run `node tools/mind_control_mcp/server.mjs --watch`, and
   every schema file you save is reloaded into the running server.
 
-## MCP server
+## Tools for agents
 
-`tools/mind_control_mcp/server.mjs` lets agents (Claude Code, or any MCP client) work on schemas: read, check, edit and
-write them in the saved format, render them with Mind Control's own drawing code and the real icons (in a headless
-Chrome, Edge or Chromium), and, when a local server runs, reload them, preview them on your screen and read what their
-buttons sent. Needs Node 22 or later and nothing else. See its [README](../../../../tools/mind_control_mcp/README.md).
+`tools/mind_control_mcp/server.mjs` lets agents work on schemas: read, check, edit and write them in the saved format,
+render them with Mind Control's own drawing code and the real icons (in a headless Chrome, Edge or Chromium), and, when
+a local server runs, reload them, preview them on your screen and read what their buttons sent. The same tools run from
+the command line (`node tools/mind_control_mcp/server.mjs help`), for any agent that runs commands, and as an MCP
+server, for MCP clients that you set up to use it. Needs Node 22 or later and nothing else. See its
+[README](../../../../tools/mind_control_mcp/README.md).
 
 ## Using a schema from code
 
