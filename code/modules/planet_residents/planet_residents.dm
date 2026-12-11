@@ -28,20 +28,26 @@ var/datum/planet_resident_controller/planet_residents = new
 	var/turf/camp_center
 	/// Every resident body spawned this round, dead or alive. Deleted bodies drop out.
 	var/list/mob/living/residents = list()
+	/// ckey => world.time that player last died as a resident or left a living one.
+	/// Kept here and not on the client, so reconnecting doesn't reset the respawn cooldown.
+	var/list/left_resident_at = list()
 	/// Set while a camp is being loaded, so two ghosts can't settle two planets at once
 	var/placing_camp = FALSE
 	/// planet_type path => theme instance
 	var/list/themes_by_planet
-	/// What planet generation scatters on open ground. A camp may be placed over these, but over no other objects.
+	/// What planet generation scatters on open ground, and the overlays planet turfs draw. A camp may be placed over these, but over no other objects.
+	/// Alien nests are left out: their eggs, resin and weeds can come from player aliens too.
 	var/list/camp_scenery_types = list(
 		/obj/structure/flora,
-		/obj/effect,
 		/obj/structure/geyser,
 		/obj/structure/sealedgeyser,
 		/obj/structure/acid_puddle,
 		/obj/structure/grille/broken,
 		/obj/item/weapon/shard,
-		/obj/item/clothing/mask/facehugger,
+		/obj/effect/glowshroom,
+		/obj/effect/decal/warning_stripes/pathmarkers,
+		/obj/effect/edge_overlay,
+		/obj/effect/overlay/water_turf,
 	)
 	/// What the map loader leaves in place when it loads over a tile (see /dmm_suite/proc/parse_grid()), so these never block a camp
 	var/list/camp_loader_kept_types = list(
@@ -95,22 +101,42 @@ var/datum/planet_resident_controller/planet_residents = new
 			return "There are no explored planets to settle on yet."
 	return null
 
+/// Living residents that still belong to a player. Ghosting out of a living body clears its key, so that body frees its place.
+/// Disconnected (SSD) residents keep their key and their place, since they can come back to it.
 /datum/planet_resident_controller/proc/living_resident_count()
 	. = 0
 	for(var/mob/living/M in residents)
-		if(M.stat != DEAD)
+		if(M.stat != DEAD && M.key)
 			.++
 
 /datum/planet_resident_controller/proc/resident_destroyed(datum/thing)
 	residents -= thing
 
+/datum/planet_resident_controller/proc/resident_died(mob/user, body_destroyed)
+	if(user.key)
+		left_resident_at[ckey(user.key)] = world.time
+
+/// Also called on disconnect, which is harmless: that player's next death or ghosting overwrites the time
+/datum/planet_resident_controller/proc/resident_logged_out(mob/user)
+	if(user.stat != DEAD && user.mind?.key)
+		left_resident_at[ckey(user.mind.key)] = world.time
+
+/// Deciseconds this player still has to wait before settling again. Mouse and MoMMI deaths count too.
+/datum/planet_resident_controller/proc/respawn_wait(var/client/C)
+	var/cooldown = mouse_respawn_time * 600
+	. = 0
+	if(C.time_died_as_mouse)
+		. = cooldown - (world.time - C.time_died_as_mouse)
+	var/left_at = left_resident_at[C.ckey]
+	if(left_at)
+		. = max(., cooldown - (world.time - left_at))
+
 /datum/planet_resident_controller/proc/become_resident(var/mob/dead/observer/O)
 	if(!O?.client)
 		return
-	var/timedifference = world.time - O.client.time_died_as_mouse
-	if(O.client.time_died_as_mouse && timedifference <= mouse_respawn_time * 600)
-		var/timedifference_text = time2text(mouse_respawn_time * 600 - timedifference, "mm:ss")
-		to_chat(O, "<span class='warning'>You may only spawn again as this role more than [mouse_respawn_time] minutes after your death. You have [timedifference_text] left.</span>")
+	var/wait = respawn_wait(O.client)
+	if(wait > 0)
+		to_chat(O, "<span class='warning'>You may only spawn again as this role more than [mouse_respawn_time] minutes after your death. You have [time2text(wait, "mm:ss")] left.</span>")
 		return
 	var/reason = unavailable_reason()
 	if(reason)
@@ -313,6 +339,8 @@ var/datum/planet_resident_controller/planet_residents = new
 	H.key = O.key
 	residents += H
 	H.register_event(/event/destroyed, src, nameof(src::resident_destroyed()))
+	H.register_event(/event/death, src, nameof(src::resident_died()))
+	H.register_event(/event/logout, src, nameof(src::resident_logged_out()))
 
 	log_admin("([H.ckey]/[H]) became a [theme.role_name] on [home_planet.planet_name] as a ghost.")
 	to_chat(H, "<B>You are a [theme.role_name] of [home_planet.planet_name].</B>")

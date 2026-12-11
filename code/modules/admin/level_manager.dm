@@ -485,7 +485,7 @@
 
 				if("Load Map Element")
 					// Get list of available map elements
-					var/list/map_element_types = subtypesof(/datum/map_element) - /datum/map_element/dungeon - /datum/map_element/ruin - /datum/map_element/fixedvault
+					var/list/map_element_types = subtypesof(/datum/map_element) - /datum/map_element/dungeon - /datum/map_element/ruin - /datum/map_element/fixedvault - /datum/map_element/resident_camp
 					var/list/map_element_names = list()
 					for(var/path in map_element_types)
 						var/datum/map_element/ME = path
