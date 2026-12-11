@@ -22,12 +22,9 @@
 
 	machine_flags = WRENCHMOVE | FIXED2WORK
 
-/obj/machinery/power/generator/New()
-	..()
-	global.pipenet_processing_objects += src
-
 /obj/machinery/power/generator/initialize(mapload)
-	..()
+	. = ..()
+	global.pipenet_processing_objects += src
 	return INITIALIZE_HINT_LATELOAD
 
 /obj/machinery/power/generator/LateInitialize()

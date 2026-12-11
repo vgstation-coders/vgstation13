@@ -1827,8 +1827,8 @@ var/global/num_vending_terminals = 1
 
 	pack = /obj/structure/vendomatpack/medical
 
-/obj/machinery/vending/medical/New()
-	..()
+/obj/machinery/vending/medical/initialize(mapload)
+	. = ..()
 	if(map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'
 
@@ -1909,12 +1909,12 @@ var/global/num_vending_terminals = 1
 	pack = /obj/structure/vendomatpack/medical//can be reloaded with NanoMed Plus packs
 
 ////////WALL-MOUNTED NANOMED FRAME//////
-/obj/machinery/vending/wallmed1/New(turf/loc)
-	..()
+/obj/machinery/vending/wallmed1/initialize(mapload)
+	. = ..()
 	component_parts = 0
 
-/obj/machinery/vending/wallmed2/New(turf/loc)
-	..()
+/obj/machinery/vending/wallmed2/initialize(mapload)
+	. = ..()
 	component_parts = 0
 
 /obj/machinery/vending/wallmed1/crowbarDestroy(mob/user, obj/item/tool/crowbar/C)

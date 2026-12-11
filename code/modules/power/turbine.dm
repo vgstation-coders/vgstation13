@@ -42,14 +42,11 @@
 
 // the inlet stage of the gas turbine electricity generator
 
-/obj/machinery/compressor/New()
-	..()
+/obj/machinery/compressor/initialize(mapload)
+	. = ..()
 
 	gas_contained = new
 	inturf = get_step(src, dir)
-
-/obj/machinery/compressor/initialize(mapload)
-	..()
 	return INITIALIZE_HINT_LATELOAD
 
 /obj/machinery/compressor/LateInitialize()
@@ -98,13 +95,10 @@
 		overlays += image('icons/obj/pipes.dmi', "comp-o1", FLY_LAYER)
 	 //TODO: DEFERRED
 
-/obj/machinery/power/turbine/New()
-	..()
+/obj/machinery/power/turbine/initialize(mapload)
+	. = ..()
 
 	outturf = get_step(src, dir)
-
-/obj/machinery/power/turbine/initialize(mapload)
-	..()
 	return INITIALIZE_HINT_LATELOAD
 
 /obj/machinery/power/turbine/LateInitialize()

@@ -38,9 +38,9 @@
 
 	var/mob/living/silicon/ai/controlling_malf = null
 
-/obj/machinery/turret/New()
+/obj/machinery/turret/initialize(mapload)
 //	targets = new
-	..()
+	. = ..()
 	spawn(10)
 		update_gun()
 

@@ -1326,11 +1326,6 @@ FIRE ALARM
 /obj/machinery/firealarm/supports_holomap()
 	return TRUE
 
-/obj/machinery/firealarm/initialize(mapload)
-	. = ..()
-	if(mapload)
-		add_self_to_holomap()
-
 /obj/machinery/firealarm/update_icon()
 	overlays.len = 0
 	if(wiresexposed)
@@ -1609,8 +1604,10 @@ FIRE ALARM
 
 var/global/list/firealarms = list() //shrug
 
-/obj/machinery/firealarm/New(loc, dir, building)
-	..()
+/obj/machinery/firealarm/initialize(mapload, dir, building)
+	. = ..()
+	if(mapload)
+		add_self_to_holomap()
 	var/area/this_area = get_area(src)
 	name = "[this_area.name] fire alarm"
 	if(loc)

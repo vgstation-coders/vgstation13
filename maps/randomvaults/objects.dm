@@ -367,11 +367,12 @@
 	name = "paper- 'OSIPR Pod-Door ID'"
 	info = "denied"
 
-/obj/item/weapon/paper/crumpled/droneship/New()
+/obj/item/weapon/paper/crumpled/droneship/initialize(mapload)
 	var/area/A = get_area(src)
 	if(A && istype(A,/area/vault/droneship))
 		var/area/vault/droneship/DS = A
 		info = "[DS.pod_code]"
+	. = ..()
 
 /mob/living/simple_animal/hostile/monster/cyber_horror/quiet
 	speak_chance = 1 //shut the fuck up
@@ -500,8 +501,8 @@
 	icon_state = "duey0"
 	icon_initial = "duey"
 
-/obj/machinery/bot/farmbot/duey/New()
-	..()
+/obj/machinery/bot/farmbot/duey/initialize(mapload)
+	. = ..()
 	reagents.maximum_volume = 500
 
 /obj/structure/ladder/spacepond/ground
@@ -539,6 +540,9 @@
 /obj/machinery/turret/portable/AIvault/New()
 	installed = new/obj/item/weapon/gun/energy/laser/retro/ancient(src)
 	..()
+
+/obj/machinery/turret/portable/AIvault/initialize(mapload)
+	. = ..()
 	if(prob(25))
 		dir = pick(alldirs)
 		die()
@@ -673,7 +677,11 @@
 	plane = 100
 	//So that it's more visible in the map editor
 
-/obj/effect/landmark/stonefier/New()
+/obj/effect/landmark/stonefier/initialize(mapload)
+	. = ..()
+	return INITIALIZE_HINT_LATELOAD // Once the mobs here are there
+
+/obj/effect/landmark/stonefier/LateInitialize()
 	var/turf/T = get_turf(src)
 
 	spawn()
@@ -967,6 +975,7 @@
 
 /obj/machinery/turret/russian/New()
 	installed = new /obj/item/weapon/gun/energy/laser(src)
+	..()
 
 // Minisat stuff
 
@@ -1146,7 +1155,8 @@
 	icon_state = "kodiak-service"
 	var/panelopen = FALSE
 
-/mob/living/simple_animal/robot/NPC/barbot/New()
+/mob/living/simple_animal/robot/NPC/barbot/initialize(mapload)
+	. = ..()
 	add_component(/datum/component/ai/conversation)
 	var/datum/component/ai/target_finder/simple_view/SV = add_component(/datum/component/ai/target_finder/simple_view)
 	SV.range = 3

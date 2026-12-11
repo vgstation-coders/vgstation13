@@ -238,18 +238,15 @@
 	frequency = new_frequency
 	radio_connection = radio_controller.add_object(src, frequency, RADIO_AIRLOCK)
 
-/obj/machinery/airlock_sensor/initialize(mapload)
-	. = ..()
-	set_frequency(frequency)
-
 /obj/machinery/airlock_sensor/airlock_interior
 	command = "cycle_interior"
 
 /obj/machinery/airlock_sensor/airlock_exterior
 	command = "cycle_exterior"
 
-/obj/machinery/airlock_sensor/New(turf/loc, var/ndir, var/building=0)
-	..()
+/obj/machinery/airlock_sensor/initialize(mapload, var/ndir, var/building=0)
+	. = ..()
+	set_frequency(frequency)
 
 	// offset 24 pixels in direction of dir
 	// this allows the APC to be embedded in a wall, yet still inside an area
@@ -293,8 +290,7 @@
 			if(findtext(num2text(newfreq), "."))
 				newfreq *= 10 // shift the decimal one place
 			if(newfreq < 10000)
-				frequency = newfreq
-				initialize()
+				set_frequency(newfreq)
 	update_multitool_menu(usr)
 
 
@@ -466,8 +462,7 @@
 				if(findtext(num2text(newfreq), "."))
 					newfreq *= 10 // shift the decimal one place
 				if(newfreq < 10000)
-					frequency = newfreq
-					initialize()
+					set_frequency(newfreq)
 
 		update_multitool_menu(usr)
 

@@ -39,8 +39,8 @@
 	)
 
 
-/obj/machinery/turret/portable/New()
-	..()
+/obj/machinery/turret/portable/initialize(mapload)
+	. = ..()
 	icon_state = "[lasercolor]grey_target_prism"
 	power_change()
 	cover = new /obj/machinery/turretcover/portable(loc)
