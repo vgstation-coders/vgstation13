@@ -8,6 +8,8 @@
 var/global/jps_last_nodes = 0
 /// Diagnostic: count of chase re-plans.
 var/global/jps_chase_searches = 0
+/// Diagnostic: count of search() calls that got past the endpoint checks.
+var/global/jps_searches = 0
 
 /// Whether a path can be searched right now: the caller is not being deleted and both ends are on a turf.
 /// Checked again after anything that can sleep, since a yield in an earlier search can leave the caller qdel'd in nullspace.
@@ -27,8 +29,9 @@ var/global/jps_chase_searches = 0
  * * simulated_only: Whether we consider turfs without atmos simulation (AKA do we want to ignore space)
  * * exclude: If we want to avoid a specific turf, like if we're a mulebot who already got blocked by some turf
  * * skip_first: Whether or not to delete the first item in the path. This would be done because the first item is the starting tile, which can break movement for some creatures.
+ * * max_nodes: If non-zero, stop after expanding this many nodes (with best_effort, the path to the closest tile found so far).
  */
-/proc/get_path_to(path_caller, end, max_distance = 30, mintargetdist, id=null, simulated_only = TRUE, turf/exclude, skip_first=TRUE, diagonally = FALSE, best_effort = FALSE, cardinalize = FALSE, smash_flags = 0)
+/proc/get_path_to(path_caller, end, max_distance = 30, mintargetdist, id=null, simulated_only = TRUE, turf/exclude, skip_first=TRUE, diagonally = FALSE, best_effort = FALSE, cardinalize = FALSE, smash_flags = 0, max_nodes = 0)
 	if(!path_caller || !get_turf(end))
 		return
 	if(!pathfind_endpoints_valid(path_caller, end))
@@ -45,7 +48,7 @@ var/global/jps_chase_searches = 0
 		return list()
 
 	var/list/path
-	var/datum/pathfind/pathfind_datum = new(path_caller, end, id, max_distance, mintargetdist, simulated_only, exclude, diagonally, best_effort, cardinalize, smash_flags)
+	var/datum/pathfind/pathfind_datum = new(path_caller, end, id, max_distance, mintargetdist, simulated_only, exclude, diagonally, best_effort, cardinalize, smash_flags, max_nodes)
 	path = pathfind_datum.search()
 	qdel(pathfind_datum)
 
@@ -158,9 +161,29 @@ var/global/jps_chase_searches = 0
 	var/cardinalize = 0
 	/// Non-zero = environment_smash_flags: barriers this mob could smash count as passable.
 	var/smash_flags = 0
+	/// Non-zero = give up after expanding this many nodes (a bound on the work).
+	var/max_nodes = 0
+	/// If TRUE, the lateral subscans of a diagonal scan stop at max_distance too
+	/// (plain searches let them run to the first obstacle). Roam searches set it
+	/// so open ground does not make every node scan to the horizon.
+	var/bound_subscans = FALSE
+	/// Non-zero = a jump scan (lateral, diagonal, or a diagonal's subscan) stops
+	/// after this many tiles and makes a node there, as if it had found a forced
+	/// neighbor. The search stays complete; what a node costs is bounded (about
+	/// 8 * scan_cap^2 tile checks) at the price of more nodes on open ground.
+	var/scan_cap = 0
+	/// If TRUE, finish_search() drops the open heap instead of qdel()ing it and
+	/// its nodes one by one (they hold no references outside the search).
+	var/soft_cleanup = FALSE
+	/// Nodes expanded so far by this search (step_search() may run several times).
+	var/nodes_expanded = 0
+	/// best_effort: the expanded node closest to the end so far, and its distance.
+	var/datum/jps_node/closest_node
+	var/closest_dist = INFINITY
 
 
-/datum/pathfind/New(atom/movable/path_caller, atom/goal, id, max_distance, mintargetdist, simulated_only, avoid, diagonally = 0, best_effort = 0, cardinalize = 0, smash_flags = 0)
+/datum/pathfind/New(atom/movable/path_caller, atom/goal, id, max_distance, mintargetdist, simulated_only, avoid, diagonally = 0, best_effort = 0, cardinalize = 0, smash_flags = 0, max_nodes = 0)
+	src.max_nodes = max_nodes
 	src.path_caller = path_caller
 	end = get_turf(goal)
 	open = new /datum/heap(/proc/HeapPathWeightCompare)
@@ -182,14 +205,29 @@ var/global/jps_chase_searches = 0
  * return null, which [/proc/get_path_to] translates to an empty list (notable for simple bots, who need empty lists)
  */
 /datum/pathfind/proc/search()
+	if(!begin_search())
+		return path
+	step_search(0, TRUE)
+	return finish_search()
+
+/**
+ * The search in pieces, so a caller can spread one search over several ticks
+ * (the AI's roam searches, see /datum/ai_movement/basic). begin_search() checks
+ * the endpoints and takes the cardinal fast path: it returns FALSE when the
+ * search is already over (path is set, or there is none). step_search() expands
+ * up to `budget` nodes (0 = all) and returns TRUE once the search is over.
+ * finish_search() builds and returns the path.
+ */
+/datum/pathfind/proc/begin_search()
 	start = get_turf(path_caller)
 	if(!start || !end)
 		stack_trace("Invalid A* start or destination")
-		return
+		return FALSE
 	if(start.z != end.z || start == end ) //no pathfinding between z levels
-		return
+		return FALSE
 	if(!best_effort && max_distance && (max_distance < get_dist(start, end))) //if start turf is farther than max_distance from end turf, no need to do anything
-		return
+		return FALSE
+	jps_searches++
 
 	// Fast path: a clear cardinal staircase skips the search entirely.
 	if(cardinalize && !mintargetdist)
@@ -198,23 +236,29 @@ var/global/jps_chase_searches = 0
 			path = direct
 			sources = null
 			qdel(open)
-			return path
+			return FALSE
 
 	//initialization
 	jps_last_nodes = 0
-	var/datum/jps_node/current_processed_node = new (start, -1, 0, end)
-	open.insert(current_processed_node)
+	nodes_expanded = 0
+	open.insert(new /datum/jps_node(start, -1, 0, end))
 	sources[start] = start // i'm sure this is fine
+	return TRUE
 
-	var/datum/jps_node/closest_node
-	var/closest_dist = INFINITY
-
+/datum/pathfind/proc/step_search(budget = 0, can_sleep = FALSE)
+	var/expanded = 0
 	//then run the main loop
 	while(!open.is_empty() && !path)
 		if(!path_caller)
-			return
-		current_processed_node = open.pop() //get the lower f_value turf in the open list
-		jps_last_nodes++
+			return TRUE
+		if(budget && expanded >= budget)
+			return FALSE
+		var/datum/jps_node/current_processed_node = open.pop() //get the lower f_value turf in the open list
+		expanded++
+		nodes_expanded++
+		jps_last_nodes = nodes_expanded
+		if(max_nodes && nodes_expanded > max_nodes)
+			return TRUE
 		if(max_distance && (current_processed_node.number_tiles > max_distance))//if too many steps, don't process that path
 			continue
 
@@ -231,8 +275,11 @@ var/global/jps_chase_searches = 0
 			for(var/scan_direction in list(NORTHEAST, SOUTHEAST, NORTHWEST, SOUTHWEST))
 				diag_scan_spec(current_turf, scan_direction, current_processed_node)
 
-		CHECK_TICK
+		if(can_sleep)
+			CHECK_TICK
+	return TRUE
 
+/datum/pathfind/proc/finish_search()
 	if(!path && best_effort && closest_node && closest_node.tile != start)
 		unwind_path(closest_node)
 
@@ -244,7 +291,11 @@ var/global/jps_chase_searches = 0
 			cardinalize_path()
 
 	sources = null
-	qdel(open)
+	if(soft_cleanup)
+		open = null
+	else
+		qdel(open)
+	closest_node = null
 	return path
 
 /// Expands each diagonal hop into a legal orthogonal go-between. DIAG_CORNER_OK guarantees one exists.
@@ -317,7 +368,7 @@ var/global/jps_chase_searches = 0
  * * heading: What direction are we going in? Obviously, should be cardinal
  * * parent_node: Only given for normal lateral scans, if we don't have one, we're a diagonal subscan.
 */
-/datum/pathfind/proc/lateral_scan_spec(turf/original_turf, heading, datum/jps_node/parent_node)
+/datum/pathfind/proc/lateral_scan_spec(turf/original_turf, heading, datum/jps_node/parent_node, base_tiles = 0)
 	var/steps_taken = 0
 
 	var/turf/current_turf = original_turf
@@ -345,8 +396,10 @@ var/global/jps_chase_searches = 0
 
 		if(parent_node && parent_node.number_tiles + steps_taken > max_distance)
 			return
+		if(!parent_node && bound_subscans && max_distance && base_tiles + steps_taken > max_distance)
+			return
 
-		var/interesting = FALSE // have we found a forced neighbor that would make us add this turf to the open list?
+		var/interesting = scan_cap && steps_taken >= scan_cap // have we found a forced neighbor that would make us add this turf to the open list?
 		switch(heading)
 			if(NORTH)
 				if(diagonally)
@@ -423,30 +476,30 @@ var/global/jps_chase_searches = 0
 		if(parent_node.number_tiles + steps_taken > max_distance)
 			return
 
-		var/interesting = FALSE // have we found a forced neighbor that would make us add this turf to the open list?
+		var/interesting = scan_cap && steps_taken >= scan_cap // have we found a forced neighbor that would make us add this turf to the open list?
 		var/datum/jps_node/possible_child_node // otherwise, did one of our lateral subscans turn up something?
 
-		switch(heading)
+		switch(interesting ? null : heading)
 			if(NORTHWEST)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, EAST, NORTHEAST,path_caller,id) || STEP_NOT_HERE_BUT_THERE(current_turf, SOUTH, SOUTHWEST,path_caller,id))
 					interesting = TRUE
 				else
-					possible_child_node = (lateral_scan_spec(current_turf, WEST) || lateral_scan_spec(current_turf, NORTH))
+					possible_child_node = (lateral_scan_spec(current_turf, WEST, null, parent_node.number_tiles + steps_taken) || lateral_scan_spec(current_turf, NORTH, null, parent_node.number_tiles + steps_taken))
 			if(NORTHEAST)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, WEST, NORTHWEST,path_caller,id) || STEP_NOT_HERE_BUT_THERE(current_turf, SOUTH, SOUTHEAST,path_caller,id))
 					interesting = TRUE
 				else
-					possible_child_node = (lateral_scan_spec(current_turf, EAST) || lateral_scan_spec(current_turf, NORTH))
+					possible_child_node = (lateral_scan_spec(current_turf, EAST, null, parent_node.number_tiles + steps_taken) || lateral_scan_spec(current_turf, NORTH, null, parent_node.number_tiles + steps_taken))
 			if(SOUTHWEST)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, EAST, SOUTHEAST,path_caller,id) || STEP_NOT_HERE_BUT_THERE(current_turf, NORTH, NORTHWEST,path_caller,id))
 					interesting = TRUE
 				else
-					possible_child_node = (lateral_scan_spec(current_turf, SOUTH) || lateral_scan_spec(current_turf, WEST))
+					possible_child_node = (lateral_scan_spec(current_turf, SOUTH, null, parent_node.number_tiles + steps_taken) || lateral_scan_spec(current_turf, WEST, null, parent_node.number_tiles + steps_taken))
 			if(SOUTHEAST)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, WEST, SOUTHWEST,path_caller,id) || STEP_NOT_HERE_BUT_THERE(current_turf, NORTH, NORTHEAST,path_caller,id))
 					interesting = TRUE
 				else
-					possible_child_node = (lateral_scan_spec(current_turf, SOUTH) || lateral_scan_spec(current_turf, EAST))
+					possible_child_node = (lateral_scan_spec(current_turf, SOUTH, null, parent_node.number_tiles + steps_taken) || lateral_scan_spec(current_turf, EAST, null, parent_node.number_tiles + steps_taken))
 
 		if(interesting || possible_child_node)
 			var/datum/jps_node/newnode = new(current_turf, parent_node, steps_taken)

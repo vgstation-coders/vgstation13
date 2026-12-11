@@ -2,7 +2,10 @@
 // BEGIN_INCLUDE
 #include "_unit_test.dm"
 #include "autolathe.dm"
+#include "behavior_tree_test.dm"
+#include "behavior_trees.dm"
 #include "borer.dm"
+#include "bt_guard.dm"
 #include "circuitboards.dm"
 #include "clown_curse_dissolve.dm"
 #include "cyborg_sensor_mode.dm"

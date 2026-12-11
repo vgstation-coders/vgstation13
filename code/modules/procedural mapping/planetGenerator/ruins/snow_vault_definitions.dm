@@ -27,6 +27,12 @@
 	response_help = "pets"
 	var/rest_time = 1 MINUTES
 
+// The capybara runs the idle tree; its wander leaf calls wander_move(), which
+// may lay it down for a rest (switching `wander` off until it gets up).
+/mob/living/simple_animal/capybara/New()
+	..()
+	use_idle_tree(bt_idle_tree())
+
 /mob/living/simple_animal/capybara/examine(mob/user)
 	..()
 	if(!isDead() && pacify_aura)
@@ -38,7 +44,7 @@
 		return
 	icon_state = "capybara[lying ? "-rest" : ""]"
 
-/mob/living/simple_animal/capybara/wander_move()
+/mob/living/simple_animal/capybara/wander_move(var/turf/dest)
 	if(prob(15)) //15% chance that instead of wandering, he'll rest for a minute
 		lying = TRUE
 		wander = FALSE
@@ -48,7 +54,7 @@
 			wander = TRUE
 			update_icons()
 	else
-		..()
+		..(dest)
 
 /mob/living/simple_animal/capybara/Move(NewLoc,Dir=0,step_x=0,step_y=0,var/glide_size_override = 0)
 	if(lying && !isDead()) //He'll get up if something moves him

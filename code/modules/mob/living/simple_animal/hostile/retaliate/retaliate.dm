@@ -2,29 +2,6 @@
 	var/list/enemies = list()
 	var/hostile = 0 //Reverts back into a hostile mob when toggle to 1
 
-/mob/living/simple_animal/hostile/retaliate/Found(var/atom/A)
-	if(isliving(A))
-		var/mob/living/L = A
-		if(!L.stat)
-			stance = HOSTILE_STANCE_ATTACK
-			return L
-		else if(!L.reagents || !L.reagents.has_reagent(KILLERPHEROMONES))
-			enemies -= L
-	else if(istype(A, /obj/mecha))
-		var/obj/mecha/M = A
-		if(M.occupant)
-			stance = HOSTILE_STANCE_ATTACK
-			return A
-
-/mob/living/simple_animal/hostile/retaliate/ListTargets()
-	if(hostile)
-		return ..()
-	if(!enemies.len)
-		return list()
-	var/list/see = ..()
-	see &= enemies // Remove all entries that aren't in enemies
-	return see
-
 /mob/living/simple_animal/hostile/retaliate/inherit_mind(mob/living/simple_animal/from)
 	..()
 
@@ -54,7 +31,14 @@
 	for(var/mob/living/simple_animal/hostile/retaliate/H in around)
 		if(!attack_same && !H.attack_same && H.faction == faction)
 			H.enemies |= enemies
+			H.ai_controller?.wake()
+	ai_controller?.wake()
 	return 0
+
+/// Installs the retaliating combat tree on this mob. Subtypes keep their
+/// own Life() and legacy `enemies` list; the tree only consumes it.
+/mob/living/simple_animal/hostile/retaliate/proc/use_retaliating_tree()
+	return set_ai_tree(bt_hostile_combat_tree(/datum/target_source/enemies/retaliate))
 
 /mob/living/simple_animal/hostile/retaliate/adjustBruteLoss(var/damage)
 	..(damage)

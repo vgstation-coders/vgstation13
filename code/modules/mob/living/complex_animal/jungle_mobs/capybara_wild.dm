@@ -17,34 +17,27 @@
 	melee_damage_lower=3
 	petable=TRUE
 
-/mob/living/simple_animal/complex/capybara_wild/tick_state_idle()
-	if(!..())
-		return FALSE
-	if(prob(33))
+/mob/living/simple_animal/complex/capybara_wild/complex_idle_action(seconds_per_tick)
+	..()
+	if(SPT_PROB_PER(33, 2, seconds_per_tick))
 		visible_message("\The [src] starts resting.")
-		behavior_state=ANIMAL_STATE_SPECIAL
+		special_mode = TRUE
 		icon_state="capybara-rest"
-		walk(src,0)
-	return TRUE
+		ai_stop_moving()
 
-/mob/living/simple_animal/complex/capybara_wild/tick_state_special()
-	if(!..())
-		return FALSE
+/mob/living/simple_animal/complex/capybara_wild/complex_special_action(seconds_per_tick)
 	icon_state="capybara-rest"
-	if(prob(20))
-		behavior_state=ANIMAL_STATE_IDLE
+	if(SPT_PROB_PER(20, 2, seconds_per_tick))
+		special_mode = FALSE
 		icon_state="capybara"
 		visible_message("\The [src] gets back up.")
-	return TRUE
+	return special_mode
 
-/mob/living/simple_animal/complex/capybara_wild/tick_state_fleeing()
-	if(!..())
-		return FALSE
-	if(prob(33))
-		visible_message("\The [src] forgives \the [target].")
-		abort_target()
-		return FALSE
-	return TRUE
+/mob/living/simple_animal/complex/capybara_wild/complex_flee_tick(seconds_per_tick)
+	if(SPT_PROB_PER(33, 2, seconds_per_tick))
+		visible_message("\The [src] forgives \the [flee_target].")
+		return TRUE
+	return FALSE
 
 
 /mob/living/simple_animal/complex/capybara_wild/determine_isthreat(var/mob/individual)
@@ -55,7 +48,7 @@
 	icon_state="capybara"
 
 
-/mob/living/simple_animal/complex/capybara_wild/get_idle_sounds()
+/mob/living/simple_animal/complex/capybara_wild/get_idle_sounds(seconds_per_tick)
 	return
 
 //no predators, so leaving this out is probably a bad idea.

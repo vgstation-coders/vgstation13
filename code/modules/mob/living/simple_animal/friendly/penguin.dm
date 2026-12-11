@@ -33,6 +33,7 @@
 /mob/living/simple_animal/penguin/New()
 	.=..()
 	gender = pick(MALE, FEMALE)
+	use_idle_tree()
 
 /mob/living/simple_animal/penguin/chick
 	name = "penguin chick"

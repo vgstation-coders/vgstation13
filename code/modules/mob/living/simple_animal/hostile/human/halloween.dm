@@ -607,28 +607,59 @@
 
 	var/magic_range = 5
 
-/mob/living/simple_animal/hostile/humanoid/skellington/lich/Life()
-	..()
-	if(!isDead()) //It's a skeleton, how
-		for(var/mob/living/simple_animal/hostile/humanoid/skellington/S in view(src, magic_range))
-			if(S == src)
-				continue
-			if(S.health < maxHealth)
-				if(prob(10))
-					playsound(S, get_sfx("soulstone"), 50,1)
-				if(prob(35))
-					make_tracker_effects(src, S)
-				S.health = max(S.maxHealth, S.health+rand(3,6))
+/mob/living/simple_animal/hostile/humanoid/skellington/lich/use_hostile_tree()
+	return ..(bt_lich_tree(retreat_distance ? retreat_distance : 0))
 
-			if(health < maxHealth/2)
-				visible_message("<span class = 'warning'>\The [src] makes a fist with its skeletal hands, and [S] turns to dust.</span>")
-				health = max(maxHealth, health+S.health)
-				make_tracker_effects(S, src)
+/// Soul support used to run from Life() every 2 s: heal nearby skeletons,
+/// consume one when the lich is badly hurt, and share its target. The tree
+/// branch keeps the legacy cadence while combat keeps priority.
+/mob/living/simple_animal/hostile/humanoid/skellington/lich/proc/soul_support()
+	if(isDead()) //It's a skeleton, how
+		return
+	for(var/mob/living/simple_animal/hostile/humanoid/skellington/S in view(src, magic_range))
+		if(S == src)
+			continue
+		if(S.health < maxHealth)
+			if(prob(10))
 				playsound(S, get_sfx("soulstone"), 50,1)
-				S.dust()
+			if(prob(35))
+				make_tracker_effects(src, S)
+			S.health = max(S.maxHealth, S.health+rand(3,6))
 
-			if(target && S.target != target)
-				S.GiveTarget(target)
+		if(health < maxHealth/2)
+			visible_message("<span class = 'warning'>\The [src] makes a fist with its skeletal hands, and [S] turns to dust.</span>")
+			health = max(maxHealth, health+S.health)
+			make_tracker_effects(S, src)
+			playsound(S, get_sfx("soulstone"), 50,1)
+			S.dust()
+
+		var/atom/focus = ai_controller ? ai_controller.blackboard[BB_TARGET] : target
+		if(focus && S.get_target() != focus)
+			S.GiveTarget(focus)
+
+/datum/bt_node/ai_behavior/lich_soul_support
+	time_between_perform = 2 SECONDS
+
+/// The pass nearest the 2 s mark acts, not always the one after it.
+/datum/bt_node/ai_behavior/lich_soul_support/get_cooldown(datum/ai_controller/controller)
+	return time_between_perform - AI_PASS_SLACK
+
+/datum/bt_node/ai_behavior/lich_soul_support/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/hostile/humanoid/skellington/lich/lich = controller.pawn
+	if(!istype(lich) || QDELETED(lich))
+		return AI_BEHAVIOR_FAILED
+	lich.soul_support()
+	// Fail after the action so the selector continues into the ranged tree.
+	return AI_BEHAVIOR_DELAY | AI_BEHAVIOR_FAILED
+
+/proc/bt_lich_tree(retreat_distance = 0)
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/composite/selector,
+		BT_DESC_CHILDREN = list(
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/lich_soul_support),
+			bt_ranged_hostile_tree(retreat_distance = retreat_distance),
+		),
+	)
 
 /mob/living/simple_animal/hostile/humanoid/skellington/lich/Shoot(atom/a, params)
 	var/spell = rand(1,4)

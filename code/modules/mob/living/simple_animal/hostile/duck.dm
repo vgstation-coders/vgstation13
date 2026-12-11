@@ -29,6 +29,8 @@
 	var/angered
 	var/list/enemies = list()
 	var/dying
+	/// world.time before which teleport_near() will not teleport again (one per old 2 s Life() tick).
+	var/next_teleport_time = 0
 
 /mob/living/simple_animal/hostile/roboduck/examine(mob/user)
 	..()
@@ -83,10 +85,63 @@
 /mob/living/simple_animal/hostile/roboduck/ex_act()
 	return
 
-/mob/living/simple_animal/hostile/roboduck/ListTargets()//Only returns those who have made themselves our enemies
-	return enemies
+// The duck only fights mobs that made themselves its enemies. Legacy ListTargets()
+// returned that list whole, with no vision_range scan, so an enemy far outside the
+// 12-tile default was still acquired and then teleported next to (MoveToTarget()).
+// Read the list at any range, and keep far targets valid: the duck teleports back
+// to them (roboduck_teleport).
+/datum/target_source/enemies/duck
 
-/mob/living/simple_animal/hostile/roboduck/CanAttack(var/atom/the_target) //This should only be passed the contents of enemies, so we'll use it for filtering
+/datum/target_source/enemies/duck/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
+	var/mob/living/simple_animal/hostile/roboduck/duck = pawn
+	if(!istype(duck))
+		return list()
+	var/list/candidates = list()
+	for(var/atom/candidate in duck.enemies.Copy())
+		if(candidate == pawn || QDELETED(candidate))
+			continue
+		if(!duck.isValidTarget(candidate))
+			continue
+		// CanAttack() is also the duck's own filter: it trims entries that stopped
+		// being attackable from the enemies list.
+		if(duck.CanAttack(candidate))
+			candidates += candidate
+	return candidates
+
+/datum/target_source/enemies/duck/is_reachable_target(datum/ai_controller/controller, mob/living/pawn, atom/existing, search_range)
+	return !isnull(existing) && !QDELETED(existing)
+
+/mob/living/simple_animal/hostile/roboduck/use_hostile_tree(tree_type)
+	if(!tree_type)
+		tree_type = bt_with_target_finder(
+			list(bt_target_gate(list(
+				BT_DESC_TYPE = /datum/bt_node/composite/selector,
+				BT_DESC_CHILDREN = list(
+					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/roboduck_teleport),
+					bt_ranged_combat_selector(),
+				),
+			))),
+			bt_target_finder(/datum/target_source/enemies/duck),
+		)
+	return ..(tree_type)
+
+/// Legacy MoveToTarget() teleported the duck next to its target on every Life()
+/// tick (2 s) while the target was at or beyond vision_range. The leaf does the
+/// same, at most once per AI_ACTION_INTERVAL counting the acquisition teleport,
+/// and always fails so the ranged stance runs on the same pass (it never holds
+/// RUNNING ahead of use_ability).
+/datum/bt_node/ai_behavior/roboduck_teleport
+
+/datum/bt_node/ai_behavior/roboduck_teleport/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/hostile/roboduck/duck = controller.pawn
+	var/atom/target = controller.blackboard[BB_TARGET]
+	if(istype(duck) && target && world.time + AI_PASS_SLACK >= duck.next_teleport_time)
+		duck.teleport_near(target)
+	return AI_BEHAVIOR_FAILED
+
+/mob/living/simple_animal/hostile/roboduck/CanAttack(var/atom/the_target) //Only attack those who have made themselves our enemies
+	if(!(the_target in enemies))
+		return FALSE
 	if(the_target.gcDestroyed)
 		enemies.Remove(the_target)
 		return 0
@@ -94,21 +149,30 @@
 	if(!.)
 		enemies.Remove(the_target)
 
-/mob/living/simple_animal/hostile/roboduck/MoveToTarget()
-	if(dying)
-		return
-	if(isturf(loc))
-		if(get_dist(src, target) >= vision_range)
-			var/list/L = view(get_turf(target), 4)
-			var/list/LL = list()
-			for(var/turf/T in L)
-				if(T.density || (locate(/obj/machinery/door) in T.contents) || (locate(/obj/structure/window) in T.contents))
-					continue
-				LL.Add(T)
-			if(LL.len)
-				var/turf/T = get_turf(pick(LL)) //Gets a turf in view of the target, that does not have dense structures on it that could impede movement
-				do_teleport(src, T, 1, asoundout = 'sound/misc/roboquack.ogg')
-	..()
+/mob/living/simple_animal/hostile/roboduck/ai_target_acquired(atom/the_target)
+	teleport_near(the_target)
+
+/// Teleports to a clear turf in view of a target at or beyond vision_range, as
+/// the legacy MoveToTarget() did. Returns TRUE on a teleport; the next one waits
+/// AI_ACTION_INTERVAL (one per old Life() tick).
+/mob/living/simple_animal/hostile/roboduck/proc/teleport_near(atom/the_target)
+	if(dying || !the_target || !isturf(loc) || get_dist(src, the_target) < vision_range)
+		return FALSE
+	var/turf/target_turf = get_turf(the_target)
+	if(!target_turf)
+		return FALSE
+	var/list/L = view(target_turf, 4)
+	var/list/LL = list()
+	for(var/turf/T in L)
+		if(T.density || (locate(/obj/machinery/door) in T.contents) || (locate(/obj/structure/window) in T.contents))
+			continue
+		LL.Add(T)
+	if(!LL.len)
+		return FALSE
+	next_teleport_time = world.time + AI_ACTION_INTERVAL
+	var/turf/T = get_turf(pick(LL)) //A turf in view of the target, without dense structures that could impede movement
+	do_teleport(src, T, 1, asoundout = 'sound/misc/roboquack.ogg')
+	return TRUE
 
 /mob/living/simple_animal/hostile/roboduck/OpenFire()
 	set waitfor = 0

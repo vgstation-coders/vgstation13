@@ -204,3 +204,11 @@
 		new /obj/item/weapon/spear(src)
 
 	update_spear()
+
+// Hoppers run the ranged tree. Shoot() (leap or spear throw) reads
+// src.target, which ranged_attack sets, and AttackingTarget() keeps the
+// spear/climb logic working.
+/mob/living/simple_animal/hostile/frog/New()
+	..()
+	set_ai_tree(bt_ranged_hostile_tree())
+

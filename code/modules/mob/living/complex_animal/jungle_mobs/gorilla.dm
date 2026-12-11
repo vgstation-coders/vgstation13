@@ -15,8 +15,8 @@
 	melee_damage_lower=16 
 
 
-/mob/living/simple_animal/complex/gorilla/get_idle_sounds()
-	if(prob(10))
+/mob/living/simple_animal/complex/gorilla/get_idle_sounds(seconds_per_tick)
+	if(SPT_PROB_PER(10, 2, seconds_per_tick))
 		var/i=rand(1,3)
 		switch(i)
 			if(1)
