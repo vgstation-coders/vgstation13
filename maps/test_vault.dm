@@ -11,6 +11,7 @@
 	nameShort = "test_vault"
 	nameLong = "Vaults test"
 	map_dir = "test_vault"
+	file_dir = "test_vault"
 	zLevels = list(/datum/zLevel/vault)
 	enabled_jobs = list(/datum/job/trader)
 	zCentcomm = 1

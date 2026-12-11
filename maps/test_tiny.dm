@@ -6,6 +6,7 @@
 	nameShort = "test_tiny"
 	nameLong = "Test Station"
 	map_dir = "teststation_tiny"
+	file_dir = "test_tiny"
 	zLevels = list(/datum/zLevel/station)
 	enabled_jobs = list(/datum/job/trader)
 	zCentcomm = 1

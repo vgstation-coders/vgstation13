@@ -7,6 +7,7 @@
 	nameShort = "meta"
 	nameLong = "Meta Club"
 	map_dir = "metaclub"
+	file_dir = "metaclub"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,

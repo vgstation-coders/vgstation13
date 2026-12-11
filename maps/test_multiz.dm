@@ -33,6 +33,7 @@
 	nameShort = "test_multiz"
 	nameLong = "Multi-Floor Test Station"
 	map_dir = "teststation_multiz"
+	file_dir = "test_multiz"
 	zLevels = list(
 		/datum/zLevel/centcomm,
 		/datum/zLevel/subterranean,

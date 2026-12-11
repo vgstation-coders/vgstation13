@@ -7,6 +7,7 @@
 	nameShort = "lowfat"
 	nameLong = "Lowfat Bagel"
 	map_dir = "lowfatbagel"
+	file_dir = "lowfatbagel"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,

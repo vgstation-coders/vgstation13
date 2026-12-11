@@ -7,6 +7,7 @@
 	nameShort = "xoq"
 	nameLong = "noitatS xoq"
 	map_dir = "xoqstation"
+	file_dir = "xoq"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,

@@ -7,6 +7,7 @@
 	nameShort = "snowbox"
 	nameLong = "Snowbox Station"
 	map_dir = "snowstation"
+	file_dir = "tgstation-snow"
 	zAsteroid = 1
 	zMainStation = 2
 	zCentcomm = 3

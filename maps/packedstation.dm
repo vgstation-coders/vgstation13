@@ -7,6 +7,7 @@
 	nameShort = "Pack"
 	nameLong = "Packed Station"
 	map_dir = "packedstation"
+	file_dir = "packedstation"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,

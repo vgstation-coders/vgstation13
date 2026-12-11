@@ -8,6 +8,7 @@
 	nameShort = "way"
 	nameLong = "Waystation"
 	map_dir = "waystation"
+	file_dir = "waystation"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,

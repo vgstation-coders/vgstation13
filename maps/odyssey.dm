@@ -15,6 +15,7 @@
 	nameShort = "odyssey"
 	nameLong = "NTEV Odyssey"
 	map_dir = "odyssey"
+	file_dir = "odyssey"
 	zLevels = list(/datum/zLevel/dynamic/odyssey) //YEEHAW VLEVEL TIME
 	load_map_elements = list(
 		/datum/map_element/fixedvault/centcomm,

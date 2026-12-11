@@ -8,6 +8,7 @@
 	nameShort = "snaxi"
 	nameLong = "Snow Station"
 	map_dir = "snaxistation"
+	file_dir = "snaxi"
 	zAsteroid = 6
 	zLevels = list(
 		/datum/zLevel/snowsurface,

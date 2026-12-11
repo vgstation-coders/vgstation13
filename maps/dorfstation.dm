@@ -7,6 +7,7 @@
 	nameShort = "dorf"
 	nameLong = "DorfStation"
 	map_dir = "dorfstation"
+	file_dir = "dorfstation"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,

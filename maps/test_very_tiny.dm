@@ -2,6 +2,7 @@
 /datum/map/active
 	nameShort = "test_very_tiny"
 	nameLong = "test_very_tiny"
+	file_dir = "test_very_tiny"
 	zLevels = list(/datum/zLevel/station)
 	enabled_jobs = list(/datum/job/trader)
 	zCentcomm = 1

@@ -8,6 +8,7 @@
 	nameShort = "castle"
 	nameLong = "Castle Station"
 	map_dir = "castlestation"
+	file_dir = "tgstation-sec"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,

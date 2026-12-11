@@ -20,6 +20,7 @@
 	nameShort = "theseus"
 	nameLong = "NTEV Theseus"
 	map_dir = "theseus"
+	file_dir = "theseus"
 	zLevels = list(/datum/zLevel/dynamic/odyssey) //YEEHAW VLEVEL TIME
 	load_map_elements = list(
 		/datum/map_element/fixedvault/centcomm,

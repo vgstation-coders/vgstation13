@@ -47,7 +47,7 @@
 
 	//nanoui stuff
 	var/map_dir = ""
-	//buildmode reset
+	//Name of the map's .dmm file in maps/, without the extension. Loaded at startup and by buildmode resets.
 	var/file_dir = ""
 
 	//Fuck the preprocessor
@@ -95,12 +95,11 @@
 	. = ..()
 	src.loadZLevels(src.zLevels)
 
-//Resolve the .dmm file this map loads from. Defaults to maps/[map_dir].dmm, falling back to file_dir when it differs (e.g. boxstation's datum lives in tgstation.dmm).
+//The .dmm file this map loads from.
 /datum/map/proc/get_map_path()
-	var/map_path = "maps/[map_dir].dmm"
-	if(!fexists(map_path) && file_dir)
-		map_path = "maps/[file_dir].dmm"
-	return map_path
+	if(!file_dir)
+		CRASH("[type] ([nameLong]) has no file_dir, so its map file is unknown.")
+	return "maps/[file_dir].dmm"
 
 //Loads the map from its .dmm file at runtime instead of it being compiled into the .dmb.
 /datum/map/proc/load_main_map()

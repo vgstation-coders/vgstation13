@@ -7,6 +7,7 @@
 	nameShort = "line"
 	nameLong = "Frankenline Station"
 	map_dir = "line"
+	file_dir = "line"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,
