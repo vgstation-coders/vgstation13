@@ -111,12 +111,23 @@
 		for(var/mob/M in contents)
 			GiveReagentsTo(M)
 
+// What ChangeTurf() carries over to the turf it is about to create, which takes them in New(), before its initialize() runs.
+var/changeturf_new_flags = 0
+var/datum/virtual_z/changeturf_new_v
+
 /turf/New()
 	// Lazy list inits
 	edge_overlays = list()
 	footstep_sound = list()
 	footstep_sound_barefoot = list()
 	footstep_sound_claw = list()
+
+	// Taken before ..(), which can run initialize(), and cleared so turfs that initialize() creates don't take them too
+	turf_flags |= changeturf_new_flags
+	if(changeturf_new_v)
+		v = changeturf_new_v
+	changeturf_new_flags = 0
+	changeturf_new_v = null
 
 	..()
 
@@ -485,13 +496,10 @@ var/highest_player_entry = 0
 	var/old_corners = corners
 
 	turf_flags |= DEFER_EDGING
+	changeturf_new_flags = DEFER_EDGING
+	// initialize() adds it to its area's turfs and, with DEFER_EDGING, leaves its edges to the population stage
 	var/turf/W = new N(src)
-	W.turf_flags |= DEFER_EDGING
-	// Skip initialize() — DEFER_EDGING is set, no movables on fresh space turfs, area tracking done here
 	// Skip levelupdate() — fresh turfs from space have no level-1 objects to hide
-	var/area/WA = W.loc
-	if(WA)
-		WA.area_turfs += W
 
 	has_opaque_atom = opacity
 	if(SSlighting && SSlighting.initialized)
@@ -589,6 +597,9 @@ var/highest_player_entry = 0
 
 	if(defer_edges)
 		turf_flags |= DEFER_EDGING
+	// The new turf takes these in New(), so its initialize() sees them whether it runs inside new or later
+	changeturf_new_flags = preserved_shuttle_flag | (defer_edges ? DEFER_EDGING : 0)
+	changeturf_new_v = old_v
 	if(ispath(N, /turf/simulated/floor))
 		//if the old turf had a zone, connect the new turf to it as well - Cael
 		//Adjusted by SkyMarshal 5/10/13 - The air master will handle the addition of the new turf.
@@ -598,12 +609,6 @@ var/highest_player_entry = 0
 		//		zone.SetStatus(ZONE_ACTIVE)
 
 		var/turf/simulated/W = new N(src)
-		W.v = old_v
-		if(preserved_shuttle_flag)
-			W.turf_flags |= SHUTTLE_TURF
-		if(defer_edges)
-			W.turf_flags |= DEFER_EDGING
-		// initialize() is called automatically via /atom/New -> SSatoms (unless we're still in the INSSATOMS phase, in which case SSatoms will pick it up later).
 		if(env)
 			W.air = env //Copy the old environment data over if both turfs were simulated
 
@@ -627,12 +632,6 @@ var/highest_player_entry = 0
 		//		zone.SetStatus(ZONE_ACTIVE)
 
 		var/turf/W = new N(src)
-		W.v = old_v
-		if(preserved_shuttle_flag)
-			W.turf_flags |= SHUTTLE_TURF
-		if(defer_edges)
-			W.turf_flags |= DEFER_EDGING
-		// initialize() is called automatically via /atom/New -> SSatoms (unless we're still in the INSSATOMS phase, in which case SSatoms will pick it up later).
 
 		if(tell_universe)
 			universe.OnTurfChange(W)

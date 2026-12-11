@@ -142,6 +142,7 @@ var/datum/subsystem/mapping/SSmapping
 
 /datum/subsystem/mapping/Initialize(timeofday)
 	map.load_main_map()
+	carve_main_map_caves() // Now that the turfs around them are placed, and before vaults and the like go over them
 
 	var/watch
 

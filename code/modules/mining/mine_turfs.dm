@@ -265,8 +265,7 @@ var/list/icon_state_to_appearance = list()
 		for(var/trydir in cardinal)
 			if(prob(mineral.spread_chance))
 				var/turf/unsimulated/mineral/random/target_turf = get_step(src, trydir)
-				// Not into rock a map load has yet to initialize: it spreads on its own when it does.
-				if(istype(target_turf) && target_turf.initialized && !target_turf.mineral)
+				if(istype(target_turf) && !target_turf.mineral)
 					if(prob(1) && prob(25)) //People wanted them rarer
 						rockernaut = TURF_CONTAINS_ROCKERNAUT
 					target_turf.mineral = mineral
@@ -1083,6 +1082,7 @@ var/list/icon_state_to_appearance = list()
 	)
 	var/sanity = 1
 	var/turf/floor_type = /turf/unsimulated/floor/asteroid
+	var/carved = FALSE
 
 /turf/unsimulated/floor/asteroid/cave/permafrost
 	name = "rocky cave floor"
@@ -1104,9 +1104,29 @@ var/list/icon_state_to_appearance = list()
 	oxygen = MOLES_O2STANDARD_ARCTIC
 	nitrogen = MOLES_N2STANDARD_ARCTIC
 
-// Carves in initialize(): during a map load, the turfs around a cave may not be placed yet, and a tunnel stops at space.
+/// Caves placed by the main map load, carved by carve_main_map_caves() before anything else is placed on the map. Null once they are.
+var/list/turf/unsimulated/floor/asteroid/cave/main_map_caves = list()
+
+/proc/carve_main_map_caves()
+	var/list/caves = main_map_caves
+	main_map_caves = null
+	for(var/turf/unsimulated/floor/asteroid/cave/C in caves)
+		C.carve()
+
+/turf/unsimulated/floor/asteroid/cave/New()
+	if(main_map_caves)
+		main_map_caves += src
+	..()
+
+// Other caves carve in initialize(): during a map load, the turfs around a cave may not be placed yet, and a tunnel stops at space.
 /turf/unsimulated/floor/asteroid/cave/initialize(mapload, var/length, var/go_backwards = 1, var/exclude_dir = -1)
 	. = ..()
+	carve(length, go_backwards, exclude_dir)
+
+/turf/unsimulated/floor/asteroid/cave/proc/carve(var/length, var/go_backwards = 1, var/exclude_dir = -1)
+	if(carved)
+		return
+	carved = TRUE
 
 	// If length (arg2) isn't defined, get a random length; otherwise assign our length to the length arg.
 	if(!length)
@@ -1153,7 +1173,11 @@ var/list/icon_state_to_appearance = list()
 			// Small chance to have forks in our tunnel; otherwise dig our tunnel.
 			if(i > 3 && prob(20))
 				mineral_turfs -= tunnel // Replaced without its ChangeTurf(), which would take it off the list
-				new src.type(tunnel, rand(10, 15), 0, dir)
+				var/fork_length = rand(10, 15)
+				var/turf/unsimulated/floor/asteroid/cave/fork = new src.type(tunnel, fork_length, 0, dir)
+				if(!fork.initialized) // Deferred, as while carving the main map's caves: carve it along with this one
+					SSatoms.deferred_arguments -= fork // Or the turf that ends up here gets them in its initialize()
+					fork.carve(fork_length, 0, dir)
 			else
 				SpawnFloor(tunnel)
 		else //if(!istype(tunnel, src.parent)) // We hit space/normal/wall, stop our tunnel.
