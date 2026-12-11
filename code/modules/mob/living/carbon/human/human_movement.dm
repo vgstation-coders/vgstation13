@@ -66,7 +66,7 @@
 	if(!reagents.has_any_reagents(HYPERZINES))
 		if(!shoes && has_vulnerable_foot())
 			. *= NO_SHOES_SLOWDOWN
-	if(M_FAT in mutations) // hyperzine can't save you, fatty!
+	if(is_fat()) // hyperzine can't save you, fatty!
 		. *= 1.5
 	if(M_RUN in mutations)
 		. *= 0.8

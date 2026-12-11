@@ -310,6 +310,12 @@ var/list/shuttle_control_themes = list(
 	data["procgen_selected"] = procgen_target
 	data["disk"] = disk_payload()
 	data["overmap"] = overmap_payload(user)
+	data["dock_enabled"] = shuttle.dockability != SHUTTLE_DOCKING_PROHIBITED
+	data["dock_auto_accept"] = !!shuttle.auto_accept_requests
+	data["dock_request"] = dock_request_payload()
+	data["dock_links"] = dock_links_payload()
+	data["dockable_now"] = !!shuttle.is_in_dockable_vlevel()
+	data["dock_targets"] = dock_request_targets()
 
 	return data
 
@@ -492,6 +498,54 @@ var/list/shuttle_control_themes = list(
 
 	return d
 
+// The docking request awaiting an answer, sent or received, or null. See code/datums/docking.dm.
+/obj/machinery/computer/shuttle_control/proc/dock_request_payload()
+	if(!shuttle?.pending_request)
+		return null
+	var/datum/shuttle_dock_request/req = shuttle.pending_request
+	return list(
+		"ref" = "\ref[req]",
+		"is_initiator" = (req.initiator == shuttle),
+		"other_name" = (req.initiator == shuttle) ? req.target.name : req.initiator.name,
+		"secs_left" = max(round((req.expires_at - world.time) * 0.1), 0),
+		"timeout_seconds" = round(SDR_REQUEST_TIMEOUT / 10),
+	)
+
+// One line for each accepted docking this shuttle is part of
+/obj/machinery/computer/shuttle_control/proc/dock_links_payload()
+	var/list/L = list()
+	if(!shuttle)
+		return L
+	var/datum/shuttle_dock_request/R = shuttle.active_dock
+	if(R)
+		if(R.state == SDR_STATE_DOCKED)
+			L += "Docked to [R.target.name] at [R.dock_location()]"
+		else if(R.target_left)
+			L += "Flying to the docking position [R.target.name] left"
+		else
+			L += "Approaching [R.target.name]"
+	for(var/datum/shuttle_dock_request/V in shuttle.visiting_requests)
+		L += (V.state == SDR_STATE_DOCKED) ? "[V.initiator.name] docked at [V.dock_location()]" : "[V.initiator.name] approaching [V.dock_location()]"
+	return L
+
+// Shuttles this console may send a docking request to: listed, parked in open space, and not already answering one.
+// request_docking() makes the remaining checks when one is picked.
+/obj/machinery/computer/shuttle_control/proc/dock_request_targets()
+	var/list/L = list()
+	if(!shuttle || shuttle.dockability == SHUTTLE_DOCKING_PROHIBITED || !shuttle.is_in_dockable_vlevel())
+		return L
+	for(var/datum/shuttle/S in shuttles)
+		if(S == shuttle)
+			continue
+		if(S.dockability != SHUTTLE_DOCKING_VISIBLE)
+			continue
+		if(!S.is_in_dockable_vlevel())
+			continue
+		if(S.pending_request)
+			continue
+		L += list(list("name" = S.name, "ref" = "\ref[S]"))
+	return L
+
 /obj/machinery/computer/shuttle_control/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
@@ -551,6 +605,57 @@ var/list/shuttle_control_themes = list(
 				selected_port = null
 			procgen_target = null
 			disk = null
+			return TRUE
+
+		// Shuttle-to-shuttle docking protocols.
+		if("dock_request_open")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			if(!shuttle)
+				return TRUE
+			var/datum/shuttle/target = locate(params["ref"]) in shuttles
+			// Hidden shuttles aren't listed, so a ref to one can only come from a forged request
+			if(!target || target.dockability != SHUTTLE_DOCKING_VISIBLE)
+				return TRUE
+			var/code = shuttle.request_docking(target, usr)
+			if(code != SDR_OK_PENDING && code != SDR_OK_ACCEPTED)
+				to_chat(usr, "<span class='warning'>Cannot request docking: [shuttle.dock_request_error_message(code)]</span>")
+			return TRUE
+		// Answers carry the ref of the request they were made for, so they never reach a request that replaced it
+		if("dock_request_cancel")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			var/datum/shuttle_dock_request/req = shuttle?.pending_request
+			if(req?.initiator == shuttle && params["ref"] == "\ref[req]")
+				req.cancel()
+			return TRUE
+		if("dock_request_accept")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			var/datum/shuttle_dock_request/req = shuttle?.pending_request
+			if(req?.target == shuttle && params["ref"] == "\ref[req]")
+				req.accept()
+			return TRUE
+		if("dock_request_reject")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			var/datum/shuttle_dock_request/req = shuttle?.pending_request
+			if(req?.target == shuttle && params["ref"] == "\ref[req]")
+				req.reject(params["reason"]) // Sanitized by reject()
+			return TRUE
+		if("dock_toggle_auto_accept")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			if(!shuttle || shuttle.dockability == SHUTTLE_DOCKING_PROHIBITED)
+				return TRUE
+			shuttle.auto_accept_requests = !shuttle.auto_accept_requests
+			shuttle.docking_announce("Automatic acceptance of docking requests [shuttle.auto_accept_requests ? "enabled" : "disabled"].")
+			log_game("[key_name(usr)] turned [shuttle.auto_accept_requests ? "on" : "off"] automatic acceptance of docking requests on [shuttle.name] ([shuttle.type])")
 			return TRUE
 		if("set_coord")
 			var/value = text2num(params["value"])
@@ -620,6 +725,8 @@ var/list/shuttle_control_themes = list(
 
 	var/list/ports = list()
 	for(var/obj/docking_port/shuttle/S in shuttle.shuttle_contents())
+		if(istype(S, /obj/docking_port/shuttle/dynamic))
+			continue // Dynamic docking ports are for docking alongside other shuttles, never the shuttle's main port
 		var/portname = capitalize(S.areaname)
 		ports += portname
 		ports[portname] = S

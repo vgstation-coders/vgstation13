@@ -115,3 +115,24 @@
 
 /datum/unit_test/dynamic/can_spend/high_pop
 	high_pop = TRUE
+
+// A forced run with no eligible candidates must not charge threat.
+// picking_specific_rule() spends the ruleset's cost as soon as ready() returns 1
+// (code/datums/gamemode/dynamic/dynamic.dm:564) and only then runs execute(), so
+// the pool is already gone when execute() bails out on the empty assigned list.
+// The autotraitor's forced ready() (dynamic_rulesets_midround.dm:273) is what has
+// to reject the empty candidate list.
+/datum/unit_test/dynamic/forced_midround_without_candidates/start()
+	..()
+	dynamic_mode.threat = 50
+	dynamic_mode.living_players.Cut()
+	assert_eq(dynamic_mode.living_players.len, 0)
+
+	var/datum/dynamic_ruleset/midround/autotraitor/rule = new()
+	assert_eq(rule.cost, 10)
+	assert_eq(rule.assigned.len, 0)
+
+	var/result = dynamic_mode.picking_specific_rule(rule, 1)
+
+	assert_eq(result, 0)
+	assert_eq(dynamic_mode.threat, 50)

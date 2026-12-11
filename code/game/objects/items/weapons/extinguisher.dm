@@ -35,6 +35,14 @@
 	. = ..()
 	reagents.clear_reagents()
 
+/obj/item/weapon/extinguisher/holy
+	desc = "A traditional red fire extinguisher. This one is filled with holy water."
+
+/obj/item/weapon/extinguisher/holy/New()
+	. = ..()
+	reagents.clear_reagents()
+	reagents.add_reagent(HOLYWATER, max_water)
+
 /obj/item/weapon/extinguisher/mini
 	name = "fire extinguisher"
 	desc = "A light and compact fibreglass-framed model fire extinguisher."

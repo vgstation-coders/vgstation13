@@ -11,7 +11,6 @@
 	add_site(find_vlevel_named("Nanotrasen Outpost"), "Nanotrasen Outpost", OVERMAP_KIND_STATION, list(26, 26, 34, 34), sprite = "station_nt")
 	add_site(find_element_vlevel(/datum/map_element/fixedvault/derelict), "Derelict Station", OVERMAP_KIND_SITE, list(6, 38, 20, 54), sprite = "site_derelict")
 	add_site(find_element_vlevel(/datum/map_element/fixedvault/dj_sat), "Abandoned DJ Satellite", OVERMAP_KIND_SITE, list(40, 38, 54, 54), sprite = "site_djsat")
-	add_site(find_element_vlevel(/datum/map_element/fixedvault/rendezvous), "Rendezvous Point", OVERMAP_KIND_SITE, list(40, 6, 54, 20), sprite = "site_beacon")
 	add_site(find_element_vlevel(/datum/map_element/fixedvault/vox_parking), "Vox Trade Outpost", OVERMAP_KIND_STATION, list(6, 6, 20, 20), sprite = "station_vox")
 
 /datum/overmap/odyssey/register_vlevel(datum/virtual_z/vz)

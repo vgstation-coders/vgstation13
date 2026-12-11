@@ -1267,6 +1267,7 @@
 		H.unlock_from()
 		H.forceMove(src)
 		src.occupant = H
+		H.update_canmove() //A pilot with no usable legs can still drive
 		src.add_fingerprint(H)
 		src.forceMove(src.loc)
 		src.log_append_to_last("[H] moved in as pilot.")
@@ -1456,7 +1457,10 @@
 		//open topped handling
 		if(!enclosed)
 			handle_vis_exit()
+		var/mob/living/carbon/pilot = occupant
 		occupant = null
+		if(pilot.loc) //Not being deleted
+			pilot.update_canmove() //Out of the exosuit the pilot is back to their own limbs
 		icon_state = initial_icon+"-open"
 		for (var/datum/faction/F in factions_with_hud_icons)
 			F.update_hud_icons()
