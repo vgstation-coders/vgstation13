@@ -192,7 +192,9 @@ var/list/admin_verbs_debug = list(
 	/client/proc/reset_style_sheet,
 	/client/proc/test_movable_UI,
 	/client/proc/test_snap_UI,
+#if MIND_CONTROL_ENABLED
 	/client/proc/mind_control,
+#endif
 	/client/proc/configFood,
 	///client/proc/configThermDiss,
 	/client/proc/configHat,
@@ -389,7 +391,6 @@ var/list/admin_verbs_mod = list(
 		/client/proc/splash,
 		/client/proc/cmd_admin_areatest,
 		/client/proc/readmin,
-		///proc/generateMiniMaps,
 		/client/proc/maprender,
 		/client/proc/cmd_admin_rejuvenate,
 		/datum/admins/proc/show_role_panel,

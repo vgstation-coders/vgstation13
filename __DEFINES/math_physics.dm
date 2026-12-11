@@ -55,6 +55,12 @@
 // Integers beyond the 24 bit range are represented as single-precision floating points, and thus will lose accuracy beyond the range of +/- 16777216
 #define SHORT_REAL_LIMIT 16777216
 
+/// Rounds x up to the nearest multiple of y.
+#define CEILING(x, y) ( -round(-(x) / (y)) * (y) )
+
+/// Rounds x up to the nearest integer.
+#define ROUND_UP(x) ( -round(-(x)))
+
 #define manhattan_distance(a, b) (abs(a.x - b.x) + abs(a.y - b.y))
 
 #define IS_INT(x) (x == round(x))

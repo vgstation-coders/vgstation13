@@ -38,26 +38,26 @@
 
 /obj/machinery/computer/aiupload/proc/install_module(var/obj/item/weapon/aiModule/O, var/mob/user)
 	if(stat & NOPOWER)
-		to_chat(usr, "The upload computer has no power!")
+		to_chat(user, "The upload computer has no power!")
 		return 0
 	if(stat & BROKEN)
-		to_chat(usr, "The upload computer is broken!")
+		to_chat(user, "The upload computer is broken!")
 		return 0
 	if(stat & FORCEDISABLE)
-		to_chat(usr, "The upload computer isn't responding!")
+		to_chat(user, "The upload computer isn't responding!")
 		return 0
 	if(!current)
-		to_chat(usr, "You haven't selected an AI to transmit laws to!")
+		to_chat(user, "You haven't selected an AI to transmit laws to!")
 		return 0
 
 	if(ticker && ticker.mode && ticker.mode.name == "blob")
-		to_chat(usr, "Law uploads have been disabled by Nanotrasen!")
+		to_chat(user, "Law uploads have been disabled by Nanotrasen!")
 		return 0
 
 	if(current.stat == 2 && occupant != current)
-		to_chat(usr, "Upload failed. No signal is being detected from the AI.")
+		to_chat(user, "Upload failed. No signal is being detected from the AI.")
 	else if(current.aiRestorePowerRoutine)
-		to_chat(usr, "Upload failed. Only a faint signal is being detected from the AI, and it is not responding to our requests. It may be low on power.")
+		to_chat(user, "Upload failed. Only a faint signal is being detected from the AI, and it is not responding to our requests. It may be low on power.")
 	else
 		// Modules should throw their own errors.
 		// Our responsibility is to prevent success messages.
@@ -82,7 +82,7 @@
 
 /obj/machinery/computer/aiupload/proc/same_vlevel()
 	if(!current)
-		return FALSE
+		return TRUE // no target: let install_module/attackby report the missing selection
 	var/turf/T = get_turf(current)
 	var/datum/virtual_z/v_level = get_virtual_z()
 	if(!(T.v == v_level))
@@ -101,26 +101,26 @@
 			to_chat(user, "<span class='danger'>Unable to establish a connection</span>: You're too far away from the target AI!")
 			return
 		if(stat & NOPOWER)
-			to_chat(usr, "The upload computer has no power!")
+			to_chat(user, "The upload computer has no power!")
 			return
 		if(stat & BROKEN)
-			to_chat(usr, "The upload computer is broken!")
+			to_chat(user, "The upload computer is broken!")
 			return
 		if(stat & FORCEDISABLE)
-			to_chat(usr, "The upload computer isn't responding!")
-			return 0
+			to_chat(user, "The upload computer isn't responding!")
+			return
 		if(!current)
-			to_chat(usr, "You haven't selected an AI to transmit laws to!")
+			to_chat(user, "You haven't selected an AI to transmit laws to!")
 			return
 
 		if(ticker && ticker.mode && ticker.mode.name == "blob")
-			to_chat(usr, "Law uploads have been disabled by Nanotrasen!")
+			to_chat(user, "Law uploads have been disabled by Nanotrasen!")
 			return
 
 		if(current.stat == 2 || current.control_disabled == 1)
-			to_chat(usr, "Upload failed. No signal is being detected from the AI.")
+			to_chat(user, "Upload failed. No signal is being detected from the AI.")
 		else if(current.aiRestorePowerRoutine)
-			to_chat(usr, "Upload failed. Only a faint signal is being detected from the AI, and it is not responding to our requests. It may be low on power.")
+			to_chat(user, "Upload failed. Only a faint signal is being detected from the AI, and it is not responding to our requests. It may be low on power.")
 		else
 			var/obj/item/weapon/planning_frame/frame=O
 			if(frame.modules.len>0)
@@ -142,16 +142,16 @@
 
 /obj/machinery/computer/aiupload/attack_hand(var/mob/user as mob)
 	if(istype(user,/mob/dead))
-		to_chat(usr, "<span class='rose'>Your ghostly hand goes right through!</span>")
+		to_chat(user, "<span class='rose'>Your ghostly hand goes right through!</span>")
 		return
 	if(stat & NOPOWER)
-		to_chat(usr, "The upload computer has no power!")
+		to_chat(user, "The upload computer has no power!")
 		return
 	if(stat & FORCEDISABLE)
-		to_chat(usr, "The upload computer isn't responding!")
-		return 0
+		to_chat(user, "The upload computer isn't responding!")
+		return
 	if(stat & BROKEN)
-		to_chat(usr, "The upload computer is broken!")
+		to_chat(user, "The upload computer is broken!")
 		return
 
 	if (occupant)
@@ -164,12 +164,12 @@
 		current = select_active_ai(user)
 
 	if(!current)
-		to_chat(usr, "No active AIs detected.")
+		to_chat(user, "No active AIs detected.")
 	else
 		if(src.occupant)
-			to_chat(usr, "AI detected on this terminal. [current.name] selected for law changes.")
+			to_chat(user, "AI detected on this terminal. [current.name] selected for law changes.")
 		else
-			to_chat(usr, "[current.name] selected for law changes.")
+			to_chat(user, "[current.name] selected for law changes.")
 
 	update_icon()
 
@@ -181,37 +181,37 @@
 	var/mob/living/silicon/robot/current = null
 	light_color = "#555555"
 
-/obj/machinery/computer/borgupload/proc/announce_law_changes()
+/obj/machinery/computer/borgupload/proc/announce_law_changes(var/mob/user)
 	to_chat(current, "These are your laws now:")
 	current.show_laws()
 	current << sound('sound/machines/lawsync.ogg')
 	current.throw_alert(SCREEN_ALARM_ROBOT_LAW, /obj/abstract/screen/alert/robot/newlaw)
-	to_chat(usr, "<span class='notice'>Upload complete. The robot's laws have been modified.</span>")
+	to_chat(user, "<span class='notice'>Upload complete. The robot's laws have been modified.</span>")
 
 /obj/machinery/computer/borgupload/proc/install_module(var/obj/item/weapon/aiModule/M,var/mob/user)
 	if(stat & NOPOWER)
-		to_chat(usr, "The upload computer has no power!")
+		to_chat(user, "The upload computer has no power!")
 		return 0
 	if(stat & BROKEN)
-		to_chat(usr, "The upload computer is broken!")
+		to_chat(user, "The upload computer is broken!")
 		return 0
 	if(stat & FORCEDISABLE)
-		to_chat(usr, "The upload computer isn't responding!")
+		to_chat(user, "The upload computer isn't responding!")
 		return 0
 	if(!current)
-		to_chat(usr, "You haven't selected a robot to transmit laws to!")
+		to_chat(user, "You haven't selected a robot to transmit laws to!")
 		return 0
 
 	if(current.stat == 2 || current.emagged)
-		to_chat(usr, "Upload failed. No signal is being detected from the robot.")
+		to_chat(user, "Upload failed. No signal is being detected from the robot.")
 		return 0
 	if(istype(current, /mob/living/silicon/robot/mommi))
 		var/mob/living/silicon/robot/mommi/mommi = current
 		if(mommi.keeper)
-			to_chat(usr, "Upload failed. No signal is being detected from the cyborg.")
+			to_chat(user, "Upload failed. No signal is being detected from the cyborg.")
 			return 0
 	else if(current.connected_ai)
-		to_chat(usr, "Upload failed. The robot is slaved to an AI.")
+		to_chat(user, "Upload failed. The robot is slaved to an AI.")
 		return 0
 	else
 		// Modules should throw their own errors.
@@ -220,12 +220,12 @@
 			return 0
 		if(!M.upload(current.laws,current,user))
 			return 0
-		announce_law_changes()
+		announce_law_changes(user)
 	return 1
 
 /obj/machinery/computer/borgupload/proc/same_vlevel()
 	if(!current)
-		return FALSE
+		return TRUE // no target: let install_module/attackby report the missing selection
 	var/turf/T = get_turf(current)
 	var/datum/virtual_z/v_level = get_virtual_z()
 	if(!(T.v == v_level))
@@ -254,8 +254,8 @@
 			to_chat(user, "The upload computer is broken!")
 			return
 		if(stat & FORCEDISABLE)
-			to_chat(usr, "The upload computer isn't responding!")
-			return 0
+			to_chat(user, "The upload computer isn't responding!")
+			return
 		if(!current)
 			to_chat(user, "You haven't selected a robot to transmit laws to!")
 			return
@@ -283,7 +283,7 @@
 							failed=1
 							break
 					if(!failed)
-						announce_law_changes()
+						announce_law_changes(user)
 			else
 				to_chat(user, "<span class='warning'>It's empty, doofus.</span>")
 	else
@@ -291,23 +291,23 @@
 
 /obj/machinery/computer/borgupload/attack_hand(var/mob/user as mob)
 	if(istype(user,/mob/dead))
-		to_chat(usr, "<span class='rose'>Your ghostly hand goes right through!</span>")
+		to_chat(user, "<span class='rose'>Your ghostly hand goes right through!</span>")
 		return
 	if(stat & NOPOWER)
-		to_chat(usr, "The upload computer has no power!")
+		to_chat(user, "The upload computer has no power!")
 		return
 	if(stat & BROKEN)
-		to_chat(usr, "The upload computer is broken!")
+		to_chat(user, "The upload computer is broken!")
 		return
 	if(stat & FORCEDISABLE)
-		to_chat(usr, "The upload computer isn't responding!")
-		return 0
+		to_chat(user, "The upload computer isn't responding!")
+		return
 	current = freeborg()
 
 	if(!current)
-		to_chat(usr, "No free cyborgs detected.")
+		to_chat(user, "No free cyborgs detected.")
 	else
-		to_chat(usr, "[current.name] selected for law changes.")
+		to_chat(user, "[current.name] selected for law changes.")
 
 
 /obj/machinery/computer/aiupload/longrange

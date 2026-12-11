@@ -680,12 +680,8 @@
 /area/vault/gingerbread_house)
 "zg" = (
 /obj/structure/closet,
-/obj/item/clothing/head/det_hat{
-	blood_overlay = 1
-	},
-/obj/item/clothing/suit/storage/det_suit{
-	blood_overlay = 1
-	},
+/obj/item/clothing/head/det_hat,
+/obj/item/clothing/suit/storage/det_suit,
 /obj/item/device/detective_scanner,
 /obj/item/device/camera,
 /obj/item/weapon/gun/projectile/detective,

@@ -192,6 +192,9 @@ var/global/list/assembly_short_name_to_type = list() //Please, I beg you, don't 
 /obj/item/device/assembly/proc/set_value(var/var_name, var/new_value) //Actually change the assembly's var. No sanity or anything
 	vars[var_name] = new_value
 
+/obj/item/device/assembly/proc/can_connect_to(var/obj/item/device/assembly/A) //Return FALSE to refuse a connection from this assembly to A in an assembly frame (for example to prevent infinite loops)
+	return TRUE
+
 /obj/item/device/assembly/proc/connected(var/obj/item/device/assembly/A, in_frame = 0) //Called when assembly is connected to another assembly. in_frame is 1 if the connection occured in an assembly frame
 	return
 

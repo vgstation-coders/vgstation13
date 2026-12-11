@@ -28,8 +28,6 @@
 //#define MAP_OVERRIDE 7
 // snaxi.dm
 //#define MAP_OVERRIDE 8
-// nrvhorizon.dm
-//#define MAP_OVERRIDE 9
 // synergy.dm
 //#define MAP_OVERRIDE 10
 // waystation.dm
@@ -77,6 +75,10 @@
 #define SHOW_CHANGELOG_ON_NEW_PLAYER_LOGIN !DEVELOPER_MODE
 
 #define AUXTOOLS_DEBUGGER DEVELOPER_MODE
+
+// If 1, Mind Control is compiled: the Debug tab's live editor of data-driven mind UIs, and the world/Topic() hook
+// that lets tools on the server's machine reload schemas into the running game. See code/_onclick/mindUI/_mind_control.dm
+#define MIND_CONTROL_ENABLED (DEVELOPER_MODE || UNIT_TESTS_ENABLED)
 
 // Enable the byond-tracy profiler
 #define TRACY_ENABLED FALSE

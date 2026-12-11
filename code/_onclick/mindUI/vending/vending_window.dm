@@ -47,7 +47,7 @@
 
 /datum/mind_ui/window/vending/Destroy()
 	if(message_timer)
-		del_timer(message_timer)
+		deltimer(message_timer)
 		message_timer = null
 	..()
 
@@ -212,9 +212,9 @@
 // Shows two lines on the display for a while, instead of the code typed
 /datum/mind_ui/window/vending/proc/ShowMessage(var/line1, var/line2 = "", var/duration = 2 SECONDS)
 	if(message_timer)
-		del_timer(message_timer)
+		deltimer(message_timer)
 	message = list(line1, line2)
-	message_timer = add_timer(new /callback(src, nameof(src::MessageTimeout())), duration)
+	message_timer = addtimer(new /callback(src, nameof(src::MessageTimeout())), duration, TIMER_STOPPABLE)
 
 /datum/mind_ui/window/vending/proc/MessageTimeout()
 	message_timer = null
@@ -223,7 +223,7 @@
 
 /datum/mind_ui/window/vending/proc/ClearMessage(var/refresh = TRUE)
 	if(message_timer)
-		del_timer(message_timer)
+		deltimer(message_timer)
 		message_timer = null
 	message = null
 	if(refresh)
@@ -297,7 +297,7 @@
 	AddElement(E)
 	// Screen objects are drawn without their pixel_x/pixel_y, so the fall is a translation of the transform
 	animate(E, transform = matrix(1, 0, end_x - start_x, 0, 1, end_y - start_y), time = clamp(duration / 2, 2, 8), easing = QUAD_EASING | EASE_IN)
-	add_timer(new /callback(src, nameof(src::RemoveElement()), E), max(duration, 1))
+	addtimer(new /callback(src, nameof(src::RemoveElement()), E), max(duration, 1))
 
 // The product slot showing R, if this viewer can see it
 /datum/mind_ui/window/vending/proc/FindSlot(var/datum/data/vending_product/R)

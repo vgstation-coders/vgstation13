@@ -11,8 +11,9 @@ page in `html/mind_control.html`.
 Mind Control draws the schema on a screen of the size you choose, with its preview data. Elements can be dragged,
 nudged with the arrow keys and edited in the inspector, and the JSON can be edited directly. It runs two ways:
 
-- **In game**: the *Mind Control* verb of the **Debug** tab, for admins with `+DEBUG` (the Coder rank has it).
-  Every change rebuilds, at once, every window built from the schema, including a live preview window on your own
+- **In game**: the *Mind Control* verb of the **Debug** tab, for admins with `+DEBUG` (the Coder rank has it), in
+  builds with `MIND_CONTROL_ENABLED`: set `DEVELOPER_MODE` to 1 in `__DEFINES/__compile_options.dm`. Unit test builds
+  have it too; production builds don't. Every change rebuilds, at once, every window built from the schema, including a live preview window on your own
   screen whose buttons show their action in the *Actions* tab instead of doing it. *Save* writes the file on the
   server's disk, so on a local test server it lands in your working copy.
 - **Standalone**: open `html/mind_control.html` in Chrome or Edge, no server needed. Click *Open folder* and pick the
@@ -28,8 +29,8 @@ Both save a schema in the same format, so saving a schema that didn't change doe
 
 ## Live reload on a local server
 
-A server started from your working copy (Dream Daemon with a port, or *Host* in the BYOND pager) writes
-`data/mind_control_live.json` when it starts: its port and a random token. Tools on the same machine use it to call
+A server started from your working copy (Dream Daemon with a port, or *Host* in the BYOND pager) and compiled with
+`MIND_CONTROL_ENABLED` (`DEVELOPER_MODE` 1, see above) writes `data/mind_control_live.json` when it starts: its port and a random token. Tools on the same machine use it to call
 the server's `world/Topic()` with `mind_control=<op>&token=<token>`; other machines and wrong tokens are refused. Ops:
 
 | op | does |

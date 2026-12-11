@@ -17,7 +17,12 @@
 
 	Tools on the same machine, like the Mind Control MCP server (tools/mind_control_mcp), can also reload schemas and open
 	previews on a running server through world/Topic(): see LIVE below.
+
+	Only compiled with MIND_CONTROL_ENABLED (developer mode, or unit tests): production servers have neither the verb
+	nor the world/Topic() hook. Schemas themselves are always loaded, see _mindUI_schema.dm.
 */
+
+#if MIND_CONTROL_ENABLED
 
 #define MIND_CONTROL_PAGE "html/mind_control.html"
 #define MIND_CONTROL_CORE "html/mind_control_core.js"
@@ -637,3 +642,5 @@ var/mind_control_action_seq = 0
 #undef MIND_CONTROL_MAX_CHUNKS
 #undef MIND_CONTROL_LIVE_FILE
 #undef MIND_CONTROL_MAX_ACTIONS
+
+#endif // MIND_CONTROL_ENABLED

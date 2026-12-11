@@ -136,7 +136,7 @@ var/list/vending_wire_colours = list(
 	Draw()
 	if(!ticking && length(ticker_text) > characters)
 		ticking = TRUE
-		add_timer(new /callback(src, nameof(src::Step())), step_delay)
+		addtimer(new /callback(src, nameof(src::Step())), step_delay)
 
 /obj/abstract/mind_ui_element/vending_ticker/proc/Step()
 	ticking = FALSE
@@ -145,7 +145,7 @@ var/list/vending_wire_colours = list(
 	position = (position + 1) % length(ticker_text)
 	Draw()
 	ticking = TRUE
-	add_timer(new /callback(src, nameof(src::Step())), step_delay)
+	addtimer(new /callback(src, nameof(src::Step())), step_delay)
 
 /obj/abstract/mind_ui_element/vending_ticker/proc/Draw()
 	overlays.Cut()
