@@ -1198,6 +1198,10 @@
 /obj/structure/bed/chair/handrail{
 	dir = 8
 	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -3034,6 +3038,10 @@
 /obj/structure/bed/chair/comfy/brown{
 	dir = 4
 	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor/arcade,
 /area/shuttle/odyssey/quarters/crew)
 "kq" = (
@@ -4147,6 +4155,10 @@
 /area/shuttle/trade/start)
 "oa" = (
 /obj/machinery/computer/labor,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor/wood,
 /area/shuttle/odyssey/quarters/heads)
 "ob" = (
@@ -4212,6 +4224,10 @@
 	},
 /obj/structure/bed/chair/handrail{
 	dir = 8
+	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
@@ -5587,6 +5603,9 @@
 /area/odyssey/mineral_processing)
 "sX" = (
 /obj/structure/bed/chair/handrail,
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
 /turf/simulated/floor{
 	icon_state = "darkyellow";
 	tag = "icon-darkyellow (EAST)";
@@ -6475,6 +6494,10 @@
 /obj/structure/bed/chair/folding{
 	dir = 8
 	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	dir = 5;
 	icon_state = "bar"
@@ -7236,6 +7259,10 @@
 	pixel_y = 11;
 	pixel_x = -6
 	},
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -7351,6 +7378,10 @@
 "yu" = (
 /obj/machinery/light,
 /obj/structure/flora/pottedplant/random,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor{
 	icon_state = "whiteblue"
 	},
@@ -8694,6 +8725,10 @@
 /obj/machinery/camera/autoname{
 	dir = 6
 	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor/wood,
 /area/shuttle/odyssey/quarters/heads)
 "CR" = (
@@ -9262,10 +9297,6 @@
 	},
 /turf/simulated/floor,
 /area/security/perma)
-"EK" = (
-/obj/structure/fence,
-/turf/unsimulated/floor/planetary/grass/jungle,
-/area/surface/nt_outpost)
 "EN" = (
 /obj/machinery/light_switch{
 	pixel_x = 25
@@ -9328,6 +9359,10 @@
 "EY" = (
 /obj/structure/bed/chair/handrail{
 	dir = 8
+	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
@@ -13765,6 +13800,10 @@
 /obj/machinery/light{
 	dir = 4
 	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -14249,6 +14288,10 @@
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
 "UF" = (
@@ -14283,16 +14326,6 @@
 	icon_state = "barber"
 	},
 /area/security/perma)
-"UL" = (
-/obj/machinery/station_map/strategic{
-	icon = 'icons/obj/computer.dmi';
-	icon_state = "comm_serv";
-	name = "Starmap";
-	pixel_x = 0;
-	pixel_y = 0
-	},
-/turf/simulated/floor/vox/wood,
-/area/shuttle/trade/start)
 "UQ" = (
 /obj/machinery/status_display/odyssey,
 /turf/simulated/wall/shuttle/panel/black,
@@ -15074,6 +15107,10 @@
 /obj/structure/closet/hydrant{
 	pixel_y = 32
 	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -15713,6 +15750,10 @@
 	dir = 4
 	},
 /obj/structure/closet/emcloset/vox,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -35832,7 +35873,7 @@ ux
 Lj
 Jq
 EZ
-UL
+nX
 nX
 FL
 FL
@@ -45247,13 +45288,13 @@ Bc
 Bc
 Bc
 vP
-EK
-EK
-EK
-EK
-EK
-EK
-EK
+vP
+vP
+vP
+vP
+vP
+vP
+vP
 vP
 Bc
 Mf

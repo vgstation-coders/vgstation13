@@ -31,6 +31,7 @@
 #include "nanoui_minimap.dm"
 #include "nanoui_templates.dm"
 #include "outfit_datums.dm"
+#include "overmap.dm"
 #include "pai_bioscan.dm"
 #include "pai_href.dm"
 #include "preferences.dm"

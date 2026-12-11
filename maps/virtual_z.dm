@@ -24,6 +24,8 @@
 	var/base_area = null
 
 	var/datum/planet_type/planet = null
+	var/datum/map_element/map_element = null // The map element loaded into this vLevel, if any
+	var/datum/overmap_object/poi/overmap_poi = null // Where this vLevel is on the overmap, if the map has one
 
 	var/obj/machinery/telecomms/relay/planetary/comms_relay = null
 
