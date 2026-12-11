@@ -75,6 +75,11 @@
 /datum/overmap/proc/remove_object(datum/overmap_object/O)
 	objects -= O
 	ships -= O
+	for(var/datum/overmap_object/ship/S in ships)
+		if(S.anchor == O)
+			S.anchor = null // The next scan_shuttles() finds where it is now
+		if(S.target == O)
+			S.target = null // Keeps flying to target_x/y; travel_tick() sees if its port went too
 
 /datum/overmap/proc/find_by_id(id)
 	for(var/datum/overmap_object/O in objects)
@@ -263,4 +268,10 @@
 		if(D in S.shuttle.docking_ports_aboard)
 			return S
 	var/datum/virtual_z/vz = D.get_virtual_z()
-	return vz?.overmap_poi
+	if(vz?.overmap_poi)
+		return vz.overmap_poi
+	// Another port in a ship's parking vLevel, like one made to dock alongside it (code/datums/docking.dm), is in deep space with it
+	var/datum/overmap_object/ship/owner = vz?.linked_shuttle?.overmap_ship
+	if(owner?.deep_space && vz.level_type == VZ_PARKING && owner.parking_port?.get_virtual_z() == vz)
+		return owner.deep_space
+	return null

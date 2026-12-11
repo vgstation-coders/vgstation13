@@ -52,7 +52,15 @@
 			var/datum/overmap_object/ship/S = O
 			entry["traveling"] = S.state == OVERMAP_SHIP_TRAVELING
 			if(S.state == OVERMAP_SHIP_TRAVELING)
-				entry["route"] = overmap_points_payload(S.course_points())
+				var/list/course = S.course_points()
+				if(S.course_visible_to(self))
+					entry["route"] = overmap_points_payload(course)
+				else
+					// Only which way it's flying, so its sprite still faces that way
+					var/list/next = course[1]
+					var/dist = overmap_distance(S.x, S.y, next[1], next[2])
+					if(dist > 0)
+						entry["facing"] = list("x" = round(S.x + (next[1] - S.x) / dist, 0.1), "y" = round(S.y + (next[2] - S.y) / dist, 0.1))
 		if(console && O != self)
 			console.overmap_plot_info(entry, O, self)
 		objects += list(entry)

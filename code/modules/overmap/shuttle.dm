@@ -56,3 +56,7 @@
 /// Arrived, but the destination port is taken
 /datum/shuttle/proc/on_overmap_holding(obj/docking_port/destination/D)
 	overmap_announce("[capitalize(D.areaname)] is occupied. Holding position until it is clear.")
+
+/// An overmap trip ended without landing, and destination_port and moving are already cleared. Undo what complete_flight() would have.
+/datum/shuttle/proc/on_overmap_flight_abandoned()
+	return

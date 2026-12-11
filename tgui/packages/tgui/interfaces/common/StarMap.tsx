@@ -51,6 +51,8 @@ export type OvermapObject = {
   traveling?: number;
   /** The rest of a travelling ship's course: waypoints left, then its target */
   route?: Point[];
+  /** Instead of route when the course leads somewhere hidden: a point just ahead, for the sprite's heading */
+  facing?: Point;
   ports?: OvermapPort[];
   plottable?: number;
   orbitable?: number;
@@ -154,8 +156,9 @@ export const formatEta = (seconds: number | null | undefined) => {
 const HEADINGS = ['e', 'ne', 'n', 'nw', 'w', 'sw', 's', 'se'];
 
 const heading = (o: OvermapObject) => {
+  const ahead = o.route ?? (o.facing ? [o.facing] : undefined);
   const next = o.traveling
-    ? o.route?.find(
+    ? ahead?.find(
         (p) => Math.abs(p.x - o.x) >= 0.05 || Math.abs(p.y - o.y) >= 0.05,
       )
     : undefined;

@@ -367,6 +367,34 @@
 				return M
 	return 0
 
+//Whether the shuttle may be sent to D from broadcast (a console, if any): it isn't locked down, and D is one of its own
+//ports, the inserted disk's destination, or the console may pick any port. travel_to() and overmap course changes use it.
+/datum/shuttle/proc/can_select_destination(var/obj/docking_port/D, var/obj/machinery/computer/shuttle_control/broadcast = null, var/mob/user)
+	if(lockdown)
+		if(broadcast)
+			broadcast.announce( "This shuttle is locked down." )
+		else if(user)
+			to_chat(user, "The shuttle can't move (locked down)")
+		return FALSE
+
+	if(broadcast)
+		//Check if the selected docking port is valid (can be selected)
+		if(!broadcast.allow_selecting_all && !(D in docking_ports))
+			//Check disks too
+			if(!broadcast.disk)
+				if(user)
+					to_chat(user, "<span class='warning'>No disk detected.</span>")
+				return FALSE
+			if(!broadcast.disk.compatible(src))
+				if(user)
+					to_chat(user, "<span class='warning'>Current disk not compatible with current shuttle.</span>")
+				return FALSE
+			if(broadcast.disk.destination != D)
+				if(user)
+					to_chat(user, "<span class='warning'>Currently selected docking port not valid.</span>")
+				return FALSE
+	return TRUE
+
 //This is the proc you generally want to use when moving a shuttle. Runs all sorts of checks (cooldown, if already moving, etc)
 //If you want to bypass it, set destination_port to something and call pre_flight()
 //Alternatively, call move_to_dock(destination)
@@ -383,11 +411,7 @@
 			to_chat(user, "The shuttle is currently moving")
 		return 0 //shuttle already travelling
 
-	if(lockdown)
-		if(broadcast)
-			broadcast.announce( "This shuttle is locked down." )
-		else if(user)
-			to_chat(user, "The shuttle can't move (locked down)")
+	if(!can_select_destination(D, broadcast, user))
 		return 0
 
 	if(!can_move())
@@ -408,23 +432,6 @@
 
 	if(overmap_ship && !overmap_ship.can_reach(D, user, broadcast))
 		return 0
-
-	if(broadcast)
-		//Check if the selected docking port is valid (can be selected)
-		if(!broadcast.allow_selecting_all && !(D in docking_ports))
-			//Check disks too
-			if(!broadcast.disk)
-				if(user)
-					to_chat(user, "<span class='warning'>No disk detected.</span>")
-				return 0
-			if(!broadcast.disk.compatible(src))
-				if(user)
-					to_chat(user, "<span class='warning'>Current disk not compatible with current shuttle.</span>")
-				return 0
-			if(broadcast.disk.destination != D)
-				if(user)
-					to_chat(user, "<span class='warning'>Currently selected docking port not valid.</span>")
-				return 0
 
 	if(D.require_admin_permission && !isAdminGhost(user))
 		if(broadcast)

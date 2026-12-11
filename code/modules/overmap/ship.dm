@@ -28,6 +28,8 @@
 	// Travel state
 	/// What we're flying to; null when flying to a point in deep space
 	var/datum/overmap_object/target
+	/// The port the trip lands at. If something else changes the shuttle's destination_port, the ship follows.
+	var/obj/docking_port/destination/course_port
 	var/target_x = 0
 	var/target_y = 0
 	/// list(x, y) for the next trip to parking_port, set when a course to empty space is plotted
@@ -55,6 +57,7 @@
 	shuttle = null
 	anchor = null
 	target = null
+	course_port = null
 	mothership = null
 	QDEL_NULL(deep_space)
 	return ..()
@@ -74,7 +77,16 @@
 		return TRUE
 	if(state == OVERMAP_SHIP_OFFMAP)
 		return FALSE
+	// An idle ship sits on its anchor, so it would give away a place the viewer can't see
+	if(state == OVERMAP_SHIP_IDLE && anchor && anchor != src && !anchor.location_visible_to(viewer))
+		return FALSE
 	return ..()
+
+/// Whether viewer may see where this ship is headed. A course to a place viewer can't see would give it away.
+/datum/overmap_object/ship/proc/course_visible_to(datum/overmap_object/ship/viewer)
+	if(viewer == src || !target)
+		return TRUE
+	return target.location_visible_to(viewer)
 
 /// Ports of S's aboard this ship
 /datum/overmap_object/ship/ports_for(datum/shuttle/S)
@@ -242,6 +254,7 @@
 	planned_waypoints = null
 
 /datum/overmap_object/ship/proc/set_target(obj/docking_port/destination/D, list/pos)
+	course_port = D
 	if(D == parking_port)
 		target = null
 		target_x = pos ? pos[1] : x
@@ -281,10 +294,23 @@
 /datum/overmap_object/ship/proc/travel_tick()
 	var/dt = (world.time - last_tick) / 10
 	last_tick = world.time
-	if(!shuttle || !shuttle.destination_port || shuttle.current_port != shuttle.transit_port)
-		// Something else moved the shuttle (an admin, the round-end jump)
+	if(!shuttle)
 		cancel_travel(FALSE)
 		return
+	if(shuttle.current_port != shuttle.transit_port)
+		interrupt_travel()
+		return
+	var/obj/docking_port/destination/D = shuttle.destination_port
+	if(!D || !D.loc)
+		// The port was deleted on the way, which clears destination_port (a planet an admin deleted)
+		fail_travel("The destination is gone.")
+		return
+	if(D != course_port)
+		// Something else changed where the shuttle lands, like a docking approach turning back: head there instead
+		set_target(D, destination_position(D))
+		route.Cut()
+		arrival_warned = FALSE
+		holding = FALSE
 	if(istype(target, /datum/overmap_object/ship))
 		var/datum/overmap_object/ship/chased = target
 		if(chased.state == OVERMAP_SHIP_OFFMAP)
@@ -331,6 +357,7 @@
 		deep_space.y = y
 	state = OVERMAP_SHIP_IDLE
 	target = null
+	course_port = null
 	route.Cut()
 	shuttle.on_overmap_eta(0)
 	shuttle.complete_flight()
@@ -342,6 +369,7 @@
 		return
 	state = OVERMAP_SHIP_IDLE
 	target = null
+	course_port = null
 	route.Cut()
 	holding = FALSE
 	if(shuttle)
@@ -350,7 +378,18 @@
 			clear_lz_warnings(shuttle.destination_port)
 			shuttle.destination_port = null
 			shuttle.moving = 0
+			shuttle.on_overmap_flight_abandoned()
 	refresh_anchor()
+
+/// Something other than the overmap took the shuttle out of hyperspace (an admin teleport): the trip is over
+/datum/overmap_object/ship/proc/interrupt_travel()
+	var/obj/docking_port/destination/D = shuttle.destination_port
+	cancel_travel()
+	shuttle.previous_port = null
+	shuttle.reset_visuals()
+	if(D)
+		shuttle.docking_flight_aborted(D) // An approach to a dock ends here
+	log_game("[shuttle.name] ([shuttle.type]) was moved out of hyperspace mid-flight, ending its overmap trip.")
 
 /// The trip can't finish. Stop in deep space if we can, otherwise go back where we came from.
 /datum/overmap_object/ship/proc/fail_travel(reason)
@@ -393,6 +432,8 @@
 		fail_msg = "The [name] cannot change course in flight."
 	else if(!D || !D.loc)
 		fail_msg = "No approach vector to that destination."
+	else if(D != parking_port && !destination_position(D))
+		fail_msg = "[capitalize(D.areaname)] is not on the star map. Stop the ship first."
 	else if(D.docked_with && D.docked_with != shuttle.linked_port)
 		fail_msg = "[capitalize(D.areaname)] is in use by another shuttle."
 	else if(D.require_admin_permission)
@@ -405,13 +446,20 @@
 		else if(user)
 			to_chat(user, "<span class='warning'>[fail_msg]</span>")
 		return FALSE
+	// The checks travel_to() makes before a trip: lockdown, and whether this console may pick D at all
+	if(!shuttle.can_select_destination(D, broadcast, user))
+		return FALSE
 	if(D == parking_port)
 		planned_point = pos
 	if(!can_reach(D, user, broadcast) || !shuttle.overmap_can_plot(D, user, broadcast))
 		planned_point = null
 		return FALSE
+	var/obj/docking_port/destination/old_port = shuttle.destination_port
 	retarget(D, D == parking_port ? (pos || list(x, y)) : null, waypoints)
 	planned_point = null
+	var/datum/shuttle_dock_request/R = shuttle.active_dock
+	if(R?.state == SDR_STATE_INBOUND && R.dest == old_port && D != old_port)
+		R.end("Docking approach called off: course changed.", "[shuttle.name]'s approach has been called off.")
 	log_game("[user ? key_name(user) : "Something"] rerouted [shuttle.name] to [target_name()]")
 	shuttle.on_overmap_rerouted(target_name())
 	return TRUE

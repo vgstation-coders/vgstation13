@@ -18,7 +18,8 @@ Scope of v1
 - The helm of a ship with can_reroute (the Odyssey) can change course or drop out to deep space mid-flight.
 - Everything on the chart is always visible (no fog of war). The Deep Space Scanner only adds new PoIs.
   Exceptions: planets an admin hid from the scanner, and `secret` PoIs (an antag's home base) that only ships with
-  a docking port there can see.
+  a docking port there can see. Ships idle at a place a viewer can't see are hidden from it too, and so is the
+  course of a ship flying there.
 - Travel costs time only. No fuel, power or extra cooldown.
 - Other shuttles (trader, vox, salvage...) are tracked as ships too and travel at their own speed, so reaching a
   far-away Odyssey takes longer.
@@ -35,7 +36,7 @@ Objects (code/modules/overmap/objects.dm, ship.dm)
 -------------------------------------------------
 /datum/overmap_object                 name, kind, sprite (icons/ui/overmap/overmap.dmi), x/y, secret
 	/poi                              owns one or more vLevels (vz.overmap_poi points back)
-		/site                         fixed places: the outpost, derelict, DJ sat, rendezvous, vox parking...
+		/site                         fixed places: the outpost, derelict, DJ sat, vox parking...
 		/planet                       a generated planet; visible unless planet.hidden
 		/encounter                    a scanner encounter zone
 		/deep_space                   invisible; where a ship that stopped in empty space is parked
@@ -45,7 +46,8 @@ A docking port resolves to an overmap object through /datum/overmap/proc/object_
 1. a port aboard a tracked ship (shuttle.docking_ports_aboard) -> that ship
 2. a ship's own parking port -> its deep_space PoI
 3. otherwise the port's vLevel -> vz.overmap_poi
-4. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
+4. any other port in a ship's parking vLevel (a dock made to dock alongside it) -> that ship's deep_space PoI
+5. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
 
 An idle ship sits on its `anchor` (the object its current port resolves to) and follows it, so a shuttle docked
 to the Odyssey moves with the Odyssey. A travelling ship moves toward its target each SSovermap tick; if the
@@ -54,14 +56,17 @@ target is another ship it chases it.
 Travel flow
 -----------
 1. The console plots a course: idle ships go through /datum/shuttle/proc/travel_to() as usual (access, cooldown,
-   warm-up, announcements). Travelling ships with can_reroute call ship.reroute() instead.
+   warm-up, announcements). Travelling ships with can_reroute call ship.reroute() instead, which makes the same
+   lockdown and port checks (/datum/shuttle/proc/can_select_destination()) and refuses ports off the chart.
 2. /datum/shuttle/proc/pre_flight() asks overmap_ship.wants_transit(destination). If the trip is not local it
    calls enter_overmap_transit(): the ship moves into its transit vLevel and ship.begin_transit() starts the
    clock. No spawn() timer and no transit_timeout: SSovermap decides when the ship arrives. A local trip calls
    ship.begin_local_hop() instead, which moves the deep space point when the hop parks the ship there.
 3. Each tick the ship moves along its route (the waypoints left, then the target). On arrival it calls
    shuttle.complete_flight(). If the destination port is taken, it holds position in hyperspace until the port
-   frees up or the helm picks another.
+   frees up or the helm picks another. If the port is deleted on the way, the ship stops in deep space (or turns
+   back). If something else sets a new destination_port, the ship flies there instead. If something else moves
+   the shuttle out of hyperspace, the trip ends and on_overmap_flight_abandoned() undoes the flight's effects.
 4. Shuttle hooks on_overmap_departed/eta/arriving/rerouted/holding let a map announce things (the Odyssey uses
    them for captain announcements and the status displays).
 

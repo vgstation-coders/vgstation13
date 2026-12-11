@@ -211,12 +211,18 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			E.start_hyperspace_firing()
 
 /datum/shuttle/odyssey/complete_flight()
-	// Stop periodic engine firing before leaving hyperspace
+	stop_transit_effects()
+	..()
+
+/datum/shuttle/odyssey/on_overmap_flight_abandoned()
+	stop_transit_effects()
+
+/// Stops periodic engine firing and the status displays' countdown once the ship is done with hyperspace
+/datum/shuttle/odyssey/proc/stop_transit_effects()
 	for(var/obj/structure/shuttle/engine/propulsion/odyssey/E in shuttle_contents())
 		E.stop_hyperspace_firing()
 	transit_end_time = 0
 	transit_destination_name = ""
-	..()
 
 /datum/shuttle/odyssey/handle_failed_landing(obj/docking_port/destination/D)
 	var/dest_name = D?.areaname
@@ -662,10 +668,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 			// The jump takes over from any overmap course
 			if(odyssey_shuttle.overmap_ship?.state == OVERMAP_SHIP_TRAVELING)
-				odyssey_shuttle.overmap_ship.cancel_travel()
-				odyssey_shuttle.transit_end_time = 0
-				for(var/obj/structure/shuttle/engine/propulsion/odyssey/E in odyssey_shuttle.shuttle_contents())
-					E.stop_hyperspace_firing()
+				odyssey_shuttle.overmap_ship.cancel_travel() // Stops the engines too, see on_overmap_flight_abandoned()
 
 			// Move to transit
 			if(odyssey_shuttle.current_port != odyssey_shuttle.transit_port && !odyssey_shuttle.move_to_dock(odyssey_shuttle.transit_port, 0, turn(odyssey_shuttle.dir, 180)))

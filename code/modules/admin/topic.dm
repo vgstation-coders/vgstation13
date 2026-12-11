@@ -1011,6 +1011,7 @@
 
 		SSmapping.planets -= planet
 
+		qdel(vz.overmap_poi) // Off the star map too
 		qdel(planet)
 		qdel(vz)
 

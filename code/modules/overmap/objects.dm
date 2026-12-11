@@ -39,6 +39,10 @@
 		return viewer?.shuttle && length(ports_for(viewer.shuttle))
 	return TRUE
 
+/// Whether viewer may know where this is, even if it has no marker of its own. Ships idle here, or headed here, are hidden otherwise.
+/datum/overmap_object/proc/location_visible_to(datum/overmap_object/ship/viewer)
+	return is_visible_to(viewer)
+
 /// Docking ports of S's that are at this object
 /datum/overmap_object/proc/ports_for(datum/shuttle/S)
 	return list()
@@ -150,6 +154,10 @@
 
 /datum/overmap_object/poi/deep_space/is_visible_to(datum/overmap_object/ship/viewer)
 	return FALSE
+
+/// Not drawn, but not a secret either: the ship parked here shows on the chart
+/datum/overmap_object/poi/deep_space/location_visible_to(datum/overmap_object/ship/viewer)
+	return TRUE
 
 /datum/overmap_object/poi/deep_space/ports_for(datum/shuttle/S)
 	if(owner?.parking_port && S == owner.shuttle)

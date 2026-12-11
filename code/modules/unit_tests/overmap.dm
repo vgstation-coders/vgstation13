@@ -70,6 +70,41 @@
 	if(craft in OM.ships)
 		fail("A deleted ship stayed on the chart")
 
+	// A secret site gives nothing away: not a ship idle there, nor the course of a ship flying there
+	var/datum/overmap_object/poi/site/hideout = new()
+	hideout.secret = TRUE
+	OM.place(hideout)
+	var/datum/overmap_object/ship/raider = new(null)
+	OM.add_object(raider)
+	raider.anchor = hideout
+	if(raider.is_visible_to(mother))
+		fail("A ship idle at a secret site was visible to a ship that can't see the site")
+	if(!raider.is_visible_to(raider))
+		fail("A ship idle at a secret site should still see itself")
+	raider.anchor = null
+	raider.state = OVERMAP_SHIP_TRAVELING
+	raider.target = hideout
+	if(!raider.is_visible_to(mother))
+		fail("A ship in flight should be visible")
+	if(raider.course_visible_to(mother))
+		fail("The course of a ship flying to a secret site was visible to a ship that can't see the site")
+	if(!raider.course_visible_to(raider))
+		fail("A ship should see its own course")
+
+	// Deep space has no marker, but it's no secret
+	var/datum/overmap_object/poi/deep_space/spot = new()
+	OM.add_object(spot)
+	raider.state = OVERMAP_SHIP_IDLE
+	raider.target = null
+	raider.anchor = spot
+	if(!raider.is_visible_to(mother))
+		fail("A ship parked in deep space should be visible")
+	qdel(spot)
+	if(raider.anchor)
+		fail("A ship kept its anchor after the anchor left the chart")
+	qdel(raider)
+	qdel(hideout)
+
 // A real trip on a map with an overmap (the Odyssey). Skips elsewhere, like on CI's test map.
 /datum/unit_test/overmap_ship_trip/start()
 	var/datum/overmap/OM = SSovermap?.overmap
@@ -126,6 +161,7 @@
 	var/flown = round(overmap_distance(ship.x, ship.y, waypoint[1], waypoint[2]) / ship.speed * 10) + 20
 	var/eta_before = ship.get_eta()
 	ship.last_tick = world.time - flown
+	ship.depart_time -= flown // Or the min_travel_time floor would still count from the real departure
 	ship.travel_tick()
 	if(ship.route.len)
 		fail("[S.name] didn't pass its waypoint after [flown] ds")
@@ -139,6 +175,35 @@
 		fail("Rerouting back to [start_anchor.name] failed")
 	if(ship.target != start_anchor)
 		fail("Rerouting didn't change the target to [start_anchor.name]")
+
+	// Course changes make the checks travel_to() makes
+	S.lockdown = TRUE
+	if(ship.reroute(target_port, null))
+		fail("[S.name] changed course while locked down")
+	S.lockdown = FALSE
+	var/obj/docking_port/destination/off_chart
+	var/obj/docking_port/destination/not_ours
+	for(var/obj/docking_port/destination/D in all_docking_ports)
+		if(!D.loc || D.docked_with)
+			continue
+		if(!ship.destination_position(D))
+			off_chart = off_chart || D
+		else if(!(D in S.docking_ports) && !D.require_admin_permission)
+			not_ours = not_ours || D
+	if(off_chart && ship.reroute(off_chart, null))
+		fail("[S.name] changed course to [off_chart.areaname], which isn't on the star map")
+	var/obj/machinery/computer/shuttle_control/helm = locate() in S.control_consoles
+	if(helm && !helm.allow_selecting_all && !helm.disk && not_ours && ship.reroute(not_ours, null, null, helm))
+		fail("[S.name]'s helm changed course to [not_ours.areaname], which isn't one of its destinations")
+	if(ship.target != start_anchor || S.destination_port != start_port)
+		fail("A refused course change still changed course")
+
+	// The destination is deleted on the way: stop in deep space instead
+	if(ship.parking_port)
+		S.destination_port = null // What deleting the port does (see /obj/docking_port/Destroy())
+		ship.travel_tick()
+		if(ship.state != OVERMAP_SHIP_TRAVELING || S.destination_port != ship.parking_port)
+			fail("[S.name] didn't head for deep space when its destination was deleted")
 
 	// Drop out where we are
 	if(ship.parking_port)
@@ -161,6 +226,23 @@
 					ship.deep_space.y = P.y
 					if(ship.orbiting() != P)
 						fail("[S.name] stopped on [P.name]'s spot but isn't orbiting it")
+
+	// Something else moves the ship out of hyperspace mid-flight: the trip ends and the helm is free again
+	if(ship.state != OVERMAP_SHIP_TRAVELING && !target_port.docked_with)
+		S.destination_port = target_port
+		S.moving = 1
+		S.pre_flight()
+	if(ship.state == OVERMAP_SHIP_TRAVELING && !start_port.docked_with)
+		S.move_to_dock(start_port)
+		ship.travel_tick()
+		if(ship.state == OVERMAP_SHIP_TRAVELING)
+			fail("[S.name] kept travelling after something moved it out of hyperspace")
+		if(S.destination_port || S.moving)
+			fail("[S.name] still has a destination ([S.destination_port]) or is still moving ([S.moving]) after its trip was cut short")
+		for(var/obj/structure/shuttle/engine/propulsion/odyssey/E in S.shuttle_contents())
+			if(E.hyperspace_firing)
+				fail("[S.name]'s engines kept firing after its trip was cut short")
+				break
 
 	// Put everything back
 	if(ship.state == OVERMAP_SHIP_TRAVELING)
