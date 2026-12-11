@@ -294,7 +294,8 @@
 	progress_time = 2 SECONDS
 	progress_fail_chance = 90
 
-/obj/item/dictionary/unathi/New()
+/obj/item/dictionary/unathi/initialize(mapload)
+	. = ..()
 	name = "unathi nanodictionary"
 	desc += " This language is painstakingly slow to hiss out and learn."
 	tongue = all_languages[LANGUAGE_UNATHI]
@@ -302,7 +303,8 @@
 	progress_time = 18 SECONDS
 	progress_fail_chance = 35
 
-/obj/item/dictionary/insect/New()
+/obj/item/dictionary/insect/initialize(mapload)
+	. = ..()
 	name = "insectoid nanodictionary"
 	desc += " Lesson 1: Do not hit your teacher with books."
 	tongue = all_languages[LANGUAGE_INSECT]
@@ -310,7 +312,8 @@
 	progress_time = 4 SECONDS
 	progress_fail_chance = 10
 
-/obj/item/dictionary/root/New()
+/obj/item/dictionary/root/initialize(mapload)
+	. = ..()
 	name = "rootspeak nanodictionary"
 	desc += " Speaking like a tree is harder than you'd think."
 	tongue = all_languages[LANGUAGE_ROOTSPEAK]
@@ -318,7 +321,8 @@
 	progress_time = 14 SECONDS
 	progress_fail_chance = 55
 
-/obj/item/dictionary/monkey/New()
+/obj/item/dictionary/monkey/initialize(mapload)
+	. = ..()
 	name = "monkey nanodictionary"
 	desc += " For those with primal aspirations."
 	icon_state = "book8"
@@ -327,7 +331,8 @@
 	progress_time = 2 SECONDS
 	progress_fail_chance = 10
 
-/obj/item/dictionary/tradeband/New()
+/obj/item/dictionary/tradeband/initialize(mapload)
+	. = ..()
 	name = "tradeband nanodictionary"
 	desc += " For the guild!"
 	tongue = all_languages[LANGUAGE_TRADEBAND]
@@ -335,7 +340,8 @@
 	progress_time = 7 SECONDS
 	progress_fail_chance = 7
 
-/obj/item/dictionary/gutter/New()
+/obj/item/dictionary/gutter/initialize(mapload)
+	. = ..()
 	name = "gutter nanodictionary"
 	desc += " Surprisingly easy to pick up!"
 	tongue = all_languages[LANGUAGE_GUTTER]
@@ -343,7 +349,8 @@
 	progress_time = 8 SECONDS
 	progress_fail_chance = 5
 
-/obj/item/dictionary/mouse/New()
+/obj/item/dictionary/mouse/initialize(mapload)
+	. = ..()
 	name = "custodial nanodictionary"
 	desc += " Can this one actually work? It's dripping..."
 	icon_state = "chemistry"
@@ -352,7 +359,8 @@
 	progress_time = 15 SECONDS
 	progress_fail_chance = 20
 
-/obj/item/dictionary/clatter/New()
+/obj/item/dictionary/clatter/initialize(mapload)
+	. = ..()
 	name = "clatter nanodictionary"
 	desc += " Unusually spooky."
 	tongue = all_languages[LANGUAGE_CLATTER]
@@ -360,7 +368,8 @@
 	progress_time = 11 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/golem/New()
+/obj/item/dictionary/golem/initialize(mapload)
+	. = ..()
 	name = "golem nanodictionary"
 	desc += " What a grind."
 	icon_state = "bookstatue"
@@ -369,7 +378,8 @@
 	progress_time = 3 SECONDS
 	progress_fail_chance = 95
 
-/obj/item/dictionary/slime/New()
+/obj/item/dictionary/slime/initialize(mapload)
+	. = ..()
 	name = "slime nanodictionary"
 	desc += " Each word flows into the next."
 	icon_state = "book7"
@@ -378,7 +388,8 @@
 	progress_time = 5 SECONDS
 	progress_fail_chance = 33
 
-/obj/item/dictionary/grey/New()
+/obj/item/dictionary/grey/initialize(mapload)
+	. = ..()
 	name = "grey nanodictionary"
 	desc += " This language has no words for disobedience."
 	tongue = all_languages[LANGUAGE_GREY]
@@ -386,7 +397,8 @@
 	progress_time = 8 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/martian/New()
+/obj/item/dictionary/martian/initialize(mapload)
+	. = ..()
 	name = "martian nanodictionary"
 	desc += " You need to supply the extra arms."
 	icon_state = "book2"
@@ -395,7 +407,8 @@
 	progress_time = 12 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/cult/New()
+/obj/item/dictionary/cult/initialize(mapload)
+	. = ..()
 	name = "Commentaries on the Arcane Tome"
 	desc = "A particularly dubious-looking nanodictionary with the stated goal of translating the Arcane Tome of the Blood Cult dedicated to Nar-Sie. According to the unknown author, 'each word is razor-fed and secret, thinner than cataclysms, tarnished like red-drink.'"
 	icon_state = "book"
@@ -404,7 +417,8 @@
 	progress_time = 60 SECONDS
 	progress_fail_chance = 60
 
-/obj/item/dictionary/xeno/New()
+/obj/item/dictionary/xeno/initialize(mapload)
+	. = ..()
 	name = "unknown nanodictionary"
 	desc += " This one contains a lot of terrifying shrieks. Is this a language?"
 	icon_state = "bookHacking"
@@ -413,7 +427,8 @@
 	progress_time = 6 SECONDS
 	progress_fail_chance = 15
 
-/obj/item/dictionary/dsquad/New()
+/obj/item/dictionary/dsquad/initialize(mapload)
+	. = ..()
 	name = "redacted nanodictionary"
 	desc += " Is it in some kind of code?"
 	icon_state = "bookNuclear"

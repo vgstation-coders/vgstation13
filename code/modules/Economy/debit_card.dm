@@ -93,14 +93,10 @@
 	var/department = ""
 	var/easter_egg = TRUE
 
-/obj/item/weapon/card/debit/preferred/department/New(var/new_loc, var/desired_department, var/desired_authorized_name)
-	. = ..(new_loc, null, desired_authorized_name)
-	department = desired_department
+/obj/item/weapon/card/debit/preferred/department/initialize(mapload, var/desired_department, var/desired_authorized_name)
 	if(desired_department)
-		set_department_account(desired_department)
-
-/obj/item/weapon/card/debit/preferred/department/initialize(mapload)
-	. = ..()
+		department = desired_department
+	. = ..(mapload, null, desired_authorized_name)
 	if(department)
 		set_department_account(department)
 

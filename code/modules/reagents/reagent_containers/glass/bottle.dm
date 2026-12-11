@@ -302,8 +302,8 @@
 	icon = 'icons/obj/chemical.dmi'
 	amount_per_transfer_from_this = 5
 
-/obj/item/weapon/reagent_containers/glass/bottle/gbs/New()
-	create_reagents(20)
+/obj/item/weapon/reagent_containers/glass/bottle/gbs/initialize(mapload)
+	. = ..()
 	var/datum/disease/F = new /datum/disease/gbs
 	var/list/data = list("virus"= F)
 	reagents.add_reagent(BLOOD, 20, data)

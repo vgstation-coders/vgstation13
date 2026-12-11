@@ -459,7 +459,8 @@ var/list/virusdishes = list()
 	var/datum/disease2/effect/effect = null
 	var/stage = 1
 
-/obj/item/weapon/disk/disease/premade/New()
+/obj/item/weapon/disk/disease/premade/initialize(mapload)
+	. = ..()
 	name = "blank GNA disk (stage: [stage])"
 	effect = new /datum/disease2/effect
 

@@ -179,9 +179,14 @@ var/list/revsquad_gear = list(/obj/item/weapon/card/emag,
 	desc = "Designed to hold stray magazines and spare bullets. This one has been enlarged significantly."
 	storage_slots = 8
 
-/obj/item/weapon/storage/bag/ammo_pouch/rev/New()
-	..()
+/obj/item/weapon/storage/bag/ammo_pouch/rev/initialize(mapload)
+	. = ..()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/item/weapon/storage/bag/ammo_pouch/rev/LateInitialize()
 	var/mob/living/carbon/human/H = locate(/mob/living/carbon/human) in get_turf(src)
+	if(!H)
+		return
 	var/obj/item/weapon/storage/S = H.back
 	if(!S)
 		return

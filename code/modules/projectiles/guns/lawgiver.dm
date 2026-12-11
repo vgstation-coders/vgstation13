@@ -222,8 +222,8 @@ var/list/lawgiver_modes = list(
 /obj/item/weapon/gun/lawgiver/isHandgun()
 	return TRUE
 
-/obj/item/weapon/gun/lawgiver/New()
-	..()
+/obj/item/weapon/gun/lawgiver/initialize(mapload)
+	. = ..()
 	magazine = new magazine_type(src)
 	verbs -= /obj/item/weapon/gun/lawgiver/verb/erase_DNA_sample
 	firing_mode_datum = available_modes()[1]
@@ -625,8 +625,8 @@ var/list/lawgiver_modes = list(
 	clowned = CLOWNED
 	var/dna_profile_holder = null
 
-/obj/item/weapon/gun/lawgiver/honkgiver/New()
-	..()
+/obj/item/weapon/gun/lawgiver/honkgiver/initialize(mapload)
+	. = ..()
 	verbs -= /obj/item/weapon/gun/lawgiver/verb/submit_DNA_sample //we only check for clumsy, not DNA
 
 /obj/item/weapon/gun/lawgiver/honkgiver/dna_check(var/mob/user) //this is now a glorified clumsy check

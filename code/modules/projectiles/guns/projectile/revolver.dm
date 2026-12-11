@@ -136,11 +136,17 @@
 	origin_tech = Tc_COMBAT + "=2;" + Tc_MATERIALS + "=2"
 	fire_delay = 1
 	recoil = 3
+	var/starts_loaded = TRUE
 
-/obj/item/weapon/gun/projectile/russian/New()
+/obj/item/weapon/gun/projectile/russian/initialize(mapload)
+	var/round_type = ammo_type
+	ammo_type = null //so that the parent doesn't fill it with max_shells rounds
+	. = ..()
+	ammo_type = round_type
 	loaded = new/list(6) //imperative that this keeps 6 entries at all times
-	loaded[1] = new ammo_type(src)
-	Spin() //randomize where the first round is located
+	if(starts_loaded)
+		loaded[1] = new ammo_type(src)
+		Spin() //randomize where the first round is located
 	update_icon()
 
 /obj/item/weapon/gun/projectile/russian/proc/Spin(mob/spinner)
@@ -283,8 +289,8 @@
 	visible_message("<span class='warning'>[src] empties onto the ground!</span>")
 
 
-/obj/item/weapon/gun/projectile/russian/empty/New()
-	update_icon()
+/obj/item/weapon/gun/projectile/russian/empty
+	starts_loaded = FALSE
 
 /obj/item/weapon/gun/projectile/colt
 	name = "\improper Colt Single Action Army"

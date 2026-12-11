@@ -282,8 +282,7 @@
 	color = COLOR_BEESWAX
 	var/image/glint
 
-/obj/item/stack/sheet/wax/New(loc, amount, var/param_color = null)
-	..()
+/obj/item/stack/sheet/wax/initialize(mapload, amount, var/param_color = null)
 	if (param_color)
 		color = param_color
 	if (isobj(loc))
@@ -293,6 +292,7 @@
 			if (W)
 				amount = max(1,round(W.volume * WAX_SHEETS_PER_POWDER))
 				color = W.data["color"]
+	. = ..(mapload, amount, param_color)
 	recipes = wax_recipes
 	//adding a glint to both the object
 	glint = image('icons/obj/stacks_sheets.dmi',src,"sheet-wax-glint")

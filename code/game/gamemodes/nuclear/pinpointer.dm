@@ -112,7 +112,8 @@ var/list/pinpointerpinpointer_list = list()
 	pinpointable = FALSE
 	var/list/item_paths = list()
 
-/obj/item/weapon/pinpointer/advpinpointer/New()
+/obj/item/weapon/pinpointer/advpinpointer/initialize(mapload)
+	. = ..()
 	for(var/index in potential_theft_objectives)
 		var/list/datumlist = potential_theft_objectives[index]
 		for(var/D in datumlist)

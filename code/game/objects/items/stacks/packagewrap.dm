@@ -165,8 +165,8 @@
 	var/sortTag
 	flags = FPRINT
 
-/obj/item/delivery/New(turf/loc, var/obj/item/target = null, var/size = 2)
-	..()
+/obj/item/delivery/initialize(mapload, var/obj/item/target = null, var/size = 2)
+	. = ..()
 	w_class = size
 	icon_state = "deliverycrate[min(size,5)]"
 
@@ -220,8 +220,8 @@
 	mouse_drag_pointer = MOUSE_ACTIVE_POINTER
 	var/syndie = 0 //so disposals can route syndie packages
 
-/obj/item/delivery/large/New(turf/loc, atom/movable/target)
-	..()
+/obj/item/delivery/large/initialize(mapload, atom/movable/target)
+	. = ..()
 	w_class = W_CLASS_GIANT
 	if(istype(target,/obj/structure/closet/crate) || istype(target, /mob/living/simple_animal/hostile/mimic/crate) || ishuman(target))
 		icon_state = "deliverycrate"

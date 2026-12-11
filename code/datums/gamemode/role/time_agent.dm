@@ -462,20 +462,22 @@
 	mode = 2
 	var/logo
 
-/obj/item/weapon/pinpointer/advpinpointer/time_agent/New()
-	..()
+/obj/item/weapon/pinpointer/advpinpointer/time_agent/initialize(mapload)
+	. = ..()
 	logo = "<img src='data:image/png;base64,[icon2base64(icon('icons/logos.dmi', "time-logo"))]'/>"
+	item_paths["Jump Charge"] = /obj/item/device/jump_charge
+	item_paths["Time Anomaly"] = /obj/effect/time_anomaly
+	for(var/path in potential_locate_objects)
+		var/obj/dpath = new path
+		item_paths[dpath.name] = path
+		qdel(dpath)
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/item/weapon/pinpointer/advpinpointer/time_agent/LateInitialize()
+	target = locate(/obj/item/device/jump_charge)
 
 /obj/item/weapon/pinpointer/advpinpointer/time_agent/examine(mob/user)
 	..()
 	if(istimeagent(user))
 		to_chat(user, "[logo] <span class='info'>This allows you to search for the jump charge and the time anomaly when set.</span>")
 
-/obj/item/weapon/pinpointer/advpinpointer/time_agent/New()
-	item_paths["Jump Charge"] = /obj/item/device/jump_charge
-	item_paths["Time Anomaly"] = /obj/effect/time_anomaly
-	target = locate(/obj/item/device/jump_charge)
-	for(var/path in potential_locate_objects)
-		var/obj/dpath = new path
-		item_paths[dpath.name] = path
-		qdel(dpath)

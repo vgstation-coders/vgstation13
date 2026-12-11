@@ -366,13 +366,10 @@ var/global/list/datum/stack_recipe/cable_recipes = list ( \
 
 /obj/item/stack/cable_coil/cut
 
-/obj/item/stack/cable_coil/cut/New(loc, amount, var/param_color = null)
-	..(loc)
+/obj/item/stack/cable_coil/cut/initialize(mapload, amount, var/param_color = null)
 	if(!amount)
-		src.amount = rand(1, 2)
-	pixel_x = rand(-2, 2) * PIXEL_MULTIPLIER
-	pixel_y = rand(-2, 2) * PIXEL_MULTIPLIER
-	update_icon()
+		amount = rand(1, 2)
+	. = ..(mapload, amount, param_color)
 
 /obj/item/stack/cable_coil/yellow
 	color = "#FFED00"

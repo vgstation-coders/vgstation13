@@ -239,14 +239,13 @@
 	cant_drop = 1
 	var/mob/living/simple_animal/borer/parent_borer = null
 
-/obj/item/weapon/melee/bone_sword/New(atom/A, var/p_borer = null)
-	..(A)
+/obj/item/weapon/melee/bone_sword/initialize(mapload, var/p_borer = null)
+	. = ..(mapload)
 	if(istype(p_borer, /mob/living/simple_animal/borer))
 		parent_borer = p_borer
 	if(!parent_borer)
-		qdel(src)
-	else
-		processing_objects.Add(src)
+		return INITIALIZE_HINT_QDEL
+	processing_objects.Add(src)
 
 /obj/item/weapon/melee/bone_sword/Destroy()
 	if(parent_borer)
@@ -341,7 +340,8 @@
 	var/rechargetime = 30 //1 minute between each boom
 	var/timer = 0
 
-/obj/item/weapon/caber/New()
+/obj/item/weapon/caber/initialize(mapload)
+	. = ..()
 	processing_objects += src
 
 /obj/item/weapon/caber/Destroy()

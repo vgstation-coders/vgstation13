@@ -300,8 +300,8 @@
 	cant_drop = 1
 	laying_pickup = TRUE
 
-/obj/item/weapon/carnivorous_pumpkin/New()
-	..()
+/obj/item/weapon/carnivorous_pumpkin/initialize(mapload)
+	. = ..()
 	spawn(rand(40 SECONDS, 90 SECONDS))
 		if(gcDestroyed)
 			return

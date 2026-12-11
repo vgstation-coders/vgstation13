@@ -478,8 +478,8 @@ var/list/global/id_cards = list()
 /obj/item/weapon/card/id/syndicate/commando
 	name = "hacked syndie card"
 
-/obj/item/weapon/card/id/syndicate/commando/New()
-	..()
+/obj/item/weapon/card/id/syndicate/commando/initialize(mapload)
+	. = ..()
 	access = get_all_accesses()
 
 /obj/item/weapon/card/id/syndicate/arcane_act(mob/user, recursive)
@@ -877,8 +877,8 @@ var/list/global/id_cards = list()
 	assignment = "Syndicate Commando"
 	icon_state = "id"
 
-/obj/item/weapon/card/id/syndicate/commando/New()
-	..()
+/obj/item/weapon/card/id/syndicate/commando/initialize(mapload)
+	. = ..()
 	access = get_all_accesses()
 	access += list(access_cent_general, access_cent_specops, access_cent_living, access_cent_storage, access_syndicate)
 

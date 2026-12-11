@@ -279,11 +279,11 @@
 	start_with_bulb = FALSE
 	var/obj/item/weapon/cartridge/camera/host_cart = null
 
-/obj/item/device/camera/cartridge/New()
+/obj/item/device/camera/cartridge/initialize(mapload)
+	. = ..()
 	if(!loc || !istype(loc,/obj/item/weapon/cartridge/camera))
-		qdel(src) // Do not exist outside of cartridges
-	else
-		host_cart = loc
+		return INITIALIZE_HINT_QDEL // Do not exist outside of cartridges
+	host_cart = loc
 
 /obj/item/device/camera/silicon
 	name = "silicon photo camera"

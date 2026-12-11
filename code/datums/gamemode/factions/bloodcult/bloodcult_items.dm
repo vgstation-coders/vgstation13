@@ -1800,8 +1800,8 @@ var/list/arcane_tomes = list()
 	origin_tech = null
 	var/datum/role/cultist/gaoler
 
-/obj/item/weapon/handcuffs/cult/New()
-	..()
+/obj/item/weapon/handcuffs/cult/initialize(mapload)
+	. = ..()
 
 	var/datum/faction/bloodcult/cult = find_active_faction_by_type(/datum/faction/bloodcult)
 	if (!cult)

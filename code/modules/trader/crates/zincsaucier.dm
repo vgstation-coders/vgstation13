@@ -127,7 +127,8 @@ var/global/global_cricket_population = 0
 	var/eggs = 5
 	var/flourmode = TRUE
 
-/obj/item/cricketfarm/New()
+/obj/item/cricketfarm/initialize(mapload)
+	. = ..()
 	processing_objects += src
 
 /obj/item/cricketfarm/Destroy()

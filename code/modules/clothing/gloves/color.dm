@@ -78,25 +78,25 @@
 	name = "budget insulated gloves"
 	icon_state = "yellow"
 	item_state = "yellow"
-	siemens_coefficient = 1			//Set to a default of 1, gets overridden in New()
+	siemens_coefficient = 1			//Set to a default of 1, gets overridden in initialize()
 	permeability_coefficient = 0.05
 	species_fit = list(VOX_SHAPED, INSECT_SHAPED)
 	_color = "yellow"
 
-/obj/item/clothing/gloves/fyellow/New()
+/obj/item/clothing/gloves/fyellow/initialize(mapload)
 	. = ..()
 	siemens_coefficient = pick(0,0.5,0.5,0.5,0.5,0.75,1.5)
 
 	if(Holiday == APRIL_FOOLS_DAY && permeability_coefficient != 0.051)
-		new /obj/item/clothing/gloves/fyellow/insulted(src)
-		qdel(src)
+		new /obj/item/clothing/gloves/fyellow/insulted(loc)
+		return INITIALIZE_HINT_QDEL
 
 /obj/item/clothing/gloves/fyellow/insulted
 	name = "insulted gloves"
 	desc = "These gloves will mock the wearer when shocked."
 	permeability_coefficient = 0.051 //small meaningless change to make them different from the regular (i don't wanna make a useless var)
 
-/obj/item/clothing/gloves/fyellow/insulted/New()
+/obj/item/clothing/gloves/fyellow/insulted/initialize(mapload)
 	. = ..()
 	siemens_coefficient = pick(0.25,0.5,0.5,0.5,0.5,0.75,1.5)
 

@@ -136,7 +136,8 @@
 	throwforce = 5.0
 	materials = list()
 
-/obj/item/stack/teeth/shark/New()
+/obj/item/stack/teeth/shark/initialize(mapload)
+	. = ..()
 	src.pixel_x = rand(-5,5)
 	src.pixel_y = rand(-5,5)
 

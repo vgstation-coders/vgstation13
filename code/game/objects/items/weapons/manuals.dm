@@ -542,8 +542,8 @@
 	id = 12
 	book_width = 692
 
-/obj/item/weapon/book/manual/security_antag_guide/New(turf/loc)
-	..()
+/obj/item/weapon/book/manual/security_antag_guide/initialize(mapload)
+	. = ..()
 	dat = {"<html>
 				<head>
 				<style>

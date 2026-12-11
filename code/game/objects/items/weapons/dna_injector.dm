@@ -1368,7 +1368,8 @@
 	block = EHSBLOCK
 	. = ..()
 
-/obj/item/weapon/dnainjector/nofail/randompower/New(newloc)
+/obj/item/weapon/dnainjector/nofail/randompower/initialize(mapload)
+    . = ..()
     var/type = pick(/obj/item/weapon/dnainjector/nofail/hulkmut,
         /obj/item/weapon/dnainjector/nofail/xraymut,
         /obj/item/weapon/dnainjector/nofail/firemut,
@@ -1398,4 +1399,4 @@
         /obj/item/weapon/dnainjector/nofail/farsightmut,
         /obj/item/weapon/dnainjector/nofail/telepathy)
     new type(loc)
-    qdel(src)
+    return INITIALIZE_HINT_QDEL

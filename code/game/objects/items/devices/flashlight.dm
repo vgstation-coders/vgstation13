@@ -247,7 +247,8 @@
 
 var/list/obj/item/device/flashlight/lamp/lamps = list()
 //Lamps draw power from the area they're in, unlike flashlights.
-/obj/item/device/flashlight/lamp/New()
+/obj/item/device/flashlight/lamp/initialize(mapload)
+	. = ..()
 	lamps += src
 	if(drawspower)
 		pwrconn = new(src)

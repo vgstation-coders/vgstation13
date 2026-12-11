@@ -881,8 +881,8 @@ var/list/shuttle_log = list()
 
 // -- Circuit borads
 
-/obj/item/weapon/circuitboard/communications/New()
-	..()
+/obj/item/weapon/circuitboard/communications/initialize(mapload)
+	. = ..()
 	communications_circuitboards.Add(src)
 
 /obj/item/weapon/circuitboard/communications/Destroy()

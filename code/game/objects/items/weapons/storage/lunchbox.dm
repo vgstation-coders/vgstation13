@@ -438,10 +438,8 @@
 	icon_state = "lunchbox_random"
 	disperse_coeff = 1
 
-/obj/item/weapon/storage/lunchbox/plastic/nt/random/New()
-	..()
-	if(has_lunch == TRUE)
-		pickfood()
+/obj/item/weapon/storage/lunchbox/plastic/nt/random/initialize(mapload)
+	. = ..() //The parent fills it if it has_lunch
 	switch(rand(1,18))
 		if(1)
 			name = "Ian lunchbox"

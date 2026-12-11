@@ -476,8 +476,8 @@ var/static/list/badstuff2putin = list(
 	icon_state = initial(icon_state) +"_locked"
 	activate()
 
-/obj/item/weapon/grenade/iedcasing/preassembled/artifact/New()
-	..()
+/obj/item/weapon/grenade/iedcasing/preassembled/artifact/initialize(mapload)
+	. = ..()
 	active = 1
 	overlays -= image('icons/obj/grenade.dmi', icon_state = "improvised_grenade_filled")
 	icon_state = initial(icon_state) + "_active"

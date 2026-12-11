@@ -1018,12 +1018,11 @@
 	icon_state = "starkist"
 	on_spawn_randomized_x = 10
 	on_spawn_randomized_y = 10
-/obj/item/weapon/reagent_containers/food/drinks/soda_cans/starkist/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/soda_cans/starkist/initialize(mapload)
+	. = ..()
 	if(prob(30))
 		new /obj/item/weapon/reagent_containers/food/drinks/soda_cans/lemon_lime(get_turf(src))
-		qdel(src) //You wanted ORANGE. It gave you lemon lime!
-		return
+		return INITIALIZE_HINT_QDEL //You wanted ORANGE. It gave you lemon lime!
 	reagents.add_reagent(COLA, 15)
 	reagents.add_reagent(ORANGEJUICE, 15)
 

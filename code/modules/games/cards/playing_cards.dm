@@ -297,8 +297,12 @@
 /obj/item/toy/singlecard/unflipped //Card that is face-up, just so that it's visible
 	flipped = FALSE
 
+// Declares its arguments so that callers can name them (new /obj/item/toy/singlecard(T, newcardname = ...)).
 /obj/item/toy/singlecard/New(NewLoc, cardsource, newcardname)
-	..(NewLoc)
+	..(NewLoc, cardsource, newcardname)
+
+/obj/item/toy/singlecard/initialize(mapload, cardsource, newcardname)
+	. = ..(mapload)
 	if(cardsource)
 		parentdeck = cardsource
 	if(newcardname)

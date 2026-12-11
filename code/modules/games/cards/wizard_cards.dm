@@ -57,7 +57,7 @@ var/global/list/wizard_cards_normal = list(
 
 	var/datum/context_click/wizard_card/card_use
 
-/obj/item/toy/singlecard/wizard/New()
+/obj/item/toy/singlecard/wizard/initialize(mapload)
 	.=..()
 
 	card_use = new(src)
