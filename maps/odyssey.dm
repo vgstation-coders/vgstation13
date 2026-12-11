@@ -5,16 +5,14 @@
 #define OUTPOST_MAX_X 110
 #define OUTPOST_MAX_Y 110
 
-//Would you believe me if I told you I had to indent these lines to prevent a compiler warning?
-	config.skip_fixedvault_generation = TRUE //this are overwritten by the map, so we need to skip them here to avoid generating vaults on top of the map's fixed vaults
-	config.skip_vault_generation = TRUE //this too lol
-	map.skip_hobo_shack = TRUE //no hobo shack on the outpost, sorry hobos
-	config.skip_holominimap_generation = TRUE //no holomaps on the odyssey
-
 /datum/map/active
 	nameShort = "odyssey"
 	nameLong = "NTEV Odyssey"
 	map_dir = "odyssey"
+	skip_fixedvault_generation = TRUE //the map loads its own fixed vaults (load_custom_fixedvaults), so don't generate the generic ones on top of them
+	skip_vault_generation = TRUE //this too lol
+	skip_hobo_shack = TRUE //no hobo shack on the outpost, sorry hobos
+	disable_holominimap_generation = TRUE //no holomaps on the odyssey
 	zLevels = list(/datum/zLevel/dynamic/odyssey) //YEEHAW VLEVEL TIME
 	load_map_elements = list(
 		/datum/map_element/fixedvault/centcomm,
