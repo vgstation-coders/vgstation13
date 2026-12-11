@@ -189,9 +189,6 @@
 	desc = "The final final frontier."
 	plane = ABOVE_PARALLAX_PLANE
 
-/turf/space/void/New()
-	return
-
 /turf/space/void/initialize(mapload)
 	SHOULD_CALL_PARENT(FALSE)
 	initialized = TRUE

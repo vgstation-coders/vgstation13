@@ -337,7 +337,7 @@
 /turf/unsimulated/wall/splashscreen/lamprey
 	name = "Lamprey Station"
 
-/turf/unsimulated/wall/splashscreen/lamprey/New()
+/turf/unsimulated/wall/splashscreen/lamprey/pick_splashscreen()
 	icon = 'icons/lampreysplash.dmi'
 
 // Items

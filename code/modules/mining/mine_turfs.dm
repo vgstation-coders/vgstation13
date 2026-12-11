@@ -149,6 +149,9 @@ var/global/list/mineralSpawnChance[]
 
 /turf/unsimulated/mineral/New()
 	mineral_turfs += src
+	..()
+
+/turf/unsimulated/mineral/initialize(mapload)
 	. = ..()
 	if(istype(src))
 		MineralSpread()
@@ -265,7 +268,8 @@ var/list/icon_state_to_appearance = list()
 		for(var/trydir in cardinal)
 			if(prob(mineral.spread_chance))
 				var/turf/unsimulated/mineral/random/target_turf = get_step(src, trydir)
-				if(istype(target_turf) && !target_turf.mineral)
+				// Not into rock a map load has yet to initialize: it spreads on its own when it does.
+				if(istype(target_turf) && target_turf.initialized && !target_turf.mineral)
 					if(prob(1) && prob(25)) //People wanted them rarer
 						rockernaut = TURF_CONTAINS_ROCKERNAUT
 					target_turf.mineral = mineral
@@ -532,8 +536,8 @@ var/list/icon_state_to_appearance = list()
 	overlay_state = ""
 	sand_type = /obj/item/stack/ore/glass/cave
 
-/turf/unsimulated/floor/asteroid/underground/New()
-	..()
+/turf/unsimulated/floor/asteroid/underground/initialize(mapload)
+	. = ..()
 	icon_state = pick("cavefl_1","cavefl_2","cavefl_3","cavefl_4")
 
 /turf/unsimulated/floor/asteroid/underground/airless // Used by the pod station vault
@@ -542,8 +546,8 @@ var/list/icon_state_to_appearance = list()
 	nitrogen = 0.01
 	temperature = TCMB
 
-/turf/unsimulated/floor/asteroid/New()
-	..()
+/turf/unsimulated/floor/asteroid/initialize(mapload)
+	. = ..()
 	add_rock_overlay()
 	footstep_sound = sounds_asteroid
 
@@ -649,8 +653,8 @@ var/list/icon_state_to_appearance = list()
 /turf/simulated/floor/asteroid/create_floor_tile()
 	return
 
-/turf/simulated/floor/asteroid/New()
-	..()
+/turf/simulated/floor/asteroid/initialize(mapload)
+	. = ..()
 	icon_regular_floor = initial(icon_state)
 
 	footstep_sound = sounds_asteroid

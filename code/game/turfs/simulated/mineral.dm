@@ -126,8 +126,12 @@
 	icon_state = "gingerbread_floor1"
 
 
-/turf/simulated/floor/mineral/gingerbread_floor/New()
+/turf/simulated/floor/mineral/gingerbread_floor/initialize(mapload)
 	icon_state = "gingerbread_floor[rand(1,13)]"
+	. = ..()
+
+/turf/simulated/floor/mineral/gingerbread_floor/create_floor_tile()
+	return
 
 /turf/simulated/floor/mineral/gingerbread_tile
 	name = "gingerbread tile"
@@ -137,15 +141,23 @@
 	name = "dirty gingerbread tile"
 	icon_state = "gingerbread_dirt_tile1"
 
-/turf/simulated/floor/mineral/gingerbread_dirt_tile/New()
+/turf/simulated/floor/mineral/gingerbread_dirt_tile/initialize(mapload)
 	icon_state = "gingerbread_dirt_tile[rand(1,3)]"
+	. = ..()
+
+/turf/simulated/floor/mineral/gingerbread_dirt_tile/create_floor_tile()
+	return
 
 /turf/simulated/floor/mineral/gingerbread_nest
 	name = "gingerbread nest"
 	icon_state = "gingerbread_nest1"
 
-/turf/simulated/floor/mineral/gingerbread_nest/New()
+/turf/simulated/floor/mineral/gingerbread_nest/initialize(mapload)
 	icon_state = "gingerbread_nest[rand(1,3)]"
+	. = ..()
+
+/turf/simulated/floor/mineral/gingerbread_nest/create_floor_tile()
+	return
 
 /turf/simulated/floor/mineral/gingerbread
 	name = "gingerbread panel floor"

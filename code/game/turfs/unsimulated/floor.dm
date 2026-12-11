@@ -69,8 +69,8 @@
 	var/soil_turf_type=null //when you remove the grass it turns into this. set to null if you don't want this to happen.
 	var/grass_removal_time=0
 
-/turf/unsimulated/floor/grass/New()
-	..()
+/turf/unsimulated/floor/grass/initialize(mapload)
+	. = ..()
 	footstep_sound = sounds_grass
 	footstep_sound_barefoot = sounds_grass
 	footstep_sound_claw = sounds_grass

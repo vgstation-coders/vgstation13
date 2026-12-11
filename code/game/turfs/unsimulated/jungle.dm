@@ -52,8 +52,8 @@ var/list/foliage_replacments=list(
 	pickaxe_conversion_turf = /turf/unsimulated/floor/planetary/dirt/jungle
 	pickaxe_conversion_time = 2 SECONDS
 
-/turf/unsimulated/floor/planetary/grass/jungle/New(var/loc)
-	..()
+/turf/unsimulated/floor/planetary/grass/jungle/initialize(mapload)
+	. = ..()
 	generate_foliage()
 
 /turf/unsimulated/floor/planetary/grass/jungle/proc/generate_foliage()
@@ -250,8 +250,8 @@ var/list/foliage_replacments=list(
 	nitrogen = MOLES_JUNGLE_N2_STD
 	carbon_dioxide = MOLES_JUNGLE_CO2_STD
 
-/turf/unsimulated/floor/planetary/path/jungle_plated/New()
-	..()
+/turf/unsimulated/floor/planetary/path/jungle_plated/initialize(mapload)
+	. = ..()
 	if(plated_icon_override_icon)
 		icon=plated_icon_override_icon
 	if(plated_icon_override_state)
@@ -306,10 +306,9 @@ var/list/foliage_replacments=list(
 	edge_overlay_type = /obj/effect/edge_overlay/water/deep
 	water_overlay_state="water2"
 
-/turf/unsimulated/floor/planetary/water/jungle/deep/New()
-	..()
+/turf/unsimulated/floor/planetary/water/jungle/deep/initialize(mapload)
+	. = ..()
 	wateroverlay.plane=MOB_PLANE
-
 
 /turf/unsimulated/floor/planetary/sand/jungle
 	temperature = T_JUNGLE
@@ -331,8 +330,8 @@ var/list/foliage_replacments=list(
 	mineral=null
 	mined_type = /turf/unsimulated/floor/planetary/cave/jungle
 
-/turf/unsimulated/mineral/jungle_underground/New()
-	..()
+/turf/unsimulated/mineral/jungle_underground/initialize(mapload)
+	. = ..()
 	mineral_turfs-=src
 	icon_state = "j_dirtwall"
 	overlays=list()
@@ -561,10 +560,9 @@ var/list/foliage_replacments=list(
 	carbon_dioxide = MOLES_JUNGLE_CO2_STD
 	plane=PLATING_PLANE
 
-/turf/unsimulated/floor/planetary/wasteland/jungle/New()
-	..()
+/turf/unsimulated/floor/planetary/wasteland/jungle/initialize(mapload)
+	. = ..()
 	icon_state="wasteland[rand(0,12)]"
-
 
 #undef T_JUNGLE
 #undef JUNGLE_PRESSURE
