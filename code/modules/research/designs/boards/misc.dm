@@ -162,6 +162,26 @@
 	materials = list(MAT_GLASS = 2000, MAT_GOLD = 1000, MAT_PLASMA = 1000)
 	build_path = /obj/item/rig_module/rad_shield/adv
 
+/datum/design/rigsuit_capacity
+	name = "Rigsuit capacity expander"
+	desc = "When installed, lets a rigsuit run more modules than its frame was originally rated for."
+	id = "rigsuit_capacity"
+	req_tech = list(Tc_PROGRAMMING = 3, Tc_POWERSTORAGE = 3, Tc_MATERIALS = 3)
+	build_type = MECHFAB
+	category = "Hardsuit_Upgrades"
+	materials = list(MAT_GLASS = 2000, MAT_SILVER = 1000, MAT_GOLD = 1000)
+	build_path = /obj/item/rig_module/expansion
+
+/datum/design/rigsuit_overdrive
+	name = "Rigsuit servo overdrive"
+	desc = "When installed and activated, overclocks the suit's actuators to remove movement slowdown entirely, at the cost of a large amount of cell charge."
+	id = "rigsuit_overdrive"
+	req_tech = list(Tc_PROGRAMMING = 3)
+	build_type = MECHFAB
+	category = "Hardsuit_Upgrades"
+	materials = list(MAT_GLASS = 4000, MAT_SILVER = 300, MAT_DIAMOND = 2000)
+	build_path = /obj/item/rig_module/speed_boost/overdrive
+
 //Transit tube module
 
 /datum/design/transit_pod

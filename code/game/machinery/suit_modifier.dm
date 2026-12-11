@@ -292,6 +292,27 @@
 	use_power = MACHINE_POWER_USE_IDLE
 	activated = FALSE
 
+/// Screens the queued modules against the suit before the sequence starts: says
+/// every refusal once and returns the modules that can go in right now. When
+/// nothing fits and there is no cell to offer, it restores the machine and the
+/// suit like the cancel paths do and returns an empty list.
+/obj/machinery/suit_modifier/proc/prepare_module_installation(var/obj/item/clothing/suit/space/rig/R, var/mob/living/carbon/human/H)
+	var/list/installing = list()
+	for(var/obj/item/rig_module/RM in modules_to_install)
+		var/refusal = R.install_refusal(RM)
+		if(refusal)
+			say(refusal, class = "binaryradio")
+			continue
+		installing += RM
+	if(!installing.len && !cell)
+		if(!R.current_glue_state)
+			R.canremove = TRUE
+		unlock_atom(H)
+		R.initialize_suit()
+		use_power = MACHINE_POWER_USE_IDLE
+		activated = FALSE
+	return installing
+
 /**
  * Adds a module to a rigsuit
  */
@@ -306,22 +327,30 @@
 	R.canremove = FALSE
 	lock_atom(H)
 	R.deactivate_suit()
+	var/list/installing = prepare_module_installation(R, H)
+	if(!installing.len && !cell)
+		return //prepare_module_installation() already put everything back
 	activation_animation()
 	working_animation()
-	for(var/obj/item/rig_module/RM in modules_to_install)
-		var/install_result=RM.can_install(R)
-		if(!install_result[1]) //more versatile check, allows for custom install conditions.
-			say(install_result[2], class = "binaryradio")
-			continue
+	for(var/obj/item/rig_module/RM in installing)
 		say("Installing \the [RM] into \the [R].", class = "binaryradio")
 		playsound(src, 'sound/mecha/hydraulic.ogg', 40, 1)
 		spawn(rand(4 SECONDS, 5 SECONDS) / apply_multiplier)
 			playsound(src, 'sound/items/Welder.ogg', 50, 1)
 		if(do_after(H, src, 8 SECONDS / apply_multiplier, needhand = FALSE))
-			R.modules.Add(RM)
-			RM.rig = R
-			RM.forceMove(R)
-			modules_to_install.Remove(RM)
+			//The module can be deleted, taken or made invalid while the
+			//installation runs; re-check before touching it again.
+			if(QDELETED(RM) || !(RM in modules_to_install))
+				say("The module is no longer available for installation.", class = "binaryradio")
+				continue
+			var/refusal = R.install_refusal(RM) //Said by the machine, not to the wearer
+			if(refusal)
+				say(refusal, class = "binaryradio")
+				continue
+			if(R.install_module(RM, H, TRUE))
+				modules_to_install.Remove(RM)
+			else
+				say("Could not install \the [RM] into \the [R].", class = "binaryradio")
 	if(cell) //Can't answer the prompt if you're incapacitated.
 		var/choice = alert(H, "Do you wish to install [cell]?", src, "Yes", "No")
 		if((choice == "Yes") && H.Adjacent(src) && !H.incapacitated())
@@ -370,15 +399,26 @@
 		use_power = MACHINE_POWER_USE_IDLE
 		activated = FALSE
 		return
+	var/refusal = RM.uninstall_refusal(R) //Said by the machine, not to the wearer
+	if(refusal)
+		cancel_animation()
+		say(refusal, class = "binaryradio")
+		if(!R.current_glue_state)
+			R.canremove = TRUE
+		unlock_atom(H)
+		R.initialize_suit()
+		use_power = MACHINE_POWER_USE_IDLE
+		activated = FALSE
+		return
 	working_animation()
 	say("Uninstalling \the [RM] from \the [R].", class = "binaryradio")
 	playsound(src, 'sound/mecha/hydraulic.ogg', 40, 1)
 	spawn(rand(4 SECONDS, 5 SECONDS) / apply_multiplier)
 		playsound(src, 'sound/items/Welder.ogg', 60, 1)
 	if(do_after(H, src, 8 SECONDS / apply_multiplier, needhand = FALSE))
-		R.modules.Remove(RM)
-		RM.rig = null
-		RM.forceMove(get_turf(src))
+		if(!R.uninstall_module(RM, null))
+			var/removal_refusal = QDELETED(RM) ? null : RM.uninstall_refusal(R)
+			say(removal_refusal ? removal_refusal : "Could not remove \the [RM] from \the [R].", class = "binaryradio")
 	if(!R.current_glue_state)
 		R.canremove = TRUE
 	R.initialize_suit()

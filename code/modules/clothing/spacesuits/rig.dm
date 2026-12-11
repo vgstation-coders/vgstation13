@@ -158,6 +158,10 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/activated = FALSE
 	var/list/modules = list()
 	var/list/initial_modules = list()
+	/// Complexity budget for installed modules.
+	var/complexity_max = RIG_CAPACITY_CIVILIAN
+	/// The suit's slowdown before any module modifies it; recalculate_slowdown() restores from this.
+	var/base_slowdown = null
 
 	var/obj/item/clothing/head/helmet/space/rig/H = null
 	var/obj/item/clothing/gloves/G = null
@@ -177,6 +181,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 
 /obj/item/clothing/suit/space/rig/New()
 	..()
+	base_slowdown = slowdown
 	if(cell_type)
 		cell = new cell_type(src)
 	if(head_type)
@@ -195,9 +200,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		all_hardsuit_parts += part
 	if(initial_modules && initial_modules.len)
 		for(var/path in initial_modules)
-			var/obj/item/rig_module/new_module = new path(src)
-			modules += new_module
-			new_module.rig = src
+			//Bypass the budget: map-spawned loadouts keep working even if a
+			//future balance pass lowers a capacity.
+			install_module(new path(src), null, TRUE)
 	processing_objects |= src
 
 //Monster hide plating names the rig sprite after the rig's own variant instead
@@ -246,7 +251,13 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	G = null
 	T = null
 	MB = null
-	QDEL_LIST_NULL(modules)
+	// Uninstall first (hooks run while rig is still set, no module keeps a buff
+	// on the wearer), then delete the uninstalled modules themselves. modules
+	// is empty by then, so delete a snapshot instead of QDEL_LIST_NULL(modules).
+	var/list/old_modules = modules.Copy()
+	for(var/obj/item/rig_module/M in old_modules)
+		uninstall_module(M, null, TRUE)
+	QDEL_LIST_NULL(old_modules)
 	if(cell)
 		qdel(cell)
 	cell = null
@@ -257,6 +268,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	..()
 	for(var/obj/item/rig_module/M in modules)
 		M.examine_addition(user)
+	to_chat(user, "<span class='notice'>Its module rack is using [get_complexity_used()] of [complexity_max] capacity.</span>")
 
 /obj/item/clothing/suit/space/rig/get_cell()
 	if(QDELETED(cell))
@@ -267,14 +279,112 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/obj/item/weapon/cell/C = get_cell()
 	return C && C.charge > 0
 
+/obj/item/clothing/suit/space/rig/proc/get_complexity_used()
+	var/used = 0
+	for(var/obj/item/rig_module/M in modules)
+		if(QDELETED(M))
+			continue
+		used += M.complexity
+	return used
+
+/// Reason \the [M] cannot be installed in this suit, or null if it can.
+/obj/item/clothing/suit/space/rig/proc/install_refusal(var/obj/item/rig_module/M)
+	if(!M || !istype(M))
+		return null
+	if(M in modules)
+		return "\The [M] is already installed in \the [src]."
+	if(!M.redundant)
+		for(var/obj/item/rig_module/O in modules)
+			if(!QDELETED(O) && O.type == M.type) //Exact type: subtypes are handled by incompatible_modules
+				return "\The [src] already has a module of that type."
+	for(var/obj/item/rig_module/O in modules)
+		if(QDELETED(O))
+			continue
+		if(is_type_in_list(M, O.incompatible_modules) || is_type_in_list(O, M.incompatible_modules))
+			return "\The [M] is incompatible with \the [O]."
+	var/used = get_complexity_used()
+	if(used + M.complexity > complexity_max)
+		return "\The [src] has no room left for \the [M] (it needs [M.complexity], [complexity_max - used] free)."
+	return M.install_refusal(src)
+
+/// Single source of truth for module installation. Used by New() and the suit
+/// modification station.
+/obj/item/clothing/suit/space/rig/proc/can_install_module(var/obj/item/rig_module/M, var/mob/user, var/feedback = TRUE)
+	if(!M || !istype(M))
+		return FALSE
+	var/refusal = install_refusal(M)
+	if(refusal)
+		if(feedback && user)
+			to_chat(user, "<span class='warning'>[refusal]</span>")
+		return FALSE
+	return TRUE
+
+/obj/item/clothing/suit/space/rig/proc/install_module(var/obj/item/rig_module/M, var/mob/user, var/bypass_checks = FALSE)
+	if(!M || (M in modules))
+		return FALSE
+	if(!bypass_checks && !can_install_module(M, user))
+		return FALSE
+	// A module can only be installed from a mob's hands through the proper
+	// inventory removal, otherwise held_items keeps a stale reference and the
+	// same module can be installed on a second suit.
+	if(ismob(M.loc))
+		var/mob/holder = M.loc
+		if(!holder.drop_item(M, src))
+			return FALSE
+	if(!(M in modules))
+		modules.Add(M)
+	M.rig = src
+	M.forceMove(src)
+	M.installed(user)
+	recalculate_slowdown()
+	if(wearer)
+		M.on_equip()
+	return TRUE
+
+/obj/item/clothing/suit/space/rig/proc/uninstall_module(var/obj/item/rig_module/M, var/mob/user, var/deleting = FALSE)
+	if(!M || !(M in modules))
+		return FALSE
+	if(!deleting && !M.can_uninstall(src, user, TRUE))
+		return FALSE
+	M.deactivate() //While rig is still set, so event-registering modules can unregister.
+	if(wearer)
+		M.on_unequip() //Mirror install_module(): a worn suit tells the module it is going away.
+	modules.Remove(M)
+	M.rig = null
+	M.uninstalled(src, user)
+	if(!deleting)
+		if(!user || !user.put_in_hands(M))
+			M.forceMove(get_turf(src))
+	recalculate_slowdown()
+	return TRUE
+
+/// Restores slowdown from the unmodified base and re-applies every active
+/// module's modifier. Replaces the old single previous_slowdown saved by the
+/// speed module, which broke when two modules touched the same value.
+/obj/item/clothing/suit/space/rig/proc/recalculate_slowdown()
+	var/value = isnull(base_slowdown) ? slowdown : base_slowdown
+	for(var/obj/item/rig_module/M in modules)
+		if(QDELETED(M) || !M.activated)
+			continue
+		value = M.modify_slowdown(value)
+	slowdown = value
+
 /obj/item/clothing/suit/space/rig/equipped(mob/living/carbon/human/user, var/slot)
 	if(slot == slot_wear_suit)
 		wearer = user
+		for(var/obj/item/rig_module/M in modules)
+			if(QDELETED(M))
+				continue
+			M.on_equip()
 	..()
 
 /obj/item/clothing/suit/space/rig/unequipped(mob/living/carbon/human/user, var/from_slot = null)
 	if(from_slot == slot_wear_suit)
 		deactivate_suit(TRUE)
+		for(var/obj/item/rig_module/M in modules)
+			if(QDELETED(M))
+				continue
+			M.on_unequip()
 	wearer = null
 	..()
 
@@ -373,6 +483,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 			if(!module.activated) //Skip what is already activated.
 				module.activate()
 		activated = TRUE
+		recalculate_slowdown()
 
 /obj/item/clothing/suit/space/rig/proc/deactivate_suit(var/unequip_all = TRUE, var/unequip_single_piece = null)
 	if(unequip_all)
@@ -383,6 +494,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	for(var/obj/item/rig_module/R in modules)
 		R.deactivate()
 	activated = FALSE
+	recalculate_slowdown()
 
 /obj/item/clothing/suit/space/rig/proc/toggle_piece(var/piece, var/mob/living/initiator, var/deploy_mode)
 	if(!has_cell_charge() || !wearer || !piece)
