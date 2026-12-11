@@ -1,7 +1,6 @@
 //map elements: areas loaded into the game during runtime
 //see: vaults, away missions
 var/list/datum/map_element/map_elements = list()
-var/datum/map_element/map_element_being_loaded
 
 /datum/map_element
 	var/name //Name of the map element. Optional
@@ -40,11 +39,6 @@ var/datum/map_element/map_element_being_loaded
 
 
 /datum/map_element/proc/load(x, y, z, rotate=0, overwrite = FALSE, override_can_rotate = FALSE, clipmin_x=0, clipmax_x=INFINITY, clipmin_y=0, clipmax_y=INFINITY, clipmin_z=0, clipmax_z=INFINITY)
-	global.map_element_being_loaded = src
-	. = _load(x, y, z, rotate, overwrite, override_can_rotate, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z)
-	global.map_element_being_loaded = null
-
-/datum/map_element/proc/_load(x, y, z, rotate=0, overwrite = FALSE, override_can_rotate = FALSE, clipmin_x=0, clipmax_x=INFINITY, clipmin_y=0, clipmax_y=INFINITY, clipmin_z=0, clipmax_z=INFINITY)
 	//Location is always lower left corner.
 	//In some cases, location is set to null (when creating a new z-level, for example)
 	//To account for that, location is set again in maploader's load_map() proc

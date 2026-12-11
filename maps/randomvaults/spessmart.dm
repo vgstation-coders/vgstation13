@@ -198,6 +198,8 @@ var/list/shop_prices = list( //Cost in space credits
 /datum/map_element/vault/supermarket/initialize(list/objects)
 	..()
 
+	for(var/area/vault/supermarket/A in objects)
+		A.map_element = src
 	var/area/vault/supermarket/shop/S = locate(/area/vault/supermarket/shop)
 	S.setup()
 
@@ -229,13 +231,6 @@ var/list/clothing_prices = list()	//gets filled on initialize()
 	flags = NO_PORTALS | NO_TELEPORT
 
 	var/datum/map_element/vault/supermarket/map_element
-
-/area/vault/supermarket/initialize(mapload)
-	. = ..()
-	if(!mapload || !istype(global.map_element_being_loaded, /datum/map_element/vault/supermarket))
-		stack_trace("Spessmart area is not spawned by a Spessmart map element")
-
-	map_element = global.map_element_being_loaded
 
 /area/vault/supermarket/entrance
 	name = "Spessmart Entrance"

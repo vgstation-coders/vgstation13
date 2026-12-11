@@ -77,6 +77,9 @@
 /datum/map_element/away_mission/hive/initialize(list/objects)
 	..()
 
+	for(var/turf/unsimulated/wall/supermatter/no_spread/lake/L in objects)
+		L.hive = src
+
 	CPU = track_atom(locate(/obj/item/hive/cpu) in objects)
 	communicator = track_atom(locate(/obj/structure/hive/communicator) in objects)
 	replicator = track_atom(locate(/obj/structure/hive/cloner) in objects)
@@ -465,11 +468,6 @@
 	light_range = 3
 	light_power = 1
 	var/datum/map_element/away_mission/hive/hive
-
-/turf/unsimulated/wall/supermatter/no_spread/lake/initialize(mapload)
-	. = ..()
-	if(istype(global.map_element_being_loaded, /datum/map_element/away_mission/hive))
-		hive = global.map_element_being_loaded
 
 /turf/unsimulated/wall/supermatter/no_spread/lake/Bumped(atom/AM)
 	if(isliving(AM))
