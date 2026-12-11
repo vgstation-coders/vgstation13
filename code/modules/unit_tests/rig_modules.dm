@@ -455,4 +455,91 @@
 	assert_eq(suit._color, reinforced_color)
 	cleanup()
 
+//Reasons a suit or module gives for refusing, used by the suit modifier so it
+//can say why instead of a generic line.
+
+/datum/unit_test/rig_modules/install_refusal_reports_capacity/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/obj/item/rig_module/speed_boost/overdrive/overdrive = make_module(/obj/item/rig_module/speed_boost/overdrive)
+	var/obj/item/rig_module/health_readout/health = make_module(/obj/item/rig_module/health_readout)
+	var/obj/item/rig_module/tank_refiller/tank = make_module(/obj/item/rig_module/tank_refiller)
+	var/obj/item/rig_module/plasma_proof/plasma = make_module(/obj/item/rig_module/plasma_proof)
+	var/obj/item/rig_module/emp_shield/emp = make_module(/obj/item/rig_module/emp_shield)
+
+	assert_eq(suit.install_refusal(overdrive), null) //Still fits an empty suit
+
+	assert_eq(suit.install_module(health, null), TRUE)
+	assert_eq(suit.install_module(tank, null), TRUE)
+	assert_eq(suit.install_module(plasma, null), TRUE)
+	assert_eq(suit.install_module(emp, null), TRUE)
+
+	var/reason = suit.install_refusal(overdrive)
+	assert_eq(istext(reason), TRUE)
+	assert_eq(findtext(reason, "has no room left for") > 0, TRUE)
+	assert_eq(findtext(reason, "free") > 0, TRUE)
+
+	reason = suit.install_refusal(health) //Duplicate rule still reports itself
+	assert_eq(istext(reason), TRUE)
+	assert_eq(findtext(reason, "already installed") > 0, TRUE)
+	cleanup()
+
+/datum/unit_test/rig_modules/uninstall_refusal_reports_the_expander_reason/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/obj/item/rig_module/expansion/expander = make_module(/obj/item/rig_module/expansion)
+	var/obj/item/rig_module/health_readout/health = make_module(/obj/item/rig_module/health_readout)
+	var/obj/item/rig_module/tank_refiller/tank = make_module(/obj/item/rig_module/tank_refiller)
+	var/obj/item/rig_module/plasma_proof/plasma = make_module(/obj/item/rig_module/plasma_proof)
+	var/obj/item/rig_module/emp_shield/emp = make_module(/obj/item/rig_module/emp_shield)
+	var/obj/item/rig_module/rad_shield/adv/rad = make_module(/obj/item/rig_module/rad_shield/adv)
+	var/obj/item/rig_module/speed_boost/overdrive/overdrive = make_module(/obj/item/rig_module/speed_boost/overdrive)
+
+	assert_eq(suit.install_module(expander, null), TRUE)
+	assert_eq(expander.uninstall_refusal(suit), null) //Nothing to overflow yet
+
+	assert_eq(suit.install_module(health, null), TRUE)
+	assert_eq(suit.install_module(tank, null), TRUE)
+	assert_eq(suit.install_module(plasma, null), TRUE)
+	assert_eq(suit.install_module(emp, null), TRUE)
+	assert_eq(suit.install_module(rad, null), TRUE)
+	assert_eq(suit.install_module(overdrive, null), TRUE)
+
+	var/reason = expander.uninstall_refusal(suit)
+	assert_eq(istext(reason), TRUE)
+	assert_eq(findtext(reason, "cannot lose") > 0, TRUE)
+	assert_eq(findtext(reason, "capacity left without it") > 0, TRUE)
+	cleanup()
+
+//The machine screens the queue before the sequence starts, so a modifier with
+//nothing installable and no cell to offer bails out without the show.
+/datum/unit_test/rig_modules/suit_modifier_precheck_aborts_when_nothing_fits/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/user = make_human()
+	var/obj/item/rig_module/speed_boost/overdrive/overdrive = make_module(/obj/item/rig_module/speed_boost/overdrive)
+	var/obj/item/rig_module/health_readout/health = make_module(/obj/item/rig_module/health_readout)
+	var/obj/item/rig_module/tank_refiller/tank = make_module(/obj/item/rig_module/tank_refiller)
+	var/obj/item/rig_module/plasma_proof/plasma = make_module(/obj/item/rig_module/plasma_proof)
+	var/obj/item/rig_module/emp_shield/emp = make_module(/obj/item/rig_module/emp_shield)
+
+	assert_eq(suit.install_module(health, null), TRUE)
+	assert_eq(suit.install_module(tank, null), TRUE)
+	assert_eq(suit.install_module(plasma, null), TRUE)
+	assert_eq(suit.install_module(emp, null), TRUE)
+	assert_eq(istext(suit.install_refusal(overdrive)), TRUE) //Nothing fits any more
+
+	user.equip_to_slot_or_del(suit, slot_wear_suit)
+	assert_eq(user.is_wearing_item(suit, slot_wear_suit), TRUE)
+	var/obj/machinery/suit_modifier/machine = track(new /obj/machinery/suit_modifier(run_loc_bottom_left))
+	machine.modules_to_install.Add(overdrive)
+	machine.activated = TRUE
+	machine.lock_atom(user)
+	assert_eq(user.locked_to, machine)
+
+	var/list/installing = machine.prepare_module_installation(suit, user)
+	assert_eq(installing.len, 0)
+	assert_eq(machine.activated, FALSE)
+	assert_eq(user.locked_to, null)
+	assert_eq((overdrive in suit.modules), FALSE)
+	assert_eq(suit.modules.len, 4)
+	cleanup()
+
 #undef RIG_MODULE_COST_TEST_HEAVY

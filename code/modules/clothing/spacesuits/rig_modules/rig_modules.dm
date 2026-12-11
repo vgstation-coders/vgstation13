@@ -35,10 +35,28 @@
 /obj/item/rig_module/proc/module_capacity_examine()
 	return "It takes [complexity] units of a hardsuit's module capacity."
 
+/// Reason a suit cannot take this module, or null if it can. Override to veto.
+/obj/item/rig_module/proc/install_refusal(var/obj/item/clothing/suit/space/rig/target)
+	return null
+
+/// Reason this module cannot leave \the [target], or null if it can. Override to veto.
+/obj/item/rig_module/proc/uninstall_refusal(var/obj/item/clothing/suit/space/rig/target)
+	return null
+
 /obj/item/rig_module/proc/can_install(var/obj/item/clothing/suit/space/rig/target, var/mob/user, var/feedback = FALSE)
+	var/refusal = install_refusal(target)
+	if(refusal)
+		if(feedback && user)
+			to_chat(user, "<span class='warning'>[refusal]</span>")
+		return FALSE
 	return TRUE
 
 /obj/item/rig_module/proc/can_uninstall(var/obj/item/clothing/suit/space/rig/target, var/mob/user, var/feedback = FALSE)
+	var/refusal = uninstall_refusal(target)
+	if(refusal)
+		if(feedback && user)
+			to_chat(user, "<span class='warning'>[refusal]</span>")
+		return FALSE
 	return TRUE
 
 /obj/item/rig_module/proc/installed(var/mob/user)
@@ -267,14 +285,10 @@
 		rig.H.clothing_flags &= ~PLASMAGUARD
 	..()
 
-/obj/item/rig_module/plasma_proof/can_install(var/obj/item/clothing/suit/space/rig/target, var/mob/user, var/feedback = FALSE)
-	if(!..())
-		return FALSE
+/obj/item/rig_module/plasma_proof/install_refusal(var/obj/item/clothing/suit/space/rig/target)
 	if(target.clothing_flags & PLASMAGUARD)
-		if(feedback && user)
-			to_chat(user, "<span class='warning'>\The [target] is already plasma sealed.</span>")
-		return FALSE
-	return TRUE
+		return "\The [target] is already plasma sealed."
+	return ..()
 
 //Muscle tissue/Hulk module
 /obj/item/rig_module/muscle_tissue
@@ -438,16 +452,12 @@
 	..()
 	former.complexity_max -= capacity_bonus
 
-/obj/item/rig_module/expansion/can_uninstall(var/obj/item/clothing/suit/space/rig/target, var/mob/user, var/feedback = FALSE)
-	if(!..())
-		return FALSE
+/obj/item/rig_module/expansion/uninstall_refusal(var/obj/item/clothing/suit/space/rig/target)
 	var/remaining = target.get_complexity_used() - complexity
 	var/remaining_max = target.complexity_max - capacity_bonus
 	if(remaining > remaining_max)
-		if(feedback && user)
-			to_chat(user, "<span class='warning'>\The [target] cannot lose \the [src]: its other modules need [remaining] of the [remaining_max] capacity left without it.</span>")
-		return FALSE
-	return TRUE
+		return "\The [target] cannot lose \the [src]: its other modules need [remaining] of the [remaining_max] capacity left without it."
+	return ..()
 
 /obj/item/rig_module/expansion/module_capacity_examine()
 	return "It adds [capacity_bonus] units of module capacity to a hardsuit."

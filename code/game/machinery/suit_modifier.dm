@@ -292,6 +292,27 @@
 	use_power = MACHINE_POWER_USE_IDLE
 	activated = FALSE
 
+/// Screens the queued modules against the suit before the sequence starts: says
+/// every refusal once and returns the modules that can go in right now. When
+/// nothing fits and there is no cell to offer, it restores the machine and the
+/// suit like the cancel paths do and returns an empty list.
+/obj/machinery/suit_modifier/proc/prepare_module_installation(var/obj/item/clothing/suit/space/rig/R, var/mob/living/carbon/human/H)
+	var/list/installing = list()
+	for(var/obj/item/rig_module/RM in modules_to_install)
+		var/refusal = R.install_refusal(RM)
+		if(refusal)
+			say(refusal, class = "binaryradio")
+			continue
+		installing += RM
+	if(!installing.len && !cell)
+		if(!R.current_glue_state)
+			R.canremove = TRUE
+		unlock_atom(H)
+		R.initialize_suit()
+		use_power = MACHINE_POWER_USE_IDLE
+		activated = FALSE
+	return installing
+
 /**
  * Adds a module to a rigsuit
  */
@@ -306,12 +327,13 @@
 	R.canremove = FALSE
 	lock_atom(H)
 	R.deactivate_suit()
-	activation_animation()
-	working_animation()
-	for(var/obj/item/rig_module/RM in modules_to_install)
-		if(!R.can_install_module(RM, H))
-			say("Unable to install \the [RM] into \the [R].", class = "binaryradio")
-			continue
+	var/list/installing = prepare_module_installation(R, H)
+	if(!installing.len && !cell)
+		return //prepare_module_installation() already put everything back
+	if(installing.len || cell)
+		activation_animation()
+		working_animation()
+	for(var/obj/item/rig_module/RM in installing)
 		say("Installing \the [RM] into \the [R].", class = "binaryradio")
 		playsound(src, 'sound/mecha/hydraulic.ogg', 40, 1)
 		spawn(rand(4 SECONDS, 5 SECONDS) / apply_multiplier)
@@ -322,8 +344,9 @@
 			if(QDELETED(RM) || !(RM in modules_to_install))
 				say("The module is no longer available for installation.", class = "binaryradio")
 				continue
-			if(!R.can_install_module(RM, H))
-				say("Unable to install \the [RM] into \the [R].", class = "binaryradio")
+			var/refusal = R.install_refusal(RM) //Said by the machine, not to the wearer
+			if(refusal)
+				say(refusal, class = "binaryradio")
 				continue
 			if(R.install_module(RM, H, TRUE))
 				modules_to_install.Remove(RM)
@@ -377,8 +400,10 @@
 		use_power = MACHINE_POWER_USE_IDLE
 		activated = FALSE
 		return
-	if(!RM.can_uninstall(R, H, TRUE))
+	var/refusal = RM.uninstall_refusal(R) //Said by the machine, not to the wearer
+	if(refusal)
 		cancel_animation()
+		say(refusal, class = "binaryradio")
 		if(!R.current_glue_state)
 			R.canremove = TRUE
 		unlock_atom(H)

@@ -287,32 +287,33 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		used += M.complexity
 	return used
 
+/// Reason \the [M] cannot be installed in this suit, or null if it can.
+/obj/item/clothing/suit/space/rig/proc/install_refusal(var/obj/item/rig_module/M)
+	if(!M || !istype(M))
+		return null
+	if(M in modules)
+		return "\The [M] is already installed in \the [src]."
+	if(!M.redundant && (locate(M.type) in modules))
+		return "\The [src] already has a module of that type."
+	for(var/obj/item/rig_module/O in modules)
+		if(QDELETED(O))
+			continue
+		if(is_type_in_list(M, O.incompatible_modules) || is_type_in_list(O, M.incompatible_modules))
+			return "\The [M] is incompatible with \the [O]."
+	var/used = get_complexity_used()
+	if(used + M.complexity > complexity_max)
+		return "\The [src] has no room left for \the [M] (it needs [M.complexity], [complexity_max - used] free)."
+	return M.install_refusal(src)
+
 /// Single source of truth for module installation. Used by New() and the suit
 /// modification station.
 /obj/item/clothing/suit/space/rig/proc/can_install_module(var/obj/item/rig_module/M, var/mob/user, var/feedback = TRUE)
 	if(!M || !istype(M))
 		return FALSE
-	if(M in modules)
+	var/refusal = install_refusal(M)
+	if(refusal)
 		if(feedback && user)
-			to_chat(user, "<span class='warning'>\The [M] is already installed in \the [src].</span>")
-		return FALSE
-	if(!M.redundant && (locate(M.type) in modules))
-		if(feedback && user)
-			to_chat(user, "<span class='warning'>\The [src] already has a module of that type.</span>")
-		return FALSE
-	for(var/obj/item/rig_module/O in modules)
-		if(QDELETED(O))
-			continue
-		if(is_type_in_list(M, O.incompatible_modules) || is_type_in_list(O, M.incompatible_modules))
-			if(feedback && user)
-				to_chat(user, "<span class='warning'>\The [M] is incompatible with \the [O].</span>")
-			return FALSE
-	var/used = get_complexity_used()
-	if(used + M.complexity > complexity_max)
-		if(feedback && user)
-			to_chat(user, "<span class='warning'>\The [src] has no room left for \the [M] (it needs [M.complexity], [complexity_max - used] free).</span>")
-		return FALSE
-	if(!M.can_install(src, user, feedback))
+			to_chat(user, "<span class='warning'>[refusal]</span>")
 		return FALSE
 	return TRUE
 
