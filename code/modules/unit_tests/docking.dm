@@ -39,7 +39,7 @@
 	if(!tested)
 		world.log << "[type]: no other shuttle on [map.nameLong] allows docking"
 	else
-		check_carried_shuttle(ship)
+		check_shuttles_aboard(ship)
 
 	for(var/datum/shuttle/S in start_ports)
 		var/obj/docking_port/destination/home = start_ports[S]
@@ -61,25 +61,45 @@
 				return TRUE
 	return FALSE
 
-// The ship docks with another shuttle while a third is docked to a destination port aboard the ship, like a vox raid at a
-// breach. move_to_dock() carries the third one along, so its hull must count toward the room the ship needs, and land
-// clear of the vLevel's edges along with the ship's.
-/datum/unit_test/docking/ship_shuttle/proc/check_carried_shuttle(datum/shuttle/ship)
-	// The biggest shuttle that docks at a free destination port aboard the ship
-	var/datum/shuttle/carried
-	var/obj/docking_port/destination/carry_port
+// The biggest shuttle that docks at a free destination port aboard the ship, among those the ship carries along when it
+// moves (see will_carry_along()) or among those it sends away first: list(shuttle, port), or null if there's none.
+/datum/unit_test/docking/ship_shuttle/proc/find_shuttle_aboard(datum/shuttle/ship, carried_along)
+	var/datum/shuttle/found
+	var/obj/docking_port/destination/found_port
 	for(var/obj/docking_port/destination/D in ship.docking_ports_aboard)
 		if(D.docked_with)
 			continue
 		for(var/datum/shuttle/S in shuttles)
-			if(S == ship || !S.linked_port || S.moving || !(D in S.docking_ports))
+			if(S == ship || !S.linked_port || S.moving || !(D in S.docking_ports) || !ship.will_carry_along(S) != !carried_along)
 				continue
-			if(!carried || count_turfs(S) > count_turfs(carried))
-				carried = S
-				carry_port = D
-	if(!carried)
-		world.log << "[type]: skipped the carried shuttle check, no shuttle docks aboard [ship.name]"
-		return
+			if(!found || count_turfs(S) > count_turfs(found))
+				found = S
+				found_port = D
+	if(found)
+		return list(found, found_port)
+
+// The ship docks with another shuttle while a third is docked to a destination port aboard the ship. One it carries along
+// and one it sends away first are both tried, if the map has them.
+/datum/unit_test/docking/ship_shuttle/proc/check_shuttles_aboard(datum/shuttle/ship)
+	var/list/carried = find_shuttle_aboard(ship, TRUE)
+	if(!carried && !vox_shuttle.linked_port)
+		// The skipjack only exists once a vox raid loads it. It docks at the ship's breaches, if the map has them.
+		load_dungeon(/datum/map_element/dungeon/vox_shuttle, 0, TRUE)
+		vox_shuttle.initialize()
+		carried = find_shuttle_aboard(ship, TRUE)
+	if(carried)
+		check_shuttle_aboard(ship, carried[1], carried[2], TRUE)
+	else
+		world.log << "[type]: skipped the carried shuttle check, no shuttle that [ship.name] carries along docks aboard it"
+	var/list/sent_away = find_shuttle_aboard(ship, FALSE)
+	if(sent_away)
+		check_shuttle_aboard(ship, sent_away[1], sent_away[2], FALSE)
+
+// The ship docks with another shuttle while carried is docked to carry_port, a destination port aboard the ship.
+// If comes_along, like a vox raid at a breach, move_to_dock() carries it along: its hull must count toward the room the
+// ship needs, and land clear of the vLevel's edges along with the ship's.
+// If not, like the Odyssey's transfer shuttle, the ship sends it away before moving: it must not count toward that room.
+/datum/unit_test/docking/ship_shuttle/proc/check_shuttle_aboard(datum/shuttle/ship, datum/shuttle/carried, obj/docking_port/destination/carry_port, comes_along)
 
 	var/datum/shuttle/target
 	for(var/datum/shuttle/S in shuttles)
@@ -87,12 +107,12 @@
 			target = S
 			break
 	if(!target)
-		world.log << "[type]: skipped the carried shuttle check, [ship.name] has no dynamic ports to dock with another shuttle"
+		world.log << "[type]: skipped [carried.name] aboard [ship.name], which has no dynamic ports to dock with another shuttle"
 		return
 
 	var/obj/docking_port/destination/carried_home = carried.current_port
 	var/obj/docking_port/destination/target_home = target.current_port
-	var/label = "[ship.name] carrying [carried.name] ([carried.type]) at [carry_port.areaname]"
+	var/label = "[ship.name] [comes_along ? "carrying" : "sending away"] [carried.name] ([carried.type]) at [carry_port.areaname]"
 
 	// Park the target in a vLevel with room for the ship and what it carries on any side
 	var/list/ship_size = ship.get_size()
@@ -109,7 +129,7 @@
 		return
 
 	var/ship_turfs = count_turfs(ship)
-	var/carried_turfs = count_turfs(carried)
+	var/carried_turfs = comes_along ? count_turfs(carried) : 0
 	var/list/errors = list(SDR_ERR_NO_COMPATIBLE_PORT)
 	var/list/pair = ship.find_dock_pair(target, errors)
 	if(!pair)
@@ -117,17 +137,19 @@
 	else
 		var/list/footprint = pair[3]
 		if(footprint.len != ship_turfs + carried_turfs)
-			fail("[label]: the docking footprint has [footprint.len] turfs, but [ship.name] has [ship_turfs] and [carried.name] [carried_turfs]")
+			fail("[label]: the docking footprint has [footprint.len] turfs, but [ship.name] has [ship_turfs] and [carried.name] counts for [carried_turfs]")
 		var/code = ship.request_docking(target, null, instant = TRUE)
 		var/datum/shuttle_dock_request/R = ship.active_dock
 		if(code != SDR_OK_ACCEPTED || R?.state != SDR_STATE_DOCKED)
 			fail("[label]: couldn't dock with [target.name]: [ship.dock_request_error_message(code)]")
 		else
 			world.log << "[type]: [label] docked with [target.name] ([target.type])"
-			if(carried.current_port != carry_port || ship.carried_shuttle_at(carry_port) != carried)
+			if(comes_along && (carried.current_port != carry_port || ship.carried_shuttle_at(carry_port) != carried))
 				fail("[label]: [carried.name] didn't come along")
+			if(!comes_along && ship.carried_shuttle_at(carry_port))
+				fail("[label]: [carried.name] came along")
 			var/same_pair = R.pa == pair[1] && R.pb == pair[2]
-			for(var/datum/shuttle/S in list(ship, carried))
+			for(var/datum/shuttle/S in (comes_along ? list(ship, carried) : list(ship)))
 				for(var/turf/T in S.shuttle_contents())
 					if(same_pair && !footprint[T])
 						fail("[label]: [S.name] landed outside the footprint find_dock_pair() worked out")
