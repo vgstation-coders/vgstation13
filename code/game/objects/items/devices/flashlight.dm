@@ -305,9 +305,9 @@ var/list/obj/item/device/flashlight/lamp/lamps = list()
 
 	breakable_flags = 0 //Not breakable for now.
 
-/obj/item/device/flashlight/flare/New()
+/obj/item/device/flashlight/flare/initialize(mapload)
+	. = ..()
 	fuel = rand(300, 500) // Sorry for changing this so much but I keep under-estimating how long X number of ticks last in seconds.
-	..()
 
 /obj/item/device/flashlight/flare/examine(mob/user)
 	..()

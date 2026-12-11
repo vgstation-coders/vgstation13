@@ -515,10 +515,12 @@
 	id = "spacepond"
 	height = 0
 
-/mob/living/silicon/decoy/AIvault/New()
-	name = pick(ai_names)
+/mob/living/silicon/decoy/AIvault
 	icon_state = "ai-malf"
-	..()
+
+/mob/living/silicon/decoy/AIvault/initialize(mapload)
+	. = ..()
+	name = pick(ai_names)
 
 /obj/machinery/power/apc/no_alerts/vault_AIsat/initialize()
 	. = ..()

@@ -2298,11 +2298,11 @@ var/global/num_vending_terminals = 1
 	pack = /obj/structure/vendomatpack/hydroseeds
 	var/fourtwentied = FALSE
 
-/obj/machinery/vending/hydroseeds/New()
+/obj/machinery/vending/hydroseeds/build_inventories()
 	if(Get_Holiday() == FOUR_TWENTY)
 		products[/obj/item/seeds/ambrosiavulgarisseed] = 420
 		premium[/obj/item/seeds/ambrosiadeusseed] = 420
-	. = ..()
+	..()
 
 /obj/machinery/vending/hydroseeds/process()
 	. = ..()

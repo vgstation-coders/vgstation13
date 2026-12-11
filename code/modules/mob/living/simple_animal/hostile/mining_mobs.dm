@@ -639,7 +639,8 @@
 
 /obj/effect/goliath_tentacle/original
 
-/obj/effect/goliath_tentacle/original/New()
+/obj/effect/goliath_tentacle/original/initialize(mapload)
+	. = ..()
 	var/list/directions = cardinal.Copy()
 	var/counter
 	for(counter = 1, counter <= 3, counter++)
@@ -648,7 +649,6 @@
 		var/turf/T = get_step(src,spawndir)
 		if(!istype(T, /turf/space))
 			new /obj/effect/goliath_tentacle(T)
-	..()
 
 /obj/effect/goliath_tentacle/proc/Trip()
 	for(var/mob/living/M in src.loc)

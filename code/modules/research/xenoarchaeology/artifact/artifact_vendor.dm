@@ -362,9 +362,8 @@ var/static/list/badstuff2putin = list(
 	var/list/stuff2putin = list()
 	flags = FPRINT  | OPENCONTAINER | NOREACT | SILENTCONTAINER
 
-/obj/item/weapon/reagent_containers/food/drinks/soda_cans/artifact/New(loc)
-	volume = rand(1,6)*50 // 50-300
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/soda_cans/artifact/pick_volume()
+	return rand(1,6)*50 // 50-300
 
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/artifact/initialize(mapload)
 	. = ..(mapload)

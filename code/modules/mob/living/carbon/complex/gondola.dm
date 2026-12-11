@@ -20,11 +20,11 @@
 	mob_push_flags = ALLMOBS
 	mob_swap_flags = ALLMOBS
 
-/mob/living/carbon/complex/gondola/New()
+/mob/living/carbon/complex/gondola/initialize(mapload)
+	. = ..()
 	icon_state_standing = pick("gondola","gondola_2")
 	icon_state_lying = "[icon_state_standing]_lying"
-	icon_state_dead = "[icon_state_dead]_dead"
-	..()
+	icon_state_dead = "[icon_state_standing]_dead"
 
 /mob/living/carbon/complex/gondola/Destroy()
 	if(client && iscultist(src))

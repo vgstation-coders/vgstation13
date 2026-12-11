@@ -996,7 +996,11 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 /obj/item/weapon/lighter/initialize(mapload)
 	. = ..()
 	base_icon = icon_state
+	color_suffix = pick_color_suffix()
 	update_icon()
+
+/obj/item/weapon/lighter/proc/pick_color_suffix()
+	return color_suffix
 
 /obj/item/weapon/lighter/Destroy()
 	. = ..()
@@ -1015,9 +1019,8 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	desc = "A limited edition, super-exclusive Nanotrasen-colored cheap lighter. You're not thrilled."
 	color_suffix = "-nt"
 
-/obj/item/weapon/lighter/random/New()
-	color_suffix = "-[pick("r","c","y","g")]"
-	..()
+/obj/item/weapon/lighter/random/pick_color_suffix()
+	return "-[pick("r","c","y","g")]"
 
 /obj/item/weapon/lighter/examine(mob/user)
 	..()

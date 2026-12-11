@@ -221,8 +221,13 @@ var/list/meteor_warnings = list()
 
 /obj/item/projectile/meteor/initialize(mapload, atom/end)
 	. = ..()
+	choose_debris()
 	if(end)
 		throw_at(end)
+
+//Lets a subtype pick what it's made of before it's thrown
+/obj/item/projectile/meteor/proc/choose_debris()
+	return
 
 /obj/item/projectile/meteor/throw_at(atom/target, range, speed, override = TRUE, fly_speed = 0, list/whitelist, superthrow = FALSE)
 	original = target
@@ -404,7 +409,7 @@ var/list/meteor_warnings = list()
 	var/mob/living/mob_to_gib = /mob/living/carbon/human
 	var/datum/species/species
 
-/obj/item/projectile/meteor/gib/New(atom/start, atom/end)
+/obj/item/projectile/meteor/gib/choose_debris()
 	if(prob(50))
 		var/list/blocked = boss_mobs + blacklisted_mobs
 		do
@@ -435,7 +440,6 @@ var/list/meteor_warnings = list()
 	else
 		icon = initial(mob_to_gib.icon)
 		icon_state = initial(mob_to_gib.icon_state)
-	..(start,end)
 
 /obj/item/projectile/meteor/gib/to_bump(atom/A)
 
