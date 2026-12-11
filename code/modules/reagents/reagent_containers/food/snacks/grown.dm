@@ -1364,7 +1364,7 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 			leaves = 3
 		return leaves != 3
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/clover/initialize(mob/harvester)
+/obj/item/weapon/reagent_containers/food/snacks/grown/clover/initialize(mapload, custom_plantname, mob/harvester)
 	. = ..()
 	if(isnull(leaves))
 		shift_leaves(seed?.potency, harvester)

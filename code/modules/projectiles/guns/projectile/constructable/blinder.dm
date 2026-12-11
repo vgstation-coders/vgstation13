@@ -191,7 +191,7 @@
 			return
 		to_chat(user, "You cut the wires out of the film chamber.")
 		W.playtoolsound(user, 50)
-		var/obj/item/device/camera/I = new decon_path(get_turf(loc), empty = TRUE)
+		var/obj/item/device/camera/I = new decon_path(get_turf(loc), TRUE)
 		handle_camera(I)
 		var/obj/item/stack/cable_coil/C = new (get_turf(loc))
 		C.amount = 5

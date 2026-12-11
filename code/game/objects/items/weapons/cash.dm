@@ -40,7 +40,7 @@ var/global/list/moneytypes = list(
 
 /obj/item/weapon/spacecash/attack_hand(mob/user as mob)
 	if (user.get_inactive_hand() == src)
-		var/obj/item/weapon/spacecash/C = new src.type(user, new_amount=1)
+		var/obj/item/weapon/spacecash/C = new src.type(user, 1)
 		C.copy_evidences(src)
 		user.put_in_hands(C)
 		src.add_fingerprint(user)

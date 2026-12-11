@@ -281,7 +281,7 @@
 
 /obj/item/stack/attack_hand(mob/user as mob)
 	if (user.get_inactive_hand() == src)
-		var/obj/item/stack/F = new src.type( user, amount=1)
+		var/obj/item/stack/F = new src.type(user, 1)
 		F.copy_evidences(src)
 		F.material_type = material_type
 		user.put_in_hands(F)

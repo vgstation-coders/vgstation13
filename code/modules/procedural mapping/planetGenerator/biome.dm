@@ -174,7 +174,7 @@
 		return null
 
 	var/spawner_type = pickweight(loot_spawners)
-	var/obj/abstract/loot_spawner/spawned = new spawner_type(floor_turf, cave = TRUE)
+	var/obj/abstract/loot_spawner/spawned = new spawner_type(floor_turf, TRUE)
 	floor_turf.turf_flags |= NO_LAVA_GEN
 	spawned.planet = floor_turf.planet
 	return spawned

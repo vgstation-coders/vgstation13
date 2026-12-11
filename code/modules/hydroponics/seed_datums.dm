@@ -518,9 +518,9 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		if(ispath(product_type, /obj/item/stack))
 			product = drop_stack(product_type, T, 1, null)
 		else if(ispath(product_type, /obj/item/weapon/reagent_containers/food/snacks/grown))
-			product = new product_type(T, custom_plantname = name, harvester = harvester)
+			product = new product_type(T, name, harvester)
 		else if(ispath(product_type, /obj/item/weapon/grown))
-			product = new product_type(T, custom_plantname = name)
+			product = new product_type(T, name)
 		else
 			product = new product_type(T)
 
