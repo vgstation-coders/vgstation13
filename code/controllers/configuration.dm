@@ -67,6 +67,17 @@
 	var/respawn_as_mommi = 0
 	var/respawn_as_mouse = 1
 	var/respawn_as_hobo = 1
+
+	// Overtime Credits: rewards for playing while the server is under-populated (see code/modules/seeding)
+	var/seeding_incentives = 1			// master switch
+	var/seeding_target = 20				// active players at which the server counts as seeded and earning stops
+	var/seeding_low_pop = 7				// at or below this many active players, credits are doubled
+	var/seeding_soft_cap = 240			// credits a day before the earning rate halves
+	var/seeding_min_account_age = 7		// days since first seen before a player can earn
+	var/seeding_respawn_delay = 10		// minutes dead before a respawn bought with credits can be used
+	var/seeding_transfer_age = 45		// minimum round age in minutes before reaching the target starts a crew transfer vote
+	var/seeding_ping_at = 15			// first step at or above this many players pings the Discord seeding role; 0 to never ping
+
 	var/guest_jobban = 1
 	var/usewhitelist = 0
 	var/kick_inactive = 0				//force disconnect for inactive players
@@ -663,6 +674,22 @@
 					error_silence_time = text2num(value)
 				if("error_msg_delay")
 					error_msg_delay = text2num(value)
+				if("no_seeding_incentives")
+					seeding_incentives = 0
+				if("seeding_target")
+					seeding_target = max(1, text2num(value))
+				if("seeding_low_pop")
+					seeding_low_pop = max(0, text2num(value))
+				if("seeding_soft_cap")
+					seeding_soft_cap = max(0, text2num(value))
+				if("seeding_min_account_age")
+					seeding_min_account_age = max(0, text2num(value))
+				if("seeding_respawn_delay")
+					seeding_respawn_delay = max(0, text2num(value))
+				if("seeding_transfer_age")
+					seeding_transfer_age = max(0, text2num(value))
+				if("seeding_ping_at")
+					seeding_ping_at = max(0, text2num(value))
 				if("discord_url")
 					discord_url = value
 				if("discord_password")

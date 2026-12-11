@@ -40,6 +40,7 @@
 #include "reagent_recipe_collisions.dm"
 #include "rig_power.dm"
 #include "roulette_revolver.dm"
+#include "seeding.dm"
 #include "set_species.dm"
 #include "shuttles.dm"
 #include "skin_tone.dm"
