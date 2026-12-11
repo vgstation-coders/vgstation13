@@ -28,9 +28,9 @@
 		QDEL_NULL(flashbulb)
 	..()
 
-/obj/item/device/blinder/initialize(mapload)
+/obj/item/device/blinder/initialize(mapload, var/empty = FALSE)
 	. = ..()
-	if(loc == TRUE)
+	if(empty)
 		start_with_bulb = FALSE
 	if(start_with_bulb)
 		flashbulb = new(src)

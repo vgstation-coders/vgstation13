@@ -2334,7 +2334,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 		return T
 	else if(stat == DEAD || InCritical())
 		dropBorers()
-		var/mob/living/simple_animal/hostile/necro/zombie/turned/T = new(get_turf(src), master, (retain_mind ? src : null), cannot_evolve = cannot_evolve)
+		var/mob/living/simple_animal/hostile/necro/zombie/turned/T = new(get_turf(src), master, (retain_mind ? src : null), null, cannot_evolve)
 		if(master && master.faction)
 			T.faction = "\ref[master]"
 		if(T.can_evolve)

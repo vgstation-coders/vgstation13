@@ -333,7 +333,7 @@
 /obj/item/weapon/boomerang/cross/on_step(var/obj/O)
 	..()
 	dir = turn(dir, 45)
-	var/obj/effect/afterimage/A = new(O.loc, O, fadout = 5, initial_alpha = 100, pla = ABOVE_LIGHTING_PLANE)
+	var/obj/effect/afterimage/A = new(O.loc, O, 5, 100, NARSIE_GLOW, ABOVE_LIGHTING_PLANE)
 	A.icon_state = icon_state
 	A.dir = dir
 	A.layer = O.layer - 1

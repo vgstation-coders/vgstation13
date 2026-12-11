@@ -24,7 +24,6 @@ var/list/obj/machinery/power/terminal/terminals = list()
 	var/turf/T = src.loc
 	if(level==1)
 		hide(T.intact)
-	return
 	if(mapload)
 		add_self_to_holomap()
 

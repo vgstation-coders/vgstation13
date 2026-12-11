@@ -1134,9 +1134,9 @@ steam.start() -- spawns the effect
 	var/list/overlay_counts = list()
 	var/overlay_icon = 'icons/turf/weatherfx.dmi'
 
-/obj/effect/weather_holder/initialize(mapload)
+/obj/effect/weather_holder/initialize(mapload, var/datum/climate/climate_ref)
 	. = ..()
-	parent_climate = loc
+	parent_climate = climate_ref
 	if(map && parent_climate && parent_climate.current_weather)
 		UpdatePrecipitation(parent_climate.current_weather.precip_intensity)
 	else

@@ -16,8 +16,6 @@
 	. = ..()
 	air_contents.volume = volume
 	air_contents.temperature = T20C
-
-	return
 	atmos_init()
 
 /obj/machinery/portable_atmospherics/proc/atmos_init()

@@ -547,7 +547,8 @@
 	var/rolls
 	var/scatter = TRUE
 
-/obj/abstract/loot_spawner/initialize(mapload, cave = FALSE, override = FALSE)
+// cave defaults to TRUE: its old New() took cave as its first argument, which is the location, so it was always set.
+/obj/abstract/loot_spawner/initialize(mapload, cave = TRUE, override = FALSE)
 	..()
 	return spawn_loot(cave, override)
 

@@ -187,9 +187,9 @@
 
 	var/see_ghosts = FALSE
 
-/obj/item/device/camera/initialize(mapload)
+/obj/item/device/camera/initialize(mapload, var/empty = FALSE)
 	. = ..()
-	if(loc == TRUE)
+	if(empty)
 		start_with_bulb = FALSE
 		pictures_left = 0
 	if(start_with_bulb)
@@ -320,7 +320,7 @@
 	if(istype(I, /obj/item/stack/cable_coil))
 		if(!panelopen)
 			return
-		var/obj/item/device/blinder/Q = new(loc, empty = TRUE)
+		var/obj/item/device/blinder/Q = new(loc, TRUE)
 		handle_blinder(Q)
 		var/obj/item/stack/cable_coil/C = I
 		user.create_in_hands(src, Q, C, 5, "You attach [C.amount > 5 ? "some" : "the"] wires to \the [src]'s flash circuit.")

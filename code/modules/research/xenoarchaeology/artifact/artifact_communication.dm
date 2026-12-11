@@ -33,7 +33,7 @@
 	if(contents.len)
 		stone = contents[1]
 	else if(remaining)
-		stone = new(remaining)
+		stone = new(null, remaining)
 		stone.commdevice = src
 		allstones += stone
 	if(stone)
@@ -74,9 +74,9 @@
 	var/obj/machinery/communication/commdevice = null
 	var/number = null
 
-/obj/item/commstone/initialize(mapload)
+/obj/item/commstone/initialize(mapload, var/remaining)
 	. = ..()
-	number = loc
+	number = remaining
 	update_icon()
 
 /obj/item/commstone/examine(mob/user as mob)
