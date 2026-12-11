@@ -14,6 +14,21 @@
 #define MAP_MAXY 5
 #define MAP_MAXZ 6
 
+/// Counts map loads, to tell their SSatoms batches apart.
+var/global/load_batch_count = 0
+
+/// CHECK_TICK for map loads: atoms the rest of the game creates while the load yields initialize as usual.
+#define LOADER_CHECK_TICK(batch) (TICK_CHECK ? map_loader_yield(batch) : 0)
+#define LOADER_SLEEP(batch) map_loader_yield(batch, TRUE)
+
+/proc/map_loader_yield(batch, minimal = FALSE)
+	SSatoms?.map_loader_pause(batch)
+	if(minimal)
+		sleep(-1)
+	else
+		stoplag()
+	SSatoms?.map_loader_resume(batch)
+
 /// Cached parses of .dmm files, keyed by file.
 var/global/list/cached_parsed_maps = list()
 
@@ -336,12 +351,17 @@ var/global/list/cached_parsed_maps = list()
 	var/list/base_area_models = list()
 	preload_map_areas(parsed.model_cache, base_area_models)
 
+	// Atoms created by the load are initialized together once it ends, so each initialize() sees the whole map.
+	var/batch = "maploader-[++load_batch_count]"
+	SSatoms?.map_loader_begin(batch)
 	if(parsed.map_format == MAP_TGM)
-		return load_tgm(parsed, z_offset, x_offset, y_offset, rotate, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z, collect_atoms, remove_lag, base_area_models)
-	return load_dmm(parsed, z_offset, x_offset, y_offset, rotate, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z, collect_atoms, remove_lag, base_area_models)
+		. = load_tgm(parsed, z_offset, x_offset, y_offset, rotate, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z, collect_atoms, remove_lag, base_area_models, batch)
+	else
+		. = load_dmm(parsed, z_offset, x_offset, y_offset, rotate, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z, collect_atoms, remove_lag, base_area_models, batch)
+	setup_loaded_atmos(SSatoms?.map_loader_stop(batch))
 
 /// Loads TGM directly by columns instead of rebuilding complete rows.
-/dmm_suite/proc/load_tgm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models)
+/dmm_suite/proc/load_tgm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models, var/batch)
 	var/list/spawned_atoms = list()
 	var/map_width = parsed.bounds[MAP_MAXX] - parsed.bounds[MAP_MINX] + 1
 	var/map_height = parsed.bounds[MAP_MAXY] - parsed.bounds[MAP_MINY] + 1
@@ -384,13 +404,13 @@ var/global/list/cached_parsed_maps = list()
 					work_since_yield += run_end - line_index + 1
 					line_index = run_end + 1
 					if(work_since_yield >= 500)
-						CHECK_TICK
+						LOADER_CHECK_TICK(batch)
 						work_since_yield = 0
 					continue
 				if(model_key == empty_model_key)
 					line_index++
 					if(++work_since_yield >= 500)
-						CHECK_TICK
+						LOADER_CHECK_TICK(batch)
 						work_since_yield = 0
 					continue
 
@@ -415,17 +435,17 @@ var/global/list/cached_parsed_maps = list()
 				spawned_atoms |= new_atoms
 			line_index++
 			if(remove_lag)
-				CHECK_TICK
+				LOADER_CHECK_TICK(batch)
 			else if(!collect_atoms && ++work_since_yield >= 100)
-				CHECK_TICK
+				LOADER_CHECK_TICK(batch)
 				work_since_yield = 0
 
 		if(collect_atoms && !remove_lag)
-			sleep(-1)
+			LOADER_SLEEP(batch)
 	return spawned_atoms
 
 /// Loads standard DMM grid sets using each block's embedded coordinates.
-/dmm_suite/proc/load_dmm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models)
+/dmm_suite/proc/load_dmm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models, var/batch)
 	var/list/spawned_atoms = list()
 	var/map_width = parsed.bounds[MAP_MAXX] - parsed.bounds[MAP_MINX] + 1
 	var/map_height = parsed.bounds[MAP_MAXY] - parsed.bounds[MAP_MINY] + 1
@@ -476,13 +496,13 @@ var/global/list/cached_parsed_maps = list()
 						work_since_yield += run_end - tile_index + 1
 						tile_index = run_end + 1
 						if(work_since_yield >= 500)
-							CHECK_TICK
+							LOADER_CHECK_TICK(batch)
 							work_since_yield = 0
 						continue
 					if(model_key == empty_model_key)
 						tile_index++
 						if(++work_since_yield >= 500)
-							CHECK_TICK
+							LOADER_CHECK_TICK(batch)
 							work_since_yield = 0
 						continue
 
@@ -507,13 +527,13 @@ var/global/list/cached_parsed_maps = list()
 					spawned_atoms |= new_atoms
 				tile_index++
 				if(remove_lag)
-					CHECK_TICK
+					LOADER_CHECK_TICK(batch)
 				else if(!collect_atoms && ++work_since_yield >= 100)
-					CHECK_TICK
+					LOADER_CHECK_TICK(batch)
 					work_since_yield = 0
 
 			if(collect_atoms && !remove_lag)
-				sleep(-1)
+				LOADER_SLEEP(batch)
 	return spawned_atoms
 
 /** Instantiates one parsed map model at a coordinate. */
@@ -768,3 +788,6 @@ var/use_preloader = FALSE
 #undef MAP_MAXX
 #undef MAP_MAXY
 #undef MAP_MAXZ
+
+#undef LOADER_CHECK_TICK
+#undef LOADER_SLEEP

@@ -5,14 +5,21 @@ var/datum/subsystem/atoms/SSatoms
 	init_order = SS_INIT_ATOMS
 	flags      = SS_NO_FIRE
 
-	/// Atoms queued for initialization while the subsystem hasn't started yet (created before SS_INIT_ATOMS, e.g. by the maploader).
-	var/list/created_atoms = list()
 	/// Atoms that asked for late initialization (returned INITIALIZE_HINT_LATELOAD during mapload).
 	var/list/late_init_atoms = list()
 	/// Tracks bad initialize() calls: atom type || bitflags of problems (see BAD_INIT_* defines).
 	var/list/BadInitializeCalls = list()
-	/// Current initialization state. One of INITIALIZATION_INSSATOMS, INITIALIZATION_INNEW_MAPLOAD or INITIALIZATION_INNEW_REGULAR.
-	// Uses the base /datum/subsystem/initialized var (defaults to 0 = INITIALIZATION_INSSATOMS).
+	// Current initialization state: the base /datum/subsystem/initialized var, holding one of
+	// INITIALIZATION_INSSATOMS (0, the default), INITIALIZATION_INNEW_MAPLOAD or INITIALIZATION_INNEW_REGULAR.
+
+	/// Open map-load batches, innermost last: list(source, list of atoms created while it was open).
+	var/list/map_load_batches = list()
+	/// Batches paused while their loader yields; source -> its atom list.
+	var/list/paused_batches = list()
+	/// The state to return to when the last batch closes.
+	var/base_initialized
+	/// Arguments given to new for atoms whose initialize() was deferred, other than the location; atom -> list.
+	var/list/deferred_arguments = list()
 
 /datum/subsystem/atoms/New()
 	NEW_SS_GLOBAL(SSatoms)
@@ -28,58 +35,130 @@ var/datum/subsystem/atoms/SSatoms
 	if(initialized == INITIALIZATION_INNEW_MAPLOAD)
 		InitializeAtoms()
 	BadInitializeCalls = SSatoms.BadInitializeCalls
-	created_atoms = SSatoms.created_atoms
 	late_init_atoms = SSatoms.late_init_atoms
+	map_load_batches = SSatoms.map_load_batches
+	paused_batches = SSatoms.paused_batches
+	base_initialized = SSatoms.base_initialized
+	deferred_arguments = SSatoms.deferred_arguments
+
+/**
+ * Starts deferring initialize() for atoms created by a map load. `source` identifies the load.
+ *
+ * Atoms created until the matching map_loader_stop() are initialized together when it runs, so each
+ * initialize() sees the whole loaded map. Before SSatoms has started, atoms are deferred anyway and
+ * its world sweep initializes them.
+ */
+/datum/subsystem/atoms/proc/map_loader_begin(source)
+	if(!map_load_batches.len)
+		base_initialized = initialized
+	map_load_batches += list(list(source, list()))
+	initialized = INITIALIZATION_INSSATOMS
+
+/// Ends the batch opened by map_loader_begin(source) and initializes its atoms once no batch is left open.
+/// Returns the atoms it initialized.
+/datum/subsystem/atoms/proc/map_loader_stop(source)
+	var/list/atoms = close_batch(source)
+	if(map_load_batches.len)
+		// An enclosing load is still open: its batch initializes these too.
+		var/list/outer = map_load_batches[map_load_batches.len]
+		outer[2] += atoms
+		return list()
+	if(paused_batches.len)
+		// Another load is yielding. Initialize these now, as atoms made outside a load are.
+		initialized = base_initialized
+	if(initialized == INITIALIZATION_INSSATOMS)
+		return list() // Not started yet: the world sweep initializes everything.
+	var/old_state = initialized
+	initialized = INITIALIZATION_INNEW_MAPLOAD
+	InitializeAtoms(atoms)
+	initialized = old_state
+	return atoms
+
+/// Lets atoms created while a loader yields initialize normally; resume with map_loader_resume().
+/datum/subsystem/atoms/proc/map_loader_pause(source)
+	paused_batches[source] = close_batch(source)
+	if(!map_load_batches.len)
+		initialized = base_initialized
+
+/datum/subsystem/atoms/proc/map_loader_resume(source)
+	if(!map_load_batches.len)
+		base_initialized = initialized
+	map_load_batches += list(list(source, paused_batches[source] || list()))
+	paused_batches -= source
+	initialized = INITIALIZATION_INSSATOMS
+
+/datum/subsystem/atoms/proc/close_batch(source)
+	for(var/i in map_load_batches.len to 1 step -1)
+		var/list/batch = map_load_batches[i]
+		if(batch[1] == source)
+			map_load_batches.Cut(i, i + 1)
+			if(!map_load_batches.len)
+				initialized = base_initialized
+			return batch[2]
+	stack_trace("Map load batch [source] closed without being open")
+	return list()
+
+/// Called from /atom/New while initialize() is deferred.
+/datum/subsystem/atoms/proc/defer_atom(atom/A, list/arguments)
+	if(map_load_batches.len && base_initialized != INITIALIZATION_INSSATOMS) // Before SSatoms starts, its world sweep finds them.
+		var/list/batch = map_load_batches[map_load_batches.len]
+		var/list/batch_atoms = batch[2]
+		batch_atoms += A
+	if(arguments.len > 1)
+		deferred_arguments[A] = arguments.Copy()
 
 /**
  * Runs initialize(mapload) on every atom that hasn't been initialized yet.
  *
- * If `atoms` is provided, only those atoms are initialized. Otherwise every atom in the world is
- * considered. Any atoms created while the subsystem is in the INITIALIZATION_INSSATOMS state end up
- * in `created_atoms` and are picked up here as well.
+ * If `atoms` is provided, only those atoms are initialized. Otherwise every atom in the world is considered.
  */
-/datum/subsystem/atoms/proc/InitializeAtoms(list/atoms, list/atoms_to_return)
+/datum/subsystem/atoms/proc/InitializeAtoms(list/atoms)
 	if(initialized == INITIALIZATION_INSSATOMS)
 		return
 
-	CreateAtoms(atoms, atoms_to_return)
+	CreateAtoms(atoms)
 
 	if(late_init_atoms.len)
-		for(var/I in 1 to late_init_atoms.len)
-			var/atom/A = late_init_atoms[I]
+		var/list/late = late_init_atoms
+		late_init_atoms = list()
+		for(var/atom/A in late)
 			if(QDELETED(A))
 				continue
 			A.LateInitialize()
-		log_debug("Late initialized [late_init_atoms.len] atoms", FALSE)
-		late_init_atoms.Cut()
-
-	if (created_atoms)
-		atoms_to_return += created_atoms
-		created_atoms = null
+		log_debug("Late initialized [late.len] atoms", FALSE)
 
 /**
  * Actually calls initialize(mapload) on the atoms. Exists so a runtime in the initialization logic
  * doesn't leave `initialized` in a broken state.
  */
-/datum/subsystem/atoms/proc/CreateAtoms(list/atoms, list/atoms_to_return = null)
-	if (atoms_to_return)
-		LAZYINITLIST(created_atoms)
-
+/datum/subsystem/atoms/proc/CreateAtoms(list/atoms)
 	var/list/mapload_arg = list(TRUE)
 
 	if(atoms)
 		for(var/I in 1 to atoms.len)
 			var/atom/A = atoms[I]
-			if(!A.initialized)
+			if(A && !A.initialized)
 				if(TICK_CHECK)
 					stoplag()
-				InitAtom(A, TRUE, mapload_arg)
+				InitAtom(A, TRUE, deferred_arguments_for(A, mapload_arg))
 	else
 		for(var/atom/A in world)
 			if(!A.initialized)
-				InitAtom(A, FALSE, mapload_arg)
+				InitAtom(A, FALSE, deferred_arguments_for(A, mapload_arg))
 				if(TICK_CHECK)
 					stoplag()
+		deferred_arguments.Cut()
+
+/// The arguments to pass to a deferred atom's initialize(): mapload, then whatever new was given after the location.
+/datum/subsystem/atoms/proc/deferred_arguments_for(atom/A, list/mapload_arg)
+	if(!deferred_arguments.len)
+		return mapload_arg
+	var/list/arguments = deferred_arguments[A]
+	if(!arguments)
+		return mapload_arg
+	deferred_arguments -= A
+	arguments[1] = TRUE
+	return arguments
 
 /**
  * Initializes a single atom, calling initialize(mapload, ...) on it.
@@ -92,7 +171,7 @@ var/datum/subsystem/atoms/SSatoms
  */
 /datum/subsystem/atoms/proc/InitAtom(atom/A, from_template = FALSE, list/arguments)
 	if(initialized == INITIALIZATION_INSSATOMS)
-		created_atoms += A
+		defer_atom(A, arguments)
 		return FALSE
 
 	if(QDELETED(A))
