@@ -77,12 +77,8 @@ var/atom/cmp_dist_origin=null
 /proc/cmp_list_by_text_element_desc(list/a,list/b)
 	return sorttext(a[cmp_field],b[cmp_field])
 
-/proc/cmp_timer(datum/timer/a, datum/timer/b)
-	var/a_when = a.when
-	var/b_when = b.when
-	if(a_when == b_when)
-		return b.id - a.id
-	return b_when - a_when
+/proc/cmp_timer(datum/timedevent/a, datum/timedevent/b)
+	return a.timeToRun - b.timeToRun
 
 /proc/cmp_microwave_recipe_dsc(datum/recipe/a, datum/recipe/b)
 	return b.priority - a.priority
