@@ -1,5 +1,0 @@
-author: DamianX
-delete-after: true
-changes:
-- bugfix: "Snaxi: the south station's air vents and scrubbers are no longer plumbed\
-    \ into the same pipes, so vents there supply air and scrubbers remove it."
