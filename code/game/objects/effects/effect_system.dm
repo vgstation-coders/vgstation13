@@ -746,7 +746,7 @@ steam.start() -- spawns the effect
 /obj/effect/foam/fire/enhanced
 	lowest_temperature = 16
 
-/obj/effect/foam/initialize(mapload, var/ismetal=0)
+/obj/effect/foam/initialize(mapload, var/ismetal) // Fire foam gets its reagents here instead
 	. = ..()
 	start_foaming(ismetal)
 
