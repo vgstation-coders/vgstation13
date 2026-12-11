@@ -34,7 +34,7 @@
 	..(loc)
 
 /obj/item/trash/initialize()
-	..()
+	. = ..()
 	trash_items += src
 	if(persistence_type)
 		SSpersistence_map.track(src, persistence_type)

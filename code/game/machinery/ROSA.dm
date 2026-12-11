@@ -25,7 +25,7 @@ var/list/obj/machinery/power/rosa/rosa_machines = list()
 	rosa_machines += src
 
 /obj/machinery/power/rosa/initialize()
-	..()
+	. = ..()
 	if(!terminal)
 		stat |= BROKEN
 	if(radio_controller && frequency)

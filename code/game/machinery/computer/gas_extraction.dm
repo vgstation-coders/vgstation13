@@ -30,7 +30,7 @@
 	var/datum/weakref/linked_miner_ref
 
 /obj/machinery/computer/gas_extraction/initialize()
-	..()
+	. = ..()
 	if(!linked_miner_ref)
 		for(var/obj/machinery/atmospherics/miner/surface/M in world)
 			if(M.z == src.z)

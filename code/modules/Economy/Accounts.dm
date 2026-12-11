@@ -233,7 +233,7 @@ var/init_station_funds = 0
 		initialize()
 
 /obj/machinery/account_database/initialize()
-	..()
+	. = ..()
 
 	if(z == map.zCentcomm && isnull(centcomm_account_db))
 		centcomm_account_db = src

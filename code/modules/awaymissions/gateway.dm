@@ -82,7 +82,7 @@ var/list/gateway_centers_away = list() //List containing the gateways on away mi
 	toggleon(user)
 
 /obj/machinery/gateway/center/initialize()
-	..()
+	. = ..()
 	wait = world.time + config.gateway_delay	//+ thirty minutes default
 
 /obj/machinery/gateway/center/process()

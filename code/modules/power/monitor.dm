@@ -84,7 +84,7 @@
 	. = ..()
 
 /obj/machinery/computer/powermonitor/initialize()
-	..()
+	. = ..()
 	search()
 	history["supply"] = list()
 	history["demand"] = list()

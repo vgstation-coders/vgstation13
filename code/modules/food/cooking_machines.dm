@@ -96,7 +96,7 @@ var/global/ingredientLimit = 10
 	return ..()
 
 /obj/machinery/cooking/initialize()
-	..()
+	. = ..()
 	if (foodChoices)
 		var/obj/item/food
 
@@ -485,7 +485,7 @@ var/global/ingredientLimit = 10
 	var/fry_reagent_temp = T0C + 170 //target temperature of the frying reagent
 
 /obj/machinery/cooking/deepfryer/initialize()
-	..()
+	. = ..()
 	if(stat & (FORCEDISABLE | NOPOWER | BROKEN))
 		reagents.add_reagent(fry_reagent, 300)
 	else

@@ -48,7 +48,7 @@
 		radio_connection = radio_controller.add_object(src, frequency, RADIO_ATMOSIA)
 
 /obj/machinery/power/emitter/initialize()
-	..()
+	. = ..()
 	if(state == 2 && anchored)
 		connect_to_network()
 		update_icon()

@@ -178,7 +178,7 @@
 	name = "station intercom (Medbay)"
 
 /obj/item/device/radio/intercom/medbay/initialize()
-	..()
+	. = ..()
 	set_frequency(MED_FREQ)
 
 /obj/item/device/radio/intercom/medbay/broadcast_nospeaker
@@ -189,7 +189,7 @@
 	name = "station intercom (Security)"
 
 /obj/item/device/radio/intercom/security/initialize()
-	..()
+	. = ..()
 	set_frequency(SEC_FREQ)
 
 /obj/item/device/radio/intercom/security/broadcast_nospeaker
@@ -200,7 +200,7 @@
 	name = "station intercom (Engineering)"
 
 /obj/item/device/radio/intercom/engineering/initialize()
-	..()
+	. = ..()
 	set_frequency(ENG_FREQ)
 
 /obj/item/device/radio/intercom/engineering/broadcast_nospeaker
@@ -211,7 +211,7 @@
 	name = "station intercom (Science)"
 
 /obj/item/device/radio/intercom/science/initialize()
-	..()
+	. = ..()
 	set_frequency(SCI_FREQ)
 
 /obj/item/device/radio/intercom/science/broadcast_nospeaker
@@ -222,14 +222,14 @@
 	name = "station intercom (Supply)"
 
 /obj/item/device/radio/intercom/supply/initialize()
-	..()
+	. = ..()
 	set_frequency(SUP_FREQ)
 
 /obj/item/device/radio/intercom/aiprivate
 	name = "station intercom (AI Private)"
 
 /obj/item/device/radio/intercom/aiprivate/initialize()
-	..()
+	. = ..()
 	set_frequency(AIPRIV_FREQ)
 
 /obj/item/device/radio/intercom/supply/broadcast_nospeaker

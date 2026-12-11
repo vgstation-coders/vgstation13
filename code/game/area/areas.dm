@@ -57,7 +57,7 @@ var/area/space_area
 	..()
 
 /area/initialize(mapload, ...)
-	..()
+	. = ..()
 
 	if(isspace(src))	// override defaults for space. TODO: make space areas of type /area/space rather than /area
 		requires_power = 1

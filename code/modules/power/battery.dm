@@ -128,7 +128,7 @@ var/global/list/battery_online =	list(
 	machine_flags = SCREWTOGGLE | CROWDESTROY
 
 /obj/machinery/power/battery/initialize()
-	..()
+	. = ..()
 	setup_sound()
 	//update_sound()
 

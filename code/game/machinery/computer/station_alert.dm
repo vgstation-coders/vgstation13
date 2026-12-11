@@ -18,7 +18,7 @@
 		initialize()
 
 /obj/machinery/computer/station_alert/initialize()
-	..()
+	. = ..()
 	if(src.z != map.zMainStation)
 		var/area/A = get_area(src)
 		if(!A)

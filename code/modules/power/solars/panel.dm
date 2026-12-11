@@ -39,7 +39,7 @@
 	//initialize() called by the parent New()
 
 /obj/machinery/power/solar/panel/initialize()
-	..()
+	. = ..()
 	base = image(icon, src, "sp_base")
 	base.appearance_flags = RESET_TRANSFORM|RESET_ALPHA|RESET_COLOR
 	base.plane = relative_plane(OBJ_PLANE)

@@ -771,6 +771,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	update_icon()
 
 /turf/space/breach/initialize(mapload)
+	SHOULD_CALL_PARENT(FALSE)
 	if(loc)
 		var/area/A = loc
 		A.area_turfs += src

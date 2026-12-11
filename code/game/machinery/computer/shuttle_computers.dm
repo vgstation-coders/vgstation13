@@ -46,7 +46,7 @@
 	if(L.len)
 		destination = pick(L)
 
-	..()
+	. = ..()
 
 	if(!destination)
 		name = "blank shuttle destination disk"
@@ -89,7 +89,7 @@
 	header = "FREE-MOVE DRIVER"
 
 /obj/item/weapon/disk/shuttle_coords/free_move/initialize()
-	..()
+	. = ..()
 	header = initial(header)
 
 /obj/item/weapon/disk/shuttle_coords/procedural

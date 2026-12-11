@@ -30,7 +30,7 @@
 	update_icon()
 
 /obj/item/candle/initialize()
-	..()
+	. = ..()
 	if (lit)//pre-mapped lit candles
 		lit = 0
 		light("",TRUE)

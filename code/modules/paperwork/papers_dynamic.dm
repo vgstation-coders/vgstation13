@@ -4,7 +4,7 @@
 	name = "paper - 'DJ Listening Outpost'"
 
 /obj/item/weapon/paper/djstation/initialize()
-	..()
+	. = ..()
 	info = "<B>Welcome new owner!</B><BR><BR>You have purchased the latest in listening equipment. The telecommunication setup we created is the best in listening to common and private radio fequencies. Here is a step by step guide to start listening in on those saucy radio channels:<br>\
 	<ol>\
 		<li>Equip yourself with a multi-tool</li>\
@@ -28,7 +28,7 @@
 	name = "paper - 'Ace Reporter Intercom manual'"
 
 /obj/item/weapon/paper/intercoms/initialize()
-	..()
+	. = ..()
 	info = "<B>Welcome new owner!</B><BR><BR>You have purchased the latest in listening equipment. The telecommunication setup we created is the best in listening to common and private radio frequencies.Now to listen to the private channels, you'll have to configure the intercoms.<br>\
 	Here is a list of frequencies for you to listen on.<br>\
 	<ul>\
@@ -161,7 +161,7 @@
 	var/list/areastocheck = list()
 
 /obj/item/weapon/paper/inventory/initialize()
-	..()
+	. = ..()
 	var/areafound = FALSE
 	for(var/areatype in areastocheck)
 		var/area/A = locate(areatype) in areas

@@ -19,7 +19,7 @@
 	var/list/pending_messages = list() //Special messages to be given on next greeting
 
 /obj/structure/trade_window/initialize()
-	..()
+	. = ..()
 	SStrade.all_twindows += src
 
 /obj/structure/trade_window/New()

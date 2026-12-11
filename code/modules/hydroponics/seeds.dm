@@ -19,7 +19,7 @@
 		initialize()
 
 /obj/item/seeds/initialize()
-	..()
+	. = ..()
 	update_seed()
 
 //Grabs the appropriate seed datum from the global list.
@@ -52,7 +52,7 @@
 /obj/item/seeds/random/initialize()
 	seed = SSplant.create_random_seed()
 	seed_type = seed.name
-	..()
+	. = ..()
 
 /obj/item/seeds/attackby(obj/item/weapon/W, mob/user)
 	if(istype(W,/obj/item/weapon/pen))
