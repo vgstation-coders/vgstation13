@@ -6031,9 +6031,6 @@
 	name = "synth sliders"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/synth
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/synth/New()
-	..()
-
 /obj/item/weapon/reagent_containers/food/snacks/slider/synth
 	name = "synth slider"
 	desc = "It's made to be tiny!"
@@ -6155,9 +6152,6 @@
 	name = "slippery sliders"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/slippery
 	child_volume = 5
-
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/slippery/New()
-	..() //spawns 2
 
 /obj/item/weapon/reagent_containers/food/snacks/slider/slippery
 	name = "slippery slider"

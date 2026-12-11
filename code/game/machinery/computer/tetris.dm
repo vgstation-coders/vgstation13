@@ -36,13 +36,10 @@ var/list/deleted_machines_tetris_highscores = list()
 		Tc_MATERIALS = 3,
 	)
 
-/obj/machinery/computer/tetris/New()
-	tetris_machines += src
-	return ..()
-
-/obj/machinery/computer/tetris/initialize()
+/obj/machinery/computer/tetris/initialize(mapload)
 	leaderboard_init = SSpersistence_tasks.read_data(/datum/persistence_task/highscores/tetris)
-	return ..()
+	. = ..()
+	tetris_machines += src
 
 /obj/machinery/computer/tetris/Destroy()
 	tetris_machines -= src

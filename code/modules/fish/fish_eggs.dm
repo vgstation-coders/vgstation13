@@ -8,9 +8,6 @@
 	var/acidic = FALSE
 	var/hatching = TRUE
 
-/obj/item/fish_eggs/New()
-	..()
-
 /obj/item/fish_eggs/goldfish
 	name = "goldfish eggs"
 	desc = "Goldfish eggs, surprisingly, don't contain actual gold."

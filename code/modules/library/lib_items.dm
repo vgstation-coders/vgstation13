@@ -475,10 +475,6 @@
 	//not safe
 	worksafe = FALSE
 
-/obj/item/weapon/book/library_randomized/New()
-	// The new atom init system (SSatoms) calls initialize(mapload) automatically.
-	. = ..()
-
 /obj/item/weapon/book/library_randomized/initialize()
 	. = ..()
 	var/datum/cachedbook/newbook = library_catalog.getRandomItem(worksafe)

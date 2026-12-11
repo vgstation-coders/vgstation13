@@ -19,9 +19,9 @@ var/list/tag_suits_list = list()
 	var/datum/laser_tag_game/my_laser_tag_game = null
 	var/datum/laser_tag_participant/player = null
 
-/obj/item/clothing/suit/tag/New()
+/obj/item/clothing/suit/tag/initialize(mapload)
+	. = ..()
 	tag_suits_list += src
-	return ..()
 
 /obj/item/clothing/suit/tag/Destroy()
 	tag_suits_list -= src

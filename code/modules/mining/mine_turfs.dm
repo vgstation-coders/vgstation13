@@ -147,11 +147,8 @@ var/global/list/mineralSpawnChance[]
 /turf/unsimulated/mineral/hive
 	mined_type = /turf/unsimulated/floor/evil
 
-/turf/unsimulated/mineral/New()
-	mineral_turfs += src
-	..()
-
 /turf/unsimulated/mineral/initialize(mapload)
+	mineral_turfs += src // Before ..(), which can turn it into a floor; ChangeTurf() takes it off the list again
 	. = ..()
 	if(istype(src))
 		MineralSpread()

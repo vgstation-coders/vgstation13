@@ -1205,9 +1205,6 @@
 	volume = 10
 	on_spawn_randomized_x = 10
 	on_spawn_randomized_y = 10
-/obj/item/weapon/reagent_containers/food/drinks/sillycup/New()
-	..()
-
 /obj/item/weapon/reagent_containers/food/drinks/sillycup/on_reagent_change()
 	..()
 	if(reagents.total_volume)

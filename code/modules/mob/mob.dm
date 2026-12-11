@@ -234,9 +234,6 @@
 /mob/proc/clockworkify()
 	return
 
-/mob/New()
-	. = ..()
-
 /mob/initialize(mapload, ...)
 	. = ..()
 

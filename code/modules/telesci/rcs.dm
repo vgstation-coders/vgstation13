@@ -12,9 +12,9 @@
 	active_power_usage = 500
 	var/stage = 0
 
-/obj/machinery/telepad_cargo/New()
+/obj/machinery/telepad_cargo/initialize(mapload)
+	. = ..()
 	global.cargo_telepads += src
-	..()
 
 /obj/machinery/telepad_cargo/Destroy()
 	global.cargo_telepads -= src

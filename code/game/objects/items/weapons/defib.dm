@@ -26,9 +26,6 @@
 
 	var/ignores_clothes = FALSE
 
-/obj/item/weapon/melee/defibrillator/New()
-	return ..()
-
 /obj/item/weapon/melee/defibrillator/suicide_act(var/mob/living/user)
 	to_chat(viewers(user), "<span class='warning'>[user] is putting the live [defib_tool] on \his chest! It looks like \he's trying to commit suicide.</span>")
 	playsound(src,'sound/items/defib.ogg',50,1)

@@ -1,6 +1,3 @@
-/mob/living/New()
-	..()
-
 /mob/living/initialize(mapload, ...)
 	. = ..()
 	pick_variation()

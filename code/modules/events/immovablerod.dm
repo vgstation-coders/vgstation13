@@ -73,9 +73,9 @@ var/list/all_rods = list()
 	lock_angle = 1
 	clongSound = 'sound/effects/immovablerod_clong.ogg'
 
-/obj/item/projectile/immovablerod/New()
+/obj/item/projectile/immovablerod/initialize(mapload)
+	. = ..()
 	all_rods += src
-	..()
 
 /obj/item/projectile/immovablerod/Destroy()
 	all_rods -= src

@@ -712,9 +712,6 @@ Suit and assorted
 	pressure_resistance = ONE_ATMOSPHERE
 	armor = list(melee = 50, bullet = 15, laser = 50, energy = 10, bomb = 25, bio = 0, rad = 0)
 
-/obj/item/clothing/head/helmet/space/ninja/apprentice/New()
-	..()
-
 
 /obj/item/clothing/head/helmet/space/ninja/apprentice/proc/pressurize()
 	if(ishuman(loc))
@@ -763,9 +760,6 @@ Suit and assorted
 	desc = "A rare suit of nano-enhanced armor designed for Spider Clan assassins."
 	armor = list(melee = 50, bullet = 15, laser = 50, energy = 10, bomb = 25, bio = 0, rad = 0)
 	pressure_resistance = 0
-
-/obj/item/clothing/suit/space/ninja/apprentice/New()
-	..()
 
 /obj/item/clothing/suit/space/ninja/apprentice/proc/pressurize()
 	if(ishuman(loc))

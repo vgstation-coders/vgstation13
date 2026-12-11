@@ -14,13 +14,10 @@
 	icon_classic = "blob_node"
 
 //obj/effect/blob/node/New(loc,newlook = "new",no_morph = 0) HALLOWEEN
-/obj/effect/blob/node/New(loc,newlook = null,no_morph = 0)
-	blob_nodes += src
-	processing_objects.Add(src)
-	..()
-
 /obj/effect/blob/node/initialize(mapload, newlook = null, no_morph = 0)
 	. = ..()
+	blob_nodes += src
+	processing_objects.Add(src)
 	if((icon_size == 64) && !no_morph)
 		flick("morph_node",src)
 
