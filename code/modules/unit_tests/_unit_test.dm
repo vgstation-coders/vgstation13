@@ -44,14 +44,19 @@ var/unit_test_report = "Unit tests haven't been run yet."
 	allocated = list()
 
 /datum/unit_test/Destroy()
-	for(var/thing in allocated)
-		// qdel() can't handle turfs and areas
-		if(istype(thing, /datum) && !isturf(thing) && !isarea(thing))
-			qdel(thing)
+	delete_allocated()
 	allocated = null
 	if(test_area_turf_types)
 		restore_test_area()
 	..()
+
+// Deletes everything allocate() made. The runner calls this before it deletes the test; Destroy() calls it too.
+/datum/unit_test/proc/delete_allocated()
+	for(var/thing in allocated)
+		// qdel() can't handle turfs and areas
+		if(istype(thing, /datum) && !isturf(thing) && !isarea(thing))
+			qdel(thing)
+	allocated.Cut()
 
 /datum/unit_test/proc/start()
 	TEST_FAIL("[type]/start() called parent or not implemented")
@@ -177,7 +182,9 @@ var/unit_test_report = "Unit tests haven't been run yet."
 	var/list/turfs = block(run_loc_bottom_left, run_loc_top_right)
 	for(var/i in 1 to turfs.len)
 		var/turf/T = turfs[i]
-		if(T.type != test_area_turf_types[i])
+		var/turf/simulated/floor/F = T
+		// A floor that was only broken or burnt keeps its type, and is rebuilt too.
+		if(T.type != test_area_turf_types[i] || (istype(F) && (F.broken || F.burnt)))
 			T.ChangeTurf(test_area_turf_types[i]) // T still refers to the turf at that spot, now the new one
 		var/area/A = test_area_turf_areas[i]
 		if(T.loc != A)
@@ -312,6 +319,11 @@ var/unit_test_report = "Unit tests haven't been run yet."
 	else
 		test.start()
 	// Cleaning up is part of the test, so a runtime while deleting what it allocated fails it.
+	test.delete_allocated()
+	// Deleting something can leave work behind in a spawn(), like the explosion of a deleted mech.
+	// Let that run now, while this test is still the current one and before its area is restored,
+	// instead of in the middle of the next test.
+	sleep(0)
 	// The deleted test's variables can still be read below.
 	qdel(test)
 

@@ -44,7 +44,7 @@ Before each test, the runner checks that the area is still usable: both landmark
 
 After each test, the runner puts the area back as it found it, so a test can leave a mess there:
 - everything the test left in it is deleted, allocated or not;
-- turfs it changed are changed back, and turfs it moved to another area are moved back;
+- turfs it changed are changed back, broken or burnt floors are rebuilt, and turfs it moved to another area are moved back;
 - its air is reset to what its turfs start with. The area shares its air with the rest of its room, so that is reset too.
 
 Only the area is cleaned up. Anything a test puts elsewhere must be allocated or deleted by the test.
