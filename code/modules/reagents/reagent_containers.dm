@@ -101,8 +101,12 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 
 /obj/item/weapon/reagent_containers/New()
 	// Before ..(): /atom/New runs initialize(), which subtypes use to fill their reagents.
+	volume = pick_volume()
 	create_reagents(volume)
 	..()
+
+/obj/item/weapon/reagent_containers/proc/pick_volume()
+	return volume
 
 /obj/item/weapon/reagent_containers/initialize(mapload)
 	. = ..()

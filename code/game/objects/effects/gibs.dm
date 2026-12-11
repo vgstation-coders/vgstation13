@@ -39,6 +39,7 @@
 
 /obj/effect/gibspawner/initialize(mapload, list/virus2, datum/dna/MobDNA, fleshcolor, bloodcolor, spread_radius)
 	. = ..()
+	setup_gibs()
 
 	if(virus2)
 		src.virus2 = virus2.Copy()
@@ -56,6 +57,10 @@
 		return INITIALIZE_HINT_QDEL
 	playsound(loc, get_sfx("gib"),50,1)
 	register_event(/event/after_move, src, nameof(src::gib_out_cryo()))
+
+//Sets up gibdirections and gibamounts, for the subtypes that pick them when created
+/obj/effect/gibspawner/proc/setup_gibs()
+	return
 
 /obj/effect/gibspawner/proc/gib_out_cryo()
 	if(loc?.type != /obj/machinery/atmospherics/unary/cryo_cell)

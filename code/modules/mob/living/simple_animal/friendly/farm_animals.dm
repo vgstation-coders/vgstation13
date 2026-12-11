@@ -304,9 +304,10 @@
 				playsound(loc, 'sound/voice/chicken.ogg', 80, 1)
 				emote("me", EMOTE_AUDIBLE, "clucks.")
 
-/mob/living/simple_animal/chicken/New()
+/mob/living/simple_animal/chicken/pick_variation()
 	if(prob(5))
-		name = "Pomf chicken"
+		if(name == initial(name)) //A mapped chicken keeps the name it was given
+			name = "Pomf chicken"
 		body_color = "white"
 
 	if(!body_color)
@@ -314,7 +315,6 @@
 	icon_state = "chicken_[body_color]"
 	icon_living = "chicken_[body_color]"
 	icon_dead = "chicken_[body_color]_dead"
-	..()
 
 /mob/living/simple_animal/chicken/initialize(mapload)
 	. = ..()
@@ -529,13 +529,13 @@
 	species_type = /mob/living/simple_animal/rabbit
 
 
-/mob/living/simple_animal/rabbit/New()
+/mob/living/simple_animal/rabbit/initialize(mapload)
+	. = ..()
 	if(!colour)
 		colour = pick(list("white","grey","brown"))
 	update_icon()
-	if(can_breed)
+	if(can_breed && gender == initial(gender)) //A mapped rabbit keeps the gender it was given
 		gender = pick(MALE, FEMALE)
-	..()
 
 /mob/living/simple_animal/rabbit/Life()
 	if(timestopped)

@@ -437,13 +437,13 @@
 /turf/simulated/floor/holofloor/grass
 	name = "lush Grass"
 	icon_state = "grass1"
+	base_icon_state = "grass"
+	min_icon_states = 1
+	max_icon_states = 4
+	variance = 100
 
 /turf/simulated/floor/holofloor/grass/create_floor_tile()
 	floor_tile = new/obj/item/stack/tile/grass
-
-/turf/simulated/floor/holofloor/grass/New()
-	icon_state = "grass[pick("1","2","3","4")]"
-	..()
 
 /turf/simulated/floor/holofloor/grass/initialize(mapload)
 	..()
