@@ -388,11 +388,10 @@ var/global/list/air_alarms = list()
 		pixel_x = (dir & 3)? 0 : (dir == 4 ? -24 * PIXEL_MULTIPLIER : 24 * PIXEL_MULTIPLIER)
 		pixel_y = (dir & 3)? (dir ==1 ? -24 * PIXEL_MULTIPLIER: 24 * PIXEL_MULTIPLIER) : 0
 		update_icon()
-		return
-
-	setup_sound()
-	first_run()
-	update_icon()
+	else
+		setup_sound()
+		first_run()
+		update_icon()
 
 	if(mapload)
 		add_self_to_holomap()
