@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// Mind Control MCP server: lets agents read, edit, check and render the data-driven mind UI schemas in
+// Mind Control's tools: let agents and people read, edit, check and render the data-driven mind UI schemas in
 // code/_onclick/mindUI/schemas/, and reload them into a local server that is running. See README.md.
 //
-//   node tools/mind_control_mcp/server.mjs            the MCP server, over stdio
-//   node tools/mind_control_mcp/server.mjs --watch    no MCP: reloads every schema file you save into the running server
+//   node tools/mind_control_mcp/server.mjs                     the MCP server, over stdio
+//   node tools/mind_control_mcp/server.mjs <tool> [options]    runs one tool from the command line (help lists them)
+//   node tools/mind_control_mcp/server.mjs --watch             reloads every schema file you save into the running server
 //
+// Both the MCP server and the command line run the tools of TOOLS below.
 // Needs Node 22 or later, and nothing else. render_schema also needs Chrome, Edge or Chromium.
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -20,15 +22,6 @@ import {fileURLToPath} from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ARGS = parseArgs(process.argv.slice(2));
-if (ARGS.help) {
-	process.stderr.write(`Mind Control MCP server
-  node server.mjs [--repo <path>] [--live <file>] [--browser <exe>]   serve MCP over stdio
-  node server.mjs --watch [--repo <path>] [--live <file>]             reload changed schema files into the running server
---repo defaults to the repository this file is in, --live to <repo>/data/mind_control_live.json.
-The browser defaults to the first Chrome, Edge or Chromium found; MIND_CONTROL_BROWSER sets it too.
-`);
-	process.exit(0);
-}
 
 const REPO = path.resolve(ARGS.repo || process.env.MIND_CONTROL_REPO || path.join(HERE, "..", ".."));
 const MC = createRequire(import.meta.url)(path.join(REPO, "html", "mind_control_core.js"));
@@ -39,13 +32,17 @@ const VERSION = "1.0.0";
 const rel = p => path.relative(REPO, p).split(path.sep).join("/");
 const log = (...a) => process.stderr.write("[mind-control] " + a.join(" ") + "\n");
 
+// The options of every mode, the command (a tool's name, or help) and what follows it, which are the tool's options
 function parseArgs(argv) {
-	const out = {};
+	const out = {command: null, rest: []};
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
-		if (a === "--watch" || a === "--help" || a === "-h") out[a.replace(/^-+/, "") === "h" ? "help" : a.replace(/^-+/, "")] = true;
-		else if (/^--(repo|live|browser)$/.test(a)) out[a.slice(2)] = argv[++i];
-		else if (/^--(repo|live|browser)=/.test(a)) out[a.slice(2, a.indexOf("="))] = a.slice(a.indexOf("=") + 1);
+		let m;
+		if (a === "--watch") out.watch = true;
+		else if (a === "--help" || a === "-h") out.help = true;
+		else if ((m = /^--(repo|live|browser)(?:=(.*))?$/.exec(a))) out[m[1]] = m[2] !== undefined ? m[2] : argv[++i];
+		else if (out.command === null && !a.startsWith("-")) out.command = a;
+		else out.rest.push(a);
 	}
 	return out;
 }
@@ -750,6 +747,129 @@ function serveMcp() {
 }
 
 /* ==========================================================================================
+   Command line: the same tools, for agents that run commands and for people
+   ========================================================================================== */
+
+const CLI = "node tools/mind_control_mcp/server.mjs";
+const firstSentence = s => s.split(/(?<=\.)\s/)[0];
+const findTool = name => TOOLS.find(t => t.name === name.replace(/-/g, "_"));
+
+function cliHelp() {
+	return `Mind Control: read, check, edit, render and live reload the mind UI schemas of ${MC.SCHEMA_DIR}/.
+Their format is documented in its README.md.
+
+  ${CLI}                     the MCP server, over stdio, for MCP clients
+  ${CLI} <tool> [options]    runs a tool and prints what it returns
+  ${CLI} <tool> --help       a tool's options
+  ${CLI} --watch             reloads every schema file you save into the running server
+
+Tools:
+${TOOLS.map(t => "  " + t.name.padEnd(15) + " " + firstSentence(t.description)).join("\n")}
+
+Options are --name value, or --name=value. A tool's id can come first instead: render_schema example_panel --zoom 3
+Values that are JSON (schema, edits, preview_data, view) can be given inline, as @file, or as - to read stdin.
+--json gives all the options as one JSON object, the way MCP clients send them.
+Images are written to --out <file>, or to a temporary file, and their path is printed.
+The exit code is 1 when the tool fails, and 2 when the command line is wrong.
+
+Every mode takes --repo <path> (default: the repository this file is in), --live <file> (default:
+data/mind_control_live.json) and --browser <exe> (default: the first Chrome, Edge or Chromium found).
+`;
+}
+
+function cliToolHelp(tool) {
+	const props = tool.inputSchema.properties || {}, required = tool.inputSchema.required || [];
+	const lines = Object.entries(props).map(([key, p]) => {
+		const type = p.type === "boolean" ? "" : " <" + (p.enum ? p.enum.join("|") : p.type === "string" || p.type === "integer" || p.type === "number" ? p.type : "json") + ">";
+		return "  --" + key + type + (required.includes(key) ? " (required)" : "") + (p.description ? "\n      " + p.description : "");
+	});
+	return `${CLI} ${tool.name}${"id" in props ? " [id]" : ""} [options]
+
+${tool.description}
+
+${lines.length ? "Options:\n" + lines.join("\n") : "No options."}
+  --json <json>
+      All the options as one object.${tool.name === "render_schema" ? "\n  --out <file>\n      Where to write the PNG. Default: a temporary file." : ""}
+`;
+}
+
+// JSON given inline, as @file, or as - for stdin
+function cliJson(raw, what) {
+	const text = raw === "-" ? fs.readFileSync(0, "utf8") : raw.startsWith("@") ? fs.readFileSync(raw.slice(1), "utf8") : raw;
+	try { return JSON.parse(text); } catch (e) { throw new ToolError(what + " isn't valid JSON: " + e.message); }
+}
+
+// The tool's arguments, from its options
+function cliArgs(tool, argv) {
+	const props = tool.inputSchema.properties || {};
+	const args = {};
+	let out = null;
+	for (let i = 0; i < argv.length; i++) {
+		const a = argv[i];
+		if (!a.startsWith("--")) {
+			if ("id" in props && args.id === undefined) { args.id = a; continue; }
+			throw new ToolError("Unexpected argument \"" + a + "\".");
+		}
+		const eq = a.indexOf("=");
+		const key = a.slice(2, eq < 0 ? undefined : eq).replace(/-/g, "_");
+		const p = props[key];
+		if (p?.type === "boolean") {
+			const v = eq < 0 ? "true" : a.slice(eq + 1);
+			if (v !== "true" && v !== "false") throw new ToolError("--" + key + " is true or false.");
+			args[key] = v === "true";
+			continue;
+		}
+		const raw = eq < 0 ? argv[++i] : a.slice(eq + 1);
+		if (raw === undefined) throw new ToolError("--" + key + " needs a value.");
+		if (key === "out") out = path.resolve(raw);
+		else if (key === "json") {
+			const all = cliJson(raw, "--json");
+			if (!MC.isObj(all)) throw new ToolError("--json must be an object.");
+			Object.assign(args, all);
+		}
+		else if (!p) throw new ToolError(tool.name + " has no option --" + key + ".");
+		else if (p.type === "string") args[key] = raw;
+		else if (p.type === "integer" || p.type === "number") {
+			const n = Number(raw);
+			if (raw.trim() === "" || !Number.isFinite(n) || (p.type === "integer" && !Number.isInteger(n))) throw new ToolError("--" + key + " must be " + (p.type === "integer" ? "a whole number." : "a number."));
+			args[key] = n;
+		}
+		else args[key] = cliJson(raw, "--" + key);
+	}
+	for (const key of tool.inputSchema.required || []) if (args[key] === undefined) throw new ToolError("--" + key + " is required.");
+	return {args, out};
+}
+
+async function runCli(name, argv) {
+	const tool = findTool(name);
+	if (!tool) {
+		process.stderr.write("There is no tool \"" + name + "\". " + CLI + " help lists them.\n");
+		return void (process.exitCode = 2);
+	}
+	if (ARGS.help) return void process.stdout.write(cliToolHelp(tool));
+	let call;
+	try { call = cliArgs(tool, argv); }
+	catch (e) {
+		process.stderr.write(e.message + "\n" + CLI + " " + tool.name + " --help lists its options.\n");
+		return void (process.exitCode = 2);
+	}
+	let result;
+	try { result = await tool.run(call.args); }
+	catch (e) { result = {content: [{type: "text", text: e instanceof ToolError ? e.message : tool.name + " failed: " + (e.stack || e.message)}], isError: true}; }
+	finally { await closeRenderer(); }
+	for (const c of result.content) {
+		if (c.type === "image") {
+			const file = call.out || path.join(os.tmpdir(), "mind-control-" + (call.args.id || "schema") + "-" + Date.now() + ".png");
+			fs.mkdirSync(path.dirname(file), {recursive: true});
+			fs.writeFileSync(file, Buffer.from(c.data, "base64"));
+			process.stdout.write("Image: " + file + "\n");
+		}
+		else (result.isError ? process.stderr : process.stdout).write(c.text.replace(/\n?$/, "\n"));
+	}
+	if (result.isError) process.exitCode = 1;
+}
+
+/* ==========================================================================================
    --watch: reload saved schema files into the running server
    ========================================================================================== */
 
@@ -777,4 +897,10 @@ function watch() {
 
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
-if (ARGS.watch) watch(); else serveMcp();
+if (ARGS.watch) watch();
+else if (ARGS.command === "help" || (ARGS.help && !ARGS.command)) {
+	const tool = ARGS.command === "help" && ARGS.rest[0] ? findTool(ARGS.rest[0]) : null;
+	process.stdout.write(tool ? cliToolHelp(tool) : cliHelp());
+}
+else if (ARGS.command) runCli(ARGS.command, ARGS.rest);
+else serveMcp();

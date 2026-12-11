@@ -58,12 +58,25 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 	if(signal.data["message"])
 		// Prevents massive radio spam
 		signal.data["done"] = 1 // mark the signal as being broadcasted
-		// Search for the original signal and mark it as done as well
+
+		// Collect coverage from every relay (planetary, ship, or preset) reachable through our hub that can broadcast this signal.
+		if(!signal.data["virtual_z"])
+			signal.data["virtual_z"] = list()
+		add_coverage(signal)
+		for(var/obj/machinery/telecomms/hub/H in links)
+			for(var/obj/machinery/telecomms/relay/R in H.links)
+				if(R.can_send(signal))
+					R.add_coverage(signal)
+
+		// Search for the original signal and mark it as done as well. Its coverage is stored
+		// before the duplicate check below, so a sender whose signal matches a recent one
+		// still learns which z-levels and vLevels it reached.
 		var/datum/signal/original = signal.data["original"]
 		if(original)
 			original.data["done"] = 1
 			original.data["compression"] = signal.data["compression"]
 			original.data["level"] = signal.data["level"]
+			original.data["virtual_z"] = signal.data["virtual_z"]
 
 		var/signal_message = "[signal.frequency]:[signal.data["message"]]:[signal.data["realname"]]"
 		if(signal_message in recentmessages)
@@ -73,23 +86,6 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 		// This may be causing some performance issues. - N3X
 		if(signal.data["slow"] > 0)
 			sleep(signal.data["slow"]) // simulate the network lag if necessary
-
-		signal.data["level"] |= listening_level
-
-		// Collect coverage from every relay (planetary, ship, or preset) reachable through our hub that can broadcast this signal.
-		if(!signal.data["virtual_z"])
-			signal.data["virtual_z"] = list()
-		var/datum/virtual_z/broadcaster_vz = get_virtual_z()
-		if(broadcaster_vz)
-			signal.data["virtual_z"] |= broadcaster_vz
-		for(var/obj/machinery/telecomms/hub/H in links)
-			for(var/obj/machinery/telecomms/relay/R in H.links)
-				if(!R.can_send(signal))
-					continue
-				signal.data["level"] |= R.listening_level
-				var/datum/virtual_z/rvz = R.get_virtual_z()
-				if(rvz)
-					signal.data["virtual_z"] |= rvz
 
 	   /** #### - Normal Broadcast - #### **/
 
@@ -422,11 +418,24 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 	spawn(50)
 		qdel(virt)
 
+// Whether a broadcast to the z-levels in level and the vLevels in v_levels reaches A.
+// 0 in level reaches every z-level. vLevels act as separate z-levels, so when v_levels
+// is given, A's vLevel must be in it too. Without v_levels, every vLevel on a listed
+// z-level is reached.
+/proc/broadcast_reaches(atom/A, list/level, list/v_levels)
+	if(0 in level)
+		return TRUE
+	var/turf/T = get_turf(A)
+	if(!T || !(T.z in level))
+		return FALSE
+	if(length(v_levels) && !(T.get_virtual_z() in v_levels))
+		return FALSE
+	return TRUE
+
 //Use this to test if an obj can communicate with a Telecommunications Network
 /atom/proc/test_telecomms()
 	var/datum/signal/signal = src.telecomms_process()
-	var/turf/position = get_turf(src)
-	return ((position.z in signal.data["level"]) && signal.data["done"])
+	return (signal.data["done"] && broadcast_reaches(src, signal.data["level"], signal.data["virtual_z"]))
 
 /atom/proc/telecomms_process()
 	// First, we want to generate a new radio signal

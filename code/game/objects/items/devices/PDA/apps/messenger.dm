@@ -141,8 +141,7 @@
             if(signal)
                 if(signal.data["done"])
                     useTC = 1
-                    var/turf/pos = get_turf(P)
-                    if(pos.z in signal.data["level"])
+                    if(broadcast_reaches(P, signal.data["level"], signal.data["virtual_z"]))
                         useTC = 2
 
             if(!useTC) // only send the message if it's stable
@@ -267,8 +266,7 @@
     var/useTC = FALSE
     if(signal)
         if(signal.data["done"])
-            var/turf/pos = get_turf(P)
-            if(pos.z in signal.data["level"])
+            if(broadcast_reaches(P, signal.data["level"], signal.data["virtual_z"]))
                 useTC = TRUE
                 //Let's make this barely readable
                 if(signal.data["compression"] > 0)
@@ -415,8 +413,7 @@
 				var/datum/signal/signal = pda_device.telecomms_process()
 				if(signal)
 					if(signal.data["done"])
-						var/turf/pos = get_turf(multicaster)
-						if(pos.z in signal.data["level"])
+						if(broadcast_reaches(multicaster, signal.data["level"], signal.data["virtual_z"]))
 							//Let's make this barely readable
 							if(signal.data["compression"] > 0)
 								t = Gibberish(t, signal.data["compression"] + 50)

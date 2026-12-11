@@ -175,6 +175,21 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 	if(position)
 		listening_level = position.z
 
+// Adds the z-level and vLevels this machine broadcasts to into the signal's coverage.
+// A machine listening to its own z-level covers its own vLevel. One listening to another
+// z-level (a relay locked to the station, say) covers every vLevel on that z-level.
+/obj/machinery/telecomms/proc/add_coverage(datum/signal/signal)
+	signal.data["level"] |= listening_level
+	var/turf/position = get_turf(src)
+	if(position && position.z == listening_level)
+		var/datum/virtual_z/own_vz = get_virtual_z()
+		if(own_vz)
+			signal.data["virtual_z"] |= own_vz
+		return
+	for(var/datum/virtual_z/vz in map.getAllVLevels())
+		if(vz.parent_z?.z == listening_level)
+			signal.data["virtual_z"] |= vz
+
 /obj/machinery/telecomms/initialize()
 	if(autolinkers.len)
 		// Links nearby machines

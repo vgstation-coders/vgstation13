@@ -1,8 +1,0 @@
-{
-	"mcpServers": {
-		"mind-control": {
-			"command": "node",
-			"args": ["tools/mind_control_mcp/server.mjs"]
-		}
-	}
-}

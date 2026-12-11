@@ -337,7 +337,7 @@ var/list/mind_ui_windows_by_host = list()
 	if (failsafe && M?.client && !(failsafe in M.client.screen))
 		SendToClient() // The elements disappeared from the client screen due to some fuckery, send them back!
 
-	SyncSchema()
+	SyncSchema(FALSE) // the loop below displays the copies it adds
 	for (var/obj/abstract/mind_ui_element/element in elements)
 		element.Appear()
 	for (var/datum/mind_ui/child in subUIs)

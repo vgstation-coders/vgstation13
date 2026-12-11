@@ -1,14 +1,32 @@
-# Mind Control MCP server
+# Mind Control tools
 
-An [MCP](https://modelcontextprotocol.io) server that lets agents edit the data-driven mind UIs of
-`code/_onclick/mindUI/schemas/` (their format is in that folder's README): read, check, edit and write schemas, look at
-them, and try them in a local server that is running.
+Tools that let agents, and people, edit the data-driven mind UIs of `code/_onclick/mindUI/schemas/` (their format is
+in that folder's README): read, check, edit and write schemas, look at them, and try them in a local server that is
+running. The same tools run two ways: from the command line, and as an [MCP](https://modelcontextprotocol.io) server.
 
 It needs Node 22 or later, and no packages. `render_schema` also needs Chrome, Edge or Chromium.
 
-## Setup
+## Command line
 
-Claude Code picks it up from the repository's `.mcp.json` (it asks before starting it). Otherwise:
+Any agent that runs commands can use it, with nothing to set up:
+
+```sh
+node tools/mind_control_mcp/server.mjs help                      # the tools
+node tools/mind_control_mcp/server.mjs render_schema --help      # a tool's options
+node tools/mind_control_mcp/server.mjs get_schema example_panel
+node tools/mind_control_mcp/server.mjs render_schema example_panel --zoom 3 --out panel.png
+node tools/mind_control_mcp/server.mjs edit_schema example_panel --edits '[{"path": "elements[0].x", "value": 4}]'
+```
+
+Options are `--name value` or `--name=value`, named as in the table below; a tool's `id` can also come first. JSON
+values (`schema`, `edits`, `preview_data`, `view`) can be given inline, as `@file`, or as `-` to read stdin, and
+`--json` gives all the options as one object. Images are written to `--out <file>`, or to a temporary file, and their
+path is printed. The exit code is 1 when the tool fails, and 2 when the command line is wrong.
+
+## MCP server
+
+`node tools/mind_control_mcp/server.mjs`, without a tool, serves the same tools over stdio. The repository doesn't
+register it with any client: add it to yours if you want it. In Claude Code, for you and this repository only:
 
 ```sh
 claude mcp add mind-control -- node tools/mind_control_mcp/server.mjs
@@ -17,8 +35,9 @@ claude mcp add mind-control -- node tools/mind_control_mcp/server.mjs
 Other MCP clients: run `node tools/mind_control_mcp/server.mjs` over stdio, from the repository or with
 `--repo <path>`.
 
-Options: `--repo <path>` (default: the repository it's in), `--live <file>` (default: `data/mind_control_live.json`),
-`--browser <exe>` (or `MIND_CONTROL_BROWSER`; default: the first Chrome, Edge or Chromium found).
+Every mode takes `--repo <path>` (default: the repository it's in), `--live <file>` (default:
+`data/mind_control_live.json`) and `--browser <exe>` (or `MIND_CONTROL_BROWSER`; default: the first Chrome, Edge or
+Chromium found).
 
 ## Tools
 

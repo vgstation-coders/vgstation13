@@ -294,6 +294,10 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 	if (node)
 		ApplySchemaNode(node)
 		BuildSchema(node)
+	else if (istype(src, /datum/mind_ui/window/schema))
+		var/datum/mind_ui/window/schema/W = src
+		W.Close() // its schema is gone, and it was all the window had
+		return
 	UpdateUIScreenLoc()
 	var/client/C = mind.current?.client
 	if (C)
@@ -305,12 +309,13 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 		Hide(TRUE)
 
 // Adds or removes the copies of the repeated children, and gives them their entry. Called before UIs display or refresh.
-/datum/mind_ui/proc/SyncSchema()
+// show displays the new copies at once. Display() leaves it unset, because it displays every child right after.
+/datum/mind_ui/proc/SyncSchema(var/show = TRUE)
 	if (!parent)
 		schema_data = null // read the data again
 	if (schema_repeats)
 		for (var/list/node in schema_repeats)
-			SyncSchemaRepeat(node, TRUE)
+			SyncSchemaRepeat(node, show)
 
 /datum/mind_ui/proc/SyncSchemaRepeat(var/list/node, var/show)
 	var/list/copies = schema_repeats[node]
@@ -393,7 +398,7 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 		var/type_text = node["type"]
 		if (type_text)
 			var/child_type = istext(type_text) ? text2path(type_text) : null
-			if (!ispath(child_type, /datum/mind_ui) || ispath(child_type, /datum/mind_ui/window))
+			if (!mind_ui_schema_valid_child_type(child_type))
 				return null
 			// The child takes from_schema, schema_depth and its context in New(), before it builds its own schema if it has one
 			schema_spawning = TRUE
@@ -471,6 +476,8 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 	if (!islist(value))
 		return null
 	var/list/L = value
+	if (mind_ui_is_dict(L)) // a number is just a key in an object, as in Mind Control's preview
+		return L[key]
 	var/n = text2num(key)
 	if (!isnull(n) && "[n]" == key)
 		if (n >= 1 && n <= L.len && n == round(n))
@@ -780,6 +787,14 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 	var/regex/R = regex(@"^[a-z0-9_]+$")
 	return R.Find(id) ? TRUE : FALSE
 
+// Whether a schema child can be of that DM type. Not windows, and not UIs with a uniqueID: a mind has only one of
+// those, in its activeUIs, and a copy built by a schema would take that place from the real one.
+/proc/mind_ui_schema_valid_child_type(var/child_type)
+	if (!ispath(child_type, /datum/mind_ui) || ispath(child_type, /datum/mind_ui/window))
+		return FALSE
+	var/datum/mind_ui/prototype = child_type
+	return !initial(prototype.uniqueID)
+
 /proc/mind_ui_schema_valid_anchor(var/anchor, var/horizontal)
 	if (!istext(anchor))
 		return FALSE
@@ -981,6 +996,8 @@ var/list/mind_ui_schema_icon_states_cache = list()
 		var/child_type = istext(node["type"]) ? text2path(node["type"]) : null
 		if (!ispath(child_type, /datum/mind_ui) || ispath(child_type, /datum/mind_ui/window))
 			mind_ui_schema_problem(problems, "error", "[path].type", "Not a /datum/mind_ui type, or a window.")
+		else if (!mind_ui_schema_valid_child_type(child_type))
+			mind_ui_schema_problem(problems, "error", "[path].type", "[child_type] has a uniqueID: it's a UI a mind has only one of, so a schema can't place it.")
 		for (var/key in list("anchor_x", "anchor_y", "layer_group", "display_with_parent", "never_move", "show_if", "elements", "children"))
 			if (!isnull(node[key]))
 				mind_ui_schema_problem(problems, "warning", "[path].[key]", "Ignored, because type is set.")
