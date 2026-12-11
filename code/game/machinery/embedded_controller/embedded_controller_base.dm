@@ -189,9 +189,11 @@
 	new_prog.master = src
 	program = new_prog
 
-	spawn(10)
-		program.signalDoor(tag_exterior_door, "update")		//signals connected doors to update their status
-		program.signalDoor(tag_interior_door, "update")
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/embedded_controller/radio/LateInitialize()
+	program.signalDoor(tag_exterior_door, "update")		//signals connected doors to update their status
+	program.signalDoor(tag_interior_door, "update")
 
 /obj/machinery/embedded_controller/radio/update_icon()
 	if(on && program)

@@ -30,8 +30,10 @@ var/list/obj/machinery/power/rosa/rosa_machines = list()
 		stat |= BROKEN
 	if(radio_controller && frequency)
 		set_frequency(frequency)
-	spawn(1)
-		send_status()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/power/rosa/LateInitialize()
+	send_status()
 
 /obj/machinery/power/rosa/Destroy()
 	for(var/obj/structure/rosa_panel/panel in panels)

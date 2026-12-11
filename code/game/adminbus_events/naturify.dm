@@ -366,13 +366,17 @@ var/list/seedbush_spawns = list(
 /turf/simulated/floor/planetary_grass/New()
 	icon_state = "grass[pick("1","2","3","4")]"
 	..()
-	spawn(4)
-		if(src)
-			update_icon()
-			for(var/direction in cardinal)
-				if(istype(get_step(src,direction),/turf/simulated/floor))
-					var/turf/simulated/floor/FF = get_step(src,direction)
-					FF.update_icon()
+
+/turf/simulated/floor/planetary_grass/initialize(mapload)
+	..()
+	return INITIALIZE_HINT_LATELOAD
+
+/turf/simulated/floor/planetary_grass/LateInitialize()
+	update_icon()
+	for(var/direction in cardinal)
+		if(istype(get_step(src,direction),/turf/simulated/floor))
+			var/turf/simulated/floor/FF = get_step(src,direction)
+			FF.update_icon() //so siding get updated properly
 
 /turf/simulated/floor/planetary_grass/canBuildLattice()
 	if(src.x >= (world.maxx - TRANSITIONEDGE) || src.x <= TRANSITIONEDGE)

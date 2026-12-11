@@ -24,11 +24,14 @@
 
 /obj/machinery/power/generator/New()
 	..()
-
-	spawn(1)
-		reconnect()
-
 	global.pipenet_processing_objects += src
+
+/obj/machinery/power/generator/initialize(mapload)
+	..()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/power/generator/LateInitialize()
+	reconnect()
 
 /obj/machinery/power/generator/Destroy()
 	. = ..()

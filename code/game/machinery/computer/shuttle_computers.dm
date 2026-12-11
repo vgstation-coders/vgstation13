@@ -57,12 +57,13 @@
 /obj/item/weapon/disk/shuttle_coords/initialize(mapload)
 	. = ..()
 	if(ispath(destination))
-		spawn()
-			destination = locate(destination) in all_docking_ports
-			if(destination)
-				destination.disk_references.Add(src)
-	else
-		header = "ERROR"
+		return INITIALIZE_HINT_LATELOAD // Once the docking ports are there
+	header = "ERROR"
+
+/obj/item/weapon/disk/shuttle_coords/LateInitialize()
+	destination = locate(destination) in all_docking_ports
+	if(destination)
+		destination.disk_references.Add(src)
 
 /obj/item/weapon/disk/shuttle_coords/Destroy()
 	// If a disk is destroyed before initialize() runs, `destination` could
@@ -112,8 +113,10 @@
 /obj/item/weapon/card/shuttle_pass/initialize(mapload)
 	. = ..()
 	if(ispath(destination))
-		spawn()
-			destination = locate(destination) in all_docking_ports
+		return INITIALIZE_HINT_LATELOAD // Once the docking ports are there
+
+/obj/item/weapon/card/shuttle_pass/LateInitialize()
+	destination = locate(destination) in all_docking_ports
 
 /obj/item/weapon/card/shuttle_pass/Destroy()
 	destination = null

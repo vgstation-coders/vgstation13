@@ -49,13 +49,13 @@
 /turf/simulated/floor/light/create_floor_tile()
 	floor_tile = new /obj/item/stack/tile/light(null)
 
-/turf/simulated/floor/light/New()
-	var/n = name //just in case commands rename it in the ..() call
+/turf/simulated/floor/light/initialize(mapload)
 	..()
-	spawn(4)
-		if(src)
-			update_icon()
-			name = n
+	return INITIALIZE_HINT_LATELOAD
+
+/turf/simulated/floor/light/LateInitialize()
+	update_icon()
+	name = initial(name) // In case something renamed it while it was set up
 
 /turf/simulated/floor/wood
 	name = "floor"
@@ -435,14 +435,17 @@
 		icon_state = initial(icon_state)
 	..()
 
+/turf/simulated/floor/carpet/initialize(mapload)
+	. = ..()
 	if(has_siding)
-		spawn(4)
-			if(src)
-				update_icon()
-				for(var/direction in alldirs)
-					if(istype(get_step(src,direction),/turf/simulated/floor))
-						var/turf/simulated/floor/FF = get_step(src,direction)
-						FF.update_icon() //so siding get updated properly
+		return INITIALIZE_HINT_LATELOAD
+
+/turf/simulated/floor/carpet/LateInitialize()
+	update_icon()
+	for(var/direction in alldirs)
+		if(istype(get_step(src,direction),/turf/simulated/floor))
+			var/turf/simulated/floor/FF = get_step(src,direction)
+			FF.update_icon() //so siding get updated properly
 
 	footstep_sound = sounds_carpet
 	footstep_sound_barefoot = sounds_carpet_barefoot

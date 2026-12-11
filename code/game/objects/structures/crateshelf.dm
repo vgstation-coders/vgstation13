@@ -30,7 +30,7 @@
 /obj/structure/rack/crate_shelf/centcomm_provided/
 	var/how_cheap_percent = 20
 
-/obj/structure/rack/crate_shelf/New()
+/obj/structure/rack/crate_shelf/initialize(mapload)
 	. = ..()
 	var/mutable_appearance/base = mutable_appearance(icon = 'icons/obj/objects.dmi', icon_state = "shelf_overlay", layer = BELOW_OBJ_LAYER + 0.01, plane = FLOAT_PLANE)
 	base.plane = FLOAT_PLANE
@@ -51,9 +51,10 @@
 		var/mutable_appearance/nextshelf_olay = mutable_appearance(icon = 'icons/obj/objects.dmi', icon_state = "shelf_overlay", layer = stack_layer, plane = stack_plane)
 		nextshelf_olay.pixel_y = stack_offset
 		overlays += nextshelf_olay
-	spawn(0) // Wait for other atoms on this turf to finish spawning, then absorb any mapped shelvable objects.
-		absorb_turf_contents()
-	return
+	return INITIALIZE_HINT_LATELOAD // Once the rest of the turf's objects are there
+
+/obj/structure/rack/crate_shelf/LateInitialize()
+	absorb_turf_contents()
 
 /obj/structure/rack/crate_shelf/proc/absorb_turf_contents()
 	var/turf/T = get_turf(src)

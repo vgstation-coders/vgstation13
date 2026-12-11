@@ -46,9 +46,11 @@ var/list/smes_list = list()
 	
 	if(master_mode == "sandbox")
 		infinite_power = TRUE
-	spawn(5)
-		if(!terminal)
-			stat |= BROKEN
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/power/battery/smes/LateInitialize()
+	if(!terminal)
+		stat |= BROKEN
 
 /obj/machinery/power/battery/smes/Destroy()
 	smes_list -= src

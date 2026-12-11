@@ -148,13 +148,10 @@ var/global/num_vending_terminals = 1
 	RefreshParts()
 
 	wires = new(src)
-	spawn(4)
-		// So not all machines speak at the exact same time.
-		// The first time this machine says something will be at slogantime + this random value,
-		// so if slogantime is 10 minutes, it will say it at somewhere between 10 and 20 minutes after the machine is crated.
-		last_slogan = world.time + rand(0, slogan_delay)
-
-		power_change()
+	// So not all machines speak at the exact same time.
+	// The first time this machine says something will be at slogantime + this random value,
+	// so if slogantime is 10 minutes, it will say it at somewhere between 10 and 20 minutes after the machine is crated.
+	last_slogan = world.time + rand(0, slogan_delay)
 
 	for(var/langname in slogan_languages)
 		if(istext(langname))
@@ -162,6 +159,10 @@ var/global/num_vending_terminals = 1
 			slogan_languages += all_languages[langname] //pull the language datum from its name
 	build_inventories()
 	link_to_account()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/vending/LateInitialize()
+	power_change()
 
 /obj/machinery/vending/proc/build_inventories()
 	product_records = new/list()
