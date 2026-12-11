@@ -47,10 +47,14 @@
 	gas_contained = new
 	inturf = get_step(src, dir)
 
-	spawn(5)
-		turbine = locate() in get_step(src, get_dir(inturf, src))
-		if(!turbine)
-			stat |= BROKEN
+/obj/machinery/compressor/initialize(mapload)
+	..()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/compressor/LateInitialize()
+	turbine = locate() in get_step(src, get_dir(inturf, src))
+	if(!turbine)
+		stat |= BROKEN
 
 
 #define COMPFRICTION 5e5
@@ -98,11 +102,14 @@
 
 	outturf = get_step(src, dir)
 
-	spawn(5)
+/obj/machinery/power/turbine/initialize(mapload)
+	..()
+	return INITIALIZE_HINT_LATELOAD
 
-		compressor = locate() in get_step(src, get_dir(outturf, src))
-		if(!compressor)
-			stat |= BROKEN
+/obj/machinery/power/turbine/LateInitialize()
+	compressor = locate() in get_step(src, get_dir(outturf, src))
+	if(!compressor)
+		stat |= BROKEN
 
 
 #define TURBPRES 9000000

@@ -137,10 +137,12 @@ var/list/tagger_locations = list()
 /obj/machinery/disposal/deliveryChute/New()
 	..()
 	processing_objects.Remove(src)
-	spawn(5)
-		trunk = locate() in src.loc
-		if(trunk)
-			trunk.linked = src	// link the pipe trunk to self
+
+/obj/machinery/disposal/deliveryChute/LateInitialize()
+	..()
+	trunk = locate() in src.loc
+	if(trunk)
+		trunk.linked = src	// link the pipe trunk to self
 
 /obj/machinery/disposal/deliveryChute/ui_interact()
 	return

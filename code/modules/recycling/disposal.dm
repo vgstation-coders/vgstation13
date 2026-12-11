@@ -32,20 +32,19 @@
 	return TRUE
 
 /obj/machinery/disposal/initialize(mapload)
-	. = ..()
+	..()
 	if(mapload)
 		add_self_to_holomap()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/disposal/LateInitialize()
+	handle_trunk()
 
 /obj/machinery/disposal/no_deconstruct
 	deconstructable = FALSE
 
 // create a new disposal
 // find the attached trunk (if present) and init gas resvr.
-/obj/machinery/disposal/New()
-	..()
-	spawn(5)
-		handle_trunk()
-
 
 /obj/machinery/disposal/proc/handle_trunk()
 	for(var/obj/structure/disposalpipe/trunk/O in loc.contents)//This is more efficient than locate()
@@ -1510,11 +1509,14 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 /obj/structure/disposalpipe/trunk/New()
 	. = ..()
 	update_dir()
-
-	spawn(1)
-		getlinked()
-
 	update()
+
+/obj/structure/disposalpipe/trunk/initialize(mapload)
+	..()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/structure/disposalpipe/trunk/LateInitialize()
+	getlinked()
 
 /obj/structure/disposalpipe/trunk/update_dir()
 	dpdir = dir
@@ -1653,7 +1655,6 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 	density = 1
 	anchored = 1
 	var/active = 0
-	var/turf/target	// this will be where the output objects are 'thrown' to.
 	var/mode = 0
 	var/obj/structure/disposalpipe/trunk/trunk
 	var/deconstructable = TRUE
@@ -1662,26 +1663,22 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 	return TRUE
 
 /obj/structure/disposaloutlet/initialize(mapload)
-	. = ..()
+	..()
 	if(mapload)
 		add_self_to_holomap()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/structure/disposaloutlet/LateInitialize()
+	trunk = locate() in loc
+	if(trunk)
+		if(trunk.disposaloutlet != src)
+			trunk.disposaloutlet = src
+		if(trunk.linked != trunk.disposaloutlet)
+			trunk.linked = trunk.disposaloutlet
 
 /obj/structure/disposaloutlet/no_deconstruct
 	deconstructable = FALSE
 
-/obj/structure/disposaloutlet/New()
-	. = ..()
-	spawn(1)
-		target = get_ranged_target_turf(src, dir, 10)
-
-		trunk = locate() in loc
-
-		if(trunk)
-			if(trunk.disposaloutlet != src)
-				trunk.disposaloutlet = src
-
-			if(trunk.linked != trunk.disposaloutlet)
-				trunk.linked = trunk.disposaloutlet
 
 /obj/structure/disposaloutlet/Destroy()
 	if(trunk)
@@ -1707,6 +1704,8 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 	playsound(src, 'sound/machines/hiss.ogg', 50, 0, 0)
 
 	if(H)
+		// Worked out here, not at creation: whoever builds an outlet sets its dir after new.
+		var/turf/target = get_ranged_target_turf(src, dir, 10)
 		for(var/atom/movable/AM in H)
 			AM.forceMove(src.loc)
 			AM.pipe_eject(dir)

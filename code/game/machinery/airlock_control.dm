@@ -147,12 +147,21 @@
 
 /obj/machinery/door/airlock/initialize(mapload)
 	. = ..()
+	if(closeOtherId != null)
+		. = INITIALIZE_HINT_LATELOAD
 	if (!radio_controller)
 		return
 	if(frequency)
 		set_frequency(frequency)
 
 	update_icon()
+
+/obj/machinery/door/airlock/LateInitialize()
+	..()
+	for (var/obj/machinery/door/airlock/A in all_doors)
+		if(A.closeOtherId == closeOtherId && A != src)
+			closeOther = A
+			break
 
 
 /obj/machinery/airlock_sensor
