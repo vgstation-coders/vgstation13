@@ -11,11 +11,11 @@
 
 
 
-/obj/item/mounted/poster/New(turf/loc, var/datum/poster/predesign=null)
+/obj/item/mounted/poster/initialize(mapload, var/datum/poster/predesign=null)
+	. = ..()
 	design = predesign
 	if(!design)
 		pick_design()
-	..()
 
 /obj/item/mounted/poster/examine(mob/user)
 	..()

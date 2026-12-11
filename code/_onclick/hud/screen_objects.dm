@@ -73,14 +73,10 @@
 /obj/abstract/screen/schematics
 	var/datum/rcd_schematic/ourschematic
 
-/obj/abstract/screen/schematics/New(var/atom/loc, var/datum/rcd_schematic/ourschematic)
-	if(!ourschematic)
-		qdel(src)
-		return
-	..()
-
 /obj/abstract/screen/schematics/initialize(mapload, var/datum/rcd_schematic/ourschematic)
 	. = ..()
+	if(!ourschematic)
+		return INITIALIZE_HINT_QDEL
 	src.ourschematic = ourschematic
 	icon = ourschematic.icon
 	icon_state = ourschematic.icon_state
@@ -125,7 +121,7 @@
 //Basically alternatives to pop-up windows. Good for immersions, etc.
 //
 //So here's how it works:
-//1- a user opened your machine's interface, make and store a new /obj/abstract/screen/interface (check New() bellow to understand the different parameters)
+//1- a user opened your machine's interface, make and store a new /obj/abstract/screen/interface (check initialize() bellow to understand the different parameters)
 //2- you can give your object a name so it wears it upon mouse_over
 //3- add the object to your user's screen like so: user.client.screen += your_button
 //4- once the user click on the button, interface_act() gets called. If your machine has multiple buttons, set different "action" vars to differentiate them.
@@ -139,7 +135,8 @@
 	var/obj/machine = null
 	var/action = ""
 
-/obj/abstract/screen/interface/New(turf/loc,u,m,a,i,i_s="",l="CENTER,CENTER",px=0,py=0)
+/obj/abstract/screen/interface/initialize(mapload,u,m,a,i,i_s="",l="CENTER,CENTER",px=0,py=0)
+	. = ..()
 	user = u			//the user whose screen the button is gonna appear on, so we can relay the info to the machine
 	machine = m			//the machine we're the interface of (ex: gravpult)
 	action = a			//your action, use any string (ex:"Launch").
@@ -148,7 +145,6 @@
 	screen_loc = l		//where your button will appear on the user's screen, check DM documentation for nomenclature.
 	pixel_x = px		//pixel_x should you need it
 	pixel_y = py		//pixel_y should you need it
-	..()
 
 /obj/abstract/screen/interface/Click(location,control,params)
 	machine.interface_act(user,action)

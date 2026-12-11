@@ -166,7 +166,7 @@ here is an example of what it might look like:
 /obj/structure/radial_gen/cellular_automata/ice/makefloor(var/turf/unsimulated/floor/snow/T)
 	if(T && T.snowballs)
 		T.clear_contents(list(type))
-		var/obj/glacier/G = new /obj/glacier(T,icon_update_later = 1)
+		var/obj/glacier/G = new /obj/glacier(T, 1)
 		list_of_turfs += G
 
 /obj/structure/radial_gen/cellular_automata/ice/apply_mapgrid_to_turfs(var/turf/bottomleft)

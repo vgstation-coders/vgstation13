@@ -124,12 +124,9 @@
 	element_flags = MINDUI_FLAG_TOOLTIP
 	var/datum/virtual_z/v
 
-/obj/abstract/mind_ui_element/hoverable/virtual_z_display/New(turf/loc, var/datum/mind_ui/P, var/datum/virtual_z/vz, var/is_current = FALSE)
-	v = vz
-	..()
-
 /obj/abstract/mind_ui_element/hoverable/virtual_z_display/initialize(mapload, var/datum/mind_ui/P, var/datum/virtual_z/vz, var/is_current = FALSE)
 	. = ..()
+	v = vz
 
 	var/usable_size = ZMAP_UI_SIZE - 2 * ZMAP_UI_PADDING
 	var/scale_x = usable_size / world.maxx

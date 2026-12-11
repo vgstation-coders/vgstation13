@@ -1059,10 +1059,6 @@
 	harmfultocorgis = TRUE
 	var/letterletter = "S"
 
-// Declares its arguments so that callers can name them (new /obj/item/weapon/reagent_containers/food/snacks/chocoladeletter(loc = ..., letterfood = ...)).
-/obj/item/weapon/reagent_containers/food/snacks/chocoladeletter/New(loc,var/letterfood = letterletter)
-	..(loc, letterfood)
-
 /obj/item/weapon/reagent_containers/food/snacks/chocoladeletter/initialize(mapload, var/letterfood = letterletter)
 	. = ..()
 	var/list/lettermaker = list("letter_message" = letterfood,

@@ -620,14 +620,10 @@ var/list/mind_ui_windows_by_host = list()
 	var/offset_x = 0
 	var/offset_y = 0
 
-/obj/abstract/mind_ui_element/New(turf/loc, var/datum/mind_ui/P)
-	if (!istype(P))
-		qdel(src)
-		return
-	..()
-
 /obj/abstract/mind_ui_element/initialize(mapload, datum/mind_ui/P)
 	. = ..()
+	if (!istype(P))
+		return INITIALIZE_HINT_QDEL
 	base_icon_state = icon_state
 	parent = P
 	UpdateUIScreenLoc()

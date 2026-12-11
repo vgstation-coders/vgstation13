@@ -134,7 +134,7 @@ var/list/station_holomaps = list()
 				if (!get_rank)
 					return
 				if ("[get_rank]_[original_zLevel]" in workplace_markers)
-					button_workplace = new (user.hud_used.holomap_obj,user,src,"Find Workplace",'icons/effects/64x32.dmi',"workplace",l="CENTER+3,CENTER-4")
+					button_workplace = new (user.hud_used.holomap_obj,user,src,"Find Workplace",'icons/effects/64x32.dmi',"workplace","CENTER+3,CENTER-4")
 					button_workplace.name = "Find Workplace"
 					button_workplace.alpha = 0
 					animate(button_workplace, alpha = 255, time = 5, easing = LINEAR_EASING)

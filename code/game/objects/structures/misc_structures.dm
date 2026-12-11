@@ -60,11 +60,12 @@
 		QDEL_NULL(display_head)
 	..()
 
-/obj/structure/headpole/with_head/New(atom/A)
+/obj/structure/headpole/with_head/initialize(mapload)
+	// The parent sets itself up around the head, so it has to exist first
 	var/obj/item/organ/external/head/H = new (src)
 	H.name = "severed head"
 	spear = new (src)
-	..(A, H)
+	. = ..(mapload, H)
 
 /obj/structure/bigpeppermint_red
 	name = "mounted peppermint"

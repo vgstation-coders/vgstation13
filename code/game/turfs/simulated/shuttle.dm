@@ -383,9 +383,9 @@
 	origin_tech = Tc_MATERIALS + "=1"
 	var/wall_type = /turf/simulated/wall/shuttle/panel
 
-/obj/item/stack/shuttle_panel/New(var/loc, var/amount=null)
+/obj/item/stack/shuttle_panel/initialize(mapload, amount)
+	. = ..()
 	recipes = shuttle_panel_recipes
-	return ..()
 
 /obj/item/stack/shuttle_panel/black
 	name = "black shuttle panel"
@@ -394,9 +394,9 @@
 	icon_state = "panel_black"
 	wall_type = /turf/simulated/wall/shuttle/panel/black
 
-/obj/item/stack/shuttle_panel/black/New(var/loc, var/amount=null)
+/obj/item/stack/shuttle_panel/black/initialize(mapload, amount)
+	. = ..()
 	recipes = shuttle_panel_black_recipes
-	return ..()
 
 /turf/simulated/wall/shuttle/panel
 	name = "shuttle wall"

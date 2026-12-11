@@ -356,13 +356,11 @@
 	item_state = "cell"
 	origin_tech = Tc_POWERSTORAGE + "=1"
 
-/obj/item/weapon/cell/leadacid/New(var/loc,var/quality=1)
-	maxcharge*=quality
-	rating*=quality
-	..()
-
 /obj/item/weapon/cell/leadacid/initialize(mapload, var/quality=1)
 	. = ..()
+	maxcharge*=quality
+	rating*=quality
+	charge = maxcharge // The parent filled us up to the unscaled maxcharge
 	if(quality < 1)
 		name = "improvised " + name
 	else if(quality > 1.5)

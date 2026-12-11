@@ -786,10 +786,6 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	build_path = /obj/machinery/chem_dispenser/single
 	var/single_reagent = WATER
 
-// Declares optional_reagent so new(loc, optional_reagent = X) still works.
-/obj/item/weapon/circuitboard/chem_dispenser/single/New(var/loc, var/optional_reagent)
-	..(loc, optional_reagent)
-
 /obj/item/weapon/circuitboard/chem_dispenser/single/initialize(mapload, var/optional_reagent)
 	. = ..()
 	if(optional_reagent)

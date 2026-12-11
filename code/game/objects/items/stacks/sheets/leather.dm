@@ -212,9 +212,9 @@
 		return 1
 	return ..()
 
-/obj/item/stack/sheet/leather/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/leather/initialize(mapload, amount)
+	. = ..()
 	recipes = leather_recipes
-	return ..()
 
 
 

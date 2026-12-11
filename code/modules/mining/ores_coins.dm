@@ -109,9 +109,9 @@
 			if(atm.on_fire) // For extinguishing objects on fire
 				atm.extinguish()
 
-/obj/item/stack/ore/glass/New(var/loc, var/amount=null)
+/obj/item/stack/ore/glass/initialize(mapload, amount)
+	. = ..()
 	recipes = sand_recipes
-	..()
 
 /obj/item/stack/ore/glass/attackby(obj/item/weapon/W, mob/user)
 	..()

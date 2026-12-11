@@ -29,12 +29,12 @@
 		return
 	return ..()
 
-/obj/structure/wreath/New(var/newloc, var/ndir, var/built = 1)
+/obj/structure/wreath/initialize(mapload, var/ndir, var/built = 1)
+	. = ..()
 	if(built) //mapped in ones will not break thanks to this
 		pixel_x = (ndir & 3) ? 0 : (ndir == 4 ? -24 * PIXEL_MULTIPLIER: 24 * PIXEL_MULTIPLIER)
 		pixel_y = (ndir & 3) ? (ndir == 1 ? -24 * PIXEL_MULTIPLIER: 24 * PIXEL_MULTIPLIER) : 0
 		dir = ndir
-	..()
 
 /obj/item/mounted/frame/wreath/wreath_bow/do_build(turf/on_wall, mob/user)
 	new /obj/structure/wreath/wreath_bow(get_turf(src), get_dir(on_wall, user), 1)

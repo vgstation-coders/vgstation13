@@ -59,7 +59,7 @@
 //the space pirates knew how to drink
 /obj/structure/closet/crate/secure/loot/vg_va11halla/initialize(mapload)
 	. = ..()
-	new/obj/item/weapon/circuitboard/chem_dispenser/single(src, optional_reagent = "karmotrine")
+	new/obj/item/weapon/circuitboard/chem_dispenser/single(src, "karmotrine")
 	new/obj/item/weapon/reagent_containers/food/drinks/shaker(src)
 	new/obj/item/weapon/book/manual/barman_recipes(src)
 

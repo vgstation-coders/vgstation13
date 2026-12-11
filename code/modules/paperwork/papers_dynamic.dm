@@ -64,13 +64,13 @@
 	if(icon_updates)
 		..()
 
-/obj/item/weapon/paper/merchant/New(loc,mob/living/carbon/human/merchant)
+/obj/item/weapon/paper/merchant/initialize(mapload, mob/living/carbon/human/merchant)
+	. = ..()
 	if(merchant)
 		merchant.client.prefs.update_preview_icon(0) //This is necessary because if they don't check their character sheet it never generates!
 		mugshots += fcopy_rsc(merchant.client.prefs.preview_icon_front)
 		mugshots += fcopy_rsc(merchant.client.prefs.preview_icon_side)
 		apply_text(merchant)
-	..()
 
 /obj/item/weapon/paper/merchant/show_text(var/mob/user, var/links = FALSE, var/starred = FALSE)
 	var/index = 1
@@ -185,7 +185,8 @@
 	name = "\improper Armory Inventory Manifest"
 	areastocheck = list(/area/security/armory,/area/security/warden)
 
-/obj/item/weapon/paper/audit/New(loc, user, account, wage, newwage)
+/obj/item/weapon/paper/audit/initialize(mapload, user, account, wage, newwage)
+	. = ..()
 	name = "Wage Audit - [account]"
 	display_x = 500
 	display_y = 600
@@ -206,4 +207,3 @@
 			<I>Central Command Audits Department</I>
 			</body></html>"}
 	CentcommStamp(src)
-	..()

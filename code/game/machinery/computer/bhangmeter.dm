@@ -109,7 +109,7 @@ var/list/list/sensed_explosions = list()
 		user.register_event(/event/face, src, /obj/machinery/station_map/proc/checkPosition)
 		to_chat(user, "<span class='notice'>A hologram of the station appears before your eyes.</span>")
 
-		watcher_buttons["\ref[user]"] = new /obj/abstract/screen/interface(user.hud_used.holomap_obj,user,src,"Database",'icons/effects/64x32.dmi',"database",l="CENTER-0.5,CENTER-4")
+		watcher_buttons["\ref[user]"] = new /obj/abstract/screen/interface(user.hud_used.holomap_obj,user,src,"Database",'icons/effects/64x32.dmi',"database","CENTER-0.5,CENTER-4")
 		var/obj/abstract/screen/interface/button_database = watcher_buttons["\ref[user]"]
 		button_database.name = "Database"
 		button_database.alpha = 0

@@ -672,14 +672,10 @@
 	offset_y = -87
 	layer = MIND_UI_BUTTON
 
-/obj/abstract/mind_ui_element/hoverable/hex_controller/New(turf/loc, var/datum/mind_ui/hex_controller/P)
-	if (!istype(P))
-		qdel(src)
-		return
-	..()
-
 /obj/abstract/mind_ui_element/hoverable/hex_controller/initialize(mapload, var/datum/mind_ui/hex_controller/P)
 	. = ..()
+	if (!istype(P))
+		return INITIALIZE_HINT_QDEL
 	if (P.controller > 1)
 		offset_y = -87 + (28*(P.controller-1))
 	UpdateUIScreenLoc()
@@ -1671,14 +1667,10 @@
 	var/datum/faction/bloodcult/cult
 	var/datum/role/cultist/cultist
 
-/obj/abstract/mind_ui_element/hoverable/bloodcult_ritual/New(turf/loc, var/datum/mind_ui/P)
-	if (!istype(P))
-		qdel(src)
-		return
-	..()
-
 /obj/abstract/mind_ui_element/hoverable/bloodcult_ritual/initialize(mapload, var/datum/mind_ui/P)
 	. = ..()
+	if (!istype(P))
+		return INITIALIZE_HINT_QDEL
 	cult = find_active_faction_by_type(/datum/faction/bloodcult)
 	var/mob/M = GetUser()
 	if (!M)
@@ -1698,7 +1690,7 @@
 
 /obj/abstract/mind_ui_element/hoverable/bloodcult_ritual/Appear()
 	..()
-	//we constantly remove ourself from client.screen, as the holder we spawned in New() takes care of displaying us in our animate()'d glory
+	//we constantly remove ourself from client.screen, as the holder we spawned in initialize() takes care of displaying us in our animate()'d glory
 	var/mob/M = GetUser()
 	if (!M?.client)
 		return
@@ -1855,14 +1847,10 @@
 	tooltip_content = "<span class='sinister'>Hell...</span><br><span class='sinister'>Join...</span><br><span class='sinister'>Self...</span><br>"
 	tooltip_theme = "radial-cult"
 
-/obj/abstract/mind_ui_element/hoverable/ritual_narsie/New(turf/loc, var/datum/mind_ui/P)
-	if (!istype(P))
-		qdel(src)
-		return
-	..()
-
 /obj/abstract/mind_ui_element/hoverable/ritual_narsie/initialize(mapload, var/datum/mind_ui/P)
 	. = ..()
+	if (!istype(P))
+		return INITIALIZE_HINT_QDEL
 
 	//This horseshit magically lets have screen objects use animate(). Maybe I should make it a default mindUI feature at some point. -Deity
 	animate(src, pixel_y = 1 * PIXEL_MULTIPLIER , time = 10, loop = -1, easing = SINE_EASING)
@@ -1877,7 +1865,7 @@
 
 /obj/abstract/mind_ui_element/hoverable/ritual_narsie/Appear()
 	..()
-	//we constantly remove ourself from client.screen, as the holder we spawned in New() takes care of displaying us in our animate()'d glory
+	//we constantly remove ourself from client.screen, as the holder we spawned in initialize() takes care of displaying us in our animate()'d glory
 	var/mob/M = GetUser()
 	if (!M?.client)
 		return

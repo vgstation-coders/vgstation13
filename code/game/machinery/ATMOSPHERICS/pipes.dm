@@ -275,7 +275,7 @@
 			if(!found)
 				continue
 
-			var/obj/machinery/atmospherics/unary/vent/burstpipe/BP = new burst_type(T, setdir=direction)
+			var/obj/machinery/atmospherics/unary/vent/burstpipe/BP = new burst_type(T, direction)
 			BP.color=src.color
 			BP.invisibility=src.invisibility
 			BP.level=src.level

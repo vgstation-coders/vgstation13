@@ -8,10 +8,11 @@
 	dir = SOUTH
 	initialize_directions = SOUTH
 
-/obj/machinery/atmospherics/unary/vent/burstpipe/New(var/_loc, var/setdir=SOUTH)
+/obj/machinery/atmospherics/unary/vent/burstpipe/initialize(mapload, var/setdir=SOUTH)
+	. = ..()
 	// Easier spawning.
 	dir=setdir
-	..(_loc)
+	update_dir()
 
 /obj/machinery/atmospherics/unary/vent/burstpipe/hide(var/i)
 	if(level == 1 && istype(loc, /turf/simulated))
@@ -49,7 +50,7 @@
 			"[user] removes \the [src].", \
 			"<span class='notice'>You have removed \the [src].</span>", \
 			"You hear a ratchet.")
-		//new /obj/item/pipe(T, make_from=src)
+		//new /obj/item/pipe(T, null, null, src)
 		qdel(src)
 
 /obj/machinery/atmospherics/unary/vent/burstpipe/heat_exchanging

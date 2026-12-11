@@ -121,7 +121,7 @@ var/list/gravpults = list()
 
 
 
-		button_launch = new (user.hud_used.holomap_obj,user,src,"launch",'icons/effects/64x32.dmi',"launch",l="CENTER,CENTER-4")
+		button_launch = new (user.hud_used.holomap_obj,user,src,"launch",'icons/effects/64x32.dmi',"launch","CENTER,CENTER-4")
 		button_launch.name = "Launch"
 		button_launch.alpha = 0
 		animate(button_launch, alpha = 255, time = 5, easing = LINEAR_EASING)

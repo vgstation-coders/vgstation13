@@ -53,9 +53,9 @@
 /obj/item/stack/sheet/metal/cyborg
 	starting_materials = null
 
-/obj/item/stack/sheet/metal/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/metal/initialize(mapload, amount)
+	. = ..()
 	recipes = metal_recipes
-	return ..()
 
 /*
  * Plasteel
@@ -75,9 +75,9 @@
 	w_type = RECYK_METAL
 	melt_temperature = MELTPOINT_STEEL+500
 
-/obj/item/stack/sheet/plasteel/New(var/loc, var/amount=null)
-		recipes = plasteel_recipes
-		return ..()
+/obj/item/stack/sheet/plasteel/initialize(mapload, amount)
+	. = ..()
+	recipes = plasteel_recipes
 
 /*
  * Wood
@@ -111,9 +111,9 @@
 /obj/item/stack/sheet/wood/cultify()
 	return
 
-/obj/item/stack/sheet/wood/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/wood/initialize(mapload, amount)
+	. = ..()
 	recipes = wood_recipes
-	return ..()
 
 /*
  * Cloth
@@ -335,9 +335,9 @@
 	w_type=RECYK_MISC
 
 
-/obj/item/stack/sheet/cardboard/New(var/loc, var/amount=null)
-		recipes = cardboard_recipes
-		return ..()
+/obj/item/stack/sheet/cardboard/initialize(mapload, amount)
+	. = ..()
+	recipes = cardboard_recipes
 
 /obj/item/stack/sheet/cardboard/recycle(var/datum/materials/rec)
 	rec.addAmount(MAT_CARDBOARD, amount * get_material_cc_per_sheet(MAT_CARDBOARD))
@@ -358,9 +358,9 @@ var/list/datum/stack_recipe/charcoal_recipes = list ()
 	w_type = RECYK_WOOD
 	flammable = TRUE
 
-/obj/item/stack/sheet/charcoal/New(var/loc, var/amount=null)
-		recipes = charcoal_recipes
-		return ..()
+/obj/item/stack/sheet/charcoal/initialize(mapload, amount)
+	. = ..()
+	recipes = charcoal_recipes
 
 
 /obj/item/stack/sheet/bone
@@ -384,9 +384,9 @@ var/list/datum/stack_recipe/charcoal_recipes = list ()
 	starting_materials = list(MAT_BRASS = CC_PER_SHEET_BRASS)
 	mat_type = MAT_BRASS
 
-/obj/item/stack/sheet/brass/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/brass/initialize(mapload, amount)
+	. = ..()
 	recipes = brass_recipes
-	return ..()
 
 /obj/item/stack/sheet/ralloy
 	name = "replicant alloy"
@@ -398,6 +398,6 @@ var/list/datum/stack_recipe/charcoal_recipes = list ()
 	starting_materials = list(MAT_RALLOY = CC_PER_SHEET_RALLOY)
 	mat_type = MAT_RALLOY
 
-/obj/item/stack/sheet/ralloy/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/ralloy/initialize(mapload, amount)
+	. = ..()
 	recipes = ralloy_recipes
-	return ..()

@@ -37,7 +37,8 @@ var/list/obj/machinery/singularity/white_hole_candidates
 	var/repels = FALSE //For pushing stuff out the other end
 	var/list/speech_messages = list() //Time is occuring in random pockets. The laws of causality no longer apply.
 
-/obj/machinery/singularity/New(loc, var/starting_energy = 50, var/temp = 0)
+/obj/machinery/singularity/initialize(mapload, var/starting_energy = 50, var/temp = 0)
+	. = ..()
 	//CARN: admin-alert for chuckle-fuckery.
 	icon_state = modifier + icon_state
 	admin_investigate_setup()
@@ -47,10 +48,6 @@ var/list/obj/machinery/singularity/white_hole_candidates
 		spawn(temp)
 			qdel(src)
 
-	..()
-
-/obj/machinery/singularity/initialize(mapload)
-	. = ..()
 	machines -= src
 	power_machines += src
 	for(var/obj/machinery/singularity_beacon/singubeacon in machines)

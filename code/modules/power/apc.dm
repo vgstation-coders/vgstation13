@@ -141,8 +141,8 @@
 	light_range = 0
 	light_power = 0
 
-/obj/machinery/power/apc/frame/New()
-	return ..(loc, dir, 1)
+/obj/machinery/power/apc/frame/initialize(mapload)
+	. = ..(mapload, dir, 1)
 
 /obj/machinery/power/apc/proc/init()
 	has_electronics = 2 //installed and secured

@@ -389,16 +389,11 @@ var/obj/effect/weather_holder/blizzard/heavy/heavy_blizzard_image = null //exist
 /obj/glacier/canSmoothWith()
 	return list(/obj/glacier)
 
-/obj/glacier/New(loc, icon_update_later = 0)
-	var/turf/unsimulated/floor/snow/T = loc
-	if(!istype(T))
-		qdel(src)
-		return
-	..()
-
 /obj/glacier/initialize(mapload, icon_update_later = 0)
 	. = ..()
 	var/turf/unsimulated/floor/snow/T = loc
+	if(!istype(T))
+		return INITIALIZE_HINT_QDEL
 	T.snowballs = -1
 	if(icon_update_later)
 		relativewall()

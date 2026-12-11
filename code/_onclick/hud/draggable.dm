@@ -34,8 +34,8 @@
 ///////////////////////////////////////////////
 
 
-/obj/abstract/screen/draggable/New(loc, mob/user)
-	..()
+/obj/abstract/screen/draggable/initialize(mapload, mob/user)
+	. = ..()
 //But no seriously, fuck byond
 	fuckbyond = new /obj/abstract/screen/fuckbyond(src)
 

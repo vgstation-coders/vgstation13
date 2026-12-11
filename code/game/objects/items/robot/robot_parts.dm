@@ -48,11 +48,11 @@
 	var/tail_type = "vox"
 	var/static/list/tail_icons = list()
 
-/obj/item/robot_parts/tail/New(loc, type_of_tail)
+/obj/item/robot_parts/tail/initialize(mapload, type_of_tail)
+	. = ..()
 	if(type_of_tail)
 		tail_type = type_of_tail
 	update_icon()
-	return ..()
 
 /obj/item/robot_parts/tail/on_attach(datum/organ/external/tail/attached_site)
 	attached_site.tail_type = tail_type
