@@ -35,6 +35,7 @@
 #include "pai_href.dm"
 #include "preferences.dm"
 #include "radio_speech.dm"
+#include "radio_vlevels.dm"
 #include "ray.dm"
 #include "reagent_ids.dm"
 #include "reagent_recipe_collisions.dm"
