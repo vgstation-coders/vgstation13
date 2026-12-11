@@ -1152,6 +1152,7 @@ var/list/icon_state_to_appearance = list()
 		if(istype(tunnel))
 			// Small chance to have forks in our tunnel; otherwise dig our tunnel.
 			if(i > 3 && prob(20))
+				mineral_turfs -= tunnel // Replaced without its ChangeTurf(), which would take it off the list
 				new src.type(tunnel, rand(10, 15), 0, dir)
 			else
 				SpawnFloor(tunnel)
