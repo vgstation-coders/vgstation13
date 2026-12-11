@@ -36,9 +36,12 @@
 	set_ready_state(0)
 	if(delay > 0)
 		// A later shot schedules its own refresh for the extended cooldown.
-		spawn(delay + MECHA_COOLDOWN_REFRESH_GRACE)
-			if(chassis)
-				is_ready()
+		addtimer(new /callback(src, nameof(src::refresh_ready_state())), delay + MECHA_COOLDOWN_REFRESH_GRACE)
+
+/// Refreshes the module's ready state once its scheduled cooldown has expired.
+/obj/item/mecha_parts/mecha_equipment/proc/refresh_ready_state()
+	if(chassis)
+		is_ready()
 
 /obj/item/mecha_parts/mecha_equipment/proc/is_ready()
 	if(get_cooldown_remaining() > 0)
