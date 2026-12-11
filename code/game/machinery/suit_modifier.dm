@@ -317,6 +317,14 @@
 		spawn(rand(4 SECONDS, 5 SECONDS) / apply_multiplier)
 			playsound(src, 'sound/items/Welder.ogg', 50, 1)
 		if(do_after(H, src, 8 SECONDS / apply_multiplier, needhand = FALSE))
+			//The module can be deleted, taken or made invalid while the
+			//installation runs; re-check before touching it again.
+			if(QDELETED(RM) || !(RM in modules_to_install))
+				say("The module is no longer available for installation.", class = "binaryradio")
+				continue
+			if(!R.can_install_module(RM, H))
+				say("Unable to install \the [RM] into \the [R].", class = "binaryradio")
+				continue
 			if(R.install_module(RM, H, TRUE))
 				modules_to_install.Remove(RM)
 			else

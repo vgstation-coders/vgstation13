@@ -16,10 +16,14 @@
 
 
 /obj/item/rig_module/Destroy()
-	if(rig)
-		rig.uninstall_module(src, null, TRUE)
-	else if(activated)
-		deactivate()
+	if(rig && (src in rig.modules))
+		rig.uninstall_module(src, null, TRUE) //Also deactivates, while rig is still set.
+	else
+		//Not installed but still attached to a suit: switch off and clear the
+		//back-reference so nothing stays active or holds a stale suit.
+		if(activated)
+			deactivate()
+		rig = null
 	return ..()
 
 
@@ -418,7 +422,7 @@
 //Capacity expansion module
 /obj/item/rig_module/expansion
 	name = "hardsuit capacity expander"
-	desc = "An auxiliary power bus and mounting rail that lets a hardsuit carry one more module than its frame was built for."
+	desc = "An auxiliary power bus and mounting rail that gives a hardsuit room for more modules than its frame was built for."
 	complexity = 0 //It must not consume the capacity it provides.
 	var/capacity_bonus = RIG_EXPANSION_CAPACITY
 

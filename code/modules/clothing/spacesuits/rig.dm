@@ -296,7 +296,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		if(feedback && user)
 			to_chat(user, "<span class='warning'>\The [M] is already installed in \the [src].</span>")
 		return FALSE
-	if(!M.redundant && locate(M.type) in modules)
+	if(!M.redundant && (locate(M.type) in modules))
 		if(feedback && user)
 			to_chat(user, "<span class='warning'>\The [src] already has a module of that type.</span>")
 		return FALSE
@@ -344,6 +344,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	if(!deleting && !M.can_uninstall(src, user, TRUE))
 		return FALSE
 	M.deactivate() //While rig is still set, so event-registering modules can unregister.
+	if(wearer)
+		M.on_unequip() //Mirror install_module(): a worn suit tells the module it is going away.
 	modules.Remove(M)
 	M.rig = null
 	M.uninstalled(src, user)
