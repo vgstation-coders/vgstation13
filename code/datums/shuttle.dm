@@ -580,12 +580,16 @@
 
 /datum/shuttle/proc/complete_flight()
 	if(destination_port)
-		animate_landing()
 		var/obj/docking_port/destination/D = destination_port
 		var/landed = move_to_dock(D)
+		// Animate after the move: the destination's turfs are new, and animating before it would leave
+		// them behind while the objects on them slide, so wall mounts float off their walls.
+		if(landed)
+			animate_landing()
 		destination_port = null
 		if(!landed)
-			handle_failed_landing(D)
+			if(handle_failed_landing(D))
+				animate_landing()
 			// After handle_failed_landing(): ending a docking approach deletes its temporary port
 			docking_flight_aborted(D)
 
@@ -1233,6 +1237,10 @@
 						modern_pc.overlays += mutable_appearance(icon = 'icons/turf/floors.dmi', icon_state = "plating", layer = CATWALK_LAYER, plane = ABOVE_PLATING_PLANE)
 						if(!modern_pc.hatch_open && modern_pc.hatch_installed)
 							modern_pc.overlays += mutable_appearance(icon = 'icons/turf/catwalks.dmi', icon_state = "[modern_pc.icon_state]_olay", layer = PAINT_LAYER, plane = TURF_PLANE)
+				// The new turf starts with no overlays, so carry the dents and scorch marks over along with broken and burnt.
+				if(ancient.broken_overlay && (ancient.broken || ancient.burnt))
+					modern.broken_overlay = image(ancient.broken_overlay.icon, modern, ancient.broken_overlay.icon_state)
+					modern.overlays += modern.broken_overlay
 				// Re-resolve below-floor visibility now that floor_tile and intact reflect the ancient turf's actual state.
 				modern.levelupdate()
 			if(rotate)
@@ -1343,11 +1351,13 @@
 	if(!dest_climate)
 		dest_climate = SSweather.get_climate(dest_v)
 
+	var/list/turf/covered_turfs = list()
 	for(var/turf/T in shuttle_contents())
 		for(var/obj/effect/edge_overlay/E in T)
 			qdel(E)
 		if(T in corner_turfs)
 			continue
+		covered_turfs += T
 		if(dest_v)
 			T.v = dest_v
 		if(source_climate)
@@ -1357,16 +1367,16 @@
 		for(var/obj/effect/weather_holder/WH in T.vis_contents)
 			T.vis_contents -= WH
 
+	// The shuttle's turfs are indoors now. Left on the destination's day/night list (from the level's
+	// own sampling, or from a shuttle that parked here before), the next time of day lights up the interior.
+	if(dest_v)
+		dest_v.daynight_turfs -= covered_turfs
+
 	// Re-register turfs left behind by the shuttle with the source climate and daynight
 	for(var/turf/old_turf in old_turfs)
 		if(source_climate)
 			source_climate.register_weather_turf(old_turf, TRUE)
-		var/area/old_area = old_turf.loc
-		if(isopensurface(old_area))
-			source_v?.daynight_turfs |= old_turf
-
-	if(source_v?.daynight_turfs.len)
-		SSDayNight.update_turf_lighting(old_turfs, source_v)
+	source_v?.add_daylight_turfs(old_turfs)
 
 	return 1
 
@@ -1874,11 +1884,7 @@
 	var/datum/climate/C = SSweather.get_climate(vz)
 	for(var/turf/T in turf_list)
 		C?.register_weather_turf(T, TRUE)
-		var/area/A = T.loc
-		if(isopensurface(A))
-			vz.daynight_turfs |= T
-	if(turf_list.len && vz)
-		SSDayNight.update_turf_lighting(turf_list, vz)
+	vz?.add_daylight_turfs(turf_list)
 
 /datum/landing_zone/proc/is_corner_turf(var/turf/T)
 	if(!turf_list.len || !T)
