@@ -330,9 +330,8 @@
 	var/list/installing = prepare_module_installation(R, H)
 	if(!installing.len && !cell)
 		return //prepare_module_installation() already put everything back
-	if(installing.len || cell)
-		activation_animation()
-		working_animation()
+	activation_animation()
+	working_animation()
 	for(var/obj/item/rig_module/RM in installing)
 		say("Installing \the [RM] into \the [R].", class = "binaryradio")
 		playsound(src, 'sound/mecha/hydraulic.ogg', 40, 1)
