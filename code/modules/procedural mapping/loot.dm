@@ -547,14 +547,10 @@
 	var/rolls
 	var/scatter = TRUE
 
-/obj/abstract/loot_spawner/New(var/cave = FALSE,var/override = FALSE)
+/obj/abstract/loot_spawner/initialize(mapload, cave = FALSE, override = FALSE)
 	..()
-	if(!table)
-		Destroy()
-		return
-	if(prob(20))
-		Destroy()
-		return
+	if(!table || prob(20))
+		return INITIALIZE_HINT_QDEL
 	if(locate(/obj/structure) in get_turf(src)) //if spawner is placed on a structure, just spawn one item on it
 		scatter = FALSE
 		roll_min = 1
@@ -583,7 +579,7 @@
 		else
 			for(var/item_type in loot)
 				new item_type(loc)
-	Destroy()
+	return INITIALIZE_HINT_QDEL
 
 /obj/abstract/loot_spawner/proc/spawn_into_container()
 	var/possible_container = pick(containers)
@@ -711,8 +707,8 @@
 		/obj/structure/closet/acloset,
 	)
 
-/obj/abstract/loot_spawner/exotic/New(var/cave, var/override)
-	..(cave, TRUE) //always spawn in the alien crates and not chests or regular crates
+/obj/abstract/loot_spawner/exotic/initialize(mapload, cave, override)
+	return ..(mapload, cave, TRUE) //always spawn in the alien crates and not chests or regular crates
 
 /obj/abstract/loot_spawner/food_or_drink
 	name = "food_or_drink spawner"

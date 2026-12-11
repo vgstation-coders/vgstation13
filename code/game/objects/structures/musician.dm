@@ -390,6 +390,8 @@
 	icon_state = "piano"
 	anchored = 1
 	density = 1
+	var/song_id = "piano" // Instrument the song plays.
+	var/song_ext // Sound file extension for that instrument, if not the song's default.
 	var/broken = 0
 	var/datum/song/song
 
@@ -402,7 +404,6 @@
 	..()
 	if (isobj(loc))//we probably spawned inside a supply crate
 		anchored = FALSE
-	song = new("piano", src)
 
 /obj/structure/piano/random/New()
 	..()
@@ -415,9 +416,12 @@
 	QDEL_NULL(song)
 	..()
 
-/obj/structure/piano/initialize()
-	song.tempo = song.sanitize_tempo(song.tempo) // tick_lag isn't set when the map is loaded
+/obj/structure/piano/initialize(mapload)
 	. = ..()
+	song = new(song_id, src)
+	if(song_ext)
+		song.instrumentExt = song_ext
+	song.tempo = song.sanitize_tempo(song.tempo) // tick_lag isn't set when the map is loaded
 
 /obj/structure/piano/attack_hand(mob/user)
 	if(!user.dexterity_check())
@@ -488,8 +492,5 @@
 	name = "xylophone"
 	desc = "Is this even a real instrument?"
 	icon_state = "xylophone"
-
-/obj/structure/piano/xylophone/New()
-	..()
-	song = new("xylophone", src)
-	song.instrumentExt = "mid"
+	song_id = "xylophone"
+	song_ext = "mid"
