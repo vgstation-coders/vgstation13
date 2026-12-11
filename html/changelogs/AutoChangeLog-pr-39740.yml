@@ -1,6 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- rscadd: "Added the Become Planet Resident ghost role: live as a native in a themed\
-    \ camp on one of the round's planets."
-- bugfix: Smithing hammers placed on maps no longer error when used.
