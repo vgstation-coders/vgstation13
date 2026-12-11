@@ -62,10 +62,10 @@
 	return FALSE
 
 // The biggest shuttle that docks at a free destination port aboard the ship, among those the ship carries along when it
-// moves (see will_carry_along()) or among those it sends away first: list(shuttle, port), or null if there's none.
+// moves (see will_carry_along()) or among those it sends away first: list(shuttle, ports), with every free port aboard
+// the ship it docks at, or null if there's none.
 /datum/unit_test/docking/ship_shuttle/proc/find_shuttle_aboard(datum/shuttle/ship, carried_along)
 	var/datum/shuttle/found
-	var/obj/docking_port/destination/found_port
 	for(var/obj/docking_port/destination/D in ship.docking_ports_aboard)
 		if(D.docked_with)
 			continue
@@ -74,9 +74,13 @@
 				continue
 			if(!found || count_turfs(S) > count_turfs(found))
 				found = S
-				found_port = D
-	if(found)
-		return list(found, found_port)
+	if(!found)
+		return
+	var/list/ports = list()
+	for(var/obj/docking_port/destination/D in ship.docking_ports_aboard)
+		if(!D.docked_with && (D in found.docking_ports))
+			ports += D
+	return list(found, ports)
 
 // The ship docks with another shuttle while a third is docked to a destination port aboard the ship. One it carries along
 // and one it sends away first are both tried, if the map has them.
@@ -95,11 +99,12 @@
 	if(sent_away)
 		check_shuttle_aboard(ship, sent_away[1], sent_away[2], FALSE)
 
-// The ship docks with another shuttle while carried is docked to carry_port, a destination port aboard the ship.
-// If comes_along, like a vox raid at a breach, move_to_dock() carries it along: its hull must count toward the room the
+// The ship docks with another shuttle while carried is docked to one of carry_ports, destination ports aboard the ship.
+// The first port that leaves the ship room to dock is used: a shuttle carried along at another may be in the way, and
+// the order of the ports depends on how the map was loaded. If comes_along, like a vox raid at a breach, move_to_dock() carries it along: its hull must count toward the room the
 // ship needs, and land clear of the vLevel's edges along with the ship's.
 // If not, like the Odyssey's transfer shuttle, the ship sends it away before moving: it must not count toward that room.
-/datum/unit_test/docking/ship_shuttle/proc/check_shuttle_aboard(datum/shuttle/ship, datum/shuttle/carried, obj/docking_port/destination/carry_port, comes_along)
+/datum/unit_test/docking/ship_shuttle/proc/check_shuttle_aboard(datum/shuttle/ship, datum/shuttle/carried, list/carry_ports, comes_along)
 
 	var/datum/shuttle/target
 	for(var/datum/shuttle/S in shuttles)
@@ -112,7 +117,7 @@
 
 	var/obj/docking_port/destination/carried_home = carried.current_port
 	var/obj/docking_port/destination/target_home = target.current_port
-	var/label = "[ship.name] [comes_along ? "carrying" : "sending away"] [carried.name] ([carried.type]) at [carry_port.areaname]"
+	var/label = "[ship.name] [comes_along ? "carrying" : "sending away"] [carried.name] ([carried.type])"
 
 	// Park the target in a vLevel with room for the ship and what it carries on any side
 	var/list/ship_size = ship.get_size()
@@ -124,16 +129,24 @@
 	if(!target.move_to_dock(park, ignore_innacuracy = TRUE))
 		fail("[label]: couldn't park [target.name] in a [side]x[side] vLevel")
 		return
-	if(!carried.move_to_dock(carry_port, ignore_innacuracy = TRUE) || ship.carried_shuttle_at(carry_port) != carried)
-		fail("[label]: [carried.name] couldn't dock aboard [ship.name]")
-		return
+	var/obj/docking_port/destination/carry_port
+	var/list/pair
+	var/list/errors
+	for(var/obj/docking_port/destination/D in carry_ports)
+		if(!carried.move_to_dock(D, ignore_innacuracy = TRUE) || ship.carried_shuttle_at(D) != carried)
+			fail("[label]: [carried.name] couldn't dock aboard [ship.name] at [D.areaname]")
+			return
+		carry_port = D
+		errors = list(SDR_ERR_NO_COMPATIBLE_PORT)
+		pair = ship.find_dock_pair(target, errors)
+		if(pair)
+			break
+	label += " at [carry_port.areaname]"
 
 	var/ship_turfs = count_turfs(ship)
 	var/carried_turfs = comes_along ? count_turfs(carried) : 0
-	var/list/errors = list(SDR_ERR_NO_COMPATIBLE_PORT)
-	var/list/pair = ship.find_dock_pair(target, errors)
 	if(!pair)
-		fail("[label]: no room alongside [target.name] in a [side]x[side] vLevel: [ship.dock_request_error_message(errors[1])]")
+		fail("[label]: no room alongside [target.name] in a [side]x[side] vLevel at any of its [length(carry_ports)] ports aboard: [ship.dock_request_error_message(errors[1])]")
 	else
 		var/list/footprint = pair[3]
 		if(footprint.len != ship_turfs + carried_turfs)
