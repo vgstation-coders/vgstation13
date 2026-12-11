@@ -105,6 +105,9 @@ var/global/mulebot_count = 0
 	cell.charge = 2000
 	cell.maxcharge = 2000
 	set_light(initial(luminosity))
+	setup_loading()
+
+/obj/machinery/bot/mulebot/proc/setup_loading()
 	mulebot_count += 1
 	if(!suffix)
 		suffix = "#[mulebot_count]"
@@ -583,7 +586,7 @@ var/global/mulebot_count = 0
 
 // called to load a crate
 /obj/machinery/bot/mulebot/proc/load(var/atom/movable/C)
-	initialize()
+	setup_loading()
 	if(wires.LoadCheck() && !is_type_in_list(C,can_load))
 		src.visible_message("[src] makes a sighing buzz.", "You hear an electronic buzzing sound.")
 		playsound(src, 'sound/machines/buzz-sigh.ogg', 50, 0)

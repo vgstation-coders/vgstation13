@@ -15,6 +15,9 @@
 
 /obj/machinery/computer/stacking_unit/initialize(mapload)
 	. = ..()
+	multitool_reinit()
+
+/obj/machinery/computer/stacking_unit/multitool_reinit()
 	if(frequency)
 		set_frequency(frequency)
 

@@ -61,6 +61,9 @@
 		set_frequency(frequency)
 	update()
 
+/obj/machinery/conveyor/multitool_reinit()
+	radio_setup()
+
 /obj/machinery/conveyor/proc/set_frequency(var/new_frequency)
 	radio_controller.remove_object(src, frequency)
 	frequency = new_frequency
@@ -490,8 +493,12 @@
 				break
 	if(!id_tag) //still no go
 		id_tag = "[rand(9999)]"
+	multitool_reinit()
+
+/obj/machinery/conveyor_switch/multitool_reinit()
+	if(frequency)
+		set_frequency(frequency)
 	update()
-	set_frequency(frequency)
 
 // update the icon depending on the position
 

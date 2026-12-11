@@ -128,6 +128,9 @@
 /obj/machinery/power/supermatter/initialize()
 	. = ..()
 	radio = new (src)
+	multitool_reinit()
+
+/obj/machinery/power/supermatter/multitool_reinit()
 	set_frequency(frequency) //also broadcasts
 
 /obj/machinery/power/supermatter/Destroy()
@@ -621,6 +624,9 @@
 
 /obj/machinery/computer/supermatter/initialize()
 	. = ..()
+	multitool_reinit()
+
+/obj/machinery/computer/supermatter/multitool_reinit()
 	set_frequency(frequency)
 
 /obj/machinery/computer/supermatter/process()

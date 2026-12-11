@@ -21,6 +21,9 @@ var/list/gateway_centers_away = list() //List containing the gateways on away mi
 /obj/machinery/gateway/initialize(mapload)
 	. = ..()
 	gateways.Add(src)
+	reset_gateway()
+
+/obj/machinery/gateway/proc/reset_gateway()
 	update_icon()
 	
 /obj/machinery/gateway/Destroy()
@@ -81,6 +84,9 @@ var/list/gateway_centers_away = list() //List containing the gateways on away mi
 /obj/machinery/gateway/center/initialize()
 	. = ..()
 	gateway_centers_station.Add(src)
+
+/obj/machinery/gateway/center/reset_gateway()
+	..()
 	wait = world.time + config.gateway_delay	//+ thirty minutes default
 
 /obj/machinery/gateway/center/process()

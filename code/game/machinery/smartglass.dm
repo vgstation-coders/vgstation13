@@ -105,7 +105,6 @@
 		var/newid = copytext(reject_bad_text(input(usr, "Specify the new ID tag for this machine", src, id_tag) as null|text), 1, MAX_MESSAGE_LEN)
 		if(newid)
 			id_tag = newid
-			initialize()
 		return MT_UPDATE
 
 	if("transparentoggle" in href_list)

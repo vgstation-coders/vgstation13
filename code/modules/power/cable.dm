@@ -73,20 +73,21 @@ By design, d1 is the smallest direction and d2 is the highest
 // the power cable object
 
 /obj/structure/cable/New(loc)
-	..()
-
 	// ensure d1 & d2 reflect the icon_state for entering and exiting cable
 	var/dash = findtext(icon_state, "-")
 	d1 = text2num(copytext(icon_state, 1, dash))
 	d2 = text2num(copytext(icon_state, dash + 1))
-	// d1 and d2 stay in New(): other cables read them in their own initialize().
+	// d1 and d2 are set in New() before ..(): other cables read them in their own initialize(), and so does our own.
+
+	..()
 
 /obj/structure/cable/initialize(mapload)
 	. = ..()
 	reset_plane()
 	setup_on_turf()
-	rebuild_from()
 	if(mapload)
+		// Mid-round, whatever lays the cable sets its directions and merges the powernets itself
+		rebuild_from()
 		add_self_to_holomap()
 
 /obj/structure/cable/proc/setup_on_turf()

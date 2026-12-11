@@ -18,6 +18,9 @@
 /obj/machinery/mineral/initialize(mapload)
 	. = ..()
 	mover = new
+	multitool_reinit()
+
+/obj/machinery/mineral/multitool_reinit()
 	if(frequency)
 		set_frequency(frequency)
 

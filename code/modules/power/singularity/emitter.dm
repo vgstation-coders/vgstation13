@@ -52,6 +52,9 @@
 		update_icon()
 		update_beam()
 
+	multitool_reinit()
+
+/obj/machinery/power/emitter/multitool_reinit()
 	if(frequency)
 		set_frequency(frequency)
 

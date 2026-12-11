@@ -96,6 +96,9 @@
 		frequency = freq
 	if (id != null)
 		id_tag = id
+	multitool_reinit()
+
+/obj/machinery/air_sensor/multitool_reinit()
 	set_frequency(frequency)
 
 /obj/machinery/computer/general_air_control
@@ -227,6 +230,9 @@ font-weight:bold;
 
 /obj/machinery/computer/general_air_control/initialize(mapload)
 	. = ..()
+	multitool_reinit()
+
+/obj/machinery/computer/general_air_control/multitool_reinit()
 	set_frequency(frequency)
 
 /obj/machinery/computer/general_air_control/multitool_menu(var/mob/user, var/obj/item/device/multitool/P)

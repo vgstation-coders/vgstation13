@@ -152,13 +152,15 @@
 		. = INITIALIZE_HINT_LATELOAD
 	if (!radio_controller)
 		return
+	multitool_reinit()
+
+/obj/machinery/door/airlock/multitool_reinit()
 	if(frequency)
 		set_frequency(frequency)
 
 	update_icon()
 
 /obj/machinery/door/airlock/LateInitialize()
-	..()
 	for (var/obj/machinery/door/airlock/A in all_doors)
 		if(A.closeOtherId == closeOtherId && A != src)
 			closeOther = A
@@ -246,7 +248,7 @@
 
 /obj/machinery/airlock_sensor/initialize(mapload, var/ndir, var/building=0)
 	. = ..()
-	set_frequency(frequency)
+	multitool_reinit()
 
 	// offset 24 pixels in direction of dir
 	// this allows the APC to be embedded in a wall, yet still inside an area
@@ -263,6 +265,9 @@
 		//stat |= MAINT
 		//src.update_icon()
 	update_icon()
+
+/obj/machinery/airlock_sensor/multitool_reinit()
+	set_frequency(frequency)
 
 /obj/machinery/airlock_sensor/multitool_menu(var/mob/user,var/obj/item/device/multitool/P)
 	return {"
@@ -349,9 +354,11 @@
 		//stat |= MAINT
 		//src.update_icon()
 
-	set_frequency(frequency)
+	multitool_reinit()
 	update_icon()
 
+/obj/machinery/access_button/multitool_reinit()
+	set_frequency(frequency)
 
 /obj/machinery/access_button/update_icon()
 	if(on)

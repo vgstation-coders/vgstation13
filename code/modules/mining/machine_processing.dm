@@ -21,6 +21,9 @@
 
 /obj/machinery/computer/smelting/initialize(mapload)
 	. = ..()
+	multitool_reinit()
+
+/obj/machinery/computer/smelting/multitool_reinit()
 	set_frequency(frequency)
 
 /obj/machinery/computer/smelting/proc/set_frequency(new_frequency)
@@ -341,9 +344,10 @@
 	for(var/recipe in typesof(/datum/smelting_recipe) - /datum/smelting_recipe)
 		recipes += new recipe()
 
-	set_frequency(frequency)
-
 	broadcast_status()
+
+/obj/machinery/mineral/processing_unit/multitool_reinit()
+	set_frequency(frequency)
 
 /obj/machinery/mineral/processing_unit/proc/broadcast_status()
 	var/list/data[5]

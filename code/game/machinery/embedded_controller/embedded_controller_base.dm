@@ -174,6 +174,10 @@
 
 /obj/machinery/embedded_controller/radio/initialize(mapload)
 	. = ..()
+	setup_program()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/embedded_controller/radio/proc/setup_program()
 	set_frequency(frequency)
 	var/datum/computer/file/embedded_program/new_prog = new
 
@@ -189,10 +193,14 @@
 	new_prog.master = src
 	program = new_prog
 
-	return INITIALIZE_HINT_LATELOAD
-
 /obj/machinery/embedded_controller/radio/LateInitialize()
 	program.signalDoor(tag_exterior_door, "update")		//signals connected doors to update their status
+	program.signalDoor(tag_interior_door, "update")
+
+// The program copies the tags when it is made, so a new one picks up the changed ones
+/obj/machinery/embedded_controller/radio/multitool_reinit()
+	setup_program()
+	program.signalDoor(tag_exterior_door, "update")
 	program.signalDoor(tag_interior_door, "update")
 
 /obj/machinery/embedded_controller/radio/update_icon()

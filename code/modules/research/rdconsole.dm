@@ -244,6 +244,10 @@ won't update every console in existence) but it's more of a hassle to do. Also, 
 		for(var/obj/machinery/r_n_d/server/centcom/S in machines)
 			S.assign_server_ids()
 			break
+	if(!.) // Keep a hint the parent returned
+		. = INITIALIZE_HINT_LATELOAD // Sync once the R&D machines around us are in rnd_machines
+
+/obj/machinery/computer/rdconsole/LateInitialize()
 	SyncRDevices()
 
 /*	Instead of calling this every tick, it is only being called when needed

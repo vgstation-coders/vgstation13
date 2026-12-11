@@ -28,11 +28,15 @@ var/list/pipenet_processing_objects = list()
 
 /datum/subsystem/pipenet/Initialize()
 	// Every machine connects before the first network is built, as a network spans many machines.
-	for (var/obj/machinery/atmospherics/machine in atmos_machines)
+	// A copy: tanks leave atmos_machines in atmos_init(), and still need their network built.
+	var/list/to_set_up = atmos_machines.Copy()
+	for (var/obj/machinery/atmospherics/machine in to_set_up)
 		machine.atmos_init()
 		CHECK_TICK
 
-	for (var/obj/machinery/atmospherics/machine in atmos_machines)
+	for (var/obj/machinery/atmospherics/machine in to_set_up)
+		if (QDELETED(machine)) // An unconnected pipe deletes itself in atmos_init()
+			continue
 		machine.build_network()
 
 		if (istype(machine, /obj/machinery/atmospherics/unary/vent_pump))
@@ -55,11 +59,15 @@ var/list/pipenet_processing_objects = list()
 	for(var/obj/machinery/atmospherics/machine in loaded)
 		machine.atmos_init()
 	for(var/obj/machinery/atmospherics/machine in loaded)
+		if(QDELETED(machine)) // An unconnected pipe deletes itself in atmos_init()
+			continue
 		machine.build_network()
 	for(var/obj/machinery/atmospherics/unary/vent_pump/vent in loaded)
-		vent.broadcast_status()
+		if(!QDELETED(vent))
+			vent.broadcast_status()
 	for(var/obj/machinery/atmospherics/unary/vent_scrubber/scrubber in loaded)
-		scrubber.broadcast_status()
+		if(!QDELETED(scrubber))
+			scrubber.broadcast_status()
 
 /datum/subsystem/pipenet/fire(resumed = FALSE)
 	if (!resumed)

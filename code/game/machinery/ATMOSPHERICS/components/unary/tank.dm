@@ -21,9 +21,15 @@
 /obj/machinery/atmospherics/unary/tank/initialize(mapload)
 	. = ..()
 	air_contents.temperature = init_temp
-	atmos_machines.Remove(src)
+	// Tanks don't process. Before SSpipenet starts, stay listed so its Initialize() connects us; atmos_init() then takes us out.
+	if(SSpipenet?.initialized)
+		atmos_machines.Remove(src)
 	if(init_gas)
 		air_contents.adjust_gas(init_gas, (STARTING_PRESSURE)*(starting_volume)/(R_IDEAL_GAS_EQUATION*air_contents.temperature))
+
+/obj/machinery/atmospherics/unary/tank/atmos_init()
+	..()
+	atmos_machines.Remove(src)
 
 /obj/machinery/atmospherics/unary/tank/Destroy()
 	new /obj/item/stack/sheet/metal(get_turf(src), 5)

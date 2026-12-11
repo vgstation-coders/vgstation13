@@ -353,6 +353,9 @@
 	)
 	power_connection = new(src)
 	power_connection.monitoring_enabled = TRUE
+	multitool_reinit()
+
+/obj/machinery/shieldwallgen/multitool_reinit()
 	if(frequency)
 		set_frequency(frequency)
 

@@ -18,7 +18,7 @@ var/list/obj/machinery/light_switch/lightswitches = list()
 /obj/machinery/light_switch/supports_holomap()
 	return TRUE
 
-/obj/machinery/light_switch/initialize(mapload, var/loc, var/ndir, var/building = 2)
+/obj/machinery/light_switch/initialize(mapload, var/ndir, var/building = 2)
 	. = ..()
 	controlled_area = get_area(src)
 	name = "[controlled_area.name] light switch"

@@ -153,6 +153,8 @@
 		cell.charge = start_charge * cell.maxcharge / 100.0 		// (convert percentage to actual value)
 
 	finalise_terminal() //creates the terminal itself
+	// A cable node on our turf may have built its powernet before the terminal existed
+	terminal.connect_to_network()
 
 /obj/machinery/power/apc/finalise_terminal()
 	// create a terminal object at the same position as original turf loc

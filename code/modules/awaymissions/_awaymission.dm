@@ -56,7 +56,7 @@ Example of the second method:
 			location = get_turf(L)
 
 	for(var/obj/machinery/gateway/G in gateways)
-		G.initialize()
+		G.reset_gateway()
 
 /datum/map_element/away_mission/proc/onArrive(mob/user)
 	return

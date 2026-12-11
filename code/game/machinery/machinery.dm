@@ -185,6 +185,11 @@ Class Procs:
 		reconnect_database()
 		linked_account = vendor_account
 
+// Called after a multitool changes the machine's frequency, id tag or links (MT_REINIT).
+// Override to redo the radio/id registration those depend on.
+/obj/machinery/proc/multitool_reinit()
+	return
+
 /obj/machinery/examine(mob/user)
 	..()
 	if(panel_open)
@@ -551,7 +556,7 @@ a {
 		re_init=1
 
 	if(re_init)
-		initialize()
+		multitool_reinit()
 	if(update_mt_menu)
 		//usr.set_machine(src)
 		update_multitool_menu(usr)
