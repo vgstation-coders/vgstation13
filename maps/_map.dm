@@ -84,6 +84,7 @@
 	var/broken_lights = TRUE //broken lights roundstart
 	var/can_have_robots = TRUE
 	var/planet_size = 0 // If set, overrides planet allocation size for this map
+	var/planet_residents_ignore_population = FALSE // If TRUE, ghosts can become planet residents regardless of player count (exploration maps)
 
 	var/list/daynight_z_lvls = list() //Z-levels that participate in the day/night cycle
 
