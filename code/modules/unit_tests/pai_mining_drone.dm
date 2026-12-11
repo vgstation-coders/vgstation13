@@ -20,7 +20,9 @@
 /datum/unit_test/pai_mining_drone/proc/make_drone(turf/where)
 	return new /mob/living/simple_animal/hostile/mining_drone(where)
 
-/datum/unit_test/pai_mining_drone/proc/slot_pai(var/mob/living/simple_animal/hostile/mining_drone/drone, var/obj/item/device/paicard/card, var/mob/user)
+/datum/unit_test/pai_mining_drone/proc/slot_pai(var/mob/living/simple_animal/hostile/mining_drone/drone, var/obj/item/device/paicard/card, var/mob/user, var/use_insert_delay = FALSE)
+	if(!use_insert_delay && ("pai_insert_delay" in drone.vars))
+		drone.vars["pai_insert_delay"] = 0
 	var/result = drone.try_insert_pai(card, user)
 	assert_eq(result, TRUE)
 	assert_eq(card.loc, drone)
@@ -33,13 +35,8 @@
 	return null
 
 /datum/unit_test/pai_mining_drone/proc/eye_state(var/mob/living/simple_animal/hostile/mining_drone/drone)
-	// vars[] keeps this compiling before the drone side exists, so the test can
-	// go red on an unported base instead of failing to compile.
-	if(!("eye_overlay" in drone.vars))
-		return null
-	var/image/eye = drone.vars["eye_overlay"]
-	if(eye)
-		return eye.icon_state
+	if(drone.eye_overlay)
+		return drone.eye_overlay.icon_state
 	return null
 
 /datum/unit_test/pai_mining_drone/proc/clear_dir(atom/A)
@@ -67,6 +64,14 @@
 			qdel(A)
 	for(var/obj/item/projectile/P in range(10, centre))
 		qdel(P)
+
+/datum/unit_test/pai_mining_drone/proc/make_floor_and_rock()
+	var/turf/base = locate(115, 115, 1)
+	base = base.ChangeTurf(/turf/simulated/floor)
+	var/turf/unsimulated/mineral/rock = get_step(base, EAST)
+	rock = rock.ChangeTurf(/turf/unsimulated/mineral)
+	rock.mining_difficulty = MINE_DIFFICULTY_NORM
+	return list(base, rock)
 
 /datum/unit_test/pai_mining_drone/inserts_and_ejects/start()
 	var/mob/living/carbon/human/user = new(centre)
@@ -170,7 +175,7 @@
 			target_turf = two
 			break
 	assert_eq(target_turf != null, TRUE)
-	var/mob/living/simple_animal/hostile/asteroid/goldgrub/target = new(target_turf)
+	var/mob/living/simple_animal/hostile/carp/target = new(target_turf)
 	pilot.ClickOn(target, "")
 	assert_eq(drone.ranged_cooldown > 0, TRUE)
 
@@ -243,3 +248,247 @@
 	assert_eq(pilot.get_valid_pai_carrier(), user)
 
 	cleanup(drone, card, user)
+
+/datum/unit_test/pai_mining_drone/insert_delay_and_interrupt/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	var/list/drone_vars = drone.vars
+	assert_eq(("pai_insert_delay" in drone_vars), TRUE)
+	if("pai_insert_delay" in drone_vars)
+		assert_eq(drone_vars["pai_insert_delay"], 3 SECONDS)
+
+	// Shorten the delay so the interruption is quick to observe.
+	if("pai_insert_delay" in drone_vars)
+		drone_vars["pai_insert_delay"] = 10
+	if("pai_insert_delay" in drone_vars)
+		assert_eq(drone_vars["pai_insert_delay"], 10)
+	var/list/result = list("inserted" = FALSE, "done" = FALSE)
+	var/turf/away = get_step(centre, NORTH)
+	spawn(0)
+		result["inserted"] = drone.try_insert_pai(card, user)
+		result["done"] = TRUE
+	sleep(2)
+	user.forceMove(away)
+	assert_eq(get_turf(user) != centre, TRUE)
+	sleep(12)
+
+	assert_eq(result["done"], TRUE)
+	assert_eq(result["inserted"], TRUE)
+	assert_eq(drone.integratedpai, null)
+	assert_eq(card.loc, user)
+
+	cleanup(drone, card, user)
+
+/datum/unit_test/pai_mining_drone/wander_paused_while_linked/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	drone.wander = TRUE
+	drone.turns_per_move = 1
+	drone.turns_since_move = 0
+	var/turf/start = get_turf(drone)
+	for(var/i in 1 to 5)
+		drone.Life()
+	assert_eq(get_turf(drone), start)
+
+	cleanup(drone, card, user)
+
+/datum/unit_test/pai_mining_drone/destroy_in_nullspace/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	drone.forceMove(null)
+	qdel(drone)
+	assert_eq(card.loc, null)
+	assert_eq(!QDELETED(card), TRUE)
+
+	qdel(card)
+	qdel(user)
+
+/datum/unit_test/pai_mining_drone/death_ejects_card/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	drone.death()
+	assert_eq(isturf(card.loc), TRUE)
+	assert_eq(card.loc != drone, TRUE)
+
+	qdel(card)
+	qdel(user)
+
+/datum/unit_test/pai_mining_drone/gib_ejects_card/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	drone.gib()
+	assert_eq(isturf(card.loc), TRUE)
+	assert_eq(card.loc != drone, TRUE)
+
+	qdel(card)
+	qdel(user)
+
+/datum/unit_test/pai_mining_drone/destroy_ejects_card/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	qdel(drone)
+	assert_eq(isturf(card.loc), TRUE)
+
+	qdel(card)
+	qdel(user)
+
+/datum/unit_test/pai_mining_drone/actions_clear_on_eject_and_delete/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	assert_eq(find_action(pilot, "Toggle minebot mode") != null, TRUE)
+	drone.eject_integratedpai_if_present()
+	assert_eq(find_action(pilot, "Toggle minebot mode"), null)
+	assert_eq(find_action(pilot, "Unload minebot ore"), null)
+	assert_eq(find_action(pilot, "Disconnect from minebot"), null)
+
+	user.put_in_hands(card)
+	slot_pai(drone, card, user)
+	assert_eq(find_action(pilot, "Toggle minebot mode") != null, TRUE)
+	drone.on_pai_card_destroyed(card)
+	assert_eq(find_action(pilot, "Toggle minebot mode"), null)
+	assert_eq(find_action(pilot, "Unload minebot ore"), null)
+	assert_eq(find_action(pilot, "Disconnect from minebot"), null)
+	assert_eq(drone.integratedpai, null)
+
+	cleanup(drone, card, user)
+
+/datum/unit_test/pai_mining_drone/projectiletype_after_eject/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	assert_eq(drone.projectiletype, /obj/item/projectile/kinetic)
+	drone.eject_integratedpai_if_present()
+	assert_eq(drone.projectiletype, /obj/item/projectile/beam)
+
+	cleanup(drone, card, user)
+
+/datum/unit_test/pai_mining_drone/ai_resumes_after_eject/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	assert_eq(drone.Life(), 0)
+	drone.eject_integratedpai_if_present()
+	assert_eq(drone.Life() != 0, TRUE)
+
+	cleanup(drone, card, user)
+
+/datum/unit_test/pai_mining_drone/eye_overlay_after_mode_toggle/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	assert_eq(eye_state(drone), "mining_drone_eye_pai")
+	pilot.ClickOn(drone, "")
+	assert_eq(eye_state(drone), "mining_drone_eye_pai")
+	drone.eject_integratedpai_if_present()
+	assert_eq(eye_state(drone), "mining_drone_offense_eye")
+
+	cleanup(drone, card, user)
+
+/datum/unit_test/pai_mining_drone/rock_wall_fire/start()
+	var/list/turfs = make_floor_and_rock()
+	var/turf/base = turfs[1]
+	var/turf/rock = turfs[2]
+	var/mob/living/carbon/human/user = new(base)
+	var/mob/living/silicon/pai/pilot = make_pai(base)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(base)
+
+	slot_pai(drone, card, user)
+	pilot.ClickOn(drone, "")
+	assert_eq(drone.ranged, TRUE)
+	pilot.ClickOn(rock, "")
+	assert_eq(drone.ranged_cooldown > 0, TRUE)
+	var/obj/item/projectile/kinetic/proj
+	for(var/obj/item/projectile/kinetic/P in range(3, drone))
+		proj = P
+		break
+	assert_eq(proj != null, TRUE)
+	if(proj)
+		proj.to_bump(rock)
+	assert_eq(istype(rock, /turf/unsimulated/mineral), FALSE)
+
+	cleanup(drone, card, user)
+	base.ChangeTurf(/turf/simulated/floor)
+	rock.ChangeTurf(/turf/simulated/floor)
+
+/datum/unit_test/pai_mining_drone/melee_click_delay/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	pilot.ClickOn(drone, "")
+	var/mob/living/simple_animal/hostile/carp/target = new(get_step(drone, EAST))
+	var/start_health = target.health
+	pilot.ClickOn(target, "")
+	assert_eq(target.health < start_health, TRUE)
+	var/hit_health = target.health
+	pilot.ClickOn(target, "")
+	assert_eq(target.health, hit_health)
+
+	cleanup(drone, card, user, list(target))
+
+/datum/unit_test/pai_mining_drone/melee_respects_faction/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	pilot.ClickOn(drone, "")
+	var/mob/living/simple_animal/cow/target = new(get_step(drone, EAST))
+	var/start_health = target.health
+	pilot.ClickOn(target, "")
+	assert_eq(target.health, start_health)
+
+	cleanup(drone, card, user, list(target))
