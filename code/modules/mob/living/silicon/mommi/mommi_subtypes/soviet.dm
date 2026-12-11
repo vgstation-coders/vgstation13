@@ -17,5 +17,8 @@
 /mob/living/silicon/robot/mommi/soviet/New()
 	pick_module(SOVIET_MOMMI)
 	..()
+
+/mob/living/silicon/robot/mommi/soviet/initialize(mapload)
+	. = ..()
 	var/obj/item/clothing/head/ushanka/soviet_hat = new(src)
 	equip_to_slot(soviet_hat, slot_head, TRUE)

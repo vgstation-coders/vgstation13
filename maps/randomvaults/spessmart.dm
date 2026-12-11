@@ -355,8 +355,8 @@ var/list/clothing_prices = list()	//gets filled on initialize()
 	mob_property_flags = MOB_ROBOTIC
 	meat_type = null
 
-/mob/living/simple_animal/robot/New()
-	..()
+/mob/living/simple_animal/robot/initialize(mapload)
+	. = ..()
 
 	if(icon == 'icons/mob/robots.dmi')
 		overlays.Add(image('icons/mob/robots.dmi', icon_state = "eyes-[src.icon_state]"))
@@ -678,8 +678,8 @@ var/list/clothing_prices = list()	//gets filled on initialize()
 
 	var/alert_on_movement = 1 //If moved, trigger an alert and become agressive
 
-/mob/living/simple_animal/hostile/retaliate/spessmart_guardian/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/spessmart_guardian/initialize(mapload)
+	. = ..()
 
 	overlays.Add(image('icons/mob/robots.dmi', icon_state = "eyes-securitron"))
 

@@ -1665,8 +1665,8 @@ var/global/list/firealarms = list() //shrug
 	idle_power_usage = 2
 	active_power_usage = 6
 
-/obj/machinery/partyalarm/New()
-	..()
+/obj/machinery/partyalarm/initialize(mapload)
+	. = ..()
 	var/area/this_area = get_area(src)
 	name = "[this_area.name] party alarm"
 

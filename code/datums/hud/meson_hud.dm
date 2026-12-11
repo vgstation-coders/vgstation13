@@ -41,8 +41,8 @@ var/list/meson_images = list()
 	var/image/meson_image
 	var/is_on_mesons = FALSE
 
-/atom/movable/New()
-	..()
+/atom/movable/initialize(mapload)
+	. = ..()
 	if(is_on_mesons)
 		update_meson_image()
 

@@ -93,8 +93,8 @@
 /obj/structure/bed/chair/vehicle/can_apply_inertia()
 	return 1 //No anchored check - so that vehicles can fly off into space
 
-/obj/structure/bed/chair/vehicle/New()
-	..()
+/obj/structure/bed/chair/vehicle/initialize(mapload)
+	. = ..()
 	processing_objects |= src
 	vehicle_list.Add(src)
 	if(!nick)

@@ -322,8 +322,8 @@
 	var/flickering = 0
 	var/classic = FALSE
 
-/obj/item/weapon/boomerang/cross/New()
-	..()
+/obj/item/weapon/boomerang/cross/initialize(mapload)
+	. = ..()
 	update_moody_light(icon, "[icon_state]-moody")
 
 /obj/item/weapon/boomerang/throw_at(atom/target, range, speed, override = TRUE, fly_speed = 0, list/whitelist, superthrow = FALSE)

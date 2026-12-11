@@ -133,6 +133,9 @@
 	hud_list[DIAG_HEALTH_HUD] = new/image/hud('icons/mob/hud.dmi', src, "huddiagmax")
 	hud_list[DIAG_CELL_HUD] = new/image/hud('icons/mob/hud.dmi', src, "hudbattmax")
 	..()
+
+/obj/mecha/initialize(mapload)
+	. = ..()
 	add_radio()
 	add_cabin()
 	if(!add_airtank() || !enclosed) //we check this here in case mecha does not have an internal tank available by default - WIP

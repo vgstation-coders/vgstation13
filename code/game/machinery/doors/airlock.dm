@@ -1578,9 +1578,6 @@ About the new airlock wires panel:
 	..()
 	return
 
-/obj/machinery/door/airlock/New()
-	. = ..()
-	wires = new(src)
 
 /obj/machinery/door/airlock/proc/prison_open()
 	locked = 0

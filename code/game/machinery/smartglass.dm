@@ -31,8 +31,8 @@
 	qdel(src)
 	return
 
-/obj/machinery/smartglass_electronics/New()
-	..()
+/obj/machinery/smartglass_electronics/initialize(mapload)
+	. = ..()
 	radio_connection = radio_controller.add_object(src, frequency, RADIO_AIRLOCK)
 	Ourwindow = loc
 

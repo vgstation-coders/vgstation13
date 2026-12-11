@@ -86,8 +86,8 @@
 /obj/item/weapon/rcs/get_cell()
 	return cell
 
-/obj/item/weapon/rcs/New()
-	..()
+/obj/item/weapon/rcs/initialize(mapload)
+	. = ..()
 	cell = new (src)
 
 /obj/item/weapon/rcs/examine(mob/user)

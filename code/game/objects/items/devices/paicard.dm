@@ -12,8 +12,8 @@
 	var/last_ping_time = 0
 	var/ping_cooldown = 5 SECONDS
 
-/obj/item/device/paicard/New()
-	..()
+/obj/item/device/paicard/initialize(mapload)
+	. = ..()
 	paicard_list.Add(src)
 
 #ifdef DEBUG_ROLESELECT

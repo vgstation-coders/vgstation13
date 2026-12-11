@@ -439,8 +439,8 @@
 /obj/item/projectile/puke
 	icon_state = "projectile_puke"
 
-/obj/item/projectile/puke/New()
-	..()
+/obj/item/projectile/puke/initialize(mapload)
+	. = ..()
 	create_reagents(500)
 	make_reagents()
 

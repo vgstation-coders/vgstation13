@@ -29,8 +29,8 @@
 	var/collisionCount = 0
 	var/obj/machinery/vending/old_vendotron/myVend = null
 
-/obj/item/projectile/immovablerod/vending/New()
-	..()
+/obj/item/projectile/immovablerod/vending/initialize(mapload)
+	. = ..()
 	collisionCount = rand(4, 6)
 
 /obj/item/projectile/immovablerod/vending/break_stuff()

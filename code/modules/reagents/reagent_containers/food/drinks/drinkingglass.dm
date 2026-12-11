@@ -174,26 +174,26 @@
 		to_chat(user,"<span class='warning'>This one is made out to 'My very best friend, [user.client.ckey]'</span>")
 
 // for /obj/machinery/vending/sovietsoda
-/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/soda/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/soda/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SODAWATER, 50)
 	on_reagent_change()
 
-/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/cola/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/cola/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(COLA, 50)
 	on_reagent_change()
 
-/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/toxinsspecial/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/toxinsspecial/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(TOXINSSPECIAL, 30)
 	on_reagent_change()
 
 /obj/item/weapon/reagent_containers/food/drinks/drinkingglass/irishcoffee
 	name = "irish coffee"
 
-/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/irishcoffee/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/irishcoffee/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(IRISHCOFFEE, 50)
 	on_reagent_change()
 
@@ -203,8 +203,8 @@
 /obj/item/weapon/reagent_containers/food/drinks/drinkingglass/sake
 	name = "glass of sake"
 
-/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/sake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/sake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SAKE, 50)
 	on_reagent_change()
 

@@ -37,8 +37,8 @@ var/global/list/paint_types = subtypesof(/datum/reagent/paint)
 
 //-------------------------------------------------------------------------------------------------
 
-/obj/item/weapon/reagent_containers/glass/metal_bucket/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/metal_bucket/initialize(mapload)
+	. = ..()
 	spots = icon(icon,"paint_spots")
 
 /obj/item/weapon/reagent_containers/glass/metal_bucket/suicide_act(var/mob/living/user)
@@ -195,8 +195,8 @@ var/global/list/paint_types = subtypesof(/datum/reagent/paint)
 	last_pigments = "#FFFFFF"
 	var/paint_color	= "#FFFFFF"
 
-/obj/item/weapon/reagent_containers/glass/metal_bucket/paint/filled/New(turf/loc, var/p_color)
-	..()
+/obj/item/weapon/reagent_containers/glass/metal_bucket/paint/filled/initialize(mapload, var/p_color)
+	. = ..()
 	if (p_color)
 		paint_color = p_color
 	reagents.add_reagent(ACRYLIC, volume, list("color" = paint_color))
@@ -249,8 +249,8 @@ var/global/list/paint_types = subtypesof(/datum/reagent/paint)
 	last_pigments = "#FFFFFF"
 	var/paint_color	= "#FFFFFF"
 
-/obj/item/weapon/reagent_containers/glass/metal_bucket/nanopaint/filled/New(turf/loc, var/p_color)
-	..()
+/obj/item/weapon/reagent_containers/glass/metal_bucket/nanopaint/filled/initialize(mapload, var/p_color)
+	. = ..()
 	if (p_color)
 		paint_color = p_color
 	reagents.add_reagent(NANOPAINT, volume, list("color" = paint_color))

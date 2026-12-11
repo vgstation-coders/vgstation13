@@ -241,8 +241,8 @@
 	update_icon()
 	..()
 
-/obj/item/weapon/gun/projectile/flamethrower/full/New(var/loc)
-	..()
+/obj/item/weapon/gun/projectile/flamethrower/full/initialize(mapload)
+	. = ..()
 	weldtool = new /obj/item/tool/weldingtool(src)
 	weldtool.status = 0
 	igniter = new /obj/item/device/assembly/igniter(src)
@@ -251,8 +251,8 @@
 	update_icon()
 	return
 
-/obj/item/weapon/gun/projectile/flamethrower/full/tank/New(var/loc)
-	..()
+/obj/item/weapon/gun/projectile/flamethrower/full/tank/initialize(mapload)
+	. = ..()
 	ptank = new /obj/item/weapon/tank/plasma(src)
 	var/datum/gas_mixture/gas_tank = ptank.air_contents
 	gas_tank.adjust_gas(GAS_PLASMA, 29.1)

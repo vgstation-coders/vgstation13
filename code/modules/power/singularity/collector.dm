@@ -20,8 +20,8 @@ var/global/list/rad_collectors = list()
 
 	machine_flags = WRENCHMOVE | FIXED2WORK
 
-/obj/machinery/power/rad_collector/New()
-	..()
+/obj/machinery/power/rad_collector/initialize(mapload)
+	. = ..()
 	rad_collectors += src
 
 /obj/machinery/power/rad_collector/Destroy()

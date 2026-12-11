@@ -22,8 +22,8 @@ var/global/list/obj/machinery/mirror/mirror_list = list()
 	verb_rotates = TRUE
 	alt_click_rotates = TRUE
 
-/obj/machinery/mirror/New()
-	..()
+/obj/machinery/mirror/initialize(mapload)
+	. = ..()
 	mirror_list += src
 	icon_state = base_state
 	overlays += mirror_state // TODO: break on BROKEN

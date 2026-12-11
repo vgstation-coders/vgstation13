@@ -103,6 +103,9 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 	// Before ..(): /atom/New runs initialize(), which subtypes use to fill their reagents.
 	create_reagents(volume)
 	..()
+
+/obj/item/weapon/reagent_containers/initialize(mapload)
+	. = ..()
 	all_reagent_containers.Add(src)
 
 	if(!is_open_container(src))

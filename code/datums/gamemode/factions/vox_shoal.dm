@@ -327,8 +327,8 @@ var/list/potential_bonus_items = list(
 /obj/item/weapon/storage/box/large/vox_equipment/raider
 	name = "Vox hunter box"
 
-/obj/item/weapon/storage/box/large/vox_equipment/raider/New()
-	..()
+/obj/item/weapon/storage/box/large/vox_equipment/raider/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/suit/space/vox/carapace(src)
 	new /obj/item/clothing/head/helmet/space/vox/carapace(src)
 	new /obj/item/weapon/melee/telebaton(src)
@@ -357,8 +357,8 @@ var/list/potential_bonus_items = list(
 /obj/item/weapon/storage/box/large/vox_equipment/saboteur
 	name = "Vox hacker box"
 
-/obj/item/weapon/storage/box/large/vox_equipment/saboteur/New()
-	..()
+/obj/item/weapon/storage/box/large/vox_equipment/saboteur/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/suit/space/vox/carapace(src)
 	new /obj/item/clothing/head/helmet/space/vox/carapace(src)
 	new /obj/item/weapon/storage/belt/utility/full(src)
@@ -370,8 +370,8 @@ var/list/potential_bonus_items = list(
 /obj/item/weapon/storage/box/large/vox_equipment/medic
 	name = "Vox medic box"
 
-/obj/item/weapon/storage/box/large/vox_equipment/medic/New()
-	..()
+/obj/item/weapon/storage/box/large/vox_equipment/medic/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/suit/space/vox/pressure(src)
 	new /obj/item/clothing/head/helmet/space/vox/pressure(src)
 	new /obj/item/weapon/storage/belt/utility/full(src)

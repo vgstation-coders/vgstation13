@@ -71,8 +71,9 @@ By design, d1 is the smallest direction and d2 is the highest
 	color = "#D0D0D0"
 
 // the power cable object
-/obj/structure/cable/New(loc)
-	..(loc)
+
+/obj/structure/cable/initialize(mapload)
+	. = ..()
 
 	reset_plane()
 
@@ -81,9 +82,6 @@ By design, d1 is the smallest direction and d2 is the highest
 	d1 = text2num(copytext(icon_state, 1, dash))
 	d2 = text2num(copytext(icon_state, dash + 1))
 	// d1 and d2 stay in New(): other cables read them in their own initialize().
-
-/obj/structure/cable/initialize(mapload)
-	. = ..()
 	setup_on_turf()
 	rebuild_from()
 	if(mapload)

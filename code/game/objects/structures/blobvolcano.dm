@@ -19,8 +19,8 @@
 	var/max_spores = 10
 	var/list/spores = list()
 
-/obj/structure/blob_volcano/New()
-	..()
+/obj/structure/blob_volcano/initialize(mapload)
+	. = ..()
 	for (var/i = 1 to src.max_items)
 		food_items += new /obj/item/weapon/reagent_containers/food/snacks/meat/blob
 	src.internal_storage.name = "blob volcano"

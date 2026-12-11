@@ -525,8 +525,8 @@
 		if (uses <= 0)
 			qdel(src)
 
-/obj/item/slime_extract/New()
-	..()
+/obj/item/slime_extract/initialize(mapload)
+	. = ..()
 	create_reagents(100)
 	icon_state_backup = icon_state
 	if (uses > 1)
@@ -1128,8 +1128,8 @@
 	origin_tech = Tc_BIOTECH + "=4"
 	var/grown = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/egg/slime/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/egg/slime/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(SLIMEJELLY, 1)
 	spawn(rand(1200,1500))//the egg takes a while to "ripen"

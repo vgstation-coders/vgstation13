@@ -33,8 +33,8 @@
 	)
 
 
-/obj/machinery/xmas_light/New(loc, var/newdir)
-	..()
+/obj/machinery/xmas_light/initialize(mapload, var/newdir)
+	. = ..()
 	if(newdir)
 		dir = newdir
 	lights = image(icon, icon_state = "overlay_big", dir = dir)

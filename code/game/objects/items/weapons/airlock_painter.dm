@@ -73,6 +73,6 @@
 		to_chat(user, "<span class='notice'>You remove \the [ink] from \the [name].</span>")
 		ink = null
 
-/obj/item/weapon/airlock_painter/New()
+/obj/item/weapon/airlock_painter/initialize(mapload)
 	. = ..()
 	ink = new /obj/item/device/toner(src)

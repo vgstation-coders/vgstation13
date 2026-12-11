@@ -244,8 +244,8 @@
 	var/spine_color = "#444"
 	var/spine_overlay //optional, adds another sprite if set to a color
 
-/obj/item/weapon/book/New()
-	..()
+/obj/item/weapon/book/initialize(mapload)
+	. = ..()
 	if(wiki_page)
 		dat = {"
 		<html>
@@ -457,8 +457,8 @@
 	"The Necronomicon", "The Funniest Joke in the World", "Woody Got Wood", "Peggy's Revenge", "House of Leaves", "A True and Accurate History of the Shadowless Kings", "The Book of Nod",
 	"Atlas Shrugged", "The Serenity of the Black Wood", "The World Does Not Weep")
 
-/obj/item/weapon/book/occult/New()
-	..()
+/obj/item/weapon/book/occult/initialize(mapload)
+	. = ..()
 	name = pick(possible_names)
 	title = name
 	icon_state = "book[rand(1, 9)]"

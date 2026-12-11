@@ -20,13 +20,11 @@
 
 /obj/structure/trade_window/initialize()
 	. = ..()
-	SStrade.all_twindows += src
-
-/obj/structure/trade_window/New()
-	..()
 	merchant_name = capitalize("[pick(vox_name_syllables)][pick(vox_name_syllables)] the [capitalize(pick(adjectives))]")
 	processing_objects += src
 	update_icon()
+	SStrade.all_twindows += src
+
 
 /obj/structure/trade_window/Destroy()
 	SStrade.all_twindows -= src

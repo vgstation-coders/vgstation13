@@ -524,8 +524,8 @@
 	var/datum/rune_spell/communication/source = null
 
 
-/obj/effect/cult_ritual/cult_communication/New(var/turf/loc, var/mob/living/user, var/datum/rune_spell/communication/runespell)
-	..()
+/obj/effect/cult_ritual/cult_communication/initialize(mapload, var/mob/living/user, var/datum/rune_spell/communication/runespell)
+	. = ..()
 	caster = user
 	source = runespell
 
@@ -3146,7 +3146,7 @@ var/list/bloodcult_exitportals = list()
 	plane = ABOVE_HUMAN_PLANE
 	mouse_opacity = 0
 
-/obj/effect/cult_ritual/resurrect/New(turf/loc)
-	..()
+/obj/effect/cult_ritual/resurrect/initialize(mapload)
+	. = ..()
 	overlays += "summoning"
 

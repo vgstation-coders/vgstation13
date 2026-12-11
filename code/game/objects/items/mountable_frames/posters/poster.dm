@@ -60,8 +60,8 @@
 	var/ruined = 0
 
 
-/obj/structure/sign/poster/New(loc, var/datum/poster/predesign)
-	..()
+/obj/structure/sign/poster/initialize(mapload, var/datum/poster/predesign)
+	. = ..()
 	if(!design)
 		if(predesign)
 			design = predesign

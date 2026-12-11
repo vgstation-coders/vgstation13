@@ -17,8 +17,8 @@
 	var/datum/recruiter/recruiter = null
 	var/polling_ghosts = FALSE
 
-/obj/item/device/hologram_projector/New()
-	..()
+/obj/item/device/hologram_projector/initialize(mapload)
+	. = ..()
 	register_event(/event/after_move, src, /obj/item/device/hologram_projector/proc/update_ray)
 
 /obj/item/device/hologram_projector/Destroy()

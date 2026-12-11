@@ -17,8 +17,8 @@
 			if(prob(20))
 				new/obj/effect/decal/cleanable/soot(src)
 
-/turf/unsimulated/floor/New()
-	..()
+/turf/unsimulated/floor/initialize(mapload)
+	. = ..()
 	footstep_sound = sounds_floor
 	footstep_sound_barefoot = sounds_floor_barefoot
 	footstep_sound_claw = sounds_floor_claw
@@ -50,11 +50,11 @@
 		return BUILD_SUCCESS
 	return BUILD_FAILURE
 
-/turf/unsimulated/floor/scorched/New()
+/turf/unsimulated/floor/scorched/initialize(mapload)
 	. = ..()
 	overlays += image(icon,src,"scorched[rand(1,2)]")
 
-/turf/unsimulated/floor/broken/New()
+/turf/unsimulated/floor/broken/initialize(mapload)
 	. = ..()
 	overlays += image(icon,src,"damaged[rand(1,3)]")
 
@@ -158,8 +158,8 @@
 	//To differentiate between fake and real supermatter when mapping
 	color = "#777777"
 
-/turf/unsimulated/floor/fake_supermatter/New()
-	..()
+/turf/unsimulated/floor/fake_supermatter/initialize(mapload)
+	. = ..()
 
 	color = "#FFFFFF"
 
@@ -170,8 +170,8 @@
 	max_icon_states = 15
 	variance = 30
 
-/turf/unsimulated/floor/brimstone/New()
-	..()
+/turf/unsimulated/floor/brimstone/initialize(mapload)
+	. = ..()
 	if(Holiday == APRIL_FOOLS_DAY)
 		ChangeTurf(/turf/unsimulated/floor/snow) // hell froze over
 		return

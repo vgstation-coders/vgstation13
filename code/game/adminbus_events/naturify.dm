@@ -334,8 +334,8 @@ var/list/seedbush_spawns = list(
 	icon = 'icons/obj/flora/ausflora.dmi'
 	icon_state = "grassybush_1"
 
-/obj/structure/seedbush/New()
-	..()
+/obj/structure/seedbush/initialize(mapload)
+	. = ..()
 	icon_state = "grassybush_[rand(1, 4)]"
 
 /obj/structure/seedbush/attack_hand(mob/user)
@@ -554,8 +554,8 @@ var/list/seedbush_spawns = list(
 	var/revive_charge_usage = 15
 	var/attack_charge_usage = 5
 
-/obj/item/weapon/melee/defib_basic/electric_eel/New()
-	..()
+/obj/item/weapon/melee/defib_basic/electric_eel/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/weapon/melee/defib_basic/electric_eel/Destroy()

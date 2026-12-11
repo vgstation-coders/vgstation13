@@ -7,6 +7,6 @@
 /obj/item/weapon/card/robot/security
 	name = "security code transmission device"
 
-/obj/item/weapon/card/robot/security/New()
-	..()
+/obj/item/weapon/card/robot/security/initialize(mapload)
+	. = ..()
 	desc += " This one is used to transmit security codes into deployable barriers, allowing the user to lock and unlock them."

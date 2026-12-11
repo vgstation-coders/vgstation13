@@ -23,8 +23,8 @@
 	var/obj/item/weapon/reagent_containers/blood/last_bag
 
 
-/obj/machinery/bot/bloodbot/New()
-	..()
+/obj/machinery/bot/bloodbot/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 8)
 		contained_bags += new /obj/item/weapon/reagent_containers/blood/empty(src)
 

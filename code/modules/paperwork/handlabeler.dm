@@ -124,8 +124,8 @@
 	restraint_resist_time = 5 SECONDS
 	var/left = 250
 
-/obj/item/device/label_roll/New(var/loc, var/amount=null)
-	..()
+/obj/item/device/label_roll/initialize(mapload, var/amount=null)
+	. = ..()
 	if(amount)
 		left = amount
 

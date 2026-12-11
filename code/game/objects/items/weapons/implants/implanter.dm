@@ -46,8 +46,8 @@
 	if(imp)
 		. = imp.arcane_act(user,recursive)
 
-/obj/item/weapon/implanter/New()
-	..()
+/obj/item/weapon/implanter/initialize(mapload)
+	. = ..()
 	if(imp_type)
 		imp = new imp_type(src)
 		update()

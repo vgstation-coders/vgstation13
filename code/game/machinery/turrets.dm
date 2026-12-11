@@ -404,14 +404,12 @@
 
 	machine_flags = EMAGGABLE
 
-/obj/machinery/turretid/New()
-	..()
-	unresolved_control_area = control_area
-	if(resolve_control_area())
-		updateTurrets() //Updates the turrets and the icon if an instance is made that is not set to stun by default
 
 /obj/machinery/turretid/initialize()
 	. = ..()
+	unresolved_control_area = control_area
+	if(resolve_control_area())
+		updateTurrets() //Updates the turrets and the icon if an instance is made that is not set to stun by default
 	// The map is loaded progressively at runtime, so the referenced area may not exist until the whole map is in.
 	ASSERT(resolve_control_area())
 	updateTurrets()
@@ -633,8 +631,8 @@
 	icon = 'icons/obj/turrets.dmi'
 	icon_state = "gun_turret"
 
-/obj/structure/turret/gun_turret/New()
-	..()
+/obj/structure/turret/gun_turret/initialize(mapload)
+	. = ..()
 	roulette_projectiles = existing_typesof(/obj/item/projectile) - restricted_roulette_projectiles
 	for(var/projectile_types in restrict_with_subtypes)
 		roulette_projectiles -= typesof(projectile_types)

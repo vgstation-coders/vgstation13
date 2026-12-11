@@ -74,8 +74,8 @@ var/list/holomap_cache = list()
 		)
 
 
-/obj/item/clothing/accessory/holomap_chip/New()
-	..()
+/obj/item/clothing/accessory/holomap_chip/initialize(mapload)
+	. = ..()
 	holomap_chips += src
 	base_prefix = marker_prefix
 

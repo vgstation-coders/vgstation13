@@ -22,8 +22,8 @@
 	var/accessory_overlay_icon = 'icons/obj/clothing/accessory_overlays.dmi'
 	var/accessory_overlay_state = null
 
-/obj/item/clothing/accessory/New()
-	..()
+/obj/item/clothing/accessory/initialize(mapload)
+	. = ..()
 	if(isnull(worn_state))
 		worn_state = icon_state
 	if(isnull(accessory_overlay_state))

@@ -29,8 +29,8 @@
 		for(var/stackpack in stacked)
 			to_chat(user, "There's \a [locate(stackpack)] stacked on top of it.")
 
-/obj/structure/closet/crate/flatpack/New()
-	..()
+/obj/structure/closet/crate/flatpack/initialize(mapload)
+	. = ..()
 	if(assembling)
 		unpacking = new (src)
 	icon_state = "flatpack" //it gets changed in the crate code, so we reset it here
@@ -332,46 +332,46 @@
 
 
 
-/obj/structure/closet/crate/flatpack/suit_modifier/New()
-	..()
+/obj/structure/closet/crate/flatpack/suit_modifier/initialize(mapload)
+	. = ..()
 	machine = new /obj/machinery/suit_modifier(src)
 	new /obj/item/rig_module/health_readout(src)
 
-/obj/structure/closet/crate/flatpack/soda_dispenser/New()
-	..()
+/obj/structure/closet/crate/flatpack/soda_dispenser/initialize(mapload)
+	. = ..()
 	machine = new /obj/machinery/chem_dispenser/soda_dispenser(src)
 
-/obj/structure/closet/crate/flatpack/booze_dispenser/New()
-	..()
+/obj/structure/closet/crate/flatpack/booze_dispenser/initialize(mapload)
+	. = ..()
 	machine = new /obj/machinery/chem_dispenser/booze_dispenser(src)
 
-/obj/structure/closet/crate/flatpack/brewer/New()
-	..()
+/obj/structure/closet/crate/flatpack/brewer/initialize(mapload)
+	. = ..()
 	machine = new /obj/machinery/chem_dispenser/brewer(src)
 
-/obj/structure/closet/crate/flatpack/starscreen_generator/New()
-	..()
+/obj/structure/closet/crate/flatpack/starscreen_generator/initialize(mapload)
+	. = ..()
 	machine = new /obj/machinery/shield_gen(src)
 
-/obj/structure/closet/crate/flatpack/starscreen_ex_generator/New()
-	..()
+/obj/structure/closet/crate/flatpack/starscreen_ex_generator/initialize(mapload)
+	. = ..()
 	machine = new /obj/machinery/shield_gen/external(src)
 
-/obj/structure/closet/crate/flatpack/starscreen_capacitor/New()
-	..()
+/obj/structure/closet/crate/flatpack/starscreen_capacitor/initialize(mapload)
+	. = ..()
 	machine = new /obj/machinery/shield_capacitor(src)
 
-/obj/structure/closet/crate/flatpack/ancient/condiment_dispenser/New()
-	..()
+/obj/structure/closet/crate/flatpack/ancient/condiment_dispenser/initialize(mapload)
+	. = ..()
 	name = "ancient flatpack (condiment dispenser)"
 	machine = new /obj/machinery/chem_dispenser/condiment(src)
 
-/obj/structure/closet/crate/flatpack/ancient/chemmaster_electrolyzer/New()
-	..()
+/obj/structure/closet/crate/flatpack/ancient/chemmaster_electrolyzer/initialize(mapload)
+	. = ..()
 	name = "ancient flatpack (electrolytic chemmaster)"
 	machine = new /obj/machinery/chem_master/electrolytic(src)
 
-/obj/structure/closet/crate/flatpack/ancient/prisoner_autoclother/New()
-	..()
+/obj/structure/closet/crate/flatpack/ancient/prisoner_autoclother/initialize(mapload)
+	. = ..()
 	name = "ancient flatpack (prisoner autoclother)"
 	machine = new /obj/machinery/autoprocessor/outfit/prisoner(src)

@@ -74,9 +74,9 @@
 	var/obj/machinery/communication/commdevice = null
 	var/number = null
 
-/obj/item/commstone/New(remaining)
-	..()
-	number = remaining
+/obj/item/commstone/initialize(mapload)
+	. = ..()
+	number = loc
 	update_icon()
 
 /obj/item/commstone/examine(mob/user as mob)

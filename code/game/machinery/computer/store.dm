@@ -13,8 +13,8 @@
 	light_color = LIGHT_COLOR_ORANGE
 	var/dispensing = FALSE
 
-/obj/machinery/computer/merch/New()
-	..()
+/obj/machinery/computer/merch/initialize(mapload)
+	. = ..()
 	machine_id = "[station_name()] Merch Computer #[multinum_display(num_merch_computers,4)]"
 	num_merch_computers++
 

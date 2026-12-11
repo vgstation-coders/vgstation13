@@ -1054,8 +1054,8 @@ var/virology_encyclopedia = ""
 	book_height = 516
 
 
-/obj/item/weapon/book/manual/virology_encyclopedia/New()
-	..()
+/obj/item/weapon/book/manual/virology_encyclopedia/initialize(mapload)
+	. = ..()
 	if (!virology_encyclopedia)
 
 		virology_encyclopedia = {"<html>

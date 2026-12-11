@@ -35,7 +35,7 @@
 	var/list/obj/item/weapon/aiModule/modules = list()
 	var/datum/ai_laws/laws
 
-/obj/item/weapon/planning_frame/New()
+/obj/item/weapon/planning_frame/initialize(mapload)
 	. = ..()
 	laws = new base_law_type
 

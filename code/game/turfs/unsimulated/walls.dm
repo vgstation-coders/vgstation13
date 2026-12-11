@@ -41,8 +41,8 @@
 	icon = 'icons/turf/walls.dmi'
 	icon_state = "snow_rock"
 
-/turf/unsimulated/wall/rock/ice/New()
-	..()
+/turf/unsimulated/wall/rock/ice/initialize(mapload)
+	. = ..()
 	var/image/img = image('icons/turf/rock_overlay.dmi', "snow_rock_overlay",layer = SIDE_LAYER)
 	img.pixel_x = -4*PIXEL_MULTIPLIER
 	img.pixel_y = -4*PIXEL_MULTIPLIER

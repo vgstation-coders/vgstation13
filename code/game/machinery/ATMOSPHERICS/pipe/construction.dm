@@ -595,8 +595,8 @@ var/list/manifold_pipes = list(PIPE_MANIFOLD4W, PIPE_INSUL_MANIFOLD4W, PIPE_HE_M
 
 	var/layer_to_make = PIPING_LAYER_DEFAULT
 
-/obj/item/pipe_meter/New(loc, freq, id)
-	..()
+/obj/item/pipe_meter/initialize(mapload, freq, id)
+	. = ..()
 	if(freq)
 		frequency = freq
 	if(id)
@@ -641,8 +641,8 @@ var/list/manifold_pipes = list(PIPE_MANIFOLD4W, PIPE_INSUL_MANIFOLD4W, PIPE_HE_M
 	var/frequency = 1439
 	var/id_tag = null
 
-/obj/item/pipe_gsensor/New(loc, freq, id)
-	..()
+/obj/item/pipe_gsensor/initialize(mapload, freq, id)
+	. = ..()
 	if(freq)
 		frequency = freq
 	if(id)

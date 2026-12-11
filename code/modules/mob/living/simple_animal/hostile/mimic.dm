@@ -44,8 +44,8 @@
 
 	blooded = FALSE
 
-/mob/living/simple_animal/hostile/mimic/New()
-	.=..()
+/mob/living/simple_animal/hostile/mimic/initialize(mapload)
+	. = ..()
 	apply_disguise()
 
 /mob/living/simple_animal/hostile/mimic/death(var/gibbed = FALSE)

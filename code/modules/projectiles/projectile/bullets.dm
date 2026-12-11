@@ -117,8 +117,8 @@
 	weaken = 1
 	stun = 3
 
-/obj/item/projectile/bullet/shrapnel/New()
-	..()
+/obj/item/projectile/bullet/shrapnel/initialize(mapload)
+	. = ..()
 	kill_count = rand(6,10)
 	damage = rand(15,75)
 
@@ -127,8 +127,8 @@
 	name = "small shrapnel"
 	damage = 25
 
-/obj/item/projectile/bullet/shrapnel/small/New()
-	..()
+/obj/item/projectile/bullet/shrapnel/small/initialize(mapload)
+	. = ..()
 	damage = rand(5,45)
 
 /obj/item/projectile/bullet/shrapnel/small/plasma
@@ -138,8 +138,8 @@
 	color = "#BF5FFF"
 	damage = 35
 
-/obj/item/projectile/bullet/shrapnel/small/plasma/New()
-	..()
+/obj/item/projectile/bullet/shrapnel/small/plasma/initialize(mapload)
+	. = ..()
 	damage = rand(10,60)
 
 /obj/item/projectile/bullet/midbullet
@@ -939,8 +939,8 @@
 	gas_jet = null
 	effect_type = /obj/effect/fire_blast/dragonbreath
 
-/obj/item/projectile/bullet/fire_plume/dragonsbreath/New()
-	..()
+/obj/item/projectile/bullet/fire_plume/dragonsbreath/initialize(mapload)
+	. = ..()
 	var/datum/gas_mixture/firemix = new /datum/gas_mixture
 	firemix.adjust_gas(GAS_PLASMA, 666)
 	gas_jet = firemix
@@ -1110,8 +1110,8 @@
 	var/capacity = 15
 	var/stealthy = FALSE
 
-/obj/item/projectile/bullet/syringe/New(atom/A, var/obj/item/weapon/reagent_containers/syringe/source_syringe)
-	..()
+/obj/item/projectile/bullet/syringe/initialize(mapload, var/obj/item/weapon/reagent_containers/syringe/source_syringe)
+	. = ..()
 	if(source_syringe)
 		create_reagents(source_syringe.reagents.total_volume)
 		source_syringe.reagents.trans_to(src, source_syringe.reagents.total_volume)
@@ -1167,8 +1167,8 @@
 	decay_type = null
 	custom_impact = null
 
-/obj/item/projectile/bullet/syringe/candycane/New()
-	..()
+/obj/item/projectile/bullet/syringe/candycane/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(DIABEETUSOL, 4)
 	reagents.add_reagent(SUGAR, 5)
 
@@ -1179,8 +1179,8 @@
 	agony = 20
 	penetration = 1
 
-/obj/item/projectile/bullet/rocksalt/New()
-	..()
+/obj/item/projectile/bullet/rocksalt/initialize(mapload)
+	. = ..()
 	create_reagents(10)
 	reagents.add_reagent(HOLYSALTS, 5)
 	reagents.add_reagent(HOLYWATER, 5)
@@ -1250,8 +1250,8 @@
 	penetration = 0
 	embed = 0
 
-/obj/item/projectile/bullet/pepperball/New()
-	..()
+/obj/item/projectile/bullet/pepperball/initialize(mapload)
+	. = ..()
 	create_reagents(10)
 	reagents.add_reagent(CONDENSEDCAPSAICIN, 10)
 

@@ -82,8 +82,8 @@
 	flammable = TRUE
 
 
-/obj/item/weapon/winter_gift/New()
-	..()
+/obj/item/weapon/winter_gift/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-10,10) * PIXEL_MULTIPLIER
 	pixel_y = rand(-10,10) * PIXEL_MULTIPLIER
 

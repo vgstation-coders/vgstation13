@@ -52,8 +52,8 @@ var/global/list/obj/machinery/field_generator/field_gen_list = list()
 	return
 
 
-/obj/machinery/field_generator/New()
-	..()
+/obj/machinery/field_generator/initialize(mapload)
+	. = ..()
 	fields = list()
 	connected_gens = list()
 	field_gen_list += src

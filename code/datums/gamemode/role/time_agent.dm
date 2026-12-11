@@ -213,8 +213,8 @@
 	caliber = list(MM12 = 1)
 	var/logo
 
-/obj/item/weapon/gun/projectile/automatic/rewind/New()
-	..()
+/obj/item/weapon/gun/projectile/automatic/rewind/initialize(mapload)
+	. = ..()
 	logo = "<img src='data:image/png;base64,[icon2base64(icon('icons/logos.dmi', "time-logo"))]'/>"
 
 /obj/item/weapon/gun/projectile/automatic/rewind/examine(mob/user)
@@ -271,8 +271,8 @@
 				to_chat(user, "<span class='info'>This device has been destroyed many, many times and it shows. Through sheer luck or just extremely advanced technology it still thankfully works as intended, but such damage will raise a brow or two, or three, or the entirety of the Time Agency's.</span>")
 //Behavior shamelessly stolen from nuclear disks
 
-/obj/item/device/jump_charge/New()
-	..()
+/obj/item/device/jump_charge/initialize(mapload)
+	. = ..()
 	logo = "<img src='data:image/png;base64,[icon2base64(icon('icons/logos.dmi', "time-logo"))]'/>"
 	processing_objects.Add(src)
 
@@ -347,8 +347,8 @@
 	storage_slots = 6
 	can_only_hold = list("/obj/item/weapon/grenade")
 
-/obj/item/weapon/storage/belt/grenade/chrono/New()
-	..()
+/obj/item/weapon/storage/belt/grenade/chrono/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/grenade/chronogrenade(src)
 	new /obj/item/weapon/grenade/chronogrenade(src)
 	new /obj/item/weapon/grenade/chronogrenade/future(src)
@@ -373,8 +373,8 @@
 		if(charge < 5)
 			to_chat(user, "<span class='warning'>It is still recharging.</span>")
 
-/obj/item/device/timeline_eraser/New()
-	..()
+/obj/item/device/timeline_eraser/initialize(mapload)
+	. = ..()
 	logo = "<img src='data:image/png;base64,[icon2base64(icon('icons/logos.dmi', "time-logo"))]'/>"
 
 /obj/item/device/timeline_eraser/Destroy()

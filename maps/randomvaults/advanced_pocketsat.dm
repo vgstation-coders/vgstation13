@@ -15,8 +15,8 @@
 	var/list/codewords = list()
 	var/last_saytime = 0
 
-/obj/machinery/door/airlock/external/adv_pocketsat_entrance/New()
-	..()
+/obj/machinery/door/airlock/external/adv_pocketsat_entrance/initialize(mapload)
+	. = ..()
 	codewords = generate_code_phrase()
 	update_icon()
 
@@ -81,7 +81,7 @@
 		M.show_message("You hear a metallic clunk from the bottom of the door.", 2)
 	update_icon()
 
-/obj/machinery/computer/arcade/syndicate/New()
+/obj/machinery/computer/arcade/syndicate/initialize(mapload)
 	. = ..()
 	emag_act()
 
@@ -90,8 +90,8 @@
 	desc = "A huge chunk of metal with a dial embedded in it. Fine print on the dial reads \"Gorlex Arms - 2 tumbler safe, guaranteed thermite resistant, explosion resistant, and Nanotrasen resistant. Contains roughly 160 telecrystals worth of syndicate equipment.\""
 	color = "#ff0000"
 
-/obj/structure/safe/floor/advanced_pocketsat/New()
-	..()
+/obj/structure/safe/floor/advanced_pocketsat/initialize(mapload)
+	. = ..()
 	for(var/i in 1 to 8)
 		if(i == 7 && prob(1))
 			var/to_spawn = pick(list(

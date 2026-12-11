@@ -549,8 +549,8 @@
 
 	var/image/click_me
 
-/obj/abstract/mind_ui_element/hoverable/bloodcult_panel/New()
-	..()
+/obj/abstract/mind_ui_element/hoverable/bloodcult_panel/initialize(mapload)
+	. = ..()
 	click_me = image(icon, src, "click")
 	click_me.layer = MIND_UI_FRONT
 	animate(click_me, pixel_y = 16 , time = 7, loop = -1, easing = SINE_EASING)
@@ -594,8 +594,8 @@
 
 	var/image/click_me
 
-/obj/abstract/mind_ui_element/hoverable/bloodcult_help/New()
-	..()
+/obj/abstract/mind_ui_element/hoverable/bloodcult_help/initialize(mapload)
+	. = ..()
 	click_me = image(icon, src, "click")
 	animate(click_me, pixel_y = 16 , time = 7, loop = -1, easing = SINE_EASING)
 	animate(pixel_y = 8, time = 7, loop = -1, easing = SINE_EASING)
@@ -1019,8 +1019,8 @@
 
 	var/image/mask
 
-/obj/abstract/mind_ui_element/bloodcult_eclipse_gauge/New()
-	..()
+/obj/abstract/mind_ui_element/bloodcult_eclipse_gauge/initialize(mapload)
+	. = ..()
 	appearance_flags |= KEEP_TOGETHER
 	mask = image(icon, src, "eclipse_gauge_bg")
 	mask.blend_mode = BLEND_INSET_OVERLAY
@@ -1489,8 +1489,8 @@
 
 	var/image/click_me
 
-/obj/abstract/mind_ui_element/hoverable/bloodcult_role/New()
-	..()
+/obj/abstract/mind_ui_element/hoverable/bloodcult_role/initialize(mapload)
+	. = ..()
 	click_me = image(icon, src, "click")
 	click_me.layer = MIND_UI_FRONT
 	animate(click_me, pixel_y = 16 , time = 7, loop = -1, easing = SINE_EASING)
@@ -1979,8 +1979,8 @@
 	var/role_small = ""
 	var/role = null
 
-/obj/abstract/mind_ui_element/hoverable/bloodcult_role_select/New()
-	..()
+/obj/abstract/mind_ui_element/hoverable/bloodcult_role_select/initialize(mapload)
+	. = ..()
 	overlays += "overlay_[role_small]"
 
 /obj/abstract/mind_ui_element/hoverable/bloodcult_role_select/UpdateIcon()

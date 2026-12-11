@@ -117,11 +117,8 @@
 	max_power=3000
 
 
-/obj/machinery/power/supermatter/New()
-	. = ..()
-	radio = new (src)
 
-/obj/machinery/power/supermatter/shard/New()
+/obj/machinery/power/supermatter/shard/initialize(mapload)
 	. = ..()
 	if(Holiday == APRIL_FOOLS_DAY)
 		icon_state = "darkmatter_shard_chad"
@@ -130,6 +127,7 @@
 
 /obj/machinery/power/supermatter/initialize()
 	. = ..()
+	radio = new (src)
 	set_frequency(frequency) //also broadcasts
 
 /obj/machinery/power/supermatter/Destroy()

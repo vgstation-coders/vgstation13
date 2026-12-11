@@ -455,7 +455,7 @@
 /obj/item/mecha_parts/mecha_equipment/tool/extinguisher/on_reagent_change()
 	return
 
-/obj/item/mecha_parts/mecha_equipment/tool/extinguisher/New()
+/obj/item/mecha_parts/mecha_equipment/tool/extinguisher/initialize(mapload)
 	. = ..()
 	create_reagents(200)
 	reagents.add_reagent(WATER, 200)
@@ -583,8 +583,8 @@
 	var/obj/item/device/rcd/matter/engineering/mech/RCD
 	var/obj/item/tool/wrench/socket/sock
 
-/obj/item/mecha_parts/mecha_equipment/tool/red/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/tool/red/initialize(mapload)
+	. = ..()
 	RPD = new(src)
 	RCD = new(src)
 	sock = new(src)
@@ -950,8 +950,8 @@
 	var/icon/droid_overlay
 	var/list/repairable_damage = list(MECHA_INT_TEMP_CONTROL,MECHA_INT_TANK_BREACH)
 
-/obj/item/mecha_parts/mecha_equipment/repair_droid/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/repair_droid/initialize(mapload)
+	. = ..()
 	pr_repair_droid = new /datum/global_iterator/mecha_repair_droid(list(src),0)
 	pr_repair_droid.set_delay(equip_cooldown)
 	return
@@ -1059,7 +1059,7 @@
 	pr_energy_relay = new /datum/global_iterator/mecha_energy_relay(list(src),0)
 	pr_energy_relay.set_delay(equip_cooldown)
 	..()
-	return
+
 
 /obj/item/mecha_parts/mecha_equipment/tesla_energy_relay/Destroy()
 	QDEL_NULL(pr_energy_relay)
@@ -1195,8 +1195,8 @@
 	var/power_per_cycle = 20
 	reliability = 1000
 
-/obj/item/mecha_parts/mecha_equipment/generator/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/generator/initialize(mapload)
+	. = ..()
 	init()
 	return
 
@@ -1462,8 +1462,8 @@
 		if(istype(M))
 			return 1
 
-/obj/item/mecha_parts/mecha_equipment/tool/switchtool/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/tool/switchtool/initialize(mapload)
+	. = ..()
 	switchtool = new(src)
 	pr_switchtool = new /datum/global_iterator/mecha_switchtool(list(src),0)
 	pr_switchtool.set_delay(equip_cooldown)
@@ -1603,8 +1603,8 @@
 	var/active = FALSE
 	var/obj/machinery/power/rad_collector/mech/collector
 
-/obj/item/mecha_parts/mecha_equipment/tool/collector/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/tool/collector/initialize(mapload)
+	. = ..()
 	collector = new(src)
 	collector.connected_module = src
 
@@ -1706,8 +1706,8 @@
 	var/datum/global_iterator/pr_mech_abductor
 	var/mob/living/occupant = null
 
-/obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/initialize(mapload)
+	. = ..()
 	pr_mech_abductor = new /datum/global_iterator/mech_abductor(list(src),0)
 	pr_mech_abductor.set_delay(equip_cooldown)
 	return

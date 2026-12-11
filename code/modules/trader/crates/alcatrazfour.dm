@@ -26,8 +26,8 @@ var/global/list/alcatraz_stuff = list(
 	/obj/item/weapon/storage/lockbox/advanced/energyshotgun
 	)
 
-/obj/structure/closet/crate/chest/alcatraz/New()
-	..()
+/obj/structure/closet/crate/chest/alcatraz/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 6)
 		if(!alcatraz_stuff.len)
 			return
@@ -46,8 +46,8 @@ var/global/list/alcatraz_stuff = list(
 	var/obj/item/weapon/cell/bcell
 	blocks_tracking = TRUE
 
-/obj/item/clothing/head/helmet/stun/New()
-	..()
+/obj/item/clothing/head/helmet/stun/initialize(mapload)
+	. = ..()
 	bcell = new(src)
 	bcell.charge = bcell.maxcharge
 	update_icon()
@@ -113,8 +113,8 @@ var/global/list/alcatraz_stuff = list(
 	flammable = TRUE
 	var/obj/item/tool/screwdriver/S
 
-/obj/item/clothing/accessory/bangerboy/New()
-	..()
+/obj/item/clothing/accessory/bangerboy/initialize(mapload)
+	. = ..()
 	S = new(src)
 
 /obj/item/clothing/accessory/bangerboy/Destroy()
@@ -331,8 +331,8 @@ var/global/list/alcatraz_stuff = list(
 	desc = "It has a tag that reads:"
 	var/home_map
 
-/obj/item/key/security/spare/New()
-	..()
+/obj/item/key/security/spare/initialize(mapload)
+	. = ..()
 	var/list/map_names = list("Defficiency","Bagelstation","Meta Club","Packed Station","Asteroid Station","Box Station",
 		 "Snow Station", "Synergy Station", "Lamprey Station")
 	map_names -= map.nameLong
@@ -380,8 +380,8 @@ var/global/list/alcatraz_stuff = list(
 	var/flash_last_used = 0
 	var/scream_last_used = 0
 
-/obj/item/device/vampirehead/New()
-	..()
+/obj/item/device/vampirehead/initialize(mapload)
+	. = ..()
 	processing_objects += src
 
 /obj/item/device/vampirehead/Destroy()
@@ -737,8 +737,8 @@ var/global/list/alcatraz_stuff = list(
 	w_class = W_CLASS_SMALL
 
 
-/obj/item/ammofruit/New()
-	..()
+/obj/item/ammofruit/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-3,3)
 	pixel_y = rand(-3,3)
 	materials = new /datum/materials(src)

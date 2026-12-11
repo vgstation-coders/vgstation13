@@ -21,8 +21,8 @@
 	visible_message("<span class = 'notice>\The [src] dissipates from view.</span>")
 	qdel(src)
 
-/mob/living/simple_animal/hologram/New()
-	..()
+/mob/living/simple_animal/hologram/initialize(mapload)
+	. = ..()
 	mimic()
 
 /mob/living/simple_animal/hologram/proc/mimic(var/atom/mimic = atom_to_mimic)
@@ -78,8 +78,8 @@
 	var/list/overlays_standing[TOTAL_LAYERS]
 	var/obj/machinery/computer/HolodeckControl/connected_holoconsole
 
-/mob/living/simple_animal/hologram/advanced/New()
-	..()
+/mob/living/simple_animal/hologram/advanced/initialize(mapload)
+	. = ..()
 	name = "[name] ([rand(1, 1000)])"
 	real_name = name
 

@@ -219,8 +219,8 @@ var/list/meteor_warnings = list()
 	grillepasschance = 0
 	mouse_opacity = 1
 
-/obj/item/projectile/meteor/New(atom/start, atom/end)
-	..()
+/obj/item/projectile/meteor/initialize(mapload, atom/end)
+	. = ..()
 	if(end)
 		throw_at(end)
 
@@ -374,8 +374,8 @@ var/list/meteor_warnings = list()
 	desc = "And behold, a white meteor. And on that meteor..."
 	projectile_speed = 4 //slow, massive, apocalyptic
 
-/obj/item/projectile/meteor/boss/New()
-	..()
+/obj/item/projectile/meteor/boss/initialize(mapload)
+	. = ..()
 	appearance_flags |= PIXEL_SCALE
 	var/matrix/boss = matrix()
 	boss.Scale(1.5,1.5)
@@ -628,8 +628,8 @@ var/list/blob_candidates = list()
 	desc = "Oooh! Aaaaah..."
 	icon_state = "firework"
 
-/obj/item/projectile/meteor/firework/New()
-	..()
+/obj/item/projectile/meteor/firework/initialize(mapload)
+	. = ..()
 	var/list/colors = list(
 		list(1, 0, 0, 1),
 		list(0, 1, 0, 1),

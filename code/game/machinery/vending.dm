@@ -1966,8 +1966,8 @@ var/global/num_vending_terminals = 1
 	var/boardtype=/obj/item/weapon/circuitboard/vendomat
 	var/obj/item/weapon/circuitboard/_circuitboard
 
-/obj/machinery/wallmed_frame/New(turf/loc, var/ndir)
-	..()
+/obj/machinery/wallmed_frame/initialize(mapload, var/ndir)
+	. = ..()
 	// offset 32 pixels in direction of dir
 	// this allows the NanoMed to be embedded in a wall, yet still inside an area
 	dir = ndir
@@ -3079,8 +3079,8 @@ var/global/num_vending_terminals = 1
 
 	pack = /obj/structure/vendomatpack/nazivend //can be reloaded with the same packs as the regular one
 
-/obj/machinery/vending/nazivend/DANGERMODE/New()
-	..()
+/obj/machinery/vending/nazivend/DANGERMODE/initialize(mapload)
+	. = ..()
 	emagged = 1
 	overlays = 0
 	update_icon()
@@ -3162,8 +3162,8 @@ var/global/num_vending_terminals = 1
 
 	pack = /obj/structure/vendomatpack/sovietvend//can be reloaded with the same packs as the regular one
 
-/obj/machinery/vending/sovietvend/DANGERMODE/New()
-	..()
+/obj/machinery/vending/sovietvend/DANGERMODE/initialize(mapload)
+	. = ..()
 	emagged = 1
 	update_icon()
 
@@ -3548,8 +3548,8 @@ var/global/num_vending_terminals = 1
 
 	pack = /obj/structure/vendomatpack/custom
 
-/obj/machinery/vending/sale/New()
-	..()
+/obj/machinery/vending/sale/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/machinery/vending/sale/link_to_account()
@@ -4001,8 +4001,8 @@ var/station_jackpot = 1000000
 
 var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 
-/obj/item/weapon/paper/lotto_numbers/New()
-	..()
+/obj/item/weapon/paper/lotto_numbers/initialize(mapload)
+	. = ..()
 	lotto_papers += src
 	for(var/i in 1 to LOTTO_SAMPLE)
 		var/newnumber = 0
@@ -4206,8 +4206,8 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 		)
 	pack = /obj/structure/vendomatpack/meat
 
-/obj/machinery/vending/meat/New()
-	..()
+/obj/machinery/vending/meat/initialize(mapload)
+	. = ..()
 	//Chance of a mouse inside of the vending machine
 	if(prob(chanceofhavingmouse))
 		hasmouse = TRUE

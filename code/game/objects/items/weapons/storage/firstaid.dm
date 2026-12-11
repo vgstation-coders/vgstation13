@@ -118,8 +118,8 @@
 		/obj/item/device/healthanalyzer,
 	)
 
-/obj/item/weapon/storage/firstaid/vox/New()
-	..()
+/obj/item/weapon/storage/firstaid/vox/initialize(mapload)
+	. = ..()
 	var/support = pick( //emotional support items
 		50;/obj/item/weapon/reagent_containers/food/snacks/cracker,
 		50;/obj/item/toy/plushie/cash)
@@ -144,8 +144,8 @@
 	var/melted = 0
 	var/image/colour_overlay
 
-/obj/item/weapon/storage/pill_bottle/New()
-	..()
+/obj/item/weapon/storage/pill_bottle/initialize(mapload)
+	. = ..()
 	colour_overlay = image('icons/obj/chemical.dmi',"bottle_colour")
 	overlays += colour_overlay
 
@@ -364,8 +364,8 @@ var/global/list/bottle_colour_choices = list("Blue" = "#0094FF","Dark Blue" = "#
 	icon_state = "candybag"
 	items_to_spawn = list(/obj/item/weapon/reagent_containers/food/snacks/sweet = 10)
 
-/obj/item/weapon/storage/pill_bottle/sweets/New()
-	..()
+/obj/item/weapon/storage/pill_bottle/sweets/initialize(mapload)
+	. = ..()
 	overlays -= colour_overlay
 	colour_overlay = null
 
@@ -441,8 +441,8 @@ var/global/list/bottle_colour_choices = list("Blue" = "#0094FF","Dark Blue" = "#
 	can_only_hold = list("/obj/item/weapon/reagent_containers/food/snacks/lollipop","/obj/item/trash/lollipopstick")
 	items_to_spawn = list(/obj/item/weapon/reagent_containers/food/snacks/lollipop = 4)
 
-/obj/item/weapon/storage/pill_bottle/lollipops/New()
-	..()
+/obj/item/weapon/storage/pill_bottle/lollipops/initialize(mapload)
+	. = ..()
 	overlays = null
 
 /obj/item/weapon/storage/pill_bottle/nanofloxacin

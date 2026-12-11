@@ -7,8 +7,8 @@
 /mob/living/silicon/robot/starman/wearing_wiz_garb()
 	return 1
 
-/mob/living/silicon/robot/starman/New()
-	..()
+/mob/living/silicon/robot/starman/initialize(mapload)
+	. = ..()
 	UnlinkSelf()
 	laws = new /datum/ai_laws/starman()
 	pick_module(STARMAN_MODULE)

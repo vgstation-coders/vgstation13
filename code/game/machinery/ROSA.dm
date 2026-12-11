@@ -20,12 +20,10 @@ var/list/obj/machinery/power/rosa/rosa_machines = list()
 	var/frequency = 1449
 	var/datum/radio_frequency/radio_connection
 
-/obj/machinery/power/rosa/New()
-	..()
-	rosa_machines += src
 
 /obj/machinery/power/rosa/initialize()
 	. = ..()
+	rosa_machines += src
 	if(!terminal)
 		stat |= BROKEN
 	if(radio_controller && frequency)

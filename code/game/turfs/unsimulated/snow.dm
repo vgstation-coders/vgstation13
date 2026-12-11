@@ -342,8 +342,8 @@
 
 var/obj/effect/weather_holder/blizzard/heavy/heavy_blizzard_image = null //exists just for heavy blizzard tiles
 
-/obj/effect/weather_holder/blizzard/heavy/New()
-	..()
+/obj/effect/weather_holder/blizzard/heavy/initialize(mapload)
+	. = ..()
 	UpdatePrecipitation(WEATHER_SEVERE)
 
 /obj/effect/weather_holder/blizzard/heavy/UpdatePrecipitation(var/snow_state)

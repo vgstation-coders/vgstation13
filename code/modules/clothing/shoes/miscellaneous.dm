@@ -161,8 +161,8 @@
 	footprint_type = /obj/effect/decal/cleanable/blood/tracks/footprints/clown
 	footsteps_range = 0
 
-/obj/item/clothing/shoes/clown_shoes/New()
-	..()
+/obj/item/clothing/shoes/clown_shoes/initialize(mapload)
+	. = ..()
 	step_sound = sounds_clownstep
 	if(Holiday == APRIL_FOOLS_DAY)
 		modulo_steps = 1 //Honk on every step
@@ -345,8 +345,8 @@
 	bonus_kick_damage = 3
 	footprint_type = /obj/effect/decal/cleanable/blood/tracks/footprints/boots
 
-/obj/item/clothing/shoes/jackboots/knifeholster/New() //This one comes with preloaded knife holster
-	..()
+/obj/item/clothing/shoes/jackboots/knifeholster/initialize(mapload)
+	. = ..()
 	attach_accessory(new /obj/item/clothing/accessory/holster/knife/boot/preloaded/tactical)
 
 /obj/item/clothing/shoes/jackboots/batmanboots
@@ -623,8 +623,8 @@
 	footprint_type = /obj/effect/decal/cleanable/blood/tracks/footprints/clown
 	species_fit = list(VOX_SHAPED)
 
-/obj/item/clothing/shoes/clownshoespsyche/New()
-	..()
+/obj/item/clothing/shoes/clownshoespsyche/initialize(mapload)
+	. = ..()
 	step_sound = sounds_clownstep
 
 

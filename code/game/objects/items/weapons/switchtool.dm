@@ -72,8 +72,8 @@
 
 
 
-/obj/item/weapon/switchtool/New()
-	..()
+/obj/item/weapon/switchtool/initialize(mapload)
+	. = ..()
 	if(spawn_empty) //No new modules
 		return
 	for(var/module in stored_modules) //making the modules
@@ -448,8 +448,8 @@
 	stored_modules = list("/obj/item/tool/crowbar:crowbar" = null,
 						"/obj/item/tool/wrench:wrench" = null,)
 
-/obj/item/weapon/switchtool/swiss_army_knife/dan/New()
-	..()
+/obj/item/weapon/switchtool/swiss_army_knife/dan/initialize(mapload)
+	. = ..()
 	stored_modules += list("/obj/item/weapon/reagent_containers/food/condiment/small:sauce packet" = null)
 	stored_modules["/obj/item/weapon/reagent_containers/food/condiment/small:sauce packet"] = new /obj/item/weapon/reagent_containers/food/condiment/small/discount(src)
 	var/matrix/shrink = matrix()

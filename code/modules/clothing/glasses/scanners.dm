@@ -7,8 +7,8 @@
 	var/list/stored_huds = list() // Stores a hud datum instance to apply to a mob
 	var/list/hud_types = list() // What HUD the glasses provides, if any
 
-/obj/item/clothing/glasses/scanner/New()
-	..()
+/obj/item/clothing/glasses/scanner/initialize(mapload)
+	. = ..()
 	if(hud_types.len)
 		for(var/H in hud_types)
 			if(ispath(H))

@@ -151,8 +151,8 @@
 /obj/machinery/telecomms/server/presets
 	network = "tcommsat"
 
-/obj/machinery/telecomms/server/presets/New()
-	..()
+/obj/machinery/telecomms/server/presets/initialize(mapload)
+	. = ..()
 	name = id
 
 

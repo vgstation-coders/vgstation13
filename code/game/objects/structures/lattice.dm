@@ -19,8 +19,8 @@
 	)
 	return smoothables
 
-/obj/structure/lattice/New(loc)
-	..(loc)
+/obj/structure/lattice/initialize(mapload)
+	. = ..(mapload)
 	icon = 'icons/obj/smoothlattice.dmi'
 
 /obj/structure/lattice/relativewall()

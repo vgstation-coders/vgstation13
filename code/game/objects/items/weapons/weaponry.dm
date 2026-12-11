@@ -193,8 +193,8 @@
 	flags = FPRINT | SLOWDOWN_WHEN_CARRIED
 	slowdown = 0.999
 
-/obj/item/weapon/kitchen/utensil/knife/tactical/New()
-	..()
+/obj/item/weapon/kitchen/utensil/knife/tactical/initialize(mapload)
+	. = ..()
 	if(Holiday == APRIL_FOOLS_DAY)
 		slowdown = 0.8
 
@@ -333,8 +333,8 @@
 		"blade_10" = null)
 	var/image/base_overlay		//This is a workaround for underlays somehow not showing up when the item is on the UI
 
-/obj/item/weapon/macuahuitl/New()
-	..()
+/obj/item/weapon/macuahuitl/initialize(mapload)
+	. = ..()
 	base_overlay = new
 	base_overlay.appearance = appearance
 	base_overlay.plane = FLOAT_PLANE
@@ -658,6 +658,6 @@
 		I.throw_at(target, I.throw_range*throw_mult, I.throw_speed*throw_mult)
 		return 1
 
-/obj/item/weapon/bat/spiked/New()
-	..()
+/obj/item/weapon/bat/spiked/initialize(mapload)
+	. = ..()
 	spike()

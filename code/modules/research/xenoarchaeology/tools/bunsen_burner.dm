@@ -62,13 +62,13 @@
 /obj/machinery/bunsen_burner/table_unshift()
 	pixel_y = 0
 
-/obj/machinery/bunsen_burner/New()
-	..()
+/obj/machinery/bunsen_burner/initialize(mapload)
+	. = ..()
 	processing_objects.Remove(src)
 	create_reagents(250)
 
-/obj/machinery/bunsen_burner/mapping/New()
-	..()
+/obj/machinery/bunsen_burner/mapping/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(GLYCEROL, 250)
 
 /obj/machinery/bunsen_burner/Destroy()
@@ -315,8 +315,8 @@
 /obj/machinery/bunsen_burner/mapped //for the sci break room
 
 
-/obj/machinery/bunsen_burner/mapped/New()
-	..()
+/obj/machinery/bunsen_burner/mapped/initialize(mapload)
+	. = ..()
 	desc = "[initial(desc)] Perfect for keeping your coffee hot."
 	var/obj/item/weapon/reagent_containers/food/drinks/mug/coffeemug = new /obj/item/weapon/reagent_containers/food/drinks/mug
 	coffeemug.reagents.add_reagent(COFFEE, 30)

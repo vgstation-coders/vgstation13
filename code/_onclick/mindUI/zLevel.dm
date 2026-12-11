@@ -70,8 +70,8 @@
 	offset_x = ZMAP_UI_SIZE/2
 	offset_y = ZMAP_UI_SIZE/2 - 70
 
-/obj/abstract/mind_ui_element/zmap_legend/New(turf/loc, var/datum/mind_ui/P)
-	. = ..(loc, P)
+/obj/abstract/mind_ui_element/zmap_legend/initialize(mapload, var/datum/mind_ui/P)
+	. = ..(mapload, P)
 
 	var/icon/legend = new /icon('icons/ui/zlevel_map/1x1.dmi', "pixel")
 	legend.Scale(80, 60)
@@ -103,8 +103,8 @@
 	offset_x = ZMAP_UI_SIZE/2 + 14
 	offset_y = ZMAP_UI_SIZE/2 - 70
 
-/obj/abstract/mind_ui_element/zmap_legend_text/New(turf/loc, var/datum/mind_ui/P)
-	. = ..(loc, P)
+/obj/abstract/mind_ui_element/zmap_legend_text/initialize(mapload, var/datum/mind_ui/P)
+	. = ..(mapload, P)
 
 	var/icon/text_bg = new /icon('icons/ui/zlevel_map/1x1.dmi', "pixel")
 	text_bg.Scale(66, 60)

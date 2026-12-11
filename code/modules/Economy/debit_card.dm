@@ -13,8 +13,8 @@
 	var/to_cut = 0.8
 	var/authorized_name = "" // The name of the card. Edited at any ATM.
 
-/obj/item/weapon/card/debit/New(var/new_loc, var/account_number, var/desired_authorized_name)
-	. = ..(new_loc)
+/obj/item/weapon/card/debit/initialize(mapload, var/account_number, var/desired_authorized_name)
+	. = ..(mapload)
 	associated_account_number = account_number
 	if(desired_authorized_name)
 		change_authorized_name(desired_authorized_name)

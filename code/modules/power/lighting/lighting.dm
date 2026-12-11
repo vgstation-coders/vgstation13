@@ -839,8 +839,8 @@ var/global/list/obj/machinery/light/alllights = list()
 			desc = "A broken [name]."
 
 
-/obj/item/weapon/light/New()
-	..()
+/obj/item/weapon/light/initialize(mapload)
+	. = ..()
 	update()
 
 // A syringe can inject plasma to make the light explode when it turns on.

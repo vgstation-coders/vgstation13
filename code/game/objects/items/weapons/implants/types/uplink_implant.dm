@@ -3,8 +3,8 @@
 	desc = "Summon things."
 	var/activation_emote
 
-/obj/item/weapon/implant/uplink/New()
-	..()
+/obj/item/weapon/implant/uplink/initialize(mapload)
+	. = ..()
 	var/datum/component/uplink/uplink_comp = add_component(/datum/component/uplink)
 	uplink_comp.telecrystals = 10
 

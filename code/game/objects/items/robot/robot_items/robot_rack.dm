@@ -17,7 +17,7 @@
 		to_chat(user, "It is holding [length(held)] [held_thing.name][length(held) == 1 ? "" : "s"].")
 	to_chat(user, "It can hold up to [capacity] item[capacity == 1 ? "" : "s"].")
 
-/obj/item/robot_rack/New()
+/obj/item/robot_rack/initialize(mapload)
 	. = ..()
 	var/obj/starting_type = initial_type? initial_type : object_type
 	if(starting_type && starting_objects)

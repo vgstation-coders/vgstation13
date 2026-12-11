@@ -24,7 +24,7 @@
 	machine_flags = SCREWTOGGLE | WRENCHMOVE | FIXED2WORK | CROWDESTROY
 	pass_flags = PASSTABLE | PASSRAILING
 
-/obj/machinery/recharger/New()
+/obj/machinery/recharger/initialize(mapload)
 	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/small/recharger,

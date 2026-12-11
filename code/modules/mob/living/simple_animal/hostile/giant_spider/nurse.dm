@@ -20,8 +20,8 @@
 	var/fed = 0
 	var/list/recent_cocoon_targets
 
-/mob/living/simple_animal/hostile/giant_spider/nurse/New()
-	..()
+/mob/living/simple_animal/hostile/giant_spider/nurse/initialize(mapload)
+	. = ..()
 	add_spell(new /spell/aoe_turf/conjure/web, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 	add_spell(new /spell/spin_cocoon, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 	add_spell(new /spell/spider_eggs, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)

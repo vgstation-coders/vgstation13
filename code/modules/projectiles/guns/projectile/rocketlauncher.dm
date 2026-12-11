@@ -23,8 +23,8 @@
 	attack_verb = list("strikes", "hits", "bashes")
 	gun_flags = 0
 
-/obj/item/weapon/gun/projectile/rocketlauncher/New()
-	..()
+/obj/item/weapon/gun/projectile/rocketlauncher/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/weapon/gun/projectile/rocketlauncher/isHandgun()
@@ -174,8 +174,8 @@
 	caliber = GUIDEDROCKET
 	projectile_type = "/obj/item/projectile/rocket/nikita"
 
-/obj/item/ammo_casing/rocket_rpg/nikita/New()
-	..()
+/obj/item/ammo_casing/rocket_rpg/nikita/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
 	pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 

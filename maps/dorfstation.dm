@@ -32,12 +32,12 @@
 	center_y = 262
 
 //All security airlocks have randomized wires
-/obj/machinery/door/airlock/glass_security/New()
-	.=..()
+/obj/machinery/door/airlock/glass_security/initialize(mapload)
+	. = ..()
 	wires = new /datum/wires/airlock/secure(src)
 
-/obj/machinery/door/airlock/security/New()
-	.=..()
+/obj/machinery/door/airlock/security/initialize(mapload)
+	. = ..()
 	wires = new /datum/wires/airlock/secure(src)
 
 /datum/map/active/map_equip(var/mob/living/carbon/human/H)

@@ -28,7 +28,7 @@
 	else
 		return ..()
 
-/obj/item/weapon/rocksliver/New()
+/obj/item/weapon/rocksliver/initialize(mapload)
 	. = ..()
 	icon_state = "sliver"
 	pixel_x = rand(-8, 8) * PIXEL_MULTIPLIER

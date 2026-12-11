@@ -72,8 +72,9 @@
 		emag.emp_act(severity)
 	..()
 
-/obj/item/weapon/robot_module/New(var/mob/living/silicon/robot/R)
-	..()
+/obj/item/weapon/robot_module/initialize(mapload)
+	. = ..()
+	var/mob/living/silicon/robot/R = loc // Modules are made inside their robot.
 	add_languages(R)
 	if(default_modules)
 		AddDefaultModules()
@@ -191,8 +192,8 @@
 		)
 	respawnables_max_amount = STANDARD_MAX_KIT
 
-/obj/item/weapon/robot_module/standard/New()
-	..()
+/obj/item/weapon/robot_module/standard/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/tool/crowbar(src)
 	modules += new /obj/item/weapon/extinguisher/mini(src)
@@ -243,8 +244,8 @@
 		)
 	respawnables_max_amount = MEDICAL_MAX_KIT
 
-/obj/item/weapon/robot_module/medical/New()
-	..()
+/obj/item/weapon/robot_module/medical/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/tool/crowbar(src)
 	modules += new /obj/item/weapon/extinguisher/mini(src)
@@ -309,8 +310,8 @@
 	respawnables = list(/obj/item/stack/cable_coil/yellow)
 	respawnables_max_amount = ENGINEERING_MAX_COIL
 
-/obj/item/weapon/robot_module/engineering/New()
-	..()
+/obj/item/weapon/robot_module/engineering/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/tool/crowbar(src)
 	modules += new /obj/item/weapon/extinguisher(src)
@@ -360,8 +361,8 @@
 		)
 	speed_modifier = CYBORG_SECURITY_SPEED_MODIFIER
 
-/obj/item/weapon/robot_module/security/New()
-	..()
+/obj/item/weapon/robot_module/security/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/tool/crowbar(src)
 	modules += new /obj/item/weapon/melee/baton/loaded/borg(src)
@@ -394,8 +395,8 @@
 		)
 	speed_modifier = CYBORG_JANITOR_SPEED_MODIFIER
 
-/obj/item/weapon/robot_module/janitor/New()
-	..()
+/obj/item/weapon/robot_module/janitor/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/tool/crowbar(src)
 	modules += new /obj/item/weapon/extinguisher/mini(src)
@@ -440,8 +441,8 @@
 		)
 	speed_modifier = CYBORG_SERVICE_SPEED_MODIFIER
 
-/obj/item/weapon/robot_module/butler/New()
-	..()
+/obj/item/weapon/robot_module/butler/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/tool/crowbar(src)
 	modules += new /obj/item/weapon/extinguisher/mini(src)
@@ -497,8 +498,8 @@
 	respawnables = list(/obj/item/stack/package_wrap)
 	respawnables_max_amount = SUPPLY_MAX_WRAP
 
-/obj/item/weapon/robot_module/miner/New()
-	..()
+/obj/item/weapon/robot_module/miner/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/tool/crowbar(src)
 	modules += new /obj/item/weapon/extinguisher/mini(src)
@@ -529,8 +530,8 @@
 	radio_key = /obj/item/device/encryptionkey/syndicate
 	speed_modifier = CYBORG_SYNDICATE_SPEED_MODIFIER
 
-/obj/item/weapon/robot_module/syndicate/New()
-	..()
+/obj/item/weapon/robot_module/syndicate/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/tool/crowbar(src)
 	fix_modules()
@@ -541,8 +542,8 @@
 		"Motile" = "motile-syndie"
 		)
 
-/obj/item/weapon/robot_module/syndicate/blitzkrieg/New()
-	..()
+/obj/item/weapon/robot_module/syndicate/blitzkrieg/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/weapon/card/emag(src)
 	modules += new /obj/item/tool/wrench(src) //This thing supposed to be a hacked and modded combat cyborg, is it really going to be stopped by a chair or table?
@@ -565,8 +566,8 @@
 		)
 	respawnables_max_amount = MEDICAL_MAX_KIT
 
-/obj/item/weapon/robot_module/syndicate/crisis/New()
-	..()
+/obj/item/weapon/robot_module/syndicate/crisis/initialize(mapload)
+	. = ..()
 
 	quirk_flags |= MODULE_CAN_HANDLE_MEDICAL | MODULE_CAN_HANDLE_CHEMS | MODULE_CAN_LIFT_VIROTAPE
 
@@ -611,8 +612,8 @@
 		)
 	speed_modifier = CYBORG_COMBAT_SPEED_MODIFIER
 
-/obj/item/weapon/robot_module/combat/New()
-	..()
+/obj/item/weapon/robot_module/combat/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/tool/crowbar(src)
 	modules += new /obj/item/weapon/gun/energy/laser/cyborg(src)
@@ -637,8 +638,8 @@
 	)
 	speed_modifier = CYBORG_TG17355_SPEED_MODIFIER
 
-/obj/item/weapon/robot_module/tg17355/New()
-	..()
+/obj/item/weapon/robot_module/tg17355/initialize(mapload)
+	. = ..()
 
 	modules += new /obj/item/weapon/extinguisher/mini(src)
 	modules += new /obj/item/weapon/cookiesynth(src)

@@ -8,8 +8,8 @@
 	var/artifact_id = null
 	var/units_per_tick = 0.3
 
-/obj/item/weapon/reagent_containers/glass/replenishing/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/replenishing/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 	spawning_id = pick(reagent_list)
 	if(artifact)
@@ -27,8 +27,8 @@
 /obj/item/weapon/reagent_containers/glass/xenoviral
 	mech_flags = MECH_SCAN_FAIL
 
-/obj/item/weapon/reagent_containers/glass/xenoviral/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/xenoviral/initialize(mapload)
+	. = ..()
 	var/virus_choice = pick(subtypesof(/datum/disease2/disease) - typesof(/datum/disease2/disease/predefined))
 	var/datum/disease2/disease/new_virus = new virus_choice
 

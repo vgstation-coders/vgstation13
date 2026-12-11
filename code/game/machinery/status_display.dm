@@ -349,8 +349,8 @@ var/global/list/status_display_images = list(
 
 	var/emotion = "Neutral"
 
-/obj/machinery/ai_status_display/New()
-	..()
+/obj/machinery/ai_status_display/initialize(mapload)
+	. = ..()
 	status_displays |= src
 
 /obj/machinery/ai_status_display/Destroy()

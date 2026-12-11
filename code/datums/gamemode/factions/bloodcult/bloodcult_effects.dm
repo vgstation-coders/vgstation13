@@ -678,8 +678,8 @@ var/bloodstone_backup = 0
 	desc = "A pointy red nail, appearing to pierce not through what it rests upon, but through the fabric of reality itself."
 	icon_state = "bloodnail"
 
-/obj/effect/rooting_trap/bloodnail/New()
-	..()
+/obj/effect/rooting_trap/bloodnail/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-4, 4) * PIXEL_MULTIPLIER
 	pixel_y = rand(-4, 4) * PIXEL_MULTIPLIER
 
@@ -700,8 +700,8 @@ var/bloodstone_backup = 0
 	var/list/extras = list()
 	var/datum/rune_spell/tearreality/tear
 
-/obj/effect/cult_ritual/dance/New(var/turf/loc, var/mob/first_dancer)
-	..()
+/obj/effect/cult_ritual/dance/initialize(mapload, var/mob/first_dancer)
+	. = ..()
 
 	if (first_dancer)
 		dancers += first_dancer

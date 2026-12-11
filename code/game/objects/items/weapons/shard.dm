@@ -41,7 +41,7 @@
 			src.pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
 		else
 	..()
-	return
+
 
 /obj/item/weapon/shard/plasma
 	name = "plasma shard"
@@ -54,8 +54,8 @@
 	glass = /obj/item/stack/sheet/glass/plasmaglass
 	shrapnel_type = /obj/item/projectile/bullet/shrapnel/small/plasma
 
-/obj/item/weapon/shard/plasma/New()
-	..()
+/obj/item/weapon/shard/plasma/initialize(mapload)
+	. = ..()
 	src.icon_state = pick("plasmalarge", "plasmamedium", "plasmasmall")
 	return
 
@@ -69,8 +69,8 @@
 	melt_temperature=MELTPOINT_STEEL
 	glass = /obj/item/stack/sheet/metal
 
-/obj/item/weapon/shard/shrapnel/New()
-	..()
+/obj/item/weapon/shard/shrapnel/initialize(mapload)
+	. = ..()
 	src.icon_state = pick("shrapnellarge", "shrapnelmedium", "shrapnelsmall")
 	return
 

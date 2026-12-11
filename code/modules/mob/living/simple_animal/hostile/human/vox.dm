@@ -24,8 +24,8 @@
 
 	corpse = /obj/effect/landmark/corpse/vox
 
-/mob/living/simple_animal/hostile/humanoid/vox/New() // vox hostiles will speak chikun
-	..()
+/mob/living/simple_animal/hostile/humanoid/vox/initialize(mapload)
+	. = ..()
 	languages += all_languages[LANGUAGE_VOX]
 
 //////////////////////////////

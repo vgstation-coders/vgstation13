@@ -41,8 +41,8 @@
 /obj/structure/table/clockworkify()
 	GENERIC_CLOCKWORK_CONVERSION(src, /obj/structure/table/reinforced/clockwork, CLOCKWORK_GENERIC_GLOW)
 
-/obj/structure/table/New()
-	..()
+/obj/structure/table/initialize(mapload)
+	. = ..()
 	for(var/obj/structure/table/T in loc)
 		if(T != src)
 			qdel(T)

@@ -291,8 +291,8 @@
 /obj/structure/disposalpipe/up
 	icon_state = "pipe-u"
 
-/obj/structure/disposalpipe/up/New()
-	..()
+/obj/structure/disposalpipe/up/initialize(mapload)
+	. = ..()
 	dpdir = dir
 	update()
 
@@ -340,8 +340,8 @@
 /obj/structure/disposalpipe/down
 	icon_state = "pipe-d"
 
-/obj/structure/disposalpipe/down/New()
-	..()
+/obj/structure/disposalpipe/down/initialize(mapload)
+	. = ..()
 	dpdir = dir
 	update()
 

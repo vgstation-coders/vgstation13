@@ -42,8 +42,8 @@ var/list/restrict_with_subtypes = list(
 	var/list/available_projectiles = list()
 	var/chambered_projectile_name //Name of the projectile process_chambered() loaded, for the firing message once Fire() has used it up.
 
-/obj/item/weapon/gun/projectile/roulette_revolver/New()
-	..()
+/obj/item/weapon/gun/projectile/roulette_revolver/initialize(mapload)
+	. = ..()
 	available_projectiles = existing_typesof(/obj/item/projectile)
 	processing_objects.Add(src)
 

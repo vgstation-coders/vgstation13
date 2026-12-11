@@ -12,8 +12,8 @@
 	var/boardtype=null // /obj/item/weapon/circuitboard/ecb
 	var/obj/item/weapon/circuitboard/_circuitboard
 	machine_flags = MULTITOOL_MENU
-/obj/machinery/embedded_controller/New(turf/loc, var/ndir, var/building=0)
-	..()
+/obj/machinery/embedded_controller/initialize(mapload, var/ndir, var/building=0)
+	. = ..()
 
 	// offset 24 pixels in direction of dir
 	// this allows the APC to be embedded in a wall, yet still inside an area

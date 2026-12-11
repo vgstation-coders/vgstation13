@@ -23,8 +23,8 @@
 	locked = 0 //Doesn't matter if an empty cabinet is locked. Make sure to lock it after you put the axe in, though.
 	localopened = 1
 
-/obj/structure/fireaxecabinet/New(loc, var/ndir)
-	..()
+/obj/structure/fireaxecabinet/initialize(mapload, var/ndir)
+	. = ..()
 	if(ndir)
 		pixel_x = (ndir & 3)? 0 : (ndir == 4 ? WORLD_ICON_SIZE : -WORLD_ICON_SIZE) //Stolen from one of several near-identical other things
 		pixel_y = (ndir & 3)? (ndir == 1 ? WORLD_ICON_SIZE : -WORLD_ICON_SIZE) : 0 //Stolen from one of several near-identical other things

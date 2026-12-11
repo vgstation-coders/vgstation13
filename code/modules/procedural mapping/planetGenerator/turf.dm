@@ -103,8 +103,8 @@
 
 /turf/unsimulated/floor/planetary/cave/xeno
 
-/turf/unsimulated/floor/planetary/cave/xeno/New()
-	..()
+/turf/unsimulated/floor/planetary/cave/xeno/initialize(mapload)
+	. = ..()
 	new /obj/effect/alien/weeds(src)
 
 /turf/unsimulated/mineral/cave
@@ -205,8 +205,8 @@
 /turf/unsimulated/floor/planetary/toxic/mob_life_effects(mob/living/affected)
 	affected.apply_radiation(0.5, RAD_EXTERNAL)
 
-/turf/unsimulated/floor/planetary/toxic/New()
-	..()
+/turf/unsimulated/floor/planetary/toxic/initialize(mapload)
+	. = ..()
 	if(prob(variance))
 		set_light(2, 1, "#00ff00")
 
@@ -271,7 +271,7 @@
 	var/particle_emitter = /obj/effect/particle_emitter/lava
 	var/particle_prob = 15
 
-/turf/unsimulated/floor/planetary/lava/New()
+/turf/unsimulated/floor/planetary/lava/initialize(mapload)
 	. = ..()
 	if(prob(particle_prob) && ispath(particle_emitter, /obj/effect/particle_emitter))
 		particle_emitter = new particle_emitter(src)

@@ -799,16 +799,14 @@
 
 /obj/structure/disposalpipe/initialize(mapload)
 	. = ..()
-	if(mapload)
-		add_self_to_holomap()
-
-// new pipe, set the icon_state as on map
-/obj/structure/disposalpipe/New()
-	..()
 	plane = ABOVE_PLATING_PLANE //Set cables to the proper plane. They should NOT be on another plane outside of mapping preview
 	base_icon_state = icon_state
 	update_dir()
 	update()
+	if(mapload)
+		add_self_to_holomap()
+
+// new pipe, set the icon_state as on map
 
 // pipe is deleted
 // ensure if holder is present, it is expelled
@@ -1162,7 +1160,7 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 
 	..()
 
-/obj/structure/disposalpipe/sortjunction/New()
+/obj/structure/disposalpipe/sortjunction/initialize(mapload)
 	. = ..()
 	sort_junctions += src
 	if(sort_tags.len)
@@ -1440,7 +1438,7 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 /obj/structure/disposalpipe/wrapsortjunction/mirrored
 	icon_state = "pipe-j2ms"
 
-/obj/structure/disposalpipe/wrapsortjunction/New()
+/obj/structure/disposalpipe/wrapsortjunction/initialize(mapload)
 	. = ..()
 
 	update_dir()
@@ -1631,8 +1629,8 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 					// i.e. will be treated as an empty turf
 	desc = "A broken piece of disposal pipe."
 
-/obj/structure/disposalpipe/broken/New()
-	..()
+/obj/structure/disposalpipe/broken/initialize(mapload)
+	. = ..()
 	update()
 
 	// called when welded

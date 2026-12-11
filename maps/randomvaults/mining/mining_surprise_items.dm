@@ -12,8 +12,8 @@
 	flags = HEAR_ALWAYS | PROXMOVE //For hearer events
 	icon = 'icons/mob/robots.dmi'
 
-/mob/living/simple_animal/robot/NPC/New()
-	..()
+/mob/living/simple_animal/robot/NPC/initialize(mapload)
+	. = ..()
 	initialize_NPC_components()
 
 /mob/living/simple_animal/robot/NPC/proc/initialize_NPC_components()

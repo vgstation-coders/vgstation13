@@ -17,8 +17,8 @@
 	gender = PLURAL
 	uncountable = TRUE
 
-/obj/item/gum/New()
-	..()
+/obj/item/gum/initialize(mapload)
+	. = ..()
 	flags |= NOREACT //so it doesn't react until you chew it
 	create_reagents(chem_volume)
 	reagents.add_reagent(SUGAR, chem_volume)	//very sweet

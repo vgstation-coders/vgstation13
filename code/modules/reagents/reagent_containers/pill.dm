@@ -14,8 +14,8 @@
 	attack_delay = 0 //so you don't get a delay after pilling someone. as of the time of writing, this only applies to mobs, remove if in the future this allows you to kenshiro windows
 	var/prearcane_name = ""
 
-/obj/item/weapon/reagent_containers/pill/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/initialize(mapload)
+	. = ..()
 	prearcane_name = name
 	if(!icon_state)
 		icon_state = "pill[rand(1,20)]"
@@ -128,8 +128,8 @@
 	desc = "WILL ALSO KILL YOU VIOLENTLY."
 	icon_state = "pill5" //bright red oblong with stripe
 
-/obj/item/weapon/reagent_containers/pill/creatine/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/creatine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CREATINE, 50)
 
 /obj/item/weapon/reagent_containers/pill/laststand
@@ -137,8 +137,8 @@
 	desc = "For when you really want to spend your last moments punching things to death."
 	icon_state = "pill5" //bright red oblong with stripe
 
-/obj/item/weapon/reagent_containers/pill/laststand/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/laststand/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(DEXALINP, 5) //STOP LAYING AROUND
 	reagents.add_reagent(MEDNANOBOTS, 0.4) //GET UP
 	reagents.add_reagent(HYPOZINE, 5) //GO FAST
@@ -151,8 +151,8 @@
 	desc = "Neutralizes many common toxins."
 	icon_state = "pill14" //green round plain
 
-/obj/item/weapon/reagent_containers/pill/antitox/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/antitox/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ANTI_TOXIN, 25)
 
 /obj/item/weapon/reagent_containers/pill/tox
@@ -160,8 +160,8 @@
 	desc = "Highly toxic."
 	icon_state = "pill5" //bright red oblong with stripe
 
-/obj/item/weapon/reagent_containers/pill/tox/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/tox/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(TOXIN, 50)
 
 /obj/item/weapon/reagent_containers/pill/cyanide
@@ -169,8 +169,8 @@
 	desc = "Don't swallow this."
 	icon_state = "pill5" //bright red oblong with stripe
 
-/obj/item/weapon/reagent_containers/pill/cyanide/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/cyanide/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CYANIDE, 50)
 
 /obj/item/weapon/reagent_containers/pill/cyanide/suicide_act(var/mob/living/user)
@@ -187,8 +187,8 @@
 	desc = "It's magic. We don't have to explain it."
 	icon_state = "pill6" //cyan-brown oblong
 
-/obj/item/weapon/reagent_containers/pill/adminordrazine/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/adminordrazine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ADMINORDRAZINE, 50)
 
 /obj/item/weapon/reagent_containers/pill/procizine
@@ -196,8 +196,8 @@
 	desc = "What could possibly go wrong?"
 	icon_state = "pill6" //cyan-brown oblong
 
-/obj/item/weapon/reagent_containers/pill/procizine/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/procizine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(PROCIZINE, 50)
 	for(var/procname in procizine_calls)
 		if(procizine_calls[procname] in bad_procs)
@@ -209,8 +209,8 @@
 	desc = "Commonly used to treat insomnia."
 	icon_state = "pill11" //light blue round
 
-/obj/item/weapon/reagent_containers/pill/stox/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/stox/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(STOXIN, 30)
 
 /obj/item/weapon/reagent_containers/pill/kelotane
@@ -218,8 +218,8 @@
 	desc = "Used to treat burns."
 	icon_state = "pill12" //yellow round
 
-/obj/item/weapon/reagent_containers/pill/kelotane/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/kelotane/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(KELOTANE, 30)
 
 /obj/item/weapon/reagent_containers/pill/tramadol
@@ -227,8 +227,8 @@
 	desc = "A simple painkiller."
 	icon_state = "pill11" //light blue round
 
-/obj/item/weapon/reagent_containers/pill/tramadol/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/tramadol/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(TRAMADOL, 15)
 
 /obj/item/weapon/reagent_containers/pill/citalopram
@@ -236,8 +236,8 @@
 	desc = "Mild anti-depressant."
 	icon_state = "pill11" //light blue round
 
-/obj/item/weapon/reagent_containers/pill/citalopram/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/citalopram/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CITALOPRAM, 15)
 
 /obj/item/weapon/reagent_containers/pill/inaprovaline
@@ -245,8 +245,8 @@
 	desc = "Used to stabilize patients."
 	icon_state = "pill9" //magenta/yellow oblong
 
-/obj/item/weapon/reagent_containers/pill/inaprovaline/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/inaprovaline/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(INAPROVALINE, 30)
 
 /obj/item/weapon/reagent_containers/pill/dexalin
@@ -254,8 +254,8 @@
 	desc = "Used to treat oxygen deprivation."
 	icon_state = "pill19" //dark blue/blue round
 
-/obj/item/weapon/reagent_containers/pill/dexalin/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/dexalin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(DEXALIN, 30)
 
 /obj/item/weapon/reagent_containers/pill/bicaridine
@@ -263,8 +263,8 @@
 	desc = "Used to treat physical injuries."
 	icon_state = "pill15" //red round
 
-/obj/item/weapon/reagent_containers/pill/bicaridine/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/bicaridine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(BICARIDINE, 30)
 
 /obj/item/weapon/reagent_containers/pill/happy
@@ -272,8 +272,8 @@
 	desc = "Happy happy joy joy!"
 	icon_state = "pill7" //grey oblong
 
-/obj/item/weapon/reagent_containers/pill/happy/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/happy/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SPACE_DRUGS, 15)
 	reagents.add_reagent(SUGAR, 15)
 
@@ -282,8 +282,8 @@
 	desc = "Zoooom!"
 	icon_state = "pill7" //grey oblong
 
-/obj/item/weapon/reagent_containers/pill/zoom/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/zoom/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(IMPEDREZENE, 10)
 	reagents.add_reagent(SYNAPTIZINE, 1)
 	reagents.add_reagent(HYPERZINE, 10)
@@ -293,8 +293,8 @@
 	desc = "Be up a hello!"
 	icon_state = "pill37" //darkblue tablet
 
-/obj/item/weapon/reagent_containers/pill/speedcrank/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/speedcrank/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(VALERENIC_ACID, 1)
 	reagents.add_reagent(PHYSOSTIGMINE, 3)
 	reagents.add_reagent(COCAINE, 1)
@@ -304,8 +304,8 @@
 	desc = "Gotta go fast!"
 
 	icon_state = "pill7" //grey oblong
-/obj/item/weapon/reagent_containers/pill/hyperzine/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/hyperzine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HYPERZINE, 10)
 
 /obj/item/weapon/reagent_containers/pill/creatine_safe
@@ -313,8 +313,8 @@
 	desc = "Become the boss of this Gym."
 	icon_state = "pill5" //bright red oblong with stripe
 
-/obj/item/weapon/reagent_containers/pill/creatine_safe/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/creatine_safe/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CREATINE, 26)
 
 /obj/item/weapon/reagent_containers/pill/creatine_supplement
@@ -322,8 +322,8 @@
 	desc = "Maintain those massive gains!"
 	icon_state = "pill6" //cyan/brown oblong
 
-/obj/item/weapon/reagent_containers/pill/creatine_supplement/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/creatine_supplement/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CREATINE, 5)
 
 /obj/item/weapon/reagent_containers/pill/ryetalyn
@@ -331,16 +331,16 @@
 	desc = "Eliminates genetic defects."
 	icon_state = "pill7" //grey oblong
 
-/obj/item/weapon/reagent_containers/pill/ryetalyn/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/ryetalyn/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(RYETALYN, 1)
 
 /obj/item/weapon/storage/pill_bottle/time_release
 	name = "controlled release pill bottle"
 	desc = "A bottle containing special pills which can be calibrated for delayed release with sugar."
 
-/obj/item/weapon/storage/pill_bottle/time_release/New()
-	..()
+/obj/item/weapon/storage/pill_bottle/time_release/initialize(mapload)
+	. = ..()
 	for(var/i=1 to 7)
 		new /obj/item/weapon/reagent_containers/pill/time_release(src)
 
@@ -367,8 +367,8 @@
 	name = "trail mix"
 	desc = "Just what the assistant ordered."
 
-/obj/item/weapon/storage/pill_bottle/random/New()
-	..()
+/obj/item/weapon/storage/pill_bottle/random/initialize(mapload)
+	. = ..()
 	for(var/i=1 to 14)
 		new /obj/item/weapon/reagent_containers/pill/random(src)
 
@@ -396,7 +396,7 @@
 		list(ZOMBIEPOWDER = 10)
 	)
 
-/obj/item/weapon/reagent_containers/pill/random/New()
+/obj/item/weapon/reagent_containers/pill/random/initialize(mapload)
 	. = ..()
 	var/list/to_spawn = pickweight(possible_combinations)
 	for(var/index in to_spawn)
@@ -494,7 +494,7 @@
 		"Dylovene (13.4328u) + Bicaridine (13.4328u) + Nutriment (1.75278u) + Green Grape Juice (3.39774u) + Tannic acid (6.8396u) + Honey (15.0536u) + Sugar (1.8241u) + Opium (4.62655u) + Allicin (5.39507u) + Blood (5.88667u) + Kelotane (5.97015u) + Dermaline (8.95522u) + Tricordrazine (13.4328u)",\
 		"antiubodies for the disease that makes you scream.", "Xenomicrobes (1 unit)", "Miracle butt heal", "lesser death", "All-Natural", "still fucking hurts doc")] pill"
 
-/obj/item/weapon/reagent_containers/pill/random/maintenance/New()
+/obj/item/weapon/reagent_containers/pill/random/maintenance/initialize(mapload)
 	. = ..()
 	name = generate_floorpill_name()
 	desc = pick(300;"A strange pill found in the depths of maintenance.", "Just what the doctor ordered.", "Hey, look! Free healthcare!", "For best results, take one as close to noon as possible.")
@@ -505,8 +505,8 @@
 	desc = "Experimental medication."
 	icon_state = "pill7" //grey oblong
 
-/obj/item/weapon/reagent_containers/pill/nanobot/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/nanobot/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NANOBOTS, 1)
 
 /obj/item/weapon/reagent_containers/pill/hyronalin
@@ -514,8 +514,8 @@
 	desc = "Radiation poisoning treatment."
 	icon_state = "pill14" //green round plain
 
-/obj/item/weapon/reagent_containers/pill/hyronalin/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/hyronalin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HYRONALIN, 20)
 
 /obj/item/weapon/reagent_containers/pill/arithrazine
@@ -523,8 +523,8 @@
 	desc = "Extreme radiation sickness treatment."
 	icon_state = "pill6"
 
-/obj/item/weapon/reagent_containers/pill/arithrazine/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/arithrazine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ARITHRAZINE, 10)
 
 /obj/item/weapon/reagent_containers/pill/lithotorcrazine
@@ -532,8 +532,8 @@
 	desc = "Shields the body against radiation buildup, but does not cure it. Lasts around 5 minutes."
 	icon_state = "pill38"
 
-/obj/item/weapon/reagent_containers/pill/lithotorcrazine/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/lithotorcrazine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(LITHOTORCRAZINE, 30)
 
 /obj/item/weapon/reagent_containers/pill/nanofloxacin
@@ -541,6 +541,6 @@
 	desc = "Extremely powerful antipathogenic, one dose is enough to cure almost any diseases."
 	icon_state = "pill30"
 
-/obj/item/weapon/reagent_containers/pill/nanofloxacin/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/nanofloxacin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NANOFLOXACIN, 1)

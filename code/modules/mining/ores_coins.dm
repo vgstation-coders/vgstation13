@@ -433,7 +433,7 @@
 	var/material=MAT_IRON // Ore ID, used with coinbags.
 	var/credits = 0 // How many credits is this coin worth?
 
-/obj/item/weapon/coin/New()
+/obj/item/weapon/coin/initialize(mapload)
 	. = ..()
 	pixel_x = rand(-8, 8) * PIXEL_MULTIPLIER
 	pixel_y = rand(-8, 0) * PIXEL_MULTIPLIER

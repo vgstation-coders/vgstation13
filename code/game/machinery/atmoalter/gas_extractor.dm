@@ -55,8 +55,8 @@
 	var/warned_low_reserves = FALSE
 	var/warned_low_stability = FALSE
 
-/obj/machinery/gas_extractor/New()
-	..()
+/obj/machinery/gas_extractor/initialize(mapload)
+	. = ..()
 	beam_overlay = image(icon, icon_state = "mining_beam")
 
 /obj/machinery/gas_extractor/Destroy()

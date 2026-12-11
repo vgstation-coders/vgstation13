@@ -61,7 +61,7 @@
 *   Initialising
 ********************/
 
-/obj/machinery/microwave/New()
+/obj/machinery/microwave/initialize(mapload)
 	. = ..()
 
 	RefreshParts()

@@ -573,8 +573,8 @@ steam.start() -- spawns the effect
 
 	var/base_name="ion"
 
-/obj/effect/trails/New()
-	..()
+/obj/effect/trails/initialize(mapload)
+	. = ..()
 	name = "[base_name] trails"
 	icon_state = "[base_name]_trails"
 
@@ -978,7 +978,7 @@ steam.start() -- spawns the effect
 		return 0
 	return !density
 
-/obj/structure/foamedmetal/New()
+/obj/structure/foamedmetal/initialize(mapload)
 	. = ..()
 	update_nearby_tiles()
 
@@ -1131,9 +1131,9 @@ steam.start() -- spawns the effect
 	var/list/overlay_counts = list()
 	var/overlay_icon = 'icons/turf/weatherfx.dmi'
 
-/obj/effect/weather_holder/New(var/datum/climate/climate_ref = null)
-	..()
-	parent_climate = climate_ref
+/obj/effect/weather_holder/initialize(mapload)
+	. = ..()
+	parent_climate = loc
 	if(map && parent_climate && parent_climate.current_weather)
 		UpdatePrecipitation(parent_climate.current_weather.precip_intensity)
 	else

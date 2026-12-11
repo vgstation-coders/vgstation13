@@ -443,7 +443,7 @@
 	explosion_block = 1
 	var/image/d_state_image
 
-/turf/simulated/wall/r_wall/mineral/New()
+/turf/simulated/wall/r_wall/mineral/initialize(mapload)
 	. = ..()
 	d_state_image = image(icon,"r_overlay")
 	overlays += d_state_image
@@ -561,7 +561,7 @@
 	mineral = "phazon"
 	var/spam_flag = 0
 
-/turf/simulated/wall/r_wall/mineral/phazon/New()
+/turf/simulated/wall/r_wall/mineral/phazon/initialize(mapload)
 	. = ..()
 	phazontiles += src
 	color = list(1,0,0,0,

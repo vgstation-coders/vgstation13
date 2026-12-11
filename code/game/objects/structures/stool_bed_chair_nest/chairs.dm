@@ -240,8 +240,8 @@
 	name = "skull throne"
 	desc = pick("Put Khorny pun here.","Well, now what?","Now all that is required is a goblet made from your 'other' enemies' skulls.")
 
-/obj/structure/bed/chair/wood/throne/New()
-	..()
+/obj/structure/bed/chair/wood/throne/initialize(mapload)
+	. = ..()
 	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_arm", CHAIR_ARMREST_LAYER)
 	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 
@@ -369,8 +369,8 @@
 
 	anchored = 0
 
-/obj/structure/bed/chair/office/New()
-	..()
+/obj/structure/bed/chair/office/initialize(mapload)
+	. = ..()
 	buckle_overlay = image("icons/obj/objects.dmi", "[icon_state]-overlay", CHAIR_ARMREST_LAYER)
 	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 
@@ -661,8 +661,8 @@
 		return
 	..()
 
-/obj/structure/bed/chair/shuttle/New()
-	..()
+/obj/structure/bed/chair/shuttle/initialize(mapload)
+	. = ..()
 	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_buckle", CHAIR_ARMREST_LAYER)
 	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 
@@ -680,8 +680,8 @@
 
 /obj/structure/bed/chair/shuttle/white/custom
 
-/obj/structure/bed/chair/shuttle/white/custom/New(var/turf/loc, var/seat_color = null)
-	..()
+/obj/structure/bed/chair/shuttle/white/custom/initialize(mapload, var/seat_color = null)
+	. = ..()
 	if (seat_color)
 		var/image/I1 = image("icons/obj/stools-chairs-beds.dmi", "shuttleseat_color", layer)
 		I1.plane = FLOAT_PLANE
@@ -708,8 +708,8 @@
 	name = "plastic chair"
 	desc = "All ready for the barbecue."
 
-/obj/structure/bed/chair/plastic/plastic_chair/New()
-	..()
+/obj/structure/bed/chair/plastic/plastic_chair/initialize(mapload)
+	. = ..()
 	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_armrest", CHAIR_ARMREST_LAYER)
 	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 

@@ -14,8 +14,8 @@
 	var/atom/movable/critter = null
 
 
-/obj/item/critter_cage/New()
-	..()
+/obj/item/critter_cage/initialize(mapload)
+	. = ..()
 	create_reagents(10)
 
 /obj/item/critter_cage/Destroy()
@@ -129,8 +129,8 @@
 /obj/item/critter_cage/with_mouse
 	icon_state = "cage_map"
 
-/obj/item/critter_cage/with_mouse/New()
-	..()
+/obj/item/critter_cage/with_mouse/initialize(mapload)
+	. = ..()
 	icon_state = "cage"
 	if (loc)
 		critter = new /mob/living/simple_animal/mouse/balbc/named(loc)

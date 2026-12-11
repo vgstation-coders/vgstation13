@@ -11,8 +11,8 @@
 
 	var/icon/cabinet_door
 
-/obj/structure/closet/secure_closet/guncabinet/New()
-	..()
+/obj/structure/closet/secure_closet/guncabinet/initialize(mapload)
+	. = ..()
 	cabinet_door = icon(icon, "door_locked_[icon_state]")
 	update_icon()
 

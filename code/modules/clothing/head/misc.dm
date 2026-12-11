@@ -34,8 +34,8 @@
 	wizard_garb = 5 //Treat this as a % chance to be a magic hat to start. It becomes TRUE/FALSE later.
 	var/timer
 
-/obj/item/clothing/head/that/New()
-	..()
+/obj/item/clothing/head/that/initialize(mapload)
+	. = ..()
 	if(prob(wizard_garb))
 		desc = "It's a magic looking hat."
 		wizard_garb = TRUE

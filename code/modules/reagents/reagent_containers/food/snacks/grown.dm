@@ -441,8 +441,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	plantname = "rocknut"
 	force = 10
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/rocknut/New(atom/loc, custom_plantname, mob/harvester)
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/grown/rocknut/initialize(mapload, custom_plantname, mob/harvester)
+	. = ..()
 	throwforce = throwforce + round((5+potency/7.5), 1) ///it's a rock, add bonus damage that scales with potency
 	eatverb = pick("crunch","gnaw","bite")
 
@@ -1075,8 +1075,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	var/current_path = null
 	var/counter = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/nofruit/New(atom/loc, custom_plantname, mob/harvester)
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/grown/nofruit/initialize(mapload, custom_plantname, mob/harvester)
+	. = ..()
 	available_fruits = existing_typesof(/obj/item/weapon/reagent_containers/food/snacks/grown) - get_special_fruits() - strange_seed_product_blacklist
 	available_fruits = shuffle(available_fruits)
 
@@ -1392,8 +1392,8 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	desc = "They taste like... burning."
 	plantname=null
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/berries/jungle/New(var/loc,var/mob/berry_picker=null)
-	..(loc)
+/obj/item/weapon/reagent_containers/food/snacks/grown/berries/jungle/initialize(mapload, var/mob/berry_picker=null)
+	. = ..(mapload)
 	icon_state = "produce2" //the icon state is set in ..()
 	reagents.add_reagent(NUTRIMENT,1) //we want 3 total. there's already 2 from ..()
 	bitesize=3 //consume it in 1 bite.

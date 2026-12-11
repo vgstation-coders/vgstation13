@@ -7,8 +7,8 @@
 	var/mob/creator
 	var/smashed
 
-/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/pintpointer/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/pintpointer/initialize(mapload)
+	. = ..()
 	update_icon()
 	processing_objects.Add(src)
 

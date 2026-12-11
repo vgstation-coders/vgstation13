@@ -17,7 +17,7 @@
 	var/active_state = "incubator_old_on"
 	output_dir = 0
 
-/obj/machinery/egg_incubator/New()
+/obj/machinery/egg_incubator/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

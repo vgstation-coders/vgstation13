@@ -1818,8 +1818,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	var/is_dexterous = FALSE
 	var/attack_punch_damage
 
-/obj/item/organ/external/New(loc, mob/living/carbon/human/H, datum/organ/external/source)
-	..(loc)
+/obj/item/organ/external/initialize(mapload, mob/living/carbon/human/H, datum/organ/external/source)
+	. = ..(mapload)
 	if(!istype(H))
 		return
 	post_creation(source)
@@ -1969,8 +1969,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	icon_state = LIMB_LEFT_ARM
 	part = LIMB_LEFT_ARM
 	w_class = W_CLASS_SMALL
-/obj/item/organ/external/l_arm/New(loc, mob/living/carbon/human/H)
-	..()
+/obj/item/organ/external/l_arm/initialize(mapload, mob/living/carbon/human/H)
+	. = ..()
 	if(H && istype(H))
 		var/mob/living/simple_animal/borer/B = H.has_brain_worms(LIMB_LEFT_ARM)
 		if(B)
@@ -2009,8 +2009,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	icon_state = LIMB_LEFT_LEG
 	part = LIMB_LEFT_LEG
 	w_class = W_CLASS_SMALL
-/obj/item/organ/external/l_leg/New(loc, mob/living/carbon/human/H)
-	..()
+/obj/item/organ/external/l_leg/initialize(mapload, mob/living/carbon/human/H)
+	. = ..()
 	if(H && istype(H))
 		var/mob/living/simple_animal/borer/B = H.has_brain_worms(LIMB_LEFT_LEG)
 		if(B)
@@ -2021,8 +2021,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	icon_state = LIMB_RIGHT_ARM
 	part = LIMB_RIGHT_ARM
 	w_class = W_CLASS_SMALL
-/obj/item/organ/external/r_arm/New(loc, mob/living/carbon/human/H)
-	..()
+/obj/item/organ/external/r_arm/initialize(mapload, mob/living/carbon/human/H)
+	. = ..()
 	if(H && istype(H))
 		var/mob/living/simple_animal/borer/B = H.has_brain_worms(LIMB_RIGHT_ARM)
 		if(B)
@@ -2061,8 +2061,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	icon_state = LIMB_RIGHT_LEG
 	part = LIMB_RIGHT_LEG
 	w_class = W_CLASS_SMALL
-/obj/item/organ/external/r_leg/New(loc, mob/living/carbon/human/H)
-	..()
+/obj/item/organ/external/r_leg/initialize(mapload, mob/living/carbon/human/H)
+	. = ..()
 	if(H && istype(H))
 		var/mob/living/simple_animal/borer/B = H.has_brain_worms(LIMB_RIGHT_LEG)
 		if(B)

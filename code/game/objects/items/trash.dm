@@ -223,8 +223,8 @@
 	w_type=RECYK_WAX
 	var/image/wick
 
-/obj/item/trash/candle/New(turf/loc, var/obj/item/source)
-	..()
+/obj/item/trash/candle/initialize(mapload, var/obj/item/source)
+	. = ..()
 	if (source && istype(source, /obj/item/candle))
 		color = source.color
 	else
@@ -379,7 +379,7 @@ var/list/crushed_cans_cache = list()
 	starting_materials = list(MAT_PLASTIC = 50, MAT_IRON = 25, MAT_CARDBOARD = 25)
 	w_type=RECYK_PLASTIC
 
-/obj/item/trash/packet/New()
+/obj/item/trash/packet/initialize(mapload)
 	. = ..()
 	if(desc == "")
 		var/thename = "\proper [name]"

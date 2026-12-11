@@ -846,8 +846,8 @@
 	stop_automated_movement = TRUE//not like it should matter but anyway
 	iscorpse = 1//no stat tracking
 
-/mob/living/simple_animal/meat_blob_chunk/New(turf/loc)
-	..()
+/mob/living/simple_animal/meat_blob_chunk/initialize(mapload)
+	. = ..()
 	death()//you're already dead meat
 
 /mob/living/simple_animal/meat_blob_chunk/Life()

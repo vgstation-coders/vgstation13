@@ -17,8 +17,8 @@
 	var/obj/item/weapon/paper/unfolded
 	var/nano = 0
 
-/obj/item/weapon/p_folded/New(loc, var/obj/item/weapon/paper/unfolds_into)
-	..()
+/obj/item/weapon/p_folded/initialize(mapload, var/obj/item/weapon/paper/unfolds_into)
+	. = ..()
 	if(istype(unfolds_into))
 		unfolded = unfolds_into
 	if(!unfolded)

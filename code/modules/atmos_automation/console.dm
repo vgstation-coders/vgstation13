@@ -19,8 +19,8 @@
 
 	var/datum/delay_controller/next_run= new (10, 50)
 
-/obj/machinery/computer/general_air_control/atmos_automation/New()
-	..()
+/obj/machinery/computer/general_air_control/atmos_automation/initialize(mapload)
+	. = ..()
 	for(var/i = 1, i <= register_amount, i++)//Fill the registers
 		registers.Add(list(0))
 
@@ -343,8 +343,8 @@
 	var/sensor_tag="inc_sensor"
 	frequency=1449
 	var/temperature=400
-/obj/machinery/computer/general_air_control/atmos_automation/burnchamber/New()
-	..()
+/obj/machinery/computer/general_air_control/atmos_automation/burnchamber/initialize(mapload)
+	. = ..()
 
 	// On State
 	// Pretty much this:

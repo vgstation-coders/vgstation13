@@ -11,15 +11,13 @@
 
 	var/maximum_pressure = 90*ONE_ATMOSPHERE
 
-/obj/machinery/portable_atmospherics/New()
-	..()
-	air_contents.volume = volume
-	air_contents.temperature = T20C
-
-	return 1
 
 /obj/machinery/portable_atmospherics/initialize(mapload, ...)
 	. = ..()
+	air_contents.volume = volume
+	air_contents.temperature = T20C
+
+	return
 	atmos_init()
 
 /obj/machinery/portable_atmospherics/proc/atmos_init()

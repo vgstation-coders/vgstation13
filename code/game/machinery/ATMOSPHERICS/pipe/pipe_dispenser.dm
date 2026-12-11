@@ -13,7 +13,7 @@
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/pipedispenser/New()
+/obj/machinery/pipedispenser/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -190,7 +190,7 @@
 	density = 1
 	anchored = 1.0
 
-/obj/machinery/pipedispenser/disposal/New()
+/obj/machinery/pipedispenser/disposal/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

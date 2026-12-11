@@ -225,8 +225,8 @@ var/list/global/id_cards = list()
 
 	var/flash_post_delay = 0.5 SECONDS
 
-/obj/item/weapon/card/id/New()
-	..()
+/obj/item/weapon/card/id/initialize(mapload)
+	. = ..()
 
 	id_cards += src
 
@@ -842,16 +842,16 @@ var/list/global/id_cards = list()
 	name = "Tunnel Clown ID card"
 	assignment = "Tunnel Clown!"
 
-/obj/item/weapon/card/id/tunnel_clown/New()
-	..()
+/obj/item/weapon/card/id/tunnel_clown/initialize(mapload)
+	. = ..()
 	access = get_all_accesses()
 
 /obj/item/weapon/card/id/syndicate/assassin
 	name = "Reaper ID card"
 	assignment = "Reaper"
 
-/obj/item/weapon/card/id/syndicate/assassin/New()
-	..()
+/obj/item/weapon/card/id/syndicate/assassin/initialize(mapload)
+	. = ..()
 	access = get_all_accesses()
 
 /obj/item/weapon/card/id/death_commando
@@ -859,7 +859,7 @@ var/list/global/id_cards = list()
 	assignment = "Death Commando"
 	icon_state = "deathsquad"
 
-/obj/item/weapon/card/id/death_commando/New()
+/obj/item/weapon/card/id/death_commando/initialize(mapload)
 	. = ..()
 	access = get_centcom_access("Death Commando")
 
@@ -868,7 +868,7 @@ var/list/global/id_cards = list()
 	assignment = "Death Commander"
 	icon_state = "creed"
 
-/obj/item/weapon/card/id/death_commando_leader/New()
+/obj/item/weapon/card/id/death_commando_leader/initialize(mapload)
 	. = ..()
 	access = get_centcom_access("Creed Commander")
 
@@ -889,8 +889,8 @@ var/list/global/id_cards = list()
 	item_state = "id_inv"
 	rank = "Nanotrasen"
 
-/obj/item/weapon/card/id/nt_rep/New()
-	..()
+/obj/item/weapon/card/id/nt_rep/initialize(mapload)
+	. = ..()
 	access = get_all_accesses()
 	access += list("VIP Guest","Custodian","Thunderdome Overseer","Intel Officer","Medical Officer","Death Commando","Research Officer")
 
@@ -899,8 +899,8 @@ var/list/global/id_cards = list()
 	assignment = "Nanotrasen Navy Officer"
 	rank = "Nanotrasen"
 
-/obj/item/weapon/card/id/centcom/nt_officer/New()
-	..()
+/obj/item/weapon/card/id/centcom/nt_officer/initialize(mapload)
+	. = ..()
 	access = get_all_accesses()
 	access += get_all_centcom_access()
 
@@ -909,8 +909,8 @@ var/list/global/id_cards = list()
 	assignment = "Nanotrasen Navy Captain"
 	rank = "Nanotrasen"
 
-/obj/item/weapon/card/id/centcom/nt_captain/New()
-	..()
+/obj/item/weapon/card/id/centcom/nt_captain/initialize(mapload)
+	. = ..()
 	access = get_all_accesses()
 	access += get_all_centcom_access()
 
@@ -919,8 +919,8 @@ var/list/global/id_cards = list()
 	assignment = "Nanotrasen Supreme Commander"
 	rank = "Nanotrasen"
 
-/obj/item/weapon/card/id/centcom/nt_supreme/New()
-	..()
+/obj/item/weapon/card/id/centcom/nt_supreme/initialize(mapload)
+	. = ..()
 	access = get_all_accesses()
 	access += get_all_centcom_access()
 
@@ -930,8 +930,8 @@ var/list/global/id_cards = list()
 	rank = "Nanotrasen"
 	icon_state = "ERT_empty"
 
-/obj/item/weapon/card/id/emergency_responder/New()
-	..()
+/obj/item/weapon/card/id/emergency_responder/initialize(mapload)
+	. = ..()
 	access = get_centcom_access("Emergency Responder")
 
 /obj/item/weapon/card/id/emergency_responder_leader
@@ -940,8 +940,8 @@ var/list/global/id_cards = list()
 	rank = "Nanotrasen"
 	icon_state = "ERT_leader"
 
-/obj/item/weapon/card/id/emergency_responder_leader/New()
-	..()
+/obj/item/weapon/card/id/emergency_responder_leader/initialize(mapload)
+	. = ..()
 	access = get_centcom_access("Emergency Responders Leader")
 
 /obj/item/weapon/card/id/special_operations
@@ -949,8 +949,8 @@ var/list/global/id_cards = list()
 	assignment = "Special Operations Officer"
 	icon_state = "centcom"
 
-/obj/item/weapon/card/id/special_operations/New()
-	..()
+/obj/item/weapon/card/id/special_operations/initialize(mapload)
+	. = ..()
 	access = get_all_accesses()
 	access += get_all_centcom_access()
 
@@ -959,8 +959,8 @@ var/list/global/id_cards = list()
 	assignment = "Admiral"
 	icon_state = "centcom"
 
-/obj/item/weapon/card/id/soviet_admiral/New()
-	..()
+/obj/item/weapon/card/id/soviet_admiral/initialize(mapload)
+	. = ..()
 	access = get_all_accesses()
 	access += get_all_centcom_access()
 
@@ -969,6 +969,6 @@ var/list/global/id_cards = list()
 	assignment = "Judge"
 	icon_state = "ERT_empty"
 
-/obj/item/weapon/card/id/judge/New()
-	..()
+/obj/item/weapon/card/id/judge/initialize(mapload)
+	. = ..()
 	access = get_centcom_access("Emergency Responder")

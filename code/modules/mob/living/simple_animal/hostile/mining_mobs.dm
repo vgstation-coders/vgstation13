@@ -355,8 +355,8 @@
 	desc = "A special breed of hivelord, this one will give its life to defend the queen and hive."
 	open_fire_type = /mob/living/simple_animal/hostile/asteroid/hivelordbrood/guardian
 
-/mob/living/simple_animal/hostile/asteroid/hivelord/guardian/New()
-	..()
+/mob/living/simple_animal/hostile/asteroid/hivelord/guardian/initialize(mapload)
+	. = ..()
 	appearance_flags |= PIXEL_SCALE
 	var/matrix/M = matrix()
 	M.Scale(1.5,1.5) //halfway between regular hivelords and the queen
@@ -380,8 +380,8 @@
 	brood_limit = 5
 	treadmill_speed = 6
 
-/mob/living/simple_animal/hostile/asteroid/hivelord/boss/New()
-	..()
+/mob/living/simple_animal/hostile/asteroid/hivelord/boss/initialize(mapload)
+	. = ..()
 	appearance_flags |= PIXEL_SCALE
 	var/matrix/M = matrix()
 	M.Scale(2,2)
@@ -411,8 +411,8 @@
 	desc = "All that remains of a hivelord guardian, it seems to be what allows it to break pieces of itself off without being hurt... its healing properties will soon become inert if not used quickly. This one seems to last longer than usual."
 	time_left = 3000 //5 minutes
 
-/obj/item/asteroid/hivelord_core/New()
-	..()
+/obj/item/asteroid/hivelord_core/initialize(mapload)
+	. = ..()
 	create_reagents(5)
 	last_process = world.time
 	processing_objects.Add(src)
@@ -627,8 +627,8 @@
 	icon = 'icons/mob/animal.dmi'
 	icon_state = "Goliath_tentacle"
 
-/obj/effect/goliath_tentacle/New()
-	..()
+/obj/effect/goliath_tentacle/initialize(mapload)
+	. = ..()
 	var/turftype = get_turf(src)
 	if(istype(turftype, /turf/unsimulated/mineral))
 		var/turf/unsimulated/mineral/M = turftype
@@ -921,8 +921,8 @@
 	status_flags = CANSTUN|CANKNOCKDOWN|CANPARALYSE|CANPUSH|UNPACIFIABLE
 	var/charging = 0
 
-/mob/living/simple_animal/hostile/asteroid/rockernaut/boss/New()
-	..()
+/mob/living/simple_animal/hostile/asteroid/rockernaut/boss/initialize(mapload)
+	. = ..()
 	appearance_flags |= PIXEL_SCALE
 	var/matrix/M = matrix()
 	M.Scale(2,2)
@@ -1015,8 +1015,8 @@
 	if(!isDead() && pacify_aura)
 		to_chat(user, "<span class = 'notice'>It looks so comforting, you feel like the world, at least in the general vicinity, is at peace.</span>")
 
-/mob/living/simple_animal/hostile/asteroid/pillow/New()
-	..()
+/mob/living/simple_animal/hostile/asteroid/pillow/initialize(mapload)
+	. = ..()
 	eyes = image(icon,"pillow_eyes", ABOVE_LIGHTING_LAYER)
 	eyes.plane = ABOVE_LIGHTING_PLANE
 	overlays += eyes
@@ -1037,8 +1037,8 @@
 	anger_chance = 4 //4% per tick to get angry
 	faction = "mining"
 
-/mob/living/simple_animal/hostile/retaliate/goat/wooly/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/goat/wooly/initialize(mapload)
+	. = ..()
 	gender = pick(MALE,FEMALE)
 	gives_milk = (FEMALE ? TRUE : FALSE)
 

@@ -10,6 +10,9 @@
 	right = in_right
 	name = "\a [in_left] and \a [in_right]"
 	..()
+
+/obj/item/weapon/gun/akimbo/initialize(mapload, var/obj/item/weapon/gun/in_left, var/obj/item/weapon/gun/in_right)
+	. = ..()
 	update_icon()
 
 /obj/item/weapon/gun/akimbo/dropped(mob/user)

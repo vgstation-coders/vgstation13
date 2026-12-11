@@ -46,8 +46,8 @@ var/global/list/datum/stack_recipe/cable_recipes = list ( \
 		user.visible_message("<span class='danger'>[user] is strangling \himself with \the [src.name]! It looks like \he's trying to commit suicide!</span>")
 	return(SUICIDE_ACT_OXYLOSS)
 
-/obj/item/stack/cable_coil/New(loc, amount, var/param_color = null)
-	..()
+/obj/item/stack/cable_coil/initialize(mapload, amount, var/param_color = null)
+	. = ..()
 
 	recipes = cable_recipes
 	if(param_color)
@@ -404,8 +404,8 @@ var/global/list/datum/stack_recipe/cable_recipes = list ( \
 /obj/item/stack/cable_coil/random/etoolbox
 	colors = list("red","yellow","green","blue","pink","orange","cyan","white")
 
-/obj/item/stack/cable_coil/random/New(loc, amount, var/param_color = null)
-	..()
+/obj/item/stack/cable_coil/random/initialize(mapload, amount, var/param_color = null)
+	. = ..()
 	color = pick(colors)
 	update_icon()
 	if (ismob(loc))

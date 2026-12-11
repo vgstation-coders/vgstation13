@@ -24,8 +24,8 @@ var/global/list/obj/machinery/keycard_auth/authenticators = list()
 	active_power_usage = 6
 	power_channel = ENVIRON
 
-/obj/machinery/keycard_auth/New()
-	..()
+/obj/machinery/keycard_auth/initialize(mapload)
+	. = ..()
 	authenticators += src
 
 /obj/machinery/keycard_auth/attack_ai(mob/user as mob)

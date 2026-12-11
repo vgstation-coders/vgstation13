@@ -31,8 +31,8 @@
 	var/cuttable = TRUE
 	var/hole_size = NO_HOLE
 
-/obj/structure/fence/New(loc)
-	..(loc)
+/obj/structure/fence/initialize(mapload)
+	. = ..(mapload)
 	setup_border_dummy()
 	update_dir()
 	for(var/obj/structure/sign/S in loc)
@@ -161,7 +161,7 @@
 	pixel_x = -14
 	layer = FENCE_MID_LAYER
 
-/obj/structure/fence/cut/New(loc)
+/obj/structure/fence/cut/initialize(mapload)
 	. = ..()
 	update_cut_status()
 
@@ -471,8 +471,8 @@
 	pixel_x = -14
 	layer = FENCE_MID_LAYER
 
-/obj/structure/fence/door/New()
-	..()
+/obj/structure/fence/door/initialize(mapload)
+	. = ..()
 	set_up_access()
 	update_door_status()
 

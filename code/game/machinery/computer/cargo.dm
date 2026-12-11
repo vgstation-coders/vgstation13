@@ -86,8 +86,8 @@ For vending packs, see vending_packs.dm*/
 #undef MENTION_DB_OFFLINE
 #undef USE_ACCOUNT_ON_ID
 
-/obj/item/weapon/paper/request_form/New(var/loc, var/list/account_information, var/datum/supply_packs/pack, var/number_of_crates, var/reason = "No reason provided.")
-	. = ..(loc)
+/obj/item/weapon/paper/request_form/initialize(mapload, var/list/account_information, var/datum/supply_packs/pack, var/number_of_crates, var/reason = "No reason provided.")
+	. = ..(mapload)
 	name = "[pack.name] Requisition Form - [account_information["idname"]], [account_information["idrank"]]"
 	info += {"<h3>[station_name] Supply Requisition Form</h3><hr>
 		INDEX: #[SSsupply_shuttle.ordernum]<br>

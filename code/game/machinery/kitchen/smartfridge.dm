@@ -126,7 +126,7 @@
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/smartfridge/New()
+/obj/machinery/smartfridge/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -185,8 +185,8 @@
 							/obj/item/weapon/storage/pill_bottle,
 							/obj/item/weapon/reagent_containers/pill)
 
-/obj/machinery/smartfridge/secure/medbay/New()
-	..()
+/obj/machinery/smartfridge/secure/medbay/initialize(mapload)
+	. = ..()
 	if(map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'
 
@@ -218,8 +218,8 @@
 	accepted_types = list(	/obj/item/weapon/storage/pill_bottle,
 							/obj/item/weapon/reagent_containers)
 
-/obj/machinery/smartfridge/chemistry/New()
-	..()
+/obj/machinery/smartfridge/chemistry/initialize(mapload)
+	. = ..()
 	if(map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'
 
@@ -238,7 +238,7 @@
 
 	RefreshParts()
 
-/obj/machinery/smartfridge/condiments/New()
+/obj/machinery/smartfridge/condiments/initialize(mapload)
 	. = ..()
 
 	for(var/i = 0 to 2)
@@ -274,7 +274,7 @@
 		/obj/item/weapon/slimeres
 	)
 
-/obj/machinery/smartfridge/extract/New()
+/obj/machinery/smartfridge/extract/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -304,7 +304,7 @@
 
 	accepted_types = list(/obj/item/weapon/reagent_containers/blood)
 
-/obj/machinery/smartfridge/bloodbank/New()
+/obj/machinery/smartfridge/bloodbank/initialize(mapload)
 	. = ..()
 	if(map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'
@@ -356,7 +356,7 @@
 							/obj/item/seeds,
 							/obj/item/weapon/storage/pill_bottle,)
 
-/obj/machinery/smartfridge/mini/New()
+/obj/machinery/smartfridge/mini/initialize(mapload)
 	. = ..()
 	if(map.nameShort == "deff")
 		icon_state = "minifridge_black"

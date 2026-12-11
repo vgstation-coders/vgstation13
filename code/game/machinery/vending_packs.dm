@@ -36,8 +36,8 @@
 	targetvendomat = /obj/machinery/vending/sale
 	icon_state = "generic"
 
-/obj/structure/vendomatpack/custom/New()
-	..()
+/obj/structure/vendomatpack/custom/initialize(mapload)
+	. = ..()
 	overlays += image('icons/obj/vending_pack.dmi',"emptypack")
 
 /obj/structure/vendomatpack/custom/attackby(obj/item/O, mob/user)

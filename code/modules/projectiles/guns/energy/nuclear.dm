@@ -59,8 +59,8 @@
 	recharge_time = 4
 	var/core_stability = 10
 
-/obj/item/weapon/gun/energy/gun/nuclear/New()
-	..()
+/obj/item/weapon/gun/energy/gun/nuclear/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/weapon/gun/energy/gun/nuclear/process()

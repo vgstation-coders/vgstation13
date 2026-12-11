@@ -68,8 +68,8 @@ var/global/msg_id = 0
 	var/datum/pda_app/cart/scanner/scanning_app = null
 	var/datum/asset/simple/assets_to_send = null
 
-/obj/item/device/pda/New()
-	..()
+/obj/item/device/pda/initialize(mapload)
+	. = ..()
 	for(var/app_type in starting_apps)
 		var/datum/pda_app/app = new app_type()
 		app.onInstall(src)
@@ -628,8 +628,8 @@ var/global/msg_id = 0
 	icon = 'icons/obj/pda.dmi'
 	icon_state = "pdabox"
 
-/obj/item/weapon/storage/box/PDAs/New()
-	..()
+/obj/item/weapon/storage/box/PDAs/initialize(mapload)
+	. = ..()
 	new /obj/item/device/pda(src)
 	new /obj/item/device/pda(src)
 	new /obj/item/device/pda(src)

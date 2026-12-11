@@ -41,6 +41,9 @@ var/list/halloween_spawns = list(
 /obj/effect/gravestone/halloween/New()
 	icon_state = pick("gravestone_wood","gravestone_stone")
 	..()
+
+/obj/effect/gravestone/halloween/initialize(mapload)
+	. = ..()
 	spawn_enemies()
 
 /obj/effect/gravestone/halloween/gravestone_flick()

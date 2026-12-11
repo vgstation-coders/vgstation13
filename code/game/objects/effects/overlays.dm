@@ -95,8 +95,8 @@
 	var/time_based_melt = FALSE
 
 
-/obj/effect/overlay/puddle/New(var/turf/T, var/new_wet, var/new_lifespan)
-	..()
+/obj/effect/overlay/puddle/initialize(mapload, var/new_wet, var/new_lifespan)
+	. = ..()
 	wet = new_wet
 	lifespan = world.time + new_lifespan
 	processing_objects.Add(src)
@@ -155,7 +155,7 @@
 	mouse_opacity = 0
 	var/lifespan
 
-/obj/effect/overlay/holywaterpuddle/New(var/turf/T)
+/obj/effect/overlay/holywaterpuddle/initialize(mapload)
 	. = ..()
 	lifespan = world.time + HOLYWATER_DURATION
 	processing_objects.Add(src)
@@ -172,8 +172,8 @@
 	density = TRUE
 	mouse_opacity = 0
 
-/obj/effect/overlay/wallrot/New()
-	..()
+/obj/effect/overlay/wallrot/initialize(mapload)
+	. = ..()
 	pixel_x += rand(-10, 10) * PIXEL_MULTIPLIER
 	pixel_y += rand(-10, 10) * PIXEL_MULTIPLIER
 

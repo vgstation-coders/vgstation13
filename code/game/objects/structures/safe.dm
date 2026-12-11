@@ -246,7 +246,7 @@ FLOOR SAFES
 		/obj/item/weapon/storage/box/smartbox/clothing_box/gemsuit,
 		)
 
-/obj/structure/safe/floor/wizard/New()
-	..()
+/obj/structure/safe/floor/wizard/initialize(mapload)
+	. = ..()
 	var/I = pick(loot_list)
 	new I(src)

@@ -96,7 +96,10 @@ var/global/datum/shuttle/vox/vox_shuttle = new(starting_area=/area/shuttle/vox/s
 
 /obj/machinery/computer/shuttle_control/vox/New() //Main shuttle_control code is in code/game/machinery/computer/shuttle_computer.dm
 	link_to(vox_shuttle)
-	.=..()
+	..()
+
+/obj/machinery/computer/shuttle_control/vox/initialize(mapload)
+	. = ..()
 
 	var/datum/holomap_marker/newMarker = new()
 	newMarker.id = HOLOMAP_MARKER_SKIPJACK

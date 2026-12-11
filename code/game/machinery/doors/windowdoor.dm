@@ -32,8 +32,8 @@
 	)
 
 
-/obj/machinery/door/window/New()
-	..()
+/obj/machinery/door/window/initialize(mapload)
+	. = ..()
 	setup_border_dummy()
 	if((istype(req_access) && req_access.len) || istext(req_access))
 		icon_state = "[icon_state]"

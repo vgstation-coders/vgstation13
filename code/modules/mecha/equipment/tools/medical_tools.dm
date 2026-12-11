@@ -19,8 +19,8 @@
 			return 1
 	return 0
 
-/obj/item/mecha_parts/mecha_equipment/tool/sleeper/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/tool/sleeper/initialize(mapload)
+	. = ..()
 	pr_mech_sleeper = new /datum/global_iterator/mech_sleeper(list(src),0)
 	pr_mech_sleeper.set_delay(equip_cooldown)
 	return
@@ -420,14 +420,15 @@
 	equip_cooldown = 10
 	origin_tech = Tc_MATERIALS + "=3;" + Tc_BIOTECH + "=4;" + Tc_MAGNETS + "=4;" + Tc_PROGRAMMING + "=3"
 
-/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/initialize(mapload)
+	// Before ..(): mech equipment attaches itself to its mech there, which lists these.
 	flags |= NOREACT
 	syringes = new
 	known_reagents = list(INAPROVALINE="Inaprovaline",ANTI_TOXIN="Dylovene")
 	processed_reagents = new
 	create_reagents(max_volume)
 	synth = new (list(src),0)
+	. = ..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/detach()
 	synth.stop()

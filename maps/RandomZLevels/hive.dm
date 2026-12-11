@@ -196,8 +196,8 @@
 ///////////////////////////////////////////****NARRATIONS****/////////////////////////////////////////////
 //Briefing
 
-/obj/item/weapon/photo/hive_map/New()
-	..()
+/obj/item/weapon/photo/hive_map/initialize(mapload)
+	. = ..()
 
 	img = icon('icons/effects/224x224.dmi', "hive_map")
 
@@ -570,8 +570,8 @@ var/list/hive_pylons = list()
 
 	var/active = TRUE
 
-/obj/structure/hive/pylon/New()
-	..()
+/obj/structure/hive/pylon/initialize(mapload)
+	. = ..()
 
 	hive_pylons.Add(src)
 	processing_objects.Add(src)
@@ -643,8 +643,8 @@ var/list/hive_pylons = list()
 	var/create_cooldown = 90 SECONDS
 	var/last_create
 
-/obj/structure/hive/cloner/New()
-	..()
+/obj/structure/hive/cloner/initialize(mapload)
+	. = ..()
 
 	processing_objects.Add(src)
 
@@ -739,8 +739,8 @@ var/list/hive_pylons = list()
 	//In subtypes, either set the icon and icon state, or set this variable to the mob's path (e.g. /mob/living/simple_animal/hostile/creature)
 	var/mob_type = null
 
-/obj/structure/hive/husk/New()
-	..()
+/obj/structure/hive/husk/initialize(mapload)
+	. = ..()
 
 	if(mob_type)
 		var/atom/A = mob_type

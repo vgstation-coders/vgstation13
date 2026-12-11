@@ -65,7 +65,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/chem_dispenser/New()
+/obj/machinery/chem_dispenser/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

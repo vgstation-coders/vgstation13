@@ -14,7 +14,7 @@
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/recharger/defibcharger/wallcharger/New()
+/obj/machinery/recharger/defibcharger/wallcharger/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

@@ -20,8 +20,8 @@
 	var/datum/recruiter/recruiter = null
 
 #ifdef DEBUG_ROLESELECT
-/obj/item/device/mmi/posibrain/test/New()
-	..()
+/obj/item/device/mmi/posibrain/test/initialize(mapload)
+	. = ..()
 	search_for_candidates()
 #endif
 

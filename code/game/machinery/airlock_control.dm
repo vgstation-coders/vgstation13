@@ -147,6 +147,7 @@
 
 /obj/machinery/door/airlock/initialize(mapload)
 	. = ..()
+	wires = new(src)
 	if(closeOtherId != null)
 		. = INITIALIZE_HINT_LATELOAD
 	if (!radio_controller)

@@ -19,8 +19,8 @@ var/list/available_redphone_names3 = list("1","2","3","4","5","6","7","8","9")
 	hitsound = 'sound/weapons/ring.ogg'
 	var/obj/landline/landline
 
-/obj/item/weapon/phone/New()
-	..()
+/obj/item/weapon/phone/initialize(mapload)
+	. = ..()
 	landline = new /obj/landline/red (src,src)
 	redphones += src
 
@@ -324,8 +324,8 @@ var/list/available_redphone_names3 = list("1","2","3","4","5","6","7","8","9")
 	var/screw_state = "" //used for storing info about the screwdriver
 	var/screw_istate = ""
 
-/obj/item/weapon/legcuffs/bolas/cable/New(var/turf/loc, var/_cable_color = "#FF0000")
-	..()
+/obj/item/weapon/legcuffs/bolas/cable/initialize(mapload, var/_cable_color = "#FF0000")
+	. = ..()
 	desc = desc_empty
 	weight1 = null
 	weight2 = null
@@ -461,8 +461,8 @@ var/list/available_redphone_names3 = list("1","2","3","4","5","6","7","8","9")
 
 	var/trapped_user_key
 
-/obj/item/weapon/beartrap/New()
-	..()
+/obj/item/weapon/beartrap/initialize(mapload)
+	. = ..()
 	ied_overlay = image('icons/obj/items.dmi')
 	ied_overlay.icon_state = "beartrap_ied"
 
@@ -495,8 +495,8 @@ var/list/available_redphone_names3 = list("1","2","3","4","5","6","7","8","9")
 	anchored = TRUE
 	icon_state = "beartrap1"
 
-/obj/item/weapon/beartrap/ied/New()
-	..()
+/obj/item/weapon/beartrap/ied/initialize(mapload)
+	. = ..()
 	desc = "A trap used to catch bears and other legged creatures. <span class='warning'>There is an IED hooked up to it.</span>"
 	IED = new /obj/item/weapon/grenade/iedcasing/preassembled(src)
 	overlays += ied_overlay
@@ -1168,8 +1168,8 @@ var/list/available_redphone_names3 = list("1","2","3","4","5","6","7","8","9")
 	w_type = RECYK_BIOLOGICAL
 
 
-/obj/item/weapon/ectoplasm/New(turf/loc, var/alt_color)
-	..()
+/obj/item/weapon/ectoplasm/initialize(mapload, var/alt_color)
+	. = ..()
 	if (alt_color)
 		var/icon/color_icon = icon(icon,"[icon_state]_blank")
 		color_icon.Blend(alt_color, ICON_ADD)

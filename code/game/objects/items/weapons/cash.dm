@@ -32,8 +32,8 @@ var/global/list/moneytypes = list(
 	var/stack_color = "#4E054F"
 	quick_equip_priority = list(slot_wear_id)
 
-/obj/item/weapon/spacecash/New(var/new_loc,var/new_amount=1)
-	. = ..(new_loc)
+/obj/item/weapon/spacecash/initialize(mapload, var/new_amount=1)
+	. = ..(mapload)
 	name = "[worth] credit chip"
 	amount = new_amount
 	update_icon()

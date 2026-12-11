@@ -29,8 +29,8 @@
 				visible_message("<span class='danger'>[src] writhes in agony as the water washes over them!</span>")
 				adjustBruteLoss(volume * 1)
 
-/mob/living/simple_animal/hostile/humanoid/grey/New() // grayy mobs can speak quack! thanks kurfurst!
-	..()
+/mob/living/simple_animal/hostile/humanoid/grey/initialize(mapload)
+	. = ..()
 	languages += all_languages[LANGUAGE_GREY]
 
 //////////////////////////////

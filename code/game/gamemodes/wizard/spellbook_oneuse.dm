@@ -16,8 +16,8 @@
 	var/disabled_from_bundle //if true, this will not appear in the spellbook bundle
 	var/bundle_freebie //if true, if it appears in the spellbook bundle it will add another spellbook to be rolled
 
-/obj/item/weapon/spellbook/oneuse/New()
-	..()
+/obj/item/weapon/spellbook/oneuse/initialize(mapload)
+	. = ..()
 	name += spellname
 
 /obj/item/weapon/spellbook/oneuse/attack_self(mob/user)
@@ -625,8 +625,8 @@
 	spellname = "forgotten knowledge"
 	spine_overlay = "#444"
 
-/obj/item/weapon/spellbook/oneuse/ancient/New()
-	..()
+/obj/item/weapon/spellbook/oneuse/ancient/initialize(mapload)
+	. = ..()
 	spell = pick(possible_spells)
 
 /obj/item/weapon/spellbook/oneuse/ancient/recoil(mob/living/carbon/user)

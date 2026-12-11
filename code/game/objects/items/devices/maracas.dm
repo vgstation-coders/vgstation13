@@ -17,8 +17,8 @@
 	name = "Cuban Pete's maracas"
 	emagged = 1
 
-/obj/item/device/maracas/New()
-	..()
+/obj/item/device/maracas/initialize(mapload)
+	. = ..()
 	src.pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
 	src.pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
 

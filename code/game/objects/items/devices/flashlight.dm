@@ -389,7 +389,7 @@ var/list/obj/item/device/flashlight/lamp/lamps = list()
 	user.ignite()
 	return (SUICIDE_ACT_TOXLOSS|SUICIDE_ACT_FIRELOSS)
 
-/obj/item/device/flashlight/flare/ever_bright/New()
+/obj/item/device/flashlight/flare/ever_bright/initialize(mapload)
 	. = ..()
 	fuel = INFINITY
 	Light()
@@ -448,8 +448,8 @@ var/list/obj/item/device/flashlight/lamp/lamps = list()
 	var/processing = FALSE
 	var/charge_seconds = 0 //For the timer
 
-/obj/item/device/flashlight/emp/New() //If it exists, it will be processed (constantly updated). Taken from advanced energy gun code
-	..() //The "New" process does everything normally except...
+/obj/item/device/flashlight/emp/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src) //Adds the item to the list of processing items. src is the flashlight (source)
 
 /obj/item/device/flashlight/emp/Destroy() //If it no longer exists, it will no longer be processed to prevent unnecessary lag

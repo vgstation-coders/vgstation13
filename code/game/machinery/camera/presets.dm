@@ -2,33 +2,33 @@
 
 // EMP
 
-/obj/machinery/camera/emp_proof/New()
-	..()
+/obj/machinery/camera/emp_proof/initialize(mapload)
+	. = ..()
 	upgradeEmpProof()
 
 // X-RAY
 
-/obj/machinery/camera/xray/New()
-	..()
+/obj/machinery/camera/xray/initialize(mapload)
+	. = ..()
 	upgradeXRay()
 	update_icon()
 
 // MOTION
 
-/obj/machinery/camera/motion/New()
-	..()
+/obj/machinery/camera/motion/initialize(mapload)
+	. = ..()
 	upgradeMotion()
 
 // HEARING
 
-/obj/machinery/camera/hearing/New()
-	..()
+/obj/machinery/camera/hearing/initialize(mapload)
+	. = ..()
 	upgradeHearing()
 
 // ALL UPGRADES
 
-/obj/machinery/camera/all/New()
-	..()
+/obj/machinery/camera/all/initialize(mapload)
+	. = ..()
 	upgradeEmpProof()
 	upgradeXRay()
 	upgradeMotion()

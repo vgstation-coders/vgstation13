@@ -310,8 +310,8 @@ var/list/station_holomaps = list()
 	var/lastZ
 	var/prevent_close = 0
 
-/obj/item/device/station_map/New()
-	..()
+/obj/item/device/station_map/initialize(mapload)
+	. = ..()
 	holomap_datum = new()
 	lastZ = map.zMainStation
 

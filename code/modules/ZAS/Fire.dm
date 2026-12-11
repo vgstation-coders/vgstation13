@@ -125,8 +125,8 @@ var/ZAS_fuel_energy_release_rate = zas_settings.Get(/datum/ZAS_Setting/fire_fuel
 	vis_flags = VIS_INHERIT_ID
 	light_color = LIGHT_COLOR_FIRE
 
-/atom/movable/firelightdummy/New()
-	.=..()
+/atom/movable/firelightdummy/initialize(mapload)
+	. = ..()
 	set_light(2,2)
 
 /atom/proc/melt() //unused
@@ -521,7 +521,7 @@ var/ZAS_fuel_energy_release_rate = zas_settings.Get(/datum/ZAS_Setting/fire_fuel
 	var/last_vis_refresh = 0
 	var/burn_duration = 0
 
-/obj/effect/fire/New()
+/obj/effect/fire/initialize(mapload)
 	. = ..()
 	dir = pick(cardinal)
 	var/turf/T = get_turf(loc)

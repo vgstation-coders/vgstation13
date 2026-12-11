@@ -15,7 +15,7 @@
 
 	var/list/cards = list()
 
-/obj/item/weapon/deck/New()
+/obj/item/weapon/deck/initialize(mapload)
 	. = ..()
 
 	var/color
@@ -128,7 +128,7 @@
 	var/list/cards = list()
 	var/datum/html_interface/hi
 
-/obj/item/weapon/hand/New(loc)
+/obj/item/weapon/hand/initialize(mapload)
 	. = ..()
 
 	src.hi = new/datum/html_interface/cards(src, "Your hand", 540, 302)

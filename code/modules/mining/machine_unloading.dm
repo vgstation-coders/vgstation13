@@ -15,7 +15,7 @@
 	out_dir = WEST
 	var/list/to_unload = list()
 
-/obj/machinery/mineral/unloading_machine/New()
+/obj/machinery/mineral/unloading_machine/initialize(mapload)
 	. = ..()
 	overlays += image(icon, src, "unloader-overlay", ABOVE_OBJ_LAYER, dir)
 	component_parts = newlist(

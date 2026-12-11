@@ -69,7 +69,7 @@
 			return // Shelf is full.
 		force_load(O)
 
-/obj/structure/rack/crate_shelf/centcomm_provided/New()
+/obj/structure/rack/crate_shelf/centcomm_provided/initialize(mapload)
 	. = ..()
 	if(prob(how_cheap_percent))
 		osha_violation = TRUE

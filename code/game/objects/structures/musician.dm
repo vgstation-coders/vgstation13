@@ -400,13 +400,9 @@
 	icon_state = "minimoog"
 	desc = "This is a minimoog; just like a space piano, but more spacey!"
 
-/obj/structure/piano/New()
-	..()
-	if (isobj(loc))//we probably spawned inside a supply crate
-		anchored = FALSE
 
-/obj/structure/piano/random/New()
-	..()
+/obj/structure/piano/random/initialize(mapload)
+	. = ..()
 	if(prob(50))
 		name = "space minimoog"
 		desc = "This is a minimoog; just like a space piano, but more spacey!"
@@ -418,6 +414,8 @@
 
 /obj/structure/piano/initialize(mapload)
 	. = ..()
+	if (isobj(loc))//we probably spawned inside a supply crate
+		anchored = FALSE
 	song = new(song_id, src)
 	if(song_ext)
 		song.instrumentExt = song_ext

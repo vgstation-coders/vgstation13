@@ -125,8 +125,8 @@
 	var/play_sound
 	var/list/saw_ckeys = list() //List of ckeys which have seen the message
 
-/obj/effect/narration/New()
-	..()
+/obj/effect/narration/initialize(mapload)
+	. = ..()
 
 	invisibility = 101
 

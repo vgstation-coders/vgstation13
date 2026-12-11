@@ -9,8 +9,8 @@
 	var/potency = 1
 	var/fragrance = null
 
-/obj/item/weapon/grown/New(atom/loc, custom_plantname)
-	..()
+/obj/item/weapon/grown/initialize(mapload, custom_plantname)
+	. = ..()
 
 	pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER	//Randomizes position slightly.
 	pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
@@ -142,8 +142,8 @@
 	attack_verb = list("sears", "heats", "whacks", "steams")
 	fragrance = INCENSE_NOVAFLOWERS
 
-/obj/item/weapon/grown/novaflower/New(atom/loc, custom_plantname)
-	..()
+/obj/item/weapon/grown/novaflower/initialize(mapload, custom_plantname)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 	reagents.add_reagent(CAPSAICIN, round(potency, 1))
 

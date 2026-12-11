@@ -45,8 +45,8 @@
 	plane = ABOVE_HUMAN_PLANE
 	layer = ABOVE_OBJ_LAYER
 
-/obj/effect/alien/resin/New()
-	..()
+/obj/effect/alien/resin/initialize(mapload)
+	. = ..()
 	linked_turf = get_turf(src)
 	linked_turf.thermal_conductivity = WALL_HEAT_TRANSFER_COEFFICIENT
 
@@ -378,8 +378,8 @@
 
 /datum/locking_category/acid
 
-/obj/effect/alien/acid/New(loc, atom/target)
-	..(loc)
+/obj/effect/alien/acid/initialize(mapload, atom/target)
+	. = ..(mapload)
 	src.target = target
 	pixel_x = target.pixel_x
 	pixel_y = target.pixel_y

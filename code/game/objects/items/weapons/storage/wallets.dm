@@ -76,8 +76,8 @@
 
 
 
-/obj/item/weapon/storage/wallet/random/New()
-	..()
+/obj/item/weapon/storage/wallet/random/initialize(mapload)
+	. = ..()
 	var/item1_type = pick(/obj/item/weapon/spacecash,
 		/obj/item/weapon/spacecash/c10,
 		/obj/item/weapon/spacecash/c100,
@@ -98,8 +98,8 @@
 		if(item3_type)
 			new item3_type(src)
 
-/obj/item/weapon/storage/wallet/trader/New()
-	..()
+/obj/item/weapon/storage/wallet/trader/initialize(mapload)
+	. = ..()
 	dispense_cash(rand(150,250),src)
 
 /obj/item/weapon/storage/wallet/nt

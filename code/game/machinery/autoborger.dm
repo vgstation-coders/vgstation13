@@ -25,9 +25,8 @@
 	var/enable_namepick=TRUE
 	var/mob/living/silicon/ai/belongstomalf=null //malf AI that owns autoborger
 
-/obj/machinery/autoborger/New()
-	// On us
-	..()
+/obj/machinery/autoborger/initialize(mapload)
+	. = ..()
 	new /obj/machinery/conveyor/auto(loc, WEST)
 
 /obj/machinery/autoborger/power_change()

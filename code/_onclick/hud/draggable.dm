@@ -20,9 +20,9 @@
 	screen_loc = ui_entire_screen
 	var/obj/abstract/screen/draggable
 
-/obj/abstract/screen/fuckbyond/New(master)
-	..()
-	draggable = master
+/obj/abstract/screen/fuckbyond/initialize(mapload)
+	. = ..()
+	draggable = loc
 	name = draggable.name
 
 /obj/abstract/screen/fuckbyond/Destroy()

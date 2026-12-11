@@ -236,8 +236,8 @@
 	var/lit = 0
 	var/flickering = 0
 
-/obj/item/holocandle/New()
-	..()
+/obj/item/holocandle/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/holocandle/emp_act()

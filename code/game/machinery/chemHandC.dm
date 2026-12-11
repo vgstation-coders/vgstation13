@@ -158,7 +158,7 @@
 	thermal_energy_transfer = 27000
 	part_kind = "laser"
 
-/obj/machinery/chemtemper/heater/New()
+/obj/machinery/chemtemper/heater/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -180,7 +180,7 @@
 	thermal_energy_transfer = -27000
 	part_kind = "scanner"
 
-/obj/machinery/chemtemper/cooler/New()
+/obj/machinery/chemtemper/cooler/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

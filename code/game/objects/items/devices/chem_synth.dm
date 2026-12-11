@@ -52,7 +52,7 @@
 	var/mode = MODE_SYNTHING //operation mode. 0 = synthing, 1 = scanning
 	var/synth_amount = 10 //how many units to synthesize
 
-/obj/item/device/chem_synth/New()
+/obj/item/device/chem_synth/initialize(mapload)
 	. = ..()
 	reagents_scanned = sortList(reagents_scanned)
 

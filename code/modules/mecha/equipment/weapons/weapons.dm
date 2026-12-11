@@ -157,8 +157,8 @@
 	var/projectiles
 	var/projectile_energy_cost
 
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/initialize(mapload)
+	. = ..()
 	projectiles = max_projectiles
 
 

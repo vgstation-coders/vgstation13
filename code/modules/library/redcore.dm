@@ -51,8 +51,8 @@ var/rc_eng_supermatter = "<b>Supermatter Chunk</b>: Free. Lose 6 blood. Your emi
 	id = 1974
 	book_width = 692
 
-/obj/item/weapon/book/manual/redcore1/New()
-	..()
+/obj/item/weapon/book/manual/redcore1/initialize(mapload)
+	. = ..()
 	dat = {"<html>
 			<head>
 			<style>

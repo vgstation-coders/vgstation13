@@ -257,8 +257,8 @@
 
 	var/obj/item/device/radio/radio = null//Let's give it a radio.
 
-/obj/item/device/mmi/radio_enabled/New()
-	..()
+/obj/item/device/mmi/radio_enabled/initialize(mapload)
+	. = ..()
 	radio = new(src)//Spawns a radio inside the MMI.
 	radio.broadcasting = 0//So it's broadcasting from the start.
 

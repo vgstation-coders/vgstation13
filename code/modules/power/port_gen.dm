@@ -77,11 +77,6 @@
 
 /obj/machinery/power/port_gen/pacman/initialize()
 	. = ..()
-	if(anchored)
-		connect_to_network()
-
-/obj/machinery/power/port_gen/pacman/New()
-	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/stock_parts/matter_bin,
@@ -94,6 +89,9 @@
 
 	sheet_name = initial(sheet_path.name)
 	RefreshParts()
+	if(anchored)
+		connect_to_network()
+
 
 /obj/machinery/power/port_gen/pacman/Destroy()
 	DropFuel()

@@ -39,8 +39,8 @@
 	var/avoids_poisonous = FALSE
 	var/mob/living/simple_animal/hostile/asteroid/hivelord/hivelord = null
 
-/mob/living/simple_animal/hostile/New()
-	..()
+/mob/living/simple_animal/hostile/initialize(mapload)
+	. = ..()
 	initialize_rules()
 
 /mob/living/simple_animal/hostile/Destroy()

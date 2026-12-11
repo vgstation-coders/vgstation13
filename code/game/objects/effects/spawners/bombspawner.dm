@@ -20,16 +20,16 @@ var/list/syndicate_bomb_spawners = list()
 /obj/effect/spawner/newbomb/timer/syndicate
 	delayedspawn = 1
 
-/obj/effect/spawner/newbomb/timer/syndicate/New()
-	..()
+/obj/effect/spawner/newbomb/timer/syndicate/initialize(mapload)
+	. = ..()
 	syndicate_bomb_spawners += src
 
 /obj/effect/spawner/newbomb/timer/syndicate/Destroy()
 	syndicate_bomb_spawners -= src
 	..()
 
-/obj/effect/spawner/newbomb/New()
-	..()
+/obj/effect/spawner/newbomb/initialize(mapload)
+	. = ..()
 	if(delayedspawn)
 		return
 

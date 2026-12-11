@@ -1293,7 +1293,7 @@ var/list/tag_suits_list = list()
 
 	var/open = 0
 
-/obj/item/clothing/suit/suitjacket/New()
+/obj/item/clothing/suit/suitjacket/initialize(mapload)
 	. = ..()
 	update_icon()
 

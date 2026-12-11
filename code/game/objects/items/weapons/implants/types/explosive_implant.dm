@@ -124,8 +124,8 @@
 	desc = "Injects \"chemicals\"."
 	icon_state = "implant"
 
-/obj/item/weapon/implant/explosive/remote/New()
-	..()
+/obj/item/weapon/implant/explosive/remote/initialize(mapload)
+	. = ..()
 	remote_implants.Add(src)
 
 /obj/item/weapon/implant/explosive/remote/Destroy()

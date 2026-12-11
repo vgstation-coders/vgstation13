@@ -4,8 +4,8 @@
 	shuttle_can_crush = FALSE
 
 
-/area/ai_monitored/New()
-	..()
+/area/ai_monitored/initialize(mapload)
+	. = ..()
 	// locate and store the motioncamera
 	spawn (20) // spawn on a delay to let turfs/objs load
 		for (var/obj/machinery/camera/M in src)

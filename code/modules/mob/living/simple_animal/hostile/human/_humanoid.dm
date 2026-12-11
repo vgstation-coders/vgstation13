@@ -43,8 +43,8 @@
 	var/drop_on_reload = null
 	var/armor = list(melee = 0, bullet = 0, laser = 0,energy = 0, bomb = 0, bio = 0, rad = 0)
 
-/mob/living/simple_animal/hostile/humanoid/New()
-	..()
+/mob/living/simple_animal/hostile/humanoid/initialize(mapload)
+	. = ..()
 
 	for(var/I in visible_items)
 		var/image/new_img = image(I, icon_state = visible_items[I], layer = MOB_LAYER)

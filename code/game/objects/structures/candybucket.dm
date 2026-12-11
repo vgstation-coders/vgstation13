@@ -83,8 +83,8 @@
 	density = 1
 	anchored = 1
 
-/obj/structure/candybucket/candy_jack/New()
-	..()
+/obj/structure/candybucket/candy_jack/initialize(mapload)
+	. = ..()
 	if(text2num(time2text(world.timeofday, "MM")) == 10)
 		spooky = TRUE
 

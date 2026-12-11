@@ -36,8 +36,8 @@
 	var/overlay_status = 0
 	var/log="" // Bad boys, bad boys.
 
-/obj/machinery/portable_atmospherics/canister/New()
-	..()
+/obj/machinery/portable_atmospherics/canister/initialize(mapload)
+	. = ..()
 	old_color = canister_color
 	setup_sound()
 
@@ -470,33 +470,33 @@
 
 	return 1
 
-/obj/machinery/portable_atmospherics/canister/plasma/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/plasma/initialize(mapload)
+	. = ..(mapload)
 	air_contents.adjust_gas(GAS_PLASMA, (maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature))
 	update_icon()
 
-/obj/machinery/portable_atmospherics/canister/oxygen/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/oxygen/initialize(mapload)
+	. = ..(mapload)
 	air_contents.adjust_gas(GAS_OXYGEN, (maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature))
 	update_icon()
 
-/obj/machinery/portable_atmospherics/canister/sleeping_agent/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/sleeping_agent/initialize(mapload)
+	. = ..(mapload)
 	air_contents.adjust_gas(GAS_SLEEPING, (maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature))
 	update_icon()
 
-/obj/machinery/portable_atmospherics/canister/nitrogen/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/nitrogen/initialize(mapload)
+	. = ..(mapload)
 	air_contents.adjust_gas(GAS_NITROGEN, (maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature))
 	update_icon()
 
-/obj/machinery/portable_atmospherics/canister/carbon_dioxide/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/carbon_dioxide/initialize(mapload)
+	. = ..(mapload)
 	air_contents.adjust_gas(GAS_CARBON, (maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature))
 	update_icon()
 
-/obj/machinery/portable_atmospherics/canister/air/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/air/initialize(mapload)
+	. = ..(mapload)
 
 	air_contents.adjust_multi(
 		GAS_OXYGEN, (O2STANDARD * maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature),
@@ -505,13 +505,13 @@
 	update_icon()
 
 
-/obj/machinery/portable_atmospherics/canister/radon/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/radon/initialize(mapload)
+	. = ..(mapload)
 	air_contents.adjust_gas(GAS_RADON, (maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature))
 	update_icon()
 
-/obj/machinery/portable_atmospherics/canister/cryotheum/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/cryotheum/initialize(mapload)
+	. = ..(mapload)
 	air_contents.adjust_gas(GAS_CRYOTHEUM, (maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature))
 	update_icon()
 

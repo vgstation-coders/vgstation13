@@ -102,7 +102,7 @@ var/global/list/juice_items = list (
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
 //Leaving large beakers out of the component part list to try and dodge beaker cloning.
-/obj/machinery/reagentgrinder/New()
+/obj/machinery/reagentgrinder/initialize(mapload)
 	. = ..()
 	beaker = new /obj/item/weapon/reagent_containers/glass/beaker/large(src)
 

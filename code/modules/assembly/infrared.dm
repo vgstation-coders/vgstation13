@@ -21,8 +21,8 @@
 		"On" = "on;number"
 	)
 
-/obj/item/device/assembly/infra/New(var/turf/loc)
-	..()
+/obj/item/device/assembly/infra/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/device/assembly/infra/Destroy(var/turf/loc)

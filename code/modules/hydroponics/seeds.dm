@@ -11,13 +11,11 @@
 	var/modified = 0
 	var/hydroflags = 0 // HYDRO_*, used for no-fruit exclusion lists, at the moment.
 
-/obj/item/seeds/New()
-	..()
-	pixel_x = rand(-3,3) * PIXEL_MULTIPLIER
-	pixel_y = rand(-3,3) * PIXEL_MULTIPLIER
 
 /obj/item/seeds/initialize()
 	. = ..()
+	pixel_x = rand(-3,3) * PIXEL_MULTIPLIER
+	pixel_y = rand(-3,3) * PIXEL_MULTIPLIER
 	update_seed()
 
 //Grabs the appropriate seed datum from the global list.

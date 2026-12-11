@@ -638,8 +638,8 @@
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/backpacks_n_bags.dmi', "right_hand" = 'icons/mob/in-hand/right/backpacks_n_bags.dmi')
 	var/obj/item/weapon/storage/radiopack/ourpack
 
-/obj/item/device/radio/phone/pack/New()
-	..()
+/obj/item/device/radio/phone/pack/initialize(mapload)
+	. = ..()
 	ourpack = new /obj/item/weapon/storage/radiopack(src)
 
 /obj/item/device/radio/phone/pack/attack_hand(mob/user)

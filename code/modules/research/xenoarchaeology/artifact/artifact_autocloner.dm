@@ -21,8 +21,8 @@
 	new /datum/artifact_postmortem_data(src)
 	..()
 
-/obj/machinery/auto_cloner/New()
-	..()
+/obj/machinery/auto_cloner/initialize(mapload)
+	. = ..()
 
 	ticks_required_to_spawn = rand(45,180)
 

@@ -614,7 +614,7 @@ var/global/ingredientLimit = 10
 	machine_flags = WRENCHMOVE | CROWDESTROY | SCREWTOGGLE | FIXED2WORK | SHUTTLEWRENCH
 	fry_reagent = SUGAR
 
-/obj/machinery/cooking/deepfryer/confectionator/New()
+/obj/machinery/cooking/deepfryer/confectionator/initialize(mapload)
 	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/confectionator,

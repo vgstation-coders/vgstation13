@@ -27,8 +27,8 @@
 	var/atom/movable/overlay/charging_ray
 
 
-/obj/item/floral_somatoray/New()
-	..()
+/obj/item/floral_somatoray/initialize(mapload)
+	. = ..()
 	mode_color = image(icon, src, "floral_somatoray-modecolor")
 	mode_glint = image(icon, src, "floral_somatoray-modeglint")
 	mode_glint.blend_mode = BLEND_ADD

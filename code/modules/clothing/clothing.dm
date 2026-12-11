@@ -62,7 +62,6 @@
 			hood_up_icon_state = icon_state
 		icon_state = hood_down_icon_state
 	..()
-	update_icon()
 
 /obj/item/clothing/Destroy()
 	for(var/obj/item/clothing/accessory/A in accessories)
@@ -558,8 +557,9 @@
 		return TRUE
 	return FALSE
 
-/obj/item/clothing/New() //so sorry
-	..()
+/obj/item/clothing/initialize(mapload)
+	. = ..()
+	update_icon()
 	update_verbs()
 
 //BS12: Species-restricted clothing check.
@@ -1368,7 +1368,7 @@ var/list/jersey_numbers = list()
 		return
 	W.check_watch()
 
-/obj/item/clothing/under/rank/New()
+/obj/item/clothing/under/rank/initialize(mapload)
 	. = ..()
 	sensor_mode = pick(0, 1, 2, 3)
 

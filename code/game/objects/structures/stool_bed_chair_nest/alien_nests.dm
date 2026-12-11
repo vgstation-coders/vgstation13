@@ -8,8 +8,8 @@
 	icon_state = "nest"
 	health = 100
 
-/obj/structure/bed/nest/New()
-	..()
+/obj/structure/bed/nest/initialize(mapload)
+	. = ..()
 	nest_locations += src
 
 /obj/structure/bed/nest/Destroy()

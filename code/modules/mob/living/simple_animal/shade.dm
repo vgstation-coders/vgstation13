@@ -38,8 +38,8 @@
 
 	blooded = FALSE
 
-/mob/living/simple_animal/shade/New()
-	..()
+/mob/living/simple_animal/shade/initialize(mapload)
+	. = ..()
 	add_language(LANGUAGE_CULT)
 	add_language(LANGUAGE_GALACTIC_COMMON)
 	default_language = all_languages[LANGUAGE_CULT]
@@ -281,6 +281,6 @@
 	icon_state = "ghost-narsie"
 	icon_living = "ghost-narsie"
 
-/mob/living/simple_animal/shade/noncult/New()
-	..()
+/mob/living/simple_animal/shade/noncult/initialize(mapload)
+	. = ..()
 	remove_language(LANGUAGE_CULT)

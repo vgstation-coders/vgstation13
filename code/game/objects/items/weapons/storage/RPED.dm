@@ -131,8 +131,8 @@
 	icon_state = "combat_hypo_s"
 	base_rating = 3
 
-/obj/item/weapon/storage/bag/gadgets/part_replacer/injector/New()
-	..()
+/obj/item/weapon/storage/bag/gadgets/part_replacer/injector/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/stock_parts/SP
 	for(var/i in 1 to parts_each)
 		for(var/path in part_types)

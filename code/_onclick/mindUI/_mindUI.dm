@@ -625,6 +625,9 @@ var/list/mind_ui_windows_by_host = list()
 		qdel(src)
 		return
 	..()
+
+/obj/abstract/mind_ui_element/initialize(mapload, datum/mind_ui/P)
+	. = ..()
 	base_icon_state = icon_state
 	parent = P
 	UpdateUIScreenLoc()

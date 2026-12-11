@@ -59,8 +59,8 @@ var/list/apiaries_list = list()
 /obj/machinery/apiary/splashable()
 	return FALSE
 
-/obj/machinery/apiary/New()
-	..()
+/obj/machinery/apiary/initialize(mapload)
+	. = ..()
 	apiaries_list.Add(src)
 	create_reagents(100)
 	update_icon()

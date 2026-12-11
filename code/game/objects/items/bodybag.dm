@@ -115,8 +115,8 @@
 					return 1
 	return ..()
 
-/obj/structure/closet/body_bag/olympics/New()
-	..()
+/obj/structure/closet/body_bag/olympics/initialize(mapload)
+	. = ..()
 	var/mob/living/carbon/human/torso = new
 	if(!torso.resting)
 		torso.rest_action()

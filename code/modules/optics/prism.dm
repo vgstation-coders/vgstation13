@@ -16,8 +16,8 @@ var/list/obj/machinery/prism/prism_list = list()
 
 	machine_flags = WRENCHMOVE | SCREWTOGGLE | CROWDESTROY
 
-/obj/machinery/prism/New()
-	..()
+/obj/machinery/prism/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/prism

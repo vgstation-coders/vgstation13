@@ -27,6 +27,9 @@
 /mob/camera/blob/New()
 	blob_overminds += src
 	..()
+
+/mob/camera/blob/initialize(mapload)
+	. = ..()
 	register_event(/event/living_login, src, /mob/camera/blob/proc/add_HUD)
 
 /mob/camera/blob/Destroy()

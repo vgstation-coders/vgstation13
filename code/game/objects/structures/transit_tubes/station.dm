@@ -17,8 +17,8 @@
 	var/const/OPEN_DURATION = 2
 	var/const/CLOSE_DURATION = 2
 
-/obj/structure/transit_tube/station/New()
-	..()
+/obj/structure/transit_tube/station/initialize(mapload)
+	. = ..()
 	processing_objects += src
 
 /obj/structure/transit_tube/station/Destroy()

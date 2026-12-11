@@ -12,8 +12,8 @@ var/obj/structure/dorfpod/center/dorfpod
 	anchored = 1
 	light_color = LIGHT_COLOR_CYAN
 
-/obj/structure/dorfpod/New()
-	..()
+/obj/structure/dorfpod/initialize(mapload)
+	. = ..()
 	set_light(3, 2)
 	var/image/I = image(icon,"[icon_state]-lights")
 	I.plane = ABOVE_LIGHTING_PLANE
@@ -52,8 +52,8 @@ var/obj/structure/dorfpod/center/dorfpod
 /obj/structure/dorfpod/center
 	var/list/records = list()
 
-/obj/structure/dorfpod/center/New()
-	..()
+/obj/structure/dorfpod/center/initialize(mapload)
+	. = ..()
 	dorfpod = src
 
 /obj/structure/dorfpod/center/proc/find_record(var/find_key)

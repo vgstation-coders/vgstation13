@@ -349,8 +349,8 @@
 	flags = 0
 	var/obj/effect/rune_legacy/summon_target = null
 
-/obj/effect/summoning/New()
-	..()
+/obj/effect/summoning/initialize(mapload)
+	. = ..()
 	spawn(10)
 		update()
 

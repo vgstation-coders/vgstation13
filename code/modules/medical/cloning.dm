@@ -48,7 +48,7 @@
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/cloning/clonepod/New()
+/obj/machinery/cloning/clonepod/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -789,7 +789,7 @@
 	name = "Diskette Box"
 	icon_state = "disk_kit"
 
-/obj/item/weapon/storage/box/disks/New()
+/obj/item/weapon/storage/box/disks/initialize(mapload)
 	. = ..()
 	new /obj/item/weapon/disk/data(src)
 	new /obj/item/weapon/disk/data(src)

@@ -813,8 +813,8 @@
 	var/maxcharge = 30000000
 	var/fully_charged = 0
 
-/obj/machinery/power/secured_capacitor/New()
-	..()
+/obj/machinery/power/secured_capacitor/initialize(mapload)
+	. = ..()
 	power_machines.Remove(src)
 
 /obj/machinery/power/secured_capacitor/adv

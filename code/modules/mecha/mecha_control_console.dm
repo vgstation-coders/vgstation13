@@ -104,8 +104,8 @@
 	origin_tech = Tc_PROGRAMMING + "=2;" + Tc_MAGNETS + "=2"
 	var/lockdown = 0
 
-/obj/item/mecha_parts/mecha_tracking/New()
-	..()
+/obj/item/mecha_parts/mecha_tracking/initialize(mapload)
+	. = ..()
 	mech_tracking_beacons.Add(src)
 
 /obj/item/mecha_parts/mecha_tracking/Destroy()
@@ -133,8 +133,8 @@
 
 /obj/item/weapon/storage/box/mechabeacons
 	name = "Exosuit Tracking Beacons"
-/obj/item/weapon/storage/box/mechabeacons/New()
-	..()
+/obj/item/weapon/storage/box/mechabeacons/initialize(mapload)
+	. = ..()
 	new /obj/item/mecha_parts/mecha_tracking(src)
 	new /obj/item/mecha_parts/mecha_tracking(src)
 	new /obj/item/mecha_parts/mecha_tracking(src)

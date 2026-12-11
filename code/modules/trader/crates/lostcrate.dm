@@ -15,8 +15,8 @@ var/global/list/lemuria_stuff = list(
 	name = "Lost Crate of Lemuria"
 	desc = "Famously, Space Lemuria was once a sacred warehouse-planet among Cargo peoples, and the holiest city in the Cargo Cult. It was lost, along with most of its crates. Why has this one resurfaced now...? What does it mean?"
 
-/obj/structure/closet/crate/lemuria/New()
-	..()
+/obj/structure/closet/crate/lemuria/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 5)
 		if(!shoal_stuff.len)
 			return
@@ -68,8 +68,8 @@ var/global/list/lemuria_stuff = list(
 	var/obj/item/weapon/storage/cargocache/cash
 	var/turf/access_loc
 
-/obj/structure/fakecargoposter/New()
-	..()
+/obj/structure/fakecargoposter/initialize(mapload)
+	. = ..()
 	var/datum/poster/type = pick(/datum/poster/special/cargoflag,/datum/poster/special/cargofull)
 	icon_state = initial(type.icon_state)
 	desc = initial(type.desc)
@@ -308,7 +308,7 @@ var/global/list/lemuria_stuff = list(
 /obj/item/weapon/pickaxe
     var/depresses_digsites = FALSE
 
-/obj/item/weapon/pickaxe/New()
+/obj/item/weapon/pickaxe/initialize(mapload)
 	. = ..()
 	update_icon()
 

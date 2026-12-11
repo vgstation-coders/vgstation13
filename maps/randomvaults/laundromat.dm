@@ -44,6 +44,6 @@
 	max_energy = 100
 	energy = 100
 
-/obj/machinery/chem_dispenser/laundromat/New()
+/obj/machinery/chem_dispenser/laundromat/initialize(mapload)
 	. = ..()
 	update_chem_list() //so they auto update to have the thing

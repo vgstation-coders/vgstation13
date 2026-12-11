@@ -139,7 +139,7 @@
 	max_amount = 60
 	material = "metal"
 
-/obj/item/stack/tile/metal/New(var/loc, var/amount=null)
+/obj/item/stack/tile/metal/initialize(mapload, var/amount=null)
 	. = ..()
 	pixel_x = rand(1, 14) * PIXEL_MULTIPLIER
 	pixel_y = rand(1, 14) * PIXEL_MULTIPLIER

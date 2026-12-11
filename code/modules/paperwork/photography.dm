@@ -187,9 +187,9 @@
 
 	var/see_ghosts = FALSE
 
-/obj/item/device/camera/New(var/empty = FALSE)
-	..()
-	if(empty == TRUE)
+/obj/item/device/camera/initialize(mapload)
+	. = ..()
+	if(loc == TRUE)
 		start_with_bulb = FALSE
 		pictures_left = 0
 	if(start_with_bulb)
@@ -785,8 +785,8 @@
 	background = "mugshot"
 	icon_state = "secbooth"
 
-/obj/machinery/photobooth/New()
-	..()
+/obj/machinery/photobooth/initialize(mapload)
+	. = ..()
 	var/image/I = image(icon, src, "[icon_state]_overlay")
 	I.plane = relative_plane(ABOVE_HUMAN_PLANE)
 	I.layer = 0

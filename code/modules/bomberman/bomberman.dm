@@ -61,8 +61,8 @@ var/global/list/bombermangear = list()
 	var/datum/bomberman_arena/arena = null
 
 
-/obj/item/weapon/bomberman/New()
-	..()
+/obj/item/weapon/bomberman/initialize(mapload)
+	. = ..()
 	if(bomberman_hurt)
 		hurt_players = 1
 	if(bomberman_destroy)
@@ -473,8 +473,8 @@ var/global/list/bombermangear = list()
 	density = 1
 	anchored = 1
 
-/obj/structure/softwall/New()
-	..()
+/obj/structure/softwall/initialize(mapload)
+	. = ..()
 	bombermangear += src
 
 /obj/structure/softwall/Destroy()
@@ -533,8 +533,8 @@ var/global/list/bombermangear = list()
 	density = 1
 	anchored = 1
 
-/obj/structure/powerup/New()
-	..()
+/obj/structure/powerup/initialize(mapload)
+	. = ..()
 	bombermangear += src
 
 /obj/structure/powerup/Destroy()
@@ -719,8 +719,8 @@ var/global/list/bombermangear = list()
 	species_restricted = list("exclude")
 	var/never_removed = 1
 
-/obj/item/clothing/suit/space/bomberman/New()
-	..()
+/obj/item/clothing/suit/space/bomberman/initialize(mapload)
+	. = ..()
 	bombermangear += src
 
 /obj/item/clothing/suit/space/bomberman/Destroy()
@@ -750,8 +750,8 @@ var/global/list/bombermangear = list()
 	if(from_slot == slot_head && istype(user))
 		user.mutations.Remove(M_NO_BREATH)
 
-/obj/item/clothing/head/helmet/space/bomberman/New()
-	..()
+/obj/item/clothing/head/helmet/space/bomberman/initialize(mapload)
+	. = ..()
 	bombermangear += src
 
 /obj/item/clothing/head/helmet/space/bomberman/Destroy()
@@ -1420,8 +1420,8 @@ var/global/list/arena_spawnpoints = list()//used by /mob/dead/observer/Logout()
 	anchored = 1
 	var/datum/bomberman_arena/arena = null
 
-/obj/structure/planner/New(turf/loc,var/a)
-	..()
+/obj/structure/planner/initialize(mapload, var/a)
+	. = ..()
 	arena = a
 
 /obj/structure/planner/Destroy()
@@ -1439,8 +1439,8 @@ var/global/list/arena_spawnpoints = list()//used by /mob/dead/observer/Logout()
 	desc = "Click to register yourself as a contestant."
 	var/datum/bomberman_spawn/spawnpoint = null
 
-/obj/structure/planner/spawnpoint/New(turf/loc,var/a,var/datum/bomberman_spawn/bs)
-	..()
+/obj/structure/planner/spawnpoint/initialize(mapload, var/a, var/datum/bomberman_spawn/bs)
+	. = ..()
 	arena = a
 	spawnpoint = bs
 

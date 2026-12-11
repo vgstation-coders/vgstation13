@@ -51,8 +51,8 @@
 	icon_closed = "chest"
 	w_type = RECYK_WOOD
 
-/obj/structure/closet/crate/chest/potential_mimic/New()
-	..()
+/obj/structure/closet/crate/chest/potential_mimic/initialize(mapload)
+	. = ..()
 
 	if(prob(33))
 		var/mob/living/simple_animal/hostile/mimic/crate/chest/C = new(src.loc)
@@ -364,26 +364,26 @@
 		new /obj/item/weapon/tank/plasma(src)
 
 //This exists so the prespawned hydro crates spawn with their contents.
-/obj/structure/closet/crate/hydroponics/prespawned/New()
-	..()
+/obj/structure/closet/crate/hydroponics/prespawned/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/reagent_containers/spray/plantbgone(src)
 	new /obj/item/weapon/reagent_containers/spray/plantbgone(src)
 	new /obj/item/weapon/minihoe(src)
 
 
-/obj/structure/closet/crate/secure/New()
-	..()
+/obj/structure/closet/crate/secure/initialize(mapload)
+	. = ..()
 	update_icon()
 
-/obj/structure/closet/crate/rcd/New()
-	..()
+/obj/structure/closet/crate/rcd/initialize(mapload)
+	. = ..()
 	new /obj/item/stack/rcd_ammo(src)
 	new /obj/item/stack/rcd_ammo(src)
 	new /obj/item/stack/rcd_ammo(src)
 	new /obj/item/device/rcd/matter/engineering(src)
 
-/obj/structure/closet/crate/radiation/New()
-	..()
+/obj/structure/closet/crate/radiation/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/suit/radiation(src)
 	new /obj/item/clothing/head/radiation(src)
 	new /obj/item/device/geiger_counter(src)
@@ -764,8 +764,8 @@
 	name = "Experimental Weapons Crate"
 	var/chosen_set = null
 
-/obj/structure/closet/crate/secure/weapon/experimental/New()
-	..()
+/obj/structure/closet/crate/secure/weapon/experimental/initialize(mapload)
+	. = ..()
 	if(!chosen_set)
 		chosen_set = pick("ricochet","bison","spur","gatling","stickybomb","nikita","osipr","hecate","gravitywell", "clown")
 
@@ -855,8 +855,8 @@
 	var/possible_loot = null //major loot from killing the boss
 	var/possible_potion = null //random potion from killing the boss
 
-/obj/structure/closet/crate/medical/surgeonloot/New()
-	..()
+/obj/structure/closet/crate/medical/surgeonloot/initialize(mapload)
+	. = ..()
 	if(!possible_loot) //at the moment there is only one major reward, but more will be created eventually.
 		possible_loot = pick(/obj/item/clothing/mask/morphing/skelegiant)
 

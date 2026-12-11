@@ -65,9 +65,6 @@ var/list/gateway_centers_away = list() //List containing the gateways on away mi
 	var/obj/machinery/gateway/linked = null
 	var/wait = 0				//this just grabs world.time at world start
 
-/obj/machinery/gateway/center/New()
-	..()
-	gateway_centers_station.Add(src)
 
 /obj/machinery/gateway/center/Destroy()
 	gateway_centers_station.Remove(src)
@@ -83,6 +80,7 @@ var/list/gateway_centers_away = list() //List containing the gateways on away mi
 
 /obj/machinery/gateway/center/initialize()
 	. = ..()
+	gateway_centers_station.Add(src)
 	wait = world.time + config.gateway_delay	//+ thirty minutes default
 
 /obj/machinery/gateway/center/process()
@@ -181,8 +179,8 @@ var/list/gateway_centers_away = list() //List containing the gateways on away mi
 	use_power = MACHINE_POWER_USE_NONE
 	var/calibrated = 1
 
-/obj/machinery/gateway/center/away/New()
-	..()
+/obj/machinery/gateway/center/away/initialize(mapload)
+	. = ..()
 	gateway_centers_station.Remove(src)
 	gateway_centers_away.Add(src)
 

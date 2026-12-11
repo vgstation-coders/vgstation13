@@ -13,8 +13,8 @@
 	desc = "A superdense chunk of supermatter. It hums ever so slightly, with swirls of semi-absorbed matter orbiting it. <b>It doesn't look very safe to touch.</b>"
 	icon = 'icons/obj/shards.dmi'
 
-/obj/item/supermatter_splinter/New()
-	..()
+/obj/item/supermatter_splinter/initialize(mapload)
+	. = ..()
 	name = "supermatter [pick("splinter","chunk","core")]"
 	icon_state = pick("medium","small","large")
 	var/icon/original = icon(icon, icon_state)

@@ -13,8 +13,8 @@
 /area/vault/hotspring
 	name = "hotspring"
 
-/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/bahamamama/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/drinkingglass/bahamamama/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(BAHAMA_MAMA, 30)
 
 /mob/living/simple_animal/capybara
@@ -60,8 +60,8 @@
 /area/vault/cabin
 	name = "cabin"
 
-/obj/machinery/space_heater/campfire/stove/fireplace/preset/New()
-	..()
+/obj/machinery/space_heater/campfire/stove/fireplace/preset/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/shoes(src) //create stockings
 	cell.charge = cell.maxcharge
 	update_icon()
@@ -81,8 +81,8 @@
 	health = 400
 	pixel_y = 16 * PIXEL_MULTIPLIER
 
-/mob/living/simple_animal/hostile/asteroid/goliath/snow/great/New()
-	..()
+/mob/living/simple_animal/hostile/asteroid/goliath/snow/great/initialize(mapload)
+	. = ..()
 	appearance_flags |= PIXEL_SCALE
 	var/matrix/M = matrix()
 	M.Scale(2,2)

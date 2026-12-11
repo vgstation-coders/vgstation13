@@ -15,8 +15,8 @@
 
 	var/depression_time = 5 //0.5 seconds between clicks
 
-/obj/item/device/remote_button/New()
-	..()
+/obj/item/device/remote_button/initialize(mapload)
+	. = ..()
 	base_state = icon_state
 	button_icon = image(src.icon)
 

@@ -68,8 +68,8 @@
 		set_light(0)
 	update_icon()
 
-/obj/machinery/sleeper/New()
-	..()
+/obj/machinery/sleeper/initialize(mapload)
+	. = ..()
 	if(deff_icon && map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'
 	RefreshParts()
@@ -821,6 +821,9 @@
 		galize = 1
 		deff_icon = FALSE
 	..()
+
+/obj/machinery/sleeper/mancrowave/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/machinery/sleeper/mancrowave/go_out(var/exit = loc, var/ejector)

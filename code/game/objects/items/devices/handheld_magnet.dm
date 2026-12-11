@@ -178,6 +178,6 @@
 	if (power_src)
 		to_chat(user, "Its current charge is [round(power_src.percent())]%")
 
-/obj/item/device/handheld_magnet/admin/New()
+/obj/item/device/handheld_magnet/admin/initialize(mapload)
 	. = ..()
 	power_src = new /obj/item/weapon/cell/infinite(src)

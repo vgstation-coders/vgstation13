@@ -276,8 +276,8 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 // gayly, Byond doesnt allow constexpr strings at type level so it has to be
 //  done here instead
-/obj/item/weapon/circuitboard/shuttle_control/odyssey/New()
-	..()
+/obj/item/weapon/circuitboard/shuttle_control/odyssey/initialize(mapload)
+	. = ..()
 	name = "Circuit board ([map.nameLong] Shuttle Control)"
 	desc = "A circuit board for running the [map.nameLong]'s shuttle control computer."
 
@@ -286,7 +286,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /obj/machinery/computer/shuttle_control/odyssey/New()
 	link_to(odyssey_shuttle)
-	.=..()
+	..()
+
+/obj/machinery/computer/shuttle_control/odyssey/initialize(mapload)
+	. = ..()
 	name = "[map.nameLong] shuttle control computer"
 
 /obj/docking_port/destination/odyssey/outpost
@@ -307,8 +310,8 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /obj/docking_port/destination/odyssey/rendezvous_odyssey
 	areaname = "Rendezvous with Vox Tradeship"
 
-/obj/docking_port/destination/odyssey/rendezvous_trader/New()
-	..()
+/obj/docking_port/destination/odyssey/rendezvous_trader/initialize(mapload)
+	. = ..()
 	areaname = "Rendezvous with [map.nameLong]"
 
 /obj/machinery/status_display/odyssey
@@ -368,12 +371,12 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 				travel_to(outpost_dock)
 				auto_return_timer = 0
 
-/obj/docking_port/destination/odyssey_transfer/transfer/New()
-	..()
+/obj/docking_port/destination/odyssey_transfer/transfer/initialize(mapload)
+	. = ..()
 	areaname = "[map.nameLong] Crew Transfer Dock"
 
-/obj/docking_port/destination/odyssey_transfer/nt_outpost/New()
-	..()
+/obj/docking_port/destination/odyssey_transfer/nt_outpost/initialize(mapload)
+	. = ..()
 	areaname = "[map.nameLong] Crew Transfer Shuttle Landing Zone"
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer
@@ -381,7 +384,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer/New()
 	link_to(odyssey_transfer_shuttle)
-	.=..()
+	..()
+
+/obj/machinery/computer/shuttle_control/odyssey_transfer/initialize(mapload)
+	. = ..()
 	name = "[map.nameLong] Crew Transfer Shuttle control computer"
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer/try_move(mob/user)
@@ -809,12 +815,12 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	file_path = "maps/odyssey/voxshuttle.dmm"
 	unique = TRUE
 
-/obj/docking_port/destination/vox/starboard_breach/New()
-	..()
+/obj/docking_port/destination/vox/starboard_breach/initialize(mapload)
+	. = ..()
 	areaname = "breach into the [map.nameLong] from the starboard side"
 
-/obj/docking_port/destination/vox/port_breach/New()
-	..()
+/obj/docking_port/destination/vox/port_breach/initialize(mapload)
+	. = ..()
 	areaname = "breach into the [map.nameLong] from the port side"
 
 /datum/shuttle/vox/initialize()

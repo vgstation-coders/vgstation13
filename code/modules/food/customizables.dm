@@ -84,8 +84,8 @@
 	name = "plates"
 	new_stack = 9 // 10 plates total
 
-/obj/item/trash/plate/New(turf/loc)
-	..()
+/obj/item/trash/plate/initialize(mapload)
+	. = ..()
 	for (var/i = 1 to new_stack)
 		var/obj/item/trash/plate/P = new (src)
 		P.clean = clean
@@ -357,7 +357,7 @@
 	var/image/topping
 	var/image/filling
 
-/obj/item/weapon/reagent_containers/food/snacks/customizable/New(loc,var/obj/item/ingredient)
+/obj/item/weapon/reagent_containers/food/snacks/customizable/initialize(mapload, var/obj/item/ingredient)
 	. = ..()
 	topping = image(icon,,"[initial(icon_state)]_top")
 	filling = image(icon,,"[initial(icon_state)]_filling")
@@ -508,7 +508,7 @@
 	plate_icon = "novacustom"
 
 
-/obj/item/weapon/reagent_containers/food/snacks/customizable/sandwich/nova/New(loc,ingredient)
+/obj/item/weapon/reagent_containers/food/snacks/customizable/sandwich/nova/initialize(mapload, ingredient)
 	. = ..()
 	reagents.add_reagent(HELL_RAMEN, 0.6)
 	reagents.add_reagent(NOVAFLOUR, 0.2)
@@ -696,8 +696,8 @@
 	name = "flavored chocolate coin"
 	icon_state = "coincustom"
 
-/obj/item/weapon/reagent_containers/food/snacks/customizable/candy/coin/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/customizable/candy/coin/initialize(mapload)
+	. = ..()
 	add_component(/datum/component/coinflip)
 
 // Customizable Drinks /////////////////////////////////////////
@@ -710,7 +710,7 @@
 	var/image/filling
 	isGlass = 1
 
-/obj/item/weapon/reagent_containers/food/drinks/bottle/customizable/New()
+/obj/item/weapon/reagent_containers/food/drinks/bottle/customizable/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(initReagent,50)
 	var/icon/opaquefilling = new(icon,"[initial(icon_state)]_filling")

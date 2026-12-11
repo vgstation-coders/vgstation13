@@ -80,7 +80,7 @@
 /obj/machinery/dna_scannernew/splashable()
 	return FALSE
 
-/obj/machinery/dna_scannernew/New()
+/obj/machinery/dna_scannernew/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

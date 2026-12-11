@@ -144,6 +144,9 @@
 
 	..()
 
+/mob/living/silicon/robot/initialize(mapload, var/mob/living/silicon/ai/malfAI = null)
+	. = ..()
+
 	if(cyborg_detonation_time < world.time)	//Reset the global cyborg killswitch if it was already triggered, so an activated killswitch + missing robot consoles doesnt prevent all new borgs from instantly exploding. This probably isn't the best place for it but it should work.
 		cyborg_detonation_time = 0
 

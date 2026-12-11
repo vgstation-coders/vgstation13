@@ -158,8 +158,8 @@ var/global/list/screen_alarms_locs = list(
 	var/alerttooltipstyle = null
 	var/emph = FALSE //Whether to have a flashy outline
 
-/obj/abstract/screen/alert/New()
-	..()
+/obj/abstract/screen/alert/initialize(mapload)
+	. = ..()
 	if(timeout)
 		add_timer(new /callback(src, nameof(src::qdel_self())), timeout)
 	if(emph)

@@ -1173,7 +1173,7 @@ var/global/mulebot_count = 0
 	var/obj/machinery/bot/mulebot/my_mulebot
 	var/obj/item/radio/integrated/signal/bot/mule/radio
 
-/obj/item/mulebot_laser/New()
+/obj/item/mulebot_laser/initialize(mapload)
 	. = ..()
 	laser_pointers_list += src
 	radio = new()

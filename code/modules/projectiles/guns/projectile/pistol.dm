@@ -268,8 +268,8 @@
 	clowned = UNCLOWN
 	w_class = W_CLASS_MEDIUM
 
-/obj/item/weapon/gun/projectile/glock/flame/New()
-	..()
+/obj/item/weapon/gun/projectile/glock/flame/initialize(mapload)
+	. = ..()
 	conversionkit = new /obj/item/gun_part/glock_auto_conversion_kit(src)
 	var/image/auto_overlay = image("icon" = 'icons/obj/gun_part.dmi', "icon_state" = "auto_attach")
 	overlays += auto_overlay

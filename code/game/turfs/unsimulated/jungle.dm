@@ -436,8 +436,8 @@ var/list/foliage_replacments=list(
 	var/obj/structure/ladder/jungle_tunnel/hashole=null
 
 
-/turf/unsimulated/floor/planetary/cave/jungle/New(var/loc)
-	..()
+/turf/unsimulated/floor/planetary/cave/jungle/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /turf/unsimulated/floor/planetary/cave/jungle/update_icon()

@@ -32,8 +32,8 @@
 /obj/item/mecha_parts/chassis/ripley
 	name = "Ripley Chassis"
 
-/obj/item/mecha_parts/chassis/ripley/New()
-	..()
+/obj/item/mecha_parts/chassis/ripley/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/mecha_chassis/ripley(src)
 
 /obj/item/mecha_parts/part/ripley_torso
@@ -71,8 +71,8 @@
 /obj/item/mecha_parts/chassis/gygax
 	name = "Gygax Chassis"
 
-/obj/item/mecha_parts/chassis/gygax/New()
-	..()
+/obj/item/mecha_parts/chassis/gygax/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/mecha_chassis/gygax(src)
 
 /obj/item/mecha_parts/part/gygax_torso
@@ -120,8 +120,8 @@
 /obj/item/mecha_parts/chassis/durand
 	name = "Durand Chassis"
 
-/obj/item/mecha_parts/chassis/durand/New()
-	..()
+/obj/item/mecha_parts/chassis/durand/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/mecha_chassis/durand(src)
 
 /obj/item/mecha_parts/part/durand_torso
@@ -166,8 +166,8 @@
 /obj/item/mecha_parts/chassis/marauder
 	name = "Marauder Chassis"
 
-/obj/item/mecha_parts/chassis/marauder/New()
-	..()
+/obj/item/mecha_parts/chassis/marauder/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/mecha_chassis/marauder(src)
 
 /obj/item/mecha_parts/part/marauder_torso
@@ -212,8 +212,8 @@
 /obj/item/mecha_parts/chassis/firefighter
 	name = "Firefighter Chassis"
 
-/obj/item/mecha_parts/chassis/firefighter/New()
-	..()
+/obj/item/mecha_parts/chassis/firefighter/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/mecha_chassis/firefighter(src)
 /*
 /obj/item/mecha_parts/part/firefighter_torso
@@ -242,8 +242,8 @@
 /obj/item/mecha_parts/chassis/honker
 	name = "H.O.N.K Chassis"
 
-/obj/item/mecha_parts/chassis/honker/New()
-	..()
+/obj/item/mecha_parts/chassis/honker/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/mecha_chassis/honker(src)
 
 /obj/item/mecha_parts/part/honker_torso
@@ -277,8 +277,8 @@
 	name = "Phazon Chassis"
 	origin_tech = Tc_MATERIALS + "=7"
 
-/obj/item/mecha_parts/chassis/phazon/New()
-	..()
+/obj/item/mecha_parts/chassis/phazon/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/mecha_chassis/phazon(src)
 
 /obj/item/mecha_parts/part/phazon_torso
@@ -322,8 +322,8 @@
 /obj/item/mecha_parts/chassis/odysseus
 	name = "Odysseus Chassis"
 
-/obj/item/mecha_parts/chassis/odysseus/New()
-	..()
+/obj/item/mecha_parts/chassis/odysseus/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/mecha_chassis/odysseus(src)
 
 /obj/item/mecha_parts/part/odysseus_head
@@ -374,8 +374,8 @@
 /obj/item/mecha_parts/chassis/clarke
 	name = "Clarke Chassis"
 
-/obj/item/mecha_parts/chassis/clarke/New()
-	..()
+/obj/item/mecha_parts/chassis/clarke/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/mecha_chassis/clarke(src)
 
 /obj/item/mecha_parts/part/clarke_head
@@ -420,8 +420,8 @@
 	name = "Roswell Chassis"
 	icon_state = "roswell_harness"
 
-/obj/item/mecha_parts/chassis/roswell/New()
-	..()
+/obj/item/mecha_parts/chassis/roswell/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/mecha_chassis/roswell(src)
 
 /obj/item/mecha_parts/part/roswell_body

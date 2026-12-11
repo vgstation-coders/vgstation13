@@ -51,8 +51,8 @@
 	var/last_spawned = 0
 	var/bug = /mob/living/simple_animal/hostile/viscerator/butterfly
 
-/obj/item/weapon/butterflyknife/viscerator/New()
-	..()
+/obj/item/weapon/butterflyknife/viscerator/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/weapon/butterflyknife/viscerator/Destroy()

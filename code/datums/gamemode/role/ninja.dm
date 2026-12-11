@@ -513,8 +513,8 @@ var/list/valid_ninja_suits = list(
 	var/entry_dir
 	var/last_blocked_message = 0
 
-/obj/structure/sign/poster/stealth/New(loc, var/datum/poster/predesign)
-	..()
+/obj/structure/sign/poster/stealth/initialize(mapload, var/datum/poster/predesign)
+	. = ..()
 	var/datum/poster/special/ninja/S = design
 	if(istype(S))
 		icon_state = pick(S.poster_designs) //unlike a normal poster, we want to shuffle our appearance
@@ -633,8 +633,8 @@ Helpers For Both Variants
 	onsound = null
 	actions_types = list(/datum/action/item_action/toggle_teleport)
 
-/obj/item/weapon/melee/energy/sword/ninja/New()
-	..()
+/obj/item/weapon/melee/energy/sword/ninja/initialize(mapload)
+	. = ..()
 	daemon = new /datum/daemon/teleport(src, pick("Weakness", "Nothing personnel kid"),null)
 
 /obj/item/weapon/melee/energy/sword/ninja/toggleActive(mob/user, var/togglestate = "")
@@ -743,8 +743,8 @@ Suit and assorted
 	can_take_pai = 1
 	var/obj/item/weapon/cell/cell
 
-/obj/item/clothing/suit/space/ninja/New()
-	..()
+/obj/item/clothing/suit/space/ninja/initialize(mapload)
+	. = ..()
 	equip_cell()
 
 /obj/item/clothing/suit/space/ninja/proc/equip_cell()
@@ -874,8 +874,8 @@ Suit and assorted
 	cant_drop = TRUE
 	actions_types = list(/datum/action/item_action/toggle_teleport)
 
-/obj/item/weapon/katana/hesfast/New()
-	..()
+/obj/item/weapon/katana/hesfast/initialize(mapload)
+	. = ..()
 	daemon = new /datum/daemon/teleport(src,"sound/weapons/shing.ogg", "Pshh... nothing personnel... kid...")
 
 /obj/item/weapon/katana/hesfast/examine(mob/user)

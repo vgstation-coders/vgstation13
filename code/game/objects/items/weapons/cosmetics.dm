@@ -258,8 +258,8 @@
 	var/color_g = 255
 	var/color_b = 255
 
-/obj/item/weapon/hair_dye/New()
-	..()
+/obj/item/weapon/hair_dye/initialize(mapload)
+	. = ..()
 	color_r = rand(0,255)
 	color_g = rand(0,255)
 	color_b = rand(0,255)
@@ -772,8 +772,8 @@
 	var/color_g = 255
 	var/color_b = 255
 
-/obj/item/weapon/nanitecontacts/New()
-	..()
+/obj/item/weapon/nanitecontacts/initialize(mapload)
+	. = ..()
 	color_r = rand(0,255)
 	color_g = rand(0,255)
 	color_b = rand(0,255)

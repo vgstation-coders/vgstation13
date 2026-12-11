@@ -44,8 +44,8 @@
 	var/list/cards  //List of the singlecard items we carry
 	var/strict_deck = 1 //If we only accept cards that came from us
 
-/obj/item/toy/cards/New()
-	..()
+/obj/item/toy/cards/initialize(mapload)
+	. = ..()
 	cards = list()
 	generate_cards()
 	update_icon()
@@ -197,8 +197,8 @@
 
 	var/datum/context_click/cardhand/hand_click
 
-/obj/item/toy/cardhand/New()
-	..()
+/obj/item/toy/cardhand/initialize(mapload)
+	. = ..()
 	hand_click = new(src)
 
 /obj/item/toy/cardhand/examine(mob/user)

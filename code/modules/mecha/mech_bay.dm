@@ -14,8 +14,8 @@
 
 	machine_flags = SCREWTOGGLE | CROWDESTROY
 
-/obj/machinery/mech_bay_recharge_floor/New()
-	..()
+/obj/machinery/mech_bay_recharge_floor/initialize(mapload)
+	. = ..()
 	component_parts = newlist(/obj/item/weapon/circuitboard/mech_bay_recharge_station,
 								/obj/item/weapon/stock_parts/scanning_module,
 								/obj/item/weapon/stock_parts/capacitor,
@@ -136,8 +136,8 @@
 
 	machine_flags = SCREWTOGGLE | CROWDESTROY | WRENCHMOVE | SHUTTLEWRENCH
 
-/obj/machinery/mech_bay_recharge_port/New()
-	..()
+/obj/machinery/mech_bay_recharge_port/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(/obj/item/weapon/circuitboard/mech_bay_power_port,
 								/obj/item/weapon/stock_parts/micro_laser,
@@ -475,18 +475,18 @@
 	..()
 
 //for mappers. these subclasses will attempt to automatically link to recharge stations on spawn in that direction.
-/obj/machinery/computer/mech_bay_power_console/autolink_north/New()
+/obj/machinery/computer/mech_bay_power_console/autolink_north/initialize(mapload)
 	. = ..()
 	device_linkage(NORTH)
 
-/obj/machinery/computer/mech_bay_power_console/autolink_south/New()
+/obj/machinery/computer/mech_bay_power_console/autolink_south/initialize(mapload)
 	. = ..()
 	device_linkage(SOUTH)
 
-/obj/machinery/computer/mech_bay_power_console/autolink_east/New()
+/obj/machinery/computer/mech_bay_power_console/autolink_east/initialize(mapload)
 	. = ..()
 	device_linkage(EAST)
 
-/obj/machinery/computer/mech_bay_power_console/autolink_west/New()
+/obj/machinery/computer/mech_bay_power_console/autolink_west/initialize(mapload)
 	. = ..()
 	device_linkage(WEST)

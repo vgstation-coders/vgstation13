@@ -50,7 +50,7 @@
 	if(trail < 0)
 		trail = 0
 
-/obj/structure/bed/chair/vehicle/clowncart/New()
+/obj/structure/bed/chair/vehicle/clowncart/initialize(mapload)
 	. = ..()
 	create_reagents(5000)
 	reagents.add_reagent(BANANA, 175)

@@ -19,8 +19,8 @@
 	var/mode = MODE_WALL
 	var/borgdisp = 0
 
-/obj/item/weapon/inflatable_dispenser/New()
-	..()
+/obj/item/weapon/inflatable_dispenser/initialize(mapload)
+	. = ..()
 	for(var/i = 0 to max(max_walls,max_doors,max_shelters))
 		if(stored_walls.len < max_walls)
 			stored_walls += new /obj/item/inflatable/wall(src)

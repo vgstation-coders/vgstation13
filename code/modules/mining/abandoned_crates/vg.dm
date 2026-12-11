@@ -4,68 +4,68 @@
 //anything below should give miners at least a sensible chuckle of some sort
 
 //taken directly from peach's castle (old crate, updated)
-/obj/structure/closet/crate/secure/loot/vg_painting/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_painting/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 5, i++)
 		new/obj/item/mounted/frame/painting(src)
 
 //remember the good ol days of the merch computer...
-/obj/structure/closet/crate/secure/loot/vg_switchtool/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_switchtool/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 3, i++)
 		new/obj/item/weapon/switchtool/swiss_army_knife(src)
 
 //one day...
-/obj/structure/closet/crate/secure/loot/vg_iou/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_iou/initialize(mapload)
+	. = ..()
 	new/obj/item/weapon/paper/iou(src)
 
 //someone's trash is another person's treasure
-/obj/structure/closet/crate/secure/loot/vg_atari/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_atari/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 30, i++)
 		new/obj/item/weapon/cartridge/spess_pets(src)
 
 //anime fans rejoice, now you can be the anime pirate king
-/obj/structure/closet/crate/secure/loot/vg_anime_pirate/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_anime_pirate/initialize(mapload)
+	. = ..()
 	new/obj/item/weapon/reagent_containers/food/snacks/devil(src)
 
 //cash
 //bottlecaps are in a separate crate, more common as a result
-/obj/structure/closet/crate/secure/loot/vg_coins/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_coins/initialize(mapload)
+	. = ..()
 	var/picked = pick(subtypesof(/obj/item/weapon/coin) + /obj/item/weapon/reagent_containers/food/snacks/chococoin - /obj/item/weapon/coin/pomf - /obj/item/weapon/coin/pumf - /obj/item/weapon/coin/nuka)
 	for(var/i = 0, i < 30, i++)
 		new picked(src)
 
 //post apoc cash
-/obj/structure/closet/crate/secure/loot/vg_caps/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_caps/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 30, i++)
 		new/obj/item/weapon/coin/nuka(src)
 
 //heart of the sea except spess and you put it in your body
-/obj/structure/closet/crate/secure/loot/vg_heart/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_heart/initialize(mapload)
+	. = ..()
 	new/obj/item/organ/internal/heart/hivelord/spess(src)
 
 //straight up gold bars
-/obj/structure/closet/crate/secure/loot/vg_gold/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_gold/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 5, i++)
 		drop_stack(/obj/item/stack/sheet/mineral/gold, src, rand(10,20))
 
 //the space pirates knew how to drink
-/obj/structure/closet/crate/secure/loot/vg_va11halla/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_va11halla/initialize(mapload)
+	. = ..()
 	new/obj/item/weapon/circuitboard/chem_dispenser/single(src, optional_reagent = "karmotrine")
 	new/obj/item/weapon/reagent_containers/food/drinks/shaker(src)
 	new/obj/item/weapon/book/manual/barman_recipes(src)
 
 //so did the sea pirates
-/obj/structure/closet/crate/secure/loot/vg_grog/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_grog/initialize(mapload)
+	. = ..()
 	var/obj/structure/reagent_dispensers/beerkeg/grogkeg = new(src)
 	grogkeg.icon_state = "bloodkeg"
 	grogkeg.reagents.clear_reagents()
@@ -75,36 +75,36 @@
 		grogmug.reagents.add_reagent(GROG, 25)
 
 //another anime stash...
-/obj/structure/closet/crate/secure/loot/vg_fumo/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_fumo/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 9, i++)
 		var/picked = pick(subtypesof(/obj/item/toy/plushie/fumo))
 		var/obj/item/toy/plushie/fumo/fuuumo = new picked(src)
 		fuuumo.name = "rare " + fuuumo.name
 
 //guns
-/obj/structure/closet/crate/secure/loot/vg_glocks/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_glocks/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 12, i++)
 		var/picked = pickweight(list(/obj/item/toy/gun/glock = 5,
 									/obj/item/weapon/gun/projectile/glock = 1))
 		new picked(src)
 
 //enough to dress your whole merry band!
-/obj/structure/closet/crate/secure/loot/vg_pirate_clothes/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_pirate_clothes/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 7, i++)
 		new/obj/item/weapon/storage/box/smartbox/clothing_box/pirateoutfit(src)
 
 //in an affront to storytelling, here's the salvage captain. or at least one of his clones.
-/obj/structure/closet/crate/secure/loot/vg_captain_himself/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_captain_himself/initialize(mapload)
+	. = ..()
 	new/obj/effect/landmark/corpse/skellington/spess_captain(src)
 	new/obj/item/weapon/pen/fountain/cap(src)
 	new/obj/item/weapon/paper/captain/finalmessage(src)
 
-/obj/structure/closet/crate/secure/loot/vg_pickaxe/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_pickaxe/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/pickaxe/diamond/dorillu = new(src)
 	dorillu.name = "sharp pickaxe"
 	dorillu.desc = "A very sharp pickaxe made with a material that looks similar to solid plasma but isn't."
@@ -118,8 +118,8 @@
 	dorillu.starting_materials += list(MAT_PHAZON = CC_PER_SHEET_PHAZON * 0.1) //the secret sauce is a phazon edge
 
 //also taken directly from peach's castle
-/obj/structure/closet/crate/secure/loot/vg_pinups/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_pinups/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 10, i++)
 		new/obj/item/mounted/poster/pinups(src)
 
@@ -127,8 +127,8 @@
 /obj/structure/closet/crate/secure/loot/vg_goliath
 	var/opening_buff = FALSE
 
-/obj/structure/closet/crate/secure/loot/vg_goliath/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_goliath/initialize(mapload)
+	. = ..()
 	var/mob/living/simple_animal/hostile/asteroid/goliath/surprise_inside = new(src)
 	surprise_inside.environment_smash_flags = 0//so it won't just... break out instantly
 
@@ -144,14 +144,14 @@
 		opening_buff = TRUE
 
 //loot get!
-/obj/structure/closet/crate/secure/loot/vg_lootget/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_lootget/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 12, i++)
 		new/obj/item/weapon/winter_gift/dorkcube(src)
 
 //santa's lost presents
-/obj/structure/closet/crate/secure/loot/vg_lost_christmas/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_lost_christmas/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/storage/backpack/santabag/my_bag = new(src)
 	my_bag.desc = "Space Santa uses this to deliver toys to all the nice children in space in Christmas! It doesn't look like it's as big as the movies would suggest..."
 	my_bag.max_combined_w_class = 28 //equal to bag of holding
@@ -161,33 +161,33 @@
 	my_bag.update_icon()
 
 //literally maint trash
-/obj/structure/closet/crate/secure/loot/vg_trash/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_trash/initialize(mapload)
+	. = ..()
 	new/obj/abstract/map/spawner/maint/filled_crate(src)
 	new/obj/item/weapon/reagent_containers/pill/random/maintenance(src)
 	new/obj/item/weapon/reagent_containers/pill/random/maintenance(src)
 
 //A crown with a third hand you say
-/obj/structure/closet/crate/secure/loot/vg_crown/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_crown/initialize(mapload)
+	. = ..()
 	new/obj/item/cursed_hand_crown(src)
 
 //Funny dispenser
-/obj/structure/closet/crate/secure/loot/vg_rare_dispenser/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_rare_dispenser/initialize(mapload)
+	. = ..()
 	new/obj/item/weapon/circuitboard/chem_dispenser/single/loot(src)
 
 //Someone was clippin' coupons...
-/obj/structure/closet/crate/secure/loot/vg_coupons/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_coupons/initialize(mapload)
+	. = ..()
 	var/list/valid_vouchers = subtypesof(/obj/item/voucher/free_item) - /obj/item/voucher/free_item/scrip - /obj/item/voucher/free_item/glowing //ask pomf for one not the lootcrate system
 	for(var/i = 0, i < 10, i++)
 		var/obj/picked = pick(valid_vouchers)
 		new picked(src)
 
 //Turns out the pirates were actually just actors and these were their spare costumes
-/obj/structure/closet/crate/secure/loot/vg_costumes/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_costumes/initialize(mapload)
+	. = ..()
 	var/list/funny_outfits = list(
 		/obj/item/weapon/storage/box/smartbox/clothing_box/chickensuit,
 		/obj/item/weapon/storage/box/smartbox/clothing_box/monkeysuit,
@@ -233,8 +233,8 @@
 		new picked(src)
 
 //They stole a crate from the traders
-/obj/structure/closet/crate/secure/loot/vg_trader/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_trader/initialize(mapload)
+	. = ..()
 	var/datum/trade_product/picked = pick(subtypesof(/datum/trade_product))
 	var/obj/picked_box = new picked.path(src)
 	if(picked.sales_category == "Variety Packs")
@@ -243,8 +243,8 @@
 		qdel(picked_box)
 
 //Tabletop gaming emergency crate
-/obj/structure/closet/crate/secure/loot/vg_dice/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_dice/initialize(mapload)
+	. = ..()
 	var/list/good_dice = list(
 		/obj/item/weapon/dice/d2,
 		/obj/item/weapon/dice/d4,
@@ -265,8 +265,8 @@
 	new/obj/item/weapon/storage/box/redcore(src)
 
 //Bunch of random parts
-/obj/structure/closet/crate/secure/loot/vg_parts/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_parts/initialize(mapload)
+	. = ..()
 	var/list/parts = subtypesof(/obj/item/weapon/stock_parts) - typesof(/obj/item/weapon/stock_parts/subspace)
 	var/really_good_part_picked = FALSE
 	for(var/i = 0, i < 20, i++)
@@ -285,21 +285,21 @@
 	new bonus_tool(src)
 
 //I asked a random guy what he would find in a buried chest on the roid, and he said "a cup or something"
-/obj/structure/closet/crate/secure/loot/vg_cup/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_cup/initialize(mapload)
+	. = ..()
 	var/picked = pick(subtypesof(/obj/item/weapon/reagent_containers/food/drinks/flagmug))
 	new picked(src)
 
 //monky
-/obj/structure/closet/crate/secure/loot/vg_monkey/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_monkey/initialize(mapload)
+	. = ..()
 	new/mob/living/carbon/monkey(src)
 	for(var/i = 0, i < 6, i++)
 		new/obj/item/weapon/bananapeel(src)
 
 //funny
-/obj/structure/closet/crate/secure/loot/vg_recursive/New(var/loc, var/recursion = 0)
-	..()
+/obj/structure/closet/crate/secure/loot/vg_recursive/initialize(mapload, var/recursion = 0)
+	. = ..()
 	if(recursion >= 4)
 		new/obj/item/toy/figure/cargotech(src)
 		return
@@ -309,13 +309,13 @@
 	smaller.transform = shrink
 
 //20 bucks
-/obj/structure/closet/crate/secure/loot/vg_20_bucks/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_20_bucks/initialize(mapload)
+	. = ..()
 	new/obj/item/weapon/spacecash/c10(src, 2)
 
 //can't give you the suit but how about this
-/obj/structure/closet/crate/secure/loot/vg_bomberman/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_bomberman/initialize(mapload)
+	. = ..()
 	new/obj/item/weapon/vinyl/bomberman(src)
 	new/obj/item/cannonball/fuse_bomb(src)
 	for(var/i = 0, i < 4, i++)
@@ -323,14 +323,14 @@
 		new picked(src)
 
 //beans
-/obj/structure/closet/crate/secure/loot/vg_beans/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_beans/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 6, i++)
 		new/obj/item/weapon/reagent_containers/food/snacks/beans(src)
 
 //cargo lost a crate
-/obj/structure/closet/crate/secure/loot/vg_cargo/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_cargo/initialize(mapload)
+	. = ..()
 	var/list/packlist = subtypesof(/datum/supply_packs)
 	var/list/valid_list = list()
 	for(var/choice in packlist)
@@ -375,24 +375,24 @@
 
 //perfect, some dude's old battery storage box! plenty of batteries for you to use.
 //what? they're trash and even a generic cell is more useful? i can't believe this!
-/obj/structure/closet/crate/secure/loot/vg_battery/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_battery/initialize(mapload)
+	. = ..()
 	new/obj/item/weapon/storage/fancy/battery_box(src)
 	for(var/i = 0, i < 5, i++)
 		var/picked = pick(typesof(/obj/item/weapon/cell/crap))
 		new picked(src)
 
 //lipstick
-/obj/structure/closet/crate/secure/loot/vg_lipstick/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_lipstick/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 12, i++)
 		var/picked = pickweight(list(/obj/item/weapon/lipstick = 5,
 									/obj/item/weapon/grenade/chem_grenade/teargas/lipstick = 1))
 		new picked(src)
 
 //pdas
-/obj/structure/closet/crate/secure/loot/vg_pdas/New()
-	..()
+/obj/structure/closet/crate/secure/loot/vg_pdas/initialize(mapload)
+	. = ..()
 	for(var/i = 0, i < 12, i++)
 		var/picked = pickweight(list(/obj/item/device/pda = 3,
 									/obj/item/weapon/reagent_containers/food/drinks/flask/pdaflask = 2,
@@ -425,8 +425,8 @@
 	var/power_granted_block
 
 //Pick a randomly generated genetic power
-/obj/item/weapon/reagent_containers/food/snacks/devil/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/devil/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	var/list/good_list = list()
 	for(var/gene_type in dna_genes)

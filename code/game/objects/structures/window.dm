@@ -43,8 +43,8 @@ var/list/one_way_windows
 	var/obj/machinery/smartglass_electronics/smartwindow //holds internal machinery
 	var/is_fulltile = FALSE
 
-/obj/structure/window/New(loc)
-	..(loc)
+/obj/structure/window/initialize(mapload)
+	. = ..(mapload)
 	flow_flags |= ON_BORDER | KEEP_DIR
 	setup_border_dummy()
 

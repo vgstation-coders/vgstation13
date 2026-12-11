@@ -8,8 +8,8 @@
 	var/obj/item/device/flashlight/tactical/source_light
 	ignoreinteract = TRUE
 
-/obj/item/clothing/accessory/taclight/New()
-	..()
+/obj/item/clothing/accessory/taclight/initialize(mapload)
+	. = ..()
 	if (!source_light)
 		source_light = new /obj/item/device/flashlight/tactical/
 		source_light.forceMove(src)

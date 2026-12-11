@@ -62,7 +62,7 @@
 /obj/spacepod/get_cell()
 	return battery
 
-/obj/spacepod/New()
+/obj/spacepod/initialize(mapload)
 	. = ..()
 	if(!pod_overlays)
 		pod_overlays = new/list(2)
@@ -860,8 +860,8 @@
 	actions_types_pilot = list()
 	actions_types_passenger = list()
 
-/obj/spacepod/taxi/New()
-	..()
+/obj/spacepod/taxi/initialize(mapload)
+	. = ..()
 	ES.weapons_allowed = 0
 
 #undef DAMAGE

@@ -27,8 +27,8 @@ var/list/arcane_tomes = list()
 	var/spine_color = "#111"
 	var/spine_overlay = "#111"
 
-/obj/item/weapon/tome/New()
-	..()
+/obj/item/weapon/tome/initialize(mapload)
+	. = ..()
 	arcane_tomes.Add(src)
 
 /obj/item/weapon/tome/Destroy()
@@ -375,8 +375,8 @@ var/list/arcane_tomes = list()
 	var/spell_type = null
 	var/uses = 1
 
-/obj/item/weapon/talisman/New()
-	..()
+/obj/item/weapon/talisman/initialize(mapload)
+	. = ..()
 	pixel_x=0
 	pixel_y=0
 
@@ -1670,8 +1670,8 @@ var/list/arcane_tomes = list()
 	icon_state ="soulstone"
 	var/obj/structure/bloodcult_jaunt_target/target = null
 
-/obj/item/weapon/bloodcult_jaunter/New()
-	..()
+/obj/item/weapon/bloodcult_jaunter/initialize(mapload)
+	. = ..()
 	target = new(loc)
 
 /obj/item/weapon/bloodcult_jaunter/attack_self(var/mob/user)
@@ -1701,8 +1701,8 @@ var/list/arcane_tomes = list()
 	name = "sponsored coffer"
 	desc = "A sponsor-sticker-plastered storage chest."
 
-/obj/item/weapon/storage/cult/sponsored/New()
-	..()
+/obj/item/weapon/storage/cult/sponsored/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/reagent_containers/food/drinks/cult/cup = new(src)
 	cup.reagents.add_reagent(BLOOD, 50)
 	for(var/i in 1 to 2)
@@ -1784,8 +1784,8 @@ var/list/arcane_tomes = list()
 
 /obj/item/weapon/reagent_containers/food/drinks/cult/bloodfilled
 
-/obj/item/weapon/reagent_containers/food/drinks/cult/bloodfilled/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/cult/bloodfilled/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(BLOOD, 50)
 
 

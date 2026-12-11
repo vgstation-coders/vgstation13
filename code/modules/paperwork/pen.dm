@@ -234,8 +234,8 @@
 	var/datum/writing_style/style
 	var/datum/writing_style/nano_style // stlyle when used on nano_paper
 
-/obj/item/weapon/pen/New()
-	..()
+/obj/item/weapon/pen/initialize(mapload)
+	. = ..()
 
 	style = new style_type
 	nano_style = new nano_style_type
@@ -355,8 +355,8 @@
 	desc = "Tactical pen. The tip is self heating and can light things, the reverse can be used as a screwdriver. It contains a one-time reservoir of biofoam that cannot be refilled."
 	sharpness_flags = SHARP_TIP | HOT_EDGE
 
-/obj/item/weapon/pen/tactical/New()
-	..()
+/obj/item/weapon/pen/tactical/initialize(mapload)
+	. = ..()
 	create_reagents(9)
 	reagents.add_reagent(BIOFOAM, 9) //90 ticks, about 3 minutes
 
@@ -410,7 +410,7 @@
 	origin_tech = Tc_MATERIALS + "=2;" + Tc_SYNDICATE + "=5"
 
 
-/obj/item/weapon/pen/sleepypen/New()
+/obj/item/weapon/pen/sleepypen/initialize(mapload)
 	. = ..()
 	create_reagents(30) // Used to be 300
 	reagents.add_reagent(CHLORALHYDRATE, 22) // Used to be 100 sleep toxin // 30 Chloral seems to be fatal, reducing it to 22. /N

@@ -58,6 +58,9 @@ var/list/camera_names=list()
 
 /obj/machinery/camera/initialize(mapload)
 	. = ..()
+	update_hear()
+	cameranet.cameras += src // This is different from addCamera. addCamera() cares about visibility.
+	cameranet.addCamera(src)
 	if(mapload)
 		if(failure_chance)
 			failure_chance = clamp(failure_chance-(last_crewscore/1000),0,CAMERA_MAX_FAIL_CHANCE) // 25% at highest, 0% at lowest
@@ -120,9 +123,6 @@ var/list/camera_names=list()
 	if(!c_tag)
 		name_camera()
 	..()
-	update_hear()
-	cameranet.cameras += src // This is different from addCamera. addCamera() cares about visibility.
-	cameranet.addCamera(src)
 
 /obj/machinery/camera/proc/name_camera()
 	var/area/A=get_area(src)
@@ -499,8 +499,8 @@ var/list/camera_messages = list()
 	layer = DECAL_LAYER
 	plane = ABOVE_TURF_PLANE
 
-/obj/machinery/camera/arena/New()
-	..()
+/obj/machinery/camera/arena/initialize(mapload)
+	. = ..()
 	pixel_x = 0
 	pixel_y = 0
 	upgradeXRay()
@@ -546,8 +546,8 @@ var/list/camera_messages = list()
 	network = list(CAMERANET_SPESSTV)
 	var/datum/role/streamer/streamer
 
-/obj/machinery/camera/arena/spesstv/New()
-	..()
+/obj/machinery/camera/arena/spesstv/initialize(mapload)
+	. = ..()
 	for(var/obj/item/weapon/reagent_containers/food/snacks/grown/carrot in assembly.upgrades)
 		assembly.upgrades -= carrot
 	update_upgrades()

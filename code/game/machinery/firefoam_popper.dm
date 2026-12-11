@@ -92,7 +92,7 @@
 
 	machine_flags = SCREWTOGGLE | CROWDESTROY
 
-/obj/machinery/firefoam_popper/New()
+/obj/machinery/firefoam_popper/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -196,8 +196,8 @@
 	alpha = 0
 	pixel_y = 4
 
-/obj/machinery/firefoam_popper/ceiling/New()
-	..()
+/obj/machinery/firefoam_popper/ceiling/initialize(mapload)
+	. = ..()
 	src.transform = turn(src.transform, 180)
 
 /obj/machinery/firefoam_popper/ceiling/examine(mob/user)

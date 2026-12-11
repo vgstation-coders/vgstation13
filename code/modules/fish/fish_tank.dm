@@ -76,7 +76,7 @@
 	water_level = 50
 	food_level = MAX_FOOD
 
-/obj/machinery/fishtank/bowl/full/goldfish/New()
+/obj/machinery/fishtank/bowl/full/goldfish/initialize(mapload)
 	. = ..()
 	add_fish("goldfish")
 
@@ -165,14 +165,14 @@
 //		/NEW() PROCS			//
 //////////////////////////////
 
-/obj/machinery/fishtank/New()
-	..()
+/obj/machinery/fishtank/initialize(mapload)
+	. = ..()
 	if(!has_lid)				//Tank doesn't have a lid/light, remove the verbs for then
 		verbs -= /obj/machinery/fishtank/verb/toggle_lid_verb
 		verbs -= /obj/machinery/fishtank/verb/toggle_light_verb
 
-/obj/machinery/fishtank/tank/New()
-	..()
+/obj/machinery/fishtank/tank/initialize(mapload)
+	. = ..()
 	if(prob(5))					//5% chance to get the castle decoration
 		icon_state = "tank2"
 
@@ -787,8 +787,8 @@
 	var/obj/machinery/fishtank/attached_tank = null
 	var/multiplier = 0.9
 
-/obj/machinery/power/conduction_plate/New()
-	..()
+/obj/machinery/power/conduction_plate/initialize(mapload)
+	. = ..()
 	if(anchored)
 		connect_to_network()
 	RefreshParts()

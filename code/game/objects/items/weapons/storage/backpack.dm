@@ -123,8 +123,8 @@
 	item_state = "satchel"
 	species_fit = list(VOX_SHAPED)
 
-/obj/item/weapon/storage/backpack/satchel/withwallet/New()
-	..()
+/obj/item/weapon/storage/backpack/satchel/withwallet/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/storage/wallet/random( src )
 
 /obj/item/weapon/storage/backpack/satchel_norm

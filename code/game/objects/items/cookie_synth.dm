@@ -81,8 +81,8 @@
 	food_type = /obj/item/weapon/reagent_containers/food/drinks/mug/joe
 	toxin_type = HEMOSCYANINE
 
-/obj/item/weapon/reagent_containers/food/drinks/mug/joe/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/mug/joe/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(DETCOFFEE, 20)
 
 /obj/item/weapon/cookiesynth/lollipop

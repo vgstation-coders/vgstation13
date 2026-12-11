@@ -98,8 +98,8 @@
 	icon_state = "plant1"
 	desc = "It's fossilised plant remains."
 
-/obj/item/weapon/fossil/plant/New()
-	..()
+/obj/item/weapon/fossil/plant/initialize(mapload)
+	. = ..()
 	icon_state = "plant[rand(1,4)]"
 	var/prehistoric_plants = list(
 		/obj/item/seeds/telriis,
@@ -119,8 +119,8 @@
 	desc = "A long dead egg."
 	icon_state = "egg"
 
-/obj/item/weapon/fossil/egg/New()
-	..()
+/obj/item/weapon/fossil/egg/initialize(mapload)
+	. = ..()
 	create_reagents(1)
 
 /obj/item/weapon/fossil/egg/on_reagent_change()

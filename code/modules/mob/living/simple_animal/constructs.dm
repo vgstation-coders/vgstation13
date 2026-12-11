@@ -52,8 +52,8 @@
 	var/construct_type = "Unknown"
 
 
-/mob/living/simple_animal/construct/New()
-	..()
+/mob/living/simple_animal/construct/initialize(mapload)
+	. = ..()
 	update_icons()//adds glowing eyes and bars
 
 	//Floating!
@@ -438,8 +438,8 @@
 	spell_on_use_inhand = /spell/aoe_turf/conjure/wall
 	construct_type = "Artificer"
 
-/mob/living/simple_animal/construct/builder/New()
-	..()
+/mob/living/simple_animal/construct/builder/initialize(mapload)
+	. = ..()
 	huds += new /datum/visioneffect/construct
 
 
@@ -500,8 +500,8 @@
 			/spell/rune_write
 		)
 
-/mob/living/simple_animal/construct/harvester/New()
-	..()
+/mob/living/simple_animal/construct/harvester/initialize(mapload)
+	. = ..()
 	change_sight(adding = SEE_MOBS)
 
 ////////////////Glow & Damage//////////////////

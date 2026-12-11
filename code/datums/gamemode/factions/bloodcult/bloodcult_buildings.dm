@@ -959,8 +959,8 @@ var/list/cult_spires = list()
 	light_color = "#FF0000"
 	var/stage = 1
 
-/obj/structure/cult/spire/New()
-	..()
+/obj/structure/cult/spire/initialize(mapload)
+	. = ..()
 	cult_spires += src
 	set_light(1)
 
@@ -1095,8 +1095,8 @@ var/list/cult_spires = list()
 	var/obj/effect/cult_ritual/forge/forging = null
 
 
-/obj/structure/cult/forge/New()
-	..()
+/obj/structure/cult/forge/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 	set_light(2)
 	flick("forge-spawn",src)
@@ -1346,8 +1346,8 @@ var/list/cult_spires = list()
 	plane = EFFECTS_PLANE
 	layer = PROJECTILE_LAYER
 
-/obj/effect/cult_ritual/forge/New(var/turf/loc, var/i_forge="")
-	..()
+/obj/effect/cult_ritual/forge/initialize(mapload, var/i_forge="")
+	. = ..()
 	icon_state = i_forge
 	var/image/I = image('icons/obj/cult_64x64.dmi',"[i_forge]-mask")
 	I.plane = ABOVE_LIGHTING_PLANE_ADDITIVE
@@ -1481,8 +1481,8 @@ var/list/cult_spires = list()
 	var/datum/faction/bloodcult/cult
 	var/list/pillars = list()
 
-/obj/structure/cult/bloodstone/New()
-	..()
+/obj/structure/cult/bloodstone/initialize(mapload)
+	. = ..()
 	set_light(3)
 	cult = find_active_faction_by_type(/datum/faction/bloodcult)
 	image_base = image('icons/obj/cult_64x64.dmi',"bloodstone-base-old")
@@ -1884,8 +1884,8 @@ var/list/cult_spires = list()
 		broken = TRUE
 		kill_moody_light()
 
-/obj/structure/cult/pylon/New()
-	..()
+/obj/structure/cult/pylon/initialize(mapload)
+	. = ..()
 	flick("[icon_state]-spawn", src)
 	update_moody_light('icons/lighting/moody_lights.dmi', "pylon-spawn")
 	spawn(12)

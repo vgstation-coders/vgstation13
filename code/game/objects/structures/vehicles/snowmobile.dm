@@ -55,8 +55,8 @@ var/list/security_cruisers = list()
 	icon_state = "snowcurity"
 	headlights = FALSE
 
-/obj/structure/bed/chair/vehicle/snowmobile/security/New()
-	..()
+/obj/structure/bed/chair/vehicle/snowmobile/security/initialize(mapload)
+	. = ..()
 	new /datum/action/vehicle/toggle_headlights/siren(src)
 
 /obj/structure/bed/chair/vehicle/snowmobile/security/process()

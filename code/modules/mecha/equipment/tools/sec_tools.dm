@@ -17,7 +17,7 @@
 			return 1
 	return 0
 
-/obj/item/mecha_parts/mecha_equipment/tool/jail/New()
+/obj/item/mecha_parts/mecha_equipment/tool/jail/initialize(mapload)
 	. = ..()
 	pr_mech_jail = new /datum/global_iterator/mech_jail(list(src),0)
 	pr_mech_jail.set_delay(equip_cooldown)

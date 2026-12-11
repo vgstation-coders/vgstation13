@@ -24,10 +24,6 @@
 	var/recharges_borg_cell = FALSE
 	var/borg_restocks = FALSE
 
-/obj/item/weapon/gun/energy/New()
-	..()
-	if(recharge_time)
-		processing_objects.Add(src)
 
 /obj/item/weapon/gun/energy/Destroy()
 	if(recharge_time)
@@ -113,8 +109,10 @@
 	if(clowned == CLOWNED)
 		icon_state += "c"
 
-/obj/item/weapon/gun/energy/New()
+/obj/item/weapon/gun/energy/initialize(mapload)
 	. = ..()
+	if(recharge_time)
+		processing_objects.Add(src)
 
 	if(!detachable_cell)
 		verbs -= /obj/item/weapon/gun/energy/verb/detach_cell_verb

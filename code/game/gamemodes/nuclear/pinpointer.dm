@@ -18,8 +18,8 @@
 	var/pinpointable = TRUE//is it being tracked by the pinpointer pinpointer
 var/list/pinpointerpinpointer_list = list()
 
-/obj/item/weapon/pinpointer/New()
-	..()
+/obj/item/weapon/pinpointer/initialize(mapload)
+	. = ..()
 	pinpointer_list.Add(src)
 	if (pinpointable == TRUE)
 		pinpointerpinpointer_list.Add(src)
@@ -353,8 +353,8 @@ var/list/pinpointerpinpointer_list = list()
 	pinpointable = FALSE
 
 
-/obj/item/weapon/pinpointer/pinpointerpinpointer/New()
-	..()
+/obj/item/weapon/pinpointer/pinpointerpinpointer/initialize(mapload)
+	. = ..()
 	overlays += "pinpointerpinpointer"
 
 /obj/item/weapon/pinpointer/pinpointerpinpointer/process()

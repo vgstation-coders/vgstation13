@@ -24,6 +24,9 @@ var/global/list/valid_abandoned_crate_types = typesof(/obj/structure/closet/crat
 	icon_opened = chest_icon + "open"
 	icon_closed = chest_icon
 	..()
+
+/obj/structure/closet/crate/secure/loot/initialize(mapload)
+	. = ..()
 	code = rand(min,max)
 
 /obj/structure/closet/crate/secure/loot/attack_hand(mob/user as mob)

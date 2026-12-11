@@ -22,8 +22,8 @@
 	qdel(src)
 
 //construction steps
-/obj/machinery/rust_fuel_assembly_port/New(turf/loc, var/ndir, var/building=0)
-	..()
+/obj/machinery/rust_fuel_assembly_port/initialize(mapload, var/ndir, var/building=0)
+	. = ..()
 
 	// offset 24 pixels in direction of dir
 	// this allows the APC to be embedded in a wall, yet still inside an area

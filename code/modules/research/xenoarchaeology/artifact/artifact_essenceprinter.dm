@@ -7,8 +7,8 @@
 	var/mob/bound_soul
 	var/ready
 
-/obj/structure/essence_printer/New()
-	..()
+/obj/structure/essence_printer/initialize(mapload)
+	. = ..()
 	set_light(3,5,LIGHT_COLOR_RED)
 
 /obj/structure/essence_printer/Destroy()

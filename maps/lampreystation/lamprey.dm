@@ -454,8 +454,8 @@
 	var/current_path = null
 	var/counter = 1
 
-/obj/item/allfruit/admin/New(atom/loc, custom_plantname) //Never spawn this.
-	..()
+/obj/item/allfruit/admin/initialize(mapload, custom_plantname)
+	. = ..()
 	available_objects = existing_typesof(/obj)
 	available_objects = shuffle(available_objects)
 
@@ -511,8 +511,8 @@
 		user.visible_message("[user] smacks \the [src].","You smack \the [src].")
 	user.create_in_hands(src,current_path)
 
-/obj/item/allfruit/admin/pre_ticking/New() //Never spawn this.
-	..()
+/obj/item/allfruit/admin/pre_ticking/initialize(mapload)
+	. = ..()
 	randomize()
 
 /obj/item/weapon/storage/box/allfruit //Never spawn this.
@@ -522,7 +522,7 @@
 	storage_slots = 14
 	max_combined_w_class = 14
 
-/obj/item/weapon/storage/box/allfruit/New() //Never spawn this.
-	..()
+/obj/item/weapon/storage/box/allfruit/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 14)
 		new /obj/item/allfruit/admin(src)

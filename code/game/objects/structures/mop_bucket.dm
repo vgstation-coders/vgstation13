@@ -11,8 +11,8 @@
 	var/amount_per_transfer_from_this = 5 //shit I dunno, adding this so syringes stop runtime erroring. --NeoFite
 	var/tmp/lastsound
 
-/obj/structure/mopbucket/New()
-	..()
+/obj/structure/mopbucket/initialize(mapload)
+	. = ..()
 	create_reagents(100)
 	mopbucket_list.Add(src)
 

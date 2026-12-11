@@ -87,8 +87,8 @@
 
 	var/amount_of_turfs_charged = -999 //Incremented by 1 on every forceMove().
 
-/obj/effect/lance_trigger/New(loc, owner, lance)
-	..()
+/obj/effect/lance_trigger/initialize(mapload, owner, lance)
+	. = ..()
 
 	processing_objects.Add(src)
 	src.owner = owner

@@ -14,8 +14,8 @@
 	//Used for bizarre/odd/reference vaults, entering them causes the wild wasteland sound to play
 	var/mysterious = FALSE
 
-/area/vault/New()
-	..()
+/area/vault/initialize(mapload)
+	. = ..()
 
 	if(mysterious)
 		//Create a narrator object to play a sound to everybody who enters the area
@@ -202,8 +202,8 @@
 	jammed = 2
 	var/pod_code = "00000"
 
-/area/vault/droneship/New()
-	..()
+/area/vault/droneship/initialize(mapload)
+	. = ..()
 	pod_code = "[rand(10000, 99999.0)]"
 
 /area/vault/amelab
@@ -251,8 +251,8 @@
 	name = "paper- 'Final Report'"
 	info = "We've drained the engine room of oxygen, somehow this seems to have slowed down the increase in exotic particles. After reading the data that came with our previous report Centcomm decided to completely abort the project. A shuttle will come by to extract us shortly, which is either a testament to how valuable we are, or how dangerous the engine has actually become. I like to hope it's both. I leave those notes here should Centcomm decide to resume the experiments. <b>Most importantly I advise against trying to put any more fuel inside the engine</b>."
 
-/obj/item/weapon/storage/bag/clipboard/amelab/New()
-	..()
+/obj/item/weapon/storage/bag/clipboard/amelab/initialize(mapload)
+	. = ..()
 	var/list/papers = list()
 	papers += new /obj/item/weapon/paper/amelab1(src)
 	papers += new /obj/item/weapon/paper/amelab2(src)
@@ -348,8 +348,8 @@
 	name = "\improper OSIPR Pod-Door"
 	id_tag = "denied"
 
-/obj/machinery/door/poddoor/droneship/New()
-	..()
+/obj/machinery/door/poddoor/droneship/initialize(mapload)
+	. = ..()
 	var/area/A = get_area(src)
 	if(A && istype(A,/area/vault/droneship))
 		var/area/vault/droneship/DS = A
@@ -358,8 +358,8 @@
 /obj/item/weapon/p_folded/ball/droneship
 	name = "crushed ball of paper"
 
-/obj/item/weapon/p_folded/ball/droneship/New()
-	..()
+/obj/item/weapon/p_folded/ball/droneship/initialize(mapload)
+	. = ..()
 	qdel(unfolded)
 	unfolded = new /obj/item/weapon/paper/crumpled/droneship(src)
 
@@ -407,7 +407,7 @@
 /obj/item/weapon/fuel_assembly/trilithium
 	name = "trilithium fuel rod assembly"
 
-/obj/item/weapon/fuel_assembly/trilithium/New()
+/obj/item/weapon/fuel_assembly/trilithium/initialize(mapload)
 	. = ..()
 	rod_current_quantities["Trilithium"] = 300
 	rod_starting_quantities["Trilithium"] = 300
@@ -483,8 +483,8 @@
 /obj/machinery/power/solar/control/vault_listening
 	track = 2 // Automatic
 
-/obj/machinery/floodlight/on/New()
-	..()
+/obj/machinery/floodlight/on/initialize(mapload)
+	. = ..()
 	on = 1
 	set_light(brightness_on)
 	update_icon()
@@ -554,8 +554,8 @@
 /turf/simulated/floor/engine/old
 	icon_state = "engineold"
 
-/obj/machinery/camera/noview/New()
-	..()
+/obj/machinery/camera/noview/initialize(mapload)
+	. = ..()
 	network = list()
 	cameranet.removeCamera(src)
 
@@ -569,8 +569,8 @@
 /obj/machinery/light/burnt
 	spawn_with_bulb = /obj/item/weapon/light/tube/burned
 
-/obj/structure/closet/welded/New()
-	..()
+/obj/structure/closet/welded/initialize(mapload)
+	. = ..()
 	welded = 1
 	update_icon()
 
@@ -609,8 +609,8 @@
 	canister_color = "orangeold"
 	can_label = 0
 
-/obj/machinery/portable_atmospherics/canister/old/plasma/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/old/plasma/initialize(mapload)
+	. = ..(mapload)
 	air_contents.adjust_gas(GAS_PLASMA, (maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature))
 	update_icon()
 
@@ -620,8 +620,8 @@
 	canister_color = "blueold"
 	can_label = 0
 
-/obj/machinery/portable_atmospherics/canister/old/oxygen/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/old/oxygen/initialize(mapload)
+	. = ..(mapload)
 	air_contents.adjust_gas(GAS_OXYGEN, (maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature))
 	update_icon()
 
@@ -719,8 +719,8 @@
 	active_power_usage = 500
 	density = 1
 
-/obj/machinery/power/magtape_deck/New()
-	..()
+/obj/machinery/power/magtape_deck/initialize(mapload)
+	. = ..()
 	connect_to_network()
 
 /obj/machinery/power/magtape_deck/process()
@@ -779,8 +779,8 @@
 	var/triggered
 	flags = FPRINT | HEAR
 
-/obj/machinery/power/magtape_deck/syndicate/New()
-	..()
+/obj/machinery/power/magtape_deck/syndicate/initialize(mapload)
+	. = ..()
 	potential_codewords = adjectives.Copy()
 	for(var/i in potential_codewords)
 		if(length(i) > 6)
@@ -826,8 +826,8 @@
 		return
 	..()
 
-/obj/item/weapon/disk/tech_disk/random/New()
-	..()
+/obj/item/weapon/disk/tech_disk/random/initialize(mapload)
+	. = ..()
 	var/possible_research = pick(subtypesof(/datum/tech))
 	stored = new possible_research
 	stored.level = rand(1,stored.max_level)
@@ -903,8 +903,8 @@
 	name = "acid pie"
 	desc = "Tangy tasting!"
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/acid_filled/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/acid_filled/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	var/room_remaining = reagents.maximum_volume
 	var/poly_to_add = rand(room_remaining/10,room_remaining/2)
@@ -915,8 +915,8 @@
 	room_remaining -= sulph_to_add
 	reagents.add_reagent(NUTRIMENT, room_remaining)
 
-/obj/item/weapon/reagent_containers/spray/chemsprayer/lube/New()
-	..()
+/obj/item/weapon/reagent_containers/spray/chemsprayer/lube/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(LUBE, rand(50,volume))
 
 /obj/effect/decal/cleanable/blood/stattrack //Not the same as tracks. Less nonsense required, for aesthetic purposes only
@@ -945,12 +945,12 @@
 	name = "essence of pure flavor"
 	desc = "This will really knock any dish up a notch. Bam!"
 
-/obj/item/weapon/reagent_containers/glass/beaker/vial/flavor/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/vial/flavor/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MINDBREAKER, 25)
 
-/obj/item/weapon/reagent_containers/glass/beaker/vial/radium/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/vial/radium/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(RADIUM, 25)
 
 /obj/machinery/microwave/upgraded

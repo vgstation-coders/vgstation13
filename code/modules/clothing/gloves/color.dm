@@ -140,8 +140,8 @@
 	storage_slots = 2 //Two gloves
 
 //Copypasted storage suit code
-/obj/item/clothing/gloves/black/thief/storage/New()
-	..()
+/obj/item/clothing/gloves/black/thief/storage/initialize(mapload)
+	. = ..()
 	hold = new (src)
 	hold.master_item = src
 
@@ -286,8 +286,8 @@
 		to_chat(M, "<span class ='warning'>You need to regain your focus before channeling another gun!</span>")
 
 // For Clown Planet's mimes. - N3X
-/obj/item/clothing/gloves/white/stunglove/New()
-	..()
+/obj/item/clothing/gloves/white/stunglove/initialize(mapload)
+	. = ..()
 	cell = new /obj/item/weapon/cell/crap/empty(src)
 
 /obj/item/clothing/gloves/grey

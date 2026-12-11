@@ -134,8 +134,8 @@
 	perunit = CC_PER_SHEET_FABRIC
 	color = COLOR_LINEN
 
-/obj/item/stack/sheet/cloth/New(loc, amount, var/param_color = null)
-	..()
+/obj/item/stack/sheet/cloth/initialize(mapload, amount, var/param_color = null)
+	. = ..()
 	recipes = cloth_recipes_by_hand
 	if (param_color)
 		color = param_color
