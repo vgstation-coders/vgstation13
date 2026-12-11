@@ -437,12 +437,14 @@
 
 /obj/item/weapon/storage/box/donkpockets/initialize(mapload)
 	. = ..()
-	for(var/i=0,i<pocket_amount,i++)
+	for(var/i=0,i<get_pocket_amount(),i++)
 		new /obj/item/weapon/reagent_containers/food/snacks/donkpocket(src)
 
-/obj/item/weapon/storage/box/donkpockets/random_amount/New()
-	pocket_amount = rand(1,6)
-	..()
+/obj/item/weapon/storage/box/donkpockets/proc/get_pocket_amount()
+	return pocket_amount
+
+/obj/item/weapon/storage/box/donkpockets/random_amount/get_pocket_amount()
+	return rand(1,6)
 
 /obj/item/weapon/storage/box/monkeycubes
 	name = "monkey cube box"
