@@ -69,7 +69,7 @@
 		for(var/datum/migration/M in packages[pkgID])
 			if(M.id > latestVersionAvail)
 				latestVersionAvail = M.id
-		if(latestVersionAvail > getCurrentVersion())
+		if(latestVersionAvail > getCurrentVersion(pkgID))
 			UpdatePackage(pkgID, latestVersionAvail)
 	VersionCheck()
 
@@ -92,6 +92,7 @@
 				return FALSE
 			else
 				M.execute("REPLACE INTO [TABLE_NAME] (pkgID,version) VALUES ('[pkgID]',[M.id])") // SQLite also supports REPLACE.
+				db_states[pkgID] = M.id
 				world.log << "\[Migrations] Successfully applied [pkgID]#[M.id] ([M.name])"
 	world.log << "\[Migrations] Done!"
 	return TRUE
