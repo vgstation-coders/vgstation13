@@ -1376,12 +1376,11 @@ var/list/cult_spires = list()
 	var/particle_init = 0
 	var/direction_to_bloodstone = null
 
-/obj/structure/cult/pillar/New(turf/loc, var/marker=1)
-	..()
+/obj/structure/cult/pillar/initialize(mapload, var/marker=1)
+	. = ..()
 	var/turf/T = loc
 	if (!T)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 	for (var/obj/O in loc)
 		if (istype(O, /obj/structure/window))
 			var/obj/structure/window/W = O

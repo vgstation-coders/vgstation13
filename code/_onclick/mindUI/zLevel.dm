@@ -126,7 +126,10 @@
 
 /obj/abstract/mind_ui_element/hoverable/virtual_z_display/New(turf/loc, var/datum/mind_ui/P, var/datum/virtual_z/vz, var/is_current = FALSE)
 	v = vz
-	. = ..(loc, P)
+	..()
+
+/obj/abstract/mind_ui_element/hoverable/virtual_z_display/initialize(mapload, var/datum/mind_ui/P, var/datum/virtual_z/vz, var/is_current = FALSE)
+	. = ..()
 
 	var/usable_size = ZMAP_UI_SIZE - 2 * ZMAP_UI_PADDING
 	var/scale_x = usable_size / world.maxx

@@ -27,8 +27,8 @@ var/runedec = 0 // Rune cap ?
 	var/list/summonturfs = list()
 	mouse_opacity = 1 //So we can actually click these
 
-/obj/effect/rune_legacy/New()
-	..()
+/obj/effect/rune_legacy/initialize(mapload)
+	. = ..()
 	blood_image = image(loc = src)
 	blood_image.override = 1
 	for(var/mob/living/silicon/ai/AI in player_list)

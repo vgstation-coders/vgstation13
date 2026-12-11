@@ -867,8 +867,8 @@
 	name = "meat blob spawner"
 	invisibility = 101
 
-/obj/abstract/meatblob_spawner/New()
-	..()
+/obj/abstract/meatblob_spawner/initialize(mapload)
+	. = ..()
 	var/datum/meat_blob/new_blob = new()
 	new_blob.instantiate(loc)
-	qdel(src)
+	return INITIALIZE_HINT_QDEL
