@@ -7,8 +7,11 @@
 
 /obj/effect/landmark/procedural_mobspawn/forgottenbeast/initialize(mapload)
 	. = ..()
+	return INITIALIZE_HINT_LATELOAD // Landmarks initialize as they're created: spawn once the rest of the map is there
+
+/obj/effect/landmark/procedural_mobspawn/forgottenbeast/LateInitialize()
 	SpawnMob(mobtype)
-	return INITIALIZE_HINT_QDEL
+	qdel(src)
 
 /obj/effect/landmark/procedural_mobspawn/forgottenbeast/proc/SpawnMob()
 	new /mob/living/simple_animal/hostile/forgotten_beast(get_turf(src), new /datum/procedural_mobspawn(mobtype))

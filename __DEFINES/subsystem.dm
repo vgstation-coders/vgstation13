@@ -41,6 +41,20 @@
 /// New() should call initialize(FALSE)
 #define INITIALIZATION_INNEW_REGULAR 1
 
+/// The type and its subtypes initialize in New(), even during a map load, instead of waiting for the rest of the load.
+/// For atoms that other code looks up before the load's atoms initialize, such as landmarks.
+#define INITIALIZE_IMMEDIATE(X) ##X/New(loc, ...){\
+	..();\
+	if(!initialized && SSatoms) {\
+		SSatoms.deferred_arguments -= src;\
+		var/previous_initialized_value = SSatoms.initialized;\
+		SSatoms.initialized = INITIALIZATION_INNEW_MAPLOAD;\
+		args[1] = TRUE;\
+		SSatoms.InitAtom(src, FALSE, args);\
+		SSatoms.initialized = previous_initialized_value;\
+	}\
+}
+
 //! ### initialize() hints (return values)
 
 /// Nothing happens

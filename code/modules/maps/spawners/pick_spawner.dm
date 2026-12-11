@@ -20,13 +20,15 @@
 	var/weight = 100 //set this higher to prioritize a certain spawner over others in the same category
 	spawns_on_initialize = FALSE // spawn_map_pickspawners() picks which of them spawn
 
-/obj/abstract/map/spawner/pick_spawner/New()
-	// In New(), as the mapping subsystem may read the list before atoms initialize.
+// The mapping subsystem reads the list before the rest of the map initializes.
+INITIALIZE_IMMEDIATE(/obj/abstract/map/spawner/pick_spawner)
+
+/obj/abstract/map/spawner/pick_spawner/initialize(mapload)
+	. = ..()
 	ASSERT(category)
 	if(!map_pickspawners[category])
 		map_pickspawners[category] = list()
 	map_pickspawners[category] += src
-	..()
 
 /obj/abstract/map/spawner/pick_spawner/kill_spawner()
 	if(category && map_pickspawners[category])

@@ -49,6 +49,9 @@
 
 /obj/effect/landmark/sc_bible_spawner/initialize(mapload)
 	. = ..()
+	return INITIALIZE_HINT_LATELOAD // Landmarks initialize as they're created: spawn once the rest of the map is there
+
+/obj/effect/landmark/sc_bible_spawner/LateInitialize()
 	var/obj/item/weapon/storage/bible/B = new /obj/item/weapon/storage/bible/booze(src.loc)
 	B.name = "The Holy book of the Geometer"
 	B.my_rel = new /datum/religion/cult
@@ -56,7 +59,7 @@
 	B.item_state = "melted"
 	new /obj/item/weapon/paper/sc_safehint_paper_bible(B)
 	new /obj/item/weapon/pen(B)
-	return INITIALIZE_HINT_QDEL
+	qdel(src)
 
 /*
  * Guns - I'm making these specifically so that I dont spawn a pile of fully loaded weapons on the map.

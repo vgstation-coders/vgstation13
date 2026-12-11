@@ -5,17 +5,14 @@
 	anchored = 1
 	w_type=NOT_RECYCLABLE
 
-/obj/effect/landmark/New()
-	. = ..()
-	if(QDELETED(src))
-		return // Its initialize() deleted it
-	// Map elements loaded as the world starts look for landmarks before SSatoms initializes anything, so these stay here
-	tag = text("landmark*[]", name)
-	invisibility = 101
-	landmarks_list += src
+// Map elements loaded as the world starts look for landmarks before the rest of the map initializes.
+INITIALIZE_IMMEDIATE(/obj/effect/landmark)
 
 /obj/effect/landmark/initialize(mapload)
 	. = ..()
+	tag = text("landmark*[]", name)
+	invisibility = 101
+	landmarks_list += src
 	switch(name)			//some of these are probably obsolete
 		if("shuttle")
 			shuttle_z = z
@@ -178,9 +175,9 @@ var/list/map_landmarks = list()
 	var/maptype = /datum/map_element
 	var/rotatable = TRUE
 
-/obj/effect/landmark/map_element/New()
+/obj/effect/landmark/map_element/initialize(mapload)
 	. = ..()
-	map_landmarks += src // Fixed vaults are placed from this list as the world starts, before SSatoms initializes anything
+	map_landmarks += src // Fixed vaults are placed from this list as the world starts
 
 // The map element mapload() places
 /obj/effect/landmark/map_element/proc/choose_maptype()

@@ -207,9 +207,11 @@ var/init_station_funds = 0
 
 	machine_flags = EMAGGABLE | WRENCHMOVE | FIXED2WORK | EJECTNOTDEL
 
-// The accounts, and the database itself, must exist before any purchasing machine initializes and links to them,
-// so this happens in New(), which runs for the whole map before any initialize() does.
-/obj/machinery/account_database/New(loc)
+// The accounts, and the database itself, must exist before any purchasing machine initializes and links to them.
+INITIALIZE_IMMEDIATE(/obj/machinery/account_database)
+
+/obj/machinery/account_database/initialize(mapload)
+	. = ..()
 	if(!station_account)
 		create_station_account()
 
@@ -223,10 +225,7 @@ var/init_station_funds = 0
 		current_date_string = "[time2text(world.timeofday, "DD")] [time2text(world.timeofday, "Month")], [game_year]"
 
 	account_DBs += src
-	..()
 
-/obj/machinery/account_database/initialize(mapload)
-	. = ..()
 	update_moody_light('icons/lighting/moody_lights.dmi', "overlay_account")
 
 	machine_id = "[station_name()] Account Database #[multinum_display(num_financial_database,4)]"
