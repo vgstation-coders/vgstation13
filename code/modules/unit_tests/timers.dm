@@ -3,6 +3,8 @@
 	var/stopped_fired = 0
 	var/late_fired = 0
 	var/loops = 0
+	var/self_stop_id
+	var/self_stops = 0
 
 /datum/unit_test/timers/start()
 	// Without TIMER_STOPPABLE there is no id to hand out.
@@ -40,6 +42,11 @@
 	if(!isnull(timeleft(dummy_id)))
 		fail("A timer outlived the datum it was going to call.")
 
+	// A looping timer can be stopped from inside its own callback, by deltimer() or by deleting the datum it calls.
+	self_stop_id = addtimer(new /callback(src, nameof(src::self_stop())), world.tick_lag, TIMER_LOOP | TIMER_STOPPABLE)
+	var/datum/unit_test/timers/self_deleter = new
+	addtimer(new /callback(self_deleter, nameof(src::self_delete())), world.tick_lag, TIMER_LOOP)
+
 	var/give_up = world.time + 10 SECONDS
 	while((!due_fired || loops < 3) && world.time < give_up)
 		sleep(world.tick_lag)
@@ -60,6 +67,10 @@
 	sleep(world.tick_lag * 3)
 	if(loops != loops_when_stopped)
 		fail("A TIMER_LOOP timer kept firing after being deleted.")
+	if(self_stops != 1)
+		fail("A TIMER_LOOP timer that called deltimer() on itself fired [self_stops] times.")
+	if(self_deleter.due_fired != 1)
+		fail("A TIMER_LOOP timer whose callback deleted its datum fired [self_deleter.due_fired] times.")
 
 	deltimer(late_id)
 	deltimer(override_id)
@@ -77,3 +88,11 @@
 
 /datum/unit_test/timers/proc/loop()
 	loops++
+
+/datum/unit_test/timers/proc/self_stop()
+	self_stops++
+	deltimer(self_stop_id)
+
+/datum/unit_test/timers/proc/self_delete()
+	due_fired++
+	qdel(src)

@@ -633,6 +633,12 @@ var/datum/subsystem/timer/SStimer
 
 	timer_subsystem = timer_subsystem || SStimer
 
+	// Not in tg's version. A callback that deletes its datum or calls deltimer() on its own timer does so while that timer
+	// is spent, which leaves the timer alone unless it has TIMER_DELETE_ME. A looping timer would then be queued again
+	// and go on firing for the rest of the round.
+	if (flags & TIMER_LOOP)
+		flags |= TIMER_DELETE_ME
+
 	// Generate hash if relevant for timed events with the TIMER_UNIQUE flag
 	var/hash
 	if (flags & TIMER_UNIQUE)

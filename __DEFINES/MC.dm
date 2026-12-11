@@ -87,6 +87,8 @@
 ///Loops the timer repeatedly until qdeleted
 ///
 ///In most cases you want a subsystem instead, so don't use this unless you have a good reason
+///
+///Always comes with TIMER_DELETE_ME, so the loop can be stopped from inside its own callback
 #define TIMER_LOOP (1<<5)
 
 ///Delete the timer on parent datum Destroy() and when deltimer'd
