@@ -29,7 +29,11 @@
 
 /obj/item/rig_module/examine(mob/user)
 	..()
-	to_chat(user, "<span class='notice'>Complexity: [complexity].</span>")
+	to_chat(user, "<span class='notice'>[module_capacity_examine()]</span>")
+
+///Player-facing description of what this module does to a suit's capacity.
+/obj/item/rig_module/proc/module_capacity_examine()
+	return "It takes [complexity] units of a hardsuit's module capacity."
 
 /obj/item/rig_module/proc/can_install(var/obj/item/clothing/suit/space/rig/target, var/mob/user, var/feedback = FALSE)
 	return TRUE
@@ -441,6 +445,9 @@
 	var/remaining_max = target.complexity_max - capacity_bonus
 	if(remaining > remaining_max)
 		if(feedback && user)
-			to_chat(user, "<span class='warning'>\The [target] cannot lose \the [src]: its remaining modules need [remaining]/[remaining_max] complexity.</span>")
+			to_chat(user, "<span class='warning'>\The [target] cannot lose \the [src]: its other modules need [remaining] of the [remaining_max] capacity left without it.</span>")
 		return FALSE
 	return TRUE
+
+/obj/item/rig_module/expansion/module_capacity_examine()
+	return "It adds [capacity_bonus] units of module capacity to a hardsuit."

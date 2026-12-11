@@ -268,7 +268,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	..()
 	for(var/obj/item/rig_module/M in modules)
 		M.examine_addition(user)
-	to_chat(user, "<span class='notice'>It has [get_complexity_used()]/[complexity_max] complexity in use.</span>")
+	to_chat(user, "<span class='notice'>Its module rack is using [get_complexity_used()] of [complexity_max] capacity.</span>")
 
 /obj/item/clothing/suit/space/rig/get_cell()
 	if(QDELETED(cell))
@@ -310,7 +310,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/used = get_complexity_used()
 	if(used + M.complexity > complexity_max)
 		if(feedback && user)
-			to_chat(user, "<span class='warning'>\The [src] cannot support \the [M]: complexity [used + M.complexity]/[complexity_max].</span>")
+			to_chat(user, "<span class='warning'>\The [src] has no room left for \the [M] (it needs [M.complexity], [complexity_max - used] free).</span>")
 		return FALSE
 	if(!M.can_install(src, user, feedback))
 		return FALSE
