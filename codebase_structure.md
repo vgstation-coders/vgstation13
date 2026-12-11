@@ -86,6 +86,8 @@ Contains documentation related to the code. Currently only contains a diagram ex
 
 **Type:** Resources. Contains most `.dmi` icons used in the game.
 
+- `*.3d.dmi`: 3D textures for OpenDream's 3D view, beside the icon they belong to. BYOND doesn't use them. See `icons/3d_textures.md`.
+
 ##### interface
 
 **Type:** Game files. This contains the `.dmf` keymaps used to interact in the game. A key can be associated to a verb. Users can supplement these mappings with macros or entirely redefine them. Also defines how the right-side panel of the game looks.

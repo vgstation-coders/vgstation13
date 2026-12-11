@@ -5478,8 +5478,13 @@ access_sec_doors,access_salvage_captain,access_cent_ert,access_syndicate,access_
 			if(choice != "Yes")
 				return
 
-		if( !(locate(/obj/docking_port/shuttle) in A) )
-			to_chat(usr, "Please create a shuttle docking port (/obj/docking_port/shuttle) in this area!")
+		var/has_main_port = FALSE
+		for(var/obj/docking_port/shuttle/P in A)
+			if(!istype(P, /obj/docking_port/shuttle/dynamic)) //Dynamic docking ports can't be a shuttle's main port, see /datum/shuttle/proc/find_primary_docking_port()
+				has_main_port = TRUE
+				break
+		if(!has_main_port)
+			to_chat(usr, "Please create a shuttle docking port (/obj/docking_port/shuttle, not a dynamic one) in this area!")
 			return
 
 		var/name = input(usr, "Please name the new shuttle", "Shuttlify", A.name) as text|null
@@ -5640,6 +5645,88 @@ access_sec_doors,access_salvage_captain,access_cent_ert,access_syndicate,access_
 		if(S.use_transit == NO_TRANSIT)
 			S.use_transit = TRANSIT_ACROSS_Z_LEVELS
 			to_chat(usr, "<span class='info'>The [S.name] will now use the transit area when traveling across z-levels. Set its use_transit to 2 to make it always use transit, or 0 to disable transit.</span>")
+
+	if(href_list["shuttle_request_dock"])
+		feedback_inc("admin_shuttle_magic_used",1)
+		feedback_add_details("admin_shuttle_magic_used","RD")
+
+		var/datum/shuttle/S = selected_shuttle
+		if(!istype(S))
+			return
+		var/force = !!href_list["force"]
+		var/instant = !!href_list["instant"]
+		var/datum/shuttle/target = select_shuttle_from_all(usr, "Select a shuttle for [S.name] to [instant ? "dock with instantly" : (force ? "dock with" : "request docking with")]", "Admin abuse", omit_shuttles = list(S))
+		if(!istype(target))
+			return
+		var/code = S.request_docking(target, usr, force, instant)
+		switch(code)
+			if(SDR_OK_PENDING)
+				to_chat(usr, "<span class='info'>Docking request sent to [target.name]; awaiting response.</span>")
+			if(SDR_OK_ACCEPTED)
+				to_chat(usr, "<span class='info'>[S.name] is [instant ? "now docked with" : "on its way to dock with"] [target.name].</span>")
+			else
+				to_chat(usr, "<span class='warning'>Docking failed: [S.dock_request_error_message(code)]</span>")
+		var/how = instant ? "instantly docked" : (force ? "force-docked" : "sent a docking request from")
+		message_admins("<span class='notice'>[key_name_admin(usr)] [how] [S.name] [instant || force ? "with" : "to"] [target.name].</span>", 1)
+		log_admin("[key_name_admin(usr)] [how] [S.name] [instant || force ? "with" : "to"] [target.name] (result code [code])")
+		shuttle_magic()
+
+	if(href_list["shuttle_toggle_auto_accept"])
+		feedback_inc("admin_shuttle_magic_used",1)
+		feedback_add_details("admin_shuttle_magic_used","AA")
+
+		var/datum/shuttle/S = selected_shuttle
+		if(!istype(S))
+			return
+		S.auto_accept_requests = !S.auto_accept_requests
+		to_chat(usr, "<span class='info'>[S.name].auto_accept_requests = [S.auto_accept_requests ? "ON" : "OFF"]</span>")
+		message_admins("<span class='notice'>[key_name_admin(usr)] toggled [S.name].auto_accept_requests to [S.auto_accept_requests ? "ON" : "OFF"].</span>", 1)
+		log_admin("[key_name_admin(usr)] toggled [S.name].auto_accept_requests to [S.auto_accept_requests]")
+		shuttle_magic()
+
+	if(href_list["shuttle_force_accept"])
+		feedback_inc("admin_shuttle_magic_used",1)
+		feedback_add_details("admin_shuttle_magic_used","FA")
+
+		var/datum/shuttle/S = selected_shuttle
+		if(!istype(S) || !S.pending_request)
+			return
+		var/datum/shuttle_dock_request/req = S.pending_request
+		var/code = req.accept()
+		if(code != SDR_OK_ACCEPTED)
+			to_chat(usr, "<span class='warning'>Docking failed: [S.dock_request_error_message(code)]</span>")
+		message_admins("<span class='notice'>[key_name_admin(usr)] force-accepted the pending docking request on [S.name].</span>", 1)
+		log_admin("[key_name_admin(usr)] force-accepted dock request on [S.name]")
+		shuttle_magic()
+
+	if(href_list["shuttle_force_reject"])
+		feedback_inc("admin_shuttle_magic_used",1)
+		feedback_add_details("admin_shuttle_magic_used","FR")
+
+		var/datum/shuttle/S = selected_shuttle
+		if(!istype(S) || !S.pending_request)
+			return
+		var/reason = input(usr, "Reason for rejection (optional):", "Admin force-reject", "") as null|text
+		if(!S.pending_request)
+			return
+		var/datum/shuttle_dock_request/req = S.pending_request
+		req.reject(reason)
+		message_admins("<span class='notice'>[key_name_admin(usr)] force-rejected the pending docking request on [S.name][reason ? " ([reason])" : ""].</span>", 1)
+		log_admin("[key_name_admin(usr)] force-rejected dock request on [S.name][reason ? ": [reason]" : ""]")
+		shuttle_magic()
+
+	if(href_list["shuttle_force_cancel"])
+		feedback_inc("admin_shuttle_magic_used",1)
+		feedback_add_details("admin_shuttle_magic_used","FC")
+
+		var/datum/shuttle/S = selected_shuttle
+		if(!istype(S) || !S.pending_request)
+			return
+		var/datum/shuttle_dock_request/req = S.pending_request
+		req.cancel()
+		message_admins("<span class='notice'>[key_name_admin(usr)] force-cancelled the pending docking request on [S.name].</span>", 1)
+		log_admin("[key_name_admin(usr)] force-cancelled dock request on [S.name]")
+		shuttle_magic()
 
 
 	//------------------------------------------------------------------Shuttle stuff end---------------------------------

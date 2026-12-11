@@ -61,7 +61,7 @@
 
 			H.adjustToxLoss(rand(1,3))
 	if(method == TOUCH)
-		M.clean_act(CLEANLINESS_WATER)
+		M.clean_act(CLEANLINESS_WATER, zone_sels)
 
 /datum/reagent/holywater/reaction_obj(var/obj/O, var/volume)
 	if(..())

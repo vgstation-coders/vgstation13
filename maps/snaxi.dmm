@@ -42954,11 +42954,13 @@
 /turf/simulated/floor/engine,
 /area/science/xenobiology)
 "bPw" = (
-/obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
-	dir = 5
+	dir = 10
 	},
-/turf/simulated/floor,
+/turf/simulated/floor{
+	dir = 4;
+	icon_state = "neutralcorner"
+	},
 /area/hallway/primary/central{
 	name = "\improper Central Security Hallway"
 	})
@@ -44296,7 +44298,7 @@
 	})
 "bRF" = (
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
-	dir = 4
+	dir = 5
 	},
 /turf/simulated/floor{
 	dir = 4;
@@ -44308,7 +44310,7 @@
 "bRG" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
-	dir = 10
+	dir = 4
 	},
 /turf/simulated/floor,
 /area/hallway/primary/central{
@@ -139153,7 +139155,7 @@ bPN
 bQz
 bHL
 bRG
-bPw
+bHL
 bHL
 bHL
 bHL
@@ -139454,7 +139456,7 @@ bMZ
 bPM
 bQy
 bEt
-bEt
+bPw
 bRF
 bEt
 bEt
