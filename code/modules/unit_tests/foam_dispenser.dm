@@ -32,18 +32,14 @@
 	var/mob/living/carbon/human/user = make_user(centre)
 
 	var/obj/machinery/ai_slipper/panel_dispenser = make_dispenser(get_step(centre, NORTH), 3, TRUE)
-	spawn()
-		usr = user
-		panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
-	sleep(1)
+	usr = user
+	panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
 	TEST_ASSERT_EQUAL(panel_dispenser.disabled, TRUE, "Activating a disabled dispenser from its panel enabled it.")
 	TEST_ASSERT_EQUAL(panel_dispenser.uses, 3, "A disabled dispenser used up foam.")
 	TEST_ASSERT_EQUAL(panel_dispenser.cooldown_on, FALSE, "The dispenser went on cooldown without firing.")
 
 	var/obj/machinery/ai_slipper/ai_dispenser = make_dispenser(get_step(centre, SOUTH), 3, TRUE)
-	spawn()
-		ai_dispenser.AIShiftClick(user)
-	sleep(1)
+	ai_dispenser.AIShiftClick(user)
 	TEST_ASSERT_EQUAL(ai_dispenser.disabled, TRUE, "Shift-clicking a disabled dispenser as the AI enabled it.")
 	TEST_ASSERT_EQUAL(ai_dispenser.uses, 3, "A disabled dispenser used up foam.")
 	TEST_ASSERT_EQUAL(ai_dispenser.cooldown_on, FALSE, "The dispenser went on cooldown without firing.")
@@ -54,26 +50,20 @@
 	var/mob/living/carbon/human/user = make_user(centre)
 
 	var/obj/machinery/ai_slipper/panel_dispenser = make_dispenser(get_step(centre, NORTH), 3, FALSE)
-	spawn()
-		usr = user
-		panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
-	sleep(1)
+	usr = user
+	panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
 	TEST_ASSERT_EQUAL(panel_dispenser.disabled, FALSE, "Firing an enabled dispenser disabled it.")
 	TEST_ASSERT_EQUAL(panel_dispenser.uses, 2, "The dispenser did not use exactly one charge of foam.")
 	TEST_ASSERT_EQUAL(panel_dispenser.cooldown_on, TRUE, "A fired dispenser did not go on cooldown.")
 
 	var/obj/machinery/ai_slipper/ai_dispenser = make_dispenser(get_step(centre, SOUTH), 3, FALSE)
-	spawn()
-		ai_dispenser.AIShiftClick(user)
-	sleep(1)
+	ai_dispenser.AIShiftClick(user)
 	TEST_ASSERT_EQUAL(ai_dispenser.disabled, FALSE, "Firing an enabled dispenser disabled it.")
 	TEST_ASSERT_EQUAL(ai_dispenser.uses, 2, "The dispenser did not use exactly one charge of foam.")
 	TEST_ASSERT_EQUAL(ai_dispenser.cooldown_on, TRUE, "A fired dispenser did not go on cooldown.")
 
 	// Still cooling down: a second activation does nothing.
-	spawn()
-		ai_dispenser.AIShiftClick(user)
-	sleep(1)
+	ai_dispenser.AIShiftClick(user)
 	TEST_ASSERT_EQUAL(ai_dispenser.uses, 2, "A dispenser fired again while cooling down.")
 
 // An empty dispenser must not fire or go below zero uses, from either control.
@@ -81,23 +71,19 @@
 	var/mob/living/carbon/human/user = make_user(centre)
 
 	var/obj/machinery/ai_slipper/panel_dispenser = make_dispenser(get_step(centre, NORTH), 0, FALSE)
-	spawn()
-		usr = user
-		panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
-	sleep(1)
+	usr = user
+	panel_dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
 	TEST_ASSERT_EQUAL(panel_dispenser.uses, 0, "An empty dispenser went below zero uses.")
 	TEST_ASSERT_EQUAL(panel_dispenser.cooldown_on, FALSE, "The dispenser went on cooldown without firing.")
 
 	var/obj/machinery/ai_slipper/ai_dispenser = make_dispenser(get_step(centre, SOUTH), 0, FALSE)
-	spawn()
-		ai_dispenser.AIShiftClick(user)
-	sleep(1)
+	ai_dispenser.AIShiftClick(user)
 	TEST_ASSERT_EQUAL(ai_dispenser.uses, 0, "An empty dispenser went below zero uses.")
 	TEST_ASSERT_EQUAL(ai_dispenser.cooldown_on, FALSE, "The dispenser went on cooldown without firing.")
 
 // Activate fires an enabled dispenser and the panel that offered it is redrawn:
 // Topic()'s toggleUse branch no longer returns early, so it falls through to the
-// redraw, and dispense_foam() hands slip_process() to spawn(0), so the redraw does
+// redraw, and dispense_foam() starts slip_process() in a separate proc, so the redraw does
 // not wait out the 10 second cooldown. The panel is rendered by attack_ai(), which
 // sets the user's machine.
 /datum/unit_test/foam_dispenser/activation_redraws_the_panel/start()
@@ -107,10 +93,8 @@
 	TEST_ASSERT_NULL(user.machine, "the user already has a machine, so this test proves nothing")
 	TEST_ASSERT_EQUAL(dispenser.disabled, FALSE, "The dispenser is disabled, so this test proves nothing.")
 
-	spawn()
-		usr = user
-		dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
-	sleep(1)
+	usr = user
+	dispenser.Topic("toggleUse=1", list("toggleUse" = "1"))
 
 	TEST_ASSERT_EQUAL(dispenser.uses, 2, "The dispenser did not use exactly one charge of foam.")
 	TEST_ASSERT_EQUAL(user.machine, dispenser, "Activating the dispenser did not redraw its panel.")
