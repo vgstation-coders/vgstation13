@@ -745,6 +745,9 @@ var/list/icon_state_to_appearance = list()
 			if(mineral_name in name_to_mineral)
 				mineral = name_to_mineral[mineral_name]
 				mineral.UpdateTurf(src)
+				// Some minerals change the turf into their own type, which has run its own New() already.
+				if(!istype(src, /turf/unsimulated/mineral/random))
+					return
 			else
 				warning("Unknown mineral ID: [mineral_name]")
 
