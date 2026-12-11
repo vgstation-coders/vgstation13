@@ -34,6 +34,10 @@ var/list/all_light_sources = list()
 	
 	var/lowpriority=FALSE
 
+#ifdef OPENDREAM_LIGHTS_EXIST
+	var/client_light    // The light OpenDream clients draw for us, see update_client_light()
+#endif
+
 /datum/light_source/New(var/atom/owner, var/atom/top, var/lowp=FALSE)
 	lowpriority=lowp
 	all_light_sources += src
@@ -244,6 +248,39 @@ var/list/all_light_sources = list()
 
 	update_gen++
 
+#ifdef OPENDREAM_LIGHTS_EXIST
+	update_client_light()
+
+// On OpenDream, players can have their client draw the lights itself (opendream.lights), with real shadows. The lighting here
+// still decides how bright a tile is for everything else, and what everyone else sees.
+/datum/light_source/proc/update_client_light()
+	var/range = light_range
+	var/power = light_power
+	if (sun && (sun.eclipse == ECLIPSE_ONGOING) && (top_atom.z == map.zMainStation) && !source_atom.get_cult_power())
+		range = max(1.4, range * sun.eclipse_rate)
+		power *= sun.eclipse_rate
+
+	// Lights on a wall are in the tile in front of it
+	var/offset_x = 0
+	var/offset_y = 0
+	if (top_atom == source_atom && !isturf(top_atom))
+		var/list/offset = source_atom.client_light_offset()
+		offset_x = clamp(offset[1], -13, 13)
+		offset_y = clamp(offset[2], -13, 13)
+
+	client_light = opendream_light(client_light, top_atom, range, power, rgb(applied_lum_r * 255, applied_lum_g * 255, applied_lum_b * 255), offset_x, offset_y)
+
+// Where in our tile our light comes from, in pixels
+/atom/proc/client_light_offset()
+	return list(pixel_x, pixel_y)
+
+/obj/machinery/light/client_light_offset()
+	return list((dir & EAST) ? 13 : (dir & WEST) ? -13 : 0, (dir & NORTH) ? 13 : (dir & SOUTH) ? -13 : 0)
+
+/obj/machinery/light/floor/client_light_offset()
+	return list(pixel_x, pixel_y)
+#endif
+
 /datum/light_source/proc/apply_lum_to_turf(var/turf/T,var/update_gen)
 	if (!T.lighting_corners_initialised)
 		T.generate_missing_corners()
@@ -290,6 +327,11 @@ var/list/all_light_sources = list()
 
 /datum/light_source/proc/remove_lum()
 	applied = FALSE
+
+#ifdef OPENDREAM_LIGHTS_EXIST
+	if (destroyed)
+		client_light = opendream_light(client_light) // Removes it
+#endif
 
 	for (var/turf/T in affecting_turfs)
 		if (!T.affecting_lights)
