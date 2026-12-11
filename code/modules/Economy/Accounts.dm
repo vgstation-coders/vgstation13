@@ -229,9 +229,6 @@ var/init_station_funds = 0
 
 	account_DBs += src
 
-	if(ticker)
-		initialize()
-
 /obj/machinery/account_database/initialize()
 	. = ..()
 

@@ -47,9 +47,6 @@
 		/obj/item/weapon/stock_parts/console_screen,
 	)
 
-	if(ticker)
-		initialize()
-
 /obj/machinery/power/rust_fuel_injector/examine(var/mob/user)
 	..()
 	var/out = list()

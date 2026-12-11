@@ -233,12 +233,12 @@
 
 	var/trapped = FALSE
 
-/obj/structure/cult/altar/New()
-	..()
+/obj/structure/cult/altar/initialize(mapload)
+	. = ..()
 	flick("[icon_state]-spawn", src)
-	var/image/I = image(icon, "altar_overlay")
-	I.plane = relative_plane(ABOVE_HUMAN_PLANE)
-	overlays.Add(I)
+	var/image/overlay = image(icon, "altar_overlay")
+	overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
+	overlays.Add(overlay)
 	for (var/mob/living/carbon/C in loc)
 		Crossed(C)
 
@@ -251,12 +251,6 @@
 	holomap_markers[HOLOMAP_MARKER_CULT_ALTAR+"_\ref[src]"] = holomarker
 
 	holomap_datum = new
-	if(ticker && holomaps_initialized)
-		initialize()
-
-
-/obj/structure/cult/altar/initialize(mapload)
-	. = ..()
 	holomap_datum.initialize_holomap(get_turf(src), cursor_icon = "altar-here")
 
 	//mostly for mappers

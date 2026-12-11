@@ -337,11 +337,6 @@
 	for(var/i = 0 to 5)
 		insert_item(new /obj/item/weapon/reagent_containers/blood/empty(src))
 
-/obj/machinery/smartfridge/bloodbank/filled/New()
-	. = ..()
-	if (ticker?.current_state == GAME_STATE_PLAYING)
-		initialize()
-
 /obj/machinery/smartfridge/mini
 	name = "\improper Minifridge"
 	desc = "A refrigerated storage unit for just about anything, with limited space."

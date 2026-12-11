@@ -28,9 +28,6 @@
 	if(pixel_y)
 		src.pixel_y = pixel_y
 
-	if(ticker)
-		initialize()
-
 	..(loc)
 
 /obj/item/trash/initialize()

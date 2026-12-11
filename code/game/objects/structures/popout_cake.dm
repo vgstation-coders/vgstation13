@@ -175,11 +175,6 @@
 	return ..()
 
 //When spawned, stuffs the corpse underneath it inside
-/obj/structure/popout_cake/corpse_grabber/New()
-	..()
-
-	initialize()
-
 /obj/structure/popout_cake/corpse_grabber/initialize()
 	. = ..()
 

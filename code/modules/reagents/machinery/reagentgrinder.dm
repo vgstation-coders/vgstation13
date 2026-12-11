@@ -116,9 +116,6 @@ var/global/list/juice_items = list (
 
 	RefreshParts()
 
-	if(ticker)
-		initialize()
-
 /obj/machinery/reagentgrinder/RefreshParts()
 	var/T = 0
 	for(var/obj/item/weapon/stock_parts/matter_bin/M in component_parts)

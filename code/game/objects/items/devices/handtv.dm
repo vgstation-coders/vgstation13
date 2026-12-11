@@ -20,11 +20,6 @@ var/global/list/camera_bugs = list()
 	var/list/cam_plane_masters
 	var/obj/abstract/screen/background/cam_background
 
-/obj/item/device/handtv/New()
-	..()
-	if(world.has_round_started())
-		initialize()
-
 /obj/item/device/handtv/initialize()
 	. = ..()
 	// Map name has to start and end with an A-Z character,

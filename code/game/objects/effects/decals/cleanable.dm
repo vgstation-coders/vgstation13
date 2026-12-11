@@ -44,9 +44,6 @@ var/list/infected_cleanables = list()
 	if(pixel_y)
 		src.pixel_y = pixel_y
 
-	if(ticker)
-		initialize()
-
 	fixDNA()
 
 	..(loc)
@@ -89,7 +86,6 @@ var/list/infected_cleanables = list()
 			for (var/mob/L in science_goggles_wearers)
 				if (L.client)
 					L.client.images |= pathogen
-
 
 /obj/effect/decal/cleanable/proc/fixDNA()
 	if (!istype(blood_DNA, /list))

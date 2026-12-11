@@ -67,9 +67,6 @@
 	processing_objects.Remove(src)
 	create_reagents(250)
 
-	if(ticker)
-		initialize()
-
 /obj/machinery/bunsen_burner/mapping/New()
 	..()
 	reagents.add_reagent(GLYCEROL, 250)
@@ -324,7 +321,6 @@
 	var/obj/item/weapon/reagent_containers/food/drinks/mug/coffeemug = new /obj/item/weapon/reagent_containers/food/drinks/mug
 	coffeemug.reagents.add_reagent(COFFEE, 30)
 	load_item(coffeemug)
-
 
 #undef BUNSEN_OPEN
 #undef BUNSEN_OFF
