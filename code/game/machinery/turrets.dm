@@ -408,11 +408,8 @@
 /obj/machinery/turretid/initialize()
 	. = ..()
 	unresolved_control_area = control_area
-	if(resolve_control_area())
-		updateTurrets() //Updates the turrets and the icon if an instance is made that is not set to stun by default
-	// The map is loaded progressively at runtime, so the referenced area may not exist until the whole map is in.
 	ASSERT(resolve_control_area())
-	updateTurrets()
+	updateTurrets() //Updates the turrets and the icon if an instance is made that is not set to stun by default
 
 /obj/machinery/turretid/proc/resolve_control_area()
 	var/target_area = unresolved_control_area

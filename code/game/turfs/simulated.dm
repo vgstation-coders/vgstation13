@@ -36,7 +36,10 @@
 
 	if(istype(loc, /area/chapel))
 		holy = 1
-	levelupdate()
+	// A map load initializes its turfs before the pipes and cables on them connect, and those hide themselves once they do.
+	// Hiding an unconnected pipe deletes it.
+	if(!mapload)
+		levelupdate()
 	if(flammable)
 		zone?.burnable_atoms |= src
 

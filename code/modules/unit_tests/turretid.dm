@@ -4,8 +4,8 @@
     var/obj/machinery/turretid/turret_controller = new(centre)
     ASSERT(isarea(turret_controller.control_area))
     turret_controller.control_area = "Arrival Shuttle"
-    turret_controller.New()
+    turret_controller.resolve_control_area()
     ASSERT(isarea(turret_controller.control_area))
     turret_controller.control_area = "/area/shuttle/arrival/station"
-    turret_controller.New()
+    turret_controller.resolve_control_area()
     ASSERT(isarea(turret_controller.control_area))
