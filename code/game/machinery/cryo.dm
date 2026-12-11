@@ -53,7 +53,7 @@ var/global/list/cryo_health_indicator = list(	"full" = image("icon" = 'icons/obj
 /obj/machinery/atmospherics/unary/cryo_cell/splashable()
 	return FALSE
 
-/obj/machinery/atmospherics/unary/cryo_cell/New()
+/obj/machinery/atmospherics/unary/cryo_cell/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -69,11 +69,12 @@ var/global/list/cryo_health_indicator = list(	"full" = image("icon" = 'icons/obj
 	RefreshParts()
 
 	initialize_directions = dir
-	atmos_init()
-	build_network()
-	if (node1)
-		node1.atmos_init()
-		node1.build_network()
+	if(!mapload)
+		atmos_init()
+		build_network()
+		if (node1)
+			node1.atmos_init()
+			node1.build_network()
 
 /obj/machinery/atmospherics/unary/cryo_cell/atmos_init()
 	if(node1)

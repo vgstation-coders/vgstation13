@@ -8,15 +8,12 @@
 	var/datum/pipe_network/network
 	var/frequency = -1
 
-/obj/machinery/atmospherics/unary/New()
-	..()
+/obj/machinery/atmospherics/unary/initialize(mapload)
+	. = ..()
 	update_dir()
 	air_contents = new
 	air_contents.temperature = T0C
 	air_contents.volume = starting_volume
-
-/obj/machinery/atmospherics/unary/initialize(mapload)
-	. = ..()
 	if(mapload)
 		add_self_to_holomap()
 

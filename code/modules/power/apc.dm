@@ -169,9 +169,6 @@
 		operating = 0
 		stat |= MAINT
 
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		update()
-
 /obj/machinery/power/apc/proc/init()
 	has_electronics = 2 //installed and secured
 	// is starting with a power cell installed, create it and set its charge level
@@ -205,6 +202,11 @@
 	update_icon()
 	if(mapload)
 		add_self_to_holomap()
+	// update() powers the area's machines, so wait until they have initialized too.
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/power/apc/LateInitialize()
+	update()
 
 /obj/machinery/power/apc/examine(mob/user)
 	..()

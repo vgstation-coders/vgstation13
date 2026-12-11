@@ -17,7 +17,7 @@
 	verb_rotates = TRUE
 	alt_click_rotates = TRUE
 
-/obj/machinery/atmospherics/unary/cold_sink/freezer/New()
+/obj/machinery/atmospherics/unary/cold_sink/freezer/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -163,7 +163,7 @@
 	verb_rotates = TRUE
 	alt_click_rotates = TRUE
 
-/obj/machinery/atmospherics/unary/heat_reservoir/heater/New()
+/obj/machinery/atmospherics/unary/heat_reservoir/heater/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

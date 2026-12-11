@@ -86,8 +86,8 @@
 
 	can_be_coloured = 0
 
-/obj/machinery/atmospherics/unary/cap/heat/New()
-	..()
+/obj/machinery/atmospherics/unary/cap/heat/initialize(mapload)
+	. = ..()
 	initialize_directions_he = initialize_directions
 
 /obj/machinery/atmospherics/unary/cap/heat/update_icon()
@@ -168,8 +168,8 @@ var/global/list/pipe_colors = list(
 var/global/list/obj/machinery/atmospherics/unary/cap/bluespace/bspipe_list = list()
 var/global/list/obj/machinery/atmospherics/unary/cap/bluespace/bspipe_item_list = list()
 
-/obj/machinery/atmospherics/unary/cap/bluespace/New()
-	..()
+/obj/machinery/atmospherics/unary/cap/bluespace/initialize(mapload)
+	. = ..()
 	bspipe_list.Add(src)
 	
 /obj/machinery/atmospherics/unary/cap/bluespace/Destroy()

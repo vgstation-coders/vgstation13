@@ -26,8 +26,8 @@
 
 	level = 1
 
-/obj/machinery/atmospherics/pipe/zpipe/New()
-	..()
+/obj/machinery/atmospherics/pipe/zpipe/initialize(mapload)
+	. = ..()
 	update_dir()
 
 /obj/machinery/atmospherics/pipe/zpipe/update_dir()

@@ -57,8 +57,8 @@
 /obj/machinery/atmospherics/unary/vent_scrubber/on/vox
 	default_scrubbed_gases = list(GAS_CARBON, GAS_PLASMA, GAS_OXYGEN)
 
-/obj/machinery/atmospherics/unary/vent_scrubber/New()
-	..()
+/obj/machinery/atmospherics/unary/vent_scrubber/initialize(mapload)
+	. = ..()
 	var/area/this_area = get_area(src)
 	area_uid = this_area.uid
 	if (!id_tag)
@@ -68,9 +68,8 @@
 		scrubbed_gases[gas_id] = FALSE
 	for(var/gas_id in default_scrubbed_gases)
 		scrubbed_gases[gas_id] = TRUE
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)//if the game is running
-		//src.atmos_init()
-		src.broadcast_status()
+	if(!mapload) // SSpipenet broadcasts for maploaded vents
+		broadcast_status()
 
 /obj/machinery/atmospherics/unary/vent_scrubber/update_icon()
 	overlays = null

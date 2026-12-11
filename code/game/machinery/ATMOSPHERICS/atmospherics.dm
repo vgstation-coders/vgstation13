@@ -57,7 +57,9 @@ Pipelines + Other Objects -> Pipe network
 	machines.Remove(src)
 	atmos_machines += src
 	update_planes_and_layers()
-	atmos_init()
+	// Machines don't connect here. Maploaded ones connect once everything around them has initialized:
+	// SSpipenet connects the station's, setup_loaded_atmos() those of later map loads. Code that builds
+	// one mid-round sets its direction, then calls atmos_init() and build_network() itself.
 
 //Base for the pipe connection logic. Subtypes connect their nodes here.
 //Called when other pipes connect to this one.

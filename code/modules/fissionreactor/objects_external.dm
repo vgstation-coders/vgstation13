@@ -97,8 +97,8 @@ included:
 	overlays+=image(icon, src,"coonantpipeoverlay")
 	icon_state="case_[dirs]"
 
-/obj/machinery/atmospherics/unary/fissionreactor_coolantport/New()
-	..()
+/obj/machinery/atmospherics/unary/fissionreactor_coolantport/initialize(mapload)
+	. = ..()
 	src.buildFrom(usr,src)
 	for(var/datum/fission_reactor_holder/r in fissionreactorlist)
 		if(r.turf_in_reactor(src.loc))

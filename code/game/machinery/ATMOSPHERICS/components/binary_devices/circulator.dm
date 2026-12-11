@@ -33,7 +33,7 @@
 	machine_flags = WRENCHMOVE | FIXED2WORK
 	flags = OPENCONTAINER
 
-/obj/machinery/atmospherics/binary/circulator/New()
+/obj/machinery/atmospherics/binary/circulator/initialize(mapload)
 	. = ..()
 	create_reagents(100)
 
