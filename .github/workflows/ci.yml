@@ -46,6 +46,8 @@ jobs:
           source dependencies.sh
           echo "PYTHON_VERSION=$PYTHON_VERSION" >> "$GITHUB_ENV"
           echo "SPACEMAN_DMM_VERSION=$SPACEMAN_DMM_VERSION" >> "$GITHUB_ENV"
+          echo "AUXTOOLS_VERSION=$AUXTOOLS_VERSION" >> "$GITHUB_ENV"
+          echo "BYOND_VERSION=$BYOND_MAJOR.$BYOND_MINOR" >> "$GITHUB_ENV"
 
       - uses: actions/setup-python@v7
         with:
@@ -64,6 +66,23 @@ jobs:
 
       - name: Run dreamchecker
         run: ~/dreamchecker 2>&1 | bash tools/ci/annotate_dm.sh
+
+      - name: Cache auxtools
+        id: auxtools-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/auxtools
+          key: auxtools-${{runner.os}}-${{env.AUXTOOLS_VERSION}}
+
+      - name: Install auxtools
+        if: steps.auxtools-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/auxtools
+          curl -fsSL "https://github.com/auxtools/auxtools/releases/download/v${AUXTOOLS_VERSION}/auxtools-linux.tar.gz" | tar -xz -C ~/auxtools
+
+        # Reports known BYOND compiler and runtime bugs (exit code 5) without needing BYOND installed.
+      - name: Check for known BYOND bugs
+        run: ~/auxtools/auxtools check vgstation13.dme -DCIBUILDING --byond-version "$BYOND_VERSION"
 
       - name: Run map checker
         run: python tools/travis/check_map_files.py maps/

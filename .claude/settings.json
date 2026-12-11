@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git blame *)",
+      "Bash(git branch *)",
+      "Bash(git fetch *)",
+      "Bash(git rev-parse *)",
+      "Bash(git merge-base *)",
+      "Bash(git worktree list *)",
+      "Bash(gh issue view *)",
+      "Bash(gh issue list *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh search issues *)",
+      "Bash(python tools/headless_test.py *)",
+      "Bash(python3 tools/headless_test.py *)",
+      "Bash(python tools/travis/check_map_files.py *)",
+      "Bash(python3 tools/travis/check_map_files.py *)",
+      "Bash(python .claude/skills/bugspray/scripts/candidates.py *)",
+      "Bash(python3 .claude/skills/bugspray/scripts/candidates.py *)",
+      "Bash(dreamchecker *)",
+      "Bash(auxtools check *)",
+      "Bash(auxtools version *)"
+    ],
+    "deny": [
+      "Read(./config/dbconfig.txt)",
+      "Read(./config/forumdbconfig.txt)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$(command -v python || command -v python3)\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/dm_check.py\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "vgstation13": {
+      "source": {
+        "source": "github",
+        "repo": "vgstation-coders/vgstation13"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "dm-lsp@vgstation13": true
+  }
+}

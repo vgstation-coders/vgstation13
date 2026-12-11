@@ -80,3 +80,8 @@ Thumbs.db
 
 # Running OpenDream locally
 vgstation13.json
+
+# Claude Code: per-user files and agent worktrees
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
