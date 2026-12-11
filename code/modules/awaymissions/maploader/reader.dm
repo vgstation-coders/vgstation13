@@ -280,7 +280,7 @@ var/global/list/cached_parsed_maps = list()
 			// locate(area_path) would also match a subtype's area.
 			if(area_key == area_path)
 				for(var/area/A in areas)
-					if(A.type == area_path)
+					if(A.type == area_path && !(A in var_edited_areas))
 						resolved_area = A
 						break
 			if(!resolved_area)
@@ -289,6 +289,8 @@ var/global/list/cached_parsed_maps = list()
 				if(use_preloader)
 					_preloader.load(resolved_area)
 				areas |= resolved_area
+				if(area_key != area_path)
+					var_edited_areas += resolved_area
 			loaded_areas[area_key] = resolved_area
 
 		if(is_base_area_model && isarea(resolved_area) && !isspace(resolved_area))
@@ -580,6 +582,8 @@ var/global/list/cached_parsed_maps = list()
 			if(use_preloader)
 				_preloader.load(instance)
 			areas |= instance
+			if(area_key != area_path)
+				var_edited_areas += instance
 			loaded_areas[area_key] = instance
 		if(!isarea(instance))
 			WARNING("Instance at [members[area_index]] is not an area!")
