@@ -157,6 +157,6 @@
 	icon_state = "mining_production"
 
 /area/shuttle/odyssey_transfer
-	name = "\improper NTEV Odyssey Crew Transfer Shuttle"
+	name = "\improper Crew Transfer Shuttle"
 	icon_state = "shuttle"
 	requires_power = 0

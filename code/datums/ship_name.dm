@@ -20,11 +20,18 @@
 /datum/map/proc/can_rename_ship()
 	return length(ship_names) && !ship_name_locked
 
-// Turns what a player typed into a full ship name, or null if it won't do. Typing the prefix is optional.
+// Turns what a player typed into a full ship name, or null if it won't do. Typing the prefix is optional. Letters,
+// numbers, spaces and ' - . only, starting with a letter: a name is refused rather than quietly changed.
 /datum/map/proc/sanitize_ship_name(raw_name)
-	var/clean_name = reject_bad_name(strip_ship_prefix(trim(raw_name)), FALSE, SHIP_NAME_MAX_LEN)
-	if(clean_name)
-		return "[ship_name_prefix] [clean_name]"
+	var/wanted = strip_ship_prefix(trim(raw_name))
+	var/static/regex/symbols = regex(@"[~|@:#$%&*+]")
+	if(symbols.Find(wanted)) // reject_bad_name() lets these through along with numbers
+		return
+	var/clean_name = reject_bad_name(wanted, TRUE, SHIP_NAME_MAX_LEN)
+	// Besides fixing case and spacing, reject_bad_name() drops anything before the first letter ("2nd" -> "Nd")
+	if(!clean_name || length(replacetext(clean_name, " ", "")) != length(replacetext(wanted, " ", "")))
+		return
+	return "[ship_name_prefix] [clean_name]"
 
 /datum/map/proc/strip_ship_prefix(full_name)
 	var/prefix = "[ship_name_prefix] "
@@ -98,7 +105,7 @@ var/global/list/datum/weakref/ship_name_followers = list()
 		return FALSE
 	var/new_name = map.sanitize_ship_name(raw_name)
 	if(!new_name)
-		to_chat(user, "<span class='warning'>That name won't do: letters, spaces and ' - . only, up to [SHIP_NAME_MAX_LEN].</span>")
+		to_chat(user, "<span class='warning'>That name won't do: letters, numbers, spaces and ' - . only, starting with a letter, up to [SHIP_NAME_MAX_LEN].</span>")
 		return FALSE
 	if(new_name == map.get_ship_name())
 		to_chat(user, "<span class='notice'>The ship stays the [new_name].</span>")
@@ -134,7 +141,7 @@ var/global/list/datum/weakref/ship_name_followers = list()
 		return
 	var/new_name = map.sanitize_ship_name(raw_name)
 	if(!new_name)
-		to_chat(usr, "<span class='warning'>That name won't do: letters, spaces and ' - . only, up to [SHIP_NAME_MAX_LEN].</span>")
+		to_chat(usr, "<span class='warning'>That name won't do: letters, numbers, spaces and ' - . only, starting with a letter, up to [SHIP_NAME_MAX_LEN].</span>")
 		return
 	if(!map.ship_name_prompt)
 		map.ship_name_prompt = new // Closed below, so round start doesn't open one

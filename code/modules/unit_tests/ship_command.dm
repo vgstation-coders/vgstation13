@@ -46,13 +46,18 @@
 	var/mob/early = make_ship_command_test_crew(/datum/job/assistant, "ut_early", run_loc_bottom_left)
 	var/mob/late = make_ship_command_test_crew(/datum/job/assistant, "ut_late", run_loc_bottom_left)
 	var/mob/outsider = make_ship_command_test_crew("MODE", "ut_outsider", run_loc_bottom_left) // An off-station antag
+	var/mob/trader = make_ship_command_test_crew(/datum/job/trader, "ut_trader", run_loc_bottom_left) // Not crew. Only on maps with traders.
 	if(!captain || !first_mate || !chief_engineer || !early)
 		fail("This map is missing the captain, the first mate, the chief engineer or the assistant")
 		return
-	global.ready_order = list(ckey(outsider.mind.key), ckey(early.mind.key), ckey(late.mind.key))
 	var/list/crew = list(late, early, outsider, chief_engineer, first_mate, captain)
 	if(research_director)
 		crew += research_director
+	global.ready_order = list(ckey(outsider.mind.key))
+	if(trader)
+		crew += trader
+		global.ready_order += ckey(trader.mind.key)
+	global.ready_order += list(ckey(early.mind.key), ckey(late.mind.key))
 
 	check(crew, captain, "with everyone aboard")
 	captain.stat = DEAD
@@ -69,6 +74,8 @@
 	captain.stat = CONSCIOUS
 	check(crew, captain, "once the captain is back")
 	check(list(outsider), null, "with only an off-station antag")
+	if(trader)
+		check(list(trader), null, "with only a trader")
 
 	global.ready_order = old_ready_order
 
@@ -137,6 +144,10 @@
 	check_sanitized("wanderer", "NTEV Wanderer")
 	check_sanitized("ntev wanderer", "NTEV Wanderer")
 	check_sanitized("  the long   voyage ", "NTEV The Long Voyage")
+	check_sanitized("Apollo 11", "NTEV Apollo 11")
+	check_sanitized("R2-D2", "NTEV R2-D2")
+	check_sanitized("Enterprise #1", null)
+	check_sanitized("2nd Chance", null) // Not "Nd Chance"
 	check_sanitized("<b>Bold</b>", null)
 	check_sanitized("", null)
 	check_sanitized("Abcdefghijklmnopqrstuvwxyzabcde", null) // 31 letters
@@ -191,7 +202,9 @@
 		fail("\"[raw_name]\" sanitized to [got ? "\"[got]\"" : "nothing"], expected [expected ? "\"[expected]\"" : "nothing"]")
 
 // On a ship map with ship names (the Odyssey), a rename reaches the ship's own strings, and the name locks the first
-// time the ship leaves its home port.
+// time the ship leaves its home port. Only the Odyssey compiles its shuttles.
+#ifdef MAP_OVERRIDE
+#if MAP_OVERRIDE == 19
 /datum/unit_test/ship_name_departure/start()
 	var/datum/shuttle/odyssey/ship = map.ship_shuttle
 	if(!istype(ship) || !length(map.ship_names))
@@ -222,13 +235,17 @@
 	map.start_ship_naming() // The voyage begins
 
 	var/mob/captain = make_ship_command_test_crew(/datum/job/captain, "ut_captain", run_loc_bottom_left)
+	ship.transit_destination_name = capitalize(parking.areaname) // As if counting down to leave for it
 	map.rename_ship("NTEV Unittest", captain)
 	var/datum/virtual_z/parking_level = parking.get_virtual_z()
+	var/landing_zone = odyssey_transfer_shuttle?.outpost_dock?.areaname
 	var/list/named = list(
 		"the ship" = ship.name,
 		"the transfer shuttle" = odyssey_transfer_shuttle?.name,
+		"the transfer shuttle's landing zone" = landing_zone,
 		"the deep space parking" = parking.areaname,
 		"the deep space parking level" = parking_level.name,
+		"the destination of the departure countdown" = ship.transit_destination_name,
 		)
 	for(var/obj/machinery/computer/shuttle_control/C in ship.control_consoles)
 		named["[C.type]"] = C.name
@@ -240,6 +257,14 @@
 	for(var/thing in named)
 		if(!findtextEx(named[thing], "NTEV Unittest") || findtextEx(named[thing], old_name))
 			fail("Renaming the ship left [thing] as \"[named[thing]]\"")
+	var/lights = 0
+	for(var/obj/machinery/docklight/odyssey_transfer/L in dockinglights)
+		lights++
+		if(L.id_tag != landing_zone)
+			fail("A transfer shuttle docking light looks for \"[L.id_tag]\", but its landing zone is \"[landing_zone]\"")
+	if(!lights)
+		fail("The transfer shuttle's landing zone has no docking lights")
+	ship.transit_destination_name = ""
 
 	ship.move_to_dock(parking)
 	if(!map.ship_name_locked)
@@ -260,3 +285,5 @@
 	map.ship_name_prompt = old_prompt
 	if(start_port && ship.current_port != start_port && !start_port.docked_with)
 		ship.move_to_dock(start_port)
+#endif
+#endif

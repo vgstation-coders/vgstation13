@@ -23,13 +23,17 @@ var/global/list/ship_command_order = list(
 			if(ckey(M.mind.key) == ready_ckey)
 				return M
 
-// Can M answer for the ship? Living crew only: no ghosts, and nobody who came from off-station ("MODE" roles).
+// Can M answer for the ship? Living crew only: no ghosts, nobody who came from off-station ("MODE" roles), and
+// nobody whose job keeps them off the crew manifest, such as traders.
 /proc/can_act_as_captain(mob/M)
 	if(QDELETED(M) || M.stat == DEAD || !M.mind)
 		return FALSE
 	if(!ishuman(M) && !issilicon(M))
 		return FALSE
-	return M.mind.assigned_role && M.mind.assigned_role != "MODE"
+	if(!M.mind.assigned_role || M.mind.assigned_role == "MODE")
+		return FALSE
+	var/datum/job/J = job_master?.GetJob(M.mind.assigned_role)
+	return !J?.no_crew_manifest
 
 // A decision that belongs to whoever commands the ship, such as its name. It waits as a HUD alert on the acting
 // captain until it's answered or closed, and changes hands with the command: a captain who joins late takes it

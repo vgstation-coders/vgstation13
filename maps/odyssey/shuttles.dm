@@ -83,9 +83,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	name = map.get_ship_name()
 	if(old_name == name)
 		return
-	// Our deep space parking spot and transit level are named after us too
+	// Our deep space parking spot and transit level are named after us too, as is a destination we're announcing
 	for(var/obj/docking_port/destination/D in docking_ports)
 		D.areaname = replacetext(D.areaname, old_name, name)
+	transit_destination_name = replacetext(transit_destination_name, old_name, name)
 	for(var/datum/virtual_z/vz in map.getAllVLevels())
 		if(vz.linked_shuttle == src)
 			vz.name = replacetext(vz.name, old_name, name)
@@ -406,7 +407,21 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	follow_ship_name()
 
 /obj/docking_port/destination/odyssey_transfer/nt_outpost/name_after_ship()
-	areaname = "[map.get_ship_name()] Crew Transfer Shuttle Landing Zone"
+	areaname = odyssey_transfer_landing_zone_name()
+
+/proc/odyssey_transfer_landing_zone_name()
+	return "[map.get_ship_name()] Crew Transfer Shuttle Landing Zone"
+
+// Docking lights find their dock by its areaname, which here is named after the ship
+/obj/machinery/docklight/odyssey_transfer
+	name = "Transfer Shuttle Docking Light"
+
+/obj/machinery/docklight/odyssey_transfer/New()
+	..()
+	follow_ship_name()
+
+/obj/machinery/docklight/odyssey_transfer/name_after_ship()
+	id_tag = odyssey_transfer_landing_zone_name()
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer
 	icon_state = "syndishuttle"
