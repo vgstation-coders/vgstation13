@@ -378,6 +378,11 @@ where it is. A target that departs calls off any approach still under way.
 		return null
 	return P.linked_shuttle
 
+// Would src take S, docked to a destination port aboard it, along on its next move? A shuttle that src sends away
+// first needs no room where src is going.
+/datum/shuttle/proc/will_carry_along(datum/shuttle/S)
+	return TRUE
+
 // Where move_to_dock() puts S, carried along at dock, when src moves so that the turf old_pivot lands on new_pivot, turned clockwise
 // by rotation degrees: list(the turf S's docking port lands on, S's own rotation), or null if that's off the map.
 /datum/shuttle/proc/carried_landing(datum/shuttle/S, obj/docking_port/destination/dock, turf/old_pivot, turf/new_pivot, rotation)
@@ -399,7 +404,7 @@ where it is. A target that departs calls off any approach still under way.
 
 /* Adds to footprint the turfs src's hull would cover if it moved so that the turf old_pivot lands on new_pivot, turned clockwise by
  * rotation degrees (the transform move_area_to() applies). Then does the same for every shuttle docked to a destination
- * port aboard src, since move_to_dock() carries those along. Returns FALSE as soon as one of those turfs isn't clear.
+ * port aboard src, since move_to_dock() carries those along (unless src sends them away first, see will_carry_along()). Returns FALSE as soon as one of those turfs isn't clear.
  * Clear means open space, more than TRANSITIONEDGE tiles inside vz, in no shuttle's area, in neither blocked nor
  * footprint, and crushable by the shuttle landing there.
  * hulls caches each shuttle's hull_turfs() across calls. visited keeps a shuttle from being counted twice.
@@ -435,7 +440,7 @@ where it is. A target that departs calls off any approach still under way.
 
 	for(var/obj/docking_port/destination/dock in docking_ports_aboard)
 		var/datum/shuttle/S = carried_shuttle_at(dock)
-		if(!S || visited[S])
+		if(!S || visited[S] || !will_carry_along(S))
 			continue
 		var/list/landing = carried_landing(S, dock, old_pivot, new_pivot, rotation)
 		if(!landing || !S.add_dock_footprint(footprint, get_turf(S.linked_port), landing[1], landing[2], vz, shuttle_areas, blocked, hulls, visited))

@@ -246,6 +246,13 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		release_transfer_shuttle()
 	return ..()
 
+/// release_transfer_shuttle() sends the crew transfer shuttle home instead of carrying it along, as long as its NT Outpost dock is free
+/datum/shuttle/odyssey/will_carry_along(datum/shuttle/S)
+	var/datum/shuttle/odyssey_transfer/T = odyssey_transfer_shuttle
+	if(S == T && T.outpost_dock && (!T.outpost_dock.docked_with || T.outpost_dock.docked_with == T.linked_port))
+		return FALSE
+	return ..()
+
 /// The crew transfer shuttle only docks with the ship while it is parked in deep space and was never meant to
 /// ride along. If it's dragged along it can fail to follow us out of our transit vlevel, get stranded there and
 /// have its contents wiped by cleaup_transit_level(). Send it home to the NT Outpost before the ship moves.
