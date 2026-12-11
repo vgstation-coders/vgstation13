@@ -512,7 +512,7 @@
 	var/reason = expander.uninstall_refusal(suit)
 	assert_eq(istext(reason), TRUE)
 	assert_eq(findtext(reason, "cannot lose") > 0, TRUE)
-	assert_eq(findtext(reason, "capacity left without it") > 0, TRUE)
+	assert_eq(findtext(reason, "capacity, and it would only have") > 0, TRUE)
 	cleanup()
 
 //The machine screens the queue before the sequence starts, so a modifier with

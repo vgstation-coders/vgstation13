@@ -448,7 +448,7 @@
 	var/remaining = target.get_complexity_used() - complexity
 	var/remaining_max = target.complexity_max - capacity_bonus
 	if(remaining > remaining_max)
-		return "\The [target] cannot lose \the [src]: its other modules need [remaining] of the [remaining_max] capacity left without it."
+		return "\The [target] cannot lose \the [src]: its other modules need [remaining] capacity, and it would only have [remaining_max] without it."
 	return ..()
 
 /obj/item/rig_module/expansion/module_capacity_examine()

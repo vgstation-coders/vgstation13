@@ -416,7 +416,9 @@
 	spawn(rand(4 SECONDS, 5 SECONDS) / apply_multiplier)
 		playsound(src, 'sound/items/Welder.ogg', 60, 1)
 	if(do_after(H, src, 8 SECONDS / apply_multiplier, needhand = FALSE))
-		R.uninstall_module(RM, null)
+		if(!R.uninstall_module(RM, null))
+			var/removal_refusal = QDELETED(RM) ? null : RM.uninstall_refusal(R)
+			say(removal_refusal ? removal_refusal : "Could not remove \the [RM] from \the [R].", class = "binaryradio")
 	if(!R.current_glue_state)
 		R.canremove = TRUE
 	R.initialize_suit()
