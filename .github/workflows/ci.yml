@@ -11,12 +11,14 @@ on:
     branches: [ Bleeding-Edge ]
     paths:
     - '**.dm'
+    - '**.dmf'
     - '**.dmm'
     - '**.dmi'
     - 'vgstation13.dme'
     - 'dependencies.sh'
     - '.github/workflows/**'
     - 'tools/ci/**'
+    - 'tools/ticked_file_enforcement/**'
     - 'tools/travis/**'
 
   # Allows you to run this workflow manually from the Actions tab
@@ -65,6 +67,11 @@ jobs:
 
       - name: Run map checker
         run: python tools/travis/check_map_files.py maps/
+
+      - name: Ticked File Enforcement
+        run: |
+          python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/vgstation_dme.json
+          python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
 
         #TODO: Cache pip directory
       - name: Validhunt DMIs
