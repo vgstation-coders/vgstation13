@@ -1,0 +1,6 @@
+author: west3436
+delete-after: true
+changes:
+- rscadd: Shuttles that allow it can now request to dock alongside each other from
+    their shuttle consoles. The ship, its transfer shuttle, the Vox trade ship, the
+    salvage shuttle and custom shuttles can dock.
