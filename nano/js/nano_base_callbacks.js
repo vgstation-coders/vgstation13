@@ -125,8 +125,11 @@ NanoBaseCallbacks = function ()
 				$('.mapZLevel-' + updateData['config']['mapZLevel']).addClass('selected');
 
 				$('#uiMapImage').attr('src', updateData['config']['mapName'] + updateData['config']['mapZLevel'] + '.png');
-				$('#uiMapImage').css('width', updateData['config']['worldmaxx']);
-				$('#uiMapImage').css('height', updateData['config']['worldmaxy']);
+				// The minimap PNG covers minimapTiles tiles per side whatever the
+				// world size (the server sends it), so size the picture for that
+				// and not for world.maxx/maxy or it is squeezed on smaller maps.
+				$('#uiMapImage').css('width', updateData['config']['minimapTiles']);
+				$('#uiMapImage').css('height', updateData['config']['minimapTiles']);
 
 				$('#uiMap').css('width', updateData['config']['worldmaxx']);
 				$('#uiMap').css('height', updateData['config']['worldmaxy']);

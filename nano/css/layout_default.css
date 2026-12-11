@@ -83,16 +83,17 @@ body {
     transform-origin: left top;
 }
 
-#uiMapImage {
+/* The minimap picture and the markers drawn on it share one origin: a marker
+   at left: X; bottom: Y is placed on tile X,Y of the picture, whatever the
+   zoom (zoom only scales #uiMap as a whole). Keep the two together. */
+#uiMapImage,
+#uiMapContent {
     position: absolute;
     bottom: 2px;
     left: -6px;
 }
 
 #uiMapContent {
-    position: absolute;
-    bottom: 0px;
-    left: 0px;
     width: 256px;
     height: 256px;
 }
