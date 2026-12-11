@@ -158,7 +158,7 @@
 
 /obj/item/clothing/accessory/holster/handgun/preloaded/New()
 	..()
-	if(!holstered)
+	if(!holstered && gun_type) // the base type has no gun, and random spawners (Spessmart) can pick it
 		holstered = new gun_type(src)
 		update_icon()
 

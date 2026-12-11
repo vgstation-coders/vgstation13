@@ -611,8 +611,8 @@
 					// Use shuttle's current direction
 					var/direction = chosen_shuttle.dir
 
-					// Calculate transit area size: shuttle dimensions + 10 on each side
-					var/padding = 10
+					// Calculate transit area size: shuttle dimensions + the shuttle's transit buffer on each side, as addTransitVLevel() makes it
+					var/padding = chosen_shuttle.get_transit_buffer()
 					var/transit_width = shuttle_width + (padding * 2)
 					var/transit_height = shuttle_height + (padding * 2)
 

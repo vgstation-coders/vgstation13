@@ -1128,8 +1128,22 @@ Use this proc preferably at the end of an equipment loadout
 		memory()
 */
 
+//Whether the mob is looking at its own surroundings: as itself, or from the thing it is inside
+//(closets, disposals, wrapping and the like move the client's eye there), rather than through a camera or another remote view.
+//Shift-click and the Examine verb both go by this, so they always agree.
+/mob/proc/views_own_surroundings()
+	return client && (client.eye == src || client.eye == loc)
+
+//What the Examine verb offers in the right-click menu.
+//view() from inside something (a pAI in its card, a mob in a locker) only holds that container and what is in it,
+//so add what the mob sees from there. tview() alone would drop the mob's own contents and whatever shares its container.
+/mob/proc/examinable_atoms()
+	. = view(src)
+	if(!isturf(loc) && views_own_surroundings())
+		. |= tview(src)
+
 //mob verbs are faster than object verbs. See http://www.byond.com/forum/?post=1326139&page=2#comment8198716 for why this isn't atom/verb/examine()
-/mob/verb/examination(atom/A as mob|obj|turf in view(src)) //It used to be oview(12), but I can't really say why
+/mob/verb/examination(atom/A as mob|obj|turf in examinable_atoms()) //It used to be oview(12), but I can't really say why
 	set name = "Examine"
 	set category = "IC"
 
@@ -1505,7 +1519,8 @@ Use this proc preferably at the end of an equipment loadout
 					statpanel(S.panel,"[S.charge_cooldown_max? "[S.charge_counter]/[S.charge_cooldown_max] charges" : "Free"]",S.connected_button)
 				else if(charge_type & SP_RECHARGE || charge_type & SP_GRADUAL)
 					statpanel(S.panel,"[S.charge_cooldown_max? "[S.charge_counter/10.0]/[S.charge_cooldown_max/10] seconds" : "Free"]",S.connected_button)
-	sleep(world.tick_lag * 2)
+	// Stat panels refresh twice a second. Scheduling this in ticks re-ran every panel for every client ~10-15 times a second.
+	sleep(5)
 
 
 // facing verbs
@@ -1532,6 +1547,11 @@ Use this proc preferably at the end of an equipment loadout
 /mob/proc/isJustStunned() //Some ancient coder (as of 2021) made it so that it checks directly for whether the variable has a positive number, and I'm too afraid of unintended consequences down the line to just change it to isStunned(), so instead you have this half-baked abomination of a barely-used proc just so that player simple_animal mobs can move. You're welcome!
 	return stunned
 
+//The exosuit does the walking, so its pilot doesn't need legs. Mobs merely stored inside it (passengers, sleeper occupants) don't count.
+/mob/proc/is_mech_occupant()
+	var/obj/mecha/mech = loc
+	return istype(mech) && mech.occupant == src
+
 //Updates canmove, lying and icons. Could perhaps do with a rename but I can't think of anything to describe it.
 /mob/proc/update_canmove()
 	if (timestopped)
@@ -1543,7 +1563,7 @@ Use this proc preferably at the end of an equipment loadout
 			canmove = 0
 			lying = (category.flags & LOCKED_SHOULD_LIE) ? TRUE : FALSE //A lying value that !=1 will break this
 
-	else if(resting || !can_stand || isKnockedDown() || isUnconscious())
+	else if(resting || (!can_stand && !is_mech_occupant()) || isKnockedDown() || isUnconscious())
 		stop_pulling()
 		lying = 1
 		canmove = 0
@@ -1556,7 +1576,7 @@ Use this proc preferably at the end of an equipment loadout
 		lying = 0
 	else
 		lying = 0
-		canmove = has_limbs
+		canmove = has_limbs || is_mech_occupant()
 
 	reset_layer() //Handles layer setting in hiding
 	if (!forced_density)

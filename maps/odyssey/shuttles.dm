@@ -10,11 +10,13 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	cant_leave_zlevel = list()
 	dir = EAST
 	can_rotate = FALSE
+	dockability = SHUTTLE_DOCKING_VISIBLE
 
 	cooldown = 60 SECONDS
 	pre_flight_delay = 30 SECONDS
 	transit_delay = 120 SECONDS
 	transit_timeout = 0 // Disable transit safety recall - shuttle can remain in hyperspace indefinitely
+	transit_buffer = 15 // Room for the vox skipjack, which sticks out 15 turfs past the hull at either breach, to ride along
 	use_transit = TRANSIT_ALWAYS
 	stable = 0
 	var/bluespace_jump_state = JUMP_NONE
@@ -35,7 +37,6 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	add_dock(/obj/docking_port/destination/odyssey/deep_space)
 	add_dock(/obj/docking_port/destination/odyssey/dj_sat)
 	add_dock(/obj/docking_port/destination/odyssey/derelict)
-	add_dock(/obj/docking_port/destination/odyssey/rendezvous_odyssey)
 	dock_centcom = locate(/obj/docking_port/destination/odyssey/centcomm) in all_docking_ports
 
 	var/obj/docking_port/destination/transit/transit = generate_transit_area(src)
@@ -52,6 +53,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/obj/docking_port/destination/parking = generate_parking_area(src)
 	if(parking)
 		add_dock(parking)
+		parking_port = parking
 
 	// Set up transition channel for parking and space v-levels so they drift between each other
 	var/list/datum/virtual_z/deep_space_vlevels = list()
@@ -244,6 +246,13 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		release_transfer_shuttle()
 	return ..()
 
+/// release_transfer_shuttle() sends the crew transfer shuttle home instead of carrying it along, as long as its NT Outpost dock is free
+/datum/shuttle/odyssey/will_carry_along(datum/shuttle/S)
+	var/datum/shuttle/odyssey_transfer/T = odyssey_transfer_shuttle
+	if(S == T && T.outpost_dock && (!T.outpost_dock.docked_with || T.outpost_dock.docked_with == T.linked_port))
+		return FALSE
+	return ..()
+
 /// The crew transfer shuttle only docks with the ship while it is parked in deep space and was never meant to
 /// ride along. If it's dragged along it can fail to follow us out of our transit vlevel, get stranded there and
 /// have its contents wiped by cleaup_transit_level(). Send it home to the NT Outpost before the ship moves.
@@ -303,13 +312,6 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /obj/docking_port/destination/odyssey/centcomm
 	areaname = "Central Command"
 
-/obj/docking_port/destination/odyssey/rendezvous_odyssey
-	areaname = "Rendezvous with Vox Tradeship"
-
-/obj/docking_port/destination/odyssey/rendezvous_trader/New()
-	..()
-	areaname = "Rendezvous with [map.nameLong]"
-
 /obj/machinery/status_display/odyssey
 	name = "shuttle status display"
 
@@ -333,14 +335,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return
 	..()
 
-/datum/shuttle/trade/initialize()
-	.=..()
-	add_dock(/obj/docking_port/destination/odyssey/rendezvous_trader)
-
 /datum/shuttle/odyssey_transfer
 	name = "odyssey transfer shuttle"
 	dir = SOUTH
 	can_rotate = TRUE
+	dockability = SHUTTLE_DOCKING_VISIBLE
 	var/obj/docking_port/destination/odyssey_transfer/nt_outpost/outpost_dock
 	var/auto_return_timer = 0
 

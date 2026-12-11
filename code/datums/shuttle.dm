@@ -24,6 +24,15 @@
 	//List of ALL docking ports the shuttle can move to
 	var/list/docking_ports = list()
 
+	// Shuttle-to-shuttle docking, see code/datums/docking.dm
+	var/dockability = SHUTTLE_DOCKING_PROHIBITED
+	var/auto_accept_requests = FALSE
+	var/datum/shuttle_dock_request/pending_request = null // Request awaiting an answer, sent or received
+	var/datum/shuttle_dock_request/active_dock = null // Our accepted request to dock at another shuttle, while on the way or docked
+	var/list/visiting_requests = list() // Accepted requests of shuttles on their way to us or docked with us
+	var/list/dynamic_ports = list() // Dynamic docking ports aboard. Set up by initialize().
+	var/list/temporary_destinations = list() // Destination ports made for our docks. Each is deleted once we leave it.
+
 	//The shuttle's main area - it contains the linked_port
 	var/area/linked_area
 
@@ -60,6 +69,10 @@
 	//If there isn't a transit port, this has no effect. Use the pre_flight_delay var instead
 	var/transit_delay = 100
 
+	//Space left around the shuttle on each side of its transit level, in turfs (null: world.view). Shuttles docked
+	//to us travel through it too, so raise this for a ship that others dock to: one that doesn't fit is left behind.
+	var/transit_buffer = null
+
 	//If the shuttle is currently moving
 	var/moving = 0
 
@@ -71,6 +84,7 @@
 	var/list/req_access = list()
 
 	var/last_moved = 0
+	var/last_moved_before_flight = 0 //last_moved before the current flight was scheduled, put back if the flight is called off before the shuttle leaves (see cancel_flight())
 	var/cooldown = 100
 
 	var/obj/docking_port/destination/previous_port //Last port used before entering a transit area
@@ -105,8 +119,9 @@
 	// loaded dynamically by a gamemode/event). Holds a typepath, not an instance.
 	var/starting_area_path
 
-	// Set when this shuttle is loaded through a /datum/map_element/shuttle: the destination port
-	// the loader placed under the shuttle in its own parking vLevel. Also one of docking_ports.
+	// The destination port in the shuttle's own parking vLevel, if it has one: placed by the shuttle loader
+	// for shuttles loaded through a /datum/map_element/shuttle, or by shuttles that call generate_parking_area().
+	// Also one of docking_ports.
 	var/obj/docking_port/destination/parking_port
 
 /datum/shuttle/New(var/area/starting_area)
@@ -155,6 +170,12 @@
 /datum/shuttle/proc/post_setup()
 	return
 
+// The shuttle's main docking port: the first /obj/docking_port/shuttle in its areas that isn't a dynamic docking port
+/datum/shuttle/proc/find_primary_docking_port()
+	for(var/obj/docking_port/shuttle/S in shuttle_contents())
+		if(!istype(S, /obj/docking_port/shuttle/dynamic))
+			return S
+
 // Returns the combined contents of all linked areas
 /datum/shuttle/proc/shuttle_contents()
 	. = list()
@@ -187,12 +208,7 @@
 	//var/obj/docking_port/shuttle/shuttle_docking_port = locate() in linked_area.contents.Copy()
 
 	//I have no idea what was causing it, but after replacing it with the following five lines everything started working as intended
-	var/obj/docking_port/shuttle/shuttle_docking_port
-
-	for(var/obj/docking_port/shuttle/S in shuttle_contents())
-		shuttle_docking_port = S
-		break
-	//
+	var/obj/docking_port/shuttle/shuttle_docking_port = find_primary_docking_port()
 
 	if(shuttle_docking_port)
 		//In case this shuttle already has a shuttle docking port, unlink it
@@ -204,7 +220,10 @@
 		//The following few lines ensure that if there's a docking port at the shuttle's starting location, the shuttle is docked to it
 		var/turf/check_turf = shuttle_docking_port.get_docking_turf()
 		if(check_turf)
-			for(var/obj/docking_port/P in check_turf.contents)
+			// Only a free destination port. Another shuttle's ports, or a port someone else is docked to, don't count.
+			for(var/obj/docking_port/destination/P in check_turf.contents)
+				if(P.docked_with)
+					continue
 				shuttle_docking_port.dock(P)
 				src.current_port = shuttle_docking_port.docked_with
 				break
@@ -218,8 +237,23 @@
 		. = INIT_NO_PORT
 
 
+	dynamic_ports = list()
 	for(var/obj/docking_port/D in shuttle_contents())
 		docking_ports_aboard |= D
+		if(istype(D, /obj/docking_port/shuttle/dynamic))
+			var/obj/docking_port/shuttle/dynamic/dyn = D
+			dyn.linked_shuttle = src
+			dynamic_ports |= dyn
+
+	// A shuttle that allows docking but has no dynamic ports mapped gets one on its main docking port
+	if(dockability != SHUTTLE_DOCKING_PROHIBITED && linked_port && !dynamic_ports.len)
+		var/turf/port_turf = get_turf(linked_port)
+		if(port_turf)
+			var/obj/docking_port/shuttle/dynamic/dyn = new(port_turf)
+			dyn.dir = linked_port.dir
+			dyn.linked_shuttle = src
+			docking_ports_aboard |= dyn
+			dynamic_ports |= dyn
 
 	for(var/obj/structure/shuttle/engine/propulsion/P in shuttle_contents()) // Use any shuttle engine to set the shuttle's direction
 		if(istype(P))
@@ -247,12 +281,16 @@
 	return
 
 /datum/shuttle/Destroy()
+	end_all_docking("[name] no longer exists.")
 	shuttles -= src
 	all_shuttle_datums -= src
 	..()
 
 /datum/shuttle/proc/get_transit_delay()
 	return transit_delay
+
+/datum/shuttle/proc/get_transit_buffer()
+	return isnull(transit_buffer) ? world.view : transit_buffer
 
 /datum/shuttle/proc/get_pre_flight_delay()
 	return pre_flight_delay
@@ -263,6 +301,10 @@
 //Shuttles like the emergency shuttle (which moves to pre-defined locations) and vox shuttle (which ends the round once moved to a pre-defined location)
 //should have this proc return 1, so they can't be deleted.
 /datum/shuttle/proc/is_special()
+	return 0
+
+//Special shuttles that not every map has at roundstart return 1, so a missing starting area isn't warned about
+/datum/shuttle/proc/may_be_absent()
 	return 0
 
 //Adds a docking port to list of travel destinations, accepts path or the port itself
@@ -417,8 +459,10 @@
 		eject_mobs()
 
 	destination_port = D
+	last_moved_before_flight = last_moved
 	last_moved = world.time
 	moving = 1
+	docking_departure_scheduled(D)
 
 	log_game("[usr ? key_name(usr) : "Something"] sent [name] ([type]) to [D.areaname]")
 
@@ -432,6 +476,8 @@
 	destination_port.start_warning_lights()
 
 	spawn(get_pre_flight_delay())
+		if(destination_port != D)
+			return // The flight was called off during the countdown (see cancel_flight())
 		if(eject)
 			eject_mobs(TRUE) //Make sure there aren't any stowaways
 		if(current_port)
@@ -455,6 +501,7 @@
 				moving = 0
 				destination_port = null
 				reset_visuals()
+				docking_flight_aborted(D)
 				return
 			for(var/atom/movable/AA in shuttle_contents())
 				INVOKE_EVENT(AA, /event/v_transition, "user" = AA, "to_v" = D.get_virtual_z(), "from_v" = linked_port.get_virtual_z())
@@ -468,6 +515,7 @@
 				to_v.mob_entered(LL)
 				from_v.mob_exited(LL)
 
+		docking_departure_committed(D)
 
 		if(transit_port && get_transit_delay())
 			if(broadcast)
@@ -538,6 +586,8 @@
 		destination_port = null
 		if(!landed)
 			handle_failed_landing(D)
+			// After handle_failed_landing(): ending a docking approach deletes its temporary port
+			docking_flight_aborted(D)
 
 	moving = 0
 	previous_port = null
@@ -668,17 +718,13 @@
 
 	moved_shuttles += src
 
-	//See all destination ports in current area
-	for(var/obj/docking_port/destination/dock in shuttle_contents())
-		//If somebody is docked to it (and it isn't us (that would be weird but better be sure))
-		if(dock.docked_with && !(dock.docked_with == linked_port))
-			//Get the docking port that's docked to it, and then its shuttle
-			var/obj/docking_port/shuttle/S = dock.docked_with
-			if(!S || !S.linked_shuttle)
-				continue
-
-			docked_shuttles |= S.linked_shuttle
-			docked_shuttles[S.linked_shuttle]=dock
+	//See all destination ports that move with us. A port that's merely sitting in our area, like the one under a
+	//shuttle docked alongside us or one we landed on, stays behind, and so does whatever is docked to it.
+	for(var/obj/docking_port/destination/dock in docking_ports_aboard)
+		//If somebody is docked to it (and it isn't us (that would be weird but better be sure)), get its shuttle
+		var/datum/shuttle/S = carried_shuttle_at(dock)
+		if(S)
+			docked_shuttles[S] = dock
 
 	//******Handle rotation*********
 	var/rotate = 0
@@ -698,13 +744,39 @@
 	//******Get the turf to move to**
 	var/turf/target_turf = D.get_docking_turf()
 
-	if(!ignore_innacuracy && innacuracy) //Handle innacuracy
+	if(!ignore_innacuracy && innacuracy && !(D in temporary_destinations)) //Handle innacuracy. Docking alongside another shuttle has to be exact.
 		var/list/turf_list = list()
 
 		for(var/turf/T in orange(innacuracy,D.get_docking_turf()))
 			turf_list|=T
 
 		target_turf = pick(turf_list)
+
+	//Already sitting exactly where we'd land, e.g. let go here and the ship we were docked to came back: just dock.
+	//move_area_to() refuses to move a shuttle onto its own turfs. Nothing moves, so this isn't a flight: no after_flight().
+	if(!rotate && target_turf == get_turf(linked_port))
+		linked_port.dock(D)
+		current_port = D
+		log_game("[name] ([type]) docked in place at [D.areaname]")
+		return 1
+
+	//Let go of docked shuttles that couldn't come along, while they're still somewhere safe. When heading into transit,
+	//that includes the ones that couldn't come along to where the flight ends: they'd be stranded in our transit level.
+	var/list/legs = list(D)
+	if(D == transit_port && destination_port && destination_port != D)
+		legs += destination_port
+	var/list/cast_off = list()
+	for(var/datum/shuttle/S in docked_shuttles)
+		for(var/obj/docking_port/P in legs)
+			if(!docked_shuttle_can_follow(S, docked_shuttles[S], P))
+				cast_off[S] = P
+				break
+	for(var/datum/shuttle/S in cast_off)
+		var/obj/docking_port/P = cast_off[S]
+		docked_shuttles -= S
+		cast_off_docked_shuttle(S, "the [name] is departing for [P.areaname], where there's no room for us alongside it")
+		message_admins("<span class='notice'>[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname]. [formatJumpTo(S.linked_port)]</span>")
+		log_game("[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname].")
 
 	//****Finally, move the area***
 	if(move_area_to(get_turf(linked_port), target_turf, rotate))
@@ -724,16 +796,16 @@
 				if(!S.move_to_dock(our_moved_dock, ignore_innacuracy = 1))
 					// It's still where we were and its dock has left with us: undock it, so it doesn't think it's
 					// still docked to us (and isn't dragged along from afar next time) and its crew can fly it away.
-					S.linked_port.undock()
-					S.current_port = null
-					for(var/obj/machinery/computer/shuttle_control/C in S.control_consoles)
-						C.announce("Docking clamps released: the [name] departed without us. The shuttle is adrift.")
+					// docked_shuttle_can_follow() normally catches this before we move; it can't predict rotations.
+					cast_off_docked_shuttle(S, "the [name] departed without us")
 					message_admins("<span class='notice'>WARNING: [S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname]. It was undocked and left behind at [formatJumpTo(S.linked_port)].</span>")
 					log_game("[S.name] ([S.type]) was docked to [name] ([type]) but failed to follow it to [D.areaname]. It was undocked and left behind.")
 
 		log_game("[name] ([type]) moved to [D.areaname]")
 
+		var/obj/docking_port/old_port = current_port
 		current_port = D
+		docking_moved(old_port, D)
 
 		if(source_vz)
 			INVOKE_EVENT(src, /event/shuttle_departed, "vz" = source_vz, "shuttle" = src)
@@ -751,6 +823,54 @@
 
 		return 1
 	return
+
+//Undocks S, which is docked to us but won't be coming along, and tells its crew why.
+/datum/shuttle/proc/cast_off_docked_shuttle(datum/shuttle/S, reason)
+	S.linked_port.undock()
+	S.current_port = null
+	for(var/obj/machinery/computer/shuttle_control/C in S.control_consoles)
+		C.announce("Docking clamps released: [reason]. The shuttle is adrift.")
+
+//Could S, docked to us at dock, come along if we moved to P? A docked shuttle sits beside us, so when we move without
+//rotating it moves by the same offset (see the docked shuttles loop in move_to_dock()). Returns TRUE when that can't be
+//predicted (we'd rotate, or land off target): the move itself then decides.
+/datum/shuttle/proc/docked_shuttle_can_follow(datum/shuttle/S, obj/docking_port/destination/dock, obj/docking_port/P)
+	if(P in temporary_destinations) //Docking alongside another shuttle, which predicts rotations and keeps clear of the vlevel's edges
+		return carried_shuttle_fits_at_dock(S, dock, P)
+	var/turf/our_turf = get_turf(linked_port)
+	var/turf/their_turf = get_turf(S.linked_port)
+	if(!our_turf || !their_turf || their_turf != dock.get_docking_turf())
+		return TRUE
+	if(innacuracy || (can_rotate && linked_port.dir != turn(P.dir, 180)))
+		return TRUE
+	var/turf/target = P.get_docking_turf()
+	if(!target)
+		return FALSE
+	return S.fits_when_shifted(target.x - our_turf.x, target.y - our_turf.y, target.z, P.get_virtual_z())
+
+//Would every turf of ours have somewhere to go if we were shifted by (dx, dy) onto z-level z? Mirrors the checks
+//move_area_to() makes before moving anything, for a move without rotation. If vz is given we must also fit inside it,
+//so we don't crush whatever is in the vlevel next door.
+/datum/shuttle/proc/fits_when_shifted(dx, dy, z, datum/virtual_z/vz)
+	var/list/our_own_turfs = list()
+	var/list/our_turfs = list()
+	for(var/area/shuttle_area in linked_areas)
+		for(var/turf/T in shuttle_area.contents)
+			our_turfs += T
+			our_own_turfs["[T.x];[T.y];[T.z]"] = TRUE
+	for(var/turf/T in our_turfs)
+		var/new_x = T.x + dx
+		var/new_y = T.y + dy
+		if(vz && (new_x < vz.x_min || new_x > vz.x_max || new_y < vz.y_min || new_y > vz.y_max))
+			return FALSE
+		var/area/A = get_area(locate(new_x, new_y, z))
+		if(!A)
+			return FALSE
+		if(!destroy_everything && !A.shuttle_can_crush)
+			return FALSE
+		if(our_own_turfs["[new_x];[new_y];[z]"])
+			return FALSE
+	return TRUE
 
 //Wipes any obj/mob left behind in a transit vlevel after the shuttle has moved out.
 //Turfs belonging to a shuttle area are skipped, so a shuttle stranded in the transit vlevel (e.g. one that was docked to us and failed to follow) isn't wiped.
@@ -1288,7 +1408,7 @@
 		switch(S.initialize())
 			if(INIT_NO_AREA)
 				shuttles -= S
-				if(S.is_special())
+				if(S.is_special() && !S.may_be_absent())
 					var/msg = S.starting_area_path ? "- \"[S.starting_area_path]\" was given as a starting area." : ""
 					warning("Invalid or missing starting area for [S.name] ([S.type]) [msg]")
 				else
@@ -1323,6 +1443,7 @@
 /datum/shuttle/custom
 	name = "custom shuttle"
 	can_link_to_computer = LINK_FREE
+	dockability = SHUTTLE_DOCKING_VISIBLE
 
 /datum/shuttle/proc/show_outline(var/mob/user, var/turf/centered_at)
 	if(!user)

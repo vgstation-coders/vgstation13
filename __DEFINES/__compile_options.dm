@@ -28,8 +28,6 @@
 //#define MAP_OVERRIDE 7
 // snaxi.dm
 //#define MAP_OVERRIDE 8
-// nrvhorizon.dm
-//#define MAP_OVERRIDE 9
 // synergy.dm
 //#define MAP_OVERRIDE 10
 // waystation.dm

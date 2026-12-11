@@ -73,6 +73,55 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 		*** DO NOT FUCK WITH THIS FILE OR YOU WILL CAUSE MERGE CONFLICTS. ***
 		-->
 		<div class="commit sansserif">
+			<h2 class="date">2026.12.11</h2>
+			<h3 class="author">DamianX updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Snaxi: the south station&#39;s air vents and scrubbers are no longer plumbed into the same pipes, so vents there supply air and scrubbers remove it.</li>
+			</ul>
+			<h3 class="author">west3436 updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="experiment">On OpenDream, the client can draw the lights itself, with real shadows. It&#39;s off by default.</li>
+				<li class="rscadd">Shuttles that allow it can now request to dock alongside each other from their shuttle consoles. The ship, its transfer shuttle, the Vox trade ship, the salvage shuttle and custom shuttles can dock.</li>
+			</ul>
+			<h2 class="date">2026.12.10</h2>
+			<h3 class="author">DamianX updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Examining from inside something now works with both shift-click and the right-click menu, such as a pAI in its card or a mob in a locker.</li>
+			</ul>
+			<h3 class="author">jknpj updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">The atmos monitoring computer&#39;s station map is no longer squeezed on maps smaller than 500 tiles.</li>
+				<li class="bugfix">Alarm markers on the atmos map now sit on their tile at every zoom level instead of half a tile off.</li>
+				<li class="bugfix">Changing species now drops clothing the new species cannot wear.</li>
+				<li class="bugfix">A fat mutation left over from a previous species no longer blocks clothing on a species that cannot be fat.</li>
+				<li class="bugfix">In-mouth items such as cigarettes fall off when changing to a species without a mouth.</li>
+				<li class="bugfix">A fat mutation left over from a previous species no longer slows a species that cannot be fat.</li>
+				<li class="bugfix">Monkeyizing and humanizing now preserve non-species languages and abilities.</li>
+				<li class="bugfix">Cyborg light amplification no longer loses its green overlay every tick.</li>
+				<li class="bugfix">A cyborg&#39;s sensor mode no longer stays on after dying.</li>
+				<li class="bugfix">Autotraitor no longer runtimes when the only living players are AIs or MoMMIs; the ruleset does not fire without an eligible candidate.</li>
+				<li class="bugfix">Forcing autotraitor with no eligible candidates no longer spends threat.</li>
+				<li class="bugfix">Plating a lit hardsuit helmet no longer makes it look unlit.</li>
+				<li class="bugfix">Washing your hands no longer puts out a cigarette in your mouth.</li>
+				<li class="bugfix">Water that misses your hands no longer unglues the items you are holding.</li>
+				<li class="bugfix">The foam dispenser&#39;s control panel no longer shows an Activate link that does nothing while the dispenser is disabled.</li>
+				<li class="bugfix">Borers no longer get stuck or half-attached when their host&#39;s limb organ disappears.</li>
+				<li class="bugfix">Holy artifacts now protect against simple mob vampires.</li>
+				<li class="bugfix">Thralls are now immune to the simple mob vampire&#39;s glare and death shriek.</li>
+				<li class="bugfix">MoMMIs can no longer enter vents while their parking brake is on.</li>
+				<li class="bugfix">Legless pilots can move exosuits again.</li>
+				<li class="bugfix">Dual-wielded roulette revolvers now fire instead of un-wielding.</li>
+				<li class="bugfix">Roulette revolvers now shoot an adjacent target point blank on harm intent instead of pistol-whipping it.</li>
+				<li class="tweak">Roulette revolvers can now be fired into your own mouth and used in the gun religion&#39;s conversion ritual, like other guns. Both use up a shot.</li>
+			</ul>
+			<h3 class="author">west3436 updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Fixed timers waiting on later timers before firing.</li>
+				<li class="tweak">Reduced server lag spikes.</li>
+				<li class="rscdel">Removed the NRV Horizon map.</li>
+				<li class="bugfix">The black site vault&#39;s extinguisher and watertank now hold holy water.</li>
+				<li class="tweak">The server finishes starting up faster.</li>
+			</ul>
 			<h2 class="date">2026.12.07</h2>
 			<h3 class="author">13spacemen updated:</h3>
 			<ul class="changes bgimages16">
@@ -90,6 +139,10 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<li class="bugfix">Cyborgs can no longer enable a sensor augmentation from a picker left open through a module reset or a stun.</li>
 				<li class="bugfix">Shooting something on your own tile now works like any other shot: temperature guns use their setting, buckshot spreads into pellets, low-power Polar Star shots are weak, rockets explode, flare shots leave a flare, and the hit is logged.</li>
 				<li class="tweak">Shots at a target on your own tile can now miss, the same way shots at an adjacent target can.</li>
+				<li class="bugfix">MoMMIs can no longer engage their parking brake while inside pipes.</li>
+				<li class="bugfix">Shuttles docked to the NTEV Odyssey (like the vox skipjack) are now released before the ship leaves if they can&#39;t come along, instead of getting stranded in hyperspace.</li>
+				<li class="bugfix">The vox skipjack docked at the Odyssey&#39;s port breach now fits in hyperspace and no longer pokes out into empty space.</li>
+				<li class="bugfix">A shuttle released by the Odyssey can dock back at the same spot once the ship returns.</li>
 			</ul>
 			<h3 class="author">SECBATON-GRIFFON updated:</h3>
 			<ul class="changes bgimages16">
@@ -133,6 +186,9 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<li class="bugfix">Point-blank gunshots now report success and no longer runtime while playing their fire sound.</li>
 				<li class="bugfix">Dual-wielded guns now shoot mobs within reach on harm intent instead of pistol-whipping them.</li>
 				<li class="bugfix">Cyborg sensor augmentations (thermal, meson, night vision) now turn off when the module is reset, power is lost, or a meson-blocking area is entered.</li>
+				<li class="bugfix">Xenoarch guns no longer spawn with ammunition that does not match their caliber.</li>
+				<li class="tweak">Xenoarch guns now fire the ammunition of their caliber, including explosive .75 rounds.</li>
+				<li class="bugfix">Cyborgs can now operate digital valves.</li>
 			</ul>
 			<h3 class="author">west3436 updated:</h3>
 			<ul class="changes bgimages16">
@@ -1486,34 +1542,6 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 			<h3 class="author">west3436 updated:</h3>
 			<ul class="changes bgimages16">
 				<li class="tweak">Converted the CMC UI to TGUI.</li>
-			</ul>
-			<h2 class="date">2026.01.07</h2>
-			<h3 class="author">DeityLink updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="imageadd">Added particles to the Occult Blood Test chemical reaction that display the flames that were only depicted in flavor text until now.</li>
-				<li class="imageadd">Added a custom sound to the Occult Blood Test chemical reaction that varies in volume depending on how many flames are created.</li>
-			</ul>
-			<h3 class="author">Eneocho updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="tweak">You can now make snowballs from box of winter snow easier without needing to drop your existing snowball first.</li>
-			</ul>
-			<h3 class="author">Inorien updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Pipenets should build more reliably now, fixing strange cases where gas wouldn&#39;t flow through devices</li>
-				<li class="bugfix">AIs can once again state laws containing &#34; without crashing their nanoui</li>
-			</ul>
-			<h3 class="author">SonixApache updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">wiping off someone else&#39;s make-up now actually works</li>
-			</ul>
-			<h3 class="author">west3436 updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Fixed using shovels on snow not producing snowballs.</li>
-			</ul>
-			<h2 class="date">2026.01.04</h2>
-			<h3 class="author">vampirebat74 updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="rscadd">Adds containment cell vaults and the &#34;abnormality&#34; spawner</li>
 			</ul>
 		</div>
 		<!--

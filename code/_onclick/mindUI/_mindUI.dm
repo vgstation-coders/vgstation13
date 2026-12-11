@@ -478,7 +478,7 @@ var/list/mind_ui_windows_by_host = list()
 	E.UpdateUIScreenLoc()
 	AddElement(E)
 	flick(effect_state, E)
-	add_timer(new /callback(src, nameof(src::RemoveElement()), E), duration)
+	addtimer(new /callback(src, nameof(src::RemoveElement()), E), duration)
 	return E
 
 //////////////////// INTERACTION ////////////////////
