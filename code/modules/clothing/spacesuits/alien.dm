@@ -168,8 +168,8 @@
 	desc = "A sleek black suit. It seems to have a tail, and is very heavy."
 	var/step_sound = ""
 
-/obj/item/clothing/suit/space/vox/stealth/New()
-  ..()
+/obj/item/clothing/suit/space/vox/stealth/initialize(mapload)
+  . = ..()
   if(Holiday == APRIL_FOOLS_DAY)
     name = "vox suit"
     desc = "Squeak."
@@ -314,8 +314,8 @@
 	desc = "A sleek black suit. It seems to have a tail, and is very heavy."
 	var/step_sound = ""
 
-/obj/item/clothing/suit/space/vox/civ/trader/stealth/New()
-  ..()
+/obj/item/clothing/suit/space/vox/civ/trader/stealth/initialize(mapload)
+  . = ..()
   if(Holiday == APRIL_FOOLS_DAY)
     name = "vox suit"
     desc = "Squeak."

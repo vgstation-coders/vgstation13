@@ -1096,8 +1096,8 @@
 	var/Flush = 30
 	var/uses = 5 // uses before it goes inert
 
-/obj/item/slime_core/New()
-		..()
+/obj/item/slime_core/initialize(mapload)
+		. = ..()
 		create_reagents(100)
 		POWERFLAG = rand(1,10)
 		uses = rand(7, 25)

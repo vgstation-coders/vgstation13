@@ -2386,8 +2386,8 @@
 	filling_color = "#EFE5D4"
 	valid_utensils = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/popcorn/New()
-		..()
+/obj/item/weapon/reagent_containers/food/snacks/popcorn/initialize(mapload)
+		. = ..()
 		eatverb = pick("bite","crunch","nibble","gnaw","gobble","chomp")
 		unpopped = rand(unpopped_min,unpopped_max)
 		reagents.add_reagent(NUTRIMENT, 2)
@@ -3351,8 +3351,8 @@
 	food_flags = FOOD_MEAT
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/crab_sticks/New()
-		..()
+/obj/item/weapon/reagent_containers/food/snacks/crab_sticks/initialize(mapload)
+		. = ..()
 		reagents.add_reagent(NUTRIMENT, 4)
 		reagents.add_reagent(SUGAR, 1)
 		reagents.add_reagent(SODIUMCHLORIDE, 1)
@@ -3366,8 +3366,8 @@
 	bitesize = 2
 	base_crumb_chance = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/crabcake/New()
-		..()
+/obj/item/weapon/reagent_containers/food/snacks/crabcake/initialize(mapload)
+		. = ..()
 		reagents.add_reagent(NUTRIMENT, 4)
 
 /obj/item/weapon/reagent_containers/food/snacks/sandwich

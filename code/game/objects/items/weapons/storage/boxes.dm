@@ -974,8 +974,8 @@
 	one_way = 1
 
 //Every clothing box will base its label overlay off of the first object in its contents. Keep that in mind when making a new clothing box.
-/obj/item/weapon/storage/box/smartbox/clothing_box/New()
-    ..()
+/obj/item/weapon/storage/box/smartbox/clothing_box/initialize(mapload)
+    . = ..()
     if(contents.len)
         var/mutable_appearance/M = new(contents[1])
         M.layer = FLOAT_LAYER

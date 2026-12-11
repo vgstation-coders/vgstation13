@@ -390,8 +390,8 @@
 	var/sensor_tag="air_sensor"
 	frequency=1443
 	var/temperature=1000
-/obj/machinery/computer/general_air_control/atmos_automation/air_mixing/New()
-		..()
+/obj/machinery/computer/general_air_control/atmos_automation/air_mixing/initialize(mapload)
+		. = ..()
 		buildO2()
 		buildN2()
 		buildOutletVent()

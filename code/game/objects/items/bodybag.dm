@@ -20,8 +20,8 @@
 	max_combined_w_class = 21
 	can_only_hold = list("/obj/item/bodybag") //Needed due to the last two variables, figures
 
-/obj/item/weapon/storage/box/bodybags/New()
-		..()
+/obj/item/weapon/storage/box/bodybags/initialize(mapload)
+		. = ..()
 		new /obj/item/bodybag(src)
 		new /obj/item/bodybag(src)
 		new /obj/item/bodybag(src)

@@ -7,8 +7,8 @@
    icon = 'icons/obj/storage/smallboxes.dmi'
    icon_state = "nt"
 
-/obj/item/weapon/storage/box/nt_disguise_kit/New()
-   ..()
+/obj/item/weapon/storage/box/nt_disguise_kit/initialize(mapload)
+   . = ..()
    new /obj/item/weapon/card/id/nt_disguise(src)
    new /obj/item/clothing/mask/gas/voice/detective(src)
    new /obj/item/weapon/pocket_mirror/comb(src)

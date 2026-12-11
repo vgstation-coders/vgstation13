@@ -462,13 +462,12 @@
 
 	flags = PROXMOVE
 
-/obj/effect/alien/egg/New()
-	if(aliens_allowed)
-		..()
-		spawn(rand(MIN_GROWTH_TIME,MAX_GROWTH_TIME))
-			Grow()
-	else
-		qdel(src)
+/obj/effect/alien/egg/initialize(mapload)
+	. = ..()
+	if(!aliens_allowed)
+		return INITIALIZE_HINT_QDEL
+	spawn(rand(MIN_GROWTH_TIME,MAX_GROWTH_TIME))
+		Grow()
 
 /obj/effect/alien/egg/attack_paw(user as mob)
 	if(isalien(user))

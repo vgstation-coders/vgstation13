@@ -292,8 +292,8 @@ var/global/list/lemuria_stuff = list(
 	overlays.len = 0
 	..()
 
-/obj/item/cosmic_grill/preloaded/New()
-    ..()
+/obj/item/cosmic_grill/preloaded/initialize(mapload)
+    . = ..()
     cookvessel = new /obj/item/weapon/reagent_containers/pan(src)
     update_icon()
 
