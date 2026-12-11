@@ -35,7 +35,9 @@ var/list/all_light_sources = list()
 	var/lowpriority=FALSE
 
 #ifdef OPENDREAM_LIGHTS_EXIST
-	var/client_light    // The light OpenDream clients draw for us, see update_client_light()
+	var/client_light    // The light OpenDream draws for us, see update_client_light()
+	var/turf/reached_from // Where we were, and how far we reached, when we last found the turfs we reach
+	var/reached_range
 #endif
 
 /datum/light_source/New(var/atom/owner, var/atom/top, var/lowp=FALSE)
@@ -238,6 +240,10 @@ var/list/all_light_sources = list()
 		applied_lum_g *= sun.eclipse_color_green
 		applied_lum_b *= sun.eclipse_color_blue
 
+#ifdef OPENDREAM_LIGHTS_EXIST
+	update_client_light()
+	reach_turfs()
+#else
 	FOR_DVIEW(var/turf/T, light_range, source_turf, INVISIBILITY_LIGHTING)
 		apply_lum_to_turf(T,update_gen)
 
@@ -247,17 +253,16 @@ var/list/all_light_sources = list()
 				apply_lum_to_turf(P.target_turf,update_gen)
 
 	update_gen++
+#endif
 
 #ifdef OPENDREAM_LIGHTS_EXIST
-	update_client_light()
-
-// On OpenDream, players can have their client draw the lights itself (opendream.lights), with real shadows. The lighting here
-// still decides how bright a tile is for everything else, and what everyone else sees.
+// On OpenDream, OpenDream works out how much light each tile gets from the lights we give it, with real shadows and light
+// bouncing off the floor. Its clients draw that, and get_lumcount() reads it, so the game sees what players see. Nothing here
+// works light out by corners.
 /datum/light_source/proc/update_client_light()
-	var/range = light_range
+	var/range = client_light_range()
 	var/power = light_power
-	if (sun && (sun.eclipse == ECLIPSE_ONGOING) && (top_atom.z == map.zMainStation) && !source_atom.get_cult_power())
-		range = max(1.4, range * sun.eclipse_rate)
+	if (eclipsed())
 		power *= sun.eclipse_rate
 
 	// Lights on a wall are in the tile in front of it
@@ -269,6 +274,57 @@ var/list/all_light_sources = list()
 		offset_y = clamp(offset[2], -13, 13)
 
 	client_light = opendream_light(client_light, top_atom, range, power, rgb(applied_lum_r * 255, applied_lum_g * 255, applied_lum_b * 255), offset_x, offset_y)
+
+/datum/light_source/proc/eclipsed()
+	return sun && (sun.eclipse == ECLIPSE_ONGOING) && (top_atom.z == map.zMainStation) && !source_atom.get_cult_power()
+
+/datum/light_source/proc/client_light_range()
+	return eclipsed() ? max(1.4, light_range * sun.eclipse_rate) : light_range
+
+// The tiles we light make a turf visible in the dark: the turfs we can see whose nearest corner the lighting here would
+// have lit. They keep us in their affecting_lights.
+#define LIGHT_REACHES(T, range) ((abs(T.x - source_turf.x) - 0.5) ** 2 + (abs(T.y - source_turf.y) - 0.5) ** 2 + LIGHTING_HEIGHT < (range) ** 2)
+
+/datum/light_source/proc/reach_turfs(var/force = FALSE)
+	var/range = client_light_range()
+	if (!force && source_turf == reached_from && range == reached_range)
+		return // Only our power or color changed
+
+	reached_from = source_turf
+	reached_range = range
+	var/list/turf/reached = list()
+	if (range * range > LIGHTING_HEIGHT + 0.5) // Or we don't reach even our own turf's corners
+		FOR_DVIEW(var/turf/T, light_range, source_turf, INVISIBILITY_LIGHTING)
+			if (!LIGHT_REACHES(T, range))
+				continue
+
+			reached += T
+			if (istype(T, /turf/portal))
+				var/turf/portal/P = T
+				if (P.target_turf)
+					reached += P.target_turf
+
+	for (var/turf/T in reached - affecting_turfs)
+		if (!T.affecting_lights)
+			T.affecting_lights = list()
+		T.affecting_lights += src
+		if (T.lighting_overlay && !T.lighting_overlay.luminosity)
+			T.lighting_overlay.luminosity = 1
+
+	for (var/turf/T in affecting_turfs - reached)
+		unreach_turf(T)
+
+	affecting_turfs = reached
+
+/datum/light_source/proc/unreach_turf(var/turf/T)
+	if (!T.affecting_lights)
+		return
+
+	T.affecting_lights -= src
+	if (!T.affecting_lights.len && T.lighting_overlay && T.lighting_overlay.luminosity == 1)
+		T.lighting_overlay.luminosity = 0
+
+#undef LIGHT_REACHES
 
 // Where in our tile our light comes from, in pixels
 /atom/proc/client_light_offset()
@@ -329,10 +385,14 @@ var/list/all_light_sources = list()
 	applied = FALSE
 
 #ifdef OPENDREAM_LIGHTS_EXIST
+	// Otherwise apply_lum() follows, which only changes what did change
 	if (destroyed)
 		client_light = opendream_light(client_light) // Removes it
-#endif
-
+		for (var/turf/T in affecting_turfs)
+			unreach_turf(T)
+		affecting_turfs.Cut()
+		reached_from = null
+#else
 	for (var/turf/T in affecting_turfs)
 		if (!T.affecting_lights)
 			T.affecting_lights = list()
@@ -346,6 +406,7 @@ var/list/all_light_sources = list()
 		C.affecting -= src
 
 	effect_str.Cut()
+#endif
 
 /datum/light_source/proc/recalc_corner(var/datum/lighting_corner/C)
 	if (effect_str.Find(C)) // Already have one.
@@ -354,6 +415,9 @@ var/list/all_light_sources = list()
 	APPLY_CORNER(C)
 
 /datum/light_source/proc/smart_vis_update()
+#ifdef OPENDREAM_LIGHTS_EXIST
+	reach_turfs(TRUE) // OpenDream sees for itself what stops light
+#else
 	var/list/datum/lighting_corner/corners = list()
 	var/list/turf/turfs                    = list()
 	FOR_DVIEW(var/turf/T, light_range, source_turf, 0)
@@ -402,6 +466,7 @@ var/list/all_light_sources = list()
 		REMOVE_CORNER(C)
 		C.affecting -= src
 		effect_str -= C
+#endif
 
 #undef effect_update
 #undef LUM_FALLOFF
