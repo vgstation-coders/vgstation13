@@ -1,0 +1,9 @@
+{
+	"file": "code/modules/unit_tests/__unit_test_includes.dm",
+	"scannable_directory": "code/modules/unit_tests/",
+	"subdirectories": false,
+	"excluded_files": [
+		"sqlite_unit_testing_procs.dm"
+	],
+	"forbidden_includes": []
+}

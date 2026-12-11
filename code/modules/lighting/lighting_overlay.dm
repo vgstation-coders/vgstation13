@@ -11,6 +11,10 @@
 	layer            = LIGHTING_LAYER
 	invisibility     = INVISIBILITY_LIGHTING
 
+	#ifdef OPENDREAM_LIGHTS_EXIST
+	appearance_flags = OPENDREAM_LIGHTMAP // See /datum/light_source/proc/update_client_light()
+	#endif
+
 	var/needs_update = FALSE
 
 	#if WORLD_ICON_SIZE != 32
@@ -76,6 +80,9 @@
 		var/nano_G = RGB[2]/255
 		var/nano_B = RGB[3]/255
 		luminosity = 3
+		#ifdef OPENDREAM_LIGHTS_EXIST
+		appearance_flags &= ~OPENDREAM_LIGHTMAP // The paint glows by itself, without a light source
+		#endif
 		color  = list(
 			max(nano_R, cr.cache_r), max(nano_G, cr.cache_g), max(nano_B, cr.cache_b), 0,
 			max(nano_R, cg.cache_r), max(nano_G, cg.cache_g), max(nano_B, cg.cache_b), 0,
@@ -84,6 +91,9 @@
 			0, 0, 0, 1
 		)
 	else
+		#ifdef OPENDREAM_LIGHTS_EXIST
+		appearance_flags |= OPENDREAM_LIGHTMAP
+		#endif
 		var/max = max(cr.cache_mx, cg.cache_mx, cb.cache_mx, ca.cache_mx)
 		color  = list(
 			cr.cache_r, cr.cache_g, cr.cache_b, 0,
