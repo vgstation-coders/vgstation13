@@ -48,7 +48,7 @@ var/queued_event_expiry = 0
 
 	var/list/drawing = list()
 	for(var/datum/event/E in possibleEvents)
-		drawing[E] = max(0,E.can_start(active_with_role) - E.recency_weight()) //Reminder: never have negatives when using pickweight
+		drawing[E] = E.get_draw_weight(active_with_role)
 
 	var/datum/event/picked_event = pickweight(drawing)
 	if(!picked_event)
@@ -133,7 +133,7 @@ var/queued_event_expiry = 0
 	var/list/active_with_role = number_active_with_role()
 	var/list/drawing = list()
 	for(var/datum/event/E in possibleEvents)
-		drawing[E] = max(0, E.can_start(active_with_role) - E.recency_weight())
+		drawing[E] = E.get_draw_weight(active_with_role)
 
 	for(var/i = 1 to 10)
 		var/datum/event/picked = pickweight(drawing)
@@ -146,6 +146,12 @@ var/queued_event_expiry = 0
 		// Map gate still unmet for this event; remove it from drawing and retry
 		drawing -= picked
 	message_admins("EVENT QUEUE FALLBACK: no valid event found in 10 rolls.")
+
+//This event's weight in the random draw, scaled by the sector modifier if there is one
+/datum/event/proc/get_draw_weight(var/list/active_with_role)
+	. = max(0, can_start(active_with_role) - recency_weight()) //Reminder: never have negatives when using pickweight
+	if(sector_modifier)
+		. *= sector_modifier.event_weight(src)
 
 // Returns a list of how many characters are currently active with a specific role
 // see: (not logged out, not AFK for more than 10 minutes)

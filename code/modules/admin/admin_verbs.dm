@@ -94,7 +94,8 @@ var/list/admin_verbs_admin = list(
 	/client/proc/toggle_admin_examine,
 	/client/proc/beasts_panel,	/* Lists all forgotten beasts generated, along with their characteristics */
 	/client/proc/show_heatmaps,
-	/datum/admins/proc/procedural_generation_panel
+	/datum/admins/proc/procedural_generation_panel,
+	/datum/admins/proc/sector_modifier_panel
 )
 var/list/admin_verbs_ban = list(
 	/client/proc/unban_panel,

@@ -47,6 +47,8 @@ var/scheduledEvent = null
 				roundlength_modifier = 0.45
 
 		var/next_event_delay = round(rand(eventTimeLower, eventTimeUpper)*playercount_modifier*roundlength_modifier,1) MINUTES
+		if(sector_modifier)
+			next_event_delay = round(next_event_delay * sector_modifier.event_delay_multiplier)
 		scheduledEvent = world.timeofday + next_event_delay  //in deciseconds
 		message_admins("Random event call. Next event call in [next_event_delay/600] minutes.")
 

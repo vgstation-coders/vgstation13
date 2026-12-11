@@ -125,6 +125,8 @@
 #define PLANET_SCANNER_SCAN_MODULE_EFFICIENCY 0.75 // Energy efficiency per scanning module tier
 #define PLANET_SCANNER_TICK_DURATION 2 // Seconds per process tick
 #define PLANET_SCANNER_DISK_PRINT_COOLDOWN 30 SECONDS // Cooldown between disk prints
+#define PLANET_SCANNER_ENCOUNTER_CHANCE 20 // Percent chance that an active scan finds an encounter instead of a planet
+#define PLANET_SCANNER_PASSIVE_ENCOUNTER_CHANCE 50 // Same, for passive scans in hyperspace
 
 // Power constants (Watts) for different capacitor tiers
 #define POWER_T1 10000 // 10 kW
@@ -222,7 +224,17 @@
 /// Calculate the energy required for the next scan
 /// Energy requirement doubles with each completed scan, modified by efficiency upgrades
 /obj/machinery/planet_scanner/proc/calculate_required_energy()
-	required_scan_energy = round(PLANET_SCANNER_BASE_ENERGY_COST * (PLANET_SCANNER_ENERGY_EXPONENT ** scans_completed) * energy_efficiency_modifier)
+	required_scan_energy = round(PLANET_SCANNER_BASE_ENERGY_COST * (PLANET_SCANNER_ENERGY_EXPONENT ** scans_completed) * energy_efficiency_modifier * get_scan_time_multiplier())
+
+/// How much longer scans take in this sector
+/obj/machinery/planet_scanner/proc/get_scan_time_multiplier()
+	return sector_modifier ? sector_modifier.scan_time_multiplier : 1
+
+/// Percent chance that a scan finds an encounter instead of a planet, after the sector modifier
+/obj/machinery/planet_scanner/proc/get_encounter_chance(base_chance)
+	if(!sector_modifier)
+		return base_chance
+	return clamp(base_chance + sector_modifier.encounter_chance_bonus, 0, 100)
 
 /// Get the amount of power available from the area's APC
 /// Returns: Available power in Watts, or 0 if no APC is available
@@ -518,7 +530,7 @@
 	use_power = MACHINE_POWER_USE_IDLE // Stop consuming power
 	SSmapping.scanning = FALSE
 
-	if(prob(20)) // 20% chance of detecting an encounter instead of a planet
+	if(prob(get_encounter_chance(PLANET_SCANNER_ENCOUNTER_CHANCE)))
 		spawn_new_encounter()
 		finalize_scan()
 	else
@@ -549,8 +561,7 @@
 
 /// Select a random planet type from available types
 /obj/machinery/planet_scanner/proc/select_random_planet_type()
-	var/list/available_planets = SSmapping.planet_types.Copy()
-	return pick(available_planets)
+	return SSmapping.pick_planet_type()
 
 /// Spawn a new encounter zone
 /obj/machinery/planet_scanner/proc/spawn_new_encounter()
@@ -645,7 +656,7 @@
 
 /// Reduce exponential growth by 50% - use 1.5 exponent instead of 2
 /obj/machinery/planet_scanner/shuttle/calculate_required_energy()
-	required_scan_energy = round(PLANET_SCANNER_BASE_ENERGY_COST * (1.5 ** scans_completed) * energy_efficiency_modifier)
+	required_scan_energy = round(PLANET_SCANNER_BASE_ENERGY_COST * (1.5 ** scans_completed) * energy_efficiency_modifier * get_scan_time_multiplier())
 
 /// Override to also require shuttle to be in space
 /obj/machinery/planet_scanner/shuttle/can_start_scan()
@@ -671,7 +682,7 @@
 			update_icon()
 		// 50% chance each tick to advance by 1/150 - averages ~10 min (300 ticks) to complete
 		if(prob(50))
-			passive_scan_progress += 1.0 / 150
+			passive_scan_progress += 1.0 / (150 * get_scan_time_multiplier())
 		if(passive_scan_progress >= 1.0)
 			complete_passive_scan()
 	else if(passive_scanning && !waiting_for_generation)
@@ -690,7 +701,7 @@
 
 	SSmapping.scanning = TRUE
 
-	if(prob(50))
+	if(prob(get_encounter_chance(PLANET_SCANNER_PASSIVE_ENCOUNTER_CHANCE)))
 		spawn_new_encounter()
 		SSmapping.scanning = FALSE
 		scans_completed++
@@ -870,6 +881,8 @@
 #undef PLANET_SCANNER_SCAN_MODULE_EFFICIENCY
 #undef PLANET_SCANNER_TICK_DURATION
 #undef PLANET_SCANNER_DISK_PRINT_COOLDOWN
+#undef PLANET_SCANNER_ENCOUNTER_CHANCE
+#undef PLANET_SCANNER_PASSIVE_ENCOUNTER_CHANCE
 #undef POWER_T1
 #undef POWER_T1_MIXED
 #undef POWER_T2

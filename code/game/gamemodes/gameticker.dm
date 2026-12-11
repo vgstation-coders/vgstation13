@@ -685,6 +685,9 @@ var/datum/controller/gameticker/ticker
 	spawn (rand(INTERCEPT_TIME_LOW , INTERCEPT_TIME_HIGH))
 		mode.send_intercept()
 
+	spawn (30 SECONDS)
+		announce_sector_modifier()
+
 	spawn()
 		feedback_set_details("round_start","[time2text(world.realtime)]")
 		if(ticker && ticker.mode)
