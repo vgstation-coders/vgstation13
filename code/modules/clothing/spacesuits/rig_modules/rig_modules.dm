@@ -123,7 +123,6 @@
 	desc = "An overclocked set of suit actuators. Diverts a large amount of cell power into the joints, trading runtime for unrestricted movement."
 	complexity = RIG_MODULE_COST_MAJOR
 	active_power_usage = RIG_OVERDRIVE_POWER_USAGE
-	radial_icon_state = "overdrive"
 	incompatible_modules = list(/obj/item/rig_module/speed_boost)
 
 /obj/item/rig_module/speed_boost/overdrive/modify_slowdown(var/value)
@@ -421,8 +420,6 @@
 	name = "hardsuit capacity expander"
 	desc = "An auxiliary power bus and mounting rail that lets a hardsuit carry one more module than its frame was built for."
 	complexity = 0 //It must not consume the capacity it provides.
-	toggleable = FALSE
-	radial_icon_state = "expansion"
 	var/capacity_bonus = RIG_EXPANSION_CAPACITY
 
 /obj/item/rig_module/expansion/installed(var/mob/user)

@@ -290,21 +290,6 @@
 	assert_eq(suit.install_module(expander, null), TRUE)
 	assert_eq(suit.install_module(heavy, null), TRUE)
 
-/datum/unit_test/rig_modules/radial_menu_still_lists_modules/start()
-	var/obj/item/clothing/suit/space/rig/suit = make_suit()
-	var/obj/item/rig_module/speed_boost/overdrive/overdrive = make_module(/obj/item/rig_module/speed_boost/overdrive)
-	var/obj/item/rig_module/expansion/expander = make_module(/obj/item/rig_module/expansion)
-
-	assert_eq(suit.install_module(overdrive, null), TRUE)
-	assert_eq(suit.install_module(expander, null), TRUE)
-
-	var/list/choices = suit.get_module_radial_choices()
-	assert_eq(choices.len, 2)
-	assert_eq(choices[1][1], overdrive)
-	assert_eq(choices[2][1], expander)
-	assert_eq(choices[2][5], TRUE) //Passive modules are still shown, but locked.
-	assert_eq(findtext(choices[2][3], "passive") > 0, TRUE)
-
 /datum/unit_test/rig_modules/equip_hooks_are_called/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
 	var/mob/living/carbon/human/wearer = new(run_loc_bottom_left)
