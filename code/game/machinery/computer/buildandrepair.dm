@@ -534,26 +534,9 @@
 				var/buildpath = src.circuit.build_path
 				if(arcanetampered || circuit.arcanetampered)
 					buildpath = pick(subtypesof(/obj/machinery/computer/fluff))
-				var/B = new buildpath ( src.loc )
-				if(circuit.powernet)
-					B:powernet = circuit.powernet
-				if(circuit.id_tag)
-					B:id_tag = circuit.id_tag
-				if(circuit.records)
-					B:records = circuit.records
-				if(circuit.frequency)
-					B:frequency = circuit.frequency
-				if(istype(circuit,/obj/item/weapon/circuitboard/supplycomp))
-					var/obj/machinery/computer/supplycomp/SC = B
-					var/obj/item/weapon/circuitboard/supplycomp/C = circuit
-					SC.can_order_contraband = C.contraband_enabled
-				else if(istype(circuit,/obj/item/weapon/circuitboard/arcade))
-					var/obj/machinery/computer/arcade/arcade = B
-					var/obj/item/weapon/circuitboard/arcade/C = circuit
-					arcade.import_game_data(C)
+				// The computer takes its settings from the board as it initializes.
+				var/B = new buildpath ( src.loc, circuit )
 				var/obj/machinery/MA = B
-				if(istype(MA))
-					MA.power_change()
 				if(istype(MA,/obj/machinery/computer))
 					var/obj/machinery/computer/CM = MA
 					CM.empproof = empproof // Transfer status to new item

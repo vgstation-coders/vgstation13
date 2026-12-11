@@ -1654,6 +1654,7 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 	layer = DISPOSALS_CHUTE_LAYER
 	density = 1
 	anchored = 1
+	var/turf/target	// this will be where the output objects are 'thrown' to.
 	var/active = 0
 	var/mode = 0
 	var/obj/structure/disposalpipe/trunk/trunk
@@ -1662,8 +1663,11 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 /obj/structure/disposaloutlet/supports_holomap()
 	return TRUE
 
-/obj/structure/disposaloutlet/initialize(mapload)
+/obj/structure/disposaloutlet/initialize(mapload, new_dir)
 	..()
+	if(new_dir)
+		dir = new_dir
+	target = get_ranged_target_turf(src, dir, 10)
 	if(mapload)
 		add_self_to_holomap()
 	return INITIALIZE_HINT_LATELOAD
@@ -1704,8 +1708,6 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 	playsound(src, 'sound/machines/hiss.ogg', 50, 0, 0)
 
 	if(H)
-		// Worked out here, not at creation: whoever builds an outlet sets its dir after new.
-		var/turf/target = get_ranged_target_turf(src, dir, 10)
 		for(var/atom/movable/AM in H)
 			AM.forceMove(src.loc)
 			AM.pipe_eject(dir)

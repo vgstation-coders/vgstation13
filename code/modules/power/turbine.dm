@@ -213,16 +213,18 @@
 
 
 
-/obj/machinery/computer/turbine_computer/New()
+/obj/machinery/computer/turbine_computer/initialize(mapload)
 	..()
-	spawn(5)
-		for(var/obj/machinery/compressor/C in machines)
-			if(id_tag == C.comp_id)
-				compressor = C
-		doors = new /list()
-		for(var/obj/machinery/door/poddoor/P in poddoors)
-			if(P.id_tag == id_tag)
-				doors += P
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/computer/turbine_computer/LateInitialize()
+	for(var/obj/machinery/compressor/C in machines)
+		if(id_tag == C.comp_id)
+			compressor = C
+	doors = new /list()
+	for(var/obj/machinery/door/poddoor/P in poddoors)
+		if(P.id_tag == id_tag)
+			doors += P
 
 /obj/machinery/computer/turbine_computer/attackby(obj/item/I as obj, mob/user as mob)
 

@@ -23,14 +23,36 @@
 	new /obj/structure/cult_legacy/tome(loc)
 	..()
 
-/obj/machinery/computer/initialize(mapload)
+/obj/machinery/computer/initialize(mapload, obj/item/weapon/circuitboard/board)
 	. = ..()
+	if(board)
+		apply_board(board)
 	if(!mapload && !(computer_flags & NO_ONOFF_ANIMS))
 		anim(target = src, a_icon = 'icons/obj/computer.dmi', flick_anim = on_flick)
 	if (icon_state == "old")
 		moody_state = "overlay_computer_old"//I hate doing that but a bunch of computers got varedited in maps so this covers them
 	power_change(TRUE)
 	
+//Takes the settings a computer frame's board carries, before the computer sets itself up with them.
+/obj/machinery/computer/proc/apply_board(obj/item/weapon/circuitboard/board)
+	var/untyped = src // Only some computers have these vars.
+	if(board.powernet)
+		untyped:powernet = board.powernet
+	if(board.id_tag)
+		id_tag = board.id_tag
+	if(board.records)
+		untyped:records = board.records
+	if(board.frequency)
+		untyped:frequency = board.frequency
+	if(istype(board, /obj/item/weapon/circuitboard/supplycomp))
+		var/obj/machinery/computer/supplycomp/SC = src
+		var/obj/item/weapon/circuitboard/supplycomp/C = board
+		SC.can_order_contraband = C.contraband_enabled
+	else if(istype(board, /obj/item/weapon/circuitboard/arcade))
+		var/obj/machinery/computer/arcade/arcade = src
+		var/obj/item/weapon/circuitboard/arcade/C = board
+		arcade.import_game_data(C)
+
 /obj/machinery/computer/Cross(atom/movable/mover, turf/target, height=1.5, air_group = 0)
 	if(istype(mover) && mover.checkpass(pass_flags_self))
 		return 1
