@@ -95,9 +95,11 @@ var/global/list/turf/phazontiles = list()
 		footstep_sound_barefoot = sounds_floor_barefoot
 		footstep_sound_claw = sounds_floor_claw
 
+	burntime = 0
 	if(!thermal_type || fireproof)
 		flammable = FALSE
 		thermal_material = null
+		on_fire = FALSE // The fire effect goes out without clearing this once the floor stops burning, and hotspots skip a floor that is on fire
 		return
 	if(!istype(thermal_material, thermal_type))
 		thermal_material = new thermal_type

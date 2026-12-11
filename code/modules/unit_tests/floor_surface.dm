@@ -57,6 +57,19 @@
 	F.make_tiled_floor(new /obj/item/stack/tile/wood(F))
 	assert_eq(F.flammable, FALSE)
 
+/datum/unit_test/floor_surface/burning/start()
+	var/turf/simulated/floor/F = make_floor(/turf/simulated/floor/wood)
+	F.on_fire = TRUE
+	F.burntime = 10 SECONDS
+	F.make_plating()
+	assert_eq(F.on_fire, FALSE)
+	assert_eq(F.burntime, 0)
+
+	F.make_tiled_floor(new /obj/item/stack/tile/wood(F))
+	assert_eq(F.flammable, TRUE)
+	assert_eq(F.on_fire, FALSE)
+	assert_eq(F.thermal_mass, 5)
+
 /datum/unit_test/floor_surface/debris/start()
 	var/mob/living/carbon/human/user = new(FLOOR_SURFACE_TEST_LOC)
 	user.a_intent = I_HELP
