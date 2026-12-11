@@ -40,13 +40,23 @@
 	var/datum/organ/internal/lungs/L = get_lungs()
 	if(!L)
 		return
-	if(!breath || breath.total_moles < BREATH_MOLES / 5 || breath.total_moles > BREATH_MOLES * 5)
-		if(prob(20))
-			L.take_damage(1,1)
+	var/current_breath_moles = 0
+	if(breath)
+		current_breath_moles = breath.total_moles
+	var/differential_damage = 0
+	// if the air pressure is below a fifth of average or above five times average
+	// and the differential between the last breath's pressure basically instantly goes to it from average
+	if(current_breath_moles - last_breath_moles < (BREATH_MOLES * -4) / 5 && current_breath_moles < BREATH_MOLES / 5)
+		differential_damage = unmix(current_breath_moles - last_breath_moles,(BREATH_MOLES * -4) / 5,-BREATH_MOLES)
+	if(current_breath_moles - last_breath_moles > BREATH_MOLES * 4 && current_breath_moles > BREATH_MOLES * 5)
+		differential_damage = unmix(current_breath_moles - last_breath_moles,BREATH_MOLES * 4,BREATH_MOLES * 5)
+	if(differential_damage)
+		L.take_damage(differential_damage,differential_damage)
 		if(!L.is_ruptured() && L.damage > 2)
 			var/chance_break = (L.damage / L.min_broken_damage)*100
 			if(prob(chance_break))
 				L.rupture()
+	last_breath_moles = breath ? breath.total_moles : 0
 
 /mob/living/carbon/human/breathe_lungs()
 	var/datum/organ/internal/lungs/L = get_lungs()
