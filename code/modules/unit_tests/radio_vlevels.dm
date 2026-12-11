@@ -61,3 +61,66 @@
 	assert_eq(broadcast_reaches(T, list(T.z), null), TRUE)
 	assert_eq(broadcast_reaches(T, list(T.z + 1), list(here)), FALSE)
 	assert_eq(broadcast_reaches(T, list(0), list(elsewhere)), TRUE)
+
+// A relay covers its own vLevel when it listens to its own z-level, and every vLevel of
+// the z-level it listens to otherwise ("Signal Locked to Station").
+/datum/unit_test/radio_vlevels/relay_coverage/start()
+	var/list/vlevels = test_vlevels()
+	var/datum/virtual_z/here = vlevels[1]
+	var/turf/T = test_turf(here)
+
+	var/other_z
+	for(var/datum/virtual_z/vz in map.getAllVLevels())
+		if(vz.parent_z && vz.parent_z.z != T.z)
+			other_z = vz.parent_z.z
+			break
+	if(!other_z)
+		fail("No vLevel on a z-level other than [T.z] to listen to")
+		return
+
+	var/obj/machinery/telecomms/relay/R = new(T)
+
+	var/datum/signal/own = new
+	own.data = list("level" = list(), "virtual_z" = list())
+	R.add_coverage(own)
+	assert_eq(json_encode(own.data["level"]), json_encode(list(T.z)))
+	assert_eq(length(own.data["virtual_z"]), 1)
+	if(!(here in own.data["virtual_z"]))
+		fail("Relay on its own z-level doesn't cover its own vLevel [here.name]")
+
+	R.listening_level = other_z
+	var/datum/signal/locked = new
+	locked.data = list("level" = list(), "virtual_z" = list())
+	R.add_coverage(locked)
+	assert_eq(json_encode(locked.data["level"]), json_encode(list(other_z)))
+	var/list/covered = locked.data["virtual_z"]
+	for(var/datum/virtual_z/vz in map.getAllVLevels())
+		if(vz.parent_z?.z == other_z && !(vz in covered))
+			fail("Relay locked to z-level [other_z] doesn't cover its vLevel [vz.name]")
+	if(here in covered)
+		fail("Relay locked to z-level [other_z] still covers its own vLevel [here.name]")
+
+	qdel(R)
+
+// A signal that matches one broadcast moments ago isn't broadcast again, but its sender
+// still learns which vLevels it reached.
+/datum/unit_test/radio_vlevels/duplicate_signal_keeps_coverage/start()
+	var/list/vlevels = test_vlevels()
+	var/datum/virtual_z/here = vlevels[1]
+	var/turf/T = test_turf(here)
+	var/obj/machinery/telecomms/broadcaster/B = new(T)
+	var/message = "vlevel coverage check [world.time]"
+
+	for(var/i in 1 to 2)
+		var/datum/signal/original = new
+		original.data = list("done" = 0, "level" = T.z)
+		var/datum/signal/copy = new
+		copy.frequency = COMMON_FREQ
+		copy.data = list("message" = message, "type" = 4, "slow" = 0, "traffic" = 0, "compression" = 0, "level" = list(), "original" = original)
+		B.receive_information(copy, null)
+		assert_eq(original.data["done"], 1)
+		assert_eq(broadcast_reaches(T, original.data["level"], original.data["virtual_z"]), TRUE)
+		if(!(here in original.data["virtual_z"]))
+			fail("Signal [i] came back without the broadcaster's vLevel")
+
+	qdel(B)

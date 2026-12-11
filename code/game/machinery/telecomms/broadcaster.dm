@@ -58,12 +58,25 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 	if(signal.data["message"])
 		// Prevents massive radio spam
 		signal.data["done"] = 1 // mark the signal as being broadcasted
-		// Search for the original signal and mark it as done as well
+
+		// Collect coverage from every relay (planetary, ship, or preset) reachable through our hub that can broadcast this signal.
+		if(!signal.data["virtual_z"])
+			signal.data["virtual_z"] = list()
+		add_coverage(signal)
+		for(var/obj/machinery/telecomms/hub/H in links)
+			for(var/obj/machinery/telecomms/relay/R in H.links)
+				if(R.can_send(signal))
+					R.add_coverage(signal)
+
+		// Search for the original signal and mark it as done as well. Its coverage is stored
+		// before the duplicate check below, so a sender whose signal matches a recent one
+		// still learns which z-levels and vLevels it reached.
 		var/datum/signal/original = signal.data["original"]
 		if(original)
 			original.data["done"] = 1
 			original.data["compression"] = signal.data["compression"]
 			original.data["level"] = signal.data["level"]
+			original.data["virtual_z"] = signal.data["virtual_z"]
 
 		var/signal_message = "[signal.frequency]:[signal.data["message"]]:[signal.data["realname"]]"
 		if(signal_message in recentmessages)
@@ -73,25 +86,6 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 		// This may be causing some performance issues. - N3X
 		if(signal.data["slow"] > 0)
 			sleep(signal.data["slow"]) // simulate the network lag if necessary
-
-		signal.data["level"] |= listening_level
-
-		// Collect coverage from every relay (planetary, ship, or preset) reachable through our hub that can broadcast this signal.
-		if(!signal.data["virtual_z"])
-			signal.data["virtual_z"] = list()
-		if(original) // So the sender can tell which vLevels its signal reached, not just which z-levels.
-			original.data["virtual_z"] = signal.data["virtual_z"]
-		var/datum/virtual_z/broadcaster_vz = get_virtual_z()
-		if(broadcaster_vz)
-			signal.data["virtual_z"] |= broadcaster_vz
-		for(var/obj/machinery/telecomms/hub/H in links)
-			for(var/obj/machinery/telecomms/relay/R in H.links)
-				if(!R.can_send(signal))
-					continue
-				signal.data["level"] |= R.listening_level
-				var/datum/virtual_z/rvz = R.get_virtual_z()
-				if(rvz)
-					signal.data["virtual_z"] |= rvz
 
 	   /** #### - Normal Broadcast - #### **/
 
