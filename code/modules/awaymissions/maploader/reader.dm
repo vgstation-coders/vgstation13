@@ -645,7 +645,8 @@ var/global/list/cached_parsed_maps = list()
 /dmm_suite/proc/instance_atom(var/path, var/list/attributes, var/x, var/y, var/z, var/rotate, var/overwrite, var/direct_turf_load = FALSE)
 	if(!path)
 		return
-	if(!overwrite && path == get_base_turf(z))
+	// A loaded tile of the base turf keeps what is already there, unless this is the main map loading into an empty world.
+	if(!overwrite && !direct_turf_load && path == get_base_turf(z))
 		return locate(x, y, z)
 	var/timestart = world.timeofday
 	var/atom/instance
