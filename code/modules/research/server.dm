@@ -132,8 +132,14 @@
 	name = "Centcom Central R&D Database"
 	server_id = -1
 
-/obj/machinery/r_n_d/server/centcom/initialize()
+/obj/machinery/r_n_d/server/centcom/initialize(mapload)
 	. = ..()
+	return INITIALIZE_HINT_LATELOAD // Once every server is there
+
+/obj/machinery/r_n_d/server/centcom/LateInitialize()
+	assign_server_ids()
+
+/obj/machinery/r_n_d/server/centcom/proc/assign_server_ids()
 	var/list/no_id_servers = list()
 	var/list/server_ids = list()
 	for(var/obj/machinery/r_n_d/server/S in machines)

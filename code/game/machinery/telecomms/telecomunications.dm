@@ -176,6 +176,10 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 		listening_level = position.z
 
 	if(autolinkers.len)
+		return INITIALIZE_HINT_LATELOAD // Once every machine is in telecomms_list
+
+/obj/machinery/telecomms/LateInitialize()
+	if(autolinkers.len)
 		// Links nearby machines
 		if(!long_range_link)
 			for(var/obj/machinery/telecomms/T in orange(20, src))

@@ -17,7 +17,7 @@
 	density = 0
 	layer = ABOVE_WINDOW_LAYER
 
-/obj/structure/sign/New()
+/obj/structure/sign/initialize(mapload)
 	. = ..()
 	if((plane != ABOVE_HUMAN_PLANE || layer != FENCE_SIGN_LAYER) && loc && !loc.density && (locate(/obj/structure/fence) in loc))
 		plane = ABOVE_HUMAN_PLANE

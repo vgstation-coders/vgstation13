@@ -58,8 +58,11 @@
 
 /obj/structure/ladder/jungle_tunnel/mapped
 
-/obj/structure/ladder/jungle_tunnel/mapped/New(var/loc)
+/obj/structure/ladder/jungle_tunnel/mapped/initialize(mapload)
 	..()
+	return INITIALIZE_HINT_LATELOAD // Once the ladder on the other level is there
+
+/obj/structure/ladder/jungle_tunnel/mapped/LateInitialize()
 	if(istype(loc,/turf/unsimulated/floor/planetary/dirt/jungle))
 		var/turf/unsimulated/floor/planetary/dirt/jungle/TT=loc
 		TT.hashole=src
