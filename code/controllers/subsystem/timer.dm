@@ -8,8 +8,11 @@
  * Not in tg's version, which gets away without it at a tick lag of 0.5. Ours is 0.33, which floats can't represent,
  * so the tick count between two times never comes out whole. Rounding that up as is puts a timer one bucket too far,
  * which for a timer at the far end of the buckets is the bucket being run right now, a whole BUCKET_LEN early.
+ *
+ * Half a tick, so that a tick count is read as the nearest whole tick. The error grows with world.time, which is
+ * a 32 bit float: a quarter tick stopped being enough once the world had been up for 29 hours.
  */
-#define TIMER_TICK_FUZZ 0.25
+#define TIMER_TICK_FUZZ 0.5
 /// Helper for getting the correct bucket for a given timer
 #define BUCKET_POS(timer) (((ROUND_UP((timer.timeToRun - timer.timer_subsystem.head_offset) / world.tick_lag - TIMER_TICK_FUZZ)+1) % BUCKET_LEN) || BUCKET_LEN)
 /// Gets the maximum time at which timers will be invoked from buckets, used for deferring to secondary queue
