@@ -1328,7 +1328,7 @@ var/list/icon_state_to_appearance = list()
 	var/roid_size_min = 5
 	var/roid_size_max = 10
 
-/turf/space/asteroids/New()
+/turf/space/asteroids/initialize(mapload)
 	. = ..()
 	if(prob(roid_chance))
 		var/list/turf/roid_turfs = list(src)

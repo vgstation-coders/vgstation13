@@ -595,11 +595,15 @@ var/list/clothing_prices = list()	//gets filled on initialize()
 		transform = M.Scale(0.75, 0.75)
 	)
 
-	if(spawn_sample_on_creation)
-		spawn(10)
-			spawn_sample(get_step(src, src.dir), 0)
-
 	..()
+
+/mob/living/simple_animal/robot/food_samples/initialize(mapload)
+	. = ..()
+	if(spawn_sample_on_creation)
+		return INITIALIZE_HINT_LATELOAD
+
+/mob/living/simple_animal/robot/food_samples/LateInitialize()
+	spawn_sample(get_step(src, src.dir), 0)
 
 /mob/living/simple_animal/robot/food_samples/Hear(datum/speech/speech, rendered_speech="")
 	..()

@@ -48,6 +48,9 @@ var/list/obj/machinery/singularity/white_hole_candidates
 			qdel(src)
 
 	..()
+
+/obj/machinery/singularity/initialize(mapload)
+	. = ..()
 	machines -= src
 	power_machines += src
 	for(var/obj/machinery/singularity_beacon/singubeacon in machines)
@@ -814,8 +817,8 @@ var/list/obj/machinery/singularity/white_hole_candidates
 	global_singularity_pool -= src
 	qdel(listener)
 
-/obj/machinery/singularity/deadchat_controlled/New(loc, var/starting_energy = 50, var/temp = 0)
-	..()
+/obj/machinery/singularity/deadchat_controlled/initialize(mapload)
+	. = ..()
 	listener = new /datum/deadchat_listener/singulo_listener
 	listener.parent = src
 	global_deadchat_listeners += listener

@@ -80,7 +80,16 @@ By design, d1 is the smallest direction and d2 is the highest
 	var/dash = findtext(icon_state, "-")
 	d1 = text2num(copytext(icon_state, 1, dash))
 	d2 = text2num(copytext(icon_state, dash + 1))
+	// d1 and d2 stay in New(): other cables read them in their own initialize().
 
+/obj/structure/cable/initialize(mapload)
+	. = ..()
+	setup_on_turf()
+	rebuild_from()
+	if(mapload)
+		add_self_to_holomap()
+
+/obj/structure/cable/proc/setup_on_turf()
 	var/turf/T = src.loc	// hide if turf is not intact
 	var/obj/structure/catwalk/Catwalk = (locate(/obj/structure/catwalk) in get_turf(T))
 	if(!istype(T))
@@ -93,12 +102,6 @@ By design, d1 is the smallest direction and d2 is the highest
 
 	for (var/i in 1 to oldload.len)
 		oldload[i] = 0
-
-/obj/structure/cable/initialize(mapload)
-	. = ..()
-	rebuild_from()
-	if(mapload)
-		add_self_to_holomap()
 
 /obj/structure/cable/Destroy()			// called when a cable is deleted
 	if(powernet)

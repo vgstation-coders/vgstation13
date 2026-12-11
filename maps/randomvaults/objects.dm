@@ -1054,8 +1054,8 @@
 
 	environment_smash_flags = 0
 
-/mob/living/simple_animal/hostile/retaliate/cookbot/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/cookbot/initialize(mapload)
+	. = ..()
 	var/datum/component/ai/area_territorial/signal/door/AT = add_component(/datum/component/ai/area_territorial/signal/door)
 	AT.SetArea(locate(/area/vault/fastfood/kitchen))
 	AT.id_tag = "vaultkitchen"
@@ -1082,8 +1082,8 @@
 	wander = FALSE
 	flags = HEAR_ALWAYS|PROXMOVE // for AI stuff
 
-/mob/living/simple_animal/hostile/retaliate/cookbot/waiter/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/cookbot/waiter/initialize(mapload)
+	. = ..()
 	add_component(/datum/component/controller/movement/pathed)
 	var/datum/component/ai/hearing/order/foodndrinks/FD = add_component(/datum/component/ai/hearing/order/foodndrinks)
 	FD.baseprice = rand(5,10) * 5
@@ -1100,8 +1100,8 @@
 	name = "restaurant delivery bot"
 	desc = "Serves food asked for by a customer at the drive-thru."
 
-/mob/living/simple_animal/hostile/retaliate/cookbot/waiter/kitchen/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/cookbot/waiter/kitchen/initialize(mapload)
+	. = ..()
 	var/datum/component/ai/hearing/order/foodndrinks/FD = get_component(/datum/component/ai/hearing/order/foodndrinks)
 	FD.inbag = TRUE
 

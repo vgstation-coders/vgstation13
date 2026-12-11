@@ -23,8 +23,8 @@ var/global/list/narsie_list = list()
 	var/ready = TRUE
 
 
-/obj/machinery/singularity/narsie/New()
-	..()
+/obj/machinery/singularity/narsie/initialize(mapload)
+	. = ..()
 	narsie_list.Add(src)
 
 /obj/machinery/singularity/narsie/Destroy()
