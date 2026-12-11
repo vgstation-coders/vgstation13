@@ -128,6 +128,8 @@ var/global/list/crate_mimic_disguises = list(\
 	maxHealth = 100
 	health = 100
 	var/take_items_on_spawn = TRUE
+	/// The type of the disguise given to new, if any; kept for initialize(), which a map load runs later without it.
+	var/given_disguise
 
 /mob/living/simple_animal/hostile/mimic/crate/Life()
 	if(!angry)
@@ -166,12 +168,17 @@ var/global/list/crate_mimic_disguises = list(\
 
 	..()
 
-/mob/living/simple_animal/hostile/mimic/crate/initialize(mapload, atom/new_disguise = null)
-	// The disguise is picked before the parent setup applies it
+/mob/living/simple_animal/hostile/mimic/crate/New(loc, atom/new_disguise = null)
 	if(ispath(new_disguise))
-		copied_object = new_disguise
+		given_disguise = new_disguise
 	else if(istype(new_disguise))
-		copied_object = new_disguise.type
+		given_disguise = new_disguise.type
+	..()
+
+/mob/living/simple_animal/hostile/mimic/crate/initialize(mapload)
+	// The disguise is picked before the parent setup applies it
+	if(given_disguise)
+		copied_object = given_disguise
 	else
 		environment_disguise()
 

@@ -1131,9 +1131,13 @@ steam.start() -- spawns the effect
 	var/list/overlay_counts = list()
 	var/overlay_icon = 'icons/turf/weatherfx.dmi'
 
-/obj/effect/weather_holder/initialize(mapload, var/datum/climate/climate_ref)
-	. = ..()
+// The climate is kept here for initialize(), which a map load or the start of the round runs later without it
+/obj/effect/weather_holder/New(loc, var/datum/climate/climate_ref)
 	parent_climate = climate_ref
+	..()
+
+/obj/effect/weather_holder/initialize(mapload)
+	. = ..()
 	if(map && parent_climate && parent_climate.current_weather)
 		UpdatePrecipitation(parent_climate.current_weather.precip_intensity)
 	else

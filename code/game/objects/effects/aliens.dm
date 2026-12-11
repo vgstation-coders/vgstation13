@@ -207,10 +207,10 @@
 
 /obj/effect/alien/weeds/node/New()
 	connected_weeds = new()
-	..(src.loc, src)
+	..()
 
 /obj/effect/alien/weeds/node/initialize(mapload)
-	. = ..()
+	. = ..(mapload, src) // A node is its own node
 	spawn(HEARTBEAT_RATE)
 		heartbeat()
 

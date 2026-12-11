@@ -95,7 +95,7 @@ var/list/requests_consoles_categorised = list("Command" = list(),"Engineering" =
 	requests_consoles += src
 	set_master_department(department)
 	set_department(department,departmentType)
-	landline = new /obj/landline (src, src)
+	landline = new /obj/landline (src)
 	..()
 
 /obj/machinery/requests_console/initialize(mapload)

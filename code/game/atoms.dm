@@ -995,9 +995,10 @@ its easier to just keep the beam vertical.
 	if(use_preloader && (src.type == _preloader.target_path))//in case the instanciated atom is creating other atoms in New()
 		_preloader.load(src)
 
-	//If the game is running and we're adding a new atom, call initialize(mapload).
+	//If the game is running and we're adding a new atom, call initialize(mapload, ...) with new's other arguments.
 	//Atoms created before SSatoms starts, or while a map loads, are initialized by SSatoms afterwards
-	//instead, so that everything is present in the world before any initialize() runs.
+	//instead, so that everything is present in the world before any initialize() runs. That initialize()
+	//gets only mapload: a type that needs new's other arguments then keeps them in vars from its own New().
 	//(SSatoms may not exist yet while the world's initial turfs are being created; those get picked up by its world sweep.)
 	if(SSatoms)
 		if(SSatoms.initialized != INITIALIZATION_INSSATOMS)
@@ -1005,7 +1006,7 @@ its easier to just keep the beam vertical.
 			if(SSatoms.InitAtom(src, FALSE, args))
 				return // we were deleted during initialize()
 		else
-			SSatoms.defer_atom(src, args)
+			SSatoms.defer_atom(src)
 
 	. = ..()
 

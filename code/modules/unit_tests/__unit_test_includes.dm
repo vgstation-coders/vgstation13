@@ -20,6 +20,7 @@
 #include "human.dm"
 #include "icons.dm"
 #include "languages.dm"
+#include "map_load_batch.dm"
 #include "map_load_wiring.dm"
 #include "mech_pilot.dm"
 #include "midround_construction.dm"

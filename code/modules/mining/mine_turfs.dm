@@ -1176,8 +1176,7 @@ var/list/turf/unsimulated/floor/asteroid/cave/main_map_caves = list()
 				var/fork_length = rand(10, 15)
 				var/turf/unsimulated/floor/asteroid/cave/fork = new src.type(tunnel, fork_length, 0, dir)
 				if(!fork.initialized) // Deferred, as while carving the main map's caves: carve it along with this one
-					SSatoms.deferred_arguments -= fork // Or the turf that ends up here gets them in its initialize()
-					fork.carve(fork_length, 0, dir)
+					fork.carve(fork_length, 0, dir) // Its initialize() won't get these arguments, and does nothing once carved
 			else
 				SpawnFloor(tunnel)
 		else //if(!istype(tunnel, src.parent)) // We hit space/normal/wall, stop our tunnel.
