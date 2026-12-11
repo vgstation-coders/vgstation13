@@ -6,6 +6,10 @@
 //Arguments: shuttle (/datum/shuttle object), direction (of the transit turfs), create_borders = 1 (if 0, people are not teleported when stepping out)
 //Returns: docking port
 /proc/generate_transit_area(datum/shuttle/shuttle)
+	// A shuttle whose area isn't on the map (like the trade shuttle on test maps) has no size or docking port to build a transit area from
+	if(!shuttle.linked_area || !shuttle.linked_port)
+		return null
+
 	var/datum/virtual_z/transit_vz = map.addTransitVLevel(shuttle)
 
 	//Transit turfs placed - place the docking port!

@@ -299,7 +299,7 @@
 	A.ShiftClick(src)
 	return
 /atom/proc/ShiftClick(var/mob/user)
-	if(user.client && user.client.eye == user)
+	if(user.views_own_surroundings())
 		user.examination(src)
 	return
 

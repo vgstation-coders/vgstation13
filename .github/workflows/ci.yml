@@ -11,12 +11,14 @@ on:
     branches: [ Bleeding-Edge ]
     paths:
     - '**.dm'
+    - '**.dmf'
     - '**.dmm'
     - '**.dmi'
     - 'vgstation13.dme'
     - 'dependencies.sh'
     - '.github/workflows/**'
     - 'tools/ci/**'
+    - 'tools/ticked_file_enforcement/**'
     - 'tools/travis/**'
 
   # Allows you to run this workflow manually from the Actions tab
@@ -24,7 +26,7 @@ on:
 
 env:
   #This can be declared here because build.py will ignore it if DM_UNIT_TESTS is true.
-  ALL_MAPS: tgstation metaclub defficiency packedstation roidstation test_tiny test_vault snaxi tgstation-sec tgstation-snow LampreyStation xoq synergy bagelstation lowfatbagel Dorfstation waystation line horizon wheelstation cubestation
+  ALL_MAPS: tgstation metaclub defficiency packedstation roidstation test_tiny test_vault snaxi tgstation-sec tgstation-snow LampreyStation xoq synergy bagelstation lowfatbagel Dorfstation waystation line wheelstation cubestation
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
@@ -66,6 +68,11 @@ jobs:
       - name: Run map checker
         run: python tools/travis/check_map_files.py maps/
 
+      - name: Ticked File Enforcement
+        run: |
+          python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/vgstation_dme.json
+          python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
+
         #TODO: Cache pip directory
       - name: Validhunt DMIs
         run: |
@@ -82,7 +89,7 @@ jobs:
       - name: Install OpenDream
         uses: robinraju/release-downloader@v1.13
         with:
-          repository: "OpenDreamProject/OpenDream"
+          repository: "vgstation-coders/OpenDream"
           tag: "latest"
           fileName: "DMCompiler_linux-x64.tar.gz"
           extract: true

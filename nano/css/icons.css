@@ -231,7 +231,7 @@
     position: absolute;
     width: 16px;
     height: 16px;
-    margin: -8px 0 0 -8px;
+    margin: 0;
     background-image: url(uiIcons16Green.png);
     background-position: -144px -96px;
     background-repeat: no-repeat;
@@ -239,9 +239,20 @@
        left/bottom, and zoom shrank the layout box itself, so the 2px icon
        sat on its bottom-left corner. A transform keeps the 16px layout box,
        so it has to shrink toward that same corner: "left top" draws every
-       marker 14px above its tile. The -8px left margin pairs with
-       #uiMapImage's -6px offset and stays as it was. */
-    transform: scale(0.125);
+       marker 14px above its tile.
+       The marker is drawn 2 map px (tiles) square: the 16px sprite scaled by
+       0.125. Tile X,Y spans X-1..X by Y-1..Y on the map, so its centre is half
+       a tile in from the left/bottom anchor; translate() moves the 2px box back
+       by that half tile plus half its own size (1px), centring it on the tile.
+       The offset lives in the transform and not in a margin on purpose:
+       #uiMap zooms with transform: scale(), so its layout box is never
+       re-laid-out at the zoomed size - the marker's translate is part of the
+       same painted transform that the zoom scales, and stays exact at every
+       level. (An older note here blamed browsers snapping layout boxes to
+       whole pixels; that only described the legacy non-standard zoom
+       property. Do not read it as a reason to drop the offset.) Map px are
+       scaled with #uiMap, so this holds at every zoom level. */
+    transform: translate(-1.5px, 1.5px) scale(0.125);
     transform-origin: left bottom;
 }
 .mapIcon16.dead {
