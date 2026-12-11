@@ -19,7 +19,7 @@
 /obj/item/device/radio/intercom/universe/GhostsAlwaysHear()
 	return TRUE
 
-/obj/item/device/radio/intercom/initialize(mapload, turf/loc, var/ndir = 0, var/building = 3)
+/obj/item/device/radio/intercom/initialize(mapload, var/ndir = 0, var/building = 3)
 	. = ..()
 	buildstage = building
 	if(buildstage)

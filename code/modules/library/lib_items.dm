@@ -45,9 +45,10 @@
 		for(var/type in starting_books)
 			new type(src)
 
-	for(var/obj/item/I in loc)
-		if(is_type_in_list(I, valid_types))
-			I.forceMove(src)
+	if(mapload)
+		for(var/obj/item/I in loc)
+			if(is_type_in_list(I, valid_types))
+				I.forceMove(src)
 	update_icon()
 
 /obj/structure/bookcase/ignite()

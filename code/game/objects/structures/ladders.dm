@@ -51,9 +51,11 @@ var/list/ladders = list()
 			if(L.height == (height - 1))
 				src.down = L
 				L.up = src
+				L.update_icon()
 			else if(L.height == (height + 1))
 				src.up = L
 				L.down = src
+				L.update_icon()
 
 		if(up && down)	//if both our connections are filled
 			break

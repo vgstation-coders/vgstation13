@@ -364,7 +364,7 @@
 /mob/proc/Frankensteinize()
 	if(!Premorph())
 		return
-	var/mob/living/carbon/human/frankenstein/new_frank = new /mob/living/carbon/human/frankenstein(loc, null, TRUE)
+	var/mob/living/carbon/human/frankenstein/new_frank = new /mob/living/carbon/human/frankenstein(loc)
 	if((gender == MALE) || (gender == FEMALE)) //If the transformed mob is MALE or FEMALE
 		new_frank.setGender(gender) //The new human will inherit its gender
 	else //If its gender is NEUTRAL or PLURAL,

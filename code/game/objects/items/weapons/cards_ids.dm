@@ -105,6 +105,9 @@
 
 /obj/item/weapon/card/emag/initialize(mapload, disable_tuning = 1)
 	. = ..()
+	// Emags present at round start were all tuned, whatever they were created with.
+	if(mapload)
+		disable_tuning = FALSE
 	// For standardized subtypes, once they're established.
 	if(disable_tuning || disable_config_sync)
 		return

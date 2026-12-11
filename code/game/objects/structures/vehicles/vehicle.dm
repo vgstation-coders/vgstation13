@@ -9,6 +9,10 @@
 
 /obj/item/key/initialize(mapload)
 	. = ..()
+	if(vin)
+		return INITIALIZE_HINT_LATELOAD // Once the vehicles are in vehicle_list
+
+/obj/item/key/LateInitialize()
 	pair()
 
 /obj/item/key/proc/pair()

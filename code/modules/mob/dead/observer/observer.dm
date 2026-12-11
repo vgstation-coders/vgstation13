@@ -48,6 +48,9 @@ var/creating_arena = FALSE
 	var/pathogenHUD = FALSE
 	var/manual_poltergeist_cooldown //var-edit this to manually modify a ghost's poltergeist cooldown, set it to null to reset to global
 
+// Callers set up the ghost as soon as new returns, even while the server is still initializing.
+INITIALIZE_IMMEDIATE(/mob/dead/observer)
+
 //new /mob/dead/observer(body, flags): the body is the loc we're created in
 /mob/dead/observer/initialize(mapload, var/flags=1)
 	var/mob/body = loc

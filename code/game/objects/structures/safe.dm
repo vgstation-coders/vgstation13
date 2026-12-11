@@ -31,8 +31,7 @@ FLOOR SAFES
 /obj/structure/safe/initialize(mapload)
 	. = ..()
 	randomize_tumblers()
-	if(mapload)
-		store()
+	store()
 
 /obj/structure/safe/proc/randomize_tumblers()//avoiding values too close to 0 or 72 to prevent uncrackable safes
 	tumbler_1_open = rand(0, 71)

@@ -12,6 +12,8 @@
 
 /obj/structure/noticeboard/initialize(mapload)
 	. = ..()
+	if(!mapload)
+		return
 	for(var/obj/item/I in loc)
 		if(notices > 4)
 			break

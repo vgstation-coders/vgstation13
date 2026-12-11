@@ -437,7 +437,8 @@
 
 /obj/item/weapon/storage/box/donkpockets/initialize(mapload)
 	. = ..()
-	for(var/i=0,i<get_pocket_amount(),i++)
+	var/amount = get_pocket_amount()
+	for(var/i=0,i<amount,i++)
 		new /obj/item/weapon/reagent_containers/food/snacks/donkpocket(src)
 
 /obj/item/weapon/storage/box/donkpockets/proc/get_pocket_amount()

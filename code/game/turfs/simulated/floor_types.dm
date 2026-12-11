@@ -437,6 +437,9 @@
 
 /turf/simulated/floor/carpet/initialize(mapload)
 	. = ..()
+	footstep_sound = sounds_carpet
+	footstep_sound_barefoot = sounds_carpet_barefoot
+	footstep_sound_claw = sounds_carpet_barefoot
 	if(has_siding)
 		return INITIALIZE_HINT_LATELOAD
 
@@ -446,10 +449,6 @@
 		if(istype(get_step(src,direction),/turf/simulated/floor))
 			var/turf/simulated/floor/FF = get_step(src,direction)
 			FF.update_icon() //so siding get updated properly
-
-	footstep_sound = sounds_carpet
-	footstep_sound_barefoot = sounds_carpet_barefoot
-	footstep_sound_claw = sounds_carpet_barefoot
 
 /turf/simulated/floor/carpet/cultify()
 	return
