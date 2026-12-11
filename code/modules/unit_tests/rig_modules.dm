@@ -145,11 +145,13 @@
 
 	assert_eq(suit.install_module(plain, null), TRUE)
 	assert_eq(suit.install_module(incompatible, null), FALSE)
+	assert_eq(findtext(suit.install_refusal(incompatible), "is incompatible with") > 0, TRUE)
 
 	var/obj/item/clothing/suit/space/rig/other_suit = make_suit()
 	incompatible.loc = other_suit
 	assert_eq(other_suit.install_module(incompatible, null), TRUE)
 	assert_eq(other_suit.install_module(plain, null), FALSE)
+	assert_eq(findtext(other_suit.install_refusal(plain), "is incompatible with") > 0, TRUE)
 	cleanup()
 
 /datum/unit_test/rig_modules/radiation_shields_are_incompatible/start()
@@ -159,10 +161,12 @@
 
 	assert_eq(suit.install_module(basic, null), TRUE)
 	assert_eq(suit.install_module(advanced, null), FALSE)
+	assert_eq(findtext(suit.install_refusal(advanced), "is incompatible with") > 0, TRUE)
 
 	var/obj/item/clothing/suit/space/rig/other_suit = make_suit()
 	assert_eq(other_suit.install_module(advanced, null), TRUE)
 	assert_eq(other_suit.install_module(basic, null), FALSE)
+	assert_eq(findtext(other_suit.install_refusal(basic), "is incompatible with") > 0, TRUE)
 	cleanup()
 
 /datum/unit_test/rig_modules/destroying_a_module_uninstalls_it/start()
@@ -294,10 +298,12 @@
 
 	assert_eq(suit.install_module(speed, null), TRUE)
 	assert_eq(suit.install_module(overdrive, null), FALSE)
+	assert_eq(findtext(suit.install_refusal(overdrive), "is incompatible with") > 0, TRUE)
 
 	var/obj/item/clothing/suit/space/rig/other_suit = make_suit()
 	assert_eq(other_suit.install_module(overdrive, null), TRUE)
 	assert_eq(other_suit.install_module(speed, null), FALSE)
+	assert_eq(findtext(other_suit.install_refusal(speed), "is incompatible with") > 0, TRUE)
 	cleanup()
 
 /datum/unit_test/rig_modules/expansion_raises_the_capacity/start()

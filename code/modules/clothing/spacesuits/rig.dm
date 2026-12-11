@@ -293,8 +293,10 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return null
 	if(M in modules)
 		return "\The [M] is already installed in \the [src]."
-	if(!M.redundant && (locate(M.type) in modules))
-		return "\The [src] already has a module of that type."
+	if(!M.redundant)
+		for(var/obj/item/rig_module/O in modules)
+			if(!QDELETED(O) && O.type == M.type) //Exact type: subtypes are handled by incompatible_modules
+				return "\The [src] already has a module of that type."
 	for(var/obj/item/rig_module/O in modules)
 		if(QDELETED(O))
 			continue
