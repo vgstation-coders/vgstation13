@@ -108,7 +108,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 				breach_replacement = /turf/space/breach
 	if(!breach_replacement)
 		breach_replacement = /turf/space
-	var/list/turf/exterior_turfs = list()
+	var/list/turf/daylit_turfs = list()
 	for(var/turf/T in shuttle_contents())
 		// Clean up lingering beach water effects on shuttle turfs after landing
 		for(var/obj/effect/beach_water/unsimmed/W in T.vis_contents)
@@ -122,16 +122,18 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		// The base shuttle move strips weather/daynight registrations from every
 		// shuttle turf. Re-attach them for the exterior deck so it participates
 		// in rain, sunset, etc. at the new destination.
-		exterior_turfs += T
 		for(var/datum/virtual_z/other in map.vLevels)
 			if(other != vz)
 				other.daynight_turfs -= T
-		if(vz)
+		// Only every other tile gets a light, like the rest of the level. The lights stay on the
+		// ground when the ship leaves, so lighting every tile leaves a bright patch behind.
+		if(vz && IsEven(T.x) && IsEven(T.y))
 			vz.daynight_turfs |= T
+			daylit_turfs += T
 		if(dest_climate)
 			dest_climate.register_weather_turf(T, TRUE)
-	if(vz && exterior_turfs.len)
-		SSDayNight.update_turf_lighting(exterior_turfs, vz)
+	if(daylit_turfs.len)
+		SSDayNight.update_turf_lighting(daylit_turfs, vz)
 	if(vz && vz.level_type == VZ_PLANET)
 		last_planet_dock_time = world.time
 
