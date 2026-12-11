@@ -36,6 +36,6 @@
 	center_y = 254
 
 ////////////////////////////////////////////////////////////////
-#include "wheelstation/areas.dm"
+// wheelstation/areas.dm is ticked in vgstation13.dme, because other maps use its areas.
 #include "wheelstation.dmm"
 #endif

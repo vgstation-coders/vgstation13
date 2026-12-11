@@ -50,7 +50,7 @@ var/datum/subsystem/more_init/SSmore_init
 	create_global_diseases()
 	init_wizard_apprentice_setups()
 	machinery_rating_cache = cache_machinery_components_rating()
-	typing_indicator = new
+	init_typing_indicators()
 	CHECK_TICK
 	centcomm_store = new
 	create_randomized_reagents()

@@ -262,6 +262,21 @@ var/list/headset_modes = list(
 		return TRUE
 	return FALSE
 
+// Returns the copy of the speech this listener's chat line and runechat read.
+// Speech the listener understands is returned as is, unless force_compose needs
+// a filtered copy of it: no clone is made unless a changed copy is actually used.
+// Speech the listener does not understand is garbled here, once, so the chat
+// line and runechat show the same garbled text.
+/mob/living/proc/prepare_heard_speech(var/datum/speech/speech, var/understands_speech)
+	if(understands_speech && (!speech.language || !force_compose))
+		return speech
+	var/datum/speech/prepared_speech = speech.clone()
+	if(speech.language)
+		speech.language.filter_speech(prepared_speech)
+	if(!understands_speech)
+		prepared_speech.message = speech.language ? speech.language.scramble(prepared_speech.message) : stars(prepared_speech.message, 10)
+	return prepared_speech
+
 /mob/living/Hear(var/datum/speech/speech, var/rendered_message = null)
 	if(!rendered_message)
 		rendered_message = speech.message
@@ -295,8 +310,16 @@ var/list/headset_modes = list(
 		deaf_message = "<span class='notice'>You can't hear yourself!</span>"
 		deaf_type = 2 // Since you should be able to hear yourself without looking
 	var/atom/movable/AM = speech.speaker.GetSource()
-	if(!say_understands((istype(AM) ? AM : speech.speaker),speech.language)|| force_compose) //force_compose is so AIs don't end up without their hrefs.
-		rendered_message = render_speech(speech)
+	var/understands_speech = say_understands((istype(AM) ? AM : speech.speaker), speech.language)
+	var/datum/speech/prepared_speech = prepare_heard_speech(speech, understands_speech)
+	var/prepared_speech_owned = (prepared_speech != speech)
+
+	if(!understands_speech || force_compose) //force_compose is so AIs don't end up without their hrefs.
+		// Already filtered and garbled for this listener: render it as is.
+		rendered_message = render_speech(prepared_speech, TRUE)
+
+	// Understood speech keeps its raw text on the map; only the garbled copy differs.
+	var/runechat_message = understands_speech ? speech.message : prepared_speech.message
 
 	//checking for syndie codephrases if person is a tator
 	if(src.mind.GetRole(TRAITOR) || src.mind.GetRole(NUKE_OP) || src.mind.GetRole(CHALLENGER))
@@ -322,15 +345,17 @@ var/list/headset_modes = list(
 
 	// Runechat messages
 	if (ismob(speech.speaker) && client?.prefs.get_pref(/datum/preference_setting/toggle/mob_chat_on_map) && stat != UNCONSCIOUS && !is_deaf())
-		create_chat_message(speech.speaker, speech.language, speech.message, speech.mode, speech.wrapper_classes)
+		create_chat_message(speech.speaker, null, runechat_message, speech.mode, speech.wrapper_classes)
 	else if (client?.prefs.get_pref(/datum/preference_setting/toggle/obj_chat_on_map) && stat != UNCONSCIOUS && !is_deaf())
-		create_chat_message(speech.speaker, speech.language, speech.message, speech.mode, speech.wrapper_classes)
+		create_chat_message(speech.speaker, null, runechat_message, speech.mode, speech.wrapper_classes)
 	if (ismob(speech.speaker))
 		show_message(rendered_message, type, deaf_message, deaf_type, src, speech.speaker)
 	else if (!client.prefs.get_pref(/datum/preference_setting/toggle/no_goonchat_for_obj) || length_char(speech.message) > client?.prefs.get_pref(/datum/preference_setting/numerical/max_chat_length)) // Objects : only display if no goonchat on map or if the runemessage is too small.
 		show_message(rendered_message, type, deaf_message, deaf_type, src, speech.speaker)
 	else if (istype(speech.speaker, /obj/item/device/assembly/speaker) || istype(speech.speaker, /obj/item/device/assembly_frame)) //Speakers will still work if no_goonchat_for_obj is set to TRUE
 		show_message(rendered_message, type, deaf_message, deaf_type, src, speech.speaker)
+	if(prepared_speech_owned)
+		qdel(prepared_speech)
 	return rendered_message
 
 /mob/living/proc/hear_radio_only()

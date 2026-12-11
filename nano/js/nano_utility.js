@@ -1,3 +1,10 @@
+// A fatal NanoUI error is shown in-window (not via alert()) so a broken UI
+// gives the player something actionable instead of a blank window.
+var NANOUI_FATAL_ERROR_ID = 'uiFatalError';
+// Upper bound on the detail text shown in the in-window notice; the full
+// payload is still logged to the console.
+var NANOUI_FATAL_ERROR_MAX_DETAIL_CHARS = 240;
+
 // NanoUtility is the place to store utility functions
 var NanoUtility = function ()
 {
@@ -42,6 +49,63 @@ var NanoUtility = function ()
 		}
 	}
 } ();
+
+// Logging wrapper that works on the old IE the BYOND browser control uses.
+NanoUtility.logError = function (message)
+{
+	if (window.console && typeof console.error === 'function')
+	{
+		console.error(message);
+	}
+	else if (window.console && typeof console.log === 'function')
+	{
+		console.log(message);
+	}
+};
+
+// Remove the fatal error notice, if one is showing. Called once a later update
+// has been read successfully, so a transient failure does not stay on screen.
+NanoUtility.clearFatalError = function ()
+{
+	$('#' + NANOUI_FATAL_ERROR_ID).remove();
+};
+
+// Replace any previous fatal error notice with a new one. The notice is put
+// inside the layout when it exists, otherwise directly on the body.
+NanoUtility.showFatalError = function (heading, detail)
+{
+	try
+	{
+		var existing = $('#' + NANOUI_FATAL_ERROR_ID);
+		if (existing.length)
+		{
+			existing.remove();
+		}
+
+		if (detail && detail.length > NANOUI_FATAL_ERROR_MAX_DETAIL_CHARS)
+		{
+			detail = detail.substring(0, NANOUI_FATAL_ERROR_MAX_DETAIL_CHARS) + '...';
+		}
+
+		var notice = $('<div>').attr('id', NANOUI_FATAL_ERROR_ID);
+		notice.append($('<h2>').text(heading));
+		if (detail)
+		{
+			notice.append($('<p>').text(detail));
+		}
+
+		var host = $('#uiLayout');
+		if (!host.length)
+		{
+			host = $('body');
+		}
+		host.prepend(notice);
+	}
+	catch (error)
+	{
+		NanoUtility.logError('NanoUI: could not display fatal error "' + heading + '": ' + detail);
+	}
+};
 
 if (typeof jQuery == 'undefined') {
 	alert('ERROR: Javascript library failed to load!');

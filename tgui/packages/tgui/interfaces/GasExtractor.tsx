@@ -106,7 +106,7 @@ export const GasExtractor = () => {
 
           {!linked && anchored && !broken ? (
             <Stack.Item>
-              <NoticeBox warning>
+              <NoticeBox>
                 Not linked to a station gas receiver
               </NoticeBox>
             </Stack.Item>

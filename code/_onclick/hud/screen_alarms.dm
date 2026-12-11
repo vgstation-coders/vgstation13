@@ -137,6 +137,7 @@ var/global/list/screen_alarms_locs = list(
 #define SCREEN_ALARM_ROBOT_HACK "robot_hack"
 #define SCREEN_ALARM_ROBOT_LOCK "robot_lock"
 #define SCREEN_ALARM_ROBOT_MODULELOCK "robot_modulelock"
+#define SCREEN_ALARM_ROBOT_COMPONENT "robot_component"
 #define SCREEN_ALARM_ROBOT_RESET "robot_reset"
 
 #define SCREEN_ALARM_APC_HACKING "apc_hacking"
@@ -160,7 +161,7 @@ var/global/list/screen_alarms_locs = list(
 /obj/abstract/screen/alert/New()
 	..()
 	if(timeout)
-		add_timer(new /callback(src, nameof(src::qdel_self())), timeout)
+		addtimer(new /callback(src, nameof(src::qdel_self())), timeout)
 	if(emph)
 		overlays.Add(image('icons/mob/screen_alarms.dmi', icon_state = "emph_outline"))
 
@@ -407,6 +408,11 @@ var/global/list/screen_alarms_locs = list(
 	name = "Locked Down"
 	desc = "This modules on this unit have been remotely locked down."
 	icon_state = "locked"
+
+/obj/abstract/screen/alert/robot/component
+	name = "Hardware Failure"
+	desc = "One or more vital components are not functioning. Visit robotics for repairs."
+	icon_state = "default"
 
 /obj/abstract/screen/alert/robot/newlaw
 	name = "Law Update"

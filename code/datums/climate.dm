@@ -544,6 +544,7 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	var/light_modifier = 1 // Light reduction multiplier (1 = normal, 0.8 = 20% darker, etc.)
 	var/exposed_damage = 0 //damage per tick to unprotected limbs
 	var/damage_type = BRUTE //type of damage to deal
+	var/precip_reagent = null //reagent ID of what's falling (WATER, PACID), so species that react to it (ACID4WATER) can be handled
 	var/slowdown = 0 //speed reduction to apply to mobs
 	var/vision_reduction = 0 //tiles of vision reduction (0 = none, 1 = slight, 3 = significant)
 
@@ -735,6 +736,7 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	precip_estimate = "about 5mm/hour (average)"
 	weather_sound = 'sound/effects/weather/rain_light.ogg'
 	weather_sound_volume = 40
+	precip_reagent = WATER
 
 /datum/weather/cloudy/rain/heavy
 	name = "heavy rainfall"
@@ -756,6 +758,7 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	weather_sound = 'sound/effects/weather/rain_storm.ogg'
 	weather_sound_volume = 80
 	vision_reduction = 2
+	precip_reagent = WATER
 
 /datum/weather/cloudy/storm/tick()
 	..()
@@ -794,6 +797,7 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	temperature = T20C
 	precip_estimate = "none expected"
 	lightning_chance = 20
+	precip_reagent = null
 
 /datum/weather/cloudy/rain/monsoon
 	name = "monsoon"
@@ -903,6 +907,7 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	precip_intensity = WEATHER_SEVERE
 	exposed_damage = 1
 	damage_type = TOX
+	precip_reagent = null
 
 /datum/weather/cloudy/rain/heavy/toxic
 	name = "toxic downpour"
@@ -910,12 +915,14 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	exposed_damage = 2
 	damage_type = TOX
 	vision_reduction = 1
+	precip_reagent = null
 
 /datum/weather/cloudy/rain/acid
 	name = "acid rain"
 	precip_intensity = WEATHER_MODERATE
 	exposed_damage = 1
 	damage_type = BURN
+	precip_reagent = PACID
 
 /datum/weather/cloudy/rain/heavy/acid
 	name = "acid downpour"
@@ -923,6 +930,7 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	exposed_damage = 2
 	damage_type = BURN
 	vision_reduction = 1
+	precip_reagent = PACID
 
 /mob/living/proc/update_weather_sounds(var/clear = FALSE)
 	if(clear)

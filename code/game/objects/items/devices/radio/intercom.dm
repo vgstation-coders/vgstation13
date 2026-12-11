@@ -159,12 +159,10 @@
 	if(((world.timeofday - last_tick) > 30) || ((world.timeofday - last_tick) < 0))
 		last_tick = world.timeofday
 		var/area/this_area = get_area(src)
-		if(!this_area)
-			on = 0
+		var/new_on = this_area ? this_area.powered(EQUIP) : 0 // set "on" to the power status
+		if(new_on != on) // Rebuilding the glow overlay when nothing changed is wasted work
+			on = new_on
 			update_icon()
-			return
-		on = this_area.powered(EQUIP) // set "on" to the power status
-		update_icon()
 
 /obj/item/weapon/intercom_electronics
 	name = "intercom electronics"

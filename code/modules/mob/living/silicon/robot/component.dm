@@ -3,6 +3,7 @@
 /datum/robot_component
 	var/name
 	var/installed = COMPONENT_MISSING
+	var/vital = FALSE //Whether losing this component should raise a hardware failure alert.
 	var/powered = FALSE
 	var/toggled = TRUE
 	var/brute_damage = 0
@@ -81,8 +82,12 @@
 	brute_damage = max(0, brute_damage - brute)
 	electronics_damage = max(0, electronics_damage - electronics)
 
+//Installed and not destroyed, whether or not it is switched on or has power.
+/datum/robot_component/proc/is_intact()
+	return (installed == COMPONENT_INSTALLED) && (brute_damage + electronics_damage < max_damage)
+
 /datum/robot_component/proc/is_powered()
-	return (installed == COMPONENT_INSTALLED) && (brute_damage + electronics_damage < max_damage) && (!energy_consumption || powered)
+	return is_intact() && (!energy_consumption || powered)
 
 
 /datum/robot_component/proc/consume_power()
@@ -107,10 +112,12 @@
 	external_type = /obj/item/robot_parts/robot_component/actuator
 	energy_consumption = 0 // seeing as we can move without any charge...
 	max_damage = 50
+	vital = TRUE
 
 /datum/robot_component/cell
 	name = "power cell"
 	max_damage = 50
+	vital = TRUE
 
 /datum/robot_component/cell/New(mob/living/silicon/robot/R)
 	. = ..()
@@ -160,18 +167,21 @@
 	external_type = /obj/item/robot_parts/robot_component/radio
 	energy_consumption = 1
 	max_damage = 40
+	vital = TRUE
 
 /datum/robot_component/binary_communication
 	name = "binary communication device"
 	external_type = /obj/item/robot_parts/robot_component/binary_communication_device
 	energy_consumption = 0
 	max_damage = 30
+	vital = TRUE
 
 /datum/robot_component/camera
 	name = "camera"
 	external_type = /obj/item/robot_parts/robot_component/camera
 	energy_consumption = 1
 	max_damage = 40
+	vital = TRUE
 
 /datum/robot_component/diagnosis_unit
 	name = "self-diagnosis unit"
