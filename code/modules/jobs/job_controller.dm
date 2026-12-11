@@ -264,16 +264,17 @@ var/global/alt_job_limit = 0 //list of alternate jobs available for new hires
 	return
 
 	///This proc is called at the start of the level loop of DivideOccupations() and will cause head jobs to be checked before any other jobs of the same level
-/datum/controller/occupations/proc/CheckHeadPositions(var/level)
+	///If players is given, only those players are considered.
+/datum/controller/occupations/proc/CheckHeadPositions(var/level, var/list/players)
 	for(var/command_position in command_positions)
 		var/datum/job/job = GetJob(command_position)
 		if(!job)
 			continue
 		var/list/candidates = FindOccupationCandidates(job, level)
+		if(players)
+			candidates &= players
 		if(!candidates.len)
 			continue
-		if(SSseeding) // Overtime Credits job priority
-			candidates = SSseeding.priority_pool(candidates)
 		var/mob/new_player/candidate = pick(candidates)
 		AssignRole(candidate, command_position)
 	return
@@ -318,8 +319,6 @@ var/global/alt_job_limit = 0 //list of alternate jobs available for new hires
 
 	//Shuffle players and jobs
 	unassigned = shuffle(unassigned)
-	if(SSseeding) // Overtime Credits job priority: buyers choose first
-		unassigned = SSseeding.prioritize(unassigned)
 
 	HandleFeedbackGathering()
 
@@ -333,20 +332,23 @@ var/global/alt_job_limit = 0 //list of alternate jobs available for new hires
 
 	// Loop through all levels from high to low
 	var/list/shuffledoccupations = shuffle(occupations)
-	for(var/level = 3 to 1 step -1)
-		//Check the head jobs first each level
-		CheckHeadPositions(level)
+	// Overtime Credits job priority: its buyers go through all the levels before anyone else's preferences are looked at
+	var/list/groups = SSseeding ? SSseeding.priority_groups(unassigned) : list(unassigned.Copy())
+	for(var/list/group in groups)
+		for(var/level = 3 to 1 step -1)
+			//Check the head jobs first each level
+			CheckHeadPositions(level, group)
 
-		// Loop through all unassigned players
-		for(var/mob/new_player/player in unassigned)
-			if(player.client.prefs.get_pref(/datum/preference_setting/enum/alternate_option) == GET_EMPTY_JOB)
-				continue //This player doesn't want to share a job title. We need to deal with them last.
+			// Loop through all unassigned players
+			for(var/mob/new_player/player in group & unassigned)
+				if(player.client.prefs.get_pref(/datum/preference_setting/enum/alternate_option) == GET_EMPTY_JOB)
+					continue //This player doesn't want to share a job title. We need to deal with them last.
 
-			// Loop through all jobs
-			for(var/datum/job/job in shuffledoccupations)
-				if(TryAssignJob(player,level,job))
-					unassigned -= player
-					break
+				// Loop through all jobs
+				for(var/datum/job/job in shuffledoccupations)
+					if(TryAssignJob(player,level,job))
+						unassigned -= player
+						break
 
 	// Hand out random jobs to the people who didn't get any in the last check
 	// Also makes sure that they got their preference correct

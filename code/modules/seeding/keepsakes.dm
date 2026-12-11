@@ -79,6 +79,24 @@ var/global/list/seeding_keepsakes = list(
 		return
 	to_chat(H, "<span class='notice'>Your [box.name] are on the floor beneath you.</span>")
 
+// Run once the round start antags are set up. The ticker equips only the crew it creates (equipped: key -> mob), so this
+// hands keepsakes and cash to the antags who started off the station, like wizards and nuclear operatives. Any other buyer
+// who still hasn't had the cash they bought, like a silicon or someone who has left, gets its price back. Buyers in the
+// lobby or observing keep it for when they join.
+/datum/subsystem/seeding/proc/settle_roundstart_picks(var/list/equipped)
+	if(!config.seeding_incentives)
+		return
+	for(var/mob/living/carbon/human/H in player_list)
+		if(H.mind && H.mind.assigned_role == "MODE" && H.ckey && equipped[H.key] != H)
+			equip_seeding_picks(H, H.ckey)
+	for(var/ckey in round_picks)
+		if(cash_paid[ckey] || !has_pick(ckey, SEEDING_PERK_CASH))
+			continue
+		var/mob/M = get_mob_by_key(ckey)
+		if(M && (isnewplayer(M) || isobserver(M)))
+			continue
+		refund_pick(ckey, SEEDING_PERK_CASH, "Your starting cash couldn't be paid to you this round")
+
 /obj/item/weapon/storage/box/graveyard_shift
 	name = "graveyard shift keepsakes"
 	desc = "Mementos of the quiet hours."

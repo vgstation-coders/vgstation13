@@ -49,6 +49,11 @@
 	if(!isnull(hold["5"]))
 		fail("A step already reached today was still being held.")
 
+	// The steps a population is already at, for carrying them over at midnight.
+	var/list/held = seeding_steps_held(list(5, 10, 15, 20), list(5), 17)
+	if(json_encode(held) != json_encode(list(10, 15)))
+		fail("seeding_steps_held with 17 players gave [json_encode(held)], expected 10 and 15.")
+
 	if(seeding_step_bonus(list(5, 10), 20) != SEEDING_STEP_BONUS * 2)
 		fail("Two ordinary steps didn't pay [SEEDING_STEP_BONUS * 2].")
 	if(seeding_step_bonus(list(15, 20), 20) != SEEDING_STEP_BONUS + SEEDING_TARGET_BONUS)
@@ -87,31 +92,45 @@
 			fail("Keepsake [keepsake["id"]] doesn't unlock after the one before it.")
 		last_unlock = keepsake["unlock"]
 
-	// Every keepsake has its own sprite, and a worn one.
+	// Every keepsake has its own sprite, and a worn one. A hoodie has both again with its hood up.
 	for(var/list/keepsake in seeding_keepsakes)
 		var/obj/item/clothing/path = keepsake["path"]
 		var/state = initial(path.icon_state)
-		if(!icon_exists(initial(path.icon), state))
-			fail("[path] has no \"[state]\" sprite in [initial(path.icon)].")
+		var/worn_state = state
 		var/worn_icon = 'icons/mob/suit.dmi'
 		if(ispath(path, /obj/item/clothing/accessory))
 			var/obj/item/clothing/accessory/accessory = path
 			worn_icon = initial(accessory.worn_icon)
-			state = initial(accessory._color) || state
+			worn_state = initial(accessory._color) || state
 		else if(ispath(path, /obj/item/clothing/head))
 			worn_icon = 'icons/mob/head.dmi'
-		if(!icon_exists(worn_icon, state))
-			fail("[path] has no worn \"[state]\" sprite in [worn_icon].")
+		var/list/states = list() // sprite on the floor -> sprite worn
+		states[state] = worn_state
+		if(ispath(path, /obj/item/clothing/suit/storage/wintercoat))
+			states["[state]_t"] = "[worn_state]_t"
+		for(var/obj_state in states)
+			if(!icon_exists(initial(path.icon), obj_state))
+				fail("[path] has no \"[obj_state]\" sprite in [initial(path.icon)].")
+			if(!icon_exists(worn_icon, states[obj_state]))
+				fail("[path] has no worn \"[states[obj_state]]\" sprite in [worn_icon].")
 
 /datum/unit_test/seeding/proc/check_ledger()
+	// The test database goes through the real preferences migrations. Their ids must be unique and contiguous, and two
+	// migrations with the same id don't clash at compile time: one of them just never runs. If that's the ledger's, this
+	// catches it.
 	var/db_file = "data/seeding_unit_test.sqlite"
 	fdel(db_file)
-	for(var/sql in seeding_schema_sql())
-		var/database/query/create = new
-		create.Add(sql)
-		if(!create.Execute(db_file))
-			fail("Couldn't create the ledger tables: [create.ErrorMsg()]")
-			return
+	new /datum/migration_controller/sqlite(db_file, db_file)
+	var/database/query/tables = new
+	tables.Add("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('seeding_ledger', 'seeding_steps')")
+	var/found = 0
+	if(tables.Execute(db_file))
+		while(tables.NextRow())
+			found++
+	if(found != 2)
+		fail("The preferences migrations didn't create the ledger tables. Does another SS13_Prefs migration use the ledger's id?")
+		fdel(db_file)
+		return
 
 	var/datum/seeding_ledger/ledger = new(db_file)
 	var/ckey = "seeding_test_ckey" // contains _, so it can never be a real ckey
@@ -163,9 +182,37 @@
 	if(length(ledger.steps_reached("2026-12-04")))
 		fail("Steps from one day showed up on the next.")
 
+	check_rollover(ledger)
 	check_buying(ledger, ckey)
 	check_keepsakes(ledger)
 	fdel(db_file)
+
+// At midnight, the steps a busy server is already at are saved as reached for the new day, without paying anyone, and the
+// step above the population can still pay.
+/datum/unit_test/seeding/proc/check_rollover(var/datum/seeding_ledger/ledger)
+	var/datum/seeding_ledger/real_ledger = SSseeding.ledger
+	var/list/real_reached = SSseeding.steps_reached
+	var/real_players = SSseeding.active_players
+	SSseeding.ledger = ledger
+	SSseeding.steps_reached = list()
+	SSseeding.active_players = config.seeding_target - 1
+	var/list/steps = seeding_steps(config.seeding_target)
+	var/list/expected = steps - config.seeding_target
+
+	SSseeding.carry_steps_over("2026-12-05", 0)
+	var/list/saved = ledger.steps_reached("2026-12-05")
+	if(json_encode(SSseeding.steps_reached) != json_encode(expected) || length(saved) != expected.len)
+		fail("Past midnight with [SSseeding.active_players] players, [json_encode(SSseeding.steps_reached)] were carried over and [json_encode(saved)] saved, expected [json_encode(expected)].")
+	var/list/reached = seeding_held_steps(steps, SSseeding.steps_reached, list(), SSseeding.active_players, 1)
+	if(reached.len)
+		fail("Steps carried over at midnight paid out: [json_encode(reached)].")
+	reached = seeding_held_steps(steps, SSseeding.steps_reached, list(), config.seeding_target, 1)
+	if(json_encode(reached) != json_encode(list(config.seeding_target)))
+		fail("After a midnight carry-over, reaching the target paid [json_encode(reached)].")
+
+	SSseeding.ledger = real_ledger
+	SSseeding.steps_reached = real_reached
+	SSseeding.active_players = real_players
 
 // Buying through SSseeding, pointed at the test ledger. Mostly the cash perk, since the others depend on the round and
 // the config.
@@ -198,19 +245,23 @@
 	if(SSseeding.buy(poor, list(SEEDING_PERK_CASH)) || R.credits != cash_cost - 1 || SSseeding.has_pick(poor, SEEDING_PERK_CASH))
 		fail("Buying cash with [cash_cost - 1] credits went through.")
 
-	// Job priority puts its buyers first. A mob's ckey drops the underscores, so use its own.
+	// Job priority hands jobs to its buyers, at every level, before anyone else. A mob's ckey drops the underscores, so use
+	// its own.
 	var/mob/buyer = new
 	buyer.ckey = "seedingtestbuyer"
 	var/mob/other = new
 	other.ckey = "seedingtestother"
 	var/list/both = list(other, buyer)
 	SSseeding.round_picks[buyer.ckey] = list(SEEDING_PERK_PRIORITY)
-	var/list/pool = SSseeding.priority_pool(both)
-	if(pool.len != 1 || pool[1] != buyer)
-		fail("The job priority pool was [pool.len] mob\s, expected only the buyer.")
-	var/list/ordered = SSseeding.prioritize(both)
-	if(ordered[1] != buyer)
-		fail("Job priority didn't put the buyer first.")
+	var/list/groups = SSseeding.priority_groups(both)
+	var/list/first = groups.len == 2 ? groups[1] : list()
+	var/list/second = groups.len == 2 ? groups[2] : list()
+	if(first.len != 1 || first[1] != buyer || second.len != 1 || second[1] != other)
+		fail("The job priority groups were [groups.len] group\s, expected the buyer and then the other player.")
+	groups = SSseeding.priority_groups(both - buyer)
+	first = groups.len == 1 ? groups[1] : list()
+	if(first.len != 1 || first[1] != other)
+		fail("With no buyer, the job priority groups were [groups.len] group\s, expected everyone in one.")
 
 	// Antag priority gives a buyer the round's first antag pick, and no other.
 	var/real_rolled = SSseeding.antag_slot_rolled
@@ -218,7 +269,7 @@
 	SSseeding.reset_antag_slot()
 	SSseeding.round_picks[buyer.ckey] = list(SEEDING_PERK_ANTAG)
 	SSseeding.round_picks[ckey] = list(SEEDING_PERK_ANTAG, SEEDING_PERK_CASH)
-	if(SSseeding.priority_pool(both) != both)
+	if(length(SSseeding.priority_groups(both)) != 1)
 		fail("Antag priority also gave job priority.")
 	if(SSseeding.pick_antag(both) != buyer || SSseeding.antag_slot_ckey != buyer.ckey)
 		fail("The first antag pick didn't go to the buyer.")
@@ -256,6 +307,15 @@
 	var/datum/seeding_record/winner = ledger.get_record(buyer.ckey)
 	if(winner.credits || !SSseeding.has_pick(buyer.ckey, SEEDING_PERK_ANTAG))
 		fail("The buyer who got the antag slot was refunded.")
+
+	// Cash that couldn't be paid at round start, because the buyer started as a silicon or left, is refunded.
+	SSseeding.cash_paid -= ckey
+	before = R.credits
+	SSseeding.settle_roundstart_picks(list())
+	if(R.credits != before + cash_cost || SSseeding.has_pick(ckey, SEEDING_PERK_CASH))
+		fail("A buyer whose cash couldn't be paid had [R.credits] credits after settling, from [before], and picks [json_encode(SSseeding.round_picks[ckey])].")
+	if(winner.credits || !SSseeding.has_pick(buyer.ckey, SEEDING_PERK_ANTAG))
+		fail("Settling the round start picks refunded a buyer who bought no cash.")
 	SSseeding.antag_slot_rolled = real_rolled
 	SSseeding.antag_slot_ckey = real_slot
 	SSseeding.round_picks -= buyer.ckey

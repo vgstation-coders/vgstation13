@@ -157,10 +157,15 @@ CREATE TABLE seeding_ledger (
     lifetime_minutes INTEGER NOT NULL DEFAULT 0,
     day              TEXT    NOT NULL DEFAULT '',
     credits_today    REAL    NOT NULL DEFAULT 0,
+    month            TEXT    NOT NULL DEFAULT '',
+    credits_month    REAL    NOT NULL DEFAULT 0,
     session_minutes  INTEGER NOT NULL DEFAULT 0,
     last_seen        INTEGER NOT NULL DEFAULT 0,
-    last_picks       TEXT    NOT NULL DEFAULT ''
+    last_picks       TEXT    NOT NULL DEFAULT '',
+    keepsakes_off    TEXT    NOT NULL DEFAULT ''
 );
+
+CREATE INDEX seeding_ledger_month ON seeding_ledger ( month, credits_month );
 
 
 -- Table: seeding_steps

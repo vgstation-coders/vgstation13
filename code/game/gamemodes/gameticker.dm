@@ -311,6 +311,7 @@ var/datum/controller/gameticker/ticker
 	mode.PostSetup() //provides antag objectives
 	if(SSseeding)
 		SSseeding.refund_antag_priority()
+		SSseeding.settle_roundstart_picks(new_characters)
 	gamestart_time = world.time / 10
 	current_state = GAME_STATE_PLAYING
 

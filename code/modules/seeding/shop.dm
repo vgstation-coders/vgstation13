@@ -101,28 +101,21 @@ var/global/list/seeding_offers = list(
 	var/list/picks = ckey && round_picks[ckey]
 	return picks ? (id in picks) : FALSE
 
-// The same mobs, players who bought this perk first; each group keeps its order.
-/datum/subsystem/seeding/proc/prioritize(var/list/mobs, var/perk = SEEDING_PERK_PRIORITY)
-	if(!config.seeding_incentives)
-		return mobs
-	var/list/first = list()
+// These mobs split into the groups DivideOccupations() hands jobs to one after the other: the job priority buyers, then
+// everyone else. Each group keeps the mobs' order, and there's no empty group: a single one if nobody or everybody bought.
+/datum/subsystem/seeding/proc/priority_groups(var/list/mobs)
+	var/list/buyers = list()
 	var/list/rest = list()
 	for(var/mob/M in mobs)
-		if(has_pick(M.ckey, perk))
-			first += M
+		if(config.seeding_incentives && has_pick(M.ckey, SEEDING_PERK_PRIORITY))
+			buyers += M
 		else
 			rest += M
-	return first + rest
-
-// The players who bought this perk among these mobs, or all of them if none did.
-/datum/subsystem/seeding/proc/priority_pool(var/list/mobs, var/perk = SEEDING_PERK_PRIORITY)
-	if(!config.seeding_incentives)
-		return mobs
-	var/list/pool = list()
-	for(var/mob/M in mobs)
-		if(has_pick(M.ckey, perk))
-			pool += M
-	return pool.len ? pool : mobs
+	. = list()
+	if(buyers.len)
+		. += list(buyers)
+	if(rest.len)
+		. += list(rest)
 
 // A random one of these mobs for a round start antag role. The round's first such pick goes to one of the antag priority
 // buyers among the mobs; if none of them is, it's the usual random roll and the slot is gone. Every later pick is random.
@@ -149,25 +142,31 @@ var/global/list/seeding_offers = list(
 	antag_slot_rolled = FALSE
 	antag_slot_ckey = null
 
+// Gives a perk's price back to a buyer, takes it out of their picks for the round, and tells them why. Returns the
+// credits refunded, or 0 if the ledger couldn't be saved.
+/datum/subsystem/seeding/proc/refund_pick(var/ckey, var/id, var/reason)
+	var/cost = seeding_picks_cost(list(id))
+	var/datum/seeding_record/R = ledger.get_record(ckey)
+	if(!R)
+		return 0
+	R.credits += cost
+	if(!ledger.save_record(R))
+		R.credits -= cost
+		return 0
+	var/list/picks = round_picks[ckey]
+	picks -= id
+	log_game("Overtime Credits: refunded [cost] to [ckey] for [id]: [reason].")
+	var/client/C = directory[ckey]
+	if(C)
+		to_chat(C, "<span class='notice'>[reason], so the [cost] Overtime Credits you spent on it are back.</span>")
+	return cost
+
 // Once round start antags are picked, gives antag priority's price back to everyone who bought it but didn't get the slot.
 /datum/subsystem/seeding/proc/refund_antag_priority()
-	var/cost = seeding_picks_cost(list(SEEDING_PERK_ANTAG))
 	for(var/ckey in round_picks)
 		if(ckey == antag_slot_ckey || !has_pick(ckey, SEEDING_PERK_ANTAG))
 			continue
-		var/datum/seeding_record/R = ledger.get_record(ckey)
-		if(!R)
-			continue
-		R.credits += cost
-		if(!ledger.save_record(R))
-			R.credits -= cost
-			continue
-		var/list/picks = round_picks[ckey]
-		picks -= SEEDING_PERK_ANTAG
-		log_game("Overtime Credits: refunded [cost] to [ckey], who bought antag priority but didn't get the slot.")
-		var/client/C = directory[ckey]
-		if(C)
-			to_chat(C, "<span class='notice'>You didn't get the antag priority slot this round, so its [cost] Overtime Credits are back.</span>")
+		refund_pick(ckey, SEEDING_PERK_ANTAG, "You didn't get the antag priority slot this round")
 
 // Whether a dead player may respawn although respawning is disabled, because they bought respawns this round.
 /datum/subsystem/seeding/proc/allows_respawn(var/mob/M)

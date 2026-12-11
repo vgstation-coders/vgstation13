@@ -32,6 +32,7 @@ var/datum/subsystem/seeding/SSseeding
 	var/antag_slot_rolled = FALSE		// whether this round's first round start antag pick, the antag priority slot, has happened
 	var/antag_slot_ckey					// the antag priority buyer who got that slot, if one did (see pick_antag())
 	var/list/cash_paid = list()			// ckeys that have had the cash they bought this round, so a respawn doesn't pay it twice
+	var/transfer_vote_due = FALSE		// the population reached the target but the crew transfer vote hasn't started yet
 
 /datum/subsystem/seeding/New()
 	NEW_SS_GLOBAL(SSseeding)
@@ -45,14 +46,19 @@ var/datum/subsystem/seeding/SSseeding
 	var/now = SEEDING_NOW_MINUTES
 	var/day = seeding_day()
 	if(day != today)
+		var/rollover = today != ""
 		today = day
 		steps_reached = ledger.steps_reached(day)
 		hold_minutes.Cut()
+		if(rollover)
+			carry_steps_over(day, now)
 
 	var/rate = seeding_base_rate(active_players)
 	for(var/client/C in counted)
 		credit_minute(C, rate, now, day)
 	process_steps(counted, day, now)
+	if(transfer_vote_due)
+		start_transfer_vote()
 	SStgui.update_uis(src)
 
 /proc/seeding_day()
@@ -176,6 +182,25 @@ var/datum/subsystem/seeding/SSseeding
 	for(var/pop_step in reached)
 		. += pop_step >= target ? SEEDING_TARGET_BONUS : SEEDING_STEP_BONUS
 
+// The steps a population of this size is already at, out of the ones not yet reached.
+/proc/seeding_steps_held(var/list/steps, var/list/already_reached, var/players)
+	. = list()
+	for(var/pop_step in steps)
+		if(players >= pop_step && !(pop_step in already_reached))
+			. += pop_step
+
+// At midnight the steps start over, but a population that is already at a step didn't climb to it today. Marks those
+// steps reached for the new day without paying, announcing or voting, so a server that stays busy past midnight pays
+// nothing for them until the next day.
+/datum/subsystem/seeding/proc/carry_steps_over(var/day, var/now)
+	var/list/held = seeding_steps_held(seeding_steps(config.seeding_target), steps_reached, active_players)
+	if(!held.len)
+		return
+	for(var/pop_step in held)
+		steps_reached += pop_step
+		ledger.record_step(day, pop_step, active_players, now)
+	log_game("Overtime Credits: the day changed with [active_players] active players, so [english_list(held)] won't pay today.")
+
 /datum/subsystem/seeding/proc/process_steps(var/list/counted, var/day, var/now)
 	var/list/reached = seeding_held_steps(seeding_steps(config.seeding_target), steps_reached, hold_minutes, active_players)
 	if(reached.len)
@@ -208,7 +233,7 @@ var/datum/subsystem/seeding/SSseeding
 
 	announce_step(highest, pinged_today)
 	if(highest >= target)
-		start_transfer_vote()
+		transfer_vote_due = TRUE // started by fire(), and tried again on later fires until it can start
 
 /datum/subsystem/seeding/proc/announce_step(var/pop_step, var/pinged_today)
 	var/target = config.seeding_target
@@ -231,13 +256,18 @@ var/datum/subsystem/seeding/SSseeding
 		. += "[i++]) <b>[round(entry["credits"])] OC</b> by <b>[entry["ckey"]]</b><br>"
 
 // The players who just arrived want a fresh round, not a latejoin into one that has been running at low population.
+// Runs while transfer_vote_due. A round that is too young or already ending gets no vote. If the vote can't start yet,
+// because another vote is running or one ended less than config.vote_delay ago, it's tried again on the next fire.
 /datum/subsystem/seeding/proc/start_transfer_vote()
-	if(!ticker || ticker.current_state != GAME_STATE_PLAYING)
-		return
+	if(!ticker || ticker.current_state != GAME_STATE_PLAYING || (emergency_shuttle && emergency_shuttle.online))
+		transfer_vote_due = FALSE
+		return FALSE
 	if(world.time - ticker.gamestart_time * 10 < config.seeding_transfer_age MINUTES)
-		return
-	if((emergency_shuttle && emergency_shuttle.online) || vote.currently_voting)
-		return
+		transfer_vote_due = FALSE
+		return FALSE
+	if(vote.currently_voting || !vote.initiate_vote("crew_transfer", "the end of the graveyard shift", popup = 1))
+		return FALSE
+	transfer_vote_due = FALSE
 	log_game("Overtime Credits: the server reached [config.seeding_target] players, starting a crew transfer vote.")
 	command_alert("The station is back to full strength. The graveyard shift is relieved: the crew will now vote on a shift change.", "Shift Change")
-	vote.initiate_vote("crew_transfer", "the end of the graveyard shift", popup = 1)
+	return TRUE
