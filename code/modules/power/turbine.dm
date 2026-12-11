@@ -32,6 +32,7 @@
 	icon_state = "airtunnel0e"
 	anchored = 1
 	density = 1
+	circuit = /obj/item/weapon/circuitboard/turbine_control
 	var/obj/machinery/compressor/compressor
 	var/list/obj/machinery/door/poddoor/doors
 	id_tag = 0
@@ -226,43 +227,12 @@
 		if(P.id_tag == id_tag)
 			doors += P
 
-/obj/machinery/computer/turbine_computer/attackby(obj/item/I as obj, mob/user as mob)
+/obj/machinery/computer/turbine_computer/apply_board(obj/item/weapon/circuitboard/board)
+	if(board.id_tag)
+		id_tag = board.id_tag
 
-	add_fingerprint(user)
-
-	if(I.is_screwdriver(user))
-		I.playtoolsound(src, 50)
-		if(do_after(user, src, 20))
-			if (src.stat & BROKEN)
-				to_chat(user, "<span class='notice'>The broken glass falls out.</span>")
-				var/obj/structure/computerframe/A = new /obj/structure/computerframe( src.loc )
-				new /obj/item/weapon/shard(loc)
-				var/obj/item/weapon/circuitboard/turbine_control/M = new /obj/item/weapon/circuitboard/turbine_control( A )
-				for (var/obj/C in src)
-					C.forceMove(src.loc)
-				M.id_tag = src.id_tag
-				A.circuit = M
-				A.state = 3
-				A.icon_state = "3"
-				A.anchored = 1
-				src.transfer_fingerprints_to(A)
-				qdel(src)
-			else
-				to_chat(user, "<span class='notice'>You disconnect the monitor.</span>")
-				var/obj/structure/computerframe/A = new /obj/structure/computerframe( src.loc )
-				var/obj/item/weapon/circuitboard/turbine_control/M = new /obj/item/weapon/circuitboard/turbine_control( A )
-				for (var/obj/C in src)
-					C.forceMove(src.loc)
-				M.id_tag = src.id_tag
-				A.circuit = M
-				A.state = 4
-				A.icon_state = "4"
-				A.anchored = 1
-				src.transfer_fingerprints_to(A)
-				qdel(src)
-	else
-		src.attack_hand(user)
-	return
+/obj/machinery/computer/turbine_computer/save_to_board(obj/item/weapon/circuitboard/board)
+	board.id_tag = id_tag
 
 /obj/machinery/computer/turbine_computer/attack_hand(var/mob/user as mob)
 	user.machine = src

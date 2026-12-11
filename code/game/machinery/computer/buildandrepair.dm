@@ -34,8 +34,6 @@
 	var/build_path = null
 	var/board_type = COMPUTER
 	var/list/req_components = null
-	var/powernet = null
-	var/list/records = null
 	var/contain_parts = 1
 	var/blank_type = /obj/item/weapon/circuitboard/blank
 	toolsounds = list('sound/items/Screwdriver.ogg')
@@ -531,11 +529,13 @@
 					to_chat(user, "<span class='warning'>You connect the monitor, but nothing turns on!</span>")
 					return
 				to_chat(user, "<span class='notice'>You connect the monitor.</span>")
-				var/buildpath = src.circuit.build_path
+				var/B
 				if(arcanetampered || circuit.arcanetampered)
-					buildpath = pick(subtypesof(/obj/machinery/computer/fluff))
-				// The computer takes its settings from the board as it initializes.
-				var/B = new buildpath ( src.loc, circuit )
+					var/fluff_type = pick(subtypesof(/obj/machinery/computer/fluff))
+					B = new fluff_type(src.loc) // Not what the board is for, so it doesn't get the board.
+				else
+					// The computer takes its settings from the board as it initializes.
+					B = new circuit.build_path(src.loc, circuit)
 				var/obj/machinery/MA = B
 				if(istype(MA,/obj/machinery/computer))
 					var/obj/machinery/computer/CM = MA
