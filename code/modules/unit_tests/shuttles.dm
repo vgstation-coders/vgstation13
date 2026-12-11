@@ -411,7 +411,7 @@
 // While a Vox raid's skipjack is docked to the ship (at the Odyssey's or Theseus's breaches), the raiders jam its engines:
 // travel_to() refuses every destination. The jam lifts when the skipjack leaves or the raid runs out of time, and a skipjack
 // with no raid behind it jams nothing. It never keeps the ship in hyperspace, and once the ship's Bluespace jump has
-// started the skipjack can't dock with it again.
+// started the skipjack can't dock with it again, even on a flight it set off on just before.
 /datum/unit_test/shuttle_raid_jam
 
 // A raid without its setup: the real New() loads a second skipjack. The test docks the one that's already loaded.
@@ -520,6 +520,26 @@
 			emergency_shuttle.departed = old_departed
 			check_boarding(skipjack, first_breach, console, FALSE, "before the [ship.name]'s Bluespace jump")
 			skipjack.lockdown = old_skipjack_lockdown
+
+			// A flight to a breach that's still counting down when the jump starts is called off
+			var/mob/raider = new(null)
+			raider.mind = new /datum/mind("unit test raider") // The skipjack's actually_travel_to() reads its user's mind
+			var/old_last_moved = skipjack.last_moved
+			skipjack.last_moved = world.time - skipjack.cooldown - 1 // Don't wait for the engines to cool down
+			console.announced.Cut()
+			skipjack.travel_to(first_breach, console, raider)
+			if(skipjack.destination_port != first_breach)
+				fail("The vox skipjack didn't set off for [first_breach.areaname] to set up the test. It said: [jointext(console.announced, " ")]")
+			else
+				emergency_shuttle.departed = 1
+				call(ship, "release_skipjack")()
+				emergency_shuttle.departed = old_departed
+				if(skipjack.destination_port)
+					fail("The vox skipjack was still on its way to [first_breach.areaname] once the [ship.name]'s Bluespace jump started")
+					skipjack.cancel_flight()
+			skipjack.last_moved = old_last_moved
+			raider.mind = null
+			qdel(raider)
 
 		if(skipjack.current_port == skipjack_start && skipjack.move_to_dock(first_breach))
 			// The raid runs out of time on its own tick

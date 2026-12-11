@@ -335,9 +335,19 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	return TRUE
 
 /// The round-end Bluespace jump leaves the raiders' skipjack behind, adrift where we were. Otherwise move_to_dock() would
-/// carry it along with us, through our transit level and on to Central Command.
+/// carry it along with us, through our transit level and on to Central Command. A flight to one of our breaches that's
+/// still counting down is called off too: refuses_skipjack() only stops new ones.
 /datum/shuttle/odyssey/proc/release_skipjack()
-	var/datum/shuttle/vox/V = docked_skipjack()
+	var/datum/shuttle/vox/V = vox_shuttle
+	var/obj/docking_port/destination/D = V?.destination_port
+	// Not once it's in its own hyperspace, where cancel_flight() can't stop it. The skipjack has none on our maps.
+	if(D && (!V.transit_port || V.current_port != V.transit_port) && refuses_skipjack(D))
+		V.cancel_flight()
+		for(var/obj/machinery/computer/shuttle_control/C in V.control_consoles)
+			C.announce("Flight to [D.areaname] called off: the [map.nameLong] is making its Bluespace jump.")
+		log_game("[V.name] ([V.type])'s flight to [D.areaname] was called off by the [map.nameLong]'s Bluespace jump.")
+
+	V = docked_skipjack()
 	if(!V)
 		return
 	cast_off_docked_shuttle(V, "the [map.nameLong] is making its Bluespace jump")
