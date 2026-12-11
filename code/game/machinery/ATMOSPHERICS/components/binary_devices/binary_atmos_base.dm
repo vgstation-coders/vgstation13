@@ -22,14 +22,17 @@
 /obj/machinery/atmospherics/binary/investigation_log(var/subject, var/message)
 	activity_log += ..()
 
-/obj/machinery/atmospherics/binary/initialize(mapload)
-	. = ..()
+/obj/machinery/atmospherics/binary/New()
+	..()
 	update_dir()
 	air1 = new
 	air2 = new
 	update_icon()
 	air1.volume = 200
 	air2.volume = 200
+
+/obj/machinery/atmospherics/binary/initialize(mapload)
+	. = ..()
 	if(mapload)
 		add_self_to_holomap()
 

@@ -129,12 +129,14 @@
 
 	level = LEVEL_BELOW_FLOOR
 
+/obj/machinery/atmospherics/pipe/simple/New()
+	..()
+	update_dir()
+
 /obj/machinery/atmospherics/pipe/simple/initialize(mapload)
 	. = ..()
 	if(mapload)
 		add_self_to_holomap()
-
-	update_dir()
 
 /obj/machinery/atmospherics/pipe/simple/update_dir()
 	switch(dir)
@@ -479,13 +481,16 @@
 	return 1
 
 
-/obj/machinery/atmospherics/pipe/manifold/initialize(mapload)
-	. = ..()
+/obj/machinery/atmospherics/pipe/manifold/New()
 	icon_state = "manifold"
 	update_dir()
 	centre_overlay = manifold_centre
 	centre_overlay.color = color
 	overlays += centre_overlay
+	..()
+
+/obj/machinery/atmospherics/pipe/manifold/initialize(mapload)
+	. = ..()
 	if(mapload)
 		add_self_to_holomap()
 
@@ -730,12 +735,15 @@
 		node4.build_network()
 	return 1
 
-/obj/machinery/atmospherics/pipe/manifold4w/initialize(mapload)
-	. = ..()
+/obj/machinery/atmospherics/pipe/manifold4w/New()
 	icon_state = "manifold4w"
+	..()
 	centre_overlay = manifold4w_centre
 	centre_overlay.color = color
 	overlays += centre_overlay
+
+/obj/machinery/atmospherics/pipe/manifold4w/initialize(mapload)
+	. = ..()
 	if(mapload)
 		add_self_to_holomap()
 
@@ -964,11 +972,16 @@
 	var/obj/machinery/atmospherics/other_node = null
 	var/static/image/centre_image = image(icon = 'icons/obj/atmospherics/pipe_manifold.dmi', icon_state = "layer_center")
 
-/obj/machinery/atmospherics/pipe/layer_manifold/initialize(mapload)
-	. = ..()
+// layer_nodes and initialize_directions are set up in New() rather than initialize(): neighbouring
+// pipes that initialize first connect to this manifold and read both.
+/obj/machinery/atmospherics/pipe/layer_manifold/New()
 	for(var/pipelayer = PIPING_LAYER_MIN; pipelayer <= PIPING_LAYER_MAX; pipelayer += PIPING_LAYER_INCREMENT)
 		layer_nodes.Add(null)
 	update_dir()
+	..()
+
+/obj/machinery/atmospherics/pipe/layer_manifold/initialize(mapload)
+	. = ..()
 	centre_overlay = centre_image
 	centre_overlay.color = color
 	overlays += centre_overlay
@@ -1180,9 +1193,13 @@
 	var/obj/machinery/atmospherics/layer_node = null
 	var/obj/machinery/atmospherics/mid_node = null
 
+// initialize_directions is set in New(): neighbouring pipes that initialize first read it.
+/obj/machinery/atmospherics/pipe/layer_adapter/New()
+	..()
+	update_dir()
+
 /obj/machinery/atmospherics/pipe/layer_adapter/initialize(mapload)
 	. = ..()
-	update_dir()
 	if(mapload)
 		add_self_to_holomap()
 

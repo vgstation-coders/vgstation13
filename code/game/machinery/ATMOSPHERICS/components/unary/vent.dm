@@ -18,8 +18,8 @@
 	name = "Larger vent"
 	volume = 1000
 
-/obj/machinery/atmospherics/unary/vent/initialize(mapload)
-	. = ..()
+/obj/machinery/atmospherics/unary/vent/New()
+	..()
 	air_contents.volume = volume
 
 /obj/machinery/atmospherics/unary/vent/process()

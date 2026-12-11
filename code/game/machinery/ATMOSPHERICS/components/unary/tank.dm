@@ -18,8 +18,8 @@
 	var/init_temp = T20C
 	var/init_gas
 
-/obj/machinery/atmospherics/unary/tank/initialize(mapload)
-	. = ..()
+/obj/machinery/atmospherics/unary/tank/New()
+	..()
 	air_contents.temperature = init_temp
 	atmos_machines.Remove(src)
 	if(init_gas)
@@ -91,8 +91,8 @@
 	icon_state = "air"
 	name = "Pressure Tank (Air)"
 
-/obj/machinery/atmospherics/unary/tank/air/initialize(mapload)
-	. = ..()
+/obj/machinery/atmospherics/unary/tank/air/New()
+	..()
 
 	air_contents.adjust_multi(
 		GAS_OXYGEN, (STARTING_PRESSURE*O2STANDARD)*(starting_volume)/(R_IDEAL_GAS_EQUATION*air_contents.temperature),

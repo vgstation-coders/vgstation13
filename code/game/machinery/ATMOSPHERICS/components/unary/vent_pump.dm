@@ -62,8 +62,8 @@
 	name = "Large Air Vent"
 	power_channel = EQUIP
 
-/obj/machinery/atmospherics/unary/vent_pump/high_volume/initialize(mapload)
-	. = ..()
+/obj/machinery/atmospherics/unary/vent_pump/high_volume/New()
+	..()
 	air_contents.volume = 1000
 
 /obj/machinery/atmospherics/unary/vent_pump/update_icon()

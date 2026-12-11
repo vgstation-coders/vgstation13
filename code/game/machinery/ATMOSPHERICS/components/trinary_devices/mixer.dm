@@ -33,8 +33,8 @@
 		on = !on
 		update_icon()
 
-/obj/machinery/atmospherics/trinary/mixer/initialize(mapload)
-	. = ..()
+/obj/machinery/atmospherics/trinary/mixer/New()
+	..()
 	air3.volume = 300
 
 /obj/machinery/atmospherics/trinary/mixer/process()

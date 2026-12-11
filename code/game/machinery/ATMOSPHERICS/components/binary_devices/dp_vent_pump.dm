@@ -30,8 +30,8 @@
 /obj/machinery/atmospherics/binary/dp_vent_pump/high_volume
 	name = "Large Dual Port Air Vent"
 
-/obj/machinery/atmospherics/binary/dp_vent_pump/high_volume/initialize(mapload)
-	. = ..()
+/obj/machinery/atmospherics/binary/dp_vent_pump/high_volume/New()
+	..()
 
 	air1.volume = 2500
 	air2.volume = 2500
