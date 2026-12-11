@@ -663,8 +663,8 @@
 	speed_modifier = CYBORG_STARMAN_SPEED_MODIFIER
 	default_modules = FALSE
 
-/obj/item/weapon/robot_module/starman/New()
-
+/obj/item/weapon/robot_module/starman/initialize(mapload)
+	. = ..()
 	modules += new /obj/item/weapon/gun/energy/starman_beam(src)
 	modules += new /obj/item/device/starman_hailer(src)
 

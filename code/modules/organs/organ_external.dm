@@ -2118,15 +2118,15 @@ Note that amputating the affected organ does in fact remove the infection from t
 	..()
 
 //obj/item/organ/external/head/with_teeth starts with 32 human teeth!
-/obj/item/organ/external/head/with_teeth/New()
-	.=..()
+/obj/item/organ/external/head/with_teeth/initialize(mapload)
+	. = ..()
 	butchering_drops += new /datum/butchering_product/teeth/human()
 
 /obj/item/organ/external/head/posi
 	name = "robotic head"
 
-/obj/item/organ/external/head/New(loc, mob/living/carbon/human/H, var/datum/organ/external/head/O)
-	..()
+/obj/item/organ/external/head/initialize(mapload, mob/living/carbon/human/H, var/datum/organ/external/head/O)
+	. = ..()
 	if(!istype(H)) //It's entirely possible for stuff to call this without a human, such as headpoles with heads in maps for some reason...
 		return
 
@@ -2136,8 +2136,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 		var/mob/living/simple_animal/borer/B = H.has_brain_worms()
 		if(B)
 			B.detach()
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	if (!O || !O.disfigured)
 		owner_appearance = H.my_appearance.Copy()

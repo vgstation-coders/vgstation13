@@ -676,8 +676,8 @@
 	channels = list("Radio Bug" = 1)
 	var/obj/item/weapon/storage/box/surveillance/cigbox
 
-/obj/item/device/radio/phone/surveillance/New()
-	..()
+/obj/item/device/radio/phone/surveillance/initialize(mapload)
+	. = ..()
 	frequency = BUG_FREQ
 	cigbox = new /obj/item/weapon/storage/box/surveillance(src)
 

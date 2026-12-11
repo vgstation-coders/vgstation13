@@ -845,8 +845,8 @@
 	name = "Spellbook Bundle"
 	desc = "High quality discount spells! This bundle is non-refundable. The end user is solely liable for any damages arising from misuse of these products."
 
-/obj/item/weapon/storage/box/spellbook/New()
-	..()
+/obj/item/weapon/storage/box/spellbook/initialize(mapload)
+	. = ..()
 	var/limit = BOX_SPACE
 	var/list/possible_books = subtypesof(/obj/item/weapon/spellbook/oneuse)
 	for(var/S in possible_books)

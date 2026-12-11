@@ -12,7 +12,8 @@
 	var/path = 0
 	var/affected_area = 2
 
-/obj/item/weapon/grenade/clown_grenade/New()
+/obj/item/weapon/grenade/clown_grenade/initialize(mapload)
+	. = ..()
 	icon_state = initial(icon_state)
 
 /obj/item/weapon/grenade/clown_grenade/prime()

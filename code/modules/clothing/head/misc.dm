@@ -803,8 +803,9 @@ var/image/unusual_overlay = image('icons/mob/head.dmi', "unusual_overlay", pixel
 
 /obj/item/clothing/head/kippah/kippah_random
 
-/obj/item/clothing/head/kippah/kippah_random/New()
+/obj/item/clothing/head/kippah/kippah_random/initialize(mapload)
 	icon_state = "kippah_[pick("blue","white","goldblack","black","yellow")]"
+	. = ..()
 
 /obj/item/clothing/head/kippah/kippah_blue
 	icon_state = "kippah_blue"

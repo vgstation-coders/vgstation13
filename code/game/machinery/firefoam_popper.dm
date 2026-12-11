@@ -14,7 +14,8 @@
 	var/deployed_ceiling = /obj/machinery/firefoam_popper/ceiling
 	var/list/contained_parts = list()
 
-/obj/item/firefoam_popper/New()
+/obj/item/firefoam_popper/initialize(mapload)
+	. = ..()
 	contained_parts = newlist(
 		/obj/item/weapon/circuitboard/small/firefoam_popper,
 		/obj/item/weapon/stock_parts/scanning_module,

@@ -9,12 +9,13 @@
 	desc = "It's a fossil."
 	mech_flags = MECH_SCAN_FAIL
 
-/obj/item/weapon/fossil/base/New()
+/obj/item/weapon/fossil/base/initialize(mapload)
+	. = ..()
 	var/list/l = list("/obj/item/weapon/fossil/bone"=9,"/obj/item/weapon/fossil/skull"=3,
 	"/obj/item/weapon/fossil/skull/horned"=2)
 	var/t = pickweight(l)
 	new t(src.loc)
-	qdel (src)
+	return INITIALIZE_HINT_QDEL
 
 /obj/item/weapon/fossil/bone
 	name = "Fossilised bone"
@@ -50,7 +51,8 @@
 	var/bstate = 0
 	var/plaque_contents = "Unnamed alien creature"
 
-/obj/structure/skeleton/New()
+/obj/structure/skeleton/initialize(mapload)
+	. = ..()
 	src.breq = rand(6)+3
 	src.desc = "An incomplete skeleton, looks like it could use [src.breq-src.bnum] more bones."
 

@@ -1270,8 +1270,8 @@
 	var/inflated_type = /obj/item/toy/balloon/inflated
 	var/volume = 12	//liters
 
-/obj/item/toy/balloon/New(atom/A, var/chosen_col)
-	..(A)
+/obj/item/toy/balloon/initialize(mapload, var/chosen_col)
+	. = ..(mapload)
 	if(col)
 		if(chosen_col)
 			col = chosen_col
@@ -1698,7 +1698,8 @@ var/list/living_balloons = list()
 	var/toysay = "What the fuck did you do?"
 	var/toysound = 'sound/machines/click.ogg'
 
-/obj/item/toy/figure/New()
+/obj/item/toy/figure/initialize(mapload)
+    . = ..()
     desc = "A \"Space Life\" brand [name]."
 
 /obj/item/toy/figure/attack_self(mob/user)

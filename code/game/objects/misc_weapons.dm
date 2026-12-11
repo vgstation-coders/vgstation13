@@ -1184,7 +1184,8 @@ var/list/available_redphone_names3 = list("1","2","3","4","5","6","7","8","9")
 	desc = "test lightning"
 	flags = 0
 
-/obj/item/weapon/lightning/New()
+/obj/item/weapon/lightning/initialize(mapload)
+	. = ..()
 	icon = midicon
 	icon_state = "1"
 

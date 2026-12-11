@@ -130,11 +130,11 @@
 	display_y = 600
 	var/applicant
 
-/obj/item/weapon/paper/traderapplication/New(loc,var/newapp)
-	..()
+/obj/item/weapon/paper/traderapplication/initialize(mapload, var/newapp)
+	. = ..()
 	applicant = newapp
 	if(!applicant)
-		qdel(src)
+		return INITIALIZE_HINT_QDEL
 	info = {"<html><style>
 						body {color: #000000; background: #e7c9a9;}
 						h1 {color: #4444ee; font-size:30px;}

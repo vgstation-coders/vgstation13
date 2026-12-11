@@ -145,8 +145,10 @@
 	starting_materials = list(MAT_PLASTIC = 150, MAT_CARDBOARD = 100)
 	w_type=RECYK_PLASTIC
 
-/obj/item/trash/dangles/New()
-	playsound(loc, 'sound/items/poster_ripped.ogg', 50, 1)
+/obj/item/trash/dangles/initialize(mapload)
+	. = ..()
+	if(!mapload)
+		playsound(loc, 'sound/items/poster_ripped.ogg', 50, 1)
 
 /obj/item/trash/waffles
 	name = "waffle tray"
@@ -298,14 +300,19 @@ var/list/crushed_cans_cache = list()
 	throw_range = 8
 	throw_speed = 3
 
+// Keeps its arguments declared: cans get crushed with new /obj/item/trash/soda_cans(T, icon_state = ...)
 /obj/item/trash/soda_cans/New(var/loc, var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
 	name = color
 	..(loc, age, icon_state, null, dir, pixel_x, pixel_y)
-	if(icon_state)
+
+/obj/item/trash/soda_cans/initialize(mapload)
+	if (!name && mapload)//no color, therefore pre-mapped
+		persistence_type = null
+	. = ..()
+	if(icon_state != initial(icon_state)) // /obj/item/trash/New() set the icon_state it was given
 		make_crushed_can(icon_state)
 
-	if (!name)//no color, therefore most likely pre-mapped
-		persistence_type = null
+	if (!name)
 		var/list/random_crushed_cans = list(
 			"Space Cola" = "cola",
 			"Lemon-Lime" = "lemon-lime",

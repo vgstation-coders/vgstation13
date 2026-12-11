@@ -20,8 +20,8 @@
 	flammable = TRUE
 
 
-/obj/item/weapon/gift/New(turf/loc, var/obj/item/target, var/W)
-	..()
+/obj/item/weapon/gift/initialize(mapload, var/obj/item/target, var/W)
+	. = ..()
 	w_class = W
 	gift = target
 	update_icon()

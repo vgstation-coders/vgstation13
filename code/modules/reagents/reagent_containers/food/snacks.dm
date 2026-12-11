@@ -1059,8 +1059,12 @@
 	harmfultocorgis = TRUE
 	var/letterletter = "S"
 
+// Declares its arguments so that callers can name them (new /obj/item/weapon/reagent_containers/food/snacks/chocoladeletter(loc = ..., letterfood = ...)).
 /obj/item/weapon/reagent_containers/food/snacks/chocoladeletter/New(loc,var/letterfood = letterletter)
-	..()
+	..(loc, letterfood)
+
+/obj/item/weapon/reagent_containers/food/snacks/chocoladeletter/initialize(mapload, var/letterfood = letterletter)
+	. = ..()
 	var/list/lettermaker = list("letter_message" = letterfood,
 								"letter_color" = "#35220d",
 								"letter_size" = "12",
@@ -1109,19 +1113,18 @@
 	icon_state = "valentinebar"
 	wrapped = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/chocolatebar/wrapped/valentine/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chocolatebar/wrapped/valentine/initialize(mapload)
+	. = ..()
 	if(Holiday != VALENTINES_DAY)
 		new /obj/item/weapon/reagent_containers/food/snacks/badrecipe(get_turf(src))
-		qdel(src)
-		return FALSE
-	return TRUE
+		return INITIALIZE_HINT_QDEL
 
 /obj/item/weapon/reagent_containers/food/snacks/chocolatebar/wrapped/valentine/syndicate
 	desc = "Bought (or made) with love!"
 
-/obj/item/weapon/reagent_containers/food/snacks/chocolatebar/wrapped/valentine/syndicate/New()
-	if(..())
+/obj/item/weapon/reagent_containers/food/snacks/chocolatebar/wrapped/valentine/syndicate/initialize(mapload)
+	. = ..()
+	if(. != INITIALIZE_HINT_QDEL)
 		reagents.add_reagent(BICARODYNE, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/chocolateegg
@@ -2603,10 +2606,6 @@
 	var/image/lid_overlay
 	var/popped
 
-/obj/item/weapon/reagent_containers/food/snacks/dangles/New()
-	..()
-	lid_overlay = image(icon, null, "dangles_lid")
-
 /obj/item/weapon/reagent_containers/food/snacks/dangles/can_consume(mob/user)
 	return popped
 
@@ -2633,8 +2632,9 @@
 		extra_food_overlay.overlays += lid_overlay
 	..()
 
-/obj/item/weapon/reagent_containers/food/snacks/dangles/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/dangles/initialize(mapload)
+	. = ..()
+	lid_overlay = image(icon, null, "dangles_lid")
 	update_icon()
 	switch(pick(1,2,3,4))
 		if(1)

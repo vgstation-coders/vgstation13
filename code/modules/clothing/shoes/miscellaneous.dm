@@ -22,8 +22,8 @@
 	if(isturf(loc) && user.Adjacent(src)) // so there's degrees of identification. above is blatant, this is less so
 		to_chat(user, "Something's a little off...")
 
-/obj/item/clothing/shoes/syndigaloshes/New()
-	..()
+/obj/item/clothing/shoes/syndigaloshes/initialize(mapload)
+	. = ..()
 	verbs += /obj/item/clothing/shoes/syndigaloshes/verb/change_appearance_shoes
 	for(var/Type in existing_typesof(/obj/item/clothing/shoes) - (/obj/item/clothing/shoes/syndigaloshes))
 		clothing_choices += new Type

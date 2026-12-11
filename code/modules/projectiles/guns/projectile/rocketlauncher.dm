@@ -193,5 +193,8 @@
 	clumsy_check = 0
 	loaded = list()
 
-/obj/item/weapon/gun/projectile/rocketlauncher/clown/New() //spawn empty
-	update_icon()
+/obj/item/weapon/gun/projectile/rocketlauncher/clown/initialize(mapload) //spawn empty
+	var/round_type = ammo_type
+	ammo_type = null //so that the parent doesn't load it
+	. = ..()
+	ammo_type = round_type

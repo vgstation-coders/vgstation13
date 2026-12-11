@@ -446,7 +446,7 @@ var/list/holomap_cache = list()
 /obj/item/clothing/accessory/holomap_chip/destroyed/cultify()
 	return //we are eternal
 
-/obj/item/clothing/accessory/holomap_chip/destroyed/New()
-	..()
+/obj/item/clothing/accessory/holomap_chip/destroyed/initialize(mapload)
+	. = ..()
 	spawn(600)
 		qdel(src)

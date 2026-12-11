@@ -404,13 +404,13 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /obj/item/weapon/circuitboard/communications/odyssey
 	build_path = /obj/machinery/computer/communications/odyssey
 
-/obj/item/weapon/circuitboard/communications/odyssey/New()
-	..()
+/obj/item/weapon/circuitboard/communications/odyssey/initialize(mapload)
+	. = ..()
 	name = "Circuit board ([map.nameLong] Bridge Communications)"
 	desc = "A circuit board for running the [map.nameLong] bridge communications console."
 
-/obj/item/weapon/circuitboard/communications/New()
-	..()
+/obj/item/weapon/circuitboard/communications/initialize(mapload)
+	. = ..()
 	if(build_path == /obj/machinery/computer/communications)
 		name = "Circuit board ([map.nameLong] Bridge Communications)"
 		desc = "A circuit board for running the [map.nameLong] bridge communications console."
@@ -771,10 +771,6 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	desc = "A swirling void where the ship's hull used to be. Looking at it makes your eyes ache."
 	plane = TURF_PLANE
 	var/pushdirection = EAST
-
-/turf/space/breach/New()
-	..()
-	update_icon()
 
 /turf/space/breach/initialize(mapload)
 	SHOULD_CALL_PARENT(FALSE)

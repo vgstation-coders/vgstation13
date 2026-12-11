@@ -780,9 +780,11 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 	species_fit = list(VOX_SHAPED, GREY_SHAPED)
 
 /obj/item/trash/cigbutt/bugged
+	persistence_type = null //Its New() never let it be tracked: don't carry hidden bugs over to the next round
 	var/obj/item/device/radio/bug/cigbug
 
-/obj/item/trash/cigbutt/bugged/New()
+/obj/item/trash/cigbutt/bugged/initialize(mapload)
+	. = ..()
 	cigbug = new /obj/item/device/radio/bug(src)
 	cigbug.frequency = BUG_FREQ
 

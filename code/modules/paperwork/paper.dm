@@ -566,9 +566,9 @@ var/global/list/paper_folding_results = list ( \
 		/obj/item/weapon/paper/vox_paper,
 		)
 
-/obj/item/weapon/paper/random/New()
-	..()
+/obj/item/weapon/paper/random/initialize(mapload)
+	. = ..()
 	possible = subtypesof(/obj/item/weapon/paper)
 	var/paper_type = pick(possible - blacklist)
 	new paper_type(get_turf(src))
-	qdel(src)
+	return INITIALIZE_HINT_QDEL

@@ -105,8 +105,12 @@ var/global/list/heat_pipes = list(PIPE_HE_STRAIGHT, PIPE_HE_BENT, PIPE_JUNCTION,
 	qdel(src)
 	return 2
 var/list/bent_dirs = list(NORTH|SOUTH, WEST|EAST)
+// Declares its arguments so that callers can name them (new /obj/item/pipe(T, pipe_type = ..., dir = ...)).
 /obj/item/pipe/New(var/loc, var/pipe_type as num, var/dir as num, var/obj/machinery/atmospherics/make_from = null, freq, id)
-	..()
+	..(loc, pipe_type, dir, make_from, freq, id)
+
+/obj/item/pipe/initialize(mapload, var/pipe_type, var/dir, var/obj/machinery/atmospherics/make_from, freq, id)
+	. = ..()
 	if (freq)
 		frequency = freq
 	if (id)
@@ -212,6 +216,7 @@ var/list/bent_dirs = list(NORTH|SOUTH, WEST|EAST)
 		bspipe_item_list.Add(src)
 	//src.pipe_dir = get_pipe_dir()
 	update()
+
 //	src.pixel_x = rand(-5, 5)
 //	src.pixel_y = rand(-5, 5)
 

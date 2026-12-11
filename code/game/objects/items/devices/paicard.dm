@@ -17,7 +17,8 @@
 	paicard_list.Add(src)
 
 #ifdef DEBUG_ROLESELECT
-/obj/item/device/paicard/test/New()
+/obj/item/device/paicard/test/initialize(mapload)
+	. = ..()
 	looking_for_personality = TRUE
 	paiController.findPAI(src, usr)
 #endif

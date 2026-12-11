@@ -265,8 +265,8 @@
 	icon_state = null
 	var/state = null
 
-/obj/item/weapon/gun_assembly/New(atom/T, var/input_state = null)
-	..(T)
+/obj/item/weapon/gun_assembly/initialize(mapload, var/input_state = null)
+	. = ..(mapload)
 	state = input_state
 	if(!state)
 		state = "stock_reservoir_assembly"

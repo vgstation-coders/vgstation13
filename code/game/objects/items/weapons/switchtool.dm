@@ -434,11 +434,12 @@
 	icon_state = "s_a_k"
 	item_state = "s_a_k"
 
-/obj/item/collectible_switchtool/New()
+/obj/item/collectible_switchtool/initialize(mapload)
+	. = ..()
 	var/random = typesof(/obj/item/weapon/switchtool/swiss_army_knife/)
 	var/to_spawn = pick(random)
 	new to_spawn(loc)
-	qdel(src)
+	return INITIALIZE_HINT_QDEL
 
 /obj/item/weapon/switchtool/swiss_army_knife/dan
 	name = "Discount Dan's discount crowrench"

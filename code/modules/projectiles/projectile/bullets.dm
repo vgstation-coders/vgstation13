@@ -984,8 +984,8 @@
 	var/radius = 1//big glob of liquid, splashes a bit on surroundings
 	var/atom/splashed_atom = null
 
-/obj/item/projectile/bullet/liquid_blob/New(atom/T, var/hardness = null, var/mixed_color=null, var/mixed_alpha=255, var/_rad=1)
-	..(T)
+/obj/item/projectile/bullet/liquid_blob/initialize(mapload, var/hardness = null, var/mixed_color=null, var/mixed_alpha=255, var/_rad=1)
+	. = ..(mapload)
 	hard = hardness
 	if(hard)
 		damage = 30

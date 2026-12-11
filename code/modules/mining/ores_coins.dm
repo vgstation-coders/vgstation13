@@ -286,8 +286,8 @@
 	desc = "A glowing Cytine gemstone, somewhat valuable but not paticularly useful."
 	icon_state = "cytine"
 	starting_materials = list(MAT_CYTINE = CC_PER_SHEET_CYTINE)
-/obj/item/stack/ore/cytine/New()
-	..()
+/obj/item/stack/ore/cytine/initialize(mapload)
+	. = ..()
 	color = pick("#FF0000","#0000FF","#008000","#FFFF00")
 
 /obj/item/stack/ore/cytine/attack_hand(mob/user as mob)
@@ -383,7 +383,7 @@
 
 
 
-/obj/item/stack/ore/New(var/loc, var/amount=null)
+/obj/item/stack/ore/initialize(mapload, var/amount=null)
 	. = ..()
 	pixel_x = rand(-8, 8) * PIXEL_MULTIPLIER
 	pixel_y = rand(-8, 0) * PIXEL_MULTIPLIER
@@ -532,7 +532,8 @@
 	desc = "You're not sure how much this is worth, considering the constantly warping engravings."
 	melt_temperature=MELTPOINT_GLASS
 
-/obj/item/weapon/coin/phazon/New()
+/obj/item/weapon/coin/phazon/initialize(mapload)
+	. = ..()
 	siemens_coefficient = rand(0,200) / 100
 	credits = rand(1,1000)
 

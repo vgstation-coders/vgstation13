@@ -75,8 +75,8 @@
 	attack_verb = list("attacks", "slashes", "stabs", "slices", "tears", "rips", "dices", "cuts")
 	var/dualsaber_type = /obj/item/weapon/melee/energy/sword/dualsaber
 
-/obj/item/weapon/melee/energy/sword/activated/New()
-	..()
+/obj/item/weapon/melee/energy/sword/activated/initialize(mapload)
+	. = ..()
 	active = 1
 	sterility = 100
 	force = 30
@@ -86,7 +86,6 @@
 	armor_penetration = 100
 	hitsound = "sound/weapons/blade1.ogg"
 	update_icon()
-
 
 /obj/item/weapon/melee/energy/sword/IsShield()
 	if(active)

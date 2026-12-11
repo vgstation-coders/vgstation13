@@ -343,16 +343,15 @@ var/list/potential_bonus_items = list(
 /obj/item/weapon/storage/box/large/vox_equipment/engineer
 	name = "Vox engineer box"
 
-/obj/item/weapon/storage/box/large/vox_equipment/engineer/New()
-	..()
+/obj/item/weapon/storage/box/large/vox_equipment/engineer/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/suit/space/vox/pressure(src)
 	new /obj/item/clothing/head/helmet/space/vox/pressure(src)
 	new /obj/item/weapon/storage/belt/utility/full(src)
 	new /obj/item/clothing/glasses/scanner/meson(src)
 	new /obj/item/weapon/storage/box/emps(src)
 	new /obj/item/device/multitool(src)
-	var/obj/item/weapon/paper/vox_paper/VP = new(src)
-	VP.initialize()
+	new /obj/item/weapon/paper/vox_paper(src)
 
 /obj/item/weapon/storage/box/large/vox_equipment/saboteur
 	name = "Vox hacker box"
