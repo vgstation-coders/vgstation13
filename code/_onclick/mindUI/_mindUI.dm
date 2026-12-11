@@ -27,6 +27,15 @@
 	    host.mind_ui_act() and then refreshes every window open on that host.
 
 	Child UIs (sub_uis_to_spawn) don't need a uniqueID: reach them from their parent with GetSubUI(type).
+
+	A UI can be written in code, in data, or both:
+
+	* Code-driven UIs list their element and child types in element_types_to_spawn and sub_uis_to_spawn, as always.
+	* Data-driven UIs are described by a JSON schema in code/_onclick/mindUI/schemas/, which can be edited with Mind Control:
+	  live in game from the Debug tab (in builds with MIND_CONTROL_ENABLED), or by opening html/mind_control.html in a browser.
+	  Open one as a window with mind.OpenSchemaWindow(schema_id, host).
+	* A code-driven UI that sets schema_id also builds the schema's elements and children, after its own.
+	See code/_onclick/mindUI/_mindUI_schema.dm and code/_onclick/mindUI/schemas/README.md.
 */
 
 
@@ -46,6 +55,10 @@ var/list/mind_ui_ID2type = list()
 		if (ID in mind_ui_ID2type)
 			warning("Mind UI types [mind_ui_ID2type[ID]] and [mind_ui_type] share the uniqueID \"[ID]\", only one of them can be registered per mind.")
 		mind_ui_ID2type[ID] = mind_ui_type
+	get_mind_ui_schemas() // reads the schemas in code/_onclick/mindUI/schemas/
+#if MIND_CONTROL_ENABLED
+	mind_control_start_live() // lets tools on this machine reload them, see _mind_control.dm
+#endif
 
 //////////////////////MIND UI PROCS/////////////////////////////
 
@@ -96,25 +109,31 @@ var/list/mind_ui_ID2type = list()
 			ui.UpdateUIScreenLoc()
 
 // Returns this mind's window of that exact type open on that host, if there is one.
-/datum/mind/proc/GetWindow(var/window_type, var/datum/host)
+// If schema_id is given, the window must also be built from that schema.
+/datum/mind/proc/GetWindow(var/window_type, var/datum/host, var/schema_id = null)
 	for (var/datum/mind_ui/window/W in activeWindows)
-		if (W.type == window_type && W.host == host)
+		if (W.type == window_type && W.host == host && (!schema_id || W.schema_id == schema_id))
 			return W
 	return null
 
 // Opens the window of that type on that host, or displays the one already open, and returns it.
+// schema_id builds the window from that schema, on top of what its type spawns. See _mindUI_schema.dm
 // Returns null if the user isn't allowed to use it.
-/datum/mind/proc/OpenWindow(var/window_type, var/datum/host)
+/datum/mind/proc/OpenWindow(var/window_type, var/datum/host, var/schema_id = null)
 	if (!ispath(window_type, /datum/mind_ui/window))
 		CRASH("OpenWindow() was called with [window_type], which isn't a /datum/mind_ui/window.")
-	var/datum/mind_ui/window/W = GetWindow(window_type, host)
+	var/datum/mind_ui/window/W = GetWindow(window_type, host, schema_id)
 	if (!W)
 		var/datum/mind_ui/window/prototype = window_type
-		if (initial(prototype.single_instance))
+		var/single = initial(prototype.single_instance)
+		var/list/schema_root = schema_id ? get_mind_ui_schema(schema_id)?.data : null
+		if (schema_root && !isnull(schema_root["single_instance"]))
+			single = schema_root["single_instance"]
+		if (single)
 			for (var/datum/mind_ui/window/other in activeWindows.Copy())
-				if (other.type == window_type)
+				if (other.type == window_type && other.schema_id == (schema_id || initial(prototype.schema_id)))
 					other.Close()
-		W = new window_type(src, null, host)
+		W = new window_type(src, null, host, schema_id)
 	if (QDELETED(W))
 		return null
 	W.Display()
@@ -148,9 +167,13 @@ var/list/mind_ui_ID2type = list()
 	if (mind)
 		mind.UpdateUIScreenLoc()
 
-/mob/proc/OpenWindow(var/window_type, var/datum/host)
+/mob/proc/OpenWindow(var/window_type, var/datum/host, var/schema_id = null)
 	if (mind)
-		return mind.OpenWindow(window_type, host)
+		return mind.OpenWindow(window_type, host, schema_id)
+
+/mob/proc/OpenSchemaWindow(var/schema_id, var/datum/host)
+	if (mind)
+		return mind.OpenSchemaWindow(schema_id, host)
 
 /mob/proc/UpdateUIElementIcon(var/element_type)
 	if (client)
@@ -223,25 +246,42 @@ var/list/mind_ui_windows_by_host = list()
 
 	var/obj/abstract/mind_ui_element/failsafe/failsafe	// All mind UI datums include one of those so we can detect if the elements somehow disappeared from client.screen
 
+	var/schema_id = null	// The schema this UI is also built from, after element_types_to_spawn and sub_uis_to_spawn. See _mindUI_schema.dm
+
 /datum/mind_ui/New(var/datum/mind/M, var/datum/mind_ui/parent_ui)
 	if (!istype(M))
 		qdel(src)
 		return
 	mind = M
 	parent = parent_ui
+	if (parent?.schema_spawning) // a DM type placed by its parent's schema, see SpawnSchemaChild()
+		from_schema = TRUE
+		schema_depth = parent.schema_depth + 1
+		schema_context = parent.schema_spawning_context
 	if (uniqueID)
 		var/datum/mind_ui/previous = mind.activeUIs[uniqueID]
 		if (previous && previous != src)
 			warning("Mind UI [type] replaced [previous.type] as \"[uniqueID]\" in the activeUIs of [mind.key]'s mind.")
 		mind.activeUIs[uniqueID] = src
 	..()
+	var/list/node = GetSchemaNode()
+	if (node)
+		ApplySchemaNode(node)
 	SpawnElements()
 	for (var/ui_type in sub_uis_to_spawn)
 		var/datum/mind_ui/child = new ui_type(mind, src)
 		subUIs += child
+	if (node)
+		BuildSchema(node)
 	SendToClient()
 
 /datum/mind_ui/Destroy()
+	if (schema_id)
+		mind_ui_schema_unregister(src)
+	schema_node = null
+	schema_context = null
+	schema_repeats = null
+	schema_data = null
 	for (var/datum/mind_ui/child in subUIs.Copy())
 		qdel(child)
 	subUIs.Cut()
@@ -297,6 +337,7 @@ var/list/mind_ui_windows_by_host = list()
 	if (failsafe && M?.client && !(failsafe in M.client.screen))
 		SendToClient() // The elements disappeared from the client screen due to some fuckery, send them back!
 
+	SyncSchema(FALSE) // the loop below displays the copies it adds
 	for (var/obj/abstract/mind_ui_element/element in elements)
 		element.Appear()
 	for (var/datum/mind_ui/child in subUIs)
@@ -471,6 +512,7 @@ var/list/mind_ui_windows_by_host = list()
 /datum/mind_ui/proc/Refresh()
 	if (!active)
 		return
+	SyncSchema()
 	for (var/obj/abstract/mind_ui_element/element in elements)
 		element.UpdateIcon()
 	for (var/datum/mind_ui/child in subUIs)
@@ -507,9 +549,11 @@ var/list/mind_ui_windows_by_host = list()
 	var/single_instance = FALSE	// If TRUE, opening this window closes the other windows of the same type that the mind has open, whatever their host.
 	var/mob/watched_user = null	// The mob whose movement and deletion we're listening to
 
-/datum/mind_ui/window/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum)
+/datum/mind_ui/window/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum, var/schema)
 	uniqueID = null // windows are found through mind.activeWindows, never through activeUIs
 	host = host_datum
+	if (schema)
+		schema_id = schema
 	..(M, parent_ui)
 	if (gcDestroyed || !mind)
 		return
@@ -619,6 +663,7 @@ var/list/mind_ui_windows_by_host = list()
 
 	var/offset_x = 0
 	var/offset_y = 0
+	var/base_layer = null	// The layer this element is drawn at before its UI's offset_layer is added. Null uses the type's layer.
 
 /obj/abstract/mind_ui_element/New(turf/loc, var/datum/mind_ui/P)
 	if (!istype(P))
@@ -635,6 +680,10 @@ var/list/mind_ui_windows_by_host = list()
 /obj/abstract/mind_ui_element/Destroy()
 	if (element_flags & MINDUI_FLAG_PROCESSING)
 		processing_objects.Remove(src)
+	if (schema_def && parent)
+		var/datum/mind_ui/root = parent.GetAncestor()
+		root.schema_element_count = max(0, root.schema_element_count - 1)
+	schema_def = null
 	if (parent)
 		var/mob/M = parent.mind?.current
 		if (M?.client)
@@ -718,7 +767,7 @@ var/list/mind_ui_windows_by_host = list()
 
 /obj/abstract/mind_ui_element/proc/UpdateUIScreenLoc()
 	screen_loc = "[parent.x]:[offset_x + parent.offset_x],[parent.y]:[offset_y+parent.offset_y]"
-	layer = initial(layer) + parent.offset_layer
+	layer = (isnull(base_layer) ? initial(layer) : base_layer) + parent.offset_layer
 
 /obj/abstract/mind_ui_element/proc/UpdateIcon(var/appear = FALSE)
 	return

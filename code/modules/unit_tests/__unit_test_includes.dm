@@ -22,6 +22,7 @@
 #include "languages.dm"
 #include "mech_pilot.dm"
 #include "mind_ui.dm"
+#include "mind_ui_schema.dm"
 #include "mirror_reflection.dm"
 #include "mommi_drop.dm"
 #include "mommi_parking_brake.dm"
