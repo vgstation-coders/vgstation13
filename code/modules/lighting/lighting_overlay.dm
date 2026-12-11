@@ -56,6 +56,30 @@
 		qdel(src)
 		return
 
+#ifdef OPENDREAM_LIGHTS_EXIST
+	// OpenDream draws the light here itself (see /datum/light_source/proc/update_client_light()), except where nano paint
+	// glows by itself. All that's left to do is make lit turfs visible in the dark.
+	if (T.paint_overlay && T.paint_overlay.nano_paint)
+		var/list/RGB = rgb2num(T.paint_overlay.main_color)
+		var/nano_R = RGB[1]/255
+		var/nano_G = RGB[2]/255
+		var/nano_B = RGB[3]/255
+		luminosity = 3
+		appearance_flags &= ~OPENDREAM_LIGHTMAP
+		color  = list(
+			nano_R, nano_G, nano_B, 0,
+			nano_R, nano_G, nano_B, 0,
+			nano_R, nano_G, nano_B, 0,
+			nano_R, nano_G, nano_B, 0,
+			0, 0, 0, 1
+		)
+	else
+		appearance_flags |= OPENDREAM_LIGHTMAP
+		if (T.paint_overlay && (T.paint_overlay.paintlights.len > 0))
+			luminosity = 2
+		else
+			luminosity = (T.affecting_lights && T.affecting_lights.len) ? 1 : 0
+#else
 	if (!T.lighting_corners_initialised || !T.corners)//may happen due to nano paint
 		T.generate_missing_corners()
 
@@ -80,9 +104,6 @@
 		var/nano_G = RGB[2]/255
 		var/nano_B = RGB[3]/255
 		luminosity = 3
-		#ifdef OPENDREAM_LIGHTS_EXIST
-		appearance_flags &= ~OPENDREAM_LIGHTMAP // The paint glows by itself, without a light source
-		#endif
 		color  = list(
 			max(nano_R, cr.cache_r), max(nano_G, cr.cache_g), max(nano_B, cr.cache_b), 0,
 			max(nano_R, cg.cache_r), max(nano_G, cg.cache_g), max(nano_B, cg.cache_b), 0,
@@ -91,9 +112,6 @@
 			0, 0, 0, 1
 		)
 	else
-		#ifdef OPENDREAM_LIGHTS_EXIST
-		appearance_flags |= OPENDREAM_LIGHTMAP
-		#endif
 		var/max = max(cr.cache_mx, cg.cache_mx, cb.cache_mx, ca.cache_mx)
 		color  = list(
 			cr.cache_r, cr.cache_g, cr.cache_b, 0,
@@ -106,6 +124,7 @@
 			luminosity = 2
 		else
 			luminosity = max > LIGHTING_SOFT_THRESHOLD
+#endif
 
 // Variety of overrides so the overlays don't get affected by weird things.
 
