@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Headsets, intercoms and PDAs no longer pick up messages from places their
-    telecomms network doesn't cover.
