@@ -275,6 +275,12 @@
 	energy_drain = 10
 	var/mode = 0 //0 - fire syringe, 1 - analyze reagents.
 	var/datum/global_iterator/mech_synth/synth
+	/// Pending [id, name, analysable] entries for the running reagent analysis.
+	var/list/analysis_pending = null
+	/// Beaker being analysed; the chain aborts if it goes away.
+	var/atom/analysis_beaker = null
+	var/analysis_index = 0
+	var/analysis_success = FALSE
 	range = MELEE|RANGED
 	equipment_slot = MECHA_SLOT_MEDICAL
 	equip_cooldown = 10
@@ -500,23 +506,53 @@
 	if(!A.reagents || istype(A,/mob))
 		occupant_message("<span class=\"alert\">No reagent info gained from [A].</span>")
 		return 0
+	if(analysis_pending)
+		return 0
 	occupant_message("Analyzing reagents...")
-	var/any_success = FALSE
+	var/list/pending = list()
 	for(var/datum/reagent/R in A.reagents.reagent_list)
-		if(R.dupeable)
-			if(R.reagent_state == 2 && add_known_reagent(R.id,R.name))
-				occupant_message("Reagent analyzed, identified as [R.name] and added to database.")
-				send_byjax(chassis.occupant,"msyringegun.browser","reagents_form",get_reagents_form())
-				any_success = TRUE
-				continue
-		occupant_message("<span class=\"alert\">Analysis of [R.name] failed, unit not equipped for synthesis of this reagent.</span>")
-	if(any_success)
-		occupant_message("Analysis complete.")
-		return 1
+		pending += list(list(R.id, R.name, R.dupeable && R.reagent_state == 2))
+	if(!length(pending))
+		return 0
+	analysis_pending = pending
+	analysis_beaker = A
+	analysis_index = 1
+	analysis_success = FALSE
+	set_ready_state(0)
+	start_cooldown()
+	addtimer(new /callback(src, nameof(src::analyze_reagent_step())), equip_cooldown)
+	return 1
+
+/// Learns the next reagent in the running analysis, then re-arms the cooldown and
+/// schedules the one after it: one reagent per equip cooldown, like the old
+/// blocking loop, without sleeping. Stops if the gun, chassis or beaker is gone.
+/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/proc/analyze_reagent_step()
+	if(QDELETED(src) || !chassis || QDELETED(analysis_beaker))
+		analysis_pending = null
+		analysis_beaker = null
+		return
+	var/list/entry = analysis_pending[analysis_index]
+	var/r_id = entry[1]
+	var/r_name = entry[2]
+	if(entry[3] && add_known_reagent(r_id, r_name))
+		occupant_message("Reagent analyzed, identified as [r_name] and added to database.")
+		send_byjax(chassis.occupant,"msyringegun.browser","reagents_form",get_reagents_form())
+		analysis_success = TRUE
+	else
+		occupant_message("<span class=\"alert\">Analysis of [r_name] failed, unit not equipped for synthesis of this reagent.</span>")
+	analysis_index++
+	if(analysis_index > length(analysis_pending))
+		analysis_pending = null
+		analysis_beaker = null
+		set_ready_state(1)
+		if(analysis_success)
+			occupant_message("Analysis complete.")
+			analysis_success = FALSE
+		return
+	start_cooldown()
+	addtimer(new /callback(src, nameof(src::analyze_reagent_step())), equip_cooldown)
 
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/proc/add_known_reagent(r_id,r_name)
-	set_ready_state(0)
-	start_cooldown() //pace the module: one equip_cooldown of downtime after an analysis
 	if(!(r_id in known_reagents))
 		known_reagents += r_id
 		known_reagents[r_id] = r_name

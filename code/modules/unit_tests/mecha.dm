@@ -69,20 +69,39 @@
 	var/turf/T = locate(100, 100, 1)
 	var/obj/mecha/medical/odysseus/M = new(T)
 	var/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/S = new(M)
-	var/reagent_id = "mecha_test_reagent"
-	if(!S.add_known_reagent(reagent_id, reagent_id))
-		fail("The syringe gun did not accept the analyzed reagent.")
-	if(!(reagent_id in S.known_reagents))
-		fail("The syringe gun did not learn the analyzed reagent.")
-	//The analysis must leave the gun busy for its full equip cooldown.
+	var/obj/item/weapon/reagent_containers/glass/beaker/B = new(T)
+	B.reagents.add_reagent(BICARIDINE, 1)
+	B.reagents.add_reagent(KELOTANE, 1)
+	B.reagents.add_reagent(TRAMADOL, 1)
+	var/list/order = list()
+	for(var/datum/reagent/R in B.reagents.reagent_list)
+		order += R.id
+	if(!S.analyze_reagents(B))
+		fail("The syringe gun did not start analysing the beaker.")
+	for(var/id in order)
+		if(id in S.known_reagents)
+			fail("The syringe gun learned [id] before its analysis cooldown elapsed.")
 	if(S.is_ready())
-		fail("The syringe gun reported ready while it was still analysing a reagent.")
-	if(M.get_equipment_cooldown(S.type) < S.equip_cooldown)
-		fail("The analysis did not hold the gun for its full equip cooldown.")
-	//Simulate the equip cooldown elapsing by moving the chassis timestamp into the past.
+		fail("The syringe gun reported ready before the first analysis cooldown elapsed.")
+	//Drive the chain by hand: one reagent learned per equip cooldown, and the gun
+	//stays busy for the whole chain (three cooldowns here).
+	for(var/i in 1 to length(order))
+		if(M.get_equipment_cooldown(S.type) < S.equip_cooldown)
+			fail("The analysis did not hold the gun for its full equip cooldown before reagent [i].")
+		S.analyze_reagent_step()
+		for(var/j in 1 to length(order))
+			var/should_know = j <= i
+			if(should_know != (order[j] in S.known_reagents))
+				fail("After [i] analysis steps, [order[j]] was [order[j] in S.known_reagents ? "already learned" : "still unknown"].")
+		if(S.is_ready())
+			fail("The syringe gun reported ready during analysis step [i].")
+	if(S.analysis_pending)
+		fail("The analysis chain did not finish after [length(order)] steps.")
+	//Simulate the last equip cooldown elapsing.
 	M.equipment_cooldowns["[S.type]"] = world.time - 1
 	if(!S.is_ready())
-		fail("The syringe gun stayed busy after its analysis cooldown elapsed.")
+		fail("The syringe gun stayed busy after the analysis chain finished.")
+	qdel(B)
 	qdel(M)
 
 /datum/unit_test/mecha_collector_starts_inactive/start()
