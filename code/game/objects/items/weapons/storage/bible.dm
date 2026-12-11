@@ -392,11 +392,10 @@
 	var/distance_amplitude = 24
 	var/spin_speed = 30
 
-/obj/effect/bible_spin/New(var/turf/loc, var/_owner, var/_source)
-	..()
+/obj/effect/bible_spin/initialize(mapload, var/_owner, var/_source)
+	. = ..()
 	if (!_owner || !_source)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 	playsound(src, 'sound/items/bible_throw.ogg', 70, 0)
 	owner = _owner
 	source = _source

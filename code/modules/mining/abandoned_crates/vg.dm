@@ -486,7 +486,7 @@
 	desc = "A storage tank containing a strange, alcoholic substance."
 	icon_state = "liquidtank"
 
-/obj/structure/reagent_dispensers/karmotrinetank/New()
+/obj/structure/reagent_dispensers/karmotrinetank/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(KARMOTRINE, 1000)
 	var/image/karmolay = image(icon, "[icon_state]_colorbase")
@@ -503,7 +503,8 @@
 	max_bullets = 10
 	disguised = TRUE
 
-/obj/item/toy/gun/glock/New()
+/obj/item/toy/gun/glock/initialize(mapload)
+	. = ..()
 	var/image/magazine_adjustment = image("icon" = 'icons/obj/gun_part.dmi', "icon_state" = "m380AUTO")
 	magazine_adjustment.pixel_x -= 11
 	magazine_adjustment.pixel_y -= 11

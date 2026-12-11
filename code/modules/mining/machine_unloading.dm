@@ -113,10 +113,10 @@
 			qdel(AM)
 	..()
 
-/obj/effect/unloader_grabber/New(turf/loc, var/obj/machinery/mineral/unloading_machine/source)
+/obj/effect/unloader_grabber/initialize(mapload, var/obj/machinery/mineral/unloading_machine/source)
+	. = ..()
 	if (!source)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	unloader = source
 	dir = unloader.dir

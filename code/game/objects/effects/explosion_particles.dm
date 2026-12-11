@@ -4,8 +4,8 @@
 	opacity = 1
 	anchored = 1
 
-/obj/effect/expl_particles/New()
-	..()
+/obj/effect/expl_particles/initialize(mapload)
+	. = ..()
 	spawn (15)
 		qdel(src)
 	return

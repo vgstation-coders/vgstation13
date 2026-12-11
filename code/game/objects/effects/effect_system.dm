@@ -27,7 +27,7 @@ would spawn and follow the beaker, even if it is carried or thrown.
 	name = "spray"
 	icon_state = "extinguish_gray"
 
-/obj/effect/water/New()
+/obj/effect/water/initialize(mapload)
 	. = ..()
 
 	spawn(70)
@@ -263,7 +263,7 @@ steam.start() -- spawns the effect
 	pixel_x = -WORLD_ICON_SIZE
 	pixel_y = -WORLD_ICON_SIZE
 
-/obj/effect/smoke/New()
+/obj/effect/smoke/initialize(mapload)
 	. = ..()
 	spawn(time_to_live)
 		qdel(src)
@@ -451,7 +451,7 @@ steam.start() -- spawns the effect
 /obj/effect/smoke/chem
 	icon = 'icons/effects/chemsmoke.dmi'
 
-/obj/effect/smoke/chem/New()
+/obj/effect/smoke/chem/initialize(mapload)
 	. = ..()
 	create_reagents(500)
 
@@ -746,8 +746,11 @@ steam.start() -- spawns the effect
 /obj/effect/foam/fire/enhanced
 	lowest_temperature = 16
 
-/obj/effect/foam/New(loc, var/ismetal=0)
-	. = ..(loc)
+/obj/effect/foam/initialize(mapload, var/ismetal=0)
+	. = ..()
+	start_foaming(ismetal)
+
+/obj/effect/foam/proc/start_foaming(var/ismetal)
 	icon_state = "[ismetal ? "m":""]foam"
 	metal = ismetal
 	playsound(src, 'sound/effects/bubbles2.ogg', 80, 1, -3)
@@ -773,7 +776,7 @@ steam.start() -- spawns the effect
 		sleep(5)
 		qdel(src)
 
-/obj/effect/foam/fire/New(loc, datum/reagents/R)
+/obj/effect/foam/fire/start_foaming(datum/reagents/R) // Its new is given reagents instead of ismetal
 	reagents = R
 	reagents.my_atom = src
 	var/ccolor = mix_color_from_reagents(reagents.reagent_list)
@@ -1192,7 +1195,10 @@ steam.start() -- spawns the effect
 	mouse_opacity = 0
 	var/overlay_state = "LZ_warn"
 
-/obj/effect/landing_zone/New(loc, var/corner = FALSE)
+/obj/effect/landing_zone/New(loc, var/corner = FALSE) // Declares the argument for new calls that name it
+	..()
+
+/obj/effect/landing_zone/initialize(mapload, var/corner = FALSE)
 	. = ..()
 	if(corner)
 		overlays += image(icon, icon_state = overlay_state)
@@ -1210,8 +1216,8 @@ steam.start() -- spawns the effect
 	var/area/parent_area = null
 
 /obj/effect/area_alert_holder/New(area/A)
-	..()
 	parent_area = A
+	..()
 
 /obj/effect/area_alert_holder/proc/update()
 	if (!parent_area)

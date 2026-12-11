@@ -187,7 +187,7 @@
 	icon_state = "pussywagon_upgraded"
 	upgraded = 1
 
-/obj/structure/bed/chair/vehicle/janicart/upgraded/New()
+/obj/structure/bed/chair/vehicle/janicart/upgraded/initialize(mapload)
 	. = ..()
 	verbs += /obj/structure/bed/chair/vehicle/janicart/proc/toggle_cleanmode
 

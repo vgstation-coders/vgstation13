@@ -208,8 +208,8 @@
 	explosion_block = 200
 	var/lifespan = 200
 
-/obj/effect/forcefield/starman/New()
-	..()
+/obj/effect/forcefield/starman/initialize(mapload)
+	. = ..()
 	set_light(2)
 	spawn(lifespan)
 		qdel(src)

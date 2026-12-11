@@ -17,8 +17,10 @@
 /obj/effect/blob/node/New(loc,newlook = null,no_morph = 0)
 	blob_nodes += src
 	processing_objects.Add(src)
-	..(loc, newlook)
+	..()
 
+/obj/effect/blob/node/initialize(mapload, newlook = null, no_morph = 0)
+	. = ..()
 	if((icon_size == 64) && !no_morph)
 		flick("morph_node",src)
 

@@ -1504,11 +1504,6 @@ var/list/obj/structure/disposalpipe/sortjunction/sort_junctions = list()
 /obj/structure/disposalpipe/trunk/no_deconstruct
 	deconstructable = FALSE
 
-/obj/structure/disposalpipe/trunk/New()
-	. = ..()
-	update_dir()
-	update()
-
 /obj/structure/disposalpipe/trunk/initialize(mapload)
 	..()
 	return INITIALIZE_HINT_LATELOAD

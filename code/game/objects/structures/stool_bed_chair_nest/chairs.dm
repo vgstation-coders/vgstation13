@@ -267,15 +267,14 @@
 	color = null
 	sheet_amt = 1
 
-/obj/structure/bed/chair/comfy/New()
-	..()
+/obj/structure/bed/chair/comfy/initialize(mapload)
+	. = ..()
 	buckle_overlay = image("icons/obj/objects.dmi", "[icon_state]_armrest", CHAIR_ARMREST_LAYER)
 	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 	legs = image("icons/obj/objects.dmi", "[icon_state]_legs", CHAIR_LEG_LAYER)
 	legs.plane = FLOAT_PLANE
 	legs.appearance_flags = RESET_COLOR
 	overlays += legs
-	..()
 	overlays += buckle_overlay
 
 /obj/structure/bed/chair/comfy/turn/handle_layer()
@@ -449,6 +448,9 @@
 	secondary_buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)												//
 	secondary_buckle_overlay.appearance_flags = RESET_COLOR
 	..()
+
+/obj/structure/bed/chair/comfy/couch/initialize(mapload)
+	. = ..()
 	overlays += buckle_overlay
 	handle_layer()
 
@@ -551,8 +553,8 @@
 	anchored = 0
 	var/obj/item/folding_chair/folded
 
-/obj/structure/bed/chair/folding/New(turf/T, var/chair)
-	..(T)
+/obj/structure/bed/chair/folding/initialize(mapload, var/chair)
+	. = ..()
 	if(!folded)
 		if(chair)
 			folded = chair
@@ -574,8 +576,8 @@
 	w_class = W_CLASS_LARGE
 	var/obj/structure/bed/chair/folding/unfolded
 
-/obj/item/folding_chair/New(turf/T, var/chair)
-	..(T)
+/obj/item/folding_chair/initialize(mapload, var/chair)
+	. = ..()
 	if(!unfolded)
 		if(chair)
 			unfolded = chair

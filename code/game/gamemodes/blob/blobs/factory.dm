@@ -16,8 +16,8 @@
 	icon_classic = "blob_factory"
 
 //obj/effect/blob/factory/New(loc,newlook = "new") HALLOWEEN
-/obj/effect/blob/factory/New(loc,newlook = null)
-	..()
+/obj/effect/blob/factory/initialize(mapload, newlook = null)
+	. = ..()
 	if(icon_size == 64)
 		flick("morph_factory",src)
 		spore_delay = world.time + (2 SECONDS)

@@ -4,7 +4,9 @@
 	var/minX = 2
 	var/minY = 2
 
-/obj/effect/vaultspawner/New(turf/location as turf,lX = minX,uX = maxX,lY = minY,uY = maxY,var/type = null)
+/obj/effect/vaultspawner/initialize(mapload,lX = minX,uX = maxX,lY = minY,uY = maxY,var/type = null)
+	. = ..()
+	var/turf/location = loc
 	if(!type)
 		type = pick("sandstone","rock","alien")
 
@@ -23,4 +25,4 @@
 			else
 				new /turf/simulated/floor/vault(locate(i,j,z),type)
 
-	qdel(src)
+	return INITIALIZE_HINT_QDEL

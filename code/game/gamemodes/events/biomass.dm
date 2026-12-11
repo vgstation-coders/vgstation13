@@ -112,11 +112,11 @@
 	var/reached_collapse_size = FALSE
 	var/reached_slowdown_size = FALSE
 
-/obj/effect/biomass_controller/New(loc)
-	..(loc)
+/obj/effect/biomass_controller/initialize(mapload)
+	. = ..()
 
 	if(!istype(loc, /turf/simulated/floor))
-		qdel(src)
+		return INITIALIZE_HINT_QDEL
 
 	spawn_biomass_piece(loc)
 	processing_objects += src

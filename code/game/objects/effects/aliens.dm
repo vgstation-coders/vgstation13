@@ -208,6 +208,9 @@
 /obj/effect/alien/weeds/node/New()
 	connected_weeds = new()
 	..(src.loc, src)
+
+/obj/effect/alien/weeds/node/initialize(mapload)
+	. = ..()
 	spawn(HEARTBEAT_RATE)
 		heartbeat()
 
@@ -220,12 +223,11 @@
 	connected_weeds = null
 	..()
 
-/obj/effect/alien/weeds/New(pos, var/obj/effect/alien/weeds/node/N)
-	..()
+/obj/effect/alien/weeds/initialize(mapload, var/obj/effect/alien/weeds/node/N)
+	. = ..()
 
 	if(istype(loc, /turf/space))
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	for(var/obj/machinery/door/D in loc)
 		if(istype(D,/obj/machinery/door/mineral/resin))

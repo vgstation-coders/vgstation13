@@ -617,9 +617,12 @@ var/global/list/datum/stack_recipe/snow_recipes = list (
 	icon = 'icons/obj/flora/pinetrees.dmi'
 	icon_state = "pine_c"
 
-/obj/structure/snow_flora/tree/pine/xmas/New()
-	..()
+/obj/structure/snow_flora/tree/pine/xmas/initialize(mapload)
+	. = ..()
 	icon_state = "pine_c"
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/structure/snow_flora/tree/pine/xmas/LateInitialize()
 	for(var/turf/simulated/floor/T in orange(1,src))
 		var/blocked = 0
 		for(var/atom/A in T)
@@ -632,8 +635,8 @@ var/global/list/datum/stack_recipe/snow_recipes = list (
 			call(/obj/item/weapon/winter_gift/proc/pick_a_gift)(T,5)
 
 
-/obj/structure/snow_flora/tree/pine/xmas/vg/New()
-	..()
+/obj/structure/snow_flora/tree/pine/xmas/vg/initialize(mapload)
+	. = ..()
 	icon_state = "spessmastree"
 
 /obj/item/ice_crystal

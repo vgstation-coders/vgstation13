@@ -77,7 +77,10 @@ var/list/blob_overminds = list()
 			for(var/obj/effect/blob/B in orange(src,1))
 				B.update_icon()
 
-	..(loc)
+	..()
+
+/obj/effect/blob/initialize(mapload, newlook = null, no_morph = 0)
+	. = ..()
 	for(var/atom/A in loc)
 		A.blob_act(0,src)
 

@@ -549,6 +549,10 @@
 
 /obj/abstract/loot_spawner/initialize(mapload, cave = FALSE, override = FALSE)
 	..()
+	return spawn_loot(cave, override)
+
+// Returns an initialize() hint
+/obj/abstract/loot_spawner/proc/spawn_loot(cave = FALSE, override = FALSE)
 	if(!table || prob(20))
 		return INITIALIZE_HINT_QDEL
 	if(locate(/obj/structure) in get_turf(src)) //if spawner is placed on a structure, just spawn one item on it
@@ -778,12 +782,9 @@
 		/obj/item/weapon/storage/briefcase/centcomm,
 	)
 
-/obj/abstract/loot_spawner/story/New(var/spawn_loc, var/loot_type, var/list/container_types)
-	if(spawn_loc)
-		loc = spawn_loc
+/obj/abstract/loot_spawner/story/spawn_loot(var/loot_type, var/list/container_types) // Its new is given these instead of cave and override
 	if(!loot_type)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 	roll_min = rand(1,3)
 	roll_max = rand(roll_min,10)
 	table = loot_type
@@ -802,7 +803,7 @@
 				valid_turfs += T
 		for(var/item_type in loot)
 			new item_type(pick(valid_turfs))
-	qdel(src)
+	return INITIALIZE_HINT_QDEL
 
 #undef COMMON_LOOT
 #undef UNCOMMON_LOOT

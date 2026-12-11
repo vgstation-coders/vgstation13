@@ -13,8 +13,12 @@
 	var/spread_start = 100
 	var/spread_chance = 20
 
-/obj/effect/fire_blast/New(atom/A, var/damage = 0, var/current_step = 0, var/age = 1, var/pressure = 0, var/blast_temperature = 0, var/fire_duration, var/origin)
-	..(A)
+/obj/effect/fire_blast/New(atom/A, var/damage = 0, var/current_step = 0, var/age = 1, var/pressure = 0, var/blast_temperature = 0, var/fire_duration, var/origin) // Declares the arguments for new calls that name them
+	..()
+
+/obj/effect/fire_blast/initialize(mapload, var/damage = 0, var/current_step = 0, var/age = 1, var/pressure = 0, var/blast_temperature = 0, var/fire_duration, var/origin)
+	. = ..()
+	var/atom/A = loc
 	icon_state = "[rand(1,3)]"
 
 	blast_age = age
@@ -147,8 +151,8 @@
 	density = 0
 	w_type=NOT_RECYCLABLE
 
-/obj/effect/gas_puff/New(atom/A, var/datum/gas_mixture/stored_gas = null, var/type_of_gas)
-	..(A)
+/obj/effect/gas_puff/initialize(mapload, var/datum/gas_mixture/stored_gas = null, var/type_of_gas)
+	. = ..()
 
 	if(type_of_gas)
 		switch(type_of_gas)

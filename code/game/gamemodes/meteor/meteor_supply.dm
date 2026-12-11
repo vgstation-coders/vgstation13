@@ -93,8 +93,8 @@
 	name = "\improper Space Weather Inc. panic kit"
 	desc = "Open only in case of absolute emergency, or severe boredom."
 
-/obj/structure/closet/crate/meteor_panic/New()
-
+/obj/structure/closet/crate/meteor_panic/initialize(mapload)
+	. = ..()
 	new /obj/item/device/instrument/violin(src) //My tune will go on
 	new /obj/item/weapon/phone(src)
 	new /obj/item/weapon/storage/fancy/flares(src)
