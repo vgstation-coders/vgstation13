@@ -1,6 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Mech radiation protection no longer applies to non-radiation damage.
-- bugfix: Ripley pilots no longer get armor against projectiles that hit them through
-    the open cockpit.
