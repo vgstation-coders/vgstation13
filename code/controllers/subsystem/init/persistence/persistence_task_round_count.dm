@@ -7,7 +7,7 @@
 
 // We just get the data from the file.
 /datum/persistence_task/round_count/on_init()
-	data = read_file()
+	data = read_file() || list()
 
 // We bump the round round and write it to file.
 /datum/persistence_task/round_count/on_shutdown()

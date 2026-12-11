@@ -268,8 +268,6 @@ var/global/list/minesweeper_best_players = list()
 var/nanocoins_rates = 1
 var/nanocoins_lastchange = 0
 
-var/minimapinit = 0
-
 var/list/bees_species = list()
 
 var/datum/stat_collector/stat_collection = new

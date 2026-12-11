@@ -20,6 +20,16 @@
 #define COLORS_OVERLAY          (1 << 14)//if toggled on, the color variable will also modify the color of how it looks on the wearer
 #define SILENT_SHOES            (1 << 15) //makes the shoes not make any noise
 
+//Monster hide plating (see /obj/item/clothing/proc/reinforce_with_hide)
+#define HIDE_REINFORCEMENT_COLOR_PREFIX "mining_"
+#define GOLIATH_HIDE_ARMOR_STEP 10
+#define GOLIATH_HIDE_ARMOR_CAP 90
+#define HIVELORD_HIDE_ARMOR_STEP 10
+#define HIVELORD_HIDE_ARMOR_BIO_CAP 100
+#define HIVELORD_HIDE_ARMOR_RAD_CAP 50
+#define BASILISK_HIDE_ARMOR_STEP 5
+#define BASILISK_HIDE_ARMOR_CAP 30
+
 //clothing audible emote flags
 #define CLOTHING_SOUND_SCREAM "scream"
 #define CLOTHING_SOUND_COUGH "cough"
