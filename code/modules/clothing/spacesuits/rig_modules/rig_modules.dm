@@ -43,14 +43,6 @@
 /obj/item/rig_module/proc/uninstall_refusal(var/obj/item/clothing/suit/space/rig/target)
 	return null
 
-/obj/item/rig_module/proc/can_install(var/obj/item/clothing/suit/space/rig/target, var/mob/user, var/feedback = FALSE)
-	var/refusal = install_refusal(target)
-	if(refusal)
-		if(feedback && user)
-			to_chat(user, "<span class='warning'>[refusal]</span>")
-		return FALSE
-	return TRUE
-
 /obj/item/rig_module/proc/can_uninstall(var/obj/item/clothing/suit/space/rig/target, var/mob/user, var/feedback = FALSE)
 	var/refusal = uninstall_refusal(target)
 	if(refusal)
