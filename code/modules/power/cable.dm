@@ -72,16 +72,18 @@ By design, d1 is the smallest direction and d2 is the highest
 
 // the power cable object
 
-/obj/structure/cable/initialize(mapload)
-	. = ..()
-
-	reset_plane()
+/obj/structure/cable/New(loc)
+	..()
 
 	// ensure d1 & d2 reflect the icon_state for entering and exiting cable
 	var/dash = findtext(icon_state, "-")
 	d1 = text2num(copytext(icon_state, 1, dash))
 	d2 = text2num(copytext(icon_state, dash + 1))
 	// d1 and d2 stay in New(): other cables read them in their own initialize().
+
+/obj/structure/cable/initialize(mapload)
+	. = ..()
+	reset_plane()
 	setup_on_turf()
 	rebuild_from()
 	if(mapload)
