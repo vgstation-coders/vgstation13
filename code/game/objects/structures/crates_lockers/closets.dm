@@ -38,8 +38,9 @@
 /obj/structure/closet/initialize(mapload)
 	. = ..()
 	spawn_contents()
-	if(!opened && mapload)
-		take_contents()
+	if(!opened)
+		if(mapload) // A closed closet on the map holds whatever was mapped on its tile
+			take_contents()
 	else
 		setDensity(FALSE)
 	if (has_lock_type)
