@@ -16,7 +16,7 @@
 /datum/asset_transport/proc/Load()
 	if (config.asset_simple_preload)
 		for(var/client/C in global.clients)
-			add_timer(new /callback(src, PROC_REF(send_assets_slow), C, preload), 1 SECONDS)
+			addtimer(new /callback(src, PROC_REF(send_assets_slow), C, preload), 1 SECONDS)
 
 /// Initialize - Called when SSassets initializes.
 /datum/asset_transport/proc/Initialize(list/assets)
@@ -24,7 +24,7 @@
 	if (!config.asset_simple_preload)
 		return
 	for(var/client/C in global.clients)
-		add_timer(new /callback(src, PROC_REF(send_assets_slow), C, preload), 1 SECONDS)
+		addtimer(new /callback(src, PROC_REF(send_assets_slow), C, preload), 1 SECONDS)
 
 
 /**
@@ -159,7 +159,7 @@
 
 			client.sent_assets[new_asset_name] = ACI.hash
 
-		add_timer(new /callback(client, TYPE_PROC_REF(/client, asset_cache_update_json)), 1 SECONDS)
+		addtimer(new /callback(client, TYPE_PROC_REF(/client, asset_cache_update_json)), 1 SECONDS)
 		return TRUE
 	return FALSE
 

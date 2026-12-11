@@ -285,6 +285,9 @@ nanoui is used to open and update nano browser uis
 					"mapName" = map.nameShort,
 					"worldmaxx" = world.maxx,
 					"worldmaxy" = world.maxy,
+					// A minimap PNG covers this many tiles per side whatever the world
+					// size, so the map UI sizes the picture from it, not from worldmaxx/y.
+					"minimapTiles" = MAX_ICON_DIMENSION / ICON_SIZE,
 					"user" = list("name" = user.name),
 			)
 	return config_data

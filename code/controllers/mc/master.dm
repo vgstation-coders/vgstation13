@@ -39,6 +39,9 @@ var/CURRENT_TICKLIMIT = TICK_LIMIT_RUNNING
 
 	var/make_runtime = 0
 
+	// TRUE while Setup() runs the subsystem Initialize() procs. stoplag() doesn't scale its sleep by tick usage then.
+	var/initializing = FALSE
+
 	// Has round started? (So we know what subsystems to run)
 	var/round_started = 0
 
@@ -137,11 +140,13 @@ var/CURRENT_TICKLIMIT = TICK_LIMIT_RUNNING
 	sortTim(subsystems, /proc/cmp_subsystem_init)
 	var/time_to_init = world.timeofday
 	to_chat(world, "<span class='boldannounce'>Initializing subsystems...</span>")
+	initializing = TRUE
 	for (var/datum/subsystem/SS in subsystems)
 		if (SS.flags & SS_NO_INIT)
 			continue
 		SS.Initialize(world.timeofday)
 		CHECK_TICK
+	initializing = FALSE
 	CURRENT_TICKLIMIT = TICK_LIMIT_RUNNING
 	time_taken_to_init = world.timeofday - time_to_init
 	time_taken_in_lobby = world.timeofday

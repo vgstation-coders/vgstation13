@@ -63,7 +63,10 @@
 		t += "<I>(Swipe ID card to unlock control panel.)</I><BR>"
 	else
 		t += text("Dispenser [src.disabled ? "unactive":"active"] - <A href='?src=\ref[src];toggleOn=1'>[src.disabled?"Enable":"Disable"]?</a><br>\n")
-		t += text("Uses Left: [uses]. <A href='?src=\ref[src];toggleUse=1'>Activate the dispenser?</A><br>\n")
+		if(src.disabled)
+			t += "Uses Left: [uses]. <I>(Enable the dispenser to activate it.)</I><br>\n"
+		else
+			t += text("Uses Left: [uses]. <A href='?src=\ref[src];toggleUse=1'>Activate the dispenser?</A><br>\n")
 
 	user << browse(HTML_SKELETON(t), "window=computer;size=575x450")
 	onclose(user, "computer")
@@ -83,19 +86,7 @@
 		return
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))
 		return
-	if(src.cooldown_on)
-		to_chat(user, "It's still on cooldown!")
-		return
-	if(src.disabled)
-		to_chat(user, "It's turned off!")
-		return
-
-	new /obj/effect/foam(src.loc)
-	src.uses--
-	cooldown_on = 1
-	cooldown_time = world.timeofday + 100
-	slip_process()
-	to_chat(user, "Uses left: [uses].")
+	dispense_foam(user)
 	return
 
 /obj/machinery/ai_slipper/Topic(href, href_list)
@@ -109,32 +100,40 @@
 		src.disabled = !src.disabled
 		icon_state = src.disabled? "motion0":"motion3"
 	if(href_list["toggleUse"])
-		if(cooldown_on || disabled)
-			return
-		else
-			new /obj/effect/foam(src.loc)
-			src.uses--
-			cooldown_on = 1
-			cooldown_time = world.timeofday + 100
-			slip_process()
-			return
+		dispense_foam(usr)
 
-	src.attack_hand(usr)
+	// Redraw through attack_ai(): /obj/machinery/attack_hand() only fingerprints and never
+	// renders this panel, so enabling or activating from the window left it stale.
+	src.attack_ai(usr)
 	return
 
+//Manual activation, from the control panel or the AI's shift-click: fires an enabled dispenser, and says why it cannot otherwise.
+/obj/machinery/ai_slipper/proc/dispense_foam(mob/user)
+	if(disabled)
+		to_chat(user, "It's turned off!")
+		return
+	if(uses <= 0)
+		to_chat(user, "It's out of foam!")
+		return
+	if(cooldown_on)
+		to_chat(user, "It's still on cooldown!")
+		return
+
+	new /obj/effect/foam(src.loc)
+	src.uses--
+	cooldown_on = TRUE
+	cooldown_time = REALTIMEOFDAY + 10 SECONDS
+	to_chat(user, "Uses left: [uses].")
+	spawn(0) slip_process()
+
 /obj/machinery/ai_slipper/proc/slip_process()
-	while(cooldown_time - world.timeofday > 0)
-		var/ticksleft = cooldown_time - world.timeofday
-
-		if(ticksleft > 1e5)
-			cooldown_time = world.timeofday + 10	// midnight rollover
-
-
-		cooldown_timeleft = (ticksleft / 10)
+	while(cooldown_time - REALTIMEOFDAY > 0)
+		var/ticksleft = cooldown_time - REALTIMEOFDAY
+		cooldown_timeleft = (ticksleft / (1 SECONDS))
 		sleep(5)
 	if(uses <= 0)
 		return
 	if(uses >= 0)
-		cooldown_on = 0
+		cooldown_on = FALSE
 	src.power_change()
 	return

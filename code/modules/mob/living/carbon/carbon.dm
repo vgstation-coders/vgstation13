@@ -567,7 +567,8 @@
 					to_chat(B, "<span class='notice'>You're forcefully popped out of your host!</span>")
 					return
 			var/mob/living/carbon/C = target
-			B.perform_infestation(C, currenthostlimb)
+			if(!B.perform_infestation(C, currenthostlimb))
+				to_chat(B, "<span class='notice'>You're forcefully popped out of your host!</span>")
 		else
 			to_chat(B, "<span class='notice'>You're forcefully popped out of your host!</span>")
 

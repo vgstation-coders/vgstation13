@@ -1117,6 +1117,8 @@
 		//Drop the sight flags now rather than on the next Life() tick, then give back those of any effect still active.
 		handle_sensor_modes()
 		handle_vision_effect_updates()
+	if(client)
+		client.color = initial(client.color)
 	sensor_mode = 0
 	update_sight_hud()
 
