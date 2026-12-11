@@ -23,7 +23,7 @@
 			to_chat(world, "Server updated, changes will be applied on the next round...")
 		if(TGS_EVENT_WATCHDOG_DETACH)
 			message_admins("TGS restarting...")
-			reattach_timer_id = add_timer(new /callback(src, nameof(src::LateOnReattach())), 600)
+			reattach_timer_id = addtimer(new /callback(src, nameof(src::LateOnReattach())), 600, TIMER_STOPPABLE)
 		if(TGS_EVENT_WATCHDOG_REATTACH)
 			var/datum/tgs_version/old_version = world.TgsVersion()
 			var/datum/tgs_version/new_version = args[2]
@@ -32,7 +32,7 @@
 			else
 				message_admins("TGS: Back online")
 			if(reattach_timer_id)
-				del_timer(reattach_timer_id)
+				deltimer(reattach_timer_id)
 				reattach_timer_id = null
 		if(TGS_EVENT_WATCHDOG_SHUTDOWN)
 			to_chat(world, "<span class='userdanger'>Server is shutting down!</span>")

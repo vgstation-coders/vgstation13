@@ -65,6 +65,11 @@
 /// prob() for an event with percent chance once every period_seconds, rolled over seconds_per_tick seconds:
 /// the chance over any whole period stays percent. 100 or more always passes, 0 or less never does.
 #define SPT_PROB_PER(percent, period_seconds, seconds_per_tick) ((percent) >= 100 || ((percent) > 0 && prob(100 * SPT_PROB_RATE(min((percent), 100) / 100, (seconds_per_tick) / (period_seconds)))))
+/// Rounds x up to the nearest multiple of y.
+#define CEILING(x, y) ( -round(-(x) / (y)) * (y) )
+
+/// Rounds x up to the nearest integer.
+#define ROUND_UP(x) ( -round(-(x)))
 
 #define manhattan_distance(a, b) (abs(a.x - b.x) + abs(a.y - b.y))
 
