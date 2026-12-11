@@ -279,7 +279,12 @@ List of hard deletions:"}
 	registered_events = null
 	gcDestroyed = "Bye, world!"
 	tag = null
-	QDEL_LIST_NULL(active_timers)
+	var/list/timers = active_timers
+	active_timers = null
+	for(var/datum/timedevent/timer as anything in timers)
+		if(timer.spent && !(timer.flags & TIMER_DELETE_ME))
+			continue
+		qdel(timer)
 	for(var/component_type in datum_components)
 		qdel(datum_components[component_type])
 	datum_components = null
