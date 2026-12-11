@@ -182,7 +182,7 @@
 	if(isturf(loc))
 		return ..()
 	if(isliving(user) && !user.incapacitated() && user.Adjacent(src) && accessories.len)
-		removeaccessory()
+		attack_hand(user)
 
 /obj/item/clothing/examine(mob/user)
 	..()
@@ -227,8 +227,63 @@
 		else
 			to_chat(user, "<span class='warning'>There is no paint on \the [P].</span>")
 		return 1
+	if(istype(I, /obj/item/asteroid) && reinforce_with_hide(I, user))
+		return 1
 
 	..()
+
+//Monster hide plating. The hide carries the data (required and cleared flags,
+//armor gains, sprite suffix); the clothing decides whether it can take it and
+//how its sprite is named. Rigs override the sprite helpers below.
+/obj/item/clothing/proc/reinforce_with_hide(var/obj/item/asteroid/hide, var/mob/user)
+	if(!hide || !hide.reinforce_flag)
+		return FALSE
+	if(!(clothing_flags & hide.reinforce_flag))
+		return FALSE
+
+	clothing_flags &= ~hide.reinforce_clears
+	hidecount++
+
+	var/armor_improved = FALSE
+	for(var/armor_key in hide.reinforce_armor)
+		var/list/armor_gain = hide.reinforce_armor[armor_key]
+		if(armor[armor_key] < armor_gain["cap"])
+			armor_improved = TRUE
+			break
+
+	var/hide_suffix = hide.reinforce_sprite_suffix
+	if(armor_improved)
+		for(var/armor_key in hide.reinforce_armor)
+			var/list/armor_gain = hide.reinforce_armor[armor_key]
+			armor[armor_key] = min(armor[armor_key] + armor_gain["step"], armor_gain["cap"])
+		to_chat(user, "<span class='info'>You strengthen [src], improving its [hide.reinforce_message].</span>")
+		qdel(hide)
+	else
+		to_chat(user, "<span class='info'>You can't improve [src] any further.</span>")
+
+	apply_hide_reinforcement(hide_suffix)
+	if(user.is_wearing_item(src))
+		user.regenerate_icons()
+	return TRUE
+
+//The _color a plated item uses. Base clothing follows the mining sprite family;
+//rigs override this with their own variant so a plated rig keeps its key.
+/obj/item/clothing/proc/get_hide_reinforcement_color(var/hide_suffix)
+	return "[HIDE_REINFORCEMENT_COLOR_PREFIX][hide_suffix][hidecount]"
+
+//The icon_state a hide sprite is looked for under. Base clothing names it after
+//the item's initial item_state; rigs override this for their _color sprites.
+/obj/item/clothing/proc/get_hide_reinforcement_state(var/hide_suffix, var/new_color)
+	return "[initial(item_state)]_[hide_suffix][hidecount]"
+
+/obj/item/clothing/proc/apply_hide_reinforcement(var/hide_suffix)
+	var/new_color = get_hide_reinforcement_color(hide_suffix)
+	if(!has_icon(icon, get_hide_reinforcement_state(hide_suffix, new_color)))
+		return
+	name = "reinforced [initial(name)]"
+	item_state = "[initial(item_state)]_[hide_suffix][hidecount]"
+	icon_state = "[initial(icon_state)]_[hide_suffix][hidecount]"
+	_color = new_color
 
 /obj/item/clothing/attack_hand(mob/user)
 	if(accessories.len && src.loc == user)
@@ -520,58 +575,90 @@
 			return CAN_EQUIP
 
 	if(species_restricted && istype(M,/mob/living/carbon/human) && (slot != slot_l_store && slot != slot_r_store))
-
-		var/wearable = null
-		var/exclusive = null
 		var/mob/living/carbon/human/H = M
-
-		if("exclude" in species_restricted)
-			exclusive = 1
-
-		var/datum/species/base_species = H.species
-		if(!base_species)
+		if(!H.species)
 			return
 
-		var/base_species_can_wear = 1 //If the body's main species can wear this
-
-		if(exclusive)
-			if(!species_restricted.Find(base_species.name))
-				wearable = 1
-			else
-				base_species_can_wear = 0
-		else
-			if(species_restricted.Find(base_species.name))
-				wearable = 1
-			else
-				base_species_can_wear = 0
-
-		//Check ALL organs covered by the slot. If any of the organ's species can't wear this, return 0
-
-		for(var/datum/organ/external/OE in get_organs_by_slot(slot, H)) //Go through all organs covered by the item
-			if(!OE.species) //Species same as of the body
-				if(!base_species_can_wear) //And the body's species can't wear
-					wearable = 0
-					break
-				continue
-
-			if(exclusive)
-				if(!species_restricted.Find(OE.species.name))
-					wearable = 1
-				else
-					to_chat(M, "<span class='warning'>Your misshapen [OE.display_name] prevents you from wearing \the [src].</span>")
-					return CANNOT_EQUIP
-			else
-				if(species_restricted.Find(OE.species.name))
-					wearable = 1
-				else
-					to_chat(M, "<span class='warning'>Your misshapen [OE.display_name] prevents you from wearing \the [src].</span>")
-					return CANNOT_EQUIP
-
-		if(!wearable) //But we are a species that CAN'T wear it (sidenote: slots 15 and 16 are pockets)
+		var/conflict = species_restriction_conflict(H, slot)
+		if(conflict == TRUE) //The body's own species cannot wear it
 			to_chat(M, "<span class='warning'>Your species cannot wear [src].</span>")//Let us know
+			return CANNOT_EQUIP
+		if(conflict) //A grafted organ's species cannot wear it
+			var/datum/organ/external/OE = conflict
+			to_chat(M, "<span class='warning'>Your misshapen [OE.display_name] prevents you from wearing \the [src].</span>")
 			return CANNOT_EQUIP
 
 	//return ..()
+
+//See /obj/item/proc/fits_species(). This is the species-dependent half of
+//mob_can_equip(): a body that is too fat or too bulky for the cut of the item,
+//and the species whitelist/blacklist. Nothing here messages or sleeps.
+/obj/item/clothing/fits_species(var/mob/living/carbon/human/H, var/slot)
+	if(!istype(H) || !H.species)
+		return TRUE
+	if(!..())
+		return FALSE
+
+	var/fits_every_size = (clothing_flags & ONESIZEFITSALL)
+
+	//mob_can_equip() starts with the fat and bulk rules for undersuits and suits...
+	if(istype(src, /obj/item/clothing/under) || istype(src, /obj/item/clothing/suit))
+		if(H.is_fat() && !fits_every_size)
+			return FALSE
+		if(!fits_every_size && slot_covers_bulky_organ(H, slot))
+			return FALSE
+
+	switch(slot)
+		//...and repeats the bulk rule on every slot that wraps a body part.
+		if(slot_wear_suit, slot_wear_mask, slot_gloves, slot_shoes)
+			if(!fits_every_size && slot_covers_bulky_organ(H, slot))
+				return FALSE
+
+	return !species_restriction_blocks(H, slot)
+
+//TRUE when the species whitelist/blacklist keeps this item off the mob. Boolean
+//form of species_restriction_conflict() for callers that only need a yes/no.
+/obj/item/clothing/proc/species_restriction_blocks(var/mob/living/carbon/human/H, var/slot)
+	return species_restriction_conflict(H, slot) != null
+
+//The species_restricted block of mob_can_equip(), without the messages. Returns
+//null when the species list fits, TRUE when the body's own species cannot wear
+//it, or the grafted organ whose species cannot wear it.
+/obj/item/clothing/proc/species_restriction_conflict(var/mob/living/carbon/human/H, var/slot)
+	if(!species_restricted || (slot == slot_l_store || slot == slot_r_store))
+		return null
+	if(!H || !H.species)
+		return null
+
+	var/exclusive = ("exclude" in species_restricted)
+	var/base_species_can_wear = TRUE
+	var/wearable = FALSE
+
+	if(exclusive)
+		if(!species_restricted.Find(H.species.name))
+			wearable = TRUE
+		else
+			base_species_can_wear = FALSE
+	else
+		if(species_restricted.Find(H.species.name))
+			wearable = TRUE
+		else
+			base_species_can_wear = FALSE
+
+	//Check ALL organs covered by the slot. If any of the organ's species can't
+	//wear this, that organ is the reason.
+	for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
+		if(!OE.species) //Organ has the body's species
+			if(!base_species_can_wear)
+				return TRUE
+			continue
+
+		var/organ_species_allowed = exclusive ? !species_restricted.Find(OE.species.name) : species_restricted.Find(OE.species.name)
+		if(!organ_species_allowed)
+			return OE
+		wearable = TRUE
+
+	return wearable ? null : TRUE
 
 /obj/item/clothing/proc/role_check(mob/user)
 	if(!user || !user.mind || !user.mind.antag_roles.len)

@@ -11,12 +11,14 @@ on:
     branches: [ Bleeding-Edge ]
     paths:
     - '**.dm'
+    - '**.dmf'
     - '**.dmm'
     - '**.dmi'
     - 'vgstation13.dme'
     - 'dependencies.sh'
     - '.github/workflows/**'
     - 'tools/ci/**'
+    - 'tools/ticked_file_enforcement/**'
     - 'tools/travis/**'
 
   # Allows you to run this workflow manually from the Actions tab
@@ -24,7 +26,7 @@ on:
 
 env:
   #This can be declared here because build.py will ignore it if DM_UNIT_TESTS is true.
-  ALL_MAPS: tgstation metaclub defficiency packedstation roidstation test_tiny test_vault snaxi tgstation-sec tgstation-snow LampreyStation xoq synergy bagelstation lowfatbagel Dorfstation waystation line horizon wheelstation cubestation
+  ALL_MAPS: tgstation metaclub defficiency packedstation roidstation test_tiny test_vault snaxi tgstation-sec tgstation-snow LampreyStation xoq synergy bagelstation lowfatbagel Dorfstation waystation line wheelstation cubestation
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
@@ -66,6 +68,11 @@ jobs:
       - name: Run map checker
         run: python tools/travis/check_map_files.py maps/
 
+      - name: Ticked File Enforcement
+        run: |
+          python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/vgstation_dme.json
+          python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/unit_tests.json
+
         #TODO: Cache pip directory
       - name: Validhunt DMIs
         run: |
@@ -82,7 +89,7 @@ jobs:
       - name: Install OpenDream
         uses: robinraju/release-downloader@v1.13
         with:
-          repository: "OpenDreamProject/OpenDream"
+          repository: "vgstation-coders/OpenDream"
           tag: "latest"
           fileName: "DMCompiler_linux-x64.tar.gz"
           extract: true
@@ -112,6 +119,7 @@ jobs:
           echo "PYTHON_VERSION=$PYTHON_VERSION" >> "$GITHUB_ENV"
           echo "BYOND_MAJOR=$BYOND_MAJOR" >> "$GITHUB_ENV"
           echo "BYOND_MINOR=$BYOND_MINOR" >> "$GITHUB_ENV"
+          echo "RUST_G_VERSION=$RUST_G_VERSION" >> "$GITHUB_ENV"
           echo "RUNNER_IMAGE=$ImageOS-$ImageVersion" >> "$GITHUB_ENV"
 
       - uses: actions/setup-python@v7
@@ -138,6 +146,19 @@ jobs:
           path: ~/BYOND-${{env.BYOND_MAJOR}}.${{env.BYOND_MINOR}}
           key: BYOND-${{runner.os}}-${{env.BYOND_MAJOR}}.${{env.BYOND_MINOR}}
 
+      # Only the test run executes DM code, so only it needs rust_g.
+      - uses: actions/cache@v6
+        name: Cache rust_g
+        id: rust-g-cache
+        if: matrix.dm-unit-tests == 1
+        with:
+          path: ~/rust-g
+          key: rust-g-${{env.RUST_G_VERSION}}
+
+      - name: Download rust_g
+        if: matrix.dm-unit-tests == 1 && steps.rust-g-cache.outputs.cache-hit != 'true'
+        run: tools/travis/install_rust_g.sh ~/rust-g
+
       - name: ${{matrix.job-name}}
         env:
           DM_UNIT_TESTS: ${{matrix.dm-unit-tests}}
@@ -147,7 +168,7 @@ jobs:
         run: |
           tools/travis/install-byond.sh
           source $HOME/BYOND-${BYOND_MAJOR}.${BYOND_MINOR}/byond/bin/byondsetup
-          export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$HOME/byond-libs"
+          export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$HOME/byond-libs:$HOME/rust-g"
           # Annotates compiler errors and warnings, and fails the job if there are any.
           tools/travis/build.py 2>&1 | tools/ci/annotate_byond.py
           cp tools/travis/config/config.txt config/

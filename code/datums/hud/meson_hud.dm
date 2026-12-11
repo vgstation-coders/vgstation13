@@ -23,14 +23,17 @@ var/list/meson_images = list()
 
 /datum/visioneffect/meson/on_remove(var/mob/M)
 	..()
-	if(!M.client)
+	if(!M)
 		return
+	//These are kept on the mob, so they get undone even while nobody is connected to it.
 	meson_wearers -= M
-	M.client.images -= meson_images
 	if(M.dark_plane)
 		M.dark_plane.alphas -= "mesons"
 	M.seedarkness = TRUE
 	M.update_darkness()
+	if(!M.client)
+		return
+	M.client.images -= meson_images
 	M.handle_regular_hud_updates()
 //	M.update_perception()
 

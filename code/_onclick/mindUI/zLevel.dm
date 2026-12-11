@@ -14,37 +14,39 @@
 //					   Z-LEVEL MAP					  //
 //													  //
 ////////////////////////////////////////////////////////
-// Displays a simple map of all virtual z-levels on the current z-level
+// Displays a simple map of all virtual z-levels on a z-level, its host (a /datum/zLevel)
 // Clicking any of the virtual z-levels will teleport the user to its center
 // Admins can access this via the map button in the Level Manager UI
 
-/datum/mind_ui/zlevel_map
-	uniqueID = "zlevel_map"
+/datum/mind_ui/window/zlevel_map
 	x = "CENTER"
 	y = "CENTER"
+	single_instance = TRUE
 	element_types_to_spawn = list(
 		/obj/abstract/mind_ui_element/zmap_base,
 		/obj/abstract/mind_ui_element/zmap_legend,
 		/obj/abstract/mind_ui_element/zmap_legend_text,
-		/obj/abstract/mind_ui_element/hoverable/close,
-		/obj/abstract/mind_ui_element/hoverable/movable/move
+		/obj/abstract/mind_ui_element/hoverable/close/zlevel_map,
+		/obj/abstract/mind_ui_element/hoverable/movable/move/zlevel_map,
 		)
 
-/datum/mind_ui/zlevel_map/Valid()
-	var/mob/M = mind.current
-	if (M?.client?.holder?.rights & R_ADMIN)
-		return TRUE
-	return FALSE
+/datum/mind_ui/window/zlevel_map/GetState(var/mob/user)
+	return admin_state
 
-/datum/mind_ui/zlevel_map/Display(var/z_id)
-	for(var/obj/abstract/mind_ui_element/hoverable/virtual_z_display/old_vz_disp in elements)
-		if(istype(old_vz_disp))
-			old_vz_disp.parent = null
-			elements -= old_vz_disp
-			qdel(old_vz_disp)
-	. = ..()
-	var/datum/zLevel/z_to_show = map.zLevels[z_id]
-	if(!z_to_show)
+/datum/mind_ui/window/zlevel_map/Display()
+	..()
+	if (!gcDestroyed)
+		RebuildMap()
+
+/datum/mind_ui/window/zlevel_map/Refresh()
+	..()
+	if (!gcDestroyed)
+		RebuildMap()
+
+/datum/mind_ui/window/zlevel_map/proc/RebuildMap()
+	ClearElements(/obj/abstract/mind_ui_element/hoverable/virtual_z_display)
+	var/datum/zLevel/z_to_show = host
+	if(!istype(z_to_show))
 		return
 	// Determine viewer's current vLevel for highlighting
 	var/datum/virtual_z/viewer_vz = null
@@ -52,12 +54,7 @@
 	if(M)
 		viewer_vz = vz_at_loc(M.x, M.y, M.z)
 	for(var/datum/virtual_z/vz in z_to_show.virtual_z_levels)
-		var/is_current = (vz == viewer_vz)
-		var/obj/abstract/mind_ui_element/hoverable/virtual_z_display/vz_disp = new(null, src, vz, is_current)
-		elements += vz_disp
-		vz_disp.Appear()
-		if(mind.current?.client)
-			mind.current.client.screen |= vz_disp
+		AddElement(new /obj/abstract/mind_ui_element/hoverable/virtual_z_display(null, src, vz, vz == viewer_vz))
 
 //------------------------------------------------------------
 
@@ -181,41 +178,25 @@
 
 	UpdateUIScreenLoc()
 
-/obj/abstract/mind_ui_element/hoverable/virtual_z_display/Click()
+/obj/abstract/mind_ui_element/hoverable/virtual_z_display/OnClick(var/mob/user, var/params)
 	var/center_x = round((v.x_min + v.x_max) / 2)
 	var/center_y = round((v.y_min + v.y_max) / 2)
 	var/turf/T = locate(center_x, center_y, v.parent_z.z)
-	var/mob/M = src.parent.mind.current
-	if(T && M)
-		M.forceMove(T)
-		log_admin("[key_name(M)] jumped to vZ-[v.id] ([v.name]) at [center_x],[center_y],[v.parent_z.z].")
-		message_admins("<span class='notice'>[key_name_admin(M)] jumped to vZ-[v.id] ([v.name]).</span>", 1)
-		var/datum/mind_ui/zlevel_map/zmap = parent
-		zmap.Display(v.parent_z.z)
-
-/obj/abstract/mind_ui_element/hoverable/close
-	icon = 'icons/ui/16x16.dmi'
-	icon_state = "close"
-	layer = MIND_UI_BUTTON
-	offset_x = ZMAP_UI_SIZE/2 - 8
-	offset_y = ZMAP_UI_SIZE/2 - 8
-	mouse_opacity = 1
-
-/obj/abstract/mind_ui_element/hoverable/close/Click()
-	var/datum/mind_ui/ancestor = parent.GetAncestor()
-	ancestor.Hide()
+	if(T && user)
+		user.forceMove(T)
+		log_admin("[key_name(user)] jumped to vZ-[v.id] ([v.name]) at [center_x],[center_y],[v.parent_z.z].")
+		message_admins("<span class='notice'>[key_name_admin(user)] jumped to vZ-[v.id] ([v.name]).</span>", 1)
+		parent?.Refresh() // moves the "You are here" highlight. Deletes this element, so don't use src afterwards.
 
 //------------------------------------------------------------
 
-/obj/abstract/mind_ui_element/hoverable/movable/move
-	icon = 'icons/ui/16x16.dmi'
-	icon_state = "move"
-	layer = MIND_UI_BUTTON
+/obj/abstract/mind_ui_element/hoverable/close/zlevel_map
+	offset_x = ZMAP_UI_SIZE/2 - 8
+	offset_y = ZMAP_UI_SIZE/2 - 8
+
+/obj/abstract/mind_ui_element/hoverable/movable/move/zlevel_map
 	offset_x = -ZMAP_UI_SIZE/2 - 8
 	offset_y = ZMAP_UI_SIZE/2 - 8
-	mouse_opacity = 1
-
-	move_whole_ui = TRUE
 
 #undef ZMAP_UI_SIZE
 #undef ZMAP_UI_PADDING

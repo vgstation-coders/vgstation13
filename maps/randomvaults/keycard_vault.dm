@@ -12,6 +12,7 @@
 	file_path = "maps/randomvaults/keycard_entrance.dmm"
 	spawn_cost = 3
 	can_rotate = FALSE // It has dungeons, which don't rotate well for now
+	encounter_eligible = FALSE // Keycard finds are scattered into /area/random_vault, which encounter levels don't have
 	var/difficulty = 0 // 0 to generate randomly, see preset variants below
 	var/datum/map_element/dungeon/keycard_vault/thevault
 

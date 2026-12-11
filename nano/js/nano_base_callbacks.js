@@ -105,8 +105,13 @@ NanoBaseCallbacks = function ()
 					var uiMapWidth = uiMapObject.width() * zoomLevel;
 					var uiMapHeight = uiMapObject.height() * zoomLevel;
 
+					// scale() grows from the top-left (transform-origin in
+					// layout_default.css), so re-anchor that corner at the
+					// container center and shift it by half the scaled box,
+					// which keeps the view centered (and snaps a dragged map
+					// back) like zoom did.
 					uiMapObject.css({
-						zoom: zoomLevel,
+						transform: 'scale(' + zoomLevel + ')',
 						left: '50%',
 						top: '50%',
 						marginLeft: '-' + Math.floor(uiMapWidth / 2) + 'px',
@@ -114,9 +119,17 @@ NanoBaseCallbacks = function ()
 					});
 				});
 
+				// The default layout is only rendered once, so its Z level
+				// buttons would keep the highlight of the first render.
+				$('.mapZLevelLink').removeClass('selected');
+				$('.mapZLevel-' + updateData['config']['mapZLevel']).addClass('selected');
+
 				$('#uiMapImage').attr('src', updateData['config']['mapName'] + updateData['config']['mapZLevel'] + '.png');
-				$('#uiMapImage').css('width', updateData['config']['worldmaxx']);
-				$('#uiMapImage').css('height', updateData['config']['worldmaxy']);
+				// The minimap PNG covers minimapTiles tiles per side whatever the
+				// world size (the server sends it), so size the picture for that
+				// and not for world.maxx/maxy or it is squeezed on smaller maps.
+				$('#uiMapImage').css('width', updateData['config']['minimapTiles']);
+				$('#uiMapImage').css('height', updateData['config']['minimapTiles']);
 
 				$('#uiMap').css('width', updateData['config']['worldmaxx']);
 				$('#uiMap').css('height', updateData['config']['worldmaxy']);

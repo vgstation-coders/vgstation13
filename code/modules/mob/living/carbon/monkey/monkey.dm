@@ -90,6 +90,10 @@
 	update_icons()
 	return
 
+/// New() grants the monkey body its own language (languagetoadd); that one stays with the body.
+/mob/living/carbon/monkey/innate_languages()
+	return list(all_languages[languagetoadd])
+
 /mob/living/carbon/monkey/Destroy()
 	..()
 	uniform = null
@@ -131,6 +135,10 @@
 	..()
 	add_language(LANGUAGE_MOUSE)
 	dna.mutantrace = "tajaran"
+
+/// The farwa also adds Mouse in its own New(), on top of its languagetoadd.
+/mob/living/carbon/monkey/tajara/innate_languages()
+	return ..() + list(all_languages[LANGUAGE_MOUSE])
 
 /mob/living/carbon/monkey/skrell
 	name = "neaera"
