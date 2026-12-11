@@ -27,7 +27,6 @@
 #define SS_INIT_ASSETS            -20
 #define SS_INIT_TICKER            -21
 #define SS_INIT_FINISH            -22
-#define SS_INIT_MINIMAP           -23
 #define SS_INIT_PERSISTENCE_MAP	  -98
 #define SS_INIT_PATHFINDER        -100
 #define SS_INIT_DAYNIGHT		  -200

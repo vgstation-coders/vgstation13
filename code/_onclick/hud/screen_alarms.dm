@@ -161,7 +161,7 @@ var/global/list/screen_alarms_locs = list(
 /obj/abstract/screen/alert/initialize(mapload)
 	. = ..()
 	if(timeout)
-		add_timer(new /callback(src, nameof(src::qdel_self())), timeout)
+		addtimer(new /callback(src, nameof(src::qdel_self())), timeout)
 	if(emph)
 		overlays.Add(image('icons/mob/screen_alarms.dmi', icon_state = "emph_outline"))
 
