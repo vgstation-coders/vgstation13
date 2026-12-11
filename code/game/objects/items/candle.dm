@@ -21,19 +21,14 @@
 	var/image/wick
 	var/flickering = 0
 
-/obj/item/candle/New(turf/loc)
-	..()
+/obj/item/candle/initialize(mapload)
+	. = ..()
 	wick = image(icon,src,"candle-wick")
 	wick.appearance_flags = RESET_COLOR
-	if(world.has_round_started())
-		initialize()
-	update_icon()
-
-/obj/item/candle/initialize()
-	. = ..()
 	if (lit)//pre-mapped lit candles
 		lit = 0
 		light("",TRUE)
+	update_icon()
 
 /obj/item/candle/extinguish()
 	..()

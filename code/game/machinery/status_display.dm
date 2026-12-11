@@ -55,15 +55,9 @@ var/global/list/status_displays = list() //This list contains both normal status
 
 // new display
 // register for radio system
-/obj/machinery/status_display/New()
-	..()
-	status_displays |= src
-
-	if (ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/machinery/status_display/initialize()
+/obj/machinery/status_display/initialize(mapload)
 	. = ..()
+	status_displays |= src
 	if(radio_controller)
 		radio_controller.add_object(src, frequency)
 

@@ -7,19 +7,13 @@ var/list/solars_list = list()
 	icon = 'icons/obj/power.dmi'
 	density = 1
 
-/obj/machinery/power/solar/New(loc)
-	..(loc)
-	solars_list += src
-
-	if(ticker)
-		initialize()
-
 /obj/machinery/power/solar/Destroy()
 	solars_list -= src
 	..()
 
-/obj/machinery/power/solar/initialize()
+/obj/machinery/power/solar/initialize(mapload)
 	. = ..()
+	solars_list += src
 	connect_to_network()
 
 // this is here because it is fucking here. If you found this, you're lucky !
