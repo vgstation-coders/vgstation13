@@ -97,8 +97,8 @@ var/global/list/blood_list = list()
 	var/hit_endpoint = FALSE
 	var/list/blood_data = list()
 
-/obj/effect/decal/cleanable/blood/hitsplatter/New()
-	..()
+/obj/effect/decal/cleanable/blood/hitsplatter/initialize(mapload)
+	. = ..()
 	spawn(3 SECONDS) //this should never exist for more than a few seconds
 		qdel(src)
 
@@ -248,12 +248,9 @@ var/global/list/blood_list = list()
 /obj/effect/decal/cleanable/blood/gibs/core
 	random_icon_states = list("gibmid1", "gibmid2", "gibmid3")
 
-/obj/effect/decal/cleanable/blood/gibs/core/New()
-	..()
+/obj/effect/decal/cleanable/blood/gibs/core/initialize(mapload)
+	. = ..()
 	playsound(src, get_sfx("gib"),50,1)
-
-
-
 
 /obj/effect/decal/cleanable/blood/viralsputum
 	name = "viral sputum"

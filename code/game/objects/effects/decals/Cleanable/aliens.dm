@@ -35,8 +35,8 @@
 /obj/effect/decal/cleanable/blood/gibs/xeno/core
 	random_icon_states = list("xgibmid1", "xgibmid2", "xgibmid3")
 
-/obj/effect/decal/cleanable/blood/gibs/xeno/core/New()
-	..()
+/obj/effect/decal/cleanable/blood/gibs/xeno/core/initialize(mapload)
+	. = ..()
 	playsound(src, get_sfx("gib"),50,1)
 
 /obj/effect/decal/cleanable/blood/xtracks
