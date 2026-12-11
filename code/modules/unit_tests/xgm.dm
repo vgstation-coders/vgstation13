@@ -89,10 +89,7 @@
 	TEST_ASSERT(Z.check_tile_graphic(), "a stray overlay bit reported no graphic change")
 	TEST_ASSERT_EQUAL(Z.graphic, plasma_flag, "A stray overlay bit was not dropped.")
 
-	var/turf/simulated/T = locate(/turf/simulated) in block(run_loc_bottom_left, run_loc_top_right)
-	if(!T)
-		T = locate(/turf/simulated)
-	TEST_ASSERT_NOTNULL(T, "found no simulated turf to draw on")
+	var/turf/simulated/T = run_loc_bottom_left
 
 	// From here on T shows test overlays: check without returning, so it is always put back.
 	T.update_graphic(Z.graphic)

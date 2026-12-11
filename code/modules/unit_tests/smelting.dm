@@ -2,11 +2,10 @@
 	abstract_type = /datum/unit_test/smelting
 
 /datum/unit_test/smelting/forge/start()
-	var/turf/centre = locate(101, 101, 1)
 
-	var/obj/item/stack/ore/gold/gold = allocate(/obj/item/stack/ore/gold, centre, 20)
-	var/mob/living/carbon/human/human = allocate(/mob/living/carbon/human, centre)
-	var/obj/structure/forge/forge = allocate(/obj/structure/forge, centre)
+	var/obj/item/stack/ore/gold/gold = allocate(/obj/item/stack/ore/gold, run_loc_bottom_left, 20)
+	var/mob/living/carbon/human/human = allocate(/mob/living/carbon/human)
+	var/obj/structure/forge/forge = allocate(/obj/structure/forge)
 
 	human.put_in_active_hand(gold)
 	TEST_ASSERT_EQUAL(forge.attackby(gold, human), 1, "The forge did not take the gold ore.")
@@ -19,7 +18,7 @@
 	TEST_ASSERT_EQUAL(forge.heating, gold, "The lit forge is not heating the gold ore.")
 
 	forge.process()
-	var/obj/item/stack/sheet/mineral/gold/bars = locate() in centre
+	var/obj/item/stack/sheet/mineral/gold/bars = locate() in run_loc_bottom_left
 	if(bars)
 		allocated += bars // Made by the forge, not allocate()d
 	TEST_ASSERT_NULL(forge.heating, "the forge is still heating the gold ore after smelting it")

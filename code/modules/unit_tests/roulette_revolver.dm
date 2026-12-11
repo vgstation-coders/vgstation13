@@ -10,12 +10,11 @@
 
 // The shooter is told which projectile came out of the roulette, as the removed afterattack() override did.
 /datum/unit_test/roulette_revolver/shot_names_the_projectile/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/turf/target = locate(100, 103, 1)
-	var/mob/living/carbon/human/unit_test_message_sink/shooter = allocate(/mob/living/carbon/human/unit_test_message_sink, centre)
-	var/obj/item/weapon/gun/projectile/roulette_revolver/revolver = allocate(/obj/item/weapon/gun/projectile/roulette_revolver, centre)
+	var/turf/target = get_test_turf(0, 3)
+	var/mob/living/carbon/human/unit_test_message_sink/shooter = allocate(/mob/living/carbon/human/unit_test_message_sink)
+	var/obj/item/weapon/gun/projectile/roulette_revolver/revolver = allocate(/obj/item/weapon/gun/projectile/roulette_revolver)
 	revolver.bullet_type_override = /obj/item/projectile/bullet/weakbullet
-	var/obj/item/projectile/bullet/weakbullet/sample = allocate(/obj/item/projectile/bullet/weakbullet, centre)
+	var/obj/item/projectile/bullet/weakbullet/sample = allocate(/obj/item/projectile/bullet/weakbullet)
 
 	TEST_ASSERT_EQUAL(revolver.Fire(target, shooter), TRUE, "The roulette revolver did not fire.")
 	TEST_ASSERT_EQUAL(revolver.shots_left, initial(revolver.shots_left) - 1, "Firing did not spend exactly one shot.")
@@ -29,14 +28,13 @@
 
 // Dual-wielded roulettes both fire and stay wielded, instead of clicking once and breaking apart.
 /datum/unit_test/roulette_revolver/akimbo_pair_fires/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/turf/target = locate(100, 103, 1)
-	var/mob/living/carbon/human/shooter = allocate(/mob/living/carbon/human, centre)
-	var/obj/item/weapon/gun/projectile/roulette_revolver/left = allocate(/obj/item/weapon/gun/projectile/roulette_revolver, centre)
-	var/obj/item/weapon/gun/projectile/roulette_revolver/right = allocate(/obj/item/weapon/gun/projectile/roulette_revolver, centre)
+	var/turf/target = get_test_turf(0, 3)
+	var/mob/living/carbon/human/shooter = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/gun/projectile/roulette_revolver/left = allocate(/obj/item/weapon/gun/projectile/roulette_revolver)
+	var/obj/item/weapon/gun/projectile/roulette_revolver/right = allocate(/obj/item/weapon/gun/projectile/roulette_revolver)
 	left.bullet_type_override = /obj/item/projectile/bullet/weakbullet
 	right.bullet_type_override = /obj/item/projectile/bullet/weakbullet
-	var/obj/item/weapon/gun/akimbo/pair = allocate(/obj/item/weapon/gun/akimbo, centre, left, right)
+	var/obj/item/weapon/gun/akimbo/pair = allocate(/obj/item/weapon/gun/akimbo, run_loc_bottom_left, left, right)
 	shooter.put_in_hands(pair)
 
 	pair.Fire(target, shooter)
@@ -47,7 +45,7 @@
 
 // A shot is spent when it is chambered, once, and an empty or over-drawn cylinder chambers nothing.
 /datum/unit_test/roulette_revolver/chambering_spends_a_shot/start()
-	var/obj/item/weapon/gun/projectile/roulette_revolver/revolver = allocate(/obj/item/weapon/gun/projectile/roulette_revolver, locate(100, 100, 1))
+	var/obj/item/weapon/gun/projectile/roulette_revolver/revolver = allocate(/obj/item/weapon/gun/projectile/roulette_revolver)
 	revolver.bullet_type_override = /obj/item/projectile/bullet/weakbullet
 
 	TEST_ASSERT_EQUAL(revolver.can_discharge(), TRUE, "A loaded roulette revolver cannot discharge.")
@@ -67,10 +65,9 @@
 
 // On harm intent an adjacent mob gets shot point blank, not pistol-whipped.
 /datum/unit_test/roulette_revolver/shoots_adjacent_mob/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/shooter = allocate(/mob/living/carbon/human, centre)
-	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human, locate(100, 101, 1))
-	var/obj/item/weapon/gun/projectile/roulette_revolver/revolver = allocate(/obj/item/weapon/gun/projectile/roulette_revolver, centre)
+	var/mob/living/carbon/human/shooter = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human, get_test_turf(0, 1))
+	var/obj/item/weapon/gun/projectile/roulette_revolver/revolver = allocate(/obj/item/weapon/gun/projectile/roulette_revolver)
 	revolver.bullet_type_override = /obj/item/projectile/bullet/weakbullet
 	shooter.put_in_hands(revolver)
 	shooter.a_intent = I_HURT

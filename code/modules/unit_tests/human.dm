@@ -20,10 +20,9 @@
 
 // you CANNOT handcuff a person without both hands. This tests that
 /datum/unit_test/human/handcuff_guy_with_one_hand/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/test_human = allocate(/mob/living/carbon/human, centre)
-	var/mob/living/carbon/human/test_shitcurity = allocate(/mob/living/carbon/human, centre)
-	var/obj/item/weapon/handcuffs/test_handcuffs = allocate(/obj/item/weapon/handcuffs, centre)
+	var/mob/living/carbon/human/test_human = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/test_shitcurity = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/handcuffs/test_handcuffs = allocate(/obj/item/weapon/handcuffs)
 
 	var/datum/organ/external/organ = test_human.get_organ(LIMB_RIGHT_ARM)
 	organ.droplimb(1)
@@ -36,9 +35,8 @@
 // donor's species datum is hard-deleted after its mob is gone, so a live
 // reference would silently turn a preserved vox head into a human head.
 /datum/unit_test/human/head_reattach_keeps_species/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/donor = allocate(/mob/living/carbon/human, centre, "Vox")
-	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human, centre, "Human")
+	var/mob/living/carbon/human/donor = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
+	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Human")
 
 	var/datum/organ/external/head/donor_head = donor.get_organ(LIMB_HEAD)
 	var/icon/expected_icon = donor_head.get_icon("m")
@@ -62,8 +60,7 @@
 // A limb reattached to its own body must keep using the body's live species
 // datum, so updatespeciescolor() still recolors it.
 /datum/unit_test/human/limb_reattach_same_body_uses_live_species/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/vox = allocate(/mob/living/carbon/human, centre, "Vox")
+	var/mob/living/carbon/human/vox = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
 
 	var/datum/organ/external/l_arm/arm = vox.get_organ(LIMB_LEFT_ARM)
 	var/obj/item/organ/external/l_arm/arm_item = arm.droplimb(TRUE, TRUE, TRUE, FALSE)
@@ -118,9 +115,8 @@
 // A splash only cleans the items in the hands it reaches. A feet-only splash
 // must not unglue a held item, but washing the hands or the whole body must.
 /datum/unit_test/human/clean_act_held_items_respect_zones/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/test_human = allocate(/mob/living/carbon/human, centre)
-	var/obj/item/weapon/pen/test_pen = allocate(/obj/item/weapon/pen, centre)
+	var/mob/living/carbon/human/test_human = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/pen/test_pen = allocate(/obj/item/weapon/pen)
 	TEST_ASSERT(test_human.put_in_l_hand(test_pen), "the human could not pick up the pen")
 
 	test_pen.glue_act(1 SECONDS, GLUE_STATE_TEMP)
@@ -145,12 +141,11 @@
 // Water splashed right at them used to leave them glued. A suit that covers some
 // other body part is still left alone by a splash that does not reach it.
 /datum/unit_test/human/clean_act_uncovered_worn_items/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/test_human = allocate(/mob/living/carbon/human, centre)
-	var/obj/item/clothing/head/kitty/test_ears = allocate(/obj/item/clothing/head/kitty, centre)			//HIDETAIL, no HEAD/FACE bit
-	var/obj/item/clothing/suit/suspenders/test_suspenders = allocate(/obj/item/clothing/suit/suspenders, centre)	//body_parts_covered = 0
-	var/obj/item/clothing/under/swimsuit/black/test_swimsuit = allocate(/obj/item/clothing/under/swimsuit/black, centre)	//body_parts_covered = 0
-	var/obj/item/clothing/suit/red_suit/test_sleeves = allocate(/obj/item/clothing/suit/red_suit, centre)		//body_parts_covered = 0, made arms-only below
+	var/mob/living/carbon/human/test_human = allocate(/mob/living/carbon/human)
+	var/obj/item/clothing/head/kitty/test_ears = allocate(/obj/item/clothing/head/kitty)			//HIDETAIL, no HEAD/FACE bit
+	var/obj/item/clothing/suit/suspenders/test_suspenders = allocate(/obj/item/clothing/suit/suspenders)	//body_parts_covered = 0
+	var/obj/item/clothing/under/swimsuit/black/test_swimsuit = allocate(/obj/item/clothing/under/swimsuit/black)	//body_parts_covered = 0
+	var/obj/item/clothing/suit/red_suit/test_sleeves = allocate(/obj/item/clothing/suit/red_suit)		//body_parts_covered = 0, made arms-only below
 
 	// Body-part flags: an arms-only suit covers ARMS, which is in FULL_BODY.
 	test_sleeves.body_parts_covered = ARMS
@@ -195,9 +190,8 @@
 // A same-species graft must keep the donor's snapshot after being removed and
 // reattached: the recipient's DNA is not proof that the limb came from it.
 /datum/unit_test/human/limb_regraft_keeps_donor_species/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/donor = allocate(/mob/living/carbon/human, centre, "Vox")
-	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human, centre, "Vox")
+	var/mob/living/carbon/human/donor = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
+	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
 
 	// A body created without a name gets its DNA from a random first name, so
 	// the donor and the recipient could occasionally roll the same name and end

@@ -10,8 +10,8 @@
 
 /datum/unit_test/pai_href/New()
 	..()
-	near_loc = locate(100, 100, 1)
-	far_loc = locate(100, 105, 1)
+	near_loc = run_loc_bottom_left
+	far_loc = get_test_turf(0, 5) // Out of reach of near_loc
 	controller = allocate(/datum/paiController)
 
 /datum/unit_test/pai_href/Destroy()

@@ -28,8 +28,7 @@
 	return count
 
 /datum/unit_test/pai_bioscan/host_found_once/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human, centre)
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
 	var/mob/living/silicon/pai/pai = make_pai(host)
 	var/html = pai.softwareMedicalRecord()
 	TEST_ASSERT_EQUAL(count_text(html, "Update Scan"), 1, "The bioscan of a pAI carried by a human did not offer to scan the host exactly once.")
@@ -37,8 +36,7 @@
 
 // The card sits in a container the host carries: the scan must be offered once, for the host only.
 /datum/unit_test/pai_bioscan/host_found_through_container/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human, centre)
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
 	var/obj/item/weapon/storage/backpack/pack = allocate(/obj/item/weapon/storage/backpack, host)
 	var/mob/living/silicon/pai/pai = make_pai(pack)
 	var/html = pai.softwareMedicalRecord()
@@ -46,8 +44,7 @@
 	delete_pai(pai)
 
 /datum/unit_test/pai_bioscan/no_host_on_floor/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/silicon/pai/pai = make_pai(centre)
+	var/mob/living/silicon/pai/pai = make_pai(run_loc_bottom_left)
 	var/html = pai.softwareMedicalRecord()
 	TEST_ASSERT_EQUAL(count_text(html, "Update Scan"), 0, "The bioscan of a pAI on the floor offered to scan a host.")
 	TEST_ASSERT_EQUAL(pai.subscreen, 0, "The bioscan of a pAI on the floor did not go back to the main screen.")

@@ -19,8 +19,7 @@
 	return count
 
 /datum/unit_test/transform_spells/job_spell_survives_humanize/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/player = make_player(centre)
+	var/mob/living/carbon/human/player = make_player()
 	player.add_spell(new /spell/aoe_turf/conjure/forcewall/mime)
 
 	var/mob/living/carbon/human/result = player.Humanize("Human")
@@ -28,8 +27,7 @@
 	TEST_ASSERT_EQUAL(count_spells(result, /spell/aoe_turf/conjure/forcewall/mime), 1, "Wrong number of /spell/aoe_turf/conjure/forcewall/mime spells on the new body.")
 
 /datum/unit_test/transform_spells/lose_in_transfer_spell_is_dropped/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/player = make_player(centre)
+	var/mob/living/carbon/human/player = make_player()
 	player.add_spell(new /spell/targeted/fist)
 	TEST_ASSERT_EQUAL(count_spells(player, /spell/targeted/fist), 1, "Wrong number of /spell/targeted/fist spells on the player before the transformation.")
 
@@ -38,8 +36,7 @@
 	TEST_ASSERT_EQUAL(count_spells(result, /spell/targeted/fist), 0, "Wrong number of /spell/targeted/fist spells on the new body.")
 
 /datum/unit_test/transform_spells/wizard_spell_is_not_duplicated/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/player = make_player(centre)
+	var/mob/living/carbon/human/player = make_player()
 	new /datum/role/wizard(player.mind)
 	player.add_spell(new /spell/aoe_turf/conjure/forcewall/mime, iswizard = TRUE)
 
@@ -48,8 +45,7 @@
 	TEST_ASSERT_EQUAL(count_spells(result, /spell/aoe_turf/conjure/forcewall/mime), 1, "Wrong number of /spell/aoe_turf/conjure/forcewall/mime spells on the new body.")
 
 /datum/unit_test/transform_spells/vampire_power_spell_is_not_duplicated/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/player = make_player(centre)
+	var/mob/living/carbon/human/player = make_player()
 	var/datum/role/vampire/vampire = new(player.mind)
 	vampire.blood_total = STARTING_BLOOD
 	var/datum/power/vampire/rejuvenate/power = new
@@ -61,8 +57,7 @@
 	TEST_ASSERT_EQUAL(count_spells(result, /spell/rejuvenate), 1, "Wrong number of /spell/rejuvenate spells on the new body.")
 
 /datum/unit_test/transform_spells/changeling_power_spell_is_not_duplicated/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/player = make_player(centre)
+	var/mob/living/carbon/human/player = make_player()
 	var/datum/role/changeling/changeling = new(player.mind)
 	changeling.OnPostSetup()
 	TEST_ASSERT_EQUAL(count_spells(player, /spell/changeling/absorbdna), 1, "Wrong number of /spell/changeling/absorbdna spells on the player before the transformation.")
@@ -73,8 +68,7 @@
 	TEST_ASSERT_EQUAL(count_spells(result, /spell/changeling/evolve), 1, "Wrong number of /spell/changeling/evolve spells on the new body.")
 
 /datum/unit_test/transform_spells/job_spell_survives_monkeyize/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/player = make_player(centre)
+	var/mob/living/carbon/human/player = make_player()
 	player.add_spell(new /spell/aoe_turf/conjure/forcewall/mime)
 
 	var/mob/living/carbon/monkey/result = player.monkeyize()
@@ -82,8 +76,7 @@
 	TEST_ASSERT_EQUAL(count_spells(result, /spell/aoe_turf/conjure/forcewall/mime), 1, "Wrong number of /spell/aoe_turf/conjure/forcewall/mime spells on the new body.")
 
 /datum/unit_test/transform_spells/vampire_power_spell_is_not_duplicated_by_monkeyize/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/player = make_player(centre)
+	var/mob/living/carbon/human/player = make_player()
 	var/datum/role/vampire/vampire = new(player.mind)
 	vampire.blood_total = STARTING_BLOOD
 	var/datum/power/vampire/rejuvenate/power = new
@@ -97,8 +90,7 @@
 // brand new human and copies neither languages nor spells (west3436 review of #39718,
 // point 1; #27582 all over again).
 /datum/unit_test/transform_spells/languages_and_spells_survive_monkey_gene_deactivate/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/player = make_player(centre)
+	var/mob/living/carbon/human/player = make_player()
 	player.add_language(LANGUAGE_GUTTER)
 	player.add_language(LANGUAGE_TRADEBAND)
 	player.add_spell(new /spell/aoe_turf/conjure/forcewall/mime)
@@ -106,7 +98,7 @@
 	var/mob/living/carbon/monkey/monkey = player.monkeyize()
 	allocated += monkey // Made by the transformation
 	var/datum/mind/player_mind = monkey.mind
-	var/obj/machinery/dna_scannernew/scanner = allocate(/obj/machinery/dna_scannernew, centre)
+	var/obj/machinery/dna_scannernew/scanner = allocate(/obj/machinery/dna_scannernew)
 	var/datum/dna/gene/monkey/gene = allocate(/datum/dna/gene/monkey)
 	gene.deactivate(monkey, scanner)
 
@@ -121,8 +113,7 @@
 // them with transfer_player_spells() duplicates them once the cloned DNA activates the
 // gene on the new body (west3436 review of #39718, point 2).
 /datum/unit_test/transform_spells/gene_spell_is_not_copied_by_monkeyize/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/player = make_player(centre)
+	var/mob/living/carbon/human/player = make_player()
 	player.dna.SetSEState(IMMOLATEBLOCK, TRUE)
 	domutcheck(player, null, MUTCHK_FORCED)
 	TEST_ASSERT_EQUAL(count_spells(player, /spell/targeted/immolate), 1, "Wrong number of /spell/targeted/immolate spells on the player before the transformation.")
@@ -136,8 +127,7 @@
 // A gene's spell must exist only while that gene is on. Humanize() gives the new body
 // an unprepared DNA, so no gene is active and the new body must have no gene spells.
 /datum/unit_test/transform_spells/gene_spell_does_not_outlive_its_gene_after_humanize/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/player = make_player(centre)
+	var/mob/living/carbon/human/player = make_player()
 	player.dna.SetSEState(IMMOLATEBLOCK, TRUE)
 	domutcheck(player, null, MUTCHK_FORCED)
 	TEST_ASSERT_EQUAL(count_spells(player, /spell/targeted/immolate), 1, "Wrong number of /spell/targeted/immolate spells on the player before the transformation.")
@@ -151,8 +141,7 @@
 // A bolt of change on a non-human body must not hand its innate spells to the new human.
 // Only humans and monkeys carry player spells; a drone's resin, acid and evolve stay behind.
 /datum/unit_test/transform_spells/nonhuman_innate_spells_stay_behind/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/alien/humanoid/drone/drone = allocate(/mob/living/carbon/alien/humanoid/drone, centre)
+	var/mob/living/carbon/alien/humanoid/drone/drone = allocate(/mob/living/carbon/alien/humanoid/drone)
 	TEST_ASSERT(drone.spell_list.len, "the drone has no innate spells, so this test proves nothing") // the drone adds resin, acid and evolve in New()
 	var/list/drone_spells = list()
 	for(var/spell/S in drone.spell_list)
@@ -167,8 +156,7 @@
 // The monkey body grants itself the Monkey language in New(); that one belongs to the
 // body and must not follow the player back out through the gene (west3436 final review).
 /datum/unit_test/transform_spells/monkey_language_does_not_follow_back/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/carbon/human/player = make_player(centre)
+	var/mob/living/carbon/human/player = make_player()
 	player.add_language(LANGUAGE_GUTTER)
 	TEST_ASSERT(!(all_languages[LANGUAGE_MONKEY] in player.languages), "the player already speaks Monkey, so this test proves nothing")
 
@@ -177,7 +165,7 @@
 	TEST_ASSERT(all_languages[LANGUAGE_MONKEY] in monkey.languages, "the monkey body does not speak Monkey, so this test proves nothing")
 	var/datum/mind/player_mind = monkey.mind
 
-	var/obj/machinery/dna_scannernew/scanner = allocate(/obj/machinery/dna_scannernew, centre)
+	var/obj/machinery/dna_scannernew/scanner = allocate(/obj/machinery/dna_scannernew)
 	var/datum/dna/gene/monkey/gene = allocate(/datum/dna/gene/monkey)
 	gene.deactivate(monkey, scanner)
 

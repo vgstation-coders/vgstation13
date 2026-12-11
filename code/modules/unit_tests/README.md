@@ -31,6 +31,24 @@ The `TEST_ASSERT` macros stop the test where they fail. `TEST_FAIL` and the olde
 
 `allocate(type, ...)` creates an instance, passing it the other arguments, and deletes it when the test ends, even if the test failed or runtimed. An atom with no location given is put at `run_loc_bottom_left`. `var/obj/item/my_feature/object = EASY_ALLOCATE()` does the same with the type of the variable.
 
+# Where do tests run?
+In the test area: a rectangle of plain station floor that is powered, normally lit, full of breathable air and otherwise empty. The map marks its corners with `/obj/effect/landmark/unit_test_bottom_left` and `/obj/effect/landmark/unit_test_top_right`. Only `test_tiny`, the map CI runs the tests on, has one: 9x9 tiles in its bar.
+
+- `run_loc_bottom_left` and `run_loc_top_right` are its corner turfs.
+- `get_test_turf(dx, dy)` is the turf `dx` tiles east and `dy` tiles north of `run_loc_bottom_left`. It fails the test if that is outside the area.
+- `get_test_centre()` is the turf in its middle.
+
+Don't hard-code coordinates: use the area, usually by giving `allocate()` no location. A test that really needs something else, like a particular area of the map, must say in a comment what it needs from the place it uses.
+
+Before each test, the runner checks that the area is still usable: both landmarks on one z-level, every turf a simulated floor, and breathable air. If not, the test fails with the reason and doesn't run. On a map without the landmarks, every test fails this way. It also deletes anything that turned up in the area after the previous test was cleaned up, such as an effect a timer of that test made, and says so in the log.
+
+After each test, the runner puts the area back as it found it, so a test can leave a mess there:
+- everything the test left in it is deleted, allocated or not;
+- turfs it changed are changed back, and turfs it moved to another area are moved back;
+- its air is reset to what its turfs start with. The area shares its air with the rest of its room, so that is reset too.
+
+Only the area is cleaned up. Anything a test puts elsewhere must be allocated or deleted by the test.
+
 If a parent type only groups other tests, set `abstract_type` to the parent's own type and it won't be run:
 ```
 /datum/unit_test/my_feature

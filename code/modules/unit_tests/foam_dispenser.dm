@@ -1,34 +1,19 @@
-// The pAI tests create their mobs at (100,100,1) later in the suite, and foam
-// spreads a few tiles on its own and lingers after the dispenser is gone. Keep
-// this test clear of that area and sweep up any foam it leaves behind.
-#define FOAM_DISPENSER_TEST_X 108
-#define FOAM_DISPENSER_TEST_Y 108
-#define FOAM_DISPENSER_TEST_Z 1
-// /obj/effect/foam spreads three tiles from the turf it starts on.
-#define FOAM_DISPENSER_TEST_RADIUS 4
-
+// The dispensers sit next to the centre of the test area. Their foam spreads three
+// tiles on its own and lingers after they are gone: the test area's cleanup deletes
+// it, and in a 9x9 area there is none outside. Foam that does get out dissolves by
+// itself after a few seconds.
 /datum/unit_test/foam_dispenser
 	abstract_type = /datum/unit_test/foam_dispenser
 	var/turf/centre
 
 /datum/unit_test/foam_dispenser/New()
 	..()
-	centre = locate(FOAM_DISPENSER_TEST_X, FOAM_DISPENSER_TEST_Y, FOAM_DISPENSER_TEST_Z)
+	centre = get_test_centre()
 
 /datum/unit_test/foam_dispenser/Destroy()
-	cleanup()
-	return ..()
-
-// Remove the foam, which spreads past the turfs the dispensers sit on, so later
-// tests start from a clean map. Everything else is allocate()d.
-/datum/unit_test/foam_dispenser/proc/cleanup()
-	var/turf/low = locate(FOAM_DISPENSER_TEST_X - FOAM_DISPENSER_TEST_RADIUS, FOAM_DISPENSER_TEST_Y - FOAM_DISPENSER_TEST_RADIUS, FOAM_DISPENSER_TEST_Z)
-	var/turf/high = locate(FOAM_DISPENSER_TEST_X + FOAM_DISPENSER_TEST_RADIUS, FOAM_DISPENSER_TEST_Y + FOAM_DISPENSER_TEST_RADIUS, FOAM_DISPENSER_TEST_Z)
-	for(var/turf/T in block(low, high))
-		for(var/obj/effect/foam/F in T)
-			qdel(F)
 	for(var/obj/machinery/ai_slipper/dispenser in allocated)
 		dispenser.cooldown_time = 0 // lets the spawned slip_process loop end instead of holding the ref for 10s
+	return ..()
 
 /datum/unit_test/foam_dispenser/proc/make_dispenser(turf/where, dispenser_uses, dispenser_disabled)
 	var/obj/machinery/ai_slipper/dispenser = allocate(/obj/machinery/ai_slipper, where)
@@ -129,8 +114,3 @@
 
 	TEST_ASSERT_EQUAL(dispenser.uses, 2, "The dispenser did not use exactly one charge of foam.")
 	TEST_ASSERT_EQUAL(user.machine, dispenser, "Activating the dispenser did not redraw its panel.")
-
-#undef FOAM_DISPENSER_TEST_X
-#undef FOAM_DISPENSER_TEST_Y
-#undef FOAM_DISPENSER_TEST_Z
-#undef FOAM_DISPENSER_TEST_RADIUS

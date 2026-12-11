@@ -5,9 +5,8 @@
 /// which answers "can this mob put this item on right now?" and therefore ran
 /// every per-item override on items that were already worn.
 /datum/unit_test/set_species/magboots_stay_without_shoes/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
-	var/obj/item/clothing/shoes/magboots/boots = allocate(/obj/item/clothing/shoes/magboots, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/obj/item/clothing/shoes/magboots/boots = allocate(/obj/item/clothing/shoes/magboots)
 
 	H.equip_to_slot(boots, slot_shoes)
 	TEST_ASSERT_EQUAL(H.shoes, boots, "The human could not put on magboots.")
@@ -19,9 +18,8 @@
 
 /// cant_drop items are pinned in place; a species change must not tear them off.
 /datum/unit_test/set_species/cant_drop_item_stays/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
-	var/obj/item/weapon/katana/hesfast/katana = allocate(/obj/item/weapon/katana/hesfast, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/katana/hesfast/katana = allocate(/obj/item/weapon/katana/hesfast)
 
 	TEST_ASSERT(katana.cant_drop > 0, "this katana can be dropped, so this test proves nothing")
 	H.equip_to_slot(katana, slot_back)
@@ -33,9 +31,8 @@
 /// The stun helmet's override stuns-and-refuses clumsy wearers when they try to
 /// put it on. A clumsy wearer who already has one keeps it.
 /datum/unit_test/set_species/stun_helmet_stays_on_clumsy_mob/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
-	var/obj/item/clothing/head/helmet/stun/helmet = allocate(/obj/item/clothing/head/helmet/stun, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/obj/item/clothing/head/helmet/stun/helmet = allocate(/obj/item/clothing/head/helmet/stun)
 
 	H.mutations |= M_CLUMSY
 	TEST_ASSERT(helmet.clumsy_check(H), "the stun helmet does not see the human as clumsy, so this test proves nothing")
@@ -49,9 +46,8 @@
 /// to lose it. It also runs do_after() for connected wearers, which used to make
 /// set_species() return null.
 /datum/unit_test/set_species/morphing_mask_stays_on_clientless_mob/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
-	var/obj/item/clothing/mask/morphing/mask = allocate(/obj/item/clothing/mask/morphing, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/obj/item/clothing/mask/morphing/mask = allocate(/obj/item/clothing/mask/morphing)
 
 	H.equip_to_slot(mask, slot_wear_mask)
 	TEST_ASSERT_EQUAL(H.wear_mask, mask, "The human could not wear the mask of morphing.")
@@ -61,24 +57,22 @@
 
 /// The new check must still drop a genuinely species-restricted item.
 /datum/unit_test/set_species/species_restricted_item_still_drops/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place, "Vox")
-	var/obj/item/clothing/mask/breath/vox/mask = allocate(/obj/item/clothing/mask/breath/vox, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
+	var/obj/item/clothing/mask/breath/vox/mask = allocate(/obj/item/clothing/mask/breath/vox)
 
 	H.equip_to_slot(mask, slot_wear_mask)
 	TEST_ASSERT_EQUAL(H.wear_mask, mask, "The vox could not wear a vox breath mask.")
 
 	H.set_species("Human")
 	TEST_ASSERT_NULL(H.wear_mask, "a vox who became human kept wearing a vox-only mask")
-	TEST_ASSERT_EQUAL(mask.loc, some_place, "The vox-only mask did not fall to the floor.")
+	TEST_ASSERT_EQUAL(mask.loc, run_loc_bottom_left, "The vox-only mask did not fall to the floor.")
 
 /// set_species() is set waitfor = FALSE. Callers that check its result need it to
 /// finish before returning, so nothing in the path may sleep.
 /datum/unit_test/set_species/returns_synchronously/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
-	var/obj/item/clothing/mask/morphing/mask = allocate(/obj/item/clothing/mask/morphing, some_place)
-	var/obj/item/clothing/shoes/magboots/boots = allocate(/obj/item/clothing/shoes/magboots, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/obj/item/clothing/mask/morphing/mask = allocate(/obj/item/clothing/mask/morphing)
+	var/obj/item/clothing/shoes/magboots/boots = allocate(/obj/item/clothing/shoes/magboots)
 	H.equip_to_slot(mask, slot_wear_mask)
 	H.equip_to_slot(boots, slot_shoes)
 
@@ -88,8 +82,7 @@
 /// A fat mob keeps the fat mutation on a species that cannot be fat, so going back
 /// to a fat-capable species makes them fat again instead of silently curing them.
 /datum/unit_test/set_species/fat_mutation_survives_round_trip/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 
 	H.mutations |= M_FAT
 	H.overeatduration = 1000
@@ -106,9 +99,8 @@
 /// Fatness only blocks clothing on species that can be fat. A species change used
 /// to leave the mutation behind and keep refusing uniforms on the new species.
 /datum/unit_test/set_species/fat_does_not_block_clothing_on_species_that_cannot_be_fat/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place, "Vox")
-	var/obj/item/clothing/under/color/grey/uniform = allocate(/obj/item/clothing/under/color/grey, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
+	var/obj/item/clothing/under/color/grey/uniform = allocate(/obj/item/clothing/under/color/grey)
 
 	// Strip the one-size flag so the fatness rule is the only thing left to trip.
 	uniform.clothing_flags &= ~ONESIZEFITSALL
@@ -118,9 +110,8 @@
 
 /// ...but it still blocks it on species that can be fat.
 /datum/unit_test/set_species/fat_still_blocks_clothing_on_species_that_can_be_fat/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
-	var/obj/item/clothing/under/color/grey/uniform = allocate(/obj/item/clothing/under/color/grey, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/obj/item/clothing/under/color/grey/uniform = allocate(/obj/item/clothing/under/color/grey)
 
 	uniform.clothing_flags &= ~ONESIZEFITSALL
 	H.mutations |= M_FAT
@@ -129,9 +120,8 @@
 
 /// Bulk follows the body species: a bulky species cannot keep a normal-cut item.
 /datum/unit_test/set_species/bulky_species_drops_normal_clothing/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
-	var/obj/item/clothing/mask/gas/mask = allocate(/obj/item/clothing/mask/gas, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/obj/item/clothing/mask/gas/mask = allocate(/obj/item/clothing/mask/gas)
 
 	// Golem is the only species with the bulky build.
 	mask.clothing_flags &= ~ONESIZEFITSALL
@@ -143,9 +133,8 @@
 
 /// Mouth items need a mouth. Mushroom is the species without one.
 /datum/unit_test/set_species/mouth_item_drops_on_mouthless_species/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
-	var/obj/item/clothing/mask/cigarette/cig = allocate(/obj/item/clothing/mask/cigarette, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/obj/item/clothing/mask/cigarette/cig = allocate(/obj/item/clothing/mask/cigarette)
 
 	TEST_ASSERT(cig.goes_in_mouth, "cigarettes no longer go in the mouth, so this test proves nothing")
 	TEST_ASSERT(H.hasmouth(), "a human has no mouth")
@@ -159,18 +148,17 @@
 /// mob_can_equip() builds on the same species rules as fits_species(), so the two
 /// must never disagree. This is the drift guard for the shared helpers.
 /datum/unit_test/set_species/mob_can_equip_matches_fits_species/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/human = allocate(/mob/living/carbon/human, some_place)
-	var/mob/living/carbon/human/vox = allocate(/mob/living/carbon/human, some_place, "Vox")
-	var/mob/living/carbon/human/mouthless = allocate(/mob/living/carbon/human, some_place, "Mushroom")
-	var/mob/living/carbon/human/fat = allocate(/mob/living/carbon/human, some_place)
+	var/mob/living/carbon/human/human = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/vox = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
+	var/mob/living/carbon/human/mouthless = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Mushroom")
+	var/mob/living/carbon/human/fat = allocate(/mob/living/carbon/human)
 	fat.mutations |= M_FAT
 
-	var/obj/item/clothing/under/color/grey/uniform = allocate(/obj/item/clothing/under/color/grey, some_place)
+	var/obj/item/clothing/under/color/grey/uniform = allocate(/obj/item/clothing/under/color/grey)
 	uniform.clothing_flags &= ~ONESIZEFITSALL
-	var/obj/item/clothing/mask/breath/vox/vox_mask = allocate(/obj/item/clothing/mask/breath/vox, some_place)
-	var/obj/item/clothing/mask/cigarette/cig = allocate(/obj/item/clothing/mask/cigarette, some_place)
-	var/obj/item/clothing/mask/gas/mask = allocate(/obj/item/clothing/mask/gas, some_place)
+	var/obj/item/clothing/mask/breath/vox/vox_mask = allocate(/obj/item/clothing/mask/breath/vox)
+	var/obj/item/clothing/mask/cigarette/cig = allocate(/obj/item/clothing/mask/cigarette)
+	var/obj/item/clothing/mask/gas/mask = allocate(/obj/item/clothing/mask/gas)
 
 	// Plain, restricted and mouthless species.
 	TEST_ASSERT(uniform.fits_species(human, slot_w_uniform), "a plain uniform does not fit a human")
@@ -200,8 +188,7 @@
 /// The issue's leftover fat still slows a species that cannot be fat, because the
 /// movement check reads M_FAT directly instead of is_fat() (#15823).
 /datum/unit_test/set_species/leftover_fat_does_not_slow_species_that_cannot_be_fat/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	H.set_species("Slime")
 	var/unfat_multiplier = H.movement_tally_multiplier()
 
@@ -213,8 +200,7 @@
 /// The same leftover mutation is never removed, because the slimming block only
 /// runs for CAN_BE_FAT species, so lipozine cannot fix the slime person (#15823).
 /datum/unit_test/set_species/leftover_fat_is_removed_on_species_that_cannot_be_fat/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	H.set_species("Slime")
 	H.mutations |= M_FAT
 
@@ -227,8 +213,7 @@
 /// A short stay on a species that cannot be fat must not cure the mutation: it only
 /// slims off the normal way, once overeatduration drops below 100 (#15823, #39717).
 /datum/unit_test/set_species/leftover_fat_survives_a_short_stay/start()
-	var/turf/some_place = locate(100, 93, 1)
-	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, some_place)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	H.mutations |= M_FAT
 	H.overeatduration = 600
 

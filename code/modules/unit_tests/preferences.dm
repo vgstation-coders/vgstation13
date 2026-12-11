@@ -6,7 +6,6 @@
 // block then kept ResetUI()'s random value, so the next appearance update from
 // DNA (cloning, genetics) gave the character a random skin tone.
 /datum/unit_test/preferences/skin_tone_clamped_to_species/start()
-	var/turf/centre = locate(100, 100, 1)
 	var/datum/preferences/prefs = allocate(/datum/preferences)
 	prefs.init_datums()
 
@@ -17,7 +16,7 @@
 	for(var/species in list("Human", "Grey", "Vox", "Plasmaman"))
 		for(var/saved_tone in list(-9999, -100, 3, 35, 9999))
 			tone.setting = saved_tone
-			var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, centre, species)
+			var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, run_loc_bottom_left, species)
 			prefs.copy_to(H)
 			var/label = "[species] with saved skin tone [saved_tone]"
 

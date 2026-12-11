@@ -1,6 +1,6 @@
 /datum/unit_test/mirror_reflection/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/turf/beside = locate(101, 100, 1)
+	var/turf/centre = get_test_centre()
+	var/turf/beside = get_step(centre, EAST)
 	var/obj/structure/mirror/mirror = allocate(/obj/structure/mirror, centre)
 	mirror.pixel_y = 28
 	var/mob/living/carbon/human/human = allocate(/mob/living/carbon/human, beside)

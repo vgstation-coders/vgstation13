@@ -1,6 +1,8 @@
 // A turret control panel controls its own area by default, or the area a mapper names by name or by type path.
 /datum/unit_test/turretid/start()
-	var/area/arrivals = locate(/area/shuttle/arrival/station) // the arrival shuttle area should exist on every station
+	// Not in the test area: this needs an area that exists exactly once, so that its name and its type path both find it.
+	// The arrival shuttle area should exist on every station.
+	var/area/arrivals = locate(/area/shuttle/arrival/station)
 	TEST_ASSERT_NOTNULL(arrivals, "this map has no /area/shuttle/arrival/station")
 	var/turf/centre = locate(/turf) in arrivals
 	var/obj/machinery/turretid/turret_controller = allocate(/obj/machinery/turretid, centre)

@@ -3,25 +3,23 @@
 
 // A slime person melts into a puddle when they die, so a borer inside has to be let out first.
 /datum/unit_test/borer/detach_from_slime/start()
-	var/turf/some_place = locate(100, 92, 1)
-	var/mob/living/carbon/human/slime/test_slime = allocate(/mob/living/carbon/human/slime, some_place)
-	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer, some_place)
+	var/mob/living/carbon/human/slime/test_slime = allocate(/mob/living/carbon/human/slime)
+	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer)
 
 	TEST_ASSERT(test_borer.perform_infestation(test_slime), "the borer could not infest the slime person")
 	test_slime.death()
-	var/obj/item/weapon/gun/hookshot/flesh/test_fleshshot = locate(/obj/item/weapon/gun/hookshot/flesh) in some_place
+	var/obj/item/weapon/gun/hookshot/flesh/test_fleshshot = locate(/obj/item/weapon/gun/hookshot/flesh) in run_loc_bottom_left
 	if(test_fleshshot)
 		qdel(test_fleshshot)
 		TEST_FAIL("A borer in a slime person that died left a flesh hookshot on the floor.")
 	TEST_ASSERT_NULL(test_borer.host, "the borer is still attached to the slime person that died")
-	TEST_ASSERT_EQUAL(test_borer.loc, some_place, "The borer was not let out onto the floor when its slime host died.")
+	TEST_ASSERT_EQUAL(test_borer.loc, run_loc_bottom_left, "The borer was not let out onto the floor when its slime host died.")
 
 /// A host limb can be destroyed while a borer is implanted. Detach must still
 /// clear the host references instead of runtimeing on the missing organ.
 /datum/unit_test/borer/detach_without_host_organ/start()
-	var/turf/some_place = locate(100, 92, 1)
-	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human, some_place)
-	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer, some_place)
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
+	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer)
 
 	test_borer.perform_infestation(host)
 	var/limb = test_borer.hostlimb
@@ -50,9 +48,8 @@
 /// A host whose limb organ is gone has to refuse the infestation instead of
 /// half-attaching the borer to it.
 /datum/unit_test/borer/infestation_without_organ/start()
-	var/turf/some_place = locate(100, 92, 1)
-	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human, some_place)
-	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer, some_place)
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
+	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer)
 
 	var/datum/organ/external/head/head_organ = host.get_organ(LIMB_HEAD)
 	host.organs_by_name[LIMB_HEAD] = null
@@ -77,9 +74,8 @@
 /// Callers branch on the result of perform_infestation(), so a successful
 /// infestation has to report success instead of falling off the end of the proc.
 /datum/unit_test/borer/infestation_returns_success/start()
-	var/turf/some_place = locate(100, 92, 1)
-	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human, some_place)
-	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer, some_place)
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
+	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer)
 
 	var/attached = test_borer.perform_infestation(host)
 
@@ -91,10 +87,9 @@
 /// Transferring a host's borers has to keep them inside the new host. A false
 /// failure result used to run the "popped out" branch on a normal transfer.
 /datum/unit_test/borer/transfer_keeps_borer_inside/start()
-	var/turf/some_place = locate(100, 92, 1)
-	var/mob/living/carbon/human/source = allocate(/mob/living/carbon/human, some_place)
-	var/mob/living/carbon/human/target = allocate(/mob/living/carbon/human, some_place)
-	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer, some_place)
+	var/mob/living/carbon/human/source = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/target = allocate(/mob/living/carbon/human)
+	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer)
 
 	test_borer.perform_infestation(source)
 	source.transferBorers(target)
@@ -105,9 +100,8 @@
 /// Reviving a body with its severed head puts the borer that rode the head back
 /// inside the body. The reattach path must not drop it on the turf.
 /datum/unit_test/borer/head_reattach_keeps_borer_inside/start()
-	var/turf/some_place = locate(100, 92, 1)
-	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human, some_place)
-	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer, some_place)
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
+	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer)
 
 	test_borer.perform_infestation(host)
 	var/datum/organ/external/head/head_organ = host.get_organ(LIMB_HEAD)
