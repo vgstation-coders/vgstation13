@@ -286,6 +286,81 @@
 		if(after[S] < before[S])
 			fail("[S.name] lost [before[S] - after[S]] of its [before[S]] machines and structures when [reason]")
 
+// A shuttle mustn't fly off while a bomb goes off aboard, e.g. because the blast EMP'd its console (#39588).
+// It's refused both when the flight is asked for and when a countdown that started before the blast runs out.
+/datum/unit_test/shuttle_explosion_refusal
+
+/datum/unit_test/shuttle_explosion_refusal/start()
+	var/datum/shuttle/S
+	var/obj/docking_port/destination/D
+	var/turf/aboard
+	for(var/datum/shuttle/candidate in shuttles)
+		if(!candidate.linked_port || !candidate.current_port || candidate.destination_port || candidate.lockdown)
+			continue
+		aboard = locate(/turf) in candidate.shuttle_contents()
+		if(!aboard)
+			continue
+		for(var/obj/docking_port/destination/dest in candidate.docking_ports)
+			if(dest != candidate.current_port && !dest.docked_with && !dest.require_admin_permission)
+				D = dest
+				break
+		if(D)
+			S = candidate
+			break
+	if(!S)
+		fail("Found no shuttle with somewhere to fly to")
+		return
+
+	var/list/saved_explosions = recent_explosions.Copy()
+	recent_explosions.Cut()
+	var/obj/docking_port/destination/start_port = S.current_port
+
+	var/reason = S.flight_refusal(D)
+	if(reason)
+		fail("[S.name] refused to fly to [D.areaname] with no explosion around: [reason]")
+
+	// The bomb goes off first
+	note_explosion(aboard, 1)
+	if(!S.flight_refusal(D))
+		fail("[S.name] would fly to [D.areaname] while a bomb goes off aboard")
+	if(S.travel_to(D) || S.destination_port)
+		fail("[S.name] set off for [D.areaname] while a bomb went off aboard")
+		S.cancel_flight()
+
+	// One somewhere else doesn't count, nor does one that went off over 10 seconds ago
+	recent_explosions.Cut()
+	note_explosion(locate(1, 1, aboard.z == 1 ? 2 : 1), 1)
+	recent_explosions += list(list(aboard, 1, world.time - 1))
+	reason = S.flight_refusal(D)
+	if(reason)
+		fail("[S.name] refused to fly to [D.areaname] because of an explosion elsewhere or long gone: [reason]")
+
+	// The countdown has started when the bomb goes off
+	recent_explosions.Cut()
+	var/old_delay = S.pre_flight_delay
+	var/old_cooldown = S.cooldown
+	var/old_last_moved = S.last_moved
+	S.pre_flight_delay = 2
+	S.cooldown = 0
+	S.last_moved = 0
+	S.travel_to(D)
+	if(S.destination_port != D)
+		fail("[S.name] didn't start its countdown to [D.areaname], can't check the blast during it")
+	note_explosion(aboard, 1)
+	sleep(5)
+	if(S.destination_port || S.moving || S.current_port != start_port)
+		fail("[S.name] left for [D.areaname] when its countdown ran out while a bomb was going off aboard")
+	S.pre_flight_delay = old_delay
+	S.cooldown = old_cooldown
+	S.last_moved = old_last_moved
+
+	// Put everything back
+	if(S.destination_port)
+		S.cancel_flight()
+	if(S.current_port != start_port && !start_port.docked_with)
+		S.move_to_dock(start_port)
+	recent_explosions = saved_explosions
+
 // No shuttle may get stuck because of a landing zone conflict. For every shuttle A that can fly to planets:
 // A plots a course to a planet, then another shuttle B lands right where A planned to land.
 // When A arrives it must still land on the planet instead of being stranded in transit.
