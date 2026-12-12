@@ -237,7 +237,7 @@ var/global/list/cryo_health_indicator = list(	"full" = image("icon" = 'icons/obj
 	if(panel_open)
 		to_chat(usr, "<span class='bnotice'>Close the maintenance panel first.</span>")
 		return
-	ui_interact(user)
+	tgui_interact(user)
 
  /**
   * The ui_interact proc is used to open and update Nano UIs
@@ -250,19 +250,23 @@ var/global/list/cryo_health_indicator = list(	"full" = image("icon" = 'icons/obj
   *
   * @return nothing
   */
-/obj/machinery/atmospherics/unary/cryo_cell/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
-
+/obj/machinery/atmospherics/unary/cryo_cell/tgui_interact(mob/user, datum/tgui/ui)
 	if(user == occupant || (user.stat && !isobserver(user)))
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "Cryo", "Cryo Cell Control System")
+		ui.open()
+		ui.set_autoupdate(TRUE)
 
-	// this is the data which will be sent to the ui
-	var/data[0]
+/obj/machinery/atmospherics/unary/cryo_cell/ui_data(mob/user)
+	var/list/data = list()
 	data["isOperating"] = on
-	data["ejecting"] 	= ejecting
+	data["ejecting"] = ejecting
 	data["hasOccupant"] = occupant ? 1 : 0
 	data["hasContents"] = get_floaters() ? 1 : 0
 
-	var/occupantData[0]
+	var/list/occupantData = list()
 	if (occupant)
 		occupantData["name"] = occupant.name
 		occupantData["stat"] = occupant.stat
@@ -274,29 +278,22 @@ var/global/list/cryo_health_indicator = list(	"full" = image("icon" = 'icons/obj
 		occupantData["toxLoss"] = occupant.getToxLoss()
 		occupantData["fireLoss"] = occupant.getFireLoss()
 		occupantData["bodyTemperature"] = occupant.bodytemperature
-	data["occupant"] = occupantData;
+	data["occupant"] = occupantData
 
 	data["cellTemperature"] = air_contents.temperature
 	data["cellTemperatureStatus"] = "good"
-	if(air_contents.temperature > T0C) // if greater than 273.15 kelvin (0 celcius)
+	if(air_contents.temperature > T0C)
 		data["cellTemperatureStatus"] = "bad"
 	else if(air_contents.temperature > 225)
 		data["cellTemperatureStatus"] = "average"
 	data["occupantTemperatureStatus"] = "bad"
 	if(occupant)
-		if(occupant.bodytemperature <= 170) //Temperature at which Cryoxadone and Clonexadone start working
+		if(occupant.bodytemperature <= 170)
 			data["occupantTemperatureStatus"] = "good"
-		else if(occupant.bodytemperature <= T0C + 31) //Temperature at which a body temperature regulation cycle is necessary before ejection
+		else if(occupant.bodytemperature <= T0C + 31)
 			data["occupantTemperatureStatus"] = "average"
 
 	data["isBeakerLoaded"] = beaker ? 1 : 0
-	/* // Removing beaker contents list from front-end, replacing with a total remaining volume
-	var beakerContents[0]
-	if(beaker && beaker.reagents && beaker.reagents.reagent_list.len)
-		for(var/datum/reagent/R in beaker.reagents.reagent_list)
-			beakerContents.Add(list(list("name" = R.name, "volume" = R.volume))) // list in a list because Byond merges the first list...
-	data["beakerContents"] = beakerContents
-	*/
 	data["beakerLabel"] = null
 	data["beakerVolume"] = 0
 	if(beaker)
@@ -305,55 +302,45 @@ var/global/list/cryo_health_indicator = list(	"full" = image("icon" = 'icons/obj
 			for(var/datum/reagent/R in beaker.reagents.reagent_list)
 				data["beakerVolume"] += R.volume
 
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "cryo.tmpl", "Cryo Cell Control System", 520, 410)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// auto update every Master Controller tick
-		ui.set_auto_update(1)
+	return data
 
-/obj/machinery/atmospherics/unary/cryo_cell/Topic(href, href_list)
+/obj/machinery/atmospherics/unary/cryo_cell/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 	if(usr == occupant)
-		return 0 // don't update UIs attached to this object
+		return TRUE
 
-	if(..())
-		return 0 // don't update UIs attached to this object
-
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
-
-	if(href_list["switchOn"])
+	if(action == "switchOn")
 		if(panel_open)
 			to_chat(usr, "<span class='bnotice'>Close the maintenance panel first.</span>")
-			return
+			return TRUE
 		on = 1
 		update_icon()
 		update_sound()
+		return TRUE
 
-	if(href_list["switchOff"])
+	if(action == "switchOff")
 		on = 0
 		update_icon()
 		update_sound()
+		return TRUE
 
-	if(href_list["ejectBeaker"])
+	if(action == "ejectBeaker")
 		if(beaker)
 			detach()
+		return TRUE
 
-	if(href_list["ejectOccupant"])
+	if(action == "ejectOccupant")
 		if(!get_floaters() || isslime(usr) || ispAI(usr))
-			return 0 // don't update UIs attached to this object
+			return TRUE
 		go_out(ejector = usr)
+		add_fingerprint(usr)
+		return TRUE
 
 	add_fingerprint(usr)
-	return 1 // update UIs attached to this object
+	return TRUE
+
 /obj/machinery/atmospherics/unary/cryo_cell/proc/detach()
 	if(beaker)
 		beaker.forceMove(get_step(loc, SOUTH))
@@ -554,7 +541,7 @@ var/global/list/cryo_health_indicator = list(	"full" = image("icon" = 'icons/obj
 		occupant.clear_alert(SCREEN_ALARM_CRYO)
 		occupant = null
 		update_icon()
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 	..()
 
 /obj/machinery/atmospherics/unary/cryo_cell/proc/go_out(var/turf/exit, var/ejector)
@@ -568,7 +555,7 @@ var/global/list/cryo_health_indicator = list(	"full" = image("icon" = 'icons/obj
 		ejecting = 1
 		playsound(src, 'sound/machines/pressurehiss.ogg', 40, 1)
 		modify_occupant_bodytemp() //Start to heat them up a little bit immediately
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		spawn(4 SECONDS)
 			if(!src || !src.ejecting)
 				return
@@ -594,7 +581,7 @@ var/global/list/cryo_health_indicator = list(	"full" = image("icon" = 'icons/obj
 		occupant.clear_alert(SCREEN_ALARM_CRYO)
 		occupant = null
 	update_icon()
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /datum/locking_category/cryo
 	flags = LOCKED_STAY_INSIDE
@@ -659,7 +646,7 @@ var/global/list/cryo_health_indicator = list(	"full" = image("icon" = 'icons/obj
 	for(var/obj/item/I in M.held_items)
 		M.drop_item(I) // to avoid visual fuckery bobing. Doesn't do anything to items with cant_drop to avoid magic healing tube abuse.
 	update_icon()
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 	M.extinguish()
 	M.throw_alert(SCREEN_ALARM_CRYO, /obj/abstract/screen/alert/object/cryo, new_master = src)
 	if(user)

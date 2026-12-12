@@ -93,10 +93,10 @@ list("category" = "machinery", "name" = "MSGS", "path" = /obj/machinery/atmosphe
 	if(get_satisfaction() == 1.0)
 		charged_last_tick = TRUE
 		charge += old_consumption
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 	else if (charged_last_tick != FALSE)
 		charged_last_tick = FALSE
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 	old_consumption = consumption
 	add_load(old_consumption)
 
@@ -107,64 +107,71 @@ list("category" = "machinery", "name" = "MSGS", "path" = /obj/machinery/atmosphe
 		to_chat(user, "<span class='warning'>You aren't equipped to interface with technology this old!</span>")
 
 /obj/machinery/power/antiquesynth/attack_hand(mob/user)
-	return ui_interact(user)
+	return tgui_interact(user)
 
-/obj/machinery/power/antiquesynth/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/power/antiquesynth/tgui_interact(mob/user, datum/tgui/ui)
 	if (gcDestroyed || !get_turf(src) || !anchored)
-		if(!ui)
-			ui = nanomanager.get_open_ui(user, src, ui_key)
 		if(ui)
 			ui.close()
+		else
+			SStgui.close_user_uis(user, src)
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "AntiqueSynth", "Antique Matter Synthesizer")
+		ui.open()
 
-	// this is the data which will be sent to the ui
-	var/data[0]
+/obj/machinery/power/antiquesynth/ui_data(mob/user)
+	var/list/data = list()
 	data["name"] = name
 	data["powered"] = !(stat & NOPOWER)
-	data["charge"] = charge/MEGAWATT //Charge given in megawatts not watts
+	data["charge"] = charge/MEGAWATT
 	data["charging"] = charged_last_tick
-	data["consumption"] = round(consumption/MEGAWATT,0.1) //ditto
+	data["consumption"] = round(consumption/MEGAWATT,0.1)
 	data["active"] = on
 	data["synthList"] = synth_designs
 	data["selectedCategory"] = category
 	data["categories"] = categories
+	return data
 
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "antiquems.tmpl", "Antique Matter Synthesizer", 520, 460)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// auto update every Master Controller tick
-		//ui.set_auto_update(1)
-
-/obj/machinery/power/antiquesynth/Topic(href, href_list)
-	if(..())
+/obj/machinery/power/antiquesynth/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
 		return
 	if(usr.incapacitated() || (!Adjacent(usr)&&!isAdminGhost(usr)) || !usr.dexterity_check())
-		return
+		return TRUE
 	if(!allowed(usr) && !emagged)
 		to_chat(usr,"<span class='warning'>Access denied.</span>")
-		return
+		return TRUE
 	if(issilicon(usr))
 		to_chat(usr,"<span class='warning'>You are not compatible with this device.</span>")
-		return
+		return TRUE
 
-	if(href_list["toggle"])
+	if(action == "toggle")
 		toggle_power()
-	if(href_list["set_draw"])
-		consumption = input("Megajoules to draw per tick: ", "1MW = 1000kW = 1000000W", consumption/MEGAWATT) as num
-		consumption = round(clamp(consumption*MEGAWATT, 0, max_charge)) //we're storing the actual number of watts but only displaying the users the mw conversion
-	if(href_list["synth"])
-		locate_data(href_list["synth"]) //Even though the list contains a path, hrefs only pass text so let's use name here instead of path
-	if(href_list["category"])
-		category = href_list["category"]
-	update_icon()
-	return 1
+		update_icon()
+		return TRUE
+
+	if(action == "set_draw")
+		var/draw = tgui_input_number(usr, "Megajoules to draw per tick", "1MW = 1000kW = 1000000W", consumption/MEGAWATT, max_charge/MEGAWATT, 0)
+		if(isnull(draw))
+			return TRUE
+		consumption = round(clamp(draw*MEGAWATT, 0, max_charge))
+		update_icon()
+		return TRUE
+
+	if(action == "synth")
+		locate_data(params["synth"])
+		update_icon()
+		return TRUE
+
+	if(action == "category")
+		category = params["category"]
+		update_icon()
+		return TRUE
+
+	add_fingerprint(usr)
+	return TRUE
 
 /obj/machinery/power/antiquesynth/proc/locate_data(var/name)
 	for(var/element in synth_designs)
@@ -175,7 +182,7 @@ list("category" = "machinery", "name" = "MSGS", "path" = /obj/machinery/atmosphe
 /obj/machinery/power/antiquesynth/proc/synth(var/obj/O,var/cost)
 	if(charge >= cost*MEGAWATT)
 		charge = max(0, charge - cost*MEGAWATT)
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		new O(get_turf(src))
 	else
 		playsound(src, 'sound/machines/buzz-sigh.ogg', 50, 0)
