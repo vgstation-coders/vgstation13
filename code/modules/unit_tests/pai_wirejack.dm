@@ -99,6 +99,8 @@
 	junk += user
 	user.loc = where // A freshly built human lands somewhere random; put it where this test wants it.
 	user.put_in_hands(pai.card)
+	if(pai.card.loc != user)
+		fail("The card did not go into the holder's hand.")
 	return user
 
 // How many messages with this text the pAI sent to this target.
