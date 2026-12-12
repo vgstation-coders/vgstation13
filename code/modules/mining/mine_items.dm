@@ -616,12 +616,20 @@
 		if(!eject_integratedpai_if_present())
 			// No turf to eject to (host destroyed in nullspace). Delete the card
 			// and clean the slot so the dying host leaves no dangling reference.
-			clear_pai_actions()
-			integratedpai = null
-			verbs -= /atom/movable/proc/remove_pai
-			QDEL_NULL(pAImove_delayer)
+			clear_pai_slot()
 			qdel(P)
 	return ..()
+
+/mob/living/simple_animal/hostile/mining_drone/proc/clear_pai_slot()
+	clear_pai_actions()
+	integratedpai = null
+	verbs -= /atom/movable/proc/remove_pai
+	QDEL_NULL(pAImove_delayer)
+	projectiletype = /obj/item/projectile/beam
+	target = null
+	stance = HOSTILE_STANCE_IDLE
+	walk(src, 0)
+	update_eye_overlay()
 
 /mob/living/simple_animal/hostile/mining_drone/New()
 	..()
@@ -704,6 +712,13 @@
 	target = null
 	stance = HOSTILE_STANCE_IDLE
 	walk(src, 0)
+
+/mob/living/simple_animal/hostile/mining_drone/on_pai_death(obj/item/device/paicard/P)
+	if(integratedpai != P)
+		return
+	if(!eject_integratedpai_if_present())
+		clear_pai_slot()
+		qdel(P)
 
 /mob/living/simple_animal/hostile/mining_drone/state_controls_pai(obj/item/device/paicard/P)
 	..()

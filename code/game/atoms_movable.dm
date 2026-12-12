@@ -1535,3 +1535,6 @@
 		integratedpai = null
 		QDEL_NULL(pAImove_delayer)
 		verbs -= /atom/movable/proc/remove_pai
+
+/atom/movable/proc/on_pai_death(obj/item/device/paicard/P)
+	return
