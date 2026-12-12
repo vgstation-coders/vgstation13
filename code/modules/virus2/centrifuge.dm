@@ -97,7 +97,7 @@
 			return TRUE
 
 		insert_vial(i, vial, user)
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		return TRUE
 
 	to_chat(user, "<span class='warning'>There is no room for more vials.</span>")
@@ -208,13 +208,18 @@
 	if (.)
 		return
 
-	ui_interact(user)
+	tgui_interact(user)
 
 
-/obj/machinery/disease2/centrifuge/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
-	// this is the data which will be sent to the ui
+/obj/machinery/disease2/centrifuge/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "IsolationCentrifuge", "Isolation Centrifuge")
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/disease2/centrifuge/ui_data(mob/user)
 	var/list/data = list()
-
 	data["on"] = on
 	data["imbalance"] = last_imbalance
 	data["efficiency"] = efficiency
@@ -225,7 +230,6 @@
 	for (var/i = 1 to vial_data.len)
 		var/isolation_centrifuge_vial/vial_datum = vial_data[i]
 		var/list/vial_ui_datum = list()
-		// tfw no linq
 		vial_ui_data[++vial_ui_data.len] = vial_ui_datum
 
 		var/inserted = vial_datum != null
@@ -263,12 +267,103 @@
 		vial_ui_datum["task_target_name"] = vial_datum.current_task.target_name
 		vial_ui_datum["task_progress"] = vial_datum.current_task.progress
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "disease_isolation_centrifuge.tmpl", "Isolation Centrifuge", 700, 500)
-		ui.set_initial_data(data)
-		ui.open()
+	return data
 
+/obj/machinery/disease2/centrifuge/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if (.)
+		return
+
+	special = CENTRIFUGE_LIGHTSPECIAL_OFF
+
+	if (action == "power")
+		on = !on
+		update_icon()
+		return TRUE
+
+	if (action == "insertvial")
+		var/mob/living/user = usr
+		if (!isliving(user))
+			return TRUE
+
+		var/obj/item/weapon/reagent_containers/glass/beaker/vial/vial = user.get_active_hand()
+		if (!istype(vial))
+			to_chat(user,"<span class='warning'>You're not holding a vial!</span>")
+			return TRUE
+
+		if (on)
+			to_chat(user,"<span class='warning'>You cannot add or remove vials while the centrifuge is active. Turn it Off first.</span>")
+			return TRUE
+
+		var/i = text2num(params["insertvial"])
+		if (i < 1 || i > vial_data.len)
+			return TRUE
+
+		var/isolation_centrifuge_vial/vial_datum = vial_data[i]
+		if (vial_datum != null)
+			to_chat(user,"<span class='warning'>There is already a vial in that slot.</span>")
+			return TRUE
+
+		if (!user.drop_item(vial, src))
+			return TRUE
+
+		insert_vial(i, vial, user)
+		return TRUE
+
+	if (action == "ejectvial")
+		if (on)
+			to_chat(usr,"<span class='warning'>You cannot add or remove vials while the centrifuge is active. Turn it Off first.</span>")
+			return TRUE
+
+		var/i = text2num(params["ejectvial"])
+		if (i < 1 || i > vial_data.len)
+			return TRUE
+
+		var/isolation_centrifuge_vial/vial_datum = vial_data[i]
+		if (vial_datum == null)
+			return TRUE
+
+		var/obj/item/weapon/reagent_containers/glass/beaker/vial/vial = vial_datum.vial
+		vial.forceMove(loc)
+		if (Adjacent(usr))
+			usr.put_in_hands(vial)
+
+		vial_data[i] = null
+
+		update_icon()
+		return TRUE
+
+	if (action == "interrupt")
+		var/i = text2num(params["interrupt"])
+		if (i < 1 || i > vial_data.len)
+			return TRUE
+
+		var/isolation_centrifuge_vial/vial_datum = vial_data[i]
+		if (vial_datum != null)
+			vial_datum.current_task = null
+		return TRUE
+
+	if (action == "isolate")
+		var/i = text2num(params["isolate"])
+		if (i < 1 || i > vial_data.len)
+			return TRUE
+
+		var/isolation_centrifuge_vial/vial_datum = vial_data[i]
+		if (vial_datum != null)
+			start_isolate(vial_datum, usr)
+		return TRUE
+
+	if (action == "synthvaccine")
+		var/i = text2num(params["synthvaccine"])
+		if (i < 1 || i > vial_data.len)
+			return TRUE
+
+		var/isolation_centrifuge_vial/vial_datum = vial_data[i]
+		if (vial_datum != null)
+			start_cure(vial_datum, usr)
+		return TRUE
+
+	return FALSE
 
 /obj/machinery/disease2/centrifuge/process()
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))
@@ -308,7 +403,7 @@
 		use_power = MACHINE_POWER_USE_IDLE
 
 	update_icon()
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 
 /obj/machinery/disease2/centrifuge/proc/centrifuge_act(var/isolation_centrifuge_vial/vial_datum)
@@ -343,106 +438,6 @@
 				special = CENTRIFUGE_LIGHTSPECIAL_BLINKING
 
 
-/obj/machinery/disease2/centrifuge/Topic(href, href_list)
-	. = ..()
-	if (.)
-		return
-
-	special = CENTRIFUGE_LIGHTSPECIAL_OFF
-
-	if (href_list["power"])
-		on = !on
-		update_icon()
-		return TRUE
-
-	if (href_list["insertvial"])
-		var/mob/living/user = usr
-		if (!isliving(user))
-			return TRUE
-
-		var/obj/item/weapon/reagent_containers/glass/beaker/vial/vial = user.get_active_hand()
-		if (!istype(vial))
-			to_chat(user,"<span class='warning'>You're not holding a vial!</span>")
-			return TRUE
-
-		if (on)
-			to_chat(user,"<span class='warning'>You cannot add or remove vials while the centrifuge is active. Turn it Off first.</span>")
-			return TRUE
-
-		var/i = text2num(href_list["insertvial"])
-		if (i < 1 || i > vial_data.len)
-			return TRUE
-
-		var/isolation_centrifuge_vial/vial_datum = vial_data[i]
-		if (vial_datum != null)
-			to_chat(user,"<span class='warning'>There is already a vial in that slot.</span>")
-			return TRUE
-
-		if (!user.drop_item(vial, src))
-			return TRUE
-
-		insert_vial(i, vial, user)
-		return TRUE
-
-	if (href_list["ejectvial"])
-		if (on)
-			to_chat(usr,"<span class='warning'>You cannot add or remove vials while the centrifuge is active. Turn it Off first.</span>")
-			return TRUE
-
-		var/i = text2num(href_list["ejectvial"])
-		if (i < 1 || i > vial_data.len)
-			return TRUE
-
-		var/isolation_centrifuge_vial/vial_datum = vial_data[i]
-		if (vial_datum == null)
-			return TRUE
-
-		var/obj/item/weapon/reagent_containers/glass/beaker/vial/vial = vial_datum.vial
-		vial.forceMove(loc)
-		if (Adjacent(usr))
-			usr.put_in_hands(vial)
-
-		vial_data[i] = null
-
-		update_icon()
-		return TRUE
-
-
-	if (href_list["interrupt"])
-		var/i = text2num(href_list["interrupt"])
-		if (i < 1 || i > vial_data.len)
-			return TRUE
-
-		var/isolation_centrifuge_vial/vial_datum = vial_data[i]
-		if (vial_datum != null)
-			vial_datum.current_task = null
-		return TRUE
-
-
-	if (href_list["isolate"])
-		var/i = text2num(href_list["isolate"])
-		if (i < 1 || i > vial_data.len)
-			return TRUE
-
-		var/isolation_centrifuge_vial/vial_datum = vial_data[i]
-		if (vial_datum != null)
-			start_isolate(vial_datum, usr)
-		return TRUE
-
-
-	if (href_list["synthvaccine"])
-		var/i = text2num(href_list["synthvaccine"])
-		if (i < 1 || i > vial_data.len)
-			return TRUE
-
-		var/isolation_centrifuge_vial/vial_datum = vial_data[i]
-		if (vial_datum != null)
-			start_cure(vial_datum, usr)
-		return TRUE
-
-	return FALSE
-
-
 /obj/machinery/disease2/centrifuge/proc/start_isolate(var/isolation_centrifuge_vial/vial_datum, var/mob/user)
 	if (vial_datum.current_task != null)
 		return
@@ -464,9 +459,9 @@
 			pathogen_name = rec.fields["name"]
 		pathogen_list[pathogen_name] = ID
 
-	nanomanager.close_user_uis(user, src)
+	SStgui.close_user_uis(user, src)
 	var/choice = input(user, "Choose a pathogen to isolate on a growth dish.", "Isolate to dish") as null|anything in pathogen_list
-	ui_interact(user)
+	tgui_interact(user)
 	if (choice == null)
 		return
 
@@ -521,9 +516,9 @@
 		to_chat(user,"<span class='warning'>Impossible to create a vaccine from this blood sample. Antibody levels too low. Minimal level = 30%. The higher the concentration, the faster the vaccine is synthesized.</span>")
 		return
 
-	nanomanager.close_user_uis(user, src)
+	SStgui.close_user_uis(user, src)
 	var/choice = input(user, "Choose an antibody to develop into a vaccine. This will destroy the blood sample. The higher the concentration, the faster the vaccine is synthesized.", "Synthesize Vaccine") as null|anything in antibody_choices
-	ui_interact(user)
+	tgui_interact(user)
 	if (choice == null)
 		return
 
@@ -605,3 +600,4 @@
 #undef CENTRIFUGE_LIGHTSPECIAL_OFF
 #undef CENTRIFUGE_LIGHTSPECIAL_BLINKING
 #undef CENTRIFUGE_LIGHTSPECIAL_ON
+

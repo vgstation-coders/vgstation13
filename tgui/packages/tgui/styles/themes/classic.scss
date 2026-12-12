@@ -466,6 +466,34 @@
   background: #2f943c;
 }
 
+.theme-classic .wide {
+  width: 100%;
+  height: 22px;
+  box-sizing: border-box;
+}
+
+.theme-classic .safetyWarnings {
+  line-height: 110%;
+  font-size: 10px;
+}
+
+.theme-classic .mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: url('../../assets/nano-uiMaskBackground.png');
+  z-index: 10;
+}
+
+.theme-classic .maskContent {
+  width: 100%;
+  height: 200px;
+  margin: 200px 0;
+  text-align: center;
+}
+
 /* Progress bars --------------------------------------------------------- */
 
 .theme-classic .displayBar {
