@@ -1997,12 +1997,12 @@ Different sizes of fuel reservoirs exist, with the starter kit coming with a fai
 			Yes, the last guy really did do this. No, we couldn't get him back.
 			</p>
 
-			<h2>The Bluespace Jump (Emergency Evacuation)</h2>
+			<h2>The Recall Jump (Emergency Evacuation)</h2>
 
 			<p>
-			When the round is ending, someone calls the <b>Bluespace Jump</b> from the comms console
-			(same as calling the emergency shuttle on a normal station). This makes the Odyssey
-			itself jump directly to Central Command.
+			When the round is ending, someone calls the <b>Recall Jump</b> from the comms console
+			(same as calling the emergency shuttle on a normal station). Central Command recalls the Odyssey,
+			and the ship itself jumps directly to Central Command.
 			</p>
 
 			<p>

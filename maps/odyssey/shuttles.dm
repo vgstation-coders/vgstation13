@@ -227,21 +227,21 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /datum/shuttle/odyssey/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
 	if(bluespace_jump_state == JUMP_COMMITTED)
 		if(broadcast)
-			broadcast.announce("Bluespace jump is committed. The ship cannot be redirected.")
+			broadcast.announce("The Recall Jump is committed. The ship cannot be redirected.")
 		else if(user)
-			to_chat(user, "<span class='warning'>Bluespace jump is committed. The ship cannot be redirected.</span>")
+			to_chat(user, "<span class='warning'>The Recall Jump is committed. The ship cannot be redirected.</span>")
 		return 0
 	if(bluespace_jump_state == JUMP_COUNTDOWN)
 		if(!istype(D, /obj/docking_port/destination/odyssey/outpost))
 			if(broadcast)
-				broadcast.announce("Bluespace jump is charging. Only the NT Outpost is available as a destination.")
+				broadcast.announce("The Recall Jump is charging. Only the NT Outpost is available as a destination.")
 			else if(user)
-				to_chat(user, "<span class='warning'>Bluespace jump is charging. Only the NT Outpost is available as a destination.</span>")
+				to_chat(user, "<span class='warning'>The Recall Jump is charging. Only the NT Outpost is available as a destination.</span>")
 			return 0
 	return ..()
 
 /datum/shuttle/odyssey/move_to_dock(var/obj/docking_port/D, var/ignore_innacuracy = 0, var/rotate_after = 0)
-	// Covers regular flights (pre_flight() moving us into transit), the Bluespace jump and admin moves.
+	// Covers regular flights (pre_flight() moving us into transit), the Recall Jump and admin moves.
 	if(D)
 		release_transfer_shuttle()
 	return ..()
@@ -326,7 +326,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		var/timeleft = max(0, round((odyssey_shuttle.liftoff_time - world.time) / 10, 1))
 		update_display("DEPART", "[add_zero(num2text((timeleft / 60) % 60), 2)]:[add_zero(num2text(timeleft % 60), 2)]")
 		return
-	// Bluespace jump countdown
+	// Recall Jump countdown
 	if(emergency_shuttle && emergency_shuttle.online)
 		var/line2 = emergency_shuttle.get_shuttle_timer()
 		if(length(line2) > 5)
@@ -423,7 +423,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			to_chat(usr, "<span class='warning'>This machinery resists your hijacking attempt!</span>")
 			return FALSE
 		usr.set_machine(src)
-		var/response = alert("Are you sure you wish to cancel the Bluespace jump?", "Confirm", "Yes", "No")
+		var/response = alert("Are you sure you wish to cancel the Recall Jump?", "Confirm", "Yes", "No")
 		if(response != "Yes")
 			return
 		if(!emergency_shuttle.online || emergency_shuttle.direction != EMERGENCY_SHUTTLE_GOING_TO_STATION)
@@ -431,11 +431,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			return
 		if(istype(emergency_shuttle, /datum/emergency_shuttle/odyssey))
 			if(odyssey_shuttle?.bluespace_jump_state == JUMP_COMMITTED)
-				to_chat(usr, "<span class='warning'>The Bluespace jump is already committed and cannot be cancelled.</span>")
+				to_chat(usr, "<span class='warning'>The Recall Jump is already committed and cannot be cancelled.</span>")
 				return
 		emergency_shuttle.recall()
-		log_game("[key_name(usr)] has cancelled the Bluespace jump.")
-		message_admins("[key_name_admin(usr)] has cancelled the Bluespace jump.", 1)
+		log_game("[key_name(usr)] has cancelled the Recall Jump.")
+		message_admins("[key_name_admin(usr)] has cancelled the Recall Jump.", 1)
 		if(!isobserver(usr))
 			shuttle_log += "\[[worldtime2text()]] Cancelled from [get_area(usr)] ([usr.x-get_world_x_offset(usr.vz())], [usr.y-get_world_y_offset(usr.vz())], [usr.vz()])."
 		setMenuState(usr, COMM_SCREEN_MAIN)
@@ -446,9 +446,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(!emergency_shuttle || emergency_shuttle.online || emergency_shuttle.departed || emergency_shuttle.shutdown)
 		return
 	emergency_shuttle.incall()
-	captain_announce("The [map.nameLong]'s bridge communications array has been destroyed; Central Command cannot authorize continued exploration operations. Automated emergency protocol engaged: the Bluespace Drive is now charging for immediate return to Central Command.")
-	log_game("Communications Console destroyed. Bluespace jump initiated.")
-	message_admins("Communications Console destroyed. Bluespace jump initiated.", 1)
+	captain_announce("The [map.nameLong]'s bridge communications array has been destroyed; Central Command cannot authorize continued exploration operations. Automated emergency protocol engaged: the Recall Jump is now charging for immediate return to Central Command.")
+	log_game("Communications Console destroyed. Recall Jump initiated.")
+	message_admins("Communications Console destroyed. Recall Jump initiated.", 1)
 
 /obj/machinery/computer/communications/odyssey/set_broken()
 	. = ..()
@@ -461,7 +461,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	return ..()
 
 // Odyssey-specific emergency shuttle controller
-// Instead of calling a separate escape shuttle, the Odyssey itself performs a Bluespace jump to CentComm
+// Instead of calling a separate escape shuttle, the Odyssey itself performs a Recall Jump to CentComm
 
 #define ODYSSEY_TRANSIT_TIME 90 // 90 seconds in transit
 
@@ -484,7 +484,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	return FALSE
 
 /datum/emergency_shuttle/odyssey/panel_title()
-	return "Bluespace Jump Control ([map.nameLong])"
+	return "Recall Jump Control ([map.nameLong])"
 
 /datum/emergency_shuttle/odyssey/get_panel_jump_turf()
 	if(odyssey_shuttle?.linked_area?.area_turfs?.len)
@@ -496,13 +496,13 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		if(SHUTTLE_ON_STANDBY)
 			switch(direction)
 				if(EMERGENCY_SHUTTLE_RECALLED)
-					return "<b>Bluespace jump cancelled</b> (returning to standby)"
+					return "<b>Recall Jump cancelled</b> (returning to standby)"
 				if(EMERGENCY_SHUTTLE_STANDBY)
 					return "<b>Idle</b> (engines cold)"
 				if(EMERGENCY_SHUTTLE_GOING_TO_STATION)
-					return "<b>Charging engines</b> (countdown to Bluespace jump)"
+					return "<b>Charging engines</b> (countdown to Recall Jump)"
 				if(EMERGENCY_SHUTTLE_GOING_TO_CENTCOMM)
-					return "<b>Bluespace jump in progress</b> (en route to Central Command)"
+					return "<b>Recall Jump in progress</b> (en route to Central Command)"
 		if(SHUTTLE_ON_CENTCOM)
 			return "<b>Docked at Central Command</b> (round ended)"
 	return "<b>Unknown</b>"
@@ -557,7 +557,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 				fake_recall = 0
 				return 0
 
-			// --- Timer hit zero: begin the bluespace jump ---
+			// --- Timer hit zero: begin the Recall Jump ---
 			else if(timeleft <= 0)
 				shuttle_phase("transit", 0)
 				return 1
@@ -603,7 +603,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					A.readyreset()
 			return
 		else
-			captain_announce("The Bluespace jump has been cancelled.")
+			captain_announce("The Recall Jump has been cancelled.")
 			setdirection(EMERGENCY_SHUTTLE_RECALLED)
 			online = 1
 			odyssey_shuttle.bluespace_jump_state = JUMP_NONE
@@ -612,7 +612,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /datum/emergency_shuttle/odyssey/shuttle_phase(phase, casual = 1)
 	switch(phase)
 		if("station")
-			message_admins("Emergency shuttle panel: 'move to station' is not applicable for the Odyssey Bluespace Jump.")
+			message_admins("Emergency shuttle panel: 'move to station' is not applicable for the Odyssey Recall Jump.")
 			return
 
 		if("transit")

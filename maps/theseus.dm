@@ -39,8 +39,8 @@
 	center_y = 150
 	planet_size = 140
 	planet_residents_ignore_population = TRUE
-	shuttle_call_label = "Begin Bluespace Jump"
-	shuttle_cancel_label = "Cancel Bluespace Jump"
+	shuttle_call_label = "Begin Recall Jump"
+	shuttle_cancel_label = "Cancel Recall Jump"
 
 	event_whitelist = list(
 		// Odyssey-native events
@@ -165,35 +165,35 @@
 			break
 
 /datum/command_alert/emergency_shuttle_called
-	name = "Bluespace Jump Warning"
+	name = "Recall Jump Warning"
 	alert_title = "Priority Announcement"
 	force_report = 1
 	alert = null
 	justification = ""
 
 /datum/command_alert/emergency_shuttle_called/announce()
-	message = "The engines are charging in preparation for the Bluespace Jump. The ship will depart in [round(emergency_shuttle.timeleft()/60)] minutes."
+	message = "The engines are charging in preparation for the Recall Jump. The ship will depart in [round(emergency_shuttle.timeleft()/60)] minutes."
 	if(justification)
 		message += " Justification: [justification]"
 	command_alert(message, alert_title, force_report, alert, noalert, small)
 
 /datum/command_alert/emergency_shuttle_recalled
-	name = "Bluespace Jump Cancelled"
+	name = "Recall Jump Cancelled"
 	alert_title = "Priority Announcement"
 	force_report = 1
 	alert = null
 
 /datum/command_alert/emergency_shuttle_recalled/announce()
-	message = "The Bluespace Jump has been cancelled."
+	message = "The Recall Jump has been cancelled."
 	command_alert(message, alert_title, force_report, alert, noalert, small)
 
 /datum/command_alert/emergency_shuttle_left
-	name = "Bluespace Jump Initiated"
+	name = "Recall Jump Initiated"
 	alert_title = "Priority Announcement"
 	force_report = 1
 
 /datum/command_alert/emergency_shuttle_left/announce()
-	message = "The Bluespace Jump has begun. Estimate [round(emergency_shuttle.timeleft()/60,1)] minutes until the NTEV Theseus docks at Central Command."
+	message = "The Recall Jump has begun. Estimate [round(emergency_shuttle.timeleft()/60,1)] minutes until the NTEV Theseus docks at Central Command."
 	command_alert(message, alert_title, force_report, alert, noalert, small)
 
 ////////////////////////////////////////////////////////////////
