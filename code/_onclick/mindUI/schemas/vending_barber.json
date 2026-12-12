@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 38,
 			"y": 14,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -28,
+			"hit_y": 4,
+			"hit_width": 89,
+			"hit_height": 29
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 152,
 			"layer": 11.25,
 			"text_color": "#ffd278"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 105,
+			"y": 134,
+			"layer": 11.25,
+			"text_color": "#ffd278"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts_brass.dmi",
+			"icon_state": "cancel",
+			"x": 103,
+			"y": 116,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -222,12 +248,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad/brass",
-			"x": 103,
-			"y": 109
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 160,
@@ -244,7 +264,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Hair dye",
 				"amount": 5,
 				"price": "$10",
@@ -252,7 +271,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Razor",
 				"amount": 5,
 				"price": "$10",
@@ -260,7 +278,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Scissors",
 				"amount": 5,
 				"price": "$10",
@@ -268,7 +285,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Fake moustache",
 				"amount": 5,
 				"price": "$10",
@@ -276,7 +292,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Barber's uniform",
 				"amount": 5,
 				"price": "$10",
@@ -284,7 +299,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Barber's hat",
 				"amount": 5,
 				"price": "$10",
@@ -292,7 +306,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "White shoes",
 				"amount": 5,
 				"price": "$10",
@@ -300,7 +313,6 @@
 			},
 			{
 				"index": 8,
-				"code": "08",
 				"name": "White gloves",
 				"amount": 5,
 				"price": "$10",

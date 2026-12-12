@@ -24,24 +24,26 @@
 		if(!vending_shelf_size(S.data))
 			fail("[S.file] has no child repeating \"products\", so [vending_type] shows no products.")
 		// The coin slot is optional: wall machines like the NanoMed take no coins
-		var/list/missing = list("bin", "display", "card_reader", "hatch")
+		var/list/missing = list("bin", "display", "balance", "cancel", "card_reader", "hatch")
 		for(var/list/element in S.data["elements"])
 			missing -= element["id"]
+			// Clicks anywhere in the bin's opening take what's in it, not only clicks on the item
+			if(element["id"] == "bin" && !(isnum(element["hit_width"]) && isnum(element["hit_height"])))
+				fail("[S.file]'s bin has no hit_width and hit_height, so only the item in it can be clicked.")
+			if(element["id"] == "balance" && text2path(element["type"]) != /obj/abstract/mind_ui_element/vending_display/balance)
+				fail("[S.file]'s balance display is a [element["type"]].")
+			if(element["id"] == "cancel" && element["action"] != "clear")
+				fail("[S.file]'s CANCEL key does \"[element["action"]]\" instead of cancelling.")
 		for(var/id in missing)
 			fail("[S.file] has no element with the id \"[id]\", so [vending_type] has no [replacetext(id, "_", " ")].")
-		var/has_keypad = FALSE
 		var/has_wires = FALSE
 		var/has_owner_panel = FALSE
 		for(var/list/child in S.data["children"])
 			var/child_type = text2path(child["type"])
-			if(ispath(child_type, /datum/mind_ui/vending_controls/keypad))
-				has_keypad = TRUE
-			else if(child_type == /datum/mind_ui/vending_controls/wire_panel)
+			if(child_type == /datum/mind_ui/vending_controls/wire_panel)
 				has_wires = TRUE
 			else if(child_type == /datum/mind_ui/vending_controls/owner_panel)
 				has_owner_panel = TRUE
-		if(!has_keypad)
-			fail("[S.file] has no /datum/mind_ui/vending_controls/keypad child, so [vending_type] has no keypad.")
 		if(!has_wires)
 			fail("[S.file] has no /datum/mind_ui/vending_controls/wire_panel child, so [vending_type]'s wires can't be reached.")
 		if(initial(prototype.is_custom_machine) && !has_owner_panel)
@@ -71,6 +73,14 @@
 				return E
 	return null
 
+// The slot showing the product of that index, if it's on the shelf
+/datum/mind_ui/window/vending/unit_test/proc/FindProduct(var/index)
+	for(var/datum/mind_ui/ui in GetTree())
+		for(var/obj/abstract/mind_ui_element/hoverable/vending_product/E in ui.elements)
+			if(E.index == index && !E.invisibility)
+				return E
+	return null
+
 /datum/mind_ui/window/vending/unit_test/proc/FindWire(var/colour)
 	for(var/datum/mind_ui/ui in GetTree())
 		for(var/obj/abstract/mind_ui_element/hoverable/vending_wire/E in ui.elements)
@@ -92,7 +102,7 @@
 		helper.loc = null
 	qdel(AM)
 
-// The first line W's display shows instead of the code typed, if any. Checks compare this rather than a ?: expression, which
+// The first line of the message W's display shows, if any. Checks compare this rather than a ?: expression, which
 // assert_eq() would read wrong: it doesn't put its arguments in brackets.
 /proc/vending_test_message(var/datum/mind_ui/window/vending/W)
 	return W?.message ? W.message[1] : null
@@ -127,46 +137,53 @@
 	// The cigarette machine shows 4 rows of 2 packs, like its sprite
 	assert_eq(W.shelf_size, 8)
 	assert_eq(W.CountElements(/obj/abstract/mind_ui_element/hoverable/vending_product), min(V.product_records.len, W.shelf_size))
-	if(!W.GetSchemaElement("bin") || !W.GetSubUI(/datum/mind_ui/vending_controls/keypad) || !W.GetSubUI(/datum/mind_ui/vending_controls/wire_panel))
-		fail("The window is missing its product bin, its keypad or its wires.")
+	if(!W.GetSchemaElement("bin") || !W.GetSchemaElement("balance") || !W.GetSchemaElement("cancel") || !W.GetSubUI(/datum/mind_ui/vending_controls/wire_panel))
+		fail("The window is missing its product bin, its balance display, its CANCEL key or its wires.")
 
-	// Typing a code shows its product's price, E starts paying for it, C cancels
+	// The display shows the price and stock of the product under the mouse. A click on a product with a price waits for its
+	// payment, which a click on another product doesn't change, and CANCEL stops it.
 	var/datum/data/vending_product/first = V.product_records[1]
 	first.price = 50
-	W.Act("key", list("key" = "0"))
-	W.Act("key", list("key" = "1"))
-	assert_eq(W.input, "01")
+	W.SetHovered(1)
 	var/list/lines = W.GetDisplayLines()
-	assert_eq(lines[1], "01")
-	assert_eq(lines[2], "$50")
-	W.Act("enter")
+	assert_eq(lines[1], "$50")
+	assert_eq(lines[2], "[first.amount] LEFT")
+	W.SetHovered(0)
+	lines = W.GetBalanceLines()
+	assert_eq(lines[1], "NO ID")
+	W.Act("buy", list("index" = "1"))
 	assert_eq(V.currently_vending, first)
 	lines = W.GetDisplayLines()
 	assert_eq(lines[1], "PAY")
-	W.Act("key", list("key" = "5"))
-	assert_eq(W.input, "")
+	W.Act("buy", list("index" = "2"))
+	assert_eq(V.currently_vending, first)
+	assert_eq(vending_test_message(W), "PAY OR")
 	W.Act("clear")
 	if(V.currently_vending)
-		fail("C didn't cancel the payment.")
+		fail("CANCEL didn't cancel the payment.")
 
-	// Free products are vended at once, and drop into the bin
+	// Free products are vended at once by a click on them, and drop into the bin
 	var/datum/data/vending_product/second = V.product_records[2]
 	second.price = 0
 	var/amount = second.amount
-	W.Act("select", list("code" = "02"))
-	assert_eq(W.input, "02")
-	W.Act("enter")
-	assert_eq(second.amount, amount - 1)
-	if(!W.CountElements(/obj/abstract/mind_ui_element/effect))
-		fail("Nothing dropped into the product bin.")
+	var/obj/abstract/mind_ui_element/hoverable/vending_product/slot = W.FindProduct(2)
+	if(!slot)
+		fail("The second product isn't on the shelf.")
+	else
+		slot.OnClick(H, "")
+		assert_eq(second.amount, amount - 1)
+		if(!W.CountElements(/obj/abstract/mind_ui_element/effect))
+			fail("Nothing dropped into the product bin.")
 	V.vend_ready = 1
 
-	// Codes without a product
-	W.Act("key", list("key" = "9"))
-	W.Act("key", list("key" = "9"))
-	W.Act("enter")
-	assert_eq(W.input, "")
+	// Clicks for no product
+	W.Act("buy", list("index" = "99"))
 	assert_eq(vending_test_message(W), "ERROR")
+	W.Act("buy", list("index" = "two"))
+	assert_eq(vending_test_message(W), "ERROR")
+	W.Act("clear")
+	if(W.message)
+		fail("CANCEL didn't clear the display.")
 
 	// What lies on the machine's tile, which the window covers, shows in the product bin, which hands it over
 	var/obj/abstract/mind_ui_element/hoverable/vending_bin/bin = W.GetSchemaElement("bin")
@@ -175,6 +192,17 @@
 	else
 		if(!(bin in fast_objects))
 			fail("The product bin isn't checked twice a second.")
+		// Its blank icon is stretched over the whole opening, which takes clicks; the item it shows isn't stretched
+		var/list/box = vending_hit_box(bin)
+		if(!box)
+			fail("The cigarette machine's bin has no hit box.")
+		else
+			assert_eq(bin.mouse_opacity, 2)
+			var/matrix/stretch = bin.transform
+			assert_eq(stretch.a, box[3] / world.icon_size)
+			assert_eq(stretch.e, box[4] / world.icon_size)
+			assert_eq(stretch.c, box[1] + (box[3] - world.icon_size) / 2)
+			assert_eq(stretch.f, box[2] + (box[4] - world.icon_size) / 2)
 		var/obj/item/weapon/paper/dropped = new(beside)
 		bin.process()
 		assert_eq(bin.shown, "\ref[dropped]")
@@ -359,22 +387,24 @@
 	W.Act("page", list("dir" = "1"))
 	assert_eq(W.page, 1)
 
-	// Codes reach products on other pages, but not without access to the bar
+	// Products on the next page are clicked there, but not sold without access to the bar
 	var/index = W.shelf_size + 1
 	var/datum/data/vending_product/R = V.product_records[index]
+	R.price = 0
 	var/amount = R.amount
-	var/code = W.FormatCode(index)
-	for(var/i = 1 to length(code))
-		W.Act("key", list("key" = copytext(code, i, i + 1)))
-	assert_eq(W.input, code)
-	W.Act("enter")
-	assert_eq(vending_test_message(W), "DENIED")
-	assert_eq(R.amount, amount)
+	W.Act("page", list("dir" = "1"))
+	var/obj/abstract/mind_ui_element/hoverable/vending_product/slot = W.FindProduct(index)
+	if(!slot)
+		fail("Product [index] isn't on the second page.")
+	else
+		slot.OnClick(H, "")
+		assert_eq(vending_test_message(W), "DENIED")
+		assert_eq(R.amount, amount)
 
 	var/obj/item/weapon/card/id/card = new(centre)
 	card.access = list(access_bar)
 	H.put_in_hands(card)
-	W.Act("enter")
+	W.Act("buy", list("index" = "[index]"))
 	assert_eq(R.amount, amount - 1)
 
 	qdel(W)
@@ -451,8 +481,8 @@
 			var/expected = min(V.product_records.len, W.shelf_size)
 			if(shown != expected)
 				fail("[vending_type] shows [shown] products on its first page, instead of [expected].")
-			if(!W.GetSchemaElement("bin") || !W.GetSubUI(/datum/mind_ui/vending_controls/keypad) || !W.GetSubUI(/datum/mind_ui/vending_controls/wire_panel))
-				fail("[vending_type]'s window is missing its product bin, its keypad or its wires.")
+			if(!W.GetSchemaElement("bin") || !W.GetSchemaElement("balance") || !W.GetSchemaElement("cancel") || !W.GetSubUI(/datum/mind_ui/vending_controls/wire_panel))
+				fail("[vending_type]'s window is missing its product bin, its balance display, its CANCEL key or its wires.")
 			for(var/problem in vending_test_every_shelf(V, W))
 				fail("[vending_type]: [problem].")
 			qdel(W)
@@ -669,6 +699,18 @@
 		fail("The Sales machine draws the wrench as [art?.icon]:[art?.icon_state].")
 	assert_eq(W.CountElements(/obj/abstract/mind_ui_element/hoverable/vending_product), 1)
 
+	// In edit mode, the owner's first click on a product selects it for the owner panel, and the second buys it
+	R.price = 10
+	W.Act("buy", list("index" = "1"))
+	assert_eq(W.selected, 1)
+	if(V.currently_vending)
+		fail("The first click on a product in edit mode bought it instead of selecting it.")
+	W.Act("buy", list("index" = "1"))
+	assert_eq(V.currently_vending, R)
+	W.Act("clear")
+	W.Act("clear")
+	assert_eq(W.selected, 0)
+
 	// Sold out products can be hidden, then removed
 	R.amount = 0
 	V.custom_stock -= wrench
@@ -678,7 +720,7 @@
 	assert_eq(W.CountElements(/obj/abstract/mind_ui_element/hoverable/vending_product), 0)
 	W.Act("sold_out")
 	assert_eq(W.CountElements(/obj/abstract/mind_ui_element/hoverable/vending_product), 1)
-	W.Act("select", list("code" = "01"))
+	W.Act("buy", list("index" = "1"))
 	W.Act("remove_entry")
 	if(V.product_records.len)
 		fail("The owner panel didn't remove the sold out product.")
@@ -716,8 +758,7 @@
 
 	// Nothing is sold to someone lying down, but they still see the machine
 	H.lying = TRUE
-	W.Act("select", list("code" = "01"))
-	W.Act("enter")
+	W.Act("buy", list("index" = "1"))
 	assert_eq(R.amount, amount)
 	if(W.gcDestroyed)
 		fail("Lying down closed the window.")
@@ -732,12 +773,11 @@
 	assert_eq(V.coin, coin)
 	var/datum/data/vending_product/premium = V.coin_records[1]
 	premium.price = 25
-	W.Act("select", list("code" = "01"))
-	W.Act("enter")
+	W.Act("buy", list("index" = "1"))
 	assert_eq(V.currently_vending, premium)
 	W.Act("remove_coin")
 	assert_eq(V.coin, coin)
-	assert_eq(vending_test_message(W), "PAY")
+	assert_eq(vending_test_message(W), "PAY OR")
 	W.Act("clear")
 	W.Act("remove_coin")
 	if(V.coin)
@@ -762,13 +802,11 @@
 		var/expected_price = can_buy ? "FREE" : "$50" // not in assert_eq(), see vending_test_message()
 		assert_eq(V.mind_ui_price_text(priced, silicon), expected_price)
 		var/free_amount = R.amount
-		silicon_window.Act("select", list("code" = "01"))
-		silicon_window.Act("enter")
+		silicon_window.Act("buy", list("index" = "1"))
 		assert_eq(R.amount, free_amount - 1)
 		V.vend_ready = 1
 		var/expected_amount = can_buy ? priced.amount - 1 : priced.amount
-		silicon_window.Act("select", list("code" = "02"))
-		silicon_window.Act("enter")
+		silicon_window.Act("buy", list("index" = "2"))
 		assert_eq(priced.amount, expected_amount)
 		if(!can_buy)
 			assert_eq(vending_test_message(silicon_window), "REFUSED")
@@ -853,12 +891,65 @@
 		R.price = 0
 		var/amount = R.amount
 		V.seconds_electrified = 30
-		W.Act("select", list("code" = "01"))
-		W.Act("enter")
+		W.Act("buy", list("index" = "1"))
 		assert_eq(R.amount, amount)
 		if(!H.incapacitated())
 			fail("Buying from an electrified machine didn't shock the buyer.")
 		qdel(W)
+	M.current = null
+	H.mind = null
+	vending_test_clean_up(list(centre, beside), already_there)
+
+// The balance display shows the money on the ID held or worn, and the products it can't pay for are greyed out
+/datum/unit_test/vending_mind_ui_balance/start()
+	var/turf/centre = locate(100, 100, 1)
+	var/turf/beside = locate(101, 100, 1)
+	var/list/already_there = centre.contents + beside.contents
+	var/mob/living/carbon/human/H = new(centre)
+	var/datum/mind/M = new("vending_mind_ui_balance_unit_test")
+	M.current = H
+	H.mind = M
+	var/obj/machinery/vending/snack/V = new(beside)
+	if(!V.product_records.len)
+		V.build_inventories()
+	V.stat = 0
+	V.vend_ready = 1
+	var/datum/mind_ui/window/vending/unit_test/W = M.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema)
+	if(!W)
+		fail("The snack machine's window didn't open.")
+		M.current = null
+		H.mind = null
+		vending_test_clean_up(list(centre, beside), already_there)
+		return
+	var/list/lines = W.GetBalanceLines()
+	assert_eq(lines[1], "NO ID")
+	var/obj/abstract/mind_ui_element/hoverable/vending_product/slot = W.FindProduct(1)
+	if(slot && !findtext(slot.tooltip_content, "swipe a card or insert cash"))
+		fail("Without an ID, the first product doesn't say how to pay for it: \"[slot.tooltip_content]\".")
+
+	var/datum/data/vending_product/first = V.product_records[1]
+	first.price = 50
+	var/datum/data/vending_product/second = V.product_records[2]
+	second.price = 10
+	var/obj/item/weapon/card/id/card = new(centre)
+	card.update_virtual_wallet(20)
+	H.put_in_hands(card)
+	W.Refresh()
+	assert_eq(W.balance, 20)
+	lines = W.GetBalanceLines()
+	assert_eq(lines[1], "BALANCE")
+	assert_eq(lines[2], "$20")
+	slot = W.FindProduct(1)
+	if(!slot)
+		fail("The first product isn't on the shelf.")
+	else if(!findtext(slot.tooltip_content, "only has $20"))
+		fail("The product the ID can't pay for doesn't say so: \"[slot.tooltip_content]\".")
+	slot = W.FindProduct(2)
+	if(slot && !findtext(slot.tooltip_content, "with the ID you wear"))
+		fail("The product the ID can pay for doesn't say a click buys it: \"[slot.tooltip_content]\".")
+
+	qdel(W)
+	H.drop_item(card, centre)
 	M.current = null
 	H.mind = null
 	vending_test_clean_up(list(centre, beside), already_there)

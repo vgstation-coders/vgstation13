@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 47,
 			"y": 14,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -25,
+			"hit_y": 4,
+			"hit_width": 84,
+			"hit_height": 32
 		},
 		{
 			"id": "ticker",
@@ -57,6 +61,28 @@
 			"y": 156,
 			"layer": 11.25,
 			"text_color": "#62ff5a"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 111,
+			"y": 138,
+			"layer": 11.25,
+			"text_color": "#62ff5a"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 109,
+			"y": 120,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -219,12 +245,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 109,
-			"y": 113
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 148,
@@ -248,7 +268,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Donk-pocket",
 				"amount": 5,
 				"price": "$10",
@@ -256,7 +275,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Space Cola",
 				"amount": 5,
 				"price": "$10",
@@ -264,7 +282,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Toolbox",
 				"amount": 5,
 				"price": "$10",
@@ -272,7 +289,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Banana",
 				"amount": 5,
 				"price": "$10",
@@ -280,7 +296,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Lipstick",
 				"amount": 5,
 				"price": "$10",
@@ -288,7 +303,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Cigarette packet",
 				"amount": 5,
 				"price": "$10",
@@ -296,7 +310,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "Wrench",
 				"amount": 5,
 				"price": "$10",
@@ -304,7 +317,6 @@
 			},
 			{
 				"index": 8,
-				"code": "08",
 				"name": "Crayon box",
 				"amount": 5,
 				"price": "$10",
@@ -312,7 +324,6 @@
 			},
 			{
 				"index": 9,
-				"code": "09",
 				"name": "Bible",
 				"amount": 5,
 				"price": "$10",
@@ -320,7 +331,6 @@
 			},
 			{
 				"index": 10,
-				"code": "10",
 				"name": "Soap",
 				"amount": 5,
 				"price": "$10",
@@ -328,7 +338,6 @@
 			},
 			{
 				"index": 11,
-				"code": "11",
 				"name": "Flashlight",
 				"amount": 5,
 				"price": "$10",
@@ -336,7 +345,6 @@
 			},
 			{
 				"index": 12,
-				"code": "12",
 				"name": "Paper bin",
 				"amount": 5,
 				"price": "$10",

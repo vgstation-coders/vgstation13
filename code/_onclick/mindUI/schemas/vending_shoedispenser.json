@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 47,
 			"y": 22,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -31,
+			"hit_y": 4,
+			"hit_width": 95,
+			"hit_height": 29
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 150,
 			"layer": 11.25,
 			"text_color": "#ffdc3c"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 117,
+			"y": 132,
+			"layer": 11.25,
+			"text_color": "#ffdc3c"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts_dark.dmi",
+			"icon_state": "cancel",
+			"x": 115,
+			"y": 114,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -222,12 +248,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad/dark",
-			"x": 115,
-			"y": 107
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 156,
@@ -244,7 +264,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Black shoes",
 				"amount": 5,
 				"price": "$10",
@@ -252,7 +271,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Brown shoes",
 				"amount": 5,
 				"price": "$10",
@@ -260,7 +278,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Blue shoes",
 				"amount": 5,
 				"price": "$10",
@@ -268,7 +285,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Green shoes",
 				"amount": 5,
 				"price": "$10",
@@ -276,7 +292,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Yellow shoes",
 				"amount": 5,
 				"price": "$10",
@@ -284,7 +299,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Purple shoes",
 				"amount": 5,
 				"price": "$10",
@@ -292,7 +306,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "Red shoes",
 				"amount": 5,
 				"price": "$10",
@@ -300,7 +313,6 @@
 			},
 			{
 				"index": 8,
-				"code": "08",
 				"name": "White shoes",
 				"amount": 5,
 				"price": "$10",
@@ -308,7 +320,6 @@
 			},
 			{
 				"index": 9,
-				"code": "09",
 				"name": "Workboots",
 				"amount": 5,
 				"price": "$10",

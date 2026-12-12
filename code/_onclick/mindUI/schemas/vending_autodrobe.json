@@ -1,9 +1,9 @@
 {
 	"version": 1,
 	"id": "vending_autodrobe",
-	"description": "The diegetic interface of the AutoDrobe. A little theatre: velvet curtains, a valance with the masks on a gold plaque, and footlights. Its frame is 160x208 pixels, centred on the screen. See code/_onclick/mindUI/vending/vending_window.dm",
-	"anchor_x": "CENTER-2",
-	"anchor_y": "CENTER-3",
+	"description": "The diegetic interface of the AutoDrobe. A little theatre: velvet curtains, a valance with the masks on a gold plaque, and footlights. Its frame is 272x251 pixels, for 9 columns and 4 rows of costumes, a little left of the middle of the screen so that its wire panel fits beside it. See code/_onclick/mindUI/vending/vending_window.dm",
+	"anchor_x": "CENTER-5",
+	"anchor_y": "CENTER-4",
 	"layer_group": "B",
 	"single_instance": true,
 	"elements": [
@@ -11,8 +11,8 @@
 			"id": "shelf",
 			"icon": "icons/ui/vending/frame_autodrobe.dmi",
 			"icon_state": "shelf_{category_state}",
-			"x": 0,
-			"y": 8,
+			"x": 8,
+			"y": 18,
 			"layer": 10,
 			"mouse_opacity": 0
 		},
@@ -20,40 +20,66 @@
 			"id": "frame",
 			"icon": "icons/ui/vending/frame_autodrobe.dmi",
 			"icon_state": "frame",
-			"x": 0,
-			"y": 8,
+			"x": 8,
+			"y": 18,
 			"layer": 10.375
 		},
 		{
 			"id": "glass",
 			"icon": "icons/ui/vending/frame_autodrobe.dmi",
 			"icon_state": "glass",
-			"x": 0,
-			"y": 8,
+			"x": 8,
+			"y": 18,
 			"layer": 10.5,
 			"mouse_opacity": 0
 		},
 		{
 			"id": "bin",
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
-			"x": 46,
-			"y": 10,
-			"layer": 10.1875
+			"x": 110,
+			"y": 20,
+			"layer": 10.1875,
+			"hit_x": -96,
+			"hit_y": 4,
+			"hit_width": 225,
+			"hit_height": 23
 		},
 		{
 			"id": "display",
 			"type": "/obj/abstract/mind_ui_element/vending_display",
-			"x": 126,
-			"y": 164,
+			"x": 246,
+			"y": 217,
 			"layer": 11.25,
 			"text_color": "#ffd278"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 246,
+			"y": 199,
+			"layer": 11.25,
+			"text_color": "#ffd278"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts_brass.dmi",
+			"icon_state": "cancel",
+			"x": 244,
+			"y": 181,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_coin_slot",
 			"icon": "icons/ui/vending/parts_brass.dmi",
-			"x": 124,
-			"y": 106,
+			"x": 244,
+			"y": 159,
 			"layer": 11,
 			"show_if": "has_coin_slot"
 		},
@@ -61,53 +87,53 @@
 			"id": "card_reader",
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_card_reader",
 			"icon": "icons/ui/vending/parts_brass.dmi",
-			"x": 124,
-			"y": 82,
+			"x": 244,
+			"y": 135,
 			"layer": 11
 		},
 		{
 			"id": "hatch",
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_hatch",
 			"icon": "icons/ui/vending/parts_brass.dmi",
-			"x": 124,
-			"y": 14,
+			"x": 244,
+			"y": 24,
 			"layer": 11
 		},
 		{
 			"id": "category",
 			"type": "/obj/abstract/mind_ui_element/vending_led_text",
-			"x": 30,
-			"y": 44,
+			"x": 38,
+			"y": 54,
 			"layer": 11.25,
 			"text": "{category_name}",
-			"text_width": 64,
+			"text_width": 176,
 			"text_color": "#ffd278",
 			"text_align": "center"
 		},
 		{
 			"id": "move",
 			"kind": "move",
-			"x": 126,
-			"y": 216
+			"x": 246,
+			"y": 269
 		},
 		{
 			"id": "close",
 			"kind": "close",
-			"x": 144,
-			"y": 216
+			"x": 264,
+			"y": 269
 		}
 	],
 	"children": [
 		{
 			"id": "products",
-			"x": 13,
-			"y": 149,
+			"x": 22,
+			"y": 202,
 			"repeat": "products",
 			"as": "product",
-			"columns": 4,
+			"columns": 9,
 			"step_x": 22,
 			"step_y": -43,
-			"max": 12,
+			"max": 36,
 			"elements": [
 				{
 					"id": "product",
@@ -119,8 +145,8 @@
 		},
 		{
 			"id": "category_buttons",
-			"x": 0,
-			"y": 8,
+			"x": 8,
+			"y": 18,
 			"show_if": "show_categories",
 			"elements": [
 				{
@@ -146,7 +172,7 @@
 					"name": "Next shelf",
 					"icon": "icons/ui/vending/parts_brass.dmi",
 					"icon_state": "next",
-					"x": 95,
+					"x": 207,
 					"y": 34,
 					"layer": 11,
 					"tooltip_title": "Next shelf",
@@ -161,8 +187,8 @@
 		},
 		{
 			"id": "page_buttons",
-			"x": 0,
-			"y": 8,
+			"x": 8,
+			"y": 18,
 			"show_if": "show_pages",
 			"elements": [
 				{
@@ -171,8 +197,8 @@
 					"name": "Previous page",
 					"icon": "icons/ui/vending/parts_brass.dmi",
 					"icon_state": "up",
-					"x": 124,
-					"y": 60,
+					"x": 236,
+					"y": 103,
 					"layer": 11,
 					"tooltip_title": "Previous page",
 					"tooltip": "Shows the previous products of this shelf.",
@@ -188,8 +214,8 @@
 					"name": "Next page",
 					"icon": "icons/ui/vending/parts_brass.dmi",
 					"icon_state": "down",
-					"x": 145,
-					"y": 60,
+					"x": 257,
+					"y": 103,
 					"layer": 11,
 					"tooltip_title": "Next page",
 					"tooltip": "Shows the next products of this shelf.",
@@ -202,8 +228,8 @@
 				{
 					"id": "page",
 					"type": "/obj/abstract/mind_ui_element/vending_led_text",
-					"x": 133,
-					"y": 63,
+					"x": 245,
+					"y": 106,
 					"layer": 11.25,
 					"text": "{page_text}",
 					"text_width": 12,
@@ -213,16 +239,10 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad/brass",
-			"x": 124,
-			"y": 121
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
-			"x": 164,
-			"y": 100
+			"x": 284,
+			"y": 153
 		}
 	],
 	"preview_data": {
@@ -235,7 +255,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Chicken suit box",
 				"amount": 5,
 				"price": "$10",
@@ -243,7 +262,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Monkey suit box",
 				"amount": 5,
 				"price": "$10",
@@ -251,7 +269,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Xeno suit box",
 				"amount": 5,
 				"price": "$10",
@@ -259,7 +276,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Gladiator suit box",
 				"amount": 5,
 				"price": "$10",
@@ -267,7 +283,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Captain's casual box",
 				"amount": 5,
 				"price": "$10",
@@ -275,7 +290,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Schoolgirl outfit box",
 				"amount": 5,
 				"price": "$10",

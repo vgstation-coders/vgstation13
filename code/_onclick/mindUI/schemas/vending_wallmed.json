@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 48,
 			"y": 13,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -16,
+			"hit_y": 4,
+			"hit_width": 65,
+			"hit_height": 14
 		},
 		{
 			"id": "display",
@@ -47,6 +51,28 @@
 			"y": 132,
 			"layer": 11.25,
 			"text_color": "#5aff78"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 104,
+			"y": 114,
+			"layer": 11.25,
+			"text_color": "#5aff78"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 102,
+			"y": 95,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "card_reader",
@@ -202,12 +228,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 102,
-			"y": 88
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 140,
@@ -224,7 +244,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Bruise pack",
 				"amount": 5,
 				"price": "$10",
@@ -232,7 +251,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Ointment",
 				"amount": 5,
 				"price": "$10",
@@ -240,7 +258,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Inaprovaline syringe",
 				"amount": 5,
 				"price": "$10",
@@ -248,7 +265,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Health analyzer",
 				"amount": 5,
 				"price": "$10",
@@ -256,7 +272,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Antibody scanner",
 				"amount": 5,
 				"price": "$10",
@@ -264,7 +279,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Splint",
 				"amount": 5,
 				"price": "$10",

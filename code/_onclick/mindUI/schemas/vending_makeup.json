@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 50,
 			"y": 14,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -28,
+			"hit_y": 4,
+			"hit_width": 89,
+			"hit_height": 23
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 154,
 			"layer": 11.25,
 			"text_color": "#96c8ff"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 117,
+			"y": 136,
+			"layer": 11.25,
+			"text_color": "#96c8ff"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts_chrome.dmi",
+			"icon_state": "cancel",
+			"x": 115,
+			"y": 118,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -222,12 +248,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad/chrome",
-			"x": 115,
-			"y": 111
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 152,
@@ -244,7 +264,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Eyeshadow",
 				"amount": 5,
 				"price": "$10",
@@ -252,7 +271,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Jade eyeshadow",
 				"amount": 5,
 				"price": "$10",
@@ -260,7 +278,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Purple eyeshadow",
 				"amount": 5,
 				"price": "$10",
@@ -268,7 +285,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Black lipstick",
 				"amount": 5,
 				"price": "$10",
@@ -276,7 +292,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Blue lipstick",
 				"amount": 5,
 				"price": "$10",
@@ -284,7 +299,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Jade lipstick",
 				"amount": 5,
 				"price": "$10",
@@ -292,7 +306,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "Purple lipstick",
 				"amount": 5,
 				"price": "$10",
@@ -300,7 +313,6 @@
 			},
 			{
 				"index": 8,
-				"code": "08",
 				"name": "Lipstick",
 				"amount": 5,
 				"price": "$10",
@@ -308,7 +320,6 @@
 			},
 			{
 				"index": 9,
-				"code": "09",
 				"name": "Pocket mirror",
 				"amount": 5,
 				"price": "$10",

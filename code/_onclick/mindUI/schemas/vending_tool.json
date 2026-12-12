@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 62,
 			"y": 14,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -20,
+			"hit_y": 4,
+			"hit_width": 73,
+			"hit_height": 29
 		},
 		{
 			"id": "display",
@@ -47,6 +51,28 @@
 			"y": 179,
 			"layer": 11.25,
 			"text_color": "#ff783c"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 121,
+			"y": 161,
+			"layer": 11.25,
+			"text_color": "#ff783c"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 119,
+			"y": 143,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -210,12 +236,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 119,
-			"y": 136
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 156,
@@ -232,7 +252,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Cable coil",
 				"amount": 5,
 				"price": "$10",
@@ -240,7 +259,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Crowbar",
 				"amount": 5,
 				"price": "$10",
@@ -248,7 +266,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Welding tool",
 				"amount": 5,
 				"price": "$10",
@@ -256,7 +273,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Wirecutters",
 				"amount": 5,
 				"price": "$10",
@@ -264,7 +280,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Wrench",
 				"amount": 5,
 				"price": "$10",
@@ -272,7 +287,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Analyzer",
 				"amount": 5,
 				"price": "$10",
@@ -280,7 +294,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "T-ray scanner",
 				"amount": 5,
 				"price": "$10",
@@ -288,7 +301,6 @@
 			},
 			{
 				"index": 8,
-				"code": "08",
 				"name": "Screwdriver",
 				"amount": 5,
 				"price": "$10",
@@ -296,7 +308,6 @@
 			},
 			{
 				"index": 9,
-				"code": "09",
 				"name": "Solder",
 				"amount": 5,
 				"price": "$10",
@@ -304,7 +315,6 @@
 			},
 			{
 				"index": 10,
-				"code": "10",
 				"name": "Silicate sprayer",
 				"amount": 5,
 				"price": "$10",

@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 42,
 			"y": 14,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -28,
+			"hit_y": 4,
+			"hit_width": 89,
+			"hit_height": 29
 		},
 		{
 			"id": "display",
@@ -47,6 +51,28 @@
 			"y": 154,
 			"layer": 11.25,
 			"text_color": "#ffe678"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 109,
+			"y": 136,
+			"layer": 11.25,
+			"text_color": "#ffe678"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 107,
+			"y": 118,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -209,12 +235,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 107,
-			"y": 111
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 156,
@@ -231,7 +251,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Meson scanners",
 				"amount": 5,
 				"price": "$10",
@@ -239,7 +258,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Material scanners",
 				"amount": 5,
 				"price": "$10",
@@ -247,7 +265,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Multitool",
 				"amount": 5,
 				"price": "$10",
@@ -255,7 +272,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Airlock board",
 				"amount": 5,
 				"price": "$10",
@@ -263,7 +279,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Airshield board",
 				"amount": 5,
 				"price": "$10",
@@ -271,7 +286,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "APC board",
 				"amount": 5,
 				"price": "$10",
@@ -279,7 +293,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "Air alarm board",
 				"amount": 5,
 				"price": "$10",
@@ -287,7 +300,6 @@
 			},
 			{
 				"index": 8,
-				"code": "08",
 				"name": "Fire alarm board",
 				"amount": 5,
 				"price": "$10",
@@ -295,7 +307,6 @@
 			},
 			{
 				"index": 9,
-				"code": "09",
 				"name": "Intercom board",
 				"amount": 5,
 				"price": "$10",
@@ -303,7 +314,6 @@
 			},
 			{
 				"index": 10,
-				"code": "10",
 				"name": "High-capacity cell",
 				"amount": 5,
 				"price": "$10",
@@ -311,7 +321,6 @@
 			},
 			{
 				"index": 11,
-				"code": "11",
 				"name": "Fuel can",
 				"amount": 5,
 				"price": "$10",
@@ -319,7 +328,6 @@
 			},
 			{
 				"index": 12,
-				"code": "12",
 				"name": "Capacitor",
 				"amount": 5,
 				"price": "$10",
@@ -327,7 +335,6 @@
 			},
 			{
 				"index": 13,
-				"code": "13",
 				"name": "Holomap",
 				"amount": 5,
 				"price": "$10",
@@ -335,7 +342,6 @@
 			},
 			{
 				"index": 14,
-				"code": "14",
 				"name": "Sulphuric acid",
 				"amount": 5,
 				"price": "$10",
@@ -343,7 +349,6 @@
 			},
 			{
 				"index": 15,
-				"code": "15",
 				"name": "Construction permit",
 				"amount": 5,
 				"price": "$10",
@@ -351,7 +356,6 @@
 			},
 			{
 				"index": 16,
-				"code": "16",
 				"name": "Engineering tape",
 				"amount": 5,
 				"price": "$10",
@@ -359,7 +363,6 @@
 			},
 			{
 				"index": 17,
-				"code": "17",
 				"name": "Atmos tape",
 				"amount": 5,
 				"price": "$10",
@@ -367,7 +370,6 @@
 			},
 			{
 				"index": 18,
-				"code": "18",
 				"name": "RCL",
 				"amount": 5,
 				"price": "$10",

@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 79,
 			"y": 14,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -25,
+			"hit_y": 4,
+			"hit_width": 84,
+			"hit_height": 32
 		},
 		{
 			"id": "display",
@@ -47,6 +51,28 @@
 			"y": 158,
 			"layer": 11.25,
 			"text_color": "#ffe678"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 23,
+			"y": 140,
+			"layer": 11.25,
+			"text_color": "#ffe678"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 21,
+			"y": 122,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -210,12 +236,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 21,
-			"y": 115
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 148,
@@ -232,7 +252,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Metal",
 				"amount": 5,
 				"price": "$10",
@@ -240,7 +259,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Glass",
 				"amount": 5,
 				"price": "$10",
@@ -248,7 +266,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Wood",
 				"amount": 5,
 				"price": "$10",
@@ -256,7 +273,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Carpet",
 				"amount": 5,
 				"price": "$10",
@@ -264,7 +280,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Arcade tiles",
 				"amount": 5,
 				"price": "$10",
@@ -272,7 +287,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Poster",
 				"amount": 5,
 				"price": "$10",
@@ -280,7 +294,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "Lights",
 				"amount": 5,
 				"price": "$10",

@@ -75,9 +75,9 @@ var/list/vending_wire_colours = list(
 	var/colour = E.schema_def?["text_color"]
 	return mind_ui_schema_valid_color(colour) ? colour : default
 
-////////////////// DISPLAY ////////////////////
-// Near the keypad: the product code typed and its price, or what the machine has to say. Two lines of 7 characters,
-// 27 pixels wide and 12 high. The schema's "text_color" changes its colour.
+////////////////// DISPLAYS ////////////////////
+// Beside the shelves: the price and stock of the product under the mouse, the price left to pay, or what the machine has to
+// say. Two lines of 7 characters, 27 pixels wide and 12 high. The schema's "text_color" changes its colour.
 
 /obj/abstract/mind_ui_element/vending_display
 	name = "Display"
@@ -96,9 +96,19 @@ var/list/vending_wire_colours = list(
 	var/datum/mind_ui/window/vending/W = vending_window_of(src)
 	if(!W)
 		return
-	var/list/lines = W.GetDisplayLines()
+	var/list/lines = GetLines(W)
 	overlays += vending_led_text(lines[1], 0, line_gap, colour)
 	overlays += vending_led_text(lines[2], 0, 0, colour)
+
+/obj/abstract/mind_ui_element/vending_display/proc/GetLines(var/datum/mind_ui/window/vending/W)
+	return W.GetDisplayLines()
+
+// The second display: the money on the ID you wear or hold, which pays for what you click
+/obj/abstract/mind_ui_element/vending_display/balance
+	name = "Balance"
+
+/obj/abstract/mind_ui_element/vending_display/balance/GetLines(var/datum/mind_ui/window/vending/W)
+	return W.GetBalanceLines()
 
 ////////////////// TICKER ////////////////////
 // The LED strip of the machine, scrolling its ads like the HTML window's marquee. The schema's "text_width"
@@ -126,7 +136,9 @@ var/list/vending_wire_colours = list(
 	var/obj/machinery/vending/V = GetHost()
 	if(!istype(V))
 		return
-	var/list/messages = V.mind_ui_ticker_messages()
+	var/datum/mind_ui/window/vending/W = vending_window_of(src)
+	var/datum/data/vending_product/hovered = W?.GetHoveredProduct()
+	var/list/messages = hovered ? list(hovered.product_name) : V.mind_ui_ticker_messages()
 	var/new_text = ""
 	for(var/i = 1 to messages.len)
 		new_text += "[i > 1 ? " * " : ""][uppertext(vending_led_clean(messages[i]))]"
@@ -186,7 +198,9 @@ var/list/vending_wire_colours = list(
 	overlays += vending_led_text(line, max(0, x), 0, colour)
 
 ////////////////// PRODUCT ////////////////////
-// One product on the shelf, in its spiral. Click it to type its code. Built by the schema's "products" repeat, as "product".
+// One product on the shelf, in its spiral. Built by the schema's "products" repeat, as "product". Its label shows its price,
+// amber if the ID you wear can't pay it, and a click buys it, see /obj/machinery/vending/proc/mind_ui_buy(). While the mouse
+// is over it, the display shows its price and stock, and the ticker its name.
 
 /obj/abstract/mind_ui_element/hoverable/vending_product
 	name = "Product"
@@ -195,7 +209,6 @@ var/list/vending_wire_colours = list(
 	layer = MIND_UI_BACK
 	element_flags = MINDUI_FLAG_TOOLTIP
 	var/index = 0	// of the product, in its category
-	var/code = ""
 
 // Products of the upper rows are drawn over the ones below them, whose tops reach their labels on tight shelves
 /obj/abstract/mind_ui_element/hoverable/vending_product/UpdateUIScreenLoc()
@@ -215,9 +228,9 @@ var/list/vending_wire_colours = list(
 	if(index != entry["index"])
 		index = entry["index"]
 		UpdateUIScreenLoc()
-	code = entry["code"]
 	var/datum/data/vending_product/R = V.GetProductByID(index, W.category)
 	var/in_stock = R && R.amount > 0
+	var/dimmed = in_stock && Unaffordable(R, entry, W)
 
 	// What's behind the coil, back to front. BYOND draws each underlay added below the ones before it, so they're the overlays
 	// of a single underlay, which are drawn in the order they're added.
@@ -240,19 +253,16 @@ var/list/vending_wire_colours = list(
 				stack.overlays += behind
 			art.pixel_y += VENDING_PRODUCT_ART_Y
 			stack.overlays += art
+	if(dimmed) // greyed out, like a product behind dusty glass
+		stack.color = list(0.21, 0.21, 0.21, 0.5, 0.5, 0.5, 0.07, 0.07, 0.07)
 	underlays.Cut()
 	overlays.Cut()
 	underlays += stack
-	overlays += image(icon, "label")
-	overlays += vending_led_text(code, 16 - round(vending_led_width(code) / 2), 1, in_stock ? "#62ff5a" : "#ff3a2a")
+	overlays += GetLabel(R, entry, in_stock, dimmed)
 
 	name = entry["name"]
 	tooltip_title = entry["name"]
-	if(!in_stock)
-		tooltip_content = "Code [code]<br><b>SOLD OUT</b>"
-	else
-		var/price = entry["price"] == "FREE" ? "Free" : entry["price"]
-		tooltip_content = "Code [code] - [price]<br>[R.amount] left"
+	tooltip_content = GetTooltip(R, entry, in_stock, dimmed)
 
 // How many times bigger a product slot draws its product: the schema's "art_scale", for shelves of a few big products
 /proc/vending_art_scale(var/obj/abstract/mind_ui_element/E)
@@ -260,22 +270,91 @@ var/list/vending_wire_colours = list(
 	return isnum(scale) && scale > 0 ? scale : 1
 
 /obj/abstract/mind_ui_element/hoverable/vending_product/OnClick(var/mob/user, var/params)
-	if(code)
-		Act("select", list("code" = code))
+	if(index)
+		Act("buy", list("index" = "[index]"))
+
+/obj/abstract/mind_ui_element/hoverable/vending_product/StartHovering(var/location, var/control, var/params)
+	..()
+	vending_window_of(src)?.SetHovered(index)
+
+/obj/abstract/mind_ui_element/hoverable/vending_product/StopHovering()
+	..()
+	var/datum/mind_ui/window/vending/W = vending_window_of(src)
+	if(W?.hovered == index)
+		W.SetHovered(0)
+
+// The label under the product: its price, green, amber if the ID you wear can't pay it, or red once it's sold out
+/obj/abstract/mind_ui_element/hoverable/vending_product/proc/GetLabel(var/datum/data/vending_product/R, var/list/entry, var/in_stock, var/dimmed)
+	var/text = "SOLD"
+	if(in_stock)
+		text = entry["price"] == "FREE" ? "FREE" : vending_label_price(R.price)
+	. = list(image(icon, "price_label"))
+	. += vending_led_text(text, 8 + round((17 - vending_led_width(text)) / 2), 1, !in_stock ? "#ff3a2a" : (dimmed ? "#ffb32a" : "#62ff5a"))
+
+/obj/abstract/mind_ui_element/hoverable/vending_product/proc/GetTooltip(var/datum/data/vending_product/R, var/list/entry, var/in_stock, var/dimmed)
+	if(!in_stock)
+		return "<b>SOLD OUT</b>"
+	var/datum/mind_ui/window/vending/W = vending_window_of(src)
+	var/obj/machinery/vending/V = GetHost()
+	var/stock = entry["price"] == "FREE" ? "Free, [R.amount] left." : "[entry["price"]], [R.amount] left."
+	if(V?.edit_mode && W?.selected != index)
+		return "[stock]<br>Click to select it for the owner panel, then again to buy it."
+	if(entry["price"] == "FREE")
+		return "[stock]<br>Click to take one."
+	if(dimmed)
+		return "[stock]<br>The ID you wear only has [vending_led_price(W.balance)]. Pay with cash in the card reader."
+	if(isnull(W?.balance))
+		return "[stock]<br>Click to buy it, then swipe a card or insert cash in the card reader."
+	return "[stock]<br>Click to buy it with the ID you wear."
+
+// Whether the viewer can't pay for R with the ID they wear, see /datum/mind_ui/window/vending/var/balance
+/obj/abstract/mind_ui_element/hoverable/vending_product/proc/Unaffordable(var/datum/data/vending_product/R, var/list/entry, var/datum/mind_ui/window/vending/W)
+	return entry["price"] != "FREE" && isnum(W.balance) && W.balance < R.price
+
+// A price as a product label shows it, in 4 characters
+/proc/vending_label_price(var/price)
+	if(price < 1000)
+		return "$[price]"
+	if(price < 10000)
+		return "$[round(price / 1000)]K"
+	return "$$$$"
 
 ////////////////// PRODUCT BIN ////////////////////
 // Where products drop. They really land on the machine's tile, with the change and the coins it gives back, which the window
 // covers: the bin shows what's on top of that pile, and hands it over when clicked. Twice a second, it also checks that the
 // machine is still in reach (see /datum/mind_ui/window/vending/ComputeStatus()), and what lies on its tile.
+// Clicks anywhere in the bin's opening take what's in it: the schema's "hit_x", "hit_y", "hit_width" and "hit_height" give
+// the opening, from the bin's bottom left. Without them, only the item itself takes clicks.
 
 /obj/abstract/mind_ui_element/hoverable/vending_bin
 	name = "Product bin"
-	icon = null
-	icon_state = ""
+	icon = 'icons/ui/32x32.dmi'
+	icon_state = "blank"
 	layer = VENDING_LAYER_BIN
 	element_flags = MINDUI_FLAG_TOOLTIP | MINDUI_FLAG_FAST_PROCESSING
 	hover_state = FALSE
 	var/shown = null	// \ref of the item the bin shows, to notice when it's another
+
+// Stretches the bin's blank icon over its opening, whose every pixel then takes clicks. The item it shows isn't stretched.
+/obj/abstract/mind_ui_element/hoverable/vending_bin/proc/UpdateHitBox()
+	var/list/box = vending_hit_box(src)
+	if(!box)
+		transform = null
+		mouse_opacity = 1
+		return
+	transform = matrix(box[3] / world.icon_size, 0, box[1] + (box[3] - world.icon_size) / 2, 0, box[4] / world.icon_size, box[2] + (box[4] - world.icon_size) / 2)
+	mouse_opacity = 2
+
+// The box the schema's "hit_x", "hit_y", "hit_width" and "hit_height" give an element, as list(x, y, width, height) from its bottom left, or null
+/proc/vending_hit_box(var/obj/abstract/mind_ui_element/E)
+	var/list/def = E?.schema_def
+	if(!def)
+		return null
+	var/width = def["hit_width"]
+	var/height = def["hit_height"]
+	if(!isnum(width) || !isnum(height) || width <= 0 || height <= 0)
+		return null
+	return list(isnum(def["hit_x"]) ? def["hit_x"] : 0, isnum(def["hit_y"]) ? def["hit_y"] : 0, width, height)
 
 /obj/abstract/mind_ui_element/hoverable/vending_bin/process()
 	var/datum/mind_ui/window/vending/W = vending_window_of(src)
@@ -287,18 +366,20 @@ var/list/vending_wire_colours = list(
 		UpdateIcon()
 
 /obj/abstract/mind_ui_element/hoverable/vending_bin/UpdateIcon(var/appear = FALSE)
+	UpdateHitBox()
 	overlays.Cut()
 	shown = null
 	var/obj/machinery/vending/V = GetHost()
 	var/obj/item/I = istype(V) ? V.mind_ui_bin_item() : null
 	tooltip_title = "Product bin"
-	tooltip_content = ""
+	tooltip_content = "Empty."
 	if(!I)
 		return
 	shown = "\ref[I]"
 	var/image/art = image(null)
 	art.appearance = I.appearance
 	art = vending_slot_art(art)
+	art.appearance_flags = RESET_TRANSFORM // not stretched with the hit box
 	art.mouse_opacity = 1 // clicked through the hole of the frame
 	overlays += art
 	tooltip_title = capitalize("[I]")
@@ -367,7 +448,7 @@ var/list/vending_wire_colours = list(
 	icon_state = hovering ? "[base_icon_state]-hover" : base_icon_state
 	if(V.currently_vending)
 		tooltip_title = "Pay for [V.currently_vending.product_name]"
-		tooltip_content = "$[max(0, V.currently_vending.price - V.credits_held)] to pay. Swipe a card or insert cash, or click to pay with the ID you wear.<br>C on the keypad cancels."
+		tooltip_content = "$[max(0, V.currently_vending.price - V.credits_held)] to pay. Swipe a card or insert cash, or click to pay with the ID you wear.<br>CANCEL stops paying for it."
 	else
 		tooltip_title = "Card reader"
 		tooltip_content = V.mind_ui_reader_hint()

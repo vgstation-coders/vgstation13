@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 63,
 			"y": 18,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -3,
+			"hit_y": 0,
+			"hit_width": 39,
+			"hit_height": 32
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 94,
 			"layer": 11.25,
 			"text_color": "#ffbe50"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 130,
+			"y": 72,
+			"layer": 11.25,
+			"text_color": "#ffbe50"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts_brass.dmi",
+			"icon_state": "cancel",
+			"x": 160,
+			"y": 73,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -222,12 +248,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad/row/brass",
-			"x": 129,
-			"y": 68
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 200,
@@ -244,7 +264,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Gold Rush",
 				"amount": 5,
 				"price": "$10",
@@ -252,7 +271,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Diamond Hands",
 				"amount": 5,
 				"price": "$10",
@@ -260,7 +278,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Phazon Fortune",
 				"amount": 5,
 				"price": "$10",

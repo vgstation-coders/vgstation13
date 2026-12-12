@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 44,
 			"y": 10,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -28,
+			"hit_y": 4,
+			"hit_width": 89,
+			"hit_height": 29
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 177,
 			"layer": 11.25,
 			"text_color": "#5affc8"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 111,
+			"y": 159,
+			"layer": 11.25,
+			"text_color": "#5affc8"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 109,
+			"y": 141,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -219,12 +245,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 109,
-			"y": 134
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 154,
@@ -241,7 +261,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Banana",
 				"amount": 5,
 				"price": "$10",
@@ -249,7 +268,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Berry",
 				"amount": 5,
 				"price": "$10",
@@ -257,7 +275,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Carrot",
 				"amount": 5,
 				"price": "$10",
@@ -265,7 +282,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Chanterelle",
 				"amount": 5,
 				"price": "$10",
@@ -273,7 +289,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Chili",
 				"amount": 5,
 				"price": "$10",
@@ -281,7 +296,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Corn",
 				"amount": 5,
 				"price": "$10",
@@ -289,7 +303,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "Eggplant",
 				"amount": 5,
 				"price": "$10",
@@ -297,7 +310,6 @@
 			},
 			{
 				"index": 8,
-				"code": "08",
 				"name": "Potato",
 				"amount": 5,
 				"price": "$10",
@@ -305,7 +317,6 @@
 			},
 			{
 				"index": 9,
-				"code": "09",
 				"name": "Diona",
 				"amount": 5,
 				"price": "$10",
@@ -313,7 +324,6 @@
 			},
 			{
 				"index": 10,
-				"code": "10",
 				"name": "Soya",
 				"amount": 5,
 				"price": "$10",
@@ -321,7 +331,6 @@
 			},
 			{
 				"index": 11,
-				"code": "11",
 				"name": "Sunflower",
 				"amount": 5,
 				"price": "$10",
@@ -329,7 +338,6 @@
 			},
 			{
 				"index": 12,
-				"code": "12",
 				"name": "Rose",
 				"amount": 5,
 				"price": "$10",
@@ -337,7 +345,6 @@
 			},
 			{
 				"index": 13,
-				"code": "13",
 				"name": "Tomato",
 				"amount": 5,
 				"price": "$10",
@@ -345,7 +352,6 @@
 			},
 			{
 				"index": 14,
-				"code": "14",
 				"name": "Tower cap",
 				"amount": 5,
 				"price": "$10",
@@ -353,7 +359,6 @@
 			},
 			{
 				"index": 15,
-				"code": "15",
 				"name": "Wheat",
 				"amount": 5,
 				"price": "$10",
@@ -361,7 +366,6 @@
 			},
 			{
 				"index": 16,
-				"code": "16",
 				"name": "Apple",
 				"amount": 5,
 				"price": "$10",
@@ -369,7 +373,6 @@
 			},
 			{
 				"index": 17,
-				"code": "17",
 				"name": "Poppy",
 				"amount": 5,
 				"price": "$10",
@@ -377,7 +380,6 @@
 			},
 			{
 				"index": 18,
-				"code": "18",
 				"name": "Ambrosia",
 				"amount": 5,
 				"price": "$10",
@@ -385,7 +387,6 @@
 			},
 			{
 				"index": 19,
-				"code": "19",
 				"name": "White beet",
 				"amount": 5,
 				"price": "$10",
@@ -393,7 +394,6 @@
 			},
 			{
 				"index": 20,
-				"code": "20",
 				"name": "Sugarcane",
 				"amount": 5,
 				"price": "$10",

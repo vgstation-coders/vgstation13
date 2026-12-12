@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 72,
 			"y": 16,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -18,
+			"hit_y": 4,
+			"hit_width": 69,
+			"hit_height": 25
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 164,
 			"layer": 11.25,
 			"text_color": "#8cffa0"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 161,
+			"y": 146,
+			"layer": 11.25,
+			"text_color": "#8cffa0"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts_brass.dmi",
+			"icon_state": "cancel",
+			"x": 159,
+			"y": 128,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -222,12 +248,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad/brass",
-			"x": 159,
-			"y": 121
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 204,
@@ -244,7 +264,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Gin",
 				"amount": 5,
 				"price": "$10",
@@ -252,7 +271,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Whiskey",
 				"amount": 5,
 				"price": "$10",
@@ -260,7 +278,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Tequila",
 				"amount": 5,
 				"price": "$10",
@@ -268,7 +285,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Vodka",
 				"amount": 5,
 				"price": "$10",
@@ -276,7 +292,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Vermouth",
 				"amount": 5,
 				"price": "$10",
@@ -284,7 +299,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Rum",
 				"amount": 5,
 				"price": "$10",
@@ -292,7 +306,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "Wine",
 				"amount": 5,
 				"price": "$10",
@@ -300,7 +313,6 @@
 			},
 			{
 				"index": 8,
-				"code": "08",
 				"name": "Cognac",
 				"amount": 5,
 				"price": "$10",
@@ -308,7 +320,6 @@
 			},
 			{
 				"index": 9,
-				"code": "09",
 				"name": "Kahlua",
 				"amount": 5,
 				"price": "$10",
@@ -316,7 +327,6 @@
 			},
 			{
 				"index": 10,
-				"code": "10",
 				"name": "Sake",
 				"amount": 5,
 				"price": "$10",
@@ -324,7 +334,6 @@
 			},
 			{
 				"index": 11,
-				"code": "11",
 				"name": "Triple sec",
 				"amount": 5,
 				"price": "$10",
@@ -332,7 +341,6 @@
 			},
 			{
 				"index": 12,
-				"code": "12",
 				"name": "Blue curacao",
 				"amount": 5,
 				"price": "$10",
@@ -340,7 +348,6 @@
 			},
 			{
 				"index": 13,
-				"code": "13",
 				"name": "Bitters",
 				"amount": 5,
 				"price": "$10",
@@ -348,7 +355,6 @@
 			},
 			{
 				"index": 14,
-				"code": "14",
 				"name": "Schnapps",
 				"amount": 5,
 				"price": "$10",
@@ -356,7 +362,6 @@
 			},
 			{
 				"index": 15,
-				"code": "15",
 				"name": "Fireball",
 				"amount": 5,
 				"price": "$10",
@@ -364,7 +369,6 @@
 			},
 			{
 				"index": 16,
-				"code": "16",
 				"name": "Beer",
 				"amount": 5,
 				"price": "$10",

@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 47,
 			"y": 23,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -15,
+			"hit_y": 1,
+			"hit_width": 63,
+			"hit_height": 73
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 144,
 			"layer": 11.25,
 			"text_color": "#ffb32a"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 111,
+			"y": 126,
+			"layer": 11.25,
+			"text_color": "#ffb32a"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 109,
+			"y": 108,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -219,12 +245,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 109,
-			"y": 101
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 148,
@@ -241,7 +261,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Water",
 				"amount": 5,
 				"price": "$10",
@@ -249,7 +268,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Small water",
 				"amount": 5,
 				"price": "$10",
@@ -257,7 +275,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Soda water",
 				"amount": 5,
 				"price": "$10",

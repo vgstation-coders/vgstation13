@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 46,
 			"y": 48,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -24,
+			"hit_y": 4,
+			"hit_width": 82,
+			"hit_height": 17
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 164,
 			"layer": 11.25,
 			"text_color": "#ffd250"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 111,
+			"y": 146,
+			"layer": 11.25,
+			"text_color": "#ffd250"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 109,
+			"y": 128,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -221,12 +247,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 109,
-			"y": 121
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 148,
@@ -243,7 +263,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Dan meat",
 				"amount": 5,
 				"price": "$10",
@@ -251,7 +270,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Dan meat",
 				"amount": 5,
 				"price": "$10",
@@ -259,7 +277,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Dan meat",
 				"amount": 5,
 				"price": "$10",
@@ -267,7 +284,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Dan meat",
 				"amount": 5,
 				"price": "$10",
@@ -275,7 +291,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Dan meat",
 				"amount": 5,
 				"price": "$10",
@@ -283,7 +298,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Dan meat",
 				"amount": 5,
 				"price": "$10",

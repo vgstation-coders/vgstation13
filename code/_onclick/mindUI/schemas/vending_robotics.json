@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 79,
 			"y": 14,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -25,
+			"hit_y": 4,
+			"hit_width": 84,
+			"hit_height": 32
 		},
 		{
 			"id": "display",
@@ -47,6 +51,28 @@
 			"y": 156,
 			"layer": 11.25,
 			"text_color": "#6edcff"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 23,
+			"y": 138,
+			"layer": 11.25,
+			"text_color": "#6edcff"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 21,
+			"y": 120,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -210,12 +236,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 21,
-			"y": 113
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 148,
@@ -232,7 +252,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Labcoat",
 				"amount": 5,
 				"price": "$10",
@@ -240,7 +259,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Roboticist jumpsuit",
 				"amount": 5,
 				"price": "$10",
@@ -248,7 +266,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Cable coil",
 				"amount": 5,
 				"price": "$10",
@@ -256,7 +273,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Flash",
 				"amount": 5,
 				"price": "$10",
@@ -264,7 +280,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "High-capacity cell",
 				"amount": 5,
 				"price": "$10",
@@ -272,7 +287,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Proximity sensor",
 				"amount": 5,
 				"price": "$10",
@@ -280,7 +294,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "Signaler",
 				"amount": 5,
 				"price": "$10",
@@ -288,7 +301,6 @@
 			},
 			{
 				"index": 8,
-				"code": "08",
 				"name": "Health analyzer",
 				"amount": 5,
 				"price": "$10",
@@ -296,7 +308,6 @@
 			},
 			{
 				"index": 9,
-				"code": "09",
 				"name": "Scalpel",
 				"amount": 5,
 				"price": "$10",
@@ -304,7 +315,6 @@
 			},
 			{
 				"index": 10,
-				"code": "10",
 				"name": "Circular saw",
 				"amount": 5,
 				"price": "$10",
@@ -312,7 +322,6 @@
 			},
 			{
 				"index": 11,
-				"code": "11",
 				"name": "Anesthetic tank",
 				"amount": 5,
 				"price": "$10",
@@ -320,7 +329,6 @@
 			},
 			{
 				"index": 12,
-				"code": "12",
 				"name": "Medical mask",
 				"amount": 5,
 				"price": "$10",
@@ -328,7 +336,6 @@
 			},
 			{
 				"index": 13,
-				"code": "13",
 				"name": "Screwdriver",
 				"amount": 5,
 				"price": "$10",
@@ -336,7 +343,6 @@
 			},
 			{
 				"index": 14,
-				"code": "14",
 				"name": "Crowbar",
 				"amount": 5,
 				"price": "$10",

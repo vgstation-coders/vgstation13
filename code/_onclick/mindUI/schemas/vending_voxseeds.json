@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 49,
 			"y": 13,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -25,
+			"hit_y": 4,
+			"hit_width": 83,
+			"hit_height": 27
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 153,
 			"layer": 11.25,
 			"text_color": "#78ffc8"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 112,
+			"y": 135,
+			"layer": 11.25,
+			"text_color": "#78ffc8"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 110,
+			"y": 117,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -219,12 +245,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 110,
-			"y": 110
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 148,
@@ -241,7 +261,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Breadfruit",
 				"amount": 5,
 				"price": "$10",
@@ -249,7 +268,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Woodapple",
 				"amount": 5,
 				"price": "$10",
@@ -257,7 +275,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Chickenshroom",
 				"amount": 5,
 				"price": "$10",
@@ -265,7 +282,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Garlic",
 				"amount": 5,
 				"price": "$10",
@@ -273,7 +289,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Aloe",
 				"amount": 5,
 				"price": "$10",
@@ -281,7 +296,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Pitcher",
 				"amount": 5,
 				"price": "$10",
@@ -289,7 +303,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "Vaporsac",
 				"amount": 5,
 				"price": "$10",
@@ -297,7 +310,6 @@
 			},
 			{
 				"index": 8,
-				"code": "08",
 				"name": "Mushroomman spores",
 				"amount": 5,
 				"price": "$10",

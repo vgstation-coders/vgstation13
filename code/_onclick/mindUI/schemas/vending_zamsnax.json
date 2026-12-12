@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 44,
 			"y": 14,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -26,
+			"hit_y": 4,
+			"hit_width": 85,
+			"hit_height": 30
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 152,
 			"layer": 11.25,
 			"text_color": "#ffd23c"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 109,
+			"y": 134,
+			"layer": 11.25,
+			"text_color": "#ffd23c"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 107,
+			"y": 116,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -218,12 +244,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 107,
-			"y": 109
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 152,
@@ -240,7 +260,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Sulphuric Splash",
 				"amount": 5,
 				"price": "$10",
@@ -248,7 +267,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Formic Fizz",
 				"amount": 5,
 				"price": "$10",
@@ -256,7 +274,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Trusty Tea",
 				"amount": 5,
 				"price": "$10",
@@ -264,7 +281,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Tannic Thunder",
 				"amount": 5,
 				"price": "$10",
@@ -272,7 +288,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Zamitos",
 				"amount": 5,
 				"price": "$10",
@@ -280,7 +295,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Moon Cheese",
 				"amount": 5,
 				"price": "$10",

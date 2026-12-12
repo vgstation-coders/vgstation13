@@ -2,26 +2,28 @@
 	Diegetic vending machine interfaces.
 
 	Unless they turn off the "Diegetic vendors" game preference, players get a picture of the machine instead of its HTML window:
-	its products on shelves behind the glass, a keypad, a coin slot, a card reader, a product bin and, once the maintenance
-	hatch is unscrewed, its wires. They do everything the HTML window does.
+	its products on shelves behind the glass with their prices, two displays, a CANCEL key, a coin slot, a card reader, a product
+	bin and, once the maintenance hatch is unscrewed, its wires. They do everything the HTML window does.
 
 	* A vending machine's mind_ui_schema (code/_onclick/mindUI/schemas/vending_<name>.json) draws the machine, and places
-	  its shelf of products and its controls (display, ticker, coin slot, card reader, hatch, shelf and page buttons) where
-	  its frame has room for them. They're the element types of vending_elements.dm, whose icons a schema can swap for others
-	  with the same states (icons/ui/vending/parts_*.dmi, holders_*.dmi) to match its machine. Machines without a schema of
-	  their own get vending_generic, a plain grey machine.
-	  The keypad, the wire panel and the owner panel are shared schemas (vending_keypad*.json, vending_wire_panel.json,
-	  vending_owner_panel.json), included as /datum/mind_ui/vending_controls children.
+	  its shelf of products and its controls (displays, ticker, CANCEL key, coin slot, card reader, hatch, shelf and page
+	  buttons) where its frame has room for them. They're the element types of vending_elements.dm, whose icons a schema can
+	  swap for others with the same states (icons/ui/vending/parts_*.dmi, holders_*.dmi) to match its machine. Machines without
+	  a schema of their own get vending_generic, a plain grey machine.
+	  The wire panel and the owner panel are shared schemas (vending_wire_panel.json, vending_owner_panel.json), included as
+	  /datum/mind_ui/vending_controls children.
 	* Custom machines (is_custom_machine, like the Sales machine) are stocked and priced by their owner: swiping the linked ID
-	  on the card reader turns edit mode on, which shows the owner panel beside the machine.
-	* The window (/datum/mind_ui/window/vending) remembers what each viewer typed and which shelf they look at. The machine
-	  gives the data (/obj/machinery/vending/mind_ui_data()) and does the actions (/obj/machinery/vending/mind_ui_act()).
+	  on the card reader turns edit mode on, which shows the owner panel beside the machine. In edit mode, a first click on a
+	  product selects it for the owner panel, and a second one buys it.
+	* The window (/datum/mind_ui/window/vending) remembers which shelf each viewer looks at, and the product under their mouse.
+	  The machine gives the data (/obj/machinery/vending/mind_ui_data()) and does the actions (/obj/machinery/vending/mind_ui_act()).
 	* Products are drawn like a new one of their item, see /obj/machinery/vending/proc/mind_ui_product_image().
 
-	Buying: click a product, or type its code on the keypad, to see its price, then press E. Products with a price
-	then wait for a card swiped or cash inserted in the card reader, or a click on the reader to pay with the ID you wear.
-	C cancels. What's bought drops on the machine's tile like with the HTML window, and shows in the product bin, which hands
-	it over when clicked: the window covers that tile.
+	Buying: the labels show the prices, amber for those the ID you wear or hold can't pay, whose balance shows on the second
+	display. The display shows the price and stock of the product under the mouse, and the ticker its name. A click on a
+	product buys it, paid at once with that ID. Without one, or if it can't pay, the product waits for a card swiped or cash
+	inserted in the card reader, and CANCEL gives back the cash inserted for it. What's bought drops on the machine's tile like
+	with the HTML window, and shows in the product bin, which hands it over when clicked: the window covers that tile.
 
 	The schemas centre the window on the screen. It closes as soon as the machine is out of reach.
 
@@ -35,10 +37,12 @@
 	single_instance = TRUE
 	var/category = VEND_CAT_NORMAL	// The shelf this viewer looks at, a VEND_CAT_*
 	var/page = 1
-	var/input = ""					// The product code typed, or picked by clicking a product
-	var/list/message = null			// The two lines the display shows instead of the input, until message_timer runs out
+	var/selected = 0				// In edit mode: the index of the product the owner panel acts on, on the shelf we look at
+	var/list/message = null			// The two lines the display shows instead of its usual ones, until message_timer runs out
 	var/message_timer = null
 	var/shelf_size = MIND_UI_SCHEMA_DEFAULT_REPEAT	// How many products one page of the shelf shows, the "max" of the schema's "products" repeat
+	var/hovered = 0					// The index of the product under the mouse, on the shelf we look at
+	var/balance = null				// The money on the ID the viewer wears, or null if they wear none. Read with the window's data.
 
 /datum/mind_ui/window/vending/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum, var/schema)
 	// One machine's window replaces another's, like the HTML window does. single_instance only replaces those with the same schema.
@@ -123,7 +127,7 @@
 	if(!(category in GetCategories()))
 		category = VEND_CAT_NORMAL
 		page = 1
-		input = ""
+		selected = 0
 	page = clamp(page, 1, GetPageCount())
 
 /datum/mind_ui/window/vending/proc/GetRecords()
@@ -151,26 +155,14 @@
 		return 1
 	return max(1, -round(-shown.len / shelf_size)) // round() with one argument floors
 
-// How many digits product codes have on this shelf
-/datum/mind_ui/window/vending/proc/CodeLength()
-	var/list/records = GetRecords()
-	return max(2, length("[records.len]"))
-
-/datum/mind_ui/window/vending/proc/FormatCode(var/index)
-	var/code = "[index]"
-	var/digits = CodeLength()
-	while(length(code) < digits)
-		code = "0[code]"
-	return code
-
-// The product the code typed stands for, on the shelf we look at
-/datum/mind_ui/window/vending/proc/GetInputProduct()
+// The product the owner panel acts on, in edit mode
+/datum/mind_ui/window/vending/proc/GetSelectedProduct()
 	var/obj/machinery/vending/V = host
-	if(!istype(V) || !input)
+	if(!istype(V) || !selected)
 		return null
-	return V.GetProductByID(text2num(input), category)
+	return V.GetProductByID(selected, category)
 
-// What the shelf shows on this page: for each product, its code and what its tooltip says
+// What the shelf shows on this page: for each product, what its label and tooltip say
 /datum/mind_ui/window/vending/proc/GetPageEntries(var/mob/user)
 	var/obj/machinery/vending/V = host
 	var/list/records = GetRecords()
@@ -183,11 +175,10 @@
 		var/datum/data/vending_product/R = records[i]
 		entries += list(list(
 			"index" = i,
-			"code" = FormatCode(i),
 			"name" = R.product_name,
 			"amount" = R.amount,
 			"price" = V.mind_ui_price_text(R, user),
-			"selected" = (input == FormatCode(i)),
+			"selected" = (R == V.currently_vending || V.edit_mode && i == selected),
 			))
 	return entries
 
@@ -199,25 +190,36 @@
 	position = ((position - 1 + direction) % categories.len + categories.len) % categories.len + 1
 	category = categories[position]
 	page = 1
-	input = ""
+	selected = 0
+	hovered = 0
 	ClearMessage(FALSE)
 
 /datum/mind_ui/window/vending/proc/ChangePage(var/direction)
 	var/pages = GetPageCount()
 	page = ((page - 1 + direction) % pages + pages) % pages + 1
+	hovered = 0
 	ClearMessage(FALSE)
 
-//////////////////// KEYPAD AND DISPLAY ////////////////////
-
-/datum/mind_ui/window/vending/proc/PressKey(var/key)
-	if(!istext(key) || length(key) != 1 || !findtext("0123456789", key))
+// The mouse went over the product of that index, or off the products (0): the display and the ticker show it
+/datum/mind_ui/window/vending/proc/SetHovered(var/index)
+	if(hovered == index)
 		return
-	ClearMessage(FALSE)
-	if(length(input) >= CodeLength())
-		input = ""
-	input += key
+	hovered = index
+	if(!active)
+		return
+	for(var/id in list("display", "ticker"))
+		var/obj/abstract/mind_ui_element/E = GetSchemaElement(id)
+		E?.UpdateIcon()
 
-// Shows two lines on the display for a while, instead of the code typed
+/datum/mind_ui/window/vending/proc/GetHoveredProduct()
+	var/obj/machinery/vending/V = host
+	if(!hovered || !istype(V))
+		return null
+	return V.GetProductByID(hovered, category)
+
+//////////////////// DISPLAYS ////////////////////
+
+// Shows two lines on the display for a while, instead of its usual ones
 /datum/mind_ui/window/vending/proc/ShowMessage(var/line1, var/line2 = "", var/duration = 2 SECONDS)
 	if(message_timer)
 		deltimer(message_timer)
@@ -246,18 +248,14 @@
 		return list("", "")
 	if(V.currently_vending)
 		return list("PAY", vending_led_price(max(0, V.currently_vending.price - V.credits_held)))
+	var/datum/data/vending_product/hovered_product = GetHoveredProduct()
+	if(hovered_product)
+		if(hovered_product.amount <= 0)
+			return list("SOLDOUT", "")
+		return list(V.mind_ui_price_text(hovered_product, GetUser()), hovered_product.amount < 100 ? "[hovered_product.amount] LEFT" : "PLENTY")
 	if(!V.product_records.len && !V.coin_records.len)
 		return list("EMPTY", "")
-	if(!input)
-		return list("--", "")
-	if(length(input) < CodeLength())
-		return list(input, "")
-	var/datum/data/vending_product/R = GetInputProduct()
-	if(!R)
-		return list(input, "?")
-	if(R.amount <= 0)
-		return list(input, "SOLDOUT")
-	return list(input, V.mind_ui_price_text(R, GetUser()))
+	return list("--", "")
 
 // A price as the display shows it, in 7 characters at most
 /proc/vending_led_price(var/price)
@@ -266,6 +264,12 @@
 	if(price >= 100000)
 		return "$[round(price / 1000)]K"
 	return "$[price]"
+
+// The two lines of the second display: the money on the ID the viewer wears
+/datum/mind_ui/window/vending/proc/GetBalanceLines()
+	if(isnull(balance))
+		return list("NO ID", "")
+	return list("BALANCE", vending_led_price(balance))
 
 //////////////////// VENDING ////////////////////
 
@@ -334,29 +338,6 @@
 		y = parent_ui.y
 		offset_layer = parent_ui.offset_layer
 	..()
-
-// The keypad: 1 to 9 in 3 columns, then C, 0 and E. 29 pixels wide, 39 high.
-/datum/mind_ui/vending_controls/keypad
-	schema_id = "vending_keypad"
-
-/datum/mind_ui/vending_controls/keypad/brass
-	schema_id = "vending_keypad_brass"
-
-/datum/mind_ui/vending_controls/keypad/chrome
-	schema_id = "vending_keypad_chrome"
-
-/datum/mind_ui/vending_controls/keypad/cheap
-	schema_id = "vending_keypad_cheap"
-
-/datum/mind_ui/vending_controls/keypad/dark
-	schema_id = "vending_keypad_dark"
-
-// The keypad of short machines: 1 to 5 and C, then 6 to 0 and E. 59 pixels wide, 19 high.
-/datum/mind_ui/vending_controls/keypad/row
-	schema_id = "vending_keypad_row"
-
-/datum/mind_ui/vending_controls/keypad/row/brass
-	schema_id = "vending_keypad_row_brass"
 
 // The wires, their lights, the speaker switch and the return box printer, shown beside the machine while its hatch is open.
 // 128 pixels wide, 112 high.
@@ -575,8 +556,8 @@ var/list/vending_art_raisings = list()
 			return "Swipe your ID here to link your account to this machine. Once it's linked, swipe it again to stock the machine and set its prices."
 		if(edit_mode)
 			return "Edit mode is on. Swipe the linked ID here again to turn it off."
-		return "Select a product and press E, then pay here with a card or cash. The owner swipes their ID here to stock the machine and set its prices."
-	return "Select a product and press E, then pay here with a card or cash. Vouchers go here too."
+		return "Click a product to buy it with the ID you wear, or pay for it here with a card or cash. The owner swipes their ID here to stock the machine and set its prices."
+	return "Click a product to buy it with the ID you wear, or pay for it here with a card or cash. Vouchers go here too."
 
 // The price of R for user, as the display and tooltips show it
 /obj/machinery/vending/proc/mind_ui_price_text(datum/data/vending_product/R, mob/user)
@@ -593,6 +574,21 @@ var/list/vending_art_raisings = list()
 		var/mob/living/silicon/robot/borg = user
 		return HAS_MODULE_QUIRK(borg, MODULE_CAN_BUY) ? TRUE : FALSE
 	return FALSE
+
+// The money on the card user wears or holds, which pays for what they buy (see charge_flow()): its wallet and its bank
+// account, like the wage HUD counts it. Null if they have none.
+/obj/machinery/vending/proc/mind_ui_balance(mob/user)
+	var/obj/item/weapon/card/card = user?.get_card()
+	if(!istype(card))
+		return null
+	. = 0
+	if(istype(card, /obj/item/weapon/card/id))
+		var/obj/item/weapon/card/id/id = card
+		if(istype(id.virtual_wallet, /datum/money_account))
+			. += id.virtual_wallet.money
+	var/datum/money_account/bank = get_money_account(card.associated_account_number)
+	if(bank)
+		. += bank.money
 
 /proc/vending_category_name(var/category)
 	switch(category)
@@ -631,6 +627,7 @@ var/list/vending_art_raisings = list()
 	var/datum/mind_ui/window/vending/W = ui
 	if(istype(W))
 		W.CheckView()
+		W.balance = mind_ui_balance(user)
 		if(edit_mode)
 			mind_ui_owner_data(., W)
 		.["category"] = W.category
@@ -670,14 +667,14 @@ var/list/vending_art_raisings = list()
 
 // What the owner panel shows, in edit mode: see /datum/mind_ui/vending_controls/owner_panel. Acts on the product W's viewer selected.
 /obj/machinery/vending/proc/mind_ui_owner_data(list/data, datum/mind_ui/window/vending/W)
-	var/datum/data/vending_product/R = W.GetInputProduct()
-	data["owner_selected"] = R ? copytext("[W.input] [uppertext(R.product_name)]", 1, 29) : "NONE"
+	var/datum/data/vending_product/R = W.GetSelectedProduct()
+	data["owner_selected"] = R ? copytext(uppertext(R.product_name), 1, 29) : "NONE"
 	var/can_price = R && R.amount > 0
 	data["price_state"] = can_price ? "price" : "price_off"
-	data["price_tip"] = can_price ? "Sets the price of [R.product_name]. It's [R.price ? "$[R.price]" : "free"]." : "Select a product in stock to set its price."
+	data["price_tip"] = can_price ? "Sets the price of [R.product_name]. It's [R.price ? "$[R.price]" : "free"]." : "Click a product in stock to set its price."
 	var/can_remove = R && R.amount <= 0
 	data["remove_state"] = can_remove ? "remove" : "remove_off"
-	data["remove_tip"] = can_remove ? "Takes [R.product_name] off the machine's list." : "Select a sold out product to take it off the machine's list."
+	data["remove_tip"] = can_remove ? "Takes [R.product_name] off the machine's list." : "Click a sold out product to take it off the machine's list."
 	data["sold_out_state"] = dont_render_OOS ? "toggle_off" : "toggle_on"
 	data["sold_out_tip"] = dont_render_OOS ? "Sold out products are hidden. Click to show them on the shelf." : "Sold out products show on the shelf. Click to hide them."
 	var/can_add = product_slogans.len < CUSTOM_VENDING_MAX_SLOGANS
@@ -709,22 +706,6 @@ var/list/vending_art_raisings = list()
 
 	switch(action)
 		// What only this viewer sees
-		if("key")
-			if(currently_vending)
-				W.ShowMessage("PAY", "OR C")
-			else
-				W.PressKey(params["key"])
-			playsound(src, 'sound/machines/click.ogg', 15, 1, -6)
-			W.Refresh()
-			return FALSE
-		if("select")
-			if(currently_vending)
-				W.ShowMessage("PAY", "OR C")
-			else
-				W.input = "[params["code"]]"
-				W.ClearMessage(FALSE)
-			W.Refresh()
-			return FALSE
 		if("category")
 			W.ChangeCategory(text2num(params["dir"]) < 0 ? -1 : 1)
 			W.Refresh()
@@ -738,20 +719,19 @@ var/list/vending_art_raisings = list()
 		if("clear")
 			playsound(src, 'sound/machines/click.ogg', 15, 1, -6)
 			if(!currently_vending)
-				W.input = ""
+				W.selected = 0
 				W.ClearMessage()
 				return FALSE
 			if(!vend_ready)
 				return mind_ui_busy(user, W)
 			cancel_purchase()
-			W.input = ""
 			W.ClearMessage(FALSE)
-		if("enter")
+		if("buy")
 			playsound(src, 'sound/machines/click.ogg', 15, 1, -6)
-			mind_ui_enter(user, W)
+			mind_ui_buy(user, W, text2num("[params["index"]]"))
 		if("pay")
 			if(!currently_vending)
-				to_chat(user, "<span class='notice'>Select a product first.</span>")
+				to_chat(user, "<span class='notice'>Click a product to buy it first.</span>")
 				return FALSE
 			if(!vend_ready)
 				return mind_ui_busy(user, W)
@@ -762,7 +742,7 @@ var/list/vending_art_raisings = list()
 				return FALSE
 			// Paying needs a product, but the owner of a custom machine swipes their ID to link it or to edit it
 			if(!currently_vending && (istype(I, /obj/item/weapon/card) && !isEmag(I) && !is_custom_machine || istype(I, /obj/item/weapon/spacecash)))
-				W.ShowMessage("SELECT", "ITEM")
+				W.ShowMessage("CLICK A", "PRODUCT")
 				W.Refresh()
 				return FALSE
 			if(!vend_ready && currently_vending)
@@ -776,11 +756,11 @@ var/list/vending_art_raisings = list()
 			if(coin && coin_records.len)
 				W.category = VEND_CAT_COIN
 				W.page = 1
-				W.input = ""
+				W.selected = 0
 		if("remove_coin")
 			// The coin pays for premium products, so it stays in while one waits for its payment
 			if(currently_vending)
-				W.ShowMessage("PAY", "OR C")
+				W.ShowMessage("PAY OR", "CANCEL")
 				W.Refresh()
 				return FALSE
 			if(!remove_coin(user))
@@ -816,12 +796,12 @@ var/list/vending_art_raisings = list()
 			if(!I || !stock_custom_item(I, user))
 				return FALSE
 		if("set_price")
-			if(!set_custom_price(W.GetInputProduct(), user))
+			if(!set_custom_price(W.GetSelectedProduct(), user))
 				return FALSE
 		if("remove_entry")
-			if(!delete_custom_entry(W.GetInputProduct(), user))
+			if(!delete_custom_entry(W.GetSelectedProduct(), user))
 				return FALSE
-			W.input = ""
+			W.selected = 0
 		if("rename")
 			if(!rename_custom_machine(user))
 				return FALSE
@@ -848,17 +828,28 @@ var/list/vending_art_raisings = list()
 	W.Refresh()
 	return FALSE
 
-// The E key: buys the product whose code was typed
-/obj/machinery/vending/proc/mind_ui_enter(mob/user, datum/mind_ui/window/vending/W)
+// A click on the product of that index, on the shelf W's viewer looks at: buys it, then pays for it with the ID user wears or
+// holds, if they have one. Without one, or if it can't pay, the product waits for a card or cash in the card reader, and another
+// click on it tries the ID again. In edit mode, the first click selects it for the owner panel instead.
+/obj/machinery/vending/proc/mind_ui_buy(mob/user, datum/mind_ui/window/vending/W, index)
+	var/datum/data/vending_product/R = GetProductByID(index, W.category)
 	if(currently_vending)
-		W.ShowMessage("PAY", "OR C")
+		if(R != currently_vending)
+			W.ShowMessage("PAY OR", "CANCEL")
+			return
+		if(!vend_ready)
+			mind_ui_busy(user, W)
+			return
+		pay_with_worn_card(user)
+		return
+	if(edit_mode && R && W.selected != index)
+		W.selected = index
+		W.ClearMessage(FALSE)
 		return
 	if(!vend_ready)
 		mind_ui_busy(user, W)
 		return
-	var/datum/data/vending_product/R = W.GetInputProduct()
 	if(!R)
-		W.input = ""
 		W.ShowMessage("ERROR")
 		playsound(src, 'sound/machines/buzz-two.ogg', 15, 1, -6)
 		return
@@ -875,11 +866,10 @@ var/list/vending_art_raisings = list()
 			W.ShowMessage("DENIED")
 		if(VEND_RESULT_NONE)
 			W.ShowMessage("ERROR")
-		if(VEND_RESULT_VENDED)
-			W.input = ""
 		if(VEND_RESULT_PENDING)
-			W.input = ""
 			W.ClearMessage(FALSE)
+			if(user.get_card())
+				pay_with_worn_card(user)
 
 // Clicking a wire of the wire panel: cuts, pulses, attaches or detaches, depending on what user holds. Returns TRUE if it did something.
 /obj/machinery/vending/proc/mind_ui_wire(mob/user, colour)

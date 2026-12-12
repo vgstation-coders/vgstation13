@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 46,
 			"y": 8,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -28,
+			"hit_y": 4,
+			"hit_width": 89,
+			"hit_height": 29
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 85,
 			"layer": 11.25,
 			"text_color": "#ffc878"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 66,
+			"y": 85,
+			"layer": 11.25,
+			"text_color": "#ffc878"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts_chrome.dmi",
+			"icon_state": "cancel",
+			"x": 64,
+			"y": 66,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -222,12 +248,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad/chrome",
-			"x": 64,
-			"y": 60
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 156,
@@ -244,7 +264,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Nuka Cola",
 				"amount": 5,
 				"price": "$10",

@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 69,
 			"y": 8,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -17,
+			"hit_y": 4,
+			"hit_width": 67,
+			"hit_height": 31
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 136,
 			"layer": 11.25,
 			"text_color": "#ffd278"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 159,
+			"y": 118,
+			"layer": 11.25,
+			"text_color": "#ffd278"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts_brass.dmi",
+			"icon_state": "cancel",
+			"x": 157,
+			"y": 100,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -222,12 +248,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad/brass",
-			"x": 157,
-			"y": 93
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 204,
@@ -244,7 +264,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Paint toolbox",
 				"amount": 5,
 				"price": "$10",
@@ -252,7 +271,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Crayons",
 				"amount": 5,
 				"price": "$10",
@@ -260,7 +278,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Multicolour pen",
 				"amount": 5,
 				"price": "$10",
@@ -268,7 +285,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Paint brush",
 				"amount": 5,
 				"price": "$10",
@@ -276,7 +292,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Paint roller",
 				"amount": 5,
 				"price": "$10",
@@ -284,7 +299,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Palette",
 				"amount": 5,
 				"price": "$10",

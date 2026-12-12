@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 46,
 			"y": 14,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -26,
+			"hit_y": 4,
+			"hit_width": 85,
+			"hit_height": 51
 		},
 		{
 			"id": "display",
@@ -47,6 +51,28 @@
 			"y": 148,
 			"layer": 11.25,
 			"text_color": "#78ff78"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 115,
+			"y": 130,
+			"layer": 11.25,
+			"text_color": "#78ff78"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts_cheap.dmi",
+			"icon_state": "cancel",
+			"x": 113,
+			"y": 112,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -213,12 +239,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad/cheap",
-			"x": 113,
-			"y": 105
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 152,
@@ -235,7 +255,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Vox medic box",
 				"amount": 5,
 				"price": "$10",
@@ -243,7 +262,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Vox saboteur box",
 				"amount": 5,
 				"price": "$10",
@@ -251,7 +269,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Vox engineer box",
 				"amount": 5,
 				"price": "$10",
@@ -259,7 +276,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Vox raider box",
 				"amount": 5,
 				"price": "$10",

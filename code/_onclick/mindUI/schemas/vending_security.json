@@ -38,7 +38,11 @@
 			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
 			"x": 59,
 			"y": 8,
-			"layer": 10.1875
+			"layer": 10.1875,
+			"hit_x": -21,
+			"hit_y": 4,
+			"hit_width": 75,
+			"hit_height": 29
 		},
 		{
 			"id": "ticker",
@@ -56,6 +60,28 @@
 			"y": 162,
 			"layer": 11.25,
 			"text_color": "#fad228"
+		},
+		{
+			"id": "balance",
+			"type": "/obj/abstract/mind_ui_element/vending_display/balance",
+			"x": 118,
+			"y": 144,
+			"layer": 11.25,
+			"text_color": "#fad228"
+		},
+		{
+			"id": "cancel",
+			"kind": "button",
+			"name": "Cancel",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "cancel",
+			"x": 116,
+			"y": 126,
+			"layer": 11,
+			"tooltip_title": "Cancel",
+			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
+			"action": "clear",
+			"click_state": "cancel_pressed"
 		},
 		{
 			"id": "coin_slot",
@@ -219,12 +245,6 @@
 			]
 		},
 		{
-			"id": "keypad",
-			"type": "/datum/mind_ui/vending_controls/keypad",
-			"x": 116,
-			"y": 119
-		},
-		{
 			"id": "wire_panel",
 			"type": "/datum/mind_ui/vending_controls/wire_panel",
 			"x": 152,
@@ -241,7 +261,6 @@
 		"products": [
 			{
 				"index": 1,
-				"code": "01",
 				"name": "Handcuffs",
 				"amount": 5,
 				"price": "$10",
@@ -249,7 +268,6 @@
 			},
 			{
 				"index": 2,
-				"code": "02",
 				"name": "Flashbang",
 				"amount": 5,
 				"price": "$10",
@@ -257,7 +275,6 @@
 			},
 			{
 				"index": 3,
-				"code": "03",
 				"name": "Teargas grenade",
 				"amount": 5,
 				"price": "$10",
@@ -265,7 +282,6 @@
 			},
 			{
 				"index": 4,
-				"code": "04",
 				"name": "Flash",
 				"amount": 5,
 				"price": "$10",
@@ -273,7 +289,6 @@
 			},
 			{
 				"index": 5,
-				"code": "05",
 				"name": "Donut",
 				"amount": 5,
 				"price": "$10",
@@ -281,7 +296,6 @@
 			},
 			{
 				"index": 6,
-				"code": "06",
 				"name": "Evidence box",
 				"amount": 5,
 				"price": "$10",
@@ -289,7 +303,6 @@
 			},
 			{
 				"index": 7,
-				"code": "07",
 				"name": "Bolas",
 				"amount": 5,
 				"price": "$10",
@@ -297,7 +310,6 @@
 			},
 			{
 				"index": 8,
-				"code": "08",
 				"name": "Police tape",
 				"amount": 5,
 				"price": "$10",
