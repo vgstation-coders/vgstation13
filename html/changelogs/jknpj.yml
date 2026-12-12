@@ -12,5 +12,6 @@ changes:
 - tweak: "The botany editor and lysis-isolation centrifuge now use TGUI while keeping their NanoUI look."
 - tweak: "The isolation centrifuge, disease splicer and pathogenic incubator now use TGUI while keeping their NanoUI look."
 - tweak: "The chemical and condiment dispensers now use TGUI while keeping their NanoUI look."
+- tweak: "SCP-294 now uses TGUI while keeping its NanoUI look."
 
 
