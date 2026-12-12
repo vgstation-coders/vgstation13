@@ -441,8 +441,18 @@
 		var/datum/organ/external/E
 		if(ishuman(mob))
 			var/mob/living/carbon/human/H = mob
+			// A body with no organic part (a full body prosthesis) has no skin to shear:
+			// stop once every part has been tried (the same exit spiky_skin uses, stage_2.dm:486-493).
+			var/list/have_checked = list()
 			while(!E || (E.status & ORGAN_ROBOT) || (E.status & ORGAN_PEG))
 				E = pick(H.organs)
+				have_checked |= E
+				if(length(have_checked) >= length(H.organs))
+					if(E.status & (ORGAN_ROBOT|ORGAN_PEG))
+						E = null
+					break
+			if(!E)
+				return
 		if(toucher == mob)
 			if(E)
 				to_chat(mob, "<span class='warning'>As you bump into \the [touched], some of the skin on your [E.display_name] shears off!</span>")
@@ -715,6 +725,7 @@
 		var/datum/organ/external/E = pick(valid_external_organs)
 		E.robotize()
 		H.update_body()
+		H.refresh_full_body_prosthesis()
 	else if(valid_internal_organs.len)
 
 		var/datum/organ/internal/I = pick(valid_internal_organs)

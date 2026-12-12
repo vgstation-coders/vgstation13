@@ -444,6 +444,36 @@ var/const/MAX_SAVE_SLOTS = 16
 	// We made it this far, means link was unprocessed
 	CRASH("unprocessed href for [client]; data=[json_encode(href_list)]")
 
+/datum/preferences/proc/apply_organ_data(mob/living/carbon/human/character)
+	for(var/name in organ_data)
+		var/datum/organ/external/O = character.organs_by_name[name]
+		var/datum/organ/internal/I = character.internal_organs_by_name[name]
+		var/status = organ_data[name]
+
+		// The core parts only have two valid states.  A tampered DB row or a
+		// malformed href is treated as Normal here as well as in sanitize.
+		if((name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD)) && !(status in list(null, "cyborg")))
+			continue
+
+		if(status == "amputated")
+			O.status &= ~ORGAN_ROBOT
+			O.status &= ~ORGAN_PEG
+			O.amputated = 1
+			O.status |= ORGAN_DESTROYED
+			O.destspawn = 1
+		else if(status == "cyborg")
+			O.status &= ~ORGAN_PEG
+			O.status |= ORGAN_ROBOT
+		else if(status == "peg")
+			O.status &= ~ORGAN_ROBOT
+			O.status |= ORGAN_PEG
+		else if(status == "assisted")
+			I?.mechassist()
+		else if(status == "mechanical")
+			I?.mechanize()
+		else
+			continue
+
 /datum/preferences/proc/copy_to(mob/living/carbon/human/character, safety = 0)
 	var/datum/preference_setting/name_setting = get_pref_datum(/datum/preference_setting/string/real_name)
 	var/species = get_pref(/datum/preference_setting/string/species)
@@ -495,30 +525,17 @@ var/const/MAX_SAVE_SLOTS = 16
 		character.my_appearance.randomise(null, character.species.name)
 
 	// Destroy/cyborgize organs
+	apply_organ_data(character)
 
-	for(var/name in organ_data)
-		var/datum/organ/external/O = character.organs_by_name[name]
-		var/datum/organ/internal/I = character.internal_organs_by_name[name]
-		var/status = organ_data[name]
+	// Stale preference data from a non-gated species must not leave a robotic
+	// core behind.
+	character.normalize_fbp_organs()
 
-		if(status == "amputated")
-			O.status &= ~ORGAN_ROBOT
-			O.status &= ~ORGAN_PEG
-			O.amputated = 1
-			O.status |= ORGAN_DESTROYED
-			O.destspawn = 1
-		else if(status == "cyborg")
-			O.status &= ~ORGAN_PEG
-			O.status |= ORGAN_ROBOT
-		else if(status == "peg")
-			O.status &= ~ORGAN_ROBOT
-			O.status |= ORGAN_PEG
-		else if(status == "assisted")
-			I?.mechassist()
-		else if(status == "mechanical")
-			I?.mechanize()
-		else
-			continue
+	// Once every external part is robotic the body is a full prosthesis.  The
+	// internals stay organic; the shell only loses its organic butchering drops.
+	if(character.is_full_body_prosthetic())
+		character.refresh_full_body_prosthesis()
+
 	var/disabilities = get_pref(/datum/preference_setting/binary_flag/disabilities)
 	var/datum/species/chosen_species = all_species[species]
 	if( (disabilities & DISABILITY_FLAG_FAT) && (chosen_species.anatomy_flags & CAN_BE_FAT) )
@@ -582,6 +599,54 @@ var/const/MAX_SAVE_SLOTS = 16
 	return the_setting.setting
 
 // limbs & organs
+/datum/preferences/proc/species_can_be_fbp(var/species_name)
+	return species_supports_fbp(all_species[species_name])
+
+// The shortcut is on only when every limb and core part is a prosthesis.
+/datum/preferences/proc/is_full_body_prosthesis_pref()
+	var/list/all_parts = list(
+		LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND,
+		LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT,
+		LIMB_CHEST, LIMB_GROIN, LIMB_HEAD,
+	)
+	for(var/part in all_parts)
+		if(organ_data[part] != "cyborg")
+			return FALSE
+	return TRUE
+
+// Mutates the preference data without touching the preference datums, so the
+// menu and tests can round-trip the shortcut.
+/datum/preferences/proc/set_fbp_organ_data(var/enabled)
+	var/list/external_limbs = list(
+		LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND,
+		LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT,
+		LIMB_CHEST, LIMB_GROIN, LIMB_HEAD,
+	)
+	for(var/limb in external_limbs)
+		organ_data[limb] = enabled ? "cyborg" : null
+
+/datum/preferences/proc/set_full_body_prosthesis(var/enabled)
+	if(enabled && !species_can_be_fbp(get_pref(/datum/preference_setting/string/species)))
+		return FALSE
+	set_fbp_organ_data(enabled)
+	for(var/name in organ_data)
+		change_pref_datum_limb(name, organ_data[name])
+	update_preview_icon()
+	return TRUE
+
+// A species change only has to drop the core parts; the 8 limb choices stay.
+/datum/preferences/proc/clear_fbp_core()
+	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
+		organ_data[name] = null
+		change_pref_datum_limb(name, null)
+	update_preview_icon()
+
+// Called on a species change: a species without robotic body sprites keeps no robotic core
+// part, whether the core is complete or partial.
+/datum/preferences/proc/drop_unsupported_fbp_core(var/species_name)
+	if(!species_can_be_fbp(species_name))
+		clear_fbp_core()
+
 /datum/preferences/proc/change_pref_datum_limb(var/limb_internal_name, var/limb_internal_state)
 	for (var/key, setting_datum in preference_settings_character)
 		var/datum/preference_setting/setting_type = key

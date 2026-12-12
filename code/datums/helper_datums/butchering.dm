@@ -37,6 +37,9 @@
 		amount--
 		return new result(location)
 
+/datum/butchering_product/proc/can_harvest(mob/parent)
+	return amount > 0
+
 //This is added to the description of dead mobs! It's important to add a space at the end (like this: "It has been skinned. ").
 /datum/butchering_product/proc/desc_modifier(mob/parent, mob/user) //User - the guy who is looking at Parent
 	return
@@ -130,7 +133,25 @@
 	verb_gerund = "skinning"
 	radial_icon = "radial_skin"
 
+/datum/butchering_product/skin/can_harvest(mob/parent)
+	if(ishuman(parent))
+		var/mob/living/carbon/human/H = parent
+		if(H.is_full_body_prosthetic())
+			return FALSE
+	return ..()
+
+/datum/butchering_product/skin/spawn_result(location, mob/parent)
+	if(ishuman(parent))
+		var/mob/living/carbon/human/H = parent
+		if(H.is_full_body_prosthetic())
+			return
+	return ..()
+
 /datum/butchering_product/skin/desc_modifier(mob/parent)
+	if(ishuman(parent))
+		var/mob/living/carbon/human/H = parent
+		if(H.is_full_body_prosthetic())
+			return
 	if(!amount)
 		var/pronoun = "It"
 		if(parent.gender == MALE)
@@ -161,6 +182,10 @@
 /datum/butchering_product/skin/human/spawn_result(location, mob/parent)
 	if(!amount)
 		return
+	if(ishuman(parent))
+		var/mob/living/carbon/human/H = parent
+		if(H.is_full_body_prosthetic())
+			return
 	amount--
 	if(ishuman(parent))
 		var/mob/living/carbon/human/H = parent
@@ -580,7 +605,7 @@
 	if(meat_type && meat_amount > meat_taken)
 		butcherType += list(list("Butcher","radial_butcher"))
 	for(var/datum/butchering_product/BP in butchering_drops)
-		if(BP.amount)
+		if(BP.can_harvest(src))
 			butcherType += list(list(BP.verb_name,BP.radial_icon))
 	if(!butcherType.len)
 		to_chat(user, "<span class='notice'>There's nothing to butcher.</span>")
@@ -690,6 +715,8 @@
 			return FALSE
 	else
 		toCarve = theCarve
+	if(!toCarve.can_harvest(src))
+		return FALSE
 	toCarve.spawn_result(loc, src)
 	update_icons()
 	modProduct(user, toCarve)

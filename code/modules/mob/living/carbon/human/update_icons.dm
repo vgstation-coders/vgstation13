@@ -164,6 +164,7 @@ var/global/list/damage_icon_parts = list()
 /mob/living/carbon/human/proc/update_body(update_icons = TRUE)
 	if(monkeyizing)
 		return
+	sanitize_fbp_mutations()
 
 	var/husk_color_mod = rgb(96,88,80)
 	var/hulk_color_mod = rgb(48,224,40)
@@ -358,6 +359,7 @@ var/global/list/damage_icon_parts = list()
 /mob/living/carbon/human/update_mutations(update_icons = TRUE)
 	if(monkeyizing)
 		return
+	sanitize_fbp_mutations()
 	var/fat
 	if(M_FAT in mutations)
 		fat = "fat"
