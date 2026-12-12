@@ -407,3 +407,198 @@
 		A.contents += new_turf
 		CHECK_TICK
 	return vz
+
+// While a Vox raid's skipjack is docked to the ship (at the Odyssey's or Theseus's breaches), the raiders jam its engines:
+// travel_to() refuses every destination. The jam lifts when the skipjack leaves or the raid runs out of time, and a skipjack
+// with no raid behind it jams nothing. It never keeps the ship in hyperspace, and once the ship's Bluespace jump has
+// started the skipjack can't dock with it again, even on a flight it set off on just before.
+/datum/unit_test/shuttle_raid_jam
+
+// A raid without its setup: the real New() loads a second skipjack. The test docks the one that's already loaded.
+/datum/faction/vox_shoal/unit_test/New()
+	return
+
+// A shuttle console that writes down what it's told instead of saying it
+/obj/machinery/computer/shuttle_control/unit_test
+	var/list/announced = list()
+
+/obj/machinery/computer/shuttle_control/unit_test/announce(message)
+	announced += message
+
+/datum/unit_test/shuttle_raid_jam/start()
+	var/datum/shuttle/ship = map.ship_shuttle
+	if(!ship || !ship.transit_port)
+		return // This map has no ship that flies through transit
+
+	// Raiders dock with the ship in its deep space parking spot
+	var/obj/docking_port/destination/parking
+	for(var/obj/docking_port/destination/D in ship.docking_ports)
+		var/datum/virtual_z/vz = D.get_virtual_z()
+		if(vz && vz.level_type == VZ_PARKING && vz.linked_shuttle == ship)
+			parking = D
+			break
+	if(!parking)
+		return
+
+	var/datum/shuttle/vox/skipjack = vox_shuttle
+	if(!skipjack.linked_port)
+		load_shuttle(/datum/map_element/shuttle/unit_test_vox) // The fixture at the top of this file
+	if(!skipjack.linked_port)
+		fail("Couldn't load the vox skipjack")
+		return
+	var/list/breaches = list()
+	var/obj/docking_port/destination/skipjack_start = skipjack.current_port
+	for(var/obj/docking_port/destination/D in skipjack.docking_ports)
+		if(D.docked_with)
+			continue
+		if(ship.has_area(get_area(D)))
+			breaches += D
+		else if(!skipjack_start)
+			skipjack_start = D
+	if(!breaches.len)
+		return // Raiders can't dock with this map's ship
+	if(!skipjack_start)
+		fail("Found nowhere off the [ship.name] for the vox skipjack to wait")
+		return
+
+	var/obj/docking_port/destination/ship_start = ship.current_port
+	if(ship.current_port != parking && !ship.move_to_dock(parking))
+		fail("Couldn't move the [ship.name] to [parking.areaname] to set up the test")
+		return
+	var/obj/docking_port/destination/destination
+	for(var/obj/docking_port/destination/D in ship.docking_ports)
+		if(D != parking && D != ship.transit_port && !D.docked_with)
+			destination = D
+			break
+
+	var/datum/gamemode/old_mode = ticker.mode
+	if(!ticker.mode)
+		ticker.mode = new /datum/gamemode
+	var/datum/faction/vox_shoal/raid = new /datum/faction/vox_shoal/unit_test
+	ticker.mode.factions += raid
+	var/old_lockdown = ship.lockdown
+	ship.lockdown = TRUE // Once the jam lets travel_to() through, it stops at the lockdown check: nothing really flies
+	var/obj/machinery/computer/shuttle_control/unit_test/console = new(run_loc_bottom_left)
+
+	if(!destination)
+		fail("Found nowhere for the [ship.name] to fly to")
+	else
+		// Docked during a raid: jammed. Undocked: not.
+		for(var/obj/docking_port/destination/breach in breaches)
+			if(!skipjack.move_to_dock(breach))
+				fail("Couldn't dock the vox skipjack at [breach.areaname]")
+				continue
+			check_jam(ship, destination, console, TRUE, "while the vox skipjack is docked at [breach.areaname] during a raid")
+			if(!skipjack.move_to_dock(skipjack_start))
+				fail("Couldn't move the vox skipjack away from [breach.areaname]")
+				break
+			check_jam(ship, destination, console, FALSE, "after the vox skipjack left [breach.areaname]")
+
+		var/obj/docking_port/destination/first_breach = breaches[1]
+
+		// Holding in hyperspace after a failed landing: jammed, but the crew can still pick a new destination
+		if(skipjack.current_port == skipjack_start)
+			if(!ship.move_to_dock(ship.transit_port))
+				fail("Couldn't move the [ship.name] into hyperspace")
+			else
+				if(skipjack.move_to_dock(first_breach))
+					check_jam(ship, destination, console, TRUE, "while holding in hyperspace with the vox skipjack docked at [first_breach.areaname]", refused = FALSE)
+					skipjack.move_to_dock(skipjack_start)
+				else
+					fail("Couldn't dock the vox skipjack at [first_breach.areaname] in hyperspace")
+				if(!ship.move_to_dock(parking))
+					fail("Couldn't move the [ship.name] back to [parking.areaname] from hyperspace")
+
+		// Once the Bluespace jump has started, the skipjack it left behind can't dock again
+		if(emergency_shuttle && skipjack.current_port == skipjack_start)
+			var/old_departed = emergency_shuttle.departed
+			var/old_skipjack_lockdown = skipjack.lockdown
+			skipjack.lockdown = TRUE // Like the ship's: once travel_to() lets it through, nothing really flies
+			emergency_shuttle.departed = 1
+			for(var/obj/docking_port/destination/breach in breaches)
+				check_boarding(skipjack, breach, console, TRUE, "once the [ship.name]'s Bluespace jump has started")
+			emergency_shuttle.departed = old_departed
+			check_boarding(skipjack, first_breach, console, FALSE, "before the [ship.name]'s Bluespace jump")
+			skipjack.lockdown = old_skipjack_lockdown
+
+			// A flight to a breach that's still counting down when the jump starts is called off
+			var/mob/raider = new(null)
+			raider.mind = new /datum/mind("unit test raider") // The skipjack's actually_travel_to() reads its user's mind
+			var/old_last_moved = skipjack.last_moved
+			skipjack.last_moved = world.time - skipjack.cooldown - 1 // Don't wait for the engines to cool down
+			console.announced.Cut()
+			skipjack.travel_to(first_breach, console, raider)
+			if(skipjack.destination_port != first_breach)
+				fail("The vox skipjack didn't set off for [first_breach.areaname] to set up the test. It said: [jointext(console.announced, " ")]")
+			else
+				emergency_shuttle.departed = 1
+				call(ship, "release_skipjack")()
+				emergency_shuttle.departed = old_departed
+				if(skipjack.destination_port)
+					fail("The vox skipjack was still on its way to [first_breach.areaname] once the [ship.name]'s Bluespace jump started")
+					skipjack.cancel_flight()
+			skipjack.last_moved = old_last_moved
+			raider.mind = null
+			qdel(raider)
+
+		if(skipjack.current_port == skipjack_start && skipjack.move_to_dock(first_breach))
+			// The raid runs out of time on its own tick
+			raid.time_left = 1
+			var/old_returned_home = skipjack.returned_home
+			skipjack.returned_home = 0 // Don't let the tick end the raid
+			raid.process()
+			skipjack.returned_home = old_returned_home
+			check_jam(ship, destination, console, FALSE, "after the raid ran out of time")
+
+			// No raid at all, like a skipjack spawned by an admin
+			raid.time_left = initial(raid.time_left)
+			skipjack.move_to_dock(skipjack_start)
+			ticker.mode.factions -= raid
+			if(skipjack.move_to_dock(first_breach))
+				check_jam(ship, destination, console, FALSE, "while the vox skipjack is docked at [first_breach.areaname] with no raid")
+
+	// Put everything back where it was
+	ticker.mode.factions -= raid
+	ticker.mode = old_mode
+	ship.lockdown = old_lockdown
+	qdel(console)
+	if(skipjack.current_port != skipjack_start)
+		skipjack.move_to_dock(skipjack_start)
+	if(ship_start && ship.current_port != ship_start && !ship_start.docked_with)
+		ship.move_to_dock(ship_start)
+
+// Checks that the crew was last told whether the engines are jammed, and that travel_to() refuses D only when refused
+// (by default, when they're jammed).
+/datum/unit_test/shuttle_raid_jam/proc/check_jam(datum/shuttle/ship, obj/docking_port/destination/D, obj/machinery/computer/shuttle_control/unit_test/console, jammed, situation, refused = null)
+	if(isnull(refused))
+		refused = jammed
+	// The announcement comes when the jam starts or lifts, not when someone next tries to fly
+	var/announced = ("engines_jammed" in ship.vars) && ship.vars["engines_jammed"]
+	if(!!announced != !!jammed)
+		fail("The crew [jammed ? "wasn't" : "was still"] told the engines are jammed [situation]")
+
+	console.announced.Cut()
+	ship.travel_to(D, console)
+	if(ship.destination_port)
+		fail("The [ship.name] set off for [D.areaname] while locked down [situation]")
+		ship.destination_port = null
+		ship.moving = 0
+	var/said = jointext(console.announced, " ")
+	if(refused && !findtext(said, "jammed"))
+		fail("travel_to() wasn't refused because of the jam [situation]. It said: [said]")
+	else if(!refused && (findtext(said, "jammed") || !findtext(said, "locked down")))
+		fail("travel_to() didn't get past the jam check [situation]. It said: [said]")
+
+// Checks that the vox skipjack's travel_to() refuses the breach only when refused, because the ship is making its Bluespace jump
+/datum/unit_test/shuttle_raid_jam/proc/check_boarding(datum/shuttle/skipjack, obj/docking_port/destination/breach, obj/machinery/computer/shuttle_control/unit_test/console, refused, situation)
+	console.announced.Cut()
+	skipjack.travel_to(breach, console)
+	if(skipjack.destination_port)
+		fail("The vox skipjack set off for [breach.areaname] while locked down [situation]")
+		skipjack.destination_port = null
+		skipjack.moving = 0
+	var/said = jointext(console.announced, " ")
+	if(refused && !findtext(said, "Bluespace jump"))
+		fail("The vox skipjack wasn't refused [breach.areaname] [situation]. It said: [said]")
+	else if(!refused && (findtext(said, "Bluespace jump") || !findtext(said, "locked down")))
+		fail("The vox skipjack was refused [breach.areaname] [situation]. It said: [said]")

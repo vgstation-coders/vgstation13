@@ -26,6 +26,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/liftoff_time = 0
 	var/transit_destination_name = ""
 	var/last_planet_dock_time = 0 //world.time of last time the shuttle docked at or departed a VZ_PLANET port.
+	var/engines_jammed = FALSE // Whether the crew was last told the Vox raiders are jamming our engines, see update_engine_jam()
 
 	req_access = list(access_captain)
 
@@ -238,6 +239,8 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			else if(user)
 				to_chat(user, "<span class='warning'>The Recall Jump is charging. Only the NT Outpost is available as a destination.</span>")
 			return 0
+	if(raid_blocks_travel(broadcast, user))
+		return 0
 	return ..()
 
 /datum/shuttle/odyssey/move_to_dock(var/obj/docking_port/D, var/ignore_innacuracy = 0, var/rotate_after = 0)
@@ -278,6 +281,85 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		T.destination_port = null
 		T.moving = 0
 		T.reset_visuals()
+
+/// The Vox raiders' skipjack, if it's docked to our hull (at one of the breaches)
+/datum/shuttle/odyssey/proc/docked_skipjack()
+	var/datum/shuttle/vox/V = vox_shuttle
+	var/obj/docking_port/destination/D = V?.current_port
+	if(!D || !V.linked_port || D.docked_with != V.linked_port || !has_area(get_area(D)))
+		return null
+	return V
+
+/// TRUE while Vox raiders jam our engines: their skipjack is docked to our hull and their raid hasn't run out of time.
+/// A skipjack with no raid behind it (spawned by an admin, say) jams nothing.
+/datum/shuttle/odyssey/proc/raid_jams_engines()
+	if(emergency_shuttle?.departed)
+		return FALSE // Our Bluespace jump left the raiders behind, see refuses_skipjack()
+	if(!docked_skipjack())
+		return FALSE
+	var/datum/faction/vox_shoal/raid = find_active_faction_by_type(/datum/faction/vox_shoal)
+	if(!raid || raid.completed || raid.time_left < 0)
+		return FALSE
+	return TRUE
+
+/// Tells the crew when the jam starts or lifts, and returns whether it's on. Called whenever the skipjack moves and on
+/// every tick of the raid, which is how the jam lifts when the raid runs out of time.
+/datum/shuttle/odyssey/proc/update_engine_jam()
+	var/jammed = raid_jams_engines()
+	if(jammed == engines_jammed)
+		return jammed
+	engines_jammed = jammed
+	if(jammed)
+		captain_announce("A hostile vessel has docked with the [map.nameLong] and its docking clamps are jamming our engines. No course can be set while it remains docked.")
+		log_game("The Vox skipjack docked with the [map.nameLong], jamming its engines.")
+	else if(docked_skipjack())
+		captain_announce("The docking clamps of the hostile vessel docked with the [map.nameLong] have given out. Our engines are no longer jammed.")
+		log_game("The Vox raiders' jam on the [map.nameLong]'s engines lifted with their skipjack still docked.")
+	else
+		captain_announce("The hostile vessel has undocked from the [map.nameLong]. Our engines are no longer jammed.")
+		log_game("The Vox skipjack undocked from the [map.nameLong], lifting the jam on its engines.")
+	return jammed
+
+/// travel_to() refuses every destination while the raiders jam our engines, unless we're holding in hyperspace after a
+/// failed landing: the jam mustn't strand us there.
+/datum/shuttle/odyssey/proc/raid_blocks_travel(obj/machinery/computer/shuttle_control/broadcast, mob/user)
+	if(!update_engine_jam())
+		return FALSE
+	if(current_port == transit_port)
+		return FALSE
+	var/msg = "The engines are jammed by the hostile vessel docked with us. No course can be set until it undocks."
+	if(broadcast)
+		broadcast.announce(msg)
+	else if(user)
+		to_chat(user, "<span class='warning'>[msg]</span>")
+	return TRUE
+
+/// The round-end Bluespace jump leaves the raiders' skipjack behind, adrift where we were. Otherwise move_to_dock() would
+/// carry it along with us, through our transit level and on to Central Command. A flight to one of our breaches that's
+/// still counting down is called off too: refuses_skipjack() only stops new ones.
+/datum/shuttle/odyssey/proc/release_skipjack()
+	var/datum/shuttle/vox/V = vox_shuttle
+	var/obj/docking_port/destination/D = V?.destination_port
+	// Not once it's in its own hyperspace, where cancel_flight() can't stop it. The skipjack has none on our maps.
+	if(D && (!V.transit_port || V.current_port != V.transit_port) && refuses_skipjack(D))
+		V.cancel_flight()
+		for(var/obj/machinery/computer/shuttle_control/C in V.control_consoles)
+			C.announce("Flight to [D.areaname] called off: the [map.nameLong] is making its Bluespace jump.")
+		log_game("[V.name] ([V.type])'s flight to [D.areaname] was called off by the [map.nameLong]'s Bluespace jump.")
+
+	V = docked_skipjack()
+	if(!V)
+		return
+	cast_off_docked_shuttle(V, "the [map.nameLong] is making its Bluespace jump")
+	log_game("[V.name] ([V.type]) was undocked from the [map.nameLong] before its Bluespace jump.")
+	engines_jammed = FALSE // We're leaving, the crew doesn't need to hear that the jam lifted
+
+/// Once our Bluespace jump has started, the raiders' skipjack can't dock at our breaches (D) again. release_skipjack()
+/// left it behind, and docking again would carry it along to Central Command.
+/datum/shuttle/odyssey/proc/refuses_skipjack(obj/docking_port/D)
+	if(!emergency_shuttle?.departed || !D)
+		return FALSE
+	return has_area(get_area(D))
 
 /obj/item/weapon/circuitboard/shuttle_control/odyssey
 	build_path = /obj/machinery/computer/shuttle_control/odyssey
@@ -627,6 +709,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 			odyssey_shuttle.bluespace_jump_state = JUMP_COMMITTED
 
+			// Leave the raiders' skipjack behind instead of dragging it along
+			odyssey_shuttle.release_skipjack()
+
 			// Close doors
 			for(var/obj/machinery/door/unpowered/shuttle/D in odyssey_shuttle.shuttle_contents())
 				spawn(0)
@@ -817,6 +902,27 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	add_dock(/obj/docking_port/destination/vox/starboard_breach)
 	add_dock(/obj/docking_port/destination/vox/port_breach)
 	destroy_everything = 1
+
+// The skipjack left behind by the Bluespace jump can't fly back to the ship's breaches
+/datum/shuttle/vox/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
+	if(odyssey_shuttle?.refuses_skipjack(D))
+		var/msg = "The [map.nameLong] is making its Bluespace jump and can't be boarded."
+		if(broadcast)
+			broadcast.announce(msg)
+		else if(user)
+			to_chat(user, "<span class='warning'>[msg]</span>")
+		return 0
+	return ..()
+
+// Docking at one of our breaches jams the ship's engines, leaving lifts the jam
+/datum/shuttle/vox/after_flight()
+	. = ..()
+	odyssey_shuttle?.update_engine_jam()
+
+// The jam also lifts when the raid runs out of time
+/datum/faction/vox_shoal/process()
+	. = ..()
+	odyssey_shuttle?.update_engine_jam()
 
 #undef ODYSSEY_TRANSIT_TIME
 #undef JUMP_NONE
