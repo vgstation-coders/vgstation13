@@ -71,6 +71,13 @@
 				return E
 	return null
 
+/datum/mind_ui/window/vending/unit_test/proc/FindWire(var/colour)
+	for(var/datum/mind_ui/ui in GetTree())
+		for(var/obj/abstract/mind_ui_element/hoverable/vending_wire/E in ui.elements)
+			if(E.colour == colour && !E.invisibility)
+				return E
+	return null
+
 // Deletes what a test left on turfs, except what was there before it. The view helper's mob (see dview()) can be left there by the code being tested, and must never be deleted.
 /proc/vending_test_clean_up(var/list/turfs, var/list/already_there)
 	for(var/turf/T in turfs)
@@ -237,6 +244,32 @@
 	W.Act("wire", list("colour" = colour))
 	if(V.wires.IsColourCut(colour))
 		fail("The wirecutters didn't mend the [colour] wire.")
+
+	// Assemblies attached to a wire show on it: signalers with a sprite of their own, the others as they look
+	H.drop_item(cutters, H.loc)
+	var/obj/item/device/assembly/timer/timer = new(H.loc)
+	H.put_in_hands(timer)
+	W.Act("wire", list("colour" = colour))
+	if(V.wires.GetAttached(colour) != timer)
+		fail("The timer wasn't attached to the [colour] wire.")
+	var/obj/abstract/mind_ui_element/hoverable/vending_wire/wire = W.FindWire(colour)
+	if(!wire)
+		fail("The [colour] wire isn't on the wire panel.")
+	else
+		if(!findtext(wire.tooltip_content, "[timer]"))
+			fail("The [colour] wire's tooltip doesn't name the timer attached to it: [wire.tooltip_content]")
+		assert_eq(wire.overlays.len, 1)
+		var/image/timer_art = vending_wire_assembly_art(wire.icon, timer)
+		assert_eq(timer_art.icon_state, timer.icon_state)
+		var/obj/item/device/assembly/signaler/signaler = new(H.loc)
+		var/image/signaler_art = vending_wire_assembly_art(wire.icon, signaler)
+		assert_eq(signaler_art.icon_state, "signaler")
+		qdel(signaler)
+	W.Act("wire", list("colour" = colour)) // with an empty hand, takes it back
+	if(V.wires.IsAttached(colour) || timer.loc != H)
+		fail("Clicking the [colour] wire with an empty hand didn't give the timer back.")
+	H.drop_item(timer, H.loc)
+	H.put_in_hands(cutters)
 
 	// Losing power closes the window
 	V.stat |= NOPOWER

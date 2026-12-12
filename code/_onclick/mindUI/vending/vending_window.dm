@@ -524,6 +524,41 @@ var/list/vending_art_centrings = list()
 			return TRUE
 	return FALSE
 
+// How far up to move a sprite so the middle of what it draws is in the middle of its icon, like vending_art_centring() does
+// across. Measured once a round for each icon state, see vending_art_raisings.
+var/list/vending_art_raisings = list()
+
+/proc/vending_art_raising(var/icon_file, var/icon_state)
+	if(!icon_file)
+		return 0
+	var/key = "[icon_file]:[icon_state]"
+	if(!isnull(vending_art_raisings[key]))
+		return vending_art_raisings[key]
+	var/icon/I = icon(icon_file, icon_state, SOUTH, 1)
+	var/width = I.Width()
+	var/height = I.Height()
+	var/bottom = 0
+	var/top = 0
+	for(var/y = 1 to height)
+		if(vending_art_row_drawn(I, y, width))
+			bottom = y
+			break
+	if(bottom)
+		for(var/y = height to bottom step -1)
+			if(vending_art_row_drawn(I, y, width))
+				top = y
+				break
+	. = 0
+	if(bottom)
+		. = round((height + 1 - bottom - top) / 2)
+	vending_art_raisings[key] = .
+
+/proc/vending_art_row_drawn(var/icon/I, var/y, var/width)
+	for(var/x = 1 to width)
+		if(I.GetPixel(x, y))
+			return TRUE
+	return FALSE
+
 // What the scrolling ticker shows: the machine's ads, like the HTML window's marquee. Machines without ads have no ticker
 // in their schema. Override it to show more.
 /obj/machinery/vending/proc/mind_ui_ticker_messages()
@@ -864,7 +899,7 @@ var/list/vending_art_centrings = list()
 	else if(istype(tool, /obj/item/device/assembly) || (!tool && wires.IsAttached(colour)))
 		action = "attach"
 	if(!action)
-		to_chat(user, "<span class='notice'>You need wirecutters, a multitool or a signaler to mess with the wires.</span>")
+		to_chat(user, "<span class='notice'>You need wirecutters, a multitool or an assembly, like a signaler, to mess with the wires.</span>")
 		return FALSE
 	add_hiddenprint(user)
 	wires.InteractColour(user, action, colour)

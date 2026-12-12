@@ -5,6 +5,8 @@
 #define VENDING_LAYER_BIN 10.1875	// What lies in the product bin: above the shelves, below the products dropping into it
 #define VENDING_LAYER_FALLING 10.25	// Products dropping into the bin: above the shelves, below the machine's frame
 #define VENDING_LED_WIDTH 4			// Pixels from one character of the LED font to the next
+#define VENDING_WIRE_ASSEMBLY_X 8	// Where the middle of an assembly attached to a wire is, from the bottom left of the wire's
+#define VENDING_WIRE_ASSEMBLY_Y 36	// icon: where the middle of the signaler sprite of icons/ui/vending/wires.dmi is
 
 // The state names of the LED font characters that aren't valid state names as they are
 var/list/vending_led_names = list(
@@ -433,15 +435,35 @@ var/list/vending_wire_colours = list(
 	base_icon_state = entry["cut"] ? "wire_cut" : "wire"
 	icon_state = hovering ? "[base_icon_state]-hover" : base_icon_state
 	overlays.Cut()
+	var/obj/item/device/assembly/attached = null
 	if(entry["attached"])
-		var/image/signaler = image(icon, "signaler")
-		signaler.appearance_flags = RESET_COLOR
-		overlays += signaler
+		var/obj/machinery/vending/V = GetHost()
+		attached = istype(V) ? V.wires?.GetAttached(colour) : null
+		overlays += vending_wire_assembly_art(icon, attached)
 	name = "[colour] wire"
 	tooltip_title = "[capitalize(colour)] wire[entry["name"] ? " ([entry["name"]])" : ""]"
 	var/list/uses = list("[entry["cut"] ? "Mend" : "Cut"] it with wirecutters", "pulse it with a multitool")
-	uses += entry["attached"] ? "click it to take its signaler back" : "attach a signaler"
+	if(attached)
+		uses += "click it to take \the [attached] back"
+	else
+		uses += "attach a signaler or another assembly"
 	tooltip_content = "[jointext(uses, ", ")]."
+
+// What the assembly A attached to a wire of the wire panel looks like. Signalers have a sprite of their own in the wire's icon
+// (wire_icon); other assemblies are drawn as they look, the middle of their sprite where the signaler's is. A wire's colour
+// doesn't tint either.
+/proc/vending_wire_assembly_art(var/wire_icon, var/obj/item/device/assembly/A)
+	if(!A || istype(A, /obj/item/device/assembly/signaler))
+		var/image/signaler = image(wire_icon, "signaler")
+		signaler.appearance_flags = RESET_COLOR
+		return signaler
+	var/image/art = image(null)
+	art.appearance = A.appearance
+	art = vending_slot_art(art) // the middle of its sprite in the middle of its icon
+	art.pixel_x += VENDING_WIRE_ASSEMBLY_X - round(world.icon_size / 2)
+	art.pixel_y = vending_art_raising(art.icon, art.icon_state) + VENDING_WIRE_ASSEMBLY_Y - round(world.icon_size / 2)
+	art.appearance_flags = RESET_COLOR
+	return art
 
 /obj/abstract/mind_ui_element/hoverable/vending_wire/AcceptsItem(var/obj/item/I, var/mob/user)
 	return I.is_wirecutter(user) || I.is_multitool(user) || istype(I, /obj/item/device/assembly)
