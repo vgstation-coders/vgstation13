@@ -504,12 +504,36 @@
 	assert_eq(pai.current, null)
 
 	// And so does the verb, for a pAI that is already looking.
-	assert_eq(pai.current, null)
 	camera.attack_pai(pai)
 	ticks_to_complete(pai)
 	assert_eq(pai.current, camera)
 	pai.cancel_camera()
 	assert_eq(pai.current, null)
+
+/datum/unit_test/pai_wirejack/camera_view_z/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/obj/machinery/camera/camera = new(near_loc)
+	junk += camera
+	camera.attack_pai(pai)
+	ticks_to_complete(pai)
+	assert_eq(pai.current, camera)
+
+	// The CI test map only has one z-level, so borrow a second one for this case.
+	var/original_maxz = world.maxz
+	if(world.maxz < 2)
+		world.maxz = 2
+	var/turf/other_z = locate(1, 1, 2)
+	assert_eq(!!other_z, TRUE)
+
+	camera.forceMove(other_z)
+	assert_eq((get_turf(camera)).z, 2)
+	pai.check_camera_view()
+	assert_eq(pai.current, null)
+	assert_eq(message_count(pai, pai, "out of range"), 1)
+
+	// Put the camera back before dropping the borrowed z-level.
+	camera.forceMove(near_loc)
+	world.maxz = original_maxz
 
 /datum/unit_test/pai_wirejack/camera_view_range/start()
 	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)

@@ -325,6 +325,7 @@ var/list/camera_messages = list()
 	else if(istype(W, /obj/item/device/paicard) && machine_flags & WIREJACK)
 		var/obj/item/device/paicard/P = W
 		P.try_wirejack(src, user)
+		add_fingerprint(user) // The fall-through this replaced left one, so keep it.
 		return TRUE
 
 	else
