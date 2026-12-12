@@ -18,5 +18,6 @@ changes:
 - tweak: "The PDA terminal, XGM debug panel, telescience console, xenoarch analyser, trade window and mind machine now use TGUI while keeping their NanoUI look."
 - tweak: "The supply and public supply ordering consoles now use TGUI while keeping their NanoUI look."
 - tweak: "The communications console now uses TGUI while keeping its NanoUI look."
+- tweak: "The identification computer now uses TGUI while keeping its NanoUI look."
 
 
