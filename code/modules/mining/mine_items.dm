@@ -718,6 +718,7 @@
 		return
 	if(!eject_integratedpai_if_present())
 		clear_pai_slot()
+		P.pai = null
 		qdel(P)
 
 /mob/living/simple_animal/hostile/mining_drone/state_controls_pai(obj/item/device/paicard/P)

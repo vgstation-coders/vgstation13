@@ -26,4 +26,6 @@
 	var/atom/movable/host = card?.loc
 	if(istype(host) && host.integratedpai == card)
 		host.on_pai_death(card)
+	if(card)
+		card.pai = null
 	return ..()
