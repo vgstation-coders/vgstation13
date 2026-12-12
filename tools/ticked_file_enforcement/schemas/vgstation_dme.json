@@ -19,7 +19,6 @@
 		"code/modules/icon generation/Icon_color_animation.dm",
 		"code/modules/icon generation/Uristrunes.dm",
 		"code/modules/lighting/__lighting_docs.dm",
-		"code/modules/mecha/equipment/tools/unused_tools.dm",
 		"code/modules/migrations/migration_readme.dm",
 		"code/modules/mob/say_readme.dm",
 		"code/modules/persistence/map_persistence_blood.dm",

@@ -21,6 +21,7 @@
 #include "icons.dm"
 #include "languages.dm"
 #include "mech_pilot.dm"
+#include "mecha.dm"
 #include "mind_ui.dm"
 #include "mind_ui_schema.dm"
 #include "mirror_reflection.dm"
