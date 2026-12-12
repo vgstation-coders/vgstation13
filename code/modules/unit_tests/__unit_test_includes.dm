@@ -34,6 +34,7 @@
 #include "outfit_datums.dm"
 #include "pai_bioscan.dm"
 #include "pai_href.dm"
+#include "pai_wirejack.dm"
 #include "preferences.dm"
 #include "radio_speech.dm"
 #include "radio_vlevels.dm"
