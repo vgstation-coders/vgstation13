@@ -20,5 +20,6 @@ changes:
 - tweak: "The communications console now uses TGUI while keeping its NanoUI look."
 - tweak: "The identification computer now uses TGUI while keeping its NanoUI look."
 - tweak: "The DNA modifier now uses TGUI while keeping its NanoUI look."
+- tweak: "The silicon State Laws window now uses TGUI while keeping its NanoUI look."
 
 

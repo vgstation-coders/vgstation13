@@ -370,14 +370,12 @@
 	. = ..()
 	if(usr && (src != usr))
 		return
-	if(href_list["ui_key"] == "state_laws")
-		return state_laws_Topic(href, href_list) //state_laws.dm
 
 /mob/living/silicon/ui_interact(mob/user, ui_key, datum/nanoui/ui = null, force_open = 1)
 	if(..())
 		return
 	if(ui_key == "state_laws")
-		return state_laws_ui_interact(user, ui_key, ui, force_open) //state_laws.dm
+		return tgui_interact(user) //state_laws.dm
 
 //A separate check from attacked_by (a carbon-level proc), with only a fragment in order to play hitsounds
 /mob/living/silicon/attacked_by(var/obj/item/I, var/mob/living/user, def_zone, originator, crit, flavor, force)

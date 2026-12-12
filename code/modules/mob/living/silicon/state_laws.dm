@@ -4,7 +4,7 @@
 /mob/living/silicon/verb/state_laws()
 	set name = "State Laws"
 	set category = "Robot Commands"
-	ui_interact(usr, "state_laws")
+	tgui_interact(usr)
 
 /mob/living/silicon/proc/speak_laws(var/list/to_state, var/radiokey)
     say("[radiokey]Current Active Laws:")
@@ -57,69 +57,7 @@
 /datum/state_laws_ui/proc/compute_hash(var/datum/ai_laws/laws)
 	return md5("[laws.zeroth][laws.ion.Join("")][laws.inherent.Join("")][laws.supplied.Join("")]")
 
-/mob/living/silicon/proc/state_laws_Topic(href, href_list)
-	if(href_list["toggle_mode"])
-		state_laws_ui.freeform = !state_laws_ui.freeform
-		state_laws_ui.selected_laws = null
-		return 1
-	if(href_list["freeform_edit_toggle"])
-		state_laws_ui.freeform_editing_unlocked = !state_laws_ui.freeform_editing_unlocked
-		return 1
-	if(href_list["reset_laws"])
-		state_laws_ui.selected_laws = null
-		return 1
-	if(!isnull(href_list["edited_laws"])) //an emptied textarea submits "", which still has to be saved
-		if(!state_laws_ui.freeform || !state_laws_ui.freeform_editing_unlocked)
-			return 0 //only the freeform editor may replace the selected laws
-		state_laws_ui.freeform_editing_unlocked = FALSE
-		var/edited_laws = href_list["edited_laws"]
-		var/regex/emptylines = new(@"(?:\n(?:[^\S\n]*(?=\n))?){2,}", "mg") //thanks stackexchange
-		edited_laws = emptylines.Replace(edited_laws, "\n")
-		edited_laws = replacetext(edited_laws, "\n", "", length(edited_laws)) //remove trailing newline
-		var/list/split_laws = splittext(edited_laws, "\n")
-		split_laws = split_laws.Copy(1, min(split_laws.len + 1, 51)) //no more than 50 laws permitted
-		var/list/tmplist = new/list()
-		for(var/str in split_laws)
-			if(!length(trim(str)))
-				continue //a blank line is not a law
-			tmplist[++tmplist.len] = list("text" = copytext(str, 1, MAX_MESSAGE_LEN), "enabled" = TRUE) //no bee movie for you, buddy
-		state_laws_ui.selected_laws = tmplist
-		nanomanager.update_user_uis(usr, null, "state_laws")
-		return 1
-	if(href_list["reset_to_ai_laws"])
-		state_laws_ui.use_laws_from_ai = TRUE
-		state_laws_ui.selected_laws = null
-		return 1
-	if(href_list["preset_law_select"])
-		var/index = text2num(href_list["preset_law_select"])
-		var/list/tmplist = new/list()
-		for(var/law in state_laws_ui.preset_laws[index]["laws"])
-			tmplist[++tmplist.len] = list("text" = law, "enabled" = TRUE)
-		state_laws_ui.selected_laws = tmplist
-		return 1
-	if(href_list["toggle_law_enable"])
-		var/index = text2num(href_list["toggle_law_enable"])
-		state_laws_ui.selected_laws[index]["enabled"] = !state_laws_ui.selected_laws[index]["enabled"]
-		return 1
-	if(href_list["speak_laws"])
-		nanomanager.close_user_uis(usr, null, "state_laws")
-		var/key = href_list["radio_key"]
-		var/regex/onlykey = new(@":[0\-abcdeimnpstuw]|;") //find a valid key in the input, if there is one, stopping at first match
-		var/index = onlykey.Find(key)
-		//shitcode
-		if(index && key[index] == ";")
-			key = ";"
-		else if(index && key[index] == ":")
-			key = copytext(key, index, index+2)
-		else
-			key = ""
-		state_laws_ui.radio_key = key
-		if(state_laws_ui.freeform)
-			log_admin("[usr]/[ckey(usr.key)] freeform-stated its silicon laws.")
-		speak_laws(state_laws_ui.selected_laws, key)
-		return 1
-
-/mob/living/silicon/proc/state_laws_ui_interact(mob/user, ui_key, datum/nanoui/ui = null, force_open = 1)
+/mob/living/silicon/tgui_interact(mob/user, datum/tgui/ui)
 	if(isrobot(user))
 		var/mob/living/silicon/robot/R = user
 		if(R.connected_ai)
@@ -128,23 +66,23 @@
 			state_laws_ui.has_linked_ai = FALSE
 
 	var/hash = state_laws_ui.compute_hash(laws)
-	if(state_laws_ui.laws_hash != hash) //if our laws changed since last check
+	if(state_laws_ui.laws_hash != hash)
 		state_laws_ui.selected_laws = null
 
 	if(state_laws_ui.selected_laws == null)
-		var/datum/ai_laws/temp_laws = laws //duplicate the laws so we don't edit them
+		var/datum/ai_laws/temp_laws = laws
 		if(isrobot(user) && state_laws_ui.has_linked_ai && state_laws_ui.use_laws_from_ai)
 			var/mob/living/silicon/robot/R = user
 			temp_laws = R.connected_ai.laws
 			state_laws_ui.use_laws_from_ai = FALSE
-			hash = state_laws_ui.compute_hash(temp_laws) //use the AI's laws' hash instead
+			hash = state_laws_ui.compute_hash(temp_laws)
 		var/list/tmplist = new/list()
 		if(temp_laws.zeroth)
-			tmplist[++tmplist.len] = list("text" = "0. [temp_laws.zeroth]", "enabled" = TRUE) //oh dear this syntax
+			tmplist[++tmplist.len] = list("text" = "0. [temp_laws.zeroth]", "enabled" = TRUE)
 		for(var/law in temp_laws.ion)
 			if(law)
 				var/num = ionnum()
-				tmplist[++tmplist.len] = list("text" = "[num]. [law]", "enabled" = TRUE) //trust me, this is the Right Way
+				tmplist[++tmplist.len] = list("text" = "[num]. [law]", "enabled" = TRUE)
 		var/lawnum = 1
 		for(var/law in temp_laws.inherent)
 			if(law)
@@ -155,7 +93,7 @@
 				tmplist[++tmplist.len] = list("text" = "[lawnum]. [law]", "enabled" = TRUE)
 				lawnum++
 		state_laws_ui.selected_laws = tmplist
-		state_laws_ui.laws_hash = hash //update hash to match the reset laws
+		state_laws_ui.laws_hash = hash
 
 	if(state_laws_ui.freeform == null)
 		state_laws_ui.freeform = FALSE
@@ -163,11 +101,17 @@
 		state_laws_ui.freeform_editing_unlocked = FALSE
 
 	if(state_laws_ui.freeform == FALSE)
-		state_laws_ui.freeform_editing_unlocked = FALSE //can't edit if not in freeform mode
+		state_laws_ui.freeform_editing_unlocked = FALSE
 
 	if(state_laws_ui.radio_key == null)
 		state_laws_ui.radio_key = ""
 
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "StateLaws", "State Laws")
+		ui.open()
+
+/mob/living/silicon/ui_data(mob/user)
 	var/list/data = list(
 		"src" = "\ref[src]",
 		"freeform" = state_laws_ui.freeform,
@@ -177,9 +121,72 @@
 		"radio_key" = state_laws_ui.radio_key,
 		"has_linked_ai" = state_laws_ui.has_linked_ai
 	)
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if(!ui)
-		ui = new(user, src, ui_key, "state_laws.tmpl", "State Laws", 500, 600)
-		ui.set_initial_data(data)
-		ui.open()
+/mob/living/silicon/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+
+	if(action == "toggle_mode")
+		state_laws_ui.freeform = !state_laws_ui.freeform
+		state_laws_ui.selected_laws = null
+		return TRUE
+	if(action == "freeform_edit_toggle")
+		state_laws_ui.freeform_editing_unlocked = !state_laws_ui.freeform_editing_unlocked
+		return TRUE
+	if(action == "reset_laws")
+		state_laws_ui.selected_laws = null
+		return TRUE
+	if(action == "edited_laws")
+		if(!state_laws_ui.freeform || !state_laws_ui.freeform_editing_unlocked)
+			return FALSE
+		state_laws_ui.freeform_editing_unlocked = FALSE
+		var/edited_laws = params["edited_laws"]
+		var/regex/emptylines = new(@"(?:\n(?:[^\S\n]*(?=\n))?){2,}", "mg")
+		edited_laws = emptylines.Replace(edited_laws, "\n")
+		edited_laws = replacetext(edited_laws, "\n", "", length(edited_laws))
+		var/list/split_laws = splittext(edited_laws, "\n")
+		split_laws = split_laws.Copy(1, min(split_laws.len + 1, 51))
+		var/list/tmplist = new/list()
+		for(var/str in split_laws)
+			if(!length(trim(str)))
+				continue
+			tmplist[++tmplist.len] = list("text" = copytext(str, 1, MAX_MESSAGE_LEN), "enabled" = TRUE)
+		state_laws_ui.selected_laws = tmplist
+		SStgui.update_uis(src)
+		return TRUE
+	if(action == "reset_to_ai_laws")
+		state_laws_ui.use_laws_from_ai = TRUE
+		state_laws_ui.selected_laws = null
+		return TRUE
+	if(action == "preset_law_select")
+		var/index = text2num(params["preset_law_select"])
+		var/list/tmplist = new/list()
+		for(var/law in state_laws_ui.preset_laws[index]["laws"])
+			tmplist[++tmplist.len] = list("text" = law, "enabled" = TRUE)
+		state_laws_ui.selected_laws = tmplist
+		return TRUE
+	if(action == "toggle_law_enable")
+		var/index = text2num(params["toggle_law_enable"])
+		state_laws_ui.selected_laws[index]["enabled"] = !state_laws_ui.selected_laws[index]["enabled"]
+		return TRUE
+	if(action == "speak_laws")
+		SStgui.close_user_uis(usr, src)
+		var/key = params["radio_key"]
+		var/regex/onlykey = new(@":[0\-abcdeimnpstuw]|;")
+		var/index = onlykey.Find(key)
+		if(index && key[index] == ";")
+			key = ";"
+		else if(index && key[index] == ":")
+			key = copytext(key, index, index+2)
+		else
+			key = ""
+		state_laws_ui.radio_key = key
+		if(state_laws_ui.freeform)
+			log_admin("[usr]/[ckey(usr.key)] freeform-stated its silicon laws.")
+		speak_laws(state_laws_ui.selected_laws, key)
+		return TRUE
+
+	return FALSE
+
