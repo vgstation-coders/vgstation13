@@ -16,5 +16,6 @@ changes:
 - tweak: "The exosuit fabricator, spacepod fabricator and reverse engine now use TGUI while keeping their NanoUI look."
 - tweak: "GPS units, cryo cells, the antique matter synthesizer and the apprentice contract now use TGUI while keeping their NanoUI look."
 - tweak: "The PDA terminal, XGM debug panel, telescience console, xenoarch analyser, trade window and mind machine now use TGUI while keeping their NanoUI look."
+- tweak: "The supply and public supply ordering consoles now use TGUI while keeping their NanoUI look."
 
 
