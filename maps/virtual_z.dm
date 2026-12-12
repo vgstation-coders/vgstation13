@@ -266,18 +266,20 @@
 		else
 			spacing["South"] = world.maxy - y_max
 
-	var/list/turf/border_turfs = list()
-
 	var/outer_x_min = max(1, x_min - spacing["West"])
 	var/outer_x_max = min(world.maxx, x_max + spacing["East"])
 	var/outer_y_min = max(1, y_min - spacing["South"])
 	var/outer_y_max = min(world.maxy, y_max + spacing["North"])
 
-	var/list/turf/outer_block = block(locate(outer_x_min, outer_y_min, z_level), locate(outer_x_max, outer_y_max, z_level))
-	var/list/turf/inner_block = block(locate(x_min, y_min, z_level), locate(x_max, y_max, z_level))
-
-	border_turfs = outer_block - inner_block
-	for(var/turf/T in border_turfs)
+	// The border is the outer block minus the inner one. Inner turfs are skipped by their coordinates rather than by
+	// subtracting one block() list from the other: OpenDream scans the list for every turf subtracted, which took
+	// tens of seconds at roundstart on a map with several z-levels smaller than ALLOCATION_FULL. An inner corner off the map
+	// leaves no inner block.
+	var/turf/inner_min = locate(x_min, y_min, z_level)
+	var/turf/inner_max = locate(x_max, y_max, z_level)
+	for(var/turf/T in block(locate(outer_x_min, outer_y_min, z_level), locate(outer_x_max, outer_y_max, z_level)))
+		if(inner_min && inner_max && T.x >= inner_min.x && T.x <= inner_max.x && T.y >= inner_min.y && T.y <= inner_max.y)
+			continue
 		T.ChangeTurf(/turf/unsimulated/border)
 
 // Assigns all appropriate turfs on the vlevel to the provided climate system
