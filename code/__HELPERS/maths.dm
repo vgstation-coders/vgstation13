@@ -280,16 +280,22 @@ var/const/Sqrt2	= 1.41421356
 
 #if UNIT_TESTS_ENABLED
 /datum/unit_test/count_set_bitflags/start()
-	assert_eq(count_set_bitflags(0), 0)
-	assert_eq(count_set_bitflags(1|2|4|8|16|32|64|128|256|512|1024|2048|4096|8192|16384|32768|65535|131072|262144|524288|1048576|2097152|4194304|8388608), 23)
-	assert_eq(count_set_bitflags(1), 1)
-	assert_eq(count_set_bitflags(2), 1)
-	assert_eq(count_set_bitflags(3), 2)
-	assert_eq(count_set_bitflags(1|2), 2)
-	assert_eq(count_set_bitflags(1|4), 2)
-	assert_eq(count_set_bitflags(1|65536), 2)
-	assert_eq(count_set_bitflags(65536|32768), 2)
-	assert_eq(count_set_bitflags(1|4|16), 3)
+	// input, expected number of set bits
+	var/list/cases = list(
+		list(0, 0),
+		list(1|2|4|8|16|32|64|128|256|512|1024|2048|4096|8192|16384|32768|65536|131072|262144|524288|1048576|2097152|4194304|8388608, 24),
+		list(1, 1),
+		list(2, 1),
+		list(3, 2),
+		list(1|4, 2),
+		list(1|65536, 2),
+		list(65536|32768, 2),
+		list(1|4|16, 3),
+	)
+	for(var/list/C in cases)
+		var/result = count_set_bitflags(C[1])
+		if(result != C[2])
+			TEST_FAIL("count_set_bitflags([C[1]]) returned [result], expected [C[2]]")
 #endif
 
 // Given a number in the range [old_bottom, old_top],

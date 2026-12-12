@@ -1,11 +1,12 @@
-/datum/unit_test/supermatter/start()
+/datum/unit_test/supermatter
+	abstract_type = /datum/unit_test/supermatter
 
+// Airflow throwing the shard into someone, or someone into the shard, dusts them like touching it does.
 /datum/unit_test/supermatter/airflow_hit/start()
-	var/turf/pos = locate(101, 100, 1) // Nice place with a good atmosphere
-	var/mob/living/carbon/human/human = new(pos)
-	var/obj/machinery/power/supermatter/shard/shard = new(pos)
+	var/mob/living/carbon/human/human = allocate(/mob/living/carbon/human)
+	var/obj/machinery/power/supermatter/shard/shard = allocate(/obj/machinery/power/supermatter/shard)
 	shard.airflow_hit(human)
-	assert_eq(human.stat, DEAD)
-	human = new(pos)
+	TEST_ASSERT_EQUAL(human.stat, DEAD, "A human hit by a supermatter shard thrown by airflow survived.")
+	human = allocate(/mob/living/carbon/human)
 	human.airflow_hit(shard)
-	assert_eq(human.stat, DEAD)
+	TEST_ASSERT_EQUAL(human.stat, DEAD, "A human thrown into a supermatter shard by airflow survived.")

@@ -168,11 +168,12 @@ var/static/list/away_mission_subtypes = subtypesof(/datum/map_element/away_missi
 
 #if UNIT_TESTS_ENABLED
 /datum/unit_test/away_missions/start()
+	TEST_ASSERT(length(away_mission_subtypes), "found no away missions to check")
 	for(var/M in away_mission_subtypes)
 		var/datum/map_element/away_mission/mission = M
 		var/file_path = initial(mission.file_path)
 		if(!fexists(file_path))
-			fail("[mission] points to an invalid file_path: [file_path]")
+			TEST_FAIL("[mission] points to an invalid file_path: [file_path]")
 #endif
 
 //Returns a list containing /datum/map_element/away_mission objects.

@@ -82,7 +82,7 @@ var/datum/controller/gameticker/ticker
 			pregame_timeleft = world.timeofday + delay_timetotal
 			to_chat(world, "<B><span class='notice'>Welcome to the pre-game lobby!</span></B>")
 			to_chat(world, "Please, setup your character and select ready. Game will start in [(delay_timetotal) / 10] seconds.")
-		#ifndef UNIT_TESTS_AUTORUN
+		#if !UNIT_TESTS_AUTORUN
 		var/noplayers = FALSE
 		#endif
 		while(current_state <= GAME_STATE_PREGAME)
@@ -90,7 +90,7 @@ var/datum/controller/gameticker/ticker
 				sleep(1)
 				vote.process()
 				watchdog.check_for_update()
-		#ifndef UNIT_TESTS_AUTORUN
+		#if !UNIT_TESTS_AUTORUN
 			if(!player_list.len)
 				going = LOBBY_TICKING_STOPPED
 				noplayers = TRUE

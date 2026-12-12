@@ -274,17 +274,23 @@
 		return air
 
 /turf/proc/make_air()
-	air = new/datum/gas_mixture
-	air.temperature = temperature
-	air.volume = CELL_VOLUME
-	air.adjust_multi(
+	air = get_initial_air()
+
+// A new mixture holding the air this turf starts with, as set by its gas vars.
+/turf/proc/get_initial_air()
+	RETURN_TYPE(/datum/gas_mixture)
+	var/datum/gas_mixture/initial_air = new
+	initial_air.temperature = temperature
+	initial_air.volume = CELL_VOLUME
+	initial_air.adjust_multi(
 		GAS_OXYGEN, oxygen,
 		GAS_CARBON, carbon_dioxide,
 		GAS_NITROGEN, nitrogen,
 		GAS_PLASMA, toxins)
 	if(misc_gases?.len)
 		for(var/G in misc_gases)
-			air.adjust_gas(G, misc_gases[G])
+			initial_air.adjust_gas(G, misc_gases[G])
+	return initial_air
 
 /turf/simulated/proc/c_copy_air()
 	if(!air)

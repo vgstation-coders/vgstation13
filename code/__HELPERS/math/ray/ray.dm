@@ -61,7 +61,7 @@
 		return point.x == origin.x
 
 	if(direction.y == 0)
-		return point.y != origin.y
+		return point.y == origin.y
 
 	var/c_x = (point.x - origin.x) / direction.x
 	var/c_y = (point.y - origin.y) / direction.y

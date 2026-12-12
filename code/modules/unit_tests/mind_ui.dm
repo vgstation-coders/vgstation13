@@ -9,10 +9,10 @@
 		if (!ID)
 			continue
 		if (ispath(ui_type, /datum/mind_ui/window))
-			fail("[ui_type] is a window but has the uniqueID \"[ID]\". Windows are found through mind.activeWindows, leave it null.")
+			TEST_FAIL("[ui_type] is a window but has the uniqueID \"[ID]\". Windows are found through mind.activeWindows, leave it null.")
 			continue
 		if (ID in seen)
-			fail("[ui_type] and [seen[ID]] share the uniqueID \"[ID]\".")
+			TEST_FAIL("[ui_type] and [seen[ID]] share the uniqueID \"[ID]\".")
 			continue
 		seen[ID] = ui_type
 
@@ -59,89 +59,87 @@
 	return TRUE
 
 /datum/unit_test/mind_ui_window/start()
-	var/mob/living/carbon/human/H = new(run_loc_bottom_left)
-	var/datum/mind/M = new("mind_ui_unit_test")
+	var/mob/living/carbon/human/H = EASY_ALLOCATE()
+	var/datum/mind/M = new("mind_ui_unit_test") // Not allocate()d: minds must never be deleted
 	M.current = H
 	H.mind = M
-	var/obj/item/unit_test_mind_ui_host/host = new(run_loc_bottom_left)
+	var/obj/item/unit_test_mind_ui_host/host = EASY_ALLOCATE()
 
 	// Opening, and finding the window again
 	var/datum/mind_ui/window/unit_test/W = M.OpenWindow(/datum/mind_ui/window/unit_test, host)
-	if (!W)
-		fail("OpenWindow() returned null.")
-		return
-	assert_eq(M.GetWindow(/datum/mind_ui/window/unit_test, host), W)
-	assert_eq(M.OpenWindow(/datum/mind_ui/window/unit_test, host), W)
-	assert_eq(M.activeWindows.len, 1)
-	assert_eq(M.activeUIs.len, 0)
+	TEST_ASSERT_NOTNULL(W, "OpenWindow() returned null")
+	TEST_ASSERT_EQUAL(M.GetWindow(/datum/mind_ui/window/unit_test, host), W, "GetWindow() did not find the open window.")
+	TEST_ASSERT_EQUAL(M.OpenWindow(/datum/mind_ui/window/unit_test, host), W, "Opening the same window again did not return the open one.")
+	TEST_ASSERT_EQUAL(M.activeWindows.len, 1, "Opening the same window twice did not leave exactly one window.")
+	TEST_ASSERT_EQUAL(M.activeUIs.len, 0, "A window was registered as a persistent UI.")
 	if (!(W in mind_ui_windows_by_host[host]))
-		fail("The window isn't registered on its host.")
+		TEST_FAIL("The window isn't registered on its host.")
 	if (!W.active)
-		fail("The window wasn't displayed.")
+		TEST_FAIL("The window wasn't displayed.")
 	if (!H.has_event(/event/moved, W, "OnTrackedMoved") || !host.has_event(/event/destroyed, W, "OnTrackedDestroyed"))
-		fail("The window isn't listening to its user and host.")
+		TEST_FAIL("The window isn't listening to its user and host.")
 
 	// Reaching children, elements and the host from anywhere in the tree
 	var/datum/mind_ui/child = W.GetSubUI(/datum/mind_ui/unit_test_child)
 	var/obj/abstract/mind_ui_element/label = W.GetElement(/obj/abstract/mind_ui_element/unit_test_label, TRUE)
-	if (!child || !label)
-		fail("GetSubUI() or GetElement() didn't find the child UI or its element.")
-		return
-	assert_eq(child.GetHost(), host)
-	assert_eq(label.GetHost(), host)
+	TEST_ASSERT(child && label, "GetSubUI() or GetElement() didn't find the child UI or its element")
+	TEST_ASSERT_EQUAL(child.GetHost(), host, "A child UI does not find the window's host.")
+	TEST_ASSERT_EQUAL(label.GetHost(), host, "An element of a child UI does not find the window's host.")
 	if (!child.active)
-		fail("The child UI wasn't displayed with the window.")
+		TEST_FAIL("The child UI wasn't displayed with the window.")
 
 	// Actions reach the host, and refresh the windows open on it
 	var/refreshes = W.refreshes
 	if (!label.Act("ping"))
-		fail("Act() wasn't handled by the host.")
-	assert_eq(host.last_action, "ping")
-	assert_eq(W.refreshes, refreshes + 1)
+		TEST_FAIL("Act() wasn't handled by the host.")
+	TEST_ASSERT_EQUAL(host.last_action, "ping", "The host did not receive the action.")
+	TEST_ASSERT_EQUAL(W.refreshes, refreshes + 1, "An action did not refresh the window once.")
 	update_mind_uis(host)
-	assert_eq(W.refreshes, refreshes + 2)
+	TEST_ASSERT_EQUAL(W.refreshes, refreshes + 2, "update_mind_uis() did not refresh the host's window once.")
 
 	// Adding and removing elements
 	var/obj/abstract/mind_ui_element/added = W.AddElement(/obj/abstract/mind_ui_element/unit_test_label)
 	if (!(added in W.elements) || added.invisibility)
-		fail("AddElement() didn't add a visible element.")
+		TEST_FAIL("AddElement() didn't add a visible element.")
 	W.ClearElements()
 	if (!added.gcDestroyed || W.elements.len != 1 || !W.failsafe)
-		fail("ClearElements() didn't delete every element but the failsafe.")
+		TEST_FAIL("ClearElements() didn't delete every element but the failsafe.")
 
 	// A status of UI_CLOSE after the user moves closes and deletes the whole window
 	W.force_close = TRUE
 	H.forceMove(run_loc_top_right)
 	if (!W.gcDestroyed)
-		fail("The window stayed open after its status became UI_CLOSE.")
+		TEST_FAIL("The window stayed open after its status became UI_CLOSE.")
 	if (!child.gcDestroyed || !label.gcDestroyed)
-		fail("The child UI and its elements weren't deleted with the window.")
-	assert_eq(M.activeWindows.len, 0)
+		TEST_FAIL("The child UI and its elements weren't deleted with the window.")
+	if (M.activeWindows.len)
+		TEST_FAIL("The mind still lists [M.activeWindows.len] window(s) after the only one closed.")
 	if (mind_ui_windows_by_host[host])
-		fail("The host still lists the closed window.")
+		TEST_FAIL("The host still lists the closed window.")
 	if (H.has_event(/event/moved, W, "OnTrackedMoved"))
-		fail("The user still has the closed window's event handler.")
+		TEST_FAIL("The user still has the closed window's event handler.")
 
 	// Deleting the host closes its windows
 	W = M.OpenWindow(/datum/mind_ui/window/unit_test, host)
 	qdel(host)
 	if (!W.gcDestroyed)
-		fail("Deleting the host didn't close its window.")
+		TEST_FAIL("Deleting the host didn't close its window.")
 
 	// single_instance windows close the others of their type
-	var/obj/item/unit_test_mind_ui_host/host_a = new(run_loc_bottom_left)
-	var/obj/item/unit_test_mind_ui_host/host_b = new(run_loc_bottom_left)
+	var/obj/item/unit_test_mind_ui_host/host_a = EASY_ALLOCATE()
+	var/obj/item/unit_test_mind_ui_host/host_b = EASY_ALLOCATE()
 	var/datum/mind_ui/window/unit_test/single/A = M.OpenWindow(/datum/mind_ui/window/unit_test/single, host_a)
 	var/datum/mind_ui/window/unit_test/single/B = M.OpenWindow(/datum/mind_ui/window/unit_test/single, host_b)
 	if (!A.gcDestroyed || B.gcDestroyed)
-		fail("Opening a single_instance window didn't replace the other one.")
+		TEST_FAIL("Opening a single_instance window didn't replace the other one.")
 
 	// Logging out closes every window
 	var/datum/mind_ui/window/unit_test/other = M.OpenWindow(/datum/mind_ui/window/unit_test, host_a)
 	M.RemoveAllUIs()
 	if (!B.gcDestroyed || !other.gcDestroyed)
-		fail("RemoveAllUIs() didn't close the windows.")
-	assert_eq(M.activeWindows.len, 0)
+		TEST_FAIL("RemoveAllUIs() didn't close the windows.")
+	if (M.activeWindows.len)
+		TEST_FAIL("The mind still lists [M.activeWindows.len] window(s) after RemoveAllUIs().")
 
 	M.current = null
 	H.mind = null

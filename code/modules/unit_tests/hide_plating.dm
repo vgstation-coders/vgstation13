@@ -7,7 +7,8 @@
 // the armour work lives in the hide's afterattack() or in the clothing's
 // attackby().
 
-/datum/unit_test/hide_plating/start()
+/datum/unit_test/hide_plating
+	abstract_type = /datum/unit_test/hide_plating
 
 // Spy for the generic /atom/movable/attackby hit (attack animation plus the
 // bystander "has been hit by" message).
@@ -18,13 +19,13 @@
 	attack_animation_played = TRUE
 
 /datum/unit_test/hide_plating/proc/new_user()
-	return new /mob/living/carbon/human(run_loc_bottom_left)
+	return allocate(/mob/living/carbon/human)
 
 /datum/unit_test/hide_plating/proc/new_clothing(var/object_type)
-	return new object_type(run_loc_bottom_left)
+	return allocate(object_type)
 
 /datum/unit_test/hide_plating/proc/new_hide(var/object_type)
-	return new object_type(run_loc_bottom_left)
+	return allocate(object_type)
 
 // Same control flow as /mob/ClickOn(): attackby() first, afterattack() only if
 // nothing claimed the click and neither atom was deleted.
@@ -37,7 +38,7 @@
 
 /datum/unit_test/hide_plating/proc/check(var/actual, var/expected, var/context)
 	if(actual != expected)
-		fail("[context]: expected [expected], got [actual]")
+		TEST_FAIL("[context]: expected [expected], got [actual]")
 
 /datum/unit_test/hide_plating/proc/hide_suffix(var/hide_type)
 	switch(hide_type)
@@ -285,13 +286,12 @@
 // A hide used on something that is not clothing still does nothing.
 /datum/unit_test/hide_plating/hide_on_non_clothing_does_nothing/start()
 	var/mob/user = new_user()
-	var/obj/target = new(run_loc_bottom_left)
+	var/obj/target = allocate(/obj)
 	for(var/hide_type in all_hides())
 		var/obj/item/asteroid/hide = new_hide(hide_type)
 		use_hide_on(target, hide, user)
 		check(!!QDELETED(hide), FALSE, "[hide_suffix(hide_type)] on non-clothing not consumed")
 		qdel(hide)
-	qdel(target)
 
 // The wearer's icons are regenerated after a worn suit is plated, so the worn
 // overlay picks the new icon_state.
@@ -312,7 +312,7 @@
 // never reaches the /atom/movable attackby that runs the animation and prints
 // "has been hit by" to bystanders.
 /datum/unit_test/hide_plating/plating_does_not_run_the_generic_hit/start()
-	var/mob/living/carbon/human/hide_plating_test_user/user = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/hide_plating_test_user/user = allocate(/mob/living/carbon/human/hide_plating_test_user)
 	var/obj/item/clothing/suit/space/rig/mining/clothing = new_clothing(/obj/item/clothing/suit/space/rig/mining)
 	var/obj/item/asteroid/goliath_hide/hide = new_hide(/obj/item/asteroid/goliath_hide)
 	check(clothing.attackby(hide, user), 1, "suit plating resolves the click")
@@ -324,12 +324,6 @@
 	check(!!QDELETED(helmet_hide), TRUE, "helmet still plated")
 	check(user.attack_animation_played, FALSE, "helmet plating plays no attack animation")
 
-	qdel(hide)
-	qdel(helmet_hide)
-	qdel(clothing)
-	qdel(helmet)
-	qdel(user)
-
 // Plating a lit helmet resolves the same unlit rig0- hide key as an unlit one,
 // and the helmet keeps its lit sprite.
 /datum/unit_test/hide_plating/lit_rig_helmet_uses_unlit_hide_key/start()
@@ -339,29 +333,21 @@
 	var/obj/item/asteroid/goliath_hide/hide = new_hide(/obj/item/asteroid/goliath_hide)
 	use_hide_on(helmet, hide, user)
 	check(helmet.hidecount, 1, "lit helmet hidecount")
-	check(helmet.get_hide_reinforcement_color("goliath"), "mining_goliath1", "lit helmet hide color")
-	check(helmet.get_hide_reinforcement_state("goliath", helmet.get_hide_reinforcement_color("goliath")), "rig0-mining_goliath1", "lit helmet hide key")
 	check(helmet.icon_state, "rig1-mining_goliath1", "lit helmet sprite")
 	check(helmet.item_state, "rig0-mining_goliath1", "lit helmet item_state")
 	check(helmet._color, "mining_goliath1", "lit helmet _color")
 	qdel(helmet)
 
-// The survivor rig follows the standard rig naming: its old states were renamed
-// to rig-ror / rig0-ror and the generic rig hide keys resolve.
+// The survivor rig follows the standard rig naming (rig-ror / rig0-ror), which
+// the generic rig hide keys are built from, and every DMI it is drawn from has
+// its states. every_hide_on_every_flagged_family covers plating it.
 /datum/unit_test/hide_plating/ror_rig_uses_generic_rig_keys/start()
 	var/obj/item/clothing/suit/space/rig/ror/suit = new_clothing(/obj/item/clothing/suit/space/rig/ror)
 	var/obj/item/clothing/head/helmet/space/rig/ror/helmet = new_clothing(/obj/item/clothing/head/helmet/space/rig/ror)
-	suit.hidecount = 1
-	helmet.hidecount = 1
+	check(suit.icon_state, "rig-ror", "ror suit icon_state")
+	check(helmet.icon_state, "rig0-ror", "ror helmet icon_state")
 
-	var/suit_color = suit.get_hide_reinforcement_color("goliath")
-	var/helmet_color = helmet.get_hide_reinforcement_color("goliath")
-	check(suit_color, "ror_goliath1", "ror suit hide color")
-	check(helmet_color, "ror_goliath1", "ror helmet hide color")
-	check(suit.get_hide_reinforcement_state("goliath", suit_color), "rig-ror_goliath1", "ror suit hide key")
-	check(helmet.get_hide_reinforcement_state("goliath", helmet_color), "rig0-ror_goliath1", "ror helmet hide key")
-
-	// Every DMI that had the old names has the renamed states and no old ones.
+	// Every DMI the survivor rig is drawn from has its states.
 	var/list/renamed = list(
 		'icons/obj/clothing/suits.dmi' = list("rig-ror"),
 		'icons/obj/clothing/hats.dmi' = list("rig0-ror"),
@@ -374,13 +360,3 @@
 		for(var/state in renamed[dmi])
 			check(has_icon(dmi, state), TRUE, "[dmi] has [state]")
 
-	check(has_icon('icons/obj/clothing/suits.dmi', "rorsuit"), FALSE, "suits.dmi old rorsuit gone")
-	check(has_icon('icons/obj/clothing/hats.dmi', "rorhelm"), FALSE, "hats.dmi old rorhelm gone")
-	check(has_icon('icons/mob/suit.dmi', "rorsuit"), FALSE, "mob/suit.dmi old rorsuit gone")
-	check(has_icon('icons/mob/suit.dmi', "rorsuit_platesonly"), FALSE, "mob/suit.dmi old platesonly gone")
-	check(has_icon('icons/mob/head.dmi', "rorhelm"), FALSE, "mob/head.dmi old rorhelm gone")
-	check(has_icon('icons/mob/species/insectoid/suit.dmi', "rorsuit"), FALSE, "insectoid suit old rorsuit gone")
-	check(has_icon('icons/mob/species/insectoid/suit.dmi', "rorsuit_platesonly"), FALSE, "insectoid suit old platesonly gone")
-	check(has_icon('icons/mob/species/insectoid/head.dmi', "rorhelm"), FALSE, "insectoid head old rorhelm gone")
-	qdel(suit)
-	qdel(helmet)

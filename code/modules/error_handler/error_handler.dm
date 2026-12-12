@@ -112,7 +112,7 @@
 
 #if UNIT_TESTS_ENABLED
 	if(global.current_test)
-		global.current_test.fail("[main_line]\n[desclines.Join("\n")]")
+		global.current_test.fail("[main_line]\n[desclines.Join("\n")]", e.file, e.line)
 #endif
 
 #endif
