@@ -375,6 +375,9 @@
 	if(!linked_port)
 		return 0 //no shuttle port
 
+	if(refuse_flight(D, broadcast, user))
+		return 0
+
 	if(destination_port)
 		if(broadcast)
 			broadcast.announce( "The shuttle is currently in process of moving." )
@@ -484,6 +487,11 @@
 			current_port.stop_warning_lights()
 		if(destination_port)
 			destination_port.stop_warning_lights()
+		//Things can change during the countdown: the shuttle gets bombed, or the Odyssey's Bluespace jump starts
+		if(refuse_flight(D, broadcast, user))
+			cancel_flight()
+			docking_flight_aborted(D)
+			return
 		//If moving to another zlevel, check for items which can't leave the zlevel (nuke disk, primarily)
 		if(linked_port.z != D.z)
 			var/atom/A = forbid_movement()
@@ -870,6 +878,31 @@
 			return FALSE
 		if(our_own_turfs["[new_x];[new_y];[z]"])
 			return FALSE
+	return TRUE
+
+//Why src can't safely set off for D right now, or null if it can. Checked by travel_to() and again when the countdown runs out.
+//Only flights are refused: move_to_dock() still forces a move, as the Odyssey's Bluespace jump does.
+//A stopgap until shuttles have a flight state of their own.
+/datum/shuttle/proc/flight_refusal(obj/docking_port/D)
+	//An EMP or a kick from a bomb going off aboard must not fly the shuttle off mid-explosion
+	for(var/list/E in recent_explosions)
+		var/turf/epicenter = E[1]
+		if(E[3] < world.time || !linked_port || epicenter.z != linked_port.z)
+			continue
+		for(var/turf/T in trange(E[2], epicenter))
+			if(has_area(T.loc))
+				return "Explosion detected aboard. The shuttle can't depart."
+
+//Tells whoever asked for the flight why it was refused. Returns TRUE if it was.
+/datum/shuttle/proc/refuse_flight(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user)
+	var/reason = flight_refusal(D)
+	if(!reason)
+		return FALSE
+	if(broadcast)
+		broadcast.announce(reason)
+	else if(user)
+		to_chat(user, "<span class='warning'>[reason]</span>")
+	log_game("[name] ([type]) refused a flight to [D.areaname]: [reason]")
 	return TRUE
 
 //Wipes any obj/mob left behind in a transit vlevel after the shuttle has moved out.

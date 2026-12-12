@@ -246,6 +246,17 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		release_transfer_shuttle()
 	return ..()
 
+// travel_to() checks the jump when a flight is asked for, but the jump can start during the departure countdown, e.g. when the
+// bomb that EMPs the shuttle console also destroys the bridge communications console. Leaving then would override the jump.
+/datum/shuttle/odyssey/flight_refusal(obj/docking_port/D)
+	. = ..()
+	if(.)
+		return
+	if(bluespace_jump_state == JUMP_COMMITTED)
+		return "Bluespace jump is committed. The ship cannot be redirected."
+	if(bluespace_jump_state == JUMP_COUNTDOWN && !istype(D, /obj/docking_port/destination/odyssey/outpost))
+		return "Bluespace jump is charging. Only the NT Outpost is available as a destination."
+
 /// release_transfer_shuttle() sends the crew transfer shuttle home instead of carrying it along, as long as its NT Outpost dock is free
 /datum/shuttle/odyssey/will_carry_along(datum/shuttle/S)
 	var/datum/shuttle/odyssey_transfer/T = odyssey_transfer_shuttle
