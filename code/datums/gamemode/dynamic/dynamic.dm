@@ -787,6 +787,58 @@ var/stacking_limit = 90
 /datum/gamemode/dynamic/proc/spend_midround_threat(var/cost)
 	midround_threat = max(midround_threat-cost,0)
 
+// -- Encounters --
+// Hostile scanner encounters (see /datum/encounter_scenario) bring their ghosts in through a midround
+// ruleset, paid from the midround threat budget like any midround injection. A round that gets one
+// has less threat left for the other midround antagonists.
+
+/// Whether dynamic could run an encounter ruleset of this type right now
+/proc/encounter_ruleset_affordable(var/ruletype)
+	var/datum/gamemode/dynamic/mode = ticker?.mode
+	if(!istype(mode) || !ispath(ruletype, /datum/dynamic_ruleset/midround))
+		return FALSE
+	var/datum/dynamic_ruleset/midround/rule = new ruletype
+	. = mode.encounter_rule_allowed(rule)
+	qdel(rule)
+
+/datum/gamemode/dynamic/proc/encounter_rule_allowed(var/datum/dynamic_ruleset/midround/rule)
+	if(admin_disable_rulesets || emergency_shuttle.departed)
+		return FALSE
+	if(classic_secret && !((rule.flags & TRAITOR_RULESET) || (rule.flags & MINOR_RULESET)))
+		return FALSE
+	update_playercounts()
+	return rule.acceptable()
+
+/// Runs a ruleset for an encounter, with the same checks, cost and records as a midround injection.
+/// Returns TRUE if it ran. The ruleset refunds itself if nobody signs up.
+/datum/gamemode/dynamic/proc/run_encounter_ruleset(var/datum/dynamic_ruleset/midround/rule)
+	if(!encounter_rule_allowed(rule))
+		return FALSE
+	var/list/current_players = list(CURRENT_LIVING_PLAYERS, CURRENT_LIVING_ANTAGS, CURRENT_DEAD_PLAYERS, CURRENT_OBSERVERS)
+	current_players[CURRENT_LIVING_PLAYERS] = living_players.Copy()
+	current_players[CURRENT_LIVING_ANTAGS] = living_antags.Copy()
+	current_players[CURRENT_DEAD_PLAYERS] = dead_players.Copy()
+	current_players[CURRENT_OBSERVERS] = list_observers.Copy()
+	rule.candidates = current_players
+	rule.trim_candidates()
+	if(!rule.ready())
+		return FALSE
+	spend_midround_threat(rule.cost)
+	threat_log += "[worldtime2text()]: Encounter [rule.name] spent [rule.cost] (midround budget)"
+	dynamic_stats.measure_threat(threat)
+	if(!rule.execute())
+		refund_midround_threat(rule.cost)
+		threat_log += "[worldtime2text()]: Encounter [rule.name] refunded [rule.cost] (failed to start)"
+		return FALSE
+	rule.stillborn = IsRoundAboutToEnd()
+	message_admins("DYNAMIC MODE: An encounter is injecting <font size='3'>[rule.name]</font>!")
+	log_admin("DYNAMIC MODE: An encounter is injecting [rule.name]!")
+	dynamic_stats.successful_injection(rule)
+	executed_rules += rule
+	if(rule.persistent)
+		current_rules += rule
+	return TRUE
+
 // -- For the purpose of testing & simulation.
 /datum/gamemode/dynamic/proc/simulate_roundstart(var/mob/user = usr)
 	// Picking part

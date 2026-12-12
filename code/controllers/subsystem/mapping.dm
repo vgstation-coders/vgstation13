@@ -677,13 +677,24 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 				// Exclusion zone includes a 2-turf buffer around the shuttle
 				shuttle_reservation = list(bl_x - 2, bl_y - 2, bl_x + shuttle_width + 1, bl_y + shuttle_height + 1)
 
-	// Spawn 1-3 vaults outside the shuttle reservation
-	var/vault_count = rand(1, 3)
-	var/list/available_vaults = get_encounter_vaults()
 	var/list/placed_bounds = list()
+
+	// Some zones get a written scenario with ghost roles in place of the random vaults
+	var/datum/encounter_scenario/scenario = pick_encounter_scenario()
+	if(scenario)
+		var/list/site_bounds = scenario.place_site(encounter_vz, shuttle_reservation)
+		if(site_bounds)
+			placed_bounds += list(site_bounds)
+		else
+			qdel(scenario)
+			scenario = null
+
+	// Spawn 1-3 vaults outside the shuttle reservation, or none next to a scenario's site
+	var/vault_count = scenario ? 0 : rand(1, 3)
+	var/list/available_vaults = get_encounter_vaults()
 	var/vaults_placed = 0
 
-	if(available_vaults.len)
+	if(available_vaults.len && vault_count)
 		for(var/i = 1 to vault_count)
 			if(!available_vaults.len)
 				break
@@ -755,8 +766,11 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	enc.placed_bounds = placed_bounds
 	enc.shuttle_reservation = shuttle_reservation
 	encounters += enc
+	if(scenario)
+		enc.scenario = scenario
+		scenario.start(enc)
 
-	message_admins("Generated encounter '[enc.encounter_name]' at v-level [encounter_vz.id] ([enc_size]x[enc_size]) with [vaults_placed] vault(s).")
+	message_admins("Generated encounter '[enc.encounter_name]' at v-level [encounter_vz.id] ([enc_size]x[enc_size]) with [scenario ? "the '[scenario.name]' scenario" : "[vaults_placed] vault(s)"].")
 	captain_announce("Deep space scanners have detected a new anomaly: [enc.encounter_name].")
 
 	return enc

@@ -1,0 +1,292 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"b" = (
+/obj/effect/decal/cleanable/soot,
+/turf/simulated/floor/shuttle/plating,
+/area/vault/encounter_wreck)
+"c" = (
+/obj/machinery/encounter_beacon,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"d" = (
+/obj/machinery/encounter_lifeboat,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck/lifeboat)
+"e" = (
+/obj/machinery/door/airlock/external,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"f" = (
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"g" = (
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck/lifeboat)
+"h" = (
+/obj/structure/rack,
+/obj/item/weapon/storage/toolbox/mechanical,
+/obj/item/weapon/storage/toolbox/electrical,
+/obj/item/tool/weldingtool,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"i" = (
+/turf/simulated/wall/shuttle/unsmoothed,
+/area/vault/encounter_wreck)
+"j" = (
+/obj/structure/bed,
+/obj/effect/landmark/encounter_member,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"k" = (
+/obj/effect/landmark/corpse/civilian,
+/obj/effect/decal/cleanable/blood,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"l" = (
+/obj/machinery/door/airlock,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"m" = (
+/obj/item/stack/cable_coil{
+	amount = 30
+	},
+/obj/item/stack/cable_coil{
+	amount = 30
+	},
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"n" = (
+/obj/structure/table,
+/obj/machinery/cell_charger,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"o" = (
+/obj/structure/closet/emcloset,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"p" = (
+/obj/item/stack/sheet/metal{
+	amount = 50
+	},
+/obj/item/stack/sheet/glass/glass{
+	amount = 50
+	},
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"q" = (
+/obj/structure/closet/crate/encounter_rations,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"r" = (
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"s" = (
+/obj/item/stack/rods{
+	amount = 50
+	},
+/obj/item/stack/tile/metal{
+	amount = 20
+	},
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"t" = (
+/obj/structure/table,
+/obj/item/weapon/storage/lockbox/encounter_cargo,
+/obj/item/device/flashlight/lantern/on,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+"u" = (
+/obj/item/weapon/shard,
+/obj/item/stack/rods,
+/turf/simulated/floor/shuttle/plating,
+/area/vault/encounter_wreck)
+"v" = (
+/obj/structure/table,
+/obj/item/weapon/cell/high/empty,
+/obj/item/device/multitool,
+/obj/item/device/flashlight/lantern/on,
+/turf/simulated/floor/shuttle,
+/area/vault/encounter_wreck)
+
+(1,1,1) = {"
+i
+i
+i
+i
+i
+i
+i
+i
+i
+i
+"}
+(2,1,1) = {"
+i
+j
+f
+j
+i
+f
+c
+f
+o
+i
+"}
+(3,1,1) = {"
+i
+f
+f
+f
+l
+f
+f
+f
+p
+i
+"}
+(4,1,1) = {"
+i
+j
+f
+k
+i
+f
+f
+f
+s
+i
+"}
+(5,1,1) = {"
+i
+f
+f
+f
+i
+f
+f
+f
+m
+i
+"}
+(6,1,1) = {"
+i
+j
+f
+j
+i
+t
+f
+f
+h
+i
+"}
+(7,1,1) = {"
+i
+i
+l
+i
+i
+f
+f
+f
+q
+i
+"}
+(8,1,1) = {"
+i
+g
+g
+g
+i
+f
+f
+f
+v
+i
+"}
+(9,1,1) = {"
+i
+g
+g
+g
+i
+f
+f
+f
+f
+i
+"}
+(10,1,1) = {"
+i
+g
+d
+g
+i
+f
+f
+f
+u
+i
+"}
+(11,1,1) = {"
+i
+g
+g
+g
+i
+n
+f
+f
+b
+i
+"}
+(12,1,1) = {"
+i
+g
+g
+g
+i
+f
+f
+f
+f
+i
+"}
+(13,1,1) = {"
+i
+i
+i
+i
+i
+i
+e
+i
+i
+i
+"}
+(14,1,1) = {"
+a
+a
+a
+a
+a
+i
+r
+i
+a
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+a
+a
+i
+e
+i
+a
+a
+"}

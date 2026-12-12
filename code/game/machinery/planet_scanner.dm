@@ -9,6 +9,8 @@
 	var/list/placed_bounds = list() // list of list(x_min, y_min, x_max, y_max) for vault positions
 	var/list/shuttle_reservation = null // list(x_min, y_min, x_max, y_max) - pre-reserved shuttle landing zone
 	var/list/shuttle_docking_ports = list() // shuttle datum -> docking port
+	var/designation // e.g. "K-512", the end of the encounter's name
+	var/datum/encounter_scenario/scenario // Written scenario placed here, if any (see /proc/pick_encounter_scenario())
 
 /datum/encounter/New()
 	..()
@@ -21,7 +23,7 @@
 /datum/encounter/proc/generate_encounter_name()
 	var/list/prefixes = list("Unknown", "Anomalous", "Uncharted", "Distress", "Faint", "Encrypted", "Fragmented", "Recurring")
 	var/list/types = list("Signal", "Beacon", "Transmission", "Reading", "Signature", "Contact", "Echo")
-	var/designation = "[pick("A","B","C","D","E","F","G","H","K","L","M","N","P","R","S","T","V","X","Z")]-[rand(100,999)]"
+	designation = "[pick("A","B","C","D","E","F","G","H","K","L","M","N","P","R","S","T","V","X","Z")]-[rand(100,999)]"
 	return "[pick(prefixes)] [pick(types)] [designation]"
 
 /datum/encounter/proc/generate_encounter_desc()

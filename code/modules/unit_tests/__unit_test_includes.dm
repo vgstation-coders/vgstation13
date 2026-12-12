@@ -9,6 +9,7 @@
 #include "dna_and_disabilities.dm"
 #include "docking.dm"
 #include "dynamic_mode.dm"
+#include "encounter_scenarios.dm"
 #include "encounter_vaults.dm"
 #include "events.dm"
 #include "examine.dm"
