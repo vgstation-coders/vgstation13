@@ -675,3 +675,29 @@
 .theme-classic .uiIcon16.uiIcon16Red {
   background-image: url('../../assets/nano-uiIcons16Red.png');
 }
+
+.theme-classic .dnaBlock {
+  float: left;
+  width: 90px;
+  padding: 0 0 5px 0;
+}
+
+.theme-classic .dnaBlockNumber {
+  font-family: Fixed, monospace;
+  float: left;
+  color: #ffffff;
+  background: #363636;
+  min-width: 20px;
+  height: 20px;
+  padding: 0;
+  text-align: center;
+}
+
+.theme-classic .dnaSubBlock {
+  font-family: Fixed, monospace;
+  float: left;
+  padding: 0;
+  min-width: 16px;
+  height: 20px;
+  text-align: center;
+}
