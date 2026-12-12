@@ -7,3 +7,7 @@
 #define OPEN_DOOR_WEAK 32 //If the mob can attack and open unpowered doors
 #define OPEN_DOOR_STRONG 64 //If the mob can attack and open powered doors
 #define OPEN_DOOR_SMART 128 //If the mob can open doors more intelligently than the average bear (MUST BE COMBINED WITH OPEN_DOOR_WEAK or OPEN_DOOR_STRONG to function!!!)
+
+// Mining drone search_objects modes
+#define MINING_DRONE_MODE_OFFENSE 0
+#define MINING_DRONE_MODE_COLLECT 2

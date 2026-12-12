@@ -1,9 +1,5 @@
 /**********************Light************************/
 
-// Mining drone search_objects modes, also used by the pAI slot code.
-#define MINING_DRONE_MODE_OFFENSE 0
-#define MINING_DRONE_MODE_COLLECT 2
-
 //this item is intended to give the effect of entering the mine, so that light gradually fades
 /obj/effect/light_emitter
 	name = "Light-emtter"
@@ -581,7 +577,6 @@
 	mob_property_flags = MOB_ROBOTIC
 	can_take_pai = TRUE
 	pAImovement_delay = 2
-	pai_insert_delay = 3 SECONDS
 	var/list/datum/action/pai_shell/pai_actions
 	var/image/eye_overlay
 
@@ -619,18 +614,21 @@
 	if(integratedpai)
 		var/obj/item/device/paicard/P = integratedpai
 		if(!eject_integratedpai_if_present())
-			// No turf to eject to (host destroyed in nullspace). Detach and
-			// clean the slot so the dying host leaves no dangling reference.
+			// No turf to eject to (host destroyed in nullspace). Delete the card
+			// and clean the slot so the dying host leaves no dangling reference.
 			clear_pai_actions()
 			integratedpai = null
 			verbs -= /atom/movable/proc/remove_pai
 			QDEL_NULL(pAImove_delayer)
-			P.forceMove(null)
+			qdel(P)
 	return ..()
 
 /mob/living/simple_animal/hostile/mining_drone/New()
 	..()
 	SetCollectBehavior()
+
+/mob/living/simple_animal/hostile/mining_drone/get_pai_insert_delay()
+	return 3 SECONDS
 
 /mob/living/simple_animal/hostile/mining_drone/install_pai(obj/item/device/paicard/P)
 	. = ..()
@@ -733,7 +731,7 @@
 		else if(src.ranged && src.ranged_cooldown <= 0)
 			// The slotted pAI can use the old possessed-drone capability: fire
 			// the mining kinetic projectile at a distant target.
-			src.delayNextAttack(10)
+			src.delayNextAttack(1 SECONDS)
 			src.OpenFire(A)
 		return
 	if(istype(A, /turf/unsimulated/mineral) && src.ranged && src.ranged_cooldown <= 0)
