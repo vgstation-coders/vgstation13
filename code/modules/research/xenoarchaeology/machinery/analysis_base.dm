@@ -61,7 +61,7 @@
 	else
 		use_power = MACHINE_POWER_USE_IDLE
 
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/anomaly/conveyor_act(var/atom/movable/AM, var/obj/machinery/conveyor/CB)
 	if(istype(AM, /obj/item/weapon/reagent_containers/glass))
@@ -70,12 +70,12 @@
 		playsound(loc, 'sound/machines/click.ogg', 50, 1)
 		AM.forceMove(src)
 		held_container = AM
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		return TRUE
 	return FALSE
 
 /obj/machinery/anomaly/attack_hand(var/mob/user)
-	ui_interact(user)
+	tgui_interact(user)
 
 /obj/machinery/anomaly/attackby(obj/item/weapon/W, mob/living/user)
 	if(istype(W, /obj/item/weapon/reagent_containers/glass))
@@ -87,7 +87,7 @@
 			to_chat(user, "<span class='notice'>You put \the [W] into the [src].</span>")
 			playsound(loc, 'sound/machines/click.ogg', 50, 1)
 			held_container = W
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 
 		return TRUE
 
@@ -112,50 +112,25 @@
 	else
 		visible_message("<span class='notice'>[bicon(src)] makes a low buzzing noise.</span>", "You hear a low buzz.")
 
-/obj/machinery/anomaly/Topic(href, href_list)
-	. = ..()
-	if (.)
-		return
-
-	if (href_list["eject"] && held_container && !scan_process)
-		eject(usr)
-		. = 1
-
-	if (href_list["begin"] && !scan_process && held_container)
-		start(usr)
-		. = 1
-
-	if (href_list["stop"] && scan_process)
-		stop()
-		. = 1
-
-	if (href_list["change_x"])
-		x_offset = clamp(input(usr,"Set X offset","X offset",x_offset),1,world.maxx)
-		. = 1
-
-	if (href_list["change_y"])
-		y_offset = clamp(input(usr,"Set Y offset","Y offset",y_offset),1,world.maxy)
-		. = 1
-
 /obj/machinery/anomaly/proc/eject(var/mob/user)
 	held_container.forceMove(loc)
 	playsound(loc, 'sound/machines/click.ogg', 50, 1)
 	if (user && Adjacent(user))
 		user.put_in_hands(held_container)
 	held_container = null
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/anomaly/proc/start(var/mob/user)
 	scan_process = 1
 	use_power = MACHINE_POWER_USE_ACTIVE
 	update_icon()
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/anomaly/proc/stop()
 	scan_process = 0
 	use_power = MACHINE_POWER_USE_IDLE
 	update_icon()
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/anomaly/update_icon()
 	if (scan_process)
@@ -205,36 +180,61 @@
 	if(map_icon)
 		map_icon.DrawBox("#000", x, y)
 
-/obj/machinery/anomaly/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open = NANOUI_FOCUS)
+/obj/machinery/anomaly/tgui_interact(mob/user, datum/tgui/ui)
 	if (stat & (FORCEDISABLE|NOPOWER))
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "XenoarchAnalysis", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
 
-	var/list/data[0]
-
+/obj/machinery/anomaly/ui_data(mob/user)
+	var/list/data = list()
 	data["target_ticks"] = target_scan_ticks
 	data["scan_process"] = scan_process
-
 	data["x_offset"] = x_offset
 	data["y_offset"] = y_offset
-
 	data["beaker"] = !!held_container
 	if (held_container)
 		data["beaker_name"] = held_container.name
-		var/list/beaker_contents[0]
+		var/list/beaker_contents = list()
 		for(var/datum/reagent/R in held_container.reagents.reagent_list)
 			beaker_contents[++beaker_contents.len] = list(
 				"name" = R.name,
 				"volume" = R.volume
 			)
-
 		data["beaker_contents"] = beaker_contents
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-		// for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "xenoarch_analysis.tmpl", name, 480, 400)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
+/obj/machinery/anomaly/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+
+	if (action == "eject" && held_container && !scan_process)
+		eject(usr)
+		return TRUE
+
+	if (action == "begin" && !scan_process && held_container)
+		start(usr)
+		return TRUE
+
+	if (action == "stop" && scan_process)
+		stop()
+		return TRUE
+
+	if (action == "change_x")
+		var/new_x = tgui_input_number(usr, "Set X offset", "X offset", x_offset, world.maxx, 1)
+		if(!isnull(new_x))
+			x_offset = clamp(new_x,1,world.maxx)
+		return TRUE
+
+	if (action == "change_y")
+		var/new_y = tgui_input_number(usr, "Set Y offset", "Y offset", y_offset, world.maxy, 1)
+		if(!isnull(new_y))
+			y_offset = clamp(new_y,1,world.maxy)
+		return TRUE
+
+	return FALSE
+
