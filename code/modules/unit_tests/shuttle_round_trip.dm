@@ -1,0 +1,557 @@
+// Shuttles flying from where they are (A) to another destination (B) and back must come home exactly as they left,
+// and leave B as they found it. Every turf of the shuttle and of the ground at B is recorded before the trip and
+// compared after it, along with the records kept by turf (day/night, weather, camera chunks, lighting).
+// See move_to_dock() and move_area_to() in code/datums/shuttle.dm.
+
+// Most lines logged per field per trip, so a field that differs on every turf doesn't flood the log
+#define SHUTTLE_ROUND_TRIP_MAX_LINES 10
+
+// What a set of turfs looked like at one moment: each turf's fields, and the fields of every movable on them.
+// Positions are given relative to origin.
+/datum/round_trip_snapshot
+	var/turf/origin
+	var/list/turfs = list() // turf = list(field = value)
+	var/list/objects = list() // atom/movable = list(field = value)
+
+/datum/unit_test/shuttle_round_trip
+	// Differences this test already knows about, with the issue that reports each, or "new". They're logged instead of
+	// failing the test. Take one off once its fix is merged, so the test catches it coming back. One that no shuttle
+	// shows any more is logged too.
+	// Each is a field ("turf.icon_state", "object.anchored"), optionally followed by a type it's limited to.
+	var/list/expected_failures = list(
+		"object.connected_port" = "#18050 canisters disconnect from connector ports",
+		"object.anchored /obj/machinery/portable_atmospherics" = "#18050 canisters disconnect from connector ports",
+		// Turfs left behind are all added to the day/night cycle of the refill area's vLevel, and turfs landed on aren't removed from it
+		"turf.daynight" = "new: day/night turfs aren't put back",
+		// The Odyssey's outside deck isn't under weather at round start, and is once it moves
+		"turf.weather" = "new: weather turfs aren't put back",
+		"turf.weather_shown" = "new: weather turfs aren't put back",
+		// The ground under a shuttle comes back as the refill area and plane, not what it was
+		"turf.area" = "new: ground comes back in the refill area",
+		"turf.lighting" = "new: ground comes back in the refill area, lit when it wasn't",
+		"turf.plane" = "new: ground loses its plane",
+		// Walls smooth against neighbours that haven't moved yet; windows and grilles next to a shuttle smooth again when it comes and goes
+		"turf.icon_state /turf/simulated/wall/shuttle" = "new: shuttle walls smooth wrong after a move",
+		"object.icon_state /obj/structure/grille" = "new: grilles and windows smooth differently after a move",
+		"object.icon_state /obj/structure/window" = "new: grilles and windows smooth differently after a move",
+		"object.where /obj/effect/edge_overlay" = "new: edge overlays next to a shuttle are deleted when it leaves"
+	)
+	var/list/start_ports = list() // shuttle = destination port it started at
+	var/list/expected_seen = list() // expected failure = differences found
+	var/list/trip_counts = list() // field = differences found during the current trip
+
+/datum/unit_test/shuttle_round_trip/start()
+	for(var/datum/shuttle/S in shuttles)
+		start_ports[S] = S.current_port
+
+	// Every shuttle on its own, to the first free destination it has with room for it
+	var/tested = 0
+	for(var/datum/shuttle/S in shuttles.Copy())
+		if(!S.linked_port || !S.linked_area || !S.current_port || S.moving)
+			world.log << "[type]: skipped [S.name] ([S.type]), it [!S.linked_port ? "has no docking port" : (!S.linked_area ? "isn't on the map" : (!S.current_port ? "isn't docked anywhere" : "is moving"))]"
+			continue
+		var/list/reasons = list()
+		var/obj/docking_port/destination/B = find_destination(S, reasons)
+		if(!B)
+			world.log << "[type]: skipped [S.name] ([S.type]), it has nowhere free to go[reasons.len ? ": [jointext(reasons, "; ")]" : ""]"
+			continue
+		round_trip(S, B)
+		tested++
+	if(!tested)
+		world.log << "[type]: no shuttle on [map.nameLong] has a free second destination"
+
+	// The ship, with one shuttle docked aboard that it carries along and another docked alongside it
+	check_ship()
+
+	put_everything_back()
+
+	for(var/expected in expected_failures)
+		if(expected_seen[expected])
+			world.log << "[type]: expected failure [expected] ([expected_failures[expected]]): [expected_seen[expected]] difference\s"
+		else
+			world.log << "[type]: expected failure [expected] ([expected_failures[expected]]) didn't show up on [map.nameLong]. If it's fixed, take it off the list."
+
+// Flies S from where it is to B and back, and compares the turfs around its hull and at B with how they were before.
+// also_recorded lists shuttles that don't move but sit close enough to be affected, like one docked alongside.
+/datum/unit_test/shuttle_round_trip/proc/round_trip(datum/shuttle/S, obj/docking_port/destination/B, list/also_recorded, label)
+	var/obj/docking_port/destination/A = S.current_port
+	var/turf/home = get_turf(S.linked_port)
+	if(!label)
+		label = "[S.name] ([S.type]), [A.areaname] to [B.areaname] and back"
+	trip_counts = list()
+
+	var/list/carried = carried_shuttles(S)
+	var/list/group = list(S) + carried
+	if(also_recorded)
+		group |= also_recorded
+	var/list/hull = list()
+	for(var/datum/shuttle/member in group)
+		for(var/turf/T in member.hull_turfs())
+			hull[T] = TRUE
+	var/list/landing = landing_turfs(S, B)
+	var/list/here = with_margin(hull, group)
+	var/list/there = with_margin(landing, group)
+	make_camera_chunks(here)
+	make_camera_chunks(there)
+
+	// What's in the way at B is crushed by design, so it isn't compared
+	var/list/crushed = list()
+	for(var/turf/T in landing)
+		for(var/atom/movable/AM in T)
+			if(is_recorded(AM))
+				crushed[AM] = TRUE
+
+	var/turf/landing_origin = B.get_docking_turf()
+	var/datum/round_trip_snapshot/here_before = take_snapshot(here, home)
+	var/datum/round_trip_snapshot/there_before = take_snapshot(there, landing_origin, null, crushed)
+	var/list/carried_names = list()
+	for(var/datum/shuttle/C in carried)
+		carried_names += C.name
+	world.log << "[type]: [label]: [hull.len] hull turfs in [S.linked_areas.len] area\s, [here.len] turfs recorded around them, [there.len] at [B.areaname][carried_names.len ? ", carrying [english_list(carried_names)]" : ""][crushed.len ? ", crushing [crushed.len] thing\s there" : ""]"
+
+	if(!S.move_to_dock(B, ignore_innacuracy = TRUE) || S.current_port != B)
+		fail("[label]: couldn't move to [B.areaname]")
+		return
+	for(var/datum/shuttle/C in carried)
+		if(C.current_port != carried[C] || !S.has_area(get_area(C.current_port)))
+			fail("[label]: [C.name] didn't come along to [B.areaname]")
+	if(!S.move_to_dock(A, ignore_innacuracy = TRUE) || S.current_port != A)
+		fail("[label]: couldn't move back to [A.areaname] from [B.areaname]")
+		return
+	if(get_turf(S.linked_port) != home)
+		fail("[label]: came back to [describe_turf(get_turf(S.linked_port), home)], not to where it left from ([home.x],[home.y],[home.z])")
+
+	compare(here_before, take_snapshot(here, home, here_before), "[label]: back at [A.areaname]")
+	compare(there_before, take_snapshot(there, landing_origin, there_before, crushed), "[label]: left behind at [B.areaname]")
+	var/list/summary = list()
+	for(var/field in trip_counts)
+		summary += "[field] [trip_counts[field]]"
+	world.log << "[type]: [label]: [summary.len ? "differences: [jointext(summary, ", ")]" : "no differences"]"
+
+// A free destination S can fly to and come back from, other than the one it's at. Ones it lands on nothing at come
+// first, then ones on a planet, as their ground has the most to put back (weather, day and night).
+// Adds why each other destination won't do to reasons.
+/datum/unit_test/shuttle_round_trip/proc/find_destination(datum/shuttle/S, list/reasons)
+	var/list/clear = list()
+	var/list/crushing = list()
+	for(var/obj/docking_port/destination/D in S.docking_ports)
+		if(QDELETED(D) || !D.loc || D == S.current_port || (D in S.temporary_destinations))
+			continue
+		if(D.docked_with)
+			reasons += "[D.areaname] is taken"
+			continue
+		var/list/landing = landing_turfs(S, D)
+		var/problem = landing_problem(S, landing)
+		if(problem)
+			reasons += "[D.areaname]: [problem]"
+			continue
+		var/list/pick_from = clear
+		for(var/turf/T in landing)
+			for(var/atom/movable/AM in T)
+				if(is_recorded(AM))
+					pick_from = crushing
+					break
+			if(pick_from == crushing)
+				break
+		var/datum/virtual_z/vz = D.get_virtual_z()
+		if(vz?.level_type == VZ_PLANET)
+			pick_from.Insert(1, D)
+		else
+			pick_from += D
+	if(clear.len)
+		return clear[1]
+	if(crushing.len)
+		return crushing[1]
+
+// Shuttles move_to_dock() carries along with S, each associated with the port aboard S that it's docked to
+/datum/unit_test/shuttle_round_trip/proc/carried_shuttles(datum/shuttle/S)
+	. = list()
+	for(var/obj/docking_port/destination/dock in S.docking_ports_aboard)
+		var/datum/shuttle/C = S.carried_shuttle_at(dock)
+		if(C && S.will_carry_along(C))
+			.[C] = dock
+
+// The turfs S lands on at D, along with the shuttles it carries, worked out as move_to_dock() and move_area_to() do.
+// Null if any is off the map.
+/datum/unit_test/shuttle_round_trip/proc/landing_turfs(datum/shuttle/S, obj/docking_port/destination/D)
+	var/rotation = 0
+	if(S.can_rotate && S.linked_port.dir != turn(D.dir, 180))
+		rotation = dir2angle(turn(D.dir, 180)) - dir2angle(S.linked_port.dir)
+		if(rotation < 0)
+			rotation += 360
+	var/list/result = list()
+	if(!add_landing_turfs(result, S, get_turf(S.linked_port), D.get_docking_turf(), rotation))
+		return null
+	return result
+
+/datum/unit_test/shuttle_round_trip/proc/add_landing_turfs(list/result, datum/shuttle/S, turf/old_pivot, turf/new_pivot, rotation)
+	if(!old_pivot || !new_pivot)
+		return FALSE
+	var/c = round(cos(rotation), 1)
+	var/s = round(sin(rotation), 1)
+	for(var/turf/T in S.hull_turfs())
+		var/dx = T.x - old_pivot.x
+		var/dy = T.y - old_pivot.y
+		var/turf/N = locate(new_pivot.x + c * dx + s * dy, new_pivot.y - s * dx + c * dy, new_pivot.z)
+		if(!N)
+			return FALSE
+		result[N] = S
+	var/list/carried = carried_shuttles(S)
+	for(var/datum/shuttle/C in carried)
+		var/list/carried_landing = S.carried_landing(C, carried[C], old_pivot, new_pivot, rotation)
+		if(!carried_landing || !add_landing_turfs(result, C, get_turf(C.linked_port), carried_landing[1], carried_landing[2]))
+			return FALSE
+	return TRUE
+
+// Why S can't land on these turfs (each associated with the shuttle landing on it), or null if it can
+/datum/unit_test/shuttle_round_trip/proc/landing_problem(datum/shuttle/S, list/landing)
+	if(!landing)
+		return "off the map"
+	var/list/shuttle_areas = list()
+	for(var/datum/shuttle/other in shuttles)
+		for(var/area/A in other.linked_areas)
+			shuttle_areas[A] = other
+	for(var/turf/T in landing)
+		var/datum/shuttle/lander = landing[T]
+		var/area/A = T.loc
+		if(shuttle_areas[A])
+			var/datum/shuttle/other = shuttle_areas[A]
+			return "[other == lander ? "overlaps where it is now" : "[other.name] is there"] ([T.x],[T.y],[T.z])"
+		if(!A.shuttle_can_crush && !lander.destroy_everything)
+			return "it can't crush [A.type] ([T.x],[T.y],[T.z])"
+
+// The turfs given and every turf next to them, except those of shuttles outside the group, which may come and go
+/datum/unit_test/shuttle_round_trip/proc/with_margin(list/core, list/group)
+	var/list/others = list()
+	for(var/datum/shuttle/other in shuttles)
+		if(other in group)
+			continue
+		for(var/area/A in other.linked_areas)
+			others[A] = TRUE
+	var/list/result = list()
+	for(var/turf/T in core)
+		for(var/turf/N in range(1, T))
+			if(!others[N.loc])
+				result[N] = TRUE
+	return result
+
+// Camera chunks only exist once an AI looks at them. Make every chunk over these turfs, so cameras are registered with them.
+/datum/unit_test/shuttle_round_trip/proc/make_camera_chunks(list/turfs)
+	for(var/turf/T in turfs)
+		if(!cameranet.chunkGenerated(T.x, T.y, T.z))
+			cameranet.getCameraChunk(T.x, T.y, T.z)
+
+// Lighting overlays and landing zone markers come and go with the turfs and flights; they aren't anyone's state
+/datum/unit_test/shuttle_round_trip/proc/is_recorded(atom/movable/AM)
+	return !istype(AM, /atom/movable/lighting_overlay) && !istype(AM, /obj/effect/landing_zone)
+
+// ignored: movables to leave out, like those crushed by design
+/datum/unit_test/shuttle_round_trip/proc/take_snapshot(list/turfs, turf/origin, datum/round_trip_snapshot/previous, list/ignored)
+	var/datum/round_trip_snapshot/snap = new
+	snap.origin = origin
+
+	// Records kept by turf, indexed once rather than searched for every turf
+	var/list/daynight = list()
+	for(var/datum/virtual_z/vz in map.getAllVLevels())
+		for(var/turf/T in vz.daynight_turfs)
+			if(turfs[T])
+				daynight[T] = daynight[T] ? "[daynight[T]], vZ-[vz.id]" : "vZ-[vz.id]"
+	var/list/camera_chunks = list()
+	for(var/key in cameranet.chunks)
+		var/datum/camerachunk/chunk = cameranet.chunks[key]
+		for(var/obj/machinery/camera/C in chunk.cameras)
+			if(!camera_chunks[C])
+				camera_chunks[C] = list()
+			camera_chunks[C] += key
+
+	for(var/turf/T in turfs)
+		snap.turfs[T] = record_turf(T, daynight[T])
+		for(var/atom/movable/AM in T)
+			if(is_recorded(AM) && !(ignored && ignored[AM]))
+				snap.objects[AM] = record_object(AM, origin, camera_chunks)
+	// Whatever was there before and isn't any more, to say where it went
+	if(previous)
+		for(var/atom/movable/AM in previous.objects)
+			if(!snap.objects[AM])
+				snap.objects[AM] = record_object(AM, origin, camera_chunks)
+	return snap
+
+/datum/unit_test/shuttle_round_trip/proc/record_turf(turf/T, daynight)
+	var/list/R = list()
+	R["type"] = "[T.type]"
+	R["icon"] = "[T.icon]"
+	if(!istype(T, /turf/space)) // Space picks a random icon_state whenever it's made
+		R["icon_state"] = T.icon_state
+	R["dir"] = T.dir
+	R["color"] = T.color
+	R["plane"] = T.plane
+	R["layer"] = T.layer
+	R["overlays"] = T.overlays.len
+	R["underlays"] = T.underlays.len
+	R["paint"] = describe_paint(T.paint_overlay, T)
+	var/list/decals = list()
+	for(var/image/decal in T.turfdecals)
+		decals += "[decal.icon_state] dir [decal.dir][decal.color ? " [decal.color]" : ""]"
+	R["decals"] = decals.len ? jointext(sortList(decals), ", ") : "none"
+	R["area"] = "[T.loc.type]"
+	R["vlevel"] = T.v ? "vZ-[T.v.id]" : "none"
+	R["shuttle_turf"] = T.turf_flags & SHUTTLE_TURF ? "yes" : "no"
+	if(istype(T, /turf/simulated/floor))
+		var/turf/simulated/floor/F = T
+		R["floor_tile"] = F.floor_tile ? "[F.floor_tile.type]" : "none"
+		R["intact"] = F.intact
+		R["broken"] = F.broken
+		R["burnt"] = F.burnt
+		R["icon_regular_floor"] = F.icon_regular_floor
+		R["plating_paint"] = describe_paint(F.plating_paint, T)
+		if(istype(F, /turf/simulated/floor/plated_catwalk))
+			R["catwalk_hatch"] = "[F.hatch_installed ? (F.hatch_open ? "open" : "closed") : "none"], suffix \"[F.catwalk_suffix]\""
+
+	// Records kept by turf
+	R["daynight"] = daynight || "none"
+	var/list/weather = list()
+	var/list/weather_shown = list()
+	for(var/datum/climate/C in climates)
+		if(C.weather_turfs[T])
+			weather += C.vlevel_label()
+		if(C.weather_image && (C.weather_image in T.vis_contents))
+			weather_shown += C.vlevel_label()
+	R["weather"] = weather.len ? jointext(weather, ", ") : "none"
+	R["weather_shown"] = weather_shown.len ? jointext(weather_shown, ", ") : "none"
+	if(!T.lighting_overlay)
+		R["lighting"] = "no overlay"
+	else if(T.lighting_overlay.loc != T)
+		R["lighting"] = "overlay on another turf"
+	else
+		R["lighting"] = "overlay"
+	// Corners are made the first time a turf needs them and kept from then on, so only losing some counts (see compare())
+	var/corners = 0
+	for(var/datum/lighting_corner/corner in T.corners)
+		corners++
+	R["lighting_corners"] = corners
+	return R
+
+/datum/unit_test/shuttle_round_trip/proc/describe_paint(datum/paint_overlay/P, turf/T)
+	if(!P)
+		return "none"
+	return "[P.main_color], [P.sub_overlays.len] layer\s[P.my_turf != T ? ", belongs to another turf" : ""]"
+
+/datum/unit_test/shuttle_round_trip/proc/record_object(atom/movable/AM, turf/origin, list/camera_chunks)
+	var/list/R = list()
+	R["where"] = where(AM, origin)
+	if(QDELETED(AM))
+		return R
+	R["anchored"] = AM.anchored
+	R["dir"] = AM.dir
+	R["pixel_x"] = AM.pixel_x
+	R["pixel_y"] = AM.pixel_y
+	R["layer"] = AM.layer
+	R["plane"] = AM.plane
+	R["icon_state"] = AM.icon_state
+	R["invisibility"] = AM.invisibility
+	R["density"] = AM.density
+	if(istype(AM, /obj/machinery/portable_atmospherics))
+		var/obj/machinery/portable_atmospherics/P = AM
+		R["connected_port"] = P.connected_port ? where(P.connected_port, origin) : "none"
+	if(istype(AM, /obj/machinery/atmospherics))
+		var/nodes = 0
+		for(var/i in 1 to 4)
+			if(("node[i]" in AM.vars) && AM.vars["node[i]"])
+				nodes++
+		R["pipe_nodes"] = nodes
+	if(istype(AM, /obj/structure/cable))
+		var/obj/structure/cable/C = AM
+		R["powernet"] = C.get_powernet() ? "yes" : "none" // Moved cables mark their powernet for a rebuild, which this does now
+	if(istype(AM, /obj/machinery/camera))
+		var/list/keys = camera_chunks[AM]
+		R["camera_chunks"] = keys ? jointext(sortList(keys), "; ") : "none"
+	return R
+
+/datum/unit_test/shuttle_round_trip/proc/where(atom/movable/AM, turf/origin)
+	if(QDELETED(AM))
+		return "deleted"
+	if(!AM.loc)
+		return "nowhere"
+	if(!isturf(AM.loc))
+		return "inside [AM.loc.type]"
+	return describe_turf(AM.loc, origin)
+
+/datum/unit_test/shuttle_round_trip/proc/describe_turf(turf/T, turf/origin)
+	var/offset = ""
+	if(origin && T.z == origin.z)
+		offset = "([T.x - origin.x >= 0 ? "+" : ""][T.x - origin.x],[T.y - origin.y >= 0 ? "+" : ""][T.y - origin.y]) "
+	return "[offset][T.x],[T.y],[T.z]"
+
+// Reports every difference between two snapshots of the same turfs
+/datum/unit_test/shuttle_round_trip/proc/compare(datum/round_trip_snapshot/before, datum/round_trip_snapshot/after, context)
+	for(var/turf/T in before.turfs)
+		var/list/was = before.turfs[T]
+		var/list/now = after.turfs[T]
+		for(var/field in was)
+			if(was[field] == now[field] || (field == "lighting_corners" && now[field] > was[field]))
+				continue
+			difference("turf.[field]", T, "[context]: turf [describe_turf(T, before.origin)] ([was["type"]], [was["area"]]): [field]: [was[field]] -> [now[field]]")
+	for(var/atom/movable/AM in before.objects)
+		var/list/was = before.objects[AM]
+		var/list/now = after.objects[AM]
+		if(was["where"] != now["where"])
+			difference("object.where", AM, "[context]: [AM.type] at [was["where"]]: where: [was["where"]] -> [now["where"]]")
+			continue
+		for(var/field in was)
+			if(was[field] != now[field])
+				difference("object.[field]", AM, "[context]: [AM.type] at [was["where"]]: [field]: [was[field]] -> [now[field]]")
+	for(var/atom/movable/AM in after.objects)
+		if(!before.objects[AM])
+			var/list/now = after.objects[AM]
+			difference("object.where", AM, "[context]: [AM.type] at [now["where"]]: where: not there -> [now["where"]]")
+
+/datum/unit_test/shuttle_round_trip/proc/difference(field, atom/thing, line)
+	trip_counts[field] = (trip_counts[field] || 0) + 1
+	var/count = trip_counts[field]
+	var/expected = expected_failure(field, thing)
+	if(expected)
+		expected_seen[expected] = (expected_seen[expected] || 0) + 1
+		if(count <= SHUTTLE_ROUND_TRIP_MAX_LINES)
+			world.log << "[type]: expected ([expected_failures[expected]]): [line]"
+		return
+	if(count <= SHUTTLE_ROUND_TRIP_MAX_LINES)
+		fail(line)
+	else if(count == SHUTTLE_ROUND_TRIP_MAX_LINES + 1)
+		fail("... more [field] differences on this trip aren't listed")
+
+// The entry of expected_failures that covers this difference, if any
+/datum/unit_test/shuttle_round_trip/proc/expected_failure(field, atom/thing)
+	if(expected_failures[field])
+		return field
+	for(var/expected in expected_failures)
+		var/list/parts = splittext(expected, " ")
+		if(parts.len == 2 && parts[1] == field && istype(thing, text2path(parts[2])))
+			return expected
+
+// The ship (map.ship_shuttle, like the Odyssey), with a shuttle docked to a port aboard it that it carries along
+// (like a vox raid at a breach), and another docked alongside it by Dynamic Docking. The ship releases that one when
+// it moves (see code/datums/docking.dm), so it stays put, and must still be untouched when the ship comes back.
+/datum/unit_test/shuttle_round_trip/proc/check_ship()
+	var/datum/shuttle/ship = map.ship_shuttle
+	if(!ship)
+		world.log << "[type]: skipped the ship trip, [map.nameLong] has no ship shuttle"
+		return
+	if(!ship.parking_port)
+		fail("[ship.name] has no parking port")
+		return
+	if(ship.current_port != ship.parking_port && !ship.move_to_dock(ship.parking_port, ignore_innacuracy = TRUE))
+		fail("[ship.name] couldn't move to its parking port")
+		return
+
+	var/list/aboard = find_shuttle_aboard(ship)
+	if(!aboard && !vox_shuttle.linked_port)
+		// The skipjack only exists once a vox raid loads it. It docks at the ship's breaches, if the map has them.
+		load_dungeon(/datum/map_element/dungeon/vox_shuttle, 0, TRUE)
+		vox_shuttle.initialize()
+		aboard = find_shuttle_aboard(ship)
+	var/datum/shuttle/carried
+	var/obj/docking_port/destination/carried_home
+	if(!aboard)
+		world.log << "[type]: no shuttle docks aboard [ship.name] and comes along, so it carries none"
+	else
+		carried = aboard[1]
+		carried_home = carried.current_port
+		var/obj/docking_port/destination/carry_port = aboard[2]
+		if(!carried.move_to_dock(carry_port, ignore_innacuracy = TRUE) || ship.carried_shuttle_at(carry_port) != carried)
+			fail("[carried.name] couldn't dock aboard [ship.name] at [carry_port.areaname]")
+			carried = null
+
+	var/datum/shuttle/alongside
+	var/obj/docking_port/destination/alongside_home
+	for(var/datum/shuttle/S in shuttles)
+		if(S == ship || S == carried || S.dockability == SHUTTLE_DOCKING_PROHIBITED || !S.linked_port || !S.current_port || S.moving || !has_port_pair(S, ship))
+			continue
+		alongside_home = S.current_port
+		if(!dock_alongside(S, ship))
+			continue
+		alongside = S
+		break
+	if(!alongside)
+		world.log << "[type]: no shuttle could dock alongside [ship.name]"
+
+	var/list/reasons = list()
+	var/obj/docking_port/destination/B = find_destination(ship, reasons)
+	if(!B)
+		// None of the ship's destinations has room for what it carries: make one that does
+		world.log << "[type]: none of [ship.name]'s destinations has room for it[carried ? " and [carried.name]" : ""] ([jointext(reasons, "; ")]), so it flies to a test vLevel"
+		var/list/ship_size = ship.get_size()
+		var/side = 2 * (max(ship_size[1], ship_size[2]) + TRANSITIONEDGE + 2)
+		if(carried)
+			var/list/carried_size = carried.get_size()
+			side += 2 * max(carried_size[1], carried_size[2])
+		side = min(ALLOCATION_FULL, side)
+		var/datum/virtual_z/vz = create_parking_vlevel(ship, side, side, "round trip test")
+		B = create_destination_port_facing(locate(vz.x_min + round(side / 2), vz.y_min + round(side / 2), vz.z()), ship.linked_port.dir, "round trip test")
+	var/label = "[ship.name] ([ship.type]), [ship.current_port.areaname] to [B.areaname] and back"
+	if(carried)
+		label += ", carrying [carried.name]"
+	if(alongside)
+		label += ", with [alongside.name] docked alongside"
+	round_trip(ship, B, alongside ? list(alongside) : null, label)
+	if(alongside && alongside.active_dock)
+		fail("[label]: [alongside.name] is still docked to [ship.name], which left and came back")
+
+	// Undock both, the carried shuttle first so the ship doesn't take it along later
+	if(carried && carried_home && !QDELETED(carried_home) && carried.current_port != carried_home && !carried.move_to_dock(carried_home, ignore_innacuracy = TRUE))
+		fail("Couldn't put [carried.name] back at [carried_home.areaname]")
+	if(alongside && alongside_home && !QDELETED(alongside_home) && alongside.current_port != alongside_home && !alongside.move_to_dock(alongside_home, ignore_innacuracy = TRUE))
+		fail("Couldn't put [alongside.name] back at [alongside_home.areaname]")
+
+// The biggest shuttle that docks at a free destination port aboard the ship and comes along when it moves: list(shuttle, port)
+/datum/unit_test/shuttle_round_trip/proc/find_shuttle_aboard(datum/shuttle/ship)
+	var/datum/shuttle/found
+	var/obj/docking_port/destination/found_port
+	var/found_size = 0
+	for(var/obj/docking_port/destination/D in ship.docking_ports_aboard)
+		if(D.docked_with)
+			continue
+		for(var/datum/shuttle/S in shuttles)
+			if(S == ship || !S.linked_port || S.moving || !(D in S.docking_ports) || !ship.will_carry_along(S))
+				continue
+			var/list/hull = S.hull_turfs()
+			if(!found || hull.len > found_size)
+				found = S
+				found_port = D
+				found_size = hull.len
+	if(found)
+		return list(found, found_port)
+
+// TRUE if initiator has a pair of dynamic ports to dock at S with, whether or not it can turn
+/datum/unit_test/shuttle_round_trip/proc/has_port_pair(datum/shuttle/initiator, datum/shuttle/S)
+	for(var/obj/docking_port/shuttle/dynamic/pa in initiator.dynamic_ports)
+		for(var/obj/docking_port/shuttle/dynamic/pb in S.dynamic_ports)
+			if(pa.allows_shuttle(S) && pb.allows_shuttle(initiator) && !isnull(initiator.dock_rotation(pa, pb)))
+				return TRUE
+	return FALSE
+
+// Docks S alongside the ship by Dynamic Docking. It has to be parked in open space first.
+/datum/unit_test/shuttle_round_trip/proc/dock_alongside(datum/shuttle/S, datum/shuttle/ship)
+	if(!S.is_in_dockable_vlevel())
+		var/obj/docking_port/destination/parking = S.parking_port || generate_parking_area(S)
+		if(!parking)
+			return FALSE
+		S.add_dock(parking)
+		if(!S.move_to_dock(parking, ignore_innacuracy = TRUE))
+			return FALSE
+	var/code = S.request_docking(ship, null, instant = TRUE)
+	if(code != SDR_OK_ACCEPTED || S.active_dock?.state != SDR_STATE_DOCKED)
+		world.log << "[type]: [S.name] couldn't dock alongside [ship.name]: [S.dock_request_error_message(code)]"
+		return FALSE
+	return TRUE
+
+/datum/unit_test/shuttle_round_trip/proc/put_everything_back()
+	for(var/datum/shuttle/S in start_ports)
+		var/obj/docking_port/destination/home = start_ports[S]
+		if(!home || QDELETED(home) || S.current_port == home)
+			continue
+		if(home.docked_with && home.docked_with != S.linked_port)
+			continue
+		if(!S.move_to_dock(home, ignore_innacuracy = TRUE))
+			fail("Couldn't put [S.name] back at [home.areaname]")
+
+#undef SHUTTLE_ROUND_TRIP_MAX_LINES

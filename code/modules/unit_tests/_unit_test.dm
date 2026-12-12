@@ -47,6 +47,11 @@ var/unit_test_report = "Unit tests haven't been run yet."
 	var/list/log_entries = list()
 
 	for(var/I in subtypesof(/datum/unit_test))
+#ifdef UNIT_TESTS_ONLY
+		// A CI job can run just some tests (and their subtypes), like the Odyssey job in .github/workflows/ci.yml
+		if(!ispath(I, UNIT_TESTS_ONLY))
+			continue
+#endif
 		var/datum/unit_test/test = new I
 
 		global.current_test = test
