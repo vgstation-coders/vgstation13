@@ -1,0 +1,284 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"e" = (
+/obj/item/device/flashlight/flare,
+/turf/template_noop,
+/area/template_noop)
+"i" = (
+/obj/machinery/power/rosa,
+/turf/template_noop,
+/area/template_noop)
+"j" = (
+/obj/structure/bed/chair/folding{
+	dir = 1
+	},
+/turf/template_noop,
+/area/template_noop)
+"l" = (
+/obj/item/weapon/bedsheet/green,
+/turf/simulated/floor/inflatable,
+/area/ruin)
+"m" = (
+/obj/structure/table,
+/obj/abstract/loot_spawner/bureaucracy,
+/obj/item/device/flashlight/lantern,
+/turf/template_noop,
+/area/template_noop)
+"n" = (
+/obj/effect/decal/cleanable/blood/drip,
+/turf/template_noop,
+/area/template_noop)
+"q" = (
+/turf/simulated/floor/inflatable,
+/area/ruin)
+"r" = (
+/obj/effect/decal/cleanable/egg_smudge,
+/turf/simulated/floor/inflatable,
+/area/ruin)
+"z" = (
+/obj/effect/spider/cocoon/ruin,
+/obj/effect/landmark/corpse/xenoarchaeologist/moller,
+/obj/abstract/map/spawner/ruin/common/survey_camp,
+/obj/abstract/map/spawner/ruin/uncommon/survey_camp,
+/obj/abstract/map/spawner/ruin/rare/survey_camp,
+/obj/abstract/map/spawner/ruin/very_rare/survey_camp,
+/turf/template_noop,
+/area/template_noop)
+"I" = (
+/obj/item/inflatable/torn,
+/obj/effect/decal/cleanable/blood,
+/turf/simulated/floor/inflatable,
+/area/ruin)
+"J" = (
+/obj/structure/inflatable/door,
+/turf/simulated/floor/inflatable,
+/area/ruin)
+"L" = (
+/obj/effect/decal/cleanable/campfire,
+/turf/template_noop,
+/area/template_noop)
+"P" = (
+/obj/effect/spider/stickyweb,
+/turf/template_noop,
+/area/template_noop)
+"Q" = (
+/obj/structure/closet/crate,
+/obj/abstract/loot_spawner/engineering,
+/obj/abstract/loot_spawner/food_or_drink,
+/obj/abstract/loot_spawner/medical,
+/turf/simulated/floor/inflatable,
+/area/ruin)
+"T" = (
+/obj/structure/table,
+/obj/item/device/gps/planetary,
+/obj/item/weapon/paper/ruin/survey_report,
+/turf/template_noop,
+/area/template_noop)
+"Y" = (
+/mob/living/simple_animal/hostile/giant_spider{
+	dir = 4
+	},
+/turf/template_noop,
+/area/template_noop)
+"Z" = (
+/obj/structure/inflatable/wall,
+/turf/simulated/floor/inflatable,
+/area/ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+Z
+Z
+Z
+Z
+Z
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+a
+Z
+l
+q
+Q
+Z
+a
+L
+a
+"}
+(4,1,1) = {"
+a
+a
+a
+Z
+q
+q
+r
+J
+a
+a
+a
+"}
+(5,1,1) = {"
+a
+a
+a
+Z
+l
+q
+q
+Z
+a
+a
+a
+"}
+(6,1,1) = {"
+a
+a
+a
+Z
+Z
+I
+Z
+Z
+a
+a
+a
+"}
+(7,1,1) = {"
+a
+a
+a
+a
+a
+n
+a
+a
+T
+j
+a
+"}
+(8,1,1) = {"
+a
+a
+a
+a
+a
+n
+i
+a
+m
+j
+a
+"}
+(9,1,1) = {"
+a
+a
+a
+a
+e
+a
+a
+a
+a
+a
+a
+"}
+(10,1,1) = {"
+a
+a
+a
+a
+a
+n
+a
+a
+a
+e
+a
+"}
+(11,1,1) = {"
+a
+a
+P
+a
+n
+a
+a
+a
+a
+a
+a
+"}
+(12,1,1) = {"
+a
+P
+Y
+n
+a
+a
+a
+a
+a
+a
+a
+"}
+(13,1,1) = {"
+a
+P
+z
+P
+a
+a
+a
+a
+a
+a
+a
+"}
+(14,1,1) = {"
+a
+P
+P
+P
+a
+a
+a
+a
+a
+a
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

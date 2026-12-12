@@ -1,0 +1,387 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"c" = (
+/obj/structure/closet/weather_station,
+/obj/abstract/map/spawner/ruin/common/weather_station,
+/turf/simulated/floor{
+	temperature = 243
+	},
+/area/ruin)
+"f" = (
+/obj/machinery/door/mineral/iron,
+/turf/simulated/floor{
+	temperature = 243
+	},
+/area/ruin)
+"j" = (
+/obj/effect/narration/ruin/weather_station_window,
+/turf/simulated/floor/dark{
+	temperature = 243
+	},
+/area/ruin)
+"k" = (
+/obj/item/stack/sheet/wood{
+	amount = 2
+	},
+/obj/item/weapon/hammer{
+	pixel_x = 4
+	},
+/obj/effect/narration/ruin/weather_station_window,
+/turf/simulated/floor/dark{
+	temperature = 243
+	},
+/area/ruin)
+"l" = (
+/obj/structure/snowman/weather_station{
+	dir = 2
+	},
+/turf/template_noop,
+/area/template_noop)
+"m" = (
+/obj/effect/trap/ruin_ambush/weather_station,
+/turf/simulated/floor/dark{
+	temperature = 243
+	},
+/area/ruin)
+"n" = (
+/obj/structure/snowman/weather_station{
+	dir = 4
+	},
+/turf/template_noop,
+/area/template_noop)
+"q" = (
+/obj/structure/flora/tree/pine,
+/turf/template_noop,
+/area/template_noop)
+"r" = (
+/obj/structure/snowman/weather_station{
+	dir = 8
+	},
+/turf/template_noop,
+/area/template_noop)
+"s" = (
+/obj/structure/snowman/weather_station/gordon{
+	dir = 2
+	},
+/turf/template_noop,
+/area/template_noop)
+"u" = (
+/turf/simulated/floor{
+	temperature = 243
+	},
+/area/ruin)
+"v" = (
+/obj/structure/flora/rock/pile/snow,
+/turf/template_noop,
+/area/template_noop)
+"w" = (
+/turf/simulated/floor/dark{
+	temperature = 243
+	},
+/area/ruin)
+"x" = (
+/obj/effect/landmark/corpse/weather_station,
+/obj/abstract/map/spawner/ruin/uncommon/weather_station,
+/obj/abstract/map/spawner/ruin/rare/weather_station,
+/obj/abstract/map/spawner/ruin/very_rare/weather_station,
+/turf/simulated/floor/dark{
+	temperature = 243
+	},
+/area/ruin)
+"y" = (
+/obj/structure/flora/grass/both,
+/turf/template_noop,
+/area/template_noop)
+"z" = (
+/obj/structure/table,
+/obj/item/weapon/paper/ruin/weather_station_log,
+/obj/item/weapon/thermometer{
+	pixel_x = 6
+	},
+/turf/simulated/floor/dark{
+	temperature = 243
+	},
+/area/ruin)
+"A" = (
+/obj/structure/grille/window_spawner/reinforced,
+/turf/simulated/floor/plating{
+	temperature = 243
+	},
+/area/ruin)
+"E" = (
+/obj/structure/bed/chair{
+	dir = 1
+	},
+/turf/simulated/floor/dark{
+	temperature = 243
+	},
+/area/ruin)
+"G" = (
+/obj/machinery/space_heater/weather_station,
+/turf/simulated/floor/dark{
+	temperature = 243
+	},
+/area/ruin)
+"J" = (
+/obj/structure/bed,
+/obj/item/weapon/bedsheet,
+/turf/simulated/floor{
+	temperature = 243
+	},
+/area/ruin)
+"K" = (
+/obj/machinery/computer/climate,
+/turf/simulated/floor/dark{
+	temperature = 243
+	},
+/area/ruin)
+"M" = (
+/obj/effect/narration/ruin/weather_station_yard,
+/turf/template_noop,
+/area/template_noop)
+"O" = (
+/obj/structure/bed/chair{
+	dir = 1
+	},
+/turf/simulated/floor{
+	temperature = 243
+	},
+/area/ruin)
+"R" = (
+/turf/simulated/wall,
+/area/ruin)
+"S" = (
+/obj/structure/window/barricade/full/block,
+/turf/simulated/floor/plating{
+	temperature = 243
+	},
+/area/ruin)
+"V" = (
+/obj/structure/coatrack,
+/turf/simulated/floor{
+	temperature = 243
+	},
+/area/ruin)
+"W" = (
+/obj/structure/table,
+/obj/item/device/analyzer,
+/turf/simulated/floor/dark{
+	temperature = 243
+	},
+/area/ruin)
+"Y" = (
+/obj/structure/rack,
+/obj/item/weapon/pickaxe/shovel,
+/turf/simulated/floor{
+	temperature = 243
+	},
+/area/ruin)
+"Z" = (
+/obj/structure/table,
+/obj/item/weapon/reagent_containers/food/drinks/mug,
+/obj/item/device/flashlight{
+	pixel_x = -6
+	},
+/turf/simulated/floor{
+	temperature = 243
+	},
+/area/ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+q
+"}
+(2,1,1) = {"
+a
+a
+a
+a
+a
+a
+n
+a
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+y
+a
+a
+R
+R
+A
+R
+R
+R
+a
+a
+"}
+(4,1,1) = {"
+a
+a
+a
+l
+A
+z
+w
+G
+x
+R
+a
+a
+"}
+(5,1,1) = {"
+a
+a
+a
+s
+A
+K
+E
+m
+m
+R
+a
+a
+"}
+(6,1,1) = {"
+a
+a
+a
+l
+A
+W
+j
+j
+k
+R
+a
+a
+"}
+(7,1,1) = {"
+a
+l
+a
+a
+R
+R
+R
+S
+R
+R
+a
+a
+"}
+(8,1,1) = {"
+a
+a
+a
+a
+R
+Z
+O
+u
+c
+R
+a
+a
+"}
+(9,1,1) = {"
+a
+a
+a
+l
+A
+u
+u
+u
+Y
+R
+a
+a
+"}
+(10,1,1) = {"
+a
+v
+a
+a
+R
+V
+u
+u
+u
+R
+a
+a
+"}
+(11,1,1) = {"
+a
+a
+a
+M
+f
+u
+u
+u
+J
+R
+a
+a
+"}
+(12,1,1) = {"
+a
+a
+a
+a
+R
+R
+R
+A
+R
+R
+v
+a
+"}
+(13,1,1) = {"
+a
+q
+a
+a
+a
+a
+a
+r
+a
+a
+a
+a
+"}
+(14,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
