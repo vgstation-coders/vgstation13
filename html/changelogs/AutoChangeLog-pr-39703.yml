@@ -1,0 +1,11 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Mecha EMPs now disable running energy relay and generator modules.
+- bugfix: Destroyed or detached mecha modules can no longer be activated from their
+    action buttons.
+- bugfix: The Clarke now honors direction lock and keeps its sprite and cabin light
+    in sync while moving.
+- tweak: Mecha equipment cooldowns are tracked by the chassis, so swapping identical
+    modules no longer bypasses them.
+- tweak: A mech without a power cell no longer runs off a Tesla relay.
