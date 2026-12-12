@@ -22,5 +22,6 @@ changes:
 - tweak: "The DNA modifier now uses TGUI while keeping its NanoUI look."
 - tweak: "The silicon State Laws window now uses TGUI while keeping its NanoUI look."
 - tweak: "The Synthesizer 3.0 now uses TGUI while keeping its NanoUI look."
+- tweak: "Space pianos and handheld instruments now use TGUI while keeping their NanoUI look."
 
 
