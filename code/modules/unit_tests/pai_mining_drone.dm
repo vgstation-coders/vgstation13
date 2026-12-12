@@ -53,6 +53,11 @@
 			return d
 	return 0
 
+/datum/unit_test/pai_mining_drone/proc/clean_type(atom/where, wanted_type)
+	for(var/atom/A in range(2, where))
+		if(istype(A, wanted_type))
+			qdel(A)
+
 /datum/unit_test/pai_mining_drone/proc/cleanup(var/mob/living/simple_animal/hostile/mining_drone/drone, var/obj/item/device/paicard/card, var/mob/user, var/list/extra)
 	if(card)
 		qdel(card)
@@ -279,6 +284,11 @@
 	assert_eq(drone.can_insert_pai(card, user), FALSE)
 	assert_eq(drone.integratedpai, null)
 
+	// Real try_insert_pai abort path: do_after() returns 0 without a user.
+	user.put_in_hands(card)
+	assert_eq(drone.try_insert_pai(card, null), TRUE)
+	assert_eq(drone.integratedpai, null)
+
 	cleanup(drone, card, user)
 
 /datum/unit_test/pai_mining_drone/wander_paused_while_linked/start()
@@ -315,6 +325,52 @@
 
 	qdel(user)
 
+/datum/unit_test/pai_mining_drone/pai_death_unlinks_drone/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	var/list/actions = drone.pai_actions.Copy()
+	pilot.death(0)
+	assert_eq(!!QDELETED(pilot), TRUE)
+	assert_eq(drone.integratedpai, null)
+	assert_eq(isturf(card.loc), TRUE)
+	assert_eq(drone.projectiletype, /obj/item/projectile/beam)
+	assert_eq(eye_state(drone), "mining_drone_eye")
+	assert_eq(drone.Life() != 0, TRUE)
+	for(var/datum/action/A in actions)
+		assert_eq(A.owner, null)
+
+	card.pai = null
+	qdel(card)
+	qdel(user)
+
+/datum/unit_test/pai_mining_drone/pai_delete_unlinks_drone/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	slot_pai(drone, card, user)
+	var/list/actions = drone.pai_actions.Copy()
+	qdel(pilot)
+	assert_eq(!!QDELETED(pilot), TRUE)
+	assert_eq(drone.integratedpai, null)
+	assert_eq(isturf(card.loc), TRUE)
+	assert_eq(drone.projectiletype, /obj/item/projectile/beam)
+	assert_eq(eye_state(drone), "mining_drone_eye")
+	assert_eq(drone.Life() != 0, TRUE)
+	for(var/datum/action/A in actions)
+		assert_eq(A.owner, null)
+
+	card.pai = null
+	qdel(card)
+	qdel(user)
+
 /datum/unit_test/pai_mining_drone/death_ejects_card/start()
 	var/mob/living/carbon/human/user = new(centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
@@ -326,6 +382,7 @@
 	drone.death()
 	assert_eq(isturf(card.loc), TRUE)
 	assert_eq(card.loc != drone, TRUE)
+	clean_type(centre, /obj/effect/decal/remains/robot)
 
 	qdel(card)
 	qdel(user)
@@ -341,6 +398,7 @@
 	drone.gib()
 	assert_eq(isturf(card.loc), TRUE)
 	assert_eq(card.loc != drone, TRUE)
+	clean_type(centre, /obj/effect/decal/remains/robot)
 
 	qdel(card)
 	qdel(user)
@@ -458,6 +516,8 @@
 	assert_eq(istype(rock, /turf/unsimulated/mineral), FALSE)
 
 	cleanup(drone, card, user)
+	clean_type(rock, /obj/item/stack/ore)
+	clean_type(base, /obj/item/stack/ore)
 	base.ChangeTurf(base_type)
 	rock.ChangeTurf(rock_type)
 
