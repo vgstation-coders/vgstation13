@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Dosimeters now record ambient radiation from radstorms even while not worn,
+    and follow the person wearing the clothing they are attached to.
