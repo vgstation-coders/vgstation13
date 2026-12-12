@@ -327,6 +327,10 @@ var/datum/controller/gameticker/ticker
 	log_admin("Roundstart complete in [(get_game_time() - total_tick) / 10] seconds.")
 	message_admins("Roundstart complete in [(get_game_time() - total_tick) / 10] seconds.")
 	log_admin("Round started with [new_players_ready.len] players. There are [clients.len] players total. There are currently [admins.len] admins online")
+	
+	if (clients.len<=config.lowpop_access_relaxation_start_threshold && config.lowpop_access_relaxation_start_threshold)
+		new /datum/event/relaxed_access_lowpop(TRUE)
+	
 	return 1
 
 /mob/living/carbon/human/proc/make_fake_ai()
