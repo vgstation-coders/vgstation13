@@ -227,6 +227,15 @@
 
 /* Notices and blocks ---------------------------------------------------- */
 
+.theme-classic .noticePlaceholder {
+  position: relative;
+  font-size: 12px;
+  font-style: italic;
+  font-weight: bold;
+  padding: 3px 4px 3px 4px;
+  margin: 4px 0 4px 0;
+}
+
 .theme-classic .notice {
   position: relative;
   background: url('../../assets/nano-uiNoticeBackground.jpg') 50% 50%;
@@ -436,6 +445,24 @@
 }
 
 .theme-classic .link.greenBackground {
+  background: #2f943c;
+}
+
+.theme-classic .redButton,
+.theme-classic .yellowButton,
+.theme-classic .greenButton {
+  width: 112px;
+}
+
+.theme-classic .link.redButton {
+  background: #ea0000;
+}
+
+.theme-classic .link.yellowButton {
+  background: #cacc00;
+}
+
+.theme-classic .link.greenButton {
   background: #2f943c;
 }
 
