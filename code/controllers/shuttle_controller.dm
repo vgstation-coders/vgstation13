@@ -178,7 +178,7 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 	return shuttle ? shuttle.linked_port : null
 
 // --- Admin panel hooks --------------------------------------------------
-// These let map-specific controllers (e.g. Odyssey's Bluespace Jump) tell the
+// These let map-specific controllers (e.g. Odyssey's Recall Jump) tell the
 // admin shuttle panel which controls are meaningful and how to label state,
 // without the panel needing to know about each map.
 
