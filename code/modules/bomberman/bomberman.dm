@@ -260,9 +260,9 @@ var/global/list/bombermangear = list()
 
 ///////////////////////////////POMEGRENADE////////////////////////////////////
 //Botany's bomb. It plays by Bomberman's rules instead of an explosion's:
-// * The blast never gibs or knocks out. It burns a little and launches whoever it catches down its lane.
-// * The armed fruit shows where it is about to blast, so that it can be sidestepped...
-// * ...or kicked somewhere else, by anyone who walks into it.
+// * The blast never gibs or knocks out. It burns a little and shoves whoever it catches down its lane.
+// * The whole cross appears at once, as in the real thing. The fuse is the only warning.
+// * A deliberate kick sends the armed fruit rolling. Walking into it does nothing without the Kick power-up.
 // * The blast goes over tables and railings and through grilles. Glass and doors still stop it.
 // * Potency only buys reach, and never more than a screen's worth.
 
@@ -271,7 +271,8 @@ var/global/list/bombermangear = list()
 #define POMEGRENADE_BASE_BURN 10			//Burn damage at the very tip of the blast...
 #define POMEGRENADE_BURN_PER_FUEL 3			//...plus this much for every tile the blast still had to go...
 #define POMEGRENADE_MAX_BURN 25				//...up to this much.
-#define POMEGRENADE_MAX_LAUNCH 4			//How many tiles the blast can send a mob flying.
+#define POMEGRENADE_MAX_SHOVE 4				//How many tiles the blast can shove a mob.
+#define POMEGRENADE_SLAM_BRUTE 10			//Brute damage for being shoved into a wall.
 #define POMEGRENADE_BLAST_PASS_FLAGS (PASSTABLE|PASSGRILLE|PASSRAILING)
 
 /obj/structure/bomberman/pomegrenade
@@ -287,30 +288,20 @@ var/global/list/bombermangear = list()
 /obj/structure/bomberman/pomegrenade/proc/set_potency(var/potency)
 	bombpower = clamp(1 + floor(potency / POMEGRENADE_POTENCY_PER_REACH), 1, POMEGRENADE_MAX_REACH)
 
-/obj/structure/bomberman/pomegrenade/ticking()
-	if(gcDestroyed)
-		return
-	telegraph()
-	..()
-
-//Shows where the blast will go if it went off right now. Called on every tick of the fuse, so it follows a kicked pomegrenade.
-/obj/structure/bomberman/pomegrenade/proc/telegraph()
-	var/turf/T = get_turf(src)
-	if(!T)
-		return
-	for(var/direction in cardinal)
-		new /obj/effect/pomegrenade_warning(T, direction, bombpower)
-
-//Anyone can kick it, no power-up needed. It rolls until something stops it, and blows up wherever it happens to be.
-/obj/structure/bomberman/pomegrenade/Bumped(atom/movable/AM)
-	if(isliving(AM) && !kicked)
-		kicked = 1
-		visible_message("<span class='warning'>[AM] sends \the [src] rolling!</span>")
-		playsound(src, 'sound/weapons/kick.ogg', 50, 1)
-		var/kick_dir = get_dir(AM, src)
-		spawn()
-			kicked(kick_dir)
-	..()
+//Kicking it takes the kick attack: a second's worth of commitment against a three second fuse.
+//It rolls until something stops it, and blows up wherever it happens to be.
+/obj/structure/bomberman/pomegrenade/kick_act(mob/living/carbon/human/H)
+	if(kicked)
+		return SPECIAL_ATTACK_FAILED
+	kicked = 1
+	H.visible_message("<span class='warning'>[H] kicks \the [src] and sends it rolling!</span>", "<span class='warning'>You kick \the [src] and send it rolling!</span>")
+	playsound(src, 'sound/weapons/kick.ogg', 50, 1)
+	var/kick_dir = get_dir(H, src)
+	if(kick_dir & (kick_dir - 1))	//the blast only knows four directions, and so does the fruit
+		kick_dir = H.dir
+	spawn()
+		kicked(kick_dir)
+	return SPECIAL_ATTACK_SUCCESS
 
 /obj/structure/bomberman/pomegrenade/detonate()
 	var/turf/T = get_turf(src)
@@ -326,8 +317,9 @@ var/global/list/bombermangear = list()
 /obj/structure/bomberflame/pomegrenade
 	icon_state = "explosion_core_alt"
 	pass_flags = POMEGRENADE_BLAST_PASS_FLAGS
+	spread_delay = 0
 	var/core = FALSE	//the tile the pomegrenade itself was on
-	var/list/blasted	//mobs this blast already hit, shared by all of its flames. One blast, one hit: the flame checks its tile twice, and it catches up with whoever it sends flying.
+	var/list/blasted	//mobs this blast already hit, shared by all of its flames. One blast, one hit: the flame checks its tile twice, and whoever it shoves lands in more of it.
 
 /obj/structure/bomberflame/pomegrenade/New(turf/loc, var/initial=1, var/power=1, var/flame_dir=SOUTH, var/destroy=0, var/hurt=0, var/arcane=0, var/list/already_blasted)
 	core = initial
@@ -365,50 +357,30 @@ var/global/list/bombermangear = list()
 		L.visible_message("<span class='danger'>\The [L] is caught in the blast!</span>", "<span class='userdanger'>You are caught in the blast!</span>")
 		return
 	L.visible_message("<span class='danger'>The blast sends \the [L] flying!</span>", "<span class='userdanger'>The blast sends you flying!</span>")
-	var/launch_dir = core ? pick(cardinal) : dir
-	var/launch_range = min(fuel + 1, POMEGRENADE_MAX_LAUNCH)
-	L.throw_at(get_ranged_target_turf(L, launch_dir, launch_range), launch_range, 1)
+	shove(L, core ? pick(cardinal) : dir, min(fuel + 1, POMEGRENADE_MAX_SHOVE))
 
+//Not a throw: nothing the mob runs into gets hit by it, and it doesn't fly across the room without gravity. Only a wall hurts.
+/obj/structure/bomberflame/pomegrenade/proc/shove(var/mob/living/L, var/shove_dir, var/distance)
+	set waitfor = FALSE
+	for(var/i in 1 to distance)
+		if(L.gcDestroyed || L.anchored || L.locked_to)
+			return
+		if(!step(L, shove_dir))
+			var/turf/T = get_step(L, shove_dir)
+			if(T && T.density)
+				L.visible_message("<span class='danger'>\The [L] slams into \the [T]!</span>", "<span class='userdanger'>You slam into \the [T]!</span>")
+				L.take_organ_damage(POMEGRENADE_SLAM_BRUTE)
+			return
+		sleep(1)
 
-//A harmless marker of the blast to come. Travels like the real thing does, so what it shows is what will get hit.
-/obj/effect/pomegrenade_warning
-	name = "blast warning"
-	icon = 'icons/effects/32x32.dmi'
-	icon_state = "white"
-	anchored = 1
-	alpha = 140
-	color = "#FF2020"
-	plane = ABOVE_OBJ_PLANE
-	pass_flags = POMEGRENADE_BLAST_PASS_FLAGS
-
-/obj/effect/pomegrenade_warning/New(turf/loc, var/warn_dir = SOUTH, var/reach = 1)
-	..()
-	var/turf/T1 = get_turf(src)
-	step(src, warn_dir)
-	var/turf/T2 = get_turf(src)
-	if(T1 == T2)
-		qdel(src)
-		return
-	reach--
-	animate(src, alpha = 0, time = 10)	//flashes on every tick of the fuse, then fades until the next one
-	spawn(1)
-		if(reach)
-			new type(T2, warn_dir, reach)
-		sleep(9)
-		qdel(src)
-
-/obj/effect/pomegrenade_warning/ex_act(severity)
-	return
-
-/obj/effect/pomegrenade_warning/cultify()
-	return
 
 #undef POMEGRENADE_MAX_REACH
 #undef POMEGRENADE_POTENCY_PER_REACH
 #undef POMEGRENADE_BASE_BURN
 #undef POMEGRENADE_BURN_PER_FUEL
 #undef POMEGRENADE_MAX_BURN
-#undef POMEGRENADE_MAX_LAUNCH
+#undef POMEGRENADE_MAX_SHOVE
+#undef POMEGRENADE_SLAM_BRUTE
 #undef POMEGRENADE_BLAST_PASS_FLAGS
 
 
@@ -425,6 +397,7 @@ var/global/list/bombermangear = list()
 	var/hurt_players = 0
 
 	var/fuel = 1
+	var/spread_delay = 1	//deciseconds before the flame spreads to the next tile. 0 for a blast that is everywhere at once.
 
 /obj/structure/bomberflame/New(turf/loc, var/initial=1, var/power=1, var/flame_dir=SOUTH, var/destroy=0, var/hurt=0, var/arcane=0)
 	..()
@@ -453,11 +426,12 @@ var/global/list/bombermangear = list()
 	collisions(T2)
 
 	spawn()
-		sleep(1)
+		if(spread_delay)
+			sleep(spread_delay)
 		if(fuel)
 			propagate(initial)
 
-		sleep(4)
+		sleep(5 - spread_delay)
 		collisions(T2)
 
 		sleep(5)
