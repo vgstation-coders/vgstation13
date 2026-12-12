@@ -115,8 +115,11 @@ const SCREENS: [number, string][] = [
 
 const THRESHOLD_KEYS = ['min2', 'min1', 'max1', 'max2'] as const;
 
-export const AirAlarm = () => {
-  const { act, data } = useBackend<Data>();
+export const AirAlarmContent = (props: {
+  act: (action: string, params?: object) => void;
+  data: Data;
+}) => {
+  const { act, data } = props;
   const {
     air,
     alarmActivated,
@@ -155,7 +158,7 @@ export const AirAlarm = () => {
   );
 
   return (
-    <ClassicWindow width={580} height={410} scrollable>
+    <>
       {!air ? (
         <ClassicNotice>Unable to acquire air sample.</ClassicNotice>
       ) : (
@@ -796,7 +799,19 @@ export const AirAlarm = () => {
           )}
         </>
       )}
+    </>
+  );
+};
+
+export const AirAlarm = () => {
+  const { act, data } = useBackend<Data>();
+
+  return (
+    <ClassicWindow width={580} height={410} scrollable>
+      <AirAlarmContent act={act} data={data} />
       <div style={{ clear: 'both', height: '8px' }} />
     </ClassicWindow>
   );
 };
+
+export type AirAlarmData = Data;

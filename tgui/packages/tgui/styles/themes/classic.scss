@@ -217,10 +217,12 @@
 .theme-classic th {
   font-weight: bold;
   text-align: center;
+  vertical-align: middle;
 }
 
 .theme-classic td {
   text-align: left;
+  vertical-align: middle;
 }
 
 /* Notices and blocks ---------------------------------------------------- */
@@ -547,4 +549,66 @@
 
 .theme-classic .blue {
   color: #6698ff;
+}
+
+/* NanoUI map (atmos control) ---------------------------------------------- */
+
+.theme-classic .mapWrapper {
+  clear: both;
+  padding: 8px;
+}
+
+.theme-classic .mapContainer {
+  position: relative;
+  width: 100%;
+  height: 600px;
+  overflow: hidden;
+  border: 1px solid var(--classic-button);
+  background: url('../../assets/nano-mapBackground.png');
+}
+
+.theme-classic .mapLayer {
+  position: absolute;
+  transform-origin: left top;
+}
+
+.theme-classic .mapImage {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.theme-classic .mapContent {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.theme-classic .mapIcon16 {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  background-image: url('../../assets/nano-uiIcons16Green.png');
+  background-position: -144px -96px;
+  background-repeat: no-repeat;
+  transform: translate(-1.5px, 1.5px) scale(0.125);
+  transform-origin: left bottom;
+}
+
+.theme-classic .mapIcon16.dead,
+.theme-classic .mapIcon16.bad {
+  background-image: url('../../assets/nano-uiIcons16Red.png');
+}
+
+.theme-classic .mapIcon16.average {
+  background-image: url('../../assets/nano-uiIcons16Orange.png');
+}
+
+.theme-classic .mapIcon16.good {
+  background-image: url('../../assets/nano-uiIcons16Green.png');
+}
+
+.theme-classic .mapIcon16.icon-airalarm {
+  background-position: 0 -144px;
 }
