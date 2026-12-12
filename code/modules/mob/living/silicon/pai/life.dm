@@ -7,6 +7,7 @@
 
 	handle_regular_status_updates()
 	regular_hud_updates()
+	check_camera_view()
 
 	if(silence_time)
 		if(world.time >= silence_time)

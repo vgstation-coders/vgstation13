@@ -1280,12 +1280,10 @@ var/global/list/air_alarms = list()
 	if (buildstage < 1)
 		to_chat(user, "<span class='info'>The circuit is missing.</span>")
 
-/obj/machinery/alarm/wirejack(var/mob/living/silicon/pai/P)
-	if(..())
-		locked = !locked
-		update_icon()
-		return 1
-	return 0
+/obj/machinery/alarm/wirejack_act(var/mob/living/silicon/pai/P)
+	locked = !locked
+	update_icon()
+	return TRUE
 
 /obj/machinery/alarm/is_in_range(var/mob/user)
 	if(!..())

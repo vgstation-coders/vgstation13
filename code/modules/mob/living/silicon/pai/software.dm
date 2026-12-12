@@ -264,7 +264,9 @@
 				universal_understand = !universal_understand
 		if(SOFT_WJ)
 			if(href_list["cancel"])
-				hacktarget = null
+				stop_wirejack("Process aborted.")
+			if(href_list["camera"])
+				stop_watching_camera()
 		if(SOFT_CS)
 			if(href_list["chem"])
 				var/mob/M = get_valid_pai_carrier(TRUE)
@@ -725,41 +727,95 @@
 
 /mob/living/silicon/pai/proc/softwareDoor()
 
+	var/list/data = wirejack_ui_data()
 	var/dat = {"<h3>Wirejack</h3>
 Target Machine: "}
-	if(!hacktarget)
+	if(!data["active"])
 		dat += "<font color=#FFFF55>None</font> <br>"
-		return dat
 	else
-		dat += "<font color=#55FF55>[hacktarget.name]</font> <br>"
-		dat += "... [hackprogress]% complete.<br>"
+		var/target_name = data["target"]
+		var/progress = data["progress"]
+		dat += "<font color=#55FF55>[target_name]</font> <br>"
+		dat += "... [progress]% complete.<br>"
 		dat += "<a href='byond://?src=\ref[src];software=[SOFT_WJ];cancel=1;sub=0'>Cancel</a> <br>"
+	if(current)
+		dat += "<a href='byond://?src=\ref[src];software=[SOFT_WJ];camera=1;sub=0'>Disconnect from camera</a> <br>"
 	return dat
 
-/mob/living/silicon/pai/proc/hackloop(var/obj/machinery/M)
-	if(M)
-		hacktarget = M
-	while(hackprogress < 100)
-		if(hacktarget && get_dist(src, hacktarget) <= 1)
-			hackprogress += rand(10, 20)
-		else
-			temp = "Process aborted."
-			hackprogress = 0
-			hacktarget = null
-			return 0
-		hackprogress = min(100,hackprogress) //Never go above 100
-		if(screen == "wirejack") // Update our view, if appropriate
-			paiInterface()
-		else
-			hackprogress = 0
-			hacktarget = null
-			return 0
-		if(hackprogress >= 100)
-			hackprogress = 0
-			hacktarget = null
-			playsound(loc, 'sound/machines/ding.ogg', 50, 1)
-			return 1
-		sleep(1 SECONDS)			// Update every 1 second
+// The Wirejack screen renders from this, so a TGUI screen can consume the same list later.
+/mob/living/silicon/pai/proc/wirejack_ui_data()
+	return list(
+		"target" = hacktarget ? hacktarget.name : null,
+		"progress" = hackprogress,
+		"active" = hacktarget ? TRUE : FALSE,
+	)
+
+// The screen is the pAI's consent, so the software has to be installed and the Wirejack screen
+// has to be the one being displayed. This is checked at the start and every tick, as before.
+/mob/living/silicon/pai/proc/wirejack_armed()
+	return (SOFT_WJ in software) && (screen == SOFT_WJ)
+
+/mob/living/silicon/pai/proc/start_wirejack(var/atom/target, var/mob/starter)
+	if(gcDestroyed || !target)
+		return FALSE
+	if(hacktarget) // One hack at a time, or two loops share hackprogress and double the speed.
+		wirejack_message(src, "<span class='warning'>You are already wirejacking \the [hacktarget].</span>")
+		if(starter && starter != src)
+			wirejack_message(starter, "<span class='warning'>The pAI is already wirejacking something.</span>")
+		return FALSE
+	if(!wirejack_armed())
+		return FALSE
+	hacktarget = target
+	wirejack_starter = starter
+	hackprogress = 0
+	if(!wirejack_tick()) // The first step lands at t = 0, like the old loop, so a hack takes 4-9 seconds.
+		return FALSE
+	wirejack_timer_id = addtimer(new /callback(src, nameof(src::wirejack_tick())), WIREJACK_TICK, TIMER_LOOP | TIMER_STOPPABLE)
+	return TRUE
+
+/mob/living/silicon/pai/proc/wirejack_tick()
+	if(!hacktarget) // Nothing to work on; the timer should already be gone.
+		stop_wirejack()
+		return FALSE
+	if(QDELETED(hacktarget))
+		stop_wirejack("Process aborted.")
+		return FALSE
+	// get_turf() resolves card -> hand -> mob, or card -> host, so this measures from the turf the
+	// card is really on. A card in nullspace has no turf and aborts.
+	var/turf/here = get_turf(src)
+	var/turf/there = get_turf(hacktarget)
+	if(!here || !there || get_dist(here, there) > WIREJACK_RANGE)
+		stop_wirejack("Process aborted.")
+		return FALSE
+	hackprogress = min(WIREJACK_COMPLETE, hackprogress + hacktarget.wirejack_step(src))
+	if(!wirejack_armed())
+		stop_wirejack() // Silent, as before.
+		return FALSE
+	paiInterface()
+	if(hackprogress < WIREJACK_COMPLETE)
+		return TRUE
+	var/atom/target = hacktarget
+	var/mob/starter = wirejack_starter
+	stop_wirejack()
+	playsound(loc, 'sound/machines/ding.ogg', 50, 1)
+	if(target.wirejack_act(src))
+		wirejack_message(starter, "<span class='notice'>Wirejack engaged on \the [target].</span>")
+	return FALSE
+
+// One seam for everything the pAI says about a hack.
+/mob/living/silicon/pai/proc/wirejack_message(var/mob/target, var/message)
+	if(target && message)
+		to_chat(target, message)
+
+/mob/living/silicon/pai/proc/stop_wirejack(var/msg)
+	if(wirejack_timer_id)
+		deltimer(wirejack_timer_id)
+		wirejack_timer_id = null
+	hacktarget = null
+	wirejack_starter = null
+	hackprogress = 0
+	if(msg)
+		temp = msg
 
 /mob/living/silicon/pai/proc/softwareChem()
 	var/dat = "<h3>Chemical Synthesizer</h3>"

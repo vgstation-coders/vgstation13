@@ -43,8 +43,10 @@
 	var/datum/data/record/securityActive1		// Could probably just combine all these into one
 	var/datum/data/record/securityActive2
 
-	var/obj/machinery/hacktarget		// The machine being hacked
+	var/atom/hacktarget				// The machine being hacked
 	var/hackprogress = 0				// Possible values: 0 - 100, >= 100 means the hack is complete and will be reset upon next check
+	var/wirejack_timer_id				// The looping timer that runs wirejack_tick()
+	var/mob/wirejack_starter			// Whoever used the card, for the completion message
 	var/uninstallprogress = -1			// Same as above. 100 means the uninstall is complete and RAM is refunded. -1 means we're currently not uninstalling anything. 0 or more means an uninstall is in progress.
 	var/charge = 0						// 0 - 15, used for charging up the chem synth and food synth
 
@@ -133,6 +135,11 @@
 /mob/living/silicon/pai/Login()
 	..()
 	usr << browse_rsc('html/paigrid.png')			// Go ahead and cache the interface resources as early as possible
+
+// The card's Destroy kills us, and so does death(), so a running hack has to let go of its timer here.
+/mob/living/silicon/pai/Destroy()
+	stop_wirejack()
+	return ..()
 
 
 /mob/living/silicon/pai/proc/show_directives(var/who)
@@ -291,8 +298,7 @@
 
 /mob/living/silicon/pai/proc/switchCamera(var/obj/machinery/camera/C)
 	if(!C)
-		unset_machine()
-		reset_view(null)
+		stop_watching_camera()
 		return FALSE
 	if(isDead() || !C.status || !(network in C.network))
 		return FALSE
@@ -303,12 +309,39 @@
 	reset_view(C)
 	return TRUE
 
+// Why the pAI can no longer see through the camera it is watching, or null while the feed is fine.
+// The card can be held, or it can sit in a host, and get_turf() follows either up to a turf.
+/mob/living/silicon/pai/proc/camera_view_problem()
+	if(!current)
+		return null
+	if(QDELETED(current) || !current.can_use())
+		return "The camera feed goes dark."
+	var/turf/camera_turf = get_turf(current)
+	var/turf/here = get_turf(src)
+	if(!here || !camera_turf || here.z != camera_turf.z || get_dist(here, camera_turf) > WIREJACK_CAMERA_RANGE)
+		return "You drift out of range of the camera."
+	return null
+
+// Called from Life(), the way the AI's life_handle_camera() validates its own view.
+/mob/living/silicon/pai/proc/check_camera_view()
+	var/problem = camera_view_problem()
+	if(problem)
+		stop_watching_camera(problem)
+
+// Leave the camera view on purpose, or because the feed is gone.
+/mob/living/silicon/pai/proc/stop_watching_camera(var/msg)
+	var/was_watching = current ? TRUE : FALSE
+	current = null
+	reset_view(null)
+	unset_machine()
+	if(msg)
+		wirejack_message(src, "<span class='warning'>[msg]</span>")
+	return was_watching
 
 /mob/living/silicon/pai/cancel_camera()
 	set category = "pAI Commands"
 	set name = "Cancel Camera View"
-	reset_view(null)
-	unset_machine()
+	stop_watching_camera()
 
 /mob/living/silicon/pai/ClickOn(var/atom/A, var/params)
 	if(incapacitated())
