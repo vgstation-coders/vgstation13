@@ -1,6 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- rscadd: Vending machines now show a picture of the machine instead of a window.
-    Click a product to buy it with the ID you wear. The "Diegetic vendors" game preference
-    turns this off.
