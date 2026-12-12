@@ -1,0 +1,270 @@
+{
+	"version": 1,
+	"id": "vending_raider",
+	"description": "The diegetic interface of the Raider Surplus. Vox scrap: spiked and chamfered, patched plates, graffiti, a skull, and chain-link cut open over the goods. Its frame is 136x200 pixels, centred on the screen. See code/_onclick/mindUI/vending/vending_window.dm",
+	"anchor_x": "CENTER-2",
+	"anchor_y": "CENTER-3",
+	"layer_group": "B",
+	"single_instance": true,
+	"elements": [
+		{
+			"id": "shelf",
+			"icon": "icons/ui/vending/frame_raider.dmi",
+			"icon_state": "shelf_{category_state}",
+			"x": 12,
+			"y": 12,
+			"layer": 10,
+			"mouse_opacity": 0
+		},
+		{
+			"id": "frame",
+			"icon": "icons/ui/vending/frame_raider.dmi",
+			"icon_state": "frame",
+			"x": 12,
+			"y": 12,
+			"layer": 10.375
+		},
+		{
+			"id": "glass",
+			"icon": "icons/ui/vending/frame_raider.dmi",
+			"icon_state": "glass",
+			"x": 12,
+			"y": 12,
+			"layer": 10.5,
+			"mouse_opacity": 0
+		},
+		{
+			"id": "bin",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
+			"x": 46,
+			"y": 14,
+			"layer": 10.1875
+		},
+		{
+			"id": "display",
+			"type": "/obj/abstract/mind_ui_element/vending_display",
+			"x": 115,
+			"y": 148,
+			"layer": 11.25,
+			"text_color": "#78ff78"
+		},
+		{
+			"id": "coin_slot",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_coin_slot",
+			"icon": "icons/ui/vending/parts_cheap.dmi",
+			"x": 113,
+			"y": 90,
+			"layer": 11,
+			"show_if": "has_coin_slot"
+		},
+		{
+			"id": "card_reader",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_card_reader",
+			"icon": "icons/ui/vending/parts_cheap.dmi",
+			"x": 113,
+			"y": 66,
+			"layer": 11
+		},
+		{
+			"id": "hatch",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_hatch",
+			"icon": "icons/ui/vending/parts_cheap.dmi",
+			"x": 113,
+			"y": 16,
+			"layer": 11
+		},
+		{
+			"id": "category",
+			"type": "/obj/abstract/mind_ui_element/vending_led_text",
+			"x": 30,
+			"y": 78,
+			"layer": 11.25,
+			"text": "{category_name}",
+			"text_width": 64,
+			"text_color": "#78ff78",
+			"text_align": "center"
+		},
+		{
+			"id": "move",
+			"kind": "move",
+			"x": 114,
+			"y": 212
+		},
+		{
+			"id": "close",
+			"kind": "close",
+			"x": 132,
+			"y": 212
+		}
+	],
+	"children": [
+		{
+			"id": "products",
+			"x": 29,
+			"y": 133,
+			"repeat": "products",
+			"as": "product",
+			"columns": 2,
+			"step_x": 34,
+			"step_y": -43,
+			"max": 4,
+			"elements": [
+				{
+					"id": "product",
+					"type": "/obj/abstract/mind_ui_element/hoverable/vending_product",
+					"icon": "icons/ui/vending/holders_crate.dmi",
+					"layer": 10.125
+				}
+			]
+		},
+		{
+			"id": "category_buttons",
+			"x": 12,
+			"y": 12,
+			"show_if": "show_categories",
+			"elements": [
+				{
+					"id": "previous_category",
+					"kind": "button",
+					"name": "Previous shelf",
+					"icon": "icons/ui/vending/parts_cheap.dmi",
+					"icon_state": "prev",
+					"x": 8,
+					"y": 64,
+					"layer": 11,
+					"tooltip_title": "Previous shelf",
+					"tooltip": "Looks at another shelf of products.",
+					"action": "category",
+					"params": {
+						"dir": "-1"
+					},
+					"click_state": "prev_pressed"
+				},
+				{
+					"id": "next_category",
+					"kind": "button",
+					"name": "Next shelf",
+					"icon": "icons/ui/vending/parts_cheap.dmi",
+					"icon_state": "next",
+					"x": 83,
+					"y": 64,
+					"layer": 11,
+					"tooltip_title": "Next shelf",
+					"tooltip": "Looks at another shelf of products.",
+					"action": "category",
+					"params": {
+						"dir": "1"
+					},
+					"click_state": "next_pressed"
+				}
+			]
+		},
+		{
+			"id": "page_buttons",
+			"x": 12,
+			"y": 12,
+			"show_if": "show_pages",
+			"elements": [
+				{
+					"id": "previous_page",
+					"kind": "button",
+					"name": "Previous page",
+					"icon": "icons/ui/vending/parts_cheap.dmi",
+					"icon_state": "up",
+					"x": 101,
+					"y": 40,
+					"layer": 11,
+					"tooltip_title": "Previous page",
+					"tooltip": "Shows the previous products of this shelf.",
+					"action": "page",
+					"params": {
+						"dir": "-1"
+					},
+					"click_state": "up_pressed"
+				},
+				{
+					"id": "next_page",
+					"kind": "button",
+					"name": "Next page",
+					"icon": "icons/ui/vending/parts_cheap.dmi",
+					"icon_state": "down",
+					"x": 122,
+					"y": 40,
+					"layer": 11,
+					"tooltip_title": "Next page",
+					"tooltip": "Shows the next products of this shelf.",
+					"action": "page",
+					"params": {
+						"dir": "1"
+					},
+					"click_state": "down_pressed"
+				},
+				{
+					"id": "page",
+					"type": "/obj/abstract/mind_ui_element/vending_led_text",
+					"x": 110,
+					"y": 43,
+					"layer": 11.25,
+					"text": "{page_text}",
+					"text_width": 12,
+					"text_color": "#78ff78",
+					"text_align": "center"
+				}
+			]
+		},
+		{
+			"id": "keypad",
+			"type": "/datum/mind_ui/vending_controls/keypad/cheap",
+			"x": 113,
+			"y": 105
+		},
+		{
+			"id": "wire_panel",
+			"type": "/datum/mind_ui/vending_controls/wire_panel",
+			"x": 152,
+			"y": 100
+		}
+	],
+	"preview_data": {
+		"category_state": "standard",
+		"category_name": "Standard",
+		"show_categories": 1,
+		"show_pages": 1,
+		"page_text": "1/2",
+		"has_coin_slot": 1,
+		"products": [
+			{
+				"index": 1,
+				"code": "01",
+				"name": "Vox medic box",
+				"amount": 5,
+				"price": "$10",
+				"selected": 1
+			},
+			{
+				"index": 2,
+				"code": "02",
+				"name": "Vox saboteur box",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 3,
+				"code": "03",
+				"name": "Vox engineer box",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 4,
+				"code": "04",
+				"name": "Vox raider box",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			}
+		]
+	}
+}

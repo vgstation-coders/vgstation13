@@ -90,6 +90,8 @@ var/static/list/badstuff2putin = list(
 	vend_delay = 50
 	mech_flags = MECH_SCAN_FAIL
 	use_power = MACHINE_POWER_USE_NONE // works unpowered
+	mind_ui_schema = "vending_artifact"
+	mind_ui_hide_products = TRUE // like their names, see build_inventories()
 	var/total_uses = 0
 	var/time_active = 0
 	var/insulted = FALSE
@@ -268,6 +270,7 @@ var/static/list/badstuff2putin = list(
 	..()
 	for(var/datum/data/vending_product/R in coin_records)
 		R.product_name = "Unknown" //obscure it a lil
+	update_mind_uis(src) // its stock changes as it's used and as it rests
 
 /obj/machinery/vending/artifact/crowbarDestroy(mob/user, obj/item/tool/crowbar/C)
 	to_chat(user,"<span class='warning'>There is no circuitboard to pry out???</span>")

@@ -1,0 +1,378 @@
+{
+	"version": 1,
+	"id": "vending_engivend",
+	"description": "The diegetic interface of the Engi-Vend. Orange, with yellow circuit traces running over it and a bolt on its header. Its frame is 144x200 pixels, centred on the screen. See code/_onclick/mindUI/vending/vending_window.dm",
+	"anchor_x": "CENTER-2",
+	"anchor_y": "CENTER-3",
+	"layer_group": "B",
+	"single_instance": true,
+	"elements": [
+		{
+			"id": "shelf",
+			"icon": "icons/ui/vending/frame_engivend.dmi",
+			"icon_state": "shelf_{category_state}",
+			"x": 8,
+			"y": 12,
+			"layer": 10,
+			"mouse_opacity": 0
+		},
+		{
+			"id": "frame",
+			"icon": "icons/ui/vending/frame_engivend.dmi",
+			"icon_state": "frame",
+			"x": 8,
+			"y": 12,
+			"layer": 10.375
+		},
+		{
+			"id": "glass",
+			"icon": "icons/ui/vending/frame_engivend.dmi",
+			"icon_state": "glass",
+			"x": 8,
+			"y": 12,
+			"layer": 10.5,
+			"mouse_opacity": 0
+		},
+		{
+			"id": "bin",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_bin",
+			"x": 42,
+			"y": 14,
+			"layer": 10.1875
+		},
+		{
+			"id": "display",
+			"type": "/obj/abstract/mind_ui_element/vending_display",
+			"x": 109,
+			"y": 154,
+			"layer": 11.25,
+			"text_color": "#ffe678"
+		},
+		{
+			"id": "coin_slot",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_coin_slot",
+			"x": 107,
+			"y": 96,
+			"layer": 11,
+			"show_if": "has_coin_slot"
+		},
+		{
+			"id": "card_reader",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_card_reader",
+			"x": 107,
+			"y": 72,
+			"layer": 11
+		},
+		{
+			"id": "hatch",
+			"type": "/obj/abstract/mind_ui_element/hoverable/vending_hatch",
+			"x": 107,
+			"y": 18,
+			"layer": 11
+		},
+		{
+			"id": "category",
+			"type": "/obj/abstract/mind_ui_element/vending_led_text",
+			"x": 26,
+			"y": 54,
+			"layer": 11.25,
+			"text": "{category_name}",
+			"text_width": 64,
+			"text_color": "#ffe678",
+			"text_align": "center"
+		},
+		{
+			"id": "move",
+			"kind": "move",
+			"x": 118,
+			"y": 212
+		},
+		{
+			"id": "close",
+			"kind": "close",
+			"x": 136,
+			"y": 212
+		}
+	],
+	"children": [
+		{
+			"id": "products",
+			"x": 9,
+			"y": 139,
+			"repeat": "products",
+			"as": "product",
+			"columns": 4,
+			"step_x": 22,
+			"step_y": -37,
+			"max": 12,
+			"elements": [
+				{
+					"id": "product",
+					"type": "/obj/abstract/mind_ui_element/hoverable/vending_product",
+					"layer": 10.125
+				}
+			]
+		},
+		{
+			"id": "category_buttons",
+			"x": 8,
+			"y": 12,
+			"show_if": "show_categories",
+			"elements": [
+				{
+					"id": "previous_category",
+					"kind": "button",
+					"name": "Previous shelf",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "prev",
+					"x": 8,
+					"y": 40,
+					"layer": 11,
+					"tooltip_title": "Previous shelf",
+					"tooltip": "Looks at another shelf of products.",
+					"action": "category",
+					"params": {
+						"dir": "-1"
+					},
+					"click_state": "prev_pressed"
+				},
+				{
+					"id": "next_category",
+					"kind": "button",
+					"name": "Next shelf",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "next",
+					"x": 83,
+					"y": 40,
+					"layer": 11,
+					"tooltip_title": "Next shelf",
+					"tooltip": "Looks at another shelf of products.",
+					"action": "category",
+					"params": {
+						"dir": "1"
+					},
+					"click_state": "next_pressed"
+				}
+			]
+		},
+		{
+			"id": "page_buttons",
+			"x": 8,
+			"y": 12,
+			"show_if": "show_pages",
+			"elements": [
+				{
+					"id": "previous_page",
+					"kind": "button",
+					"name": "Previous page",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "up",
+					"x": 99,
+					"y": 46,
+					"layer": 11,
+					"tooltip_title": "Previous page",
+					"tooltip": "Shows the previous products of this shelf.",
+					"action": "page",
+					"params": {
+						"dir": "-1"
+					},
+					"click_state": "up_pressed"
+				},
+				{
+					"id": "next_page",
+					"kind": "button",
+					"name": "Next page",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "down",
+					"x": 120,
+					"y": 46,
+					"layer": 11,
+					"tooltip_title": "Next page",
+					"tooltip": "Shows the next products of this shelf.",
+					"action": "page",
+					"params": {
+						"dir": "1"
+					},
+					"click_state": "down_pressed"
+				},
+				{
+					"id": "page",
+					"type": "/obj/abstract/mind_ui_element/vending_led_text",
+					"x": 108,
+					"y": 49,
+					"layer": 11.25,
+					"text": "{page_text}",
+					"text_width": 12,
+					"text_color": "#ffe678",
+					"text_align": "center"
+				}
+			]
+		},
+		{
+			"id": "keypad",
+			"type": "/datum/mind_ui/vending_controls/keypad",
+			"x": 107,
+			"y": 111
+		},
+		{
+			"id": "wire_panel",
+			"type": "/datum/mind_ui/vending_controls/wire_panel",
+			"x": 156,
+			"y": 100
+		}
+	],
+	"preview_data": {
+		"category_state": "standard",
+		"category_name": "Standard",
+		"show_categories": 1,
+		"show_pages": 1,
+		"page_text": "1/2",
+		"has_coin_slot": 1,
+		"products": [
+			{
+				"index": 1,
+				"code": "01",
+				"name": "Meson scanners",
+				"amount": 5,
+				"price": "$10",
+				"selected": 1
+			},
+			{
+				"index": 2,
+				"code": "02",
+				"name": "Material scanners",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 3,
+				"code": "03",
+				"name": "Multitool",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 4,
+				"code": "04",
+				"name": "Airlock board",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 5,
+				"code": "05",
+				"name": "Airshield board",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 6,
+				"code": "06",
+				"name": "APC board",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 7,
+				"code": "07",
+				"name": "Air alarm board",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 8,
+				"code": "08",
+				"name": "Fire alarm board",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 9,
+				"code": "09",
+				"name": "Intercom board",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 10,
+				"code": "10",
+				"name": "High-capacity cell",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 11,
+				"code": "11",
+				"name": "Fuel can",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 12,
+				"code": "12",
+				"name": "Capacitor",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 13,
+				"code": "13",
+				"name": "Holomap",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 14,
+				"code": "14",
+				"name": "Sulphuric acid",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 15,
+				"code": "15",
+				"name": "Construction permit",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 16,
+				"code": "16",
+				"name": "Engineering tape",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 17,
+				"code": "17",
+				"name": "Atmos tape",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			},
+			{
+				"index": 18,
+				"code": "18",
+				"name": "RCL",
+				"amount": 5,
+				"price": "$10",
+				"selected": 0
+			}
+		]
+	}
+}

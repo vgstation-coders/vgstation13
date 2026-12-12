@@ -23,7 +23,7 @@ var/list/mind_ui_schema_users = list()		// id -> list of the /datum/mind_ui that
 
 // Known keys of each node, in the order they're saved in
 var/list/mind_ui_schema_root_keys = list("version", "id", "description", "anchor_x", "anchor_y", "layer_group", "single_instance", "elements", "children", "preview_data")
-var/list/mind_ui_schema_element_keys = list("id", "kind", "type", "name", "icon", "icon_state", "x", "y", "layer", "alpha", "color", "mouse_opacity", "hover_state", "tooltip_title", "tooltip", "text", "text_x", "text_y", "text_width", "text_height", "font", "font_size", "text_color", "text_align", "text_outline", "show_if", "action", "params", "click_state", "item_action", "item_types")
+var/list/mind_ui_schema_element_keys = list("id", "kind", "type", "name", "icon", "icon_state", "x", "y", "layer", "alpha", "color", "mouse_opacity", "hover_state", "tooltip_title", "tooltip", "text", "text_x", "text_y", "text_width", "text_height", "font", "font_size", "text_color", "text_align", "text_outline", "show_if", "action", "params", "click_state", "item_action", "item_types", "art_scale", "art_y")
 var/list/mind_ui_schema_child_keys = list("id", "type", "anchor_x", "anchor_y", "x", "y", "layer_group", "display_with_parent", "never_move", "show_if", "repeat", "as", "columns", "step_x", "step_y", "max", "elements", "children")
 var/list/mind_ui_schema_bool_keys = list("single_instance", "display_with_parent", "never_move", "hover_state")
 var/list/mind_ui_schema_kinds = list("image", "button", "close", "move")
@@ -934,7 +934,7 @@ var/list/mind_ui_schema_icon_states_cache = list()
 		return
 	mind_ui_schema_check_keys(problems, def, mind_ui_schema_element_keys, path)
 	mind_ui_schema_check_text(problems, def, list("id", "name", "icon_state", "tooltip_title", "tooltip", "show_if", "action", "click_state", "item_action"), path)
-	mind_ui_schema_check_numbers(problems, def, list("x", "y", "alpha", "text_x", "text_y", "text_width", "text_height"), path)
+	mind_ui_schema_check_numbers(problems, def, list("x", "y", "alpha", "text_x", "text_y", "text_width", "text_height", "art_scale", "art_y"), path)
 	if (!isnull(def["text"]) && !istext(def["text"]) && !isnum(def["text"]))
 		mind_ui_schema_problem(problems, "error", "[path].text", "Must be a string.")
 	if (!isnull(def["kind"]) && !(def["kind"] in mind_ui_schema_kinds))

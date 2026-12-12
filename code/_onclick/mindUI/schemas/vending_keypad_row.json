@@ -1,0 +1,185 @@
+{
+	"version": 1,
+	"id": "vending_keypad_row",
+	"description": "The keypad of the diegetic vending machines of short machines, 1 to 5 and C, then 6 to 0 and E: 59x19 pixels. Machine schemas include it with a /datum/mind_ui/vending_controls/keypad child placed where their frame has room for it. See code/_onclick/mindUI/vending/vending_window.dm",
+	"elements": [
+		{
+			"id": "key_1",
+			"kind": "button",
+			"name": "Key 1",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_1",
+			"x": 0,
+			"y": 10,
+			"layer": 11,
+			"action": "key",
+			"params": {
+				"key": "1"
+			},
+			"click_state": "key_1_pressed"
+		},
+		{
+			"id": "key_2",
+			"kind": "button",
+			"name": "Key 2",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_2",
+			"x": 10,
+			"y": 10,
+			"layer": 11,
+			"action": "key",
+			"params": {
+				"key": "2"
+			},
+			"click_state": "key_2_pressed"
+		},
+		{
+			"id": "key_3",
+			"kind": "button",
+			"name": "Key 3",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_3",
+			"x": 20,
+			"y": 10,
+			"layer": 11,
+			"action": "key",
+			"params": {
+				"key": "3"
+			},
+			"click_state": "key_3_pressed"
+		},
+		{
+			"id": "key_4",
+			"kind": "button",
+			"name": "Key 4",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_4",
+			"x": 30,
+			"y": 10,
+			"layer": 11,
+			"action": "key",
+			"params": {
+				"key": "4"
+			},
+			"click_state": "key_4_pressed"
+		},
+		{
+			"id": "key_5",
+			"kind": "button",
+			"name": "Key 5",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_5",
+			"x": 40,
+			"y": 10,
+			"layer": 11,
+			"action": "key",
+			"params": {
+				"key": "5"
+			},
+			"click_state": "key_5_pressed"
+		},
+		{
+			"id": "key_6",
+			"kind": "button",
+			"name": "Key 6",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_6",
+			"x": 0,
+			"y": 0,
+			"layer": 11,
+			"action": "key",
+			"params": {
+				"key": "6"
+			},
+			"click_state": "key_6_pressed"
+		},
+		{
+			"id": "key_7",
+			"kind": "button",
+			"name": "Key 7",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_7",
+			"x": 10,
+			"y": 0,
+			"layer": 11,
+			"action": "key",
+			"params": {
+				"key": "7"
+			},
+			"click_state": "key_7_pressed"
+		},
+		{
+			"id": "key_8",
+			"kind": "button",
+			"name": "Key 8",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_8",
+			"x": 20,
+			"y": 0,
+			"layer": 11,
+			"action": "key",
+			"params": {
+				"key": "8"
+			},
+			"click_state": "key_8_pressed"
+		},
+		{
+			"id": "key_9",
+			"kind": "button",
+			"name": "Key 9",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_9",
+			"x": 30,
+			"y": 0,
+			"layer": 11,
+			"action": "key",
+			"params": {
+				"key": "9"
+			},
+			"click_state": "key_9_pressed"
+		},
+		{
+			"id": "key_c",
+			"kind": "button",
+			"name": "Clear",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_c",
+			"x": 50,
+			"y": 10,
+			"layer": 11,
+			"tooltip_title": "Clear",
+			"tooltip": "Clears the code you typed, or cancels the payment.",
+			"action": "clear",
+			"click_state": "key_c_pressed"
+		},
+		{
+			"id": "key_0",
+			"kind": "button",
+			"name": "Key 0",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_0",
+			"x": 40,
+			"y": 0,
+			"layer": 11,
+			"action": "key",
+			"params": {
+				"key": "0"
+			},
+			"click_state": "key_0_pressed"
+		},
+		{
+			"id": "key_e",
+			"kind": "button",
+			"name": "Enter",
+			"icon": "icons/ui/vending/parts.dmi",
+			"icon_state": "key_e",
+			"x": 50,
+			"y": 0,
+			"layer": 11,
+			"tooltip_title": "Enter",
+			"tooltip": "Buys the product whose code you typed.",
+			"action": "enter",
+			"click_state": "key_e_pressed"
+		}
+	]
+}

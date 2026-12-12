@@ -145,3 +145,34 @@
 
 	M.current = null
 	H.mind = null
+
+// Where screen_locs and the mouse put things on a screen, which dragging elements needs to measure how far they moved
+/datum/unit_test/mind_ui_screen_locs/start()
+	assert_eq(mind_ui_anchor_pixels("LEFT", 15), 0)
+	assert_eq(mind_ui_anchor_pixels("WEST+2", 15), 2 * WORLD_ICON_SIZE)
+	assert_eq(mind_ui_anchor_pixels("RIGHT", 15), 14 * WORLD_ICON_SIZE)
+	assert_eq(mind_ui_anchor_pixels("EAST-1", 15), 13 * WORLD_ICON_SIZE)
+	assert_eq(mind_ui_anchor_pixels("TOP-2", 15), 12 * WORLD_ICON_SIZE)
+	assert_eq(mind_ui_anchor_pixels("BOTTOM+1", 15), WORLD_ICON_SIZE)
+	assert_eq(mind_ui_anchor_pixels("CENTER", 15), 7 * WORLD_ICON_SIZE)
+	assert_eq(mind_ui_anchor_pixels("CENTER-5", 15), 2 * WORLD_ICON_SIZE)
+	assert_eq(mind_ui_anchor_pixels("CENTER+1", 20), 10.5 * WORLD_ICON_SIZE)
+	assert_eq(mind_ui_anchor_pixels("8", 15), 7 * WORLD_ICON_SIZE)
+	if (!isnull(mind_ui_anchor_pixels("MIDDLE", 15)))
+		fail("\"MIDDLE\" was read as an anchor.")
+
+	var/list/where = mind_ui_screen_loc_pixels("CENTER-5:12,CENTER-2:3", list(15, 15))
+	if (!where)
+		fail("\"CENTER-5:12,CENTER-2:3\" couldn't be read.")
+	else
+		assert_eq(where[1], 2 * WORLD_ICON_SIZE + 12)
+		assert_eq(where[2], 5 * WORLD_ICON_SIZE + 3)
+	// how mouse parameters give it
+	where = mind_ui_screen_loc_pixels("mapwindow.map:8:16,9:1", list(15, 15))
+	if (!where)
+		fail("\"mapwindow.map:8:16,9:1\" couldn't be read.")
+	else
+		assert_eq(where[1], 7 * WORLD_ICON_SIZE + 16)
+		assert_eq(where[2], 8 * WORLD_ICON_SIZE + 1)
+	if (mind_ui_screen_loc_pixels("CENTER", list(15, 15)))
+		fail("A screen_loc without its y was read.")
