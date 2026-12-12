@@ -604,6 +604,30 @@ its easier to just keep the beam vertical.
 /atom/proc/emag_act(var/mob/user)
 	return
 
+/**
+ * Whether a pAI may start a wirejack on this atom.
+ * The effect is applied by wirejack_act() once the pAI's progress reaches WIREJACK_COMPLETE.
+ * @param P /mob/living/silicon/pai The pAI whose software is running the hack.
+ */
+/atom/proc/can_wirejack(var/mob/living/silicon/pai/P)
+	return FALSE
+
+/**
+ * How much progress one wirejack tick makes on this atom, as a percentage.
+ * Targets that should take longer (or be trivial) override this.
+ * @param P /mob/living/silicon/pai The pAI whose software is running the hack.
+ */
+/atom/proc/wirejack_step(var/mob/living/silicon/pai/P)
+	return rand(WIREJACK_STEP_MIN, WIREJACK_STEP_MAX)
+
+/**
+ * Apply the wirejack's effect.
+ * @param P /mob/living/silicon/pai The pAI whose software ran the hack.
+ * @return TRUE if the effect was applied, which is what makes the holder see the engaged message.
+ */
+/atom/proc/wirejack_act(var/mob/living/silicon/pai/P)
+	return FALSE
+
 /atom/proc/slime_act()
 	return
 

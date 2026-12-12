@@ -1606,11 +1606,9 @@ About the new airlock wires panel:
 	if (locked == FALSE)
 		playsound(loc, "sound/machines/door_unbolt.ogg", 50, 1, -1)
 
-/obj/machinery/door/airlock/wirejack(var/mob/living/silicon/pai/P)
-	if(..())
-		density ? open(TRUE) : close(TRUE)
-		return 1
-	return 0
+/obj/machinery/door/airlock/wirejack_act(var/mob/living/silicon/pai/P)
+	density ? open(TRUE) : close(TRUE)
+	return TRUE
 
 /obj/machinery/door/airlock/shake()
 	return //Kinda snowflakish, to stop airlocks from shaking when kicked. I'll be refactorfing the whole thing anyways

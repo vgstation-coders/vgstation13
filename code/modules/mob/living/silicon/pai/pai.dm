@@ -43,8 +43,10 @@
 	var/datum/data/record/securityActive1		// Could probably just combine all these into one
 	var/datum/data/record/securityActive2
 
-	var/obj/machinery/hacktarget		// The machine being hacked
+	var/atom/hacktarget				// The machine being hacked
 	var/hackprogress = 0				// Possible values: 0 - 100, >= 100 means the hack is complete and will be reset upon next check
+	var/wirejack_timer_id				// The looping timer that runs wirejack_tick()
+	var/mob/wirejack_starter			// Whoever used the card, for the completion message
 	var/uninstallprogress = -1			// Same as above. 100 means the uninstall is complete and RAM is refunded. -1 means we're currently not uninstalling anything. 0 or more means an uninstall is in progress.
 	var/charge = 0						// 0 - 15, used for charging up the chem synth and food synth
 
@@ -133,6 +135,11 @@
 /mob/living/silicon/pai/Login()
 	..()
 	usr << browse_rsc('html/paigrid.png')			// Go ahead and cache the interface resources as early as possible
+
+// The card's Destroy kills us, and so does death(), so a running hack has to let go of its timer here.
+/mob/living/silicon/pai/Destroy()
+	stop_wirejack()
+	..()
 
 
 /mob/living/silicon/pai/proc/show_directives(var/who)

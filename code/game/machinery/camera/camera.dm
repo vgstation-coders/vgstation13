@@ -361,7 +361,11 @@ var/list/camera_messages = list()
 		usr << browse("<HTML><HEAD><TITLE>[pictureinfo["title"]]</TITLE></HEAD><BODY><TT>[pictureinfo["text"]]</TT></BODY></HTML>", "window=[message_id]")
 
 /obj/machinery/camera/attack_pai(mob/user as mob)
-	wirejack(user)
+	if(!ispAI(user))
+		return
+	var/mob/living/silicon/pai/P = user
+	if(can_wirejack(P))
+		P.start_wirejack(src, P)
 
 /obj/machinery/camera/proc/deactivate(user as mob, var/choice = 1, quiet = FALSE)
 	vision_flags = SEE_SELF
@@ -462,13 +466,11 @@ var/list/camera_messages = list()
 	busy = 0
 	return 0
 
-/obj/machinery/camera/wirejack(var/mob/living/silicon/pai/P)
-	if(..())
-		P.set_machine(P)
-		P.current = src
-		P.reset_view(src)
-		return 1
-	return 0
+/obj/machinery/camera/wirejack_act(var/mob/living/silicon/pai/P)
+	P.set_machine(P)
+	P.current = src
+	P.reset_view(src)
+	return TRUE
 
 /obj/machinery/camera/proc/tv_message(var/datum/speech/speech)
 	speech.wrapper_classes.Add("tv")

@@ -287,9 +287,14 @@
 	add_fingerprint(user)
 	return TRUE
 
-/obj/machinery/door/table/wirejack(var/mob/living/silicon/pai/P)
-	if(electronics && !emagged && ..())
-		SwitchState()
+/obj/machinery/door/table/can_wirejack(var/mob/living/silicon/pai/P)
+	if(!electronics || emagged)
+		return FALSE
+	return ..()
+
+/obj/machinery/door/table/wirejack_act(var/mob/living/silicon/pai/P)
+	SwitchState()
+	return FALSE
 
 /obj/machinery/door/table/bullet_act(var/obj/item/projectile/Proj)
 	if(Proj.destroy)

@@ -1305,12 +1305,10 @@ var/global/num_vending_terminals = 1
 	if(panel_open)
 		overlays += panel_icon
 
-/obj/machinery/vending/wirejack(var/mob/living/silicon/pai/P)
-	if(..())
-		extended_inventory = !extended_inventory
-		scan_id = !scan_id
-		return 1
-	return 0
+/obj/machinery/vending/wirejack_act(var/mob/living/silicon/pai/P)
+	extended_inventory = !extended_inventory
+	scan_id = !scan_id
+	return TRUE
 
 
 /*
