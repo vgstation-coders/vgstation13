@@ -122,14 +122,23 @@
 		return 1
 	return 0
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/r_n_d/fabricator/mechanic_fab/interact(mob/user)
+	tgui_interact(user)
+
+/obj/machinery/r_n_d/fabricator/mechanic_fab/tgui_interact(mob/user, datum/tgui/ui)
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return
 	if((user.stat && !isobserver(user)) || user.restrained() || !allowed(user))
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "MechanicFab", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
 
-	var/data[0]
-	var/queue_list[0]
+/obj/machinery/r_n_d/fabricator/mechanic_fab/ui_data(mob/user)
+	var/list/data = list()
+	var/list/queue_list = list()
 
 	for(var/i=1;i<=queue.len;i++)
 		var/datum/design/part = queue[i]
@@ -138,43 +147,92 @@
 	data["queue"] = queue_list
 	data["screen"] = screen
 	data["hacked"] = hacked
-	var/materials_list[0]
-		//Get the material names
+	var/list/materials_list = list()
 	for(var/matID in materials.storage)
-		var/datum/material/material = materials.getMaterial(matID) // get the ID of the materials
+		var/datum/material/material = materials.getMaterial(matID)
 		if(material && materials.storage[matID] > 0)
-			materials_list.Add(list(list("name" = material.processed_name, "storage" = materials.storage[matID], "commands" = list("eject" = matID)))) // get the amount of the materials
+			materials_list.Add(list(list("name" = material.processed_name, "storage" = materials.storage[matID], "commands" = list("eject" = matID))))
 	data["materials"] = materials_list
 	data["removableDesigns"] = removable_designs
 
-	var/parts_list[0] // setup a list to get all the information for parts
-
+	var/list/parts_list = list()
 	for(var/set_name in part_sets)
-		//message_admins("Assiging parts to [set_name]")
 		var/list/parts = part_sets[set_name]
 		var/list/set_name_list = list()
 		var/i = 0
 		for(var/datum/design/part in parts)
-			//message_admins("Adding the [part.name] to the list")
 			i++
 			set_name_list.Add(list(list("name" = part.name, "cost" = output_part_cost(part), "time" = get_construction_time_w_coeff(part)/10, "command1" = list("add_to_queue" = "[i][set_name]"), "command2" = list("build" = "[i][set_name]"), "command3" = list("remove_design" = "[i][set_name]"))))
 		parts_list[set_name] = set_name_list
-	data["parts"] = parts_list // assigning the parts data to the data sent to UI
+	data["parts"] = parts_list
+	data["nano_file"] = nano_file
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, nano_file, name, GEN_FAB_WIDTH, GEN_FAB_HEIGHT)
-		ui.set_initial_data(data)
-		ui.open()
+/obj/machinery/r_n_d/fabricator/mechanic_fab/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/Topic(href, href_list)
+	if(action == "remove_design" && removable_designs)
+		var/datum/design/part = getTopicDesign(params["remove_design"])
+		remove_part_from_set(copytext(params["remove_design"], 2), part)
+		return TRUE
 
-	if(..()) // critical exploit prevention, do not remove unless you replace it -walter0o
-		return 1
-	if(href_list["remove_design"] && removable_designs)
-		var/datum/design/part = getTopicDesign(href_list["remove_design"])
-		remove_part_from_set(copytext(href_list["remove_design"], 2), part)
-		return 1
+	if(action == "remove_from_queue")
+		remove_from_queue(text2num(params["remove_from_queue"]))
+		return TRUE
+
+	if(action == "eject")
+		var/num = tgui_input_number(usr, "Enter amount to eject", "Amount", 5, 50, 0)
+		if(!isnull(num))
+			amount = clamp(round(num), 0, 50)
+			remove_material(params["eject"], amount)
+		return TRUE
+
+	if(action == "build")
+		var/datum/design/part = getTopicDesign(params["build"])
+		if(!processing_queue && part)
+			build_part(part)
+		return TRUE
+
+	if(action == "add_to_queue")
+		var/datum/design/part = getTopicDesign(params["add_to_queue"])
+		if(queue.len > FAB_MAX_QUEUE)
+			visible_message("[bicon(src)] <b>[src]</b> beeps, \"Queue is full, please clear or finish.\".")
+			return TRUE
+		add_to_queue(part)
+		return TRUE
+
+	if(action == "queue_part_set")
+		var/set_name = params["queue_part_set"]
+		if(queue.len > FAB_MAX_QUEUE)
+			visible_message("[bicon(src)] <b>[src]</b> beeps, \"Queue is full, please clear or finish.\".")
+			return TRUE
+		add_part_set_to_queue(set_name)
+		return TRUE
+
+	if(action == "clear_queue")
+		stop_processing_queue()
+		queue = list()
+		return TRUE
+
+	if(action == "sync")
+		queue = list()
+		spawn(30)
+			sync()
+		return TRUE
+
+	if(action == "process_queue")
+		if(!stopped)
+			return FALSE
+		start_processing_queue()
+		return TRUE
+
+	if(action == "screen")
+		screen = text2num(params["screen"])
+		return TRUE
+
+	return FALSE
 
 /obj/machinery/r_n_d/fabricator/mechanic_fab/proc/AddBlueprint(var/obj/item/research_blueprint/blueprint, mob/user)
 	if(!istype(blueprint) || !user) //sanity, yeah

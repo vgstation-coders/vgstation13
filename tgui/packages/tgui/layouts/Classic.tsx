@@ -1,4 +1,4 @@
-import { PropsWithChildren, ReactNode } from 'react';
+import { CSSProperties, PropsWithChildren, ReactNode } from 'react';
 import { classes } from 'tgui-core/react';
 
 import { Window } from './Window';
@@ -59,13 +59,22 @@ type ClassicButtonProps = Partial<{
   disabled: boolean;
   icon: string;
   selected: boolean;
+  style: CSSProperties;
   onClick: () => void;
 }> &
   PropsWithChildren;
 
 export const ClassicButton = (props: ClassicButtonProps) => {
-  const { className, danger, disabled, icon, selected, onClick, children } =
-    props;
+  const {
+    className,
+    danger,
+    disabled,
+    icon,
+    selected,
+    style,
+    onClick,
+    children,
+  } = props;
 
   return (
     <div
@@ -78,6 +87,7 @@ export const ClassicButton = (props: ClassicButtonProps) => {
         danger && 'linkDanger',
         className,
       ])}
+      style={style}
       onClick={disabled ? undefined : onClick}
       onKeyDown={(event) => {
         if (disabled) {
