@@ -265,6 +265,8 @@
 		if(SOFT_WJ)
 			if(href_list["cancel"])
 				stop_wirejack("Process aborted.")
+			if(href_list["camera"])
+				stop_watching_camera()
 		if(SOFT_CS)
 			if(href_list["chem"])
 				var/mob/M = get_valid_pai_carrier(TRUE)
@@ -730,12 +732,14 @@
 Target Machine: "}
 	if(!data["active"])
 		dat += "<font color=#FFFF55>None</font> <br>"
-		return dat
-	var/target_name = data["target"]
-	var/progress = data["progress"]
-	dat += "<font color=#55FF55>[target_name]</font> <br>"
-	dat += "... [progress]% complete.<br>"
-	dat += "<a href='byond://?src=\ref[src];software=[SOFT_WJ];cancel=1;sub=0'>Cancel</a> <br>"
+	else
+		var/target_name = data["target"]
+		var/progress = data["progress"]
+		dat += "<font color=#55FF55>[target_name]</font> <br>"
+		dat += "... [progress]% complete.<br>"
+		dat += "<a href='byond://?src=\ref[src];software=[SOFT_WJ];cancel=1;sub=0'>Cancel</a> <br>"
+	if(current)
+		dat += "<a href='byond://?src=\ref[src];software=[SOFT_WJ];camera=1;sub=0'>Disconnect from camera</a> <br>"
 	return dat
 
 // The Wirejack screen renders from this, so a TGUI screen can consume the same list later.
@@ -755,6 +759,9 @@ Target Machine: "}
 	if(gcDestroyed || !target)
 		return FALSE
 	if(hacktarget) // One hack at a time, or two loops share hackprogress and double the speed.
+		wirejack_message(src, "<span class='warning'>You are already wirejacking \the [hacktarget].</span>")
+		if(starter && starter != src)
+			wirejack_message(starter, "<span class='warning'>The pAI is already wirejacking something.</span>")
 		return FALSE
 	if(!wirejack_armed())
 		return FALSE
@@ -791,9 +798,14 @@ Target Machine: "}
 	var/mob/starter = wirejack_starter
 	stop_wirejack()
 	playsound(loc, 'sound/machines/ding.ogg', 50, 1)
-	if(target.wirejack_act(src) && starter)
-		to_chat(starter, "<span class='notice'>Wirejack engaged on \the [target].</span>")
+	if(target.wirejack_act(src))
+		wirejack_message(starter, "<span class='notice'>Wirejack engaged on \the [target].</span>")
 	return FALSE
+
+// One seam for everything the pAI says about a hack.
+/mob/living/silicon/pai/proc/wirejack_message(var/mob/target, var/message)
+	if(target && message)
+		to_chat(target, message)
 
 /mob/living/silicon/pai/proc/stop_wirejack(var/msg)
 	if(wirejack_timer_id)

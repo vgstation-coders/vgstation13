@@ -321,6 +321,12 @@ var/list/camera_messages = list()
 				continue
 			for(var/datum/tgui/ui in SStgui.open_uis_by_src[tv])
 				to_chat(ui.user, "[U] holds <a href='byond://?src=\ref[src];message_id=[key]'>\the [W]</a> up to one of the cameras...")
+	// A pAI card wirejacks the camera instead of hitting it, so the damage branch below must not run.
+	else if(istype(W, /obj/item/device/paicard) && machine_flags & WIREJACK)
+		var/obj/item/device/paicard/P = W
+		P.try_wirejack(src, user)
+		return TRUE
+
 	else
 		..()
 		add_fingerprint(user)
