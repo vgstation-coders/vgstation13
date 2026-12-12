@@ -1397,12 +1397,33 @@
 	if(!P.pai)
 		to_chat(user, "<span class='notice'>\The [P] has no intelligence within it.</span>")
 		return TRUE
+	if(!can_insert_pai(P, user))
+		return TRUE
+	var/insert_delay = get_pai_insert_delay()
+	if(insert_delay)
+		if(!do_after(user, src, insert_delay))
+			to_chat(user, "<span class='notice'>You stop inserting \the [P].</span>")
+			return TRUE
+	if(!can_insert_pai(P, user))
+		return TRUE
 	if(!user.drop_item(P))
 		return TRUE
 	to_chat(user, "You insert \the [P] into a slot in \the [src].")
 	install_pai(P)
 	state_controls_pai(P)
 	playsound(src, 'sound/misc/cartridge_in.ogg', 25)
+	return TRUE
+
+// Hosts that take time to accept a card override this. 0 means instant.
+/atom/movable/proc/get_pai_insert_delay()
+	return 0
+
+// Called by try_insert_pai before and after the insert delay, so the host can
+// refuse the card up front and a moved user or a card that left the hand
+// cannot complete the insertion.
+/atom/movable/proc/can_insert_pai(obj/item/device/paicard/P, mob/user)
+	if(integratedpai || !P.pai || P.loc != user)
+		return FALSE
 	return TRUE
 
 /atom/movable/proc/install_pai(obj/item/device/paicard/P)
@@ -1517,3 +1538,6 @@
 		integratedpai = null
 		QDEL_NULL(pAImove_delayer)
 		verbs -= /atom/movable/proc/remove_pai
+
+/atom/movable/proc/on_pai_death(obj/item/device/paicard/P)
+	return

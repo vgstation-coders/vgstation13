@@ -567,7 +567,7 @@
 	environment_smash_flags = 0
 	attacktext = "drills"
 	attack_sound = 'sound/weapons/circsawhit.ogg'
-	ranged = 1
+	ranged = TRUE
 	ranged_message = "shoots"
 	ranged_cooldown_cap = 3
 	projectiletype = /obj/item/projectile/beam
@@ -575,6 +575,10 @@
 	wanted_objects = list(/obj/item/stack/ore)
 	meat_type = null
 	mob_property_flags = MOB_ROBOTIC
+	can_take_pai = TRUE
+	pAImovement_delay = 2
+	var/list/datum/action/pai_shell/pai_actions
+	var/image/eye_overlay
 
 /mob/living/simple_animal/hostile/mining_drone/attackby(obj/item/I as obj, mob/user as mob)
 	if(iswelder(I))
@@ -594,32 +598,180 @@
 		to_chat(user, "<span class='notice'>You instruct \the [src] to drop any collected ore.</span>")
 		DropOre()
 		return
-	if(!client && istype(I, /obj/item/device/paicard))
-		var/obj/item/device/paicard/P = I
-		if(!P.pai)
-			to_chat(user, "<span class = 'warning'>\The [P] has no intelligence within it.</span>")
-			return
-		var/response = alert(user, "Are you sure you want to put \the [P] into \the [src]? This can not be undone.","Insert \the [P]?","Yes","No")
-		if(response != "Yes")
-			return
-		if(do_after(user, src, 30))
-			user.drop_item(P, force_drop = TRUE)
-			P.pai.mind.transfer_to(src)
-			projectiletype = /obj/item/projectile/kinetic
-			qdel(P)
 
 	..()
 
 /mob/living/simple_animal/hostile/mining_drone/death(var/gibbed = FALSE)
+	if(integratedpai)
+		eject_integratedpai_if_present()
 	..(TRUE)
 	visible_message("<span class='danger'>\The [src] blows apart!</span>")
 	new /obj/effect/decal/remains/robot(src.loc)
 	DropOre()
 	qdel(src)
 
+/mob/living/simple_animal/hostile/mining_drone/Destroy()
+	if(integratedpai)
+		var/obj/item/device/paicard/P = integratedpai
+		if(!eject_integratedpai_if_present())
+			// No turf to eject to (host destroyed in nullspace). Delete the card
+			// and clean the slot so the dying host leaves no dangling reference.
+			clear_pai_slot()
+			qdel(P)
+	return ..()
+
+/mob/living/simple_animal/hostile/mining_drone/proc/clear_pai_slot()
+	clear_pai_actions()
+	integratedpai = null
+	verbs -= /atom/movable/proc/remove_pai
+	QDEL_NULL(pAImove_delayer)
+	projectiletype = /obj/item/projectile/beam
+	target = null
+	stance = HOSTILE_STANCE_IDLE
+	walk(src, 0)
+	update_eye_overlay()
+
 /mob/living/simple_animal/hostile/mining_drone/New()
 	..()
 	SetCollectBehavior()
+
+/mob/living/simple_animal/hostile/mining_drone/get_pai_insert_delay()
+	return 3 SECONDS
+
+/mob/living/simple_animal/hostile/mining_drone/can_insert_pai(obj/item/device/paicard/P, mob/user)
+	if(client || ckey || mind)
+		to_chat(user, "<span class='notice'>\The [src] is already being controlled by someone else.</span>")
+		return FALSE
+	return ..()
+
+/mob/living/simple_animal/hostile/mining_drone/install_pai(obj/item/device/paicard/P)
+	. = ..()
+	walk(src, 0)
+	stop_chase()
+	target = null
+	stance = HOSTILE_STANCE_IDLE
+	// The old mind-transfer possession swapped the laser for the mining
+	// kinetic projectile. Keep that ability in the slotted-pAI control model.
+	projectiletype = /obj/item/projectile/kinetic
+	clear_pai_actions()
+	if(P?.pai)
+		pai_actions = list(
+			new /datum/action/pai_shell/toggle_mode(null, src),
+			new /datum/action/pai_shell/unload(null, src),
+			new /datum/action/pai_shell/disconnect(null, src),
+		)
+		for(var/datum/action/A in pai_actions)
+			A.Grant(P.pai)
+	update_eye_overlay()
+
+/mob/living/simple_animal/hostile/mining_drone/proc/update_eye_overlay()
+	var/state
+	if(integratedpai)
+		state = "mining_drone_eye_pai"
+	else if(search_objects == MINING_DRONE_MODE_COLLECT)
+		state = "mining_drone_eye"
+	else
+		state = "mining_drone_offense_eye"
+	if(eye_overlay && eye_overlay.icon_state == state && eye_overlay.dir == dir)
+		return
+	if(eye_overlay)
+		overlays -= eye_overlay
+		eye_overlay = null
+	eye_overlay = image('icons/obj/aibots.dmi', state, MOB_LAYER + 0.1)
+	eye_overlay.dir = dir
+	overlays += eye_overlay
+
+/mob/living/simple_animal/hostile/mining_drone/Move(NewLoc, Dir = 0, step_x = 0, step_y = 0, glide_size_override = 0)
+	. = ..()
+	if(eye_overlay && eye_overlay.dir != dir)
+		// Overlay appearances are snapshotted when added; re-add the eye so the
+		// rendered pupil turns with the chassis instead of keeping its old dir.
+		overlays -= eye_overlay
+		eye_overlay.dir = dir
+		overlays += eye_overlay
+
+/mob/living/simple_animal/hostile/mining_drone/proc/clear_pai_actions()
+	if(!pai_actions)
+		return
+	for(var/datum/action/pai_shell/A in pai_actions)
+		if(A.owner)
+			A.Remove(A.owner)
+		qdel(A)
+	pai_actions = null
+
+/mob/living/simple_animal/hostile/mining_drone/eject_integratedpai_if_present()
+	var/obj/item/device/paicard/P = ..()
+	if(P)
+		clear_pai_actions()
+		projectiletype = /obj/item/projectile/beam
+		target = null
+		stance = HOSTILE_STANCE_IDLE
+		walk(src, 0)
+	update_eye_overlay()
+	return P
+
+/mob/living/simple_animal/hostile/mining_drone/on_pai_card_destroyed(obj/item/device/paicard/P)
+	clear_pai_actions()
+	. = ..()
+	update_eye_overlay()
+	projectiletype = /obj/item/projectile/beam
+	target = null
+	stance = HOSTILE_STANCE_IDLE
+	walk(src, 0)
+
+/mob/living/simple_animal/hostile/mining_drone/on_pai_death(obj/item/device/paicard/P)
+	if(integratedpai != P)
+		return
+	if(!eject_integratedpai_if_present())
+		clear_pai_slot()
+		P.pai = null
+		qdel(P)
+
+/mob/living/simple_animal/hostile/mining_drone/state_controls_pai(obj/item/device/paicard/P)
+	..()
+	if(P.pai)
+		to_chat(P.pai, "<span class='notice'><b>Remote link established with \the [src].</b> Movement keys drive the minebot. The minebot controls can switch between ore collection and combat, unload stored ore, or disconnect; clicking the minebot toggles its mode and clicking ore collects it.</span>")
+
+/mob/living/simple_animal/hostile/mining_drone/attack_integrated_pai(mob/living/silicon/pai/user)
+	ToggleModes(user)
+
+/mob/living/simple_animal/hostile/mining_drone/on_integrated_pai_click(mob/living/silicon/pai/user, var/atom/A)
+	if(istype(A, /obj/item/stack/ore) && A.Adjacent(src))
+		CollectOre()
+		return
+	if(ismob(A) && A != src)
+		if(src.attack_delayer.blocked())
+			return
+		if(!src.CanAttack(A))
+			return
+		src.target = A
+		src.stance = HOSTILE_STANCE_ATTACK
+		if(src.Adjacent(A))
+			// Same path a client-driven drone used: UnarmedAttack applies the
+			// normal click delay and calls attack_animal.
+			src.UnarmedAttack(A, TRUE)
+		else if(src.ranged && src.ranged_cooldown <= 0)
+			// The slotted pAI can use the old possessed-drone capability: fire
+			// the mining kinetic projectile at a distant target.
+			src.delayNextAttack(1 SECONDS)
+			src.OpenFire(A)
+		return
+	if(istype(A, /turf/unsimulated/mineral) && src.ranged && src.ranged_cooldown <= 0)
+		// Rock walls are mined by the kinetic projectile. OpenFire() runs the
+		// hostile friendly-fire check, which refuses turfs, so fire directly.
+		generic_projectile_fire(A, src, projectiletype, projectilesound, src)
+		src.ranged_cooldown = src.ranged_cooldown_cap
+		return
+	..()
+
+/mob/living/simple_animal/hostile/mining_drone/pAImove(mob/living/user, dir)
+	if(stat)
+		return FALSE
+	if(!..())
+		return FALSE
+	if(!isturf(loc))
+		return FALSE
+	return step(src, dir)
 
 /mob/living/simple_animal/hostile/mining_drone/attack_hand(mob/living/carbon/human/M)
 	if(M.a_intent == I_HELP)
@@ -629,38 +781,40 @@
 
 /mob/living/simple_animal/hostile/mining_drone/proc/ToggleModes(mob/user)
 	switch(search_objects)
-		if(0)
+		if(MINING_DRONE_MODE_OFFENSE)
 			SetCollectBehavior()
 			if(user != src)
 				to_chat(user, "<span class='info'>\The [src] will now search and store loose ore.</span>")
-		if(2)
+		if(MINING_DRONE_MODE_COLLECT)
 			SetOffenseBehavior()
 			if(user != src)
 				to_chat(user, "<span class='info'>\The [src] will now attack hostile wildlife.</span>")
 
 /mob/living/simple_animal/hostile/mining_drone/proc/SetCollectBehavior()
-	stop_automated_movement_when_pulled = 1
+	stop_automated_movement_when_pulled = TRUE
 	idle_vision_range = 9
-	search_objects = 2
-	wander = 1
-	ranged = 0
+	search_objects = MINING_DRONE_MODE_COLLECT
+	wander = TRUE
+	ranged = FALSE
 	minimum_distance = 1
 	retreat_distance = null
 	icon_state = "mining_drone"
 	if(client)
 		to_chat(src, "<span class='info' style=\"font-family:Courier\">Ore collection mode active.</span>")
+	update_eye_overlay()
 
 /mob/living/simple_animal/hostile/mining_drone/proc/SetOffenseBehavior()
-	stop_automated_movement_when_pulled = 0
+	stop_automated_movement_when_pulled = FALSE
 	idle_vision_range = 5
-	search_objects = 0
-	wander = 0
-	ranged = 1
+	search_objects = MINING_DRONE_MODE_OFFENSE
+	wander = FALSE
+	ranged = TRUE
 	retreat_distance = 1
 	minimum_distance = 2
 	icon_state = "mining_drone_offense"
 	if(client)
 		to_chat(src, "<span class='info' style=\"font-family:Courier\">Combat mode active.</span>")
+	update_eye_overlay()
 
 /mob/living/simple_animal/hostile/mining_drone/AttackingTarget()
 	if(istype(target, /obj/item/stack/ore))
@@ -709,7 +863,7 @@
 
 /mob/living/simple_animal/hostile/mining_drone/UnarmedAttack(atom/A)
 	. = ..()
-	if(client && search_objects == 2 && (istype(A, /obj/item/stack/ore) || isturf(A)) && !attack_delayer.blocked())
+	if(client && search_objects == MINING_DRONE_MODE_COLLECT && (istype(A, /obj/item/stack/ore) || isturf(A)) && !attack_delayer.blocked())
 		delayNextAttack(8)
 		CollectOre()
 

@@ -106,7 +106,7 @@
 		walk(src, 0)
 		stop_chase()
 		return 0
-	if(client && !deny_client_move)
+	if((client && !deny_client_move) || integratedpai)
 		return 0
 	if(!stat)
 		if(size > SIZE_TINY && istype(loc, /obj/item/weapon/holder)) //If somebody picked us up and we're big enough to fight!
