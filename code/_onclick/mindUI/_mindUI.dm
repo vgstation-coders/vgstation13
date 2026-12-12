@@ -659,6 +659,7 @@ var/list/mind_ui_windows_by_host = list()
 	var/datum/mind_ui/parent = null
 	var/element_flags = 0
 	//MINDUI_FLAG_PROCESSING - Adds the element to processing_objects and calls process()
+	//MINDUI_FLAG_FAST_PROCESSING - Adds the element to fast_objects, which calls process() every half second
 	//MINDUI_FLAG_TOOLTIP	 - Displays a tooltip upon mouse hovering (only for /obj/abstract/mind_ui_element/hoverable !)
 
 	var/offset_x = 0
@@ -676,10 +677,14 @@ var/list/mind_ui_windows_by_host = list()
 
 	if (element_flags & MINDUI_FLAG_PROCESSING)
 		processing_objects.Add(src)
+	if (element_flags & MINDUI_FLAG_FAST_PROCESSING)
+		fast_objects.Add(src)
 
 /obj/abstract/mind_ui_element/Destroy()
 	if (element_flags & MINDUI_FLAG_PROCESSING)
 		processing_objects.Remove(src)
+	if (element_flags & MINDUI_FLAG_FAST_PROCESSING)
+		fast_objects.Remove(src)
 	if (schema_def && parent)
 		var/datum/mind_ui/root = parent.GetAncestor()
 		root.schema_element_count = max(0, root.schema_element_count - 1)
@@ -981,59 +986,17 @@ var/list/mind_ui_item_cursors = list()
 	if(!PM || !PM["screen-loc"])
 		return
 
-	//first we need the x and y coordinates in pixels of the element relative to the bottom left corner of the screen
+	//where the element is and where the mouse button was released, in pixels from the bottom left corner of the screen
+	var/list/view_size = getviewsize(get_view_size())
+	var/list/start = mind_ui_screen_loc_pixels(screen_loc, view_size)
+	var/list/dest = mind_ui_screen_loc_pixels(PM["screen-loc"], view_size)
+	if (!start || !dest)
+		return
+
+	//the offset between the two, so that the middle of the element ends under the mouse, which we can then add to either the element or the whole UI
 	var/icon/I = new(icon,icon_state)
-	var/list/start_loc_params = splittext(screen_loc, ",")
-	var/list/start_loc_X = splittext(start_loc_params[1],":")
-	var/list/start_loc_Y = splittext(start_loc_params[2],":")
-	var/start_pix_X = text2num(start_loc_X[2])
-	var/start_pix_Y = text2num(start_loc_Y[2])
-	var/view = get_view_size()
-	var/X = start_loc_X[1]
-	var/Y = start_loc_Y[1]
-	var/start_x_val
-	var/start_y_val
-	if(findtext(X,"RIGHT"))
-		var/num = text2num(copytext(X,6))
-		if(!num)
-			num = 0
-		start_x_val = view*2 + 1 - num
-	else if(findtext(X,"LEFT"))
-		var/num = text2num(copytext(X,6))
-		if(!num)
-			num = 0
-		start_x_val = num+1
-	else if(findtext(X,"CENTER"))
-		start_x_val = view+1
-	start_x_val *= 32
-	start_x_val += start_pix_X
-	if(findtext(Y,"TOP"))
-		var/num = text2num(copytext(Y,7))
-		if(!num)
-			num = 0
-		start_y_val = view*2 + 1 - num
-	else if(findtext(Y,"BOTTOM"))
-		var/num = text2num(copytext(Y,7))
-		if(!num)
-			num = 0
-		start_y_val = num+1
-	else if(findtext(Y,"CENTER"))
-		start_y_val = view+1
-	start_y_val *= 32
-	start_y_val += start_pix_Y
-
-	//now we get those of the place where we released the mouse button
-	var/list/dest_loc_params = splittext(PM["screen-loc"], ",")
-	var/list/dest_loc_X = splittext(dest_loc_params[1],":")
-	var/list/dest_loc_Y = splittext(dest_loc_params[2],":")
-	var/dest_pix_x = text2num(dest_loc_X[2]) - round(I.Width()/2)
-	var/dest_pix_y = text2num(dest_loc_Y[2]) - round(I.Height()/2)
-	var/dest_x_val = text2num(dest_loc_X[1])*32 + dest_pix_x
-	var/dest_y_val = text2num(dest_loc_Y[1])*32 + dest_pix_y
-
-	//and calculate the offset between the two, which we can then add to either the element or the whole UI
-	var/dx = dest_x_val - start_x_val
-	var/dy = dest_y_val - start_y_val
+	var/dx = dest[1] - round(I.Width()/2) - start[1]
+	var/dy = dest[2] - round(I.Height()/2) - start[2]
 	if (move_whole_ui)
 		GetMovedUI().MoveBy(dx, dy)
 	else
@@ -1049,6 +1012,47 @@ var/list/mind_ui_item_cursors = list()
 		offset_x = initial(offset_x)
 		offset_y = initial(offset_y)
 		UpdateUIScreenLoc()
+
+// Pixels from the bottom left corner of a screen view_size tiles big (list(width, height), see getviewsize()) to where screen_loc puts
+// the bottom left corner of something, as list(x, y). Takes one position, like "CENTER-2:5,TOP:-3" or "8:16,7:1", with or without
+// the map control's name in front like mouse parameters give it. Null if it can't read it.
+/proc/mind_ui_screen_loc_pixels(var/screen_loc, var/list/view_size)
+	if (!istext(screen_loc) || !islist(view_size) || view_size.len < 2)
+		return null
+	var/list/coordinates = splittext(screen_loc, ",")
+	if (coordinates.len != 2)
+		return null
+	var/list/X = splittext(coordinates[1], ":")
+	var/list/Y = splittext(coordinates[2], ":")
+	if (X.len > 2) // "mapwindow.map:8:16"
+		X.Cut(1, X.len - 1)
+	var/x = mind_ui_anchor_pixels(X[1], view_size[1])
+	var/y = mind_ui_anchor_pixels(Y[1], view_size[2])
+	if (isnull(x) || isnull(y))
+		return null
+	if (X.len > 1)
+		x += text2num(X[2]) || 0
+	if (Y.len > 1)
+		y += text2num(Y[2]) || 0
+	return list(x, y)
+
+// Pixels from the left (or bottom) edge of a screen size tiles wide (or high) to the left (or bottom) edge of the tile an anchor
+// stands for: LEFT, RIGHT, CENTER, WEST, EAST, TOP, BOTTOM, NORTH or SOUTH, plus or minus some tiles, or a tile number counted from 1.
+// Null if it isn't an anchor.
+/proc/mind_ui_anchor_pixels(var/anchor, var/size)
+	var/regex/R = regex(@"^(LEFT|RIGHT|CENTER|WEST|EAST|TOP|BOTTOM|NORTH|SOUTH)?([+-]?\d+)?$")
+	if (!istext(anchor) || !length(anchor) || !isnum(size) || !R.Find(anchor))
+		return null
+	var/number = R.group[2]
+	var/tiles = number ? text2num(replacetext(number, "+", "")) : 0
+	switch (R.group[1])
+		if ("LEFT", "WEST", "BOTTOM", "SOUTH")
+			return tiles * WORLD_ICON_SIZE
+		if ("RIGHT", "EAST", "TOP", "NORTH")
+			return (size - 1 + tiles) * WORLD_ICON_SIZE
+		if ("CENTER") // half a tile off the edge of a tile on screens an even number of tiles across, like BYOND does
+			return (size - 1) * WORLD_ICON_SIZE / 2 + tiles * WORLD_ICON_SIZE
+	return (tiles - 1) * WORLD_ICON_SIZE
 
 ////////////////// WINDOW CONTROLS ////////////////////////
 // Generic close and move buttons. Subtype them to give them an offset.
