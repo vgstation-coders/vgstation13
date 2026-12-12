@@ -35,6 +35,7 @@
 #include "pai_bioscan.dm"
 #include "pai_href.dm"
 #include "preferences.dm"
+#include "rad_patches.dm"
 #include "radio_speech.dm"
 #include "radio_vlevels.dm"
 #include "ray.dm"
