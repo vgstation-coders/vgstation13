@@ -1397,6 +1397,8 @@
 	if(!P.pai)
 		to_chat(user, "<span class='notice'>\The [P] has no intelligence within it.</span>")
 		return TRUE
+	if(!can_insert_pai(P, user))
+		return TRUE
 	var/insert_delay = get_pai_insert_delay()
 	if(insert_delay)
 		if(!do_after(user, src, insert_delay))
@@ -1416,8 +1418,9 @@
 /atom/movable/proc/get_pai_insert_delay()
 	return 0
 
-// Runs after do_after(), and again when the slot is used directly, so a moved
-// user or a card that left the hand cannot complete the insertion.
+// Called by try_insert_pai before and after the insert delay, so the host can
+// refuse the card up front and a moved user or a card that left the hand
+// cannot complete the insertion.
 /atom/movable/proc/can_insert_pai(obj/item/device/paicard/P, mob/user)
 	if(integratedpai || !P.pai || P.loc != user)
 		return FALSE

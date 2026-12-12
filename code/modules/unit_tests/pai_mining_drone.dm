@@ -116,6 +116,24 @@
 
 	cleanup(drone, card, user)
 
+/datum/unit_test/pai_mining_drone/pai_refused_by_player_drone/start()
+	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+
+	// A ckey is enough to stand in for a client here; the old path refused on
+	// player control, and the drone slot must do the same before the delay.
+	drone.ckey = "pai_test"
+	var/result = drone.try_insert_pai(card, user)
+	assert_eq(result, TRUE)
+	assert_eq(drone.integratedpai, null)
+	assert_eq(card.loc, user)
+	assert_eq(drone.can_insert_pai(card, user), FALSE)
+
+	cleanup(drone, card, user)
+
 /datum/unit_test/pai_mining_drone/pai_controls_drone/start()
 	var/mob/living/carbon/human/user = new(centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)

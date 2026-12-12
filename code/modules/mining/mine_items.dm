@@ -638,6 +638,12 @@
 /mob/living/simple_animal/hostile/mining_drone/get_pai_insert_delay()
 	return 3 SECONDS
 
+/mob/living/simple_animal/hostile/mining_drone/can_insert_pai(obj/item/device/paicard/P, mob/user)
+	if(client || ckey || mind)
+		to_chat(user, "<span class='notice'>\The [src] is already being controlled by someone else.</span>")
+		return FALSE
+	return ..()
+
 /mob/living/simple_animal/hostile/mining_drone/install_pai(obj/item/device/paicard/P)
 	. = ..()
 	walk(src, 0)
