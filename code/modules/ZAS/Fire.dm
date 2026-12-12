@@ -10,6 +10,9 @@ To make your /turf flammable:
 - Assign a thermal_material as defined in the THERMAL MATERIALS section:
 	ie. thermal_material = new/datum/thermal_material/wood()
 - Define a thermal_mass (thermal_mass = 5 is used for wood floors)
+Floors are different: they burn like whatever covers them. Set floor_thermal_material on the
+floor tile, or plating_thermal_material on the floor turf for its bare plating.
+See /turf/simulated/floor/proc/update_surface().
 */
 
 ///////////////////////////////////////////////

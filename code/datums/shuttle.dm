@@ -1215,6 +1215,9 @@
 					qdel(modern.floor_tile)
 				modern.floor_tile = ancient.floor_tile
 				ancient.floor_tile = null
+				modern.fireproof = ancient.fireproof
+				modern.update_surface()
+				modern.thermal_mass = ancient.thermal_mass // Keep what has already burnt away
 				modern.intact = ancient.intact
 				modern.broken = ancient.broken
 				modern.burnt = ancient.burnt
