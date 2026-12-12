@@ -1,18 +1,26 @@
 // The pAI wirejack: one stoppable job per pAI, and every target keeps the effect it always had.
 // The timer callback is driven directly, so nothing here can yield mid-test.
 
+// Records what the pAI would have told the player, since a unit test mob has no client to chat to.
+/mob/living/silicon/pai/wirejack_test
+	var/list/wirejack_messages = list()
+
+/mob/living/silicon/pai/wirejack_test/wirejack_message(var/mob/target, var/message)
+	wirejack_messages += list(list("target" = target, "message" = message))
+
 /obj/machinery/wirejack_dummy
 	name = "wirejack dummy"
-	var/step = 50
+	machine_flags = WIREJACK
+	var/step_pct = 50
 	var/activations = 0
 
 /obj/machinery/wirejack_dummy/can_wirejack(var/mob/living/silicon/pai/P)
 	return TRUE
 
 /obj/machinery/wirejack_dummy/wirejack_step(var/mob/living/silicon/pai/P)
-	if(step <= 0)
+	if(step_pct <= 0)
 		return ..() // The /atom default, rand(WIREJACK_STEP_MIN, WIREJACK_STEP_MAX).
-	return step
+	return step_pct
 
 /obj/machinery/wirejack_dummy/wirejack_act(var/mob/living/silicon/pai/P)
 	activations++
@@ -50,11 +58,16 @@
 	switches++
 	return TRUE
 
+// A bare host: the card's turf is the host's turf, as in a drone, a mech or a mulebot.
+/obj/machinery/wirejack_host
+	name = "wirejack test host"
+
 /datum/unit_test/pai_wirejack
 	var/turf/near_loc
 	var/turf/next_loc
 	var/turf/far_loc
 	var/turf/walk_loc
+	var/turf/distant_loc
 	var/list/junk = list()
 
 /datum/unit_test/pai_wirejack/New()
@@ -64,6 +77,7 @@
 	next_loc = locate(near_loc.x + 1, near_loc.y, near_loc.z)
 	walk_loc = locate(near_loc.x + 3, near_loc.y, near_loc.z)
 	far_loc = locate(near_loc.x + 5, near_loc.y, near_loc.z)
+	distant_loc = locate(near_loc.x + WIREJACK_CAMERA_RANGE + 2, near_loc.y, near_loc.z)
 
 /datum/unit_test/pai_wirejack/Destroy()
 	for(var/atom/movable/A in junk)
@@ -73,16 +87,31 @@
 
 /datum/unit_test/pai_wirejack/proc/make_pai(turf/where)
 	var/obj/item/device/paicard/card = new(where)
-	var/mob/living/silicon/pai/pai = new(card)
+	var/mob/living/silicon/pai/wirejack_test/pai = new(card)
 	card.setPersonality(pai)
 	pai.software += SOFT_WJ
 	pai.screen = SOFT_WJ
 	junk += list(card, pai)
 	return pai
 
-/datum/unit_test/pai_wirejack/proc/make_dummy(turf/where, var/step = 50)
+/datum/unit_test/pai_wirejack/proc/make_card_user(turf/where, var/mob/living/silicon/pai/wirejack_test/pai)
+	var/mob/living/carbon/human/user = new(where)
+	junk += user
+	user.loc = where // A freshly built human lands somewhere random; put it where this test wants it.
+	user.put_in_hands(pai.card)
+	return user
+
+// How many messages with this text the pAI sent to this target.
+/datum/unit_test/pai_wirejack/proc/message_count(var/mob/living/silicon/pai/wirejack_test/pai, var/mob/target, var/needle)
+	var/count = 0
+	for(var/entry in pai.wirejack_messages)
+		if(entry["target"] == target && findtext(entry["message"], needle))
+			count++
+	return count
+
+/datum/unit_test/pai_wirejack/proc/make_dummy(turf/where, var/step_pct = 50)
 	var/obj/machinery/wirejack_dummy/D = new(where)
-	D.step = step
+	D.step_pct = step_pct
 	junk += D
 	return D
 
@@ -94,7 +123,7 @@
 		pai.wirejack_tick()
 	return ticks
 
-/datum/unit_test/pai_wirejack/start()
+/datum/unit_test/pai_wirejack/start() // The subtypes are the actual cases; this one only carries the helpers.
 
 /datum/unit_test/pai_wirejack/effects/start()
 	var/mob/living/silicon/pai/pai = make_pai(near_loc)
@@ -220,15 +249,10 @@
 	assert_eq(timeleft(timer), null)
 
 /datum/unit_test/pai_wirejack/holder_range/start()
-	var/mob/living/carbon/human/user = new(near_loc)
-	junk += user
-	// A freshly built human lands somewhere random on the map, and forceMove() does not relocate a
-	// mob here, so put it where this test wants it directly.
-	user.loc = near_loc
 	var/mob/living/silicon/pai/pai = make_pai(near_loc)
+	var/mob/living/carbon/human/user = make_card_user(near_loc, pai)
 	var/obj/machinery/wirejack_dummy/D = make_dummy(next_loc, 20)
 
-	user.put_in_hands(pai.card)
 	assert_eq(pai.card.loc, user)
 	assert_eq(get_turf(user), near_loc)
 
@@ -306,7 +330,7 @@
 	assert_eq(D.activations, 0)
 
 /datum/unit_test/pai_wirejack/one_at_a_time/start()
-	var/mob/living/silicon/pai/pai = make_pai(near_loc)
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
 	var/obj/machinery/wirejack_dummy/first = make_dummy(near_loc, 10)
 	var/obj/machinery/wirejack_dummy/second = make_dummy(near_loc, 50)
 
@@ -318,14 +342,121 @@
 	assert_eq(pai.start_wirejack(second, null), FALSE)
 	assert_eq(pai.hacktarget, first)
 	assert_eq(pai.hackprogress, progress)
+	assert_eq(message_count(pai, pai, "already wirejacking"), 1)
 
 	pai.wirejack_tick()
 	assert_eq(pai.hackprogress, min(WIREJACK_COMPLETE, progress + WIREJACK_STEP_MIN))
 	assert_eq(second.activations, 0)
 	assert_eq(pai.hacktarget, first)
 
+/datum/unit_test/pai_wirejack/busy_message/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/mob/living/carbon/human/user = make_card_user(near_loc, pai)
+	var/obj/machinery/wirejack_dummy/first = make_dummy(near_loc, 10)
+	var/obj/machinery/wirejack_dummy/second = make_dummy(near_loc, 10)
+
+	assert_eq(pai.start_wirejack(first, user), TRUE)
+	pai.wirejack_messages.Cut()
+
+	// Both the holder who tried and the pAI itself are told why nothing happened.
+	assert_eq(pai.start_wirejack(second, user), FALSE)
+	assert_eq(message_count(pai, user, "already wirejacking"), 1)
+	assert_eq(message_count(pai, pai, "already wirejacking"), 1)
+	assert_eq(pai.hacktarget, first)
+
+/datum/unit_test/pai_wirejack/entry_path/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/mob/living/carbon/human/user = make_card_user(near_loc, pai)
+	var/obj/machinery/door/airlock/wirejack_test/airlock = new(next_loc)
+	junk += airlock
+
+	// The real holder path: machinery/attackby sees the card and hands it to the pAI.
+	airlock.attackby(pai.card, user)
+	assert_eq(pai.hacktarget, airlock)
+	assert_eq(istext(pai.wirejack_timer_id), TRUE)
+
+	var/ticks = ticks_to_complete(pai) + 1
+	assert_eq(ticks >= 5 && ticks <= 10, TRUE)
+	assert_eq(airlock.opens, 1)
+	assert_eq(pai.hacktarget, null)
+	// The holder, not the pAI, hears that it worked.
+	assert_eq(message_count(pai, user, "Wirejack engaged"), 1)
+	assert_eq(message_count(pai, pai, "Wirejack engaged"), 0)
+
+/datum/unit_test/pai_wirejack/target_deleted/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/obj/machinery/wirejack_dummy/D = make_dummy(near_loc, 10)
+	assert_eq(pai.start_wirejack(D, null), TRUE)
+	var/timer = pai.wirejack_timer_id
+	pai.temp = null
+
+	qdel(D)
+	assert_eq(pai.wirejack_tick(), FALSE)
+	assert_eq(pai.hacktarget, null)
+	assert_eq(pai.hackprogress, 0)
+	assert_eq(pai.temp, "Process aborted.")
+	assert_eq(pai.wirejack_timer_id, null)
+	assert_eq(timeleft(timer), null)
+
+/datum/unit_test/pai_wirejack/table_no_message/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/mob/living/carbon/human/user = make_card_user(near_loc, pai)
+	var/obj/machinery/door/table/wirejack_test/table = new(next_loc)
+	junk += table
+	table.electronics = new /obj/item/weapon/circuitboard/airlock(table)
+	assert_eq(table.can_wirejack(pai), TRUE)
+
+	// The table door's effect returns FALSE, so the holder is never told it was engaged (PR 2).
+	assert_eq(table.wirejack_act(pai), FALSE)
+	assert_eq(table.switches, 1)
+
+	pai.wirejack_messages.Cut()
+	assert_eq(pai.start_wirejack(table, user), TRUE)
+	ticks_to_complete(pai)
+	assert_eq(table.switches, 2)
+	assert_eq(message_count(pai, user, "Wirejack engaged"), 0)
+
+/datum/unit_test/pai_wirejack/windoor_operating/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/mob/living/carbon/human/user = make_card_user(near_loc, pai)
+	var/obj/machinery/door/window/wirejack_test/windoor = new(next_loc)
+	junk += windoor
+
+	// A windoor that is already opening or closing ignores the click, so no hack starts.
+	windoor.operating = 1
+	windoor.attackby(pai.card, user)
+	assert_eq(pai.hacktarget, null)
+
+	windoor.operating = 0
+	windoor.attackby(pai.card, user)
+	assert_eq(pai.hacktarget, windoor)
+	ticks_to_complete(pai)
+	assert_eq(windoor.opens, 1)
+
+/datum/unit_test/pai_wirejack/hosted_range/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/obj/machinery/wirejack_host/host = new(near_loc)
+	junk += host
+	host.install_pai(pai.card)
+	assert_eq(pai.card.loc, host)
+	assert_eq(get_turf(pai), get_turf(host))
+
+	var/obj/machinery/wirejack_dummy/D = make_dummy(next_loc, 20)
+
+	// The card sits in a host next to the target, so the hack runs.
+	assert_eq(pai.start_wirejack(D, null), TRUE)
+	pai.wirejack_tick()
+	assert_eq(pai.hacktarget, D)
+
+	// The host walks three tiles away: the range is measured from the host's turf.
+	host.forceMove(walk_loc)
+	assert_eq(pai.wirejack_tick(), FALSE)
+	assert_eq(pai.hacktarget, null)
+	assert_eq(pai.temp, "Process aborted.")
+	assert_eq(D.activations, 0)
+
 /datum/unit_test/pai_wirejack/camera/start()
-	var/mob/living/silicon/pai/pai = make_pai(near_loc)
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
 	var/obj/machinery/camera/camera = new(near_loc)
 	junk += camera
 
@@ -338,3 +469,87 @@
 	if(ticks < 4 || ticks > 9)
 		fail("The camera hack took [ticks] further ticks, outside the 4-9 tick window.")
 	assert_eq(pai.current, camera)
+	// The pAI itself started this one, so it is the one told.
+	assert_eq(message_count(pai, pai, "Wirejack engaged"), 1)
+
+/datum/unit_test/pai_wirejack/camera_card_hit/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/mob/living/carbon/human/user = make_card_user(near_loc, pai)
+	var/obj/machinery/camera/camera = new(next_loc)
+	junk += camera
+	var/health_before = camera.health
+	pai.card.force = 25 // Well over CAMERA_MIN_WEAPON_DAMAGE, so the hit branch would hurt.
+	user.a_intent = I_HURT
+
+	camera.attackby(pai.card, user)
+
+	// A card wirejacks a camera; it never hits it.
+	assert_eq(camera.health, health_before)
+	assert_eq(pai.hacktarget, camera)
+
+/datum/unit_test/pai_wirejack/camera_exit/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/obj/machinery/camera/camera = new(near_loc)
+	junk += camera
+	camera.attack_pai(pai)
+	ticks_to_complete(pai)
+	assert_eq(pai.current, camera)
+
+	// The Wirejack screen offers the way out.
+	usr = pai
+	pai.Topic("", list("software" = SOFT_WJ, "camera" = "1", "sub" = "0"))
+	usr = null
+	assert_eq(pai.current, null)
+
+	// And so does the verb, for a pAI that is already looking.
+	assert_eq(pai.current, null)
+	camera.attack_pai(pai)
+	ticks_to_complete(pai)
+	assert_eq(pai.current, camera)
+	pai.cancel_camera()
+	assert_eq(pai.current, null)
+
+/datum/unit_test/pai_wirejack/camera_view_range/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/mob/living/carbon/human/user = make_card_user(near_loc, pai)
+	var/obj/machinery/camera/camera = new(near_loc)
+	junk += camera
+	camera.attack_pai(pai)
+	ticks_to_complete(pai)
+	assert_eq(pai.current, camera)
+
+	// The holder is still inside the camera's field of view.
+	user.loc = far_loc
+	pai.check_camera_view()
+	assert_eq(pai.current, camera)
+
+	// Walking well past it ends the feed.
+	user.loc = distant_loc
+	pai.check_camera_view()
+	assert_eq(pai.current, null)
+	assert_eq(message_count(pai, pai, "out of range"), 1)
+
+/datum/unit_test/pai_wirejack/camera_view_ends/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/obj/machinery/camera/camera = new(near_loc)
+	junk += camera
+	camera.attack_pai(pai)
+	ticks_to_complete(pai)
+	assert_eq(pai.current, camera)
+
+	// A deactivated camera stops feeding.
+	camera.status = 0
+	pai.check_camera_view()
+	assert_eq(pai.current, null)
+	assert_eq(message_count(pai, pai, "feed goes dark"), 1)
+
+	// And a destroyed one does too.
+	camera.status = 1
+	camera.attack_pai(pai)
+	ticks_to_complete(pai)
+	assert_eq(pai.current, camera)
+	pai.wirejack_messages.Cut()
+	qdel(camera)
+	pai.check_camera_view()
+	assert_eq(pai.current, null)
+	assert_eq(message_count(pai, pai, "feed goes dark"), 1)
