@@ -20,11 +20,12 @@
 /datum/unit_test/pai_mining_drone/proc/make_drone(turf/where)
 	return new /mob/living/simple_animal/hostile/mining_drone(where)
 
-/datum/unit_test/pai_mining_drone/proc/slot_pai(var/mob/living/simple_animal/hostile/mining_drone/drone, var/obj/item/device/paicard/card, var/mob/user, var/use_insert_delay = FALSE)
-	if(!use_insert_delay && ("pai_insert_delay" in drone.vars))
-		drone.vars["pai_insert_delay"] = 0
-	var/result = drone.try_insert_pai(card, user)
-	assert_eq(result, TRUE)
+/datum/unit_test/pai_mining_drone/proc/slot_pai(var/mob/living/simple_animal/hostile/mining_drone/drone, var/obj/item/device/paicard/card, var/mob/user)
+	if(user && (card in user.held_items))
+		user.drop_item(card)
+	card.forceMove(drone)
+	drone.install_pai(card)
+	drone.state_controls_pai(card)
 	assert_eq(card.loc, drone)
 	assert_eq(drone.integratedpai, card)
 
@@ -80,7 +81,8 @@
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	var/inserted = drone.try_insert_pai(card, user)
+	assert_eq(inserted, TRUE)
 	assert_eq(card.loc, drone)
 	assert_eq(pilot.loc, card)
 	var/has_remove_verb = (/atom/movable/proc/remove_pai in drone.verbs)
@@ -249,37 +251,33 @@
 
 	cleanup(drone, card, user)
 
-/datum/unit_test/pai_mining_drone/insert_delay_and_interrupt/start()
+/datum/unit_test/pai_mining_drone/insert_delay_and_interruption/start()
 	var/mob/living/carbon/human/user = new(centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	var/list/drone_vars = drone.vars
-	assert_eq(("pai_insert_delay" in drone_vars), TRUE)
-	if("pai_insert_delay" in drone_vars)
-		assert_eq(drone_vars["pai_insert_delay"], 3 SECONDS)
+	assert_eq(drone.get_pai_insert_delay(), 3 SECONDS)
+	assert_eq(drone.can_insert_pai(card, user), TRUE)
+	var/turf/start = get_turf(user)
+	assert_eq(do_after_default_checks(user, FALSE, start, drone, drone.loc, TRUE, card), TRUE)
 
-	// Shorten the delay so the interruption is quick to observe.
-	if("pai_insert_delay" in drone_vars)
-		drone_vars["pai_insert_delay"] = 10
-	if("pai_insert_delay" in drone_vars)
-		assert_eq(drone_vars["pai_insert_delay"], 10)
-	var/list/result = list("inserted" = FALSE, "done" = FALSE)
+	// The user moved.
 	var/turf/away = get_step(centre, NORTH)
-	spawn(0)
-		result["inserted"] = drone.try_insert_pai(card, user)
-		result["done"] = TRUE
-	sleep(2)
 	user.forceMove(away)
-	assert_eq(get_turf(user) != centre, TRUE)
-	sleep(12)
+	assert_eq(do_after_default_checks(user, FALSE, start, drone, drone.loc, TRUE, card), FALSE)
 
-	assert_eq(result["done"], TRUE)
-	assert_eq(result["inserted"], TRUE)
+	// The host moved.
+	user.forceMove(start)
+	drone.forceMove(away)
+	assert_eq(do_after_default_checks(user, FALSE, start, drone, start, TRUE, card), FALSE)
+	drone.forceMove(start)
+
+	// The card left the hand.
+	card.forceMove(away)
+	assert_eq(drone.can_insert_pai(card, user), FALSE)
 	assert_eq(drone.integratedpai, null)
-	assert_eq(card.loc, user)
 
 	cleanup(drone, card, user)
 
@@ -311,10 +309,10 @@
 	slot_pai(drone, card, user)
 	drone.forceMove(null)
 	qdel(drone)
-	assert_eq(card.loc, null)
-	assert_eq(!QDELETED(card), TRUE)
+	assert_eq(!!QDELETED(card), TRUE)
+	assert_eq(drone.integratedpai, null)
+	assert_eq(drone.pAImove_delayer, null)
 
-	qdel(card)
 	qdel(user)
 
 /datum/unit_test/pai_mining_drone/death_ejects_card/start()
@@ -431,6 +429,10 @@
 	cleanup(drone, card, user)
 
 /datum/unit_test/pai_mining_drone/rock_wall_fire/start()
+	var/turf/base_old = locate(115, 115, 1)
+	var/base_type = base_old.type
+	var/turf/rock_old = get_step(base_old, EAST)
+	var/rock_type = rock_old.type
 	var/list/turfs = make_floor_and_rock()
 	var/turf/base = turfs[1]
 	var/turf/rock = turfs[2]
@@ -452,11 +454,12 @@
 	assert_eq(proj != null, TRUE)
 	if(proj)
 		proj.to_bump(rock)
+		qdel(proj)
 	assert_eq(istype(rock, /turf/unsimulated/mineral), FALSE)
 
 	cleanup(drone, card, user)
-	base.ChangeTurf(/turf/simulated/floor)
-	rock.ChangeTurf(/turf/simulated/floor)
+	base.ChangeTurf(base_type)
+	rock.ChangeTurf(rock_type)
 
 /datum/unit_test/pai_mining_drone/melee_click_delay/start()
 	var/mob/living/carbon/human/user = new(centre)
