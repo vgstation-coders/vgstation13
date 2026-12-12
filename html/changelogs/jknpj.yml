@@ -13,5 +13,6 @@ changes:
 - tweak: "The isolation centrifuge, disease splicer and pathogenic incubator now use TGUI while keeping their NanoUI look."
 - tweak: "The chemical and condiment dispensers now use TGUI while keeping their NanoUI look."
 - tweak: "SCP-294 now uses TGUI while keeping its NanoUI look."
+- tweak: "The exosuit fabricator, spacepod fabricator and reverse engine now use TGUI while keeping their NanoUI look."
 
 

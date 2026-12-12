@@ -192,13 +192,22 @@
 		src.visible_message("You need to link this machine to a research console first!")
 
 
-/obj/machinery/r_n_d/reverse_engine/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/r_n_d/reverse_engine/ui_interact(mob/user)
+	tgui_interact(user)
+
+/obj/machinery/r_n_d/reverse_engine/tgui_interact(mob/user, datum/tgui/ui)
 	if(src.stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return
 	if((user.stat && !isobserver(user)) || user.restrained() || !allowed(user) || !Adjacent(user))
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "ReverseEngine", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
 
-	var/data[0]
+/obj/machinery/r_n_d/reverse_engine/ui_data(mob/user)
+	var/list/data = list()
 	var/list/todo_queue = list()
 	var/list/done_queue = list()
 
@@ -214,56 +223,47 @@
 
 	data["research_queue"] = todo_queue
 	data["ready_queue"] = done_queue
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "rev-engine.tmpl", name, REV_ENG_WIDTH, REV_ENG_HEIGHT)
-		ui.set_initial_data(data)
-		ui.open()
-
-/obj/machinery/r_n_d/reverse_engine/Topic(href, href_list)
-
-	if(..())
+/obj/machinery/r_n_d/reverse_engine/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
 		return
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
-	if(href_list["remove_tosearch"])
-		var/datum/design/design = research_queue[text2num(href_list["remove_tosearch"])]
+
+	if(action == "remove_tosearch")
+		var/datum/design/design = research_queue[text2num(params["remove_tosearch"])]
 		if(design)
 			research_queue -= design
 			QDEL_NULL(design)
-		ui_interact(usr)
-		return 1
+		return TRUE
 
-	if(href_list["remove_researched"])
-		var/datum/design/design = ready_queue[text2num(href_list["remove_researched"])]
+	if(action == "remove_researched")
+		var/datum/design/design = ready_queue[text2num(params["remove_researched"])]
 		if(design)
 			ready_queue -= design
-		ui_interact(usr)
-		return 1
+		return TRUE
 
-	if(href_list["research"])
-		var/datum/design/design = research_queue[text2num(href_list["research"])]
+	if(action == "research")
+		var/datum/design/design = research_queue[text2num(params["research"])]
 		if(design)
 			researchDesign(design)
-		ui_interact(usr)
-		return 1
+		return TRUE
 
-	if(href_list["research_all"])
+	if(action == "research_all")
 		researchQueue()
-		ui_interact(usr)
-		return 1
+		return TRUE
 
-	if(href_list["print_design"])
-		var/datum/design/design = ready_queue[text2num(href_list["print_design"])]
+	if(action == "print_design")
+		var/datum/design/design = ready_queue[text2num(params["print_design"])]
 		if(design)
 			PrintDesign(design, 0)
-		return 1
+		return TRUE
 
-	if(href_list["nanoprint_design"])
-		var/datum/design/design = ready_queue[text2num(href_list["nanoprint_design"])]
+	if(action == "nanoprint_design")
+		var/datum/design/design = ready_queue[text2num(params["nanoprint_design"])]
 		if(design)
 			PrintDesign(design, 1)
-		return 1
+		return TRUE
+
+	return FALSE
+
