@@ -41,7 +41,7 @@ export const ApprenticeContract = () => {
         <div className="itemLabel">Forced gender:</div>
         <div className="itemContent">
           <ClassicButton
-            disabled={!!forced_gender}
+            disabled={!forced_gender}
             onClick={() => act('unset_gender')}
           >
             Unspecified
