@@ -32,6 +32,9 @@ promote_staged() {
 }
 
 start() {
+	# The previous run's record. Until this run records itself below, 'od-run post' has nothing to book,
+	# so a start that exits early (held, or nothing built) isn't logged as the previous run stopping again.
+	rm -f "$STATE_DIR/run"
 	if [[ -f $STATE_DIR/hold ]]; then
 		log "Not starting: the server was stopped with 'odctl stop'. Run 'odctl start' to bring it back."
 		exit $EXIT_NOTHING_TO_RUN
