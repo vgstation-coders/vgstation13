@@ -1,9 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- rscadd: Added a radial module control menu to hardsuits, opened from the new "Rig
-    modules" action button.
-- rscadd: Hardsuit modules can be switched on and off individually; modules switched
-    off by the wearer stay off when the suit is resealed.
-- bugfix: Superglue no longer comes loose when a hardsuit's artificial muscle tissue
-    is switched off or the suit is unsealed.

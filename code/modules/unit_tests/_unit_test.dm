@@ -25,6 +25,11 @@ var/unit_test_report = "Unit tests haven't been run yet."
 	// Set through TEST_FOCUS() and TEST_REPEAT(), not by hand.
 	var/focused = FALSE
 	var/times_to_run = 1
+	// FALSE for a test that doesn't use the test area at all, like one that flies the map's real shuttles. The runner
+	// then doesn't check the area before it or restore it after, so it also runs on maps without one. Its
+	// run_loc_bottom_left and run_loc_top_right stay null: it must give allocate() a location for every atom, and
+	// clean up whatever it changes on the map itself.
+	var/uses_test_area = TRUE
 
 	//internal vars
 	var/succeeded = TRUE
@@ -38,9 +43,10 @@ var/unit_test_report = "Unit tests haven't been run yet."
 	var/list/test_area_turf_areas
 
 /datum/unit_test/New()
-	// Null on a map without the landmarks. check_test_area() fails the test before it runs.
-	run_loc_bottom_left = get_turf(unit_test_area_bottom_left)
-	run_loc_top_right = get_turf(unit_test_area_top_right)
+	if(uses_test_area)
+		// Null on a map without the landmarks. check_test_area() fails the test before it runs.
+		run_loc_bottom_left = get_turf(unit_test_area_bottom_left)
+		run_loc_top_right = get_turf(unit_test_area_top_right)
 	allocated = list()
 
 /datum/unit_test/Destroy()
@@ -81,6 +87,7 @@ var/unit_test_report = "Unit tests haven't been run yet."
 
 // Creates an instance of type, passing it the rest of the arguments, and deletes it when the test ends,
 // even if the test failed or runtimed. Atoms are placed at run_loc_bottom_left if no loc is given.
+// If there is no test area to put it in either, the test fails and nothing is made, rather than an atom in nullspace.
 /datum/unit_test/proc/allocate(var/type, ...)
 	var/list/arguments = args.Copy(2)
 	if(ispath(type, /atom))
@@ -88,6 +95,9 @@ var/unit_test_report = "Unit tests haven't been run yet."
 			arguments = list(run_loc_bottom_left)
 		else if(isnull(arguments[1]))
 			arguments[1] = run_loc_bottom_left
+		if(isnull(arguments[1]))
+			fail("allocate() was given no location for [type], and [uses_test_area ? "there is no test area" : "[src.type] doesn't use the test area"] to put it in", caller.file, caller.line)
+			return null
 	var/instance
 	// arglist() of an empty list is an error
 	if(arguments.len)
@@ -99,6 +109,9 @@ var/unit_test_report = "Unit tests haven't been run yet."
 
 // The turf dx tiles east and dy tiles north of run_loc_bottom_left. Fails the test and returns null if it is outside the test area.
 /datum/unit_test/proc/get_test_turf(var/dx, var/dy)
+	if(!uses_test_area)
+		fail("[type] doesn't use the test area, so it has no test turfs", caller.file, caller.line)
+		return null
 	if(!run_loc_bottom_left || !run_loc_top_right)
 		return null // No test area, so check_test_area() has already failed the test
 	var/width = run_loc_top_right.x - run_loc_bottom_left.x + 1
@@ -110,6 +123,9 @@ var/unit_test_report = "Unit tests haven't been run yet."
 
 // The turf in the middle of the test area. Rounded down towards run_loc_bottom_left if the area has an even side.
 /datum/unit_test/proc/get_test_centre()
+	if(!uses_test_area)
+		fail("[type] doesn't use the test area, so it has no test turfs", caller.file, caller.line)
+		return null
 	if(!run_loc_bottom_left || !run_loc_top_right)
 		return null // No test area, so check_test_area() has already failed the test
 	return get_test_turf(round((run_loc_top_right.x - run_loc_bottom_left.x) / 2), round((run_loc_top_right.y - run_loc_bottom_left.y) / 2))
@@ -264,11 +280,24 @@ var/unit_test_report = "Unit tests haven't been run yet."
 		var/datum/unit_test/test_path = path
 		if(initial(test_path.abstract_type) == test_path)
 			continue
+#ifdef UNIT_TESTS_ONLY
+		// A CI job can run just some tests (and their subtypes), like the Odyssey job in .github/workflows/ci.yml.
+		// Unlike TEST_FOCUS, a run filtered this way still writes the clean run file when every test it ran passed.
+		if(!ispath(test_path, UNIT_TESTS_ONLY))
+			continue
+#endif
 		if(initial(test_path.focused))
 			focused_tests += test_path
 		tests_to_run += test_path
 	if(focused_tests.len)
 		tests_to_run = focused_tests
+
+#ifdef UNIT_TESTS_ONLY
+	world.log << "UNIT_TESTS_ONLY is set: only [UNIT_TESTS_ONLY] and its subtypes run."
+	if(!tests_to_run.len)
+		// tests_run stays 0, so no clean run file is written and CI fails
+		world.log << "::error::[unit_test_escape_message("UNIT_TESTS_ONLY is [UNIT_TESTS_ONLY], which matches no test that can run.")]"
+#endif
 
 	var/list/results = list()
 	var/list/report = list()
@@ -317,7 +346,8 @@ var/unit_test_report = "Unit tests haven't been run yet."
 	global.current_test = test
 	var/start_time = REALTIMEOFDAY
 
-	var/test_area_problem = test.check_test_area()
+	// A test that doesn't use the test area runs without it, and Destroy() then has nothing of it to restore.
+	var/test_area_problem = test.uses_test_area ? test.check_test_area() : null
 	if(test_area_problem)
 		// The map is at fault, not a line of the test: an empty file gives no location.
 		test.fail(test_area_problem, "")
