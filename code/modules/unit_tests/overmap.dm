@@ -1,4 +1,7 @@
 // Chart maths that doesn't need a map with an overmap
+/datum/unit_test/overmap_placement
+	uses_test_area = FALSE // Only datums, nothing on the map
+
 /datum/unit_test/overmap_placement/start()
 	var/datum/overmap/OM = new()
 	OM.width = 40
@@ -121,6 +124,9 @@
 	qdel(hideout)
 
 // A real trip on a map with an overmap (the Odyssey). Skips elsewhere, like on CI's test map.
+/datum/unit_test/overmap_ship_trip
+	uses_test_area = FALSE // It flies the map's real ship, and the Odyssey has no test area
+
 /datum/unit_test/overmap_ship_trip/start()
 	var/datum/overmap/OM = SSovermap?.overmap
 	var/datum/shuttle/S = map.ship_shuttle
@@ -271,6 +277,9 @@
 		fail("[S.name] didn't get back to [start_anchor.name]")
 
 // Small craft on a map with an overmap (the Odyssey's transfer shuttle). Skips elsewhere, like on CI's test map.
+/datum/unit_test/overmap_small_craft
+	uses_test_area = FALSE // It reads the map's real shuttles, and the Odyssey has no test area
+
 /datum/unit_test/overmap_small_craft/start()
 	var/datum/overmap/OM = SSovermap?.overmap
 	var/datum/overmap_object/ship/mother = map.ship_shuttle?.overmap_ship

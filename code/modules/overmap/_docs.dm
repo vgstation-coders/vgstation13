@@ -27,7 +27,7 @@ Scope of v1
 - Small craft (the Odyssey's transfer shuttle) can only fly to points within `range` of their mothership. The
   mothership and the craft's `home_port` are always in reach, so it can't be stranded. The transfer shuttle only
   sets out for the Odyssey while it is parked in deep space, and turns back if the Odyssey leaves on the way.
-- The round-end Bluespace Jump stays special: CentComm is not on the chart and the jump takes over from any course.
+- The round-end Recall Jump stays special: CentComm is not on the chart and the jump takes over from any course.
 
 Coordinates and time
 --------------------

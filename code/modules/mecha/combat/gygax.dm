@@ -96,7 +96,7 @@
 /obj/mecha/combat/gygax/stopMechWalking()
 	return // ok
 
-/obj/mecha/combat/gygax/dyndomove(direction)
+/obj/mecha/combat/gygax/default_domove(direction)
 	if(!..())
 		return
 	if(overload)
@@ -107,7 +107,6 @@
 			step_energy_drain = initial(step_energy_drain)
 			src.occupant_message("<span class='red'>Leg actuators damage threshold exceded. Disabling overload.</span>")
 	return
-
 
 /obj/mecha/combat/gygax/get_stats_part()
 	var/output = ..()

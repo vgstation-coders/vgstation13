@@ -33,7 +33,7 @@
 	if(S == odyssey_shuttle)
 		O.speed = 0.25
 		O.can_reroute = TRUE
-		O.name = map.nameLong
+		O.follow_ship_name() // Takes the ship's name this round, and follows it if the captain renames the ship
 		O.sprite = "ship_odyssey"
 		for(var/obj/docking_port/destination/D in S.docking_ports)
 			var/datum/virtual_z/vz = D.get_virtual_z()

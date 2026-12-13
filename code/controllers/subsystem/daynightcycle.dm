@@ -77,6 +77,7 @@ On the map dm file, redefine the following:
 		if(!istype(v))
 			continue
 
+		v.daynight_turfs = list() // Called by both our Initialize() and SSmapping's, so start over instead of listing every turf twice
 		for(var/turf/T in v.get_turfs())
 			if(IsEven(T.x) && IsEven(T.y))
 				var/area/A = get_area(T)
@@ -89,6 +90,19 @@ On the map dm file, redefine the following:
 						if(istype(A1, /area/surface))
 							v.daynight_turfs += T
 							break
+
+// Puts open ground a shuttle has just left back on the day/night list and lights it. Like get_turflist() and planet
+// generation, only every other tile gets a light, so the ground doesn't come out brighter than its surroundings.
+/datum/virtual_z/proc/add_daylight_turfs(var/list/turf/turfs)
+	var/list/turf/sampled = list()
+	for(var/turf/T in turfs)
+		if(IsEven(T.x) && IsEven(T.y) && isopensurface(T.loc))
+			sampled += T
+	if(!sampled.len)
+		return
+	daynight_turfs |= sampled
+	if(src in daynight_v_lvls)
+		SSDayNight.update_turf_lighting(sampled, src)
 
 /datum/subsystem/daynightcycle/proc/play_globalsound() //override in map files
 	return

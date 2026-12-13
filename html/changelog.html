@@ -73,15 +73,75 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 		*** DO NOT FUCK WITH THIS FILE OR YOU WILL CAUSE MERGE CONFLICTS. ***
 		-->
 		<div class="commit sansserif">
+			<h2 class="date">2026.12.13</h2>
+			<h3 class="author">DamianX updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">The pre-game countdown now pauses while nobody is connected, and restarts when someone joins.</li>
+			</ul>
+			<h3 class="author">jknpj updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="rscadd">Added a radial module control menu to hardsuits, opened from the new &#34;Rig modules&#34; action button.</li>
+				<li class="rscadd">Hardsuit modules can be switched on and off individually; modules switched off by the wearer stay off when the suit is resealed.</li>
+				<li class="bugfix">Superglue no longer comes loose when a hardsuit&#39;s artificial muscle tissue is switched off or the suit is unsealed.</li>
+				<li class="bugfix">Detaching a mech clamp while it is loading something no longer leaves that object anchored in place. The same goes for a clamp that is destroyed while loading, and for a load that fails.</li>
+				<li class="bugfix">Mech drills no longer stop working after being used on a wall they cannot break.</li>
+				<li class="bugfix">A mech drill finishes what it started if the pilot gets out before it is done.</li>
+				<li class="bugfix">Detaching the abductor module during an abduction no longer leaves the mech raised over its beam.</li>
+				<li class="bugfix">The abductor&#39;s prober no longer hides its item in someone who was ejected during the probe.</li>
+				<li class="bugfix">Destroying a mech storage rack that is not fitted to a mech drops its contents on the floor.</li>
+				<li class="bugfix">Using a pAI card on a second machine while its pAI is wirejacking no longer doubles the hack speed or triggers the first machine after you walk away. The second hack is refused with a message.</li>
+				<li class="rscadd">pAIs can wirejack cameras again to see through them while the card stays within 7 tiles of the camera. Leave with &#34;Disconnect from camera&#34; on the Wirejack screen or the Cancel Camera View verb.</li>
+				<li class="tweak">Cancelling a wirejack takes effect immediately.</li>
+			</ul>
+			<h3 class="author">west3436 updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Vending machines with animated pictures, like the Hot Drinks machine and the BarberVend, show their shelves and glass again.</li>
+				<li class="bugfix">Aghosted admins can use vending machines again.</li>
+				<li class="bugfix">Floors now burn like the tiles on them, so relaying a wooden floor with metal tiles stops it burning.</li>
+				<li class="bugfix">Prying up a ruined floor leaves scraps of what its tiles were made of, instead of always iron.</li>
+				<li class="bugfix">The NTEV Odyssey and NTEV Theseus no longer generate random space vaults, generic fixed vaults or a hobo shack around the ship, and no longer draw holominimaps. The settings meant to turn these off never took effect.</li>
+				<li class="tweak">The diegetic vending machine tooltips are shorter.</li>
+				<li class="bugfix">Daylight no longer lights up the inside of the NTEV Odyssey after it lands.</li>
+				<li class="bugfix">Damaged floors on shuttles no longer look repaired after the shuttle moves.</li>
+				<li class="rscadd">The Odyssey gets a new name every round, which its captain can change before leaving port.</li>
+				<li class="bugfix">Weather no longer shows inside the buildings of planet resident camps.</li>
+				<li class="bugfix">Planet resident camp grounds get daylight as soon as the camp is placed.</li>
+				<li class="bugfix">Flora around ruins and planet resident camps is no longer deleted when they load.</li>
+				<li class="tweak">Planet resident camps have pickaxes, and the spit grill sits on the campfire in the beach hut and the jungle village.</li>
+				<li class="rscadd">Vox raiders docked with the Odyssey or Theseus now jam its engines until they leave or their raid runs out of time.</li>
+			</ul>
+			<h2 class="date">2026.12.12</h2>
+			<h3 class="author">jknpj updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Mecha EMPs now disable running energy relay and generator modules.</li>
+				<li class="bugfix">Destroyed or detached mecha modules can no longer be activated from their action buttons.</li>
+				<li class="bugfix">The Clarke now honors direction lock and keeps its sprite and cabin light in sync while moving.</li>
+				<li class="tweak">Mecha equipment cooldowns are tracked by the chassis, so swapping identical modules no longer bypasses them.</li>
+				<li class="tweak">A mech without a power cell no longer runs off a Tesla relay.</li>
+				<li class="bugfix">Dosimeters now record ambient radiation from radstorms even while not worn, and follow the person wearing the clothing they are attached to.</li>
+			</ul>
+			<h3 class="author">west3436 updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="spellcheck">The Odyssey and Theseus round-end Bluespace Jump is now called the Recall Jump.</li>
+				<li class="rscadd">Vending machines now show a picture of the machine instead of a window. Click a product to buy it with the ID you wear. The &#34;Diegetic vendors&#34; game preference turns this off.</li>
+			</ul>
 			<h2 class="date">2026.12.11</h2>
 			<h3 class="author">DamianX updated:</h3>
 			<ul class="changes bgimages16">
 				<li class="bugfix">Snaxi: the south station&#39;s air vents and scrubbers are no longer plumbed into the same pipes, so vents there supply air and scrubbers remove it.</li>
 			</ul>
+			<h3 class="author">jknpj updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Mech radiation protection no longer applies to non-radiation damage.</li>
+				<li class="bugfix">Ripley pilots no longer get armor against projectiles that hit them through the open cockpit.</li>
+			</ul>
 			<h3 class="author">west3436 updated:</h3>
 			<ul class="changes bgimages16">
 				<li class="experiment">On OpenDream, the client can draw the lights itself, with real shadows. It&#39;s off by default.</li>
 				<li class="rscadd">Shuttles that allow it can now request to dock alongside each other from their shuttle consoles. The ship, its transfer shuttle, the Vox trade ship, the salvage shuttle and custom shuttles can dock.</li>
+				<li class="bugfix">Headsets, intercoms and PDAs no longer pick up messages from places their telecomms network doesn&#39;t cover.</li>
+				<li class="rscadd">Added the Become Planet Resident ghost role: live as a native in a themed camp on one of the round&#39;s planets.</li>
+				<li class="bugfix">Smithing hammers placed on maps no longer error when used.</li>
 			</ul>
 			<h2 class="date">2026.12.10</h2>
 			<h3 class="author">DamianX updated:</h3>
@@ -1496,52 +1556,6 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<li class="bugfix">Fixed stuff that was supposed to instantly blind you such as a changeling&#39;s sting, a pie to the face, or pepper spray. Those once again apply the full blindness overlay immediately.</li>
 				<li class="bugfix">Fixed temporary blindness durations that didn&#39;t account for the last 10 ticks no longer being full blindness, resulting it only the sides of the screen being slightly blurry.</li>
 				<li class="rscadd">Getting splatted by a pie now temporarily applies the old blurry (cumvision) overlay</li>
-			</ul>
-			<h2 class="date">2026.01.09</h2>
-			<h3 class="author">DeityLink updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="experiment">Reworked the way impaired vision gets rendered. The &#34;grate&#34; effect has been removed and instead a sphere of darkness and blurriness smoothly closes-in around your character. At low impairment values (1-2), you will only see a bit of blurriness in the corners of your view distance. At max impairment (10), it looks just like when you were blind before.</li>
-				<li class="experiment">Impairment increases based on your eye damage (with default eyes you start seeing effects from 5 damage, but it now takes 35 damage to go fully blind), whether you have the nearsightedness disability (3), whether you are wearing hats or glasses that reduce your vision (welder hat/goggles for instance, 5), and decreases when wearing prescription glasses (-3) or using advanced eyes (-2). It can also increase temporarily from stuff that could previously temporarily blind you. Let it be known that non-nearsighted people can still wear prescription glasses to counteract other sources of vision impairment, such as welder helmets.</li>
-				<li class="tweak">Imidazoline has been greatly enhanced at stopping temporary blindness over a shorter period of time, on top of its previous benefits.</li>
-				<li class="experiment">Reworked the way blurry vision gets rendered. It now makes your whole screen (minus the UI) slightly blurry instead of a white fog appearing over everything (aka cumvision).</li>
-				<li class="bugfix">Fixed being able to see beyond the range of the old blindness sprites when using binoculars, sniper, or farsight gene.</li>
-				<li class="rscadd">Holding a cane now lets you see on the tile adjacent to yours regardless of what type of blindness you have.</li>
-				<li class="rscadd">Prescription Glasses now have the reverse effect for players who are NOT nearsighted. Note that this applies specifically to glasses and scanner that have prescription specified in their name. CMO Medhuds and any other types of glasses that also provided nearsightedness correction still correct the eyesight of nearsighted players, without making it blurry for non-nearsighted ones.</li>
-				<li class="rscadd">The Cheap Glasses cargo crate now also contains a pair of cosmetic glasses. Those look just like regular prescription glasses but with none of the eyesight correction, allowing non-nearsighted player to wear those without seeing things blurry.</li>
-			</ul>
-			<h3 class="author">SECBATON-GRIFFON updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Table doors can now check access from bots, mechas and vehicles.</li>
-			</ul>
-			<h3 class="author">gurfan updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="tweak">TTV explosions no longer have a max range when occurring outside the station&#39;s Z level.</li>
-			</ul>
-			<h3 class="author">vampirebat74 updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="rscadd">Added crab apples, a mutation of apples that spawns a neutral mob when eaten or planted</li>
-			</ul>
-			<h2 class="date">2026.01.08</h2>
-			<h3 class="author">CrazyAmphibian updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="rscadd">The shoal has now started catering to smokers, and have stocked trade outfitters with shoal-created cigarettes and lighters for a &#34;modest&#34; price.</li>
-			</ul>
-			<h3 class="author">DeityLink updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="rscadd">Added a second close button to the rune drawing interface that isn&#39;t right on top of your character.</li>
-				<li class="rscadd">Hovering your cursor over the rune glyphs now displays a tooltip telling you their (english) name (which could already be read in the bottom left corner but many never noticed)</li>
-			</ul>
-			<h3 class="author">Eneocho updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="tweak">Spades and hatchets are reasonably priced in the autolathe now.</li>
-			</ul>
-			<h3 class="author">SECBATON-GRIFFON updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="imageadd">The internals button now looks different if humanoid mobs breathe nitrogen or plasma.</li>
-			</ul>
-			<h3 class="author">west3436 updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="tweak">Converted the CMC UI to TGUI.</li>
 			</ul>
 		</div>
 		<!--

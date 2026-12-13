@@ -55,6 +55,11 @@
 		S.overmap_ship = src
 		name = capitalize(S.name)
 
+/// The sector's own ship (map.ship_shuttle) goes by the ship's name this round; see code/datums/ship_name.dm
+/datum/overmap_object/ship/name_after_ship()
+	if(shuttle && shuttle == map.ship_shuttle)
+		name = map.get_ship_name()
+
 /datum/overmap_object/ship/Destroy()
 	if(shuttle?.overmap_ship == src)
 		shuttle.overmap_ship = null
