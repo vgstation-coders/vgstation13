@@ -577,9 +577,11 @@
 		return TRUE
 
 	if(action == "eject")
-		var/num = tgui_input_number(usr, "Enter amount to eject", "Amount", amount, 50, 0)
+		// Old prompt was input(..., "5") as num with a one-decimal round; keep the
+		// same default and precision instead of last-used amount and integers.
+		var/num = tgui_input_number(usr, "Enter amount to eject", "Amount", 5, 50, 0, round_value = FALSE)
 		if(!isnull(num))
-			amount = clamp(round(num), 0, 50)
+			amount = clamp(round(num, 1), 0, 50)
 			remove_material(params["eject"], amount)
 		return TRUE
 
@@ -623,7 +625,11 @@
 		return TRUE
 
 	if(action == "screen")
+		// Mirror the old handler: an unchanged screen did not force a refresh.
+		var/prevscreen = screen
 		screen = text2num(params["screen"])
+		if(prevscreen == screen)
+			return FALSE
 		return TRUE
 
 	return FALSE

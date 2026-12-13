@@ -51,7 +51,11 @@
 #include "suffocation.dm"
 #include "supermatter_airflow.dm"
 #include "tgui_machinery_parity.dm"
+<<<<<<< HEAD
 #include "tgui_parity_A.dm"
+=======
+#include "tgui_parity_B.dm"
+>>>>>>> parity-B
 #include "timers.dm"
 #include "transform_spells.dm"
 #include "turretid.dm"

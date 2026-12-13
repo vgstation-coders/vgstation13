@@ -20,6 +20,7 @@
 	var/recording = FALSE			// if recording keyboard notes to play back
 	var/recorded_line = ""			// if recording, put this into the last line at the end
 	var/time_since_last_note = 0	// for chords
+	var/datum/ui_state/instrument/instrument_state = null	// cached ui_state, see ui_state()
 
 /datum/song/New(dir, obj)
 	tempo = sanitize_tempo(tempo)
@@ -28,6 +29,8 @@
 
 /datum/song/Destroy()
 	instrumentObj = null
+	if(instrument_state)
+		QDEL_NULL(instrument_state)
 	..()
 
 // note is a number from 1-7 for A-G
@@ -112,8 +115,10 @@
 			cur_oct[i] = 3
 			cur_acc[i] = "n"
 
+		var/line_count = 1
 		for(var/line in lines)
 			//to_chat(world, "line: [line]")
+			var/chord_count = 1
 			for(var/beat in splittext(lowertext(line), ","))
 				//to_chat(world, "beat: [beat] / beat length: [length(beat)]")
 				if(!length(beat)) //This occurs when a comma is at the end of a line
@@ -145,12 +150,17 @@
 						else
 							cur_oct[cur_note] = text2num(ni)
 					playnote(cur_note, cur_acc[cur_note], cur_oct[cur_note],user)
-				//nanomanager.send_message(src, instrumentObj.name, "activeChord", list(lineCount, chordCount))
+				// Highlight the chord that is currently playing, like the NanoUI window did.
+				var/datum/tgui/ui = SStgui.get_open_ui(user, src)
+				if(ui && ui.window)
+					ui.window.send_message("activeChord", list("line" = line_count, "chord" = chord_count))
+				chord_count++
 				/*if(notes.len >= 2 && text2num(notes[2]))
 					sleep(sanitize_tempo(tempo / text2num(notes[2])))
 				else
 					sleep(tempo)*/
 				sleep(duration)
+			line_count++
 
 		repeat--
 	playing = 0
@@ -158,7 +168,69 @@
 	tgui_interact(user)
 
 /datum/song/ui_state(mob/user)
-	return global.always_state
+	if(!instrument_state)
+		instrument_state = new /datum/ui_state/instrument(src)
+	return instrument_state
+
+/**
+ * # ui_state/instrument
+ *
+ * Reproduces the status proc the NanoUI instrument used
+ * (nanoui_instrument_status_proc): telekinetic users, silicons, AIs and
+ * writing ghosts reach the instrument from anywhere, while ordinary users
+ * need to be next to it, cannot be dead and are only read-only once they are
+ * restrained or lying down. Distances follow the old table: 1 tile
+ * interactive, 2 tiles read-only (update), 3-4 tiles disabled, beyond that
+ * the window closes.
+ */
+/datum/ui_state/instrument
+	/// The song whose instrument this state guards.
+	var/datum/song/song
+
+/datum/ui_state/instrument/New(datum/song/song)
+	src.song = song
+
+/datum/ui_state/instrument/can_use_topic(datum/song/src_object, mob/user)
+	if(!istype(src_object) || src_object != song)
+		return UI_CLOSE
+	if(!user)
+		return UI_CLOSE
+	var/obj/instrumentObj = song.instrumentObj
+	if(!istype(instrumentObj))
+		return UI_CLOSE
+
+	var/mob/living/living_user = user
+	if(istype(living_user) && living_user.mutations && (M_TK in living_user.mutations))
+		return UI_INTERACTIVE
+	if(isrobot(user) && (instrumentObj in view(7, user)))
+		return UI_INTERACTIVE
+	if(isAI(user) || isAdminGhost(user))
+		return UI_INTERACTIVE
+	if(isobserver(user))
+		var/atom/instrument_atom = instrumentObj
+		var/ghost_flags = 0
+		if(instrument_atom.ghost_write)
+			ghost_flags |= PERMIT_ALL
+		if(canGhostWrite(user, instrument_atom, "", ghost_flags))
+			return UI_INTERACTIVE
+		if(canGhostRead(user, instrument_atom, ghost_flags))
+			return UI_UPDATE
+		return UI_CLOSE
+
+	if(get_dist(instrumentObj, user) > 4)
+		return UI_CLOSE
+	if(user.stat > 1)
+		return UI_DISABLED
+	if(user.stat || user.restrained() || user.lying)
+		return UI_UPDATE
+	if(!(instrumentObj in view(4, user)))
+		return UI_DISABLED
+	var/dist = get_dist(instrumentObj, user)
+	if(dist <= 1)
+		return UI_INTERACTIVE
+	if(dist <= 2)
+		return UI_UPDATE
+	return UI_DISABLED
 
 /datum/song/tgui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
@@ -184,7 +256,10 @@
 	. = ..()
 	if(.)
 		return
-	if(!instrumentObj.Adjacent(usr) || usr.stat)
+	// Distance, restraint and distance-band refusals are handled by
+	// /datum/ui_state/instrument; the old Topic additionally closed the window
+	// for any dead or unconscious user (ghosts included).
+	if(usr.stat)
 		SStgui.close_user_uis(usr, src)
 		return TRUE
 	instrumentObj.add_fingerprint(usr)
@@ -372,7 +447,7 @@
 	tgui_interact(user)
 
 /obj/structure/piano/tgui_interact(mob/user, datum/tgui/ui)
-	if(!user)
+	if(!user || !anchored)
 		return
 	user.set_machine(src)
 	song.tgui_interact(user, ui)

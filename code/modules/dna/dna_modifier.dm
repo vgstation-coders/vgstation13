@@ -658,6 +658,14 @@
 				data["beakerVolume"] += R.volume
 	return data
 
+// Split out of the block-label editor so the colour step can be exercised by
+// tests: it is the BYOND colour picker, as it was before the TGUI conversion.
+/obj/machinery/computer/scan_consolenew/proc/prompt_block_label_name(mob/user, current)
+	return tgui_input_text(user, "New Label:", "Edit Label", current, MAX_NAME_LEN)
+
+/obj/machinery/computer/scan_consolenew/proc/prompt_block_label_color(mob/user, current)
+	return input(user, "Select Tab Color", "Edit Label", current) as color|null
+
 /obj/machinery/computer/scan_consolenew/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
@@ -855,12 +863,12 @@
 	if (action == "changeBlockLabel")
 		var/which = text2num(params["changeBlockLabel"])
 		var/datum/block_label/label = labels[which]
-		var/new_name = copytext(sanitize(tgui_input_text(usr, "New Label:", "Edit Label", label.name, MAX_NAME_LEN)),1,MAX_NAME_LEN)
+		var/new_name = copytext(sanitize(prompt_block_label_name(usr, label.name)),1,MAX_NAME_LEN)
 		if(!Adjacent(usr) || usr.incapacitated() || (stat & (FORCEDISABLE | BROKEN | NOPOWER | EMPED)))
 			return TRUE
 		if(new_name)
 			label.name = new_name
-		var/newcolor = tgui_input_text(usr, "Select Tab Color", "Edit Label", label.color)
+		var/newcolor = prompt_block_label_color(usr, label.color)
 		if(!Adjacent(usr) || usr.incapacitated() || (stat & (FORCEDISABLE | BROKEN | NOPOWER | EMPED)))
 			return TRUE
 		if(newcolor)

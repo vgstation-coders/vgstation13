@@ -173,63 +173,11 @@
 	if(.)
 		return
 
+	// Only the blueprint column is mechanic-fab specific; queue, build, sync,
+	// screen and eject are the parent fabricator's branches.
 	if(action == "remove_design" && removable_designs)
 		var/datum/design/part = getTopicDesign(params["remove_design"])
 		remove_part_from_set(copytext(params["remove_design"], 2), part)
-		return TRUE
-
-	if(action == "remove_from_queue")
-		remove_from_queue(text2num(params["remove_from_queue"]))
-		return TRUE
-
-	if(action == "eject")
-		var/num = tgui_input_number(usr, "Enter amount to eject", "Amount", 5, 50, 0)
-		if(!isnull(num))
-			amount = clamp(round(num), 0, 50)
-			remove_material(params["eject"], amount)
-		return TRUE
-
-	if(action == "build")
-		var/datum/design/part = getTopicDesign(params["build"])
-		if(!processing_queue && part)
-			build_part(part)
-		return TRUE
-
-	if(action == "add_to_queue")
-		var/datum/design/part = getTopicDesign(params["add_to_queue"])
-		if(queue.len > FAB_MAX_QUEUE)
-			visible_message("[bicon(src)] <b>[src]</b> beeps, \"Queue is full, please clear or finish.\".")
-			return TRUE
-		add_to_queue(part)
-		return TRUE
-
-	if(action == "queue_part_set")
-		var/set_name = params["queue_part_set"]
-		if(queue.len > FAB_MAX_QUEUE)
-			visible_message("[bicon(src)] <b>[src]</b> beeps, \"Queue is full, please clear or finish.\".")
-			return TRUE
-		add_part_set_to_queue(set_name)
-		return TRUE
-
-	if(action == "clear_queue")
-		stop_processing_queue()
-		queue = list()
-		return TRUE
-
-	if(action == "sync")
-		queue = list()
-		spawn(30)
-			sync()
-		return TRUE
-
-	if(action == "process_queue")
-		if(!stopped)
-			return FALSE
-		start_processing_queue()
-		return TRUE
-
-	if(action == "screen")
-		screen = text2num(params["screen"])
 		return TRUE
 
 	return FALSE

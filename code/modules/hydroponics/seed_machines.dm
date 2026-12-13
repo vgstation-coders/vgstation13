@@ -277,11 +277,11 @@
 	if(.)
 		return
 
-	if(handle_ui_eject(action))
-		return TRUE
-
 	usr.set_machine(src)
 	src.add_fingerprint(usr)
+
+	if(handle_ui_eject(action))
+		return TRUE
 
 	if(action == "scan_genome")
 		if(!loaded_seed)
@@ -465,11 +465,11 @@
 	if(.)
 		return
 
-	if(handle_ui_eject(action))
-		return TRUE
-
 	usr.set_machine(src)
 	src.add_fingerprint(usr)
+
+	if(handle_ui_eject(action))
+		return TRUE
 
 	if(action == "change_splice_amount")
 		var/new_amount = tgui_input_number(usr, "Enter the number of times to perform the SPLICE command: (Between 1 and 10)", "Enter Multsplice Coefficient", times_to_splice, 10, 1)

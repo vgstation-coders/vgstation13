@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useBackend } from '../backend';
 import { ClassicButton, ClassicWindow } from '../layouts';
@@ -88,6 +88,17 @@ export const Instrument = () => {
     show_edithelp,
     show_playhelp,
   } = data;
+  const [activeChord, setActiveChord] = useState<{
+    chord: number;
+    line: number;
+  } | null>(null);
+
+  // DM highlights the chord that is currently playing, as the NanoUI window did.
+  useEffect(() => {
+    Byond.subscribeTo('activeChord', (payload: { chord: number; line: number }) => {
+      setActiveChord(payload);
+    });
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -232,7 +243,17 @@ export const Instrument = () => {
                     <td>Line {index + 1}: </td>
                     <td>
                       {chords.map((chord, chordIndex) => (
-                        <div className="chord" key={chordIndex}>
+                        <div
+                          className={
+                            'chord' +
+                            (activeChord &&
+                            activeChord.line === index + 1 &&
+                            activeChord.chord === chordIndex + 1
+                              ? ' activeChord'
+                              : '')
+                          }
+                          key={chordIndex}
+                        >
                           {chord}
                         </div>
                       ))}
