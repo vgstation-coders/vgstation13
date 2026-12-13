@@ -132,7 +132,6 @@
 	TEST_ASSERT(findtext(suit.install_refusal(incompatible), "is incompatible with") > 0, "The refusal of an incompatible module does not say it is incompatible.")
 
 	var/obj/item/clothing/suit/space/rig/other_suit = make_suit()
-	incompatible.loc = other_suit
 	TEST_ASSERT_EQUAL(other_suit.install_module(incompatible, null), TRUE, "An empty rigsuit refused the incompatible test module.")
 	TEST_ASSERT_EQUAL(other_suit.install_module(plain, null), FALSE, "A suit installed a module that an installed one lists as incompatible.")
 	TEST_ASSERT(findtext(other_suit.install_refusal(plain), "is incompatible with") > 0, "The refusal of a module an installed one lists as incompatible does not say it is incompatible.")
