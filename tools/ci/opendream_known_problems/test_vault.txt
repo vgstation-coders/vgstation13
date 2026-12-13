@@ -1,0 +1,29 @@
+# Problems test_vault is known to have on OpenDream. tools/ci/opendream_map_test.py explains this file.
+Runtime in code/__HELPERS/unsorted.dm: Assertion Failed: Start.x < End.x && Start.y < End.y
+Runtime in code/__HELPERS/unsorted.dm: double reagents creation for /obj/item/weapon/extinguisher
+Runtime in code/__HELPERS/unsorted.dm: double reagents creation for /obj/structure/reagent_dispensers/watertank
+Runtime in code/controllers/subsystem/garbage.dm: Cannot dereference proc "being_sent_to_past" from "holywater"
+Runtime in code/controllers/subsystem/mapping.dm: Tried to find virtual level allocation that cannot possibly fit in a physical level.
+Runtime in code/datums/map_elements.dm: Cannot get index 1 of null
+Runtime in code/datums/statistics/stat_helpers.dm: Cannot get field "x" from null
+Runtime in code/game/machinery/camera/camera.dm: Cannot get field "name" from null
+Runtime in code/game/objects/structures/docking_port.dm: Cannot get field "type" from null
+Runtime in code/modules/awaymissions/maploader/reader.dm: Cannot set value of undefined var "blood_overlay" on type /obj/item/clothing/head/det_hat
+Runtime in code/modules/awaymissions/maploader/reader.dm: Cannot set value of undefined var "blood_overlay" on type /obj/item/clothing/suit/storage/det_suit
+Runtime in code/modules/awaymissions/maploader/reader.dm: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+Runtime in code/modules/mob/living/carbon/alien/larva/larva.dm: Cannot dereference proc "adjust_layer" from null
+Runtime in code/modules/mob/living/carbon/human/human.dm: Cannot dereference proc "adjust_layer" from null
+Runtime in code/modules/mob/living/carbon/monkey/monkey.dm: Cannot dereference proc "adjust_layer" from null
+Runtime in code/modules/randomMaps/transit.dm: Cannot get index 1 of null
+Runtime in code/modules/unit_tests/weather_damage.dm: Cannot get field "loc" from null
+Runtime in maps/_map.dm: Cannot get index 1 of null
+Runtime in maps/randomvaults/keycard_vault.dm: Assertion Failed: result2
+UNIT TEST FAIL: /datum/unit_test/borer/detach_from_slime
+UNIT TEST FAIL: /datum/unit_test/human/head_reattach_keeps_species
+UNIT TEST FAIL: /datum/unit_test/mirror_reflection
+UNIT TEST FAIL: /datum/unit_test/pai_href/download_checks
+UNIT TEST FAIL: /datum/unit_test/pai_href/paicard_wires_bounds
+UNIT TEST FAIL: /datum/unit_test/spiders/bloodless_cocoon_does_not_feed
+UNIT TEST FAIL: /datum/unit_test/suffocation_kills
+UNIT TEST FAIL: /datum/unit_test/supermatter/airflow_hit
+UNIT TEST FAIL: /datum/unit_test/weather_shelter

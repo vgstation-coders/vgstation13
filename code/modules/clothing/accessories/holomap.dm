@@ -114,7 +114,7 @@ var/list/holomap_cache = list()
 
 /obj/item/clothing/accessory/holomap_chip/on_removed(mob/user as mob)
 	deactivate_holomap()
-	for(var/datum/action/A in attached_to.actions)
+	for(var/datum/action/A in attached_to?.actions) // Destroy() calls this on a chip that isn't attached to anything too
 		if(istype(A, /datum/action/item_action/toggle_minimap))
 			qdel(A)
 	..()

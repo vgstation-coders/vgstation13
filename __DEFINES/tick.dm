@@ -1,11 +1,7 @@
 //Percentage of tick to leave for master controller to run
 #define MAPTICK_MC_MIN_RESERVE 70
 //internal_tick_usage is updated every tick
-#if defined(OPENDREAM)
-// OpenDream doesn't implement world.map_cpu (always 0), which would let the MC use 98% of every tick
-// and leave nothing for OpenDream's own map and network work after the DM procs run.
-#define MAPTICK_LAST_INTERNAL_TICK_USAGE 30
-#elif DM_VERSION > 513
+#if DM_VERSION > 513
 #define MAPTICK_LAST_INTERNAL_TICK_USAGE world.map_cpu
 #else
 #define MAPTICK_LAST_INTERNAL_TICK_USAGE 50
@@ -20,11 +16,22 @@
 
 // Tick limit while running normally
 #define TICK_BYOND_RESERVE 2
+#if defined(OPENDREAM)
+// OpenDream sends players a tick's changes only once all of its DM code has run, and runs DM slower than BYOND.
+// When the MC's 2 second subsystems fire together and take most of a tick, everyone's movement stops for a moment.
+// A small share spreads that work over a few ticks. (OpenDream has no world.map_cpu to go by.)
+#define TICK_LIMIT_RUNNING 20
+#else
 #define TICK_LIMIT_RUNNING (max(100 - TICK_BYOND_RESERVE - MAPTICK_LAST_INTERNAL_TICK_USAGE, MAPTICK_MC_MIN_RESERVE))
+#endif
 // Tick limit used to resume things in stoplag
 #define TICK_LIMIT_TO_RUN 70
 // Tick limit for MC while running
+#if defined(OPENDREAM)
+#define TICK_LIMIT_MC TICK_LIMIT_RUNNING
+#else
 #define TICK_LIMIT_MC 70
+#endif
 // Tick limit while initializing
 #define TICK_LIMIT_MC_INIT_DEFAULT (100 - TICK_BYOND_RESERVE)
 

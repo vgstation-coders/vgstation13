@@ -14,7 +14,9 @@
 	  activeUIs list, and they're shown and hidden with mob.DisplayUI(ID) and mob.HideUI(ID). They live as long as the mind.
 
 	* Windows (/datum/mind_ui/window) are interfaces for one specific datum, their host (a machine, an item, a z-level...).
-	  Open one with mind.OpenWindow(type, host). A mind has at most one window of each type per host, stored in activeWindows.
+	  Open one with mob.OpenWindow(type, host), which refuses mobs that aren't their mind's current mob, like ghosts that can
+	  re-enter their body (see /mob/proc/CanUseMindWindows()), or with mind.OpenWindow(type, host).
+	  A mind has at most one window of each type per host, stored in activeWindows.
 	  - Who may use a window is decided by a TGUI state, by default the host's own (see /datum/mind_ui/window/proc/GetState()),
 	    so range, incapacitation, silicon and admin ghost rules match the host's TGUI interface. The state is checked again
 	    whenever the user or the host moves, and before every click.
@@ -27,6 +29,15 @@
 	    host.mind_ui_act() and then refreshes every window open on that host.
 
 	Child UIs (sub_uis_to_spawn) don't need a uniqueID: reach them from their parent with GetSubUI(type).
+
+	A UI can be written in code, in data, or both:
+
+	* Code-driven UIs list their element and child types in element_types_to_spawn and sub_uis_to_spawn, as always.
+	* Data-driven UIs are described by a JSON schema in code/_onclick/mindUI/schemas/, which can be edited with Mind Control:
+	  live in game from the Debug tab (in builds with MIND_CONTROL_ENABLED), or by opening html/mind_control.html in a browser.
+	  Open one as a window with mind.OpenSchemaWindow(schema_id, host).
+	* A code-driven UI that sets schema_id also builds the schema's elements and children, after its own.
+	See code/_onclick/mindUI/_mindUI_schema.dm and code/_onclick/mindUI/schemas/README.md.
 */
 
 
@@ -46,6 +57,10 @@ var/list/mind_ui_ID2type = list()
 		if (ID in mind_ui_ID2type)
 			warning("Mind UI types [mind_ui_ID2type[ID]] and [mind_ui_type] share the uniqueID \"[ID]\", only one of them can be registered per mind.")
 		mind_ui_ID2type[ID] = mind_ui_type
+	get_mind_ui_schemas() // reads the schemas in code/_onclick/mindUI/schemas/
+#if MIND_CONTROL_ENABLED
+	mind_control_start_live() // lets tools on this machine reload them, see _mind_control.dm
+#endif
 
 //////////////////////MIND UI PROCS/////////////////////////////
 
@@ -96,25 +111,31 @@ var/list/mind_ui_ID2type = list()
 			ui.UpdateUIScreenLoc()
 
 // Returns this mind's window of that exact type open on that host, if there is one.
-/datum/mind/proc/GetWindow(var/window_type, var/datum/host)
+// If schema_id is given, the window must also be built from that schema.
+/datum/mind/proc/GetWindow(var/window_type, var/datum/host, var/schema_id = null)
 	for (var/datum/mind_ui/window/W in activeWindows)
-		if (W.type == window_type && W.host == host)
+		if (W.type == window_type && W.host == host && (!schema_id || W.schema_id == schema_id))
 			return W
 	return null
 
 // Opens the window of that type on that host, or displays the one already open, and returns it.
+// schema_id builds the window from that schema, on top of what its type spawns. See _mindUI_schema.dm
 // Returns null if the user isn't allowed to use it.
-/datum/mind/proc/OpenWindow(var/window_type, var/datum/host)
+/datum/mind/proc/OpenWindow(var/window_type, var/datum/host, var/schema_id = null)
 	if (!ispath(window_type, /datum/mind_ui/window))
 		CRASH("OpenWindow() was called with [window_type], which isn't a /datum/mind_ui/window.")
-	var/datum/mind_ui/window/W = GetWindow(window_type, host)
+	var/datum/mind_ui/window/W = GetWindow(window_type, host, schema_id)
 	if (!W)
 		var/datum/mind_ui/window/prototype = window_type
-		if (initial(prototype.single_instance))
+		var/single = initial(prototype.single_instance)
+		var/list/schema_root = schema_id ? get_mind_ui_schema(schema_id)?.data : null
+		if (schema_root && !isnull(schema_root["single_instance"]))
+			single = schema_root["single_instance"]
+		if (single)
 			for (var/datum/mind_ui/window/other in activeWindows.Copy())
-				if (other.type == window_type)
+				if (other.type == window_type && other.schema_id == (schema_id || initial(prototype.schema_id)))
 					other.Close()
-		W = new window_type(src, null, host)
+		W = new window_type(src, null, host, schema_id)
 	if (QDELETED(W))
 		return null
 	W.Display()
@@ -148,9 +169,20 @@ var/list/mind_ui_ID2type = list()
 	if (mind)
 		mind.UpdateUIScreenLoc()
 
-/mob/proc/OpenWindow(var/window_type, var/datum/host)
-	if (mind)
-		return mind.OpenWindow(window_type, host)
+// Whether this mob can be shown windows: they're drawn on mind.current's screen, and only mind.current may click them.
+// Ghosts that can re-enter their body, aghosted admins among them, keep a reference to its mind while mind.current stays the
+// body, so a window opened for them would go to the body: nobody would see it, and their clicks would be refused.
+/mob/proc/CanUseMindWindows()
+	return mind && mind.current == src
+
+// Return null without opening anything if this mob can't be shown windows, see CanUseMindWindows()
+/mob/proc/OpenWindow(var/window_type, var/datum/host, var/schema_id = null)
+	if (CanUseMindWindows())
+		return mind.OpenWindow(window_type, host, schema_id)
+
+/mob/proc/OpenSchemaWindow(var/schema_id, var/datum/host)
+	if (CanUseMindWindows())
+		return mind.OpenSchemaWindow(schema_id, host)
 
 /mob/proc/UpdateUIElementIcon(var/element_type)
 	if (client)
@@ -223,25 +255,42 @@ var/list/mind_ui_windows_by_host = list()
 
 	var/obj/abstract/mind_ui_element/failsafe/failsafe	// All mind UI datums include one of those so we can detect if the elements somehow disappeared from client.screen
 
+	var/schema_id = null	// The schema this UI is also built from, after element_types_to_spawn and sub_uis_to_spawn. See _mindUI_schema.dm
+
 /datum/mind_ui/New(var/datum/mind/M, var/datum/mind_ui/parent_ui)
 	if (!istype(M))
 		qdel(src)
 		return
 	mind = M
 	parent = parent_ui
+	if (parent?.schema_spawning) // a DM type placed by its parent's schema, see SpawnSchemaChild()
+		from_schema = TRUE
+		schema_depth = parent.schema_depth + 1
+		schema_context = parent.schema_spawning_context
 	if (uniqueID)
 		var/datum/mind_ui/previous = mind.activeUIs[uniqueID]
 		if (previous && previous != src)
 			warning("Mind UI [type] replaced [previous.type] as \"[uniqueID]\" in the activeUIs of [mind.key]'s mind.")
 		mind.activeUIs[uniqueID] = src
 	..()
+	var/list/node = GetSchemaNode()
+	if (node)
+		ApplySchemaNode(node)
 	SpawnElements()
 	for (var/ui_type in sub_uis_to_spawn)
 		var/datum/mind_ui/child = new ui_type(mind, src)
 		subUIs += child
+	if (node)
+		BuildSchema(node)
 	SendToClient()
 
 /datum/mind_ui/Destroy()
+	if (schema_id)
+		mind_ui_schema_unregister(src)
+	schema_node = null
+	schema_context = null
+	schema_repeats = null
+	schema_data = null
 	for (var/datum/mind_ui/child in subUIs.Copy())
 		qdel(child)
 	subUIs.Cut()
@@ -297,6 +346,7 @@ var/list/mind_ui_windows_by_host = list()
 	if (failsafe && M?.client && !(failsafe in M.client.screen))
 		SendToClient() // The elements disappeared from the client screen due to some fuckery, send them back!
 
+	SyncSchema(FALSE) // the loop below displays the copies it adds
 	for (var/obj/abstract/mind_ui_element/element in elements)
 		element.Appear()
 	for (var/datum/mind_ui/child in subUIs)
@@ -471,6 +521,7 @@ var/list/mind_ui_windows_by_host = list()
 /datum/mind_ui/proc/Refresh()
 	if (!active)
 		return
+	SyncSchema()
 	for (var/obj/abstract/mind_ui_element/element in elements)
 		element.UpdateIcon()
 	for (var/datum/mind_ui/child in subUIs)
@@ -507,9 +558,11 @@ var/list/mind_ui_windows_by_host = list()
 	var/single_instance = FALSE	// If TRUE, opening this window closes the other windows of the same type that the mind has open, whatever their host.
 	var/mob/watched_user = null	// The mob whose movement and deletion we're listening to
 
-/datum/mind_ui/window/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum)
+/datum/mind_ui/window/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum, var/schema)
 	uniqueID = null // windows are found through mind.activeWindows, never through activeUIs
 	host = host_datum
+	if (schema)
+		schema_id = schema
 	..(M, parent_ui)
 	if (gcDestroyed || !mind)
 		return
@@ -615,10 +668,12 @@ var/list/mind_ui_windows_by_host = list()
 	var/datum/mind_ui/parent = null
 	var/element_flags = 0
 	//MINDUI_FLAG_PROCESSING - Adds the element to processing_objects and calls process()
+	//MINDUI_FLAG_FAST_PROCESSING - Adds the element to fast_objects, which calls process() every half second
 	//MINDUI_FLAG_TOOLTIP	 - Displays a tooltip upon mouse hovering (only for /obj/abstract/mind_ui_element/hoverable !)
 
 	var/offset_x = 0
 	var/offset_y = 0
+	var/base_layer = null	// The layer this element is drawn at before its UI's offset_layer is added. Null uses the type's layer.
 
 /obj/abstract/mind_ui_element/New(turf/loc, var/datum/mind_ui/P)
 	if (!istype(P))
@@ -631,10 +686,18 @@ var/list/mind_ui_windows_by_host = list()
 
 	if (element_flags & MINDUI_FLAG_PROCESSING)
 		processing_objects.Add(src)
+	if (element_flags & MINDUI_FLAG_FAST_PROCESSING)
+		fast_objects.Add(src)
 
 /obj/abstract/mind_ui_element/Destroy()
 	if (element_flags & MINDUI_FLAG_PROCESSING)
 		processing_objects.Remove(src)
+	if (element_flags & MINDUI_FLAG_FAST_PROCESSING)
+		fast_objects.Remove(src)
+	if (schema_def && parent)
+		var/datum/mind_ui/root = parent.GetAncestor()
+		root.schema_element_count = max(0, root.schema_element_count - 1)
+	schema_def = null
 	if (parent)
 		var/mob/M = parent.mind?.current
 		if (M?.client)
@@ -718,7 +781,7 @@ var/list/mind_ui_windows_by_host = list()
 
 /obj/abstract/mind_ui_element/proc/UpdateUIScreenLoc()
 	screen_loc = "[parent.x]:[offset_x + parent.offset_x],[parent.y]:[offset_y+parent.offset_y]"
-	layer = initial(layer) + parent.offset_layer
+	layer = (isnull(base_layer) ? initial(layer) : base_layer) + parent.offset_layer
 
 /obj/abstract/mind_ui_element/proc/UpdateIcon(var/appear = FALSE)
 	return
@@ -932,59 +995,17 @@ var/list/mind_ui_item_cursors = list()
 	if(!PM || !PM["screen-loc"])
 		return
 
-	//first we need the x and y coordinates in pixels of the element relative to the bottom left corner of the screen
+	//where the element is and where the mouse button was released, in pixels from the bottom left corner of the screen
+	var/list/view_size = getviewsize(get_view_size())
+	var/list/start = mind_ui_screen_loc_pixels(screen_loc, view_size)
+	var/list/dest = mind_ui_screen_loc_pixels(PM["screen-loc"], view_size)
+	if (!start || !dest)
+		return
+
+	//the offset between the two, so that the middle of the element ends under the mouse, which we can then add to either the element or the whole UI
 	var/icon/I = new(icon,icon_state)
-	var/list/start_loc_params = splittext(screen_loc, ",")
-	var/list/start_loc_X = splittext(start_loc_params[1],":")
-	var/list/start_loc_Y = splittext(start_loc_params[2],":")
-	var/start_pix_X = text2num(start_loc_X[2])
-	var/start_pix_Y = text2num(start_loc_Y[2])
-	var/view = get_view_size()
-	var/X = start_loc_X[1]
-	var/Y = start_loc_Y[1]
-	var/start_x_val
-	var/start_y_val
-	if(findtext(X,"RIGHT"))
-		var/num = text2num(copytext(X,6))
-		if(!num)
-			num = 0
-		start_x_val = view*2 + 1 - num
-	else if(findtext(X,"LEFT"))
-		var/num = text2num(copytext(X,6))
-		if(!num)
-			num = 0
-		start_x_val = num+1
-	else if(findtext(X,"CENTER"))
-		start_x_val = view+1
-	start_x_val *= 32
-	start_x_val += start_pix_X
-	if(findtext(Y,"TOP"))
-		var/num = text2num(copytext(Y,7))
-		if(!num)
-			num = 0
-		start_y_val = view*2 + 1 - num
-	else if(findtext(Y,"BOTTOM"))
-		var/num = text2num(copytext(Y,7))
-		if(!num)
-			num = 0
-		start_y_val = num+1
-	else if(findtext(Y,"CENTER"))
-		start_y_val = view+1
-	start_y_val *= 32
-	start_y_val += start_pix_Y
-
-	//now we get those of the place where we released the mouse button
-	var/list/dest_loc_params = splittext(PM["screen-loc"], ",")
-	var/list/dest_loc_X = splittext(dest_loc_params[1],":")
-	var/list/dest_loc_Y = splittext(dest_loc_params[2],":")
-	var/dest_pix_x = text2num(dest_loc_X[2]) - round(I.Width()/2)
-	var/dest_pix_y = text2num(dest_loc_Y[2]) - round(I.Height()/2)
-	var/dest_x_val = text2num(dest_loc_X[1])*32 + dest_pix_x
-	var/dest_y_val = text2num(dest_loc_Y[1])*32 + dest_pix_y
-
-	//and calculate the offset between the two, which we can then add to either the element or the whole UI
-	var/dx = dest_x_val - start_x_val
-	var/dy = dest_y_val - start_y_val
+	var/dx = dest[1] - round(I.Width()/2) - start[1]
+	var/dy = dest[2] - round(I.Height()/2) - start[2]
 	if (move_whole_ui)
 		GetMovedUI().MoveBy(dx, dy)
 	else
@@ -1000,6 +1021,47 @@ var/list/mind_ui_item_cursors = list()
 		offset_x = initial(offset_x)
 		offset_y = initial(offset_y)
 		UpdateUIScreenLoc()
+
+// Pixels from the bottom left corner of a screen view_size tiles big (list(width, height), see getviewsize()) to where screen_loc puts
+// the bottom left corner of something, as list(x, y). Takes one position, like "CENTER-2:5,TOP:-3" or "8:16,7:1", with or without
+// the map control's name in front like mouse parameters give it. Null if it can't read it.
+/proc/mind_ui_screen_loc_pixels(var/screen_loc, var/list/view_size)
+	if (!istext(screen_loc) || !islist(view_size) || view_size.len < 2)
+		return null
+	var/list/coordinates = splittext(screen_loc, ",")
+	if (coordinates.len != 2)
+		return null
+	var/list/X = splittext(coordinates[1], ":")
+	var/list/Y = splittext(coordinates[2], ":")
+	if (X.len > 2) // "mapwindow.map:8:16"
+		X.Cut(1, X.len - 1)
+	var/x = mind_ui_anchor_pixels(X[1], view_size[1])
+	var/y = mind_ui_anchor_pixels(Y[1], view_size[2])
+	if (isnull(x) || isnull(y))
+		return null
+	if (X.len > 1)
+		x += text2num(X[2]) || 0
+	if (Y.len > 1)
+		y += text2num(Y[2]) || 0
+	return list(x, y)
+
+// Pixels from the left (or bottom) edge of a screen size tiles wide (or high) to the left (or bottom) edge of the tile an anchor
+// stands for: LEFT, RIGHT, CENTER, WEST, EAST, TOP, BOTTOM, NORTH or SOUTH, plus or minus some tiles, or a tile number counted from 1.
+// Null if it isn't an anchor.
+/proc/mind_ui_anchor_pixels(var/anchor, var/size)
+	var/regex/R = regex(@"^(LEFT|RIGHT|CENTER|WEST|EAST|TOP|BOTTOM|NORTH|SOUTH)?([+-]?\d+)?$")
+	if (!istext(anchor) || !length(anchor) || !isnum(size) || !R.Find(anchor))
+		return null
+	var/number = R.group[2]
+	var/tiles = number ? text2num(replacetext(number, "+", "")) : 0
+	switch (R.group[1])
+		if ("LEFT", "WEST", "BOTTOM", "SOUTH")
+			return tiles * WORLD_ICON_SIZE
+		if ("RIGHT", "EAST", "TOP", "NORTH")
+			return (size - 1 + tiles) * WORLD_ICON_SIZE
+		if ("CENTER") // half a tile off the edge of a tile on screens an even number of tiles across, like BYOND does
+			return (size - 1) * WORLD_ICON_SIZE / 2 + tiles * WORLD_ICON_SIZE
+	return (tiles - 1) * WORLD_ICON_SIZE
 
 ////////////////// WINDOW CONTROLS ////////////////////////
 // Generic close and move buttons. Subtype them to give them an offset.
