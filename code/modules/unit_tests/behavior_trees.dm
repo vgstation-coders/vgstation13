@@ -2575,6 +2575,12 @@ var/list/unit_test_bt_sim_last = list()
 /// real elapsed time since the controller's last pass). Returns TRUE when the
 /// controller was passed.
 /proc/unit_test_bt_ss_pass(datum/ai_controller/controller)
+	// Forget deleted controllers, so the list does not keep them (and their pawns) referenced for the rest of the run.
+	var/list/gone = list()
+	for(var/datum/ai_controller/old as anything in unit_test_bt_sim_last) //as anything: also visits null keys left by hard deletes
+		if(QDELETED(old))
+			gone += old
+	unit_test_bt_sim_last -= gone
 	unit_test_bt_pass_index++
 	unit_test_bt_sim_now += SS_WAIT_AI_CONTROLLERS
 	var/last = unit_test_bt_sim_last[controller]
