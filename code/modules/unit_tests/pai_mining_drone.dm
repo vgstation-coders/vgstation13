@@ -3,31 +3,34 @@
 // side: insertion/ejection, pAI control, ranged control, the shell actions,
 // the eye overlays, and the carrier gate.
 /datum/unit_test/pai_mining_drone
+	abstract_type = /datum/unit_test/pai_mining_drone
+	// The middle of the test area: open floor at least two tiles deep in every direction,
+	// so the drone can step, shoot along and be moved to a free tile next to it.
 	var/turf/centre
-
-/datum/unit_test/pai_mining_drone/start()
 
 /datum/unit_test/pai_mining_drone/New()
 	..()
-	centre = locate(100, 100, 1)
+	centre = get_test_centre()
 
 /datum/unit_test/pai_mining_drone/proc/make_pai(atom/where)
-	var/obj/item/device/paicard/card = new(where)
-	var/mob/living/silicon/pai/pilot = new(card)
+	var/obj/item/device/paicard/card = allocate(/obj/item/device/paicard, where)
+	var/mob/living/silicon/pai/pilot = allocate(/mob/living/silicon/pai, card)
 	card.setPersonality(pilot)
 	return pilot
 
 /datum/unit_test/pai_mining_drone/proc/make_drone(turf/where)
-	return new /mob/living/simple_animal/hostile/mining_drone(where)
+	return allocate(/mob/living/simple_animal/hostile/mining_drone, where)
 
+// Returns TRUE if the card ended up in the drone's slot. Callers stop the test if it didn't.
 /datum/unit_test/pai_mining_drone/proc/slot_pai(var/mob/living/simple_animal/hostile/mining_drone/drone, var/obj/item/device/paicard/card, var/mob/user)
 	if(user && (card in user.held_items))
 		user.drop_item(card)
 	card.forceMove(drone)
 	drone.install_pai(card)
 	drone.state_controls_pai(card)
-	assert_eq(card.loc, drone)
-	assert_eq(drone.integratedpai, card)
+	TEST_ASSERT_EQUAL(card.loc, drone, "The pAI card left the drone while being installed.")
+	TEST_ASSERT_EQUAL(drone.integratedpai, card, "Installing a pAI card did not put it in the drone's slot.")
+	return TRUE
 
 /datum/unit_test/pai_mining_drone/proc/find_action(mob/M, action_name)
 	for(var/datum/action/A in M.actions)
@@ -53,71 +56,50 @@
 			return d
 	return 0
 
-/datum/unit_test/pai_mining_drone/proc/clean_type(atom/where, wanted_type)
-	for(var/atom/A in range(2, where))
-		if(istype(A, wanted_type))
-			qdel(A)
-
-/datum/unit_test/pai_mining_drone/proc/cleanup(var/mob/living/simple_animal/hostile/mining_drone/drone, var/obj/item/device/paicard/card, var/mob/user, var/list/extra)
-	if(card)
-		qdel(card)
-	if(drone)
-		qdel(drone)
-	if(user)
-		qdel(user)
-	if(extra)
-		for(var/atom/A in extra)
-			qdel(A)
-	for(var/obj/item/projectile/P in range(10, centre))
-		qdel(P)
-
+// A floor tile with a plain rock wall east of it. The rock is a turf of the test area,
+// which the runner changes back to floor after the test.
 /datum/unit_test/pai_mining_drone/proc/make_floor_and_rock()
-	var/turf/base = locate(115, 115, 1)
-	base = base.ChangeTurf(/turf/simulated/floor)
+	var/turf/base = centre
 	var/turf/unsimulated/mineral/rock = get_step(base, EAST)
 	rock = rock.ChangeTurf(/turf/unsimulated/mineral)
 	rock.mining_difficulty = MINE_DIFFICULTY_NORM
 	return list(base, rock)
 
 /datum/unit_test/pai_mining_drone/inserts_and_ejects/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
 	var/inserted = drone.try_insert_pai(card, user)
-	assert_eq(inserted, TRUE)
-	assert_eq(card.loc, drone)
-	assert_eq(pilot.loc, card)
+	TEST_ASSERT_EQUAL(inserted, TRUE, "Inserting a pAI card into a mining drone was not handled.")
+	TEST_ASSERT_EQUAL(card.loc, drone, "An inserted pAI card is not inside the mining drone.")
+	TEST_ASSERT_EQUAL(pilot.loc, card, "Inserting the card took the pAI out of it.")
 	var/has_remove_verb = (/atom/movable/proc/remove_pai in drone.verbs)
-	assert_eq(has_remove_verb, TRUE)
+	TEST_ASSERT_EQUAL(has_remove_verb, TRUE, "A mining drone holding a pAI card has no verb to remove it.")
 
 	var/obj/item/device/paicard/ejected = drone.eject_integratedpai_if_present()
-	assert_eq(ejected, card)
-	assert_eq(card.loc, centre)
-	assert_eq(drone.integratedpai, null)
-	assert_eq(drone.pAImove_delayer, null)
+	TEST_ASSERT_EQUAL(ejected, card, "Ejecting the pAI did not return the card that was inserted.")
+	TEST_ASSERT_EQUAL(card.loc, centre, "An ejected pAI card did not land under the mining drone.")
+	TEST_ASSERT_EQUAL(drone.integratedpai, null, "The mining drone still holds a pAI card after ejecting it.")
+	TEST_ASSERT_EQUAL(drone.pAImove_delayer, null, "The mining drone kept its pAI move delayer after the card was ejected.")
 	has_remove_verb = (/atom/movable/proc/remove_pai in drone.verbs)
-	assert_eq(has_remove_verb, FALSE)
-
-	cleanup(drone, card, user)
+	TEST_ASSERT_EQUAL(has_remove_verb, FALSE, "The mining drone kept the verb to remove a pAI card after ejecting it.")
 
 /datum/unit_test/pai_mining_drone/refuses_empty_card/start()
-	var/mob/living/carbon/human/user = new(centre)
-	var/obj/item/device/paicard/card = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
+	var/obj/item/device/paicard/card = allocate(/obj/item/device/paicard, centre)
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
 	var/result = drone.try_insert_pai(card, user)
-	assert_eq(result, TRUE)
-	assert_eq(drone.integratedpai, null)
-	assert_eq(card.loc, user)
-
-	cleanup(drone, card, user)
+	TEST_ASSERT_EQUAL(result, TRUE, "Inserting an empty pAI card into a mining drone was not handled.")
+	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone accepted a pAI card with no pAI in it.")
+	TEST_ASSERT_EQUAL(card.loc, user, "An empty pAI card refused by a mining drone left the user's hand.")
 
 /datum/unit_test/pai_mining_drone/pai_refused_by_player_drone/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
@@ -127,59 +109,57 @@
 	// player control, and the drone slot must do the same before the delay.
 	drone.ckey = "pai_test"
 	var/result = drone.try_insert_pai(card, user)
-	assert_eq(result, TRUE)
-	assert_eq(drone.integratedpai, null)
-	assert_eq(card.loc, user)
-	assert_eq(drone.can_insert_pai(card, user), FALSE)
-
-	cleanup(drone, card, user)
+	TEST_ASSERT_EQUAL(result, TRUE, "Inserting a pAI card into a player-controlled mining drone was not handled.")
+	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone controlled by a player accepted a pAI card.")
+	TEST_ASSERT_EQUAL(card.loc, user, "A pAI card refused by a player-controlled mining drone left the user's hand.")
+	TEST_ASSERT_EQUAL(drone.can_insert_pai(card, user), FALSE, "A mining drone controlled by a player says it can take a pAI card.")
 
 /datum/unit_test/pai_mining_drone/pai_controls_drone/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 
 	// Movement comes from the pAI's relaymove, not from moving the pAI itself.
 	var/move_dir = clear_dir(drone)
-	assert_eq(move_dir != 0, TRUE)
+	TEST_ASSERT_EQUAL(move_dir != 0, TRUE, "There is no free tile next to the mining drone to drive it to.")
 	var/turf/start_turf = get_turf(drone)
 	pilot.relaymove(move_dir)
-	assert_eq(get_turf(drone), get_step(start_turf, move_dir))
-	assert_eq(get_turf(pilot), get_turf(drone))
+	TEST_ASSERT_EQUAL(get_turf(drone), get_step(start_turf, move_dir), "The slotted pAI could not drive the mining drone onto a free tile.")
+	TEST_ASSERT_EQUAL(get_turf(pilot), get_turf(drone), "The slotted pAI did not move along with the mining drone.")
 
 	// Clicking the drone toggles its mode.
 	var/old_mode = drone.search_objects
 	pilot.ClickOn(drone, "")
-	assert_eq(drone.search_objects != old_mode, TRUE)
+	TEST_ASSERT_EQUAL(drone.search_objects != old_mode, TRUE, "The slotted pAI clicking the mining drone did not toggle its mode.")
 
 	// Clicking ore collects it from the drone's turf.
-	var/obj/item/stack/ore/iron/ore = new(get_turf(drone))
+	var/obj/item/stack/ore/iron/ore = allocate(/obj/item/stack/ore/iron, get_turf(drone))
 	pilot.ClickOn(ore, "")
-	assert_eq(ore.loc, drone)
+	TEST_ASSERT_EQUAL(ore.loc, drone, "The slotted pAI clicking ore under the mining drone did not collect it.")
 
 	// The hostile AI must not wander while the link is active.
 	var/turf/ai_turf = get_turf(drone)
 	drone.Life()
-	assert_eq(get_turf(drone), ai_turf)
-
-	cleanup(drone, card, user, list(ore))
+	TEST_ASSERT_EQUAL(get_turf(drone), ai_turf, "The mining drone's AI moved it while a pAI was driving it.")
 
 /datum/unit_test/pai_mining_drone/ranged_control/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 
 	// Switch to combat mode, which is the only mode with ranged control.
 	pilot.ClickOn(drone, "")
-	assert_eq(drone.ranged, 1)
-	assert_eq(drone.projectiletype, /obj/item/projectile/kinetic)
+	TEST_ASSERT_EQUAL(drone.ranged, 1, "The mining drone switched to combat mode by its pAI cannot fire at range.")
+	TEST_ASSERT_EQUAL(drone.projectiletype, /obj/item/projectile/kinetic, "A mining drone driven by a pAI does not fire kinetic blasts.")
 
 	var/turf/target_turf
 	for(var/d in cardinal)
@@ -199,379 +179,340 @@
 		if(!blocked)
 			target_turf = two
 			break
-	assert_eq(target_turf != null, TRUE)
-	var/mob/living/simple_animal/hostile/carp/target = new(target_turf)
+	TEST_ASSERT_EQUAL(target_turf != null, TRUE, "There is no clear line of two tiles from the mining drone to put a target at.")
+	var/mob/living/simple_animal/hostile/carp/target = allocate(/mob/living/simple_animal/hostile/carp, target_turf)
 	pilot.ClickOn(target, "")
-	assert_eq(drone.ranged_cooldown > 0, TRUE)
-
-	cleanup(drone, card, user, list(target))
+	TEST_ASSERT_EQUAL(drone.ranged_cooldown > 0, TRUE, "The slotted pAI clicking a mob two tiles away did not make the mining drone fire at it.")
 
 /datum/unit_test/pai_mining_drone/card_deletion_clears_visuals/start()
 	for(var/state in list("mining_drone_eye", "mining_drone_offense_eye", "mining_drone_eye_pai"))
-		assert_eq(has_icon('icons/obj/aibots.dmi', state), TRUE)
-	var/mob/living/carbon/human/user = new(centre)
+		TEST_ASSERT_EQUAL(has_icon('icons/obj/aibots.dmi', state), TRUE, "icons/obj/aibots.dmi has no [state] icon state for the mining drone's eye.")
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
-	assert_eq(eye_state(drone), "mining_drone_eye_pai")
+	if(!slot_pai(drone, card, user))
+		return
+	TEST_ASSERT_EQUAL(eye_state(drone), "mining_drone_eye_pai", "A mining drone with a pAI in it does not show the pAI eye.")
 
 	qdel(card)
-	assert_eq(drone.integratedpai, null)
-	assert_eq(eye_state(drone), "mining_drone_eye")
-	assert_eq(drone.pAImove_delayer, null)
-
-	cleanup(drone, null, user)
+	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone still holds its pAI card after the card was deleted.")
+	TEST_ASSERT_EQUAL(eye_state(drone), "mining_drone_eye", "A mining drone kept the pAI eye after its pAI card was deleted.")
+	TEST_ASSERT_EQUAL(drone.pAImove_delayer, null, "A mining drone kept its pAI move delayer after its pAI card was deleted.")
 
 /datum/unit_test/pai_mining_drone/action_buttons/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 
 	var/datum/action/toggle = find_action(pilot, "Toggle minebot mode")
 	var/datum/action/unload = find_action(pilot, "Unload minebot ore")
 	var/datum/action/disconnect = find_action(pilot, "Disconnect from minebot")
-	assert_eq(toggle != null, TRUE)
-	assert_eq(unload != null, TRUE)
-	assert_eq(disconnect != null, TRUE)
-	assert_eq(has_icon(toggle.icon_icon, toggle.button_icon_state), TRUE)
-	assert_eq(has_icon(unload.icon_icon, unload.button_icon_state), TRUE)
-	assert_eq(has_icon(disconnect.icon_icon, disconnect.button_icon_state), TRUE)
+	TEST_ASSERT_EQUAL(toggle != null, TRUE, "A pAI slotted into a mining drone has no button to toggle its mode.")
+	TEST_ASSERT_EQUAL(unload != null, TRUE, "A pAI slotted into a mining drone has no button to unload its ore.")
+	TEST_ASSERT_EQUAL(disconnect != null, TRUE, "A pAI slotted into a mining drone has no button to disconnect from it.")
+	TEST_ASSERT_EQUAL(has_icon(toggle.icon_icon, toggle.button_icon_state), TRUE, "The minebot mode toggle button's icon state does not exist.")
+	TEST_ASSERT_EQUAL(has_icon(unload.icon_icon, unload.button_icon_state), TRUE, "The minebot ore unload button's icon state does not exist.")
+	TEST_ASSERT_EQUAL(has_icon(disconnect.icon_icon, disconnect.button_icon_state), TRUE, "The minebot disconnect button's icon state does not exist.")
 
 	var/old_mode = drone.search_objects
 	toggle.Trigger()
-	assert_eq(drone.search_objects != old_mode, TRUE)
+	TEST_ASSERT_EQUAL(drone.search_objects != old_mode, TRUE, "The minebot mode toggle button did not toggle the mining drone's mode.")
 
-	var/obj/item/stack/ore/iron/ore = new(drone)
+	var/obj/item/stack/ore/iron/ore = allocate(/obj/item/stack/ore/iron, drone)
 	unload.Trigger()
-	assert_eq(ore.loc, get_turf(drone))
+	TEST_ASSERT_EQUAL(ore.loc, get_turf(drone), "The minebot ore unload button did not drop the mining drone's ore under it.")
 
 	disconnect.Trigger()
-	assert_eq(drone.integratedpai, null)
-	assert_eq(card.loc, centre)
-
-	cleanup(drone, card, user, list(ore))
+	TEST_ASSERT_EQUAL(drone.integratedpai, null, "The minebot disconnect button did not take the pAI card out of the mining drone.")
+	TEST_ASSERT_EQUAL(card.loc, centre, "The pAI card disconnected from a mining drone did not land under it.")
 
 /datum/unit_test/pai_mining_drone/no_carrier_actions/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
-	assert_eq(pilot.get_valid_pai_carrier(), null)
+	if(!slot_pai(drone, card, user))
+		return
+	TEST_ASSERT_EQUAL(pilot.get_valid_pai_carrier(), null, "A pAI slotted into a mining drone found a carrier.")
 
 	drone.eject_integratedpai_if_present()
 	user.put_in_hands(card)
-	assert_eq(pilot.get_valid_pai_carrier(), user)
-
-	cleanup(drone, card, user)
+	TEST_ASSERT_EQUAL(pilot.get_valid_pai_carrier(), user, "A pAI held by a human after leaving a mining drone did not find them as its carrier.")
 
 /datum/unit_test/pai_mining_drone/insert_delay_and_interruption/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	assert_eq(drone.get_pai_insert_delay(), 3 SECONDS)
-	assert_eq(drone.can_insert_pai(card, user), TRUE)
+	TEST_ASSERT_EQUAL(drone.get_pai_insert_delay(), 3 SECONDS, "Inserting a pAI card into a mining drone does not take three seconds.")
+	TEST_ASSERT_EQUAL(drone.can_insert_pai(card, user), TRUE, "A mining drone refused a pAI card held by the user.")
 	var/turf/start = get_turf(user)
-	assert_eq(do_after_default_checks(user, FALSE, start, drone, drone.loc, TRUE, card), TRUE)
+	TEST_ASSERT_EQUAL(do_after_default_checks(user, FALSE, start, drone, drone.loc, TRUE, card), TRUE, "Inserting a pAI card into a mining drone is interrupted when nothing moved.")
 
 	// The user moved.
 	var/turf/away = get_step(centre, NORTH)
 	user.forceMove(away)
-	assert_eq(do_after_default_checks(user, FALSE, start, drone, drone.loc, TRUE, card), FALSE)
+	TEST_ASSERT_EQUAL(do_after_default_checks(user, FALSE, start, drone, drone.loc, TRUE, card), FALSE, "Inserting a pAI card into a mining drone is not interrupted when the user moves.")
 
 	// The host moved.
 	user.forceMove(start)
 	drone.forceMove(away)
-	assert_eq(do_after_default_checks(user, FALSE, start, drone, start, TRUE, card), FALSE)
+	TEST_ASSERT_EQUAL(do_after_default_checks(user, FALSE, start, drone, start, TRUE, card), FALSE, "Inserting a pAI card into a mining drone is not interrupted when the drone moves.")
 	drone.forceMove(start)
 
 	// The card left the hand.
 	card.forceMove(away)
-	assert_eq(drone.can_insert_pai(card, user), FALSE)
-	assert_eq(drone.integratedpai, null)
+	TEST_ASSERT_EQUAL(drone.can_insert_pai(card, user), FALSE, "A mining drone can take a pAI card that left the user's hand.")
+	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone took a pAI card that left the user's hand.")
 
 	// Real try_insert_pai abort path: do_after() returns 0 without a user.
 	user.put_in_hands(card)
-	assert_eq(drone.try_insert_pai(card, null), TRUE)
-	assert_eq(drone.integratedpai, null)
-
-	cleanup(drone, card, user)
+	TEST_ASSERT_EQUAL(drone.try_insert_pai(card, null), TRUE, "Inserting a pAI card into a mining drone without a user was not handled.")
+	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone took a pAI card that nobody inserted.")
 
 /datum/unit_test/pai_mining_drone/wander_paused_while_linked/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 	drone.wander = TRUE
 	drone.turns_per_move = 1
 	drone.turns_since_move = 0
 	var/turf/start = get_turf(drone)
 	for(var/i in 1 to 5)
 		drone.Life()
-	assert_eq(get_turf(drone), start)
-
-	cleanup(drone, card, user)
+	TEST_ASSERT_EQUAL(get_turf(drone), start, "A mining drone wandered off while a pAI was driving it.")
 
 /datum/unit_test/pai_mining_drone/destroy_in_nullspace/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 	drone.forceMove(null)
 	qdel(drone)
-	assert_eq(!!QDELETED(card), TRUE)
-	assert_eq(drone.integratedpai, null)
-	assert_eq(drone.pAImove_delayer, null)
-
-	qdel(user)
+	TEST_ASSERT_EQUAL(!!QDELETED(card), TRUE, "Deleting a mining drone in nullspace did not delete the pAI card it held.")
+	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone deleted in nullspace still holds its pAI card.")
+	TEST_ASSERT_EQUAL(drone.pAImove_delayer, null, "A mining drone deleted in nullspace kept its pAI move delayer.")
 
 /datum/unit_test/pai_mining_drone/pai_death_unlinks_drone/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 	var/list/actions = drone.pai_actions.Copy()
 	pilot.death(0)
-	assert_eq(!!QDELETED(pilot), TRUE)
-	assert_eq(drone.integratedpai, null)
-	assert_eq(isturf(card.loc), TRUE)
-	assert_eq(card.pai, null)
-	assert_eq(drone.projectiletype, /obj/item/projectile/beam)
-	assert_eq(eye_state(drone), "mining_drone_eye")
-	assert_eq(drone.Life() != 0, TRUE)
+	TEST_ASSERT_EQUAL(!!QDELETED(pilot), TRUE, "A pAI that died in a mining drone was not deleted.")
+	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone still holds the card of a pAI that died in it.")
+	TEST_ASSERT_EQUAL(isturf(card.loc), TRUE, "The card of a pAI that died in a mining drone was not dropped on the floor.")
+	TEST_ASSERT_EQUAL(card.pai, null, "The card of a pAI that died still refers to it.")
+	TEST_ASSERT_EQUAL(drone.projectiletype, /obj/item/projectile/beam, "A mining drone kept firing kinetic blasts after its pAI died.")
+	TEST_ASSERT_EQUAL(eye_state(drone), "mining_drone_eye", "A mining drone kept the pAI eye after its pAI died.")
+	TEST_ASSERT_EQUAL(drone.Life() != 0, TRUE, "A mining drone's AI did not take over again after its pAI died.")
 	for(var/datum/action/A in actions)
-		assert_eq(A.owner, null)
-
-	card.pai = null
-	qdel(card)
-	qdel(user)
+		TEST_ASSERT_EQUAL(A.owner, null, "The [A.name] button still has an owner after the pAI driving the mining drone died.")
 
 /datum/unit_test/pai_mining_drone/pai_delete_unlinks_drone/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 	var/list/actions = drone.pai_actions.Copy()
 	qdel(pilot)
-	assert_eq(!!QDELETED(pilot), TRUE)
-	assert_eq(drone.integratedpai, null)
-	assert_eq(isturf(card.loc), TRUE)
-	assert_eq(card.pai, null)
-	assert_eq(drone.projectiletype, /obj/item/projectile/beam)
-	assert_eq(eye_state(drone), "mining_drone_eye")
-	assert_eq(drone.Life() != 0, TRUE)
+	TEST_ASSERT_EQUAL(!!QDELETED(pilot), TRUE, "A pAI in a mining drone was not deleted by qdel().")
+	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone still holds the card of a pAI that was deleted in it.")
+	TEST_ASSERT_EQUAL(isturf(card.loc), TRUE, "The card of a pAI deleted in a mining drone was not dropped on the floor.")
+	TEST_ASSERT_EQUAL(card.pai, null, "The card of a deleted pAI still refers to it.")
+	TEST_ASSERT_EQUAL(drone.projectiletype, /obj/item/projectile/beam, "A mining drone kept firing kinetic blasts after its pAI was deleted.")
+	TEST_ASSERT_EQUAL(eye_state(drone), "mining_drone_eye", "A mining drone kept the pAI eye after its pAI was deleted.")
+	TEST_ASSERT_EQUAL(drone.Life() != 0, TRUE, "A mining drone's AI did not take over again after its pAI was deleted.")
 	for(var/datum/action/A in actions)
-		assert_eq(A.owner, null)
-
-	card.pai = null
-	qdel(card)
-	qdel(user)
+		TEST_ASSERT_EQUAL(A.owner, null, "The [A.name] button still has an owner after the pAI driving the mining drone was deleted.")
 
 /datum/unit_test/pai_mining_drone/death_ejects_card/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 	drone.death()
-	assert_eq(isturf(card.loc), TRUE)
-	assert_eq(card.loc != drone, TRUE)
-	clean_type(centre, /obj/effect/decal/remains/robot)
-
-	qdel(card)
-	qdel(user)
+	TEST_ASSERT_EQUAL(isturf(card.loc), TRUE, "A mining drone that died did not drop its pAI card on the floor.")
+	TEST_ASSERT_EQUAL(card.loc != drone, TRUE, "A mining drone that died kept its pAI card.")
 
 /datum/unit_test/pai_mining_drone/gib_ejects_card/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 	drone.gib()
-	assert_eq(isturf(card.loc), TRUE)
-	assert_eq(card.loc != drone, TRUE)
-	clean_type(centre, /obj/effect/decal/remains/robot)
-
-	qdel(card)
-	qdel(user)
+	TEST_ASSERT_EQUAL(isturf(card.loc), TRUE, "A mining drone that was gibbed did not drop its pAI card on the floor.")
+	TEST_ASSERT_EQUAL(card.loc != drone, TRUE, "A mining drone that was gibbed kept its pAI card.")
 
 /datum/unit_test/pai_mining_drone/destroy_ejects_card/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 	qdel(drone)
-	assert_eq(isturf(card.loc), TRUE)
-
-	qdel(card)
-	qdel(user)
+	TEST_ASSERT_EQUAL(isturf(card.loc), TRUE, "A mining drone that was deleted did not drop its pAI card on the floor.")
 
 /datum/unit_test/pai_mining_drone/actions_clear_on_eject_and_delete/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
-	assert_eq(find_action(pilot, "Toggle minebot mode") != null, TRUE)
+	if(!slot_pai(drone, card, user))
+		return
+	TEST_ASSERT_EQUAL(find_action(pilot, "Toggle minebot mode") != null, TRUE, "A pAI slotted into a mining drone has no button to toggle its mode.")
 	drone.eject_integratedpai_if_present()
-	assert_eq(find_action(pilot, "Toggle minebot mode"), null)
-	assert_eq(find_action(pilot, "Unload minebot ore"), null)
-	assert_eq(find_action(pilot, "Disconnect from minebot"), null)
+	TEST_ASSERT_EQUAL(find_action(pilot, "Toggle minebot mode"), null, "A pAI ejected from a mining drone kept the button to toggle its mode.")
+	TEST_ASSERT_EQUAL(find_action(pilot, "Unload minebot ore"), null, "A pAI ejected from a mining drone kept the button to unload its ore.")
+	TEST_ASSERT_EQUAL(find_action(pilot, "Disconnect from minebot"), null, "A pAI ejected from a mining drone kept the button to disconnect from it.")
 
 	user.put_in_hands(card)
-	slot_pai(drone, card, user)
-	assert_eq(find_action(pilot, "Toggle minebot mode") != null, TRUE)
+	if(!slot_pai(drone, card, user))
+		return
+	TEST_ASSERT_EQUAL(find_action(pilot, "Toggle minebot mode") != null, TRUE, "A pAI slotted into a mining drone a second time has no button to toggle its mode.")
 	drone.on_pai_card_destroyed(card)
-	assert_eq(find_action(pilot, "Toggle minebot mode"), null)
-	assert_eq(find_action(pilot, "Unload minebot ore"), null)
-	assert_eq(find_action(pilot, "Disconnect from minebot"), null)
-	assert_eq(drone.integratedpai, null)
-
-	cleanup(drone, card, user)
+	TEST_ASSERT_EQUAL(find_action(pilot, "Toggle minebot mode"), null, "A pAI whose card was destroyed in a mining drone kept the button to toggle its mode.")
+	TEST_ASSERT_EQUAL(find_action(pilot, "Unload minebot ore"), null, "A pAI whose card was destroyed in a mining drone kept the button to unload its ore.")
+	TEST_ASSERT_EQUAL(find_action(pilot, "Disconnect from minebot"), null, "A pAI whose card was destroyed in a mining drone kept the button to disconnect from it.")
+	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone still holds a pAI card that was destroyed.")
 
 /datum/unit_test/pai_mining_drone/projectiletype_after_eject/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
-	assert_eq(drone.projectiletype, /obj/item/projectile/kinetic)
+	if(!slot_pai(drone, card, user))
+		return
+	TEST_ASSERT_EQUAL(drone.projectiletype, /obj/item/projectile/kinetic, "A mining drone driven by a pAI does not fire kinetic blasts.")
 	drone.eject_integratedpai_if_present()
-	assert_eq(drone.projectiletype, /obj/item/projectile/beam)
-
-	cleanup(drone, card, user)
+	TEST_ASSERT_EQUAL(drone.projectiletype, /obj/item/projectile/beam, "A mining drone kept firing kinetic blasts after its pAI was ejected.")
 
 /datum/unit_test/pai_mining_drone/ai_resumes_after_eject/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
-	assert_eq(drone.Life(), 0)
+	if(!slot_pai(drone, card, user))
+		return
+	TEST_ASSERT_EQUAL(drone.Life(), 0, "A mining drone's AI ran while a pAI was driving it.")
 	drone.eject_integratedpai_if_present()
-	assert_eq(drone.Life() != 0, TRUE)
-
-	cleanup(drone, card, user)
+	TEST_ASSERT_EQUAL(drone.Life() != 0, TRUE, "A mining drone's AI did not take over again after its pAI was ejected.")
 
 /datum/unit_test/pai_mining_drone/eye_overlay_after_mode_toggle/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
-	assert_eq(eye_state(drone), "mining_drone_eye_pai")
+	if(!slot_pai(drone, card, user))
+		return
+	TEST_ASSERT_EQUAL(eye_state(drone), "mining_drone_eye_pai", "A mining drone with a pAI in it does not show the pAI eye.")
 	pilot.ClickOn(drone, "")
-	assert_eq(eye_state(drone), "mining_drone_eye_pai")
+	TEST_ASSERT_EQUAL(eye_state(drone), "mining_drone_eye_pai", "A mining drone lost the pAI eye when its pAI toggled its mode.")
 	drone.eject_integratedpai_if_present()
-	assert_eq(eye_state(drone), "mining_drone_offense_eye")
-
-	cleanup(drone, card, user)
+	TEST_ASSERT_EQUAL(eye_state(drone), "mining_drone_offense_eye", "A mining drone left in combat mode by its ejected pAI does not show the combat eye.")
 
 /datum/unit_test/pai_mining_drone/rock_wall_fire/start()
-	var/turf/base_old = locate(115, 115, 1)
-	var/base_type = base_old.type
-	var/turf/rock_old = get_step(base_old, EAST)
-	var/rock_type = rock_old.type
 	var/list/turfs = make_floor_and_rock()
 	var/turf/base = turfs[1]
 	var/turf/rock = turfs[2]
-	var/mob/living/carbon/human/user = new(base)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, base)
 	var/mob/living/silicon/pai/pilot = make_pai(base)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(base)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 	pilot.ClickOn(drone, "")
-	assert_eq(drone.ranged, TRUE)
+	TEST_ASSERT_EQUAL(drone.ranged, TRUE, "The mining drone switched to combat mode by its pAI cannot fire at range.")
 	pilot.ClickOn(rock, "")
-	assert_eq(drone.ranged_cooldown > 0, TRUE)
+	TEST_ASSERT_EQUAL(drone.ranged_cooldown > 0, TRUE, "The slotted pAI clicking a rock wall did not make the mining drone fire at it.")
 	var/obj/item/projectile/kinetic/proj
 	for(var/obj/item/projectile/kinetic/P in range(3, drone))
 		proj = P
 		break
-	assert_eq(proj != null, TRUE)
-	if(proj)
-		proj.to_bump(rock)
-		qdel(proj)
-	assert_eq(istype(rock, /turf/unsimulated/mineral), FALSE)
-
-	cleanup(drone, card, user)
-	clean_type(rock, /obj/item/stack/ore)
-	clean_type(base, /obj/item/stack/ore)
-	base.ChangeTurf(base_type)
-	rock.ChangeTurf(rock_type)
+	TEST_ASSERT_EQUAL(proj != null, TRUE, "The mining drone fired at a rock wall but no kinetic blast was found near it.")
+	proj.to_bump(rock)
+	TEST_ASSERT_EQUAL(istype(rock, /turf/unsimulated/mineral), FALSE, "A kinetic blast from a mining drone driven by a pAI did not mine the rock wall it hit.")
 
 /datum/unit_test/pai_mining_drone/melee_click_delay/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 	pilot.ClickOn(drone, "")
-	var/mob/living/simple_animal/hostile/carp/target = new(get_step(drone, EAST))
+	var/mob/living/simple_animal/hostile/carp/target = allocate(/mob/living/simple_animal/hostile/carp, get_step(drone, EAST))
 	var/start_health = target.health
 	pilot.ClickOn(target, "")
-	assert_eq(target.health < start_health, TRUE)
+	TEST_ASSERT_EQUAL(target.health < start_health, TRUE, "The slotted pAI clicking a carp next to the mining drone did not hurt it.")
 	var/hit_health = target.health
 	pilot.ClickOn(target, "")
-	assert_eq(target.health, hit_health)
-
-	cleanup(drone, card, user, list(target))
+	TEST_ASSERT_EQUAL(target.health, hit_health, "The slotted pAI could make the mining drone hit again before its attack delay was over.")
 
 /datum/unit_test/pai_mining_drone/melee_respects_faction/start()
-	var/mob/living/carbon/human/user = new(centre)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
 	var/obj/item/device/paicard/card = pilot.card
 	user.put_in_hands(card)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
 
-	slot_pai(drone, card, user)
+	if(!slot_pai(drone, card, user))
+		return
 	pilot.ClickOn(drone, "")
-	var/mob/living/simple_animal/cow/target = new(get_step(drone, EAST))
+	var/mob/living/simple_animal/cow/target = allocate(/mob/living/simple_animal/cow, get_step(drone, EAST))
 	var/start_health = target.health
 	pilot.ClickOn(target, "")
-	assert_eq(target.health, start_health)
-
-	cleanup(drone, card, user, list(target))
+	TEST_ASSERT_EQUAL(target.health, start_health, "The slotted pAI made the mining drone attack a cow of its own faction.")
