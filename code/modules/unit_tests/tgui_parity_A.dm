@@ -982,3 +982,26 @@
 
 	TEST_ASSERT_EQUAL(alarm.ui_act("command", list("id_tag" = "scrub1", "command" = GAS_OXYGEN, "val" = "1"), ui), TRUE, "air alarm gas filter: handled")
 	TEST_ASSERT_EQUAL(alarm.sent_command["[GAS_OXYGEN]_scrub"], 1, "air alarm gas filter: the gas filter key carries the value")
+// The central atmos console forwards the same device commands to the alarm it has selected.
+/datum/unit_test/parity_a_atmos_control_device_commands/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/computer/atmoscontrol/computer = allocate(/obj/machinery/computer/atmoscontrol)
+	var/datum/tgui/ui = parity_ui(user, computer, "AtmosControl")
+	usr = user
+	computer.stat = 0
+	var/obj/item/weapon/card/id/id = allocate(/obj/item/weapon/card/id)
+	id.access = list(access_ce, access_atmospherics)
+	user.put_in_hands(id)
+	computer.ui_act("login", list(), ui)
+
+	var/obj/machinery/alarm/unit_test_spy/alarm = allocate(/obj/machinery/alarm/unit_test_spy)
+	alarm.stat = 0
+	alarm.config = new /datum/airalarm_configuration
+	alarm.rcon_setting = RCON_YES
+	computer.ui_act("alarm", list("alarm" = "\ref[alarm]"), ui)
+	TEST_ASSERT_EQUAL(computer.current, alarm, "The console did not select the alarm.")
+
+	TEST_ASSERT_EQUAL(computer.ui_act("command", list("id_tag" = "vent1", "command" = "power", "val" = "1"), ui), TRUE, "atmos control vent power: handled")
+	TEST_ASSERT_EQUAL(alarm.sent_target, "vent1", "atmos control vent power: sent to the vent")
+	TEST_ASSERT_EQUAL(alarm.sent_command["power"], 1, "atmos control vent power: the power key carries the value")
+	TEST_ASSERT_EQUAL(alarm.sent_command["command"], null, "atmos control vent power: no key named after the parameter")

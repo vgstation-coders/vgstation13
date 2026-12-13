@@ -574,7 +574,10 @@ var/global/list/atmos_controllers = list()
 								newval = clamp(newval, 0, 1000+ONE_ATMOSPHERE)
 							val = newval
 
-						current.send_signal(device_id, list(command = val ) )
+						// list(command = val) would use the text "command" as the key, not what the variable holds.
+						var/list/device_command = list()
+						device_command[command] = val
+						current.send_signal(device_id, device_command)
 
 					if("set_threshold")
 						var/env = params["env"]
