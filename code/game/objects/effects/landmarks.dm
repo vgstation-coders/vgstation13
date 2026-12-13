@@ -112,6 +112,35 @@
 	landmarks_list -= src
 	..()
 
+// Opposite corners of the area the unit tests run in (see code/modules/unit_tests/README.md).
+// They stay on the map for the whole round, so the tests can find the area at any time.
+var/obj/effect/landmark/unit_test_bottom_left/unit_test_area_bottom_left
+var/obj/effect/landmark/unit_test_top_right/unit_test_area_top_right
+
+/obj/effect/landmark/unit_test_bottom_left
+	name = "unit test area bottom left"
+
+/obj/effect/landmark/unit_test_bottom_left/New()
+	. = ..()
+	unit_test_area_bottom_left = src
+
+/obj/effect/landmark/unit_test_bottom_left/Destroy()
+	if(unit_test_area_bottom_left == src)
+		unit_test_area_bottom_left = null
+	return ..()
+
+/obj/effect/landmark/unit_test_top_right
+	name = "unit test area top right"
+
+/obj/effect/landmark/unit_test_top_right/New()
+	. = ..()
+	unit_test_area_top_right = src
+
+/obj/effect/landmark/unit_test_top_right/Destroy()
+	if(unit_test_area_top_right == src)
+		unit_test_area_top_right = null
+	return ..()
+
 /obj/effect/landmark/start
 	name = "start"
 	icon_state = "x"

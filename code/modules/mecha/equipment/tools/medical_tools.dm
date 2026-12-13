@@ -6,6 +6,7 @@
 	origin_tech = Tc_PROGRAMMING + "=2;" + Tc_BIOTECH + "=3"
 	energy_drain = 20
 	range = MELEE
+	equipment_slot = MECHA_SLOT_MEDICAL
 	reliability = 1000
 	equip_cooldown = 20
 	var/mob/living/carbon/occupant = null
@@ -115,6 +116,18 @@
 		return "[output] [temp]"
 	return
 
+/obj/item/mecha_parts/mecha_equipment/tool/sleeper/get_tgui_controls()
+	return list(
+		"readouts" = list(
+			tgui_readout("Occupant", occupant ? "[occupant]" : "None", !occupant),
+			tgui_readout("Health", occupant ? "[occupant.health]%" : "N/A", occupant && occupant.health <= 0),
+		),
+		"buttons" = list(
+			tgui_button("stats", "View stats", "heart", list("view_stats" = 1), FALSE, !occupant),
+			tgui_button("eject", "Eject patient", "eject", list("eject" = 1), FALSE, !occupant),
+		),
+	)
+
 /obj/item/mecha_parts/mecha_equipment/tool/sleeper/alt_action()
 	if(!occupant)
 		return
@@ -199,7 +212,6 @@
 				output += "<a href=\"?src=\ref[src];inject=\ref[R];source=\ref[SG]\">Inject [R.name]</a><br />"
 	return output
 
-
 /obj/item/mecha_parts/mecha_equipment/tool/sleeper/proc/inject_reagent(var/datum/reagent/R,var/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/SG)
 	if(!R || !occupant || !SG || !(SG in chassis.equipment))
 		return 0
@@ -249,159 +261,6 @@
 	S.update_equip_info()
 	return
 
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer //why the fuck is this under medical_tools?
-	name = "\improper Cable Layer"
-	icon_state = "mecha_wire"
-	var/turf/old_turf
-	var/obj/structure/cable/last_piece
-	var/obj/item/stack/cable_coil/cable
-	var/max_cable = 1000
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/New()
-	cable = new(src)
-	cable.amount = 0
-	..()
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/can_attach(obj/mecha/working/M)
-	if(..())
-		if(istype(M))
-			return 1
-	return 0
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/attach()
-	..()
-	chassis.register_event(/event/moved, src, nameof(src::layCable()))
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/detach()
-	chassis.unregister_event(/event/moved, src, nameof(src::layCable()))
-	return ..()
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/Destroy()
-	chassis.unregister_event(/event/moved, src, nameof(src::layCable()))
-	return ..()
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/action(var/obj/item/stack/cable_coil/target)
-	if(!action_checks(target))
-		return
-	var/result = load_cable(target)
-	var/message
-	if(isnull(result))
-		message = "<span class='red'>Unable to load [target] - no cable found.</span>"
-	else if(!result)
-		message = "Reel is full."
-	else
-		message = "[result] meters of cable successfully loaded."
-		send_byjax(chassis.occupant,"exosuit.browser","\ref[src]",src.get_equip_info())
-	occupant_message(message)
-	return
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/Topic(href,href_list)
-	if(..())
-		return TRUE
-	if(href_list["toggle"])
-		set_ready_state(!equip_ready)
-		occupant_message("[src] [equip_ready?"dea":"a"]ctivated.")
-		log_message("[equip_ready?"Dea":"A"]ctivated.")
-		return
-	if(href_list["cut"])
-		if(cable && cable.amount)
-			var/m = round(input(chassis.occupant,"Please specify the length of cable to cut","Cut cable",min(cable.amount,30)) as num, 1)
-			m = min(m, cable.amount)
-			if(m)
-				use_cable(m)
-				var/obj/item/stack/cable_coil/CC = new /obj/item/stack/cable_coil(get_turf(chassis))
-				CC.amount = m
-		else
-			occupant_message("There's no more cable on the reel.")
-	return
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/get_equip_info()
-	var/output = ..()
-	if(output)
-		return "[output] \[Cable: [cable ? cable.amount : 0] m\][(cable && cable.amount) ? "- <a href='?src=\ref[src];toggle=1'>[!equip_ready?"Dea":"A"]ctivate</a>|<a href='?src=\ref[src];cut=1'>Cut</a>" : null]"
-	return
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/proc/load_cable(var/obj/item/stack/cable_coil/CC)
-	if(istype(CC) && CC.amount)
-		var/cur_amount = cable? cable.amount : 0
-		var/to_load = max(max_cable - cur_amount,0)
-		if(to_load)
-			to_load = min(CC.amount, to_load)
-			if(!cable)
-				cable = new /obj/item/stack/cable_coil(src)
-				cable.amount = 0
-			cable.amount += to_load
-			CC.use(to_load)
-			return to_load
-		else
-			return 0
-	return
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/proc/use_cable(amount)
-	if(!cable || cable.amount<1)
-		set_ready_state(1)
-		occupant_message("Cable depleted, [src] deactivated.")
-		log_message("Cable depleted, [src] deactivated.")
-		return
-	if(cable.amount < amount)
-		occupant_message("No enough cable to finish the task.")
-		return
-	cable.use(amount)
-	update_equip_info()
-	return 1
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/proc/reset()
-	last_piece = null
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/proc/dismantleFloor(var/turf/new_turf)
-	if(istype(new_turf, /turf/simulated/floor))
-		var/turf/simulated/floor/T = new_turf
-		if(!T.is_plating())
-			if(!T.broken && !T.burnt)
-				new T.floor_tile.type(T)
-			T.make_plating()
-	return !new_turf.intact
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/proc/layCable(atom/movable/mover)
-	var/turf/new_turf = mover.loc
-	if(equip_ready || !istype(new_turf) || !dismantleFloor(new_turf))
-		return reset()
-	var/fdirn = turn(chassis.dir,180)
-	for(var/obj/structure/cable/LC in new_turf)		// check to make sure there's not a cable there already
-		if(LC.d1 == fdirn || LC.d2 == fdirn)
-			return reset()
-	if(!use_cable(1))
-		return reset()
-	var/obj/structure/cable/NC = new /obj/structure/cable(new_turf)
-	NC.color = "#FF0000"
-	NC.d1 = 0
-	NC.d2 = fdirn
-	NC.update_icon()
-
-	var/datum/powernet/PN
-	if(last_piece && last_piece.d2 != chassis.dir)
-		last_piece.d1 = min(last_piece.d2, chassis.dir)
-		last_piece.d2 = max(last_piece.d2, chassis.dir)
-		last_piece.update_icon()
-		PN = last_piece.powernet
-
-	if(!PN)
-		PN = new()
-	NC.powernet = PN
-	PN.cables += NC
-	NC.mergeConnectedNetworks(NC.d2)
-
-	//NC.mergeConnectedNetworksOnTurf()
-	last_piece = NC
-	return 1
-
-
-/obj/item/mecha_parts/mecha_equipment/tool/cable_layer/alt_action()
-	set_ready_state(!equip_ready)
-	occupant_message("[src] [equip_ready?"dea":"a"]ctivated.")
-	log_message("[equip_ready?"Dea":"A"]ctivated.")
-
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun
 	name = "\improper Exosuit-Mounted Syringe Gun"
 	desc = "Exosuit-mounted chem synthesizer with syringe gun. Reagents inside are held in stasis, so no reactions will occur. (Can be attached to: Medical Exosuits)"
@@ -416,7 +275,16 @@
 	energy_drain = 10
 	var/mode = 0 //0 - fire syringe, 1 - analyze reagents.
 	var/datum/global_iterator/mech_synth/synth
+	/// Pending [id, name, analysable] entries for the running reagent analysis.
+	var/list/analysis_pending = null
+	/// Beaker being analysed; the chain aborts if it goes away.
+	var/atom/analysis_beaker = null
+	var/analysis_index = 0
+	var/analysis_success = FALSE
+	/// TRUE once an analysable reagent has started a cooldown.
+	var/analysis_started = FALSE
 	range = MELEE|RANGED
+	equipment_slot = MECHA_SLOT_MEDICAL
 	equip_cooldown = 10
 	origin_tech = Tc_MATERIALS + "=3;" + Tc_BIOTECH + "=4;" + Tc_MAGNETS + "=4;" + Tc_PROGRAMMING + "=3"
 
@@ -453,6 +321,19 @@
 	if(output)
 		return "[output] \[<a href=\"?src=\ref[src];toggle_mode=1\">[mode? "Analyze" : "Launch"]</a>\]<br />\[Syringes: [syringes.len]/[max_syringes] | Reagents: [reagents.total_volume]/[reagents.maximum_volume]\]<br /><a href='?src=\ref[src];show_reagents=1'>Reagents list</a>"
 	return
+
+/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/get_tgui_controls()
+	return list(
+		"readouts" = list(
+			tgui_readout("Mode", mode ? "Analyze" : "Launch"),
+			tgui_readout("Syringes", "[syringes.len]/[max_syringes]", syringes.len <= 0),
+			tgui_readout("Reagents", "[reagents.total_volume]/[reagents.maximum_volume]", reagents.total_volume <= 0),
+		),
+		"buttons" = list(
+			tgui_button("mode", "Toggle mode", "sync", list("toggle_mode" = 1)),
+			tgui_button("reagents", "Reagents list", "list", list("show_reagents" = 1)),
+		),
+	)
 
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/alt_action()
 	mode = !mode
@@ -496,9 +377,8 @@
 	A.xo = trg.x - curloc.x
 	A.OnFired()
 	A.process()
-	do_after_cooldown()
+	start_cooldown()
 	return 1
-
 
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/Topic(href,href_list)
 	if(..())
@@ -628,29 +508,82 @@
 	if(!A.reagents || istype(A,/mob))
 		occupant_message("<span class=\"alert\">No reagent info gained from [A].</span>")
 		return 0
+	if(analysis_pending)
+		return
 	occupant_message("Analyzing reagents...")
-	var/any_success = FALSE
+	var/list/pending = list()
 	for(var/datum/reagent/R in A.reagents.reagent_list)
-		if(R.dupeable)
-			if(R.reagent_state == 2 && add_known_reagent(R.id,R.name))
-				occupant_message("Reagent analyzed, identified as [R.name] and added to database.")
-				send_byjax(chassis.occupant,"msyringegun.browser","reagents_form",get_reagents_form())
-				any_success = TRUE
-				continue
-		occupant_message("<span class=\"alert\">Analysis of [R.name] failed, unit not equipped for synthesis of this reagent.</span>")
-	if(any_success)
+		pending += list(list(R.id, R.name, R.dupeable && R.reagent_state == REAGENT_STATE_LIQUID))
+	if(!length(pending))
+		return
+	analysis_pending = pending
+	analysis_beaker = A
+	analysis_index = 1
+	analysis_success = FALSE
+	analysis_started = FALSE
+	analyze_reagent_advance()
+
+/// Reports the non-analysable reagents at once, then starts the next analysable
+/// reagent's cooldown; finishes the chain when none are left. Bleeding-Edge only
+/// spent a cooldown on analysable reagents, so a failure never waited.
+/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/proc/analyze_reagent_advance()
+	if(!analysis_pending)
+		return
+	if(QDELETED(src) || !chassis || QDELETED(analysis_beaker))
+		analysis_abort()
+		return
+	while(analysis_index <= length(analysis_pending))
+		var/list/entry = analysis_pending[analysis_index]
+		if(!entry[3])
+			occupant_message("<span class=\"alert\">Analysis of [entry[2]] failed, unit not equipped for synthesis of this reagent.</span>")
+			analysis_index++
+			continue
+		analysis_started = TRUE
+		set_ready_state(0)
+		start_cooldown()
+		addtimer(new /callback(src, nameof(src::analyze_reagent_step())), equip_cooldown)
+		return
+	analysis_pending = null
+	analysis_beaker = null
+	analysis_index = 0
+	if(analysis_started)
+		set_ready_state(1)
+	if(analysis_success)
 		occupant_message("Analysis complete.")
-		return 1
+	analysis_success = FALSE
+	analysis_started = FALSE
+
+/// Stops the chain when the gun, chassis or beaker went away mid-analysis. The
+/// cooldown that was running has elapsed, so the gun is made ready again.
+/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/proc/analysis_abort()
+	analysis_pending = null
+	analysis_beaker = null
+	analysis_index = 0
+	analysis_success = FALSE
+	analysis_started = FALSE
+	set_ready_state(1)
+
+/// Learns the reagent whose cooldown just elapsed, then continues the chain.
+/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/proc/analyze_reagent_step()
+	if(QDELETED(src) || !chassis || QDELETED(analysis_beaker) || !analysis_pending)
+		analysis_abort()
+		return
+	var/list/entry = analysis_pending[analysis_index]
+	if(entry[3] && add_known_reagent(entry[1], entry[2]))
+		occupant_message("Reagent analyzed, identified as [entry[2]] and added to database.")
+		send_byjax(chassis.occupant,"msyringegun.browser","reagents_form",get_reagents_form())
+		analysis_success = TRUE
+	else
+		occupant_message("<span class=\"alert\">Analysis of [entry[2]] failed, unit not equipped for synthesis of this reagent.</span>")
+	analysis_index++
+	analyze_reagent_advance()
 
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/proc/add_known_reagent(r_id,r_name)
-	set_ready_state(0)
-	do_after_cooldown()
 	if(!(r_id in known_reagents))
 		known_reagents += r_id
 		known_reagents[r_id] = r_name
 		return 1
 	return 0
-
 
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/update_equip_info()
 	if(..())
