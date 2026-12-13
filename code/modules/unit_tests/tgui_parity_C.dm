@@ -10,13 +10,19 @@
 /// ui datum and a global usr. A clientless user makes tgui_input_*/tgui_alert
 /// return null immediately, which is also the "cancelled" path.
 /datum/unit_test/proc/parity_click(datum/target, action, list/params, mob/user)
-	// The test turf is space and a freshly built human settles somewhere else, so
-	// put the user on the machine's turf. Items held by the user are left alone so
-	// the tank/GPS "not in hand" cases still exercise the in-hand checks.
+	// The harness turf is space: a user there suffocates and drifts, and the
+	// windows' own Adjacent()/incapacitated() guards then refuse everything.
+	// Move the machine and its user to a pressurised tile first. Items held by
+	// the user are left alone so the in-hand refusal cases still work.
 	if(isatom(target) && ismob(user))
 		var/atom/movable/machine = target
-		if(machine.loc != user && get_turf(machine) != get_turf(user))
-			user.forceMove(get_turf(machine))
+		if(machine.loc != user && isturf(machine.loc))
+			var/turf/where = get_turf(machine)
+			if(!where || istype(where, /turf/space))
+				where = locate(100, 100, 1)
+				machine.forceMove(where)
+			if(get_turf(user) != where)
+				user.forceMove(where)
 	if(isnull(params))
 		params = list()
 	var/datum/tgui/ui = new(user, target, "ParityTest", "Parity test")
@@ -233,7 +239,7 @@
 
 	parity_click(window, "category", list("category" = TRADE_SINGLE), user)
 	if(window.category != TRADE_SINGLE)
-		fail("trade window category did not switch to [TRADE_SINGLE]")
+		fail("trade window category did not switch to [TRADE_SINGLE]: closed=[window.closed] loc=[window.loc] uloc=[user.loc] dist=[get_dist(window, user)] adj=[get_dist(window, user) <= 1] incap=[user.incapacitated()] face=[user.get_face_name()] loyal=[user.get_face_name() in SStrade.loyal_customers]")
 
 	// A product that is not in the databank cannot be selected.
 	window.product_selected = null
@@ -391,7 +397,7 @@
 
 	parity_click(console, "reg", list("reg" = "Renamed"), user)
 	if(target.registered_name != "Renamed")
-		fail("reg did not rename the target card")
+		fail("reg did not rename the target card: auth=[console.is_authenticated()] inrange=[in_range(console, user)] turf=[istype(console.loc, /turf)] loc=[console.loc] uloc=[user.loc] dist=[get_dist(console, user)] name=[target.registered_name]")
 
 	parity_click(console, "assign", list("assign_target" = "Clown"), user)
 	if(target.assignment != "Clown")
@@ -838,7 +844,7 @@
 
 	parity_click(synth, "category", list("category" = "tools"), user)
 	if(synth.category != "tools")
-		fail("category did not switch to tools")
+		fail("category did not switch to tools: stat=[synth.stat] loc=[synth.loc] uloc=[user.loc] dist=[get_dist(synth, user)] adj=[get_dist(synth, user) <= 1] incap=[user.incapacitated()] dex=[user.dexterity_check()] allowed=[synth.allowed(user)]")
 
 	// Drawing power is clamped to the machine's maximum.
 	synth.consumption = 0
