@@ -167,10 +167,10 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(usr!=src.occupant)
+	if(!is_mech_operator(usr))
 		return
 	//pr_update_stats.start()
-	src.occupant << browse(src.get_stats_html(), "window=exosuit")
+	usr << browse(src.get_stats_html(), "window=exosuit")
 	return
 
 /*
@@ -199,7 +199,7 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(usr != src.occupant)
+	if(!is_mech_operator(usr))
 		return
 	lock_dir = !lock_dir
 
@@ -280,6 +280,12 @@
 	else if(isbrain(occupant))
 		var/mob/living/carbon/brain/brain = occupant
 		mob_container = brain.container
+	else if(ispAI(occupant))
+		// The pAI stays inside its card, so pai_release() handles the whole exit.
+		pai_release(exit)
+		for (var/datum/faction/F in factions_with_hud_icons)
+			F.update_hud_icons()
+		return
 	else
 		return
 

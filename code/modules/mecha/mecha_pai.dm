@@ -1,0 +1,244 @@
+// Mecha subsystem: the pAI slot as an exosuit pilot or co-pilot (split out of mecha.dm).
+//
+// The card lives in the framework slot (integratedpai), and the pAI mob stays
+// inside its card. A pAI pilot is also written to occupant, so every cockpit
+// path (relaymove, click_action, the HTML Topic, GetAccess) sees it. A
+// co-pilot is a slotted pAI that is not occupant. The role is derived by
+// pai_role() and nothing new is stored on the chassis, which keeps teardown to
+// the single pai_teardown() body.
+
+/obj/mecha
+	can_take_pai = TRUE
+
+/obj/mecha/get_pai_insert_delay()
+	return 4 SECONDS // The same as the MMI at mecha_pilot.dm
+
+/obj/mecha/can_insert_pai(obj/item/device/paicard/P, mob/user)
+	if(!..())
+		return FALSE
+	var/mob/living/silicon/pai/pilot = P.pai
+	if(!pilot)
+		return FALSE
+	if(pilot.stat == DEAD)
+		to_chat(user, "<span class='warning'>\The [pilot] is not responding.</span>")
+		return FALSE
+	if(!pilot.pai_has_client())
+		to_chat(user, "<span class='warning'>\The [pilot] has no active connection.</span>")
+		return FALSE
+	if(!(SOFT_MECH in pilot.software))
+		to_chat(user, "<span class='warning'>\The [pilot] does not have the exosuit control software installed.</span>")
+		return FALSE
+	if(pilot.uninstallprogress >= 0)
+		to_chat(user, "<span class='warning'>\The [pilot] is busy uninstalling software.</span>")
+		return FALSE
+	if(dna)
+		to_chat(user, "<span class='warning'>The DNA-lock rejects \the [P], even for its own master.</span>")
+		return FALSE
+	if(state)
+		to_chat(user, "<span class='warning'>Close the maintenance panel before inserting \the [P].</span>")
+		return FALSE
+	return TRUE
+
+/obj/mecha/install_pai(obj/item/device/paicard/P)
+	..()
+	if(integratedpai != P || !P.pai)
+		return
+	P.pai.reset_view(src)
+	if(!occupant)
+		pai_take_seat(P.pai)
+	else
+		to_chat(P.pai, "<span class='notice'>You are connected to \the [src] as a co-pilot.</span>")
+		log_message("[P.pai] slotted as co-pilot.")
+
+/obj/mecha/state_controls_pai(obj/item/device/paicard/P)
+	..()
+	if(!P.pai)
+		return
+	if(pai_role(P.pai) == MECH_PAI_PILOT)
+		to_chat(P.pai, "<span class='notice'><b>Exosuit link established.</b> You are piloting \the [src]. Movement keys drive the exosuit and clicks use the selected equipment. The Exosuit Control screen can relinquish the controls or disconnect.</span>")
+	else
+		to_chat(P.pai, "<span class='notice'><b>Exosuit link established.</b> You are the co-pilot of \the [src]. The pilot's seat is taken; the Exosuit Control screen drives the support systems, or takes the seat once it is free.</span>")
+
+/obj/mecha/pAImove(mob/living/user, dir)
+	// Only the pilot drives. The co-pilot stays put: relaymove() would pull a
+	// non-occupant out of its card and onto the turf.
+	if(user != occupant)
+		return FALSE
+	// The chassis has its own move_cooldown, so skip the framework delayer.
+	return relaymove(user, dir)
+
+/obj/mecha/on_integrated_pai_click(mob/living/silicon/pai/user, var/atom/A)
+	if(user == occupant)
+		click_action(A, user)
+		return
+	..()
+
+/obj/mecha/attack_integrated_pai(mob/living/silicon/pai/user)
+	if(user == occupant)
+		click_action(src, user)
+		return
+	user.open_mech_control()
+
+/obj/mecha/intenthelp_integrated_pai(mob/living/silicon/pai/user)
+	if(user == occupant)
+		user.a_intent = I_HELP
+
+/obj/mecha/intentdisarm_integrated_pai(mob/living/silicon/pai/user)
+	if(user == occupant)
+		user.a_intent = I_DISARM
+
+/obj/mecha/intentgrab_integrated_pai(mob/living/silicon/pai/user)
+	if(user == occupant)
+		user.a_intent = I_GRAB
+
+/obj/mecha/intenthurt_integrated_pai(mob/living/silicon/pai/user)
+	if(user == occupant)
+		user.a_intent = I_HURT
+
+/obj/mecha/intentright_integrated_pai(mob/living/silicon/pai/user)
+	if(user == occupant)
+		user.a_intent = intent_numeric((intent_numeric(user.a_intent)+1) % 4)
+
+/obj/mecha/intentleft_integrated_pai(mob/living/silicon/pai/user)
+	if(user == occupant)
+		user.a_intent = intent_numeric((intent_numeric(user.a_intent)+3) % 4)
+
+/obj/mecha/remove_pai()
+	if(state < STATE_BOLTSEXPOSED)
+		to_chat(usr, "<span class='warning'>You need to expose the maintenance bolts before you can pull out the pAI card.</span>")
+		return
+	return ..()
+
+/obj/mecha/eject_integratedpai_if_present()
+	pai_teardown()
+	return ..()
+
+/obj/mecha/on_pai_card_destroyed(obj/item/device/paicard/P)
+	pai_teardown()
+	return ..()
+
+/obj/mecha/on_pai_death(obj/item/device/paicard/P)
+	if(integratedpai != P)
+		return
+	pai_release(get_turf(src))
+
+// The role a pAI has in this chassis. Derived, never stored: occupant is the
+// pilot, a slotted pAI that is not occupant is the co-pilot.
+/obj/mecha/proc/pai_role(mob/living/silicon/pai/P)
+	if(!P)
+		return NONE
+	if(occupant == P)
+		return MECH_PAI_PILOT
+	if(integratedpai && integratedpai.pai == P)
+		return MECH_PAI_COPILOT
+	return NONE
+
+/obj/mecha/proc/is_mech_operator(mob/M)
+	return M && (M == occupant || pai_role(M) == MECH_PAI_COPILOT)
+
+// Whether the current occupant is an active pilot who must not be displaced.
+// Kept in its own proc so the tests can pin the refusal without a client.
+/obj/mecha/proc/pai_pilot_is_active(mob/living/M)
+	return M && M.client && M.stat != DEAD
+
+/obj/mecha/proc/pai_can_take_seat(mob/living/silicon/pai/P)
+	if(pai_role(P) != MECH_PAI_COPILOT)
+		return FALSE
+	if(P.stat == DEAD || P.incapacitated())
+		return FALSE
+	if(dna || state || lock_controls)
+		return FALSE
+	if(pai_pilot_is_active(occupant))
+		return FALSE
+	return TRUE
+
+/obj/mecha/proc/pai_take_seat(mob/living/silicon/pai/P)
+	if(!pai_can_take_seat(P))
+		return FALSE
+	if(occupant)
+		// An SSD or dead pilot is displaced to an adjacent turf; a live pilot
+		// with a client was already refused above.
+		go_out()
+		if(occupant)
+			return FALSE
+	occupant = P
+	silicon_pilot = TRUE
+	P.reset_view(src)
+	if(silicon_icon_state)
+		icon_state = silicon_icon_state
+	else
+		icon_state = initial_icon
+	if(!lights) //if the main lights are off, turn on cabin lights
+		light_power = light_brightness_off
+		set_light(light_range_off)
+	dir = dir_in
+	playsound(src, 'sound/mecha/mechentry.ogg', 50, 1)
+	if(!hasInternalDamage())
+		P << sound('sound/mecha/nominalsyndi.ogg', volume=50)
+	if(P.client && cursor_enabled)
+		P.client.mouse_pointer_icon = file("icons/mouse/mecha_mouse.dmi")
+	refresh_spells()
+	log_message("[P] took the pilot's seat.")
+	log_admin("[key_name(P)] took the pilot's seat of \the [src] at X=[x];Y=[y];Z=[z]")
+	message_admins("[key_name(P)] took the pilot's seat of \the [src]. (<A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[x];Y=[y];Z=[z]'>JMP</a>)")
+	return TRUE
+
+/obj/mecha/proc/pai_relinquish(mob/living/silicon/pai/P)
+	if(pai_role(P) != MECH_PAI_PILOT)
+		return FALSE
+	pai_vacate_seat()
+	to_chat(P, "<span class='notice'>You relinquish the controls of \the [src] and remain connected as its co-pilot.</span>")
+	log_message("[P] relinquished the pilot's seat.")
+	return TRUE
+
+// The non-container half of go_out, for a pAI pilot: the pAI stays inside its
+// card, so there is nothing to forceMove and no open-top visholder to update.
+/obj/mecha/proc/pai_vacate_seat()
+	if(!occupant)
+		return FALSE
+	var/mob/living/pilot = occupant
+	pilot << browse(null, "window=exosuit")
+	remove_mech_spells()
+	if(pilot.client)
+		pilot.client.mouse_pointer_icon = initial(pilot.client.mouse_pointer_icon)
+	occupant = null
+	silicon_pilot = FALSE
+	icon_state = initial_icon + "-open"
+	if(!lights) //if the lights are off, turn off the cabin lights
+		set_light(0)
+	dir = dir_in
+	for(var/datum/faction/F in factions_with_hud_icons)
+		F.update_hud_icons()
+	return TRUE
+
+// The only teardown body. Every exit reaches it through
+// eject_integratedpai_if_present() or on_pai_card_destroyed().
+/obj/mecha/proc/pai_teardown()
+	if(!integratedpai)
+		return FALSE
+	var/mob/living/silicon/pai/P = integratedpai.pai
+	if(P && occupant == P)
+		pai_vacate_seat()
+	if(P)
+		P.reset_view(null)
+		to_chat(P, "<span class='notice'>You disconnect from \the [src].</span>")
+	log_message("[integratedpai] disconnected.")
+	return TRUE
+
+// A free turf to drop a card on, preferring the tile in front.
+/obj/mecha/proc/pai_exit_turf()
+	var/turf/T = get_step(src, dir)
+	if(T && !is_blocked_turf(T))
+		return T
+	return get_turf(src)
+
+/obj/mecha/proc/pai_release(atom/exit)
+	var/atom/destination = exit
+	if(!isturf(destination))
+		destination = get_turf(exit)
+	var/obj/item/device/paicard/P = eject_integratedpai_if_present()
+	if(!P)
+		return FALSE
+	if(destination)
+		P.forceMove(destination)
+	return TRUE
