@@ -183,3 +183,116 @@ jobs:
           cp tools/travis/config/config.txt config/
           # Fails the job unless the world reports that every test ran and passed.
           tools/travis/run_tests.py 2>&1
+
+  # The same unit tests, run on OpenDream (vgstation-coders/OpenDream master, which the OpenDream server runs).
+  # A runtime or failed unit test fails the job, unless tools/ci/opendream_known_problems/<map>.txt lists it as a
+  # problem the map already has on OpenDream: tools/ci/opendream_map_test.py explains that file, and prints the line
+  # to add when a failure is OpenDream's fault rather than the change's. No check is required on Bleeding-Edge, so a
+  # failure here doesn't block a merge.
+  opendream-build:
+    name: Build OpenDream
+    runs-on: ubuntu-24.04
+    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    outputs:
+      sha: ${{ steps.opendream.outputs.sha }}
+    steps:
+      - name: Pick OpenDream commit
+        id: opendream
+        run: echo "sha=$(git ls-remote https://github.com/vgstation-coders/OpenDream.git refs/heads/master | cut -f1)" >> "$GITHUB_OUTPUT"
+
+      # Built as in opendream_maps.yml, under the same cache key, so each OpenDream commit is built once.
+      # A pull request can read Bleeding-Edge's caches, which pushes to it fill.
+      - name: Look up OpenDream build
+        id: opendream-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: opendream/bin
+          key: opendream-bin-${{ runner.os }}-${{ steps.opendream.outputs.sha }}
+          lookup-only: true
+
+      - name: Checkout OpenDream
+        if: steps.opendream-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: vgstation-coders/OpenDream
+          ref: ${{ steps.opendream.outputs.sha }}
+          path: opendream
+          submodules: recursive
+
+      - uses: actions/setup-dotnet@v6
+        if: steps.opendream-cache.outputs.cache-hit != 'true'
+        with:
+          dotnet-version: 10.x
+
+      - name: Build OpenDream
+        if: steps.opendream-cache.outputs.cache-hit != 'true'
+        run: |
+          dotnet build opendream/DMCompiler/DMCompiler.csproj --configuration Release --property WarningLevel=0 /m
+          dotnet build opendream/OpenDreamServer/OpenDreamServer.csproj --configuration Release --property WarningLevel=0 /m
+
+      - name: Save OpenDream build
+        if: steps.opendream-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: opendream/bin
+          key: opendream-bin-${{ runner.os }}-${{ steps.opendream.outputs.sha }}
+
+  opendream-tests:
+    name: ${{matrix.job-name}}
+    needs: opendream-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      # A failure in one shouldn't hide what the other finds.
+      fail-fast: false
+      matrix:
+        # The same runs as the build job's test runs.
+        include:
+          - job-name: Run tests on OpenDream
+
+          - map-override: 19
+            tests-only: /datum/unit_test/shuttle_round_trip
+            job-name: Run shuttle tests on the Odyssey on OpenDream
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: vgstation13
+
+      # OpenDreamServer finds its resources relative to bin/, so it runs from an OpenDream checkout.
+      - name: Checkout OpenDream
+        uses: actions/checkout@v7
+        with:
+          repository: vgstation-coders/OpenDream
+          ref: ${{ needs.opendream-build.outputs.sha }}
+          path: opendream
+          submodules: recursive
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.x
+
+      - name: Restore OpenDream build
+        uses: actions/cache/restore@v6
+        with:
+          path: opendream/bin
+          key: opendream-bin-${{ runner.os }}-${{ needs.opendream-build.outputs.sha }}
+          fail-on-cache-miss: true
+
+      - name: ${{matrix.job-name}}
+        env:
+          DM_UNIT_TESTS_MAP: ${{matrix.map-override}}
+          DM_UNIT_TESTS_ONLY: ${{matrix.tests-only}}
+          OPENDREAM_SHA: ${{ needs.opendream-build.outputs.sha }}
+        run: |
+          # A failure can come from OpenDream moving on rather than from the change, so say which commit ran.
+          echo "OpenDream commit: [${OPENDREAM_SHA:0:10}](https://github.com/vgstation-coders/OpenDream/commit/$OPENDREAM_SHA)" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 vgstation13/tools/ci/opendream_map_test.py opendream logs
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: opendream-${{ matrix.map-override || 'tests' }}-logs
+          path: logs/
+          if-no-files-found: warn
