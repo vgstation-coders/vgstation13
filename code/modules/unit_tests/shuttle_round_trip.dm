@@ -468,6 +468,9 @@
 		var/obj/docking_port/destination/carry_port = aboard[2]
 		if(!carried.move_to_dock(carry_port, ignore_innacuracy = TRUE) || ship.carried_shuttle_at(carry_port) != carried)
 			TEST_FAIL("[carried.name] couldn't dock aboard [ship.name] at [carry_port.areaname]")
+			// If it moved anyway, take it back off the ship, or the ship's trip would carry it along uncounted
+			if(carried.current_port != carried_home && (!carried_home || QDELETED(carried_home) || !carried.move_to_dock(carried_home, ignore_innacuracy = TRUE)))
+				TEST_FAIL("Couldn't put [carried.name] back where it started after it failed to dock aboard [ship.name], so the ship's trip may carry it along")
 			carried = null
 
 	var/datum/shuttle/alongside
