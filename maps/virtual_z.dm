@@ -271,6 +271,9 @@
 	var/outer_y_min = max(1, y_min - spacing["South"])
 	var/outer_y_max = min(world.maxy, y_max + spacing["North"])
 
+	if(outer_x_min == x_min && outer_x_max == x_max && outer_y_min == y_min && outer_y_max == y_max)
+		return // The vlevel fills its z-level: no border.
+
 	// The border is the outer block minus the inner one. Inner turfs are skipped by their coordinates rather than by
 	// subtracting one block() list from the other: OpenDream scans the list for every turf subtracted, which took
 	// tens of seconds at roundstart on a map with several z-levels smaller than ALLOCATION_FULL. An inner corner off the map
