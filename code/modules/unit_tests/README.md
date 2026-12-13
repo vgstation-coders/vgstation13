@@ -40,7 +40,7 @@ In the test area: a rectangle of plain station floor that is powered, normally l
 
 Don't hard-code coordinates: use the area, usually by giving `allocate()` no location. A test that really needs something else, like a particular area of the map, must say in a comment what it needs from the place it uses.
 
-Before each test, the runner checks that the area is still usable: both landmarks on one z-level, every turf a simulated floor, and breathable air. If not, the test fails with the reason and doesn't run. On a map without the landmarks, every test fails this way. It also deletes anything that turned up in the area after the previous test was cleaned up, such as an effect a timer of that test made, and says so in the log.
+Before each test, the runner checks that the area is still usable: both landmarks on one z-level, every turf a simulated floor, and breathable air. If not, the test fails with the reason and doesn't run. On a map without the landmarks, every test that uses the area fails this way. It also deletes anything that turned up in the area after the previous test was cleaned up, such as an effect a timer of that test made, and says so in the log.
 
 After each test, the runner puts the area back as it found it, so a test can leave a mess there:
 - everything the test left in it is deleted, allocated or not;
@@ -48,6 +48,8 @@ After each test, the runner puts the area back as it found it, so a test can lea
 - its air is reset to what its turfs start with. The area shares its air with the rest of its room, so that is reset too.
 
 Only the area is cleaned up. Anything a test puts elsewhere must be allocated or deleted by the test.
+
+A test that doesn't use the area at all, like one that flies the map's real shuttles, sets `uses_test_area = FALSE`: the runner then neither checks nor restores the area for it, so it runs on maps without one too. It has no `run_loc_bottom_left`, so it must give `allocate()` a location for every atom, and put back whatever it changes on the map.
 
 If a parent type only groups other tests, set `abstract_type` to the parent's own type and it won't be run:
 ```
