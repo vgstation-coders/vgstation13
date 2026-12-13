@@ -308,9 +308,7 @@
 		if(D)
 			S = candidate
 			break
-	if(!S)
-		fail("Found no shuttle with somewhere to fly to")
-		return
+	TEST_ASSERT_NOTNULL(S, "Found no shuttle with somewhere to fly to")
 
 	var/list/saved_explosions = recent_explosions.Copy()
 	recent_explosions.Cut()
@@ -318,23 +316,24 @@
 
 	var/reason = S.flight_refusal(D)
 	if(reason)
-		fail("[S.name] refused to fly to [D.areaname] with no explosion around: [reason]")
+		TEST_FAIL("[S.name] refused to fly to [D.areaname] with no explosion around: [reason]")
 
 	// The bomb goes off first
 	note_explosion(aboard, 1)
 	if(!S.flight_refusal(D))
-		fail("[S.name] would fly to [D.areaname] while a bomb goes off aboard")
+		TEST_FAIL("[S.name] would fly to [D.areaname] while a bomb goes off aboard")
 	if(S.travel_to(D) || S.destination_port)
-		fail("[S.name] set off for [D.areaname] while a bomb went off aboard")
+		TEST_FAIL("[S.name] set off for [D.areaname] while a bomb went off aboard")
 		S.cancel_flight()
 
-	// One somewhere else doesn't count, nor does one that went off over 10 seconds ago
+	// One somewhere else doesn't count, nor does one that went off over 10 seconds ago.
+	// Somewhere else is the middle of the test area: nothing is put there, and no shuttle is within its range.
 	recent_explosions.Cut()
-	note_explosion(locate(1, 1, aboard.z == 1 ? 2 : 1), 1)
+	note_explosion(get_test_centre(), 1)
 	recent_explosions += list(list(aboard, 1, world.time - 1))
 	reason = S.flight_refusal(D)
 	if(reason)
-		fail("[S.name] refused to fly to [D.areaname] because of an explosion elsewhere or long gone: [reason]")
+		TEST_FAIL("[S.name] refused to fly to [D.areaname] because of an explosion elsewhere or long gone: [reason]")
 
 	// The countdown has started when the bomb goes off
 	recent_explosions.Cut()
@@ -346,11 +345,11 @@
 	S.last_moved = 0
 	S.travel_to(D)
 	if(S.destination_port != D)
-		fail("[S.name] didn't start its countdown to [D.areaname], can't check the blast during it")
+		TEST_FAIL("[S.name] didn't start its countdown to [D.areaname], can't check the blast during it")
 	note_explosion(aboard, 1)
 	sleep(5)
 	if(S.destination_port || S.moving || S.current_port != start_port)
-		fail("[S.name] left for [D.areaname] when its countdown ran out while a bomb was going off aboard")
+		TEST_FAIL("[S.name] left for [D.areaname] when its countdown ran out while a bomb was going off aboard")
 	S.pre_flight_delay = old_delay
 	S.cooldown = old_cooldown
 	S.last_moved = old_last_moved
