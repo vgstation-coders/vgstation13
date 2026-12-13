@@ -277,7 +277,8 @@
 	TEST_ASSERT_EQUAL(drone.can_insert_pai(card, user), FALSE, "A mining drone can take a pAI card that left the user's hand.")
 	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone took a pAI card that left the user's hand.")
 
-	// Real try_insert_pai abort path: do_after() returns 0 without a user.
+	// Real try_insert_pai refusal path: without a user, can_insert_pai() refuses the card up front
+	// (it is in the human's hands, not a null user's), so do_after() is never reached.
 	user.put_in_hands(card)
 	TEST_ASSERT_EQUAL(drone.try_insert_pai(card, null), TRUE, "Inserting a pAI card into a mining drone without a user was not handled.")
 	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone took a pAI card that nobody inserted.")
@@ -513,6 +514,7 @@
 		return
 	pilot.ClickOn(drone, "")
 	var/mob/living/simple_animal/cow/target = allocate(/mob/living/simple_animal/cow, get_step(drone, EAST))
+	target.faction = drone.faction //Same faction on purpose, rather than relying on both defaults matching.
 	var/start_health = target.health
 	pilot.ClickOn(target, "")
 	TEST_ASSERT_EQUAL(target.health, start_health, "The slotted pAI made the mining drone attack a cow of its own faction.")
