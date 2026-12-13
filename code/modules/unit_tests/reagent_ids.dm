@@ -11,12 +11,12 @@
 			// figure out how to change this test. :^)
 			var/datum/reagent/parent_type = type2parent(reagent_path)
 			if(ispath(parent_type, /datum/reagent) && initial(parent_type.id) == EXPLICITLY_INVALID_REAGENT_ID)
-				fail("[reagent_path] does not specify an ID")
+				TEST_FAIL("[reagent_path] does not specify an ID")
 			continue
-		if(id == EVEN_MORE_EXPLICITLY_INVALID_REAGENT_ID) //same thing can happen with this nested thing and I ain't fixing it properlike 
+		if(id == EVEN_MORE_EXPLICITLY_INVALID_REAGENT_ID) //same thing can happen with this nested thing and I ain't fixing it properlike
 			var/datum/reagent/parent_type = type2parent(reagent_path)
 			if(ispath(parent_type, /datum/reagent) && initial(parent_type.id) == EVEN_MORE_EXPLICITLY_INVALID_REAGENT_ID)
-				fail("[reagent_path] does not specify an ID")
+				TEST_FAIL("[reagent_path] does not specify an ID")
 		if(id_to_reagents[id])
 			id_to_reagents[id] += reagent_path
 		else
@@ -25,4 +25,4 @@
 	for(var/id in id_to_reagents)
 		var/list/reagents = id_to_reagents[id]
 		if(reagents.len != 1)
-			fail("Reagent ID [id] is used by more than one type: [json_encode(reagents)]")
+			TEST_FAIL("Reagent ID [id] is used by more than one type: [json_encode(reagents)]")

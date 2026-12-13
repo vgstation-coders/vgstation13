@@ -364,6 +364,7 @@
 		return FALSE
 	if(!get_mind_ui_schema(mind_ui_schema))
 		return FALSE
+	// Refused to ghosts that can re-enter their body, aghosted admins among them: they keep the HTML window, see /mob/proc/CanUseMindWindows()
 	if(!user.OpenWindow(/datum/mind_ui/window/vending, src, mind_ui_schema))
 		return FALSE
 	user << browse(null, "window=vending")

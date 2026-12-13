@@ -14,7 +14,9 @@
 	  activeUIs list, and they're shown and hidden with mob.DisplayUI(ID) and mob.HideUI(ID). They live as long as the mind.
 
 	* Windows (/datum/mind_ui/window) are interfaces for one specific datum, their host (a machine, an item, a z-level...).
-	  Open one with mind.OpenWindow(type, host). A mind has at most one window of each type per host, stored in activeWindows.
+	  Open one with mob.OpenWindow(type, host), which refuses mobs that aren't their mind's current mob, like ghosts that can
+	  re-enter their body (see /mob/proc/CanUseMindWindows()), or with mind.OpenWindow(type, host).
+	  A mind has at most one window of each type per host, stored in activeWindows.
 	  - Who may use a window is decided by a TGUI state, by default the host's own (see /datum/mind_ui/window/proc/GetState()),
 	    so range, incapacitation, silicon and admin ghost rules match the host's TGUI interface. The state is checked again
 	    whenever the user or the host moves, and before every click.
@@ -167,12 +169,19 @@ var/list/mind_ui_ID2type = list()
 	if (mind)
 		mind.UpdateUIScreenLoc()
 
+// Whether this mob can be shown windows: they're drawn on mind.current's screen, and only mind.current may click them.
+// Ghosts that can re-enter their body, aghosted admins among them, keep a reference to its mind while mind.current stays the
+// body, so a window opened for them would go to the body: nobody would see it, and their clicks would be refused.
+/mob/proc/CanUseMindWindows()
+	return mind && mind.current == src
+
+// Return null without opening anything if this mob can't be shown windows, see CanUseMindWindows()
 /mob/proc/OpenWindow(var/window_type, var/datum/host, var/schema_id = null)
-	if (mind)
+	if (CanUseMindWindows())
 		return mind.OpenWindow(window_type, host, schema_id)
 
 /mob/proc/OpenSchemaWindow(var/schema_id, var/datum/host)
-	if (mind)
+	if (CanUseMindWindows())
 		return mind.OpenSchemaWindow(schema_id, host)
 
 /mob/proc/UpdateUIElementIcon(var/element_type)
