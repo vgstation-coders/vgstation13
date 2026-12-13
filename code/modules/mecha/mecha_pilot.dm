@@ -233,6 +233,10 @@
 
 /obj/mecha/proc/empty_bad_contents(var/list/extra_stuff=null) //stuff that shouldn't be there, possibly caused by the driver dropping it while inside the mech
 	for(var/obj/O in src)
+		// The integrated pAI card is the slot, not loose contents: it stays until
+		// pai_release() ejects it on the exits that should.
+		if(O == integratedpai)
+			continue
 		if(O in mech_parts) //One of our internal components
 			continue
 		if(O in equipment) //It's our equipment

@@ -178,6 +178,10 @@
 	if(P.client && cursor_enabled)
 		P.client.mouse_pointer_icon = file("icons/mouse/mecha_mouse.dmi")
 	refresh_spells()
+	// go_out() above can empty loose contents on some chassis; the card is the
+	// slot, so make sure it is back home before the pilot is announced.
+	if(P.card && !QDELETED(P.card) && P.card.loc != src)
+		P.card.forceMove(src)
 	log_message("[P] took the pilot's seat.")
 	log_admin("[key_name(P)] took the pilot's seat of \the [src] at X=[x];Y=[y];Z=[z]")
 	message_admins("[key_name(P)] took the pilot's seat of \the [src]. (<A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[x];Y=[y];Z=[z]'>JMP</a>)")
