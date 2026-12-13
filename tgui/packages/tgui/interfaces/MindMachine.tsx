@@ -101,13 +101,16 @@ export const MindMachine = () => {
           </div>
         </div>
       </div>
-      <div style={{ float: 'left', width: '45%' }}>
-        <div className="itemLabel">
+      <div style={{ float: 'left', width: '45%', minWidth: 0 }}>
+        <div className="itemLabel" style={{ width: '100%' }}>
           <span className="red">
             <b>Pod One</b>
           </span>
         </div>
-        <div className="statusDisplay" style={{ width: '100%' }}>
+        <div
+          className="statusDisplay"
+          style={{ width: '100%', boxSizing: 'border-box' }}
+        >
           <div className="statusLabel">Name:</div>
           <br />
           {!!occupantScan && <span className="average">{occData.nameOne}</span>}
@@ -123,13 +126,16 @@ export const MindMachine = () => {
           )}
         </div>
       </div>
-      <div style={{ float: 'right', width: '45%' }}>
-        <div className="itemLabel">
+      <div style={{ float: 'right', width: '45%', minWidth: 0 }}>
+        <div className="itemLabel" style={{ width: '100%' }}>
           <span className="blue">
             <b>Pod Two</b>
           </span>
         </div>
-        <div className="statusDisplay" style={{ width: '100%' }}>
+        <div
+          className="statusDisplay"
+          style={{ width: '100%', boxSizing: 'border-box' }}
+        >
           <div className="statusLabel">Name:</div>
           <br />
           {!!occupantScan && <span className="average">{occData.nameTwo}</span>}
