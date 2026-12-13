@@ -448,7 +448,7 @@
 					"\[Air\]" = "grey", \
 					"\[CAUTION\]" = "yellow", \
 					"\[Rn\]" = "green", \
-					"\[O2★\]" = "cyan", \
+					"\[O2β\]" = "cyan", \
 				)
 				var/label = tgui_input_list(usr, "Choose canister label", "Gas canister", colors)
 				if (label)

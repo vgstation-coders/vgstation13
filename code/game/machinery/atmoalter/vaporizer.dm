@@ -154,13 +154,14 @@
 			investigation_log(I_ATMOS, "had its valve [on ? "opened" : "closed"] by [key_name(usr)].")
 		if("set_mixrate")
 			var/new_rate = tgui_input_number(usr, "Units of vapor salts per tick:", "New mix rate", mixrate, 50, 0)
+			// The old prompt assigned input()'s null and clamped it, landing on 0.
 			if(isnull(new_rate))
-				return FALSE
+				new_rate = 0
 			mixrate = round(clamp(new_rate, 0, 50))
 		if("set_mixratio")
 			var/new_ratio = tgui_input_number(usr, "Percentage of oxygen to synthesize:", "New mix ratio", mixratio, 100, 0)
 			if(isnull(new_ratio))
-				return FALSE
+				new_ratio = 0
 			mixratio = round(clamp(new_ratio, 0, 100))
 		if("prepare_dump")
 			if(!screen && !allowed(usr)) //This is pretty much only to dump now

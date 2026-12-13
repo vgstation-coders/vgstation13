@@ -1069,7 +1069,8 @@ var/global/list/air_alarms = list()
 		else
 			max_temperature = temperature_threshold.max_1() - T0C
 			min_temperature = temperature_threshold.min_1() - T0C
-		var/input_temperature = tgui_input_number(usr, "What temperature (in C) would you like the system to target? (Capped between [min_temperature]C and [max_temperature]C).\n\nNote that the cooling unit in this air alarm can not go below [MIN_TEMPERATURE - T0C]C or above [MAX_TEMPERATURE - T0C]C by itself. ", "Thermostat Controls", config.target_temperature - T0C, max_temperature, min_temperature, round_value = FALSE)
+		// The old thermostat prompt started empty; do not pre-fill it with the current target.
+		var/input_temperature = tgui_input_number(usr, "What temperature (in C) would you like the system to target? (Capped between [min_temperature]C and [max_temperature]C).\n\nNote that the cooling unit in this air alarm can not go below [MIN_TEMPERATURE - T0C]C or above [MAX_TEMPERATURE - T0C]C by itself. ", "Thermostat Controls", null, max_temperature, min_temperature, round_value = FALSE)
 		if(isnull(input_temperature))
 			return TRUE
 		input_temperature = round(clamp(input_temperature, min_temperature, max_temperature) + T0C, 0.01)
@@ -1120,7 +1121,14 @@ var/global/list/air_alarms = list()
 						var/env = params["env"]
 						var/threshold = text2num(params["var"])
 						var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
-						var/newval = tgui_input_number(usr, "Enter [thresholds[threshold]] for [env]", "Alarm triggers", 0, 100000, -1, round_value = FALSE)
+						// Bound the prompt to the range set_threshold() itself clamps to, so the
+						// dialog cannot offer values the alarm would silently cut back.
+						var/threshold_max = 200
+						if(env == "temperature")
+							threshold_max = 5000
+						else if(env == "pressure")
+							threshold_max = 50*ONE_ATMOSPHERE
+						var/newval = tgui_input_number(usr, "Enter [thresholds[threshold]] for [env]", "Alarm triggers", 0, threshold_max, -1, round_value = FALSE)
 						if (isnull(newval) || !buttonCheck(usr) || !ui || ui.status != UI_INTERACTIVE)
 							return TRUE
 						set_threshold(env, threshold, newval, 1)
