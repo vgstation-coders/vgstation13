@@ -610,6 +610,8 @@ a {
 		return TRUE
 	if(usr && !isAdminGhost(usr) && !issilicon(usr) && (usr.restrained() || usr.lying || usr.stat))
 		return TRUE
+	// The old Topic recorded the user of every accepted act; the AME explosion log reads it.
+	add_hiddenprint(usr)
 	return FALSE
 
 /obj/machinery/attack_ai(mob/user as mob)

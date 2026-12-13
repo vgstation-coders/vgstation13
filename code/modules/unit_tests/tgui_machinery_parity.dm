@@ -52,3 +52,25 @@
 	TEST_ASSERT_EQUAL(prefs.get_pref(/datum/preference_setting/toggle/tgui_input), FALSE, "A disabled preference did not give its default.")
 	TEST_ASSERT_EQUAL(prefs.get_pref(/datum/preference_setting/toggle/tgui_input_swapped), FALSE, "tgui_input_swapped did not give its default.")
 	TEST_ASSERT_EQUAL(prefs.get_pref(/datum/preference_setting/toggle/tgui_input_large), FALSE, "tgui_input_large did not give its default.")
+// Bleeding-Edge's /obj/machinery/Topic ran add_hiddenprint(usr) for every accepted act, which is how
+// the AME explosion names who last used the console (fingerprintslast).
+/obj/machinery/unit_test_bare_machine/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	return TRUE
+
+/datum/unit_test/machinery_act_records_hiddenprint/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/unit_test_bare_machine/machine = allocate(/obj/machinery/unit_test_bare_machine)
+	machine.stat = 0
+	var/datum/tgui/ui = allocate(/datum/tgui, user, machine, "ChemDispenser", "Chem Dispenser")
+	// add_hiddenprint() ignores a mob without a key.
+	user.key = "unit_test_hiddenprint"
+	usr = user
+	machine.ui_act("anything", list(), ui)
+	usr = null
+	var/last = machine.fingerprintslast
+	// A keyed mob left in the test area would be replaced by a ghost when it is deleted.
+	user.key = null
+	TEST_ASSERT_EQUAL(last, "unit_test_hiddenprint", "An accepted act did not record who used the machine.")
