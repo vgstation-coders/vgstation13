@@ -342,7 +342,7 @@
 
 	..()
 
-	SStgui.update_uis(src) // Update all NanoUIs attached to src
+	SStgui.update_uis(src) // Update every TGUI window attached to src
 
 
 /obj/machinery/portable_atmospherics/canister/attack_paw(var/mob/user as mob)

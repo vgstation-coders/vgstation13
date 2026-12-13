@@ -1,4 +1,4 @@
-var/list/wizard_apprentice_setups_nanoui = list()
+var/list/wizard_apprentice_setups = list()
 var/list/wizard_apprentice_setups_by_name = list()
 
 /datum/wizard_apprentice_setup
@@ -94,7 +94,7 @@ var/list/wizard_apprentice_setups_by_name = list()
 
 /obj/item/wizard_apprentice_contract/ui_data(mob/user)
 	var/list/data = list()
-	data["setups"] = wizard_apprentice_setups_nanoui
+	data["setups"] = wizard_apprentice_setups
 	data["summoning"] = chosen_setup?.name
 	data["forced_name"] = forced_apprentice_name
 	data["forced_gender"] = forced_apprentice_gender

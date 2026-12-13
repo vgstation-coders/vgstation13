@@ -46,43 +46,43 @@
 	machine.queue = list()
 	machine.screen = 0
 
-	parity_expect(parity_act(machine, "screen", list("screen" = 0), ui), FALSE, "[machine.nano_file] screen: unchanged screen does not refresh")
+	parity_expect(parity_act(machine, "screen", list("screen" = 0), ui), FALSE, "[machine.ui_variant] screen: unchanged screen does not refresh")
 	var/new_screen = max(1, screen_value)
-	parity_expect(parity_act(machine, "screen", list("screen" = new_screen), ui), TRUE, "[machine.nano_file] screen: change refreshes")
-	parity_expect(machine.screen, new_screen, "[machine.nano_file] screen: stored")
+	parity_expect(parity_act(machine, "screen", list("screen" = new_screen), ui), TRUE, "[machine.ui_variant] screen: change refreshes")
+	parity_expect(machine.screen, new_screen, "[machine.ui_variant] screen: stored")
 
-	parity_expect(parity_act(machine, "add_to_queue", list("add_to_queue" = "1[set_name]"), ui), TRUE, "[machine.nano_file] add_to_queue: handled")
-	parity_expect(design in machine.queue, TRUE, "[machine.nano_file] add_to_queue: design queued")
+	parity_expect(parity_act(machine, "add_to_queue", list("add_to_queue" = "1[set_name]"), ui), TRUE, "[machine.ui_variant] add_to_queue: handled")
+	parity_expect(design in machine.queue, TRUE, "[machine.ui_variant] add_to_queue: design queued")
 
 	parity_act(machine, "build", list("build" = "1[set_name]"), ui)
-	parity_expect(machine.stopped, 1, "[machine.nano_file] build: refused without materials")
-	parity_expect(machine.being_built, null, "[machine.nano_file] build: nothing under construction")
+	parity_expect(machine.stopped, 1, "[machine.ui_variant] build: refused without materials")
+	parity_expect(machine.being_built, null, "[machine.ui_variant] build: nothing under construction")
 
-	parity_expect(parity_act(machine, "remove_from_queue", list("remove_from_queue" = 1), ui), TRUE, "[machine.nano_file] remove_from_queue: handled")
-	parity_expect(machine.queue.len, 0, "[machine.nano_file] remove_from_queue: queue emptied")
+	parity_expect(parity_act(machine, "remove_from_queue", list("remove_from_queue" = 1), ui), TRUE, "[machine.ui_variant] remove_from_queue: handled")
+	parity_expect(machine.queue.len, 0, "[machine.ui_variant] remove_from_queue: queue emptied")
 
-	parity_expect(parity_act(machine, "queue_part_set", list("queue_part_set" = set_name), ui), TRUE, "[machine.nano_file] queue_part_set: handled")
-	parity_expect(design in machine.queue, TRUE, "[machine.nano_file] queue_part_set: set queued")
+	parity_expect(parity_act(machine, "queue_part_set", list("queue_part_set" = set_name), ui), TRUE, "[machine.ui_variant] queue_part_set: handled")
+	parity_expect(design in machine.queue, TRUE, "[machine.ui_variant] queue_part_set: set queued")
 
-	parity_expect(parity_act(machine, "clear_queue", list(), ui), TRUE, "[machine.nano_file] clear_queue: handled")
-	parity_expect(machine.queue.len, 0, "[machine.nano_file] clear_queue: queue emptied")
+	parity_expect(parity_act(machine, "clear_queue", list(), ui), TRUE, "[machine.ui_variant] clear_queue: handled")
+	parity_expect(machine.queue.len, 0, "[machine.ui_variant] clear_queue: queue emptied")
 
 	machine.stopped = 1
-	parity_expect(parity_act(machine, "process_queue", list(), ui), TRUE, "[machine.nano_file] process_queue: handled")
-	parity_expect(machine.stopped, 0, "[machine.nano_file] process_queue: resumed")
+	parity_expect(parity_act(machine, "process_queue", list(), ui), TRUE, "[machine.ui_variant] process_queue: handled")
+	parity_expect(machine.stopped, 0, "[machine.ui_variant] process_queue: resumed")
 
 	var/amount_before = machine.amount
-	parity_expect(parity_act(machine, "eject", list("eject" = MAT_IRON), ui), TRUE, "[machine.nano_file] eject: handled")
-	parity_expect(machine.amount, amount_before, "[machine.nano_file] eject: amount untouched when the prompt is dismissed")
+	parity_expect(parity_act(machine, "eject", list("eject" = MAT_IRON), ui), TRUE, "[machine.ui_variant] eject: handled")
+	parity_expect(machine.amount, amount_before, "[machine.ui_variant] eject: amount untouched when the prompt is dismissed")
 
 	var/obj/machinery/r_n_d/fabricator/mechanic_fab/fab = machine
 	if(istype(fab) && fab.removable_designs)
-		parity_expect(parity_act(machine, "remove_design", list("remove_design" = "1[set_name]"), ui), TRUE, "[machine.nano_file] remove_design: handled")
-		parity_expect(design in machine.part_sets[set_name], FALSE, "[machine.nano_file] remove_design: design removed")
+		parity_expect(parity_act(machine, "remove_design", list("remove_design" = "1[set_name]"), ui), TRUE, "[machine.ui_variant] remove_design: handled")
+		parity_expect(design in machine.part_sets[set_name], FALSE, "[machine.ui_variant] remove_design: design removed")
 
 	machine.queue = list(design)
-	parity_expect(parity_act(machine, "sync", list(), ui), TRUE, "[machine.nano_file] sync: handled")
-	parity_expect(machine.queue.len, 0, "[machine.nano_file] sync: queue cleared before the sync")
+	parity_expect(parity_act(machine, "sync", list(), ui), TRUE, "[machine.ui_variant] sync: handled")
+	parity_expect(machine.queue.len, 0, "[machine.ui_variant] sync: queue cleared before the sync")
 
 /datum/unit_test/tgui_parity_b/genfab/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)

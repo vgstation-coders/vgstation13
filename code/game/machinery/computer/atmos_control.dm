@@ -80,13 +80,13 @@ var/global/list/atmos_controllers = list()
 /obj/machinery/computer/atmoscontrol/proc/set_threshold(var/datum/airalarm_threshold/threshold, var/threshold_name, var/index, var/value)
 	if (value < 0)
 		value = -1.0
-	else if (threshold_name=="temperature" && value>5000)
-		value = 5000
-	else if (threshold_name=="pressure" && value>50*ONE_ATMOSPHERE)
-		value = 50*ONE_ATMOSPHERE
-	else if (threshold_name!="temperature" && threshold_name!="pressure" && value>200)
-		value = 200
 	else
+		if (threshold_name == "temperature")
+			value = min(value, AIR_ALARM_THRESHOLD_MAX_TEMPERATURE)
+		else if (threshold_name == "pressure")
+			value = min(value, AIR_ALARM_THRESHOLD_MAX_PRESSURE)
+		else
+			value = min(value, AIR_ALARM_THRESHOLD_MAX_GAS)
 		value = round(value,0.01)
 	threshold.adjust_threshold(value, index)
 
@@ -220,11 +220,11 @@ var/global/list/atmos_controllers = list()
 	var/list/tmplist = list()
 	for(var/preset in airalarm_presets)
 		var/datum/airalarm_configuration/preset/preset_datum = airalarm_presets[preset]
-		tmplist[++tmplist.len] = preset_datum.nanoui_preset_data()
+		tmplist[++tmplist.len] = preset_datum.preset_data()
 	data["presets"] = tmplist
 
 	if(selected_preset)
-		data["selected_preset"] = selected_preset.nanoui_preset_data()
+		data["selected_preset"] = selected_preset.preset_data()
 		data["selected_preset_name"] = selected_preset.name
 	else
 		data["selected_preset"] = null
@@ -507,11 +507,11 @@ var/global/list/atmos_controllers = list()
 			var/index = text2num(params["index"])
 			var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
 			// Bound the prompt to the same range set_threshold() clamps to.
-			var/threshold_max = 200
+			var/threshold_max = AIR_ALARM_THRESHOLD_MAX_GAS
 			if(env == "temperature")
-				threshold_max = 5000
+				threshold_max = AIR_ALARM_THRESHOLD_MAX_TEMPERATURE
 			else if(env == "pressure")
-				threshold_max = 50*ONE_ATMOSPHERE
+				threshold_max = AIR_ALARM_THRESHOLD_MAX_PRESSURE
 			var/newval = tgui_input_number(usr, "Enter [thresholds[index]] for [env]", "Alarm triggers", selected.get_index(index), threshold_max, -1, round_value = FALSE)
 			if(isnull(newval))
 				return TRUE

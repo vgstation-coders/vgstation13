@@ -27,7 +27,7 @@ type Material = {
 
 type Data = {
   materials: Material[];
-  nano_file: string;
+  ui_variant: string;
   parts: Record<string, Design[]>;
   queue: QueueItem[];
   screen: number;
@@ -602,8 +602,8 @@ export const Fabricator = () => {
 
   return (
     <ClassicWindow width={1040} height={750} scrollable>
-      {data.nano_file === 'exofab.tmpl' && <Exofab act={act} data={data} />}
-      {data.nano_file === 'podfab.tmpl' && <Podfab act={act} data={data} />}
+      {data.ui_variant === 'exofab' && <Exofab act={act} data={data} />}
+      {data.ui_variant === 'podfab' && <Podfab act={act} data={data} />}
     </ClassicWindow>
   );
 };

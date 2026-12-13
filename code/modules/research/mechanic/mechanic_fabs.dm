@@ -12,7 +12,7 @@
 	icon = 'icons/obj/machines/mechanic.dmi'
 	icon_state = "genfab"
 	max_material_storage = GEN_FAB_BASESTORAGE
-	nano_file = "genfab.tmpl"
+	ui_variant = "genfab"
 	var/list/design_types = GENFAB | IMPRINTER | PROTOLATHE | AUTOLATHE | MECHFAB | PODFAB | MULTIOUTPUT
 	var/removable_designs = 1
 	var/plastic_added = 1 //if plastic costs are added for designs - the autolathe doesn't have this
@@ -165,7 +165,7 @@
 			set_name_list.Add(list(list("name" = part.name, "cost" = output_part_cost(part), "time" = get_construction_time_w_coeff(part)/10, "command1" = list("add_to_queue" = "[i][set_name]"), "command2" = list("build" = "[i][set_name]"), "command3" = list("remove_design" = "[i][set_name]"))))
 		parts_list[set_name] = set_name_list
 	data["parts"] = parts_list
-	data["nano_file"] = nano_file
+	data["ui_variant"] = ui_variant
 	return data
 
 /obj/machinery/r_n_d/fabricator/mechanic_fab/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)

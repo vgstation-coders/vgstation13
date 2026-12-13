@@ -29,7 +29,7 @@ type Material = {
 type Data = {
   hacked: number;
   materials: Material[];
-  nano_file: string;
+  ui_variant: string;
   parts: Record<string, Design[]>;
   queue: QueueItem[];
   removableDesigns: number;
@@ -447,27 +447,27 @@ const MEDAL_TABS = [
 
 export const MechanicFab = () => {
   const { act, data } = useBackend<Data>();
-  const nanoFile = data.nano_file ?? '';
+  const uiVariant = data.ui_variant ?? '';
 
   return (
     <ClassicWindow width={850} height={500} scrollable>
-      {nanoFile === 'autolathe.tmpl' && (
+      {uiVariant === 'autolathe' && (
         <CategoryLayout act={act} data={data} tabs={AUTOLATHE_TABS} />
       )}
-      {nanoFile === 'ammolathe.tmpl' && (
+      {uiVariant === 'ammolathe' && (
         <CategoryLayout act={act} data={data} tabs={AMMOLATHE_TABS} />
       )}
-      {nanoFile === 'medalprinter.tmpl' && (
+      {uiVariant === 'medalprinter' && (
         <CategoryLayout act={act} data={data} tabs={MEDAL_TABS} />
       )}
-      {nanoFile === 'genfab.tmpl' && (
+      {uiVariant === 'genfab' && (
         <GenericLayout
           act={act}
           data={data}
           sections={[['Design List', 'Generic']]}
         />
       )}
-      {nanoFile === 'flatpacker.tmpl' && (
+      {uiVariant === 'flatpacker' && (
         <GenericLayout
           act={act}
           data={data}

@@ -543,7 +543,7 @@
 
 	data["queue"] = queue_list
 	data["screen"] = screen
-	data["nano_file"] = nano_file
+	data["ui_variant"] = ui_variant
 	var/list/materials_list = list()
 		//Get the material names
 	for(var/matID in materials.storage)

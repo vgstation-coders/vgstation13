@@ -8,6 +8,8 @@ For vending packs, see vending_packs.dm*/
 // returns an associate list of information needed for cargo consoles.  returns 0 if ID or account is missing
 
 #define ACCOUNT_DB_OFFLINE (!linked_db.activated || linked_db.stat & (BROKEN|NOPOWER|FORCEDISABLE))
+// How far world.time may move while a cargo prompt is open before the answer is discarded.
+#define SUPPLY_PROMPT_TIMEOUT 600
 #define MENTION_DB_OFFLINE to_chat(user, "<span class='warning'>Account database connection lost. Please retry.</span>")
 #define USE_ACCOUNT_ON_ID acc_info["account"] = user.get_worn_id_account(0, user)
 #define USE_CARGO_ACCOUNT acc_info["account"] = department_accounts["Cargo"]
@@ -467,7 +469,7 @@ For vending packs, see vending_packs.dm*/
 			else
 				to_chat(usr, "<span class='warning'>You cannot afford any crates.</span>")
 			return TRUE
-		var/timeout = world.time + 600
+		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
 		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN,FALSE,FALSE)
 		if(world.time > timeout || isnull(reason))
 			return TRUE
@@ -545,7 +547,7 @@ For vending packs, see vending_packs.dm*/
 		return TRUE
 
 	if(action == "search")
-		var/timeout = world.time + 600
+		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
 		var/query = tgui_input_text(usr,"Name of the crate you're looking for?","Search Query:","",MAX_MESSAGE_LEN,FALSE,FALSE)
 		if(world.time > timeout || isnull(query))
 			return TRUE
@@ -857,7 +859,7 @@ For vending packs, see vending_packs.dm*/
 			else
 				to_chat(usr, "<span class='warning'>You cannot afford any crates.</span>")
 			return TRUE
-		var/timeout = world.time + 600
+		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
 		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN,FALSE,FALSE)
 		if(world.time > timeout || isnull(reason))
 			return TRUE
@@ -911,7 +913,7 @@ For vending packs, see vending_packs.dm*/
 		return TRUE
 
 	if(action == "search")
-		var/timeout = world.time + 600
+		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
 		var/query = tgui_input_text(usr,"Name of the crate you're looking for?","Search Query:","",MAX_MESSAGE_LEN,FALSE,FALSE)
 		if(world.time > timeout || isnull(query))
 			return TRUE

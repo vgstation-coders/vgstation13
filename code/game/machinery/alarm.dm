@@ -135,14 +135,14 @@
 	to_return.scrubbed_gases = scrubbed_gases.Copy()
 	return to_return
 
-// Returns this configuration formatted as a string->data list for use in nanoUI. Please do not use this anywhere else.
-/datum/airalarm_configuration/proc/nanoui_config_data()
+// Returns this configuration formatted as a string->data list for the air alarm window. Please do not use this anywhere else.
+/datum/airalarm_configuration/proc/config_data()
 	var/data[0]
 	var/list/noteworthy_gas_thresholds = list()
 	for(var/gas_id in gas_thresholds)
 		var/datum/airalarm_threshold/threshold = gas_thresholds[gas_id]
 		var/datum/gas/target_gas = XGM.gases[gas_id]
-		// Reason for this is complicated, but tl;dr nanoui doesn't support nested for loops so we do this.
+		// The window reads each threshold as a flat list of its four bounds, so flatten it here.
 		var/list/raw_values_formatted = list()
 		raw_values_formatted["min2"] = threshold.min_2()
 		raw_values_formatted["min1"] = threshold.min_1()
@@ -184,8 +184,8 @@
 	to_return.scrubbed_gases = scrubbed_gases.Copy()
 	return to_return
 
-/datum/airalarm_configuration/preset/proc/nanoui_preset_data()
-	var/data = nanoui_config_data()
+/datum/airalarm_configuration/preset/proc/preset_data()
+	var/data = config_data()
 	data["name"] = name
 	data["desc"] = desc
 	data["core"] = core
@@ -753,12 +753,12 @@ var/global/list/air_alarms = list()
 	value = max(value, -1.0)
 	if(env == "temperature")
 		target = config.temperature_threshold
-		value = min(value, 5000)
+		value = min(value, AIR_ALARM_THRESHOLD_MAX_TEMPERATURE)
 	else if(env == "pressure")
 		target = config.pressure_threshold
-		value = min(value, 50*ONE_ATMOSPHERE)
+		value = min(value, AIR_ALARM_THRESHOLD_MAX_PRESSURE)
 	else
-		value = min(value, 200)
+		value = min(value, AIR_ALARM_THRESHOLD_MAX_GAS)
 		value = round(value, 0.01)
 		if(env == "other")
 			target = config.other_gas_threshold
@@ -948,7 +948,7 @@ var/global/list/air_alarms = list()
 	var/data[0]
 	data["air"]=ui_air_status()
 	data["alarmActivated"]=alarmActivated //|| local_danger_level==2
-	data["thresholds"]=config.nanoui_config_data()
+	data["thresholds"]=config.config_data()
 	// Locked when:
 	//   Not sent from atmos console AND
 	//   Not silicon AND locked AND
@@ -1126,11 +1126,11 @@ var/global/list/air_alarms = list()
 						var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
 						// Bound the prompt to the range set_threshold() itself clamps to, so the
 						// dialog cannot offer values the alarm would silently cut back.
-						var/threshold_max = 200
+						var/threshold_max = AIR_ALARM_THRESHOLD_MAX_GAS
 						if(env == "temperature")
-							threshold_max = 5000
+							threshold_max = AIR_ALARM_THRESHOLD_MAX_TEMPERATURE
 						else if(env == "pressure")
-							threshold_max = 50*ONE_ATMOSPHERE
+							threshold_max = AIR_ALARM_THRESHOLD_MAX_PRESSURE
 						var/newval = tgui_input_number(usr, "Enter [thresholds[threshold]] for [env]", "Alarm triggers", 0, threshold_max, -1, round_value = FALSE)
 						if (isnull(newval) || !buttonCheck(usr) || !ui || ui.status != UI_INTERACTIVE)
 							return TRUE
