@@ -1,5 +1,0 @@
-author: DamianX
-delete-after: true
-changes:
-- bugfix: The pre-game countdown now pauses while nobody is connected, and restarts
-    when someone joins.
