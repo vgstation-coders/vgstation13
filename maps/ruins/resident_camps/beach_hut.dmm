@@ -1,0 +1,210 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"c" = (
+/obj/item/device/flashlight/torch{
+	on = 1
+	},
+/turf/simulated/floor/wood,
+/area/ruin/resident_camp)
+"d" = (
+/obj/item/anvil,
+/obj/item/weapon/hammer,
+/obj/item/weapon/reagent_containers/glass/bucket/water_filled,
+/turf/unsimulated/floor/planetary/sand,
+/area/exposed_ruin/resident_camp)
+"f" = (
+/obj/structure/reagent_dispensers/cauldron/barrel/wood/water,
+/turf/simulated/floor/wood,
+/area/ruin/resident_camp)
+"h" = (
+/obj/item/weapon/reagent_containers/glass/bucket/wooden,
+/turf/unsimulated/floor/planetary/sand,
+/area/exposed_ruin/resident_camp)
+"q" = (
+/obj/structure/bed,
+/obj/item/weapon/bedsheet/blue,
+/obj/effect/landmark/planet_resident,
+/turf/simulated/floor/wood,
+/area/ruin/resident_camp)
+"r" = (
+/obj/item/stack/sheet/wood{
+	amount = 10
+	},
+/turf/unsimulated/floor/planetary/sand,
+/area/exposed_ruin/resident_camp)
+"t" = (
+/obj/item/stack/sheet/metal{
+	amount = 10
+	},
+/obj/item/weapon/grown/log/tree,
+/obj/item/weapon/grown/log/tree,
+/obj/item/weapon/grown/log/tree,
+/obj/item/weapon/grown/log/tree,
+/obj/item/weapon/storage/fancy/matchbox,
+/turf/unsimulated/floor/planetary/sand,
+/area/exposed_ruin/resident_camp)
+"u" = (
+/turf/simulated/floor/wood,
+/area/ruin/resident_camp)
+"v" = (
+/obj/structure/table/woodentable,
+/obj/item/weapon/reagent_containers/food/snacks/catfishmeat,
+/obj/item/weapon/reagent_containers/food/snacks/catfishmeat,
+/turf/simulated/floor/wood,
+/area/ruin/resident_camp)
+"w" = (
+/obj/structure/closet/crate{
+	desc = "A battered cargo crate, crusted with salt. It must have come from a wreck.";
+	name = "washed-up crate"
+	},
+/obj/item/weapon/reagent_containers/food/snacks/beans,
+/obj/item/weapon/reagent_containers/food/snacks/beans,
+/obj/item/weapon/reagent_containers/food/drinks/bottle/rum,
+/obj/item/device/flashlight/flare,
+/obj/item/stack/medical/bruise_pack,
+/turf/unsimulated/floor/planetary/sand,
+/area/exposed_ruin/resident_camp)
+"G" = (
+/obj/machinery/space_heater/campfire{
+	on = 1
+	},
+/turf/unsimulated/floor/planetary/sand,
+/area/exposed_ruin/resident_camp)
+"I" = (
+/turf/unsimulated/floor/planetary/sand,
+/area/exposed_ruin/resident_camp)
+"T" = (
+/obj/machinery/cooking/grill/spit,
+/turf/unsimulated/floor/planetary/sand,
+/area/exposed_ruin/resident_camp)
+"W" = (
+/obj/structure/forge,
+/turf/unsimulated/floor/planetary/sand,
+/area/exposed_ruin/resident_camp)
+"Z" = (
+/turf/simulated/wall/mineral/wood,
+/area/ruin/resident_camp)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+Z
+Z
+u
+u
+I
+I
+a
+a
+"}
+(3,1,1) = {"
+a
+Z
+q
+u
+u
+I
+I
+I
+a
+"}
+(4,1,1) = {"
+a
+Z
+q
+u
+c
+I
+I
+I
+a
+"}
+(5,1,1) = {"
+a
+Z
+u
+v
+u
+I
+T
+I
+a
+"}
+(6,1,1) = {"
+a
+Z
+q
+u
+u
+I
+G
+I
+a
+"}
+(7,1,1) = {"
+a
+Z
+q
+q
+f
+I
+I
+I
+a
+"}
+(8,1,1) = {"
+a
+Z
+Z
+Z
+Z
+I
+r
+I
+a
+"}
+(9,1,1) = {"
+a
+d
+t
+I
+I
+I
+h
+I
+a
+"}
+(10,1,1) = {"
+a
+I
+W
+w
+I
+I
+I
+a
+a
+"}
+(11,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

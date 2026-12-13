@@ -5,6 +5,9 @@
 *.lk
 info.json
 
+# Unit test results
+/data/unit_tests.json
+
 # Temporary file created by the build system
 *.m.dme
 

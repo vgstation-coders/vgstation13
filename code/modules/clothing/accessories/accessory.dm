@@ -85,6 +85,12 @@
 		user.put_in_hands(src)
 		add_fingerprint(user)
 
+/obj/item/clothing/accessory/proc/on_equipped(mob/user)
+	return
+
+/obj/item/clothing/accessory/proc/on_unequipped(mob/user)
+	return
+
 /obj/item/clothing/accessory/proc/on_accessory_interact(mob/user, delayed = 0)
 	if(!attached_to)
 		return
@@ -523,17 +529,32 @@
 	shoes_attached_to.step_sound = null
 	..()
 
+var/global/list/rad_patches = list()
+
 /obj/item/clothing/accessory/rad_patch
 	name = "\improper dosimeter"
 	desc = "A small device that you can attach to your clothing. Records cumulative received radiation."
 	icon_state = "patch_1"
 	var/rad_absorbed = 0
 	var/rad_warn_increment = 10
-	var/rad_last_warn=0
-	var/event_key
+	var/rad_last_warn = 0
+	var/mob/living/carbon/human/registered_on = null
+	var/last_dose_time = null //world.time of the last dose the wearer's irradiation gave this patch, so an ambient pulse never counts that burst twice.
 
 	w_class = W_CLASS_TINY
 	w_type = RECYK_METAL
+
+/obj/item/clothing/accessory/rad_patch/New()
+	..()
+	rad_patches.Add(src)
+
+/obj/item/clothing/accessory/rad_patch/Destroy()
+	rad_patches.Remove(src)
+	unregister_wearer()
+	return ..()
+
+/obj/item/clothing/accessory/rad_patch/proc/receive_pulse(var/pulse_strength)
+	rad_absorbed += pulse_strength
 
 /obj/item/clothing/accessory/rad_patch/attack_self(var/mob/user)
 	to_chat(user, "<span class = 'notice'>You reset \the [src]'s dose counter.</span>")
@@ -548,20 +569,39 @@
 	rads-=user.getarmorabsorb(null,"rad")
 	rads*=(100-user.getarmor(null, "rad"))/100
 	rad_absorbed += max(rads,0)
+	last_dose_time = world.time
 	
 	if (rad_absorbed>rad_last_warn+rad_warn_increment)
 		to_chat(user, "<span class = 'warning'>\the [src] beeps \"cumulative dose: [floor(rad_absorbed/rad_warn_increment)*rad_warn_increment] rads\"</span>")
 		rad_last_warn=floor(rad_absorbed/rad_warn_increment)*rad_warn_increment
 
+/obj/item/clothing/accessory/rad_patch/proc/register_wearer(var/mob/living/carbon/human/user)
+	if(!ishuman(user) || user == registered_on || QDELETED(src))
+		return
+	unregister_wearer()
+	registered_on = user
+	user.register_event(/event/irradiate, src, nameof(src::check_rads()))
+
+/obj/item/clothing/accessory/rad_patch/proc/unregister_wearer()
+	if(!registered_on)
+		return
+	registered_on.unregister_event(/event/irradiate, src, nameof(src::check_rads()))
+	registered_on = null
+
 /obj/item/clothing/accessory/rad_patch/on_attached(obj/item/clothing/C)
 	..()
-	if(ismob(C.loc))
-		var/mob/user = C.loc
-		user.register_event(/event/irradiate, src, nameof(src::check_rads()))
+	if(ismob(C.loc) && C.is_worn_by(C.loc))
+		register_wearer(C.loc)
 
 /obj/item/clothing/accessory/rad_patch/on_removed(mob/user)
+	unregister_wearer()
 	..()
-	user?.unregister_event(/event/irradiate, src, nameof(src::check_rads()))
+
+/obj/item/clothing/accessory/rad_patch/on_equipped(mob/user)
+	register_wearer(user)
+
+/obj/item/clothing/accessory/rad_patch/on_unequipped(mob/user)
+	unregister_wearer()
 
 /obj/item/clothing/accessory/rad_patch/examine(mob/user)
 	..(user)

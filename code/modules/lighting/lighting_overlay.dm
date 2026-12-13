@@ -11,6 +11,10 @@
 	layer            = LIGHTING_LAYER
 	invisibility     = INVISIBILITY_LIGHTING
 
+	#ifdef OPENDREAM_LIGHTS_EXIST
+	appearance_flags = OPENDREAM_LIGHTMAP // See /datum/light_source/proc/update_client_light()
+	#endif
+
 	var/needs_update = FALSE
 
 	#if WORLD_ICON_SIZE != 32
@@ -52,6 +56,30 @@
 		qdel(src)
 		return
 
+#ifdef OPENDREAM_LIGHTS_EXIST
+	// OpenDream draws the light here itself (see /datum/light_source/proc/update_client_light()), except where nano paint
+	// glows by itself. All that's left to do is make lit turfs visible in the dark.
+	if (T.paint_overlay && T.paint_overlay.nano_paint)
+		var/list/RGB = rgb2num(T.paint_overlay.main_color)
+		var/nano_R = RGB[1]/255
+		var/nano_G = RGB[2]/255
+		var/nano_B = RGB[3]/255
+		luminosity = 3
+		appearance_flags &= ~OPENDREAM_LIGHTMAP
+		color  = list(
+			nano_R, nano_G, nano_B, 0,
+			nano_R, nano_G, nano_B, 0,
+			nano_R, nano_G, nano_B, 0,
+			nano_R, nano_G, nano_B, 0,
+			0, 0, 0, 1
+		)
+	else
+		appearance_flags |= OPENDREAM_LIGHTMAP
+		if (T.paint_overlay && (T.paint_overlay.paintlights.len > 0))
+			luminosity = 2
+		else
+			luminosity = (T.affecting_lights && T.affecting_lights.len) ? 1 : 0
+#else
 	if (!T.lighting_corners_initialised || !T.corners)//may happen due to nano paint
 		T.generate_missing_corners()
 
@@ -96,6 +124,7 @@
 			luminosity = 2
 		else
 			luminosity = max > LIGHTING_SOFT_THRESHOLD
+#endif
 
 // Variety of overrides so the overlays don't get affected by weird things.
 
