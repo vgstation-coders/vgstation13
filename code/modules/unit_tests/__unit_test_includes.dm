@@ -54,6 +54,7 @@
 #include "transform_spells.dm"
 #include "turretid.dm"
 #include "vector.dm"
+#include "vending_mind_ui.dm"
 #include "vent_scrubber.dm"
 #include "vision_effects.dm"
 #include "weather_damage.dm"
