@@ -81,10 +81,21 @@
 		TEST_FAIL("pick_planet_type() picked something that isn't a planet type.")
 
 //Each modifier scales the dynamic rulesets it names, and only those
+//Swaps in its own dynamic gamemode and puts the round's back afterwards
+/datum/unit_test/sector_modifier/rulesets
+	var/datum/gamemode/old_mode
+	var/swapped_mode = FALSE
+
+/datum/unit_test/sector_modifier/rulesets/Destroy()
+	if(swapped_mode)
+		ticker.mode = old_mode
+	..()
+
 /datum/unit_test/sector_modifier/rulesets/start()
-	var/datum/gamemode/old_mode = ticker.mode
+	old_mode = ticker.mode
 	var/datum/gamemode/dynamic/D = new
 	ticker.mode = D
+	swapped_mode = TRUE
 	D.can_start() //Builds the ruleset lists
 	var/list/rules = D.roundstart_rules + D.latejoin_rules + D.midround_rules
 
@@ -106,8 +117,6 @@
 		for(var/weighted_type in SM.ruleset_weights)
 			if(!(weighted_type in matched))
 				TEST_FAIL("[modifier_type] weights [weighted_type], but no ruleset matches it.")
-
-	ticker.mode = old_mode
 
 //Scans take longer and find more encounters
 /datum/unit_test/sector_modifier/scanner/start()
