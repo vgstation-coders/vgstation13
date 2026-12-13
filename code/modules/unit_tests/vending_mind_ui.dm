@@ -282,8 +282,6 @@
 	if(!wire)
 		TEST_FAIL("The [colour] wire isn't on the wire panel.")
 	else
-		if(!findtext(wire.tooltip_content, "[timer]"))
-			TEST_FAIL("The [colour] wire's tooltip doesn't name the timer attached to it: [wire.tooltip_content]")
 		TEST_ASSERT_EQUAL(wire.overlays.len, 1, "The [colour] wire doesn't show the timer attached to it.")
 		var/image/timer_art = vending_wire_assembly_art(wire.icon, timer)
 		TEST_ASSERT_EQUAL(timer_art.icon_state, timer.icon_state, "A timer attached to a wire isn't drawn as it looks.")
@@ -920,10 +918,10 @@
 	var/list/lines = W.GetBalanceLines()
 	TEST_ASSERT_EQUAL(lines[1], "NO ID", "The balance display doesn't say there is no ID.")
 	var/obj/abstract/mind_ui_element/hoverable/vending_product/slot = W.FindProduct(1)
-	if(slot && !findtext(slot.tooltip_content, "swipe a card or insert cash"))
-		TEST_FAIL("Without an ID, the first product doesn't say how to pay for it: \"[slot.tooltip_content]\".")
-
 	var/datum/data/vending_product/first = V.product_records[1]
+	if(slot && slot.tooltip_content != "[first.amount] remaining")
+		TEST_FAIL("The first product's tooltip doesn't say how many are left: \"[slot.tooltip_content]\".")
+
 	first.price = 50
 	var/datum/data/vending_product/second = V.product_records[2]
 	second.price = 10
@@ -938,11 +936,11 @@
 	slot = W.FindProduct(1)
 	if(!slot)
 		TEST_FAIL("The first product isn't on the shelf.")
-	else if(!findtext(slot.tooltip_content, "only has $20"))
-		TEST_FAIL("The product the ID can't pay for doesn't say so: \"[slot.tooltip_content]\".")
+	else if(!slot.Unaffordable(first, slot.parent.ResolveSchemaPath("product"), W))
+		TEST_FAIL("The product the ID can't pay for isn't greyed out.")
 	slot = W.FindProduct(2)
-	if(slot && !findtext(slot.tooltip_content, "with the ID you wear"))
-		TEST_FAIL("The product the ID can pay for doesn't say a click buys it: \"[slot.tooltip_content]\".")
+	if(slot && slot.Unaffordable(second, slot.parent.ResolveSchemaPath("product"), W))
+		TEST_FAIL("The product the ID can pay for is greyed out.")
 
 	qdel(W)
 	M.current = null

@@ -148,23 +148,27 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 		log_startup_progress("Attempting to generate an away mission...")
 		createRandomZlevel()
 
-	if (!config.skip_fixedvault_generation)
+	if (map.skip_fixedvault_generation)
+		log_startup_progress("Not generating fixed vaults - disabled by the map")
+	else if (config.skip_fixedvault_generation)
+		log_startup_progress("Not generating fixed vaults - SKIP_FIXEDVAULT_GENERATION found in config/config.txt")
+	else
 		watch = start_watch()
 		log_startup_progress("Placing fixed space structures...")
 		generate_fixedvaults()
 		log_startup_progress("Finished placing fixed structures in [stop_watch(watch)]s.")
-	else
-		log_startup_progress("Not generating fixed vaults - SKIP_VAULT_GENERATION found in config/config.txt")
 
-	if (!config.skip_vault_generation)
+	if (map.skip_vault_generation)
+		log_startup_progress("Not generating vaults - disabled by the map")
+	else if (config.skip_vault_generation)
+		log_startup_progress("Not generating vaults - SKIP_VAULT_GENERATION found in config/config.txt")
+	else
 		watch = start_watch()
 		log_startup_progress("Placing random space structures...")
 		generate_vaults()
 		generate_asteroid_secrets()
 		make_mining_asteroid_secrets() // loops 3 times
 		log_startup_progress("Finished placing structures in [stop_watch(watch)]s.")
-	else
-		log_startup_progress("Not generating vaults - SKIP_VAULT_GENERATION found in config/config.txt")
 
 	//hobo shack generation, one shack will spawn, 1/3 chance of two shacks
 	if(!map.skip_hobo_shack)
