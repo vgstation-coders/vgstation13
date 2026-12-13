@@ -777,3 +777,49 @@
 
 	M.lock_controls = FALSE
 	TEST_ASSERT(M.pai_relinquish(pai), "The pAI could not relinquish after the controls unlocked.")
+
+/datum/unit_test/pai_mech/emp_hits_slotted_pilot/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	pai.software += SOFT_RT // Deterministic 15 s silence and no death roll.
+	var/obj/mecha/working/ripley/mk2/M = make_mech()
+	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted.")
+	var/obj/item/device/paicard/card = pai.card
+	TEST_ASSERT_EQUAL(pai.silence_time, null, "The pAI started out silenced.")
+
+	M.emp_act(2)
+
+	TEST_ASSERT(pai.silence_time && pai.silence_time > world.time, "The exosuit EMP did not reach the slotted pilot.")
+	TEST_ASSERT_EQUAL(M.integratedpai, card, "The EMP unslotted the pilot's card.")
+	TEST_ASSERT_EQUAL(card.loc, M, "The EMP moved the card out of the exosuit.")
+	TEST_ASSERT_EQUAL(pai.loc, card, "The EMP moved the pilot out of its card.")
+
+/datum/unit_test/pai_mech/emp_hits_slotted_copilot/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/human_pilot = allocate(/mob/living/carbon/human, get_test_turf(2, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	pai.software += SOFT_RT
+	var/obj/mecha/working/ripley/mk2/M = make_mech()
+	M.occupant = human_pilot
+	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted.")
+	TEST_ASSERT_EQUAL(M.pai_role(pai), MECH_PAI_COPILOT, "The slotted pAI is not a co-pilot.")
+	var/obj/item/device/paicard/card = pai.card
+	TEST_ASSERT_EQUAL(pai.silence_time, null, "The pAI started out silenced.")
+
+	M.emp_act(2)
+
+	TEST_ASSERT(pai.silence_time && pai.silence_time > world.time, "The exosuit EMP did not reach the slotted co-pilot.")
+	TEST_ASSERT_EQUAL(M.integratedpai, card, "The EMP unslotted the co-pilot's card.")
+	TEST_ASSERT_EQUAL(card.loc, M, "The EMP moved the co-pilot's card out of the exosuit.")
+	TEST_ASSERT_EQUAL(M.pai_role(pai), MECH_PAI_COPILOT, "The EMP changed the co-pilot's role.")
+	M.occupant = null // Left empty so the test teardown does not eject a deleted body.
+
+/datum/unit_test/pai_mech/emp_without_a_card/start()
+	var/obj/mecha/working/ripley/mk2/M = make_mech()
+	TEST_ASSERT_NULL(M.integratedpai, "The card-free exosuit started with a card.")
+
+	M.emp_act(2)
+
+	TEST_ASSERT_NULL(M.integratedpai, "The card-free exosuit gained a pAI card from the EMP.")
+	TEST_ASSERT(!QDELETED(M), "The EMP deleted the card-free exosuit.")
+	TEST_ASSERT(M.health < initial(M.health), "The card-free exosuit did not take the cell/equipment EMP path.")
