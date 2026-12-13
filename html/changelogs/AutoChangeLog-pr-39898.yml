@@ -1,0 +1,9 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Weather no longer shows inside the buildings of planet resident camps.
+- bugfix: Planet resident camp grounds get daylight as soon as the camp is placed.
+- bugfix: Flora around ruins and planet resident camps is no longer deleted when they
+    load.
+- tweak: Planet resident camps have pickaxes, and the spit grill sits on the campfire
+    in the beach hut and the jungle village.
