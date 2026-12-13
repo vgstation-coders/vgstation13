@@ -20,6 +20,7 @@ var/global/list/atmos_controllers = list()
 	var/screen = ACA_SCREEN_DETAILSVIEW //the current screen in the UI
 	var/show_map = FALSE //the current screen is the map view
 	var/datum/airalarm_configuration/preset/selected_preset = null //stores the preset settings while they're being edited
+	var/map_z_level = 0 //the z level shown by the tracker map, kept on the server like the old NanoUI map config
 	machine_flags = EMAGGABLE | SCREWTOGGLE | WRENCHMOVE | FIXED2WORK
 
 	light_color = LIGHT_COLOR_CYAN
@@ -264,7 +265,7 @@ var/global/list/atmos_controllers = list()
 	// Data for the tgui map view, mirroring the NanoUI map config.
 	data["map_name"] = map.nameShort
 	data["map_zlevels"] = get_nanoui_map_zlevels()
-	data["map_z"] = get_nanoui_default_map_z()
+	data["map_z"] = map_z_level || get_nanoui_default_map_z()
 	data["minimap_tiles"] = MAX_ICON_DIMENSION / ICON_SIZE
 	data["worldmaxx"] = world.maxx
 	data["worldmaxy"] = world.maxy
@@ -284,6 +285,15 @@ var/global/list/atmos_controllers = list()
 
 	if(action == "show_map")
 		show_map = text2num(params["show_map"])
+		return TRUE
+
+	// The old NanoUI tracker map kept its z level on the server (nanoui.dm's mapZLevel
+	// href); the window's z buttons have to do the same instead of resetting on reopen.
+	if(action == "mapZLevel")
+		var/newz = text2num(params["mapZLevel"])
+		if(!newz || newz < 1 || newz > world.maxz)
+			return TRUE
+		map_z_level = newz
 		return TRUE
 
 	if(action == "login")
@@ -462,7 +472,8 @@ var/global/list/atmos_controllers = list()
 		if(params["set_preset_setting"] == "target_temperature")
 			var/max_temperature = MAX_TARGET_TEMPERATURE - T0C //these defines should come from code\game\machinery\alarm.dm
 			var/min_temperature = MIN_TARGET_TEMPERATURE - T0C
-			var/input_temperature = tgui_input_number(usr, "What temperature (in C) would you like the system to target? (Capped between [min_temperature]C and [max_temperature]C).\n\nNote that the cooling unit in this air alarm can not go below [MIN_TEMPERATURE - T0C]C or above [MAX_TARGET_TEMPERATURE - T0C]C by itself. ", "Thermostat Controls", selected_preset.target_temperature - T0C, max_temperature, min_temperature, round_value = FALSE)
+			// The old preset thermostat prompt started empty.
+			var/input_temperature = tgui_input_number(usr, "What temperature (in C) would you like the system to target? (Capped between [min_temperature]C and [max_temperature]C).\n\nNote that the cooling unit in this air alarm can not go below [MIN_TEMPERATURE - T0C]C or above [MAX_TARGET_TEMPERATURE - T0C]C by itself. ", "Thermostat Controls", null, max_temperature, min_temperature, round_value = FALSE)
 			if(isnull(input_temperature))
 				return TRUE
 			input_temperature = round(clamp(input_temperature, min_temperature, max_temperature) + T0C, 0.01)
@@ -494,7 +505,13 @@ var/global/list/atmos_controllers = list()
 			var/env = params["set_preset_setting"]
 			var/index = text2num(params["index"])
 			var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
-			var/newval = tgui_input_number(usr, "Enter [thresholds[index]] for [env]", "Alarm triggers", selected.get_index(index), 100000, -1, round_value = FALSE)
+			// Bound the prompt to the same range set_threshold() clamps to.
+			var/threshold_max = 200
+			if(env == "temperature")
+				threshold_max = 5000
+			else if(env == "pressure")
+				threshold_max = 50*ONE_ATMOSPHERE
+			var/newval = tgui_input_number(usr, "Enter [thresholds[index]] for [env]", "Alarm triggers", selected.get_index(index), threshold_max, -1, round_value = FALSE)
 			if(isnull(newval))
 				return TRUE
 			set_threshold(selected, env, index, newval)

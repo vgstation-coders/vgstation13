@@ -129,6 +129,7 @@ const MapView = (props: {
   minimap_tiles: number;
   onLogout: () => void;
   onSelectAlarm: (id: string) => void;
+  onSelectZ: (z: number) => void;
   onShowBluespace: () => void;
   onShowDetail: () => void;
   onShowPresets: () => void;
@@ -147,6 +148,7 @@ const MapView = (props: {
     minimap_tiles,
     onLogout,
     onSelectAlarm,
+    onSelectZ,
     onShowBluespace,
     onShowDetail,
     onShowPresets,
@@ -154,7 +156,8 @@ const MapView = (props: {
     worldmaxy,
   } = props;
 
-  const [mapZ, setMapZ] = useState(map_z);
+  // The z level lives on the server (mapZLevel), like NanoUI's map did, so it
+  // survives closing and reopening the window; the zoom stays client-side.
   const [zoom, setZoom] = useState(4);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{
@@ -166,7 +169,7 @@ const MapView = (props: {
 
   const scaledWidth = worldmaxx * zoom;
   const scaledHeight = worldmaxy * zoom;
-  const markers = (alarms ?? []).filter((alarm) => alarm.z === mapZ);
+  const markers = (alarms ?? []).filter((alarm) => alarm.z === map_z);
 
   return (
     <>
@@ -194,8 +197,8 @@ const MapView = (props: {
           {map_zlevels.map((z) => (
             <ClassicButton
               key={z}
-              selected={mapZ === z}
-              onClick={() => setMapZ(z)}
+              selected={map_z === z}
+              onClick={() => onSelectZ(z)}
             >
               {z}
             </ClassicButton>
@@ -256,7 +259,7 @@ const MapView = (props: {
           >
             <img
               className="mapImage"
-              src={`${map_name}${mapZ}.png`}
+              src={`${map_name}${map_z}.png`}
               style={{
                 width: `${minimap_tiles}px`,
                 height: `${minimap_tiles}px`,
@@ -345,6 +348,14 @@ export const AtmosControl = () => {
     act('set_screen', { set_screen: screen });
   };
 
+  // The old "Show Tracker Map" link sent reset=1 together with showMap=1, which also
+  // cleared the alarm the window had opened; keep both so leaving the map lands on the
+  // alarm list instead of the alarm you were looking at before.
+  const openMap = () => {
+    act('reset');
+    act('show_map', { show_map: 1 });
+  };
+
   if (!logged_in) {
     return (
       <ClassicWindow width={900} height={800} scrollable>
@@ -359,10 +370,7 @@ export const AtmosControl = () => {
 
   const header = (
     <div className="line">
-      <ClassicButton
-        icon="pin-s"
-        onClick={() => act('show_map', { show_map: 1 })}
-      >
+      <ClassicButton icon="pin-s" onClick={openMap}>
         Show Tracker Map
       </ClassicButton>
       {aca_screen !== 1 && (
@@ -413,6 +421,7 @@ export const AtmosControl = () => {
             act('show_map', { show_map: 0 });
             act('alarm', { alarm: id });
           }}
+          onSelectZ={(z) => act('mapZLevel', { mapZLevel: z })}
           onShowBluespace={() => openScreen(3)}
           onShowDetail={() => openScreen(1)}
           onShowPresets={() => openScreen(2)}
@@ -429,10 +438,7 @@ export const AtmosControl = () => {
           {aca_screen === 2 && (
             <>
               <div className="line">
-                <ClassicButton
-                  icon="pin-s"
-                  onClick={() => act('show_map', { show_map: 1 })}
-                >
+                <ClassicButton icon="pin-s" onClick={openMap}>
                   Show Tracker Map
                 </ClassicButton>
                 <ClassicButton icon="script" onClick={() => openScreen(1)}>
