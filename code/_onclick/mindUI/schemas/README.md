@@ -158,6 +158,8 @@ All keys are optional unless stated. Keys the format doesn't know are kept, and 
 | `click_state` | string | | Icon state flicked when clicked. |
 | `item_action` | string | | Clicking while holding an item calls `Act(item_action, params)` instead. The host reads the item from the user's hand. |
 | `item_types` | array of type paths | any item | Items `item_action` accepts. |
+| `art_scale`, `art_y` | number | `1`, `0` | For element types that draw a picture of something, like vending product slots: how many times bigger to draw it, and how many pixels higher. |
+| `hit_x`, `hit_y`, `hit_width`, `hit_height` | number | | For element types that take clicks in a box of their own, like the vending product bin: the box, from the element's `x` and `y`. |
 
 ### Children
 

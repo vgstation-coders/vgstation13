@@ -151,7 +151,7 @@
 		inv_tool.icon_state = "inv1"
 	if(is_in_modules(TS))
 		TS.forceMove(src.module)
-	hud_used.update_robot_modules_display()
+	hud_used?.update_robot_modules_display()
 
 /mob/living/silicon/robot/mommi/uneq_all(var/low_power = FALSE)
 	module_active = null
@@ -182,7 +182,7 @@
 			inv_tool.icon_state = "inv1"
 		if(is_in_modules(TS))
 			TS.forceMove(src.module)
-		hud_used.update_robot_modules_display()
+		hud_used?.update_robot_modules_display()
 
 /mob/living/silicon/robot/mommi/activated(obj/item/O)
 	if(tool_state == O)

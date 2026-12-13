@@ -1,0 +1,19 @@
+# Problems test_very_tiny is known to have on OpenDream. tools/ci/opendream_map_test.py explains this file.
+Runtime in code/datums/statistics/stat_helpers.dm: Cannot get field "x" from null
+Runtime in code/game/machinery/camera/camera.dm: Cannot get field "name" from null
+Runtime in code/modules/mob/living/carbon/alien/larva/larva.dm: Cannot dereference proc "adjust_layer" from null
+Runtime in code/modules/mob/living/carbon/human/human.dm: Cannot dereference proc "adjust_layer" from null
+Runtime in code/modules/mob/living/carbon/monkey/monkey.dm: Cannot dereference proc "adjust_layer" from null
+Runtime in code/modules/randomMaps/transit.dm: Cannot get index 1 of null
+Runtime in code/modules/unit_tests/weather_damage.dm: Cannot get field "loc" from null
+Runtime in maps/_map.dm: Cannot get index 1 of null
+UNIT TEST FAIL: /datum/unit_test/borer/detach_from_slime
+UNIT TEST FAIL: /datum/unit_test/human/head_reattach_keeps_species
+UNIT TEST FAIL: /datum/unit_test/mirror_reflection
+UNIT TEST FAIL: /datum/unit_test/pai_href/download_checks
+UNIT TEST FAIL: /datum/unit_test/pai_href/paicard_wires_bounds
+UNIT TEST FAIL: /datum/unit_test/shuttle_landing_conflict
+UNIT TEST FAIL: /datum/unit_test/spiders/bloodless_cocoon_does_not_feed
+UNIT TEST FAIL: /datum/unit_test/suffocation_kills
+UNIT TEST FAIL: /datum/unit_test/supermatter/airflow_hit
+UNIT TEST FAIL: /datum/unit_test/weather_shelter
