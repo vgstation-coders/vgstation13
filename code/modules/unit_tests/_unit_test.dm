@@ -203,6 +203,11 @@ var/unit_test_report = "Unit tests haven't been run yet."
 			for(var/atom/movable/AM in T)
 				if(is_test_area_fixture(AM))
 					continue
+				if(istype(AM, /mob/dview))
+					// The view helper's mob (see dview()), left where interrupted code last looked from.
+					// It must never be deleted: it goes back to nullspace, where it waits between uses.
+					AM.loc = null
+					continue
 				if(QDELETED(AM))
 					// Something put it back on the map while it was being deleted. qdel() won't touch it again.
 					. += "[AM] ([AM.type], already deleted)"
