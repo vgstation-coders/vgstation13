@@ -126,6 +126,18 @@
 	if(V.open_mind_ui(H))
 		fail("open_mind_ui() opened the diegetic interface for a mob without a client.")
 
+	// A ghost that can re-enter its body, like an aghosted admin, keeps a reference to the body's mind while mind.current stays
+	// the body. A window opened for it would be drawn on the body's screen, where nobody sees it, so it gets the HTML window.
+	var/mob/dead/observer/ghost = new(H)
+	assert_eq(ghost.mind, M)
+	if(ghost.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema))
+		fail("OpenWindow() opened a window for a ghost whose mind's current mob is its body.")
+	if(M.activeWindows.len)
+		fail("A window opened for a ghost was added to its body's mind.")
+		M.CloseAllWindows()
+	ghost.mind = null
+	qdel(ghost)
+
 	var/datum/mind_ui/window/vending/unit_test/W = M.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema)
 	if(!W)
 		fail("The cigarette machine's window didn't open.")
