@@ -159,6 +159,10 @@
 		SStgui.on_close(src)
 		if(user.client)
 			terminate_byondui_elements()
+	// The old NanoUI close released the machine; keep that so a machine is not
+	// left attached to a mob that no longer has its window.
+	if(user && user.machine == src_object)
+		user.unset_machine()
 	state = null
 	qdel(src)
 

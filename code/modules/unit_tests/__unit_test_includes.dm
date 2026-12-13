@@ -50,6 +50,7 @@
 #include "state_laws.dm"
 #include "suffocation.dm"
 #include "supermatter_airflow.dm"
+#include "tgui_machinery_parity.dm"
 #include "timers.dm"
 #include "transform_spells.dm"
 #include "turretid.dm"

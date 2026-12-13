@@ -594,6 +594,24 @@ a {
 
 	return handle_multitool_topic(href,href_list,usr)
 
+/// Override for the rare machine that keeps working while broken or unpowered.
+/obj/machinery/proc/ui_works_broken()
+	return FALSE
+
+// The old /obj/machinery/Topic refused acts on a broken or unpowered machine and
+// for a restrained, lying or dead user. ui_state covers distance, dexterity and
+// the stat/restraint parts only indirectly, so the shared gate repeats them once
+// for every converted machine instead of per window.
+/obj/machinery/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	if(!ui_works_broken() && (stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+		return TRUE
+	if(usr && !isAdminGhost(usr) && !issilicon(usr) && (usr.restrained() || usr.lying || usr.stat))
+		return TRUE
+	return FALSE
+
 /obj/machinery/attack_ai(mob/user as mob)
 	src.add_hiddenprint(user)
 	//If the APC has been used recently by a pulse demon, lock the silicons out, the proc itself is in pulsedemon.dm
