@@ -997,3 +997,22 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "send", list(), ui), TRUE, "telescience send without a telepad: handled")
 	TEST_ASSERT_EQUAL(parity_act(machine, "receive", list(), ui), TRUE, "telescience receive without a telepad: handled")
 	TEST_ASSERT_EQUAL(islist(machine.ui_data(user)), TRUE, "telescience ui_data without a telepad: built")
+
+/// A hub whose pods are missing opens no window and says so, instead of runtiming on the pods' distance.
+/datum/unit_test/tgui_parity_b/mind_machine/no_pods/attack_hand/start()
+	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
+	var/obj/machinery/mind_machine/mind_machine_hub/machine = allocate(/obj/machinery/mind_machine/mind_machine_hub, get_test_turf(4, 4))
+	machine.stat = 0
+	machine.attack_hand(user)
+	TEST_ASSERT_EQUAL(machine.podsConnected, FALSE, "mind machine attack_hand without pods: not connected")
+	TEST_ASSERT_EQUAL(isnull(SStgui.get_open_ui(user, machine)), TRUE, "mind machine attack_hand without pods: no window")
+
+/// The window actions of a hub whose pods went missing are refused instead of runtiming.
+/datum/unit_test/tgui_parity_b/mind_machine/no_pods/ui_act/start()
+	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
+	var/obj/machinery/mind_machine/mind_machine_hub/machine = allocate(/obj/machinery/mind_machine/mind_machine_hub, get_test_turf(4, 4))
+	machine.stat = 0
+	var/datum/tgui/ui = parity_ui(user, machine, "MindMachine")
+	TEST_ASSERT_EQUAL(parity_act(machine, "scan_start", list(), ui), TRUE, "mind machine scan_start without pods: refused")
+	TEST_ASSERT_EQUAL(machine.currentlySwapping, 0, "mind machine scan_start without pods: nothing started")
+	TEST_ASSERT_EQUAL(islist(machine.ui_data(user)), TRUE, "mind machine ui_data without pods: built")

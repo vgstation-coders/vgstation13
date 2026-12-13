@@ -154,7 +154,7 @@
 /obj/machinery/mind_machine/mind_machine_hub/attack_hand(mob/user)
 	if(!podsConnected || !connectOne || !connectTwo)
 		resetConnections(user)
-	if(!currentlySwapping)
+	if(!currentlySwapping && connectOne && connectTwo) // resetConnections() above leaves them null when no pods are in reach
 		if(!connectOne.Adjacent(src) || !connectTwo.Adjacent(src))
 			resetConnections(user)
 	if(!podsConnected)
@@ -210,7 +210,7 @@
 	. = ..()
 	if(.)
 		return
-	if(!connectOne.Adjacent(src) || !connectTwo.Adjacent(src) || !connectOne.anchored || !connectTwo.anchored)
+	if(!connectOne || !connectTwo || !connectOne.Adjacent(src) || !connectTwo.Adjacent(src) || !connectOne.anchored || !connectTwo.anchored)
 		return TRUE
 	if(!podsConnected)
 		return TRUE
