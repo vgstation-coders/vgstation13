@@ -4,13 +4,9 @@
 // is still active: after a revive the vision mode is on with no green until it
 // is toggled off and on. Death has to clear the mode with the tint.
 /datum/unit_test/cyborg_sensor_mode_cleared_on_death/start()
-	var/turf/centre = locate(100, 100, 1)
-	var/mob/living/silicon/robot/borg = new(centre)
+	var/mob/living/silicon/robot/borg = allocate(/mob/living/silicon/robot)
 	borg.sensor_mode = NIGHT
-	assert_eq(borg.sensor_mode, NIGHT)
 
 	borg.death()
 
-	assert_eq(borg.sensor_mode, 0)
-
-	qdel(borg)
+	TEST_ASSERT_EQUAL(borg.sensor_mode, 0, "A cyborg kept its sensor mode through death.")

@@ -1,9 +1,3 @@
-#define CAT_NORMAL 	1
-#define CAT_HIDDEN 	2
-#define CAT_COIN   	3
-#define CAT_VOUCH  	4
-#define CAT_HOLIDAY	5
-
 //Maximum price you can assign to an item
 #define MAX_ITEM_PRICE 1000000000
 
@@ -90,6 +84,10 @@ var/global/num_vending_terminals = 1
 	var/is_being_filled = FALSE // `in_use` from /obj is already used for tracking users of this machine's UI
 	var/credits_held = 0 // How many credits in the machine
 
+	var/mind_ui_schema = "vending_generic" // The schema of this machine's diegetic interface, used instead of the HTML window by players who enable it. Machines without one of their own get the generic one. See code/_onclick/mindUI/vending/
+	var/mind_ui_hide_products = FALSE // If TRUE, the diegetic interface draws every product as a wrapped package, for machines that keep what they sell a mystery
+	var/mind_ui_make_products = TRUE // If FALSE, the diegetic interface draws products with their type's icon, instead of making one of each to copy how it looks
+
 	hack_abilities = list(
 		/datum/malfhack_ability/toggle/disable,
 		/datum/malfhack_ability/oneuse/overload_quiet,
@@ -109,7 +107,7 @@ var/global/num_vending_terminals = 1
 	var/amount = 0
 	var/price = 0
 	var/display_color = null //string, "red", "green", "blue", etc
-	var/category = CAT_NORMAL //available on holidays, by default, contraband, or premium (requires a coin)
+	var/category = VEND_CAT_NORMAL //available on holidays, by default, contraband, or premium (requires a coin)
 	var/subcategory = null
 	var/mini_icon = null
 	var/assignedholiday = null //Add an item to the 'specials' list to make it only show up on a certain holiday/month
@@ -336,8 +334,7 @@ var/global/num_vending_terminals = 1
 
 	new /obj/item/stack/sheet/cardboard(P.loc, 4)
 	qdel(P)
-	if(user.machine==src)
-		src.attack_hand(user)
+	updateUsrDialog() // the HTML windows and the diegetic ones
 
 /obj/machinery/vending/proc/custom_refill(obj/structure/vendomatpack/P, mob/user)
 	for(var/obj/item/I in P.contents)
@@ -400,24 +397,24 @@ var/global/num_vending_terminals = 1
 		if (!R.display_color)
 			R.display_color = pick("red", "blue", "green")
 		if (hidden)
-			R.category=CAT_HIDDEN
+			R.category=VEND_CAT_HIDDEN
 			hidden_records  += R
 		else if (req_coin)
-			R.category=CAT_COIN
+			R.category=VEND_CAT_COIN
 			coin_records    += R
 		else if (voucher_only)
 			voucher_records += R
-			R.category=CAT_VOUCH
+			R.category=VEND_CAT_VOUCH
 		else if (R.assignedholiday)
 			var/curmonth = time2text(world.realtime,"MM")
-			R.category=CAT_HOLIDAY
+			R.category=VEND_CAT_HOLIDAY
 			R.display_color = pick("orange", "purple", "navy")
 			if(Holiday && R.assignedholiday == Holiday )
 				holiday_records += R //only add it to the lists if today's our day
 			if(R.assignedholiday == curmonth)
 				holiday_records += R //only add it to the lists if today's our month
 		else
-			R.category = CAT_NORMAL
+			R.category = VEND_CAT_NORMAL
 			product_records.Add(R)
 
 		var/obj/item/initializer = typepath
@@ -448,6 +445,7 @@ var/global/num_vending_terminals = 1
 		emagged = 1
 		extended_inventory = 1
 		scan_id = 0
+		update_mind_uis(src)
 		return 1
 	return 0 //Fucking gross
 
@@ -587,12 +585,7 @@ var/global/num_vending_terminals = 1
 		connect_to_user_account(user)
 
 	else if(istype(W, /obj/item/) && edit_mode)
-		if(istype(W, /obj/item/weapon/disk/nuclear))
-			to_chat(user, "<span class='notice'>Suddenly your hand stops responding. You can't do it.</span>")
-			return
-		if(user.drop_item(W, src))
-			loadCustomItem(W)
-			src.updateUsrDialog()
+		stock_custom_item(W, user)
 
 /obj/machinery/vending/proc/loadCustomItem(var/obj/item/item)
 	for(var/datum/data/vending_product/VP in product_records)
@@ -713,31 +706,39 @@ var/global/num_vending_terminals = 1
 /obj/machinery/vending/proc/GetProductIndex(var/datum/data/vending_product/P)
 	var/list/plist
 	switch(P.category)
-		if(CAT_HOLIDAY)
+		if(VEND_CAT_HOLIDAY)
 			plist=holiday_records
-		if(CAT_NORMAL)
+		if(VEND_CAT_NORMAL)
 			plist=product_records
-		if(CAT_HIDDEN)
+		if(VEND_CAT_HIDDEN)
 			plist=hidden_records
-		if(CAT_COIN)
+		if(VEND_CAT_COIN)
 			plist=coin_records
 		else
 			warning("UNKNOWN CATEGORY [P.category] IN TYPE [P.product_path] INSIDE [type]!")
 	return plist.Find(P)
 
 /obj/machinery/vending/proc/GetProductByID(var/pid, var/category)
+	var/list/records = GetCategoryRecords(category)
+	if(!records)
+		warning("UNKNOWN PRODUCT: PID: [pid], CAT: [category] INSIDE [type]!")
+		return null
+	if(!isnum(pid) || pid < 1 || pid > records.len || pid != round(pid))
+		return null
+	return records[pid]
+
+// The products of a category, by their index. Null for categories that aren't listed.
+/obj/machinery/vending/proc/GetCategoryRecords(var/category)
 	switch(category)
-		if(CAT_HOLIDAY)
-			return holiday_records[pid]
-		if(CAT_NORMAL)
-			return product_records[pid]
-		if(CAT_HIDDEN)
-			return hidden_records[pid]
-		if(CAT_COIN)
-			return coin_records[pid]
-		else
-			warning("UNKNOWN PRODUCT: PID: [pid], CAT: [category] INSIDE [type]!")
-			return null
+		if(VEND_CAT_HOLIDAY)
+			return holiday_records
+		if(VEND_CAT_NORMAL)
+			return product_records
+		if(VEND_CAT_HIDDEN)
+			return hidden_records
+		if(VEND_CAT_COIN)
+			return coin_records
+	return null
 
 /obj/machinery/vending/proc/TurnOff(var/ticks) //Turn off for a while. 10 ticks = 1 second
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
@@ -804,6 +805,9 @@ var/global/num_vending_terminals = 1
 			return
 	else if (seconds_electrified)
 		seconds_electrified = 0
+
+	if(open_mind_ui(user)) // the diegetic interface, for players who enabled it
+		return
 
 	user.set_machine(src)
 
@@ -923,40 +927,17 @@ var/global/num_vending_terminals = 1
 		return 1
 
 	//testing("..(): [href]")
-	var/free_vend = 0
-	if(isAdminGhost(usr))
-		free_vend = 1
-	if(istype(usr,/mob/living/silicon))
-		var/can_vend = 1
-		if (href_list["vend"] && src.vend_ready && !currently_vending)
-			var/idx=text2num(href_list["vend"])
-			var/cat=text2num(href_list["cat"])
-			var/datum/data/vending_product/R = GetProductByID(idx,cat)
-			if(R.price)
-				can_vend = FALSE //all borgs can buy free items from vending machines
-		if(istype(usr,/mob/living/silicon/robot))
-			var/mob/living/silicon/robot/R = usr
-			if(HAS_MODULE_QUIRK(R, MODULE_CAN_BUY))
-				can_vend = TRUE //But if their module allows it..
-		if(!can_vend || is_custom_machine) //currently made it so that silicon cannot buy from custom machine. Could make it so that selling to silicon is a toggleable option that bills the station.
-			to_chat(usr, "<span class='warning'>The vending machine refuses to interface with you, as you are not in its target demographic!</span>")
-			return
-		else
-			free_vend = 1//so that don't have to swipe their non-existant IDs
+	var/datum/data/vending_product/requested = null
+	if (href_list["vend"] && src.vend_ready && !currently_vending)
+		requested = GetProductByID(text2num(href_list["vend"]), text2num(href_list["cat"]))
+	var/vend_mode = get_vend_mode(usr, requested)
+	if(vend_mode == VEND_REFUSED)
+		return
+	var/free_vend = (vend_mode == VEND_FREE)
 
 	if(href_list["remove_coin"])
-		if(!coin)
-			to_chat(usr, "There is no coin in this machine.")
+		if(!remove_coin(usr))
 			return
-		if(is_locking(/datum/locking_category/gum_stuck))
-			to_chat(usr, "<span class='warning'>[bicon(src)] Something's blocking the coin slot!</span>")
-			return
-
-		coin.forceMove(get_turf(src))
-		if(!usr.get_active_hand())
-			usr.put_in_hands(coin)
-		to_chat(usr, "<span class='notice'>You remove \the [coin] from \the [src]</span>")
-		coin = null
 	usr.set_machine(src)
 
 	if(!src.vend_ready)
@@ -965,100 +946,169 @@ var/global/num_vending_terminals = 1
 
 	if (href_list["vend"] && !currently_vending)
 		//testing("vend: [href]")
-
-		if (!allowed(usr) && !emagged && scan_id) //For SECURE VENDING MACHINES YEAH
-			to_chat(usr, "<span class='warning'>Access denied.</span>")//Unless emagged of course
-
-			flick(src.icon_deny,src)
-			return
-
-		var/idx=text2num(href_list["vend"])
-		var/cat=text2num(href_list["cat"])
-
-		var/datum/data/vending_product/R = GetProductByID(idx,cat)
-		if (!R || !istype(R) || R.amount <= 0)
-			return
-
-		if(R.price == null || !R.price)
-			src.vend(R, usr)
-		else if(free_vend)//for MoMMI and Service Borgs
-			src.vend(R, usr)
-		else
-			src.currently_vending = R
-			src.updateUsrDialog()
-
+		request_vend(GetProductByID(text2num(href_list["vend"]), text2num(href_list["cat"])), usr, free_vend)
 		return
 
 	else if (href_list["set_price"] && !currently_vending && edit_mode)
-		//testing("vend: [href]")
-
-		if (!allowed(usr) && !emagged && scan_id) //For SECURE VENDING MACHINES YEAH
-			to_chat(usr, "<span class='warning'>Access denied.</span>")//Unless emagged of course
-
-			flick(src.icon_deny,src)
-			return
-
-		var/idx=text2num(href_list["set_price"])
-		var/cat=text2num(href_list["cat"])
-
-		var/datum/data/vending_product/R = GetProductByID(idx,cat)
-		if (!R || !istype(R) || R.amount <= 0)
-			return
-
-		var/new_price = input("Enter a price", "Change price", R.price) as null|num
-		if(new_price == null || new_price < 0)
-			new_price = R.price
-		new_price = min(new_price, MAX_ITEM_PRICE)
-
-		R.price = new_price
+		set_custom_price(GetProductByID(text2num(href_list["set_price"]), text2num(href_list["cat"])), usr)
 
 	else if (href_list["delete_entry"] && !currently_vending && edit_mode)
-		if (!allowed(usr) && !emagged && scan_id) //For SECURE VENDING MACHINES YEAH
-			to_chat(usr, "<span class='warning'>Access denied.</span>")//Unless emagged of course
-
-			flick(src.icon_deny,src)
-			return
-
-		var/idx=text2num(href_list["delete_entry"])
-		var/cat=text2num(href_list["cat"])
-
-		var/datum/data/vending_product/R = GetProductByID(idx,cat)
-		if(!R || !istype(R) || R.amount > 0)
-			return
-		deleteEntry(R)
+		delete_custom_entry(GetProductByID(text2num(href_list["delete_entry"]), text2num(href_list["cat"])), usr)
 
 	else if (href_list["cancel_buying"])
-		dispense_change()
-		src.currently_vending = null
+		cancel_purchase()
 
 	else if (href_list["buy"])
-		var/obj/item/weapon/card/card = usr.get_card()
-		if(card)
-			connect_account(usr, card)
-		else
-			to_chat(usr, "<span class='warning'>Please present a valid ID.</span>")
+		pay_with_worn_card(usr)
 
 	else if ((href_list["togglevoice"]) && (src.panel_open))
 		src.shut_up = !src.shut_up
 
 	else if (href_list["rename"] && edit_mode)
-		var/newname = sanitize(input(usr,"Please enter a new name for the vending machine.","Rename Machine") as text)
-		if(length(newname) > 0 && length(newname) <= CUSTOM_VENDING_MAX_NAME_LENGTH)
-			src.name = newname
+		rename_custom_machine(usr)
 
 	else if (href_list["show_oos"] && edit_mode)
 		dont_render_OOS = !dont_render_OOS
 
 	else if (href_list["add_slogan"] && edit_mode)
-		var/newslogan = sanitize(input(usr,"Please enter a new slogan that is between 1 and [CUSTOM_VENDING_MAX_SLOGAN_LENGTH] characters long.","Add a New Slogan") as text)
-		if(length(newslogan) > 0 && length(newslogan) <= CUSTOM_VENDING_MAX_SLOGAN_LENGTH)
-			product_slogans += newslogan
+		add_custom_slogan(usr)
 
 	else if (href_list["delete_slogan_line"] && edit_mode && product_slogans.len > 0)
-		product_slogans -= product_slogans[text2num(href_list["delete_slogan_line"])]
+		delete_custom_slogan(text2num(href_list["delete_slogan_line"]))
 
 	src.add_fingerprint(usr)
 	src.updateUsrDialog()
+
+// What both interfaces, the HTML window and the diegetic one, do when they're used.
+
+// How user may buy R, or use the machine's interface at all when R is null: VEND_REFUSED, VEND_PAID or VEND_FREE.
+// Silicons only get free products, unless their module lets them buy, and never use custom machines. Admin ghosts get everything for free.
+/obj/machinery/vending/proc/get_vend_mode(mob/user, datum/data/vending_product/R)
+	if(istype(user, /mob/living/silicon))
+		var/can_vend = !R?.price //all borgs can buy free items from vending machines
+		if(isrobot(user))
+			var/mob/living/silicon/robot/borg = user
+			if(HAS_MODULE_QUIRK(borg, MODULE_CAN_BUY))
+				can_vend = TRUE //But if their module allows it..
+		if(!can_vend || is_custom_machine) //currently made it so that silicon cannot buy from custom machine. Could make it so that selling to silicon is a toggleable option that bills the station.
+			to_chat(user, "<span class='warning'>The vending machine refuses to interface with you, as you are not in its target demographic!</span>")
+			return VEND_REFUSED
+		return VEND_FREE //so that don't have to swipe their non-existant IDs
+	if(isAdminGhost(user))
+		return VEND_FREE
+	return VEND_PAID
+
+// Gives the coin back to user. Returns FALSE if there's none, or it's stuck.
+/obj/machinery/vending/proc/remove_coin(mob/user)
+	if(!coin)
+		to_chat(user, "There is no coin in this machine.")
+		return FALSE
+	if(is_locking(/datum/locking_category/gum_stuck))
+		to_chat(user, "<span class='warning'>[bicon(src)] Something's blocking the coin slot!</span>")
+		return FALSE
+	coin.forceMove(get_turf(src))
+	if(!user.get_active_hand())
+		user.put_in_hands(coin)
+	to_chat(user, "<span class='notice'>You remove \the [coin] from \the [src]</span>")
+	coin = null
+	return TRUE
+
+// Whether user has the access this machine asks for. Tells them, and flashes the machine's deny light, if they don't.
+/obj/machinery/vending/proc/check_vend_access(mob/user)
+	if (!allowed(user) && !emagged && scan_id) //For SECURE VENDING MACHINES YEAH
+		to_chat(user, "<span class='warning'>Access denied.</span>")//Unless emagged of course
+		flick(src.icon_deny,src)
+		return FALSE
+	return TRUE
+
+// Vends R to user, or starts its payment if it has a price, unless free_vend. Returns a VEND_RESULT_*
+/obj/machinery/vending/proc/request_vend(datum/data/vending_product/R, mob/user, free_vend = FALSE)
+	if (!check_vend_access(user))
+		return VEND_RESULT_DENIED
+	if (!R || !istype(R) || R.amount <= 0)
+		return VEND_RESULT_NONE
+	if(!R.price || free_vend) //free_vend for MoMMI and Service Borgs
+		src.vend(R, user)
+		return VEND_RESULT_VENDED
+	src.currently_vending = R
+	src.updateUsrDialog()
+	return VEND_RESULT_PENDING
+
+// Gives back the cash inserted for the product being paid for, and stops paying for it.
+/obj/machinery/vending/proc/cancel_purchase()
+	dispense_change()
+	src.currently_vending = null
+
+// Pays for the product being paid for with the ID user wears or holds.
+/obj/machinery/vending/proc/pay_with_worn_card(mob/user)
+	var/obj/item/weapon/card/card = user.get_card()
+	if(card)
+		connect_account(user, card)
+	else
+		to_chat(user, "<span class='warning'>Please present a valid ID.</span>")
+
+// What the owner of a custom machine does in edit mode, from both interfaces. Each returns TRUE if it changed something.
+
+// Puts W up for sale
+/obj/machinery/vending/proc/stock_custom_item(obj/item/W, mob/user)
+	if(!edit_mode)
+		return FALSE
+	if(istype(W, /obj/item/weapon/disk/nuclear))
+		to_chat(user, "<span class='notice'>Suddenly your hand stops responding. You can't do it.</span>")
+		return FALSE
+	if(!user.drop_item(W, src))
+		return FALSE
+	loadCustomItem(W)
+	src.updateUsrDialog()
+	return TRUE
+
+// Asks user for a new price for R. Only products in stock get one: the sold out ones can only be removed.
+/obj/machinery/vending/proc/set_custom_price(datum/data/vending_product/R, mob/user)
+	if(!edit_mode || currently_vending || !check_vend_access(user))
+		return FALSE
+	if (!R || !istype(R) || R.amount <= 0)
+		return FALSE
+	var/new_price = input(user, "Enter a price", "Change price", R.price) as null|num
+	if(!edit_mode || R.gcDestroyed)
+		return FALSE
+	if(new_price == null || new_price < 0)
+		new_price = R.price
+	R.price = min(new_price, MAX_ITEM_PRICE)
+	return TRUE
+
+// Takes the sold out product R off the machine's list
+/obj/machinery/vending/proc/delete_custom_entry(datum/data/vending_product/R, mob/user)
+	if(!edit_mode || currently_vending || !check_vend_access(user))
+		return FALSE
+	if(!R || !istype(R) || R.amount > 0)
+		return FALSE
+	deleteEntry(R)
+	return TRUE
+
+/obj/machinery/vending/proc/rename_custom_machine(mob/user)
+	if(!edit_mode)
+		return FALSE
+	var/newname = sanitize(input(user,"Please enter a new name for the vending machine.","Rename Machine") as text)
+	if(!edit_mode || length(newname) <= 0 || length(newname) > CUSTOM_VENDING_MAX_NAME_LENGTH)
+		return FALSE
+	src.name = newname
+	return TRUE
+
+/obj/machinery/vending/proc/add_custom_slogan(mob/user)
+	if(!edit_mode || product_slogans.len >= CUSTOM_VENDING_MAX_SLOGANS)
+		return FALSE
+	var/newslogan = sanitize(input(user,"Please enter a new slogan that is between 1 and [CUSTOM_VENDING_MAX_SLOGAN_LENGTH] characters long.","Add a New Slogan") as text)
+	if(!edit_mode || length(newslogan) <= 0 || length(newslogan) > CUSTOM_VENDING_MAX_SLOGAN_LENGTH)
+		return FALSE
+	product_slogans += newslogan
+	return TRUE
+
+// Removes the slogan at that position of product_slogans
+/obj/machinery/vending/proc/delete_custom_slogan(index)
+	if(!edit_mode || !isnum(index) || index < 1 || index > product_slogans.len)
+		return FALSE
+	product_slogans.Cut(index, index + 1)
+	return TRUE
 
 /obj/machinery/vending/proc/deleteEntry(datum/data/vending_product/R)
 	if(R.custom)
@@ -1123,6 +1173,7 @@ var/global/num_vending_terminals = 1
 	use_power(5)
 	if (src.icon_vend) //Show the vending animation if needed
 		flick(src.icon_vend,src)
+	mind_ui_vended(R) // and on the diegetic interfaces
 	R.amount--
 	src.updateUsrDialog()
 	visible_message("\The [src.name] whirrs as it vends.", "You hear a whirr.")
@@ -1166,6 +1217,8 @@ var/global/num_vending_terminals = 1
 
 	if(src.seconds_electrified > 0)
 		src.seconds_electrified -= 2 /* Machinery processing happens every 2 seconds. */
+		if(src.seconds_electrified <= 0)
+			update_mind_uis(src) // the orange light goes off
 
 	//Pitch to the people!  Really sell it!
 	if(!shut_up && (last_slogan + slogan_delay <= world.time) && (next_customer_scan <= world.time) && (product_slogans.len > 0))
@@ -1304,11 +1357,13 @@ var/global/num_vending_terminals = 1
 	overlays -= panel_icon
 	if(panel_open)
 		overlays += panel_icon
+	update_mind_uis(src) // power, damage and the maintenance hatch show on the diegetic interfaces
 
 /obj/machinery/vending/wirejack(var/mob/living/silicon/pai/P)
 	if(..())
 		extended_inventory = !extended_inventory
 		scan_id = !scan_id
+		update_mind_uis(src)
 		return 1
 	return 0
 
@@ -1412,6 +1467,7 @@ var/global/num_vending_terminals = 1
 		"A toast for progress!"
 	)
 	pack = /obj/structure/vendomatpack/boozeomat
+	mind_ui_schema = "vending_boozeomat"
 
 /obj/machinery/vending/assist
 	name = "\improper StockPro"
@@ -1453,6 +1509,7 @@ var/global/num_vending_terminals = 1
 		"The finest gear in space!"
 	)
 	pack = /obj/structure/vendomatpack/assist
+	mind_ui_schema = "vending_assist"
 
 /obj/machinery/vending/coffee
 	name = "\improper Hot Drinks machine"
@@ -1515,6 +1572,7 @@ var/global/num_vending_terminals = 1
 	)
 
 	pack = /obj/structure/vendomatpack/coffee
+	mind_ui_schema = "vending_coffee"
 
 
 
@@ -1591,6 +1649,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/snack
+	mind_ui_schema = "vending_snack"
 
 
 /obj/machinery/vending/cola
@@ -1637,6 +1696,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/cola
+	mind_ui_schema = "vending_cola"
 
 /obj/machinery/vending/offlicence
 	name = "\improper Offworld Off-Licence"
@@ -1679,6 +1739,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/offlicence
+	mind_ui_schema = "vending_offlicence"
 	slogan_languages = list(LANGUAGE_GUTTER)
 
 /obj/machinery/vending/offlicence/get_language(mob/target)
@@ -1721,6 +1782,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/undefined
+	mind_ui_schema = "vending_cart"
 
 /obj/machinery/vending/cigarette
 	name = "\improper Cigarette machine" //OCD had to be uppercase to look nice with the new formating
@@ -1778,6 +1840,7 @@ var/global/num_vending_terminals = 1
 		/obj/item/weapon/lighter/random = 10,
     	)
 	pack = /obj/structure/vendomatpack/cigarette
+	mind_ui_schema = "vending_cigarette"
 
 /obj/machinery/vending/medical
 	name = "\improper NanoMed Plus"
@@ -1830,6 +1893,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/medical
+	mind_ui_schema = "vending_medical"
 
 /obj/machinery/vending/medical/New()
 	..()
@@ -1853,6 +1917,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/undefined
+	mind_ui_schema = "vending_plasmaresearch"
 
 /obj/machinery/vending/wallmed1
 	name = "\improper NanoMed"
@@ -1886,6 +1951,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/medical//can be reloaded with NanoMed Plus packs
+	mind_ui_schema = "vending_wallmed"
 	component_parts = 0
 
 /obj/machinery/vending/wallmed2
@@ -1911,6 +1977,7 @@ var/global/num_vending_terminals = 1
 	component_parts = 0
 
 	pack = /obj/structure/vendomatpack/medical//can be reloaded with NanoMed Plus packs
+	mind_ui_schema = "vending_wallmed"
 
 ////////WALL-MOUNTED NANOMED FRAME//////
 /obj/machinery/vending/wallmed1/New(turf/loc)
@@ -2157,6 +2224,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/security
+	mind_ui_schema = "vending_security"
 
 /obj/machinery/vending/security/attackby(obj/item/W, mob/user)
 	..()
@@ -2223,6 +2291,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/hydronutrients
+	mind_ui_schema = "vending_hydronutrients"
 
 /obj/machinery/vending/hydroseeds
 	name = "\improper MegaSeed Servitor"
@@ -2300,6 +2369,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/hydroseeds
+	mind_ui_schema = "vending_hydroseeds"
 	var/fourtwentied = FALSE
 
 /obj/machinery/vending/hydroseeds/New()
@@ -2351,6 +2421,7 @@ var/global/num_vending_terminals = 1
 	premium = list(
 		/obj/item/weapon/storage/box/boxen = 1
 		)
+	mind_ui_schema = "vending_voxseeds"
 	slogan_languages = list(LANGUAGE_VOX)
 
 /obj/machinery/vending/magivend
@@ -2412,6 +2483,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/magivend	//Who's laughing now? wizarditis doesn't do shit anyway. - Deity Link of 2014
+	mind_ui_schema = "vending_magivend"
 												//How about I make a fool of myself 5 years later? Wizarditis is now a proper symptom. - Deity Link of 2019
 
 /obj/machinery/vending/dinnerware
@@ -2458,6 +2530,7 @@ var/global/num_vending_terminals = 1
 		/obj/item/weapon/reagent_containers/dropper/baster = 1)
 
 	pack = /obj/structure/vendomatpack/dinnerware
+	mind_ui_schema = "vending_dinnerware"
 
 /obj/machinery/vending/sovietsoda
 	name = "\improper BODA"
@@ -2492,6 +2565,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/sovietsoda
+	mind_ui_schema = "vending_sovietsoda"
 
 /obj/machinery/vending/tool
 	name = "\improper YouTool"
@@ -2525,6 +2599,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/tool
+	mind_ui_schema = "vending_tool"
 
 /obj/machinery/vending/engivend
 	name = "\improper Engi-Vend"
@@ -2565,6 +2640,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/engivend
+	mind_ui_schema = "vending_engivend"
 
 /obj/machinery/vending/building
 	name = "\improper Habitat Depot"
@@ -2604,6 +2680,7 @@ var/global/num_vending_terminals = 1
 	)
 
 	pack = /obj/structure/vendomatpack/building
+	mind_ui_schema = "vending_building"
 
 //This one's from bay12
 /obj/machinery/vending/engineering
@@ -2661,6 +2738,7 @@ var/global/num_vending_terminals = 1
 	// The original products list wasn't finished.  The ones without given quantities became quantity 5.  -Sayu
 
 	pack = /obj/structure/vendomatpack/undefined
+	mind_ui_schema = "vending_engineering"
 
 //This one's from bay12
 /obj/machinery/vending/robotics
@@ -2689,6 +2767,7 @@ var/global/num_vending_terminals = 1
 	//everything after the power cell had no amounts, I improvised.  -Sayu
 
 	pack = /obj/structure/vendomatpack/undefined
+	mind_ui_schema = "vending_robotics"
 
 #define AUTO_DROBE_DEFAULT_STOCK 5
 
@@ -2820,6 +2899,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/autodrobe
+	mind_ui_schema = "vending_autodrobe"
 
 /obj/machinery/vending/hatdispenser
 	name = "\improper Hatlord 9000"
@@ -2881,6 +2961,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/hatdispenser
+	mind_ui_schema = "vending_hatdispenser"
 
 /obj/machinery/vending/suitdispenser
 	name = "\improper Suitlord 9000"
@@ -2964,6 +3045,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/suitdispenser
+	mind_ui_schema = "vending_suitdispenser"
 
 //THIS IS WHERE THE FEET LIVE, GIT YE SOME
 /obj/machinery/vending/shoedispenser
@@ -3005,6 +3087,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/shoedispenser
+	mind_ui_schema = "vending_shoedispenser"
 
 //HEIL ADMINBUS
 /obj/machinery/vending/nazivend
@@ -3041,6 +3124,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/nazivend
+	mind_ui_schema = "vending_nazivend"
 
 	machine_flags = SCREWTOGGLE | WRENCHMOVE | FIXED2WORK | CROWDESTROY | EJECTNOTDEL | EMAGGABLE
 
@@ -3122,6 +3206,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/sovietvend
+	mind_ui_schema = "vending_sovietvend"
 
 	machine_flags = SCREWTOGGLE | WRENCHMOVE | FIXED2WORK | CROWDESTROY | EJECTNOTDEL | EMAGGABLE
 
@@ -3226,6 +3311,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/discount
+	mind_ui_schema = "vending_discount"
 
 /obj/machinery/vending/groans
 	name = "\improper Groans Soda"
@@ -3265,6 +3351,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/groans
+	mind_ui_schema = "vending_groans"
 
 /obj/machinery/vending/nuka
 	name = "\improper Nuka Cola Machine"
@@ -3285,6 +3372,7 @@ var/global/num_vending_terminals = 1
 	contraband = list(/obj/item/weapon/reagent_containers/food/drinks/soda_cans/quantum = 5)
 
 	pack = /obj/structure/vendomatpack/nuka
+	mind_ui_schema = "vending_nuka"
 
 /obj/machinery/vending/chapel
 	name = "\improper PietyVend"
@@ -3349,6 +3437,7 @@ var/global/num_vending_terminals = 1
 		/obj/item/weapon/storage/fancy/candle_box/holo = 5,
 		)
 	pack = /obj/structure/vendomatpack/chapelvend
+	mind_ui_schema = "vending_chapel"
 
 /obj/machinery/vending/tradeoutfitter
 	name = "\improper Trade Outfitter"
@@ -3403,6 +3492,7 @@ var/global/num_vending_terminals = 1
 		/obj/item/weapon/lighter/vox = 15,
 		)
 	slogan_languages = list(LANGUAGE_VOX)
+	mind_ui_schema = "vending_tradeoutfitter"
 
 /obj/machinery/vending/tradeoutfitter/New()
 	var/list/dses_upgrades = existing_typesof(/obj/item/dses_module)
@@ -3441,6 +3531,7 @@ var/global/num_vending_terminals = 1
 		/obj/item/weapon/pocket_mirror = 4,
 		)
 	pack = /obj/structure/vendomatpack/barbervend
+	mind_ui_schema = "vending_barber"
 
 
 /obj/machinery/vending/makeup
@@ -3475,6 +3566,7 @@ var/global/num_vending_terminals = 1
 		/obj/item/clothing/head/hairflower = 3,
 		)
 	pack = /obj/structure/vendomatpack/makeup
+	mind_ui_schema = "vending_makeup"
 
 /obj/machinery/vending/circus
 	name = "\improper Circus of Values"
@@ -3536,6 +3628,7 @@ var/global/num_vending_terminals = 1
 		/obj/item/toy/cards/une = 35
 	)
 	pack = /obj/structure/vendomatpack/circus
+	mind_ui_schema = "vending_circus"
 
 /obj/machinery/vending/sale
 	name = "Sales"
@@ -3574,6 +3667,7 @@ var/global/num_vending_terminals = 1
 		icon_state = "[initial(icon_state)]-off"
 		kill_moody_light()
 		set_light(0)
+		update_mind_uis(src)
 	else
 		..()
 
@@ -3669,6 +3763,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/mining
+	mind_ui_schema = "vending_mining"
 
 /obj/machinery/vending/games
 	name = "\improper Al's Fun And Games"
@@ -3721,6 +3816,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/games
+	mind_ui_schema = "vending_games"
 	vend_reply = "Don't have too much fun!"
 
 /obj/machinery/vending/team_security
@@ -3766,6 +3862,7 @@ var/global/num_vending_terminals = 1
 		/obj/item/weapon/gun/energy/taser/team_security = 100,
 	)
 	pack = /obj/structure/vendomatpack/team_security
+	mind_ui_schema = "vending_team_security"
 
 	machine_flags = SCREWTOGGLE | WRENCHMOVE | FIXED2WORK | CROWDESTROY | EJECTNOTDEL | EMAGGABLE
 
@@ -3807,6 +3904,7 @@ var/global/num_vending_terminals = 1
 		/obj/item/weapon/circuitboard/comm_traffic = 1,
 		)
 	pack = /obj/structure/vendomatpack/telecomms
+	mind_ui_schema = "vending_telecomms"
 
 	machine_flags = SCREWTOGGLE | WRENCHMOVE | FIXED2WORK | CROWDESTROY | EJECTNOTDEL | EMAGGABLE
 
@@ -3855,6 +3953,7 @@ var/global/num_vending_terminals = 1
 		/obj/item/binoculars = 2,
 		/obj/item/clothing/suit/storage/wintercoat/fur = 1,
 		)
+	mind_ui_schema = "vending_snowgear"
 
 /obj/machinery/vending/zamsnax
 	name = "\improper Zam Snax"
@@ -3927,6 +4026,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/zamsnax
+	mind_ui_schema = "vending_zamsnax"
 	slogan_languages = list(LANGUAGE_GREY)
 
 /obj/machinery/vending/zamsnax/get_language(var/mob/living/M)
@@ -3981,6 +4081,7 @@ var/global/num_vending_terminals = 1
 		)
 
 	pack = /obj/structure/vendomatpack/lotto
+	mind_ui_schema = "vending_lotto"
 	var/list/winning_numbers = list()
 
 var/station_jackpot = 1000000
@@ -4133,6 +4234,20 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 	src.updateUsrDialog()
 	return 1
 
+// The diegetic interface's ticker shows the jackpot, and the winning numbers once they are drawn, like examining the machine
+/obj/machinery/vending/lotto/mind_ui_ticker_messages()
+	var/list/news = list("Today's winning jackpot is [station_jackpot >= 1000000 ? "[round(station_jackpot/1000000,0.1)]m" : station_jackpot] credits!")
+	if(winning_numbers?.len)
+		news += "The winning numbers are [english_list(winning_numbers)]"
+	return news + ..()
+
+// Its card reader also takes the tickets and numbers it cashes, see attackby()
+/obj/machinery/vending/lotto/mind_ui_reader_accepts(obj/item/I)
+	return ..() || istype(I, /obj/item/toy/lotto_ticket) || istype(I, /obj/item/weapon/paper/lotto_numbers)
+
+/obj/machinery/vending/lotto/mind_ui_reader_hint()
+	return "[..()]<br>Winning tickets and lotto numbers are cashed here too."
+
 /obj/machinery/vending/syndicatesuits
 	name = "\improper Syndicate Suits"
 	desc = "A vending machine containing everyone's favorite organization's clothing."
@@ -4170,6 +4285,7 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 		)
 
 	pack = /obj/structure/vendomatpack/syndicatesuits
+	mind_ui_schema = "vending_syndicatesuits"
 
 ////////////////////////////////////////
 //			MEAT FRIDGE
@@ -4209,6 +4325,7 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 		/obj/item/weapon/reagent_containers/food/snacks/meat/carpmeat/imitation = 15,
 		)
 	pack = /obj/structure/vendomatpack/meat
+	mind_ui_schema = "vending_meat"
 
 /obj/machinery/vending/meat/New()
 	..()
@@ -4250,6 +4367,7 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 			hasmouse = FALSE
 			visible_message("\The [src.name] makes a sickening splatter sound.", "You hear a splat.")
 			playsound(loc, 'sound/effects/splat.ogg', 50, 1)
+			update_mind_uis(src)
 			//We don't want the !hasmouse down there to trigger, so,
 			return
 	else if (stat & (NOPOWER|FORCEDISABLE))
@@ -4262,6 +4380,7 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 		set_light(light_range_on, light_power_on)
 	if(!hasmouse)
 		icon_state += "nomouse"
+	update_mind_uis(src) // the maintenance hatch shows on the diegetic interfaces
 
 /obj/machinery/vending/meat/vend(datum/data/vending_product/R, mob/user, by_voucher = 0)
 	..()
@@ -4354,6 +4473,7 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 		/obj/item/clothing/mask/cigarette/pipe = 40
 		)
 	slogan_languages = list(LANGUAGE_HUMAN)
+	mind_ui_schema = "vending_art"
 
 /obj/machinery/vending/art/examine(mob/user)
 	..()

@@ -111,69 +111,19 @@ var/list/wireColours = list("red", "blue", "green", "black", "orange", "brown", 
 
 /datum/wires/Topic(href, href_list)
 	..()
-	if((in_range(holder, usr) || (istype(usr.loc,/obj/mecha) && in_range(holder,usr.loc))) && isliving(usr))
+	if(CanReach(usr))
 		var/mob/living/L = usr
 		if(!CanUse(L))
 			to_chat(usr, "<span class='notice'>You are incapable of this right now.</span>")
 			return
 		if(href_list["action"])
-			var/obj/item/I
-			if(istype(L.loc,/obj/mecha))
-				var/obj/mecha/M = L.loc
-				if(istype(M.selected,/obj/item/mecha_parts/mecha_equipment/tool/switchtool))
-					var/obj/item/mecha_parts/mecha_equipment/tool/switchtool/S = M.selected
-					var/obj/item/weapon/switchtool/SW = S.switchtool
-					I = SW.deployed
-			else
-				I = L.get_active_hand()
 			holder.add_hiddenprint(L)
 			if(href_list["cut"]) // Toggles the cut/mend status
-				if(I?.is_wirecutter(L))
-					if(I.arcanetampered || holder.arcanetampered)
-						L.electrocute_act(30,holder)
-					else
-						var/colour = href_list["cut"]
-						CutWireColour(colour)
-						holder.investigation_log(I_WIRES, "|| [GetWireName(wires[colour]) || colour] wire [IsColourCut(colour) ? "cut" : "mended"] by [key_name(usr)] ([src.type])")
-				else
-					to_chat(L, "<span class='error'>You need wirecutters!</span>")
-
+				InteractColour(L, "cut", href_list["cut"])
 			else if(href_list["pulse"])
-				if(I?.is_multitool(L))
-					if(I.arcanetampered || holder.arcanetampered)
-						L.electrocute_act(30,holder)
-					else
-						var/colour = href_list["pulse"]
-						PulseColour(colour)
-						holder.investigation_log(I_WIRES, "|| [GetWireName(wires[colour]) || colour] wire pulsed by [key_name(usr)] ([src.type])")
-				else
-					to_chat(L, "<span class='error'>You need a multitool!</span>")
-
+				InteractColour(L, "pulse", href_list["pulse"])
 			else if(href_list["attach"])
-				var/colour = href_list["attach"]
-				// Detach
-				if(IsAttached(colour))
-					if(I?.arcanetampered)
-						L.electrocute_act(30,holder)
-					else
-						var/obj/item/O = Detach(colour)
-						if(O)
-							L.put_in_hands(O)
-							holder.investigation_log(I_WIRES, "|| [O] \ref[O] detached from [GetWireName(wires[colour]) || colour] wire by [key_name(usr)] ([src.type])")
-
-				// Attach
-				else
-					if(istype(I, /obj/item/device/assembly))
-						if(I.arcanetampered)
-							L.electrocute_act(30,holder)
-						else if(L.drop_item(I))
-							Attach(colour, I)
-							holder.investigation_log(I_WIRES, "|| [I] \ref[I] attached to [GetWireName(wires[colour]) || colour] wire by [key_name(usr)] ([src.type])")
-					else
-						to_chat(L, "<span class='error'>You need an assembly!</span>")
-
-
-
+				InteractColour(L, "attach", href_list["attach"])
 
 		// Update Window
 			Interact(usr)
@@ -181,6 +131,70 @@ var/list/wireColours = list("red", "blue", "green", "black", "orange", "brown", 
 	if(href_list["close"])
 		usr << browse(null, "window=wires")
 		usr.unset_machine(holder)
+
+// Whether user is close enough to the holder to touch its wires, from a mecha with a switchtool if needed.
+/datum/wires/proc/CanReach(var/mob/user)
+	return (in_range(holder, user) || (istype(user.loc,/obj/mecha) && in_range(holder,user.loc))) && isliving(user)
+
+// The tool L works on the wires with: the item in their active hand, or the switchtool of the mecha they pilot.
+/datum/wires/proc/GetTool(var/mob/living/L)
+	if(istype(L.loc,/obj/mecha))
+		var/obj/mecha/M = L.loc
+		if(istype(M.selected,/obj/item/mecha_parts/mecha_equipment/tool/switchtool))
+			var/obj/item/mecha_parts/mecha_equipment/tool/switchtool/S = M.selected
+			var/obj/item/weapon/switchtool/SW = S.switchtool
+			return SW.deployed
+		return null
+	return L.get_active_hand()
+
+// What L does to the wire of that colour with their tool, as the wire panel's links: "cut" cuts or mends it, "pulse" pulses it,
+// "attach" attaches or detaches an assembly. L must be able to reach and use the wires, see CanReach() and CanUse().
+/datum/wires/proc/InteractColour(var/mob/living/L, var/action, var/colour)
+	if(!(colour in wires))
+		return
+	var/obj/item/I = GetTool(L)
+	switch(action)
+		if("cut")
+			if(I?.is_wirecutter(L))
+				if(I.arcanetampered || holder.arcanetampered)
+					L.electrocute_act(30,holder)
+				else
+					CutWireColour(colour, L)
+					holder.investigation_log(I_WIRES, "|| [GetWireName(wires[colour]) || colour] wire [IsColourCut(colour) ? "cut" : "mended"] by [key_name(L)] ([src.type])")
+			else
+				to_chat(L, "<span class='error'>You need wirecutters!</span>")
+
+		if("pulse")
+			if(I?.is_multitool(L))
+				if(I.arcanetampered || holder.arcanetampered)
+					L.electrocute_act(30,holder)
+				else
+					PulseColour(colour, L)
+					holder.investigation_log(I_WIRES, "|| [GetWireName(wires[colour]) || colour] wire pulsed by [key_name(L)] ([src.type])")
+			else
+				to_chat(L, "<span class='error'>You need a multitool!</span>")
+
+		if("attach")
+			// Detach
+			if(IsAttached(colour))
+				if(I?.arcanetampered)
+					L.electrocute_act(30,holder)
+				else
+					var/obj/item/O = Detach(colour)
+					if(O)
+						L.put_in_hands(O)
+						holder.investigation_log(I_WIRES, "|| [O] \ref[O] detached from [GetWireName(wires[colour]) || colour] wire by [key_name(L)] ([src.type])")
+
+			// Attach
+			else
+				if(istype(I, /obj/item/device/assembly))
+					if(I.arcanetampered)
+						L.electrocute_act(30,holder)
+					else if(L.drop_item(I))
+						Attach(colour, I)
+						holder.investigation_log(I_WIRES, "|| [I] \ref[I] attached to [GetWireName(wires[colour]) || colour] wire by [key_name(L)] ([src.type])")
+				else
+					to_chat(L, "<span class='error'>You need an assembly!</span>")
 
 //
 // Overridable Procs
@@ -234,6 +248,7 @@ var/const/POWER = 8
 	if(IsIndexCut(index))
 		return
 	UpdatePulsed(index, user)
+	update_mind_uis(holder) // the wire panels of diegetic interfaces
 
 /datum/wires/proc/GetIndex(var/colour)
 	if(wires[colour])
@@ -279,6 +294,7 @@ var/const/POWER = 8
 			assemblies[colour] = S
 			S.forceMove(holder)
 			S.connected = src
+			update_mind_uis(holder)
 			return S
 
 /datum/wires/proc/Detach(var/colour)
@@ -288,6 +304,7 @@ var/const/POWER = 8
 			assemblies -= colour
 			S.connected = null
 			S.forceMove(holder.loc)
+			update_mind_uis(holder)
 			return S
 
 
@@ -321,6 +338,7 @@ var/const/POWER = 8
 	else
 		wires_status |= index
 		UpdateCut(index, 0, user)
+	update_mind_uis(holder)
 
 /datum/wires/proc/RandomCut()
 	var/r = rand(1, wires.len)
