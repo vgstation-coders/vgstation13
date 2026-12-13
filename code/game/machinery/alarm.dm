@@ -1115,7 +1115,10 @@ var/global/list/air_alarms = list()
 								newval = clamp(newval, 0, 1000+ONE_ATMOSPHERE)
 							val = newval
 
-						send_signal(device_id, list(command = val ) )
+						// list(command = val) would use the text "command" as the key, not what the variable holds.
+						var/list/device_command = list()
+						device_command[command] = val
+						send_signal(device_id, device_command)
 
 					if("set_threshold")
 						var/env = params["env"]

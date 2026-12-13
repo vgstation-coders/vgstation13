@@ -947,3 +947,38 @@
 	TEST_ASSERT_EQUAL(console.ui_act("command", list("command" = "secure"), ui), FALSE, "")
 
 	usr = null
+
+// The device commands the air alarm window sends over the radio. The alarm only forwards them, so a
+// spy records the signal data it would have posted.
+/obj/machinery/alarm/unit_test_spy
+	var/sent_target
+	var/list/sent_command
+
+/obj/machinery/alarm/unit_test_spy/send_signal(var/target, var/list/command)
+	sent_target = target
+	sent_command = command.Copy()
+	return 1
+
+/datum/unit_test/parity_a_air_alarm_device_commands/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/alarm/unit_test_spy/alarm = allocate(/obj/machinery/alarm/unit_test_spy)
+	var/datum/tgui/ui = parity_ui(user, alarm, "AirAlarm")
+	usr = user
+	alarm.stat = 0
+	alarm.buildstage = 2
+	alarm.shorted = 0
+	alarm.locked = FALSE
+	alarm.config = new /datum/airalarm_configuration
+
+	// A vent or scrubber toggle names the setting by the command, with its value.
+	TEST_ASSERT_EQUAL(alarm.ui_act("command", list("id_tag" = "vent1", "command" = "power", "val" = "1"), ui), TRUE, "air alarm vent power: handled")
+	TEST_ASSERT_EQUAL(alarm.sent_target, "vent1", "air alarm vent power: sent to the vent")
+	TEST_ASSERT_EQUAL(alarm.sent_command["power"], 1, "air alarm vent power: the power key carries the value")
+	TEST_ASSERT_EQUAL(alarm.sent_command["command"], null, "air alarm vent power: no key named after the parameter")
+
+	TEST_ASSERT_EQUAL(alarm.ui_act("command", list("id_tag" = "scrub1", "command" = "scrubbing", "val" = "0"), ui), TRUE, "air alarm scrubber mode: handled")
+	TEST_ASSERT_EQUAL(alarm.sent_target, "scrub1", "air alarm scrubber mode: sent to the scrubber")
+	TEST_ASSERT_EQUAL(alarm.sent_command["scrubbing"], 0, "air alarm scrubber mode: the scrubbing key carries the value")
+
+	TEST_ASSERT_EQUAL(alarm.ui_act("command", list("id_tag" = "scrub1", "command" = GAS_OXYGEN, "val" = "1"), ui), TRUE, "air alarm gas filter: handled")
+	TEST_ASSERT_EQUAL(alarm.sent_command["[GAS_OXYGEN]_scrub"], 1, "air alarm gas filter: the gas filter key carries the value")
