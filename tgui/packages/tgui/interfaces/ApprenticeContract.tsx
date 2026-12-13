@@ -18,7 +18,7 @@ export const ApprenticeContract = () => {
   const { forced_gender, forced_name, setups, summoning } = data;
 
   return (
-    <ClassicWindow width={530} height={280} scrollable>
+    <ClassicWindow width={530} height={280} syndicate scrollable>
       {!!summoning && (
         <div className="mask">
           <div className="maskContent" style={{ margin: '160px 0' }}>

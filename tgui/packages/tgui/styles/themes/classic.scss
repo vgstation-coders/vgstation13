@@ -38,6 +38,14 @@
   background-repeat: repeat-x;
 }
 
+/* NanoUI templates that called helper.syndicateMode() (the wizard apprentice
+ * contract) kept the whole skin and only swapped the background and title
+ * fluff for the syndicate versions. */
+.theme-classic .Window--syndicate {
+  background-color: #8f1414;
+  background-image: url('../../assets/nano-uiBackground-Syndicate.png');
+}
+
 /* TGUI's default NT wallpaper is not part of the classic skin. */
 .theme-classic .Layout__content {
   background-image: none;
@@ -121,6 +129,10 @@
   height: 24px;
   background: url('../../assets/nano-uiTitleFluff.png') 50% 50% no-repeat;
   pointer-events: none;
+}
+
+.theme-classic .Window--syndicate .TitleBar::after {
+  background-image: url('../../assets/nano-uiTitleFluff-Syndicate.png');
 }
 
 .theme-classic .TitleBar__buttons,

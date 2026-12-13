@@ -35,6 +35,7 @@ const DEFAULT_SIZE: [number, number] = [400, 600];
 type Props = Partial<{
   buttons: ReactNode;
   canClose: BooleanLike;
+  className: string;
   height: number;
   theme: string;
   title: string;
@@ -46,6 +47,7 @@ type Props = Partial<{
 export const Window = (props: Props) => {
   const {
     canClose = true,
+    className,
     theme,
     title,
     titleCase,
@@ -114,7 +116,7 @@ export const Window = (props: Props) => {
       : config.status < UI_INTERACTIVE);
 
   return suspended ? null : (
-    <Layout className="Window" theme={theme}>
+    <Layout className={classes(['Window', className])} theme={theme}>
       <TitleBar
         title={title || decodeHtmlEntities(config.title)}
         titleCase={titleCase}

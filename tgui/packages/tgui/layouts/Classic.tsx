@@ -7,6 +7,7 @@ type ClassicWindowProps = Partial<{
   buttons: ReactNode;
   height: number;
   scrollable: boolean;
+  syndicate: boolean;
   width: number;
 }> &
   PropsWithChildren;
@@ -17,12 +18,17 @@ type ClassicWindowProps = Partial<{
  * The look itself lives in styles/themes/classic.scss. Interfaces built on
  * this layout are expected to use the Classic* widgets below so the result
  * matches the old templates pixel for pixel.
+ *
+ * Pass `syndicate` for windows whose NanoUI template called
+ * `helper.syndicateMode()`: they keep the classic widgets but swap in the
+ * red syndicate background and title fluff, like NanoUI did.
  */
 export const ClassicWindow = (props: ClassicWindowProps) => {
-  const { buttons, height, scrollable, width, children } = props;
+  const { buttons, height, scrollable, syndicate, width, children } = props;
 
   return (
     <Window
+      className={syndicate ? 'Window--syndicate' : undefined}
       theme="classic"
       width={width}
       height={height}
