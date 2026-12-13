@@ -232,7 +232,28 @@
 	if(M.get_charge())
 		TEST_FAIL("A mech with an empty cell and an off relay reported [M.get_charge()] charge.")
 	A.power_equip = power_equip
-	R.detach()
+
+//A module's cooldown timers only check that it still has a chassis, so one salvaged from a destroyed exosuit must let go of it.
+/datum/unit_test/mecha_salvaged_equipment_drops_chassis/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/firefighter/M = allocate(/obj/mecha/working/ripley/mk2/firefighter, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/extinguisher/E = allocate(/obj/item/mecha_parts/mecha_equipment/tool/extinguisher, M)
+	E.action(allocate(/obj/structure/reagent_dispensers/watertank, get_step(T, NORTH)))
+	if(!length(E.active_timers))
+		TEST_FAIL("The extinguisher did not schedule its callback, so there was nothing pending to check.")
+	//Salvage it as the exosuit's Destroy() does, without the salvage roll, then destroy the exosuit.
+	var/obj/effect/decal/mecha_wreckage/WR = allocate(/obj/effect/decal/mecha_wreckage, T)
+	WR.add_salvagable_equipment(E, 100)
+	qdel(M)
+	if(E.loc != WR)
+		TEST_FAIL("The salvaged extinguisher is not in the wreckage.")
+	if(E.chassis)
+		TEST_FAIL("The salvaged extinguisher still points at its destroyed exosuit, so its pending callback would run against it.")
+	if(E.linked_spell)
+		TEST_FAIL("The salvaged extinguisher kept its action button, which points at the destroyed exosuit.")
+	for(var/datum/timedevent/event in E.active_timers)
+		if(event.callBack && event.callBack.arguments && (M in event.callBack.arguments))
+			TEST_FAIL("The salvaged extinguisher has a timer pending with the destroyed exosuit as an argument.")
 
 /datum/unit_test/mecha_relay_without_cell/start()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
