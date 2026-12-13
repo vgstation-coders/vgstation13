@@ -45,7 +45,7 @@
 		return
 	P.pai.reset_view(src)
 	if(!occupant)
-		pai_take_seat(P.pai)
+		pai_take_control(P.pai)
 	else
 		to_chat(P.pai, "<span class='notice'>You are connected to \the [src] as a co-pilot.</span>")
 		log_message("[P.pai] slotted as co-pilot.")
@@ -145,7 +145,7 @@
 /obj/mecha/proc/pai_pilot_is_active(mob/living/M)
 	return pai_pilot_has_client(M) && M.stat != DEAD
 
-/obj/mecha/proc/pai_can_take_seat(mob/living/silicon/pai/P)
+/obj/mecha/proc/pai_can_take_control(mob/living/silicon/pai/P)
 	if(pai_role(P) != MECH_PAI_COPILOT)
 		return FALSE
 	if(P.stat == DEAD || P.incapacitated())
@@ -156,8 +156,8 @@
 		return FALSE
 	return TRUE
 
-/obj/mecha/proc/pai_take_seat(mob/living/silicon/pai/P)
-	if(!pai_can_take_seat(P))
+/obj/mecha/proc/pai_take_control(mob/living/silicon/pai/P)
+	if(!pai_can_take_control(P))
 		return FALSE
 	if(occupant)
 		// An SSD or dead pilot is displaced to an adjacent turf; a live pilot

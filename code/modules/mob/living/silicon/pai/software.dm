@@ -361,8 +361,8 @@
 			var/obj/mecha/M = get_mecha()
 			if(!M)
 				temp = "You are not connected to an exosuit."
-			else if(href_list["mech_take_seat"])
-				if(!M.pai_take_seat(src))
+			else if(href_list["mech_take_control"])
+				if(!M.pai_take_control(src))
 					to_chat(src, "<span class='warning'>You cannot take the pilot's seat right now.</span>")
 			else if(href_list["mech_relinquish"])
 				M.pai_relinquish(src)

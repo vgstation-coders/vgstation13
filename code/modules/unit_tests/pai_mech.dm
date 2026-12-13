@@ -269,8 +269,8 @@
 	var/obj/mecha/working/ripley/mk2/pai_mech_active_pilot/busy = make_mech(/obj/mecha/working/ripley/mk2/pai_mech_active_pilot, get_test_turf(5, 0))
 	busy.occupant = active
 	TEST_ASSERT(insert_pai(busy, user, busy_pai), "The card was not inserted into the busy exosuit.")
-	TEST_ASSERT_EQUAL(busy.pai_can_take_seat(busy_pai), FALSE, "A co-pilot could displace a live pilot.")
-	TEST_ASSERT_EQUAL(busy.pai_take_seat(busy_pai), FALSE, "pai_take_seat() displaced a live pilot.")
+	TEST_ASSERT_EQUAL(busy.pai_can_take_control(busy_pai), FALSE, "A co-pilot could displace a live pilot.")
+	TEST_ASSERT_EQUAL(busy.pai_take_control(busy_pai), FALSE, "pai_take_control() displaced a live pilot.")
 	TEST_ASSERT_EQUAL(busy.occupant, active, "The live pilot was displaced.")
 
 	// An empty seat is taken.
@@ -278,8 +278,8 @@
 	var/obj/mecha/working/ripley/mk2/free = make_mech(/obj/mecha/working/ripley/mk2, get_test_turf(4, 4))
 	TEST_ASSERT(insert_pai(free, user, free_pai), "The card was not inserted into the free exosuit.")
 	TEST_ASSERT(free.pai_relinquish(free_pai), "The pilot could not relinquish the seat.")
-	TEST_ASSERT(free.pai_can_take_seat(free_pai), "An empty seat could not be taken.")
-	TEST_ASSERT(free.pai_take_seat(free_pai), "pai_take_seat() refused an empty seat.")
+	TEST_ASSERT(free.pai_can_take_control(free_pai), "An empty seat could not be taken.")
+	TEST_ASSERT(free.pai_take_control(free_pai), "pai_take_control() refused an empty seat.")
 	TEST_ASSERT_EQUAL(free.occupant, free_pai, "Taking the empty seat did not make the pAI the pilot.")
 
 	// A dead pilot's body is ejected to a turf.
@@ -289,7 +289,7 @@
 	var/obj/mecha/working/ripley/mk2/dead_mech = make_mech(/obj/mecha/working/ripley/mk2, get_test_turf(4, 6))
 	dead_mech.occupant = dead_pilot
 	TEST_ASSERT(insert_pai(dead_mech, user, dead_mech_pai), "The card was not inserted into the dead pilot's exosuit.")
-	TEST_ASSERT(dead_mech.pai_take_seat(dead_mech_pai), "The co-pilot could not take a dead pilot's seat.")
+	TEST_ASSERT(dead_mech.pai_take_control(dead_mech_pai), "The co-pilot could not take a dead pilot's seat.")
 	TEST_ASSERT_EQUAL(dead_mech.occupant, dead_mech_pai, "The pAI did not become the pilot of the dead pilot's exosuit.")
 	TEST_ASSERT(dead_pilot.loc != dead_mech, "The dead pilot stayed inside the exosuit.")
 	TEST_ASSERT(isturf(dead_pilot.loc), "The dead pilot did not end up on a turf.")
@@ -313,7 +313,7 @@
 	mmi_mech.mech_parts.Add(mmi)
 	mmi.mecha = mmi_mech
 	TEST_ASSERT(insert_pai(mmi_mech, user, mmi_pai), "The card was not inserted into the MMI's exosuit.")
-	TEST_ASSERT(mmi_mech.pai_take_seat(mmi_pai), "The co-pilot could not take a client-less MMI's seat.")
+	TEST_ASSERT(mmi_mech.pai_take_control(mmi_pai), "The co-pilot could not take a client-less MMI's seat.")
 	TEST_ASSERT_EQUAL(mmi_mech.occupant, mmi_pai, "The pAI did not become the pilot of the MMI's exosuit.")
 	TEST_ASSERT(isturf(mmi.loc), "The MMI did not end up on a turf.")
 	TEST_ASSERT_EQUAL(mmi.mecha, null, "The ejected MMI still points at the exosuit.")
@@ -329,8 +329,8 @@
 	TEST_ASSERT(insert_pai(dna_mech, user, dna_pai), "The card was not inserted into the DNA-locked exosuit.")
 	dna_mech.dna = dna_pilot.dna.unique_enzymes
 	dna_pai.dna = dna_pilot.dna
-	TEST_ASSERT_EQUAL(dna_mech.pai_can_take_seat(dna_pai), FALSE, "A DNA-locked exosuit offered the seat to a pAI.")
-	TEST_ASSERT_EQUAL(dna_mech.pai_take_seat(dna_pai), FALSE, "A DNA-locked exosuit let a pAI take the seat.")
+	TEST_ASSERT_EQUAL(dna_mech.pai_can_take_control(dna_pai), FALSE, "A DNA-locked exosuit offered the seat to a pAI.")
+	TEST_ASSERT_EQUAL(dna_mech.pai_take_control(dna_pai), FALSE, "A DNA-locked exosuit let a pAI take control.")
 	TEST_ASSERT_EQUAL(dna_mech.occupant, dna_pilot, "A DNA-locked exosuit displaced its pilot.")
 	busy.occupant = null // Left empty so the test teardown does not eject a deleted body.
 	dna_mech.occupant = null
@@ -701,10 +701,10 @@
 	TEST_ASSERT_NULL(M.connected_port, "The screen's port action did not disconnect the exosuit.")
 
 	usr = pai
-	pai.Topic("", list("software" = SOFT_MECH, "mech_take_seat" = "1"))
+	pai.Topic("", list("software" = SOFT_MECH, "mech_take_control" = "1"))
 	usr = null
-	TEST_ASSERT_EQUAL(M.occupant, pai, "The screen's take-seat action did not seat the pAI.")
-	TEST_ASSERT_EQUAL(M.pai_role(pai), MECH_PAI_PILOT, "The screen's take-seat action did not make the pAI the pilot.")
+	TEST_ASSERT_EQUAL(M.occupant, pai, "The screen's take-control action did not seat the pAI.")
+	TEST_ASSERT_EQUAL(M.pai_role(pai), MECH_PAI_PILOT, "The screen's take-control action did not make the pAI the pilot.")
 
 /datum/unit_test/pai_mech/dna_lock_link_hidden_for_pai/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))

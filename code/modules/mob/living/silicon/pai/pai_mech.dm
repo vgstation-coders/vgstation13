@@ -41,7 +41,7 @@
 		"mech" = null,
 		"charge" = null,
 		"integrity" = null,
-		"can_take_seat" = FALSE,
+		"can_take_control" = FALSE,
 	)
 	if(!M)
 		return data
@@ -49,7 +49,7 @@
 	data["mech"] = M
 	data["charge"] = M.get_charge()
 	data["integrity"] = M.get_health()
-	data["can_take_seat"] = M.pai_can_take_seat(src)
+	data["can_take_control"] = M.pai_can_take_control(src)
 	return data
 
 /mob/living/silicon/pai/proc/open_mech_control()
@@ -74,8 +74,8 @@
 	dat += "Powercell charge: [charge_text]<br>"
 	dat += "Pilot: [M.occupant ? M.occupant.name : "None"]</p>"
 	dat += "<p>"
-	if(role == MECH_PAI_COPILOT && data["can_take_seat"])
-		dat += "<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_take_seat=1'>Take the seat</a><br>"
+	if(role == MECH_PAI_COPILOT && data["can_take_control"])
+		dat += "<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_take_control=1'>Take control</a><br>"
 	if(role == MECH_PAI_PILOT)
 		dat += "<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_relinquish=1'>Relinquish controls</a><br>"
 	dat += {"<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_lights=1'>Toggle lights</a><br>
