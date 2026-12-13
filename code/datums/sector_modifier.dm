@@ -13,7 +13,7 @@ var/datum/sector_modifier/sector_modifier = null //This round's modifier. Null o
 
 /datum/sector_modifier
 	var/name = "Sector"
-	var/desc = "" //Announced at round start. Keep it to a sentence or two.
+	var/desc = "" //Shown in the roundstart status summary. Keep it to a sentence or two.
 	var/roll_weight = 1 //Odds of being rolled against the other modifiers. 0 means admins can force it, but it never rolls.
 
 	var/list/event_weights = list() //Random event type (subtypes included) = multiplier on its weight in the draw
@@ -44,8 +44,9 @@ var/datum/sector_modifier/sector_modifier = null //This round's modifier. Null o
 		if(istype(DR, weighted_type) || ispath(DR.role_category, weighted_type))
 			. *= ruleset_weights[weighted_type]
 
-/datum/sector_modifier/proc/announce()
-	command_alert(desc, "Sector Report: [name]", 1)
+//The section the modifier adds to the roundstart status summary (see /datum/gamemode/dynamic/send_intercept())
+/datum/sector_modifier/proc/get_report_text()
+	return "<center><b>Sector Conditions: [name]</b></center><BR>[desc]"
 
 /proc/roll_sector_modifier()
 	var/list/pool = list()
@@ -64,10 +65,6 @@ var/datum/sector_modifier/sector_modifier = null //This round's modifier. Null o
 	//Scanners cache the energy their next scan needs
 	for(var/obj/machinery/planet_scanner/S in world)
 		S.calculate_required_energy()
-
-/proc/announce_sector_modifier()
-	if(sector_modifier)
-		sector_modifier.announce()
 
 /datum/admins/proc/sector_modifier_panel()
 	set category = "Admin"
@@ -94,7 +91,3 @@ var/datum/sector_modifier/sector_modifier = null //This round's modifier. Null o
 	set_sector_modifier(modifier_type ? new modifier_type : null)
 	log_admin("[key_name(usr)] set the sector modifier to [choice].")
 	message_admins("[key_name_admin(usr)] set the sector modifier to [choice].")
-
-	if(sector_modifier && ticker && ticker.current_state >= GAME_STATE_PLAYING)
-		if(alert(usr, "Announce [choice] to the crew?", "Sector Modifier", "Yes", "No") == "Yes")
-			sector_modifier.announce()

@@ -35,6 +35,9 @@
 		var/datum/sector_modifier/SM = new modifier_type
 		if(!SM.name || !SM.desc)
 			TEST_FAIL("[modifier_type] needs a name and a desc.")
+		var/report = SM.get_report_text()
+		if(!findtext(report, SM.name) || !findtext(report, SM.desc))
+			TEST_FAIL("[modifier_type]'s status summary section leaves out its name or desc.")
 		for(var/event_type in SM.event_weights)
 			if(!ispath(event_type, /datum/event))
 				TEST_FAIL("[modifier_type] weights [event_type], which isn't an event.")
@@ -133,7 +136,7 @@
 	check_close(S.get_encounter_chance(20), 35, "encounter chance")
 	check_close(S.get_encounter_chance(95), 100, "capped encounter chance")
 
-//Solar panels produce more
+//Solar panels and the Odyssey's roll-out solar arrays produce more
 /datum/unit_test/sector_modifier/solar/start()
 	var/obj/machinery/power/solar/panel/P = EASY_ALLOCATE()
 	P.sunfrac = 1
@@ -146,3 +149,12 @@
 
 	sector_modifier = new /datum/sector_modifier/unit_test
 	check_close(P.get_power_output(), base_output * 2, "solar output")
+
+	var/obj/machinery/power/rosa/R = EASY_ALLOCATE()
+	sector_modifier = null
+	var/base_rosa_output = R.get_panel_output()
+	if(!base_rosa_output)
+		TEST_FAIL("A roll-out solar array panel produced no power.")
+
+	sector_modifier = new /datum/sector_modifier/unit_test
+	check_close(R.get_panel_output(), base_rosa_output * 2, "roll-out solar array output")
