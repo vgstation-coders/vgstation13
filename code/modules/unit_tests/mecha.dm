@@ -255,6 +255,33 @@
 		if(event.callBack && event.callBack.arguments && (M in event.callBack.arguments))
 			TEST_FAIL("The salvaged extinguisher has a timer pending with the destroyed exosuit as an argument.")
 
+// Modules that tidy up after themselves on their exosuit when deleted have none to tidy while they lie detached or in a wreck
+/datum/unit_test/mecha_equipment_without_chassis_can_be_deleted/start()
+	var/turf/T = get_test_centre()
+	for(var/equipment_type in list(
+		/obj/item/mecha_parts/mecha_equipment/tool/cable_layer,
+		/obj/item/mecha_parts/mecha_equipment/repair_droid,
+		/obj/item/mecha_parts/mecha_equipment/passive/rack,
+	))
+		//Detached by hand. A runtime in the module's Destroy() fails the test.
+		var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
+		var/obj/item/mecha_parts/mecha_equipment/detached = allocate(equipment_type, M)
+		if(detached.chassis != M)
+			TEST_FAIL("[equipment_type] did not fit on a Ripley, so nothing was checked for it.")
+			continue
+		detached.detach(T)
+		qdel(detached)
+
+		//Salvaged from the exosuit's wreck
+		var/obj/item/mecha_parts/mecha_equipment/salvaged = allocate(equipment_type, M)
+		var/obj/effect/decal/mecha_wreckage/WR = allocate(/obj/effect/decal/mecha_wreckage, T)
+		WR.add_salvagable_equipment(salvaged, 100)
+		qdel(M)
+		if(salvaged.loc == WR && salvaged.chassis)
+			TEST_FAIL("[equipment_type] salvaged into a wreck still points at its destroyed exosuit.")
+		qdel(salvaged)
+		qdel(WR)
+
 /datum/unit_test/mecha_relay_without_cell/start()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
 	var/obj/item/mecha_parts/mecha_equipment/tesla_energy_relay/R = allocate(/obj/item/mecha_parts/mecha_equipment/tesla_energy_relay, M)
