@@ -66,7 +66,12 @@
 	var/role = data["role"]
 	dat += "<p>Status: <font color=#55FF55>[role == MECH_PAI_PILOT ? "Pilot" : "Co-pilot"] of \the [M]</font><br>"
 	dat += "Integrity: [data["integrity"]]%<br>"
-	dat += "Powercell charge: [isnull(data["charge"]) ? "No powercell installed" : "[M.cell ? M.cell.percent() : 0]%"]<br>"
+	var/charge = data["charge"]
+	var/charge_text = "No powercell installed"
+	if(!isnull(charge) && M.cell)
+		// get_charge() already honoured any equipment override (e.g. a relay).
+		charge_text = "[round(charge / M.cell.maxcharge * 100)]%"
+	dat += "Powercell charge: [charge_text]<br>"
 	dat += "Pilot: [M.occupant ? M.occupant.name : "None"]</p>"
 	dat += "<p>"
 	if(role == MECH_PAI_COPILOT && data["can_take_seat"])
