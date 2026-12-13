@@ -110,6 +110,13 @@ jobs:
           - dm-unit-tests: 1
             job-name: Compile and run tests
 
+          # The Odyssey (number 19 in maps/_map_override.dm), for the shuttle tests that need a ship.
+          # Only those run: other tests already fail there, and ones that move shuttles first would hide what they find.
+          - dm-unit-tests: 1
+            map-override: 19
+            tests-only: /datum/unit_test/shuttle_round_trip
+            job-name: Run shuttle tests on the Odyssey
+
     steps:
       - uses: actions/checkout@v7
 
@@ -162,6 +169,8 @@ jobs:
       - name: ${{matrix.job-name}}
         env:
           DM_UNIT_TESTS: ${{matrix.dm-unit-tests}}
+          DM_UNIT_TESTS_MAP: ${{matrix.map-override}}
+          DM_UNIT_TESTS_ONLY: ${{matrix.tests-only}}
         # Explicitly asking for bash enables pipefail, so a build or test script
         # that crashes fails the job instead of slipping past the output checks.
         shell: bash

@@ -79,7 +79,6 @@
 			"y": 106,
 			"layer": 11,
 			"tooltip_title": "Cancel",
-			"tooltip": "Stops paying for the product you clicked, and gives back the cash inserted for it.",
 			"action": "clear",
 			"click_state": "cancel_pressed"
 		},
@@ -167,8 +166,6 @@
 					"x": 12,
 					"y": 64,
 					"layer": 11,
-					"tooltip_title": "Previous shelf",
-					"tooltip": "Looks at another shelf of products.",
 					"action": "category",
 					"params": {
 						"dir": "-1"
@@ -184,8 +181,6 @@
 					"x": 87,
 					"y": 64,
 					"layer": 11,
-					"tooltip_title": "Next shelf",
-					"tooltip": "Looks at another shelf of products.",
 					"action": "category",
 					"params": {
 						"dir": "1"
@@ -209,8 +204,6 @@
 					"x": 107,
 					"y": 38,
 					"layer": 11,
-					"tooltip_title": "Previous page",
-					"tooltip": "Shows the previous products of this shelf.",
 					"action": "page",
 					"params": {
 						"dir": "-1"
@@ -226,8 +219,6 @@
 					"x": 128,
 					"y": 38,
 					"layer": 11,
-					"tooltip_title": "Next page",
-					"tooltip": "Shows the next products of this shelf.",
 					"action": "page",
 					"params": {
 						"dir": "1"

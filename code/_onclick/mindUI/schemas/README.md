@@ -142,7 +142,7 @@ All keys are optional unless stated. Keys the format doesn't know are kept, and 
 | `color` | `#rrggbb` | | Multiplies the icon. |
 | `mouse_opacity` | 0, 1, 2 | `1` | 0 lets clicks through. |
 | `hover_state` | bool | `true` if the icon has an `<icon_state>-hover` state, `false` on images | Switch to `<icon_state>-hover` while hovered. |
-| `tooltip_title` | template | `name` | |
+| `tooltip_title` | template | `name` | Title of the tooltip. Without `tooltip`, the tooltip is only this title (not on `image`). |
 | `tooltip` | template | | Tooltip shown while hovered (not on `image`). |
 | `text` | template | | Text drawn over the element (maptext). |
 | `text_x`, `text_y` | number | `0` | Offset of the text box from the element. |

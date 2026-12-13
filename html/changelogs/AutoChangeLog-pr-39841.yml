@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- rscadd: The Odyssey gets a new name every round, which its captain can change before
+    leaving port.
