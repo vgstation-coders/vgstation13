@@ -182,6 +182,7 @@
 /datum/unit_test/tgui_parity_b/telescience/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
 	var/obj/machinery/computer/telescience/machine = new(run_loc_bottom_left)
+	machine.stat = 0 // the central gate refuses unpowered machines
 	var/datum/tgui/ui = parity_ui(user, machine, "TelescienceConsole")
 	var/obj/machinery/telepad_cargo/pad = new(run_loc_bottom_left)
 	machine.telepad = pad
@@ -541,6 +542,7 @@
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
 	var/turf/where = get_turf(user)
 	var/obj/machinery/computer/diseasesplicer/machine = new(where)
+	machine.stat = 0 // the central gate refuses unpowered machines
 	var/datum/tgui/ui = parity_ui(user, machine, "DiseaseSplicer")
 
 	parity_expect(parity_act(machine, "erase_buffer", list(), ui), TRUE, "splicer erase_buffer: handled on an empty buffer")
