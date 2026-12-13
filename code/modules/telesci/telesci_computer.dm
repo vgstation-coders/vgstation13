@@ -249,6 +249,9 @@
 		return TRUE
 
 	if(action == "recal")
+		if(!telepad)
+			to_chat(usr, "<span class='warning'>Error: No telepad linked.</span>")
+			return TRUE
 		telepad.RefreshParts()
 		x_off = rand(-10,10)
 		y_off = rand(-10,10)

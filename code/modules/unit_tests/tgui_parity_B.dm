@@ -977,3 +977,23 @@
 	machine.anchored = 0
 	TEST_ASSERT_EQUAL(parity_act(machine, "newsong", list(), ui), TRUE, "synth unanchored: handled")
 	TEST_ASSERT_EQUAL(parity_act(machine, "volume", list("value" = 1), ui), TRUE, "synth unanchored volume: handled")
+
+// ---------------------------------------------------------------------------
+// Guards for fixtures that are missing (these dereferenced null before)
+// ---------------------------------------------------------------------------
+
+/// A console with no linked telepad refuses to recalibrate instead of runtiming on the pad's parts.
+/datum/unit_test/tgui_parity_b/telescience/no_telepad/start()
+	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
+	var/obj/machinery/computer/telescience/machine = allocate(/obj/machinery/computer/telescience)
+	machine.stat = 0
+	machine.telepad = null
+	machine.x_off = 42
+	machine.y_off = 42
+	var/datum/tgui/ui = parity_ui(user, machine, "TelescienceConsole")
+	TEST_ASSERT_EQUAL(parity_act(machine, "recal", list(), ui), TRUE, "telescience recal without a telepad: handled")
+	TEST_ASSERT_EQUAL(machine.x_off, 42, "telescience recal without a telepad: x offset left alone")
+	TEST_ASSERT_EQUAL(machine.y_off, 42, "telescience recal without a telepad: y offset left alone")
+	TEST_ASSERT_EQUAL(parity_act(machine, "send", list(), ui), TRUE, "telescience send without a telepad: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "receive", list(), ui), TRUE, "telescience receive without a telepad: handled")
+	TEST_ASSERT_EQUAL(islist(machine.ui_data(user)), TRUE, "telescience ui_data without a telepad: built")
