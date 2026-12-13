@@ -19,11 +19,14 @@ Scope of v1
 - Everything on the chart is always visible (no fog of war). The Deep Space Scanner only adds new PoIs.
   Exceptions: planets an admin hid from the scanner, and `secret` PoIs (an antag's home base) that only ships with
   a docking port there can see. Ships idle at a place a viewer can't see are hidden from it too, and so is the
-  course of a ship flying there.
+  course of a ship flying there. A ship that set out from such a place shows as an unidentified ship with no course
+  until it stops somewhere the viewer can see.
 - Travel costs time only. No fuel, power or extra cooldown.
 - Other shuttles (trader, vox, salvage...) are tracked as ships too and travel at their own speed, so reaching a
   far-away Odyssey takes longer.
-- Small craft (the Odyssey's transfer shuttle) can only fly to points within `range` of their mothership.
+- Small craft (the Odyssey's transfer shuttle) can only fly to points within `range` of their mothership. The
+  mothership and the craft's `home_port` are always in reach, so it can't be stranded. The transfer shuttle only
+  sets out for the Odyssey while it is parked in deep space, and turns back if the Odyssey leaves on the way.
 - The round-end Bluespace Jump stays special: CentComm is not on the chart and the jump takes over from any course.
 
 Coordinates and time

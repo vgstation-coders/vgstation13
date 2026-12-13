@@ -91,6 +91,21 @@
 	if(!raider.course_visible_to(raider))
 		fail("A ship should see its own course")
 
+	// A ship that set out from a secret site can't be told apart, and its course gives nothing away, wherever it's headed
+	raider.origin = hideout
+	raider.target = mother
+	if(!raider.is_visible_to(mother))
+		fail("A ship in flight from a secret site should still be visible")
+	if(raider.identity_visible_to(mother))
+		fail("A ship in flight from a secret site was identified by a ship that can't see the site")
+	if(raider.course_visible_to(mother))
+		fail("The course of a ship flying from a secret site was visible to a ship that can't see the site")
+	if(!raider.identity_visible_to(raider) || !raider.course_visible_to(raider))
+		fail("A ship should know itself and its own course")
+	raider.origin = null
+	if(!raider.identity_visible_to(mother) || !raider.course_visible_to(mother))
+		fail("A ship in flight from somewhere visible should be identified, with its course")
+
 	// Deep space has no marker, but it's no secret
 	var/datum/overmap_object/poi/deep_space/spot = new()
 	OM.add_object(spot)
@@ -254,3 +269,50 @@
 	ship.refresh_anchor()
 	if(ship.anchor != start_anchor)
 		fail("[S.name] didn't get back to [start_anchor.name]")
+
+// Small craft on a map with an overmap (the Odyssey's transfer shuttle). Skips elsewhere, like on CI's test map.
+/datum/unit_test/overmap_small_craft/start()
+	var/datum/overmap/OM = SSovermap?.overmap
+	var/datum/overmap_object/ship/mother = map.ship_shuttle?.overmap_ship
+	if(!OM || !mother)
+		return
+	var/datum/overmap_object/ship/craft
+	for(var/datum/overmap_object/ship/S in OM.ships)
+		if(S.mothership == mother && S.range > 0 && S.home_port && S.shuttle)
+			craft = S
+			break
+	if(!craft)
+		return
+
+	// The way home is open however far the mothership is, and the chart says so
+	var/datum/overmap_object/home = OM.object_for_port(craft.home_port)
+	if(!home)
+		fail("[craft.name]'s home port isn't on the chart")
+		return
+	var/datum/overmap_object/old_anchor = mother.anchor
+	var/old_state = mother.state
+	var/old_x = mother.x
+	var/old_y = mother.y
+	mother.anchor = null
+	mother.state = OVERMAP_SHIP_IDLE
+	mother.x = home.get_x() > OM.width / 2 ? 0 : OM.width
+	mother.y = home.get_y() > OM.height / 2 ? 0 : OM.height
+	if(craft.in_range(home.get_x(), home.get_y()))
+		fail("Moving [mother.name] to a far corner should have put [home.name] out of [craft.name]'s range")
+	if(!craft.can_reach(craft.home_port))
+		fail("[craft.name] couldn't fly home to [home.name] with [mother.name] out of range")
+	if(!craft.always_reachable(home))
+		fail("The chart should show [home.name] as reachable for [craft.name] wherever [mother.name] is")
+	if(!craft.always_reachable(mother))
+		fail("The chart should show [mother.name] as reachable for [craft.name]")
+	mother.anchor = old_anchor
+	mother.state = old_state
+	mother.x = old_x
+	mother.y = old_y
+	mother.refresh_anchor()
+
+	// A small craft heading for its mothership turns back unless the mothership is parked in deep space
+	var/obj/docking_port/destination/park = mother.parking_port
+	if(park && mother.shuttle.current_port != park && !mother.shuttle.moving)
+		if(!craft.shuttle.overmap_stop_chasing(mother))
+			fail("[craft.name] would keep flying to [mother.name], which isn't parked in deep space")

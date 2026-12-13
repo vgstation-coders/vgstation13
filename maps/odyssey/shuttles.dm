@@ -281,6 +281,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return FALSE
 	return ..()
 
+/// Whether the ship is parked in deep space and not about to leave, the only time the crew transfer shuttle may dock with it
+/datum/shuttle/odyssey/proc/parked_for_transfer()
+	var/datum/virtual_z/vz = current_port?.get_virtual_z()
+	return !moving && vz?.level_type == VZ_PARKING
+
 /// The crew transfer shuttle only docks with the ship while it is parked in deep space and was never meant to
 /// ride along. If it's dragged along it can fail to follow us out of our transit vlevel, get stranded there and
 /// have its contents wiped by cleaup_transit_level(). Send it home to the NT Outpost before the ship moves.
@@ -382,8 +387,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	..()
 	if(istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 		// Arrived just as the ship is departing (or after it left deep space)? Don't ride along, go straight home.
-		var/datum/virtual_z/odyssey_vz = odyssey_shuttle?.current_port?.get_virtual_z()
-		if(odyssey_shuttle && (odyssey_shuttle.moving || !odyssey_vz || odyssey_vz.level_type != VZ_PARKING))
+		if(odyssey_shuttle && !odyssey_shuttle.parked_for_transfer())
 			odyssey_shuttle.release_transfer_shuttle()
 			return
 		for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in control_consoles)
@@ -393,6 +397,15 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			if(auto_return_timer && world.time >= auto_return_timer && istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer) && outpost_dock)
 				travel_to(outpost_dock)
 				auto_return_timer = 0
+
+/// The shuttle may only set out for the ship while it is parked in deep space (see try_move() below).
+/// If the ship sets off while the shuttle is on its way, the shuttle turns back to the port it left.
+/datum/shuttle/odyssey_transfer/overmap_stop_chasing(datum/overmap_object/ship/chased)
+	if(!odyssey_shuttle || chased.shuttle != odyssey_shuttle || odyssey_shuttle.parked_for_transfer())
+		return null
+	if(odyssey_shuttle.moving)
+		return "The [map.nameLong] is departing."
+	return "The [map.nameLong] has left deep space."
 
 /obj/docking_port/destination/odyssey_transfer/transfer/New()
 	..()

@@ -44,6 +44,7 @@
 		O.speed = 0.15
 		O.range = 12
 		O.mothership = odyssey_shuttle?.overmap_ship || track(odyssey_shuttle)
+		O.home_port = odyssey_transfer_shuttle.outpost_dock
 	else if(istype(S, /datum/shuttle/trade))
 		O.speed = 0.15
 		O.sprite = "ship_trade"

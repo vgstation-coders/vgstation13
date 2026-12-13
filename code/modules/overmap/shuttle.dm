@@ -33,6 +33,10 @@
 /datum/shuttle/proc/overmap_can_plot(obj/docking_port/destination/D, mob/user, obj/machinery/computer/shuttle_control/broadcast)
 	return TRUE
 
+/// Checked every tick of an overmap trip to another ship. Returns why the trip should turn back, or null to carry on.
+/datum/shuttle/proc/overmap_stop_chasing(datum/overmap_object/ship/chased)
+	return null
+
 /// Tells everyone at this shuttle's control consoles
 /datum/shuttle/proc/overmap_announce(message)
 	for(var/obj/machinery/computer/shuttle_control/C in control_consoles)

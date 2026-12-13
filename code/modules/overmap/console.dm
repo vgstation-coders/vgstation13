@@ -50,6 +50,10 @@
 		)
 		if(istype(O, /datum/overmap_object/ship))
 			var/datum/overmap_object/ship/S = O
+			if(!S.identity_visible_to(self))
+				// It set out from somewhere self can't see: its name and sprite would say whose it is and where it came from
+				entry["name"] = "Unidentified ship"
+				entry["sprite"] = null
 			entry["traveling"] = S.state == OVERMAP_SHIP_TRAVELING
 			if(S.state == OVERMAP_SHIP_TRAVELING)
 				var/list/course = S.course_points()
@@ -129,7 +133,7 @@
 	entry["ports"] = ports
 	entry["plottable"] = !!O.can_host(shuttle)
 	entry["orbitable"] = O.kind == OVERMAP_KIND_PLANET && !!self.parking_port
-	entry["in_range"] = self.in_range(O.get_x(), O.get_y()) || self.mothership == O
+	entry["in_range"] = self.in_range(O.get_x(), O.get_y()) || self.always_reachable(O)
 	entry["eta_s"] = round(self.course_time(O.get_x(), O.get_y(), overmap_waypoints) / 10)
 
 /obj/machinery/computer/shuttle_control/proc/overmap_payload(mob/user)

@@ -13,6 +13,8 @@
 	var/state = OVERMAP_SHIP_IDLE
 	/// What an idle ship sits on: a point of interest, or the ship it is docked to
 	var/datum/overmap_object/anchor
+	/// The anchor a travelling ship set out from. Viewers that can't see it can't tell which ship this is.
+	var/datum/overmap_object/origin
 
 	/// Whether the helm can change course or drop out mid-flight
 	var/can_reroute = FALSE
@@ -24,6 +26,8 @@
 	/// Small craft only fly to points within range of their mothership
 	var/datum/overmap_object/ship/mothership
 	var/range = 0
+	/// A port a small craft may always fly back to, however far its mothership is
+	var/obj/docking_port/destination/home_port
 
 	// Travel state
 	/// What we're flying to; null when flying to a point in deep space
@@ -56,9 +60,11 @@
 		shuttle.overmap_ship = null
 	shuttle = null
 	anchor = null
+	origin = null
 	target = null
 	course_port = null
 	mothership = null
+	home_port = null
 	QDEL_NULL(deep_space)
 	return ..()
 
@@ -82,9 +88,19 @@
 		return FALSE
 	return ..()
 
-/// Whether viewer may see where this ship is headed. A course to a place viewer can't see would give it away.
+/// Whether viewer may tell which ship this is. One that set out from a place viewer can't see stays unidentified until it stops.
+/datum/overmap_object/ship/proc/identity_visible_to(datum/overmap_object/ship/viewer)
+	if(viewer == src || state != OVERMAP_SHIP_TRAVELING || !origin || QDELETED(origin))
+		return TRUE
+	return origin.location_visible_to(viewer)
+
+/// Whether viewer may see where this ship is headed. A course to or from a place viewer can't see would give it away.
 /datum/overmap_object/ship/proc/course_visible_to(datum/overmap_object/ship/viewer)
-	if(viewer == src || !target)
+	if(viewer == src)
+		return TRUE
+	if(!identity_visible_to(viewer))
+		return FALSE
+	if(!target)
 		return TRUE
 	return target.location_visible_to(viewer)
 
@@ -207,12 +223,20 @@
 		return TRUE
 	return overmap_distance(mothership.get_x(), mothership.get_y(), px, py) <= range
 
+/// Whether a small craft may fly to O whatever its range: its mothership, or the place its home port is at
+/datum/overmap_object/ship/proc/always_reachable(datum/overmap_object/O)
+	if(!O)
+		return FALSE
+	if(O == mothership)
+		return TRUE
+	return home_port && (home_port in O.ports_for(shuttle))
+
 /// Checked by travel_to() and reroutes. Messages the user or console on failure.
 /datum/overmap_object/ship/proc/can_reach(obj/docking_port/destination/D, mob/user, obj/machinery/computer/shuttle_control/broadcast)
 	if(!D || !mothership || range <= 0)
 		return TRUE
-	if(mothership.shuttle && (D in mothership.shuttle.docking_ports_aboard))
-		return TRUE // Going home is always allowed
+	if(D == home_port || (mothership.shuttle && (D in mothership.shuttle.docking_ports_aboard)))
+		return TRUE // Going back to the mothership or home is always allowed, so a small craft is never stranded
 	var/list/pos = destination_position(D)
 	if(!pos || in_range(pos[1], pos[2]))
 		return TRUE
@@ -232,6 +256,7 @@
 	var/list/pos = destination_position(D)
 	x = get_x()
 	y = get_y()
+	origin = anchor
 	anchor = null
 	state = OVERMAP_SHIP_TRAVELING
 	set_target(D, pos)
@@ -315,6 +340,10 @@
 		var/datum/overmap_object/ship/chased = target
 		if(chased.state == OVERMAP_SHIP_OFFMAP)
 			fail_travel("[chased.name] has left the sector.")
+			return
+		var/reason = shuttle.overmap_stop_chasing(chased)
+		if(reason)
+			fail_travel(reason)
 			return
 	// Fly through the waypoints in order, carrying any distance left over into the next leg
 	var/step = speed * dt

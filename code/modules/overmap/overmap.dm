@@ -78,6 +78,8 @@
 	for(var/datum/overmap_object/ship/S in ships)
 		if(S.anchor == O)
 			S.anchor = null // The next scan_shuttles() finds where it is now
+		if(S.origin == O)
+			S.origin = null
 		if(S.target == O)
 			S.target = null // Keeps flying to target_x/y; travel_tick() sees if its port went too
 
