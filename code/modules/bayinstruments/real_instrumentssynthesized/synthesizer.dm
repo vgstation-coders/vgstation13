@@ -290,6 +290,14 @@
 		return
 	if(!anchored)
 		return TRUE
+	// The old shared handler refused a value it could not turn into a number
+	// and fingerprinted the instrument on every accepted act.
+	if(!isnull(params["value"]))
+		var/value_check = text2num(params["value"])
+		if(!isnum(value_check))
+			to_chat(usr, "Non-numeric value was given")
+			return TRUE
+	add_fingerprint(usr)
 
 	var/value = text2num(params["value"])
 

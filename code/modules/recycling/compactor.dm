@@ -87,23 +87,34 @@
 		SStgui.update_uis(src)
 
 /obj/machinery/disposal/compactor/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	// The old compactor Topic checked these two before it reached ..(): a user
+	// standing inside the bin cannot reach the controls, and a loose compactor
+	// is inert.
+	if(usr.loc == src)
+		to_chat(usr, "<span class='warning'>You cannot reach the controls from inside.</span>")
+		return TRUE
 	if(!anchored)
 		return TRUE
-	if(action == "compact")
-		if(flush_count < flush_every_ticks || flush || !contents.len) //Not charged OR current working OR nothing inside
-			return TRUE
-		if(!allowed(usr) && !emagged) //Currently can't emag it anyway
-			to_chat(usr, "<span class='warning'>Access denied.</span>")
-			return TRUE
-		for(var/mob/M in src)
-			if(!emagged) //Currently cannot be emagged, add code here if desired
-				visible_message("<span class='warning'>The safety light flashes on \the [src].</span>")
-				flick("compactor_error", src)
-				return TRUE
-		compact()
-		update_icon()
+	// Everything but compaction (pump/handle/eject, the machinery gate, the
+	// fingerprint and set_machine) is the disposal parent's job.
+	. = ..()
+	if(.)
+		return
+	if(action != "compact")
+		return FALSE
+	if(flush_count < flush_every_ticks || flush || !contents.len) //Not charged OR current working OR nothing inside
 		return TRUE
-	return ..()
+	if(!allowed(usr) && !emagged) //Currently can't emag it anyway
+		to_chat(usr, "<span class='warning'>Access denied.</span>")
+		return TRUE
+	for(var/mob/M in src)
+		if(!emagged) //Currently cannot be emagged, add code here if desired
+			visible_message("<span class='warning'>The safety light flashes on \the [src].</span>")
+			flick("compactor_error", src)
+			return TRUE
+	compact()
+	update_icon()
+	return TRUE
 
 /obj/machinery/disposal/compactor/process()
 	SStgui.update_uis(src)
