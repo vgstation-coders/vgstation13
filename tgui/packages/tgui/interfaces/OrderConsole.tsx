@@ -54,12 +54,14 @@ export const OrderConsole = () => {
         </span>
         <span className="itemContent">{data.money}</span>
       </div>
-      <CategoryList
-        act={act}
-        groups={data.all_supply_groups}
-        selected={data.last_viewed_group}
-      />
-      <PackBrowser act={act} data={data} />
+      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+        <CategoryList
+          act={act}
+          groups={data.all_supply_groups}
+          selected={data.last_viewed_group}
+        />
+        <PackBrowser act={act} data={data} />
+      </div>
       <PackInformation info={data.supply_pack_info} />
 
       <div className="item">

@@ -296,12 +296,14 @@ export const SupplyConsole = () => {
         </>
       ) : (
         <>
-          <CategoryList
-            act={act}
-            groups={data.all_supply_groups}
-            selected={data.last_viewed_group}
-          />
-          <PackBrowser act={act} data={data} />
+          <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+            <CategoryList
+              act={act}
+              groups={data.all_supply_groups}
+              selected={data.last_viewed_group}
+            />
+            <PackBrowser act={act} data={data} />
+          </div>
         </>
       )}
       <PackInformation info={data.supply_pack_info} />
