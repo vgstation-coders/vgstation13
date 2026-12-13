@@ -194,7 +194,8 @@
 
 	switch(action)
 		if("modify_tag")
-			var/new_id = tgui_input_text(usr, "Enter new ID tag:", name, id_tag)
+			// The old prompt was pre-filled with the machine name, not the current tag.
+			var/new_id = tgui_input_text(usr, "Enter new ID tag:", name)
 			if(isnull(new_id))
 				return FALSE
 			new_id = reject_bad_text(new_id, MAX_NAME_LEN)
@@ -225,10 +226,6 @@
 			new_usage = min(new_usage, 100)
 			fuel_usage = new_usage / 100
 			active_power_usage = 500 + 1000 * fuel_usage
-		if("update_extern")
-			var/obj/machinery/computer/rust_fuel_control/C = locate(params["update_extern"])
-			if(C)
-				C.updateDialog()
 		else
 			return FALSE
 

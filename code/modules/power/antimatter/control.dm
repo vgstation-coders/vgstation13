@@ -402,13 +402,14 @@
 				overlays.len = 0
 				playsound(src, 'sound/machines/click.ogg', 50, 1)
 		if("set_strength")
-			var/newval = tgui_input_number(usr, "Enter new injection strength", "AME Fuel Injection", fuel_injection, 100000, 1)
+			// No upper bound here: the old injection-strength prompt took any number and
+			// only floored it at 1.
+			var/newval = input(usr, "Enter new injection strength") as num|null
 			if(isnull(newval))
+				SStgui.update_uis(src)
 				return FALSE
 			fuel_injection = max(1, newval)
 			message_admins("AME injection strength set to [fuel_injection] by [usr.real_name] ([usr.key]) at ([x],[y],[z] - <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[x];Y=[y];Z=[z]'>JMP</a>)",0,1)
-		if("refreshstability")
-			check_core_stability()
 		else
 			return FALSE
 

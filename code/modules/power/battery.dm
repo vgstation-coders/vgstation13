@@ -351,9 +351,9 @@ var/global/list/battery_online =	list(
 					chargelevel = max_input
 				if("set")
 					var/new_level = tgui_input_number(usr, "Enter new input level (0-[max_input])", "SMES Input Power Control", chargelevel, max_input, 0)
-					if(isnull(new_level))
-						return FALSE
-					chargelevel = new_level
+					// The old prompt assigned input()'s null on cancel and then clamped it,
+					// which lands on the low bound; keep that instead of aborting.
+					chargelevel = isnull(new_level) ? 0 : new_level
 				else
 					return FALSE
 			chargelevel = max(0, min(max_input, chargelevel)) // clamp to range
@@ -365,14 +365,14 @@ var/global/list/battery_online =	list(
 					outputlevel = max_output
 				if("set")
 					var/new_level = tgui_input_number(usr, "Enter new output level (0-[max_output])", "SMES Output Power Control", outputlevel, max_output, 0)
-					if(isnull(new_level))
-						return FALSE
-					outputlevel = new_level
+					// Same as the input prompt: cancel used to clamp null down to 0.
+					outputlevel = isnull(new_level) ? 0 : new_level
 				else
 					return FALSE
 			outputlevel = max(0, min(max_output, outputlevel)) // clamp to range
 		if("rename")
-			var/new_name = tgui_input_text(usr, "Choose a nametag for this SMES Unit", "SMES nametag", name_tag)
+			// The old nametag prompt was blank, not pre-filled with the current tag.
+			var/new_name = tgui_input_text(usr, "Choose a nametag for this SMES Unit", "SMES nametag", null)
 			if(!isnull(new_name))
 				name_tag = strip_html_simple(new_name)
 		else
