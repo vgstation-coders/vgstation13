@@ -330,14 +330,14 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return jammed
 	engines_jammed = jammed
 	if(jammed)
-		captain_announce("A hostile vessel has docked with the [map.nameLong] and its docking clamps are jamming our engines. No course can be set while it remains docked.")
-		log_game("The Vox skipjack docked with the [map.nameLong], jamming its engines.")
+		captain_announce("A hostile vessel has docked with the [map.get_ship_name()] and its docking clamps are jamming our engines. No course can be set while it remains docked.")
+		log_game("The Vox skipjack docked with the [map.get_ship_name()], jamming its engines.")
 	else if(docked_skipjack())
-		captain_announce("The docking clamps of the hostile vessel docked with the [map.nameLong] have given out. Our engines are no longer jammed.")
-		log_game("The Vox raiders' jam on the [map.nameLong]'s engines lifted with their skipjack still docked.")
+		captain_announce("The docking clamps of the hostile vessel docked with the [map.get_ship_name()] have given out. Our engines are no longer jammed.")
+		log_game("The Vox raiders' jam on the [map.get_ship_name()]'s engines lifted with their skipjack still docked.")
 	else
-		captain_announce("The hostile vessel has undocked from the [map.nameLong]. Our engines are no longer jammed.")
-		log_game("The Vox skipjack undocked from the [map.nameLong], lifting the jam on its engines.")
+		captain_announce("The hostile vessel has undocked from the [map.get_ship_name()]. Our engines are no longer jammed.")
+		log_game("The Vox skipjack undocked from the [map.get_ship_name()], lifting the jam on its engines.")
 	return jammed
 
 /// travel_to() refuses every destination while the raiders jam our engines, unless we're holding in hyperspace after a
@@ -364,14 +364,14 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(D && (!V.transit_port || V.current_port != V.transit_port) && refuses_skipjack(D))
 		V.cancel_flight()
 		for(var/obj/machinery/computer/shuttle_control/C in V.control_consoles)
-			C.announce("Flight to [D.areaname] called off: the [map.nameLong] is making its Recall Jump.")
-		log_game("[V.name] ([V.type])'s flight to [D.areaname] was called off by the [map.nameLong]'s Recall Jump.")
+			C.announce("Flight to [D.areaname] called off: the [map.get_ship_name()] is making its Recall Jump.")
+		log_game("[V.name] ([V.type])'s flight to [D.areaname] was called off by the [map.get_ship_name()]'s Recall Jump.")
 
 	V = docked_skipjack()
 	if(!V)
 		return
-	cast_off_docked_shuttle(V, "the [map.nameLong] is making its Recall Jump")
-	log_game("[V.name] ([V.type]) was undocked from the [map.nameLong] before its Recall Jump.")
+	cast_off_docked_shuttle(V, "the [map.get_ship_name()] is making its Recall Jump")
+	log_game("[V.name] ([V.type]) was undocked from the [map.get_ship_name()] before its Recall Jump.")
 	engines_jammed = FALSE // We're leaving, the crew doesn't need to hear that the jam lifted
 
 /// Once our Recall Jump has started, the raiders' skipjack can't dock at our breaches (D) again. release_skipjack()
@@ -964,7 +964,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 // The skipjack left behind by the Recall Jump can't fly back to the ship's breaches
 /datum/shuttle/vox/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
 	if(odyssey_shuttle?.refuses_skipjack(D))
-		var/msg = "The [map.nameLong] is making its Recall Jump and can't be boarded."
+		var/msg = "The [map.get_ship_name()] is making its Recall Jump and can't be boarded."
 		if(broadcast)
 			broadcast.announce(msg)
 		else if(user)
