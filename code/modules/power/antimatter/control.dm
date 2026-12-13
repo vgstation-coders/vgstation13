@@ -1,5 +1,5 @@
-// The injection-strength prompt used to cap at this value; the prompt takes any
-// number again, so the cap lives here and is applied where the value is stored.
+// Safety cap on the injection strength. Bleeding-Edge's prompt only floored the value, so there
+// was no upper bound before; this one is new and is applied where the value is stored.
 #define AME_MAX_FUEL_INJECTION 100000
 
 /obj/machinery/power/am_control_unit
@@ -414,8 +414,8 @@
 				overlays.len = 0
 				playsound(src, 'sound/machines/click.ogg', 50, 1)
 		if("set_strength")
-			// No prompt bound here: the old injection-strength prompt took any number. The value
-			// is clamped where it is stored.
+			// No prompt bound here, as in Bleeding-Edge: the value is clamped to
+			// AME_MAX_FUEL_INJECTION where it is stored.
 			var/newval = input(usr, "Enter new injection strength") as num|null
 			if(isnull(newval))
 				SStgui.update_uis(src)
