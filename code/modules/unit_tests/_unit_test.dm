@@ -224,33 +224,22 @@ var/unit_test_report = "Unit tests haven't been run yet."
 		if(!deleted_something)
 			break
 
-// Gives the test area the air its turfs start with, if a test changed it. The turfs share the air of the zone
-// they are in, so this resets the whole zone, which is the same air anyway.
+// Gives the test area the air its turfs start with. The turfs share the air of the zone they are in, so this
+// resets the whole zone, which is the same air anyway.
 /datum/unit_test/proc/reset_test_area_air()
 	var/list/reset_zones = list()
 	for(var/turf/simulated/T in block(run_loc_bottom_left, run_loc_top_right))
 		var/datum/gas_mixture/initial_air = T.get_initial_air()
-		if(T.zone && !T.zone.invalid)
-			if(T.zone in reset_zones)
-				continue
-			reset_zones += T.zone
-			if(air_differs(T.zone.air, initial_air))
-				// Scaled up to the volume of the zone
-				T.zone.air.copy_from(initial_air)
-				SSair.mark_zone_update(T.zone)
-		else if(!T.air || air_differs(T.air, initial_air))
-			T.air = initial_air
-
-// Whether two mixtures hold different air, whatever their volumes. compare() won't do: it says whether two mixtures
-// are close enough for the air system to stop evening them out, and lets a twentieth of a turf's air through.
-// That is more plasma than check_test_area() accepts, on a turf that has no zone to thin it out in.
-/datum/unit_test/proc/air_differs(var/datum/gas_mixture/air, var/datum/gas_mixture/other)
-	if(abs(air.temperature - other.temperature) > 0.01)
-		return TRUE
-	for(var/g in air.gas | other.gas)
-		if(abs(air.molar_density(g) - other.molar_density(g)) > 0.000001)
-			return TRUE
-	return FALSE
+		// The turf's own air: what it has while it is in no zone, and what ChangeTurf() hands to the turf that replaces it
+		T.air = initial_air
+		if(!T.zone || (T.zone in reset_zones))
+			continue
+		reset_zones += T.zone
+		// A zone the air system has thrown away is reset too: until its turfs are given a new one, they read their air from it.
+		// Scaled up to the volume of the zone
+		T.zone.air.copy_from(initial_air)
+		if(!T.zone.invalid)
+			SSair.mark_zone_update(T.zone)
 
 // Escapes text for the message of a GitHub Actions workflow command.
 /proc/unit_test_escape_message(var/text)
