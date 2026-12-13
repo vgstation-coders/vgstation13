@@ -87,7 +87,7 @@ var/global/list/rnd_machines = list()
 	if(panel_open)
 		wires.Interact(user)
 	else if (research_flags & NANOTOUCH)
-		ui_interact(user)
+		tgui_interact(user)
 	return
 
 

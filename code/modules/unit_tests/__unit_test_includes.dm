@@ -5,6 +5,7 @@
 #include "borer.dm"
 #include "circuitboards.dm"
 #include "clown_curse_dissolve.dm"
+#include "converted_ui_entry_points.dm"
 #include "cyborg_sensor_mode.dm"
 #include "dna_and_disabilities.dm"
 #include "docking.dm"

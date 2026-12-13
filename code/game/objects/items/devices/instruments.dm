@@ -36,16 +36,6 @@
 /obj/item/device/instrument/drum/drum_makeshift/bongos/attack_self(mob/user as mob)
 	tgui_interact(user)
 
-/obj/item/device/instrument/ui_interact(mob/user, ui_key="main", datum/nanoui/ui=null, var/force_open=NANOUI_FOCUS)
-	if(!user)
-		return
-
-	if(user.incapacitated() || user.lying)
-		return
-
-	user.set_machine(src)
-	song.ui_interact(user,ui_key,ui,force_open)
-
 /obj/item/device/instrument/proc/OnPlayed(mob/user,mob/M)
 	return
 

@@ -84,6 +84,12 @@
 /datum/xgm_data/ui_state(mob/user)
 	return global.always_state
 
+/// Opens the debug panel from the admin panel's xgm_panel link.
+/proc/open_xgm_panel(mob/user)
+	if(!user)
+		return
+	XGM.tgui_interact(user)
+
 /datum/xgm_data/tgui_interact(mob/user, datum/tgui/ui)
 	if(!user || !user.check_rights(R_VAREDIT))
 		return

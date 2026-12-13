@@ -520,9 +520,6 @@
 /obj/machinery/r_n_d/fabricator/proc/get_construction_time_w_coeff(var/datum/design/part as obj, var/roundto=1)
 	return round(/*TechTotal(part)*/(part.MatTotal()/FAB_MAT_BASEMOD)*build_time*time_coeff, roundto)
 
-/obj/machinery/r_n_d/fabricator/ui_interact(mob/user)
-	tgui_interact(user)
-
 /obj/machinery/r_n_d/fabricator/tgui_interact(mob/user, datum/tgui/ui)
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return

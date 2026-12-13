@@ -5016,7 +5016,7 @@ access_sec_doors,access_salvage_captain,access_cent_ert,access_syndicate,access_
 
 	else if(href_list["xgm_panel"])
 		if(check_rights(R_VAREDIT))
-			XGM.ui_interact(usr)
+			open_xgm_panel(usr)
 
 	else if(href_list["toggle_light"])
 		if(!SSticker.initialized)

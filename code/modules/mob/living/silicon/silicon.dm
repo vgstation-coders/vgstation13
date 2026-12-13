@@ -371,11 +371,6 @@
 	if(usr && (src != usr))
 		return
 
-/mob/living/silicon/ui_interact(mob/user, ui_key, datum/nanoui/ui = null, force_open = 1)
-	if(..())
-		return
-	if(ui_key == "state_laws")
-		return tgui_interact(user) //state_laws.dm
 
 //A separate check from attacked_by (a carbon-level proc), with only a fragment in order to play hitsounds
 /mob/living/silicon/attacked_by(var/obj/item/I, var/mob/living/user, def_zone, originator, crit, flavor, force)

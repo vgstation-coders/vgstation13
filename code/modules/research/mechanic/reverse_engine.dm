@@ -192,9 +192,6 @@
 		src.visible_message("You need to link this machine to a research console first!")
 
 
-/obj/machinery/r_n_d/reverse_engine/ui_interact(mob/user)
-	tgui_interact(user)
-
 /obj/machinery/r_n_d/reverse_engine/tgui_interact(mob/user, datum/tgui/ui)
 	if(src.stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return

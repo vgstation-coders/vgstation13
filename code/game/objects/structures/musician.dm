@@ -374,13 +374,6 @@
 /obj/structure/piano/attack_paw(mob/user)
 	return src.attack_hand(user)
 
-/obj/structure/piano/ui_interact(mob/user)
-	if(!user || !anchored)
-		return
-
-	user.set_machine(src)
-	song.tgui_interact(user)
-
 /obj/structure/piano/attackby(obj/item/O, mob/user, params)
 	if (O.is_wrench(user))
 		if (!anchored && !istype(get_turf(src),/turf/space))
