@@ -15,6 +15,8 @@ var/list/special_fruits = list()
 	var/datum/seed/seed
 	var/fragrance
 	var/blunttype = /obj/item/clothing/mask/cigarette/blunt/rolled
+	var/slip_stun = 3 //What slipping on it does to you when it is slippery.
+	var/slip_knockdown = 2
 	w_type = RECYK_BIOLOGICAL
 	flammable = TRUE
 
@@ -152,7 +154,7 @@ var/list/special_fruits = list()
 						to_chat(H, "<span class='danger'>You step on \the [src]'s stingers!</span>")
 						potency -= rand(1,(potency/3)+1)
 	if(seed.juicy == 2)
-		if(M.Slip(3, 2, slipped_on = src))
+		if(M.Slip(slip_stun, slip_knockdown, slipped_on = src))
 			do_splat_effects(M)
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/pickup(mob/user)
@@ -250,11 +252,11 @@ var/list/special_fruits = list()
 	var/datum/virtual_z/vz_hit = hit_turf.get_virtual_z()
 	if(!vz_hit || vz_hit.teleJammed == VZ_TELEPORTATION_FORBIDDEN)
 		return 0
-	var/turf_has_mobs = locate(/mob) in hit_turf
+	var/turf_has_mobs = locate(/mob/living) in hit_turf //Not ghosts, camera eyes or the dview mob.
 	if((!istype(M) || prob(50)) && turf_has_mobs) //50% chance to teleport the person who was hit by the fruit
 		spark(hit_atom)
 		new/obj/effect/decal/cleanable/molten_item(hit_turf) //Leave a pile of goo behind for dramatic effect...
-		for(var/mob/A in hit_turf) //For the mobs in the tile that was hit...
+		for(var/mob/living/A in hit_turf) //For the mobs in the tile that was hit...
 			A.unlock_from()
 			A.forceMove(picked) //And teleport them to the chosen location.
 			spawn()
@@ -1216,6 +1218,7 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	item_state = "pomegrenade"
 	harmfultocorgis = TRUE
 	potency = 20
+	slip_stun = 0 //It goes off under whoever slips on it, so they get to crawl away.
 	var/blasting = FALSE
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade/can_consume(mob/living/carbon/eater, mob/user)
@@ -1230,11 +1233,25 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 		to_chat(user, "As you prick \the [src] with the tip of your [W], a violent change appears to take place.")
 		blast()
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade/throw_impact(var/atom/hit_atom)
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade/throw_impact(var/atom/hit_atom, var/speed, mob/user)
 	. = ..()
 	if (.)
 		return
+	//The parent only bursts a fruit that hits a turf, this one goes off against anything.
+	//It bursts where it stopped unless it hit a mob: a window's tile is on the far side of the glass.
+	if (do_splat_effects(ismob(hit_atom) ? hit_atom : get_turf(src), user))
+		return 1
 	blast()
+
+//A teleporting or juicy pomegrenade does what any such fruit does when it bursts, and still arms.
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade/do_splat_effects(atom/hit_atom, mob/user)
+	if (blasting)
+		return 1
+	var/turf/T = get_turf(src)
+	. = ..()//deletes the fruit if it had anything to burst with
+	if (.)
+		blasting = TRUE
+		arm(T)
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade/ex_act(var/severity)
 	blast()
@@ -1243,9 +1260,11 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	if (blasting)
 		return
 	blasting = TRUE
-	var/turf/T = get_turf(src)
+	arm(get_turf(src), short)
+	qdel(src)
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/pomegrenade/proc/arm(var/turf/T, var/short = FALSE)
 	if (!T)
-		qdel(src)
 		return
 	log_admin("LOG: Pomegrenade going off at [T.loc] (@[T.x],[T.y],[T.z]), last touched by [fingerprintslast].")
 	message_admins("LOG: Pomegrenade going off at [formatJumpTo(T)], last touched by [fingerprintslast].")
@@ -1253,7 +1272,6 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	pom.set_potency(potency)
 	if (short)
 		pom.countdown = 1
-	qdel(src)
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/pear
 	name = "pear"
