@@ -1220,7 +1220,7 @@ var/default_colour_matrix = list(1,0,0,0,\
 #define WELD_FIXED		(1<<6) //if it is attacked by a welder and is anchored, it'll toggle between welded and unwelded to the floor
 #define MULTITOOL_MENU	(1<<7) //if it has multitool menu functionality inherently
 #define PURCHASER		(1<<8) //it connects to the centcom database at roundstart
-#define WIREJACK		(1<<9) //can we wirejack it? if flagged, machine calls wirejack()
+#define WIREJACK		(1<<9) //can we wirejack it? if flagged, can_wirejack() returns TRUE and a pAI may hack it
 #define SHUTTLEWRENCH	(1<<10) //if this flag exists, the computer can be wrenched on shuttle floors
 #define SECUREDPANEL 	(1<<11) //it won't let you open the deconstruction panel if you don't have the linked account number. Originally used for custom vending machines
 #define MULTIOUTPUT 	(1<<12) //Let's you set the output location with a multitool

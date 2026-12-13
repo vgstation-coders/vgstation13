@@ -182,6 +182,14 @@
 /obj/item/device/paicard/proc/removeNotification()
 	overlays.Cut()
 
+// The holder using the card on a target. The machinery flag gate is the caller's check.
+/obj/item/device/paicard/proc/try_wirejack(var/atom/A, var/mob/user)
+	if(!pai || !A)
+		return FALSE
+	if(!A.can_wirejack(pai))
+		return FALSE
+	return pai.start_wirejack(A, user)
+
 /obj/item/device/paicard/emp_act(severity)
 	pai?.emp_act(severity)
 	..()

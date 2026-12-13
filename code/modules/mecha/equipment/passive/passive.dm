@@ -14,7 +14,7 @@
 	rack.mech_part = src
 
 /obj/item/mecha_parts/mecha_equipment/passive/rack/Destroy()
-	rack.empty_contents_to(chassis)
+	rack.empty_contents_to(chassis || get_turf(src)) //It has no exosuit while it lies detached, or in a wreck
 	QDEL_NULL(rack)
 	..()
 

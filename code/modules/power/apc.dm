@@ -1478,12 +1478,10 @@
 	if(src.invisibility != INVISIBILITY_MAXIMUM)
 		src.invisibility = INVISIBILITY_MAXIMUM
 
-/obj/machinery/power/apc/wirejack(var/mob/living/silicon/pai/P)
-	if(..())
-		locked = !locked
-		update_icon()
-		return 1
-	return 0
+/obj/machinery/power/apc/wirejack_act(var/mob/living/silicon/pai/P)
+	locked = !locked
+	update_icon()
+	return TRUE
 
 //We kinda do things our own way and don't really use NOPOWER or such, so we need different sanity
 /obj/machinery/power/apc/shock(mob/user, prb, var/siemenspassed = -1)

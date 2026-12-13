@@ -346,12 +346,11 @@
 		electronics.forceMove(loc)
 		electronics = null
 
-/obj/machinery/door/window/wirejack(var/mob/living/silicon/pai/P)
-	if(..())
-		if (!density)
-			return close()
-		else
-			return open()
+/obj/machinery/door/window/wirejack_act(var/mob/living/silicon/pai/P)
+	if (!density)
+		return close()
+	else
+		return open()
 
 /obj/machinery/door/window/clockworkify()
 	GENERIC_CLOCKWORK_CONVERSION(src, /obj/machinery/door/window/clockwork, BRASS_WINDOOR_GLOW)
