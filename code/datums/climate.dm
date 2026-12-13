@@ -59,8 +59,9 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 		return
 	if(!force)
 		if(!isopensurface(T.loc))
+			// A turf registered while outdoors that is now under a roof (e.g. a camp loaded over open ground) must lose its weather image too, not just its place in the list
 			if(weather_turfs[T])
-				weather_turfs -= T
+				unregister_weather_turf(T)
 			return
 	if(!weather_turfs[T])
 		//Append first, then mark: setting a new key directly scans the whole list, like |= does.
