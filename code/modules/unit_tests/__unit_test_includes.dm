@@ -3,6 +3,7 @@
 #include "_unit_test.dm"
 #include "autolathe.dm"
 #include "borer.dm"
+#include "check_path_to.dm"
 #include "circuitboards.dm"
 #include "clown_curse_dissolve.dm"
 #include "cyborg_sensor_mode.dm"
