@@ -1,0 +1,3 @@
+# Problems metaclub is known to have on OpenDream. tools/ci/opendream_map_test.py explains this file.
+Runtime in code/modules/clothing/accessories/holomap.dm: Cannot get field "actions" from null
+UNIT TEST FAIL: /datum/unit_test/shuttle_landing_conflict

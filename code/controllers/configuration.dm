@@ -67,6 +67,7 @@
 	var/respawn_as_mommi = 0
 	var/respawn_as_mouse = 1
 	var/respawn_as_hobo = 1
+	var/respawn_as_planet_resident = 1
 	var/guest_jobban = 1
 	var/usewhitelist = 0
 	var/kick_inactive = 0				//force disconnect for inactive players
@@ -422,6 +423,9 @@
 
 				if ("no_respawn_as_hobo")
 					config.respawn_as_hobo = 0
+
+				if ("no_respawn_as_planet_resident")
+					config.respawn_as_planet_resident = 0
 
 				if ("no_grue_egglaying")
 					config.grue_egglaying = 0
