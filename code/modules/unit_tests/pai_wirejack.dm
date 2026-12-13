@@ -76,6 +76,14 @@
 /obj/machinery/power/apc/wirejack_test/finalise_terminal()
 	return
 
+// The vending window of vending_mind_ui.dm, counting how often it is refreshed.
+/datum/mind_ui/window/vending/unit_test/wirejack_test
+	var/refreshes = 0
+
+/datum/mind_ui/window/vending/unit_test/wirejack_test/Refresh()
+	refreshes++
+	..()
+
 // A bare host: the card's turf is the host's turf, as in a drone, a mech or a mulebot.
 /obj/machinery/wirejack_host
 	name = "wirejack test host"
@@ -383,6 +391,47 @@
 	// The holder, not the pAI, hears that it worked.
 	TEST_ASSERT_EQUAL(message_count(pai, user, "Wirejack engaged"), 1, "The holder was not told once that the wirejack worked.")
 	TEST_ASSERT_EQUAL(message_count(pai, pai, "Wirejack engaged"), 0, "The pAI was told the wirejack worked, though the holder started it.")
+
+/datum/unit_test/pai_wirejack/vending_full_run
+	var/datum/mind/window_mind
+
+/datum/unit_test/pai_wirejack/vending_full_run/Destroy()
+	// The mind isn't allocate()d, since minds must never be deleted: close its window and let go of the holder.
+	if(window_mind)
+		window_mind.CloseAllWindows()
+		if(window_mind.current)
+			window_mind.current.mind = null
+		window_mind.current = null
+	return ..()
+
+/datum/unit_test/pai_wirejack/vending_full_run/start()
+	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
+	var/mob/living/carbon/human/user = make_card_user(near_loc, pai)
+	var/obj/machinery/vending/vendor = allocate(/obj/machinery/vending, next_loc)
+	vendor.stat = 0 // Its power_change() is spawn()ed, so make sure it counts as powered now, or its window would close.
+	var/extended_before = vendor.extended_inventory
+	var/scan_before = vendor.scan_id
+
+	// The holder has the machine's on-screen window open, which has to show the hacked inventory.
+	window_mind = new("pai_wirejack_vending_unit_test")
+	window_mind.current = user
+	user.mind = window_mind
+	var/datum/mind_ui/window/vending/unit_test/wirejack_test/W = user.OpenWindow(/datum/mind_ui/window/vending/unit_test/wirejack_test, vendor, vendor.mind_ui_schema)
+	TEST_ASSERT_NOTNULL(W, "The vending machine's window did not open.")
+
+	// The real holder path: vending/attackby() passes the card on to machinery/attackby(), which hands it to the pAI.
+	vendor.attackby(pai.card, user)
+	TEST_ASSERT_EQUAL(pai.hacktarget, vendor, "Using the card on a vending machine did not start a wirejack on it.")
+	TEST_ASSERT_EQUAL(istext(pai.wirejack_timer_id), TRUE, "Using the card on a vending machine did not start the wirejack's timer.")
+	TEST_ASSERT_EQUAL(vendor.extended_inventory, extended_before, "Starting a wirejack on a vending machine toggled its extended inventory at once.")
+	var/refreshes = W.refreshes
+
+	ticks_to_complete(pai)
+	TEST_ASSERT_EQUAL(pai.hacktarget, null, "The vending machine wirejack did not finish.")
+	TEST_ASSERT_EQUAL(vendor.extended_inventory, !extended_before, "A finished wirejack did not toggle the vending machine's extended inventory.")
+	TEST_ASSERT_EQUAL(vendor.scan_id, !scan_before, "A finished wirejack did not toggle the vending machine's ID scan.")
+	TEST_ASSERT(!QDELETED(W), "The vending machine's window closed during the wirejack.")
+	TEST_ASSERT(W.refreshes > refreshes, "A finished wirejack did not refresh the vending machine's open window, so it would not show the hacked inventory.")
 
 /datum/unit_test/pai_wirejack/target_deleted/start()
 	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
