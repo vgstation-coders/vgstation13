@@ -8,9 +8,14 @@
 	return borg
 
 /datum/unit_test/state_laws/proc/save(mob/living/silicon/borg, text)
+	// Mirror what StateLaws.tsx sends: act('edited_laws', { edited_laws: text }).
+	// A live ui datum is required because /datum/proc/ui_act bails out when it has
+	// none; a freshly made one is UI_INTERACTIVE and needs no client or window.
+	var/datum/tgui/ui = new(borg, borg, "StateLaws", "State Laws")
 	usr = borg
-	borg.Topic("", list("ui_key" = "state_laws", "edited_laws" = text))
+	borg.ui_act("edited_laws", list("edited_laws" = text), ui)
 	usr = null
+	qdel(ui)
 
 /datum/unit_test/state_laws/save_replaces_laws/start()
 	var/mob/living/silicon/robot/borg = make_silicon()
