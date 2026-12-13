@@ -45,7 +45,7 @@ CYCLE 24: I am writing this from inside a specimen cage, which I have locked fro
 /obj/abstract/map/spawner/ruin/rare/grey_field_lab
 	to_spawn = list(
 		/obj/item/weapon/gun/energy/heavydisintegrator,
-		/obj/abstract/spawn_all/ruin_grey_rig,
+		/obj/item/clothing/suit/space/rig/grey/researcher,
 	)
 
 /obj/abstract/map/spawner/ruin/very_rare/grey_field_lab
@@ -81,7 +81,7 @@ CYCLE 24: I am writing this from inside a specimen cage, which I have locked fro
 	to_spawn = list(
 		/obj/item/weapon/anobattery,
 		/obj/item/weapon/glow_orb,
-		/obj/item/weapon/reagent_containers/glass/replenishing,
+		/obj/item/weapon/reagent_containers/glass/replenishing/ruin_bowl,
 	)
 
 /obj/abstract/map/spawner/ruin/rare/humming_stones

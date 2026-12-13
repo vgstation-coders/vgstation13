@@ -112,25 +112,7 @@ var/list/ruin_narration_seen = list()
 			ruin_narration_seen[type] = list()
 		saw_ckeys = ruin_narration_seen[type]
 
-// Matching sets of gear, so a rare roll never hands out half a hardsuit.
-/obj/abstract/spawn_all/ruin_atmos_rig
-	to_spawn = list(
-		/obj/item/clothing/suit/space/rig/atmos,
-		/obj/item/clothing/head/helmet/space/rig/atmos,
-	)
-
-/obj/abstract/spawn_all/ruin_mining_rig
-	to_spawn = list(
-		/obj/item/clothing/suit/space/rig/mining,
-		/obj/item/clothing/head/helmet/space/rig/mining,
-	)
-
-/obj/abstract/spawn_all/ruin_grey_rig
-	to_spawn = list(
-		/obj/item/clothing/suit/space/rig/grey/researcher,
-		/obj/item/clothing/head/helmet/space/rig/grey/researcher,
-	)
-
+// Matching sets of gear, so a roll never hands out half an outfit.
 /obj/abstract/spawn_all/ruin_grey_spacesuit
 	to_spawn = list(
 		/obj/item/clothing/suit/space/grey,
@@ -148,3 +130,11 @@ var/list/ruin_narration_seen = list()
 		/obj/item/clothing/suit/radiation,
 		/obj/item/clothing/head/radiation,
 	)
+
+// The replenishing container has no name or sprite of its own: xenoarchaeology finds set them after creating it.
+// This one has them built in, so a spawner can hand it out directly.
+/obj/item/weapon/reagent_containers/glass/replenishing/ruin_bowl
+	name = "bowl"
+	desc = "An ancient alien bowl. Something keeps welling up from the bottom of it."
+	icon = 'icons/obj/xenoarchaeology.dmi'
+	icon_state = "bowl"

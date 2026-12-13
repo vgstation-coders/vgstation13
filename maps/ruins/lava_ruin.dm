@@ -36,7 +36,7 @@
 
 /obj/abstract/map/spawner/ruin/rare/geothermal_tap
 	to_spawn = list(
-		/obj/abstract/spawn_all/ruin_atmos_rig,
+		/obj/item/clothing/suit/space/rig/atmos,
 		/obj/item/device/rcd/matter/engineering/pre_loaded,
 	)
 
@@ -126,7 +126,7 @@
 
 /obj/abstract/map/spawner/ruin/very_rare/sunken_mining_rig
 	to_spawn = list(
-		/obj/abstract/spawn_all/ruin_mining_rig,
+		/obj/item/clothing/suit/space/rig/mining,
 		/obj/item/weapon/pickaxe/diamond,
 	)
 

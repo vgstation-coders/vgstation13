@@ -37,10 +37,6 @@
 /obj/structure/falsewall/sandstone/closed,
 /turf/simulated/floor/mineral/gold,
 /area/ruin)
-"q" = (
-/obj/machinery/door/mineral/sandstone/tomb,
-/turf/unsimulated/floor/planetary/desert,
-/area/ruin)
 "r" = (
 /turf/simulated/floor/mineral/gold,
 /area/ruin)
@@ -245,7 +241,7 @@ j
 m
 r
 B
-q
+P
 u
 X
 I
