@@ -243,9 +243,6 @@
 	player:code = conditions
 
 
-/obj/structure/synthesized_instrument/synthesizer/ui_interact(mob/user)
-	tgui_interact(user)
-
 /obj/structure/synthesized_instrument/synthesizer/tgui_interact(mob/user, datum/tgui/ui)
 	if(!user || !anchored)
 		if(ui)

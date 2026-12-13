@@ -565,8 +565,6 @@ var/updated_stats = 0
 		if(src in clients) //Did we log out before we reached this part of the function?
 			send_html_resources()
 
-	// NanoUI assets are sent on demand by /datum/nanoui/open(), through
-	// /datum/tg_asset/nanoui, instead of being pushed to every login.
 
 // Sends resources to the client asynchronously.
 /client/proc/preload_resource(var/rsc)

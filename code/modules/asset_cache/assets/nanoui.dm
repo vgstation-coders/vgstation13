@@ -1,3 +1,27 @@
+// Both of these used to live in code/modules/nano/nanoui.dm. The NanoUI windows
+// are gone, but the TGUI atmospherics computer still draws the same tracker map,
+// so the helpers stay next to the minimap assets they describe.
+
+/proc/get_nanoui_map_zlevels()
+	var/static/list/cached_levels
+	var/static/cached_maxz
+	if (isnull(cached_levels) || cached_maxz != world.maxz)
+		var/list/levels = list()
+		for (var/z in list(map.zMainStation, map.zTCommSat, map.zDerelict, map.zAsteroid, map.zDeepSpace))
+			if (!isnum(z) || z < 1 || z > world.maxz)
+				continue
+			if (z in levels)
+				continue
+			levels += z
+		cached_levels = levels
+		cached_maxz = world.maxz
+	return cached_levels
+
+/// The z level a tracker map shows until the user picks another one.
+/proc/get_nanoui_default_map_z()
+	if (map && isnum(map.zMainStation) && map.zMainStation >= 1 && map.zMainStation <= world.maxz)
+		return map.zMainStation
+	return 1
 // NanoUI assets are served through the tg asset cache instead of being pushed
 // to every client on login.
 //
@@ -7,8 +31,7 @@
 //
 // Two groups:
 //  * common    - the JS/CSS bundle and shared images. Every UI needs these.
-//  * templates - the .tmpl files. A window only receives the templates its
-//                /datum/nanoui actually references.
+//  * templates - the .tmpl files. Only the kept next to the shared files.
 // Minimaps are a third, separately gated group: they are large (~1.5 MB for
 // Box) and only map windows can display them, so they go out with the first
 // window that has the map enabled, not with every UI.
@@ -154,9 +177,8 @@
 /// Send the templates a window references plus the common set it needs to
 /// render them, and the minimaps when the window can display the map.
 ///
-/// Called from /datum/nanoui/open() before browse(). vg's tg transport does not
-/// preload asset datums on connect, so the common set has to arrive together
-/// with the first template or the window loads JS/CSS it never received.
+/// Sends the templates a window references plus the common set it needs to
+/// render them. Kept for the remaining NanoUI-era callers.
 /datum/tg_asset/nanoui/proc/send_templates(client/client, list/template_names, send_map = FALSE)
 	if (!client)
 		return FALSE
@@ -164,7 +186,7 @@
 		template_names = list(template_names)
 
 	var/list/to_send = list()
-	// template_names is a /datum/nanoui templates list: key -> filename.
+	// template_names may be keyed by template key, with the filename as value.
 	for (var/key in template_names)
 		var/template_name = template_names[key]
 		if (!istext(template_name))
