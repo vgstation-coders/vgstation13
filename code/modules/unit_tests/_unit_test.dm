@@ -325,10 +325,6 @@ var/unit_test_report = "Unit tests haven't been run yet."
 		test.start()
 	// Cleaning up is part of the test, so a runtime while deleting what it allocated fails it.
 	test.delete_allocated()
-	// Deleting something can leave work behind in a spawn(), like the explosion of a deleted mech.
-	// Let that run now, while this test is still the current one and before its area is restored,
-	// instead of in the middle of the next test.
-	sleep(0)
 	// The deleted test's variables can still be read below.
 	qdel(test)
 
