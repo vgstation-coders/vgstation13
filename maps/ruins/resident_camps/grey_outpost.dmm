@@ -1,0 +1,196 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"d" = (
+/obj/structure/closet/crate/ayy,
+/obj/item/weapon/reagent_containers/food/snacks/greytvdinner1/wrapped,
+/obj/item/weapon/reagent_containers/food/snacks/greytvdinner2/wrapped,
+/obj/item/weapon/reagent_containers/food/snacks/greytvdinner3/wrapped,
+/obj/item/weapon/reagent_containers/food/snacks/greygreens,
+/obj/item/weapon/reagent_containers/food/snacks/greygreens,
+/turf/unsimulated/floor/ayy,
+/area/ruin/resident_camp)
+"e" = (
+/obj/structure/bed/chair/comfy/ayy1{
+	dir = 1
+	},
+/turf/unsimulated/floor/ayy/tech,
+/area/ruin/resident_camp)
+"h" = (
+/turf/unsimulated/floor/ayy/maint,
+/area/exposed_ruin/resident_camp)
+"i" = (
+/obj/machinery/computer/fluff/starmap,
+/turf/unsimulated/floor/ayy/tech,
+/area/ruin/resident_camp)
+"j" = (
+/obj/structure/table,
+/obj/item/device/flashlight/lantern/on,
+/obj/item/weapon/reagent_containers/food/drinks/bottle/greyvodka,
+/turf/unsimulated/floor/ayy,
+/area/ruin/resident_camp)
+"o" = (
+/obj/structure/forge,
+/turf/unsimulated/floor/ayy/maint,
+/area/exposed_ruin/resident_camp)
+"p" = (
+/obj/structure/bed/ayy1,
+/obj/effect/landmark/planet_resident,
+/turf/unsimulated/floor/ayy/fancy,
+/area/ruin/resident_camp)
+"s" = (
+/obj/item/anvil,
+/obj/item/weapon/hammer,
+/obj/item/weapon/reagent_containers/glass/bucket/water_filled,
+/turf/unsimulated/floor/ayy/maint,
+/area/exposed_ruin/resident_camp)
+"x" = (
+/turf/unsimulated/floor/ayy,
+/area/ruin/resident_camp)
+"J" = (
+/obj/structure/closet/ayy,
+/obj/item/weapon/storage/firstaid/regular,
+/obj/item/device/flashlight,
+/turf/unsimulated/floor/ayy,
+/area/ruin/resident_camp)
+"M" = (
+/turf/unsimulated/wall/ayy,
+/area/ruin/resident_camp)
+"N" = (
+/obj/item/stack/sheet/metal{
+	amount = 10
+	},
+/obj/item/weapon/grown/log/tree,
+/obj/item/weapon/grown/log/tree,
+/obj/item/weapon/grown/log/tree,
+/obj/item/weapon/grown/log/tree,
+/obj/item/weapon/storage/fancy/matchbox,
+/turf/unsimulated/floor/ayy/maint,
+/area/exposed_ruin/resident_camp)
+"Y" = (
+/obj/machinery/door/mineral/silver,
+/turf/unsimulated/floor/ayy,
+/area/ruin/resident_camp)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+M
+M
+M
+M
+M
+M
+a
+a
+"}
+(3,1,1) = {"
+a
+M
+i
+e
+j
+d
+M
+h
+a
+"}
+(4,1,1) = {"
+a
+M
+x
+x
+x
+x
+M
+h
+a
+"}
+(5,1,1) = {"
+a
+M
+x
+x
+x
+x
+M
+h
+a
+"}
+(6,1,1) = {"
+a
+M
+x
+x
+x
+x
+Y
+h
+a
+"}
+(7,1,1) = {"
+a
+M
+p
+x
+x
+x
+M
+s
+a
+"}
+(8,1,1) = {"
+a
+M
+p
+x
+x
+J
+M
+N
+a
+"}
+(9,1,1) = {"
+a
+M
+p
+x
+p
+p
+M
+o
+a
+"}
+(10,1,1) = {"
+a
+M
+M
+M
+M
+M
+M
+a
+a
+"}
+(11,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
