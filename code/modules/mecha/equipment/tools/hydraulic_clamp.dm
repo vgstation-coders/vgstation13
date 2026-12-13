@@ -6,6 +6,14 @@
 	equip_cooldown = 15
 	energy_drain = 10
 	var/dam_force = 20
+	var/obj/lifting //the object held anchored while the loading cooldown runs
+
+/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/Destroy()
+	//The loading timer dies with the clamp, so let go of the object here.
+	if(lifting && !lifting.gcDestroyed)
+		lifting.anchored = 0
+	lifting = null
+	..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/can_attach(obj/mecha/working/M as obj)
 	if(..())
@@ -72,6 +80,7 @@
 				set_ready_state(0)
 				chassis.use_power(energy_drain)
 				O.anchored = 1 //Why
+				lifting = O
 				var/T = chassis.loc
 				start_cooldown()
 				addtimer(new /callback(src, nameof(src::clamp_load_finished()), O, T), equip_cooldown)
@@ -147,13 +156,18 @@
 /// Finishes loading an object into the cargo compartment after the cooldown.
 /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/proc/clamp_load_finished(obj/O, turf/chassis_loc)
 	set_ready_state(1)
+	if(lifting == O)
+		lifting = null
 	if(QDELETED(O))
 		return
+	//The clamp only lifts loose objects, so loose is what a failed lift puts back.
 	if(!chassis)
-		O.anchored = initial(O.anchored)
+		O.anchored = 0
 		return
 	var/list/oh_shit_new_living_in_target = O.search_contents_for(/mob/living)
 	if(oh_shit_new_living_in_target.len)
+		O.anchored = 0
+		occupant_message("<span class='warning'>Safety features prevent this action.</span>")
 		return
 	if(istype(chassis, /obj/mecha/working) && chassis_loc == chassis.loc && src == chassis.selected)
 		var/obj/mecha/working/W = chassis
@@ -169,7 +183,7 @@
 		log_message("Loaded [O]. Cargo compartment capacity: [W.cargo_capacity - W.cargo.len]")
 	else
 		occupant_message("<span class='red'>You must hold still while handling objects.</span>")
-		O.anchored = initial(O.anchored) //WHY??
+		O.anchored = 0
 
 /// Finishes unloading a crate onto a crate shelf after the cooldown.
 /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/proc/clamp_unload_finished(atom/target, obj/crate_to_load)

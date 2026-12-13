@@ -38,6 +38,7 @@
 	if(istype(target, /turf/simulated/wall/invulnerable))
 		occupant_message("<span class='red'>[target] is too durable to drill through.</span>")
 		chassis.use_power(energy_drain)
+		start_cooldown() //the cooldown is what makes the drill ready again
 
 	else if(istype(target, /turf/simulated/wall))
 		if(dig_walls)
@@ -68,7 +69,7 @@
 	else
 		effects_pre(target)
 		start_cooldown()
-		addtimer(new /callback(src, nameof(src::drill_target_finished()), target, C, T), equip_cooldown)
+		addtimer(new /callback(src, nameof(src::drill_target_finished()), target, C, T, chassis.occupant), equip_cooldown)
 	return 1
 
 /// TRUE while a timed drill action is still allowed to finish.
@@ -149,16 +150,17 @@
 	if(chassis)
 		chassis.use_power(energy_drain)
 
-/obj/item/mecha_parts/mecha_equipment/tool/drill/proc/drill_target_finished(atom/target, turf/chassis_loc, turf/target_loc)
+/// user is the pilot who started drilling. They may have climbed out since, so the chassis occupant is not read here.
+/obj/item/mecha_parts/mecha_equipment/tool/drill/proc/drill_target_finished(atom/target, turf/chassis_loc, turf/target_loc, mob/user)
 	set_ready_state(1)
 	if(drill_still_placed(target, chassis_loc) && target.loc == target_loc) //also check that our target hasn't moved
 		effects_post(target)
-		if(istype(target, /mob/living))
+		if(istype(target, /mob/living) && user)
 			var/mob/living/M = target
-			M.attack_log +="\[[time_stamp()]\]<font color='orange'> Mech Drilled by [chassis.occupant.name] ([chassis.occupant.ckey]) with [src.name]</font>"
-			chassis.occupant.attack_log += "\[[time_stamp()]\]<font color='red'> Mech Drilled [M.name] ([M.ckey]) with [src.name]</font>"
-			log_attack("<font color='red'>[chassis.occupant.name] ([chassis.occupant.ckey]) mech drilled [M.name] ([M.ckey]) with [src.name]</font>" )
-			M.assaulted_by(chassis.occupant)
+			M.attack_log +="\[[time_stamp()]\]<font color='orange'> Mech Drilled by [user.name] ([user.ckey]) with [src.name]</font>"
+			user.attack_log += "\[[time_stamp()]\]<font color='red'> Mech Drilled [M.name] ([M.ckey]) with [src.name]</font>"
+			log_attack("<font color='red'>[user.name] ([user.ckey]) mech drilled [M.name] ([M.ckey]) with [src.name]</font>" )
+			M.assaulted_by(user)
 		log_message("Drilled through [target]")
 		occupant_message("<span class='red'><b>You drill into \the [target].</b></span>")
 		chassis.visible_message("<span class='red'><b>[chassis] drills into \the [target]!</b></span>", "You hear a drill breaking something.")

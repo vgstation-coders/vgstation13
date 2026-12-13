@@ -18,6 +18,7 @@
 	equip_cooldown = 50
 	var/datum/global_iterator/pr_mech_abductor
 	var/mob/living/occupant = null
+	var/mob/living/abducting //the mob held in the beam while the abduction cooldown runs
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/New()
 	..()
@@ -26,6 +27,7 @@
 	return
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/Destroy()
+	abductor_abort() //the abduction timer dies with the abductor
 	go_out()
 	..()
 
@@ -56,6 +58,7 @@
 	chassis.underlays.Cut()
 	chassis.underlays += image(icon, chassis, "abductor_beam", pixel_y = -10)
 	playsound(chassis.loc, 'sound/mecha/abduct.ogg', 100, 1)
+	abducting = target
 	start_cooldown()
 	addtimer(new /callback(src, nameof(src::abductor_finished()), target, C, T), equip_cooldown)
 	return 1
@@ -63,6 +66,9 @@
 /// Finishes abducting the target after the cooldown, if both held still.
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/proc/abductor_finished(mob/living/target, turf/chassis_loc, turf/target_loc)
 	set_ready_state(1)
+	if(abducting != target) //called off by abductor_abort()
+		return
+	abducting = null
 	if(!chassis || QDELETED(target) || chassis.loc != chassis_loc || target.loc != target_loc)
 		abductor_reset_anim(target)
 		return
@@ -88,6 +94,13 @@
 		animate(chassis, pixel_y = 0, time = 1, easing = SINE_EASING)
 	if(target && !QDELETED(target))
 		animate(target, pixel_y = 0, time = 1)
+
+/// Calls off an abduction that is still under way, while the chassis is still known.
+/obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/proc/abductor_abort()
+	if(!abducting)
+		return
+	abductor_reset_anim(abducting)
+	abducting = null
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/get_equip_info()
 	var/output = ..()
@@ -126,6 +139,7 @@
 	if(occupant)
 		occupant_message("Unable to detach [src] - equipment occupied.")
 		return
+	abductor_abort()
 	pr_mech_abductor.stop()
 	return ..()
 
@@ -247,7 +261,7 @@
 	if(!chassis)
 		probing = 0
 		return
-	if(!H || QDELETED(H))
+	if(QDELETED(H) || QDELETED(abd) || abd.occupant != H) //ejected or swapped during the wait
 		occupant_message("Probe failure: Occupant missing.")
 		probing = 0
 		return
@@ -267,8 +281,7 @@
 		timp.insert(H, affected.name, chassis.occupant)
 	affected.cavity = 0
 	probe_item = null
-	if(abd && !QDELETED(abd))
-		abd.go_out()
+	abd.go_out()
 	probing = 0
 
 /// Finishes probing cattle after the cooldown.
