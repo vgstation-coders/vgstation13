@@ -365,10 +365,6 @@ For vending packs, see vending_packs.dm*/
 	if(.)
 		return
 	add_fingerprint(usr)
-	if(action == "close")
-		current_acct = null
-		current_acct_override = null
-		return TRUE
 	if(current_acct_override)
 		current_acct = current_acct_override
 	else
@@ -471,7 +467,11 @@ For vending packs, see vending_packs.dm*/
 			else
 				to_chat(usr, "<span class='warning'>You cannot afford any crates.</span>")
 			return TRUE
-		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN)
+		var/timeout = world.time + 600
+		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN,FALSE,FALSE)
+		if(world.time > timeout || isnull(reason))
+			return TRUE
+		reason = strip_html_simple(reason, REASON_LEN)
 		if(!reason)
 			return TRUE
 		if(printordermanifests)
@@ -545,7 +545,11 @@ For vending packs, see vending_packs.dm*/
 		return TRUE
 
 	if(action == "search")
-		var/query = tgui_input_text(usr,"Name of the crate you're looking for?","Search Query:","")
+		var/timeout = world.time + 600
+		var/query = tgui_input_text(usr,"Name of the crate you're looking for?","Search Query:","",MAX_MESSAGE_LEN,FALSE,FALSE)
+		if(world.time > timeout || isnull(query))
+			return TRUE
+		query = strip_html_simple(query, MAX_MESSAGE_LEN)
 		if(!query)
 			return TRUE
 		search_query = query
@@ -598,9 +602,6 @@ For vending packs, see vending_packs.dm*/
 		var/result = text2num(params["screen"])
 		if(result == SCR_MAIN || result == SCR_CENTCOM || result == SCR_FORWARD)
 			screen = result
-		return TRUE
-
-	if(action == "updateclock")
 		return TRUE
 
 	if(action == "printreq")
@@ -808,10 +809,6 @@ For vending packs, see vending_packs.dm*/
 	if(.)
 		return
 	add_fingerprint(usr)
-	if(action == "close")
-		current_acct = null
-		current_acct_override = null
-		return TRUE
 	if(current_acct_override)
 		current_acct = current_acct_override
 	else
@@ -860,7 +857,11 @@ For vending packs, see vending_packs.dm*/
 			else
 				to_chat(usr, "<span class='warning'>You cannot afford any crates.</span>")
 			return TRUE
-		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN)
+		var/timeout = world.time + 600
+		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN,FALSE,FALSE)
+		if(world.time > timeout || isnull(reason))
+			return TRUE
+		reason = strip_html_simple(reason, REASON_LEN)
 		if(!reason)
 			return TRUE
 
@@ -910,7 +911,11 @@ For vending packs, see vending_packs.dm*/
 		return TRUE
 
 	if(action == "search")
-		var/query = tgui_input_text(usr,"Name of the crate you're looking for?","Search Query:","")
+		var/timeout = world.time + 600
+		var/query = tgui_input_text(usr,"Name of the crate you're looking for?","Search Query:","",MAX_MESSAGE_LEN,FALSE,FALSE)
+		if(world.time > timeout || isnull(query))
+			return TRUE
+		query = strip_html_simple(query, MAX_MESSAGE_LEN)
 		if(!query)
 			return TRUE
 		search_query = query

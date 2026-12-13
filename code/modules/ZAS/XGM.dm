@@ -129,7 +129,7 @@
 		if(gases.len >= XGM_MAX_GASES)
 			tgui_alert(usr, "XGM is limited to [XGM_MAX_GASES] gases because of how tile overlays are tracked. See XGM_MAX_GASES.", "Too many gases")
 			return TRUE
-		var/id = tgui_input_text(usr, "Enter new gasid", "New gas", null)
+		var/id = tgui_input_text(usr, "Enter new gasid", "New gas", null, encode = FALSE)
 		if(!isnull(id))
 			id = trim(id)
 			if(!id)
