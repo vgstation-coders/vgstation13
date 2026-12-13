@@ -11,7 +11,7 @@
 
 /// Creates the throwaway tgui datum that ui_act needs (it bails unless the UI is interactive).
 /datum/unit_test/proc/parity_ui(mob/user, datum/target, interface)
-	return new /datum/tgui(user, target, interface, interface)
+	return allocate(/datum/tgui, user, target, interface, interface)
 
 // ---------------------------------------------------------------------------
 // APC
@@ -24,11 +24,18 @@
 	var/mock_can_use = TRUE
 
 /obj/machinery/power/apc/unit_test/can_use(mob/user, loud = 0)
-	return mock_can_use
+	if(mock_can_use)
+		return TRUE
+	return ..()
+
+// The test area already has an APC, and initialize() deletes a second one in the same area.
+// These tests only drive the window, so this one doesn't register with the area.
+/obj/machinery/power/apc/unit_test/initialize()
+	return
 
 /datum/unit_test/parity_a_apc/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/power/apc/unit_test/apc = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/power/apc/unit_test/apc = allocate(/obj/machinery/power/apc/unit_test)
 	var/datum/tgui/ui = parity_ui(user, apc, "Apc")
 	usr = user
 	apc.stat = 0
@@ -39,32 +46,32 @@
 	// lock: cover lock flips
 	var/before = apc.coverlocked
 	apc.ui_act("lock", list(), ui)
-	assert_eq(apc.coverlocked, !before)
+	TEST_ASSERT_EQUAL(apc.coverlocked, !before, "")
 
 	// breaker: main breaker flips
 	before = apc.operating
 	apc.ui_act("breaker", list(), ui)
-	assert_eq(apc.operating, !before)
+	TEST_ASSERT_EQUAL(apc.operating, !before, "")
 
 	// cmode: charge mode flips, and switching it off drops the charging flag
 	before = apc.chargemode
 	apc.ui_act("cmode", list(), ui)
-	assert_eq(apc.chargemode, !before)
+	TEST_ASSERT_EQUAL(apc.chargemode, !before, "")
 	apc.chargemode = TRUE
 	apc.charging = 1
 	apc.ui_act("cmode", list(), ui)
-	assert_eq(apc.chargemode, FALSE)
-	assert_eq(apc.charging, 0)
+	TEST_ASSERT_EQUAL(apc.chargemode, FALSE, "")
+	TEST_ASSERT_EQUAL(apc.charging, 0, "")
 
 	// set_channel: 3 = auto, 2 = on, 1 = off; with a charged cell setsubsystem maps 1 to 0
 	apc.ui_act("set_channel", list("channel" = "eqp", "value" = 3), ui)
-	assert_eq(apc.equipment, 3)
+	TEST_ASSERT_EQUAL(apc.equipment, 3, "")
 	apc.ui_act("set_channel", list("channel" = "lgt", "value" = 2), ui)
-	assert_eq(apc.lighting, 2)
+	TEST_ASSERT_EQUAL(apc.lighting, 2, "")
 	apc.ui_act("set_channel", list("channel" = "env", "value" = 1), ui)
-	assert_eq(apc.environ, 0)
+	TEST_ASSERT_EQUAL(apc.environ, 0, "")
 	// an unknown channel is refused rather than defaulting to a channel
-	assert_eq(apc.ui_act("set_channel", list("channel" = "bogus", "value" = 2), ui), FALSE)
+	TEST_ASSERT_EQUAL(apc.ui_act("set_channel", list("channel" = "bogus", "value" = 2), ui), FALSE, "")
 
 	// occupyapc and overload are silicon/admin-ghost only; for a human they do nothing
 	apc.ui_act("occupyapc", list(), ui)
@@ -73,16 +80,16 @@
 	// toggleaccess is silicon only: a human leaves the lock alone
 	apc.locked = TRUE
 	apc.ui_act("toggleaccess", list(), ui)
-	assert_eq(apc.locked, TRUE)
+	TEST_ASSERT_EQUAL(apc.locked, TRUE, "")
 
 	// ...and a silicon toggles it, unless the APC is emagged
-	var/mob/living/silicon/silicon = new(run_loc_bottom_left)
+	var/mob/living/silicon/silicon = allocate(/mob/living/silicon)
 	usr = silicon
 	apc.ui_act("toggleaccess", list(), ui)
-	assert_eq(apc.locked, FALSE)
+	TEST_ASSERT_EQUAL(apc.locked, FALSE, "")
 	apc.emagged = TRUE
 	apc.ui_act("toggleaccess", list(), ui)
-	assert_eq(apc.locked, FALSE)
+	TEST_ASSERT_EQUAL(apc.locked, FALSE, "")
 
 	// the locked href guard refuses everything but toggleaccess
 	usr = user
@@ -90,37 +97,32 @@
 	apc.locked = TRUE
 	before = apc.coverlocked
 	apc.ui_act("lock", list(), ui)
-	assert_eq(apc.coverlocked, before)
+	TEST_ASSERT_EQUAL(apc.coverlocked, before, "")
 
 	// the stubbed gate also refuses when it is off
 	apc.mock_can_use = FALSE
 	apc.locked = FALSE
 	before = apc.coverlocked
 	apc.ui_act("lock", list(), ui)
-	assert_eq(apc.coverlocked, before)
+	TEST_ASSERT_EQUAL(apc.coverlocked, before, "")
 
 	usr = null
-	qdel(ui)
-	qdel(silicon)
-	qdel(apc)
-	qdel(user)
 
 // The real gate refuses a mob with no client, which is what a headless test has.
 /datum/unit_test/parity_a_apc_can_use_refuses_clientless/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/power/apc/apc = new(run_loc_bottom_left)
-	assert_eq(user.client, null)
-	assert_eq(apc.can_use(user), 0)
-	qdel(apc)
-	qdel(user)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/power/apc/unit_test/apc = allocate(/obj/machinery/power/apc/unit_test)
+	apc.mock_can_use = FALSE
+	TEST_ASSERT_EQUAL(user.client, null, "The test mob has a client.")
+	TEST_ASSERT_EQUAL(apc.can_use(user), 0, "The real can_use let a mob without a client use the APC.")
 
 // ---------------------------------------------------------------------------
 // SMES
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_smes/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/power/battery/smes/smes = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/power/battery/smes/smes = allocate(/obj/machinery/power/battery/smes)
 	var/datum/tgui/ui = parity_ui(user, smes, "Smes")
 	usr = user
 	smes.stat = 0
@@ -128,100 +130,94 @@
 	// cmode
 	smes.chargemode = 0
 	smes.ui_act("cmode", list("mode" = "auto"), ui)
-	assert_eq(smes.chargemode, BATTERY_AUTO_CHARGE)
+	TEST_ASSERT_EQUAL(smes.chargemode, BATTERY_AUTO_CHARGE, "")
 	smes.ui_act("cmode", list("mode" = "manual"), ui)
-	assert_eq(smes.chargemode, BATTERY_MANUAL_CHARGE)
+	TEST_ASSERT_EQUAL(smes.chargemode, BATTERY_MANUAL_CHARGE, "")
 	smes.charging = 1
 	smes.ui_act("cmode", list("mode" = "off"), ui)
-	assert_eq(smes.chargemode, BATTERY_NO_CHARGE)
-	assert_eq(smes.charging, FALSE)
+	TEST_ASSERT_EQUAL(smes.chargemode, BATTERY_NO_CHARGE, "")
+	TEST_ASSERT_EQUAL(smes.charging, FALSE, "")
 
 	// online
 	var/before = smes.online
 	smes.ui_act("online", list(), ui)
-	assert_eq(smes.online, !before)
+	TEST_ASSERT_EQUAL(smes.online, !before, "")
 
 	// input min/max clamp to [0, max_input]
 	smes.max_input = 30000
 	smes.ui_act("input", list("mode" = "max"), ui)
-	assert_eq(smes.chargelevel, 30000)
+	TEST_ASSERT_EQUAL(smes.chargelevel, 30000, "")
 	smes.ui_act("input", list("mode" = "min"), ui)
-	assert_eq(smes.chargelevel, 0)
+	TEST_ASSERT_EQUAL(smes.chargelevel, 0, "")
 
 	// input set: the prompt returns null headless, which is the old cancel path,
 	// and the old code clamped that null down to 0
 	smes.chargelevel = 5000
 	smes.ui_act("input", list("mode" = "set"), ui)
-	assert_eq(smes.chargelevel, 0)
+	TEST_ASSERT_EQUAL(smes.chargelevel, 0, "")
 
 	// output min/max/set behave the same
 	smes.max_output = 30000
 	smes.ui_act("output", list("mode" = "max"), ui)
-	assert_eq(smes.outputlevel, 30000)
+	TEST_ASSERT_EQUAL(smes.outputlevel, 30000, "")
 	smes.ui_act("output", list("mode" = "min"), ui)
-	assert_eq(smes.outputlevel, 0)
+	TEST_ASSERT_EQUAL(smes.outputlevel, 0, "")
 	smes.outputlevel = 5000
 	smes.ui_act("output", list("mode" = "set"), ui)
-	assert_eq(smes.outputlevel, 0)
+	TEST_ASSERT_EQUAL(smes.outputlevel, 0, "")
 
 	// rename: cancel leaves the nametag alone
 	smes.name_tag = "old"
 	smes.ui_act("rename", list(), ui)
-	assert_eq(smes.name_tag, "old")
+	TEST_ASSERT_EQUAL(smes.name_tag, "old", "")
 
 	usr = null
-	qdel(ui)
-	qdel(smes)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // AME control unit
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_ame/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/power/am_control_unit/ame = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/power/am_control_unit/ame = allocate(/obj/machinery/power/am_control_unit)
 	var/datum/tgui/ui = parity_ui(user, ame, "Ame")
 	usr = user
 	ame.stat = 0
 
 	// togglestatus
-	assert_eq(ame.active, FALSE)
+	TEST_ASSERT_EQUAL(ame.active, FALSE, "")
 	ame.ui_act("togglestatus", list(), ui)
-	assert_eq(ame.active, TRUE)
+	TEST_ASSERT_EQUAL(ame.active, TRUE, "")
 	ame.ui_act("togglestatus", list(), ui)
-	assert_eq(ame.active, FALSE)
+	TEST_ASSERT_EQUAL(ame.active, FALSE, "")
 
 	// refreshicons queues the shield icon rebuild
 	ame.update_shield_icons = 0
 	ame.ui_act("refreshicons", list(), ui)
-	assert_eq(ame.update_shield_icons, 2)
+	TEST_ASSERT_EQUAL(ame.update_shield_icons, 2, "")
 
 	// ejectjar drops the jar on the floor
 	ame.fueljar = new /obj/item/weapon/am_containment(ame)
 	ame.ui_act("ejectjar", list(), ui)
-	assert_eq(ame.fueljar, null)
+	TEST_ASSERT_EQUAL(ame.fueljar, null, "")
 
 	// set_strength: cancel leaves the injection strength alone
 	ame.fuel_injection = 7
 	ame.ui_act("set_strength", list(), ui)
-	assert_eq(ame.fuel_injection, 7)
+	TEST_ASSERT_EQUAL(ame.fuel_injection, 7, "")
 
 	// refreshstability was never wired to a button in NanoUI and is gone
-	assert_eq(ame.ui_act("refreshstability", list(), ui), FALSE)
+	TEST_ASSERT_EQUAL(ame.ui_act("refreshstability", list(), ui), FALSE, "")
 
 	usr = null
-	qdel(ui)
-	qdel(ame)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // R-UST fuel injector
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_rust_fuel_injector/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/power/rust_fuel_injector/injector = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/power/rust_fuel_injector/injector = allocate(/obj/machinery/power/rust_fuel_injector)
 	var/datum/tgui/ui = parity_ui(user, injector, "RustFuelInjector")
 	usr = user
 	injector.stat = 0
@@ -231,65 +227,62 @@
 	// modify_tag: cancel leaves the id tag alone
 	injector.id_tag = "tag1"
 	injector.ui_act("modify_tag", list(), ui)
-	assert_eq(injector.id_tag, "tag1")
+	TEST_ASSERT_EQUAL(injector.id_tag, "tag1", "")
 
 	// toggle_injecting arms and disarms the injector
-	assert_eq(injector.attempt_activate, FALSE)
+	TEST_ASSERT_EQUAL(injector.attempt_activate, FALSE, "")
 	injector.ui_act("toggle_injecting", list(), ui)
-	assert_eq(injector.attempt_activate, TRUE)
+	TEST_ASSERT_EQUAL(injector.attempt_activate, TRUE, "")
 	injector.ui_act("toggle_injecting", list(), ui)
-	assert_eq(injector.attempt_activate, FALSE)
+	TEST_ASSERT_EQUAL(injector.attempt_activate, FALSE, "")
 
 	// toggle_remote (enabled by default)
-	assert_eq(injector.remote_access_enabled, TRUE)
+	TEST_ASSERT_EQUAL(injector.remote_access_enabled, TRUE, "")
 	injector.ui_act("toggle_remote", list(), ui)
-	assert_eq(injector.remote_access_enabled, FALSE)
+	TEST_ASSERT_EQUAL(injector.remote_access_enabled, FALSE, "")
 	injector.ui_act("toggle_remote", list(), ui)
-	assert_eq(injector.remote_access_enabled, TRUE)
+	TEST_ASSERT_EQUAL(injector.remote_access_enabled, TRUE, "")
 
 	// fuel_usage: cancel leaves the rate alone
 	injector.fuel_usage = 0.1
 	injector.active_power_usage = 500 + 1000 * 0.1
 	injector.ui_act("fuel_usage", list(), ui)
-	assert_eq(injector.fuel_usage, 0.1)
+	TEST_ASSERT_EQUAL(injector.fuel_usage, 0.1, "")
 
 	// emergency_fuel_assembly with an empty port arms and disarms emergency insertion
-	assert_eq(injector.cur_assembly, null)
+	TEST_ASSERT_EQUAL(injector.cur_assembly, null, "")
 	injector.emergency_insert_ready = FALSE
 	injector.ui_act("emergency_fuel_assembly", list(), ui)
-	assert_eq(injector.emergency_insert_ready, TRUE)
+	TEST_ASSERT_EQUAL(injector.emergency_insert_ready, TRUE, "")
 	injector.ui_act("emergency_fuel_assembly", list(), ui)
-	assert_eq(injector.emergency_insert_ready, FALSE)
+	TEST_ASSERT_EQUAL(injector.emergency_insert_ready, FALSE, "")
 
 	// fuel_assembly asks the port for an assembly; nothing to swap with an empty port
 	injector.ui_act("fuel_assembly", list(), ui)
-	assert_eq(injector.cur_assembly, null)
+	TEST_ASSERT_EQUAL(injector.cur_assembly, null, "")
 
 	// update_extern was dead code with no button in NanoUI and is gone
-	assert_eq(injector.ui_act("update_extern", list("update_extern" = "\ref[injector]"), ui), FALSE)
+	TEST_ASSERT_EQUAL(injector.ui_act("update_extern", list("update_extern" = "\ref[injector]"), ui), FALSE, "")
 
 	// the locked / unpowered / building gates refuse everything
 	injector.locked = TRUE
 	var/remote_before = injector.remote_access_enabled
-	assert_eq(injector.ui_act("toggle_remote", list(), ui), TRUE)
-	assert_eq(injector.remote_access_enabled, remote_before)
+	TEST_ASSERT_EQUAL(injector.ui_act("toggle_remote", list(), ui), TRUE, "")
+	TEST_ASSERT_EQUAL(injector.remote_access_enabled, remote_before, "")
 	injector.locked = FALSE
 	injector.state = 1
-	assert_eq(injector.ui_act("toggle_remote", list(), ui), TRUE)
-	assert_eq(injector.remote_access_enabled, remote_before)
+	TEST_ASSERT_EQUAL(injector.ui_act("toggle_remote", list(), ui), TRUE, "")
+	TEST_ASSERT_EQUAL(injector.remote_access_enabled, remote_before, "")
 
 	usr = null
-	qdel(ui)
-	qdel(injector)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // Shield generator
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_shield_gen/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/shield_gen/gen = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/shield_gen/gen = allocate(/obj/machinery/shield_gen)
 	var/datum/tgui/ui = parity_ui(user, gen, "ShieldGenerator")
 	usr = user
 	gen.stat = 0
@@ -305,97 +298,91 @@
 	var/max_cap = limits["max_field_strength_cap"]
 
 	// toggle_active
-	assert_eq(gen.active, FALSE)
+	TEST_ASSERT_EQUAL(gen.active, FALSE, "")
 	gen.ui_act("toggle_active", list(), ui)
-	assert_eq(gen.active, TRUE)
+	TEST_ASSERT_EQUAL(gen.active, TRUE, "")
 	gen.ui_act("toggle_active", list(), ui)
-	assert_eq(gen.active, FALSE)
+	TEST_ASSERT_EQUAL(gen.active, FALSE, "")
 
 	// adjust_field_radius clamps into the documented range
 	gen.field_radius = min_radius
 	gen.ui_act("adjust_field_radius", list("value" = -max_radius), ui)
-	assert_eq(gen.field_radius, min_radius)
+	TEST_ASSERT_EQUAL(gen.field_radius, min_radius, "")
 	gen.ui_act("adjust_field_radius", list("value" = max_radius), ui)
-	assert_eq(gen.field_radius, max_radius)
+	TEST_ASSERT_EQUAL(gen.field_radius, max_radius, "")
 
 	// set_field_radius: cancel is the old clamp of null, i.e. the low bound
 	gen.ui_act("set_field_radius", list(), ui)
-	assert_eq(gen.field_radius, min_radius)
+	TEST_ASSERT_EQUAL(gen.field_radius, min_radius, "")
 
 	// adjust_strengthen_rate clamps
 	gen.strengthen_rate = min_rate
 	gen.ui_act("adjust_strengthen_rate", list("value" = -max_rate), ui)
-	assert_eq(gen.strengthen_rate, min_rate)
+	TEST_ASSERT_EQUAL(gen.strengthen_rate, min_rate, "")
 	gen.ui_act("adjust_strengthen_rate", list("value" = max_rate), ui)
-	assert_eq(gen.strengthen_rate, max_rate)
+	TEST_ASSERT_EQUAL(gen.strengthen_rate, max_rate, "")
 
 	// set_strengthen_rate: cancel drops to the low bound
 	gen.ui_act("set_strengthen_rate", list(), ui)
-	assert_eq(gen.strengthen_rate, min_rate)
+	TEST_ASSERT_EQUAL(gen.strengthen_rate, min_rate, "")
 
 	// adjust_field_strength_cap clamps
 	gen.field_strength_cap = min_cap
 	gen.ui_act("adjust_field_strength_cap", list("value" = -max_cap), ui)
-	assert_eq(gen.field_strength_cap, min_cap)
+	TEST_ASSERT_EQUAL(gen.field_strength_cap, min_cap, "")
 	gen.ui_act("adjust_field_strength_cap", list("value" = max_cap), ui)
-	assert_eq(gen.field_strength_cap, max_cap)
+	TEST_ASSERT_EQUAL(gen.field_strength_cap, max_cap, "")
 
 	// set_field_strength_cap: cancel drops to the low bound
 	gen.ui_act("set_field_strength_cap", list(), ui)
-	assert_eq(gen.field_strength_cap, min_cap)
+	TEST_ASSERT_EQUAL(gen.field_strength_cap, min_cap, "")
 
 	// a broken generator refuses every act
 	gen.stat = BROKEN
 	gen.field_radius = min_radius + 1
 	gen.ui_act("set_field_radius", list(), ui)
-	assert_eq(gen.field_radius, min_radius + 1)
-	assert_eq(gen.ui_act("toggle_active", list(), ui), TRUE)
+	TEST_ASSERT_EQUAL(gen.field_radius, min_radius + 1, "")
+	TEST_ASSERT_EQUAL(gen.ui_act("toggle_active", list(), ui), TRUE, "")
 
 	usr = null
-	qdel(ui)
-	qdel(gen)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // Shield capacitor
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_shield_cap/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/shield_capacitor/cap = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/shield_capacitor/cap = allocate(/obj/machinery/shield_capacitor)
 	var/datum/tgui/ui = parity_ui(user, cap, "ShieldCapacitor")
 	usr = user
 	cap.stat = 0
 
 	// toggle_active is accepted; without a cable there is nothing to connect to, so
 	// only the action being handled is asserted here.
-	assert_eq(cap.ui_act("toggle_active", list(), ui), TRUE)
+	TEST_ASSERT_EQUAL(cap.ui_act("toggle_active", list(), ui), TRUE, "")
 	cap.ui_act("toggle_active", list(), ui)
-	assert_eq(cap.ui_act("toggle_active", list(), ui), TRUE)
+	TEST_ASSERT_EQUAL(cap.ui_act("toggle_active", list(), ui), TRUE, "")
 
 	// adjust_charge_rate clamps into [min_charge_rate, max_charge_rate]
 	cap.charge_rate = cap.min_charge_rate
 	cap.ui_act("adjust_charge_rate", list("value" = -cap.max_charge_rate), ui)
-	assert_eq(cap.charge_rate, cap.min_charge_rate)
+	TEST_ASSERT_EQUAL(cap.charge_rate, cap.min_charge_rate, "")
 	cap.ui_act("adjust_charge_rate", list("value" = cap.max_charge_rate), ui)
-	assert_eq(cap.charge_rate, cap.max_charge_rate)
+	TEST_ASSERT_EQUAL(cap.charge_rate, cap.max_charge_rate, "")
 
 	// set_charge_rate: cancel is the old clamp of null, i.e. the low bound
 	cap.ui_act("set_charge_rate", list(), ui)
-	assert_eq(cap.charge_rate, cap.min_charge_rate)
+	TEST_ASSERT_EQUAL(cap.charge_rate, cap.min_charge_rate, "")
 
 	usr = null
-	qdel(ui)
-	qdel(cap)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // Supermatter monitor
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_supermatter_monitor/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/computer/supermatter/monitor = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/computer/supermatter/monitor = allocate(/obj/machinery/computer/supermatter)
 	var/datum/tgui/ui = parity_ui(user, monitor, "SupermatterMonitor")
 	usr = user
 	monitor.stat = 0
@@ -403,187 +390,175 @@
 	// "list" toggles between the device list and the readings screen
 	monitor.screen = FALSE
 	monitor.ui_act("list", list(), ui)
-	assert_eq(monitor.screen, TRUE)
+	TEST_ASSERT_EQUAL(monitor.screen, TRUE, "")
 	monitor.ui_act("list", list(), ui)
-	assert_eq(monitor.screen, FALSE)
+	TEST_ASSERT_EQUAL(monitor.screen, FALSE, "")
 
-	assert_eq(monitor.ui_act("bogus", list(), ui), FALSE)
+	TEST_ASSERT_EQUAL(monitor.ui_act("bogus", list(), ui), FALSE, "")
 
 	usr = null
-	qdel(ui)
-	qdel(monitor)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // Canister
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_canister/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/portable_atmospherics/canister/canister = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/portable_atmospherics/canister/canister = allocate(/obj/machinery/portable_atmospherics/canister)
 	var/datum/tgui/ui = parity_ui(user, canister, "Canister")
 	usr = user
 	canister.stat = 0
 
 	// toggle
-	assert_eq(canister.valve_open, FALSE)
+	TEST_ASSERT_EQUAL(canister.valve_open, FALSE, "")
 	canister.ui_act("toggle", list(), ui)
-	assert_eq(canister.valve_open, TRUE)
+	TEST_ASSERT_EQUAL(canister.valve_open, TRUE, "")
 	canister.ui_act("toggle", list(), ui)
-	assert_eq(canister.valve_open, FALSE)
+	TEST_ASSERT_EQUAL(canister.valve_open, FALSE, "")
 
 	// pressure_adj clamps into [ONE_ATMOSPHERE/10, 10*ONE_ATMOSPHERE]
 	canister.release_pressure = 500
 	canister.ui_act("pressure_adj", list("value" = 100), ui)
-	assert_eq(canister.release_pressure, 600)
+	TEST_ASSERT_EQUAL(canister.release_pressure, 600, "")
 	canister.release_pressure = 10 * ONE_ATMOSPHERE
 	canister.ui_act("pressure_adj", list("value" = 1000), ui)
-	assert_eq(canister.release_pressure, 10 * ONE_ATMOSPHERE)
+	TEST_ASSERT_EQUAL(canister.release_pressure, 10 * ONE_ATMOSPHERE, "")
 	canister.release_pressure = ONE_ATMOSPHERE / 10
 	canister.ui_act("pressure_adj", list("value" = -1000), ui)
-	assert_eq(canister.release_pressure, ONE_ATMOSPHERE / 10)
+	TEST_ASSERT_EQUAL(canister.release_pressure, ONE_ATMOSPHERE / 10, "")
 
 	// remove_tank puts the holding tank in the user's hands and clears the slot
-	var/obj/item/weapon/tank/oxygen/tank = new(run_loc_bottom_left)
+	var/obj/item/weapon/tank/oxygen/tank = allocate(/obj/item/weapon/tank/oxygen)
 	canister.holding = tank
 	canister.ui_act("remove_tank", list(), ui)
-	assert_eq(canister.holding, null)
+	TEST_ASSERT_EQUAL(canister.holding, null, "")
 
 	// relabel: the prompt returns null headless, so nothing is renamed
 	canister.can_label = TRUE
 	canister.name = "Canister: \[Air\]"
 	canister.ui_act("relabel", list(), ui)
-	assert_eq(canister.name, "Canister: \[Air\]")
+	TEST_ASSERT_EQUAL(canister.name, "Canister: \[Air\]", "")
 
 	usr = null
-	qdel(ui)
-	qdel(canister)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // Portable pump
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_portable_pump/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/portable_atmospherics/pump/pump = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/portable_atmospherics/pump/pump = allocate(/obj/machinery/portable_atmospherics/pump)
 	var/datum/tgui/ui = parity_ui(user, pump, "PortablePump")
 	usr = user
 	pump.stat = 0
 
 	// power
-	assert_eq(pump.on, FALSE)
+	TEST_ASSERT_EQUAL(pump.on, FALSE, "")
 	pump.ui_act("power", list(), ui)
-	assert_eq(pump.on, TRUE)
+	TEST_ASSERT_EQUAL(pump.on, TRUE, "")
 	pump.ui_act("power", list(), ui)
-	assert_eq(pump.on, FALSE)
+	TEST_ASSERT_EQUAL(pump.on, FALSE, "")
 
 	// direction
-	assert_eq(pump.direction_out, FALSE)
+	TEST_ASSERT_EQUAL(pump.direction_out, FALSE, "")
 	pump.ui_act("direction", list(), ui)
-	assert_eq(pump.direction_out, TRUE)
+	TEST_ASSERT_EQUAL(pump.direction_out, TRUE, "")
 
 	// pressure_adj clamps
 	pump.target_pressure = 500
 	pump.ui_act("pressure_adj", list("value" = 100), ui)
-	assert_eq(pump.target_pressure, 600)
+	TEST_ASSERT_EQUAL(pump.target_pressure, 600, "")
 	pump.ui_act("pressure_adj", list("value" = 100000), ui)
-	assert_eq(pump.target_pressure, pump.pressuremax)
+	TEST_ASSERT_EQUAL(pump.target_pressure, pump.pressuremax, "")
 	pump.ui_act("pressure_adj", list("value" = -100000), ui)
-	assert_eq(pump.target_pressure, pump.pressuremin)
+	TEST_ASSERT_EQUAL(pump.target_pressure, pump.pressuremin, "")
 
 	// remove_tank
-	var/obj/item/weapon/tank/oxygen/tank = new(run_loc_bottom_left)
+	var/obj/item/weapon/tank/oxygen/tank = allocate(/obj/item/weapon/tank/oxygen)
 	pump.holding = tank
 	pump.ui_act("remove_tank", list(), ui)
-	assert_eq(pump.holding, null)
+	TEST_ASSERT_EQUAL(pump.holding, null, "")
 
 	usr = null
-	qdel(ui)
-	qdel(pump)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // Portable scrubber
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_portable_scrubber/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/portable_atmospherics/scrubber/scrubber = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/portable_atmospherics/scrubber/scrubber = allocate(/obj/machinery/portable_atmospherics/scrubber)
 	var/datum/tgui/ui = parity_ui(user, scrubber, "PortableScrubber")
 	usr = user
 	scrubber.stat = 0
 
 	// power
-	assert_eq(scrubber.on, FALSE)
+	TEST_ASSERT_EQUAL(scrubber.on, FALSE, "")
 	scrubber.ui_act("power", list(), ui)
-	assert_eq(scrubber.on, TRUE)
+	TEST_ASSERT_EQUAL(scrubber.on, TRUE, "")
 
 	// scrub_toggle flips one gas
 	var/gas_id = XGM.noteworthy_gases[1]
 	var/before = scrubber.scrubbed_gases[gas_id]
 	scrubber.ui_act("scrub_toggle", list("id" = gas_id), ui)
-	assert_eq(scrubber.scrubbed_gases[gas_id], !before)
+	TEST_ASSERT_EQUAL(scrubber.scrubbed_gases[gas_id], !before, "")
 
 	// remove_tank
-	var/obj/item/weapon/tank/oxygen/tank = new(run_loc_bottom_left)
+	var/obj/item/weapon/tank/oxygen/tank = allocate(/obj/item/weapon/tank/oxygen)
 	scrubber.holding = tank
 	scrubber.ui_act("remove_tank", list(), ui)
-	assert_eq(scrubber.holding, null)
+	TEST_ASSERT_EQUAL(scrubber.holding, null, "")
 
 	usr = null
-	qdel(ui)
-	qdel(scrubber)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // Vaporizer
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_vaporizer/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/vaporizer/vaporizer = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/vaporizer/vaporizer = allocate(/obj/machinery/vaporizer)
 	var/datum/tgui/ui = parity_ui(user, vaporizer, "Vaporizer")
 	usr = user
 	vaporizer.stat = 0
 	vaporizer.unlocked = TRUE
 
 	// toggle
-	assert_eq(vaporizer.on, FALSE)
+	TEST_ASSERT_EQUAL(vaporizer.on, FALSE, "")
 	vaporizer.ui_act("toggle", list(), ui)
-	assert_eq(vaporizer.on, TRUE)
+	TEST_ASSERT_EQUAL(vaporizer.on, TRUE, "")
 	vaporizer.on = FALSE
 
 	// set_mixrate / set_mixratio: the prompt returns null headless, which the old
 	// code clamped down to the low bound
 	vaporizer.mixrate = 7
 	vaporizer.ui_act("set_mixrate", list(), ui)
-	assert_eq(vaporizer.mixrate, 0)
+	TEST_ASSERT_EQUAL(vaporizer.mixrate, 0, "")
 	vaporizer.mixratio = 55
 	vaporizer.ui_act("set_mixratio", list(), ui)
-	assert_eq(vaporizer.mixratio, 0)
+	TEST_ASSERT_EQUAL(vaporizer.mixratio, 0, "")
 
 	// prepare_dump needs access to leave the main screen; without an ID it is refused
 	vaporizer.screen = FALSE
 	vaporizer.ui_act("prepare_dump", list(), ui)
-	assert_eq(vaporizer.screen, FALSE)
+	TEST_ASSERT_EQUAL(vaporizer.screen, FALSE, "")
 
 	// ...but going back from the maintenance screen is always allowed
 	vaporizer.screen = TRUE
 	vaporizer.ui_act("prepare_dump", list(), ui)
-	assert_eq(vaporizer.screen, FALSE)
+	TEST_ASSERT_EQUAL(vaporizer.screen, FALSE, "")
 
 	// dump_contents only works from the maintenance screen, and clears the reagents
 	vaporizer.screen = FALSE
 	vaporizer.reagents.add_reagent("water", 10)
 	var/volume_before = vaporizer.reagents.total_volume
-	assert_eq(volume_before > 0, TRUE)
+	TEST_ASSERT_EQUAL(volume_before > 0, TRUE, "")
 	vaporizer.ui_act("dump_contents", list(), ui)
-	assert_eq(vaporizer.reagents.total_volume, volume_before)
+	TEST_ASSERT_EQUAL(vaporizer.reagents.total_volume, volume_before, "")
 	vaporizer.screen = TRUE
 	vaporizer.ui_act("dump_contents", list(), ui)
-	assert_eq(vaporizer.reagents.total_volume, 0)
-	assert_eq(vaporizer.screen, FALSE)
+	TEST_ASSERT_EQUAL(vaporizer.reagents.total_volume, 0, "")
+	TEST_ASSERT_EQUAL(vaporizer.screen, FALSE, "")
 
 	// force runs the reaction; nothing to react with, so it just returns
 	vaporizer.ui_act("force", list(), ui)
@@ -591,60 +566,53 @@
 	// collapse refuses while the valve is open
 	vaporizer.on = TRUE
 	vaporizer.ui_act("collapse", list(), ui)
-	assert_eq(vaporizer.loc, run_loc_bottom_left)
+	TEST_ASSERT_EQUAL(vaporizer.loc, run_loc_bottom_left, "")
 
 	// a locked vaporizer refuses every action
 	vaporizer.unlocked = FALSE
 	vaporizer.on = FALSE
 	var/before = vaporizer.on
 	vaporizer.ui_act("toggle", list(), ui)
-	assert_eq(vaporizer.on, before)
+	TEST_ASSERT_EQUAL(vaporizer.on, before, "")
 
 	usr = null
-	qdel(ui)
-	qdel(vaporizer)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // Area atmospherics computer
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_area_atmos/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/computer/area_atmos/computer = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/computer/area_atmos/computer = allocate(/obj/machinery/computer/area_atmos)
 	var/datum/tgui/ui = parity_ui(user, computer, "AreaAtmosComputer")
 	usr = user
 	computer.stat = 0
 
-	var/obj/machinery/portable_atmospherics/scrubber/huge/huge = new(run_loc_bottom_left)
+	var/obj/machinery/portable_atmospherics/scrubber/huge/huge = allocate(/obj/machinery/portable_atmospherics/scrubber/huge)
 	huge.on = FALSE
 
 	// refresh re-scans and reports success
-	assert_eq(computer.ui_act("refresh", list(), ui), TRUE)
-	assert_eq(length(computer.connectedscrubbers), 1)
+	TEST_ASSERT_EQUAL(computer.ui_act("refresh", list(), ui), TRUE, "")
+	TEST_ASSERT_EQUAL(length(computer.connectedscrubbers), 1, "")
 
 	// toggle flips the connected scrubber
 	computer.ui_act("toggle", list("id" = huge.id), ui)
-	assert_eq(huge.on, TRUE)
+	TEST_ASSERT_EQUAL(huge.on, TRUE, "")
 	computer.ui_act("toggle", list("id" = huge.id), ui)
-	assert_eq(huge.on, FALSE)
+	TEST_ASSERT_EQUAL(huge.on, FALSE, "")
 
 	// an unknown scrubber id is refused
-	assert_eq(computer.ui_act("toggle", list("id" = 9999), ui), FALSE)
+	TEST_ASSERT_EQUAL(computer.ui_act("toggle", list("id" = 9999), ui), FALSE, "")
 
 	usr = null
-	qdel(ui)
-	qdel(huge)
-	qdel(computer)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // Air alarm
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_air_alarm/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/alarm/alarm = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/alarm/alarm = allocate(/obj/machinery/alarm)
 	var/datum/tgui/ui = parity_ui(user, alarm, "AirAlarm")
 	usr = user
 	alarm.stat = 0
@@ -655,95 +623,92 @@
 	// screen switching needs no access at all, even when locked
 	alarm.locked = TRUE
 	alarm.ui_act("screen", list("screen" = 3), ui)
-	assert_eq(alarm.screen, 3)
+	TEST_ASSERT_EQUAL(alarm.screen, 3, "")
 	alarm.ui_act("screen", list("screen" = 1), ui)
-	assert_eq(alarm.screen, 1)
+	TEST_ASSERT_EQUAL(alarm.screen, 1, "")
 
 	// ...but everything else is refused while locked for a user without access
 	var/before = alarm.alarmActivated
 	alarm.ui_act("atmos_alarm", list(), ui)
-	assert_eq(alarm.alarmActivated, before)
+	TEST_ASSERT_EQUAL(alarm.alarmActivated, before, "")
 
 	// unlocked, the same action goes through
 	alarm.locked = FALSE
 	alarm.ui_act("atmos_alarm", list(), ui)
-	assert_eq(alarm.alarmActivated, TRUE)
+	TEST_ASSERT_EQUAL(alarm.alarmActivated, TRUE, "")
 	alarm.ui_act("atmos_reset", list(), ui)
-	assert_eq(alarm.alarmActivated, FALSE)
+	TEST_ASSERT_EQUAL(alarm.alarmActivated, FALSE, "")
 
 	// rcon
 	alarm.ui_act("rcon", list("rcon" = RCON_NO), ui)
-	assert_eq(alarm.rcon_setting, RCON_NO)
+	TEST_ASSERT_EQUAL(alarm.rcon_setting, RCON_NO, "")
 	alarm.ui_act("rcon", list("rcon" = RCON_AUTO), ui)
-	assert_eq(alarm.rcon_setting, RCON_AUTO)
+	TEST_ASSERT_EQUAL(alarm.rcon_setting, RCON_AUTO, "")
 
 	// mode
 	alarm.ui_act("mode", list("mode" = AALARM_MODE_OFF), ui)
-	assert_eq(alarm.mode, AALARM_MODE_OFF)
+	TEST_ASSERT_EQUAL(alarm.mode, AALARM_MODE_OFF, "")
 	alarm.ui_act("mode", list("mode" = AALARM_MODE_SCRUBBING), ui)
-	assert_eq(alarm.mode, AALARM_MODE_SCRUBBING)
+	TEST_ASSERT_EQUAL(alarm.mode, AALARM_MODE_SCRUBBING, "")
 
 	// cycle-after-preset toggle
 	before = alarm.cycle_after_preset
 	alarm.ui_act("toggle_cycle_after_preset", list(), ui)
-	assert_eq(alarm.cycle_after_preset, !before)
+	TEST_ASSERT_EQUAL(alarm.cycle_after_preset, !before, "")
 
 	// preset
 	alarm.preset_key = "Human"
 	alarm.ui_act("preset", list("preset" = "Vox"), ui)
-	assert_eq(alarm.preset_key, "Vox")
+	TEST_ASSERT_EQUAL(alarm.preset_key, "Vox", "")
 	// an unknown preset is ignored
 	alarm.ui_act("preset", list("preset" = "Nonexistent"), ui)
-	assert_eq(alarm.preset_key, "Vox")
+	TEST_ASSERT_EQUAL(alarm.preset_key, "Vox", "")
 
 	// automatic fire suppression
 	before = alarm.auto_suppress
 	alarm.ui_act("auto_suppress", list(), ui)
-	assert_eq(alarm.auto_suppress, !before)
+	TEST_ASSERT_EQUAL(alarm.auto_suppress, !before, "")
 
 	// fire door override
 	var/area/alarm_area = get_area(alarm)
 	alarm_area.doors_overridden = FALSE
 	alarm.ui_act("enable_override", list(), ui)
-	assert_eq(alarm_area.doors_overridden, 1)
+	TEST_ASSERT_EQUAL(alarm_area.doors_overridden, 1, "")
 	alarm.ui_act("disable_override", list(), ui)
-	assert_eq(alarm_area.doors_overridden, 0)
+	TEST_ASSERT_EQUAL(alarm_area.doors_overridden, 0, "")
 
 	// reset_thresholds re-applies the current preset to the alarm
-	assert_eq(alarm.ui_act("reset_thresholds", list(), ui), TRUE)
+	TEST_ASSERT_EQUAL(alarm.ui_act("reset_thresholds", list(), ui), TRUE, "")
 
 	// temperature: cancel leaves the target alone
 	alarm.config.target_temperature = 293.15
 	alarm.ui_act("temperature", list(), ui)
-	assert_eq(alarm.config.target_temperature, 293.15)
+	TEST_ASSERT_EQUAL(alarm.config.target_temperature, 293.15, "")
 
 	// set_threshold: cancel leaves the threshold alone
 	alarm.set_threshold("pressure", 1, 123)
 	var/old_threshold = alarm.config.pressure_threshold.min_2()
 	alarm.ui_act("command", list("command" = "set_threshold", "env" = "pressure", "var" = 1), ui)
-	assert_eq(alarm.config.pressure_threshold.min_2(), old_threshold)
+	TEST_ASSERT_EQUAL(alarm.config.pressure_threshold.min_2(), old_threshold, "")
 
 	// command without an explicit value prompts; cancel sends nothing, so it is a no-op
-	assert_eq(alarm.ui_act("command", list("id_tag" = "vent1", "command" = "power"), ui), TRUE)
+	TEST_ASSERT_EQUAL(alarm.ui_act("command", list("id_tag" = "vent1", "command" = "power"), ui), TRUE, "")
 
 	// set_threshold is clamped the same way the old code clamped it
 	alarm.set_threshold("pressure", 1, 100000)
-	assert_eq(alarm.config.pressure_threshold.min_2(), 50 * ONE_ATMOSPHERE)
+	TEST_ASSERT_EQUAL(alarm.config.pressure_threshold.min_2(), 50 * ONE_ATMOSPHERE, "")
 	alarm.set_threshold("oxygen", 1, 100000)
-	assert_eq(alarm.config.gas_thresholds["oxygen"].min_2(), 200)
+	TEST_ASSERT_EQUAL(alarm.config.gas_thresholds["oxygen"].min_2(), 200, "")
 
 	usr = null
-	qdel(ui)
-	qdel(alarm)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // Central atmospherics computer
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_atmos_control/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/computer/atmoscontrol/computer = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/computer/atmoscontrol/computer = allocate(/obj/machinery/computer/atmoscontrol)
 	var/datum/tgui/ui = parity_ui(user, computer, "AtmosControl")
 	usr = user
 	computer.stat = 0
@@ -753,100 +718,100 @@
 
 	// set_screen / show_map / reset need no login
 	computer.ui_act("set_screen", list("set_screen" = 3), ui)
-	assert_eq(computer.screen, 3)	// ACA_SCREEN_BSCAPVIEW, a file-local define
+	TEST_ASSERT_EQUAL(computer.screen, 3, "")	// ACA_SCREEN_BSCAPVIEW, a file-local define
 	computer.ui_act("set_screen", list("set_screen" = 1), ui)
-	assert_eq(computer.screen, 1)	// ACA_SCREEN_DETAILSVIEW
+	TEST_ASSERT_EQUAL(computer.screen, 1, "")	// ACA_SCREEN_DETAILSVIEW
 	computer.ui_act("show_map", list("show_map" = 1), ui)
-	assert_eq(computer.show_map, TRUE)
+	TEST_ASSERT_EQUAL(computer.show_map, TRUE, "")
 	computer.ui_act("show_map", list("show_map" = 0), ui)
-	assert_eq(computer.show_map, FALSE)
+	TEST_ASSERT_EQUAL(computer.show_map, FALSE, "")
 
 	// map z level is kept on the server, like the old NanoUI map config was, and the
 	// window reads it back from its own data
 	computer.ui_act("mapZLevel", list("mapZLevel" = 1), ui)
-	assert_eq(computer.ui_data(user)["map_z"], 1)
+	TEST_ASSERT_EQUAL(computer.ui_data(user)["map_z"], 1, "")
 	// out-of-range z levels are refused
 	computer.ui_act("mapZLevel", list("mapZLevel" = 99), ui)
-	assert_eq(computer.ui_data(user)["map_z"], 1)
+	TEST_ASSERT_EQUAL(computer.ui_data(user)["map_z"], 1, "")
 	computer.ui_act("mapZLevel", list("mapZLevel" = 0), ui)
-	assert_eq(computer.ui_data(user)["map_z"], 1)
+	TEST_ASSERT_EQUAL(computer.ui_data(user)["map_z"], 1, "")
 
 	// login needs an ID in hand
-	assert_eq(computer.log_in_id, null)
+	TEST_ASSERT_EQUAL(computer.log_in_id, null, "")
 	computer.ui_act("login", list(), ui)
-	assert_eq(computer.log_in_id, null)
-	var/obj/item/weapon/card/id/id = new(run_loc_bottom_left)
+	TEST_ASSERT_EQUAL(computer.log_in_id, null, "")
+	var/obj/item/weapon/card/id/id = allocate(/obj/item/weapon/card/id)
 	id.access = list(access_ce, access_atmospherics)
 	user.put_in_hands(id)
 	computer.ui_act("login", list(), ui)
-	assert_eq(computer.log_in_id, id)
+	TEST_ASSERT_EQUAL(computer.log_in_id, id, "")
 
 	// the preset actions need the CE access this card carries
 	computer.ui_act("select_preset", list("select_preset" = "Human"), ui)
-	assert_eq(computer.selected_preset.name, "Human")
+	TEST_ASSERT_EQUAL(computer.selected_preset.name, "Human", "")
 
 	// add_preset prompts; cancel leaves the preset list alone
 	var/preset_count = length(airalarm_presets)
 	computer.ui_act("add_preset", list(), ui)
-	assert_eq(length(airalarm_presets), preset_count)
+	TEST_ASSERT_EQUAL(length(airalarm_presets), preset_count, "")
 
 	// set_preset_setting on a threshold prompts; cancel leaves it alone
 	var/old_preset_threshold = computer.selected_preset.pressure_threshold.min_2()
 	computer.ui_act("set_preset_setting", list("set_preset_setting" = "pressure", "index" = 1), ui)
-	assert_eq(computer.selected_preset.pressure_threshold.min_2(), old_preset_threshold)
+	TEST_ASSERT_EQUAL(computer.selected_preset.pressure_threshold.min_2(), old_preset_threshold, "")
 
 	// ...and a scrubbed gas toggle flips membership
 	var/gas_id = XGM.noteworthy_gases[1]
 	var/was_scrubbed = (gas_id in computer.selected_preset.scrubbed_gases)
 	computer.ui_act("set_preset_setting", list("set_preset_setting" = "scrubbed_gases", "gas" = gas_id), ui)
-	assert_eq((gas_id in computer.selected_preset.scrubbed_gases), !was_scrubbed)
+	TEST_ASSERT_EQUAL((gas_id in computer.selected_preset.scrubbed_gases), !was_scrubbed, "")
 
 	// target temperature prompts; cancel leaves it alone
 	var/old_target = computer.selected_preset.target_temperature
 	computer.ui_act("set_preset_setting", list("set_preset_setting" = "target_temperature"), ui)
-	assert_eq(computer.selected_preset.target_temperature, old_target)
+	TEST_ASSERT_EQUAL(computer.selected_preset.target_temperature, old_target, "")
 
 	// save / rename / delete / reset / batch all need access and go through
 	computer.ui_act("save_preset_setting", list(), ui)
 	computer.ui_act("rename_preset", list(), ui)	// prompts: cancel, nothing renamed
 	computer.ui_act("apply_preset_batch", list(), ui)	// prompts: cancel, nothing applied
 	computer.ui_act("reset_preset", list(), ui)	// core preset: restores a fresh one
-	assert_eq(computer.selected_preset.core, TRUE)
+	TEST_ASSERT_EQUAL(computer.selected_preset.core, TRUE, "")
 
 	// mass set mode prompts for the mode; cancel runs nothing
 	computer.ui_act("set_mass_mode", list(), ui)
 
 	// the alarm view drives the selected alarm through the same action names
-	var/obj/machinery/alarm/alarm = new(run_loc_bottom_left)
+	var/obj/machinery/alarm/alarm = allocate(/obj/machinery/alarm)
 	alarm.stat = 0
 	alarm.config = new /datum/airalarm_configuration
 	computer.ui_act("alarm", list("alarm" = "\ref[alarm]"), ui)
-	assert_eq(computer.current, alarm)
+	TEST_ASSERT_EQUAL(computer.current, alarm, "")
 	computer.ui_act("screen", list("screen" = 2), ui)
-	assert_eq(alarm.screen, 2)
+	TEST_ASSERT_EQUAL(alarm.screen, 2, "")
 	alarm.alarmActivated = FALSE
 	computer.ui_act("atmos_alarm", list(), ui)
-	assert_eq(alarm.alarmActivated, TRUE)
+	TEST_ASSERT_EQUAL(alarm.alarmActivated, TRUE, "")
 	computer.ui_act("atmos_reset", list(), ui)
-	assert_eq(alarm.alarmActivated, FALSE)
+	TEST_ASSERT_EQUAL(alarm.alarmActivated, FALSE, "")
 	// remote control off blocks the alarm's commands
 	alarm.rcon_setting = RCON_NO
 	alarm.alarmActivated = FALSE
 	computer.ui_act("atmos_alarm", list(), ui)
-	assert_eq(alarm.alarmActivated, FALSE)
+	TEST_ASSERT_EQUAL(alarm.alarmActivated, FALSE, "")
 	alarm.rcon_setting = RCON_YES
 
 	// main menu clears the selected alarm
 	computer.ui_act("reset", list(), ui)
-	assert_eq(computer.current, null)
+	TEST_ASSERT_EQUAL(computer.current, null, "")
 
 	// logging out drops the card; an emagged computer keeps it
 	computer.ui_act("logout", list(), ui)
-	assert_eq(computer.log_in_id, null)
+	TEST_ASSERT_EQUAL(computer.log_in_id, null, "")
 	computer.log_in_id = id
 	computer.emagged = TRUE
 	computer.ui_act("logout", list(), ui)
-	assert_eq(computer.log_in_id, id)
+	TEST_ASSERT_EQUAL(computer.log_in_id, id, "")
 
 	// without login and without an emag, the preset actions are refused
 	computer.emagged = FALSE
@@ -854,97 +819,86 @@
 	user.drop_item(id)
 	computer.selected_preset = null
 	computer.ui_act("select_preset", list("select_preset" = "Human"), ui)
-	assert_eq(computer.selected_preset, null)
+	TEST_ASSERT_EQUAL(computer.selected_preset, null, "")
 
 	airalarm_presets = saved_presets
 
 	usr = null
-	qdel(ui)
-	qdel(alarm)
-	qdel(id)
-	qdel(computer)
-	qdel(user)
 
 // ---------------------------------------------------------------------------
 // Airlock consoles
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/parity_a_advanced_airlock/start()
-	var/obj/machinery/embedded_controller/radio/advanced_airlock_controller/console = new(run_loc_bottom_left)
+	var/obj/machinery/embedded_controller/radio/advanced_airlock_controller/console = allocate(/obj/machinery/embedded_controller/radio/advanced_airlock_controller)
 	console.initialize()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/datum/tgui/ui = parity_ui(user, console, "AirlockConsole")
 	usr = user
 	console.stat = 0
 
 	// every allowed command reaches the program
 	console.ui_act("command", list("command" = "cycle_ext"), ui)
-	assert_eq(console.program.state, 0)	// STATE_WAIT
-	assert_eq(console.program.target_state, -2)	// TARGET_OUTOPEN
+	TEST_ASSERT_EQUAL(console.program.state, 0, "")	// STATE_WAIT
+	TEST_ASSERT_EQUAL(console.program.target_state, -2, "")	// TARGET_OUTOPEN
 	console.ui_act("command", list("command" = "cycle_int"), ui)
-	assert_eq(console.program.target_state, -1)	// TARGET_INOPEN
+	TEST_ASSERT_EQUAL(console.program.target_state, -1, "")	// TARGET_INOPEN
 	console.ui_act("command", list("command" = "purge"), ui)
-	assert_eq(console.program.memory["purge"], 1)
+	TEST_ASSERT_EQUAL(console.program.memory["purge"], 1, "")
 	console.ui_act("command", list("command" = "purge"), ui)
-	assert_eq(console.program.memory["purge"], 0)
+	TEST_ASSERT_EQUAL(console.program.memory["purge"], 0, "")
 	console.ui_act("command", list("command" = "secure"), ui)
-	assert_eq(console.program.memory["secure"], 1)
+	TEST_ASSERT_EQUAL(console.program.memory["secure"], 1, "")
 	console.ui_act("command", list("command" = "secure"), ui)
-	assert_eq(console.program.memory["secure"], 0)
+	TEST_ASSERT_EQUAL(console.program.memory["secure"], 0, "")
 	console.ui_act("command", list("command" = "abort"), ui)
 	// abort aims the program at ambient pressure; process() picks the next state itself
-	assert_eq(console.program.target_state, 0)	// TARGET_NONE
-	assert_eq(console.program.memory["target_pressure"], ONE_ATMOSPHERE)
+	TEST_ASSERT_EQUAL(console.program.target_state, 0, "")	// TARGET_NONE
+	TEST_ASSERT_EQUAL(console.program.memory["target_pressure"], ONE_ATMOSPHERE, "")
 	// force_ext / force_int toggle the doors through the program
 	console.ui_act("command", list("command" = "force_ext"), ui)
 	console.ui_act("command", list("command" = "force_int"), ui)
 
 	// an unknown command is refused by the allow-list
-	assert_eq(console.ui_act("command", list("command" = "bogus"), ui), FALSE)
+	TEST_ASSERT_EQUAL(console.ui_act("command", list("command" = "bogus"), ui), FALSE, "")
 
 	usr = null
-	qdel(ui)
-	qdel(console)
-	qdel(user)
 
 /datum/unit_test/parity_a_simple_airlock/start()
-	var/obj/machinery/embedded_controller/radio/airlock_controller/console = new(run_loc_bottom_left)
+	var/obj/machinery/embedded_controller/radio/airlock_controller/console = allocate(/obj/machinery/embedded_controller/radio/airlock_controller)
 	console.initialize()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/datum/tgui/ui = parity_ui(user, console, "AirlockConsole")
 	usr = user
 	console.stat = 0
 
 	console.ui_act("command", list("command" = "cycle_ext"), ui)
-	assert_eq(console.program.target_state, -2)
+	TEST_ASSERT_EQUAL(console.program.target_state, -2, "")
 	console.ui_act("command", list("command" = "cycle_int"), ui)
-	assert_eq(console.program.target_state, -1)
+	TEST_ASSERT_EQUAL(console.program.target_state, -1, "")
 	var/secure_before = console.program.memory["secure"]
 	console.ui_act("command", list("command" = "secure"), ui)
-	assert_eq(console.program.memory["secure"], !secure_before)
+	TEST_ASSERT_EQUAL(console.program.memory["secure"], !secure_before, "")
 	console.ui_act("command", list("command" = "abort"), ui)
-	assert_eq(console.program.target_state, 0)
-	assert_eq(console.program.memory["target_pressure"], ONE_ATMOSPHERE)
+	TEST_ASSERT_EQUAL(console.program.target_state, 0, "")
+	TEST_ASSERT_EQUAL(console.program.memory["target_pressure"], ONE_ATMOSPHERE, "")
 	console.ui_act("command", list("command" = "force_ext"), ui)
 	console.ui_act("command", list("command" = "force_int"), ui)
 
 	// purge is not part of the simple console's allow-list
 	console.program.memory["purge"] = 0
-	assert_eq(console.ui_act("command", list("command" = "purge"), ui), FALSE)
-	assert_eq(console.program.memory["purge"], 0)
+	TEST_ASSERT_EQUAL(console.ui_act("command", list("command" = "purge"), ui), FALSE, "")
+	TEST_ASSERT_EQUAL(console.program.memory["purge"], 0, "")
 
 	// the data carries the secure flag the template reads
-	assert_eq(console.ui_data(user)["secure"], console.program.memory["secure"])
+	TEST_ASSERT_EQUAL(console.ui_data(user)["secure"], console.program.memory["secure"], "")
 
 	usr = null
-	qdel(ui)
-	qdel(console)
-	qdel(user)
 
 /datum/unit_test/parity_a_door_access/start()
-	var/obj/machinery/embedded_controller/radio/access_controller/console = new(run_loc_bottom_left)
+	var/obj/machinery/embedded_controller/radio/access_controller/console = allocate(/obj/machinery/embedded_controller/radio/access_controller)
 	console.initialize()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/datum/tgui/ui = parity_ui(user, console, "AirlockConsole")
 	usr = user
 	console.stat = 0
@@ -958,44 +912,38 @@
 	// the interlock refuses locking a door while the opposite one is open
 	console.program.memory["interior_status"]["state"] = "open"
 	console.program.memory["exterior_status"]["state"] = "closed"
-	assert_eq(console.ui_act("command", list("command" = "force_ext"), ui), FALSE)
+	TEST_ASSERT_EQUAL(console.ui_act("command", list("command" = "force_ext"), ui), FALSE, "")
 	console.program.memory["interior_status"]["state"] = "closed"
 	console.program.memory["exterior_status"]["state"] = "open"
-	assert_eq(console.ui_act("command", list("command" = "force_int"), ui), FALSE)
+	TEST_ASSERT_EQUAL(console.ui_act("command", list("command" = "force_int"), ui), FALSE, "")
 
 	// cycling the single doors is always allowed
-	assert_eq(console.ui_act("command", list("command" = "cycle_ext_door"), ui), TRUE)
-	assert_eq(console.ui_act("command", list("command" = "cycle_int_door"), ui), TRUE)
+	TEST_ASSERT_EQUAL(console.ui_act("command", list("command" = "cycle_ext_door"), ui), TRUE, "")
+	TEST_ASSERT_EQUAL(console.ui_act("command", list("command" = "cycle_int_door"), ui), TRUE, "")
 
 	// an unknown command is refused
-	assert_eq(console.ui_act("command", list("command" = "abort"), ui), FALSE)
+	TEST_ASSERT_EQUAL(console.ui_act("command", list("command" = "abort"), ui), FALSE, "")
 
 	usr = null
-	qdel(ui)
-	qdel(console)
-	qdel(user)
 
 /datum/unit_test/parity_a_pressure_regulator/start()
-	var/obj/machinery/embedded_controller/radio/pressure_regulator/console = new(run_loc_bottom_left)
+	var/obj/machinery/embedded_controller/radio/pressure_regulator/console = allocate(/obj/machinery/embedded_controller/radio/pressure_regulator)
 	console.initialize()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/datum/tgui/ui = parity_ui(user, console, "AirlockConsole")
 	usr = user
 	console.stat = 0
 
 	console.ui_act("command", list("command" = "cycle_ext"), ui)
-	assert_eq(console.program.target_state, -2)
+	TEST_ASSERT_EQUAL(console.program.target_state, -2, "")
 	console.ui_act("command", list("command" = "cycle_int"), ui)
-	assert_eq(console.program.target_state, -1)
+	TEST_ASSERT_EQUAL(console.program.target_state, -1, "")
 	console.ui_act("command", list("command" = "abort"), ui)
-	assert_eq(console.program.target_state, 0)	// TARGET_NONE
-	assert_eq(console.program.memory["target_pressure"], ONE_ATMOSPHERE)
+	TEST_ASSERT_EQUAL(console.program.target_state, 0, "")	// TARGET_NONE
+	TEST_ASSERT_EQUAL(console.program.memory["target_pressure"], ONE_ATMOSPHERE, "")
 
 	// force commands are not part of this console's allow-list
-	assert_eq(console.ui_act("command", list("command" = "force_ext"), ui), FALSE)
-	assert_eq(console.ui_act("command", list("command" = "secure"), ui), FALSE)
+	TEST_ASSERT_EQUAL(console.ui_act("command", list("command" = "force_ext"), ui), FALSE, "")
+	TEST_ASSERT_EQUAL(console.ui_act("command", list("command" = "secure"), ui), FALSE, "")
 
 	usr = null
-	qdel(ui)
-	qdel(console)
-	qdel(user)

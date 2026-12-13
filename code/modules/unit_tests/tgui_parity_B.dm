@@ -5,13 +5,13 @@
  * actions it accepts and checks the resulting state, plus the refusal cases
  * the NanoUI Topic had (restraint, broken power, distance, inside-the-bin).
  *
- * parity_expect() records a failure instead of aborting the run, so one pass
- * lists every broken action.
+ * The start() procs use TEST_ASSERT_EQUAL, which stops the test at the first
+ * broken action. parity_expect() is for helper procs shared by several tests: it
+ * records the failure at the line that called it and lets the caller carry on.
  */
 
 /datum/unit_test/proc/parity_user(var/turf/where)
-	var/mob/living/carbon/human/user = new(where)
-	return user
+	return allocate(/mob/living/carbon/human, where)
 
 /// Fires a ui_act with usr set to the UI owner, like the tgui subsystem does.
 /datum/unit_test/proc/parity_act(var/datum/src_object, var/action, var/list/params, var/datum/tgui/ui)
@@ -24,11 +24,11 @@
 /datum/unit_test/proc/parity_expect(var/actual, var/expected, var/what)
 	if(actual == expected)
 		return TRUE
-	fail("[what]: expected [expected], got [actual]")
+	fail("[what]: expected [expected], got [actual]", caller.file, caller.line)
 	return FALSE
 
-/datum/unit_test/tgui_parity_b/start()
-	return
+/datum/unit_test/tgui_parity_b
+	abstract_type = /datum/unit_test/tgui_parity_b
 
 // ---------------------------------------------------------------------------
 // Fabricators (genfab, flatpacker, autolathe, ammolathe, medal printer)
@@ -37,7 +37,7 @@
 /// Drives every action the fabricator family shares, with one design parked in
 /// [set_name] and the design list open on [screen_value].
 /datum/unit_test/proc/parity_fabricator(var/obj/machinery/r_n_d/fabricator/machine, var/datum/tgui/ui, var/set_name, var/screen_value)
-	var/datum/design/mechanic_design/design = new()
+	var/datum/design/mechanic_design/design = allocate(/datum/design/mechanic_design)
 	design.name = "parity widget"
 	design.build_path = /obj/item/weapon/paper
 	design.materials = list(MAT_IRON = 120) // more than the empty machine holds
@@ -86,57 +86,57 @@
 
 /datum/unit_test/tgui_parity_b/genfab/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/r_n_d/fabricator/mechanic_fab/machine = new(run_loc_bottom_left)
+	var/obj/machinery/r_n_d/fabricator/mechanic_fab/machine = allocate(/obj/machinery/r_n_d/fabricator/mechanic_fab)
 	var/datum/tgui/ui = parity_ui(user, machine, "MechanicFab")
-	parity_expect(machine.removable_designs, 1, "genfab keeps the blueprint column")
+	TEST_ASSERT_EQUAL(machine.removable_designs, 1, "genfab keeps the blueprint column")
 	parity_fabricator(machine, ui, "Generic", 0)
 
 /datum/unit_test/tgui_parity_b/flatpacker/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/r_n_d/fabricator/mechanic_fab/flatpacker/machine = new(run_loc_bottom_left)
+	var/obj/machinery/r_n_d/fabricator/mechanic_fab/flatpacker/machine = allocate(/obj/machinery/r_n_d/fabricator/mechanic_fab/flatpacker)
 	var/datum/tgui/ui = parity_ui(user, machine, "MechanicFab")
 	parity_fabricator(machine, ui, "Computers", 0)
 
 /datum/unit_test/tgui_parity_b/autolathe/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/machine = new(run_loc_bottom_left)
+	var/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/machine = allocate(/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe)
 	var/datum/tgui/ui = parity_ui(user, machine, "MechanicFab")
-	parity_expect(machine.removable_designs, 0, "autolathe has no blueprint column")
+	TEST_ASSERT_EQUAL(machine.removable_designs, 0, "autolathe has no blueprint column")
 	parity_fabricator(machine, ui, "Tools", 11)
-	parity_expect(machine.hacked, 0, "autolathe starts unhacked")
+	TEST_ASSERT_EQUAL(machine.hacked, 0, "autolathe starts unhacked")
 	machine.hacked = 1
-	parity_expect(parity_act(machine, "screen", list("screen" = 51), ui), TRUE, "autolathe opens the contraband screen when hacked")
-	parity_expect(machine.screen, 51, "autolathe contraband screen stored")
+	TEST_ASSERT_EQUAL(parity_act(machine, "screen", list("screen" = 51), ui), TRUE, "autolathe opens the contraband screen when hacked")
+	TEST_ASSERT_EQUAL(machine.screen, 51, "autolathe contraband screen stored")
 
 /datum/unit_test/tgui_parity_b/ammolathe/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/ammolathe/machine = new(run_loc_bottom_left)
+	var/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/ammolathe/machine = allocate(/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/ammolathe)
 	var/datum/tgui/ui = parity_ui(user, machine, "MechanicFab")
 	parity_fabricator(machine, ui, "Weapons", 10)
-	parity_expect(parity_act(machine, "screen", list("screen" = 100), ui), TRUE, "ammolathe box ammunition screen")
-	parity_expect(machine.screen, 100, "ammolathe box ammunition screen stored")
+	TEST_ASSERT_EQUAL(parity_act(machine, "screen", list("screen" = 100), ui), TRUE, "ammolathe box ammunition screen")
+	TEST_ASSERT_EQUAL(machine.screen, 100, "ammolathe box ammunition screen stored")
 
 /datum/unit_test/tgui_parity_b/medal_printer/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/medal_printer/machine = new(run_loc_bottom_left)
+	var/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/medal_printer/machine = allocate(/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/medal_printer)
 	var/datum/tgui/ui = parity_ui(user, machine, "MechanicFab")
 	parity_fabricator(machine, ui, "Standard_Medals", 11)
 
 /datum/unit_test/tgui_parity_b/exofab/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/r_n_d/fabricator/mech/machine = new(run_loc_bottom_left)
+	var/obj/machinery/r_n_d/fabricator/mech/machine = allocate(/obj/machinery/r_n_d/fabricator/mech)
 	var/datum/tgui/ui = parity_ui(user, machine, "Fabricator")
 	parity_fabricator(machine, ui, "Ripley", 31)
-	parity_expect(parity_act(machine, "screen", list("screen" = 1), ui), TRUE, "exofab material storage screen")
-	parity_expect(machine.screen, 1, "exofab material storage screen stored")
+	TEST_ASSERT_EQUAL(parity_act(machine, "screen", list("screen" = 1), ui), TRUE, "exofab material storage screen")
+	TEST_ASSERT_EQUAL(machine.screen, 1, "exofab material storage screen stored")
 
 /datum/unit_test/tgui_parity_b/podfab/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/r_n_d/fabricator/pod/machine = new(run_loc_bottom_left)
+	var/obj/machinery/r_n_d/fabricator/pod/machine = allocate(/obj/machinery/r_n_d/fabricator/pod)
 	var/datum/tgui/ui = parity_ui(user, machine, "Fabricator")
 	parity_fabricator(machine, ui, "Pod_Frame", 3)
-	parity_expect(parity_act(machine, "screen", list("screen" = 14), ui), TRUE, "podfab material storage screen")
-	parity_expect(machine.screen, 14, "podfab material storage screen stored")
+	TEST_ASSERT_EQUAL(parity_act(machine, "screen", list("screen" = 14), ui), TRUE, "podfab material storage screen")
+	TEST_ASSERT_EQUAL(machine.screen, 14, "podfab material storage screen stored")
 
 // ---------------------------------------------------------------------------
 // Reverse engine
@@ -144,36 +144,36 @@
 
 /datum/unit_test/tgui_parity_b/reverse_engine/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/r_n_d/reverse_engine/machine = new(run_loc_bottom_left)
+	var/obj/machinery/r_n_d/reverse_engine/machine = allocate(/obj/machinery/r_n_d/reverse_engine)
 	var/datum/tgui/ui = parity_ui(user, machine, "ReverseEngine")
 
-	var/datum/design/one = new()
+	var/datum/design/one = allocate(/datum/design)
 	one.name = "parity one"
-	var/datum/design/two = new()
+	var/datum/design/two = allocate(/datum/design)
 	two.name = "parity two"
 	machine.research_queue = list(two, one)
 	machine.ready_queue = list(two)
 
-	parity_expect(parity_act(machine, "remove_tosearch", list("remove_tosearch" = 2), ui), TRUE, "reverse engine remove_tosearch: handled")
-	parity_expect(machine.research_queue.len, 1, "reverse engine remove_tosearch: entry dropped")
+	TEST_ASSERT_EQUAL(parity_act(machine, "remove_tosearch", list("remove_tosearch" = 2), ui), TRUE, "reverse engine remove_tosearch: handled")
+	TEST_ASSERT_EQUAL(machine.research_queue.len, 1, "reverse engine remove_tosearch: entry dropped")
 
 	// two is already researched, so researchDesign() drops it without sleeping.
-	parity_expect(parity_act(machine, "research", list("research" = 1), ui), TRUE, "reverse engine research: handled")
-	parity_expect(two in machine.research_queue, FALSE, "reverse engine research: already-researched design dropped")
+	TEST_ASSERT_EQUAL(parity_act(machine, "research", list("research" = 1), ui), TRUE, "reverse engine research: handled")
+	TEST_ASSERT_EQUAL((two in machine.research_queue), FALSE, "reverse engine research: already-researched design dropped")
 
-	parity_expect(parity_act(machine, "research_all", list(), ui), TRUE, "reverse engine research_all: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "research_all", list(), ui), TRUE, "reverse engine research_all: handled")
 
-	parity_expect(parity_act(machine, "print_design", list("print_design" = 1), ui), TRUE, "reverse engine print_design: handled")
-	parity_expect(parity_act(machine, "nanoprint_design", list("nanoprint_design" = 1), ui), TRUE, "reverse engine nanoprint_design: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "print_design", list("print_design" = 1), ui), TRUE, "reverse engine print_design: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "nanoprint_design", list("nanoprint_design" = 1), ui), TRUE, "reverse engine nanoprint_design: handled")
 
-	parity_expect(parity_act(machine, "remove_researched", list("remove_researched" = 1), ui), TRUE, "reverse engine remove_researched: handled")
-	parity_expect(machine.ready_queue.len, 0, "reverse engine remove_researched: entry dropped")
+	TEST_ASSERT_EQUAL(parity_act(machine, "remove_researched", list("remove_researched" = 1), ui), TRUE, "reverse engine remove_researched: handled")
+	TEST_ASSERT_EQUAL(machine.ready_queue.len, 0, "reverse engine remove_researched: entry dropped")
 
 /datum/unit_test/tgui_parity_b/reverse_engine/out_of_range/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/r_n_d/reverse_engine/machine = new(run_loc_top_right)
+	var/obj/machinery/r_n_d/reverse_engine/machine = allocate(/obj/machinery/r_n_d/reverse_engine, run_loc_top_right)
 	// The old ui_interact refused a non-adjacent user outright.
-	parity_expect(machine.ui_state(user).can_use_topic(machine, user) < UI_INTERACTIVE, TRUE, "reverse engine out of range: distance refused")
+	TEST_ASSERT_EQUAL(machine.ui_state(user).can_use_topic(machine, user) < UI_INTERACTIVE, TRUE, "reverse engine out of range: distance refused")
 
 // ---------------------------------------------------------------------------
 // Telescience console
@@ -181,40 +181,40 @@
 
 /datum/unit_test/tgui_parity_b/telescience/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/computer/telescience/machine = new(run_loc_bottom_left)
+	var/obj/machinery/computer/telescience/machine = allocate(/obj/machinery/computer/telescience)
 	machine.stat = 0 // the central gate refuses unpowered machines
 	var/datum/tgui/ui = parity_ui(user, machine, "TelescienceConsole")
-	var/obj/machinery/telepad_cargo/pad = new(run_loc_bottom_left)
+	var/obj/machinery/telepad/pad = allocate(/obj/machinery/telepad)
 	machine.telepad = pad
 
 	machine.x_player_off = 0
-	parity_expect(parity_act(machine, "setPOffsetX", list(), ui), TRUE, "telescience setPOffsetX: handled")
-	parity_expect(machine.x_player_off, 0, "telescience setPOffsetX: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(machine, "setPOffsetX", list(), ui), TRUE, "telescience setPOffsetX: handled")
+	TEST_ASSERT_EQUAL(machine.x_player_off, 0, "telescience setPOffsetX: unchanged when the prompt is dismissed")
 	machine.y_player_off = 0
-	parity_expect(parity_act(machine, "setPOffsetY", list(), ui), TRUE, "telescience setPOffsetY: handled")
-	parity_expect(machine.y_player_off, 0, "telescience setPOffsetY: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(machine, "setPOffsetY", list(), ui), TRUE, "telescience setPOffsetY: handled")
+	TEST_ASSERT_EQUAL(machine.y_player_off, 0, "telescience setPOffsetY: unchanged when the prompt is dismissed")
 
 	machine.x_co = 3
-	parity_expect(parity_act(machine, "setx", list(), ui), TRUE, "telescience setx: handled")
-	parity_expect(machine.x_co, 3, "telescience setx: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(machine, "setx", list(), ui), TRUE, "telescience setx: handled")
+	TEST_ASSERT_EQUAL(machine.x_co, 3, "telescience setx: unchanged when the prompt is dismissed")
 	machine.y_co = 3
-	parity_expect(parity_act(machine, "sety", list(), ui), TRUE, "telescience sety: handled")
-	parity_expect(machine.y_co, 3, "telescience sety: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(machine, "sety", list(), ui), TRUE, "telescience sety: handled")
+	TEST_ASSERT_EQUAL(machine.y_co, 3, "telescience sety: unchanged when the prompt is dismissed")
 	machine.z_co = 1
-	parity_expect(parity_act(machine, "setz", list(), ui), TRUE, "telescience setz: handled")
-	parity_expect(machine.z_co, 1, "telescience setz: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(machine, "setz", list(), ui), TRUE, "telescience setz: handled")
+	TEST_ASSERT_EQUAL(machine.z_co, 1, "telescience setz: unchanged when the prompt is dismissed")
 
 	// No cell: send and receive are refused by the charge guard, before teleport().
 	machine.cell = null
-	parity_expect(parity_act(machine, "send", list(), ui), TRUE, "telescience send: handled")
-	parity_expect(parity_act(machine, "receive", list(), ui), TRUE, "telescience receive: handled")
-	parity_expect(parity_act(machine, "eject_cell", list(), ui), TRUE, "telescience eject_cell: handled without a cell")
+	TEST_ASSERT_EQUAL(parity_act(machine, "send", list(), ui), TRUE, "telescience send: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "receive", list(), ui), TRUE, "telescience receive: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "eject_cell", list(), ui), TRUE, "telescience eject_cell: handled without a cell")
 
 	machine.x_off = 42
 	machine.y_off = 42
-	parity_expect(parity_act(machine, "recal", list(), ui), TRUE, "telescience recal: handled")
-	parity_expect(machine.x_off != 42 && machine.x_off >= -10 && machine.x_off <= 10, TRUE, "telescience recal: x offset recalibrated")
-	parity_expect(machine.y_off != 42 && machine.y_off >= -10 && machine.y_off <= 10, TRUE, "telescience recal: y offset recalibrated")
+	TEST_ASSERT_EQUAL(parity_act(machine, "recal", list(), ui), TRUE, "telescience recal: handled")
+	TEST_ASSERT_EQUAL(machine.x_off != 42 && machine.x_off >= -10 && machine.x_off <= 10, TRUE, "telescience recal: x offset recalibrated")
+	TEST_ASSERT_EQUAL(machine.y_off != 42 && machine.y_off >= -10 && machine.y_off <= 10, TRUE, "telescience recal: y offset recalibrated")
 
 // ---------------------------------------------------------------------------
 // Xenoarch analyser
@@ -222,30 +222,30 @@
 
 /datum/unit_test/tgui_parity_b/xenoarch/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/anomaly/machine = new(run_loc_bottom_left)
+	var/obj/machinery/anomaly/machine = allocate(/obj/machinery/anomaly)
 	var/datum/tgui/ui = parity_ui(user, machine, "XenoarchAnalysis")
 
 	// A begin without a container falls through to the refusal branch.
 	parity_act(machine, "begin", list(), ui)
-	parity_expect(machine.scan_process, 0, "xenoarch begin: refused without a container")
+	TEST_ASSERT_EQUAL(machine.scan_process, 0, "xenoarch begin: refused without a container")
 
-	var/obj/item/weapon/reagent_containers/glass/beaker/beaker = new(run_loc_bottom_left)
+	var/obj/item/weapon/reagent_containers/glass/beaker/beaker = allocate(/obj/item/weapon/reagent_containers/glass/beaker)
 	machine.held_container = beaker
-	parity_expect(parity_act(machine, "begin", list(), ui), TRUE, "xenoarch begin with container: handled")
-	parity_expect(machine.scan_process, 1, "xenoarch begin with container: scanning started")
+	TEST_ASSERT_EQUAL(parity_act(machine, "begin", list(), ui), TRUE, "xenoarch begin with container: handled")
+	TEST_ASSERT_EQUAL(machine.scan_process, 1, "xenoarch begin with container: scanning started")
 
-	parity_expect(parity_act(machine, "stop", list(), ui), TRUE, "xenoarch stop: handled")
-	parity_expect(machine.scan_process, 0, "xenoarch stop: scanning stopped")
+	TEST_ASSERT_EQUAL(parity_act(machine, "stop", list(), ui), TRUE, "xenoarch stop: handled")
+	TEST_ASSERT_EQUAL(machine.scan_process, 0, "xenoarch stop: scanning stopped")
 
-	parity_expect(parity_act(machine, "eject", list(), ui), TRUE, "xenoarch eject: handled")
-	parity_expect(machine.held_container, null, "xenoarch eject: container released")
+	TEST_ASSERT_EQUAL(parity_act(machine, "eject", list(), ui), TRUE, "xenoarch eject: handled")
+	TEST_ASSERT_EQUAL(machine.held_container, null, "xenoarch eject: container released")
 
 	machine.x_offset = 5
-	parity_expect(parity_act(machine, "change_x", list(), ui), TRUE, "xenoarch change_x: handled")
-	parity_expect(machine.x_offset, 5, "xenoarch change_x: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(machine, "change_x", list(), ui), TRUE, "xenoarch change_x: handled")
+	TEST_ASSERT_EQUAL(machine.x_offset, 5, "xenoarch change_x: unchanged when the prompt is dismissed")
 	machine.y_offset = 5
-	parity_expect(parity_act(machine, "change_y", list(), ui), TRUE, "xenoarch change_y: handled")
-	parity_expect(machine.y_offset, 5, "xenoarch change_y: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(machine, "change_y", list(), ui), TRUE, "xenoarch change_y: handled")
+	TEST_ASSERT_EQUAL(machine.y_offset, 5, "xenoarch change_y: unchanged when the prompt is dismissed")
 
 // ---------------------------------------------------------------------------
 // Mind machine
@@ -253,44 +253,44 @@
 
 /datum/unit_test/tgui_parity_b/mind_machine/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/mind_machine/mind_machine_hub/machine = new(run_loc_bottom_left)
+	var/obj/machinery/mind_machine/mind_machine_hub/machine = allocate(/obj/machinery/mind_machine/mind_machine_hub)
 	var/datum/tgui/ui = parity_ui(user, machine, "MindMachine")
 
 	// Unconnected: every action is refused before it reaches the handlers.
 	// Both pods must exist first, because the old preamble dereferences them
 	// before it looks at podsConnected.
-	var/obj/machinery/mind_machine/mind_machine_pod/one = new(locate(2, 1, 1))
-	var/obj/machinery/mind_machine/mind_machine_pod/two = new(locate(1, 2, 1))
+	var/obj/machinery/mind_machine/mind_machine_pod/one = allocate(/obj/machinery/mind_machine/mind_machine_pod, get_test_turf(1, 0))
+	var/obj/machinery/mind_machine/mind_machine_pod/two = allocate(/obj/machinery/mind_machine/mind_machine_pod, get_test_turf(0, 1))
 	one.anchored = 1
 	two.anchored = 1
 	machine.connectOne = one
 	machine.connectTwo = two
 	machine.podsConnected = FALSE
-	parity_expect(parity_act(machine, "scan_start", list(), ui), TRUE, "mind machine scan_start: refused without pods")
-	parity_expect(machine.currentlySwapping, 0, "mind machine scan_start: nothing started")
+	TEST_ASSERT_EQUAL(parity_act(machine, "scan_start", list(), ui), TRUE, "mind machine scan_start: refused without pods")
+	TEST_ASSERT_EQUAL(machine.currentlySwapping, 0, "mind machine scan_start: nothing started")
 
 	machine.podsConnected = TRUE
 
 	machine.lockedPods = FALSE
-	parity_expect(parity_act(machine, "unlock_pods", list(), ui), TRUE, "mind machine unlock_pods: handled")
-	parity_expect(machine.errorMessage, MINDMACHINE_PODS_UNLOCKED, "mind machine unlock_pods: reports already unlocked")
+	TEST_ASSERT_EQUAL(parity_act(machine, "unlock_pods", list(), ui), TRUE, "mind machine unlock_pods: handled")
+	TEST_ASSERT_EQUAL(machine.errorMessage, MINDMACHINE_PODS_UNLOCKED, "mind machine unlock_pods: reports already unlocked")
 
-	parity_expect(parity_act(machine, "eject_pods", list(), ui), TRUE, "mind machine eject_pods: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "eject_pods", list(), ui), TRUE, "mind machine eject_pods: handled")
 
 	// No occupants: scanOccupants() bails before it sleeps.
 	machine.occupantOne = null
 	machine.occupantTwo = null
-	parity_expect(parity_act(machine, "scan_start", list(), ui), TRUE, "mind machine scan_start: handled")
-	parity_expect(machine.errorMessage, MINDMACHINE_MISSING_OCC, "mind machine scan_start: reports missing occupants")
+	TEST_ASSERT_EQUAL(parity_act(machine, "scan_start", list(), ui), TRUE, "mind machine scan_start: handled")
+	TEST_ASSERT_EQUAL(machine.errorMessage, MINDMACHINE_MISSING_OCC, "mind machine scan_start: reports missing occupants")
 
 	machine.occupantScan = FALSE
-	parity_expect(parity_act(machine, "mind_swap", list(), ui), TRUE, "mind machine mind_swap: handled")
-	parity_expect(machine.errorMessage, MINDMACHINE_REQ_SCAN, "mind machine mind_swap: requires a scan")
+	TEST_ASSERT_EQUAL(parity_act(machine, "mind_swap", list(), ui), TRUE, "mind machine mind_swap: handled")
+	TEST_ASSERT_EQUAL(machine.errorMessage, MINDMACHINE_REQ_SCAN, "mind machine mind_swap: requires a scan")
 
 	// A swap already in progress: delay_swap() must not queue another one.
 	machine.currentlySwapping = TRUE
-	parity_expect(parity_act(machine, "delay_swap", list(), ui), TRUE, "mind machine delay_swap: handled")
-	parity_expect(machine.currentlySwapping, TRUE, "mind machine delay_swap: refused while already swapping")
+	TEST_ASSERT_EQUAL(parity_act(machine, "delay_swap", list(), ui), TRUE, "mind machine delay_swap: handled")
+	TEST_ASSERT_EQUAL(machine.currentlySwapping, TRUE, "mind machine delay_swap: refused while already swapping")
 	machine.currentlySwapping = FALSE
 
 // ---------------------------------------------------------------------------
@@ -299,28 +299,28 @@
 
 /datum/unit_test/tgui_parity_b/cryo/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/atmospherics/unary/cryo_cell/machine = new(run_loc_bottom_left)
+	var/obj/machinery/atmospherics/unary/cryo_cell/machine = allocate(/obj/machinery/atmospherics/unary/cryo_cell)
 	var/datum/tgui/ui = parity_ui(user, machine, "Cryo")
 
 	machine.on = 0
-	parity_expect(parity_act(machine, "switchOn", list(), ui), TRUE, "cryo switchOn: handled")
-	parity_expect(machine.on, 1, "cryo switchOn: running")
-	parity_expect(parity_act(machine, "switchOff", list(), ui), TRUE, "cryo switchOff: handled")
-	parity_expect(machine.on, 0, "cryo switchOff: stopped")
+	TEST_ASSERT_EQUAL(parity_act(machine, "switchOn", list(), ui), TRUE, "cryo switchOn: handled")
+	TEST_ASSERT_EQUAL(machine.on, 1, "cryo switchOn: running")
+	TEST_ASSERT_EQUAL(parity_act(machine, "switchOff", list(), ui), TRUE, "cryo switchOff: handled")
+	TEST_ASSERT_EQUAL(machine.on, 0, "cryo switchOff: stopped")
 
 	machine.panel_open = 1
-	parity_expect(parity_act(machine, "switchOn", list(), ui), TRUE, "cryo switchOn with panel open: handled")
-	parity_expect(machine.on, 0, "cryo switchOn with panel open: refused")
+	TEST_ASSERT_EQUAL(parity_act(machine, "switchOn", list(), ui), TRUE, "cryo switchOn with panel open: handled")
+	TEST_ASSERT_EQUAL(machine.on, 0, "cryo switchOn with panel open: refused")
 	machine.panel_open = 0
 
-	var/obj/item/weapon/reagent_containers/glass/beaker/beaker = new(machine)
+	var/obj/item/weapon/reagent_containers/glass/beaker/beaker = allocate(/obj/item/weapon/reagent_containers/glass/beaker, machine)
 	machine.beaker = beaker
-	parity_expect(parity_act(machine, "ejectBeaker", list(), ui), TRUE, "cryo ejectBeaker: handled")
-	parity_expect(machine.beaker, null, "cryo ejectBeaker: beaker released")
-	parity_expect(parity_act(machine, "ejectBeaker", list(), ui), TRUE, "cryo ejectBeaker without a beaker: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "ejectBeaker", list(), ui), TRUE, "cryo ejectBeaker: handled")
+	TEST_ASSERT_EQUAL(machine.beaker, null, "cryo ejectBeaker: beaker released")
+	TEST_ASSERT_EQUAL(parity_act(machine, "ejectBeaker", list(), ui), TRUE, "cryo ejectBeaker without a beaker: handled")
 
-	parity_expect(parity_act(machine, "ejectOccupant", list(), ui), TRUE, "cryo ejectOccupant: handled")
-	parity_expect(machine.occupant, null, "cryo ejectOccupant: still empty")
+	TEST_ASSERT_EQUAL(parity_act(machine, "ejectOccupant", list(), ui), TRUE, "cryo ejectOccupant: handled")
+	TEST_ASSERT_EQUAL(machine.occupant, null, "cryo ejectOccupant: still empty")
 
 // ---------------------------------------------------------------------------
 // DNA modifier
@@ -341,122 +341,122 @@
 /datum/unit_test/tgui_parity_b/dna_modifier/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
 	var/turf/where = get_turf(user)
-	var/obj/machinery/computer/scan_consolenew/parity_test/machine = new(where)
-	var/obj/machinery/dna_scannernew/scanner = new(where)
+	var/obj/machinery/computer/scan_consolenew/parity_test/machine = allocate(/obj/machinery/computer/scan_consolenew/parity_test, where)
+	var/obj/machinery/dna_scannernew/scanner = allocate(/obj/machinery/dna_scannernew, where)
 	var/datum/tgui/ui = parity_ui(user, machine, "DnaModifier")
 	machine.connected = scanner
-	var/mob/living/carbon/human/subject = new(where)
+	var/mob/living/carbon/human/subject = allocate(/mob/living/carbon/human, where)
 	scanner.occupant = subject
 
-	parity_expect(parity_act(machine, "selectMenuKey", list("selectMenuKey" = "se"), ui), TRUE, "dna selectMenuKey: handled")
-	parity_expect(machine.selected_menu_key, "se", "dna selectMenuKey: stored")
+	TEST_ASSERT_EQUAL(parity_act(machine, "selectMenuKey", list("selectMenuKey" = "se"), ui), TRUE, "dna selectMenuKey: handled")
+	TEST_ASSERT_EQUAL(machine.selected_menu_key, "se", "dna selectMenuKey: stored")
 
-	parity_expect(parity_act(machine, "toggleLock", list(), ui), TRUE, "dna toggleLock: handled")
-	parity_expect(scanner.locked, 1, "dna toggleLock: locked")
+	TEST_ASSERT_EQUAL(parity_act(machine, "toggleLock", list(), ui), TRUE, "dna toggleLock: handled")
+	TEST_ASSERT_EQUAL(scanner.locked, 1, "dna toggleLock: locked")
 
 	machine.radiation_duration = 10
-	parity_expect(parity_act(machine, "radiationDuration", list("radiationDuration" = 1), ui), TRUE, "dna radiationDuration up: handled")
-	parity_expect(machine.radiation_duration, 12, "dna radiationDuration up: +2")
-	parity_expect(parity_act(machine, "radiationDuration", list("radiationDuration" = 0), ui), TRUE, "dna radiationDuration down: handled")
-	parity_expect(machine.radiation_duration, 10, "dna radiationDuration down: -2")
+	TEST_ASSERT_EQUAL(parity_act(machine, "radiationDuration", list("radiationDuration" = 1), ui), TRUE, "dna radiationDuration up: handled")
+	TEST_ASSERT_EQUAL(machine.radiation_duration, 12, "dna radiationDuration up: +2")
+	TEST_ASSERT_EQUAL(parity_act(machine, "radiationDuration", list("radiationDuration" = 0), ui), TRUE, "dna radiationDuration down: handled")
+	TEST_ASSERT_EQUAL(machine.radiation_duration, 10, "dna radiationDuration down: -2")
 
 	machine.radiation_intensity = 5
-	parity_expect(parity_act(machine, "radiationIntensity", list("radiationIntensity" = 1), ui), TRUE, "dna radiationIntensity up: handled")
-	parity_expect(machine.radiation_intensity, 6, "dna radiationIntensity up: +1")
-	parity_expect(parity_act(machine, "radiationIntensity", list("radiationIntensity" = 0), ui), TRUE, "dna radiationIntensity down: handled")
-	parity_expect(machine.radiation_intensity, 5, "dna radiationIntensity down: -1")
+	TEST_ASSERT_EQUAL(parity_act(machine, "radiationIntensity", list("radiationIntensity" = 1), ui), TRUE, "dna radiationIntensity up: handled")
+	TEST_ASSERT_EQUAL(machine.radiation_intensity, 6, "dna radiationIntensity up: +1")
+	TEST_ASSERT_EQUAL(parity_act(machine, "radiationIntensity", list("radiationIntensity" = 0), ui), TRUE, "dna radiationIntensity down: handled")
+	TEST_ASSERT_EQUAL(machine.radiation_intensity, 5, "dna radiationIntensity down: -1")
 
 	machine.selected_ui_target = 0
-	parity_expect(parity_act(machine, "changeUITarget", list("changeUITarget" = 1), ui), TRUE, "dna changeUITarget up: handled")
-	parity_expect(machine.selected_ui_target, 1, "dna changeUITarget up: +1")
-	parity_expect(parity_act(machine, "changeUITarget", list("changeUITarget" = 0), ui), TRUE, "dna changeUITarget down: handled")
-	parity_expect(machine.selected_ui_target, 0, "dna changeUITarget down: -1")
+	TEST_ASSERT_EQUAL(parity_act(machine, "changeUITarget", list("changeUITarget" = 1), ui), TRUE, "dna changeUITarget up: handled")
+	TEST_ASSERT_EQUAL(machine.selected_ui_target, 1, "dna changeUITarget up: +1")
+	TEST_ASSERT_EQUAL(parity_act(machine, "changeUITarget", list("changeUITarget" = 0), ui), TRUE, "dna changeUITarget down: handled")
+	TEST_ASSERT_EQUAL(machine.selected_ui_target, 0, "dna changeUITarget down: -1")
 
-	parity_expect(parity_act(machine, "selectUIBlock", list("selectUIBlock" = 2, "selectUISubblock" = 3), ui), TRUE, "dna selectUIBlock: handled")
-	parity_expect(machine.selected_ui_block, 2, "dna selectUIBlock: block stored")
-	parity_expect(machine.selected_ui_subblock, 3, "dna selectUIBlock: subblock stored")
-	parity_expect(parity_act(machine, "selectSEBlock", list("selectSEBlock" = 4, "selectSESubblock" = 2), ui), TRUE, "dna selectSEBlock: handled")
-	parity_expect(machine.selected_se_block, 4, "dna selectSEBlock: block stored")
-	parity_expect(machine.selected_se_subblock, 2, "dna selectSEBlock: subblock stored")
+	TEST_ASSERT_EQUAL(parity_act(machine, "selectUIBlock", list("selectUIBlock" = 2, "selectUISubblock" = 3), ui), TRUE, "dna selectUIBlock: handled")
+	TEST_ASSERT_EQUAL(machine.selected_ui_block, 2, "dna selectUIBlock: block stored")
+	TEST_ASSERT_EQUAL(machine.selected_ui_subblock, 3, "dna selectUIBlock: subblock stored")
+	TEST_ASSERT_EQUAL(parity_act(machine, "selectSEBlock", list("selectSEBlock" = 4, "selectSESubblock" = 2), ui), TRUE, "dna selectSEBlock: handled")
+	TEST_ASSERT_EQUAL(machine.selected_se_block, 4, "dna selectSEBlock: block stored")
+	TEST_ASSERT_EQUAL(machine.selected_se_subblock, 2, "dna selectSEBlock: subblock stored")
 
 	// Husk subjects make all three irradiation handlers bail before they sleep.
 	subject.mutations |= M_HUSK
 	machine.irradiating = 0
-	parity_expect(parity_act(machine, "pulseRadiation", list(), ui), TRUE, "dna pulseRadiation: handled")
-	parity_expect(machine.irradiating, 0, "dna pulseRadiation: husk refused")
-	parity_expect(parity_act(machine, "pulseUIRadiation", list(), ui), TRUE, "dna pulseUIRadiation: handled")
-	parity_expect(machine.irradiating, 0, "dna pulseUIRadiation: husk refused")
-	parity_expect(parity_act(machine, "pulseSERadiation", list(), ui), TRUE, "dna pulseSERadiation: handled")
-	parity_expect(machine.irradiating, 0, "dna pulseSERadiation: husk refused")
+	TEST_ASSERT_EQUAL(parity_act(machine, "pulseRadiation", list(), ui), TRUE, "dna pulseRadiation: handled")
+	TEST_ASSERT_EQUAL(machine.irradiating, 0, "dna pulseRadiation: husk refused")
+	TEST_ASSERT_EQUAL(parity_act(machine, "pulseUIRadiation", list(), ui), TRUE, "dna pulseUIRadiation: handled")
+	TEST_ASSERT_EQUAL(machine.irradiating, 0, "dna pulseUIRadiation: husk refused")
+	TEST_ASSERT_EQUAL(parity_act(machine, "pulseSERadiation", list(), ui), TRUE, "dna pulseSERadiation: handled")
+	TEST_ASSERT_EQUAL(machine.irradiating, 0, "dna pulseSERadiation: husk refused")
 	subject.mutations &= ~M_HUSK
 
-	var/obj/item/weapon/reagent_containers/glass/beaker/beaker = new(where)
+	var/obj/item/weapon/reagent_containers/glass/beaker/beaker = allocate(/obj/item/weapon/reagent_containers/glass/beaker, where)
 	if(!beaker.reagents)
 		beaker.create_reagents(beaker.volume)
 	beaker.reagents.add_reagent("bicaridine", 20)
 	scanner.beaker = beaker
-	parity_expect(parity_act(machine, "injectRejuvenators", list("injectRejuvenators" = 10), ui), TRUE, "dna injectRejuvenators: handled")
-	parity_expect(beaker.reagents.total_volume, 10, "dna injectRejuvenators: 10 units transferred")
+	TEST_ASSERT_EQUAL(parity_act(machine, "injectRejuvenators", list("injectRejuvenators" = 10), ui), TRUE, "dna injectRejuvenators: handled")
+	TEST_ASSERT_EQUAL(beaker.reagents.total_volume, 10, "dna injectRejuvenators: 10 units transferred")
 
-	parity_expect(parity_act(machine, "changeBlockLabel", list("changeBlockLabel" = 1), ui), TRUE, "dna changeBlockLabel: handled")
-	parity_expect(machine.labels[1].name, "parity label", "dna changeBlockLabel: name prompt used")
-	parity_expect(machine.labels[1].color, "#00ff00", "dna changeBlockLabel: colour picker used")
+	TEST_ASSERT_EQUAL(parity_act(machine, "changeBlockLabel", list("changeBlockLabel" = 1), ui), TRUE, "dna changeBlockLabel: handled")
+	TEST_ASSERT_EQUAL(machine.labels[1].name, "parity label", "dna changeBlockLabel: name prompt used")
+	TEST_ASSERT_EQUAL(machine.labels[1].color, "#00ff00", "dna changeBlockLabel: colour picker used")
 
 	machine.buffers = list(null, null, null)
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "saveUI", "bufferId" = 1), ui), TRUE, "dna saveUI: handled")
-	parity_expect(machine.buffers[1] ? machine.buffers[1].name : null, "Unique Identifier", "dna saveUI: buffer filled")
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "saveUIAndUE", "bufferId" = 2), ui), TRUE, "dna saveUIAndUE: handled")
-	parity_expect(machine.buffers[2] ? machine.buffers[2].name : null, "Unique Identifier + Unique Enzymes", "dna saveUIAndUE: buffer filled")
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "saveSE", "bufferId" = 3), ui), TRUE, "dna saveSE: handled")
-	parity_expect(machine.buffers[3] ? machine.buffers[3].name : null, "Structural Enzymes", "dna saveSE: buffer filled")
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "clear", "bufferId" = 1), ui), TRUE, "dna clear: handled")
-	parity_expect(machine.buffers[1] ? machine.buffers[1].name : null, "Empty", "dna clear: buffer replaced by a blank record")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "saveUI", "bufferId" = 1), ui), TRUE, "dna saveUI: handled")
+	TEST_ASSERT_EQUAL(machine.buffers[1] ? machine.buffers[1].name : null, "Unique Identifier", "dna saveUI: buffer filled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "saveUIAndUE", "bufferId" = 2), ui), TRUE, "dna saveUIAndUE: handled")
+	TEST_ASSERT_EQUAL(machine.buffers[2] ? machine.buffers[2].name : null, "Unique Identifier + Unique Enzymes", "dna saveUIAndUE: buffer filled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "saveSE", "bufferId" = 3), ui), TRUE, "dna saveSE: handled")
+	TEST_ASSERT_EQUAL(machine.buffers[3] ? machine.buffers[3].name : null, "Structural Enzymes", "dna saveSE: buffer filled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "clear", "bufferId" = 1), ui), TRUE, "dna clear: handled")
+	TEST_ASSERT_EQUAL(machine.buffers[1] ? machine.buffers[1].name : null, "Empty", "dna clear: buffer replaced by a blank record")
 
 	var/datum/dna2/record/before_label = machine.buffers[3]
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "changeLabel", "bufferId" = 3), ui), TRUE, "dna changeLabel: handled")
-	parity_expect(machine.buffers[3], before_label, "dna changeLabel: same record kept")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "changeLabel", "bufferId" = 3), ui), TRUE, "dna changeLabel: handled")
+	TEST_ASSERT_EQUAL(machine.buffers[3], before_label, "dna changeLabel: same record kept")
 
 	// transfer refuses a subject that cannot be cloned, before it sleeps.
 	subject.mutations |= M_NOCLONE
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "transfer", "bufferId" = 3), ui), TRUE, "dna transfer: handled")
-	parity_expect(machine.irradiating, 0, "dna transfer: no-clone subject refused")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "transfer", "bufferId" = 3), ui), TRUE, "dna transfer: handled")
+	TEST_ASSERT_EQUAL(machine.irradiating, 0, "dna transfer: no-clone subject refused")
 	subject.mutations &= ~M_NOCLONE
 
 	machine.injector_ready = 1
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "createInjector", "bufferId" = 3), ui), TRUE, "dna createInjector: handled")
-	parity_expect(machine.injector_ready, 0, "dna createInjector: injector spent")
-	parity_expect(isnull(locate(/obj/item/weapon/dnainjector) in get_turf(machine)), FALSE, "dna createInjector: injector printed")
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "createInjector", "bufferId" = 3, "createBlockInjector" = 1), ui), TRUE, "dna block injector: handled without a ready injector")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "createInjector", "bufferId" = 3), ui), TRUE, "dna createInjector: handled")
+	TEST_ASSERT_EQUAL(machine.injector_ready, 0, "dna createInjector: injector spent")
+	TEST_ASSERT_EQUAL(isnull(locate(/obj/item/weapon/dnainjector) in get_turf(machine)), FALSE, "dna createInjector: injector printed")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "createInjector", "bufferId" = 3, "createBlockInjector" = 1), ui), TRUE, "dna block injector: handled without a ready injector")
 
-	var/obj/item/weapon/disk/data/disk = new(machine)
+	var/obj/item/weapon/disk/data/disk = allocate(/obj/item/weapon/disk/data, machine)
 	machine.disk = disk
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "saveDisk", "bufferId" = 3), ui), TRUE, "dna saveDisk: handled")
-	parity_expect(disk.buf, machine.buffers[3], "dna saveDisk: record copied to the disk")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "saveDisk", "bufferId" = 3), ui), TRUE, "dna saveDisk: handled")
+	TEST_ASSERT_EQUAL(disk.buf, machine.buffers[3], "dna saveDisk: record copied to the disk")
 	machine.buffers[2] = null
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "loadDisk", "bufferId" = 2), ui), TRUE, "dna loadDisk: handled")
-	parity_expect(machine.buffers[2], machine.disk.buf, "dna loadDisk: buffer filled from the disk")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "loadDisk", "bufferId" = 2), ui), TRUE, "dna loadDisk: handled")
+	TEST_ASSERT_EQUAL(machine.buffers[2], machine.disk.buf, "dna loadDisk: buffer filled from the disk")
 
-	parity_expect(parity_act(machine, "copyLabelsFromDisk", list(), ui), TRUE, "dna copyLabelsFromDisk: handled")
-	parity_expect(disk.labels[1].name, machine.labels[1].name, "dna copyLabelsFromDisk: label copied")
-	parity_expect(parity_act(machine, "copyLabelsToDisk", list(), ui), TRUE, "dna copyLabelsToDisk: handled")
-	parity_expect(machine.labels[1].name, disk.labels[1].name, "dna copyLabelsToDisk: label copied back")
+	TEST_ASSERT_EQUAL(parity_act(machine, "copyLabelsFromDisk", list(), ui), TRUE, "dna copyLabelsFromDisk: handled")
+	TEST_ASSERT_EQUAL(disk.labels[1].name, machine.labels[1].name, "dna copyLabelsFromDisk: label copied")
+	TEST_ASSERT_EQUAL(parity_act(machine, "copyLabelsToDisk", list(), ui), TRUE, "dna copyLabelsToDisk: handled")
+	TEST_ASSERT_EQUAL(machine.labels[1].name, disk.labels[1].name, "dna copyLabelsToDisk: label copied back")
 
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "wipeDisk"), ui), TRUE, "dna wipeDisk: handled")
-	parity_expect(disk.buf, null, "dna wipeDisk: disk cleared")
-	parity_expect(parity_act(machine, "bufferOption", list("bufferOption" = "ejectDisk"), ui), TRUE, "dna ejectDisk: handled")
-	parity_expect(machine.disk, null, "dna ejectDisk: disk released")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "wipeDisk"), ui), TRUE, "dna wipeDisk: handled")
+	TEST_ASSERT_EQUAL(disk.buf, null, "dna wipeDisk: disk cleared")
+	TEST_ASSERT_EQUAL(parity_act(machine, "bufferOption", list("bufferOption" = "ejectDisk"), ui), TRUE, "dna ejectDisk: handled")
+	TEST_ASSERT_EQUAL(machine.disk, null, "dna ejectDisk: disk released")
 
-	parity_expect(parity_act(machine, "ejectBeaker", list(), ui), TRUE, "dna ejectBeaker: handled")
-	parity_expect(scanner.beaker, null, "dna ejectBeaker: beaker released")
+	TEST_ASSERT_EQUAL(parity_act(machine, "ejectBeaker", list(), ui), TRUE, "dna ejectBeaker: handled")
+	TEST_ASSERT_EQUAL(scanner.beaker, null, "dna ejectBeaker: beaker released")
 
-	parity_expect(parity_act(machine, "ejectOccupant", list(), ui), TRUE, "dna ejectOccupant: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "ejectOccupant", list(), ui), TRUE, "dna ejectOccupant: handled")
 
 // ---------------------------------------------------------------------------
 // Chemical and condiment dispensers
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/proc/parity_dispenser(var/obj/machinery/chem_dispenser/machine, var/datum/tgui/ui)
-	var/obj/item/weapon/reagent_containers/glass/beaker/beaker = new(machine)
+	var/obj/item/weapon/reagent_containers/glass/beaker/beaker = allocate(/obj/item/weapon/reagent_containers/glass/beaker, machine)
 	if(!beaker.reagents)
 		beaker.create_reagents(beaker.volume)
 	machine.container = beaker
@@ -482,15 +482,15 @@
 
 /datum/unit_test/tgui_parity_b/chem_dispenser/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/chem_dispenser/machine = new(run_loc_bottom_left)
+	var/obj/machinery/chem_dispenser/machine = allocate(/obj/machinery/chem_dispenser)
 	var/datum/tgui/ui = parity_ui(user, machine, "ChemDispenser")
 	parity_dispenser(machine, ui)
 
 /datum/unit_test/tgui_parity_b/condiment_dispenser/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/chem_dispenser/condiment/machine = new(run_loc_bottom_left)
+	var/obj/machinery/chem_dispenser/condiment/machine = allocate(/obj/machinery/chem_dispenser/condiment)
 	var/datum/tgui/ui = parity_ui(user, machine, "ChemDispenser")
-	parity_expect(machine.ui_variant, "condiment", "condiment dispenser keeps its variant")
+	TEST_ASSERT_EQUAL(machine.ui_variant, "condiment", "condiment dispenser keeps its variant")
 	parity_dispenser(machine, ui)
 
 // ---------------------------------------------------------------------------
@@ -500,39 +500,39 @@
 /datum/unit_test/tgui_parity_b/isolation_centrifuge/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
 	var/turf/where = get_turf(user)
-	var/obj/machinery/disease2/centrifuge/machine = new(where)
+	var/obj/machinery/disease2/centrifuge/machine = allocate(/obj/machinery/disease2/centrifuge, where)
 	var/datum/tgui/ui = parity_ui(user, machine, "IsolationCentrifuge")
 
-	parity_expect(parity_act(machine, "power", list(), ui), TRUE, "centrifuge power: handled")
-	parity_expect(machine.on, 1, "centrifuge power: running")
-	parity_expect(parity_act(machine, "power", list(), ui), TRUE, "centrifuge power off: handled")
-	parity_expect(machine.on, 0, "centrifuge power off: stopped")
+	TEST_ASSERT_EQUAL(parity_act(machine, "power", list(), ui), TRUE, "centrifuge power: handled")
+	TEST_ASSERT_EQUAL(machine.on, 1, "centrifuge power: running")
+	TEST_ASSERT_EQUAL(parity_act(machine, "power", list(), ui), TRUE, "centrifuge power off: handled")
+	TEST_ASSERT_EQUAL(machine.on, 0, "centrifuge power off: stopped")
 
 	machine.on = 1
-	parity_expect(parity_act(machine, "insertvial", list("insertvial" = 1), ui), TRUE, "centrifuge insertvial while running: handled")
-	parity_expect(machine.vial_data[1], null, "centrifuge insertvial while running: refused")
+	TEST_ASSERT_EQUAL(parity_act(machine, "insertvial", list("insertvial" = 1), ui), TRUE, "centrifuge insertvial while running: handled")
+	TEST_ASSERT_EQUAL(machine.vial_data[1], null, "centrifuge insertvial while running: refused")
 	machine.on = 0
 
-	var/obj/item/weapon/reagent_containers/glass/beaker/vial/vial = new(where)
+	var/obj/item/weapon/reagent_containers/glass/beaker/vial/vial = allocate(/obj/item/weapon/reagent_containers/glass/beaker/vial, where)
 	user.put_in_hands(vial)
-	parity_expect(parity_act(machine, "insertvial", list("insertvial" = 1), ui), TRUE, "centrifuge insertvial: handled")
-	parity_expect(machine.vial_data[1] ? machine.vial_data[1].vial : null, vial, "centrifuge insertvial: vial seated")
+	TEST_ASSERT_EQUAL(parity_act(machine, "insertvial", list("insertvial" = 1), ui), TRUE, "centrifuge insertvial: handled")
+	TEST_ASSERT_EQUAL(machine.vial_data[1] ? machine.vial_data[1].vial : null, vial, "centrifuge insertvial: vial seated")
 
-	parity_expect(parity_act(machine, "ejectvial", list("ejectvial" = 1), ui), TRUE, "centrifuge ejectvial: handled")
-	parity_expect(machine.vial_data[1], null, "centrifuge ejectvial: slot cleared")
+	TEST_ASSERT_EQUAL(parity_act(machine, "ejectvial", list("ejectvial" = 1), ui), TRUE, "centrifuge ejectvial: handled")
+	TEST_ASSERT_EQUAL(machine.vial_data[1], null, "centrifuge ejectvial: slot cleared")
 
-	parity_expect(parity_act(machine, "interrupt", list("interrupt" = 1), ui), TRUE, "centrifuge interrupt on an empty slot: handled")
-	parity_expect(parity_act(machine, "isolate", list("isolate" = 1), ui), TRUE, "centrifuge isolate on an empty slot: handled")
-	parity_expect(parity_act(machine, "synthvaccine", list("synthvaccine" = 1), ui), TRUE, "centrifuge synthvaccine on an empty slot: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "interrupt", list("interrupt" = 1), ui), TRUE, "centrifuge interrupt on an empty slot: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "isolate", list("isolate" = 1), ui), TRUE, "centrifuge isolate on an empty slot: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "synthvaccine", list("synthvaccine" = 1), ui), TRUE, "centrifuge synthvaccine on an empty slot: handled")
 
 	// A seated vial with a task can be interrupted.
-	vial = new(where)
+	vial = allocate(/obj/item/weapon/reagent_containers/glass/beaker/vial, where)
 	user.put_in_hands(vial)
 	parity_act(machine, "insertvial", list("insertvial" = 1), ui)
 	machine.vial_data[1].current_task = new /isolation_centrifuge_task
 	machine.vial_data[1].current_task.task_type = "dish" // CENTRIFUGE_TASK_TYPE_DISH, undefed in centrifuge.dm
-	parity_expect(parity_act(machine, "interrupt", list("interrupt" = 1), ui), TRUE, "centrifuge interrupt: handled")
-	parity_expect(machine.vial_data[1].current_task, null, "centrifuge interrupt: task dropped")
+	TEST_ASSERT_EQUAL(parity_act(machine, "interrupt", list("interrupt" = 1), ui), TRUE, "centrifuge interrupt: handled")
+	TEST_ASSERT_EQUAL(machine.vial_data[1].current_task, null, "centrifuge interrupt: task dropped")
 
 // ---------------------------------------------------------------------------
 // Disease splicer
@@ -541,39 +541,39 @@
 /datum/unit_test/tgui_parity_b/disease_splicer/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
 	var/turf/where = get_turf(user)
-	var/obj/machinery/computer/diseasesplicer/machine = new(where)
+	var/obj/machinery/computer/diseasesplicer/machine = allocate(/obj/machinery/computer/diseasesplicer, where)
 	machine.stat = 0 // the central gate refuses unpowered machines
 	var/datum/tgui/ui = parity_ui(user, machine, "DiseaseSplicer")
 
-	parity_expect(parity_act(machine, "erase_buffer", list(), ui), TRUE, "splicer erase_buffer: handled on an empty buffer")
+	TEST_ASSERT_EQUAL(parity_act(machine, "erase_buffer", list(), ui), TRUE, "splicer erase_buffer: handled on an empty buffer")
 
-	var/datum/disease2/disease/virus = new()
+	var/datum/disease2/disease/virus = allocate(/datum/disease2/disease)
 	virus.effects = list(new /datum/disease2/effect/invisible)
-	var/obj/item/weapon/virusdish/dish = new(machine)
+	var/obj/item/weapon/virusdish/dish = allocate(/obj/item/weapon/virusdish, machine)
 	dish.contained_virus = virus
 	machine.dish = dish
 
-	parity_expect(parity_act(machine, "dish_effect_to_buffer", list("dish_effect_to_buffer" = 1), ui), TRUE, "splicer dish_effect_to_buffer: handled")
-	parity_expect(machine.dish, null, "splicer dish_effect_to_buffer: dish consumed")
-	parity_expect(machine.memorybank, virus.effects[1], "splicer dish_effect_to_buffer: effect buffered")
+	TEST_ASSERT_EQUAL(parity_act(machine, "dish_effect_to_buffer", list("dish_effect_to_buffer" = 1), ui), TRUE, "splicer dish_effect_to_buffer: handled")
+	TEST_ASSERT_EQUAL(machine.dish, null, "splicer dish_effect_to_buffer: dish consumed")
+	TEST_ASSERT_EQUAL(machine.memorybank, virus.effects[1], "splicer dish_effect_to_buffer: effect buffered")
 	machine.scanning = 0 // dish2buffer() starts the scan animation counter
 
-	dish = new(machine)
+	dish = allocate(/obj/item/weapon/virusdish, machine)
 	dish.contained_virus = virus
 	machine.dish = dish
-	parity_expect(parity_act(machine, "splice_buffer_to_dish", list(), ui), TRUE, "splicer splice_buffer_to_dish: handled")
-	parity_expect(machine.splicing > 0, TRUE, "splicer splice_buffer_to_dish: splice started")
+	TEST_ASSERT_EQUAL(parity_act(machine, "splice_buffer_to_dish", list(), ui), TRUE, "splicer splice_buffer_to_dish: handled")
+	TEST_ASSERT_EQUAL(machine.splicing > 0, TRUE, "splicer splice_buffer_to_dish: splice started")
 
 	machine.splicing = 0
-	parity_expect(parity_act(machine, "burn_buffer_to_disk", list(), ui), TRUE, "splicer burn_buffer_to_disk: handled")
-	parity_expect(machine.burning > 0, TRUE, "splicer burn_buffer_to_disk: burn started")
+	TEST_ASSERT_EQUAL(parity_act(machine, "burn_buffer_to_disk", list(), ui), TRUE, "splicer burn_buffer_to_disk: handled")
+	TEST_ASSERT_EQUAL(machine.burning > 0, TRUE, "splicer burn_buffer_to_disk: burn started")
 
 	machine.burning = 0
-	parity_expect(parity_act(machine, "erase_buffer", list(), ui), TRUE, "splicer erase_buffer: handled")
-	parity_expect(machine.memorybank, null, "splicer erase_buffer: buffer cleared")
+	TEST_ASSERT_EQUAL(parity_act(machine, "erase_buffer", list(), ui), TRUE, "splicer erase_buffer: handled")
+	TEST_ASSERT_EQUAL(machine.memorybank, null, "splicer erase_buffer: buffer cleared")
 
-	parity_expect(parity_act(machine, "eject_dish", list(), ui), TRUE, "splicer eject_dish: handled")
-	parity_expect(machine.dish, null, "splicer eject_dish: dish released")
+	TEST_ASSERT_EQUAL(parity_act(machine, "eject_dish", list(), ui), TRUE, "splicer eject_dish: handled")
+	TEST_ASSERT_EQUAL(machine.dish, null, "splicer eject_dish: dish released")
 
 // ---------------------------------------------------------------------------
 // Pathogenic incubator
@@ -582,33 +582,33 @@
 /datum/unit_test/tgui_parity_b/dish_incubator/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
 	var/turf/where = get_turf(user)
-	var/obj/machinery/disease2/incubator/machine = new(where)
+	var/obj/machinery/disease2/incubator/machine = allocate(/obj/machinery/disease2/incubator, where)
 	var/datum/tgui/ui = parity_ui(user, machine, "DishIncubator")
 
-	parity_expect(machine.on, 0, "incubator starts off")
-	parity_expect(parity_act(machine, "power", list(), ui), TRUE, "incubator power: handled")
-	parity_expect(machine.on, 1, "incubator power: running")
-	parity_expect(parity_act(machine, "power", list(), ui), TRUE, "incubator power off: handled")
-	parity_expect(machine.on, 0, "incubator power off: stopped")
+	TEST_ASSERT_EQUAL(machine.on, 0, "incubator starts off")
+	TEST_ASSERT_EQUAL(parity_act(machine, "power", list(), ui), TRUE, "incubator power: handled")
+	TEST_ASSERT_EQUAL(machine.on, 1, "incubator power: running")
+	TEST_ASSERT_EQUAL(parity_act(machine, "power", list(), ui), TRUE, "incubator power off: handled")
+	TEST_ASSERT_EQUAL(machine.on, 0, "incubator power off: stopped")
 
-	var/obj/item/weapon/virusdish/dish = new(where)
+	var/obj/item/weapon/virusdish/dish = allocate(/obj/item/weapon/virusdish, where)
 	dish.open = 1
 	user.put_in_hands(dish)
-	parity_expect(parity_act(machine, "insertdish", list("insertdish" = 1), ui), TRUE, "incubator insertdish: handled")
-	parity_expect(machine.dish_data[1] ? machine.dish_data[1].dish : null, dish, "incubator insertdish: dish seated")
+	TEST_ASSERT_EQUAL(parity_act(machine, "insertdish", list("insertdish" = 1), ui), TRUE, "incubator insertdish: handled")
+	TEST_ASSERT_EQUAL(machine.dish_data[1] ? machine.dish_data[1].dish : null, dish, "incubator insertdish: dish seated")
 
-	parity_expect(parity_act(machine, "examinedish", list("examinedish" = 1), ui), TRUE, "incubator examinedish: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "examinedish", list("examinedish" = 1), ui), TRUE, "incubator examinedish: handled")
 
 	machine.dish_data[1].dish.reagents.add_reagent("virusfood", 5)
-	parity_expect(parity_act(machine, "flushdish", list("flushdish" = 1), ui), TRUE, "incubator flushdish: handled")
-	parity_expect(machine.dish_data[1].dish.reagents.total_volume, 0, "incubator flushdish: reagents cleared")
+	TEST_ASSERT_EQUAL(parity_act(machine, "flushdish", list("flushdish" = 1), ui), TRUE, "incubator flushdish: handled")
+	TEST_ASSERT_EQUAL(machine.dish_data[1].dish.reagents.total_volume, 0, "incubator flushdish: reagents cleared")
 
 	machine.effect_focus = 3
-	parity_expect(parity_act(machine, "changefocus", list("changefocus" = 1), ui), TRUE, "incubator changefocus: handled")
-	parity_expect(machine.effect_focus, 3, "incubator changefocus: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(machine, "changefocus", list("changefocus" = 1), ui), TRUE, "incubator changefocus: handled")
+	TEST_ASSERT_EQUAL(machine.effect_focus, 3, "incubator changefocus: unchanged when the prompt is dismissed")
 
-	parity_expect(parity_act(machine, "ejectdish", list("ejectdish" = 1), ui), TRUE, "incubator ejectdish: handled")
-	parity_expect(machine.dish_data[1], null, "incubator ejectdish: slot cleared")
+	TEST_ASSERT_EQUAL(parity_act(machine, "ejectdish", list("ejectdish" = 1), ui), TRUE, "incubator ejectdish: handled")
+	TEST_ASSERT_EQUAL(machine.dish_data[1], null, "incubator ejectdish: slot cleared")
 
 // ---------------------------------------------------------------------------
 // Botany editor and lysis-isolation centrifuge
@@ -617,62 +617,62 @@
 /datum/unit_test/tgui_parity_b/botany_editor/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
 	var/turf/where = get_turf(user)
-	var/obj/machinery/botany/editor/machine = new(where)
+	var/obj/machinery/botany/editor/machine = allocate(/obj/machinery/botany/editor, where)
 	var/datum/tgui/ui = parity_ui(user, machine, "Botany")
 
-	parity_expect(machine.mode, GENEGUN_MODE_SPLICE, "botany editor starts in SPLICE")
-	parity_expect(parity_act(machine, "toggle_mode", list(), ui), TRUE, "botany editor toggle_mode: handled")
-	parity_expect(machine.mode, GENEGUN_MODE_PURGE, "botany editor toggle_mode: switched to PURGE")
+	TEST_ASSERT_EQUAL(machine.mode, GENEGUN_MODE_SPLICE, "botany editor starts in SPLICE")
+	TEST_ASSERT_EQUAL(parity_act(machine, "toggle_mode", list(), ui), TRUE, "botany editor toggle_mode: handled")
+	TEST_ASSERT_EQUAL(machine.mode, GENEGUN_MODE_PURGE, "botany editor toggle_mode: switched to PURGE")
 
 	machine.times_to_splice = 2
-	parity_expect(parity_act(machine, "change_splice_amount", list(), ui), TRUE, "botany editor change_splice_amount: handled")
-	parity_expect(machine.times_to_splice, 2, "botany editor change_splice_amount: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(machine, "change_splice_amount", list(), ui), TRUE, "botany editor change_splice_amount: handled")
+	TEST_ASSERT_EQUAL(machine.times_to_splice, 2, "botany editor change_splice_amount: unchanged when the prompt is dismissed")
 
 	// Nothing loaded: apply_gene is refused.
-	parity_expect(parity_act(machine, "apply_gene", list(), ui), TRUE, "botany editor apply_gene: handled with nothing loaded")
-	parity_expect(machine.active, 0, "botany editor apply_gene: refused with nothing loaded")
+	TEST_ASSERT_EQUAL(parity_act(machine, "apply_gene", list(), ui), TRUE, "botany editor apply_gene: handled with nothing loaded")
+	TEST_ASSERT_EQUAL(machine.active, 0, "botany editor apply_gene: refused with nothing loaded")
 
-	var/obj/item/weapon/disk/botany/disk = new(machine)
+	var/obj/item/weapon/disk/botany/disk = allocate(/obj/item/weapon/disk/botany, machine)
 	machine.loaded_disk = disk
-	parity_expect(parity_act(machine, "eject_disk", list(), ui), TRUE, "botany editor eject_disk: handled")
-	parity_expect(machine.loaded_disk, null, "botany editor eject_disk: disk released")
+	TEST_ASSERT_EQUAL(parity_act(machine, "eject_disk", list(), ui), TRUE, "botany editor eject_disk: handled")
+	TEST_ASSERT_EQUAL(machine.loaded_disk, null, "botany editor eject_disk: disk released")
 
-	var/obj/item/seeds/packet = new(machine)
+	var/obj/item/seeds/packet = allocate(/obj/item/seeds, machine)
 	packet.seed = new /datum/seed
 	packet.seed.name = "parity crop"
 	machine.loaded_seed = packet
-	parity_expect(parity_act(machine, "eject_packet", list(), ui), TRUE, "botany editor eject_packet: handled")
-	parity_expect(machine.loaded_seed, null, "botany editor eject_packet: packet released")
+	TEST_ASSERT_EQUAL(parity_act(machine, "eject_packet", list(), ui), TRUE, "botany editor eject_packet: handled")
+	TEST_ASSERT_EQUAL(machine.loaded_seed, null, "botany editor eject_packet: packet released")
 
 /datum/unit_test/tgui_parity_b/botany_isolator/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
 	var/turf/where = get_turf(user)
-	var/obj/machinery/botany/extractor/machine = new(where)
+	var/obj/machinery/botany/extractor/machine = allocate(/obj/machinery/botany/extractor, where)
 	var/datum/tgui/ui = parity_ui(user, machine, "Botany")
 
-	parity_expect(parity_act(machine, "scan_genome", list(), ui), TRUE, "botany isolator scan_genome: handled with nothing loaded")
-	parity_expect(machine.genetics, null, "botany isolator scan_genome: nothing scanned")
-	parity_expect(parity_act(machine, "clear_buffer", list(), ui), TRUE, "botany isolator clear_buffer: handled on an empty buffer")
-	parity_expect(parity_act(machine, "eject_packet", list(), ui), TRUE, "botany isolator eject_packet: handled with nothing loaded")
+	TEST_ASSERT_EQUAL(parity_act(machine, "scan_genome", list(), ui), TRUE, "botany isolator scan_genome: handled with nothing loaded")
+	TEST_ASSERT_EQUAL(machine.genetics, null, "botany isolator scan_genome: nothing scanned")
+	TEST_ASSERT_EQUAL(parity_act(machine, "clear_buffer", list(), ui), TRUE, "botany isolator clear_buffer: handled on an empty buffer")
+	TEST_ASSERT_EQUAL(parity_act(machine, "eject_packet", list(), ui), TRUE, "botany isolator eject_packet: handled with nothing loaded")
 
-	var/obj/item/weapon/disk/botany/disk = new(machine)
+	var/obj/item/weapon/disk/botany/disk = allocate(/obj/item/weapon/disk/botany, machine)
 	machine.loaded_disk = disk
-	parity_expect(parity_act(machine, "get_gene", list("get_gene" = "mutation"), ui), TRUE, "botany isolator get_gene: handled without a scanned genome")
-	parity_expect(disk.genes.len, 0, "botany isolator get_gene: nothing written without a genome")
+	TEST_ASSERT_EQUAL(parity_act(machine, "get_gene", list("get_gene" = "mutation"), ui), TRUE, "botany isolator get_gene: handled without a scanned genome")
+	TEST_ASSERT_EQUAL(disk.genes.len, 0, "botany isolator get_gene: nothing written without a genome")
 
 	// With a scanned genome in the buffer, get_gene deposits a gene on the disk.
 	machine.genetics = new /datum/seed
 	machine.genetics.name = "parity crop"
 	var/genes_before = disk.genes.len
-	parity_expect(parity_act(machine, "get_gene", list("get_gene" = "mutation"), ui), TRUE, "botany isolator get_gene: handled")
-	parity_expect(disk.genes.len, genes_before + 1, "botany isolator get_gene: gene written to the disk")
-	parity_expect(machine.eject_disk, 1, "botany isolator get_gene: disk marked for ejection")
+	TEST_ASSERT_EQUAL(parity_act(machine, "get_gene", list("get_gene" = "mutation"), ui), TRUE, "botany isolator get_gene: handled")
+	TEST_ASSERT_EQUAL(disk.genes.len, genes_before + 1, "botany isolator get_gene: gene written to the disk")
+	TEST_ASSERT_EQUAL(machine.eject_disk, 1, "botany isolator get_gene: disk marked for ejection")
 
-	parity_expect(parity_act(machine, "clear_buffer", list(), ui), TRUE, "botany isolator clear_buffer: handled")
-	parity_expect(machine.genetics, null, "botany isolator clear_buffer: buffer cleared")
+	TEST_ASSERT_EQUAL(parity_act(machine, "clear_buffer", list(), ui), TRUE, "botany isolator clear_buffer: handled")
+	TEST_ASSERT_EQUAL(machine.genetics, null, "botany isolator clear_buffer: buffer cleared")
 
-	parity_expect(parity_act(machine, "eject_disk", list(), ui), TRUE, "botany isolator eject_disk: handled")
-	parity_expect(machine.loaded_disk, null, "botany isolator eject_disk: disk released")
+	TEST_ASSERT_EQUAL(parity_act(machine, "eject_disk", list(), ui), TRUE, "botany isolator eject_disk: handled")
+	TEST_ASSERT_EQUAL(machine.loaded_disk, null, "botany isolator eject_disk: disk released")
 
 // ---------------------------------------------------------------------------
 // Disposal bin and compactor
@@ -680,31 +680,35 @@
 
 /datum/unit_test/tgui_parity_b/disposal_bin/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/disposal/machine = new(run_loc_bottom_left)
+	var/obj/machinery/disposal/machine = allocate(/obj/machinery/disposal)
+	// New() finds the trunk 5 ticks later, and that has to happen before the bin is deleted.
+	sleep(6)
 	var/datum/tgui/ui = parity_ui(user, machine, "DisposalBin")
 
 	machine.mode = 0
-	parity_expect(parity_act(machine, "pump", list("pump" = 1), ui), TRUE, "disposal pump on: handled")
-	parity_expect(machine.mode, 1, "disposal pump on: mode 1")
-	parity_expect(parity_act(machine, "pump", list("pump" = 0), ui), TRUE, "disposal pump off: handled")
-	parity_expect(machine.mode, 0, "disposal pump off: mode 0")
+	TEST_ASSERT_EQUAL(parity_act(machine, "pump", list("pump" = 1), ui), TRUE, "disposal pump on: handled")
+	TEST_ASSERT_EQUAL(machine.mode, 1, "disposal pump on: mode 1")
+	TEST_ASSERT_EQUAL(parity_act(machine, "pump", list("pump" = 0), ui), TRUE, "disposal pump off: handled")
+	TEST_ASSERT_EQUAL(machine.mode, 0, "disposal pump off: mode 0")
 
-	parity_expect(parity_act(machine, "handle", list("handle" = 1), ui), TRUE, "disposal handle engage: handled")
-	parity_expect(machine.flush, 1, "disposal handle engage: flush on")
-	parity_expect(parity_act(machine, "handle", list("handle" = 0), ui), TRUE, "disposal handle disengage: handled")
-	parity_expect(machine.flush, 0, "disposal handle disengage: flush off")
+	TEST_ASSERT_EQUAL(parity_act(machine, "handle", list("handle" = 1), ui), TRUE, "disposal handle engage: handled")
+	TEST_ASSERT_EQUAL(machine.flush, 1, "disposal handle engage: flush on")
+	TEST_ASSERT_EQUAL(parity_act(machine, "handle", list("handle" = 0), ui), TRUE, "disposal handle disengage: handled")
+	TEST_ASSERT_EQUAL(machine.flush, 0, "disposal handle disengage: flush off")
 
-	var/obj/item/weapon/paper/litter = new(machine)
-	parity_expect(parity_act(machine, "eject", list("eject" = 1), ui), TRUE, "disposal eject: handled")
-	parity_expect(litter.loc == machine, FALSE, "disposal eject: contents ejected")
+	var/obj/item/weapon/paper/litter = allocate(/obj/item/weapon/paper, machine)
+	TEST_ASSERT_EQUAL(parity_act(machine, "eject", list("eject" = 1), ui), TRUE, "disposal eject: handled")
+	TEST_ASSERT_EQUAL(litter.loc == machine, FALSE, "disposal eject: contents ejected")
 
 	machine.mode = -1
-	parity_expect(parity_act(machine, "pump", list("pump" = 1), ui), TRUE, "disposal pump while disabled: handled")
-	parity_expect(machine.mode, -1, "disposal pump while disabled: refused")
+	TEST_ASSERT_EQUAL(parity_act(machine, "pump", list("pump" = 1), ui), TRUE, "disposal pump while disabled: handled")
+	TEST_ASSERT_EQUAL(machine.mode, -1, "disposal pump while disabled: refused")
 
 /datum/unit_test/tgui_parity_b/compactor/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/disposal/compactor/machine = new(run_loc_bottom_left)
+	var/obj/machinery/disposal/compactor/machine = allocate(/obj/machinery/disposal/compactor)
+	// New() finds the trunk 5 ticks later, and that has to happen before the bin is deleted.
+	sleep(6)
 	var/datum/tgui/ui = parity_ui(user, machine, "DisposalBin")
 	machine.anchored = 1
 	machine.req_access = list()
@@ -714,33 +718,33 @@
 
 	// The user inside the bin cannot reach the controls.
 	user.forceMove(machine)
-	parity_expect(parity_act(machine, "compact", list("compact" = 1), ui), TRUE, "compactor inside the bin: handled")
-	parity_expect(machine.flush, 0, "compactor inside the bin: refused")
+	TEST_ASSERT_EQUAL(parity_act(machine, "compact", list("compact" = 1), ui), TRUE, "compactor inside the bin: handled")
+	TEST_ASSERT_EQUAL(machine.flush, 0, "compactor inside the bin: refused")
 
 	user.forceMove(run_loc_bottom_left)
-	parity_expect(parity_act(machine, "compact", list("compact" = 1), ui), TRUE, "compactor compact: handled")
-	parity_expect(machine.flush, 1, "compactor compact: cycle started")
+	TEST_ASSERT_EQUAL(parity_act(machine, "compact", list("compact" = 1), ui), TRUE, "compactor compact: handled")
+	TEST_ASSERT_EQUAL(machine.flush, 1, "compactor compact: cycle started")
 
 	// Unanchored: inert.
 	machine.flush = 0
 	machine.anchored = 0
-	parity_expect(parity_act(machine, "compact", list("compact" = 1), ui), TRUE, "compactor unanchored: handled")
-	parity_expect(machine.flush, 0, "compactor unanchored: refused")
+	TEST_ASSERT_EQUAL(parity_act(machine, "compact", list("compact" = 1), ui), TRUE, "compactor unanchored: handled")
+	TEST_ASSERT_EQUAL(machine.flush, 0, "compactor unanchored: refused")
 	machine.anchored = 1
 
 	// The inherited disposal actions still work through the compactor override.
 	machine.mode = 0
-	parity_expect(parity_act(machine, "pump", list("pump" = 1), ui), TRUE, "compactor pump: handled")
-	parity_expect(machine.mode, 1, "compactor pump: mode 1")
+	TEST_ASSERT_EQUAL(parity_act(machine, "pump", list("pump" = 1), ui), TRUE, "compactor pump: handled")
+	TEST_ASSERT_EQUAL(machine.mode, 1, "compactor pump: mode 1")
 
 // ---------------------------------------------------------------------------
 // Accounting computer
 // ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/accounting/start()
-	var/turf/spot = locate(100, 100, 1) // mapped turf; the test box corner is off-map on this build
+	var/turf/spot = get_test_turf(0, 0)
 	var/mob/living/carbon/human/user = parity_user(spot)
-	var/obj/machinery/computer/accounting/machine = new(spot)
+	var/obj/machinery/computer/accounting/machine = allocate(/obj/machinery/computer/accounting, spot)
 	var/datum/tgui/ui = parity_ui(user, machine, "Accounting")
 
 	machine.minuend = 100
@@ -751,15 +755,15 @@
 	machine.req_access_txt = null
 	machine.req_one_access_txt = null
 	user.forceMove(machine.loc)
-	parity_expect(machine.allowed(user), TRUE, "accounting: user passes the access check")
-	parity_expect(in_range(machine, user), TRUE, "accounting: user is in range")
-	parity_expect(parity_act(machine, "reg", list("reg" = "60"), ui), TRUE, "accounting reg: handled")
-	parity_expect(machine.oldgood, 1, "accounting reg: correct answer accepted")
-	parity_expect(machine.savings, 60, "accounting reg: savings credited")
-	parity_expect(machine.oldentry, 60, "accounting reg: entry recorded")
+	TEST_ASSERT_EQUAL(machine.allowed(user), TRUE, "accounting: user passes the access check")
+	TEST_ASSERT_EQUAL(in_range(machine, user), TRUE, "accounting: user is in range")
+	TEST_ASSERT_EQUAL(parity_act(machine, "reg", list("reg" = "60"), ui), TRUE, "accounting reg: handled")
+	TEST_ASSERT_EQUAL(machine.oldgood, 1, "accounting reg: correct answer accepted")
+	TEST_ASSERT_EQUAL(machine.savings, 60, "accounting reg: savings credited")
+	TEST_ASSERT_EQUAL(machine.oldentry, 60, "accounting reg: entry recorded")
 
-	parity_expect(parity_act(machine, "reg", list("reg" = "nonsense"), ui), TRUE, "accounting reg non-numeric: handled")
-	parity_expect(machine.oldentry, 60, "accounting reg non-numeric: ignored")
+	TEST_ASSERT_EQUAL(parity_act(machine, "reg", list("reg" = "nonsense"), ui), TRUE, "accounting reg non-numeric: handled")
+	TEST_ASSERT_EQUAL(machine.oldentry, 60, "accounting reg non-numeric: ignored")
 
 // ---------------------------------------------------------------------------
 // Palette
@@ -768,7 +772,7 @@
 /datum/unit_test/tgui_parity_b/palette/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
 	var/turf/where = get_turf(user)
-	var/obj/item/palette/machine = new(where)
+	var/obj/item/palette/machine = allocate(/obj/item/palette, where)
 	var/datum/tgui/ui = parity_ui(user, machine, "Palette")
 
 	machine.stored_colours["1"] = "#ff0000"
@@ -776,20 +780,20 @@
 	machine.components["1"] = list()
 	machine.tagindex = 1
 
-	var/obj/item/painting_brush/brush = new(where)
+	var/obj/item/painting_brush/brush = allocate(/obj/item/painting_brush, where)
 	user.put_in_hands(brush)
 
-	parity_expect(parity_act(machine, "colour", list("colour" = "1", "act" = "apply"), ui), TRUE, "palette apply: handled")
-	parity_expect(brush.paint_color, "#ff0000", "palette apply: colour applied to the brush")
+	TEST_ASSERT_EQUAL(parity_act(machine, "colour", list("colour" = "1", "act" = "apply"), ui), TRUE, "palette apply: handled")
+	TEST_ASSERT_EQUAL(brush.paint_color, "#ff0000", "palette apply: colour applied to the brush")
 
-	parity_expect(parity_act(machine, "colour", list("colour" = "1", "act" = "duplicate"), ui), TRUE, "palette duplicate: handled")
-	parity_expect(machine.tagindex, 2, "palette duplicate: new tag created")
-	parity_expect(machine.stored_colours["2"], "#ff0000", "palette duplicate: colour copied")
+	TEST_ASSERT_EQUAL(parity_act(machine, "colour", list("colour" = "1", "act" = "duplicate"), ui), TRUE, "palette duplicate: handled")
+	TEST_ASSERT_EQUAL(machine.tagindex, 2, "palette duplicate: new tag created")
+	TEST_ASSERT_EQUAL(machine.stored_colours["2"], "#ff0000", "palette duplicate: colour copied")
 
-	parity_expect(parity_act(machine, "colour", list("colour" = "2", "act" = "delete"), ui), TRUE, "palette delete: handled")
-	parity_expect(machine.stored_colours["2"], null, "palette delete: colour removed")
+	TEST_ASSERT_EQUAL(parity_act(machine, "colour", list("colour" = "2", "act" = "delete"), ui), TRUE, "palette delete: handled")
+	TEST_ASSERT_EQUAL(machine.stored_colours["2"], null, "palette delete: colour removed")
 
-	parity_expect(parity_act(machine, "wash_pencil", list(), ui), TRUE, "palette wash_pencil: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "wash_pencil", list(), ui), TRUE, "palette wash_pencil: handled")
 
 // ---------------------------------------------------------------------------
 // Space piano and handheld instruments
@@ -797,120 +801,120 @@
 
 /datum/unit_test/tgui_parity_b/instrument/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/structure/piano/machine = new(run_loc_bottom_left)
+	var/obj/structure/piano/machine = allocate(/obj/structure/piano)
 	var/datum/song/song = machine.song
 	var/datum/tgui/ui = parity_ui(user, song, "Instrument")
 	song.lines = list("c,d", "e,f")
 
-	parity_expect(parity_act(song, "newsong", list(), ui), TRUE, "instrument newsong: handled")
-	parity_expect(song.lines.len, 0, "instrument newsong: lines cleared")
+	TEST_ASSERT_EQUAL(parity_act(song, "newsong", list(), ui), TRUE, "instrument newsong: handled")
+	TEST_ASSERT_EQUAL(song.lines.len, 0, "instrument newsong: lines cleared")
 
 	song.lines = list("c,d", "e,f")
 	song.tempo = 5
 	song.repeat = 0
 	var/tempo_before = song.tempo
-	parity_expect(parity_act(song, "tempo", list("tempo" = 1), ui), TRUE, "instrument tempo: handled")
-	parity_expect(song.tempo > tempo_before, TRUE, "instrument tempo: tempo raised")
-	parity_expect(parity_act(song, "repeat", list("repeat" = 1), ui), TRUE, "instrument repeat: handled")
-	parity_expect(song.repeat, 1, "instrument repeat: incremented")
+	TEST_ASSERT_EQUAL(parity_act(song, "tempo", list("tempo" = 1), ui), TRUE, "instrument tempo: handled")
+	TEST_ASSERT_EQUAL(song.tempo > tempo_before, TRUE, "instrument tempo: tempo raised")
+	TEST_ASSERT_EQUAL(parity_act(song, "repeat", list("repeat" = 1), ui), TRUE, "instrument repeat: handled")
+	TEST_ASSERT_EQUAL(song.repeat, 1, "instrument repeat: incremented")
 
 	song.live_octave_base = 5
-	parity_expect(parity_act(song, "increase_octave", list(), ui), TRUE, "instrument increase_octave: handled")
-	parity_expect(song.live_octave_base, 6, "instrument increase_octave: octave up")
-	parity_expect(parity_act(song, "decrease_octave", list(), ui), TRUE, "instrument decrease_octave: handled")
-	parity_expect(song.live_octave_base, 5, "instrument decrease_octave: octave down")
+	TEST_ASSERT_EQUAL(parity_act(song, "increase_octave", list(), ui), TRUE, "instrument increase_octave: handled")
+	TEST_ASSERT_EQUAL(song.live_octave_base, 6, "instrument increase_octave: octave up")
+	TEST_ASSERT_EQUAL(parity_act(song, "decrease_octave", list(), ui), TRUE, "instrument decrease_octave: handled")
+	TEST_ASSERT_EQUAL(song.live_octave_base, 5, "instrument decrease_octave: octave down")
 
 	song.show_playhelp = FALSE
-	parity_expect(parity_act(song, "toggle_playhelp", list(), ui), TRUE, "instrument toggle_playhelp: handled")
-	parity_expect(song.show_playhelp, TRUE, "instrument toggle_playhelp: shown")
+	TEST_ASSERT_EQUAL(parity_act(song, "toggle_playhelp", list(), ui), TRUE, "instrument toggle_playhelp: handled")
+	TEST_ASSERT_EQUAL(song.show_playhelp, TRUE, "instrument toggle_playhelp: shown")
 	song.show_edithelp = FALSE
-	parity_expect(parity_act(song, "toggle_edithelp", list(), ui), TRUE, "instrument toggle_edithelp: handled")
-	parity_expect(song.show_edithelp, TRUE, "instrument toggle_edithelp: shown")
+	TEST_ASSERT_EQUAL(parity_act(song, "toggle_edithelp", list(), ui), TRUE, "instrument toggle_edithelp: handled")
+	TEST_ASSERT_EQUAL(song.show_edithelp, TRUE, "instrument toggle_edithelp: shown")
 
 	song.recording = FALSE
-	parity_expect(parity_act(song, "toggle_recording", list(), ui), TRUE, "instrument toggle_recording: handled")
-	parity_expect(song.recording, TRUE, "instrument toggle_recording: recording")
-	parity_expect(parity_act(song, "toggle_recording", list(), ui), TRUE, "instrument toggle_recording off: handled")
+	TEST_ASSERT_EQUAL(parity_act(song, "toggle_recording", list(), ui), TRUE, "instrument toggle_recording: handled")
+	TEST_ASSERT_EQUAL(song.recording, TRUE, "instrument toggle_recording: recording")
+	TEST_ASSERT_EQUAL(parity_act(song, "toggle_recording", list(), ui), TRUE, "instrument toggle_recording off: handled")
 
-	parity_expect(parity_act(song, "play_note", list("play_note" = 1, "play_sharp" = "s", "play_oct" = 5), ui), TRUE, "instrument play_note: handled")
+	TEST_ASSERT_EQUAL(parity_act(song, "play_note", list("play_note" = 1, "play_sharp" = "s", "play_oct" = 5), ui), TRUE, "instrument play_note: handled")
 
 	song.playing = 0
-	parity_expect(parity_act(song, "play", list(), ui), TRUE, "instrument play: handled")
-	parity_expect(song.playing, 1, "instrument play: playing")
+	TEST_ASSERT_EQUAL(parity_act(song, "play", list(), ui), TRUE, "instrument play: handled")
+	TEST_ASSERT_EQUAL(song.playing, 1, "instrument play: playing")
 	// Stop the spawned playsong() before it can run on.
-	parity_expect(parity_act(song, "stop", list(), ui), TRUE, "instrument stop: handled")
-	parity_expect(song.playing, 0, "instrument stop: stopped")
+	TEST_ASSERT_EQUAL(parity_act(song, "stop", list(), ui), TRUE, "instrument stop: handled")
+	TEST_ASSERT_EQUAL(song.playing, 0, "instrument stop: stopped")
 
 	song.lines = list("c", "d")
-	parity_expect(parity_act(song, "moveline", list("moveline" = 2, "dir" = -1), ui), TRUE, "instrument moveline up: handled")
-	parity_expect(song.lines[1], "d", "instrument moveline: second line moved up")
-	parity_expect(parity_act(song, "moveline", list("moveline" = 1, "dir" = 1), ui), TRUE, "instrument moveline down: handled")
-	parity_expect(song.lines[2], "d", "instrument moveline: first line moved down")
+	TEST_ASSERT_EQUAL(parity_act(song, "moveline", list("moveline" = 2, "dir" = -1), ui), TRUE, "instrument moveline up: handled")
+	TEST_ASSERT_EQUAL(song.lines[1], "d", "instrument moveline: second line moved up")
+	TEST_ASSERT_EQUAL(parity_act(song, "moveline", list("moveline" = 1, "dir" = 1), ui), TRUE, "instrument moveline down: handled")
+	TEST_ASSERT_EQUAL(song.lines[2], "d", "instrument moveline: first line moved down")
 
-	parity_expect(parity_act(song, "deleteline", list("deleteline" = 1), ui), TRUE, "instrument deleteline: handled")
-	parity_expect(song.lines.len, 2, "instrument deleteline: refused without a confirmation")
+	TEST_ASSERT_EQUAL(parity_act(song, "deleteline", list("deleteline" = 1), ui), TRUE, "instrument deleteline: handled")
+	TEST_ASSERT_EQUAL(song.lines.len, 2, "instrument deleteline: refused without a confirmation")
 
-	parity_expect(parity_act(song, "newline", list(), ui), TRUE, "instrument newline: handled")
-	parity_expect(song.lines.len, 2, "instrument newline: unchanged when the prompt is dismissed")
-	parity_expect(parity_act(song, "modifyline", list("modifyline" = 1), ui), TRUE, "instrument modifyline: handled")
-	parity_expect(song.lines[1], "c", "instrument modifyline: unchanged when the prompt is dismissed")
-	parity_expect(parity_act(song, "import", list(), ui), TRUE, "instrument import: handled")
-	parity_expect(song.lines.len, 2, "instrument import: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(song, "newline", list(), ui), TRUE, "instrument newline: handled")
+	TEST_ASSERT_EQUAL(song.lines.len, 2, "instrument newline: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(song, "modifyline", list("modifyline" = 1), ui), TRUE, "instrument modifyline: handled")
+	TEST_ASSERT_EQUAL(song.lines[1], "c", "instrument modifyline: unchanged when the prompt is dismissed")
+	TEST_ASSERT_EQUAL(parity_act(song, "import", list(), ui), TRUE, "instrument import: handled")
+	TEST_ASSERT_EQUAL(song.lines.len, 2, "instrument import: unchanged when the prompt is dismissed")
 
 // The old custom status proc: restrained or lying users were read-only,
 // telekinetics reached the instrument at range, 2-4 tiles were not interactive
 // and beyond 4 tiles the window closed.
 /datum/unit_test/tgui_parity_b/instrument/status/start()
-	var/turf/spot = locate(100, 100, 1) // mapped turf; the test box corner is off-map on this build
+	var/turf/spot = get_test_turf(0, 0)
 	var/mob/living/carbon/human/user = parity_user(spot)
-	var/obj/structure/piano/piano = new(spot)
+	var/obj/structure/piano/piano = allocate(/obj/structure/piano, spot)
 	var/datum/song/song = piano.song
 	var/datum/ui_state/state = song.ui_state(user)
-	parity_expect(song.instrumentObj, piano, "instrument state: song belongs to the piano")
-	parity_expect(ispath(state.type, /datum/ui_state/instrument), TRUE, "instrument state: custom state in use")
+	TEST_ASSERT_EQUAL(song.instrumentObj, piano, "instrument state: song belongs to the piano")
+	TEST_ASSERT_EQUAL(ispath(state.type, /datum/ui_state/instrument), TRUE, "instrument state: custom state in use")
 
 	user.forceMove(piano.loc)
-	parity_expect(state.can_use_topic(song, user), UI_INTERACTIVE, "instrument state: adjacent user interacts")
+	TEST_ASSERT_EQUAL(state.can_use_topic(song, user), UI_INTERACTIVE, "instrument state: adjacent user interacts")
 
 	user.lying = TRUE
-	parity_expect(state.can_use_topic(song, user) != UI_INTERACTIVE, TRUE, "instrument state: lying user is read-only")
+	TEST_ASSERT_EQUAL(state.can_use_topic(song, user) != UI_INTERACTIVE, TRUE, "instrument state: lying user is read-only")
 	user.lying = FALSE
 
 	user.forceMove(get_step(piano, NORTH))
 	user.forceMove(get_step(user, NORTH))
-	parity_expect(get_dist(piano, user), 2, "instrument state: two tiles north")
-	parity_expect(state.can_use_topic(song, user) != UI_INTERACTIVE, TRUE, "instrument state: 2 tiles away is read-only")
+	TEST_ASSERT_EQUAL(get_dist(piano, user), 2, "instrument state: two tiles north")
+	TEST_ASSERT_EQUAL(state.can_use_topic(song, user) != UI_INTERACTIVE, TRUE, "instrument state: 2 tiles away is read-only")
 
 	user.forceMove(get_step(user, NORTH))
-	parity_expect(state.can_use_topic(song, user) != UI_INTERACTIVE, TRUE, "instrument state: 3 tiles away is read-only")
+	TEST_ASSERT_EQUAL(state.can_use_topic(song, user) != UI_INTERACTIVE, TRUE, "instrument state: 3 tiles away is read-only")
 
 	user.forceMove(get_step(user, NORTH))
-	parity_expect(state.can_use_topic(song, user) != UI_INTERACTIVE, TRUE, "instrument state: 4 tiles away is read-only")
+	TEST_ASSERT_EQUAL(state.can_use_topic(song, user) != UI_INTERACTIVE, TRUE, "instrument state: 4 tiles away is read-only")
 
 	user.forceMove(get_step(user, NORTH))
-	parity_expect(state.can_use_topic(song, user), UI_CLOSE, "instrument state: out of range closes")
+	TEST_ASSERT_EQUAL(state.can_use_topic(song, user), UI_CLOSE, "instrument state: out of range closes")
 
 	user.forceMove(get_step(piano, EAST))
-	parity_expect(get_dist(piano, user), 1, "instrument state: one tile east")
+	TEST_ASSERT_EQUAL(get_dist(piano, user), 1, "instrument state: one tile east")
 	user.mutations |= M_TK
-	parity_expect(state.can_use_topic(song, user), UI_INTERACTIVE, "instrument state: telekinesis reaches at range")
+	TEST_ASSERT_EQUAL(state.can_use_topic(song, user), UI_INTERACTIVE, "instrument state: telekinesis reaches at range")
 	user.mutations &= ~M_TK
 
 // The old ui_interact refused the piano window while the piano was loose.
-/datum/unit_test/tgui_parity_b/piano/start()
-	return
+/datum/unit_test/tgui_parity_b/piano
+	abstract_type = /datum/unit_test/tgui_parity_b/piano
 
 /datum/unit_test/tgui_parity_b/piano/unanchored/start()
-	var/turf/spot = locate(100, 100, 1) // mapped turf; the test box corner is off-map on this build
+	var/turf/spot = get_test_turf(0, 0)
 	var/mob/living/carbon/human/user = parity_user(spot)
-	var/obj/structure/piano/piano = new(spot)
+	var/obj/structure/piano/piano = allocate(/obj/structure/piano, spot)
 	piano.anchored = 0
 	user.machine = null
 	piano.tgui_interact(user)
-	parity_expect(user.machine, null, "piano unanchored: window not claimed")
+	TEST_ASSERT_EQUAL(user.machine, null, "piano unanchored: window not claimed")
 	piano.anchored = 1
 	piano.tgui_interact(user)
-	parity_expect(user.machine, piano, "piano anchored: window claims the machine")
+	TEST_ASSERT_EQUAL(user.machine, piano, "piano anchored: window claims the machine")
 
 // ---------------------------------------------------------------------------
 // Synthesizer 3.0
@@ -918,48 +922,48 @@
 
 /datum/unit_test/tgui_parity_b/synthesizer/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/structure/synthesized_instrument/synthesizer/machine = new(run_loc_bottom_left)
+	var/obj/structure/synthesized_instrument/synthesizer/machine = allocate(/obj/structure/synthesized_instrument/synthesizer)
 	var/datum/tgui/ui = parity_ui(user, machine, "Synthesizer")
 	machine.anchored = 1
 	// The synthesizer builds its own sound_player (with a real instrument) in New().
 	var/datum/synthesized_song/song = machine.player.song
-	parity_expect(parity_act(machine, "newsong", list(), ui), TRUE, "synth newsong: handled")
-	parity_expect(parity_act(machine, "tempo", list("value" = 1), ui), TRUE, "synth tempo: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "newsong", list(), ui), TRUE, "synth newsong: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "tempo", list("value" = 1), ui), TRUE, "synth tempo: handled")
 	var/volume_before = machine.player.volume
-	parity_expect(parity_act(machine, "volume", list("value" = -1), ui), TRUE, "synth volume: handled")
-	parity_expect(machine.player.volume, volume_before - 1, "synth volume: lowered by one")
+	TEST_ASSERT_EQUAL(parity_act(machine, "volume", list("value" = -1), ui), TRUE, "synth volume: handled")
+	TEST_ASSERT_EQUAL(machine.player.volume, volume_before - 1, "synth volume: lowered by one")
 
-	parity_expect(parity_act(machine, "transposition", list("value" = 1), ui), TRUE, "synth transposition: handled")
-	parity_expect(song.transposition, 1, "synth transposition: raised")
-	parity_expect(parity_act(machine, "min_octave", list("value" = 1), ui), TRUE, "synth min_octave: handled")
-	parity_expect(parity_act(machine, "max_octave", list("value" = -1), ui), TRUE, "synth max_octave: handled")
-	parity_expect(parity_act(machine, "sustain_timer", list("value" = 1), ui), TRUE, "synth sustain_timer: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "transposition", list("value" = 1), ui), TRUE, "synth transposition: handled")
+	TEST_ASSERT_EQUAL(song.transposition, 1, "synth transposition: raised")
+	TEST_ASSERT_EQUAL(parity_act(machine, "min_octave", list("value" = 1), ui), TRUE, "synth min_octave: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "max_octave", list("value" = -1), ui), TRUE, "synth max_octave: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "sustain_timer", list("value" = 1), ui), TRUE, "synth sustain_timer: handled")
 
 	song.linear_decay = 1
-	parity_expect(parity_act(machine, "decay", list("value" = 0), ui), TRUE, "synth decay: handled")
-	parity_expect(song.linear_decay, 0, "synth decay: decay disabled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "decay", list("value" = 0), ui), TRUE, "synth decay: handled")
+	TEST_ASSERT_EQUAL(song.linear_decay, 0, "synth decay: decay disabled")
 
 	song.autorepeat = 0
-	parity_expect(parity_act(machine, "autorepeat", list("value" = 1), ui), TRUE, "synth autorepeat: handled")
-	parity_expect(song.autorepeat, 1, "synth autorepeat: enabled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "autorepeat", list("value" = 1), ui), TRUE, "synth autorepeat: handled")
+	TEST_ASSERT_EQUAL(song.autorepeat, 1, "synth autorepeat: enabled")
 
 	machine.player.three_dimensional_sound = 0
-	parity_expect(parity_act(machine, "3d_sound", list("value" = 1), ui), TRUE, "synth 3d_sound: handled")
-	parity_expect(machine.player.three_dimensional_sound, 1, "synth 3d_sound: enabled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "3d_sound", list("value" = 1), ui), TRUE, "synth 3d_sound: handled")
+	TEST_ASSERT_EQUAL(machine.player.three_dimensional_sound, 1, "synth 3d_sound: enabled")
 
-	parity_expect(parity_act(machine, "soft_coeff", list("value" = 1), ui), TRUE, "synth soft_coeff: handled")
-	parity_expect(parity_act(machine, "instrument", list(), ui), TRUE, "synth instrument: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "soft_coeff", list("value" = 1), ui), TRUE, "synth soft_coeff: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "instrument", list(), ui), TRUE, "synth instrument: handled")
 
 	// "abc" is not a number: the old handler refused it instead of assigning null.
 	song.playing = 0
-	parity_expect(parity_act(machine, "play", list("value" = "abc"), ui), TRUE, "synth play with a non-numeric value: handled")
-	parity_expect(song.playing, 0, "synth play with a non-numeric value: refused")
+	TEST_ASSERT_EQUAL(parity_act(machine, "play", list("value" = "abc"), ui), TRUE, "synth play with a non-numeric value: handled")
+	TEST_ASSERT_EQUAL(song.playing, 0, "synth play with a non-numeric value: refused")
 
 	song.playing = 0
-	parity_expect(parity_act(machine, "play", list("value" = 0), ui), TRUE, "synth play: handled")
-	parity_expect(song.playing, 0, "synth play: stopped")
+	TEST_ASSERT_EQUAL(parity_act(machine, "play", list("value" = 0), ui), TRUE, "synth play: handled")
+	TEST_ASSERT_EQUAL(song.playing, 0, "synth play: stopped")
 
 	// The NanoUI window had no anchored gate; the current build does.
 	machine.anchored = 0
-	parity_expect(parity_act(machine, "newsong", list(), ui), TRUE, "synth unanchored: handled")
-	parity_expect(parity_act(machine, "volume", list("value" = 1), ui), TRUE, "synth unanchored volume: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "newsong", list(), ui), TRUE, "synth unanchored: handled")
+	TEST_ASSERT_EQUAL(parity_act(machine, "volume", list("value" = 1), ui), TRUE, "synth unanchored volume: handled")

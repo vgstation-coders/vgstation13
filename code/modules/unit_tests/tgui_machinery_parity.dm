@@ -3,46 +3,38 @@
 // the window released the machine. These pin the shared replacements.
 
 /datum/unit_test/machinery_refuses_when_unpowered/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/chem_dispenser/machine = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/chem_dispenser/machine = allocate(/obj/machinery/chem_dispenser)
 	machine.stat |= NOPOWER
-	var/datum/tgui/ui = new(user, machine, "ChemDispenser", "Chem Dispenser")
+	var/datum/tgui/ui = allocate(/datum/tgui, user, machine, "ChemDispenser", "Chem Dispenser")
 	user.machine = machine
 	usr = user
 	machine.ui_act("amount", list("amount" = 10), ui)
 	usr = null
-	assert_eq(machine.amount, 30)
-	qdel(ui)
-	qdel(machine)
-	qdel(user)
+	TEST_ASSERT_EQUAL(machine.amount, 30, "An unpowered machine accepted an act.")
 
 /datum/unit_test/machinery_refuses_restrained_user/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/chem_dispenser/machine = new(run_loc_bottom_left)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/chem_dispenser/machine = allocate(/obj/machinery/chem_dispenser)
 	machine.stat = 0
 	user.lying = TRUE
-	var/datum/tgui/ui = new(user, machine, "ChemDispenser", "Chem Dispenser")
+	var/datum/tgui/ui = allocate(/datum/tgui, user, machine, "ChemDispenser", "Chem Dispenser")
 	usr = user
 	machine.ui_act("amount", list("amount" = 10), ui)
 	usr = null
-	assert_eq(machine.amount, 30)
-	qdel(ui)
-	qdel(machine)
-	qdel(user)
+	TEST_ASSERT_EQUAL(machine.amount, 30, "A lying user changed the machine.")
 
 /datum/unit_test/tgui_close_releases_machine/start()
-	var/mob/living/carbon/human/user = new(run_loc_bottom_left)
-	var/obj/machinery/chem_dispenser/machine = new(run_loc_bottom_left)
-	var/datum/tgui/ui = new(user, machine, "ChemDispenser", "Chem Dispenser")
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/chem_dispenser/machine = allocate(/obj/machinery/chem_dispenser)
+	var/datum/tgui/ui = allocate(/datum/tgui, user, machine, "ChemDispenser", "Chem Dispenser")
 	user.machine = machine
 	ui.close()
-	assert_eq(user.machine, null)
-	qdel(machine)
-	qdel(user)
+	TEST_ASSERT_EQUAL(user.machine, null, "Closing the window did not release the machine.")
 
 /datum/unit_test/number_prompt_cancel_returns_null/start()
-	assert_eq(tgui_input_number_fallback(null, 0, 100), null)
-	assert_eq(tgui_input_number_fallback(null, 10, 20, FALSE), null)
-	assert_eq(tgui_input_number_fallback(42, 0, 100), 42)
-	assert_eq(tgui_input_number_fallback(500, 0, 100), 100)
-	assert_eq(tgui_input_number_fallback(-5, 0, 100), 0)
+	TEST_ASSERT_EQUAL(tgui_input_number_fallback(null, 0, 100), null, "A cancelled number prompt did not return null.")
+	TEST_ASSERT_EQUAL(tgui_input_number_fallback(null, 10, 20, FALSE), null, "A cancelled number prompt with decimals did not return null.")
+	TEST_ASSERT_EQUAL(tgui_input_number_fallback(42, 0, 100), 42, "An in-range value was not passed through.")
+	TEST_ASSERT_EQUAL(tgui_input_number_fallback(500, 0, 100), 100, "A value above the maximum was not clamped.")
+	TEST_ASSERT_EQUAL(tgui_input_number_fallback(-5, 0, 100), 0, "A value below the minimum was not clamped.")
