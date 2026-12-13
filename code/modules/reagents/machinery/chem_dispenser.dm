@@ -256,7 +256,9 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	if(action == "amount")
 		if(text2num(params["amount"]) == 0)
 			var/num = tgui_input_number(usr, "Enter desired output amount", "Amount", useramount, container ? container.volume : 100, 1)
-			if(!isnull(num))
+			// Old handler only committed a custom amount when the prompt returned
+			// a non-zero number; a cancelled or zero prompt left amount/custom alone.
+			if(num)
 				amount = round(num, 1)
 				custom = 1
 		else
