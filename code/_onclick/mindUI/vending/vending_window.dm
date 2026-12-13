@@ -557,8 +557,8 @@ var/list/vending_art_raisings = list()
 			return "Swipe your ID here to link your account to this machine. Once it's linked, swipe it again to stock the machine and set its prices."
 		if(edit_mode)
 			return "Edit mode is on. Swipe the linked ID here again to turn it off."
-		return "Click a product to buy it with the ID you wear, or pay for it here with a card or cash. The owner swipes their ID here to stock the machine and set its prices."
-	return "Click a product to buy it with the ID you wear, or pay for it here with a card or cash. Vouchers go here too."
+		return "Pay here with an ID, voucher, or credits. If owned, swipe your ID to stock the machine."
+	return "Pay here with an ID, voucher, or credits."
 
 // The price of R for user, as the display and tooltips show it
 /obj/machinery/vending/proc/mind_ui_price_text(datum/data/vending_product/R, mob/user)
@@ -648,7 +648,6 @@ var/list/vending_art_raisings = list()
 			for(var/colour in wires.wires)
 				wire_data += list(list(
 					"colour" = colour,
-					"name" = (wires.check_wires && wires.wire_names) ? wires.GetWireName(wires.wires[colour]) : null,
 					"cut" = wires.IsColourCut(colour) ? TRUE : FALSE,
 					"attached" = wires.IsAttached(colour) ? TRUE : FALSE,
 					))
