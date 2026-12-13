@@ -13,9 +13,6 @@
 	var/mob/living/carbon/human/user = new(where)
 	return user
 
-/datum/unit_test/proc/parity_ui(var/mob/user, var/datum/src_object, var/interface)
-	return new /datum/tgui(user, src_object, interface, "Parity test")
-
 /// Fires a ui_act with usr set to the UI owner, like the tgui subsystem does.
 /datum/unit_test/proc/parity_act(var/datum/src_object, var/action, var/list/params, var/datum/tgui/ui)
 	var/mob/previous_usr = usr
