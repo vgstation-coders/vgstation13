@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Daylight no longer lights up the inside of the NTEV Odyssey after it lands.
+- bugfix: Damaged floors on shuttles no longer look repaired after the shuttle moves.
