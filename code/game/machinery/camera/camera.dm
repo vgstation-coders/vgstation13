@@ -27,7 +27,7 @@ var/list/camera_names=list()
 	var/obj/item/weapon/camera_assembly/assembly = null
 	var/light_on = 0
 
-	machine_flags = SCREWTOGGLE //| WIREJACK Needs work
+	machine_flags = SCREWTOGGLE|WIREJACK
 
 	//OTHER
 
@@ -321,6 +321,13 @@ var/list/camera_messages = list()
 				continue
 			for(var/datum/tgui/ui in SStgui.open_uis_by_src[tv])
 				to_chat(ui.user, "[U] holds <a href='byond://?src=\ref[src];message_id=[key]'>\the [W]</a> up to one of the cameras...")
+	// A pAI card wirejacks the camera instead of hitting it, so the damage branch below must not run.
+	else if(istype(W, /obj/item/device/paicard) && machine_flags & WIREJACK)
+		var/obj/item/device/paicard/P = W
+		P.try_wirejack(src, user)
+		add_fingerprint(user) // The fall-through this replaced left one, so keep it.
+		return TRUE
+
 	else
 		..()
 		add_fingerprint(user)
@@ -361,7 +368,11 @@ var/list/camera_messages = list()
 		usr << browse("<HTML><HEAD><TITLE>[pictureinfo["title"]]</TITLE></HEAD><BODY><TT>[pictureinfo["text"]]</TT></BODY></HTML>", "window=[message_id]")
 
 /obj/machinery/camera/attack_pai(mob/user as mob)
-	wirejack(user)
+	if(!ispAI(user))
+		return
+	var/mob/living/silicon/pai/P = user
+	if(can_wirejack(P))
+		P.start_wirejack(src, P)
 
 /obj/machinery/camera/proc/deactivate(user as mob, var/choice = 1, quiet = FALSE)
 	vision_flags = SEE_SELF
@@ -462,13 +473,11 @@ var/list/camera_messages = list()
 	busy = 0
 	return 0
 
-/obj/machinery/camera/wirejack(var/mob/living/silicon/pai/P)
-	if(..())
-		P.set_machine(P)
-		P.current = src
-		P.reset_view(src)
-		return 1
-	return 0
+/obj/machinery/camera/wirejack_act(var/mob/living/silicon/pai/P)
+	P.set_machine(P)
+	P.current = src
+	P.reset_view(src)
+	return TRUE
 
 /obj/machinery/camera/proc/tv_message(var/datum/speech/speech)
 	speech.wrapper_classes.Add("tv")
