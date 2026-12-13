@@ -74,6 +74,19 @@
 	// A keyed mob left in the test area would be replaced by a ghost when it is deleted.
 	user.key = null
 	TEST_ASSERT_EQUAL(last, "unit_test_hiddenprint", "An accepted act did not record who used the machine.")
+
+// Bleeding-Edge's /obj/item/Topic recorded the user of an item's window too.
+/datum/unit_test/item_act_records_hiddenprint/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/item/device/gps/unit = allocate(/obj/item/device/gps)
+	var/datum/tgui/ui = allocate(/datum/tgui, user, unit, "GPS", "GPS")
+	user.key = "unit_test_item_hiddenprint"
+	usr = user
+	unit.ui_act("toggle_refresh", list(), ui)
+	usr = null
+	var/last = unit.fingerprintslast
+	user.key = null
+	TEST_ASSERT_EQUAL(last, "unit_test_item_hiddenprint", "An accepted item act did not record who used it.")
 // Bleeding-Edge's Topic refused a dead or unconscious user, silicons included; only a living silicon
 // (and an admin ghost) got through.
 /datum/unit_test/machinery_refuses_dead_silicons/start()
