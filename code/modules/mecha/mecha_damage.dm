@@ -70,7 +70,18 @@
 	if(src.health > 0)
 		spark(src, 2, FALSE)
 	else
-		qdel(src)
+		wreck()
+
+/// The exosuit is destroyed in play, by damage or by an explosion. It is deleted, which leaves its wreckage, and
+/// an enclosed one may explode. An exosuit that is deleted any other way doesn't explode.
+/obj/mecha/proc/wreck()
+	if(QDELETED(src))
+		return
+	var/turf/T = get_turf(src)
+	var/explodes = src.enclosed && prob(30) // no enclosed space no explosion :)
+	qdel(src)
+	if(explodes)
+		explosion(T, 0, 0, 1, 3)
 
 /obj/mecha/attack_hand(mob/living/user as mob, monkey = FALSE)
 	if(monkey)
@@ -208,10 +219,10 @@
 		src.log_append_to_last("Armor saved, changing severity to [severity].")
 	switch(severity)
 		if(1.0)
-			qdel(src)
+			wreck()
 		if(2.0)
 			if (prob(30))
-				qdel(src)
+				wreck()
 			else
 				src.take_damage(initial(src.health)/2)
 				src.check_for_internal_damage(list(MECHA_INT_FIRE,MECHA_INT_TEMP_CONTROL,MECHA_INT_TANK_BREACH,MECHA_INT_CONTROL_LOST,MECHA_INT_SHORT_CIRCUIT),1)
