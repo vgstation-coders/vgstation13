@@ -1,3 +1,7 @@
+// The injection-strength prompt used to cap at this value; the prompt takes any
+// number again, so the cap lives here and is applied where the value is stored.
+#define AME_MAX_FUEL_INJECTION 100000
+
 /obj/machinery/power/am_control_unit
 	name = "antimatter control unit"
 	desc = "This device injects antimatter into connected shielding units. Wrench the device to set it up."
@@ -379,6 +383,14 @@
 
 	return data
 
+/// Stores a new injection strength. The prompt blocks, so the gate is run again: the user may
+/// have died or the machine lost power while it was open.
+/obj/machinery/power/am_control_unit/proc/apply_fuel_injection(var/mob/user, var/newval)
+	if(!can_act(user))
+		return FALSE
+	fuel_injection = clamp(round(newval), 1, AME_MAX_FUEL_INJECTION)
+	return TRUE
+
 /obj/machinery/power/am_control_unit/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
@@ -402,13 +414,15 @@
 				overlays.len = 0
 				playsound(src, 'sound/machines/click.ogg', 50, 1)
 		if("set_strength")
-			// No upper bound here: the old injection-strength prompt took any number and
-			// only floored it at 1.
+			// No prompt bound here: the old injection-strength prompt took any number. The value
+			// is clamped where it is stored.
 			var/newval = input(usr, "Enter new injection strength") as num|null
 			if(isnull(newval))
 				SStgui.update_uis(src)
 				return FALSE
-			fuel_injection = max(1, newval)
+			// The prompt blocks: the user or the machine may have changed since the gate ran.
+			if(!apply_fuel_injection(usr, newval))
+				return TRUE
 			message_admins("AME injection strength set to [fuel_injection] by [usr.real_name] ([usr.key]) at ([x],[y],[z] - <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[x];Y=[y];Z=[z]'>JMP</a>)",0,1)
 		else
 			return FALSE

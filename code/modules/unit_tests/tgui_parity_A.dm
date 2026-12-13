@@ -13,6 +13,15 @@
 /datum/unit_test/proc/parity_ui(mob/user, datum/target, interface)
 	return allocate(/datum/tgui, user, target, interface, interface)
 
+// TEST_ASSERT* returns from start() on a failure, so a test that sets the global usr would skip
+// its own "usr = null" and leak a mob into every test after it. Teardown always clears it.
+/datum/unit_test/parity_a
+	abstract_type = /datum/unit_test/parity_a
+
+/datum/unit_test/parity_a/Destroy()
+	usr = null
+	return ..()
+
 // ---------------------------------------------------------------------------
 // APC
 // ---------------------------------------------------------------------------
@@ -33,7 +42,7 @@
 /obj/machinery/power/apc/unit_test/initialize()
 	return
 
-/datum/unit_test/parity_a_apc/start()
+/datum/unit_test/parity_a/apc/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/power/apc/unit_test/apc = allocate(/obj/machinery/power/apc/unit_test)
 	var/datum/tgui/ui = parity_ui(user, apc, "Apc")
@@ -109,7 +118,7 @@
 	usr = null
 
 // The real gate refuses a mob with no client, which is what a headless test has.
-/datum/unit_test/parity_a_apc_can_use_refuses_clientless/start()
+/datum/unit_test/parity_a/apc_can_use_refuses_clientless/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/power/apc/unit_test/apc = allocate(/obj/machinery/power/apc/unit_test)
 	apc.mock_can_use = FALSE
@@ -120,7 +129,7 @@
 // SMES
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_smes/start()
+/datum/unit_test/parity_a/smes/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/power/battery/smes/smes = allocate(/obj/machinery/power/battery/smes)
 	var/datum/tgui/ui = parity_ui(user, smes, "Smes")
@@ -176,7 +185,7 @@
 // AME control unit
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_ame/start()
+/datum/unit_test/parity_a/ame/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/power/am_control_unit/ame = allocate(/obj/machinery/power/am_control_unit)
 	var/datum/tgui/ui = parity_ui(user, ame, "Ame")
@@ -205,6 +214,17 @@
 	ame.ui_act("set_strength", list(), ui)
 	TEST_ASSERT_EQUAL(ame.fuel_injection, 7, "")
 
+	// a returned prompt value is floored at 1 and capped at the named limit, and only
+	// stored if the user still passes the gate the prompt blocked past
+	TEST_ASSERT_EQUAL(ame.apply_fuel_injection(user, 0), TRUE, "An accepted value was refused.")
+	TEST_ASSERT_EQUAL(ame.fuel_injection, 1, "An injection strength below 1 was stored.")
+	ame.apply_fuel_injection(user, AME_MAX_FUEL_INJECTION + 500000)
+	TEST_ASSERT_EQUAL(ame.fuel_injection, AME_MAX_FUEL_INJECTION, "An injection strength above the limit was stored.")
+	user.stat = DEAD
+	TEST_ASSERT_EQUAL(ame.apply_fuel_injection(user, 50), FALSE, "A dead user changed the injection strength.")
+	TEST_ASSERT_EQUAL(ame.fuel_injection, AME_MAX_FUEL_INJECTION, "A dead user's value was stored.")
+	user.stat = 0
+
 	// refreshstability was never wired to a button in NanoUI and is gone
 	TEST_ASSERT_EQUAL(ame.ui_act("refreshstability", list(), ui), FALSE, "")
 
@@ -214,7 +234,7 @@
 // R-UST fuel injector
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_rust_fuel_injector/start()
+/datum/unit_test/parity_a/rust_fuel_injector/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/power/rust_fuel_injector/injector = allocate(/obj/machinery/power/rust_fuel_injector)
 	var/datum/tgui/ui = parity_ui(user, injector, "RustFuelInjector")
@@ -279,7 +299,7 @@
 // Shield generator
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_shield_gen/start()
+/datum/unit_test/parity_a/shield_gen/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/shield_gen/gen = allocate(/obj/machinery/shield_gen)
 	var/datum/tgui/ui = parity_ui(user, gen, "ShieldGenerator")
@@ -352,7 +372,7 @@
 // Shield capacitor
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_shield_cap/start()
+/datum/unit_test/parity_a/shield_cap/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/shield_capacitor/cap = allocate(/obj/machinery/shield_capacitor)
 	var/datum/tgui/ui = parity_ui(user, cap, "ShieldCapacitor")
@@ -383,7 +403,7 @@
 // Supermatter monitor
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_supermatter_monitor/start()
+/datum/unit_test/parity_a/supermatter_monitor/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/computer/supermatter/monitor = allocate(/obj/machinery/computer/supermatter)
 	var/datum/tgui/ui = parity_ui(user, monitor, "SupermatterMonitor")
@@ -405,7 +425,7 @@
 // Canister
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_canister/start()
+/datum/unit_test/parity_a/canister/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/portable_atmospherics/canister/canister = allocate(/obj/machinery/portable_atmospherics/canister)
 	var/datum/tgui/ui = parity_ui(user, canister, "Canister")
@@ -448,7 +468,7 @@
 // Portable pump
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_portable_pump/start()
+/datum/unit_test/parity_a/portable_pump/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/portable_atmospherics/pump/pump = allocate(/obj/machinery/portable_atmospherics/pump)
 	var/datum/tgui/ui = parity_ui(user, pump, "PortablePump")
@@ -488,7 +508,7 @@
 // Portable scrubber
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_portable_scrubber/start()
+/datum/unit_test/parity_a/portable_scrubber/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/portable_atmospherics/scrubber/scrubber = allocate(/obj/machinery/portable_atmospherics/scrubber)
 	var/datum/tgui/ui = parity_ui(user, scrubber, "PortableScrubber")
@@ -518,7 +538,7 @@
 // Vaporizer
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_vaporizer/start()
+/datum/unit_test/parity_a/vaporizer/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/vaporizer/vaporizer = allocate(/obj/machinery/vaporizer)
 	var/datum/tgui/ui = parity_ui(user, vaporizer, "Vaporizer")
@@ -583,7 +603,7 @@
 // Area atmospherics computer
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_area_atmos/start()
+/datum/unit_test/parity_a/area_atmos/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/computer/area_atmos/computer = allocate(/obj/machinery/computer/area_atmos)
 	var/datum/tgui/ui = parity_ui(user, computer, "AreaAtmosComputer")
@@ -612,7 +632,7 @@
 // Air alarm
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_air_alarm/start()
+/datum/unit_test/parity_a/air_alarm/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/alarm/alarm = allocate(/obj/machinery/alarm)
 	var/datum/tgui/ui = parity_ui(user, alarm, "AirAlarm")
@@ -708,7 +728,7 @@
 // Central atmospherics computer
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_atmos_control/start()
+/datum/unit_test/parity_a/atmos_control/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/computer/atmoscontrol/computer = allocate(/obj/machinery/computer/atmoscontrol)
 	var/datum/tgui/ui = parity_ui(user, computer, "AtmosControl")
@@ -840,7 +860,7 @@
 // Airlock consoles
 // ---------------------------------------------------------------------------
 
-/datum/unit_test/parity_a_advanced_airlock/start()
+/datum/unit_test/parity_a/advanced_airlock/start()
 	var/obj/machinery/embedded_controller/radio/advanced_airlock_controller/console = allocate(/obj/machinery/embedded_controller/radio/advanced_airlock_controller)
 	console.initialize()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
@@ -875,7 +895,7 @@
 
 	usr = null
 
-/datum/unit_test/parity_a_simple_airlock/start()
+/datum/unit_test/parity_a/simple_airlock/start()
 	var/obj/machinery/embedded_controller/radio/airlock_controller/console = allocate(/obj/machinery/embedded_controller/radio/airlock_controller)
 	console.initialize()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
@@ -906,7 +926,7 @@
 
 	usr = null
 
-/datum/unit_test/parity_a_door_access/start()
+/datum/unit_test/parity_a/door_access/start()
 	var/obj/machinery/embedded_controller/radio/access_controller/console = allocate(/obj/machinery/embedded_controller/radio/access_controller)
 	console.initialize()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
@@ -937,7 +957,7 @@
 
 	usr = null
 
-/datum/unit_test/parity_a_pressure_regulator/start()
+/datum/unit_test/parity_a/pressure_regulator/start()
 	var/obj/machinery/embedded_controller/radio/pressure_regulator/console = allocate(/obj/machinery/embedded_controller/radio/pressure_regulator)
 	console.initialize()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
@@ -970,7 +990,7 @@
 	sent_command = command.Copy()
 	return 1
 
-/datum/unit_test/parity_a_air_alarm_device_commands/start()
+/datum/unit_test/parity_a/air_alarm_device_commands/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/alarm/unit_test_spy/alarm = allocate(/obj/machinery/alarm/unit_test_spy)
 	var/datum/tgui/ui = parity_ui(user, alarm, "AirAlarm")
@@ -994,7 +1014,7 @@
 	TEST_ASSERT_EQUAL(alarm.ui_act("command", list("id_tag" = "scrub1", "command" = GAS_OXYGEN, "val" = "1"), ui), TRUE, "air alarm gas filter: handled")
 	TEST_ASSERT_EQUAL(alarm.sent_command["[GAS_OXYGEN]_scrub"], 1, "air alarm gas filter: the gas filter key carries the value")
 // The central atmos console forwards the same device commands to the alarm it has selected.
-/datum/unit_test/parity_a_atmos_control_device_commands/start()
+/datum/unit_test/parity_a/atmos_control_device_commands/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/computer/atmoscontrol/computer = allocate(/obj/machinery/computer/atmoscontrol)
 	var/datum/tgui/ui = parity_ui(user, computer, "AtmosControl")
