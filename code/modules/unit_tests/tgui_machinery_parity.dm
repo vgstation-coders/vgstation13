@@ -39,3 +39,10 @@
 	assert_eq(user.machine, null)
 	qdel(machine)
 	qdel(user)
+
+/datum/unit_test/number_prompt_cancel_returns_null/start()
+	TEST_ASSERT(tgui_input_number_fallback(null, 0, 100) == null)
+	TEST_ASSERT(tgui_input_number_fallback(null, 10, 20, FALSE) == null)
+	TEST_ASSERT(tgui_input_number_fallback(42, 0, 100) == 42)
+	TEST_ASSERT(tgui_input_number_fallback(500, 0, 100) == 100)
+	TEST_ASSERT(tgui_input_number_fallback(-5, 0, 100) == 0)
