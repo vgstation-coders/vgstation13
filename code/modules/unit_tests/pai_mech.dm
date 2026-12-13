@@ -20,7 +20,7 @@
 // pai_pilot_is_active() stat check still runs.
 /obj/mecha/working/ripley/mk2/pai_mech_active_pilot
 
-/obj/mecha/working/ripley/mk2/pai_mech_active_pilot/proc/pai_pilot_has_client(mob/living/M)
+/obj/mecha/working/ripley/mk2/pai_mech_active_pilot/pai_pilot_has_client(mob/living/M)
 	return !!M
 
 // A selected melee module that only counts action() calls, so click routing is
@@ -547,15 +547,15 @@
 
 	// No client: false whatever the stat is.
 	var/obj/mecha/working/ripley/mk2/plain = make_mech()
-	TEST_ASSERT_EQUAL(plain.pai_pilot_is_active(alive), FALSE, "An occupant without a client counted as an active pilot.")
-	TEST_ASSERT_EQUAL(plain.pai_pilot_is_active(dead), FALSE, "A dead occupant without a client counted as an active pilot.")
-	TEST_ASSERT_EQUAL(plain.pai_pilot_is_active(null), FALSE, "No occupant at all counted as an active pilot.")
+	TEST_ASSERT(!plain.pai_pilot_is_active(alive), "An occupant without a client counted as an active pilot.")
+	TEST_ASSERT(!plain.pai_pilot_is_active(dead), "A dead occupant without a client counted as an active pilot.")
+	TEST_ASSERT(!plain.pai_pilot_is_active(null), "No occupant at all counted as an active pilot.")
 
 	// The hook supplies the client, so the production stat check is what these
 	// two assertions see.
 	var/obj/mecha/working/ripley/mk2/pai_mech_active_pilot/hooked = make_mech(/obj/mecha/working/ripley/mk2/pai_mech_active_pilot, get_test_turf(4, 0))
-	TEST_ASSERT_EQUAL(hooked.pai_pilot_is_active(alive), TRUE, "A live pilot this chassis reports a client for was not active.")
-	TEST_ASSERT_EQUAL(hooked.pai_pilot_is_active(dead), FALSE, "A dead pilot this chassis reports a client for was active.")
+	TEST_ASSERT(hooked.pai_pilot_is_active(alive), "A live pilot this chassis reports a client for was not active.")
+	TEST_ASSERT(!hooked.pai_pilot_is_active(dead), "A dead pilot this chassis reports a client for was active.")
 
 /datum/unit_test/pai_mech/destroy_under_lock_controls/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))

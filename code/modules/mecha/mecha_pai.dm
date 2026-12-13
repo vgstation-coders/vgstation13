@@ -137,9 +137,13 @@
 	return M && (M == occupant || pai_role(M) == MECH_PAI_COPILOT)
 
 // Whether the current occupant is an active pilot who must not be displaced.
-// Kept in its own proc so the tests can pin the refusal without a client.
+// The client half is its own proc so the tests can supply a client for the
+// stat half; production code has no other caller.
+/obj/mecha/proc/pai_pilot_has_client(mob/living/M)
+	return M && M.client
+
 /obj/mecha/proc/pai_pilot_is_active(mob/living/M)
-	return M && M.client && M.stat != DEAD
+	return pai_pilot_has_client(M) && M.stat != DEAD
 
 /obj/mecha/proc/pai_can_take_seat(mob/living/silicon/pai/P)
 	if(pai_role(P) != MECH_PAI_COPILOT)
