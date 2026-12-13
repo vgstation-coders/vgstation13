@@ -403,6 +403,9 @@
 	// A co-pilot is not the occupant, but must still hear what the chassis says.
 	if(integratedpai && integratedpai.pai && pai_role(integratedpai.pai) == MECH_PAI_COPILOT)
 		to_chat(integratedpai.pai, "[bicon(src)] [message]")
+		// With the seat empty or its pilot client-less, the co-pilot is the only
+		// recipient; the throttle must still move for it.
+		last_message = world.time
 	if(!occupant || !occupant.client)
 		return
 	to_chat(occupant, "[bicon(src)] [message]")
