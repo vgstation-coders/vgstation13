@@ -97,7 +97,7 @@ export const PackBrowser = (props: { act: Act; data: CargoData }) => {
     data;
 
   return (
-    <div style={{ float: 'right', width: '74%' }}>
+    <div style={{ float: 'right', width: '73%' }}>
       <span className="itemLabel" style={{ width: '23%' }}>
         Supply Crates
       </span>
