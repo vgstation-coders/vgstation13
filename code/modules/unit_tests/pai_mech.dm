@@ -823,3 +823,49 @@
 	TEST_ASSERT_NULL(M.integratedpai, "The card-free exosuit gained a pAI card from the EMP.")
 	TEST_ASSERT(!QDELETED(M), "The EMP deleted the card-free exosuit.")
 	TEST_ASSERT(M.health < initial(M.health), "The card-free exosuit did not take the cell/equipment EMP path.")
+
+// The mech equipment buttons are the equipment's linked mech spell, granted to
+// the occupant by refresh_spells(). A bare mech has no buttons for anyone; this
+// pins that a pAI pilot gets the same buttons as a human when equipment exists.
+/datum/unit_test/pai_mech/pilot_gets_equipment_spells/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	var/obj/mecha/working/ripley/mk2/M = make_mech()
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	TEST_ASSERT_NOTNULL(D.linked_spell, "The drill has no linked mech spell, so the test would prove nothing.")
+	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted.")
+	TEST_ASSERT(D.linked_spell in pai.spell_list, "The pAI pilot did not receive the drill's mech spell.")
+
+	var/has_mech_master = FALSE
+	if(pai.spell_masters)
+		for(var/obj/abstract/screen/movable/spell_master/SM in pai.spell_masters)
+			if(istype(SM, /obj/abstract/screen/movable/spell_master/mech))
+				has_mech_master = TRUE
+				break
+	TEST_ASSERT(has_mech_master, "The pAI pilot did not get a mech spell master for the equipment button.")
+
+	// Parity control: a human pilot on the same kind of chassis and equipment.
+	var/mob/living/carbon/human/human_pilot = allocate(/mob/living/carbon/human, get_test_turf(2, 0))
+	var/obj/mecha/working/ripley/mk2/human_mech = make_mech(/obj/mecha/working/ripley/mk2, get_test_turf(4, 0))
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/human_drill = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, human_mech)
+	human_mech.occupant = human_pilot
+	human_mech.refresh_spells()
+	TEST_ASSERT(human_drill.linked_spell in human_pilot.spell_list, "A human pilot did not receive the drill's mech spell.")
+	human_mech.occupant = null // Left empty so the test teardown does not eject a deleted body.
+
+	// A co-pilot shares the card but not the controls, so no mech spells.
+	var/mob/living/carbon/human/copilot_driver = allocate(/mob/living/carbon/human, get_test_turf(2, 1))
+	var/mob/living/silicon/pai/copilot = make_pai(get_test_turf(0, 1))
+	var/obj/mecha/working/ripley/mk2/copilot_mech = make_mech(/obj/mecha/working/ripley/mk2, get_test_turf(4, 2))
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/copilot_drill = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, copilot_mech)
+	copilot_mech.occupant = copilot_driver
+	copilot_mech.refresh_spells()
+	TEST_ASSERT(insert_pai(copilot_mech, user, copilot), "The co-pilot's card was not inserted.")
+	TEST_ASSERT_EQUAL(copilot_mech.pai_role(copilot), MECH_PAI_COPILOT, "The slotted pAI is not a co-pilot.")
+	TEST_ASSERT(!(copilot_drill.linked_spell in copilot.spell_list), "The co-pilot received the pilot's mech spells.")
+	TEST_ASSERT(copilot_drill.linked_spell in copilot_driver.spell_list, "The human pilot lost the mech spell when the co-pilot was slotted.")
+	copilot_mech.occupant = null
+
+	// Relinquishing must take the buttons away with the controls.
+	TEST_ASSERT(M.pai_relinquish(pai), "The pilot could not relinquish the seat.")
+	TEST_ASSERT(!(D.linked_spell in pai.spell_list), "Relinquishing left the mech spell on the pAI.")
