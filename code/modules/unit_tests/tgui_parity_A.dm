@@ -737,6 +737,15 @@
 	TEST_ASSERT_EQUAL(computer.ui_data(user)["map_z"], 1, "")
 	computer.ui_act("mapZLevel", list("mapZLevel" = 0), ui)
 	TEST_ASSERT_EQUAL(computer.ui_data(user)["map_z"], 1, "")
+	// only the levels the window lists are accepted, and only whole ones
+	var/list/listed_levels = get_nanoui_map_zlevels()
+	TEST_ASSERT_NOTNULL(listed_levels[1], "The tracker map lists no z level.")
+	for(var/z in 1 to world.maxz)
+		if(!(z in listed_levels))
+			computer.ui_act("mapZLevel", list("mapZLevel" = z), ui)
+			TEST_ASSERT_EQUAL(computer.ui_data(user)["map_z"], 1, "An unlisted z level was accepted.")
+	computer.ui_act("mapZLevel", list("mapZLevel" = listed_levels[1] + 0.5), ui)
+	TEST_ASSERT_EQUAL(computer.ui_data(user)["map_z"], 1, "A fractional z level was accepted.")
 
 	// login needs an ID in hand
 	TEST_ASSERT_EQUAL(computer.log_in_id, null, "")

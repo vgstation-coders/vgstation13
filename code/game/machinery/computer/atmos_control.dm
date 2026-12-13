@@ -291,7 +291,8 @@ var/global/list/atmos_controllers = list()
 	// href); the window's z buttons have to do the same instead of resetting on reopen.
 	if(action == "mapZLevel")
 		var/newz = text2num(params["mapZLevel"])
-		if(!newz || newz < 1 || newz > world.maxz)
+		// Only the whole levels the window lists have a minimap.
+		if(!isnum(newz) || newz != round(newz) || !(newz in get_nanoui_map_zlevels()))
 			return TRUE
 		map_z_level = newz
 		return TRUE
