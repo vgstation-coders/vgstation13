@@ -38,3 +38,17 @@
 	TEST_ASSERT_EQUAL(tgui_input_number_fallback(42, 0, 100), 42, "An in-range value was not passed through.")
 	TEST_ASSERT_EQUAL(tgui_input_number_fallback(500, 0, 100), 100, "A value above the maximum was not clamped.")
 	TEST_ASSERT_EQUAL(tgui_input_number_fallback(-5, 0, 100), 0, "A value below the minimum was not clamped.")
+
+// The tgui_input_* prompts ask for these three settings before they open. They are marked
+// "enabled = FALSE" (no SQL column yet), so the lookup used to CRASH for every real client.
+/datum/preferences/unit_test_bare
+
+/datum/preferences/unit_test_bare/New()
+	// Only the datums: no client, no database.
+	init_datums()
+
+/datum/unit_test/disabled_tgui_input_prefs_use_their_default/start()
+	var/datum/preferences/unit_test_bare/prefs = allocate(/datum/preferences/unit_test_bare)
+	TEST_ASSERT_EQUAL(prefs.get_pref(/datum/preference_setting/toggle/tgui_input), FALSE, "A disabled preference did not give its default.")
+	TEST_ASSERT_EQUAL(prefs.get_pref(/datum/preference_setting/toggle/tgui_input_swapped), FALSE, "tgui_input_swapped did not give its default.")
+	TEST_ASSERT_EQUAL(prefs.get_pref(/datum/preference_setting/toggle/tgui_input_large), FALSE, "tgui_input_large did not give its default.")
