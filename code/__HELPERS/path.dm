@@ -64,6 +64,10 @@ var/global/jps_chase_searches = 0
 /proc/check_path_to(atom/movable/mover, atom/target, range = 1, id = null)
 	if(!mover || !target || range <= 0)
 		return FALSE
+	// The search finds no path from a turf to itself, but a target on the mover's own turf is reachable.
+	var/turf/start = get_turf(mover)
+	if(start && start == get_turf(target))
+		return TRUE
 	return length(get_path_to(mover, target, max_distance = range, id = id, simulated_only = FALSE, skip_first = FALSE)) > 0
 
 /**
