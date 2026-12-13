@@ -411,7 +411,7 @@
 
 // While a Vox raid's skipjack is docked to the ship (at the Odyssey's or Theseus's breaches), the raiders jam its engines:
 // travel_to() refuses every destination. The jam lifts when the skipjack leaves or the raid runs out of time, and a skipjack
-// with no raid behind it jams nothing. It never keeps the ship in hyperspace, and once the ship's Bluespace jump has
+// with no raid behind it jams nothing. It never keeps the ship in hyperspace, and once the ship's Recall Jump has
 // started the skipjack can't dock with it again, even on a flight it set off on just before.
 /datum/unit_test/shuttle_raid_jam
 
@@ -504,16 +504,16 @@
 				if(!ship.move_to_dock(parking))
 					TEST_FAIL("Couldn't move the [ship.name] back to [parking.areaname] from hyperspace")
 
-		// Once the Bluespace jump has started, the skipjack it left behind can't dock again
+		// Once the Recall Jump has started, the skipjack it left behind can't dock again
 		if(emergency_shuttle && skipjack.current_port == skipjack_start)
 			var/old_departed = emergency_shuttle.departed
 			var/old_skipjack_lockdown = skipjack.lockdown
 			skipjack.lockdown = TRUE // Like the ship's: once travel_to() lets it through, nothing really flies
 			emergency_shuttle.departed = 1
 			for(var/obj/docking_port/destination/breach in breaches)
-				check_boarding(skipjack, breach, console, TRUE, "once the [ship.name]'s Bluespace jump has started")
+				check_boarding(skipjack, breach, console, TRUE, "once the [ship.name]'s Recall Jump has started")
 			emergency_shuttle.departed = old_departed
-			check_boarding(skipjack, first_breach, console, FALSE, "before the [ship.name]'s Bluespace jump")
+			check_boarding(skipjack, first_breach, console, FALSE, "before the [ship.name]'s Recall Jump")
 			skipjack.lockdown = old_skipjack_lockdown
 
 			// A flight to a breach that's still counting down when the jump starts is called off
@@ -530,7 +530,7 @@
 				call(ship, "release_skipjack")()
 				emergency_shuttle.departed = old_departed
 				if(skipjack.destination_port)
-					TEST_FAIL("The vox skipjack was still on its way to [first_breach.areaname] once the [ship.name]'s Bluespace jump started")
+					TEST_FAIL("The vox skipjack was still on its way to [first_breach.areaname] once the [ship.name]'s Recall Jump started")
 					skipjack.cancel_flight()
 			skipjack.last_moved = old_last_moved
 			raider.mind = null
@@ -582,7 +582,7 @@
 	else if(!refused && (findtext(said, "jammed") || !findtext(said, "locked down")))
 		TEST_FAIL("travel_to() didn't get past the jam check [situation]. It said: [said]")
 
-// Checks that the vox skipjack's travel_to() refuses the breach only when refused, because the ship is making its Bluespace jump
+// Checks that the vox skipjack's travel_to() refuses the breach only when refused, because the ship is making its Recall Jump
 /datum/unit_test/shuttle_raid_jam/proc/check_boarding(datum/shuttle/skipjack, obj/docking_port/destination/breach, obj/machinery/computer/shuttle_control/unit_test/console, refused, situation)
 	console.announced.Cut()
 	skipjack.travel_to(breach, console)
@@ -591,7 +591,7 @@
 		skipjack.destination_port = null
 		skipjack.moving = 0
 	var/said = jointext(console.announced, " ")
-	if(refused && !findtext(said, "Bluespace jump"))
+	if(refused && !findtext(said, "Recall Jump"))
 		TEST_FAIL("The vox skipjack wasn't refused [breach.areaname] [situation]. It said: [said]")
-	else if(!refused && (findtext(said, "Bluespace jump") || !findtext(said, "locked down")))
+	else if(!refused && (findtext(said, "Recall Jump") || !findtext(said, "locked down")))
 		TEST_FAIL("The vox skipjack was refused [breach.areaname] [situation]. It said: [said]")

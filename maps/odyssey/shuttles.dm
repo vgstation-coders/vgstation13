@@ -294,7 +294,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /// A skipjack with no raid behind it (spawned by an admin, say) jams nothing.
 /datum/shuttle/odyssey/proc/raid_jams_engines()
 	if(emergency_shuttle?.departed)
-		return FALSE // Our Bluespace jump left the raiders behind, see refuses_skipjack()
+		return FALSE // Our Recall Jump left the raiders behind, see refuses_skipjack()
 	if(!docked_skipjack())
 		return FALSE
 	var/datum/faction/vox_shoal/raid = find_active_faction_by_type(/datum/faction/vox_shoal)
@@ -334,7 +334,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		to_chat(user, "<span class='warning'>[msg]</span>")
 	return TRUE
 
-/// The round-end Bluespace jump leaves the raiders' skipjack behind, adrift where we were. Otherwise move_to_dock() would
+/// The round-end Recall Jump leaves the raiders' skipjack behind, adrift where we were. Otherwise move_to_dock() would
 /// carry it along with us, through our transit level and on to Central Command. A flight to one of our breaches that's
 /// still counting down is called off too: refuses_skipjack() only stops new ones.
 /datum/shuttle/odyssey/proc/release_skipjack()
@@ -344,17 +344,17 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(D && (!V.transit_port || V.current_port != V.transit_port) && refuses_skipjack(D))
 		V.cancel_flight()
 		for(var/obj/machinery/computer/shuttle_control/C in V.control_consoles)
-			C.announce("Flight to [D.areaname] called off: the [map.nameLong] is making its Bluespace jump.")
-		log_game("[V.name] ([V.type])'s flight to [D.areaname] was called off by the [map.nameLong]'s Bluespace jump.")
+			C.announce("Flight to [D.areaname] called off: the [map.nameLong] is making its Recall Jump.")
+		log_game("[V.name] ([V.type])'s flight to [D.areaname] was called off by the [map.nameLong]'s Recall Jump.")
 
 	V = docked_skipjack()
 	if(!V)
 		return
-	cast_off_docked_shuttle(V, "the [map.nameLong] is making its Bluespace jump")
-	log_game("[V.name] ([V.type]) was undocked from the [map.nameLong] before its Bluespace jump.")
+	cast_off_docked_shuttle(V, "the [map.nameLong] is making its Recall Jump")
+	log_game("[V.name] ([V.type]) was undocked from the [map.nameLong] before its Recall Jump.")
 	engines_jammed = FALSE // We're leaving, the crew doesn't need to hear that the jam lifted
 
-/// Once our Bluespace jump has started, the raiders' skipjack can't dock at our breaches (D) again. release_skipjack()
+/// Once our Recall Jump has started, the raiders' skipjack can't dock at our breaches (D) again. release_skipjack()
 /// left it behind, and docking again would carry it along to Central Command.
 /datum/shuttle/odyssey/proc/refuses_skipjack(obj/docking_port/D)
 	if(!emergency_shuttle?.departed || !D)
@@ -903,10 +903,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	add_dock(/obj/docking_port/destination/vox/port_breach)
 	destroy_everything = 1
 
-// The skipjack left behind by the Bluespace jump can't fly back to the ship's breaches
+// The skipjack left behind by the Recall Jump can't fly back to the ship's breaches
 /datum/shuttle/vox/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
 	if(odyssey_shuttle?.refuses_skipjack(D))
-		var/msg = "The [map.nameLong] is making its Bluespace jump and can't be boarded."
+		var/msg = "The [map.nameLong] is making its Recall Jump and can't be boarded."
 		if(broadcast)
 			broadcast.announce(msg)
 		else if(user)
