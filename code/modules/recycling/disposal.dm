@@ -22,7 +22,7 @@
 	var/flush_every_ticks = 30 //Every 30 ticks it will look whether it is ready to flush
 	var/flush_count = 0 //this var adds 1 once per tick. When it reaches flush_every_ticks it resets and tries to flush.
 	var/last_sound = 0
-	var/template_path = "disposalsbin.tmpl"
+	var/ui_variant = "bin"
 	var/deconstructable = TRUE	//Set to FALSE for disposal machinery that can be used for transporting players or things, but not tinkered with by players.
 
 /obj/machinery/disposal/splashable()
@@ -263,7 +263,7 @@
 	data["mode"] = mode
 	data["isAI"] = isAI(user)
 	data["charge"] = round(100 * flush_count / flush_every_ticks) //This is only used by the compactor
-	data["template"] = template_path
+	data["ui_variant"] = ui_variant
 	return data
 
 /obj/machinery/disposal/AltClick(mob/user)

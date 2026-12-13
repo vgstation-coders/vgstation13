@@ -27,7 +27,7 @@ type Data = {
   glass: number;
   isBeakerLoaded: number;
   maxEnergy: number;
-  template: string;
+  ui_variant: string;
 };
 
 const runCommand = (
@@ -53,9 +53,9 @@ export const ChemDispenser = () => {
     glass,
     isBeakerLoaded,
     maxEnergy,
-    template,
+    ui_variant,
   } = data;
-  const condiment = template === 'condi_dispenser.tmpl';
+  const condiment = ui_variant === 'condiment';
   const amounts = condiment
     ? [5, 10, 15, 20, 25, 30]
     : [5, 10, 15, 20, 25, 30, 50, 100];

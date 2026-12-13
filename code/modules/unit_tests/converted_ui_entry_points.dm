@@ -48,5 +48,35 @@
 	var/datum/xgm_data/real_xgm = XGM
 	XGM = spy
 	open_xgm_panel(admin)
-	XGM = real_xgm
 	assert_eq(spy.opened, TRUE)
+	qdel(admin)
+
+/datum/song/unit_test_spy
+	var/opened = FALSE
+
+/datum/song/unit_test_spy/tgui_interact(mob/user, datum/tgui/ui)
+	opened = TRUE
+
+// The instrument windows live on the item's /datum/song, so the item's own click
+// and use-in-hand paths have to forward to it.
+/datum/unit_test/handheld_instrument_opens_song_ui/start()
+	var/mob/living/carbon/human/player = new(run_loc_bottom_left)
+	var/obj/item/device/instrument/violin/instrument = new(run_loc_bottom_left)
+	QDEL_NULL(instrument.song)
+	var/datum/song/unit_test_spy/spy = new("violin", instrument)
+	instrument.song = spy
+	instrument.attack_self(player)
+	assert_eq(spy.opened, TRUE)
+	qdel(instrument)
+	qdel(player)
+
+/datum/unit_test/space_piano_opens_song_ui/start()
+	var/mob/living/carbon/human/player = new(run_loc_bottom_left)
+	var/obj/structure/piano/piano = new(run_loc_bottom_left)
+	QDEL_NULL(piano.song)
+	var/datum/song/unit_test_spy/spy = new("piano", piano)
+	piano.song = spy
+	piano.attack_hand(player)
+	assert_eq(spy.opened, TRUE)
+	qdel(piano)
+	qdel(player)

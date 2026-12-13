@@ -7,13 +7,13 @@ type Data = {
   isAI: number;
   mode: number;
   pressure: number;
-  template: string;
+  ui_variant: string;
 };
 
 export const DisposalBin = () => {
   const { act, data } = useBackend<Data>();
-  const { charge, flush, isAI, mode, pressure, template } = data;
-  const compactor = template === 'disposalsbincompactor.tmpl';
+  const { charge, flush, isAI, mode, pressure, ui_variant } = data;
+  const compactor = ui_variant === 'compactor';
 
   return (
     <ClassicWindow width={430} height={150} scrollable>

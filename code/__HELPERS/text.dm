@@ -15,17 +15,6 @@
  * @param input_text any value; null becomes an empty string
  * @return escaped text safe inside a '...' attribute
  */
-/proc/nano_escape_attr(input_text)
-	if (isnull(input_text))
-		return ""
-	var/text = "[input_text]"
-	// '&' must go first or the entities produced below would be escaped again.
-	text = replacetext(text, "&", "&amp;")
-	text = replacetext(text, "<", "&lt;")
-	text = replacetext(text, ">", "&gt;")
-	text = replacetext(text, "\"", "&quot;")
-	text = replacetext(text, "'", "&#39;")
-	return text
 
 /*
  * Holds procs designed to help with filtering text

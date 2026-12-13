@@ -300,14 +300,6 @@
 
 	default_setting = FALSE
 
-/datum/preference_setting/toggle/usenanoui
-	name = "Use nanoUI"
-	sql_name = "usenanoui"
-	sql_table = "client"
-	enabled = TRUE
-
-	default_setting = TRUE
-
 /datum/preference_setting/toggle/progress_bars
 	name = "Progress bars"
 	sql_name = "progress_bars"

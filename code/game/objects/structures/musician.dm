@@ -371,6 +371,12 @@
 		return 1
 	tgui_interact(user)
 
+/obj/structure/piano/tgui_interact(mob/user, datum/tgui/ui)
+	if(!user)
+		return
+	user.set_machine(src)
+	song.tgui_interact(user, ui)
+
 /obj/structure/piano/attack_paw(mob/user)
 	return src.attack_hand(user)
 

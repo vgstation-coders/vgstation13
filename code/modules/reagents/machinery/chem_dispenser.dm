@@ -22,7 +22,7 @@
 	var/custom = 0
 	var/useramount = 30 // Last used amount
 	var/required_quirk = MODULE_CAN_HANDLE_CHEMS
-	var/template_path = "chem_dispenser.tmpl"
+	var/ui_variant = "chem"
 	var/list/slime_reagents = list("black" = DSYRUP, "pyrite" = COLORFUL_REAGENT)
 	var/list/dispensable_reagents = list(
 		HYDROGEN,
@@ -212,7 +212,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	data["isBeakerLoaded"] = container ? 1 : 0
 	data["custom"] = custom
 	data["glass"] = 0
-	data["template"] = template_path
+	data["ui_variant"] = ui_variant
 
 	var/list/containerContents = list()
 	var/containerCurrentVolume = 0
@@ -600,7 +600,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	pass_flags = PASSTABLE
 	max_energy = 30
 	required_quirk = MODULE_CAN_HANDLE_FOOD
-	template_path = "condi_dispenser.tmpl"
+	ui_variant = "condiment"
 	dispensable_reagents = list(
 		SODIUMCHLORIDE,
 		BLACKPEPPER,

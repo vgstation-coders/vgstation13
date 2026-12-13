@@ -33,6 +33,14 @@
 			return 1
 	tgui_interact(user)
 
+/obj/item/device/instrument/tgui_interact(mob/user, datum/tgui/ui)
+	if(!user)
+		return
+	if(user.incapacitated() || user.lying)
+		return
+	user.set_machine(src)
+	song.tgui_interact(user, ui)
+
 /obj/item/device/instrument/drum/drum_makeshift/bongos/attack_self(mob/user as mob)
 	tgui_interact(user)
 

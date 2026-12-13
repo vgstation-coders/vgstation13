@@ -4,7 +4,7 @@
 	icon_state = "compactor_on" //New sprite indicating fullness?
 	machine_flags = WRENCHMOVE | FIXED2WORK | EMAGGABLE
 	flags = FPRINT
-	template_path = "disposalsbincompactor.tmpl"
+	ui_variant = "compactor"
 
 	hack_abilities = list(
 		/datum/malfhack_ability/toggle/disable,
