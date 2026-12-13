@@ -414,6 +414,7 @@
 // with no raid behind it jams nothing. It never keeps the ship in hyperspace, and once the ship's Recall Jump has
 // started the skipjack can't dock with it again, even on a flight it set off on just before.
 /datum/unit_test/shuttle_raid_jam
+	uses_test_area = FALSE // It flies the map's real ship, and only the Odyssey and Theseus have one: neither has a test area
 
 // A raid without its setup: the real New() loads a second skipjack. The test docks the one that's already loaded.
 /datum/faction/vox_shoal/unit_test/New()
@@ -473,7 +474,9 @@
 	ticker.mode.factions += raid
 	var/old_lockdown = ship.lockdown
 	ship.lockdown = TRUE // Once the jam lets travel_to() through, it stops at the lockdown check: nothing really flies
-	var/obj/machinery/computer/shuttle_control/unit_test/console = EASY_ALLOCATE()
+	// The console and the raider need a turf that neither shuttle covers or carries off: the skipjack's waiting dock is outside it
+	var/turf/out_of_the_way = get_turf(skipjack_start)
+	var/obj/machinery/computer/shuttle_control/unit_test/console = allocate(/obj/machinery/computer/shuttle_control/unit_test, out_of_the_way)
 
 	if(!destination)
 		TEST_FAIL("Found nowhere for the [ship.name] to fly to")
@@ -517,7 +520,7 @@
 			skipjack.lockdown = old_skipjack_lockdown
 
 			// A flight to a breach that's still counting down when the jump starts is called off
-			var/mob/raider = allocate(/mob)
+			var/mob/raider = allocate(/mob, out_of_the_way)
 			raider.mind = new /datum/mind("unit test raider") // The skipjack's actually_travel_to() reads its user's mind. Not allocate()d: minds must never be deleted
 			var/old_last_moved = skipjack.last_moved
 			skipjack.last_moved = world.time - skipjack.cooldown - 1 // Don't wait for the engines to cool down
