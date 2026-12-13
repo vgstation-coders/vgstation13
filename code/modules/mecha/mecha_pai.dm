@@ -103,11 +103,11 @@
 	if(user == occupant)
 		user.a_intent = intent_numeric((intent_numeric(user.a_intent)+3) % 4)
 
-/obj/mecha/remove_pai()
+/obj/mecha/can_remove_pai()
 	if(state < STATE_BOLTSEXPOSED)
 		to_chat(usr, "<span class='warning'>You need to expose the maintenance bolts before you can pull out the pAI card.</span>")
-		return
-	return ..()
+		return FALSE
+	return TRUE
 
 /obj/mecha/eject_integratedpai_if_present()
 	pai_teardown()

@@ -1514,9 +1514,19 @@
 		to_chat(M, "You can't do that while you're incapacitated!")
 		return
 
+	// A host can gate removal independently of keys, dexterity and incapacity
+	// (the mech uses this for its maintenance bolts). The verb is registered as
+	// this exact proc path, so the gate must live here, not only in a subtype
+	// override that verb dispatch would skip.
+	if(!can_remove_pai())
+		return
+
 	to_chat(M, "You eject \the [integratedpai] from \the [src].")
 	M.put_in_hands(eject_integratedpai_if_present())
 	playsound(src, 'sound/misc/cartridge_out.ogg', 25)
+
+/atom/movable/proc/can_remove_pai()
+	return TRUE
 
 /atom/movable/proc/eject_integratedpai_if_present()
 	if(integratedpai)
