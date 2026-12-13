@@ -481,15 +481,21 @@
 	var/turf/next_to_mech = get_step(M, WEST)
 	human_pilot.forceMove(next_to_mech)
 
+	// A player's "Remove pAI" verb is registered as this exact proc path in
+	// M.verbs. call() runs that path with src = M, the way verb dispatch does,
+	// instead of the polymorphic override a direct M.remove_pai() would pick.
+	var/verb_path = /atom/movable/proc/remove_pai
+	TEST_ASSERT(verb_path in M.verbs, "The mech does not offer the Remove pAI verb.")
+
 	usr = human_pilot
-	M.remove_pai()
+	call(M, verb_path)()
 	usr = null
 	TEST_ASSERT_EQUAL(M.integratedpai, card, "A pAI card was pulled out without exposing the maintenance bolts.")
 	TEST_ASSERT_EQUAL(card.loc, M, "The card left the exosuit without exposing the maintenance bolts.")
 
 	M.state = STATE_BOLTSEXPOSED
 	usr = human_pilot
-	M.remove_pai()
+	call(M, verb_path)()
 	usr = null
 	TEST_ASSERT_NULL(M.integratedpai, "The pAI card was not removed with the maintenance bolts exposed.")
 	TEST_ASSERT_EQUAL(card.loc, human_pilot, "The removed card did not end up in the operator's hand.")
