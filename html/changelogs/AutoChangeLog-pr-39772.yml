@@ -1,7 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Floors now burn like the tiles on them, so relaying a wooden floor with
-    metal tiles stops it burning.
-- bugfix: Prying up a ruined floor leaves scraps of what its tiles were made of, instead
-    of always iron.
