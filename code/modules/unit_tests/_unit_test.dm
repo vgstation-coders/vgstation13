@@ -224,22 +224,22 @@ var/unit_test_report = "Unit tests haven't been run yet."
 		if(!deleted_something)
 			break
 
-// Gives the test area the air its turfs start with, if a test changed it. The turfs share the air of the zone
-// they are in, so this resets the whole zone, which is the same air anyway.
+// Gives the test area the air its turfs start with. The turfs share the air of the zone they are in, so this
+// resets the whole zone, which is the same air anyway.
 /datum/unit_test/proc/reset_test_area_air()
 	var/list/reset_zones = list()
 	for(var/turf/simulated/T in block(run_loc_bottom_left, run_loc_top_right))
 		var/datum/gas_mixture/initial_air = T.get_initial_air()
-		if(T.zone && !T.zone.invalid)
-			if(T.zone in reset_zones)
-				continue
-			reset_zones += T.zone
-			if(!T.zone.air.compare(initial_air))
-				// Scaled up to the volume of the zone
-				T.zone.air.copy_from(initial_air)
-				SSair.mark_zone_update(T.zone)
-		else if(!T.air || !T.air.compare(initial_air))
-			T.air = initial_air
+		// The turf's own air: what it has while it is in no zone, and what ChangeTurf() hands to the turf that replaces it
+		T.air = initial_air
+		if(!T.zone || (T.zone in reset_zones))
+			continue
+		reset_zones += T.zone
+		// A zone the air system has thrown away is reset too: until its turfs are given a new one, they read their air from it.
+		// Scaled up to the volume of the zone
+		T.zone.air.copy_from(initial_air)
+		if(!T.zone.invalid)
+			SSair.mark_zone_update(T.zone)
 
 // Escapes text for the message of a GitHub Actions workflow command.
 /proc/unit_test_escape_message(var/text)
