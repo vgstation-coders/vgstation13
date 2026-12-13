@@ -1,6 +1,3 @@
-// The mechs are put in the middle of the test area: a deleted mech can explode, and that
-// must stay inside the area, which is put back after each test.
-
 /datum/unit_test/mecha_generator_button/start()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
 	var/obj/item/mecha_parts/mecha_equipment/generator/G = allocate(/obj/item/mecha_parts/mecha_equipment/generator, M)
@@ -90,13 +87,15 @@
 	//Three analysable reagents (the known one plus the two new ones) cost three
 	//cooldowns; the non-analysable one cost none.
 	for(var/i in 1 to 3)
-		// world.time is rarely a whole number, so what is left of a cooldown that has just started can be a rounding error short of it
-		var/cooldown_left = M.get_equipment_cooldown(S.type)
-		if(cooldown_left < S.equip_cooldown - 0.01)
-			TEST_FAIL("The analysis held the gun for [cooldown_left] instead of its full equip cooldown of [S.equip_cooldown] at step [i].")
-		S.analyze_reagent_step()
+		// The time it is ready at is compared, not the time left: world.time is rarely a whole number, so the time left is rarely exact
+		if(M.equipment_cooldowns["[S.type]"] != world.time + S.equip_cooldown)
+			TEST_FAIL("The analysis did not start a full equip cooldown for step [i].")
 		if(S.is_ready())
 			TEST_FAIL("The syringe gun reported ready during analysis step [i].")
+		//Simulate that cooldown elapsing, which is when the scheduled step runs. Only then does a cooldown
+		//that is running again show the next reagent started one of its own.
+		M.equipment_cooldowns["[S.type]"] = world.time - 1
+		S.analyze_reagent_step()
 	var/list/expected = list(
 		"Analyzing reagents...",
 		"Analysis of Combat Nanobots failed",
@@ -113,8 +112,7 @@
 				TEST_FAIL("Message [i] was [M.shown_messages[i]], expected [expected[i]].")
 	if(S.analysis_pending)
 		TEST_FAIL("The analysis chain did not finish after three cooldowns.")
-	//Simulate the last equip cooldown elapsing.
-	M.equipment_cooldowns["[S.type]"] = world.time - 1
+	//The last equip cooldown has elapsed too.
 	if(!S.is_ready())
 		TEST_FAIL("The syringe gun stayed busy after the analysis chain finished.")
 
