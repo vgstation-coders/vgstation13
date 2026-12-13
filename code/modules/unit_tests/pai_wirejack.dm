@@ -58,6 +58,24 @@
 	switches++
 	return TRUE
 
+// Tests run after round start, so a new APC's initialize() finds the test area's own APC and deletes itself as the second one.
+// This one stays out of its area's power instead: it never becomes the area's APC, never sets the area's power channels,
+// never draws power and builds no terminal, so the area's real APC and its power are left exactly as they were.
+/obj/machinery/power/apc/wirejack_test
+	name = "wirejack test APC"
+
+/obj/machinery/power/apc/wirejack_test/initialize()
+	return
+
+/obj/machinery/power/apc/wirejack_test/update()
+	return
+
+/obj/machinery/power/apc/wirejack_test/process()
+	return
+
+/obj/machinery/power/apc/wirejack_test/finalise_terminal()
+	return
+
 // A bare host: the card's turf is the host's turf, as in a drone, a mech or a mulebot.
 /obj/machinery/wirejack_host
 	name = "wirejack test host"
@@ -134,7 +152,8 @@
 	table.wirejack_act(pai)
 	TEST_ASSERT_EQUAL(table.switches, 1, "A wirejacked table door did not switch state.")
 
-	var/obj/machinery/power/apc/apc = allocate(/obj/machinery/power/apc, near_loc)
+	var/obj/machinery/power/apc/wirejack_test/apc = allocate(/obj/machinery/power/apc/wirejack_test, near_loc)
+	TEST_ASSERT(!QDELETED(apc), "The test APC deleted itself as soon as it was built, so wirejacking it would test nothing.")
 	var/apc_locked = apc.locked
 	apc.wirejack_act(pai)
 	TEST_ASSERT_EQUAL(apc.locked, !apc_locked, "A wirejacked APC did not toggle its lock.")
