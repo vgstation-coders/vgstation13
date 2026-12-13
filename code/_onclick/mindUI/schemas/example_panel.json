@@ -1,0 +1,108 @@
+{
+	"version": 1,
+	"id": "example_panel",
+	"description": "Example of a data-driven window: a background, window controls, text bound to the host's data, a button calling the host and a repeated list.",
+	"anchor_x": "CENTER",
+	"anchor_y": "CENTER",
+	"elements": [
+		{
+			"id": "background",
+			"icon": "icons/ui/192x192.dmi",
+			"icon_state": "test_192x128",
+			"x": -80,
+			"y": -80,
+			"alpha": 180
+		},
+		{
+			"id": "close",
+			"kind": "close",
+			"x": 96,
+			"y": 32
+		},
+		{
+			"id": "move",
+			"kind": "move",
+			"x": -80,
+			"y": 32
+		},
+		{
+			"id": "title",
+			"x": -64,
+			"y": 24,
+			"mouse_opacity": 0,
+			"text": "{title}",
+			"text_width": 160,
+			"text_height": 16,
+			"font_size": "7pt",
+			"text_outline": "#000000"
+		},
+		{
+			"id": "hello",
+			"kind": "button",
+			"name": "Say hello",
+			"icon": "icons/ui/32x32.dmi",
+			"icon_state": "hello",
+			"x": -16,
+			"y": -16,
+			"tooltip_title": "Hello",
+			"tooltip": "Says hello to {title}.",
+			"action": "hello",
+			"click_state": "hello-click"
+		},
+		{
+			"id": "empty",
+			"x": -64,
+			"y": -64,
+			"mouse_opacity": 0,
+			"text": "Nothing to list.",
+			"text_height": 16,
+			"font_size": "7pt",
+			"text_color": "#aaaaaa",
+			"show_if": "!items"
+		}
+	],
+	"children": [
+		{
+			"id": "item",
+			"x": -64,
+			"y": -40,
+			"repeat": "items",
+			"columns": 0,
+			"step_x": 48,
+			"max": 3,
+			"elements": [
+				{
+					"id": "label",
+					"kind": "button",
+					"icon": "icons/ui/32x32.dmi",
+					"icon_state": "blank",
+					"y": -24,
+					"mouse_opacity": 2,
+					"tooltip": "{item.name}",
+					"text": "{index}. {item.name}",
+					"text_width": 48,
+					"text_height": 16,
+					"font_size": "6pt",
+					"action": "pick",
+					"params": {
+						"name": "{item.name}"
+					}
+				}
+			]
+		}
+	],
+	"preview_data": {
+		"title": "Example panel",
+		"items": [
+			{
+				"name": "Alpha"
+			},
+			{
+				"name": "Beta"
+			},
+			{
+				"name": "Gamma"
+			}
+		]
+	}
+}
