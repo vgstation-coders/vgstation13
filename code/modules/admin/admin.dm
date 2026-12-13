@@ -976,6 +976,27 @@ var/global/floorIsLava = 0
 		<a href='?src=\ref[src];shuttle_supercharge=1'>Make movement instant</a><br>
 		<a href='?src=\ref[src];shuttle_show_overlay=1'>Draw outline</a>
 		<hr>
+		<a href='?src=\ref[src];shuttle_request_dock=1'>Request docking with another shuttle</a> |
+		<a href='?src=\ref[src];shuttle_request_dock=1;force=1'>Force</a> |
+		<a href='?src=\ref[src];shuttle_request_dock=1;instant=1'>Instant</a><br>
+		<a href='?src=\ref[src];shuttle_toggle_auto_accept=1'>auto_accept_requests: <b>[selected_shuttle.auto_accept_requests ? "ON" : "OFF"]</b></a><br>
+		"}
+		if(selected_shuttle.pending_request)
+			var/datum/shuttle_dock_request/req = selected_shuttle.pending_request
+			var/role = (req.initiator == selected_shuttle) ? "OUTBOUND to" : "INBOUND from"
+			var/datum/shuttle/other = (req.initiator == selected_shuttle) ? req.target : req.initiator
+			var/secs_left = max(round((req.expires_at - world.time) * 0.1), 0)
+			dat += {"<b>Pending request:</b> [role] [other.name] ([secs_left]s remaining)<br>
+			<a href='?src=\ref[src];shuttle_force_accept=1'>Force accept</a> |
+			<a href='?src=\ref[src];shuttle_force_reject=1'>Force reject</a> |
+			<a href='?src=\ref[src];shuttle_force_cancel=1'>Force cancel</a><br>
+			"}
+		var/datum/shuttle_dock_request/active = selected_shuttle.active_dock
+		if(active)
+			dat += "<b>[active.state == SDR_STATE_DOCKED ? "Docked to" : (active.target_left ? "Flying to the empty dock of" : "Approaching")]:</b> [active.target.name]<br>"
+		for(var/datum/shuttle_dock_request/visit in selected_shuttle.visiting_requests)
+			dat += "<b>[visit.state == SDR_STATE_DOCKED ? "Docked here" : "Inbound"]:</b> [visit.initiator.name]<br>"
+		dat += {"<hr>
 		<a href='?src=\ref[src];shuttle_lockdown=1'>[selected_shuttle.lockdown ? "Lift lockdown" : "Lock down"]</a><br>
 		<a href='?src=\ref[src];shuttle_reset=1'>Reset</a><br>
 		<a href='?src=\ref[src];shuttle_delete=1'>Delete</a>

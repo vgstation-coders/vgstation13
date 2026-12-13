@@ -1,0 +1,3 @@
+# Problems test_tiny is known to have on OpenDream. tools/ci/opendream_map_test.py explains this file.
+Runtime in code/modules/randomMaps/transit.dm: Cannot get index 1 of null
+Runtime in maps/_map.dm: Cannot get index 1 of null
