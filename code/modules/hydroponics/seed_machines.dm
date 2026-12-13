@@ -85,7 +85,7 @@
 			playsound(src, 'sound/machines/twobeep.ogg', 50, 0)
 			loaded_disk = null
 
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/botany/conveyor_act(var/atom/movable/AM, var/obj/machinery/conveyor/CB)
 	if(istype(AM,/obj/item/seeds))
@@ -96,7 +96,7 @@
 			return FALSE
 		S.forceMove(src)
 		loaded_seed = AM
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		return TRUE
 
 	if(istype(AM,/obj/item/weapon/disk/botany))
@@ -114,7 +114,7 @@
 		AM.forceMove(src)
 
 		loaded_disk = AM
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		return TRUE
 	return FALSE
 
@@ -132,7 +132,7 @@
 				S.forceMove(src)
 			loaded_seed = W
 			to_chat(user, "You load [W] into [src].")
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 		return
 
 	if(istype(W,/obj/item/weapon/disk/botany))
@@ -156,7 +156,7 @@
 
 			loaded_disk = W
 			to_chat(user, "You load [W] into [src].")
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 
 		return
 	return ..()
