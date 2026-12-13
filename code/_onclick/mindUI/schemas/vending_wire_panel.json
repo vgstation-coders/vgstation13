@@ -71,7 +71,7 @@
 					"y": 9,
 					"layer": 11,
 					"tooltip_title": "Speaker switch",
-					"tooltip": "The speaker switch is {speaker_text}. Click to flip it.",
+					"tooltip": "The speaker switch is {speaker_text}.",
 					"action": "speaker"
 				},
 				{
