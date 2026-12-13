@@ -7,6 +7,9 @@ to tell an external watchdog what to do:
     Reboot, so the watchdog restarts the server; od-run switches to a staged update on the way.
   - data/SERVER_READY.txt exists: an update is pending (data/UPDATE_READY.txt) and the round is over.
     Restarted the same way.
+  - data/UPDATE_READY.txt exists and nobody has been online for EMPTY_UPDATE_RESTART seconds. vgstation13
+    only lets a waiting update go live from a round, and an empty lobby never starts one. Restarted the same
+    way. (The wait leaves time for the game to end an empty round and write SERVER_READY.txt itself.)
   - No answer HANG_FAILURES times in a row after the world has answered once: the server hung. It's
     killed, and od-supervise starts it again.
   - No answer within BOOT_TIMEOUT seconds of starting: the world never finished booting. Killed too.
@@ -21,6 +24,7 @@ import odlib  # noqa: E402
 from odlib import log, TopicError  # noqa: E402
 
 SERVER_READY = os.path.join(odlib.DATA_DIR, "SERVER_READY.txt")
+UPDATE_READY = os.path.join(odlib.DATA_DIR, "UPDATE_READY.txt")
 
 
 def server_run():
@@ -45,6 +49,7 @@ def main():
     invocation = None
     answered = False
     failures = 0
+    empty_since = None  # when the server was first seen empty with an update waiting
     while True:
         time.sleep(conf["POLL_INTERVAL"])
         run = server_run()
@@ -53,7 +58,7 @@ def main():
             continue
         pgid, inv, started = run
         if inv != invocation:
-            invocation, answered, failures = inv, False, 0
+            invocation, answered, failures, empty_since = inv, False, 0, None
 
         if os.path.exists(SERVER_READY):
             log("Restarting the server: the round is over and an update is waiting (data/SERVER_READY.txt)")
@@ -79,6 +84,17 @@ def main():
                 log("Restarting the server: the round ended (world.Reboot set force_restart)")
                 odlib.stop_server()
                 continue
+            if os.path.exists(UPDATE_READY) and odlib.player_count() == 0:
+                if empty_since is None:
+                    empty_since = time.time()
+                elif time.time() - empty_since >= conf["EMPTY_UPDATE_RESTART"]:
+                    log(f"Restarting the server: an update is waiting (data/UPDATE_READY.txt) and nobody has "
+                        f"been online for {time.time() - empty_since:.0f}s")
+                    odlib.stop_server()
+                    empty_since = None
+                    continue
+            else:
+                empty_since = None
 
         if answered and failures >= conf["HANG_FAILURES"]:
             log(f"Killing the server: no answer for {failures} polls in a row; the server looks hung")

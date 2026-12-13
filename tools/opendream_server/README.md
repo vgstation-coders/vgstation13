@@ -43,7 +43,7 @@ vgstation13 loads rust_g (`librust_g64.so`) for sprite sheets, logging, HTTP and
 
 1. `od-update` builds `releases/od<sha>-vg<sha>/` and points `~/od/staged` at it.
 2. If nobody is online, it restarts the server right away. Otherwise it writes `data/UPDATE_READY.txt`. vgstation13 then announces the update, ends the round early if everyone leaves, and writes `data/SERVER_READY.txt` when the round is over.
-3. `od-watchdog` sees `SERVER_READY.txt` (or `force_restart` after a normal round end) and stops the server. `od-supervise` starts it again, and on the way `od-run` moves `current` to the staged release and keeps the old one as `previous`.
+3. `od-watchdog` sees `SERVER_READY.txt` (or `force_restart` after a normal round end) and stops the server. It also stops it if everyone leaves before the round starts and nobody comes back for `EMPTY_UPDATE_RESTART` seconds (5 minutes by default), because an empty lobby never starts the round the game waits for. `od-supervise` starts it again, and on the way `od-run` moves `current` to the staged release and keeps the old one as `previous`.
 
 ## Layout (`~/od`)
 

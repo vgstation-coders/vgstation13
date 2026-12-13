@@ -20,6 +20,10 @@
 #HANG_FAILURES=6
 #BOOT_TIMEOUT=1800
 
+# An update that's waiting for the round to end goes live anyway once nobody has been online for this many
+# seconds: an empty lobby never starts the round the game waits for.
+#EMPTY_UPDATE_RESTART=300
+
 # A run that never answers a topic and exits within QUICK_EXIT_SECONDS (or hits BOOT_TIMEOUT) is a failed boot.
 # After FAILED_BOOTS_BEFORE_ROLLBACK of them in a row, the server goes back to the previous release.
 #QUICK_EXIT_SECONDS=300
