@@ -954,3 +954,20 @@
 		TEST_FAIL("the XGM ui_data exposes no gases")
 	if(!islist(ui["gases"][1]) || !("id" in ui["gases"][1]) || !("name" in ui["gases"][1]))
 		TEST_FAIL("an XGM ui_data gas entry has no id or name")
+
+// The tag from the payload takes the same sanitising as the typed one: nothing that needs HTML
+// escaping may reach the item name, and only text is a tag.
+/datum/unit_test/gps_tag_from_params_is_sanitised/start()
+	var/mob/living/carbon/human/user = parity_human()
+	var/obj/item/device/gps/unit = allocate(/obj/item/device/gps)
+	user.put_in_hands(unit)
+	unit.gpstag = "OLD"
+	parity_click(unit, "set_tag", list("new_tag" = "<b>"), user)
+	TEST_ASSERT_NOTEQUAL(unit.gpstag, "<b>", "An unsanitised tag reached the GPS.")
+	TEST_ASSERT_EQUAL(unit.gpstag, "OLD", "A tag that grows past the limit once escaped was accepted.")
+	parity_click(unit, "set_tag", list("new_tag" = list("a", "b")), user)
+	TEST_ASSERT_EQUAL(unit.gpstag, "OLD", "A list was accepted as a tag.")
+	parity_click(unit, "set_tag", list("new_tag" = 12345), user)
+	TEST_ASSERT_EQUAL(unit.gpstag, "OLD", "A number was accepted as a tag.")
+	parity_click(unit, "set_tag", list("new_tag" = "AB"), user)
+	TEST_ASSERT_EQUAL(unit.gpstag, "AB", "A plain tag was refused.")

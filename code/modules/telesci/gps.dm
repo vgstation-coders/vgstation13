@@ -157,6 +157,12 @@ var/list/all_GPS_list = list()
 				to_chat(usr, "<span class='caution'>You need to have the GPS in your hand to do that!</span>")
 				return TRUE
 			var/new_tag = params["new_tag"]
+			if(!isnull(new_tag))
+				// The tag in the payload takes the same sanitising as the typed one, and only
+				// text is a tag: a list or a number would reach length() and the item name.
+				if(!istext(new_tag))
+					return TRUE
+				new_tag = sanitize(new_tag)
 			if(!new_tag)
 				var/typed_tag = tgui_input_text(usr, "Please enter desired tag.", name, gpstag, 5, FALSE, FALSE)
 				if(!builtin && (usr.get_active_hand() != src || usr.incapacitated())) //second check in case some chucklefuck drops the GPS while typing the tag
