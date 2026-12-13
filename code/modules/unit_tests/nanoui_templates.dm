@@ -19,27 +19,23 @@
 /datum/unit_test/nanoui_templates/start()
 	var/list/discovered = discover_templates()
 
-	if (!length(discovered))
-		fail("Could not read [template_dir]; unit tests must run from a source checkout.")
-		return
+	TEST_ASSERT(length(discovered), "could not read [template_dir]; unit tests must run from a source checkout")
 
 	var/list/templates = list()
 	collect_files(template_dir, template_ext, templates)
 
-	if (!length(templates))
-		fail("No [template_ext] files found in [template_dir].")
-		return
+	TEST_ASSERT(length(templates), "no [template_ext] files found in [template_dir]")
 
 	if (!(layout_template in templates))
-		fail("[layout_template] is missing; every UI loads it as its layout.")
+		TEST_FAIL("[layout_template] is missing; every UI loads it as its layout.")
 
 	for (var/path in templates)
 		if (!list_has_exact_name(discovered, path) || !template_token_exists(path))
-			fail("[path] exists but is not discoverable by the nanomanager (flist + fexists).")
+			TEST_FAIL("[path] exists but is not discoverable by the nanomanager (flist + fexists).")
 
 		var/text = file2text(path)
 		if (!text || !length(text))
-			fail("[path] is empty.")
+			TEST_FAIL("[path] is empty.")
 			continue
 
 		check_template_includes(path, text)
@@ -84,7 +80,7 @@
 		var/token = read_quoted_token(text, index)
 		if (token && length(token) > length(template_ext) && !findtext(token, "\[") && !findtext(token, "]"))
 			if (!template_token_exists(token))
-				fail("[path] includes [token] but no template with exactly that name exists.")
+				TEST_FAIL("[path] includes [token] but no template with exactly that name exists.")
 		index = findtext(text, template_ext, index + length(template_ext))
 
 // Any template filename used by DM code that is not a dynamic string must
@@ -94,13 +90,9 @@
 	var/list/files = list()
 	collect_files(code_dir, code_ext, files)
 
-	if (!length(files))
-		fail("Could not read any [code_ext] files under [code_dir]; unit tests must run from a source checkout.")
-		return
+	TEST_ASSERT(length(files), "could not read any [code_ext] files under [code_dir]; unit tests must run from a source checkout")
 
-	if (!(scan_probe_file in files))
-		fail("Recursive scan did not reach [scan_probe_file]; the code-reference check is incomplete.")
-		return
+	TEST_ASSERT(scan_probe_file in files, "recursive scan did not reach [scan_probe_file], so the code-reference check is incomplete")
 
 	var/references_checked = 0
 
@@ -116,11 +108,11 @@
 				if (token && length(token) > length(template_ext) && !findtext(token, "\[") && !findtext(token, "]"))
 					references_checked++
 					if (!template_token_exists(token))
-						fail("[path] references [token] but no template with exactly that name exists.")
+						TEST_FAIL("[path] references [token] but no template with exactly that name exists.")
 			index = findtext(text, template_ext, index + length(template_ext))
 
 	if (!references_checked)
-		fail("Found no template references in [code_dir]; the reference scan is not working.")
+		TEST_FAIL("Found no template references in [code_dir]; the reference scan is not working.")
 
 // Walk left from the extension to the opening quote, but only across filename
 // characters. Anything else means this is not a plain string literal.
