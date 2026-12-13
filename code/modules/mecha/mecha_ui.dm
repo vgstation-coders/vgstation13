@@ -126,6 +126,7 @@
 						<div id='equipment_menu'>[get_equipment_menu()]</div>
 						<hr>
 						[(/obj/mecha/verb/eject in src.verbs)?"<a href='?src=\ref[src];eject=1'>Eject</a><br>":null]
+						[(integratedpai && occupant && !ispAI(occupant))?"<a href='?src=\ref[src];eject_pai=1'>Eject pAI card</a><br>":null]
 						"}
 	return output
 
@@ -253,6 +254,11 @@
 		if(usr != src.occupant && (get_dist(usr, src) > 1 || state != STATE_BOLTSEXPOSED))
 			return
 		go_out()
+	if(href_list["eject_pai"])
+		if(usr != src.occupant || ispAI(usr) || !integratedpai)
+			return
+		src.pai_release(src.pai_exit_turf())
+		return
 	if(href_list["toggle_lights"])
 		if(usr != src.occupant)
 			return
@@ -408,6 +414,11 @@
 		return
 	if(href_list["dna_lock"])
 		if(usr != src.occupant)
+			return
+		// A pAI's dna is its master's, and an unbound one has none at all, so it
+		// must never be sampled into the lock.
+		if(!src.occupant || ispAI(src.occupant) || !src.occupant.dna)
+			src.occupant_message("<span class='warning'>The DNA-lock cannot take a sample from this pilot.</span>")
 			return
 		if(src.occupant && (!istype(src.occupant, /obj/item/device/mmi/posibrain) || !istype(src.occupant, /obj/item/device/mmi)))
 			src.dna = src.occupant.dna.unique_enzymes
