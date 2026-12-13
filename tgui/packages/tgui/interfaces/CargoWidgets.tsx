@@ -60,7 +60,7 @@ export const CategoryList = (props: {
   const { act, groups, selected } = props;
 
   return (
-    <div style={{ float: 'left', width: '26%' }}>
+    <div style={{ width: '100%' }}>
       <div
         className="itemLabel"
         style={{ marginBottom: '3px', height: '21px' }}
@@ -97,7 +97,7 @@ export const PackBrowser = (props: { act: Act; data: CargoData }) => {
     data;
 
   return (
-    <div style={{ float: 'right', width: 'calc(74% - 20px)' }}>
+    <div style={{ width: '100%' }}>
       <span className="itemLabel" style={{ width: '23%' }}>
         Supply Crates
       </span>
