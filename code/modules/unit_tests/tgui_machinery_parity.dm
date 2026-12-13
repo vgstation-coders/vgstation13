@@ -54,10 +54,10 @@
 	TEST_ASSERT_EQUAL(prefs.get_pref(/datum/preference_setting/toggle/tgui_input_large), FALSE, "tgui_input_large did not give its default.")
 // Bleeding-Edge's /obj/machinery/Topic ran add_hiddenprint(usr) for every accepted act, which is how
 // the AME explosion names who last used the console (fingerprintslast).
+/// Returns TRUE if the shared gate let the act through.
 /obj/machinery/unit_test_bare_machine/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
-	. = ..()
-	if(.)
-		return
+	if(..())
+		return FALSE
 	return TRUE
 
 /datum/unit_test/machinery_act_records_hiddenprint/start()
@@ -74,3 +74,26 @@
 	// A keyed mob left in the test area would be replaced by a ghost when it is deleted.
 	user.key = null
 	TEST_ASSERT_EQUAL(last, "unit_test_hiddenprint", "An accepted act did not record who used the machine.")
+// Bleeding-Edge's Topic refused a dead or unconscious user, silicons included; only a living silicon
+// (and an admin ghost) got through.
+/datum/unit_test/machinery_refuses_dead_silicons/start()
+	var/mob/living/silicon/ai/ai = allocate(/mob/living/silicon/ai)
+	var/mob/living/silicon/robot/borg = allocate(/mob/living/silicon/robot)
+	var/obj/machinery/unit_test_bare_machine/machine = allocate(/obj/machinery/unit_test_bare_machine)
+	machine.stat = 0
+	var/datum/tgui/ai_ui = allocate(/datum/tgui, ai, machine, "ChemDispenser", "Chem Dispenser")
+	var/datum/tgui/borg_ui = allocate(/datum/tgui, borg, machine, "ChemDispenser", "Chem Dispenser")
+
+	usr = ai
+	var/living_ai = machine.ui_act("anything", list(), ai_ui)
+	ai.stat = DEAD
+	var/dead_ai = machine.ui_act("anything", list(), ai_ui)
+	usr = borg
+	var/living_borg = machine.ui_act("anything", list(), borg_ui)
+	borg.stat = UNCONSCIOUS
+	var/sleeping_borg = machine.ui_act("anything", list(), borg_ui)
+	usr = null
+	TEST_ASSERT_EQUAL(living_ai, TRUE, "A living AI was refused.")
+	TEST_ASSERT_EQUAL(living_borg, TRUE, "A living cyborg was refused.")
+	TEST_ASSERT_EQUAL(dead_ai, FALSE, "A dead AI used a machine.")
+	TEST_ASSERT_EQUAL(sleeping_borg, FALSE, "An unconscious cyborg used a machine.")

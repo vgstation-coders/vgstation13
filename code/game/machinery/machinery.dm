@@ -608,7 +608,9 @@ a {
 		return
 	if(!ui_works_broken() && (stat & (BROKEN|NOPOWER|FORCEDISABLE)))
 		return TRUE
-	if(usr && !isAdminGhost(usr) && !issilicon(usr) && (usr.restrained() || usr.lying || usr.stat))
+	// Like the old Topic: only an admin ghost (or any ghost on a ghost_write machine) skips the user
+	// checks. A dead or unconscious silicon is refused too.
+	if(usr && !canGhostWrite(usr, src, "", ghost_write ? PERMIT_ALL : 0) && (usr.restrained() || usr.lying || usr.stat))
 		return TRUE
 	// The old Topic recorded the user of every accepted act; the AME explosion log reads it.
 	add_hiddenprint(usr)
