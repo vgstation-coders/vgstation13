@@ -42,6 +42,12 @@
 /datum/unit_test/sqlite/start()
 	test_prefs = new
 	test_prefs.clear_db()
+	// All migrations above the baseline must record, 032 included (a no-op on SQLite: the column
+	// stays, see that file). Read the table: the controller's own version cache is only filled on
+	// construction, so it still says 29 right after migrating.
+	var/list/migration_rows = migration_controller_sqlite.query("SELECT version FROM _migrations WHERE pkgID = 'ss13_prefs'")
+	TEST_ASSERT(migration_rows && migration_rows.len, "the ss13_prefs migrations did not record")
+	TEST_ASSERT_EQUAL(text2num(migration_rows[1]["version"]), 32, "the ss13_prefs migrations did not all record")
 	var/dummy_ckey = "this_ckey_does_not_exist" // this dummy ckey contains _, so we won't ever accidentally collide with an existing ckey
 	var/DEFAULT_SLOT = 1
 
