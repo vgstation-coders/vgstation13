@@ -1,8 +1,8 @@
-/datum/migration/sqlite/ss13_prefs/_031
-	id = 31
+/datum/migration/sqlite/ss13_prefs/_032
+	id = 32
 	name = "Full Body Prosthesis Limbs"
 
-/datum/migration/sqlite/ss13_prefs/_031/up()
+/datum/migration/sqlite/ss13_prefs/_032/up()
 	if(!hasColumn("limbs","chest"))
 		if(!execute("ALTER TABLE `limbs` ADD COLUMN `chest` TEXT"))
 			return FALSE
@@ -14,7 +14,7 @@
 			return FALSE
 	return TRUE
 
-/datum/migration/sqlite/ss13_prefs/_031/down()
+/datum/migration/sqlite/ss13_prefs/_032/down()
 	if(hasColumn("limbs","chest"))
 		if(!execute("ALTER TABLE `limbs` DROP COLUMN `chest`"))
 			return FALSE

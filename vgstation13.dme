@@ -1970,6 +1970,7 @@
 #include "code\modules\migrations\SS13_Prefs\029-wage-ratio.dm"
 #include "code\modules\migrations\SS13_Prefs\030-plane-filters.dm"
 #include "code\modules\migrations\SS13_Prefs\031-diegetic-vendors.dm"
+#include "code\modules\migrations\SS13_Prefs\032-fbp-limbs.dm"
 #include "code\modules\migrations\SS13_Prefs\_base.dm"
 #include "code\modules\mining\abandonedcrates.dm"
 #include "code\modules\mining\debug_shit.dm"
