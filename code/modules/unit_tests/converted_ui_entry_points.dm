@@ -48,6 +48,7 @@
 	var/datum/xgm_data/real_xgm = XGM
 	XGM = spy
 	open_xgm_panel(admin)
+	XGM = real_xgm
 	assert_eq(spy.opened, TRUE)
 	qdel(admin)
 
