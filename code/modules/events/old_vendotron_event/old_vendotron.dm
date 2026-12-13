@@ -6,6 +6,8 @@
 	icon_vend = "Old_Vendotron-vend"
 	unhackable = TRUE
 	mech_flags = MECH_SCAN_FAIL
+	mind_ui_schema = "vending_old_vendotron"
+	mind_ui_make_products = FALSE // its odd stock isn't all fit to be made and deleted just to see how it looks
 	var/mob/living/simple_animal/hostile/old_vendotron/mob_vendotron // This is where the old vendortron will be recorded
 	var/list/commonStock = list(
 		/obj/item/pizzabox/meat = 50,
