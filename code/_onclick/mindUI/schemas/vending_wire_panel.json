@@ -1,0 +1,148 @@
+{
+	"version": 1,
+	"id": "vending_wire_panel",
+	"description": "The wire panel the diegetic vending machines show beside them while their maintenance hatch is open: wires, lights, speaker switch and return box printer. 128x112 pixels. Machine schemas include it with a /datum/mind_ui/vending_controls/wire_panel child. See code/_onclick/mindUI/vending/vending_window.dm",
+	"children": [
+		{
+			"id": "wire_panel",
+			"show_if": "panel_open",
+			"elements": [
+				{
+					"id": "panel",
+					"icon": "icons/ui/vending/wire_panel.dmi",
+					"icon_state": "panel",
+					"layer": 10.375
+				},
+				{
+					"id": "orange_light",
+					"kind": "button",
+					"name": "Orange light",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "{led_orange}",
+					"x": 10,
+					"y": 10,
+					"layer": 11,
+					"tooltip_title": "Orange light",
+					"tooltip": "The orange light is {orange_text}."
+				},
+				{
+					"id": "red_light",
+					"kind": "button",
+					"name": "Red light",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "{led_red}",
+					"x": 22,
+					"y": 10,
+					"layer": 11,
+					"tooltip_title": "Red light",
+					"tooltip": "The red light is {red_text}."
+				},
+				{
+					"id": "green_light",
+					"kind": "button",
+					"name": "Green light",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "{led_green}",
+					"x": 34,
+					"y": 10,
+					"layer": 11,
+					"tooltip_title": "Green light",
+					"tooltip": "The green light is {green_text}."
+				},
+				{
+					"id": "id_light",
+					"kind": "button",
+					"name": "ID light",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "{led_id}",
+					"x": 46,
+					"y": 10,
+					"layer": 11,
+					"tooltip_title": "Light",
+					"tooltip": "A {id_text} light is on."
+				},
+				{
+					"id": "speaker",
+					"kind": "button",
+					"name": "Speaker switch",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "{speaker_state}",
+					"x": 68,
+					"y": 9,
+					"layer": 11,
+					"tooltip_title": "Speaker switch",
+					"tooltip": "The speaker switch is {speaker_text}. Click to flip it.",
+					"action": "speaker"
+				},
+				{
+					"id": "printer",
+					"kind": "button",
+					"name": "Return box printer",
+					"icon": "icons/ui/vending/parts.dmi",
+					"icon_state": "{printer_state}",
+					"x": 90,
+					"y": 11,
+					"layer": 11,
+					"tooltip_title": "Return box printer",
+					"tooltip": "The return box printer is {printer_text}."
+				}
+			],
+			"children": [
+				{
+					"id": "wires",
+					"x": 12,
+					"y": 36,
+					"repeat": "wires",
+					"as": "wire",
+					"columns": 0,
+					"step_x": 28,
+					"max": 4,
+					"elements": [
+						{
+							"id": "wire",
+							"type": "/obj/abstract/mind_ui_element/hoverable/vending_wire",
+							"layer": 11
+						}
+					]
+				}
+			]
+		}
+	],
+	"preview_data": {
+		"panel_open": 1,
+		"wires": [
+			{
+				"colour": "red",
+				"cut": 0,
+				"attached": 0
+			},
+			{
+				"colour": "blue",
+				"cut": 1,
+				"attached": 0
+			},
+			{
+				"colour": "green",
+				"cut": 0,
+				"attached": 1
+			},
+			{
+				"colour": "black",
+				"cut": 0,
+				"attached": 0
+			}
+		],
+		"led_orange": "led_off",
+		"orange_text": "off",
+		"led_red": "led_red_blink",
+		"red_text": "blinking",
+		"led_green": "led_green",
+		"green_text": "on",
+		"led_id": "led_purple",
+		"id_text": "purple",
+		"speaker_state": "speaker_on",
+		"speaker_text": "on",
+		"printer_state": "printer_empty",
+		"printer_text": "unloaded. Insert cardboard"
+	}
+}
