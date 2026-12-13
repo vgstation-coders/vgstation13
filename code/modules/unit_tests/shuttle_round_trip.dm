@@ -2,6 +2,11 @@
 // and leave B as they found it. Every turf of the shuttle and of the ground at B is recorded before the trip and
 // compared after it, along with the records kept by turf (day/night, weather, camera chunks, lighting).
 // See move_to_dock() and move_area_to() in code/datums/shuttle.dm.
+// This test doesn't use the test area: it needs the map's real shuttles and their destinations, and CI runs it on the
+// Odyssey, which has a ship and no test area. Every shuttle it moves is put back at the port it started at, and the
+// destination port it may make for the ship is deleted. The vLevel that port is in, the parking vLevels and ports made
+// for a shuttle docking alongside the ship, and a vox skipjack it loads stay, like those the game makes: vLevels can't
+// be given back.
 
 // Most lines logged per field per trip, so a field that differs on every turf doesn't flood the log
 #define SHUTTLE_ROUND_TRIP_MAX_LINES 10
@@ -14,6 +19,7 @@
 	var/list/objects = list() // atom/movable = list(field = value)
 
 /datum/unit_test/shuttle_round_trip
+	uses_test_area = FALSE
 	// Differences this test already knows about, with the issue that reports each, or "new". They're logged instead of
 	// failing the test. Take one off once its fix is merged, so the test catches it coming back. One that no shuttle
 	// shows any more is logged too.
@@ -37,6 +43,7 @@
 		"object.where /obj/effect/edge_overlay" = "new: edge overlays next to a shuttle are deleted when it leaves"
 	)
 	var/list/start_ports = list() // shuttle = destination port it started at
+	var/obj/docking_port/destination/made_port // The destination check_ship() made for the ship, if it made one
 	var/list/expected_seen = list() // expected failure = differences found
 	var/list/trip_counts = list() // field = differences found during the current trip
 
@@ -110,16 +117,16 @@
 	world.log << "[type]: [label]: [hull.len] hull turfs in [S.linked_areas.len] area\s, [here.len] turfs recorded around them, [there.len] at [B.areaname][carried_names.len ? ", carrying [english_list(carried_names)]" : ""][crushed.len ? ", crushing [crushed.len] thing\s there" : ""]"
 
 	if(!S.move_to_dock(B, ignore_innacuracy = TRUE) || S.current_port != B)
-		fail("[label]: couldn't move to [B.areaname]")
+		TEST_FAIL("[label]: couldn't move to [B.areaname]")
 		return
 	for(var/datum/shuttle/C in carried)
 		if(C.current_port != carried[C] || !S.has_area(get_area(C.current_port)))
-			fail("[label]: [C.name] didn't come along to [B.areaname]")
+			TEST_FAIL("[label]: [C.name] didn't come along to [B.areaname]")
 	if(!S.move_to_dock(A, ignore_innacuracy = TRUE) || S.current_port != A)
-		fail("[label]: couldn't move back to [A.areaname] from [B.areaname]")
+		TEST_FAIL("[label]: couldn't move back to [A.areaname] from [B.areaname]")
 		return
 	if(get_turf(S.linked_port) != home)
-		fail("[label]: came back to [describe_turf(get_turf(S.linked_port), home)], not to where it left from ([home.x],[home.y],[home.z])")
+		TEST_FAIL("[label]: came back to [describe_turf(get_turf(S.linked_port), home)], not to where it left from ([home.x],[home.y],[home.z])")
 
 	compare(here_before, take_snapshot(here, home, here_before), "[label]: back at [A.areaname]")
 	compare(there_before, take_snapshot(there, landing_origin, there_before, crushed), "[label]: left behind at [B.areaname]")
@@ -415,9 +422,9 @@
 			world.log << "[type]: expected ([expected_failures[expected]]): [line]"
 		return
 	if(count <= SHUTTLE_ROUND_TRIP_MAX_LINES)
-		fail(line)
+		TEST_FAIL(line)
 	else if(count == SHUTTLE_ROUND_TRIP_MAX_LINES + 1)
-		fail("... more [field] differences on this trip aren't listed")
+		TEST_FAIL("... more [field] differences on this trip aren't listed")
 
 // The entry of expected_failures that covers this difference, if any
 /datum/unit_test/shuttle_round_trip/proc/expected_failure(field, atom/thing)
@@ -437,10 +444,10 @@
 		world.log << "[type]: skipped the ship trip, [map.nameLong] has no ship shuttle"
 		return
 	if(!ship.parking_port)
-		fail("[ship.name] has no parking port")
+		TEST_FAIL("[ship.name] has no parking port")
 		return
 	if(ship.current_port != ship.parking_port && !ship.move_to_dock(ship.parking_port, ignore_innacuracy = TRUE))
-		fail("[ship.name] couldn't move to its parking port")
+		TEST_FAIL("[ship.name] couldn't move to its parking port")
 		return
 
 	var/list/aboard = find_shuttle_aboard(ship)
@@ -448,6 +455,8 @@
 		// The skipjack only exists once a vox raid loads it. It docks at the ship's breaches, if the map has them.
 		load_dungeon(/datum/map_element/dungeon/vox_shuttle, 0, TRUE)
 		vox_shuttle.initialize()
+		// So put_everything_back() takes it home too, however this ends
+		start_ports[vox_shuttle] = vox_shuttle.current_port
 		aboard = find_shuttle_aboard(ship)
 	var/datum/shuttle/carried
 	var/obj/docking_port/destination/carried_home
@@ -458,7 +467,7 @@
 		carried_home = carried.current_port
 		var/obj/docking_port/destination/carry_port = aboard[2]
 		if(!carried.move_to_dock(carry_port, ignore_innacuracy = TRUE) || ship.carried_shuttle_at(carry_port) != carried)
-			fail("[carried.name] couldn't dock aboard [ship.name] at [carry_port.areaname]")
+			TEST_FAIL("[carried.name] couldn't dock aboard [ship.name] at [carry_port.areaname]")
 			carried = null
 
 	var/datum/shuttle/alongside
@@ -487,6 +496,10 @@
 		side = min(ALLOCATION_FULL, side)
 		var/datum/virtual_z/vz = create_parking_vlevel(ship, side, side, "round trip test")
 		B = create_destination_port_facing(locate(vz.x_min + round(side / 2), vz.y_min + round(side / 2), vz.z()), ship.linked_port.dir, "round trip test")
+		if(!B)
+			TEST_FAIL("Couldn't make a destination for [ship.name] in a [side]x[side] test vLevel")
+			return // put_everything_back() takes every shuttle home
+		made_port = B
 	var/label = "[ship.name] ([ship.type]), [ship.current_port.areaname] to [B.areaname] and back"
 	if(carried)
 		label += ", carrying [carried.name]"
@@ -494,13 +507,13 @@
 		label += ", with [alongside.name] docked alongside"
 	round_trip(ship, B, alongside ? list(alongside) : null, label)
 	if(alongside && alongside.active_dock)
-		fail("[label]: [alongside.name] is still docked to [ship.name], which left and came back")
+		TEST_FAIL("[label]: [alongside.name] is still docked to [ship.name], which left and came back")
 
 	// Undock both, the carried shuttle first so the ship doesn't take it along later
 	if(carried && carried_home && !QDELETED(carried_home) && carried.current_port != carried_home && !carried.move_to_dock(carried_home, ignore_innacuracy = TRUE))
-		fail("Couldn't put [carried.name] back at [carried_home.areaname]")
+		TEST_FAIL("Couldn't put [carried.name] back at [carried_home.areaname]")
 	if(alongside && alongside_home && !QDELETED(alongside_home) && alongside.current_port != alongside_home && !alongside.move_to_dock(alongside_home, ignore_innacuracy = TRUE))
-		fail("Couldn't put [alongside.name] back at [alongside_home.areaname]")
+		TEST_FAIL("Couldn't put [alongside.name] back at [alongside_home.areaname]")
 
 // The biggest shuttle that docks at a free destination port aboard the ship and comes along when it moves: list(shuttle, port)
 /datum/unit_test/shuttle_round_trip/proc/find_shuttle_aboard(datum/shuttle/ship)
@@ -544,14 +557,24 @@
 		return FALSE
 	return TRUE
 
+// Every shuttle back at the port it started at, then the port made for the ship deleted. start() calls it however
+// the checks ended: a runtime in one of them only stops that proc.
 /datum/unit_test/shuttle_round_trip/proc/put_everything_back()
-	for(var/datum/shuttle/S in start_ports)
-		var/obj/docking_port/destination/home = start_ports[S]
-		if(!home || QDELETED(home) || S.current_port == home)
-			continue
-		if(home.docked_with && home.docked_with != S.linked_port)
-			continue
-		if(!S.move_to_dock(home, ignore_innacuracy = TRUE))
-			fail("Couldn't put [S.name] back at [home.areaname]")
+	// A second pass, in case a shuttle's home was taken by one that hadn't gone home yet. Failures are reported on it.
+	for(var/pass in 1 to 2)
+		for(var/datum/shuttle/S in start_ports)
+			var/obj/docking_port/destination/home = start_ports[S]
+			if(!home || QDELETED(home) || S.current_port == home)
+				continue
+			if(home.docked_with && home.docked_with != S.linked_port)
+				if(pass == 2)
+					TEST_FAIL("Couldn't put [S.name] back at [home.areaname], something else is docked there")
+				continue
+			if(!S.move_to_dock(home, ignore_innacuracy = TRUE) && pass == 2)
+				TEST_FAIL("Couldn't put [S.name] back at [home.areaname]")
+	// A shuttle still docked there couldn't be put back, which has failed the test already
+	if(made_port && !QDELETED(made_port) && !made_port.docked_with)
+		qdel(made_port)
+	made_port = null
 
 #undef SHUTTLE_ROUND_TRIP_MAX_LINES
