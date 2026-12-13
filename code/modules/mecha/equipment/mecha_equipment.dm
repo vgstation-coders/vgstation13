@@ -55,14 +55,6 @@
 	if(chassis)
 		send_byjax(chassis.occupant,"exosuit.browser","\ref[src]",get_equip_info())
 
-/obj/item/mecha_parts/mecha_equipment/proc/do_after_cooldown(target=1, delay_mult=1)
-	start_cooldown(delay_mult)
-	sleep(equip_cooldown * delay_mult)
-	set_ready_state(1)
-	if(target && chassis)
-		return 1
-	return 0
-
 /obj/item/mecha_parts/mecha_equipment/New()
 	..()
 	if(istype(loc,/obj/mecha))
