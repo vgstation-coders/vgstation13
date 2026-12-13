@@ -678,11 +678,21 @@
 // Disposal bin and compactor
 // ---------------------------------------------------------------------------
 
+// New() schedules handle_trunk() with spawn(5), which fires after the test has deleted the bin.
+// The tests call it themselves, so the deferred call is dropped once the bin is gone.
+/obj/machinery/disposal/unit_test/handle_trunk()
+	if(loc)
+		..()
+
+/obj/machinery/disposal/compactor/unit_test/handle_trunk()
+	if(loc)
+		..()
+
 /datum/unit_test/tgui_parity_b/disposal_bin/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/disposal/machine = allocate(/obj/machinery/disposal)
-	// New() finds the trunk 5 ticks later, and that has to happen before the bin is deleted.
-	sleep(6)
+	var/obj/machinery/disposal/unit_test/machine = allocate(/obj/machinery/disposal/unit_test)
+	// New() looks for the trunk from a spawn(); do it now instead of waiting for it.
+	machine.handle_trunk()
 	var/datum/tgui/ui = parity_ui(user, machine, "DisposalBin")
 
 	machine.mode = 0
@@ -706,9 +716,9 @@
 
 /datum/unit_test/tgui_parity_b/compactor/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/disposal/compactor/machine = allocate(/obj/machinery/disposal/compactor)
-	// New() finds the trunk 5 ticks later, and that has to happen before the bin is deleted.
-	sleep(6)
+	var/obj/machinery/disposal/compactor/unit_test/machine = allocate(/obj/machinery/disposal/compactor/unit_test)
+	// New() looks for the trunk from a spawn(); do it now instead of waiting for it.
+	machine.handle_trunk()
 	var/datum/tgui/ui = parity_ui(user, machine, "DisposalBin")
 	machine.anchored = 1
 	machine.req_access = list()
