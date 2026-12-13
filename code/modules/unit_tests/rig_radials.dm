@@ -82,7 +82,8 @@
 	var/list/choices = suit.get_module_radial_choices()
 	TEST_ASSERT_EQUAL(choices.len, 1, "A suit with one passive and one switchable module did not offer exactly one radial choice.")
 	TEST_ASSERT_EQUAL(choices[1][1], switchable, "The radial choice is not the switchable module.")
-	TEST_ASSERT_EQUAL(choices.Find(passive), 0, "The passive module is among the radial choices.")
+	for(var/list/choice in choices) //Each choice is list(module, icon, label), never a bare module.
+		TEST_ASSERT(choice[1] != passive, "The passive module is among the radial choices.")
 
 /datum/unit_test/rig_radials/nothing_switchable_gives_no_radial_choices/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
