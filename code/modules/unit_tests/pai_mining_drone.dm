@@ -518,3 +518,21 @@
 	var/start_health = target.health
 	pilot.ClickOn(target, "")
 	TEST_ASSERT_EQUAL(target.health, start_health, "The slotted pAI made the mining drone attack a cow of its own faction.")
+
+// A slotted pAI is wired into its host, so the minebot's own emp_act must reach
+// it the same way the exosuit's does. The minebot is a living mob, and
+// /mob/living/emp_act recurses over get_contents(), which includes the card.
+/datum/unit_test/pai_mining_drone/emp_reaches_slotted_pai/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	pai.software += SOFT_RT // Deterministic 15 s silence and no death roll.
+	var/obj/item/device/paicard/card = pai.card
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+	TEST_ASSERT(slot_pai(drone, card, user), "The card could not be slotted into the mining drone.")
+	TEST_ASSERT_EQUAL(pai.silence_time, null, "The pAI started out silenced.")
+
+	drone.emp_act(2)
+
+	TEST_ASSERT(pai.silence_time && pai.silence_time > world.time, "The mining drone EMP did not reach its slotted pAI.")
+	TEST_ASSERT_EQUAL(drone.integratedpai, card, "The EMP unslotted the card from the mining drone.")
+	TEST_ASSERT_EQUAL(card.loc, drone, "The EMP moved the card out of the mining drone.")
