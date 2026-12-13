@@ -1,0 +1,16 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Detaching a mech clamp while it is loading something no longer leaves that
+    object anchored in place. The same goes for a clamp that is destroyed while loading,
+    and for a load that fails.
+- bugfix: Mech drills no longer stop working after being used on a wall they cannot
+    break.
+- bugfix: A mech drill finishes what it started if the pilot gets out before it is
+    done.
+- bugfix: Detaching the abductor module during an abduction no longer leaves the mech
+    raised over its beam.
+- bugfix: The abductor's prober no longer hides its item in someone who was ejected
+    during the probe.
+- bugfix: Destroying a mech storage rack that is not fitted to a mech drops its contents
+    on the floor.
