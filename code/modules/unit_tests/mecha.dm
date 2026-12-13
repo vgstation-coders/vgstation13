@@ -655,6 +655,9 @@
 		TEST_FAIL(err)
 	unit_test_mecha_drop_timers(J)
 	qdel(M)
+	//That space includes the centre turf: the sections below need the floor back under their exosuits.
+	for(var/turf/N in orange(1, S))
+		N.ChangeTurf(/turf/simulated/floor)
 	S.ChangeTurf(/turf/simulated/floor)
 
 	var/obj/mecha/combat/gygax/GM = allocate(/obj/mecha/combat/gygax, T)
