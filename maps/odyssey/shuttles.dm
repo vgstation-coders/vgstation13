@@ -478,6 +478,39 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /datum/emergency_shuttle/odyssey
 	var/obj/effect/overlay/bluespacify/bs_overlay // Single shared overlay instance
+	var/comms_down_since = 0 // world.time since nobody aboard could call the Recall Jump, 0 while someone can. See check_comms_outage().
+	var/comms_outage_delay = 5 MINUTES // Longer than a grid check, which cuts the power for up to 4 minutes
+
+// Nobody aboard can call the Recall Jump when no communications console works and no AI is awake. Destroying or
+// breaking the bridge console starts the jump at once (trigger_bluespace_jump()), but a console that loses its power,
+// say to the explosion that wrecked the engine, can't call it either. If that lasts comms_outage_delay, the jump
+// starts by itself, so the round can still end. Bring a console back and it can cancel the jump as usual.
+/datum/emergency_shuttle/odyssey/proc/check_comms_outage()
+	if(online || departed || shutdown || location != SHUTTLE_ON_STANDBY || !world.has_round_started() || jump_caller_available())
+		comms_down_since = 0
+		return
+	if(!comms_down_since)
+		comms_down_since = world.time
+		return
+	if(world.time - comms_down_since < comms_outage_delay)
+		return
+	comms_down_since = 0
+	incall()
+	if(!online) // Something refused the call
+		return
+	captain_announce("Contact with the [map.nameLong]'s bridge communications array has been lost for [round(comms_outage_delay / (1 MINUTES))] minutes; Central Command cannot authorize continued exploration operations. Automated emergency protocol engaged: the Recall Jump is now charging for immediate return to Central Command.")
+	log_game("No working communications console for [round(comms_outage_delay / (1 MINUTES))] minutes. Recall Jump initiated.")
+	message_admins("No working communications console for [round(comms_outage_delay / (1 MINUTES))] minutes. Recall Jump initiated.", 1)
+
+// Whether a communications console or an AI aboard could call the Recall Jump right now
+/datum/emergency_shuttle/odyssey/proc/jump_caller_available()
+	for(var/obj/machinery/computer/communications/C in machines)
+		if(isturf(C.loc) && C.z != map.zCentcomm && !(C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+			return TRUE
+	for(var/mob/living/silicon/ai/A in player_list)
+		if(!A.stat && A.client && isturf(A.loc) && A.z != map.zCentcomm)
+			return TRUE
+	return FALSE
 
 /datum/emergency_shuttle/odyssey/get_linked_port()
 	return odyssey_shuttle ? odyssey_shuttle.linked_port : null
@@ -519,6 +552,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	return "<b>Unknown</b>"
 
 /datum/emergency_shuttle/odyssey/process()
+#if !UNIT_TESTS_AUTORUN // Tests unpower consoles and move the ship; a jump starting partway through would upset them
+	check_comms_outage()
+#endif
 	if(!online || shutdown)
 		return
 

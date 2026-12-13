@@ -482,3 +482,66 @@
 		A.contents += new_turf
 		CHECK_TICK
 	return vz
+
+// On the Odyssey, the Recall Jump starts by itself once nobody aboard has been able to call it for a while, e.g. because
+// the bridge communications console lost its power to the blast that wrecked the engine. See check_comms_outage().
+// Only the Odyssey compiles its shuttles.
+#ifdef MAP_OVERRIDE
+#if MAP_OVERRIDE == 19
+/datum/unit_test/odyssey_comms_outage_jump
+	uses_test_area = FALSE
+
+/datum/unit_test/odyssey_comms_outage_jump/start()
+	var/datum/emergency_shuttle/odyssey/E = emergency_shuttle
+	TEST_ASSERT(istype(E), "The emergency shuttle controller is [emergency_shuttle ? emergency_shuttle.type : "missing"], not the Odyssey's")
+	TEST_ASSERT(!E.online && !E.departed && !E.shutdown, "The Recall Jump is already under way or disabled, can't check it starts")
+	var/list/consoles = list()
+	for(var/obj/machinery/computer/communications/C in machines)
+		if(isturf(C.loc) && C.z != map.zCentcomm && !(C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+			consoles += C
+	TEST_ASSERT(consoles.len, "Found no working communications console aboard")
+	if(!E.jump_caller_available())
+		TEST_FAIL("A working communications console doesn't count as a way to call the Recall Jump")
+
+	for(var/obj/machinery/computer/communications/C in consoles)
+		C.stat |= NOPOWER
+	var/obj/machinery/computer/communications/first = consoles[1]
+
+	if(E.jump_caller_available())
+		TEST_FAIL("An unpowered communications console counts as a way to call the Recall Jump")
+	E.comms_down_since = 0
+	E.check_comms_outage()
+	if(!E.comms_down_since)
+		TEST_FAIL("No working communications console wasn't noticed")
+	if(E.online)
+		TEST_FAIL("The Recall Jump started as soon as the consoles lost power")
+
+	E.comms_down_since = world.time - E.comms_outage_delay + 1
+	E.check_comms_outage()
+	if(E.online)
+		TEST_FAIL("The Recall Jump started before the consoles had been down for [E.comms_outage_delay / 10] seconds")
+
+	first.stat &= ~NOPOWER
+	E.check_comms_outage()
+	if(E.comms_down_since)
+		TEST_FAIL("Powering a console back didn't end the outage")
+	first.stat |= NOPOWER
+
+	E.check_comms_outage()
+	E.comms_down_since = world.time - E.comms_outage_delay
+	E.check_comms_outage()
+	if(!E.online || E.direction != EMERGENCY_SHUTTLE_GOING_TO_STATION)
+		TEST_FAIL("The Recall Jump didn't start after the consoles had been down for [E.comms_outage_delay / 10] seconds")
+
+	// Put everything back
+	for(var/obj/machinery/computer/communications/C in consoles)
+		C.stat &= ~NOPOWER
+	E.online = 0
+	E.direction = EMERGENCY_SHUTTLE_STANDBY
+	E.endtime = null
+	E.comms_down_since = 0
+	odyssey_shuttle.bluespace_jump_state = 0 // JUMP_NONE
+	for(var/area/hallway/A in areas)
+		A.readyreset()
+#endif
+#endif
