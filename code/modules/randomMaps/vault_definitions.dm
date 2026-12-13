@@ -16,6 +16,10 @@ var/list/existing_vaults = list()
 	var/spawn_cost = 3	//The amount of "points" a vault costs to spawn, much larger/complicated vaults costing more, with simpler costing less
 	//Spawn cost's will be defined even if inheretence makes it redundant, this is because vault makers are often less experienced with code and so the clarity will help
 
+	/// The vault's footprint as list(x1, y1, x2, y2, z), so SSmob can skip its mobs while no player is near.
+	/// Null when the vault's vLevel pauses its own mobs already (scanner encounters, planets).
+	var/list/pause_bounds
+
 /datum/map_element/vault/initialize(list/objects)
 	..(objects)
 	existing_vaults.Add(src)
@@ -25,12 +29,24 @@ var/list/existing_vaults = list()
 	if(!zlevel_base_turf_type)
 		zlevel_base_turf_type = /turf/space
 
+	// Measured from the spawned turfs, which already account for rotation
+	var/x1 = INFINITY
+	var/y1 = INFINITY
+	var/x2 = 0
+	var/y2 = 0
 	for(var/turf/new_turf in objects)
 		if(new_turf.type == base_turf_type) //New turf is vault's base turf
 			if(new_turf.type != zlevel_base_turf_type) //And vault's base turf differs from zlevel's base turf
 				new_turf.ChangeTurf(zlevel_base_turf_type)
 
 		new_turf.turf_flags |= NO_MINIMAP //Makes the spawned turfs invisible on minimaps
+		x1 = min(x1, new_turf.x)
+		y1 = min(y1, new_turf.y)
+		x2 = max(x2, new_turf.x)
+		y2 = max(y2, new_turf.y)
+
+	if(x2 && !vz?.can_pause())
+		pause_bounds = list(x1, y1, x2, y2, location.z)
 
 //How to create a new vault:
 //1) create a map in maps/randomVaults/

@@ -56,6 +56,7 @@
 #include "timers.dm"
 #include "transform_spells.dm"
 #include "turretid.dm"
+#include "vault_mob_pausing.dm"
 #include "vector.dm"
 #include "vending_mind_ui.dm"
 #include "vent_scrubber.dm"
