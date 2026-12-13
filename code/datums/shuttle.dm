@@ -1101,6 +1101,7 @@
 	var/list/turfs_to_update = list()
 	var/list/corner_turfs = list()
 	var/list/old_turfs = list() // Turfs that need weather re-registered after shuttle leaves
+	var/list/multi_tile_atoms = list() // Atoms covering several turfs, each with the turf it's put down on once every turf has moved (see move_atom())
 
 	//Move turfs
 	for(var/datum/coords/C in new_turfs)
@@ -1266,11 +1267,11 @@
 		for(var/mob/M in old_turf)	//mobs first
 			if(!M.can_shuttle_move(src))
 				continue
-			move_atom(M, new_turf, rotate)
+			move_atom(M, new_turf, rotate, multi_tile_atoms)
 		for(var/atom/movable/AM in old_turf)
 			if(!AM.can_shuttle_move(src))
 				continue
-			move_atom(AM, new_turf, rotate)
+			move_atom(AM, new_turf, rotate, multi_tile_atoms)
 
 
 		//Move landmarks - for moving the arrivals shuttle
@@ -1315,6 +1316,15 @@
 				old_turf.lighting_clear_overlay() //A horrible band-aid fix for lighting overlays appearing over space
 
 		old_turfs += old_turf
+
+	//Put down the atoms covering several turfs, now that none of the turfs landing here can crush them
+	for(var/atom/movable/AM in multi_tile_atoms)
+		if(QDELETED(AM))
+			continue
+		AM.forceMove(multi_tile_atoms[AM])
+		var/obj/machinery/camera/moved_camera = get_moved_camera(AM)
+		if(moved_camera)
+			cameranet.addCamera(moved_camera) //And joining the chunks at its new position.
 
 	// shuttle corner adjustments
 	for(var/turf/diag_turf in corner_turfs)
@@ -1383,18 +1393,16 @@
 
 	return 1
 
-/datum/shuttle/proc/move_atom(var/atom/movable/AM, var/new_turf, var/rotate)
+//Moves AM to new_turf along with its shuttle. An atom covering several turfs is only taken off the map and added to
+//multi_tile_atoms, with new_turf: move_area_to() puts it down once every turf has moved
+/datum/shuttle/proc/move_atom(var/atom/movable/AM, var/new_turf, var/rotate, var/list/multi_tile_atoms)
 	var/obj/machinery/camera/moved_camera = get_moved_camera(AM)
 	if(moved_camera)
 		cameranet.removeCamera(moved_camera) //The camera is leaving its old chunks.
 
-	if(AM.locs.len > 1) //If the moved object is on multiple tiles, move it after everything else (using spawn())
+	if(AM.locs.len > 1) //If the moved object is on multiple tiles, move it after everything else
 		AM.forceMove(null) //Without this, ALL neighbouring turfs attempt to move this object too, resulting in the object getting shifted to north/east
-
-		spawn()
-			AM.forceMove(new_turf)
-			if(moved_camera)
-				cameranet.addCamera(moved_camera) //And joining the chunks at its new position.
+		multi_tile_atoms[AM] = new_turf
 
 	else
 		AM.forceMove(new_turf)
