@@ -9,8 +9,6 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(!src.occupant)
-		return
 	if(!is_mech_operator(usr))
 		return
 	var/obj/machinery/atmospherics/unary/portables_connector/possible_port = locate(/obj/machinery/atmospherics/unary/portables_connector/) in loc
@@ -31,8 +29,6 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(!src.occupant)
-		return
 	if(!is_mech_operator(usr))
 		return
 	if(disconnect())
