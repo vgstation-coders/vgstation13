@@ -262,31 +262,49 @@ var/global/list/bombermangear = list()
 //Botany's bomb. It plays by Bomberman's rules instead of an explosion's:
 // * The blast never gibs or knocks out. It burns a little and shoves whoever it catches down its lane.
 // * The whole cross appears at once, as in the real thing. The fuse is the only warning.
+// * The armed fruit's fuse gives off a little light. Its colour tells how far the blast will reach, not where.
 // * A deliberate kick sends the armed fruit rolling. Walking into it does nothing without the Kick power-up.
 // * The blast goes over tables and railings and through grilles. Glass and doors still stop it.
-// * Potency only buys reach, and never more than a screen's worth.
+// * Potency buys reach, never more than a screen's worth, and burn. The burn weakens with every tile from the fruit.
 
 #define POMEGRENADE_MAX_REACH 7				//Nobody gets blasted by a fruit that they had no way of seeing.
 #define POMEGRENADE_POTENCY_PER_REACH 20	//A wild pomegrenade (20 potency) reaches 2 tiles, 120 potency and above reach the cap.
-#define POMEGRENADE_BASE_BURN 10			//Burn damage at the very tip of the blast...
-#define POMEGRENADE_BURN_PER_FUEL 3			//...plus this much for every tile the blast still had to go...
-#define POMEGRENADE_MAX_BURN 25				//...up to this much.
+#define POMEGRENADE_BASE_BURN 10			//Burn damage on the tile of a fruit with no potency at all...
+#define POMEGRENADE_POTENCY_PER_BURN 8		//...plus one for this much potency, so 35 at 200...
+#define POMEGRENADE_BURN_FALLOFF 2			//...minus this much for every tile between the fruit and the mob.
 #define POMEGRENADE_MAX_SHOVE 4				//How many tiles the blast can shove a mob.
 #define POMEGRENADE_SLAM_BRUTE 10			//Brute damage for being shoved into a wall.
 #define POMEGRENADE_BLAST_PASS_FLAGS (PASSTABLE|PASSGRILLE|PASSRAILING)
+#define POMEGRENADE_LIGHT_COLORS list("#FFFFFF", "#FFE14D", "#FF8C1A", "#FF2A1A")	//Reach 1-2, 3-4, 5-6 and 7.
+#define POMEGRENADE_LIGHT_RANGE 2			//The fuse lights the fruit and little else...
+#define POMEGRENADE_BLAST_LIGHT_RANGE 2		//Every other tile of the blast is a light, starting with the fruit's own: enough to light the whole cross...
+#define POMEGRENADE_BLAST_LIGHT_BOOST 1.5	//...at a fraction of the cost of a light on every tile. They are the colour of the fuse, and this much stronger.
+#define POMEGRENADE_LIGHT_POWERS list(2, 2.75, 3.6, 4.75)	//...just enough to find it in the dark. A redder light needs more power to look as bright.
 
 /obj/structure/bomberman/pomegrenade
 	name = "pomegrenade"
 	desc = "It's bug blastin' time! A good kick would send it rolling."
 	icon = 'icons/obj/hydroponics/pomegrenade.dmi'
 	icon_state = "pomegrenade"
+	var/burn = POMEGRENADE_BASE_BURN	//burn damage on its own tile
+	var/tier = 1	//which of the light colours it has
 
 /obj/structure/bomberman/pomegrenade/New()
 	..()
 	playsound(src, 'sound/bomberman/bombplace.ogg', 50, 1)
+	update_fuse_light()
 
 /obj/structure/bomberman/pomegrenade/proc/set_potency(var/potency)
 	bombpower = clamp(1 + floor(potency / POMEGRENADE_POTENCY_PER_REACH), 1, POMEGRENADE_MAX_REACH)
+	burn = POMEGRENADE_BASE_BURN + potency / POMEGRENADE_POTENCY_PER_BURN
+	update_fuse_light()
+
+//The further the fruit will reach, the redder its fuse burns.
+/obj/structure/bomberman/pomegrenade/proc/update_fuse_light()
+	var/list/colors = POMEGRENADE_LIGHT_COLORS
+	var/list/powers = POMEGRENADE_LIGHT_POWERS
+	tier = clamp(ceil(bombpower / 2), 1, colors.len)
+	set_light(POMEGRENADE_LIGHT_RANGE, powers[tier], colors[tier])
 
 //Kicking it takes the kick attack: a second's worth of commitment against a three second fuse.
 //It rolls until something stops it, and blows up wherever it happens to be.
@@ -310,7 +328,7 @@ var/global/list/bombermangear = list()
 		return
 	playsound(T, 'sound/bomberman/bombexplode.ogg', 100, 1)
 	spawn()
-		new /obj/structure/bomberflame/pomegrenade(T, 1, bombpower, SOUTH, 0, 0)
+		new /obj/structure/bomberflame/pomegrenade(T, 1, bombpower, SOUTH, 0, 0, 0, null, burn, TRUE, tier)
 	qdel(src)
 
 
@@ -319,12 +337,22 @@ var/global/list/bombermangear = list()
 	pass_flags = POMEGRENADE_BLAST_PASS_FLAGS
 	spread_delay = 0
 	var/core = FALSE	//the tile the pomegrenade itself was on
+	var/burn = 0	//burn damage on this tile
+	var/lit = FALSE	//whether this tile of the blast is one of its lights
+	var/tier = 1	//which of the light colours the fruit had
 	var/list/blasted	//mobs this blast already hit, shared by all of its flames. One blast, one hit: the flame checks its tile twice, and whoever it shoves lands in more of it.
 
-/obj/structure/bomberflame/pomegrenade/New(turf/loc, var/initial=1, var/power=1, var/flame_dir=SOUTH, var/destroy=0, var/hurt=0, var/arcane=0, var/list/already_blasted)
+/obj/structure/bomberflame/pomegrenade/New(turf/loc, var/initial=1, var/power=1, var/flame_dir=SOUTH, var/destroy=0, var/hurt=0, var/arcane=0, var/list/already_blasted, var/tile_burn=POMEGRENADE_BASE_BURN, var/tile_lit=TRUE, var/light_tier=1)
 	core = initial
+	burn = tile_burn
+	lit = tile_lit
+	tier = light_tier
 	blasted = already_blasted || list()
 	..()
+	if(lit && !gcDestroyed)	//a flame that had nowhere to go is already gone
+		var/list/colors = POMEGRENADE_LIGHT_COLORS
+		var/list/powers = POMEGRENADE_LIGHT_POWERS
+		set_light(POMEGRENADE_BLAST_LIGHT_RANGE, powers[tier] * POMEGRENADE_BLAST_LIGHT_BOOST, colors[tier])
 
 /obj/structure/bomberflame/pomegrenade/Destroy()
 	blasted = null
@@ -334,9 +362,9 @@ var/global/list/bombermangear = list()
 	if(init)
 		for(var/direction in cardinal)
 			spawn()
-				new type(get_turf(src), 0, fuel-1, direction, 0, 0, 0, blasted)
+				new type(get_turf(src), 0, fuel-1, direction, 0, 0, 0, blasted, burn - POMEGRENADE_BURN_FALLOFF, !lit, tier)
 	else
-		new type(get_turf(src), 0, fuel-1, dir, 0, 0, 0, blasted)
+		new type(get_turf(src), 0, fuel-1, dir, 0, 0, 0, blasted, burn - POMEGRENADE_BURN_FALLOFF, !lit, tier)
 
 /obj/structure/bomberflame/pomegrenade/collisions(var/turf/T)
 	..()
@@ -350,7 +378,6 @@ var/global/list/bombermangear = list()
 		return
 	blasted += L
 
-	var/burn = min(POMEGRENADE_BASE_BURN + POMEGRENADE_BURN_PER_FUEL * fuel, POMEGRENADE_MAX_BURN)
 	L.apply_damage(burn, BURN, null, clamp(L.getarmor(null, "bomb"), 0, 100))
 
 	if(L.anchored || L.locked_to)
@@ -377,11 +404,16 @@ var/global/list/bombermangear = list()
 #undef POMEGRENADE_MAX_REACH
 #undef POMEGRENADE_POTENCY_PER_REACH
 #undef POMEGRENADE_BASE_BURN
-#undef POMEGRENADE_BURN_PER_FUEL
-#undef POMEGRENADE_MAX_BURN
+#undef POMEGRENADE_POTENCY_PER_BURN
+#undef POMEGRENADE_BURN_FALLOFF
 #undef POMEGRENADE_MAX_SHOVE
 #undef POMEGRENADE_SLAM_BRUTE
 #undef POMEGRENADE_BLAST_PASS_FLAGS
+#undef POMEGRENADE_LIGHT_COLORS
+#undef POMEGRENADE_LIGHT_RANGE
+#undef POMEGRENADE_BLAST_LIGHT_RANGE
+#undef POMEGRENADE_BLAST_LIGHT_BOOST
+#undef POMEGRENADE_LIGHT_POWERS
 
 
 ///////////////////////////////FLAME/EXPLOSION//////////////////////////
