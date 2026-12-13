@@ -97,7 +97,7 @@
 			make_borders()
 
 	// Base vLevels (IDs 1-6) should always start active
-	if(id <= 6)
+	if(!can_pause())
 		active = TRUE
 
 /proc/list_world_offsets()

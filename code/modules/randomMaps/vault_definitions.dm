@@ -29,24 +29,41 @@ var/list/existing_vaults = list()
 	if(!zlevel_base_turf_type)
 		zlevel_base_turf_type = /turf/space
 
-	// Measured from the spawned turfs, which already account for rotation
-	var/x1 = INFINITY
-	var/y1 = INFINITY
-	var/x2 = 0
-	var/y2 = 0
 	for(var/turf/new_turf in objects)
 		if(new_turf.type == base_turf_type) //New turf is vault's base turf
 			if(new_turf.type != zlevel_base_turf_type) //And vault's base turf differs from zlevel's base turf
 				new_turf.ChangeTurf(zlevel_base_turf_type)
 
 		new_turf.turf_flags |= NO_MINIMAP //Makes the spawned turfs invisible on minimaps
-		x1 = min(x1, new_turf.x)
-		y1 = min(y1, new_turf.y)
-		x2 = max(x2, new_turf.x)
-		y2 = max(y2, new_turf.y)
 
-	if(x2 && !vz?.can_pause())
-		pause_bounds = list(x1, y1, x2, y2, location.z)
+	if(!vz?.can_pause())
+		pause_bounds = get_footprint(objects)
+
+/**
+ * Returns the smallest box holding every spawned atom on the vault's z-level, as list(x1, y1, x2, y2, z), or null if there are none.
+ *
+ * Measured from where things landed, so rotated vaults are covered. Movables count as well as turfs: the map loader
+ * doesn't spawn the base turf (space), so catwalks, spawners and mobs out on space tiles are in no spawned turf's box.
+ */
+/datum/map_element/vault/proc/get_footprint(list/objects)
+	var/z = location.z
+	var/x1 = INFINITY
+	var/y1 = INFINITY
+	var/x2 = 0
+	var/y2 = 0
+	for(var/atom/A in objects)
+		if(isarea(A)) // An area has no single location
+			continue
+		var/turf/T = get_turf(A)
+		if(!T || T.z != z)
+			continue
+		x1 = min(x1, T.x)
+		y1 = min(y1, T.y)
+		x2 = max(x2, T.x)
+		y2 = max(y2, T.y)
+	if(!x2)
+		return null
+	return list(x1, y1, x2, y2, z)
 
 //How to create a new vault:
 //1) create a map in maps/randomVaults/

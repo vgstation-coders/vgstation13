@@ -30,6 +30,15 @@
 		if(SSmob.in_idle_vault(outside))
 			fail("A mob outside every vault is paused")
 
+	// The footprint takes in movables as well as turfs, since the map loader spawns no turf under things out on space tiles.
+	// Areas, which have no single location, and the nulls the map loader leaves for base turfs are left out.
+	var/turf/corner = locate(vault_turf.x - 1, vault_turf.y - 1, vault_turf.z)
+	V.location = corner
+	var/list/footprint = V.get_footprint(list(corner, vault_turf, outside, get_area(far_turf), null))
+	var/expected = "[corner.x],[corner.y],[far_turf.x],[vault_turf.y],[vault_turf.z]"
+	if(!footprint || jointext(footprint, ",") != expected)
+		fail("A vault's footprint is [footprint ? jointext(footprint, ",") : "null"] instead of [expected]")
+
 	existing_vaults -= V
 	existing_vaults -= unbounded
 	SSmob.idle_vault_bounds = old_bounds
