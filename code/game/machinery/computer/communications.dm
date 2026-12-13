@@ -185,9 +185,6 @@ var/list/shuttle_log = list()
 	if(.)
 		return
 
-	if(action == "close")
-		return TRUE
-
 	if (!ignore_station_z_check && !(src.z in list(map.zMainStation,map.zCentcomm)))
 		to_chat(usr, "<span class='danger'>Unable to establish a connection: </span>You're too far away from the station!")
 		return TRUE
@@ -262,7 +259,7 @@ var/list/shuttle_log = list()
 			if(authenticated==AUTH_CAPT && !(issilicon(usr) && !is_malf_owner(usr)))
 				if(message_cooldown)
 					return TRUE
-				var/input = strip_html_simple(tgui_input_text(usr, "Please choose a message to announce to the station crew.", "Priority Announcement", null, MAX_MESSAGE_LEN, TRUE), MAX_MESSAGE_LEN)
+				var/input = strip_html_simple(tgui_input_text(usr, "Please choose a message to announce to the station crew.", "Priority Announcement", "", MAX_MESSAGE_LEN, TRUE, FALSE), MAX_MESSAGE_LEN)
 				if(message_cooldown || !input || (!usr.Adjacent(src) && !issilicon(usr)))
 					return TRUE
 				captain_announce(input)
@@ -311,7 +308,7 @@ var/list/shuttle_log = list()
 			var/response = tgui_alert(usr,"Are you sure you want to request a response team?", "ERT Request", list("Yes", "No"))
 			if(response != "Yes")
 				return TRUE
-			var/ert_reason = strip_html_simple(tgui_input_text(usr, "Please input the reason for calling an Emergency Response Team. This may be all the information they get before arriving at the station.", "Response Team Justification", null, MAX_MESSAGE_LEN, TRUE), MAX_MESSAGE_LEN)
+			var/ert_reason = strip_html_simple(tgui_input_text(usr, "Please input the reason for calling an Emergency Response Team. This may be all the information they get before arriving at the station.", "Response Team Justification", "", MAX_MESSAGE_LEN, FALSE, FALSE), MAX_MESSAGE_LEN)
 			if(!ert_reason)
 				to_chat(usr, "<span class='warning'>You are required to give a reason to call an ERT.</span>")
 				return TRUE
@@ -329,7 +326,7 @@ var/list/shuttle_log = list()
 				if(!map.linked_to_centcomm && !isAdminGhost(usr))
 					to_chat(usr, "<span class='danger'>Error: No connection can be made to central command.</span>")
 					return TRUE
-				var/justification = strip_html_simple(tgui_input_text(usr, "Please input a concise justification for the shuttle call. Note that failure to properly justify a shuttle call may lead to recall or termination.", "Nanotrasen Anti-Comdom Systems", null, MAX_MESSAGE_LEN, TRUE), MAX_MESSAGE_LEN)
+				var/justification = strip_html_simple(tgui_input_text(usr, "Please input a concise justification for the shuttle call. Note that failure to properly justify a shuttle call may lead to recall or termination.", "Nanotrasen Anti-Comdom Systems", "", MAX_MESSAGE_LEN, FALSE, FALSE), MAX_MESSAGE_LEN)
 				if(!justification || !(usr in view(1,src)))
 					return TRUE
 				var/response = tgui_alert(usr, "Are you sure you wish to call the shuttle?", "Confirm", list("Yes", "Cancel"))
@@ -394,14 +391,12 @@ var/list/shuttle_log = list()
 			setMenuState(usr,COMM_SCREEN_STAT)
 
 		if("setmsg1")
-			var/new_msg = tgui_input_text(usr, "Enter Message Text", "Line 1", stat_msg1, 40)
-			if(!isnull(new_msg))
-				stat_msg1 = reject_bad_text(trim(copytext(sanitize(new_msg), 1, 40)), 40)
+			var/new_msg = tgui_input_text(usr, "Enter Message Text", "Line 1", stat_msg1, 40, FALSE, FALSE)
+			stat_msg1 = reject_bad_text(trim(copytext(sanitize(new_msg), 1, 40)), 40)
 			setMenuState(usr,COMM_SCREEN_STAT)
 		if("setmsg2")
-			var/new_msg = tgui_input_text(usr, "Enter Message Text", "Line 2", stat_msg2, 40)
-			if(!isnull(new_msg))
-				stat_msg2 = reject_bad_text(trim(copytext(sanitize(new_msg), 1, 40)), 40)
+			var/new_msg = tgui_input_text(usr, "Enter Message Text", "Line 2", stat_msg2, 40, FALSE, FALSE)
+			stat_msg2 = reject_bad_text(trim(copytext(sanitize(new_msg), 1, 40)), 40)
 			setMenuState(usr,COMM_SCREEN_STAT)
 
 		if("MessageCentcomm")
@@ -412,7 +407,7 @@ var/list/shuttle_log = list()
 				if(centcomm_message_cooldown)
 					to_chat(usr, "<span class='warning'>Arrays recycling.  Please stand by for a few seconds.</span>")
 					return TRUE
-				var/input = strip_html_simple(tgui_input_text(usr, "Please choose a message to transmit to Centcomm via quantum entanglement.  Please be aware that this process is very expensive, and abuse will lead to... termination.  Transmission does not guarantee a response. There is a 30 second delay before you may send another message, be clear, full and concise.", "To abort, send an empty message.", "", MAX_MESSAGE_LEN, TRUE), MAX_MESSAGE_LEN)
+				var/input = strip_html_simple(tgui_input_text(usr, "Please choose a message to transmit to Centcomm via quantum entanglement.  Please be aware that this process is very expensive, and abuse will lead to... termination.  Transmission does not guarantee a response. There is a 30 second delay before you may send another message, be clear, full and concise.", "To abort, send an empty message.", "", MAX_MESSAGE_LEN, FALSE, FALSE), MAX_MESSAGE_LEN)
 				if(!input || (!usr.Adjacent(src) && !issilicon(usr)))
 					return TRUE
 				Centcomm_announce(input, usr)
@@ -432,7 +427,7 @@ var/list/shuttle_log = list()
 				if(centcomm_message_cooldown)
 					to_chat(usr, "<span class='warning'>Arrays recycling.  Please stand by for a few seconds.</span>")
 					return TRUE
-				var/input = strip_html_simple(tgui_input_text(usr, "Please choose a message to transmit to \[ABNORMAL ROUTING CORDINATES\] via quantum entanglement.  Please be aware that this process is very expensive, and abuse will lead to... termination. Transmission does not guarantee a response. There is a 30 second delay before you may send another message, be clear, full and concise.", "To abort, send an empty message.", "", MAX_MESSAGE_LEN, TRUE), MAX_MESSAGE_LEN)
+				var/input = strip_html_simple(tgui_input_text(usr, "Please choose a message to transmit to \[ABNORMAL ROUTING CORDINATES\] via quantum entanglement.  Please be aware that this process is very expensive, and abuse will lead to... termination. Transmission does not guarantee a response. There is a 30 second delay before you may send another message, be clear, full and concise.", "To abort, send an empty message.", "", MAX_MESSAGE_LEN, FALSE, FALSE), MAX_MESSAGE_LEN)
 				if(!input || !(usr in view(1,src)))
 					return TRUE
 				Syndicate_announce(input, usr)
@@ -458,7 +453,7 @@ var/list/shuttle_log = list()
 			if (I || isAdminGhost(usr) || issilicon(usr))
 				if(isAdminGhost(usr) || issilicon(usr) || (access_hos in I.access) || ((access_heads in I.access) && security_level >= SEC_LEVEL_RED))
 					if(ports_open)
-						var/reason = strip_html_simple(tgui_input_text(usr, "Please input a concise justification for port closure. This reason will be announced to the crew, as well as transmitted to the trader shuttle.", "Nanotrasen Anti-Comdom Systems", null, MAX_MESSAGE_LEN, TRUE), MAX_MESSAGE_LEN)
+						var/reason = strip_html_simple(tgui_input_text(usr, "Please input a concise justification for port closure. This reason will be announced to the crew, as well as transmitted to the trader shuttle.", "Nanotrasen Anti-Comdom Systems", "", MAX_MESSAGE_LEN, FALSE, FALSE), MAX_MESSAGE_LEN)
 						if(!reason)
 							to_chat(usr, "You must provide some reason for closing the docking port.")
 							return TRUE

@@ -228,9 +228,6 @@
 	if(.)
 		return
 
-	if(action == "close")
-		return TRUE
-
 	switch(action)
 		if ("modify")
 			if (modify)
