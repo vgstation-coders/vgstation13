@@ -1,6 +1,6 @@
 # vgstation13 OpenDream server
 
-Scripts that run vgstation13 on [vgstation-coders/OpenDream](https://github.com/vgstation-coders/OpenDream), on a Linux box under a normal user account with no root access. They're the OpenDream counterpart of `tools/Watchdog` (BYOND only), and speak the same protocol to the game: the `force_restart` and `ping` topics, and the `data/UPDATE_READY.txt` / `data/SERVER_READY.txt` handshake in `code/modules/ext_scripts/watchdog.dm`. They provide:
+Python scripts that run vgstation13 on [vgstation-coders/OpenDream](https://github.com/vgstation-coders/OpenDream), on a Linux box under a normal user account with no root access. They're the OpenDream counterpart of `tools/Watchdog` (BYOND only), and speak the same protocol to the game: the `force_restart` and `ping` topics, and the `data/UPDATE_READY.txt` / `data/SERVER_READY.txt` handshake in `code/modules/ext_scripts/watchdog.dm`. They provide:
 
 - **Crash watchdog.** `od-supervise` restarts the server after any exit. `od-watchdog` also kills and restarts it if it stops answering world topics (a hang) or never finishes booting.
 - **Automatic updater.** Every 15 minutes, `od-update` checks `vgstation-coders/OpenDream` `master` and `vgstation-coders/vgstation13` `Bleeding-Edge`. When either has new commits, it builds the engine, compiles the game and stages the result as a new release.
@@ -13,10 +13,10 @@ Everything runs from the user's crontab, so nothing needs root. Cron starts `od-
 
 ```sh
 git clone --depth 1 --branch Bleeding-Edge https://github.com/vgstation-coders/vgstation13.git /tmp/vg-tools
-/tmp/vg-tools/tools/opendream_server/install.sh
+python3 /tmp/vg-tools/tools/opendream_server/install.py
 ```
 
-`install.sh` installs a private .NET 10 SDK under `~/od/dotnet` and the scripts under `~/od/bin`. It adds its block to the user's crontab, builds the first release in the background (a few minutes), and starts the server. Re-run it to upgrade the scripts: the server keeps running, and the new scripts take over at its next restart. It keeps `~/od/od.conf`, everything under `~/od/shared`, and any other crontab entries.
+Everything is plain Python 3 (3.9 or later, with only the standard library), plus `git` and `crontab`. `install.py` installs a private .NET 10 SDK under `~/od/dotnet` (downloaded from Microsoft and checked against its published SHA-512) and the scripts under `~/od/bin`. It adds its block to the user's crontab, builds the first release in the background (a few minutes), and starts the server. Re-run it to upgrade the scripts: the server keeps running, and the new scripts take over at its next restart. It keeps `~/od/od.conf`, everything under `~/od/shared`, and any other crontab entries. An install of the earlier shell-script version is upgraded in place the same way.
 
 ### rust_g
 

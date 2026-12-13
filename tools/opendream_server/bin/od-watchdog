@@ -8,120 +8,45 @@ to tell an external watchdog what to do:
   - data/SERVER_READY.txt exists: an update is pending (data/UPDATE_READY.txt) and the round is over.
     Restarted the same way.
   - No answer HANG_FAILURES times in a row after the world has answered once: the server hung. It's
-    killed, and systemd starts it again.
+    killed, and od-supervise starts it again.
   - No answer within BOOT_TIMEOUT seconds of starting: the world never finished booting. Killed too.
 A crash needs nothing from here: od-supervise restarts the server on any exit.
 """
-import fcntl
 import os
-import re
-import signal
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from od_topic import send_topic, TopicError  # noqa: E402
+import odlib  # noqa: E402
+from odlib import log, TopicError  # noqa: E402
 
-OD_ROOT = os.environ.get("OD_ROOT", os.path.expanduser("~/od"))
-SETTINGS = {
-    "OD_TOPIC_PORT": 25567,
-    "POLL_INTERVAL": 20,
-    "TOPIC_TIMEOUT": 15,
-    "HANG_FAILURES": 6,
-    "BOOT_TIMEOUT": 1800,
-}
-STATE_DIR = os.path.join(OD_ROOT, "state")
-EVENTS_LOG = os.path.join(OD_ROOT, "logs", "events.log")
-SERVER_READY = os.path.join(OD_ROOT, "shared", "data", "SERVER_READY.txt")
-
-
-def load_settings():
-    """Reads integer settings from od.conf (KEY=value lines)."""
-    path = os.path.join(OD_ROOT, "od.conf")
-    if not os.path.exists(path):
-        return
-    with open(path) as f:
-        for line in f:
-            m = re.match(r'^\s*([A-Z_]+)=["\']?(\d+)["\']?\s*(#.*)?$', line)
-            if m and m.group(1) in SETTINGS:
-                SETTINGS[m.group(1)] = int(m.group(2))
-
-
-def log(message):
-    line = time.strftime("%Y-%m-%d %H:%M:%S") + " [watchdog] " + message
-    print(line, flush=True)
-    os.makedirs(os.path.dirname(EVENTS_LOG), exist_ok=True)
-    with open(EVENTS_LOG, "a") as f:
-        f.write(line + "\n")
-
-
-def write_state(name, value):
-    os.makedirs(STATE_DIR, exist_ok=True)
-    with open(os.path.join(STATE_DIR, name), "w") as f:
-        f.write(value)
-
-
-def read_state(name):
-    try:
-        with open(os.path.join(STATE_DIR, name)) as f:
-            return f.read().strip()
-    except OSError:
-        return ""
+SERVER_READY = os.path.join(odlib.DATA_DIR, "SERVER_READY.txt")
 
 
 def server_run():
     """Returns (process group id, invocation id, start time) of the current run, or None if none is running."""
-    pid = read_state("server.pid")
-    if not pid.isdigit():
+    pid = odlib.server_pid()
+    if pid is None:
         return None
-    try:
-        os.kill(int(pid), 0)
-    except OSError:
-        return None
-    # state/run: "<start epoch> <release> <invocation id>", written by od-run start.
-    parts = read_state("run").split()
+    # state/run: "<start epoch> <release> <invocation id>", written by od-run.
+    parts = odlib.read_state("run").split()
     if len(parts) < 3:
         return None
-    return int(pid), parts[2], int(parts[0])
-
-
-def restart(pgid, reason):
-    """Stops the run (SIGTERM, SIGKILL after 60s); od-supervise starts the next one right away."""
-    log(f"Restarting the server: {reason}")
-    write_state("restart_now", "")
-    try:
-        os.killpg(pgid, signal.SIGTERM)
-        for _ in range(60):
-            time.sleep(1)
-            os.kill(pgid, 0)
-        os.killpg(pgid, signal.SIGKILL)
-    except OSError:
-        pass
-
-
-def kill(pgid, reason):
-    log(f"Killing the server: {reason}")
-    try:
-        os.killpg(pgid, signal.SIGKILL)
-    except OSError:
-        pass
+    return pid, parts[2], int(parts[0])
 
 
 def main():
-    os.makedirs(STATE_DIR, exist_ok=True)
-    lock = open(os.path.join(STATE_DIR, "od-watchdog.lock"), "w")
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        return  # already running
-    load_settings()
+    conf = odlib.setup("watchdog")
+    lock = odlib.try_lock("od-watchdog")
+    if lock is None:
+        return 0  # already running
     log("Watchdog started (poll {POLL_INTERVAL}s, hang after {HANG_FAILURES} missed polls, "
-        "boot timeout {BOOT_TIMEOUT}s)".format(**SETTINGS))
+        "boot timeout {BOOT_TIMEOUT}s)".format(**conf))
     invocation = None
     answered = False
     failures = 0
     while True:
-        time.sleep(SETTINGS["POLL_INTERVAL"])
+        time.sleep(conf["POLL_INTERVAL"])
         run = server_run()
         if run is None:
             invocation = None
@@ -131,35 +56,40 @@ def main():
             invocation, answered, failures = inv, False, 0
 
         if os.path.exists(SERVER_READY):
-            restart(pgid, "the round is over and an update is waiting (data/SERVER_READY.txt)")
+            log("Restarting the server: the round is over and an update is waiting (data/SERVER_READY.txt)")
+            odlib.stop_server()
             continue
 
         try:
-            reply = send_topic(SETTINGS["OD_TOPIC_PORT"], "force_restart", SETTINGS["TOPIC_TIMEOUT"])
+            reply = odlib.send_topic("force_restart", conf["TOPIC_TIMEOUT"])
         except (OSError, TopicError) as e:
             failures += 1
             if answered:
-                log(f"No answer to the force_restart topic ({failures}/{SETTINGS['HANG_FAILURES']}): {e or type(e).__name__}")
+                log(f"No answer to the force_restart topic ({failures}/{conf['HANG_FAILURES']}): "
+                    f"{e or type(e).__name__}")
         else:
             if failures and answered:
                 log("The server is answering again")
             failures = 0
             if not answered:
                 answered = True
-                write_state("answered", inv)
+                odlib.write_state("answered", inv)
                 log(f"The world is up and answering topics after {time.time() - started:.0f}s")
             if reply == 1:
-                restart(pgid, "the round ended (world.Reboot set force_restart)")
+                log("Restarting the server: the round ended (world.Reboot set force_restart)")
+                odlib.stop_server()
                 continue
 
-        if answered and failures >= SETTINGS["HANG_FAILURES"]:
-            kill(pgid, f"no answer for {failures} polls in a row; the server looks hung")
+        if answered and failures >= conf["HANG_FAILURES"]:
+            log(f"Killing the server: no answer for {failures} polls in a row; the server looks hung")
+            odlib.kill_server()
             failures = 0
-        elif not answered and time.time() - started > SETTINGS["BOOT_TIMEOUT"]:
-            write_state("boot_timeout", inv)
-            kill(pgid, f"the world didn't answer within {SETTINGS['BOOT_TIMEOUT']}s of starting")
+        elif not answered and time.time() - started > conf["BOOT_TIMEOUT"]:
+            odlib.write_state("boot_timeout", inv)
+            log(f"Killing the server: the world didn't answer within {conf['BOOT_TIMEOUT']}s of starting")
+            odlib.kill_server()
             invocation = None
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

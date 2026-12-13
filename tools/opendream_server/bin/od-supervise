@@ -1,65 +1,86 @@
-#!/usr/bin/env bash
-# Keeps the server running: starts it, waits for it to exit for any reason (crash, round-end restart,
-# watchdog kill, update), records how it ended, and starts it again.
-#
-# Cron starts it at boot and every minute (it exits at once if it's already running), so it needs no root
-# and survives logouts. Stop it with 'odctl stop' (holds the server) rather than by killing it.
-set -euo pipefail
-OD_COMPONENT=supervisor
-# shellcheck source=od-lib.sh
-source "$(dirname "$(readlink -f "$0")")/od-lib.sh"
+#!/usr/bin/env python3
+"""Keeps the server running: starts it, waits for it to exit for any reason (crash, round-end restart,
+watchdog kill, update), records how it ended, and starts it again.
 
-RESTART_DELAY=15
-EXIT_NOTHING_TO_RUN=78
+Cron starts it at boot and every minute (it exits at once if it's already running), so it needs no root and
+survives logouts. Stop the server with 'odctl stop' (holds it) rather than by killing this.
+"""
+import os
+import signal
+import subprocess
+import sys
+import time
+import uuid
 
-exec 8> "$STATE_DIR/od-supervise.lock"
-flock -n 8 || exit 0
-log "Supervisor started (pid $$)"
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import odlib  # noqa: E402
+from odlib import log  # noqa: E402
 
-# A run left by an earlier supervisor (after an upgrade, or if it was killed) keeps going; wait for it to
-# end rather than starting a second server.
-orphan=$(server_pid)
-if [[ -n $orphan ]]; then
-	log "Waiting for the server run already in progress (process group $orphan) to end"
-	while kill -0 "$orphan" 2>/dev/null; do
-		sleep 2
-	done
-	rm -f "$STATE_DIR/server.pid"
-	read -r _ _ invocation < "$STATE_DIR/run" || true
-	INVOCATION_ID=${invocation:-} SERVICE_RESULT=unknown EXIT_CODE=unknown EXIT_STATUS=unknown \
-		"$BIN_DIR/od-run" post 8>&- || true
-	[[ -f $STATE_DIR/restart_now ]] || sleep "$RESTART_DELAY"
-fi
+RESTART_DELAY = 15
 
-while true; do
-	invocation=$(cat /proc/sys/kernel/random/uuid)
-	rm -f "$STATE_DIR/restart_now"
-	# setsid makes the run its own process group, so it can be stopped as a whole. 8>&- keeps the run from
-	# holding the supervisor's lock if the supervisor itself dies.
-	INVOCATION_ID=$invocation setsid "$BIN_DIR/od-run" start 8>&- &
-	pid=$!
-	echo "$pid" > "$STATE_DIR/server.pid"
-	status=0
-	wait "$pid" || status=$?
-	rm -f "$STATE_DIR/server.pid"
 
-	if (( status > 128 )); then
-		result=signal code=killed exit_status=$(kill -l $((status - 128)) 2>/dev/null || echo $((status - 128)))
-	else
-		result=exit-code code=exited exit_status=$status
-		(( status != 0 )) || result=success
-	fi
-	INVOCATION_ID=$invocation SERVICE_RESULT=$result EXIT_CODE=$code EXIT_STATUS=$exit_status \
-		"$BIN_DIR/od-run" post 8>&- || true
+def describe_exit(status):
+    """(result, code, status) for the events log, from a run's exit status."""
+    if status < 0 or status > 128:
+        signum = -status if status < 0 else status - 128
+        try:
+            name = signal.Signals(signum).name.removeprefix("SIG")
+        except ValueError:
+            name = str(signum)
+        return "signal", "killed", name
+    return ("success" if status == 0 else "exit-code"), "exited", str(status)
 
-	if (( status == EXIT_NOTHING_TO_RUN )); then
-		# Held by 'odctl stop', or nothing built yet: wait for that to change.
-		while [[ -f $STATE_DIR/hold || ( -z $(release_of current) && -z $(release_of staged) ) ]]; do
-			sleep 10
-		done
-	elif [[ -f $STATE_DIR/restart_now ]]; then
-		sleep 1
-	else
-		sleep "$RESTART_DELAY"
-	fi
-done
+
+def wait_for_orphan():
+    """A run left by an earlier supervisor (after an upgrade, or if it was killed) keeps going; wait for it
+    to end rather than starting a second server."""
+    orphan = odlib.server_pid()
+    if orphan is None:
+        return
+    log(f"Waiting for the server run already in progress (process group {orphan}) to end")
+    while odlib.alive(orphan):
+        time.sleep(2)
+    odlib.remove(odlib.state_path("server.pid"))
+    odlib.book_run_end("unknown", "unknown", "unknown")
+    if not os.path.exists(odlib.state_path("restart_now")):
+        time.sleep(RESTART_DELAY)
+
+
+def main():
+    odlib.setup("supervisor")
+    lock = odlib.try_lock("od-supervise")
+    if lock is None:
+        return 0  # already running
+    log(f"Supervisor started (pid {os.getpid()})")
+    wait_for_orphan()
+
+    while True:
+        odlib.remove(odlib.state_path("restart_now"))
+        # start_new_session makes the run its own process group, so it can be stopped as a whole. The lock
+        # file isn't inherited, so a run never holds the supervisor's lock if the supervisor itself dies.
+        env = dict(os.environ, INVOCATION_ID=str(uuid.uuid4()))
+        run = subprocess.Popen([os.path.join(odlib.BIN_DIR, "od-run")], env=env, stdin=subprocess.DEVNULL,
+                               start_new_session=True)
+        odlib.write_state("server.pid", str(run.pid))
+        status = run.wait()
+        odlib.remove(odlib.state_path("server.pid"))
+        # od.conf may have changed (say, FAILED_BOOTS_BEFORE_ROLLBACK); od-run reads it at each start too.
+        odlib.conf = odlib.load_settings()
+        try:
+            odlib.book_run_end(*describe_exit(status))
+        except Exception as e:  # never let bookkeeping stop the server from coming back
+            log(f"Couldn't book the end of the run: {e!r}")
+
+        if status == odlib.EXIT_NOTHING_TO_RUN:
+            # Held by 'odctl stop', or nothing built yet: wait for that to change.
+            while os.path.exists(odlib.state_path("hold")) or not (
+                    odlib.release_of("current") or odlib.release_of("staged")):
+                time.sleep(10)
+        elif os.path.exists(odlib.state_path("restart_now")):
+            time.sleep(1)
+        else:
+            time.sleep(RESTART_DELAY)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

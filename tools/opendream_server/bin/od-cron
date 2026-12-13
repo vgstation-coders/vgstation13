@@ -1,7 +1,10 @@
-#!/usr/bin/env bash
-# Run by cron at boot and every minute: starts od-supervise and od-watchdog if either isn't running.
-set -euo pipefail
-OD_COMPONENT=cron
-# shellcheck source=od-lib.sh
-source "$(dirname "$(readlink -f "$0")")/od-lib.sh"
-ensure_daemons
+#!/usr/bin/env python3
+"""Run by cron at boot and every minute: starts od-supervise and od-watchdog if either isn't running."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import odlib  # noqa: E402
+
+odlib.setup("cron")
+odlib.ensure_daemons()

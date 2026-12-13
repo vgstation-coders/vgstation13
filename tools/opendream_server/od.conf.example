@@ -1,5 +1,6 @@
 # Settings for the vgstation13 OpenDream server scripts. Uncomment to change a default.
-# The server and updater read this at each start; the watchdog reads it when it starts (re-run install.sh to restart it).
+# Plain KEY=value lines; values may be quoted.
+# The server and updater read this at each start; the watchdog reads it when it starts (re-run install.py to restart it).
 
 # What the updater tracks.
 #OD_REPO="https://github.com/vgstation-coders/OpenDream.git"
