@@ -275,7 +275,7 @@
 		return // The vlevel fills its z-level: no border.
 
 	// The border is the outer block minus the inner one. Inner turfs are skipped by their coordinates rather than by
-	// subtracting one block() list from the other: OpenDream scans the list for every turf subtracted, which took
+	// subtracting one block() list from the other: BYOND and OpenDream both scan the list for every turf subtracted, which took
 	// tens of seconds at roundstart on a map with several z-levels smaller than ALLOCATION_FULL. An inner corner off the map
 	// leaves no inner block.
 	var/turf/inner_min = locate(x_min, y_min, z_level)
