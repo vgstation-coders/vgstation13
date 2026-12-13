@@ -194,6 +194,9 @@
 /obj/mecha/proc/pai_relinquish(mob/living/silicon/pai/P)
 	if(pai_role(P) != MECH_PAI_PILOT)
 		return FALSE
+	if(lock_controls)
+		to_chat(P, "<span class='warning'>The controls are locked; you cannot relinquish the seat right now.</span>")
+		return FALSE
 	pai_vacate_seat()
 	to_chat(P, "<span class='notice'>You relinquish the controls of \the [src] and remain connected as its co-pilot.</span>")
 	log_message("[P] relinquished the pilot's seat.")

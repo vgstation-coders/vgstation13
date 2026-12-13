@@ -367,7 +367,10 @@
 			else if(href_list["mech_relinquish"])
 				M.pai_relinquish(src)
 			else if(href_list["mech_disconnect"])
-				M.pai_release(M.pai_exit_turf())
+				if(M.lock_controls)
+					to_chat(src, "<span class='warning'>The controls are locked; you cannot disconnect right now.</span>")
+				else
+					M.pai_release(M.pai_exit_turf())
 			else if(M.is_mech_operator(src))
 				if(href_list["mech_lights"])
 					M.toggle_lights()
