@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Day-to-day control of the vgstation13 OpenDream server.
+set -euo pipefail
+OD_COMPONENT=odctl
+# shellcheck source=od-lib.sh
+source "$(dirname "$(readlink -f "$0")")/od-lib.sh"
+
+usage() {
+	cat <<EOF
+Usage: odctl <command>
+
+  status            Services, releases, players and recent events
+  logs [-f]         The current server log (-f to follow)
+  events [n]        The last n lifecycle events (default 40): starts, exits, resets, updates, rollbacks
+  start | stop      Start or stop the server (stop also keeps it stopped until 'start')
+  restart           Restart the server now, switching to a staged update if there is one
+  update [--force]  Check for new commits and build a release now (--force rebuilds the current one)
+  update-log        Follow the newest update build log
+  rollback          Go back to the previous release and mark the current one bad
+  releases          List releases
+  topic <query>     Send a world topic, e.g. 'odctl topic status'
+EOF
+}
+
+describe() {
+	local pointer="$1" release
+	release=$(release_of "$pointer")
+	if [[ -n $release ]]; then
+		printf '  %-9s %s  (built %s)\n' "$pointer" "$(basename "$release")" \
+			"$(sed -n 's/^built=//p' "$release/release.info" 2>/dev/null)"
+		sed -n 's/^opendream_subject=/              OpenDream:   /p; s/^vgstation13_subject=/              vgstation13: /p' \
+			"$release/release.info" 2>/dev/null
+	fi
+}
+
+cmd="${1:-status}"
+shift || true
+case "$cmd" in
+	status)
+		for daemon in od-supervise od-watchdog; do
+			if daemon_running "$daemon"; then state=running; else state="NOT running (cron restarts it within a minute)"; fi
+			printf '%-13s %s\n' "$daemon" "$state"
+		done
+		if pid=$(server_pid) && [[ -n $pid ]]; then
+			read -r started release _ < "$STATE_DIR/run"
+			printf '%-13s running %s for %ss (process group %s)\n' server "$release" $(( $(date +%s) - started )) "$pid"
+		elif [[ -f $STATE_DIR/hold ]]; then
+			printf '%-13s stopped by odctl stop\n' server
+		else
+			printf '%-13s not running\n' server
+		fi
+		if crontab -l 2>/dev/null | grep -q "od-cron"; then echo "cron          installed"; else echo "cron          MISSING (re-run install.sh)"; fi
+		if daemon_running update; then echo "updater       building now"; fi
+		echo
+		echo "Releases:"
+		describe current
+		describe staged
+		describe previous
+		echo
+		if server_active; then
+			players=$(player_count)
+			if [[ -n $players ]]; then echo "Players online: $players"; else echo "Players online: unknown (the world is not answering topics yet)"; fi
+		else
+			echo "The server isn't running."
+		fi
+		echo
+		echo "Recent events:"
+		tail -n 15 "$EVENTS_LOG" 2>/dev/null | sed 's/^/  /'
+		;;
+	logs)
+		if [[ ${1:-} == -f ]]; then
+			tail -n 100 -F "$LOG_DIR/server/latest.log"
+		else
+			tail -n 200 "$LOG_DIR/server/latest.log"
+		fi
+		;;
+	events)
+		tail -n "${1:-40}" "$EVENTS_LOG"
+		;;
+	start)
+		rm -f "$STATE_DIR/hold"
+		ensure_daemons
+		log "Started by hand"
+		;;
+	stop)
+		touch "$STATE_DIR/manual_stop" "$STATE_DIR/hold"
+		stop_server
+		log "Stopped by hand; 'odctl start' to bring it back"
+		;;
+	restart)
+		touch "$STATE_DIR/manual_stop"
+		log "Restarting by hand"
+		if server_active; then stop_server; else ensure_daemons; fi
+		;;
+	update)
+		if [[ ${1:-} == --force ]]; then
+			"$BIN_DIR/od-update" --force
+		else
+			"$BIN_DIR/od-update"
+		fi
+		;;
+	update-log)
+		# shellcheck disable=SC2012
+		latest=$(ls -1t "$LOG_DIR"/update/*.log 2>/dev/null | head -n 1)
+		[[ -n $latest ]] || { echo "No update has been built yet."; exit 0; }
+		tail -n 100 -F "$latest"
+		;;
+	rollback)
+		current=$(release_of current)
+		previous=$(release_of previous)
+		[[ -n $previous && $previous != "$current" ]] || die "There's no previous release to roll back to."
+		echo "$(basename "$current") rolled back by hand" >> "$STATE_DIR/bad_releases"
+		rm -f "$OD_ROOT/staged"
+		ln -sfn "$previous" "$OD_ROOT/current"
+		rm -f "$OD_ROOT/previous"
+		log "Rolled back by hand from $(basename "$current") to $(basename "$previous")"
+		touch "$STATE_DIR/manual_stop"
+		stop_server
+		;;
+	releases)
+		for dir in "$RELEASES_DIR"/*/; do
+			[[ -d $dir ]] || continue
+			name=$(basename "$dir")
+			tags=""
+			for pointer in current staged previous; do
+				if [[ $(release_of "$pointer") == "${dir%/}" ]]; then
+					tags+=" [$pointer]"
+				fi
+			done
+			echo "$name$tags"
+		done
+		if [[ -s $STATE_DIR/bad_releases ]]; then
+			echo
+			echo "Marked bad (the updater skips these):"
+			sed 's/^/  /' "$STATE_DIR/bad_releases"
+		fi
+		;;
+	topic)
+		topic "$@"
+		;;
+	-h|--help|help)
+		usage
+		;;
+	*)
+		usage >&2
+		exit 2
+		;;
+esac

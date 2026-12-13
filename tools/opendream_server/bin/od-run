@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# One run of the server, started by od-supervise.
+#
+#   od-run start   Switches to a staged release if there is one, then runs the server.
+#   od-run post    After the run: records how the run ended, and rolls back to the previous release
+#                  when the current one keeps failing to boot.
+set -euo pipefail
+OD_COMPONENT=server
+# shellcheck source=od-lib.sh
+source "$(dirname "$(readlink -f "$0")")/od-lib.sh"
+
+# od-run exits with this when there's nothing to run; od-supervise then waits instead of restarting.
+EXIT_NOTHING_TO_RUN=78
+
+promote_staged() {
+	local staged current
+	staged=$(release_of staged)
+	[[ -n $staged ]] || return 0
+	current=$(release_of current)
+	if [[ -n $current && $current != "$staged" ]]; then
+		ln -sfn "$current" "$OD_ROOT/previous"
+	fi
+	ln -sfn "$staged" "$OD_ROOT/current"
+	rm -f "$OD_ROOT/staged"
+	echo 0 > "$STATE_DIR/failed_boots"
+	log "Switched to release $(basename "$staged")${current:+ (was $(basename "$current"))}"
+	# Drop the release that just fell off the end, unless a build is running (it prunes when it's done).
+	(
+		flock -n 9 || exit 0
+		prune_releases
+	) 9> "$STATE_DIR/update.lock"
+}
+
+start() {
+	if [[ -f $STATE_DIR/hold ]]; then
+		log "Not starting: the server was stopped with 'odctl stop'. Run 'odctl start' to bring it back."
+		exit $EXIT_NOTHING_TO_RUN
+	fi
+	promote_staged
+	local release
+	release=$(release_of current)
+	if [[ -z $release ]]; then
+		log "No release has been built yet. Run 'odctl update' to build one."
+		exit $EXIT_NOTHING_TO_RUN
+	fi
+	# Recorded before anything can fail, so 'od-run post' books a failure against this run and release.
+	echo "$(date +%s) $(basename "$release") ${INVOCATION_ID:-manual}" > "$STATE_DIR/run"
+
+	local game="$release/game"
+	local server="$release/engine/server/Robust.Server"
+	[[ -x $server ]] || die "$server is missing"
+	[[ -f $game/vgstation13.json ]] || die "$game/vgstation13.json is missing"
+
+	# Host config overrides are applied on every start, so edits in shared/config take effect at the next round.
+	cp -a "$SHARED_DIR/config/." "$game/config/"
+	# The update handshake files belong to the run that's ending.
+	rm -f "$SHARED_DIR/data/UPDATE_READY.txt" "$SHARED_DIR/data/SERVER_READY.txt"
+
+	local stamp logfile
+	stamp=$(date '+%Y-%m-%d_%H-%M-%S')
+	logfile="$LOG_DIR/server/${stamp}_$(basename "$release").log"
+	ln -sfn "$logfile" "$LOG_DIR/server/latest.log"
+	prune_files "$LOG_DIR/server" '20*.log' "$KEEP_SERVER_LOGS"
+	log "Starting $(basename "$release"), log: $logfile"
+
+	# Robust's server config. Seeded once from the engine package; edit shared/server_config.toml.
+	# net.port and opendream.topic_port come from od.conf and override it.
+	if [[ ! -f $SHARED_DIR/server_config.toml && -f $release/engine/server/server_config.toml ]]; then
+		sed 's/^hostname = "MyServer"/hostname = "vgstation13 on OpenDream"/' \
+			"$release/engine/server/server_config.toml" > "$SHARED_DIR/server_config.toml"
+	fi
+	local config_args=()
+	if [[ -f $SHARED_DIR/server_config.toml ]]; then
+		config_args=(--config-file "$SHARED_DIR/server_config.toml")
+	fi
+	# Robust colours its log output; strip that so the log files read cleanly.
+	set +e
+	"$server" "${config_args[@]}" \
+		--data-dir "$SHARED_DIR/robust-data" \
+		--cvar opendream.json_path="$game/vgstation13.json" \
+		--cvar net.port="$OD_PORT" \
+		--cvar opendream.topic_port="$OD_TOPIC_PORT" \
+		< /dev/null 2>&1 | sed -u 's/\x1b\[[0-9;]*m//g' >> "$logfile"
+	local status=${PIPESTATUS[0]}
+	set -e
+	exit "$status"
+}
+
+post() {
+	local started=0 release="" invocation=""
+	if [[ -f $STATE_DIR/run ]]; then
+		read -r started release invocation < "$STATE_DIR/run"
+	fi
+	[[ -n $release ]] || exit 0
+	local duration=$(( $(date +%s) - started ))
+	log "Server stopped after ${duration}s: result=${SERVICE_RESULT:-?} code=${EXIT_CODE:-?} status=${EXIT_STATUS:-?} ($release)"
+
+	local answered="" boot_timeout="" manual=0
+	answered=$(cat "$STATE_DIR/answered" 2>/dev/null || true)
+	boot_timeout=$(cat "$STATE_DIR/boot_timeout" 2>/dev/null || true)
+	# odctl stop/restart leave this marker so a stop by hand isn't mistaken for a failed boot.
+	if [[ -f $STATE_DIR/manual_stop ]]; then
+		manual=1
+		rm -f "$STATE_DIR/manual_stop"
+	fi
+	if [[ $answered == "$invocation" ]]; then
+		echo 0 > "$STATE_DIR/failed_boots"
+		return 0
+	fi
+	(( !manual )) || return 0
+	# A run counts as a failed boot when the world never answered a topic and it either exited quickly
+	# or the watchdog killed it for taking too long to boot.
+	if (( duration >= QUICK_EXIT_SECONDS )) && [[ $boot_timeout != "$invocation" ]]; then
+		return 0
+	fi
+
+	local failed
+	failed=$(( $(cat "$STATE_DIR/failed_boots" 2>/dev/null || echo 0) + 1 ))
+	echo "$failed" > "$STATE_DIR/failed_boots"
+	log "$release failed to boot ($failed of $FAILED_BOOTS_BEFORE_ROLLBACK before rollback)"
+	(( failed >= FAILED_BOOTS_BEFORE_ROLLBACK )) || return 0
+
+	local current previous
+	current=$(release_of current)
+	previous=$(release_of previous)
+	if [[ -z $previous || $previous == "$current" ]]; then
+		log "No previous release to roll back to; will keep retrying $release"
+		return 0
+	fi
+	echo "$(basename "$current") failed to boot $failed times" >> "$STATE_DIR/bad_releases"
+	ln -sfn "$previous" "$OD_ROOT/current"
+	rm -f "$OD_ROOT/previous"
+	echo 0 > "$STATE_DIR/failed_boots"
+	log "Rolled back from $(basename "$current") to $(basename "$previous"); the updater will skip $(basename "$current")"
+}
+
+case "${1:-}" in
+	start) start ;;
+	post) post ;;
+	*) echo "Usage: $0 start|post" >&2; exit 2 ;;
+esac

@@ -1,0 +1,255 @@
+#!/usr/bin/env bash
+# Builds a new release when vgstation-coders/OpenDream or vgstation13 has new commits, and stages it.
+# Run by cron every 15 minutes, or by hand with 'odctl update'.
+#
+#   od-update [--force]   --force rebuilds the engine and game even when the release exists or was marked bad.
+#
+# A release is releases/od<sha>-vg<sha>/ holding:
+#   engine -> engines/<OpenDream sha>/ (server/ and compiler/, built once per OpenDream commit)
+#   game/   the vgstation13 tree at that commit, compiled to vgstation13.json by that engine's DMCompiler
+# The staged release goes live the next time the server starts. If nobody is playing that happens right
+# away; otherwise vgstation13 is told an update is waiting, and the watchdog restarts at round end.
+set -euo pipefail
+OD_COMPONENT=updater
+# shellcheck source=od-lib.sh
+source "$(dirname "$(readlink -f "$0")")/od-lib.sh"
+
+force=0
+[[ ${1:-} == --force ]] && force=1
+
+# MSBuild and the .NET build server otherwise leave long-lived processes behind, which would also hold the lock.
+export MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 UseSharedCompilation=false
+
+exec 9> "$STATE_DIR/update.lock"
+if ! flock -n 9; then
+	echo "Another update is already running." >&2
+	exit 0
+fi
+
+# fetch_head <dir> <repo> <branch>: clones or shallow-fetches the branch tip and prints its sha.
+fetch_head() {
+	local dir="$1" repo="$2" branch="$3"
+	if [[ ! -d $dir/.git ]]; then
+		git clone --quiet --depth 1 --branch "$branch" "$repo" "$dir" >&2
+	else
+		git -C "$dir" remote set-url origin "$repo"
+		git -C "$dir" fetch --quiet --depth 1 origin "$branch" >&2
+	fi
+	git -C "$dir" rev-parse FETCH_HEAD 2>/dev/null || git -C "$dir" rev-parse HEAD
+}
+
+od_src="$SRC_DIR/OpenDream"
+vg_src="$SRC_DIR/vgstation13"
+od_sha=$(fetch_head "$od_src" "$OD_REPO" "$OD_BRANCH")
+vg_sha=$(fetch_head "$vg_src" "$VG_REPO" "$VG_BRANCH")
+commits="od${od_sha:0:10}-vg${vg_sha:0:10}"
+# A forced rebuild gets its own name (and engine directory), so it never overwrites files the running
+# server is using.
+suffix=""
+(( !force )) || suffix="-r$(date +%Y%m%d%H%M%S)"
+name="$commits$suffix"
+
+# commits_of <release dir>: the od<sha>-vg<sha> part of a release's name.
+commits_of() {
+	local n
+	n=$(basename "${1:-none}")
+	echo "${n%%-r*}"
+}
+
+current=$(release_of current)
+staged=$(release_of staged)
+if (( !force )); then
+	if [[ $(commits_of "$staged") == "$commits" || ( -z $staged && $(commits_of "$current") == "$commits" ) ]]; then
+		echo "Up to date ($commits)."
+		exit 0
+	fi
+	if grep -Eq "^$commits(-r[0-9]+)? " "$STATE_DIR/bad_releases" 2>/dev/null; then
+		echo "Skipping $commits: $(grep -E "^$commits(-r[0-9]+)? " "$STATE_DIR/bad_releases" | tail -n 1)"
+		exit 0
+	fi
+fi
+
+# Commits that were built before (say, a revert back to them) only need staging again. Never rebuild over an
+# existing release: it may be the one the server is running.
+if (( !force )) && [[ -f $RELEASES_DIR/$name/release.info && -f $RELEASES_DIR/$name/game/vgstation13.json ]]; then
+	ln -sfn "$RELEASES_DIR/$name" "$OD_ROOT/staged"
+	log "Staged $name again (already built)"
+	reused=1
+else
+	reused=0
+fi
+
+build_release() {
+	build_log="$LOG_DIR/update/$(date '+%Y-%m-%d_%H-%M-%S')_$name.log"
+	prune_files "$LOG_DIR/update" '20*.log' "$KEEP_UPDATE_LOGS"
+	log "Building $name (OpenDream $OD_BRANCH ${od_sha:0:10}, vgstation13 $VG_BRANCH ${vg_sha:0:10}), log: $build_log"
+	exec > >(tee -a "$build_log") 2>&1
+
+	fail() {
+		echo "$name $*" >> "$STATE_DIR/bad_releases"
+		log "Build of $name failed: $*. See $build_log"
+		exit 1
+	}
+
+	# --- Engine: DMCompiler and OpenDreamServer for this OpenDream commit
+	engine="$ENGINES_DIR/$od_sha$suffix"
+	if [[ ! -f $engine/.ready ]]; then
+		echo "=== Building OpenDream $od_sha"
+		git -C "$od_src" checkout --quiet --force "$od_sha"
+		git -C "$od_src" submodule sync --quiet --recursive
+		git -C "$od_src" submodule update --init --recursive --depth 1 --force || fail "submodule update failed"
+		rm -rf "$engine.tmp"
+		mkdir -p "$engine.tmp"
+		# Package the server the way vgstation-coders/OpenDream builds its releases (its build-test.yml): a
+		# standalone server with its Resources, plus Content.Client.zip so the SS14 launcher can download the
+		# client from it (hybrid ACZ).
+		(
+			cd "$od_src"
+			dotnet build OpenDreamPackageTool --configuration Release -nologo -clp:ErrorsOnly
+			dotnet run --project OpenDreamPackageTool --no-build --configuration Release -- \
+				--server --hybrid-acz --configuration Release --platform linux-x64 --output "$engine.tmp/package"
+		) || fail "packaging OpenDreamServer failed"
+		mv "$engine.tmp/package/OpenDreamServer_linux-x64" "$engine.tmp/server"
+		rm -rf "$engine.tmp/package"
+		dotnet publish "$od_src/DMCompiler" --configuration Release -nologo -clp:ErrorsOnly -o "$engine.tmp/compiler" \
+			|| fail "publishing DMCompiler failed"
+		[[ -x $engine.tmp/server/Robust.Server && -f $engine.tmp/server/Content.Client.zip ]] \
+			|| fail "the server package is missing Robust.Server or Content.Client.zip"
+		touch "$engine.tmp/.ready"
+		rm -rf "$engine"
+		mv "$engine.tmp" "$engine"
+	fi
+
+	# --- Game: vgstation13 at this commit, compiled with the engine above
+	echo "=== Preparing vgstation13 $vg_sha"
+	build="$RELEASES_DIR/.build-$name"
+	rm -rf "$build"
+	mkdir -p "$build/game"
+	ln -s "$engine" "$build/engine"
+	git -C "$vg_src" archive "$vg_sha" | tar -x -C "$build/game"
+	# vgstation13 shows its revision by reading the file config.txt's BRANCH_HEAD names (.git/refs/heads/<branch>).
+	mkdir -p "$build/game/.git/refs/heads"
+	echo "$vg_sha" > "$build/game/.git/refs/heads/$VG_BRANCH"
+	echo "ref: refs/heads/$VG_BRANCH" > "$build/game/.git/HEAD"
+	git -C "$vg_src" checkout --quiet --force "$vg_sha"
+
+	# BYOND_MAJOR, BYOND_MINOR and RUST_G_VERSION, as pinned by vgstation13.
+	# shellcheck disable=SC1091
+	source "$build/game/dependencies.sh"
+
+	# vgstation13 loads the 64-bit rust_g from the directory of the compiled .json when built with OpenDream.
+	# The prebuilt release library needs a recent glibc (2.39 for 7.1.0). When it can't load here, rust_g is
+	# built from source the way its release CI builds it, which needs cargo (rustup) and a C toolchain.
+	rust_g_loads() {
+		python3 -c 'import ctypes, sys; ctypes.CDLL(sys.argv[1])' "$1" 2>/dev/null
+	}
+	build_rust_g() {
+		local src="$SRC_DIR/rust-g" cargo="${CARGO:-$HOME/.cargo/bin/cargo}"
+		if [[ ! -x $cargo ]] || ! command -v cc > /dev/null; then
+			echo "Can't build rust_g from source: it needs cargo ($cargo) and a C compiler (cc)."
+			return 1
+		fi
+		if [[ ! -d $src/.git ]]; then
+			git clone --quiet --depth 1 --branch "$RUST_G_VERSION" https://github.com/tgstation/rust-g.git "$src"
+		else
+			git -C "$src" fetch --quiet --depth 1 origin tag "$RUST_G_VERSION"
+			git -C "$src" checkout --quiet --force "$RUST_G_VERSION"
+		fi
+		(cd "$src" && "$cargo" build --locked --release --features allow_non_32bit) || return 1
+		cp "$src/target/release/librust_g.so" "$rust_g.tmp"
+		rust_g_loads "$rust_g.tmp" || { echo "The rust_g built from source doesn't load either."; return 1; }
+		mv "$rust_g.tmp" "$rust_g"
+		# The library is cached per version; the build tree (well over a gigabyte) isn't needed again.
+		rm -rf "$src/target"
+	}
+	rust_g="$CACHE_DIR/rust_g/$RUST_G_VERSION/librust_g64.so"
+	# A cached library that no longer loads (say, from before this system was checked) is dropped.
+	if [[ -f $rust_g ]] && ! rust_g_loads "$rust_g"; then
+		rm -f "$rust_g"
+	fi
+	if [[ ! -f $rust_g ]]; then
+		mkdir -p "$(dirname "$rust_g")"
+		prebuilt="$rust_g.prebuilt"
+		if [[ ! -f $prebuilt ]]; then
+			wget -q -O "$prebuilt.tmp" "https://github.com/tgstation/rust-g/releases/download/$RUST_G_VERSION/librust_g64.so" \
+				|| fail "could not download rust_g $RUST_G_VERSION"
+			mv "$prebuilt.tmp" "$prebuilt"
+		fi
+		if rust_g_loads "$prebuilt"; then
+			cp "$prebuilt" "$rust_g"
+		else
+			echo "=== The prebuilt rust_g $RUST_G_VERSION doesn't load on this system; building it from source"
+			build_rust_g || true
+		fi
+	fi
+	if [[ -f $rust_g ]]; then
+		cp "$rust_g" "$build/game/librust_g64.so"
+	else
+		# The game still runs, but everything that calls rust_g (sprite sheets, logging, http, ...) fails.
+		cp "$rust_g.prebuilt" "$build/game/librust_g64.so"
+		log "WARNING: rust_g $RUST_G_VERSION can't load on this system and couldn't be built; $name uses it anyway. See $build_log"
+	fi
+
+	# Config: the host's files in shared/config, seeded from config-example. od-run copies them over
+	# game/config on every start.
+	cp -rn "$build/game/config-example/." "$SHARED_DIR/config/"
+	# Data (saves, logs, persistence) lives in shared/data so it survives updates.
+	cp -rn "$build/game/data/." "$SHARED_DIR/data/"
+	rm -rf "$build/game/data"
+	ln -s "$SHARED_DIR/data" "$build/game/data"
+
+	echo "=== Compiling vgstation13.dme"
+	(
+		cd "$build/game"
+		"$engine/compiler/DMCompiler" vgstation13.dme --suppress-unimplemented --suppress-unsupported \
+			"--version=$BYOND_MAJOR.$BYOND_MINOR"
+	) || fail "DMCompiler failed"
+	[[ -f $build/game/vgstation13.json ]] || fail "DMCompiler produced no vgstation13.json"
+
+	cat > "$build/release.info" <<-EOF
+	name=$name
+	built=$(date -Is)
+	opendream_repo=$OD_REPO
+	opendream_branch=$OD_BRANCH
+	opendream_sha=$od_sha
+	opendream_subject=$(git -C "$od_src" log -1 --format=%s "$od_sha")
+	vgstation13_repo=$VG_REPO
+	vgstation13_branch=$VG_BRANCH
+	vgstation13_sha=$vg_sha
+	vgstation13_subject=$(git -C "$vg_src" log -1 --format=%s "$vg_sha")
+	EOF
+
+	release="$RELEASES_DIR/$name"
+	# Anything already at this name is an unfinished leftover: a finished one would have been reused above.
+	rm -rf "$release"
+	mv "$build" "$release"
+	ln -sfn "$release" "$OD_ROOT/staged"
+	log "Staged $name"
+}
+
+if (( !reused )); then
+	build_release
+fi
+
+# --- Prune old releases and engines (we hold the update lock, so leftover build directories are stale).
+prune_releases
+echo "Disk: $(df -h "$OD_ROOT" | awk 'NR == 2 { print $4 " free" }')"
+
+# --- Apply
+if [[ -f $STATE_DIR/hold ]]; then
+	log "The server was stopped with 'odctl stop'; $name will be used when it next starts"
+elif ! server_active; then
+	log "The server isn't running; $name will be used when it starts"
+	ensure_daemons
+else
+	players=$(player_count)
+	if [[ $players == 0 ]]; then
+		log "Nobody is playing; restarting onto $name now"
+		stop_server
+	else
+		# vgstation13 announces the update, ends the round early if everyone leaves, and writes
+		# SERVER_READY.txt at round end. The watchdog restarts the server when it sees that file.
+		echo "$name" > "$SHARED_DIR/data/UPDATE_READY.txt"
+		log "${players:-An unknown number of} player(s) online; $name goes live when the round ends"
+	fi
+fi
