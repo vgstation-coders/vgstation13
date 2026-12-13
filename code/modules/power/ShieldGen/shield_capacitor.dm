@@ -153,9 +153,8 @@
 			toggle_connection()
 		if("set_charge_rate")
 			var/new_rate = tgui_input_number(usr, "Set new charge rate ([min_charge_rate/1000]-[max_charge_rate/1000])", "Charge rate", charge_rate/1000, max_charge_rate/1000, min_charge_rate/1000, round_value = FALSE)
-			// The old prompt clamped input()'s null, which lands on the low bound.
-			if(isnull(new_rate))
-				new_rate = 0
+			if(isnull(new_rate)) // cancelled
+				return TRUE
 			charge_rate = clamp(round(new_rate, 0.001), min_charge_rate/1000, max_charge_rate/1000) * 1000
 		if("adjust_charge_rate")
 			charge_rate = clamp(charge_rate + (text2num(params["value"])*1000), min_charge_rate, max_charge_rate)

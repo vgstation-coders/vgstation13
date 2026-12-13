@@ -150,11 +150,10 @@
 	smes.ui_act("input", list("mode" = "min"), ui)
 	TEST_ASSERT_EQUAL(smes.chargelevel, 0, "")
 
-	// input set: the prompt returns null headless, which is the old cancel path,
-	// and the old code clamped that null down to 0
+	// input set: the prompt returns null headless, which is a cancel: nothing changes
 	smes.chargelevel = 5000
 	smes.ui_act("input", list("mode" = "set"), ui)
-	TEST_ASSERT_EQUAL(smes.chargelevel, 0, "")
+	TEST_ASSERT_EQUAL(smes.chargelevel, 5000, "Cancelling the SMES input prompt changed the input level.")
 
 	// output min/max/set behave the same
 	smes.max_output = 30000
@@ -164,7 +163,7 @@
 	TEST_ASSERT_EQUAL(smes.outputlevel, 0, "")
 	smes.outputlevel = 5000
 	smes.ui_act("output", list("mode" = "set"), ui)
-	TEST_ASSERT_EQUAL(smes.outputlevel, 0, "")
+	TEST_ASSERT_EQUAL(smes.outputlevel, 5000, "Cancelling the SMES output prompt changed the output level.")
 
 	// rename: cancel leaves the nametag alone
 	smes.name_tag = "old"
@@ -311,9 +310,10 @@
 	gen.ui_act("adjust_field_radius", list("value" = max_radius), ui)
 	TEST_ASSERT_EQUAL(gen.field_radius, max_radius, "")
 
-	// set_field_radius: cancel is the old clamp of null, i.e. the low bound
+	// set_field_radius: cancel leaves the radius alone
+	gen.field_radius = max_radius
 	gen.ui_act("set_field_radius", list(), ui)
-	TEST_ASSERT_EQUAL(gen.field_radius, min_radius, "")
+	TEST_ASSERT_EQUAL(gen.field_radius, max_radius, "Cancelling the radius prompt changed the radius.")
 
 	// adjust_strengthen_rate clamps
 	gen.strengthen_rate = min_rate
@@ -322,9 +322,10 @@
 	gen.ui_act("adjust_strengthen_rate", list("value" = max_rate), ui)
 	TEST_ASSERT_EQUAL(gen.strengthen_rate, max_rate, "")
 
-	// set_strengthen_rate: cancel drops to the low bound
+	// set_strengthen_rate: cancel leaves the rate alone
+	gen.strengthen_rate = max_rate
 	gen.ui_act("set_strengthen_rate", list(), ui)
-	TEST_ASSERT_EQUAL(gen.strengthen_rate, min_rate, "")
+	TEST_ASSERT_EQUAL(gen.strengthen_rate, max_rate, "Cancelling the rate prompt changed the rate.")
 
 	// adjust_field_strength_cap clamps
 	gen.field_strength_cap = min_cap
@@ -333,9 +334,10 @@
 	gen.ui_act("adjust_field_strength_cap", list("value" = max_cap), ui)
 	TEST_ASSERT_EQUAL(gen.field_strength_cap, max_cap, "")
 
-	// set_field_strength_cap: cancel drops to the low bound
+	// set_field_strength_cap: cancel leaves the cap alone
+	gen.field_strength_cap = max_cap
 	gen.ui_act("set_field_strength_cap", list(), ui)
-	TEST_ASSERT_EQUAL(gen.field_strength_cap, min_cap, "")
+	TEST_ASSERT_EQUAL(gen.field_strength_cap, max_cap, "Cancelling the cap prompt changed the cap.")
 
 	// a broken generator refuses every act
 	gen.stat = BROKEN
@@ -370,9 +372,10 @@
 	cap.ui_act("adjust_charge_rate", list("value" = cap.max_charge_rate), ui)
 	TEST_ASSERT_EQUAL(cap.charge_rate, cap.max_charge_rate, "")
 
-	// set_charge_rate: cancel is the old clamp of null, i.e. the low bound
+	// set_charge_rate: cancel leaves the rate alone
+	cap.charge_rate = cap.max_charge_rate
 	cap.ui_act("set_charge_rate", list(), ui)
-	TEST_ASSERT_EQUAL(cap.charge_rate, cap.min_charge_rate, "")
+	TEST_ASSERT_EQUAL(cap.charge_rate, cap.max_charge_rate, "Cancelling the charge rate prompt changed the rate.")
 
 	usr = null
 
@@ -529,14 +532,13 @@
 	TEST_ASSERT_EQUAL(vaporizer.on, TRUE, "")
 	vaporizer.on = FALSE
 
-	// set_mixrate / set_mixratio: the prompt returns null headless, which the old
-	// code clamped down to the low bound
+	// set_mixrate / set_mixratio: the prompt returns null headless, which is a cancel
 	vaporizer.mixrate = 7
 	vaporizer.ui_act("set_mixrate", list(), ui)
-	TEST_ASSERT_EQUAL(vaporizer.mixrate, 0, "")
+	TEST_ASSERT_EQUAL(vaporizer.mixrate, 7, "Cancelling the mix rate prompt changed the rate.")
 	vaporizer.mixratio = 55
 	vaporizer.ui_act("set_mixratio", list(), ui)
-	TEST_ASSERT_EQUAL(vaporizer.mixratio, 0, "")
+	TEST_ASSERT_EQUAL(vaporizer.mixratio, 55, "Cancelling the mix ratio prompt changed the ratio.")
 
 	// prepare_dump needs access to leave the main screen; without an ID it is refused
 	vaporizer.screen = FALSE
