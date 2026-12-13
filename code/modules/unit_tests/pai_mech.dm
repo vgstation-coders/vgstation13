@@ -9,7 +9,10 @@
 // The test pAI overrides only the client check, so production code is not
 // weakened for the tests. A headless test cannot create a /client (see
 // nanoui_assets.dm), so the client half of pai_pilot_is_active() is supplied by
-// test subtypes; the stat half is pinned through them.
+// test subtypes and the stat half is pinned through them. For the same reason
+// /client/Move's key delivery is not exercised; the pAI's own relaymove(),
+// which is what /client/Move calls for a pAI, is driven directly by
+// pilot_relaymove_drives and copilot_relaymove_stays_in_card.
 
 /mob/living/silicon/pai/pai_mech_test
 
@@ -180,6 +183,54 @@
 	TEST_ASSERT_EQUAL(piloted.pai_role(pilot), MECH_PAI_PILOT, "The second pAI is not the pilot.")
 	piloted.move_cooldown = 0
 	TEST_ASSERT_EQUAL(piloted.pAImove(pilot, NORTH), TRUE, "The pilot's movement did not reach the exosuit's relaymove().")
+	M.occupant = null // Left empty so the test teardown does not eject a deleted body.
+
+// The live-only report: keys did nothing until the pAI mob was forceMove'd into
+// the mech, which would mean something forwards on pai.loc rather than card.loc.
+// Drive the pilot's own relaymove() (what /client/Move calls) with the mob still
+// inside its card and the card in the mech.
+/datum/unit_test/pai_mech/pilot_relaymove_drives/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	var/obj/mecha/working/ripley/mk2/M = make_mech()
+	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted.")
+	TEST_ASSERT_EQUAL(pai.loc, pai.card, "The seated pAI is not inside its card.")
+	TEST_ASSERT_EQUAL(pai.card.loc, M, "The seated pAI's card is not inside the exosuit.")
+	TEST_ASSERT_EQUAL(M.occupant, pai, "The seated pAI is not the pilot.")
+	TEST_ASSERT_EQUAL(pai.canmove, FALSE, "The pAI's own canmove is not the gate; the exosuit walks for it.")
+	TEST_ASSERT_EQUAL(pai.incapacitated(), FALSE, "A seated pAI counts as incapacitated, which would block its relaymove().")
+
+	var/move_dir = (M.dir == NORTH) ? SOUTH : NORTH
+	M.move_cooldown = 0
+	pai.relaymove(move_dir)
+	TEST_ASSERT_EQUAL(M.dir, move_dir, "The pAI's own relaymove() did not turn the exosuit.")
+
+	var/turf/before = get_turf(M)
+	M.move_cooldown = 0
+	pai.relaymove(move_dir)
+	TEST_ASSERT_EQUAL(get_turf(M), get_step(before, move_dir), "The pAI's own relaymove() did not step the exosuit.")
+	TEST_ASSERT_EQUAL(pai.loc, pai.card, "Driving the exosuit took the pAI out of its card.")
+	TEST_ASSERT_EQUAL(pai.card.loc, M, "Driving the exosuit took the card out of the mech.")
+
+/datum/unit_test/pai_mech/copilot_relaymove_stays_in_card/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/human_pilot = allocate(/mob/living/carbon/human, get_test_turf(2, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	var/obj/mecha/working/ripley/mk2/M = make_mech()
+	M.occupant = human_pilot
+	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted.")
+	TEST_ASSERT_EQUAL(M.pai_role(pai), MECH_PAI_COPILOT, "The slotted pAI is not a co-pilot.")
+
+	var/east = (M.dir == EAST) ? WEST : EAST
+	var/turf/before = get_turf(M)
+	var/dir_before = M.dir
+	pai.relaymove(east)
+	TEST_ASSERT_EQUAL(get_turf(M), before, "The co-pilot's relaymove() moved the exosuit.")
+	TEST_ASSERT_EQUAL(M.dir, dir_before, "The co-pilot's relaymove() turned the exosuit.")
+	// /obj/mecha/relaymove() forceMoves a non-occupant user to the mech turf; the
+	// pAImove() guard must keep the co-pilot in its card instead.
+	TEST_ASSERT_EQUAL(pai.loc, pai.card, "The co-pilot was forceMoved out of its card.")
+	TEST_ASSERT_EQUAL(pai.card.loc, M, "The co-pilot's card left the exosuit.")
 	M.occupant = null // Left empty so the test teardown does not eject a deleted body.
 
 /datum/unit_test/pai_mech/copilot_operator_actions/start()
