@@ -234,12 +234,23 @@ var/unit_test_report = "Unit tests haven't been run yet."
 			if(T.zone in reset_zones)
 				continue
 			reset_zones += T.zone
-			if(!T.zone.air.compare(initial_air))
+			if(air_differs(T.zone.air, initial_air))
 				// Scaled up to the volume of the zone
 				T.zone.air.copy_from(initial_air)
 				SSair.mark_zone_update(T.zone)
-		else if(!T.air || !T.air.compare(initial_air))
+		else if(!T.air || air_differs(T.air, initial_air))
 			T.air = initial_air
+
+// Whether two mixtures hold different air, whatever their volumes. compare() won't do: it says whether two mixtures
+// are close enough for the air system to stop evening them out, and lets a twentieth of a turf's air through.
+// That is more plasma than check_test_area() accepts, on a turf that has no zone to thin it out in.
+/datum/unit_test/proc/air_differs(var/datum/gas_mixture/air, var/datum/gas_mixture/other)
+	if(abs(air.temperature - other.temperature) > 0.01)
+		return TRUE
+	for(var/g in air.gas | other.gas)
+		if(abs(air.molar_density(g) - other.molar_density(g)) > 0.000001)
+			return TRUE
+	return FALSE
 
 // Escapes text for the message of a GitHub Actions workflow command.
 /proc/unit_test_escape_message(var/text)
