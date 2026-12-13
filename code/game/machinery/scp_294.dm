@@ -78,7 +78,7 @@
 		return TRUE
 
 	if(action == "input")
-		var/input_reagent = tgui_input_text(usr, "Enter the name of any liquid", "Input", max_length = MAX_MESSAGE_LEN)
+		var/input_reagent = tgui_input_text(usr, "Enter the name of any liquid", "Input", max_length = MAX_MESSAGE_LEN, encode = FALSE)
 		if(isnull(input_reagent))
 			return TRUE
 		input_reagent = lowertext(copytext(sanitize(input_reagent), 1, MAX_MESSAGE_LEN)) // Lowercase for easier parsing
@@ -136,7 +136,6 @@
 			U.add_reagent(APPLEJUICE, min(amount, energy * 10, space)) // room temperature superconductor
 			energy = max(energy - min(amount, energy * 10, space) / 10, 0)
 
-		add_fingerprint(usr)
 		return TRUE
 
 	add_fingerprint(usr)

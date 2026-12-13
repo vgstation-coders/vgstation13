@@ -115,14 +115,11 @@ var/list/wizard_apprentice_setups_by_name = list()
 		return TRUE
 
 	if(action == "set_gender")
-		forced_apprentice_gender = params["set_gender"]
+		force_gender(params["set_gender"])
 		return TRUE
 
 	if(action == "set_name")
-		var/new_name = tgui_input_text(usr, "Choose the name of your apprentice. Leave empty or cancel to let them pick.", "Apprentice name", forced_apprentice_name, MAX_NAME_LEN)
-		if(usr.incapacitated() || !usr.is_holding_item(src) || gcDestroyed || polling_ghosts)
-			return TRUE
-		forced_apprentice_name = new_name
+		force_name(usr)
 		return TRUE
 
 	var/setup_name = params["summon"]
@@ -140,7 +137,10 @@ var/list/wizard_apprentice_setups_by_name = list()
 	forced_apprentice_gender = gender
 
 /obj/item/wizard_apprentice_contract/proc/force_name(mob/user = usr)
-	var/new_name = stripped_input(user, "Choose the name of your apprentice. Leave empty or cancel to let them pick.", "Apprentice name", forced_apprentice_name, MAX_NAME_LEN)
+	// stripped_input() is a blocking input(); use the tgui modal but keep its
+	// sanitising, so the stored name matches what NanoUI's Topic produced.
+	var/new_name = tgui_input_text(user, "Choose the name of your apprentice. Leave empty or cancel to let them pick.", "Apprentice name", forced_apprentice_name, MAX_NAME_LEN, FALSE, FALSE)
+	new_name = strip_html_simple(new_name, MAX_NAME_LEN)
 	if(user.incapacitated() || !user.is_holding_item(src) || gcDestroyed || polling_ghosts)
 		return
 	forced_apprentice_name = new_name

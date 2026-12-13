@@ -92,7 +92,9 @@
 		return TRUE
 
 	if(!L)
-		return FALSE
+		// NanoUI refreshed the window when no law matched (updateUsrDialog()) and
+		// did not touch the rapsheet; keep both halves of that.
+		return TRUE
 	rapsheet += initial(L.name)
 	total_time += initial(L.penalty)
 	if(initial(L.death))
