@@ -407,12 +407,17 @@
 	var/punishCooldown = 50
 
 /mob/living/simple_animal/hostile/old_vendotron/death(var/gibbed = FALSE)
-	if(ourVendor)
-		ourVendor.forceMove(loc)
-	else
-		explosion(loc, 1,2,2, whodunnit = src)
-	ourVendor.mob_vendotron = null
+	if((status_flags & BUDDHAMODE) || stat == DEAD)
+		return ..()
+	var/turf/T = get_turf(src)
+	var/obj/machinery/vending/old_vendotron/vendor = ourVendor
+	if(vendor)
+		vendor.forceMove(T)
+		vendor.mob_vendotron = null
+		ourVendor = null
 	..(gibbed)
+	if(!vendor)
+		explosion(T, 1,2,2, whodunnit = src) // after ..(), so the blast finding us still alive doesn't kill us again
 	qdel(src)
 
 /mob/living/simple_animal/hostile/old_vendotron/Life()
