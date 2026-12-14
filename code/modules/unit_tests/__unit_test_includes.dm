@@ -6,6 +6,7 @@
 #include "behavior_trees.dm"
 #include "borer.dm"
 #include "bt_guard.dm"
+#include "check_path_to.dm"
 #include "circuitboards.dm"
 #include "clown_curse_dissolve.dm"
 #include "cyborg_sensor_mode.dm"

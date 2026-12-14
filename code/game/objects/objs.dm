@@ -776,8 +776,9 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
  * * ID- An ID card representing what access we have (and thus if we can open things like airlocks or windows to pass through them). The ID card's physical location does not matter, just the reference
  * * to_dir- What direction we're trying to move in, relevant for things like directional windows that only block movement in certain directions
  * * path_caller- The movable we're checking pass flags for, if we're making any such checks
+ * * no_id- If TRUE, whatever is passing cannot open doors, so a closed door blocks even when it needs no access
  **/
-/obj/proc/CanPathPass(obj/item/weapon/card/id/ID, to_dir, atom/movable/path_caller)
+/obj/proc/CanPathPass(obj/item/weapon/card/id/ID, to_dir, atom/movable/path_caller, no_id = FALSE)
 	if(istype(path_caller) && (path_caller.pass_flags & pass_flags_self))
 		return TRUE
 	// Border objects only block the edge they face.
