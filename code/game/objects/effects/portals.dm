@@ -262,6 +262,8 @@ var/list/portal_cache = list()
 
 /obj/effect/portal/tear/blood/initialize(mapload, var/lifespan=300)
 	. = ..()
+	if (. == INITIALIZE_HINT_QDEL) // No portals here
+		return
 	if (loc && !istype(loc, /turf/space) && (!locate(/obj/effect/decal/cleanable/blood/splatter) in loc))
 		var/obj/effect/decal/cleanable/blood/splatter/S = new (loc)
 		S.amount = 1

@@ -786,7 +786,7 @@ MATCHBOXES ARE ALSO IN FANCY.DM
 /obj/item/trash/cigbutt/bugged/initialize(mapload)
 	. = ..()
 	cigbug = new /obj/item/device/radio/bug(src)
-	cigbug.frequency = BUG_FREQ
+	cigbug.set_frequency(BUG_FREQ) // It registered on its default frequency when it was made
 
 /obj/item/trash/cigbutt/bugged/examine(mob/user)
 	..()

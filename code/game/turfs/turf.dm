@@ -597,9 +597,11 @@ var/highest_player_entry = 0
 
 	if(defer_edges)
 		turf_flags |= DEFER_EDGING
-	// The new turf takes these in New(), so its initialize() sees them whether it runs inside new or later
-	changeturf_new_flags = preserved_shuttle_flag | (defer_edges ? DEFER_EDGING : 0)
-	changeturf_new_v = old_v
+	// The new turf takes these in New(), so its initialize() sees them whether it runs inside new or later.
+	// Any still pending belong to this spot too: a turf that changes itself from its own New() (random minerals)
+	// is replacing one that an outer ChangeTurf() is still making, and hasn't taken them yet.
+	changeturf_new_flags |= preserved_shuttle_flag | (defer_edges ? DEFER_EDGING : 0)
+	changeturf_new_v = old_v || changeturf_new_v
 	if(ispath(N, /turf/simulated/floor))
 		//if the old turf had a zone, connect the new turf to it as well - Cael
 		//Adjusted by SkyMarshal 5/10/13 - The air master will handle the addition of the new turf.

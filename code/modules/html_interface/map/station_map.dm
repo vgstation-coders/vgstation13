@@ -70,8 +70,10 @@
 	//generating specific markers
 	if(!map.disable_holominimap_generation)
 		if(ZLevel == map.zMainStation)
+			// Holomaps are made at startup before the map's atoms initialize, so before the SMESes join smes_list
+			// and the disk becomes nukedisk: find them on the map
 			var/i = 1
-			for(var/obj/machinery/power/battery/smes/S in smes_list)
+			for(var/obj/machinery/power/battery/smes/S in world)
 				var/datum/holomap_marker/newMarker = new()
 				newMarker.id = HOLOMAP_MARKER_SMES
 				newMarker.filter = HOLOMAP_FILTER_STATIONMAP_STRATEGIC
@@ -80,13 +82,14 @@
 				newMarker.z = S.z
 				holomap_markers[HOLOMAP_MARKER_SMES+"_[i]"] = newMarker
 				i++
-			if(nukedisk)//Only gives the disk's original position on the map
+			var/obj/item/weapon/disk/nuclear/disk = nukedisk || locate(/obj/item/weapon/disk/nuclear) in world
+			if(disk)//Only gives the disk's original position on the map
 				var/datum/holomap_marker/newMarker = new()
 				newMarker.id = HOLOMAP_MARKER_DISK
 				newMarker.filter = HOLOMAP_FILTER_STATIONMAP_STRATEGIC
-				newMarker.x = nukedisk.x
-				newMarker.y = nukedisk.y
-				newMarker.z = nukedisk.z
+				newMarker.x = disk.x
+				newMarker.y = disk.y
+				newMarker.z = disk.z
 				holomap_markers[HOLOMAP_MARKER_DISK] = newMarker
 		//generating area markers
 		for(var/area/A in areas)

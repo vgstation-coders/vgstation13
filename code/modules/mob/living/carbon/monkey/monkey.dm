@@ -44,10 +44,7 @@
 	var/unmonkey_anim = "monkey2h"
 
 /mob/living/carbon/monkey/initialize(mapload)
-	. = ..()
-	create_reagents(1000)
-
-
+	// Before ..(): the parent's setup makes the immune system, which reads the DNA's blood type
 	if(namenumbers && name == initial(name)) //A mapped monkey keeps the name it was given
 		name = "[name] ([rand(1, 1000)])"
 	real_name = name
@@ -83,6 +80,9 @@
 		add_language(languagetoadd)
 		default_language = all_languages[languagetoadd]
 		init_language = default_language
+
+	. = ..()
+	create_reagents(1000)
 
 	hud_list[HEALTH_HUD]      = new/image/hud('icons/mob/hud.dmi', src, "hudhealth100")
 	hud_list[STATUS_HUD]      = new/image/hud('icons/mob/hud.dmi', src, "hudhealthy")

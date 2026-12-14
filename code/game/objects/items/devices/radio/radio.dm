@@ -668,8 +668,8 @@
 	var/obj/item/weapon/storage/box/surveillance/cigbox
 
 /obj/item/device/radio/phone/surveillance/initialize(mapload)
+	frequency = BUG_FREQ // Before ..(), which registers the radio on its frequency
 	. = ..()
-	frequency = BUG_FREQ
 	cigbox = new /obj/item/weapon/storage/box/surveillance(src)
 
 /obj/item/device/radio/phone/surveillance/attack_hand(mob/user)

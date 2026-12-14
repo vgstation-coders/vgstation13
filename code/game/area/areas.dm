@@ -54,6 +54,10 @@ var/area/space_area
 	alert_holder = new(null)
 	alert_holder.parent_area = src
 
+	// Here rather than in initialize(): get_space_area() runs while the map loads, and would make another space area
+	if(isspace(src))
+		space_area = src
+
 	..()
 
 /area/initialize(mapload, ...)
@@ -66,7 +70,6 @@ var/area/space_area
 		power_light = 0
 		power_equip = 0
 		power_environ = 0
-		space_area = src
 		for(var/datum/d in ambient_sounds)//can't think of a better way to do this.
 			qdel(d)
 		ambient_sounds = list(/datum/ambience/spaced1,/datum/ambience/spaced2,/datum/ambience/spaced3,/datum/ambience/spacemusic,/datum/ambience/mainmusic,/datum/ambience/traitormusic)
@@ -107,19 +110,24 @@ var/area/space_area
 	return A.contents
 
 /area/proc/getAreaCenter(var/zLevel=1)
-	if(!area_turfs.len)
+	var/list/turfs = area_turfs
+	if(!turfs.len) // Its turfs add themselves in initialize(), after the holomaps are made at startup
+		turfs = list()
+		for(var/turf/T in src)
+			turfs += T
+	if(!turfs.len)
 		return null
 
 	var/center_x = 0
 	var/center_y = 0
 
-	for(var/turf/T in area_turfs)
+	for(var/turf/T in turfs)
 		if(T.z == zLevel)
 			center_x += T.x
 			center_y += T.y
 
-	center_x = round(center_x / area_turfs.len)
-	center_y = round(center_y / area_turfs.len)
+	center_x = round(center_x / turfs.len)
+	center_y = round(center_y / turfs.len)
 
 	if(!center_x || !center_y)
 		return null
