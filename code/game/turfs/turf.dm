@@ -712,6 +712,54 @@ var/highest_player_entry = 0
 		overlays -= decal
 		overlays += decal
 
+// A shuttle is moving us. new_turf, where we're going, has just been rebuilt as our type: copy our own state onto it,
+// and let go of what it takes, as we become the ground the shuttle leaves behind straight after. Whatever we don't
+// hand over is lost. Each turf type hands over its own state and calls ..().
+/turf/proc/transfer_to(turf/new_turf)
+	new_turf.pixel_y = pixel_y
+	if(transform)
+		new_turf.transform = transform
+	new_turf.underlays = underlays
+	new_turf.bullet_marks = bullet_marks
+	new_turf.player_entries = player_entries // For the heatmap
+	player_entries = 0
+
+	new_turf.dir = dir
+	new_turf.icon = icon
+	new_turf.icon_state = icon_state
+	new_turf.plane = plane
+	new_turf.layer = layer
+	new_turf.color = color
+
+	new_turf.paint_overlay = paint_overlay
+	if(paint_overlay)
+		paint_overlay.my_turf = new_turf
+		new_turf.update_paint_overlay()
+		paint_overlay = null
+	for(var/image/decal in turfdecals)
+		new_turf.AddDecal(decal)
+	ClearDecals()
+	overlays.len = 0
+
+// Space picks its own look when it's made
+/turf/space/transfer_to(turf/new_turf)
+	new_turf.pixel_y = pixel_y
+	if(transform)
+		new_turf.transform = transform
+	new_turf.underlays = underlays
+	new_turf.player_entries = player_entries
+	player_entries = 0
+
+/turf/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	if(move.to_vz)
+		v = move.to_vz
+	for(var/obj/effect/edge_overlay/E in src) // Edges of the ground around us, which we're not part of
+		qdel(E)
+
+// We were one of a shuttle's own turfs, and it has just left us behind: we're the ground it was on, in the refill area
+/turf/proc/after_shuttle_left(datum/shuttle_move/move)
+	return
+
 /turf/apply_luminol()
 	if(!..())
 		return FALSE

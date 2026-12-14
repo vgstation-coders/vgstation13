@@ -310,6 +310,7 @@
 #include "code\datums\religions.dm"
 #include "code\datums\ship_name.dm"
 #include "code\datums\shuttle.dm"
+#include "code\datums\shuttle_move.dm"
 #include "code\datums\sun.dm"
 #include "code\datums\supplypacks.dm"
 #include "code\datums\tether.dm"

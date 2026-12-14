@@ -21,6 +21,10 @@
 	for (var/datum/lighting_corner/C in corners)
 		C.update_active()
 
+// Space a shuttle has just left mustn't keep the lighting overlay of the shuttle turf it was
+/turf/space/after_shuttle_left(datum/shuttle_move/move)
+	lighting_clear_overlay()
+
 // Builds a lighting overlay for us, but only if our area is dynamic.
 /turf/proc/lighting_build_overlay()
 	if (lighting_overlay)
