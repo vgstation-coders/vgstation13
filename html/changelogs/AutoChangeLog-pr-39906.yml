@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: pAI holograms can now return to their normal form without dying.
+- tweak: pAI holograms can now use things that require dexterity.
