@@ -215,7 +215,8 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			last_planet_dock_time = world.time
 	if(!destination_port)
 		return
-	if(transit_port && get_transit_delay() && destination_port != transit_port)
+	// Overmap trips keep transit_end_time and the arrival warning up to date through the on_overmap_* hooks
+	if(!overmap_ship?.wants_transit(destination_port) && transit_port && get_transit_delay() && destination_port != transit_port)
 		transit_end_time = world.time + get_transit_delay()
 		var/dest_name = transit_destination_name
 		var/announce_delay = get_transit_delay() - 10 SECONDS
@@ -230,12 +231,18 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			E.start_hyperspace_firing()
 
 /datum/shuttle/odyssey/complete_flight()
-	// Stop periodic engine firing before leaving hyperspace
+	stop_transit_effects()
+	..()
+
+/datum/shuttle/odyssey/on_overmap_flight_abandoned()
+	stop_transit_effects()
+
+/// Stops periodic engine firing and the status displays' countdown once the ship is done with hyperspace
+/datum/shuttle/odyssey/proc/stop_transit_effects()
 	for(var/obj/structure/shuttle/engine/propulsion/odyssey/E in shuttle_contents())
 		E.stop_hyperspace_firing()
 	transit_end_time = 0
 	transit_destination_name = ""
-	..()
 
 /datum/shuttle/odyssey/handle_failed_landing(obj/docking_port/destination/D)
 	var/dest_name = D?.areaname
@@ -245,22 +252,43 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		captain_announce("The [map.get_ship_name()] was unable to land at [capitalize(dest_name)]: the landing zone is obstructed. The ship is holding in hyperspace until a new destination is selected.")
 
 /datum/shuttle/odyssey/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
-	if(bluespace_jump_state == JUMP_COMMITTED)
-		if(broadcast)
-			broadcast.announce("The Recall Jump is committed. The ship cannot be redirected.")
-		else if(user)
-			to_chat(user, "<span class='warning'>The Recall Jump is committed. The ship cannot be redirected.</span>")
+	if(jump_blocks_travel(D, broadcast, user))
 		return 0
-	if(bluespace_jump_state == JUMP_COUNTDOWN)
-		if(!istype(D, /obj/docking_port/destination/odyssey/outpost))
-			if(broadcast)
-				broadcast.announce("The Recall Jump is charging. Only the NT Outpost is available as a destination.")
-			else if(user)
-				to_chat(user, "<span class='warning'>The Recall Jump is charging. Only the NT Outpost is available as a destination.</span>")
-			return 0
 	if(raid_blocks_travel(broadcast, user))
 		return 0
 	return ..()
+
+/// While the Recall Jump charges the ship may only head for the outpost (or drop out to deep space)
+/datum/shuttle/odyssey/proc/jump_blocks_travel(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user)
+	var/msg
+	if(bluespace_jump_state == JUMP_COMMITTED)
+		msg = "The Recall Jump is committed. The ship cannot be redirected."
+	else if(bluespace_jump_state == JUMP_COUNTDOWN)
+		if(!istype(D, /obj/docking_port/destination/odyssey/outpost) && !(overmap_ship && D == overmap_ship.parking_port))
+			msg = "The Recall Jump is charging. Only the NT Outpost is available as a destination."
+	if(!msg)
+		return FALSE
+	if(broadcast)
+		broadcast.announce(msg)
+	else if(user)
+		to_chat(user, "<span class='warning'>[msg]</span>")
+	return TRUE
+
+/datum/shuttle/odyssey/overmap_can_plot(obj/docking_port/destination/D, mob/user, obj/machinery/computer/shuttle_control/broadcast)
+	return !jump_blocks_travel(D, broadcast, user) && !raid_blocks_travel(broadcast, user)
+
+/datum/shuttle/odyssey/on_overmap_eta(eta)
+	transit_end_time = eta > 0 ? world.time + eta : 0
+
+/datum/shuttle/odyssey/on_overmap_arriving(destination_name)
+	captain_announce("The [map.get_ship_name()] will be arriving at [destination_name] in 10 seconds.")
+
+/datum/shuttle/odyssey/on_overmap_rerouted(destination_name)
+	transit_destination_name = destination_name
+	captain_announce("The [map.get_ship_name()] has changed course for [destination_name].")
+
+/datum/shuttle/odyssey/on_overmap_holding(obj/docking_port/destination/D)
+	captain_announce("[capitalize(D.areaname)] is occupied. The [map.get_ship_name()] is holding position in hyperspace.")
 
 /datum/shuttle/odyssey/move_to_dock(var/obj/docking_port/D, var/ignore_innacuracy = 0, var/rotate_after = 0)
 	// Covers regular flights (pre_flight() moving us into transit), the Recall Jump and admin moves.
@@ -277,6 +305,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(S == T && T.outpost_dock && (!T.outpost_dock.docked_with || T.outpost_dock.docked_with == T.linked_port))
 		return FALSE
 	return ..()
+
+/// Whether the ship is parked in deep space and not about to leave, the only time the crew transfer shuttle may dock with it
+/datum/shuttle/odyssey/proc/parked_for_transfer()
+	var/datum/virtual_z/vz = current_port?.get_virtual_z()
+	return !moving && vz?.level_type == VZ_PARKING
 
 /// The crew transfer shuttle only docks with the ship while it is parked in deep space and was never meant to
 /// ride along. If it's dragged along it can fail to follow us out of our transit vlevel, get stranded there and
@@ -467,8 +500,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	..()
 	if(istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 		// Arrived just as the ship is departing (or after it left deep space)? Don't ride along, go straight home.
-		var/datum/virtual_z/odyssey_vz = odyssey_shuttle?.current_port?.get_virtual_z()
-		if(odyssey_shuttle && (odyssey_shuttle.moving || !odyssey_vz || odyssey_vz.level_type != VZ_PARKING))
+		if(odyssey_shuttle && !odyssey_shuttle.parked_for_transfer())
 			odyssey_shuttle.release_transfer_shuttle()
 			return
 		for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in control_consoles)
@@ -478,6 +510,15 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			if(auto_return_timer && world.time >= auto_return_timer && istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer) && outpost_dock)
 				travel_to(outpost_dock)
 				auto_return_timer = 0
+
+/// The shuttle may only set out for the ship while it is parked in deep space (see try_move() below).
+/// If the ship sets off while the shuttle is on its way, the shuttle turns back to the port it left.
+/datum/shuttle/odyssey_transfer/overmap_stop_chasing(datum/overmap_object/ship/chased)
+	if(!odyssey_shuttle || chased.shuttle != odyssey_shuttle || odyssey_shuttle.parked_for_transfer())
+		return null
+	if(odyssey_shuttle.moving)
+		return "The [map.get_ship_name()] is departing."
+	return "The [map.get_ship_name()] has left deep space."
 
 /obj/docking_port/destination/odyssey_transfer/transfer/New()
 	..()
@@ -777,8 +818,12 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 				spawn()
 					P.shoot_exhaust(backward = 3)
 
+			// The jump takes over from any overmap course
+			if(odyssey_shuttle.overmap_ship?.state == OVERMAP_SHIP_TRAVELING)
+				odyssey_shuttle.overmap_ship.cancel_travel() // Stops the engines too, see on_overmap_flight_abandoned()
+
 			// Move to transit
-			if(!odyssey_shuttle.move_to_dock(odyssey_shuttle.transit_port, 0, turn(odyssey_shuttle.dir, 180)))
+			if(odyssey_shuttle.current_port != odyssey_shuttle.transit_port && !odyssey_shuttle.move_to_dock(odyssey_shuttle.transit_port, 0, turn(odyssey_shuttle.dir, 180)))
 				message_admins("WARNING: THE ODYSSEY COULDN'T MOVE TO TRANSIT! PANIC PANIC PANIC")
 
 			hyperspace_sounds("progression")

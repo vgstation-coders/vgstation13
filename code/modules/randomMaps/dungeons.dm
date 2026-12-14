@@ -38,6 +38,7 @@ var/list/existing_dungeons = list()
 	used_vz.level_type = ME.vz_type
 
 	var/result = ME.load(used_vz.x_min - 1, used_vz.y_min - 1, used_vz.parent_z.z, rotate)
+	SSovermap?.on_vlevel_loaded(used_vz)
 
 	if(teleporters)
 		for(var/turf/T in block_borders(locate(used_vz.x_min, used_vz.y_min,used_vz.parent_z.z), locate(used_vz.x_max, used_vz.y_max, used_vz.parent_z.z)))
