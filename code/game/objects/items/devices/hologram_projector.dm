@@ -240,6 +240,10 @@
 	login_text = "You are a hologram. You can perform a few basic functions, and are unable to leave the vicinity of the projector.\
 	\n<span class='danger'>Do not damage the station. Do not harm crew members without their consent. Serve your master.</span>"
 
+// The pAI hologram is a fully intelligent projection; the holodeck NPCs are not.
+/mob/living/simple_animal/hologram/advanced/projector/dexterity_check()
+	return TRUE
+
 
 /mob/living/simple_animal/hologram/advanced/projector/Login()
 	if(projector?.integratedpai)
