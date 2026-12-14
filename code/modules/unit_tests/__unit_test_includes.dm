@@ -12,6 +12,7 @@
 #include "encounter_vaults.dm"
 #include "events.dm"
 #include "examine.dm"
+#include "fbp.dm"
 #include "floor_surface.dm"
 #include "foam_dispenser.dm"
 #include "hexadecimal.dm"
