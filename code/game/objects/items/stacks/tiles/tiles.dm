@@ -67,7 +67,8 @@
 	var/debris_material = starting_materials[1]
 	var/debris_amount = round(starting_materials[debris_material] * rand(40, 67) / 100)
 	if(debris_amount > 0)
-		new /obj/item/trash/scrap(T, material_amount = debris_amount, material_type = debris_material)
+		// By position: named arguments can't reach initialize() (see /atom/New)
+		new /obj/item/trash/scrap(T, null, null, null, null, null, null, null, debris_amount, debris_material)
 
 /obj/item/stack/tile/ex_act(severity)
 	switch(severity)

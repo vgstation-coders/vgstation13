@@ -25,6 +25,7 @@
 	file_path = "maps/unit_tests/map_load_wiring.dmm"
 
 /datum/unit_test/map_load_wiring
+	uses_test_area = FALSE // It loads its map in a vLevel of its own, and cleans that up in Destroy()
 	var/datum/map_element/unit_test_map_load_wiring/element
 	var/list/spawned
 

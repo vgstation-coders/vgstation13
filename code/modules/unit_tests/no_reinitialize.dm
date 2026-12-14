@@ -2,17 +2,8 @@
 // These callers used to call initialize() again to redo part of the setup, which re-ran all of it:
 // new wires and cells, emptied storage, and a second registration in the global machine lists.
 
-/datum/unit_test/no_reinitialize/start()
-
-/datum/unit_test/no_reinitialize/New()
-	..()
-	// Open space on test_tiny, away from the station and from the map edge, where space transitions carry things off to another z-level once a round is on.
-	// The base Destroy() deletes what is left in this block.
-	run_loc_bottom_left = locate(150, 150, 1)
-	run_loc_top_right = locate(154, 154, 1)
-
-/datum/unit_test/no_reinitialize/proc/spot(dx, dy)
-	return locate(run_loc_bottom_left.x + dx, run_loc_bottom_left.y + dy, run_loc_bottom_left.z)
+/datum/unit_test/no_reinitialize
+	abstract_type = /datum/unit_test/no_reinitialize
 
 /datum/unit_test/no_reinitialize/proc/describe(datum/D)
 	if(!D)
@@ -35,17 +26,17 @@
 
 // A human holding a multitool, for the multitool menu's Topic() handling, which works on usr
 /datum/unit_test/no_reinitialize/proc/new_multitool_user()
-	var/mob/living/carbon/human/user = new(spot(0, 0))
-	var/obj/item/device/multitool/tool = new(spot(0, 0))
+	var/mob/living/carbon/human/user = new(get_test_turf(0, 0))
+	var/obj/item/device/multitool/tool = new(get_test_turf(0, 0))
 	user.put_in_hands(tool)
 	return user
 
 // load() used to call initialize() to set up what the mulebot may load
 /datum/unit_test/no_reinitialize/mulebot_load/start()
-	var/obj/machinery/bot/mulebot/mule = new(spot(1, 1))
+	var/obj/machinery/bot/mulebot/mule = new(get_test_turf(1, 1))
 	var/datum/wires/old_wires = mule.wires
 	var/obj/item/weapon/cell/old_cell = mule.cell
-	var/obj/structure/closet/crate/crate = new(spot(2, 1))
+	var/obj/structure/closet/crate/crate = new(get_test_turf(2, 1))
 	mule.load(crate)
 
 	if(mule.wires != old_wires)
@@ -66,7 +57,7 @@
 	var/mob/living/carbon/human/user = new_multitool_user()
 	usr = user // handle_multitool_topic() and the menus read usr, as they do in a real Topic() call
 
-	var/obj/machinery/mineral/processing_unit/unit = new(spot(1, 1))
+	var/obj/machinery/mineral/processing_unit/unit = new(get_test_turf(1, 1))
 	unit.ore.addAmount(MAT_IRON, 5000)
 	var/list/old_parts = unit.component_parts
 	unit.handle_multitool_topic("set_freq=1367", list("set_freq" = "1367"), user)
@@ -78,7 +69,7 @@
 		fail("Processing unit after a multitool frequency change: expected the same component_parts list, found a new one")
 	check_initialized_once(unit, "Processing unit after a multitool frequency change")
 
-	var/obj/machinery/conveyor/belt = new(spot(3, 1))
+	var/obj/machinery/conveyor/belt = new(get_test_turf(3, 1))
 	belt.handle_multitool_topic("set_freq=1367", list("set_freq" = "1367"), user)
 	if(belt.frequency != 1367)
 		fail("Conveyor: expected the multitool menu to set frequency 1367, found [belt.frequency], so the checks below prove nothing")
@@ -94,12 +85,12 @@
 
 // A loaded away mission resets every gateway, as /datum/map_element/away_mission/initialize() does once it is down
 /datum/unit_test/no_reinitialize/gateway_reset/start()
-	var/obj/machinery/gateway/gateway = new(spot(1, 1))
-	var/obj/machinery/gateway/center/center = new(spot(4, 1)) // Not north of the gateway, which is where its Destroy() looks for one
+	var/obj/machinery/gateway/gateway = new(get_test_turf(1, 1))
+	var/obj/machinery/gateway/center/center = new(get_test_turf(4, 1)) // Not north of the gateway, which is where its Destroy() looks for one
 
 	var/list/old_destinations = awaydestinations.Copy()
 	var/datum/map_element/away_mission/mission = new
-	mission.location = spot(1, 1)
+	mission.location = get_test_turf(1, 1)
 	mission.initialize(list())
 	existing_away_missions -= mission
 	map_elements -= mission

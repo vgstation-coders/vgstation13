@@ -8,17 +8,8 @@
 // While a batch initializes, its atoms get mapload TRUE. When it yields, atoms the rest of the game creates
 // meanwhile are not part of it and initialize as they would outside it.
 
-/datum/unit_test/map_load_batch/start()
-
-/datum/unit_test/map_load_batch/New()
-	..()
-	// Open space on test_tiny, away from the station and from the map edge, where space transitions carry things off to another z-level once a round is on.
-	// The base Destroy() deletes what is left in this block.
-	run_loc_bottom_left = locate(150, 150, 1)
-	run_loc_top_right = locate(154, 154, 1)
-
-/datum/unit_test/map_load_batch/proc/spot(dx, dy)
-	return locate(run_loc_bottom_left.x + dx, run_loc_bottom_left.y + dy, run_loc_bottom_left.z)
+/datum/unit_test/map_load_batch
+	abstract_type = /datum/unit_test/map_load_batch
 
 /// Records how it was initialized.
 /obj/unit_test_init_probe
@@ -39,7 +30,7 @@
 // it gets mapload FALSE and its LateInitialize() runs from its new, and an atom of the batch that something
 // else initialized meanwhile isn't initialized again.
 /datum/unit_test/map_load_batch/yield/start()
-	var/turf/T = spot(1, 1)
+	var/turf/T = get_test_turf(1, 1)
 	var/batch = "unit test batch [type]"
 	SSatoms.map_loader_begin(batch)
 	var/obj/unit_test_init_probe/first = new(T)
@@ -86,7 +77,7 @@
 /datum/unit_test/map_load_batch/landline/start()
 	var/batch = "unit test batch [type]"
 	SSatoms.map_loader_begin(batch)
-	var/obj/machinery/requests_console/console = new(spot(1, 1))
+	var/obj/machinery/requests_console/console = new(get_test_turf(1, 1))
 	SSatoms.map_loader_stop(batch)
 
 	var/obj/landline/landline = console.landline
@@ -101,22 +92,14 @@
 
 // A weed node is its own node: the weeds it grows join it, and so does the node itself
 /datum/unit_test/map_load_batch/weed_node/start()
-	// Weeds die on space
-	var/list/floors = list(spot(1, 1), spot(2, 1))
-	for(var/turf/T in floors)
-		T.ChangeTurf(/turf/simulated/floor/plating)
-
 	var/batch = "unit test batch [type]"
 	SSatoms.map_loader_begin(batch)
-	var/obj/effect/alien/weeds/node/node = new(spot(1, 1))
+	var/obj/effect/alien/weeds/node/node = new(get_test_turf(1, 1))
 	SSatoms.map_loader_stop(batch)
 	check_node(node, "Weed node from a batch")
 
-	node = new(spot(2, 1))
+	node = new(get_test_turf(2, 1))
 	check_node(node, "Weed node created mid-round")
-
-	for(var/turf/T in floors)
-		T.ChangeTurf(/turf/space)
 
 /datum/unit_test/map_load_batch/weed_node/proc/check_node(obj/effect/alien/weeds/node/node, context)
 	if(!node.initialized)
@@ -161,14 +144,14 @@
 
 // The asteroid temple's map element makes item mimics copying an object, at the start of the round before SSatoms runs
 /datum/unit_test/map_load_batch/item_mimic/start()
-	var/obj/item/tool/crowbar/original = new(spot(0, 0))
+	var/obj/item/tool/crowbar/original = new(get_test_turf(0, 0))
 	var/batch = "unit test batch [type]"
 	SSatoms.map_loader_begin(batch)
-	var/mob/living/simple_animal/hostile/mimic/crate/item/mimic = new(spot(1, 1), original)
+	var/mob/living/simple_animal/hostile/mimic/crate/item/mimic = new(get_test_turf(1, 1), original)
 	SSatoms.map_loader_stop(batch)
 	check_mimic(mimic, original, "Item mimic from a batch")
 
-	mimic = new(spot(2, 1), original)
+	mimic = new(get_test_turf(2, 1), original)
 	check_mimic(mimic, original, "Item mimic created mid-round")
 
 /datum/unit_test/map_load_batch/item_mimic/proc/check_mimic(mob/living/simple_animal/hostile/mimic/crate/item/mimic, obj/original, context)

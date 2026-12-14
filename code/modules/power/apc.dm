@@ -63,6 +63,7 @@
 	var/old_charge = 0					// how much charge did this thing have before a random event knocked it out
 	var/cell_type = 2500				// 0=no cell, 1=regular, 2=high-cap (x5) <- old, now it's just 0=no cell, otherwise dictate cellcapacity by changing this value. 1 used to be 1000, 2 was 2500
 	var/cell_type_path = /obj/item/weapon/cell
+	var/claims_area = TRUE // FALSE: it never becomes its area's APC, and isn't deleted for sharing the area with another
 	var/opened = 0                      //0=closed, 1=opened, 2=cover removed
 	var/shorted = 0
 	var/lighting = 3
@@ -154,7 +155,7 @@
 
 	finalise_terminal() //creates the terminal itself
 	// A cable node on our turf may have built its powernet before the terminal existed
-	terminal.connect_to_network()
+	terminal?.connect_to_network() // A subtype's finalise_terminal() may build none
 
 /obj/machinery/power/apc/finalise_terminal()
 	// create a terminal object at the same position as original turf loc
@@ -166,7 +167,7 @@
 /obj/machinery/power/apc/initialize(mapload, var/ndir, var/building=0)
 	. = ..()
 	var/area/this_area = get_area(src)
-	if(this_area.areaapc || this_area.forbid_apc)
+	if(claims_area && (this_area.areaapc || this_area.forbid_apc))
 		var/turf/T = get_turf(src)
 		world.log << "[this_area.forbid_apc ? "Forbidden" : "Second"] APC detected in area: [this_area.name] [T.x], [T.y], [T.z]. Deleting the second APC."
 		return INITIALIZE_HINT_QDEL
@@ -193,9 +194,9 @@
 		operating = 0
 		stat |= MAINT
 
-	name = "[this_area.name] APC"
-
-	this_area.set_apc(src)
+	if(claims_area)
+		name = "[this_area.name] APC"
+		this_area.set_apc(src)
 
 	update_icon()
 	if(mapload)
