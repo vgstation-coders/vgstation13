@@ -66,6 +66,9 @@ export type OvermapData = {
   /** The ship the map follows; null on a wall star map with none */
   self_id: string | null;
   self_name: string | null;
+  /** Where a wall star map with no ship to follow is: the station, or a site */
+  here_id: string | null;
+  here_name: string | null;
   anchor_id: string | null;
   orbiting_id: string | null;
   offmap: number;
@@ -333,6 +336,11 @@ export const StarMap = (props: {
   }, []);
 
   const self = objects.find((o) => !!o.self);
+  const here = overmap.here_id
+    ? objects.find((o) => o.id === overmap.here_id)
+    : undefined;
+  /** What the crosshair finds and the green outline marks */
+  const ours = self || here;
   const mothership = objects.find((o) => o.id === overmap.mothership_id);
   const selectedObj =
     selected && selected !== 'point'
@@ -546,9 +554,9 @@ export const StarMap = (props: {
 
   const resetView = () => setView({ zoom: 1, cx: width / 2, cy: height / 2 });
   const centerOnShip = () =>
-    self &&
+    ours &&
     setView((prev) =>
-      clampView({ zoom: Math.max(prev.zoom, 2.5), cx: self.x, cy: self.y }),
+      clampView({ zoom: Math.max(prev.zoom, 2.5), cx: ours.x, cy: ours.y }),
     );
 
   // Starfield tiles, anchored to the chart's top left corner
@@ -813,7 +821,7 @@ export const StarMap = (props: {
                     markerScale > 1 ? `scale(${markerScale})` : undefined,
                   cursor: markerCursor,
                   imageRendering: 'pixelated',
-                  filter: o.self ? SELF_OUTLINE : undefined,
+                  filter: o === ours ? SELF_OUTLINE : undefined,
                 }}
               />
             ))}
@@ -890,8 +898,8 @@ export const StarMap = (props: {
             />
             <Button
               icon="crosshairs"
-              tooltip="Find ship"
-              disabled={!self}
+              tooltip={self || !here ? 'Find ship' : 'You are here'}
+              disabled={!ours}
               onClick={centerOnShip}
             />
             <Button icon="expand" tooltip="Whole chart" onClick={resetView} />
@@ -984,7 +992,16 @@ const ShipStatus = (props: { overmap: OvermapData }) => {
   if (!overmap.self_id) {
     return (
       <Section>
-        <Box color="label">No ship to follow.</Box>
+        {overmap.here_name ? (
+          <>
+            <Box bold>{overmap.here_name}</Box>
+            <Box color="label" fontSize="0.9em">
+              You are here
+            </Box>
+          </>
+        ) : (
+          <Box color="label">No ship to follow.</Box>
+        )}
       </Section>
     );
   }

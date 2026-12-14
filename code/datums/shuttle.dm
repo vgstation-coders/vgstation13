@@ -570,6 +570,7 @@
 			previous_port = current_port
 			if(current_port != transit_port) //Already in transit (e.g. after an aborted landing), no need to move
 				move_to_dock(transit_port)
+			overmap_ship?.begin_cruise(destination_port, get_transit_delay()) //Chart-only sectors draw the trip on the star map
 			spawn(max(1,get_transit_delay()-5))
 				for(var/obj/structure/shuttle/engine/propulsion/P in shuttle_contents())
 					spawn()

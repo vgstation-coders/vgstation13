@@ -9,12 +9,13 @@
 	var/list/overmap_waypoints = list()
 
 /obj/machinery/computer/shuttle_control/ui_assets(mob/user)
-	if(SSovermap?.overmap)
+	if(SSovermap?.overmap?.navigable)
 		return list(/datum/asset/spritesheet/overmap)
 	return ..()
 
+/// The ship this console plots courses for. Null on chart-only sectors: their consoles keep the destination list.
 /obj/machinery/computer/shuttle_control/proc/get_overmap_ship()
-	if(!SSovermap?.overmap || !shuttle)
+	if(!SSovermap?.overmap?.navigable || !shuttle)
 		return null
 	return shuttle.overmap_ship
 
@@ -27,12 +28,13 @@
  * The chart as self sees it, for common/StarMap.tsx: what's on it and where self is headed.
  * self may be null (a wall star map with no ship to follow): then only the chart is sent.
  * console, if given, adds what plotting a course from it needs to each entry; see overmap_payload().
+ * here, if given, is the place a wall star map with no ship to follow is at: the map marks it.
  */
-/proc/overmap_chart_payload(datum/overmap_object/ship/self, obj/machinery/computer/shuttle_control/console = null)
+/proc/overmap_chart_payload(datum/overmap_object/ship/self, obj/machinery/computer/shuttle_control/console = null, datum/overmap_object/here = null)
 	var/datum/overmap/OM = SSovermap?.overmap
 	if(!OM)
 		return null
-	var/traveling = self?.state == OVERMAP_SHIP_TRAVELING
+	var/traveling = !!self?.in_flight()
 
 	var/list/objects = list()
 	for(var/datum/overmap_object/O in OM.objects)
@@ -54,8 +56,8 @@
 				// It set out from somewhere self can't see: its name and sprite would say whose it is and where it came from
 				entry["name"] = "Unidentified ship"
 				entry["sprite"] = null
-			entry["traveling"] = S.state == OVERMAP_SHIP_TRAVELING
-			if(S.state == OVERMAP_SHIP_TRAVELING)
+			entry["traveling"] = S.in_flight()
+			if(S.in_flight())
 				var/list/course = S.course_points()
 				if(S.course_visible_to(self))
 					entry["route"] = overmap_points_payload(course)
@@ -106,6 +108,8 @@
 		"height" = OM.height,
 		"self_id" = self?.id,
 		"self_name" = self?.name,
+		"here_id" = here?.id,
+		"here_name" = here?.name,
 		"anchor_id" = (self?.state == OVERMAP_SHIP_IDLE) ? self.anchor?.id : null,
 		"orbiting_id" = orbited?.id,
 		"offmap" = self?.state == OVERMAP_SHIP_OFFMAP,
