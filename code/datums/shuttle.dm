@@ -1788,9 +1788,9 @@
 	turf_list = block(locate(min_x, min_y, vz.z()), locate(max_x, max_y, vz.z()))
 
 //Picks a random spot for the shuttle's bottom left corner, at least LANDING_ZONE_EDGE_BUFFER turfs from the vlevel's edges.
-//The corner can't be a wall, mineral, water or lava, every turf under the shuttle must be planet surface of the corner's type
-//(or a subtype of it), and the spot can't overlap another shuttle's landing zone.
-//Each spot is checked in constant time against running counts of matching turfs (see landing_zone_sums()): checking every
+//Every turf under the shuttle must be planet surface that is safe to land on (see is_safe_landing_turf()), whatever its type,
+//and the spot can't overlap another shuttle's landing zone.
+//Each spot is checked in constant time against running counts of safe turfs (see landing_zone_sums()): checking every
 //turf of every spot one by one takes millions of steps on a planet with nowhere to land, and trips BYOND's infinite loop check.
 /datum/landing_zone/proc/find_landing_location(var/datum/shuttle/shuttle, var/x_dim, var/y_dim)
 	if(!shuttle?.linked_port || !vz)
@@ -1814,38 +1814,31 @@
 	if(last_x < origin_x || last_y < origin_y)
 		return null
 
-	// The type of each planet surface turf in the window, null for every other turf, row by row from the bottom left
-	var/list/cell_types = new /list(wide * high)
-	var/list/type_counts = list()
+	// TRUE for each turf in the window a shuttle can land on, null for every other turf, row by row from the bottom left
+	var/list/safe_cells = new /list(wide * high)
+	var/safe_count = 0
 	var/list/candidates = list() // Turfs the bottom left corner can go on
 	var/last_corner_x = wide - x_dim + 1
 	var/last_corner_y = high - y_dim + 1
 	var/z = vz.z()
 	for(var/turf/T in block(locate(origin_x, origin_y, z), locate(last_x, last_y, z)))
-		if(!istype(T.loc, /area/planet)) // Shuttles can't crush non-planet areas (e.g. other shuttles)
+		if(!is_safe_landing_turf(T))
 			continue
 		var/cell_x = T.x - origin_x + 1
 		var/cell_y = T.y - origin_y + 1
-		cell_types[(cell_y - 1) * wide + cell_x] = T.type
-		type_counts[T.type]++
-		if(cell_x <= last_corner_x && cell_y <= last_corner_y && !iswall(T) && !istype(T, /turf/unsimulated/mineral) && !istype(T, /turf/unsimulated/beach/water) && !istype(T, /turf/unsimulated/floor/planetary/lava))
+		safe_cells[(cell_y - 1) * wide + cell_x] = TRUE
+		safe_count++
+		if(cell_x <= last_corner_x && cell_y <= last_corner_y)
 			candidates += T
 
-	if(!candidates.len)
+	var/footprint = x_dim * y_dim
+	if(!candidates.len || safe_count < footprint)
 		return null
 	candidates = shuffle(candidates)
 
-	var/footprint = x_dim * y_dim
+	var/list/sums = landing_zone_sums(safe_cells, wide, high)
 	var/row_len = wide + 1
-	var/list/sums_by_type = list() // The corner's type -> its landing_zone_sums()
 	for(var/turf/T in candidates)
-		var/list/sums = sums_by_type[T.type]
-		if(isnull(sums))
-			sums = landing_zone_sums(cell_types, type_counts, wide, high, T.type, footprint)
-			sums_by_type[T.type] = sums
-		if(!sums)
-			continue // Too few turfs of this type for the shuttle to fit anywhere
-
 		// The spot covers the window's columns left + 1 to right and rows bottom + 1 to top
 		var/left = T.x - origin_x
 		var/bottom = T.y - origin_y
@@ -1867,19 +1860,18 @@
 
 			return list("bottom_left" = T, "port_turf" = port_turf, "port_dir" = port_dir)
 
-//Running counts for find_landing_location(): sums[y * (wide + 1) + x + 1] is how many of the turfs in the window's first x columns
-//and first y rows are planet surface of match_type or a subtype of it, so any rectangle's count takes four lookups.
-//FALSE if the whole window has fewer of them than the shuttle covers.
-/datum/landing_zone/proc/landing_zone_sums(var/list/cell_types, var/list/type_counts, var/wide, var/high, var/match_type, var/footprint)
-	var/list/matching = list()
-	var/total = 0
-	for(var/cell_type in type_counts)
-		if(ispath(cell_type, match_type))
-			matching[cell_type] = TRUE
-			total += type_counts[cell_type]
-	if(total < footprint)
+//Whether a shuttle may land on T: planet surface (shuttles can't crush non-planet areas, e.g. other shuttles)
+//that isn't a wall, rock, open sea or lava. Any mix of other ground is fine.
+/datum/landing_zone/proc/is_safe_landing_turf(var/turf/T)
+	if(!istype(T.loc, /area/planet))
 		return FALSE
+	if(iswall(T) || istype(T, /turf/unsimulated/mineral) || istype(T, /turf/unsimulated/beach/water) || istype(T, /turf/unsimulated/floor/planetary/lava))
+		return FALSE
+	return TRUE
 
+//Running counts for find_landing_location(): sums[y * (wide + 1) + x + 1] is how many of the turfs in the window's first x columns
+//and first y rows are safe to land on, so any rectangle's count takes four lookups.
+/datum/landing_zone/proc/landing_zone_sums(var/list/safe_cells, var/wide, var/high)
 	var/row_len = wide + 1
 	var/list/sums = new /list(row_len * (high + 1))
 	for(var/i = 1 to row_len)
@@ -1892,8 +1884,7 @@
 		sums[row + 1] = 0
 		for(var/x = 1 to wide)
 			cell++
-			var/cell_type = cell_types[cell]
-			if(cell_type && matching[cell_type])
+			if(safe_cells[cell])
 				row_count++
 			sums[row + x + 1] = sums[below + x + 1] + row_count
 	return sums

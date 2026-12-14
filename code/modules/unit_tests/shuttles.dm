@@ -409,8 +409,8 @@
 		CHECK_TICK
 	return vz
 
-// find_landing_location() puts the shuttle only where every turf under it is planet surface of the corner's type, inside the
-// edge buffer. Each planet here is concrete all over, edge buffer included, with obstacles only inside the search window,
+// find_landing_location() puts the shuttle only where every turf under it is safe planet surface, of any mix of types, inside
+// the edge buffer. Each planet here is concrete all over, edge buffer included, with obstacles only inside the search window,
 // so a search that strays into the buffer or misjudges a footprint finds a spot the test doesn't expect.
 /datum/unit_test/shuttle_landing_spot
 	var/datum/shuttle/shuttle // Any shuttle with a port: the search only reads its port's offset and direction
@@ -424,7 +424,9 @@
 #define LZ_TEST_HIGH 3
 #define LZ_TEST_OPEN "open" // Concrete
 #define LZ_TEST_WALL "wall"
-#define LZ_TEST_GRASS "grass" // Planet surface, but not the corner's type
+#define LZ_TEST_GRASS "grass" // Safe ground of another type than concrete
+#define LZ_TEST_SEA "sea" // Open sea
+#define LZ_TEST_LAVA "lava"
 #define LZ_TEST_OFFWORLD "offworld" // Concrete outside the planet's area
 
 /datum/unit_test/shuttle_landing_spot/start()
@@ -438,8 +440,9 @@
 	check_single_spot()
 	check_no_spot()
 
-// Only one spot fits the shuttle. Walls flank it, grass is right above it and concrete outside the planet's area right
-// below it, so a footprint judged one turf off in any direction takes in one of them.
+// Only one spot fits the shuttle: concrete with a row of grass on top, so mixed ground has to count. Open sea is on its
+// left, walls on its right, lava right above it and concrete outside the planet's area right below it, so a footprint
+// judged one turf off in any direction takes in one of them.
 /datum/unit_test/shuttle_landing_spot/proc/check_single_spot()
 	var/spot_x = 6 // The spot's bottom left corner, counting the window's turfs from 1
 	var/spot_y = 5
@@ -448,12 +451,16 @@
 		for(var/y = 1 to LZ_TEST_WINDOW)
 			var/kind = LZ_TEST_WALL
 			if(x >= spot_x && x < spot_x + LZ_TEST_WIDE)
-				if(y >= spot_y && y < spot_y + LZ_TEST_HIGH)
+				if(y >= spot_y && y < spot_y + LZ_TEST_HIGH - 1)
 					kind = LZ_TEST_OPEN
-				else if(y == spot_y + LZ_TEST_HIGH) // One row only: a shuttle could land on grass of its own
+				else if(y == spot_y + LZ_TEST_HIGH - 1)
 					kind = LZ_TEST_GRASS
+				else if(y == spot_y + LZ_TEST_HIGH)
+					kind = LZ_TEST_LAVA
 				else if(y < spot_y)
 					kind = LZ_TEST_OFFWORLD
+			else if(x == spot_x - 1 && y >= spot_y && y < spot_y + LZ_TEST_HIGH)
+				kind = LZ_TEST_SEA
 			cells["[x],[y]"] = kind
 	var/datum/virtual_z/vz = make_planet(cells)
 	if(!vz)
@@ -512,6 +519,10 @@
 				new_type = /turf/unsimulated/wall
 			if(LZ_TEST_GRASS)
 				new_type = /turf/unsimulated/floor/planetary/grass
+			if(LZ_TEST_SEA)
+				new_type = /turf/unsimulated/beach/water
+			if(LZ_TEST_LAVA)
+				new_type = /turf/unsimulated/floor/planetary/lava
 		T.ChangeTurf(new_type)
 		var/turf/new_turf = locate(T.x, T.y, T.z)
 		if(kind == LZ_TEST_OFFWORLD)
@@ -538,6 +549,8 @@
 #undef LZ_TEST_OPEN
 #undef LZ_TEST_WALL
 #undef LZ_TEST_GRASS
+#undef LZ_TEST_SEA
+#undef LZ_TEST_LAVA
 #undef LZ_TEST_OFFWORLD
 
 // While a Vox raid's skipjack is docked to the ship (at the Odyssey's or Theseus's breaches), the raiders jam its engines:
