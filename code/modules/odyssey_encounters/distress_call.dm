@@ -5,7 +5,7 @@
 // - Syndicate sleeper agents posing as survivors, with traitor objectives (hostile, paid from midround threat)
 //
 // The wreck has supplies, so survivors can settle in and build while they wait, or repair its lifeboat
-// and leave on their own. A sealed cargo case only opens for a survivor once it's off the wreck.
+// and leave on their own. A sealed cargo case holding one rare item only opens for a survivor.
 
 /// How long the Vox raid lasts once a raider leaves the wreck's zone aboard a ship
 #define DISTRESS_RAID_TIME (10 MINUTES)
@@ -55,7 +55,7 @@
 		else if(istype(A, /obj/item/weapon/storage/lockbox/encounter_cargo))
 			var/obj/item/weapon/storage/lockbox/encounter_cargo/case = A
 			case.scenario = src
-			case.desc = "A sealed cargo case from the [ship_name]. Its lock only answers to the [ship_name]'s crew, and only once the case is off the wreck."
+			case.desc = "A sealed cargo case from the [ship_name]. Its lock only answers to the [ship_name]'s crew."
 
 /datum/encounter_scenario/distress_call/spawn_member(var/mob/dead/observer/O, var/turf/T, var/index)
 	var/mob/living/carbon/human/H = new(T)
@@ -92,7 +92,7 @@
 	H.mind.store_memory("You survived the wreck of the [ship_name].", category = MIND_MEMORY_GENERAL, forced = TRUE)
 	to_chat(H, "<B>You are a survivor of the [ship_name], a freighter that lost power and drifted for days.</B>")
 	to_chat(H, "<b>Your distress beacon finally got an answer: a ship has docked nearby. The wreck still has air, emergency power, tools and building materials, and enough food for a while.</b>")
-	to_chat(H, "<b>You can get aboard the ship that answered, settle in and build while you wait, or repair the lifeboat and leave on your own. The sealed cargo case opens for you once you've got it off the wreck.</b>")
+	to_chat(H, "<b>You can get aboard the ship that answered, settle in and build while you wait, or repair the lifeboat and leave on your own. The sealed cargo case opens for you, and only you.</b>")
 	survivor_role(H)
 	return H
 
@@ -143,13 +143,11 @@
 	vox = TRUE
 	hostile = TRUE
 	ruleset_type = /datum/dynamic_ruleset/midround/encounter/vox_raiders
-	max_members = 5
+	// max_members stays at the survivors' 3: more would give the raiders away
 	role_desc = "a Vox raider posing as a wreck survivor"
 	role_pref = VOXRAIDER
 	jobban_roles = list(VOXRAIDER)
 	antag_role = TRUE
-	/// Raiders by living population, the same as the Vox heist
-	var/list/raider_cap = list(2,2,3,3,4,5,5,5,5,5)
 	/// Loot points needed for the raid objective
 	var/loot_target = 800
 	/// Loot points the raiders took home
@@ -157,25 +155,32 @@
 	/// world.time the raid ends, or 0 before a raider has left the wreck
 	var/raid_ends_at = 0
 	var/raid_over = FALSE
-	/// \ref of every item the raiders started with, which isn't loot
+	/// \ref of every item the raiders started with or found on the wreck, which isn't loot
 	var/list/kit_refs = list()
 
 /datum/encounter_scenario/distress_call/vox_raiders/site_loaded(var/list/spawned)
 	..()
-	// The raiders' real gear, hidden among the rations
-	for(var/obj/structure/closet/crate/encounter_rations/crate in spawned)
-		for(var/box_type in list(/obj/item/weapon/storage/box/large/vox_equipment/raider, /obj/item/weapon/storage/box/large/vox_equipment/saboteur, /obj/item/weapon/storage/box/large/vox_equipment/engineer, /obj/item/weapon/storage/box/large/vox_equipment/medic))
-			var/obj/item/box = new box_type(crate)
-			kit_refs["\ref[box]"] = TRUE
-			for(var/obj/item/I in get_contents_in_object(box, /obj/item))
-				kit_refs["\ref[I]"] = TRUE
-		break
+	// Nothing that came with the wreck is loot, the cargo case included
+	for(var/obj/O in spawned)
+		if(isitem(O))
+			kit_refs["\ref[O]"] = TRUE
+		for(var/obj/item/I in get_contents_in_object(O, /obj/item))
+			kit_refs["\ref[I]"] = TRUE
 
-/datum/encounter_scenario/distress_call/vox_raiders/begin_recruiting()
-	var/datum/gamemode/dynamic/mode = ticker.mode
-	var/population = istype(mode) ? mode.living_players.len : clients.len
-	max_members = min(raider_cap[min(10, round(population / 5) + 1)], spawn_points.len)
+/datum/encounter_scenario/distress_call/vox_raiders/members_joined()
 	..()
+	// The raiders' real gear, hidden among the rations. Only now, so a wreck nobody joined has none.
+	var/obj/structure/closet/crate/encounter_rations/crate = locate() in site.spawned_atoms
+	var/atom/stash
+	if(QDELETED(crate) || !in_zone(crate))
+		stash = spawn_points[1]
+	else
+		stash = crate.opened ? get_turf(crate) : crate
+	for(var/box_type in list(/obj/item/weapon/storage/box/large/vox_equipment/raider, /obj/item/weapon/storage/box/large/vox_equipment/saboteur, /obj/item/weapon/storage/box/large/vox_equipment/engineer, /obj/item/weapon/storage/box/large/vox_equipment/medic))
+		var/obj/item/box = new box_type(stash)
+		kit_refs["\ref[box]"] = TRUE
+		for(var/obj/item/I in get_contents_in_object(box, /obj/item))
+			kit_refs["\ref[I]"] = TRUE
 
 /datum/encounter_scenario/distress_call/vox_raiders/survivor_role(var/mob/living/carbon/human/H)
 	for(var/obj/item/I in get_contents_in_object(H, /obj/item))
@@ -326,7 +331,7 @@
 	new /obj/item/weapon/storage/box/donkpockets(src)
 	new /obj/item/weapon/storage/box/donkpockets(src)
 
-/// One rare item, locked away until a survivor has it off the wreck. The crew's reason to rescue them.
+/// One rare item that only the survivors can unseal. Something for them to bargain with.
 /obj/item/weapon/storage/lockbox/encounter_cargo
 	name = "sealed cargo case"
 	desc = "A sealed cargo case. Its lock only answers to the crew of the ship it came from."
@@ -360,9 +365,6 @@
 		return FALSE
 	if(!scenario || !(user in scenario.members))
 		to_chat(user, "<span class='warning'>The lock doesn't answer to you.</span>")
-		return FALSE
-	if(scenario.in_zone(src))
-		to_chat(user, "<span class='warning'>The lock won't release while the case is still on the wreck.</span>")
 		return FALSE
 	locked = FALSE
 	update_icon()
@@ -473,9 +475,7 @@
 	var/choice = input(user, "Everyone in the lifeboat bay goes with it.", "Launch the lifeboat") as null|anything in choices
 	if(!choice || choice == "Cancel" || repair_state != LIFEBOAT_READY || !Adjacent(user) || user.incapacitated())
 		return
-	var/list/mob/living/aboard = list()
-	for(var/mob/living/L in get_area(src))
-		aboard += L
+	var/list/mob/living/aboard = passengers()
 	if(choice == "Fly away for good")
 		for(var/mob/living/L in aboard)
 			if(!scenario || !(L in scenario.members))
@@ -494,6 +494,14 @@
 		L.forceMove(landing)
 		to_chat(L, "<span class='notice'>The lifeboat docks with [ship.name] and you climb aboard.</span>")
 	playsound(landing, 'sound/machines/hiss.ogg', 50, 1)
+
+/// Everyone in this lifeboat's bay. Every wreck's bay is the same area, so only those on this wreck's level count.
+/obj/machinery/encounter_lifeboat/proc/passengers()
+	. = list()
+	var/datum/virtual_z/here = get_virtual_z()
+	for(var/mob/living/L in get_area(src))
+		if(L.z == z && L.get_virtual_z() == here)
+			. += L
 
 /obj/machinery/encounter_lifeboat/proc/launch(mob/user)
 	repair_state = LIFEBOAT_LAUNCHED

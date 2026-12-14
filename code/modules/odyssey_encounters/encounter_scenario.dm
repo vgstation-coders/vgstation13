@@ -113,6 +113,8 @@
 	encounter = null
 	site = null
 	paid_by = null
+	for(var/mob/living/M in members)
+		M.unregister_event(/event/destroyed, src, nameof(src::member_destroyed()))
 	members = null
 	out_of_zone = null
 	spawn_points = null
@@ -150,9 +152,10 @@
 		var/list/spawned = site.load(try_x - 1, try_y - 1, vz.z(), 0, TRUE)
 		if(!islist(spawned) || !spawned.len)
 			return null
-		for(var/atom/A in spawned)
+		for(var/atom/A in spawned.Copy())
 			if(istype(A, /obj/effect/landmark/encounter_member))
 				spawn_points += get_turf(A)
+				spawned -= A // The site keeps this list for the round, which would stop the landmark being garbage collected
 				qdel(A)
 			else if(istype(A, /obj/machinery/encounter_beacon))
 				var/obj/machinery/encounter_beacon/beacon = A
@@ -172,7 +175,11 @@
 	encounter.desc = scanner_desc
 	log_admin("Encounter scenario '[name]' placed at [encounter.encounter_name] (v-level [encounter.v.id]).")
 	message_admins("Encounter scenario '[name]' placed at [encounter.encounter_name]. [spawn_points.len ? formatJumpTo(spawn_points[1]) : ""]")
-	loop_timer_id = addtimer(new /callback(src, nameof(src::tick())), ENCOUNTER_SCENARIO_TICK, TIMER_LOOP | TIMER_STOPPABLE)
+	start_loop()
+
+/datum/encounter_scenario/proc/start_loop()
+	if(!loop_timer_id)
+		loop_timer_id = addtimer(new /callback(src, nameof(src::tick())), ENCOUNTER_SCENARIO_TICK, TIMER_LOOP | TIMER_STOPPABLE)
 
 /datum/encounter_scenario/proc/stop_loop()
 	if(loop_timer_id)
@@ -278,6 +285,7 @@
 		if(!M)
 			continue
 		members += M
+		M.register_event(/event/destroyed, src, nameof(src::member_destroyed()))
 		log_admin("([M.ckey]/[M]) joined encounter '[name]' at [encounter.encounter_name] as a ghost.")
 	if(!members.len)
 		fizzle("no ghosts signed up")
@@ -292,6 +300,11 @@
 /// Called once every volunteer has a body
 /datum/encounter_scenario/proc/members_joined()
 	return
+
+/// A member's body was deleted (they left the round, or were gibbed): forget it so it can be garbage collected
+/datum/encounter_scenario/proc/member_destroyed(datum/thing)
+	members?.Remove(thing)
+	out_of_zone?.Remove(thing)
 
 /// Living members still played by someone
 /datum/encounter_scenario/proc/active_members()
@@ -339,6 +352,10 @@
 
 /// Someone used the site's beacon to call the pickup
 /datum/encounter_scenario/proc/call_pickup(var/mob/user)
+	if(state == SCENARIO_OVER && (user in members))
+		// A member came back after everyone had gone, or was brought back to life here. They can still leave.
+		state = SCENARIO_ACTIVE
+		start_loop()
 	if(state != SCENARIO_ACTIVE)
 		to_chat(user, "<span class='notice'>Nobody answers.</span>")
 		return
@@ -434,6 +451,10 @@
 	var/reject_antag_banned = FALSE
 
 /datum/recruiter/encounter/check_observer(var/mob/dead/observer/O)
+	// A ghost who signed up and then took another body is hard-deleted, leaving a null in currently_querying.
+	// The base proc would runtime on it, and the recruiter would never report back.
+	if(!O)
+		return 0
 	if(reject_antag_banned && isantagbanned(O))
 		return 0
 	return ..()

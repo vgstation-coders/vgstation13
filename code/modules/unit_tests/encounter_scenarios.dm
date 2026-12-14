@@ -48,6 +48,14 @@
 		if(!QDELETED(AM))
 			allocated += AM
 
+// Every distress call takes as many survivors, so their number can't tell the crew which variant they found.
+/datum/unit_test/distress_call_variants/start()
+	var/datum/encounter_scenario/distress_call/base = /datum/encounter_scenario/distress_call
+	for(var/scenario_type in subtypesof(/datum/encounter_scenario/distress_call))
+		var/datum/encounter_scenario/distress_call/S = scenario_type
+		if(initial(S.max_members) != initial(base.max_members))
+			TEST_FAIL("[scenario_type] takes up to [initial(S.max_members)] survivors, but the other distress calls take [initial(base.max_members)]. The crew could tell it apart.")
+
 // The distress call's cargo case only opens for one of the wreck's survivors.
 /datum/unit_test/encounter_cargo_case/start()
 	var/datum/encounter_scenario/distress_call/human/S = allocate(/datum/encounter_scenario/distress_call/human)
@@ -62,7 +70,7 @@
 		TEST_FAIL("Someone who isn't a survivor unlocked the cargo case.")
 	case.toggle(survivor)
 	if(case.locked)
-		TEST_FAIL("A survivor off the wreck couldn't unlock the cargo case.")
+		TEST_FAIL("A survivor couldn't unlock the cargo case.")
 	if(!locate(/obj/item) in case)
 		TEST_FAIL("The cargo case was empty.")
 
