@@ -1,0 +1,58 @@
+// The pAI hologram projector moves the client into a simple_animal hologram.
+// These tests pin that the hologram keeps the form-toggle verb and can return
+// to the pAI without dying, and that only the pAI hologram is dexterous.
+// The pAI is client-less here; the projector path does not require a client.
+
+/datum/unit_test/pai_hologram
+	abstract_type = /datum/unit_test/pai_hologram
+
+/datum/unit_test/pai_hologram/proc/make_pai(turf/where)
+	var/obj/item/device/paicard/card = allocate(/obj/item/device/paicard, where)
+	var/mob/living/silicon/pai/pai = allocate(/mob/living/silicon/pai, card)
+	card.setPersonality(pai)
+	return pai
+
+/datum/unit_test/pai_hologram/proc/count_verb(mob/M, verb_path)
+	var/count = 0
+	for(var/verb in M.verbs)
+		if(verb == verb_path)
+			count++
+	return count
+
+/datum/unit_test/pai_hologram/toggle_returns_without_death/start()
+	var/mob/living/silicon/pai/pai = make_pai(get_test_centre())
+	var/obj/item/device/paicard/card = pai.card
+	var/obj/item/device/hologram_projector/projector = allocate(/obj/item/device/hologram_projector, get_test_centre())
+	var/toggle_path = /obj/item/device/hologram_projector/proc/spawn_hologram
+
+	projector.install_pai(card)
+	TEST_ASSERT_NOTNULL(projector.holoperson, "The projector did not spawn a hologram.")
+	TEST_ASSERT(count_verb(projector.holoperson, toggle_path), "The hologram does not have the form-toggle verb.")
+	TEST_ASSERT_EQUAL(count_verb(pai, toggle_path), 1, "The pAI does not have exactly one form-toggle verb.")
+
+	for(var/i in 1 to 3)
+		var/mob/living/simple_animal/hologram/advanced/projector/holo = projector.holoperson
+		TEST_ASSERT_NOTNULL(holo, "No hologram to toggle on pass [i].")
+		usr = holo
+		call(holo, toggle_path)()
+		usr = null
+		TEST_ASSERT(QDELETED(holo), "The hologram survived the toggle on pass [i].")
+		TEST_ASSERT_NULL(projector.holoperson, "The projector kept the hologram on pass [i].")
+		TEST_ASSERT(!QDELETED(pai), "Toggling out of the hologram killed the pAI on pass [i].")
+		TEST_ASSERT_EQUAL(projector.integratedpai, card, "Toggling out of the hologram unslotted the card on pass [i].")
+		TEST_ASSERT_EQUAL(count_verb(pai, toggle_path), 1, "Toggling duplicated the pAI's form-toggle verb on pass [i].")
+		if(i < 3)
+			projector.spawn_pai_hologram()
+			TEST_ASSERT_NOTNULL(projector.holoperson, "The projector did not respawn the hologram on pass [i].")
+
+/datum/unit_test/pai_hologram/hologram_dexterity/start()
+	var/mob/living/silicon/pai/pai = make_pai(get_test_centre())
+	var/obj/item/device/paicard/card = pai.card
+	var/obj/item/device/hologram_projector/projector = allocate(/obj/item/device/hologram_projector, get_test_centre())
+	projector.install_pai(card)
+	TEST_ASSERT_NOTNULL(projector.holoperson, "The projector did not spawn a hologram.")
+
+	TEST_ASSERT_EQUAL(projector.holoperson.dexterity_check(), TRUE, "The pAI hologram is not dexterous.")
+	TEST_ASSERT_EQUAL(pai.dexterity_check(), TRUE, "The pAI form lost its dexterity.")
+	var/mob/living/simple_animal/cow/cow = allocate(/mob/living/simple_animal/cow, get_test_turf(0, 2))
+	TEST_ASSERT_EQUAL(cow.dexterity_check(), FALSE, "Dexterity was loosened for an ordinary simple animal.")
