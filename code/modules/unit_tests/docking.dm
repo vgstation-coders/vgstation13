@@ -5,6 +5,7 @@
 
 /datum/unit_test/docking
 	abstract_type = /datum/unit_test/docking
+	uses_test_area = FALSE // See above: they fly the map's real shuttles, and the ship maps they need have no test area
 
 // Every shuttle that allows docking must be able to dock alongside the map's ship (map.ship_shuttle, like the Odyssey
 // or the Theseus) while the ship sits at its parking port, and undock again without either hull losing turfs.
