@@ -27,7 +27,9 @@
 	var/mob/living/owner
 	var/datum/mind/owner_mind
 	var/owner_name
-	var/datum/language/tongue
+	var/datum/language/tongue //Looked up from language_name on first use, see get_tongue()
+	var/language_name //Name of the language this teaches, one of the LANGUAGE_* defines
+	var/desc_suffix //Added to the end of desc in New()
 	var/progress = 0
 	var/progress_goal = 6 //How many times do you need to progress to master the language?
 	var/progress_time = 10 SECONDS //How much time does it take to progress a step?
@@ -38,18 +40,28 @@
 	var/list/intermediate_phrases = list("How's it going?", "What have you been up to?", "How've you been?", "I've been cooking lately.", "How about we watch a movie?", "Sorry, I can't.", "Sure, it sounds good.", "Do you wanna visit the moon?", "I will not like, subscribe, or follow.", "How do I get to my hotel?", "In the restroom, is there soap in the dispenser?")
 	var/list/advanced_phrases = list("I am literally an autodidact, not merely idiomatically.", "The particular characteristics of the orangutan flustered the blustering entomologist.", "I saw a kitten eating chicken in the kitchen.", "I slit the sheet, the sheet I slit, and on the slitted sheet I sit.", "She rebuffed my agastopia with a scrumptious riposte: a jam to jam my romantic ambitions.")
 
-/obj/item/dictionary/vox/New()
-	..()
+/obj/item/dictionary/vox
 	name = "pidgin nanodictionary"
-	tongue = all_languages[LANGUAGE_VOX]
+	language_name = LANGUAGE_VOX
+
+/obj/item/dictionary/New()
+	..()
+	if(desc_suffix)
+		desc += desc_suffix
 
 /obj/item/dictionary/Destroy()
 	owner_mind = null
 	tongue = null
 	..()
 
+//Dictionaries placed on the map are created before all_languages is filled, so the language can't be looked up in New().
+/obj/item/dictionary/proc/get_tongue()
+	if(!tongue && language_name)
+		tongue = all_languages[language_name]
+	return tongue
+
 /obj/item/dictionary/attack_self(mob/user)
-	if(!tongue)
+	if(!get_tongue())
 		to_chat(user,"<span class='danger'>This nanodictionary is blank!</span>")
 		return
 	if(busy)
