@@ -402,6 +402,7 @@ var/obj/effect/weather_holder/blizzard/heavy/heavy_blizzard_image = null //exist
 /obj/glacier/relativewall()
 	overlays.Cut()
 	var/junction = 0
+	var/was_edge = isedge
 	isedge = 0
 	var/edgenum = 0
 	var/edgesnum = 0
@@ -419,7 +420,9 @@ var/obj/effect/weather_holder/blizzard/heavy/heavy_blizzard_image = null //exist
 		switch(junction)
 			if(SMOOTHING_L_CURVES)
 				isedge = junction
-				relativewall_neighbours()
+				// Neighbours read isedge: refresh them only when it changed, or two edges keep refreshing each other forever
+				if(isedge != was_edge)
+					relativewall_neighbours()
 		icon_state = "junction[junction]"
 	if(edgenum && !isedge)
 		icon_state = "edge[edgenum]-[edgesnum]"
