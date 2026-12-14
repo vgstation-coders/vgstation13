@@ -283,11 +283,13 @@ var/list/large_engines = list()
 	var/hyperspace_firing = FALSE
 	var/hyperspace_fire_delay = 5 SECONDS
 
-// Name follows the active map variant (NTEV Odyssey / NTEV Theseus); set at runtime
-// because map.nameLong is not a constant expression usable in a type initializer.
+// Named after the ship, which can be a new one every round (see get_ship_name()) and renamed during it
 /obj/structure/shuttle/engine/propulsion/odyssey/New()
 	..()
-	name = "[map.nameLong] propulsion engine"
+	follow_ship_name()
+
+/obj/structure/shuttle/engine/propulsion/odyssey/name_after_ship()
+	name = "[map.get_ship_name()] propulsion engine"
 
 /obj/structure/shuttle/engine/propulsion/odyssey/proc/start_hyperspace_firing()
 	if(hyperspace_firing || destroyed)

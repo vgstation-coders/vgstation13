@@ -49,6 +49,14 @@
 	if(E.salvageable && prob(salvage_prob))
 		crowbar_salvage += E
 		E.forceMove(src)
+		if(E.chassis)
+			//Let go of the exosuit as detach() would. Not detach() itself: some refuse while occupied or empty into the chassis.
+			//The exosuit is being deleted, and the module's pending timers only check that it still has a chassis.
+			E.chassis.equipment -= E
+			if(E.chassis.selected == E)
+				E.chassis.selected = null
+			E.purge_linked_spell()
+			E.chassis = null
 		E.set_ready_state(1)
 		if(E.toggleable)
 			E.set_active(FALSE)

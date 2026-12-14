@@ -65,6 +65,12 @@
 	rock.mining_difficulty = MINE_DIFFICULTY_NORM
 	return list(base, rock)
 
+/datum/unit_test/pai_mining_drone/proc/attack_log_has(mob/M, out_text)
+	for(var/entry in M.attack_log)
+		if(findtext(entry, out_text))
+			return TRUE
+	return FALSE
+
 /datum/unit_test/pai_mining_drone/inserts_and_ejects/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
 	var/mob/living/silicon/pai/pilot = make_pai(centre)
@@ -536,3 +542,88 @@
 	TEST_ASSERT(pai.silence_time && pai.silence_time > world.time, "The mining drone EMP did not reach its slotted pAI.")
 	TEST_ASSERT_EQUAL(drone.integratedpai, card, "The EMP unslotted the card from the mining drone.")
 	TEST_ASSERT_EQUAL(card.loc, drone, "The EMP moved the card out of the mining drone.")
+
+// A test drone that cannot push off in zero-g, and a floor turf with no gravity.
+// Production uses the real Process_Spacemove/has_gravity; these only make the
+// zero-g refusal reachable inside the test area.
+/mob/living/simple_animal/hostile/mining_drone/pai_move_no_gravity
+/mob/living/simple_animal/hostile/mining_drone/pai_move_no_gravity/Process_Spacemove(check_drift)
+	return FALSE
+
+/turf/simulated/floor/pai_move_no_gravity
+/turf/simulated/floor/pai_move_no_gravity/has_gravity(mob/M)
+	return FALSE
+
+/datum/unit_test/pai_mining_drone/pai_attack_clears_state/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+	if(!slot_pai(drone, card, user))
+		return
+	pilot.ClickOn(drone, "")
+	var/mob/living/simple_animal/hostile/carp/target = allocate(/mob/living/simple_animal/hostile/carp, get_step(drone, EAST))
+	pilot.ClickOn(target, "")
+	TEST_ASSERT_EQUAL(drone.stance, HOSTILE_STANCE_IDLE, "A pAI melee attack left the drone in the attack stance.")
+	TEST_ASSERT_NULL(drone.target, "A pAI melee attack left a target on the drone.")
+
+	var/obj/item/tool/weldingtool/welder = allocate(/obj/item/tool/weldingtool, get_turf(user))
+	welder.welding = TRUE
+	drone.health = drone.maxHealth - 20
+	drone.attackby(welder, user)
+	TEST_ASSERT_EQUAL(drone.health, drone.maxHealth - 10, "A welder could not repair the drone after a pAI attack.")
+
+	qdel(target)
+	TEST_ASSERT_NULL(drone.target, "Deleting the pAI attack target left a stale reference.")
+
+/datum/unit_test/pai_mining_drone/pai_attack_logs_as_pai/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+	if(!slot_pai(drone, card, user))
+		return
+	pilot.ClickOn(drone, "")
+	var/mob/living/simple_animal/hostile/carp/melee_target = allocate(/mob/living/simple_animal/hostile/carp, get_step(drone, EAST))
+	pilot.ClickOn(melee_target, "")
+	TEST_ASSERT(attack_log_has(pilot, "melee attacked"), "The pAI melee attack was not logged to the pAI.")
+	TEST_ASSERT(attack_log_has(melee_target, pilot.name), "The pAI melee target log does not name the pAI.")
+
+	var/mob/living/simple_animal/hostile/carp/shot_target = allocate(/mob/living/simple_animal/hostile/carp, get_test_turf(6, 6))
+	drone.ranged = TRUE
+	drone.ranged_cooldown = 0
+	drone.attack_delayer.next_allowed = 0
+	pilot.ClickOn(shot_target, "")
+	TEST_ASSERT(attack_log_has(pilot, "shot"), "The pAI ranged attack was not logged to the pAI.")
+	TEST_ASSERT(attack_log_has(shot_target, pilot.name), "The pAI shot target log does not name the pAI.")
+
+/datum/unit_test/pai_mining_drone/pai_move_checks/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/pai_move_no_gravity/drone = allocate(/mob/living/simple_animal/hostile/mining_drone/pai_move_no_gravity, centre)
+	if(!slot_pai(drone, card, user))
+		return
+
+	drone.canmove = 0
+	var/turf/start = get_turf(drone)
+	drone.pAImove_delayer.next_allowed = 0
+	TEST_ASSERT_EQUAL(drone.pAImove(pilot, EAST), FALSE, "A pAI moved a drone that cannot move.")
+	TEST_ASSERT_EQUAL(get_turf(drone), start, "A pAI stepped a drone that cannot move.")
+	drone.canmove = 1
+
+	drone.pAImove_delayer.next_allowed = 0
+	TEST_ASSERT(drone.pAImove(pilot, EAST), "A pAI could not step the drone on normal floor.")
+	TEST_ASSERT_EQUAL(get_turf(drone), get_step(start, EAST), "The pAI step did not move the drone on normal floor.")
+
+	var/turf/no_gravity = get_test_turf(0, 8)
+	no_gravity.ChangeTurf(/turf/simulated/floor/pai_move_no_gravity)
+	drone.forceMove(no_gravity)
+	TEST_ASSERT_EQUAL(no_gravity.has_gravity(drone), FALSE, "The test turf still has gravity.")
+	TEST_ASSERT_EQUAL(drone.Process_Spacemove(0), FALSE, "The test drone can still push off.")
+	drone.pAImove_delayer.next_allowed = 0
+	TEST_ASSERT_EQUAL(drone.pAImove(pilot, EAST), FALSE, "A pAI moved the drone in zero-g without a push-off.")
+	TEST_ASSERT_EQUAL(get_turf(drone), no_gravity, "The drone drifted in zero-g under pAI input.")

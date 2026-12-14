@@ -30,7 +30,8 @@
 	return ..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/cable_layer/Destroy()
-	chassis.unregister_event(/event/moved, src, nameof(src::layCable()))
+	if(chassis) //Not while it lies detached, or in a wreck
+		chassis.unregister_event(/event/moved, src, nameof(src::layCable()))
 	return ..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/cable_layer/action(var/obj/item/stack/cable_coil/target)

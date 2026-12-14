@@ -29,6 +29,9 @@
 /obj/item/anvil,
 /obj/item/weapon/hammer,
 /obj/item/weapon/reagent_containers/glass/bucket/water_filled,
+/obj/item/weapon/pickaxe,
+/obj/item/weapon/pickaxe,
+/obj/item/weapon/pickaxe,
 /turf/unsimulated/floor/planetary/concrete,
 /area/exposed_ruin/resident_camp)
 "A" = (

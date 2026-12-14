@@ -20,13 +20,10 @@
 
 	if(istype(target, /obj/machinery/portable_atmospherics/hydroponics))
 		set_ready_state(0)
-		if(do_after_cooldown(target, 1/2))
-			chassis.visible_message("<span class='red'><b>[chassis] smashes apart \the [target]!</b></span>", "You hear a pneumatic screeching and something being smashed apart.")
-			occupant_message("<span class='red'><b>You smash apart \the [target]!</b></span>")
-			log_message("Destroyed [target].")
-			var/obj/machinery/portable_atmospherics/hydroponics/tray = target
-			playsound(target, 'sound/mecha/mechsmash.ogg', 50, 1)
-			tray.smashDestroy(50) //Just to really drive it home
+		var/delay_mult = 1/2
+		start_cooldown(delay_mult)
+		addtimer(new /callback(src, nameof(src::scythe_tray_finished()), target), equip_cooldown * delay_mult)
+		return 1
 	else if(istype(target, /obj/effect/plantsegment) || istype(target, /obj/effect/alien/weeds) || istype(target, /obj/effect/biomass)|| istype(target, /turf/simulated/floor) || istype(target, /obj/structure/cable/powercreeper))
 		set_ready_state(0)
 		var/olddir = chassis.dir
@@ -71,3 +68,16 @@
 		return 0
 	chassis.use_power(energy_drain)
 	return 1
+
+/// Finishes smashing a hydroponics tray after the cooldown.
+/obj/item/mecha_parts/mecha_equipment/tool/scythe/proc/scythe_tray_finished(atom/target)
+	set_ready_state(1)
+	if(chassis && !QDELETED(target))
+		chassis.visible_message("<span class='red'><b>[chassis] smashes apart \the [target]!</b></span>", "You hear a pneumatic screeching and something being smashed apart.")
+		occupant_message("<span class='red'><b>You smash apart \the [target]!</b></span>")
+		log_message("Destroyed [target].")
+		var/obj/machinery/portable_atmospherics/hydroponics/tray = target
+		playsound(target, 'sound/mecha/mechsmash.ogg', 50, 1)
+		tray.smashDestroy(50) //Just to really drive it home
+	if(chassis)
+		chassis.use_power(energy_drain)
