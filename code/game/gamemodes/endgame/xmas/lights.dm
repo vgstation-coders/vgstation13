@@ -65,5 +65,7 @@
 
 /obj/machinery/xmas_light/update_dir()
 	..()
+	if(!lights) // A rotated map load turns it before initialize() makes the lights, which then take the new dir
+		return
 	lights.dir = dir
 	update_icon()
