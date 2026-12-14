@@ -34,7 +34,6 @@
 					"y": 168,
 					"layer": 11,
 					"tooltip_title": "Rename",
-					"tooltip": "Gives the machine another name.",
 					"action": "rename",
 					"click_state": "rename_pressed"
 				},

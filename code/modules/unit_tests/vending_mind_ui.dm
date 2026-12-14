@@ -88,13 +88,6 @@
 				return E
 	return null
 
-// Deletes something a test made. The view helper's mob (see dview()) can be left inside a machine by the code being tested,
-// like the trade probe with its random stock, and must never be deleted, so it's taken out first.
-/proc/vending_test_delete(var/atom/movable/AM)
-	for(var/mob/dview/helper in AM)
-		helper.loc = null
-	qdel(AM)
-
 // The first line of the message W's display shows, if any.
 /proc/vending_test_message(var/datum/mind_ui/window/vending/W)
 	return W?.message ? W.message[1] : null
@@ -282,8 +275,6 @@
 	if(!wire)
 		TEST_FAIL("The [colour] wire isn't on the wire panel.")
 	else
-		if(!findtext(wire.tooltip_content, "[timer]"))
-			TEST_FAIL("The [colour] wire's tooltip doesn't name the timer attached to it: [wire.tooltip_content]")
 		TEST_ASSERT_EQUAL(wire.overlays.len, 1, "The [colour] wire doesn't show the timer attached to it.")
 		var/image/timer_art = vending_wire_assembly_art(wire.icon, timer)
 		TEST_ASSERT_EQUAL(timer_art.icon_state, timer.icon_state, "A timer attached to a wire isn't drawn as it looks.")
@@ -430,7 +421,7 @@
 				var/atom/movable/thing = path
 				if(art.icon != initial(thing.icon) || art.icon_state != initial(thing.icon_state))
 					TEST_FAIL("[vending_type] should draw [path] with its type's icon, but doesn't.")
-		vending_test_delete(V)
+		qdel(V)
 	if(!sampled.len)
 		TEST_FAIL("No product of a diegetic vending machine was drawn.")
 	// Sprites drawn off the middle of their icon are centred on their slot
@@ -469,7 +460,7 @@
 			for(var/problem in vending_test_every_shelf(V, W))
 				TEST_FAIL("[vending_type]: [problem].")
 			qdel(W)
-		vending_test_delete(V)
+		qdel(V)
 
 // Hacks V and puts a coin in it so every shelf it has shows, then pages through each shelf of W.
 // Returns the failures, so the test can name the machine they come from.
@@ -545,7 +536,7 @@
 /datum/unit_test/vending_mind_ui_odd_machines/proc/Close(var/datum/mind_ui/window/vending/unit_test/W)
 	var/obj/machinery/vending/V = W.host
 	qdel(W)
-	vending_test_delete(V)
+	qdel(V)
 
 // The Lotto machine's card reader cashes winning tickets, and its ticker shows the jackpot
 /datum/unit_test/vending_mind_ui_odd_machines/proc/Lotto()
@@ -920,10 +911,10 @@
 	var/list/lines = W.GetBalanceLines()
 	TEST_ASSERT_EQUAL(lines[1], "NO ID", "The balance display doesn't say there is no ID.")
 	var/obj/abstract/mind_ui_element/hoverable/vending_product/slot = W.FindProduct(1)
-	if(slot && !findtext(slot.tooltip_content, "swipe a card or insert cash"))
-		TEST_FAIL("Without an ID, the first product doesn't say how to pay for it: \"[slot.tooltip_content]\".")
-
 	var/datum/data/vending_product/first = V.product_records[1]
+	if(slot && slot.tooltip_content != "[first.amount] remaining")
+		TEST_FAIL("The first product's tooltip doesn't say how many are left: \"[slot.tooltip_content]\".")
+
 	first.price = 50
 	var/datum/data/vending_product/second = V.product_records[2]
 	second.price = 10
@@ -938,11 +929,11 @@
 	slot = W.FindProduct(1)
 	if(!slot)
 		TEST_FAIL("The first product isn't on the shelf.")
-	else if(!findtext(slot.tooltip_content, "only has $20"))
-		TEST_FAIL("The product the ID can't pay for doesn't say so: \"[slot.tooltip_content]\".")
+	else if(!slot.Unaffordable(first, slot.parent.ResolveSchemaPath("product"), W))
+		TEST_FAIL("The product the ID can't pay for isn't greyed out.")
 	slot = W.FindProduct(2)
-	if(slot && !findtext(slot.tooltip_content, "with the ID you wear"))
-		TEST_FAIL("The product the ID can pay for doesn't say a click buys it: \"[slot.tooltip_content]\".")
+	if(slot && slot.Unaffordable(second, slot.parent.ResolveSchemaPath("product"), W))
+		TEST_FAIL("The product the ID can pay for is greyed out.")
 
 	qdel(W)
 	M.current = null

@@ -6,8 +6,13 @@
 		return
 	var/total_burn	= 0
 	var/total_brute	= 0
+	// Robotic core damage (chest, groin, head) always counts, for every
+	// species.  Robotic limb damage never does, so a limb behaves the same on a
+	// full body prosthesis and on anyone else.
 	for(var/datum/organ/external/O in organs)	//hardcoded to streamline things a bit
-		if(O.is_organic() && O.is_existing())
+		if(!O.is_existing())
+			continue
+		if(O.is_organic() || counts_robotic_damage(O))
 			total_brute	+= O.brute_dam
 			total_burn	+= O.burn_dam
 	var/prevhealth = health
@@ -15,7 +20,8 @@
 	critlog(health,prevhealth)
 	if((maxHealth - total_burn) < config.health_threshold_dead)
 		death(FALSE)
-		ChangeToHusk()
+		if(!counts_robotic_damage()) //A metal core does not turn into an organic husk.
+			ChangeToHusk()
 	return
 
 /mob/living/carbon/human/getBrainLoss(var/type)

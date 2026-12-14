@@ -491,6 +491,9 @@
 	else
 		setting = input("Please select a species", "Character Generation", null) in playable_species
 	if(prev_species != setting)
+		//A species without robotic body sprites cannot keep an FBP core.
+		parent.drop_unsupported_fbp_core(setting)
+
 		//grab one of the valid hair styles for the newly chosen species
 		var/list/valid_hairstyles = valid_sprite_accessories(hair_styles_list, gender, setting, HAIRSTYLE_CANTRIP)
 		var/datum/preference_setting/h_style = parent.get_pref_datum(/datum/preference_setting/string/h_style)
@@ -666,7 +669,7 @@
 
 /datum/preference_setting/enum/organ_data/sanitize_setting(var/new_setting)
 	. = ..()
-	parent.organ_data[sql_name] = setting
+	parent.organ_data[sql_name] = .
 
 /datum/preference_setting/enum/organ_data/limb_left_arm
 	name = "Left Arm"
@@ -710,6 +713,27 @@
 	name = "Right Foot"
 	sql_name = LIMB_RIGHT_FOOT
 	enabled = TRUE
+
+
+/datum/preference_setting/enum/organ_data/limb_chest
+	name = "Chest"
+	sql_name = LIMB_CHEST
+	enabled = TRUE
+	allowed_values = list(null, "cyborg")
+
+
+/datum/preference_setting/enum/organ_data/limb_groin
+	name = "Groin"
+	sql_name = LIMB_GROIN
+	enabled = TRUE
+	allowed_values = list(null, "cyborg")
+
+
+/datum/preference_setting/enum/organ_data/limb_head
+	name = "Head"
+	sql_name = LIMB_HEAD
+	enabled = TRUE
+	allowed_values = list(null, "cyborg")
 
 /datum/preference_setting/enum/organ_data/organ
 	enabled = FALSE
