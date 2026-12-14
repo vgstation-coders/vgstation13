@@ -1146,12 +1146,13 @@ var/global/list/loopModeNames=list(
 	name = "nanovinyl - [formatted]"
 	for (var/vinyl_type in subtypesof(/obj/item/weapon/vinyl))
 		var/obj/item/weapon/vinyl/V = vinyl_type
-		if (initial(V.unformatted) == U)
+		if (initial(V.unformatted) == unformatted) // Mapped ones are given no U, and use their own record
 			mask = initial(V.mask)
 			break
 
 	var/image/label = image(icon, src, "vinyl-mask")
-	label.icon += mask
+	if(mask)
+		label.icon += mask
 	overlays += label
 
 //Premades

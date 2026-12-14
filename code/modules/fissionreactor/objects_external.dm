@@ -99,7 +99,10 @@ included:
 
 /obj/machinery/atmospherics/unary/fissionreactor_coolantport/initialize(mapload)
 	. = ..()
-	src.buildFrom(usr,src)
+	if(mapload) // Set up as buildFrom() does, but SSpipenet or setup_loaded_atmos() connects it once its neighbours are set up
+		dir_setup_from_self()
+	else
+		src.buildFrom(usr,src)
 	for(var/datum/fission_reactor_holder/r in fissionreactorlist)
 		if(r.turf_in_reactor(src.loc))
 			if(r.adopt_part(src))

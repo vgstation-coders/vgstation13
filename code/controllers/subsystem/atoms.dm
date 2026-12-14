@@ -121,14 +121,18 @@ var/datum/subsystem/atoms/SSatoms
 
 	CreateAtoms(atoms, outer_state)
 
-	if(late_init_atoms.len)
+	// Until none are left: an atom a LateInitialize() creates may ask for its own
+	var/late_count = 0
+	while(late_init_atoms.len)
 		var/list/late = late_init_atoms
 		late_init_atoms = list()
+		late_count += late.len
 		for(var/atom/A in late)
 			if(QDELETED(A))
 				continue
 			A.LateInitialize()
-		log_debug("Late initialized [late.len] atoms", FALSE)
+	if(late_count)
+		log_debug("Late initialized [late_count] atoms", FALSE)
 
 	if(outer_state)
 		initialized = outer_state[1]

@@ -567,6 +567,7 @@ var/list/manifold_pipes = list(PIPE_MANIFOLD4W, PIPE_INSUL_MANIFOLD4W, PIPE_HE_M
 
 	P.setPipingLayer(src.piping_layer)
 	if(P.buildFrom(usr,src))
+		P.add_self_to_holomap() // Mapped pipes add themselves in initialize(); this one is connected and drawn now
 		investigation_log(I_ATMOS,"was created by [user]/([user.ckey]) at [formatJumpTo(loc)].")
 		W.playtoolsound(src, 50)
 		user.visible_message( \

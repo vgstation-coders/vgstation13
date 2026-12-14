@@ -73,6 +73,31 @@
 	if(SSatoms.initialized != INITIALIZATION_INNEW_REGULAR)
 		fail("After the batch: expected SSatoms.initialized [INITIALIZATION_INNEW_REGULAR], found [SSatoms.initialized]")
 
+/// Makes another probe from its LateInitialize(), as a corpse landmark makes its corpse and blood
+/obj/unit_test_init_probe/parent
+	var/obj/unit_test_init_probe/child
+
+/obj/unit_test_init_probe/parent/LateInitialize()
+	..()
+	child = new /obj/unit_test_init_probe(loc)
+
+// An atom made by a LateInitialize() of the batch that asks for its own gets it before map_loader_stop() returns
+/datum/unit_test/map_load_batch/late_from_late/start()
+	var/batch = "unit test batch [type]"
+	SSatoms.map_loader_begin(batch)
+	var/obj/unit_test_init_probe/parent/parent = new(get_test_turf(1, 1))
+	SSatoms.map_loader_stop(batch)
+	if(!parent.late_ran)
+		fail("Batch atom: expected its LateInitialize() to have run when map_loader_stop() returned, it hadn't")
+		return
+	if(!parent.child?.initialized)
+		fail("Atom made by a batch atom's LateInitialize(): expected it made and initialized, found [parent.child ? "it uninitialized" : "none"]")
+		return
+	if(!parent.child.late_ran)
+		fail("Atom made by a batch atom's LateInitialize(): expected its own LateInitialize() to have run, it hadn't")
+	if(parent.child in SSatoms.late_init_atoms)
+		fail("Atom made by a batch atom's LateInitialize(): expected it out of SSatoms.late_init_atoms, found it there")
+
 // A requests console makes its landline in New(), so on a map the landline is in the batch too
 /datum/unit_test/map_load_batch/landline/start()
 	var/batch = "unit test batch [type]"

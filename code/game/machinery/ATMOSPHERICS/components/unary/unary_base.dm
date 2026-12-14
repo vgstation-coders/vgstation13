@@ -49,6 +49,17 @@
 	
 /obj/machinery/atmospherics/unary/proc/set_frequency(new_frequency)
 
+// For machines that build themselves from themselves (buildFrom(usr, src)): what buildFrom() sets up besides connecting.
+// A mapped one is connected later, once its neighbours are set up.
+/obj/machinery/atmospherics/unary/proc/dir_setup_from_self()
+	var/obj/item/pipe/self = src // Duck-typed like buildFrom(usr, src): these define pipename and get_pipe_dir()
+	initialize_directions = self.get_pipe_dir()
+	if (self.pipename)
+		name = self.pipename
+	var/turf/T = loc
+	level = T.intact ? LEVEL_ABOVE_FLOOR : LEVEL_BELOW_FLOOR
+	update_planes_and_layers()
+
 /obj/machinery/atmospherics/unary/buildFrom(var/mob/user,var/obj/item/pipe/pipe)
 	dir = pipe.dir
 	initialize_directions = pipe.get_pipe_dir()

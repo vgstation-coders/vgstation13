@@ -26,7 +26,10 @@ the machine which makes fuel reservoirs have things in them.
 
 /obj/machinery/atmospherics/unary/fissionfuelmaker/initialize(mapload)
 	. = ..()
-	src.buildFrom(usr,src)
+	if(mapload) // Set up as buildFrom() does, but SSpipenet or setup_loaded_atmos() connects it once its neighbours are set up
+		dir_setup_from_self()
+	else
+		src.buildFrom(usr,src)
 	interface=new /datum/html_interface(src,"isotopic separational combiner",500,300,"<link rel='stylesheet' href='nanotrasen.css'>")	
 	buildui()
 
