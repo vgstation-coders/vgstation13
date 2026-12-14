@@ -1,8 +1,0 @@
-author: DamianX
-delete-after: true
-changes:
-- bugfix: Changelings with the Boost Range upgrade can sting themselves again, and
-    anyone on their own tile.
-- bugfix: Ranged changeling stings reach a victim two tiles away diagonally again.
-- bugfix: Ranged changeling stings no longer pass through closed airlocks and windoors
-    that need no access.
