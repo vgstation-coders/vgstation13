@@ -38,6 +38,7 @@
 #include "outfit_datums.dm"
 #include "overmap.dm"
 #include "pai_bioscan.dm"
+#include "pai_hologram.dm"
 #include "pai_href.dm"
 #include "pai_wirejack.dm"
 #include "preferences.dm"
