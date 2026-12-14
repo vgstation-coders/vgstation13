@@ -1,9 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- rscadd: A pAI in a mining drone can drive it, switch its mode, unload its ore, fight,
-    shoot rock walls in combat mode, and disconnect back to its card.
-- tweak: Putting a pAI card into a mining drone still takes 3 seconds, but no longer
-    asks for confirmation or destroys the card. The card can be taken out again.
-- imageadd: Mining drones show an eye overlay for collection mode, combat mode and
-    a slotted pAI.
