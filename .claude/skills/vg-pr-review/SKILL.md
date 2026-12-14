@@ -105,8 +105,11 @@ Look in particular for:
   in step 4 with `icon_states('icons/...dmi')`.
 - **tgui**: a change under `tgui/packages/` needs the rebuilt bundles in `tgui/public/` in
   the same PR.
-- **Repo rules** (`CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`): one set of related
-  changes per PR; the template's sections, with real evidence under "How it was tested"; a
+- **Atomicity** (`CONTRIBUTING.md`): one set of related changes per PR. A PR made only of bug
+  fixes is the exception: it may fix several unrelated bugs, and each fix is its own claim in
+  step 4. Fixes mixed with content, tweaks or balance changes still break the rule.
+- **Repo rules** (`CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`): the template's
+  sections, with real evidence under "How it was tested"; a
   `:cl:` block with valid tags for player-facing changes; player feedback for balance
   changes; no change to `__DEFINES/__compile_options.dm`; no test map or vault ticked in
   `vgstation13.dme`; every new `.dm` file included in `vgstation13.dme`.
