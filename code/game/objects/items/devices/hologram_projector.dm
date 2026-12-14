@@ -58,6 +58,13 @@
 	set name = "Spawn Hologram"
 	set desc = "Display a visual representation of yourself to those nearby!"
 
+	// The hologram keeps this verb so the same control returns to the pAI form.
+	if(istype(usr, /mob/living/simple_animal/hologram/advanced/projector))
+		var/mob/living/simple_animal/hologram/advanced/projector/holo = usr
+		if(holo.projector)
+			holo.projector.clear_holo()
+		return
+
 	var/obj/item/device/hologram_projector/mine = usr.loc.loc //the pai in the card in the projector (that's how MULEbots do it)
 	if(istype(mine))
 		mine.spawn_pai_hologram()
@@ -107,6 +114,7 @@
 		holoperson.name = integratedpai.pai.name
 		holoperson.projector = src
 		holoperson.proj_turf = T
+		holoperson.verbs += /obj/item/device/hologram_projector/proc/spawn_hologram
 
 		//giving control of the hologram to the pAI
 		holoperson.key = integratedpai.pai.key
