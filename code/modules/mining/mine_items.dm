@@ -744,21 +744,26 @@
 			return
 		if(!src.CanAttack(A))
 			return
-		src.target = A
-		src.stance = HOSTILE_STANCE_ATTACK
 		if(src.Adjacent(A))
 			// Same path a client-driven drone used: UnarmedAttack applies the
 			// normal click delay and calls attack_animal.
 			src.UnarmedAttack(A, TRUE)
+			add_attacklogs(user, A, "melee attacked")
 		else if(src.ranged && src.ranged_cooldown <= 0)
 			// The slotted pAI can use the old possessed-drone capability: fire
-			// the mining kinetic projectile at a distant target.
+			// the mining kinetic projectile at a distant target. Keep the target
+			// only around the call: the AI is paused while linked, so a stale
+			// target would block welder repairs and pin a deleted mob.
 			src.delayNextAttack(1 SECONDS)
+			src.target = A
+			add_attacklogs(user, A, "shot")
 			src.OpenFire(A)
+			src.target = null
 		return
 	if(istype(A, /turf/unsimulated/mineral) && src.ranged && src.ranged_cooldown <= 0)
 		// Rock walls are mined by the kinetic projectile. OpenFire() runs the
 		// hostile friendly-fire check, which refuses turfs, so fire directly.
+		add_attacklogs(user, A, "shot at")
 		generic_projectile_fire(A, src, projectiletype, projectilesound, src)
 		src.ranged_cooldown = src.ranged_cooldown_cap
 		return
@@ -770,6 +775,18 @@
 	if(!..())
 		return FALSE
 	if(!isturf(loc))
+		return FALSE
+	// Mirror the player-mob gates in /client/Move (mob_movement.dm): a drone
+	// that cannot move, is grabbed/locked, or has nothing to push off in zero-g
+	// must not step under pAI input either.
+	if(!canmove)
+		return FALSE
+	if(locked_to || pulledby)
+		return FALSE
+	if(grabbed_by && grabbed_by.len)
+		return FALSE
+	var/turf/T = loc
+	if(istype(T) && !T.has_gravity(src) && !Process_Spacemove(0))
 		return FALSE
 	return step(src, dir)
 
@@ -843,9 +860,17 @@
 	return
 
 /mob/living/simple_animal/hostile/mining_drone/adjustBruteLoss()
+	var/restore_mode = search_objects
 	if(search_objects)
 		SetOffenseBehavior()
 	..()
+	// The hostile damage path calls GiveTarget(), but the AI is paused while a
+	// pAI is slotted; leaving that stance/target behind blocks welder repairs and
+	// pins a deleted attacker. Keep the drone idle and put its mode back.
+	if(integratedpai)
+		search_objects = restore_mode
+		stance = HOSTILE_STANCE_IDLE
+		target = null
 
 /mob/living/simple_animal/hostile/mining_drone/LoseAggro()
 	stop_automated_movement = 0
