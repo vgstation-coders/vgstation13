@@ -29,7 +29,8 @@
 	return
 
 /obj/item/mecha_parts/mecha_equipment/repair_droid/Destroy()
-	chassis.overlays -= droid_overlay
+	if(chassis) //Not while it lies detached, or in a wreck
+		chassis.overlays -= droid_overlay
 	QDEL_NULL(pr_repair_droid)
 	..()
 

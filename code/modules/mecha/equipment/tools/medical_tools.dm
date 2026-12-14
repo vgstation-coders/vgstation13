@@ -58,27 +58,35 @@
 	chassis.visible_message("[chassis] starts putting [target] into the [src].")
 	var/C = chassis.loc
 	var/T = target.loc
-	if(do_after_cooldown(target,2) && chassis.Adjacent(target))
-		if(chassis.loc!=C || target.loc!=T)
-			return
-		if(occupant)
-			occupant_message("<font color=\"red\"><B>The sleeper is already occupied!</B></font>")
-			return
-		target.forceMove(src)
-		occupant = target
-		target.reset_view(src)
-		/*
-		if(target.client)
-			target.client.perspective = EYE_PERSPECTIVE
-			target.client.eye = chassis
-		*/
-		set_ready_state(0)
-		pr_mech_sleeper.start()
-		occupant_message("<span class='notice'>[target] successfully loaded into [src]. Life support functions engaged.</span>")
-		chassis.visible_message("[chassis] loads [target] into [src].")
-		log_message("[target] loaded. Life support functions engaged.")
-		msg_admin_attack("[chassis.occupant] has loaded [target] into a mecha-sleeper. ([formatJumpTo(chassis)])")
+	var/delay_mult = 2
+	start_cooldown(delay_mult)
+	addtimer(new /callback(src, nameof(src::sleeper_load_finished()), target, C, T), equip_cooldown * delay_mult)
 	return
+
+/// Loads the patient into the sleeper after the cooldown, if the mech held still.
+/obj/item/mecha_parts/mecha_equipment/tool/sleeper/proc/sleeper_load_finished(mob/living/carbon/target, turf/chassis_loc, turf/target_loc)
+	set_ready_state(1)
+	if(!chassis || QDELETED(target) || !chassis.Adjacent(target))
+		return
+	if(chassis.loc != chassis_loc || target.loc != target_loc)
+		return
+	if(occupant)
+		occupant_message("<font color=\"red\"><B>The sleeper is already occupied!</B></font>")
+		return
+	target.forceMove(src)
+	occupant = target
+	target.reset_view(src)
+	/*
+	if(target.client)
+		target.client.perspective = EYE_PERSPECTIVE
+		target.client.eye = chassis
+	*/
+	set_ready_state(0)
+	pr_mech_sleeper.start()
+	occupant_message("<span class='notice'>[target] successfully loaded into [src]. Life support functions engaged.</span>")
+	chassis.visible_message("[chassis] loads [target] into [src].")
+	log_message("[target] loaded. Life support functions engaged.")
+	msg_admin_attack("[chassis.occupant] has loaded [target] into a mecha-sleeper. ([formatJumpTo(chassis)])")
 
 /obj/item/mecha_parts/mecha_equipment/tool/sleeper/proc/go_out()
 	if(!occupant)

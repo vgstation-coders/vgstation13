@@ -78,25 +78,29 @@
 	chassis.visible_message("[chassis] starts putting [target] into \the [src].")
 	var/C = chassis.loc
 	var/T = target.loc
-	if(do_after_cooldown(target))
-		if(chassis.loc!=C || target.loc!=T)
-			return
-		if(!CellFree())
-			occupant_message("<font color=\"red\"><B>The jail cells are already occupied!</B></font>")
-			return
-		target.forceMove(src)
-		var/chosencell = CellFree()
-		cells[chosencell] = target
-		if(!CellFree())
-			set_ready_state(0)
-		target.reset_view(src)
-		if(CellFree()) //because the process can't have been already going if both cells were empty
-			pr_mech_jail.start()
-		occupant_message("<font color='blue'>[target] successfully loaded into [src].")
-		chassis.visible_message("[chassis] loads [target] into [src].")
-		log_message("[target] loaded.")
-		return 1
+	start_cooldown()
+	addtimer(new /callback(src, nameof(src::jail_load_finished()), target, C, T), equip_cooldown)
 	return
+
+/// Loads the prisoner into a cell after the cooldown, if the mech held still.
+/obj/item/mecha_parts/mecha_equipment/tool/jail/proc/jail_load_finished(mob/living/carbon/target, turf/chassis_loc, turf/target_loc)
+	set_ready_state(1)
+	if(!chassis || QDELETED(target) || chassis.loc != chassis_loc || target.loc != target_loc)
+		return
+	if(!CellFree())
+		occupant_message("<font color=\"red\"><B>The jail cells are already occupied!</B></font>")
+		return
+	target.forceMove(src)
+	var/chosencell = CellFree()
+	cells[chosencell] = target
+	if(!CellFree())
+		set_ready_state(0)
+	target.reset_view(src)
+	if(CellFree()) //because the process can't have been already going if both cells were empty
+		pr_mech_jail.start()
+	occupant_message("<font color='blue'>[target] successfully loaded into [src].")
+	chassis.visible_message("[chassis] loads [target] into [src].")
+	log_message("[target] loaded.")
 
 /obj/item/mecha_parts/mecha_equipment/tool/jail/proc/go_out(var/cell)
 	var/mob/living/ejected = cells[cell]

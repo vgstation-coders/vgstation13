@@ -17,6 +17,19 @@
 
 	anchored = 1	//  don't get pushed around
 
+// The ckeys of everyone who declared ready in the lobby, in the order they did, then of everyone who joined late, in
+// the order they joined. When a ship has no command staff, the first of them still playing acts as its captain (see
+// get_acting_captain()).
+var/global/list/ready_order = list()
+
+/mob/new_player/proc/set_ready(new_ready)
+	ready = new_ready
+	if(ticker && ticker.current_state > GAME_STATE_PREGAME)
+		return // The round is starting: keep the order as a record of who readied for it.
+	ready_order -= ckey
+	if(ready)
+		ready_order += ckey
+
 /mob/new_player/verb/new_player_panel()
 	set src = usr
 	new_player_panel_proc()
@@ -124,9 +137,9 @@
 			return
 		switch(text2num(href_list["ready"]))
 			if(1)
-				ready = 1
+				set_ready(1)
 			if(2)
-				ready = 0
+				set_ready(0)
 		to_chat(usr, "<span class='recruit'>You [ready ? "have declared ready" : "have unreadied"].</span>")
 		new_player_panel_proc()
 		//testing("[usr] topic call took [(world.timeofday - timestart)/10] seconds")
@@ -366,6 +379,7 @@
 			to_chat(src, alert("[rank] is not available for [client.prefs.get_pref(/datum/preference_setting/string/species)]."))
 			return 0
 
+	ready_order |= ckey // Late joiners come after everyone who readied, in the order they join
 	job_master.AssignRole(src, rank, 1)
 
 	if(job_master.alt_database_active)
