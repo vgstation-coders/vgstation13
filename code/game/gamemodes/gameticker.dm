@@ -109,6 +109,11 @@ var/datum/controller/gameticker/ticker
 				pregame_timeleft = world.timeofday + remaining_time
 				going = LOBBY_TICKING
 				remaining_time = 0
+		#if UNIT_TESTS_AUTORUN
+			// The tests need the whole world, so they wait for the subsystems that initialize after this one, however short the lobby
+			if(Master.initializing)
+				continue
+		#endif
 			if(going && world.timeofday >= pregame_timeleft)
 				current_state = GAME_STATE_SETTING_UP
 	while (!setup())
@@ -743,6 +748,7 @@ var/datum/controller/gameticker/ticker
 			play_vox_sound(sound,map.zMainStation,null)
 
 	create_random_orders(3) //Populate the order system so cargo has something to do
+	map.start_ship_naming() //Ship maps with a new ship every round: the acting captain may rename it
 	if(istype(mode, /datum/gamemode/dynamic))
 		var/datum/gamemode/dynamic/D = mode
 		if(D.roundstart_pop_ready < 6) // Fill all the SMES to capacity if there's 5 or less players, to give players more time to set up the power.

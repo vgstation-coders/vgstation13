@@ -262,7 +262,7 @@ var/list/vending_wire_colours = list(
 
 	name = entry["name"]
 	tooltip_title = entry["name"]
-	tooltip_content = GetTooltip(R, entry, in_stock, dimmed)
+	tooltip_content = in_stock ? "[R.amount] remaining" : "<b>SOLD OUT</b>"
 
 // How many times bigger a product slot draws its product: the schema's "art_scale", for shelves of a few big products
 /proc/vending_art_scale(var/obj/abstract/mind_ui_element/E)
@@ -290,22 +290,6 @@ var/list/vending_wire_colours = list(
 		text = entry["price"] == "FREE" ? "FREE" : vending_label_price(R.price)
 	. = list(image(icon, "price_label"))
 	. += vending_led_text(text, 8 + round((17 - vending_led_width(text)) / 2), 1, !in_stock ? "#ff3a2a" : (dimmed ? "#ffb32a" : "#62ff5a"))
-
-/obj/abstract/mind_ui_element/hoverable/vending_product/proc/GetTooltip(var/datum/data/vending_product/R, var/list/entry, var/in_stock, var/dimmed)
-	if(!in_stock)
-		return "<b>SOLD OUT</b>"
-	var/datum/mind_ui/window/vending/W = vending_window_of(src)
-	var/obj/machinery/vending/V = GetHost()
-	var/stock = entry["price"] == "FREE" ? "Free, [R.amount] left." : "[entry["price"]], [R.amount] left."
-	if(V?.edit_mode && W?.selected != index)
-		return "[stock]<br>Click to select it for the owner panel, then again to buy it."
-	if(entry["price"] == "FREE")
-		return "[stock]<br>Click to take one."
-	if(dimmed)
-		return "[stock]<br>The ID you wear only has [vending_led_price(W.balance)]. Pay with cash in the card reader."
-	if(isnull(W?.balance))
-		return "[stock]<br>Click to buy it, then swipe a card or insert cash in the card reader."
-	return "[stock]<br>Click to buy it with the ID you wear."
 
 // Whether the viewer can't pay for R with the ID they wear, see /datum/mind_ui/window/vending/var/balance
 /obj/abstract/mind_ui_element/hoverable/vending_product/proc/Unaffordable(var/datum/data/vending_product/R, var/list/entry, var/datum/mind_ui/window/vending/W)
@@ -383,7 +367,7 @@ var/list/vending_wire_colours = list(
 	art.mouse_opacity = 1 // clicked through the hole of the frame
 	overlays += art
 	tooltip_title = capitalize("[I]")
-	tooltip_content = "In the product bin. Click to take it."
+	tooltip_content = ""
 
 /obj/abstract/mind_ui_element/hoverable/vending_bin/OnClick(var/mob/user, var/params)
 	Act("take")
@@ -407,9 +391,9 @@ var/list/vending_wire_colours = list(
 	icon_state = hovering ? "[base_icon_state]-hover" : base_icon_state
 	tooltip_title = "Coin slot"
 	if(V.coin)
-		tooltip_content = "[capitalize("[V.coin]")] is in the slot, the premium products are unlocked.<br>Click to get it back."
+		tooltip_content = "\A [V.coin] is in the slot."
 	else
-		tooltip_content = "Insert a coin to unlock the premium products."
+		tooltip_content = ""
 
 /obj/abstract/mind_ui_element/hoverable/vending_coin_slot/AcceptsItem(var/obj/item/I, var/mob/user)
 	var/obj/machinery/vending/V = GetHost()
@@ -448,7 +432,7 @@ var/list/vending_wire_colours = list(
 	icon_state = hovering ? "[base_icon_state]-hover" : base_icon_state
 	if(V.currently_vending)
 		tooltip_title = "Pay for [V.currently_vending.product_name]"
-		tooltip_content = "$[max(0, V.currently_vending.price - V.credits_held)] to pay. Swipe a card or insert cash, or click to pay with the ID you wear.<br>CANCEL stops paying for it."
+		tooltip_content = "$[max(0, V.currently_vending.price - V.credits_held)] to pay. Swipe a card, ID, insert cash, or cancel."
 	else
 		tooltip_title = "Card reader"
 		tooltip_content = V.mind_ui_reader_hint()
@@ -482,7 +466,7 @@ var/list/vending_wire_colours = list(
 	base_icon_state = V.panel_open ? "hatch_open" : "hatch"
 	icon_state = hovering ? "[base_icon_state]-hover" : base_icon_state
 	tooltip_title = "Maintenance hatch"
-	tooltip_content = V.panel_open ? "Open. Screw it shut with a screwdriver." : "Unscrew it with a screwdriver to reach the wires."
+	tooltip_content = V.panel_open ? "It is currently open." : ""
 
 /obj/abstract/mind_ui_element/hoverable/vending_hatch/AcceptsItem(var/obj/item/I, var/mob/user)
 	return I.is_screwdriver(user)
@@ -501,7 +485,6 @@ var/list/vending_wire_colours = list(
 	icon = 'icons/ui/vending/wires.dmi'
 	icon_state = "wire"
 	layer = MIND_UI_BUTTON
-	element_flags = MINDUI_FLAG_TOOLTIP
 	var/colour = null
 
 /obj/abstract/mind_ui_element/hoverable/vending_wire/UpdateIcon(var/appear = FALSE)
@@ -522,13 +505,6 @@ var/list/vending_wire_colours = list(
 		attached = istype(V) ? V.wires?.GetAttached(colour) : null
 		overlays += vending_wire_assembly_art(icon, attached)
 	name = "[colour] wire"
-	tooltip_title = "[capitalize(colour)] wire[entry["name"] ? " ([entry["name"]])" : ""]"
-	var/list/uses = list("[entry["cut"] ? "Mend" : "Cut"] it with wirecutters", "pulse it with a multitool")
-	if(attached)
-		uses += "click it to take \the [attached] back"
-	else
-		uses += "attach a signaler or another assembly"
-	tooltip_content = "[jointext(uses, ", ")]."
 
 // What the assembly A attached to a wire of the wire panel looks like. Signalers have a sprite of their own in the wire's icon
 // (wire_icon); other assemblies are drawn as they look, the middle of their sprite where the signaler's is. A wire's colour

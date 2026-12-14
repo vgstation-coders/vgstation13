@@ -330,7 +330,8 @@ var/list/map_dimension_cache = list()
 	instance = locate(members[index])
 	if(!isarea(instance))
 		WARNING("Instance at [members[index]] is not an area!")
-	if(istype(instance, /area/template_noop))
+	var/area_passthrough = istype(instance, /area/template_noop)
+	if(area_passthrough)
 		instance = get_area(locate(xcrd,ycrd,zcrd))
 	if(!isspace(instance)) //Space is the default area and contains every loaded turf by default
 		instance.contents.Add(locate(xcrd,ycrd,zcrd))
@@ -348,14 +349,7 @@ var/list/map_dimension_cache = list()
 
 	members.Remove(members[index])
 
-	if(overwrite) //make this come first so lighting overlays don't die
-		var/turf/T_old = locate(xcrd,ycrd,zcrd)
-		var/static/list/blacklisted_types = list(/mob/dead/observer, /mob/dview, /atom/movable/lighting_overlay, /atom/movable/border_dummy)
-		for(var/atom/thing as anything in T_old.contents)
-			if(!is_type_in_list(thing.type,blacklisted_types))
-				qdel(thing)
-
-	//then instance the /turf and, if multiple tiles are presents, simulates the DMM underlays piling effect (only the last turf is spawned, other ones are drawn as underlays)
+	//find the /turf objects: only the last one is spawned, other ones are drawn as underlays (simulates the DMM underlays piling effect)
 	var/first_turf_index = 1
 	while(!ispath(members[first_turf_index],/turf)) //find first /turf object in members
 		first_turf_index++
@@ -364,7 +358,17 @@ var/list/map_dimension_cache = list()
 	while(last_turf_index+1 <= members.len && ispath(members[last_turf_index + 1], /turf))
 		last_turf_index++
 
-	//instanciate the last /turf
+	//A tile that passes both its turf and its area through is left as it is, so overwriting doesn't clear what's already on it (e.g. a planet's flora around a ruin)
+	var/full_passthrough = area_passthrough && members[last_turf_index] == /turf/template_noop
+
+	if(overwrite && !full_passthrough) //make this come first so lighting overlays don't die
+		var/turf/T_old = locate(xcrd,ycrd,zcrd)
+		var/static/list/blacklisted_types = list(/mob/dead/observer, /mob/dview, /atom/movable/lighting_overlay, /atom/movable/border_dummy)
+		for(var/atom/thing as anything in T_old.contents)
+			if(!is_type_in_list(thing.type,blacklisted_types))
+				qdel(thing)
+
+	//then instanciate the last /turf
 	var/turf/T = instance_atom(members[last_turf_index],members_attributes[last_turf_index],xcrd,ycrd,zcrd,rotate,overwrite)
 
 	if(first_turf_index != last_turf_index) //More than one turf is present - go from the lowest turf to the turf before the last one

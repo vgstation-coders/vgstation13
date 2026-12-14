@@ -771,6 +771,9 @@ a {
 /obj/machinery/can_emag()
 	return machine_flags & EMAGGABLE
 
+/obj/machinery/can_wirejack(var/mob/living/silicon/pai/P)
+	return (machine_flags & WIREJACK) ? TRUE : FALSE
+
 /obj/machinery/attackby(var/obj/item/O, var/mob/user)
 	. = ..()
 
@@ -823,21 +826,11 @@ a {
 
 	if(istype(O, /obj/item/device/paicard) && machine_flags & WIREJACK)
 		var/obj/item/device/paicard/P = O
-		if(!P.pai)
-			return 1
-		if(wirejack(P.pai))
-			to_chat(user, "<span class='notice'>Wirejack engaged on \the [src].</span>")
+		P.try_wirejack(src, user)
 		return 1
 
 	if(istype(O, /obj/item/weapon/storage/bag/gadgets/part_replacer))
 		return exchange_parts(user, O)
-
-/obj/machinery/proc/wirejack(var/mob/living/silicon/pai/P)
-	if(!(machine_flags & WIREJACK))
-		return 0
-	if(!P.hackloop(src))
-		return 0
-	return 1
 
 /obj/machinery/proc/can_overload(mob/user) //used for AI machine overload
 	return 1
