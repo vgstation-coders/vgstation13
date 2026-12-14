@@ -1,5 +1,0 @@
-author: DamianX
-delete-after: true
-changes:
-- bugfix: Nanodictionaries placed on the map, such as Cube Station's, are no longer
-    blank and keep their custom names.
