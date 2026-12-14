@@ -18,6 +18,7 @@
 	equip_cooldown = 50
 	var/datum/global_iterator/pr_mech_abductor
 	var/mob/living/occupant = null
+	var/mob/living/abducting //the mob held in the beam while the abduction cooldown runs
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/New()
 	..()
@@ -26,6 +27,7 @@
 	return
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/Destroy()
+	abductor_abort() //the abduction timer dies with the abductor
 	go_out()
 	..()
 
@@ -56,36 +58,49 @@
 	chassis.underlays.Cut()
 	chassis.underlays += image(icon, chassis, "abductor_beam", pixel_y = -10)
 	playsound(chassis.loc, 'sound/mecha/abduct.ogg', 100, 1)
-	if(do_after_cooldown(target))
-		if(chassis.loc!=C || target.loc!=T)
-			chassis.underlays.Cut()
-			animate(chassis, pixel_y = 0, time = 1, easing = SINE_EASING)
-			animate(target, pixel_y = 0, time = 1)
-			return
-		if(occupant)
-			occupant_message("<span class='warning'>The ship is already occupied!</span>")
-			chassis.underlays.Cut()
-			animate(chassis, pixel_y = 0, time = 1, easing = SINE_EASING)
-			animate(target, pixel_y = 0, time = 1)
-			return
-		target.forceMove(src)
-		target.reset_view(src)
-		target.sleeping = 30
-		target.pixel_y = initial(target.pixel_y)
-		occupant = target
-		pr_mech_abductor.start()
-		occupant_message("<span class='notice'>[target] was successfully loaded into [src]</span>.")
-		chassis.visible_message("[chassis] loads [target] into [src].")
-		log_message("[target] loaded.")
+	abducting = target
+	start_cooldown()
+	addtimer(new /callback(src, nameof(src::abductor_finished()), target, C, T), equip_cooldown)
+	return 1
+
+/// Finishes abducting the target after the cooldown, if both held still.
+/obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/proc/abductor_finished(mob/living/target, turf/chassis_loc, turf/target_loc)
+	set_ready_state(1)
+	if(abducting != target) //called off by abductor_abort()
+		return
+	abducting = null
+	if(!chassis || QDELETED(target) || chassis.loc != chassis_loc || target.loc != target_loc)
+		abductor_reset_anim(target)
+		return
+	if(occupant)
+		occupant_message("<span class='warning'>The ship is already occupied!</span>")
+		abductor_reset_anim(target)
+		return
+	target.forceMove(src)
+	target.reset_view(src)
+	target.sleeping = 30
+	target.pixel_y = initial(target.pixel_y)
+	occupant = target
+	pr_mech_abductor.start()
+	occupant_message("<span class='notice'>[target] was successfully loaded into [src]</span>.")
+	chassis.visible_message("[chassis] loads [target] into [src].")
+	log_message("[target] loaded.")
+	abductor_reset_anim(target)
+
+/// Puts the abductor and its target back on the floor visually.
+/obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/proc/abductor_reset_anim(atom/target)
+	if(chassis)
 		chassis.underlays.Cut()
 		animate(chassis, pixel_y = 0, time = 1, easing = SINE_EASING)
+	if(target && !QDELETED(target))
 		animate(target, pixel_y = 0, time = 1)
-		return 1
-	chassis.underlays.Cut()
-	animate(chassis, pixel_y = 0, time = 1, easing = SINE_EASING)
-	if(target)
-		animate(target, pixel_y = 0, time = 1)
-	return
+
+/// Calls off an abduction that is still under way, while the chassis is still known.
+/obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/proc/abductor_abort()
+	if(!abducting)
+		return
+	abductor_reset_anim(abducting)
+	abducting = null
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/get_equip_info()
 	var/output = ..()
@@ -124,6 +139,7 @@
 	if(occupant)
 		occupant_message("Unable to detach [src] - equipment occupied.")
 		return
+	abductor_abort()
 	pr_mech_abductor.stop()
 	return ..()
 
@@ -229,32 +245,53 @@
 			return
 		occupant_message("Beginning probal of [probe_item] into rectal cavity.")
 		probing = 1
-		if(do_after_cooldown(H,2.5))
-			if(!H)
-				occupant_message("Probe failure: Occupant missing.")
-				probing = 0
-				return
-			if(!probe_item)
-				occupant_message("Probe failure: Probe item missing.")
-				probing = 0
-				return
-			if(!affected)
-				occupant_message("Probe failure: Implant area not found.")
-				probing = 0
-				return
-			occupant_message("Probing complete.")
-			affected.hidden = probe_item
-			probe_item.forceMove(H)
-			if(istype(probe_item, /obj/item/weapon/implant))
-				var/obj/item/weapon/implant/timp = probe_item
-				timp.insert(H, affected.name, chassis.occupant)
-			affected.cavity = 0
-			probe_item = null
+		var/delay_mult = 2.5
+		start_cooldown(delay_mult)
+		addtimer(new /callback(src, nameof(src::probe_human_finished()), H, affected, abd), equip_cooldown * delay_mult)
 	else
 		probing = 1
 		chassis.visible_message("<span class='danger'>[chassis] makes some grinding noises!</span>")
 		playsound(chassis.loc, 'sound/machines/ya_dun_clucked.ogg', 50, 1)
-		if(do_after_cooldown(abd.occupant))
-			abd.occupant.adjustBruteLoss(abd.occupant.maxHealth) // the thing UFOs do to cattle
+		start_cooldown()
+		addtimer(new /callback(src, nameof(src::probe_cattle_finished()), abd.occupant, abd), equip_cooldown)
+
+/// Finishes probing a human after the cooldown.
+/obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/proc/probe_human_finished(mob/living/carbon/human/H, datum/organ/external/chest/affected, obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/abd)
+	set_ready_state(1)
+	if(!chassis)
+		probing = 0
+		return
+	if(QDELETED(H) || QDELETED(abd) || abd.occupant != H) //ejected or swapped during the wait
+		occupant_message("Probe failure: Occupant missing.")
+		probing = 0
+		return
+	if(!probe_item)
+		occupant_message("Probe failure: Probe item missing.")
+		probing = 0
+		return
+	if(!affected || QDELETED(affected))
+		occupant_message("Probe failure: Implant area not found.")
+		probing = 0
+		return
+	occupant_message("Probing complete.")
+	affected.hidden = probe_item
+	probe_item.forceMove(H)
+	if(istype(probe_item, /obj/item/weapon/implant))
+		var/obj/item/weapon/implant/timp = probe_item
+		timp.insert(H, affected.name, chassis.occupant)
+	affected.cavity = 0
+	probe_item = null
 	abd.go_out()
+	probing = 0
+
+/// Finishes probing cattle after the cooldown.
+/obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/proc/probe_cattle_finished(mob/living/target, obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/abd)
+	set_ready_state(1)
+	if(!chassis)
+		probing = 0
+		return
+	if(target && !QDELETED(target) && abd && abd.occupant == target)
+		target.adjustBruteLoss(target.maxHealth) // the thing UFOs do to cattle
+	if(abd && !QDELETED(abd))
+		abd.go_out()
 	probing = 0

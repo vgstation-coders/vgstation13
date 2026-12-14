@@ -1359,13 +1359,11 @@ var/global/num_vending_terminals = 1
 		overlays += panel_icon
 	update_mind_uis(src) // power, damage and the maintenance hatch show on the diegetic interfaces
 
-/obj/machinery/vending/wirejack(var/mob/living/silicon/pai/P)
-	if(..())
-		extended_inventory = !extended_inventory
-		scan_id = !scan_id
-		update_mind_uis(src)
-		return 1
-	return 0
+/obj/machinery/vending/wirejack_act(var/mob/living/silicon/pai/P)
+	extended_inventory = !extended_inventory
+	scan_id = !scan_id
+	update_mind_uis(src)
+	return TRUE
 
 
 /*

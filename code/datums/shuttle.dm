@@ -284,6 +284,7 @@
 	end_all_docking("[name] no longer exists.")
 	shuttles -= src
 	all_shuttle_datums -= src
+	QDEL_NULL(overmap_ship)
 	..()
 
 /datum/shuttle/proc/get_transit_delay()
@@ -366,6 +367,34 @@
 				return M
 	return 0
 
+//Whether the shuttle may be sent to D from broadcast (a console, if any): it isn't locked down, and D is one of its own
+//ports, the inserted disk's destination, or the console may pick any port. travel_to() and overmap course changes use it.
+/datum/shuttle/proc/can_select_destination(var/obj/docking_port/D, var/obj/machinery/computer/shuttle_control/broadcast = null, var/mob/user)
+	if(lockdown)
+		if(broadcast)
+			broadcast.announce( "This shuttle is locked down." )
+		else if(user)
+			to_chat(user, "The shuttle can't move (locked down)")
+		return FALSE
+
+	if(broadcast)
+		//Check if the selected docking port is valid (can be selected)
+		if(!broadcast.allow_selecting_all && !(D in docking_ports))
+			//Check disks too
+			if(!broadcast.disk)
+				if(user)
+					to_chat(user, "<span class='warning'>No disk detected.</span>")
+				return FALSE
+			if(!broadcast.disk.compatible(src))
+				if(user)
+					to_chat(user, "<span class='warning'>Current disk not compatible with current shuttle.</span>")
+				return FALSE
+			if(broadcast.disk.destination != D)
+				if(user)
+					to_chat(user, "<span class='warning'>Currently selected docking port not valid.</span>")
+				return FALSE
+	return TRUE
+
 //This is the proc you generally want to use when moving a shuttle. Runs all sorts of checks (cooldown, if already moving, etc)
 //If you want to bypass it, set destination_port to something and call pre_flight()
 //Alternatively, call move_to_dock(destination)
@@ -382,11 +411,7 @@
 			to_chat(user, "The shuttle is currently moving")
 		return 0 //shuttle already travelling
 
-	if(lockdown)
-		if(broadcast)
-			broadcast.announce( "This shuttle is locked down." )
-		else if(user)
-			to_chat(user, "The shuttle can't move (locked down)")
+	if(!can_select_destination(D, broadcast, user))
 		return 0
 
 	if(!can_move())
@@ -396,29 +421,17 @@
 			to_chat(user, "The shuttle can't move (on cooldown)")
 		return 0
 
-	if(D.docked_with)
+	// A ship parked in deep space can fly to another point and park on the same port there
+	var/reparking = overmap_ship && D == overmap_ship.parking_port && D.docked_with == linked_port && overmap_ship.planned_point
+	if(D.docked_with && !reparking)
 		if(broadcast)
 			broadcast.announce( "[capitalize(D.areaname)] is currently used by another shuttle. Please wait until the docking port is free, or select another destination." )
 		else if(user)
 			to_chat(user, "The shuttle can't move ([D.areaname] is used by another shuttle)")
 		return 0
 
-	if(broadcast)
-		//Check if the selected docking port is valid (can be selected)
-		if(!broadcast.allow_selecting_all && !(D in docking_ports))
-			//Check disks too
-			if(!broadcast.disk)
-				if(user)
-					to_chat(user, "<span class='warning'>No disk detected.</span>")
-				return 0
-			if(!broadcast.disk.compatible(src))
-				if(user)
-					to_chat(user, "<span class='warning'>Current disk not compatible with current shuttle.</span>")
-				return 0
-			if(broadcast.disk.destination != D)
-				if(user)
-					to_chat(user, "<span class='warning'>Currently selected docking port not valid.</span>")
-				return 0
+	if(overmap_ship && !overmap_ship.can_reach(D, user, broadcast))
+		return 0
 
 	if(D.require_admin_permission && !isAdminGhost(user))
 		if(broadcast)
@@ -545,6 +558,12 @@
 	var/datum/virtual_z/vz = destination_port.get_virtual_z()
 	if(vz.planet)
 		vz.spawn_lz_warnings(src)
+	// Trips across the overmap wait in hyperspace until SSovermap lands them; see code/modules/overmap
+	if(overmap_ship?.wants_transit(destination_port))
+		if(enter_overmap_transit())
+			return
+	else
+		overmap_ship?.begin_local_hop(destination_port)
 	if(transit_port && get_transit_delay() && destination_port != transit_port)
 		if(transit_check())
 			close_all_doors()
@@ -580,12 +599,16 @@
 
 /datum/shuttle/proc/complete_flight()
 	if(destination_port)
-		animate_landing()
 		var/obj/docking_port/destination/D = destination_port
 		var/landed = move_to_dock(D)
+		// Animate after the move: the destination's turfs are new, and animating before it would leave
+		// them behind while the objects on them slide, so wall mounts float off their walls.
+		if(landed)
+			animate_landing()
 		destination_port = null
 		if(!landed)
-			handle_failed_landing(D)
+			if(handle_failed_landing(D))
+				animate_landing()
 			// After handle_failed_landing(): ending a docking approach deletes its temporary port
 			docking_flight_aborted(D)
 
@@ -1097,6 +1120,7 @@
 	var/list/turfs_to_update = list()
 	var/list/corner_turfs = list()
 	var/list/old_turfs = list() // Turfs that need weather re-registered after shuttle leaves
+	var/list/multi_tile_atoms = list() // Atoms covering several turfs, each with the turf it's put down on once every turf has moved (see move_atom())
 
 	//Move turfs
 	for(var/datum/coords/C in new_turfs)
@@ -1236,6 +1260,10 @@
 						modern_pc.overlays += mutable_appearance(icon = 'icons/turf/floors.dmi', icon_state = "plating", layer = CATWALK_LAYER, plane = ABOVE_PLATING_PLANE)
 						if(!modern_pc.hatch_open && modern_pc.hatch_installed)
 							modern_pc.overlays += mutable_appearance(icon = 'icons/turf/catwalks.dmi', icon_state = "[modern_pc.icon_state]_olay", layer = PAINT_LAYER, plane = TURF_PLANE)
+				// The new turf starts with no overlays, so carry the dents and scorch marks over along with broken and burnt.
+				if(ancient.broken_overlay && (ancient.broken || ancient.burnt))
+					modern.broken_overlay = image(ancient.broken_overlay.icon, modern, ancient.broken_overlay.icon_state)
+					modern.overlays += modern.broken_overlay
 				// Re-resolve below-floor visibility now that floor_tile and intact reflect the ancient turf's actual state.
 				modern.levelupdate()
 			if(rotate)
@@ -1258,11 +1286,11 @@
 		for(var/mob/M in old_turf)	//mobs first
 			if(!M.can_shuttle_move(src))
 				continue
-			move_atom(M, new_turf, rotate)
+			move_atom(M, new_turf, rotate, multi_tile_atoms)
 		for(var/atom/movable/AM in old_turf)
 			if(!AM.can_shuttle_move(src))
 				continue
-			move_atom(AM, new_turf, rotate)
+			move_atom(AM, new_turf, rotate, multi_tile_atoms)
 
 
 		//Move landmarks - for moving the arrivals shuttle
@@ -1308,6 +1336,15 @@
 
 		old_turfs += old_turf
 
+	//Put down the atoms covering several turfs, now that none of the turfs landing here can crush them
+	for(var/atom/movable/AM in multi_tile_atoms)
+		if(QDELETED(AM))
+			continue
+		AM.forceMove(multi_tile_atoms[AM])
+		var/obj/machinery/camera/moved_camera = get_moved_camera(AM)
+		if(moved_camera)
+			cameranet.addCamera(moved_camera) //And joining the chunks at its new position.
+
 	// shuttle corner adjustments
 	for(var/turf/diag_turf in corner_turfs)
 		var/obj/structure/shuttle/diag_wall/wall = locate(/obj/structure/shuttle/diag_wall) in diag_turf
@@ -1346,11 +1383,13 @@
 	if(!dest_climate)
 		dest_climate = SSweather.get_climate(dest_v)
 
+	var/list/turf/covered_turfs = list()
 	for(var/turf/T in shuttle_contents())
 		for(var/obj/effect/edge_overlay/E in T)
 			qdel(E)
 		if(T in corner_turfs)
 			continue
+		covered_turfs += T
 		if(dest_v)
 			T.v = dest_v
 		if(source_climate)
@@ -1360,31 +1399,29 @@
 		for(var/obj/effect/weather_holder/WH in T.vis_contents)
 			T.vis_contents -= WH
 
+	// The shuttle's turfs are indoors now. Left on the destination's day/night list (from the level's
+	// own sampling, or from a shuttle that parked here before), the next time of day lights up the interior.
+	if(dest_v)
+		dest_v.daynight_turfs -= covered_turfs
+
 	// Re-register turfs left behind by the shuttle with the source climate and daynight
 	for(var/turf/old_turf in old_turfs)
 		if(source_climate)
 			source_climate.register_weather_turf(old_turf, TRUE)
-		var/area/old_area = old_turf.loc
-		if(isopensurface(old_area))
-			source_v?.daynight_turfs |= old_turf
-
-	if(source_v?.daynight_turfs.len)
-		SSDayNight.update_turf_lighting(old_turfs, source_v)
+	source_v?.add_daylight_turfs(old_turfs)
 
 	return 1
 
-/datum/shuttle/proc/move_atom(var/atom/movable/AM, var/new_turf, var/rotate)
+//Moves AM to new_turf along with its shuttle. An atom covering several turfs is only taken off the map and added to
+//multi_tile_atoms, with new_turf: move_area_to() puts it down once every turf has moved
+/datum/shuttle/proc/move_atom(var/atom/movable/AM, var/new_turf, var/rotate, var/list/multi_tile_atoms)
 	var/obj/machinery/camera/moved_camera = get_moved_camera(AM)
 	if(moved_camera)
 		cameranet.removeCamera(moved_camera) //The camera is leaving its old chunks.
 
-	if(AM.locs.len > 1) //If the moved object is on multiple tiles, move it after everything else (using spawn())
+	if(AM.locs.len > 1) //If the moved object is on multiple tiles, move it after everything else
 		AM.forceMove(null) //Without this, ALL neighbouring turfs attempt to move this object too, resulting in the object getting shifted to north/east
-
-		spawn()
-			AM.forceMove(new_turf)
-			if(moved_camera)
-				cameranet.addCamera(moved_camera) //And joining the chunks at its new position.
+		multi_tile_atoms[AM] = new_turf
 
 	else
 		AM.forceMove(new_turf)
@@ -1877,11 +1914,7 @@
 	var/datum/climate/C = SSweather.get_climate(vz)
 	for(var/turf/T in turf_list)
 		C?.register_weather_turf(T, TRUE)
-		var/area/A = T.loc
-		if(isopensurface(A))
-			vz.daynight_turfs |= T
-	if(turf_list.len && vz)
-		SSDayNight.update_turf_lighting(turf_list, vz)
+	vz?.add_daylight_turfs(turf_list)
 
 /datum/landing_zone/proc/is_corner_turf(var/turf/T)
 	if(!turf_list.len || !T)

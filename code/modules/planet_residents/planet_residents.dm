@@ -216,8 +216,10 @@ var/datum/planet_resident_controller/planet_residents = new
 			// Adds the camp's outdoor turfs and drops the ones now under a roof
 			C?.register_weather_turf(camp_turf)
 			if(isopensurface(camp_turf.loc))
-				if(IsEven(camp_turf.x) && IsEven(camp_turf.y) && !(camp_turf in vz.daynight_turfs))
-					vz.daynight_turfs += camp_turf
+				// Relit even if it was already a daylight turf: replacing a turf destroys its light, and the cycle may not refresh it for half an hour
+				if(IsEven(camp_turf.x) && IsEven(camp_turf.y))
+					if(!(camp_turf in vz.daynight_turfs))
+						vz.daynight_turfs += camp_turf
 					newly_lit += camp_turf
 			else if(camp_turf in vz.daynight_turfs)
 				vz.daynight_turfs -= camp_turf

@@ -337,6 +337,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			message_admins("Planet '[current_planet.planet_name]' generated successfully at v-level [current_virtual_z.id] in [total_time]s")
 
 			generating = FALSE
+			SSovermap?.on_planet_generated(current_planet)
 			current_planet = null
 			current_virtual_z = null
 			current_stage = null
@@ -773,6 +774,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	if(scenario)
 		enc.scenario = scenario
 		scenario.start(enc)
+	SSovermap?.on_encounter_generated(enc) // After the scenario renames the zone, so the chart shows its name
 
 	message_admins("Generated encounter '[enc.encounter_name]' at v-level [encounter_vz.id] ([enc_size]x[enc_size]) with [scenario ? "the '[scenario.name]' scenario" : "[vaults_placed] vault(s)"].")
 	captain_announce("Deep space scanners have detected a new anomaly: [enc.encounter_name].")

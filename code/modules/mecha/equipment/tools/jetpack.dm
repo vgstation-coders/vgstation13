@@ -70,9 +70,13 @@
 			chassis.pr_inertial_movement.start(list(chassis,direction))
 		else
 			chassis.pr_inertial_movement.set_process_args(list(chassis,direction))
-		do_after_cooldown()
+		addtimer(new /callback(src, nameof(src::jetpack_thrust_finished())), equip_cooldown)
 		return 1
 	return TRUE
+
+/// Clears the movement debounce once the jetpack cooldown has elapsed.
+/obj/item/mecha_parts/mecha_equipment/jetpack/proc/jetpack_thrust_finished()
+	wait = 0
 
 /obj/item/mecha_parts/mecha_equipment/jetpack/action_checks()
 	if(!active || wait)
@@ -95,8 +99,3 @@
 		return TRUE
 	if(href_list["toggle"])
 		toggle()
-
-/obj/item/mecha_parts/mecha_equipment/jetpack/do_after_cooldown()
-	sleep(equip_cooldown)
-	wait = 0
-	return 1

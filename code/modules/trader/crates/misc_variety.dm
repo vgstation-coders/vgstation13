@@ -255,169 +255,165 @@
 		O.pixel_x = pix_x
 		pix_x += 4
 
-/obj/item/dictionary/human/New()
-	..()
+/obj/item/dictionary/human
 	name = "solcom nanodictionary"
-	desc += " The language of humans. Not to be confused with SOCOM."
-	tongue = all_languages[LANGUAGE_HUMAN]
+	desc_suffix = " The language of humans. Not to be confused with SOCOM."
+	language_name = LANGUAGE_HUMAN
 	progress_goal = 6
 	progress_time = 12 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/skrell/New()
-	..()
+/obj/item/dictionary/skrell
 	name = "skrell nanodictionary"
-	desc += " Finally, you'll be able to understand wetskrell.nt!"
+	desc_suffix = " Finally, you'll be able to understand wetskrell.nt!"
 	icon_state = "book4"
-	tongue = all_languages[LANGUAGE_SKRELLIAN]
+	language_name = LANGUAGE_SKRELLIAN
 	progress_goal = 10
 	progress_time = 6 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/catbeast/New()
-	..()
+/obj/item/dictionary/catbeast
 	name = "catbeast nanodictionary"
-	desc += " Slightly clawed."
+	desc_suffix = " Slightly clawed."
 	icon_state = "book9"
-	tongue = all_languages[LANGUAGE_CATBEAST]
+	language_name = LANGUAGE_CATBEAST
 	progress_goal = 8
 	progress_time = 6 SECONDS
 	progress_fail_chance = 15
 
-/obj/item/dictionary/clown/New()
-	..()
+/obj/item/dictionary/clown
 	name = "hilarious nanodictionary"
-	desc += " Is this a picturebook?"
+	desc_suffix = " Is this a picturebook?"
 	icon_state = "bookclown"
-	tongue = all_languages[LANGUAGE_CLOWN]
+	language_name = LANGUAGE_CLOWN
 	progress_goal = 4
 	progress_time = 2 SECONDS
 	progress_fail_chance = 90
 
-/obj/item/dictionary/unathi/New()
+/obj/item/dictionary/unathi
 	name = "unathi nanodictionary"
-	desc += " This language is painstakingly slow to hiss out and learn."
-	tongue = all_languages[LANGUAGE_UNATHI]
+	desc_suffix = " This language is painstakingly slow to hiss out and learn."
+	language_name = LANGUAGE_UNATHI
 	progress_goal = 4
 	progress_time = 18 SECONDS
 	progress_fail_chance = 35
 
-/obj/item/dictionary/insect/New()
+/obj/item/dictionary/insect
 	name = "insectoid nanodictionary"
-	desc += " Lesson 1: Do not hit your teacher with books."
-	tongue = all_languages[LANGUAGE_INSECT]
+	desc_suffix = " Lesson 1: Do not hit your teacher with books."
+	language_name = LANGUAGE_INSECT
 	progress_goal = 12
 	progress_time = 4 SECONDS
 	progress_fail_chance = 10
 
-/obj/item/dictionary/root/New()
+/obj/item/dictionary/root
 	name = "rootspeak nanodictionary"
-	desc += " Speaking like a tree is harder than you'd think."
-	tongue = all_languages[LANGUAGE_ROOTSPEAK]
+	desc_suffix = " Speaking like a tree is harder than you'd think."
+	language_name = LANGUAGE_ROOTSPEAK
 	progress_goal = 4
 	progress_time = 14 SECONDS
 	progress_fail_chance = 55
 
-/obj/item/dictionary/monkey/New()
+/obj/item/dictionary/monkey
 	name = "monkey nanodictionary"
-	desc += " For those with primal aspirations."
+	desc_suffix = " For those with primal aspirations."
 	icon_state = "book8"
-	tongue = all_languages[LANGUAGE_MONKEY]
+	language_name = LANGUAGE_MONKEY
 	progress_goal = 20
 	progress_time = 2 SECONDS
 	progress_fail_chance = 10
 
-/obj/item/dictionary/tradeband/New()
+/obj/item/dictionary/tradeband
 	name = "tradeband nanodictionary"
-	desc += " For the guild!"
-	tongue = all_languages[LANGUAGE_TRADEBAND]
+	desc_suffix = " For the guild!"
+	language_name = LANGUAGE_TRADEBAND
 	progress_goal = 7
 	progress_time = 7 SECONDS
 	progress_fail_chance = 7
 
-/obj/item/dictionary/gutter/New()
+/obj/item/dictionary/gutter
 	name = "gutter nanodictionary"
-	desc += " Surprisingly easy to pick up!"
-	tongue = all_languages[LANGUAGE_GUTTER]
+	desc_suffix = " Surprisingly easy to pick up!"
+	language_name = LANGUAGE_GUTTER
 	progress_goal = 4
 	progress_time = 8 SECONDS
 	progress_fail_chance = 5
 
-/obj/item/dictionary/mouse/New()
+/obj/item/dictionary/mouse
 	name = "custodial nanodictionary"
-	desc += " Can this one actually work? It's dripping..."
+	desc_suffix = " Can this one actually work? It's dripping..."
 	icon_state = "chemistry"
-	tongue = all_languages[LANGUAGE_MOUSE]
+	language_name = LANGUAGE_MOUSE
 	progress_goal = 20
 	progress_time = 15 SECONDS
 	progress_fail_chance = 20
 
-/obj/item/dictionary/clatter/New()
+/obj/item/dictionary/clatter
 	name = "clatter nanodictionary"
-	desc += " Unusually spooky."
-	tongue = all_languages[LANGUAGE_CLATTER]
+	desc_suffix = " Unusually spooky."
+	language_name = LANGUAGE_CLATTER
 	progress_goal = 6
 	progress_time = 11 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/golem/New()
+/obj/item/dictionary/golem
 	name = "golem nanodictionary"
-	desc += " What a grind."
+	desc_suffix = " What a grind."
 	icon_state = "bookstatue"
-	tongue = all_languages[LANGUAGE_GOLEM]
+	language_name = LANGUAGE_GOLEM
 	progress_goal = 4
 	progress_time = 3 SECONDS
 	progress_fail_chance = 95
 
-/obj/item/dictionary/slime/New()
+/obj/item/dictionary/slime
 	name = "slime nanodictionary"
-	desc += " Each word flows into the next."
+	desc_suffix = " Each word flows into the next."
 	icon_state = "book7"
-	tongue = all_languages[LANGUAGE_SLIME]
+	language_name = LANGUAGE_SLIME
 	progress_goal = 6
 	progress_time = 5 SECONDS
 	progress_fail_chance = 33
 
-/obj/item/dictionary/grey/New()
+/obj/item/dictionary/grey
 	name = "grey nanodictionary"
-	desc += " This language has no words for disobedience."
-	tongue = all_languages[LANGUAGE_GREY]
+	desc_suffix = " This language has no words for disobedience."
+	language_name = LANGUAGE_GREY
 	progress_goal = 6
 	progress_time = 8 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/martian/New()
+/obj/item/dictionary/martian
 	name = "martian nanodictionary"
-	desc += " You need to supply the extra arms."
+	desc_suffix = " You need to supply the extra arms."
 	icon_state = "book2"
-	tongue = all_languages[LANGUAGE_MARTIAN]
+	language_name = LANGUAGE_MARTIAN
 	progress_goal = 6
 	progress_time = 12 SECONDS
 	progress_fail_chance = 0
 
-/obj/item/dictionary/cult/New()
+/obj/item/dictionary/cult
 	name = "Commentaries on the Arcane Tome"
 	desc = "A particularly dubious-looking nanodictionary with the stated goal of translating the Arcane Tome of the Blood Cult dedicated to Nar-Sie. According to the unknown author, 'each word is razor-fed and secret, thinner than cataclysms, tarnished like red-drink.'"
 	icon_state = "book"
-	tongue = all_languages[LANGUAGE_CULT]
+	language_name = LANGUAGE_CULT
 	progress_goal = 4
 	progress_time = 60 SECONDS
 	progress_fail_chance = 60
 
-/obj/item/dictionary/xeno/New()
+/obj/item/dictionary/xeno
 	name = "unknown nanodictionary"
-	desc += " This one contains a lot of terrifying shrieks. Is this a language?"
+	desc_suffix = " This one contains a lot of terrifying shrieks. Is this a language?"
 	icon_state = "bookHacking"
-	tongue = all_languages[LANGUAGE_XENO]
+	language_name = LANGUAGE_XENO
 	progress_goal = 40
 	progress_time = 6 SECONDS
 	progress_fail_chance = 15
 
-/obj/item/dictionary/dsquad/New()
+/obj/item/dictionary/dsquad
 	name = "redacted nanodictionary"
-	desc += " Is it in some kind of code?"
+	desc_suffix = " Is it in some kind of code?"
 	icon_state = "bookNuclear"
-	tongue = all_languages[LANGUAGE_DEATHSQUAD]
+	language_name = LANGUAGE_DEATHSQUAD
 	progress_goal = 20
 	progress_time = 15 SECONDS
 	progress_fail_chance = 25

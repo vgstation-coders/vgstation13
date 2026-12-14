@@ -73,6 +73,25 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 		*** DO NOT FUCK WITH THIS FILE OR YOU WILL CAUSE MERGE CONFLICTS. ***
 		-->
 		<div class="commit sansserif">
+			<h2 class="date">2026.12.14</h2>
+			<h3 class="author">DamianX updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Nanodictionaries placed on the map, such as Cube Station&#39;s, are no longer blank and keep their custom names.</li>
+				<li class="bugfix">Changelings with the Boost Range upgrade can sting themselves again, and anyone on their own tile.</li>
+				<li class="bugfix">Ranged changeling stings reach a victim two tiles away diagonally again.</li>
+				<li class="bugfix">Ranged changeling stings no longer pass through closed airlocks and windoors that need no access.</li>
+				<li class="bugfix">Schnapps has regained his manhood.</li>
+			</ul>
+			<h3 class="author">jknpj updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="rscadd">Added a Full Body Prosthesis for Humans: new Chest, Groin and Head rows (and an 11-part shortcut) in character setup, and robotics can now robotize an existing body in place with robot parts.</li>
+				<li class="tweak">Robotic limbs now leave oil and robot debris when destroyed, damage to a robotic chest, groin or head counts toward health, and torsos can no longer be severed.</li>
+			</ul>
+			<h3 class="author">west3436 updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="rscadd">The Odyssey now flies across a sector chart, shown at the helm and on new wall star maps. Trips take time by distance, and the helm can change course or stop in deep space.</li>
+				<li class="imageadd">Added star map sprites for stations, ships and planets.</li>
+			</ul>
 			<h2 class="date">2026.12.13</h2>
 			<h3 class="author">DamianX updated:</h3>
 			<ul class="changes bgimages16">
@@ -83,6 +102,15 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<li class="rscadd">Added a radial module control menu to hardsuits, opened from the new &#34;Rig modules&#34; action button.</li>
 				<li class="rscadd">Hardsuit modules can be switched on and off individually; modules switched off by the wearer stay off when the suit is resealed.</li>
 				<li class="bugfix">Superglue no longer comes loose when a hardsuit&#39;s artificial muscle tissue is switched off or the suit is unsealed.</li>
+				<li class="bugfix">Detaching a mech clamp while it is loading something no longer leaves that object anchored in place. The same goes for a clamp that is destroyed while loading, and for a load that fails.</li>
+				<li class="bugfix">Mech drills no longer stop working after being used on a wall they cannot break.</li>
+				<li class="bugfix">A mech drill finishes what it started if the pilot gets out before it is done.</li>
+				<li class="bugfix">Detaching the abductor module during an abduction no longer leaves the mech raised over its beam.</li>
+				<li class="bugfix">The abductor&#39;s prober no longer hides its item in someone who was ejected during the probe.</li>
+				<li class="bugfix">Destroying a mech storage rack that is not fitted to a mech drops its contents on the floor.</li>
+				<li class="bugfix">Using a pAI card on a second machine while its pAI is wirejacking no longer doubles the hack speed or triggers the first machine after you walk away. The second hack is refused with a message.</li>
+				<li class="rscadd">pAIs can wirejack cameras again to see through them while the card stays within 7 tiles of the camera. Leave with &#34;Disconnect from camera&#34; on the Wirejack screen or the Cancel Camera View verb.</li>
+				<li class="tweak">Cancelling a wirejack takes effect immediately.</li>
 			</ul>
 			<h3 class="author">west3436 updated:</h3>
 			<ul class="changes bgimages16">
@@ -91,6 +119,15 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<li class="bugfix">Floors now burn like the tiles on them, so relaying a wooden floor with metal tiles stops it burning.</li>
 				<li class="bugfix">Prying up a ruined floor leaves scraps of what its tiles were made of, instead of always iron.</li>
 				<li class="bugfix">The NTEV Odyssey and NTEV Theseus no longer generate random space vaults, generic fixed vaults or a hobo shack around the ship, and no longer draw holominimaps. The settings meant to turn these off never took effect.</li>
+				<li class="tweak">The diegetic vending machine tooltips are shorter.</li>
+				<li class="bugfix">Daylight no longer lights up the inside of the NTEV Odyssey after it lands.</li>
+				<li class="bugfix">Damaged floors on shuttles no longer look repaired after the shuttle moves.</li>
+				<li class="rscadd">The Odyssey gets a new name every round, which its captain can change before leaving port.</li>
+				<li class="bugfix">Weather no longer shows inside the buildings of planet resident camps.</li>
+				<li class="bugfix">Planet resident camp grounds get daylight as soon as the camp is placed.</li>
+				<li class="bugfix">Flora around ruins and planet resident camps is no longer deleted when they load.</li>
+				<li class="tweak">Planet resident camps have pickaxes, and the spit grill sits on the campfire in the beach hut and the jungle village.</li>
+				<li class="rscadd">Vox raiders docked with the Odyssey or Theseus now jam its engines until they leave or their raid runs out of time.</li>
 			</ul>
 			<h2 class="date">2026.12.12</h2>
 			<h3 class="author">jknpj updated:</h3>
@@ -1531,13 +1568,6 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<li class="bugfix">Fixed pepper spray specifically still having delayed blindness unless your mouth was covered.</li>
 				<li class="bugfix">The nearsightedness and blurriness effects are now disabled when you die even if you remain in your corpse.</li>
 				<li class="bugfix">Fixed the blindness overlay becoming visible to observers should they de-zoom far enough.</li>
-			</ul>
-			<h2 class="date">2026.01.10</h2>
-			<h3 class="author">DeityLink updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Fixed stuff that was supposed to instantly blind you such as a changeling&#39;s sting, a pie to the face, or pepper spray. Those once again apply the full blindness overlay immediately.</li>
-				<li class="bugfix">Fixed temporary blindness durations that didn&#39;t account for the last 10 ticks no longer being full blindness, resulting it only the sides of the screen being slightly blurry.</li>
-				<li class="rscadd">Getting splatted by a pie now temporarily applies the old blurry (cumvision) overlay</li>
 			</ul>
 		</div>
 		<!--

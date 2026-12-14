@@ -8,6 +8,17 @@
 /datum/map/active
 	nameShort = "odyssey"
 	nameLong = "NTEV Odyssey"
+	// Each round's ship is an Odyssey-class "NTEV" and one of these (see get_ship_name()). Not Odyssey or Theseus, which name maps.
+	ship_names = list(
+		"Albatross", "Alcyone", "Andromeda", "Antares", "Arcadia", "Argo", "Ariadne", "Astraea", "Atlas", "Aurora",
+		"Bellerophon", "Boreas", "Calliope", "Calypso", "Cassiopeia", "Celeste", "Cormorant", "Cygnus", "Daedalus", "Dauntless",
+		"Deneb", "Endeavour", "Equinox", "Erebus", "Fortitude", "Fulmar", "Galatea", "Gannet", "Halcyon", "Helios",
+		"Hesperus", "Icarus", "Intrepid", "Kestrel", "Kittiwake", "Lodestar", "Lyra", "Magellan", "Mariner", "Meridian",
+		"Nautilus", "Nereid", "Orion", "Osprey", "Pathfinder", "Pegasus", "Perseus", "Perseverance", "Petrel", "Phoenix",
+		"Pioneer", "Polaris", "Procyon", "Prospector", "Providence", "Resolute", "Rigel", "Sextant", "Sirius", "Solace",
+		"Sparrow", "Starling", "Tenacity", "Terra Nova", "Triton", "Valiant", "Vanguard", "Vega", "Venture", "Wayfarer",
+		"Zephyr",
+	)
 	map_dir = "odyssey"
 	skip_fixedvault_generation = TRUE //the map loads its own fixed vaults (load_custom_fixedvaults), so don't generate the generic ones on top of them
 	skip_vault_generation = TRUE //this too lol
@@ -47,6 +58,7 @@
 	center_x = 150
 	center_y = 150
 	planet_size = 140
+	overmap_type = /datum/overmap/odyssey
 	planet_residents_ignore_population = TRUE
 	scanner_encounter_scenarios = TRUE
 	shuttle_call_label = "Begin Recall Jump"
@@ -205,7 +217,7 @@
 	force_report = 1
 
 /datum/command_alert/emergency_shuttle_left/announce()
-	message = "The Recall Jump has begun. Estimate [round(emergency_shuttle.timeleft()/60,1)] minutes until the NTEV Odyssey docks at Central Command."
+	message = "The Recall Jump has begun. Estimate [round(emergency_shuttle.timeleft()/60,1)] minutes until the [map.get_ship_name()] docks at Central Command."
 	command_alert(message, alert_title, force_report, alert, noalert, small)
 
 ////////////////////////////////////////////////////////////////
@@ -217,5 +229,6 @@
 #include "odyssey/shuttles.dm"
 #include "odyssey/events.dm"
 #include "odyssey/jobs.dm"
+#include "odyssey/overmap.dm"
 #include "odyssey.dmm"
 #endif
