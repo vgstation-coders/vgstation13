@@ -6,6 +6,14 @@
 	equip_cooldown = 15
 	energy_drain = 10
 	var/dam_force = 20
+	var/obj/lifting //the object held anchored while the loading cooldown runs
+
+/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/Destroy()
+	//The loading timer dies with the clamp, so let go of the object here.
+	if(lifting && !lifting.gcDestroyed)
+		lifting.anchored = 0
+	lifting = null
+	..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/can_attach(obj/mecha/working/M as obj)
 	if(..())
@@ -72,25 +80,10 @@
 				set_ready_state(0)
 				chassis.use_power(energy_drain)
 				O.anchored = 1 //Why
+				lifting = O
 				var/T = chassis.loc
-				if(do_after_cooldown(target))
-					var/list/oh_shit_new_living_in_target = target.search_contents_for(/mob/living)
-					if(oh_shit_new_living_in_target.len)
-						return
-					if(T == chassis.loc && src == chassis.selected)
-						if(istype(O.loc,/obj/structure/rack/crate_shelf)) //Loading a crate from a crate shelf
-							var/obj/structure/rack/crate_shelf/shelf = O.loc
-							shelf.force_unload(O)
-						W.cargo += O
-						O.forceMove(chassis)
-						if(!W.ore_box && istype(O, /obj/structure/ore_box))
-							W.ore_box = O
-						O.anchored = 0 //Why?
-						occupant_message("<span class='notice'>[target] successfully loaded.</span>")
-						log_message("Loaded [O]. Cargo compartment capacity: [W.cargo_capacity - W.cargo.len]")
-					else
-						occupant_message("<span class='red'>You must hold still while handling objects.</span>")
-						O.anchored = initial(O.anchored) //WHY??
+				start_cooldown()
+				addtimer(new /callback(src, nameof(src::clamp_load_finished()), O, T), equip_cooldown)
 			else
 				occupant_message("<span class='red'>Not enough room in cargo compartment.</span>")
 		else
@@ -128,16 +121,8 @@
 			playsound(chassis, 'sound/mecha/hydraulic.ogg', 100, 1)
 			set_ready_state(0)
 			chassis.use_power(energy_drain)
-			if(do_after_cooldown(target))
-				if(W != crate_to_load.loc) //Protection against hitting the unload button while unloading
-					return
-				if(!W.Adjacent(O)) //Moved away somehow
-					return
-				var/obj/structure/rack/crate_shelf/shelf = O
-				shelf.force_load(crate_to_load) //Force the crate into the shelf
-				W.cargo -= crate_to_load //Remove the shelf from the cargo hold list
-				W.log_message("Unloaded [crate_to_load]. Cargo compartment capacity: [W.cargo_capacity - W.cargo.len]")
-				occupant_message("<span class='notice'>[crate_to_load] successfully unloaded.</span>")
+			start_cooldown()
+			addtimer(new /callback(src, nameof(src::clamp_unload_finished()), O, crate_to_load), equip_cooldown)
 
 	else if(istype(target,/mob/living))
 		var/mob/living/M = target
@@ -167,3 +152,53 @@
 		chassis.use_power(energy_drain)
 		start_cooldown()
 	return 1
+
+/// Finishes loading an object into the cargo compartment after the cooldown.
+/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/proc/clamp_load_finished(obj/O, turf/chassis_loc)
+	set_ready_state(1)
+	if(lifting == O)
+		lifting = null
+	if(QDELETED(O))
+		return
+	//The clamp only lifts loose objects, so loose is what a failed lift puts back.
+	if(!chassis)
+		O.anchored = 0
+		return
+	var/list/oh_shit_new_living_in_target = O.search_contents_for(/mob/living)
+	if(oh_shit_new_living_in_target.len)
+		O.anchored = 0
+		occupant_message("<span class='warning'>Safety features prevent this action.</span>")
+		return
+	if(istype(chassis, /obj/mecha/working) && chassis_loc == chassis.loc && src == chassis.selected)
+		var/obj/mecha/working/W = chassis
+		if(istype(O.loc,/obj/structure/rack/crate_shelf)) //Loading a crate from a crate shelf
+			var/obj/structure/rack/crate_shelf/shelf = O.loc
+			shelf.force_unload(O)
+		W.cargo += O
+		O.forceMove(chassis)
+		if(!W.ore_box && istype(O, /obj/structure/ore_box))
+			W.ore_box = O
+		O.anchored = 0 //Why?
+		occupant_message("<span class='notice'>[O] successfully loaded.</span>")
+		log_message("Loaded [O]. Cargo compartment capacity: [W.cargo_capacity - W.cargo.len]")
+	else
+		occupant_message("<span class='red'>You must hold still while handling objects.</span>")
+		O.anchored = 0
+
+/// Finishes unloading a crate onto a crate shelf after the cooldown.
+/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/proc/clamp_unload_finished(atom/target, obj/crate_to_load)
+	set_ready_state(1)
+	if(!chassis || QDELETED(target) || QDELETED(crate_to_load))
+		return
+	if(!istype(chassis, /obj/mecha/working))
+		return
+	var/obj/mecha/working/W = chassis
+	if(W != crate_to_load.loc) //Protection against hitting the unload button while unloading
+		return
+	if(!W.Adjacent(target)) //Moved away somehow
+		return
+	var/obj/structure/rack/crate_shelf/shelf = target
+	shelf.force_load(crate_to_load) //Force the crate into the shelf
+	W.cargo -= crate_to_load //Remove the shelf from the cargo hold list
+	W.log_message("Unloaded [crate_to_load]. Cargo compartment capacity: [W.cargo_capacity - W.cargo.len]")
+	occupant_message("<span class='notice'>[crate_to_load] successfully unloaded.</span>")

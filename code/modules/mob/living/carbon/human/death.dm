@@ -12,16 +12,35 @@
 			continue
 		//Only make the limb drop if it's not too damaged, or if it's the head
 		if(prob(100 - E.get_damage()) || istype(E, /datum/organ/external/head))
-			//Override the current limb status and don't cause an explosion
-			E.droplimb(1, 1)
+			//Override the current limb status and don't cause an explosion.
+			//The whole-body gib below supplies the robot debris and oil.
+			E.droplimb(1, 1, skip_oil = TRUE)
 	for(var/datum/organ/external/cosmetic_organ in cosmetic_organs)
-		cosmetic_organ.droplimb(TRUE, TRUE)
+		cosmetic_organ.droplimb(TRUE, TRUE, skip_oil = TRUE)
 	var/gib_radius = 0
 	if(reagents?.has_any_reagents(LUBES))
 		gib_radius = 6 //Your insides are all lubed, so gibs travel much further
 
+	var/full_fbp = is_full_body_prosthetic()
+	var/any_robotic = full_fbp
+	if(!any_robotic)
+		for(var/datum/organ/external/E in organs)
+			if(E.is_robotic())
+				any_robotic = TRUE
+				break
+
 	anim(target = src, a_icon = 'icons/mob/mob.dmi', flick_anim = "gibbed-h", sleeptime = 15)
-	hgibs(loc, virus2, dna, species?.flesh_color, species?.blood_color, gib_radius)
+	if(full_fbp)
+		//The shell is metal; its organic internals are destroyed with it.
+		robogibs(loc, virus2)
+		new /obj/effect/decal/cleanable/blood/oil(loc)
+	else
+		hgibs(loc, virus2, dna, species?.flesh_color, species?.blood_color, gib_radius)
+		if(any_robotic)
+			//Mixed body: metal parts leave robot debris and oil alongside the
+			//organic gore.
+			robogibs(loc, virus2)
+			new /obj/effect/decal/cleanable/blood/oil(loc)
 	spawn()
 		qdel(src)
 
@@ -159,7 +178,8 @@
 
 	mutations.Add(M_HUSK)
 	var/datum/organ/external/head/head_organ = get_organ(LIMB_HEAD)
-	head_organ.disfigure("brute")
+	if(head_organ)
+		head_organ.disfigure("brute")
 	update_body(0)
 	update_mutantrace()
 	vessel.remove_reagent(BLOOD,vessel.get_reagent_amount(BLOOD))

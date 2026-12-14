@@ -653,7 +653,7 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 	explicit_hover_state = isnull(def["hover_state"]) ? null : (def["hover_state"] ? TRUE : FALSE)
 	move_whole_ui = (schema_kind == "move")
 	move_root_ui = move_whole_ui
-	if (schema_kind != "image" && def["tooltip"])
+	if (schema_kind != "image" && (def["tooltip"] || def["tooltip_title"]))
 		element_flags |= MINDUI_FLAG_TOOLTIP
 	maptext_x = isnum(def["text_x"]) ? def["text_x"] : 0
 	maptext_y = isnum(def["text_y"]) ? def["text_y"] : 0

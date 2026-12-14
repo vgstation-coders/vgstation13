@@ -232,6 +232,7 @@ emp_act
 			if(I.robotic == 0)
 				continue
 			I.emp_act(severity)
+	full_body_prosthetic_emp(severity)
 	..()
 
 
