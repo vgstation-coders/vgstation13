@@ -180,7 +180,6 @@
 /datum/next_map/odyssey
 	name = "NTEV Odyssey"
 	path = "odyssey"
-	max_players = 15
 
 /datum/next_map/theseus
 	name = "NTEV Theseus"

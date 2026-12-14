@@ -1,0 +1,465 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"b" = (
+/obj/structure/shuttle/engine/heater{
+	dir = 2
+	},
+/obj/structure/window/reinforced/plasma{
+	dir = 1
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/supply/no_trade/processing)
+"c" = (
+/obj/structure/plasticflaps/mining,
+/obj/docking_port/shuttle{
+	dir = 2
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/supply)
+"d" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 1
+	},
+/turf/template_noop,
+/area/shuttle/supply)
+"f" = (
+/turf/simulated/floor/wood,
+/area/shuttle/supply/no_trade/office)
+"g" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 4
+	},
+/turf/template_noop,
+/area/shuttle/supply/no_trade/processing)
+"h" = (
+/turf/simulated/wall/shuttle/panel/black,
+/area/shuttle/supply)
+"i" = (
+/obj/machinery/crate_weigher,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/supply)
+"j" = (
+/obj/machinery/computer/supplycomp{
+	dir = 8
+	},
+/turf/simulated/floor/wood,
+/area/shuttle/supply/no_trade/office)
+"l" = (
+/obj/structure/closet/crate,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/supply)
+"m" = (
+/obj/structure/rack/crate_shelf/centcomm_provided,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/supply)
+"q" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 1
+	},
+/turf/template_noop,
+/area/shuttle/supply/no_trade/processing)
+"r" = (
+/obj/machinery/computer/smelting{
+	dir = 2;
+	smelter_tag = "freighter_smelter"
+	},
+/turf/simulated/floor,
+/area/shuttle/supply/no_trade/processing)
+"s" = (
+/obj/machinery/door/airlock/glass_mining{
+	name = "Freighter Office";
+	req_access_txt = "31"
+	},
+/turf/simulated/floor/wood,
+/area/shuttle/supply/no_trade/office)
+"u" = (
+/turf/simulated/floor,
+/area/shuttle/supply/no_trade/processing)
+"v" = (
+/obj/machinery/mineral/unloading_machine{
+	dir = 4
+	},
+/turf/simulated/floor,
+/area/shuttle/supply/no_trade/processing)
+"w" = (
+/obj/machinery/light{
+	dir = 8
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/supply)
+"x" = (
+/obj/machinery/computer/ordercomp{
+	dir = 8
+	},
+/turf/simulated/floor/wood,
+/area/shuttle/supply/no_trade/office)
+"y" = (
+/obj/structure/table,
+/obj/item/weapon/stamp{
+	pixel_x = -3;
+	pixel_y = 3
+	},
+/obj/item/weapon/stamp/denied{
+	pixel_x = 4;
+	pixel_y = -2
+	},
+/obj/item/weapon/paper_bin/orange{
+	pixel_x = -3;
+	pixel_y = 7
+	},
+/obj/item/weapon/pen/red{
+	pixel_x = 2;
+	pixel_y = 6
+	},
+/turf/simulated/floor/wood,
+/area/shuttle/supply/no_trade/office)
+"z" = (
+/obj/structure/closet/secure_closet/quartermaster,
+/turf/simulated/floor/wood,
+/area/shuttle/supply/no_trade/office)
+"A" = (
+/obj/machinery/mineral/processing_unit{
+	id_tag = "freighter_smelter";
+	in_dir = 1;
+	out_dir = 2
+	},
+/turf/simulated/floor,
+/area/shuttle/supply/no_trade/processing)
+"E" = (
+/obj/structure/ore_box,
+/turf/simulated/floor,
+/area/shuttle/supply/no_trade/processing)
+"F" = (
+/obj/structure/shuttle/engine/propulsion{
+	dir = 2
+	},
+/turf/template_noop,
+/area/shuttle/supply/no_trade/processing)
+"G" = (
+/obj/machinery/door/airlock/glass_mining{
+	name = "Freighter Ore Processing";
+	req_access_txt = "50"
+	},
+/turf/simulated/floor,
+/area/shuttle/supply/no_trade/processing)
+"H" = (
+/obj/structure/plasticflaps/mining,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/supply)
+"I" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 2
+	},
+/turf/template_noop,
+/area/shuttle/supply)
+"J" = (
+/obj/structure/grille/window_spawner/reinforced/full,
+/turf/simulated/floor/plating,
+/area/shuttle/supply/no_trade/office)
+"K" = (
+/obj/structure/grille/window_spawner/reinforced/full,
+/turf/simulated/floor/plating,
+/area/shuttle/supply)
+"L" = (
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/supply)
+"N" = (
+/obj/machinery/light/small{
+	dir = 8
+	},
+/turf/simulated/floor,
+/area/shuttle/supply/no_trade/processing)
+"O" = (
+/obj/structure/plasticflaps/mining,
+/obj/docking_port/shuttle/dynamic/freighter_bow{
+	dir = 1
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/supply)
+"Q" = (
+/turf/simulated/wall/shuttle/panel/black,
+/area/shuttle/supply/no_trade/processing)
+"R" = (
+/obj/machinery/door/airlock/external{
+	name = "Freighter Hold Airlock";
+	req_access_txt = "50"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/supply)
+"S" = (
+/obj/structure/bed/chair/office/dark{
+	dir = 4
+	},
+/obj/effect/landmark/start{
+	name = "Quartermaster"
+	},
+/turf/simulated/floor/wood,
+/area/shuttle/supply/no_trade/office)
+"U" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 8
+	},
+/turf/template_noop,
+/area/shuttle/supply)
+"V" = (
+/obj/structure/filingcabinet,
+/turf/simulated/floor/wood,
+/area/shuttle/supply/no_trade/office)
+"W" = (
+/obj/effect/landmark/start{
+	name = "Cargo Technician"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/supply)
+"Y" = (
+/obj/machinery/light{
+	dir = 8
+	},
+/turf/simulated/floor/wood,
+/area/shuttle/supply/no_trade/office)
+"Z" = (
+/obj/machinery/light{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/supply)
+
+(1,1,1) = {"
+U
+h
+K
+h
+K
+h
+h
+K
+h
+K
+h
+h
+I
+"}
+(2,1,1) = {"
+h
+l
+L
+w
+L
+L
+L
+L
+L
+L
+m
+m
+h
+"}
+(3,1,1) = {"
+R
+L
+L
+L
+L
+L
+L
+L
+L
+L
+L
+L
+R
+"}
+(4,1,1) = {"
+O
+L
+L
+L
+L
+L
+W
+L
+L
+L
+L
+L
+c
+"}
+(5,1,1) = {"
+H
+L
+L
+L
+L
+L
+L
+L
+L
+L
+L
+L
+H
+"}
+(6,1,1) = {"
+R
+L
+L
+L
+L
+i
+L
+L
+Z
+L
+L
+L
+R
+"}
+(7,1,1) = {"
+d
+h
+K
+h
+K
+h
+h
+h
+h
+G
+h
+h
+h
+"}
+(8,1,1) = {"
+a
+a
+a
+a
+a
+a
+Q
+u
+N
+u
+E
+Q
+g
+"}
+(9,1,1) = {"
+a
+a
+a
+a
+a
+a
+Q
+v
+r
+u
+u
+b
+F
+"}
+(10,1,1) = {"
+a
+a
+a
+a
+a
+a
+Q
+u
+A
+u
+u
+b
+F
+"}
+(11,1,1) = {"
+a
+a
+a
+a
+a
+a
+Q
+Q
+Q
+Q
+s
+b
+F
+"}
+(12,1,1) = {"
+a
+a
+a
+a
+a
+a
+Q
+z
+S
+Y
+f
+b
+F
+"}
+(13,1,1) = {"
+a
+a
+a
+a
+a
+a
+Q
+V
+j
+x
+y
+Q
+a
+"}
+(14,1,1) = {"
+a
+a
+a
+a
+a
+a
+q
+Q
+J
+Q
+Q
+g
+a
+"}

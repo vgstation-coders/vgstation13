@@ -1,0 +1,457 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"c" = (
+/obj/structure/closet/secure_closet/excavation{
+	req_access = null
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel/xenoarch)
+"d" = (
+/obj/machinery/computer/rdconsole{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"e" = (
+/turf/simulated/wall/shuttle/panel/black,
+/area/shuttle/research_vessel)
+"f" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 8
+	},
+/turf/template_noop,
+/area/shuttle/research_vessel)
+"g" = (
+/obj/machinery/light{
+	dir = 1
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"i" = (
+/obj/structure/shuttle/engine/heater{
+	dir = 1
+	},
+/obj/structure/window/reinforced/plasma{
+	dir = 2
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"j" = (
+/obj/machinery/light{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"k" = (
+/obj/machinery/r_n_d/fabricator/protolathe,
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"m" = (
+/obj/machinery/door/airlock/glass_research{
+	name = "Research Vessel Lab"
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"n" = (
+/obj/structure/bed/chair/office/dark{
+	dir = 1
+	},
+/obj/effect/landmark/start{
+	name = "Research Director"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel/bridge)
+"o" = (
+/obj/machinery/light{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"p" = (
+/obj/structure/table,
+/obj/item/weapon/paper_bin,
+/obj/item/weapon/pen,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel/bridge)
+"q" = (
+/obj/machinery/suit_storage_unit/excavation,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"r" = (
+/obj/machinery/r_n_d/fabricator/circuit_imprinter,
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"s" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 2
+	},
+/turf/template_noop,
+/area/shuttle/research_vessel)
+"t" = (
+/obj/structure/bookcase/manuals/xenoarchaeology,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"u" = (
+/obj/structure/table,
+/obj/item/stack/sheet/metal{
+	amount = 50
+	},
+/obj/item/weapon/storage/toolbox/mechanical,
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"v" = (
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel/xenoarch)
+"w" = (
+/obj/machinery/suspension_gen,
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel/xenoarch)
+"z" = (
+/obj/structure/closet/secure_closet/scientist{
+	req_access = null
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"A" = (
+/obj/structure/bed/chair/office/light{
+	dir = 8
+	},
+/obj/effect/landmark/start{
+	name = "Scientist"
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"B" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 4
+	},
+/turf/template_noop,
+/area/shuttle/research_vessel)
+"C" = (
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"D" = (
+/obj/structure/table,
+/obj/item/stack/sheet/glass/glass{
+	amount = 50
+	},
+/obj/item/weapon/storage/box/beakers,
+/obj/item/weapon/reagent_containers/dropper,
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"E" = (
+/obj/machinery/r_n_d/destructive_analyzer,
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"H" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 1
+	},
+/turf/template_noop,
+/area/shuttle/research_vessel)
+"I" = (
+/obj/machinery/artifact_scanpad,
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel/xenoarch)
+"J" = (
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"K" = (
+/obj/structure/anomaly_container,
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel/xenoarch)
+"L" = (
+/obj/machinery/door/airlock/glass_command{
+	name = "Research Vessel Bridge"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel/bridge)
+"M" = (
+/obj/structure/grille/window_spawner/reinforced/full,
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"O" = (
+/obj/machinery/door/airlock/glass_research{
+	name = "Research Vessel Anomaly Lab"
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel/xenoarch)
+"P" = (
+/obj/machinery/light{
+	dir = 4
+	},
+/obj/machinery/artifact_harvester,
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel/xenoarch)
+"Q" = (
+/obj/item/device/core_sampler,
+/obj/item/weapon/storage/box/excavation,
+/obj/structure/table,
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel/xenoarch)
+"S" = (
+/obj/structure/closet/secure_closet/xenoarchaeologist{
+	req_access = null
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel/xenoarch)
+"U" = (
+/obj/structure/shuttle/engine/propulsion{
+	dir = 1
+	},
+/turf/template_noop,
+/area/shuttle/research_vessel)
+"V" = (
+/obj/machinery/light{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel/bridge)
+"W" = (
+/obj/machinery/door/airlock/external{
+	name = "Research Vessel"
+	},
+/obj/docking_port/shuttle{
+	dir = 2
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"X" = (
+/obj/structure/bed/chair/office/light{
+	dir = 8
+	},
+/obj/effect/landmark/start{
+	name = "Xenoarchaeologist"
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel/xenoarch)
+"Y" = (
+/obj/machinery/light{
+	dir = 8
+	},
+/obj/machinery/artifact_analyser,
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel/xenoarch)
+"Z" = (
+/obj/machinery/computer/shuttle_control/research_vessel{
+	dir = 2
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel/bridge)
+
+(1,1,1) = {"
+a
+f
+e
+M
+e
+M
+e
+M
+e
+s
+"}
+(2,1,1) = {"
+a
+e
+k
+C
+d
+C
+C
+C
+u
+e
+"}
+(3,1,1) = {"
+a
+e
+g
+C
+A
+C
+C
+C
+D
+e
+"}
+(4,1,1) = {"
+a
+e
+r
+E
+C
+C
+C
+j
+z
+e
+"}
+(5,1,1) = {"
+U
+i
+e
+e
+e
+e
+m
+e
+e
+e
+"}
+(6,1,1) = {"
+U
+i
+Z
+n
+e
+t
+J
+J
+J
+W
+"}
+(7,1,1) = {"
+U
+i
+p
+V
+L
+J
+J
+o
+q
+e
+"}
+(8,1,1) = {"
+U
+i
+e
+e
+e
+e
+O
+e
+e
+e
+"}
+(9,1,1) = {"
+a
+e
+c
+v
+Q
+w
+v
+Y
+I
+e
+"}
+(10,1,1) = {"
+a
+e
+S
+v
+v
+v
+v
+X
+v
+e
+"}
+(11,1,1) = {"
+a
+e
+K
+K
+v
+v
+v
+P
+I
+e
+"}
+(12,1,1) = {"
+a
+H
+e
+M
+e
+M
+e
+M
+e
+B
+"}

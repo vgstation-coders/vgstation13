@@ -1,4 +1,4 @@
-// The Odyssey's sector. The outpost sits near the middle; each fixed site gets its own corner of the chart.
+// The Odyssey's sector. The Orbital Reef sits near the middle; each fixed site gets its own corner of the chart.
 // Planets and scanner encounters land anywhere. See code/modules/overmap/_docs.dm.
 
 /datum/overmap/odyssey
@@ -8,10 +8,12 @@
 	min_spacing = 8 // Room for names under each marker
 
 /datum/overmap/odyssey/place_sites()
-	add_site(find_vlevel_named("Nanotrasen Outpost"), "Nanotrasen Outpost", OVERMAP_KIND_STATION, list(26, 26, 34, 34), sprite = "station_nt")
+	add_site(find_vlevel_named("Orbital Reef"), "Orbital Reef", OVERMAP_KIND_STATION, list(26, 26, 34, 34), sprite = "station_nt")
 	add_site(find_element_vlevel(/datum/map_element/fixedvault/derelict), "Derelict Station", OVERMAP_KIND_SITE, list(6, 38, 20, 54), sprite = "site_derelict")
 	add_site(find_element_vlevel(/datum/map_element/fixedvault/dj_sat), "Abandoned DJ Satellite", OVERMAP_KIND_SITE, list(40, 38, 54, 54), sprite = "site_djsat")
 	add_site(find_element_vlevel(/datum/map_element/fixedvault/vox_parking), "Vox Trade Outpost", OVERMAP_KIND_STATION, list(6, 6, 20, 20), sprite = "station_vox")
+	// Shares the Vox corner, so the trade shuttle's run between the two stays short
+	add_site(find_element_vlevel(/datum/map_element/fixedvault/vox_casino), "Vox Casino", OVERMAP_KIND_STATION, list(6, 6, 20, 20), sprite = "station_vox")
 
 /datum/overmap/odyssey/register_vlevel(datum/virtual_z/vz)
 	// The raiders' skipjack loads into its own dungeon. It goes on a chart edge, seen only by its own crew.

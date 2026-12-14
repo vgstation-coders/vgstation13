@@ -27,6 +27,8 @@
 	// Shuttle-to-shuttle docking, see code/datums/docking.dm
 	var/dockability = SHUTTLE_DOCKING_PROHIBITED
 	var/auto_accept_requests = FALSE
+	// Extra empty tiles around the shuttle in its parking vLevel, on top of SHUTTLE_PARKING_BUFFER, so shuttles can dock with it there
+	var/docking_clearance = 0
 	var/datum/shuttle_dock_request/pending_request = null // Request awaiting an answer, sent or received
 	var/datum/shuttle_dock_request/active_dock = null // Our accepted request to dock at another shuttle, while on the way or docked
 	var/list/visiting_requests = list() // Accepted requests of shuttles on their way to us or docked with us

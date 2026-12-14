@@ -40,7 +40,9 @@
 		"turf.icon_state /turf/simulated/wall/shuttle" = "new: shuttle walls smooth wrong after a move",
 		"object.icon_state /obj/structure/grille" = "new: grilles and windows smooth differently after a move",
 		"object.icon_state /obj/structure/window" = "new: grilles and windows smooth differently after a move",
-		"object.where /obj/effect/edge_overlay" = "new: edge overlays next to a shuttle are deleted when it leaves"
+		"object.where /obj/effect/edge_overlay" = "new: edge overlays next to a shuttle are deleted when it leaves",
+		// Space loaded with the map skips initialize() (skip_turf_init), so it has no parallax dust. Space a shuttle leaves is new, and has it.
+		"turf.overlays /turf/space" = "new: space a shuttle leaves gets parallax dust that map-loaded space doesn't have"
 	)
 	var/list/start_ports = list() // shuttle = destination port it started at
 	var/obj/docking_port/destination/made_port // The destination check_ship() made for the ship, if it made one
@@ -141,11 +143,31 @@
 /datum/unit_test/shuttle_round_trip/proc/find_destination(datum/shuttle/S, list/reasons)
 	var/list/clear = list()
 	var/list/crushing = list()
+	var/list/carried = carried_shuttles(S)
 	for(var/obj/docking_port/destination/D in S.docking_ports)
 		if(QDELETED(D) || !D.loc || D == S.current_port || (D in S.temporary_destinations))
 			continue
 		if(D.docked_with)
 			reasons += "[D.areaname] is taken"
+			continue
+		// Docking aboard another shuttle isn't a trip on its own: check_ship() covers it. The shuttle may also refuse to
+		// stay, like the Odyssey's transfer shuttle, which goes straight home unless the ship is parked in deep space.
+		var/datum/shuttle/host
+		for(var/datum/shuttle/other in shuttles)
+			if(other != S && other.has_area(get_area(D)))
+				host = other
+				break
+		if(host)
+			reasons += "[D.areaname] is aboard [host.name]"
+			continue
+		// move_to_dock() casts off a docked shuttle with no room to follow us there, so it wouldn't come along
+		var/datum/shuttle/left_behind
+		for(var/datum/shuttle/C in carried)
+			if(!S.docked_shuttle_can_follow(C, carried[C], D))
+				left_behind = C
+				break
+		if(left_behind)
+			reasons += "[D.areaname]: [left_behind.name] couldn't come along"
 			continue
 		var/list/landing = landing_turfs(S, D)
 		var/problem = landing_problem(S, landing)

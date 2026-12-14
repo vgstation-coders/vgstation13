@@ -46,6 +46,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 	var/cargo_last_forward = 0
 	var/list/datum/cargo_forwarding/fulfilled_forwards = list() // For persistence
 	var/list/datum/cargo_forwarding/previous_forwards = list()
+	var/cant_move_reason = null // Set by can_move() when the shuttle can't reach the station, for the cargo console
 
 /datum/subsystem/supply_shuttle/New()
 	NEW_SS_GLOBAL(SSsupply_shuttle)
@@ -114,40 +115,43 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 	object.OnConfirmed(user)
 
 /datum/subsystem/supply_shuttle/proc/send()
-
-	var/obj/docking_port/destination
-
 	if(!at_station) //not at station
-		destination = cargo_shuttle.dock_station
-
-		at_station = 1
-
-		if(!destination)
-			message_admins("WARNING: Cargo shuttle unable to find the station!")
-			warning("Cargo shuttle can't find station")
+		if(cargo_shuttle.go_to_station())
+			at_station = 1
+		else if(cargo_shuttle.docks_with_ship())
+			// The ship moved off while the shuttle was on its way. It stays at centcom with its cargo.
+			for(var/obj/machinery/computer/supplycomp/S in supply_consoles)
+				S.say("[capitalize(cargo_shuttle.name)] couldn't reach [cargo_shuttle.serves_ship.name] and has returned to central command.")
+		else
+			message_admins("WARNING: Cargo shuttle unable to reach the station!")
+			warning("Cargo shuttle can't reach the station")
 	else //at station
 		for(var/obj/structure/shuttle/engine/propulsion/P in cargo_shuttle.shuttle_contents())
 			spawn()
 				P.shoot_exhaust()
 		sleep(3)
-		destination = cargo_shuttle.dock_centcom
-
-		at_station = 0
-
-		if(!destination)
-			message_admins("WARNING: Cargo shuttle unable to find centcomm!")
-			warning("Cargo shuttle can't find centcomm")
-
-	cargo_shuttle.move_to_dock(destination)
+		if(cargo_shuttle.go_to_centcom())
+			at_station = 0
+			if(cargo_shuttle.order_area)
+				buy() // Forwarded crates, and orders that didn't fit on the warehouse floor before
+		else
+			message_admins("WARNING: Cargo shuttle unable to reach centcomm!")
+			warning("Cargo shuttle can't reach centcomm")
 	moving = 0
 
 	//Check whether the shuttle is allowed to move
 /datum/subsystem/supply_shuttle/proc/can_move()
+	cant_move_reason = null
 	if(moving)
 		return 0
 
 	for(var/area/shuttle_area in cargo_shuttle.linked_areas)
-		if(forbidden_atoms_check(shuttle_area))
+		if(forbidden_atoms_check(shuttle_area, cargo_shuttle.carries_passengers))
+			return 0
+
+	if(!at_station)
+		cant_move_reason = cargo_shuttle.station_unreachable_reason()
+		if(cant_move_reason)
 			return 0
 
 	return 1
@@ -185,8 +189,11 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 
 	var/recycled_crates = 0
 
-	for(var/atom/movable/MA in cargo_shuttle.shuttle_contents())
+	for(var/atom/movable/MA in cargo_shuttle.trade_contents())
 		if(MA.anchored && !ismecha(MA))
+			continue
+
+		if(cargo_shuttle.carries_passengers && is_supply_passenger(MA))
 			continue
 
 		if(isobj(MA))
@@ -262,7 +269,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 	for(var/datum/cargo_forwarding/CF in cargo_forwards)
 		var/reason = null
 		var/specific_reason = FALSE // For debug logs
-		if(!CF.associated_crate || !cargo_shuttle.has_area(get_area(CF.associated_crate)))
+		if(!CF.associated_crate || !cargo_shuttle.has_trade_area(get_area(CF.associated_crate)))
 			reason = "Crate is missing"
 			specific_reason = TRUE
 			if(!CF.associated_manifest)
@@ -271,7 +278,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 				log_debug("CARGO FORWARDING: [CF] denied: Crate was in [get_area(CF.associated_crate)], not in [cargo_shuttle.linked_area]")
 		if(!CF.weighed)
 			reason = "Crate not weighed"
-		if(!CF.associated_manifest || !cargo_shuttle.has_area(get_area(CF.associated_manifest)))
+		if(!CF.associated_manifest || !cargo_shuttle.has_trade_area(get_area(CF.associated_manifest)))
 			reason = "Manifest is missing"
 			specific_reason = TRUE
 			if(!CF.associated_manifest)
@@ -305,8 +312,9 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 								credits_per_crate*recycled_crates, "", "Central Command Recycling", send2PDAs=FALSE)
 		cargo_acct.money += credits_per_crate*recycled_crates
 
-/datum/subsystem/supply_shuttle/proc/buy()
-	if(!shoppinglist.len && !forwarding_on)
+// Places the approved orders, then any forwarded crates if forwards is set, on cargo_shuttle.order_turfs()
+/datum/subsystem/supply_shuttle/proc/buy(forwards = TRUE)
+	if(!shoppinglist.len && !(forwards && forwarding_on))
 		return
 
 	if(!cargo_shuttle || !cargo_shuttle.linked_area)
@@ -314,7 +322,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 
 	var/list/clear_turfs = list()
 
-	for(var/turf/T in cargo_shuttle.shuttle_contents())
+	for(var/turf/T in cargo_shuttle.order_turfs())
 		if(T.density)
 			continue
 		var/contcount
@@ -397,7 +405,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 			slip.forceMove(null)	//we are out of blanks for Form #44-D Ordering Illicit Drugs.
 		shoppinglist.Remove(S)
 
-	if(forwarding_on)
+	if(forwards && forwarding_on)
 		if(!clear_turfs.len)
 			return
 		var/cooldown_left = (cargo_last_forward + cargo_forward_cooldown) - world.time
@@ -494,14 +502,15 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 
 			CF.associated_manifest.info += {"</ul>"}
 
-/datum/subsystem/supply_shuttle/proc/forbidden_atoms_check(atom/A)
+// allow_passengers lets mobs that are or were player-controlled through, for shuttles with carries_passengers set
+/datum/subsystem/supply_shuttle/proc/forbidden_atoms_check(atom/A, allow_passengers = FALSE)
 	var/contents = get_contents_in_object(A)
 	for(var/mob/living/M in contents)
 		if(istype(M, /mob/living/simple_animal/hostile/mimic))
 			var/mob/living/simple_animal/hostile/mimic/mimic = M
 			mimic.angry = 0
 			mimic.apply_disguise()
-		if(M.key || M.ckey || M.mind) //only mobs that were never player controlled
+		if(!allow_passengers && (M.key || M.ckey || M.mind)) //only mobs that were never player controlled
 			return TRUE
 
 	if (locate(/obj/item/weapon/disk/nuclear) in contents)
@@ -536,6 +545,10 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 			shoppinglist += O
 		else
 			to_chat(user, "<span class='warning'>[O.orderedby] does not have enough funds for this request.</span>")
+
+	// With a warehouse, approved orders are delivered there right away instead of when the shuttle is called
+	if(cargo_shuttle?.order_area && (O in shoppinglist))
+		buy(forwards = FALSE)
 
 /datum/subsystem/supply_shuttle/proc/add_centcomm_order(var/datum/centcomm_order/C)
 	centcomm_orders.Add(C)
