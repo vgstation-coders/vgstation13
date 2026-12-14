@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import {
   Box,
@@ -16,6 +17,7 @@ import {
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { type OvermapData, StarMap } from './common/StarMap';
 
 type Destination = {
   ref: string;
@@ -26,7 +28,14 @@ type Destination = {
   category: string;
 };
 
-const CATEGORY_ORDER = ['Space', 'Planets', 'Parking', 'Restricted', 'Transit', 'Other'];
+const CATEGORY_ORDER = [
+  'Space',
+  'Planets',
+  'Parking',
+  'Restricted',
+  'Transit',
+  'Other',
+];
 
 type FreemoveCoords = {
   x: number;
@@ -66,7 +75,14 @@ type DockTarget = {
 };
 
 type Progress = {
-  phase: 'ready' | 'warmup' | 'transit' | 'cooldown' | 'lockdown' | 'unlinked' | 'no_shuttle';
+  phase:
+    | 'ready'
+    | 'warmup'
+    | 'transit'
+    | 'cooldown'
+    | 'lockdown'
+    | 'unlinked'
+    | 'no_shuttle';
   label: string;
   value: number;
   remaining_s: number | null;
@@ -93,6 +109,7 @@ type Data = {
   theme: string;
   themes: string[];
   can_change_theme: number;
+  overmap: OvermapData | null;
 };
 
 export const ShuttleControl = (props) => {
@@ -110,20 +127,50 @@ export const ShuttleControl = (props) => {
     theme,
     themes,
     can_change_theme,
+    overmap,
   } = data;
+  const showMap = !!overmap;
+
+  const consoleButtons = (
+    <>
+      {!!can_change_theme && themes && themes.length > 0 && (
+        <Box inline mr={0.5} style={{ verticalAlign: 'middle' }}>
+          <Dropdown
+            width="130px"
+            options={themes}
+            selected={theme}
+            onSelected={(value) => act('set_theme', { theme: value })}
+          />
+        </Box>
+      )}
+      <Button icon="satellite-dish" onClick={() => act('scan')}>
+        Scan
+      </Button>
+    </>
+  );
 
   return (
-    <Window title={shuttle_name || 'Shuttle Control'} width={480} height={520} theme={theme}>
+    <Window
+      title={shuttle_name || 'Shuttle Control'}
+      width={overmap ? 760 : 480}
+      height={overmap ? 900 : 520}
+      theme={theme}
+    >
       <Window.Content>
         <Stack vertical fill>
           <Stack.Item>
-            <StatusBar progress={progress} />
+            <StatusBar
+              progress={progress}
+              buttons={showMap ? consoleButtons : undefined}
+            />
           </Stack.Item>
 
           {!!no_shuttle && (
             <Stack.Item grow>
               <Section fill>
-                <Box color="label" mb={1}>No shuttle linked.</Box>
+                <Box color="label" mb={1}>
+                  No shuttle linked.
+                </Box>
                 <Button onClick={() => act('link_shuttle')}>
                   Link to a Shuttle
                 </Button>
@@ -139,7 +186,9 @@ export const ShuttleControl = (props) => {
           {!no_shuttle && status === 'lockdown' && (
             <Stack.Item grow>
               <Section fill title="Lockdown">
-                <Box color="bad" bold mb={1}>This shuttle is locked down.</Box>
+                <Box color="bad" bold mb={1}>
+                  This shuttle is locked down.
+                </Box>
                 {!!data.lockdown.reason && (
                   <Box color="label">{data.lockdown.reason}</Box>
                 )}
@@ -162,40 +211,29 @@ export const ShuttleControl = (props) => {
 
           {!no_shuttle && status !== 'lockdown' && status !== 'unlinked' && (
             <>
-              <Stack.Item grow>
-                <Section
-                  fill
-                  scrollable
-                  title="Destinations"
-                  buttons={
-                    <>
-                      {!!can_change_theme && themes && themes.length > 0 && (
-                        <Box inline mr={0.5} style={{ verticalAlign: 'middle' }}>
-                          <Dropdown
-                            width="130px"
-                            options={themes}
-                            selected={theme}
-                            onSelected={(value) => act('set_theme', { theme: value })}
-                          />
-                        </Box>
-                      )}
-                      <Button
-                        icon="satellite-dish"
-                        onClick={() => act('scan')}
-                      >
-                        Scan
-                      </Button>
-                    </>
-                  }
-                >
-                  <DestinationGrid
-                    destinations={destinations}
-                    selectedRef={selected_ref}
-                    procgenSelected={procgen_selected}
-                    act={act}
-                  />
-                </Section>
-              </Stack.Item>
+              {showMap && overmap && (
+                <Stack.Item grow>
+                  <StarMap overmap={overmap} status={status} act={act} />
+                </Stack.Item>
+              )}
+
+              {!showMap && (
+                <Stack.Item grow>
+                  <Section
+                    fill
+                    scrollable
+                    title="Destinations"
+                    buttons={consoleButtons}
+                  >
+                    <DestinationGrid
+                      destinations={destinations}
+                      selectedRef={selected_ref}
+                      procgenSelected={procgen_selected}
+                      act={act}
+                    />
+                  </Section>
+                </Stack.Item>
+              )}
 
               {!!disk.present && disk.kind === 'freemove' && (
                 <Stack.Item>
@@ -205,13 +243,7 @@ export const ShuttleControl = (props) => {
 
               {!!disk.present && (
                 <Stack.Item>
-                  <Button
-                    fluid
-                    icon="eject"
-                    onClick={() => act('eject_disk')}
-                  >
-                    Eject Disk: {disk.header}
-                  </Button>
+                  <DiskRow data={data} showSend={showMap} act={act} />
                 </Stack.Item>
               )}
 
@@ -223,13 +255,28 @@ export const ShuttleControl = (props) => {
                 <Stack.Item>
                   <Collapsible title="Admin Controls" color="bad">
                     <AdminPanel admin={admin} act={act} />
+                    {showMap && !!admin.allow_selecting_all && (
+                      <Box mt={1}>
+                        <DestinationGrid
+                          destinations={destinations}
+                          selectedRef={selected_ref}
+                          procgenSelected={procgen_selected}
+                          act={act}
+                        />
+                        <Box mt={0.5}>
+                          <SendButton data={data} act={act} />
+                        </Box>
+                      </Box>
+                    )}
                   </Collapsible>
                 </Stack.Item>
               )}
 
-              <Stack.Item>
-                <SendButton data={data} act={act} />
-              </Stack.Item>
+              {!showMap && (
+                <Stack.Item>
+                  <SendButton data={data} act={act} />
+                </Stack.Item>
+              )}
             </>
           )}
         </Stack>
@@ -238,8 +285,12 @@ export const ShuttleControl = (props) => {
   );
 };
 
-const StatusBar = (props: { progress: Progress }) => {
-  const { progress } = props;
+const StatusBar = (props: {
+  progress: Progress;
+  /** Console buttons; also puts the bar on the same row so the height never changes */
+  buttons?: ReactNode;
+}) => {
+  const { progress, buttons } = props;
   const { phase, label, value, remaining_s } = progress;
 
   let barColor: string | undefined = 'good';
@@ -250,29 +301,85 @@ const StatusBar = (props: { progress: Progress }) => {
   else if (phase === 'no_shuttle' || phase === 'unlinked') barColor = 'bad';
   else if (phase === 'ready') barColor = 'good';
 
-  const showBar = phase === 'warmup' || phase === 'transit' || phase === 'cooldown';
+  const showBar =
+    phase === 'warmup' || phase === 'transit' || phase === 'cooldown';
+
+  const bar = (
+    <ProgressBar value={value} minValue={0} maxValue={1} color={barColor} />
+  );
+  const timeLeft = remaining_s !== null && remaining_s > 0 && (
+    <Flex.Item>
+      <Box color="label">{remaining_s}s</Box>
+    </Flex.Item>
+  );
+
+  if (buttons) {
+    return (
+      <Section>
+        <Flex align="center">
+          <Flex.Item>
+            <Box bold color={barColor} nowrap>
+              {label}
+            </Box>
+          </Flex.Item>
+          <Flex.Item grow basis={0} mx={1}>
+            {showBar && bar}
+          </Flex.Item>
+          {timeLeft}
+          <Flex.Item ml={1}>{buttons}</Flex.Item>
+        </Flex>
+      </Section>
+    );
+  }
 
   return (
     <Section>
       <Flex align="center" justify="space-between" mb={showBar ? 0.5 : 0}>
         <Flex.Item>
-          <Box bold color={barColor}>{label}</Box>
+          <Box bold color={barColor}>
+            {label}
+          </Box>
         </Flex.Item>
-        {remaining_s !== null && remaining_s > 0 && (
-          <Flex.Item>
-            <Box color="label">{remaining_s}s</Box>
-          </Flex.Item>
-        )}
+        {timeLeft}
       </Flex>
-      {showBar && (
-        <ProgressBar
-          value={value}
-          minValue={0}
-          maxValue={1}
-          color={barColor}
-        />
-      )}
+      {showBar && bar}
     </Section>
+  );
+};
+
+/** Eject button, plus a Send button for the disk's destination on star map consoles */
+const DiskRow = (props: {
+  data: Data;
+  showSend: boolean;
+  act: (action: string, params?: object) => void;
+}) => {
+  const { data, showSend, act } = props;
+  const { disk, destinations, status } = data;
+  const target = showSend
+    ? destinations.find((d) => d.kind === 'disk' || d.kind === 'procedural')
+    : undefined;
+  const canSend = status === 'ready' && !!target && !target.in_use;
+  return (
+    <Flex>
+      {!!target && (
+        <Flex.Item grow mr={0.5}>
+          <Button
+            fluid
+            icon="compact-disc"
+            color={canSend ? 'good' : undefined}
+            disabled={!canSend}
+            onClick={() => act('overmap_disk_send')}
+          >
+            Send to {target.name}
+          </Button>
+        </Flex.Item>
+      )}
+      <Flex.Item grow={!target}>
+        <Button fluid icon="eject" onClick={() => act('eject_disk')}>
+          {target ? 'Eject' : `Eject Disk: ${disk.header}`}
+        </Button>
+      </Flex.Item>
+    </Flex>
   );
 };
 
@@ -409,16 +516,31 @@ const SendButton = (props: {
   act: (action: string, params?: object) => void;
 }) => {
   const { data, act } = props;
-  const { status, selected_ref, procgen_selected, progress, destinations } = data;
+  const { status, selected_ref, procgen_selected, progress, destinations } =
+    data;
 
   let label = 'Select a Destination';
   let disabled = true;
+  const canReroute =
+    status === 'transit' &&
+    !!data.overmap?.can_reroute &&
+    !!data.overmap?.travel.active;
 
-  if (status === 'cooldown' || status === 'warmup' || status === 'transit') {
+  if (canReroute && selected_ref) {
+    const match = destinations.find((d) => d.ref === selected_ref);
+    label = match ? `Reroute to ${match.name}` : progress.label;
+    disabled = !match;
+  } else if (
+    status === 'cooldown' ||
+    status === 'warmup' ||
+    status === 'transit'
+  ) {
     label = progress.label;
     disabled = true;
   } else if (procgen_selected) {
-    const procRow = destinations.find((d) => d.procgen_key === procgen_selected);
+    const procRow = destinations.find(
+      (d) => d.procgen_key === procgen_selected,
+    );
     label = `Send to ${procRow ? procRow.name : procgen_selected}`;
     disabled = false;
   } else if (selected_ref) {
@@ -437,7 +559,9 @@ const SendButton = (props: {
       textAlign="center"
       onClick={() => act('send')}
     >
-      <Box bold py={0.5}>{label}</Box>
+      <Box bold py={0.5}>
+        {label}
+      </Box>
     </Button>
   );
 };
