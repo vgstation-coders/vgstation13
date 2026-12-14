@@ -37093,6 +37093,10 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 4
 	},
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor{
 	dir = 1;
 	icon_state = "darkblue";
@@ -39371,6 +39375,10 @@
 	icon_state = "1-8"
 	},
 /obj/machinery/light{
+	dir = 4
+	},
+/obj/machinery/star_map{
+	pixel_x = 32;
 	dir = 4
 	},
 /turf/simulated/floor{
@@ -49168,6 +49176,10 @@
 /area/crew_quarters/bar)
 "bOH" = (
 /obj/machinery/light,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor/wood,
 /area/crew_quarters/bar)
 "bOI" = (
@@ -81051,6 +81063,10 @@
 "cQx" = (
 /obj/structure/bed/chair{
 	dir = 8
+	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
 	},
 /turf/simulated/floor,
 /area/hallway/secondary/exit)
@@ -118340,6 +118356,10 @@
 "iCH" = (
 /obj/structure/table,
 /obj/item/weapon/storage/lockbox/diskettebox,
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor/shuttle,
 /area)
 "iCI" = (
@@ -118577,6 +118597,18 @@
 	},
 /turf/simulated/floor/plating,
 /area/security/medical)
+"jID" = (
+/obj/machinery/light{
+	dir = 1
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "neutral"
+	},
+/area/hallway/primary/central)
 "jIE" = (
 /obj/structure/grille/window_spawner/reinforced,
 /obj/machinery/door/poddoor{
@@ -235328,7 +235360,7 @@ aTZ
 aNQ
 aWD
 aJK
-aZf
+jID
 baG
 bcp
 bed
