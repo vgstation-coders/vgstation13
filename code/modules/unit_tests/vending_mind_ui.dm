@@ -88,13 +88,6 @@
 				return E
 	return null
 
-// Deletes something a test made. The view helper's mob (see dview()) can be left inside a machine by the code being tested,
-// like the trade probe with its random stock, and must never be deleted, so it's taken out first.
-/proc/vending_test_delete(var/atom/movable/AM)
-	for(var/mob/dview/helper in AM)
-		helper.loc = null
-	qdel(AM)
-
 // The first line of the message W's display shows, if any.
 /proc/vending_test_message(var/datum/mind_ui/window/vending/W)
 	return W?.message ? W.message[1] : null
@@ -428,7 +421,7 @@
 				var/atom/movable/thing = path
 				if(art.icon != initial(thing.icon) || art.icon_state != initial(thing.icon_state))
 					TEST_FAIL("[vending_type] should draw [path] with its type's icon, but doesn't.")
-		vending_test_delete(V)
+		qdel(V)
 	if(!sampled.len)
 		TEST_FAIL("No product of a diegetic vending machine was drawn.")
 	// Sprites drawn off the middle of their icon are centred on their slot
@@ -467,7 +460,7 @@
 			for(var/problem in vending_test_every_shelf(V, W))
 				TEST_FAIL("[vending_type]: [problem].")
 			qdel(W)
-		vending_test_delete(V)
+		qdel(V)
 
 // Hacks V and puts a coin in it so every shelf it has shows, then pages through each shelf of W.
 // Returns the failures, so the test can name the machine they come from.
@@ -543,7 +536,7 @@
 /datum/unit_test/vending_mind_ui_odd_machines/proc/Close(var/datum/mind_ui/window/vending/unit_test/W)
 	var/obj/machinery/vending/V = W.host
 	qdel(W)
-	vending_test_delete(V)
+	qdel(V)
 
 // The Lotto machine's card reader cashes winning tickets, and its ticker shows the jackpot
 /datum/unit_test/vending_mind_ui_odd_machines/proc/Lotto()
