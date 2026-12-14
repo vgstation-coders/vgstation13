@@ -359,10 +359,21 @@
 /turf/simulated/floor,
 /area/orbital_reef/atmospherics)
 "aJ" = (
-/obj/machinery/power/terminal{
-	dir = 8
+/obj/structure/closet/crate{
+	name = "AME Shielding Crate"
 	},
-/obj/structure/cable/yellow,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
 "aK" = (
@@ -836,6 +847,10 @@
 "bH" = (
 /obj/structure/railing{
 	dir = 1
+	},
+/obj/machinery/power/port_gen/pacman,
+/obj/item/stack/sheet/mineral/plasma{
+	amount = 10
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
@@ -1746,8 +1761,8 @@
 /turf/simulated/wall/r_rock/porous,
 /area)
 "dG" = (
-/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe,
 /obj/machinery/light,
+/obj/structure/dispenser,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
 "dH" = (
@@ -2007,9 +2022,8 @@
 /turf/simulated/floor/plating,
 /area/orbital_reef/solar_control)
 "ei" = (
-/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
-	dir = 9;
-	tag = ""
+/obj/machinery/atmospherics/pipe/layer_adapter/supply/hidden{
+	tag = "icon-adapter_2 (WEST)"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
@@ -2891,10 +2905,7 @@
 /turf/space,
 /area/shuttle/odyssey/exterior)
 "ga" = (
-/obj/machinery/portable_atmospherics/canister,
-/obj/effect/decal/warning_stripes{
-	icon_state = "bot"
-	},
+/obj/structure/reagent_dispensers/silicate,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
 "gb" = (
@@ -4783,9 +4794,13 @@
 /turf/simulated/floor,
 /area/orbital_reef/west_hall)
 "jY" = (
-/obj/machinery/atmospherics/binary/pump{
+/obj/machinery/light/small{
 	dir = 8
 	},
+/obj/machinery/power/terminal{
+	dir = 8
+	},
+/obj/structure/cable/yellow,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
 "jZ" = (
@@ -9259,10 +9274,13 @@
 	},
 /area/shuttle/odyssey/logistics)
 "tC" = (
-/obj/structure/reagent_dispensers/silicate,
 /obj/machinery/status_display/odyssey{
 	pixel_x = 32
 	},
+/obj/machinery/atmospherics/unary/portables_connector{
+	dir = 1
+	},
+/obj/machinery/portable_atmospherics/scrubber,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
 "tF" = (
@@ -9514,10 +9532,7 @@
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering)
 "uw" = (
-/obj/machinery/atmospherics/pipe/layer_adapter/scrubbers/hidden{
-	dir = 8;
-	tag = "icon-adapter_4 (NORTH)"
-	},
+/obj/machinery/atmospherics/binary/pump,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
 "ux" = (
@@ -9714,10 +9729,10 @@
 /turf/simulated/floor/plating,
 /area/orbital_reef/old_store)
 "uY" = (
-/obj/machinery/atmospherics/pipe/layer_adapter/supply/hidden{
-	dir = 8;
-	tag = "icon-adapter_2 (WEST)"
+/obj/structure/railing{
+	dir = 4
 	},
+/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
 "vb" = (
@@ -9808,7 +9823,9 @@
 /area/orbital_reef/docks)
 "vn" = (
 /obj/machinery/computer/gas_extraction,
-/turf/simulated/floor/plating,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
 /area/shuttle/odyssey/engineering/engine_room)
 "vp" = (
 /obj/machinery/alarm{
@@ -11079,9 +11096,10 @@
 	},
 /area/orbital_reef/brig)
 "yQ" = (
-/obj/machinery/atmospherics/binary/pump{
-	dir = 4;
-	on = 1
+/obj/structure/grille/window_spawner/reinforced/full,
+/obj/machinery/door/poddoor{
+	id_tag = "window_cover";
+	name = "Debris Shielding"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
@@ -12080,10 +12098,7 @@
 /turf/simulated/floor/carpet,
 /area/orbital_reef/bar)
 "AZ" = (
-/obj/machinery/atmospherics/unary/portables_connector{
-	dir = 4
-	},
-/obj/machinery/portable_atmospherics/scrubber,
+/obj/machinery/portable_atmospherics/canister,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
 "Ba" = (
@@ -14033,8 +14048,15 @@
 	},
 /area/orbital_reef/administration)
 "EV" = (
-/obj/machinery/atmospherics/pipe/simple/supply/hidden{
-	dir = 4
+/obj/machinery/power/terminal{
+	dir = 8
+	},
+/obj/structure/cable/yellow{
+	d2 = 2;
+	icon_state = "0-2"
+	},
+/obj/structure/cable/yellow{
+	icon_state = "1-2"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
@@ -14475,12 +14497,10 @@
 	},
 /area/orbital_reef/brig)
 "FI" = (
-/obj/machinery/atmospherics/unary/portables_connector{
-	dir = 4
-	},
-/obj/machinery/portable_atmospherics/pump,
-/obj/machinery/light/small{
-	dir = 8
+/obj/structure/cable/yellow{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
@@ -15597,13 +15617,10 @@
 /turf/simulated/floor,
 /area/orbital_reef/brig)
 "HL" = (
-/obj/machinery/power/port_gen/pacman,
 /obj/effect/decal/warning_stripes{
 	icon_state = "bot"
 	},
-/obj/item/stack/sheet/mineral/plasma{
-	amount = 10
-	},
+/obj/structure/cable/yellow,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
 "HM" = (
@@ -16026,14 +16043,13 @@
 	d2 = 4;
 	icon_state = "0-4"
 	},
-/obj/machinery/light/small{
-	dir = 8
-	},
 /obj/structure/cable{
 	d2 = 4;
 	icon_state = "0-4"
 	},
-/turf/simulated/floor/plating,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
 /area/shuttle/odyssey/engineering/engine_room)
 "IT" = (
 /obj/machinery/embedded_controller/radio/airlock_controller{
@@ -16180,9 +16196,6 @@
 /obj/structure/railing{
 	dir = 1
 	},
-/obj/structure/railing{
-	dir = 4
-	},
 /obj/structure/cable{
 	d1 = 1;
 	d2 = 2;
@@ -16194,6 +16207,14 @@
 	icon_state = "2-8"
 	},
 /obj/machinery/atmospherics/unary/vent_pump/on/layered,
+/obj/structure/railing{
+	dir = 4
+	},
+/obj/structure/closet/secure_closet/engineering_general,
+/obj/item/weapon/am_containment,
+/obj/item/weapon/am_containment,
+/obj/item/weapon/am_containment,
+/obj/item/weapon/am_containment,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
 "JG" = (
@@ -16255,10 +16276,12 @@
 	pixel_x = 32;
 	pixel_y = -2
 	},
-/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
 /obj/machinery/camera/autoname{
 	dir = 8;
 	pixel_y = 1
+	},
+/obj/machinery/atmospherics/pipe/layer_adapter/scrubbers/hidden{
+	tag = "icon-adapter_4 (NORTH)"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
@@ -16597,6 +16620,12 @@
 	icon_state = "dark"
 	},
 /area/shuttle/odyssey/bridge)
+"LA" = (
+/obj/structure/railing{
+	dir = 4
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/odyssey/engineering/engine_room)
 "LC" = (
 /turf/simulated/floor{
 	dir = 6;
@@ -16622,15 +16651,12 @@
 	},
 /area/shuttle/odyssey/cafeteria)
 "LO" = (
+/obj/machinery/power/port_gen/pacman,
+/obj/item/stack/sheet/mineral/plasma{
+	amount = 10
+	},
 /obj/structure/railing{
 	dir = 1
-	},
-/obj/machinery/power/terminal{
-	dir = 8
-	},
-/obj/structure/cable/yellow{
-	d2 = 2;
-	icon_state = "0-2"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
@@ -16876,9 +16902,15 @@
 /turf/simulated/floor/plating,
 /area/orbital_reef/brig)
 "ME" = (
-/obj/structure/dispenser,
-/obj/effect/decal/warning_stripes{
-	icon_state = "bot"
+/obj/machinery/light/small{
+	dir = 8
+	},
+/obj/machinery/power/terminal{
+	dir = 8
+	},
+/obj/structure/cable/yellow{
+	d2 = 2;
+	icon_state = "0-2"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
@@ -17089,6 +17121,13 @@
 	icon_state = "dark"
 	},
 /area/orbital_reef/server)
+"Og" = (
+/obj/machinery/atmospherics/unary/portables_connector{
+	dir = 1
+	},
+/obj/machinery/portable_atmospherics/pump,
+/turf/simulated/floor/plating,
+/area/shuttle/odyssey/engineering/engine_room)
 "Oh" = (
 /obj/structure/table,
 /obj/item/tool/surgicaldrill{
@@ -17923,6 +17962,17 @@
 	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/port)
+"RG" = (
+/obj/structure/rack,
+/obj/item/stack/sheet/metal/bigstack{
+	pixel_x = 7;
+	pixel_y = 5
+	},
+/obj/item/stack/sheet/glass/glass/bigstack{
+	pixel_x = -1
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/odyssey/engineering/engine_room)
 "RH" = (
 /obj/machinery/cooking/grill,
 /turf/simulated/floor{
@@ -18521,12 +18571,12 @@
 	},
 /area/shuttle/odyssey/hallway/port)
 "Up" = (
-/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
-	dir = 9;
-	tag = ""
-	},
 /obj/structure/bed/chair/handrail{
 	dir = 8
+	},
+/obj/machinery/atmospherics/binary/pump{
+	dir = 1;
+	on = 1
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
@@ -18545,6 +18595,11 @@
 	},
 /obj/machinery/power/terminal{
 	dir = 1
+	},
+/obj/structure/cable/yellow{
+	d1 = 2;
+	d2 = 8;
+	icon_state = "2-8"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
@@ -19200,9 +19255,7 @@
 /turf/simulated/wall/shuttle/panel/black,
 /area/shuttle/odyssey/hallway/starboard)
 "XC" = (
-/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
-	dir = 4
-	},
+/obj/machinery/power/am_control_unit,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/engine_room)
 "XF" = (
@@ -23087,7 +23140,7 @@ Vw
 Vw
 Vw
 Vw
-Vw
+Xl
 Vw
 Vw
 Vw
@@ -23687,15 +23740,15 @@ Vw
 Vw
 Vw
 Vw
+Zw
 Vw
 Vw
 Vw
 Vw
-Xl
 Vw
 Vw
 Vw
-Vw
+Cv
 Vw
 Vw
 Vw
@@ -23988,17 +24041,17 @@ Vw
 Vw
 Vw
 Vw
-Vw
-Vw
-Vw
-Vw
-Vw
-Vw
-Vw
-Vw
-Vw
-Vw
-Vw
+cp
+lg
+Va
+Va
+Va
+tR
+Va
+Va
+Va
+lg
+ia
 Vw
 Vw
 Vw
@@ -24290,17 +24343,17 @@ Vw
 Vw
 Vw
 Vw
-Vw
-Zw
-hV
-Vw
-Vw
-Vw
-Vw
-Vw
-hV
-Cv
-Vw
+yQ
+RG
+ME
+EV
+sR
+Jl
+XF
+XF
+jY
+fe
+yQ
 Vw
 Vw
 Vw
@@ -24592,17 +24645,17 @@ Vw
 Vw
 Vw
 Vw
-cp
-lg
-lg
-Va
-Va
-tR
-Va
-Va
-lg
-lg
-ia
+yQ
+uY
+LA
+HG
+jE
+HG
+HG
+HG
+HG
+ga
+yQ
 Vw
 Vw
 Vw
@@ -24898,11 +24951,11 @@ lg
 vn
 IK
 LO
-sR
-Jl
-XF
-aJ
-FI
+jE
+HG
+XC
+HG
+HG
 AZ
 lg
 lg
@@ -25202,10 +25255,10 @@ xI
 bH
 jE
 HG
+aJ
 HG
 HG
-jY
-yQ
+HG
 xo
 lg
 Hn
@@ -25504,10 +25557,10 @@ Fu
 iX
 Qr
 HG
-HL
-ME
-EV
-XC
+HG
+HG
+HG
+HG
 Gs
 lg
 Lq
@@ -25805,11 +25858,11 @@ Qe
 kf
 Xj
 Uu
-HG
+FI
 HL
-ga
-uY
-XC
+HG
+HG
+HG
 dG
 lg
 wB
@@ -26112,7 +26165,7 @@ tI
 au
 ei
 uw
-fe
+Og
 lg
 vb
 Op
