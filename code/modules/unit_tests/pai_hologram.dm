@@ -54,5 +54,13 @@
 
 	TEST_ASSERT_EQUAL(projector.holoperson.dexterity_check(), TRUE, "The pAI hologram is not dexterous.")
 	TEST_ASSERT_EQUAL(pai.dexterity_check(), TRUE, "The pAI form lost its dexterity.")
-	var/mob/living/simple_animal/cow/cow = allocate(/mob/living/simple_animal/cow, get_test_turf(0, 2))
-	TEST_ASSERT_EQUAL(cow.dexterity_check(), FALSE, "Dexterity was loosened for an ordinary simple animal.")
+	var/mob/living/simple_animal/hologram/advanced/holodeck_holo = allocate(/mob/living/simple_animal/hologram/advanced, get_test_turf(0, 2))
+	TEST_ASSERT_EQUAL(holodeck_holo.dexterity_check(), FALSE, "Dexterity was loosened for a holodeck hologram.")
+
+/datum/unit_test/pai_hologram/ghost_hologram_not_dexterous/start()
+	var/obj/item/device/hologram_projector/projector = allocate(/obj/item/device/hologram_projector, get_test_centre())
+	var/mob/dead/observer/player = allocate(/mob/dead/observer, get_test_centre())
+	projector.recruiter_recruited(player)
+	TEST_ASSERT_NOTNULL(projector.holoperson, "The recruited observer did not become a hologram.")
+	TEST_ASSERT_NULL(projector.integratedpai, "The test projector has a pAI card slotted.")
+	TEST_ASSERT_EQUAL(projector.holoperson.dexterity_check(), FALSE, "A ghost-recruited hologram is dexterous.")
