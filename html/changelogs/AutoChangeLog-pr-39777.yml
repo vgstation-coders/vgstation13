@@ -1,7 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- rscadd: The Odyssey now flies across a sector chart, shown at the helm and on new
-    wall star maps. Trips take time by distance, and the helm can change course or
-    stop in deep space.
-- imageadd: Added star map sprites for stations, ships and planets.
