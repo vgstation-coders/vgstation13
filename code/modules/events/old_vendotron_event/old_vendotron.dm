@@ -346,7 +346,7 @@
 		spawn(1 SECONDS)
 			if(!sC.gcDestroyed)
 				sC.itemFire()
-				animate(src, alpha = 0, time = 1 SECONDS)
+				animate(sC, alpha = 0, time = 1 SECONDS)
 		spawn(2 SECONDS)
 			if(!sC.gcDestroyed)
 				qdel(sC)
