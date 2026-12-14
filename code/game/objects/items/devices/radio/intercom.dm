@@ -55,13 +55,11 @@
 	spawn (0)
 		attack_self(user)
 
-/obj/item/device/radio/intercom/receive_range(freq, level)
+/obj/item/device/radio/intercom/receive_range(freq, level, list/v_levels = null)
 	if (!on || b_stat || isWireCut(WIRE_RECEIVE))
 		return -1
-	if(!(0 in level))
-		var/turf/position = get_turf(src)
-		if(isnull(position) || !(position.z in level))
-			return -1
+	if(!broadcast_reaches(src, level, v_levels))
+		return -1
 	if (!src.listening)
 		return -1
 	if(freq == SYND_FREQ)

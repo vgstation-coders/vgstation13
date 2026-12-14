@@ -37,6 +37,8 @@
 	var/zAdditionalStationZlevel = 0 // 0 because surely nothing will ever go to Z 0, right? why not null? because nullspace
 
 	var/skip_hobo_shack = FALSE // if true, skips hobo shack generation. set to TRUE if you want to map your own custom one for the map.
+	var/skip_fixedvault_generation = FALSE // if true, skips generic fixed vault generation, map-wide. load_custom_fixedvaults still load. If you're just testing things out, change config.txt instead.
+	var/skip_vault_generation = FALSE // if true, skips random vault and asteroid secret generation, map-wide. If you're just testing things out, change config.txt instead.
 
 	//Holomap offsets
 	var/list/holomap_offset_x = list()
@@ -69,6 +71,7 @@
 	var/list/event_whitelist = list()
 
 	var/datum/shuttle/ship_shuttle = null //Reference to "the ship" for map-specific features (events, etc). Set by map-specific init code.
+	var/overmap_type = null // A /datum/overmap subtype to chart this map's sector; null for no overmap. See code/modules/overmap.
 
 	//Map elements that should be loaded together with this map. Stuff like the holodeck areas, etc.
 	var/list/load_map_elements = list()
@@ -84,6 +87,7 @@
 	var/broken_lights = TRUE //broken lights roundstart
 	var/can_have_robots = TRUE
 	var/planet_size = 0 // If set, overrides planet allocation size for this map
+	var/planet_residents_ignore_population = FALSE // If TRUE, ghosts can become planet residents regardless of player count (exploration maps)
 
 	var/list/daynight_z_lvls = list() //Z-levels that participate in the day/night cycle
 
@@ -244,6 +248,7 @@
 	if(istype(ME, /datum/map_element/away_mission))
 		prefix = "Away Mission: "
 	new_vz.name = "[prefix][ME.name]"
+	new_vz.map_element = ME
 	new_vz.level_type = VZ_PROTECTED
 	new_vz.gps_allowed = FALSE
 	new_vz.teleJammed = VZ_TELEPORTATION_FORBIDDEN

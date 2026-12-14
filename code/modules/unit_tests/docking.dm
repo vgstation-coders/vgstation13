@@ -1,6 +1,10 @@
 // Shuttle-to-shuttle docking. See code/datums/docking.dm.
+// These tests don't use the test area: they need the map's real shuttles, which they fly between their docks and the
+// open space of parking vLevels. Every shuttle they move is put back at the port it started at. The parking vLevels and
+// parking ports they make for shuttles that need one stay, like those the game makes: vLevels can't be given back.
 
-/datum/unit_test/docking/start()
+/datum/unit_test/docking
+	abstract_type = /datum/unit_test/docking
 
 // Every shuttle that allows docking must be able to dock alongside the map's ship (map.ship_shuttle, like the Odyssey
 // or the Theseus) while the ship sits at its parking port, and undock again without either hull losing turfs.
@@ -10,23 +14,29 @@
 	if(!ship)
 		world.log << "[type]: skipped, [map.nameLong] has no ship shuttle"
 		return
-	if(ship.dockability == SHUTTLE_DOCKING_PROHIBITED)
-		fail("[ship.name] doesn't allow docking")
-		return
-	if(!ship.dynamic_ports.len)
-		fail("[ship.name] has no dynamic docking ports")
-		return
-	if(!ship.parking_port)
-		fail("[ship.name] has no parking port")
-		return
+	TEST_ASSERT(ship.dockability != SHUTTLE_DOCKING_PROHIBITED, "[ship.name] doesn't allow docking")
+	TEST_ASSERT(ship.dynamic_ports.len, "[ship.name] has no dynamic docking ports")
+	TEST_ASSERT_NOTNULL(ship.parking_port, "[ship.name] has no parking port")
 
 	// Where everything started, to put it all back afterwards
 	var/list/start_ports = list()
 	for(var/datum/shuttle/S in shuttles)
 		start_ports[S] = S.current_port
 
+	// Checked in a proc of its own, so everything is put back however it ends
+	check_every_shuttle(ship)
+
+	for(var/datum/shuttle/S in start_ports)
+		var/obj/docking_port/destination/home = start_ports[S]
+		if(!home || QDELETED(home) || S.current_port == home)
+			continue
+		if(!S.move_to_dock(home, ignore_innacuracy = TRUE))
+			TEST_FAIL("Couldn't put [S.name] back at [home.areaname]")
+
+// Every other shuttle that allows docking docks with the ship at its parking port
+/datum/unit_test/docking/ship_shuttle/proc/check_every_shuttle(datum/shuttle/ship)
 	if(ship.current_port != ship.parking_port && !ship.move_to_dock(ship.parking_port, ignore_innacuracy = TRUE))
-		fail("[ship.name] couldn't move to its parking port")
+		TEST_FAIL("[ship.name] couldn't move to its parking port")
 		return
 	var/ship_turfs = count_turfs(ship)
 
@@ -40,13 +50,6 @@
 		world.log << "[type]: no other shuttle on [map.nameLong] allows docking"
 	else
 		check_shuttles_aboard(ship)
-
-	for(var/datum/shuttle/S in start_ports)
-		var/obj/docking_port/destination/home = start_ports[S]
-		if(!home || QDELETED(home) || S.current_port == home)
-			continue
-		if(!S.move_to_dock(home, ignore_innacuracy = TRUE))
-			fail("Couldn't put [S.name] back at [home.areaname]")
 
 /datum/unit_test/docking/ship_shuttle/proc/count_turfs(datum/shuttle/S)
 	. = 0
@@ -101,7 +104,8 @@
 
 // The ship docks with another shuttle while carried is docked to one of carry_ports, destination ports aboard the ship.
 // The first port that leaves the ship room to dock is used: a shuttle carried along at another may be in the way, and
-// the order of the ports depends on how the map was loaded. If comes_along, like a vox raid at a breach, move_to_dock() carries it along: its hull must count toward the room the
+// the order of the ports depends on how the map was loaded.
+// If comes_along, like a vox raid at a breach, move_to_dock() carries it along: its hull must count toward the room the
 // ship needs, and land clear of the vLevel's edges along with the ship's.
 // If not, like the Odyssey's transfer shuttle, the ship sends it away before moving: it must not count toward that room.
 /datum/unit_test/docking/ship_shuttle/proc/check_shuttle_aboard(datum/shuttle/ship, datum/shuttle/carried, list/carry_ports, comes_along)
@@ -119,67 +123,76 @@
 	var/obj/docking_port/destination/target_home = target.current_port
 	var/label = "[ship.name] [comes_along ? "carrying" : "sending away"] [carried.name] ([carried.type])"
 
-	// Park the target in a vLevel with room for the ship and what it carries on any side
+	// Park the target in a vLevel with room for the ship and what it carries on any side. The test needs open space
+	// around the target, so it parks it in the middle of a parking vLevel made for it, not in the test area.
 	var/list/ship_size = ship.get_size()
 	var/list/carried_size = carried.get_size()
 	var/list/target_size = target.get_size()
 	var/side = min(ALLOCATION_FULL, 2 * (max(ship_size[1], ship_size[2]) + max(carried_size[1], carried_size[2]) + TRANSITIONEDGE + 2) + max(target_size[1], target_size[2]))
 	var/datum/virtual_z/vz = create_parking_vlevel(target, side, side, "docking test parking")
 	var/obj/docking_port/destination/park = create_destination_port_facing(locate(vz.x_min + round(side / 2), vz.y_min + round(side / 2), vz.z()), target.linked_port.dir, "docking test parking")
+	// Whatever goes wrong, everything is put back below
+	var/list/attempt
 	if(!target.move_to_dock(park, ignore_innacuracy = TRUE))
-		fail("[label]: couldn't park [target.name] in a [side]x[side] vLevel")
-		return
-	var/obj/docking_port/destination/carry_port
-	var/list/pair
-	var/list/errors
-	for(var/obj/docking_port/destination/D in carry_ports)
-		if(!carried.move_to_dock(D, ignore_innacuracy = TRUE) || ship.carried_shuttle_at(D) != carried)
-			fail("[label]: [carried.name] couldn't dock aboard [ship.name] at [D.areaname]")
-			return
-		carry_port = D
-		errors = list(SDR_ERR_NO_COMPATIBLE_PORT)
-		pair = ship.find_dock_pair(target, errors)
-		if(pair)
-			break
-	label += " at [carry_port.areaname]"
-
-	var/ship_turfs = count_turfs(ship)
-	var/carried_turfs = comes_along ? count_turfs(carried) : 0
-	if(!pair)
-		fail("[label]: no room alongside [target.name] in a [side]x[side] vLevel at any of its [length(carry_ports)] ports aboard: [ship.dock_request_error_message(errors[1])]")
+		TEST_FAIL("[label]: couldn't park [target.name] in a [side]x[side] vLevel")
 	else
-		var/list/footprint = pair[3]
-		if(footprint.len != ship_turfs + carried_turfs)
-			fail("[label]: the docking footprint has [footprint.len] turfs, but [ship.name] has [ship_turfs] and [carried.name] counts for [carried_turfs]")
-		var/code = ship.request_docking(target, null, instant = TRUE)
-		var/datum/shuttle_dock_request/R = ship.active_dock
-		if(code != SDR_OK_ACCEPTED || R?.state != SDR_STATE_DOCKED)
-			fail("[label]: couldn't dock with [target.name]: [ship.dock_request_error_message(code)]")
+		attempt = dock_carried_aboard(ship, carried, target, carry_ports, label)
+	if(attempt)
+		var/obj/docking_port/destination/carry_port = attempt[1]
+		var/list/pair = attempt[2]
+		var/list/errors = attempt[3]
+		label += " at [carry_port.areaname]"
+		var/ship_turfs = count_turfs(ship)
+		var/carried_turfs = comes_along ? count_turfs(carried) : 0
+		if(!pair)
+			TEST_FAIL("[label]: no room alongside [target.name] in a [side]x[side] vLevel at any of its [length(carry_ports)] ports aboard: [ship.dock_request_error_message(errors[1])]")
 		else
-			world.log << "[type]: [label] docked with [target.name] ([target.type])"
-			if(comes_along && (carried.current_port != carry_port || ship.carried_shuttle_at(carry_port) != carried))
-				fail("[label]: [carried.name] didn't come along")
-			if(!comes_along && ship.carried_shuttle_at(carry_port))
-				fail("[label]: [carried.name] came along")
-			var/same_pair = R.pa == pair[1] && R.pb == pair[2]
-			for(var/datum/shuttle/S in (comes_along ? list(ship, carried) : list(ship)))
-				for(var/turf/T in S.shuttle_contents())
-					if(same_pair && !footprint[T])
-						fail("[label]: [S.name] landed outside the footprint find_dock_pair() worked out")
-						break
-					if(T.z != vz.z() || min(T.x - vz.x_min, vz.x_max - T.x, T.y - vz.y_min, vz.y_max - T.y) <= TRANSITIONEDGE)
-						fail("[label]: [S.name] landed outside the vLevel or within TRANSITIONEDGE of its edge")
-						break
+			var/list/footprint = pair[3]
+			if(footprint.len != ship_turfs + carried_turfs)
+				TEST_FAIL("[label]: the docking footprint has [footprint.len] turfs, but [ship.name] has [ship_turfs] and [carried.name] counts for [carried_turfs]")
+			var/code = ship.request_docking(target, null, instant = TRUE)
+			var/datum/shuttle_dock_request/R = ship.active_dock
+			if(code != SDR_OK_ACCEPTED || R?.state != SDR_STATE_DOCKED)
+				TEST_FAIL("[label]: couldn't dock with [target.name]: [ship.dock_request_error_message(code)]")
+			else
+				world.log << "[type]: [label] docked with [target.name] ([target.type])"
+				if(comes_along && (carried.current_port != carry_port || ship.carried_shuttle_at(carry_port) != carried))
+					TEST_FAIL("[label]: [carried.name] didn't come along")
+				if(!comes_along && ship.carried_shuttle_at(carry_port))
+					TEST_FAIL("[label]: [carried.name] came along")
+				var/same_pair = R.pa == pair[1] && R.pb == pair[2]
+				for(var/datum/shuttle/S in (comes_along ? list(ship, carried) : list(ship)))
+					for(var/turf/T in S.shuttle_contents())
+						if(same_pair && !footprint[T])
+							TEST_FAIL("[label]: [S.name] landed outside the footprint find_dock_pair() worked out")
+							break
+						if(T.z != vz.z() || min(T.x - vz.x_min, vz.x_max - T.x, T.y - vz.y_min, vz.y_max - T.y) <= TRANSITIONEDGE)
+							TEST_FAIL("[label]: [S.name] landed outside the vLevel or within TRANSITIONEDGE of its edge")
+							break
 
 	// Put everything back. The carried shuttle goes first, so the ship doesn't take it along.
-	if(carried_home && !QDELETED(carried_home) && !carried.move_to_dock(carried_home, ignore_innacuracy = TRUE))
-		fail("Couldn't put [carried.name] back at [carried_home.areaname]")
+	if(carried_home && !QDELETED(carried_home) && carried.current_port != carried_home && !carried.move_to_dock(carried_home, ignore_innacuracy = TRUE))
+		TEST_FAIL("Couldn't put [carried.name] back at [carried_home.areaname]")
 	if(ship.current_port != ship.parking_port && !ship.move_to_dock(ship.parking_port, ignore_innacuracy = TRUE))
-		fail("[ship.name] couldn't move back to its parking port")
-	if(target_home && !QDELETED(target_home) && !target.move_to_dock(target_home, ignore_innacuracy = TRUE))
-		fail("Couldn't put [target.name] back at [target_home.areaname]")
+		TEST_FAIL("[ship.name] couldn't move back to its parking port")
+	if(target_home && !QDELETED(target_home) && target.current_port != target_home && !target.move_to_dock(target_home, ignore_innacuracy = TRUE))
+		TEST_FAIL("Couldn't put [target.name] back at [target_home.areaname]")
 	if(!park.docked_with)
 		qdel(park)
+
+// Docks carried at each of carry_ports in turn, until one leaves the ship room to dock alongside target.
+// Returns list(port, pair, errors): pair is find_dock_pair()'s, null if no port left room. Null if carried couldn't dock.
+/datum/unit_test/docking/ship_shuttle/proc/dock_carried_aboard(datum/shuttle/ship, datum/shuttle/carried, datum/shuttle/target, list/carry_ports, label)
+	var/list/attempt
+	for(var/obj/docking_port/destination/D in carry_ports)
+		if(!carried.move_to_dock(D, ignore_innacuracy = TRUE) || ship.carried_shuttle_at(D) != carried)
+			TEST_FAIL("[label]: [carried.name] couldn't dock aboard [ship.name] at [D.areaname]")
+			return
+		var/list/errors = list(SDR_ERR_NO_COMPATIBLE_PORT)
+		attempt = list(D, ship.find_dock_pair(target, errors), errors)
+		if(attempt[2])
+			break
+	return attempt
 
 /datum/unit_test/docking/ship_shuttle/proc/check_docking(datum/shuttle/S, datum/shuttle/ship, ship_turfs, check_release)
 	var/label = "[S.name] ([S.type])"
@@ -189,11 +202,11 @@
 	if(!S.is_in_dockable_vlevel())
 		home = S.parking_port || generate_parking_area(S)
 		if(!home)
-			fail("[label]: couldn't make it a parking vLevel")
+			TEST_FAIL("[label]: couldn't make it a parking vLevel")
 			return
 		S.add_dock(home)
 		if(!S.move_to_dock(home, ignore_innacuracy = TRUE))
-			fail("[label]: couldn't move it to open space")
+			TEST_FAIL("[label]: couldn't move it to open space")
 			return
 	var/turfs = count_turfs(S)
 	var/list/size = S.get_size()
@@ -205,37 +218,37 @@
 			adrift.linked_port.undock()
 			adrift.current_port = null
 			if(!adrift.is_in_dockable_vlevel())
-				fail("[adrift.name]: adrift in open space, but not counted as parked there")
+				TEST_FAIL("[adrift.name]: adrift in open space, but not counted as parked there")
 
 	var/code = S.request_docking(ship, null, instant = TRUE)
 	if(code != SDR_OK_ACCEPTED)
-		fail("[label], [size[1]]x[size[2]] tiles: couldn't dock with [ship.name]: [S.dock_request_error_message(code)]")
+		TEST_FAIL("[label], [size[1]]x[size[2]] tiles: couldn't dock with [ship.name]: [S.dock_request_error_message(code)]")
 		return
 	var/datum/shuttle_dock_request/R = S.active_dock
 	if(!R || R.state != SDR_STATE_DOCKED || S.current_port != R.dest || !(R in ship.visiting_requests))
-		fail("[label]: docking succeeded, but it isn't docked with [ship.name]")
+		TEST_FAIL("[label]: docking succeeded, but it isn't docked with [ship.name]")
 		return
 	world.log << "[type]: [label], [size[1]]x[size[2]] tiles, docked with [ship.name] at [R.dock_location()]"
 
 	if(get_turf(R.pa) != get_step(R.pb, R.pb.dir) || R.pa.dir != turn(R.pb.dir, 180))
-		fail("[label]: its dynamic port isn't against [ship.name]'s")
+		TEST_FAIL("[label]: its dynamic port isn't against [ship.name]'s")
 	if(R.pa.reserved_by != R || R.pb.reserved_by != R)
-		fail("[label]: the dynamic ports aren't reserved while docked")
+		TEST_FAIL("[label]: the dynamic ports aren't reserved while docked")
 	var/turfs_docked = count_turfs(S)
 	if(turfs_docked != turfs)
-		fail("[label]: had [turfs] turfs before docking and [turfs_docked] after")
+		TEST_FAIL("[label]: had [turfs] turfs before docking and [turfs_docked] after")
 	if(count_turfs(ship) != ship_turfs)
-		fail("[label]: [ship.name] had [ship_turfs] turfs before it docked and [count_turfs(ship)] after")
+		TEST_FAIL("[label]: [ship.name] had [ship_turfs] turfs before it docked and [count_turfs(ship)] after")
 	var/datum/virtual_z/vz = ship.parking_port.get_virtual_z()
 	for(var/turf/T in S.shuttle_contents())
 		if(T.z != vz.z() || min(T.x - vz.x_min, vz.x_max - T.x, T.y - vz.y_min, vz.y_max - T.y) <= TRANSITIONEDGE)
-			fail("[label]: docked with part of its hull outside [ship.name]'s parking vLevel or within TRANSITIONEDGE of its edge")
+			TEST_FAIL("[label]: docked with part of its hull outside [ship.name]'s parking vLevel or within TRANSITIONEDGE of its edge")
 			break
 
 	// The ports are taken, so nothing else docks there
 	var/turf/port_turf = get_turf(S.linked_port)
 	if(ship.request_docking(S, null, instant = TRUE) == SDR_OK_ACCEPTED)
-		fail("[label]: [ship.name] could dock with it through dynamic ports already in use")
+		TEST_FAIL("[label]: [ship.name] could dock with it through dynamic ports already in use")
 		return
 
 	// The ship leaving releases the dock, and leaves the other shuttle where it is
@@ -243,35 +256,35 @@
 		// Its countdown only warns and closes the airlocks
 		ship.docking_departure_scheduled(ship.transit_port)
 		if(R.state != SDR_STATE_DOCKED || S.active_dock != R)
-			fail("[label]: [ship.name] starting its departure countdown undocked it before [ship.name] moved")
+			TEST_FAIL("[label]: [ship.name] starting its departure countdown undocked it before [ship.name] moved")
 		if(!ship.move_to_dock(ship.transit_port, ignore_innacuracy = TRUE))
-			fail("[ship.name] couldn't move into transit")
+			TEST_FAIL("[ship.name] couldn't move into transit")
 			return
 		if(R.state != SDR_STATE_ENDED || S.active_dock || ship.visiting_requests.len || R.pa.reserved_by || R.pb.reserved_by)
-			fail("[label]: [ship.name] leaving didn't release the dock")
+			TEST_FAIL("[label]: [ship.name] leaving didn't release the dock")
 		if(get_turf(S.linked_port) != port_turf || S.current_port != R.dest)
-			fail("[label]: moved when [ship.name] left")
+			TEST_FAIL("[label]: moved when [ship.name] left")
 		if(count_turfs(S) != turfs)
-			fail("[label]: had [turfs] turfs while docked and [count_turfs(S)] after [ship.name] left")
+			TEST_FAIL("[label]: had [turfs] turfs while docked and [count_turfs(S)] after [ship.name] left")
 		if(!ship.move_to_dock(ship.parking_port, ignore_innacuracy = TRUE))
-			fail("[ship.name] couldn't move back to its parking port")
+			TEST_FAIL("[ship.name] couldn't move back to its parking port")
 			return
 		if(count_turfs(ship) != ship_turfs)
-			fail("[label]: [ship.name] had [ship_turfs] turfs before it left and [count_turfs(ship)] after it came back")
+			TEST_FAIL("[label]: [ship.name] had [ship_turfs] turfs before it left and [count_turfs(ship)] after it came back")
 
 	// Undocking ends the dock and deletes the temporary port
 	var/obj/docking_port/destination/dock_port = R.dest
 	if(!S.move_to_dock(home, ignore_innacuracy = TRUE))
-		fail("[label]: couldn't undock and move back to [home.areaname]")
+		TEST_FAIL("[label]: couldn't undock and move back to [home.areaname]")
 		return
 	if(R.state != SDR_STATE_ENDED || S.active_dock || (R in ship.visiting_requests) || R.pa.reserved_by || R.pb.reserved_by)
-		fail("[label]: undocking didn't release the dock")
+		TEST_FAIL("[label]: undocking didn't release the dock")
 	if(!QDELETED(dock_port) || S.temporary_destinations.len)
-		fail("[label]: undocking left its temporary destination port behind")
+		TEST_FAIL("[label]: undocking left its temporary destination port behind")
 	if(count_turfs(S) != turfs)
-		fail("[label]: had [turfs] turfs before docking and [count_turfs(S)] after undocking")
+		TEST_FAIL("[label]: had [turfs] turfs before docking and [count_turfs(S)] after undocking")
 	if(count_turfs(ship) != ship_turfs)
-		fail("[label]: [ship.name] had [ship_turfs] turfs before it docked and [count_turfs(ship)] after it undocked")
+		TEST_FAIL("[label]: [ship.name] had [ship_turfs] turfs before it docked and [count_turfs(ship)] after it undocked")
 
 	if(check_release && ship.transit_port)
 		check_approach_called_off(S, ship, label)
@@ -285,34 +298,34 @@
 	ship.last_moved = world.time - ship.cooldown - 1
 	var/code = S.request_docking(ship, null, force = TRUE)
 	if(code != SDR_OK_ACCEPTED)
-		fail("[label]: couldn't start flying to [ship.name]: [S.dock_request_error_message(code)]")
+		TEST_FAIL("[label]: couldn't start flying to [ship.name]: [S.dock_request_error_message(code)]")
 		return
 	var/datum/shuttle_dock_request/R = S.active_dock
 	var/obj/docking_port/destination/dock_port = R?.dest
 	if(!R || R.state != SDR_STATE_INBOUND || !dock_port || S.destination_port != dock_port || !S.moving)
-		fail("[label]: the approach to [ship.name] didn't start its flight")
+		TEST_FAIL("[label]: the approach to [ship.name] didn't start its flight")
 		S.cancel_flight()
 		R?.end()
 		return
 
 	ship.travel_to(ship.transit_port)
 	if(ship.destination_port != ship.transit_port)
-		fail("[ship.name] couldn't start its departure countdown")
+		TEST_FAIL("[ship.name] couldn't start its departure countdown")
 		S.cancel_flight()
 		R.end()
 		return
 	if(R.state != SDR_STATE_INBOUND || S.destination_port != dock_port)
-		fail("[label]: [ship.name] starting its departure countdown called off the approach before it was committed")
+		TEST_FAIL("[label]: [ship.name] starting its departure countdown called off the approach before it was committed")
 	// What actually_travel_to() does once the ship's countdown runs out
 	ship.docking_departure_committed(ship.transit_port)
 	if(R.state != SDR_STATE_ENDED || S.active_dock || ship.visiting_requests.len || R.pa.reserved_by || R.pb.reserved_by)
-		fail("[label]: [ship.name] departing didn't call off its approach")
+		TEST_FAIL("[label]: [ship.name] departing didn't call off its approach")
 	if(S.destination_port || S.moving)
-		fail("[label]: still flying to [ship.name] after the approach was called off")
+		TEST_FAIL("[label]: still flying to [ship.name] after the approach was called off")
 	if(!S.can_move())
-		fail("[label]: has to cool down after its approach was called off before it left")
+		TEST_FAIL("[label]: has to cool down after its approach was called off before it left")
 	if(!QDELETED(dock_port) || S.temporary_destinations.len)
-		fail("[label]: calling off the approach left its temporary destination port behind")
+		TEST_FAIL("[label]: calling off the approach left its temporary destination port behind")
 	ship.cancel_flight()
 	if(S.current_port != home || ship.current_port != ship.parking_port)
-		fail("[label]: calling off the approach moved a shuttle")
+		TEST_FAIL("[label]: calling off the approach moved a shuttle")

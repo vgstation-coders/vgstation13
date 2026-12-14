@@ -570,7 +570,8 @@ var/global/list/cached_parsed_maps = list()
 
 	var/area_index = members.len
 	var/atom/instance
-	if(members[area_index] == /area/template_noop)
+	var/area_passthrough = members[area_index] == /area/template_noop
+	if(area_passthrough)
 		instance = get_area(locate(xcrd, ycrd, zcrd))
 	else
 		var/area_key = area_cache_key(members[area_index], members_attributes[area_index])
@@ -597,13 +598,6 @@ var/global/list/cached_parsed_maps = list()
 		if(collect_atoms)
 			spawned_atoms.Add(instance)
 
-	if(overwrite)
-		var/turf/old_turf = locate(xcrd, ycrd, zcrd)
-		var/static/list/blacklisted_types = list(/mob/dead/observer, /mob/dview, /atom/movable/lighting_overlay, /atom/movable/border_dummy)
-		for(var/atom/thing as anything in old_turf.contents)
-			if(!is_type_in_list(thing.type, blacklisted_types))
-				qdel(thing)
-
 	var/first_turf_index = 1
 	while(first_turf_index < area_index && !ispath(members[first_turf_index], /turf))
 		first_turf_index++
@@ -614,6 +608,16 @@ var/global/list/cached_parsed_maps = list()
 	var/last_turf_index = first_turf_index
 	while(last_turf_index + 1 < area_index && ispath(members[last_turf_index + 1], /turf))
 		last_turf_index++
+
+	//A tile that passes both its turf and its area through is left as it is, so overwriting doesn't clear what's already on it (e.g. a planet's flora around a ruin)
+	var/full_passthrough = area_passthrough && members[last_turf_index] == /turf/template_noop
+
+	if(overwrite && !full_passthrough) //make this come first so lighting overlays don't die
+		var/turf/old_turf = locate(xcrd, ycrd, zcrd)
+		var/static/list/blacklisted_types = list(/mob/dead/observer, /mob/dview, /atom/movable/lighting_overlay, /atom/movable/border_dummy)
+		for(var/atom/thing as anything in old_turf.contents)
+			if(!is_type_in_list(thing.type, blacklisted_types))
+				qdel(thing)
 
 	var/turf/loaded_turf = instance_atom(members[last_turf_index], members_attributes[last_turf_index], xcrd, ycrd, zcrd, rotate, overwrite, !collect_atoms)
 	if(first_turf_index != last_turf_index)

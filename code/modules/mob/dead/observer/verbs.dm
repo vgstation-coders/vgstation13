@@ -594,6 +594,12 @@
 /datum/hobo_preset/grey
 	species_weights = list("Human" = 200, "Vox" = 50, "Insectoid" = 50, "Diona" = 25, "Grey" = 400, "Tajaran" = 1, "Unathi" = 10)
 
+/mob/dead/observer/verb/become_planet_resident()
+	set name = "Become Planet Resident"
+	set category = "Ghost"
+	set desc = "Settle on one of this round's explored planets as one of its natives."
+	planet_residents.become_resident(src)
+
 /mob/dead/observer/verb/pai_signup()
 	set name = "Sign up as pAI"
 	set category = "Ghost"

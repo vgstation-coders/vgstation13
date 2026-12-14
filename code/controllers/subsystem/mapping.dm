@@ -150,23 +150,27 @@ var/datum/subsystem/mapping/SSmapping
 		log_startup_progress("Attempting to generate an away mission...")
 		createRandomZlevel()
 
-	if (!config.skip_fixedvault_generation)
+	if (map.skip_fixedvault_generation)
+		log_startup_progress("Not generating fixed vaults - disabled by the map")
+	else if (config.skip_fixedvault_generation)
+		log_startup_progress("Not generating fixed vaults - SKIP_FIXEDVAULT_GENERATION found in config/config.txt")
+	else
 		watch = start_watch()
 		log_startup_progress("Placing fixed space structures...")
 		generate_fixedvaults()
 		log_startup_progress("Finished placing fixed structures in [stop_watch(watch)]s.")
-	else
-		log_startup_progress("Not generating fixed vaults - SKIP_VAULT_GENERATION found in config/config.txt")
 
-	if (!config.skip_vault_generation)
+	if (map.skip_vault_generation)
+		log_startup_progress("Not generating vaults - disabled by the map")
+	else if (config.skip_vault_generation)
+		log_startup_progress("Not generating vaults - SKIP_VAULT_GENERATION found in config/config.txt")
+	else
 		watch = start_watch()
 		log_startup_progress("Placing random space structures...")
 		generate_vaults()
 		generate_asteroid_secrets()
 		make_mining_asteroid_secrets() // loops 3 times
 		log_startup_progress("Finished placing structures in [stop_watch(watch)]s.")
-	else
-		log_startup_progress("Not generating vaults - SKIP_VAULT_GENERATION found in config/config.txt")
 
 	//hobo shack generation, one shack will spawn, 1/3 chance of two shacks
 	if(!map.skip_hobo_shack)
@@ -343,6 +347,7 @@ var/datum/subsystem/mapping/SSmapping
 			message_admins("Planet '[current_planet.planet_name]' generated successfully at v-level [current_virtual_z.id] in [total_time]s")
 
 			generating = FALSE
+			SSovermap?.on_planet_generated(current_planet)
 			current_planet = null
 			current_virtual_z = null
 			current_stage = null
@@ -765,6 +770,7 @@ var/datum/subsystem/mapping/SSmapping
 	enc.placed_bounds = placed_bounds
 	enc.shuttle_reservation = shuttle_reservation
 	encounters += enc
+	SSovermap?.on_encounter_generated(enc)
 
 	message_admins("Generated encounter '[enc.encounter_name]' at v-level [encounter_vz.id] ([enc_size]x[enc_size]) with [vaults_placed] vault(s).")
 	captain_announce("Deep space scanners have detected a new anomaly: [enc.encounter_name].")

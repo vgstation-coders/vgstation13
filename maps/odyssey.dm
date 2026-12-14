@@ -5,17 +5,26 @@
 #define OUTPOST_MAX_X 110
 #define OUTPOST_MAX_Y 110
 
-//Would you believe me if I told you I had to indent these lines to prevent a compiler warning?
-	config.skip_fixedvault_generation = TRUE //this are overwritten by the map, so we need to skip them here to avoid generating vaults on top of the map's fixed vaults
-	config.skip_vault_generation = TRUE //this too lol
-	map.skip_hobo_shack = TRUE //no hobo shack on the outpost, sorry hobos
-	config.skip_holominimap_generation = TRUE //no holomaps on the odyssey
-
 /datum/map/active
 	nameShort = "odyssey"
 	nameLong = "NTEV Odyssey"
+	// Each round's ship is an Odyssey-class "NTEV" and one of these (see get_ship_name()). Not Odyssey or Theseus, which name maps.
+	ship_names = list(
+		"Albatross", "Alcyone", "Andromeda", "Antares", "Arcadia", "Argo", "Ariadne", "Astraea", "Atlas", "Aurora",
+		"Bellerophon", "Boreas", "Calliope", "Calypso", "Cassiopeia", "Celeste", "Cormorant", "Cygnus", "Daedalus", "Dauntless",
+		"Deneb", "Endeavour", "Equinox", "Erebus", "Fortitude", "Fulmar", "Galatea", "Gannet", "Halcyon", "Helios",
+		"Hesperus", "Icarus", "Intrepid", "Kestrel", "Kittiwake", "Lodestar", "Lyra", "Magellan", "Mariner", "Meridian",
+		"Nautilus", "Nereid", "Orion", "Osprey", "Pathfinder", "Pegasus", "Perseus", "Perseverance", "Petrel", "Phoenix",
+		"Pioneer", "Polaris", "Procyon", "Prospector", "Providence", "Resolute", "Rigel", "Sextant", "Sirius", "Solace",
+		"Sparrow", "Starling", "Tenacity", "Terra Nova", "Triton", "Valiant", "Vanguard", "Vega", "Venture", "Wayfarer",
+		"Zephyr",
+	)
 	map_dir = "odyssey"
 	file_dir = "odyssey"
+	skip_fixedvault_generation = TRUE //the map loads its own fixed vaults (load_custom_fixedvaults), so don't generate the generic ones on top of them
+	skip_vault_generation = TRUE //this too lol
+	skip_hobo_shack = TRUE //no hobo shack on the outpost, sorry hobos
+	disable_holominimap_generation = TRUE //no holomaps on the odyssey
 	zLevels = list(/datum/zLevel/dynamic/odyssey) //YEEHAW VLEVEL TIME
 	load_map_elements = list(
 		/datum/map_element/fixedvault/centcomm,
@@ -50,8 +59,10 @@
 	center_x = 150
 	center_y = 150
 	planet_size = 140
-	shuttle_call_label = "Begin Bluespace Jump"
-	shuttle_cancel_label = "Cancel Bluespace Jump"
+	overmap_type = /datum/overmap/odyssey
+	planet_residents_ignore_population = TRUE
+	shuttle_call_label = "Begin Recall Jump"
+	shuttle_cancel_label = "Cancel Recall Jump"
 
 	event_whitelist = list(
 		// Odyssey-native events
@@ -179,35 +190,35 @@
 			break
 
 /datum/command_alert/emergency_shuttle_called
-	name = "Bluespace Jump Warning"
+	name = "Recall Jump Warning"
 	alert_title = "Priority Announcement"
 	force_report = 1
 	alert = null
 	justification = ""
 
 /datum/command_alert/emergency_shuttle_called/announce()
-	message = "The engines are charging in preparation for the Bluespace Jump. The ship will depart in [round(emergency_shuttle.timeleft()/60)] minutes."
+	message = "The engines are charging in preparation for the Recall Jump. The ship will depart in [round(emergency_shuttle.timeleft()/60)] minutes."
 	if(justification)
 		message += " Justification: [justification]"
 	command_alert(message, alert_title, force_report, alert, noalert, small)
 
 /datum/command_alert/emergency_shuttle_recalled
-	name = "Bluespace Jump Cancelled"
+	name = "Recall Jump Cancelled"
 	alert_title = "Priority Announcement"
 	force_report = 1
 	alert = null
 
 /datum/command_alert/emergency_shuttle_recalled/announce()
-	message = "The Bluespace Jump has been cancelled."
+	message = "The Recall Jump has been cancelled."
 	command_alert(message, alert_title, force_report, alert, noalert, small)
 
 /datum/command_alert/emergency_shuttle_left
-	name = "Bluespace Jump Initiated"
+	name = "Recall Jump Initiated"
 	alert_title = "Priority Announcement"
 	force_report = 1
 
 /datum/command_alert/emergency_shuttle_left/announce()
-	message = "The Bluespace Jump has begun. Estimate [round(emergency_shuttle.timeleft()/60,1)] minutes until the NTEV Odyssey docks at Central Command."
+	message = "The Recall Jump has begun. Estimate [round(emergency_shuttle.timeleft()/60,1)] minutes until the [map.get_ship_name()] docks at Central Command."
 	command_alert(message, alert_title, force_report, alert, noalert, small)
 
 ////////////////////////////////////////////////////////////////
@@ -219,4 +230,5 @@
 #include "odyssey/shuttles.dm"
 #include "odyssey/events.dm"
 #include "odyssey/jobs.dm"
+#include "odyssey/overmap.dm"
 #endif

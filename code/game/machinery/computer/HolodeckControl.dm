@@ -433,6 +433,7 @@
 
 /turf/simulated/floor/holofloor/
 	thermal_conductivity = 0
+	fireproof = TRUE // Holograms don't burn
 
 /turf/simulated/floor/holofloor/grass
 	name = "lush Grass"

@@ -55,6 +55,14 @@
 				"<span class = 'notice'>You use \the [W] to burn away \the [src].</span>")
 			adjust_health(rand(40,70))
 			return
+	else if(W.damtype == BURN && W.force > 0) //Burns without being a flame or a hot edge, like a novaflower or a nettle
+		user.do_attack_animation(src, W)
+		user.delayNextAttack(10)
+		if(prob(30))
+			user.visible_message("<span class = 'warning'>\The [user] scorches \the [src] with \the [W].</span>",\
+			"<span class = 'notice'>You scorch \the [src] with \the [W].</span>")
+		adjust_health(W.force)
+		return
 	..()
 
 /obj/effect/biomass/proc/grow()

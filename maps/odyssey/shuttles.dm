@@ -26,12 +26,13 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/liftoff_time = 0
 	var/transit_destination_name = ""
 	var/last_planet_dock_time = 0 //world.time of last time the shuttle docked at or departed a VZ_PLANET port.
+	var/engines_jammed = FALSE // Whether the crew was last told the Vox raiders are jamming our engines, see update_engine_jam()
 
 	req_access = list(access_captain)
 
 /datum/shuttle/odyssey/initialize()
-	// share with theseus, derive ship name from map name rather than hardcoding it in strings
-	name = "[map.nameLong]"
+	// Shared with Theseus: the ship's name comes from the map rather than being hardcoded in strings
+	follow_ship_name()
 	.=..()
 	outpost_dock = add_dock(/obj/docking_port/destination/odyssey/outpost)
 	add_dock(/obj/docking_port/destination/odyssey/deep_space)
@@ -78,6 +79,23 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(map)
 		map.ship_shuttle = src
 
+/datum/shuttle/odyssey/name_after_ship()
+	var/old_name = name
+	name = map.get_ship_name()
+	if(old_name == name)
+		return
+	// Our deep space parking spot and transit level are named after us too, as is a destination we're announcing
+	for(var/obj/docking_port/destination/D in docking_ports)
+		D.areaname = replacetext(D.areaname, old_name, name)
+	transit_destination_name = replacetext(transit_destination_name, old_name, name)
+	for(var/datum/virtual_z/vz in map.getAllVLevels())
+		if(vz.linked_shuttle == src)
+			vz.name = replacetext(vz.name, old_name, name)
+
+// The port the ship starts the round at. Its name locks when it first leaves here.
+/datum/shuttle/odyssey/proc/get_home_port()
+	return outpost_dock
+
 /datum/shuttle/odyssey/proc/update_outpost_power()
 	var/at_outpost = outpost_dock && current_port == outpost_dock
 	for(var/obj/machinery/power/battery/smes/S in shuttle_contents())
@@ -108,7 +126,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 				breach_replacement = /turf/space/breach
 	if(!breach_replacement)
 		breach_replacement = /turf/space
-	var/list/turf/exterior_turfs = list()
+	var/list/turf/daylit_turfs = list()
 	for(var/turf/T in shuttle_contents())
 		// Clean up lingering beach water effects on shuttle turfs after landing
 		for(var/obj/effect/beach_water/unsimmed/W in T.vis_contents)
@@ -122,16 +140,18 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		// The base shuttle move strips weather/daynight registrations from every
 		// shuttle turf. Re-attach them for the exterior deck so it participates
 		// in rain, sunset, etc. at the new destination.
-		exterior_turfs += T
 		for(var/datum/virtual_z/other in map.vLevels)
 			if(other != vz)
 				other.daynight_turfs -= T
-		if(vz)
+		// Only every other tile gets a light, like the rest of the level. The lights stay on the
+		// ground when the ship leaves, so lighting every tile leaves a bright patch behind.
+		if(vz && IsEven(T.x) && IsEven(T.y))
 			vz.daynight_turfs |= T
+			daylit_turfs += T
 		if(dest_climate)
 			dest_climate.register_weather_turf(T, TRUE)
-	if(vz && exterior_turfs.len)
-		SSDayNight.update_turf_lighting(exterior_turfs, vz)
+	if(daylit_turfs.len)
+		SSDayNight.update_turf_lighting(daylit_turfs, vz)
 	if(vz && vz.level_type == VZ_PLANET)
 		last_planet_dock_time = world.time
 
@@ -175,10 +195,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(transit_port)
 		transit_port.areaname = "Hyperspace"
 	if(current_port != transit_port)
-		captain_announce("The [map.nameLong] will be departing to [transit_destination_name] in 30 seconds.")
+		captain_announce("The [map.get_ship_name()] will be departing to [transit_destination_name] in 30 seconds.")
 		if(istype(odyssey_transfer_shuttle?.current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 			for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in odyssey_transfer_shuttle.control_consoles)
-				C.announce("The [map.nameLong] will be departing in 30 seconds. This shuttle will undock and return to the NT Outpost.")
+				C.announce("The [map.get_ship_name()] will be departing in 30 seconds. This shuttle will undock and return to the NT Outpost.")
 		liftoff_time = world.time + get_pre_flight_delay()
 		// Seal the outer port/starboard airlocks before takeoff so nobody gets vented.
 		for(var/obj/machinery/door/airlock/A in shuttle_contents())
@@ -195,14 +215,15 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			last_planet_dock_time = world.time
 	if(!destination_port)
 		return
-	if(transit_port && get_transit_delay() && destination_port != transit_port)
+	// Overmap trips keep transit_end_time and the arrival warning up to date through the on_overmap_* hooks
+	if(!overmap_ship?.wants_transit(destination_port) && transit_port && get_transit_delay() && destination_port != transit_port)
 		transit_end_time = world.time + get_transit_delay()
 		var/dest_name = transit_destination_name
 		var/announce_delay = get_transit_delay() - 10 SECONDS
 		if(announce_delay > 0)
 			spawn(announce_delay)
 				if(destination_port)
-					captain_announce("The [map.nameLong] will be arriving at [dest_name] in 10 seconds.")
+					captain_announce("The [map.get_ship_name()] will be arriving at [dest_name] in 10 seconds.")
 	..()
 	// Start periodic engine firing if we're now in hyperspace transit
 	if(current_port == transit_port)
@@ -210,41 +231,73 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			E.start_hyperspace_firing()
 
 /datum/shuttle/odyssey/complete_flight()
-	// Stop periodic engine firing before leaving hyperspace
+	stop_transit_effects()
+	..()
+
+/datum/shuttle/odyssey/on_overmap_flight_abandoned()
+	stop_transit_effects()
+
+/// Stops periodic engine firing and the status displays' countdown once the ship is done with hyperspace
+/datum/shuttle/odyssey/proc/stop_transit_effects()
 	for(var/obj/structure/shuttle/engine/propulsion/odyssey/E in shuttle_contents())
 		E.stop_hyperspace_firing()
 	transit_end_time = 0
 	transit_destination_name = ""
-	..()
 
 /datum/shuttle/odyssey/handle_failed_landing(obj/docking_port/destination/D)
 	var/dest_name = D?.areaname
 	. = ..()
 	if(!.)
 		// The rest of the crew heard the arrival announcement, let them know we're still in hyperspace
-		captain_announce("The [map.nameLong] was unable to land at [capitalize(dest_name)]: the landing zone is obstructed. The ship is holding in hyperspace until a new destination is selected.")
+		captain_announce("The [map.get_ship_name()] was unable to land at [capitalize(dest_name)]: the landing zone is obstructed. The ship is holding in hyperspace until a new destination is selected.")
 
 /datum/shuttle/odyssey/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
-	if(bluespace_jump_state == JUMP_COMMITTED)
-		if(broadcast)
-			broadcast.announce("Bluespace jump is committed. The ship cannot be redirected.")
-		else if(user)
-			to_chat(user, "<span class='warning'>Bluespace jump is committed. The ship cannot be redirected.</span>")
+	if(jump_blocks_travel(D, broadcast, user))
 		return 0
-	if(bluespace_jump_state == JUMP_COUNTDOWN)
-		if(!istype(D, /obj/docking_port/destination/odyssey/outpost))
-			if(broadcast)
-				broadcast.announce("Bluespace jump is charging. Only the NT Outpost is available as a destination.")
-			else if(user)
-				to_chat(user, "<span class='warning'>Bluespace jump is charging. Only the NT Outpost is available as a destination.</span>")
-			return 0
+	if(raid_blocks_travel(broadcast, user))
+		return 0
 	return ..()
 
+/// While the Recall Jump charges the ship may only head for the outpost (or drop out to deep space)
+/datum/shuttle/odyssey/proc/jump_blocks_travel(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user)
+	var/msg
+	if(bluespace_jump_state == JUMP_COMMITTED)
+		msg = "The Recall Jump is committed. The ship cannot be redirected."
+	else if(bluespace_jump_state == JUMP_COUNTDOWN)
+		if(!istype(D, /obj/docking_port/destination/odyssey/outpost) && !(overmap_ship && D == overmap_ship.parking_port))
+			msg = "The Recall Jump is charging. Only the NT Outpost is available as a destination."
+	if(!msg)
+		return FALSE
+	if(broadcast)
+		broadcast.announce(msg)
+	else if(user)
+		to_chat(user, "<span class='warning'>[msg]</span>")
+	return TRUE
+
+/datum/shuttle/odyssey/overmap_can_plot(obj/docking_port/destination/D, mob/user, obj/machinery/computer/shuttle_control/broadcast)
+	return !jump_blocks_travel(D, broadcast, user) && !raid_blocks_travel(broadcast, user)
+
+/datum/shuttle/odyssey/on_overmap_eta(eta)
+	transit_end_time = eta > 0 ? world.time + eta : 0
+
+/datum/shuttle/odyssey/on_overmap_arriving(destination_name)
+	captain_announce("The [map.get_ship_name()] will be arriving at [destination_name] in 10 seconds.")
+
+/datum/shuttle/odyssey/on_overmap_rerouted(destination_name)
+	transit_destination_name = destination_name
+	captain_announce("The [map.get_ship_name()] has changed course for [destination_name].")
+
+/datum/shuttle/odyssey/on_overmap_holding(obj/docking_port/destination/D)
+	captain_announce("[capitalize(D.areaname)] is occupied. The [map.get_ship_name()] is holding position in hyperspace.")
+
 /datum/shuttle/odyssey/move_to_dock(var/obj/docking_port/D, var/ignore_innacuracy = 0, var/rotate_after = 0)
-	// Covers regular flights (pre_flight() moving us into transit), the Bluespace jump and admin moves.
+	// Covers regular flights (pre_flight() moving us into transit), the Recall Jump and admin moves.
 	if(D)
 		release_transfer_shuttle()
-	return ..()
+	var/leaving_home = D && D != current_port && current_port && current_port == get_home_port()
+	. = ..()
+	if(. && leaving_home)
+		map.lock_ship_name()
 
 /// release_transfer_shuttle() sends the crew transfer shuttle home instead of carrying it along, as long as its NT Outpost dock is free
 /datum/shuttle/odyssey/will_carry_along(datum/shuttle/S)
@@ -252,6 +305,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(S == T && T.outpost_dock && (!T.outpost_dock.docked_with || T.outpost_dock.docked_with == T.linked_port))
 		return FALSE
 	return ..()
+
+/// Whether the ship is parked in deep space and not about to leave, the only time the crew transfer shuttle may dock with it
+/datum/shuttle/odyssey/proc/parked_for_transfer()
+	var/datum/virtual_z/vz = current_port?.get_virtual_z()
+	return !moving && vz?.level_type == VZ_PARKING
 
 /// The crew transfer shuttle only docks with the ship while it is parked in deep space and was never meant to
 /// ride along. If it's dragged along it can fail to follow us out of our transit vlevel, get stranded there and
@@ -263,14 +321,14 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/obj/docking_port/destination/ship_dock = T.current_port
 	T.auto_return_timer = 0
 	if(!T.outpost_dock || T.outpost_dock.docked_with)
-		message_admins("WARNING: [T.name] is docked to the departing [map.nameLong] but its NT Outpost dock is unavailable. It will be dragged along with the ship.")
+		message_admins("WARNING: [T.name] is docked to the departing [map.get_ship_name()] but its NT Outpost dock is unavailable. It will be dragged along with the ship.")
 		return
 	for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in T.control_consoles)
-		C.announce("The [map.nameLong] is departing. Emergency undock - returning to the NT Outpost.")
+		C.announce("The [map.get_ship_name()] is departing. Emergency undock - returning to the NT Outpost.")
 	if(!T.move_to_dock(T.outpost_dock))
-		message_admins("WARNING: [T.name] failed to undock from the departing [map.nameLong]. It will be dragged along with the ship.")
+		message_admins("WARNING: [T.name] failed to undock from the departing [map.get_ship_name()]. It will be dragged along with the ship.")
 		return
-	log_game("[T.name] ([T.type]) was sent back to the NT Outpost because the [map.nameLong] departed while it was docked.")
+	log_game("[T.name] ([T.type]) was sent back to the NT Outpost because the [map.get_ship_name()] departed while it was docked.")
 	if(T.moving)
 		// Cancel whatever flight the transfer shuttle had queued, it's already home.
 		ship_dock.stop_warning_lights()
@@ -279,15 +337,97 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		T.moving = 0
 		T.reset_visuals()
 
+/// The Vox raiders' skipjack, if it's docked to our hull (at one of the breaches)
+/datum/shuttle/odyssey/proc/docked_skipjack()
+	var/datum/shuttle/vox/V = vox_shuttle
+	var/obj/docking_port/destination/D = V?.current_port
+	if(!D || !V.linked_port || D.docked_with != V.linked_port || !has_area(get_area(D)))
+		return null
+	return V
+
+/// TRUE while Vox raiders jam our engines: their skipjack is docked to our hull and their raid hasn't run out of time.
+/// A skipjack with no raid behind it (spawned by an admin, say) jams nothing.
+/datum/shuttle/odyssey/proc/raid_jams_engines()
+	if(emergency_shuttle?.departed)
+		return FALSE // Our Recall Jump left the raiders behind, see refuses_skipjack()
+	if(!docked_skipjack())
+		return FALSE
+	var/datum/faction/vox_shoal/raid = find_active_faction_by_type(/datum/faction/vox_shoal)
+	if(!raid || raid.completed || raid.time_left < 0)
+		return FALSE
+	return TRUE
+
+/// Tells the crew when the jam starts or lifts, and returns whether it's on. Called whenever the skipjack moves and on
+/// every tick of the raid, which is how the jam lifts when the raid runs out of time.
+/datum/shuttle/odyssey/proc/update_engine_jam()
+	var/jammed = raid_jams_engines()
+	if(jammed == engines_jammed)
+		return jammed
+	engines_jammed = jammed
+	if(jammed)
+		captain_announce("A hostile vessel has docked with the [map.get_ship_name()] and its docking clamps are jamming our engines. No course can be set while it remains docked.")
+		log_game("The Vox skipjack docked with the [map.get_ship_name()], jamming its engines.")
+	else if(docked_skipjack())
+		captain_announce("The docking clamps of the hostile vessel docked with the [map.get_ship_name()] have given out. Our engines are no longer jammed.")
+		log_game("The Vox raiders' jam on the [map.get_ship_name()]'s engines lifted with their skipjack still docked.")
+	else
+		captain_announce("The hostile vessel has undocked from the [map.get_ship_name()]. Our engines are no longer jammed.")
+		log_game("The Vox skipjack undocked from the [map.get_ship_name()], lifting the jam on its engines.")
+	return jammed
+
+/// travel_to() refuses every destination while the raiders jam our engines, unless we're holding in hyperspace after a
+/// failed landing: the jam mustn't strand us there.
+/datum/shuttle/odyssey/proc/raid_blocks_travel(obj/machinery/computer/shuttle_control/broadcast, mob/user)
+	if(!update_engine_jam())
+		return FALSE
+	if(current_port == transit_port)
+		return FALSE
+	var/msg = "The engines are jammed by the hostile vessel docked with us. No course can be set until it undocks."
+	if(broadcast)
+		broadcast.announce(msg)
+	else if(user)
+		to_chat(user, "<span class='warning'>[msg]</span>")
+	return TRUE
+
+/// The round-end Recall Jump leaves the raiders' skipjack behind, adrift where we were. Otherwise move_to_dock() would
+/// carry it along with us, through our transit level and on to Central Command. A flight to one of our breaches that's
+/// still counting down is called off too: refuses_skipjack() only stops new ones.
+/datum/shuttle/odyssey/proc/release_skipjack()
+	var/datum/shuttle/vox/V = vox_shuttle
+	var/obj/docking_port/destination/D = V?.destination_port
+	// Not once it's in its own hyperspace, where cancel_flight() can't stop it. The skipjack has none on our maps.
+	if(D && (!V.transit_port || V.current_port != V.transit_port) && refuses_skipjack(D))
+		V.cancel_flight()
+		for(var/obj/machinery/computer/shuttle_control/C in V.control_consoles)
+			C.announce("Flight to [D.areaname] called off: the [map.get_ship_name()] is making its Recall Jump.")
+		log_game("[V.name] ([V.type])'s flight to [D.areaname] was called off by the [map.get_ship_name()]'s Recall Jump.")
+
+	V = docked_skipjack()
+	if(!V)
+		return
+	cast_off_docked_shuttle(V, "the [map.get_ship_name()] is making its Recall Jump")
+	log_game("[V.name] ([V.type]) was undocked from the [map.get_ship_name()] before its Recall Jump.")
+	engines_jammed = FALSE // We're leaving, the crew doesn't need to hear that the jam lifted
+
+/// Once our Recall Jump has started, the raiders' skipjack can't dock at our breaches (D) again. release_skipjack()
+/// left it behind, and docking again would carry it along to Central Command.
+/datum/shuttle/odyssey/proc/refuses_skipjack(obj/docking_port/D)
+	if(!emergency_shuttle?.departed || !D)
+		return FALSE
+	return has_area(get_area(D))
+
 /obj/item/weapon/circuitboard/shuttle_control/odyssey
 	build_path = /obj/machinery/computer/shuttle_control/odyssey
 
-// gayly, Byond doesnt allow constexpr strings at type level so it has to be
-//  done here instead
+// Things named after the ship follow_ship_name() when they're made: BYOND doesn't allow non-constant strings at
+// type level, and the ship can be renamed during the round.
 /obj/item/weapon/circuitboard/shuttle_control/odyssey/initialize(mapload)
 	. = ..()
-	name = "Circuit board ([map.nameLong] Shuttle Control)"
-	desc = "A circuit board for running the [map.nameLong]'s shuttle control computer."
+	follow_ship_name()
+
+/obj/item/weapon/circuitboard/shuttle_control/odyssey/name_after_ship()
+	name = "Circuit board ([map.get_ship_name()] Shuttle Control)"
+	desc = "A circuit board for running the [map.get_ship_name()]'s shuttle control computer."
 
 /obj/machinery/computer/shuttle_control/odyssey
 	circuit = "/obj/item/weapon/circuitboard/shuttle_control/odyssey"
@@ -298,7 +438,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /obj/machinery/computer/shuttle_control/odyssey/initialize(mapload)
 	. = ..()
-	name = "[map.nameLong] shuttle control computer"
+	follow_ship_name()
+
+/obj/machinery/computer/shuttle_control/odyssey/name_after_ship()
+	name = "[map.get_ship_name()] shuttle control computer"
 
 /obj/docking_port/destination/odyssey/outpost
 	areaname = "NT Outpost"
@@ -329,7 +472,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		var/timeleft = max(0, round((odyssey_shuttle.liftoff_time - world.time) / 10, 1))
 		update_display("DEPART", "[add_zero(num2text((timeleft / 60) % 60), 2)]:[add_zero(num2text(timeleft % 60), 2)]")
 		return
-	// Bluespace jump countdown
+	// Recall Jump countdown
 	if(emergency_shuttle && emergency_shuttle.online)
 		var/line2 = emergency_shuttle.get_shuttle_timer()
 		if(length(line2) > 5)
@@ -347,35 +490,66 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/auto_return_timer = 0
 
 /datum/shuttle/odyssey_transfer/initialize()
-	name = "[map.nameLong] transfer shuttle"
+	follow_ship_name()
 	.=..()
 	add_dock(/obj/docking_port/destination/odyssey_transfer/transfer)
 	add_dock(/obj/docking_port/destination/odyssey_transfer/nt_outpost)
 	outpost_dock = locate(/obj/docking_port/destination/odyssey_transfer/nt_outpost) in docking_ports
 
+/datum/shuttle/odyssey_transfer/name_after_ship()
+	name = "[map.get_ship_name()] transfer shuttle"
+
 /datum/shuttle/odyssey_transfer/after_flight()
 	..()
 	if(istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 		// Arrived just as the ship is departing (or after it left deep space)? Don't ride along, go straight home.
-		var/datum/virtual_z/odyssey_vz = odyssey_shuttle?.current_port?.get_virtual_z()
-		if(odyssey_shuttle && (odyssey_shuttle.moving || !odyssey_vz || odyssey_vz.level_type != VZ_PARKING))
+		if(odyssey_shuttle && !odyssey_shuttle.parked_for_transfer())
 			odyssey_shuttle.release_transfer_shuttle()
 			return
 		for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in control_consoles)
-			C.announce("Docked with the [map.nameLong]. Auto-return to the NT Outpost in 60 seconds.")
+			C.announce("Docked with the [map.get_ship_name()]. Auto-return to the NT Outpost in 60 seconds.")
 		auto_return_timer = world.time + 60 SECONDS
 		spawn(60 SECONDS)
 			if(auto_return_timer && world.time >= auto_return_timer && istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer) && outpost_dock)
 				travel_to(outpost_dock)
 				auto_return_timer = 0
 
+/// The shuttle may only set out for the ship while it is parked in deep space (see try_move() below).
+/// If the ship sets off while the shuttle is on its way, the shuttle turns back to the port it left.
+/datum/shuttle/odyssey_transfer/overmap_stop_chasing(datum/overmap_object/ship/chased)
+	if(!odyssey_shuttle || chased.shuttle != odyssey_shuttle || odyssey_shuttle.parked_for_transfer())
+		return null
+	if(odyssey_shuttle.moving)
+		return "The [map.get_ship_name()] is departing."
+	return "The [map.get_ship_name()] has left deep space."
+
 /obj/docking_port/destination/odyssey_transfer/transfer/initialize(mapload)
 	. = ..()
-	areaname = "[map.nameLong] Crew Transfer Dock"
+	follow_ship_name()
+
+/obj/docking_port/destination/odyssey_transfer/transfer/name_after_ship()
+	areaname = "[map.get_ship_name()] Crew Transfer Dock"
 
 /obj/docking_port/destination/odyssey_transfer/nt_outpost/initialize(mapload)
 	. = ..()
-	areaname = "[map.nameLong] Crew Transfer Shuttle Landing Zone"
+	follow_ship_name()
+
+/obj/docking_port/destination/odyssey_transfer/nt_outpost/name_after_ship()
+	areaname = odyssey_transfer_landing_zone_name()
+
+/proc/odyssey_transfer_landing_zone_name()
+	return "[map.get_ship_name()] Crew Transfer Shuttle Landing Zone"
+
+// Docking lights find their dock by its areaname, which here is named after the ship
+/obj/machinery/docklight/odyssey_transfer
+	name = "Transfer Shuttle Docking Light"
+
+/obj/machinery/docklight/odyssey_transfer/initialize(mapload)
+	. = ..()
+	follow_ship_name()
+
+/obj/machinery/docklight/odyssey_transfer/name_after_ship()
+	id_tag = odyssey_transfer_landing_zone_name()
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer
 	icon_state = "syndishuttle"
@@ -386,33 +560,36 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer/initialize(mapload)
 	. = ..()
-	name = "[map.nameLong] Crew Transfer Shuttle control computer"
+	follow_ship_name()
+
+/obj/machinery/computer/shuttle_control/odyssey_transfer/name_after_ship()
+	name = "[map.get_ship_name()] Crew Transfer Shuttle control computer"
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer/try_move(mob/user)
 	if(istype(selected_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 		var/datum/virtual_z/odyssey_vz = odyssey_shuttle?.current_port?.get_virtual_z()
 		if(!odyssey_vz || odyssey_vz.level_type != VZ_PARKING)
-			announce("The [map.nameLong] is not in deep space. Transfer shuttle cannot dock with the [map.nameLong].")
+			announce("The [map.get_ship_name()] is not in deep space. Transfer shuttle cannot dock with the [map.get_ship_name()].")
 			return
 		if(odyssey_shuttle.moving)
-			announce("The [map.nameLong] is preparing to depart. Transfer shuttle cannot dock with the [map.nameLong].")
+			announce("The [map.get_ship_name()] is preparing to depart. Transfer shuttle cannot dock with the [map.get_ship_name()].")
 			return
 	return ..()
 
 /obj/item/weapon/circuitboard/communications/odyssey
 	build_path = /obj/machinery/computer/communications/odyssey
 
-/obj/item/weapon/circuitboard/communications/odyssey/initialize(mapload)
-	. = ..()
-	name = "Circuit board ([map.nameLong] Bridge Communications)"
-	desc = "A circuit board for running the [map.nameLong] bridge communications console."
-
+// On this map every communications board builds the ship's bridge console
 /obj/item/weapon/circuitboard/communications/initialize(mapload)
 	. = ..()
 	if(build_path == /obj/machinery/computer/communications)
-		name = "Circuit board ([map.nameLong] Bridge Communications)"
-		desc = "A circuit board for running the [map.nameLong] bridge communications console."
 		build_path = /obj/machinery/computer/communications/odyssey
+	if(build_path == /obj/machinery/computer/communications/odyssey)
+		follow_ship_name()
+
+/obj/item/weapon/circuitboard/communications/name_after_ship()
+	name = "Circuit board ([map.get_ship_name()] Bridge Communications)"
+	desc = "A circuit board for running the [map.get_ship_name()] bridge communications console."
 
 /obj/machinery/computer/communications/odyssey
 	circuit = "/obj/item/weapon/circuitboard/communications/odyssey"
@@ -429,7 +606,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			to_chat(usr, "<span class='warning'>This machinery resists your hijacking attempt!</span>")
 			return FALSE
 		usr.set_machine(src)
-		var/response = alert("Are you sure you wish to cancel the Bluespace jump?", "Confirm", "Yes", "No")
+		var/response = alert("Are you sure you wish to cancel the Recall Jump?", "Confirm", "Yes", "No")
 		if(response != "Yes")
 			return
 		if(!emergency_shuttle.online || emergency_shuttle.direction != EMERGENCY_SHUTTLE_GOING_TO_STATION)
@@ -437,11 +614,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			return
 		if(istype(emergency_shuttle, /datum/emergency_shuttle/odyssey))
 			if(odyssey_shuttle?.bluespace_jump_state == JUMP_COMMITTED)
-				to_chat(usr, "<span class='warning'>The Bluespace jump is already committed and cannot be cancelled.</span>")
+				to_chat(usr, "<span class='warning'>The Recall Jump is already committed and cannot be cancelled.</span>")
 				return
 		emergency_shuttle.recall()
-		log_game("[key_name(usr)] has cancelled the Bluespace jump.")
-		message_admins("[key_name_admin(usr)] has cancelled the Bluespace jump.", 1)
+		log_game("[key_name(usr)] has cancelled the Recall Jump.")
+		message_admins("[key_name_admin(usr)] has cancelled the Recall Jump.", 1)
 		if(!isobserver(usr))
 			shuttle_log += "\[[worldtime2text()]] Cancelled from [get_area(usr)] ([usr.x-get_world_x_offset(usr.vz())], [usr.y-get_world_y_offset(usr.vz())], [usr.vz()])."
 		setMenuState(usr, COMM_SCREEN_MAIN)
@@ -452,9 +629,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(!emergency_shuttle || emergency_shuttle.online || emergency_shuttle.departed || emergency_shuttle.shutdown)
 		return
 	emergency_shuttle.incall()
-	captain_announce("The [map.nameLong]'s bridge communications array has been destroyed; Central Command cannot authorize continued exploration operations. Automated emergency protocol engaged: the Bluespace Drive is now charging for immediate return to Central Command.")
-	log_game("Communications Console destroyed. Bluespace jump initiated.")
-	message_admins("Communications Console destroyed. Bluespace jump initiated.", 1)
+	captain_announce("The [map.get_ship_name()]'s bridge communications array has been destroyed; Central Command cannot authorize continued exploration operations. Automated emergency protocol engaged: the Recall Jump is now charging for immediate return to Central Command.")
+	log_game("Communications Console destroyed. Recall Jump initiated.")
+	message_admins("Communications Console destroyed. Recall Jump initiated.", 1)
 
 /obj/machinery/computer/communications/odyssey/set_broken()
 	. = ..()
@@ -467,7 +644,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	return ..()
 
 // Odyssey-specific emergency shuttle controller
-// Instead of calling a separate escape shuttle, the Odyssey itself performs a Bluespace jump to CentComm
+// Instead of calling a separate escape shuttle, the Odyssey itself performs a Recall Jump to CentComm
 
 #define ODYSSEY_TRANSIT_TIME 90 // 90 seconds in transit
 
@@ -490,7 +667,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	return FALSE
 
 /datum/emergency_shuttle/odyssey/panel_title()
-	return "Bluespace Jump Control ([map.nameLong])"
+	return "Recall Jump Control ([map.get_ship_name()])"
 
 /datum/emergency_shuttle/odyssey/get_panel_jump_turf()
 	if(odyssey_shuttle?.linked_area?.area_turfs?.len)
@@ -502,13 +679,13 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		if(SHUTTLE_ON_STANDBY)
 			switch(direction)
 				if(EMERGENCY_SHUTTLE_RECALLED)
-					return "<b>Bluespace jump cancelled</b> (returning to standby)"
+					return "<b>Recall Jump cancelled</b> (returning to standby)"
 				if(EMERGENCY_SHUTTLE_STANDBY)
 					return "<b>Idle</b> (engines cold)"
 				if(EMERGENCY_SHUTTLE_GOING_TO_STATION)
-					return "<b>Charging engines</b> (countdown to Bluespace jump)"
+					return "<b>Charging engines</b> (countdown to Recall Jump)"
 				if(EMERGENCY_SHUTTLE_GOING_TO_CENTCOMM)
-					return "<b>Bluespace jump in progress</b> (en route to Central Command)"
+					return "<b>Recall Jump in progress</b> (en route to Central Command)"
 		if(SHUTTLE_ON_CENTCOM)
 			return "<b>Docked at Central Command</b> (round ended)"
 	return "<b>Unknown</b>"
@@ -563,7 +740,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 				fake_recall = 0
 				return 0
 
-			// --- Timer hit zero: begin the bluespace jump ---
+			// --- Timer hit zero: begin the Recall Jump ---
 			else if(timeleft <= 0)
 				shuttle_phase("transit", 0)
 				return 1
@@ -609,7 +786,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					A.readyreset()
 			return
 		else
-			captain_announce("The Bluespace jump has been cancelled.")
+			captain_announce("The Recall Jump has been cancelled.")
 			setdirection(EMERGENCY_SHUTTLE_RECALLED)
 			online = 1
 			odyssey_shuttle.bluespace_jump_state = JUMP_NONE
@@ -618,7 +795,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /datum/emergency_shuttle/odyssey/shuttle_phase(phase, casual = 1)
 	switch(phase)
 		if("station")
-			message_admins("Emergency shuttle panel: 'move to station' is not applicable for the Odyssey Bluespace Jump.")
+			message_admins("Emergency shuttle panel: 'move to station' is not applicable for the Odyssey Recall Jump.")
 			return
 
 		if("transit")
@@ -633,6 +810,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 			odyssey_shuttle.bluespace_jump_state = JUMP_COMMITTED
 
+			// Leave the raiders' skipjack behind instead of dragging it along
+			odyssey_shuttle.release_skipjack()
+
 			// Close doors
 			for(var/obj/machinery/door/unpowered/shuttle/D in odyssey_shuttle.shuttle_contents())
 				spawn(0)
@@ -644,8 +824,12 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 				spawn()
 					P.shoot_exhaust(backward = 3)
 
+			// The jump takes over from any overmap course
+			if(odyssey_shuttle.overmap_ship?.state == OVERMAP_SHIP_TRAVELING)
+				odyssey_shuttle.overmap_ship.cancel_travel() // Stops the engines too, see on_overmap_flight_abandoned()
+
 			// Move to transit
-			if(!odyssey_shuttle.move_to_dock(odyssey_shuttle.transit_port, 0, turn(odyssey_shuttle.dir, 180)))
+			if(odyssey_shuttle.current_port != odyssey_shuttle.transit_port && !odyssey_shuttle.move_to_dock(odyssey_shuttle.transit_port, 0, turn(odyssey_shuttle.dir, 180)))
 				message_admins("WARNING: THE ODYSSEY COULDN'T MOVE TO TRANSIT! PANIC PANIC PANIC")
 
 			hyperspace_sounds("progression")
@@ -811,17 +995,44 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /obj/docking_port/destination/vox/starboard_breach/initialize(mapload)
 	. = ..()
-	areaname = "breach into the [map.nameLong] from the starboard side"
+	follow_ship_name()
+
+/obj/docking_port/destination/vox/starboard_breach/name_after_ship()
+	areaname = "breach into the [map.get_ship_name()] from the starboard side"
 
 /obj/docking_port/destination/vox/port_breach/initialize(mapload)
 	. = ..()
-	areaname = "breach into the [map.nameLong] from the port side"
+	follow_ship_name()
+
+/obj/docking_port/destination/vox/port_breach/name_after_ship()
+	areaname = "breach into the [map.get_ship_name()] from the port side"
 
 /datum/shuttle/vox/initialize()
 	.=..()
 	add_dock(/obj/docking_port/destination/vox/starboard_breach)
 	add_dock(/obj/docking_port/destination/vox/port_breach)
 	destroy_everything = 1
+
+// The skipjack left behind by the Recall Jump can't fly back to the ship's breaches
+/datum/shuttle/vox/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
+	if(odyssey_shuttle?.refuses_skipjack(D))
+		var/msg = "The [map.get_ship_name()] is making its Recall Jump and can't be boarded."
+		if(broadcast)
+			broadcast.announce(msg)
+		else if(user)
+			to_chat(user, "<span class='warning'>[msg]</span>")
+		return 0
+	return ..()
+
+// Docking at one of our breaches jams the ship's engines, leaving lifts the jam
+/datum/shuttle/vox/after_flight()
+	. = ..()
+	odyssey_shuttle?.update_engine_jam()
+
+// The jam also lifts when the raid runs out of time
+/datum/faction/vox_shoal/process()
+	. = ..()
+	odyssey_shuttle?.update_engine_jam()
 
 #undef ODYSSEY_TRANSIT_TIME
 #undef JUMP_NONE

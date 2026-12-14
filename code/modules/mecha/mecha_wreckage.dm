@@ -2,7 +2,6 @@
 ////////  Mecha wreckage   ////////
 ///////////////////////////////////
 
-
 /obj/effect/decal/mecha_wreckage
 	name = "Exosuit wreckage"
 	desc = "Remains of some unfortunate mecha. Completely unrepairable."
@@ -50,7 +49,17 @@
 	if(E.salvageable && prob(salvage_prob))
 		crowbar_salvage += E
 		E.forceMove(src)
-		E.equip_ready = 1
+		if(E.chassis)
+			//Let go of the exosuit as detach() would. Not detach() itself: some refuse while occupied or empty into the chassis.
+			//The exosuit is being deleted, and the module's pending timers only check that it still has a chassis.
+			E.chassis.equipment -= E
+			if(E.chassis.selected == E)
+				E.chassis.selected = null
+			E.purge_linked_spell()
+			E.chassis = null
+		E.set_ready_state(1)
+		if(E.toggleable)
+			E.set_active(FALSE)
 		E.reliability = round(rand(E.reliability/3,E.reliability))
 	else
 		E.forceMove(get_turf(src))
@@ -127,7 +136,6 @@
 	else
 		..()
 	return
-
 
 /obj/effect/decal/mecha_wreckage/gygax
 	name = "Gygax wreckage"
@@ -245,7 +253,6 @@
 								/obj/item/weapon/circuitboard/mecha/durand/main)
 	welder_salvage += pick_random_loot(parts)
 
-
 /obj/effect/decal/mecha_wreckage/durand/old
 	name = "Durand wreckage"
 	icon_state = "old_durand-broken"
@@ -253,7 +260,6 @@
 /obj/effect/decal/mecha_wreckage/phazon
 	name = "Phazon wreckage"
 	icon_state = "phazon-broken"
-
 
 /obj/effect/decal/mecha_wreckage/odysseus
 	name = "Odysseus wreckage"

@@ -86,6 +86,9 @@ CREATE TABLE limbs (
     r_hand      TEXT,
     heart       TEXT,
     eyes        TEXT,
+    chest       TEXT,
+    groin       TEXT,
+    head        TEXT,
     FOREIGN KEY ( player_ckey, player_slot ) REFERENCES players ( player_ckey, player_slot ) ON DELETE CASCADE,
     UNIQUE ( player_ckey, player_slot )
 );

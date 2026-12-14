@@ -384,6 +384,7 @@ var/list/potential_bonus_items = list(
 	vend_reply = "Happy hunting!"
 	unhackable = TRUE
 	accepted_coins = list(/obj/item/weapon/coin/raider)
+	mind_ui_schema = "vending_raider"
 	premium = list(
 		/obj/item/weapon/storage/box/large/vox_equipment/medic = 2,
 		/obj/item/weapon/storage/box/large/vox_equipment/saboteur = 2,
