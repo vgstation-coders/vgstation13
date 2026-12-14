@@ -485,6 +485,14 @@
 
 /obj/machinery/conveyor_switch/initialize(mapload)
 	. = ..()
+	if(mapload && !id_tag)
+		return INITIALIZE_HINT_LATELOAD // Mapped belts without an ID tag get theirs in LateInitialize()
+	pick_id_tag()
+
+/obj/machinery/conveyor_switch/LateInitialize()
+	pick_id_tag()
+
+/obj/machinery/conveyor_switch/proc/pick_id_tag()
 	if(!id_tag)
 		for(var/obj/machinery/conveyor/conveyor in orange(src,1))
 			if(conveyor && conveyor.id_tag)

@@ -5,8 +5,14 @@ var/datum/subsystem/atoms/SSatoms
 	init_order = SS_INIT_ATOMS
 	flags      = SS_NO_FIRE
 
-	/// Atoms that asked for late initialization (returned INITIALIZE_HINT_LATELOAD during mapload).
+	/// Atoms that asked for late initialization (returned INITIALIZE_HINT_LATELOAD during mapload), each with the
+	/// run that owns it: a map load's batch source, or null for the world sweep. A run late-initializes only its own,
+	/// so a load doesn't run another load's LateInitialize() while that one is still initializing its atoms.
 	var/list/late_init_atoms = list()
+	/// The run initializing atoms right now (see late_init_atoms), and the atoms it has initialized so far,
+	/// those that initialize() procs create included. Set only while an atom initializes or late-initializes.
+	var/current_run
+	var/list/current_run_atoms
 	/// Tracks bad initialize() calls: atom type || bitflags of problems (see BAD_INIT_* defines).
 	var/list/BadInitializeCalls = list()
 	// Current initialization state: the base /datum/subsystem/initialized var, holding one of
@@ -57,17 +63,19 @@ var/datum/subsystem/atoms/SSatoms
 /datum/subsystem/atoms/proc/map_loader_stop(source)
 	var/list/atoms = close_batch(source)
 	if(map_load_batches.len)
-		// An enclosing load is still open: its batch initializes these too.
+		// An enclosing load is still open: its batch initializes these too, and late-initializes those that asked
 		var/list/outer = map_load_batches[map_load_batches.len]
 		outer[2] += atoms
+		for(var/atom/A in late_init_atoms)
+			if(late_init_atoms[A] == source)
+				late_init_atoms[A] = outer[1]
 		return list()
 	if(paused_batches.len)
 		// Another load is yielding. Initialize these now, as atoms made outside a load are.
 		initialized = base_initialized
 	if(initialized == INITIALIZATION_INSSATOMS)
 		return list() // Not started yet: the world sweep initializes everything.
-	InitializeAtoms(atoms)
-	return atoms
+	return atoms | InitializeAtoms(atoms, source)
 
 /// Lets atoms created while a loader yields initialize normally; resume with map_loader_resume().
 /datum/subsystem/atoms/proc/map_loader_pause(source)
@@ -109,9 +117,10 @@ var/datum/subsystem/atoms/SSatoms
  * the state outside the batch applies instead. Otherwise every atom in the world is considered, and the
  * caller sets the state.
  */
-/datum/subsystem/atoms/proc/InitializeAtoms(list/atoms)
+/datum/subsystem/atoms/proc/InitializeAtoms(list/atoms, source)
 	if(initialized == INITIALIZATION_INSSATOMS)
-		return
+		return list()
+	var/list/run_atoms = list()
 
 	// For a batch, the state in effect outside it. A list, so it stays current if CreateAtoms() runtimes.
 	var/list/outer_state
@@ -119,23 +128,36 @@ var/datum/subsystem/atoms/SSatoms
 		outer_state = list(initialized)
 		initialized = INITIALIZATION_INNEW_MAPLOAD
 
-	CreateAtoms(atoms, outer_state)
+	CreateAtoms(atoms, outer_state, source, run_atoms)
 
-	// Until none are left: an atom a LateInitialize() creates may ask for its own
+	// Until none are left: an atom a LateInitialize() creates may ask for its own.
+	// The world sweep takes every one left, like the atoms it initializes.
 	var/late_count = 0
-	while(late_init_atoms.len)
-		var/list/late = late_init_atoms
-		late_init_atoms = list()
+	while(TRUE)
+		var/list/late = list()
+		for(var/atom/A in late_init_atoms)
+			if(!atoms || late_init_atoms[A] == source)
+				late += A
+		if(!late.len)
+			break
+		late_init_atoms -= late
 		late_count += late.len
 		for(var/atom/A in late)
 			if(QDELETED(A))
 				continue
+			var/previous_run = current_run
+			var/list/previous_run_atoms = current_run_atoms
+			current_run = source
+			current_run_atoms = run_atoms
 			A.LateInitialize()
+			current_run = previous_run
+			current_run_atoms = previous_run_atoms
 	if(late_count)
 		log_debug("Late initialized [late_count] atoms", FALSE)
 
 	if(outer_state)
 		initialized = outer_state[1]
+	return run_atoms
 
 /**
  * Actually calls initialize(TRUE) on the atoms. Exists so a runtime in the initialization logic
@@ -145,8 +167,10 @@ var/datum/subsystem/atoms/SSatoms
  * this proc sleeps, so atoms other code creates meanwhile initialize as they would outside the batch,
  * and it is updated on waking, as another load may have changed the state in the meantime.
  */
-/datum/subsystem/atoms/proc/CreateAtoms(list/atoms, list/outer_state)
+/datum/subsystem/atoms/proc/CreateAtoms(list/atoms, list/outer_state, source, list/run_atoms)
 	var/list/mapload_arg = list(TRUE)
+	var/previous_run = current_run
+	var/list/previous_run_atoms = current_run_atoms
 
 	if(atoms)
 		for(var/I in 1 to atoms.len)
@@ -159,12 +183,24 @@ var/datum/subsystem/atoms/SSatoms
 					initialized = INITIALIZATION_INNEW_MAPLOAD
 					if(!A || A.initialized) // Initialized while we slept
 						continue
+				previous_run = current_run
+				previous_run_atoms = current_run_atoms
+				current_run = source
+				current_run_atoms = run_atoms
 				InitAtom(A, TRUE, mapload_arg)
+				current_run = previous_run
+				current_run_atoms = previous_run_atoms
 	else
 		// Atoms created while this sleeps initialize at once with mapload TRUE, so none is missed.
 		for(var/atom/A in world)
 			if(!A.initialized)
+				previous_run = current_run
+				previous_run_atoms = current_run_atoms
+				current_run = null
+				current_run_atoms = run_atoms
 				InitAtom(A, FALSE, mapload_arg)
+				current_run = previous_run
+				current_run_atoms = previous_run_atoms
 				if(TICK_CHECK)
 					stoplag()
 
@@ -188,6 +224,8 @@ var/datum/subsystem/atoms/SSatoms
 		BadInitializeCalls[A.type] |= BAD_INIT_QDEL_BEFORE
 		return TRUE
 
+	if(current_run_atoms)
+		current_run_atoms += A
 	var/start_tick = world.timeofday
 	var/hint = A.initialize(arglist(arguments))
 	var/time = world.timeofday - start_tick
@@ -200,7 +238,12 @@ var/datum/subsystem/atoms/SSatoms
 			// pass
 		if(INITIALIZE_HINT_LATELOAD)
 			if(arguments[1]) // mapload
-				late_init_atoms += A
+				// Its run's, or for one that initializes in New() while a load is open (INITIALIZE_IMMEDIATE), that load's
+				var/owner = current_run
+				if(!current_run_atoms && map_load_batches.len)
+					var/list/batch = map_load_batches[map_load_batches.len]
+					owner = batch[1]
+				late_init_atoms[A] = owner
 			else
 				A.LateInitialize()
 		if(INITIALIZE_HINT_QDEL)

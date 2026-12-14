@@ -98,6 +98,50 @@
 	if(parent.child in SSatoms.late_init_atoms)
 		fail("Atom made by a batch atom's LateInitialize(): expected it out of SSatoms.late_init_atoms, found it there")
 
+// A load late-initializes only its own atoms. Another load's may wait for atoms that load hasn't initialized yet,
+// while that one yields.
+/datum/unit_test/map_load_batch/late_owner/start()
+	var/obj/unit_test_init_probe/others = new(get_test_turf(2, 1))
+	others.late_ran = FALSE
+	SSatoms.late_init_atoms[others] = "unit test: another load"
+	var/batch = "unit test batch [type]"
+	SSatoms.map_loader_begin(batch)
+	var/obj/unit_test_init_probe/own = new(get_test_turf(1, 1))
+	SSatoms.map_loader_stop(batch)
+	var/still_waiting = (others in SSatoms.late_init_atoms)
+	SSatoms.late_init_atoms -= others
+	if(!own.late_ran)
+		fail("Batch atom: expected its LateInitialize() to have run when map_loader_stop() returned, it hadn't")
+	if(others.late_ran)
+		fail("Another load's atom: expected its LateInitialize() left to that load, this batch ran it")
+	if(!still_waiting)
+		fail("Another load's atom: expected it still in SSatoms.late_init_atoms, it was taken out")
+
+/// Makes another probe from its initialize(), as a spawner does
+/obj/unit_test_init_probe/maker
+	var/obj/unit_test_init_probe/made
+
+/obj/unit_test_init_probe/maker/initialize(mapload)
+	. = ..()
+	made = new /obj/unit_test_init_probe(loc)
+
+// map_loader_stop() returns what the batch's initialize() procs made too, so a map load connects the pipes a
+// spawner makes along with the mapped ones
+/datum/unit_test/map_load_batch/made_while_initializing/start()
+	var/batch = "unit test batch [type]"
+	SSatoms.map_loader_begin(batch)
+	var/obj/unit_test_init_probe/maker/maker = new(get_test_turf(1, 1))
+	var/list/initialized_atoms = SSatoms.map_loader_stop(batch)
+	if(!maker.made?.initialized)
+		fail("Atom made by a batch atom's initialize(): expected it made and initialized, found [maker.made ? "it uninitialized" : "none"]")
+		return
+	if(maker.made.got_mapload != TRUE)
+		fail("Atom made by a batch atom's initialize(): expected mapload TRUE, it got [maker.made.got_mapload]")
+	if(!(maker in initialized_atoms))
+		fail("Batch atom: expected it in what map_loader_stop() returned, it isn't")
+	if(!(maker.made in initialized_atoms))
+		fail("Atom made by a batch atom's initialize(): expected it in what map_loader_stop() returned, it isn't")
+
 // A requests console makes its landline in New(), so on a map the landline is in the batch too
 /datum/unit_test/map_load_batch/landline/start()
 	var/batch = "unit test batch [type]"
