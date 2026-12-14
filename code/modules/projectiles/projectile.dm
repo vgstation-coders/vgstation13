@@ -437,6 +437,9 @@ var/list/impact_master = list()
 	trace.Turn(target_angle+45)									//then we rotate it so it matches the bullet's angle
 	trace.Crop(WORLD_ICON_SIZE+1-pixel_x,WORLD_ICON_SIZE+1-pixel_y,WORLD_ICON_SIZE*2-pixel_x,WORLD_ICON_SIZE*2-pixel_y)		//lastly we crop a 32x32 square in the icon whose offset matches the projectile's pixel offset *-1
 	overlays += trace
+	if(!bullet_mark_icons)
+		bullet_mark_icons = list()
+	bullet_mark_icons += trace
 
 /obj/item/projectile/Cross(atom/movable/mover, turf/target, height=1.5, air_group = 0)
 	if(air_group || (height==0))

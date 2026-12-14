@@ -133,15 +133,20 @@
 		summary += "[field] [trip_counts[field]]"
 	world.log << "[type]: [label]: [summary.len ? "differences: [jointext(summary, ", ")]" : "no differences"]"
 
-// Puts a decal and a canister connected to a connector port on a free floor of S, and a decal on a plated catwalk if it
-// has one, so every trip checks that they come back as they left (#34109, #18050), whether or not the map has any.
-// Returns what remove_fixtures() takes away.
+// Puts a decal and a canister connected to a connector port on a free floor of S, a decal on a plated catwalk if it has
+// one, and a bullet hole in a wall, so every trip checks that they come back as they left (#34109, #18050), whether or
+// not the map has any. Returns what remove_fixtures() takes away.
 /datum/unit_test/shuttle_round_trip/proc/add_fixtures(datum/shuttle/S)
 	. = list()
 	var/turf/simulated/floor/catwalk = free_floor(S, TRUE)
 	if(catwalk)
 		catwalk.AddDecal(image('icons/effects/floor_decals.dmi', icon_state = "siding", dir = NORTH))
 		. += catwalk
+	for(var/turf/simulated/wall/W in S.hull_turfs())
+		if((W.turf_flags & SHUTTLE_TURF) && !W.bullet_marks)
+			W.add_bullet_mark("peephole", 0)
+			. += W
+			break
 	var/turf/simulated/floor/F = free_floor(S)
 	if(!F)
 		world.log << "[type]: [S.name] has no free floor for a decal and a canister"
@@ -158,6 +163,11 @@
 		if(isturf(thing))
 			var/turf/T = thing
 			T.ClearDecals()
+			if(T.bullet_mark_icons)
+				for(var/icon/mark in T.bullet_mark_icons)
+					T.overlays -= mark
+				T.bullet_mark_icons = null
+				T.bullet_marks = 0
 		else if(!QDELETED(thing))
 			qdel(thing)
 
@@ -337,6 +347,7 @@
 	R["layer"] = T.layer
 	R["overlays"] = T.overlays.len
 	R["underlays"] = T.underlays.len
+	R["bullet_marks"] = T.bullet_marks
 	R["paint"] = describe_paint(T.paint_overlay, T)
 	var/list/decals = list()
 	for(var/image/decal in T.turfdecals)

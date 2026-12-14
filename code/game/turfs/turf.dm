@@ -54,6 +54,7 @@
 
 	// left by bullets that went all the way through
 	var/bullet_marks = 0
+	var/list/bullet_mark_icons // Their pictures, which are in our overlays, kept so a shuttle can carry them (see transfer_to())
 	penetration_dampening = 10
 	// if STANDING     ON THE EDGE        OF THE z-level will transition you to another
 	var/can_border_transition = 0
@@ -721,6 +722,10 @@ var/highest_player_entry = 0
 		new_turf.transform = transform
 	new_turf.underlays = underlays
 	new_turf.bullet_marks = bullet_marks
+	new_turf.bullet_mark_icons = bullet_mark_icons
+	for(var/icon/mark in bullet_mark_icons)
+		new_turf.overlays += mark
+	bullet_mark_icons = null
 	new_turf.player_entries = player_entries // For the heatmap
 	player_entries = 0
 
