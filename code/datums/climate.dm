@@ -28,7 +28,7 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	var/starting_weather_type = null // The initial weather type for this climate
 	var/weather_image_type = /obj/effect/weather_holder // The type of weather holder this climate uses
 	var/obj/effect/weather_holder/weather_image = null // The weather holder object for this climate
-	var/list/weather_turfs = list() // All turfs affected by this climate (includes snow turfs and other outdoor turfs). Associative (turf = TRUE) so membership checks don't scan the list.
+	var/alist/weather_turfs = alist() // All turfs affected by this climate (includes snow turfs and other outdoor turfs), as turf = TRUE. An alist, so adding, removing and checking a turf never scans it.
 
 /datum/climate/New(var/datum/virtual_z/vz,var/random_starting_weather = FALSE)
 	..()
@@ -59,13 +59,11 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 		return
 	if(!force)
 		if(!isopensurface(T.loc))
+			// A turf registered while outdoors that is now under a roof (e.g. a camp loaded over open ground) must lose its weather image too, not just its place in the list
 			if(weather_turfs[T])
-				weather_turfs -= T
+				unregister_weather_turf(T)
 			return
-	if(!weather_turfs[T])
-		//Append first, then mark: setting a new key directly scans the whole list, like |= does.
-		weather_turfs += T
-		weather_turfs[T] = TRUE
+	weather_turfs[T] = TRUE
 	if(weather_image)
 		T.vis_contents |= weather_image
 

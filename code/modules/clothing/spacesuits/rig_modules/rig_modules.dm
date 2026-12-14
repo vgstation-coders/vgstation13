@@ -9,6 +9,10 @@
 	var/obj/item/clothing/suit/space/rig/rig
 	var/activated = FALSE
 	var/active_power_usage = 0 //Energy consumption per tick
+	var/toggleable = TRUE //FALSE for passive modules that are always running and have nothing to switch
+	var/manual_disabled = FALSE //Set when the wearer turns the module off; kept across suit reseals
+	var/radial_icon = 'icons/obj/rig_module_radial.dmi'
+	var/radial_icon_state = null //State prefix in radial_icon; _on/_off is appended
 	var/complexity = RIG_MODULE_COST_MINOR //Budget this module consumes on its host suit
 
 	var/list/incompatible_modules = list() //Module types that cannot share a suit with this one
@@ -113,6 +117,7 @@
 	desc = "Self-lubricating joints allow for ease of movement when walking in a rigsuit."
 	complexity = RIG_MODULE_COST_LOW
 	active_power_usage = 10
+	radial_icon_state = "speed"
 	incompatible_modules = list(/obj/item/rig_module/speed_boost/overdrive)
 
 	var/boost_factor = RIG_SPEED_BOOST_FACTOR
@@ -152,7 +157,7 @@
 	name = "articulated spine"
 	desc = "Lets passer-bys read your health from a distance."
 	complexity = RIG_MODULE_COST_MINOR
-
+	toggleable = FALSE
 
 /obj/item/rig_module/health_readout/examine_addition(mob/user)
 	if(!ishuman(rig.wearer))
@@ -166,6 +171,7 @@
 	name = "tank pressurizer"
 	desc = "When in atmosphere, syphons from the air to refill the tank connected to your internals."
 	complexity = RIG_MODULE_COST_LOW
+	radial_icon_state = "tank"
 
 	var/gas_id
 	var/amount = 50
@@ -258,6 +264,7 @@
 	desc = "Brings the suit it is installed into up to plasma environment standards."
 	complexity = RIG_MODULE_COST_LOW
 	active_power_usage = 5
+	radial_icon_state = "plasma"
 
 /obj/item/rig_module/plasma_proof/activate()
 	if(!check_activate())
@@ -288,6 +295,7 @@
 	desc = "A flexible tissue with a number of sensors stretched between its surface and interior of the suit. When these sensors detected an impact, the artificial muscle reacts instantaneously, contracting and diffusing the damage."
 	complexity = RIG_MODULE_COST_EXTREME
 	active_power_usage = 100
+	radial_icon_state = "muscle"
 
 /obj/item/rig_module/muscle_tissue/activate()
 	if(!check_activate(TRUE))
@@ -301,13 +309,14 @@
 	..()
 
 /obj/item/rig_module/muscle_tissue/deactivate()
-	if(!check_deactivate(TRUE))
+	if(!check_deactivate())
 		return
 	var/mob/living/carbon/human/H = rig.wearer
-	H.mutations.Remove(M_HULK)
-	H.update_mutations()
+	if(ishuman(H)) //The wearer may be gone or non-human; the mutation only comes off a human.
+		H.mutations.Remove(M_HULK)
+		H.update_mutations()
 	say_to_wearer("Reactive sensors offline.")
-	rig.canremove = TRUE
+	rig.canremove = !rig.current_glue_state //Superglue keeps the suit on; only clear the module's own lock.
 	say_to_wearer("Safety lock disabled.")
 	..()
 
@@ -318,6 +327,7 @@
 	desc = "A bewilderingly complex bundle of optic fibers and silicon photonic circuitry."
 	complexity = RIG_MODULE_COST_LOW
 	active_power_usage = 1
+	radial_icon_state = "emp"
 
 /obj/item/rig_module/emp_shield/emp_act(severity)
 	var/obj/item/weapon/cell/C = rig?.get_cell()
@@ -332,6 +342,7 @@
 	desc = "Its acronym, R.A.D., and full name both convey the application of this module. By using similar technology as radiation collectors it protects the suit wearer from incoming radiation until its collectors are full. It can be reset by using a suit storage unit's cleaning operation."
 	complexity = RIG_MODULE_COST_MINOR
 	active_power_usage = 1
+	radial_icon_state = "rad"
 	incompatible_modules = list(/obj/item/rig_module/rad_shield/adv)
 
 	var/event_key
@@ -346,7 +357,7 @@
 	var/threshold_announced = 0 //Will record the last threshold surpassed to avoid spam messages. This resets when the RAD is recharged.
 
 /obj/item/rig_module/rad_shield/New()
-	..()
+	. = ..()
 	first_threshold = max_capacity * 0.5
 	second_threshold = max_capacity * 0.75
 	third_threshold = max_capacity * 0.9
@@ -434,6 +445,7 @@
 	name = "hardsuit capacity expander"
 	desc = "An auxiliary power bus and mounting rail that gives a hardsuit room for more modules than its frame was built for."
 	complexity = 0 //It must not consume the capacity it provides.
+	toggleable = FALSE //Passive: it has nothing to switch in the radial menu.
 	var/capacity_bonus = RIG_EXPANSION_CAPACITY
 
 /obj/item/rig_module/expansion/installed(var/mob/user)
