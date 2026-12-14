@@ -1,9 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- rscadd: 'Added a Full Body Prosthesis for Humans: new Chest, Groin and Head rows
-    (and an 11-part shortcut) in character setup, and robotics can now robotize an
-    existing body in place with robot parts.'
-- tweak: Robotic limbs now leave oil and robot debris when destroyed, damage to a
-    robotic chest, groin or head counts toward health, and torsos can no longer be
-    severed.
