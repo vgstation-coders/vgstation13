@@ -377,6 +377,8 @@
 	animate(gNightmare, transform = matrix()*3, time = 5 SECONDS)
 
 /obj/machinery/vending/old_vendotron/proc/neoUltraCapitalismMode(mob/user)
+	if(!isturf(loc)) // already walking around inside its mob: EMPs reach it there
+		return
 	visible_message("<span class='big danger'>\The [src] engages neo-ultra-capitalism mode!</span>")
 	do_flick(src, "Old_Vendotron-transform", 25)
 	var/mob/living/simple_animal/hostile/old_vendotron/madVendor = new /mob/living/simple_animal/hostile/old_vendotron(loc)
