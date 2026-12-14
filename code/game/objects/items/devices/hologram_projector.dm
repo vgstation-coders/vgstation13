@@ -69,6 +69,15 @@
 	if(istype(mine))
 		mine.spawn_pai_hologram()
 
+/obj/item/device/hologram_projector/proc/return_to_pai()
+	set category = "pAI Commands"
+	set name = "Return to pAI"
+	set desc = "Dismiss your hologram and return to your pAI card."
+
+	var/mob/living/simple_animal/hologram/advanced/projector/holo = usr
+	if(istype(holo) && holo.projector)
+		holo.projector.clear_holo()
+
 /obj/item/device/hologram_projector/emp_act()
 	if(holoperson)
 		clear_holo()

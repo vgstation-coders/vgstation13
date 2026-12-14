@@ -24,23 +24,29 @@
 	var/obj/item/device/paicard/card = pai.card
 	var/obj/item/device/hologram_projector/projector = allocate(/obj/item/device/hologram_projector, get_test_centre())
 	var/toggle_path = /obj/item/device/hologram_projector/proc/spawn_hologram
+	var/return_path = /obj/item/device/hologram_projector/proc/return_to_pai
 
 	projector.install_pai(card)
 	TEST_ASSERT_NOTNULL(projector.holoperson, "The projector did not spawn a hologram.")
-	TEST_ASSERT(count_verb(projector.holoperson, toggle_path), "The hologram does not have the form-toggle verb.")
-	TEST_ASSERT_EQUAL(count_verb(pai, toggle_path), 1, "The pAI does not have exactly one form-toggle verb.")
+	TEST_ASSERT_EQUAL(count_verb(projector.holoperson, return_path), 1, "The hologram does not have exactly one Return to pAI verb.")
+	TEST_ASSERT_EQUAL(count_verb(projector.holoperson, toggle_path), 0, "The hologram holds the pAI's Spawn Hologram verb.")
+	TEST_ASSERT_EQUAL(count_verb(pai, toggle_path), 1, "The pAI does not have exactly one Spawn Hologram verb.")
+	TEST_ASSERT_EQUAL(count_verb(pai, return_path), 0, "The pAI form holds the hologram's Return to pAI verb.")
 
 	for(var/i in 1 to 3)
 		var/mob/living/simple_animal/hologram/advanced/projector/holo = projector.holoperson
 		TEST_ASSERT_NOTNULL(holo, "No hologram to toggle on pass [i].")
+		TEST_ASSERT_EQUAL(count_verb(holo, return_path), 1, "The hologram does not have exactly one return verb on pass [i].")
+		TEST_ASSERT_EQUAL(count_verb(holo, toggle_path), 0, "The hologram holds the spawn verb on pass [i].")
 		usr = holo
-		call(holo, toggle_path)()
+		call(holo, return_path)()
 		usr = null
 		TEST_ASSERT(QDELETED(holo), "The hologram survived the toggle on pass [i].")
 		TEST_ASSERT_NULL(projector.holoperson, "The projector kept the hologram on pass [i].")
 		TEST_ASSERT(!QDELETED(pai), "Toggling out of the hologram killed the pAI on pass [i].")
 		TEST_ASSERT_EQUAL(projector.integratedpai, card, "Toggling out of the hologram unslotted the card on pass [i].")
-		TEST_ASSERT_EQUAL(count_verb(pai, toggle_path), 1, "Toggling duplicated the pAI's form-toggle verb on pass [i].")
+		TEST_ASSERT_EQUAL(count_verb(pai, toggle_path), 1, "Toggling duplicated the pAI's Spawn Hologram verb on pass [i].")
+		TEST_ASSERT_EQUAL(count_verb(pai, return_path), 0, "Toggling left the return verb on the pAI on pass [i].")
 		if(i < 3)
 			projector.spawn_pai_hologram()
 			TEST_ASSERT_NOTNULL(projector.holoperson, "The projector did not respawn the hologram on pass [i].")
@@ -64,3 +70,5 @@
 	TEST_ASSERT_NOTNULL(projector.holoperson, "The recruited observer did not become a hologram.")
 	TEST_ASSERT_NULL(projector.integratedpai, "The test projector has a pAI card slotted.")
 	TEST_ASSERT_EQUAL(projector.holoperson.dexterity_check(), FALSE, "A ghost-recruited hologram is dexterous.")
+	TEST_ASSERT_EQUAL(count_verb(projector.holoperson, /obj/item/device/hologram_projector/proc/return_to_pai), 0, "A ghost-recruited hologram got the Return to pAI verb.")
+	TEST_ASSERT_EQUAL(count_verb(projector.holoperson, /obj/item/device/hologram_projector/proc/spawn_hologram), 0, "A ghost-recruited hologram got the pAI Spawn Hologram verb.")
