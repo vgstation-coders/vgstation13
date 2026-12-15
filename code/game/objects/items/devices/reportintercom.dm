@@ -21,15 +21,19 @@
 			return
 	var/input = input(user, "Please enter anything you want. Anything.", "What?", "") as message|null
 	var/customname = input(user, "Pick a title for the report.", "Title") as text|null
+	input = copytext_char(input, 1, MAX_MESSAGE_LEN)
+	customname = copytext_char(customname, 1, MAX_NAME_LEN)
 	if(!input)
 		return
 	if(!customname)
 		customname = "Nanotrasen Update"
+	// command_alert() escapes what it is given, but the paper and the console show their text as HTML.
+	var/paper_text = replacetext(html_encode(input), "\n", "<BR>")
 	for (var/obj/machinery/computer/communications/C in machines)
 		if(! (C.stat & (FORCEDISABLE|BROKEN|NOPOWER) ) )
 			var/obj/item/weapon/paper/P = new /obj/item/weapon/paper( C.loc )
 			P.name = "'[command_name()] Update.'"
-			P.info = input
+			P.info = paper_text
 			P.update_icon()
 			C.messagetitle.Add("[command_name()] Update")
 			C.messagetext.Add(P.info)

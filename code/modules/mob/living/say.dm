@@ -439,7 +439,8 @@ var/list/headset_modes = list(
 
 /mob/living/proc/check_emote(message)
 	if(copytext(message, 1, 2) == "*" && is_letter(text2ascii(message, 2)))
-		emote(copytext(message, 2))
+		// Emotes build chat HTML straight from this text, the same as the Me verb, so it gets escaped the same way here.
+		emote(html_encode(copytext(message, 2)))
 		return 1
 
 

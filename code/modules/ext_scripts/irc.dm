@@ -11,7 +11,6 @@
 			a+=" --host=\"[config.irc_bot_host]\""
 		if(config.irc_bot_port)
 			a+=" --port=\"[config.irc_bot_port]\""
-			msg=replacetext(msg,"\"","\\\"")
 		ext_python("ircbot_message.py", "[a] [escape_shell_arg(msg)]")
 
 /proc/send2mainirc(var/msg)
