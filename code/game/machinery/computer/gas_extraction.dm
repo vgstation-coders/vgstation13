@@ -26,8 +26,17 @@
 	light_color = LIGHT_COLOR_CYAN
 
 	id_tag = "gas_extractor_console"
+	ui_while_inoperable = TRUE // its screen shows when it's broken: see ui_status()
 
 	var/datum/weakref/linked_miner_ref
+
+// A window open when the console breaks stays open to show that, but takes no input. Unpowered, it closes like any machine's
+/obj/machinery/computer/gas_extraction/ui_status(mob/user, datum/ui_state/state)
+	if(stat & (NOPOWER|MAINT|FORCEDISABLE))
+		return UI_CLOSE
+	. = ..()
+	if(stat & BROKEN)
+		. = min(., UI_UPDATE)
 
 /obj/machinery/computer/gas_extraction/initialize()
 	..()
