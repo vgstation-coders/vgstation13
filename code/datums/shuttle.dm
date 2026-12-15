@@ -614,6 +614,8 @@
 
 	moving = 0
 	previous_port = null
+	// Short hops, like lifting off into a planet's orbit, would otherwise wait for SSovermap's next shuttle scan
+	overmap_ship?.refresh_anchor()
 
 //Called by complete_flight() when the shuttle couldn't move to its destination (usually because something, like another shuttle, is in the way)
 //Planetary landing zones get one retry at a freshly picked landing zone. Otherwise the shuttle stays where it is so the crew can pick another destination
