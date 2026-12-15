@@ -78,7 +78,8 @@ will need these:
     enabled.
   - `tools/build/build tgui-dev --no-hot` - Disable hot module replacement
     (helps when doing development on IE8).
-- `tools/build/build tgui-lint` - Show (and auto-fix) problems with the code.
+- `tools/build/build tgui-lint` - Show (and auto-fix) problems with the code,
+  using [Biome](https://biomejs.dev/) and the TypeScript compiler.
 - `tools/build/build tgui-test` - Run unit and integration tests.
 - `tools/build/build tgui-analyze` - Run a bundle analyzer.
 - `tools/build/build tgui-bench` - Run benchmarks.
@@ -101,7 +102,10 @@ Run `yarn install` once to install tgui dependencies.
   - `yarn tgui:dev --debug` - Run server with debug logging enabled.
   - `yarn tgui:dev --no-hot` - Disable hot module replacement (helps when doing
     development on IE8).
-- `yarn tgui:lint` - Show (and auto-fix) problems with the code.
+- `yarn tgui:lint` - Show problems with the code, using Biome (configured in
+  `biome.json`).
+- `yarn tgui:lint-fix` - Same, and fix what Biome can fix safely (including
+  import order).
 - `yarn tgui:tsc` - Check code with TypeScript compiler.
 - `yarn tgui:test` - Run unit and integration tests.
 - `yarn tgui:analyze` - Run a bundle analyzer.

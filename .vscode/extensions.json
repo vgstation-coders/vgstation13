@@ -2,6 +2,7 @@
     "recommendations": [
         "platymuus.dm-langclient",
         "EditorConfig.EditorConfig",
-        "anturk.dmi-editor"
+        "anturk.dmi-editor",
+        "biomejs.biome"
     ]
 }

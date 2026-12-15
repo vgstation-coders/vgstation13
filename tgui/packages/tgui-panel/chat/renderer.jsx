@@ -227,6 +227,8 @@ class ChatRenderer {
             (allowedRegex.test(str) ||
               (str.charAt(0) === '/' && str.charAt(str.length - 1) === '/')) &&
             // Reset lastIndex so it does not mess up the next word
+            // biome-ignore lint/suspicious/noAssignInExpressions: resets the regex as part of the filter
+            // biome-ignore lint/suspicious/noReturnAssign: same
             ((allowedRegex.lastIndex = 0) || true),
         );
       let highlightWords;
@@ -342,6 +344,7 @@ class ChatRenderer {
     return null;
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one pass over the batch handles every message kind
   processBatch(batch, options = {}) {
     const { prepend, notifyListeners = true } = options;
     const now = Date.now();
@@ -429,9 +432,9 @@ class ChatRenderer {
 
           const reactRoot = createRoot(childNode);
 
-          /* eslint-disable react/no-danger */
           reactRoot.render(
             <Element {...outputProps}>
+              {/* biome-ignore lint/security/noDangerouslySetInnerHtml: re-renders the message's own HTML inside the component */}
               <span dangerouslySetInnerHTML={oldHtml} />
             </Element>,
             childNode,

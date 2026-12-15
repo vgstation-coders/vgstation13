@@ -40,7 +40,8 @@ export class AudioPlayer {
 
     this.options = options;
 
-    const audio = (this.element = new Audio(url));
+    const audio = new Audio(url);
+    this.element = audio;
     audio.volume = this.volume;
     audio.playbackRate = this.options.pitch || 1;
 

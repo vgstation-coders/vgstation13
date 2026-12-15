@@ -68,7 +68,7 @@ export const map: MapFunction = (collection, iterateeFn) => {
   if (typeof collection === 'object') {
     const result: unknown[] = [];
     for (let i in collection) {
-      if (Object.prototype.hasOwnProperty.call(collection, i)) {
+      if (Object.hasOwn(collection, i)) {
         result.push(iterateeFn(collection[i], i, collection));
       }
     }

@@ -57,7 +57,7 @@ const STAGE_RUIN = 2;
 const STAGE_POPULATION = 3;
 const STAGE_WEATHER = 4;
 
-// eslint-disable-next-line complexity -- one screen per scan stage; split it up before it grows further
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one screen per scan stage; split it up before it grows further
 export const PlanetScanner = (props) => {
   const { act, data } = useBackend<Data>();
   const {

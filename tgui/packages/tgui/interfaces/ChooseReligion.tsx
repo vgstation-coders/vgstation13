@@ -57,9 +57,7 @@ export const selectReligions = (religions: Religion[], searchText = ''): Religio
 // The server cuts custom names to this (MAX_NAME_LEN - 1)
 const MAX_NAME_LENGTH = 51;
 
-const isBlank = function (str) {
-  return (!str || /^\s*$/.test(str));
-};
+const isBlank = (str) => (!str || /^\s*$/.test(str));
 
 const capitalize = (str) => {
   if (typeof str !== 'string') return '';

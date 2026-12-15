@@ -160,10 +160,10 @@ export const TguiTarget = new Juke.Target({
   executes: () => yarn('tgui:build'),
 });
 
-export const TguiEslintTarget = new Juke.Target({
+export const TguiBiomeTarget = new Juke.Target({
   parameters: [CiParameter],
   dependsOn: [YarnTarget],
-  executes: ({ get }) => yarn('tgui:lint', !get(CiParameter) && '--fix'),
+  executes: ({ get }) => yarn('tgui:lint', !get(CiParameter) && '--write'),
 });
 
 export const TguiTscTarget = new Juke.Target({
@@ -178,7 +178,7 @@ export const TguiTestTarget = new Juke.Target({
 });
 
 export const TguiLintTarget = new Juke.Target({
-  dependsOn: [YarnTarget, TguiEslintTarget, TguiTscTarget],
+  dependsOn: [YarnTarget, TguiBiomeTarget, TguiTscTarget],
 });
 
 export const TguiDevTarget = new Juke.Target({

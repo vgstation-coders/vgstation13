@@ -50,6 +50,6 @@ jobs:
           key: yarn-${{runner.os}}-${{hashFiles('tgui/yarn.lock')}}
           restore-keys: yarn-${{runner.os}}-
 
-      # Installs the packages without changing yarn.lock, then runs ESLint (without --fix) and tsc
+      # Installs the packages without changing yarn.lock, then runs Biome (without --write) and tsc
       - name: Lint and type check
         run: tools/build/build tgui-lint --ci
