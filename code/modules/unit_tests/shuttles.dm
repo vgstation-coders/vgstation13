@@ -415,6 +415,17 @@
 // footprint finds a spot the test doesn't expect.
 /datum/unit_test/shuttle_landing_spot
 	var/datum/shuttle/shuttle // Any shuttle with a port: the search only reads its port's offset and direction
+	var/list/made_areas = list() // Areas made for the test besides the planets', each with the planet area its turfs go back to
+
+// Gives the turfs of the areas the test made back to their planet and deletes those areas, so none is left in the world
+/datum/unit_test/shuttle_landing_spot/Destroy()
+	for(var/area/made in made_areas)
+		var/area/planet_area = made_areas[made]
+		for(var/turf/T in made)
+			planet_area.contents += T
+		del(made) // qdel() can't handle areas
+	made_areas = null
+	..()
 
 // Skips the real New(), which searches for a spot and deletes itself when there's none
 /datum/landing_zone/unit_test/New(datum/virtual_z/test_vz)
@@ -614,6 +625,7 @@
 	var/turf/T = locate(corner.x + 1, corner.y + 1, corner.z)
 	var/area/planet_area = T.loc
 	var/area/station/custom/room = new
+	made_areas[room] = planet_area
 	room.contents += T
 	if(LZ.is_still_valid(shuttle))
 		TEST_FAIL("A landing zone stayed valid with a room drawn with blueprints in it")
@@ -637,6 +649,7 @@
 	A.planet = P
 	A.v = vz
 	var/area/shuttle/other_shuttle = new
+	made_areas[other_shuttle] = A
 	var/area/ruin/resident_camp/camp
 	var/area/exposed_ruin/resident_camp/camp_grounds
 	for(var/turf/T in vz.get_turfs())
@@ -666,10 +679,12 @@
 		else if(kind == LZ_TEST_CAMP)
 			if(!camp)
 				camp = new
+				made_areas[camp] = A
 			camp.contents += new_turf
 		else if(kind == LZ_TEST_CAMP_GROUNDS)
 			if(!camp_grounds)
 				camp_grounds = new
+				made_areas[camp_grounds] = A
 			camp_grounds.contents += new_turf
 		else
 			A.contents += new_turf
