@@ -76,7 +76,7 @@ var/global/list/camera_bugs = list()
 			user.client.register_map_obj(plane)
 		user.client.register_map_obj(cam_background)
 		// Open UI
-		ui = new(user, src, tgui_interface)
+		ui = new(user, src, tgui_interface, name)
 		ui.open()
 
 	if(loc != user)

@@ -40,7 +40,7 @@
 /datum/component/uplink/tgui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "Uplink")
+		ui = new(user, src, "Uplink", "Uplink")
 		ui.set_autoupdate(FALSE)
 		ui.open()
 

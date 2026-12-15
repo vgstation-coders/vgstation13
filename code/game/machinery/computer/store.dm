@@ -27,7 +27,7 @@
 /obj/machinery/computer/merch/tgui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "Merch")
+		ui = new(user, src, "Merch", name)
 		ui.set_autoupdate(FALSE)
 		ui.open()
 

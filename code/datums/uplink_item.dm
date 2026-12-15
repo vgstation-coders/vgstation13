@@ -231,7 +231,7 @@ var/list/discounted_items_of_the_round = list()
 
 //Nuclear Operative exclusive items and (totally) discounted regular items for them
 /datum/uplink_item/nukeprice
-	category = "Nuclear Opeations Specials"
+	category = "Nuclear Operations Specials"
 	jobs_exclusive = list("Nuclear Operative")
 
 /datum/uplink_item/nukeprice/popout_cake

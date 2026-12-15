@@ -116,7 +116,7 @@ var/list/obj/machinery/camera/cyborg_cams = list(
 			user.client.register_map_obj(plane)
 		user.client.register_map_obj(cam_background)
 		// Open UI
-		ui = new(user, src, tgui_interface)
+		ui = new(user, src, tgui_interface, name)
 		ui.open()
 
 /obj/machinery/computer/security/ui_data()
