@@ -127,9 +127,9 @@
 				to_chat(usr, "<span class='warning'>You send a lockdown signal to [R.name].</span>")
 				if(!R.SetLockdown(!R.lockdown, TRUE))
 					return TRUE
+				message_admins("[key_name(usr)] [formatJumpTo(usr)] [R.lockdown ? "locked down" : "released"] [key_name(R)] [formatJumpTo(R)] using a robotics console!")
+				log_game("[key_name(usr)] [R.lockdown ? "locked down" : "released"] [key_name(R)] using a robotics console at [T.loc] (@[T.x],[T.y],[T.z])!")
 				if(R.connected_ai && usr != R.connected_ai)
-					message_admins("[key_name(usr)] [formatJumpTo(usr)] [R.lockdown ? "locked down" : "released"] [key_name(R)] [formatJumpTo(R)] using a robotics console!")
-					log_game("[key_name(usr)] [R.lockdown ? "locked down" : "released"] [key_name(R)] using a robotics console at [T.loc] (@[T.x],[T.y],[T.z])!")
 					if(R.lockdown)
 						to_chat(R.connected_ai, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ALERT</span>\] Slaved Cyborg [R.name] locked down. Signal traced to [get_area(src).name]</b></span>")
 						R.connected_ai << 'sound/machines/twobeep.ogg'
@@ -141,6 +141,8 @@
 				to_chat(usr, "<span class='warning'>Access Denied.</span>")
 		if("hack")
 			var/mob/living/silicon/robot/R = locate(params["ref"])
+			if(!istype(R))
+				return TRUE
 			if(isAdminGhost(usr))
 				to_chat(usr, "<span class='warning'>You emagged [R].")
 				log_game("[key_name(usr)] emagged [key_name(R)] using a robotics console!")
@@ -152,13 +154,17 @@
 					hacking = 1
 					to_chat(usr, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ERROR</span>\] [R.name]: SAFETY OVERRIDE INITIATED.</b></span>")
 					sleep(600)
+					hacking = 0
+					// The cyborg may be gone after that minute, and ui may have closed: update whatever windows are open now
+					if(QDELETED(R))
+						SStgui.update_uis(src)
+						return TRUE
 					log_game("[key_name(usr)] emagged [key_name(R)] using a robotics console!")
 					message_admins("[key_name(usr)] emagged [key_name(R)] using a robotics console!")
 					R.SetEmagged(TRUE)
 					to_chat(usr, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ERROR</span>\] [R.name]: SAFETIES DISABLED.</b></span>")
 					usr << 'sound/misc/notice2.ogg'
-					hacking = 0
-					SStgui.try_update_ui(ui.user, src, ui)
+					SStgui.update_uis(src)
 				else
 					to_chat(usr, "You are already hacking a cyborg.")
 		if("sequence")
@@ -179,6 +185,8 @@
 	return TRUE
 
 /obj/machinery/computer/robotics/proc/can_control(var/mob/living/silicon/robot/robot, var/mob/controller)
+	if(!istype(robot)) // a ref sent by a tgui window can point at anything
+		return FALSE
 	if(robot.scrambledcodes)
 		return FALSE
 	if(isrobot(controller) && controller != robot)
