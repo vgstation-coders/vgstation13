@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: The Odyssey's helm and departure announcement name the orbit or deep space
-    the ship is heading to, not its parking port.
