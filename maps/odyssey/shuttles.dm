@@ -258,14 +258,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return 0
 	return ..()
 
-/// While the Recall Jump charges the ship may only head for the outpost (or drop out to deep space)
+/// Tells whoever asked if the Recall Jump keeps the ship from heading for D (see jump_refusal()). Returns TRUE if it does.
 /datum/shuttle/odyssey/proc/jump_blocks_travel(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user)
-	var/msg
-	if(bluespace_jump_state == JUMP_COMMITTED)
-		msg = "The Recall Jump is committed. The ship cannot be redirected."
-	else if(bluespace_jump_state == JUMP_COUNTDOWN)
-		if(!istype(D, /obj/docking_port/destination/odyssey/outpost) && !(overmap_ship && D == overmap_ship.parking_port))
-			msg = "The Recall Jump is charging. Only the NT Outpost is available as a destination."
+	var/msg = jump_refusal(D)
 	if(!msg)
 		return FALSE
 	if(broadcast)
@@ -302,12 +297,14 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 // travel_to() checks the jump when a flight is asked for, but the jump can start during the departure countdown, e.g. when the
 // bomb that EMPs the shuttle console also destroys the bridge communications console. Leaving then would override the jump.
 /datum/shuttle/odyssey/flight_refusal(obj/docking_port/D)
-	. = ..()
-	if(.)
-		return
+	return ..() || jump_refusal(D)
+
+/// Why the Recall Jump keeps the ship from heading for D, or null if it doesn't.
+/// While the jump charges the ship may only head for the outpost (or drop out to deep space).
+/datum/shuttle/odyssey/proc/jump_refusal(obj/docking_port/D)
 	if(bluespace_jump_state == JUMP_COMMITTED)
 		return "The Recall Jump is committed. The ship cannot be redirected."
-	if(bluespace_jump_state == JUMP_COUNTDOWN && !istype(D, /obj/docking_port/destination/odyssey/outpost))
+	if(bluespace_jump_state == JUMP_COUNTDOWN && !istype(D, /obj/docking_port/destination/odyssey/outpost) && !(overmap_ship && D == overmap_ship.parking_port))
 		return "The Recall Jump is charging. Only the NT Outpost is available as a destination."
 
 /// release_transfer_shuttle() sends the crew transfer shuttle home instead of carrying it along, as long as its NT Outpost dock is free
