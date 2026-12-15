@@ -1,0 +1,18 @@
+author: DamianX
+delete-after: true
+changes:
+- tweak: Pomegrenades no longer gib, deafen or knock out. Their blast burns and shoves
+    whoever it catches down its lane. Being shoved into a wall hurts a little more.
+- tweak: Pomegrenade blasts now reach 7 tiles at most, all at once. Potency sets both
+    the reach and the burn, up to 35 next to a 200 potency fruit and 2 less for every
+    tile further away.
+- tweak: Pomegrenade blasts now go over tables and railings and through grilles. Windows
+    and doors still stop them.
+- rscadd: An armed pomegrenade can be kicked away with the kick attack.
+- rscadd: An armed pomegrenade's fuse glows, and its blast lights up. White, yellow,
+    orange or red tells how far it will reach.
+- bugfix: 'Bluespace and juicy pomegrenades now always do both: teleport or splash,
+    and arm.'
+- tweak: Slipping on a slippery pomegrenade arms it and knocks you down, but no longer
+    stuns you.
+- bugfix: Bluespace fruit no longer waste their teleport on ghosts.
