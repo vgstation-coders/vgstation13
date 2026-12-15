@@ -76,8 +76,7 @@ Travel flow
 Engines (code/modules/overmap/engines)
 --------------------------------------
 A ship opts in with ship.use_engines(rated, free), which a map calls from configure_ship() once the ship's engines
-are on the map. No map does yet; an admin can put a ship on engines from its console's Admin Controls, which also
-sets down a fuelled gas injector and a charged ion capacitor bank aboard. Ships that don't opt in fly as before.
+are on the map. No map does yet. Ships that don't opt in fly as before.
 
 - Engines: each engine machine holds a /datum/ship_engine. The gas injector burns plasma and oxygen from the pipe
   behind it; the ion capacitor bank runs off a battery that charges from the cable knot under it, or fast from shore
