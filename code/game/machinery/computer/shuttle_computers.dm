@@ -253,6 +253,8 @@ var/list/shuttle_control_themes = list(
 		"visible" = isAdminGhost(user),
 		"allow_selecting_all" = allow_selecting_all,
 		"allow_silicons" = allow_silicons,
+		"on_star_map" = !!shuttle?.overmap_ship,
+		"engine_driven" = !!shuttle?.overmap_ship?.engine_driven,
 	)
 
 	if(!shuttle)
@@ -267,6 +269,7 @@ var/list/shuttle_control_themes = list(
 		data["procgen_selected"] = null
 		data["disk"] = disk_payload()
 		data["overmap"] = null
+		data["engines"] = null
 		return data
 
 	data["no_shuttle"] = FALSE
@@ -310,6 +313,7 @@ var/list/shuttle_control_themes = list(
 	data["procgen_selected"] = procgen_target
 	data["disk"] = disk_payload()
 	data["overmap"] = overmap_payload(user)
+	data["engines"] = shuttle.overmap_ship?.engines_payload()
 	data["dock_enabled"] = shuttle.dockability != SHUTTLE_DOCKING_PROHIBITED
 	data["dock_auto_accept"] = !!shuttle.auto_accept_requests
 	data["dock_request"] = dock_request_payload()
@@ -707,6 +711,11 @@ var/list/shuttle_control_themes = list(
 				return TRUE
 			shuttle.initialize()
 			to_chat(usr, "Shuttle's list of travel destinations has been reset")
+			return TRUE
+		if("admin_use_engines")
+			if(!isAdminGhost(usr) || !shuttle)
+				return TRUE
+			admin_use_engines(usr)
 			return TRUE
 		if("set_theme")
 			if(!has_theme_access(usr))

@@ -39,6 +39,16 @@ type OvermapPort = {
 
 type Point = { x: number; y: number };
 
+/** What a course burns, by kind of fuel, for ships that fly on engines */
+export type FuelEstimate = {
+  kind: 'gas' | 'ion';
+  need: string;
+  have: string;
+  short: number;
+};
+
+const FUEL_NAMES = { gas: 'Gas', ion: 'Charge' };
+
 export type OvermapObject = {
   id: string;
   name: string;
@@ -57,7 +67,8 @@ export type OvermapObject = {
   plottable?: number;
   orbitable?: number;
   in_range?: number;
-  eta_s?: number;
+  eta_s?: number | null;
+  fuel?: FuelEstimate[] | null;
 };
 
 export type OvermapData = {
@@ -86,7 +97,13 @@ export type OvermapData = {
   range: number;
   mothership_id: string | null;
   selected: string | null;
-  point: { x: number; y: number; eta_s: number; in_range: number } | null;
+  point: {
+    x: number;
+    y: number;
+    eta_s: number | null;
+    in_range: number;
+    fuel?: FuelEstimate[] | null;
+  } | null;
   waypoints: (Point & { in_range: number })[];
   max_waypoints: number;
 };
@@ -1050,6 +1067,7 @@ const CoursePanel = (props: {
   let title = traveling ? `En route to ${travel.dest_name}` : 'No destination';
   let detail = 'Click a destination';
   let eta: number | null = null;
+  let fuel: FuelEstimate[] | null | undefined = null;
   let inRange = true;
   // Whose ports the dropdown lists
   let portsOf: OvermapObject | undefined;
@@ -1070,6 +1088,7 @@ const CoursePanel = (props: {
     // From orbit, the ship can land on the planet below
     if (orbited && !traveling) {
       eta = orbited.eta_s ?? null;
+      fuel = orbited.fuel;
       portsOf = orbited;
       actions.push({
         label: `Land on ${orbited.name}`,
@@ -1082,6 +1101,7 @@ const CoursePanel = (props: {
     title = selectedObj.name;
     detail = kindLabel(selectedObj);
     eta = selectedObj.eta_s ?? null;
+    fuel = selectedObj.fuel;
     inRange = !!selectedObj.in_range;
     portsOf = selectedObj;
     const blocked = !canAct || !inRange || !waypointsOk;
@@ -1121,6 +1141,7 @@ const CoursePanel = (props: {
     title = 'Deep space';
     detail = `${point.x.toFixed(1)}, ${point.y.toFixed(1)}`;
     eta = point.eta_s;
+    fuel = point.fuel;
     inRange = !!point.in_range;
     actions.push({
       label: verb('Plot course'),
@@ -1174,6 +1195,21 @@ const CoursePanel = (props: {
               {inRange ? 'Waypoint out of range' : 'Out of range'} (
               {overmap.range} u)
             </Box>
+          </Flex.Item>
+        )}
+        {!!fuel?.length && (
+          <Flex.Item mx={1}>
+            {fuel.map((f) => (
+              <Box
+                key={f.kind}
+                fontSize="0.9em"
+                textAlign="right"
+                color={f.short ? 'bad' : 'label'}
+              >
+                {FUEL_NAMES[f.kind]} {f.need} of {f.have}
+                {!!f.short && ', not enough'}
+              </Box>
+            ))}
           </Flex.Item>
         )}
         {eta !== null && (

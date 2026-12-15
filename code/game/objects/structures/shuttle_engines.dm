@@ -27,6 +27,7 @@
 
 /obj/structure/shuttle/engine/heater
 	name = "heater"
+	desc = "A pre-heater of a design so old nobody remembers what it burns. Nobody has ever had to refuel one, either."
 	icon_state = "heater"
 
 /obj/structure/shuttle/engine/heater/proc/activate()
@@ -47,6 +48,7 @@
 
 /obj/structure/shuttle/engine/propulsion
 	name = "propulsion"
+	desc = "A propulsion nozzle. It has flown for free since before anyone can remember, and it isn't about to start charging now."
 	icon_state = "propulsion"
 	opacity = 1
 	var/exhaust_type = /obj/item/projectile/fire_breath/shuttle_exhaust
@@ -66,6 +68,7 @@
 
 /obj/structure/shuttle/engine/heater/DIY
 	name = "shuttle engine pre-igniter"
+	desc = "A pre-igniter for a homemade shuttle engine. It has to face an engine on the next tile."
 	var/obj/structure/shuttle/engine/propulsion/DIY/connected_engine
 	anchored = FALSE
 	verb_rotates = TRUE
@@ -120,6 +123,7 @@
 
 /obj/structure/shuttle/engine/propulsion/DIY
 	name = "shuttle engine"
+	desc = "A homemade shuttle engine. It needs a pre-igniter behind it, facing the same way."
 	var/obj/structure/shuttle/engine/heater/DIY/heater = null
 	anchored = FALSE
 	verb_rotates = TRUE
@@ -304,7 +308,7 @@ var/list/large_engines = list()
 	set waitfor = FALSE
 	while(hyperspace_firing && !destroyed && !QDELETED(src))
 		sleep(hyperspace_fire_delay)
-		if(hyperspace_firing && !destroyed && !QDELETED(src))
+		if(hyperspace_firing && !destroyed && !QDELETED(src) && fires_exhaust())
 			shoot_exhaust(backward = 3)
 
 /obj/structure/shuttle/engine/propulsion/odyssey/left

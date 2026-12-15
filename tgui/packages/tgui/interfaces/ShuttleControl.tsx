@@ -13,6 +13,7 @@ import {
   ProgressBar,
   Section,
   Stack,
+  Table,
 } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
@@ -59,6 +60,28 @@ type AdminData = {
   visible: number;
   allow_selecting_all: number;
   allow_silicons: number;
+  on_star_map: number;
+  engine_driven: number;
+};
+
+type ShipEngine = {
+  name: string;
+  kind: 'gas' | 'ion' | 'free';
+  ok: number;
+  status: string;
+  thrust: number;
+  rated: number;
+  fuel: string | null;
+  fuel_ratio: number | null;
+};
+
+type EnginesData = {
+  thrust: number;
+  mass: number;
+  speed: number;
+  top_speed: number;
+  rated_speed: number;
+  engines: ShipEngine[];
 };
 
 type DockRequest = {
@@ -110,6 +133,7 @@ type Data = {
   themes: string[];
   can_change_theme: number;
   overmap: OvermapData | null;
+  engines: EnginesData | null;
 };
 
 export const ShuttleControl = (props) => {
@@ -128,6 +152,7 @@ export const ShuttleControl = (props) => {
     themes,
     can_change_theme,
     overmap,
+    engines,
   } = data;
   const showMap = !!overmap;
 
@@ -214,6 +239,12 @@ export const ShuttleControl = (props) => {
               {showMap && overmap && (
                 <Stack.Item grow>
                   <StarMap overmap={overmap} status={status} act={act} />
+                </Stack.Item>
+              )}
+
+              {!!engines && (
+                <Stack.Item>
+                  <EnginesPanel engines={engines} />
                 </Stack.Item>
               )}
 
@@ -607,11 +638,90 @@ const AdminPanel = (props: {
         </Button.Checkbox>
       </Stack.Item>
       <Stack.Item>
+        <Button
+          fluid
+          disabled={!admin.on_star_map}
+          tooltip={
+            admin.on_star_map
+              ? 'Puts the ship on engines and spawns a fuelled gas injector and a charged ion bank aboard, each with a nozzle.'
+              : 'Only for ships on the star map.'
+          }
+          onClick={() => act('admin_use_engines')}
+        >
+          {admin.engine_driven ? 'Spawn More Engines' : 'Fly on Engines'}
+        </Button>
+      </Stack.Item>
+      <Stack.Item>
         <Button fluid color="bad" onClick={() => act('reset_shuttle')}>
           Reset Shuttle
         </Button>
       </Stack.Item>
     </Stack>
+  );
+};
+
+// The ship's engines, for ships that fly on them: thrust, mass, speed against top speed, then each engine
+const EnginesPanel = (props: { engines: EnginesData }) => {
+  const { thrust, mass, speed, top_speed, engines } = props.engines;
+  const working = engines.filter((engine) => engine.ok).length;
+  const title = `Engines: ${working}/${engines.length} working, ${thrust} thrust, ${top_speed} u/s top`;
+  return (
+    <Collapsible title={title} color={working ? undefined : 'bad'}>
+      <Section>
+        <LabeledList>
+          <LabeledList.Item label="Thrust">{thrust}</LabeledList.Item>
+          <LabeledList.Item label="Mass">{mass} tiles</LabeledList.Item>
+          <LabeledList.Item label="Speed">
+            {speed > 0 ? speed : '-'} / {top_speed} u/s
+          </LabeledList.Item>
+        </LabeledList>
+        {engines.length > 0 ? (
+          <Table mt={1}>
+            <Table.Row header>
+              <Table.Cell>Engine</Table.Cell>
+              <Table.Cell>State</Table.Cell>
+              <Table.Cell collapsing textAlign="right">
+                Thrust
+              </Table.Cell>
+              <Table.Cell>Fuel</Table.Cell>
+            </Table.Row>
+            {engines.map((engine, i) => (
+              <Table.Row key={i}>
+                <Table.Cell>{engine.name}</Table.Cell>
+                <Table.Cell color={engine.ok ? 'good' : 'bad'}>
+                  {engine.status}
+                </Table.Cell>
+                <Table.Cell collapsing textAlign="right">
+                  {engine.thrust}/{engine.rated}
+                </Table.Cell>
+                <Table.Cell>
+                  {engine.fuel_ratio !== null ? (
+                    <ProgressBar
+                      value={engine.fuel_ratio}
+                      color={
+                        engine.fuel_ratio < 0.25
+                          ? 'bad'
+                          : engine.fuel_ratio < 0.5
+                            ? 'average'
+                            : 'good'
+                      }
+                    >
+                      {engine.fuel}
+                    </ProgressBar>
+                  ) : (
+                    <Box color="label">{engine.fuel ?? 'None needed'}</Box>
+                  )}
+                </Table.Cell>
+              </Table.Row>
+            ))}
+          </Table>
+        ) : (
+          <Box color="bad" mt={1}>
+            No engines aboard.
+          </Box>
+        )}
+      </Section>
+    </Collapsible>
   );
 };
 

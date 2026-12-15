@@ -421,6 +421,10 @@
 			to_chat(user, "The shuttle can't move (on cooldown)")
 		return 0
 
+	// A ship on engines needs one giving thrust: for a course, a landing and a takeoff alike
+	if(overmap_ship && !overmap_ship.engines_allow_travel(broadcast, user))
+		return 0
+
 	// A ship parked in deep space can fly to another point and park on the same port there
 	var/reparking = overmap_ship && D == overmap_ship.parking_port && D.docked_with == linked_port && overmap_ship.planned_point
 	if(D.docked_with && !reparking)
@@ -481,7 +485,7 @@
 
 	if(get_pre_flight_delay())
 		spawn(max(1,get_pre_flight_delay()-5))
-			for(var/obj/structure/shuttle/engine/propulsion/P in shuttle_contents())
+			for(var/obj/structure/shuttle/engine/propulsion/P in firing_nozzles())
 				spawn()
 					P.shoot_exhaust()
 	if(current_port)
@@ -571,7 +575,7 @@
 			if(current_port != transit_port) //Already in transit (e.g. after an aborted landing), no need to move
 				move_to_dock(transit_port)
 			spawn(max(1,get_transit_delay()-5))
-				for(var/obj/structure/shuttle/engine/propulsion/P in shuttle_contents())
+				for(var/obj/structure/shuttle/engine/propulsion/P in firing_nozzles())
 					spawn()
 						P.shoot_exhaust()
 			for(var/atom/A in shuttle_contents())

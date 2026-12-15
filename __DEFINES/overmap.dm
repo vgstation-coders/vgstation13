@@ -22,3 +22,47 @@
 #define OVERMAP_SHIP_TRAVELING 1
 /// Docked somewhere that isn't on the chart (CentComm, a dungeon)
 #define OVERMAP_SHIP_OFFMAP 2
+
+// Ship engines, for ships whose map opts them in. See code/modules/overmap/engines.
+#define SHIP_ENGINE_GAS "gas"
+#define SHIP_ENGINE_ION "ion"
+/// The propulsion and pre-heater pairs every mapped shuttle has: they never run dry and never break
+#define SHIP_ENGINE_FREE "free"
+
+// Why an engine isn't firing
+#define SHIP_ENGINE_OK 0
+#define SHIP_ENGINE_OFF 1
+#define SHIP_ENGINE_UNSECURED 2
+#define SHIP_ENGINE_NO_NOZZLE 3
+#define SHIP_ENGINE_NO_FUEL 4
+#define SHIP_ENGINE_BROKEN 5
+/// A gas injector over its maximum pressure shuts itself off until the pressure drops
+#define SHIP_ENGINE_CUTOFF 6
+
+/// Top speed is never more than this many times a ship's rated speed
+#define SHIP_ENGINE_SPEED_CAP 2
+
+/// Thrust (kN) of a gas injector with stock parts, burning a perfect mix at its rated pressure
+#define GAS_INJECTOR_THRUST 100
+/// Moles of gas a stock gas injector takes in per second at full output
+#define GAS_INJECTOR_INTAKE 3
+/// Inlet pressure (kPa) at which a gas injector reaches full thrust
+#define GAS_INJECTOR_RATED_PRESSURE 1000
+/// Above this inlet pressure (kPa) a gas injector cuts out, or takes damage if its cutoff is disabled
+#define GAS_INJECTOR_MAX_PRESSURE 4000
+/// Share of plasma (to plasma plus oxygen) above which an injector can backfire
+#define GAS_INJECTOR_BACKFIRE_SHARE 0.5
+
+/// Thrust (kN) of an ion capacitor bank with stock parts
+#define ION_BANK_THRUST 50
+/// Charge (J) a stock ion capacitor bank holds
+#define ION_BANK_CAPACITY 6e6
+/// Power (W) a stock ion capacitor bank uses at full output
+#define ION_BANK_DRAIN 25000
+/// Most power (W) a stock bank draws from the ship's grid to charge
+#define ION_BANK_CHARGE_RATE 40000
+/// Power (W) a bank charges at while its ship is docked to another ship or at a berth with shore power
+#define ION_BANK_SHORE_RATE 250000
+
+/// Thrust (kN) of one free engine: a stock gas injector at full burn
+#define FREE_ENGINE_THRUST GAS_INJECTOR_THRUST

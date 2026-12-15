@@ -21,7 +21,7 @@ Scope of v1
   a docking port there can see. Ships idle at a place a viewer can't see are hidden from it too, and so is the
   course of a ship flying there. A ship that set out from such a place shows as an unidentified ship with no course
   until it stops somewhere the viewer can see.
-- Travel costs time only. No fuel, power or extra cooldown.
+- Travel costs time only, except for ships on engines (see Engines below). No extra cooldown.
 - Other shuttles (trader, vox, salvage...) are tracked as ships too and travel at their own speed, so reaching a
   far-away Odyssey takes longer.
 - Small craft (the Odyssey's transfer shuttle) can only fly to points within `range` of their mothership. The
@@ -73,6 +73,29 @@ Travel flow
 4. Shuttle hooks on_overmap_departed/eta/arriving/rerouted/holding let a map announce things (the Odyssey uses
    them for captain announcements and the status displays).
 
+Engines (code/modules/overmap/engines)
+--------------------------------------
+A ship opts in with ship.use_engines(rated, free), which a map calls from configure_ship() once the ship's engines
+are on the map. No map does yet; an admin can put a ship on engines from its console's Admin Controls, which also
+sets down a fuelled gas injector and a charged ion capacitor bank aboard. Ships that don't opt in fly as before.
+
+- Engines: each engine machine holds a /datum/ship_engine. The gas injector burns plasma and oxygen from the pipe
+  behind it; the ion capacitor bank runs off a battery that charges from the cable knot under it, or fast from shore
+  power (docked to another ship, or at a berth with destination.shore_power). Both fire through the intact
+  propulsion nozzle on the next tile ahead, facing the same way, and need engineering access to change.
+  Ships flagged with `free` (the Cargo Freighter) also count one free engine per pre-heater aboard when they opt in,
+  rated like a stock gas injector; free engines never run dry and keep working once destroyed.
+- Speed: thrust is the sum of the engines' output, mass is the floor tiles of the ship's areas and of every ship it
+  carries along. When it opts in the ship records its stock thrust per tile (one stock gas injector's if it has no
+  engines yet). Top speed = rated speed * sqrt(thrust per tile / stock thrust per tile), at most
+  SHIP_ENGINE_SPEED_CAP times the rated speed. set_rated_speed_for_run() rates a ship from a run's distance and time.
+- Flying: no course, landing or takeoff without thrust (travel_to() checks engines_allow_travel()). The course plot
+  warns when the fuel aboard won't last the trip but doesn't refuse it. In flight each tick burns fuel and sets the
+  speed from what the engines gave; if every engine stops, the ship drops out of hyperspace to its parking spot in
+  deep space, which use_engines() makes if the ship has none. Off-chart trips and local hops burn nothing. The
+  Recall Jump, admin moves and carried ships don't need engines.
+- Only nozzles with a working engine behind them fire exhaust, except on ships flagged for free engines.
+
 Discovery
 ---------
 SSmapping calls SSovermap.on_planet_generated() when a planet finishes generating and on_encounter_generated()
@@ -81,6 +104,6 @@ new PoI goes (random, keeping min_spacing from other PoIs).
 
 Later (not v1)
 --------------
-Fog of war and sensor range, fuel, hazards (asteroid fields, ion storms) that fire events when crossed, other
+Fog of war and sensor range, hazards (asteroid fields, ion storms) that fire events when crossed, other
 station maps opting in, ship-to-ship interception.
 */

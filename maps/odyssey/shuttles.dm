@@ -716,7 +716,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					return 1
 
 				// Engine exhaust during transit
-				for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.shuttle_contents())
+				for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.firing_nozzles())
 					spawn()
 						P.shoot_exhaust(backward = 3)
 				return 0
@@ -814,7 +814,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					D.locked = 1
 
 			// Fire engines
-			for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.shuttle_contents())
+			for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.firing_nozzles())
 				spawn()
 					P.shoot_exhaust(backward = 3)
 

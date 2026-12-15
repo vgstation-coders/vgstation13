@@ -1,0 +1,416 @@
+// Ship engines: the gas injector, the ion capacitor bank, free engines, and the speed they give a ship.
+// See code/modules/overmap/engines and code/modules/overmap/_docs.dm, "Engines".
+// The ships here are stand-ins: shuttles with no turfs, or with the test area's area as theirs, that never move.
+
+/datum/unit_test/shuttle_engines
+	abstract_type = /datum/unit_test/shuttle_engines
+
+/// A stand-in ship on engines, rated at rated_speed. area: the area its shuttle has, if any. Deleted when the test ends.
+/datum/unit_test/shuttle_engines/proc/make_ship(rated_speed = 0.25, area/A = null, tiles = null, free = FALSE)
+	var/datum/shuttle/S = A ? allocate(/datum/shuttle, A) : allocate(/datum/shuttle)
+	S.name = "engine test ship"
+	if(!isnull(tiles))
+		S.floor_tile_count = tiles
+	var/datum/overmap_object/ship/O = new(S) // Deleted with its shuttle
+	O.speed = rated_speed
+	// A parking port already, so opting in doesn't make it a parking vLevel
+	O.parking_port = allocate(/obj/docking_port/destination, get_test_turf(8, 8))
+	O.use_engines(free = free)
+	return O
+
+/// A shuttle's docking port that doesn't warn admins when the test deletes it
+/datum/unit_test/shuttle_engines/proc/make_shuttle_port(datum/shuttle/S, turf/T)
+	var/obj/docking_port/shuttle/P = allocate(/obj/docking_port/shuttle, T)
+	P.warn_admins_on_loss = FALSE
+	P.link_to_shuttle(S)
+	return P
+
+/datum/unit_test/shuttle_engines/proc/near(a, b, tolerance = 0.01)
+	return abs(a - b) <= tolerance
+
+// Top speed scales from the stock baseline by the square root of thrust per tile, capped at twice the rated speed.
+// Ships carried along add their mass. Maps can rate a ship from the distance and time of a run.
+/datum/unit_test/shuttle_engines/speed/start()
+	var/datum/overmap_object/ship/O = make_ship(0.25, tiles = 100)
+	TEST_ASSERT(O.engine_driven, "use_engines() didn't put the ship on engines")
+	// No engines aboard when it opted in: rated as if it had one stock gas injector
+	TEST_ASSERT(near(O.stock_thrust_per_tile, GAS_INJECTOR_THRUST / 100), "A ship with no engines should be rated for one stock gas injector, got [O.stock_thrust_per_tile] thrust per tile")
+	if(O.top_speed(O.thrust_now()) != 0)
+		TEST_FAIL("A ship with no engines should have no top speed, got [O.top_speed(O.thrust_now())]")
+
+	// One free engine gives as much as a stock injector
+	O.free_engines = TRUE
+	O.free_engine_list += new /datum/ship_engine/free
+	if(!near(O.top_speed(O.thrust_now()), 0.25))
+		TEST_FAIL("Stock thrust should give the rated speed 0.25, got [O.top_speed(O.thrust_now())]")
+	if(!near(O.top_speed(2 * GAS_INJECTOR_THRUST), 0.25 * sqrt(2)))
+		TEST_FAIL("Twice the stock thrust should give [0.25 * sqrt(2)], got [O.top_speed(2 * GAS_INJECTOR_THRUST)]")
+	if(!near(O.top_speed(GAS_INJECTOR_THRUST / 4), 0.125))
+		TEST_FAIL("A quarter of the stock thrust should give half the rated speed, got [O.top_speed(GAS_INJECTOR_THRUST / 4)]")
+	if(!near(O.top_speed(4 * GAS_INJECTOR_THRUST), 0.5))
+		TEST_FAIL("Four times the stock thrust should give twice the rated speed, got [O.top_speed(4 * GAS_INJECTOR_THRUST)]")
+	if(!near(O.top_speed(16 * GAS_INJECTOR_THRUST), 0.25 * SHIP_ENGINE_SPEED_CAP))
+		TEST_FAIL("Top speed should be capped at [SHIP_ENGINE_SPEED_CAP]x the rated speed, got [O.top_speed(16 * GAS_INJECTOR_THRUST)]")
+
+	// A ship carried along at a port aboard doubles the mass
+	var/datum/shuttle/carried = allocate(/datum/shuttle)
+	carried.name = "carried test ship"
+	carried.floor_tile_count = 100
+	var/obj/docking_port/shuttle/carried_port = make_shuttle_port(carried, get_test_turf(0, 0))
+	var/obj/docking_port/destination/dock = allocate(/obj/docking_port/destination, get_test_turf(0, 1))
+	O.shuttle.docking_ports_aboard += dock
+	dock.docked_with = carried_port
+	if(O.mass() != 200)
+		TEST_FAIL("A ship of 100 tiles carrying one of 100 should weigh 200, got [O.mass()]")
+	if(!near(O.top_speed(O.thrust_now()), 0.25 / sqrt(2)))
+		TEST_FAIL("Carrying its own mass, stock thrust should give [0.25 / sqrt(2)], got [O.top_speed(O.thrust_now())]")
+	dock.docked_with = null
+	O.shuttle.docking_ports_aboard -= dock
+	if(O.mass() != 100)
+		TEST_FAIL("Undocking the carried ship should bring the mass back to 100, got [O.mass()]")
+
+	// Rated from a run: 30 units in 120 seconds, pre-flight countdown included
+	var/datum/overmap/OM = allocate(/datum/overmap)
+	OM.add_object(O)
+	O.x = 10
+	O.y = 10
+	var/pre_flight = O.shuttle.get_pre_flight_delay()
+	var/rated = O.set_rated_speed_for_run(30, 120 SECONDS)
+	if(!near(rated, 30 / ((120 SECONDS - pre_flight) / 10), 0.0001))
+		TEST_FAIL("30 units in 120 s with a [pre_flight / 10] s countdown should rate the ship at [30 / ((120 SECONDS - pre_flight) / 10)], got [rated]")
+	O.update_speed()
+	var/run = O.travel_time_to(40, 10) + pre_flight
+	if(!near(run, 120 SECONDS, 1))
+		TEST_FAIL("At its rated speed the 30 unit run should take 120 s with the countdown, got [run / 10] s")
+
+// Free engines count only on ships flagged for them, once, when the ship opts in, and keep counting once destroyed
+/datum/unit_test/shuttle_engines/free_engines/start()
+	var/area/A = get_area(get_test_centre())
+	var/existing = 0
+	for(var/obj/structure/shuttle/engine/heater/H in A)
+		if(!istype(H, /obj/structure/shuttle/engine/heater/DIY))
+			existing++
+	var/obj/structure/shuttle/engine/heater/one = allocate(/obj/structure/shuttle/engine/heater, get_test_turf(1, 1))
+	var/obj/structure/shuttle/engine/heater/two = allocate(/obj/structure/shuttle/engine/heater, get_test_turf(2, 1))
+	allocate(/obj/structure/shuttle/engine/heater/DIY, get_test_turf(3, 1))
+	var/obj/structure/shuttle/engine/propulsion/nozzle = allocate(/obj/structure/shuttle/engine/propulsion, get_test_turf(1, 0))
+
+	var/datum/overmap_object/ship/flagged = make_ship(0.25, A, free = TRUE)
+	var/count = existing + 2
+	TEST_ASSERT_EQUAL(flagged.free_engine_list.len, count, "A flagged ship should count one free engine per pre-heater aboard, DIY ones aside")
+	if(!near(flagged.thrust_now(), count * FREE_ENGINE_THRUST))
+		TEST_FAIL("[count] free engines should give [count * FREE_ENGINE_THRUST] thrust, got [flagged.thrust_now()]")
+	if(!near(flagged.top_speed(flagged.thrust_now()), 0.25))
+		TEST_FAIL("A flagged ship's free engines are its stock engines, so they should give its rated speed, got [flagged.top_speed(flagged.thrust_now())]")
+	if(!(nozzle in flagged.shuttle.firing_nozzles()))
+		TEST_FAIL("On a ship flagged for free engines, every nozzle should fire its exhaust")
+
+	var/datum/overmap_object/ship/unflagged = make_ship(0.25, A)
+	if(unflagged.free_engine_list.len || unflagged.thrust_now())
+		TEST_FAIL("A ship not flagged for free engines counted [unflagged.free_engine_list.len] of them, giving [unflagged.thrust_now()] thrust")
+	if(unflagged.engines_allow_travel())
+		TEST_FAIL("A ship not flagged for free engines could fly on pre-heaters alone")
+	if(nozzle in unflagged.shuttle.firing_nozzles())
+		TEST_FAIL("On a ship on engines, a nozzle with no working engine behind it fired its exhaust")
+
+	qdel(one)
+	qdel(two)
+	nozzle.die()
+	if(!near(flagged.thrust_now(), count * FREE_ENGINE_THRUST))
+		TEST_FAIL("Free engines should keep working once their pre-heaters and nozzles are destroyed, got [flagged.thrust_now()] thrust")
+
+// An engine-driven ship can't set out without thrust. Ships not on engines never need it.
+/datum/unit_test/shuttle_engines/no_thrust/start()
+	var/datum/overmap_object/ship/O = make_ship(0.25)
+	make_shuttle_port(O.shuttle, get_test_turf(0, 0))
+	var/obj/docking_port/destination/D = allocate(/obj/docking_port/destination, get_test_turf(4, 4))
+	O.shuttle.last_moved = world.time - O.shuttle.cooldown - 1 // Not cooling down, however early in the round this runs
+	TEST_ASSERT(O.shuttle.can_move(), "The test ship should be able to move but for its engines")
+	if(O.engines_allow_travel())
+		TEST_FAIL("A ship with no engines was allowed to fly")
+	O.shuttle.travel_to(D)
+	if(O.shuttle.destination_port || O.shuttle.moving)
+		TEST_FAIL("A ship with no engines set out for [D.areaname]")
+
+	// A working engine with its thrust limited to nothing gives none either
+	var/datum/ship_engine/free/E = new
+	O.free_engines = TRUE
+	O.free_engine_list += E
+	E.thrust_limit = 0
+	if(O.engines_allow_travel())
+		TEST_FAIL("A ship whose only engine is limited to 0% was allowed to fly")
+	E.thrust_limit = 1
+	if(!O.engines_allow_travel())
+		TEST_FAIL("A ship with a working engine wasn't allowed to fly")
+
+	var/datum/shuttle/plain = allocate(/datum/shuttle)
+	var/datum/overmap_object/ship/P = new(plain)
+	if(!P.engines_allow_travel())
+		TEST_FAIL("A ship not on engines was stopped for having none")
+
+/// A gas injector that counts its backfires and ruptures instead of setting fires and blasts in the test area
+/obj/machinery/atmospherics/unary/engine_injector/unit_test
+	var/backfires = 0
+	var/vented_moles = null
+
+/obj/machinery/atmospherics/unary/engine_injector/unit_test/backfire(datum/gas_mixture/fuel)
+	backfires++
+
+/obj/machinery/atmospherics/unary/engine_injector/unit_test/rupture_effects(turf/T, datum/gas_mixture/vented)
+	vented_moles = vented ? vented.total_moles() : 0
+
+/datum/unit_test/shuttle_engines/gas_injector
+	var/obj/machinery/atmospherics/unary/engine_injector/unit_test/injector
+
+/// Replaces the injector's gas with plasma and oxygen at pressure (kPa), plasma_share of it plasma
+/datum/unit_test/shuttle_engines/gas_injector/proc/fill(pressure, plasma_share)
+	var/datum/gas_mixture/air = injector.air_contents
+	air.remove_ratio(1)
+	var/moles = pressure * air.volume / (R_IDEAL_GAS_EQUATION * air.temperature)
+	air.adjust_multi(GAS_PLASMA, moles * plasma_share, GAS_OXYGEN, moles * (1 - plasma_share))
+
+/datum/unit_test/shuttle_engines/gas_injector/start()
+	injector = allocate(/obj/machinery/atmospherics/unary/engine_injector/unit_test, get_test_turf(4, 5)) // Faces south
+	var/datum/ship_engine/E = injector.engine
+	var/ideal = 1 / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED)
+	fill(GAS_INJECTOR_RATED_PRESSURE, ideal)
+
+	// It needs an intact nozzle facing its way on the next tile
+	TEST_ASSERT_EQUAL(E.status(), SHIP_ENGINE_NO_NOZZLE, "A gas injector with no nozzle should say so")
+	var/obj/structure/shuttle/engine/propulsion/nozzle = allocate(/obj/structure/shuttle/engine/propulsion/gas_injector, get_test_turf(4, 4))
+	nozzle.dir = SOUTH
+	TEST_ASSERT_EQUAL(E.status(), SHIP_ENGINE_OK, "A fuelled gas injector facing its nozzle should be ready")
+	if(!nozzle.has_working_engine())
+		TEST_FAIL("A nozzle in front of a fuelled gas injector should have a working engine")
+	nozzle.dir = NORTH
+	if(E.status() != SHIP_ENGINE_NO_NOZZLE)
+		TEST_FAIL("A gas injector whose nozzle faces the other way should have no nozzle")
+	nozzle.dir = SOUTH
+
+	// Thrust follows the mix and the inlet pressure
+	if(!near(E.thrust_now(), GAS_INJECTOR_THRUST, 0.5))
+		TEST_FAIL("One part plasma to two of oxygen at the rated pressure should give [GAS_INJECTOR_THRUST] thrust, got [E.thrust_now()]")
+	// Its combustion chamber burns brightest at full output
+	if(injector.icon_state_for() != "gas_injector_on4")
+		TEST_FAIL("A gas injector at full output should show \"gas_injector_on4\", shows \"[injector.icon_state_for()]\"")
+	E.thrust_limit = 0.5
+	if(!near(E.thrust_now(), GAS_INJECTOR_THRUST / 2, 0.5))
+		TEST_FAIL("A 50% thrust limit should halve the thrust, got [E.thrust_now()]")
+	if(injector.icon_state_for() != "gas_injector_on2")
+		TEST_FAIL("A gas injector at half output should show \"gas_injector_on2\", shows \"[injector.icon_state_for()]\"")
+	E.thrust_limit = 0
+	if(injector.icon_state_for() != "gas_injector")
+		TEST_FAIL("A gas injector limited to 0% should look cold, shows \"[injector.icon_state_for()]\"")
+	E.thrust_limit = 1
+	fill(GAS_INJECTOR_RATED_PRESSURE / 2, ideal)
+	if(!near(E.thrust_now(), GAS_INJECTOR_THRUST / 2, 0.5))
+		TEST_FAIL("Half the rated pressure should give half the thrust, got [E.thrust_now()]")
+	fill(GAS_INJECTOR_RATED_PRESSURE, 1)
+	if(E.status() != SHIP_ENGINE_NO_FUEL || E.thrust_now())
+		TEST_FAIL("Plasma with no oxygen shouldn't burn: [E.status_text()], [E.thrust_now()] thrust")
+
+	// Burning draws the gas it burns
+	fill(GAS_INJECTOR_RATED_PRESSURE, ideal)
+	var/before = injector.air_contents.total_moles()
+	var/thrust = E.burn(1)
+	var/drawn = before - injector.air_contents.total_moles()
+	if(!near(drawn, GAS_INJECTOR_INTAKE, 0.05))
+		TEST_FAIL("A second at full output should draw [GAS_INJECTOR_INTAKE] mol, drew [drawn]")
+	if(!near(thrust, GAS_INJECTOR_THRUST, 0.5))
+		TEST_FAIL("A second of the ideal mix should give [GAS_INJECTOR_THRUST] thrust, gave [thrust]")
+
+	// A plasma-rich mix wastes fuel: as much gas for half the thrust
+	fill(GAS_INJECTOR_RATED_PRESSURE, 2 * ideal)
+	before = injector.air_contents.total_moles()
+	thrust = E.burn(1)
+	drawn = before - injector.air_contents.total_moles()
+	if(!near(drawn, GAS_INJECTOR_INTAKE, 0.05) || !near(thrust, GAS_INJECTOR_THRUST / 2, 0.5))
+		TEST_FAIL("Two parts plasma to one of oxygen should draw [GAS_INJECTOR_INTAKE] mol for [GAS_INJECTOR_THRUST / 2] thrust, drew [drawn] mol for [thrust]")
+
+	// A destroyed nozzle takes its engine down
+	fill(GAS_INJECTOR_RATED_PRESSURE, ideal)
+	nozzle.die()
+	if(E.status() != SHIP_ENGINE_NO_NOZZLE || E.burn(1))
+		TEST_FAIL("A gas injector whose nozzle was destroyed still fired: [E.status_text()]")
+	nozzle.destroyed = FALSE
+
+	// Over its maximum pressure the cutoff stops it
+	fill(GAS_INJECTOR_MAX_PRESSURE * 1.25, ideal)
+	before = injector.air_contents.total_moles()
+	if(E.status() != SHIP_ENGINE_CUTOFF || E.burn(1))
+		TEST_FAIL("A gas injector over its maximum pressure should cut out: [E.status_text()]")
+	if(injector.integrity != 100 || injector.air_contents.total_moles() != before)
+		TEST_FAIL("A gas injector that cut out still burnt gas or took damage")
+
+	// With the cutoff shorted out it burns on, takes damage and finally ruptures
+	injector.emag_act(null)
+	if(E.status() != SHIP_ENGINE_OK || !E.burn(1))
+		TEST_FAIL("An emagged gas injector over its maximum pressure should still fire: [E.status_text()]")
+	if(injector.integrity >= 100)
+		TEST_FAIL("A gas injector burning over its maximum pressure took no damage")
+	E.burn(30)
+	if(!(injector.stat & BROKEN))
+		TEST_FAIL("A gas injector burning over its maximum pressure for 30 s didn't rupture (integrity [injector.integrity])")
+	else
+		if(!injector.vented_moles)
+			TEST_FAIL("A ruptured gas injector didn't vent its gas")
+		if(injector.air_contents.total_moles())
+			TEST_FAIL("A ruptured gas injector still holds [injector.air_contents.total_moles()] mol")
+		if(E.status() != SHIP_ENGINE_BROKEN || E.thrust_now())
+			TEST_FAIL("A ruptured gas injector should be broken: [E.status_text()]")
+
+/datum/unit_test/shuttle_engines/ion_bank/start()
+	var/turf/T = get_test_turf(2, 5)
+	var/obj/machinery/power/ion_bank/bank = allocate(/obj/machinery/power/ion_bank, T) // Faces south
+	var/obj/structure/shuttle/engine/propulsion/nozzle = allocate(/obj/structure/shuttle/engine/propulsion/ion, get_test_turf(2, 4))
+	nozzle.dir = SOUTH
+	var/datum/ship_engine/E = bank.engine
+	var/seconds = SSpower.wait / 10
+
+	// It drains in flight
+	bank.charge = bank.capacity
+	TEST_ASSERT_EQUAL(E.status(), SHIP_ENGINE_OK, "A charged ion bank facing its nozzle should be ready")
+	var/thrust = E.burn(10)
+	if(!near(thrust, ION_BANK_THRUST, 0.01))
+		TEST_FAIL("A charged ion bank should give [ION_BANK_THRUST] thrust, gave [thrust]")
+	if(!near(bank.capacity - bank.charge, ION_BANK_DRAIN * 10, 1))
+		TEST_FAIL("10 s at full output should drain [ION_BANK_DRAIN * 10] J, drained [bank.capacity - bank.charge]")
+	bank.charge = ION_BANK_DRAIN / 2
+	thrust = E.burn(1)
+	if(!near(thrust, ION_BANK_THRUST / 2, 0.01) || bank.charge > 0)
+		TEST_FAIL("Half a second of charge left should give half the thrust for that second and run dry: [thrust] thrust, [bank.charge] J left")
+	if(E.status() != SHIP_ENGINE_NO_FUEL)
+		TEST_FAIL("A drained ion bank should say so: [E.status_text()]")
+
+	// It never charges by itself
+	bank.process()
+	bank.process()
+	if(bank.charge)
+		TEST_FAIL("An ion bank with no cable or shore power charged itself to [bank.charge] J")
+
+	// EMPs drain it, a heavy one half and a light one a quarter, and it keeps working
+	bank.charge = bank.capacity
+	bank.emp_act(1)
+	if(!near(bank.charge, bank.capacity / 2, 1))
+		TEST_FAIL("A heavy EMP should drain half the charge, left [bank.charge] of [bank.capacity] J")
+	bank.emp_act(2)
+	if(!near(bank.charge, bank.capacity * 0.375, 1))
+		TEST_FAIL("A light EMP should drain a quarter of what's left, left [bank.charge] of [bank.capacity] J")
+	if(E.status() != SHIP_ENGINE_OK)
+		TEST_FAIL("An ion bank hit by EMPs should keep working: [E.status_text()]")
+
+	// It charges from the grid through the cable knot under it, as much as the grid has to spare
+	var/obj/structure/cable/knot = allocate(/obj/structure/cable, T)
+	var/datum/powernet/grid = new
+	grid.add_cable(knot)
+	bank.connect_to_network()
+	if(bank.get_powernet() != grid)
+		TEST_FAIL("The ion bank didn't connect to the cable knot under it")
+	else
+		// What it asks the grid for on one power tick comes in on the next
+		grid.unsatisfied_priority = 0
+		grid.satisfaction = 0 // Nothing to spare
+		bank.charge = 0
+		bank.process()
+		bank.process()
+		if(bank.charge)
+			TEST_FAIL("An ion bank charged to [bank.charge] J from a grid with no power to spare")
+		grid.satisfaction = 1
+		bank.process()
+		if(!near(bank.charge, bank.charge_rate * seconds, 1))
+			TEST_FAIL("A power tick from a grid with power to spare should charge [bank.charge_rate * seconds] J, charged [bank.charge]")
+		if(bank.charging_from != "the grid")
+			TEST_FAIL("A bank charging from the grid says it charges from [bank.charging_from]")
+	if(bank.powernet)
+		bank.powernet.remove_machine(bank)
+	grid.remove_cable(knot) // The grid is deleted once it's empty
+	bank.chargeload = 0
+
+	// Fast, from shore power: docked with another ship, or at a berth that has it
+	var/datum/shuttle/ship = allocate(/datum/shuttle, get_area(T))
+	ship.name = "engine test ship"
+	var/datum/shuttle/other = allocate(/datum/shuttle)
+	other.name = "docked test ship"
+	var/obj/docking_port/shuttle/other_port = make_shuttle_port(other, get_test_turf(6, 0))
+	var/obj/docking_port/destination/aboard = allocate(/obj/docking_port/destination, get_test_turf(6, 1))
+	ship.docking_ports_aboard += aboard
+	aboard.docked_with = other_port
+	bank.charge = 0
+	bank.process()
+	if(!near(bank.charge, ION_BANK_SHORE_RATE * seconds, 1))
+		TEST_FAIL("A power tick docked with another ship should charge [ION_BANK_SHORE_RATE * seconds] J, charged [bank.charge]")
+	if(bank.charging_from != other.name)
+		TEST_FAIL("A bank charging from a docked ship says it charges from [bank.charging_from]")
+	aboard.docked_with = null
+	ship.docking_ports_aboard -= aboard
+
+	var/obj/docking_port/destination/berth = allocate(/obj/docking_port/destination, get_test_turf(7, 1))
+	berth.areaname = "test berth"
+	ship.current_port = berth
+	bank.charge = 0
+	bank.process()
+	if(bank.charge)
+		TEST_FAIL("A berth without shore power charged an ion bank to [bank.charge] J")
+	berth.shore_power = TRUE
+	bank.process()
+	if(!near(bank.charge, ION_BANK_SHORE_RATE * seconds, 1))
+		TEST_FAIL("A power tick at a berth with shore power should charge [ION_BANK_SHORE_RATE * seconds] J, charged [bank.charge]")
+	ship.current_port = null
+
+	// A nozzle blown off takes it down
+	bank.charge = bank.capacity
+	qdel(nozzle)
+	if(E.status() != SHIP_ENGINE_NO_NOZZLE)
+		TEST_FAIL("An ion bank whose nozzle is gone should say so: [E.status_text()]")
+
+// Changing an engine's settings needs engineering access, which an emag bypasses
+/datum/unit_test/shuttle_engines/access/start()
+	var/turf/T = get_test_turf(4, 5)
+	var/obj/machinery/atmospherics/unary/engine_injector/unit_test/injector = allocate(/obj/machinery/atmospherics/unary/engine_injector/unit_test, T)
+	var/datum/ship_engine/E = injector.engine
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, get_test_turf(4, 6))
+
+	ship_engine_ui_act(injector, E, "toggle", list(), H)
+	if(!E.on)
+		TEST_FAIL("Someone without engineering access switched a gas injector off")
+	var/list/data = ship_engine_ui_data(injector, E, H)
+	if(!data["locked"])
+		TEST_FAIL("A gas injector's window should be locked to someone without engineering access")
+
+	var/obj/item/weapon/card/id/card = allocate(/obj/item/weapon/card/id, get_test_turf(4, 6))
+	card.access = list(access_engine_minor)
+	H.put_in_hands(card)
+	ship_engine_ui_act(injector, E, "toggle", list(), H)
+	if(E.on)
+		TEST_FAIL("Someone with engineering access couldn't switch a gas injector off")
+	ship_engine_ui_act(injector, E, "set_limit", list("limit" = "40"), H)
+	if(!near(E.thrust_limit, 0.4))
+		TEST_FAIL("Someone with engineering access couldn't set the thrust limit to 40%, it's [E.thrust_limit * 100]%")
+	card.access = list()
+
+	ship_engine_ui_act(injector, E, "set_limit", list("limit" = "100"), H)
+	if(!near(E.thrust_limit, 0.4))
+		TEST_FAIL("Someone without engineering access changed the thrust limit to [E.thrust_limit * 100]%")
+	injector.emag_act(null)
+	ship_engine_ui_act(injector, E, "set_limit", list("limit" = "100"), H)
+	if(!near(E.thrust_limit, 1))
+		TEST_FAIL("An emagged gas injector should take anyone's settings, its limit is [E.thrust_limit * 100]%")
+
+// Both engines and their nozzles have every sprite they show, the nozzles' destroyed ones included
+/datum/unit_test/shuttle_engines/sprites/start()
+	var/list/states = list(
+		"gas_injector", "gas_injector_warmup", "gas_injector_broken", "gas_injector_open",
+		"gas_injector_on1", "gas_injector_on2", "gas_injector_on3", "gas_injector_on4",
+		"ion_bank", "ion_bank_on", "ion_bank_warmup", "ion_bank_broken", "ion_bank_open",
+		"ion_bank_gauge1", "ion_bank_gauge2", "ion_bank_gauge3", "ion_bank_gauge4",
+	)
+	for(var/state in states)
+		if(!has_icon('icons/obj/shuttle_engines.dmi', state))
+			TEST_FAIL("icons/obj/shuttle_engines.dmi has no \"[state]\" state")
+	for(var/nozzle_type in list(/obj/structure/shuttle/engine/propulsion/gas_injector, /obj/structure/shuttle/engine/propulsion/ion))
+		var/obj/structure/shuttle/engine/propulsion/P = allocate(nozzle_type, get_test_turf(4, 4))
+		if(!has_icon(P.icon, P.icon_state))
+			TEST_FAIL("[nozzle_type] has no \"[P.icon_state]\" sprite")
+		P.die()
+		if(!has_icon(P.icon, P.icon_state))
+			TEST_FAIL("[nozzle_type] has no \"[P.icon_state]\" sprite once destroyed")
