@@ -24,6 +24,11 @@
 		ui.set_autoupdate(TRUE)
 		ui.open()
 
+// Each open of the verb makes a new manager, so closing its window ends it, and takes its holomap off the screen
+/datum/level_manager/ui_close(mob/user)
+	..()
+	qdel(src)
+
 /datum/level_manager/ui_data(mob/user)
 	var/list/data = list()
 	data["zLevels"] = list()
@@ -505,9 +510,9 @@
 							"Requires Natural Bluespace Crystals" = VZ_TELEPORTATION_EXPENSIVE,
 							"Forbidden" = VZ_TELEPORTATION_FORBIDDEN
 						)
-						teleport_choice = input(usr, "Select teleportation setting for the vLevel:", "Teleportation Setting") as null|anything in teleport_options
-						if(!teleport_choice)
-							teleport_choice = VZ_TELEPORTATION_FORBIDDEN
+						// input() gives the key; the setting is its value
+						var/teleport_key = input(usr, "Select teleportation setting for the vLevel:", "Teleportation Setting") as null|anything in teleport_options
+						teleport_choice = teleport_key ? teleport_options[teleport_key] : VZ_TELEPORTATION_FORBIDDEN
 
 						// GPS allowance
 						if(alert(usr, "Allow regular GPS functions in this vLevel?", "GPS Functionality", "Yes", "No") == "Yes")
@@ -680,9 +685,9 @@
 							"Requires Natural Bluespace Crystals" = VZ_TELEPORTATION_EXPENSIVE,
 							"Forbidden" = VZ_TELEPORTATION_FORBIDDEN
 						)
-						teleport_choice = input(usr, "Select teleportation setting for the vLevel:", "Teleportation Setting") as null|anything in teleport_options
-						if(!teleport_choice)
-							teleport_choice = VZ_TELEPORTATION_FORBIDDEN
+						// input() gives the key; the setting is its value
+						var/teleport_key = input(usr, "Select teleportation setting for the vLevel:", "Teleportation Setting") as null|anything in teleport_options
+						teleport_choice = teleport_key ? teleport_options[teleport_key] : VZ_TELEPORTATION_FORBIDDEN
 
 						// GPS allowance
 						if(alert(usr, "Allow regular GPS functions in this vLevel?", "GPS Functionality", "Yes", "No") == "Yes")

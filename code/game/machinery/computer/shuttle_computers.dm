@@ -271,6 +271,7 @@ var/list/shuttle_control_themes = list(
 
 	data["no_shuttle"] = FALSE
 	data["shuttle_name"] = shuttle.name
+	data["location"] = shuttle.current_port ? shuttle.current_port.areaname : null
 
 	if(selected_port && !selected_port.loc)
 		selected_port = null
@@ -658,18 +659,20 @@ var/list/shuttle_control_themes = list(
 			log_game("[key_name(usr)] turned [shuttle.auto_accept_requests ? "on" : "off"] automatic acceptance of docking requests on [shuttle.name] ([shuttle.type])")
 			return TRUE
 		if("set_coord")
-			var/value = text2num(params["value"])
-			if(isnull(value))
+			var/value = params["value"]
+			if(!isnum(value))
 				return TRUE
+			// All offsets from the shuttle's port
 			switch(params["axis"])
 				if("x")
-					custom_x = value
+					custom_x = clamp(round(value), -world.maxx, world.maxx)
 				if("y")
-					custom_y = value
+					custom_y = clamp(round(value), -world.maxy, world.maxy)
 				if("z")
-					custom_z = value
+					custom_z = clamp(round(value), -world.maxz, world.maxz)
 				if("a")
-					custom_rot = value
+					if(value in list(0, 90, 180, 270))
+						custom_rot = value
 			return TRUE
 		if("calculate_course")
 			calculate_freemove_course(usr)
@@ -719,6 +722,9 @@ var/list/shuttle_control_themes = list(
 /obj/machinery/computer/shuttle_control/proc/handle_scan(mob/user)
 	if(!shuttle || !shuttle.linked_area)
 		return
+	if(shuttle.moving)
+		to_chat(user, "<span class='warning'>Unable to scan for docking ports while the shuttle is moving.</span>")
+		return
 	if(!allowed(user))
 		to_chat(user, "<span class='red'>Access denied.</span>")
 		return
@@ -737,6 +743,8 @@ var/list/shuttle_control_themes = list(
 
 	var/choice = input("Select a docking port to link this shuttle to","Shuttle maintenance") in ports
 	if(!Adjacent(user) && !isAdminGhost(user) && !isAI(user))
+		return
+	if(!shuttle || shuttle.moving) // It may have left while the list was open
 		return
 	var/obj/docking_port/shuttle/S = ports[choice]
 	if(S)
