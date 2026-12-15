@@ -97,7 +97,7 @@
 					if (charge < 5000)
 						M.use_power(charge/4)
 						M.take_damage(25,"energy")
-					if (charge > 5000)
+					else
 						M.take_damage((round(charge/5000)*50),"energy")
 						M.use_power(round(charge/5000)*(rand(4000,5000)))
 				if(!QDELETED(M))
