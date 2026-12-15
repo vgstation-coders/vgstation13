@@ -1,0 +1,4 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: The universal translator no longer lets pAIs speak restricted languages.
