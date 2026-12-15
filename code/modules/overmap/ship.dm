@@ -219,7 +219,9 @@
 /datum/overmap_object/ship/proc/destination_name(obj/docking_port/destination/D)
 	if(D != parking_port)
 		return capitalize(D.areaname)
-	var/list/pos = destination_position(D)
+	// Off the chart we have no position: coming back, we park wherever deep_space was left
+	var/off_chart = state == OVERMAP_SHIP_OFFMAP && deep_space
+	var/list/pos = off_chart ? list(deep_space.x, deep_space.y) : destination_position(D)
 	var/datum/overmap_object/planet = planet_at(pos[1], pos[2])
 	return planet ? "orbit of [planet.name]" : "deep space"
 
