@@ -446,6 +446,7 @@
 	check_rock_over_walls()
 	check_nowhere_safe()
 	check_uncrushable()
+	check_still_valid()
 
 // Only one spot is safe to land on: concrete with a row of grass on top, so mixed ground has to count. Open sea is on its
 // left, walls on its right, lava right above it and concrete outside the planet's area right below it, so a footprint
@@ -566,6 +567,38 @@
 				kind = LZ_TEST_OFFWORLD
 			cells["[x],[y]"] = kind
 	check_lands_at(cells, spot_x, 1, "the only spot clear of the other shuttle")
+
+// A landing zone on open ground stays good until something comes into it that isn't safe to land on. A room drawn there with
+// blueprints is in an area shuttles may crush, but a new search would avoid it, so the next trip picks a new spot.
+/datum/unit_test/shuttle_landing_spot/proc/check_still_valid()
+	var/datum/virtual_z/vz = make_planet(list())
+	if(!vz)
+		return
+	var/datum/landing_zone/unit_test/LZ = new(vz)
+	var/list/found = LZ.find_landing_location(shuttle, LZ_TEST_WIDE, LZ_TEST_HIGH)
+	var/turf/corner = found?["bottom_left"]
+	if(!corner)
+		TEST_FAIL("A [LZ_TEST_WIDE]x[LZ_TEST_HIGH] shuttle didn't land on a planet of open ground")
+		return
+	LZ.min_x = corner.x
+	LZ.min_y = corner.y
+	LZ.max_x = corner.x + LZ_TEST_WIDE - 1
+	LZ.max_y = corner.y + LZ_TEST_HIGH - 1
+	LZ.safe_turfs = found["safe_turfs"]
+	LZ.docking_port = new(corner) // Where the port is doesn't matter here, only that there is one
+	if(!LZ.is_still_valid(shuttle))
+		TEST_FAIL("A landing zone on open ground wasn't valid right after it was picked")
+
+	var/turf/T = locate(corner.x + 1, corner.y + 1, corner.z)
+	var/area/planet_area = T.loc
+	var/area/station/custom/room = new
+	room.contents += T
+	if(LZ.is_still_valid(shuttle))
+		TEST_FAIL("A landing zone stayed valid with a room drawn with blueprints in it")
+	planet_area.contents += T
+	if(!LZ.is_still_valid(shuttle))
+		TEST_FAIL("A landing zone wasn't valid again once the room was gone")
+	qdel(LZ)
 
 // A planet of concrete in one planet area, edge buffer included. cells gives what each turf of the search window is
 // instead, keyed by "x,y" counting from 1.

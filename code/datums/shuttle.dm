@@ -1726,6 +1726,7 @@
 	var/max_y = 0
 	var/port_x = 0
 	var/port_y = 0
+	var/safe_turfs = 0 // How many turfs under the shuttle were safe to land on (see is_safe_landing_turf()) when the spot was picked
 
 /datum/landing_zone/New(var/datum/shuttle/shuttle, var/datum/planet_type/planet)
 	. = ..()
@@ -1763,6 +1764,7 @@
 	min_y = bottom_left.y
 	max_x = bottom_left.x + width - 1
 	max_y = bottom_left.y + height - 1
+	safe_turfs = landing_info["safe_turfs"]
 	var/turf/port_turf = landing_info["port_turf"]
 	port_x = port_turf.x
 	port_y = port_turf.y
@@ -1895,7 +1897,7 @@
 	// The destination port direction is opposite to the shuttle's port direction
 	var/port_dir = turn(shuttle.linked_port.dir, 180)
 
-	return list("bottom_left" = T, "port_turf" = port_turf, "port_dir" = port_dir)
+	return list("bottom_left" = T, "port_turf" = port_turf, "port_dir" = port_dir, "safe_turfs" = best_safe)
 
 //Whether a shuttle may land in this area at all: not in one it can't crush, such as another shuttle's
 /datum/landing_zone/proc/can_land_in(var/area/A)
@@ -1944,16 +1946,23 @@
 			return TRUE
 	return FALSE
 
-//Returns TRUE if the shuttle can still land here: nothing it can't crush has come into the footprint (e.g. another shuttle), and no other shuttle's landing zone overlaps it
+//Returns TRUE if the shuttle can still land here: nothing it can't crush has come into the footprint (e.g. another shuttle), no less
+//of it is safe to land on than when the spot was picked (e.g. a room drawn with blueprints, which a new search avoids), and no other
+//shuttle's landing zone overlaps it
 /datum/landing_zone/proc/is_still_valid(var/datum/shuttle/shuttle)
 	if(!vz || !docking_port?.loc)
 		return FALSE
 	if(shuttle && (shuttle.current_port == docking_port || shuttle.destination_port == docking_port)) //We're sitting on it or already flying to it, complete_flight() handles that case
 		return TRUE
 	update_turfs()
+	var/safe = 0
 	for(var/turf/T in turf_list)
 		if(!can_land_in(T.loc))
 			return FALSE
+		if(is_safe_landing_turf(T))
+			safe++
+	if(safe < safe_turfs)
+		return FALSE
 	return !overlaps_other_lz(shuttle, min_x, min_y, max_x, max_y)
 
 /datum/landing_zone/proc/spawn_warnings()
