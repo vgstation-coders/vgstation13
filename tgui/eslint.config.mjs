@@ -5,8 +5,9 @@ import prettier from 'eslint-config-prettier';
 import react from 'eslint-plugin-react';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import unusedImports from 'eslint-plugin-unused-imports';
+import globals from 'globals';
 
-export const ignores = {
+const ignores = {
   ignores: [
     '.yarn/**',
     '**/node_modules/**',
@@ -17,10 +18,14 @@ export const ignores = {
   ],
 };
 
-export const languageOptions = {
+const languageOptions = {
   parser: tsParser,
   ecmaVersion: 2020,
   sourceType: 'module',
+  globals: {
+    ...globals.browser,
+    ...globals.node,
+  },
   parserOptions: {
     ecmaFeatures: {
       jsx: true,
