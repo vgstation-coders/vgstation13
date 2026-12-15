@@ -1,11 +1,14 @@
 // Camps for planet residents. One is placed on the shared home planet the first time someone settles there.
 // These are deliberately NOT /datum/map_element/ruin subtypes, so planet generation never rolls them as ruins.
+// Ships can't crush them: a ship with nowhere safe to land comes down on ruins, but never on the residents' home.
 
 /area/ruin/resident_camp
 	name = "settlement"
+	shuttle_can_crush = FALSE
 
 /area/exposed_ruin/resident_camp
 	name = "settlement grounds"
+	shuttle_can_crush = FALSE
 
 /// Spawn point for planet residents. Collected and deleted when the camp is placed.
 /obj/effect/landmark/planet_resident
