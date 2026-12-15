@@ -415,6 +415,17 @@
 // footprint finds a spot the test doesn't expect.
 /datum/unit_test/shuttle_landing_spot
 	var/datum/shuttle/shuttle // Any shuttle with a port: the search only reads its port's offset and direction
+	var/list/made_areas = list() // Areas made for the test besides the planets', each with the planet area its turfs go back to
+
+// Gives the turfs of the areas the test made back to their planet and deletes those areas, so none is left in the world
+/datum/unit_test/shuttle_landing_spot/Destroy()
+	for(var/area/made in made_areas)
+		var/area/planet_area = made_areas[made]
+		for(var/turf/T in made)
+			planet_area.contents += T
+		del(made) // qdel() can't handle areas
+	made_areas = null
+	..()
 
 // Skips the real New(), which searches for a spot and deletes itself when there's none
 /datum/landing_zone/unit_test/New(datum/virtual_z/test_vz)
@@ -432,6 +443,8 @@
 #define LZ_TEST_LAVA "lava"
 #define LZ_TEST_OFFWORLD "offworld" // Concrete outside the planet's area
 #define LZ_TEST_SHUTTLE "shuttle" // Concrete in a shuttle's area, which shuttles can't crush
+#define LZ_TEST_CAMP "camp" // Concrete inside a planet residents' camp
+#define LZ_TEST_CAMP_GROUNDS "camp grounds" // Concrete on its open grounds
 
 /datum/unit_test/shuttle_landing_spot/start()
 	for(var/datum/shuttle/S in shuttles)
@@ -446,6 +459,7 @@
 	check_rock_over_walls()
 	check_nowhere_safe()
 	check_uncrushable()
+	check_camp()
 	check_still_valid()
 
 // Only one spot is safe to land on: concrete with a row of grass on top, so mixed ground has to count. Open sea is on its
@@ -568,6 +582,25 @@
 			cells["[x],[y]"] = kind
 	check_lands_at(cells, spot_x, 1, "the only spot clear of the other shuttle")
 
+// Walls all over, with three patches of concrete the shuttle's size. Two have one turf of a planet residents' camp in the
+// middle, one its building and one its grounds, and the third has two walls. Nowhere is safe, but the shuttle lands on the
+// walls rather than on the camp, though the camp patches have fewer turfs that aren't safe to land on.
+/datum/unit_test/shuttle_landing_spot/proc/check_camp()
+	var/spot_x = 5
+	var/spot_y = 9
+	var/list/patches = list(list(2, 2, LZ_TEST_CAMP), list(8, 2, LZ_TEST_CAMP_GROUNDS), list(spot_x, spot_y, LZ_TEST_WALL))
+	var/list/cells = list()
+	for(var/x = 1 to LZ_TEST_WINDOW)
+		for(var/y = 1 to LZ_TEST_WINDOW)
+			cells["[x],[y]"] = LZ_TEST_WALL
+	for(var/list/patch in patches)
+		for(var/x = patch[1] to patch[1] + LZ_TEST_WIDE - 1)
+			for(var/y = patch[2] to patch[2] + LZ_TEST_HIGH - 1)
+				cells["[x],[y]"] = LZ_TEST_OPEN
+		cells["[patch[1] + 2],[patch[2] + 1]"] = patch[3]
+	cells["[spot_x + 2],[spot_y]"] = LZ_TEST_WALL
+	check_lands_at(cells, spot_x, spot_y, "the spot with the fewest walls clear of the camp")
+
 // A landing zone on open ground stays good until something comes into it that isn't safe to land on. A room drawn there with
 // blueprints is in an area shuttles may crush, but a new search would avoid it, so the next trip picks a new spot.
 /datum/unit_test/shuttle_landing_spot/proc/check_still_valid()
@@ -592,6 +625,7 @@
 	var/turf/T = locate(corner.x + 1, corner.y + 1, corner.z)
 	var/area/planet_area = T.loc
 	var/area/station/custom/room = new
+	made_areas[room] = planet_area
 	room.contents += T
 	if(LZ.is_still_valid(shuttle))
 		TEST_FAIL("A landing zone stayed valid with a room drawn with blueprints in it")
@@ -615,6 +649,9 @@
 	A.planet = P
 	A.v = vz
 	var/area/shuttle/other_shuttle = new
+	made_areas[other_shuttle] = A
+	var/area/ruin/resident_camp/camp
+	var/area/exposed_ruin/resident_camp/camp_grounds
 	for(var/turf/T in vz.get_turfs())
 		var/kind = cells["[T.x - vz.x_min - LANDING_ZONE_EDGE_BUFFER + 1],[T.y - vz.y_min - LANDING_ZONE_EDGE_BUFFER + 1]"] || LZ_TEST_OPEN
 		var/new_type = /turf/unsimulated/floor/planetary/concrete
@@ -639,6 +676,16 @@
 				return null
 		else if(kind == LZ_TEST_SHUTTLE)
 			other_shuttle.contents += new_turf
+		else if(kind == LZ_TEST_CAMP)
+			if(!camp)
+				camp = new
+				made_areas[camp] = A
+			camp.contents += new_turf
+		else if(kind == LZ_TEST_CAMP_GROUNDS)
+			if(!camp_grounds)
+				camp_grounds = new
+				made_areas[camp_grounds] = A
+			camp_grounds.contents += new_turf
 		else
 			A.contents += new_turf
 		CHECK_TICK
@@ -665,6 +712,8 @@
 #undef LZ_TEST_LAVA
 #undef LZ_TEST_OFFWORLD
 #undef LZ_TEST_SHUTTLE
+#undef LZ_TEST_CAMP
+#undef LZ_TEST_CAMP_GROUNDS
 
 // While a Vox raid's skipjack is docked to the ship (at the Odyssey's or Theseus's breaches), the raiders jam its engines:
 // travel_to() refuses every destination. The jam lifts when the skipjack leaves or the raid runs out of time, and a skipjack
