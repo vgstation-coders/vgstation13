@@ -1,4 +1,4 @@
-import { filter, sort } from 'common/collections';
+import { filter, sortBy } from 'common/collections';
 import { useState } from 'react';
 import {
   Button,
@@ -72,7 +72,7 @@ const selectCameras = (cameras: Camera[], searchText = ''): Camera[] => {
   : null;
   if (testSearch)
     { queriedCameras = filter(queriedCameras, testSearch); }
-  queriedCameras = sort(queriedCameras);
+  queriedCameras = sortBy(queriedCameras, (camera: Camera) => camera.name);
 
   return queriedCameras;
 };

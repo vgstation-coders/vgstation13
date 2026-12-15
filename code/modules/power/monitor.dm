@@ -108,7 +108,7 @@
 /obj/machinery/computer/powermonitor/tgui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "PowerMonitor")
+		ui = new(user, src, "PowerMonitor", name)
 		ui.open()
 		ui.set_autoupdate(TRUE)
 

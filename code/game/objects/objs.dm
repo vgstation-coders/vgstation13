@@ -727,6 +727,9 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 	if(!findtext(lowertext(name), lowertext(material_type.name)))
 		name = "[quality == B_AVERAGE ? "": "[lowertext(qualityByString[quality])] "][lowertext(mat.name)] [name]"
 
+/obj
+	var/uplink_refund_value // TC paid for this at an uplink, set only for refundable items. Refunds pay this back
+
 /obj/proc/check_uplink_validity()
 	return TRUE
 
