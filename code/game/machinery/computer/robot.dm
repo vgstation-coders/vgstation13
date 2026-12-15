@@ -155,9 +155,12 @@
 					to_chat(usr, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ERROR</span>\] [R.name]: SAFETY OVERRIDE INITIATED.</b></span>")
 					sleep(600)
 					hacking = 0
-					// The cyborg may be gone after that minute, and ui may have closed: update whatever windows are open now
-					if(QDELETED(R))
-						SStgui.update_uis(src)
+					// A lot can happen in that minute, and ui may have closed: update whatever windows are open now
+					if(QDELETED(src) || !is_operational() || QDELETED(R) || !can_control(R, usr))
+						if(!QDELETED(src))
+							SStgui.update_uis(src)
+						if(!QDELETED(usr))
+							to_chat(usr, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ERROR</span>\] SAFETY OVERRIDE FAILED: CONNECTION LOST.</b></span>")
 						return TRUE
 					log_game("[key_name(usr)] emagged [key_name(R)] using a robotics console!")
 					message_admins("[key_name(usr)] emagged [key_name(R)] using a robotics console!")
