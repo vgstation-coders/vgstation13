@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: The central atmospherics computer no longer shows "undefined" as the logged-in
+    name for full-access users.
