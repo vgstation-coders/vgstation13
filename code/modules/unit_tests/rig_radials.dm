@@ -224,3 +224,34 @@
 	has_hulk = (M_HULK in wearer.mutations)
 	TEST_ASSERT_EQUAL(has_hulk, FALSE, "Deactivated muscle tissue left its wearer with hulk.")
 	TEST_ASSERT_EQUAL(suit.canremove, TRUE, "Deactivated muscle tissue left the suit locked on.")
+
+/datum/unit_test/rig_radials/unglue_does_not_clear_active_muscle_tissue_lock/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/wearer = make_wearer()
+	suit.wearer = wearer
+	var/obj/item/rig_module/muscle_tissue/muscle = add_module(suit, /obj/item/rig_module/muscle_tissue)
+	muscle.activate()
+	TEST_ASSERT_EQUAL(muscle.activated, TRUE, "Muscle tissue did not activate.")
+	TEST_ASSERT_EQUAL(suit.canremove, FALSE, "Active muscle tissue did not lock the suit on.")
+	suit.glue_act(1 SECONDS, GLUE_STATE_TEMP)
+	TEST_ASSERT_EQUAL(suit.current_glue_state, GLUE_STATE_TEMP, "Temporary superglue did not glue the suit temporarily.")
+	TEST_ASSERT_EQUAL(suit.canremove, FALSE, "Temporary superglue did not stop the suit from being removed.")
+
+	suit.unglue()
+	TEST_ASSERT_EQUAL(suit.current_glue_state, GLUE_STATE_NONE, "Temporary superglue did not wear off.")
+	TEST_ASSERT_EQUAL(suit.canremove, FALSE, "Temporary superglue wearing off unlocked the suit while muscle tissue was active.")
+	TEST_ASSERT_EQUAL(muscle.activated, TRUE, "Superglue wearing off deactivated the muscle tissue module.")
+
+	muscle.deactivate()
+	TEST_ASSERT_EQUAL(muscle.activated, FALSE, "Muscle tissue did not deactivate.")
+	TEST_ASSERT_EQUAL(suit.canremove, TRUE, "Turning muscle tissue off after the glue wore off left the suit locked on.")
+
+/datum/unit_test/rig_radials/unglue_still_unlocks_a_plain_rig/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	suit.glue_act(1 SECONDS, GLUE_STATE_TEMP)
+	TEST_ASSERT_EQUAL(suit.current_glue_state, GLUE_STATE_TEMP, "Temporary superglue did not glue the suit temporarily.")
+	TEST_ASSERT_EQUAL(suit.canremove, FALSE, "Temporary superglue did not stop the suit from being removed.")
+
+	suit.unglue()
+	TEST_ASSERT_EQUAL(suit.current_glue_state, GLUE_STATE_NONE, "Temporary superglue did not wear off.")
+	TEST_ASSERT_EQUAL(suit.canremove, TRUE, "Temporary superglue wearing off left a plain rig locked on.")

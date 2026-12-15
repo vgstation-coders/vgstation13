@@ -546,6 +546,150 @@
 #endif
 #endif
 
+// find_landing_location() puts the shuttle only where every turf under it is safe planet surface, of any mix of types, inside
+// the edge buffer. Each planet here is concrete all over, edge buffer included, with obstacles only inside the search window,
+// so a search that strays into the buffer or misjudges a footprint finds a spot the test doesn't expect.
+/datum/unit_test/shuttle_landing_spot
+	var/datum/shuttle/shuttle // Any shuttle with a port: the search only reads its port's offset and direction
+
+// Skips the real New(), which searches for a spot and deletes itself when there's none
+/datum/landing_zone/unit_test/New(datum/virtual_z/test_vz)
+	vz = test_vz
+
+#define LZ_TEST_WINDOW 14 // The search window: the planet minus its edge buffer
+#define LZ_TEST_WIDE 5 // The test shuttle's footprint. Not square, so swapping x and y shows.
+#define LZ_TEST_HIGH 3
+#define LZ_TEST_OPEN "open" // Concrete
+#define LZ_TEST_WALL "wall"
+#define LZ_TEST_GRASS "grass" // Safe ground of another type than concrete
+#define LZ_TEST_SEA "sea" // Open sea
+#define LZ_TEST_LAVA "lava"
+#define LZ_TEST_OFFWORLD "offworld" // Concrete outside the planet's area
+
+/datum/unit_test/shuttle_landing_spot/start()
+	for(var/datum/shuttle/S in shuttles)
+		if(S.linked_port)
+			shuttle = S
+			break
+	if(!shuttle)
+		TEST_FAIL("Found no shuttle with a docking port to search for")
+		return
+	check_single_spot()
+	check_no_spot()
+
+// Only one spot fits the shuttle: concrete with a row of grass on top, so mixed ground has to count. Open sea is on its
+// left, walls on its right, lava right above it and concrete outside the planet's area right below it, so a footprint
+// judged one turf off in any direction takes in one of them.
+/datum/unit_test/shuttle_landing_spot/proc/check_single_spot()
+	var/spot_x = 6 // The spot's bottom left corner, counting the window's turfs from 1
+	var/spot_y = 5
+	var/list/cells = list()
+	for(var/x = 1 to LZ_TEST_WINDOW)
+		for(var/y = 1 to LZ_TEST_WINDOW)
+			var/kind = LZ_TEST_WALL
+			if(x >= spot_x && x < spot_x + LZ_TEST_WIDE)
+				if(y >= spot_y && y < spot_y + LZ_TEST_HIGH - 1)
+					kind = LZ_TEST_OPEN
+				else if(y == spot_y + LZ_TEST_HIGH - 1)
+					kind = LZ_TEST_GRASS
+				else if(y == spot_y + LZ_TEST_HIGH)
+					kind = LZ_TEST_LAVA
+				else if(y < spot_y)
+					kind = LZ_TEST_OFFWORLD
+			else if(x == spot_x - 1 && y >= spot_y && y < spot_y + LZ_TEST_HIGH)
+				kind = LZ_TEST_SEA
+			cells["[x],[y]"] = kind
+	var/datum/virtual_z/vz = make_planet(cells)
+	if(!vz)
+		return
+	var/turf/expected = window_turf(vz, spot_x, spot_y)
+
+	var/datum/landing_zone/unit_test/LZ = new(vz)
+	for(var/i = 1 to 20) // The search starts somewhere random each time
+		var/list/found = LZ.find_landing_location(shuttle, LZ_TEST_WIDE, LZ_TEST_HIGH)
+		var/turf/corner = found?["bottom_left"]
+		if(corner != expected)
+			TEST_FAIL("A [LZ_TEST_WIDE]x[LZ_TEST_HIGH] shuttle should only fit at [spot_x],[spot_y] in the search window, but landed at [describe(vz, corner)]")
+			return
+
+// Wall rows every third row leave only two rows of open turfs between them: a shuttle three turfs high fits nowhere,
+// though there's plenty of open ground. One two turfs high still fits, which shows the planet was set up right.
+/datum/unit_test/shuttle_landing_spot/proc/check_no_spot()
+	var/list/cells = list()
+	for(var/x = 1 to LZ_TEST_WINDOW)
+		for(var/y = 1 to LZ_TEST_WINDOW)
+			cells["[x],[y]"] = (y % 3 == 0) ? LZ_TEST_WALL : LZ_TEST_OPEN
+	var/datum/virtual_z/vz = make_planet(cells)
+	if(!vz)
+		return
+
+	var/datum/landing_zone/unit_test/LZ = new(vz)
+	var/list/found = LZ.find_landing_location(shuttle, LZ_TEST_WIDE, LZ_TEST_HIGH)
+	if(found)
+		TEST_FAIL("A [LZ_TEST_WIDE]x[LZ_TEST_HIGH] shuttle landed at [describe(vz, found["bottom_left"])] between wall rows two turfs apart")
+	found = LZ.find_landing_location(shuttle, LZ_TEST_WIDE, LZ_TEST_HIGH - 1)
+	var/turf/corner = found?["bottom_left"]
+	if(!corner)
+		TEST_FAIL("A [LZ_TEST_WIDE]x[LZ_TEST_HIGH - 1] shuttle found no spot between wall rows two turfs apart")
+	else if((corner.y - window_turf(vz, 1, 1).y + 1) % 3 != 1) // Open rows come in pairs: 1 and 2, 4 and 5, ...
+		TEST_FAIL("A [LZ_TEST_WIDE]x[LZ_TEST_HIGH - 1] shuttle landed across a wall row, at [describe(vz, corner)]")
+
+// A planet of concrete in one planet area, edge buffer included. cells gives what each turf of the search window is
+// instead, keyed by "x,y" counting from 1.
+/datum/unit_test/shuttle_landing_spot/proc/make_planet(list/cells)
+	var/size = LZ_TEST_WINDOW + 2 * LANDING_ZONE_EDGE_BUFFER
+	var/datum/virtual_z/vz = map.addVLevel(size)
+	var/datum/planet_type/P = new
+	P.default_baseturf = /turf/unsimulated/floor/planetary/concrete
+	P.v = vz
+	vz.planet = P
+	vz.name = P.planet_name
+	vz.level_type = VZ_PLANET
+	var/area/planet/A = new
+	A.planet = P
+	A.v = vz
+	for(var/turf/T in vz.get_turfs())
+		var/kind = cells["[T.x - vz.x_min - LANDING_ZONE_EDGE_BUFFER + 1],[T.y - vz.y_min - LANDING_ZONE_EDGE_BUFFER + 1]"] || LZ_TEST_OPEN
+		var/new_type = /turf/unsimulated/floor/planetary/concrete
+		switch(kind)
+			if(LZ_TEST_WALL)
+				new_type = /turf/unsimulated/wall
+			if(LZ_TEST_GRASS)
+				new_type = /turf/unsimulated/floor/planetary/grass
+			if(LZ_TEST_SEA)
+				new_type = /turf/unsimulated/beach/water
+			if(LZ_TEST_LAVA)
+				new_type = /turf/unsimulated/floor/planetary/lava
+		T.ChangeTurf(new_type)
+		var/turf/new_turf = locate(T.x, T.y, T.z)
+		if(kind == LZ_TEST_OFFWORLD)
+			if(istype(new_turf.loc, /area/planet))
+				TEST_FAIL("Couldn't set up turfs outside the planet's area: the new vlevel is already in [new_turf.loc.type]")
+				return null
+		else
+			A.contents += new_turf
+		CHECK_TICK
+	return vz
+
+// A turf of the search window, counting from 1
+/datum/unit_test/shuttle_landing_spot/proc/window_turf(datum/virtual_z/vz, x, y)
+	return locate(vz.x_min + LANDING_ZONE_EDGE_BUFFER + x - 1, vz.y_min + LANDING_ZONE_EDGE_BUFFER + y - 1, vz.z())
+
+/datum/unit_test/shuttle_landing_spot/proc/describe(datum/virtual_z/vz, turf/T)
+	if(!T)
+		return "no spot"
+	return "[T.x - vz.x_min - LANDING_ZONE_EDGE_BUFFER + 1],[T.y - vz.y_min - LANDING_ZONE_EDGE_BUFFER + 1] in the search window"
+
+#undef LZ_TEST_WINDOW
+#undef LZ_TEST_WIDE
+#undef LZ_TEST_HIGH
+#undef LZ_TEST_OPEN
+#undef LZ_TEST_WALL
+#undef LZ_TEST_GRASS
+#undef LZ_TEST_SEA
+#undef LZ_TEST_LAVA
+#undef LZ_TEST_OFFWORLD
+
 // While a Vox raid's skipjack is docked to the ship (at the Odyssey's or Theseus's breaches), the raiders jam its engines:
 // travel_to() refuses every destination. The jam lifts when the skipjack leaves or the raid runs out of time, and a skipjack
 // with no raid behind it jams nothing. It never keeps the ship in hyperspace, and once the ship's Recall Jump has

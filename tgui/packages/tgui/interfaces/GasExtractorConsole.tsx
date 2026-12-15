@@ -45,6 +45,7 @@ type Data = {
   linked: boolean;
   broken: boolean;
   miner_on: boolean;
+  miner_powered: boolean; // Has power, and is in place
   miner_power: number;
   miner_base_power: number;
   gas_rates: GasRate[];
@@ -65,12 +66,14 @@ export const GasExtractorConsole = () => {
     linked,
     broken,
     miner_on,
+    miner_powered,
     miner_power,
     miner_base_power,
     gas_rates = [],
     total_rate,
     extractors = [],
   } = data;
+  const receiving = !!miner_on && !!miner_powered;
 
   return (
     <Window width={700} height={600}>
@@ -109,8 +112,12 @@ export const GasExtractorConsole = () => {
                 >
                   <LabeledList>
                     <LabeledList.Item label="Status">
-                      <Box color={miner_on ? 'good' : 'bad'} bold>
-                        {miner_on ? 'OPERATIONAL' : 'OFFLINE'}
+                      <Box color={receiving ? 'good' : 'bad'} bold>
+                        {!miner_on
+                          ? 'OFFLINE'
+                          : miner_powered
+                            ? 'OPERATIONAL'
+                            : 'NOT OPERATIONAL'}
                       </Box>
                     </LabeledList.Item>
                     <LabeledList.Item label="Power Draw">
@@ -168,7 +175,7 @@ export const GasExtractorConsole = () => {
               {/* Gas Production Rates */}
               <Stack.Item>
                 <Section title="Gas Production Rates">
-                  {miner_on ? (
+                  {receiving ? (
                     <LabeledList>
                       <LabeledList.Item label="Total Output">
                         <Box color="good" bold fontSize="14px">
@@ -190,7 +197,8 @@ export const GasExtractorConsole = () => {
                     </LabeledList>
                   ) : (
                     <Box color="bad" textAlign="center" py={1}>
-                      Receiver offline - No gas production
+                      Receiver {miner_on ? 'not operational' : 'offline'} - No
+                      gas production
                     </Box>
                   )}
                 </Section>
