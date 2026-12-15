@@ -207,7 +207,7 @@
 	// Misc
 	data["warmup_progress"] = warmup_ticks_required > 0 ? round((warmup_ticks / warmup_ticks_required) * 100) : 0
 	data["extracting"] = extracting
-	data["extraction_rate"] = extraction_rate / 2
+	data["extraction_rate"] = M ? round(M.get_extractor_output(src), 0.01) : 0
 
 	// Gas types
 	if(linked_vent)
