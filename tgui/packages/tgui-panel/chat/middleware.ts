@@ -99,6 +99,7 @@ export const chatMiddleware = (store: Store) => {
   chatRenderer.events.on('scrollTrackingChanged', (scrollTracking) => {
     store.dispatch(changeScrollTracking(scrollTracking));
   });
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one branch per chat action
   return (next) => (action) => {
     const { type, payload } = action;
     const settings = selectSettings(store.getState());

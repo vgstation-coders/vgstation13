@@ -11,27 +11,19 @@
     "tgui:bench": "rspack --env TGUI_BENCH=1 && node packages/tgui-bench/index.js",
     "tgui:build": "rspack build",
     "tgui:dev": "node --experimental-modules packages/tgui-dev-server/index.js",
-    "tgui:lint": "eslint packages",
+    "tgui:lint": "biome check packages",
     "tgui:prettier": "prettier --check .",
     "tgui:test": "vitest",
     "tgui:test-simple": "CI=true vitest",
     "tgui:test-ci": "CI=true vitest",
     "tgui:tsc": "tsc",
     "tgui:prettier-fix": "prettier --write .",
-    "tgui:eslint-fix": "eslint --fix packages"
+    "tgui:lint-fix": "biome check --write packages"
   },
   "dependencies": {
     "@rspack/cli": "^1.3.5",
     "@rspack/core": "^1.3.5",
-    "@typescript-eslint/parser": "^8.13.0",
-    "@typescript-eslint/utils": "^8.13.0",
     "css-loader": "^7.1.2",
-    "eslint": "^9.26.0",
-    "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-react": "^7.34.1",
-    "eslint-plugin-simple-import-sort": "^12.0.0",
-    "eslint-plugin-unused-imports": "^4.1.4",
-    "globals": "^17.14.0",
     "jsdom": "^26.0.0",
     "prettier": "^3.2.5",
     "sass": "^1.80.6",
@@ -41,6 +33,7 @@
     "url-loader": "^4.1.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@types/node": "^22.14.0",
     "@types/webpack-env": "^1.18.8",
     "@types/wicg-file-system-access": "^2023.10.6",

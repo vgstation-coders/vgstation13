@@ -232,6 +232,7 @@ export const StarMap = (props: {
   act?: Act;
   /** Only pan and zoom: no selecting, no plotting */
   readOnly?: boolean;
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one branch per map mode and selection; split it up before it grows further
 }) => {
   const { overmap, status = 'ready', readOnly } = props;
   const act: Act = props.act || (() => undefined);
@@ -356,7 +357,10 @@ export const StarMap = (props: {
       (h) => Math.abs(h.x - o.x) < 0.5 && Math.abs(h.y - o.y) < 0.5,
     );
     if (host) {
-      (docked[host.id] = docked[host.id] || []).push(o);
+      if (!docked[host.id]) {
+        docked[host.id] = [];
+      }
+      docked[host.id].push(o);
     }
   }
   for (const hostId of Object.keys(docked)) {
@@ -1023,7 +1027,7 @@ const CoursePanel = (props: {
   portChoice: Record<string, string>;
   setPortChoice: (v: Record<string, string>) => void;
   act: Act;
-// eslint-disable-next-line complexity -- one branch per course option; split it up before it grows further
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one branch per course option; split it up before it grows further
 }) => {
   const { overmap, status, selectedObj, portChoice, setPortChoice, act } =
     props;

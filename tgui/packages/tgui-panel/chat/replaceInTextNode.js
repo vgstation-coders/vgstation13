@@ -18,6 +18,7 @@ const regexParseNode = (params) => {
   let fragment;
   let n = 0;
   let count = 0;
+  // biome-ignore lint/suspicious/noAssignInExpressions: the usual regex.exec() loop
   while ((match = regex.exec(text))) {
     n += 1;
     // Safety check to prevent permanent

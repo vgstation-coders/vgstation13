@@ -14,8 +14,7 @@
 			},
 			"problemMatcher": [
 				"$dreammaker",
-				"$tsc",
-				"$eslint-stylish"
+				"$tsc"
 			],
 			"group": {
 				"kind": "build",
@@ -45,8 +44,7 @@
 				"command": ".\\bin\\tgui-build.cmd"
 			},
 			"problemMatcher": [
-				"$tsc",
-				"$eslint-stylish"
+				"$tsc"
 			],
 			"group": "build",
 			"label": "tgui: build"
@@ -58,8 +56,7 @@
 				"command": ".\\bin\\tgui-dev.cmd"
 			},
 			"problemMatcher": [
-				"$tsc",
-				"$eslint-stylish"
+				"$tsc"
 			],
 			"group": "build",
 			"label": "tgui: dev server"
@@ -71,8 +68,7 @@
 				"command": ".\\bin\\tgui-bench.cmd"
 			},
 			"problemMatcher": [
-				"$tsc",
-				"$eslint-stylish"
+				"$tsc"
 			],
 			"group": "build",
 			"label": "tgui: bench"

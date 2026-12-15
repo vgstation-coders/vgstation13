@@ -1,4 +1,3 @@
-/* eslint-disable react/jsx-closing-tag-location */
 // Copyright (c) 2020 /vg/station coders
 // SPDX-License-Identifier: MIT
 

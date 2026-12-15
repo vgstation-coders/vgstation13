@@ -32,6 +32,7 @@ export const initialState = {
   },
 };
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one branch per chat action
 export const chatReducer = (state = initialState, action) => {
   const { type, payload } = action;
   if (type === loadChat.type) {

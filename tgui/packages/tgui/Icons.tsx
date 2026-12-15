@@ -7,7 +7,9 @@ import { logger } from './logging';
 function loadIconMap() {
   fetchRetry(resolveAsset('icon_ref_map.json'))
     .then((res) => res.json())
-    .then((data) => (Byond.iconRefMap = data))
+    .then((data) => {
+      Byond.iconRefMap = data;
+    })
     .catch((error) => logger.log(error));
 }
 
