@@ -44,6 +44,7 @@
 #include "pai_wirejack.dm"
 #include "preferences.dm"
 #include "rad_patches.dm"
+#include "radial_finish.dm"
 #include "radio_speech.dm"
 #include "radio_vlevels.dm"
 #include "ray.dm"
