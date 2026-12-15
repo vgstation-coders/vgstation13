@@ -26,11 +26,35 @@ type Mecha = {
   log: string, // HTML page from /obj/mecha/proc/get_log_html(), or 0
 }
 
-type LogEntry = {
-  time: string,
-  message: string,
+type LogLine = {
+  text: string,
   red: boolean,
 }
+
+type LogEntry = {
+  time: string,
+  lines: LogLine[],
+}
+
+/**
+ * Splits an entry's message into its lines: log_append_to_last() adds
+ * lines after a <br>, each red or not, in a <font color='red'> if red
+ */
+const parseLogLines = (message: Element): LogLine[] => {
+  const lines: LogLine[] = [{ text: '', red: false }];
+  for (const node of Array.from(message.childNodes)) {
+    const line = lines[lines.length - 1];
+    if (node.nodeName === 'BR') {
+      lines.push({ text: '', red: false });
+      continue;
+    }
+    line.text += node.textContent || '';
+    if (node.nodeName === 'FONT') {
+      line.red = true;
+    }
+  }
+  return lines.filter((line) => line.text.length);
+};
 
 /**
  * Reads the entries out of the exosuit's log page, as text:
@@ -38,15 +62,15 @@ type LogEntry = {
  */
 const parseMechaLog = (html: string): LogEntry[] => {
   // DOMParser documents are inert: nothing in them runs or loads
-  const doc = new DOMParser().parseFromString(
-    html.replace(/<br\s*\/?>/gi, '\n'), 'text/html');
-  const divs = Array.from(doc.body.querySelectorAll('div'));
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  // Only the body's own divs, so markup inside a message can't shift the pairs
+  const divs = Array.from(doc.body.children)
+    .filter((element) => element.nodeName === 'DIV');
   const entries: LogEntry[] = [];
   for (let i = 0; i + 1 < divs.length; i += 2) {
     entries.push({
       time: divs[i].textContent || '',
-      message: divs[i + 1].textContent || '',
-      red: !!divs[i + 1].querySelector('font'),
+      lines: parseLogLines(divs[i + 1]),
     });
   }
   return entries;
@@ -65,12 +89,15 @@ const MechaLog = (props: { log: string }) => {
       {entries.map((entry, i) => (
         <Box key={i} mb={1}>
           <Box bold>{entry.time}</Box>
-          <Box
-            ml={2}
-            color={entry.red ? 'bad' : undefined}
-            style={{ whiteSpace: 'pre-wrap' }}>
-            {entry.message}
-          </Box>
+          {entry.lines.map((line, j) => (
+            <Box
+              key={j}
+              ml={2}
+              color={line.red ? 'bad' : undefined}
+              style={{ whiteSpace: 'pre-wrap' }}>
+              {line.text}
+            </Box>
+          ))}
         </Box>
       ))}
     </Box>
