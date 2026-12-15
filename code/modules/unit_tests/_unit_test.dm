@@ -30,6 +30,9 @@ var/unit_test_report = "Unit tests haven't been run yet."
 	// run_loc_bottom_left and run_loc_top_right stay null: it must give allocate() a location for every atom, and
 	// clean up whatever it changes on the map itself.
 	var/uses_test_area = TRUE
+	// TRUE for a test too slow to run on every PR. It only runs when UNIT_TESTS_ONLY picks it, as the nightly
+	// workflow (.github/workflows/nightly.yml) does.
+	var/nightly = FALSE
 
 	//internal vars
 	var/succeeded = TRUE
@@ -279,6 +282,9 @@ var/unit_test_report = "Unit tests haven't been run yet."
 		// A CI job can run just some tests (and their subtypes), like the Odyssey job in .github/workflows/ci.yml.
 		// Unlike TEST_FOCUS, a run filtered this way still writes the clean run file when every test it ran passed.
 		if(!ispath(test_path, UNIT_TESTS_ONLY))
+			continue
+#else
+		if(initial(test_path.nightly))
 			continue
 #endif
 		if(initial(test_path.focused))

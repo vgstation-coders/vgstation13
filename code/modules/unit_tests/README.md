@@ -70,6 +70,18 @@ CI fails while a test is focused, so remove `TEST_FOCUS` before you commit.
 - You can easily check the result of unit tests using the "Unit test report" verb, under the Debug category.
 - Results are also written to `data/unit_tests.json`. CI passes only if the world writes `data/clean_run.lk`, which it does when every test ran and passed and no test was focused.
 
+# Nightly tests
+A test too slow to run on every PR sets `nightly = TRUE`. It only runs when `UNIT_TESTS_ONLY` picks it. The nightly workflow (`.github/workflows/nightly.yml`) does that every night, and on PRs that change those tests. You can also start it from the Actions tab, on your fork too. To run one locally, `#define UNIT_TESTS_ONLY /datum/unit_test/create_and_destroy` along with the other unit test defines.
+
+# Hard deletions
+`create_and_destroy.dm` is a nightly test. It makes and `qdel()`s every `/atom/movable` type, then looks for anything still alive 30 seconds later, which the garbage collector would hard delete. The nightly workflow uploads its log. It logs one line per problem:
+- `HARDDEL: <type> | <what it left>: <references>; <var holding it>; ...` is a hard deletion, with the vars still holding the object. "itself" means the type's own instance.
+- `HARDDEL-LEAK` is a type whose `Destroy()` never reached `/datum/Destroy()`, usually a runtime.
+- `HARDDEL-RUNTIME` lists runtimes from that type's `New()` and `Destroy()`.
+- `HARDDEL-FIXED` is a type on the known list that left nothing behind. A few random-loot types show up here in some runs without being fixed.
+
+Types in `create_and_destroy_known.dm` are the backlog and don't fail the test. To fix one, clear the reference named in its `HARDDEL` line in `Destroy()`, run the test, and delete the types you fixed that it reports as `HARDDEL-FIXED`.
+
 # Why would I want to do this?
 The guarantees that the DM compiler can grant you are not many: code that compiles doesn't necessarily mean it will do what you intended it to, at run-time.
 Unit testing helps you gain some confidence that your code works.

@@ -7,6 +7,8 @@
 #include "check_path_to.dm"
 #include "circuitboards.dm"
 #include "clown_curse_dissolve.dm"
+#include "create_and_destroy.dm"
+#include "create_and_destroy_known.dm"
 #include "cyborg_sensor_mode.dm"
 #include "dna_and_disabilities.dm"
 #include "docking.dm"
