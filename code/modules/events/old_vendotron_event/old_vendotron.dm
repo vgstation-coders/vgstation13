@@ -381,6 +381,8 @@
 		return
 	visible_message("<span class='big danger'>\The [src] engages neo-ultra-capitalism mode!</span>")
 	do_flick(src, "Old_Vendotron-transform", 25)
+	if(gcDestroyed || !isturf(loc)) // another roll transformed us during the flick
+		return
 	var/mob/living/simple_animal/hostile/old_vendotron/madVendor = new /mob/living/simple_animal/hostile/old_vendotron(loc)
 	madVendor.ourVendor = src
 	src.forceMove(madVendor)
@@ -417,7 +419,7 @@
 		ourVendor = null
 	..(gibbed)
 	if(!vendor)
-		explosion(T, 1,2,2, whodunnit = src) // after ..(), so the blast finding us still alive doesn't kill us again
+		explosion(T, 1,2,2, whodunnit = src)
 	qdel(src)
 
 /mob/living/simple_animal/hostile/old_vendotron/Life()
