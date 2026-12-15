@@ -26,8 +26,17 @@
 	light_color = LIGHT_COLOR_CYAN
 
 	id_tag = "gas_extractor_console"
+	ui_while_inoperable = TRUE // its screen shows when it's broken: see ui_status()
 
 	var/datum/weakref/linked_miner_ref
+
+// A window open when the console breaks stays open to show that, but takes no input. Unpowered, it closes like any machine's
+/obj/machinery/computer/gas_extraction/ui_status(mob/user, datum/ui_state/state)
+	if(stat & (NOPOWER|MAINT|FORCEDISABLE))
+		return UI_CLOSE
+	. = ..()
+	if(stat & BROKEN)
+		. = min(., UI_UPDATE)
 
 /obj/machinery/computer/gas_extraction/initialize()
 	..()
@@ -71,12 +80,14 @@
 		return data
 
 	data["miner_on"] = M.on
+	data["miner_powered"] = !(M.stat & (FORCEDISABLE|NOPOWER|BROKEN))
 	data["miner_power"] = M.active_power_usage
 	data["miner_base_power"] = M.base_power_usage
 
-	// Get gas production rates per type
+	// Get gas production rates per type. Off or unpowered, the receiver keeps its last numbers but makes nothing
 	var/list/gas_rates = list()
-	if(M.gases && M.gases.len > 0)
+	var/total_rate = 0
+	if(M.is_receiving() && M.gases && M.gases.len > 0)
 		for(var/gas_id in M.gases)
 			var/datum/gas/gas_datum = XGM.gases[gas_id]
 			if(!gas_datum)
@@ -91,9 +102,10 @@
 				"id" = gas_id,
 				"rate" = round(gas_mols_per_second, 0.01)
 			))
+			total_rate += gas_mols_per_second
 	data["gas_rates"] = gas_rates
 
-	data["total_rate"] = M.rate ? round(M.rate / 2, 0.01) : 0
+	data["total_rate"] = round(total_rate, 0.01)
 
 	var/list/extractors = list()
 	for(var/datum/weakref/ref in M.linked_extractors)
@@ -141,7 +153,7 @@
 			"gas_type" = gas_type_name,
 			"vent_reserves" = vent_reserves,
 			"vent_reserves_percent" = vent_reserves_percent,
-			"extraction_rate" = round(E.extraction_rate / 2, 0.01) // Convert to per-second
+			"extraction_rate" = round(M.get_extractor_output(E), 0.01)
 		))
 
 	data["extractors"] = extractors
@@ -168,26 +180,19 @@
 				return TRUE
 
 		if("set_power")
-			var/new_power = text2num(params["power"])
-			if(!isnum(new_power) || new_power < 0)
+			var/new_power = params["power"]
+			if(!isnum(new_power))
 				return FALSE
-			if(new_power > 50000)
-				to_chat(usr, "<span class='warning'>Bluespace link collapses with power rates higher than 50kW.</span>")
-				return FALSE
+			new_power = clamp(round(new_power), M.base_power_usage, 50000)
 			M.active_power_usage = new_power
 			M.power_load_last_tick = new_power
 			return TRUE
 
 		if("adjust_power")
-			var/adjustment = text2num(params["amount"])
+			var/adjustment = params["amount"]
 			if(!isnum(adjustment))
 				return FALSE
-			var/new_power = M.active_power_usage + adjustment
-			if(new_power < M.base_power_usage)
-				new_power = M.base_power_usage
-			if(new_power > 50000)
-				to_chat(usr, "<span class='warning'>Bluespace link collapses with power rates higher than 50kW.</span>")
-				return FALSE
+			var/new_power = clamp(M.active_power_usage + round(adjustment), M.base_power_usage, 50000)
 			M.active_power_usage = new_power
 			M.power_load_last_tick = new_power
 			return TRUE

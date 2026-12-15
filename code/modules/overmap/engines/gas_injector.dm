@@ -19,6 +19,7 @@
 	verb_rotates = TRUE
 	alt_click_rotates = TRUE
 	default_colour = "#b75f00"
+	ui_while_inoperable = TRUE // It burns without power, and its screen shows when it's broken
 
 	var/datum/ship_engine/gas/engine
 	/// Top thrust, from its micro lasers

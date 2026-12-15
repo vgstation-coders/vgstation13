@@ -68,6 +68,7 @@ type UplinkItem = {
   desc: string,
   discounted: number, // boolean-like
   refundable: number, // boolean-like
+  category?: string, // Added here, for unique keys
 }
 
 export const Uplink = (props) => {
@@ -131,13 +132,16 @@ export const GenericUplink = (props) => {
   ] = useState(categories[0]?.name);
 
   let items: UplinkItem[];
-  let allItems: UplinkItem[] = data.categories.flatMap(category => category.items);
+  // Discounted Surplus repeats items from other categories, so names alone
+  // aren't unique in search results
+  let allItems: UplinkItem[] = categories.flatMap(category =>
+    category.items.map(item => ({ ...item, category: category.name })));
 
   if (searchText.length > 0) {
     items = filterItems(allItems, searchText);
   }
   else {
-    items = categories.find(category => category.name === selectedCategory)?.items || [];
+    items = allItems.filter(item => item.category === selectedCategory);
   }
 
   return (
@@ -238,7 +242,7 @@ const ItemList = (props) => {
       <Table>
         {items.map(item => (
           <Table.Row
-            key={item.name}
+            key={item.category + '/' + item.name}
             className="candystripe">
             <Table.Cell bold>
               {decodeHtmlEntities(item.name)}
@@ -263,7 +267,7 @@ const ItemList = (props) => {
   }
   return items.map(item => (
     <Section
-      key={item.name}
+      key={item.category + '/' + item.name}
       title={item.name}
       buttons={(
         <Button

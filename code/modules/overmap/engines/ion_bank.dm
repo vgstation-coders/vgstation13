@@ -19,6 +19,7 @@
 	alt_click_rotates = TRUE
 	power_priority = POWER_PRIORITY_SMES_RECHARGE // Only takes what the grid has spare, like an SMES
 	monitoring_enabled = TRUE
+	ui_while_inoperable = TRUE // Its screen shows when it's broken
 
 	var/datum/ship_engine/ion/engine
 	/// Stored charge in joules
