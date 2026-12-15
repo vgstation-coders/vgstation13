@@ -59,6 +59,8 @@ var/list/datum/map_element/map_elements = list()
 		var/file = file(file_path)
 		if(isfile(file))
 			spawned_atoms = maploader.load_map(file, z, x, y, src, rotation, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z)
+			if(isnull(spawned_atoms)) // Refused: see SSatoms.map_loader_begin()
+				return 0
 			initialize(spawned_atoms)
 			return spawned_atoms
 		WARNING("[file_path] is not a file!")

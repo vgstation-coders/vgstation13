@@ -142,6 +142,46 @@
 	if(!(maker.made in initialized_atoms))
 		fail("Atom made by a batch atom's initialize(): expected it in what map_loader_stop() returned, it isn't")
 
+// Map loads don't nest: one can't start while another places its atoms, or from an atom's setup during a load.
+// They may take turns while one yields.
+/datum/unit_test/map_load_batch/no_nesting/start()
+	var/batch = "unit test batch [type]"
+	TEST_ASSERT(SSatoms.map_loader_begin(batch), "Expected a map load to start with none open")
+	var/nested = SSatoms.map_loader_begin("[batch] nested")
+	var/obj/unit_test_init_probe/nester/nester = new(get_test_turf(1, 1))
+	SSatoms.map_loader_stop(batch)
+	if(nested)
+		fail("Expected a map load started while another places its atoms to be refused, it started")
+	if(isnull(nester.nested_started))
+		fail("Expected the batch atom to have tried to start a map load from its initialize(), it didn't run")
+	else if(nester.nested_started)
+		fail("Expected a map load started from a batch atom's initialize() to be refused, it started")
+	if(SSatoms.open_batch)
+		fail("Expected no map load open after map_loader_stop(), found [SSatoms.open_batch[1]]")
+	if(SSatoms.initialized != INITIALIZATION_INNEW_REGULAR)
+		fail("After the refused map loads: expected SSatoms.initialized [INITIALIZATION_INNEW_REGULAR], found [SSatoms.initialized]")
+
+	// Taking turns: one yields, and another starts and ends meanwhile
+	TEST_ASSERT(SSatoms.map_loader_begin(batch), "Expected a map load to start again once the other ended")
+	SSatoms.map_loader_pause(batch)
+	var/other_started = SSatoms.map_loader_begin("[batch] other")
+	if(other_started)
+		SSatoms.map_loader_stop("[batch] other")
+	SSatoms.map_loader_resume(batch)
+	SSatoms.map_loader_stop(batch)
+	if(!other_started)
+		fail("Expected a map load to start while another yields, it was refused")
+
+/// Tries to start a map load from its initialize(), as a map spawner might
+/obj/unit_test_init_probe/nester
+	var/nested_started = null
+
+/obj/unit_test_init_probe/nester/initialize(mapload)
+	. = ..()
+	nested_started = SSatoms.map_loader_begin("unit test nested load from initialize()")
+	if(nested_started)
+		SSatoms.map_loader_stop("unit test nested load from initialize()")
+
 // A requests console makes its landline in New(), so on a map the landline is in the batch too
 /datum/unit_test/map_load_batch/landline/start()
 	var/batch = "unit test batch [type]"

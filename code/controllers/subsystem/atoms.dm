@@ -18,11 +18,12 @@ var/datum/subsystem/atoms/SSatoms
 	// Current initialization state: the base /datum/subsystem/initialized var, holding one of
 	// INITIALIZATION_INSSATOMS (0, the default), INITIALIZATION_INNEW_MAPLOAD or INITIALIZATION_INNEW_REGULAR.
 
-	/// Open map-load batches, innermost last: list(source, list of atoms created while it was open).
-	var/list/map_load_batches = list()
-	/// Batches paused while their loader yields; source -> its atom list.
+	/// The batch of the map load placing its atoms right now, if any: list(source, list of atoms it created).
+	/// Map loads don't nest: one can't start while another places its atoms, or from an atom's setup during a load.
+	var/list/open_batch
+	/// Batches paused while their loader yields; source -> its atom list. Other loads may run meanwhile.
 	var/list/paused_batches = list()
-	/// The state to return to when the last batch closes.
+	/// The state to return to when the open batch closes.
 	var/base_initialized
 
 /datum/subsystem/atoms/New()
@@ -40,7 +41,7 @@ var/datum/subsystem/atoms/SSatoms
 		InitializeAtoms()
 	BadInitializeCalls = SSatoms.BadInitializeCalls
 	late_init_atoms = SSatoms.late_init_atoms
-	map_load_batches = SSatoms.map_load_batches
+	open_batch = SSatoms.open_batch
 	paused_batches = SSatoms.paused_batches
 	base_initialized = SSatoms.base_initialized
 
@@ -51,28 +52,26 @@ var/datum/subsystem/atoms/SSatoms
  * initialize() sees the whole loaded map. Their initialize() gets only `mapload`, not the other
  * arguments given to new. Before SSatoms has started, atoms are deferred anyway and its world sweep
  * initializes them.
+ *
+ * Map loads don't nest. Returns FALSE, and the load must not happen, if another load is placing its atoms
+ * or this is called from an atom's initialize() or LateInitialize() during a load or the world sweep.
+ * Loads may take turns while one yields (map_loader_pause()).
  */
 /datum/subsystem/atoms/proc/map_loader_begin(source)
-	if(!map_load_batches.len)
-		base_initialized = initialized
-	map_load_batches += list(list(source, list()))
+	if(open_batch || current_run_atoms)
+		// Logged, not a runtime: one would end whatever started the load along with it
+		var/callee/loader = caller?.caller // Past /dmm_suite/load_map()
+		WARNING("Map load [source] refused: [open_batch ? "map load [open_batch[1]] is placing its atoms" : "it was started from an atom's setup during a map load"], and map loads don't nest. Started by [loader ? "[loader.proc] ([loader.file]:[loader.line])" : "unknown"]")
+		return FALSE
+	base_initialized = initialized
+	open_batch = list(source, list())
 	initialized = INITIALIZATION_INSSATOMS
+	return TRUE
 
-/// Ends the batch opened by map_loader_begin(source) and initializes its atoms once no batch is left open.
-/// Returns the atoms it initialized.
+/// Ends the batch opened by map_loader_begin(source) and initializes its atoms.
+/// Returns the atoms it initialized, those their initialize() procs made included.
 /datum/subsystem/atoms/proc/map_loader_stop(source)
 	var/list/atoms = close_batch(source)
-	if(map_load_batches.len)
-		// An enclosing load is still open: its batch initializes these too, and late-initializes those that asked
-		var/list/outer = map_load_batches[map_load_batches.len]
-		outer[2] += atoms
-		for(var/atom/A in late_init_atoms)
-			if(late_init_atoms[A] == source)
-				late_init_atoms[A] = outer[1]
-		return list()
-	if(paused_batches.len)
-		// Another load is yielding. Initialize these now, as atoms made outside a load are.
-		initialized = base_initialized
 	if(initialized == INITIALIZATION_INSSATOMS)
 		return list() // Not started yet: the world sweep initializes everything.
 	return atoms | InitializeAtoms(atoms, source)
@@ -80,33 +79,31 @@ var/datum/subsystem/atoms/SSatoms
 /// Lets atoms created while a loader yields initialize normally; resume with map_loader_resume().
 /datum/subsystem/atoms/proc/map_loader_pause(source)
 	paused_batches[source] = close_batch(source)
-	if(!map_load_batches.len)
-		initialized = base_initialized
 
 /datum/subsystem/atoms/proc/map_loader_resume(source)
-	if(!map_load_batches.len)
-		base_initialized = initialized
-	map_load_batches += list(list(source, paused_batches[source] || list()))
+	if(open_batch) // Can't happen: a load only yields with its batch closed
+		stack_trace("Map load [source] resumed while map load [open_batch[1]] is placing its atoms")
+		return
+	base_initialized = initialized
+	open_batch = list(source, paused_batches[source] || list())
 	paused_batches -= source
 	initialized = INITIALIZATION_INSSATOMS
 
+/// Closes the open batch, which must be source's, and returns its atoms.
 /datum/subsystem/atoms/proc/close_batch(source)
-	for(var/i in map_load_batches.len to 1 step -1)
-		var/list/batch = map_load_batches[i]
-		if(batch[1] == source)
-			map_load_batches.Cut(i, i + 1)
-			if(!map_load_batches.len)
-				initialized = base_initialized
-			return batch[2]
-	stack_trace("Map load batch [source] closed without being open")
-	return list()
+	if(!open_batch || open_batch[1] != source)
+		stack_trace("Map load batch [source] closed without being open")
+		return list()
+	var/list/atoms = open_batch[2]
+	open_batch = null
+	initialized = base_initialized
+	return atoms
 
 /// Called from /atom/New while initialize() is deferred. The arguments given to new other than the location
 /// are not kept: the deferred initialize() gets only `mapload`.
 /datum/subsystem/atoms/proc/defer_atom(atom/A)
-	if(map_load_batches.len && base_initialized != INITIALIZATION_INSSATOMS) // Before SSatoms starts, its world sweep finds them.
-		var/list/batch = map_load_batches[map_load_batches.len]
-		var/list/batch_atoms = batch[2]
+	if(open_batch && base_initialized != INITIALIZATION_INSSATOMS) // Before SSatoms starts, its world sweep finds them.
+		var/list/batch_atoms = open_batch[2]
 		batch_atoms += A
 
 /**
@@ -240,9 +237,8 @@ var/datum/subsystem/atoms/SSatoms
 			if(arguments[1]) // mapload
 				// Its run's, or for one that initializes in New() while a load is open (INITIALIZE_IMMEDIATE), that load's
 				var/owner = current_run
-				if(!current_run_atoms && map_load_batches.len)
-					var/list/batch = map_load_batches[map_load_batches.len]
-					owner = batch[1]
+				if(!current_run_atoms && open_batch)
+					owner = open_batch[1]
 				late_init_atoms[A] = owner
 			else
 				A.LateInitialize()

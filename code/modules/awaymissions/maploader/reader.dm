@@ -371,7 +371,8 @@ var/global/list/cached_parsed_maps = list()
 
 	// Atoms created by the load are initialized together once it ends, so each initialize() sees the whole map.
 	var/batch = "maploader-[++load_batch_count]"
-	SSatoms?.map_loader_begin(batch)
+	if(SSatoms && !SSatoms.map_loader_begin(batch))
+		return // Map loads don't nest
 	if(parsed.map_format == MAP_TGM)
 		. = load_tgm(parsed, z_offset, x_offset, y_offset, rotate, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z, collect_atoms, remove_lag, base_area_models, batch)
 	else
