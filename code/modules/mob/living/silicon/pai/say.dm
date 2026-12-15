@@ -23,18 +23,5 @@
 		return FALSE
 	return ..()
 
-// Likewise, the Known Languages page must not advertise RESTRICTED languages
-// the pAI only understands through its universal translator.
-/mob/living/silicon/pai/get_known_languages()
-	var/list/known = ..()
-	if(!(universal_speak || universal_understand))
-		return known
-	var/list/known_languages = list()
-	for(var/datum/language/L in known)
-		if((L.flags & RESTRICTED) && !(L in languages) && !(L in speech_synthesizer_langs))
-			continue
-		known_languages.Add(L)
-	return known_languages
-
 /mob/living/silicon/pai/binarycheck()
 	return 0

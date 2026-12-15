@@ -1,6 +1,7 @@
 // The pAI universal translator lets the pAI understand every language and speak
 // ordinary ones, but RESTRICTED languages are only speakable by a pAI that was
-// actually given them.
+// actually given them. They stay on the known languages page as understood, but
+// without a set-default link.
 
 /datum/unit_test/pai_translator
 	abstract_type = /datum/unit_test/pai_translator
@@ -44,13 +45,15 @@
 	var/datum/language/common = all_languages[LANGUAGE_GALACTIC_COMMON]
 	TEST_ASSERT(pai.can_speak_lang(common), "the pAI with its translator on cannot speak Galactic Common.")
 	TEST_ASSERT(common in pai.get_known_languages(), "the pAI with its translator on forgot Galactic Common.")
-	TEST_ASSERT(pai.say_understands(null, restricted[1]), "the pAI with its translator on cannot understand [restricted[1].name].")
 
 	var/list/known = pai.get_known_languages()
+	var/list/spoken = pai.get_spoken_languages()
 	for (var/datum/language/restricted_language in restricted)
 		TEST_ASSERT(!pai.can_speak_lang(restricted_language), "the pAI with its translator on can speak the restricted [restricted_language.name].")
 		TEST_ASSERT(pai.parse_language(":[restricted_language.key] hello") != restricted_language, "the pAI with its translator on accepted the restricted [restricted_language.name] prefix.")
-		TEST_ASSERT(!(restricted_language in known), "the pAI with its translator on lists the restricted [restricted_language.name] as known.")
+		TEST_ASSERT(!(restricted_language in spoken), "the pAI with its translator on lists the restricted [restricted_language.name] as a default language.")
+		TEST_ASSERT(pai.say_understands(null, restricted_language), "the pAI with its translator on cannot understand [restricted_language.name].")
+		TEST_ASSERT(restricted_language in known, "the pAI with its translator on does not list the understood restricted [restricted_language.name] as known.")
 
 /datum/unit_test/pai_translator/translator_on_allows_normal_languages/start()
 	var/mob/living/silicon/pai/pai = make_pai(run_loc_bottom_left)
