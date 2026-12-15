@@ -104,6 +104,15 @@ var/list/tgui_religion_data
 			return new path
 	return new /datum/religion/default
 
+/// A name typed into the custom religion form: capped and escaped, or null if blank
+/proc/sanitize_religion_text(text)
+	if(!istext(text))
+		return
+	text = trim(copytext_char(text, 1, MAX_NAME_LEN))
+	if(!length(text))
+		return
+	return sanitize(text)
+
 /proc/ChooseReligion(mob/living/carbon/human/user)
 	var/datum/religion_ui/ui = new
 	ui.tgui_interact(user)
@@ -111,20 +120,30 @@ var/list/tgui_religion_data
 
 	var/list/data = ui.choice
 	var/datum/religion/new_religion
-	if(!data)
+	if(!islist(data)) // Closed the window without choosing
 		new_religion = new /datum/religion/default
 	else if(!data["custom"])
 		new_religion = get_religion_by_name(data["religionName"])
+		// Only the names this religion offers
+		var/deity_name = data["deityName"]
+		if(istext(deity_name) && (deity_name == new_religion.deity_name || (deity_name in new_religion.deity_names)))
+			new_religion.deity_name = deity_name
+		var/bible_name = data["bibleName"]
+		if(istext(bible_name) && (bible_name == new_religion.bible_name || (bible_name in new_religion.bible_names)))
+			new_religion.bible_name = bible_name
 	else
 		new_religion = new /datum/religion
-		if(data["name"])
-			new_religion.name = data["name"]
-		if(data["bibleStyle"])
+		var/name = sanitize_religion_text(data["name"])
+		if(name)
+			new_religion.name = name
+		if(istext(data["bibleStyle"]) && (data["bibleStyle"] in all_bible_styles))
 			new_religion.bookstyle = data["bibleStyle"]
-	if(data["deityName"])
-		new_religion.deity_name = data["deityName"]
-	if(data["bibleName"])
-		new_religion.bible_name = data["bibleName"]
+		var/deity_name = sanitize_religion_text(data["deityName"])
+		if(deity_name)
+			new_religion.deity_name = deity_name
+		var/bible_name = sanitize_religion_text(data["bibleName"])
+		if(bible_name)
+			new_religion.bible_name = bible_name
 
 	new_religion.equip_chaplain(user)
 	new_religion.religiousLeader = user.mind

@@ -109,8 +109,13 @@
 			compact_mode = !compact_mode
 			return TRUE
 		if("get_tc")
-			var/amount = clamp(text2num(params["amount"]), 0, telecrystals)
-			if(amount == 0)
+			var/amount = params["amount"]
+			if(istext(amount))
+				amount = text2num(amount)
+			if(!isnum(amount))
+				return
+			amount = clamp(round(amount), 0, telecrystals)
+			if(!(amount > 0))
 				return
 			telecrystals -= amount
 			var/obj/item/stack/telecrystal/R = new(get_turf(usr), amount)
@@ -143,6 +148,7 @@
 		telecrystals += crystals.amount
 		to_chat(attacker, "<span class='notice'>You insert [crystals.amount] telecrystal[crystals.amount > 1 ? "s" : ""] into the uplink.</span>")
 		crystals.use(crystals.amount)
+		SStgui.update_uis(src)
 		return
 	var/list/items = get_uplink_items()
 	for(var/category in items)
@@ -152,13 +158,15 @@
 				continue
 
 			var/path = uplink_item.refund_path || uplink_item.item
-			if(!istype(uplink_item, path) || item.check_uplink_validity())
+			if(!istype(item, path) || !item.check_uplink_validity())
 				continue
 
 			var/cost = uplink_item.refund_amount || uplink_item.cost
 			telecrystals += cost
 			to_chat(attacker, "<span class='notice'>[item] refunded.</span>")
 			qdel(item)
+			SStgui.update_uis(src)
+			return TRUE
 
 /datum/component/uplink/proc/on_attack_self(mob/user)
 	if(locked)

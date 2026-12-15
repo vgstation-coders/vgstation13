@@ -70,11 +70,13 @@
 			playsound(src, "sound/effects/typing[pick(1,2,3)].ogg", 50, 1)
 			if(do_after(usr, src, 20))
 				dispensing = FALSE
-				if(!centcomm_store.PlaceOrder(usr, params["name"], src))
-					playsound(src, 'sound/machines/alert.ogg', 50, 1)
-					to_chat(usr, "[bicon(src)] <span class='warning'>Unable to charge your account.</span>")
-				else
+				var/result = centcomm_store.PlaceOrder(usr, params["name"], src)
+				if(result > 0)
 					to_chat(usr, "[bicon(src)] <span class='notice'>Transaction complete! Enjoy your [params["name"]].</span>")
+				else
+					playsound(src, 'sound/machines/alert.ogg', 50, 1)
+					if(result == 0) // Refused orders have said why already
+						to_chat(usr, "[bicon(src)] <span class='warning'>Unable to charge your account.</span>")
 				return TRUE
 			else
 				to_chat(usr, "<span class='notice'>You fail to check out the [params["name"]].</span>")

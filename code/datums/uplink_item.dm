@@ -133,7 +133,11 @@ var/list/discounted_items_of_the_round = list()
 	if(!istype(U))
 		return 0
 
-	if (user.stat || user.restrained())
+	if (user.stat)
+		return 0
+
+	if (user.restrained())
+		to_chat(user, "<span class='warning'>You can't use the uplink while restrained.</span>")
 		return 0
 
 	if (!( istype(user, /mob/living/carbon/human)))
@@ -143,11 +147,12 @@ var/list/discounted_items_of_the_round = list()
 		to_chat(user, "<span class='warning'>This item is out of stock.</span>")
 		return 0
 
-	// If the uplink's holder is in the user's contents
+	// If the uplink's holder is anywhere on the user, as the uplink window's deep_inventory_state allows
 	var/obj/item/holder = U.parent
-	if ((holder in user.contents) || (in_range(holder, user) && istype(holder.loc, /turf)))
+	if (user.contains(holder) || (in_range(holder, user) && istype(holder.loc, /turf)))
 		user.set_machine(U)
 		if(get_cost(U.job, U.species) > U.telecrystals)
+			to_chat(user, "<span class='warning'>You don't have enough telecrystals for [name].</span>")
 			return 0
 
 		var/O = spawn_item(get_turf(user), U, user)
@@ -197,6 +202,7 @@ var/list/discounted_items_of_the_round = list()
 						if(R)
 							R.uplink_items_bought += {"<img class='icon' src='data:image/png;base64,[iconsouth2base64(tempimage)]'> [bundlename] for [UI ? UI.get_cost(U.job, U.species, 0.5) : get_cost(U.job, U.species)] TC<BR>"}
 		return 1
+	to_chat(user, "<span class='warning'>You need to be carrying [holder] to buy from its uplink.</span>")
 	return 0
 
 /datum/uplink_item/proc/on_item_spawned(var/obj/I, var/mob/user)
