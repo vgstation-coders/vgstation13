@@ -283,27 +283,28 @@
 	if(B.charge <= 0)
 		return SHIP_ENGINE_NO_FUEL
 
-/datum/ship_engine/ion/burn(seconds)
+/datum/ship_engine/ion/burn(seconds, share = 1)
+	helm_share = share
 	last_thrust = 0
 	last_burn = 0
 	if(status() != SHIP_ENGINE_OK || seconds <= 0)
 		return 0
 	var/obj/machinery/power/ion_bank/B = holder
-	var/needed = B.drain_rate(thrust_limit) * seconds
+	var/needed = B.drain_rate(thrust_limit * share) * seconds
 	if(needed <= 0)
 		return 0
 	var/used = min(needed, B.charge)
 	B.charge -= used
 	last_burn = used / seconds
-	last_thrust = rated_thrust() * thrust_limit * used / needed
+	last_thrust = rated_thrust() * thrust_limit * share * used / needed
 	B.redraw_if_changed()
 	return last_thrust
 
-/datum/ship_engine/ion/burn_rate()
+/datum/ship_engine/ion/burn_rate(share = 1)
 	if(status() != SHIP_ENGINE_OK)
 		return 0
 	var/obj/machinery/power/ion_bank/B = holder
-	return B.drain_rate(thrust_limit)
+	return B.drain_rate(thrust_limit * share)
 
 /datum/ship_engine/ion/fuel_source()
 	return holder

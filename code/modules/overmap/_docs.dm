@@ -15,7 +15,8 @@ Scope of v1
   trip's length follow the whole path.
 - Ships that can stop in deep space can orbit a planet: they park in deep space on the planet's spot. Landing from
   orbit is a local hop.
-- The helm of a ship with can_reroute (the Odyssey) can change course or drop out to deep space mid-flight.
+- The helm of a ship with can_reroute (the Odyssey) can change course or drop out to deep space mid-flight. Ships on
+  engines are flown by hand instead (see Helm below).
 - Everything on the chart is always visible (no fog of war). The Deep Space Scanner only adds new PoIs.
   Exceptions: planets an admin hid from the scanner, and `secret` PoIs (an antag's home base) that only ships with
   a docking port there can see. Ships idle at a place a viewer can't see are hidden from it too, and so is the
@@ -94,10 +95,11 @@ are on the map. No map does yet. Ships that don't opt in fly as before.
   engines yet). Top speed = rated speed * sqrt(thrust per tile / stock thrust per tile), at most
   SHIP_ENGINE_SPEED_CAP times the rated speed. set_rated_speed_for_run() rates a ship from a run's distance and time.
 - Flying: no course, landing or takeoff without thrust (travel_to() checks engines_allow_travel()). The course plot
-  warns when the fuel aboard won't last the trip but doesn't refuse it. In flight each tick burns fuel and sets the
-  speed from what the engines gave; if every engine stops, the ship drops out of hyperspace to its parking spot in
-  deep space, which use_engines() makes if the ship has none. Off-chart trips and local hops burn nothing. The
-  Recall Jump, admin moves and carried ships don't need engines.
+  warns when the fuel aboard won't last the trip but doesn't refuse it. In flight the ship is flown by hand (see
+  Helm below): each tick burns fuel at the helm's throttle and sets the speed from what the engines gave; if every
+  engine stops, the ship stops, like a brake, at its parking spot in deep space, which use_engines() makes if the
+  ship has none. Off-chart trips and local hops burn nothing. The Recall Jump, admin moves and carried ships don't
+  need engines.
 - Planets: thrust-to-weight ratio = thrust / (mass * SHIP_TILE_WEIGHT). Under SHIP_PLANET_MIN_TWR a ship can't land
   on a planet or lift off from one (engines_allow_travel(), reroutes too). If it falls under that on the way down,
   the ship stops in the planet's orbit instead of landing. The bridge panel's Engines list shows the ratio.
@@ -112,6 +114,37 @@ are on the map. No map does yet. Ships that don't opt in fly as before.
   SHIP_ENGINE_COOLDOWN_TIME (ease_panel()).
 - Hyperspace: engines on space tiles, like nozzles, show the hyperspace their tiles cover beneath them
   (/datum/shuttle/proc/update_engine_underlays()).
+
+Helm (code/modules/overmap/engines/helm.dm, jolts.dm)
+------------------------------------------------------
+Ships on engines are flown by hand from the bridge panel's Helm (HelmPanel in tgui/.../common/Helm.tsx). Anyone with
+bridge access (access_heads) or the console's own access may use it (helm_allowed()); plotting and departing keep the
+console's access.
+
+- Heading: the ship flies along `heading`, degrees clockwise from the top of the chart, and turns toward
+  `heading_goal` at turn_rate(): SHIP_HELM_TURN_RATE at SHIP_HELM_TURN_MASS tiles, by sqrt(that / mass). Turning keeps
+  the speed and burns nothing. With a course, the compass shows a chevron at the next waypoint, then the target; the
+  ETA (get_eta(), helm_eta()) shows only while the heading is within SHIP_HELM_ETA_ARC of it. Waypoints are flown
+  through once the ship passes within SHIP_HELM_WAYPOINT_RANGE. Nobody at the helm, the ship flies on; the chart's
+  edges wrap.
+- Throttle: speed = master throttle * top speed, where each engine burns at the master throttle times the helm's
+  throttle for its kind (kind_throttles; burn() and burn_rate() take that share). Cutting one kind saves its fuel for
+  less speed, by the square root. Changes are instant, or ramp at SHIP_HELM_RAMP_RATE in smooth mode and with the slow
+  brake. Thrust-to-weight and the landing checks ignore the helm's throttle.
+- Stopping: at 0% the ship stops (stop_flight()). Within SHIP_HELM_ARRIVAL_RANGE of the target it arrives as before;
+  otherwise, or if the target is a ship under way on its engines (nothing docks with those) or a taken port, it drops
+  out to its parking spot where it is (drop_out()). abort() brakes. Throttling up while stopped in deep space spools
+  the ship up: the usual departure countdown, SHIP_HELM_SPOOL_TIME long (get_pre_flight_delay()), then free flight
+  with no course until one is plotted. Any course can be plotted in flight.
+- Departure: travel_to() refuses an overmap trip at 0% throttle. During the countdown the helm lines up on the course,
+  and the ship leaves at the throttle set (or ramps up to it in smooth mode).
+- Jolts: a sudden change of speed (a ramp's own steps aside) as a share of the rated speed trips everyone loose aboard
+  from SHIP_JOLT_TRIP_SHARE and throws them from SHIP_JOLT_THROW_SHARE: toward the bow on a brake or a failure,
+  the stern on a throttle-up. Aft is the way most nozzles face. Buckled people and magboots ride it out; loose items
+  slide a tile or two. Ships carried along are jolted too. Shuttles riding on engines skip the knockdown every shuttle
+  move gives (after_flight(), rides_on_engines()).
+- Tick: SSovermap ticks every OVERMAP_FAST_TICK while a ship flown by hand is in hyperspace, else OVERMAP_SLOW_TICK.
+  The compass interpolates the turn between updates.
 
 Discovery
 ---------

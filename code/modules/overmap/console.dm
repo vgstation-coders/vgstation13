@@ -59,11 +59,15 @@
 				entry["name"] = "Unidentified ship"
 				entry["sprite"] = null
 			entry["traveling"] = S.state == OVERMAP_SHIP_TRAVELING
+			if(S.engine_driven)
+				// Flown by hand: it points along its heading, wherever its course goes
+				entry["heading"] = round(S.heading)
+				entry["hand_flown"] = TRUE
 			if(S.state == OVERMAP_SHIP_TRAVELING)
 				var/list/course = S.course_points()
-				if(S.course_visible_to(self))
+				if(S.course_visible_to(self) && (!S.engine_driven || S.has_course))
 					entry["route"] = overmap_points_payload(course)
-				else
+				else if(!S.engine_driven)
 					// Only which way it's flying, so its sprite still faces that way
 					var/list/next = course[1]
 					var/dist = overmap_distance(S.x, S.y, next[1], next[2])
@@ -78,8 +82,9 @@
 	var/departing_to = null
 	var/datum/shuttle/shuttle = self?.shuttle
 	if(traveling)
-		course = self.course_points()
-	else if(shuttle?.moving && shuttle.destination_port)
+		if(!self.engine_driven || self.has_course)
+			course = self.course_points()
+	else if(shuttle?.moving && shuttle.destination_port && !self.spooling)
 		var/list/pos = self.destination_position(shuttle.destination_port)
 		if(pos)
 			course = list()
@@ -94,11 +99,12 @@
 			else
 				departing_to = capitalize(shuttle.destination_port.areaname)
 
+	var/free_flight = traveling && self.engine_driven && !self.has_course
 	var/list/travel = list(
 		"active" = traveling,
-		"dest_name" = traveling ? self.target_name() : null,
-		"dest_id" = traveling ? self.target?.id : null,
-		"eta_s" = traveling ? round(self.get_eta() / 10) : null,
+		"dest_name" = traveling && !free_flight ? self.target_name() : null,
+		"dest_id" = traveling && !free_flight ? self.target?.id : null,
+		"eta_s" = traveling ? overmap_eta_s(self.get_eta()) : null,
 		"holding" = traveling && self.holding,
 		"route" = overmap_points_payload(course),
 		"departing_to" = departing_to,
@@ -115,8 +121,9 @@
 		"offmap" = self?.state == OVERMAP_SHIP_OFFMAP,
 		"objects" = objects,
 		"travel" = travel,
-		"can_reroute" = !!self?.can_reroute,
+		"can_reroute" = !!self?.may_reroute(),
 		"can_stop" = !!self?.parking_port,
+		"hand_flown" = !!self?.engine_driven,
 		"range" = self?.range || 0,
 		"mothership_id" = self?.mothership?.id,
 		"selected" = null,
@@ -241,6 +248,8 @@
 	if(self.state == OVERMAP_SHIP_OFFMAP)
 		announce("The [self.name] is outside the sector.")
 		return
+	// A course plotted while spooling up from a stop replaces the spool-up: the ship leaves on the course instead
+	self.cancel_spool()
 	var/list/waypoints = overmap_waypoints.Copy()
 	if(!self.waypoints_in_range(waypoints))
 		announce("A waypoint is out of range. Small craft must stay within [self.range] units of the [self.mothership.name].")
@@ -364,6 +373,8 @@
 	var/datum/overmap_object/ship/self = get_overmap_ship()
 	if(!self || self.state != OVERMAP_SHIP_TRAVELING)
 		return null
+	if(self.engine_driven)
+		return self.helm_progress()
 	var/eta = self.get_eta()
 	var/elapsed = world.time - self.depart_time
 	var/total = elapsed + eta

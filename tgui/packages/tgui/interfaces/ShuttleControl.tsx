@@ -18,6 +18,7 @@ import {
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { type HelmData, HelmPanel } from './common/Helm';
 import { type OvermapData, StarMap } from './common/StarMap';
 
 type Destination = {
@@ -136,6 +137,8 @@ type Data = {
   can_change_theme: number;
   overmap: OvermapData | null;
   engines: EnginesData | null;
+  /** Ships flown on engines: the helm */
+  helm: HelmData | null;
 };
 
 export const ShuttleControl = (props) => {
@@ -155,6 +158,7 @@ export const ShuttleControl = (props) => {
     can_change_theme,
     overmap,
     engines,
+    helm,
   } = data;
   const showMap = !!overmap;
   // Lockdown and unlinked shuttles only show why, and the admin controls
@@ -191,7 +195,7 @@ export const ShuttleControl = (props) => {
     <Window
       title={shuttle_name || 'Shuttle Control'}
       width={overmap ? 760 : 480}
-      height={overmap ? 900 : 520}
+      height={overmap ? (helm ? 1000 : 900) : 520}
       theme={theme}
     >
       <Window.Content>
@@ -253,6 +257,12 @@ export const ShuttleControl = (props) => {
               {showMap && overmap && (
                 <Stack.Item grow>
                   <StarMap overmap={overmap} status={status} act={act} />
+                </Stack.Item>
+              )}
+
+              {showMap && !!helm && (
+                <Stack.Item>
+                  <HelmPanel helm={helm} act={act} />
                 </Stack.Item>
               )}
 

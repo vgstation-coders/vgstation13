@@ -112,10 +112,11 @@
 		return rated_speed
 	return min(rated_speed * sqrt(thrust / tiles / stock_thrust_per_tile), rated_speed * SHIP_ENGINE_SPEED_CAP)
 
-/// Follows the engines when not in flight, so course times match what they give now. In flight, travel_tick() sets speed.
+/// Follows the engines and the throttle set at the helm when not in flight, so course times match what the ship would
+/// fly at now. In flight, fly_by_hand() sets speed.
 /datum/overmap_object/ship/proc/update_speed()
 	if(engine_driven && state != OVERMAP_SHIP_TRAVELING)
-		speed = top_speed(thrust_now())
+		speed = throttle_goal * helm_top_speed()
 
 /**
  * Sets the rated speed so a run of distance chart units takes run_time deciseconds from the console, pre-flight
@@ -133,12 +134,12 @@
 		speed = rated_speed
 	return rated_speed
 
-/// Fires every engine for `seconds` of flight and returns the thrust they gave. The ones that gave any show lit and
-/// fire their exhaust every so often.
-/datum/overmap_object/ship/proc/burn_engines(seconds)
+/// Fires every engine for `seconds` of flight at `share` (the master throttle) times the helm's throttle for its kind,
+/// and returns the thrust they gave. The ones that gave any show lit and fire their exhaust every so often.
+/datum/overmap_object/ship/proc/burn_engines(seconds, share = 1)
 	. = 0
 	for(var/datum/ship_engine/E in engines())
-		var/thrust = E.burn(seconds)
+		var/thrust = E.burn(seconds, share * kind_throttle(E.kind))
 		. += thrust
 		if(thrust > 0)
 			E.fired()
@@ -156,24 +157,17 @@
 /datum/overmap_object/ship/proc/can_land_or_lift_off()
 	return !engine_driven || thrust_to_weight() >= SHIP_PLANET_MIN_TWR
 
-/// Every engine stopped in flight: drop out of hyperspace where we are, as abort() does
+/// Every engine stopped in flight: the ship stops like a brake, so it drops out of hyperspace where it is, or arrives if
+/// it's in range of its target. Everyone aboard is jolted as by a brake.
 /datum/overmap_object/ship/proc/engines_failed()
 	last_thrust = 0
-	log_game("[shuttle.name] ([shuttle.type]) lost thrust in flight at [round(x, 0.1)],[round(y, 0.1)] and dropped out of hyperspace.")
-	if(!parking_port || parking_port.docked_with)
-		fail_travel("All engines have stopped.")
-		return
-	shuttle.overmap_announce("All engines have stopped. Dropping out of hyperspace.")
-	var/obj/docking_port/destination/old_port = shuttle.destination_port
-	retarget(parking_port, list(x, y))
-	var/datum/shuttle_dock_request/R = shuttle.active_dock
-	if(R?.state == SDR_STATE_INBOUND && R.dest == old_port)
-		R.end("Docking approach called off: engines failed.", "[shuttle.name]'s approach has been called off.")
-	arrive()
+	log_game("[shuttle.name] ([shuttle.type]) lost thrust in flight at [round(x, 0.1)],[round(y, 0.1)].")
+	stop_flight(-last_speed, "All engines have stopped.")
 
 /**
  * Whether it can fly to D: ships not on engines always can, the others need thrust, and enough of it for their weight
- * to land on a planet or lift off from one. Tells the user or console if not.
+ * to land on a planet or lift off from one. An overmap trip also needs the throttle set above 0%, since the ship leaves
+ * at the throttle set. Tells the user or console if not.
  */
 /datum/overmap_object/ship/proc/engines_allow_travel(obj/machinery/computer/shuttle_control/broadcast, mob/user, obj/docking_port/D = null)
 	if(!engine_driven)
@@ -187,6 +181,11 @@
 			msg = "Thrust-to-weight ratio is [twr]. The [name] needs [SHIP_PLANET_MIN_TWR] to lift off."
 		else if(D?.on_planet())
 			msg = "Thrust-to-weight ratio is [twr]. The [name] needs [SHIP_PLANET_MIN_TWR] to land."
+	if(!msg && D && state != OVERMAP_SHIP_TRAVELING && wants_transit(D))
+		if(throttle_goal <= 0)
+			msg = "The throttle is at 0%. Set it before departing."
+		else if(helm_thrust() <= 0)
+			msg = "Every engine aboard is throttled to 0%."
 	if(!msg)
 		return TRUE
 	if(broadcast)
@@ -198,20 +197,21 @@
 	return FALSE
 
 /**
- * What a trip of `seconds` at today's output burns, against what's aboard, for the course plot.
- * One entry per kind of fuel: list("kind", "need", "have", "short"), amounts as text. Short if any engine would run dry.
- * Null for ships not on engines.
+ * What a trip of `seconds` at today's output and the throttle set at the helm burns, against what's aboard, for the
+ * course plot. One entry per kind of fuel: list("kind", "need", "have", "short"), amounts as text. Short if any engine
+ * would run dry. Null for ships not on engines.
  */
 /datum/overmap_object/ship/proc/fuel_estimate(seconds)
 	if(!engine_driven)
 		return null
+	var/master = state == OVERMAP_SHIP_TRAVELING ? throttle : throttle_goal
 	var/list/need = list() // fuel source = amount the trip burns from it
 	var/list/drawn_by = list() // fuel source = an engine drawing on it
 	for(var/datum/ship_engine/E in engines())
 		var/source = E.fuel_source()
 		if(!source)
 			continue
-		need[source] += E.burn_rate() * max(seconds, 0)
+		need[source] += E.burn_rate(master * kind_throttle(E.kind)) * max(seconds, 0)
 		drawn_by[source] = E
 	var/list/kinds = list() // kind = list(need, have, short, an engine of that kind)
 	for(var/source in need)
@@ -272,10 +272,11 @@
 	return list(
 		"thrust" = round(thrust),
 		"mass" = mass(),
-		"twr" = round(thrust_to_weight(thrust), 0.01),
+		// The landing check uses the engines at their own limits, whatever the helm's throttle
+		"twr" = round(thrust_to_weight(), 0.01),
 		"min_twr" = SHIP_PLANET_MIN_TWR,
 		"speed" = traveling ? round(speed, 0.01) : 0,
-		"top_speed" = round(top_speed(traveling ? thrust : thrust_now()), 0.01),
+		"top_speed" = round(top_speed(thrust_now()), 0.01),
 		"rated_speed" = round(rated_speed, 0.01),
 		"engines" = rows,
 	)

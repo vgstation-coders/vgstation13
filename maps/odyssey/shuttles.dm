@@ -195,10 +195,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(transit_port)
 		transit_port.areaname = "Hyperspace"
 	if(current_port != transit_port)
-		captain_announce("The [map.get_ship_name()] will be departing to [transit_destination_name] in 30 seconds.")
+		captain_announce("The [map.get_ship_name()] will be departing to [transit_destination_name] in [round(get_pre_flight_delay() / 10)] seconds.")
 		if(istype(odyssey_transfer_shuttle?.current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 			for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in odyssey_transfer_shuttle.control_consoles)
-				C.announce("The [map.get_ship_name()] will be departing in 30 seconds. This shuttle will undock and return to the NT Outpost.")
+				C.announce("The [map.get_ship_name()] will be departing in [round(get_pre_flight_delay() / 10)] seconds. This shuttle will undock and return to the NT Outpost.")
 		liftoff_time = world.time + get_pre_flight_delay()
 		// Seal the outer port/starboard airlocks before takeoff so nobody gets vented.
 		for(var/obj/machinery/door/airlock/A in shuttle_contents())

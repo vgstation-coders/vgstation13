@@ -294,6 +294,8 @@
 	return isnull(transit_buffer) ? world.view : transit_buffer
 
 /datum/shuttle/proc/get_pre_flight_delay()
+	if(overmap_ship?.spooling) // Throttled up from a stop in deep space: see code/modules/overmap/engines/helm.dm
+		return SHIP_HELM_SPOOL_TIME
 	return pre_flight_delay
 
 /datum/shuttle/proc/get_cooldown()
@@ -426,8 +428,8 @@
 	if(overmap_ship && !overmap_ship.engines_allow_travel(broadcast, user, D))
 		return 0
 
-	// A ship parked in deep space can fly to another point and park on the same port there
-	var/reparking = overmap_ship && D == overmap_ship.parking_port && D.docked_with == linked_port && overmap_ship.planned_point
+	// A ship parked in deep space can fly to another point and park on the same port there, or spool up and fly free
+	var/reparking = overmap_ship && D == overmap_ship.parking_port && D.docked_with == linked_port && (overmap_ship.planned_point || overmap_ship.spooling)
 	if(D.docked_with && !reparking)
 		if(broadcast)
 			broadcast.announce( "[capitalize(D.areaname)] is currently used by another shuttle. Please wait until the docking port is free, or select another destination." )
@@ -452,7 +454,7 @@
 /datum/shuttle/proc/actually_travel_to(var/obj/docking_port/D, var/obj/machinery/computer/shuttle_control/broadcast = null, var/mob/user, var/eject = FALSE)
 	//Handle the message
 	var/time = "as soon as possible"
-	switch(pre_flight_delay)
+	switch(get_pre_flight_delay())
 		if(0)
 			time = "immediately"
 		if(1 to 30)
@@ -462,7 +464,7 @@
 		if(51 to 80)
 			time = "after a short delay"
 		if(81 to INFINITY)
-			time = "in [max(round((pre_flight_delay) / 10, 1), 0)] seconds"
+			time = "in [max(round(get_pre_flight_delay() / 10, 1), 0)] seconds"
 	if(broadcast)
 		broadcast.announce("The shuttle has received your message and will be sent [time].")
 
@@ -939,6 +941,8 @@
 	var/datum/virtual_z/vz = current_port.get_virtual_z()
 	if(vz.planet)
 		vz.clear_lz_warnings(src)
+	// Ships flown on engines jolt people when their speed changes instead (code/modules/overmap/engines/jolts.dm)
+	var/jolts = rides_on_engines()
 	for(var/atom/movable/AM in shuttle_contents())
 		if(AM.anchored)
 			continue
@@ -949,7 +953,7 @@
 			if(!M.locked_to)
 				shake_camera(M, 10, 1) // unbuckled, HOLY SHIT SHAKE THE ROOM
 
-				if(!src.stable)
+				if(!src.stable && !jolts)
 					if(istype(M, /mob/living/carbon))
 						M.Knockdown(3)
 			else

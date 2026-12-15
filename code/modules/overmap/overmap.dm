@@ -53,13 +53,20 @@
 /datum/overmap/proc/place_sites()
 	return
 
-/// Moves travelling ships, and keeps idle engine-driven ships' speed up with their engines. Called every SSovermap fire.
+/// Moves travelling ships, and runs the helm of every ship on engines. Called every SSovermap fire.
 /datum/overmap/proc/tick()
 	for(var/datum/overmap_object/ship/S in ships)
-		if(S.state == OVERMAP_SHIP_TRAVELING)
+		if(S.engine_driven)
+			S.helm_tick()
+		else if(S.state == OVERMAP_SHIP_TRAVELING)
 			S.travel_tick()
-		else if(S.engine_driven)
-			S.update_speed()
+
+/// Whether a ship flown by hand is in hyperspace, so the chart moves every OVERMAP_FAST_TICK rather than OVERMAP_SLOW_TICK
+/datum/overmap/proc/wants_fast_tick()
+	for(var/datum/overmap_object/ship/S in ships)
+		if(S.moving_under_engines())
+			return TRUE
+	return FALSE
 
 //////////////////////////////
 // Objects

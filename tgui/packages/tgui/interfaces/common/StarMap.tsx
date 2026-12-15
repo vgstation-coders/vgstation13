@@ -63,6 +63,9 @@ export type OvermapObject = {
   route?: Point[];
   /** Instead of route when the course leads somewhere hidden: a point just ahead, for the sprite's heading */
   facing?: Point;
+  /** Ships flown by hand: the bearing they point along, degrees clockwise from the top of the chart */
+  heading?: number;
+  hand_flown?: number;
   ports?: OvermapPort[];
   plottable?: number;
   orbitable?: number;
@@ -94,6 +97,8 @@ export type OvermapData = {
   };
   can_reroute: number;
   can_stop: number;
+  /** Our ship is flown by hand: the Helm brakes it instead of the Drop out button */
+  hand_flown?: number;
   range: number;
   mothership_id: string | null;
   selected: string | null;
@@ -140,6 +145,8 @@ const HIT_PX = 9;
 const GRID_MIN_PX = 70;
 
 const COLOR_SELF = '#5fe08a';
+/** Length of the heading line drawn from a ship flown by hand */
+const HEADING_PX = 36;
 const COLOR_SHIP = '#e0a46a';
 const COLOR_RANGE = '#4f8fe6';
 const COLOR_LABEL = '#c8d2dc';
@@ -173,6 +180,10 @@ export const formatEta = (seconds: number | null | undefined) => {
 const HEADINGS = ['e', 'ne', 'n', 'nw', 'w', 'sw', 's', 'se'];
 
 const heading = (o: OvermapObject) => {
+  if (o.heading !== undefined && o.heading !== null) {
+    const step = Math.round((90 - o.heading) / 45);
+    return HEADINGS[((step % 8) + 8) % 8];
+  }
   const ahead = o.route ?? (o.facing ? [o.facing] : undefined);
   const next = o.traveling
     ? ahead?.find(
@@ -624,6 +635,16 @@ export const StarMap = (props: {
       ? [selfPos, ...travel.route.map((p) => ({ x: toX(p.x), y: toY(p.y) }))]
       : [];
 
+  // A ship flown by hand shows the way it points
+  const selfHeading = self?.hand_flown ? self.heading : undefined;
+  const headingEnd =
+    selfPos && selfHeading !== undefined && selfHeading !== null
+      ? {
+          x: selfPos.x + Math.sin((selfHeading * Math.PI) / 180) * HEADING_PX,
+          y: selfPos.y - Math.cos((selfHeading * Math.PI) / 180) * HEADING_PX,
+        }
+      : null;
+
   // Corner brackets around the selected marker
   let reticle: Rect | null = null;
   if (selectedObj) {
@@ -775,6 +796,18 @@ export const StarMap = (props: {
                   />
                 ))}
               </>
+            )}
+
+            {selfPos && headingEnd && (
+              <line
+                x1={selfPos.x}
+                y1={selfPos.y}
+                x2={headingEnd.x}
+                y2={headingEnd.y}
+                stroke={COLOR_SELF}
+                strokeWidth={2}
+                opacity={0.9}
+              />
             )}
 
             {plan.length > 1 && (
@@ -1047,7 +1080,12 @@ const CoursePanel = (props: {
   const traveling = !!travel.active;
   // A ship underway can only change course if it can reroute
   const canAct = traveling ? !!overmap.can_reroute : status === 'ready';
-  const canDropOut = traveling && !!overmap.can_stop && !!overmap.can_reroute;
+  // Ships flown by hand stop with the Helm's brakes instead
+  const canDropOut =
+    traveling &&
+    !!overmap.can_stop &&
+    !!overmap.can_reroute &&
+    !overmap.hand_flown;
   const waypointsOk = waypoints.every((w) => !!w.in_range);
   const planned = waypoints.length > 0;
 
@@ -1064,7 +1102,11 @@ const CoursePanel = (props: {
   const orbited = byId(overmap.orbiting_id);
   const anchor = byId(overmap.anchor_id);
 
-  let title = traveling ? `En route to ${travel.dest_name}` : 'No destination';
+  let title = traveling
+    ? travel.dest_name
+      ? `En route to ${travel.dest_name}`
+      : 'Free flight'
+    : 'No destination';
   let detail = 'Click a destination';
   let eta: number | null = null;
   let fuel: FuelEstimate[] | null | undefined = null;

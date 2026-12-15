@@ -289,7 +289,7 @@ var/list/shuttle_control_themes = list(
 		if(!shuttle.linked_area)
 			status = "unlinked"
 		else if(shuttle.moving)
-			var/pre_flight = shuttle.pre_flight_delay
+			var/pre_flight = shuttle.get_pre_flight_delay()
 			var/elapsed = world.time - shuttle.last_moved
 			if(pre_flight > 0 && elapsed < pre_flight)
 				status = "warmup"
@@ -313,6 +313,7 @@ var/list/shuttle_control_themes = list(
 	data["disk"] = disk_payload()
 	data["overmap"] = overmap_payload(user)
 	data["engines"] = shuttle.overmap_ship?.engines_payload()
+	data["helm"] = shuttle.overmap_ship?.helm_payload(src, user)
 	data["dock_enabled"] = shuttle.dockability != SHUTTLE_DOCKING_PROHIBITED
 	data["dock_auto_accept"] = !!shuttle.auto_accept_requests
 	data["dock_request"] = dock_request_payload()
@@ -342,14 +343,14 @@ var/list/shuttle_control_themes = list(
 		if("unlinked")
 			p["label"] = "Unlinked Area"
 		if("warmup")
-			var/pre_flight = shuttle.pre_flight_delay
+			var/pre_flight = shuttle.get_pre_flight_delay()
 			var/elapsed = world.time - shuttle.last_moved
 			var/dest = shuttle.destination_port ? shuttle.destination_port.areaname : "destination"
 			p["label"] = "Warming Up for [dest]"
 			p["value"] = pre_flight ? min(elapsed / pre_flight, 1) : 1
 			p["remaining_s"] = round(max(pre_flight - elapsed, 0) / 10)
 		if("transit")
-			var/pre_flight = shuttle.pre_flight_delay
+			var/pre_flight = shuttle.get_pre_flight_delay()
 			var/transit_total = shuttle.transit_delay
 			var/elapsed_transit = max(world.time - shuttle.last_moved - pre_flight, 0)
 			var/dest = shuttle.destination_port ? shuttle.destination_port.areaname : "destination"
@@ -560,6 +561,8 @@ var/list/shuttle_control_themes = list(
 	add_fingerprint(usr)
 
 	if(overmap_act(action, params, usr))
+		return TRUE
+	if(helm_act(action, params, usr))
 		return TRUE
 
 	switch(action)
@@ -853,7 +856,7 @@ var/list/shuttle_control_themes = list(
 
 	// A ship already underway on the overmap changes course instead
 	var/datum/overmap_object/ship/om_ship = get_overmap_ship()
-	if(om_ship?.state == OVERMAP_SHIP_TRAVELING && om_ship.can_reroute && istype(selected_port, /obj/docking_port/destination))
+	if(om_ship?.state == OVERMAP_SHIP_TRAVELING && om_ship.may_reroute() && istype(selected_port, /obj/docking_port/destination))
 		om_ship.reroute(selected_port, null, user, src)
 		selected_port = null
 		return
