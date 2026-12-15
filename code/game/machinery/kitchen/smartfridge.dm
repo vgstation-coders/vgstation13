@@ -102,13 +102,28 @@
 	var/obj/machinery/smartfridge/fridge
 	var/amount = 1
 	var/shelf = 2
-	var/mini_icon
+	var/mini_icon // Made the first time the fridge's window shows it, see get_mini_icon()
+	var/datum/weakref/sample // An item of the pile, to draw mini_icon from
 
-/datum/fridge_pile/New(var/name, var/fridge, var/amount, var/mini_icon)
+/datum/fridge_pile/New(var/name, var/fridge, var/amount, var/obj/item/sample_item)
 	src.name = name
 	src.fridge = fridge
 	src.amount = amount
-	src.mini_icon = mini_icon
+	sample = makeweakref(sample_item)
+
+// Drawing the icon can sleep (getFlatIconDeluxe() checks the tick), which a fridge filled in initialize() mustn't do
+/datum/fridge_pile/proc/get_mini_icon()
+	if(!mini_icon)
+		var/obj/item/drawn = sample?.get()
+		if(!drawn || drawn.loc != fridge) // Taken out since: any other item of the pile looks the same
+			drawn = null
+			for(var/obj/item/I in fridge)
+				if(format_text(I.name) == name)
+					drawn = I
+					break
+		if(drawn)
+			mini_icon = costly_bicon(drawn)
+	return mini_icon
 
 /datum/fridge_pile/Destroy()
 	fridge.piles -= src.name
@@ -452,7 +467,7 @@
 	if(istype(thisPile))
 		thisPile.addAmount(1)
 	else
-		piles[formatted_name] = new/datum/fridge_pile(formatted_name, src, 1, costly_bicon(O))
+		piles[formatted_name] = new/datum/fridge_pile(formatted_name, src, 1, O)
 
 
 /obj/machinery/smartfridge/proc/dump_bag(var/obj/item/weapon/storage/bag/B, var/mob/user)
@@ -603,7 +618,7 @@
 				var/color = pilecounter % 2 == 0 ? "#e6e6e6" : "#f2f2f2"
 				dat += "<tr style='background-color:[color]'>"
 				if(display_miniicons)
-					dat += "<td class='fridgeIcon [display_miniicons == MINIICONS_UNCROPPED ? "" : "cropped"]'>[P.mini_icon]</td>"
+					dat += "<td class='fridgeIcon [display_miniicons == MINIICONS_UNCROPPED ? "" : "cropped"]'>[P.get_mini_icon()]</td>"
 				dat += "<td class='pileName'><TT>"
 				dat += "<FONT color = 'blue'><B>[sanitize(P.name)]</B>: [P.amount] </font>"
 				dat += "<a href='byond://?src=\ref[src];pile=[escaped_name];amount=1'>Vend</A> "
