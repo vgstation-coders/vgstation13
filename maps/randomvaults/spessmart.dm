@@ -573,7 +573,7 @@ var/list/clothing_prices = list()	//gets filled on initialize()
 	to_chat(user, "Its ID tag is \"[id_tag]\", and its ID number is \"[id_num]\".")
 
 /mob/living/simple_animal/robot/food_samples/pick_identity()
-	var/list/all_food_types = (existing_typesof(/obj/item/weapon/reagent_containers/food/snacks) - typesof(/obj/item/weapon/reagent_containers/food/snacks/customizable) - typesof(/obj/item/weapon/reagent_containers/food/snacks/sliceable) - /obj/item/weapon/reagent_containers/food/snacks/slimesoup - typesof(/obj/item/weapon/reagent_containers/food/snacks/sweet))
+	var/list/all_food_types = (existing_typesof(/obj/item/weapon/reagent_containers/food/snacks) - typesof(/obj/item/weapon/reagent_containers/food/snacks/customizable) - typesof(/obj/item/weapon/reagent_containers/food/snacks/sliceable) - /obj/item/weapon/reagent_containers/food/snacks/slimesoup - typesof(/obj/item/weapon/reagent_containers/food/snacks/sweet) - typesof(/obj/item/weapon/reagent_containers/food/snacks/chocolatebar/wrapped/valentine)) // Valentine chocolates turn into bad recipes out of season
 	food_type = pick(all_food_types)
 
 	var/name_preffix = "[random_name(pick(MALE, FEMALE), (prob(30) ? "vox" : "human"))]'s "
@@ -622,6 +622,8 @@ var/list/clothing_prices = list()	//gets filled on initialize()
 		return
 
 	var/obj/item/weapon/reagent_containers/food/snacks/S = new food_type(new_loc)
+	if(QDELETED(S) || !S.reagents) // Turned into something else as it was made
+		return
 
 	for(var/D in food_vars)
 		S.vars[D] = food_vars[D]
