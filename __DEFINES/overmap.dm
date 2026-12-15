@@ -38,6 +38,12 @@
 #define SHIP_ENGINE_BROKEN 5
 /// A gas injector over its maximum pressure shuts itself off until the pressure drops
 #define SHIP_ENGINE_CUTOFF 6
+/// The nozzle on the next tile ahead points another way than the engine does
+#define SHIP_ENGINE_NOZZLE_MISALIGNED 7
+
+/// Tiles of space an engine's nozzle needs behind it for the engine to be bolted down. Only checked then, so a ship that
+/// lands on a planet keeps its engines.
+#define SHIP_ENGINE_EXHAUST_CLEARANCE 5
 
 /// Top speed is never more than this many times a ship's rated speed
 #define SHIP_ENGINE_SPEED_CAP 2

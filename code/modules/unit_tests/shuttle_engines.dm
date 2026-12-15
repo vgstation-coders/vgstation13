@@ -183,8 +183,10 @@
 	if(!nozzle.has_working_engine())
 		TEST_FAIL("A nozzle in front of a fuelled gas injector should have a working engine")
 	nozzle.dir = NORTH
-	if(E.status() != SHIP_ENGINE_NO_NOZZLE)
-		TEST_FAIL("A gas injector whose nozzle faces the other way should have no nozzle")
+	if(E.status() != SHIP_ENGINE_NOZZLE_MISALIGNED || E.thrust_now())
+		TEST_FAIL("A gas injector whose nozzle faces the other way should say so and give no thrust: [E.status_text()], [E.thrust_now()] thrust")
+	if(nozzle.has_working_engine())
+		TEST_FAIL("A nozzle facing the other way from its gas injector should have no working engine")
 	nozzle.dir = SOUTH
 
 	// Thrust follows the mix and the inlet pressure
@@ -362,6 +364,65 @@
 	qdel(nozzle)
 	if(E.status() != SHIP_ENGINE_NO_NOZZLE)
 		TEST_FAIL("An ion bank whose nozzle is gone should say so: [E.status_text()]")
+
+// A newly built engine starts loose, so it can be turned. It only bolts down facing a nozzle that points its way, with
+// space behind the nozzle. Window panes between the engine and its nozzle don't stop it; one sealing the nozzle off does.
+/datum/unit_test/shuttle_engines/install/start()
+	check_install(/obj/machinery/atmospherics/unary/engine_injector, /obj/item/weapon/circuitboard/engine_injector, 2)
+	check_install(/obj/machinery/power/ion_bank, /obj/item/weapon/circuitboard/ion_bank, 6)
+
+/// Builds an engine_type from board_type facing east on row y of the test area, its nozzle on the next tile
+/datum/unit_test/shuttle_engines/install/proc/check_install(engine_type, board_type, y)
+	var/turf/T = get_test_turf(1, y)
+	var/obj/machinery/M = allocate(engine_type, T)
+	var/obj/item/weapon/circuitboard/board = allocate(board_type)
+	board.finish_building(M, null)
+	TEST_ASSERT(!M.anchored, "A newly built [M] should start loose")
+	if(!(/obj/proc/rotate_cw in M.verbs) || !(/obj/proc/rotate_ccw in M.verbs))
+		TEST_FAIL("A newly built [M] should have its rotate verbs")
+	M.change_dir(EAST)
+	if(M.canAffixHere(null))
+		TEST_FAIL("A [M] facing no nozzle could be bolted down")
+
+	var/obj/structure/shuttle/engine/propulsion/nozzle = allocate(/obj/structure/shuttle/engine/propulsion, get_test_turf(2, y))
+	nozzle.dir = NORTH
+	if(M.canAffixHere(null))
+		TEST_FAIL("A [M] whose nozzle faces another way could be bolted down")
+	nozzle.dir = EAST
+	if(M.canAffixHere(null))
+		TEST_FAIL("A [M] with floor behind its nozzle could be bolted down")
+	for(var/x in 3 to 1 + SHIP_ENGINE_EXHAUST_CLEARANCE)
+		var/turf/S = get_test_turf(x, y)
+		S.ChangeTurf(/turf/space) // The runner puts the floor back
+	if(M.canAffixHere(null))
+		TEST_FAIL("A [M] with [SHIP_ENGINE_EXHAUST_CLEARANCE - 1] tiles of space behind its nozzle could be bolted down")
+	var/turf/last = get_test_turf(2 + SHIP_ENGINE_EXHAUST_CLEARANCE, y)
+	last.ChangeTurf(/turf/space)
+	TEST_ASSERT(M.canAffixHere(null), "A [M] facing its nozzle with [SHIP_ENGINE_EXHAUST_CLEARANCE] tiles of space behind it couldn't be bolted down")
+
+	var/obj/structure/window/reinforced/inner = allocate(/obj/structure/window/reinforced, T)
+	inner.change_dir(EAST)
+	var/obj/structure/window/reinforced/outer = allocate(/obj/structure/window/reinforced, nozzle.loc)
+	outer.change_dir(WEST)
+	if(!M.canAffixHere(null))
+		TEST_FAIL("Window panes between a [M] and its nozzle stopped it being bolted down")
+	outer.change_dir(EAST)
+	if(M.canAffixHere(null))
+		TEST_FAIL("A [M] whose nozzle a window seals off from space could be bolted down")
+	outer.change_dir(WEST)
+
+	// Bolted down, it fires through its nozzle past the panes, and it can always come loose
+	M.anchored = TRUE
+	var/datum/ship_engine/E
+	for(var/datum/ship_engine/candidate in ship_engines)
+		if(candidate.holder == M)
+			E = candidate
+	TEST_ASSERT_NOTNULL(E, "A [M] has no engine")
+	if(E.machine_status() != SHIP_ENGINE_OK)
+		TEST_FAIL("A [M] with window panes between it and its nozzle can't fire (status [E.machine_status()])")
+	nozzle.dir = NORTH
+	if(!M.canAffixHere(null))
+		TEST_FAIL("A bolted-down [M] whose nozzle faces another way couldn't come loose")
 
 // Changing an engine's settings needs engineering access, which an emag bypasses
 /datum/unit_test/shuttle_engines/access/start()

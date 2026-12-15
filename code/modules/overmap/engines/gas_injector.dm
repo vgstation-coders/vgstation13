@@ -95,10 +95,16 @@
 	icon_state = shown_state
 	..()
 
+/obj/machinery/atmospherics/unary/engine_injector/canAffixHere(mob/user)
+	. = ..()
+	if(. && !anchored)
+		. = ship_engine_can_install(src, user)
+
 /obj/machinery/atmospherics/unary/engine_injector/wrenchAnchor(mob/user, obj/item/I)
 	. = ..()
 	if(!.)
 		return
+	ship_engine_keep_rotate_verbs(src)
 	if(anchored)
 		update_dir()
 		initialize()
@@ -127,6 +133,7 @@
 		to_chat(user, "<span class='warning'>It has ruptured.</span>")
 	else if(integrity < initial(integrity))
 		to_chat(user, "<span class='warning'>Its casing is bulging.</span>")
+	ship_engine_examine(src, user)
 
 /obj/machinery/atmospherics/unary/engine_injector/exposed()
 	return TRUE
@@ -258,6 +265,9 @@
 		/obj/item/weapon/stock_parts/micro_laser = 2,
 		/obj/item/weapon/stock_parts/console_screen = 1,
 	)
+
+/obj/item/weapon/circuitboard/engine_injector/finish_building(obj/machinery/new_machine, mob/user)
+	ship_engine_built(new_machine, user)
 
 /// The nozzle drawn to go with a gas injector. Any propulsion nozzle works with either engine.
 /obj/structure/shuttle/engine/propulsion/gas_injector

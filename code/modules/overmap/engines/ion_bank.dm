@@ -85,10 +85,16 @@
 	drain = ION_BANK_DRAIN * thrust_mult / (1 + 0.1 * capacitors) // More thrust costs more, better capacitors waste less
 	charge = min(charge, capacity)
 
+/obj/machinery/power/ion_bank/canAffixHere(mob/user)
+	. = ..()
+	if(. && !anchored)
+		. = ship_engine_can_install(src, user)
+
 /obj/machinery/power/ion_bank/wrenchAnchor(mob/user, obj/item/I)
 	. = ..()
 	if(!.)
 		return
+	ship_engine_keep_rotate_verbs(src)
 	if(anchored)
 		connect_to_network()
 	else
@@ -193,6 +199,7 @@
 /obj/machinery/power/ion_bank/examine(mob/user)
 	..()
 	to_chat(user, "<span class='info'>Its gauge reads [capacity ? round(100 * charge / capacity) : 0]%.</span>")
+	ship_engine_examine(src, user)
 
 /obj/machinery/power/ion_bank/attack_hand(mob/user)
 	if(user.lying || user.incapacitated())
@@ -238,6 +245,9 @@
 		/obj/item/weapon/stock_parts/micro_laser = 2,
 		/obj/item/weapon/stock_parts/console_screen = 1,
 	)
+
+/obj/item/weapon/circuitboard/ion_bank/finish_building(obj/machinery/new_machine, mob/user)
+	ship_engine_built(new_machine, user)
 
 /// The nozzle drawn to go with an ion capacitor bank. Any propulsion nozzle works with either engine.
 /obj/structure/shuttle/engine/propulsion/ion

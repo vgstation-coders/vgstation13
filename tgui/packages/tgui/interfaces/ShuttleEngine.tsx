@@ -22,6 +22,7 @@ type Data = {
   thrust: number;
   rated: number;
   nozzle: number;
+  nozzle_misaligned: number;
   locked: number;
   emagged: number;
   ship: string | null;
@@ -52,6 +53,9 @@ export const ShuttleEngine = () => {
   const { kind, on, ok, status, limit, thrust, rated, nozzle, locked, ship } =
     data;
   const lockTip = locked ? 'Needs engineering access.' : undefined;
+  let nozzleText = 'None';
+  if (nozzle) nozzleText = 'Attached';
+  else if (data.nozzle_misaligned) nozzleText = 'Faces wrong way';
 
   return (
     <Window width={360} height={kind === 'gas' ? 390 : 330}>
@@ -97,9 +101,7 @@ export const ShuttleEngine = () => {
               />
             </LabeledList.Item>
             <LabeledList.Item label="Nozzle">
-              <Box color={nozzle ? 'good' : 'bad'}>
-                {nozzle ? 'Attached' : 'None'}
-              </Box>
+              <Box color={nozzle ? 'good' : 'bad'}>{nozzleText}</Box>
             </LabeledList.Item>
             <LabeledList.Item label="Ship">
               {ship ? (

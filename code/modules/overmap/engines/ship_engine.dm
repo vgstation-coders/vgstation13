@@ -43,7 +43,7 @@ var/list/datum/ship_engine/ship_engines = list()
 /datum/ship_engine/proc/status()
 	return SHIP_ENGINE_OK
 
-/// What a machine needs for its engine to fire: intact, bolted down, switched on and facing an intact nozzle
+/// What a machine needs for its engine to fire: intact, bolted down, switched on and facing an intact nozzle that points its way
 /datum/ship_engine/proc/machine_status()
 	if(!holder || QDELETED(holder) || (holder.stat & BROKEN))
 		return SHIP_ENGINE_BROKEN
@@ -52,7 +52,7 @@ var/list/datum/ship_engine/ship_engines = list()
 	if(!on)
 		return SHIP_ENGINE_OFF
 	if(!ship_engine_nozzle(holder))
-		return SHIP_ENGINE_NO_NOZZLE
+		return ship_engine_misaligned_nozzle(holder) ? SHIP_ENGINE_NOZZLE_MISALIGNED : SHIP_ENGINE_NO_NOZZLE
 	return SHIP_ENGINE_OK
 
 /datum/ship_engine/proc/status_text()
@@ -65,6 +65,8 @@ var/list/datum/ship_engine/ship_engines = list()
 			return "Unsecured"
 		if(SHIP_ENGINE_NO_NOZZLE)
 			return "No nozzle"
+		if(SHIP_ENGINE_NOZZLE_MISALIGNED)
+			return "Nozzle faces wrong way"
 		if(SHIP_ENGINE_NO_FUEL)
 			return kind == SHIP_ENGINE_ION ? "Drained" : "No fuel"
 		if(SHIP_ENGINE_BROKEN)
@@ -134,6 +136,7 @@ var/list/datum/ship_engine/ship_engines = list()
 		"thrust" = round(E.thrust_now(), 0.1),
 		"rated" = round(E.rated_thrust(), 0.1),
 		"nozzle" = !!ship_engine_nozzle(M),
+		"nozzle_misaligned" = !!ship_engine_misaligned_nozzle(M),
 		"locked" = !M.emagged && !M.allowed(user),
 		"emagged" = !!M.emagged,
 		"ship" = S?.name,
@@ -181,6 +184,68 @@ var/list/datum/ship_engine/ship_engines = list()
 		if(P.dir == M.dir && P.anchored && !P.destroyed)
 			return P
 	return null
+
+/// An intact propulsion nozzle on the next tile in M's direction that points another way, so M can't fire through it.
+/// Null if there's none. M's window and examine text say so.
+/proc/ship_engine_misaligned_nozzle(obj/machinery/M)
+	var/turf/T = get_step(M, M.dir)
+	if(!T)
+		return null
+	for(var/obj/structure/shuttle/engine/propulsion/P in T)
+		if(P.dir != M.dir && !P.destroyed)
+			return P
+	return null
+
+/**
+ * Whether engine machine M can be bolted down where it stands, telling user why not. It has to face a propulsion nozzle
+ * on the next tile that points the same way, with SHIP_ENGINE_EXHAUST_CLEARANCE tiles of space behind the nozzle and
+ * nothing on its tile sealing it off from them. A window pane between the engine and its nozzle is fine: it keeps the
+ * engine room's air in. Only checked when the engine is bolted down, never when it fires.
+ */
+/proc/ship_engine_can_install(obj/machinery/M, mob/user)
+	var/turf/T = get_step(M, M.dir)
+	var/obj/structure/shuttle/engine/propulsion/nozzle
+	if(T)
+		for(var/obj/structure/shuttle/engine/propulsion/P in T)
+			nozzle = P
+			if(P.dir == M.dir)
+				break
+	if(!nozzle)
+		to_chat(user, "<span class='warning'>\The [M] has to face a propulsion nozzle on the next tile.</span>")
+		return FALSE
+	if(nozzle.dir != M.dir)
+		to_chat(user, "<span class='warning'>\The [nozzle] faces the wrong way. It has to point the same way as \the [M].</span>")
+		return FALSE
+	for(var/obj/O in T)
+		if((O.flow_flags & ON_BORDER) && O.density && O.dir == M.dir)
+			to_chat(user, "<span class='warning'>\The [O] seals \the [nozzle] off from space.</span>")
+			return FALSE
+	for(var/i in 1 to SHIP_ENGINE_EXHAUST_CLEARANCE)
+		T = get_step(T, M.dir)
+		if(!istype(T, /turf/space))
+			to_chat(user, "<span class='warning'>\The [nozzle] needs [SHIP_ENGINE_EXHAUST_CLEARANCE] tiles of open space behind it.</span>")
+			return FALSE
+	return TRUE
+
+/// A newly built engine machine starts loose, whether its frame was bolted down or not, so it can be turned to face its
+/// nozzle before it's bolted down. Its board's finish_building() calls this.
+/proc/ship_engine_built(obj/machinery/M, mob/user)
+	M.anchored = FALSE
+	M.state = 0
+	M.power_change()
+	M.update_icon()
+	to_chat(user, "<span class='notice'>Turn \the [M] to face its nozzle, then wrench it down.</span>")
+
+/// After an engine machine is wrenched either way. The base wrenchAnchor() takes the rotate verbs from whatever comes
+/// loose, which is just when an engine needs them to be turned to its nozzle.
+/proc/ship_engine_keep_rotate_verbs(obj/machinery/M)
+	M.verbs |= /obj/proc/rotate_cw
+	M.verbs |= /obj/proc/rotate_ccw
+
+/// What both engine machines' examine text adds
+/proc/ship_engine_examine(obj/machinery/M, mob/user)
+	if(ship_engine_misaligned_nozzle(M))
+		to_chat(user, "<span class='warning'>Its nozzle faces the wrong way.</span>")
 
 /// Whether this nozzle has a working engine behind it, for ships that run on engines. Exhaust only comes out of those.
 /obj/structure/shuttle/engine/propulsion/proc/has_working_engine()

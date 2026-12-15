@@ -82,7 +82,12 @@ sets down a fuelled gas injector and a charged ion capacitor bank aboard. Ships 
 - Engines: each engine machine holds a /datum/ship_engine. The gas injector burns plasma and oxygen from the pipe
   behind it; the ion capacitor bank runs off a battery that charges from the cable knot under it, or fast from shore
   power (docked to another ship, or at a berth with destination.shore_power). Both fire through the intact
-  propulsion nozzle on the next tile ahead, facing the same way, and need engineering access to change.
+  propulsion nozzle on the next tile ahead, facing the same way, and need engineering access to change. A nozzle
+  there that faces another way shows as "Nozzle faces wrong way" in the machine's window.
+- Installing: an engine machine built from its board starts loose and has rotate verbs. It only bolts down facing a
+  nozzle that points its way, with SHIP_ENGINE_EXHAUST_CLEARANCE tiles of space behind the nozzle
+  (ship_engine_can_install()). That's never checked again, so a ship on a planet keeps its engines. A window pane
+  between the machine and its nozzle is allowed, to keep the engine room's air in.
   Ships flagged with `free` (the Cargo Freighter) also count one free engine per pre-heater aboard when they opt in,
   rated like a stock gas injector; free engines never run dry and keep working once destroyed.
 - Speed: thrust is the sum of the engines' output, mass is the floor tiles of the ship's areas and of every ship it
