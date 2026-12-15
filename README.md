@@ -46,7 +46,7 @@ The default map is Box (`tgstation.dm`). To compile a different one, uncomment i
 1. Build the game (see above) to get `vgstation13.dmb`.
 2. Copy everything from `config-example/` into `config/`.
 3. (Optional) Edit `config/config.txt` to your liking.
-5. Open Dream Daemon, select `vgstation13.dmb`, set the port to match your config, set Security to **Trusted**, and press **GO**.
+4. Open Dream Daemon, select `vgstation13.dmb`, set the port to match your config, set Security to **Trusted**, and press **GO**.
 
 Player preferences are stored in SQLite (`players2.sqlite`). If the file doesn't exist, the server creates it from `players2_empty.sqlite`.
 
