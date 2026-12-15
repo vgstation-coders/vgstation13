@@ -61,7 +61,7 @@
 			"items" = list()
 		)
 		for(var/datum/uplink_item/I in uplink_items[category])
-			if((!I.available_for_job(job) && !I.available_for_job(species)) || (!I.available_for_nuke_ops && nuke_ops_inventory))
+			if(!sells(I))
 				continue
 			cat["items"] += list(list(
 				"name" = I.name,
@@ -140,6 +140,14 @@
 /datum/component/uplink/proc/generate_unlock_code()
 	unlock_code = "[rand(100,999)] [pick("Alpha","Bravo","Delta","Omega")]"
 
+/// Whether this uplink offers an item, for its job, species and nuke op inventory
+/datum/component/uplink/proc/sells(datum/uplink_item/I)
+	if(!I.available_for_job(job) && !I.available_for_job(species))
+		return FALSE
+	if(nuke_ops_inventory && !I.available_for_nuke_ops)
+		return FALSE
+	return TRUE
+
 /datum/component/uplink/proc/on_attackby(mob/living/attacker, obj/item/item)
 	if(locked)
 		return
@@ -150,18 +158,22 @@
 		crystals.use(crystals.amount)
 		SStgui.update_uis(src)
 		return
+	if(!item.uplink_refund_value) // Only things bought from an uplink
+		return
 	var/list/items = get_uplink_items()
 	for(var/category in items)
 		for(var/category_item in items[category])
 			var/datum/uplink_item/uplink_item = category_item
-			if(!uplink_item.refundable)
+			if(!uplink_item.refundable || !sells(uplink_item))
 				continue
 
 			var/path = uplink_item.refund_path || uplink_item.item
 			if(!istype(item, path) || !item.check_uplink_validity())
 				continue
 
-			var/cost = uplink_item.refund_amount || uplink_item.cost
+			var/cost = item.uplink_refund_value
+			if(uplink_item.refund_amount) // A refund penalty, never more than was paid
+				cost = min(cost, uplink_item.refund_amount)
 			telecrystals += cost
 			to_chat(attacker, "<span class='notice'>[item] refunded.</span>")
 			qdel(item)

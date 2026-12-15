@@ -166,6 +166,8 @@ var/list/discounted_items_of_the_round = list()
 		if(!I)
 			return 0
 		on_item_spawned(I,user)
+		if(refundable && !UI) // Refunds give back what was paid, discounts included
+			I.uplink_refund_value = get_cost(U.job, U.species)
 		var/icon/tempimage = icon(I.icon, I.icon_state)
 
 		var/bundlename = name
@@ -276,6 +278,12 @@ var/list/discounted_items_of_the_round = list()
 	item = /obj/effect/spawner/newbomb/timer
 	cost = 25
 	refundable = TRUE
+	refund_path = /obj/item/device/transfer_valve/mediumsize
+
+// The spawner deletes itself: hand over the bomb it made, so it goes to the buyer and can be refunded
+/datum/uplink_item/nukeprice/dude_bombs_lmao/new_uplink_item(new_item, turf/location, mob/user)
+	var/obj/effect/spawner/newbomb/spawner = new new_item(location)
+	return spawner.bomb
 
 /datum/uplink_item/nukeprice/robot
 	name = "Syndicate-modified Combat Robot Teleporter"
