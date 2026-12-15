@@ -159,7 +159,8 @@ var/list/all_GPS_list = list()
 			var/new_tag = params["new_tag"]
 			if(!istext(new_tag))
 				return TRUE
-			new_tag = sanitize(trim(new_tag))
+			// Strip tags rather than html_encode(): the five character limit is on what the player typed, and tgui shows the tag as plain text
+			new_tag = trim(strip_html_simple(sanitize_simple(new_tag)))
 			if(!new_tag)
 				return TRUE
 			if(length(new_tag) > 5)
