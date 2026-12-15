@@ -29,6 +29,7 @@
 	machine_flags = SCREWTOGGLE | WRENCHMOVE | FIXED2WORK | MULTITOOL_MENU
 	power_channel = ENVIRON
 	use_power = MACHINE_POWER_USE_NONE
+	ui_while_inoperable = TRUE // its screen shows when it's broken
 	density = TRUE
 	plane = ABOVE_HUMAN_PLANE
 	layer = CLOSED_CURTAIN_LAYER
