@@ -223,10 +223,9 @@ var/datum/subsystem/atoms/SSatoms
 
 	if(current_run_atoms)
 		current_run_atoms += A
-	var/start_tick = world.timeofday
+	var/start_time = world.time
 	var/hint = A.initialize(arglist(arguments))
-	var/time = world.timeofday - start_tick
-	if(time > 10) // initializes that take over a second are suspicious
+	if(world.time != start_time) // Game time only moves on if initialize() slept, however long it took on the wall clock
 		BadInitializeCalls[A.type] |= BAD_INIT_SLEPT
 
 	var/qdeleted = FALSE
