@@ -174,7 +174,7 @@ var/global/list/all_docking_ports = list()
 	if(!refill_area)
 		var/turf/T = get_step(src,dir)
 		var/area/A = get_area(T)
-		if(!istype(A,/area/shuttle))
+		if(A && !istype(A,/area/shuttle)) // No area past the map's edge
 			refill_area = A.type //look at the area we're pointing at, if it's not a shuttle, make it our refill area
 	if(base_turf_override)
 		return//Allows mappers to manually set base_turf info
