@@ -192,17 +192,21 @@
 	// Thrust follows the mix and the inlet pressure
 	if(!near(E.thrust_now(), GAS_INJECTOR_THRUST, 0.5))
 		TEST_FAIL("One part plasma to two of oxygen at the rated pressure should give [GAS_INJECTOR_THRUST] thrust, got [E.thrust_now()]")
-	// Its combustion chamber burns brightest at full output
-	if(injector.icon_state_for() != "gas_injector_on4")
-		TEST_FAIL("A gas injector at full output should show \"gas_injector_on4\", shows \"[injector.icon_state_for()]\"")
+	// Ready but not firing, its combustion chamber is dark
+	if(E.firing() || E.panel_target())
+		TEST_FAIL("A ready gas injector that isn't firing should look cold, its panel heads for [E.panel_target()]")
+	// Firing, it burns brightest at full output
+	E.fired()
+	if(E.burn_level() != 4 || E.panel_target() != 255)
+		TEST_FAIL("A gas injector at full output should burn at level 4 (panel 255), burns at [E.burn_level()] ([E.panel_target()])")
 	E.thrust_limit = 0.5
 	if(!near(E.thrust_now(), GAS_INJECTOR_THRUST / 2, 0.5))
 		TEST_FAIL("A 50% thrust limit should halve the thrust, got [E.thrust_now()]")
-	if(injector.icon_state_for() != "gas_injector_on2")
-		TEST_FAIL("A gas injector at half output should show \"gas_injector_on2\", shows \"[injector.icon_state_for()]\"")
+	if(E.burn_level() != 2)
+		TEST_FAIL("A gas injector at half output should burn at level 2, burns at [E.burn_level()]")
 	E.thrust_limit = 0
-	if(injector.icon_state_for() != "gas_injector")
-		TEST_FAIL("A gas injector limited to 0% should look cold, shows \"[injector.icon_state_for()]\"")
+	if(E.burn_level())
+		TEST_FAIL("A gas injector limited to 0% should look cold, burns at level [E.burn_level()]")
 	E.thrust_limit = 1
 	fill(GAS_INJECTOR_RATED_PRESSURE / 2, ideal)
 	if(!near(E.thrust_now(), GAS_INJECTOR_THRUST / 2, 0.5))
@@ -460,10 +464,10 @@
 // Both engines and their nozzles have every sprite they show, the nozzles' destroyed ones included
 /datum/unit_test/shuttle_engines/sprites/start()
 	var/list/states = list(
-		"gas_injector", "gas_injector_warmup", "gas_injector_broken", "gas_injector_open",
-		"gas_injector_on1", "gas_injector_on2", "gas_injector_on3", "gas_injector_on4",
-		"ion_bank", "ion_bank_on", "ion_bank_warmup", "ion_bank_broken", "ion_bank_open",
-		"ion_bank_gauge1", "ion_bank_gauge2", "ion_bank_gauge3", "ion_bank_gauge4",
+		"gas_injector", "gas_injector_broken", "gas_injector_open", "gas_injector_panel",
+		"gas_injector_[GAS_PLASMA]", "gas_injector_[GAS_PLASMA]_light", "gas_injector_[GAS_OXYGEN]", "gas_injector_[GAS_OXYGEN]_light",
+		"ion_bank", "ion_bank_broken", "ion_bank_open", "ion_bank_panel", "ion_bank_cells",
+		"ion_bank_gauge1", "ion_bank_gauge2", "ion_bank_gauge3", "ion_bank_gauge4", "engine_gauge_mask",
 	)
 	for(var/state in states)
 		if(!has_icon('icons/obj/shuttle_engines.dmi', state))
@@ -475,3 +479,212 @@
 		P.die()
 		if(!has_icon(P.icon, P.icon_state))
 			TEST_FAIL("[nozzle_type] has no \"[P.icon_state]\" sprite once destroyed")
+
+// Engines only show lit while they fire: burning in flight, or when their nozzle fires its exhaust. The exhaust follows
+// the engine behind the nozzle, whatever the nozzle: red from a gas injector, the usual blue from an ion bank.
+/datum/unit_test/shuttle_engines/lit_and_exhaust/start()
+	var/area/A = get_area(get_test_centre())
+	var/obj/machinery/atmospherics/unary/engine_injector/unit_test/injector = allocate(/obj/machinery/atmospherics/unary/engine_injector/unit_test, get_test_turf(4, 5)) // Faces south
+	var/obj/structure/shuttle/engine/propulsion/plain_nozzle = allocate(/obj/structure/shuttle/engine/propulsion, get_test_turf(4, 4))
+	plain_nozzle.dir = SOUTH
+	var/datum/gas_mixture/air = injector.air_contents
+	var/moles = GAS_INJECTOR_RATED_PRESSURE * air.volume / (R_IDEAL_GAS_EQUATION * air.temperature)
+	air.adjust_multi(GAS_PLASMA, moles / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED), GAS_OXYGEN, moles * PLASMA_MINIMUM_OXYGEN_NEEDED / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED))
+	var/obj/machinery/power/ion_bank/bank = allocate(/obj/machinery/power/ion_bank, get_test_turf(2, 5))
+	bank.charge = bank.capacity
+	var/obj/structure/shuttle/engine/propulsion/ion_nozzle = allocate(/obj/structure/shuttle/engine/propulsion/ion, get_test_turf(2, 4))
+	ion_nozzle.dir = SOUTH
+	var/datum/ship_engine/gas = injector.engine
+	var/datum/ship_engine/ion = bank.engine
+	TEST_ASSERT(gas.status() == SHIP_ENGINE_OK && ion.status() == SHIP_ENGINE_OK, "Both test engines should be ready: [gas.status_text()], [ion.status_text()]")
+
+	// Ready isn't lit
+	if(ion.firing() || ion.panel_target())
+		TEST_FAIL("A ready ion bank that isn't firing should look dark, its panel heads for [ion.panel_target()]")
+	ion.fired()
+	if(!ion.firing() || ion.panel_target() != 255)
+		TEST_FAIL("A firing ion bank at full output should light its panel fully, it heads for [ion.panel_target()]")
+	ion.lit_until = world.time
+	if(ion.firing() || ion.panel_target())
+		TEST_FAIL("An ion bank should go dark once it stops firing, its panel heads for [ion.panel_target()]")
+	// Switched off, it can't be lit
+	gas.on = FALSE
+	gas.fired()
+	if(gas.firing() || gas.panel_target())
+		TEST_FAIL("A gas injector that's switched off lit up, its panel heads for [gas.panel_target()]")
+	gas.on = TRUE
+
+	// Burning in flight lights the engines that gave thrust
+	var/datum/overmap_object/ship/O = make_ship(0.25, A)
+	gas.next_exhaust = world.time + 1 MINUTES // No exhaust in the test area
+	ion.next_exhaust = world.time + 1 MINUTES
+	if(!O.burn_engines(1))
+		TEST_FAIL("The test ship's engines gave no thrust")
+	if(!gas.firing() || !ion.firing())
+		TEST_FAIL("Engines that gave thrust in flight should be lit: gas [gas.firing()], ion [ion.firing()]")
+	if(gas.burn_level() != 4)
+		TEST_FAIL("A gas injector burning at full output should burn at level 4, burns at [gas.burn_level()]")
+
+	// The exhaust follows the engine behind the nozzle
+	if(plain_nozzle.current_exhaust_type() != /obj/item/projectile/fire_breath/shuttle_exhaust/gas)
+		TEST_FAIL("A nozzle with a gas injector behind it should fire the gas exhaust, fires [plain_nozzle.current_exhaust_type()]")
+	if(ion_nozzle.current_exhaust_type() != ion_nozzle.exhaust_type)
+		TEST_FAIL("A nozzle with an ion bank behind it should fire its own exhaust, fires [ion_nozzle.current_exhaust_type()]")
+	var/obj/item/projectile/fire_breath/red = /obj/item/projectile/fire_breath/shuttle_exhaust/gas
+	var/obj/effect/fire_blast/red_fire = initial(red.fire_blast_type)
+	var/obj/item/projectile/fire_breath/blue = ion_nozzle.exhaust_type
+	var/obj/effect/fire_blast/blue_fire = initial(blue.fire_blast_type)
+	if(initial(red_fire.icon) != 'icons/effects/fire.dmi')
+		TEST_FAIL("A gas injector's exhaust should burn red (icons/effects/fire.dmi), burns [initial(red_fire.icon)]")
+	if(initial(blue_fire.icon) != 'icons/effects/fireblue.dmi')
+		TEST_FAIL("An ion bank's exhaust should burn the usual blue (icons/effects/fireblue.dmi), burns [initial(blue_fire.icon)]")
+	qdel(injector)
+	if(plain_nozzle.current_exhaust_type() != plain_nozzle.exhaust_type)
+		TEST_FAIL("A nozzle with no engine behind it should fire its own exhaust, fires [plain_nozzle.current_exhaust_type()]")
+
+/// The icon states of A's overlays, with the overlays by state in `by_state` if given
+/datum/unit_test/shuttle_engines/proc/overlay_states(atom/A, list/by_state = null)
+	. = list()
+	for(var/O in A.overlays)
+		var/image/I = O
+		. += I.icon_state
+		if(by_state)
+			by_state[I.icon_state] = I
+
+// The engines' gauges show while they're off: a gas injector's fuel lines fill with each fuel's share of the ideal mix
+// at the rated pressure, tinted the gas's colour; an ion bank lights a capacitor cell on each side per quarter of charge.
+// Their panels warm up as they fire and cool down after.
+/datum/unit_test/shuttle_engines/gauges/start()
+	var/obj/machinery/atmospherics/unary/engine_injector/unit_test/injector = allocate(/obj/machinery/atmospherics/unary/engine_injector/unit_test, get_test_turf(4, 5)) // Faces south
+	var/datum/gas_mixture/air = injector.air_contents
+	var/moles = GAS_INJECTOR_RATED_PRESSURE * air.volume / (R_IDEAL_GAS_EQUATION * air.temperature)
+	air.adjust_multi(GAS_PLASMA, moles / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED) / 2, GAS_OXYGEN, moles * PLASMA_MINIMUM_OXYGEN_NEEDED / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED))
+	if(injector.fuel_gauge(GAS_PLASMA) != SHIP_ENGINE_GAUGE_LENGTH / 2 || injector.fuel_gauge(GAS_OXYGEN) != SHIP_ENGINE_GAUGE_LENGTH)
+		TEST_FAIL("Half the plasma and all the oxygen of the ideal mix at the rated pressure should fill half the plasma line and all the oxygen one, they show [injector.fuel_gauge(GAS_PLASMA)] and [injector.fuel_gauge(GAS_OXYGEN)] of [SHIP_ENGINE_GAUGE_LENGTH] pixels")
+	injector.update_icon()
+	var/list/by_state = list()
+	var/list/states = overlay_states(injector, by_state)
+	for(var/gas in list(GAS_PLASMA, GAS_OXYGEN))
+		var/image/line = by_state["gas_injector_[gas]"]
+		var/image/light = by_state["gas_injector_[gas]_light"]
+		if(!line || !light)
+			TEST_FAIL("A gas injector holding [gas] should show its fuel line and light, shows [json_encode(states)]")
+			continue
+		var/datum/gas/G = XGM.gases[gas]
+		if(json_encode(line.color) != json_encode(ship_engine_tint(G.color)))
+			TEST_FAIL("The [gas] fuel line should be tinted [G.color], its colour is [json_encode(line.color)]")
+	if(length(by_state["gas_injector_[GAS_PLASMA]"]?:filters) != 1 || length(by_state["gas_injector_[GAS_OXYGEN]"]?:filters))
+		TEST_FAIL("Only the half-full plasma line should be masked")
+	if("gas_injector_panel" in states)
+		TEST_FAIL("A gas injector that isn't firing should show no panel")
+	air.remove_ratio(1)
+	injector.update_icon()
+	if(length(injector.overlays))
+		TEST_FAIL("An empty gas injector should show no fuel, shows [json_encode(overlay_states(injector))]")
+
+	var/obj/machinery/power/ion_bank/bank = allocate(/obj/machinery/power/ion_bank, get_test_turf(2, 5))
+	var/obj/structure/shuttle/engine/propulsion/ion_nozzle = allocate(/obj/structure/shuttle/engine/propulsion/ion, get_test_turf(2, 4))
+	ion_nozzle.dir = SOUTH
+	var/datum/ship_engine/ion = bank.engine
+	bank.charge = bank.capacity / 2
+	bank.update_icon()
+	by_state = list()
+	states = overlay_states(bank, by_state)
+	if(!by_state["ion_bank_cells"] || !by_state["ion_bank_gauge2"] || length(by_state["ion_bank_cells"]:filters) != 1)
+		TEST_FAIL("A half-charged ion bank should light half its cells and its gauge to 2, shows [json_encode(states)]")
+	bank.charge = bank.capacity
+	bank.update_icon()
+	by_state = list()
+	states = overlay_states(bank, by_state)
+	if(!by_state["ion_bank_cells"] || length(by_state["ion_bank_cells"]:filters))
+		TEST_FAIL("A fully charged ion bank should light every cell, unmasked")
+
+	// The panel warms up as it fires, and cools down after
+	TEST_ASSERT_EQUAL(ion.status(), SHIP_ENGINE_OK, "The test ion bank should be ready: [ion.status_text()]")
+	ion.fired(10 SECONDS)
+	sleep(SHIP_ENGINE_WARMUP_TIME / 3)
+	if(ion.panel_alpha <= 0 || ion.panel_alpha >= 255)
+		TEST_FAIL("An ion bank's panel should be warming up a moment after it fires, it's at [ion.panel_alpha]")
+	sleep(SHIP_ENGINE_WARMUP_TIME)
+	by_state = list()
+	states = overlay_states(bank, by_state)
+	var/image/panel = by_state["ion_bank_panel"]
+	if(ion.panel_alpha != 255 || panel?.alpha != 255)
+		TEST_FAIL("An ion bank's panel should be fully lit once it has warmed up, it's at [ion.panel_alpha] and shows [panel?.alpha]")
+	ion.lit_until = world.time
+	sleep(SHIP_ENGINE_COOLDOWN_TIME / 3 + 1 SECONDS) // A lit panel checks back up to a second later
+	if(ion.panel_alpha <= 0 || ion.panel_alpha >= 255)
+		TEST_FAIL("An ion bank's panel should be cooling down a moment after it stops firing, it's at [ion.panel_alpha]")
+	sleep(SHIP_ENGINE_COOLDOWN_TIME)
+	if(ion.panel_alpha || ("ion_bank_panel" in overlay_states(bank)))
+		TEST_FAIL("An ion bank's panel should be dark once it has cooled down, it's at [ion.panel_alpha]")
+
+// An engine on a space tile shows the hyperspace its tile covers beneath it, and stops once it leaves hyperspace
+/datum/unit_test/shuttle_engines/hyperspace_underlay/start()
+	var/turf/space/T
+	for(var/turf/space/S in world)
+		if(!istype(S, /turf/space/transit))
+			T = S
+			break
+	TEST_ASSERT(T, "Found no space tile to test on")
+	var/obj/structure/shuttle/engine/propulsion/P = allocate(/obj/structure/shuttle/engine/propulsion, T)
+	var/list/transit = list("type" = /turf/space/transit, "icon" = 'icons/turf/space.dmi', "icon_state" = "speedspace_ns_3", "dir" = SOUTH)
+	P.update_hyperspace_underlay(transit)
+	var/image/U = P.hyperspace_underlay
+	if(length(P.underlays) != 1 || U?.icon_state != "speedspace_ns_3")
+		TEST_FAIL("A nozzle in space over hyperspace should show it beneath, shows [length(P.underlays)] underlays")
+	P.update_hyperspace_underlay(list("type" = /turf/space, "icon" = 'icons/turf/space.dmi', "icon_state" = "0", "dir" = SOUTH))
+	if(length(P.underlays) || P.hyperspace_underlay)
+		TEST_FAIL("A nozzle that left hyperspace should stop showing it beneath, shows [length(P.underlays)] underlays")
+	var/obj/structure/shuttle/engine/propulsion/indoors = allocate(/obj/structure/shuttle/engine/propulsion, get_test_turf(4, 4))
+	indoors.update_hyperspace_underlay(transit)
+	if(length(indoors.underlays))
+		TEST_FAIL("A nozzle on a floor should show the floor, not hyperspace")
+
+/// A docking port that counts as on a planet, without a planet
+/obj/docking_port/destination/unit_test_planet/on_planet()
+	return TRUE
+
+// A ship on engines needs a thrust-to-weight ratio of SHIP_PLANET_MIN_TWR to land on a planet or lift off from one.
+// Anywhere else, any thrust will do.
+/datum/unit_test/shuttle_engines/thrust_to_weight/start()
+	var/datum/overmap_object/ship/O = make_ship(0.25, tiles = 100)
+	var/datum/ship_engine/free/E = new
+	O.free_engines = TRUE
+	O.free_engine_list += E
+	var/expected = FREE_ENGINE_THRUST / (100 * SHIP_TILE_WEIGHT)
+	if(!near(O.thrust_to_weight(), expected))
+		TEST_FAIL("[FREE_ENGINE_THRUST] thrust on 100 tiles should give a thrust-to-weight ratio of [expected], got [O.thrust_to_weight()]")
+	var/list/payload = O.engines_payload()
+	if(!near(payload["twr"], expected))
+		TEST_FAIL("The Engines panel should show a thrust-to-weight ratio of [expected], shows [payload["twr"]]")
+
+	var/obj/docking_port/destination/planet = allocate(/obj/docking_port/destination/unit_test_planet, get_test_turf(4, 4))
+	var/obj/docking_port/destination/station = allocate(/obj/docking_port/destination, get_test_turf(5, 4))
+	// Just under the ratio it needs
+	E.thrust_limit = SHIP_PLANET_MIN_TWR / expected - 0.05
+	if(O.engines_allow_travel(null, null, planet))
+		TEST_FAIL("A ship with a thrust-to-weight ratio of [O.thrust_to_weight()] was allowed to land on a planet")
+	if(!O.engines_allow_travel(null, null, station))
+		TEST_FAIL("A ship with a thrust-to-weight ratio of [O.thrust_to_weight()] wasn't allowed to fly somewhere that isn't a planet")
+	O.shuttle.current_port = planet
+	if(O.engines_allow_travel(null, null, station))
+		TEST_FAIL("A ship with a thrust-to-weight ratio of [O.thrust_to_weight()] was allowed to lift off a planet")
+	// Enough
+	E.thrust_limit = SHIP_PLANET_MIN_TWR / expected
+	if(!O.engines_allow_travel(null, null, station))
+		TEST_FAIL("A ship with a thrust-to-weight ratio of [O.thrust_to_weight()] wasn't allowed to lift off a planet")
+	O.shuttle.current_port = null
+	if(!O.engines_allow_travel(null, null, planet))
+		TEST_FAIL("A ship with a thrust-to-weight ratio of [O.thrust_to_weight()] wasn't allowed to land on a planet")
+	// Carrying another ship of its size halves it
+	O.shuttle.floor_tile_count = 200
+	if(!near(O.thrust_to_weight(), SHIP_PLANET_MIN_TWR / 2))
+		TEST_FAIL("Twice the mass should halve the thrust-to-weight ratio to [SHIP_PLANET_MIN_TWR / 2], got [O.thrust_to_weight()]")
+	if(O.engines_allow_travel(null, null, planet))
+		TEST_FAIL("A ship with a thrust-to-weight ratio of [O.thrust_to_weight()] was allowed to land on a planet")
+
+	var/datum/shuttle/plain = allocate(/datum/shuttle)
+	var/datum/overmap_object/ship/P = new(plain)
+	if(!P.engines_allow_travel(null, null, planet))
+		TEST_FAIL("A ship not on engines was kept from landing on a planet")

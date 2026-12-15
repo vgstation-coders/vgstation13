@@ -48,6 +48,21 @@
 /// Top speed is never more than this many times a ship's rated speed
 #define SHIP_ENGINE_SPEED_CAP 2
 
+/// Weight (kN) of one floor tile of ship at standard gravity. Thrust-to-weight ratio = thrust / (mass * this).
+#define SHIP_TILE_WEIGHT 1
+/// A ship needs at least this thrust-to-weight ratio to land on a planet or lift off from one
+#define SHIP_PLANET_MIN_TWR 1
+
+/// How long an engine stays lit after it last fired: a little over an overmap tick, so it stays lit through a flight
+#define SHIP_ENGINE_LIT_TIME (3 SECONDS)
+/// How often a nozzle fires its exhaust while its engine burns in flight
+#define SHIP_ENGINE_FLIGHT_EXHAUST_DELAY (5 SECONDS)
+/// How long an engine's panel takes to light up fully, and to go dark from full
+#define SHIP_ENGINE_WARMUP_TIME (1.5 SECONDS)
+#define SHIP_ENGINE_COOLDOWN_TIME (3 SECONDS)
+/// Length in pixels of an engine's gauges: the gas injector's fuel lines, the ion bank's capacitor cells
+#define SHIP_ENGINE_GAUGE_LENGTH 14
+
 /// Thrust (kN) of a gas injector with stock parts, burning a perfect mix at its rated pressure
 #define GAS_INJECTOR_THRUST 100
 /// Moles of gas a stock gas injector takes in per second at full output

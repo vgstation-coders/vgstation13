@@ -99,7 +99,20 @@ sets down a fuelled gas injector and a charged ion capacitor bank aboard. Ships 
   speed from what the engines gave; if every engine stops, the ship drops out of hyperspace to its parking spot in
   deep space, which use_engines() makes if the ship has none. Off-chart trips and local hops burn nothing. The
   Recall Jump, admin moves and carried ships don't need engines.
-- Only nozzles with a working engine behind them fire exhaust, except on ships flagged for free engines.
+- Planets: thrust-to-weight ratio = thrust / (mass * SHIP_TILE_WEIGHT). Under SHIP_PLANET_MIN_TWR a ship can't land
+  on a planet or lift off from one (engines_allow_travel(), reroutes too). If it falls under that on the way down,
+  the ship stops in the planet's orbit instead of landing. The bridge panel's Engines list shows the ratio.
+- Exhaust: only nozzles with a working engine behind them fire it, except on ships flagged for free engines. It
+  follows the engine behind the nozzle: red from a gas injector, the nozzle's own (blue) otherwise. In flight each
+  engine that gives thrust fires its nozzle every SHIP_ENGINE_FLIGHT_EXHAUST_DELAY.
+- Sprites: the machines draw their gauges and panels as overlays. Gauges show whenever the machine is intact and
+  closed: the gas injector's fuel lines fill with each fuel's share of the ideal mix at the rated pressure, tinted
+  with /datum/gas/var/color, and the ion bank lights a capacitor cell on each side per quarter of charge. They're
+  cut with one mask (ship_engine_gauge()). The panel lights only while the engine fires (firing()), brighter with
+  its share of top output (burn_level()), and eases in and out over SHIP_ENGINE_WARMUP_TIME and
+  SHIP_ENGINE_COOLDOWN_TIME (ease_panel()).
+- Hyperspace: engines on space tiles, like nozzles, show the hyperspace their tiles cover beneath them
+  (/datum/shuttle/proc/update_engine_underlays()).
 
 Discovery
 ---------

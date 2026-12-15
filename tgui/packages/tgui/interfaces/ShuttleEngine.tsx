@@ -35,6 +35,8 @@ type Data = {
   max_pressure?: number;
   plasma_share?: number | null;
   ideal_share?: number;
+  oxygen_share?: number | null;
+  ideal_oxygen_share?: number;
   burn_rate?: number;
   integrity?: number;
   cutoff?: number;
@@ -58,7 +60,7 @@ export const ShuttleEngine = () => {
   else if (data.nozzle_misaligned) nozzleText = 'Faces wrong way';
 
   return (
-    <Window width={360} height={kind === 'gas' ? 390 : 330}>
+    <Window width={360} height={kind === 'gas' ? 412 : 330}>
       <Window.Content>
         <Section
           title="Engine"
@@ -130,14 +132,10 @@ const GasSection = (props: { data: Data }) => {
   const pressure = data.pressure ?? 0;
   const rated = data.rated_pressure ?? 1;
   const max = data.max_pressure ?? 1;
-  const share = data.plasma_share;
-  const ideal = data.ideal_share ?? 0;
   const integrity = data.integrity ?? 100;
   let pressureColor = 'good';
   if (pressure > max) pressureColor = 'bad';
   else if (pressure < rated) pressureColor = 'average';
-  const shareOff =
-    share === null || share === undefined || Math.abs(share - ideal) > 0.05;
 
   return (
     <Section title="Fuel">
@@ -151,15 +149,13 @@ const GasSection = (props: { data: Data }) => {
           </ProgressBar>
         </LabeledList.Item>
         <LabeledList.Item label="Plasma">
-          <Box color={shareOff ? 'average' : 'good'}>
-            {share === null || share === undefined
-              ? '-'
-              : `${Math.round(share * 100)}%`}
-            <Box as="span" color="label">
-              {' '}
-              (best {Math.round(ideal * 100)}%)
-            </Box>
-          </Box>
+          <FuelShare share={data.plasma_share} ideal={data.ideal_share} />
+        </LabeledList.Item>
+        <LabeledList.Item label="Oxygen">
+          <FuelShare
+            share={data.oxygen_share}
+            ideal={data.ideal_oxygen_share}
+          />
         </LabeledList.Item>
         <LabeledList.Item label="Burn rate">
           {data.burn_rate} mol/s
@@ -182,6 +178,28 @@ const GasSection = (props: { data: Data }) => {
         )}
       </LabeledList>
     </Section>
+  );
+};
+
+// A gas's share of the fuel (plasma plus oxygen) at the inlet, against the best mix
+const FuelShare = (props: {
+  share: number | null | undefined;
+  ideal: number | undefined;
+}) => {
+  const { share } = props;
+  const ideal = props.ideal ?? 0;
+  const off =
+    share === null || share === undefined || Math.abs(share - ideal) > 0.05;
+  return (
+    <Box color={off ? 'average' : 'good'}>
+      {share === null || share === undefined
+        ? '-'
+        : `${Math.round(share * 100)}%`}
+      <Box as="span" color="label">
+        {' '}
+        (best {Math.round(ideal * 100)}%)
+      </Box>
+    </Box>
   );
 };
 

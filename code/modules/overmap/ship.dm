@@ -398,6 +398,10 @@
 			shuttle.on_overmap_holding(D)
 		return
 	holding = FALSE
+	// Its thrust fell on the way and can't hold up its weight: stop in the planet's orbit instead of landing
+	if(D.on_planet() && !can_land_or_lift_off())
+		fail_travel("Thrust-to-weight ratio is [round(thrust_to_weight(), 0.01)]. The [name] needs [SHIP_PLANET_MIN_TWR] to land.")
+		return
 	if(D == parking_port && deep_space)
 		deep_space.x = x
 		deep_space.y = y
@@ -492,8 +496,9 @@
 		else if(user)
 			to_chat(user, "<span class='warning'>[fail_msg]</span>")
 		return FALSE
-	// The checks travel_to() makes before a trip: lockdown, and whether this console may pick D at all
-	if(!shuttle.can_select_destination(D, broadcast, user))
+	// The checks travel_to() makes before a trip: lockdown, whether this console may pick D at all, and whether the
+	// engines can land there
+	if(!shuttle.can_select_destination(D, broadcast, user) || !engines_allow_travel(broadcast, user, D))
 		return FALSE
 	if(D == parking_port)
 		planned_point = pos

@@ -24,6 +24,19 @@
 	density = 1
 	anchored = 1.0
 	layer = BELOW_OBJ_LAYER
+	/// In hyperspace, the hyperspace it stands over when it's on a space tile, so space doesn't show through around it
+	var/image/hyperspace_underlay
+
+/// After its shuttle moves: shows the hyperspace its tile covers beneath it, or stops if it left hyperspace.
+/// `ground` is what its tile covered, as /datum/shuttle/var/saved_ground_turfs keeps it.
+/obj/structure/shuttle/engine/proc/update_hyperspace_underlay(list/ground)
+	if(hyperspace_underlay)
+		underlays -= hyperspace_underlay
+		hyperspace_underlay = null
+	if(!istype(loc, /turf/space) || !ground || !ispath(ground["type"], /turf/space/transit))
+		return
+	hyperspace_underlay = image(ground["icon"], icon_state = ground["icon_state"], dir = ground["dir"])
+	underlays += hyperspace_underlay
 
 /obj/structure/shuttle/engine/heater
 	name = "heater"
@@ -193,7 +206,9 @@
 	var/turf/T = source_turf
 	if (!T)
 		T = get_turf(src)
-	var/obj/item/projectile/fire_breath/A = new exhaust_type(T)
+	var/kind = current_exhaust_type()
+	engine_behind()?.fired() // A ship engine behind it lights up while it fires
+	var/obj/item/projectile/fire_breath/A = new kind(T)
 	A.max_range = forward
 
 	for(var/i=0, i<2, i++)
@@ -209,7 +224,7 @@
 
 		target = get_edge_target_turf(src,opposite_dirs[dir])
 		sleep(6)
-		A = new exhaust_type(T)
+		A = new kind(T)
 		A.max_range = backward
 
 /obj/structure/shuttle/engine/propulsion/left
@@ -303,6 +318,9 @@ var/list/large_engines = list()
 
 /obj/structure/shuttle/engine/propulsion/odyssey/proc/stop_hyperspace_firing()
 	hyperspace_firing = FALSE
+
+/obj/structure/shuttle/engine/propulsion/odyssey/fires_in_hyperspace()
+	return hyperspace_firing
 
 /obj/structure/shuttle/engine/propulsion/odyssey/proc/hyperspace_fire_loop()
 	set waitfor = FALSE

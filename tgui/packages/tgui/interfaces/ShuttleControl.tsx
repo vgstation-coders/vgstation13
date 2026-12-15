@@ -78,6 +78,8 @@ type ShipEngine = {
 type EnginesData = {
   thrust: number;
   mass: number;
+  twr: number;
+  min_twr: number;
   speed: number;
   top_speed: number;
   rated_speed: number;
@@ -688,17 +690,30 @@ const AdminPanel = (props: {
   );
 };
 
-// The ship's engines, for ships that fly on them: thrust, mass, speed against top speed, then each engine
+// The ship's engines, for ships that fly on them: thrust, mass, thrust-to-weight ratio, speed against top speed,
+// then each engine
 const EnginesPanel = (props: { engines: EnginesData }) => {
-  const { thrust, mass, speed, top_speed, engines } = props.engines;
+  const { thrust, mass, twr, min_twr, speed, top_speed, engines } =
+    props.engines;
   const working = engines.filter((engine) => engine.ok).length;
-  const title = `Engines: ${working}/${engines.length} working, ${thrust} thrust, ${top_speed} u/s top`;
+  const title = `Engines: ${working}/${engines.length} working, ${thrust} thrust, TWR ${twr}, ${top_speed} u/s top`;
   return (
     <Collapsible title={title} color={working ? undefined : 'bad'}>
       <Section>
         <LabeledList>
           <LabeledList.Item label="Thrust">{thrust}</LabeledList.Item>
           <LabeledList.Item label="Mass">{mass} tiles</LabeledList.Item>
+          <LabeledList.Item label="TWR">
+            <Box color={twr >= min_twr ? 'good' : 'bad'}>
+              {twr}
+              {twr < min_twr && (
+                <Box as="span" color="label">
+                  {' '}
+                  (needs {min_twr} to land on or lift off a planet)
+                </Box>
+              )}
+            </Box>
+          </LabeledList.Item>
           <LabeledList.Item label="Speed">
             {speed > 0 ? speed : '-'} / {top_speed} u/s
           </LabeledList.Item>

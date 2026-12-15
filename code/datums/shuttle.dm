@@ -421,8 +421,9 @@
 			to_chat(user, "The shuttle can't move (on cooldown)")
 		return 0
 
-	// A ship on engines needs one giving thrust: for a course, a landing and a takeoff alike
-	if(overmap_ship && !overmap_ship.engines_allow_travel(broadcast, user))
+	// A ship on engines needs one giving thrust: for a course, a landing and a takeoff alike. Landing on a planet or
+	// lifting off from one also takes enough thrust for its weight.
+	if(overmap_ship && !overmap_ship.engines_allow_travel(broadcast, user, D))
 		return 0
 
 	// A ship parked in deep space can fly to another point and park on the same port there
@@ -833,6 +834,7 @@
 		var/obj/docking_port/old_port = current_port
 		current_port = D
 		docking_moved(old_port, D)
+		update_engine_underlays()
 
 		if(source_vz)
 			INVOKE_EVENT(src, /event/shuttle_departed, "vz" = source_vz, "shuttle" = src)
@@ -850,6 +852,11 @@
 
 		return 1
 	return
+
+// Engines standing on space tiles at the ship's edge, like nozzles, show the hyperspace their tiles cover beneath them
+/datum/shuttle/proc/update_engine_underlays()
+	for(var/obj/structure/shuttle/engine/E in shuttle_contents())
+		E.update_hyperspace_underlay(saved_ground_turfs["[E.x],[E.y],[E.z]"])
 
 //Undocks S, which is docked to us but won't be coming along, and tells its crew why.
 /datum/shuttle/proc/cast_off_docked_shuttle(datum/shuttle/S, reason)

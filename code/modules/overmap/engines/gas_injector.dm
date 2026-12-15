@@ -28,8 +28,8 @@
 	var/fuel_mult = 1
 	/// Goes down while it burns over its maximum pressure with the cutoff disabled. It ruptures at 0.
 	var/integrity = 100
-	/// The icon state last set, so process() only redraws when the engine's state changes
-	var/shown_state
+	/// What its sprite showed when last drawn, from look(), so process() only redraws when that changes
+	var/shown_look
 
 /obj/machinery/atmospherics/unary/engine_injector/New()
 	..()
@@ -66,34 +66,52 @@
 
 /obj/machinery/atmospherics/unary/engine_injector/process()
 	. = ..()
-	var/state = icon_state_for()
-	if(state != shown_state)
+	engine?.update_panel()
+	if(look() != shown_look)
 		update_icon()
 
-/obj/machinery/atmospherics/unary/engine_injector/proc/icon_state_for()
+/obj/machinery/atmospherics/unary/engine_injector/proc/sprite_state()
 	if(stat & BROKEN)
 		return "gas_injector_broken"
 	if(panel_open)
 		return "gas_injector_open"
-	var/level = burn_level()
-	if(level)
-		return "gas_injector_on[level]"
 	return "gas_injector"
 
-/// How bright its combustion chamber burns, 1 to 4, from the share of its top output it gives now. 0 when it isn't firing.
-/obj/machinery/atmospherics/unary/engine_injector/proc/burn_level()
-	if(engine?.status() != SHIP_ENGINE_OK)
+/// What its sprite shows, but for its panel (which redraws itself as it eases): its state and how full its fuel lines are
+/obj/machinery/atmospherics/unary/engine_injector/proc/look()
+	return "[sprite_state()];[fuel_gauge(GAS_PLASMA)];[fuel_gauge(GAS_OXYGEN)]"
+
+/// How many pixels of the fuel line for `gas` are lit: all of them at its share of the ideal mix at the rated pressure
+/obj/machinery/atmospherics/unary/engine_injector/proc/fuel_gauge(gas)
+	if((stat & BROKEN) || panel_open || !air_contents)
 		return 0
-	var/rated = engine.rated_thrust()
-	var/share = rated > 0 ? engine.thrust_now() / rated : 0
-	if(share <= 0)
+	var/pressure = air_contents.partial_pressure(gas)
+	if(pressure <= 0)
 		return 0
-	return clamp(Ceiling(round(4 * share, 0.01)), 1, 4) // Rounded first, so a hair over a quarter doesn't jump a level
+	var/ideal_share = gas == GAS_PLASMA ? 1 / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED) : PLASMA_MINIMUM_OXYGEN_NEEDED / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED)
+	return clamp(round(SHIP_ENGINE_GAUGE_LENGTH * pressure / (GAS_INJECTOR_RATED_PRESSURE * ideal_share), 1), 1, SHIP_ENGINE_GAUGE_LENGTH)
 
 /obj/machinery/atmospherics/unary/engine_injector/update_icon()
-	shown_state = icon_state_for()
-	icon_state = shown_state
+	icon_state = sprite_state()
+	shown_look = look()
+	overlays.Cut()
+	if(icon_state == "gas_injector")
+		for(var/gas in list(GAS_PLASMA, GAS_OXYGEN))
+			var/filled = fuel_gauge(gas)
+			if(!filled)
+				continue
+			var/datum/gas/G = XGM.gases[gas]
+			overlays += ship_engine_gauge(src, "gas_injector_[gas]", filled, G.color)
+			overlays += ship_engine_gauge(src, "gas_injector_[gas]_light", colour = G.color) // Its light on the display
+		var/image/panel = engine?.panel_overlay("gas_injector_panel")
+		if(panel)
+			overlays += panel
 	..()
+
+// The overlays face the way it does
+/obj/machinery/atmospherics/unary/engine_injector/change_dir(new_dir, changer)
+	..()
+	update_icon()
 
 /obj/machinery/atmospherics/unary/engine_injector/canAffixHere(mob/user)
 	. = ..()
@@ -241,6 +259,8 @@
 	.["max_pressure"] = GAS_INJECTOR_MAX_PRESSURE
 	.["plasma_share"] = plasma + oxygen > 0 ? round(plasma / (plasma + oxygen), 0.01) : null
 	.["ideal_share"] = round(1 / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED), 0.01)
+	.["oxygen_share"] = plasma + oxygen > 0 ? round(oxygen / (plasma + oxygen), 0.01) : null
+	.["ideal_oxygen_share"] = round(PLASMA_MINIMUM_OXYGEN_NEEDED / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED), 0.01)
 	.["burn_rate"] = round(engine.burn_rate(), 0.01)
 	.["integrity"] = round(integrity)
 	.["cutoff"] = !emagged
@@ -275,14 +295,24 @@
 	desc = "A bell nozzle for burning plasma and oxygen. The rainbow sheen is heat tint, not paint."
 	icon = 'icons/obj/shuttle_engines.dmi'
 	icon_state = "propulsion_gas"
+	opacity = 0 // Solid, but you can see past it
 
 /obj/structure/shuttle/engine/propulsion/gas_injector/die()
 	..()
 	icon_state = "propulsion_gas_dead"
 
+/// A gas injector's exhaust: burning plasma, so it's red where an ion thruster's is the usual blue
+/obj/item/projectile/fire_breath/shuttle_exhaust/gas
+	fire_blast_type = /obj/effect/fire_blast/gas_exhaust
+
+/obj/effect/fire_blast/gas_exhaust
+	spread_start = 0
+	spread_chance = 30
+
 /datum/ship_engine/gas
 	name = "gas injector"
 	kind = SHIP_ENGINE_GAS
+	exhaust_type = /obj/item/projectile/fire_breath/shuttle_exhaust/gas
 
 /datum/ship_engine/gas/rated_thrust()
 	var/obj/machinery/atmospherics/unary/engine_injector/I = holder

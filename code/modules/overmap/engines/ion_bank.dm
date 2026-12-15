@@ -39,7 +39,7 @@
 	/// Power (W) that came in on the last power tick, and where from, for the panel
 	var/charge_in = 0
 	var/charging_from = null
-	/// The icon state and charge gauge last drawn, so process() only redraws when they change
+	/// The icon state and charge level last drawn, so it only redraws when they change
 	var/shown_state
 	var/shown_gauge
 
@@ -169,8 +169,6 @@
 		return "ion_bank_broken"
 	if(panel_open)
 		return "ion_bank_open"
-	if(engine?.status() == SHIP_ENGINE_OK)
-		return "ion_bank_on"
 	return "ion_bank"
 
 /// Charge gauge lit segments, 0 to 4
@@ -179,7 +177,9 @@
 		return 0
 	return clamp(Ceiling(4 * charge / capacity), 1, 4)
 
+/// Redraws if its state or charge level changed. Its panel redraws itself as it eases; see /datum/ship_engine/proc/ease_panel().
 /obj/machinery/power/ion_bank/proc/redraw_if_changed()
+	engine?.update_panel()
 	if(icon_state_for() != shown_state || gauge_level() != shown_gauge)
 		update_icon()
 
@@ -189,9 +189,15 @@
 	icon_state = shown_state
 	overlays.Cut()
 	if(shown_gauge)
+		// A capacitor cell on each side lights for each quarter of charge, and the gauge below shows it too
+		overlays += ship_engine_gauge(src, "ion_bank_cells", 4 * shown_gauge)
 		overlays += image(icon, icon_state = "ion_bank_gauge[shown_gauge]", dir = dir)
+	if(shown_state == "ion_bank")
+		var/image/panel = engine?.panel_overlay("ion_bank_panel")
+		if(panel)
+			overlays += panel
 
-// The gauge overlay faces the way the bank does
+// The overlays face the way the bank does
 /obj/machinery/power/ion_bank/change_dir(new_dir, changer)
 	..()
 	update_icon()
@@ -255,6 +261,7 @@
 	desc = "A gridded ion thruster wound with copper magnet rings. The little pod on its side keeps the ship from building up a charge."
 	icon = 'icons/obj/shuttle_engines.dmi'
 	icon_state = "propulsion_ion"
+	opacity = 0 // Solid, but you can see past it
 
 /obj/structure/shuttle/engine/propulsion/ion/die()
 	..()

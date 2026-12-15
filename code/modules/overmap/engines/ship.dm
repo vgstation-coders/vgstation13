@@ -19,6 +19,11 @@
 	/// Ships berthed here charge their ion banks fast, as if docked to another ship (the Reef's berths)
 	var/shore_power = FALSE
 
+/// Whether this port is on a planet, where ships on engines need the thrust-to-weight ratio to land and lift off
+/obj/docking_port/proc/on_planet()
+	var/datum/virtual_z/vz = get_virtual_z()
+	return vz && (vz.planet || vz.level_type == VZ_PLANET)
+
 /datum/shuttle
 	/// Floor tiles in its areas, for its ship's mass. Counted on first use; blueprints that add a room recount it.
 	var/floor_tile_count = null
@@ -128,12 +133,28 @@
 		speed = rated_speed
 	return rated_speed
 
-/// Fires every engine for `seconds` of flight and returns the thrust they gave
+/// Fires every engine for `seconds` of flight and returns the thrust they gave. The ones that gave any show lit and
+/// fire their exhaust every so often.
 /datum/overmap_object/ship/proc/burn_engines(seconds)
 	. = 0
 	for(var/datum/ship_engine/E in engines())
-		. += E.burn(seconds)
+		var/thrust = E.burn(seconds)
+		. += thrust
+		if(thrust > 0)
+			E.fired()
+			E.flight_exhaust()
 	last_thrust = .
+
+/// Thrust over weight at standard gravity, with today's thrust unless given. Under SHIP_PLANET_MIN_TWR it can't
+/// land on a planet or lift off from one.
+/datum/overmap_object/ship/proc/thrust_to_weight(thrust = null)
+	if(isnull(thrust))
+		thrust = thrust_now()
+	return thrust / (max(1, mass()) * SHIP_TILE_WEIGHT)
+
+/// Whether a ship on engines has the thrust-to-weight ratio to land on a planet or lift off from one
+/datum/overmap_object/ship/proc/can_land_or_lift_off()
+	return !engine_driven || thrust_to_weight() >= SHIP_PLANET_MIN_TWR
 
 /// Every engine stopped in flight: drop out of hyperspace where we are, as abort() does
 /datum/overmap_object/ship/proc/engines_failed()
@@ -150,11 +171,24 @@
 		R.end("Docking approach called off: engines failed.", "[shuttle.name]'s approach has been called off.")
 	arrive()
 
-/// Whether it can fly: ships not on engines always can, the others need thrust. Tells the user or console if not.
-/datum/overmap_object/ship/proc/engines_allow_travel(obj/machinery/computer/shuttle_control/broadcast, mob/user)
-	if(!engine_driven || thrust_now() > 0)
+/**
+ * Whether it can fly to D: ships not on engines always can, the others need thrust, and enough of it for their weight
+ * to land on a planet or lift off from one. Tells the user or console if not.
+ */
+/datum/overmap_object/ship/proc/engines_allow_travel(obj/machinery/computer/shuttle_control/broadcast, mob/user, obj/docking_port/D = null)
+	if(!engine_driven)
 		return TRUE
-	var/msg = "No engine is giving thrust. The [name] can't fly until one is working."
+	var/msg
+	if(thrust_now() <= 0)
+		msg = "No engine is giving thrust. The [name] can't fly until one is working."
+	else if(!can_land_or_lift_off())
+		var/twr = round(thrust_to_weight(), 0.01)
+		if(shuttle?.current_port?.on_planet() && shuttle.current_port != shuttle.transit_port)
+			msg = "Thrust-to-weight ratio is [twr]. The [name] needs [SHIP_PLANET_MIN_TWR] to lift off."
+		else if(D?.on_planet())
+			msg = "Thrust-to-weight ratio is [twr]. The [name] needs [SHIP_PLANET_MIN_TWR] to land."
+	if(!msg)
+		return TRUE
 	if(broadcast)
 		broadcast.announce(msg)
 	else if(user)
@@ -238,6 +272,8 @@
 	return list(
 		"thrust" = round(thrust),
 		"mass" = mass(),
+		"twr" = round(thrust_to_weight(thrust), 0.01),
+		"min_twr" = SHIP_PLANET_MIN_TWR,
 		"speed" = traveling ? round(speed, 0.01) : 0,
 		"top_speed" = round(top_speed(traveling ? thrust : thrust_now()), 0.01),
 		"rated_speed" = round(rated_speed, 0.01),
