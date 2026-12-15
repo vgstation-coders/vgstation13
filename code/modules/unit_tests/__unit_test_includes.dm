@@ -41,6 +41,7 @@
 #include "pai_hologram.dm"
 #include "pai_href.dm"
 #include "pai_mining_drone.dm"
+#include "pai_translator.dm"
 #include "pai_wirejack.dm"
 #include "preferences.dm"
 #include "rad_patches.dm"
