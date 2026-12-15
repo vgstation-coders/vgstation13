@@ -250,7 +250,9 @@
 	H.drop_item(screwdriver, H.loc)
 	var/obj/item/tool/wirecutters/cutters = allocate(/obj/item/tool/wirecutters, H.loc)
 	H.put_in_hands(cutters)
-	var/colour = V.wires.wires[1]
+	// The ID scan wire: wire colours are shuffled every round, and cutting the shock wire would electrify the machine and
+	// stun the test's mob on its next try, or the firing wire start throwing stock at it
+	var/colour = V.wires.GetColour(VENDING_WIRE_IDSCAN)
 	if(!V.wires.CanReach(H))
 		TEST_FAIL("[H] at ([H.x], [H.y], [H.z]) in [H.loc] can't reach the wires of [V] at ([V.x], [V.y], [V.z]) in [V.loc].")
 	if(!V.wires.CanUse(H))
