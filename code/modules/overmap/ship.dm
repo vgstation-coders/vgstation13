@@ -409,8 +409,7 @@
 	course_port = null
 	route.Cut()
 	shuttle.on_overmap_eta(0)
-	shuttle.complete_flight()
-	refresh_anchor()
+	shuttle.complete_flight() // Refreshes our anchor
 
 /// Stops tracking the trip. If clear_shuttle, also tells the shuttle it isn't going anywhere.
 /datum/overmap_object/ship/proc/cancel_travel(clear_shuttle = TRUE)
