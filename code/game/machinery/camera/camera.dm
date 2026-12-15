@@ -154,6 +154,15 @@ var/list/camera_names=list()
 	wires = null
 	cameranet.cameras -= src
 	cameranet.removeCamera(src) //Will handle removal from the camera network and the chunks, so we don't need to worry about that
+	micd_cameras -= src
+	for(var/network in cyborg_cams) // Borg and MoMMI cameras
+		var/list/network_cams = cyborg_cams[network]
+		network_cams -= src
+	// Frees the name too. Looked up by value: an EMP changes the network the key was made from.
+	for(var/key in camera_names)
+		if(camera_names[key] == src)
+			camera_names -= key
+			break
 	..()
 
 /obj/machinery/camera/emp_act(severity)

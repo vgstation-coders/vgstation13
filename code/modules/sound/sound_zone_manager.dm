@@ -78,7 +78,7 @@ var/global/datum/sound_zone_manager/sound_zone_manager = new
 /datum/sound_zone_manager/proc/unregister_emitter(datum/sound_emitter/E)
 	var/h = E.last_hash
 	if (!h)
-		CRASH("Attempted to unregister [E] with no prior hash")
+		return // Never registered: its source was in nullspace, like a mech's air tank
 	var/bucket = emitter_buckets[h]
 	if (!bucket)
 		CRASH("Failed to find bucket for [E] with prior hash [h]")

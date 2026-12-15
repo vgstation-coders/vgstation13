@@ -137,7 +137,13 @@ var/global/datum/controller/radio/radio_controller = new
 		frequency.frequency = _frequency
 		frequencies[num2text(_frequency)] = frequency
 
+	if(device.gcDestroyed) // Late registrations, like a signaler's spawn(40), would keep a destroyed device alive
+		return frequency
 	frequency.add_listener(device, filter)
+	// So that /obj/Destroy() can take the device off every frequency it is on.
+	if(!device.radio_frequencies)
+		device.radio_frequencies = list()
+	device.radio_frequencies |= _frequency
 	return frequency
 
 /datum/controller/radio/proc/remove_object(const/obj/device, const/_frequency)
@@ -148,6 +154,11 @@ var/global/datum/controller/radio/radio_controller = new
 
 		if(frequency.devices.len <= 0)
 			frequencies.Remove(num2text(_frequency))
+
+	if(device.radio_frequencies)
+		device.radio_frequencies -= _frequency
+		if(!device.radio_frequencies.len)
+			device.radio_frequencies = null
 
 	return 1
 
