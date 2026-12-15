@@ -105,5 +105,5 @@
 	toggle_translator(pai)
 	pai.add_language(LANGUAGE_CULT, 1)
 	TEST_ASSERT(pai.can_speak_lang(cult), "a pAI granted a restricted language cannot speak it with its translator on.")
-	TEST_ASSERT_EQUAL(pai.parse_language(":5 hello"), cult, "a pAI granted a restricted language did not accept its prefix with its translator on.")
+	TEST_ASSERT_EQUAL(pai.parse_language(":[cult.key] hello"), cult, "a pAI granted a restricted language did not accept its prefix with its translator on.")
 	TEST_ASSERT(cult in pai.get_known_languages(), "a pAI granted a restricted language does not list it as known.")
