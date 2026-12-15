@@ -1,5 +1,0 @@
-author: DamianX
-delete-after: true
-changes:
-- bugfix: The old vendotron no longer turns invisible after firing its broadside.
-- bugfix: EMPing the old vendotron mob no longer spawns more vendotrons inside it.
