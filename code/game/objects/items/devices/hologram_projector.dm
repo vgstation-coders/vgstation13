@@ -62,6 +62,15 @@
 	if(istype(mine))
 		mine.spawn_pai_hologram()
 
+/obj/item/device/hologram_projector/proc/return_to_pai()
+	set category = "pAI Commands"
+	set name = "Return to pAI"
+	set desc = "Dismiss your hologram and return to your pAI card."
+
+	var/mob/living/simple_animal/hologram/advanced/projector/holo = usr
+	if(istype(holo) && holo.projector)
+		holo.projector.clear_holo()
+
 /obj/item/device/hologram_projector/emp_act()
 	if(holoperson)
 		clear_holo()
@@ -107,6 +116,7 @@
 		holoperson.name = integratedpai.pai.name
 		holoperson.projector = src
 		holoperson.proj_turf = T
+		holoperson.verbs += /obj/item/device/hologram_projector/proc/return_to_pai
 
 		//giving control of the hologram to the pAI
 		holoperson.key = integratedpai.pai.key
@@ -130,6 +140,7 @@
 		holoperson.set_light(0)
 		holoperson.drop_hands()
 		holoperson.unequip_everything()
+		holoperson.verbs -= /obj/item/device/hologram_projector/proc/return_to_pai
 
 		QDEL_NULL(holoperson)
 		update_ray()
@@ -231,6 +242,11 @@
 	var/proj_turf = null
 	login_text = "You are a hologram. You can perform a few basic functions, and are unable to leave the vicinity of the projector.\
 	\n<span class='danger'>Do not damage the station. Do not harm crew members without their consent. Serve your master.</span>"
+
+// Only a hologram projected from a slotted pAI is dexterous; ghost-recruited
+// projector holograms and holodeck holograms stay non-dexterous.
+/mob/living/simple_animal/hologram/advanced/projector/dexterity_check()
+	return !!projector?.integratedpai
 
 
 /mob/living/simple_animal/hologram/advanced/projector/Login()

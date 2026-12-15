@@ -1,7 +1,7 @@
 import { sortBy } from 'common/collections';
 import { useState } from 'react';
 import React from 'react';
-import { Box, Button, Chart, ColorBox, Flex, Icon, LabeledList, ProgressBar, Section, Table, Tooltip } from 'tgui-core/components';
+import { Box, Button, Chart, ColorBox, Flex, Icon, LabeledList, NoticeBox, ProgressBar, Section, Table, Tooltip } from 'tgui-core/components';
 import { flow } from 'tgui-core/fp';
 import { toFixed } from 'tgui-core/math';
 
@@ -85,7 +85,8 @@ export const PowerMonitorContent = () => {
     ...history.supply,
     ...history.demand);
 
-    let areas: AreaDisplay[] = Object.entries(data.areas).map(([key, areaData]) => ({
+    // ui_data stops before sending areas when there is no powernet
+    let areas: AreaDisplay[] = Object.entries(data.areas ?? {}).map(([key, areaData]) => ({
         ...(areaData as unknown as AreaDisplay),
         id: key,
       }));
@@ -100,6 +101,15 @@ export const PowerMonitorContent = () => {
 
   const priorityText = ["Critical", "Highest", "Very High", "High", "Normal", "Low", "Very Low", "Lowest", "Minimal"];
   const [areaDetailExpanded, setAreaDetailExpanded] = useState<Set<string>>(new Set());
+
+  // With no powernet, ui_data sends no readings to show
+  if (!data.attached) {
+    return (
+      <NoticeBox danger>
+        Not connected to a powernet.
+      </NoticeBox>
+    );
+  }
 
   return (
     <>
@@ -208,13 +218,14 @@ export const PowerMonitorContent = () => {
                     textColor="#ffffff"
                     tooltip={(areaDetailExpanded.has(area.id) === true ? "Hide" : "Show") + " details"}
                     onClick={() => {
-                      if (areaDetailExpanded.has(area.id) === true) {
-                        areaDetailExpanded.delete(area.id);
-                        setAreaDetailExpanded(areaDetailExpanded);
+                      // A new Set, so React sees the change and rerenders
+                      const expanded = new Set(areaDetailExpanded);
+                      if (expanded.has(area.id)) {
+                        expanded.delete(area.id);
                       } else {
-                        setAreaDetailExpanded(
-                          areaDetailExpanded.add(area.id));
+                        expanded.add(area.id);
                       }
+                      setAreaDetailExpanded(expanded);
                     }}
                   >
                     {area.name}

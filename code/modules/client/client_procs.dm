@@ -70,7 +70,8 @@ var/updated_stats = 0
 	if(href_list["asset_cache_confirm_arrival"])
 //		to_chat(src, "ASSET JOB [href_list["asset_cache_confirm_arrival"]] ARRIVED.")
 		var/job = text2num(href_list["asset_cache_confirm_arrival"])
-		completed_asset_jobs += job
+		completed_asset_jobs += job // send_asset() looks for the number
+		asset_cache_confirm_arrival(href_list["asset_cache_confirm_arrival"]) // The browse queue flushes look for "[job]", and waited out their timeout without it
 		return
 
 	if(href_list["_src_"] == "chat") // Oh god the ping hrefs.

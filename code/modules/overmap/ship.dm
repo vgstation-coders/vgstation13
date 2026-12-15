@@ -71,6 +71,7 @@
 	mothership = null
 	home_port = null
 	QDEL_NULL(deep_space)
+	QDEL_LIST_CUT(free_engine_list)
 	return ..()
 
 /datum/overmap_object/ship/get_x()
@@ -180,20 +181,24 @@
 		return FALSE
 	return overmap_path_length(get_x(), get_y(), planned_waypoints, pos[1], pos[2]) > OVERMAP_LOCAL_DISTANCE
 
-/// Deciseconds to fly from where we are to (px, py), through waypoints if given
+/// Deciseconds to fly from where we are to (px, py), through waypoints if given. Null if the ship can't move.
 /datum/overmap_object/ship/proc/travel_time_to(px, py, list/waypoints = null)
 	var/dist = overmap_path_length(get_x(), get_y(), waypoints, px, py)
 	if(dist <= OVERMAP_LOCAL_DISTANCE)
 		return 0
+	if(speed <= 0) // An engine-driven ship with no thrust
+		return null
 	return max(dist / speed * 10, overmap.min_travel_time)
 
 /// Deciseconds a course to (px, py) through waypoints would take if plotted now. Matches get_eta() once underway.
 /datum/overmap_object/ship/proc/course_time(px, py, list/waypoints = null)
 	if(state == OVERMAP_SHIP_TRAVELING) // A reroute keeps the trip's clock running
+		if(speed <= 0)
+			return null
 		var/dist = overmap_path_length(x, y, waypoints, px, py)
 		return max(dist / speed * 10, depart_time + overmap.min_travel_time - world.time, 0)
 	. = travel_time_to(px, py, waypoints)
-	if(!. && shuttle?.transit_port) // A local hop, like landing from orbit, goes through the shuttle's own transit
+	if(. == 0 && shuttle?.transit_port) // A local hop, like landing from orbit, goes through the shuttle's own transit
 		. = shuttle.get_transit_delay()
 
 /// Whether every waypoint is within a small craft's range of its mothership
@@ -316,7 +321,7 @@
 
 /// Deciseconds until arrival, following the waypoints left
 /datum/overmap_object/ship/proc/get_eta()
-	if(state != OVERMAP_SHIP_TRAVELING)
+	if(state != OVERMAP_SHIP_TRAVELING || speed <= 0)
 		return 0
 	var/dist = overmap_path_length(x, y, route, target_get_x(), target_get_y())
 	return max(dist / speed * 10, depart_time + overmap.min_travel_time - world.time, 0)
@@ -349,6 +354,13 @@
 		var/reason = shuttle.overmap_stop_chasing(chased)
 		if(reason)
 			fail_travel(reason)
+			return
+	// Engine-driven ships fly at the top speed their engines give, burning fuel for it, and drop out once they give none
+	if(engine_driven && !holding)
+		if(dt > 0)
+			speed = top_speed(burn_engines(dt))
+		if(speed <= 0)
+			engines_failed()
 			return
 	// Fly through the waypoints in order, carrying any distance left over into the next leg
 	var/step = speed * dt
@@ -386,6 +398,10 @@
 			shuttle.on_overmap_holding(D)
 		return
 	holding = FALSE
+	// Its thrust fell on the way and can't hold up its weight: stop in the planet's orbit instead of landing
+	if(D.on_planet() && !can_land_or_lift_off())
+		fail_travel("Thrust-to-weight ratio is [round(thrust_to_weight(), 0.01)]. The [name] needs [SHIP_PLANET_MIN_TWR] to land.")
+		return
 	if(D == parking_port && deep_space)
 		deep_space.x = x
 		deep_space.y = y
@@ -480,8 +496,9 @@
 		else if(user)
 			to_chat(user, "<span class='warning'>[fail_msg]</span>")
 		return FALSE
-	// The checks travel_to() makes before a trip: lockdown, and whether this console may pick D at all
-	if(!shuttle.can_select_destination(D, broadcast, user))
+	// The checks travel_to() makes before a trip: lockdown, whether this console may pick D at all, and whether the
+	// engines can land there
+	if(!shuttle.can_select_destination(D, broadcast, user) || !engines_allow_travel(broadcast, user, D))
 		return FALSE
 	if(D == parking_port)
 		planned_point = pos
