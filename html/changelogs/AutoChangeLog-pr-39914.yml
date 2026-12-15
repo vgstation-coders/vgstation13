@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- tweak: Ships can land partly in rock, and always find somewhere to land on a planet.
