@@ -1,4 +1,6 @@
 /datum/tg_asset/simple/fontawesome
+	// The CSS loads its fonts by these names
+	keep_local_name = TRUE
 	assets = list(
 		"fa-regular-400.ttf" = 'html/font-awesome/webfonts/fa-regular-400.ttf',
 		"fa-solid-900.ttf" = 'html/font-awesome/webfonts/fa-solid-900.ttf',
