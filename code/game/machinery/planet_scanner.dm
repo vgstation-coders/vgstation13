@@ -145,6 +145,7 @@
 	use_power = MACHINE_POWER_USE_IDLE
 	idle_power_usage = 10
 	active_power_usage = 100
+	ui_while_inoperable = TRUE // its screen shows when it's unpowered
 
 	// Scanning state
 	var/scanning = FALSE
