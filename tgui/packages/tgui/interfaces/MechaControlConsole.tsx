@@ -1,8 +1,8 @@
 // Copyright (c) 2021 /vg/station coders
 // SPDX-License-Identifier: MIT
 
-import { useState } from 'react';
-import { Box, Button, Divider, Flex, Input, LabeledList, Modal, NoticeBox, Section } from 'tgui-core/components';
+import { useMemo, useState } from 'react';
+import { Box, Button, Collapsible, Divider, Flex, Input, LabeledList, Modal, NoticeBox, Section } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
@@ -23,8 +23,59 @@ type Mecha = {
   health: number,
   active: string,
   ref: string, // The \ref on the DM side
-  log: string,
+  log: string, // HTML page from /obj/mecha/proc/get_log_html(), or 0
 }
+
+type LogEntry = {
+  time: string,
+  message: string,
+  red: boolean,
+}
+
+/**
+ * Reads the entries out of the exosuit's log page, as text:
+ * a time div, then a message div, per entry
+ */
+const parseMechaLog = (html: string): LogEntry[] => {
+  // DOMParser documents are inert: nothing in them runs or loads
+  const doc = new DOMParser().parseFromString(
+    html.replace(/<br\s*\/?>/gi, '\n'), 'text/html');
+  const divs = Array.from(doc.body.querySelectorAll('div'));
+  const entries: LogEntry[] = [];
+  for (let i = 0; i + 1 < divs.length; i += 2) {
+    entries.push({
+      time: divs[i].textContent || '',
+      message: divs[i + 1].textContent || '',
+      red: !!divs[i + 1].querySelector('font'),
+    });
+  }
+  return entries;
+};
+
+const MechaLog = (props: { log: string }) => {
+  const { log } = props;
+  const entries = useMemo(
+    () => (typeof log === 'string' ? parseMechaLog(log) : []),
+    [log]);
+  if (!entries.length) {
+    return <Box color="label">No log entries.</Box>;
+  }
+  return (
+    <Box style={{ fontFamily: 'monospace' }}>
+      {entries.map((entry, i) => (
+        <Box key={i} mb={1}>
+          <Box bold>{entry.time}</Box>
+          <Box
+            ml={2}
+            color={entry.red ? 'bad' : undefined}
+            style={{ whiteSpace: 'pre-wrap' }}>
+            {entry.message}
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+};
 
 export const MechaControlConsole = (props) => {
   const { data } = useBackend<Data>();
@@ -159,6 +210,9 @@ const Mechas = (props) => {
             </LabeledList>
           </Flex.Item>
         </Flex>
+        <Collapsible title="Exosuit log" mt={1}>
+          <MechaLog log={mecha.log} />
+        </Collapsible>
       </Section>
     );
   });

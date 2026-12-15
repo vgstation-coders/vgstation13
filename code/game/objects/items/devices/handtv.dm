@@ -158,6 +158,7 @@ var/global/list/camera_bugs = list()
 	user.client?.clear_map(map_name)
 
 /obj/item/device/handtv/proc/show_camera_static()
+	last_camera_turf = null // So a camera on the same turf as the last working one draws its view again
 	cam_screen.vis_contents.Cut()
 	cam_background.icon_state = "scanline2"
 	cam_background.fill_rect(1, 1, DEFAULT_MAP_SIZE, DEFAULT_MAP_SIZE)
