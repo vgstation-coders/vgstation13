@@ -163,6 +163,7 @@ var/global/list/atmos_controllers = list()
 		data["login_name"] = log_in_id.registered_name + (log_in_id.assignment ? ", [log_in_id.assignment]" : null)
 	else if(user.hasFullAccess())
 		data["logged_in"] = TRUE
+		data["login_name"] = user.name
 	else
 		data["logged_in"] = FALSE
 
