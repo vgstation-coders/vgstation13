@@ -1,4 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Radial menus no longer throw an error when the menu is closed by disconnecting.

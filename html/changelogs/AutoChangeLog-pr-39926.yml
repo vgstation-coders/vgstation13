@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Temporary superglue wearing off no longer unlocks a rigsuit whose muscle
-    tissue module is keeping it locked.
