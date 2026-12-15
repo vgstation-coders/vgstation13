@@ -2,6 +2,8 @@
 	var/mob/user
 	var/datum/station_holomap/active_holomap = null
 	var/active_holomap_z = null  // Only tracks holomaps (z <= 6), not MindUI
+	var/acting = 0 // Actions still running, such as one waiting on its prompts
+	var/closed = FALSE // The window was closed: delete once no action is running
 
 /datum/level_manager/New(mob/M)
 	user = M
@@ -27,7 +29,9 @@
 // Each open of the verb makes a new manager, so closing its window ends it, and takes its holomap off the screen
 /datum/level_manager/ui_close(mob/user)
 	..()
-	qdel(src)
+	closed = TRUE
+	if(!acting) // Otherwise the action deletes it when it finishes its prompts
+		qdel(src)
 
 /datum/level_manager/ui_data(mob/user)
 	var/list/data = list()
@@ -117,7 +121,13 @@
 	. = ..()
 	if(.)
 		return
+	acting++
+	. = handle_act(action, params) // A runtime in it ends only handle_act, so this still counts it done
+	acting--
+	if(closed && !acting && !gcDestroyed)
+		qdel(src)
 
+/datum/level_manager/proc/handle_act(action, list/params)
 	switch(action)
 		if("jump")
 			var/datum/virtual_z/V = locate(params["ref"])

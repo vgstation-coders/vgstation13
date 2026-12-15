@@ -104,14 +104,15 @@ var/list/tgui_religion_data
 			return new path
 	return new /datum/religion/default
 
-/// A name typed into the custom religion form: capped and escaped, or null if blank
+/// A name typed into the custom religion form: capped and stripped of markup, or null if blank.
+/// Stripped rather than escaped, since it's also a plain-text name: the bible's, for one
 /proc/sanitize_religion_text(text)
 	if(!istext(text))
 		return
-	text = trim(copytext_char(text, 1, MAX_NAME_LEN))
+	text = trim(strip_html_simple(sanitize_simple(copytext_char(text, 1, MAX_NAME_LEN)), 0)) // 0: no byte cap, which could split a character
 	if(!length(text))
 		return
-	return sanitize(text)
+	return text
 
 /proc/ChooseReligion(mob/living/carbon/human/user)
 	var/datum/religion_ui/ui = new
