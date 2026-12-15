@@ -384,9 +384,15 @@
 	if (current_glue_state != GLUE_STATE_PERMA)
 		default_glue_act(stick_time, glue_state)
 
+///Whether something other than glue currently locks this clothing on (e.g. an
+///active rig muscle tissue module); unglue() must not clear that lock.
+/obj/item/clothing/proc/should_stay_locked()
+	return FALSE
+
 /obj/item/clothing/unglue()
 	if(default_unglue())
-		canremove = TRUE
+		if(!should_stay_locked())
+			canremove = TRUE
 
 //--------------------------------
 
