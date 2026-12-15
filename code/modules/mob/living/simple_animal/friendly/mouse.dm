@@ -50,8 +50,8 @@
 	var/infectable = 0
 	var/nutrition_loss_mod = 1
 
-/mob/living/simple_animal/mouse/New()
-	..()
+/mob/living/simple_animal/mouse/initialize(mapload)
+	. = ..()
 	real_name = name
 	initIcons()
 	add_language(LANGUAGE_MOUSE)
@@ -457,8 +457,8 @@
 /mob/living/simple_animal/mouse/common
 	_color = null
 
-/mob/living/simple_animal/mouse/common/New()
-	..()
+/mob/living/simple_animal/mouse/common/initialize(mapload)
+	. = ..()
 	// Mice IDs
 	if(namenumbers)
 		name = "[name] ([rand(1, 1000)])"
@@ -476,8 +476,8 @@
 	meat_type = /obj/item/weapon/reagent_containers/food/snacks/meat/animal/dan
 	namenumbers = FALSE
 
-/mob/living/simple_animal/mouse/common/dan/New()
-	..()
+/mob/living/simple_animal/mouse/common/dan/initialize(mapload)
+	. = ..()
 	desc = "It's a small [_color] rodent, often seen hiding in maintenance areas and making a nuisance of itself. It looks well fed..."
 	name = pick(
 		"Lil' Dan",
@@ -499,8 +499,8 @@
 	response_harm   = "splats"
 	infectable = TRUE
 
-/mob/living/simple_animal/mouse/balbc/New()
-	..()
+/mob/living/simple_animal/mouse/balbc/initialize(mapload)
+	. = ..()
 	if(namenumbers)
 		name = "[name] ([rand(1, 1000)])"
 		real_name = name
@@ -509,8 +509,8 @@
 	name = "Pinky"
 	namenumbers = FALSE
 
-/mob/living/simple_animal/mouse/balbc/named/New()
-	..()
+/mob/living/simple_animal/mouse/balbc/named/initialize(mapload)
+	. = ..()
 	name = pick(
 		"Pinky",
 		"The Brain",

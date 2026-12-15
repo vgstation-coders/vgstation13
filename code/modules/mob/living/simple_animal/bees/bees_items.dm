@@ -27,11 +27,8 @@
 	w_class = W_CLASS_TINY
 	var/datum/bee_species/species = null
 
-/obj/item/queen_bee/New()
-	..()
-	initialize()
-
-/obj/item/queen_bee/initialize()
+/obj/item/queen_bee/initialize(mapload)
+	. = ..()
 	species = bees_species[BEESPECIES_NORMAL]
 
 /obj/item/queen_bee/proc/on_insertion(var/obj/machinery/apiary/A,var/mob/user)
@@ -47,11 +44,8 @@
 	w_class = W_CLASS_TINY
 	species = null
 
-/obj/item/queen_bee/chill/New()
-	..()
-	initialize()
-
 /obj/item/queen_bee/chill/initialize()
+	. = ..()
 	species = bees_species[BEESPECIES_VOX]
 
 /////////////////HORNET PACKET
@@ -64,11 +58,8 @@
 	w_class = W_CLASS_TINY
 	species = null
 
-/obj/item/queen_bee/hornet/New()
-	..()
-	initialize()
-
 /obj/item/queen_bee/hornet/initialize()
+	. = ..()
 	species = bees_species[BEESPECIES_HORNET]
 
 /obj/item/queen_bee/hornet/on_insertion(var/obj/machinery/apiary/A,var/mob/user)
@@ -237,8 +228,8 @@
 	trash = /obj/item/trash/beezeez
 	volume = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/beezeez/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/beezeez/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 1
 
@@ -256,7 +247,7 @@
 	starting_materials = list(MAT_WAX = 4*CC_PER_SHEET_WAX)
 	var/list/authentic = list()
 
-/obj/item/weapon/reagent_containers/food/snacks/honeycomb/New()
+/obj/item/weapon/reagent_containers/food/snacks/honeycomb/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(HONEY,10)
 	reagents.add_reagent(NUTRIMENT, 0.5)
@@ -277,7 +268,7 @@
 	name = "honeycomb"
 	icon_state = "honeycomb"
 
-/obj/item/weapon/reagent_containers/food/snacks/honeycomb/chill/New()
+/obj/item/weapon/reagent_containers/food/snacks/honeycomb/chill/initialize(mapload)
 	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(CHILLWAX,10)

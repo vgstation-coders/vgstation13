@@ -16,8 +16,8 @@
 	var/list/forbidden_items = list(/obj/item/weapon/reagent_containers/dropper, /obj/item/weapon/reagent_containers/syringe, \
 		/obj/item/weapon/reagent_containers/glass/jar, /obj/item/weapon/reagent_containers/pill)
 
-/obj/item/weapon/reagent_containers/glass/jar/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/jar/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/weapon/reagent_containers/glass/jar/Destroy()

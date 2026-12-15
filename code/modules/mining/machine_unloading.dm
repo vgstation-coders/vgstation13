@@ -15,7 +15,7 @@
 	out_dir = WEST
 	var/list/to_unload = list()
 
-/obj/machinery/mineral/unloading_machine/New()
+/obj/machinery/mineral/unloading_machine/initialize(mapload)
 	. = ..()
 	overlays += image(icon, src, "unloader-overlay", ABOVE_OBJ_LAYER, dir)
 	component_parts = newlist(
@@ -113,10 +113,10 @@
 			qdel(AM)
 	..()
 
-/obj/effect/unloader_grabber/New(turf/loc, var/obj/machinery/mineral/unloading_machine/source)
+/obj/effect/unloader_grabber/initialize(mapload, var/obj/machinery/mineral/unloading_machine/source)
+	. = ..()
 	if (!source)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	unloader = source
 	dir = unloader.dir

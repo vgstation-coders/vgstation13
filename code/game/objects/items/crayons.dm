@@ -159,7 +159,7 @@ var/global/list/all_graffitis = list(
 				preference = copytext(preference, 1, (CRAYON_MAX_LETTERS/(fontsize/CRAYON_MIN_FONTSIZE))+1)
 
 				if(user.client)
-					var/obj/effect/decal/cleanable/crayon/text/example = new(null, size = fontsize, fontname = clumsy_check(user) ? "Comic Sans MS" : "DK Cool Crayon", color = mainColour, type = preference, pixel_x = pix_x, pixel_y = pix_y)
+					var/obj/effect/decal/cleanable/crayon/text/example = new(null, null, null, mainColour, null, pix_x, pix_y, "#000000", preference, fontsize, clumsy_check(user) ? "Comic Sans MS" : "DK Cool Crayon")
 					var/image/I = image(icon = null) //Create an empty image. You can't just do "image()" for some reason, at least one argument is needed
 					I.maptext = example.maptext
 					I.loc = get_turf(target)
@@ -201,9 +201,9 @@ var/global/list/all_graffitis = list(
 
 		if(instant || do_after(user,target, drawtime))
 			if(drawtype == "text")
-				new /obj/effect/decal/cleanable/crayon/text(target, size = fontsize, fontname = clumsy_check(user) ? "Comic Sans MS" : "DK Cool Crayon", color = mainColour, type = preference, pixel_x = pix_x, pixel_y = pix_y)
+				new /obj/effect/decal/cleanable/crayon/text(target, null, null, mainColour, null, pix_x, pix_y, "#000000", preference, fontsize, clumsy_check(user) ? "Comic Sans MS" : "DK Cool Crayon")
 			else
-				new /obj/effect/decal/cleanable/crayon(target, color = mainColour, shade = shadeColour, type = drawtype, pixel_x = pix_x, pixel_y = pix_y)
+				new /obj/effect/decal/cleanable/crayon(target, null, null, mainColour, null, pix_x, pix_y, shadeColour, drawtype)
 
 			to_chat(user, "You finish drawing.")
 			target.add_fingerprint(user)		// Adds their fingerprints to the floor the crayon is drawn on.

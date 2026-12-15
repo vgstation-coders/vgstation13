@@ -28,11 +28,8 @@ FLOOR SAFES
 		list("Rotate Counter-Clockwise", "radial_decrement"),
 		)
 
-/obj/structure/safe/New()
-	..()
-	initialize()
-
-/obj/structure/safe/initialize()
+/obj/structure/safe/initialize(mapload)
+	. = ..()
 	randomize_tumblers()
 	store()
 
@@ -219,7 +216,7 @@ FLOOR SAFES
 
 
 /obj/structure/safe/floor/initialize()
-	..()
+	. = ..()
 	var/turf/T = loc
 	hide(T.intact)
 
@@ -248,7 +245,7 @@ FLOOR SAFES
 		/obj/item/weapon/storage/box/smartbox/clothing_box/gemsuit,
 		)
 
-/obj/structure/safe/floor/wizard/New()
-	..()
+/obj/structure/safe/floor/wizard/initialize(mapload)
+	. = ..()
 	var/I = pick(loot_list)
 	new I(src)

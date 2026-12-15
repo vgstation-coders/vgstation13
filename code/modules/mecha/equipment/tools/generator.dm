@@ -19,8 +19,8 @@
 	var/power_per_cycle = 20
 	reliability = 1000
 
-/obj/item/mecha_parts/mecha_equipment/generator/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/generator/initialize(mapload)
+	. = ..()
 	init()
 	return
 

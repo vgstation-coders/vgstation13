@@ -30,7 +30,7 @@
 		playsound(T, 'sound/effects/cultjaunt_prepare.ogg', 75, 0, -3)
 		spawn(10)
 			playsound(T, 'sound/effects/cultjaunt_land.ogg', 30, 0, -3)
-			new /obj/effect/bloodcult_jaunt/visible(T,null,destination,T, activator = src)
+			new /obj/effect/bloodcult_jaunt/visible(T,null,destination,T, src)
 			flick("cult_jaunt_land",landing_animation)
 	else
 		to_chat(user, "<span class='danger'>...something's wrong!</span>")//There shouldn't be an instance of Harvesters when Nar-Sie isn't in the world.

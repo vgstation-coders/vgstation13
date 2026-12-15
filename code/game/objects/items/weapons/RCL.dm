@@ -314,8 +314,8 @@
 /obj/item/weapon/rcl/pre_loaded
 	var/cable_type = /obj/item/stack/cable_coil
 
-/obj/item/weapon/rcl/pre_loaded/New() //Comes preloaded with cable, for testing stuff
-	..()
+/obj/item/weapon/rcl/pre_loaded/initialize(mapload)
+	. = ..()
 	loaded = new cable_type()
 	loaded.max_amount = max_amount
 	loaded.amount = max_amount

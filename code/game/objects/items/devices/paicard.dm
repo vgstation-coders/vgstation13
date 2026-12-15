@@ -12,12 +12,13 @@
 	var/last_ping_time = 0
 	var/ping_cooldown = 5 SECONDS
 
-/obj/item/device/paicard/New()
-	..()
+/obj/item/device/paicard/initialize(mapload)
+	. = ..()
 	paicard_list.Add(src)
 
 #ifdef DEBUG_ROLESELECT
-/obj/item/device/paicard/test/New()
+/obj/item/device/paicard/test/initialize(mapload)
+	. = ..()
 	looking_for_personality = TRUE
 	paiController.findPAI(src, usr)
 #endif

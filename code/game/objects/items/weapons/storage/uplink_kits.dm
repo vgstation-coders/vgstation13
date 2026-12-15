@@ -1,5 +1,5 @@
-/obj/item/weapon/storage/box/syndicate/New(var/loc, var/list/conditions, var/forced_bundle)
-	..()
+/obj/item/weapon/storage/box/syndicate/initialize(mapload, var/list/conditions, var/forced_bundle)
+	. = ..()
 	var/tagname
 	if(!forced_bundle)
 		tagname = pickweight(list("Bloody Spy" = 100, "Stealth" = 100, "Screwed" = 25, "Guns" = 100, "Murder" = 100, "Freedom" = 100, "Hacker" = 100, "Lord Singulo" = 25, "Smooth Operator" = 100, "Psycho" = 100, "Hotline" = 100, "Ocelot" = 100, "Sith" = 100, "Anarchist" = 50, "Emags and Glue" = 10, "Balloon" = 10, "Bangerboy" = 100, "Highlander" = 100, "Clown" = 50, "Druid" = 50, "Actor" = 100, "Jackpot" = 7, "Eugenics" = 50, "Alchemist" = 50, "Kill the King" = 50))
@@ -390,8 +390,8 @@
 
 //Syndicate Experimental Gear
 //Contains unique gear not found anywhere else
-/obj/item/weapon/storage/box/syndicate_experimental/New()
-	..()
+/obj/item/weapon/storage/box/syndicate_experimental/initialize(mapload)
+	. = ..()
 	var/selection = pick("damocles", "bomber vest", "bike horn", "ZKZ transactional rifle")
 	switch(selection)
 		if("damocles")
@@ -447,8 +447,8 @@
 		/obj/item/device/reportintercom,
 	)
 
-/obj/item/weapon/storage/box/syndie_kit/scammer/New()
-	..()
+/obj/item/weapon/storage/box/syndie_kit/scammer/initialize(mapload)
+	. = ..()
 	dispense_cash(10000, src)
 
 /obj/item/weapon/storage/box/syndie_kit/shootershotty
@@ -487,8 +487,8 @@
 
 
 
-/obj/item/weapon/storage/box/syndicate_team/New()
-	..()
+/obj/item/weapon/storage/box/syndicate_team/initialize(mapload)
+	. = ..()
 	var/team_kit = pick("sniperspotter", "scammers", "workplaceshooter")
 	switch(team_kit)
 		if("sniperspotter")

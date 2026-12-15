@@ -24,8 +24,8 @@
 	colour = "grey"
 	held_items = list()
 
-/mob/living/simple_animal/hostile/slime/New()
-	..()
+/mob/living/simple_animal/hostile/slime/initialize(mapload)
+	. = ..()
 	overlays = 0
 	overlays += image(icon = icon, icon_state = "bloodlust")
 
@@ -37,8 +37,8 @@
 	icon_living = "grey adult slime eat"
 	icon_dead = "grey baby slime dead"
 
-/mob/living/simple_animal/hostile/slime/adult/New()
-	..()
+/mob/living/simple_animal/hostile/slime/adult/initialize(mapload)
+	. = ..()
 	overlays = 0
 	overlays += image(icon = icon, icon_state = "bloodlust-adult")
 

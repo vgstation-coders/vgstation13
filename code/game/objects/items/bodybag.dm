@@ -20,8 +20,8 @@
 	max_combined_w_class = 21
 	can_only_hold = list("/obj/item/bodybag") //Needed due to the last two variables, figures
 
-/obj/item/weapon/storage/box/bodybags/New()
-		..()
+/obj/item/weapon/storage/box/bodybags/initialize(mapload)
+		. = ..()
 		new /obj/item/bodybag(src)
 		new /obj/item/bodybag(src)
 		new /obj/item/bodybag(src)
@@ -115,8 +115,8 @@
 					return 1
 	return ..()
 
-/obj/structure/closet/body_bag/olympics/New()
-	..()
+/obj/structure/closet/body_bag/olympics/initialize(mapload)
+	. = ..()
 	var/mob/living/carbon/human/torso = new
 	if(!torso.resting)
 		torso.rest_action()

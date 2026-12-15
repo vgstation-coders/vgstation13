@@ -145,20 +145,27 @@
 		radio_connection = radio_controller.add_object(src, frequency, RADIO_AIRLOCK)
 
 
-/obj/machinery/door/airlock/initialize()
+/obj/machinery/door/airlock/initialize(mapload)
+	. = ..()
+	wires = new(src)
+	if(closeOtherId != null)
+		. = INITIALIZE_HINT_LATELOAD
 	if (!radio_controller)
 		return
+	multitool_reinit()
+
+/obj/machinery/door/airlock/multitool_reinit()
 	if(frequency)
 		set_frequency(frequency)
 
 	update_icon()
 
+/obj/machinery/door/airlock/LateInitialize()
+	for (var/obj/machinery/door/airlock/A in all_doors)
+		if(A.closeOtherId == closeOtherId && A != src)
+			closeOther = A
+			break
 
-/obj/machinery/door/airlock/New()
-	..()
-
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
 
 /obj/machinery/airlock_sensor
 	icon = 'icons/obj/airlock_machines.dmi'
@@ -233,25 +240,15 @@
 	frequency = new_frequency
 	radio_connection = radio_controller.add_object(src, frequency, RADIO_AIRLOCK)
 
-/obj/machinery/airlock_sensor/initialize()
-	if (!radio_controller)
-		return
-	set_frequency(frequency)
-
-/obj/machinery/airlock_sensor/New()
-	..()
-
-	if (ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
 /obj/machinery/airlock_sensor/airlock_interior
 	command = "cycle_interior"
 
 /obj/machinery/airlock_sensor/airlock_exterior
 	command = "cycle_exterior"
 
-/obj/machinery/airlock_sensor/New(turf/loc, var/ndir, var/building=0)
-	..()
+/obj/machinery/airlock_sensor/initialize(mapload, var/ndir, var/building=0)
+	. = ..()
+	multitool_reinit()
 
 	// offset 24 pixels in direction of dir
 	// this allows the APC to be embedded in a wall, yet still inside an area
@@ -268,6 +265,9 @@
 		//stat |= MAINT
 		//src.update_icon()
 	update_icon()
+
+/obj/machinery/airlock_sensor/multitool_reinit()
+	set_frequency(frequency)
 
 /obj/machinery/airlock_sensor/multitool_menu(var/mob/user,var/obj/item/device/multitool/P)
 	return {"
@@ -295,8 +295,7 @@
 			if(findtext(num2text(newfreq), "."))
 				newfreq *= 10 // shift the decimal one place
 			if(newfreq < 10000)
-				frequency = newfreq
-				initialize()
+				set_frequency(newfreq)
 	update_multitool_menu(usr)
 
 
@@ -337,8 +336,8 @@
 	ghost_write = 0
 	machine_flags = MULTITOOL_MENU
 
-/obj/machinery/access_button/New(turf/loc, var/ndir, var/building=0)
-	..()
+/obj/machinery/access_button/initialize(mapload, var/ndir, var/building=0)
+	. = ..()
 
 	// offset 24 pixels in direction of dir
 	// this allows the APC to be embedded in a wall, yet still inside an area
@@ -354,8 +353,12 @@
 		//build=0
 		//stat |= MAINT
 		//src.update_icon()
+
+	multitool_reinit()
 	update_icon()
 
+/obj/machinery/access_button/multitool_reinit()
+	set_frequency(frequency)
 
 /obj/machinery/access_button/update_icon()
 	if(on)
@@ -409,12 +412,6 @@
 	frequency = new_frequency
 	radio_connection = radio_controller.add_object(src, frequency, customfilter)
 
-
-/obj/machinery/access_button/initialize()
-	if (!radio_controller)
-		return
-	set_frequency(frequency)
-
 /obj/machinery/access_button/receive_signal(datum/signal/signal)
 	if(!signal || signal.encryption)
 		return
@@ -424,12 +421,6 @@
 	if("active" in signal.data)
 		master_active = signal.data["active"]
 		update_icon()
-
-/obj/machinery/access_button/New()
-	..()
-
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
 
 /obj/machinery/access_button/airlock_interior
 	frequency = 1449
@@ -478,8 +469,7 @@
 				if(findtext(num2text(newfreq), "."))
 					newfreq *= 10 // shift the decimal one place
 				if(newfreq < 10000)
-					frequency = newfreq
-					initialize()
+					set_frequency(newfreq)
 
 		update_multitool_menu(usr)
 

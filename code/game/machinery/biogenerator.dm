@@ -414,7 +414,7 @@
 		icon_state = "biogen-work"
 		update_moody_light('icons/lighting/moody_lights.dmi', "overlay_biogen_work")
 
-/obj/machinery/biogenerator/New()
+/obj/machinery/biogenerator/initialize(mapload)
 	. = ..()
 	create_reagents(1000)
 	beaker = new /obj/item/weapon/reagent_containers/glass/beaker/large(src)

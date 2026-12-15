@@ -32,8 +32,8 @@
 	vis_contents.Cut()
 	..()
 
-/turf/unsimulated/floor/snow/New()
-	..()
+/turf/unsimulated/floor/snow/initialize(mapload)
+	. = ..()
 	if(real_snow_tile)
 		if(initial_snowballs == -1)
 			snowballs = rand(5, 10)
@@ -333,8 +333,8 @@
 	holomap_draw_override = HOLOMAP_DRAW_EMPTY
 	precip_intensity_override = WEATHER_SEVERE
 
-/turf/unsimulated/floor/snow/heavy_blizzard/New()
-	..() //forces this to always be blizzarding regardless of blizzard rules
+/turf/unsimulated/floor/snow/heavy_blizzard/initialize(mapload)
+	. = ..()
 	if(!heavy_blizzard_image)
 		heavy_blizzard_image = new
 	vis_contents.Cut()
@@ -342,8 +342,8 @@
 
 var/obj/effect/weather_holder/blizzard/heavy/heavy_blizzard_image = null //exists just for heavy blizzard tiles
 
-/obj/effect/weather_holder/blizzard/heavy/New()
-	..()
+/obj/effect/weather_holder/blizzard/heavy/initialize(mapload)
+	. = ..()
 	UpdatePrecipitation(WEATHER_SEVERE)
 
 /obj/effect/weather_holder/blizzard/heavy/UpdatePrecipitation(var/snow_state)
@@ -389,12 +389,11 @@ var/obj/effect/weather_holder/blizzard/heavy/heavy_blizzard_image = null //exist
 /obj/glacier/canSmoothWith()
 	return list(/obj/glacier)
 
-/obj/glacier/New(var/icon_update_later = 0)
+/obj/glacier/initialize(mapload, icon_update_later = 0)
+	. = ..()
 	var/turf/unsimulated/floor/snow/T = loc
 	if(!istype(T))
-		qdel(src)
-		return
-	..()
+		return INITIALIZE_HINT_QDEL
 	T.snowballs = -1
 	if(icon_update_later)
 		relativewall()
@@ -403,6 +402,7 @@ var/obj/effect/weather_holder/blizzard/heavy/heavy_blizzard_image = null //exist
 /obj/glacier/relativewall()
 	overlays.Cut()
 	var/junction = 0
+	var/was_edge = isedge
 	isedge = 0
 	var/edgenum = 0
 	var/edgesnum = 0
@@ -420,7 +420,9 @@ var/obj/effect/weather_holder/blizzard/heavy/heavy_blizzard_image = null //exist
 		switch(junction)
 			if(SMOOTHING_L_CURVES)
 				isedge = junction
-				relativewall_neighbours()
+				// Neighbours read isedge: refresh them only when it changed, or two edges keep refreshing each other forever
+				if(isedge != was_edge)
+					relativewall_neighbours()
 		icon_state = "junction[junction]"
 	if(edgenum && !isedge)
 		icon_state = "edge[edgenum]-[edgesnum]"

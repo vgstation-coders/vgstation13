@@ -36,13 +36,11 @@ log transactions
 
 	machine_flags = PURCHASER //not strictly true, but it connects it to the account
 
-/obj/machinery/atm/New()
-	..()
+/obj/machinery/atm/initialize(mapload)
+	. = ..()
 	machine_id = "[station_name()] ATM #[multinum_display(num_financial_terminals,4)]"
 	num_financial_terminals++
 	update_icon()
-	if(ticker)
-		initialize()
 
 /obj/machinery/atm/Destroy()
 	if(atm_card)

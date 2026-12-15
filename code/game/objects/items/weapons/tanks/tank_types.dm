@@ -16,12 +16,12 @@
 	icon_state = "oxygen"
 	distribute_pressure = ONE_ATMOSPHERE*O2STANDARD
 
-/obj/item/weapon/tank/oxygen/New()
+/obj/item/weapon/tank/oxygen/initialize(mapload)
 	. = ..()
 	air_contents.adjust_gas(GAS_OXYGEN, (6 * ONE_ATMOSPHERE) * volume / (R_IDEAL_GAS_EQUATION * T20C))
 
-/obj/item/weapon/tank/oxygen/empty/New()
-	..()
+/obj/item/weapon/tank/oxygen/empty/initialize(mapload)
+	. = ..()
 	air_contents.multiply(0)
 
 /obj/item/weapon/tank/oxygen/yellow
@@ -42,7 +42,7 @@
 	icon_state = "anesthetic"
 	item_state = "an_tank"
 
-/obj/item/weapon/tank/anesthetic/New()
+/obj/item/weapon/tank/anesthetic/initialize(mapload)
 	. = ..()
 	air_contents.adjust_multi(
 		GAS_SLEEPING, (3 * ONE_ATMOSPHERE) * 70 / (R_IDEAL_GAS_EQUATION * T20C) * N2STANDARD,
@@ -56,7 +56,7 @@
 	desc = "Mixed anyone?"
 	icon_state = "oxygen"
 
-/obj/item/weapon/tank/air/New()
+/obj/item/weapon/tank/air/initialize(mapload)
 	. = ..()
 	air_contents.adjust_multi(
 		GAS_OXYGEN, (6 * ONE_ATMOSPHERE) * volume / (R_IDEAL_GAS_EQUATION * T20C) * O2STANDARD,
@@ -72,12 +72,12 @@
 	flags = FPRINT
 	slot_flags = null	//they have no straps!
 
-/obj/item/weapon/tank/plasma/New()
+/obj/item/weapon/tank/plasma/initialize(mapload)
 	. = ..()
 	air_contents.adjust_gas(GAS_PLASMA, (3 * ONE_ATMOSPHERE) * 70 / (R_IDEAL_GAS_EQUATION * T20C))
 
-/obj/item/weapon/tank/plasma/empty/New()
-	..()
+/obj/item/weapon/tank/plasma/empty/initialize(mapload)
+	. = ..()
 	air_contents.multiply(0)
 
 /obj/item/weapon/tank/plasma/attackby(obj/item/weapon/W as obj, mob/user as mob)
@@ -110,7 +110,7 @@
 	distribute_pressure = ONE_ATMOSPHERE*O2STANDARD
 	volume = 2
 
-/obj/item/weapon/tank/emergency_plasma/New()
+/obj/item/weapon/tank/emergency_plasma/initialize(mapload)
 	. = ..()
 	air_contents.adjust_gas(GAS_PLASMA, (3 * ONE_ATMOSPHERE) * volume / (R_IDEAL_GAS_EQUATION * T20C))
 
@@ -133,7 +133,7 @@
 	distribute_pressure = ONE_ATMOSPHERE*O2STANDARD
 	volume = 2 //Tiny. Real life equivalents only have 21 breaths of oxygen in them. They're EMERGENCY tanks anyway -errorage (dangercon 2011)
 
-/obj/item/weapon/tank/emergency_oxygen/New()
+/obj/item/weapon/tank/emergency_oxygen/initialize(mapload)
 	. = ..()
 	air_contents.adjust_gas(GAS_OXYGEN, (3 * ONE_ATMOSPHERE) * volume / (R_IDEAL_GAS_EQUATION * T20C))
 
@@ -161,7 +161,7 @@
 	volume = 2
 	distribute_pressure = ONE_ATMOSPHERE*O2STANDARD
 
-/obj/item/weapon/tank/emergency_nitrogen/New()
+/obj/item/weapon/tank/emergency_nitrogen/initialize(mapload)
 	. = ..()
 	air_contents.adjust_gas(GAS_NITROGEN, (3 * ONE_ATMOSPHERE) * volume / (R_IDEAL_GAS_EQUATION * T20C))
 
@@ -179,7 +179,7 @@
 	icon_state = "oxygen_fr"
 	distribute_pressure = ONE_ATMOSPHERE*O2STANDARD
 
-/obj/item/weapon/tank/nitrogen/New()
+/obj/item/weapon/tank/nitrogen/initialize(mapload)
 	. = ..()
 	air_contents.adjust_gas(GAS_NITROGEN, (3 * ONE_ATMOSPHERE) * 70 / (R_IDEAL_GAS_EQUATION * T20C))
 
@@ -194,11 +194,11 @@
 	distribute_pressure = ONE_ATMOSPHERE*O2STANDARD
 	volume = 40
 
-/obj/item/weapon/tank/cryotheum/New()
+/obj/item/weapon/tank/cryotheum/initialize(mapload)
 	. = ..()
 	air_contents.adjust_gas(GAS_CRYOTHEUM, (8 * ONE_ATMOSPHERE) * volume / (R_IDEAL_GAS_EQUATION * 253.15))
 	air_contents.temperature = 253.15
 
-/obj/item/weapon/tank/cryotheum/empty/New()
-	..()
+/obj/item/weapon/tank/cryotheum/empty/initialize(mapload)
+	. = ..()
 	air_contents.multiply(0)

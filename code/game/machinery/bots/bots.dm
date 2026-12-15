@@ -83,7 +83,7 @@
 	var/MAX_QUEUE_LENGTH = 15 // Maximum length of our queue
 
 // Adding the bots to global lists; initialize if not.
-/obj/machinery/bot/New()
+/obj/machinery/bot/initialize(mapload)
 	. = ..()
 	for(var/datum/event/ionstorm/I in events)
 		if(istype(I) && I.active)

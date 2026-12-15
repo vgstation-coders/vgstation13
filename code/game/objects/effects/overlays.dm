@@ -25,10 +25,14 @@
 	anchored = 1
 	var/tmp/atom/BeamSource
 
-/obj/effect/overlay/beam/New(var/turf/loc, var/lifetime = 10, var/fade = 0, var/src_icon = 'icons/effects/beam.dmi', var/icon_state = "b_beam", var/base_damage = 30, var/col_override = null, var/col_shift = null)
-	..()
-	if(loc)
-		alpha = round(255*(max(1,loc.last_beam_damage)/max(1,base_damage)))
+/obj/effect/overlay/beam/initialize(mapload, var/lifetime = 10, var/fade = 0, var/src_icon = 'icons/effects/beam.dmi', var/icon_state = "b_beam", var/base_damage = 30, var/col_override = null, var/col_shift = null)
+	. = ..()
+	setup_beam(lifetime, fade, src_icon, icon_state, base_damage, col_override, col_shift)
+
+/obj/effect/overlay/beam/proc/setup_beam(var/lifetime, var/fade, var/src_icon, var/icon_state, var/base_damage, var/col_override, var/col_shift)
+	var/turf/T = loc
+	if(T)
+		alpha = round(255*(max(1,T.last_beam_damage)/max(1,base_damage)))
 	else
 		alpha = round(255*(1/max(1,base_damage)))
 	icon = src_icon
@@ -43,7 +47,7 @@
 	spawn(lifetime)
 		qdel(src)
 
-/obj/effect/overlay/beam/persist/New()
+/obj/effect/overlay/beam/persist/setup_beam() // Neither fades nor goes away by itself
 	return
 
 /obj/effect/overlay/palmtree_r
@@ -95,8 +99,8 @@
 	var/time_based_melt = FALSE
 
 
-/obj/effect/overlay/puddle/New(var/turf/T, var/new_wet, var/new_lifespan)
-	..()
+/obj/effect/overlay/puddle/initialize(mapload, var/new_wet, var/new_lifespan)
+	. = ..()
 	wet = new_wet
 	lifespan = world.time + new_lifespan
 	processing_objects.Add(src)
@@ -117,8 +121,9 @@
 	if (!L.ApplySlip(src))
 		return ..()
 
-/obj/effect/overlay/puddle/ice/New(var/turf/T, var/zone/zone)
-	..()
+/obj/effect/overlay/puddle/ice/initialize(mapload, var/zone/zone)
+	. = ..()
+	var/turf/T = loc
 	current_temp = T.air.temperature
 	if( zone != null )
 		// Refactor suggestion: zone SHOULD be managing ice_puddle_list, puddle should not have to worry about this at all.
@@ -155,7 +160,7 @@
 	mouse_opacity = 0
 	var/lifespan
 
-/obj/effect/overlay/holywaterpuddle/New(var/turf/T)
+/obj/effect/overlay/holywaterpuddle/initialize(mapload)
 	. = ..()
 	lifespan = world.time + HOLYWATER_DURATION
 	processing_objects.Add(src)
@@ -172,8 +177,8 @@
 	density = TRUE
 	mouse_opacity = 0
 
-/obj/effect/overlay/wallrot/New()
-	..()
+/obj/effect/overlay/wallrot/initialize(mapload)
+	. = ..()
 	pixel_x += rand(-10, 10) * PIXEL_MULTIPLIER
 	pixel_y += rand(-10, 10) * PIXEL_MULTIPLIER
 

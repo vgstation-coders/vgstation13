@@ -6,8 +6,8 @@
 	var/maximum_line_length
 
 
-/obj/structure/synthesized_instrument/New()
-	..()
+/obj/structure/synthesized_instrument/initialize(mapload)
+	. = ..()
 	maximum_lines = global.musical_config.max_lines
 	maximum_line_length = global.musical_config.max_line_length
 
@@ -101,8 +101,8 @@
 	var/maximum_line_length
 
 
-/obj/item/device/synthesized_instrument/New()
-	..()
+/obj/item/device/synthesized_instrument/initialize(mapload)
+	. = ..()
 	maximum_lines = global.musical_config.max_lines
 	maximum_line_length = global.musical_config.max_line_length
 

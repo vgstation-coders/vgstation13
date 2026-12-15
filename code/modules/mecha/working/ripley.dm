@@ -52,9 +52,6 @@
 	..()
 
 /*
-/obj/mecha/working/ripley/New()
-	..()
-	return
 */
 
 /obj/mecha/working/ripley/mk2
@@ -113,8 +110,8 @@
 	step_energy_drain = 0
 	paintable = 0
 
-/obj/mecha/working/ripley/mk2/firefighter/deathripley/New()
-	..()
+/obj/mecha/working/ripley/mk2/firefighter/deathripley/initialize(mapload)
+	. = ..()
 	new /obj/item/mecha_parts/mecha_equipment/tool/safety_clamp(src)
 	return
 
@@ -123,8 +120,8 @@
 	name = "APLU \"Miner\""
 	starts_with_tracking_beacon = FALSE //So it can't be easily found
 
-/obj/mecha/working/ripley/mining/New()
-	..()
+/obj/mecha/working/ripley/mining/initialize(mapload)
+	. = ..()
 	//Attach drill
 	if(prob(25)) //Possible diamond drill... Feeling lucky?
 		var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = new /obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill
@@ -138,8 +135,8 @@
 	HC.attach(src)
 	src.hydraulic_clamp = HC
 
-/obj/mecha/working/ripley/preloaded/New() //Starts with DD, tracking beacon, and clamp
-	..()
+/obj/mecha/working/ripley/preloaded/initialize(mapload)
+	. = ..()
 	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = new /obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill
 	D.attach(src)
 	var/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/HC = new /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp

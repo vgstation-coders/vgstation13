@@ -4,8 +4,8 @@
 	name = "four-button remote"
 	icon_state = "remote_4b"
 
-/obj/item/device/remote/four_button/New()
-	..()
+/obj/item/device/remote/four_button/initialize(mapload)
+	. = ..()
 	controller = new/datum/context_click/remote_control/four_button(src)
 
 /datum/context_click/remote_control/four_button

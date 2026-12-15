@@ -30,8 +30,8 @@
 	minbodytemp = 223 // Below -50 Degrees Celcius
 	maxbodytemp = 323 // Above 50 Degrees Celcius
 
-/mob/living/simple_animal/penguin/New()
-	.=..()
+/mob/living/simple_animal/penguin/initialize(mapload)
+	. = ..()
 	gender = pick(MALE, FEMALE)
 
 /mob/living/simple_animal/penguin/chick

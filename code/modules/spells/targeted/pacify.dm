@@ -70,8 +70,9 @@
 	layer = DECAL_LAYER
 	plane = ABOVE_TURF_PLANE
 
-/obj/effect/overlay/pacify_aoe/New(var/turf/T, var/power, var/size)
-	..()
+/obj/effect/overlay/pacify_aoe/initialize(mapload, var/power, var/size)
+	. = ..()
+	var/turf/T = loc
 	src.transform *= (size + 1)
 	for(var/mob/living/M in range(size + 1, src))
 		if(M.reagents)

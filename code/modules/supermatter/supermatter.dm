@@ -117,11 +117,8 @@
 	max_power=3000
 
 
-/obj/machinery/power/supermatter/New()
-	. = ..()
-	radio = new (src)
 
-/obj/machinery/power/supermatter/shard/New()
+/obj/machinery/power/supermatter/shard/initialize(mapload)
 	. = ..()
 	if(Holiday == APRIL_FOOLS_DAY)
 		icon_state = "darkmatter_shard_chad"
@@ -129,7 +126,11 @@
 		desc = "A strangely translucent and iridescent crystal that looks like it used to be part of a larger structure. <span class='warning'>You are confident this is literally the best engine on the station, no other engine can compare to the intelligence required to set it up nor the unparalleled power output. All those idiot engineers will set up the Singularity, the TEG, the AME, but they all kneel to those who set up the SME. What are you waiting for? If this doesn't produce enough power to power the station for billions of years then you are doing it wrong.</span>"
 
 /obj/machinery/power/supermatter/initialize()
-	..()
+	. = ..()
+	radio = new (src)
+	multitool_reinit()
+
+/obj/machinery/power/supermatter/multitool_reinit()
 	set_frequency(frequency) //also broadcasts
 
 /obj/machinery/power/supermatter/Destroy()
@@ -622,7 +623,10 @@
 	var/list/cached_smlist = list()
 
 /obj/machinery/computer/supermatter/initialize()
-	..()
+	. = ..()
+	multitool_reinit()
+
+/obj/machinery/computer/supermatter/multitool_reinit()
 	set_frequency(frequency)
 
 /obj/machinery/computer/supermatter/process()

@@ -225,8 +225,8 @@ var/global/list/loopModeNames=list(
 	)
 	var/list/debug_last_params = new
 	var/list/debug_temp_params = new
-/obj/machinery/media/jukebox/New(loc)
-	..(loc)
+/obj/machinery/media/jukebox/initialize(mapload)
+	. = ..()
 	allowed_modes = loopModeNames.Copy()
 	wires = new(src)
 	if(department)
@@ -976,8 +976,8 @@ var/global/list/loopModeNames=list(
 		"echoes" = "Echoes"
 	)
 
-/obj/machinery/media/jukebox/superjuke/New()
-	..()
+/obj/machinery/media/jukebox/superjuke/initialize(mapload)
+	. = ..()
 	power_change() //enabling lights when admin spawned
 
 /obj/machinery/media/jukebox/superjuke/update_icon()
@@ -1137,8 +1137,8 @@ var/global/list/loopModeNames=list(
 	var/formatted
 	var/mask = "#FF0000"//red
 
-/obj/item/weapon/vinyl/New(loc,U,F)
-	..(loc)
+/obj/item/weapon/vinyl/initialize(mapload, U, F)
+	. = ..(mapload)
 	if(U)
 		unformatted = U
 	if(F)
@@ -1146,12 +1146,13 @@ var/global/list/loopModeNames=list(
 	name = "nanovinyl - [formatted]"
 	for (var/vinyl_type in subtypesof(/obj/item/weapon/vinyl))
 		var/obj/item/weapon/vinyl/V = vinyl_type
-		if (initial(V.unformatted) == U)
+		if (initial(V.unformatted) == unformatted) // Mapped ones are given no U, and use their own record
 			mask = initial(V.mask)
 			break
 
 	var/image/label = image(icon, src, "vinyl-mask")
-	label.icon += mask
+	if(mask)
+		label.icon += mask
 	overlays += label
 
 //Premades
@@ -1262,7 +1263,7 @@ var/global/list/loopModeNames=list(
 	name = "nanovynil - vidya"
 	unformatted = "vidya"
 	formatted = "Video Games"
-	mask = "##0096FF"
+	mask = "#0096FF"
 /obj/item/weapon/vinyl/scotland
 	name = "nanovinyl - highlander"
 	desc = "Oh no."

@@ -92,7 +92,7 @@
 /obj/item/mecha_parts/mecha_equipment/tool/extinguisher/on_reagent_change()
 	return
 
-/obj/item/mecha_parts/mecha_equipment/tool/extinguisher/New()
+/obj/item/mecha_parts/mecha_equipment/tool/extinguisher/initialize(mapload)
 	. = ..()
 	create_reagents(200)
 	reagents.add_reagent(WATER, 200)

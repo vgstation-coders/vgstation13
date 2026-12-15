@@ -54,8 +54,8 @@
 	disperse_coeff = 1 //for ablatives
 
 
-/mob/living/simple_animal/hostile/mannequin/New()
-	..()
+/mob/living/simple_animal/hostile/mannequin/initialize(mapload)
+	. = ..()
 	clothing = list(
 		SLOT_MANNEQUIN_ICLOTHING,
 		SLOT_MANNEQUIN_FEET,
@@ -412,8 +412,8 @@
 			return 0
 	return ..(the_target)
 
-/mob/living/simple_animal/hostile/mannequin/cult/New()
-	..()
+/mob/living/simple_animal/hostile/mannequin/cult/initialize(mapload)
+	. = ..()
 	add_language(LANGUAGE_CULT)
 	default_language = all_languages[LANGUAGE_CULT]
 	init_language = default_language

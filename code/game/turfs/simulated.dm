@@ -31,15 +31,17 @@
 	//advanced_graffiti_overlay.SwapColor("#aaaaaaff", "#ffffff00")
 	overlays += advanced_graffiti_overlay
 
-/turf/simulated/New()
-	..()
+/turf/simulated/initialize(mapload)
+	. = ..()
 
 	if(istype(loc, /area/chapel))
 		holy = 1
-	levelupdate()
+	// A map load initializes its turfs before the pipes and cables on them connect, and those hide themselves once they do.
+	// Hiding an unconnected pipe deletes it.
+	if(!mapload)
+		levelupdate()
 	if(flammable)
 		zone?.burnable_atoms |= src
-
 
 /turf/simulated/Entered(atom/A, atom/OL)
 	if(movement_disabled && usr.ckey != movement_disabled_exception)

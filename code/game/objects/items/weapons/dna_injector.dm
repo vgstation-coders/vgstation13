@@ -17,13 +17,8 @@
 	var/datatype=0
 	var/value=0
 
-/obj/item/weapon/dnainjector/New()
+/obj/item/weapon/dnainjector/initialize(mapload)
 	. = ..()
-
-	if(ticker)
-		initialize()
-
-/obj/item/weapon/dnainjector/initialize()
 	if(datatype && block)
 		buf=new
 		buf.dna=new
@@ -199,7 +194,7 @@
 
 /obj/item/weapon/dnainjector/nofail/hulkmut/initialize()
 	block = HULKBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antihulk
 	name = "DNA-Injector (Anti-Hulk)"
@@ -210,7 +205,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antihulk/initialize()
 	block = HULKBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/xraymut
 	name = "DNA-Injector (Xray)"
@@ -221,7 +216,7 @@
 
 /obj/item/weapon/dnainjector/nofail/xraymut/initialize()
 	block = XRAYBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antixray
 	name = "DNA-Injector (Anti-Xray)"
@@ -232,7 +227,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antixray/initialize()
 	block = XRAYBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/firemut
 	name = "DNA-Injector (Fire)"
@@ -243,7 +238,7 @@
 
 /obj/item/weapon/dnainjector/nofail/firemut/initialize()
 	block = FIREBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antifire
 	name = "DNA-Injector (Anti-Fire)"
@@ -254,7 +249,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antifire/initialize()
 	block = FIREBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/telemut
 	name = "DNA-Injector (Tele.)"
@@ -265,7 +260,7 @@
 
 /obj/item/weapon/dnainjector/nofail/telemut/initialize()
 	block = TELEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antitele
 	name = "DNA-Injector (Anti-Tele.)"
@@ -276,7 +271,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antitele/initialize()
 	block = TELEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/nobreath
 	name = "DNA-Injector (No Breath)"
@@ -287,7 +282,7 @@
 
 /obj/item/weapon/dnainjector/nofail/nobreath/initialize()
 	block = NOBREATHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antinobreath
 	name = "DNA-Injector (Anti-No Breath)"
@@ -298,7 +293,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antinobreath/initialize()
 	block = NOBREATHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/remoteview
 	name = "DNA-Injector (Remote View)"
@@ -309,7 +304,7 @@
 
 /obj/item/weapon/dnainjector/nofail/remoteview/initialize()
 	block = REMOTEVIEWBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiremoteview
 	name = "DNA-Injector (Anti-Remote View)"
@@ -320,7 +315,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiremoteview/initialize()
 	block = REMOTEVIEWBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/regenerate
 	name = "DNA-Injector (Regeneration)"
@@ -331,7 +326,7 @@
 
 /obj/item/weapon/dnainjector/nofail/regenerate/initialize()
 	block = REGENERATEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiregenerate
 	name = "DNA-Injector (Anti-Regeneration)"
@@ -342,7 +337,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiregenerate/initialize()
 	block = REGENERATEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/runfast
 	name = "DNA-Injector (Increase Run)"
@@ -353,7 +348,7 @@
 
 /obj/item/weapon/dnainjector/nofail/runfast/initialize()
 	block = INCREASERUNBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antirunfast
 	name = "DNA-Injector (Anti-Increase Run)"
@@ -364,7 +359,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antirunfast/initialize()
 	block = INCREASERUNBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/morph
 	name = "DNA-Injector (Morph)"
@@ -375,7 +370,7 @@
 
 /obj/item/weapon/dnainjector/nofail/morph/initialize()
 	block = MORPHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antimorph
 	name = "DNA-Injector (Anti-Morph)"
@@ -386,7 +381,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antimorph/initialize()
 	block = MORPHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/cold
 	name = "DNA-Injector (Cold)"
@@ -397,7 +392,7 @@
 
 /obj/item/weapon/dnainjector/nofail/cold/initialize()
 	block = COLDBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/anticold
 	name = "DNA-Injector (Anti-Cold)"
@@ -408,7 +403,7 @@
 
 /obj/item/weapon/dnainjector/nofail/anticold/initialize()
 	block = COLDBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/noprints
 	name = "DNA-Injector (No Prints)"
@@ -419,7 +414,7 @@
 
 /obj/item/weapon/dnainjector/nofail/noprints/initialize()
 	block = NOPRINTSBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antinoprints
 	name = "DNA-Injector (Anti-No Prints)"
@@ -430,7 +425,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antinoprints/initialize()
 	block = NOPRINTSBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/insulation
 	name = "DNA-Injector (Shock Immunity)"
@@ -441,7 +436,7 @@
 
 /obj/item/weapon/dnainjector/nofail/insulation/initialize()
 	block = SHOCKIMMUNITYBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiinsulation
 	name = "DNA-Injector (Anti-Shock Immunity)"
@@ -452,7 +447,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiinsulation/initialize()
 	block = SHOCKIMMUNITYBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/midgit
 	name = "DNA-Injector (Small Size)"
@@ -463,7 +458,7 @@
 
 /obj/item/weapon/dnainjector/nofail/midgit/initialize()
 	block = SMALLSIZEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antimidgit
 	name = "DNA-Injector (Anti-Small Size)"
@@ -474,7 +469,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antimidgit/initialize()
 	block = SMALLSIZEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/sober
 	name = "DNA-Injector (Sober)"
@@ -485,7 +480,7 @@
 
 /obj/item/weapon/dnainjector/nofail/sober/initialize()
 	block = SOBERBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antisober
 	name = "DNA-Injector (Anti-Sober)"
@@ -496,7 +491,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antisober/initialize()
 	block = SOBERBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/psychic_resist
 	name = "DNA-Injector (Psychic Resist)"
@@ -507,7 +502,7 @@
 
 /obj/item/weapon/dnainjector/nofail/psychic_resist/initialize()
 	block = PSYRESISTBLOCK
-	..()
+	. = ..()
 
 
 /obj/item/weapon/dnainjector/nofail/antipsychic_resist
@@ -519,7 +514,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antipsychic_resist/initialize()
 	block = PSYRESISTBLOCK
-	..()
+	. = ..()
 
 /*/obj/item/weapon/dnainjector/nofail/darkcloak
 	name = "DNA-Injector (Dark Cloak)"
@@ -551,7 +546,7 @@
 
 /obj/item/weapon/dnainjector/nofail/chameleon/initialize()
 	block = CHAMELEONBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antichameleon
 	name = "DNA-Injector (Anti-Chameleon)"
@@ -562,7 +557,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antichameleon/initialize()
 	block = CHAMELEONBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/cryo
 	name = "DNA-Injector (Cryokinesis)"
@@ -573,7 +568,7 @@
 
 /obj/item/weapon/dnainjector/nofail/cryo/initialize()
 	block = CRYOBLOCK
-	..()
+	. = ..()
 
 
 /obj/item/weapon/dnainjector/nofail/anticryo
@@ -585,7 +580,7 @@
 
 /obj/item/weapon/dnainjector/nofail/anticryo/initialize()
 	block = CRYOBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/mattereater
 	name = "DNA-Injector (Matter Eater)"
@@ -596,7 +591,7 @@
 
 /obj/item/weapon/dnainjector/nofail/mattereater/initialize()
 	block = EATBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antimattereater
 	name = "DNA-Injector (Anti-Matter Eater)"
@@ -607,7 +602,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antimattereater/initialize()
 	block = EATBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/jumpy
 	name = "DNA-Injector (Jumpy)"
@@ -618,7 +613,7 @@
 
 /obj/item/weapon/dnainjector/nofail/jumpy/initialize()
 	block = JUMPBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antijumpy
 	name = "DNA-Injector (Anti-Jumpy)"
@@ -629,7 +624,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antijumpy/initialize()
 	block = JUMPBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/polymorph
 	name = "DNA-Injector (Polymorph)"
@@ -640,7 +635,7 @@
 
 /obj/item/weapon/dnainjector/nofail/polymorph/initialize()
 	block = POLYMORPHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antipolymorph
 	name = "DNA-Injector (Anti-Polymorph)"
@@ -651,7 +646,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antipolymorph/initialize()
 	block = POLYMORPHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/empath
 	name = "DNA-Injector (Empathic Thought)"
@@ -662,7 +657,7 @@
 
 /obj/item/weapon/dnainjector/nofail/empath/initialize()
 	block = EMPATHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiempath
 	name = "DNA-Injector (Anti-Empathic Thought)"
@@ -673,7 +668,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiempath/initialize()
 	block = EMPATHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/superfart
 	name = "DNA-Injector (Super Fart)"
@@ -684,7 +679,7 @@
 
 /obj/item/weapon/dnainjector/nofail/superfart/initialize()
 	block = SUPERFARTBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antisuperfart
 	name = "DNA-Injector (Anti-Super Fart)"
@@ -695,7 +690,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antisuperfart/initialize()
 	block = SUPERFARTBLOCK
-	..()
+	. = ..()
 
 /////////////////////////////////////
 /obj/item/weapon/dnainjector/nofail/antiglasses
@@ -707,7 +702,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiglasses/initialize()
 	block = GLASSESBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/glassesmut
 	name = "DNA-Injector (Glasses)"
@@ -718,7 +713,7 @@
 
 /obj/item/weapon/dnainjector/nofail/glassesmut/initialize()
 	block = GLASSESBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/epimut
 	name = "DNA-Injector (Epi.)"
@@ -729,7 +724,7 @@
 
 /obj/item/weapon/dnainjector/nofail/epimut/initialize()
 	block = HEADACHEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/eat
 	name = "DNA-Injector (Eat)"
@@ -739,7 +734,7 @@
 
 /obj/item/weapon/dnainjector/nofail/eat/initialize()
 	block = EATBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiepi
 	name = "DNA-Injector (Anti-Epi.)"
@@ -750,7 +745,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiepi/initialize()
 	block = HEADACHEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/anticough
 	name = "DNA-Injector (Anti-Cough)"
@@ -761,7 +756,7 @@
 
 /obj/item/weapon/dnainjector/nofail/anticough/initialize()
 	block = COUGHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/coughmut
 	name = "DNA-Injector (Cough)"
@@ -772,7 +767,7 @@
 
 /obj/item/weapon/dnainjector/nofail/coughmut/initialize()
 	block = COUGHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/clumsymut
 	name = "DNA-Injector (Clumsy)"
@@ -783,7 +778,7 @@
 
 /obj/item/weapon/dnainjector/nofail/clumsymut/initialize()
 	block = CLUMSYBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/anticlumsy
 	name = "DNA-Injector (Anti-Clumsy)"
@@ -794,7 +789,7 @@
 
 /obj/item/weapon/dnainjector/nofail/anticlumsy/initialize()
 	block = CLUMSYBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antitour
 	name = "DNA-Injector (Anti-Tour.)"
@@ -805,7 +800,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antitour/initialize()
 	block = TWITCHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/tourmut
 	name = "DNA-Injector (Tour.)"
@@ -816,7 +811,7 @@
 
 /obj/item/weapon/dnainjector/nofail/tourmut/initialize()
 	block = TWITCHBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/stuttmut
 	name = "DNA-Injector (Stutt.)"
@@ -827,7 +822,7 @@
 
 /obj/item/weapon/dnainjector/nofail/stuttmut/initialize()
 	block = NERVOUSBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antistutt
 	name = "DNA-Injector (Anti-Stutt.)"
@@ -838,7 +833,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antistutt/initialize()
 	block = NERVOUSBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/veganmut
 	name = "DNA-Injector (Vegan)"
@@ -849,7 +844,7 @@
 
 /obj/item/weapon/dnainjector/nofail/veganmut/initialize()
 	block = VEGANBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antivegan
 	name = "DNA-Injector (Anti-Vegan)"
@@ -867,7 +862,7 @@
 
 /obj/item/weapon/dnainjector/nofail/asthmamut/initialize()
 	block = ASTHMABLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiasthma
 	name = "DNA-Injector (Anti-Asthma)"
@@ -877,7 +872,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiblind/initialize()
 	block = VEGANBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/blindmut
 	name = "DNA-Injector (Blind)"
@@ -888,7 +883,7 @@
 
 /obj/item/weapon/dnainjector/nofail/blindmut/initialize()
 	block = BLINDBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiblind
 	name = "DNA-Injector (Anti-Blind)"
@@ -899,7 +894,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiblind/initialize()
 	block = BLINDBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/deafmut
 	name = "DNA-Injector (Deaf)"
@@ -910,7 +905,7 @@
 
 /obj/item/weapon/dnainjector/nofail/deafmut/initialize()
 	block = DEAFBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antideaf
 	name = "DNA-Injector (Anti-Deaf)"
@@ -921,7 +916,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antideaf/initialize()
 	block = DEAFBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/hallucination
 	name = "DNA-Injector (Halluctination)"
@@ -932,7 +927,7 @@
 
 /obj/item/weapon/dnainjector/nofail/hallucination/initialize()
 	block = HALLUCINATIONBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antihallucination
 	name = "DNA-Injector (Anti-Hallucination)"
@@ -943,7 +938,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antihallucination/initialize()
 	block = HALLUCINATIONBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/h2m
 	name = "DNA-Injector (Human > Monkey)"
@@ -954,7 +949,7 @@
 
 /obj/item/weapon/dnainjector/nofail/h2m/initialize()
 	block = MONKEYBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/m2h
 	name = "DNA-Injector (Monkey > Human)"
@@ -965,7 +960,7 @@
 
 /obj/item/weapon/dnainjector/nofail/m2h/initialize()
 	block = MONKEYBLOCK
-	..()
+	. = ..()
 
 
 /obj/item/weapon/dnainjector/nofail/mute
@@ -977,7 +972,7 @@
 
 /obj/item/weapon/dnainjector/nofail/mute/initialize()
 	block = MUTEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antimute
 	name = "DNA-Injector (Anti-Mute)"
@@ -988,7 +983,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antimute/initialize()
 	block = MUTEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/radioactive
 	name = "DNA-Injector (Radioactive)"
@@ -999,7 +994,7 @@
 
 /obj/item/weapon/dnainjector/nofail/radioactive/initialize()
 	block = RADBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiradioactive
 	name = "DNA-Injector (Anti-Radioactive)"
@@ -1010,7 +1005,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiradioactive/initialize()
 	block = RADBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/fat
 	name = "DNA-Injector (Fat)"
@@ -1021,7 +1016,7 @@
 
 /obj/item/weapon/dnainjector/nofail/fat/initialize()
 	block = FATBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antifat
 	name = "DNA-Injector (Anti-Fat)"
@@ -1032,7 +1027,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antifat/initialize()
 	block = FATBLOCK
-	..()
+	. = ..()
 
 
 /obj/item/weapon/dnainjector/nofail/chav
@@ -1044,7 +1039,7 @@
 
 /obj/item/weapon/dnainjector/nofail/chav/initialize()
 	block = CHAVBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antichav
 	name = "DNA-Injector (Anti-Chav)"
@@ -1055,7 +1050,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antichav/initialize()
 	block = CHAVBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/sweedish
 	name = "DNA-Injector (Sweedish)"
@@ -1066,7 +1061,7 @@
 
 /obj/item/weapon/dnainjector/nofail/sweedish/initialize()
 	block = SWEDEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antisweedish
 	name = "DNA-Injector (Anti-Sweedish)"
@@ -1077,7 +1072,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antisweedish/initialize()
 	block = SWEDEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/unintelligable
 	name = "DNA-Injector (Unintelligable)"
@@ -1088,7 +1083,7 @@
 
 /obj/item/weapon/dnainjector/nofail/unintelligable/initialize()
 	block = SCRAMBLEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiunintelligable
 	name = "DNA-Injector (Anti-Unintelligable)"
@@ -1099,7 +1094,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiunintelligable/initialize()
 	block = SCRAMBLEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/strong
 	name = "DNA-Injector (Strong)"
@@ -1110,7 +1105,7 @@
 
 /obj/item/weapon/dnainjector/nofail/strong/initialize()
 	block = STRONGBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antistrong
 	name = "DNA-Injector (Anti-Strong)"
@@ -1121,7 +1116,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antistrong/initialize()
 	block = STRONGBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/horns
 	name = "DNA-Injector (Horns)"
@@ -1132,7 +1127,7 @@
 
 /obj/item/weapon/dnainjector/nofail/horns/initialize()
 	block = HORNSBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antihorns
 	name = "DNA-Injector (Anti-Horns)"
@@ -1143,7 +1138,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antihorns/initialize()
 	block = HORNSBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/immolate
 	name = "DNA-Injector (Immolate)"
@@ -1154,7 +1149,7 @@
 
 /obj/item/weapon/dnainjector/nofail/immolate/initialize()
 	block = IMMOLATEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiimmolate
 	name = "DNA-Injector (Anti-Immolate)"
@@ -1165,7 +1160,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiimmolate/initialize()
 	block = IMMOLATEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/melt
 	name = "DNA-Injector (Dissolve)"
@@ -1176,7 +1171,7 @@
 
 /obj/item/weapon/dnainjector/nofail/melt/initialize()
 	block = MELTBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antimelt
 	name = "DNA-Injector (Dissolve)"
@@ -1187,7 +1182,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antimelt/initialize()
 	block = MELTBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/smile
 	name = "DNA-Injector (Smile)"
@@ -1198,7 +1193,7 @@
 
 /obj/item/weapon/dnainjector/nofail/smile/initialize()
 	block = SMILEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antismile
 	name = "DNA-Injector (Anti-Smile)"
@@ -1209,7 +1204,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antismile/initialize()
 	block = SMILEBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/elvis
 	name = "DNA-Injector (Elvis)"
@@ -1220,7 +1215,7 @@
 
 /obj/item/weapon/dnainjector/nofail/elvis/initialize()
 	block = ELVISBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antielvis
 	name = "DNA-Injector (Anti-Elvis)"
@@ -1231,7 +1226,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antielvis/initialize()
 	block = ELVISBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/loud
 	name = "DNA-Injector (Loud)"
@@ -1242,7 +1237,7 @@
 
 /obj/item/weapon/dnainjector/nofail/loud/initialize()
 	block = LOUDBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiloud
 	name = "DNA-Injector (Anti-Loud)"
@@ -1253,7 +1248,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiloud/initialize()
 	block = LOUDBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/whisper
 	name = "DNA-Injector (Quiet)"
@@ -1264,7 +1259,7 @@
 
 /obj/item/weapon/dnainjector/nofail/whisper/initialize()
 	block = WHISPERBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antiwhisper
 	name = "DNA-Injector (Anti-Quiet)"
@@ -1275,7 +1270,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antiwhisper/initialize()
 	block = WHISPERBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/dizzy
 	name = "DNA-Injector (Dizzy)"
@@ -1286,7 +1281,7 @@
 
 /obj/item/weapon/dnainjector/nofail/dizzy/initialize()
 	block = DIZZYBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antidizzy
 	name = "DNA-Injector (Anti-Dizzy)"
@@ -1297,7 +1292,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antidizzy/initialize()
 	block = DIZZYBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/sans
 	name = "DNA-Injector (Wacky)"
@@ -1308,7 +1303,7 @@
 
 /obj/item/weapon/dnainjector/nofail/sans/initialize()
 	block = SANSBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antisans
 	name = "DNA-Injector (Anti-Wacky)"
@@ -1319,7 +1314,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antisans/initialize()
 	block = SANSBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/farsightmut
 	name = "DNA-Injector (Farsight)"
@@ -1330,7 +1325,7 @@
 
 /obj/item/weapon/dnainjector/nofail/farsightmut/initialize()
 	block = FARSIGHTBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antifarsight
 	name = "DNA-Injector (Anti-Farsight)"
@@ -1341,7 +1336,7 @@
 
 /obj/item/weapon/dnainjector/nofail/antifarsight/initialize()
 	block = FARSIGHTBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/telepathy
 	name = "DNA-Injector (Telepathy)"
@@ -1351,7 +1346,7 @@
 
 /obj/item/weapon/dnainjector/nofail/telepathy/initialize()
 	block = TELEPATHYBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/antitelepathy
 	name = "DNA-Injector (Telepathy)"
@@ -1361,7 +1356,7 @@
 
 /obj/item/weapon/dnainjector/nofail/telepathy/initialize()
 	block = TELEPATHYBLOCK
-	..()
+	. = ..()
 
 /obj/item/weapon/dnainjector/nofail/ehs
 	name = "DNA-Injector (Electromagnetic Hypersensitivity)"
@@ -1371,9 +1366,10 @@
 
 /obj/item/weapon/dnainjector/nofail/ehs/initialize()
 	block = EHSBLOCK
-	..()
+	. = ..()
 
-/obj/item/weapon/dnainjector/nofail/randompower/New(newloc)
+/obj/item/weapon/dnainjector/nofail/randompower/initialize(mapload)
+    . = ..()
     var/type = pick(/obj/item/weapon/dnainjector/nofail/hulkmut,
         /obj/item/weapon/dnainjector/nofail/xraymut,
         /obj/item/weapon/dnainjector/nofail/firemut,
@@ -1403,4 +1399,4 @@
         /obj/item/weapon/dnainjector/nofail/farsightmut,
         /obj/item/weapon/dnainjector/nofail/telepathy)
     new type(loc)
-    qdel(src)
+    return INITIALIZE_HINT_QDEL

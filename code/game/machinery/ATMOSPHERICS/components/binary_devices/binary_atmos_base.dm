@@ -22,14 +22,16 @@
 /obj/machinery/atmospherics/binary/investigation_log(var/subject, var/message)
 	activity_log += ..()
 
-/obj/machinery/atmospherics/binary/New()
-	..()
+/obj/machinery/atmospherics/binary/initialize(mapload)
+	. = ..()
 	update_dir()
 	air1 = new
 	air2 = new
 	update_icon()
 	air1.volume = 200
 	air2.volume = 200
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/atmospherics/binary/update_dir()
 	switch(dir)
@@ -104,13 +106,13 @@
 	var/turf/T = loc
 	level = T.intact ? LEVEL_ABOVE_FLOOR : LEVEL_BELOW_FLOOR
 	update_planes_and_layers()
-	initialize()
+	atmos_init()
 	build_network()
 	if (node1)
-		node1.initialize()
+		node1.atmos_init()
 		node1.build_network()
 	if (node2)
-		node2.initialize()
+		node2.atmos_init()
 		node2.build_network()
 	if(pipe.frequency)
 		set_frequency(pipe.frequency)
@@ -161,7 +163,7 @@
 
 	..()
 
-/obj/machinery/atmospherics/binary/initialize()
+/obj/machinery/atmospherics/binary/atmos_init()
 	if(node1 && node2)
 		return
 
@@ -172,7 +174,6 @@
 	node2 = findConnecting(dir)
 
 	update_icon()
-	add_self_to_holomap()
 
 /obj/machinery/atmospherics/binary/build_network()
 	if(!network1 && node1)

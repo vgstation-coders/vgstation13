@@ -29,8 +29,8 @@ TODO: literally every alarm but SPS alarms.
 
 	light_color = LIGHT_COLOR_RED
 
-/obj/machinery/computer/security_alerts/New()
-	..()
+/obj/machinery/computer/security_alerts/initialize(mapload)
+	. = ..()
 	security_alerts_computers += src
 
 /obj/machinery/computer/security_alerts/Destroy()

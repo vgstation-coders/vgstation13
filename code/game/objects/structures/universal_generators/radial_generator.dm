@@ -28,8 +28,11 @@
 	var/gen_clear_tiles = 0 //Generator will clear up the contents of all the tiles it is working on before spawning stuff
 	var/list/expected_turfs = list() //Will return if turf type is different from any in the list, good to avoid generator collision with other terrain features
 
-/obj/structure/radial_gen/New()
-	..()
+/obj/structure/radial_gen/initialize(mapload)
+	. = ..()
+	return INITIALIZE_HINT_LATELOAD // It looks at the turfs around it and their contents
+
+/obj/structure/radial_gen/LateInitialize()
 	deploy_generator(get_turf(src))
 	qdel(src) //This is exclusively used to generate other things, delete it once we're done
 

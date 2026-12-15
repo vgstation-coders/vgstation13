@@ -99,8 +99,9 @@
 
 	var/vent_use = FALSE //can this be used while ventcrawling
 
-/obj/item/New()
-	..()
+
+/obj/item/initialize(mapload)
+	. = ..()
 
 	for(var/path in actions_types)
 		new path(src)
@@ -1502,7 +1503,7 @@ var/global/objects_thrown_when_explode = FALSE
 			sleep(5)
 
 /obj/item/animationBolt(var/mob/firer)
-	new /mob/living/simple_animal/hostile/mimic/copy(loc, src, firer, duration=SPELL_ANIMATION_TTL)
+	new /mob/living/simple_animal/hostile/mimic/copy(loc, src, firer, 0, SPELL_ANIMATION_TTL)
 
 /obj/item/proc/is_worn(mob/user)
 	var/mob/living/carbon/monkey/Mo = user

@@ -33,8 +33,8 @@
 	)
 
 
-/obj/machinery/xmas_light/New(loc, var/newdir)
-	..()
+/obj/machinery/xmas_light/initialize(mapload, var/newdir)
+	. = ..()
 	if(newdir)
 		dir = newdir
 	lights = image(icon, icon_state = "overlay_big", dir = dir)
@@ -65,5 +65,7 @@
 
 /obj/machinery/xmas_light/update_dir()
 	..()
+	if(!lights) // A rotated map load turns it before initialize() makes the lights, which then take the new dir
+		return
 	lights.dir = dir
 	update_icon()

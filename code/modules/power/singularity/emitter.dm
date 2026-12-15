@@ -36,11 +36,6 @@
 	//Now uses a constant beam.
 	var/obj/effect/beam/emitter/beam = null
 
-/obj/machinery/power/emitter/New(var/turf/loc)
-	..()
-	previous_state = state
-
-	//Radio remote control
 /obj/machinery/power/emitter/proc/set_frequency(new_frequency)
 	radio_controller.remove_object(src, frequency)
 	frequency = new_frequency
@@ -48,12 +43,18 @@
 		radio_connection = radio_controller.add_object(src, frequency, RADIO_ATMOSIA)
 
 /obj/machinery/power/emitter/initialize()
-	..()
+	. = ..()
+	previous_state = state
+
+	//Radio remote control
 	if(state == 2 && anchored)
 		connect_to_network()
 		update_icon()
 		update_beam()
 
+	multitool_reinit()
+
+/obj/machinery/power/emitter/multitool_reinit()
 	if(frequency)
 		set_frequency(frequency)
 

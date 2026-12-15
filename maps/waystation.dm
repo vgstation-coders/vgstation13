@@ -8,6 +8,7 @@
 	nameShort = "way"
 	nameLong = "Waystation"
 	map_dir = "waystation"
+	file_dir = "waystation"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,
@@ -29,5 +30,4 @@
 	center_x = 221
 	center_y = 226
 
-#include "waystation.dmm"
 #endif

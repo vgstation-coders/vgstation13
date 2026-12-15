@@ -145,10 +145,9 @@
 	temperature = T20C
 	plane = PLATING_PLANE
 
-/turf/unsimulated/floor/ayy/New()
-	..()
+/turf/unsimulated/floor/ayy/initialize(mapload)
+	. = ..()
 	footstep_sound = sounds_ayy
-
 
 /turf/unsimulated/floor/ayy/Entered(atom/A, atom/OL) // Ayy alloy tiles play walking sound effects!
 	..()
@@ -202,8 +201,8 @@
 	temperature = T20C
 	plane = PLATING_PLANE
 
-/turf/unsimulated/floor/lab_asteroid/New()
-	..()
+/turf/unsimulated/floor/lab_asteroid/initialize(mapload)
+	. = ..()
 	if(prob(20))
 		icon_state = "asteroid[rand(0,12)]"
 
@@ -251,11 +250,11 @@
 				playsound(src, 'sound/effects/metal_walk2.ogg', 50, 0)
 
 
-/turf/unsimulated/floor/lab_underplating/broken/New()
+/turf/unsimulated/floor/lab_underplating/broken/initialize(mapload)
 	. = ..()
 	overlays += image(icon,src,"damaged[rand(1,3)]")
 
-/turf/unsimulated/floor/lab_underplating/scorched/New()
+/turf/unsimulated/floor/lab_underplating/scorched/initialize(mapload)
 	. = ..()
 	overlays += image(icon,src,"scorched[rand(1,2)]")
 
@@ -746,8 +745,8 @@
 /obj/item/weapon/storage/belt/mothership/dissolvable()
 	return WATER
 
-/obj/item/weapon/storage/belt/mothership/partial_gear/New()
-	..()
+/obj/item/weapon/storage/belt/mothership/partial_gear/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/gun/energy/ionrifle/ioncarbine/ionpistol(src)
 	new /obj/item/binoculars(src)
 	new /obj/item/weapon/reagent_containers/hypospray/autoinjector(src)
@@ -906,8 +905,8 @@
 	desc = "It has a marking from the mothership's chemical research division, but no other useful information."
 	icon_state = "pill7"
 
-/obj/item/weapon/reagent_containers/pill/greygoo/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/greygoo/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(GREYGOO, 5)
 
 /obj/item/weapon/storage/pill_bottle/greygoo
@@ -928,8 +927,8 @@
 	stage = GRENADE_STAGE_COMPLETE
 	path = PATH_STAGE_CONTAINER_INSERTED
 
-/obj/item/weapon/grenade/chem_grenade/mothershipacid/New()
-	..()
+/obj/item/weapon/grenade/chem_grenade/mothershipacid/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/reagent_containers/glass/beaker/large/B1 = new(src)
 	var/obj/item/weapon/reagent_containers/glass/beaker/large/B2 = new(src)
 
@@ -1012,8 +1011,8 @@
 	has_stun_message = FALSE
 	stunsound = 'sound/weapons/electriczap.ogg'
 
-/obj/item/weapon/melee/baton/stunprobe/New() // Should always start with a cell integrated
-	..()
+/obj/item/weapon/melee/baton/stunprobe/initialize(mapload)
+	. = ..()
 	bcell = new(src)
 	bcell.charge=bcell.maxcharge // Charge this shit
 	update_icon()

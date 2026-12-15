@@ -25,8 +25,8 @@
 	/// The chart on the screen, drawn above lighting so it glows in the dark
 	var/image/screen
 
-/obj/machinery/star_map/New()
-	..()
+/obj/machinery/star_map/initialize(mapload)
+	. = ..()
 	flow_flags |= ON_BORDER
 	component_parts = 0
 	screen = image(icon, "star_map_screen")

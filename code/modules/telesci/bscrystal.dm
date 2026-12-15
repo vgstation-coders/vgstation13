@@ -11,8 +11,8 @@
 	var/blueChargeValue = 3	//For things like mind machine
 	toolsounds = list('sound/weapons/blaster.ogg')
 
-/obj/item/bluespace_crystal/New()
-	..()
+/obj/item/bluespace_crystal/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
 	pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
 

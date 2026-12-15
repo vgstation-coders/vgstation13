@@ -4,10 +4,10 @@
 	pass_flags = PASSTABLE|PASSGRILLE|PASSMACHINE|PASSRAILING
 	var/turf/initial_turf = null
 
-/obj/effect/decal/chemical_puff/New(var/pos, var/color = null, var/reagent_amt = 5)
-	..(pos)
+/obj/effect/decal/chemical_puff/initialize(mapload, var/color = null, var/reagent_amt = 5)
+	. = ..(mapload)
 	create_reagents(reagent_amt)
-	initial_turf = get_turf(pos)
+	initial_turf = get_turf(loc)
 
 	if (color != null)
 		icon += color

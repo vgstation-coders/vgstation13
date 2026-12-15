@@ -29,7 +29,7 @@
 	var/is_borging = FALSE
 	var/mob/living/silicon/ai/aiowner
 
-/obj/machinery/recharge_station/New()
+/obj/machinery/recharge_station/initialize(mapload)
 	. = ..()
 	build_icon()
 

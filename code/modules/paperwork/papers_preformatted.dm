@@ -231,8 +231,8 @@ var/unlockable_fields = {"<i><b>Unlockables</b></i><br>
     Unlocked: <span class=\"paper_field\"></span><br>
     Unlocked: <span class=\"paper_field\"></span><br>"}
 
-/obj/item/weapon/paper/redcore/miner/New()
-	..()
+/obj/item/weapon/paper/redcore/miner/initialize(mapload)
+	. = ..()
 	name = "Shaft Miner Character Sheet"
 	fields = 5
 	info = {"<center><img src="https://ss13.moe/wiki/images/0/02/MinerD.png"> <b>Shaft Miner</b></center> <br>
@@ -251,8 +251,8 @@ var/unlockable_fields = {"<i><b>Unlockables</b></i><br>
 	<hr> <br>
     [unlockable_fields]"}
 
-/obj/item/weapon/paper/redcore/para/New()
-	..()
+/obj/item/weapon/paper/redcore/para/initialize(mapload)
+	. = ..()
 	name = "Paramedic Character Sheet"
 	fields = 5
 	info = {"<center><img src="https://ss13.moe/wiki/images/4/42/Paramedic2.png" style="width:32px;height:32px;"> <b>Paramedic</b></center> <br>
@@ -271,8 +271,8 @@ var/unlockable_fields = {"<i><b>Unlockables</b></i><br>
 	<hr> <br>
     [unlockable_fields]"}
 
-/obj/item/weapon/paper/redcore/anom/New()
-	..()
+/obj/item/weapon/paper/redcore/anom/initialize(mapload)
+	. = ..()
 	name = "Anomalist Character Sheet"
 	fields = 5
 	info = {"<center><img src="https://ss13.moe/wiki/images/b/b0/XenoarchD.png"> <b>Anomalist</b></center> <br>
@@ -291,8 +291,8 @@ var/unlockable_fields = {"<i><b>Unlockables</b></i><br>
 	<hr> <br>
     [unlockable_fields]"}
 
-/obj/item/weapon/paper/redcore/eng/New()
-	..()
+/obj/item/weapon/paper/redcore/eng/initialize(mapload)
+	. = ..()
 	name = "Engineer Character Sheet"
 	fields = 5
 	info = {"<center><img src="https://ss13.moe/wiki/images/a/ab/Engie.png"> <b>Engineer</b></center> <br>

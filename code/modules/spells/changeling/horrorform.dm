@@ -83,7 +83,7 @@
 	user.overlays.len = 0
 	user.delayNextAttack(50)
 
-	var/mob/living/carbon/human/O = new /mob/living/carbon/human( user, delay_ready_dna=1 )
+	var/mob/living/carbon/human/O = new /mob/living/carbon/human(user, null, TRUE)
 	O.set_species("Human", 0)
 	if (user.dna.GetUIState(DNA_UI_GENDER))
 		O.setGender(FEMALE)

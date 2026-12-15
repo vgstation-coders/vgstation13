@@ -10,8 +10,8 @@ var/global/cockroach_egg_amount = 0
 	var/hatch_type = /mob/living/simple_animal/cockroach
 	var/amount_grown = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/roach_eggs/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/roach_eggs/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(ROACHSHELL, rand(1,4))
 	reagents.add_reagent(TOXIN, 0.2)
@@ -64,6 +64,6 @@ var/global/cockroach_egg_amount = 0
 	icon_state = "turkish_eggs1"
 	hatch_type = /mob/living/simple_animal/cockroach/turkish
 	
-/obj/item/weapon/reagent_containers/food/snacks/roach_eggs/turk/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/roach_eggs/turk/initialize(mapload)
+	. = ..()
 	icon_state = "turkish_eggs[rand(1,3)]"

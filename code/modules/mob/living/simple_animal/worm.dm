@@ -59,8 +59,8 @@
 
 	animate_movement = SLIDE_STEPS
 
-/mob/living/simple_animal/space_worm/head/New(var/location, var/segments = 6)
-	..()
+/mob/living/simple_animal/space_worm/head/initialize(mapload, var/segments = 6)
+	. = ..()
 
 	var/mob/living/simple_animal/space_worm/current = src
 

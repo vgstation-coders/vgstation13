@@ -92,13 +92,11 @@ var/global/ingredientLimit = 10
 	..()
 
 /obj/machinery/cooking/New()
-	if(SSobj && SSobj.initialized)
-		initialize()
-
+	// The new atom init system (SSatoms) calls initialize(mapload) automatically.
 	return ..()
 
 /obj/machinery/cooking/initialize()
-	..()
+	. = ..()
 	if (foodChoices)
 		var/obj/item/food
 
@@ -487,7 +485,7 @@ var/global/ingredientLimit = 10
 	var/fry_reagent_temp = T0C + 170 //target temperature of the frying reagent
 
 /obj/machinery/cooking/deepfryer/initialize()
-	..()
+	. = ..()
 	if(stat & (FORCEDISABLE | NOPOWER | BROKEN))
 		reagents.add_reagent(fry_reagent, 300)
 	else
@@ -616,7 +614,7 @@ var/global/ingredientLimit = 10
 	machine_flags = WRENCHMOVE | CROWDESTROY | SCREWTOGGLE | FIXED2WORK | SHUTTLEWRENCH
 	fry_reagent = SUGAR
 
-/obj/machinery/cooking/deepfryer/confectionator/New()
+/obj/machinery/cooking/deepfryer/confectionator/initialize(mapload)
 	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/confectionator,

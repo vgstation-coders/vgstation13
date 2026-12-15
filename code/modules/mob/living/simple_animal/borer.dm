@@ -131,8 +131,8 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 		world << sound('sound/effects/explosionfar.ogg')
 	..()
 
-/mob/living/simple_animal/borer/New(var/loc, var/egg_prefix_index = 1)
-	..(loc)
+/mob/living/simple_animal/borer/initialize(mapload, var/egg_prefix_index = 1)
+	. = ..(mapload)
 	name_prefix_index = min(egg_prefix_index, 10)
 	truename = "[name_prefixes[name_prefix_index]] [capitalize(pick(borer_names))]"
 	host_brain = new/mob/living/captive_brain(src)

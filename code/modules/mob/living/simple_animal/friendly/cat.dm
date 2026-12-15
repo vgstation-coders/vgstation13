@@ -184,8 +184,8 @@ var/list/wizard_snakes = list()
 	health = 5
 	maxHealth = 5
 
-/mob/living/simple_animal/cat/snek/wizard/New(turf/T, var/spell_holder)	//For the snake spell
-	..(T)
+/mob/living/simple_animal/cat/snek/wizard/initialize(mapload, spell_holder)	//For the snake spell
+	. = ..()
 	if(spell_holder)
 		wizard_snakes[src] = spell_holder
 

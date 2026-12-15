@@ -12,8 +12,8 @@ var/list/obj/effect/bump_teleporter/BUMP_TELEPORTERS = list()
 	opacity = 0
 	w_type=NOT_RECYCLABLE
 
-/obj/effect/bump_teleporter/New()
-	..()
+/obj/effect/bump_teleporter/initialize(mapload)
+	. = ..()
 	BUMP_TELEPORTERS += src
 
 /obj/effect/bump_teleporter/Destroy()

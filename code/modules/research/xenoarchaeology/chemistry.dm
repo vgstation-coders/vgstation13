@@ -67,8 +67,8 @@
 	name = "solution tray box"
 	icon_state = "solution_trays"
 
-/obj/item/weapon/storage/box/solution_trays/New()
-	..()
+/obj/item/weapon/storage/box/solution_trays/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 7)
 		new /obj/item/weapon/reagent_containers/glass/solution_tray( src )
 
@@ -76,8 +76,8 @@
 /obj/item/weapon/reagent_containers/glass/beaker/tungsten
 	name = "beaker 'tungsten'"
 
-/obj/item/weapon/reagent_containers/glass/beaker/tungsten/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/tungsten/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(TUNGSTEN,50)
 	update_icon()
 
@@ -85,8 +85,8 @@
 /obj/item/weapon/reagent_containers/glass/beaker/oxygen
 	name = "beaker 'oxygen'"
 
-/obj/item/weapon/reagent_containers/glass/beaker/oxygen/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/oxygen/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(OXYGEN,50)
 	update_icon()
 
@@ -94,8 +94,8 @@
 /obj/item/weapon/reagent_containers/glass/beaker/sodium
 	name = "beaker 'sodium'"
 
-/obj/item/weapon/reagent_containers/glass/beaker/sodium/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/sodium/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SODIUM,50)
 	update_icon()
 
@@ -103,8 +103,8 @@
 /obj/item/weapon/reagent_containers/glass/beaker/lithium
 	name = "beaker 'lithium'"
 
-/obj/item/weapon/reagent_containers/glass/beaker/lithium/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/lithium/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(LITHIUM,50)
 	update_icon()
 
@@ -112,55 +112,55 @@
 /obj/item/weapon/reagent_containers/glass/beaker/water
 	name = "beaker 'water'"
 
-/obj/item/weapon/reagent_containers/glass/beaker/water/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/water/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(WATER,50)
 	update_icon()
 
 /obj/item/weapon/reagent_containers/glass/beaker/fuel
 	name = "beaker 'fuel'"
 
-/obj/item/weapon/reagent_containers/glass/beaker/fuel/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/fuel/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(FUEL,50)
 	update_icon()
 
 /obj/item/weapon/reagent_containers/glass/beaker/acid
 	name = "beaker 'sulphuric acid'"
 
-/obj/item/weapon/reagent_containers/glass/beaker/acid/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/acid/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SACID,50)
 	update_icon()
 
 /obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/pacid
 	name = "huge polytrinic acid flask"
 
-/obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/pacid/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/pacid/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(PACID,100)
 	update_icon()
 
 /obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/mutagen
 	name = "huge mutagen flask"
 
-/obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/mutagen/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/mutagen/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MUTAGEN,100)
 	update_icon()
 
 /obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/diabeetus
 	name = "huge diabeetusol flask"
 
-/obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/diabeetus/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/diabeetus/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(DIABEETUSOL,100)
 	update_icon()
 
 /obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/lina2wo4
 	name = "huge lithium sodium tungstate flask"
 
-/obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/lina2wo4/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/jar/erlenmeyer/lina2wo4/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(LITHIUMSODIUMTUNGSTATE,250)
 	update_icon()

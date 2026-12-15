@@ -14,8 +14,8 @@
 	delete_on_use = 0
 
 
-/obj/item/research_blueprint/New(var/new_loc, var/datum/design/printed_design)
-	..(new_loc)
+/obj/item/research_blueprint/initialize(mapload, var/datum/design/printed_design)
+	. = ..(mapload)
 
 	if(!istype(printed_design))
 		return

@@ -92,8 +92,8 @@ var/list/firstaid_exceptions = list(
 	var/image/skin_image = null
 	w_class = W_CLASS_MEDIUM
 
-/obj/item/weapon/firstaid_arm_assembly/New(turf/loc, var/new_skin)
-	..()
+/obj/item/weapon/firstaid_arm_assembly/initialize(mapload, var/new_skin)
+	. = ..()
 
 	if (!skin)
 		skin = new_skin ? new_skin : "firstaid"
@@ -113,8 +113,8 @@ var/list/firstaid_exceptions = list(
 
 	overlays += I
 
-/obj/machinery/bot/medbot/New(turf/loc, var/new_skin)
-	..()
+/obj/machinery/bot/medbot/initialize(mapload, var/new_skin)
+	. = ..()
 	icon_state = "[icon_initial][on]"
 
 	if (!skin)

@@ -13,10 +13,6 @@
 	var/hacked = FALSE
 	var/panel  = FALSE
 
-/obj/item/device/holomap/New()
-	..()
-	//delayer = new(0, ARBITRARILY_LARGE_NUMBER)
-
 /obj/item/device/holomap/Destroy()
 	//QDEL_NULL(delayer)
 

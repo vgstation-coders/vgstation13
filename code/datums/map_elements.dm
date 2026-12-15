@@ -31,14 +31,15 @@ var/list/datum/map_element/map_elements = list()
 		return FALSE
 	return TRUE
 
-/datum/map_element/initialize(list/objects) //Called after loading the element. The "objects" list contains all spawned atoms
+/datum/map_element/proc/initialize(list/objects) //Called after loading the element. The "objects" list contains all spawned atoms
 	map_elements.Add(src)
 
 	if(!location && objects.len)
 		location = locate(/turf) in objects
 
-	for(var/atom/A in objects)
-		A.spawned_by_map_element(src, objects)
+	// Each map element that uses the automap area gets an area of its own, instead of sharing one with every other
+	for(var/area/vault/automap/A in objects)
+		A.split_for_map_element(src)
 
 
 /datum/map_element/proc/load(x, y, z, rotate=0, overwrite = FALSE, override_can_rotate = FALSE, clipmin_x=0, clipmax_x=INFINITY, clipmin_y=0, clipmax_y=INFINITY, clipmin_z=0, clipmax_z=INFINITY)
@@ -58,6 +59,8 @@ var/list/datum/map_element/map_elements = list()
 		var/file = file(file_path)
 		if(isfile(file))
 			spawned_atoms = maploader.load_map(file, z, x, y, src, rotation, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z)
+			if(isnull(spawned_atoms)) // Refused: see SSatoms.map_loader_begin()
+				return 0
 			initialize(spawned_atoms)
 			return spawned_atoms
 		WARNING("[file_path] is not a file!")

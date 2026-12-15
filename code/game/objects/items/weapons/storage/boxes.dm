@@ -148,11 +148,11 @@
 		/obj/item/weapon/reagent_containers/pill/laststand, //HOOOOOO HOOHOHOHOHOHO - N3X
 	)
 
-/obj/item/weapon/storage/box/survival/nuke/vox/New()
+/obj/item/weapon/storage/box/survival/nuke/vox/initialize(mapload)
 	. = ..()
 	new /obj/item/weapon/tank/emergency_nitrogen(src)
 
-/obj/item/weapon/storage/box/survival/nuke/human/New()
+/obj/item/weapon/storage/box/survival/nuke/human/initialize(mapload)
 	. = ..()
 	new /obj/item/weapon/tank/emergency_oxygen/double(src)
 
@@ -162,8 +162,8 @@
 	icon_state = "nt"
 	item_state = "nt"
 
-/obj/item/weapon/storage/box/priority_care/New()
-	..()
+/obj/item/weapon/storage/box/priority_care/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/spacecash/c100(src)
 	new /obj/item/weapon/reagent_containers/food/snacks/donkpocket/self_heating(src)
 	var/possible_mug = pick(subtypesof(/obj/item/weapon/reagent_containers/food/drinks/flagmug))
@@ -435,14 +435,17 @@
 	item_state = "donk_kit"
 	var/pocket_amount = 6
 
-/obj/item/weapon/storage/box/donkpockets/New()
-	..()
-	for(var/i=0,i<pocket_amount,i++)
+/obj/item/weapon/storage/box/donkpockets/initialize(mapload)
+	. = ..()
+	var/amount = get_pocket_amount()
+	for(var/i=0,i<amount,i++)
 		new /obj/item/weapon/reagent_containers/food/snacks/donkpocket(src)
 
-/obj/item/weapon/storage/box/donkpockets/random_amount/New()
-	pocket_amount = rand(1,6)
-	..()
+/obj/item/weapon/storage/box/donkpockets/proc/get_pocket_amount()
+	return pocket_amount
+
+/obj/item/weapon/storage/box/donkpockets/random_amount/get_pocket_amount()
+	return rand(1,6)
 
 /obj/item/weapon/storage/box/monkeycubes
 	name = "monkey cube box"
@@ -746,8 +749,8 @@
 		/obj/item/weapon/reagent_containers/food/drinks/mug = 5,
 	)
 
-/obj/item/weapon/storage/box/mugs/New()
-	..()
+/obj/item/weapon/storage/box/mugs/initialize(mapload)
+	. = ..()
 	var/flagmug = pick(subtypesof(/obj/item/weapon/reagent_containers/food/drinks/flagmug))
 	new flagmug(src)
 
@@ -813,8 +816,8 @@
 	starting_materials = list(MAT_GLASS = 2000)		//needed for autolathe production
 	items_to_spawn = list(/obj/item/ornament = 6)
 
-/obj/item/weapon/storage/box/ornaments/New()
-	..()
+/obj/item/weapon/storage/box/ornaments/initialize(mapload)
+	. = ..()
 	if(prob(10))
 		new /obj/item/ornament/topper(src)
 	else
@@ -845,8 +848,8 @@
 	name = "Spellbook Bundle"
 	desc = "High quality discount spells! This bundle is non-refundable. The end user is solely liable for any damages arising from misuse of these products."
 
-/obj/item/weapon/storage/box/spellbook/New()
-	..()
+/obj/item/weapon/storage/box/spellbook/initialize(mapload)
+	. = ..()
 	var/limit = BOX_SPACE
 	var/list/possible_books = subtypesof(/obj/item/weapon/spellbook/oneuse)
 	for(var/S in possible_books)
@@ -899,8 +902,8 @@
 	desc = "The latest set of collectable action figures."
 	icon_state = "box"
 
-/obj/item/weapon/storage/box/actionfigure/New()
-	..()
+/obj/item/weapon/storage/box/actionfigure/initialize(mapload)
+	. = ..()
 	for(var/i in 1 to 4)
 		var/randomFigure = pick(subtypesof(/obj/item/toy/figure))
 		new randomFigure(src)
@@ -910,8 +913,8 @@
 	desc = "An old box of mech figurines."
 	icon_state = "box"
 
-/obj/item/weapon/storage/box/mechfigures/New()
-	..()
+/obj/item/weapon/storage/box/mechfigures/initialize(mapload)
+	. = ..()
 	for(var/i in 1 to 4)
 		var/randomFigurine = pick(/obj/item/toy/prize/ripley,
 							/obj/item/toy/prize/fireripley,
@@ -974,8 +977,8 @@
 	one_way = 1
 
 //Every clothing box will base its label overlay off of the first object in its contents. Keep that in mind when making a new clothing box.
-/obj/item/weapon/storage/box/smartbox/clothing_box/New()
-    ..()
+/obj/item/weapon/storage/box/smartbox/clothing_box/initialize(mapload)
+    . = ..()
     if(contents.len)
         var/mutable_appearance/M = new(contents[1])
         M.layer = FLOAT_LAYER
@@ -1405,8 +1408,8 @@
 	starting_materials = list(MAT_CARDBOARD = 3750)
 	w_type = RECYK_MISC
 
-/obj/item/weapon/storage/box/biscuit/New()
-	..()
+/obj/item/weapon/storage/box/biscuit/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 6)
 		new /obj/item/weapon/reagent_containers/food/snacks/risenshiny(src)
 
@@ -1427,8 +1430,8 @@
 	desc = "Contains all the things a hardened dwarf needs to survive."
 	icon_state = "dorf"
 
-/obj/item/weapon/storage/box/dorf/New()
-	..()
+/obj/item/weapon/storage/box/dorf/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/pickaxe(src)
 	new /obj/item/clothing/glasses/scanner/meson(src)
 	new /obj/item/blueprints/construction_permit(src)
@@ -1448,8 +1451,8 @@
 	desc = "Apparel for the cooler vampire hunters."
 	icon_state = "castlevania_box"
 
-/obj/item/weapon/storage/box/castlevania/New()
-	..()
+/obj/item/weapon/storage/box/castlevania/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/under/hunter(src)
 	new /obj/item/clothing/suit/hunter(src)
 	new /obj/item/clothing/shoes/hunter(src)

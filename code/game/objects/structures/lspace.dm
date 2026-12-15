@@ -7,8 +7,8 @@
 	anchored = 1
 	var/book_type
 
-/obj/structure/lspacewall/New()
-	..()
+/obj/structure/lspacewall/initialize(mapload)
+	. = ..()
 	if(!book_type)
 		book_type = pick( list("1","2","3","4") )
 	icon_state = "lspacewall[book_type]"

@@ -6,8 +6,8 @@
 	var/obj/item/assembly/shock_kit/part = null
 	var/last_time = 1.0
 
-/obj/structure/bed/chair/e_chair/New()
-	..()
+/obj/structure/bed/chair/e_chair/initialize(mapload)
+	. = ..()
 	var/image/over = image('icons/obj/objects.dmi', src, "echair_over",OBJ_LAYER, dir)
 	over.plane = ABOVE_HUMAN_PLANE
 	overlays += over

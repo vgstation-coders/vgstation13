@@ -31,7 +31,7 @@
 	new /obj/item/weapon/reagent_containers/food/snacks/meat/crabmeat(loc)
 	if(sneed)
 		var/product_type = pick(sneed.products)
-		var/obj/item/weapon/reagent_containers/food/snacks/grown/apple/crabapple/apple = new product_type(loc, custom_plantname = sneed.name)
+		var/obj/item/weapon/reagent_containers/food/snacks/grown/apple/crabapple/apple = new product_type(loc, sneed.name)
 		if(istype(apple, /obj/item/weapon/reagent_containers/food/snacks/grown/apple/crabapple))
 			apple.alive = FALSE
 	qdel(src)

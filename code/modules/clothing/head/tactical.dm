@@ -6,8 +6,8 @@
 
 	on_armory_manifest = TRUE
 
-/obj/item/clothing/head/helmet/tactical/New()
-	..()
+/obj/item/clothing/head/helmet/tactical/initialize(mapload)
+	. = ..()
 	if(preattached)
 		attach_accessory(new/obj/item/clothing/accessory/taclight(src))
 

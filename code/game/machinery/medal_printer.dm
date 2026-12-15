@@ -30,9 +30,9 @@
 		new /obj/item/clothing/accessory/medal/gold/captain(), \
 		new /obj/item/clothing/accessory/medal/gold/heroism(), \
 		new /obj/item/clothing/accessory/medal/nobel_science(), \
-		))
+	))
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/medal_printer/New()
+/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/medal_printer/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -43,6 +43,7 @@
 		/obj/item/weapon/stock_parts/micro_laser,
 		/obj/item/weapon/stock_parts/console_screen
 	)
+
 	RefreshParts()
 
 /obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/medal_printer/attack_hand(mob/user as mob)

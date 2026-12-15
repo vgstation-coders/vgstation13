@@ -9,8 +9,8 @@
 	smashname = "broken flask"
 	controlled_splash = TRUE
 
-/obj/item/weapon/reagent_containers/food/drinks/bottle/holywater/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/bottle/holywater/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HOLYWATER, 100)
 
 /obj/item/weapon/reagent_containers/food/drinks/bottle/holywater/sacredwater
@@ -24,8 +24,8 @@
 	smashname = "broken flask"
 	controlled_splash = TRUE
 
-/obj/item/weapon/reagent_containers/food/drinks/bottle/holywater/sacredwater/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/bottle/holywater/sacredwater/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(SACREDWATER, 100)
 

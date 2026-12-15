@@ -14,7 +14,8 @@
 	var/age = 1 //For map persistence. +1 per round that this item has survived. After a certain amount, it will not carry on to the next round anymore.
 	//var/global/list/trash_items = list()
 
-/obj/item/trash/New(loc, age, icon_state, color, dir, pixel_x, pixel_y, obj/item/source)
+/obj/item/trash/initialize(mapload, age, icon_state, color, dir, pixel_x, pixel_y, obj/item/source)
+	. = ..()
 	if(age)
 		setPersistenceAge(age)
 	if(icon_state)
@@ -28,13 +29,6 @@
 	if(pixel_y)
 		src.pixel_y = pixel_y
 
-	if(ticker)
-		initialize()
-
-	..(loc)
-
-/obj/item/trash/initialize()
-	..()
 	trash_items += src
 	if(persistence_type)
 		SSpersistence_map.track(src, persistence_type)
@@ -148,8 +142,10 @@
 	starting_materials = list(MAT_PLASTIC = 150, MAT_CARDBOARD = 100)
 	w_type=RECYK_PLASTIC
 
-/obj/item/trash/dangles/New()
-	playsound(loc, 'sound/items/poster_ripped.ogg', 50, 1)
+/obj/item/trash/dangles/initialize(mapload)
+	. = ..()
+	if(!mapload)
+		playsound(loc, 'sound/items/poster_ripped.ogg', 50, 1)
 
 /obj/item/trash/waffles
 	name = "waffle tray"
@@ -226,8 +222,8 @@
 	w_type=RECYK_WAX
 	var/image/wick
 
-/obj/item/trash/candle/New(turf/loc, var/obj/item/source)
-	..()
+/obj/item/trash/candle/initialize(mapload, var/obj/item/source)
+	. = ..()
 	if (source && istype(source, /obj/item/candle))
 		color = source.color
 	else
@@ -301,14 +297,16 @@ var/list/crushed_cans_cache = list()
 	throw_range = 8
 	throw_speed = 3
 
-/obj/item/trash/soda_cans/New(var/loc, var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
+// A saved can's name comes in as its color
+/obj/item/trash/soda_cans/initialize(mapload, age, icon_state, color, dir, pixel_x, pixel_y)
 	name = color
-	..(loc, age, icon_state, null, dir, pixel_x, pixel_y)
-	if(icon_state)
-		make_crushed_can(icon_state)
-
-	if (!name)//no color, therefore most likely pre-mapped
+	if (!name && mapload)//no color, therefore pre-mapped
 		persistence_type = null
+	. = ..(mapload, age, icon_state, null, dir, pixel_x, pixel_y)
+	if(src.icon_state != initial(src.icon_state)) // /obj/item/trash/initialize() set the icon_state it was given
+		make_crushed_can(src.icon_state)
+
+	if (!name)
 		var/list/random_crushed_cans = list(
 			"Space Cola" = "cola",
 			"Lemon-Lime" = "lemon-lime",
@@ -382,7 +380,7 @@ var/list/crushed_cans_cache = list()
 	starting_materials = list(MAT_PLASTIC = 50, MAT_IRON = 25, MAT_CARDBOARD = 25)
 	w_type=RECYK_PLASTIC
 
-/obj/item/trash/packet/New()
+/obj/item/trash/packet/initialize(mapload)
 	. = ..()
 	if(desc == "")
 		var/thename = "\proper [name]"

@@ -74,9 +74,6 @@
 	var/record_interval = 50
 	var/next_record = 0
 
-/obj/machinery/computer/powermonitor/New()
-	..()
-	power_connection = new(src)
 
 /obj/machinery/computer/powermonitor/Destroy()
 	if(power_connection)
@@ -84,7 +81,8 @@
 	. = ..()
 
 /obj/machinery/computer/powermonitor/initialize()
-	..()
+	power_connection = new(src) // Before ..(): the computer's initialize() calls power_change(), which uses it.
+	. = ..()
 	search()
 	history["supply"] = list()
 	history["demand"] = list()

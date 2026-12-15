@@ -24,8 +24,8 @@
 		if(delete_on_trigger)
 			qdel(src)
 
-/obj/effect/trap/New()
-	..()
+/obj/effect/trap/initialize(mapload)
+	. = ..()
 	invisibility = 101
 
 

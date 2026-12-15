@@ -11,14 +11,21 @@
 	mouse_opacity = 1
 	plane = LYING_MOB_PLANE
 	var/single = 1
+	var/bee_count // A saved pile's number of bees, given to new as its color
 
-/obj/effect/decal/cleanable/bee/New(var/loc, var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
+/obj/effect/decal/cleanable/bee/apply_constructor_args(var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
+	if (isnum(color))
+		bee_count = color
 	..()
-	if (isnum(color) && color > 0)
+
+/obj/effect/decal/cleanable/bee/initialize(mapload)
+	. = ..()
+	if (bee_count > 0)
+		var/bee_state = icon_state
 		src.icon_state = "bees0"
-		var/failsafe = min(color,30)
+		var/failsafe = min(bee_count,30)
 		for (var/i = 1 to failsafe)
-			var/image/I = image(icon,icon_state)
+			var/image/I = image(icon,bee_state)
 			I.pixel_x = rand(-10,10)
 			I.pixel_y = rand(-4,4)
 			I.dir = pick(cardinal)
@@ -36,8 +43,7 @@
 				if (corpse.single)
 					corpse.name += "s"
 					corpse.single = 0
-				qdel(src)
-				return
+				return INITIALIZE_HINT_QDEL
 			else
 				icon_state = "bees0"
 				overlays += I

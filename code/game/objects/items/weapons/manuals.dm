@@ -542,8 +542,8 @@
 	id = 12
 	book_width = 692
 
-/obj/item/weapon/book/manual/security_antag_guide/New(turf/loc)
-	..()
+/obj/item/weapon/book/manual/security_antag_guide/initialize(mapload)
+	. = ..()
 	dat = {"<html>
 				<head>
 				<style>
@@ -1054,8 +1054,8 @@ var/virology_encyclopedia = ""
 	book_height = 516
 
 
-/obj/item/weapon/book/manual/virology_encyclopedia/New()
-	..()
+/obj/item/weapon/book/manual/virology_encyclopedia/initialize(mapload)
+	. = ..()
 	if (!virology_encyclopedia)
 
 		virology_encyclopedia = {"<html>

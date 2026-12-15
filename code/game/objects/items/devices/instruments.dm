@@ -9,18 +9,15 @@
 	force = 10
 	var/requires_mouth = FALSE
 
-/obj/item/device/instrument/New()
-	..()
-	song = new(instrumentId, src)
-	song.instrumentExt = instrumentExt
-
 /obj/item/device/instrument/Destroy()
 	QDEL_NULL(song)
 	..()
 
-/obj/item/device/instrument/initialize()
+/obj/item/device/instrument/initialize(mapload)
+	. = ..()
+	song = new(instrumentId, src)
+	song.instrumentExt = instrumentExt
 	song.tempo = song.sanitize_tempo(song.tempo) // tick_lag isn't set when the map is loaded
-	..()
 
 /obj/item/device/instrument/attack_self(mob/user)
 	if(!user.dexterity_check())

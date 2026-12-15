@@ -27,8 +27,8 @@
 	var/speak_when_spawned = TRUE
 	var/incantation = "ONI SOMA"
 
-/mob/living/simple_animal/hostile/humanoid/wizard/New()
-	..()
+/mob/living/simple_animal/hostile/humanoid/wizard/initialize(mapload)
+	. = ..()
 
 	name = "[pick(wizard_first)] [pick(wizard_second)]"
 	if(speak_when_spawned)
@@ -57,8 +57,8 @@
 	var/mob/creator
 	var/spell/spell
 
-/mob/living/simple_animal/hostile/humanoid/wizard/doppelganger/New()
-	..()
+/mob/living/simple_animal/hostile/humanoid/wizard/doppelganger/initialize(mapload)
+	. = ..()
 	var/spell/S = new /spell/targeted/projectile/magic_missile/spare_stunned
 	spell = S
 	add_spell(S, src)

@@ -23,8 +23,8 @@
 /obj/machinery/implantchair/proc/add_implants()
 
 
-/obj/machinery/implantchair/New()
-	..()
+/obj/machinery/implantchair/initialize(mapload)
+	. = ..()
 	add_implants()
 
 

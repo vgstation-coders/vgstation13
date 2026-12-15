@@ -23,8 +23,8 @@ var/global/list/narsie_list = list()
 	var/ready = TRUE
 
 
-/obj/machinery/singularity/narsie/New()
-	..()
+/obj/machinery/singularity/narsie/initialize(mapload)
+	. = ..()
 	narsie_list.Add(src)
 
 /obj/machinery/singularity/narsie/Destroy()
@@ -53,8 +53,8 @@ var/global/list/narsie_list = list()
 //	var/old_x
 //	var/old_y
 
-/obj/machinery/singularity/narsie/large/New()
-	..()
+/obj/machinery/singularity/narsie/large/initialize(mapload)
+	. = ..()
 	if(announce)
 		if(narnar)
 			spawn()
@@ -523,9 +523,9 @@ var/global/mr_clean_targets = list(
 	consume_range = 0
 	narnar = 0
 
-/obj/machinery/singularity/narsie/large/calm/New()
+/obj/machinery/singularity/narsie/large/calm/initialize(mapload)
 	narsie_cometh = 1//so we don't force a shuttle call
-	..()
+	. = ..()
 	narsie_cometh = 0
 
 /obj/machinery/singularity/narsie/large/calm/pickcultist()

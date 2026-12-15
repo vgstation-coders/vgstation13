@@ -13,8 +13,8 @@
 
 	research_flags = HASOUTPUT
 
-/obj/machinery/r_n_d/blueprinter/New()
-	..()
+/obj/machinery/r_n_d/blueprinter/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/blueprinter,

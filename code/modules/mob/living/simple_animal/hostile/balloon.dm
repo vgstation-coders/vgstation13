@@ -37,8 +37,8 @@
 
 	blooded = FALSE
 
-/mob/living/simple_animal/hostile/balloon/New(atom/A, var/chosen_col, var/new_icon_state)
-	..(A)
+/mob/living/simple_animal/hostile/balloon/initialize(mapload, chosen_col, new_icon_state)
+	. = ..()
 	if(col)
 		if(chosen_col)
 			col = chosen_col

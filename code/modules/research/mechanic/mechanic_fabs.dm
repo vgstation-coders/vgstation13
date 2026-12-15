@@ -46,8 +46,8 @@
 				part_set.Remove(element)
 
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/New()
-	..()
+/obj/machinery/r_n_d/fabricator/mechanic_fab/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/generalfab,

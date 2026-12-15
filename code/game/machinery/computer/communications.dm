@@ -837,7 +837,7 @@ var/list/shuttle_log = list()
 	name = "EMERGENCY MEDICAL SUPPLIES"
 	desc = "Not included: field amputations."
 
-/obj/structure/closet/crate/medical/blob_supplies/New()
+/obj/structure/closet/crate/medical/blob_supplies/initialize(mapload)
 	. = ..()
 	var/list/contains = list(/obj/item/weapon/storage/firstaid/regular,
 					/obj/item/weapon/storage/firstaid/fire,
@@ -853,7 +853,7 @@ var/list/shuttle_log = list()
 	name = "EMERGENCY ENGINEERING SUPPLIES"
 	desc = "Then we will fight it in the dark!"
 
-/obj/structure/closet/crate/engi/blob_supplies/New()
+/obj/structure/closet/crate/engi/blob_supplies/initialize(mapload)
 	. = ..()
 	var/list/contains = list(/obj/item/stack/sheet/metal/bigstack,
 			/obj/item/stack/sheet/glass/glass/bigstack,
@@ -870,7 +870,7 @@ var/list/shuttle_log = list()
 	name = "EMERGENCY WEAPONS SUPPLIES"
 	desc = "Rage, rage against the dying of the light."
 
-/obj/structure/closet/crate/basic/blob_weapons/New()
+/obj/structure/closet/crate/basic/blob_weapons/initialize(mapload)
 	. = ..()
 	var/list/contains = pick(list(/obj/item/weapon/gun/energy/gun,
 			/obj/item/weapon/gun/energy/gun,
@@ -881,8 +881,8 @@ var/list/shuttle_log = list()
 
 // -- Circuit borads
 
-/obj/item/weapon/circuitboard/communications/New()
-	..()
+/obj/item/weapon/circuitboard/communications/initialize(mapload)
+	. = ..()
 	communications_circuitboards.Add(src)
 
 /obj/item/weapon/circuitboard/communications/Destroy()

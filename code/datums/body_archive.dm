@@ -148,7 +148,7 @@ var/list/body_archives = list()
 
 	//Creating our new body
 	var/datum/dna2/record/R = archive.data["dna_records"]
-	var/mob/living/carbon/human/H = new /mob/living/carbon/human(loc, R.dna.species, delay_ready_dna = TRUE)
+	var/mob/living/carbon/human/H = new /mob/living/carbon/human(loc, R.dna.species, TRUE)
 	H.times_cloned = 0
 	H.talkcount = R.talkcount
 	if(R.clown)

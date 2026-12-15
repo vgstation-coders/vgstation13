@@ -8,12 +8,14 @@
 	var/datum/pipe_network/network
 	var/frequency = -1
 
-/obj/machinery/atmospherics/unary/New()
-	..()
+/obj/machinery/atmospherics/unary/initialize(mapload)
+	. = ..()
 	update_dir()
 	air_contents = new
 	air_contents.temperature = T0C
 	air_contents.volume = starting_volume
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/atmospherics/unary/update_dir()
 	initialize_directions = dir
@@ -47,6 +49,17 @@
 	
 /obj/machinery/atmospherics/unary/proc/set_frequency(new_frequency)
 
+// For machines that build themselves from themselves (buildFrom(usr, src)): what buildFrom() sets up besides connecting.
+// A mapped one is connected later, once its neighbours are set up.
+/obj/machinery/atmospherics/unary/proc/dir_setup_from_self()
+	var/obj/item/pipe/self = src // Duck-typed like buildFrom(usr, src): these define pipename and get_pipe_dir()
+	initialize_directions = self.get_pipe_dir()
+	if (self.pipename)
+		name = self.pipename
+	var/turf/T = loc
+	level = T.intact ? LEVEL_ABOVE_FLOOR : LEVEL_BELOW_FLOOR
+	update_planes_and_layers()
+
 /obj/machinery/atmospherics/unary/buildFrom(var/mob/user,var/obj/item/pipe/pipe)
 	dir = pipe.dir
 	initialize_directions = pipe.get_pipe_dir()
@@ -55,10 +68,10 @@
 	var/turf/T = loc
 	level = T.intact ? LEVEL_ABOVE_FLOOR : LEVEL_BELOW_FLOOR
 	update_planes_and_layers()
-	initialize()
+	atmos_init()
 	build_network()
 	if (node1)
-		node1.initialize()
+		node1.atmos_init()
 		node1.build_network()
 	if(pipe.frequency)
 		set_frequency(pipe.frequency)
@@ -96,12 +109,11 @@
 	node1 = null
 	..()
 
-/obj/machinery/atmospherics/unary/initialize()
+/obj/machinery/atmospherics/unary/atmos_init()
 	if(node1)
 		return
 	findAllConnections(initialize_directions)
 	update_icon()
-	add_self_to_holomap()
 
 /obj/machinery/atmospherics/unary/build_network()
 	if(!network && node1)

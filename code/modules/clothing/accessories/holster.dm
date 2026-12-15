@@ -156,8 +156,8 @@
 /obj/item/clothing/accessory/holster/handgun/preloaded
 	var/gun_type
 
-/obj/item/clothing/accessory/holster/handgun/preloaded/New()
-	..()
+/obj/item/clothing/accessory/holster/handgun/preloaded/initialize(mapload)
+	. = ..()
 	if(!holstered && gun_type) // the base type has no gun, and random spawners (Spessmart) can pick it
 		holstered = new gun_type(src)
 		update_icon()
@@ -239,8 +239,8 @@
 /obj/item/clothing/accessory/holster/knife/boot/preloaded
 	var/knife_type
 
-/obj/item/clothing/accessory/holster/knife/boot/preloaded/New()
-	..()
+/obj/item/clothing/accessory/holster/knife/boot/preloaded/initialize(mapload)
+	. = ..()
 	if(!holstered)
 		holstered = new knife_type(src)
 		update_icon()

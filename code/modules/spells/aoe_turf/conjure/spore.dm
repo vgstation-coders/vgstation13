@@ -50,8 +50,8 @@
 	health = 15
 	maxHealth = 15
 
-/mob/living/simple_animal/hostile/blobspore/small/New(loc)
-	..(loc)
+/mob/living/simple_animal/hostile/blobspore/small/initialize(mapload)
+	. = ..(mapload)
 	var/matrix/M = matrix()
 	M.Scale(0.5, 0.5)
 	transform = M

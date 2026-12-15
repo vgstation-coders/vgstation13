@@ -30,7 +30,7 @@
 /obj/machinery/door/table/hack_interact(mob/living/silicon/malf)
 	return electronics ? ..() : null
 
-/obj/machinery/door/table/New()
+/obj/machinery/door/table/initialize(mapload)
 	. = ..()
 	update_adjacent()
 	if(req_access_txt != "0" || req_one_access_txt != "0")

@@ -17,8 +17,8 @@
 /obj/structure/closet/statue/eternal
 	timer = -1
 
-/obj/structure/closet/statue/New(loc, var/mob/living/L)
-
+/obj/structure/closet/statue/initialize(mapload, var/mob/living/L)
+	. = ..()
 	if(isliving(L))
 		if(L.locked_to)
 			L.locked_to = 0
@@ -69,10 +69,7 @@
 			processing_objects.Add(src)
 
 	if(health == 0) //meaning if the statue didn't find a valid target
-		qdel(src)
-		return
-
-	..()
+		return INITIALIZE_HINT_QDEL
 
 /obj/structure/closet/statue/Destroy()
 	processing_objects.Remove(src)

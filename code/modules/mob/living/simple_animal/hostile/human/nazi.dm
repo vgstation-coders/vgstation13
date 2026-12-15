@@ -261,7 +261,7 @@
 
 	var/datum/effect/system/trail/ion_trail
 
-/mob/living/simple_animal/hostile/humanoid/nazi/spacetrooper/New()
+/mob/living/simple_animal/hostile/humanoid/nazi/spacetrooper/initialize(mapload)
 	. = ..()
 	ion_trail = new /datum/effect/system/trail()
 	ion_trail.set_up(src)
@@ -354,7 +354,7 @@
 	if(..())
 		new /obj/item/ammo_casing_gatling(loc)
 
-/mob/living/simple_animal/hostile/mechahitler/New()
+/mob/living/simple_animal/hostile/mechahitler/initialize(mapload)
 	. = ..()
 	ion_trail = new /datum/effect/system/trail()
 	ion_trail.set_up(src)

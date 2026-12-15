@@ -4,7 +4,7 @@
 	name = "paper - 'DJ Listening Outpost'"
 
 /obj/item/weapon/paper/djstation/initialize()
-	..()
+	. = ..()
 	info = "<B>Welcome new owner!</B><BR><BR>You have purchased the latest in listening equipment. The telecommunication setup we created is the best in listening to common and private radio fequencies. Here is a step by step guide to start listening in on those saucy radio channels:<br>\
 	<ol>\
 		<li>Equip yourself with a multi-tool</li>\
@@ -28,7 +28,7 @@
 	name = "paper - 'Ace Reporter Intercom manual'"
 
 /obj/item/weapon/paper/intercoms/initialize()
-	..()
+	. = ..()
 	info = "<B>Welcome new owner!</B><BR><BR>You have purchased the latest in listening equipment. The telecommunication setup we created is the best in listening to common and private radio frequencies.Now to listen to the private channels, you'll have to configure the intercoms.<br>\
 	Here is a list of frequencies for you to listen on.<br>\
 	<ul>\
@@ -64,13 +64,13 @@
 	if(icon_updates)
 		..()
 
-/obj/item/weapon/paper/merchant/New(loc,mob/living/carbon/human/merchant)
+/obj/item/weapon/paper/merchant/initialize(mapload, mob/living/carbon/human/merchant)
+	. = ..()
 	if(merchant)
 		merchant.client.prefs.update_preview_icon(0) //This is necessary because if they don't check their character sheet it never generates!
 		mugshots += fcopy_rsc(merchant.client.prefs.preview_icon_front)
 		mugshots += fcopy_rsc(merchant.client.prefs.preview_icon_side)
 		apply_text(merchant)
-	..()
 
 /obj/item/weapon/paper/merchant/show_text(var/mob/user, var/links = FALSE, var/starred = FALSE)
 	var/index = 1
@@ -130,11 +130,11 @@
 	display_y = 600
 	var/applicant
 
-/obj/item/weapon/paper/traderapplication/New(loc,var/newapp)
-	..()
+/obj/item/weapon/paper/traderapplication/initialize(mapload, var/newapp)
+	. = ..()
 	applicant = newapp
 	if(!applicant)
-		qdel(src)
+		return INITIALIZE_HINT_QDEL
 	info = {"<html><style>
 						body {color: #000000; background: #e7c9a9;}
 						h1 {color: #4444ee; font-size:30px;}
@@ -161,7 +161,7 @@
 	var/list/areastocheck = list()
 
 /obj/item/weapon/paper/inventory/initialize()
-	..()
+	. = ..()
 	var/areafound = FALSE
 	for(var/areatype in areastocheck)
 		var/area/A = locate(areatype) in areas
@@ -185,7 +185,8 @@
 	name = "\improper Armory Inventory Manifest"
 	areastocheck = list(/area/security/armory,/area/security/warden)
 
-/obj/item/weapon/paper/audit/New(loc, user, account, wage, newwage)
+/obj/item/weapon/paper/audit/initialize(mapload, user, account, wage, newwage)
+	. = ..()
 	name = "Wage Audit - [account]"
 	display_x = 500
 	display_y = 600
@@ -206,4 +207,3 @@
 			<I>Central Command Audits Department</I>
 			</body></html>"}
 	CentcommStamp(src)
-	..()

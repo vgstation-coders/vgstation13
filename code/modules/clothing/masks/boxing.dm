@@ -9,8 +9,8 @@
 	siemens_coefficient = 3.0
 	species_fit = list(VOX_SHAPED, GREY_SHAPED, INSECT_SHAPED)
 
-/obj/item/clothing/mask/luchador/New()
-	..()
+/obj/item/clothing/mask/luchador/initialize(mapload)
+	. = ..()
 	speech_filter = new /datum/speech_filter/luchador
 
 /obj/item/clothing/mask/luchador/affect_speech(var/datum/speech/speech, var/mob/living/L)

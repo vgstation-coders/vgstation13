@@ -21,16 +21,13 @@
 	var/init_keyslot2_type = null
 	maxf = 1489
 
-/obj/item/device/radio/headset/New()
+/obj/item/device/radio/headset/initialize()
+	. = ..()
 	if (init_keyslot1_type)
 		keyslot1 = new init_keyslot1_type(src)
 	if (init_keyslot2_type)
 		keyslot2 = new init_keyslot2_type(src)
-	return ..()
-
-/obj/item/device/radio/headset/initialize()
 	recalculateChannels()
-	return ..()
 
 /obj/item/device/radio/headset/talk_into(datum/speech/speech_orig, channel=null)
 	if(!broadcasting)

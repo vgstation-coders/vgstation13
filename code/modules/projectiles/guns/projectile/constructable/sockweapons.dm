@@ -12,8 +12,8 @@
 	w_class = W_CLASS_MEDIUM
 	var/obj/item/clothing/shoes/kneesocks/base_sock = null
 
-/obj/item/weapon/brick_sock/New(var/turf/location, var/obj/item/weapon/brick_sock/basesock)
-	..()
+/obj/item/weapon/brick_sock/initialize(mapload, var/obj/item/weapon/brick_sock/basesock)
+	. = ..()
 	if(basesock)
 		base_sock = basesock
 	else
@@ -35,8 +35,8 @@
 	w_class = W_CLASS_TINY
 	var/obj/item/weapon/soap/base_soap = null
 
-/obj/item/weapon/brick_sock/soap/New(var/turf/location, var/obj/item/weapon/brick_sock/basesock, var/obj/item/weapon/brick_sock/basesoap)
-	..()
+/obj/item/weapon/brick_sock/soap/initialize(mapload, var/obj/item/weapon/brick_sock/basesock, var/obj/item/weapon/brick_sock/basesoap)
+	. = ..()
 	if(basesoap)
 		base_soap = basesoap
 	else

@@ -93,8 +93,8 @@
 	density = 0
 	anchored = 1
 
-/obj/structure/conveyor_assembly/New(loc, var/newdir)
-	. = ..(loc)
+/obj/structure/conveyor_assembly/initialize(mapload, var/newdir)
+	. = ..(mapload)
 	if(newdir)
 		dir = newdir
 

@@ -27,8 +27,8 @@
 	holomap_draw_override = HOLOMAP_DRAW_FULL
 	var/list/mob/living/peepers
 
-/turf/simulated/wall/initialize()
-	..()
+/turf/simulated/wall/initialize(mapload)
+	. = ..()
 	var/turf/simulated/open/OS = GetAbove(src)
 	if(istype(OS))
 		OS.ChangeTurf(/turf/simulated/floor/plating)

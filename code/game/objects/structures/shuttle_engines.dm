@@ -246,7 +246,7 @@ var/list/large_engines = list()
 	layer = HORIZON_EXHAUST_LAYER
 	exhaust_type = /obj/item/projectile/fire_breath/shuttle_exhaust/horizon
 
-/obj/structure/shuttle/engine/propulsion/horizon/New()
+/obj/structure/shuttle/engine/propulsion/horizon/initialize(mapload)
 	. = ..()
 	large_engines += src
 
@@ -284,8 +284,8 @@ var/list/large_engines = list()
 	var/hyperspace_fire_delay = 5 SECONDS
 
 // Named after the ship, which can be a new one every round (see get_ship_name()) and renamed during it
-/obj/structure/shuttle/engine/propulsion/odyssey/New()
-	..()
+/obj/structure/shuttle/engine/propulsion/odyssey/initialize(mapload)
+	. = ..()
 	follow_ship_name()
 
 /obj/structure/shuttle/engine/propulsion/odyssey/name_after_ship()

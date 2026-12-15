@@ -19,13 +19,12 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 4
 
-/mob/living/carbon/slime/purple/adult/New()
-	..()
+/mob/living/carbon/slime/purple/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/darkpurple
 	slime_mutation[2] = /mob/living/carbon/slime/darkblue
 	slime_mutation[3] = /mob/living/carbon/slime/green
 	slime_mutation[4] = /mob/living/carbon/slime/purple
-
 
 /mob/living/carbon/slime/metal
 	colour = "metal"
@@ -37,13 +36,12 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 4
 
-/mob/living/carbon/slime/metal/adult/New()
-	..()
+/mob/living/carbon/slime/metal/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/silver
 	slime_mutation[2] = /mob/living/carbon/slime/yellow
 	slime_mutation[3] = /mob/living/carbon/slime/gold
 	slime_mutation[4] = /mob/living/carbon/slime/metal
-
 
 /mob/living/carbon/slime/orange
 	colour = "orange"
@@ -55,13 +53,12 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 4
 
-/mob/living/carbon/slime/orange/adult/New()
-	..()
+/mob/living/carbon/slime/orange/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/red
 	slime_mutation[2] = /mob/living/carbon/slime/darkpurple
 	slime_mutation[3] = /mob/living/carbon/slime/yellow
 	slime_mutation[4] = /mob/living/carbon/slime/orange
-
 
 /mob/living/carbon/slime/blue
 	colour = "blue"
@@ -73,8 +70,8 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 4
 
-/mob/living/carbon/slime/blue/adult/New()
-	..()
+/mob/living/carbon/slime/blue/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/darkblue
 	slime_mutation[2] = /mob/living/carbon/slime/pink
 	slime_mutation[3] = /mob/living/carbon/slime/silver
@@ -92,13 +89,12 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 4
 
-/mob/living/carbon/slime/darkblue/adult/New()
-	..()
+/mob/living/carbon/slime/darkblue/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/purple
 	slime_mutation[2] = /mob/living/carbon/slime/cerulean
 	slime_mutation[3] = /mob/living/carbon/slime/blue
 	slime_mutation[4] = /mob/living/carbon/slime/darkblue
-
 
 /mob/living/carbon/slime/darkpurple
 	colour = "dark purple"
@@ -110,13 +106,12 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 4
 
-/mob/living/carbon/slime/darkpurple/adult/New()
-	..()
+/mob/living/carbon/slime/darkpurple/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/purple
 	slime_mutation[2] = /mob/living/carbon/slime/sepia
 	slime_mutation[3] = /mob/living/carbon/slime/orange
 	slime_mutation[4] = /mob/living/carbon/slime/darkpurple
-
 
 /mob/living/carbon/slime/yellow
 	colour = "yellow"
@@ -128,13 +123,12 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 4
 
-/mob/living/carbon/slime/yellow/adult/New()
-	..()
+/mob/living/carbon/slime/yellow/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/metal
 	slime_mutation[2] = /mob/living/carbon/slime/bluespace
 	slime_mutation[3] = /mob/living/carbon/slime/orange
 	slime_mutation[4] = /mob/living/carbon/slime/yellow
-
 
 /mob/living/carbon/slime/silver
 	colour = "silver"
@@ -146,13 +140,12 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 4
 
-/mob/living/carbon/slime/silver/adult/New()
-	..()
+/mob/living/carbon/slime/silver/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/metal
 	slime_mutation[2] = /mob/living/carbon/slime/pyrite
 	slime_mutation[3] = /mob/living/carbon/slime/blue
 	slime_mutation[4] = /mob/living/carbon/slime/silver
-
 
 /mob/living/carbon/slime/pink
 	colour = "pink"
@@ -164,11 +157,10 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/pink/adult/New()
-	..()
+/mob/living/carbon/slime/pink/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/lightpink
 	slime_mutation[2] = /mob/living/carbon/slime/pink
-
 
 /mob/living/carbon/slime/red
 	colour = "red"
@@ -180,8 +172,8 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/red/adult/New()
-	..()
+/mob/living/carbon/slime/red/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/oil
 	slime_mutation[2] = /mob/living/carbon/slime/red
 
@@ -195,8 +187,8 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/gold/adult/New()
-	..()
+/mob/living/carbon/slime/gold/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/adamantine
 	slime_mutation[2] = /mob/living/carbon/slime/gold
 
@@ -210,8 +202,8 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/green/adult/New()
-	..()
+/mob/living/carbon/slime/green/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/black
 	slime_mutation[2] = /mob/living/carbon/slime/green
 
@@ -227,8 +219,8 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/lightpink/adult/New()
-	..()
+/mob/living/carbon/slime/lightpink/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/lightpink
 	slime_mutation[2] = /mob/living/carbon/slime/lightpink
 
@@ -242,11 +234,10 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/oil/adult/New()
-	..()
+/mob/living/carbon/slime/oil/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/oil
 	slime_mutation[2] = /mob/living/carbon/slime/oil
-
 
 /mob/living/carbon/slime/black
 	colour = "black"
@@ -258,11 +249,10 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/black/adult/New()
-	..()
+/mob/living/carbon/slime/black/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/black
 	slime_mutation[2] = /mob/living/carbon/slime/black
-
 
 /mob/living/carbon/slime/adamantine
 	colour = "adamantine"
@@ -274,11 +264,10 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/adamantine/adult/New()
-	..()
+/mob/living/carbon/slime/adamantine/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/adamantine
 	slime_mutation[2] = /mob/living/carbon/slime/adamantine
-
 
 /mob/living/carbon/slime/bluespace
 	colour = "bluespace"
@@ -290,11 +279,10 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/bluespace/adult/New()
-	..()
+/mob/living/carbon/slime/bluespace/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/bluespace
 	slime_mutation[2] = /mob/living/carbon/slime/bluespace
-
 
 /mob/living/carbon/slime/pyrite
 	colour = "pyrite"
@@ -306,11 +294,10 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/pyrite/adult/New()
-	..()
+/mob/living/carbon/slime/pyrite/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/pyrite
 	slime_mutation[2] = /mob/living/carbon/slime/pyrite
-
 
 /mob/living/carbon/slime/cerulean
 	colour = "cerulean"
@@ -322,11 +309,10 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/cerulean/adult/New()
-	..()
+/mob/living/carbon/slime/cerulean/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/cerulean
 	slime_mutation[2] = /mob/living/carbon/slime/cerulean
-
 
 /mob/living/carbon/slime/sepia
 	colour = "sepia"
@@ -338,8 +324,8 @@ This allows two random colors of slimes, one of it's own color for sure, and fin
 	slime_lifestage = SLIME_ADULT
 	maxcolorcount = 2
 
-/mob/living/carbon/slime/sepia/adult/New()
-	..()
+/mob/living/carbon/slime/sepia/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/sepia
 	slime_mutation[2] = /mob/living/carbon/slime/sepia
 

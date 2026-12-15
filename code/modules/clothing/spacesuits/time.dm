@@ -45,8 +45,8 @@
 	var/spell/aoe_turf/time_suit/future_jump/futurejump
 	var/spell/aoe_turf/time_suit/past_jump/pastjump
 
-/obj/item/clothing/suit/space/time/New()
-	..()
+/obj/item/clothing/suit/space/time/initialize(mapload)
+	. = ..()
 	timestop = new
 	timestop.suit = src
 	futurejump = new

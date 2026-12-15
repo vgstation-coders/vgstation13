@@ -104,8 +104,8 @@
 
 	var/obj/item/hat = null
 
-/mob/living/simple_animal/hostile/retaliate/snowman/New(loc,nhat)
-	..()
+/mob/living/simple_animal/hostile/retaliate/snowman/initialize(mapload, nhat)
+	. = ..()
 	hat = nhat
 	if(hat)
 		hat.forceMove(src)

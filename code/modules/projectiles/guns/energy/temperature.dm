@@ -21,8 +21,8 @@
 
 	var/dat = ""
 
-/obj/item/weapon/gun/energy/temperature/New()
-	..()
+/obj/item/weapon/gun/energy/temperature/initialize(mapload)
+	. = ..()
 	update_icon()
 	processing_objects.Add(src)
 

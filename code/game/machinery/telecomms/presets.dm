@@ -53,7 +53,7 @@
 	autolinkers = list("receiverA") // link to relay
 
 /obj/machinery/telecomms/receiver/preset_left/initialize()
-	..()
+	. = ..()
 	freq_listening = list(SCI_FREQ, MED_FREQ, SUP_FREQ, SER_FREQ) // science, medical, supply, service
 
 
@@ -65,7 +65,7 @@
 	autolinkers = list("receiverB") // link to relay
 
 /obj/machinery/telecomms/receiver/preset_right/initialize()
-	..()
+	. = ..()
 	freq_listening = list(RESPONSE_FREQ, COMM_FREQ, ENG_FREQ, SEC_FREQ, COMMON_FREQ, AIPRIV_FREQ) //ert, command, engineering, security
 	for(var/i = 1441, i < 1489, i += 2)
 		freq_listening |= i
@@ -82,7 +82,7 @@
 	autolinkers = list("processor1", "science", "medical")
 
 /obj/machinery/telecomms/bus/preset_one/initialize()
-	..()
+	. = ..()
 	freq_listening = list(SCI_FREQ, MED_FREQ)
 
 /obj/machinery/telecomms/bus/preset_two
@@ -91,7 +91,7 @@
 	autolinkers = list("processor2", "supply", "service")
 
 /obj/machinery/telecomms/bus/preset_two/initialize()
-	..()
+	. = ..()
 	freq_listening = list(SUP_FREQ, SER_FREQ)
 
 /obj/machinery/telecomms/bus/preset_three
@@ -100,7 +100,7 @@
 	autolinkers = list("processor3", "security", "command")
 
 /obj/machinery/telecomms/bus/preset_three/initialize()
-	..()
+	. = ..()
 	freq_listening = list(SEC_FREQ, COMM_FREQ)
 
 /obj/machinery/telecomms/bus/preset_four
@@ -109,7 +109,7 @@
 	autolinkers = list("processor4", "engineering", "common")
 
 /obj/machinery/telecomms/bus/preset_four/initialize()
-	..()
+	. = ..()
 	freq_listening = list(ENG_FREQ, COMMON_FREQ, AIPRIV_FREQ)
 	for(var/i = 1441, i < 1489, i += 2)
 		freq_listening |= i
@@ -151,8 +151,8 @@
 /obj/machinery/telecomms/server/presets
 	network = "tcommsat"
 
-/obj/machinery/telecomms/server/presets/New()
-	..()
+/obj/machinery/telecomms/server/presets/initialize(mapload)
+	. = ..()
 	name = id
 
 
@@ -161,7 +161,7 @@
 	autolinkers = list("science")
 
 /obj/machinery/telecomms/server/presets/science/initialize()
-	..()
+	. = ..()
 	freq_listening = list(SCI_FREQ)
 	freq_names = list(SCIENCE = "#993399")
 
@@ -170,7 +170,7 @@
 	autolinkers = list("medical")
 
 /obj/machinery/telecomms/server/presets/medical/initialize()
-	..()
+	. = ..()
 	freq_listening = list(MED_FREQ)
 	freq_names = list(MEDICAL = "#3399CC")
 
@@ -179,7 +179,7 @@
 	autolinkers = list("supply")
 
 /obj/machinery/telecomms/server/presets/supply/initialize()
-	..()
+	. = ..()
 	freq_listening = list(SUP_FREQ)
 	freq_names = list(CARGO = "#54F519")
 
@@ -190,7 +190,7 @@
 	autolinkers = list("service")
 
 /obj/machinery/telecomms/server/presets/service/initialize()
-	..()
+	. = ..()
 	freq_listening = list(SER_FREQ)
 	freq_names = list(SERVICE = "#A17A4E")
 
@@ -199,7 +199,7 @@
 	autolinkers = list("common")
 
 /obj/machinery/telecomms/server/presets/common/initialize()
-	..()
+	. = ..()
 	freq_listening = list(COMMON_FREQ, AIPRIV_FREQ)	//just stick AI private frequency in there until somebody gives it its own server
 	freq_names = list(COMMON = "#008000", AIPRIVATE = "#ff00ff") //ditto
 
@@ -222,7 +222,7 @@
 
 
 /obj/machinery/telecomms/server/presets/command/initialize()
-	..()
+	. = ..()
 	freq_listening = list(COMM_FREQ)
 	freq_names = list(COMMAND = "#193A7A")
 
@@ -232,7 +232,7 @@
 
 
 /obj/machinery/telecomms/server/presets/engineering/initialize()
-	..()
+	. = ..()
 	freq_listening = list(ENG_FREQ)
 	freq_names = list(ENGINEERING = "#A66300")
 
@@ -242,7 +242,7 @@
 
 
 /obj/machinery/telecomms/server/presets/security/initialize()
-	..()
+	. = ..()
 	freq_listening = list(SEC_FREQ)
 	freq_names = list(SECURITY_COMM = "#A30000")
 

@@ -22,11 +22,10 @@ var/list/pathogen_clouds = list()
 	var/modified = FALSE
 	var/moving = TRUE
 
-/obj/effect/pathogen_cloud/New(var/turf/loc, var/mob/sourcemob, var/list/virus, var/isCarrier = TRUE)
-	..()
+/obj/effect/pathogen_cloud/initialize(mapload, var/mob/sourcemob, var/list/virus, var/isCarrier = TRUE)
+	. = ..()
 	if (!loc || !virus || virus.len <= 0)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	sourceIsCarrier = isCarrier
 	pathogen_clouds += src
@@ -57,8 +56,8 @@ var/list/pathogen_clouds = list()
 	target = null
 	..()
 
-/obj/effect/pathogen_cloud/core/New(var/turf/loc, var/mob/sourcemob, var/list/virus)
-	..()
+/obj/effect/pathogen_cloud/core/initialize(mapload, var/mob/sourcemob, var/list/virus)
+	. = ..()
 	if (!loc || !virus || virus.len <= 0)
 		return
 

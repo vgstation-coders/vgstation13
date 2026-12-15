@@ -70,7 +70,8 @@
 /obj/effect/gateway/active/cult/cultify()
 	return
 
-/obj/effect/gateway/active/New()
+/obj/effect/gateway/active/initialize(mapload)
+	. = ..()
 	flick("hole-appear", src)
 	set_light(3)
 	spawn(rand(30,60) SECONDS)

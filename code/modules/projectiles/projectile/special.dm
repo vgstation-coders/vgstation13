@@ -214,8 +214,8 @@
 	icon_state = "kinetic_blast"
 	plane = ABOVE_HUMAN_PLANE
 
-/obj/item/effect/kinetic_blast/New()
-	..()
+/obj/item/effect/kinetic_blast/initialize(mapload)
+	. = ..()
 	spawn(4)
 		qdel(src)
 
@@ -308,8 +308,8 @@
 /obj/item/projectile/fire_breath/straight
 	fire_blast_type = /obj/effect/fire_blast/no_spread
 
-/obj/item/projectile/fire_breath/New(turf/T, var/direction, var/F_Dam, var/P, var/Temp, var/F_Dur)
-	..(T,direction)
+/obj/item/projectile/fire_breath/initialize(mapload, var/direction, var/F_Dam, var/P, var/Temp, var/F_Dur)
+	. = ..(mapload, direction)
 	if(F_Dam)
 		fire_damage = F_Dam
 	if(P)
@@ -439,8 +439,8 @@
 /obj/item/projectile/puke
 	icon_state = "projectile_puke"
 
-/obj/item/projectile/puke/New()
-	..()
+/obj/item/projectile/puke/initialize(mapload)
+	. = ..()
 	create_reagents(500)
 	make_reagents()
 

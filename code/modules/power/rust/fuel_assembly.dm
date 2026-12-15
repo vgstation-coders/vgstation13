@@ -9,7 +9,7 @@
 	var/percent_depleted = 1
 	layer = ABOVE_OBJ_LAYER
 
-/obj/item/weapon/fuel_assembly/New()
+/obj/item/weapon/fuel_assembly/initialize(mapload)
 	. = ..()
 	rod_current_quantities = list()
 	rod_starting_quantities = list()

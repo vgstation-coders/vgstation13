@@ -23,23 +23,28 @@
 	new /obj/structure/cult_legacy/tome(loc)
 	..()
 
-/obj/machinery/computer/New()
-	..()
-	if(world.has_round_started())
-		if(!(computer_flags & NO_ONOFF_ANIMS))
-			anim(target = src, a_icon = 'icons/obj/computer.dmi', flick_anim = on_flick)
-		initialize()
+/obj/machinery/computer/initialize(mapload, obj/item/weapon/circuitboard/board)
+	. = ..()
+	if(board)
+		apply_board(board)
+	if(!mapload && !(computer_flags & NO_ONOFF_ANIMS))
+		anim(target = src, a_icon = 'icons/obj/computer.dmi', flick_anim = on_flick)
 	if (icon_state == "old")
 		moody_state = "overlay_computer_old"//I hate doing that but a bunch of computers got varedited in maps so this covers them
+	power_change(TRUE)
+	
+//Takes the settings the board it was built from carries, before the computer sets itself up with them.
+/obj/machinery/computer/proc/apply_board(obj/item/weapon/circuitboard/board)
+	return
+
+//Puts the computer's settings on the board it leaves behind when taken apart, for apply_board() when it's rebuilt.
+/obj/machinery/computer/proc/save_to_board(obj/item/weapon/circuitboard/board)
+	return
 
 /obj/machinery/computer/Cross(atom/movable/mover, turf/target, height=1.5, air_group = 0)
 	if(istype(mover) && mover.checkpass(pass_flags_self))
 		return 1
 	return ..()
-
-/obj/machinery/computer/initialize()
-	..()
-	power_change(TRUE)
 
 /obj/machinery/computer/process()
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))
@@ -170,6 +175,7 @@
 			CC = new circuit( A )
 		else
 			CC.forceMove(A)
+		save_to_board(CC)
 		A.circuit = CC
 		A.anchored = 1
 		A.empproof = empproof // Transfer status

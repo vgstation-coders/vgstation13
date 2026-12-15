@@ -113,7 +113,8 @@
 	var/triggerproc = "explode" //name of the proc thats called when the mine is triggered
 	var/triggered = 0
 
-/obj/effect/meatgrinder/New()
+/obj/effect/meatgrinder/initialize(mapload)
+	. = ..()
 	icon_state = "blob"
 
 /obj/effect/meatgrinder/Crossed(AM as mob|obj)

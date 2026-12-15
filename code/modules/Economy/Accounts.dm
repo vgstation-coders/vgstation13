@@ -207,11 +207,11 @@ var/init_station_funds = 0
 
 	machine_flags = EMAGGABLE | WRENCHMOVE | FIXED2WORK | EJECTNOTDEL
 
-/obj/machinery/account_database/New(loc)
-	..(loc)
+// The accounts, and the database itself, must exist before any purchasing machine initializes and links to them.
+INITIALIZE_IMMEDIATE(/obj/machinery/account_database)
 
-	update_moody_light('icons/lighting/moody_lights.dmi', "overlay_account")
-
+/obj/machinery/account_database/initialize(mapload)
+	. = ..()
 	if(!station_account)
 		create_station_account()
 
@@ -224,16 +224,12 @@ var/init_station_funds = 0
 	if(!current_date_string)
 		current_date_string = "[time2text(world.timeofday, "DD")] [time2text(world.timeofday, "Month")], [game_year]"
 
-	machine_id = "[station_name()] Account Database #[multinum_display(num_financial_database,4)]"
-	num_financial_database++
-
 	account_DBs += src
 
-	if(ticker)
-		initialize()
+	update_moody_light('icons/lighting/moody_lights.dmi', "overlay_account")
 
-/obj/machinery/account_database/initialize()
-	..()
+	machine_id = "[station_name()] Account Database #[multinum_display(num_financial_database,4)]"
+	num_financial_database++
 
 	if(z == map.zCentcomm && isnull(centcomm_account_db))
 		centcomm_account_db = src

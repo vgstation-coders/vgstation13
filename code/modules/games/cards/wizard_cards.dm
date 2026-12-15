@@ -57,7 +57,7 @@ var/global/list/wizard_cards_normal = list(
 
 	var/datum/context_click/wizard_card/card_use
 
-/obj/item/toy/singlecard/wizard/New()
+/obj/item/toy/singlecard/wizard/initialize(mapload)
 	.=..()
 
 	card_use = new(src)
@@ -264,8 +264,8 @@ var/global/list/wizard_cards_normal = list(
 	w_class = W_CLASS_TINY
 	can_only_hold = list("/obj/item/toy/wizard_card","/obj/item/weapon/reagent_containers/food/snacks/chocofrog")
 
-/obj/item/weapon/storage/bag/wiz_cards/full/New()
-	..()
+/obj/item/weapon/storage/bag/wiz_cards/full/initialize(mapload)
+	. = ..()
 	new /obj/item/toy/cards/wizard/full(src)
 
 /obj/item/toy/cards/wizard
@@ -302,8 +302,8 @@ var/global/list/wizard_cards_normal = list(
 	icon_state = "cardpack_open"
 	.=..()
 
-/obj/item/weapon/storage/bag/wiz_cards/frog/New()
-	..()
+/obj/item/weapon/storage/bag/wiz_cards/frog/initialize(mapload)
+	. = ..()
 	contents += new /obj/item/weapon/reagent_containers/food/snacks/chocofrog
 	var/card
 	if(prob(80)) //80% chance for a classic card, 20% for a legendary

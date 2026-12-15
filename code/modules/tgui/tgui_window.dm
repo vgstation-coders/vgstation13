@@ -58,7 +58,7 @@
  * optional inline_js string - Custom JS to inject.
  * optional inline_css string - Custom CSS to inject.
  */
-/datum/tgui_window/initialize(
+/datum/tgui_window/proc/initialize(
 		strict_mode = FALSE,
 		fancy = FALSE,
 		assets = list(),

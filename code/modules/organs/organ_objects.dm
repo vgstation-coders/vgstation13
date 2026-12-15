@@ -46,8 +46,8 @@
 		bitten(user)
 		return
 
-/obj/item/organ/internal/New()
-	..()
+/obj/item/organ/internal/initialize(mapload)
+	. = ..()
 	create_reagents(5)
 	if(!robotic)
 		processing_objects += src

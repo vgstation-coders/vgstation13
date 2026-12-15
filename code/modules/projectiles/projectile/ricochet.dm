@@ -378,7 +378,7 @@
 /obj/structure/ricochet_trail/dissolvable()
 	return 0
 
-/obj/structure/ricochet_trail/New()
+/obj/structure/ricochet_trail/initialize(mapload)
 	. = ..()
 	spawn(30)
 		qdel(src)
@@ -395,8 +395,7 @@
 /obj/structure/ricochet_bump/dissolvable()
 	return 0
 
-/obj/structure/ricochet_bump/New()
+/obj/structure/ricochet_bump/initialize(mapload)
 	. = ..()
 	spawn(30)
 		qdel(src)
-

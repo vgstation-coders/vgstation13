@@ -8,9 +8,6 @@
 	var/acidic = FALSE
 	var/hatching = TRUE
 
-/obj/item/fish_eggs/New()
-	..()
-
 /obj/item/fish_eggs/goldfish
 	name = "goldfish eggs"
 	desc = "Goldfish eggs, surprisingly, don't contain actual gold."
@@ -84,8 +81,8 @@
 	icon_state = "catfish_eggs"
 	fish_type = "lobster"
 
-/obj/item/fish_eggs/seadevil/New()
-	..()
+/obj/item/fish_eggs/seadevil/initialize(mapload)
+	. = ..()
 	processing_objects += src
 
 /obj/item/fish_eggs/seadevil/process()

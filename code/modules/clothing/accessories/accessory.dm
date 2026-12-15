@@ -22,8 +22,8 @@
 	var/accessory_overlay_icon = 'icons/obj/clothing/accessory_overlays.dmi'
 	var/accessory_overlay_state = null
 
-/obj/item/clothing/accessory/New()
-	..()
+/obj/item/clothing/accessory/initialize(mapload)
+	. = ..()
 	if(isnull(worn_state))
 		worn_state = icon_state
 	if(isnull(accessory_overlay_state))
@@ -544,8 +544,8 @@ var/global/list/rad_patches = list()
 	w_class = W_CLASS_TINY
 	w_type = RECYK_METAL
 
-/obj/item/clothing/accessory/rad_patch/New()
-	..()
+/obj/item/clothing/accessory/rad_patch/initialize(mapload)
+	. = ..()
 	rad_patches.Add(src)
 
 /obj/item/clothing/accessory/rad_patch/Destroy()

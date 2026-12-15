@@ -11,8 +11,8 @@
 	var/impact_sound = 'sound/effects/pop.ogg'
 	var/ash_suffix = "bl"
 
-/obj/item/ashtray/New()
-	..()
+/obj/item/ashtray/initialize(mapload)
+	. = ..()
 	pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
 	pixel_x = rand(-6, 6) * PIXEL_MULTIPLIER
 

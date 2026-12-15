@@ -16,8 +16,14 @@
 
 	var/obj/machinery/power/battery_port/connected_to
 
-/obj/machinery/power/battery/portable/New()
+
+/obj/machinery/power/battery/portable/Destroy()
+	if(connected_to)
+		connected_to.disconnect_battery()
 	..()
+
+/obj/machinery/power/battery/portable/initialize()
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/port_smes,
@@ -34,14 +40,6 @@
 	)
 
 	RefreshParts()
-
-/obj/machinery/power/battery/portable/Destroy()
-	if(connected_to)
-		connected_to.disconnect_battery()
-	..()
-
-/obj/machinery/power/battery/portable/initialize()
-	..()
 	if(anchored)
 		var/obj/machinery/power/battery_port/port = locate() in src.loc
 		if(port)

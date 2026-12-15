@@ -22,8 +22,8 @@
 	)
 	paintable = 1
 
-/obj/mecha/combat/durand/New()
-	..()
+/obj/mecha/combat/durand/initialize(mapload)
+	. = ..()
 	intrinsic_spells = list(new /spell/mech/durand/defence_mode(src))
 /*
 	weapons += new /datum/mecha_weapon/ballistic/lmg(src)

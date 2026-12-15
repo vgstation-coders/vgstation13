@@ -21,8 +21,8 @@
 	new /datum/artifact_postmortem_data(src)
 	..()
 
-/obj/machinery/replicator/New()
-	..()
+/obj/machinery/replicator/initialize(mapload)
+	. = ..()
 
 	var/list/viables = list(
 		//Medical

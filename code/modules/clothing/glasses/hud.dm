@@ -8,8 +8,8 @@
 	var/list/stored_huds = list() // Stores a hud datum instance to apply to a mob
 	var/list/hud_types = list() // What HUD the glasses provides, if any
 
-/obj/item/clothing/glasses/hud/New()
-	..()
+/obj/item/clothing/glasses/hud/initialize(mapload)
+	. = ..()
 	if(hud_types.len)
 		for(var/H in hud_types)
 			if(ispath(H))
@@ -96,8 +96,8 @@
 	var/on = FALSE
 	var/datum/visioneffect/pathogen/stored_pathogen_hud = null
 
-/obj/item/clothing/glasses/hud/health/cmo/New()
-	..()
+/obj/item/clothing/glasses/hud/health/cmo/initialize(mapload)
+	. = ..()
 	stored_pathogen_hud = new /datum/visioneffect/pathogen
 
 /obj/item/clothing/glasses/hud/health/cmo/attack_self(mob/user)
@@ -211,8 +211,8 @@
 	var/static/list/clothing_choices = null
 	var/full_access = FALSE
 
-/obj/item/clothing/glasses/hud/security/sunglasses/syndishades/New()
-	..()
+/obj/item/clothing/glasses/hud/security/sunglasses/syndishades/initialize(mapload)
+	. = ..()
 	if(!clothing_choices)
 		clothing_choices = list()
 		for(var/Type in existing_typesof(/obj/item/clothing/glasses) - /obj/item/clothing/glasses - typesof(/obj/item/clothing/glasses/hud/security/sunglasses/syndishades))

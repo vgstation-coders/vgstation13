@@ -16,8 +16,8 @@
 	set category = "Object"
 	MiddleAltClick(usr)
 
-/obj/item/weapon/reagent_containers/food/New()
-	..()
+/obj/item/weapon/reagent_containers/food/initialize(mapload)
+	. = ..()
 	if(!isnull(on_spawn_randomized_x))
 		src.pixel_x = rand(-on_spawn_randomized_x, on_spawn_randomized_x) * PIXEL_MULTIPLIER
 	if(!isnull(on_spawn_randomized_y))
@@ -53,8 +53,8 @@
 		icon_state = initial(icon_state)
 		desc = initial(desc)
 
-/obj/item/weapon/reagent_containers/food/dipping_sauce/New()
-	..()
+/obj/item/weapon/reagent_containers/food/dipping_sauce/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(DIPPING_SAUCE,30)
 
 /obj/item/weapon/reagent_containers/food/dipping_sauce/attackby(obj/item/weapon/reagent_containers/food/snacks/S, mob/user) //Dipping sauce is not a snack because you can't just pick it up and eat it. Instead, you need to dip snacks in it.
@@ -102,8 +102,8 @@
 	icon = 'icons/obj/food.dmi'
 	icon_state = "chipbasket-full"
 
-/obj/item/weapon/chipbasket/New()
-	..()
+/obj/item/weapon/chipbasket/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 10)
 		new /obj/item/weapon/reagent_containers/food/snacks/tortillachip(src)
 
@@ -143,8 +143,8 @@
 	bitesize = 4
 	icon_state = "tortillachip"
 
-/obj/item/weapon/reagent_containers/food/snacks/tortillachip/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/tortillachip/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,1)
 
 /obj/structure/poutineocean

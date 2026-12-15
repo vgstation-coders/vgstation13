@@ -76,8 +76,8 @@
 	else
 		icon_state = "teslacannon"
 
-/obj/item/weapon/gun/tesla/preloaded/New()
-	..()
+/obj/item/weapon/gun/tesla/preloaded/initialize(mapload)
+	. = ..()
 	loaded_capacitor = new /obj/item/weapon/stock_parts/capacitor/adv/super/pre_charged
 
 /obj/item/weapon/stock_parts/capacitor/adv/super/pre_charged

@@ -38,9 +38,9 @@
 
 	var/mob/living/silicon/ai/controlling_malf = null
 
-/obj/machinery/turret/New()
+/obj/machinery/turret/initialize(mapload)
 //	targets = new
-	..()
+	. = ..()
 	spawn(10)
 		update_gun()
 
@@ -396,6 +396,7 @@
 	var/lethal = 0
 	var/locked = 1
 	var/area/control_area //Can be area name, path or nothing.
+	var/unresolved_control_area //set while the map is still loading and the referenced area doesn't exist yet
 	var/ailock = 0 //AI cannot use this
 	req_access = list(access_ai_upload)
 
@@ -403,24 +404,37 @@
 
 	machine_flags = EMAGGABLE
 
-/obj/machinery/turretid/New()
-	..()
-	if(!control_area)
-		control_area = get_area(src)
-	else if(ispath(control_area))
-		control_area = locate(control_area)
-	else if(istext(control_area))
-		var/path = text2path(control_area)
-		if(path)
-			control_area = locate(path)
-		else
-			for(var/area/A in areas)
-				if(cmptext(A.name, control_area))
-					control_area = A
-					break
 
-	ASSERT(isarea(control_area))
+/obj/machinery/turretid/initialize()
+	. = ..()
+	unresolved_control_area = control_area
+	ASSERT(resolve_control_area())
 	updateTurrets() //Updates the turrets and the icon if an instance is made that is not set to stun by default
+
+/obj/machinery/turretid/proc/resolve_control_area()
+	var/target_area = unresolved_control_area
+	if(!target_area)
+		target_area = control_area
+
+	if(!target_area)
+		control_area = get_area(src)
+	else if(ispath(target_area))
+		for(var/area/A in areas)
+			if(A.type == target_area)
+				control_area = A
+				break
+	else if(istext(target_area))
+		var/path = text2path(target_area)
+		var/target_name = format_text(target_area)
+		for(var/area/A in areas)
+			if((path && A.type == path) || (!path && (cmptext(format_text(A.name), target_name) || cmptext(format_text(initial(A.name)), target_name))))
+				control_area = A
+				break
+
+	if(isarea(control_area))
+		unresolved_control_area = null
+		return TRUE
+	return FALSE
 
 /obj/machinery/turretid/emag_act(mob/user)
 	if(!emagged)
@@ -614,8 +628,8 @@
 	icon = 'icons/obj/turrets.dmi'
 	icon_state = "gun_turret"
 
-/obj/structure/turret/gun_turret/New()
-	..()
+/obj/structure/turret/gun_turret/initialize(mapload)
+	. = ..()
 	roulette_projectiles = existing_typesof(/obj/item/projectile) - restricted_roulette_projectiles
 	for(var/projectile_types in restrict_with_subtypes)
 		roulette_projectiles -= typesof(projectile_types)

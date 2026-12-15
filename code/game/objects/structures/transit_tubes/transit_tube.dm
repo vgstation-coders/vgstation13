@@ -16,8 +16,8 @@
 
 
 
-/obj/structure/transit_tube/New(var/loc, var/icon_state_override = null, var/dir_override = null)
-	. = ..(loc)
+/obj/structure/transit_tube/initialize(mapload, var/icon_state_override = null, var/dir_override = null)
+	. = ..(mapload)
 
 	if(dir_override)
 		dir = dir_override

@@ -15,8 +15,8 @@
 	var/created_name = null
 	var/busy = 0
 
-/obj/structure/door_assembly/New()
-	..()
+/obj/structure/door_assembly/initialize(mapload)
+	. = ..()
 	update_state()
 
 /obj/structure/door_assembly/door_assembly_com

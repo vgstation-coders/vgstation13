@@ -10,8 +10,8 @@ var/global/media_receivers=list()
 	var/media_frequency = 1234 // 123.4 MHz
 	var/media_crypto    = null // Crypto key
 
-/obj/machinery/media/receiver/New()
-	..()
+/obj/machinery/media/receiver/initialize(mapload)
+	. = ..()
 	connect_frequency()
 
 /obj/machinery/media/receiver/examine(mob/user)

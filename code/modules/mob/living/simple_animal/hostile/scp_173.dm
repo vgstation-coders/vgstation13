@@ -31,9 +31,6 @@
 	var/scare_cooldown_time = 5 SECONDS
 	blooded = FALSE
 
-/mob/living/simple_animal/scp_173/New()
-	. = ..()
-
 /mob/living/simple_animal/scp_173/Life()
 	if(timestopped)
 		return 0 //Under effects of time magick

@@ -14,8 +14,8 @@
 	icon_classic = "blob_resource"
 
 //obj/effect/blob/resource/New(loc,newlook = "new")
-/obj/effect/blob/resource/New(loc,newlook = null)
-	..()
+/obj/effect/blob/resource/initialize(mapload, newlook = null)
+	. = ..()
 	blob_resources += src
 
 	if(icon_size == 64)

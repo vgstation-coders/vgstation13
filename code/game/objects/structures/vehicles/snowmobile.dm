@@ -35,8 +35,8 @@
 	name = "universal snowmobile key"
 	desc = "An universal ignition key for use with Nanotrasen's snowmobile brand, NT patented cheap ignition lock systems means that any snowmobile can be driven with it. Useful to have when everything goes to hell."
 
-/obj/item/key/snowmobile/universal/initialize()
-	return
+/obj/item/key/snowmobile/universal/pair()
+	return // Just don't pair it to anything
 
 /obj/structure/bed/chair/vehicle/snowmobile/universal
 	desc = "A Nanotrasen motorized vehicle with kelvar tracks designed for use in snowy environments. It's also equipped to handle frozen terrain and road surfaces, but will perform poorly indoors. This one has NT patented universal ignition for easier vehicle 'borrowing'."
@@ -55,8 +55,8 @@ var/list/security_cruisers = list()
 	icon_state = "snowcurity"
 	headlights = FALSE
 
-/obj/structure/bed/chair/vehicle/snowmobile/security/New()
-	..()
+/obj/structure/bed/chair/vehicle/snowmobile/security/initialize(mapload)
+	. = ..()
 	new /datum/action/vehicle/toggle_headlights/siren(src)
 
 /obj/structure/bed/chair/vehicle/snowmobile/security/process()

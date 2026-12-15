@@ -35,8 +35,8 @@
 /obj/item/weapon/gun/projectile/isHandgun() //fffuuuuuuck non-abstract base types
 	return TRUE
 
-/obj/item/weapon/gun/projectile/New()
-	..()
+/obj/item/weapon/gun/projectile/initialize(mapload)
+	. = ..()
 	if(mag_type && load_method == 2 && spawn_mag)
 		stored_magazine = new mag_type(src)
 		chamber_round()

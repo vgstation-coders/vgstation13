@@ -122,7 +122,7 @@
 	cost = RUIN_COST_MEDIUM
 
 /datum/map_element/ruin/laundromat
-	file_path = "maps/ruins/generic/laundromat_ruin.dmm"
+	file_path = "maps/ruins/generic/Laundromat_ruin.dmm"
 	ruin_type = RUIN_TYPE_GENERIC|RUIN_TYPE_URBAN
 	cost = RUIN_COST_HEAVY
 

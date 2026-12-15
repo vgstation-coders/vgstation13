@@ -17,8 +17,8 @@ var/list/obj/machinery/holosign/holosigns = list()
 
 	light_color = "#6496FA"
 
-/obj/machinery/holosign/New()
-	..()
+/obj/machinery/holosign/initialize(mapload)
+	. = ..()
 	holosigns += src
 	update_icon()
 
@@ -104,8 +104,8 @@ var/list/obj/machinery/holosign/holosigns = list()
 	idle_power_usage = 2
 	active_power_usage = 4
 
-/obj/machinery/holosign_switch/New(var/turf/loc)
-	..()
+/obj/machinery/holosign_switch/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/machinery/holosign_switch/Destroy()

@@ -21,8 +21,8 @@ var/list/razed_large_artifacts = list()//destroyed while still inside a rock wal
 	var/analyzed = 0 //set to 1 after having been analyzed successfully
 	var/safe_delete = FALSE
 
-/obj/machinery/artifact/New(location, find_id, generate_effect = 1)
-	..()
+/obj/machinery/artifact/initialize(mapload, find_id, generate_effect = 1)
+	. = ..()
 	if(find_id)
 		artifact_id = find_id
 	else

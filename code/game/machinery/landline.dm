@@ -23,8 +23,9 @@
 	var/is_dialtone_looping = FALSE
 	var/is_endcall_looping = FALSE
 
-/obj/landline/New(var/obj/A=loc)
-	attached_to = A
+/obj/landline/initialize(mapload)
+	. = ..()
+	attached_to = loc
 	linked_phone = new phone_type (src)
 	linked_phone.linked_landline = src
 	phone = linked_phone

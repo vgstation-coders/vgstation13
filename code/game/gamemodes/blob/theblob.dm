@@ -56,8 +56,9 @@ var/list/blob_overminds = list()
 	return
 
 
-//obj/effect/blob/New(turf/loc,newlook = "new",no_morph = 0) HALLOWEEN
-/obj/effect/blob/New(turf/loc,newlook = null,no_morph = 0)
+//obj/effect/blob/initialize(mapload,newlook = "new",no_morph = 0) HALLOWEEN
+/obj/effect/blob/initialize(mapload, newlook = null, no_morph = 0)
+	. = ..()
 	if(newlook)
 		looks = newlook
 	update_looks()
@@ -77,7 +78,6 @@ var/list/blob_overminds = list()
 			for(var/obj/effect/blob/B in orange(src,1))
 				B.update_icon()
 
-	..(loc)
 	for(var/atom/A in loc)
 		A.blob_act(0,src)
 
@@ -444,7 +444,7 @@ var/list/blob_looks_player = list(//Options available to players
 
 	if(!T)
 		return 0
-	var/obj/effect/blob/normal/B = new(src.loc, newlook = looks)
+	var/obj/effect/blob/normal/B = new(src.loc, looks)
 	B.setDensity(TRUE)
 
 	if(icon_size == 64)
@@ -485,9 +485,9 @@ var/list/blob_looks_player = list(//Options available to players
 	if(!ispath(type))
 		error("[type] is an invalid type for the blob.")
 	if(special) //Send additional information to the New()
-		new type(src.loc, 200, null, 1, 1, newlook = looks)
+		new type(src.loc, 200, null, 1, 1, looks)
 	else
-		var/obj/effect/blob/B = new type(src.loc, newlook = looks)
+		var/obj/effect/blob/B = new type(src.loc, looks)
 		B.dir = dir
 	spawning = 1//so we don't show red severed connections
 	manual_remove = 1
@@ -513,10 +513,10 @@ var/list/blob_looks_player = list(//Options available to players
 	health = 21
 	layer = BLOB_BASE_LAYER
 
-/obj/effect/blob/normal/New(turf/loc,newlook = null,no_morph = 0)
-	if (!asleep)
+/obj/effect/blob/normal/initialize(mapload, newlook = null, no_morph = 0)
+	. = ..()
+	if (!asleep && dir == initial(dir))
 		dir = pick(cardinal)
-	..()
 
 /obj/effect/blob/normal/Delete()
 	..()

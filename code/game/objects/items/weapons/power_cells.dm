@@ -29,8 +29,8 @@
 	electrocute_mob(user, get_area(src), src, 2)
 	return (SUICIDE_ACT_FIRELOSS)
 
-/obj/item/weapon/cell/empty/New()
-	..()
+/obj/item/weapon/cell/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
 /obj/item/weapon/cell/crap
@@ -42,8 +42,8 @@
 	starting_materials = list(MAT_IRON = 700, MAT_GLASS = 40)
 	rating = 1
 
-/obj/item/weapon/cell/crap/empty/New()
-	..()
+/obj/item/weapon/cell/crap/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
 /obj/item/weapon/cell/crap/better
@@ -52,8 +52,8 @@
 	maxcharge = 700 //for the ion carbine
 	rating = 3
 
-/obj/item/weapon/cell/crap/better/empty/New()
-	..()
+/obj/item/weapon/cell/crap/better/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
 /obj/item/weapon/cell/crap/worse
@@ -62,8 +62,8 @@
 	maxcharge = 250
 	rating = 0
 
-/obj/item/weapon/cell/crap/worse/empty/New()
-	..()
+/obj/item/weapon/cell/crap/worse/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
 /obj/item/weapon/cell/secborg
@@ -75,8 +75,8 @@
 	rating = 2
 
 
-/obj/item/weapon/cell/secborg/empty/New()
-	..()
+/obj/item/weapon/cell/secborg/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
 /obj/item/weapon/cell/miningborg
@@ -88,8 +88,8 @@
 	rating = 2
 
 
-/obj/item/weapon/cell/miningborg/empty/New()
-	..()
+/obj/item/weapon/cell/miningborg/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
 
@@ -111,8 +111,8 @@
 	maxcharge = 15000
 	rating = 9
 
-/obj/item/weapon/cell/high/empty/New()
-	..()
+/obj/item/weapon/cell/high/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
 /obj/item/weapon/cell/super
@@ -123,8 +123,8 @@
 	starting_materials = list(MAT_IRON = 700, MAT_GLASS = 70)
 	rating = 10
 
-/obj/item/weapon/cell/super/empty/New()
-	..()
+/obj/item/weapon/cell/super/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
 /obj/item/weapon/cell/hyper
@@ -135,8 +135,8 @@
 	starting_materials = list(MAT_IRON = 700, MAT_GLASS = 80)
 	rating = 11
 
-/obj/item/weapon/cell/hyper/empty/New()
-	..()
+/obj/item/weapon/cell/hyper/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
 /obj/item/weapon/cell/potato
@@ -232,8 +232,8 @@
 	starting_materials = list(MAT_IRON = 700, MAT_GLASS = 80)
 	rating = 15
 
-/obj/item/weapon/cell/infinite/New()
-	..()
+/obj/item/weapon/cell/infinite/initialize(mapload)
+	. = ..()
 	desc = "This cell is the latest in NT technology, having the capability to perpetually recharge itself. It has a power rating of Infinity!"
 
 /obj/item/weapon/cell/infinite/use()
@@ -249,8 +249,8 @@
 	starting_materials = list(MAT_IRON = 700, MAT_GLASS = 80)
 	rating = 12
 
-/obj/item/weapon/cell/ultra/empty/New()
-	..()
+/obj/item/weapon/cell/ultra/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
 /obj/item/weapon/cell/rad
@@ -263,12 +263,12 @@
 	var/damaged = FALSE
 	rating = 13
 
-/obj/item/weapon/cell/rad/empty/New()
-	..()
+/obj/item/weapon/cell/rad/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
-/obj/item/weapon/cell/rad/New()
-	..()
+/obj/item/weapon/cell/rad/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/weapon/cell/rad/Destroy()
@@ -342,8 +342,8 @@
 	charge_rate = 250
 	rating = 14
 
-/obj/item/weapon/cell/rad/large/empty/New()
-	..()
+/obj/item/weapon/cell/rad/large/empty/initialize(mapload)
+	. = ..()
 	charge = 0
 
 
@@ -356,10 +356,11 @@
 	item_state = "cell"
 	origin_tech = Tc_POWERSTORAGE + "=1"
 
-/obj/item/weapon/cell/leadacid/New(var/loc,var/quality=1)
+/obj/item/weapon/cell/leadacid/initialize(mapload, var/quality=1)
+	. = ..()
 	maxcharge*=quality
 	rating*=quality
-	..()
+	charge = maxcharge // The parent filled us up to the unscaled maxcharge
 	if(quality < 1)
 		name = "improvised " + name
 	else if(quality > 1.5)

@@ -205,7 +205,7 @@ var/MAX_EXPLOSION_RANGE = 32
 #define	NOREACT 				(1<<13) // Reagents don't react inside this container.
 #define TIMELESS				(1<<14) // Immune to time manipulation.
 #define SILENTCONTAINER			(1<<15) //reactions inside make no noise
-#define ATOM_INITIALIZED 		(1<<16) // initialize() was called
+//define <> 						(1<<16)
 //define <>						(1<<17)
 //define <>						(1<<18)
 //define <>						(1<<19)

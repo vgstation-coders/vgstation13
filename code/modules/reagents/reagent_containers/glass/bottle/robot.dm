@@ -6,8 +6,8 @@
 	volume = 60
 	var/reagent = ""
 
-/obj/item/weapon/reagent_containers/glass/bottle/robot/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/bottle/robot/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(reagent, 60)
 
 /obj/item/weapon/reagent_containers/glass/bottle/robot/restock(nanobots = FALSE)

@@ -614,7 +614,7 @@
 	hide_from(usr)
 	mass_remove(T)
 
-/obj/item/weapon/storage/New()
+/obj/item/weapon/storage/initialize(mapload)
 	. = ..()
 
 	if(allow_quick_empty)

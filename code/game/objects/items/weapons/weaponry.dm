@@ -193,8 +193,8 @@
 	flags = FPRINT | SLOWDOWN_WHEN_CARRIED
 	slowdown = 0.999
 
-/obj/item/weapon/kitchen/utensil/knife/tactical/New()
-	..()
+/obj/item/weapon/kitchen/utensil/knife/tactical/initialize(mapload)
+	. = ..()
 	if(Holiday == APRIL_FOOLS_DAY)
 		slowdown = 0.8
 
@@ -274,14 +274,13 @@
 /obj/item/weapon/melee/bone_hammer/afterattack(atom/target, mob/user, proximity_flag, click_parameters)
 	user.delayNextAttack(50) //five times the regular attack delay
 
-/obj/item/weapon/melee/bone_hammer/New(atom/A, var/p_borer = null)
-	..(A)
+/obj/item/weapon/melee/bone_hammer/initialize(mapload, var/p_borer = null)
+	. = ..(mapload)
 	if(istype(p_borer, /mob/living/simple_animal/borer))
 		parent_borer = p_borer
 	if(!parent_borer)
-		qdel(src)
-	else
-		processing_objects.Add(src)
+		return INITIALIZE_HINT_QDEL
+	processing_objects.Add(src)
 
 /obj/item/weapon/melee/bone_hammer/Destroy()
 	if(parent_borer)
@@ -333,8 +332,8 @@
 		"blade_10" = null)
 	var/image/base_overlay		//This is a workaround for underlays somehow not showing up when the item is on the UI
 
-/obj/item/weapon/macuahuitl/New()
-	..()
+/obj/item/weapon/macuahuitl/initialize(mapload)
+	. = ..()
 	base_overlay = new
 	base_overlay.appearance = appearance
 	base_overlay.plane = FLOAT_PLANE
@@ -658,6 +657,6 @@
 		I.throw_at(target, I.throw_range*throw_mult, I.throw_speed*throw_mult)
 		return 1
 
-/obj/item/weapon/bat/spiked/New()
-	..()
+/obj/item/weapon/bat/spiked/initialize(mapload)
+	. = ..()
 	spike()

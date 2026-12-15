@@ -24,8 +24,8 @@
 	attack_sound = 'sound/weapons/heavysmash.ogg'
 	corpse = null
 
-/mob/living/simple_animal/hostile/humanoid/kitchen/poutine/New()
-	..()
+/mob/living/simple_animal/hostile/humanoid/kitchen/poutine/initialize(mapload)
+	. = ..()
 	icon_state = pick("cheese_zombie", "poutinegolem_maple", "poutinegolem_gravy", "poutinegolem_jumper")
 
 /mob/living/simple_animal/hostile/humanoid/kitchen/poutine/bullet_act(var/obj/item/projectile/P)
@@ -395,8 +395,8 @@
 
 	corpse = null
 
-/mob/living/simple_animal/hostile/humanoid/supermatter/New()
-	..()
+/mob/living/simple_animal/hostile/humanoid/supermatter/initialize(mapload)
+	. = ..()
 	set_light(2, 1)
 
 /mob/living/simple_animal/hostile/humanoid/supermatter/CanAttack(var/atom/the_target)
@@ -471,7 +471,7 @@
 	var/latched = 0
 	var/draining = 0 //How much we're attempting to drain from the powernet
 
-/mob/living/simple_animal/hostile/syphoner/New()
+/mob/living/simple_animal/hostile/syphoner/initialize(mapload)
 	. = ..()
 	cell = new /obj/item/weapon/cell/super/empty(src)
 	power_connection = new(src)

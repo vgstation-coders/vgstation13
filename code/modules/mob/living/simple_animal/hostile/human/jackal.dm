@@ -99,8 +99,8 @@
 	maxHealth = 125
 
 
-/mob/living/simple_animal/hostile/humanoid/jackal/firebreather/pyromaniac/New()
-	..()
+/mob/living/simple_animal/hostile/humanoid/jackal/firebreather/pyromaniac/initialize(mapload)
+	. = ..()
 
 	var/image/pyromaniac_eyes = image(icon = icon, icon_state = "pyromaniac_eyes", layer = ABOVE_LIGHTING_LAYER)
 	pyromaniac_eyes.plane = ABOVE_LIGHTING_PLANE

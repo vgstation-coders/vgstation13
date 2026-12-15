@@ -14,8 +14,8 @@
 	//Used for bizarre/odd/reference vaults, entering them causes the wild wasteland sound to play
 	var/mysterious = FALSE
 
-/area/vault/New()
-	..()
+/area/vault/initialize(mapload)
+	. = ..()
 
 	if(mysterious)
 		//Create a narrator object to play a sound to everybody who enters the area
@@ -24,18 +24,6 @@
 //Special area that can be used in map elements. When loaded, it creates a new area object and transfers all of its contents into it.
 //This means that this area can be put into multiple map elements without any issues
 /area/vault/automap
-
-/area/vault/automap/spawned_by_map_element(datum/map_element/ME, list/objects)
-	var/area/vault/automap/new_area = new src.type
-
-	for(var/turf/T in src.contents)
-		new_area.contents.Add(T)
-
-		T.change_area(src, new_area)
-		for(var/atom/allthings in T.contents)
-			allthings.change_area(src, new_area)
-
-	new_area.tag = "[new_area.type]/\ref[ME]"
 
 /area/vault/powered
 	requires_power = 1
@@ -214,8 +202,8 @@
 	jammed = 2
 	var/pod_code = "00000"
 
-/area/vault/droneship/New()
-	..()
+/area/vault/droneship/initialize(mapload)
+	. = ..()
 	pod_code = "[rand(10000, 99999.0)]"
 
 /area/vault/amelab
@@ -263,8 +251,8 @@
 	name = "paper- 'Final Report'"
 	info = "We've drained the engine room of oxygen, somehow this seems to have slowed down the increase in exotic particles. After reading the data that came with our previous report Centcomm decided to completely abort the project. A shuttle will come by to extract us shortly, which is either a testament to how valuable we are, or how dangerous the engine has actually become. I like to hope it's both. I leave those notes here should Centcomm decide to resume the experiments. <b>Most importantly I advise against trying to put any more fuel inside the engine</b>."
 
-/obj/item/weapon/storage/bag/clipboard/amelab/New()
-	..()
+/obj/item/weapon/storage/bag/clipboard/amelab/initialize(mapload)
+	. = ..()
 	var/list/papers = list()
 	papers += new /obj/item/weapon/paper/amelab1(src)
 	papers += new /obj/item/weapon/paper/amelab2(src)
@@ -360,8 +348,8 @@
 	name = "\improper OSIPR Pod-Door"
 	id_tag = "denied"
 
-/obj/machinery/door/poddoor/droneship/New()
-	..()
+/obj/machinery/door/poddoor/droneship/initialize(mapload)
+	. = ..()
 	var/area/A = get_area(src)
 	if(A && istype(A,/area/vault/droneship))
 		var/area/vault/droneship/DS = A
@@ -370,8 +358,8 @@
 /obj/item/weapon/p_folded/ball/droneship
 	name = "crushed ball of paper"
 
-/obj/item/weapon/p_folded/ball/droneship/New()
-	..()
+/obj/item/weapon/p_folded/ball/droneship/initialize(mapload)
+	. = ..()
 	qdel(unfolded)
 	unfolded = new /obj/item/weapon/paper/crumpled/droneship(src)
 
@@ -379,11 +367,12 @@
 	name = "paper- 'OSIPR Pod-Door ID'"
 	info = "denied"
 
-/obj/item/weapon/paper/crumpled/droneship/New()
+/obj/item/weapon/paper/crumpled/droneship/initialize(mapload)
 	var/area/A = get_area(src)
 	if(A && istype(A,/area/vault/droneship))
 		var/area/vault/droneship/DS = A
 		info = "[DS.pod_code]"
+	. = ..()
 
 /mob/living/simple_animal/hostile/monster/cyber_horror/quiet
 	speak_chance = 1 //shut the fuck up
@@ -419,7 +408,7 @@
 /obj/item/weapon/fuel_assembly/trilithium
 	name = "trilithium fuel rod assembly"
 
-/obj/item/weapon/fuel_assembly/trilithium/New()
+/obj/item/weapon/fuel_assembly/trilithium/initialize(mapload)
 	. = ..()
 	rod_current_quantities["Trilithium"] = 300
 	rod_starting_quantities["Trilithium"] = 300
@@ -495,8 +484,8 @@
 /obj/machinery/power/solar/control/vault_listening
 	track = 2 // Automatic
 
-/obj/machinery/floodlight/on/New()
-	..()
+/obj/machinery/floodlight/on/initialize(mapload)
+	. = ..()
 	on = 1
 	set_light(brightness_on)
 	update_icon()
@@ -512,8 +501,8 @@
 	icon_state = "duey0"
 	icon_initial = "duey"
 
-/obj/machinery/bot/farmbot/duey/New()
-	..()
+/obj/machinery/bot/farmbot/duey/initialize(mapload)
+	. = ..()
 	reagents.maximum_volume = 500
 
 /obj/structure/ladder/spacepond/ground
@@ -526,10 +515,12 @@
 	id = "spacepond"
 	height = 0
 
-/mob/living/silicon/decoy/AIvault/New()
-	name = pick(ai_names)
+/mob/living/silicon/decoy/AIvault
 	icon_state = "ai-malf"
-	..()
+
+/mob/living/silicon/decoy/AIvault/initialize(mapload)
+	. = ..()
+	name = pick(ai_names)
 
 /obj/machinery/power/apc/no_alerts/vault_AIsat/initialize()
 	. = ..()
@@ -551,6 +542,9 @@
 /obj/machinery/turret/portable/AIvault/New()
 	installed = new/obj/item/weapon/gun/energy/laser/retro/ancient(src)
 	..()
+
+/obj/machinery/turret/portable/AIvault/initialize(mapload)
+	. = ..()
 	if(prob(25))
 		dir = pick(alldirs)
 		die()
@@ -566,8 +560,8 @@
 /turf/simulated/floor/engine/old
 	icon_state = "engineold"
 
-/obj/machinery/camera/noview/New()
-	..()
+/obj/machinery/camera/noview/initialize(mapload)
+	. = ..()
 	network = list()
 	cameranet.removeCamera(src)
 
@@ -581,8 +575,8 @@
 /obj/machinery/light/burnt
 	spawn_with_bulb = /obj/item/weapon/light/tube/burned
 
-/obj/structure/closet/welded/New()
-	..()
+/obj/structure/closet/welded/initialize(mapload)
+	. = ..()
 	welded = 1
 	update_icon()
 
@@ -621,8 +615,8 @@
 	canister_color = "orangeold"
 	can_label = 0
 
-/obj/machinery/portable_atmospherics/canister/old/plasma/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/old/plasma/initialize(mapload)
+	. = ..(mapload)
 	air_contents.adjust_gas(GAS_PLASMA, (maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature))
 	update_icon()
 
@@ -632,8 +626,8 @@
 	canister_color = "blueold"
 	can_label = 0
 
-/obj/machinery/portable_atmospherics/canister/old/oxygen/New(loc)
-	..(loc)
+/obj/machinery/portable_atmospherics/canister/old/oxygen/initialize(mapload)
+	. = ..(mapload)
 	air_contents.adjust_gas(GAS_OXYGEN, (maximum_pressure * filled) * air_contents.volume / (R_IDEAL_GAS_EQUATION * air_contents.temperature))
 	update_icon()
 
@@ -685,7 +679,11 @@
 	plane = 100
 	//So that it's more visible in the map editor
 
-/obj/effect/landmark/stonefier/New()
+/obj/effect/landmark/stonefier/initialize(mapload)
+	. = ..()
+	return INITIALIZE_HINT_LATELOAD // Once the mobs here are there
+
+/obj/effect/landmark/stonefier/LateInitialize()
 	var/turf/T = get_turf(src)
 
 	spawn()
@@ -731,8 +729,8 @@
 	active_power_usage = 500
 	density = 1
 
-/obj/machinery/power/magtape_deck/New()
-	..()
+/obj/machinery/power/magtape_deck/initialize(mapload)
+	. = ..()
 	connect_to_network()
 
 /obj/machinery/power/magtape_deck/process()
@@ -791,8 +789,8 @@
 	var/triggered
 	flags = FPRINT | HEAR
 
-/obj/machinery/power/magtape_deck/syndicate/New()
-	..()
+/obj/machinery/power/magtape_deck/syndicate/initialize(mapload)
+	. = ..()
 	potential_codewords = adjectives.Copy()
 	for(var/i in potential_codewords)
 		if(length(i) > 6)
@@ -838,8 +836,8 @@
 		return
 	..()
 
-/obj/item/weapon/disk/tech_disk/random/New()
-	..()
+/obj/item/weapon/disk/tech_disk/random/initialize(mapload)
+	. = ..()
 	var/possible_research = pick(subtypesof(/datum/tech))
 	stored = new possible_research
 	stored.level = rand(1,stored.max_level)
@@ -915,8 +913,8 @@
 	name = "acid pie"
 	desc = "Tangy tasting!"
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/acid_filled/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/acid_filled/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	var/room_remaining = reagents.maximum_volume
 	var/poly_to_add = rand(room_remaining/10,room_remaining/2)
@@ -927,8 +925,8 @@
 	room_remaining -= sulph_to_add
 	reagents.add_reagent(NUTRIMENT, room_remaining)
 
-/obj/item/weapon/reagent_containers/spray/chemsprayer/lube/New()
-	..()
+/obj/item/weapon/reagent_containers/spray/chemsprayer/lube/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(LUBE, rand(50,volume))
 
 /obj/effect/decal/cleanable/blood/stattrack //Not the same as tracks. Less nonsense required, for aesthetic purposes only
@@ -957,12 +955,12 @@
 	name = "essence of pure flavor"
 	desc = "This will really knock any dish up a notch. Bam!"
 
-/obj/item/weapon/reagent_containers/glass/beaker/vial/flavor/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/vial/flavor/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MINDBREAKER, 25)
 
-/obj/item/weapon/reagent_containers/glass/beaker/vial/radium/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/beaker/vial/radium/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(RADIUM, 25)
 
 /obj/machinery/microwave/upgraded
@@ -979,6 +977,7 @@
 
 /obj/machinery/turret/russian/New()
 	installed = new /obj/item/weapon/gun/energy/laser(src)
+	..()
 
 // Minisat stuff
 
@@ -1066,8 +1065,8 @@
 
 	environment_smash_flags = 0
 
-/mob/living/simple_animal/hostile/retaliate/cookbot/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/cookbot/initialize(mapload)
+	. = ..()
 	var/datum/component/ai/area_territorial/signal/door/AT = add_component(/datum/component/ai/area_territorial/signal/door)
 	AT.SetArea(locate(/area/vault/fastfood/kitchen))
 	AT.id_tag = "vaultkitchen"
@@ -1094,8 +1093,8 @@
 	wander = FALSE
 	flags = HEAR_ALWAYS|PROXMOVE // for AI stuff
 
-/mob/living/simple_animal/hostile/retaliate/cookbot/waiter/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/cookbot/waiter/initialize(mapload)
+	. = ..()
 	add_component(/datum/component/controller/movement/pathed)
 	var/datum/component/ai/hearing/order/foodndrinks/FD = add_component(/datum/component/ai/hearing/order/foodndrinks)
 	FD.baseprice = rand(5,10) * 5
@@ -1112,8 +1111,8 @@
 	name = "restaurant delivery bot"
 	desc = "Serves food asked for by a customer at the drive-thru."
 
-/mob/living/simple_animal/hostile/retaliate/cookbot/waiter/kitchen/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/cookbot/waiter/kitchen/initialize(mapload)
+	. = ..()
 	var/datum/component/ai/hearing/order/foodndrinks/FD = get_component(/datum/component/ai/hearing/order/foodndrinks)
 	FD.inbag = TRUE
 
@@ -1158,7 +1157,8 @@
 	icon_state = "kodiak-service"
 	var/panelopen = FALSE
 
-/mob/living/simple_animal/robot/NPC/barbot/New()
+/mob/living/simple_animal/robot/NPC/barbot/initialize(mapload)
+	. = ..()
 	add_component(/datum/component/ai/conversation)
 	var/datum/component/ai/target_finder/simple_view/SV = add_component(/datum/component/ai/target_finder/simple_view)
 	SV.range = 3

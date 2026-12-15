@@ -64,8 +64,8 @@
 	var/list/cache_objects_in_extended_area=list()
 
 
-/mob/living/simple_animal/complex/New(var/loc)
-	..()
+/mob/living/simple_animal/complex/initialize(mapload)
+	. = ..()
 	nutrition = rand(ceil(max_food*0.75),max_food)
 	gender="female"
 	if(prob(50))

@@ -77,8 +77,8 @@
 	var/chaintrap_range = 0//= Range at which mannequin awakens nearby mannequins when it awakens.
 
 
-/obj/structure/mannequin/New(turf/loc, var/f_style, var/h_style, var/list/items_to_wear, var/list/items_to_hold = list(null, null), var/mob_to_capture, var/forever)
-	..()
+/obj/structure/mannequin/initialize(mapload, var/f_style, var/h_style, var/list/items_to_wear, var/list/items_to_hold = list(null, null), var/mob_to_capture, var/forever)
+	. = ..()
 
 	if (forever)
 		timer = -1
@@ -1017,8 +1017,8 @@
 	flammable = TRUE
 
 
-/obj/structure/mannequin/wood/New(turf/loc, var/f_style, var/h_style, var/list/items_to_wear, var/list/items_to_hold, var/mob_to_capture)
-	..()
+/obj/structure/mannequin/wood/initialize(mapload, var/f_style, var/h_style, var/list/items_to_wear, var/list/items_to_hold, var/mob_to_capture)
+	. = ..()
 	if (mob_to_capture)
 		if(iscorgi(mob_to_capture))
 			desc = "If it takes forever, I will wait for you..."
@@ -1233,8 +1233,8 @@
 	var/destroyed = 0
 	var/locked = 0
 
-/obj/structure/mannequin/cyber/New()
-	..()
+/obj/structure/mannequin/cyber/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/structure/mannequin/cyber/breakDown()
@@ -1477,8 +1477,8 @@
 	density = 0
 	var/datum/construction/construct
 
-/obj/structure/mannequin_frame/New()
-	..()
+/obj/structure/mannequin_frame/initialize(mapload)
+	. = ..()
 	construct = new /datum/construction/mannequin_frame(src)
 
 /obj/structure/mannequin_frame/attackby(var/obj/item/W, var/mob/user)

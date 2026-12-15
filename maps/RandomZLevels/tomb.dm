@@ -199,8 +199,8 @@
 /obj/machinery/door/mineral/sandstone/tomb
 	var/unlocked = 0
 
-/obj/machinery/door/mineral/sandstone/tomb/New()
-	..()
+/obj/machinery/door/mineral/sandstone/tomb/initialize(mapload)
+	. = ..()
 
 	name = "Chamber of Madness"
 
@@ -243,8 +243,8 @@
 /obj/structure/fire_trap/no_spread
 	fire_projectile = /obj/item/projectile/fire_breath/straight
 
-/obj/structure/fire_trap/New()
-	..()
+/obj/structure/fire_trap/initialize(mapload)
+	. = ..()
 
 	processing_objects.Add(src)
 	default_dir = dir

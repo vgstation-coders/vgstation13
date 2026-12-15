@@ -11,8 +11,8 @@
 
 	var/datum/construction/construct
 
-/obj/structure/spacepod_frame/New()
-	..()
+/obj/structure/spacepod_frame/initialize(mapload)
+	. = ..()
 	bound_width = 64
 	bound_height = 64
 
@@ -36,8 +36,8 @@
 	desc = "A space pod with unwelded bulkhead panelling exposed."
 	icon_state = "pod_9"
 
-/obj/structure/spacepod_frame/unarmored/New()
-	..()
+/obj/structure/spacepod_frame/unarmored/initialize(mapload)
+	. = ..()
 	QDEL_NULL(construct)
 
 /obj/structure/spacepod_frame/unarmored/attackby(obj/item/W, mob/user)

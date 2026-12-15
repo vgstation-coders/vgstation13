@@ -19,8 +19,8 @@
 	var/energy_balls = 2
 	var/mode = OSIPR_PRIMARY_FIRE
 
-/obj/item/weapon/gun/osipr/New()
-	..()
+/obj/item/weapon/gun/osipr/initialize(mapload)
+	. = ..()
 	magazine = new(src)
 
 /obj/item/weapon/gun/osipr/Destroy()
@@ -134,8 +134,8 @@
 	var/base_icon_state = "osipr"
 	var/bullet_type = /obj/item/projectile/bullet/osipr
 
-/obj/item/energy_magazine/New()
-	..()
+/obj/item/energy_magazine/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-10.0, 10) * PIXEL_MULTIPLIER
 	pixel_y = rand(-10.0, 10) * PIXEL_MULTIPLIER
 	update_icon()
@@ -173,7 +173,7 @@
 	throwforce = 1
 	w_class = W_CLASS_SMALL
 
-/obj/item/osipr_core/New()
-	..()
+/obj/item/osipr_core/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
 	pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER

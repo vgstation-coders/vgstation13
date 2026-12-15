@@ -27,7 +27,7 @@
 	// Bot destination
 	var/saved_destination = "No destination"
 
-/obj/item/weapon/cartridge/New()
+/obj/item/weapon/cartridge/initialize(mapload)
 	. = ..()
 	for(var/type in starting_apps)
 		var/datum/pda_app/app = new type()
@@ -44,13 +44,6 @@
 		if(isPDA(loc))
 			var/obj/item/device/pda/P = loc
 			radio.hostpda = P
-		if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-			radio.initialize()
-
-/obj/item/weapon/cartridge/initialize()
-	. = ..()
-	if (radio)
-		radio.initialize()
 
 /obj/item/weapon/cartridge/Destroy()
 	if(radio)

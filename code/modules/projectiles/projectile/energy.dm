@@ -269,8 +269,8 @@
 	desc = "What could possibly justify such excessive destructive power? In all likelihood, the madmen never even questioned the need."
 	split = 5
 
-/obj/item/projectile/energy/electrode/scatter/New(loc,inheritance=null)
-	..()
+/obj/item/projectile/energy/electrode/scatter/initialize(mapload, inheritance=null)
+	. = ..()
 	if(!isnull(inheritance))
 		split = inheritance
 

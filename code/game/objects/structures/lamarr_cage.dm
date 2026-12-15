@@ -95,8 +95,8 @@
 	sterile = 1
 	gender = FEMALE
 
-/obj/item/clothing/mask/facehugger/lamarr/New()
-	..()
+/obj/item/clothing/mask/facehugger/lamarr/initialize(mapload)
+	. = ..()
 	create_reagents(15)
 
 /obj/item/clothing/mask/facehugger/lamarr/process()

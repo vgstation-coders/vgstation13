@@ -14,8 +14,8 @@
 	var/list/default_scrubbed_gases = list( GAS_SLEEPING, GAS_CARBON, GAS_PLASMA )
 	volume = 2000
 
-/obj/machinery/portable_atmospherics/scrubber/New()
-	..()
+/obj/machinery/portable_atmospherics/scrubber/initialize(mapload)
+	. = ..()
 	for(var/gas_id in XGM.gases)
 		scrubbed_gases[gas_id] = FALSE
 	for(var/gas_id in default_scrubbed_gases)
@@ -44,8 +44,8 @@
 
 	var/global/gid = 1
 	var/id = 0
-/obj/machinery/portable_atmospherics/scrubber/huge/New()
-	..()
+/obj/machinery/portable_atmospherics/scrubber/huge/initialize(mapload)
+	. = ..()
 	id = gid
 	gid++
 
@@ -231,9 +231,9 @@
 	scrubbing_rate = 1200
 	var/obj/mecha/mech //the mech associated with this scrubber
 
-/obj/machinery/portable_atmospherics/scrubber/mech/New(var/location)
-	..()
-	src.mech = location
+/obj/machinery/portable_atmospherics/scrubber/mech/initialize(mapload)
+	. = ..()
+	src.mech = loc
 
 /obj/machinery/portable_atmospherics/scrubber/mech/get_environment()
 	var/turf/T = get_turf(src)

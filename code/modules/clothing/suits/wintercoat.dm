@@ -478,10 +478,13 @@
 	update_icon()
 	usr.update_inv_wear_suit()	//so our overlays update
 
-/obj/item/clothing/suit/storage/wintercoat/fur/New()
-	. = ..()
-	actions_types |= list(/datum/action/item_action/toggle_belt)
-	update_icon()
+// The parent toggles the hood, which fur coats don't have.
+/obj/item/clothing/suit/storage/wintercoat/fur/attack_self()
+	toggle()
+
+/obj/item/clothing/suit/storage/wintercoat/fur/initialize(mapload)
+	actions_types |= list(/datum/action/item_action/toggle_belt) //before the parent, which makes the actions
+	. = ..() //update_icon()s
 
 
 /obj/item/clothing/suit/storage/wintercoat/fur_trapper

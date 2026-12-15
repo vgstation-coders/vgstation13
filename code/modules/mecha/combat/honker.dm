@@ -18,8 +18,8 @@
 	var/squeak = 0
 
 /*
-/obj/mecha/combat/honker/New()
-	..()
+/obj/mecha/combat/honker/initialize(mapload)
+	. = ..()
 
 	weapons += new /datum/mecha_weapon/honker(src)
 	weapons += new /datum/mecha_weapon/missile_rack/banana_mortar(src)

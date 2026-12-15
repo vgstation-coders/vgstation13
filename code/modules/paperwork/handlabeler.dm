@@ -101,7 +101,7 @@
 
 /obj/item/weapon/hand_labeler/attack_hand(mob/user) //Shamelessly stolen from stack.dm.
 	if (!mode && user.get_inactive_hand() == src && chars_left > 0)
-		var/obj/item/device/label_roll/LR = new(user, amount=chars_left)
+		var/obj/item/device/label_roll/LR = new(user, chars_left)
 		user.put_in_hands(LR)
 		to_chat(user, "<span class='notice'>You remove the label roll.</span>")
 		chars_left = 0
@@ -124,8 +124,8 @@
 	restraint_resist_time = 5 SECONDS
 	var/left = 250
 
-/obj/item/device/label_roll/New(var/loc, var/amount=null)
-	..()
+/obj/item/device/label_roll/initialize(mapload, var/amount=null)
+	. = ..()
 	if(amount)
 		left = amount
 

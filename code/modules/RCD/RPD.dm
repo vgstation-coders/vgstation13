@@ -333,7 +333,7 @@
 	autowrench = TRUE
 	has_slimes = SLIME_METAL|SLIME_YELLOW // just so this doesn't cause anything off
 
-/obj/item/device/rcd/rpd/admin/New()
+/obj/item/device/rcd/rpd/admin/initialize(mapload)
 	. = ..()
 	verbs += /obj/item/device/rcd/rpd/proc/multilayer
 	verbs += /obj/item/device/rcd/rpd/proc/autowrench

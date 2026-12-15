@@ -420,8 +420,8 @@
 	desc = "A universal enzyme used in the preperation of certain chemicals and foods."
 	icon_state = ENZYME
 
-/obj/item/weapon/reagent_containers/food/condiment/enzyme/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/enzyme/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ENZYME, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/enzyme/restock(nanobots = FALSE)
@@ -433,136 +433,136 @@
 	name = "ketchup"
 	desc = "You feel more American already."
 
-/obj/item/weapon/reagent_containers/food/condiment/ketchup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/ketchup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(KETCHUP, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/mustard
 	name = "mustard"
 	desc = "A spicy yellow paste."
 
-/obj/item/weapon/reagent_containers/food/condiment/mustard/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/mustard/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MUSTARD, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/relish
 	name = "relish"
 	desc = "A pickled cucumber jam. Tasty!"
 
-/obj/item/weapon/reagent_containers/food/condiment/relish/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/relish/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(RELISH, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/hotsauce
 	name = "hotsauce"
 	desc = "You can almost TASTE the stomach ulcers now!"
 
-/obj/item/weapon/reagent_containers/food/condiment/hotsauce/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/hotsauce/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CAPSAICIN, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/flour
 	name = "flour sack"
 	desc = "A big bag of flour. Good for baking!"
 
-/obj/item/weapon/reagent_containers/food/condiment/flour/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/flour/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(FLOUR, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/spacemilk
 	name = "space milk"
 	desc = "It's milk. White and nutritious goodness!"
 
-/obj/item/weapon/reagent_containers/food/condiment/spacemilk/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/spacemilk/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MILK, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/soymilk
 	name = "soy milk"
 	desc = "It's soy milk. White and nutritious goodness!"
 
-/obj/item/weapon/reagent_containers/food/condiment/soymilk/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/soymilk/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SOYMILK, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/rice
 	name = "rice sack"
 	desc = "A taste of Asia in the kitchen."
 
-/obj/item/weapon/reagent_containers/food/condiment/rice/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/rice/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(RICE, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/soysauce
 	name = "soy sauce"
 	desc = "A salty soy-based flavoring."
 
-/obj/item/weapon/reagent_containers/food/condiment/soysauce/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/soysauce/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SOYSAUCE, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/coldsauce
 	name = "coldsauce"
 	desc = "Leaves the tongue numb in its passage."
 
-/obj/item/weapon/reagent_containers/food/condiment/coldsauce/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/coldsauce/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(FROSTOIL, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/cornoil
 	name = "corn oil"
 	desc = "A delicious oil used in cooking. Made from corn."
 
-/obj/item/weapon/reagent_containers/food/condiment/cornoil/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/cornoil/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CORNOIL, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/sugar
 	name = "sugar"
 	desc = "Tasty space sugar!"
 
-/obj/item/weapon/reagent_containers/food/condiment/sugar/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/sugar/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SUGAR, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/caramel
 	name = "caramel"
 	desc = "Tasty caramel cubes!"
 
-/obj/item/weapon/reagent_containers/food/condiment/caramel/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/caramel/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CARAMEL, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/honey
 	name = "honey pot"
 	desc = "Sweet and healthy!"
 
-/obj/item/weapon/reagent_containers/food/condiment/honey/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/honey/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HONEY, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/royaljelly
 	name = "royal jelly pot"
 	desc = "Spicy and healthy!"
 
-/obj/item/weapon/reagent_containers/food/condiment/royaljelly/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/royaljelly/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ROYALJELLY, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/cinnamon
 	name = "cinnamon shaker"
 	desc = "A spice, obtained from the bark of cinnamomum trees."
 
-/obj/item/weapon/reagent_containers/food/condiment/cinnamon/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/cinnamon/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CINNAMON, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/discount
 	name = "Discount Dan's Special Sauce"
 	desc = "Discount Sauce now in a family sized package."
 
-/obj/item/weapon/reagent_containers/food/condiment/discount/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/discount/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(DISCOUNT, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/saltshaker
@@ -572,8 +572,8 @@
 	possible_transfer_amounts = list(1, 10, 50)
 	amount_per_transfer_from_this = 1
 
-/obj/item/weapon/reagent_containers/food/condiment/saltshaker/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/saltshaker/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SODIUMCHLORIDE, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/holysalts
@@ -583,8 +583,8 @@
 	possible_transfer_amounts = list(1, 10, 50)
 	amount_per_transfer_from_this = 10
 
-/obj/item/weapon/reagent_containers/food/condiment/holysalts/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/holysalts/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HOLYSALTS, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/peppermill
@@ -594,8 +594,8 @@
 	possible_transfer_amounts = list(1, 10, 50)
 	amount_per_transfer_from_this = 1
 
-/obj/item/weapon/reagent_containers/food/condiment/peppermill/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/peppermill/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(BLACKPEPPER, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/syndisauce
@@ -603,16 +603,16 @@
 	desc = "A potent sauce distilled from the toxin glands of 1000 Space Carp with an extra touch of LSD, because why not?"
 	amount_per_transfer_from_this = 1
 
-/obj/item/weapon/reagent_containers/food/condiment/syndisauce/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/syndisauce/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CHEFSPECIAL, 20)
 
 /obj/item/weapon/reagent_containers/food/condiment/vinegar
 	name = "malt vinegar bottle"
 	desc = "Perfect for fish and chips."
 
-/obj/item/weapon/reagent_containers/food/condiment/vinegar/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/vinegar/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(VINEGAR, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/gravy
@@ -620,8 +620,8 @@
 	desc = "Too small to set sail on."
 	volume = 10 //So nutrment isn't added
 
-/obj/item/weapon/reagent_containers/food/condiment/gravy/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/gravy/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(GRAVY, 10)
 
 /obj/item/weapon/reagent_containers/food/condiment/gravy/gravybig
@@ -629,8 +629,8 @@
 	desc = "Still a bit too small to sail on."
 	volume = 50
 
-/obj/item/weapon/reagent_containers/food/condiment/gravy/gravybig/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/gravy/gravybig/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(GRAVY, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/exotic
@@ -658,16 +658,16 @@
 	ROYALJELLY=5,
 	CHEFSPECIAL=1)
 
-/obj/item/weapon/reagent_containers/food/condiment/exotic/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/exotic/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(pickweight(possible_exotic_condiments), 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/coco
 	name = "cocoa powder"
 	desc = "A vital component for making chocolate."
 
-/obj/item/weapon/reagent_containers/food/condiment/coco/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/coco/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(COCO, 50)
 
 
@@ -675,8 +675,8 @@
 	name = "mayonnaise jar"
 	desc = "We have such sights to show you."
 
-/obj/item/weapon/reagent_containers/food/condiment/mayo/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/mayo/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MAYO, 50)
 
 
@@ -684,32 +684,32 @@
 	name = "Zam Spice Bottle"
 	desc = "A blend of several mothership spices. It has a sharp, tangy aroma."
 
-/obj/item/weapon/reagent_containers/food/condiment/zamspices/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/zamspices/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ZAMSPICES, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/zammild
 	name = "Zam's Mild Sauce"
 	desc = "A tasty sauce made from mothership spices and acid."
 
-/obj/item/weapon/reagent_containers/food/condiment/zammild/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/zammild/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ZAMMILD, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/zamspicytoxin
 	name = "Zam's Spicy Sauce"
 	desc = "A dangerously flavorful sauce made from mothership spices and powerful acid."
 
-/obj/item/weapon/reagent_containers/food/condiment/zamspicytoxin/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/zamspicytoxin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ZAMSPICYTOXIN, 50)
 
 /obj/item/weapon/reagent_containers/food/condiment/polypgelatin
 	name = "Polyp Gelatin Bottle"
 	desc = "A thick, nutritious gelatin collected from space polyps. It has a mild flavor with a hint of salt."
 
-/obj/item/weapon/reagent_containers/food/condiment/polypgelatin/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/polypgelatin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(POLYPGELATIN, 50)
 
 
@@ -717,8 +717,8 @@
 	name = "whipped cream dispenser"
 	desc = "Instant delight!"
 
-/obj/item/weapon/reagent_containers/food/condiment/cream/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/cream/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CREAM, 50)
 
 
@@ -726,8 +726,8 @@
 	name = "liquid butter bottle"
 	desc = "A one way trip to obesity."
 
-/obj/item/weapon/reagent_containers/food/condiment/liquidbutter/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/liquidbutter/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(LIQUIDBUTTER, 50)
 
 
@@ -735,8 +735,8 @@
 	name = "maple syrup"
 	desc = "Reddish brown Canadian maple syrup, perfectly sweet and thick. Nutritious and effective at healing."
 
-/obj/item/weapon/reagent_containers/food/condiment/maple_syrup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/maple_syrup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MAPLESYRUP, 50)
 
 
@@ -744,8 +744,8 @@
 	name = "chill wax pot"
 	desc = "A bluish wax produced by insects found on Vox worlds. Sweet to the taste, albeit trippy."
 
-/obj/item/weapon/reagent_containers/food/condiment/chillwax/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/chillwax/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CHILLWAX, 50)
 
 //////////////////////////////////////////////////////////////////////////
@@ -848,8 +848,8 @@
 	condiment_overlay = KETCHUP
 	trash_type = /obj/item/trash/packet/ketchup
 
-/obj/item/weapon/reagent_containers/food/condiment/small/ketchup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/small/ketchup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(KETCHUP, 5)
 
 /obj/item/weapon/reagent_containers/food/condiment/small/mayo
@@ -858,8 +858,8 @@
 	condiment_overlay = MAYO
 	trash_type = /obj/item/trash/packet/mayo
 
-/obj/item/weapon/reagent_containers/food/condiment/small/mayo/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/small/mayo/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MAYO, 5)
 
 /obj/item/weapon/reagent_containers/food/condiment/small/soysauce
@@ -868,8 +868,8 @@
 	condiment_overlay = SOYSAUCE
 	trash_type = /obj/item/trash/packet/soysauce
 
-/obj/item/weapon/reagent_containers/food/condiment/small/soysauce/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/small/soysauce/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SOYSAUCE, 5)
 
 /obj/item/weapon/reagent_containers/food/condiment/small/vinegar
@@ -878,8 +878,8 @@
 	condiment_overlay = VINEGAR
 	trash_type = /obj/item/trash/packet/vinegar
 
-/obj/item/weapon/reagent_containers/food/condiment/small/vinegar/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/small/vinegar/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(VINEGAR, 5)
 
 /obj/item/weapon/reagent_containers/food/condiment/small/hotsauce
@@ -888,8 +888,8 @@
 	condiment_overlay = "hotsauce"
 	trash_type = /obj/item/trash/packet/hotsauce
 
-/obj/item/weapon/reagent_containers/food/condiment/small/hotsauce/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/small/hotsauce/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CAPSAICIN, 5)
 
 /obj/item/weapon/reagent_containers/food/condiment/small/zamspices
@@ -898,8 +898,8 @@
 	condiment_overlay = ZAMSPICES
 	trash_type = /obj/item/trash/packet/zamspices
 
-/obj/item/weapon/reagent_containers/food/condiment/small/zamspices/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/small/zamspices/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ZAMSPICES, 5)
 
 /obj/item/weapon/reagent_containers/food/condiment/small/zammild
@@ -908,8 +908,8 @@
 	condiment_overlay = ZAMMILD
 	trash_type = /obj/item/trash/packet/zammild
 
-/obj/item/weapon/reagent_containers/food/condiment/small/zammild/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/small/zammild/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ZAMMILD, 5)
 
 /obj/item/weapon/reagent_containers/food/condiment/small/zamspicytoxin
@@ -918,8 +918,8 @@
 	condiment_overlay = ZAMSPICYTOXIN
 	trash_type = /obj/item/trash/packet/zamspicytoxin
 
-/obj/item/weapon/reagent_containers/food/condiment/small/zamspicytoxin/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/small/zamspicytoxin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ZAMSPICYTOXIN, 5)
 
 /obj/item/weapon/reagent_containers/food/condiment/small/discount
@@ -928,8 +928,8 @@
 	condiment_overlay = DISCOUNT
 	trash_type = /obj/item/trash/packet/discount
 
-/obj/item/weapon/reagent_containers/food/condiment/small/discount/New()
-	..()
+/obj/item/weapon/reagent_containers/food/condiment/small/discount/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(DISCOUNT, 3)
 
 //////////////////////////////////////////////////////////////////////////////////////////////

@@ -12,8 +12,8 @@
 	var/list/obj_whitelist = list() //Things that are okay to go through. Frazzle everything else.
 	var/list/obj_blacklist = list() //Things that aren't okay to go through. Don't frazzle everything else.
 
-/obj/machinery/emancipation_grill/New()
-	..()
+/obj/machinery/emancipation_grill/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/machinery/emancipation_grill/power_change()

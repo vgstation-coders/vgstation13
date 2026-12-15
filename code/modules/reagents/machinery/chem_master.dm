@@ -52,7 +52,7 @@ var/global/list/pillIcon2Name = list("oblong purple-pink", "oblong green-white",
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
 
-/obj/machinery/chem_master/New()
+/obj/machinery/chem_master/initialize(mapload)
 	. = ..()
 
 	create_reagents(1000)

@@ -7,6 +7,7 @@
 	nameShort = "snowbox"
 	nameLong = "Snowbox Station"
 	map_dir = "snowstation"
+	file_dir = "tgstation-snow"
 	zAsteroid = 1
 	zMainStation = 2
 	zCentcomm = 3
@@ -67,5 +68,4 @@
 	H.equip_or_collect(new /obj/item/weapon/book/manual/snow(H.back), slot_in_backpack)
 
 ////////////////////////////////////////////////////////////////
-#include "tgstation-snow.dmm"
 #endif

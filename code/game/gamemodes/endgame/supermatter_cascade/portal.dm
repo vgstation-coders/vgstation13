@@ -11,8 +11,8 @@
 	layer = SUPER_PORTAL_LAYER
 	consume_range = 12
 
-/obj/machinery/singularity/narsie/large/exit/New()
-	..()
+/obj/machinery/singularity/narsie/large/exit/initialize(mapload)
+	. = ..()
 	global_cascade_portal = src
 	processing_objects.Add(src)
 

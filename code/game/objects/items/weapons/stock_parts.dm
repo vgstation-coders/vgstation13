@@ -6,7 +6,7 @@
 	var/rating = 1
 	melt_temperature = MELTPOINT_STEEL
 
-/obj/item/weapon/stock_parts/New()
+/obj/item/weapon/stock_parts/initialize(mapload)
 	. = ..()
 	pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
 	pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER

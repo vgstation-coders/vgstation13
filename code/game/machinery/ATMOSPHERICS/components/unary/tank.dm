@@ -18,12 +18,18 @@
 	var/init_temp = T20C
 	var/init_gas
 
-/obj/machinery/atmospherics/unary/tank/New()
-	..()
+/obj/machinery/atmospherics/unary/tank/initialize(mapload)
+	. = ..()
 	air_contents.temperature = init_temp
-	atmos_machines.Remove(src)
+	// Tanks don't process. Before SSpipenet starts, stay listed so its Initialize() connects us; atmos_init() then takes us out.
+	if(SSpipenet?.initialized)
+		atmos_machines.Remove(src)
 	if(init_gas)
 		air_contents.adjust_gas(init_gas, (STARTING_PRESSURE)*(starting_volume)/(R_IDEAL_GAS_EQUATION*air_contents.temperature))
+
+/obj/machinery/atmospherics/unary/tank/atmos_init()
+	..()
+	atmos_machines.Remove(src)
 
 /obj/machinery/atmospherics/unary/tank/Destroy()
 	new /obj/item/stack/sheet/metal(get_turf(src), 5)
@@ -91,8 +97,8 @@
 	icon_state = "air"
 	name = "Pressure Tank (Air)"
 
-/obj/machinery/atmospherics/unary/tank/air/New()
-	..()
+/obj/machinery/atmospherics/unary/tank/air/initialize(mapload)
+	. = ..()
 
 	air_contents.adjust_multi(
 		GAS_OXYGEN, (STARTING_PRESSURE*O2STANDARD)*(starting_volume)/(R_IDEAL_GAS_EQUATION*air_contents.temperature),
@@ -120,10 +126,10 @@
 		return
 	if(anchored)
 		initialize_directions = dir
-		initialize()
+		atmos_init()
 		build_network()
 		if (node1)
-			node1.initialize()
+			node1.atmos_init()
 			node1.build_network()
 	else
 		if(node1)

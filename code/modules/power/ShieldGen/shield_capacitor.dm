@@ -22,8 +22,8 @@
 	var/charge_rate = 100
 	var/datum/power_connection/consumer/cable/power_connection = null
 
-/obj/machinery/shield_capacitor/New()
-	..()
+/obj/machinery/shield_capacitor/initialize(mapload)
+	. = ..()
 	power_connection = new(src)
 
 	component_parts = newlist(

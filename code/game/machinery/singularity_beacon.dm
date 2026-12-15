@@ -22,7 +22,7 @@
 	var/icontype = "beacon"
 	var/datum/power_connection/consumer/cable/power_connection = null
 
-/obj/machinery/singularity_beacon/New()
+/obj/machinery/singularity_beacon/initialize(mapload)
 	. = ..()
 	power_connection = new(src)
 	power_connection.power_priority = POWER_PRIORITY_BYPASS

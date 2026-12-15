@@ -68,8 +68,8 @@
 	var/xlevel = 4
 	var/obj/effect/overlay/gravitygrid/GG = null
 
-/obj/effect/overlay/gravitywell/New()
-	..()
+/obj/effect/overlay/gravitywell/initialize(mapload)
+	. = ..()
 	GG = new(loc)
 	playsound(loc, 'sound/weapons/emp.ogg', 75, 1)
 	animate(GG, alpha = 255, time = 10, easing = SINE_EASING)

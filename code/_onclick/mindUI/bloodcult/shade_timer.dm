@@ -105,8 +105,8 @@
 	var/image/mask
 	var/image/shade
 
-/obj/abstract/mind_ui_element/hoverable/shade_timer_gauge/New()
-	..()
+/obj/abstract/mind_ui_element/hoverable/shade_timer_gauge/initialize(mapload)
+	. = ..()
 	appearance_flags |= KEEP_TOGETHER
 	mask = image(icon, src, "shade_gauge_bg")
 	mask.blend_mode = BLEND_INSET_OVERLAY

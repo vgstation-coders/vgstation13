@@ -479,8 +479,8 @@
 	var/resonance_damage = 30
 	var/creator = null
 
-/obj/effect/resonance/New()
-	..()
+/obj/effect/resonance/initialize(mapload)
+	. = ..()
 	var/turf/proj_turf = get_turf(src)
 	if(!istype(proj_turf))
 		return
@@ -631,8 +631,8 @@
 	walk(src, 0)
 	update_eye_overlay()
 
-/mob/living/simple_animal/hostile/mining_drone/New()
-	..()
+/mob/living/simple_animal/hostile/mining_drone/initialize(mapload)
+	. = ..()
 	SetCollectBehavior()
 
 /mob/living/simple_animal/hostile/mining_drone/get_pai_insert_delay()

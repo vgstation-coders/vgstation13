@@ -8,7 +8,8 @@
 	var/cooldown = 0
 	mech_flags = MECH_SCAN_FAIL
 
-/obj/item/device/radstorm_remote/New()
+/obj/item/device/radstorm_remote/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/device/radstorm_remote/process()

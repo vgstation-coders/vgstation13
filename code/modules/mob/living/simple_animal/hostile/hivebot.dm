@@ -92,8 +92,8 @@
 	var/auto_spawn = 1
 
 
-/mob/living/simple_animal/hostile/hivebot/tele/New()
-	..()
+/mob/living/simple_animal/hostile/hivebot/tele/initialize(mapload)
+	. = ..()
 	var/datum/effect/system/smoke_spread/smoke = new /datum/effect/system/smoke_spread()
 	smoke.set_up(5, 0, src.loc)
 	smoke.start()

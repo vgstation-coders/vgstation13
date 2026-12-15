@@ -24,7 +24,8 @@
 	var/mobsleft = 20
 	var/mobtype = /mob/living/simple_animal/hostile/creature
 
-/obj/effect/rend/New()
+/obj/effect/rend/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/effect/rend/Destroy()

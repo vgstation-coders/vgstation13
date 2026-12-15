@@ -10,7 +10,10 @@
 	sheet_amt = 2
 	var/notices = 0
 
-/obj/structure/noticeboard/initialize()
+/obj/structure/noticeboard/initialize(mapload)
+	. = ..()
+	if(!mapload)
+		return
 	for(var/obj/item/I in loc)
 		if(notices > 4)
 			break

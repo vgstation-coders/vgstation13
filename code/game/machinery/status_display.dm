@@ -55,15 +55,9 @@ var/global/list/status_displays = list() //This list contains both normal status
 
 // new display
 // register for radio system
-/obj/machinery/status_display/New()
-	..()
+/obj/machinery/status_display/initialize(mapload)
+	. = ..()
 	status_displays |= src
-
-	if (ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/machinery/status_display/initialize()
-	..()
 	if(radio_controller)
 		radio_controller.add_object(src, frequency)
 
@@ -355,8 +349,8 @@ var/global/list/status_display_images = list(
 
 	var/emotion = "Neutral"
 
-/obj/machinery/ai_status_display/New()
-	..()
+/obj/machinery/ai_status_display/initialize(mapload)
+	. = ..()
 	status_displays |= src
 
 /obj/machinery/ai_status_display/Destroy()

@@ -34,9 +34,8 @@
 	name = "\improper Space Weather Inc. materials crate"
 	desc = "For all your building and rebuilding needs."
 
-/obj/structure/closet/crate/engi/meteor_materials/New()
-
-	..()
+/obj/structure/closet/crate/engi/meteor_materials/initialize(mapload)
+	. = ..()
 	new /obj/item/stack/sheet/metal(src, 50)
 	new /obj/item/stack/sheet/metal(src, 50)
 	new /obj/item/stack/sheet/wood(src, 50)
@@ -49,9 +48,8 @@
 	name = "\improper Space Weather Inc. protective gear crate"
 	desc = "Cool crewmen don't look at meteor explosions, with the naked eye."
 
-/obj/structure/closet/crate/meteor_assorted_protection/New()
-
-	..()
+/obj/structure/closet/crate/meteor_assorted_protection/initialize(mapload)
+	. = ..()
 	//Three boxes containing seven black gloves each
 	new /obj/item/weapon/storage/box/bgloves(src)
 	new /obj/item/weapon/storage/box/bgloves(src)
@@ -66,9 +64,8 @@
 	name = "\improper Space Weather Inc. build gear"
 	desc = "Building gear, for all your building needs."
 
-/obj/structure/closet/crate/engi/meteor_buildgear/New()
-
-	..()
+/obj/structure/closet/crate/engi/meteor_buildgear/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/storage/belt/utility/complete(src)
 	new /obj/item/weapon/storage/belt/utility/complete(src)
 	new /obj/item/weapon/storage/belt/utility/complete(src)
@@ -81,9 +78,8 @@
 	name = "\improper Space Weather Inc. pizza stash"
 	desc = "Who can endure a 24/7 weather monitoring job without pizza ? Not us."
 
-/obj/structure/closet/crate/freezer/meteor_pizza/New()
-
-	..()
+/obj/structure/closet/crate/freezer/meteor_pizza/initialize(mapload)
+	. = ..()
 	new /obj/item/pizzabox/margherita(src)
 	new /obj/item/pizzabox/margherita(src)
 	new /obj/item/pizzabox/mushroom(src)
@@ -97,8 +93,8 @@
 	name = "\improper Space Weather Inc. panic kit"
 	desc = "Open only in case of absolute emergency, or severe boredom."
 
-/obj/structure/closet/crate/meteor_panic/New()
-
+/obj/structure/closet/crate/meteor_panic/initialize(mapload)
+	. = ..()
 	new /obj/item/device/instrument/violin(src) //My tune will go on
 	new /obj/item/weapon/phone(src)
 	new /obj/item/weapon/storage/fancy/flares(src)
@@ -111,9 +107,8 @@
 	name = "\improper Space Weather Inc. wall shield generator"
 	desc = "Ensure a proper power source is available for sustained operation."
 
-/obj/structure/closet/crate/secure/large/meteor_shieldwallgen/New()
-
-	..()
+/obj/structure/closet/crate/secure/large/meteor_shieldwallgen/initialize(mapload)
+	. = ..()
 	new /obj/machinery/shieldwallgen/free_access(src)
 	new /obj/machinery/shieldwallgen/free_access(src)
 	new /obj/machinery/shieldwallgen/free_access(src)
@@ -124,9 +119,8 @@
 	name = "\improper Space Weather Inc. point shield generators"
 	desc = "Four portable point shield generators that can hold up a window bay against small meteor pelting."
 
-/obj/structure/closet/crate/secure/large/meteor_shieldgens/New()
-
-	..()
+/obj/structure/closet/crate/secure/large/meteor_shieldgens/initialize(mapload)
+	. = ..()
 	new /obj/machinery/shieldgen(src)
 	new /obj/machinery/shieldgen(src)
 	new /obj/machinery/shieldgen(src)
@@ -137,9 +131,8 @@
 	name = "\improper Space Weather Inc. emergency generator"
 	desc = "Diamond-powered MRSPACMAN emergency generator. Keep away from meteors."
 
-/obj/structure/closet/crate/secure/large/meteor_power/New()
-
-	..()
+/obj/structure/closet/crate/secure/large/meteor_power/initialize(mapload)
+	. = ..()
 	new /obj/machinery/power/port_gen/pacman/mrs(src)
 	new /obj/item/stack/sheet/mineral/diamond(src, 50)
 
@@ -147,9 +140,8 @@
 	name = "\improper Space Weather Inc. anti-breach kit"
 	desc = "Apply grenade to breached area, apply atmospherics taperoll to entrances to said area."
 
-/obj/structure/closet/crate/engi/meteor_breach/New()
-
-	..()
+/obj/structure/closet/crate/engi/meteor_breach/initialize(mapload)
+	. = ..()
 	new /obj/item/taperoll/atmos(src)
 	new /obj/item/taperoll/atmos(src)
 	new /obj/item/taperoll/atmos(src)

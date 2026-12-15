@@ -27,8 +27,8 @@
 	var/treacherous = FALSE
 	var/calmdown_chance = 20
 
-/mob/living/simple_animal/hostile/pitbull/New()
-	..()
+/mob/living/simple_animal/hostile/pitbull/initialize(mapload)
+	. = ..()
 	pitbulls_exclude_kinlist.Add(src)
 	desc = pick(
 		"There is no such thing as a bad dog, only bad owners.",
@@ -109,8 +109,8 @@
 	meat_type = /obj/item/weapon/reagent_containers/food/snacks/meat/animal
 	fade_chance = 90
 
-/mob/living/simple_animal/hostile/pitbull/summoned_pitbull/smashednslammed/New()
-	..()
+/mob/living/simple_animal/hostile/pitbull/summoned_pitbull/smashednslammed/initialize(mapload)
+	. = ..()
 	desc = pick(
 		"SMASHED and SLAMMED",
 		"Certified Toadline.",

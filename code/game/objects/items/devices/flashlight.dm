@@ -34,12 +34,8 @@
 	glanced_sound = 'sound/items/metal_impact.ogg'
 	breaks_sound = 'sound/effects/Glassbr1.ogg'
 
-/obj/item/device/flashlight/New()
-	..()
-	initialize()
-
-/obj/item/device/flashlight/initialize()
-	..()
+/obj/item/device/flashlight/initialize(mapload)
+	. = ..()
 	if(on)
 		icon_state = "[initial(icon_state)]-on"
 		set_light(range_on, brightness_on)
@@ -251,7 +247,8 @@
 
 var/list/obj/item/device/flashlight/lamp/lamps = list()
 //Lamps draw power from the area they're in, unlike flashlights.
-/obj/item/device/flashlight/lamp/New()
+/obj/item/device/flashlight/lamp/initialize(mapload)
+	. = ..()
 	lamps += src
 	if(drawspower)
 		pwrconn = new(src)
@@ -308,9 +305,9 @@ var/list/obj/item/device/flashlight/lamp/lamps = list()
 
 	breakable_flags = 0 //Not breakable for now.
 
-/obj/item/device/flashlight/flare/New()
+/obj/item/device/flashlight/flare/initialize(mapload)
+	. = ..()
 	fuel = rand(300, 500) // Sorry for changing this so much but I keep under-estimating how long X number of ticks last in seconds.
-	..()
 
 /obj/item/device/flashlight/flare/examine(mob/user)
 	..()
@@ -393,7 +390,7 @@ var/list/obj/item/device/flashlight/lamp/lamps = list()
 	user.ignite()
 	return (SUICIDE_ACT_TOXLOSS|SUICIDE_ACT_FIRELOSS)
 
-/obj/item/device/flashlight/flare/ever_bright/New()
+/obj/item/device/flashlight/flare/ever_bright/initialize(mapload)
 	. = ..()
 	fuel = INFINITY
 	Light()
@@ -422,7 +419,8 @@ var/list/obj/item/device/flashlight/lamp/lamps = list()
 	breaks_sound = 'sound/effects/Glassbr3.ogg'
 
 
-/obj/item/device/flashlight/slime/initialize()
+/obj/item/device/flashlight/slime/initialize(mapload)
+	. = ..()
 	slime_brightness()
 
 /obj/item/device/flashlight/slime/proc/slime_brightness(var/mob/user = null)
@@ -451,8 +449,8 @@ var/list/obj/item/device/flashlight/lamp/lamps = list()
 	var/processing = FALSE
 	var/charge_seconds = 0 //For the timer
 
-/obj/item/device/flashlight/emp/New() //If it exists, it will be processed (constantly updated). Taken from advanced energy gun code
-	..() //The "New" process does everything normally except...
+/obj/item/device/flashlight/emp/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src) //Adds the item to the list of processing items. src is the flashlight (source)
 
 /obj/item/device/flashlight/emp/Destroy() //If it no longer exists, it will no longer be processed to prevent unnecessary lag

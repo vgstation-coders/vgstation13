@@ -7,8 +7,8 @@
 	var/required_points = 0
 	var/initial_name
 
-/obj/abstract/mind_ui_element/hoverable/blob_power/New()
-	..()
+/obj/abstract/mind_ui_element/hoverable/blob_power/initialize(mapload)
+	. = ..()
 	initial_name = name
 
 /obj/abstract/mind_ui_element/hoverable/blob_power/UpdateIcon()

@@ -9,8 +9,8 @@
 	var/triggerproc = "explode" //name of the proc thats called when the mine is triggered
 	var/triggered = 0
 
-/obj/effect/mine/New()
-	..()
+/obj/effect/mine/initialize(mapload)
+	. = ..()
 	icon_state = "uglyminearmed"
 
 /obj/effect/mine/Crossed(mob/living/carbon/AM)

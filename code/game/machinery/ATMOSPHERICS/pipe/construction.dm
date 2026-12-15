@@ -105,8 +105,8 @@ var/global/list/heat_pipes = list(PIPE_HE_STRAIGHT, PIPE_HE_BENT, PIPE_JUNCTION,
 	qdel(src)
 	return 2
 var/list/bent_dirs = list(NORTH|SOUTH, WEST|EAST)
-/obj/item/pipe/New(var/loc, var/pipe_type as num, var/dir as num, var/obj/machinery/atmospherics/make_from = null, freq, id)
-	..()
+/obj/item/pipe/initialize(mapload, var/pipe_type, var/dir, var/obj/machinery/atmospherics/make_from, freq, id)
+	. = ..()
 	if (freq)
 		frequency = freq
 	if (id)
@@ -212,6 +212,7 @@ var/list/bent_dirs = list(NORTH|SOUTH, WEST|EAST)
 		bspipe_item_list.Add(src)
 	//src.pipe_dir = get_pipe_dir()
 	update()
+
 //	src.pixel_x = rand(-5, 5)
 //	src.pixel_y = rand(-5, 5)
 
@@ -566,6 +567,7 @@ var/list/manifold_pipes = list(PIPE_MANIFOLD4W, PIPE_INSUL_MANIFOLD4W, PIPE_HE_M
 
 	P.setPipingLayer(src.piping_layer)
 	if(P.buildFrom(usr,src))
+		P.add_self_to_holomap() // Mapped pipes add themselves in initialize(); this one is connected and drawn now
 		investigation_log(I_ATMOS,"was created by [user]/([user.ckey]) at [formatJumpTo(loc)].")
 		W.playtoolsound(src, 50)
 		user.visible_message( \
@@ -595,8 +597,8 @@ var/list/manifold_pipes = list(PIPE_MANIFOLD4W, PIPE_INSUL_MANIFOLD4W, PIPE_HE_M
 
 	var/layer_to_make = PIPING_LAYER_DEFAULT
 
-/obj/item/pipe_meter/New(loc, freq, id)
-	..()
+/obj/item/pipe_meter/initialize(mapload, freq, id)
+	. = ..()
 	if(freq)
 		frequency = freq
 	if(id)
@@ -641,8 +643,8 @@ var/list/manifold_pipes = list(PIPE_MANIFOLD4W, PIPE_INSUL_MANIFOLD4W, PIPE_HE_M
 	var/frequency = 1439
 	var/id_tag = null
 
-/obj/item/pipe_gsensor/New(loc, freq, id)
-	..()
+/obj/item/pipe_gsensor/initialize(mapload, freq, id)
+	. = ..()
 	if(freq)
 		frequency = freq
 	if(id)

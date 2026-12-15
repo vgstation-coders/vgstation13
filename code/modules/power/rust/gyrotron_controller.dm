@@ -12,13 +12,6 @@
 
 	. = ..()
 
-/obj/machinery/computer/rust_gyrotron_controller/New()
-	. = ..()
-
-	if(ticker)
-		initialize()
-
-
 /obj/machinery/computer/rust_gyrotron_controller/attack_hand(mob/user)
 	. = ..()
 	if(.)

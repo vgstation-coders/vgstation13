@@ -18,6 +18,7 @@ var/list/existing_vaults = list()
 
 /datum/map_element/vault/initialize(list/objects)
 	..(objects)
+
 	existing_vaults.Add(src)
 
 	var/datum/virtual_z/vz = location.get_virtual_z()
@@ -345,7 +346,7 @@ var/list/existing_vaults = list()
 
 /datum/map_element/vault/laundromat
 	name = "Laundromat"
-	file_path = "maps/randomvaults/laundromat.dmm"
+	file_path = "maps/randomvaults/Laundromat.dmm"
 	spawn_cost = 3
 
 /datum/map_element/vault/laundromat/pre_load()

@@ -20,8 +20,8 @@ var/list/obj/machinery/flasher/flashers = list()
 
 	flags = FPRINT | PROXMOVE
 
-/obj/machinery/flasher/New()
-	..()
+/obj/machinery/flasher/initialize(mapload)
+	. = ..()
 	flashers += src
 
 /obj/machinery/flasher/Destroy()

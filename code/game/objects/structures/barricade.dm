@@ -137,9 +137,8 @@
 	alt_click_rotates = FALSE
 
 //Basically the barricade version of full windows, and inherits the former rather than the later
-/obj/structure/window/barricade/full/New(loc)
-
-	..(loc)
+/obj/structure/window/barricade/full/initialize(mapload)
+	. = ..(mapload)
 	flow_flags &= ~ON_BORDER
 
 /obj/structure/window/barricade/full/setup_border_dummy()

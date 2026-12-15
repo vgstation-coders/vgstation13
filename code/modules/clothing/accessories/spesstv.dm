@@ -8,8 +8,8 @@
 	origin_tech = Tc_PROGRAMMING + "=2"
 	mech_flags = MECH_SCAN_ILLEGAL
 
-/obj/item/clothing/accessory/spesstv_tactical_camera/New()
-	..()
+/obj/item/clothing/accessory/spesstv_tactical_camera/initialize(mapload)
+	. = ..()
 	internal_camera = new(src)
 	new /datum/action/item_action/toggle_streaming(src)
 

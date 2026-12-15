@@ -7,6 +7,7 @@
 	nameShort = "lamprey"
 	nameLong = "Lamprey Station"
 	map_dir = "lampreystation"
+	file_dir = "LampreyStation"
 	zDerelict = 3
 	zAsteroid = 4
 	zTCommSat = 5
@@ -74,5 +75,4 @@
 	spawn_positions = 11
 
 ////////////////////////////////////////////////////////////////
-#include "LampreyStation.dmm"
 #endif

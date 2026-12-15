@@ -15,8 +15,8 @@
 	var/max_ammo = 10
 	var/current_ammo = 10
 
-/obj/item/weapon/gun/banannon/New()
-	..()
+/obj/item/weapon/gun/banannon/initialize(mapload)
+	. = ..()
 	chamber_if_possible()
 
 /obj/item/weapon/gun/banannon/update_icon()

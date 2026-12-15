@@ -43,9 +43,8 @@
 	else
 		return FALSE
 
-/obj/structure/hanging_lantern/New(turf/T, var/build_dir)
-
-	..()
+/obj/structure/hanging_lantern/initialize(mapload, var/build_dir)
+	. = ..()
 	dir = build_dir
 
 	if(start_with_lantern)

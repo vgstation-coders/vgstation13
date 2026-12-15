@@ -434,7 +434,7 @@ Subject's pulse: ??? BPM"})
 	origin_tech = Tc_MAGNETS + "=2;" + Tc_BIOTECH + "=2"
 	var/details = 0
 
-/obj/item/device/mass_spectrometer/New()
+/obj/item/device/mass_spectrometer/initialize(mapload)
 	. = ..()
 	create_reagents(5)
 

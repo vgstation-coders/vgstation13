@@ -14,20 +14,13 @@
 	var/code = 2
 	var/datum/radio_frequency/radio_connection
 
-/obj/item/device/radio/electropack/New()
-	..()
-	if(radio_controller)
-		initialize()
-	else
-		spawn(50)
-			if(radio_controller)
-				initialize()
+/obj/item/device/radio/electropack/initialize(mapload)
+	var/own_frequency = frequency // The radio parent resets an unedited frequency to the common channel
+	. = ..()
+	if(own_frequency < MINIMUM_FREQUENCY || own_frequency > MAXIMUM_FREQUENCY)
+		own_frequency = sanitize_frequency(own_frequency)
 
-/obj/item/device/radio/electropack/initialize()
-	if(frequency < MINIMUM_FREQUENCY || frequency > MAXIMUM_FREQUENCY)
-		src.frequency = sanitize_frequency(src.frequency)
-
-	set_frequency(frequency)
+	set_frequency(own_frequency)
 
 /obj/item/device/radio/electropack/set_frequency(new_frequency)
 	radio_controller.remove_object(src, frequency)

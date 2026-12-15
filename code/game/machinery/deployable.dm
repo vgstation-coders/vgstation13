@@ -23,8 +23,8 @@
 		/datum/malfhack_ability/oneuse/emag
 	)
 
-/obj/machinery/deployable/barrier/New()
-	..()
+/obj/machinery/deployable/barrier/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/machinery/deployable/barrier/update_icon()

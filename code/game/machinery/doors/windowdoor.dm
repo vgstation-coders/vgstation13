@@ -32,8 +32,8 @@
 	)
 
 
-/obj/machinery/door/window/New()
-	..()
+/obj/machinery/door/window/initialize(mapload)
+	. = ..()
 	setup_border_dummy()
 	if((istype(req_access) && req_access.len) || istext(req_access))
 		icon_state = "[icon_state]"
@@ -332,9 +332,10 @@
 	if(!electronics)
 		electronics = new /obj/item/weapon/circuitboard/airlock(src)
 		electronics.installed = TRUE
-	if(req_access && req_access.len > 0)
+	// A mapper may give text: the access check lets anyone through then, and so do these electronics
+	if(islist(req_access) && req_access.len > 0)
 		electronics.conf_access = req_access
-	else if(req_one_access && req_one_access.len > 0)
+	else if(islist(req_one_access) && req_one_access.len > 0)
 		electronics.conf_access = req_one_access
 		electronics.one_access = 1
 	electronics.dir_access = req_access_dir
@@ -388,7 +389,8 @@
 
 // Used on Packed ; smartglassified roundstart
 // TODO: Remove this snowflake stuff.
-/obj/machinery/door/window/plasma/secure/interogation_room/initialize()
+/obj/machinery/door/window/plasma/secure/interogation_room/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = "InterogationRoomIDTag"
 
@@ -414,7 +416,8 @@
 /obj/machinery/door/window/smartglass
 	var/frequency = 1449
 
-/obj/machinery/door/window/smartglass/initialize()
+/obj/machinery/door/window/smartglass/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency
@@ -422,7 +425,8 @@
 /obj/machinery/door/window/brigdoor/smartglass
 	var/frequency = 1449
 
-/obj/machinery/door/window/brigdoor/smartglass/initialize()
+/obj/machinery/door/window/brigdoor/smartglass/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency
@@ -430,7 +434,8 @@
 /obj/machinery/door/window/plasma/smartglass
 	var/frequency = 1449
 
-/obj/machinery/door/window/plasma/smartglass/initialize()
+/obj/machinery/door/window/plasma/smartglass/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency
@@ -438,7 +443,8 @@
 /obj/machinery/door/window/plasma/secure/smartglass
 	var/frequency = 1449
 
-/obj/machinery/door/window/plasma/secure/smartglass/initialize()
+/obj/machinery/door/window/plasma/secure/smartglass/initialize(mapload)
+	. = ..()
 	smartwindow = new(src)
 	smartwindow.id_tag = id_tag
 	smartwindow.frequency = frequency

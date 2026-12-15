@@ -62,7 +62,7 @@
 /datum/library_catalog
 	var/list/cached_books = list()
 
-/datum/library_catalog/initialize()
+/datum/library_catalog/proc/initialize()
 	var/newid=1
 	for(var/typepath in typesof(/obj/item/weapon/book/manual)-/obj/item/weapon/book/manual)
 		var/obj/item/weapon/book/B = new typepath(null)
@@ -240,7 +240,7 @@ var/global/datum/library_catalog/library_catalog = new()
 	var/book_state = "book1"
 	var/spine_color = "#888888"
 
-/obj/machinery/bookbinder/New()
+/obj/machinery/bookbinder/initialize(mapload)
 	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/bookbinder,
@@ -377,8 +377,8 @@ var/list/important_archivists = list()
 	var/obj/item/weapon/disk/tech_disk/diskslot
 	var/busy = FALSE
 
-/obj/machinery/researcharchive/New()
-	..()
+/obj/machinery/researcharchive/initialize(mapload)
+	. = ..()
 	if(!research_archive_datum)
 		research_archive_datum = new /datum/research()
 	update_icon()

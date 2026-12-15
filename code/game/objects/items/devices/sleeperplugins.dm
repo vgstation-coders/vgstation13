@@ -170,7 +170,8 @@
 	solo = TRUE
 	mech_flags = MECH_SCAN_FAIL
 
-/obj/item/device/plugin/sleeper/alien/New()
+/obj/item/device/plugin/sleeper/alien/initialize(mapload)
+	. = ..()
 	var/list/karmodrinks = list(SMOKYROOM, RAGSTORICHES, BAD_TOUCH, ELECTRIC_SHEEP, SUICIDE, SCIENTISTS_SERENDIPITY, METABUDDY,
 								WAIFU, HUSBANDO, TOMBOY, BEEPSKY_CLASSIC, WEED_EATER, SPIDERS, GRAVSINGULO)
 	t1chems = list(

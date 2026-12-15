@@ -143,8 +143,8 @@
 	icon_state = "blackimageoverlay"
 	globalscreen = 1//need this screen object to keep existing
 
-/obj/abstract/screen/fullscreen/impaired_crit/New()
-	..()
+/obj/abstract/screen/fullscreen/impaired_crit/initialize(mapload)
+	. = ..()
 	var/matrix/M = matrix()
 	M.Scale(40, 40)
 	transform = M
@@ -268,7 +268,7 @@
 	layer = BLIND_LAYER
 	scaling = 0
 
-/obj/abstract/screen/fullscreen/client_fadein/New()
+/obj/abstract/screen/fullscreen/client_fadein/initialize(mapload)
 	. = ..()
 	icon = current_round_splashscreen
 

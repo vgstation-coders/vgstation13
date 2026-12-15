@@ -27,7 +27,7 @@
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/gibber/New()
+/obj/machinery/gibber/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -49,6 +49,7 @@
 	)
 
 	RefreshParts()
+	src.overlays += image('icons/obj/kitchen.dmi', "grjam")
 
 /obj/machinery/gibber/attack_ghost(mob/dead/observer/user as mob)
 	to_chat(user, "<span class='warning'>You can't do that while dead.</span>")
@@ -64,10 +65,6 @@
 		return handleGrab(O,user)
 	else
 		to_chat(user, "<span class='warning'>This item is not suitable for the gibber!</span>")
-
-/obj/machinery/gibber/New()
-	..()
-	src.overlays += image('icons/obj/kitchen.dmi', "grjam")
 
 /obj/machinery/gibber/update_icon()
 	overlays.len = 0
@@ -311,8 +308,8 @@
 	gibtime = 20
 	auto = TRUE
 
-/obj/machinery/gibber/autogibber/New()
-	..()
+/obj/machinery/gibber/autogibber/initialize(mapload)
+	. = ..()
 	overlays = null
 
 /obj/machinery/gibber/autogibber/attack_hand(mob/user as mob)

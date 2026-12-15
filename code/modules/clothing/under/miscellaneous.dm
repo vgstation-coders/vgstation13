@@ -1005,10 +1005,11 @@
 /obj/item/clothing/under/football/offenseTackleBonus()
 	return 5
 
-/obj/item/clothing/under/football/New()
+/obj/item/clothing/under/football/initialize(mapload)
 	icon_state = "redfootball_[pick(23,13,69,56)]"
 	item_state = icon_state
 	_color = icon_state
+	. = ..()
 
 /obj/item/clothing/under/leather_rags
 	name ="leather rags"

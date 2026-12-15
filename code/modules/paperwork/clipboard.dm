@@ -14,7 +14,7 @@
 	can_only_hold = list("/obj/item/weapon/photo", "/obj/item/weapon/paper", "/obj/item/weapon/pen")
 	var/obj/item/weapon/paper/toppaper = null
 
-/obj/item/weapon/storage/bag/clipboard/New()
+/obj/item/weapon/storage/bag/clipboard/initialize(mapload)
 	. = ..()
 	update_icon()
 

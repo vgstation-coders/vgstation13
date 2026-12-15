@@ -80,8 +80,8 @@ LINEN BINS
 	color = COLOR_LINEN
 	_color = "linen"
 
-/obj/item/weapon/bedsheet/linen/New()
-	..()
+/obj/item/weapon/bedsheet/linen/initialize(mapload)
+	. = ..()
 	var/image/I = image(icon, src, "sheetdyeable-overlay")
 	I.appearance_flags = RESET_COLOR
 	overlays += I

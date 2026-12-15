@@ -12,8 +12,8 @@ var/global/list/exotic_shotgun_shells = list(
 	/obj/item/weapon/storage/box/fragshells,
 	)
 
-/obj/structure/closet/crate/chest/exoticshotgunshells/New()
-	..()
+/obj/structure/closet/crate/chest/exoticshotgunshells/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 5)
 		if(!exotic_shotgun_shells.len)
 			return

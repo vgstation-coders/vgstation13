@@ -86,8 +86,8 @@
 
 	can_be_coloured = 0
 
-/obj/machinery/atmospherics/unary/cap/heat/New()
-	..()
+/obj/machinery/atmospherics/unary/cap/heat/initialize(mapload)
+	. = ..()
 	initialize_directions_he = initialize_directions
 
 /obj/machinery/atmospherics/unary/cap/heat/update_icon()
@@ -102,10 +102,10 @@
 	var/turf/T = loc
 	level = T.intact ? LEVEL_ABOVE_FLOOR : LEVEL_BELOW_FLOOR
 	update_planes_and_layers()
-	initialize()
+	atmos_init()
 	build_network()
 	if (node1)
-		node1.initialize()
+		node1.atmos_init()
 		node1.build_network()
 	return 1
 
@@ -168,8 +168,8 @@ var/global/list/pipe_colors = list(
 var/global/list/obj/machinery/atmospherics/unary/cap/bluespace/bspipe_list = list()
 var/global/list/obj/machinery/atmospherics/unary/cap/bluespace/bspipe_item_list = list()
 
-/obj/machinery/atmospherics/unary/cap/bluespace/New()
-	..()
+/obj/machinery/atmospherics/unary/cap/bluespace/initialize(mapload)
+	. = ..()
 	bspipe_list.Add(src)
 	
 /obj/machinery/atmospherics/unary/cap/bluespace/Destroy()

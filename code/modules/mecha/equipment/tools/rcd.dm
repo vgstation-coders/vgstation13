@@ -15,8 +15,8 @@
 	var/obj/item/device/rcd/matter/engineering/mech/RCD
 	var/obj/item/tool/wrench/socket/sock
 
-/obj/item/mecha_parts/mecha_equipment/tool/red/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/tool/red/initialize(mapload)
+	. = ..()
 	RPD = new(src)
 	RCD = new(src)
 	sock = new(src)

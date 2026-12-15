@@ -25,8 +25,8 @@ var/global/goldpan_drop_weights = alist(
 	var/heldsand=0
 	var/maxsand=10
 
-/obj/item/weapon/reagent_containers/glass/goldpan/New()
-	..()
+/obj/item/weapon/reagent_containers/glass/goldpan/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/weapon/reagent_containers/glass/goldpan/is_open_container()

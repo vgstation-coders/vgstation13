@@ -17,8 +17,8 @@
 	speak_emote = list("chimes", "states")
 	pass_flags = PASSTABLE | PASSMOB
 
-/mob/living/simple_animal/amogusflash/New()
-	..()
+/mob/living/simple_animal/amogusflash/initialize(mapload)
+	. = ..()
 	add_spell(new /spell/targeted/amogus_piercer)
 	add_spell(new /spell/targeted/amogus_flasher)
 

@@ -47,23 +47,22 @@
 /obj/machinery/atmospherics/unary/vent_pump/siphon/on
 	on = 1
 
-/obj/machinery/atmospherics/unary/vent_pump/New()
-	..()
+/obj/machinery/atmospherics/unary/vent_pump/initialize(mapload)
+	. = ..()
 	var/area/here = get_area(src)
 	area_uid = here.uid
 	if (!id_tag)
 		assign_uid()
 		id_tag = num2text(uid)
-	if(ticker && ticker.current_state == 3)//if the game is running
-		//src.initialize()
-		src.broadcast_status()
+	if(!mapload) // SSpipenet broadcasts for maploaded vents
+		broadcast_status()
 
 /obj/machinery/atmospherics/unary/vent_pump/high_volume
 	name = "Large Air Vent"
 	power_channel = EQUIP
 
-/obj/machinery/atmospherics/unary/vent_pump/high_volume/New()
-	..()
+/obj/machinery/atmospherics/unary/vent_pump/high_volume/initialize(mapload)
+	. = ..()
 	air_contents.volume = 1000
 
 /obj/machinery/atmospherics/unary/vent_pump/update_icon()
@@ -211,7 +210,7 @@
 
 	return 1
 
-/obj/machinery/atmospherics/unary/vent_pump/initialize()
+/obj/machinery/atmospherics/unary/vent_pump/atmos_init()
 	..()
 
 	//some vents work his own spesial way

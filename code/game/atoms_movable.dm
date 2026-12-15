@@ -67,7 +67,7 @@
 	var/datum/delay_controller/pAImove_delayer
 	var/pAImovement_delay = 0
 
-/atom/movable/New()
+/atom/movable/initialize(mapload)
 	. = ..()
 	if((flags & HEAR) && !ismob(src))
 		virtualhearer = new /mob/virtualhearer(src)
@@ -762,11 +762,11 @@
 	anchored = 1
 	lockflags = 0 //Neither dense when locking or dense when locked to something
 
-/atom/movable/overlay/New()
+/atom/movable/overlay/initialize(mapload)
 	. = ..()
 	if(!loc)
-		qdel(src)
-		CRASH("[type] created in nullspace.")
+		stack_trace("[type] created in nullspace.")
+		return INITIALIZE_HINT_QDEL
 
 	master = loc
 	name = master.name

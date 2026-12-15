@@ -675,11 +675,10 @@ var/list/mind_ui_windows_by_host = list()
 	var/offset_y = 0
 	var/base_layer = null	// The layer this element is drawn at before its UI's offset_layer is added. Null uses the type's layer.
 
-/obj/abstract/mind_ui_element/New(turf/loc, var/datum/mind_ui/P)
+/obj/abstract/mind_ui_element/initialize(mapload, datum/mind_ui/P)
+	. = ..()
 	if (!istype(P))
-		qdel(src)
-		return
-	..()
+		return INITIALIZE_HINT_QDEL
 	base_icon_state = icon_state
 	parent = P
 	UpdateUIScreenLoc()

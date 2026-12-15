@@ -24,8 +24,8 @@
 /obj/machinery/portable_atmospherics/hydroponics/soil/smashDestroy(destroy_chance)
 	qdel(src)
 
-/obj/machinery/portable_atmospherics/hydroponics/soil/New()
-	..()
+/obj/machinery/portable_atmospherics/hydroponics/soil/initialize(mapload)
+	. = ..()
 	verbs -= /obj/machinery/portable_atmospherics/hydroponics/verb/close_lid
 	verbs -= /obj/machinery/portable_atmospherics/hydroponics/verb/set_label
 	verbs -= /obj/machinery/portable_atmospherics/hydroponics/verb/light_toggle
@@ -61,10 +61,3 @@
 /obj/machinery/portable_atmospherics/hydroponics/soil/smashDestroy(destroy_chance)
 	drop_stack(/obj/item/stack/sheet/mineral/plastic, loc, 3)//we get some of the plastic back
 	qdel(src)
-
-/obj/machinery/portable_atmospherics/hydroponics/soil/New()
-	..()
-	verbs -= /obj/machinery/portable_atmospherics/hydroponics/verb/close_lid
-	verbs -= /obj/machinery/portable_atmospherics/hydroponics/verb/set_label
-	verbs -= /obj/machinery/portable_atmospherics/hydroponics/verb/light_toggle
-	component_parts = list()

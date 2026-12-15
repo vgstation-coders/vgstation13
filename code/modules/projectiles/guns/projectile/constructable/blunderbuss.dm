@@ -264,6 +264,6 @@
 	name = "flawless blunderbuss"
 	desc = "A muzzle-loaded firearm powered by welding fuel. This one is of exceptionally high quality, and will never fail."
 
-/obj/item/weapon/blunderbuss/flawless/New()
-	..()
+/obj/item/weapon/blunderbuss/flawless/initialize(mapload)
+	. = ..()
 	flawless = 1

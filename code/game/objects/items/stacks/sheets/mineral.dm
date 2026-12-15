@@ -46,9 +46,9 @@ var/list/datum/stack_recipe/sandstone_recipes = list ( \
 	new/datum/stack_recipe("forge", /obj/structure/forge, 20, time = 10 SECONDS, one_per_turf = 1, on_floor = 1)
 	)
 
-/obj/item/stack/sheet/mineral/sandstone/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/sandstone/initialize(mapload, amount)
+	. = ..()
 	recipes = sandstone_recipes
-	..()
 
 /*
  * Brick
@@ -70,9 +70,9 @@ var/list/datum/stack_recipe/brick_recipes = list ( \
 	new/datum/stack_recipe("fireplace", /obj/machinery/space_heater/campfire/stove/fireplace, 15, time = 10 SECONDS, one_per_turf = 1, on_floor = 1)
 	)
 
-/obj/item/stack/sheet/mineral/brick/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/brick/initialize(mapload, amount)
+	. = ..()
 	recipes = brick_recipes
-	..()
 
 /*
  * Diamond
@@ -99,9 +99,9 @@ var/list/datum/stack_recipe/diamond_recipes = list ( \
 	new/datum/stack_recipe/dorf("training sword", /obj/item/weapon/melee/training_sword,	12, time = 12,	on_floor = 1, inherit_material = TRUE, gen_quality = TRUE)
 	)
 
-/obj/item/stack/sheet/mineral/diamond/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/diamond/initialize(mapload, amount)
+	. = ..()
 	recipes = diamond_recipes
-	..()
 
 /*
  * Uranium
@@ -131,9 +131,9 @@ var/list/datum/stack_recipe/uranium_recipes = list ( \
 	blacksmithing_recipes,
 	)
 
-/obj/item/stack/sheet/mineral/uranium/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/uranium/initialize(mapload, amount)
+	. = ..()
 	recipes = uranium_recipes
-	..()
 
 /*
  * Plasma
@@ -163,10 +163,9 @@ var/list/datum/stack_recipe/plasma_recipes = list ( \
 	blacksmithing_recipes,
 	)
 
-/obj/item/stack/sheet/mineral/plasma/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/plasma/initialize(mapload, amount)
+	. = ..()
 	recipes = plasma_recipes
-
-	..()
 
 /obj/item/stack/sheet/mineral/plastic
 	name = "plastic"
@@ -220,9 +219,9 @@ var/list/datum/stack_recipe/plastic_recipes = list ( \
 	new/datum/stack_recipe("gold pan", /obj/item/weapon/reagent_containers/glass/goldpan/plastic, 5, time = 3 SECONDS, one_per_turf = 0, on_floor = 0),
 	)
 
-/obj/item/stack/sheet/mineral/plastic/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/plastic/initialize(mapload, amount)
+	. = ..()
 	recipes = plastic_recipes
-	..()
 
 /datum/stack_recipe/hydro_tray/finish_building(var/mob/user, var/obj/item/stack/S, var/obj/machinery/portable_atmospherics/hydroponics/plastic/R)
 	R.waterlevel = 0
@@ -262,9 +261,9 @@ var/list/datum/stack_recipe/gold_recipes = list ( \
 	new/datum/stack_recipe("gold pan", /obj/item/weapon/reagent_containers/glass/goldpan/gold, 5, time = 3 SECONDS, one_per_turf = 0, on_floor = 0),
 	)
 
-/obj/item/stack/sheet/mineral/gold/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/gold/initialize(mapload, amount)
+	. = ..()
 	recipes = gold_recipes
-	..()
 
 /*
  * Phazon
@@ -293,9 +292,9 @@ var/list/datum/stack_recipe/phazon_recipes = list( \
 	mat_type = MAT_PHAZON
 	starting_materials = list(MAT_PHAZON = CC_PER_SHEET_PHAZON)
 
-/obj/item/stack/sheet/mineral/phazon/New(var/loc, var/amount=null)
-		recipes = phazon_recipes
-		return ..()
+/obj/item/stack/sheet/mineral/phazon/initialize(mapload, amount)
+	. = ..()
+	recipes = phazon_recipes
 
 /*
  * Silver
@@ -328,9 +327,9 @@ var/list/datum/stack_recipe/silver_recipes = list ( \
 	new/datum/stack_recipe/blacksmithing("battle cross", /obj/item/weapon/boomerang/cross,	16, time = 8 SECONDS, required_strikes = 20),
 	)
 
-/obj/item/stack/sheet/mineral/silver/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/silver/initialize(mapload, amount)
+	. = ..()
 	recipes = silver_recipes
-	..()
 
 /*
  * Clown
@@ -359,9 +358,9 @@ var/list/datum/stack_recipe/clown_recipes = list ( \
 	blacksmithing_recipes,
 	)
 
-/obj/item/stack/sheet/mineral/clown/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/clown/initialize(mapload, amount)
+	. = ..()
 	recipes = clown_recipes
-	..()
 
 /****************************** Others ****************************/
 /*
@@ -399,9 +398,9 @@ var/list/datum/stack_recipe/mythril_recipes = list ( \
 	blacksmithing_recipes,
 	)
 
-/obj/item/stack/sheet/mineral/mythril/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/mythril/initialize(mapload, amount)
+	. = ..()
 	recipes = mythril_recipes
-	..()
 
 
 /obj/item/stack/sheet/mineral/pharosium
@@ -606,9 +605,9 @@ var/list/datum/stack_recipe/gingerbread_recipes = list ( \
 	new/datum/stack_recipe("gingerbread false wall", /obj/structure/falsewall/gingerbread, 6, time = 40, one_per_turf = 1, on_floor = 1),\
 		)
 
-/obj/item/stack/sheet/mineral/gingerbread/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/gingerbread/initialize(mapload, amount)
+	. = ..()
 	recipes = gingerbread_recipes
-	..()
 
 /obj/item/stack/sheet/mineral/lead
 	name = "Lead"
@@ -625,9 +624,9 @@ var/list/datum/stack_recipe/lead_recipes = list (
 	new/datum/stack_recipe("exosuit radiation shielding kit", /obj/item/device/modkit/suitradshielding, 5, 1, time=5 SECONDS),
 	)
 
-/obj/item/stack/sheet/mineral/lead/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/lead/initialize(mapload, amount)
+	. = ..()
 	recipes = lead_recipes
-	..()
 
 /obj/item/stack/sheet/mineral/reticulite
 	name = "reticulite"
@@ -661,9 +660,9 @@ var/list/datum/stack_recipe/reticulite_recipes = list(
 	new/datum/stack_recipe("GDR basic bed", /obj/structure/bed/ayy1, 2, one_per_turf = 1, on_floor = 1),
 )
 
-/obj/item/stack/sheet/mineral/reticulite/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/mineral/reticulite/initialize(mapload, amount)
+	. = ..()
 	recipes = reticulite_recipes
-	..()
 
 /obj/item/stack/sheet/mineral/reticulite/dissolvable()
 	return WATER

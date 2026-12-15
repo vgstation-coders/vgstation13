@@ -146,8 +146,8 @@
 	name = "inflatable wall"
 	undeploy_path = /obj/item/inflatable/wall
 
-/obj/structure/inflatable/New()
-	..()
+/obj/structure/inflatable/initialize(mapload)
+	. = ..()
 	update_nearby_tiles()
 
 /obj/structure/inflatable/Destroy()
@@ -317,8 +317,8 @@
 	var/list/exiting = list()
 	var/datum/gas_mixture/cabin_air
 
-/obj/structure/inflatable/shelter/New()
-	..()
+/obj/structure/inflatable/shelter/initialize(mapload)
+	. = ..()
 	cabin_air = new /datum/gas_mixture()
 	cabin_air.volume = CELL_VOLUME / 3
 	cabin_air.temperature = T20C+20 //Nice and toasty to avoid Celthermia

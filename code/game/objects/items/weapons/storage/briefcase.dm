@@ -31,8 +31,8 @@
 	name = "insurance briefcase"
 	desc = "A briefcase containing all the necessary tools for an insurance salesman."
 
-/obj/item/weapon/storage/briefcase/orderly/New()
-	..()
+/obj/item/weapon/storage/briefcase/orderly/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/cookiesynth/lollicheap(src)
 	for (var/i = 1 to 4)
 		new /obj/item/weapon/reagent_containers/hypospray/autoinjector/paralytic_injector(src)
@@ -41,14 +41,14 @@
 	to_chat(viewers(user), "<span class='danger'><b>[user] is smashing \his head inside the [src.name]! It looks like \he's  trying to commit suicide!</b></span>")
 	return (SUICIDE_ACT_BRUTELOSS)
 
-/obj/item/weapon/storage/briefcase/centcomm/New()
-	..()
+/obj/item/weapon/storage/briefcase/centcomm/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/paper/demotion_key(src)
 	new /obj/item/weapon/paper/commendation_key(src)
 	new /obj/item/weapon/pen/NT(src)
 
-/obj/item/weapon/storage/briefcase/insurance/New()
-	..()
+/obj/item/weapon/storage/briefcase/insurance/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/folder/red/F = new /obj/item/weapon/folder/red(src)
 	F.name = "Plans and Subscriptions"
 	F.desc = "Inventory of all plan options and current policies."
@@ -235,8 +235,8 @@
 /obj/item/weapon/storage/briefcase/false_bottomed/smg
 
 
-/obj/item/weapon/storage/briefcase/false_bottomed/smg/New()
-	..()
+/obj/item/weapon/storage/briefcase/false_bottomed/smg/initialize(mapload)
+	. = ..()
 	var/obj/item/weapon/gun/projectile/automatic/uzi/bigmag/SMG = new
 	SMG.gun_flags &= ~AUTOMAGDROP //dont want to drop mags in null space, do we?
 	stored_item = SMG

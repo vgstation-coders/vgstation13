@@ -36,8 +36,8 @@
 		/datum/malfhack_ability/oneuse/emag
 	)
 
-/obj/machinery/power/treadmill/New()
-	..()
+/obj/machinery/power/treadmill/initialize(mapload)
+	. = ..()
 	setup_border_dummy()
 	if(anchored)
 		connect_to_network()

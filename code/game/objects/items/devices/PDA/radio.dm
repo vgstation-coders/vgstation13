@@ -26,18 +26,12 @@
 	var/last_transmission
 	var/datum/radio_frequency/radio_connection
 
-/obj/item/radio/integrated/signal/New()
-	..()
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
 /obj/item/radio/integrated/signal/Destroy()
 	radio_controller.remove_object(src, frequency)
 	. = ..()
 
-/obj/item/radio/integrated/signal/initialize()
-	if (!radio_controller)
-		return
+/obj/item/radio/integrated/signal/initialize(mapload)
+	. = ..()
 	if (src.frequency < 1441 || src.frequency > 1489)
 		src.frequency = sanitize_frequency(src.frequency)
 

@@ -31,13 +31,10 @@
 		/datum/malfhack_ability/oneuse/emag
 	)
 
-
-/obj/machinery/computer/cloning/New()
-	..()
-	spawn(5)
-		updatemodules()
-		return
-	return
+/obj/machinery/computer/cloning/initialize(mapload)
+	. = ..()
+	available_species = emag_cloneable_species.Copy()
+	updatemodules()
 
 /obj/machinery/computer/cloning/Destroy()
 	if(pods.len)
@@ -58,10 +55,6 @@
 	active_record = null
 
 	..()
-
-/obj/machinery/computer/cloning/initialize()
-	available_species = emag_cloneable_species.Copy()
-	updatemodules()
 
 /obj/machinery/computer/cloning/multitool_menu(var/mob/user, var/obj/item/device/multitool/P)
 	return ""

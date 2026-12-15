@@ -7,6 +7,7 @@
 	nameShort = "deff"
 	nameLong = "Defficiency"
 	map_dir = "defficiency"
+	file_dir = "defficiency"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,
@@ -67,5 +68,4 @@
 
 #include "defficiency/jobs.dm"
 
-#include "defficiency.dmm"
 #endif

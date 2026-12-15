@@ -37,12 +37,17 @@
 	machine_flags	= SCREWTOGGLE | CROWDESTROY | WRENCHMOVE | FIXED2WORK | EMAGGABLE | MULTIOUTPUT
 	research_flags = TAKESMATIN | HASOUTPUT | HASMAT_OVER | NANOTOUCH
 
-/obj/machinery/r_n_d/fabricator/New()
+/obj/machinery/r_n_d/fabricator/initialize(mapload)
 	. = ..()
 	//for(var/part_set in part_sets)
 		//convert_part_set(part_set)
 
 	files = new /datum/research(src) //Setup the research data holder.
+	if(. != INITIALIZE_HINT_QDEL)
+		return INITIALIZE_HINT_LATELOAD
+
+// During a map load the part sets' items may not be initialized yet, and their designs come from their materials.
+/obj/machinery/r_n_d/fabricator/LateInitialize()
 	setup_part_sets()
 
 /obj/machinery/r_n_d/fabricator/update_icon()

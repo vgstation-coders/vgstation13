@@ -23,12 +23,10 @@
 	meat = /obj/item/weapon/reagent_containers/food/snacks/meat/blob/core
 
 
-/obj/effect/blob/core/New(loc, var/h = 200, var/client/new_overmind = null, var/new_rate = 2, created = null,newlook = "new",no_morph = 0)
+/obj/effect/blob/core/initialize(mapload, var/h = 200, var/client/new_overmind = null, var/new_rate = 2, created = null,newlook = "new",no_morph = 0)
+	// The looks and the core's icon go in first: the parent's update_looks() reads them
 	if (looks == "new")
 		looks = newlook
-	blob_cores += src
-	processing_objects.Add(src)
-	has_been_created = created
 	if (!asleep && icon_size == 64)
 		if(new_overmind)
 			if (!no_morph)
@@ -38,6 +36,10 @@
 			icon_new = "cerebrate"
 			if (!no_morph)
 				flick("morph_core",src)
+	. = ..(mapload, looks)
+	blob_cores += src
+	processing_objects.Add(src)
+	has_been_created = created
 	playsound(src, get_sfx("gib"),50,1)
 	if(!overmind && !asleep)
 		if (new_overmind)
@@ -46,7 +48,6 @@
 			recruit_overmind()
 	point_rate = new_rate
 	last_resource_collection = world.time
-	..(loc, looks)
 
 /obj/effect/blob/core/Destroy()
 	blob_cores -= src

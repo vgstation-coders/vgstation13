@@ -35,6 +35,7 @@
 	light_color = LIGHT_COLOR_CYAN
 
 	one_part_set_only = 0
+
 	part_sets = list(
 		"Tools"=list(
 		new /obj/item/device/multitool(), \
@@ -163,7 +164,7 @@
 		)
 	)
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/New()
+/obj/machinery/r_n_d/fabricator/mechanic_fab/autolathe/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

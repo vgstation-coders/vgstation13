@@ -18,7 +18,7 @@
 	health = 50
 	starting_materials = list(MAT_PLASMA = 1000, MAT_IRON = 1875)
 
-/obj/item/weapon/storage/lockbox/New()
+/obj/item/weapon/storage/lockbox/initialize(mapload)
 	. = ..()
 	if(startswithelectronics)
 		electronics = new(src)
@@ -389,8 +389,8 @@
 	starting_materials = list(MAT_GLASS = 50, MAT_IRON = 200)
 	var/icon_alt = ""
 
-/obj/item/weapon/storage/lockbox/diskettebox/New()
-	..()
+/obj/item/weapon/storage/lockbox/diskettebox/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/weapon/storage/lockbox/diskettebox/open
@@ -442,22 +442,22 @@
 		/obj/item/weapon/disk/design_disk = 2,
 	)
 
-/obj/item/weapon/storage/lockbox/diskettebox/open/blanks/New()
-	..()
+/obj/item/weapon/storage/lockbox/diskettebox/open/blanks/initialize(mapload)
+	. = ..()
 	var/j = rand(1,round(storage_slots/2))//up to half the slots filled with useless disks
 	for(var/i = 1 to j)
 		new /obj/item/weapon/disk(src)
 	update_icon()
 
-/obj/item/weapon/storage/lockbox/diskettebox/large/open/blanks/New()
-	..()
+/obj/item/weapon/storage/lockbox/diskettebox/large/open/blanks/initialize(mapload)
+	. = ..()
 	var/j = rand(1,round(storage_slots/2))//up to half the slots filled with useless disks
 	for(var/i = 1 to j)
 		new /obj/item/weapon/disk(src)
 	update_icon()
 
-/obj/item/weapon/storage/lockbox/diskettebox/large/full/New()
-	..()
+/obj/item/weapon/storage/lockbox/diskettebox/large/full/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to storage_slots)
 		new /obj/item/weapon/disk(src)
 	update_icon()

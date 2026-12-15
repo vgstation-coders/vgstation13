@@ -21,8 +21,8 @@
 		/obj/item/stack/sheet/animalhide/human  =   /obj/item/clothing/mask/morphing/human,
 		/obj/item/weapon/ectoplasm              =   /obj/item/clothing/mask/morphing/ghost)
 
-/obj/item/clothing/mask/morphing/New()
-	..()
+/obj/item/clothing/mask/morphing/initialize(mapload)
+	. = ..()
 	if(cursed)
 		name = "cursed [name]"
 
@@ -130,8 +130,8 @@
 	desc = "You can't really tell what this is supposed to be modeled after."
 	icon_state = "amorphous_mask"
 
-/obj/item/clothing/mask/morphing/amorphous/New()
-	..()
+/obj/item/clothing/mask/morphing/amorphous/initialize(mapload)
+	. = ..()
 	color = rgb(rand(0,255),rand(0,255),rand(0,255))
 	//Remove cockatrices because they're somewhat OP when player controlled
 	target_type = pick(existing_typesof(/mob/living/simple_animal) - (existing_typesof_list(blacklisted_mobs) + existing_typesof_list(boss_mobs) + /mob/living/simple_animal/scp_173 + existing_typesof(/mob/living/component) + /mob/living/simple_animal/pollywog))

@@ -224,8 +224,8 @@
 //	var/raisetype = 0
 //	var/next_change = 0
 
-/obj/item/weapon/staff/necro/New()
-	..()
+/obj/item/weapon/staff/necro/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/weapon/staff/necro/Destroy()
@@ -661,8 +661,8 @@
 /obj/item/weapon/gun/energy/bison/isHandgun()
 	return TRUE
 
-/obj/item/weapon/gun/energy/bison/New()
-	..()
+/obj/item/weapon/gun/energy/bison/initialize(mapload)
+	. = ..()
 	power_supply.charge = 0
 
 /obj/item/weapon/gun/energy/bison/attack_self(mob/user as mob)
@@ -719,8 +719,8 @@
 /obj/item/weapon/gun/energy/polarstar/isHandgun()
 	return TRUE
 
-/obj/item/weapon/gun/energy/polarstar/New()
-	..()
+/obj/item/weapon/gun/energy/polarstar/initialize(mapload)
+	. = ..()
 	playsound(src, 'sound/weapons/spur_spawn.ogg', 50, 0, null, FALLOFF_SOUNDS, 0)
 
 /obj/item/weapon/gun/energy/polarstar/afterattack(atom/A, mob/living/user, flag, params, struggle = 0)

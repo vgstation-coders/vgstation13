@@ -22,7 +22,7 @@
 
 	F.smelt_contents(owner)
 
-/obj/item/weapon/storage/bag/ore/furnace/New()
+/obj/item/weapon/storage/bag/ore/furnace/initialize(mapload)
 	. = ..()
 	ore = new
 	for(var/recipe in subtypesof(/datum/smelting_recipe))

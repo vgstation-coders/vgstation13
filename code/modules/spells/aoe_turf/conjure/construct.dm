@@ -249,8 +249,8 @@
 	luminosity = 2
 	invisibility = 0
 
-/obj/effect/forcefield/cult/New()
-	..()
+/obj/effect/forcefield/cult/initialize(mapload)
+	. = ..()
 	set_light(2)
 
 /obj/effect/forcefield/cult/cultify()

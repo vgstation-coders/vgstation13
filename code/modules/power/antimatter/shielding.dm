@@ -37,8 +37,8 @@
 /obj/machinery/am_shielding/map
 	mapped = 1
 
-/obj/machinery/am_shielding/New(loc, var/obj/machinery/power/am_control_unit/AMC)
-	..()
+/obj/machinery/am_shielding/initialize(mapload, obj/machinery/power/am_control_unit/AMC)
+	. = ..()
 	if(!AMC)
 		if (!mapped)
 			WARNING("AME sector somehow created without a parent control unit!")

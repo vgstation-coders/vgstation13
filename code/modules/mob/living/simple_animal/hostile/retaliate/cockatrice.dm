@@ -57,8 +57,8 @@
 
 	egg_layer = 0
 
-/mob/living/simple_animal/hostile/retaliate/cockatrice/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/cockatrice/initialize(mapload)
+	. = ..()
 	if(gender == NEUTER)
 		gender = pick(MALE, FEMALE)
 

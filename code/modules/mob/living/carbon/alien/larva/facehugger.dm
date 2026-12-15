@@ -151,14 +151,14 @@
 	user.drop_from_inventory(src)
 	Attach(M)
 
-/obj/item/clothing/mask/facehugger/New()
+/obj/item/clothing/mask/facehugger/initialize(mapload)
+	. = ..()
 	if(aliens_allowed)
-		..()
 		if(real) // Lamarr still tries to couple with heads, but toys won't
 			processing_objects.Add(src)
 
 	else if(!sterile)
-		qdel(src)
+		return INITIALIZE_HINT_QDEL
 
 /obj/item/clothing/mask/facehugger/examine(mob/user)
 	..()
@@ -456,8 +456,8 @@
 	var/is_being_resisted = 0
 	var/escaping = 0 	//If enabled the crab will try to escape.
 
-/obj/item/clothing/mask/facehugger/headcrab/New()
-	..()
+/obj/item/clothing/mask/facehugger/headcrab/initialize(mapload)
+	. = ..()
 	if(!real)	//Toys shouldn't be difficult to remove
 		canremove = 1
 

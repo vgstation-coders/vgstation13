@@ -19,8 +19,8 @@
 /mob/living/silicon/robot/syndie/GetRobotAccess()
 	return get_all_syndicate_access()
 
-/mob/living/silicon/robot/syndie/New()
-	..()
+/mob/living/silicon/robot/syndie/initialize(mapload)
+	. = ..()
 	laws = new /datum/ai_laws/syndicate_override()
 
 	if(!holochip)
@@ -30,12 +30,12 @@
 /mob/living/silicon/robot/syndie/setup_PDA()
 	return
 
-/mob/living/silicon/robot/syndie/blitz/New()
-	..()
+/mob/living/silicon/robot/syndie/blitz/initialize(mapload)
+	. = ..()
 	pick_module(SYNDIE_BLITZ_MODULE)
 	install_upgrade(src, /obj/item/borg/upgrade/jetpack)
 
-/mob/living/silicon/robot/syndie/crisis/New()
-	..()
+/mob/living/silicon/robot/syndie/crisis/initialize(mapload)
+	. = ..()
 	pick_module(SYNDIE_CRISIS_MODULE)
 	install_upgrade(src, /obj/item/borg/upgrade/vtec)

@@ -7,8 +7,8 @@
 	var/mob/bound_soul
 	var/ready
 
-/obj/structure/essence_printer/New()
-	..()
+/obj/structure/essence_printer/initialize(mapload)
+	. = ..()
 	set_light(3,5,LIGHT_COLOR_RED)
 
 /obj/structure/essence_printer/Destroy()
@@ -60,7 +60,7 @@
 	ready = FALSE
 	icon_state = "Essence_imprinter_scan_loop"
 	var/mob/living/carbon/human/previous = user
-	var/mob/living/carbon/human/H = new /mob/living/carbon/human(src, R.dna.species, delay_ready_dna = TRUE)
+	var/mob/living/carbon/human/H = new /mob/living/carbon/human(src, R.dna.species, TRUE)
 	H.dna = R.dna.Clone()
 	H.dna.flavor_text = R.dna.flavor_text
 	H.dna.species = R.dna.species

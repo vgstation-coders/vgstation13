@@ -25,7 +25,7 @@ var/list/alldepartments = list("Central Command", "Nanotrasen HR")
 
 	var/dpt = "Central Command" // the department we're sending to
 
-/obj/machinery/faxmachine/New()
+/obj/machinery/faxmachine/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

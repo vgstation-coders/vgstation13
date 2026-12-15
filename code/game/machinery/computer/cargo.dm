@@ -86,8 +86,8 @@ For vending packs, see vending_packs.dm*/
 #undef MENTION_DB_OFFLINE
 #undef USE_ACCOUNT_ON_ID
 
-/obj/item/weapon/paper/request_form/New(var/loc, var/list/account_information, var/datum/supply_packs/pack, var/number_of_crates, var/reason = "No reason provided.")
-	. = ..(loc)
+/obj/item/weapon/paper/request_form/initialize(mapload, var/list/account_information, var/datum/supply_packs/pack, var/number_of_crates, var/reason = "No reason provided.")
+	. = ..(mapload)
 	name = "[pack.name] Requisition Form - [account_information["idname"]], [account_information["idrank"]]"
 	info += {"<h3>[station_name] Supply Requisition Form</h3><hr>
 		INDEX: #[SSsupply_shuttle.ordernum]<br>
@@ -140,12 +140,9 @@ For vending packs, see vending_packs.dm*/
 		/datum/malfhack_ability/oneuse/emag,
 	)
 
-/obj/machinery/computer/supplycomp/New()
-	..()
+/obj/machinery/computer/supplycomp/initialize(mapload)
+	. = ..()
 	SSsupply_shuttle.supply_consoles.Add(src)
-	reconnect_database()
-
-/obj/machinery/computer/supplycomp/initialize()
 	reconnect_database()
 
 /obj/machinery/computer/supplycomp/Destroy()
@@ -209,43 +206,15 @@ For vending packs, see vending_packs.dm*/
 
 	onclose(user, "computer")
 
-/obj/machinery/computer/supplycomp/attackby(obj/item/I as obj, user as mob)
+/obj/machinery/computer/supplycomp/apply_board(obj/item/weapon/circuitboard/board)
+	var/obj/item/weapon/circuitboard/supplycomp/C = board
+	if(istype(C))
+		can_order_contraband = C.contraband_enabled
 
-	add_fingerprint(user)
-
-	if(I.is_screwdriver(user))
-		I.playtoolsound(loc, 50)
-		if(do_after(user, src, 20))
-			if (stat & BROKEN)
-				to_chat(user, "<span class='notice'>The broken glass falls out.</span>")
-				var/obj/structure/computerframe/A = new /obj/structure/computerframe( loc )
-				new /obj/item/weapon/shard(loc)
-				var/obj/item/weapon/circuitboard/supplycomp/M = new /obj/item/weapon/circuitboard/supplycomp( A )
-				for (var/obj/C in src)
-					C.forceMove(loc)
-				A.circuit = M
-				A.state = 3
-				A.icon_state = "3"
-				A.anchored = 1
-				src.transfer_fingerprints_to(A)
-				qdel(src)
-			else
-				to_chat(user, "<span class='notice'>You disconnect the monitor.</span>")
-				var/obj/structure/computerframe/A = new /obj/structure/computerframe( loc )
-				var/obj/item/weapon/circuitboard/supplycomp/M = new /obj/item/weapon/circuitboard/supplycomp( A )
-				if(can_order_contraband)
-					M.contraband_enabled = 1
-					req_access = list()
-				for (var/obj/C in src)
-					C.forceMove(loc)
-				A.circuit = M
-				A.state = 4
-				A.icon_state = "4"
-				A.anchored = 1
-				src.transfer_fingerprints_to(A)
-				qdel(src)
-	else
-		return ..()
+/obj/machinery/computer/supplycomp/save_to_board(obj/item/weapon/circuitboard/board)
+	var/obj/item/weapon/circuitboard/supplycomp/C = board
+	if(istype(C))
+		C.contraband_enabled = can_order_contraband
 
 /obj/machinery/computer/supplycomp/emag_act(mob/user)
 	if(!hacked)
@@ -724,11 +693,8 @@ For vending packs, see vending_packs.dm*/
 		/datum/malfhack_ability/account_hijack,
 	)
 
-/obj/machinery/computer/ordercomp/New()
+/obj/machinery/computer/ordercomp/initialize(mapload)
 	. = ..()
-	reconnect_database()
-
-/obj/machinery/computer/ordercomp/initialize()
 	reconnect_database()
 
 /obj/machinery/computer/ordercomp/attack_hand(var/mob/user as mob)

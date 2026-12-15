@@ -11,6 +11,7 @@
 	nameShort = "test_vault"
 	nameLong = "Vaults test"
 	map_dir = "test_vault"
+	file_dir = "test_vault"
 	zLevels = list(/datum/zLevel/vault)
 	enabled_jobs = list(/datum/job/trader)
 	zCentcomm = 1
@@ -20,7 +21,17 @@
 
 /datum/map/active/generate_mapvaults()
 	for(var/datum/map_element/ME in get_map_elements_from_config())
-		load_dungeon(ME)
+		if(!ME.width)
+			ME.assign_dimensions()
+		// Without a config, every map element is tried: some can't be tested here
+		if(ME.width > world.maxx || ME.height > world.maxy)
+			world.log << "Vault test: skipped [ME.type], [ME.width]x[ME.height] doesn't fit in a [world.maxx]x[world.maxy] level"
+			continue
+		if(istype(ME, /datum/map_element/vault/keycards))
+			world.log << "Vault test: skipped [ME.type], which scatters its keycards over a station's /area/random_vault"
+			continue
+		if(!load_dungeon(ME))
+			continue
 		new /obj/item/beacon(ME.location)
 
 /datum/map/active/proc/get_map_elements_from_config()
@@ -39,5 +50,4 @@
 	return vaults
 
 ////////////////////////////////////////////////////////////////
-#include "test_vault.dmm"
 #endif

@@ -66,10 +66,7 @@ var/global/list/active_prep_rooms = list()
 		return FALSE
 
 	clear_arena()
-	var/list/spawned_atoms = maploader.load_map(dmm_file, bottom_left.z, bottom_left.x - 1, bottom_left.y - 1, null, 0, TRUE, 0, INFINITY, 0, INFINITY, 0, INFINITY)
-	// Calling spawned_by_map_element makes sure we do all initialization.
-	for(var/atom/A in spawned_atoms)
-		A.spawned_by_map_element(null, spawned_atoms)
+	maploader.load_map(dmm_file, bottom_left.z, bottom_left.x - 1, bottom_left.y - 1, null, 0, TRUE, 0, INFINITY, 0, INFINITY, 0, INFINITY)
 	return TRUE
 
 /datum/admin_arena/proc/clear_arena()

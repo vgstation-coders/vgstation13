@@ -1849,8 +1849,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	var/is_dexterous = FALSE
 	var/attack_punch_damage
 
-/obj/item/organ/external/New(loc, mob/living/carbon/human/H, datum/organ/external/source)
-	..(loc)
+/obj/item/organ/external/initialize(mapload, mob/living/carbon/human/H, datum/organ/external/source)
+	. = ..(mapload)
 	if(!istype(H))
 		return
 	post_creation(source)
@@ -2000,8 +2000,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	icon_state = LIMB_LEFT_ARM
 	part = LIMB_LEFT_ARM
 	w_class = W_CLASS_SMALL
-/obj/item/organ/external/l_arm/New(loc, mob/living/carbon/human/H)
-	..()
+/obj/item/organ/external/l_arm/initialize(mapload, mob/living/carbon/human/H)
+	. = ..()
 	if(H && istype(H))
 		var/mob/living/simple_animal/borer/B = H.has_brain_worms(LIMB_LEFT_ARM)
 		if(B)
@@ -2040,8 +2040,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	icon_state = LIMB_LEFT_LEG
 	part = LIMB_LEFT_LEG
 	w_class = W_CLASS_SMALL
-/obj/item/organ/external/l_leg/New(loc, mob/living/carbon/human/H)
-	..()
+/obj/item/organ/external/l_leg/initialize(mapload, mob/living/carbon/human/H)
+	. = ..()
 	if(H && istype(H))
 		var/mob/living/simple_animal/borer/B = H.has_brain_worms(LIMB_LEFT_LEG)
 		if(B)
@@ -2052,8 +2052,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	icon_state = LIMB_RIGHT_ARM
 	part = LIMB_RIGHT_ARM
 	w_class = W_CLASS_SMALL
-/obj/item/organ/external/r_arm/New(loc, mob/living/carbon/human/H)
-	..()
+/obj/item/organ/external/r_arm/initialize(mapload, mob/living/carbon/human/H)
+	. = ..()
 	if(H && istype(H))
 		var/mob/living/simple_animal/borer/B = H.has_brain_worms(LIMB_RIGHT_ARM)
 		if(B)
@@ -2092,8 +2092,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	icon_state = LIMB_RIGHT_LEG
 	part = LIMB_RIGHT_LEG
 	w_class = W_CLASS_SMALL
-/obj/item/organ/external/r_leg/New(loc, mob/living/carbon/human/H)
-	..()
+/obj/item/organ/external/r_leg/initialize(mapload, mob/living/carbon/human/H)
+	. = ..()
 	if(H && istype(H))
 		var/mob/living/simple_animal/borer/B = H.has_brain_worms(LIMB_RIGHT_LEG)
 		if(B)
@@ -2149,15 +2149,15 @@ Note that amputating the affected organ does in fact remove the infection from t
 	..()
 
 //obj/item/organ/external/head/with_teeth starts with 32 human teeth!
-/obj/item/organ/external/head/with_teeth/New()
-	.=..()
+/obj/item/organ/external/head/with_teeth/initialize(mapload)
+	. = ..()
 	butchering_drops += new /datum/butchering_product/teeth/human()
 
 /obj/item/organ/external/head/posi
 	name = "robotic head"
 
-/obj/item/organ/external/head/New(loc, mob/living/carbon/human/H, var/datum/organ/external/head/O)
-	..()
+/obj/item/organ/external/head/initialize(mapload, mob/living/carbon/human/H, var/datum/organ/external/head/O)
+	. = ..()
 	if(!istype(H)) //It's entirely possible for stuff to call this without a human, such as headpoles with heads in maps for some reason...
 		return
 
@@ -2167,8 +2167,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 		var/mob/living/simple_animal/borer/B = H.has_brain_worms()
 		if(B)
 			B.detach()
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	if (!O || !O.disfigured)
 		owner_appearance = H.my_appearance.Copy()

@@ -7,6 +7,7 @@
 	nameShort = "bagel"
 	nameLong = "Bagelstation"
 	map_dir = "bagelstation"
+	file_dir = "bagelstation"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,
@@ -42,5 +43,4 @@
 // 	.=..()
 // 	wires = new /datum/wires/airlock/secure(src)
 
-#include "bagelstation.dmm"
 #endif

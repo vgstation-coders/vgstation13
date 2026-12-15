@@ -21,15 +21,17 @@
 	if(host && host.gcDestroyed)
 		qdel(src)
 
-/obj/abstract/mover/transporter/New()
+/obj/abstract/mover/transporter/initialize(mapload)
 	..()
-	spawn(5)
-		if(acquire_host())
-			forceMove(host)
-			processing_objects.Add(src)
-			start_moving()
-			return
-		qdel(src)
+	return INITIALIZE_HINT_LATELOAD // Once what it carries is there
+
+/obj/abstract/mover/transporter/LateInitialize()
+	if(acquire_host())
+		forceMove(host)
+		processing_objects.Add(src)
+		start_moving()
+		return
+	qdel(src)
 
 /obj/abstract/mover/transporter/proc/acquire_host()
 	var/turf/T = get_turf(src)

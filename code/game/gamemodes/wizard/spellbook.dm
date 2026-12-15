@@ -59,8 +59,8 @@
 	uses = 30 * SP_BASE_PRICE
 	op = 0
 
-/obj/item/weapon/spellbook/New()
-	..()
+/obj/item/weapon/spellbook/initialize(mapload)
+	. = ..()
 
 	available_artifacts = typesof(/datum/spellbook_artifact) - /datum/spellbook_artifact
 

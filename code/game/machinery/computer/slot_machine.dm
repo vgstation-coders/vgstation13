@@ -52,8 +52,8 @@
 
 	var/obj/item/device/radio/radio
 
-/obj/machinery/computer/slot_machine/New()
-	.=..()
+/obj/machinery/computer/slot_machine/initialize(mapload)
+	. = ..()
 
 	id = rand(1,99999)
 

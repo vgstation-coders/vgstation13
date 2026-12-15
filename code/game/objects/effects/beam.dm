@@ -82,8 +82,8 @@
 	max_range = 4
 
 
-/obj/effect/beam/New(turf/loc)
-	..()
+/obj/effect/beam/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/effect/beam/emitter/eyes/emit(var/spawn_by, var/_range=-1,var/charged = FALSE)

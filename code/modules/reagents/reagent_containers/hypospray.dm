@@ -18,8 +18,8 @@
 /obj/item/weapon/reagent_containers/hypospray/attack_paw(mob/user as mob)
 	return src.attack_hand(user)
 
-/obj/item/weapon/reagent_containers/hypospray/New() //comment this to make hypos start off empty //or just empty the reagent list idk
-	..()
+/obj/item/weapon/reagent_containers/hypospray/initialize(mapload)
+	. = ..()
 	reagent_refill()
 
 /obj/item/weapon/reagent_containers/hypospray/proc/reagent_refill()

@@ -100,7 +100,7 @@
 /turf/simulated/floor/wood,
 /area/ruin)
 "N" = (
-/mob/living/complex_animal/frog/poison,
+/mob/living/simple_animal/complex/frog/poison,
 /turf/template_noop,
 /area/template_noop)
 "O" = (
@@ -129,7 +129,7 @@
 /turf/simulated/floor/wood,
 /area/ruin)
 "W" = (
-/mob/living/complex_animal/frog,
+/mob/living/simple_animal/complex/frog,
 /turf/template_noop,
 /area/template_noop)
 

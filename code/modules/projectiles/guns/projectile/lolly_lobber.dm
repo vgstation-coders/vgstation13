@@ -14,8 +14,8 @@
 	var/max_ammo = 13 //baker's dozen
 	var/current_ammo = 13
 
-/obj/item/weapon/gun/lolly_lobber/New()
-	..()
+/obj/item/weapon/gun/lolly_lobber/initialize(mapload)
+	. = ..()
 	chamber_if_possible()
 
 /obj/item/weapon/gun/lolly_lobber/examine(mob/user)

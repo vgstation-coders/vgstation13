@@ -43,8 +43,8 @@
 	icon = 'icons/misc/buildmode.dmi'
 	var/obj/effect/bmode/buildholder/master = null
 
-/obj/effect/bmode/New()
-	..()
+/obj/effect/bmode/initialize(mapload)
+	. = ..()
 	master = loc
 
 /obj/effect/bmode/Destroy()
@@ -162,8 +162,8 @@ var/global/list/obj/effect/bmode/buildholder/buildmodeholders = list()
 	var/strictness = FALSE
 	var/warnings = TRUE
 
-/obj/effect/bmode/buildholder/New()
-	..()
+/obj/effect/bmode/buildholder/initialize(mapload)
+	. = ..()
 	buildmodeholders |= src
 
 /obj/effect/bmode/buildholder/Destroy()
@@ -181,8 +181,8 @@ var/global/list/obj/effect/bmode/buildholder/buildmodeholders = list()
 	var/atom/copycat
 	var/image/area_overlay
 
-/obj/effect/bmode/buildmode/New()
-	..()
+/obj/effect/bmode/buildmode/initialize(mapload)
+	. = ..()
 	area_overlay = image('icons/turf/areas.dmi', "yellow")
 	area_overlay.plane = ABOVE_LIGHTING_PLANE
 

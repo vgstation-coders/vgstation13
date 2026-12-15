@@ -14,12 +14,12 @@
 		..(severity)
 	return 0
 
-/obj/structure/bone_cocoon/New(atom/A, var/p_borer = null)
-	..(A)
+/obj/structure/bone_cocoon/initialize(mapload, var/p_borer = null)
+	. = ..()
 	if(istype(p_borer, /mob/living/simple_animal/borer))
 		parent_borer = p_borer
 	if(!parent_borer)
-		qdel(src)
+		return INITIALIZE_HINT_QDEL
 	else
 		processing_objects.Add(src)
 

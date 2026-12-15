@@ -6,7 +6,7 @@
 	desc = "A specialised, complex analysis machine. Can measure an approximate distance from the closest source of anomalous exotic energies."
 	var/distance = 0
 
-/obj/machinery/anomaly/fourier_transform/New()
+/obj/machinery/anomaly/fourier_transform/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

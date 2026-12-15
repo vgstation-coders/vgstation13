@@ -9,7 +9,7 @@
 	current_menu="deconstruct"
 
 
-/obj/item/device/rcd/matter/engineering/New(var/loc=null,var/no_schematics=FALSE)
+/obj/item/device/rcd/matter/engineering/initialize(mapload, var/no_schematics=FALSE)
 	. = ..()
 	rcd_list += src
 
@@ -203,8 +203,8 @@
 	user.death(1)
 	return SUICIDE_ACT_CUSTOM
 
-/obj/item/device/rcd/matter/engineering/pre_loaded/New(var/loc=null,var/no_schematics=FALSE) //Comes with max energy
-	..(loc,no_schematics)
+/obj/item/device/rcd/matter/engineering/pre_loaded/initialize(mapload, var/no_schematics=FALSE)
+	. = ..(mapload, no_schematics)
 	matter = max_matter
 
 
@@ -224,7 +224,7 @@
 
 	current_menu="deconstruct"
 
-/obj/item/device/rcd/borg/engineering/New()
+/obj/item/device/rcd/borg/engineering/initialize(mapload)
 	. = ..()
 	rcd_list += src
 
@@ -422,8 +422,8 @@
 	slimes_accepted = SLIME_DARKPURPLE
 	slimeadd_success_message = "It gains a distinct plasma pink hue"
 
-/obj/item/device/rcd/matter/engineering/pre_loaded/adv/New(var/loc=null,var/no_schematics=FALSE)
-	..(loc,TRUE)
+/obj/item/device/rcd/matter/engineering/pre_loaded/adv/initialize(mapload, var/no_schematics=FALSE)
+	. = ..(mapload, TRUE)
 
 	if(!no_schematics)
 		var/datum/rcd_scematic_grouping/destroy/dest_g = new(src)

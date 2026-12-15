@@ -25,15 +25,15 @@
 						return
 	..()
 
-/turf/space/transit/New()
+/turf/space/transit/initialize(mapload)
+	SHOULD_CALL_PARENT(FALSE)
 	if(loc)
 		var/area/A = loc
 		A.area_turfs += src
 
 	update_icon()
-
-/turf/space/transit/initialize()
-	return
+	initialized = TRUE
+	return INITIALIZE_HINT_NORMAL
 
 /turf/space/transit/update_icon()
 	icon_state = ""

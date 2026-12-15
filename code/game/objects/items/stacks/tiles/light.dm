@@ -39,8 +39,8 @@ var/global/list/lightfloor_colors = list(
 
 	var/image/color_overlay
 
-/obj/item/stack/tile/light/New()
-	.=..()
+/obj/item/stack/tile/light/initialize(mapload)
+	. = ..()
 	update_icon()
 	overlays += color_overlay
 

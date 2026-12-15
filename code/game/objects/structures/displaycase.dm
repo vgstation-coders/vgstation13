@@ -16,8 +16,8 @@
 	var/obj/item/weapon/circuitboard/airlock/circuit
 	var/pickup = 0//for mapping purposes
 
-/obj/structure/displaycase/New()
-	..()
+/obj/structure/displaycase/initialize(mapload)
+	. = ..()
 	setContent()
 	update_icon()
 

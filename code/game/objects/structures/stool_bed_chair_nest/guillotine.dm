@@ -14,8 +14,8 @@
 /obj/structure/bed/guillotine/cultify()
 	return
 
-/obj/structure/bed/guillotine/New()
-	..()
+/obj/structure/bed/guillotine/initialize(mapload)
+	. = ..()
 	verbs -= /obj/structure/bed/guillotine/verb/open_stocks
 
 /obj/structure/bed/guillotine/Destroy()

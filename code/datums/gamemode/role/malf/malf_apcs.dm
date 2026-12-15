@@ -105,8 +105,8 @@
 	plane = FAKE_CAMERA_SCREEN_PLANE
 	mouse_opacity    = 0
 
-/atom/movable/fake_camera_image/New(var/turf/loc, var/new_icon, var/new_icon_state)
-	..()
+/atom/movable/fake_camera_image/initialize(mapload, var/new_icon, var/new_icon_state)
+	. = ..()
 	if(new_icon)
 		icon = icon
 	if(new_icon_state)

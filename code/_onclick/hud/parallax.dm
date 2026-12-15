@@ -46,8 +46,8 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 	0,0,0,0,
 	1,1,1,1)
 
-/obj/abstract/screen/plane_master/parallax_spacemaster/New()
-	..()
+/obj/abstract/screen/plane_master/parallax_spacemaster/initialize(mapload)
+	. = ..()
 	overlays += image(icon = 'icons/mob/screen1.dmi', icon_state = "blank")
 	if(universe)
 		universe.convert_parallax(src)

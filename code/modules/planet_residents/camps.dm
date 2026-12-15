@@ -15,8 +15,8 @@
 /obj/structure/reagent_dispensers/cauldron/barrel/wood/water
 	name = "water barrel"
 
-/obj/structure/reagent_dispensers/cauldron/barrel/wood/water/New()
-	..()
+/obj/structure/reagent_dispensers/cauldron/barrel/wood/water/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(WATER, 300)
 	update_icon()
 
@@ -24,8 +24,8 @@
 /obj/structure/reagent_dispensers/cauldron/barrel/burning
 	name = "fire barrel"
 
-/obj/structure/reagent_dispensers/cauldron/barrel/burning/New()
-	..()
+/obj/structure/reagent_dispensers/cauldron/barrel/burning/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(FUEL, 150)
 	burning = TRUE
 	processing_objects.Add(src)
@@ -34,8 +34,8 @@
 /// Fireplace that starts stoked and burning
 /obj/machinery/space_heater/campfire/stove/fireplace/lit
 
-/obj/machinery/space_heater/campfire/stove/fireplace/lit/New()
-	..()
+/obj/machinery/space_heater/campfire/stove/fireplace/lit/initialize(mapload)
+	. = ..()
 	cell.charge = cell.maxcharge
 	on = TRUE
 	update_icon()

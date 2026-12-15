@@ -23,8 +23,8 @@
 	flammable = TRUE
 
 
-/obj/structure/easel/New()
-	..()
+/obj/structure/easel/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/structure/easel/Destroy()

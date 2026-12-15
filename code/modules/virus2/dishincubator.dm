@@ -32,7 +32,7 @@
 /obj/machinery/disease2/incubator/splashable()
 	return FALSE
 
-/obj/machinery/disease2/incubator/New()
+/obj/machinery/disease2/incubator/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

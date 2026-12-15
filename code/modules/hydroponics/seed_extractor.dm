@@ -63,7 +63,7 @@
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/seed_extractor/New()
+/obj/machinery/seed_extractor/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

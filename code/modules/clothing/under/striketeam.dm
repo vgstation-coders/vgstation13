@@ -9,8 +9,8 @@
 	clothing_flags = ONESIZEFITSALL
 
 
-/obj/item/clothing/under/deathsquad/New()
-	..()
+/obj/item/clothing/under/deathsquad/initialize(mapload)
+	. = ..()
 	attach_accessory(new/obj/item/clothing/accessory/holomap_chip/deathsquad(src))
 
 /obj/item/clothing/under/ert
@@ -22,6 +22,6 @@
 	_color = "ert"
 	flags = FPRINT  | ONESIZEFITSALL
 
-/obj/item/clothing/under/ert/New()
-	..()
+/obj/item/clothing/under/ert/initialize(mapload)
+	. = ..()
 	attach_accessory(new/obj/item/clothing/accessory/holomap_chip/ert(src))

@@ -23,8 +23,8 @@
 	name = "Ripley wreckage"
 	icon_state = "ripley-broken"
 
-/obj/effect/decal/mecha_wreckage/graveyard_ripley/New()
-	..()
+/obj/effect/decal/mecha_wreckage/graveyard_ripley/initialize(mapload)
+	. = ..()
 	var/list/parts = list(		/obj/item/mecha_parts/chassis/ripley,
 								/obj/item/mecha_parts/part/ripley_torso,
 								/obj/item/mecha_parts/part/ripley_left_arm,
@@ -54,8 +54,8 @@
 	name = "Clarke wreckage"
 	icon_state = "clarke-broken"
 
-/obj/effect/decal/mecha_wreckage/graveyard_clarke/New()
-	..()
+/obj/effect/decal/mecha_wreckage/graveyard_clarke/initialize(mapload)
+	. = ..()
 	var/list/parts = list(		/obj/item/mecha_parts/chassis/clarke,
 								/obj/item/mecha_parts/part/clarke_torso,
 								/obj/item/mecha_parts/part/clarke_head,
@@ -81,8 +81,8 @@
 		if(4)
 			add_salvagable_equipment(new /obj/item/mecha_parts/mecha_equipment/tool/collector,100)
 
-/obj/effect/decal/mecha_wreckage/roswell/graveyard/New()
-	..()
+/obj/effect/decal/mecha_wreckage/roswell/graveyard/initialize(mapload)
+	. = ..()
 	var/list/parts = list(		/obj/item/weapon/circuitboard/mecha/roswell/peripherals,
 								/obj/item/weapon/circuitboard/mecha/roswell/main,
 								/obj/item/weapon/stock_parts/ayy/abductor,
@@ -164,8 +164,8 @@
 	var/list/trash = list()
 	var/obj/item/vachandle/myhandle
 
-/obj/structure/wetdryvac/New()
-	..()
+/obj/structure/wetdryvac/initialize(mapload)
+	. = ..()
 	create_reagents(50)
 	myhandle = new /obj/item/vachandle(src)
 
@@ -289,8 +289,8 @@
 	var/obj/structure/wetdryvac/myvac
 	var/event_key = null
 
-/obj/item/vachandle/New()
-	..()
+/obj/item/vachandle/initialize(mapload)
+	. = ..()
 	myvac = loc
 
 /obj/item/vachandle/Destroy()

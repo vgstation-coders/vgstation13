@@ -24,21 +24,15 @@ var/list/navbeacons = list()
 
 	machine_flags = SCREWTOGGLE
 
-/obj/machinery/navbeacon/New()
-	..()
-
+/obj/machinery/navbeacon/initialize(mapload)
+	. = ..()
 	set_codes()
 
 	var/turf/T = loc
 	hide(T.intact)
 
 	navbeacons.Add(src)
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/machinery/navbeacon/initialize()
-	if(radio_controller)
-		radio_controller.add_object(src, freq, RADIO_NAVBEACONS)
+	radio_controller.add_object(src, freq, RADIO_NAVBEACONS)
 
 /obj/machinery/navbeacon/Destroy()
 	navbeacons.Remove(src)

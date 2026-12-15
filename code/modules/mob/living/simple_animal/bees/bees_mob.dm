@@ -79,8 +79,8 @@ var/list/bee_calmers = list(
 
 ///////////////////////////////Basic Procs//////////////////////////////////
 
-/mob/living/simple_animal/bee/New(loc, var/obj/machinery/apiary/new_home)
-	..()
+/mob/living/simple_animal/bee/initialize(mapload, var/obj/machinery/apiary/new_home)
+	. = ..()
 	bee_mobs_count++
 	home = new_home
 

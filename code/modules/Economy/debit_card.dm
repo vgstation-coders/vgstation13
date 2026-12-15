@@ -13,8 +13,8 @@
 	var/to_cut = 0.8
 	var/authorized_name = "" // The name of the card. Edited at any ATM.
 
-/obj/item/weapon/card/debit/New(var/new_loc, var/account_number, var/desired_authorized_name)
-	. = ..(new_loc)
+/obj/item/weapon/card/debit/initialize(mapload, var/account_number, var/desired_authorized_name)
+	. = ..(mapload)
 	associated_account_number = account_number
 	if(desired_authorized_name)
 		change_authorized_name(desired_authorized_name)
@@ -59,10 +59,10 @@
 /obj/item/weapon/card/debit/trader
 	name = "\improper Trader Shoal debit card"
 
-/obj/item/weapon/card/debit/trader/New(var/new_loc, var/account_number)
+/obj/item/weapon/card/debit/trader/initialize(mapload, var/account_number)
 	if(!trader_account)
 		trader_account = create_account("Trader Shoal", starting_funds = 0, source_db=null, wage_payout=0, security_pref=1, ratio_pref=0, makehidden=TRUE, isStationAccount=FALSE)
-	return ..(new_loc, trader_account.account_number)
+	. = ..(mapload, trader_account.account_number)
 
 /obj/item/weapon/card/debit/preferred
 	name = "\improper preferred debit card"
@@ -93,13 +93,10 @@
 	var/department = ""
 	var/easter_egg = TRUE
 
-/obj/item/weapon/card/debit/preferred/department/New(var/new_loc, var/desired_department, var/desired_authorized_name)
-	. = ..(new_loc, null, desired_authorized_name)
-	department = desired_department
+/obj/item/weapon/card/debit/preferred/department/initialize(mapload, var/desired_department, var/desired_authorized_name)
 	if(desired_department)
-		set_department_account(desired_department)
-
-/obj/item/weapon/card/debit/preferred/department/initialize()
+		department = desired_department
+	. = ..(mapload, null, desired_authorized_name)
 	if(department)
 		set_department_account(department)
 
@@ -130,25 +127,25 @@
 	to_cut = 1.5
 	examine_held = "<span class='notice'>You feel <b>incredibly</b> important just by holding it.</span>"
 
-/obj/item/weapon/card/debit/preferred/department/cargo/New(var/new_loc, var/desired_department = "Cargo", var/desired_authorized_name)
-	..()
+/obj/item/weapon/card/debit/preferred/department/cargo
+	department = "Cargo"
 
-/obj/item/weapon/card/debit/preferred/department/engineering/New(var/new_loc, var/desired_department = "Engineering", var/desired_authorized_name)
-	..()
+/obj/item/weapon/card/debit/preferred/department/engineering
+	department = "Engineering"
 
-/obj/item/weapon/card/debit/preferred/department/medical/New(var/new_loc, var/desired_department = "Medical", var/desired_authorized_name)
-	..()
+/obj/item/weapon/card/debit/preferred/department/medical
+	department = "Medical"
 
-/obj/item/weapon/card/debit/preferred/department/science/New(var/new_loc, var/desired_department = "Science", var/desired_authorized_name)
-	..()
+/obj/item/weapon/card/debit/preferred/department/science
+	department = "Science"
 
-/obj/item/weapon/card/debit/preferred/department/elite/command/New(var/new_loc, var/desired_department = "Command", var/desired_authorized_name)
-	..()
+/obj/item/weapon/card/debit/preferred/department/elite/command
+	department = "Command"
 
-/obj/item/weapon/card/debit/preferred/department/civilian/New(var/new_loc, var/desired_department = "Civilian", var/desired_authorized_name)
-	..()
+/obj/item/weapon/card/debit/preferred/department/civilian
+	department = "Civilian"
 
-/obj/item/weapon/card/debit/preferred/department/security/New(var/new_loc, var/desired_department = "Security", var/desired_authorized_name)
-	..()
+/obj/item/weapon/card/debit/preferred/department/security
+	department = "Security"
 
 #undef DEBIT_MAX_AUTHORIZED_NAME_LENGTH

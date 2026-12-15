@@ -32,6 +32,7 @@
 	icon_state = "airtunnel0e"
 	anchored = 1
 	density = 1
+	circuit = /obj/item/weapon/circuitboard/turbine_control
 	var/obj/machinery/compressor/compressor
 	var/list/obj/machinery/door/poddoor/doors
 	id_tag = 0
@@ -41,16 +42,17 @@
 
 // the inlet stage of the gas turbine electricity generator
 
-/obj/machinery/compressor/New()
-	..()
+/obj/machinery/compressor/initialize(mapload)
+	. = ..()
 
 	gas_contained = new
 	inturf = get_step(src, dir)
+	return INITIALIZE_HINT_LATELOAD
 
-	spawn(5)
-		turbine = locate() in get_step(src, get_dir(inturf, src))
-		if(!turbine)
-			stat |= BROKEN
+/obj/machinery/compressor/LateInitialize()
+	turbine = locate() in get_step(src, get_dir(inturf, src))
+	if(!turbine)
+		stat |= BROKEN
 
 
 #define COMPFRICTION 5e5
@@ -93,16 +95,16 @@
 		overlays += image('icons/obj/pipes.dmi', "comp-o1", FLY_LAYER)
 	 //TODO: DEFERRED
 
-/obj/machinery/power/turbine/New()
-	..()
+/obj/machinery/power/turbine/initialize(mapload)
+	. = ..()
 
 	outturf = get_step(src, dir)
+	return INITIALIZE_HINT_LATELOAD
 
-	spawn(5)
-
-		compressor = locate() in get_step(src, get_dir(outturf, src))
-		if(!compressor)
-			stat |= BROKEN
+/obj/machinery/power/turbine/LateInitialize()
+	compressor = locate() in get_step(src, get_dir(outturf, src))
+	if(!compressor)
+		stat |= BROKEN
 
 
 #define TURBPRES 9000000
@@ -206,54 +208,25 @@
 
 
 
-/obj/machinery/computer/turbine_computer/New()
+/obj/machinery/computer/turbine_computer/initialize(mapload)
 	..()
-	spawn(5)
-		for(var/obj/machinery/compressor/C in machines)
-			if(id_tag == C.comp_id)
-				compressor = C
-		doors = new /list()
-		for(var/obj/machinery/door/poddoor/P in poddoors)
-			if(P.id_tag == id_tag)
-				doors += P
+	return INITIALIZE_HINT_LATELOAD
 
-/obj/machinery/computer/turbine_computer/attackby(obj/item/I as obj, mob/user as mob)
+/obj/machinery/computer/turbine_computer/LateInitialize()
+	for(var/obj/machinery/compressor/C in machines)
+		if(id_tag == C.comp_id)
+			compressor = C
+	doors = new /list()
+	for(var/obj/machinery/door/poddoor/P in poddoors)
+		if(P.id_tag == id_tag)
+			doors += P
 
-	add_fingerprint(user)
+/obj/machinery/computer/turbine_computer/apply_board(obj/item/weapon/circuitboard/board)
+	if(board.id_tag)
+		id_tag = board.id_tag
 
-	if(I.is_screwdriver(user))
-		I.playtoolsound(src, 50)
-		if(do_after(user, src, 20))
-			if (src.stat & BROKEN)
-				to_chat(user, "<span class='notice'>The broken glass falls out.</span>")
-				var/obj/structure/computerframe/A = new /obj/structure/computerframe( src.loc )
-				new /obj/item/weapon/shard(loc)
-				var/obj/item/weapon/circuitboard/turbine_control/M = new /obj/item/weapon/circuitboard/turbine_control( A )
-				for (var/obj/C in src)
-					C.forceMove(src.loc)
-				M.id_tag = src.id_tag
-				A.circuit = M
-				A.state = 3
-				A.icon_state = "3"
-				A.anchored = 1
-				src.transfer_fingerprints_to(A)
-				qdel(src)
-			else
-				to_chat(user, "<span class='notice'>You disconnect the monitor.</span>")
-				var/obj/structure/computerframe/A = new /obj/structure/computerframe( src.loc )
-				var/obj/item/weapon/circuitboard/turbine_control/M = new /obj/item/weapon/circuitboard/turbine_control( A )
-				for (var/obj/C in src)
-					C.forceMove(src.loc)
-				M.id_tag = src.id_tag
-				A.circuit = M
-				A.state = 4
-				A.icon_state = "4"
-				A.anchored = 1
-				src.transfer_fingerprints_to(A)
-				qdel(src)
-	else
-		src.attack_hand(user)
-	return
+/obj/machinery/computer/turbine_computer/save_to_board(obj/item/weapon/circuitboard/board)
+	board.id_tag = id_tag
 
 /obj/machinery/computer/turbine_computer/attack_hand(var/mob/user as mob)
 	user.machine = src

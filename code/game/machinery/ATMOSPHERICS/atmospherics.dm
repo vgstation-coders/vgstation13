@@ -52,11 +52,22 @@ Pipelines + Other Objects -> Pipe network
 /obj/machinery/atmospherics/supports_holomap()
 	return TRUE
 
-/obj/machinery/atmospherics/New()
-	..()
+/obj/machinery/atmospherics/initialize(mapload)
+	. = ..()
 	machines.Remove(src)
-	atmos_machines |= src
+	atmos_machines += src
 	update_planes_and_layers()
+	// Machines don't connect here. Maploaded ones connect once everything around them has initialized:
+	// SSpipenet connects the station's, setup_loaded_atmos() those of later map loads. Code that builds
+	// one mid-round sets its direction, then calls atmos_init() and build_network() itself.
+
+//Base for the pipe connection logic. Subtypes connect their nodes here.
+//Called when other pipes connect to this one.
+/obj/machinery/atmospherics/proc/atmos_init()
+	return
+
+/obj/machinery/atmospherics/multitool_reinit()
+	atmos_init()
 
 /obj/machinery/atmospherics/Destroy()
 	for(var/mob/living/M in src) //ventcrawling is serious business

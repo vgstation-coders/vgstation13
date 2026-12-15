@@ -28,13 +28,14 @@ var/list/infected_cleanables = list()
 	var/fake_DNA = "random splatters"//for DNA-less splatters
 	var/stain_name //a stained item will be described as "<stain_name>-stained" if stain_name isn't null. eg. stain_name = "vomit" -> "vomit-stained"
 
-/obj/effect/decal/cleanable/New(var/loc, var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
+//Applies the arguments the cleanable was created with, before initialize() picks an icon and draws it.
+//Subtypes with arguments of their own override this and take them after these.
+/obj/effect/decal/cleanable/proc/apply_constructor_args(var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
 	if(age)
 		setPersistenceAge(age)
 	if(icon_state)
 		src.icon_state = icon_state
-	else if(random_icon_states && length(src.random_icon_states) > 0)
-		src.icon_state = pick(src.random_icon_states)
+		random_icon_states = null // Chosen already, initialize() mustn't pick another
 	if(color)
 		src.color = color
 	if(dir)
@@ -43,53 +44,6 @@ var/list/infected_cleanables = list()
 		src.pixel_x = pixel_x
 	if(pixel_y)
 		src.pixel_y = pixel_y
-
-	if(ticker)
-		initialize()
-
-	fixDNA()
-
-	..(loc)
-
-	blood_list += src
-	update_icon()
-
-	if(counts_as_blood)
-
-		var/datum/faction/bloodcult/cult = find_active_faction_by_type(/datum/faction/bloodcult)
-		if (cult)
-			cult.add_bloody_floor(get_turf(src))
-
-		var/datum/faction/cult/narsie/legacy_cult = find_active_faction_by_type(/datum/faction/cult/narsie)
-		if(legacy_cult)
-			var/turf/T = get_turf(src)
-			if(T && (T.z == map.zMainStation))//F I V E   T I L E S
-				if(istype(T, /turf/simulated/floor) && !isspace(T.loc) && !istype(T.loc, /area/asteroid) && !istype(T.loc, /area/mine) && !istype(T.loc, /area/vault) && !istype(T.loc, /area/prison) && !istype(T.loc, /area/vox_trading_post))
-					if(!(locate("\ref[T]") in legacy_cult.bloody_floors))
-						legacy_cult.bloody_floors += T
-						legacy_cult.bloody_floors[T] = T
-						if (legacy_cult.has_enough_bloody_floors())
-							legacy_cult.getNewObjective()
-		if(src.loc && isturf(src.loc))
-			for(var/obj/effect/decal/cleanable/C in src.loc)
-				if((C.type in absorbs_types) && C != src)
-					// Transfer DNA, if possible.
-					if (transfers_dna && C.blood_DNA)
-						blood_DNA |= C.blood_DNA.Copy()
-					amount += C.amount
-					qdel(C)
-	spawn(1)//cleanables can get infected in many different ways when they spawn so it's much easier to handle the pathogen overlay here after a delay
-		if (virus2 && virus2.len > 0)
-			infected_cleanables += src
-			if (!pathogen)
-				pathogen = image('icons/effects/effects.dmi',src,"pathogen_blood")
-				pathogen.plane = HUD_PLANE
-				pathogen.layer = UNDER_HUD_LAYER
-				pathogen.appearance_flags = RESET_COLOR|RESET_ALPHA
-			for (var/mob/L in science_goggles_wearers)
-				if (L.client)
-					L.client.images |= pathogen
-
 
 /obj/effect/decal/cleanable/proc/fixDNA()
 	if (!istype(blood_DNA, /list))
@@ -127,10 +81,60 @@ var/list/infected_cleanables = list()
 				I.add_blood_from_data(blood_data)
 	anchored = TRUE
 
-/obj/effect/decal/cleanable/initialize()
-	..()
+/obj/effect/decal/cleanable/initialize(mapload, ...) // The rest are apply_constructor_args()'s
+	. = ..()
+	apply_constructor_args(arglist(args.Copy(2)))
+	if(QDELETED(src)) // Bad arguments
+		return
+	fixDNA()
+
+	if(icon_state == initial(icon_state) && length(random_icon_states)) // Unless the map set one
+		icon_state = pick(random_icon_states)
+	blood_list += src
+	update_icon()
+
 	if(persistence_type)
 		SSpersistence_map.track(src, persistence_type)
+	if(counts_as_blood)
+		if(mapload) // The cleanables on our tile may not be initialized yet
+			. = INITIALIZE_HINT_LATELOAD
+		else
+			LateInitialize()
+	spawn(1)//cleanables can get infected in many different ways when they spawn so it's much easier to handle the pathogen overlay here after a delay
+		if (virus2 && virus2.len > 0)
+			infected_cleanables += src
+			if (!pathogen)
+				pathogen = image('icons/effects/effects.dmi',src,"pathogen_blood")
+				pathogen.plane = HUD_PLANE
+				pathogen.layer = UNDER_HUD_LAYER
+				pathogen.appearance_flags = RESET_COLOR|RESET_ALPHA
+			for (var/mob/L in science_goggles_wearers)
+				if (L.client)
+					L.client.images |= pathogen
+
+/obj/effect/decal/cleanable/LateInitialize()
+	var/datum/faction/bloodcult/cult = find_active_faction_by_type(/datum/faction/bloodcult)
+	if (cult)
+		cult.add_bloody_floor(get_turf(src))
+
+	var/datum/faction/cult/narsie/legacy_cult = find_active_faction_by_type(/datum/faction/cult/narsie)
+	if(legacy_cult)
+		var/turf/T = get_turf(src)
+		if(T && (T.z == map.zMainStation))//F I V E   T I L E S
+			if(istype(T, /turf/simulated/floor) && !isspace(T.loc) && !istype(T.loc, /area/asteroid) && !istype(T.loc, /area/mine) && !istype(T.loc, /area/vault) && !istype(T.loc, /area/prison) && !istype(T.loc, /area/vox_trading_post))
+				if(!(locate("\ref[T]") in legacy_cult.bloody_floors))
+					legacy_cult.bloody_floors += T
+					legacy_cult.bloody_floors[T] = T
+					if (legacy_cult.has_enough_bloody_floors())
+						legacy_cult.getNewObjective()
+	if(src.loc && isturf(src.loc))
+		for(var/obj/effect/decal/cleanable/C in src.loc)
+			if((C.type in absorbs_types) && C != src)
+				// Transfer DNA, if possible.
+				if (transfers_dna && C.blood_DNA)
+					blood_DNA |= C.blood_DNA.Copy()
+				amount += C.amount
+				qdel(C)
 
 /obj/effect/decal/cleanable/getPersistenceAge()
 	return age

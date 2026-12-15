@@ -633,11 +633,12 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 	var/schema_kind = "image"
 	var/explicit_hover_state = null	// The schema's hover_state. Null to use the -hover state if the icon has one.
 
-/obj/abstract/mind_ui_element/hoverable/movable/schema/New(turf/loc, var/datum/mind_ui/P, var/list/def)
+/obj/abstract/mind_ui_element/hoverable/movable/schema/initialize(mapload, var/datum/mind_ui/P, var/list/def)
+	// Before ..(): the element's setup reads the icon state and layer the def gives it
 	schema_def = def
 	if (mind_ui_is_dict(def))
 		ApplySchemaDef(def)
-	..(loc, P)
+	. = ..(mapload, P)
 
 /obj/abstract/mind_ui_element/hoverable/movable/schema/proc/ApplySchemaDef(var/list/def)
 	schema_kind = (def["kind"] in mind_ui_schema_kinds) ? def["kind"] : "image"

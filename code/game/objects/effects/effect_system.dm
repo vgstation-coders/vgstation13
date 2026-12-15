@@ -27,7 +27,7 @@ would spawn and follow the beaker, even if it is carried or thrown.
 	name = "spray"
 	icon_state = "extinguish_gray"
 
-/obj/effect/water/New()
+/obj/effect/water/initialize(mapload)
 	. = ..()
 
 	spawn(70)
@@ -159,9 +159,6 @@ steam.start() -- spawns the effect
 /obj/effect/sparks/nosurfaceburn
 	surfaceburn = 0
 
-/obj/effect/sparks/New(var/travel_dir)
-	..()
-
 /obj/effect/sparks/proc/start(var/travel_dir, var/max_energy=3)
 	move_dir=travel_dir
 	energy=rand(1,max_energy)
@@ -263,7 +260,7 @@ steam.start() -- spawns the effect
 	pixel_x = -WORLD_ICON_SIZE
 	pixel_y = -WORLD_ICON_SIZE
 
-/obj/effect/smoke/New()
+/obj/effect/smoke/initialize(mapload)
 	. = ..()
 	spawn(time_to_live)
 		qdel(src)
@@ -451,7 +448,7 @@ steam.start() -- spawns the effect
 /obj/effect/smoke/chem
 	icon = 'icons/effects/chemsmoke.dmi'
 
-/obj/effect/smoke/chem/New()
+/obj/effect/smoke/chem/initialize(mapload)
 	. = ..()
 	create_reagents(500)
 
@@ -573,8 +570,8 @@ steam.start() -- spawns the effect
 
 	var/base_name="ion"
 
-/obj/effect/trails/New()
-	..()
+/obj/effect/trails/initialize(mapload)
+	. = ..()
 	name = "[base_name] trails"
 	icon_state = "[base_name]_trails"
 
@@ -746,8 +743,11 @@ steam.start() -- spawns the effect
 /obj/effect/foam/fire/enhanced
 	lowest_temperature = 16
 
-/obj/effect/foam/New(loc, var/ismetal=0)
-	. = ..(loc)
+/obj/effect/foam/initialize(mapload, var/ismetal) // Fire foam gets its reagents here instead
+	. = ..()
+	start_foaming(ismetal)
+
+/obj/effect/foam/proc/start_foaming(var/ismetal)
 	icon_state = "[ismetal ? "m":""]foam"
 	metal = ismetal
 	playsound(src, 'sound/effects/bubbles2.ogg', 80, 1, -3)
@@ -773,7 +773,7 @@ steam.start() -- spawns the effect
 		sleep(5)
 		qdel(src)
 
-/obj/effect/foam/fire/New(loc, datum/reagents/R)
+/obj/effect/foam/fire/start_foaming(datum/reagents/R) // Its new is given reagents instead of ismetal
 	reagents = R
 	reagents.my_atom = src
 	var/ccolor = mix_color_from_reagents(reagents.reagent_list)
@@ -978,7 +978,7 @@ steam.start() -- spawns the effect
 		return 0
 	return !density
 
-/obj/structure/foamedmetal/New()
+/obj/structure/foamedmetal/initialize(mapload)
 	. = ..()
 	update_nearby_tiles()
 
@@ -1131,9 +1131,13 @@ steam.start() -- spawns the effect
 	var/list/overlay_counts = list()
 	var/overlay_icon = 'icons/turf/weatherfx.dmi'
 
-/obj/effect/weather_holder/New(var/datum/climate/climate_ref = null)
-	..()
+// The climate is kept here for initialize(), which a map load or the start of the round runs later without it
+/obj/effect/weather_holder/New(loc, var/datum/climate/climate_ref)
 	parent_climate = climate_ref
+	..()
+
+/obj/effect/weather_holder/initialize(mapload)
+	. = ..()
 	if(map && parent_climate && parent_climate.current_weather)
 		UpdatePrecipitation(parent_climate.current_weather.precip_intensity)
 	else
@@ -1192,7 +1196,7 @@ steam.start() -- spawns the effect
 	mouse_opacity = 0
 	var/overlay_state = "LZ_warn"
 
-/obj/effect/landing_zone/New(loc, var/corner = FALSE)
+/obj/effect/landing_zone/initialize(mapload, var/corner = FALSE)
 	. = ..()
 	if(corner)
 		overlays += image(icon, icon_state = overlay_state)
@@ -1210,8 +1214,8 @@ steam.start() -- spawns the effect
 	var/area/parent_area = null
 
 /obj/effect/area_alert_holder/New(area/A)
-	..()
 	parent_area = A
+	..()
 
 /obj/effect/area_alert_holder/proc/update()
 	if (!parent_area)

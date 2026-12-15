@@ -13,8 +13,8 @@
 	var/list/params_list
 	var/icon/clicked
 
-/obj/item/mounted/frame/trophy_mount/New()
-	..()
+/obj/item/mounted/frame/trophy_mount/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/mounted/frame/trophy_mount/Destroy()

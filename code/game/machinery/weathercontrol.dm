@@ -13,7 +13,7 @@
 	var/efficiency_modifier = 0 //Subtract from crystal costs
 	var/crystal_reserve = 0 //Powered by bluespace crystals, this represents how much.
 
-/obj/machinery/weathercontrol/New()
+/obj/machinery/weathercontrol/initialize(mapload)
 	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/weathercontrol,

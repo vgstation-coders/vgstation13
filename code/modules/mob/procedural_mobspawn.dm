@@ -267,8 +267,8 @@ var/list/procgen_loot = list(//path, # of items
 	var/special
 	var/datum/reagent/reagent_type
 
-/obj/item/projectile/custom_breath/New(turf/T, var/direction, var/Dam, var/P, var/Temp, var/F_Dur)
-	..(T,direction)
+/obj/item/projectile/custom_breath/initialize(mapload, var/direction, var/Dam, var/P, var/Temp, var/F_Dur)
+	. = ..()
 	if(damage)
 		damage = Dam
 	if(P)
@@ -302,8 +302,8 @@ var/list/procgen_loot = list(//path, # of items
 	var/special
 	var/datum/reagent/reagent_type
 
-/obj/effect/fire_blast/custom/New(atom/A, var/damage = 0, var/current_step = 0, var/age = 1, var/pressure = 0, var/blast_temperature = 0, var/fire_duration, var/origin, color, damage_type, special, reagent_type)
-	..()
+/obj/effect/fire_blast/custom/initialize(mapload)
+	. = ..()
 	icon_state = "key[rand(1,3)]"
 
 /obj/effect/fire_blast/custom/burn_mob(mob/living/L, var/adjusted_fire_damage)

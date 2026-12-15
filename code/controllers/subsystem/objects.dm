@@ -10,23 +10,13 @@ var/list/processing_objects = list()
 	wait          = 2 SECONDS
 
 	var/list/currentrun
-	var/list/bad_inits = list()
 
 /datum/subsystem/obj/New()
 	NEW_SS_GLOBAL(SSobj)
 
 /datum/subsystem/obj/Initialize()
-	set background=1
-	for(var/atom/object in world)
-		if(~object.flags & ATOM_INITIALIZED)
-			var/time_start = world.timeofday
-			object.initialize()
-			var/time = (world.timeofday - time_start)
-			if(time > 1) // At this point very few items (such as corpse landmarks) take longer than a tick to init, with the main bulk of items taking around 1 tick being things that use relativewall()
-				var/turf/T = get_turf(object)
-				log_debug("Slow object initialize. [object] ([object.type]) at [T?.x],[T?.y],[T?.z] took [time/10] seconds to initialize.")
-		else
-			bad_inits[object.type] = bad_inits[object.type]+1
+	//Atom initialization is handled by SSatoms (INITIALIZATION_INNEW_MAPLOAD pass) before this subsystem runs.
+	//This loop is short enough that it no longer needs set background (that was for the old full-world initialize() sweep, which SSatoms now handles with TICK_CHECK/stoplag).
 	for(var/area/A in areas)
 		if(A.areaapc)
 			A.areaapc.update()

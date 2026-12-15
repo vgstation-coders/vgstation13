@@ -219,10 +219,15 @@ var/list/meteor_warnings = list()
 	grillepasschance = 0
 	mouse_opacity = 1
 
-/obj/item/projectile/meteor/New(atom/start, atom/end)
-	..()
+/obj/item/projectile/meteor/initialize(mapload, atom/end)
+	. = ..()
+	choose_debris()
 	if(end)
 		throw_at(end)
+
+//Lets a subtype pick what it's made of before it's thrown
+/obj/item/projectile/meteor/proc/choose_debris()
+	return
 
 /obj/item/projectile/meteor/throw_at(atom/target, range, speed, override = TRUE, fly_speed = 0, list/whitelist, superthrow = FALSE)
 	original = target
@@ -374,8 +379,8 @@ var/list/meteor_warnings = list()
 	desc = "And behold, a white meteor. And on that meteor..."
 	projectile_speed = 4 //slow, massive, apocalyptic
 
-/obj/item/projectile/meteor/boss/New()
-	..()
+/obj/item/projectile/meteor/boss/initialize(mapload)
+	. = ..()
 	appearance_flags |= PIXEL_SCALE
 	var/matrix/boss = matrix()
 	boss.Scale(1.5,1.5)
@@ -404,7 +409,7 @@ var/list/meteor_warnings = list()
 	var/mob/living/mob_to_gib = /mob/living/carbon/human
 	var/datum/species/species
 
-/obj/item/projectile/meteor/gib/New(atom/start, atom/end)
+/obj/item/projectile/meteor/gib/choose_debris()
 	if(prob(50))
 		var/list/blocked = boss_mobs + blacklisted_mobs
 		do
@@ -435,7 +440,6 @@ var/list/meteor_warnings = list()
 	else
 		icon = initial(mob_to_gib.icon)
 		icon_state = initial(mob_to_gib.icon_state)
-	..(start,end)
 
 /obj/item/projectile/meteor/gib/to_bump(atom/A)
 
@@ -465,7 +469,7 @@ var/list/meteor_warnings = list()
 		var/meatamount = initial(mob_to_gib.meat_amount) ? initial(mob_to_gib.meat_amount) : initial(mob_to_gib.size)
 		for(var/i in 1 to meatamount)
 			new meattype(loc)
-	new /obj/effect/gibspawner/human(loc, fleshcolor = species ? species.flesh_color : DEFAULT_FLESH, bloodcolor = species ? species.blood_color : DEFAULT_BLOOD)
+	new /obj/effect/gibspawner/human(loc, null, null, species ? species.flesh_color : DEFAULT_FLESH, species ? species.blood_color : DEFAULT_BLOOD)
 	qdel(src)
 
 
@@ -508,7 +512,7 @@ var/list/meteor_warnings = list()
 		if(penetration >= A.penetration_dampening)	//if the obstacle is too resistant, we don't go through it.
 			penetration = max(0, penetration - A.penetration_dampening)
 
-			new/obj/effect/blob/shield(T, no_morph = 1) // if the meteor goes through, we leave a strong blob on it to prevent sudden airflow
+			new/obj/effect/blob/shield(T, null, 1) // if the meteor goes through, we leave a strong blob on it to prevent sudden airflow
 			forceMove(T)
 			update_pixel()
 			pixel_x = PixelX
@@ -533,7 +537,7 @@ var/list/meteor_warnings = list()
 	qdel(src)
 
 /obj/item/projectile/meteor/blob/proc/do_blob_stuff(var/turf/T)
-	new/obj/effect/blob/normal(T, no_morph = 1)
+	new/obj/effect/blob/normal(T, null, 1)
 
 /obj/item/projectile/meteor/blob/node
 	name = "Blob Node"
@@ -542,7 +546,7 @@ var/list/meteor_warnings = list()
 	penetration = 10
 
 /obj/item/projectile/meteor/blob/node/do_blob_stuff(var/turf/T)
-	new/obj/effect/blob/node(T, no_morph = 1)
+	new/obj/effect/blob/node(T, null, 1)
 
 var/list/blob_candidates = list()
 
@@ -583,9 +587,9 @@ var/list/blob_candidates = list()
 	log_admin("Blob core meteor impacted at [formatJumpTo(T)] controlled by [key_name(blob_candidate)].")
 	message_admins("Blob core meteor impacted at [formatJumpTo(T)] controlled by [key_name(blob_candidate)].")
 	if(blob_candidate && istype(blob_candidate.mob, /mob/dead/observer))
-		new/obj/effect/blob/core(T, new_overmind = blob_candidate, no_morph = 1, new_rate = 4)
+		new/obj/effect/blob/core(T, 200, blob_candidate, 4, null, "new", 1)
 	else
-		new/obj/effect/blob/core(T, no_morph = 1, new_rate = 4)
+		new/obj/effect/blob/core(T, 200, null, 4, null, "new", 1)
 	blob_candidate = null
 
 //It's a tool to debug and test stuff, ok? Pls don't hand them out to players unless you just want to set the world on fire.
@@ -628,8 +632,8 @@ var/list/blob_candidates = list()
 	desc = "Oooh! Aaaaah..."
 	icon_state = "firework"
 
-/obj/item/projectile/meteor/firework/New()
-	..()
+/obj/item/projectile/meteor/firework/initialize(mapload)
+	. = ..()
 	var/list/colors = list(
 		list(1, 0, 0, 1),
 		list(0, 1, 0, 1),
@@ -661,8 +665,8 @@ var/list/blob_candidates = list()
 	plane = ABOVE_LIGHTING_PLANE
 	layer = ABOVE_LIGHTING_LAYER
 
-/obj/effect/overlay/firework_sparkle/New()
-	..()
+/obj/effect/overlay/firework_sparkle/initialize(mapload)
+	. = ..()
 	var/list/colors = list(
 		list(1, 0, 0, 1),
 		list(0, 1, 0, 1),

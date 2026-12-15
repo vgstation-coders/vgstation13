@@ -42,7 +42,7 @@
 /obj/machinery/disease2/centrifuge/splashable()
 	return FALSE
 
-/obj/machinery/disease2/centrifuge/New()
+/obj/machinery/disease2/centrifuge/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

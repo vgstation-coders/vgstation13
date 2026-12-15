@@ -16,8 +16,8 @@
 		if(istype(M))
 			return 1
 
-/obj/item/mecha_parts/mecha_equipment/tool/switchtool/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/tool/switchtool/initialize(mapload)
+	. = ..()
 	switchtool = new(src)
 	pr_switchtool = new /datum/global_iterator/mecha_switchtool(list(src),0)
 	pr_switchtool.set_delay(equip_cooldown)

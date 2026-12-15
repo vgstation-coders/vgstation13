@@ -11,8 +11,8 @@
 	active = FALSE
 	var/obj/machinery/power/rad_collector/mech/collector
 
-/obj/item/mecha_parts/mecha_equipment/tool/collector/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/tool/collector/initialize(mapload)
+	. = ..()
 	collector = new(src)
 	collector.connected_module = src
 

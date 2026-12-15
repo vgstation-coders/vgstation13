@@ -12,8 +12,8 @@
 	w_class = W_CLASS_TINY
 	var/obj/item/device/flashlight/flare/stored_flare = null
 
-/obj/item/ammo_casing/shotgun/flare/New()
-	..()
+/obj/item/ammo_casing/shotgun/flare/initialize(mapload)
+	. = ..()
 	stored_flare = new(src)
 
 /obj/item/ammo_casing/shotgun/flare/attack_self()

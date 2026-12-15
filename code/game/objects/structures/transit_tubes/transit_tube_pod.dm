@@ -8,8 +8,8 @@
 	var/moving = 0
 	var/datum/gas_mixture/air_contents = new()
 
-/obj/structure/transit_tube_pod/New(loc)
-	..(loc)
+/obj/structure/transit_tube_pod/initialize(mapload)
+	. = ..(mapload)
 
 	// Give auto tubes time to align before trying to start moving
 	spawn(5)

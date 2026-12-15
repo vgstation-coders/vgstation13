@@ -583,8 +583,8 @@
 	desc = "A canvas loaded with a random design from the remote gallery."
 	base_desc = "A canvas loaded with a random design from the remote gallery."
 
-/obj/item/mounted/frame/painting/custom/random/New()
-	..()
+/obj/item/mounted/frame/painting/custom/random/initialize(mapload)
+	. = ..()
 	if(SSdbcore.IsConnected())
 		var/datum/DBQuery/query = SSdbcore.NewQuery("SELECT id, author, title, content, description FROM `painting_db` ORDER BY RAND() LIMIT 1")
 		if(query.Execute())

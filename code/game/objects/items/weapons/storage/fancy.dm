@@ -76,8 +76,8 @@
 	empty = 1
 	icon_state = "donutbox0"
 
-/obj/item/weapon/storage/fancy/donut_box/New()
-	..()
+/obj/item/weapon/storage/fancy/donut_box/initialize(mapload)
+	. = ..()
 	if(empty)
 		update_icon() //Make it look actually empty
 		return
@@ -115,8 +115,8 @@
 /obj/item/weapon/storage/fancy/egg_box/vox
 	egg_type = /obj/item/weapon/reagent_containers/food/snacks/egg/vox
 
-/obj/item/weapon/storage/fancy/egg_box/New()
-	..()
+/obj/item/weapon/storage/fancy/egg_box/initialize(mapload)
+	. = ..()
 	if(empty)
 		update_icon() //Make it look actually empty
 		return
@@ -189,8 +189,8 @@
 		M.update_inv_hands()
 
 
-/obj/item/weapon/storage/fancy/candle_box/New()
-	..()
+/obj/item/weapon/storage/fancy/candle_box/initialize(mapload)
+	. = ..()
 	if(empty)
 		return
 	for(var/i=1; i <= storage_slots; i++)
@@ -227,8 +227,8 @@
 /obj/item/weapon/storage/fancy/crayons/empty
 	empty = 1
 
-/obj/item/weapon/storage/fancy/crayons/New()
-	..()
+/obj/item/weapon/storage/fancy/crayons/initialize(mapload)
+	. = ..()
 	if (empty)
 		return
 	new /obj/item/toy/crayon/red(src)
@@ -283,8 +283,8 @@
 	empty = 1
 	icon_state = "matchbox_e"
 
-/obj/item/weapon/storage/fancy/matchbox/New()
-	..()
+/obj/item/weapon/storage/fancy/matchbox/initialize(mapload)
+	. = ..()
 	if(empty)
 		update_icon() //Make it look actually empty
 		return
@@ -357,8 +357,8 @@
 	var/equip_from_box = TRUE
 	var/cigtype = /obj/item/clothing/mask/cigarette
 
-/obj/item/weapon/storage/fancy/cigarettes/New()
-	..()
+/obj/item/weapon/storage/fancy/cigarettes/initialize(mapload)
+	. = ..()
 	flags |= NOREACT
 	for(var/i = 1 to storage_slots)
 		new cigtype(src)
@@ -523,6 +523,9 @@
 /obj/item/weapon/storage/fancy/vials/New()
 	items_to_spawn = list(/obj/item/weapon/reagent_containers/glass/beaker/vial = storage_slots)
 	..()
+
+/obj/item/weapon/storage/fancy/vials/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/weapon/storage/fancy/vials/update_icon()
@@ -573,8 +576,8 @@
 	startswithelectronics = FALSE
 	locked = FALSE
 
-/obj/item/weapon/storage/lockbox/vials/New()
-	..()
+/obj/item/weapon/storage/lockbox/vials/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/weapon/storage/lockbox/vials/update_icon()
@@ -645,8 +648,8 @@
 	empty = 1
 	icon_state = "flarebox0"
 
-/obj/item/weapon/storage/fancy/flares/New()
-	..()
+/obj/item/weapon/storage/fancy/flares/initialize(mapload)
+	. = ..()
 	if(empty)
 		update_icon() //Make it look actually empty
 		return
@@ -679,8 +682,8 @@
 	starting_materials = list(MAT_CARDBOARD = 3750)
 	w_type=RECYK_MISC
 
-/obj/item/weapon/storage/fancy/food_box/chicken_bucket/New()
-	..()
+/obj/item/weapon/storage/fancy/food_box/chicken_bucket/initialize(mapload)
+	. = ..()
 	for(var/i=1; i <= storage_slots; i++)
 		new /obj/item/weapon/reagent_containers/food/snacks/chicken_drumstick(src)
 
@@ -705,8 +708,8 @@
 	starting_materials = list(MAT_CARDBOARD = 3750)
 	w_type=RECYK_MISC
 
-/obj/item/weapon/storage/fancy/food_box/vox_chicken_bucket/New()
-	..()
+/obj/item/weapon/storage/fancy/food_box/vox_chicken_bucket/initialize(mapload)
+	. = ..()
 	for(var/i=1; i <= storage_slots; i++)
 		new /obj/item/weapon/reagent_containers/food/snacks/vox_chicken_drumstick(src)
 
@@ -743,8 +746,8 @@
 	starting_materials = list(MAT_CARDBOARD = 3750)
 	w_type=RECYK_MISC
 
-/obj/item/weapon/storage/fancy/food_box/slider_box/New()
-	..()
+/obj/item/weapon/storage/fancy/food_box/slider_box/initialize(mapload)
+	. = ..()
 	for(var/i=1; i <= storage_slots; i++)
 		new slider_type(src)
 
@@ -864,8 +867,8 @@
 	empty = 1
 	icon_state = "beerbox0"
 
-/obj/item/weapon/storage/fancy/beer_box/New()
-	..()
+/obj/item/weapon/storage/fancy/beer_box/initialize(mapload)
+	. = ..()
 	if(empty)
 		update_icon()
 		return
@@ -894,8 +897,8 @@
 	empty = 1
 	icon_state = "batterybox0"
 
-/obj/item/weapon/storage/fancy/battery_box/New()
-	..()
+/obj/item/weapon/storage/fancy/battery_box/initialize(mapload)
+	. = ..()
 	if(empty)
 		update_icon()
 		return

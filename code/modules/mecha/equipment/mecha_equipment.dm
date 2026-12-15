@@ -55,8 +55,8 @@
 	if(chassis)
 		send_byjax(chassis.occupant,"exosuit.browser","\ref[src]",get_equip_info())
 
-/obj/item/mecha_parts/mecha_equipment/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/initialize(mapload)
+	. = ..()
 	if(istype(loc,/obj/mecha))
 		attach(loc)
 	return

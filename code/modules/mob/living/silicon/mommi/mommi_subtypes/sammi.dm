@@ -217,8 +217,8 @@
 			to_chat(user, "<span class='notice'>You carefully locate the manual activation switch and start \the [src]'s boot process.</span>")
 			ping()
 
-/mob/living/silicon/robot/mommi/sammi/New(loc)
-	..()
+/mob/living/silicon/robot/mommi/sammi/initialize(mapload)
+	. = ..()
 	laws = new sammi_base_law_type
 	module = new /obj/item/weapon/robot_module/sammi(src)
 	cellhold = get_cell()

@@ -16,8 +16,8 @@
 	shrapnel_size = 1
 
 
-/obj/item/ammo_casing/New(var/loc,var/empty = 0)
-	..()
+/obj/item/ammo_casing/initialize(mapload, var/empty = 0)
+	. = ..()
 	if(projectile_type && !empty)
 		BB = new projectile_type(src)
 	update_icon()
@@ -78,8 +78,8 @@
 	var/sprite_modulo = 1 //the spacing of the ammo sprites. Setting this to 1 means there's a sprite for every state, 10 for every 10 states, etc.
 
 
-/obj/item/ammo_storage/New()
-	..()
+/obj/item/ammo_storage/initialize(mapload)
+	. = ..()
 	var/ammo_to_load = 0
 	if(starting_ammo > -1 && starting_ammo < max_ammo)
 		ammo_to_load = starting_ammo

@@ -34,8 +34,8 @@
 	..()
 	to_chat(user, angered?"<span class = 'warning'>It is actively hunting something, and seems to be malfunctioning.</span>":"<span class = 'notice'>It looks incredibly friendly!</span>")
 
-/mob/living/simple_animal/hostile/roboduck/New()
-	..()
+/mob/living/simple_animal/hostile/roboduck/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /mob/living/simple_animal/hostile/roboduck/Destroy()

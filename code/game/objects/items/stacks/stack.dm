@@ -22,8 +22,8 @@
 	var/sheettype = null //this is used for girders in the creation of walls/false walls. Used by both tiles and sheets.
 	var/last_work = 0 //rounded last world.time at which a crafting began
 
-/obj/item/stack/New(var/loc, var/amount=null)
-	..()
+/obj/item/stack/initialize(mapload, amount)
+	. = ..()
 	if (amount)
 		src.amount=amount
 	update_materials()
@@ -281,7 +281,7 @@
 
 /obj/item/stack/attack_hand(mob/user as mob)
 	if (user.get_inactive_hand() == src)
-		var/obj/item/stack/F = new src.type( user, amount=1)
+		var/obj/item/stack/F = new src.type(user, 1)
 		F.copy_evidences(src)
 		F.material_type = material_type
 		user.put_in_hands(F)

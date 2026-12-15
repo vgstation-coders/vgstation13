@@ -19,8 +19,8 @@
 	var/max_spores = 10
 	var/list/spores = list()
 
-/obj/structure/blob_volcano/New()
-	..()
+/obj/structure/blob_volcano/initialize(mapload)
+	. = ..()
 	for (var/i = 1 to src.max_items)
 		food_items += new /obj/item/weapon/reagent_containers/food/snacks/meat/blob
 	src.internal_storage.name = "blob volcano"
@@ -173,11 +173,11 @@
 
 	var/obj/structure/blob_volcano/parent = null
 
-/mob/living/simple_animal/hostile/blobspore/domesticated/New(loc, var/obj/structure/blob_volcano/parent_volcano)
+/mob/living/simple_animal/hostile/blobspore/domesticated/initialize(mapload, var/obj/structure/blob_volcano/parent_volcano)
+	. = ..()
 	if(istype(parent_volcano))
 		src.parent = parent_volcano
 		src.parent.spores += src
-	..()
 
 /mob/living/simple_animal/hostile/blobspore/domesticated/Destroy()
 	if(src.parent)

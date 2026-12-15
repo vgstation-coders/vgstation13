@@ -107,8 +107,8 @@
 	blocks_tracking = TRUE
 	var/static/list/clothing_choices
 
-/obj/item/clothing/mask/gas/voice/New()
-	..()
+/obj/item/clothing/mask/gas/voice/initialize(mapload)
+	. = ..()
 	if(!clothing_choices)
 		var/list/choices = list()
 		for(var/Type in existing_typesof(/obj/item/clothing/mask) - /obj/item/clothing/mask - typesof(/obj/item/clothing/mask/gas/voice))
@@ -396,8 +396,8 @@
 	to_chat(user, "[message]")
 
 //Recharging the mask over time
-/obj/item/clothing/mask/gas/hecu/New()
-	..()
+/obj/item/clothing/mask/gas/hecu/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/clothing/mask/gas/hecu/Destroy()

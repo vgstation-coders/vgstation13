@@ -40,11 +40,10 @@
 	var/failsafe = 100
 
 
-/obj/effect/malf_jaunt/New(var/turf/loc, var/mob/living/silicon/ai/user, var/atom/destination, var/corereturn = FALSE)
-	..()
+/obj/effect/malf_jaunt/initialize(mapload, var/mob/living/silicon/ai/user, var/atom/destination, var/corereturn = FALSE)
+	. = ..()
 	if (!user)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 	user.forceMove(src)
 	rider = user
 	user.flags |= INVULNERABLE

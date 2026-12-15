@@ -12,8 +12,8 @@
 
 	var/crayon = null
 
-/obj/item/weapon/folder/New()
-	..()
+/obj/item/weapon/folder/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/weapon/folder/black

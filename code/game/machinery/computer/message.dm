@@ -40,8 +40,12 @@ var/list/message_monitors = list()
 	light_color = LIGHT_COLOR_GREEN
 
 
-/obj/machinery/computer/message_monitor/New()
-	..()
+/obj/machinery/computer/message_monitor/initialize(mapload)
+	. = ..()
+	//Is the server isn't linked to a server, and there's a server available, default it to the first one in the list.
+	if(!linkedServer)
+		if(message_servers && message_servers.len > 0)
+			linkedServer = message_servers[1]
 	switchboard_headset = new /obj/item/telephone/switchboard (src)
 	message_monitors += src
 
@@ -89,13 +93,6 @@ var/list/message_monitors = list()
 		icon_state = hack_icon
 	else
 		icon_state = normal_icon
-
-/obj/machinery/computer/message_monitor/initialize()
-	//Is the server isn't linked to a server, and there's a server available, default it to the first one in the list.
-	if(!linkedServer)
-		if(message_servers && message_servers.len > 0)
-			linkedServer = message_servers[1]
-	return
 
 /obj/machinery/computer/message_monitor/attack_hand(var/mob/living/user as mob)
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))
@@ -620,8 +617,8 @@ var/list/message_monitors = list()
 	name = "Monitor Decryption Key"
 	var/obj/machinery/message_server/server = null
 
-/obj/item/weapon/paper/monitorkey/New()
-	..()
+/obj/item/weapon/paper/monitorkey/initialize(mapload)
+	. = ..()
 	spawn(10)
 		if(message_servers)
 			for(var/obj/machinery/message_server/server in message_servers)

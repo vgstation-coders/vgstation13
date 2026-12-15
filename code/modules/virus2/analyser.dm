@@ -21,7 +21,7 @@
 
 	var/mob/scanner = null
 
-/obj/machinery/disease2/diseaseanalyser/New()
+/obj/machinery/disease2/diseaseanalyser/initialize(mapload)
 	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/diseaseanalyser,

@@ -20,6 +20,7 @@
 		"Zephyr",
 	)
 	map_dir = "odyssey"
+	file_dir = "odyssey"
 	skip_fixedvault_generation = TRUE //the map loads its own fixed vaults (load_custom_fixedvaults), so don't generate the generic ones on top of them
 	skip_vault_generation = TRUE //this too lol
 	skip_hobo_shack = TRUE //no hobo shack on the outpost, sorry hobos
@@ -169,7 +170,8 @@
 	new_vz.update_settings()
 	map.vLevels |= new_vz
 
-	for(var/obj/docking_port/destination/D in all_docking_ports)
+	// The ports haven't initialized yet, so they aren't in all_docking_ports; initialize() keeps a refill_area set here
+	for(var/obj/docking_port/destination/D in world)
 		if(D.vz() == new_vz.id)
 			D.base_turf_type = /turf/unsimulated/floor/planetary/concrete
 			D.refill_area = /area/surface/nt_outpost
@@ -229,5 +231,4 @@
 #include "odyssey/events.dm"
 #include "odyssey/jobs.dm"
 #include "odyssey/overmap.dm"
-#include "odyssey.dmm"
 #endif

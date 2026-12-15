@@ -2,7 +2,7 @@
 	luminosity           = TRUE
 	var/dynamic_lighting = TRUE
 
-/area/New()
+/area/initialize(mapload, ...)
 	. = ..()
 
 	if (dynamic_lighting)

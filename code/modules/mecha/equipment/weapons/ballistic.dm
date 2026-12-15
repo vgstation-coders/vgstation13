@@ -7,8 +7,8 @@
 	var/projectile_energy_cost
 	var/rearmable = TRUE
 
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/initialize(mapload)
+	. = ..()
 	projectiles = max_projectiles
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/alt_action()

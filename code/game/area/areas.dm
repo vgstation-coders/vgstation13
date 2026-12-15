@@ -28,12 +28,40 @@ var/area/space_area
 /area/proc/get_base_turf_type(turf/T)
 	return base_turf_type
 
+/area/proc/load_runtime_map_block(var/start_x, var/end_x, var/y, var/z)
+	contents.Add(block(locate(start_x, y, z), locate(end_x, y, z)))
+
+/area/proc/split_for_map_element(datum/map_element/ME)
+	var/area/new_area = new src.type
+
+	for(var/turf/T in src.contents)
+		new_area.contents.Add(T)
+
+		T.change_area(src, new_area)
+		for(var/atom/allthings in T.contents)
+			allthings.change_area(src, new_area)
+
+	new_area.tag = "[new_area.type]/\ref[ME]"
+	return new_area
+
 /area/New()
 	area_turfs = list()
 	icon_state = ""
 	uid = ++global_uid
 	if (x) // If we're actually located in the world
 		areas |= src
+
+	alert_holder = new(null)
+	alert_holder.parent_area = src
+
+	// Here rather than in initialize(): get_space_area() runs while the map loads, and would make another space area
+	if(isspace(src))
+		space_area = src
+
+	..()
+
+/area/initialize(mapload, ...)
+	. = ..()
 
 	if(isspace(src))	// override defaults for space. TODO: make space areas of type /area/space rather than /area
 		requires_power = 1
@@ -42,7 +70,6 @@ var/area/space_area
 		power_light = 0
 		power_equip = 0
 		power_environ = 0
-		space_area = src
 		for(var/datum/d in ambient_sounds)//can't think of a better way to do this.
 			qdel(d)
 		ambient_sounds = list(/datum/ambience/spaced1,/datum/ambience/spaced2,/datum/ambience/spaced3,/datum/ambience/spacemusic,/datum/ambience/mainmusic,/datum/ambience/traitormusic)
@@ -54,17 +81,10 @@ var/area/space_area
 		power_equip = 1
 		power_environ = 1
 
-	alert_holder = new(src)
-
-	..()
-
 //	spawn(15)
 	power_change()		// all machines set to current power level, also updates lighting icon
 
-/area/spawned_by_map_element(datum/map_element/ME, list/objects)
-	..()
-
-	power_change()
+	return INITIALIZE_HINT_NORMAL
 
 /area/Destroy()
 	..()
@@ -90,19 +110,24 @@ var/area/space_area
 	return A.contents
 
 /area/proc/getAreaCenter(var/zLevel=1)
-	if(!area_turfs.len)
+	var/list/turfs = area_turfs
+	if(!turfs.len) // Its turfs add themselves in initialize(), after the holomaps are made at startup
+		turfs = list()
+		for(var/turf/T in src)
+			turfs += T
+	if(!turfs.len)
 		return null
 
 	var/center_x = 0
 	var/center_y = 0
 
-	for(var/turf/T in area_turfs)
+	for(var/turf/T in turfs)
 		if(T.z == zLevel)
 			center_x += T.x
 			center_y += T.y
 
-	center_x = round(center_x / area_turfs.len)
-	center_y = round(center_y / area_turfs.len)
+	center_x = round(center_x / turfs.len)
+	center_y = round(center_y / turfs.len)
 
 	if(!center_x || !center_y)
 		return null

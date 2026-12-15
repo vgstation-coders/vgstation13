@@ -23,8 +23,8 @@
 	base_state = "hivebutton"
 	activated_state = "hivebuttonact"
 
-/obj/structure/button/New()
-	..()
+/obj/structure/button/initialize(mapload)
+	. = ..()
 
 	//So that you can label your buttons in the map editor
 	if(reset_name)
@@ -81,8 +81,8 @@ var/list/hidden_doors = list()
 
 	var/fade_animation = 0
 
-/obj/effect/hidden_door/New()
-	..()
+/obj/effect/hidden_door/initialize(mapload)
+	. = ..()
 
 	invisibility = 101
 	hidden_doors.Add(src)

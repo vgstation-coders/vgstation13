@@ -18,8 +18,8 @@
 	var/charge = 0
 	
 
-/obj/item/projectile/teslaball/New()
-	..()
+/obj/item/projectile/teslaball/initialize(mapload)
+	. = ..()
 	spawn()  
 		Pulse()
 

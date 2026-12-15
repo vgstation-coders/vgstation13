@@ -2926,17 +2926,8 @@ var/list/shack_names = list("abandoned","deserted","forsaken","stranded","isolat
 
 	holomap_draw_override = HOLOMAP_DRAW_FULL
 
-/area/shack/spawned_by_map_element(datum/map_element/ME, list/objects)//So each shack is its own area. Copied from /area/vault/automap.
-	var/area/shack/new_area = new src.type
-
-	for(var/turf/T in src.contents)
-		new_area.contents.Add(T)
-
-		T.change_area(src, new_area)
-		for(var/atom/allthings in T.contents)
-			allthings.change_area(src, new_area)
-
-	new_area.tag = "[new_area.type]/\ref[ME]"
+/area/shack/split_for_map_element(datum/map_element/ME) //So each shack is its own area. Copied from /area/vault/automap.
+	var/area/shack/new_area = ..()
 	areas |= new_area
 
 	var/pick_name = pick(shack_names)

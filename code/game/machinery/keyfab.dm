@@ -15,8 +15,8 @@
 
 	machine_flags = SCREWTOGGLE | CROWDESTROY | WRENCHMOVE
 
-/obj/machinery/keyfab/New()
-	..()
+/obj/machinery/keyfab/initialize(mapload)
+	. = ..()
 	component_parts = newlist(
 							/obj/item/weapon/circuitboard/keyfab,
 							/obj/item/weapon/stock_parts/micro_laser

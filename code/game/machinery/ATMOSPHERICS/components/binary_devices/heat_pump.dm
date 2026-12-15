@@ -99,7 +99,7 @@ It also must be positive. Technically it can be 0 without breaking physics, but 
 		icon_state = "intact_on"
 	..()
 
-/obj/machinery/atmospherics/binary/heat_pump/initialize()
+/obj/machinery/atmospherics/binary/heat_pump/atmos_init()
 	..()
 	if(frequency)
 		set_frequency(frequency)

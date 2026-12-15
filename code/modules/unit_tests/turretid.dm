@@ -8,8 +8,8 @@
 	var/obj/machinery/turretid/turret_controller = allocate(/obj/machinery/turretid, centre)
 	TEST_ASSERT_EQUAL(turret_controller.control_area, arrivals, "A turret control panel does not control the area it is in.")
 	turret_controller.control_area = arrivals.name
-	turret_controller.New()
+	turret_controller.resolve_control_area()
 	TEST_ASSERT_EQUAL(turret_controller.control_area, arrivals, "A turret control panel did not find its control area by name ([arrivals.name]).")
 	turret_controller.control_area = "/area/shuttle/arrival/station"
-	turret_controller.New()
+	turret_controller.resolve_control_area()
 	TEST_ASSERT_EQUAL(turret_controller.control_area, arrivals, "A turret control panel did not find its control area by type path.")

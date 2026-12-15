@@ -32,8 +32,8 @@
 	var/adjective = null
 	var/list/breathed_at_least_once = list()
 
-/obj/item/incense_stick/New()
-	..()
+/obj/item/incense_stick/initialize(mapload)
+	. = ..()
 	create_reagents(1)
 
 /obj/item/incense_stick/harebells
@@ -335,8 +335,8 @@
 	fragrance = INCENSE_CORNOIL
 
 
-/obj/item/weapon/storage/fancy/incensebox/New()
-	..()
+/obj/item/weapon/storage/fancy/incensebox/initialize(mapload)
+	. = ..()
 	if (empty)
 		return
 	if(fragrance)
@@ -344,8 +344,8 @@
 			var/obj/item/incense_stick/IS = new(src)
 			IS.set_fragrance(fragrance)
 
-/obj/item/weapon/storage/fancy/incensebox/variety/New()
-	..()
+/obj/item/weapon/storage/fancy/incensebox/variety/initialize(mapload)
+	. = ..()
 	new /obj/item/incense_stick/harebells(src)
 	new /obj/item/incense_stick/poppies(src)
 	new /obj/item/incense_stick/sunflowers(src)

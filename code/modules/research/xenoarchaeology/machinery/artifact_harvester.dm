@@ -23,8 +23,8 @@
 	light_color = "#E1C400"
 	var/radiation_range = 4
 
-/obj/machinery/artifact_harvester/New()
-	..()
+/obj/machinery/artifact_harvester/initialize(mapload)
+	. = ..()
 	reconnect_scanner()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/anom/harvester,

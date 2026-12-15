@@ -108,20 +108,7 @@ won't update every console in existence) but it's more of a hassle to do. Also, 
 
 	light_color = LIGHT_COLOR_PINK
 
-	var/part_sets = list(
-		"Stock Parts" = list(),
-		"Bluespace" = list(),
-		"Anomaly" = list(),
-		"Data" = list(),
-		"Engineering" = list(),
-		"Medical" = list(),
-		"Surgery" = list(),
-		"Mining" = list(),
-		"Robotics" = list(),
-		"Weapons" = list(),
-		"Armor" = list(),
-		"Misc" = list(),
-		)
+	var/part_sets
 
 /obj/machinery/computer/rdconsole/Destroy()
 	. = ..()
@@ -234,15 +221,33 @@ won't update every console in existence) but it's more of a hassle to do. Also, 
 		C.files.RefreshResearch()
 
 
-/obj/machinery/computer/rdconsole/New()
-	..()
+/obj/machinery/computer/rdconsole/initialize(mapload)
+	. = ..()
+
+	part_sets = list(
+		"Stock Parts" = list(),
+		"Bluespace" = list(),
+		"Anomaly" = list(),
+		"Data" = list(),
+		"Engineering" = list(),
+		"Medical" = list(),
+		"Surgery" = list(),
+		"Mining" = list(),
+		"Robotics" = list(),
+		"Weapons" = list(),
+		"Armor" = list(),
+		"Misc" = list(),
+	)
+
 	files = new /datum/research(src) //Setup the research data holder.
 	if(!id)
 		for(var/obj/machinery/r_n_d/server/centcom/S in machines)
-			S.initialize()
+			S.assign_server_ids()
 			break
+	if(!.) // Keep a hint the parent returned
+		. = INITIALIZE_HINT_LATELOAD // Sync once the R&D machines around us are in rnd_machines
 
-/obj/machinery/computer/rdconsole/initialize()
+/obj/machinery/computer/rdconsole/LateInitialize()
 	SyncRDevices()
 
 /*	Instead of calling this every tick, it is only being called when needed

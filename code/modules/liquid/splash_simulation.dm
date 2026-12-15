@@ -65,11 +65,10 @@ var/list/datum/puddle/puddles = list()
 	var/new_volume = 0
 	var/datum/puddle/controller
 
-/obj/effect/liquid/New()
-	..()
+/obj/effect/liquid/initialize(mapload)
+	. = ..()
 	if( !isturf(loc) )
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	for( var/obj/effect/liquid/L in loc )
 		if(L != src)

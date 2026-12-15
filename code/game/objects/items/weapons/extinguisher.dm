@@ -26,19 +26,19 @@
 	var/safety = 1
 	var/sprite_name = "fire_extinguisher"
 
-/obj/item/weapon/extinguisher/New()
+/obj/item/weapon/extinguisher/initialize(mapload)
 	. = ..()
 	create_reagents(max_water)
 	reagents.add_reagent(WATER, max_water)
 
-/obj/item/weapon/extinguisher/empty/New()
+/obj/item/weapon/extinguisher/empty/initialize(mapload)
 	. = ..()
 	reagents.clear_reagents()
 
 /obj/item/weapon/extinguisher/holy
 	desc = "A traditional red fire extinguisher. This one is filled with holy water."
 
-/obj/item/weapon/extinguisher/holy/New()
+/obj/item/weapon/extinguisher/holy/initialize(mapload)
 	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(HOLYWATER, max_water)

@@ -5,8 +5,8 @@
 	icon_state = "ice_block"
 	plane = ABOVE_HUMAN_PLANE
 
-/obj/structure/ice_block/New(loc, var/atom/movable/locking_to, var/lifetime = 0)
-	..()
+/obj/structure/ice_block/initialize(mapload, var/atom/movable/locking_to, var/lifetime = 0)
+	. = ..()
 	if(lifetime)
 		spawn(lifetime)
 			melt()

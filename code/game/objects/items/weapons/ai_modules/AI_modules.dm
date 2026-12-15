@@ -32,7 +32,7 @@ Refactored AI modules by N3X15
 	var/modtype = "AI Module"
 	var/modflags = 0
 
-/obj/item/weapon/aiModule/New()
+/obj/item/weapon/aiModule/initialize(mapload)
 	. = ..()
 	name = "'[modname]' [modtype]"
 	updateLaw()

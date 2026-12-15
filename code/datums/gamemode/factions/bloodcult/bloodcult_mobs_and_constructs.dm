@@ -326,8 +326,8 @@
 	HEX_MODE_ESCORT		: Follows the Artificer that summoned them around if they're close enough, otherwise stays idle. Shoots at enemies but doesn't chase them.
 	*/
 
-/mob/living/simple_animal/hostile/hex/New()
-	..()
+/mob/living/simple_animal/hostile/hex/initialize(mapload)
+	. = ..()
 	setupglow(glow_color)
 	update_harmglow()
 	animate(src, pixel_y = 4 * PIXEL_MULTIPLIER , time = 10, loop = -1, easing = SINE_EASING)
@@ -558,8 +558,8 @@ var/list/astral_projections = list()
 	var/last_devotion_gain = 0
 	var/devotion_gain_delay = 60 SECONDS
 
-/mob/living/simple_animal/astral_projection/New()
-	..()
+/mob/living/simple_animal/astral_projection/initialize(mapload)
+	. = ..()
 	astral_projections += src
 	last_devotion_gain = world.time
 	incorporeal_appearance = image('icons/mob/mob.dmi',"blank")
@@ -862,8 +862,8 @@ var/list/astral_projections = list()
 		)
 
 
-/mob/living/simple_animal/construct/harvester/perfect/New()
-	..()
+/mob/living/simple_animal/construct/harvester/perfect/initialize(mapload)
+	. = ..()
 	flick("harvester2_spawn",src)
 	spawn(10)
 		ready = TRUE

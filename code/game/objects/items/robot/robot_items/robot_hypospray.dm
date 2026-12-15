@@ -16,8 +16,8 @@
 	var/list/reagent_ids = list(TRICORDRAZINE, INAPROVALINE, SPACEACILLIN)
 	//var/list/reagent_ids = list(DEXALIN, KELOTANE, BICARIDINE, ANTI_TOXIN, INAPROVALINE, SPACEACILLIN)
 
-/obj/item/weapon/reagent_containers/borghypo/New(loc)
-	..(loc)
+/obj/item/weapon/reagent_containers/borghypo/initialize(mapload)
+	. = ..(mapload)
 	QDEL_NULL(reagents)
 
 	for(var/reagent in reagent_ids)

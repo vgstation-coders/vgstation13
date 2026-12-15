@@ -24,13 +24,24 @@
 	var/const/MAX_TEMP=70 // Celsius
 	machine_flags = MULTITOOL_MENU | SCREWTOGGLE | WRENCHMOVE | FIXED2WORK
 
-/obj/machinery/media/transmitter/broadcast/New()
-	..()
+/obj/machinery/media/transmitter/broadcast/initialize(mapload)
+	. = ..()
 	wires = new(src)
 	power_connection = new(src)
 	power_connection.idle_usage=idle_power_usage
 	power_connection.active_usage=active_power_usage
 	power_connection.monitoring_enabled = TRUE
+	//testing("[type]/initialize() called!")
+	if(autolink && autolink.len)
+		for(var/obj/machinery/media/source in orange(20, src))
+			if(source.id_tag in autolink)
+				sources.Add(source)
+				//testing("Autolinked [source] -> [src]")
+		hook_media_sources()
+	if(on)
+		update_on()
+	power_connection.connect()
+	update_icon()
 
 /obj/machinery/media/transmitter/broadcast/Destroy()
 	if(wires)
@@ -45,19 +56,6 @@
 	else
 		stat |= NOPOWER
 
-	update_icon()
-
-/obj/machinery/media/transmitter/broadcast/initialize()
-	//testing("[type]/initialize() called!")
-	if(autolink && autolink.len)
-		for(var/obj/machinery/media/source in orange(20, src))
-			if(source.id_tag in autolink)
-				sources.Add(source)
-				//testing("Autolinked [source] -> [src]")
-		hook_media_sources()
-	if(on)
-		update_on()
-	power_connection.connect()
 	update_icon()
 
 /obj/machinery/media/transmitter/broadcast/wrenchAnchor(var/mob/user, var/obj/item/I)

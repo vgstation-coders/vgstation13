@@ -1578,15 +1578,6 @@ About the new airlock wires panel:
 	..()
 	return
 
-/obj/machinery/door/airlock/New()
-	. = ..()
-	wires = new(src)
-	if(src.closeOtherId != null)
-		spawn (5)
-			for (var/obj/machinery/door/airlock/A in all_doors)
-				if(A.closeOtherId == src.closeOtherId && A != src)
-					src.closeOther = A
-					break
 
 /obj/machinery/door/airlock/proc/prison_open()
 	locked = 0

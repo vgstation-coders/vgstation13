@@ -25,8 +25,8 @@
 	//! List of things to avoid spraying on close range. TODO Remove snowflake, handle this in every attackby() properly.
 	var/list/ignore_spray_types = list(/obj/item/weapon/storage, /obj/structure/table, /obj/structure/rack, /obj/structure/closet, /obj/structure/wc/sink)
 
-/obj/item/weapon/reagent_containers/spray/New()
-	..()
+/obj/item/weapon/reagent_containers/spray/initialize(mapload)
+	. = ..()
 	if(preset_reagent)
 		reagents.add_reagent(preset_reagent, volume)
 
@@ -152,8 +152,8 @@
 	preset_reagent = CLEANER
 	var/image/content_reagent
 
-/obj/item/weapon/reagent_containers/spray/cleaner/New()
-	..()
+/obj/item/weapon/reagent_containers/spray/cleaner/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CLEANER, 250)
 	content_reagent = image(icon,src,"cleaner-content3")
 	update_icon()

@@ -15,11 +15,9 @@
 	visibilityChanged()
 	..()
 
-/turf/simulated/New()
-	..()
+/turf/simulated/initialize(mapload)
+	. = ..()
 	visibilityChanged()
-
-
 
 // STRUCTURES
 
@@ -28,11 +26,10 @@
 		cameranet.updateVisibility(src)
 	..()
 
-/obj/structure/New()
-	..()
+/obj/structure/initialize(mapload)
+	. = ..()
 	if(ticker)
 		cameranet.updateVisibility(src)
-	
 
 // EFFECTS
 
@@ -42,12 +39,11 @@
 	effects_list -= src
 	..()
 
-/obj/effect/New()
-	..()
+/obj/effect/initialize(mapload)
+	. = ..()
 	effects_list += src
 	if(ticker)
 		cameranet.updateVisibility(src)
-
 
 // DOORS
 

@@ -34,12 +34,6 @@
 
 	. = ..()
 
-/obj/machinery/power/gyrotron/New()
-	. = ..()
-
-	if(ticker)
-		initialize()
-
 /obj/machinery/power/gyrotron/proc/stop_emitting()
 	if(!emitting)
 		return

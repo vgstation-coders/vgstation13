@@ -182,7 +182,7 @@
 
 	var/operating = 0
 
-/obj/machinery/sewing_machine/New()
+/obj/machinery/sewing_machine/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -194,9 +194,6 @@
 
 	RefreshParts()
 	update_icon()
-
-	if(ticker)
-		initialize()
 
 /obj/machinery/sewing_machine/examine(mob/user)
 	..()

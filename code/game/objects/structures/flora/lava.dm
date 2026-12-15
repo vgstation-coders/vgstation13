@@ -9,7 +9,7 @@
 	var/base_icon
 	var/num_sprites = 4
 
-/obj/structure/flora/ash/New()
+/obj/structure/flora/ash/initialize(mapload)
 	. = ..()
 	if(num_sprites == 1) //stops unnecessary randomization of harvestable flora icons with only one variation. Remember to set num_sprites on your flora!
 		base_icon = "[icon_state]"

@@ -24,11 +24,6 @@
 	if(frequency)
 		radio_connection = radio_controller.add_object(src, frequency, RADIO_ATMOSIA)
 
-/obj/machinery/atmospherics/trinary/filter/New()
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-	..()
-
 /obj/machinery/atmospherics/trinary/filter/update_icon()
 	if(stat & NOPOWER)
 		icon_state = "hintact_off"
@@ -89,7 +84,7 @@
 
 	return 1
 
-/obj/machinery/atmospherics/trinary/filter/initialize()
+/obj/machinery/atmospherics/trinary/filter/atmos_init()
 	if (!radio_controller)
 		return
 	set_frequency(frequency)
