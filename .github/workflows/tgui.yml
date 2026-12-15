@@ -1,0 +1,55 @@
+name: tgui
+
+# Lints and type checks the tgui code: what `tools/build/build tgui-lint` does locally.
+on:
+  push:
+    branches: [ Bleeding-Edge ]
+    paths:
+    - 'tgui/**'
+    - 'tools/build/**'
+    - 'tools/bootstrap/**'
+    - 'dependencies.sh'
+    - '.github/workflows/tgui.yml'
+  pull_request:
+    branches: [ Bleeding-Edge ]
+    paths:
+    - 'tgui/**'
+    - 'tools/build/**'
+    - 'tools/bootstrap/**'
+    - 'dependencies.sh'
+    - '.github/workflows/tgui.yml'
+  workflow_dispatch:
+
+jobs:
+  lint:
+    name: Lint tgui
+    runs-on: ubuntu-24.04
+    # Don't run this job if the commit message contains that string.
+    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    env:
+      # Makes tools/bootstrap/node fetch the Node version pinned in dependencies.sh
+      TG_BOOTSTRAP_NODE_LINUX: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Load versions from dependencies.sh
+        run: |
+          source dependencies.sh
+          echo "NODE_VERSION_PRECISE=$NODE_VERSION_PRECISE" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v6
+        name: Cache Node
+        with:
+          path: tools/bootstrap/.cache
+          key: node-${{runner.os}}-${{env.NODE_VERSION_PRECISE}}
+
+      - uses: actions/cache@v6
+        name: Cache Yarn packages
+        with:
+          path: tgui/.yarn/cache
+          key: yarn-${{runner.os}}-${{hashFiles('tgui/yarn.lock')}}
+          restore-keys: yarn-${{runner.os}}-
+
+      # Installs the packages without changing yarn.lock, then runs ESLint (without --fix) and tsc
+      - name: Lint and type check
+        run: tools/build/build tgui-lint --ci
