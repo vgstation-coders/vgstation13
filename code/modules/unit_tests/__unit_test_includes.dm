@@ -1,6 +1,7 @@
 #if UNIT_TESTS_ENABLED
 // BEGIN_INCLUDE
 #include "_unit_test.dm"
+#include "atmos_control_login.dm"
 #include "autolathe.dm"
 #include "borer.dm"
 #include "check_path_to.dm"
@@ -38,10 +39,15 @@
 #include "outfit_datums.dm"
 #include "overmap.dm"
 #include "pai_bioscan.dm"
+#include "pai_hologram.dm"
 #include "pai_href.dm"
+#include "pai_mining_drone.dm"
+#include "pai_translator.dm"
 #include "pai_wirejack.dm"
+#include "point_blank_damage.dm"
 #include "preferences.dm"
 #include "rad_patches.dm"
+#include "radial_finish.dm"
 #include "radio_speech.dm"
 #include "radio_vlevels.dm"
 #include "ray.dm"

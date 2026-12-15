@@ -86,7 +86,7 @@
 	var/list/data = list()
 
 	data["pressure"] = round(air.return_pressure(), 0.01)
-	data["temperature"] = air.return_temperature()
+	data["temperature"] = round(air.return_temperature(), 0.01)
 	data["power"] = on
 	data["targetPressure"] = target_pressure
 	data["gases"] = list()

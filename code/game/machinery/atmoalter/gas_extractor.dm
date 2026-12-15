@@ -29,6 +29,7 @@
 	machine_flags = SCREWTOGGLE | WRENCHMOVE | FIXED2WORK | MULTITOOL_MENU
 	power_channel = ENVIRON
 	use_power = MACHINE_POWER_USE_NONE
+	ui_while_inoperable = TRUE // its screen shows when it's broken
 	density = TRUE
 	plane = ABOVE_HUMAN_PLANE
 	layer = CLOSED_CURTAIN_LAYER
@@ -207,7 +208,7 @@
 	// Misc
 	data["warmup_progress"] = warmup_ticks_required > 0 ? round((warmup_ticks / warmup_ticks_required) * 100) : 0
 	data["extracting"] = extracting
-	data["extraction_rate"] = extraction_rate / 2
+	data["extraction_rate"] = M ? round(M.get_extractor_output(src), 0.01) : 0
 
 	// Gas types
 	if(linked_vent)
