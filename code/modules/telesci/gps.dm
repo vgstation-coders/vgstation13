@@ -138,7 +138,8 @@ var/list/all_GPS_list = list()
 	return data
 
 /obj/item/device/gps/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
-	if(..())
+	. = ..()
+	if(.)
 		return
 	switch(action)
 		if("turn_on")
@@ -156,6 +157,9 @@ var/list/all_GPS_list = list()
 				to_chat(usr, "<span class='caution'>You need to have the GPS in your hand to do that!</span>")
 				return TRUE
 			var/new_tag = params["new_tag"]
+			if(!istext(new_tag))
+				return TRUE
+			new_tag = sanitize(trim(new_tag))
 			if(!new_tag)
 				return TRUE
 			if(length(new_tag) > 5)
@@ -435,7 +439,7 @@ var/list/nums_to_hl_num = list("1" = 'sound/items/one.wav', "2" = 'sound/items/t
 			// Always show docking ports on this planet
 			for(var/obj/docking_port/destination/planet_surface/port in all_docking_ports)
 				var/turf/port_turf = get_turf(port)
-				var/datum/virtual_z/port_vz = port_turf.get_virtual_z()
+				var/datum/virtual_z/port_vz = port_turf?.get_virtual_z()
 				if(!port_vz)
 					continue
 				if(port_vz == vz)
@@ -462,7 +466,8 @@ var/list/nums_to_hl_num = list("1" = 'sound/items/one.wav', "2" = 'sound/items/t
 	return data
 
 /obj/item/device/gps/planetary/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
-	if(..())
+	. = ..()
+	if(.)
 		return
 	switch(action)
 		if("distress_beacon")
