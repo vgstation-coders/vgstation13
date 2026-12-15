@@ -429,6 +429,8 @@
 			lastPunish = world.time
 
 /mob/living/simple_animal/hostile/old_vendotron/proc/punishCommies()
+	if(!ourVendor)
+		return FALSE
 	if(lastPunish + punishCooldown <= world.time)
 		if(prob(15))
 			ourVendor.platesPlatesPlates(30)
