@@ -57,7 +57,7 @@
 /turf/simulated/floor/wood,
 /area/ruin)
 "t" = (
-/mob/living/complex_animal/parrot{
+/mob/living/simple_animal/complex/parrot{
 	builtin_phrases = list("Hi.","Hello!","Cracker?","BAWWWWK george mellons griffing me!","Give me a drink, bartender.","Another round!","What the hell am I drinking?","And stay out!","No tabs - cash up front!");
 	name = "Mallory";
 	mob_max_age = 45000;

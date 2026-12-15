@@ -332,9 +332,10 @@
 	if(!electronics)
 		electronics = new /obj/item/weapon/circuitboard/airlock(src)
 		electronics.installed = TRUE
-	if(req_access && req_access.len > 0)
+	// A mapper may give text: the access check lets anyone through then, and so do these electronics
+	if(islist(req_access) && req_access.len > 0)
 		electronics.conf_access = req_access
-	else if(req_one_access && req_one_access.len > 0)
+	else if(islist(req_one_access) && req_one_access.len > 0)
 		electronics.conf_access = req_one_access
 		electronics.one_access = 1
 	electronics.dir_access = req_access_dir

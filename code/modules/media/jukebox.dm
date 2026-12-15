@@ -1263,7 +1263,7 @@ var/global/list/loopModeNames=list(
 	name = "nanovynil - vidya"
 	unformatted = "vidya"
 	formatted = "Video Games"
-	mask = "##0096FF"
+	mask = "#0096FF"
 /obj/item/weapon/vinyl/scotland
 	name = "nanovinyl - highlander"
 	desc = "Oh no."

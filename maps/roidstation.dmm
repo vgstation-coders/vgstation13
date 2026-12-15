@@ -90487,7 +90487,6 @@
 	icon_state = "2-4"
 	},
 /obj/machinery/turretid{
-	control_area = "\improper AI Satellite Foyer";
 	icon_state = "motion3";
 	name = "MiniSat Central Foyer turret control";
 	pixel_x = 25;
