@@ -59,8 +59,8 @@
 	if(img)
 		user << browse_rsc(img.img, "tmp_photo.png")
 		info_image = "<img src='tmp_photo.png' width='192' style='image-rendering: pixelated' /><br><a href='?src=\ref[src];picture=1'>Remove</a><br>"
-	user << browse("<HTML><HEAD><TITLE>[name]</TITLE></HEAD><BODY[color ? " bgcolor=[src.color]":""]>[info_image][info_text][stamps]</BODY></HTML>", "window=[name];size=[display_x]x[display_y]")
-	onclose(user, "[name]")
+	user << browse("<HTML><HEAD><TITLE>[name]</TITLE></HEAD><BODY[color ? " bgcolor=[src.color]":""]>[info_image][info_text][stamps]</BODY></HTML>", "window=paper_[ckey(name)];size=[display_x]x[display_y]") // the name is player text, and a ; or = in a window id would be read as more window options
+	onclose(user, "paper_[ckey(name)]")
 
 /obj/item/weapon/paper/update_icon()
 	icon_state=initial(icon_state)
@@ -312,7 +312,9 @@
 
 		//Wrap this part in a loop to prevent text from getting lost
 		do
-			new_text = sanitize(input("Enter what you want to write:", "Write", new_text) as null|message, MAX_MESSAGE_LEN)
+			new_text = input("Enter what you want to write:", "Write", new_text) as null|message
+			if(!isnull(new_text))
+				new_text = sanitize(copytext_char(new_text, 1, MAX_PAPER_MESSAGE_LEN))
 			var/obj/item/i = usr.get_active_hand() // Check to see if he still got that darn pen, also check if he's using a crayon or pen.
 
 			//The user either entered a non-value, or logged off

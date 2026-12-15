@@ -338,7 +338,7 @@
 		var/obj/item/held_item = user.get_active_hand()
 		if (istype(held_item,/obj/item/painting_brush))
 			var/obj/item/painting_brush/PB = held_item
-			PB.paint_color = href_list["newcolor"]
+			PB.paint_color = sanitize_hexcolor(href_list["newcolor"], PB.paint_color)
 			PB.nano_paint = text2num(href_list["nanopaint"])
 			for (var/obj/item/palette/pal in user.held_items)
 				for (var/c in pal.stored_colours)

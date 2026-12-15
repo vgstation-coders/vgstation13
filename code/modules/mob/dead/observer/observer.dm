@@ -177,7 +177,7 @@ var/creating_arena = FALSE
 			else
 				user.drop_item(W)
 				W.forceMove(get_turf(src))
-				var/message = sanitize(input(src,"\the [user] lends you a few drops of blood and \a [W], you may write down a message upon it. You have to remain above it.", "Blood Letter", "") as null|message, MAX_MESSAGE_LEN)
+				var/message = sanitize(copytext_char(input(src,"\the [user] lends you a few drops of blood and \a [W], you may write down a message upon it. You have to remain above it.", "Blood Letter", "") as null|message, 1, MAX_MESSAGE_LEN))
 				if(!message)
 					return
 				if (W.loc != loc)
@@ -202,7 +202,7 @@ var/creating_arena = FALSE
 			else
 				user.drop_item(W)
 				W.forceMove(get_turf(src))
-				var/message = sanitize(input(src,"\the [user] lends you a few drops of blood and \a [W], you may write down a message upon it. You have to remain above it.", "Blood Letter", "") as null|message, MAX_MESSAGE_LEN)
+				var/message = sanitize(copytext_char(input(src,"\the [user] lends you a few drops of blood and \a [W], you may write down a message upon it. You have to remain above it.", "Blood Letter", "") as null|message, 1, MAX_MESSAGE_LEN))
 				if(!message)
 					return
 				if (W.loc != loc)

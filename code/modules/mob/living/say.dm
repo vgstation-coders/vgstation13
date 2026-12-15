@@ -679,7 +679,7 @@ var/list/headset_modes = list(
 				if(prob(50))
 					radio(speech,MODE_HEADSET)
 			if(speech.message != original_message)
-				message_admins("The [VI] in [src] made \him say \"[speech.message]\" instead of \"[original_message]\" [formatJumpTo(src)]")
+				message_admins("The [VI] in [src] made \him say \"[html_encode(speech.message)]\" instead of \"[html_encode(original_message)]\" [formatJumpTo(src)]")
 
 /mob/living/proc/get_speech_flags(var/message_mode)
 	switch(message_mode)
@@ -825,6 +825,11 @@ var/list/headset_modes = list(
 /mob/living/whisper(message as text)
 	if(!IsVocal())
 		to_chat(src, "<span class='warning'>You can't speak while silenced.</span>")
+		return
+
+	// The Whisper verb comes straight here, without the checks say() makes.
+	message = sanitize_speech(message)
+	if(!message)
 		return
 
 #ifdef SAY_DEBUG

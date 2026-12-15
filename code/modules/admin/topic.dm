@@ -6058,8 +6058,8 @@ access_sec_doors,access_salvage_captain,access_cent_ert,access_syndicate,access_
 				if (!istype(R, /datum/religion))
 					return FALSE
 
-				var/deity = sanitize(stripped_input(usr, "Which deity addresses this group of believers?", "Deity Name", R.deity_name), 1, MAX_NAME_LEN)
-				var/message = sanitize(stripped_input(usr, "Which message do you want to send?", "Message", ""), 1, MAX_MSG_LENGTH)
+				var/deity = sanitize(copytext_char(stripped_input(usr, "Which deity addresses this group of believers?", "Deity Name", R.deity_name), 1, MAX_NAME_LEN))
+				var/message = sanitize(copytext_char(stripped_input(usr, "Which message do you want to send?", "Message", ""), 1, MAX_MSG_LENGTH))
 
 				if (!deity || !message)
 					to_chat(usr, "<span class='warning'>Error: no deity or message selected.</span>")
@@ -6079,7 +6079,7 @@ access_sec_doors,access_salvage_captain,access_cent_ert,access_syndicate,access_
 					to_chat(usr, "<span class='warning'>Maximum number of religions reached.</span>")
 					return FALSE // Just in case a href exploit allows someone to create a gazillion religions with no purpose.
 
-				var/new_religion = sanitize(stripped_input(usr, "Enter the key to the new religion (leave empty to abort)", "New religion", "Adminbus"), 0, MAX_NAME_LEN)
+				var/new_religion = sanitize(copytext_char(stripped_input(usr, "Enter the key to the new religion (leave empty to abort)", "New religion", "Adminbus"), 1, MAX_NAME_LEN))
 
 				if (!new_religion)
 					return FALSE

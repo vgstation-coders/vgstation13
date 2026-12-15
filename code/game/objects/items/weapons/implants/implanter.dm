@@ -172,5 +172,5 @@
 			winset(user, "vicode", "is-disabled=false")
 			winset(user, "vicode", "text=\"\"")
 			var/showcode = replacetext(storedcode, "\\\"", "\\\\\"")
-			showcode = replacetext(storedcode, "\"", "\\\"")
+			showcode = replacetext(showcode, "\"", "\\\"")
 			winset(user, "vicode", "text=\"[showcode]\"")

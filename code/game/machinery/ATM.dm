@@ -254,7 +254,7 @@ log transactions
 									<form name='change_debit_authorized_name' action='?src=\ref[src]' method='get'>
 									<input type='hidden' name='src' value='\ref[src]'>
 									<input type='hidden' name='choice' value='change_debit_authorized_name'>
-									<input type='text' name='new_debit_name' value='[card_debit.authorized_name]' style='width:200px; background-color:white;'><input type='submit' value='Change'><br>
+									<input type='text' name='new_debit_name' value='[replacetext(replacetext(card_debit.authorized_name, "'", "&#39;"), "\"", "&quot;")]' style='width:200px; background-color:white;'><input type='submit' value='Change'><br>
 									</form><hr>
 									"}
 						else

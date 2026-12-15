@@ -96,7 +96,7 @@
 						item = category_item
 						break
 			if(!item)
-				CRASH("unknown uplink_item [item_name]")
+				CRASH("unknown uplink_item [copytext(sanitize_simple("[item_name]"), 1, 64)]")
 			item.buy(src, usr)
 			return TRUE
 		if("lock")

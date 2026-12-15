@@ -90,4 +90,4 @@
 		message = "*beep*"
 
 	speaker.say(message)
-	message_admins("The [V] in [speaker] made \him say \"[message]\" [formatJumpTo(speaker)]")
+	message_admins("The [V] in [speaker] made \him say \"[html_encode(message)]\" [formatJumpTo(speaker)]")

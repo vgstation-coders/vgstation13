@@ -118,7 +118,7 @@ var/list/static/list_of_animal_types = typesof(/mob/living/simple_animal)
 						dat += {"<u><font color = #18743E>Data type</font color></u>: [C.input_type]<br>
 							<u><font color = #18743E>Source</font color></u>: [C.parameters["name"]] (Job: [C.parameters["job"]])<br>
 							<u><font color = #18743E>Class</font color></u>: [race]<br>
-							<u><font color = #18743E>Contents</font color></u>: \"[C.parameters["message"]]\"<br>"}
+							<u><font color = #18743E>Contents</font color></u>: \"[html_encode(C.parameters["message"])]\"<br>"}
 					// -- Orator is not human and universal translate not active --
 
 					else
@@ -134,7 +134,7 @@ var/list/static/list_of_animal_types = typesof(/mob/living/simple_animal)
 
 
 					dat += {"<li><font color = #990000>[C.name]</font color>  <font color = #FF0000><a href='?src=\ref[src];delete=[i]'>\[X\]</a></font color><br>
-						<u><font color = #787700>Output</font color></u>: \"[C.parameters["message"]]\"<br>
+						<u><font color = #787700>Output</font color></u>: \"[html_encode(C.parameters["message"])]\"<br>
 						</li><br>"}
 
 				CHECK_TICK

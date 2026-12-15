@@ -484,7 +484,7 @@
 	log_cultspeak("[key_name(user)] Cult reminder: [reminder]")
 
 /datum/rune_spell/communication/cast_talisman()//we write our message on the talisman, like in previous versions.
-	var/message = sanitize(input("Write a message to send to your acolytes.", "Blood Letter", "") as null|message, MAX_MESSAGE_LEN)
+	var/message = sanitize(copytext_char(input("Write a message to send to your acolytes.", "Blood Letter", "") as null|message, 1, MAX_MESSAGE_LEN))
 	if(!message)
 		return
 
