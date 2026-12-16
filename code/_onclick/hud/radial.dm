@@ -133,7 +133,8 @@
 /datum/radial_menu/Destroy()
 	Reset()
 	hide()
-	current_user.radial_menus -= src
+	if(current_user)
+		current_user.radial_menus -= src
 	if(custom_check)
 		QDEL_NULL(custom_check)
 	. = ..()
@@ -378,7 +379,8 @@
 
 /datum/radial_menu/proc/finish()
 	finished = TRUE
-	current_user.radial_menu_anchors -= anchor
+	if(current_user)
+		current_user.radial_menu_anchors -= anchor
 	qdel(src)
 
 //////////////////

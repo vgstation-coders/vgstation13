@@ -346,7 +346,7 @@
 		spawn(1 SECONDS)
 			if(!sC.gcDestroyed)
 				sC.itemFire()
-				animate(src, alpha = 0, time = 1 SECONDS)
+				animate(sC, alpha = 0, time = 1 SECONDS)
 		spawn(2 SECONDS)
 			if(!sC.gcDestroyed)
 				qdel(sC)
@@ -377,8 +377,12 @@
 	animate(gNightmare, transform = matrix()*3, time = 5 SECONDS)
 
 /obj/machinery/vending/old_vendotron/proc/neoUltraCapitalismMode(mob/user)
+	if(!isturf(loc)) // already walking around inside its mob: EMPs reach it there
+		return
 	visible_message("<span class='big danger'>\The [src] engages neo-ultra-capitalism mode!</span>")
 	do_flick(src, "Old_Vendotron-transform", 25)
+	if(gcDestroyed || !isturf(loc)) // another roll transformed us during the flick
+		return
 	var/mob/living/simple_animal/hostile/old_vendotron/madVendor = new /mob/living/simple_animal/hostile/old_vendotron(loc)
 	madVendor.ourVendor = src
 	src.forceMove(madVendor)
@@ -405,12 +409,17 @@
 	var/punishCooldown = 50
 
 /mob/living/simple_animal/hostile/old_vendotron/death(var/gibbed = FALSE)
-	if(ourVendor)
-		ourVendor.forceMove(loc)
-	else
-		explosion(loc, 1,2,2, whodunnit = src)
-	ourVendor.mob_vendotron = null
+	if((status_flags & BUDDHAMODE) || stat == DEAD)
+		return ..()
+	var/turf/T = get_turf(src)
+	var/obj/machinery/vending/old_vendotron/vendor = ourVendor
+	if(vendor)
+		vendor.forceMove(T)
+		vendor.mob_vendotron = null
+		ourVendor = null
 	..(gibbed)
+	if(!vendor)
+		explosion(T, 1,2,2, whodunnit = src)
 	qdel(src)
 
 /mob/living/simple_animal/hostile/old_vendotron/Life()
@@ -420,6 +429,8 @@
 			lastPunish = world.time
 
 /mob/living/simple_animal/hostile/old_vendotron/proc/punishCommies()
+	if(!ourVendor)
+		return FALSE
 	if(lastPunish + punishCooldown <= world.time)
 		if(prob(15))
 			ourVendor.platesPlatesPlates(30)

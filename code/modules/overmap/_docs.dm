@@ -82,8 +82,8 @@ Travel flow
 Engines (code/modules/overmap/engines)
 --------------------------------------
 A ship opts in with ship.use_engines(rated, free), which a map calls from configure_ship() once the ship's engines
-are on the map. The Odyssey does; an admin can put any other ship on engines from its console's Admin Controls, which
-also sets down a fuelled gas injector and a charged ion capacitor bank aboard. Ships that don't opt in fly as before.
+are on the map. On the Odyssey the ship itself, the Hospital Ship and the Research Vessel do, and the Cargo Freighter
+does on free engines. Ships that don't opt in fly as before.
 Mapped engines start full: ion banks on the map at round start are charged, and gas injectors mapped with
 `start_fuelled` fill their fuel line with the ideal mix to GAS_INJECTOR_FILL_PRESSURE.
 
