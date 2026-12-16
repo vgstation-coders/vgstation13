@@ -63,6 +63,7 @@
 	scanner_encounter_scenarios = TRUE
 	shuttle_call_label = "Begin Recall Jump"
 	shuttle_cancel_label = "Cancel Recall Jump"
+	has_sector_modifier = TRUE //See odyssey/sector_modifiers.dm
 
 	event_whitelist = list(
 		// Odyssey-native events
@@ -228,6 +229,7 @@
 #include "odyssey/fixedvaults.dm"
 #include "odyssey/shuttles.dm"
 #include "odyssey/events.dm"
+#include "odyssey/sector_modifiers.dm"
 #include "odyssey/jobs.dm"
 #include "odyssey/overmap.dm"
 #include "odyssey.dmm"

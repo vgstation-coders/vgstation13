@@ -72,6 +72,7 @@
 
 	var/datum/shuttle/ship_shuttle = null //Reference to "the ship" for map-specific features (events, etc). Set by map-specific init code.
 	var/overmap_type = null // A /datum/overmap subtype to chart this map's sector; null for no overmap. See code/modules/overmap.
+	var/has_sector_modifier = FALSE //If TRUE, one sector modifier is rolled each round. See code/datums/sector_modifier.dm
 
 	//Map elements that should be loaded together with this map. Stuff like the holodeck areas, etc.
 	var/list/load_map_elements = list()
