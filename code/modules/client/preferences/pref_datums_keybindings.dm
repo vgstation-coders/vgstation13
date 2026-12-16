@@ -118,21 +118,6 @@
 		binds_by_key = key_bindings_by_key(get_bindings())
 	return binds_by_key
 
-/// Names of the binds a key press fires. full_key has the held modifiers ("CtrlEscape"), key does not ("Escape").
-/// Binds that ignore modifiers also fire for the bare key, so a stuck Ctrl or Alt can't block them.
-/datum/preference_setting/keybindings/proc/get_binds_for(full_key, key)
-	var/list/by_key = get_binds_by_key()
-	var/list/binds = by_key[full_key]
-	if(full_key == key || !by_key[key])
-		return binds
-	binds = binds ? binds.Copy() : list()
-	var/list/all = get_keybindings_by_name()
-	for(var/kb_name in by_key[key])
-		var/datum/keybinding/kb = all[kb_name]
-		if(kb.ignores_modifiers)
-			binds |= kb_name
-	return binds
-
 /datum/preference_setting/keybindings/proc/set_keys(kb_name, list/keys)
 	var/list/new_bindings = get_bindings().Copy()
 	new_bindings[kb_name] = sanitize_keys(keys)

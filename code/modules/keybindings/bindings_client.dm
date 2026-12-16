@@ -75,8 +75,8 @@
 	if(!prefs || !mob)
 		return
 	var/datum/preference_setting/keybindings/kb_pref = prefs.get_keybindings()
-	var/list/binds = kb_pref.get_binds_for(full_key, _key)
-	if(!length(binds))
+	var/list/binds = kb_pref.get_binds_by_key()[full_key]
+	if(!binds)
 		return
 	var/list/all = get_keybindings_by_name()
 	var/fired = 0

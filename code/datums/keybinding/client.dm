@@ -43,15 +43,14 @@
 	user.mob.button_pressed_F12()
 	return TRUE
 
+// Escape stays a macro in interface/skin.dmf, as on /tg/station. The client only runs it when Escape is really
+// pressed alone, so a modifier the server wrongly thinks is held, the very thing it fixes, can't block it.
 /datum/keybinding/client/reset_held_keys
 	hotkey_keys = list("Escape")
 	name = "reset_held_keys"
 	full_name = "Reset Held Keys"
 	description = "Release every key the server thinks you are holding, in case one got stuck."
-	ignores_modifiers = TRUE
+	can_edit = FALSE
 
 /datum/keybinding/client/reset_held_keys/down(client/user)
-	// Release keys after this one is done being pressed.
-	spawn()
-		user.reset_held_keys()
 	return TRUE
