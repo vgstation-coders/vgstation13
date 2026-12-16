@@ -79,7 +79,7 @@ A test too slow to run on every PR sets `nightly = TRUE`. It only runs when `UNI
 - `HARDDEL-LATE: after <type> | ...` is a hard deletion queued by a `spawn()`, a timer or a subsystem, which may come from any type tested before, so it is only logged. So is what a type whose `New()` or `Destroy()` sleeps leaves on the vLevel, since the server ran in the middle of its test.
 - `HARDDEL-LEAK` is something whose `Destroy()` never reached `/datum/Destroy()`, usually a runtime. The test takes it out of the world with `del()`.
 - `HARDDEL-RUNTIME` lists runtimes from that type's `New()` and `Destroy()`, or with "after <type>", from what ran between types. Error silencing is off while the test runs, so a runtime is listed under every type that has it. A runtime in the test's own code fails the test.
-- `HARDDEL-FIXED` is a type on the known list that left nothing behind. A few random-loot types show up here in some runs without being fixed.
+- `HARDDEL-FIXED` is a type on the known list that left nothing behind, and that no other type left alive either. A few random-loot types show up here in some runs without being fixed.
 
 Types in `create_and_destroy_known.dm` are the backlog and don't fail the test. To fix one, clear the reference named in its `HARDDEL` line in `Destroy()`, run the test, and delete the types you fixed that it reports as `HARDDEL-FIXED`.
 

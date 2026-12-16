@@ -258,9 +258,14 @@
 	for(var/source in runtimes)
 		var/list/L = runtimes[source]
 		world.log << "HARDDEL-RUNTIME: [source] | [L.Join(" ; ")]"
+	// A listed type is only fixed if it left nothing behind, and no instance of it was left alive either:
+	// one made by another type's New() is excused above because it is on the list.
+	var/list/surviving_types = list()
+	for(var/ref in survivors)
+		surviving_types[survivors[ref]] = TRUE
 	for(var/path in known)
-		if(!left[path])
-			world.log << "HARDDEL-FIXED: [path] left nothing behind this time; if it's fixed, take it off the list in create_and_destroy_known.dm"
+		if(!left[path] && !surviving_types[path])
+			world.log << "HARDDEL-FIXED: [path] left nothing behind this time, and none was left alive; if it's fixed, take it off the list in create_and_destroy_known.dm"
 	world.log << "HARDDEL-SUMMARY: [tested] types made and deleted, [slept] of them slept. [survivors.len] objects would be hard deleted, left by [types_left] types ([new_hard_dels.len] HARDDEL lines not covered by the known list) and [left.len - types_left] times between types. [leaks] HARDDEL-LEAK lines, [runtimes.len] HARDDEL-RUNTIME lines."
 
 	for(var/line in new_hard_dels)
