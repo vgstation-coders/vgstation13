@@ -495,10 +495,16 @@
 	var/datum/emergency_shuttle/odyssey/E = emergency_shuttle
 	TEST_ASSERT(istype(E), "The emergency shuttle controller is [emergency_shuttle ? emergency_shuttle.type : "missing"], not the Odyssey's")
 	TEST_ASSERT(!E.online && !E.departed && !E.shutdown, "The Recall Jump is already under way or disabled, can't check it starts")
+	// Only the consoles aboard lose power. The NT Outpost's and Central Command's keep working, as they do in a round.
 	var/list/consoles = list()
+	var/working_elsewhere = 0
 	for(var/obj/machinery/computer/communications/C in machines)
-		if(isturf(C.loc) && C.z != map.zCentcomm && !(C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+		if(!isturf(C.loc) || (C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+			continue
+		if(odyssey_shuttle.has_area(get_area(C)))
 			consoles += C
+		else
+			working_elsewhere++
 	TEST_ASSERT(consoles.len, "Found no working communications console aboard")
 	if(!E.jump_caller_available())
 		TEST_FAIL("A working communications console doesn't count as a way to call the Recall Jump")
@@ -508,7 +514,7 @@
 	var/obj/machinery/computer/communications/first = consoles[1]
 
 	if(E.jump_caller_available())
-		TEST_FAIL("An unpowered communications console counts as a way to call the Recall Jump")
+		TEST_FAIL("With every console aboard unpowered, the Recall Jump can still be called ([working_elsewhere] working console\s off the ship)")
 	E.comms_down_since = 0
 	E.check_comms_outage()
 	if(!E.comms_down_since)

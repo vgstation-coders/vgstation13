@@ -676,13 +676,16 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	log_game("No working communications console for [round(comms_outage_delay / (1 MINUTES))] minutes. Recall Jump initiated.")
 	message_admins("No working communications console for [round(comms_outage_delay / (1 MINUTES))] minutes. Recall Jump initiated.", 1)
 
-// Whether a communications console or an AI aboard could call the Recall Jump right now
+// Whether a communications console or an AI aboard could call the Recall Jump right now.
+// Only the ship's own areas count: the NT Outpost's console and Central Command's share the ship's z-level.
 /datum/emergency_shuttle/odyssey/proc/jump_caller_available()
+	if(!odyssey_shuttle)
+		return TRUE
 	for(var/obj/machinery/computer/communications/C in machines)
-		if(isturf(C.loc) && C.z != map.zCentcomm && !(C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+		if(isturf(C.loc) && odyssey_shuttle.has_area(get_area(C)) && !(C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
 			return TRUE
 	for(var/mob/living/silicon/ai/A in player_list)
-		if(!A.stat && A.client && isturf(A.loc) && A.z != map.zCentcomm)
+		if(!A.stat && A.client && isturf(A.loc) && odyssey_shuttle.has_area(get_area(A)))
 			return TRUE
 	return FALSE
 
