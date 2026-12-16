@@ -39,6 +39,7 @@
 				cart_app.onInstall(P,src)
 			else
 				app.onInstall(P)
+	setup_hail_alerts()
 	if (radio_type)
 		radio = new radio_type(src)
 		if(isPDA(loc))
@@ -53,6 +54,7 @@
 		radio.initialize()
 
 /obj/item/weapon/cartridge/Destroy()
+	hail_cartridges -= src
 	if(radio)
 		QDEL_NULL(radio)
 

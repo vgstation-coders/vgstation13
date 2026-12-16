@@ -2,7 +2,6 @@ import { sortBy } from 'common/collections';
 import { useState } from 'react';
 import React from 'react';
 import { Box, Button, Chart, ColorBox, Flex, Icon, LabeledList, NoticeBox, ProgressBar, Section, Table, Tooltip } from 'tgui-core/components';
-import { flow } from 'tgui-core/fp';
 import { toFixed } from 'tgui-core/math';
 
 import { useBackend } from '../backend';

@@ -196,7 +196,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	..()
 
 /datum/shuttle/odyssey/actually_travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject)
-	transit_destination_name = capitalize(D.areaname)
+	transit_destination_name = overmap_ship ? overmap_ship.destination_name(D) : capitalize(D.areaname)
 	if(transit_port)
 		transit_port.areaname = "Hyperspace"
 	if(current_port != transit_port)

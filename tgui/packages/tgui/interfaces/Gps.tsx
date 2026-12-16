@@ -79,8 +79,7 @@ export const Gps = (props) => {
                     onCommit={(value) => (act('set_tag', { new_tag: value }))}
                   />
             {(beacon_ready !== undefined) && (
-              <>
-                {beacon_active ? (
+                beacon_active ? (
                   <Button
                     icon="times-circle"
                     color="bad"
@@ -95,8 +94,7 @@ export const Gps = (props) => {
                     onClick={() => act('distress_beacon')}>
                     {beacon_ready ? "Distress Beacon" : `Beacon Cooldown: ${beacon_cooldown}s`}
                   </Button>
-                )}
-              </>
+                )
             )}
           </Section>
         )}
