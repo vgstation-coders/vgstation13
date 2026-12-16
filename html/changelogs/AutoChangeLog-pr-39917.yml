@@ -1,4 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Icons in TGUI windows no longer show as empty boxes.
