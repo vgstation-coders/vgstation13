@@ -91,13 +91,7 @@
 			for(var/list/W in self.planned_waypoints)
 				course += list(W)
 			course += list(pos)
-			var/datum/overmap_object/planet = shuttle.destination_port == self.parking_port ? self.planet_at(pos[1], pos[2]) : null
-			if(planet)
-				departing_to = "orbit of [planet.name]"
-			else if(shuttle.destination_port == self.parking_port)
-				departing_to = "deep space"
-			else
-				departing_to = capitalize(shuttle.destination_port.areaname)
+			departing_to = self.destination_name(shuttle.destination_port)
 
 	var/free_flight = traveling && self.engine_driven && !self.has_course
 	var/list/travel = list(

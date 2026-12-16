@@ -272,7 +272,11 @@ var/list/shuttle_control_themes = list(
 
 	data["no_shuttle"] = FALSE
 	data["shuttle_name"] = shuttle.name
-	data["location"] = shuttle.current_port ? shuttle.current_port.areaname : null
+	var/datum/overmap_object/ship/ship = get_overmap_ship()
+	if(!shuttle.current_port)
+		data["location"] = null
+	else
+		data["location"] = ship ? ship.location_name(shuttle.current_port) : shuttle.current_port.areaname
 
 	if(selected_port && !selected_port.loc)
 		selected_port = null
@@ -347,7 +351,7 @@ var/list/shuttle_control_themes = list(
 		if("warmup")
 			var/pre_flight = shuttle.get_pre_flight_delay()
 			var/elapsed = world.time - shuttle.last_moved
-			var/dest = shuttle.destination_port ? shuttle.destination_port.areaname : "destination"
+			var/dest = destination_label()
 			p["label"] = "Warming Up for [dest]"
 			p["value"] = pre_flight ? min(elapsed / pre_flight, 1) : 1
 			p["remaining_s"] = round(max(pre_flight - elapsed, 0) / 10)
@@ -359,7 +363,7 @@ var/list/shuttle_control_themes = list(
 			var/pre_flight = shuttle.get_pre_flight_delay()
 			var/transit_total = shuttle.transit_delay
 			var/elapsed_transit = max(world.time - shuttle.last_moved - pre_flight, 0)
-			var/dest = shuttle.destination_port ? shuttle.destination_port.areaname : "destination"
+			var/dest = destination_label()
 			p["label"] = "In Transit to [dest]"
 			p["value"] = transit_total ? min(elapsed_transit / transit_total, 1) : 1
 			p["remaining_s"] = round(max(transit_total - elapsed_transit, 0) / 10)
@@ -369,6 +373,13 @@ var/list/shuttle_control_themes = list(
 			p["value"] = shuttle.cooldown ? 1 - (cd_remaining / shuttle.cooldown) : 1
 			p["remaining_s"] = round(cd_remaining / 10)
 	return p
+
+// Where the shuttle is flying to, for the status bar. A ship heading for its own parking port is going to an orbit or deep space.
+/obj/machinery/computer/shuttle_control/proc/destination_label()
+	if(!shuttle.destination_port)
+		return "destination"
+	var/datum/overmap_object/ship/ship = get_overmap_ship()
+	return ship ? ship.destination_name(shuttle.destination_port) : shuttle.destination_port.areaname
 
 /obj/machinery/computer/shuttle_control/proc/destinations_payload()
 	var/list/out = list()
