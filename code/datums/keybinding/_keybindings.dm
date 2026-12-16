@@ -22,6 +22,8 @@
 	var/weight = WEIGHT_LOWEST
 	/// FALSE for keys BYOND handles on the client, which we list but cannot rebind.
 	var/can_edit = TRUE
+	/// When TRUE, the bind also fires while Alt, Ctrl or Shift is held, for binds that must work even if one is stuck.
+	var/ignores_modifiers = FALSE
 
 /datum/keybinding/New()
 	if(length(hotkey_keys) && !length(classic_keys))

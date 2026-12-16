@@ -58,9 +58,6 @@ var opts = {
 	'clientDataLimit': 5,
 	'clientData': [],
 
-	// List of macros in the 'hotkeymode' macro set.
-	'macros': {},
-
 	// index in the color presets list.
 	'colorPreset': 0,
 
@@ -443,25 +440,6 @@ function toggleWasd(state) {
 
 /*****************************************
 *
-* MAKE MACRO DICTIONARY
-*
-******************************************/
-
-// Callback for winget.
-function wingetMacros(macros) {
-	var idRegex = /.*?\.(?!(?:CRTL|ALT|SHIFT)\+)(.*?)(?:\+REP)?\.command/; // Do NOT match macros which need crtl, alt or shift to be held down (saves a ton of headache because I don't give enough of a fuck).
-	for (key in macros) {
-		match   = idRegex.exec(key)
-		if (match === null)
-			continue
-		macroID = match[1].toUpperCase();
-
-		opts.macros[macroID] = macros[key];
-	}
-}
-
-/*****************************************
-*
 * DOM READY
 *
 ******************************************/
@@ -637,7 +615,6 @@ $(function() {
 		e.preventDefault()
 
 		var k = e.which;
-		var command; // Command to execute through winset.
 
 		// Hardcoded because else there would be no feedback message.
 		if (k == 113) { // F2
@@ -645,62 +622,9 @@ $(function() {
 			internalOutput('Screenshot taken', 'internal');
 		}
 
-		var c = "";
-		switch (k) {
-			case 8:
-				c = 'BACK';
-			case 9:
-				c = 'TAB';
-			case 13:
-				c = 'ENTER';
-			case 19:
-				c = 'PAUSE';
-			case 27:
-				c = 'ESCAPE';
-			case 33: // Page up
-				c = 'NORTHEAST';
-			case 34: // Page down
-				c = 'SOUTHEAST';
-			case 35: // End
-				c = 'SOUTHWEST';
-			case 36: // Home
-				c = 'NORTHWEST';
-			case 37:
-				c = 'WEST';
-			case 38:
-				c = 'NORTH';
-			case 39:
-				c = 'EAST';
-			case 40:
-				c = 'SOUTH';
-			case 45:
-				c = 'INSERT';
-			case 46:
-				c = 'DELETE';
-			case 93: // That weird thing to the right of alt gr.
-				c = 'APPS';
-
-			default:
-				c = String.fromCharCode(k);
-		}
-
-		if(opts.macros.hasOwnProperty(c.toUpperCase()))
-			command = opts.macros[c];
-
-		if (command) {
-			runByond('byond://winset?mapwindow.map.focus=true;command='+command);
-			return false;
-		}
-		else if (c.length == 0) {
-			if (!e.shiftKey) {
-				c = c.toLowerCase();
-			}
-			runByond('byond://winset?mapwindow.map.focus=true;mainwindow.input.text='+c);
-			return false;
-		} else {
-			runByond('byond://winset?mapwindow.map.focus=true');
-			return false;
-		}
+		// BYOND's "Any" macros already sent this key to the server, so only give the map its focus back.
+		runByond('byond://winset?mapwindow.map.focus=true');
+		return false;
 	});
 
 	//Mildly hacky fix for scroll issues on mob change (interface gets resized sometimes, messing up snap-scroll)
@@ -910,14 +834,6 @@ $(function() {
 		setCookie('messagecombining', opts.messageCombining, 365);
 		internalOutput('<span class="internal boldnshit">Line combining '+(opts.messageCombining ? 'enabled' : 'disabled')+'</span>', 'internal');
 	})
-
-	// Tell BYOND to give us a macro list.
-	// I don't know why but for some retarded reason,
-	// You need to activate hotkeymode before you can winget the macros in it.
-	runByond('byond://winset?id=mainwindow&macro=hotkeymode');
-	runByond('byond://winset?id=mainwindow&macro=macro');
-
-	runByond('byond://winget?callback=wingetMacros&id=hotkeymode.*&property=command');
 
 	/*****************************************
 	*

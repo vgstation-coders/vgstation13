@@ -48,6 +48,7 @@
 	name = "reset_held_keys"
 	full_name = "Reset Held Keys"
 	description = "Release every key the server thinks you are holding, in case one got stuck."
+	ignores_modifiers = TRUE
 
 /datum/keybinding/client/reset_held_keys/down(client/user)
 	// Release keys after this one is done being pressed.

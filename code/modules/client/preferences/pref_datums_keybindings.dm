@@ -1,4 +1,4 @@
-/// Which macro set the client starts in, and which default keys it gets.
+/// Whether the client starts in hotkey mode, and which default keys it gets.
 /datum/preference_setting/toggle/hotkeys
 	name = "Hotkey mode"
 	sql_name = "hotkeys"
@@ -9,7 +9,7 @@
 
 /datum/preference_setting/toggle/hotkeys/choose_setting(var/mob/user)
 	setting = !setting
-	parent.client?.set_macro_mode(setting)
+	parent.client?.set_hotkey_mode(setting)
 
 /*
  * Keybindings: list(keybinding name = list(keys)).
@@ -117,6 +117,21 @@
 	if(!binds_by_key)
 		binds_by_key = key_bindings_by_key(get_bindings())
 	return binds_by_key
+
+/// Names of the binds a key press fires. full_key has the held modifiers ("CtrlEscape"), key does not ("Escape").
+/// Binds that ignore modifiers also fire for the bare key, so a stuck Ctrl or Alt can't block them.
+/datum/preference_setting/keybindings/proc/get_binds_for(full_key, key)
+	var/list/by_key = get_binds_by_key()
+	var/list/binds = by_key[full_key]
+	if(full_key == key || !by_key[key])
+		return binds
+	binds = binds ? binds.Copy() : list()
+	var/list/all = get_keybindings_by_name()
+	for(var/kb_name in by_key[key])
+		var/datum/keybinding/kb = all[kb_name]
+		if(kb.ignores_modifiers)
+			binds |= kb_name
+	return binds
 
 /datum/preference_setting/keybindings/proc/set_keys(kb_name, list/keys)
 	var/list/new_bindings = get_bindings().Copy()

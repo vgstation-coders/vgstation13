@@ -31,7 +31,3 @@
 #define MAX_KEYPRESS_COMMANDLENGTH 16
 /// Most keys one keybinding may have.
 #define MAX_KEYS_PER_KEYBIND 5
-
-// The two macro sets in interface/skin.dmf. Tab switches between them.
-#define MACRO_SET_CLASSIC "macro"
-#define MACRO_SET_HOTKEY "hotkeymode"

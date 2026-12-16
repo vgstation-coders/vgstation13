@@ -90,3 +90,20 @@
 	var/datum/preference_setting/keybindings/fresh_pref = fresh.get_keybindings()
 	fresh_pref.get_bindings()
 	TEST_ASSERT_EQUAL(length(fresh_pref.conflicts), 0, "A new player was told about keybinding conflicts")
+
+// Escape must reset held keys even while the server thinks a modifier is held, since a stuck modifier is what it fixes.
+/datum/unit_test/keybindings/ignores_modifiers/start()
+	var/datum/preferences/prefs = allocate(/datum/preferences)
+	prefs.init_datums()
+	var/datum/preference_setting/keybindings/kb_pref = prefs.get_keybindings()
+
+	for(var/full_key in list("Escape", "CtrlEscape", "AltEscape", "AltCtrlShiftEscape"))
+		TEST_ASSERT("reset_held_keys" in kb_pref.get_binds_for(full_key, "Escape"), "[full_key] did not reset held keys")
+	// Other binds still need their exact modifiers.
+	TEST_ASSERT(!("say" in kb_pref.get_binds_for("AltT", "T")), "Alt+T opened Say")
+	// With a bind on Ctrl+Escape itself, both fire, and the cached lookup is left alone.
+	kb_pref.set_keys("ghost", list("CtrlEscape"))
+	var/list/binds = kb_pref.get_binds_for("CtrlEscape", "Escape")
+	TEST_ASSERT("ghost" in binds, "The bind on Ctrl+Escape did not fire")
+	TEST_ASSERT("reset_held_keys" in binds, "Escape's bind did not fire alongside it")
+	TEST_ASSERT_EQUAL(length(kb_pref.get_binds_by_key()["CtrlEscape"]), 1, "The cached lookup was changed")

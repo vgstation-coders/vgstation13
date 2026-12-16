@@ -11,10 +11,12 @@
 	var/tmp/next_keysend_reset = 0
 	var/tmp/next_keysend_trip_reset = 0
 	var/tmp/keysend_tripped = FALSE
+	/// Hotkey mode sends keys to the game; classic mode sends unmodified printable keys to the chat bar.
+	/// Kept here rather than in the skin, so nothing on the client side can switch it behind our back.
+	var/tmp/hotkey_mode = FALSE
 
-// Sent by the "Any" macro of both macro sets in interface/skin.dmf for every key pressed.
-// classic is 1 when the classic macro set is active, where unmodified printable keys belong to the chat bar.
-/client/verb/keyDown(_key as text, classic as num)
+// Sent by the "Any" macro in interface/skin.dmf for every key pressed.
+/client/verb/keyDown(_key as text)
 	set name = "KeyDown"
 	set hidden = TRUE
 	set instant = TRUE
@@ -42,7 +44,7 @@
 
 	// Classic mode: typing belongs to the chat bar, so give it focus for the keys that follow.
 	// This key is dropped rather than written into the bar, which would replace what is already there.
-	if(classic && length(_key) == 1 && !keys_held["Ctrl"] && !keys_held["Alt"])
+	if(!hotkey_mode && length(_key) == 1 && !keys_held["Ctrl"] && !keys_held["Alt"])
 		winset(src, "input", "focus=true")
 		return
 
@@ -73,8 +75,8 @@
 	if(!prefs || !mob)
 		return
 	var/datum/preference_setting/keybindings/kb_pref = prefs.get_keybindings()
-	var/list/binds = kb_pref.get_binds_by_key()[full_key]
-	if(!binds)
+	var/list/binds = kb_pref.get_binds_for(full_key, _key)
+	if(!length(binds))
 		return
 	var/list/all = get_keybindings_by_name()
 	var/fired = 0
@@ -86,7 +88,7 @@
 		if(kb.down(src) || fired >= MAX_COMMANDS_PER_KEY)
 			break
 
-// Sent by the "Any+UP" macro of both macro sets for every key released.
+// Sent by the "Any+UP" macro for every key released.
 /client/verb/keyUp(_key as text)
 	set name = "KeyUp"
 	set hidden = TRUE
@@ -154,17 +156,25 @@
 		for(var/key in bindings[kb_name])
 			movement_keys[key] = kb.move_dir
 
-/// Called at login: resets input state and picks the starting macro set.
-/// Both macro sets in interface/skin.dmf send every key to keyDown and keyUp through their "Any" macros.
+/// Called at login: resets input state and picks the starting mode.
+/// The macro set in interface/skin.dmf sends every key to keyDown and keyUp through its "Any" macros.
 /client/proc/set_macros()
 	set waitfor = FALSE
 	reset_held_keys()
 	update_movement_keys()
-	set_macro_mode(prefs?.get_pref(/datum/preference_setting/toggle/hotkeys))
+	set_hotkey_mode(prefs?.get_pref(/datum/preference_setting/toggle/hotkeys))
 
-/// Switches between the classic and hotkey macro sets, like the Tab key and the Hotkey Toggle button do.
-/client/proc/set_macro_mode(hotkey_mode)
+/// Switches between hotkey and classic mode, and gives focus to the map or the chat bar to match.
+/client/proc/set_hotkey_mode(enabled)
+	hotkey_mode = !!enabled
 	if(hotkey_mode)
-		winset(src, null, "mainwindow.macro=[MACRO_SET_HOTKEY];hotkey_toggle.is-checked=true;mapwindow.map.focus=true")
+		winset(src, null, "hotkey_toggle.is-checked=true;mapwindow.map.focus=true")
 	else
-		winset(src, null, "mainwindow.macro=[MACRO_SET_CLASSIC];hotkey_toggle.is-checked=false;input.focus=true")
+		winset(src, null, "hotkey_toggle.is-checked=false;input.focus=true")
+
+// Sent by the Tab macro and the Hotkey Toggle button.
+/client/verb/toggle_hotkey_mode()
+	set name = "Toggle-Hotkey-Mode"
+	set hidden = TRUE
+	set instant = TRUE
+	set_hotkey_mode(!hotkey_mode)
