@@ -311,6 +311,7 @@
 
 /datum/ship_engine/gas
 	name = "gas injector"
+	short_name = "Injector"
 	kind = SHIP_ENGINE_GAS
 	exhaust_type = /obj/item/projectile/fire_breath/shuttle_exhaust/gas
 
@@ -327,6 +328,13 @@
 		return SHIP_ENGINE_CUTOFF
 	if(gas_injector_mix_quality(I.air_contents) <= 0)
 		return SHIP_ENGINE_NO_FUEL
+
+/// Its casing's integrity, which over-pressure wears down until it ruptures
+/datum/ship_engine/gas/health()
+	var/obj/machinery/atmospherics/unary/engine_injector/I = holder
+	if(!istype(I) || QDELETED(I) || (I.stat & BROKEN))
+		return holder ? 0 : null
+	return round(clamp(I.integrity, 0, 100))
 
 /datum/ship_engine/gas/thrust_now()
 	if(status() != SHIP_ENGINE_OK)

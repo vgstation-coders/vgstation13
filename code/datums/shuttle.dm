@@ -29,6 +29,7 @@
 	var/auto_accept_requests = FALSE
 	var/datum/shuttle_dock_request/pending_request = null // Request awaiting an answer, sent or received
 	var/datum/shuttle_dock_request/active_dock = null // Our accepted request to dock at another shuttle, while on the way or docked
+	var/datum/shuttle_dock_request/rendezvous_request = null // An agreed rendezvous with another shuttle, sent or received, while both fly to the point
 	var/list/visiting_requests = list() // Accepted requests of shuttles on their way to us or docked with us
 	var/list/dynamic_ports = list() // Dynamic docking ports aboard. Set up by initialize().
 	var/list/temporary_destinations = list() // Destination ports made for our docks. Each is deleted once we leave it.
@@ -474,7 +475,11 @@
 			spawn()
 				rosa.retract()
 
-	animate_liftoff()
+	// A ship on engines warms them up over the countdown and lifts off once thrust is applied (see depart())
+	if(overmap_ship?.engine_driven)
+		overmap_ship.schedule_warm_up(D)
+	else
+		animate_liftoff()
 	if(eject)
 		eject_mobs()
 
@@ -486,7 +491,7 @@
 
 	log_game("[usr ? key_name(usr) : "Something"] sent [name] ([type]) to [D.areaname]")
 
-	if(get_pre_flight_delay())
+	if(get_pre_flight_delay() && !overmap_ship?.engine_driven)
 		spawn(max(1,get_pre_flight_delay()-5))
 			for(var/obj/structure/shuttle/engine/propulsion/P in firing_nozzles())
 				spawn()
@@ -498,59 +503,68 @@
 	spawn(get_pre_flight_delay())
 		if(destination_port != D)
 			return // The flight was called off during the countdown (see cancel_flight())
-		if(eject)
-			eject_mobs(TRUE) //Make sure there aren't any stowaways
-		if(current_port)
-			current_port.stop_warning_lights()
-		if(destination_port)
-			destination_port.stop_warning_lights()
-		//If moving to another zlevel, check for items which can't leave the zlevel (nuke disk, primarily)
-		if(linked_port.z != D.z)
-			var/atom/A = forbid_movement()
-			if( A )
-				if(cant_leave_zlevel[A.type])
-					if(broadcast)
-						broadcast.announce("ERROR: [cant_leave_zlevel[A.type]]")
-					else if(user)
-						to_chat(user, cant_leave_zlevel[A.type])
-				else
-					if(broadcast)
-						broadcast.announce("ERROR: [A.name] is preventing the shuttle from departing.")
-					else if(user)
-						to_chat(user, "[A.name] is preventing the shuttle from departing.")
-				moving = 0
-				destination_port = null
-				reset_visuals()
-				docking_flight_aborted(D)
-				return
-			for(var/atom/movable/AA in shuttle_contents())
-				INVOKE_EVENT(AA, /event/v_transition, "user" = AA, "to_v" = D.get_virtual_z(), "from_v" = linked_port.get_virtual_z())
-		if(D.get_virtual_z() != linked_port.get_virtual_z())
-			var/datum/virtual_z/to_v = D.get_virtual_z()
-			var/datum/virtual_z/from_v = linked_port.get_virtual_z()
-			for(var/atom/movable/AA in shuttle_contents())
-				if(!istype(AA, /mob/living))
-					continue
-				var/mob/living/LL = AA
-				to_v.mob_entered(LL)
-				from_v.mob_exited(LL)
-
-		docking_departure_committed(D)
-
-		if(transit_port && get_transit_delay())
-			if(broadcast)
-				broadcast.announce( "The shuttle has departed and is now moving towards [D.areaname]." )
-			else if(user)
-				to_chat(user, "The shuttle has departed towards [D.areaname]")
-		else
-			if(broadcast)
-				broadcast.announce( "The shuttle has arrived at [D.areaname]." )
-			else if(user)
-				to_chat(user, "The shuttle has arrived at [D.areaname]")
-
-		pre_flight()
+		// A ship on engines warmed up at 0% throttle waits, its engines warm, until the helm throttles up
+		if(overmap_ship?.hold_departure(D, broadcast, user, eject))
+			return
+		depart(D, broadcast, user, eject)
 
 	return 1
+
+// The countdown to D is over: the shuttle leaves, unless something aboard can't leave the z-level
+/datum/shuttle/proc/depart(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast = null, mob/user, eject = FALSE)
+	if(eject)
+		eject_mobs(TRUE) //Make sure there aren't any stowaways
+	if(current_port)
+		current_port.stop_warning_lights()
+	if(destination_port)
+		destination_port.stop_warning_lights()
+	//If moving to another zlevel, check for items which can't leave the zlevel (nuke disk, primarily)
+	if(linked_port.z != D.z)
+		var/atom/A = forbid_movement()
+		if( A )
+			if(cant_leave_zlevel[A.type])
+				if(broadcast)
+					broadcast.announce("ERROR: [cant_leave_zlevel[A.type]]")
+				else if(user)
+					to_chat(user, cant_leave_zlevel[A.type])
+			else
+				if(broadcast)
+					broadcast.announce("ERROR: [A.name] is preventing the shuttle from departing.")
+				else if(user)
+					to_chat(user, "[A.name] is preventing the shuttle from departing.")
+			moving = 0
+			destination_port = null
+			reset_visuals()
+			docking_flight_aborted(D)
+			return
+		for(var/atom/movable/AA in shuttle_contents())
+			INVOKE_EVENT(AA, /event/v_transition, "user" = AA, "to_v" = D.get_virtual_z(), "from_v" = linked_port.get_virtual_z())
+	if(D.get_virtual_z() != linked_port.get_virtual_z())
+		var/datum/virtual_z/to_v = D.get_virtual_z()
+		var/datum/virtual_z/from_v = linked_port.get_virtual_z()
+		for(var/atom/movable/AA in shuttle_contents())
+			if(!istype(AA, /mob/living))
+				continue
+			var/mob/living/LL = AA
+			to_v.mob_entered(LL)
+			from_v.mob_exited(LL)
+
+	docking_departure_committed(D)
+
+	if(transit_port && get_transit_delay())
+		if(broadcast)
+			broadcast.announce( "The shuttle has departed and is now moving towards [D.areaname]." )
+		else if(user)
+			to_chat(user, "The shuttle has departed towards [D.areaname]")
+	else
+		if(broadcast)
+			broadcast.announce( "The shuttle has arrived at [D.areaname]." )
+		else if(user)
+			to_chat(user, "The shuttle has arrived at [D.areaname]")
+
+	if(overmap_ship?.engine_driven)
+		overmap_ship.lift_off() // Thrust is applied now
+	pre_flight()
 
 /datum/shuttle/proc/pre_flight()
 	if(!destination_port)
@@ -605,6 +619,8 @@
 	complete_flight()
 
 /datum/shuttle/proc/complete_flight()
+	if(overmap_ship?.engine_driven)
+		overmap_ship.cool_engines() // Its engines fade as it lands, with its heaters
 	if(destination_port)
 		var/obj/docking_port/destination/D = destination_port
 		var/landed = move_to_dock(D)
@@ -938,6 +954,7 @@
 
 //Shakes cameras for mobs
 /datum/shuttle/proc/after_flight()
+	overmap_ship?.update_hyperspace_band() // Entering its hyperspace, the streaks start at the throttle's speed
 	var/datum/virtual_z/vz = current_port.get_virtual_z()
 	if(vz.planet)
 		vz.clear_lz_warnings(src)

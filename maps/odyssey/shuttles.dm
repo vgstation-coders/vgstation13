@@ -29,6 +29,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/engines_jammed = FALSE // Whether the crew was last told the Vox raiders are jamming our engines, see update_engine_jam()
 
 	req_access = list(access_captain)
+	fuel_sensor_tags = list("gas_1_sensor", "gas_2_sensor") // Its two filtered gas tanks
 
 /datum/shuttle/odyssey/initialize()
 	// Shared with Theseus: the ship's name comes from the map rather than being hardcoded in strings
@@ -947,6 +948,14 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	desc = "A swirling void where the ship's hull used to be. Looking at it makes your eyes ache."
 	plane = TURF_PLANE
 	var/pushdirection = EAST
+	/// Flickers with the hyperspace around the ship (see /turf/space/transit)
+	var/speed_band = HYPERSPACE_FAST
+
+/turf/space/breach/set_speed_band(band)
+	if(speed_band == band)
+		return
+	speed_band = band
+	update_icon()
 
 /turf/space/breach/New()
 	..()
@@ -981,7 +990,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		else
 			icon_state = "black"
 			return
-	icon_state = "speedspace_[dira]_[i]"
+	icon_state = speedspace_state(dira, i, speed_band)
 
 /datum/map_element/dungeon/vox_shuttle
 	name = "Vox Shuttle"

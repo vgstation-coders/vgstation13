@@ -10,10 +10,10 @@
 	var/throttle = 1
 	/// The throttle the helm set. The throttle jumps to it, or ramps there while ramping.
 	var/throttle_goal = 1
-	/// Smooth mode: the throttle ramps to each new setting at SHIP_HELM_RAMP_RATE, so changes never jolt anyone
-	var/smooth_throttle = FALSE
-	/// The throttle is ramping toward its goal: a slow brake, or a change made in smooth mode
+	/// The throttle is ramping toward its goal at SHIP_HELM_RAMP_RATE, so nobody is jolted: Full ahead, or Ease to stop
 	var/ramping = FALSE
+	/// Full ahead was set before the ship left: it ramps up from 0% once it's under way
+	var/ramp_on_departure = FALSE
 	/// How far the ramp moved the throttle on this tick. A change of speed from it doesn't jolt anyone.
 	var/ramp_step = 0
 	/// Throttle per kind of engine (SHIP_ENGINE_*), 0 to 1. Kinds not listed run at full.
@@ -30,6 +30,14 @@
 	var/course_length = 0
 	/// Spooling up to leave a stop in deep space: the departure countdown takes SHIP_HELM_SPOOL_TIME and the ship flies free
 	var/spooling = FALSE
+	/// A departure whose engines warmed up with no thrust set: list(port, console, user, eject) for depart(), until the helm
+	/// throttles up
+	var/list/held_departure = null
+	/// Warmed up for a departure the helm isn't flying yet (or a local hop, which it never flies): the engines glow at
+	/// the throttle set (see glow_at_throttle()) until they're flown, land or the departure is called off
+	var/engines_warm = FALSE
+	/// The speed band the streaks of its hyperspace flicker at (see update_hyperspace_band()), null out of hyperspace
+	var/hyperspace_band = null
 	/// world.time of the last helm tick, for turning
 	var/last_helm_tick = 0
 
@@ -146,9 +154,13 @@
 		steer(dt)
 		ramp_throttle(dt)
 		travel_tick()
+		update_hyperspace_band()
 		return
-	if(spooling && !shuttle?.moving) // Its countdown was called off some other way
+	if(!shuttle?.moving) // Its countdown was called off some other way
 		spooling = FALSE
+		held_departure = null
+		if(engines_warm)
+			cool_engines()
 	var/bearing = departure_bearing()
 	if(!isnull(bearing))
 		heading_goal = bearing
@@ -157,6 +169,37 @@
 	throttle = throttle_goal
 	ramping = FALSE
 	update_speed()
+	update_hyperspace_band()
+
+//////////////////////////////
+// Hyperspace streaks
+//////////////////////////////
+
+/// The streaks' speed band at a share of full throttle
+/proc/hyperspace_band_for(share)
+	if(share >= HYPERSPACE_FAST_THROTTLE)
+		return HYPERSPACE_FAST
+	if(share >= HYPERSPACE_MEDIUM_THROTTLE)
+		return HYPERSPACE_MEDIUM
+	return HYPERSPACE_SLOW
+
+/// In its own hyperspace, the streaks around a ship on engines flicker at the speed band of its throttle (a local hop's
+/// at the throttle set). They change only when the band does.
+/datum/overmap_object/ship/proc/update_hyperspace_band()
+	if(!engine_driven || !shuttle?.transit_port || shuttle.current_port != shuttle.transit_port)
+		hyperspace_band = null
+		return
+	var/band = hyperspace_band_for(throttle)
+	if(band == hyperspace_band)
+		return
+	hyperspace_band = band
+	var/datum/virtual_z/vz = shuttle.transit_port.get_virtual_z()
+	if(vz?.level_type == VZ_TRANSIT)
+		for(var/turf/space/transit/T in vz.get_turfs())
+			T.set_speed_band(band)
+	for(var/area/A in shuttle.linked_areas) // Hull breaches show hyperspace too
+		for(var/turf/space/S in A)
+			S.set_speed_band(band)
 
 /// Turns toward the heading the helm set, at turn_rate() degrees a second
 /datum/overmap_object/ship/proc/steer(dt)
@@ -185,19 +228,25 @@
 // Flight
 //////////////////////////////
 
-/// Sets out on a trip flown by hand, from begin_transit(): at the throttle set, or ramping up to it in smooth mode,
+/// Sets out on a trip flown by hand, from begin_transit(): at the throttle set, or ramping up to it after Full ahead,
 /// lined up on the course if it has one
 /datum/overmap_object/ship/proc/begin_hand_flight(course)
 	has_course = course
 	spooling = FALSE
+	held_departure = null
+	if(engines_warm) // Its burns keep the engines lit from now on
+		engines_warm = FALSE
+		for(var/datum/ship_engine/E in engines())
+			E.lit_until = min(E.lit_until, world.time + SHIP_ENGINE_LIT_TIME)
 	last_speed = 0
 	ramp_step = 0
-	if(smooth_throttle && throttle_goal > 0)
+	if(ramp_on_departure && throttle_goal > 0)
 		throttle = 0
 		ramping = TRUE
 	else
 		throttle = throttle_goal
 		ramping = FALSE
+	ramp_on_departure = FALSE
 	set_hand_course()
 	var/bearing = chevron_bearing()
 	if(!isnull(bearing))
@@ -349,14 +398,101 @@
 	log_game("[user ? key_name(user) : "Something"] throttled up [shuttle.name] ([shuttle.type]) in deep space; it's spooling up.")
 	return TRUE
 
-/// Calls off a spool-up that hasn't finished
+/// Calls off a spool-up that hasn't left
 /datum/overmap_object/ship/proc/cancel_spool()
 	if(!spooling)
 		return
 	spooling = FALSE
 	if(state != OVERMAP_SHIP_TRAVELING && shuttle?.moving && shuttle.destination_port == parking_port)
+		held_departure = null
 		shuttle.cancel_flight()
 		shuttle.overmap_announce("Spool-up called off.")
+
+//////////////////////////////
+// Warming up and lifting off
+//////////////////////////////
+
+/// Whether the helm's settings give thrust: the master throttle and at least one kind of engine above 0%
+/datum/overmap_object/ship/proc/thrust_set()
+	return throttle_goal > 0 && helm_thrust() > 0
+
+/// A departure countdown to D started: the engines warm up over its last SHIP_ENGINE_WARMUP_TIME, so they're warm as it
+/// ends. The heaters' warm-up animation takes as long.
+/datum/overmap_object/ship/proc/schedule_warm_up(obj/docking_port/destination/D)
+	set waitfor = FALSE
+	sleep(max(0, shuttle.get_pre_flight_delay() - SHIP_ENGINE_WARMUP_TIME))
+	if(shuttle?.destination_port == D && shuttle.moving && state != OVERMAP_SHIP_TRAVELING)
+		warm_up_engines()
+
+/// The heaters come on, and the engines' panels light up to the throttle set
+/datum/overmap_object/ship/proc/warm_up_engines()
+	for(var/obj/structure/shuttle/engine/heater/H in shuttle.shuttle_contents())
+		H.activate()
+	engines_warm = TRUE
+	glow_at_throttle()
+
+/// Warm engines glow at the throttle the ship leaves at: the one set, dark at 0%, or 0% for a ramp up after Full ahead.
+/// They stay lit until they're flown (begin_hand_flight()) or cool down (cool_engines()).
+/datum/overmap_object/ship/proc/glow_at_throttle()
+	if(!engines_warm)
+		return
+	var/leaving_at = ramp_on_departure ? 0 : throttle_goal
+	for(var/datum/ship_engine/E in engines())
+		E.helm_share = leaving_at * kind_throttle(E.kind)
+		E.fired(INFINITY) // Updates its panel too
+
+/// The countdown to D is over. Bound for hyperspace with no thrust set, the ship holds where it is, engines warm, and
+/// leaves once the helm throttles up. Returns TRUE if it holds. Local hops never hold.
+/datum/overmap_object/ship/proc/hold_departure(obj/docking_port/destination/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject)
+	if(!engine_driven || thrust_set() || !wants_transit(D))
+		return FALSE
+	held_departure = list(D, broadcast, user, eject)
+	shuttle.overmap_announce(throttle_goal > 0 ? "Engines warm, but every kind of engine is throttled to 0%." : "Engines warm. Throttle up to leave.")
+	return TRUE
+
+/// The helm set thrust: a held departure leaves now
+/datum/overmap_object/ship/proc/release_departure()
+	var/list/H = held_departure
+	if(!H || !thrust_set())
+		return
+	held_departure = null
+	var/obj/docking_port/destination/D = H[1]
+	if(shuttle?.moving && shuttle.destination_port == D && state != OVERMAP_SHIP_TRAVELING)
+		shuttle.depart(D, H[2], H[3], H[4])
+
+/// Thrust is applied for the first time on a trip: the ship lifts off with a roar, and its nozzles fire
+/datum/overmap_object/ship/proc/lift_off()
+	if(shuttle.transit_port && shuttle.current_port == shuttle.transit_port)
+		return // Already in hyperspace
+	for(var/mob/living/M in shuttle.shuttle_contents())
+		M << sound("sound/machines/hyperspace_begin.ogg", repeat = 0, wait = 0, channel = CHANNEL_AMBIENCE, volume = 50)
+	for(var/obj/structure/shuttle/engine/propulsion/P in shuttle.firing_nozzles())
+		spawn()
+			P.shoot_exhaust()
+
+/// Calls off a departure that hasn't left: one warming up, or warm and waiting for thrust
+/datum/overmap_object/ship/proc/cancel_departure()
+	spooling = FALSE
+	held_departure = null
+	// Already gone: under way, or on a local hop through its own hyperspace
+	if(state == OVERMAP_SHIP_TRAVELING || !shuttle?.moving || (shuttle.transit_port && shuttle.current_port == shuttle.transit_port))
+		return
+	var/obj/docking_port/destination/D = shuttle.destination_port
+	cool_engines()
+	shuttle.cancel_flight()
+	shuttle.docking_flight_aborted(D) // An approach to a dock ends with it
+	shuttle.overmap_announce("Departure called off.")
+
+/// The ship landed or its departure was called off: its engines fade from the glow they had, while its heaters cool
+/datum/overmap_object/ship/proc/cool_engines()
+	engines_warm = FALSE
+	for(var/datum/ship_engine/E in engines())
+		E.lit_until = min(E.lit_until, world.time)
+	update_engine_panels()
+
+/datum/overmap_object/ship/proc/update_engine_panels()
+	for(var/datum/ship_engine/E in engines())
+		E.update_panel()
 
 //////////////////////////////
 // The helm's controls
@@ -369,42 +505,60 @@
 /datum/overmap_object/ship/proc/helm_turn(degrees)
 	heading_goal = overmap_bearing_normalize(heading_goal + degrees)
 
-/// Sets the master throttle, 0 to 1. In flight it jumps there, or ramps in smooth mode. Throttling up while stopped in
-/// deep space spools the ship up, and 0 calls that off.
+/// Sets the master throttle, 0 to 1: it jumps there, so a big change in flight jolts everyone aboard. Throttling up
+/// while stopped in deep space spools the ship up, and a departure that warmed up at 0% leaves. At 0% a departure
+/// warming up holds once it's warm: the brakes call it off.
 /datum/overmap_object/ship/proc/helm_set_throttle(value, mob/user)
 	value = clamp(value, 0, 1)
 	throttle_goal = value
-	if(state == OVERMAP_SHIP_TRAVELING && smooth_throttle)
-		ramping = TRUE
-	else
-		throttle = value
-		ramping = FALSE
-	if(value <= 0)
-		cancel_spool()
-	else if(stopped_in_deep_space())
+	throttle = value
+	ramping = FALSE
+	ramp_on_departure = FALSE
+	if(value > 0 && stopped_in_deep_space())
 		start_spool(user)
+	glow_at_throttle()
+	release_departure()
 
-/// Full brake: the throttle drops to 0 at once, and the ship stops on the next tick
+/// Full ahead: the throttle ramps up to 100% at SHIP_HELM_RAMP_RATE, so nobody is jolted. Before a trip, the ship ramps
+/// up once it's under way, and stopped in deep space it spools up first.
+/datum/overmap_object/ship/proc/helm_full_ahead(mob/user)
+	throttle_goal = 1
+	if(state == OVERMAP_SHIP_TRAVELING)
+		ramping = TRUE
+		return
+	ramp_on_departure = TRUE
+	if(stopped_in_deep_space())
+		start_spool(user)
+	glow_at_throttle()
+	release_departure()
+
+/// Emergency brake: the throttle drops to 0 at once, and the ship stops on the next tick. A departure that hasn't left
+/// is called off.
 /datum/overmap_object/ship/proc/helm_brake(mob/user)
 	throttle_goal = 0
 	throttle = 0
 	ramping = FALSE
-	cancel_spool()
+	ramp_on_departure = FALSE
+	cancel_departure()
 	if(state == OVERMAP_SHIP_TRAVELING)
 		log_game("[user ? key_name(user) : "Something"] braked [shuttle.name] ([shuttle.type]) at [round(x, 0.1)],[round(y, 0.1)].")
 
-/// Slow brake: the throttle ramps down to 0, and the ship stops without jolting anyone
+/// Ease to stop: the throttle ramps down to 0, and the ship stops without jolting anyone. A departure that hasn't left
+/// is called off.
 /datum/overmap_object/ship/proc/helm_slow_brake(mob/user)
 	throttle_goal = 0
+	ramp_on_departure = FALSE
 	if(state == OVERMAP_SHIP_TRAVELING)
 		ramping = TRUE
 		log_game("[user ? key_name(user) : "Something"] slow-braked [shuttle.name] ([shuttle.type]) at [round(x, 0.1)],[round(y, 0.1)].")
 	else
 		throttle = 0
-	cancel_spool()
+	cancel_departure()
 
 /datum/overmap_object/ship/proc/helm_set_kind_throttle(kind, value)
 	kind_throttles[kind] = clamp(value, 0, 1)
+	glow_at_throttle()
+	release_departure()
 
 /// The console's progress bar in flight: the share of the course flown, or nothing in free flight
 /datum/overmap_object/ship/proc/helm_progress()
@@ -434,6 +588,8 @@
 	var/mode = "docked"
 	if(traveling)
 		mode = "flying"
+	else if(held_departure)
+		mode = "warm"
 	else if(spooling)
 		mode = "spooling"
 	else if(shuttle?.moving)
@@ -450,8 +606,7 @@
 		"turn_step" = SHIP_HELM_TURN_STEP,
 		"throttle" = round(throttle * 100, 0.1),
 		"throttle_goal" = round(throttle_goal * 100, 0.1),
-		"smooth" = smooth_throttle,
-		"ramping" = ramping,
+		"ramping" = ramping || (ramp_on_departure && throttle_goal > 0),
 		"ramp_rate" = SHIP_HELM_RAMP_RATE * 100,
 		"kinds" = kinds,
 		"speed" = round(traveling ? speed : 0, 0.01),
@@ -506,8 +661,8 @@
 			self.helm_brake(user)
 		if("helm_slow_brake")
 			self.helm_slow_brake(user)
-		if("helm_smooth")
-			self.smooth_throttle = !self.smooth_throttle
+		if("helm_full_ahead")
+			self.helm_full_ahead(user)
 	return TRUE
 
 /// A number sent by the panel, which may come as text. Null if it isn't one.

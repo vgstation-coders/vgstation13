@@ -178,6 +178,9 @@
 		return FALSE
 	if(D == parking_port && spooling) // Spooled up from a stop: it flies free from where it is
 		return TRUE
+	// Docking alongside a ship: the approach only starts in range of it (see in_docking_range()), so it's a short hop
+	if(istype(D, /obj/docking_port/destination/dock_request))
+		return FALSE
 	var/list/pos = destination_position(D)
 	if(!pos)
 		return FALSE

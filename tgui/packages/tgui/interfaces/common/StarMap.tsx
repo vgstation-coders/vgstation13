@@ -22,6 +22,7 @@ import { classes } from 'tgui-core/react';
 // Click picks a destination; clicking it again clears it.
 // Shift-click adds a waypoint; clicking a waypoint removes it.
 // Drag pans, the wheel zooms. A readOnly map (the wall star map) only pans and zooms.
+// While a `pick` is given (a rendezvous point for docking), a click picks a point for it instead.
 
 type OvermapKind =
   | 'site'
@@ -111,6 +112,22 @@ export type OvermapData = {
   } | null;
   waypoints: (Point & { in_range: number })[];
   max_waypoints: number;
+  /** A rendezvous point for docking: proposed, or agreed */
+  rendezvous?: {
+    x: number;
+    y: number;
+    with: string;
+    agreed: number;
+    /** Ships within this many units of each other can dock */
+    range: number;
+  } | null;
+};
+
+/** Picking a point on the map for something other than a course */
+export type MapPick = {
+  prompt: string;
+  onPick: (x: number, y: number) => void;
+  onCancel: () => void;
 };
 
 type Act = (action: string, params?: object) => void;
@@ -153,6 +170,7 @@ const COLOR_LABEL = '#c8d2dc';
 const COLOR_HALO = '#080b12';
 const COLOR_PLAN = '#ffffff';
 const COLOR_BAD = '#e05050';
+const COLOR_RENDEZVOUS = '#e8b30c';
 
 const SELF_OUTLINE = [
   `drop-shadow(1px 0 0 ${COLOR_SELF})`,
@@ -260,8 +278,9 @@ export const StarMap = (props: {
   act?: Act;
   /** Only pan and zoom: no selecting, no plotting */
   readOnly?: boolean;
+  pick?: MapPick;
 }) => {
-  const { overmap, status = 'ready', readOnly } = props;
+  const { overmap, status = 'ready', readOnly, pick } = props;
   const act: Act = props.act || (() => undefined);
   const { width, height, objects, travel, selected, point, waypoints } =
     overmap;
@@ -546,6 +565,13 @@ export const StarMap = (props: {
       return;
     }
     const { px, py } = localPos(e);
+    if (pick) {
+      pick.onPick(
+        Math.round(clamp(fromX(px), 0, width) * 10) / 10,
+        Math.round(clamp(fromY(py), 0, height) * 10) / 10,
+      );
+      return;
+    }
     const hit = hitTest(px, py);
     if (hit === 'point') {
       act('overmap_deselect');
@@ -656,7 +682,7 @@ export const StarMap = (props: {
   const layer: CSSProperties = { position: 'absolute', left: 0, top: 0 };
   const stop = (e: ReactMouseEvent) => e.stopPropagation();
 
-  let cursor = overmap.can_stop ? 'crosshair' : 'default';
+  let cursor = overmap.can_stop || pick ? 'crosshair' : 'default';
   if (readOnly) {
     cursor = 'grab';
   }
@@ -664,9 +690,14 @@ export const StarMap = (props: {
   const markerCursor = readOnly ? undefined : 'pointer';
   if (dragging) {
     cursor = 'grabbing';
-  } else if (hover !== null) {
+  } else if (hover !== null && !pick) {
     cursor = 'pointer';
   }
+
+  const rendezvous = overmap.rendezvous;
+  const meetAt = rendezvous
+    ? { x: toX(rendezvous.x), y: toY(rendezvous.y) }
+    : null;
 
   return (
     <Stack vertical fill>
@@ -921,6 +952,37 @@ export const StarMap = (props: {
                 </g>
               );
             })}
+            {rendezvous && meetAt && (
+              <g opacity={rendezvous.agreed ? 1 : 0.75}>
+                <circle
+                  cx={meetAt.x}
+                  cy={meetAt.y}
+                  r={rendezvous.range * ppu}
+                  fill={`${COLOR_RENDEZVOUS}10`}
+                  stroke={COLOR_RENDEZVOUS}
+                  strokeWidth={1}
+                  strokeDasharray="5 4"
+                />
+                <path
+                  d={`M${meetAt.x},${meetAt.y - 7}l7,7l-7,7l-7,-7z`}
+                  fill={rendezvous.agreed ? COLOR_RENDEZVOUS : COLOR_HALO}
+                  stroke={COLOR_RENDEZVOUS}
+                  strokeWidth={1.5}
+                />
+                <text
+                  x={meetAt.x + 11}
+                  y={meetAt.y + 4}
+                  style={{ font: LABEL_FONT }}
+                  fill={COLOR_RENDEZVOUS}
+                  stroke={COLOR_HALO}
+                  strokeWidth={3}
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                >
+                  Meet {rendezvous.with}
+                </text>
+              </g>
+            )}
           </svg>
 
           <div
@@ -946,6 +1008,29 @@ export const StarMap = (props: {
             />
             <Button icon="expand" tooltip="Whole chart" onClick={resetView} />
           </div>
+
+          {pick && (
+            <div
+              onMouseDown={stop}
+              onClick={stop}
+              style={{
+                position: 'absolute',
+                top: '6px',
+                left: '6px',
+                padding: '4px 6px',
+                background: `${COLOR_HALO}e0`,
+                border: `1px solid ${COLOR_RENDEZVOUS}`,
+                color: COLOR_RENDEZVOUS,
+              }}
+            >
+              <Box inline mr={1}>
+                {pick.prompt}
+              </Box>
+              <Button icon="times" onClick={pick.onCancel}>
+                Cancel
+              </Button>
+            </div>
+          )}
 
           <Box
             color="label"

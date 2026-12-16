@@ -117,8 +117,10 @@ are on the map. No map does yet. Ships that don't opt in fly as before.
 
 Helm (code/modules/overmap/engines/helm.dm, jolts.dm)
 ------------------------------------------------------
-Ships on engines are flown by hand from the bridge panel's Helm (HelmPanel in tgui/.../common/Helm.tsx). Anyone with
-bridge access (access_heads) or the console's own access may use it (helm_allowed()); plotting and departing keep the
+Ships on engines are flown by hand from the bridge panel, which lays out in three columns around the star map:
+what the ship has to fly on to the left (HelmGauges in tgui/.../common/Helm.tsx, from engines_payload() and the
+console's fuel sensors, helm_gauges.dm), the helm's controls to the right (HelmControls). Anyone with bridge access
+(access_heads) or the console's own access may use the controls (helm_allowed()); plotting and departing keep the
 console's access.
 
 - Heading: the ship flies along `heading`, degrees clockwise from the top of the chart, and turns toward
@@ -129,15 +131,30 @@ console's access.
   edges wrap.
 - Throttle: speed = master throttle * top speed, where each engine burns at the master throttle times the helm's
   throttle for its kind (kind_throttles; burn() and burn_rate() take that share). Cutting one kind saves its fuel for
-  less speed, by the square root. Changes are instant, or ramp at SHIP_HELM_RAMP_RATE in smooth mode and with the slow
-  brake. Thrust-to-weight and the landing checks ignore the helm's throttle.
+  less speed, by the square root. The lever's changes are instant; Full ahead and Ease to stop ramp at
+  SHIP_HELM_RAMP_RATE. The emergency brake stops at once. Thrust-to-weight and the landing checks ignore the helm's
+  throttle.
 - Stopping: at 0% the ship stops (stop_flight()). Within SHIP_HELM_ARRIVAL_RANGE of the target it arrives as before;
   otherwise, or if the target is a ship under way on its engines (nothing docks with those) or a taken port, it drops
   out to its parking spot where it is (drop_out()). abort() brakes. Throttling up while stopped in deep space spools
   the ship up: the usual departure countdown, SHIP_HELM_SPOOL_TIME long (get_pre_flight_delay()), then free flight
   with no course until one is plotted. Any course can be plotted in flight.
-- Departure: travel_to() refuses an overmap trip at 0% throttle. During the countdown the helm lines up on the course,
-  and the ship leaves at the throttle set (or ramps up to it in smooth mode).
+- Departure: the countdown is the engines' warm-up. They warm up over its last SHIP_ENGINE_WARMUP_TIME (heaters on, the
+  engines' panels lit to the throttle set, glow_at_throttle()), so they're warm as it ends; nothing else moves or
+  sounds before. Then the ship lifts off (lift_off(): the takeoff sound and the nozzles' exhaust) at the throttle set,
+  or ramps up to it after Full ahead. Bound for hyperspace with no thrust set, it holds where it is, engines warm
+  (hold_departure()), and lifts off once the helm throttles up; a local hop (a docking approach, a landing) never
+  holds. Either brake calls a departure off until it leaves (cancel_departure()). The landing sound plays only as the
+  ship leaves hyperspace, and its engines fade from their glow with the heaters as it lands (cool_engines()).
+- Hyperspace: in its own hyperspace a ship's streaks flicker in three speed bands by its throttle
+  (update_hyperspace_band()): slow under HYPERSPACE_MEDIUM_THROTTLE, medium, then fast from HYPERSPACE_FAST_THROTTLE.
+  Each band's speedspace states in icons/turf/space.dmi are the stock frames held 3, 2 and 1 ticks. Only a band change
+  touches the turfs.
+- Fuel: the console reads the tanks of the gas sensors it's linked to with a multitool (the shuttle's
+  fuel_sensor_tags until then), and estimates the minutes each lasts at the throttle set.
+- Docking: ships stopped within SHIP_DOCK_RANGE of each other can dock. Farther apart, the requester picks a rendezvous
+  point on the chart and the other crew accepts it; once both are there, the requester docks without asking again
+  (code/datums/docking.dm). A docking approach is a local hop, never an overmap trip.
 - Jolts: a sudden change of speed (a ramp's own steps aside) as a share of the rated speed trips everyone loose aboard
   from SHIP_JOLT_TRIP_SHARE and throws them from SHIP_JOLT_THROW_SHARE: toward the bow on a brake or a failure,
   the stern on a throttle-up. Aft is the way most nozzles face. Buckled people and magboots ride it out; loose items

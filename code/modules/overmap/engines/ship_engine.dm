@@ -11,6 +11,8 @@ var/list/datum/ship_engine/ship_engines = list()
  */
 /datum/ship_engine
 	var/name = "engine"
+	/// What the bridge panel calls it, before its number
+	var/short_name = "Propulsion"
 	var/kind = SHIP_ENGINE_FREE
 	/// The machine this is the engine of. Null for a free engine.
 	var/obj/machinery/holder
@@ -200,20 +202,21 @@ var/list/datum/ship_engine/ship_engines = list()
 /datum/ship_engine/proc/fuel_text(amount)
 	return "[round(amount, 0.1)] [fuel_unit()]"
 
-/// This engine's line in the bridge panel's Engines list
+/// This engine's line in the bridge panel's Engines list: what it's doing, or why it can't fire, and its health
 /datum/ship_engine/proc/ui_payload()
-	var/status = status()
-	var/capacity = fuel_capacity()
 	return list(
 		"name" = capitalize(name),
 		"kind" = kind,
-		"ok" = status == SHIP_ENGINE_OK,
-		"status" = status_text(),
-		"thrust" = round(thrust_now()),
-		"rated" = round(rated_thrust()),
-		"fuel" = fuel_source() ? fuel_text(fuel_left()) : null,
-		"fuel_ratio" = capacity > 0 ? clamp(fuel_left() / capacity, 0, 1) : null,
+		"ok" = status() == SHIP_ENGINE_OK,
+		"status" = firing() ? "Firing" : status_text(),
+		"health" = health(),
 	)
+
+/// Its machine's health, 0 to 100: whole unless it's broken. Null for a free engine, which can't be damaged.
+/datum/ship_engine/proc/health()
+	if(!holder)
+		return null
+	return (QDELETED(holder) || (holder.stat & BROKEN)) ? 0 : 100
 
 /// What both engine machines' windows show (ShuttleEngine.tsx). Each machine adds its own numbers.
 /proc/ship_engine_ui_data(obj/machinery/M, datum/ship_engine/E, mob/user)

@@ -10,13 +10,27 @@
 /datum/shuttle/unit_test_helm
 	name = "helm test ship"
 	var/list/landed_at = list()
+	/// Where depart() was called for: the test ship never really leaves
+	var/list/departed_for = list()
 	var/list/test_contents = null
+	/// Counts as parked in open space, where ships can dock, though the test area isn't
+	var/open_space = FALSE
 
 /datum/shuttle/unit_test_helm/complete_flight()
 	landed_at += destination_port
 	current_port = destination_port
 	destination_port = null
 	moving = 0
+
+/datum/shuttle/unit_test_helm/depart(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject)
+	departed_for += D
+
+/// A free engine that draws no panel, for tests that give it a machine to show lit
+/datum/ship_engine/free/unit_test_lit/update_panel()
+	return
+
+/datum/shuttle/unit_test_helm/is_in_dockable_vlevel()
+	return open_space || ..()
 
 /datum/shuttle/unit_test_helm/shuttle_contents()
 	if(test_contents)
@@ -100,7 +114,7 @@
 		TEST_FAIL("Turning should keep the ship's speed, [speed], it's [O.speed]")
 
 // The master throttle sets the share of top speed. A throttle per kind of engine cuts what that kind burns and gives.
-// Before departure the ship lines up on its course, and it won't leave at 0%.
+// Before departure the ship lines up on its course. A course can be plotted at 0%: the ship holds once warm.
 /datum/unit_test/shuttle_helm/throttle/start()
 	var/datum/overmap_object/ship/O = make_ship()
 	var/datum/ship_engine/E = O.free_engine_list[1]
@@ -114,8 +128,8 @@
 	var/obj/docking_port/destination/dock = allocate(/obj/docking_port/destination, get_test_turf(6, 6))
 	B.shuttle.docking_ports_aboard += dock
 	O.helm_set_throttle(0)
-	if(O.engines_allow_travel(null, null, dock))
-		TEST_FAIL("A ship with its throttle at 0% was allowed to set out on a course")
+	if(!O.engines_allow_travel(null, null, dock))
+		TEST_FAIL("A ship with its throttle at 0% should still warm up for a course, to hold once warm")
 	O.helm_set_throttle(1)
 	if(!O.engines_allow_travel(null, null, dock))
 		TEST_FAIL("A ship with its throttle set wasn't allowed to set out")
@@ -146,7 +160,7 @@
 		TEST_FAIL("With its kind at 25%, the engine should burn at 25% and give a quarter of the thrust, half the speed, 0.125: burns at [E.helm_share * 100]%, flies at [O.speed]")
 
 // Stopping drops the ship out of hyperspace where it is, from the brake or a failed engine. Throttling up from a stop
-// spools it up first, and 0% calls that off.
+// spools it up first; back at 0% it holds once warm, and the brakes call it off.
 /datum/unit_test/shuttle_helm/stops/start()
 	var/datum/overmap_object/ship/O = make_ship()
 	var/datum/shuttle/unit_test_helm/S = O.shuttle
@@ -176,8 +190,18 @@
 	if(!O.wants_transit(O.parking_port))
 		TEST_FAIL("A spooled-up ship should leave for hyperspace")
 	O.helm_set_throttle(0)
+	if(!O.spooling || !S.moving)
+		TEST_FAIL("Throttling back to 0% shouldn't call the spool-up off, just hold it once warm: spooling [O.spooling], moving [S.moving]")
+	O.helm_brake()
 	if(O.spooling || S.moving || S.destination_port)
-		TEST_FAIL("Throttling back to 0% should call the spool-up off: spooling [O.spooling], moving [S.moving]")
+		TEST_FAIL("The emergency brake should call the spool-up off: spooling [O.spooling], moving [S.moving]")
+	// Full ahead spools it up too, to ramp up once it's under way
+	O.helm_full_ahead()
+	if(!O.spooling || !O.ramp_on_departure || O.throttle_goal != 1)
+		TEST_FAIL("Full ahead from a stop should spool up to ramp to 100%: spooling [O.spooling], ramping on departure [O.ramp_on_departure], set to [O.throttle_goal * 100]%")
+	O.helm_slow_brake()
+	if(O.spooling || O.ramp_on_departure || S.moving)
+		TEST_FAIL("Easing to a stop should call the spool-up off: spooling [O.spooling], moving [S.moving]")
 	O.parking_port.docked_with = null
 
 	// Every engine failing stops it like a brake
@@ -198,8 +222,7 @@
 	P.link_to_shuttle(S)
 	return P
 
-// Jolts are classed by the sudden change of speed as a share of rated speed. The slow brake and smooth throttle changes
-// never jolt.
+// Jolts are classed by the sudden change of speed as a share of rated speed. Full ahead and Ease to stop never jolt.
 /datum/unit_test/shuttle_helm/jolt_classes/start()
 	var/datum/overmap_object/ship/O = make_ship()
 	var/list/cases = list(
@@ -226,17 +249,25 @@
 	if(O.state != OVERMAP_SHIP_IDLE)
 		TEST_FAIL("The slow brake should stop the ship in [1 / SHIP_HELM_RAMP_RATE] seconds")
 
-	O.throttle_goal = 1 // Not helm_set_throttle(): stopped in deep space, that would spool it up
-	O.smooth_throttle = TRUE
+	// Full ahead set before a departure ramps the ship up once it's under way
+	O.throttle_goal = 1 // Not helm_full_ahead(): stopped in deep space, that would spool it up
+	O.ramp_on_departure = TRUE
 	launch(O, list(40, 10))
 	for(var/i in 1 to 5)
 		O.ramp_throttle(1)
 		O.fly_by_hand(1)
 		if(O.last_jolt != SHIP_JOLT_NONE)
-			TEST_FAIL("A smooth departure jolted [O.last_jolt] at [O.throttle * 100]%")
+			TEST_FAIL("A departure at Full ahead jolted [O.last_jolt] at [O.throttle * 100]%")
 			break
 	if(!near(O.throttle, 5 * SHIP_HELM_RAMP_RATE))
-		TEST_FAIL("A smooth departure should ramp up at [SHIP_HELM_RAMP_RATE * 100]% a second, reached [O.throttle * 100]% in 5 s")
+		TEST_FAIL("A departure at Full ahead should ramp up at [SHIP_HELM_RAMP_RATE * 100]% a second, reached [O.throttle * 100]% in 5 s")
+	// In flight it ramps from where it is, and the lever jumps
+	O.helm_set_throttle(0.2)
+	O.fly_by_hand(1)
+	O.helm_full_ahead()
+	O.ramp_throttle(1)
+	if(!near(O.throttle, 0.2 + SHIP_HELM_RAMP_RATE) || !O.ramping)
+		TEST_FAIL("Full ahead in flight should ramp up from 20% at [SHIP_HELM_RAMP_RATE * 100]% a second, reached [O.throttle * 100]%")
 
 // Waypoints are flown through at any speed. Stopping within range of the target arrives there, unless it's a ship under
 // way on its engines, which nothing can dock with.
@@ -405,3 +436,263 @@
 	pod.current_port = bay
 	if(!pod.rides_on_engines())
 		TEST_FAIL("A craft docked aboard a ship on engines should take its jolts instead of a knockdown")
+
+/// A stand-in shuttle that can be asked to dock: a docking port and a dynamic port of its own. Its consoles' announcements
+/// go nowhere.
+/datum/unit_test/shuttle_helm/proc/make_dockable(datum/overmap_object/ship/O, x)
+	var/datum/shuttle/S = O.shuttle
+	S.dockability = SHUTTLE_DOCKING_VISIBLE
+	make_shuttle_port(S)
+	S.dynamic_ports += allocate(/obj/docking_port/shuttle/dynamic, get_test_turf(x, 2))
+
+// Ships stopped within SHIP_DOCK_RANGE of each other can ask to dock. Farther apart they agree on a rendezvous point,
+// fly there, and then the requester docks without asking again. Either crew can call it off.
+/datum/unit_test/shuttle_helm/rendezvous/start()
+	var/datum/overmap_object/ship/A = make_ship(10, 10)
+	var/datum/overmap_object/ship/B = make_ship(30, 10, OM = A.overmap, px = 7)
+	make_dockable(A, 2)
+	make_dockable(B, 4)
+	var/datum/shuttle/unit_test_helm/SA = A.shuttle
+	var/datum/shuttle/unit_test_helm/SB = B.shuttle
+	SA.open_space = TRUE
+	SB.open_space = TRUE
+
+	if(SA.in_docking_range(SB))
+		TEST_FAIL("Ships 20 units apart shouldn't be in docking range")
+	var/code = SA.request_docking(SB)
+	if(code != SDR_ERR_OUT_OF_RANGE)
+		TEST_FAIL("Asking a ship 20 units away to dock now should be refused as out of range, got [SA.dock_request_error_message(code)]")
+	SA.pending_request?.end()
+
+	code = SA.request_rendezvous(SB, 20, 12)
+	TEST_ASSERT_EQUAL(code, SDR_OK_PENDING, "Asking a ship 20 units away to meet should wait for its answer: [SA.dock_request_error_message(code)]")
+	var/datum/shuttle_dock_request/R = SA.pending_request
+	TEST_ASSERT(R && SB.pending_request == R && R.rendezvous && R.rendezvous[1] == 20 && R.rendezvous[2] == 12, "The rendezvous request should be waiting on both ships, for (20, 12)")
+	code = R.accept()
+	TEST_ASSERT_EQUAL(code, SDR_OK_ACCEPTED, "Accepting the rendezvous failed: [SA.dock_request_error_message(code)]")
+	if(R.state != SDR_STATE_MEETING || SA.rendezvous_request != R || SB.rendezvous_request != R || SA.pending_request || SB.pending_request)
+		TEST_FAIL("An accepted rendezvous should be agreed on both ships, with nothing pending: state [R.state]")
+
+	// Not there yet: Dock with X does nothing
+	code = R.dock_at_rendezvous()
+	if(code != SDR_ERR_OUT_OF_RANGE || R.state != SDR_STATE_MEETING)
+		TEST_FAIL("Docking at the rendezvous before the ships meet should be refused and keep it: [SA.dock_request_error_message(code)], state [R.state]")
+
+	// Both there: the requester docks without asking again. Here the approach can't start, as the test area isn't open
+	// space, so the rendezvous stands.
+	A.x = 20
+	A.y = 12
+	B.x = 21
+	B.y = 12
+	TEST_ASSERT(SA.in_docking_range(SB), "Ships stopped a unit apart should be in docking range")
+	SA.open_space = FALSE
+	code = R.dock_at_rendezvous()
+	if(code != SDR_ERR_BAD_LOCATION || SB.pending_request)
+		TEST_FAIL("Docking at the rendezvous once both ships are there should go straight to the approach, without asking: [SA.dock_request_error_message(code)]")
+	if(R.state != SDR_STATE_MEETING || SA.rendezvous_request != R || SB.rendezvous_request != R)
+		TEST_FAIL("A rendezvous whose approach couldn't start should stand, to try again: state [R.state]")
+	SA.open_space = TRUE
+	R.call_off(SA)
+
+	// Called off by the other crew
+	code = SA.request_rendezvous(SB, 25, 25)
+	R = SA.pending_request
+	TEST_ASSERT(R, "A second rendezvous request should be sent: [SA.dock_request_error_message(code)]")
+	R.accept()
+	R.call_off(SB)
+	if(R.state != SDR_STATE_ENDED || SA.rendezvous_request || SB.rendezvous_request)
+		TEST_FAIL("Calling off a rendezvous should end it on both ships")
+
+	// Under way, a ship isn't in range of anything
+	A.state = OVERMAP_SHIP_TRAVELING
+	if(SA.in_docking_range(SB))
+		TEST_FAIL("A ship under way shouldn't be in docking range")
+	A.state = OVERMAP_SHIP_IDLE
+	// A ship that can't stop in deep space can't meet
+	B.parking_port = null
+	code = SA.request_rendezvous(SB, 25, 25)
+	if(code != SDR_ERR_CANT_MEET)
+		TEST_FAIL("A ship that can't stop in deep space shouldn't be asked to meet, got [SA.dock_request_error_message(code)]")
+	SA.pending_request?.end()
+
+// The left of the bridge panel: engines numbered by kind with their health, ion bank charge, and the fuel tanks of the
+// gas sensors the console is linked to, with the minutes their gas lasts
+/datum/unit_test/shuttle_helm/gauges/start()
+	var/area/A = get_area(get_test_centre())
+	var/datum/shuttle/S = allocate(/datum/shuttle, A)
+	var/datum/overmap_object/ship/O = new(S) // Deleted with its shuttle
+	O.parking_port = allocate(/obj/docking_port/destination, get_test_turf(8, 8))
+	O.use_engines()
+	var/obj/machinery/atmospherics/unary/engine_injector/unit_test/injector = allocate(/obj/machinery/atmospherics/unary/engine_injector/unit_test, get_test_turf(4, 5)) // Faces south
+	var/obj/structure/shuttle/engine/propulsion/nozzle = allocate(/obj/structure/shuttle/engine/propulsion, get_test_turf(4, 4))
+	nozzle.dir = SOUTH
+	var/datum/gas_mixture/air = injector.air_contents
+	var/moles = GAS_INJECTOR_RATED_PRESSURE * air.volume / (R_IDEAL_GAS_EQUATION * air.temperature)
+	air.adjust_multi(GAS_PLASMA, moles / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED), GAS_OXYGEN, moles * PLASMA_MINIMUM_OXYGEN_NEEDED / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED))
+	injector.integrity = 64
+	var/obj/machinery/power/ion_bank/bank = allocate(/obj/machinery/power/ion_bank, get_test_turf(2, 5))
+	bank.charge = bank.capacity / 4
+	var/obj/structure/shuttle/engine/propulsion/ion_nozzle = allocate(/obj/structure/shuttle/engine/propulsion/ion, get_test_turf(2, 4))
+	ion_nozzle.dir = SOUTH
+
+	var/list/payload = O.engines_payload()
+	var/list/rows = list()
+	for(var/list/row in payload["engines"])
+		rows[row["name"]] = row
+	var/list/gas_row = rows["Injector 1"]
+	var/list/ion_row = rows["Ion bank 1"]
+	if(!gas_row || gas_row["health"] != 64 || gas_row["status"] != "Ready")
+		TEST_FAIL("The gas injector should be listed as Injector 1, Ready at 64% health: [json_encode(gas_row)]")
+	if(!ion_row || ion_row["health"] != 100)
+		TEST_FAIL("The ion bank should be listed as Ion bank 1 at 100% health: [json_encode(ion_row)]")
+	var/list/charge = payload["ion_banks"]
+	if(charge.len != 1 || charge[1]["charge"] != 25)
+		TEST_FAIL("A quarter-charged ion bank should show 25%: [json_encode(charge)]")
+	bank.stat |= BROKEN
+	payload = O.engines_payload()
+	for(var/list/row in payload["engines"])
+		if(row["name"] == "Ion bank 1" && (row["health"] != 0 || row["status"] != "Broken"))
+			TEST_FAIL("A broken ion bank should be at 0% health and Broken: [json_encode(row)]")
+	bank.stat &= ~BROKEN
+
+	var/obj/machinery/computer/shuttle_control/unit_test/console = allocate(/obj/machinery/computer/shuttle_control/unit_test, get_test_turf(1, 1))
+	console.shuttle = S
+	var/obj/machinery/air_sensor/sensor = allocate(/obj/machinery/air_sensor, get_test_turf(6, 6))
+	if(console.fuel_tanks_payload(O).len)
+		TEST_FAIL("A console linked to no sensors shouldn't list any tanks")
+	TEST_ASSERT(console.canLink(sensor) && console.linkWith(null, sensor), "The console should link a gas sensor")
+	// Named for its main gas: nitrogen in the test area's air, which the engines don't burn
+	var/list/tanks = console.fuel_tanks_payload(O)
+	var/list/tank = tanks.len ? tanks[1] : null
+	if(tanks.len != 1 || tank["name"] != "Nitrogen tank" || tank["fill"] != 1 || !isnull(tank["minutes"]))
+		TEST_FAIL("A sensor in air should read a full nitrogen tank, with no minutes left as it isn't fuel: [json_encode(tanks)]")
+	// Mostly oxygen, it lasts some minutes at full throttle. The runner puts the air back after the test.
+	var/datum/gas_mixture/room = sensor.return_air()
+	room.adjust_gas(GAS_OXYGEN, room.total_moles() * 2)
+	tanks = console.fuel_tanks_payload(O)
+	tank = tanks.len ? tanks[1] : null
+	if(!tank || tank["name"] != "Oxygen tank" || tank["fill"] != 1 || isnull(tank["minutes"]))
+		TEST_FAIL("A sensor in oxygen should read a full oxygen tank, lasting some minutes at full throttle: [json_encode(tanks)]")
+	console.unlinkFrom(null, sensor)
+	if(console.fuel_tanks_payload(O).len)
+		TEST_FAIL("Unlinking the sensor should take its tank off the list")
+
+// The departure countdown warms the engines up, to glow at the throttle set. Bound for hyperspace with no thrust set as
+// it ends, the ship holds, engines warm, without leaving or a sound, until the helm throttles up; a local hop leaves
+// anyway. The brakes call a held departure off. Landing cools the engines with the heaters.
+/datum/unit_test/shuttle_helm/warm_up/start()
+	var/datum/overmap_object/ship/O = make_ship()
+	var/datum/shuttle/unit_test_helm/S = O.shuttle
+	// On a stand-in machine, so it can show lit
+	var/datum/ship_engine/free/unit_test_lit/E = new
+	E.holder = allocate(/obj/machinery, get_test_turf(4, 4))
+	O.free_engine_list += E
+	make_shuttle_port(S)
+	var/obj/structure/shuttle/engine/heater/H = allocate(/obj/structure/shuttle/engine/heater, get_test_turf(3, 3))
+	S.test_contents = list(H)
+	var/obj/docking_port/destination/hop = allocate(/obj/docking_port/destination, get_test_turf(5, 5))
+	// Spooled up from a stop, then throttled back to 0%: bound for hyperspace
+	var/obj/docking_port/destination/D = O.parking_port
+	O.spooling = TRUE
+
+	// Warmed up for hyperspace with the throttle at 0%: the heaters come on, the engines stay dark, and it holds
+	O.helm_set_throttle(0)
+	S.destination_port = D
+	S.moving = 1
+	O.warm_up_engines()
+	if(H.icon_state != "heater_on")
+		TEST_FAIL("Warming up should turn the heaters on, the heater shows [H.icon_state]")
+	if(E.burn_level())
+		TEST_FAIL("Engines warm at 0% throttle shouldn't glow, glow at level [E.burn_level()]")
+	TEST_ASSERT(O.hold_departure(D, null, null, FALSE), "A ship warmed up at 0% throttle should hold")
+	if(S.departed_for.len || O.helm_payload()["mode"] != "warm")
+		TEST_FAIL("A held ship shouldn't leave, and its helm should show its engines warm: left for [S.departed_for.len], shows [O.helm_payload()["mode"]]")
+	TEST_ASSERT(!O.wants_transit(hop), "The test hop should be a local one")
+	if(O.hold_departure(hop, null, null, FALSE))
+		TEST_FAIL("A local hop at 0% throttle shouldn't hold")
+	// Thrust from the master throttle only counts with a kind of engine throttled up too
+	O.helm_set_kind_throttle(SHIP_ENGINE_FREE, 0)
+	O.helm_set_throttle(1)
+	if(S.departed_for.len || !O.held_departure || E.burn_level())
+		TEST_FAIL("A held ship whose every kind of engine is at 0% shouldn't leave or glow: glows at level [E.burn_level()]")
+	O.helm_set_kind_throttle(SHIP_ENGINE_FREE, 0.5)
+	if(S.departed_for.len != 1 || S.departed_for[1] != D || O.held_departure)
+		TEST_FAIL("Throttling up should let a held ship leave for its destination: left for [jointext(S.departed_for, ", ")]")
+	if(E.burn_level() != 2)
+		TEST_FAIL("Warm engines should glow at the throttle set, level 2 at 50%, glow at level [E.burn_level()]")
+	if(O.hold_departure(D, null, null, FALSE))
+		TEST_FAIL("A ship warmed up with thrust set shouldn't hold")
+	// Full ahead leaves at 0% to ramp up, so they glow at that
+	O.helm_full_ahead()
+	if(E.burn_level())
+		TEST_FAIL("Engines warm for Full ahead should glow at the 0% it leaves at, glow at level [E.burn_level()]")
+	O.ramp_on_departure = FALSE
+
+	// The brake calls a held departure off: the heaters and engines cool down
+	O.helm_set_throttle(0)
+	O.spooling = TRUE
+	O.hold_departure(D, null, null, FALSE)
+	O.helm_brake()
+	if(O.held_departure || S.moving || S.destination_port)
+		TEST_FAIL("The emergency brake should call a held departure off: moving [S.moving], heading for [S.destination_port]")
+	if(H.icon_state != "heater" || O.engines_warm || E.firing())
+		TEST_FAIL("A departure called off should cool the heaters and engines down: the heater shows [H.icon_state], engines warm [O.engines_warm], firing [E.firing()]")
+	// Called off before it warmed up, a heater stays cold
+	H.deactivate()
+	if(H.icon_state != "heater")
+		TEST_FAIL("A cold heater shouldn't change when told to cool down, it shows [H.icon_state]")
+
+	// Flown, the helm's burns keep the engines lit instead
+	O.helm_set_throttle(0.5)
+	O.warm_up_engines()
+	O.begin_hand_flight(FALSE)
+	if(O.engines_warm || E.lit_until > world.time + SHIP_ENGINE_LIT_TIME)
+		TEST_FAIL("Flown, warm engines should be lit by the helm's burns, lit for [(E.lit_until - world.time) / 10] s")
+	// Landing cools them straight away, with the heaters
+	O.cool_engines()
+	if(E.firing())
+		TEST_FAIL("A ship landing should stop its engines firing")
+
+// The streaks around a ship flown through hyperspace flicker slower at a lower throttle, in three speed bands that each
+// have their states
+/datum/unit_test/shuttle_helm/hyperspace_bands/start()
+	if(hyperspace_band_for(0.2) != HYPERSPACE_SLOW || hyperspace_band_for(0.5) != HYPERSPACE_MEDIUM || hyperspace_band_for(1) != HYPERSPACE_FAST)
+		TEST_FAIL("A fifth, half and full throttle should be the slow, medium and fast bands: [hyperspace_band_for(0.2)], [hyperspace_band_for(0.5)], [hyperspace_band_for(1)]")
+	var/list/states = icon_states('icons/turf/space.dmi')
+	for(var/band in list(HYPERSPACE_FAST, HYPERSPACE_MEDIUM, HYPERSPACE_SLOW))
+		for(var/dira in list("ns", "ew"))
+			for(var/i in 1 to 15)
+				if(!(speedspace_state(dira, i, band) in states))
+					TEST_FAIL("[speedspace_state(dira, i, band)] is missing from icons/turf/space.dmi")
+					return
+
+	// A hyperspace turf changes band
+	var/turf/T = get_test_turf(6, 6)
+	var/old_type = T.type
+	var/turf/space/transit/H = T.ChangeTurf(/turf/space/transit)
+	H.pushdirection = SOUTH
+	H.update_icon()
+	var/fast_state = H.icon_state
+	H.set_speed_band(HYPERSPACE_SLOW)
+	if(H.icon_state != "[fast_state]_slow")
+		TEST_FAIL("A hyperspace turf at the slow band should show [fast_state]_slow, shows [H.icon_state]")
+	H.set_speed_band(HYPERSPACE_FAST)
+	if(H.icon_state != fast_state)
+		TEST_FAIL("A hyperspace turf back at the fast band should show [fast_state], shows [H.icon_state]")
+	H.ChangeTurf(old_type, allow = TRUE) // Hyperspace refuses to change otherwise, so the test area's reset can't
+
+	// A ship takes the band of its throttle in its own hyperspace, and none out of it
+	var/datum/overmap_object/ship/O = make_ship()
+	var/datum/shuttle/S = O.shuttle
+	O.throttle = 0.5
+	O.update_hyperspace_band()
+	if(!isnull(O.hyperspace_band))
+		TEST_FAIL("A ship out of hyperspace shouldn't have a speed band, has [O.hyperspace_band]")
+	var/obj/docking_port/old_port = S.current_port
+	S.transit_port = allocate(/obj/docking_port/destination/transit, get_test_turf(7, 7))
+	S.current_port = S.transit_port
+	O.update_hyperspace_band()
+	if(O.hyperspace_band != HYPERSPACE_MEDIUM)
+		TEST_FAIL("A ship in hyperspace at half throttle should take the medium band, has [O.hyperspace_band]")
+	S.current_port = old_port
+	S.transit_port = null

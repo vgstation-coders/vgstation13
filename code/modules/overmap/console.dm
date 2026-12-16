@@ -164,6 +164,18 @@
 		))
 	.["waypoints"] = waypoints
 
+	// The rendezvous point of a request we sent or got, or of one agreed, for the chart's marker
+	var/datum/shuttle_dock_request/R = shuttle.rendezvous_request
+	if(!R && shuttle.pending_request?.rendezvous)
+		R = shuttle.pending_request
+	.["rendezvous"] = R ? list(
+		"x" = R.rendezvous[1],
+		"y" = R.rendezvous[2],
+		"with" = R.other(shuttle).name,
+		"agreed" = R.state == SDR_STATE_MEETING,
+		"range" = SHIP_DOCK_RANGE,
+	) : null
+
 	.["selected"] = overmap_selected
 	if(overmap_selected == "point" && overmap_point)
 		.["point"] = list(

@@ -9,8 +9,10 @@ import { Box, Button, Flex, Section } from 'tgui-core/components';
 
 import { formatEta } from './StarMap';
 
-// The helm of a ship flown on engines: a compass ring to steer by, the master throttle, a throttle per kind of engine
-// and the brakes. Data comes from helm_payload() in code/modules/overmap/engines/helm.dm.
+// The bridge panel of a ship flown on engines, either side of the star map. To the left, what the ship has to fly on
+// (HelmGauges: engines_payload() in code/modules/overmap/engines/ship.dm and the console's fuel tanks, helm_gauges.dm).
+// To the right, the helm (HelmControls: helm_payload() in helm.dm): a compass ring to steer by, the master throttle
+// with Full ahead and Ease to stop, the emergency brake and a throttle per kind of engine.
 
 export type HelmKind = {
   kind: 'gas' | 'ion' | 'free';
@@ -19,7 +21,7 @@ export type HelmKind = {
 };
 
 export type HelmData = {
-  mode: 'docked' | 'departing' | 'spooling' | 'stopped' | 'flying';
+  mode: 'docked' | 'departing' | 'warm' | 'spooling' | 'stopped' | 'flying';
   /** Degrees clockwise from the top of the chart */
   heading: number;
   heading_goal: number;
@@ -29,9 +31,9 @@ export type HelmData = {
   /** 0 to 100 */
   throttle: number;
   throttle_goal: number;
-  smooth: number;
+  /** Ramping toward the throttle set: Full ahead, or Ease to stop */
   ramping: number;
-  /** Percent a second the slow brake and smooth changes move the throttle */
+  /** Percent a second Full ahead and Ease to stop move the throttle */
   ramp_rate: number;
   kinds: HelmKind[];
   speed: number;
@@ -43,12 +45,56 @@ export type HelmData = {
   can_steer: number;
 };
 
+export type GaugeEngine = {
+  name: string;
+  kind: 'gas' | 'ion' | 'free';
+  ok: number;
+  /** Firing, Ready, or why it can't fire */
+  status: string;
+  /** 0 to 100; null for engines that can't be damaged */
+  health: number | null;
+};
+
+export type GaugeCharge = {
+  name: string;
+  /** 0 to 100 */
+  charge: number;
+  /** 1 charging, -1 draining, 0 neither */
+  trend: number;
+};
+
+export type FuelTank = {
+  name: string;
+  /** kPa */
+  pressure: number;
+  /** Share of the most it has held, 0 to 1 */
+  fill: number;
+  /** At the throttle set; null when the engines aren't drawing it */
+  minutes: number | null;
+};
+
+export type GaugesData = {
+  thrust: number;
+  mass: number;
+  twr: number;
+  min_twr: number;
+  engines: GaugeEngine[];
+  ion_banks: GaugeCharge[];
+  smes: GaugeCharge[];
+  fuel: FuelTank[];
+};
+
 type Act = (action: string, params?: object) => void;
 
 const KIND_NAMES = { gas: 'Gas', ion: 'Ion', free: 'Stock' };
+
+/** Ships on stock engines alone burn no fuel and have no kinds of engine to throttle apart */
+const stockOnly = (helm: HelmData) =>
+  helm.kinds.length > 0 && helm.kinds.every((k) => k.kind === 'free');
 const MODE_NAMES = {
   docked: 'Docked',
   departing: 'Lining up',
+  warm: 'Engines warm',
   spooling: 'Spooling up',
   stopped: 'Stopped',
   flying: 'Under way',
@@ -369,7 +415,287 @@ const Lever = (props: {
   );
 };
 
-export const HelmPanel = (props: { helm: HelmData; act: Act }) => {
+/** A thin bar, filled to `share` (0 to 1) */
+const Gauge = (props: { share: number; height?: number }) => {
+  const { share, height = 8 } = props;
+  const pct = Math.max(0, Math.min(1, share)) * 100;
+  return (
+    <div
+      style={{
+        height: `${height}px`,
+        background: '#0b1015',
+        border: '1px solid #2b3b4d',
+      }}
+    >
+      <div
+        style={{
+          width: `${pct}%`,
+          height: '100%',
+          background: pct < 25 ? '#c9822a' : '#3d7a52',
+        }}
+      />
+    </div>
+  );
+};
+
+const Trend = (props: { trend: number }) => {
+  if (props.trend > 0) {
+    return <Box color="good">▲</Box>;
+  }
+  return <Box color="label">{props.trend < 0 ? '▼' : '–'}</Box>;
+};
+
+const BigNumber = (props: {
+  label: string;
+  value: string;
+  unit?: string;
+  color?: string;
+  tooltip?: string;
+}) => (
+  <div title={props.tooltip}>
+    <Box color="label" fontSize="0.9em">
+      {props.label}
+    </Box>
+    <Box bold fontSize="1.8em" color={props.color} nowrap>
+      {props.value}
+      {!!props.unit && (
+        <Box as="span" fontSize="0.5em" ml={0.5}>
+          {props.unit}
+        </Box>
+      )}
+    </Box>
+  </div>
+);
+
+/** Rows of name, bar, percent and which way it's going */
+const ChargeList = (props: { rows: GaugeCharge[] }) => (
+  <div
+    style={{
+      display: 'grid',
+      gridTemplateColumns: '72px 1fr 40px 14px',
+      gap: '7px 8px',
+      alignItems: 'center',
+    }}
+  >
+    {props.rows.map((r) => [
+      <Box key={`${r.name}-n`} nowrap>
+        {r.name}
+      </Box>,
+      <Gauge key={`${r.name}-g`} share={r.charge / 100} />,
+      <Box key={`${r.name}-p`} bold textAlign="right">
+        {r.charge}%
+      </Box>,
+      <Trend key={`${r.name}-t`} trend={r.trend} />,
+    ])}
+  </div>
+);
+
+const statusColor = (engine: GaugeEngine) => {
+  if (engine.status === 'Firing') {
+    return 'good';
+  }
+  if (engine.ok) {
+    return undefined;
+  }
+  return engine.status === 'Broken' ? 'bad' : 'average';
+};
+
+const healthColor = (health: number) => {
+  if (health < 30) {
+    return 'bad';
+  }
+  return health < 75 ? 'average' : undefined;
+};
+
+/** The left of the panel: how the ship is flying, and what it has to fly on */
+export const HelmGauges = (props: { helm: HelmData; gauges: GaugesData }) => {
+  const { helm, gauges } = props;
+  const flying = helm.mode === 'flying';
+  let eta = '-';
+  if (helm.in_range) {
+    eta = 'In range';
+  } else if (helm.eta_s !== null) {
+    eta = formatEta(helm.eta_s);
+  }
+  const lowTwr = gauges.twr < gauges.min_twr;
+  return (
+    <>
+      <Section title="Flight">
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: '12px 10px',
+          }}
+        >
+          <BigNumber
+            label="Speed"
+            value={(flying ? helm.speed : 0).toFixed(2)}
+            unit="u/s"
+          />
+          <BigNumber
+            label="ETA"
+            value={eta}
+            color={helm.in_range ? 'good' : undefined}
+          />
+          <BigNumber label="Thrust" value={`${gauges.thrust}`} />
+          <BigNumber
+            label="TWR"
+            value={gauges.twr.toFixed(2)}
+            color={lowTwr ? 'average' : undefined}
+            tooltip={
+              lowTwr
+                ? `Needs ${gauges.min_twr} to land on or lift off a planet`
+                : undefined
+            }
+          />
+        </div>
+      </Section>
+
+      {!stockOnly(helm) && (
+        <Section title="Fuel">
+          {gauges.fuel.length ? (
+            gauges.fuel.map((tank, i) => (
+              <Box key={i} mb={i < gauges.fuel.length - 1 ? 1 : 0}>
+                <Flex justify="space-between" mb={0.3}>
+                  <Flex.Item>{tank.name}</Flex.Item>
+                  <Flex.Item bold>
+                    {tank.pressure.toLocaleString()} kPa
+                  </Flex.Item>
+                </Flex>
+                <Gauge share={tank.fill} />
+                <Box color="label" textAlign="right" fontSize="0.9em" mt={0.3}>
+                  {tank.minutes !== null ? `${tank.minutes} min` : '–'}
+                </Box>
+              </Box>
+            ))
+          ) : (
+            <Box color="label">No tank sensors linked</Box>
+          )}
+        </Section>
+      )}
+
+      {gauges.ion_banks.length > 0 && (
+        <Section title="Ion banks">
+          <ChargeList rows={gauges.ion_banks} />
+        </Section>
+      )}
+
+      {gauges.smes.length > 0 && (
+        <Section title="SMES">
+          <ChargeList rows={gauges.smes} />
+        </Section>
+      )}
+
+      <Section title="Engines">
+        {gauges.engines.length ? (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '84px 1fr 44px',
+              gap: '6px 8px',
+              alignItems: 'center',
+            }}
+          >
+            <Box color="label">Engine</Box>
+            <Box color="label">Status</Box>
+            <Box color="label" textAlign="right">
+              Health
+            </Box>
+            {gauges.engines.map((engine) => [
+              <Box key={`${engine.name}-n`} nowrap>
+                {engine.name}
+              </Box>,
+              <Box
+                key={`${engine.name}-s`}
+                fontSize="0.9em"
+                color={statusColor(engine)}
+              >
+                {engine.status}
+              </Box>,
+              <Box
+                key={`${engine.name}-h`}
+                bold
+                textAlign="right"
+                color={
+                  engine.health !== null ? healthColor(engine.health) : 'label'
+                }
+              >
+                {engine.health !== null ? `${engine.health}%` : '–'}
+              </Box>,
+            ])}
+          </div>
+        ) : (
+          <Box color="bad">No engines aboard</Box>
+        )}
+      </Section>
+    </>
+  );
+};
+
+/** The emergency brake: a big red button in a hazard-striped frame */
+const EmergencyBrake = (props: { disabled: boolean; onClick: () => void }) => {
+  const { disabled, onClick } = props;
+  return (
+    <div
+      style={{
+        height: '100%',
+        boxSizing: 'border-box',
+        padding: '5px',
+        background:
+          'repeating-linear-gradient(45deg, #e8b30c 0 9px, #15191e 9px 18px)',
+        opacity: disabled ? 0.5 : 1,
+      }}
+    >
+      <div
+        role="button"
+        title="Full stop now. Jolts the crew."
+        onClick={disabled ? undefined : onClick}
+        style={{
+          height: '100%',
+          boxSizing: 'border-box',
+          background: '#c61f1f',
+          border: '2px solid #7d1212',
+          color: '#fff',
+          fontWeight: 'bold',
+          fontSize: '15px',
+          lineHeight: 1.3,
+          textAlign: 'center',
+          cursor: disabled ? 'default' : 'pointer',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '10px',
+          userSelect: 'none',
+        }}
+      >
+        <svg
+          width="40"
+          height="40"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" />
+          <path d="M8 9.5v5M12 8v8M16 9.5v5" />
+        </svg>
+        <span>
+          EMERGENCY
+          <br />
+          BRAKE
+        </span>
+      </div>
+    </div>
+  );
+};
+
+const LEVER_PX = 200;
+
+/** The right of the panel: the compass, then the throttle and brakes */
+export const HelmControls = (props: { helm: HelmData; act: Act }) => {
   const { helm, act } = props;
   const locked = !helm.can_steer;
   const flying = helm.mode === 'flying';
@@ -379,170 +705,155 @@ export const HelmPanel = (props: { helm: HelmData; act: Act }) => {
     helm.chevron !== null &&
     !helm.in_range &&
     Math.abs(turnAngle(helm.heading_goal, helm.chevron)) > 1;
+  const ramping = !!helm.ramping && helm.throttle !== helm.throttle_goal;
 
   return (
-    <Section
-      title="Helm"
-      buttons={
-        <Box inline color={locked ? 'bad' : 'label'}>
-          {locked ? 'Bridge access needed' : MODE_NAMES[helm.mode]}
-        </Box>
-      }
-    >
-      <Flex align="stretch">
-        <Flex.Item>
-          <Compass helm={helm} act={act} />
-          <Flex justify="space-between" mt={0.5}>
+    <>
+      <Section
+        title="Helm"
+        buttons={
+          <Box inline color={locked ? 'bad' : 'label'}>
+            {locked ? 'Bridge access needed' : MODE_NAMES[helm.mode]}
+          </Box>
+        }
+      >
+        <Flex align="center" justify="space-between">
+          <Flex.Item>
             <Button
               icon="rotate-left"
+              fontSize="1.3em"
               disabled={locked}
               tooltip={`Port ${helm.turn_step}°`}
               onClick={() => turn(-1)}
             />
-            <Box bold fontSize="1.1em" mt={0.3}>
-              {pad3(helm.heading)}°
-            </Box>
+          </Flex.Item>
+          <Flex.Item>
+            <Compass helm={helm} act={act} />
+          </Flex.Item>
+          <Flex.Item>
             <Button
               icon="rotate-right"
+              fontSize="1.3em"
               disabled={locked}
               tooltip={`Starboard ${helm.turn_step}°`}
               onClick={() => turn(1)}
             />
-          </Flex>
+          </Flex.Item>
+        </Flex>
+        <Flex align="center" mt={0.5}>
+          <Flex.Item grow basis={0} textAlign="center" bold fontSize="1.3em">
+            {pad3(helm.heading)}°
+          </Flex.Item>
           {lineUp && (
+            <Flex.Item>
+              <Button
+                icon="location-arrow"
+                disabled={locked}
+                tooltip="Steer for the chevron"
+                onClick={() =>
+                  act('helm_heading', {
+                    bearing: Math.round(helm.chevron ?? 0),
+                  })
+                }
+              >
+                Line up {pad3(helm.chevron ?? 0)}°
+              </Button>
+            </Flex.Item>
+          )}
+        </Flex>
+      </Section>
+
+      <Section
+        title="Throttle"
+        buttons={
+          <Box inline bold color={ramping ? 'average' : undefined}>
+            {ramping
+              ? `${Math.round(helm.throttle)}% → ${Math.round(helm.throttle_goal)}%`
+              : `${Math.round(helm.throttle_goal)}%`}
+          </Box>
+        }
+      >
+        <Flex>
+          <Flex.Item basis="130px" shrink={0}>
             <Button
               fluid
-              mt={0.5}
-              icon="location-arrow"
+              icon="angles-up"
+              textAlign="center"
               disabled={locked}
-              tooltip="Steer for the chevron"
-              onClick={() =>
-                act('helm_heading', { bearing: Math.round(helm.chevron ?? 0) })
-              }
+              tooltip={`To 100% at ${helm.ramp_rate}%/s. No jolt.`}
+              onClick={() => act('helm_full_ahead')}
             >
-              Line up {pad3(helm.chevron ?? 0)}°
+              Full ahead
             </Button>
-          )}
-        </Flex.Item>
-
-        <Flex.Item mx={2} textAlign="center">
-          <Box color="label" mb={0.5}>
-            Throttle
-          </Box>
-          <Flex justify="center">
-            <Lever
-              vertical
-              length={150}
-              value={helm.throttle_goal}
-              actual={flying ? helm.throttle : undefined}
-              disabled={locked}
-              onSet={(value) => act('helm_throttle', { value })}
-            />
-          </Flex>
-          <Box bold mt={0.5}>
-            {Math.round(helm.throttle_goal)}%
-          </Box>
-          {flying && !!helm.ramping && (
-            <Box color="average" fontSize="0.9em">
-              {Math.round(helm.throttle)}%
-            </Box>
-          )}
-        </Flex.Item>
-
-        <Flex.Item grow basis={0}>
-          <Flex>
-            <Flex.Item grow basis={0}>
-              <Box color="label">Speed</Box>
-              <Box bold fontSize="1.4em">
-                {flying ? helm.speed.toFixed(2) : '-'}
-              </Box>
-              <Box color="label" fontSize="0.9em">
-                of {helm.top_speed.toFixed(2)} u/s
-              </Box>
-            </Flex.Item>
-            <Flex.Item grow basis={0}>
-              <Box color="label">ETA</Box>
-              <Box
-                bold
-                fontSize="1.4em"
-                color={helm.in_range ? 'good' : undefined}
-              >
-                {helm.in_range
-                  ? 'In range'
-                  : helm.eta_s !== null
-                    ? formatEta(helm.eta_s)
-                    : '-'}
-              </Box>
-              <Box color="label" fontSize="0.9em">
-                {helm.in_range ? 'Stop to arrive' : 'On the chevron'}
-              </Box>
-            </Flex.Item>
-          </Flex>
-
-          {helm.kinds.length > 0 && (
-            <Box mt={1}>
-              {helm.kinds.map((k) => (
-                <Flex key={k.kind} align="center" mb={0.5}>
-                  <Flex.Item basis="44px" color="label">
-                    {KIND_NAMES[k.kind]}
-                  </Flex.Item>
-                  <Flex.Item>
-                    <Lever
-                      length={140}
-                      value={k.throttle}
-                      disabled={locked}
-                      onSet={(value) =>
-                        act('helm_kind_throttle', { kind: k.kind, value })
-                      }
-                    />
-                  </Flex.Item>
-                  <Flex.Item ml={1} basis="36px" textAlign="right">
-                    {k.throttle}%
-                  </Flex.Item>
+            <Flex justify="center" my={0.75}>
+              <Flex.Item mr={0.75}>
+                <Flex
+                  direction="column"
+                  justify="space-between"
+                  height={`${LEVER_PX}px`}
+                  color="label"
+                  fontSize="0.85em"
+                >
+                  {[100, 75, 50, 25, 0].map((v) => (
+                    <Flex.Item key={v}>{v}</Flex.Item>
+                  ))}
                 </Flex>
-              ))}
-            </Box>
-          )}
+              </Flex.Item>
+              <Flex.Item>
+                <Lever
+                  vertical
+                  length={LEVER_PX}
+                  value={helm.throttle_goal}
+                  actual={flying ? helm.throttle : undefined}
+                  disabled={locked}
+                  onSet={(value) => act('helm_throttle', { value })}
+                />
+              </Flex.Item>
+            </Flex>
+            <Button
+              fluid
+              icon="angles-down"
+              textAlign="center"
+              disabled={locked}
+              tooltip={`To 0% at ${helm.ramp_rate}%/s. No jolt.`}
+              onClick={() => act('helm_slow_brake')}
+            >
+              Ease to stop
+            </Button>
+          </Flex.Item>
+          <Flex.Item grow basis={0} ml={1}>
+            <EmergencyBrake
+              disabled={locked}
+              onClick={() => act('helm_brake')}
+            />
+          </Flex.Item>
+        </Flex>
 
-          <Flex mt={1}>
-            <Flex.Item grow basis={0} mr={0.5}>
-              <Button
-                fluid
-                icon="hand"
-                color="bad"
-                disabled={locked}
-                tooltip="Full stop now. Jolts the crew."
-                onClick={() => act('helm_brake')}
-              >
-                Brake
-              </Button>
-            </Flex.Item>
-            <Flex.Item grow basis={0} mr={0.5}>
-              <Button
-                fluid
-                icon="angles-down"
-                color="average"
-                disabled={locked}
-                tooltip={`To 0% at ${helm.ramp_rate}%/s. No jolt.`}
-                onClick={() => act('helm_slow_brake')}
-              >
-                Slow brake
-              </Button>
-            </Flex.Item>
-            <Flex.Item grow basis={0}>
-              <Button.Checkbox
-                fluid
-                checked={!!helm.smooth}
-                disabled={locked}
-                tooltip={`Throttle changes ramp at ${helm.ramp_rate}%/s. No jolt.`}
-                onClick={() => act('helm_smooth')}
-              >
-                Smooth
-              </Button.Checkbox>
-            </Flex.Item>
-          </Flex>
-        </Flex.Item>
-      </Flex>
-    </Section>
+        {helm.kinds.length > 0 && !stockOnly(helm) && (
+          <Box mt={1}>
+            {helm.kinds.map((k) => (
+              <Flex key={k.kind} align="center" mb={0.5}>
+                <Flex.Item basis="40px" color="label">
+                  {KIND_NAMES[k.kind]}
+                </Flex.Item>
+                <Flex.Item grow basis={0}>
+                  <Lever
+                    length={200}
+                    value={k.throttle}
+                    disabled={locked}
+                    onSet={(value) =>
+                      act('helm_kind_throttle', { kind: k.kind, value })
+                    }
+                  />
+                </Flex.Item>
+                <Flex.Item ml={1} basis="40px" textAlign="right" bold>
+                  {k.throttle}%
+                </Flex.Item>
+              </Flex>
+            ))}
+          </Box>
+        )}
+      </Section>
+    </>
   );
 };
