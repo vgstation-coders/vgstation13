@@ -46,6 +46,9 @@
 	// those, so they would just stay in the world.
 	var/list/not_destroyed = list()
 	var/tested = 0
+	// Tested types whose own instance was destroyed but never reached queued(). Anything but 0 means the hook in
+	// SSgarbage.addTrash() is broken, and the test would see no hard deletions at all.
+	var/unreported = 0
 	// Types whose New() or Destroy() slept.
 	var/slept = 0
 
@@ -78,6 +81,8 @@
 			clear_area()
 		SSgarbage.queue.Cut()
 	recording = FALSE
+	if(unreported)
+		fail("[unreported] of [tested] types were destroyed without SSgarbage.addTrash() handing them to queued(), so this test can't see what they leave behind", __FILE__, __LINE__)
 
 	// Anything held only by a spawn() or sleep() that ends within the GC's wait is freed in time.
 	// What gets queued during the wait hasn't had its 30 seconds, so it stays out of the test.
@@ -127,6 +132,9 @@
 	var/atom/movable/thing = new path(spawn_turf)
 	if(thing)
 		qdel(thing)
+		// qdel() queues whatever Destroy() reached /datum/Destroy(), so the hook must have reported it.
+		if(thing.gcDestroyed && isnull(queued_by["\ref[thing]"]))
+			unreported++
 		check_destroyed(thing)
 		thing = null
 	redirect_runtimes = FALSE
