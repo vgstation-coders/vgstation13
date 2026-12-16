@@ -60,8 +60,6 @@ type AdminData = {
   visible: number;
   allow_selecting_all: number;
   allow_silicons: number;
-  on_star_map: number;
-  engine_driven: number;
 };
 
 type ShipEngine = {
@@ -666,20 +664,6 @@ const AdminPanel = (props: {
         >
           Allow Silicons
         </Button.Checkbox>
-      </Stack.Item>
-      <Stack.Item>
-        <Button
-          fluid
-          disabled={!admin.on_star_map}
-          tooltip={
-            admin.on_star_map
-              ? 'Puts the ship on engines and spawns a fuelled gas injector and a charged ion bank aboard, each with a nozzle.'
-              : 'Only for ships on the star map.'
-          }
-          onClick={() => act('admin_use_engines')}
-        >
-          {admin.engine_driven ? 'Spawn More Engines' : 'Fly on Engines'}
-        </Button>
       </Stack.Item>
       <Stack.Item>
         <Button fluid color="bad" onClick={() => act('reset_shuttle')}>

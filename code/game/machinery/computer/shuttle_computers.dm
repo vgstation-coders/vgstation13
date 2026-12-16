@@ -253,8 +253,6 @@ var/list/shuttle_control_themes = list(
 		"visible" = isAdminGhost(user),
 		"allow_selecting_all" = allow_selecting_all,
 		"allow_silicons" = allow_silicons,
-		"on_star_map" = !!shuttle?.overmap_ship,
-		"engine_driven" = !!shuttle?.overmap_ship?.engine_driven,
 	)
 
 	if(!shuttle)
@@ -725,11 +723,6 @@ var/list/shuttle_control_themes = list(
 				return TRUE
 			shuttle.initialize()
 			to_chat(usr, "Shuttle's list of travel destinations has been reset")
-			return TRUE
-		if("admin_use_engines")
-			if(!isAdminGhost(usr) || !shuttle)
-				return TRUE
-			admin_use_engines(usr)
 			return TRUE
 		if("set_theme")
 			if(!has_theme_access(usr))
