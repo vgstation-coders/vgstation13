@@ -511,6 +511,7 @@
 	dat += "<a href='?_src_=prefs;action=tab;tab=2' [current_tab == UI_SETUP ? "class='linkOn'" : ""]>UI Settings</a> | "
 	dat += "<a href='?_src_=prefs;action=tab;tab=3' [current_tab == AUDIO_SETUP ? "class='linkOn'" : ""]>Audio Settings</a> | "
 	dat += "<a href='?_src_=prefs;action=tab;tab=4' [current_tab == GENERAL_SETUP ? "class='linkOn'" : ""]>General Settings</a> | "
+	dat += "<a href='?_src_=prefs;action=tab;tab=[KEYBINDINGS_SETUP]' [current_tab == KEYBINDINGS_SETUP ? "class='linkOn'" : ""]>Keybindings</a> | "
 	dat += "<a href='?_src_=prefs;action=tab;tab=5' [current_tab == SPECIAL_ROLES_SETUP ? "class='linkOn'" : ""]>Special Roles</a>"
 	if(user.client.holder)
 		dat += " | <a href='?_src_=prefs;action=tab;tab=6' [current_tab == ADMIN_SETUP ? "class='linkOn'" : ""]>Admin-Only Settings</a>"
@@ -535,6 +536,8 @@
 			dat = configure_special_roles(dat, user)
 		if(ADMIN_SETUP)
 			dat = setup_admin(dat, user)
+		if(KEYBINDINGS_SETUP)
+			dat = setup_keybindings(dat, user)
 
 	dat += "<div style='float:none;'><br><hr><center>"
 

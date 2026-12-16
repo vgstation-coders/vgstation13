@@ -59,6 +59,7 @@
 			CRASH("wrong setting loaded [key] which got [setting_datum.sql_name], wasn't in list: [json_encode(database_data)]")
 
 /datum/preferences/proc/initialize_preferences(client_login = 0)
+	client?.update_movement_keys()
 	var/attack_animation = get_pref(/datum/preference_setting/enum/attack_animations)
 	if(attack_animation == PERSON_ANIMATION)
 		person_animation_viewers |= client
@@ -497,7 +498,7 @@
 		var/datum/preference_setting/the_setting = setting
 		sql_text += ", [the_setting.sql_name]"
 		sql_text_end += ", ?"
-		returned_list.Add(the_setting.setting)
+		returned_list.Add(the_setting.save_sql())
 	sql_text_end += ")"
 	returned_list[1] = "[sql_text][sql_text_end]"
 	return returned_list
@@ -518,7 +519,7 @@
 	for (var/key, setting in preference_settings_client)
 		var/datum/preference_setting/the_setting = setting
 		sql_text += "[the_setting.sql_name]=?, "
-		returned_list.Add(the_setting.setting)
+		returned_list.Add(the_setting.save_sql())
 	sql_text = copytext(sql_text, 1, length(sql_text)-1) // Remove the last ,
 	returned_list.Add(ckey) // This time, the ckey is the last joker
 	returned_list[1] = "[sql_text][sql_text_end]"

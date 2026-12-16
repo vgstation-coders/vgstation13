@@ -31,89 +31,107 @@
 
 /client/proc/treat_hotkeys(var/keypress)
 	keypress = turn(keypress, dir)
-	var/mob/living/silicon/pai/pai_override = null
-	var/atom/movable/pai_container = null
-	if(ispAI(usr))
-		var/mob/living/silicon/pai/P = usr
-		if(!P.incapacitated())
-			if(istype(P.card.loc, /atom/movable))
-				pai_container = P.card.loc
-				if(pai_container.integratedpai == P.card)
-					pai_override = P
 	switch(keypress)
 		if(NORTHEAST)
-			if(pai_override)
-				pai_container.swapkey_integrated_pai(pai_override)
-				return
-			swap_hand()
+			hotkey_swap_hand()
 		if(SOUTHEAST)
 			attack_self()
 		if(SOUTHWEST)
-			if(pai_override)
-				pai_container.throwkey_integrated_pai(pai_override)
-				return
-			if(isliving(usr))
-				var/mob/living/L = usr
-				L.toggle_throw_mode()
-			else
-				to_chat(usr, "<span class='warning'>This mob type cannot throw items.</span>")
+			hotkey_throw()
 		if(NORTHWEST)
-			if(pai_override)
-				pai_container.dropkey_integrated_pai(pai_override)
-				return
-			if(mob.remove_spell_channeling()) //Interrupt to remove spell channeling on dropping
-				to_chat(usr, "<span class='notice'>You cease waiting to use your power")
-				return
-			if(iscarbon(usr) || ishologram(usr))
-				var/mob/living/carbon/C = usr
-				if(!C.get_active_hand())
-					to_chat(usr, "<span class='warning'>You have nothing to drop in your hand.</span>")
-					return
-				if(ishuman(C))
-					var/mob/living/carbon/human/H = C
-					var/list/borers_in_host = H.get_brain_worms()
-					if(borers_in_host && borers_in_host.len) //to allow a host to drop an item at-range mid-extension
-						for(var/mob/living/simple_animal/borer/B in borers_in_host)
-							var/datum/organ/external/OE = H.get_organ(B.hostlimb)
-							if(OE.grasp_id == H.active_hand)
-								var/obj/item/weapon/gun/hookshot/flesh/F = B.extend_o_arm
-								F.to_be_dropped = H.get_active_hand()
-								F.item_overlay = null
-				drop_item()
-			else if(isMoMMI(usr))
-				var/mob/living/silicon/robot/mommi/M = usr
-				if(!M.get_active_hand())
-					to_chat(M, "<span class='warning'>You have nothing to drop or store.</span>")
-					return
-				M.uneq_active()
-			else if(isrobot(usr))
-				var/mob/living/silicon/robot/R = usr
-				if(!R.module_active)
-					return
-				R.uneq_active()
-			else if(isborer(usr))
-				var/mob/living/simple_animal/borer/B = usr
-				if(B.host && ishuman(B.host))
-					var/mob/living/carbon/human/H = B.host
-					var/datum/organ/external/OE = H.get_organ(B.hostlimb) //Borer is occupying an arm
-					if(OE.grasp_id)
-						if(B.extend_o_arm)
-							var/obj/item/weapon/gun/hookshot/flesh/F = B.extend_o_arm
-							var/obj/item/held = H.get_held_item_by_index(OE.grasp_id)
+			hotkey_drop()
 
-							if(held)
-								F.to_be_dropped = held
-								F.item_overlay = null
+/// The pAI controlling whatever its card is integrated into, if usr is such a pAI and able to act.
+/client/proc/get_integrated_pai()
+	if(!ispAI(usr))
+		return null
+	var/mob/living/silicon/pai/P = usr
+	if(P.incapacitated() || !istype(P.card.loc, /atom/movable))
+		return null
+	var/atom/movable/pai_container = P.card.loc
+	if(pai_container.integratedpai != P.card)
+		return null
+	return P
 
-							F.attack_self(H)
-							H.drop_item(held)
-							return
-						else
-							to_chat(usr, "<span class='warning'>Your host has nothing to drop in [H.gender == FEMALE ? "her" : "his"] [H.get_index_limb_name(OE.grasp_id)].</span>")
-			else if(isgrinch(usr))
-				drop_item()
-			else
-				to_chat(usr, "<span class='warning'>This mob type cannot drop items.</span>")
+/client/proc/hotkey_swap_hand()
+	var/mob/living/silicon/pai/pai_override = get_integrated_pai()
+	if(pai_override)
+		var/atom/movable/pai_container = pai_override.card.loc
+		pai_container.swapkey_integrated_pai(pai_override)
+		return
+	swap_hand()
+
+/client/proc/hotkey_throw()
+	var/mob/living/silicon/pai/pai_override = get_integrated_pai()
+	if(pai_override)
+		var/atom/movable/pai_container = pai_override.card.loc
+		pai_container.throwkey_integrated_pai(pai_override)
+		return
+	if(isliving(usr))
+		var/mob/living/L = usr
+		L.toggle_throw_mode()
+	else
+		to_chat(usr, "<span class='warning'>This mob type cannot throw items.</span>")
+
+/client/proc/hotkey_drop()
+	var/mob/living/silicon/pai/pai_override = get_integrated_pai()
+	if(pai_override)
+		var/atom/movable/pai_container = pai_override.card.loc
+		pai_container.dropkey_integrated_pai(pai_override)
+		return
+	if(mob.remove_spell_channeling()) //Interrupt to remove spell channeling on dropping
+		to_chat(usr, "<span class='notice'>You cease waiting to use your power")
+		return
+	if(iscarbon(usr) || ishologram(usr))
+		var/mob/living/carbon/C = usr
+		if(!C.get_active_hand())
+			to_chat(usr, "<span class='warning'>You have nothing to drop in your hand.</span>")
+			return
+		if(ishuman(C))
+			var/mob/living/carbon/human/H = C
+			var/list/borers_in_host = H.get_brain_worms()
+			if(borers_in_host && borers_in_host.len) //to allow a host to drop an item at-range mid-extension
+				for(var/mob/living/simple_animal/borer/B in borers_in_host)
+					var/datum/organ/external/OE = H.get_organ(B.hostlimb)
+					if(OE.grasp_id == H.active_hand)
+						var/obj/item/weapon/gun/hookshot/flesh/F = B.extend_o_arm
+						F.to_be_dropped = H.get_active_hand()
+						F.item_overlay = null
+		drop_item()
+	else if(isMoMMI(usr))
+		var/mob/living/silicon/robot/mommi/M = usr
+		if(!M.get_active_hand())
+			to_chat(M, "<span class='warning'>You have nothing to drop or store.</span>")
+			return
+		M.uneq_active()
+	else if(isrobot(usr))
+		var/mob/living/silicon/robot/R = usr
+		if(!R.module_active)
+			return
+		R.uneq_active()
+	else if(isborer(usr))
+		var/mob/living/simple_animal/borer/B = usr
+		if(B.host && ishuman(B.host))
+			var/mob/living/carbon/human/H = B.host
+			var/datum/organ/external/OE = H.get_organ(B.hostlimb) //Borer is occupying an arm
+			if(OE.grasp_id)
+				if(B.extend_o_arm)
+					var/obj/item/weapon/gun/hookshot/flesh/F = B.extend_o_arm
+					var/obj/item/held = H.get_held_item_by_index(OE.grasp_id)
+
+					if(held)
+						F.to_be_dropped = held
+						F.item_overlay = null
+
+					F.attack_self(H)
+					H.drop_item(held)
+					return
+				else
+					to_chat(usr, "<span class='warning'>Your host has nothing to drop in [H.gender == FEMALE ? "her" : "his"] [H.get_index_limb_name(OE.grasp_id)].</span>")
+	else if(isgrinch(usr))
+		drop_item()
+	else
+		to_chat(usr, "<span class='warning'>This mob type cannot drop items.</span>")
 
 //This gets called when you press the delete button.
 /client/verb/delete_key_pressed()

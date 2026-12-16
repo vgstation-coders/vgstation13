@@ -319,3 +319,10 @@ var/list/alt_title_example = list(
 
 /datum/preference_setting/list_values/player_alt_titles/check_setting_change()
 	return setting ~= alt_title_example
+
+// -- Automated change of value --
+/datum/preference_setting/keybindings/simulate_setting_change()
+	set_keys("drop_item", list("CtrlV", "Northwest"))
+
+/datum/preference_setting/keybindings/check_setting_change()
+	return json_encode(get_bindings()["drop_item"]) == json_encode(list("CtrlV", "Northwest"))
