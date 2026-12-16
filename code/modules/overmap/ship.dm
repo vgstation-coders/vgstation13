@@ -215,6 +215,23 @@
 		return null
 	return planet_at(deep_space.x, deep_space.y)
 
+/// What a trip to D is called: D's area, or for our own parking port, the orbit or deep space it parks us in
+/datum/overmap_object/ship/proc/destination_name(obj/docking_port/destination/D)
+	if(D != parking_port)
+		return capitalize(D.areaname)
+	// Off the chart we have no position: coming back, we park wherever deep_space was left
+	var/off_chart = state == OVERMAP_SHIP_OFFMAP && deep_space
+	var/list/pos = off_chart ? list(deep_space.x, deep_space.y) : destination_position(D)
+	var/datum/overmap_object/planet = planet_at(pos[1], pos[2])
+	return planet ? "orbit of [planet.name]" : "deep space"
+
+/// Where the ship is when docked at D: D's area, or for our own parking port, the orbit or deep space we're parked in
+/datum/overmap_object/ship/proc/location_name(obj/docking_port/destination/D)
+	if(D != parking_port || state == OVERMAP_SHIP_OFFMAP)
+		return D.areaname
+	var/datum/overmap_object/planet = orbiting()
+	return planet ? "Orbit of [planet.name]" : "Deep space"
+
 /// The rest of the current course as a list of list(x, y): the waypoints left, then the target
 /datum/overmap_object/ship/proc/course_points()
 	. = list()
@@ -394,8 +411,7 @@
 	course_port = null
 	route.Cut()
 	shuttle.on_overmap_eta(0)
-	shuttle.complete_flight()
-	refresh_anchor()
+	shuttle.complete_flight() // Refreshes our anchor
 
 /// Stops tracking the trip. If clear_shuttle, also tells the shuttle it isn't going anywhere.
 /datum/overmap_object/ship/proc/cancel_travel(clear_shuttle = TRUE)

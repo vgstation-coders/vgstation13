@@ -1023,6 +1023,7 @@ const CoursePanel = (props: {
   portChoice: Record<string, string>;
   setPortChoice: (v: Record<string, string>) => void;
   act: Act;
+// eslint-disable-next-line complexity -- one branch per course option; split it up before it grows further
 }) => {
   const { overmap, status, selectedObj, portChoice, setPortChoice, act } =
     props;
@@ -1218,7 +1219,7 @@ const CoursePanel = (props: {
               textAlign="center"
               color={a.disabled ? undefined : 'good'}
               disabled={a.disabled}
-              onClick={a.onClick}
+              onClick={() => a.onClick()}
             >
               {a.label}
             </Button>
