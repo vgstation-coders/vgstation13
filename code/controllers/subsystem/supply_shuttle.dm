@@ -132,8 +132,6 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 		sleep(3)
 		if(cargo_shuttle.go_to_centcom())
 			at_station = 0
-			if(cargo_shuttle.order_area)
-				buy() // Forwarded crates, and orders that didn't fit on the warehouse floor before
 		else
 			message_admins("WARNING: Cargo shuttle unable to reach centcomm!")
 			warning("Cargo shuttle can't reach centcomm")
@@ -146,7 +144,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 		return 0
 
 	for(var/area/shuttle_area in cargo_shuttle.linked_areas)
-		if(forbidden_atoms_check(shuttle_area, cargo_shuttle.carries_passengers))
+		if(forbidden_atoms_check(shuttle_area))
 			return 0
 
 	if(!at_station)
@@ -191,9 +189,6 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 
 	for(var/atom/movable/MA in cargo_shuttle.trade_contents())
 		if(MA.anchored && !ismecha(MA))
-			continue
-
-		if(cargo_shuttle.carries_passengers && is_supply_passenger(MA))
 			continue
 
 		if(isobj(MA))
@@ -312,9 +307,8 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 								credits_per_crate*recycled_crates, "", "Central Command Recycling", send2PDAs=FALSE)
 		cargo_acct.money += credits_per_crate*recycled_crates
 
-// Places the approved orders, then any forwarded crates if forwards is set, on cargo_shuttle.order_turfs()
-/datum/subsystem/supply_shuttle/proc/buy(forwards = TRUE)
-	if(!shoppinglist.len && !(forwards && forwarding_on))
+/datum/subsystem/supply_shuttle/proc/buy()
+	if(!shoppinglist.len && !forwarding_on)
 		return
 
 	if(!cargo_shuttle || !cargo_shuttle.linked_area)
@@ -322,7 +316,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 
 	var/list/clear_turfs = list()
 
-	for(var/turf/T in cargo_shuttle.order_turfs())
+	for(var/turf/T in cargo_shuttle.trade_contents())
 		if(T.density)
 			continue
 		var/contcount
@@ -405,7 +399,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 			slip.forceMove(null)	//we are out of blanks for Form #44-D Ordering Illicit Drugs.
 		shoppinglist.Remove(S)
 
-	if(forwards && forwarding_on)
+	if(forwarding_on)
 		if(!clear_turfs.len)
 			return
 		var/cooldown_left = (cargo_last_forward + cargo_forward_cooldown) - world.time
@@ -502,15 +496,14 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 
 			CF.associated_manifest.info += {"</ul>"}
 
-// allow_passengers lets mobs that are or were player-controlled through, for shuttles with carries_passengers set
-/datum/subsystem/supply_shuttle/proc/forbidden_atoms_check(atom/A, allow_passengers = FALSE)
+/datum/subsystem/supply_shuttle/proc/forbidden_atoms_check(atom/A)
 	var/contents = get_contents_in_object(A)
 	for(var/mob/living/M in contents)
 		if(istype(M, /mob/living/simple_animal/hostile/mimic))
 			var/mob/living/simple_animal/hostile/mimic/mimic = M
 			mimic.angry = 0
 			mimic.apply_disguise()
-		if(!allow_passengers && (M.key || M.ckey || M.mind)) //only mobs that were never player controlled
+		if(M.key || M.ckey || M.mind) //only mobs that were never player controlled
 			return TRUE
 
 	if (locate(/obj/item/weapon/disk/nuclear) in contents)
@@ -545,10 +538,6 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 			shoppinglist += O
 		else
 			to_chat(user, "<span class='warning'>[O.orderedby] does not have enough funds for this request.</span>")
-
-	// With a warehouse, approved orders are delivered there right away instead of when the shuttle is called
-	if(cargo_shuttle?.order_area && (O in shoppinglist))
-		buy(forwards = FALSE)
 
 /datum/subsystem/supply_shuttle/proc/add_centcomm_order(var/datum/centcomm_order/C)
 	centcomm_orders.Add(C)

@@ -1865,11 +1865,11 @@ Different sizes of fuel reservoirs exist, with the starter kit coming with a fai
 
 			<p>
 			Three smaller ships are berthed at the Reef. The <b>Cargo Freighter</b> is the supply shuttle,
-			with the cargo office and ore processing aboard. Send it from a cargo console: while the Odyssey
+			with ore processing and a coin press aboard. Send it from a cargo console: while the Odyssey
 			is away from the Reef, the Freighter flies out and docks against the Odyssey's cargo bay doors.
-			Approved orders are delivered to the <b>NT Supply Warehouse</b>, so someone has to ride the
-			Freighter out there, load the crates aboard and call it back. The Freighter only sells what's in
-			its hold when it leaves for the Warehouse, and it won't sell anyone riding along.
+			Like any supply shuttle it won't leave with anyone aboard. Its other end is the <b>NT Supply
+			Depot</b> on the star map. A call takes as long as anywhere else when the Freighter comes to the
+			Reef, and longer or shorter the further the Odyssey is from the Depot, or the closer.
 			The <b>Hospital Ship</b> has the clinic, virology and an isolation ward, and the <b>Research
 			Vessel</b> has a small R&amp;D lab and a xenoarchaeology lab. Both fly from their own bridges and
 			can dock alongside the Odyssey in open space.

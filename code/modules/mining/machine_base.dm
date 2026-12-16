@@ -28,6 +28,12 @@
 	if(frequency)
 		set_frequency(frequency)
 
+// Ore still comes in and goes out on the same sides of it when its shuttle turns
+/obj/machinery/mineral/map_element_rotate(angle)
+	..()
+	in_dir = turn(in_dir, -angle)
+	out_dir = turn(out_dir, -angle)
+
 /obj/machinery/mineral/process() //Basic proc for filtering types to act on, otherwise rejects on out_dir
 	var/turf/in_T = get_step(src, in_dir)
 	var/turf/out_T = get_step(src, out_dir)

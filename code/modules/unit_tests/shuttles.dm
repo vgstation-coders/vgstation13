@@ -760,122 +760,12 @@
 	else if(!refused && (findtext(said, "Recall Jump") || !findtext(said, "locked down")))
 		TEST_FAIL("The vox skipjack was refused [breach.areaname] [situation]. It said: [said]")
 
-// A supply shuttle with an order_area, like the Odyssey's Cargo Freighter and its warehouse. The warehouse must be sealed
-// off from every other vLevel, approved orders must be delivered there, and crew must be able to ride along unharmed.
-/datum/unit_test/shuttles/supply_warehouse/start()
+// A supply call takes the time it always has, unless both ends of the supply shuttle's run are on a chart, as on the
+// Odyssey (see its odyssey_supply_depot test)
+/datum/unit_test/shuttles/supply_call_time/start()
 	var/datum/shuttle/supply/S = cargo_shuttle
-	if(!S?.order_area)
-		return // This map's supply shuttle delivers to its own hold
-
-	var/area/order_area = S.order_area
-	var/turf/order_turf = locate() in order_area
-	if(!order_turf)
-		TEST_FAIL("[order_area.type] has no turfs")
+	var/datum/overmap/OM = SSovermap?.overmap
+	if(OM && OM.object_for_port(S?.dock_centcom) && OM.object_for_port(S?.dock_station))
 		return
-	var/datum/virtual_z/vz = order_turf.get_virtual_z()
-	if(!vz)
-		TEST_FAIL("[order_area.type] isn't in a vLevel")
-		return
-	if(!S.dock_centcom || S.dock_centcom.get_virtual_z() != vz)
-		TEST_FAIL("[S.name]'s Central Command dock isn't in the same vLevel as its order area")
-
-	// Nothing else gets there: no edge transit, no space transit or random teleports, no dynamic docking, no teleporting
-	if(!vz.movementJammed)
-		TEST_FAIL("[vz.name] isn't movement jammed")
-	for(var/channel in accessable_v_levels)
-		var/list/channel_levels = accessable_v_levels[channel]
-		if(channel_levels && ("[vz.id]" in channel_levels))
-			TEST_FAIL("[vz.name] can be reached by edge transit on the [channel] channel")
-	if(vz.level_type == VZ_SPACE || vz.level_type == VZ_PARKING)
-		TEST_FAIL("[vz.name] is open space, where shuttles can dock and drifting crew can land")
-	if(!(vz in map.systemVLevels))
-		TEST_FAIL("[vz.name] isn't a hidden system vLevel")
-	for(var/turf/T in block_borders(locate(vz.x_min, vz.y_min, vz.z()), locate(vz.x_max, vz.y_max, vz.z())))
-		if(!T.density)
-			TEST_FAIL("[vz.name] has an open edge at [T.x],[T.y]")
-			break
-	var/list/area/checked_areas = list()
-	for(var/turf/T in vz.get_turfs())
-		var/area/A = get_area(T)
-		if(!A || (A in checked_areas) || istype(A, /area/shuttle))
-			continue
-		checked_areas += A
-		if(!(A.flags & NO_TELEPORT) || !(A.flags & NO_PORTALS) || A.jammed != SUPER_JAMMED)
-			TEST_FAIL("[A.type] in [vz.name] allows teleports or portals")
-
-	// The shuttle flies there and back
-	var/obj/docking_port/destination/start_port = S.current_port
-	if(!S.go_to_centcom() || S.current_port != S.dock_centcom)
-		TEST_FAIL("[S.name] couldn't fly to [S.dock_centcom ? S.dock_centcom.areaname : "its Central Command dock"]")
-	else if(start_port && (!S.move_to_dock(start_port, ignore_innacuracy = TRUE) || S.current_port != start_port))
-		TEST_FAIL("[S.name] couldn't fly back from its Central Command dock")
-
-	// Approving an order delivers it to the order area at once
-	var/datum/supply_packs/pack
-	for(var/pack_name in SSsupply_shuttle.supply_packs)
-		var/datum/supply_packs/P = SSsupply_shuttle.supply_packs[pack_name]
-		if(!P.contraband && !P.hidden)
-			pack = P
-			break
-	var/datum/money_account/cargo_acct = department_accounts["Cargo"]
-	if(!pack || !cargo_acct)
-		TEST_FAIL("no supply pack or Cargo account to test orders with")
-	else
-		var/list/before = list()
-		for(var/atom/movable/AM in order_area)
-			before += AM
-		var/datum/supply_order/O = new
-		O.ordernum = ++SSsupply_shuttle.ordernum
-		O.object = pack
-		O.orderedby = "unit test"
-		SSsupply_shuttle.requestlist += O
-		var/old_requisition = SSsupply_shuttle.requisition
-		SSsupply_shuttle.requisition = 1
-		cargo_acct.money += pack.cost
-		SSsupply_shuttle.confirm_order(O, null, SSsupply_shuttle.requestlist.len)
-		SSsupply_shuttle.requisition = old_requisition
-		var/list/delivered = list()
-		for(var/atom/movable/AM in order_area)
-			if(!(AM in before))
-				delivered += AM
-		if(O in SSsupply_shuttle.shoppinglist)
-			TEST_FAIL("an approved order wasn't delivered")
-			SSsupply_shuttle.shoppinglist -= O
-		else if(!delivered.len)
-			TEST_FAIL("an approved order didn't appear in [order_area.type]")
-		for(var/atom/movable/AM in delivered)
-			qdel(AM)
-
-	// Crew can ride along, and selling the hold leaves them, and anything they're in, alone
-	var/turf/hold_turf
-	for(var/turf/T in S.trade_contents())
-		if(!T.density && !(locate(/obj/structure) in T) && !(locate(/obj/machinery) in T))
-			hold_turf = T
-			break
-	if(!hold_turf)
-		TEST_FAIL("[S.name] has no free turf in its hold")
-		return
-	var/mob/living/carbon/human/rider = new(hold_turf)
-	rider.mind = new /datum/mind("unit test rider")
-	var/obj/structure/closet/crate/crate = new(hold_turf)
-	var/mob/living/carbon/human/stowaway = new(crate)
-	stowaway.mind = new /datum/mind("unit test stowaway")
-
-	var/old_moving = SSsupply_shuttle.moving
-	SSsupply_shuttle.moving = 0
-	if(!SSsupply_shuttle.can_move() && !SSsupply_shuttle.cant_move_reason)
-		TEST_FAIL("[S.name] won't move with crew aboard")
-	S.carries_passengers = FALSE
-	if(SSsupply_shuttle.can_move())
-		TEST_FAIL("a supply shuttle without carries_passengers moves with crew aboard")
-	S.carries_passengers = TRUE
-	SSsupply_shuttle.moving = old_moving
-
-	SSsupply_shuttle.sell()
-	if(QDELETED(rider) || rider.loc != hold_turf)
-		TEST_FAIL("selling the hold took a rider")
-	if(QDELETED(crate) || QDELETED(stowaway) || stowaway.loc != crate)
-		TEST_FAIL("selling the hold took a crate with someone inside")
-	qdel(stowaway)
-	qdel(crate)
-	qdel(rider)
+	if(S.call_time(2 MINUTES) != 2 MINUTES)
+		TEST_FAIL("A 2 minute supply call takes [S.call_time(2 MINUTES) / 10] s")

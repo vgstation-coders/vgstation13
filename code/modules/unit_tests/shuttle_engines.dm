@@ -265,6 +265,30 @@
 		if(E.status() != SHIP_ENGINE_BROKEN || E.thrust_now())
 			TEST_FAIL("A ruptured gas injector should be broken: [E.status_text()]")
 
+// A mapped injector with start_fuelled fills its fuel line once, with the ideal mix, as full as it goes without cutting out
+/datum/unit_test/shuttle_engines/start_fuelled/start()
+	var/obj/machinery/atmospherics/unary/engine_injector/unit_test/injector = allocate(/obj/machinery/atmospherics/unary/engine_injector/unit_test, get_test_turf(4, 5))
+	var/datum/gas_mixture/air = injector.air_contents
+	air.remove_ratio(1)
+	injector.build_network()
+	if(air.total_moles())
+		TEST_FAIL("A gas injector without start_fuelled filled itself with [air.total_moles()] mol")
+	injector.start_fuelled = TRUE
+	injector.build_network() // Nothing's connected: it fills its own gas
+	if(!near(air.return_pressure(), GAS_INJECTOR_FILL_PRESSURE, 1))
+		TEST_FAIL("A start_fuelled gas injector should start at [GAS_INJECTOR_FILL_PRESSURE] kPa, got [air.return_pressure()]")
+	if(injector.over_pressure())
+		TEST_FAIL("A start_fuelled gas injector starts over its maximum pressure, at [air.return_pressure()] kPa")
+	if(!near(gas_injector_mix_quality(air), 1))
+		TEST_FAIL("A start_fuelled gas injector should start with the ideal mix, its quality is [gas_injector_mix_quality(air)]")
+	if(injector.start_fuelled)
+		TEST_FAIL("A gas injector kept start_fuelled after filling")
+	air.remove_ratio(0.5)
+	var/left = air.total_moles()
+	injector.build_network()
+	if(air.total_moles() != left)
+		TEST_FAIL("A start_fuelled gas injector filled again when its pipes reconnected")
+
 /datum/unit_test/shuttle_engines/ion_bank/start()
 	var/turf/T = get_test_turf(2, 5)
 	var/obj/machinery/power/ion_bank/bank = allocate(/obj/machinery/power/ion_bank, T) // Faces south

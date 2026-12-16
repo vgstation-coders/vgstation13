@@ -28,7 +28,6 @@
 	load_map_elements = list(
 		/datum/map_element/fixedvault/lobby,
 		/datum/map_element/fixedvault/centcomm,
-		/datum/map_element/fixedvault/warehouse,
 		/datum/map_element/dungeon/mecha_graveyard
 	)
 	load_custom_fixedvaults = list(
@@ -43,13 +42,11 @@
 		/datum/map_element/shuttle/research_vessel,
 	)
 	enabled_jobs = list(/datum/job/trader)
-	// The Hospital Ship crews the geneticist and paramedic, and the Research Vessel the research director, scientist and
-	// xenoarchaeologist. Every job left enabled needs a start landmark (see odyssey/unit_tests.dm).
+	// The Hospital Ship crews the chief medical officer, chemist, geneticist, paramedic and virologist, and the Research Vessel
+	// the research director, scientist and xenoarchaeologist. Every job left enabled needs a start landmark (see odyssey/unit_tests.dm).
 	disabled_jobs = list(
 		/datum/job/ai,
 		/datum/job/chaplain,
-		/datum/job/chemist,
-		/datum/job/cmo,
 		/datum/job/detective,
 		/datum/job/hos,
 		/datum/job/hydro,

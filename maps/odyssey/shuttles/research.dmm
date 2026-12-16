@@ -1,157 +1,92 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
-"a" = (
-/turf/template_noop,
-/area/template_noop)
-"c" = (
-/obj/structure/closet/secure_closet/excavation{
-	req_access = null
-	},
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel/xenoarch)
-"d" = (
-/obj/machinery/computer/rdconsole{
-	dir = 4
-	},
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel)
-"e" = (
-/turf/simulated/wall/shuttle/panel/black,
-/area/shuttle/research_vessel)
-"f" = (
-/obj/structure/shuttle/diag_wall/diy/smooth/black{
-	anchored = 1;
-	dir = 8
-	},
-/turf/template_noop,
-/area/shuttle/research_vessel)
-"g" = (
+"am" = (
+/obj/machinery/recharge_station,
 /obj/machinery/light{
-	dir = 1
-	},
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel)
-"i" = (
-/obj/structure/shuttle/engine/heater{
-	dir = 1
-	},
-/obj/structure/window/reinforced/plasma{
-	dir = 2
+	dir = 8
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/research_vessel)
-"j" = (
-/obj/machinery/light{
-	dir = 4
-	},
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel)
-"k" = (
-/obj/machinery/r_n_d/fabricator/protolathe,
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel)
-"m" = (
-/obj/machinery/door/airlock/glass_research{
-	name = "Research Vessel Lab"
-	},
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel)
-"n" = (
-/obj/structure/bed/chair/office/dark{
-	dir = 1
-	},
-/obj/effect/landmark/start{
-	name = "Research Director"
-	},
-/turf/simulated/floor{
-	icon_state = "dark"
-	},
-/area/shuttle/research_vessel/bridge)
-"o" = (
-/obj/machinery/light{
-	dir = 4
-	},
-/turf/simulated/floor{
-	icon_state = "dark"
-	},
-/area/shuttle/research_vessel)
-"p" = (
+"au" = (
 /obj/structure/table,
-/obj/item/weapon/paper_bin,
-/obj/item/weapon/pen,
-/turf/simulated/floor{
-	icon_state = "dark"
+/obj/item/stack/sheet/metal{
+	amount = 50;
+	pixel_x = -6;
+	pixel_y = 5
 	},
-/area/shuttle/research_vessel/bridge)
-"q" = (
-/obj/machinery/suit_storage_unit/excavation,
+/obj/item/stack/sheet/glass/glass{
+	amount = 50;
+	pixel_x = -4;
+	pixel_y = 3
+	},
+/obj/item/weapon/storage/box/beakers{
+	pixel_x = 10;
+	pixel_y = 1
+	},
+/obj/item/weapon/reagent_containers/dropper{
+	pixel_x = 14;
+	pixel_y = -6
+	},
 /turf/simulated/floor{
-	icon_state = "dark"
+	dir = 10;
+	icon_state = "whitepurple"
 	},
 /area/shuttle/research_vessel)
-"r" = (
-/obj/machinery/r_n_d/fabricator/circuit_imprinter,
+"aL" = (
+/obj/effect/decal/warning_stripes{
+	dir = 1;
+	icon_state = "warning";
+	tag = "icon-warning (NORTH)"
+	},
+/obj/machinery/light{
+	dir = 4
+	},
 /turf/simulated/floor{
-	icon_state = "white"
+	dir = 4;
+	icon_state = "whitepurple"
 	},
 /area/shuttle/research_vessel)
-"s" = (
-/obj/structure/shuttle/diag_wall/diy/smooth/black{
-	anchored = 1;
-	dir = 2
+"aV" = (
+/obj/effect/decal/warning_stripes{
+	icon_state = "unloading"
+	},
+/turf/simulated/floor{
+	dir = 4;
+	icon_state = "whitepurple"
+	},
+/area/shuttle/research_vessel)
+"bs" = (
+/obj/structure/grille/window_spawner/reinforced/full,
+/obj/machinery/door/poddoor{
+	id_tag = "research_lockdown";
+	name = "Debris Shielding"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"bG" = (
+/obj/structure/shuttle/engine/propulsion/ion{
+	dir = 1
 	},
 /turf/template_noop,
 /area/shuttle/research_vessel)
-"t" = (
-/obj/structure/bookcase/manuals/xenoarchaeology,
-/turf/simulated/floor{
-	icon_state = "dark"
+"bO" = (
+/turf/template_noop,
+/area/template_noop)
+"bQ" = (
+/obj/structure/cable/yellow{
+	d2 = 2;
+	icon_state = "0-2"
 	},
+/obj/machinery/power/terminal{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/layer_adapter/scrubbers/hidden{
+	tag = "icon-adapter_4 (NORTH)";
+	dir = 1
+	},
+/turf/simulated/floor/plating,
 /area/shuttle/research_vessel)
-"u" = (
-/obj/structure/table,
-/obj/item/stack/sheet/metal{
-	amount = 50
-	},
-/obj/item/weapon/storage/toolbox/mechanical,
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel)
-"v" = (
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel/xenoarch)
-"w" = (
-/obj/machinery/suspension_gen,
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel/xenoarch)
-"z" = (
-/obj/structure/closet/secure_closet/scientist{
-	req_access = null
-	},
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel)
-"A" = (
-/obj/structure/bed/chair/office/light{
-	dir = 8
-	},
+"cw" = (
+/obj/structure/bed/chair/office/dark,
 /obj/effect/landmark/start{
 	name = "Scientist"
 	},
@@ -159,119 +94,140 @@
 	icon_state = "white"
 	},
 /area/shuttle/research_vessel)
-"B" = (
-/obj/structure/shuttle/diag_wall/diy/smooth/black{
-	anchored = 1;
-	dir = 4
-	},
-/turf/template_noop,
-/area/shuttle/research_vessel)
-"C" = (
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel)
-"D" = (
+"dg" = (
 /obj/structure/table,
-/obj/item/stack/sheet/glass/glass{
-	amount = 50
+/obj/item/weapon/storage/box/gloves{
+	pixel_x = 7;
+	pixel_y = 5
 	},
-/obj/item/weapon/storage/box/beakers,
-/obj/item/weapon/reagent_containers/dropper,
+/obj/item/clothing/glasses/scanner/science{
+	pixel_x = -3;
+	pixel_y = -1
+	},
 /turf/simulated/floor{
-	icon_state = "white"
+	dir = 9;
+	icon_state = "whitepurple"
 	},
 /area/shuttle/research_vessel)
-"E" = (
-/obj/machinery/r_n_d/destructive_analyzer,
+"dq" = (
+/obj/machinery/light{
+	dir = 8
+	},
 /turf/simulated/floor{
-	icon_state = "white"
+	dir = 8;
+	icon_state = "whitepurple"
 	},
 /area/shuttle/research_vessel)
-"H" = (
-/obj/structure/shuttle/diag_wall/diy/smooth/black{
-	anchored = 1;
-	dir = 1
+"eb" = (
+/obj/machinery/door/airlock/maintenance_hatch,
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
 	},
-/turf/template_noop,
-/area/shuttle/research_vessel)
-"I" = (
-/obj/machinery/artifact_scanpad,
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel/xenoarch)
-"J" = (
-/turf/simulated/floor{
-	icon_state = "dark"
-	},
-/area/shuttle/research_vessel)
-"K" = (
-/obj/structure/anomaly_container,
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel/xenoarch)
-"L" = (
-/obj/machinery/door/airlock/glass_command{
-	name = "Research Vessel Bridge"
-	},
-/turf/simulated/floor{
-	icon_state = "dark"
-	},
-/area/shuttle/research_vessel/bridge)
-"M" = (
-/obj/structure/grille/window_spawner/reinforced/full,
 /turf/simulated/floor/plating,
 /area/shuttle/research_vessel)
-"O" = (
-/obj/machinery/door/airlock/glass_research{
-	name = "Research Vessel Anomaly Lab"
-	},
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel/xenoarch)
-"P" = (
-/obj/machinery/light{
-	dir = 4
-	},
-/obj/machinery/artifact_harvester,
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel/xenoarch)
-"Q" = (
-/obj/item/device/core_sampler,
-/obj/item/weapon/storage/box/excavation,
+"eH" = (
 /obj/structure/table,
-/turf/simulated/floor{
-	icon_state = "white"
+/obj/item/weapon/storage/belt/slim{
+	pixel_y = 7;
+	pixel_x = -4
 	},
-/area/shuttle/research_vessel/xenoarch)
-"S" = (
+/obj/item/weapon/storage/toolbox/mechanical{
+	pixel_y = 1;
+	pixel_x = 2
+	},
+/obj/machinery/light,
+/turf/simulated/floor{
+	icon_state = "whitepurple"
+	},
+/area/shuttle/research_vessel)
+"fH" = (
+/obj/machinery/artifact_analyser,
+/obj/effect/decal/warning_stripes{
+	icon_state = "warning";
+	dir = 1
+	},
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "dark floor stripe";
+	tag = "icon-dark floor stripe (WEST)"
+	},
+/area/shuttle/research_vessel)
+"fJ" = (
 /obj/structure/closet/secure_closet/xenoarchaeologist{
 	req_access = null
 	},
 /turf/simulated/floor{
-	icon_state = "white"
+	dir = 8;
+	icon_state = "whitepurple"
 	},
-/area/shuttle/research_vessel/xenoarch)
-"U" = (
-/obj/structure/shuttle/engine/propulsion{
+/area/shuttle/research_vessel)
+"gg" = (
+/obj/structure/cable/yellow{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/structure/cable/yellow{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"gz" = (
+/obj/machinery/power/ion_bank{
 	dir = 1
 	},
-/turf/template_noop,
-/area/shuttle/research_vessel)
-"V" = (
-/obj/machinery/light{
-	dir = 4
+/obj/structure/window/reinforced/plasma{
+	dir = 1
 	},
+/obj/structure/cable{
+	d2 = 2;
+	icon_state = "0-2"
+	},
+/obj/machinery/door/poddoor{
+	id_tag = "research_engines";
+	name = "Research Shuttle Engines Blast Door"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"hW" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
-/area/shuttle/research_vessel/bridge)
-"W" = (
+/area/shuttle/research_vessel)
+"jH" = (
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 5
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"ll" = (
+/obj/machinery/door/airlock/glass_research{
+	name = "Research Vessel Lab"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "whitepurplefull"
+	},
+/area/shuttle/research_vessel)
+"lN" = (
 /obj/machinery/door/airlock/external{
 	name = "Research Vessel"
 	},
@@ -282,176 +238,1013 @@
 	icon_state = "dark"
 	},
 /area/shuttle/research_vessel)
-"X" = (
-/obj/structure/bed/chair/office/light{
-	dir = 8
-	},
-/obj/effect/landmark/start{
-	name = "Xenoarchaeologist"
+"lQ" = (
+/obj/machinery/r_n_d/fabricator/mech{
+	output_dir = 1
 	},
 /turf/simulated/floor{
-	icon_state = "white"
+	dir = 6;
+	icon_state = "whitepurple"
 	},
-/area/shuttle/research_vessel/xenoarch)
-"Y" = (
-/obj/machinery/light{
-	dir = 8
-	},
-/obj/machinery/artifact_analyser,
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/research_vessel/xenoarch)
-"Z" = (
-/obj/machinery/computer/shuttle_control/research_vessel{
+/area/shuttle/research_vessel)
+"mg" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
 	dir = 2
+	},
+/turf/template_noop,
+/area/shuttle/research_vessel)
+"mQ" = (
+/obj/machinery/power/terminal,
+/obj/structure/cable/yellow,
+/obj/structure/cable/yellow{
+	d1 = 1;
+	d2 = 4;
+	icon_state = "1-4"
+	},
+/obj/structure/cable/yellow{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
+	},
+/obj/structure/cable/yellow{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/machinery/atmospherics/binary/valve/layered{
+	piping_layer = 4;
+	dir = 4;
+	icon_state = "hvalve1";
+	open = 1;
+	name = "Waste Valve"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"nl" = (
+/obj/machinery/light{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 9
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 9
+	},
+/obj/machinery/alarm{
+	dir = 8;
+	pixel_x = 24
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
-/area/shuttle/research_vessel/bridge)
+/area/shuttle/research_vessel)
+"nn" = (
+/obj/structure/grille/window_spawner/reinforced/full,
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"nY" = (
+/obj/machinery/door/airlock/glass_research{
+	name = "Research Vessel Anomaly Lab"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "whitepurplefull"
+	},
+/area/shuttle/research_vessel)
+"oE" = (
+/obj/structure/cable/yellow{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/machinery/atmospherics/unary/vent_pump/on/layered,
+/obj/machinery/atmospherics/unary/vent_scrubber/layered{
+	on = 1
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"pa" = (
+/obj/structure/cable/yellow{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/structure/cable/yellow{
+	d1 = 1;
+	d2 = 4;
+	icon_state = "1-4"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 10
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"po" = (
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden/layered{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 10;
+	tag = ""
+	},
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 8;
+	icon_state = "2-8"
+	},
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 4;
+	icon_state = "2-4"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"qZ" = (
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"ri" = (
+/obj/machinery/power/rosa{
+	dir = 1;
+	id_tag = "research_rosa"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/turf/simulated/wall/shuttle/panel/black,
+/area/shuttle/research_vessel)
+"rj" = (
+/obj/machinery/artifact_harvester,
+/obj/machinery/light,
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "dark floor stripe";
+	tag = "icon-dark floor stripe (WEST)"
+	},
+/area/shuttle/research_vessel)
+"rY" = (
+/obj/structure/closet/crate/bin,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"sV" = (
+/obj/structure/catwalk,
+/obj/machinery/atmospherics/unary/vent,
+/turf/template_noop,
+/area/shuttle/research_vessel)
+"ta" = (
+/obj/structure/flora/pottedplant/random{
+	icon_state = "plant-20"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"tX" = (
+/obj/machinery/r_n_d/fabricator/protolathe,
+/turf/simulated/floor{
+	dir = 4;
+	icon_state = "dark vault stripe"
+	},
+/area/shuttle/research_vessel)
+"us" = (
+/obj/machinery/power/battery/smes{
+	chargemode = 2
+	},
+/obj/structure/cable{
+	d2 = 4;
+	icon_state = "0-4"
+	},
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"uv" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 6
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 6
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"uw" = (
+/obj/machinery/vending/cigarette,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"uK" = (
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "dark vault stripe"
+	},
+/area/shuttle/research_vessel)
+"vt" = (
+/obj/structure/closet/secure_closet/excavation{
+	req_access = null
+	},
+/obj/item/weapon/storage/box/excavation,
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "whitepurple"
+	},
+/area/shuttle/research_vessel)
+"vH" = (
+/obj/structure/cable/yellow{
+	d1 = 1;
+	d2 = 4;
+	icon_state = "1-4"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 5
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"vU" = (
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"wc" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "whitepurplefull"
+	},
+/area/shuttle/research_vessel)
+"xy" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"yf" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 4;
+	icon_state = "1-4"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"zP" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"Ao" = (
+/obj/effect/decal/warning_stripes{
+	dir = 1;
+	icon_state = "warning";
+	tag = "icon-warning (NORTH)"
+	},
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "whitepurple"
+	},
+/area/shuttle/research_vessel)
+"AF" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 8;
+	icon_state = "2-8"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"AY" = (
+/obj/structure/cable/yellow{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
+	},
+/obj/machinery/atmospherics/binary/pump{
+	name = "Air Intake";
+	icon_state = "intact_on";
+	on = 1
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"Bn" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"BU" = (
+/obj/structure/cable/yellow{
+	d2 = 2;
+	icon_state = "0-2"
+	},
+/obj/machinery/power/terminal{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"Cc" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 8
+	},
+/turf/template_noop,
+/area/shuttle/research_vessel)
+"Cf" = (
+/turf/simulated/floor,
+/area/shuttle/research_vessel)
+"Cj" = (
+/obj/structure/table,
+/obj/item/weapon/paper_bin{
+	pixel_y = 12;
+	pixel_x = -5
+	},
+/obj/item/weapon/pen{
+	pixel_y = 7;
+	pixel_x = -7
+	},
+/obj/item/device/mmi/posibrain{
+	pixel_x = 7;
+	pixel_y = 1
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"Di" = (
+/turf/simulated/wall/shuttle/panel/black,
+/area/shuttle/research_vessel)
+"Fu" = (
+/obj/structure/anomaly_container,
+/turf/simulated/floor{
+	dir = 4;
+	icon_state = "whitepurple"
+	},
+/area/shuttle/research_vessel)
+"Fw" = (
+/obj/machinery/atmospherics/unary/vent_scrubber/layered{
+	dir = 1;
+	on = 1
+	},
+/obj/machinery/atmospherics/unary/vent_pump/on/layered{
+	dir = 1
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"Fz" = (
+/obj/item/clothing/suit/bio_suit/anomaly{
+	pixel_y = 1;
+	pixel_x = 3
+	},
+/obj/item/clothing/head/bio_hood/anomaly{
+	pixel_y = 5;
+	pixel_x = -7
+	},
+/obj/structure/table,
+/obj/machinery/light{
+	dir = 1
+	},
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "whitepurple"
+	},
+/area/shuttle/research_vessel)
+"FL" = (
+/turf/simulated/floor{
+	dir = 4;
+	icon_state = "whitepurple"
+	},
+/area/shuttle/research_vessel)
+"FT" = (
+/obj/machinery/r_n_d/fabricator/circuit_imprinter,
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "dark vault corner"
+	},
+/area/shuttle/research_vessel)
+"Hm" = (
+/obj/machinery/suspension_gen{
+	dir = 8
+	},
+/turf/simulated/floor{
+	dir = 4;
+	icon_state = "whitepurple"
+	},
+/area/shuttle/research_vessel)
+"Iu" = (
+/obj/machinery/power/rosa{
+	dir = 1;
+	id_tag = "research_rosa"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/turf/simulated/wall/shuttle/panel/black,
+/area/shuttle/research_vessel)
+"IB" = (
+/obj/machinery/light{
+	dir = 1
+	},
+/obj/machinery/r_n_d/destructive_analyzer,
+/turf/simulated/floor{
+	icon_state = "dark vault stripe"
+	},
+/area/shuttle/research_vessel)
+"II" = (
+/obj/machinery/atmospherics/unary/tank/air{
+	dir = 8
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"IP" = (
+/obj/structure/cable/yellow{
+	d2 = 2;
+	icon_state = "0-2"
+	},
+/obj/machinery/power/terminal{
+	dir = 1
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"IU" = (
+/obj/machinery/power/port_gen/pacman,
+/obj/item/stack/sheet/mineral/plasma{
+	amount = 10
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"JL" = (
+/obj/effect/landmark/start{
+	name = "Xenoarchaeologist"
+	},
+/obj/effect/decal/warning_stripes{
+	icon_state = "warning";
+	dir = 1
+	},
+/obj/structure/bed/chair/office/light{
+	dir = 4
+	},
+/turf/simulated/floor,
+/area/shuttle/research_vessel)
+"Ka" = (
+/obj/structure/bed/chair/office/dark{
+	dir = 1
+	},
+/obj/effect/landmark/start{
+	name = "Research Director"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"Lk" = (
+/obj/machinery/atmospherics/unary/vent_pump/on/layered{
+	dir = 8
+	},
+/obj/machinery/atmospherics/unary/vent_scrubber/layered{
+	dir = 8;
+	on = 1
+	},
+/turf/simulated/floor{
+	icon_state = "whitepurplefull"
+	},
+/area/shuttle/research_vessel)
+"Ls" = (
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/machinery/atmospherics/pipe/layer_adapter/supply/hidden{
+	dir = 4
+	},
+/obj/machinery/space_heater,
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"Ly" = (
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/structure/reagent_dispensers/fueltank,
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"LD" = (
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"LE" = (
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "whitepurple"
+	},
+/area/shuttle/research_vessel)
+"Ma" = (
+/obj/structure/catwalk,
+/obj/machinery/atmospherics/unary/vent_pump{
+	canSpawnMice = 0;
+	on = 1;
+	internal_pressure_bound = 4000;
+	pressure_checks = 2;
+	pump_direction = 0
+	},
+/turf/template_noop,
+/area/shuttle/research_vessel)
+"MK" = (
+/obj/machinery/door/airlock/glass_command{
+	name = "Research Vessel Bridge"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"MN" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/obj/machinery/power/apc{
+	dir = 4;
+	pixel_x = 27
+	},
+/obj/structure/cable{
+	icon_state = "0-1"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"Ny" = (
+/obj/machinery/door/airlock/external{
+	name = "Emergency Exit";
+	locked = 1;
+	id_tag = "research_emgy_exit";
+	icon_state = "door_locked";
+	frequency = 1331
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"NQ" = (
+/obj/machinery/vending/coffee,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"NY" = (
+/obj/machinery/computer/rdconsole{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "dark vault corner"
+	},
+/area/shuttle/research_vessel)
+"Pb" = (
+/obj/structure/anomaly_container,
+/turf/simulated/floor{
+	dir = 5;
+	icon_state = "whitepurple"
+	},
+/area/shuttle/research_vessel)
+"Pg" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 4;
+	icon_state = "2-4"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"Pu" = (
+/obj/machinery/suit_storage_unit/excavation,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"PO" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"QA" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 1
+	},
+/turf/template_noop,
+/area/shuttle/research_vessel)
+"QP" = (
+/obj/structure/shuttle/diag_wall/diy/smooth/black{
+	anchored = 1;
+	dir = 4
+	},
+/turf/template_noop,
+/area/shuttle/research_vessel)
+"Ry" = (
+/obj/structure/bed/chair/office/light{
+	dir = 1
+	},
+/turf/simulated/floor{
+	dir = 4;
+	icon_state = "dark vault stripe"
+	},
+/area/shuttle/research_vessel)
+"So" = (
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden,
+/obj/machinery/space_heater/air_conditioner,
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"TG" = (
+/obj/machinery/power/rosa{
+	dir = 1;
+	id_tag = "research_rosa"
+	},
+/turf/simulated/wall/shuttle/panel/black,
+/area/shuttle/research_vessel)
+"Uo" = (
+/obj/structure/reagent_dispensers/watertank,
+/obj/machinery/light{
+	dir = 4
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"VA" = (
+/obj/machinery/artifact_scanpad,
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "dark-markings"
+	},
+/area/shuttle/research_vessel)
+"VB" = (
+/obj/machinery/computer/shuttle_control/research_vessel{
+	dir = 2
+	},
+/obj/machinery/access_button{
+	pixel_x = -24;
+	pixel_y = -8;
+	name = "ROSA Control";
+	master_tag = "research_rosa";
+	command = "toggle";
+	master_active = 0
+	},
+/obj/machinery/door_control{
+	name = "Research Shuttle Lockdown";
+	id_tag = "research_lockdown";
+	pixel_x = -24
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"VI" = (
+/obj/machinery/atmospherics/unary/vent_scrubber/layered{
+	dir = 4;
+	on = 1
+	},
+/obj/machinery/atmospherics/unary/vent_pump/on/layered{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"VQ" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
+	},
+/turf/simulated/floor{
+	dir = 4;
+	icon_state = "whitepurple"
+	},
+/area/shuttle/research_vessel)
+"VY" = (
+/obj/effect/decal/warning_stripes{
+	dir = 1;
+	icon_state = "warning";
+	tag = "icon-warning (NORTH)"
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/research_vessel)
+"Wo" = (
+/turf/simulated/floor{
+	icon_state = "dark vault full"
+	},
+/area/shuttle/research_vessel)
+"WQ" = (
+/obj/machinery/atmospherics/pipe/manifold4w/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/manifold4w/scrubbers/hidden/layered,
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
+"XQ" = (
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 5
+	},
+/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden/layered,
+/obj/machinery/door_control{
+	name = "Engine Blast Door Control";
+	id_tag = "research_engines";
+	pixel_y = -24;
+	pixel_x = -6
+	},
+/obj/machinery/door_control{
+	id_tag = "research_emgy_exit";
+	name = "Emergency Exit Bolt Control";
+	normaldoorcontrol = 1;
+	pixel_x = 6;
+	specialfunctions = 4;
+	pixel_y = -24
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/research_vessel)
+"YV" = (
+/obj/machinery/artifact_scanpad,
+/obj/effect/decal/warning_stripes{
+	icon_state = "warning";
+	dir = 1
+	},
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "dark-markings"
+	},
+/area/shuttle/research_vessel)
+"Zu" = (
+/turf/simulated/floor{
+	icon_state = "whitepurplefull"
+	},
+/area/shuttle/research_vessel)
+"ZI" = (
+/obj/machinery/light{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/research_vessel)
 
 (1,1,1) = {"
-a
-f
-e
-M
-e
-M
-e
-M
-e
-s
+bO
+Cc
+Di
+Di
+Di
+Di
+Di
+bs
+Di
+bs
+Di
+bs
+Di
+mg
 "}
 (2,1,1) = {"
-a
-e
-k
-C
-d
-C
-C
-C
-u
-e
+bG
+gz
+yf
+am
+IU
+Di
+NY
+Ry
+tX
+Ao
+LE
+LE
+au
+Di
 "}
 (3,1,1) = {"
-a
-e
-g
-C
-A
-C
-C
-C
-D
-e
+bG
+gz
+AF
+Bn
+yf
+Di
+IB
+Wo
+Wo
+VY
+VI
+cw
+eH
+Di
 "}
 (4,1,1) = {"
-a
-e
-r
-E
-C
-C
-C
-j
-z
-e
+sV
+ri
+bQ
+vH
+Ly
+Di
+FT
+uK
+uK
+aL
+VQ
+aV
+lQ
+Di
 "}
 (5,1,1) = {"
-U
-i
-e
-e
-e
-e
-m
-e
-e
-e
+bO
+TG
+IP
+mQ
+us
+Di
+Di
+Di
+Di
+Di
+ll
+Di
+Di
+Di
 "}
 (6,1,1) = {"
-U
-i
-Z
-n
-e
-t
-J
-J
-J
-W
+bO
+TG
+IP
+pa
+jH
+nn
+VB
+Ka
+Di
+Pu
+xy
+uw
+NQ
+Di
 "}
 (7,1,1) = {"
-U
-i
-p
-V
-L
-J
-J
-o
-q
-e
+bO
+Ny
+vU
+oE
+XQ
+Di
+Cj
+uv
+MK
+hW
+WQ
+Fw
+LD
+lN
 "}
 (8,1,1) = {"
-U
-i
-e
-e
-e
-e
-O
-e
-e
-e
+bO
+TG
+IP
+gg
+po
+eb
+MN
+nl
+Di
+rY
+xy
+ZI
+ta
+Di
 "}
 (9,1,1) = {"
-a
-e
-c
-v
-Q
-w
-v
-Y
-I
-e
+bO
+TG
+IP
+gg
+Ls
+Di
+Di
+Di
+Di
+Di
+nY
+Di
+Di
+Di
 "}
 (10,1,1) = {"
-a
-e
-S
-v
-v
-v
-v
-X
-v
-e
+Ma
+Iu
+BU
+AY
+So
+Di
+dg
+fJ
+vt
+dq
+wc
+JL
+Cf
+Di
 "}
 (11,1,1) = {"
-a
-e
-K
-K
-v
-v
-v
-P
-I
-e
+bG
+gz
+Pg
+Bn
+zP
+Di
+Fz
+qZ
+qZ
+qZ
+Lk
+fH
+rj
+Di
 "}
 (12,1,1) = {"
-a
-H
-e
-M
-e
-M
-e
-M
-e
-B
+bG
+gz
+PO
+Uo
+II
+Di
+Pb
+Fu
+Hm
+FL
+Zu
+YV
+VA
+Di
+"}
+(13,1,1) = {"
+bO
+QA
+Di
+Di
+Di
+Di
+Di
+bs
+Di
+bs
+Di
+bs
+Di
+QP
 "}

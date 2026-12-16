@@ -12,13 +12,6 @@ var/global/datum/shuttle/supply/cargo_shuttle = new(starting_area = /area/shuttl
 	var/datum/shuttle/serves_ship = null
 	var/obj/docking_port/destination/ship_home_port = null
 
-	// Where bought crates appear, if not in the shuttle's hold. The Odyssey's Cargo Freighter has its orders delivered
-	// to a warehouse floor at dock_centcom as soon as they're approved, for the crew to fly out and load.
-	var/area/order_area = null
-
-	// If set, crew can ride along while the shuttle is called or sent. Otherwise it won't move with anyone aboard.
-	var/carries_passengers = FALSE
-
 	pre_flight_delay = 0
 	destroy_everything = 1 //The cargo shuttle should never be cancelled because of something in the way
 	cooldown = 0
@@ -61,6 +54,30 @@ var/global/datum/shuttle/supply/cargo_shuttle = new(starting_area = /area/shuttl
 		return FALSE
 	return move_to_dock(dock_station)
 
+/**
+ * Deciseconds a call from Central Command takes: base everywhere but on a map with a chart (the overmap) that has both
+ * docks on it. There a run to dock_station takes base, and a run out to serves_ship takes longer or shorter in
+ * proportion as the ship is further from dock_centcom's chart point than dock_station is, or closer. It's never shorter
+ * than the chart's shortest trip, unless base is.
+ */
+/datum/shuttle/supply/proc/call_time(base = SSsupply_shuttle.movetime)
+	var/datum/overmap/OM = SSovermap?.overmap
+	if(!OM)
+		return base
+	var/datum/overmap_object/centcom = OM.object_for_port(dock_centcom)
+	var/datum/overmap_object/station = OM.object_for_port(dock_station)
+	if(!centcom || !station)
+		return base
+	var/usual_distance = centcom.distance_to(station)
+	if(usual_distance <= 0)
+		return base
+	var/datum/overmap_object/destination = station
+	if(docks_with_ship())
+		destination = serves_ship.overmap_ship
+		if(!destination)
+			return base
+	return max(base * centcom.distance_to(destination) / usual_distance, min(base, OM.min_travel_time))
+
 // Moves the shuttle back to Central Command. Returns TRUE if it got there.
 /datum/shuttle/supply/proc/go_to_centcom()
 	if(!dock_centcom)
@@ -77,36 +94,12 @@ var/global/datum/shuttle/supply/cargo_shuttle = new(starting_area = /area/shuttl
 /datum/shuttle/supply/proc/has_trade_area(area/A)
 	return has_area(A) && !istype(A, /area/shuttle/supply/no_trade)
 
-// The turfs bought crates can appear on: order_area if set, otherwise the hold
-/datum/shuttle/supply/proc/order_turfs()
-	. = list()
-	if(order_area)
-		for(var/turf/T in order_area)
-			. += T
-		return
-	for(var/turf/T in trade_contents())
-		. += T
-
-// True if AM is, holds or has buckled a mob that is or was player-controlled. Passengers and anything they're in are never sold.
-/proc/is_supply_passenger(atom/movable/AM)
-	if(ismob(AM))
-		var/mob/M = AM
-		if(M.key || M.ckey || M.mind)
-			return TRUE
-	for(var/mob/M in get_contents_in_object(AM, /mob))
-		if(M.key || M.ckey || M.mind)
-			return TRUE
-	for(var/mob/M in AM.locked_atoms)
-		if(M.key || M.ckey || M.mind)
-			return TRUE
-	return FALSE
-
 /obj/docking_port/destination/supply/centcom
 	areaname = "centcom loading bay"
 
 /obj/docking_port/destination/supply/station
 	areaname = "cargo bay"
 
-// Parts of the supply shuttle whose contents are never sold, and where bought crates never appear, like a crew cabin.
+// Parts of the supply shuttle whose contents are never sold, and where bought crates never appear, like the Cargo Freighter's ore processing.
 /area/shuttle/supply/no_trade
 	name = "supply shuttle cabin"

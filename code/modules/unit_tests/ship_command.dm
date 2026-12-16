@@ -249,11 +249,6 @@
 		)
 	for(var/obj/machinery/computer/shuttle_control/C in ship.control_consoles)
 		named["[C.type]"] = C.name
-	var/engines = 0
-	for(var/obj/structure/shuttle/engine/propulsion/odyssey/E in ship.shuttle_contents())
-		named["engine [++engines]"] = E.name
-	if(!engines)
-		fail("The [ship.name] has no engines")
 	for(var/thing in named)
 		if(!findtextEx(named[thing], "NTEV Unittest") || findtextEx(named[thing], old_name))
 			fail("Renaming the ship left [thing] as \"[named[thing]]\"")

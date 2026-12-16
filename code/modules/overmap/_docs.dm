@@ -28,6 +28,10 @@ Scope of v1
   mothership and the craft's `home_port` are always in reach, so it can't be stranded. The transfer shuttle only
   sets out for the Odyssey while it is parked in deep space, and turns back if the Odyssey leaves on the way.
 - The round-end Recall Jump stays special: CentComm is not on the chart and the jump takes over from any course.
+- A map can chart one docking port apart from its vLevel (add_dock_site()). The Odyssey charts Central Command's supply
+  dock as the NT Supply Depot, a fixed distance from the Orbital Reef. It shows on the chart, but no course can be
+  plotted to it. The supply shuttle still gets there on its own run, and a call takes as long as the station end is
+  far from the depot (/datum/shuttle/supply/proc/call_time()).
 
 Coordinates and time
 --------------------
@@ -40,6 +44,7 @@ Objects (code/modules/overmap/objects.dm, ship.dm)
 /datum/overmap_object                 name, kind, sprite (icons/ui/overmap/overmap.dmi), x/y, secret
 	/poi                              owns one or more vLevels (vz.overmap_poi points back)
 		/site                         fixed places: the outpost, derelict, DJ sat, vox parking...
+		/dock                         one docking port charted apart from its vLevel (port.overmap_poi points back)
 		/planet                       a generated planet; visible unless planet.hidden
 		/encounter                    a scanner encounter zone
 		/deep_space                   invisible; where a ship that stopped in empty space is parked
@@ -48,9 +53,10 @@ Objects (code/modules/overmap/objects.dm, ship.dm)
 A docking port resolves to an overmap object through /datum/overmap/proc/object_for_port():
 1. a port aboard a tracked ship (shuttle.docking_ports_aboard) -> that ship
 2. a ship's own parking port -> its deep_space PoI
-3. otherwise the port's vLevel -> vz.overmap_poi
-4. any other port in a ship's parking vLevel (a dock made to dock alongside it) -> that ship's deep_space PoI
-5. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
+3. a port charted apart from its vLevel -> port.overmap_poi
+4. otherwise the port's vLevel -> vz.overmap_poi
+5. any other port in a ship's parking vLevel (a dock made to dock alongside it) -> that ship's deep_space PoI
+6. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
 
 An idle ship sits on its `anchor` (the object its current port resolves to) and follows it, so a shuttle docked
 to the Odyssey moves with the Odyssey. A travelling ship moves toward its target each SSovermap tick; if the
@@ -76,8 +82,10 @@ Travel flow
 Engines (code/modules/overmap/engines)
 --------------------------------------
 A ship opts in with ship.use_engines(rated, free), which a map calls from configure_ship() once the ship's engines
-are on the map. No map does yet; an admin can put a ship on engines from its console's Admin Controls, which also
-sets down a fuelled gas injector and a charged ion capacitor bank aboard. Ships that don't opt in fly as before.
+are on the map. The Odyssey does; an admin can put any other ship on engines from its console's Admin Controls, which
+also sets down a fuelled gas injector and a charged ion capacitor bank aboard. Ships that don't opt in fly as before.
+Mapped engines start full: ion banks on the map at round start are charged, and gas injectors mapped with
+`start_fuelled` fill their fuel line with the ideal mix to GAS_INJECTOR_FILL_PRESSURE.
 
 - Engines: each engine machine holds a /datum/ship_engine. The gas injector burns plasma and oxygen from the pipe
   behind it; the ion capacitor bank runs off a battery that charges from the cable knot under it, or fast from shore

@@ -1,111 +1,251 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
-"at" = (
-/obj/structure/bed/chair/vehicle/wheelchair,
+"an" = (
+/obj/structure/table,
+/obj/item/weapon/storage/box/beakers{
+	pixel_x = 3;
+	pixel_y = 8
+	},
+/obj/item/weapon/reagent_containers/glass/beaker/large{
+	pixel_x = -5;
+	pixel_y = 3
+	},
+/obj/item/weapon/reagent_containers/hypospray{
+	pixel_x = 7;
+	pixel_y = 6
+	},
+/obj/item/weapon/reagent_containers/hypospray{
+	pixel_x = 8;
+	pixel_y = 4
+	},
 /turf/simulated/floor{
-	icon_state = "white"
+	icon_state = "showroomfloor"
+	},
+/area/shuttle/hospital)
+"at" = (
+/obj/machinery/dna_scannernew,
+/obj/structure/railing{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "dark blue stripe";
+	dir = 5
 	},
 /area/shuttle/hospital)
 "aS" = (
-/obj/machinery/door/airlock/glass_medical{
-	name = "Isolation";
-	req_access_txt = "39"
+/obj/structure/cable/yellow{
+	d1 = 1;
+	d2 = 4;
+	icon_state = "1-4"
 	},
-/turf/simulated/floor{
-	icon_state = "white"
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 6
 	},
-/area/shuttle/hospital/isolation)
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 6
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
+"bt" = (
+/obj/machinery/space_heater,
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "bA" = (
-/obj/machinery/light{
-	dir = 4
+/obj/structure/table,
+/obj/item/clothing/gloves/latex{
+	pixel_y = -2;
+	pixel_x = -10
 	},
+/obj/item/weapon/storage/box/syringes{
+	pixel_x = 14;
+	pixel_y = 8
+	},
+/obj/item/weapon/storage/box/beakers{
+	pixel_y = 3;
+	pixel_x = 3
+	},
+/obj/item/clothing/glasses/scanner/science{
+	pixel_x = 10;
+	pixel_y = -2
+	},
+/obj/item/weapon/reagent_containers/spray/cleaner{
+	pixel_y = 7;
+	pixel_x = 13
+	},
+/obj/item/clothing/glasses/hud/health{
+	pixel_x = 10;
+	pixel_y = -2
+	},
+/obj/item/weapon/storage/box/monkeycubes,
 /turf/simulated/floor{
-	icon_state = "white"
+	dir = 2;
+	icon_state = "dark vault stripe"
 	},
-/area/shuttle/hospital/virology)
+/area/shuttle/hospital)
 "bJ" = (
-/obj/machinery/atmospherics/pipe/manifold/insulated/hidden/blue{
+/obj/machinery/portable_atmospherics/canister/oxygen,
+/obj/machinery/atmospherics/unary/portables_connector{
 	dir = 4
 	},
 /turf/simulated/floor{
-	icon_state = "cmo"
+	dir = 8;
+	icon_state = "barber"
 	},
 /area/shuttle/hospital)
 "cx" = (
-/obj/structure/railing{
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 4;
+	icon_state = "1-4"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 5
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 5
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/hospital)
+"cL" = (
+/obj/structure/wc/sink{
+	dir = 8;
+	pixel_x = -12;
+	pixel_y = 2
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/hospital)
+"cR" = (
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden/layered{
 	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden/layered{
+	dir = 8
+	},
+/obj/structure/reagent_dispensers/fueltank,
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
+"cZ" = (
+/obj/structure/bed/chair/office/light{
+	dir = 1
+	},
+/obj/effect/landmark/start{
+	name = "Geneticist"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/hospital)
+"dI" = (
+/obj/machinery/light{
+	dir = 2
+	},
+/obj/structure/bed/chair/office/dark{
+	dir = 4
+	},
+/obj/effect/landmark/start{
+	name = "Chemist"
 	},
 /turf/simulated/floor{
 	icon_state = "showroomfloor"
 	},
 /area/shuttle/hospital)
 "ei" = (
-/obj/structure/table,
-/obj/item/weapon/storage/box/syringes{
-	pixel_x = 4;
-	pixel_y = 8
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
 	},
-/obj/item/weapon/storage/box/beakers,
-/obj/item/weapon/reagent_containers/glass/bottle/mutagen{
-	pixel_x = 9
-	},
-/obj/item/clothing/glasses/scanner/science{
-	pixel_x = 4;
-	pixel_y = -12
-	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
 /turf/simulated/floor{
 	icon_state = "white"
 	},
-/area/shuttle/hospital/virology)
+/area/shuttle/hospital)
 "fT" = (
-/obj/machinery/atmospherics/unary/cryo_cell,
+/obj/structure/closet/wardrobe/virology_white,
+/obj/structure/window/reinforced{
+	dir = 1
+	},
 /turf/simulated/floor{
-	icon_state = "cmo"
+	icon_state = "dark vault full"
 	},
 /area/shuttle/hospital)
 "ib" = (
+/obj/structure/railing{
+	dir = 4
+	},
 /turf/simulated/floor{
-	icon_state = "cmo"
+	icon_state = "dark blue stripe";
+	dir = 4
 	},
 /area/shuttle/hospital)
+"id" = (
+/obj/machinery/power/port_gen/pacman,
+/obj/item/stack/sheet/mineral/plasma{
+	amount = 10
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "ir" = (
+/obj/effect/landmark/start{
+	name = "Chief Medical Officer"
+	},
 /obj/structure/bed/chair/office/dark{
 	dir = 4
 	},
-/obj/effect/landmark/start{
-	name = "Virologist"
+/obj/structure/cable{
+	d2 = 8;
+	icon_state = "0-8"
+	},
+/obj/machinery/power/apc{
+	pixel_y = 24;
+	dir = 1
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
-/area/shuttle/hospital/bridge)
+/area/shuttle/hospital)
 "iw" = (
-/obj/structure/shuttle/engine/heater{
+/obj/structure/cable{
+	d2 = 2;
+	icon_state = "0-2"
+	},
+/obj/machinery/power/ion_bank{
 	dir = 1
 	},
 /obj/structure/window/reinforced/plasma{
-	dir = 2
+	dir = 1
+	},
+/obj/machinery/door/poddoor{
+	id_tag = "med_engines";
+	name = "Hospital Shuttle Engines Blast Door"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/hospital)
 "iG" = (
-/obj/structure/bed,
-/obj/item/weapon/bedsheet/green,
-/obj/machinery/light/small{
-	dir = 1
+/obj/machinery/vending/wallmed1{
+	name = "Emergency NanoMed";
+	pixel_x = -24
 	},
 /turf/simulated/floor{
-	icon_state = "white"
+	icon_state = "dark"
 	},
-/area/shuttle/hospital/isolation)
+/area/shuttle/hospital)
+"iT" = (
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "jk" = (
-/obj/machinery/atmospherics/pipe/simple/insulated/hidden/blue{
-	dir = 9
-	},
-/obj/machinery/light{
-	dir = 2
+/obj/machinery/atmospherics/unary/cold_sink/freezer{
+	current_temperature = 80;
+	on = 1;
+	dir = 4
 	},
 /turf/simulated/floor{
-	icon_state = "cmo"
+	dir = 8;
+	icon_state = "barber"
 	},
 /area/shuttle/hospital)
 "jv" = (
@@ -115,78 +255,147 @@
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
-/area/shuttle/hospital/bridge)
+/area/shuttle/hospital)
 "jA" = (
-/mob/living/carbon/monkey,
 /turf/simulated/floor{
-	icon_state = "white"
+	icon_state = "dark vault full"
 	},
-/area/shuttle/hospital/virology)
+/area/shuttle/hospital)
 "jP" = (
-/obj/machinery/door/airlock/medical{
-	autoclose = 0;
-	frequency = 1449;
-	icon_state = "door_locked";
-	id_tag = "virology_airlock_exterior";
-	locked = 1;
-	name = "Virology Exterior Airlock";
-	req_access_txt = "39"
+/obj/machinery/door/airlock/glass,
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
 /turf/simulated/floor{
 	icon_state = "white"
 	},
-/area/shuttle/hospital/virology)
+/area/shuttle/hospital)
+"jZ" = (
+/obj/structure/table,
+/obj/item/weapon/storage/lockbox/vials{
+	pixel_x = 6;
+	pixel_y = 8
+	},
+/obj/item/weapon/storage/fancy/vials{
+	pixel_x = -1;
+	pixel_y = 4
+	},
+/obj/item/weapon/reagent_containers/dropper,
+/obj/item/weapon/reagent_containers/glass/bottle/mutagen{
+	pixel_x = 5
+	},
+/obj/item/weapon/book/manual/virology_encyclopedia{
+	pixel_x = -4;
+	pixel_y = 7
+	},
+/obj/item/weapon/book/manual/virology_guide{
+	pixel_y = 12;
+	pixel_x = 3
+	},
+/obj/machinery/computer/med_data/laptop{
+	pixel_y = 8;
+	pixel_x = 5
+	},
+/obj/structure/reagent_dispensers/virusfood{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 6;
+	icon_state = "dark vault stripe"
+	},
+/area/shuttle/hospital)
 "kQ" = (
-/obj/machinery/computer/med_data{
-	dir = 8
+/obj/structure/bed/chair/office/dark{
+	dir = 1
+	},
+/obj/effect/landmark/start{
+	name = "Paramedic"
 	},
 /turf/simulated/floor{
 	icon_state = "showroomfloor"
 	},
 /area/shuttle/hospital)
 "kY" = (
-/obj/structure/table,
-/obj/item/critter_cage/with_mouse{
-	pixel_y = 5
+/obj/machinery/computer/diseasesplicer,
+/turf/simulated/floor{
+	dir = 10;
+	icon_state = "dark vault stripe"
 	},
-/obj/item/weapon/folder/white{
-	pixel_x = -6;
-	pixel_y = 6
+/area/shuttle/hospital)
+"lg" = (
+/obj/structure/rack,
+/obj/item/weapon/storage/firstaid/regular{
+	pixel_y = 3;
+	pixel_x = 1
 	},
-/obj/item/weapon/paper_bin/white,
-/obj/item/weapon/reagent_containers/syringe/antiviral{
-	pixel_x = 8;
-	pixel_y = 12
+/obj/item/weapon/storage/firstaid/toxin{
+	pixel_y = 1;
+	pixel_x = 5
+	},
+/obj/item/weapon/storage/box/bodybags{
+	pixel_x = 9;
+	pixel_y = -2
 	},
 /turf/simulated/floor{
-	icon_state = "white"
+	icon_state = "showroomfloor"
 	},
-/area/shuttle/hospital/virology)
+/area/shuttle/hospital)
 "lv" = (
-/obj/machinery/portable_atmospherics/canister/oxygen,
-/obj/machinery/atmospherics/unary/portables_connector{
-	dir = 4
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
+"lX" = (
+/obj/machinery/computer/cloning,
+/obj/machinery/light{
+	dir = 1
 	},
 /turf/simulated/floor{
-	icon_state = "cmo"
+	icon_state = "dark blue stripe";
+	dir = 1
 	},
 /area/shuttle/hospital)
 "mw" = (
-/obj/structure/flora/pottedplant/random,
+/obj/structure/bed/chair/vehicle/wheelchair{
+	dir = 1
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
 /area/shuttle/hospital)
-"mD" = (
-/obj/machinery/cloning/clonepod/full,
+"mB" = (
+/obj/machinery/atmospherics/pipe/manifold/insulated/hidden/blue{
+	dir = 4
+	},
 /turf/simulated/floor{
-	icon_state = "white"
+	dir = 8;
+	icon_state = "barber"
+	},
+/area/shuttle/hospital)
+"mD" = (
+/obj/item/critter_cage/with_mouse{
+	pixel_y = 4;
+	pixel_x = -2
+	},
+/obj/structure/table,
+/turf/simulated/floor{
+	icon_state = "dark"
 	},
 /area/shuttle/hospital)
 "ng" = (
 /obj/machinery/vending/medical,
 /obj/structure/railing{
 	dir = 1
+	},
+/obj/structure/railing{
+	dir = 4
 	},
 /turf/simulated/floor{
 	icon_state = "white"
@@ -198,10 +407,30 @@
 	},
 /area/shuttle/hospital)
 "nP" = (
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/machinery/alarm{
+	pixel_y = 28
+	},
+/obj/machinery/atmospherics/unary/vent_scrubber/layered{
+	dir = 8;
+	on = 1
+	},
+/obj/machinery/atmospherics/unary/vent_pump/on/layered{
+	dir = 8
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
-/area/shuttle/hospital/bridge)
+/area/shuttle/hospital)
+"pb" = (
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/hospital)
 "pj" = (
 /obj/machinery/computer/crew/odyssey{
 	dir = 8
@@ -211,135 +440,273 @@
 	},
 /area/shuttle/hospital)
 "qb" = (
-/turf/simulated/floor{
-	icon_state = "white"
+/obj/machinery/power/rosa{
+	dir = 1;
+	id_tag = "med_rosa"
 	},
-/area/shuttle/hospital/isolation)
+/turf/simulated/wall/shuttle/panel/black,
+/area/shuttle/hospital)
+"rF" = (
+/obj/machinery/atmospherics/unary/vent_scrubber/layered{
+	dir = 8;
+	on = 1
+	},
+/obj/machinery/atmospherics/unary/vent_pump/on/layered{
+	dir = 8
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "rW" = (
-/obj/machinery/embedded_controller/radio/access_controller{
-	id_tag = "virology_airlock_control";
-	name = "Virology Access Console";
-	pixel_x = -24;
-	tag_exterior_door = "virology_airlock_exterior";
-	tag_interior_door = "virology_airlock_interior"
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden/layered{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden/layered{
+	dir = 8
 	},
 /turf/simulated/floor{
-	icon_state = "white"
+	dir = 4;
+	icon_state = "whitegreen"
 	},
-/area/shuttle/hospital/virology)
+/area/shuttle/hospital)
 "sz" = (
-/obj/structure/closet/wardrobe/virology_white,
-/turf/simulated/floor{
-	icon_state = "white"
+/obj/machinery/atmospherics/binary/valve/layered{
+	piping_layer = 4;
+	dir = 1;
+	icon_state = "hvalve1";
+	open = 1;
+	name = "Waste Valve"
 	},
-/area/shuttle/hospital/virology)
+/obj/machinery/atmospherics/binary/pump{
+	name = "Air Intake";
+	icon_state = "intact_on";
+	on = 1;
+	piping_layer = 2;
+	dir = 1
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "ta" = (
-/obj/structure/bed/chair/office/dark{
+/obj/machinery/power/battery/smes{
+	chargemode = 2
+	},
+/obj/structure/cable{
+	d2 = 4;
+	icon_state = "0-4"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
+"ty" = (
+/obj/machinery/disease2/incubator,
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "dark vault stripe"
+	},
+/area/shuttle/hospital)
+"uk" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 10
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 10
+	},
+/obj/machinery/door_control{
+	name = "Engine Blast Door Control";
+	id_tag = "med_engines";
+	pixel_y = 6;
+	pixel_x = 24
+	},
+/obj/machinery/light{
 	dir = 4
 	},
-/obj/effect/landmark/start{
-	name = "Paramedic"
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
+"uA" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
 	},
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 4;
+	icon_state = "2-4"
+	},
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 8;
+	icon_state = "2-8"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
+"uK" = (
+/obj/machinery/chem_dispenser/mapping,
 /turf/simulated/floor{
 	icon_state = "showroomfloor"
 	},
 /area/shuttle/hospital)
-"ty" = (
-/obj/structure/shuttle/diag_wall/diy/smooth/black{
-	anchored = 1;
-	dir = 2
-	},
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/hospital/virology)
-"uk" = (
-/obj/machinery/door/airlock/glass_medical{
-	name = "Monkey Pen";
-	req_access_txt = "39"
-	},
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/hospital/virology)
-"uA" = (
-/obj/machinery/disease2/centrifuge,
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/hospital/virology)
 "vi" = (
 /obj/machinery/door/airlock/glass_medical{
 	name = "Hospital Ship Bridge";
 	req_access_txt = "5"
 	},
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 8;
+	tag = "icon-intact (EAST)"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
-/area/shuttle/hospital/bridge)
+/area/shuttle/hospital)
 "xd" = (
-/obj/structure/filingcabinet,
+/obj/structure/closet/l3closet/virology,
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
-/area/shuttle/hospital/bridge)
+/area/shuttle/hospital)
 "xJ" = (
 /obj/machinery/computer/shuttle_control/hospital{
+	dir = 8
+	},
+/obj/machinery/access_button{
+	pixel_x = -8;
+	pixel_y = 24;
+	name = "ROSA Control";
+	master_tag = "med_rosa";
+	command = "toggle";
+	master_active = 0
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/hospital)
+"xS" = (
+/obj/structure/catwalk,
+/obj/machinery/atmospherics/unary/vent{
+	dir = 1
+	},
+/obj/machinery/atmospherics/unary/vent_pump/on/layered{
+	dir = 1;
+	internal_pressure_bound = 4000;
+	pressure_checks = 2;
+	pump_direction = 0
+	},
+/turf/template_noop,
+/area/shuttle/hospital)
+"yq" = (
+/obj/machinery/atmospherics/unary/cryo_cell{
+	dir = 4
+	},
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "barber"
+	},
+/area/shuttle/hospital)
+"yz" = (
+/obj/machinery/atmospherics/unary/vent_scrubber/layered{
+	dir = 8;
+	on = 1
+	},
+/obj/machinery/atmospherics/unary/vent_pump/on/layered{
 	dir = 8
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
-/area/shuttle/hospital/bridge)
-"xS" = (
-/obj/machinery/dna_scannernew,
-/turf/simulated/floor{
-	icon_state = "white"
-	},
 /area/shuttle/hospital)
-"yq" = (
-/obj/machinery/atmospherics/unary/cold_sink/freezer{
-	current_temperature = 80;
-	on = 1
-	},
-/turf/simulated/floor{
-	icon_state = "cmo"
-	},
-/area/shuttle/hospital)
-"yz" = (
-/obj/structure/table,
-/obj/machinery/computer/med_data/laptop,
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/hospital/virology)
 "zr" = (
-/obj/machinery/access_button{
-	command = "cycle_interior";
-	master_tag = "virology_airlock_control";
-	name = "Virology Access Button";
-	pixel_y = -24;
-	req_access_txt = "39"
+/obj/structure/table,
+/obj/item/weapon/virusdish/random{
+	pixel_x = -4
+	},
+/obj/item/weapon/virusdish/random{
+	pixel_x = -6;
+	pixel_y = 12
+	},
+/obj/item/weapon/virusdish/random{
+	pixel_y = 8
+	},
+/obj/item/weapon/reagent_containers/syringe/antiviral{
+	pixel_x = 4
+	},
+/obj/item/device/antibody_scanner{
+	pixel_y = 1;
+	pixel_x = -2
+	},
+/obj/item/device/healthanalyzer{
+	pixel_y = 5;
+	pixel_x = -6
+	},
+/turf/simulated/floor{
+	dir = 2;
+	icon_state = "dark vault stripe"
+	},
+/area/shuttle/hospital)
+"zH" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden/layered{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden/layered{
+	dir = 8
 	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
-/area/shuttle/hospital/virology)
+/area/shuttle/hospital)
 "zJ" = (
 /obj/machinery/light{
-	dir = 2
+	dir = 8
 	},
+/obj/structure/filingcabinet,
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
-/area/shuttle/hospital/bridge)
+/area/shuttle/hospital)
 "zV" = (
-/obj/machinery/light{
+/obj/machinery/cloning/clonepod/full,
+/turf/simulated/floor{
+	icon_state = "dark blue stripe";
 	dir = 1
 	},
-/obj/machinery/iv_drip,
+/area/shuttle/hospital)
+"Af" = (
+/obj/machinery/door/airlock/maintenance_hatch,
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
 /turf/simulated/floor{
-	icon_state = "white"
+	icon_state = "dark"
 	},
 /area/shuttle/hospital)
 "Av" = (
@@ -347,51 +714,106 @@
 	icon_state = "white"
 	},
 /area/shuttle/hospital)
+"AQ" = (
+/obj/structure/bed/chair/office/light{
+	dir = 4
+	},
+/obj/effect/landmark/start{
+	name = "Virologist"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/hospital)
+"Bu" = (
+/obj/structure/closet/walllocker/defiblocker/west,
+/obj/structure/bed/roller,
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "warnwhite"
+	},
+/area/shuttle/hospital)
 "BN" = (
 /turf/template_noop,
 /area/template_noop)
 "BQ" = (
-/obj/machinery/atmospherics/binary/pump{
-	dir = 4;
-	icon_state = "intact_on";
-	name = "Cryogenics Gas Pump";
-	on = 1
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/door/window{
+	base_state = "right"
 	},
 /turf/simulated/floor{
-	icon_state = "cmo"
+	icon_state = "dark vault full"
 	},
 /area/shuttle/hospital)
 "BT" = (
-/obj/machinery/disease2/incubator,
-/turf/simulated/floor{
-	icon_state = "white"
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
 	},
-/area/shuttle/hospital/virology)
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "Co" = (
-/obj/machinery/light{
-	dir = 1
+/obj/structure/table,
+/obj/item/roller{
+	pixel_y = 4;
+	pixel_x = -1
+	},
+/obj/item/roller{
+	pixel_y = 9;
+	pixel_x = -1
+	},
+/obj/item/roller{
+	pixel_y = 14;
+	pixel_x = -1
 	},
 /turf/simulated/floor{
 	icon_state = "showroomfloor"
 	},
 /area/shuttle/hospital)
 "Cw" = (
-/obj/machinery/disease2/diseaseanalyser,
-/turf/simulated/floor{
-	icon_state = "white"
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 4;
+	icon_state = "1-4"
 	},
-/area/shuttle/hospital/virology)
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "CC" = (
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/hospital/virology)
+/obj/machinery/recharge_station,
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "CX" = (
 /obj/structure/shuttle/diag_wall/diy/smooth/black{
 	anchored = 1;
 	dir = 8
 	},
 /turf/template_noop,
+/area/shuttle/hospital)
+"ET" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
+	},
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 8;
+	icon_state = "2-8"
+	},
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/turf/simulated/floor/plating,
 /area/shuttle/hospital)
 "FH" = (
 /obj/structure/shuttle/diag_wall/diy/smooth/black{
@@ -401,21 +823,31 @@
 /turf/template_noop,
 /area/shuttle/hospital)
 "GI" = (
-/obj/machinery/access_button{
-	command = "cycle_exterior";
-	master_tag = "virology_airlock_control";
-	name = "Virology Access Button";
-	pixel_y = 24;
-	req_access_txt = "39"
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/layer_adapter/scrubbers/hidden{
+	tag = "icon-adapter_4 (NORTH)"
 	},
-/turf/simulated/floor{
-	icon_state = "white"
-	},
+/turf/simulated/wall/shuttle/panel/black,
 /area/shuttle/hospital)
 "Ic" = (
-/obj/machinery/computer/cloning,
+/obj/structure/bed,
+/obj/item/weapon/bedsheet/green,
+/obj/structure/curtain/open/privacy,
 /turf/simulated/floor{
-	icon_state = "white"
+	icon_state = "dark vault full"
+	},
+/area/shuttle/hospital)
+"Ig" = (
+/obj/machinery/atmospherics/pipe/simple/insulated/hidden/blue{
+	dir = 9
+	},
+/obj/machinery/sleeper/mancrowave,
+/obj/machinery/light{
+	dir = 2
+	},
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "barber"
 	},
 /area/shuttle/hospital)
 "Im" = (
@@ -428,140 +860,184 @@
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
-/area/shuttle/hospital/bridge)
+/area/shuttle/hospital)
 "It" = (
-/obj/structure/closet/l3closet/virology,
-/turf/simulated/floor{
-	icon_state = "white"
+/obj/machinery/atmospherics/pipe/layer_adapter/supply/hidden{
+	dir = 4
 	},
-/area/shuttle/hospital/virology)
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "Iw" = (
-/obj/structure/table,
-/obj/item/weapon/storage/lockbox/vials{
-	pixel_x = 4;
-	pixel_y = 8
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden/layered{
+	dir = 8
 	},
-/obj/item/weapon/storage/fancy/vials{
-	pixel_x = -4;
-	pixel_y = -2
-	},
-/obj/item/weapon/reagent_containers/dropper,
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/hospital/virology)
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "IM" = (
-/obj/structure/table,
-/obj/item/clothing/gloves/latex,
-/obj/item/weapon/reagent_containers/spray/cleaner{
-	pixel_x = 4;
-	pixel_y = 4
-	},
-/obj/item/device/healthanalyzer,
-/obj/item/clothing/glasses/hud/health,
-/obj/item/weapon/book/manual/virology_encyclopedia{
-	pixel_x = -3;
-	pixel_y = 10
-	},
-/obj/item/weapon/book/manual/virology_guide{
-	pixel_y = 4
+/obj/machinery/disease2/centrifuge,
+/obj/machinery/light{
+	dir = 4
 	},
 /turf/simulated/floor{
-	icon_state = "white"
+	dir = 4;
+	icon_state = "dark vault stripe"
 	},
-/area/shuttle/hospital/virology)
+/area/shuttle/hospital)
 "Jt" = (
-/obj/machinery/atmospherics/pipe/simple/insulated/hidden/blue{
-	dir = 5
-	},
-/obj/machinery/sleeper/mancrowave,
 /turf/simulated/floor{
-	icon_state = "cmo"
+	dir = 1;
+	icon_state = "warnwhite"
 	},
 /area/shuttle/hospital)
 "LG" = (
 /obj/structure/bed,
 /obj/item/weapon/bedsheet/medical,
 /obj/structure/curtain/medical,
+/obj/machinery/iv_drip,
+/obj/structure/railing{
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
 /area/shuttle/hospital)
 "LI" = (
-/obj/machinery/atmospherics/pipe/simple/insulated/hidden/blue{
-	dir = 4
+/obj/machinery/power/terminal{
+	dir = 1
 	},
-/turf/simulated/floor{
-	icon_state = "cmo"
+/obj/structure/cable/yellow{
+	d2 = 2;
+	icon_state = "0-2"
 	},
+/turf/simulated/floor/plating,
 /area/shuttle/hospital)
 "MD" = (
-/obj/structure/bed/chair/office/light{
-	dir = 8
+/obj/machinery/light{
+	dir = 4
 	},
-/obj/effect/landmark/start{
-	name = "Geneticist"
+/obj/machinery/atmospherics/unary/vent_scrubber/layered{
+	dir = 8;
+	on = 1
+	},
+/obj/machinery/atmospherics/unary/vent_pump/on/layered{
+	dir = 8
 	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
 /area/shuttle/hospital)
 "Nt" = (
-/obj/structure/table,
-/obj/item/device/antibody_scanner{
-	pixel_x = 12;
-	pixel_y = 2
+/obj/machinery/disease2/diseaseanalyser,
+/turf/simulated/floor{
+	dir = 4;
+	icon_state = "dark vault stripe"
 	},
-/obj/item/weapon/virusdish/random{
-	pixel_x = -6;
-	pixel_y = 12
+/area/shuttle/hospital)
+"Od" = (
+/obj/machinery/door/airlock/medical{
+	autoclose = 0;
+	icon_state = "door_locked";
+	id_tag = "virology";
+	locked = 1;
+	name = "Virology Exterior Airlock";
+	req_access_txt = "39"
 	},
-/obj/item/weapon/virusdish/random{
-	pixel_y = 8
+/obj/machinery/holosign/virology,
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 4
 	},
-/obj/item/weapon/virusdish/random{
-	pixel_x = -4
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
 	},
-/obj/structure/reagent_dispensers/virusfood{
-	pixel_x = 30
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/hospital)
+"OF" = (
+/obj/machinery/holosign_switch{
+	id_tag = "virology";
+	pixel_x = 7;
+	pixel_y = -24
+	},
+/obj/machinery/door_control{
+	id_tag = "virology";
+	name = "Virology Door Lock";
+	normaldoorcontrol = 1;
+	pixel_x = -4;
+	specialfunctions = 4;
+	pixel_y = -24
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/hospital)
+"Pj" = (
+/obj/machinery/power/terminal{
+	dir = 4
+	},
+/obj/structure/cable/yellow,
+/obj/machinery/space_heater/air_conditioner,
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
+"Pq" = (
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 8;
+	tag = "icon-intact (EAST)"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
 	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
-/area/shuttle/hospital/virology)
+/area/shuttle/hospital)
 "Qe" = (
 /obj/structure/grille/window_spawner/reinforced/full,
+/obj/machinery/door/poddoor{
+	id_tag = "med_lockdown";
+	name = "Debris Shielding"
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/hospital)
 "Rh" = (
-/obj/structure/table,
-/obj/item/weapon/storage/firstaid/regular{
-	pixel_x = -3;
-	pixel_y = 3
+/obj/machinery/atmospherics/unary/tank/air{
+	dir = 8
 	},
-/obj/item/weapon/storage/firstaid/toxin,
-/obj/item/weapon/storage/box/bodybags{
-	pixel_x = 3;
-	pixel_y = -3
-	},
-/turf/simulated/floor{
-	icon_state = "showroomfloor"
-	},
+/turf/simulated/floor/plating,
 /area/shuttle/hospital)
 "Rm" = (
 /turf/simulated/wall/shuttle/panel/black,
 /area/shuttle/hospital)
+"RI" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/obj/machinery/light{
+	dir = 8
+	},
+/obj/structure/reagent_dispensers/watertank,
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "SL" = (
-/obj/structure/bed/chair/office/light{
-	dir = 1
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 4
 	},
-/obj/effect/landmark/start{
-	name = "Virologist"
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
 	},
-/turf/simulated/floor{
-	icon_state = "white"
-	},
-/area/shuttle/hospital/virology)
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "SV" = (
 /obj/structure/shuttle/diag_wall/diy/smooth/black{
 	anchored = 1;
@@ -577,31 +1053,50 @@
 /turf/template_noop,
 /area/shuttle/hospital)
 "Tu" = (
-/obj/machinery/door/airlock/medical{
-	autoclose = 0;
-	frequency = 1449;
-	icon_state = "door_locked";
-	id_tag = "virology_airlock_interior";
-	locked = 1;
-	name = "Virology Interior Airlock";
-	req_access_txt = "39"
+/obj/machinery/door_control{
+	id_tag = "virology";
+	name = "Virology Door Lock";
+	normaldoorcontrol = 1;
+	pixel_x = 24;
+	specialfunctions = 4;
+	pixel_y = -4
+	},
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "whiteyellow"
+	},
+/area/shuttle/hospital)
+"TI" = (
+/obj/machinery/washing_machine,
+/obj/machinery/light/small{
+	dir = 8
 	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
-/area/shuttle/hospital/virology)
+/area/shuttle/hospital)
 "Ug" = (
-/obj/structure/shuttle/engine/propulsion{
+/obj/structure/shuttle/engine/propulsion/ion{
 	dir = 1
 	},
 /turf/template_noop,
 /area/shuttle/hospital)
 "VD" = (
-/obj/machinery/computer/diseasesplicer,
-/turf/simulated/floor{
-	icon_state = "white"
+/obj/machinery/atmospherics/pipe/simple/insulated/hidden/blue{
+	dir = 4
 	},
-/area/shuttle/hospital/virology)
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "barber"
+	},
+/area/shuttle/hospital)
 "VL" = (
 /obj/machinery/door/airlock/glass_medical{
 	name = "Hospital Ship"
@@ -620,10 +1115,98 @@
 	tag = "icon-stage_stairs (NORTH)"
 	},
 /area/shuttle/hospital)
+"Xk" = (
+/obj/structure/cable/yellow{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/obj/structure/cable/yellow{
+	d1 = 1;
+	d2 = 4;
+	icon_state = "1-4"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
+"Yy" = (
+/obj/structure/table,
+/obj/item/weapon/storage/box/rxglasses{
+	pixel_x = 6;
+	pixel_y = 11
+	},
+/obj/item/weapon/storage/box/bodybags{
+	pixel_x = -3;
+	pixel_y = 3
+	},
+/obj/structure/railing{
+	dir = 4
+	},
+/obj/structure/railing,
+/turf/simulated/floor{
+	icon_state = "dark blue stripe";
+	dir = 4
+	},
+/area/shuttle/hospital)
+"YZ" = (
+/obj/machinery/atmospherics/binary/pump{
+	dir = 4;
+	icon_state = "intact_on";
+	name = "Cryogenics Gas Pump";
+	on = 1
+	},
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "barber"
+	},
+/area/shuttle/hospital)
+"Zi" = (
+/obj/machinery/atmospherics/pipe/simple/insulated/hidden/blue{
+	dir = 10
+	},
+/turf/simulated/floor{
+	dir = 8;
+	icon_state = "barber"
+	},
+/area/shuttle/hospital)
+"Zr" = (
+/obj/structure/cable/yellow{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/structure/cable/yellow{
+	d1 = 2;
+	d2 = 8;
+	icon_state = "2-8"
+	},
+/obj/structure/cable/yellow{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/hospital)
 "Zw" = (
 /obj/structure/railing,
+/obj/structure/bed,
+/obj/item/weapon/bedsheet/medical,
+/obj/structure/curtain/medical,
 /obj/machinery/iv_drip,
-/obj/structure/bed/roller,
+/obj/structure/railing{
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -634,131 +1217,131 @@ BN
 CX
 Rm
 Rm
-Rm
-Rm
-Rm
-Rm
-Rm
-Qe
-Qe
 Qe
 Rm
 Qe
+Rm
+Tg
+BN
+BN
+BN
+BN
+BN
+BN
+BN
+BN
+"}
+(2,1,1) = {"
+BN
+qb
+LI
+aS
+cR
+RI
+Iw
+sz
+GI
+xS
+BN
+BN
+BN
+BN
+BN
+BN
+BN
+"}
+(3,1,1) = {"
+BN
+qb
+LI
+Xk
+rF
+iT
+It
+iT
+Rm
+Qe
+Qe
+Rm
+Rm
+Rm
 Qe
 Qe
 Tg
 "}
-(2,1,1) = {"
-BN
-Rm
-iG
-qb
-Rm
-CC
-Iw
-sz
-Rm
-mD
-Ic
-xS
-Av
-fT
-Jt
-lv
-Qe
-"}
-(3,1,1) = {"
-BN
-Rm
-qb
-qb
-Rm
-CC
-ei
-CC
-Rm
-Av
-MD
-Av
-Av
-ib
-LI
-BQ
-Qe
-"}
 (4,1,1) = {"
 BN
-Rm
-Rm
-aS
-Rm
-CC
-CC
+qb
+LI
+Xk
+bt
+id
+Rh
 CC
 Rm
 zV
-Av
-Av
-Av
+pb
+iG
+Bu
 yq
 bJ
 jk
 Qe
 "}
 (5,1,1) = {"
-Ug
-iw
+BN
+qb
+LI
+Zr
+Pj
+Rm
+Rm
+Rm
+Rm
+lX
+cZ
+pb
+Jt
 VD
-CC
-CC
-CC
-It
-It
-Rm
-LG
-Av
-Av
-Av
-Av
-Av
-Av
-Rm
+YZ
+VD
+Qe
 "}
 (6,1,1) = {"
 Ug
 iw
 Cw
 SL
-CC
-CC
+ta
 Rm
-Rm
+cL
+TI
 Rm
 at
-Av
-Av
-Av
-Av
-Av
-Av
-Qe
+ib
+Yy
+Jt
+Zi
+mB
+Ig
+Rm
 "}
 (7,1,1) = {"
 Ug
 iw
 uA
-CC
-CC
-CC
+uk
+ET
+Af
 Tu
 rW
 jP
-Av
-Av
-Av
-Av
-Av
-Av
+ei
+ei
+ei
+ei
+zH
+cx
 Av
 VL
 "}
@@ -766,30 +1349,30 @@ VL
 Ug
 iw
 BT
-bA
-CC
-zr
 Rm
 Rm
 Rm
-GI
+Rm
+Od
+Rm
 Av
 Av
 Av
 Av
-Av
+MD
+Pq
 mw
-Qe
+Rm
 "}
 (9,1,1) = {"
-BN
+Ug
+iw
+lv
 Rm
-Rm
-Rm
+bA
+zr
 ty
-CC
-CC
-CC
+OF
 Rm
 LG
 Zw
@@ -803,58 +1386,58 @@ Rm
 (10,1,1) = {"
 BN
 Rm
-jA
-CC
-Qe
-CC
-CC
+Rm
+Rm
+jZ
+pb
+pb
 yz
 Rm
-cx
-cx
+lg
 nr
+nr
+an
 Rm
-Im
 nP
 zJ
-Qe
+Rm
 "}
 (11,1,1) = {"
 BN
 Rm
-CC
+BQ
 jA
-uk
-CC
-CC
-CC
+pb
+pb
+AQ
+mD
 Rm
 Co
-ta
 nr
+nr
+dI
 Rm
-nP
 ir
-nP
+Im
 Qe
 "}
 (12,1,1) = {"
 BN
-Rm
-jA
-CC
 Qe
+Ic
+fT
+xd
 IM
 Nt
 kY
 Rm
-kQ
 pj
-Rh
+kQ
+nr
+uK
 Rm
-jv
 xJ
-xd
+jv
 Qe
 "}
 (13,1,1) = {"
@@ -862,16 +1445,16 @@ BN
 SV
 Rm
 Rm
+Qe
 Rm
-Rm
-Rm
+Qe
 Rm
 Rm
 Qe
 Qe
 Qe
 Rm
-Qe
+Rm
 Qe
 Qe
 FH

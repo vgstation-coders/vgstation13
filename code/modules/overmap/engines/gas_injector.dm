@@ -30,6 +30,8 @@
 	var/integrity = 100
 	/// What its sprite showed when last drawn, from look(), so process() only redraws when that changes
 	var/shown_look
+	/// Fills its fuel line with the ideal mix up to GAS_INJECTOR_FILL_PRESSURE once its pipes connect. For mapped injectors.
+	var/start_fuelled = FALSE
 
 /obj/machinery/atmospherics/unary/engine_injector/New()
 	..()
@@ -52,6 +54,27 @@
 // The nozzle is in front, so the pipe comes in from behind
 /obj/machinery/atmospherics/unary/engine_injector/update_dir()
 	initialize_directions = turn(dir, 180)
+
+/obj/machinery/atmospherics/unary/engine_injector/build_network()
+	. = ..()
+	if(start_fuelled)
+		start_fuelled = FALSE
+		fill_fuel_line(GAS_INJECTOR_FILL_PRESSURE)
+
+/// Tops up its fuel line (its pipe network, or its own gas if nothing's connected) to `pressure` with the ideal mix
+/obj/machinery/atmospherics/unary/engine_injector/proc/fill_fuel_line(pressure)
+	var/list/datum/gas_mixture/mixes = network ? network.gases : list(air_contents)
+	for(var/datum/gas_mixture/G in mixes)
+		var/moles = (pressure - G.return_pressure()) * G.volume / (R_IDEAL_GAS_EQUATION * T20C)
+		if(moles <= 0)
+			continue
+		var/datum/gas_mixture/fuel = new
+		fuel.temperature = T20C
+		fuel.adjust_multi(GAS_PLASMA, moles / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED), GAS_OXYGEN, moles * PLASMA_MINIMUM_OXYGEN_NEEDED / (1 + PLASMA_MINIMUM_OXYGEN_NEEDED))
+		G.merge(fuel)
+	if(network)
+		network.update = 1
+	update_icon()
 
 /obj/machinery/atmospherics/unary/engine_injector/RefreshParts()
 	var/manipulators = 0

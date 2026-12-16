@@ -430,9 +430,8 @@ For vending packs, see vending_packs.dm*/
 				P.info += "<hr><b>STAMP BELOW TO CONFIRM RECEIPT OF ALL CRATES:</b><br>"
 				P.update_icon()
 				P.forceMove(src.loc)
-			if(!cargo_shuttle.order_area) // Otherwise the orders are already waiting in the warehouse
-				SSsupply_shuttle.buy()
-			SSsupply_shuttle.eta_timeofday = (world.timeofday + SSsupply_shuttle.movetime) % 864000
+			SSsupply_shuttle.buy()
+			SSsupply_shuttle.eta_timeofday = (world.timeofday + cargo_shuttle.call_time()) % 864000
 			post_signal("supply")
 		return 1
 	else if (href_list["doorder"])

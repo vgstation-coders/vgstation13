@@ -71,6 +71,8 @@
 #define GAS_INJECTOR_RATED_PRESSURE 1000
 /// Above this inlet pressure (kPa) a gas injector cuts out, or takes damage if its cutoff is disabled
 #define GAS_INJECTOR_MAX_PRESSURE 4000
+/// Pressure (kPa) a mapped injector's fuel line starts at (start_fuelled): as full as it goes, a hair under the cutoff
+#define GAS_INJECTOR_FILL_PRESSURE (GAS_INJECTOR_MAX_PRESSURE * 0.99)
 /// Share of plasma (to plasma plus oxygen) above which an injector can backfire
 #define GAS_INJECTOR_BACKFIRE_SHARE 0.5
 

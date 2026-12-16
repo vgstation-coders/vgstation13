@@ -228,7 +228,7 @@
 	},
 /obj/machinery/computer/general_air_control/large_tank_control{
 	frequency = 1441;
-	name = "Filtered Gas 2 Control";
+	name = "Toxins Control";
 	output_tag = "gas_2_out";
 	sensors = list("gas_2_sensor"="Tank");
 	input_tag = "gas_2_in"
@@ -405,6 +405,10 @@
 	dir = 8;
 	tag = "icon-map (WEST)"
 	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
 "aN" = (
@@ -440,6 +444,7 @@
 /obj/item/device/radio/intercom{
 	pixel_y = -27
 	},
+/obj/machinery/space_heater,
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -789,6 +794,10 @@
 /obj/structure/bed/chair/handrail{
 	dir = 1
 	},
+/obj/machinery/atmospherics/pipe/layer_adapter/general/layer1/hidden{
+	dir = 8;
+	color = "#FFA500"
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/starboard)
 "bC" = (
@@ -832,15 +841,16 @@
 /turf/simulated/floor/plating,
 /area/orbital_reef/solar_control)
 "bG" = (
-/obj/structure/shuttle/engine/heater{
+/obj/structure/window/reinforced/plasma{
 	dir = 8
 	},
-/obj/structure/window/reinforced/plasma{
-	dir = 4
+/obj/machinery/atmospherics/unary/engine_injector{
+	dir = 8;
+	start_fuelled = 1
 	},
 /obj/machinery/door/poddoor{
-	id_tag = "port engines";
-	name = "Port Engines Blast Door"
+	id_tag = "starboard engines";
+	name = "Starboard Engines Blast Door"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/port)
@@ -1390,6 +1400,7 @@
 	icon_state = "0-2";
 	pixel_y = 1
 	},
+/obj/item/toy/gasha/skub,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/starboard)
 "cT" = (
@@ -1414,7 +1425,14 @@
 	pressure_checks = 2;
 	pump_direction = 0
 	},
-/turf/simulated/floor/engine/airless,
+/obj/effect/decal/warning_stripes{
+	icon_state = "oxygen"
+	},
+/turf/simulated/floor/engine{
+	name = "o2 floor";
+	nitrogen = 0;
+	oxygen = 7200
+	},
 /area/shuttle/odyssey/engineering/gas_storage/port)
 "cU" = (
 /obj/effect/landmark{
@@ -2173,6 +2191,9 @@
 	pressure_checks = 2;
 	pump_direction = 0
 	},
+/obj/effect/decal/warning_stripes{
+	icon_state = "air"
+	},
 /turf/simulated/floor/engine{
 	name = "air floor";
 	nitrogen = 10580;
@@ -2372,6 +2393,14 @@
 	dir = 4;
 	pixel_x = -23
 	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 5
+	},
+/obj/machinery/atmospherics/unary/vent_scrubber/layered{
+	dir = 4;
+	on = 1
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -2426,7 +2455,11 @@
 	id_tag = "gas_1_in";
 	on = 1
 	},
-/turf/simulated/floor/engine/airless,
+/turf/simulated/floor/engine{
+	name = "o2 floor";
+	nitrogen = 0;
+	oxygen = 7200
+	},
 /area/shuttle/odyssey/engineering/gas_storage/port)
 "fd" = (
 /obj/structure/cable{
@@ -2505,6 +2538,23 @@
 /obj/machinery/atmospherics/unary/vent_pump/on/layered{
 	dir = 1
 	},
+/obj/structure/table,
+/obj/item/weapon/storage/belt/utility{
+	pixel_y = -7;
+	pixel_x = -4
+	},
+/obj/item/weapon/storage/belt/utility{
+	pixel_y = -10;
+	pixel_x = 1
+	},
+/obj/item/weapon/storage/box{
+	pixel_y = 8;
+	pixel_x = 5
+	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 9
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/port)
 "fn" = (
@@ -2569,9 +2619,12 @@
 	},
 /area/orbital_reef/canteen)
 "fr" = (
-/obj/structure/reagent_dispensers/fueltank,
 /obj/structure/extinguisher_cabinet{
 	pixel_y = -27
+	},
+/obj/machinery/atmospherics/pipe/layer_adapter/general/layer1/hidden{
+	dir = 8;
+	color = "#FFA500"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/port)
@@ -2619,6 +2672,10 @@
 	},
 /obj/machinery/atmospherics/pipe/manifold4w/supply/hidden/layered,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/starboard)
 "fw" = (
@@ -2878,6 +2935,11 @@
 	},
 /obj/docking_port/destination/vox/starboard_breach{
 	dir = 2
+	},
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/starboard)
@@ -3619,6 +3681,10 @@
 	on = 1;
 	name = "Mix to Filters"
 	},
+/obj/machinery/atmospherics/pipe/manifold/general/hidden/layered/layer1{
+	dir = 8;
+	color = "#FFA500"
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/port)
 "hF" = (
@@ -3653,7 +3719,13 @@
 	pixel_x = 16;
 	metrics_monitored = list("pressure", "temperature", "oxygen", "plasma", "nitrogen", "carbon_dioxide","cryotheum","radon")
 	},
-/turf/simulated/floor/engine/airless,
+/obj/item/toy/gasha/plasman,
+/turf/simulated/floor/engine{
+	name = "plasma floor";
+	nitrogen = 0;
+	oxygen = 0;
+	toxins = 3600
+	},
 /area/shuttle/odyssey/engineering/gas_storage/port)
 "hJ" = (
 /obj/machinery/computer/telecomms/server{
@@ -3872,6 +3944,10 @@
 /obj/machinery/star_map{
 	pixel_x = 32;
 	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
 	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
@@ -4447,6 +4523,16 @@
 	},
 /area/shuttle/odyssey/cafeteria)
 "jr" = (
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 4;
+	icon_state = "2-4"
+	},
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/starboard)
 "js" = (
@@ -4504,7 +4590,8 @@
 	icon_state = "4-8"
 	},
 /obj/machinery/atmospherics/trinary/filter/mirrored{
-	dir = 8
+	dir = 8;
+	filtered_gas = "oxygen"
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
@@ -4588,6 +4675,15 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
 	dir = 4;
 	tag = "icon-intact (EAST)"
+	},
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 4;
+	icon_state = "2-4"
+	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 4
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/starboard)
@@ -5763,10 +5859,10 @@
 	},
 /area/orbital_reef/canteen)
 "lM" = (
-/obj/structure/shuttle/engine/propulsion/odyssey/left{
+/obj/structure/shuttle/engine/propulsion/ion{
 	dir = 8
 	},
-/turf/simulated/floor/plating,
+/turf/space,
 /area/shuttle/odyssey/maintenance/port)
 "lN" = (
 /obj/structure/cable{
@@ -6136,6 +6232,10 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
 /obj/machinery/door/firedoor,
 /obj/machinery/door/airlock/maintenance_hatch,
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
 "mt" = (
@@ -7665,6 +7765,10 @@
 	pixel_x = 24;
 	dir = 4
 	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
 "pn" = (
@@ -7732,18 +7836,15 @@
 /turf/simulated/floor,
 /area/orbital_reef/north_pier)
 "pt" = (
-/obj/structure/table,
-/obj/item/weapon/storage/box{
-	pixel_y = 8;
-	pixel_x = 5
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 4;
+	icon_state = "1-4"
 	},
-/obj/item/weapon/storage/belt/utility{
-	pixel_y = -10;
-	pixel_x = 1
-	},
-/obj/item/weapon/storage/belt/utility{
-	pixel_y = -7;
-	pixel_x = -4
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/port)
@@ -7774,6 +7875,10 @@
 	tag = "icon-intact (EAST)"
 	},
 /obj/machinery/door/firedoor,
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 4
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/port)
 "pB" = (
@@ -7947,6 +8052,10 @@
 	},
 /obj/machinery/status_display/odyssey{
 	pixel_x = 32
+	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
 	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
@@ -8270,6 +8379,9 @@
 /obj/structure/bed/chair/handrail{
 	dir = 8
 	},
+/obj/effect/landmark/start{
+	name = "Quartermaster"
+	},
 /turf/simulated/floor/engine/acoustic,
 /area/shuttle/odyssey/logistics)
 "qF" = (
@@ -8295,6 +8407,9 @@
 	},
 /obj/structure/bed/chair/handrail{
 	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden{
+	dir = 4
 	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/port)
@@ -8757,6 +8872,23 @@
 	},
 /turf/simulated/floor,
 /area/orbital_reef/lounge)
+"sf" = (
+/obj/structure/window/reinforced/plasma{
+	dir = 8
+	},
+/obj/machinery/power/ion_bank{
+	dir = 8
+	},
+/obj/structure/cable{
+	d2 = 4;
+	icon_state = "0-4"
+	},
+/obj/machinery/door/poddoor{
+	id_tag = "starboard engines";
+	name = "Starboard Engines Blast Door"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/odyssey/maintenance/port)
 "sg" = (
 /obj/machinery/atmospherics/unary/vent_scrubber/on/layered{
 	dir = 1
@@ -9745,6 +9877,10 @@
 	req_access = list(140);
 	req_one_access = list()
 	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 10
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/starboard)
 "vc" = (
@@ -10016,6 +10152,11 @@
 	invisibility = 1
 	},
 /obj/docking_port/destination/vox/port_breach,
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 8;
+	icon_state = "2-8"
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/port)
 "vV" = (
@@ -10213,7 +10354,10 @@
 	},
 /area/shuttle/odyssey/security/holding_cell)
 "wB" = (
-/obj/structure/reagent_dispensers/fueltank,
+/obj/machinery/atmospherics/pipe/layer_adapter/general/layer1/hidden{
+	dir = 8;
+	color = "#FFA500"
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/starboard)
 "wC" = (
@@ -10286,6 +10430,19 @@
 /obj/machinery/power/apc{
 	dir = 4;
 	pixel_x = 24
+	},
+/obj/structure/table,
+/obj/item/clothing/suit/storage/hazardvest{
+	pixel_x = 5;
+	pixel_y = 1
+	},
+/obj/item/weapon/storage/firstaid/regular{
+	pixel_x = -2;
+	pixel_y = 4
+	},
+/obj/item/clothing/suit/storage/hazardvest{
+	pixel_x = 3;
+	pixel_y = 4
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/port)
@@ -10441,6 +10598,10 @@
 	tag = "icon-intact (EAST)"
 	},
 /obj/machinery/door/firedoor,
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 4
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/starboard)
 "xb" = (
@@ -11568,6 +11729,7 @@
 /obj/machinery/atmospherics/unary/vent_pump/on/layered{
 	dir = 4
 	},
+/obj/machinery/space_heater/air_conditioner,
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -11703,11 +11865,16 @@
 	},
 /area/orbital_reef/brig)
 "Ak" = (
-/obj/item/toy/gasha/skub,
 /obj/machinery/firealarm{
 	pixel_x = 24;
 	dir = 4
 	},
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
+	},
+/obj/machinery/recharge_station,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/starboard)
 "Am" = (
@@ -12273,7 +12440,6 @@
 /obj/structure/extinguisher_cabinet{
 	pixel_y = -30
 	},
-/obj/machinery/recharge_station,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/starboard)
 "Bt" = (
@@ -12324,8 +12490,13 @@
 	dir = 10;
 	tag = ""
 	},
-/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden/layered{
-	dir = 4
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 10
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 10;
+	tag = "icon-intact (SOUTHWEST)"
 	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/port)
@@ -12345,6 +12516,10 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
 	dir = 4;
 	tag = "icon-intact (EAST)"
+	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 4
 	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/starboard)
@@ -12627,6 +12802,7 @@
 	dir = 6;
 	tag = "icon-intact (SOUTHWEST)"
 	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden,
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/port)
 "Ca" = (
@@ -12805,6 +12981,15 @@
 	},
 /obj/machinery/alarm{
 	pixel_y = 24
+	},
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 4;
+	icon_state = "1-4"
+	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 4
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/port)
@@ -13362,6 +13547,10 @@
 /obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden/layered{
 	dir = 4
 	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/starboard)
 "DJ" = (
@@ -13613,6 +13802,10 @@
 /obj/structure/bed/chair/handrail{
 	dir = 8
 	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
 "Ej" = (
@@ -13774,9 +13967,15 @@
 	dir = 4;
 	tag = "icon-map (EAST)"
 	},
-/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
 /obj/structure/extinguisher_cabinet{
 	pixel_x = 24
+	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 10
+	},
+/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden/layered{
+	dir = 4
 	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/port)
@@ -14450,6 +14649,10 @@
 	d2 = 2;
 	icon_state = "1-2"
 	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
 "FF" = (
@@ -14995,6 +15198,14 @@
 	dir = 1
 	},
 /obj/machinery/light/small,
+/obj/machinery/atmospherics/trinary/mixer{
+	dir = 8;
+	name = "Fuel mixer";
+	node1_concentration = 0.333333;
+	node2_concentration = 0.666667;
+	on = 1;
+	target_pressure = 1200
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/port)
 "GB" = (
@@ -15108,6 +15319,9 @@
 	pixel_y = 27;
 	pixel_x = 9;
 	req_one_access_txt = "11"
+	},
+/obj/machinery/atmospherics/pipe/simple/general/visible{
+	dir = 10
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/gas_storage/port)
@@ -15343,14 +15557,11 @@
 /turf/simulated/floor/plating/damaged/broken,
 /area/orbital_reef/old_store)
 "Hk" = (
-/obj/machinery/atmospherics/unary/vent_scrubber/layered{
-	on = 1
-	},
-/obj/machinery/atmospherics/unary/cap{
-	dir = 1
-	},
 /obj/structure/bed/chair/handrail{
 	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/general/visible{
+	dir = 5
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/engineering/gas_storage/port)
@@ -15375,13 +15586,17 @@
 	dir = 4;
 	on = 1
 	},
+/obj/machinery/atmospherics/pipe/manifold/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/port)
 "Hn" = (
-/obj/structure/shuttle/engine/propulsion/odyssey/left{
+/obj/structure/shuttle/engine/propulsion/gas_injector{
 	dir = 8
 	},
-/turf/simulated/floor/plating,
+/turf/space,
 /area/shuttle/odyssey/maintenance/starboard)
 "Ho" = (
 /obj/machinery/light{
@@ -15439,6 +15654,10 @@
 	},
 /turf/simulated/floor,
 /area/orbital_reef/brig)
+"Hv" = (
+/obj/structure/reagent_dispensers/fueltank,
+/turf/simulated/floor/plating,
+/area/shuttle/odyssey/engineering/engine_room)
 "Hw" = (
 /obj/structure/cable{
 	icon_state = "4-8"
@@ -15981,6 +16200,13 @@
 	},
 /turf/simulated/floor/plating,
 /area/orbital_reef/disposal)
+"Io" = (
+/obj/machinery/atmospherics/pipe/simple/general/visible,
+/obj/machinery/atmospherics/pipe/simple/general/visible{
+	dir = 4
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/odyssey/engineering/gas_storage/port)
 "Iq" = (
 /obj/machinery/atmospherics/pipe/simple/general/visible{
 	dir = 4
@@ -16101,12 +16327,6 @@
 	tag = "icon-dark_navy (EAST)"
 	},
 /area/shuttle/odyssey/bridge)
-"Ja" = (
-/obj/machinery/atmospherics/unary/cap{
-	dir = 1
-	},
-/turf/simulated/floor/plating,
-/area/shuttle/odyssey/engineering/gas_storage/port)
 "Jb" = (
 /obj/machinery/atmospherics/unary/vent_scrubber/layered{
 	dir = 4;
@@ -16227,6 +16447,9 @@
 	tag = ""
 	},
 /obj/machinery/vending/cola,
+/obj/machinery/atmospherics/pipe/simple/general/hidden{
+	dir = 9
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/port)
 "JP" = (
@@ -16504,10 +16727,10 @@
 	},
 /area/orbital_reef/administration)
 "Ld" = (
-/obj/structure/shuttle/engine/propulsion/odyssey/right{
+/obj/structure/shuttle/engine/propulsion/gas_injector{
 	dir = 8
 	},
-/turf/simulated/floor/plating,
+/turf/space,
 /area/shuttle/odyssey/maintenance/port)
 "Le" = (
 /obj/machinery/computer/message_monitor,
@@ -16571,11 +16794,15 @@
 	},
 /area/shuttle/odyssey/cafeteria)
 "Lq" = (
-/obj/structure/shuttle/engine/heater{
+/obj/structure/window/reinforced/plasma{
 	dir = 8
 	},
-/obj/structure/window/reinforced/plasma{
-	dir = 4
+/obj/machinery/power/ion_bank{
+	dir = 8
+	},
+/obj/structure/cable{
+	d2 = 4;
+	icon_state = "0-4"
 	},
 /obj/machinery/door/poddoor{
 	id_tag = "starboard engines";
@@ -16591,6 +16818,20 @@
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/security/holding_cell)
+"Lu" = (
+/obj/structure/window/reinforced/plasma{
+	dir = 8
+	},
+/obj/machinery/atmospherics/unary/engine_injector{
+	dir = 8;
+	start_fuelled = 1
+	},
+/obj/machinery/door/poddoor{
+	id_tag = "starboard engines";
+	name = "Starboard Engines Blast Door"
+	},
+/turf/simulated/floor/plating,
+/area/shuttle/odyssey/maintenance/starboard)
 "Lw" = (
 /obj/structure/cable{
 	d1 = 4;
@@ -17054,6 +17295,10 @@
 	tag = ""
 	},
 /obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden/layered,
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 9
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/starboard)
 "NP" = (
@@ -17187,6 +17432,9 @@
 	dir = 4;
 	on = 1
 	},
+/obj/machinery/atmospherics/pipe/manifold/general/hidden/layered/layer1{
+	color = "#FFA500"
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/starboard)
 "Or" = (
@@ -17272,17 +17520,17 @@
 	dir = 4;
 	icon_state = "pipe-c"
 	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
 "OH" = (
 /obj/effect/decal/warning_stripes{
 	icon_state = "bot"
 	},
-/obj/structure/closet/crate/secure/scisec,
-/obj/item/weapon/circuitboard/destructive_analyzer,
-/obj/item/weapon/circuitboard/protolathe,
-/obj/item/weapon/circuitboard/circuit_imprinter,
-/obj/item/weapon/circuitboard/rdconsole,
+/obj/structure/closet/secure_closet/quartermaster,
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -17300,19 +17548,12 @@
 /turf/simulated/floor/wood,
 /area/shuttle/odyssey/maintenance/vacant_office)
 "OO" = (
-/obj/structure/table,
-/obj/item/clothing/suit/storage/hazardvest{
-	pixel_x = 3;
-	pixel_y = 4
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 8;
+	icon_state = "2-8"
 	},
-/obj/item/weapon/storage/firstaid/regular{
-	pixel_x = -2;
-	pixel_y = 4
-	},
-/obj/item/clothing/suit/storage/hazardvest{
-	pixel_x = 5;
-	pixel_y = 1
-	},
+/obj/machinery/recharge_station,
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/port)
 "OV" = (
@@ -17535,7 +17776,15 @@
 	pressure_checks = 2;
 	pump_direction = 0
 	},
-/turf/simulated/floor/engine/airless,
+/obj/effect/decal/warning_stripes{
+	icon_state = "plasma"
+	},
+/turf/simulated/floor/engine{
+	name = "plasma floor";
+	nitrogen = 0;
+	oxygen = 0;
+	toxins = 3600
+	},
 /area/shuttle/odyssey/engineering/gas_storage/port)
 "PJ" = (
 /turf/simulated/wall/r_wall,
@@ -18469,6 +18718,10 @@
 	pixel_x = 28;
 	pixel_y = 2
 	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
 "TK" = (
@@ -18725,6 +18978,14 @@
 	icon_state = "dark"
 	},
 /area/shuttle/odyssey/hallway/fore)
+"UT" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/turf/simulated/wall/shuttle/panel/black,
+/area/shuttle/odyssey/maintenance/port)
 "UW" = (
 /obj/structure/table/glass,
 /obj/machinery/firealarm{
@@ -18903,6 +19164,14 @@
 	icon_state = "dark"
 	},
 /area/shuttle/odyssey/engineering)
+"Wj" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/turf/simulated/wall/shuttle/panel/black,
+/area/shuttle/odyssey/maintenance/starboard)
 "Wm" = (
 /obj/structure/table,
 /obj/item/weapon/storage/box/ids{
@@ -18990,6 +19259,10 @@
 /area/shuttle/odyssey/infirmary)
 "Wv" = (
 /obj/structure/bed/chair/handrail,
+/obj/machinery/atmospherics/pipe/layer_adapter/general/layer1/hidden{
+	dir = 8;
+	color = "#FFA500"
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/maintenance/port)
 "Wy" = (
@@ -19089,6 +19362,7 @@
 /obj/machinery/atmospherics/pipe/simple/cyan/hidden{
 	dir = 4
 	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden,
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -19362,10 +19636,10 @@
 	},
 /area/shuttle/odyssey/engineering)
 "XO" = (
-/obj/structure/shuttle/engine/propulsion/odyssey/right{
+/obj/structure/shuttle/engine/propulsion/ion{
 	dir = 8
 	},
-/turf/simulated/floor/plating,
+/turf/space,
 /area/shuttle/odyssey/maintenance/starboard)
 "XQ" = (
 /obj/structure/bed,
@@ -19391,6 +19665,10 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
 /obj/machinery/door/firedoor,
 /obj/machinery/door/airlock/maintenance_hatch,
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
 "XY" = (
@@ -19506,6 +19784,10 @@
 	dir = 1;
 	tag = "icon-map (NORTH)"
 	},
+/obj/machinery/atmospherics/pipe/layer_adapter/general/layer1/hidden{
+	dir = 4;
+	color = "#FFA500"
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/engineering/gas_storage/port)
 "YH" = (
@@ -19526,6 +19808,10 @@
 /obj/machinery/alarm{
 	dir = 8;
 	pixel_x = 24
+	},
+/obj/machinery/atmospherics/pipe/simple/general/hidden/layered/layer1{
+	color = "#FFA500";
+	dir = 1
 	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
@@ -19789,7 +20075,7 @@
 /obj/machinery/computer/general_air_control/large_tank_control{
 	frequency = 1441;
 	input_tag = "gas_1_in";
-	name = "Filtered Gas 1 Control";
+	name = "Oxygen Control";
 	output_tag = "gas_1_out";
 	sensors = list("gas_1_sensor"="Tank")
 	},
@@ -24956,7 +25242,7 @@ HG
 XC
 HG
 HG
-AZ
+Hv
 lg
 lg
 Vw
@@ -25246,7 +25532,7 @@ Vw
 Vw
 Vw
 rC
-lM
+Ld
 Ld
 lg
 kQ
@@ -25262,7 +25548,7 @@ HG
 xo
 lg
 Hn
-XO
+Hn
 Tj
 Vw
 Vw
@@ -25546,7 +25832,7 @@ Vw
 Vw
 rC
 lM
-Ld
+lM
 rC
 bG
 bG
@@ -25557,16 +25843,16 @@ Fu
 iX
 Qr
 HG
-HG
+AZ
 HG
 HG
 HG
 Gs
 lg
-Lq
-Lq
+Lu
+Lu
 Tj
-Hn
+XO
 XO
 Tj
 Vw
@@ -25847,8 +26133,8 @@ Vw
 Vw
 Vw
 rC
-bG
-bG
+sf
+sf
 rC
 Wv
 fr
@@ -26150,7 +26436,7 @@ Vw
 Vw
 rC
 vU
-fg
+pt
 rq
 Hm
 fm
@@ -26451,9 +26737,9 @@ Vw
 Vw
 Vw
 rC
-pt
+fg
 OO
-rC
+UT
 Cs
 wL
 lg
@@ -26471,7 +26757,7 @@ tC
 lg
 cS
 jD
-Tj
+Wj
 Ak
 Bs
 Tj
@@ -27359,7 +27645,7 @@ hV
 qd
 fc
 ex
-pv
+Io
 jv
 Yz
 Ev
@@ -28265,7 +28551,7 @@ hV
 qd
 PG
 ex
-Ja
+pv
 BZ
 JG
 YH
@@ -34287,7 +34573,7 @@ ag
 ag
 ag
 ag
-ag
+zk
 kT
 lL
 fq
@@ -34589,7 +34875,7 @@ ag
 ag
 ag
 ag
-ag
+zk
 na
 lL
 nh
@@ -34891,7 +35177,7 @@ ag
 ag
 ag
 ag
-ag
+zk
 oe
 ol
 ou
@@ -35193,7 +35479,7 @@ ag
 ag
 ag
 ag
-ag
+zk
 lf
 lL
 lL
@@ -35495,7 +35781,7 @@ ag
 ag
 ag
 ag
-ag
+zk
 qI
 qW
 ra
@@ -35797,7 +36083,7 @@ ag
 ag
 ag
 ag
-ag
+zk
 sh
 lL
 lL
@@ -36099,7 +36385,7 @@ ag
 ag
 ag
 ag
-ag
+zk
 ta
 lp
 ra
@@ -36401,10 +36687,10 @@ ag
 ag
 ag
 ag
-ag
-ag
-ag
-ag
+zk
+zk
+zk
+zk
 mo
 bq
 lF

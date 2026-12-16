@@ -8,8 +8,9 @@ Its engineering wing runs the station on its own: gas miners feed the air supply
 The Vox trade shuttle starts docked at its space dock (odyssey/vox_parking.dmm) and the Vox casino sits in its own
 space vLevel (odyssey/vox_casino.dmm). The title screen lobby is a hidden vLevel of its own (odyssey/lobby.dmm).
 
-The freighter's other end is the NT Supply Warehouse (odyssey/warehouse.dmm), another hidden vLevel, sealed off so only
-the freighter reaches it. Approved cargo orders are delivered to its dispatch floor for the crew to fly out and collect.
+The freighter's other end is Central Command's supply dock (odyssey/centcomm.dmm), which the star map shows as the NT
+Supply Depot, a fixed run from the Reef (see overmap.dm). Like every supply shuttle it flies itself from the cargo
+consoles and won't leave with anyone aboard.
 */
 
 //////////////////////////////
@@ -114,42 +115,16 @@ the freighter reaches it. Approved cargo orders are delivered to its dispatch fl
 	icon_state = "brig"
 
 // Cargo Freighter (the supply shuttle). The hold is /area/shuttle/supply itself.
-/area/shuttle/supply/no_trade/office
-	name = "\improper Freighter Office"
-	icon_state = "cargo_office"
-
 /area/shuttle/supply/no_trade/processing
 	name = "\improper Freighter Ore Processing"
 	icon_state = "mining_production"
 
-// The NT Supply Warehouse (odyssey/warehouse.dmm), the Cargo Freighter's other end of the run. Only the freighter goes there,
-// so nothing may teleport or portal in or out.
-/area/supply_warehouse
-	name = "\improper NT Supply Warehouse"
-	icon_state = "cargo_bay"
-	requires_power = 0
-	dynamic_lighting = 0
-	shuttle_can_crush = FALSE
-	jammed = SUPER_JAMMED
-	flags = NO_PERSISTENCE|NO_TELEPORT|NO_PORTALS
-
-// Where the freighter docks
-/area/supply_warehouse/hangar
-	name = "\improper NT Supply Warehouse Hangar"
-	icon_state = "storage"
-
-// Where approved orders are delivered, the freighter's order_area
-/area/supply_warehouse/dispatch
-	name = "\improper NT Supply Warehouse Dispatch"
-	icon_state = "cargo_delivery"
-
-/area/supply_warehouse/office
-	name = "\improper NT Supply Warehouse Office"
-	icon_state = "cargo_office"
-
+// The Hospital Ship and the Research Vessel run on their own grids: ROSAs charge an SMES that feeds the ship's APC and
+// its ion banks. Shuttle areas are powered for free by default, so these ask for power like a station's do.
 /area/shuttle/hospital
 	name = "\improper Hospital Ship"
 	icon_state = "medbay"
+	requires_power = 1
 
 /area/shuttle/hospital/bridge
 	name = "\improper Hospital Ship Bridge"
@@ -166,6 +141,7 @@ the freighter reaches it. Approved cargo orders are delivered to its dispatch fl
 /area/shuttle/research_vessel
 	name = "\improper Research Vessel"
 	icon_state = "toxlab"
+	requires_power = 1
 
 /area/shuttle/research_vessel/bridge
 	name = "\improper Research Vessel Bridge"
@@ -185,14 +161,6 @@ the freighter reaches it. Approved cargo orders are delivered to its dispatch fl
 
 /obj/docking_port/destination/supply/station/reef
 	areaname = "Orbital Reef freighter berth"
-
-// The freighter's berth at the warehouse, which stands in for Central Command's loading bay
-/obj/docking_port/destination/supply/warehouse
-	areaname = "NT supply warehouse"
-	base_turf_type = /turf/unsimulated/floor
-	base_turf_icon_state = "plating"
-	base_turf_override = TRUE
-	refill_area = /area/supply_warehouse/hangar
 
 /obj/docking_port/destination/reef
 	areaname = "Orbital Reef"
@@ -241,35 +209,25 @@ the freighter reaches it. Approved cargo orders are delivered to its dispatch fl
 
 // The freighter flies out to the Odyssey and docks against its cargo bay, wherever the Odyssey is parked in open space.
 // While the Odyssey sits at the Reef, the freighter uses its Reef berth across the atrium instead.
-// Its other end is the NT Supply Warehouse, which stands in for Central Command: approved orders are delivered to the
-// warehouse's dispatch floor, and crew ride out to load them, so the freighter carries passengers.
+// Its other end is Central Command's supply dock, whose hangar fits it. A call from there takes as long as on any other
+// map when the freighter comes to the Reef, and longer or shorter with the Odyssey's distance from the NT Supply Depot.
 /datum/map_element/shuttle/freighter/finalize()
 	..()
 	var/datum/shuttle/supply/S = shuttle
 	if(!istype(S))
 		return
 	S.name = "Cargo Freighter"
-	S.can_rotate = FALSE
+	// Both its docking ports are at its bow, so it turns to dock bow first: bow down at its Reef berth, bow up under the
+	// Odyssey's cargo bay and in Central Command's loading bay
+	S.can_rotate = TRUE
 	S.dockability = SHUTTLE_DOCKING_HIDDEN
-	var/obj/docking_port/destination/supply/warehouse/W = locate() in all_docking_ports
-	if(!W)
-		warning("[type]: no NT supply warehouse on the map, so [S.name] uses its parking vLevel as Central Command")
-	var/obj/docking_port/destination/centcom = W || parking_port
-	if(S.dock_centcom && S.dock_centcom != centcom && S.dock_centcom != parking_port)
-		S.remove_dock(S.dock_centcom)
-	S.dock_centcom = S.add_dock(centcom)
+	if(!S.dock_centcom)
+		warning("[type]: no Central Command supply dock on the map, so [S.name] uses its parking vLevel as Central Command")
+		S.dock_centcom = S.add_dock(parking_port)
 	S.dock_station = start_port
-	S.order_area = W ? locate(/area/supply_warehouse/dispatch) : null
-	S.carries_passengers = TRUE
 	S.serves_ship = odyssey_shuttle
 	S.ship_home_port = odyssey_shuttle?.outpost_dock
 	SSsupply_shuttle.at_station = (S.current_port == S.dock_station)
-
-// The NT Supply Warehouse, a hidden vLevel walled off from everything else. Only the Cargo Freighter can reach it.
-/datum/map_element/fixedvault/warehouse
-	name = "NT supply warehouse"
-	file_path = "maps/odyssey/warehouse.dmm"
-	vz_type = VZ_PROTECTED
 
 var/global/datum/shuttle/hospital/hospital_shuttle = new(starting_area = /area/shuttle/hospital)
 
