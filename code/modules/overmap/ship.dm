@@ -427,8 +427,10 @@
 		var/ty = W ? W[2] : target_get_y()
 		var/dist = overmap_distance(x, y, tx, ty)
 		if(dist > step)
-			x += (tx - x) * step / dist
-			y += (ty - y) * step / dist
+			// The short way round, off one edge and back on at the other
+			x += overmap_dx(x, tx) * step / dist
+			y += overmap_dy(y, ty) * step / dist
+			wrap_position()
 			break
 		x = tx
 		y = ty

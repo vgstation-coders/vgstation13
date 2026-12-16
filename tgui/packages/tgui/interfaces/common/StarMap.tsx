@@ -1,6 +1,7 @@
 import {
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -23,6 +24,7 @@ import { classes } from 'tgui-core/react';
 // Shift-click adds a waypoint; clicking a waypoint removes it.
 // Drag pans, the wheel zooms. A readOnly map (the wall star map) only pans and zooms.
 // While a `pick` is given (a rendezvous point for docking), a click picks a point for it instead.
+// A chart that's flown wraps: courses and ranges that run off one edge come back on at the other.
 
 type OvermapKind =
   | 'site'
@@ -101,6 +103,8 @@ export type OvermapData = {
   };
   can_reroute: number;
   can_stop: number;
+  /** The chart's edges wrap, and distances on it take the short way round */
+  wraps?: number;
   /** Our ship is flown by hand: the Helm brakes it instead of the Drop out button */
   hand_flown?: number;
   range: number;
@@ -357,7 +361,66 @@ const gridLines = (step: number, lo: number, hi: number, span: number) => {
   return lines;
 };
 
-/** Where a plotted course would end: the selected marker, or the selected point */
+/** A chart whose edges wrap: its size in chart units, and pixels per unit */
+type Wrap = { w: number; h: number; ppu: number };
+
+/** d, the short way along a span whose ends meet, as overmap_short_way() works it out */
+const shortWay = (d: number, span: number) => {
+  if (span <= 0) {
+    return d;
+  }
+  const m = d - span * Math.floor(d / span);
+  return m > span / 2 ? m - span : m;
+};
+
+/**
+ * Moves each point of a path by whole charts, so every leg takes the short way round a chart that wraps. at: the
+ * points in chart units; screen: the same points in pixels, which are what's moved.
+ */
+const wrapPath = (at: Point[], screen: Point[], wrap: Wrap | null): Point[] => {
+  if (!wrap) {
+    return screen;
+  }
+  let ox = 0;
+  let oy = 0;
+  return screen.map((p, i) => {
+    if (i > 0) {
+      const dx = at[i].x - at[i - 1].x;
+      const dy = at[i].y - at[i - 1].y;
+      ox += shortWay(dx, wrap.w) - dx;
+      oy += shortWay(dy, wrap.h) - dy;
+    }
+    return { x: p.x + ox * wrap.ppu, y: p.y - oy * wrap.ppu };
+  });
+};
+
+const WRAP_COPIES = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => [i, j]));
+const CHART_CLIP = 'starmap-chart-clip';
+
+/**
+ * On a chart that wraps, draws children over the chart and over each copy of it around it, clipped to the chart, so
+ * what runs off one edge comes back on at the other
+ */
+const WrapCopies = (props: { wrap: Wrap | null; children: ReactNode }) => {
+  const { wrap, children } = props;
+  if (!wrap) {
+    return <g>{children}</g>;
+  }
+  return (
+    <g clipPath={`url(#${CHART_CLIP})`}>
+      {WRAP_COPIES.map(([i, j]) => (
+        <g
+          key={`${i},${j}`}
+          transform={`translate(${i * wrap.w * wrap.ppu},${j * wrap.h * wrap.ppu})`}
+        >
+          {children}
+        </g>
+      ))}
+    </g>
+  );
+};
+
+/** Where a plotted course would end, in chart units and in pixels: the selected marker, or the selected point */
 const planEnd = (
   overmap: OvermapData,
   selectedObj: OvermapObject | undefined,
@@ -365,17 +428,66 @@ const planEnd = (
   toScreen: (p: Point) => Point,
 ) => {
   if (selectedObj && !selectedObj.self) {
-    return pos[selectedObj.id];
+    return { at: selectedObj as Point, screen: pos[selectedObj.id] };
   }
   if (overmap.selected === 'point' && overmap.point) {
-    return toScreen(overmap.point);
+    return { at: overmap.point, screen: toScreen(overmap.point) };
   }
   return null;
 };
 
-/** A path from start through points, or none if there's nothing to draw */
-const pathFrom = (start: Point | undefined, points: Point[]): Point[] =>
-  start && points.length ? [start, ...points] : [];
+/**
+ * Our course and the one a plot would fly, in pixels: from our marker through the waypoints, then to the target or
+ * the selection. Empty when there's nothing to draw.
+ */
+const coursePaths = (
+  overmap: OvermapData,
+  self: OvermapObject | undefined,
+  selfPos: Point | undefined,
+  selectedObj: OvermapObject | undefined,
+  pos: Record<string, Point>,
+  toScreen: (p: Point) => Point,
+  wrap: Wrap | null,
+) => {
+  if (!self || !selfPos) {
+    return { course: [], plan: [] };
+  }
+  const end = planEnd(overmap, selectedObj, pos, toScreen);
+  const planAt = [self, ...overmap.waypoints, ...(end ? [end.at] : [])];
+  const planPx = [
+    selfPos,
+    ...overmap.waypoints.map(toScreen),
+    ...(end ? [end.screen] : []),
+  ];
+  const route = overmap.travel.route;
+  return {
+    course: route.length
+      ? wrapPath([self, ...route], [selfPos, ...route.map(toScreen)], wrap)
+      : [],
+    plan: planAt.length > 1 ? wrapPath(planAt, planPx, wrap) : [],
+  };
+};
+
+/** The courses of other ships in flight that we can see, in pixels */
+const shipRoutes = (
+  drawn: OvermapObject[],
+  pos: Record<string, Point>,
+  toScreen: (p: Point) => Point,
+  wrap: Wrap | null,
+) =>
+  drawn
+    .filter((o) => o.kind === 'ship' && !o.self && o.traveling && o.route)
+    .map((o) => {
+      const route = o.route || [];
+      return {
+        id: o.id,
+        points: wrapPath(
+          [o, ...route],
+          [pos[o.id], ...route.map(toScreen)],
+          wrap,
+        ),
+      };
+    });
 
 export const StarMap = (props: {
   overmap: OvermapData;
@@ -699,11 +811,16 @@ export const StarMap = (props: {
   const gridY = gridLines(gridStep, fromY(size.h), fromY(0), height);
   const gridColor = (g: number) => (g % 10 === 0 ? '#ffffff1c' : '#ffffff0b');
 
-  // The course a plot would fly: our position, the waypoints, then the selection
-  const previewEnd = planEnd(overmap, selectedObj, pos, toScreen);
-  const plan = pathFrom(selfPos, previewEnd ? [...wpPos, previewEnd] : wpPos);
-
-  const course = pathFrom(selfPos, travel.route.map(toScreen));
+  const wrap: Wrap | null = overmap.wraps ? { w: width, h: height, ppu } : null;
+  const { course, plan } = coursePaths(
+    overmap,
+    self,
+    selfPos,
+    selectedObj,
+    pos,
+    toScreen,
+    wrap,
+  );
 
   // A ship flown by hand shows the way it points
   const selfHeading = self?.hand_flown ? self.heading : undefined;
@@ -794,6 +911,16 @@ export const StarMap = (props: {
               stroke="#3a4656"
               shapeRendering="crispEdges"
             />
+            <defs>
+              <clipPath id={CHART_CLIP}>
+                <rect
+                  x={toX(0)}
+                  y={toY(height)}
+                  width={width * ppu}
+                  height={height * ppu}
+                />
+              </clipPath>
+            </defs>
 
             <g shapeRendering="crispEdges">
               {gridX.map((g) => (
@@ -818,32 +945,23 @@ export const StarMap = (props: {
               ))}
             </g>
 
-            {overmap.range > 0 && mothership && (
-              <circle
-                cx={toX(mothership.x)}
-                cy={toY(mothership.y)}
-                r={overmap.range * ppu}
-                fill={`${COLOR_RANGE}14`}
-                stroke={COLOR_RANGE}
-                strokeWidth={1}
-                strokeDasharray="6 4"
-              />
-            )}
+            <WrapCopies wrap={wrap}>
+              {overmap.range > 0 && mothership && (
+                <circle
+                  cx={toX(mothership.x)}
+                  cy={toY(mothership.y)}
+                  r={overmap.range * ppu}
+                  fill={`${COLOR_RANGE}14`}
+                  stroke={COLOR_RANGE}
+                  strokeWidth={1}
+                  strokeDasharray="6 4"
+                />
+              )}
 
-            {drawn
-              .filter(
-                (o) => o.kind === 'ship' && !o.self && o.traveling && o.route,
-              )
-              .map((o) => (
+              {shipRoutes(drawn, pos, toScreen, wrap).map((r) => (
                 <polyline
-                  key={`course-${o.id}`}
-                  points={polyline([
-                    pos[o.id],
-                    ...(o.route || []).map((p) => ({
-                      x: toX(p.x),
-                      y: toY(p.y),
-                    })),
-                  ])}
+                  key={`course-${r.id}`}
+                  points={polyline(r.points)}
                   fill="none"
                   stroke={COLOR_SHIP}
                   strokeWidth={1}
@@ -852,49 +970,50 @@ export const StarMap = (props: {
                 />
               ))}
 
-            {course.length > 1 && (
-              <>
-                <polyline
-                  points={polyline(course)}
-                  fill="none"
+              {course.length > 1 && (
+                <>
+                  <polyline
+                    points={polyline(course)}
+                    fill="none"
+                    stroke={COLOR_SELF}
+                    strokeWidth={2}
+                    strokeDasharray="8 5"
+                  />
+                  {course.slice(1, -1).map((p, i) => (
+                    <circle
+                      key={`course-wp-${i}`}
+                      cx={p.x}
+                      cy={p.y}
+                      r={3}
+                      fill={COLOR_SELF}
+                    />
+                  ))}
+                </>
+              )}
+
+              {selfPos && headingEnd && (
+                <line
+                  x1={selfPos.x}
+                  y1={selfPos.y}
+                  x2={headingEnd.x}
+                  y2={headingEnd.y}
                   stroke={COLOR_SELF}
                   strokeWidth={2}
-                  strokeDasharray="8 5"
+                  opacity={0.9}
                 />
-                {course.slice(1, -1).map((p, i) => (
-                  <circle
-                    key={`course-wp-${i}`}
-                    cx={p.x}
-                    cy={p.y}
-                    r={3}
-                    fill={COLOR_SELF}
-                  />
-                ))}
-              </>
-            )}
+              )}
 
-            {selfPos && headingEnd && (
-              <line
-                x1={selfPos.x}
-                y1={selfPos.y}
-                x2={headingEnd.x}
-                y2={headingEnd.y}
-                stroke={COLOR_SELF}
-                strokeWidth={2}
-                opacity={0.9}
-              />
-            )}
-
-            {plan.length > 1 && (
-              <polyline
-                points={polyline(plan)}
-                fill="none"
-                stroke={COLOR_PLAN}
-                strokeWidth={1}
-                strokeDasharray="2 4"
-                opacity={0.8}
-              />
-            )}
+              {plan.length > 1 && (
+                <polyline
+                  points={polyline(plan)}
+                  fill="none"
+                  stroke={COLOR_PLAN}
+                  strokeWidth={1}
+                  strokeDasharray="2 4"
+                  opacity={0.8}
+                />
+              )}
+            </WrapCopies>
 
             {labels.map(({ o, r }) => (
               <text
@@ -998,15 +1117,17 @@ export const StarMap = (props: {
             })}
             {rendezvous && meetAt && (
               <g opacity={rendezvous.agreed ? 1 : 0.75}>
-                <circle
-                  cx={meetAt.x}
-                  cy={meetAt.y}
-                  r={rendezvous.range * ppu}
-                  fill={`${COLOR_RENDEZVOUS}10`}
-                  stroke={COLOR_RENDEZVOUS}
-                  strokeWidth={1}
-                  strokeDasharray="5 4"
-                />
+                <WrapCopies wrap={wrap}>
+                  <circle
+                    cx={meetAt.x}
+                    cy={meetAt.y}
+                    r={rendezvous.range * ppu}
+                    fill={`${COLOR_RENDEZVOUS}10`}
+                    stroke={COLOR_RENDEZVOUS}
+                    strokeWidth={1}
+                    strokeDasharray="5 4"
+                  />
+                </WrapCopies>
                 <path
                   d={`M${meetAt.x},${meetAt.y - 7}l7,7l-7,7l-7,-7z`}
                   fill={rendezvous.agreed ? COLOR_RENDEZVOUS : COLOR_HALO}
@@ -1070,7 +1191,7 @@ export const StarMap = (props: {
               <Box inline mr={1}>
                 {pick.prompt}
               </Box>
-              <Button icon="times" onClick={pick.onCancel}>
+              <Button icon="times" onClick={() => pick.onCancel()}>
                 Cancel
               </Button>
             </div>

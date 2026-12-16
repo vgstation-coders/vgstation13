@@ -513,7 +513,8 @@
 
 	return 1
 
-// The countdown to D is over: the shuttle leaves, unless something aboard can't leave the z-level
+// The countdown to D is over: the shuttle leaves, unless the flight is refused (see refuse_flight()) or something aboard
+// can't leave the z-level
 /datum/shuttle/proc/depart(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast = null, mob/user, eject = FALSE)
 	if(eject)
 		eject_mobs(TRUE) //Make sure there aren't any stowaways

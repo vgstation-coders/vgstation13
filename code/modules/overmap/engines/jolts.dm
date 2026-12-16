@@ -80,6 +80,15 @@
 			if(I && !I.anchored && istype(I.loc, /turf/simulated/floor))
 				step(I, direction)
 
+/// A sudden move the helm didn't make, such as the Odyssey's Recall Jump yanking it into hyperspace. A ship on engines
+/// gets no knockdown when it moves (see after_flight()), so it jolts everyone and everything loose aboard instead: toward
+/// the stern, or toward the bow if forward.
+/datum/shuttle/proc/jolt_on_engines(class, forward = FALSE)
+	if(!rides_on_engines())
+		return
+	var/aft = aft_dir()
+	jolt(class, forward ? turn(aft, 180) : aft, forward)
+
 /// Whether this shuttle moves as part of a ship flown on engines, whose jolts replace the knockdown when it moves:
 /// that ship itself, or one docked at a port aboard it
 /datum/shuttle/proc/rides_on_engines()

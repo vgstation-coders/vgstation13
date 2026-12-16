@@ -49,10 +49,11 @@
 /proc/overmap_bearing_normalize(bearing)
 	return bearing - 360 * round(bearing / 360)
 
-/// Bearing from (fx, fy) to (tx, ty): degrees clockwise from the top of the chart. Null if they're the same point.
+/// Bearing from (fx, fy) to (tx, ty): degrees clockwise from the top of the chart, the short way round a chart whose
+/// edges wrap. Null if they're the same point.
 /proc/overmap_bearing(fx, fy, tx, ty)
-	var/dx = tx - fx
-	var/dy = ty - fy
+	var/dx = overmap_dx(fx, tx)
+	var/dy = overmap_dy(fy, ty)
 	if(!dx && !dy)
 		return null
 	return overmap_bearing_normalize(90 - arctan(dx, dy))
@@ -63,21 +64,28 @@
 	if(. > 180)
 		. -= 360
 
-/// Distance from (px, py) to the segment from (ax, ay) to (bx, by)
+/// Distance from (px, py) to the segment from (ax, ay) to (bx, by), the short way round a chart whose edges wrap
 /proc/overmap_segment_distance(ax, ay, bx, by, px, py)
-	var/dx = bx - ax
-	var/dy = by - ay
+	var/dx = overmap_dx(ax, bx)
+	var/dy = overmap_dy(ay, by)
+	var/qx = overmap_dx(ax, px)
+	var/qy = overmap_dy(ay, py)
 	var/len2 = dx * dx + dy * dy
-	if(len2 <= 0)
-		return overmap_distance(ax, ay, px, py)
-	var/t = clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1)
-	return overmap_distance(ax + t * dx, ay + t * dy, px, py)
+	var/t = len2 > 0 ? clamp((qx * dx + qy * dy) / len2, 0, 1) : 0
+	return sqrt((qx - t * dx) ** 2 + (qy - t * dy) ** 2)
 
 /// v wrapped into [0, span): the chart's edges wrap around
 /proc/overmap_wrap(v, span)
 	if(span <= 0)
 		return v
 	return v - span * round(v / span)
+
+/// Brings a ship that flew off an edge of a chart that wraps back on at the other
+/datum/overmap_object/ship/proc/wrap_position()
+	if(!overmap?.navigable)
+		return
+	x = overmap_wrap(x, overmap.width)
+	y = overmap_wrap(y, overmap.height)
 
 //////////////////////////////
 // What the helm has to work with
@@ -290,9 +298,7 @@
 	x += sin(heading) * step
 	y += cos(heading) * step
 	pass_waypoints(old_x, old_y)
-	if(overmap)
-		x = overmap_wrap(x, overmap.width)
-		y = overmap_wrap(y, overmap.height)
+	wrap_position()
 
 	var/in_range = in_arrival_range()
 	if(in_range && !arrival_warned)
@@ -310,9 +316,9 @@
 		route.Cut(1, 2)
 
 /**
- * Stops in flight: arrives if the ship is in range of its target, otherwise drops out of hyperspace into its parking spot
- * where it is. change: the sudden change of speed, which jolts everyone aboard once the ship has moved. reason, if
- * given, is announced.
+ * Stops in flight: arrives if the ship is in range of its target or of an encounter zone (see head_for_zone_in_reach()),
+ * otherwise drops out of hyperspace into its parking spot where it is. change: the sudden change of speed, which jolts
+ * everyone aboard once the ship has moved. reason, if given, is announced.
  */
 /datum/overmap_object/ship/proc/stop_flight(change = 0, reason = null)
 	throttle = 0
@@ -320,6 +326,8 @@
 	ramping = FALSE
 	last_speed = 0
 	speed = 0
+	if(!in_arrival_range())
+		head_for_zone_in_reach()
 	if(in_arrival_range())
 		var/why = arrival_blocked()
 		if(!why)
@@ -335,11 +343,43 @@
 	drop_out(reason)
 	jolt(change)
 
-/// Why the ship can't arrive at its target now, or null if it can: the port is taken, or it's aboard a ship under way
+/// A ship that stops within reach of an encounter zone it has no course to drops into the zone, as if a course to it were
+/// set: the trip is pointed at the nearest such zone's approach point. Returns TRUE if it was.
+/datum/overmap_object/ship/proc/head_for_zone_in_reach()
+	var/datum/overmap_object/poi/encounter/nearest
+	var/nearest_dist = SHIP_HELM_ARRIVAL_RANGE
+	for(var/datum/overmap_object/poi/encounter/E in overmap?.objects)
+		if(!E.is_visible_to(src) || !E.can_host(shuttle))
+			continue
+		var/dist = overmap_distance(x, y, E.get_x(), E.get_y())
+		if(dist <= nearest_dist)
+			nearest = E
+			nearest_dist = dist
+	if(!nearest)
+		return FALSE
+	var/obj/docking_port/destination/D = nearest.resolve_port(shuttle)
+	if(!D || D.require_admin_permission || !shuttle.can_select_destination(D))
+		return FALSE
+	retarget(D, list(nearest.get_x(), nearest.get_y()))
+	has_course = TRUE
+	set_hand_course()
+	log_game("[shuttle.name] ([shuttle.type]) stopped within reach of [nearest.name] and heads into it.")
+	return TRUE
+
+/// Why the shuttle can't arrive at D on the overmap now, or null if it can. A ship flown by hand that's refused drops out
+/// to deep space instead.
+/datum/shuttle/proc/overmap_arrival_refusal(obj/docking_port/destination/D)
+	return null
+
+/// Why the ship can't arrive at its target now, or null if it can: the shuttle refuses it, the port is taken, or it's
+/// aboard a ship under way
 /datum/overmap_object/ship/proc/arrival_blocked()
 	var/obj/docking_port/destination/D = shuttle?.destination_port
 	if(!D || !D.loc)
 		return "The destination is gone."
+	var/refusal = shuttle.overmap_arrival_refusal(D)
+	if(refusal)
+		return refusal
 	if(D.docked_with && D.docked_with != shuttle.linked_port)
 		return "[capitalize(D.areaname)] is occupied."
 	var/datum/overmap_object/ship/carrier = overmap?.object_for_port(D)
@@ -442,9 +482,10 @@
 		E.fired(INFINITY) // Updates its panel too
 
 /// The countdown to D is over. Bound for hyperspace with no thrust set, the ship holds where it is, engines warm, and
-/// leaves once the helm throttles up. Returns TRUE if it holds. Local hops never hold.
+/// leaves once the helm throttles up. Returns TRUE if it holds. Local hops never hold, nor does a flight that's refused:
+/// depart() calls it off. A held departure is checked again when it leaves.
 /datum/overmap_object/ship/proc/hold_departure(obj/docking_port/destination/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject)
-	if(!engine_driven || thrust_set() || !wants_transit(D))
+	if(!engine_driven || thrust_set() || !wants_transit(D) || shuttle.flight_refusal(D))
 		return FALSE
 	held_departure = list(D, broadcast, user, eject)
 	shuttle.overmap_announce(throttle_goal > 0 ? "Engines warm, but every kind of engine is throttled to 0%." : "Engines warm. Throttle up to leave.")

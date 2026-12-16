@@ -1055,7 +1055,7 @@ const DockingPanel = (props: {
             sub={request.sub}
             color={request.color}
             disabled={request.disabled}
-            onClick={request.onClick}
+            onClick={() => request.onClick()}
           />
         </Flex.Item>
         <Flex.Item grow basis={0}>

@@ -147,15 +147,18 @@ console's access.
   the speed and burns nothing. With a course, the compass shows a chevron at the next waypoint, then the target; the
   ETA (get_eta(), helm_eta()) shows only while the heading is within SHIP_HELM_ETA_ARC of it. Waypoints are flown
   through once the ship passes within SHIP_HELM_WAYPOINT_RANGE. Nobody at the helm, the ship flies on; the chart's
-  edges wrap.
+  edges wrap. On a chart that's flown, every distance and bearing takes the short way round (overmap_dx()), for
+  autopilots too, and the star map draws courses and ranges across the edges.
 - Throttle: speed = master throttle * top speed, where each engine burns at the master throttle times the helm's
   throttle for its kind (kind_throttles; burn() and burn_rate() take that share). Cutting one kind saves its fuel for
   less speed, by the square root. The lever's changes are instant; Full ahead and Ease to stop ramp at
   SHIP_HELM_RAMP_RATE. The emergency brake stops at once. Thrust-to-weight and the landing checks ignore the helm's
   throttle.
-- Stopping: at 0% the ship stops (stop_flight()). Within SHIP_HELM_ARRIVAL_RANGE of the target it arrives as before;
-  otherwise, or if the target is a ship under way on its engines (nothing docks with those) or a taken port, it drops
-  out to its parking spot where it is (drop_out()). abort() brakes. Throttling up while stopped in deep space spools
+- Stopping: at 0% the ship stops (stop_flight()). Within SHIP_HELM_ARRIVAL_RANGE of the target it arrives as before.
+  Elsewhere, within that range of an encounter zone, it heads into the zone as if a course to it were set
+  (head_for_zone_in_reach()). Otherwise, or if the target is a ship under way on its engines (nothing docks with
+  those), a taken port or one the shuttle refuses (overmap_arrival_refusal(): the Odyssey during the Recall Jump, but
+  for the outpost), it drops out to its parking spot where it is (drop_out()). abort() brakes. Throttling up while stopped in deep space spools
   the ship up: the usual departure countdown, SHIP_HELM_SPOOL_TIME long (get_pre_flight_delay()), then free flight
   with no course until one is plotted. Any course can be plotted in flight.
 - Departure: the countdown is the engines' warm-up. They warm up over its last SHIP_ENGINE_WARMUP_TIME (heaters on, the
@@ -163,7 +166,10 @@ console's access.
   sounds before. Then the ship lifts off (lift_off(): the takeoff sound and the nozzles' exhaust) at the throttle set,
   or ramps up to it after Full ahead. Bound for hyperspace with no thrust set, it holds where it is, engines warm
   (hold_departure()), and lifts off once the helm throttles up; a local hop (a docking approach, a landing) never
-  holds. Either brake calls a departure off until it leaves (cancel_departure()). The landing sound plays only as the
+  holds. A flight refused when the countdown ends (refuse_flight()) doesn't hold, and a held one is checked again when
+  it leaves (depart()). Either brake calls a departure off until it leaves (cancel_departure()), and so does the
+  Recall Jump. While the jump charges, a stopped or docked Odyssey can only leave for the outpost, so it can't spool
+  up into free flight (jump_refusal()). The landing sound plays only as the
   ship leaves hyperspace, and its engines fade from their glow with the heaters as it lands (cool_engines()).
 - Hyperspace: in its own hyperspace a ship's streaks flicker in three speed bands by its throttle
   (update_hyperspace_band()): slow under HYPERSPACE_MEDIUM_THROTTLE, medium, then fast from HYPERSPACE_FAST_THROTTLE.
@@ -173,12 +179,14 @@ console's access.
   fuel_sensor_tags until then), and estimates the minutes each lasts at the throttle set.
 - Docking: ships stopped within SHIP_DOCK_RANGE of each other can dock. Farther apart, the requester picks a rendezvous
   point on the chart and the other crew accepts it; once both are there, the requester docks without asking again
-  (code/datums/docking.dm). A docking approach is a local hop, never an overmap trip.
+  (code/datums/docking.dm). A docking approach is a local hop, never an overmap trip. On a chart nobody flies (a
+  station map's), range doesn't limit docking and there are no rendezvous.
 - Jolts: a sudden change of speed (a ramp's own steps aside) as a share of the rated speed trips everyone loose aboard
   from SHIP_JOLT_TRIP_SHARE and throws them from SHIP_JOLT_THROW_SHARE: toward the bow on a brake or a failure,
   the stern on a throttle-up. Aft is the way most nozzles face. Buckled people and magboots ride it out; loose items
   slide a tile or two. Ships carried along are jolted too. Shuttles riding on engines skip the knockdown every shuttle
-  move gives (after_flight(), rides_on_engines()).
+  move gives (after_flight(), rides_on_engines()), so a move the helm didn't make jolts them instead
+  (jolt_on_engines()): the Recall Jump throws everyone toward the stern. Landings stay smooth.
 - Tick: SSovermap ticks every OVERMAP_FAST_TICK while a ship flown by hand is in hyperspace, else OVERMAP_SLOW_TICK.
   The compass interpolates the turn between updates.
 

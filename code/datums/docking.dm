@@ -379,11 +379,12 @@ where it is. A target that departs calls off any approach still under way.
 	return 0
 
 // Whether src and target are close enough on the overmap to dock now: both stopped within SHIP_DOCK_RANGE of each other.
-// Shuttles that aren't both on the same chart are in range, as there's no distance between them.
+// Shuttles that aren't both on the same chart are in range, as there's no distance between them, and so are shuttles on
+// a chart nobody flies (a station map's), where their trips are only drawn.
 /datum/shuttle/proc/in_docking_range(datum/shuttle/target)
 	var/datum/overmap_object/ship/A = overmap_ship
 	var/datum/overmap_object/ship/B = target?.overmap_ship
-	if(!A?.overmap || A.overmap != B?.overmap)
+	if(!A?.overmap || A.overmap != B?.overmap || !A.overmap.navigable)
 		return TRUE
 	if(A.state != OVERMAP_SHIP_IDLE || B.state != OVERMAP_SHIP_IDLE)
 		return FALSE
@@ -403,7 +404,7 @@ where it is. A target that departs calls off any approach still under way.
 		return SDR_ERR_BUSY
 	var/datum/overmap_object/ship/A = overmap_ship
 	var/datum/overmap_object/ship/B = target.overmap_ship
-	if(!A?.overmap || A.overmap != B?.overmap || !A.parking_port || !B.parking_port || A.state == OVERMAP_SHIP_OFFMAP || B.state == OVERMAP_SHIP_OFFMAP)
+	if(!A?.overmap || A.overmap != B?.overmap || !A.overmap.navigable || !A.parking_port || !B.parking_port || A.state == OVERMAP_SHIP_OFFMAP || B.state == OVERMAP_SHIP_OFFMAP)
 		return SDR_ERR_CANT_MEET
 	return 0
 

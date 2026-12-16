@@ -15,6 +15,8 @@
 	var/list/test_contents = null
 	/// Counts as parked in open space, where ships can dock, though the test area isn't
 	var/open_space = FALSE
+	/// Why its flights are refused, when set (see flight_refusal())
+	var/refusal = null
 
 /datum/shuttle/unit_test_helm/complete_flight()
 	landed_at += destination_port
@@ -31,6 +33,19 @@
 
 /datum/shuttle/unit_test_helm/is_in_dockable_vlevel()
 	return open_space || ..()
+
+/datum/shuttle/unit_test_helm/flight_refusal(obj/docking_port/D)
+	return refusal || ..()
+
+/// A stand-in encounter zone with no encounter loaded: any ship may come, to test_port
+/datum/overmap_object/poi/encounter/unit_test_helm
+	var/obj/docking_port/destination/test_port
+
+/datum/overmap_object/poi/encounter/unit_test_helm/can_host(datum/shuttle/S)
+	return TRUE
+
+/datum/overmap_object/poi/encounter/unit_test_helm/resolve_port(datum/shuttle/S)
+	return test_port
 
 /datum/shuttle/unit_test_helm/shuttle_contents()
 	if(test_contents)
@@ -330,6 +345,22 @@
 	plain.state = OVERMAP_SHIP_IDLE
 	B.state = OVERMAP_SHIP_IDLE
 
+	// Stopping within reach of an encounter zone it has no course to, it heads into the zone
+	S.landed_at.Cut()
+	var/datum/overmap_object/poi/encounter/unit_test_helm/zone = allocate(/datum/overmap_object/poi/encounter/unit_test_helm)
+	zone.test_port = allocate(/obj/docking_port/destination, get_test_turf(5, 6))
+	O.overmap.add_object(zone)
+	zone.x = 20
+	zone.y = 20
+	O.x = 19
+	O.y = 20
+	O.helm_set_throttle(1)
+	launch(O, list(40, 20))
+	O.helm_brake()
+	O.fly_by_hand(1)
+	if(S.landed_at.len != 1 || S.landed_at[1] != zone.test_port)
+		TEST_FAIL("A ship stopping a unit from an encounter zone should head into it, landed at [jointext(S.landed_at, ", ")]")
+
 // The chart's edges wrap. While a ship flown by hand is in hyperspace, the chart moves every OVERMAP_FAST_TICK.
 /datum/unit_test/shuttle_helm/wrap_and_tick/start()
 	var/datum/overmap_object/ship/O = make_ship(58, 10)
@@ -345,7 +376,23 @@
 	if(!near(O.x, 0.5))
 		TEST_FAIL("Flying 2.5 units right from x 58 on a chart [OM.width] wide should wrap to 0.5, got [O.x]")
 
+	// Distances and bearings take the short way round a chart that's flown, and go straight across one that isn't
 	var/datum/overmap/old_overmap = SSovermap.overmap
+	SSovermap.overmap = OM
+	var/across = overmap_distance(58, 10, 2, 10)
+	var/across_bearing = overmap_bearing(58, 10, 2, 10)
+	var/halfway = overmap_dx(10, 40)
+	OM.navigable = FALSE
+	var/straight = overmap_distance(58, 10, 2, 10)
+	OM.navigable = TRUE
+	SSovermap.overmap = old_overmap
+	if(!near(across, 4) || !near(across_bearing, 90))
+		TEST_FAIL("From x 58 to x 2 on a chart [OM.width] wide should be 4 units east, got [across] units at [across_bearing]")
+	if(!near(halfway, 30))
+		TEST_FAIL("Exactly halfway round a chart [OM.width] wide should go east, got [halfway]")
+	if(!near(straight, 56))
+		TEST_FAIL("On a chart nobody flies, x 58 to x 2 should be 56 units straight across, got [straight]")
+
 	var/old_wait = SSovermap.wait
 	var/old_scan = SSovermap.next_shuttle_scan
 	SSovermap.overmap = OM
@@ -508,6 +555,17 @@
 	if(SA.in_docking_range(SB))
 		TEST_FAIL("A ship under way shouldn't be in docking range")
 	A.state = OVERMAP_SHIP_IDLE
+	// On a chart nobody flies (a station map's), range doesn't limit docking and there are no rendezvous
+	B.x = 30
+	B.y = 10
+	A.overmap.navigable = FALSE
+	if(!SA.in_docking_range(SB))
+		TEST_FAIL("Ships 20 units apart on a chart nobody flies should be in docking range")
+	code = SA.request_rendezvous(SB, 25, 25)
+	if(code != SDR_ERR_CANT_MEET)
+		TEST_FAIL("Ships on a chart nobody flies shouldn't be asked to meet, got [SA.dock_request_error_message(code)]")
+	SA.pending_request?.end()
+	A.overmap.navigable = TRUE
 	// A ship that can't stop in deep space can't meet
 	B.parking_port = null
 	code = SA.request_rendezvous(SB, 25, 25)
@@ -622,6 +680,13 @@
 		TEST_FAIL("Warm engines should glow at the throttle set, level 2 at 50%, glow at level [E.burn_level()]")
 	if(O.hold_departure(D, null, null, FALSE))
 		TEST_FAIL("A ship warmed up with thrust set shouldn't hold")
+	// A flight refused as the countdown ends doesn't hold: depart() calls it off
+	O.helm_set_throttle(0)
+	S.refusal = "Test refusal."
+	if(O.hold_departure(D, null, null, FALSE))
+		TEST_FAIL("A refused flight shouldn't hold, to be called off when it leaves")
+	S.refusal = null
+	O.helm_set_throttle(1)
 	// Full ahead leaves at 0% to ramp up, so they glow at that
 	O.helm_full_ahead()
 	if(E.burn_level())
@@ -696,3 +761,39 @@
 		TEST_FAIL("A ship in hyperspace at half throttle should take the medium band, has [O.hyperspace_band]")
 	S.current_port = old_port
 	S.transit_port = null
+
+#ifdef MAP_OVERRIDE
+#if MAP_OVERRIDE == 19
+// While the Recall Jump charges, the Odyssey can only head for the outpost or stay put: under way it can still drop out,
+// but stopped or docked it can't set out into deep space, and flown by hand it arrives nowhere but the outpost
+/datum/unit_test/shuttle_helm/odyssey_recall_jump/start()
+	var/datum/shuttle/odyssey/S = odyssey_shuttle
+	var/datum/overmap_object/ship/O = S?.overmap_ship
+	TEST_ASSERT(O?.parking_port, "The Odyssey should be on the chart, with a parking spot")
+	var/obj/docking_port/destination/outpost = locate(/obj/docking_port/destination/odyssey/outpost)
+	TEST_ASSERT(outpost, "Found no NT Outpost dock for the Odyssey")
+	var/obj/docking_port/destination/elsewhere = allocate(/obj/docking_port/destination, get_test_turf(5, 5))
+	var/old_state = O.state
+	var/old_jump = S.bluespace_jump_state
+
+	S.bluespace_jump_state = 1 // JUMP_COUNTDOWN
+	O.state = OVERMAP_SHIP_IDLE
+	if(!S.jump_refusal(O.parking_port))
+		TEST_FAIL("While the Recall Jump charges, a stopped Odyssey shouldn't set out into deep space")
+	if(S.jump_refusal(outpost))
+		TEST_FAIL("While the Recall Jump charges, the Odyssey should still head for the outpost")
+	O.state = OVERMAP_SHIP_TRAVELING
+	if(S.jump_refusal(O.parking_port))
+		TEST_FAIL("While the Recall Jump charges, an Odyssey under way should still drop out to deep space")
+	if(!S.overmap_arrival_refusal(elsewhere))
+		TEST_FAIL("While the Recall Jump charges, the Odyssey shouldn't arrive anywhere but the outpost")
+	if(S.overmap_arrival_refusal(outpost) || S.overmap_arrival_refusal(O.parking_port))
+		TEST_FAIL("While the Recall Jump charges, the Odyssey should still arrive at the outpost, or drop out")
+	S.bluespace_jump_state = 0 // JUMP_NONE
+	if(S.overmap_arrival_refusal(elsewhere))
+		TEST_FAIL("With no Recall Jump, the Odyssey should arrive anywhere")
+
+	S.bluespace_jump_state = old_jump
+	O.state = old_state
+#endif
+#endif
