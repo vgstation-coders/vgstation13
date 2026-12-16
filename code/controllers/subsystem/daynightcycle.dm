@@ -75,11 +75,12 @@ On the map dm file, redefine the following:
 // get from one of them, which is a power of light_power / 8
 #define SKY_POWER(light_power) ((light_power) / 8)
 
-/datum/virtual_z/proc/update_opendream_sky(var/fade)
+// The sky takes our time of day, or the color and light power of a map's own cycle (see junglestation.dm)
+/datum/virtual_z/proc/update_opendream_sky(var/fade, var/color = current_timeOfDay, var/light_power = current_light_power)
 	var/z = parent_z.z
 	var/turf/low = locate(max(x_min, 1), max(y_min, 1), z)
 	var/turf/high = locate(min(x_max, world.maxx), min(y_max, world.maxy), z)
-	opendream_sky = opendream_sky(opendream_sky, low, high, current_timeOfDay, SKY_POWER(current_light_power), fade)
+	opendream_sky = opendream_sky(opendream_sky, low, high, color, SKY_POWER(light_power), fade)
 #endif
 
 /datum/subsystem/daynightcycle/New()
