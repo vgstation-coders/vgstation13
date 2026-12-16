@@ -264,7 +264,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(bluespace_jump_state == JUMP_COMMITTED)
 		msg = "The Recall Jump is committed. The ship cannot be redirected."
 	else if(bluespace_jump_state == JUMP_COUNTDOWN)
-		if(!istype(D, /obj/docking_port/destination/odyssey/outpost) && !(overmap_ship?.overmap?.navigable && D == overmap_ship.parking_port))
+		if(!istype(D, /obj/docking_port/destination/odyssey/outpost) && !(overmap_ship && D == overmap_ship.parking_port))
 			msg = "The Recall Jump is charging. Only the NT Outpost is available as a destination."
 	if(!msg)
 		return FALSE

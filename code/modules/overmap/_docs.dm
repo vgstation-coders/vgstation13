@@ -16,7 +16,7 @@ Every other map gets a chart-only sector (/datum/overmap/var/navigable = FALSE) 
   CentComm aren't charted. Planets and encounters land anywhere as the Deep Space Scanner finds them, except ones an
   admin hid from the scanner. The station is drawn on its planet on jungle and snow maps; a map can pick its own
   station sprite with /datum/map/var/overmap_station_sprite (Asteroid Station does).
-- The Theseus gets the Odyssey's layout (/datum/overmap/odyssey/theseus).
+- The Theseus has no chart (overmap_type = null), as it has no wall star maps.
 Shuttles keep their own consoles and trip times there: consoles get no star map, nothing waits in hyperspace for the
 overmap, and no transit areas are made for it. While a shuttle is in hyperspace on its own trip between two places on
 the chart, its ship is drawn cruising from one to the other over the shuttle's transit delay (OVERMAP_SHIP_CRUISING).

@@ -36,7 +36,7 @@
 	center_x = 150
 	center_y = 150
 	planet_size = 140
-	overmap_type = /datum/overmap/odyssey/theseus
+	overmap_type = null // No chart: the Theseus has no wall star maps
 	planet_residents_ignore_population = TRUE
 	shuttle_call_label = "Begin Recall Jump"
 	shuttle_cancel_label = "Cancel Recall Jump"
@@ -126,10 +126,6 @@
 		return 0
 	return 1
 
-// The Odyssey's sector, for the wall star maps only: the Theseus keeps its own consoles and trip times
-/datum/overmap/odyssey/theseus
-	navigable = FALSE
-
 /datum/zLevel/dynamic/odyssey
 	name = "theseus"
 
@@ -208,6 +204,5 @@
 #include "odyssey/shuttles.dm"
 #include "odyssey/events.dm"
 #include "odyssey/jobs.dm"
-#include "odyssey/overmap.dm"
 #include "theseus.dmm"
 #endif
