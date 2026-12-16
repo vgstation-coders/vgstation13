@@ -20,6 +20,7 @@ var/datum/sector_modifier/sector_modifier = null //This round's modifier. Null o
 	var/event_delay_multiplier = 1 //Multiplier on the time between random events
 	var/list/planet_weights = list() //Planet type (subtypes included) = multiplier on its odds when a planet is generated
 	var/list/ruleset_weights = list() //Dynamic ruleset type or role type (subtypes included) = multiplier on the ruleset's weight
+	var/list/scenario_weights = list() //Encounter scenario type (subtypes included) = multiplier on its odds when a scanner encounter gets one
 
 	var/scan_time_multiplier = 1 //Multiplier on how long deep space scans take
 	var/encounter_chance_bonus = 0 //Added to the percent chance that a scan finds an encounter instead of a planet
@@ -43,6 +44,12 @@ var/datum/sector_modifier/sector_modifier = null //This round's modifier. Null o
 	for(var/weighted_type in ruleset_weights)
 		if(istype(DR, weighted_type) || ispath(DR.role_category, weighted_type))
 			. *= ruleset_weights[weighted_type]
+
+/datum/sector_modifier/proc/scenario_weight(var/datum/encounter_scenario/S)
+	. = 1
+	for(var/weighted_type in scenario_weights)
+		if(istype(S, weighted_type))
+			. *= scenario_weights[weighted_type]
 
 //The section the modifier adds to the roundstart status summary (see /datum/gamemode/dynamic/send_intercept())
 /datum/sector_modifier/proc/get_report_text()

@@ -28,6 +28,9 @@
 	ruleset_weights = list(
 		/datum/role/vox_raider = 3,
 	)
+	scenario_weights = list(
+		/datum/encounter_scenario/distress_call/vox_raiders = 3, //Raiders posing as a wreck's survivors
+	)
 	planet_weights = list(
 		/datum/planet_type/urban = 2,
 	)

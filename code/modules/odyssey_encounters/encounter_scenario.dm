@@ -33,7 +33,8 @@
 
 /**
  * Picks a written scenario for a new encounter zone, or returns null to keep the zone's random vaults.
- * Hostile scenarios are only offered while dynamic could pay for them.
+ * Hostile scenarios are only offered while dynamic could pay for them. The sector modifier can make some likelier
+ * (see /datum/sector_modifier/var/scenario_weights).
  */
 /proc/pick_encounter_scenario()
 	if(!map.scanner_encounter_scenarios || !prob(ENCOUNTER_SCENARIO_CHANCE))
@@ -45,7 +46,7 @@
 			continue
 		var/datum/encounter_scenario/candidate = new scenario_type
 		if(candidate.can_happen())
-			weighted[candidate] = candidate.weight
+			weighted[candidate] = candidate.weight * (sector_modifier ? sector_modifier.scenario_weight(candidate) : 1)
 		else
 			qdel(candidate)
 	if(!weighted.len)

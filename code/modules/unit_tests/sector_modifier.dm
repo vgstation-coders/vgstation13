@@ -6,6 +6,7 @@
 	event_weights = list(/datum/event/money_lotto = 2)
 	planet_weights = list(/datum/planet_type/desert = 3)
 	ruleset_weights = list(/datum/role/vox_raider = 4)
+	scenario_weights = list(/datum/encounter_scenario/distress_call/vox_raiders = 3)
 	scan_time_multiplier = 1.5
 	encounter_chance_bonus = 15
 	solar_output_multiplier = 2
@@ -52,6 +53,13 @@
 		for(var/weighted_type in SM.ruleset_weights)
 			if(!ispath(weighted_type, /datum/dynamic_ruleset) && !ispath(weighted_type, /datum/role))
 				TEST_FAIL("[modifier_type] weights [weighted_type], which isn't a dynamic ruleset or a role.")
+		for(var/scenario_type in SM.scenario_weights)
+			if(!ispath(scenario_type, /datum/encounter_scenario))
+				TEST_FAIL("[modifier_type] weights [scenario_type], which isn't an encounter scenario.")
+				continue
+			var/datum/encounter_scenario/S = new scenario_type
+			check_close(SM.scenario_weight(S), SM.scenario_weights[scenario_type], "[modifier_type] weight for [scenario_type]")
+			qdel(S)
 
 //The event draw scales the events the modifier names, and only those
 /datum/unit_test/sector_modifier/events/start()
@@ -120,6 +128,16 @@
 		for(var/weighted_type in SM.ruleset_weights)
 			if(!(weighted_type in matched))
 				TEST_FAIL("[modifier_type] weights [weighted_type], but no ruleset matches it.")
+
+//Encounter scenarios are picked by their weights, except the ones the modifier names
+/datum/unit_test/sector_modifier/scenarios/start()
+	var/datum/sector_modifier/unit_test/SM = new
+	var/datum/encounter_scenario/raiders = new /datum/encounter_scenario/distress_call/vox_raiders
+	var/datum/encounter_scenario/survivors = new /datum/encounter_scenario/distress_call/human
+	check_close(SM.scenario_weight(raiders), 3, "Weight for the Vox raiders' distress call")
+	check_close(SM.scenario_weight(survivors), 1, "Weight for the survivors' distress call")
+	qdel(raiders)
+	qdel(survivors)
 
 //Scans take longer and find more encounters
 /datum/unit_test/sector_modifier/scanner/start()
