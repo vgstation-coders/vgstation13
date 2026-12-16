@@ -134,8 +134,8 @@
 	world.log << "[type]: [label]: [summary.len ? "differences: [jointext(summary, ", ")]" : "no differences"]"
 
 // Puts a decal and a canister connected to a connector port on a free floor of S, a decal on a plated catwalk if it has
-// one, and a bullet hole in a wall, so every trip checks that they come back as they left (#34109, #18050), whether or
-// not the map has any. Returns what remove_fixtures() takes away.
+// one, and a bullet hole, an engraving and rot on a wall, so every trip checks that they come back as they left
+// (#34109, #18050), whether or not the map has any. Returns what remove_fixtures() takes away.
 /datum/unit_test/shuttle_round_trip/proc/add_fixtures(datum/shuttle/S)
 	. = list()
 	var/turf/simulated/floor/catwalk = free_floor(S, TRUE)
@@ -143,8 +143,12 @@
 		catwalk.AddDecal(image('icons/effects/floor_decals.dmi', icon_state = "siding", dir = NORTH))
 		. += catwalk
 	for(var/turf/simulated/wall/W in S.hull_turfs())
-		if((W.turf_flags & SHUTTLE_TURF) && !W.bullet_marks)
+		if((W.turf_flags & SHUTTLE_TURF) && !W.bullet_marks && !W.engraving && !W.rotting)
 			W.add_bullet_mark("peephole", 0)
+			W.engraving = "Depicted on the wall is an image of a shuttle."
+			W.engraving_picture = icon('icons/effects/crayondecal.dmi', "guy")
+			W.overlays += W.engraving_picture
+			W.rot()
 			. += W
 			break
 	var/turf/simulated/floor/F = free_floor(S)
@@ -163,11 +167,13 @@
 		if(isturf(thing))
 			var/turf/T = thing
 			T.ClearDecals()
-			if(T.bullet_mark_icons)
-				for(var/icon/mark in T.bullet_mark_icons)
-					T.overlays -= mark
-				T.bullet_mark_icons = null
-				T.bullet_marks = 0
+			T.remove_bullet_marks()
+			if(istype(T, /turf/simulated/wall))
+				var/turf/simulated/wall/W = T
+				W.overlays -= W.engraving_picture
+				W.engraving = null
+				W.engraving_picture = null
+				W.remove_rot()
 		else if(!QDELETED(thing))
 			qdel(thing)
 
@@ -366,6 +372,13 @@
 		R["plating_paint"] = describe_paint(F.plating_paint, T)
 		if(istype(F, /turf/simulated/floor/plated_catwalk))
 			R["catwalk_hatch"] = "[F.hatch_installed ? (F.hatch_open ? "open" : "closed") : "none"], suffix \"[F.catwalk_suffix]\""
+	if(istype(T, /turf/simulated/wall))
+		var/turf/simulated/wall/W = T
+		R["engraving"] = W.engraving || "none"
+		R["rotting"] = W.rotting
+		if(istype(W, /turf/simulated/wall/r_wall))
+			var/turf/simulated/wall/r_wall/RW = W
+			R["d_state"] = RW.d_state
 
 	// Records kept by turf
 	R["daynight"] = daynight || "none"

@@ -441,6 +441,13 @@ var/list/impact_master = list()
 		bullet_mark_icons = list()
 	bullet_mark_icons += trace
 
+// Fills every hole in, pictures and all
+/turf/proc/remove_bullet_marks()
+	bullet_marks = 0
+	for(var/icon/mark in bullet_mark_icons)
+		overlays -= mark
+	bullet_mark_icons = null
+
 /obj/item/projectile/Cross(atom/movable/mover, turf/target, height=1.5, air_group = 0)
 	if(air_group || (height==0))
 		return 1

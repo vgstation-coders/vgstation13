@@ -633,7 +633,7 @@
 			return
 		S.playtoolsound(loc, 100)
 		to_chat(user, "<span class='notice'>You remove the bullet marks with \the [W].</span>")
-		bullet_marks = 0
+		remove_bullet_marks()
 		icon = initial(icon)
 	return
 
