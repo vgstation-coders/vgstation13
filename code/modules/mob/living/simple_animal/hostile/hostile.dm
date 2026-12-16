@@ -56,7 +56,12 @@
 	var/tree = tree_type
 	if(!tree)
 		if(istype(src, /mob/living/simple_animal/hostile/retaliate))
-			tree = bt_hostile_combat_tree(/datum/target_source/enemies/retaliate)
+			// A ranged retaliator (the combat drone, the snowman) keeps its gun:
+			// the melee tree has no use_ability leaf.
+			if(ranged_mode())
+				tree = bt_ranged_hostile_tree(/datum/target_source/enemies/retaliate, retreat_distance = retreat_distance ? retreat_distance : 0)
+			else
+				tree = bt_hostile_combat_tree(/datum/target_source/enemies/retaliate)
 		else if(ranged_mode())
 			tree = bt_ranged_hostile_tree(retreat_distance = retreat_distance ? retreat_distance : 0)
 		else
@@ -315,6 +320,9 @@
 	..(damage)
 	if(stat || search_objects >= 3)//Not unconscious, and we don't ignore mobs
 		return
+	// A target from a lower-priority finder (the hog's food) counts as idle:
+	// the legacy pawn was still in HOSTILE_STANCE_IDLE while it foraged.
+	var/was_idle = !ai_has_target() || ai_controller.stored_target_outranked()
 	var/object_search_suspended = FALSE
 	if(search_objects)//Turn off item searching and ignore whatever item we were looking at, we're more concerned with fight or flight
 		object_search_suspended = TRUE
@@ -328,15 +336,16 @@
 		return
 	// Off the idle schedule: a hit mob reacts on the next pass.
 	ai_controller.wake()
-	Aggro()
+	// Legacy adjustBruteLoss only called Aggro() for a pawn hit while idle; on
+	// every hit, mobs with an Aggro() taunt shouted it once per bullet.
+	if(was_idle)
+		Aggro()
 	// Legacy adjustBruteLoss reacted immediately: find a target when idle and
 	// occasionally re-evaluate a current one. Object searchers keep the next-tick
 	// path so their object-search suspension is not undone here.
 	if(object_search_suspended)
 		return
-	// A target from a lower-priority finder (the hog's food) counts as idle:
-	// the legacy pawn was still in HOSTILE_STANCE_IDLE while it foraged.
-	if(!ai_has_target() || ai_controller.stored_target_outranked())
+	if(was_idle)
 		ai_controller.find_target_now()
 	else if(prob(HOSTILE_DAMAGE_RETARGET_CHANCE))
 		ai_controller.clear_blackboard_key(BB_TARGET)

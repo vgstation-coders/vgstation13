@@ -80,10 +80,19 @@
 	return bt_with_target_finder(
 		list(
 			bt_target_gate(list(
-				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
+				BT_DESC_TYPE = /datum/bt_node/composite/selector,
 				BT_DESC_CHILDREN = list(
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target, max_distance = 5),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/fetch_food),
+					// What is already within reach is eaten on the spot, also by a
+					// mouse in a critter cage, which cannot walk: the old Life()
+					// skipped only the step for a caged mouse.
+					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/fetch_food, allow_locked = TRUE),
+					list(
+						BT_DESC_TYPE = /datum/bt_node/composite/sequence,
+						BT_DESC_CHILDREN = list(
+							list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target, max_distance = 5),
+							list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/fetch_food, allow_locked = TRUE),
+						),
+					),
 				),
 			)),
 			bt_idle_tree(),
@@ -91,7 +100,8 @@
 		// The old Life() looked for food on every tick it had none, whatever
 		// cable it was walking to, so food preempts a cable.
 		bt_target_finders(list(
-			bt_target_finder(/datum/target_source/food, BT_FETCH_SEARCH_RANGE),
+			// The old Life() only saw snacks lying in view, never held ones.
+			bt_target_finder(/datum/target_source/food, BT_FETCH_SEARCH_RANGE, list("include_held" = FALSE)),
 			bt_target_finder(/datum/target_source/wires, BT_FETCH_SEARCH_RANGE),
 		), preempt = TRUE),
 		// The old Life() looked once per 2 s tick.

@@ -28,8 +28,12 @@
 
 /// Fires the pawn's legacy ranged attack (hostile projectiletype/ranged_mode).
 /// The mob keeps its own ranged_cooldown, so the ability respects both timers.
+/// Its own cooldown is one legacy Life() tick: MoveToTarget() fired at most once
+/// per 2 s tick, and mobs with a ranged_cooldown_cap of 0 or 1 (nazis, hivelords,
+/// hexes) fired on every one of them. The mob's ranged_cooldown, which Life()
+/// still counts down, paces everything slower.
 /datum/ai_ability/ranged_attack
-	cooldown = 3 SECONDS
+	cooldown = AI_ACTION_INTERVAL
 
 /datum/ai_ability/ranged_attack/can_use(datum/ai_controller/controller)
 	if(!..())

@@ -185,14 +185,20 @@
 
 	reagents?.metabolize(src)
 
-	nutrition-=max_food*food_per_tick
+	// Hunger waits while the tree is not being passed (SSai_controllers skips z
+	// levels nobody is on): an animal that cannot look for food must not starve
+	// meanwhile.
+	var/hungers = !ai_controller?.is_stalled()
+	if(hungers)
+		nutrition-=max_food*food_per_tick
 
 	if(lasthealth<=health && health<maxHealth)
 		health=min(maxHealth,health+maxHealth*healthregen)
-		nutrition-=max_food*food_per_tick*0.25 //use extra food when regaining health
+		if(hungers)
+			nutrition-=max_food*food_per_tick*0.25 //use extra food when regaining health
 	lasthealth=health
 
-	if(nutrition<0 && !(animal_flags&ANIMAL_FLAG_NEVER_STARVE) && prob(20) )
+	if(hungers && nutrition<0 && !(animal_flags&ANIMAL_FLAG_NEVER_STARVE) && prob(20) )
 		emote("deathgasp")
 		health=0
 	if(health<=0 && stat != DEAD)
@@ -820,6 +826,15 @@
 	return AI_BEHAVIOR_DELAY
 
 /datum/bt_node/ai_behavior/complex_action/complex_hunt
+	/// Deciseconds this hunt has lasted. The old hunting state picked its food
+	/// again (25% per 2 s tick) once it had hunted for more than ten ticks, so an
+	/// animal does not starve in front of food it cannot reach.
+	var/hunt_time = 0
+
+/datum/bt_node/ai_behavior/complex_action/complex_hunt/finish_action(datum/ai_controller/controller, succeeded)
+	hunt_time = 0
+	return ..()
+
 /datum/bt_node/ai_behavior/complex_action/complex_hunt/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/complex/animal = get_complex(controller)
 	if(!animal)
@@ -834,8 +849,9 @@
 		animal.food_target = null
 		animal.ai_stop_moving()
 		return AI_BEHAVIOR_FAILED
+	hunt_time += seconds_per_tick SECONDS
 	var/atom/targ = animal.food_target
-	if(!targ || QDELETED(targ) || !animal.verify_target(targ, 16, TRUE))
+	if(!targ || QDELETED(targ) || !animal.verify_target(targ, 16, TRUE) || (hunt_time > 20 SECONDS && SPT_PROB_PER(25, 2, seconds_per_tick)))
 		animal.food_target = animal.pick_food_target()
 		targ = animal.food_target
 		if(targ)

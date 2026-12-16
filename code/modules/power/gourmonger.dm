@@ -424,8 +424,11 @@ var/global/gourmonger_saturation = 0
 		return FALSE
 	return ..(controller, pawn, existing)
 
-/// Charges at the sniffed target through walls and machinery: one charge step
-/// every 2 s, the legacy "1 tile a tick" of the old Life().
+/// Charges at prey it can only smell (beyond its vision range) through walls
+/// and machinery: one charge step every 2 s, the legacy "1 tile a tick" of the
+/// old Life(), which closed in on its sniffTarget with chargeToPrey() alone.
+/// Prey within vision range is left to the melee stance, whose chase leaf
+/// (move_to_target/gourmonger) adds the same charge step to the normal chase.
 /datum/bt_node/ai_behavior/gourmonger_charge
 	var/datum/ai_interval/charge_interval = null
 
@@ -438,18 +441,36 @@ var/global/gourmonger_saturation = 0
 	// finder's own rules used to gate this branch.
 	if(!gour.hangry || gour.currentlyMunching)
 		return FALSE
-	return get_dist(gour, target) > 1
+	return get_dist(gour, target) > gour.vision_range
 
 /datum/bt_node/ai_behavior/gourmonger_charge/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/gourmonger/gour = controller.pawn
 	var/atom/target = controller.blackboard[BB_TARGET]
-	if(!istype(gour) || !target || QDELETED(target) || get_dist(gour, target) <= 1)
+	if(!istype(gour) || !target || QDELETED(target) || get_dist(gour, target) <= gour.vision_range)
 		return AI_BEHAVIOR_FAILED
 	if(!charge_interval)
 		charge_interval = new
 	if(charge_interval.due(seconds_per_tick, 2 SECONDS))
 		gour.chargeToPrey(target)
 	return AI_BEHAVIOR_SUCCEEDED
+
+/// The melee stance's chase for a gourmonger. Legacy Goto() was "chargeToPrey(),
+/// then ..()" while hangry: the normal chase plus one charge step per 2 s tick
+/// ("a runner's kick"), which also breaks through whatever blocks the way. The
+/// step is taken here, inside the chase, because a selector resumes its RUNNING
+/// child and would skip a separate charge leaf for the whole chase.
+/datum/bt_node/ai_behavior/move_to_target/gourmonger
+	var/datum/ai_interval/charge_interval = null
+
+/datum/bt_node/ai_behavior/move_to_target/gourmonger/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/hostile/gourmonger/gour = controller.pawn
+	var/atom/target = controller.blackboard[target_key]
+	if(istype(gour) && gour.hangry && !gour.currentlyMunching && target && !QDELETED(target) && get_dist(gour, target) > 1)
+		if(!charge_interval)
+			charge_interval = new
+		if(charge_interval.due(seconds_per_tick, 2 SECONDS))
+			gour.chargeToPrey(target)
+	return ..()
 
 /// Legacy findPrey() escaped a gourmonger that was stuck inside a structure
 /// when no player was around.
@@ -467,8 +488,9 @@ var/global/gourmonger_saturation = 0
 	gour.gourEscape()
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// The charge while hangry, then the normal melee stance, both on the stored
-/// target; the escape when there is none. The sniff finder (hangry only, 50
+/// The lone charge at prey it can only smell, then the normal melee stance
+/// (whose chase charges too while hangry), both on the stored target; the
+/// escape when there is none. The sniff finder (hangry only, 50
 /// tiles) and the local prey finder share the side slot, in that order.
 /proc/bt_gourmonger_tree()
 	return bt_with_target_finder(
@@ -477,7 +499,7 @@ var/global/gourmonger_saturation = 0
 				BT_DESC_TYPE = /datum/bt_node/composite/selector,
 				BT_DESC_CHILDREN = list(
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/gourmonger_charge),
-					bt_melee_combat_selector(),
+					bt_melee_combat_selector(move_leaf_type = /datum/bt_node/ai_behavior/move_to_target/gourmonger),
 				),
 			)),
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/gourmonger_escape),

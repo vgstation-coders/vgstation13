@@ -105,8 +105,10 @@
 /// The vg melee stance, in the legacy MoveToTarget()/AttackTarget() order: keep
 /// the retreat distance, attack when adjacent, chase then attack, and break what
 /// is in the way as the last resort. Reads the stored target; never searches.
-/// Use it under bt_target_gate() (bt_hostile_combat_branch()).
-/proc/bt_melee_combat_selector(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
+/// Use it under bt_target_gate() (bt_hostile_combat_branch()). `move_leaf_type`
+/// replaces the chase leaf for a mob that does something of its own while it
+/// chases (the gourmonger's charge).
+/proc/bt_melee_combat_selector(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target, move_leaf_type = /datum/bt_node/ai_behavior/move_to_target)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
 		BT_DESC_CHILDREN = list(
@@ -135,7 +137,7 @@
 			list(
 				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 				BT_DESC_CHILDREN = list(
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target),
+					list(BT_DESC_TYPE = move_leaf_type),
 					list(BT_DESC_TYPE = attack_leaf_type),
 				),
 			),
@@ -163,7 +165,7 @@
 /// chases, backs off or is blocked. A blocking chase anywhere in this selector
 /// (the melee stance's, which used to be the fallback) pins it and starves
 /// use_ability for the whole chase. Reads the stored target; never searches.
-/proc/bt_ranged_combat_selector(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 7, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
+/proc/bt_ranged_combat_selector(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 0, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
 		BT_DESC_CHILDREN = list(
@@ -195,7 +197,7 @@
 	)
 
 /// The guarded ranged combat branch.
-/proc/bt_ranged_combat_branch(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 7, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
+/proc/bt_ranged_combat_branch(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 0, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return bt_target_gate(bt_ranged_combat_selector(ability_type, min_distance, max_distance, retreat_distance, attack_leaf_type))
 
 /// Melee hostile tree: the guarded melee branch with one finder on the side.
@@ -307,7 +309,7 @@
 
 /// Ranged tree: the guarded ranged branch (bt_ranged_combat_selector()) with one
 /// finder on the side.
-/proc/bt_ranged_hostile_tree(target_source_type = /datum/target_source/enemies, ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 7, retreat_distance = 0)
+/proc/bt_ranged_hostile_tree(target_source_type = /datum/target_source/enemies, ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 0, retreat_distance = 0)
 	return bt_with_target_finder(
 		list(bt_ranged_combat_branch(ability_type, min_distance, max_distance, retreat_distance)),
 		bt_target_finder(target_source_type),
@@ -576,6 +578,11 @@
 		anchor = hostile_pawn.ai_chase_anchor(target)
 		if(hostile_pawn.ranged_mode() && hostile_pawn.minimum_distance > stop_distance)
 			stop_distance = hostile_pawn.minimum_distance
+	// A snack in someone's hand is reached through its holder: an item that is
+	// not on a turf is never Adjacent() to anything but what holds it, so the
+	// walk could not arrive and fetch_food (the begging) never ran.
+	if(isitem(anchor) && isliving(anchor.loc))
+		anchor = anchor.loc
 	// A melee chase arrives when the target is really Adjacent(): at distance 1
 	// behind a thin window or a wall corner it keeps walking round, or fails.
 	if(get_dist(pawn, anchor) <= stop_distance && (stop_distance > 1 || anchor.Adjacent(pawn)))
@@ -936,8 +943,12 @@
 	var/datum/ai_ability/ability = null
 	/// Ability only fires while the target is at least this many tiles away.
 	var/min_distance = 2
-	/// ...and at most this many tiles away.
-	var/max_distance = 7
+	/// ...and at most this many tiles away. 0 means no limit of its own: legacy
+	/// MoveToTarget() fired at any target it still had, so the range is the
+	/// pawn's vision range, which the combat gate already enforces. A fixed
+	/// limit below a mob's keep distance (the grey leader and the hoverdisc
+	/// hold 8 tiles) would stop it firing altogether.
+	var/max_distance = 0
 
 /datum/bt_node/ai_behavior/use_ability/Destroy()
 	QDEL_NULL(ability)
@@ -959,7 +970,7 @@
 		return FALSE
 
 	var/distance = get_dist(pawn, target)
-	if(distance < min_distance || distance > max_distance)
+	if(distance < min_distance || (max_distance && distance > max_distance))
 		return FALSE
 
 	var/datum/ai_ability/ready_ability = get_ability()
@@ -1045,13 +1056,20 @@
 	var/target_key = BB_TARGET
 	/// Percent chance to beg when the food is held by a human.
 	var/beg_chance = 20
+	/// TRUE for a pawn that still eats what is within reach while it is locked to
+	/// something: the old mouse ate food on or next to its cage's tile.
+	var/allow_locked = FALSE
 
 /datum/bt_node/ai_behavior/fetch_food/setup(datum/ai_controller/controller)
 	var/atom/target = controller.blackboard[target_key]
 	var/mob/living/pawn = controller.pawn
 	if(!target || QDELETED(target) || !pawn || QDELETED(pawn))
 		return FALSE
-	return pawn.stat == CONSCIOUS && !pawn.locked_to && get_dist(pawn, target) <= 1
+	if(pawn.stat != CONSCIOUS || (pawn.locked_to && !allow_locked) || get_dist(pawn, target) > 1)
+		return FALSE
+	// Food on the ground is eaten through Adjacent(), as before the port: not
+	// round a wall corner or through a thin window. Held food is begged for.
+	return !isturf(target.loc) || pawn.Adjacent(target)
 
 /datum/bt_node/ai_behavior/fetch_food/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/atom/target = controller.blackboard[target_key]
@@ -1059,6 +1077,8 @@
 	if(!target || QDELETED(target) || !pawn || QDELETED(pawn) || get_dist(pawn, target) > 1)
 		return AI_BEHAVIOR_FAILED
 	if(isturf(target.loc))
+		if(pawn.locked_to)
+			pawn.dir = target.loc == pawn.loc ? SOUTH : get_dir(pawn, target)
 		target.attack_animal(pawn)
 	else if(ishuman(target.loc) && prob(beg_chance))
 		pawn.ai_beg_for_food(target, target.loc)

@@ -177,6 +177,10 @@
 /// BASIC_MOB_FIND_TARGET_RATE): the repeat delay of the finder parallel built by
 /// bt_with_target_finder(). The old Life() searched once per 2 s tick.
 #define BT_FIND_TARGET_RATE AI_SCAN_INTERVAL
+/// A controller that is on but was not passed for this long is stalled
+/// (/datum/ai_controller/proc/is_stalled()): the idle schedule never waits
+/// longer than AI_ACTION_INTERVAL between two passes.
+#define AI_STALLED_AFTER (10 SECONDS)
 /// Mobs whose whole AI ran in the 2 s Life() tick before the port (bees, complex
 /// animals, the rampaging hog) act on this rhythm: one attack, bite, sting or
 /// dash per interval, with the random wander step taken first. See

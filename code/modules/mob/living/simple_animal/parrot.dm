@@ -551,7 +551,22 @@
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
 	if(!parrot || !parrot.parrot_perch || !isturf(parrot.parrot_perch.loc))
 		return FALSE
-	return parrot.loc != parrot.parrot_perch.loc
+	if(parrot.loc == parrot.parrot_perch.loc)
+		return FALSE
+	// The old Life() flew home only in its RETURN state. A wandering parrot is
+	// left to parrot_wander, which heads back when it sees the perch and picks
+	// another one when it does not; flying home from every state pinned a
+	// parrot that could not reach its perch to the spot, for good.
+	if((parrot.parrot_state & PARROT_STEAL) && (parrot.held_item || !parrot.parrot_interest))
+		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
+	if(parrot.parrot_state == PARROT_PERCH)
+		// Someone moved the perch from under it: follow it while it is in view.
+		parrot.icon_state = "parrot_fly"
+		if(parrot.parrot_perch in view(parrot))
+			parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
+		else
+			parrot.parrot_state = PARROT_WANDER
+	return parrot.parrot_state & PARROT_RETURN
 
 /datum/bt_node/ai_behavior/parrot_action/parrot_return/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)

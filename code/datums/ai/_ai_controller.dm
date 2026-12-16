@@ -306,6 +306,13 @@
 		return
 	next_pass_time = min(next_wake, world.time + idle_pass_cap)
 
+/// TRUE while the controller is on but the subsystem is not passing it: its z
+/// level has no client, or it floats in space with nobody near (see
+/// SSai_controllers). A mob whose needs only its tree can meet (a complex
+/// animal's hunger) holds them still meanwhile.
+/datum/ai_controller/proc/is_stalled()
+	return ai_status == AI_STATUS_ON && world.time - last_bt_tick > AI_STALLED_AFTER
+
 /// Lets a leaf ask for a pass by `time` (world.time) while the controller is on
 /// the idle schedule.
 /datum/ai_controller/proc/request_wake(time)

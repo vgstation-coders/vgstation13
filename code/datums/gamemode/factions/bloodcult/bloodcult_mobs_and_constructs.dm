@@ -533,7 +533,6 @@
 										// (bloodcult_mobs_and_constructs.dm:478 at a60da86c3a1).
 										ability_type = /datum/ai_ability/ranged_attack,
 										min_distance = 2,
-										max_distance = 7,
 									),
 								),
 							)),

@@ -124,7 +124,9 @@
 				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 				BT_DESC_CHILDREN = list(
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target, max_distance = 7),
-					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/fetch_food),
+					// The old corgi tried once per two Life() ticks (4 s) and begged
+					// 20% of the time; this tree tries once per 2 s finder slot.
+					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/fetch_food, beg_chance = 10),
 				),
 			), /datum/target_source/food),
 			bt_target_gate(list(
