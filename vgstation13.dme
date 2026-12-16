@@ -2437,6 +2437,7 @@
 #include "code\modules\overmap\engines\jolts.dm"
 #include "code\modules\overmap\engines\ship.dm"
 #include "code\modules\overmap\engines\ship_engine.dm"
+#include "code\modules\overmap\station.dm"
 #include "code\modules\painting\colors.dm"
 #include "code\modules\painting\easel.dm"
 #include "code\modules\painting\paint_bucket.dm"

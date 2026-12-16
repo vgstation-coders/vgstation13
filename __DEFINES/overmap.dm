@@ -22,6 +22,8 @@
 #define OVERMAP_SHIP_TRAVELING 1
 /// Docked somewhere that isn't on the chart (CentComm, a dungeon)
 #define OVERMAP_SHIP_OFFMAP 2
+/// On a chart-only sector, in hyperspace on the shuttle's own trip: drawn flying to where it lands, on the shuttle's timing
+#define OVERMAP_SHIP_CRUISING 3
 
 // Ship engines, for ships whose map opts them in. See code/modules/overmap/engines.
 #define SHIP_ENGINE_GAS "gas"

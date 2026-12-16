@@ -16947,6 +16947,10 @@
 /obj/structure/disposalpipe/trunk{
 	dir = 4
 	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor{
 	icon_state = "darkbluefull";
 	tag = "icon-darkredfull"
@@ -98439,6 +98443,10 @@
 /obj/machinery/light{
 	dir = 8
 	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "gQQ" = (
@@ -98652,6 +98660,16 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/starboard)
+"hJE" = (
+/obj/machinery/light{
+	dir = 4
+	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
+/turf/simulated/floor/wood,
+/area/crew_quarters/bar)
 "hMc" = (
 /obj/structure/rack,
 /obj/item/clothing/mask/facehugger/toy,
@@ -99374,6 +99392,22 @@
 /obj/item/stack/rcd_ammo,
 /turf/simulated/floor/wood,
 /area/crew_quarters/bar)
+"omC" = (
+/obj/machinery/light{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "yellowsiding";
+	tag = "icon-yellowsiding"
+	},
+/area/hallway/primary/central)
 "ooj" = (
 /obj/structure/cable{
 	d1 = 1;
@@ -99809,6 +99843,13 @@
 /obj/structure/shuttle/engine/propulsion,
 /turf/space,
 /area/shuttle/exploration)
+"rpt" = (
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
+/turf/simulated/floor,
+/area/hallway/secondary/entry)
 "rqE" = (
 /obj/structure/table/woodentable,
 /obj/item/device/flashlight/lamp/green{
@@ -100007,6 +100048,13 @@
 	icon_state = "white"
 	},
 /area/hallway/primary/central)
+"sLW" = (
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
+/turf/simulated/floor,
+/area/hallway/secondary/exit)
 "sPg" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 4
@@ -214322,7 +214370,7 @@ aBB
 nla
 aea
 aea
-aea
+sLW
 adt
 fdV
 ajI
@@ -225917,7 +225965,7 @@ aaa
 aai
 bhg
 bhg
-bql
+omC
 bdq
 aAp
 btu
@@ -227437,7 +227485,7 @@ bCD
 bDQ
 bDQ
 bDQ
-bCD
+hJE
 bJJ
 bLo
 bMC
@@ -251535,7 +251583,7 @@ bGb
 bHx
 bIO
 bKq
-bwx
+rpt
 bNc
 bOz
 bQf

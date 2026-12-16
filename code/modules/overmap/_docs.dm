@@ -4,7 +4,26 @@ OVERMAP
 
 The overmap is a 2D chart of the sector a map's ships fly around in. Ships and points of interest (PoIs) have
 positions on it; travelling between two of them takes time in proportion to the distance. It is map-agnostic:
-a map opts in by setting /datum/map/var/overmap_type. In v1 only the Odyssey does (maps/odyssey/overmap.dm).
+a map picks its chart with /datum/map/var/overmap_type. The Odyssey flies its own (maps/odyssey/overmap.dm).
+
+Chart-only sectors
+------------------
+Every other map gets a chart-only sector (/datum/overmap/var/navigable = FALSE) for its wall star maps:
+- Station maps get /datum/overmap/station (code/modules/overmap/station.dm). The station sits near the middle and
+  the map's other z-levels go around it in new spots each round: the telecommunications satellite (when the hub is
+  off the station), the mining asteroid, and a derelict or DJ satellite where one is mapped. More decks of the
+  station, and the planet a surface station stands on, are the station's place too. Empty space, vault levels and
+  CentComm aren't charted. Planets and encounters land anywhere as the Deep Space Scanner finds them, except ones an
+  admin hid from the scanner. The station is drawn on its planet on jungle and snow maps; a map can pick its own
+  station sprite with /datum/map/var/overmap_station_sprite (Asteroid Station does).
+- The Theseus has no chart (overmap_type = null), as it has no wall star maps.
+Shuttles keep their own consoles and trip times there: consoles get no star map, nothing waits in hyperspace for the
+overmap, and no transit areas are made for it. While a shuttle is in hyperspace on its own trip between two places on
+the chart, its ship is drawn cruising from one to the other over the shuttle's transit delay (OVERMAP_SHIP_CRUISING).
+A trip that ends without landing (an obstructed dock) leaves it holding where it's drawn, and its next trip sets off
+from there.
+The station chart leaves off antagonist and CentComm shuttles, and shuttles that never leave one place (taxis).
+A wall star map with no ship to follow marks the place it's at ("You are here").
 
 Scope of v1
 -----------
@@ -171,6 +190,6 @@ new PoI goes (random, keeping min_spacing from other PoIs).
 
 Later (not v1)
 --------------
-Fog of war and sensor range, hazards (asteroid fields, ion storms) that fire events when crossed, other
-station maps opting in, ship-to-ship interception.
+Fog of war and sensor range, hazards (asteroid fields, ion storms) that fire events when crossed, flying the
+station maps' charts, ship-to-ship interception.
 */

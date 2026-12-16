@@ -81,6 +81,9 @@ export type OvermapData = {
   /** The ship the map follows; null on a wall star map with none */
   self_id: string | null;
   self_name: string | null;
+  /** Where a wall star map with no ship to follow is: the station, or a site */
+  here_id: string | null;
+  here_name: string | null;
   anchor_id: string | null;
   orbiting_id: string | null;
   offmap: number;
@@ -270,6 +273,110 @@ const useElementSize = () => {
   return [ref, size] as const;
 };
 
+/**
+ * Where each marker is drawn, in viewport pixels. Ships docked at a point of
+ * interest sit in a row above and beside it, own ship nearest, so neither
+ * hides the other.
+ */
+const markerPositions = (
+  objects: OvermapObject[],
+  drawn: OvermapObject[],
+  toScreen: (p: Point) => Point,
+  viewWidth: number,
+  markerScale: number,
+) => {
+  const pos: Record<string, Point> = {};
+  for (const o of objects) {
+    const p = toScreen(o);
+    pos[o.id] = { x: Math.round(p.x), y: Math.round(p.y) };
+  }
+  const hosts = drawn.filter((o) => o.kind !== 'ship');
+  const docked: Record<string, OvermapObject[]> = {};
+  for (const o of drawn) {
+    if (o.kind !== 'ship' || o.traveling) {
+      continue;
+    }
+    const host = hosts.find(
+      (h) => Math.abs(h.x - o.x) < 0.5 && Math.abs(h.y - o.y) < 0.5,
+    );
+    if (host) {
+      (docked[host.id] = docked[host.id] || []).push(o);
+    }
+  }
+  for (const hostId of Object.keys(docked)) {
+    const host = pos[hostId];
+    const side = host.x > viewWidth - 90 * markerScale ? -1 : 1;
+    docked[hostId]
+      .sort((a, b) => b.self - a.self)
+      .forEach((o, i) => {
+        pos[o.id] = {
+          x: Math.round(host.x + side * (26 + i * 22) * markerScale),
+          y: Math.round(host.y - 10 * markerScale),
+        };
+      });
+  }
+  return pos;
+};
+
+/** Starfield tiles of tile px, anchored to the chart's top left corner */
+const starfieldTiles = (
+  chartLeft: number,
+  chartTop: number,
+  tile: number,
+  viewWidth: number,
+  viewHeight: number,
+) => {
+  const tiles: Point[] = [];
+  if (viewWidth <= 0 || viewHeight <= 0) {
+    return tiles;
+  }
+  const startX = Math.round(chartLeft - Math.ceil(chartLeft / tile) * tile);
+  const startY = Math.round(chartTop - Math.ceil(chartTop / tile) * tile);
+  for (let tx = startX; tx < viewWidth; tx += tile) {
+    for (let ty = startY; ty < viewHeight; ty += tile) {
+      tiles.push({ x: tx, y: ty });
+    }
+  }
+  return tiles;
+};
+
+/** Grid lines every 1, 2, 5 or 10 units, whichever is the finest that isn't cramped */
+const gridStepAt = (ppu: number) =>
+  [1, 2, 5, 10].find((s) => s * ppu >= GRID_MIN_PX) ?? 10;
+
+/** Grid lines along one axis between lo and hi, inside the chart's span */
+const gridLines = (step: number, lo: number, hi: number, span: number) => {
+  const lines: number[] = [];
+  for (
+    let g = Math.max(step, Math.ceil(lo / step) * step);
+    g < Math.min(span, hi);
+    g += step
+  ) {
+    lines.push(g);
+  }
+  return lines;
+};
+
+/** Where a plotted course would end: the selected marker, or the selected point */
+const planEnd = (
+  overmap: OvermapData,
+  selectedObj: OvermapObject | undefined,
+  pos: Record<string, Point>,
+  toScreen: (p: Point) => Point,
+) => {
+  if (selectedObj && !selectedObj.self) {
+    return pos[selectedObj.id];
+  }
+  if (overmap.selected === 'point' && overmap.point) {
+    return toScreen(overmap.point);
+  }
+  return null;
+};
+
+/** A path from start through points, or none if there's nothing to draw */
+const pathFrom = (start: Point | undefined, points: Point[]): Point[] =>
+  start && points.length ? [start, ...points] : [];
+
 export const StarMap = (props: {
   overmap: OvermapData;
   /** The shuttle's status; not needed when readOnly */
@@ -331,6 +438,7 @@ export const StarMap = (props: {
   const toY = (y: number) => size.h / 2 - (y - cv.cy) * ppu;
   const fromX = (px: number) => cv.cx + (px - size.w / 2) / ppu;
   const fromY = (py: number) => cv.cy - (py - size.h / 2) / ppu;
+  const toScreen = (p: Point) => ({ x: toX(p.x), y: toY(p.y) });
 
   const zoomAt = (factor: number, px: number, py: number) => {
     setView((prev) => {
@@ -380,6 +488,11 @@ export const StarMap = (props: {
   }, []);
 
   const self = objects.find((o) => !!o.self);
+  const here = overmap.here_id
+    ? objects.find((o) => o.id === overmap.here_id)
+    : undefined;
+  /** What the crosshair finds and the green outline marks */
+  const ours = self || here;
   const mothership = objects.find((o) => o.id === overmap.mothership_id);
   const selectedObj =
     selected && selected !== 'point'
@@ -387,37 +500,7 @@ export const StarMap = (props: {
       : undefined;
   const drawn = objects.filter((o) => o.kind !== 'deep_space');
 
-  // Where each marker is drawn. Ships docked at a point of interest sit in a
-  // row above and beside it, own ship nearest, so neither hides the other.
-  const pos: Record<string, Point> = {};
-  for (const o of objects) {
-    pos[o.id] = { x: Math.round(toX(o.x)), y: Math.round(toY(o.y)) };
-  }
-  const hosts = drawn.filter((o) => o.kind !== 'ship');
-  const docked: Record<string, OvermapObject[]> = {};
-  for (const o of drawn) {
-    if (o.kind !== 'ship' || o.traveling) {
-      continue;
-    }
-    const host = hosts.find(
-      (h) => Math.abs(h.x - o.x) < 0.5 && Math.abs(h.y - o.y) < 0.5,
-    );
-    if (host) {
-      (docked[host.id] = docked[host.id] || []).push(o);
-    }
-  }
-  for (const hostId of Object.keys(docked)) {
-    const host = pos[hostId];
-    const side = host.x > size.w - 90 * markerScale ? -1 : 1;
-    docked[hostId]
-      .sort((a, b) => b.self - a.self)
-      .forEach((o, i) => {
-        pos[o.id] = {
-          x: Math.round(host.x + side * (26 + i * 22) * markerScale),
-          y: Math.round(host.y - 10 * markerScale),
-        };
-      });
-  }
+  const pos = markerPositions(objects, drawn, toScreen, size.w, markerScale);
   const selfPos = self && pos[self.id];
   const onScreen = (p: Point, margin: number) =>
     p.x > -margin &&
@@ -600,66 +683,27 @@ export const StarMap = (props: {
 
   const resetView = () => setView({ zoom: 1, cx: width / 2, cy: height / 2 });
   const centerOnShip = () =>
-    self &&
+    ours &&
     setView((prev) =>
-      clampView({ zoom: Math.max(prev.zoom, 2.5), cx: self.x, cy: self.y }),
+      clampView({ zoom: Math.max(prev.zoom, 2.5), cx: ours.x, cy: ours.y }),
     );
 
   // Starfield tiles, anchored to the chart's top left corner
   const bgTile = Math.round(
     BG_PX * clamp((width * ppu) / BG_PX, 1, BG_MAX_SCALE),
   );
-  const chartLeft = toX(0);
-  const chartTop = toY(height);
-  const tiles: Point[] = [];
-  if (size.w > 0 && size.h > 0) {
-    const startX = Math.round(
-      chartLeft - Math.ceil(chartLeft / bgTile) * bgTile,
-    );
-    const startY = Math.round(chartTop - Math.ceil(chartTop / bgTile) * bgTile);
-    for (let tx = startX; tx < size.w; tx += bgTile) {
-      for (let ty = startY; ty < size.h; ty += bgTile) {
-        tiles.push({ x: tx, y: ty });
-      }
-    }
-  }
+  const tiles = starfieldTiles(toX(0), toY(height), bgTile, size.w, size.h);
 
-  // Grid lines every 1, 2, 5 or 10 units, whichever is the finest that isn't cramped
-  const gridStep = [1, 2, 5, 10].find((s) => s * ppu >= GRID_MIN_PX) ?? 10;
-  const gridX: number[] = [];
-  const gridY: number[] = [];
-  for (
-    let g = Math.max(gridStep, Math.ceil(fromX(0) / gridStep) * gridStep);
-    g < Math.min(width, fromX(size.w));
-    g += gridStep
-  ) {
-    gridX.push(g);
-  }
-  for (
-    let g = Math.max(gridStep, Math.ceil(fromY(size.h) / gridStep) * gridStep);
-    g < Math.min(height, fromY(0));
-    g += gridStep
-  ) {
-    gridY.push(g);
-  }
+  const gridStep = gridStepAt(ppu);
+  const gridX = gridLines(gridStep, fromX(0), fromX(size.w), width);
+  const gridY = gridLines(gridStep, fromY(size.h), fromY(0), height);
   const gridColor = (g: number) => (g % 10 === 0 ? '#ffffff1c' : '#ffffff0b');
 
   // The course a plot would fly: our position, the waypoints, then the selection
-  let previewEnd: Point | null = null;
-  if (selectedObj && !selectedObj.self) {
-    previewEnd = pos[selectedObj.id];
-  } else if (selected === 'point' && point) {
-    previewEnd = { x: toX(point.x), y: toY(point.y) };
-  }
-  const plan: Point[] =
-    selfPos && (waypoints.length || previewEnd)
-      ? [selfPos, ...wpPos, ...(previewEnd ? [previewEnd] : [])]
-      : [];
+  const previewEnd = planEnd(overmap, selectedObj, pos, toScreen);
+  const plan = pathFrom(selfPos, previewEnd ? [...wpPos, previewEnd] : wpPos);
 
-  const course: Point[] =
-    selfPos && travel.route.length
-      ? [selfPos, ...travel.route.map((p) => ({ x: toX(p.x), y: toY(p.y) }))]
-      : [];
+  const course = pathFrom(selfPos, travel.route.map(toScreen));
 
   // A ship flown by hand shows the way it points
   const selfHeading = self?.hand_flown ? self.heading : undefined;
@@ -894,7 +938,7 @@ export const StarMap = (props: {
                     markerScale > 1 ? `scale(${markerScale})` : undefined,
                   cursor: markerCursor,
                   imageRendering: 'pixelated',
-                  filter: o.self ? SELF_OUTLINE : undefined,
+                  filter: o === ours ? SELF_OUTLINE : undefined,
                 }}
               />
             ))}
@@ -1002,8 +1046,8 @@ export const StarMap = (props: {
             />
             <Button
               icon="crosshairs"
-              tooltip="Find ship"
-              disabled={!self}
+              tooltip={self || !here ? 'Find ship' : 'You are here'}
+              disabled={!ours}
               onClick={centerOnShip}
             />
             <Button icon="expand" tooltip="Whole chart" onClick={resetView} />
@@ -1119,7 +1163,16 @@ const ShipStatus = (props: { overmap: OvermapData }) => {
   if (!overmap.self_id) {
     return (
       <Section>
-        <Box color="label">No ship to follow.</Box>
+        {overmap.here_name ? (
+          <>
+            <Box bold>{overmap.here_name}</Box>
+            <Box color="label" fontSize="0.9em">
+              You are here
+            </Box>
+          </>
+        ) : (
+          <Box color="label">No ship to follow.</Box>
+        )}
       </Section>
     );
   }
