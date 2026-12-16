@@ -28,8 +28,21 @@
 
 var/explosion_shake_message_cooldown = 0
 
+// Explosions that went off in the last 10 seconds, as list(epicenter, range, time it stops counting). A shuttle won't
+// set off while one is going off around it, see /datum/shuttle/proc/flight_refusal().
+var/list/recent_explosions = list()
+
+/proc/note_explosion(turf/epicenter, range)
+	for(var/list/E in recent_explosions.Copy())
+		if(E[3] < world.time)
+			recent_explosions -= list(E)
+	if(epicenter)
+		recent_explosions += list(list(epicenter, range, world.time + 10 SECONDS))
+
 /proc/explosion(turf/epicenter, const/devastation_range, const/heavy_impact_range, const/light_impact_range, const/flash_range, adminlog = 1, ignored = 0, verbose = 1, var/mob/whodunnit, var/list/whitelist, var/true_range, var/list/shrapnel_whitelist)
 	var/explosion_time = world.time
+	// Before spawn(): whatever set off the explosion can EMP or kick a shuttle console before the blast is processed
+	note_explosion(get_turf(epicenter), max(devastation_range, heavy_impact_range, light_impact_range))
 
 	spawn()
 		var/watch = start_watch()

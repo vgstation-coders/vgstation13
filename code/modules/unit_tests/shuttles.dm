@@ -287,6 +287,80 @@
 		if(after[S] < before[S])
 			TEST_FAIL("[S.name] lost [before[S] - after[S]] of its [before[S]] machines and structures when [reason]")
 
+// A shuttle mustn't fly off while a bomb goes off aboard, e.g. because the blast EMP'd its console (#39588).
+// It's refused both when the flight is asked for and when a countdown that started before the blast runs out.
+/datum/unit_test/shuttle_explosion_refusal
+
+/datum/unit_test/shuttle_explosion_refusal/start()
+	var/datum/shuttle/S
+	var/obj/docking_port/destination/D
+	var/turf/aboard
+	for(var/datum/shuttle/candidate in shuttles)
+		if(!candidate.linked_port || !candidate.current_port || candidate.destination_port || candidate.lockdown)
+			continue
+		aboard = locate(/turf) in candidate.shuttle_contents()
+		if(!aboard)
+			continue
+		for(var/obj/docking_port/destination/dest in candidate.docking_ports)
+			if(dest != candidate.current_port && !dest.docked_with && !dest.require_admin_permission)
+				D = dest
+				break
+		if(D)
+			S = candidate
+			break
+	TEST_ASSERT_NOTNULL(S, "Found no shuttle with somewhere to fly to")
+
+	var/list/saved_explosions = recent_explosions.Copy()
+	recent_explosions.Cut()
+	var/obj/docking_port/destination/start_port = S.current_port
+
+	var/reason = S.flight_refusal(D)
+	if(reason)
+		TEST_FAIL("[S.name] refused to fly to [D.areaname] with no explosion around: [reason]")
+
+	// The bomb goes off first
+	note_explosion(aboard, 1)
+	if(!S.flight_refusal(D))
+		TEST_FAIL("[S.name] would fly to [D.areaname] while a bomb goes off aboard")
+	if(S.travel_to(D) || S.destination_port)
+		TEST_FAIL("[S.name] set off for [D.areaname] while a bomb went off aboard")
+		S.cancel_flight()
+
+	// One somewhere else doesn't count, nor does one that went off over 10 seconds ago.
+	// Somewhere else is the middle of the test area: nothing is put there, and no shuttle is within its range.
+	recent_explosions.Cut()
+	note_explosion(get_test_centre(), 1)
+	recent_explosions += list(list(aboard, 1, world.time - 1))
+	reason = S.flight_refusal(D)
+	if(reason)
+		TEST_FAIL("[S.name] refused to fly to [D.areaname] because of an explosion elsewhere or long gone: [reason]")
+
+	// The countdown has started when the bomb goes off
+	recent_explosions.Cut()
+	var/old_delay = S.pre_flight_delay
+	var/old_cooldown = S.cooldown
+	var/old_last_moved = S.last_moved
+	S.pre_flight_delay = 2
+	S.cooldown = 0
+	S.last_moved = 0
+	S.travel_to(D)
+	if(S.destination_port != D)
+		TEST_FAIL("[S.name] didn't start its countdown to [D.areaname], can't check the blast during it")
+	note_explosion(aboard, 1)
+	sleep(5)
+	if(S.destination_port || S.moving || S.current_port != start_port)
+		TEST_FAIL("[S.name] left for [D.areaname] when its countdown ran out while a bomb was going off aboard")
+	S.pre_flight_delay = old_delay
+	S.cooldown = old_cooldown
+	S.last_moved = old_last_moved
+
+	// Put everything back
+	if(S.destination_port)
+		S.cancel_flight()
+	if(S.current_port != start_port && !start_port.docked_with)
+		S.move_to_dock(start_port)
+	recent_explosions = saved_explosions
+
 // No shuttle may get stuck because of a landing zone conflict. For every shuttle A that can fly to planets:
 // A plots a course to a planet, then another shuttle B lands right where A planned to land.
 // When A arrives it must still land on the planet instead of being stranded in transit.
@@ -408,6 +482,75 @@
 		A.contents += new_turf
 		CHECK_TICK
 	return vz
+
+// On the Odyssey, the Recall Jump starts by itself once nobody aboard has been able to call it for a while, e.g. because
+// the bridge communications console lost its power to the blast that wrecked the engine. See check_comms_outage().
+// Only the Odyssey compiles its shuttles.
+#ifdef MAP_OVERRIDE
+#if MAP_OVERRIDE == 19
+/datum/unit_test/odyssey_comms_outage_jump
+	uses_test_area = FALSE
+
+/datum/unit_test/odyssey_comms_outage_jump/start()
+	var/datum/emergency_shuttle/odyssey/E = emergency_shuttle
+	TEST_ASSERT(istype(E), "The emergency shuttle controller is [emergency_shuttle ? emergency_shuttle.type : "missing"], not the Odyssey's")
+	TEST_ASSERT(!E.online && !E.departed && !E.shutdown, "The Recall Jump is already under way or disabled, can't check it starts")
+	// Only the consoles aboard lose power. The NT Outpost's and Central Command's keep working, as they do in a round.
+	var/list/consoles = list()
+	var/working_elsewhere = 0
+	for(var/obj/machinery/computer/communications/C in machines)
+		if(!isturf(C.loc) || (C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+			continue
+		if(odyssey_shuttle.has_area(get_area(C)))
+			consoles += C
+		else
+			working_elsewhere++
+	TEST_ASSERT(consoles.len, "Found no working communications console aboard")
+	if(!E.jump_caller_available())
+		TEST_FAIL("A working communications console doesn't count as a way to call the Recall Jump")
+
+	for(var/obj/machinery/computer/communications/C in consoles)
+		C.stat |= NOPOWER
+	var/obj/machinery/computer/communications/first = consoles[1]
+
+	if(E.jump_caller_available())
+		TEST_FAIL("With every console aboard unpowered, the Recall Jump can still be called ([working_elsewhere] working console\s off the ship)")
+	E.comms_down_since = 0
+	E.check_comms_outage()
+	if(!E.comms_down_since)
+		TEST_FAIL("No working communications console wasn't noticed")
+	if(E.online)
+		TEST_FAIL("The Recall Jump started as soon as the consoles lost power")
+
+	E.comms_down_since = world.time - E.comms_outage_delay + 1
+	E.check_comms_outage()
+	if(E.online)
+		TEST_FAIL("The Recall Jump started before the consoles had been down for [E.comms_outage_delay / 10] seconds")
+
+	first.stat &= ~NOPOWER
+	E.check_comms_outage()
+	if(E.comms_down_since)
+		TEST_FAIL("Powering a console back didn't end the outage")
+	first.stat |= NOPOWER
+
+	E.check_comms_outage()
+	E.comms_down_since = world.time - E.comms_outage_delay
+	E.check_comms_outage()
+	if(!E.online || E.direction != EMERGENCY_SHUTTLE_GOING_TO_STATION)
+		TEST_FAIL("The Recall Jump didn't start after the consoles had been down for [E.comms_outage_delay / 10] seconds")
+
+	// Put everything back
+	for(var/obj/machinery/computer/communications/C in consoles)
+		C.stat &= ~NOPOWER
+	E.online = 0
+	E.direction = EMERGENCY_SHUTTLE_STANDBY
+	E.endtime = null
+	E.comms_down_since = 0
+	odyssey_shuttle.bluespace_jump_state = 0 // JUMP_NONE
+	for(var/area/hallway/A in areas)
+		A.readyreset()
+#endif
+#endif
 
 // find_landing_location() always lands the shuttle inside the edge buffer, in areas it may crush, on the spot with the most of it
 // safe to land on (any mix of open ground and rock), then the least rock. Each planet here is concrete all over, edge buffer
