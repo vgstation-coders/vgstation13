@@ -159,7 +159,7 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 		QDEL_NULL(integratedpai)
 
 	// A device still listening on a frequency would be kept alive by the radio controller.
-	for(var/frequency in radio_frequencies?.Copy())
+	for(var/frequency in radio_frequencies)
 		radio_controller.remove_object(src, frequency)
 
 	material_type = null //Don't qdel, they're held globally

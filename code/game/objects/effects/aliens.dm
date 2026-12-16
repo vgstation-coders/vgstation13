@@ -240,9 +240,8 @@
 
 	if(icon_state == "weeds")
 		icon_state = pick("weeds", "weeds1", "weeds2")
-	spawn(rand(100, 250))
-		if(src)
-			Life()
+	// A timer, not a spawn(): Destroy() cancels it, where a sleeping spawn() would hold the weed
+	addtimer(new /callback(src, nameof(src::Life())), rand(100, 250))
 
 /obj/effect/alien/weeds/node/proc/heartbeat()
 	flick("weednode-heartbeat",src)
