@@ -516,10 +516,16 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 			qdel(H)
 
 /obj/machinery/hologram/hailing_pad/Hear(datum/speech/speech, rendered_message = "")
-	if(current_hail && speech.speaker && !speech.frequency)
-		current_hail.relay_speech(src, speech)
+	// Radio traffic isn't relayed: neither what a radio plays nor the mumble of someone talking into one
+	if(!current_hail || !speech.speaker || speech.frequency || ("spoken_into_radio" in speech.wrapper_classes))
+		return
+	current_hail.relay_speech(src, speech)
 
 /obj/machinery/hologram/hailing_pad/emp_act(severity)
+	// A ringing hail hasn't reached its pads yet, so find it through the consoles that use this one
+	for(var/obj/machinery/computer/hailing/C in hailing_consoles)
+		if(C.current_hail && C.get_pad() == src)
+			C.current_hail.end()
 	current_hail?.end()
 
 /obj/item/weapon/circuitboard/hailing_pad

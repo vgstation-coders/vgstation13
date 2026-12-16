@@ -145,10 +145,15 @@
 	pad_a.Hear(new_speech(bystander, "psst"))
 	TEST_ASSERT(!ear_b.times_heard("Carol (hologram): psst"), "A pad sent on a line from someone other than its caller.")
 
-	var/datum/speech/radio = new_speech(caller_a, "over")
-	radio.frequency = COMMON_FREQ
-	pad_a.Hear(radio)
-	TEST_ASSERT(!ear_b.times_heard("Alice (hologram): over"), "A pad sent on its caller's radio traffic.")
+	// Talking into a radio is also heard out loud next to the speaker, with no frequency
+	var/datum/speech/into_radio = new_speech(caller_a, "over")
+	into_radio.wrapper_classes += "spoken_into_radio"
+	pad_a.Hear(into_radio)
+	TEST_ASSERT(!ear_b.times_heard("Alice (hologram): over"), "A pad sent on its caller talking into a radio.")
+	var/datum/speech/from_radio = new_speech(caller_a, "copy")
+	from_radio.frequency = COMMON_FREQ
+	pad_a.Hear(from_radio)
+	TEST_ASSERT(!ear_b.times_heard("Alice (hologram): copy"), "A pad sent on a line played by a radio.")
 
 	H.end()
 	pad_a.Hear(new_speech(caller_a, "hello?"))
@@ -182,10 +187,16 @@
 	TEST_ASSERT_EQUAL(console_b.missed_hails.len, 1, "A declined hail was logged as missed.")
 	TEST_ASSERT(!console_a.current_hail, "A declined hail left the caller's console busy.")
 
-// The hail drops when a pad is EMPed or loses power
+// The hail drops when a pad is EMPed, ringing or connected, or loses power
 /datum/unit_test/hailing/drops/start()
 	build_bridges()
 	var/datum/hail/H = new(console_a, caller_a, ships[2])
+	TEST_ASSERT(H.start(), "A hail didn't ring.")
+	pad_b.emp_act(1)
+	TEST_ASSERT_EQUAL(H.state, HAIL_ENDED, "An EMP on the hailed ship's pad didn't drop a ringing hail.")
+	TEST_ASSERT(!console_a.current_hail && !console_b.current_hail, "A console is still on a hail an EMP dropped.")
+
+	H = new(console_a, caller_a, ships[2])
 	TEST_ASSERT(H.start() && H.answer(console_b, caller_b), "A hail didn't connect.")
 	pad_b.emp_act(1)
 	TEST_ASSERT_EQUAL(H.state, HAIL_ENDED, "An EMP on a pad didn't drop the hail.")
