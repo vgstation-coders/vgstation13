@@ -108,7 +108,6 @@
 		/obj/machinery/power/battery/smes/pristine,
 		/obj/machinery/power/battery/smes/vault_listening,
 		// Held by /obj/machinery/portable_atmospherics/canister/air.sound_emitter
-		/obj/effect/landmark/spacepod/guaranteed,
 		/obj/effect/spawner/window,
 		/obj/mecha,
 		/obj/mecha/combat,
@@ -309,9 +308,6 @@
 		// Held by /obj/abstract/particles_holder.main_holder
 		/obj/abstract/mind_ui_element/bloodcult_eclipse_gauge,
 		/obj/abstract/mind_ui_element/hoverable/shade_timer_gauge,
-		// Held by /obj/item/device/radio/borg.virtualhearer
-		/mob/living/silicon/pai,
-		/mob/living/silicon/pai/wirejack_test,
 		// Held by /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp.chassis
 		/obj/mecha/working/ripley/mining,
 		/obj/mecha/working/ripley/preloaded,

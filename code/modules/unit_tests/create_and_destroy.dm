@@ -7,10 +7,11 @@
 // See https://hackmd.io/@PowerfulBacon/guide_to_harddels
 //
 // This test makes every /atom/movable type alone on a private vLevel and qdel()s it, with SSgarbage
-// paused. Every object queued meanwhile (the type itself, its contents, whatever its Destroy()
-// deleted) is charged to the type being tested. After the GC's 30 seconds, whatever is still alive
-// would be hard deleted. One search of the world then names the vars still holding each of them,
-// which is what a Destroy() has to clear.
+// paused. Every object queued by its New() and Destroy() (the type itself, its contents, whatever its
+// Destroy() deleted) is charged to the type being tested. What a spawn(), a timer or a subsystem queues
+// can come from any type tested before, so it is only logged. After the GC's 30 seconds, whatever is
+// still alive would be hard deleted. One search of the world then names the vars still holding each of
+// them, which is what a Destroy() has to clear.
 //
 // create_and_destroy_known.dm lists the types known to leave hard deletions when made and deleted: the
 // burn-down backlog. They are logged, but only a type that isn't on that list fails the test.
@@ -28,54 +29,76 @@
 	uses_test_area = FALSE
 	var/datum/virtual_z/vz
 	var/turf/spawn_turf
-	// Type being made and deleted. While set, runtimes are recorded against it instead of failing the test.
+	// Type being made and deleted, or the last one made while the server runs between two types.
 	var/current_path
-	// "\ref" of each queued object -> the type whose test queued it.
+	// TRUE while the tested types' code runs, whose runtimes are charged instead of failing the test.
+	// A runtime in this test's own code fails it.
+	var/redirect_runtimes = FALSE
+	// TRUE while each object queued is charged to something. Not during the wait: those haven't had their 30 seconds.
+	var/recording = FALSE
+	// "\ref" of each queued object -> what it is charged to: see charge_to().
 	var/list/queued_by = list()
 	// "\ref" -> type, for each queued object still alive after the wait.
 	var/list/survivors = list()
-	// type -> list of runtimes seen while testing it.
+	// Tested type or late_source() -> list of runtimes charged to it.
 	var/list/runtimes = list()
-	// Types whose Destroy() never reached /datum/Destroy(), so the GC skips them and they just leak.
+	// Tested type or late_source() -> types it left whose Destroy() never reached /datum/Destroy(). The GC skips
+	// those, so they would just stay in the world.
 	var/list/not_destroyed = list()
 	var/tested = 0
+	// Types whose New() or Destroy() slept.
+	var/slept = 0
 
 /datum/unit_test/create_and_destroy/start()
 	vz = map.addVLevel(HARDDEL_VLEVEL_SIZE, HARDDEL_VLEVEL_SIZE, fill_turf_type = /turf/simulated/floor)
 	var/center = round(HARDDEL_VLEVEL_SIZE / 2) + 1
 	spawn_turf = locate(vz.x(center), vz.y(center), vz.z())
 
-	// With the GC paused and its queue emptied, whatever is in the queue after a type was queued by that type.
+	// world/Error() silences a runtime that repeats too fast, before it reaches fail(), so a Destroy() runtime
+	// shared by many types would be recorded for only a few of them.
+	var/saved_error_limit = config.error_limit
+	config.error_limit = INFINITY
+	for(var/error_id in global.error_cooldown)
+		global.error_cooldown[error_id] = 0
+
+	// SSgarbage.addTrash() hands each object queued to queued(). The GC is paused, and its queue kept short.
 	SSgarbage.can_fire = FALSE
 	var/list/saved_queue = SSgarbage.queue.Copy()
 	SSgarbage.queue.Cut()
+	recording = TRUE
 	var/list/ignored = get_ignored_types()
-	var/last_qdel = world.timeofday
 	for(var/path in typesof(/atom/movable))
 		if(ignored[path])
 			continue
-		test_type(path)
-		last_qdel = world.timeofday
-		CHECK_TICK
+		var/type_slept = test_type(path)
+		if(type_slept)
+			slept++
+		if(let_server_run() || type_slept)
+			// What the server left on the vLevel meanwhile would otherwise be deleted as the next type's.
+			clear_area()
+		SSgarbage.queue.Cut()
+	recording = FALSE
 
 	// Anything held only by a spawn() or sleep() that ends within the GC's wait is freed in time.
 	// What gets queued during the wait hasn't had its 30 seconds, so it stays out of the test.
-	current_path = "(after the last type)"
-	while(world.timeofday < last_qdel + HARDDEL_GC_DELAY)
-		sleep(1 SECONDS)
-	current_path = null
+	// world.time, unlike world.timeofday, doesn't go back to 0 at midnight.
+	var/wait_until = world.time + HARDDEL_GC_DELAY
+	while(world.time < wait_until)
+		let_server_run(1 SECONDS)
 	find_survivors()
 	report()
 
-	// Give the survivors back to the GC, oldest first, to be hard deleted as they would have been.
+	// Give the survivors back to the GC, which hard deletes them on its next run as it would have.
 	// Doing it here would cost minutes, since every del() searches the world.
 	var/list/queued_while_waiting = SSgarbage.queue
 	SSgarbage.queue = saved_queue
+	var/expired = world.timeofday - HARDDEL_GC_DELAY
 	for(var/ref in survivors)
-		saved_queue[ref] = last_qdel
+		saved_queue[ref] = expired
 	for(var/ref in queued_while_waiting)
 		saved_queue[ref] = queued_while_waiting[ref]
 	SSgarbage.can_fire = TRUE
+	config.error_limit = saved_error_limit
 
 // Types that can't exist on their own, or that would wreck the test area or the round.
 /datum/unit_test/create_and_destroy/proc/get_ignored_types()
@@ -93,42 +116,94 @@
 		ignored[path] = TRUE
 	return ignored
 
-// current_path stays set until the next type, so a spawn() from this one that runtimes later is charged to it.
+// Makes and deletes one type, then clears what it left on the vLevel. Returns TRUE if its New() or Destroy()
+// slept: the rest of the server ran meanwhile, so what is on the vLevel may not be its own, and is left for
+// the caller to clear as late.
 /datum/unit_test/create_and_destroy/proc/test_type(path)
 	tested++
 	current_path = path
+	var/time = world.time
+	redirect_runtimes = TRUE
 	var/atom/movable/thing = new path(spawn_turf)
 	if(thing)
 		qdel(thing)
-		if(!thing.gcDestroyed)
-			not_destroyed[path] = TRUE
+		check_destroyed(thing)
 		thing = null
+	redirect_runtimes = FALSE
+	if(world.time != time)
+		return TRUE
 	clear_area()
-	charge_queue(path)
+	return FALSE
 
-// Charges everything queued since the last call to path. A ref BYOND reused for a newer object goes to the newer one.
-/datum/unit_test/create_and_destroy/proc/charge_queue(path)
-	var/list/queue = SSgarbage.queue
-	for(var/ref in queue)
-		queued_by[ref] = path
-	queue.Cut()
+// What a queued object, a runtime or a leak is charged to. The tested type if test_type() is on the stack,
+// which it stays on while the type's New() or Destroy() sleeps. Otherwise it is a spawn(), a timer or a subsystem,
+// with a stack of its own: late_source().
+/datum/unit_test/create_and_destroy/proc/charge_to()
+	for(var/callee/C = caller; C; C = C.caller)
+		if(C.proc == /datum/unit_test/create_and_destroy/proc/test_type)
+			return current_path
+	return late_source()
 
-// Deletes whatever New() or Destroy() left behind and puts back the floor.
+// From any type tested so far: the last one is only the likeliest.
+/datum/unit_test/create_and_destroy/proc/late_source()
+	return current_path ? "after [current_path]" : "before the first type"
+
+// SSgarbage.addTrash() calls this for each object it queues. A "\ref" BYOND reused for a newer object goes to the newer one.
+/datum/unit_test/create_and_destroy/proc/queued(ref)
+	if(recording)
+		queued_by[ref] = charge_to()
+	else
+		queued_by -= ref
+
+// Lets the rest of the server run: for time, or with no time only if this tick is used up, like CHECK_TICK.
+// Returns TRUE if it did.
+/datum/unit_test/create_and_destroy/proc/let_server_run(time)
+	if(!time && !TICK_CHECK)
+		return FALSE
+	redirect_runtimes = TRUE
+	if(time)
+		sleep(time)
+	else
+		stoplag()
+	redirect_runtimes = FALSE
+	return TRUE
+
+// Deletes whatever is on the vLevel and puts back the floor.
 /datum/unit_test/create_and_destroy/proc/clear_area()
 	for(var/turf/T in vz.get_turfs())
 		for(var/atom/movable/AM in T)
-			if(!istype(AM, /atom/movable/lighting_overlay))
-				qdel(AM)
+			if(istype(AM, /atom/movable/lighting_overlay))
+				continue
+			redirect_runtimes = TRUE
+			qdel(AM)
+			check_destroyed(AM)
+			redirect_runtimes = FALSE
+		// Not a tested type's own code, so a runtime here fails the test.
 		if(T.type != /turf/simulated/floor)
 			T.ChangeTurf(/turf/simulated/floor)
 
-// Runtimes reach the running test through world/Error(). Charge them to the type being tested.
+// An object whose Destroy() never reached /datum/Destroy() stays where it was, and the next clear_area() would
+// qdel() it again, running its Destroy() once more for the next type. Takes it out of the test instead.
+/datum/unit_test/create_and_destroy/proc/check_destroyed(atom/movable/AM)
+	if(QDELETED(AM))
+		return
+	var/source = charge_to()
+	if(!not_destroyed[source])
+		not_destroyed[source] = list()
+	var/list/L = not_destroyed[source]
+	L |= AM.type
+	AM.forceMove(null, harderforce = TRUE)
+	// /atom/movable/Del() runs its Destroy() one last time.
+	del(AM)
+
+// Runtimes reach the running test through world/Error(), on the stack of the proc that failed.
 /datum/unit_test/create_and_destroy/fail(reason, file, line)
-	if(!current_path)
+	if(!redirect_runtimes)
 		return ..()
-	if(!runtimes[current_path])
-		runtimes[current_path] = list()
-	var/list/L = runtimes[current_path]
+	var/source = charge_to()
+	if(!runtimes[source])
+		runtimes[source] = list()
+	var/list/L = runtimes[source]
 	var/list/lines = splittext(reason, "\n")
 	var/first_line = lines[1]
 	var/at = findtext(first_line, "Runtime in ")
@@ -144,7 +219,7 @@
 /datum/unit_test/create_and_destroy/proc/report()
 	var/list/known = get_known_hard_dels()
 	var/list/holders = find_holders()
-	// Tested type -> (type left alive -> what holds the first one found).
+	// What it is charged to -> (type left alive -> what holds the first one found).
 	var/list/left = list()
 	for(var/ref in survivors)
 		var/source = queued_by[ref]
@@ -154,27 +229,39 @@
 		var/list/L = left[source]
 		if(!L[path])
 			var/list/info = holders[ref]
-			L[path] = info.Join("; ")
+			L[path] = info ? info.Join("; ") : "del()'d by something else during the search"
 
 	// Something left alive is excused if the type that left it is on the list, or if it is itself
 	// on the list: a listed type made by some other type's New() still hard deletes the same way.
+	// What was queued between types only gets logged: there is no telling which type it came from.
 	var/list/new_hard_dels = list()
+	var/types_left = 0
 	for(var/source in left)
 		var/list/L = left[source]
+		var/late = !ispath(source)
+		if(!late)
+			types_left++
 		for(var/path in L)
 			var/line = "[source] | [path == source ? "itself" : path]: [L[path]]"
+			if(late)
+				world.log << "HARDDEL-LATE: [line]"
+				continue
 			world.log << "HARDDEL: [line]"
 			if(!known[source] && !known[path])
 				new_hard_dels += line
-	for(var/path in not_destroyed)
-		world.log << "HARDDEL-LEAK: [path] | Destroy() never reached /datum/Destroy(), so the GC skips it and it stays in the world"
-	for(var/path in runtimes)
-		var/list/L = runtimes[path]
-		world.log << "HARDDEL-RUNTIME: [path] | [L.Join(" ; ")]"
+	var/leaks = 0
+	for(var/source in not_destroyed)
+		var/list/L = not_destroyed[source]
+		for(var/path in L)
+			leaks++
+			world.log << "HARDDEL-LEAK: [source] | [path == source ? "itself" : path]: Destroy() never reached /datum/Destroy(), so the GC would skip it and leave it in the world"
+	for(var/source in runtimes)
+		var/list/L = runtimes[source]
+		world.log << "HARDDEL-RUNTIME: [source] | [L.Join(" ; ")]"
 	for(var/path in known)
 		if(!left[path])
 			world.log << "HARDDEL-FIXED: [path] left nothing behind this time; if it's fixed, take it off the list in create_and_destroy_known.dm"
-	world.log << "HARDDEL-SUMMARY: [tested] types made and deleted, [survivors.len] objects would be hard deleted, left by [left.len] types ([new_hard_dels.len] not covered by the known list), [not_destroyed.len] types leak, [runtimes.len] types runtimed"
+	world.log << "HARDDEL-SUMMARY: [tested] types made and deleted, [slept] of them slept. [survivors.len] objects would be hard deleted, left by [types_left] types ([new_hard_dels.len] HARDDEL lines not covered by the known list) and [left.len - types_left] times between types. [leaks] HARDDEL-LEAK lines, [runtimes.len] HARDDEL-RUNTIME lines."
 
 	for(var/line in new_hard_dels)
 		// No file or line: the fault is in the type's Destroy(), not in this test.
@@ -186,10 +273,12 @@
 	. = list()
 	if(!survivors.len)
 		return
+	// Counted before targets holds them too.
 	var/list/ref_counts = list()
 	for(var/ref in survivors)
 		ref_counts[ref] = count_refs(ref)
-	// Held for the length of the search only: object -> its "\ref".
+	// Object -> its "\ref". Holding them until the summary is built keeps a "\ref" from being reused by a newer
+	// object if whatever else held it lets go while the search sleeps.
 	var/list/targets = list()
 	for(var/ref in survivors)
 		var/datum/D = locate(ref)
@@ -206,24 +295,23 @@
 			search_list(value, null, "global var [varname]", targets, found, seen_lists)
 	for(var/datum/thing in world)
 		search_datum(thing, targets, found, seen_lists)
-		CHECK_TICK
+		let_server_run()
 	for(var/datum/thing)
 		if(thing != src)
 			search_datum(thing, targets, found, seen_lists)
-		CHECK_TICK
-	targets = null
+		let_server_run()
 
-	for(var/ref in survivors)
+	for(var/datum/D in targets)
+		var/ref = targets[D]
 		var/list/L = found[ref]
 		var/found_count = L ? L[1] : 0
 		var/list/info = list("[ref_counts[ref]] reference\s")
 		if(L)
 			info += L.Copy(2)
-		var/atom/movable/AM = locate(ref)
+		var/atom/movable/AM = D
 		if(istype(AM) && AM.loc)
 			found_count++
 			info += "still inside [AM.loc.type]"
-		AM = null
 		if(ref_counts[ref] > found_count)
 			info += "[ref_counts[ref] - found_count] not in any var (a sleeping proc's local, or held by BYOND itself)"
 		.[ref] = info
