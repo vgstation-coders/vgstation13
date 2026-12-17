@@ -4544,15 +4544,6 @@
 /turf/simulated/floor/grass,
 /area/orbital_reef/garden)
 "jt" = (
-/obj/structure/table,
-/obj/item/weapon/book/manual/odyssey{
-	pixel_y = 11;
-	pixel_x = -6
-	},
-/obj/item/weapon/melee/chainofcommand{
-	pixel_x = 1;
-	pixel_y = -1
-	},
 /obj/structure/fireaxecabinet{
 	pixel_y = -28
 	},
@@ -4560,6 +4551,7 @@
 	dir = 1;
 	pixel_x = -3
 	},
+/obj/machinery/computer/communications/odyssey,
 /turf/simulated/floor{
 	dir = 10;
 	icon_state = "dark_navy";
@@ -7000,6 +6992,10 @@
 	pixel_y = 9;
 	pixel_x = -6
 	},
+/obj/item/weapon/book/manual/odyssey{
+	pixel_x = 3;
+	pixel_y = 4
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -8284,6 +8280,10 @@
 /obj/item/weapon/circuitboard/shuttle_control/odyssey{
 	pixel_y = 3
 	},
+/obj/item/weapon/melee/chainofcommand{
+	pixel_x = 1;
+	pixel_y = -1
+	},
 /turf/simulated/floor/wood,
 /area/shuttle/odyssey/quarters/heads)
 "qr" = (
@@ -8493,6 +8493,12 @@
 	},
 /turf/simulated/floor,
 /area/orbital_reef/promenade)
+"qR" = (
+/obj/machinery/hologram/hailing_pad{
+	dir = 4
+	},
+/turf/simulated/floor/shuttle,
+/area/shuttle/odyssey_transfer)
 "qT" = (
 /obj/structure/closet/crate/engi/meteor_buildgear,
 /turf/simulated/floor/plating,
@@ -10000,6 +10006,9 @@
 	d1 = 1;
 	d2 = 2;
 	icon_state = "1-2"
+	},
+/obj/machinery/hologram/hailing_pad{
+	dir = 4
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
@@ -12193,6 +12202,9 @@
 	pixel_x = -23;
 	pixel_y = 7
 	},
+/obj/item/weapon/cartridge/hailing,
+/obj/item/weapon/cartridge/hailing,
+/obj/item/weapon/cartridge/hailing,
 /turf/simulated/floor{
 	dir = 8;
 	icon_state = "dark_navy";
@@ -17226,9 +17238,7 @@
 	dir = 8;
 	tag = "icon-intact (EAST)"
 	},
-/turf/simulated/floor{
-	icon_state = "dark"
-	},
+/turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
 "No" = (
 /obj/machinery/door/window/brigdoor{
@@ -17665,6 +17675,10 @@
 	},
 /turf/simulated/wall/r_wall,
 /area/orbital_reef/engineering)
+"Pm" = (
+/obj/machinery/computer/hailing,
+/turf/simulated/floor/shuttle,
+/area/shuttle/odyssey_transfer)
 "Pn" = (
 /obj/structure/lattice,
 /obj/machinery/docklight{
@@ -18920,7 +18934,7 @@
 	},
 /area/shuttle/odyssey/janitor)
 "UG" = (
-/obj/machinery/computer/communications/odyssey,
+/obj/machinery/computer/hailing,
 /turf/simulated/floor{
 	icon_state = "dark_navy";
 	tag = "icon-dark_navy (WEST)"
@@ -24607,7 +24621,7 @@ yR
 yR
 yR
 yR
-yR
+qR
 yR
 yR
 MI
@@ -24908,7 +24922,7 @@ yT
 Ik
 Cx
 Cx
-yR
+Pm
 aj
 CV
 yT

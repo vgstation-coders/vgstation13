@@ -201,6 +201,10 @@
 	},
 /turf/space,
 /area/vox_station/northeast_solars)
+"iF" = (
+/obj/machinery/computer/hailing,
+/turf/simulated/floor/vox/wood,
+/area/shuttle/trade/start)
 "iS" = (
 /obj/structure/cable{
 	d1 = 4;
@@ -504,6 +508,9 @@
 	pixel_x = 3;
 	pixel_y = -4
 	},
+/obj/item/weapon/cartridge/trader,
+/obj/item/weapon/cartridge/trader,
+/obj/item/weapon/cartridge/trader,
 /turf/simulated/floor/vox/wood,
 /area/shuttle/trade/start)
 "ra" = (
@@ -944,6 +951,14 @@
 	pixel_x = 27
 	},
 /turf/simulated/floor/carpet,
+/area/shuttle/trade/start)
+"Kk" = (
+/obj/machinery/hologram/hailing_pad{
+	dir = 1
+	},
+/turf/simulated/floor/vox{
+	icon_state = "dark"
+	},
 /area/shuttle/trade/start)
 "Kp" = (
 /turf/simulated/floor/vox/wood,
@@ -2764,9 +2779,9 @@ Zv
 Zq
 kM
 Il
+iF
 Kp
-Kp
-kY
+Kk
 kY
 rR
 wS
