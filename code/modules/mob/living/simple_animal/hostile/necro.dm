@@ -812,7 +812,8 @@
 	..()
 
 /mob/living/simple_animal/hostile/necro/necromorph/leaper/use_hostile_tree()
-	return ..(bt_idle_hostile_work_tree())
+	// The leaper is ranged: its leap is its OpenFire().
+	return ..(bt_idle_hostile_work_tree(ranged = ranged_mode(), retreat_distance = retreat_distance ? retreat_distance : 0))
 
 /mob/living/simple_animal/hostile/necro/necromorph/leaper/ai_idle_work()
 	if(isUnconscious() || client)
