@@ -549,6 +549,11 @@
 	var/atom/chase_target = null
 	/// world.time the current chase started.
 	var/chase_started = 0
+	/// Last space_check() answer and when to ask again. Each call rolls the 5%
+	/// "You slipped!" step, on solid ground too, so it runs at the legacy
+	/// MoveToTarget() cadence (once per 2 s Life() tick), not on every pass.
+	var/space_ok = TRUE
+	var/next_space_check = 0
 
 /datum/bt_node/ai_behavior/move_to_target/setup(datum/ai_controller/controller)
 	var/atom/target = controller.blackboard[target_key]
@@ -563,7 +568,10 @@
 		return FALSE
 	if(istype(pawn, /mob/living/simple_animal))
 		var/mob/living/simple_animal/animal = pawn
-		if(!animal.space_check())
+		if(world.time + AI_PASS_SLACK >= next_space_check)
+			next_space_check = world.time + AI_ACTION_INTERVAL
+			space_ok = animal.space_check()
+		if(!space_ok)
 			return FALSE
 	if(target != chase_target)
 		chase_target = target
