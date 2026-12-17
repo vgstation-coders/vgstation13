@@ -294,10 +294,24 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(. && leaving_home)
 		map.lock_ship_name()
 
+// An EMP or a kick from a bomb going off aboard must not fly the ship off mid-explosion (#39588).
 // travel_to() checks the jump when a flight is asked for, but the jump can start during the departure countdown, e.g. when the
 // bomb that EMPs the shuttle console also destroys the bridge communications console. Leaving then would override the jump.
 /datum/shuttle/odyssey/flight_refusal(obj/docking_port/D)
-	return ..() || jump_refusal(D)
+	if(explosion_aboard())
+		return "Explosion detected aboard. The shuttle can't depart."
+	return jump_refusal(D)
+
+/// Whether a bomb went off aboard in the last 10 seconds, see note_explosion()
+/datum/shuttle/odyssey/proc/explosion_aboard()
+	for(var/list/E in recent_explosions)
+		var/turf/epicenter = E[1]
+		if(E[3] < world.time || !linked_port || epicenter.z != linked_port.z)
+			continue
+		for(var/turf/T in trange(E[2], epicenter))
+			if(has_area(T.loc))
+				return TRUE
+	return FALSE
 
 /// Why the Recall Jump keeps the ship from heading for D, or null if it doesn't.
 /// While the jump charges the ship may only head for the outpost (or drop out to deep space).

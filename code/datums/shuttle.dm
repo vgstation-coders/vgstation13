@@ -500,7 +500,7 @@
 			current_port.stop_warning_lights()
 		if(destination_port)
 			destination_port.stop_warning_lights()
-		//Things can change during the countdown: the shuttle gets bombed, or the Odyssey's Recall Jump starts
+		//Things can change during the countdown: the Odyssey gets bombed, or its Recall Jump starts
 		if(refuse_flight(D, broadcast, user))
 			cancel_flight()
 			docking_flight_aborted(D)
@@ -907,16 +907,9 @@
 
 //Why src can't safely set off for D right now, or null if it can. Checked by travel_to() and again when the countdown runs out.
 //Only flights are refused: move_to_dock() still forces a move, as the Odyssey's Recall Jump does.
-//A stopgap until shuttles have a flight state of their own.
+//Only the Odyssey and Theseus refuse any, see /datum/shuttle/odyssey/flight_refusal(). A stopgap until shuttles have a flight state of their own.
 /datum/shuttle/proc/flight_refusal(obj/docking_port/D)
-	//An EMP or a kick from a bomb going off aboard must not fly the shuttle off mid-explosion
-	for(var/list/E in recent_explosions)
-		var/turf/epicenter = E[1]
-		if(E[3] < world.time || !linked_port || epicenter.z != linked_port.z)
-			continue
-		for(var/turf/T in trange(E[2], epicenter))
-			if(has_area(T.loc))
-				return "Explosion detected aboard. The shuttle can't depart."
+	return
 
 //Tells whoever asked for the flight why it was refused. Returns TRUE if it was.
 /datum/shuttle/proc/refuse_flight(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user)
