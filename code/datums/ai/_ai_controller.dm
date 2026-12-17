@@ -290,6 +290,10 @@
 		if(node.tick(src, seconds_per_tick) == BT_RUNNING)
 			pass_was_running = TRUE
 			break
+		// A node can delete the pawn, and with it this controller: a decoy
+		// replaces itself the moment it sees a target. Run no more roots then.
+		if(!blackboard)
+			return
 	update_idle_schedule()
 
 /// The idle schedule. A controller with nothing to decide between its target
