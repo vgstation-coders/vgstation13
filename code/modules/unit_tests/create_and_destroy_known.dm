@@ -161,15 +161,6 @@
 		/obj/machinery/camera/motion,
 		/obj/machinery/camera/noview,
 		/obj/machinery/camera/xray,
-		// Held by /datum/power_connection/consumer/cable.parent
-		/mob/living/simple_animal/hostile/syphoner,
-		/obj/item/device/powersink,
-		/obj/machinery/shield_capacitor,
-		/obj/machinery/shieldwallgen,
-		/obj/machinery/shieldwallgen/free_access,
-		/obj/machinery/shieldwallgen/holofield,
-		/obj/machinery/singularity_beacon,
-		/obj/machinery/singularity_beacon/syndicate,
 		// Left in map_pickspawners[][]
 		/obj/abstract/map/spawner/pick_spawner/mecha_wreckage,
 		/obj/abstract/map/spawner/pick_spawner/mecha_wreckage_equip,
@@ -228,11 +219,6 @@
 		/mob/living/simple_animal/hostile/pitbull/summoned_pitbull,
 		/mob/living/simple_animal/hostile/pitbull/summoned_pitbull/smashednslammed,
 		/obj/item/weapon/storage/belt/lazarus/antag,
-		// Left in power_machines[]
-		/obj/abstract/map/spawner/engi/machinery,
-		/obj/abstract/map/spawner/highrisk,
-		/obj/structure/closet/crate/flatpack/starscreen_capacitor,
-		/obj/structure/closet/crate/secure/large/meteor_shieldwallgen,
 		// Held by /area/vault/supermarket/shop.items[]
 		/obj/abstract/map/spawner/supermarket/circuits,
 		/obj/abstract/map/spawner/supermarket/clothing,
@@ -377,8 +363,6 @@
 		/obj/item/mecha_parts/mecha_equipment/tool/sleeper,
 		// Held by /datum/global_iterator/mech_synth.arg_list[]
 		/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun,
-		// Held by /datum/power_connection.parent
-		/obj/machinery/computer/powermonitor,
 		// Held by /datum/rcd_grouped_schematic/airlock/external.linked_rcd
 		/obj/item/device/rcd/matter/engineering/pre_loaded,
 		// Held by /datum/rcd_grouped_schematic/airlock/mining.linked_rcd
