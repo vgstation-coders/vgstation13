@@ -45,7 +45,8 @@
 // legacy bridge.
 /mob/living/simple_animal/hostile/ginger/New()
 	..()
-	use_hostile_tree(bt_basic_hostile_tree())
+	// The default tree: the broodmother is ranged and spawns from range.
+	use_hostile_tree()
 
 /mob/living/simple_animal/hostile/ginger/gingerchefman
 	name = "gingerchef man"
