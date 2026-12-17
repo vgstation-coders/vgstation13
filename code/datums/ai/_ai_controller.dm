@@ -264,6 +264,12 @@
 		if(pawn_pacified)
 			if(ai_movement)
 				ai_movement.stop_moving_towards(src)
+			// Legacy hostile Life() checked is_pacified() after simple_animal
+			// Life() had already wandered, so a pacified mob still wandered.
+			// A pacify-aura mob (the pillow) sees itself, so it is always
+			// pacified and would otherwise never move.
+			for(var/datum/bt_node/ai_behavior/wander/wander_root in behavior_nodes)
+				wander_root.tick(src, seconds_per_tick)
 			return
 	cancelled_during_tick = FALSE
 	passes_run++
