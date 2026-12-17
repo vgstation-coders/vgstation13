@@ -177,7 +177,27 @@
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
 		BT_DESC_CHILDREN = list(
-			list(BT_DESC_TYPE = attack_leaf_type),
+			// Legacy MoveToTarget() hit an adjacent target and then, in the same
+			// tick, walked away while within retreat_distance: kiters (retreat 2,
+			// minimum 1, such as vox prisoners) hit and back off instead of
+			// standing in melee.
+			list(
+				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
+				BT_DESC_CHILDREN = list(
+					list(BT_DESC_TYPE = attack_leaf_type),
+					list(
+						BT_DESC_TYPE = /datum/bt_node/composite/selector,
+						BT_DESC_CHILDREN = list(
+							list(
+								BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target/retreat,
+								flee_distance = retreat_distance,
+								use_pawn_retreat_distance = TRUE,
+							),
+							list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/always_succeed),
+						),
+					),
+				),
+			),
 			list(
 				BT_DESC_TYPE = /datum/bt_node/ai_behavior/use_ability,
 				ability_type = ability_type,
@@ -203,6 +223,11 @@
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/smash_surroundings),
 		),
 	)
+
+/// Succeeds and does nothing: lets a sequence carry on past an optional step.
+/datum/bt_node/ai_behavior/always_succeed
+/datum/bt_node/ai_behavior/always_succeed/perform(seconds_per_tick, datum/ai_controller/controller)
+	return AI_BEHAVIOR_SUCCEEDED
 
 /// The guarded ranged combat branch.
 /proc/bt_ranged_combat_branch(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 0, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
