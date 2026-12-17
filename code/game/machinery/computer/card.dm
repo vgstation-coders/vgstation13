@@ -333,6 +333,7 @@
 					var/temp_name = reject_bad_name(params["reg"])
 					if(temp_name)
 						modify.registered_name = temp_name
+						modify.name = "[modify.registered_name]'s ID Card ([modify.assignment])"
 					else
 						src.visible_message("<span class='notice'>[src] buzzes rudely.</span>")
 					modify.update_virtual_wallet()
