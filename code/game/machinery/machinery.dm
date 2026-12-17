@@ -158,6 +158,7 @@ Class Procs:
 	var/inMachineList = 1 // For debugging.
 	var/obj/item/weapon/card/id/scan = null	//ID inserted for identification, if applicable
 	var/id_tag = null // Identify the machine
+	var/ui_act_checks = TRUE // If FALSE, ui_act skips the can_act() gate (power, restrained/lying/dead user); only for windows that were already TGUI before the NanoUI conversion
 	var/ui_while_inoperable = FALSE // If TRUE, its tgui window stays open and usable while it's unpowered or broken, for machines whose screen shows those states
 
 /obj/machinery/cultify()
@@ -609,12 +610,13 @@ a {
 // The old /obj/machinery/Topic refused acts on a broken or unpowered machine and
 // for a restrained, lying or dead user. ui_state covers distance, dexterity and
 // the stat/restraint parts only indirectly, so the shared gate repeats them once
-// for every converted machine instead of per window.
+// for every window converted from NanoUI instead of per window. Windows that were
+// already TGUI on Bleeding-Edge set ui_act_checks = FALSE to keep their old behavior.
 /obj/machinery/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
 		return
-	if(!can_act(usr))
+	if(ui_act_checks && !can_act(usr))
 		return TRUE
 	// The old Topic recorded the user of every accepted act; the AME explosion log reads it.
 	add_hiddenprint(usr)

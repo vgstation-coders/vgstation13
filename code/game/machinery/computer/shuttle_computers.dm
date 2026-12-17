@@ -159,6 +159,7 @@ var/list/shuttle_control_themes = list(
 )
 
 /obj/machinery/computer/shuttle_control
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "shuttle console"
 	icon = 'icons/obj/computer.dmi'
 	icon_state = "shuttle"

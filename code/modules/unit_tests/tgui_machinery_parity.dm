@@ -110,3 +110,28 @@
 	TEST_ASSERT_EQUAL(living_borg, TRUE, "A living cyborg was refused.")
 	TEST_ASSERT_EQUAL(dead_ai, FALSE, "A dead AI used a machine.")
 	TEST_ASSERT_EQUAL(sleeping_borg, FALSE, "An unconscious cyborg used a machine.")
+
+// Windows that were already TGUI before the NanoUI conversion never ran the gate; they opt out.
+/obj/machinery/unit_test_legacy_machine
+	ui_act_checks = FALSE
+
+/obj/machinery/unit_test_legacy_machine/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	if(..())
+		return FALSE
+	return TRUE
+
+/datum/unit_test/legacy_tgui_machinery_skips_the_act_gate/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/unit_test_legacy_machine/legacy = allocate(/obj/machinery/unit_test_legacy_machine)
+	var/obj/machinery/unit_test_bare_machine/converted = allocate(/obj/machinery/unit_test_bare_machine)
+	legacy.stat = 0
+	converted.stat = 0
+	user.lying = TRUE
+	var/datum/tgui/legacy_ui = allocate(/datum/tgui, user, legacy, "ChemDispenser", "Chem Dispenser")
+	var/datum/tgui/converted_ui = allocate(/datum/tgui, user, converted, "ChemDispenser", "Chem Dispenser")
+	usr = user
+	var/legacy_result = legacy.ui_act("anything", list(), legacy_ui)
+	var/converted_result = converted.ui_act("anything", list(), converted_ui)
+	usr = null
+	TEST_ASSERT_EQUAL(legacy_result, TRUE, "A lying user was refused on a window that was already TGUI.")
+	TEST_ASSERT_EQUAL(converted_result, FALSE, "A lying user was accepted on a converted window.")
