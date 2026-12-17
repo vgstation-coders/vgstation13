@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Mirrors in the botany hobo shack and three vaults reflect people again.
