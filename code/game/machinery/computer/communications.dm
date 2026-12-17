@@ -783,7 +783,12 @@ var/list/shuttle_log = list()
 				log_say("[key_name(usr)] ([formatJumpTo(get_turf(G))]) has made a captain announcement: [result]")
 				message_admins("[key_name_admin(G)] has made a captain announcement.", 1)
 
+/obj/machinery/computer/communications/New()
+	..()
+	communications_consoles += src
+
 /obj/machinery/computer/communications/Destroy()
+	communications_consoles -= src
 
 	for(var/obj/machinery/computer/communications/commconsole in machines)
 		if(istype(commconsole.loc,/turf) && commconsole != src && commconsole.z != map.zCentcomm)

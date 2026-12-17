@@ -287,6 +287,18 @@
 		if(after[S] < before[S])
 			TEST_FAIL("[S.name] lost [before[S] - after[S]] of its [before[S]] machines and structures when [reason]")
 
+// Only the Odyssey and Theseus ignore EMPs and kicks to their consoles (#39588). Every other shuttle can still be sent off
+// by one, the emergency shuttle included.
+/datum/unit_test/shuttle_console_glitches
+	uses_test_area = FALSE
+
+/datum/unit_test/shuttle_console_glitches/start()
+	TEST_ASSERT(shuttles.len, "Found no shuttle to check")
+	for(var/datum/shuttle/S in shuttles)
+		var/ship = S == map.ship_shuttle // Only the Odyssey's shuttle, which Theseus shares, sets it
+		if(S.console_glitch_flights == ship)
+			TEST_FAIL("[S.name] ([S.type]) [ship ? "can" : "can't"] be sent off by an EMP or a kick to its console")
+
 // No shuttle may get stuck because of a landing zone conflict. For every shuttle A that can fly to planets:
 // A plots a course to a planet, then another shuttle B lands right where A planned to land.
 // When A arrives it must still land on the planet instead of being stranded in transit.
@@ -408,6 +420,150 @@
 		A.contents += new_turf
 		CHECK_TICK
 	return vz
+
+// Only the Odyssey compiles its shuttles.
+#ifdef MAP_OVERRIDE
+#if MAP_OVERRIDE == 19
+// An EMP to one of the Odyssey's consoles mustn't fly it off (#39588), wherever the console was set to go.
+// The same EMPs do fly it once the guard is off, so the ship was free to go.
+/datum/unit_test/odyssey_console_glitch
+	uses_test_area = FALSE
+
+/datum/unit_test/odyssey_console_glitch/start()
+	var/datum/shuttle/odyssey/S = odyssey_shuttle
+	TEST_ASSERT(S && S.linked_port && S.current_port && !S.destination_port && !S.lockdown, "The ship isn't docked and free to fly")
+	var/obj/machinery/computer/shuttle_control/console
+	for(var/obj/machinery/computer/shuttle_control/C in S.control_consoles)
+		if(C.is_operational())
+			console = C
+			break
+	TEST_ASSERT_NOTNULL(console, "Found no working console linked to the ship")
+	var/obj/docking_port/destination/D
+	for(var/obj/docking_port/destination/dest in S.docking_ports)
+		if(dest != S.current_port && !dest.docked_with && !dest.require_admin_permission)
+			D = dest
+			break
+	TEST_ASSERT_NOTNULL(D, "The ship has nowhere to fly to")
+
+	var/obj/docking_port/destination/start_port = S.current_port
+	var/old_delay = S.pre_flight_delay
+	var/old_cooldown = S.cooldown
+	var/old_last_moved = S.last_moved
+	S.pre_flight_delay = 1 MINUTES // A flight that starts is called off long before it leaves
+	S.cooldown = 0
+	S.last_moved = 0
+
+	for(var/i in 1 to 20)
+		console.selected_port = D
+		console.emp_act(1)
+		if(S.destination_port)
+			TEST_FAIL("An EMP to [console] sent [S.name] off to [S.destination_port.areaname]")
+			S.cancel_flight()
+			break
+
+	S.console_glitch_flights = TRUE
+	for(var/i in 1 to 20)
+		console.selected_port = D
+		console.emp_act(1)
+		if(S.destination_port)
+			break
+	S.console_glitch_flights = FALSE
+	if(S.destination_port)
+		S.cancel_flight()
+	else
+		TEST_FAIL("20 EMPs to [console] didn't send [S.name] off even with the guard off, so it can't tell whether the guard works")
+
+	// Put everything back
+	console.selected_port = null
+	S.pre_flight_delay = old_delay
+	S.cooldown = old_cooldown
+	S.last_moved = old_last_moved
+	if(S.current_port != start_port && !start_port.docked_with)
+		S.move_to_dock(start_port)
+
+// On the Odyssey, the Recall Jump starts by itself once nobody aboard has been able to call it for a while, e.g. because
+// the bridge communications console lost its power to the blast that wrecked the engine. See check_comms_outage().
+/datum/unit_test/odyssey_comms_outage_jump
+	uses_test_area = FALSE
+
+/datum/unit_test/odyssey_comms_outage_jump/start()
+	var/datum/emergency_shuttle/odyssey/E = emergency_shuttle
+	TEST_ASSERT(istype(E), "The emergency shuttle controller is [emergency_shuttle ? emergency_shuttle.type : "missing"], not the Odyssey's")
+	TEST_ASSERT(!E.online && !E.departed && !E.shutdown, "The Recall Jump is already under way or disabled, can't check it starts")
+	// Only the consoles aboard lose power. The NT Outpost's and Central Command's keep working, as they do in a round.
+	var/list/consoles = list()
+	var/working_elsewhere = 0
+	for(var/obj/machinery/computer/communications/C in machines)
+		if(!isturf(C.loc) || (C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+			continue
+		if(odyssey_shuttle.has_area(get_area(C)))
+			consoles += C
+		else
+			working_elsewhere++
+	TEST_ASSERT(consoles.len, "Found no working communications console aboard")
+	if(!E.jump_caller_available())
+		TEST_FAIL("A working communications console doesn't count as a way to call the Recall Jump")
+
+	for(var/obj/machinery/computer/communications/C in consoles)
+		C.stat |= NOPOWER
+	var/obj/machinery/computer/communications/first = consoles[1]
+
+	if(E.jump_caller_available())
+		TEST_FAIL("With every console aboard unpowered, the Recall Jump can still be called ([working_elsewhere] working console\s off the ship)")
+	E.comms_down_since = 0
+	E.check_comms_outage()
+	if(!E.comms_down_since)
+		TEST_FAIL("No working communications console wasn't noticed")
+	if(E.online)
+		TEST_FAIL("The Recall Jump started as soon as the consoles lost power")
+
+	E.comms_down_since = world.time - E.comms_outage_delay + 1
+	E.check_comms_outage()
+	if(E.online)
+		TEST_FAIL("The Recall Jump started before the consoles had been down for [E.comms_outage_delay / 10] seconds")
+
+	first.stat &= ~NOPOWER
+	E.check_comms_outage()
+	if(E.comms_down_since)
+		TEST_FAIL("Powering a console back didn't end the outage")
+	first.stat |= NOPOWER
+
+	E.check_comms_outage()
+	E.comms_down_since = world.time - E.comms_outage_delay
+
+	// It's called like any crew call, so what refuses one refuses it too
+	var/old_gamestart = ticker.gamestart_time
+	ticker.gamestart_time = world.time / 10
+	E.check_comms_outage()
+	if(E.online)
+		TEST_FAIL("The Recall Jump started during the start-of-round grace period")
+	// Pretend the round started a second more than the grace period ago: when this test runs in the round's first tick,
+	// a start exactly SHUTTLEGRACEPERIOD ago can still count as inside the grace period once rounding is involved.
+	ticker.gamestart_time = world.time / 10 - SHUTTLEGRACEPERIOD - 1
+	var/old_linked = map.linked_to_centcomm
+	map.linked_to_centcomm = 0
+	E.check_comms_outage()
+	if(E.online)
+		TEST_FAIL("The Recall Jump started with no link to Central Command")
+	map.linked_to_centcomm = old_linked
+
+	E.check_comms_outage()
+	if(!E.online || E.direction != EMERGENCY_SHUTTLE_GOING_TO_STATION)
+		TEST_FAIL("The Recall Jump didn't start after the consoles had been down for [E.comms_outage_delay / 10] seconds")
+	ticker.gamestart_time = old_gamestart
+
+	// Put everything back
+	for(var/obj/machinery/computer/communications/C in consoles)
+		C.stat &= ~NOPOWER
+	E.online = 0
+	E.direction = EMERGENCY_SHUTTLE_STANDBY
+	E.endtime = null
+	E.comms_down_since = 0
+	odyssey_shuttle.bluespace_jump_state = 0 // JUMP_NONE
+	for(var/area/hallway/A in areas)
+		A.readyreset()
+#endif
+#endif
 
 // find_landing_location() always lands the shuttle inside the edge buffer, in areas it may crush, on the spot with the most of it
 // safe to land on (any mix of open ground and rock), then the least rock. Each planet here is concrete all over, edge buffer
