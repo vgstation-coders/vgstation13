@@ -568,6 +568,16 @@
 	paths[controller] = list(next_step)
 	return TRUE
 
+/// TRUE when T holds another AI mob already fighting goal: it is holding its
+/// own spot near the target, so stepping into it would only swap the two.
+/datum/ai_movement/basic/proc/ally_holds_turf(mob/living/pawn, turf/T, atom/goal)
+	for(var/mob/living/other in T)
+		if(other == pawn || other == goal || !other.ai_controller)
+			continue
+		if(other.ai_controller.blackboard[BB_TARGET] == goal)
+			return TRUE
+	return FALSE
+
 /// Routes are planned through other mobs, so near the target a crowd blocks the
 /// planned step. The old chase stepped with step_to() and fell back to a short
 /// diagonal path burst whenever it stopped gaining ground (hostile/chase.dm), so
@@ -688,6 +698,15 @@
 	// The old chase loop and walk_to() set the glide from the walk delay so the
 	// sprite slides one tile per step instead of jumping (DELAY2GLIDESIZE).
 	pawn.set_glide_size(DELAY2GLIDESIZE(step_interval))
+	if((path_stop[controller] || 1) > 1 && goal && isliving(goal) && ally_holds_turf(pawn, next_step, goal))
+		// Stepping into a mob swaps places with it when both are on help
+		// intent. Ranged mobs that keep the same distance from their target
+		// then trade places forever (saucer drones), as the swapped one wants
+		// its spot back; walk_to() never stepped into them. Wait instead: the
+		// pawn can already shoot from here. Melee mobs still swap, so one
+		// behind the pack works its way round to a free side.
+		path.Insert(1, next_step)
+		return FALSE
 	pawn.Move(next_step, get_dir(pawn, next_step))
 	if(get_turf(pawn) == from_turf && goal && crowd_step(controller, pawn, goal))
 		// Slid around the mob in the way towards a free side of the target: the
