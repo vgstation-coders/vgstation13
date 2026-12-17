@@ -96,26 +96,59 @@ jobs:
       - name: Run OpenDream
         run: ./DMCompiler_linux-x64/DMCompiler vgstation13.dme --suppress-unimplemented --define=CIBUILDING --version=516.1655 | bash tools/ci/annotate_od.sh
 
+  # Lists the build jobs to run. A pull request only gets the shuttle tests on the Odyssey
+  # if it changes a file they depend on. Pushes and manual runs get every job.
+  pick-jobs:
+    name: Pick build jobs
+    runs-on: ubuntu-24.04
+    # Don't run this job if the commit message contains that string.
+    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    outputs:
+      matrix: ${{steps.pick.outputs.matrix}}
+    steps:
+      # The pull request's merge commit, and its first parent: the branch it merges into.
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+
+      - name: Pick build jobs
+        id: pick
+        shell: bash
+        run: |
+          jobs='{"dm-unit-tests": 0, "job-name": "Compile all maps"}'
+          jobs+=', {"dm-unit-tests": 1, "job-name": "Compile and run tests"}'
+
+          # What the shuttle tests on the Odyssey depend on, as case-insensitive extended regexes.
+          odyssey_paths=(
+            odyssey shuttle overmap docking virtual_z
+            '^maps/_map_override\.dm$'
+            '^code/modules/unit_tests/_unit_test\.dm$'
+            '^tools/travis/(build|run_tests)\.py$'
+            '^\.github/workflows/ci\.yml$'
+            '^dependencies\.sh$'
+          )
+          odyssey=1
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            changed=$(git diff --name-only --no-renames HEAD^ HEAD)
+            grep -qiE -f <(printf '%s\n' "${odyssey_paths[@]}") <<< "$changed" || odyssey=0
+          fi
+
+          # The Odyssey (number 19 in maps/_map_override.dm), for the shuttle tests that need a ship.
+          # Only those run: other tests already fail there, and ones that move shuttles first would hide what they find.
+          if (( odyssey )); then
+            jobs+=', {"dm-unit-tests": 1, "map-override": 19, "tests-only": "/datum/unit_test/shuttle_round_trip", "job-name": "Run shuttle tests on the Odyssey"}'
+          fi
+          echo "matrix={\"include\": [$jobs]}" >> "$GITHUB_OUTPUT"
+
   build:
     name: ${{matrix.job-name}}
+    needs: pick-jobs
     runs-on: ubuntu-24.04
     # Don't run this job if the commit message contains that string.
     if: "!contains(github.event.head_commit.message, '[ci skip]')"
     strategy:
-      matrix:
-        include:
-          - dm-unit-tests: 0
-            job-name: Compile all maps
-
-          - dm-unit-tests: 1
-            job-name: Compile and run tests
-
-          # The Odyssey (number 19 in maps/_map_override.dm), for the shuttle tests that need a ship.
-          # Only those run: other tests already fail there, and ones that move shuttles first would hide what they find.
-          - dm-unit-tests: 1
-            map-override: 19
-            tests-only: /datum/unit_test/shuttle_round_trip
-            job-name: Run shuttle tests on the Odyssey
+      matrix: ${{fromJSON(needs.pick-jobs.outputs.matrix)}}
 
     steps:
       - uses: actions/checkout@v7
