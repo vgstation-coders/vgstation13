@@ -110,8 +110,9 @@
 	pawn.register_event(/event/living_login, src, nameof(src::on_pawn_login()))
 	pawn.register_event(/event/logout, src, nameof(src::on_pawn_logout()))
 	// A pawn that already has a client is player-driven: keep the AI idle until
-	// the client leaves.
-	set_ai_status(new_pawn.client ? AI_STATUS_OFF : AI_STATUS_ON)
+	// the client leaves. So is one parked before its controller was made (a
+	// mining drone with a pAI slotted, a mob caught in a lazarus capsule).
+	set_ai_status((new_pawn.client || new_pawn.ai_is_parked()) ? AI_STATUS_OFF : AI_STATUS_ON)
 	return TRUE
 
 /// Detaches this controller from its pawn and stops processing it.

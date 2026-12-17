@@ -449,8 +449,38 @@
 	if(!slot_pai(drone, card, user))
 		return
 	TEST_ASSERT_EQUAL(drone.Life(), 0, "A mining drone's AI ran while a pAI was driving it.")
+	// Life() makes the drone's AI controller on its first call: here, with the pAI already slotted.
+	TEST_ASSERT_NOTNULL(drone.ai_controller, "Life() did not give the mining drone an AI controller.")
+	TEST_ASSERT_EQUAL(drone.ai_controller.ai_status, AI_STATUS_OFF, "A mining drone's behavior tree was switched on while a pAI was driving it.")
 	drone.eject_integratedpai_if_present()
 	TEST_ASSERT_EQUAL(drone.Life() != 0, TRUE, "A mining drone's AI did not take over again after its pAI was ejected.")
+	TEST_ASSERT_EQUAL(drone.ai_controller.ai_status, AI_STATUS_ON, "A mining drone's behavior tree stayed off after its pAI was ejected.")
+
+// A drone whose behavior tree is already running hands over to the pAI, stays
+// idle when hit, and takes over again when the card is deleted.
+/datum/unit_test/pai_mining_drone/tree_parked_while_linked/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)
+	var/mob/living/silicon/pai/pilot = make_pai(centre)
+	var/obj/item/device/paicard/card = pilot.card
+	user.put_in_hands(card)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+	drone.ensure_ai_controller()
+	TEST_ASSERT_NOTNULL(drone.ai_controller, "The mining drone got no AI controller.")
+	TEST_ASSERT_EQUAL(drone.ai_controller.ai_status, AI_STATUS_ON, "A mining drone's behavior tree was off before any pAI was slotted.")
+
+	if(!slot_pai(drone, card, user))
+		return
+	TEST_ASSERT_EQUAL(drone.ai_controller.ai_status, AI_STATUS_OFF, "Slotting a pAI left the mining drone's behavior tree running.")
+
+	drone.SetOffenseBehavior()
+	allocate(/mob/living/simple_animal/hostile/carp, get_step(drone, EAST))
+	drone.adjustBruteLoss(5)
+	TEST_ASSERT(!drone.is_legacy_engaged(), "A hit gave a pAI-driven mining drone a target of its own.")
+	TEST_ASSERT_EQUAL(drone.ai_controller.ai_status, AI_STATUS_OFF, "A hit switched a pAI-driven mining drone's behavior tree back on.")
+
+	qdel(card)
+	TEST_ASSERT_NULL(drone.integratedpai, "Deleting the card left it in the mining drone's slot.")
+	TEST_ASSERT_EQUAL(drone.ai_controller.ai_status, AI_STATUS_ON, "A mining drone's behavior tree stayed off after its pAI card was deleted.")
 
 /datum/unit_test/pai_mining_drone/eye_overlay_after_mode_toggle/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, centre)

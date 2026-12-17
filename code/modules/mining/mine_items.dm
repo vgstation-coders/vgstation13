@@ -628,7 +628,18 @@
 	projectiletype = /obj/item/projectile/beam
 	target = null
 	walk(src, 0)
+	resume_ai_after_pai()
 	update_eye_overlay()
+
+/// A slotted pAI drives the drone, so its behavior tree stays off until the
+/// pAI leaves.
+/mob/living/simple_animal/hostile/mining_drone/ai_is_parked()
+	return integratedpai || ..()
+
+/// Hands the drone back to its behavior tree once the pAI is gone.
+/mob/living/simple_animal/hostile/mining_drone/proc/resume_ai_after_pai()
+	if(ai_controller && !client)
+		ai_controller.resume_ai()
 
 /mob/living/simple_animal/hostile/mining_drone/New()
 	..()
@@ -648,6 +659,10 @@
 	walk(src, 0)
 	stop_chase()
 	target = null
+	// The pAI drives the drone from here on: park the behavior tree, which
+	// also stops its walker and drops its target.
+	if(integratedpai && ai_controller)
+		ai_controller.set_ai_status(AI_STATUS_OFF)
 	// The old mind-transfer possession swapped the laser for the mining
 	// kinetic projectile. Keep that ability in the slotted-pAI control model.
 	projectiletype = /obj/item/projectile/kinetic
@@ -704,6 +719,7 @@
 		projectiletype = /obj/item/projectile/beam
 		target = null
 		walk(src, 0)
+		resume_ai_after_pai()
 	update_eye_overlay()
 	return P
 
@@ -714,6 +730,7 @@
 	projectiletype = /obj/item/projectile/beam
 	target = null
 	walk(src, 0)
+	resume_ai_after_pai()
 
 /mob/living/simple_animal/hostile/mining_drone/on_pai_death(obj/item/device/paicard/P)
 	if(integratedpai != P)
@@ -877,12 +894,14 @@
 	if(search_objects)
 		SetOffenseBehavior()
 	..()
-	// The hostile damage path looks for a target, but the AI is paused while a
+	// The hostile damage path looks for a target, but the AI is parked while a
 	// pAI is slotted; leaving that target behind blocks welder repairs and pins
 	// a deleted attacker. Keep the drone idle and put its mode back.
 	if(integratedpai)
 		search_objects = restore_mode
 		target = null
+		if(ai_controller)
+			ai_controller.clear_blackboard_key(BB_TARGET)
 
 /mob/living/simple_animal/hostile/mining_drone/LoseAggro()
 	stop_automated_movement = 0
