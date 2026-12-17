@@ -114,6 +114,9 @@ var/list/bt_faction_skip_by_type = list()
 /datum/target_source/enemies/pick_target(datum/ai_controller/controller, mob/living/pawn, list/candidates)
 	var/mob/living/simple_animal/hostile/hostile_pawn = istype(pawn, /mob/living/simple_animal/hostile) ? pawn : null
 	if(hostile_pawn && length(candidates))
+		var/atom/preferred = hostile_pawn.ai_preferred_target(candidates)
+		if(preferred)
+			return preferred
 		// The blackboard already keeps the current target, so the old
 		// "stay on the closest target" pruning is not needed here.
 		var/list/scored = evaluate_list(candidates, hostile_pawn.target_rules)

@@ -571,6 +571,11 @@
 /mob/living/proc/ai_target_lost(atom/target)
 	return
 
+/// The legacy Found(): a candidate the enemies source takes at once, before
+/// target_rules scoring (vox raiders grab cash before fighting). Null for none.
+/mob/living/simple_animal/hostile/proc/ai_preferred_target(list/candidates)
+	return null
+
 /// TRUE while something other than death or a player keeps this pawn out of
 /// the AI's hands (a lazarus capsule). Mobs with their own parking states
 /// (the snail's shell) extend it; resume_ai() refuses while it is TRUE.

@@ -156,6 +156,10 @@
 	search_objects = 1
 	wanted_objects = list(/obj/item/weapon/spacecash) //Gotta grab everything I can
 
+/mob/living/simple_animal/hostile/humanoid/vox/spaceraider/ai_preferred_target(list/candidates) //Cash first, then fight
+	for(var/obj/item/weapon/spacecash/S in candidates)
+		return S
+
 /mob/living/simple_animal/hostile/humanoid/vox/spaceraider/ranged_mode() //So they don't shoot money instead of running to it and picking it up
 	var/atom/current_target = ai_controller ? ai_controller.blackboard[BB_TARGET] : target
 	if(is_type_in_list(current_target, wanted_objects))
