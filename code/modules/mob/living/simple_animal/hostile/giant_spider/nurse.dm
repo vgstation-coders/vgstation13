@@ -84,8 +84,8 @@
 		return
 	if(QDELETED(src))
 		return
-	spin_web(get_turf(src))
-	if(fed > 0)
+	// Legacy Life() laid eggs only where it could spin a web (not in zero gravity).
+	if(spin_web(get_turf(src)) && fed > 0)
 		lay_eggs()
 
 /mob/living/simple_animal/hostile/giant_spider/nurse/regular_hud_updates()
