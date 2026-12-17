@@ -156,7 +156,7 @@ list("category" = "machinery", "name" = "MSGS", "path" = /obj/machinery/atmosphe
 		return TRUE
 
 	if(action == "set_draw")
-		var/draw = tgui_input_number(usr, "Megajoules to draw per tick", "1MW = 1000kW = 1000000W", consumption/MEGAWATT, max_charge/MEGAWATT, 0)
+		var/draw = tgui_input_number(usr, "Megajoules to draw per tick", "1MW = 1000kW = 1000000W", consumption/MEGAWATT, max_charge/MEGAWATT, 0, round_value = FALSE)
 		if(isnull(draw))
 			return TRUE
 		consumption = round(clamp(draw*MEGAWATT, 0, max_charge))
