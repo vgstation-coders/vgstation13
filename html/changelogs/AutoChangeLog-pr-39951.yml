@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Washing a stack of dirty plates in a sink now cleans every plate, not just
+    the top one.
