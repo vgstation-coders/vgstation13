@@ -115,10 +115,7 @@ var/global/list/turf/phazontiles = list()
 /turf/simulated/floor/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
 	..()
 	if(is_light_floor()) // Its light stayed where it was
-		var/moved_icon_state = icon_state
 		update_icon()
-		if(broken)
-			icon_state = moved_icon_state // update_icon() draws a broken light floor as a whole one
 
 // Makes the floor burn and sound like what covers it: its floor tile, or the plating if there is none.
 // Call it whenever floor_tile changes.
@@ -237,6 +234,8 @@ var/global/list/turf/phazontiles = list()
 		else
 			set_light(0)
 			icon_state = "light_off"
+		if(broken)
+			icon_state = "light_broken"
 	else if(is_grass_floor())
 		if(!broken && !burnt)
 			if(!(icon_state in list("grass1","grass2","grass3","grass4")))
