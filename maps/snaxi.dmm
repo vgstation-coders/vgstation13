@@ -70912,13 +70912,6 @@
 	dir = 8
 	},
 /obj/effect/decal/cleanable/dirt,
-/obj/machinery/airlock_sensor{
-	frequency = 1331;
-	id_tag = "vox_solars_airlock_sensor";
-	master_tag = "vox_solars_airlock_control";
-	pixel_x = 24;
-	pixel_y = 8
-	},
 /turf/simulated/floor/plating/vox,
 /area/vox_trading_post/solars)
 "dEv" = (
