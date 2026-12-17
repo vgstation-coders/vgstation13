@@ -55,7 +55,7 @@ var/list/shuttle_log = list()
 	var/prints_intercept = 1
 	var/authenticated = UNAUTH //1 = normal login, 2 = emagged or had access_captain, 0 = logged out. Gremlins can set to 1 or 0.
 	var/list/messagetitle = list()
-	var/list/messagetext = list()
+	var/list/messagetext = list() // Shown in the console as HTML, like the paper it was printed on: escape any player text before adding it.
 	var/currmsg = 0
 	var/aicurrmsg = 0
 	var/menu_state = COMM_SCREEN_MAIN
@@ -488,7 +488,7 @@ var/list/shuttle_log = list()
 	for(var/i=1;i<=src.messagetext.len;i++)
 		var/cur_msg[0]
 		cur_msg["title"]=messagetitle[i]
-		cur_msg["body"]=messagetext[i]
+		cur_msg["body"] = message_body(messagetext[i])
 		cur_msg["id"] = i
 		msg_data += list(cur_msg)
 	data["messages"] = msg_data
@@ -543,6 +543,16 @@ var/list/shuttle_log = list()
 		icon_state = "[initial(icon_state)]-emag"
 
 
+
+// A message is the HTML of the paper it was printed on. Its page-level tags and style blocks are dropped so they cannot restyle the console.
+/obj/machinery/computer/communications/proc/message_body(var/text)
+	var/static/regex/page_tags = regex(@"</?(html|head|body)\b[^>]*>", "gi")
+	. = page_tags.Replace(text, "")
+	var/style_start = findtext(., "<style")
+	while(style_start)
+		var/style_end = findtext(., "</style>", style_start)
+		. = copytext(., 1, style_start) + (style_end ? copytext(., style_end + length("</style>")) : "")
+		style_start = findtext(., "<style", style_start)
 
 /obj/machinery/computer/communications/proc/setCurrentMessage(var/mob/user,var/value)
 	if(issilicon(user))

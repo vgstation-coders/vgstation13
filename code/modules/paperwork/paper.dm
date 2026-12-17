@@ -314,7 +314,7 @@
 		do
 			new_text = input("Enter what you want to write:", "Write", new_text) as null|message
 			if(!isnull(new_text))
-				new_text = sanitize(copytext_char(new_text, 1, MAX_PAPER_MESSAGE_LEN))
+				new_text = html_encode(copytext_char(new_text, 1, MAX_PAPER_MESSAGE_LEN))
 			var/obj/item/i = usr.get_active_hand() // Check to see if he still got that darn pen, also check if he's using a crayon or pen.
 
 			//The user either entered a non-value, or logged off

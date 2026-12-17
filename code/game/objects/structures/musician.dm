@@ -251,7 +251,7 @@
 	else if(href_list["import"])
 		var/t = ""
 		do
-			t = html_encode(input(usr, "Please paste the entire song, formatted:", text("[]", name), t)  as message)
+			t = input(usr, "Please paste the entire song, formatted:", text("[]", name), t)  as message
 			if(!in_range(instrumentObj, usr))
 				return
 			if(length(t) >= INSTRUMENT_MAX_LINE_LENGTH*INSTRUMENT_MAX_LINE_NUMBER)
@@ -318,7 +318,7 @@
 		recording = !recording
 		if(!recording && lines.len <= INSTRUMENT_MAX_LINE_NUMBER)
 			if(length(recorded_line) > INSTRUMENT_MAX_LINE_LENGTH)
-				recorded_line = html_encode(copytext(recorded_line, 1, INSTRUMENT_MAX_LINE_LENGTH))
+				recorded_line = copytext(recorded_line, 1, INSTRUMENT_MAX_LINE_LENGTH)
 			lines.Add(recorded_line)
 		else if(recording)
 			recorded_line = ""
