@@ -135,7 +135,8 @@ var/list/all_GPS_list = list()
 	return data
 
 /obj/item/device/gps/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
-	if(..())
+	. = ..()
+	if(.)
 		return
 	// The classic window and older payloads spell the tag action "tag"; NanoUI's
 	// Topic accepted that name, so keep accepting it.
@@ -158,11 +159,10 @@ var/list/all_GPS_list = list()
 				return TRUE
 			var/new_tag = params["new_tag"]
 			if(!isnull(new_tag))
-				// The tag in the payload takes the same sanitising as the typed one, and only
-				// text is a tag: a list or a number would reach length() and the item name.
 				if(!istext(new_tag))
 					return TRUE
-				new_tag = sanitize(new_tag)
+				// Strip tags rather than html_encode(): the five character limit is on what the player typed, and tgui shows the tag as plain text
+				new_tag = trim(strip_html_simple(sanitize_simple(new_tag)))
 			if(!new_tag)
 				var/typed_tag = tgui_input_text(usr, "Please enter desired tag.", name, gpstag, 5, FALSE, FALSE)
 				if(!builtin && (usr.get_active_hand() != src || usr.incapacitated())) //second check in case some chucklefuck drops the GPS while typing the tag
@@ -170,7 +170,7 @@ var/list/all_GPS_list = list()
 					return TRUE
 				if(isnull(typed_tag))
 					return TRUE
-				new_tag = sanitize(typed_tag)
+				new_tag = trim(strip_html_simple(sanitize_simple(typed_tag)))
 				if(!new_tag) //what a check
 					return TRUE
 			if(length(new_tag) > 5)
@@ -376,40 +376,41 @@ var/list/nums_to_hl_num = list("1" = 'sound/items/one.wav', "2" = 'sound/items/t
 	var/turf/device_turf = get_turf(src)
 	var/datum/virtual_z/vz = device_turf?.get_virtual_z()
 
-	// NanoUI listed the ports and beacons whenever the virtual z was known, even
-	// with the unit offline or EMPed; keep that so the panel matches.
-	if(istype(vz))
-		// Always show docking ports on this planet
-		for(var/obj/docking_port/destination/planet_surface/port in all_docking_ports)
-			var/turf/port_turf = get_turf(port)
-			var/datum/virtual_z/port_vz = port_turf.get_virtual_z()
-			if(!port_vz)
-				continue
-			if(port_vz == vz)
-				var/planet_name = vz.planet ? vz.planet.planet_name : "Unknown Planet"
-				var/list/device_data = list()
-				device_data["tag"] = "DOCK"
-				device_data["location_text"] = "[port.areaname] ([planet_name]: [port_turf.vx() - get_world_x_offset(port_vz.id)], [port_turf.vy() - get_world_y_offset(port_vz.id)], [port_vz.id])"
-				devices += list(device_data)
+	// Only show other devices if we're on a planet and transmitting
+	if(!emped && transmitting && vz?.planet)
+		if(istype(vz))
+			// Always show docking ports on this planet
+			for(var/obj/docking_port/destination/planet_surface/port in all_docking_ports)
+				var/turf/port_turf = get_turf(port)
+				var/datum/virtual_z/port_vz = port_turf?.get_virtual_z()
+				if(!port_vz)
+					continue
+				if(port_vz == vz)
+					var/planet_name = vz.planet ? vz.planet.planet_name : "Unknown Planet"
+					var/list/device_data = list()
+					device_data["tag"] = "DOCK"
+					device_data["location_text"] = "[port.areaname] ([planet_name]: [port_turf.vx() - get_world_x_offset(port_vz.id)], [port_turf.vy() - get_world_y_offset(port_vz.id)], [port_vz.id])"
+					devices += list(device_data)
 
-		// Only show other planetary GPSes on the same planet
-		for(var/obj/item/device/gps/planetary/other in gps_list)
-			if(!other.transmitting || other == src)
-				continue
-			var/turf/other_turf = get_turf(other)
-			var/datum/virtual_z/other_vz = other_turf?.get_virtual_z()
-			if(!other_vz?.planet)
-				continue
-			if(other_vz == vz)
-				var/list/device_data = list()
-				device_data["tag"] = other.gpstag
-				device_data["location_text"] = other.get_location_name()
-				devices += list(device_data)
+			// Only show other planetary GPSes on the same planet
+			for(var/obj/item/device/gps/planetary/other in gps_list)
+				if(!other.transmitting || other == src)
+					continue
+				var/turf/other_turf = get_turf(other)
+				var/datum/virtual_z/other_vz = other_turf?.get_virtual_z()
+				if(!other_vz?.planet)
+					continue
+				if(other_vz == vz)
+					var/list/device_data = list()
+					device_data["tag"] = other.gpstag
+					device_data["location_text"] = other.get_location_name()
+					devices += list(device_data)
 	data["devices"] = devices
 	return data
 
 /obj/item/device/gps/planetary/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
-	if(..())
+	. = ..()
+	if(.)
 		return
 	switch(action)
 		if("distress_beacon")

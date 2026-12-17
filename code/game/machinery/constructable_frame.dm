@@ -317,6 +317,7 @@ to destroy them and players will be able to make replacements.
 	"APC"=/obj/item/weapon/circuitboard/power_control,
 	"vendomat"=/obj/item/weapon/circuitboard/vendomat,
 	"station map"=/obj/item/weapon/circuitboard/station_map,
+	"star map"=/obj/item/weapon/circuitboard/star_map,
 	"fishtank filter"=/obj/item/weapon/circuitboard/fishtank,
 	"large fishtank filter"=/obj/item/weapon/circuitboard/fishwall,
 	"data"=/obj/item/weapon/circuitboard/disk_duplicator,

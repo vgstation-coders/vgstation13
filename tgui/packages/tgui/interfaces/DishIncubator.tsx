@@ -75,10 +75,10 @@ export const DishIncubator = () => {
                     <ClassicButton icon="search" disabled className="wide" />
                   </td>
                   <td>empty</td>
-                  <td></td>
-                  <td></td>
-                  <td></td>
-                  <td></td>
+                  <td />
+                  <td />
+                  <td />
+                  <td />
                 </>
               ) : (
                 <>

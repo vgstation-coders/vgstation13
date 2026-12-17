@@ -196,7 +196,7 @@
 	)
 
 	var/list/occData = list()
-	if(occupantScan)
+	if(occupantScan && occupantOne && occupantTwo)
 		occData["nameOne"] = occupantOne.name
 		occData["nameTwo"] = occupantTwo.name
 		occData["statOne"] = occupantStatOne

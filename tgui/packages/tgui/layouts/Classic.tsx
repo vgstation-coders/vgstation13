@@ -1,6 +1,7 @@
 import { CSSProperties, PropsWithChildren, ReactNode } from 'react';
 import { classes } from 'tgui-core/react';
 
+import { sanitizeText } from '../sanitize';
 import { Window } from './Window';
 
 type ClassicWindowProps = Partial<{
@@ -150,5 +151,72 @@ export const ClassicDisplayBar = (props: ClassicDisplayBarProps) => {
       />
       <div className={classes(['displayBarText', color])}>{text}</div>
     </div>
+  );
+};
+
+const GAS_TOKEN_RE = /<(sub|sup)>(.*?)<\/\1>|<br\s*\/?>/gi;
+
+/**
+ * Renders gas formulas with <sub>/<sup>/<br> tags as pure React elements,
+ * avoiding raw HTML injection.
+ */
+export const ClassicGasName = (props: { name?: string }) => {
+  const raw = props.name ?? '';
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  GAS_TOKEN_RE.lastIndex = 0;
+  while ((match = GAS_TOKEN_RE.exec(raw)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(raw.slice(lastIndex, match.index));
+    }
+    const tag = match[1]?.toLowerCase();
+    if (tag === 'sub') {
+      nodes.push(<sub key={key++}>{match[2]}</sub>);
+    } else if (tag === 'sup') {
+      nodes.push(<sup key={key++}>{match[2]}</sup>);
+    } else {
+      nodes.push(<br key={key++} />);
+    }
+    lastIndex = GAS_TOKEN_RE.lastIndex;
+  }
+  if (lastIndex < raw.length) {
+    nodes.push(raw.slice(lastIndex));
+  }
+  return <span>{nodes}</span>;
+};
+
+const CLASSIC_SAFE_ATTR_FORBID = ['style', 'background'];
+const CLASSIC_ICON_TAGS = ['img', 'span'];
+
+type ClassicHtmlProps = {
+  allowImages?: boolean;
+  as?: 'div' | 'h3' | 'span';
+  className?: string;
+  html?: string | null;
+  style?: CSSProperties;
+};
+
+/**
+ * Single sanitized HTML boundary for legacy NanoUI fragments (crew manifest,
+ * comms messages, server-rendered cargo icons). Always passes through DOMPurify.
+ */
+export const ClassicHtml = (props: ClassicHtmlProps) => {
+  const { allowImages = false, as = 'span', className, html, style } = props;
+  const clean = sanitizeText(
+    html ?? '',
+    allowImages,
+    allowImages ? CLASSIC_ICON_TAGS : undefined,
+    CLASSIC_SAFE_ATTR_FORBID,
+  );
+  const Tag = as;
+  return (
+    <Tag
+      className={className}
+      style={style}
+      dangerouslySetInnerHTML={{ __html: clean }}
+    />
   );
 };

@@ -226,22 +226,33 @@
 	. = ..()
 	if(.)
 		return
+	if(!allowed(usr))
+		return TRUE
 
 	if(action == "remove_tosearch")
-		var/datum/design/design = research_queue[text2num(params["remove_tosearch"])]
+		var/idx = text2num(params["remove_tosearch"])
+		if(!isnum(idx) || idx < 1 || idx > research_queue.len)
+			return TRUE
+		var/datum/design/design = research_queue[idx]
 		if(design)
 			research_queue -= design
 			QDEL_NULL(design)
 		return TRUE
 
 	if(action == "remove_researched")
-		var/datum/design/design = ready_queue[text2num(params["remove_researched"])]
+		var/idx = text2num(params["remove_researched"])
+		if(!isnum(idx) || idx < 1 || idx > ready_queue.len)
+			return TRUE
+		var/datum/design/design = ready_queue[idx]
 		if(design)
 			ready_queue -= design
 		return TRUE
 
 	if(action == "research")
-		var/datum/design/design = research_queue[text2num(params["research"])]
+		var/idx = text2num(params["research"])
+		if(!isnum(idx) || idx < 1 || idx > research_queue.len)
+			return TRUE
+		var/datum/design/design = research_queue[idx]
 		if(design)
 			researchDesign(design)
 		return TRUE
@@ -251,15 +262,21 @@
 		return TRUE
 
 	if(action == "print_design")
-		var/datum/design/design = ready_queue[text2num(params["print_design"])]
+		var/idx = text2num(params["print_design"])
+		if(!isnum(idx) || idx < 1 || idx > ready_queue.len)
+			return TRUE
+		var/datum/design/design = ready_queue[idx]
 		if(design)
-			PrintDesign(design, 0)
+			PrintDesign(design, FALSE)
 		return TRUE
 
 	if(action == "nanoprint_design")
-		var/datum/design/design = ready_queue[text2num(params["nanoprint_design"])]
+		var/idx = text2num(params["nanoprint_design"])
+		if(!isnum(idx) || idx < 1 || idx > ready_queue.len)
+			return TRUE
+		var/datum/design/design = ready_queue[idx]
 		if(design)
-			PrintDesign(design, 1)
+			PrintDesign(design, TRUE)
 		return TRUE
 
 	return FALSE

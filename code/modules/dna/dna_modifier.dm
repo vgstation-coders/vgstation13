@@ -862,12 +862,16 @@
 
 	if (action == "changeBlockLabel")
 		var/which = text2num(params["changeBlockLabel"])
+		if(!isnum(which) || which < 1 || which > labels.len)
+			return TRUE
 		var/datum/block_label/label = labels[which]
-		var/new_name = copytext(sanitize(prompt_block_label_name(usr, label.name)),1,MAX_NAME_LEN)
+		var/raw_name = prompt_block_label_name(usr, label.name)
 		if(!Adjacent(usr) || usr.incapacitated() || (stat & (FORCEDISABLE | BROKEN | NOPOWER | EMPED)))
 			return TRUE
-		if(new_name)
-			label.name = new_name
+		if(!isnull(raw_name))
+			var/new_name = copytext(sanitize(raw_name), 1, MAX_NAME_LEN)
+			if(new_name)
+				label.name = new_name
 		var/newcolor = prompt_block_label_color(usr, label.color)
 		if(!Adjacent(usr) || usr.incapacitated() || (stat & (FORCEDISABLE | BROKEN | NOPOWER | EMPED)))
 			return TRUE
@@ -983,7 +987,10 @@
 
 		if (bufferOption == "changeLabel")
 			var/datum/dna2/record/buf = src.buffers[bufferId]
-			var/new_label = copytext(sanitize(tgui_input_text(usr, "New Label:", "Edit Label", buf.name, MAX_NAME_LEN)),1,MAX_NAME_LEN)
+			var/raw_label = tgui_input_text(usr, "New Label:", "Edit Label", buf.name, MAX_NAME_LEN)
+			if(isnull(raw_label) || !can_act(usr))
+				return TRUE
+			var/new_label = copytext(sanitize(raw_label), 1, MAX_NAME_LEN)
 			buf.name = new_label
 			src.buffers[bufferId] = buf
 			return TRUE
@@ -1002,7 +1009,10 @@
 			sleep(2 SECONDS)
 
 			irradiating = 0
-			src.connected.locked = lock_state
+			if(src.connected)
+				src.connected.locked = lock_state
+			if(!src.connected || !src.connected.occupant || !src.connected.occupant.dna)
+				return TRUE
 
 			var/datum/dna2/record/buf = src.buffers[bufferId]
 
@@ -1023,7 +1033,7 @@
 		if (bufferOption == "createInjector")
 			if (src.injector_ready || waiting_for_user_input)
 
-				var/success = 1
+				var/success = TRUE
 				var/obj/item/weapon/dnainjector/I = new /obj/item/weapon/dnainjector
 				if(arcanetampered)
 					I.arcanetampered = arcanetampered
@@ -1037,12 +1047,12 @@
 					else
 						selectedbuf=buf.dna.UI
 					var/blk = tgui_input_list(usr,"Select Block","Block", all_dna_blocks(selectedbuf))
-					if(!isnull(blk) && injector_ready)
+					if(!isnull(blk) && injector_ready && can_act(usr))
 						success = setInjectorBlock(I,blk,buf)
+						name_to_give += " (Block [find_block_number(blk)])"
 					else
 						qdel(I)
 						success = FALSE
-					name_to_give += " (Block [find_block_number(blk)])"
 
 				else
 					I.buf = buf

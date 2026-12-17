@@ -200,7 +200,7 @@ export const Synthesizer = () => {
           </ClassicButton>
         </div>
       </div>
-      {!!sustain.linear_decay_active ? (
+      {sustain.linear_decay_active ? (
         <div className="item">
           <div className="itemLabel">Sustain timer:</div>
           <div className="itemContent">

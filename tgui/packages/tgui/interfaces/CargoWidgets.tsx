@@ -1,5 +1,5 @@
 import { useBackend } from '../backend';
-import { ClassicButton } from '../layouts';
+import { ClassicButton, ClassicHtml } from '../layouts';
 
 export type Command = {
   [key: string]: string | number;
@@ -49,8 +49,6 @@ export const runCommand = (act: Act, command?: Command) => {
     act(key, { [key]: command[key] });
   }
 };
-
-const html = (value?: string) => ({ __html: value ?? '' });
 
 export const CategoryList = (props: {
   act: Act;
@@ -192,14 +190,18 @@ export const PackInformation = (props: { info: PackInfo }) => {
                 />
               ))}
             <br />
-            <div
+            <ClassicHtml
+              as="div"
+              allowImages
               style={{ float: 'left', width: '36px' }}
-              dangerouslySetInnerHTML={html(info.packicon)}
+              html={info.packicon}
             />
             {!!info.containsicon && (
-              <div
+              <ClassicHtml
+                as="div"
+                allowImages
                 style={{ float: 'left', width: '36px' }}
-                dangerouslySetInnerHTML={html(info.containsicon)}
+                html={info.containsicon}
               />
             )}
             <div>{info.containsdesc}</div>

@@ -303,8 +303,12 @@
 
 	switch(action)
 		if ("tempo")
+			if(!isnum(value))
+				return TRUE
 			player.song.tempo = player.song.sanitize_tempo(player.song.tempo + value*world.tick_lag)
 		if ("play")
+			if(!isnum(value))
+				return TRUE
 			player.song.playing = value
 			if (player.song.playing)
 				player.song.play_song(usr)
@@ -315,13 +319,15 @@
 			var/t = ""
 			do
 				t = html_encode(tgui_input_text(usr, "Please paste the entire song, formatted:", text("[]", name), t, null, null, TRUE))
-				if(!in_range(src, usr))
-					return
+				if(!anchored || !in_range(src, usr) || usr.stat || usr.restrained())
+					return TRUE
 				if(length(t) >= 2*maximum_lines*maximum_line_length)
 					var/cont = tgui_alert(usr, "Your message is too long! Would you like to continue editing it?", "", list("yes", "no"))
 					if(cont == "no")
 						break
 			while(length(t) > 2*maximum_lines*maximum_line_length)
+			if(!anchored || !in_range(src, usr) || usr.stat || usr.restrained())
+				return TRUE
 			if (length(t))
 				player.song.lines = splittext(t, "\n")
 				if(copytext(player.song.lines[1],1,6) == "BPM: ")
@@ -343,22 +349,34 @@
 					else
 						linenum++
 		if ("volume")
+			if(!isnum(value))
+				return TRUE
 			player.volume = max(min(player.volume+value, 100), 0)
 		if ("transposition")
+			if(!isnum(value))
+				return TRUE
 			player.song.transposition = max(min(player.song.transposition+value, global.musical_config.highest_transposition), global.musical_config.lowest_transposition)
 		if ("min_octave")
+			if(!isnum(value))
+				return TRUE
 			player.song.octave_range_min = max(min(player.song.octave_range_min+value, global.musical_config.highest_octave), global.musical_config.lowest_octave)
 			player.song.octave_range_max = max(player.song.octave_range_max, player.song.octave_range_min)
 		if ("max_octave")
+			if(!isnum(value))
+				return TRUE
 			player.song.octave_range_max = max(min(player.song.octave_range_max+value, global.musical_config.highest_octave), global.musical_config.lowest_octave)
 			player.song.octave_range_min = min(player.song.octave_range_max, player.song.octave_range_min)
 		if ("sustain_timer")
+			if(!isnum(value))
+				return TRUE
 			player.song.sustain_timer = max(min(player.song.sustain_timer+value, global.musical_config.longest_sustain_timer), 1)
 		if ("soft_coeff")
-			var/new_coeff = tgui_input_number(usr, "from [global.musical_config.gentlest_drop] to [global.musical_config.steepest_drop]", "Soft Coefficient", player.song.soft_coeff, global.musical_config.steepest_drop, global.musical_config.gentlest_drop)
-			if(!isnull(new_coeff))
-				new_coeff = round(min(max(new_coeff, global.musical_config.gentlest_drop), global.musical_config.steepest_drop), 0.001)
-				player.song.soft_coeff = new_coeff
+			var/default_coeff = clamp(player.song.soft_coeff, global.musical_config.gentlest_drop, global.musical_config.steepest_drop)
+			var/new_coeff = tgui_input_number(usr, "from [global.musical_config.gentlest_drop] to [global.musical_config.steepest_drop]", "Soft Coefficient", default_coeff, global.musical_config.steepest_drop, global.musical_config.gentlest_drop, round_value = FALSE)
+			if(isnull(new_coeff) || !anchored || !in_range(src, usr) || usr.stat || usr.restrained())
+				return TRUE
+			new_coeff = round(clamp(new_coeff, global.musical_config.gentlest_drop, global.musical_config.steepest_drop), 0.001)
+			player.song.soft_coeff = new_coeff
 		if ("instrument")
 			var/list/categories = list()
 			for (var/key in instruments)
@@ -366,7 +384,7 @@
 				categories |= instrument.category
 
 			var/category = tgui_input_list(usr, "Choose a category", "Instrument", categories)
-			if(isnull(category))
+			if(isnull(category) || !anchored || !in_range(src, usr) || usr.stat || usr.restrained())
 				return TRUE
 			var/list/instruments_available = list()
 			for (var/key in instruments)
@@ -375,9 +393,12 @@
 					instruments_available += key
 
 			var/new_instrument = tgui_input_list(usr, "Choose an instrument", "Instrument", instruments_available)
-			if (new_instrument)
+			if (new_instrument && anchored && in_range(src, usr) && !usr.stat && !usr.restrained())
 				player.song.instrument_data = instruments[new_instrument]
-		if ("3d_sound") player.three_dimensional_sound = value
+		if ("3d_sound")
+			if(!isnum(value))
+				return TRUE
+			player.three_dimensional_sound = value
 		if ("autorepeat") player.song.autorepeat = value
 		if ("decay") player.song.linear_decay = value
 		if ("echo") player.apply_echo = value

@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
 
 import { useBackend } from '../backend';
-import { ClassicButton, ClassicWindow } from '../layouts';
-import { sanitizeText } from '../sanitize';
+import { ClassicButton, ClassicGasName, ClassicWindow } from '../layouts';
 import { AirAlarmContent, AirAlarmData } from './AirAlarm';
 
 type Act = (action: string, params?: object) => void;
@@ -89,9 +88,6 @@ const precisionRound = (value: number, places: number) => {
 };
 
 // Gas short names are HTML-formatted (e.g. O<sub>2</sub>) by XGM.
-const gasName = (name: string) =>
-  sanitizeText(name, false, ['b', 'i', 'u', 'span', 'sub', 'sup', 'br']);
-
 const THRESHOLD_KEYS = ['min2', 'min1', 'max1', 'max2'] as const;
 const ZOOM_LEVELS: [number, string][] = [
   [4, 'x1.0'],
@@ -402,7 +398,7 @@ export const AtmosControl = () => {
 
   return (
     <ClassicWindow width={900} height={800} scrollable>
-      {!!show_map ? (
+      {show_map ? (
         <MapView
           admin_access={admin_access}
           alarms={alarms}
@@ -600,11 +596,7 @@ export const AtmosControl = () => {
                                 })
                               }
                             >
-                              <span
-                                dangerouslySetInnerHTML={{
-                                  __html: gasName(gas.short_name),
-                                }}
-                              />
+                              <ClassicGasName name={gas.short_name} />
                             </ClassicButton>
                           );
                         })}
@@ -618,7 +610,7 @@ export const AtmosControl = () => {
                     >
                       Save
                     </ClassicButton>
-                    {!!selected_preset.core ? (
+                    {selected_preset.core ? (
                       <ClassicButton
                         icon="arrowreturn-1-w"
                         onClick={() => act('reset_preset')}

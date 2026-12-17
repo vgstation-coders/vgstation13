@@ -110,6 +110,9 @@ GENERAL PROCS
 
 //initializes all important vars for a new user
 /obj/machinery/computer/crew/proc/initializeUser(var/mob/user)
+	if(user in _using) // Already set up, with its holomap images on their screen: keep them, just reopen the window
+		tgui_interact(user)
+		return
 	var/uid = "\ref[user]"
 	_using += user
 	holomap_images[uid] = list()
@@ -153,7 +156,7 @@ GENERAL PROCS
 			deactivate(user)
 
 	if(textview_updatequeued[uid])
-		SStgui.update_uis(src)
+		SStgui.update_user_uis(user, src)
 
 	if(!freeze[uid])
 		updateVisuals(user)

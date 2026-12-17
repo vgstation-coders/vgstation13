@@ -55,15 +55,16 @@
 		preset_laws[++preset_laws.len] = tmplist
 
 /datum/state_laws_ui/proc/compute_hash(var/datum/ai_laws/laws)
+	if(!laws)
+		return ""
 	return md5("[laws.zeroth][laws.ion.Join("")][laws.inherent.Join("")][laws.supplied.Join("")]")
 
-/mob/living/silicon/tgui_interact(mob/user, datum/tgui/ui)
+/mob/living/silicon/proc/refresh_state_laws_ui(mob/user)
+	if(!laws)
+		return
 	if(isrobot(user))
 		var/mob/living/silicon/robot/R = user
-		if(R.connected_ai)
-			state_laws_ui.has_linked_ai = TRUE
-		else
-			state_laws_ui.has_linked_ai = FALSE
+		state_laws_ui.has_linked_ai = !!R.connected_ai
 
 	var/hash = state_laws_ui.compute_hash(laws)
 	if(state_laws_ui.laws_hash != hash)
@@ -100,11 +101,14 @@
 	if(state_laws_ui.freeform_editing_unlocked == null)
 		state_laws_ui.freeform_editing_unlocked = FALSE
 
-	if(state_laws_ui.freeform == FALSE)
+	if(!state_laws_ui.freeform)
 		state_laws_ui.freeform_editing_unlocked = FALSE
 
 	if(state_laws_ui.radio_key == null)
 		state_laws_ui.radio_key = ""
+
+/mob/living/silicon/tgui_interact(mob/user, datum/tgui/ui)
+	refresh_state_laws_ui(user)
 
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
@@ -112,6 +116,7 @@
 		ui.open()
 
 /mob/living/silicon/ui_data(mob/user)
+	refresh_state_laws_ui(user)
 	var/list/data = list(
 		"src" = "\ref[src]",
 		"freeform" = state_laws_ui.freeform,
@@ -127,6 +132,8 @@
 	. = ..()
 	if(.)
 		return
+	if(usr && src != usr)
+		return TRUE
 
 	if(action == "toggle_mode")
 		state_laws_ui.freeform = !state_laws_ui.freeform
@@ -143,6 +150,8 @@
 			return FALSE
 		state_laws_ui.freeform_editing_unlocked = FALSE
 		var/edited_laws = params["edited_laws"]
+		if(!istext(edited_laws))
+			return TRUE
 		var/regex/emptylines = new(@"(?:\n(?:[^\S\n]*(?=\n))?){2,}", "mg")
 		edited_laws = emptylines.Replace(edited_laws, "\n")
 		edited_laws = replacetext(edited_laws, "\n", "", length(edited_laws))
@@ -162,6 +171,8 @@
 		return TRUE
 	if(action == "preset_law_select")
 		var/index = text2num(params["preset_law_select"])
+		if(!isnum(index) || index < 1 || index > length(state_laws_ui.preset_laws))
+			return TRUE
 		var/list/tmplist = new/list()
 		for(var/law in state_laws_ui.preset_laws[index]["laws"])
 			tmplist[++tmplist.len] = list("text" = law, "enabled" = TRUE)
@@ -169,11 +180,15 @@
 		return TRUE
 	if(action == "toggle_law_enable")
 		var/index = text2num(params["toggle_law_enable"])
+		if(!state_laws_ui.selected_laws || !isnum(index) || index < 1 || index > length(state_laws_ui.selected_laws))
+			return TRUE
 		state_laws_ui.selected_laws[index]["enabled"] = !state_laws_ui.selected_laws[index]["enabled"]
 		return TRUE
 	if(action == "speak_laws")
 		SStgui.close_user_uis(usr, src)
 		var/key = params["radio_key"]
+		if(!istext(key))
+			key = ""
 		var/regex/onlykey = new(@":[0\-abcdeimnpstuw]|;")
 		var/index = onlykey.Find(key)
 		if(index && key[index] == ";")
@@ -185,6 +200,7 @@
 		state_laws_ui.radio_key = key
 		if(state_laws_ui.freeform)
 			log_admin("[usr]/[ckey(usr.key)] freeform-stated its silicon laws.")
+		refresh_state_laws_ui(usr)
 		speak_laws(state_laws_ui.selected_laws, key)
 		return TRUE
 

@@ -254,16 +254,23 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 		return TRUE
 
 	if(action == "amount")
-		if(text2num(params["amount"]) == 0)
-			var/num = tgui_input_number(usr, "Enter desired output amount", "Amount", useramount, container ? container.volume : 100, 1)
+		var/requested = text2num(params["amount"])
+		if(!isnum(requested))
+			return TRUE
+		var/max_amount = container ? container.volume : 100
+		if(!requested)
+			var/default_amount = clamp(useramount, 1, max_amount)
+			var/num = tgui_input_number(usr, "Enter desired output amount", "Amount", default_amount, max_amount, 1)
+			if(!can_act(usr))
+				return TRUE
 			// Old handler only committed a custom amount when the prompt returned
 			// a non-zero number; a cancelled or zero prompt left amount/custom alone.
 			if(num)
 				amount = round(num, 1)
-				custom = 1
+				custom = TRUE
 		else
-			custom = 0
-			amount = round(text2num(params["amount"]), 1)
+			custom = FALSE
+			amount = round(requested, 1)
 		amount = clamp(amount, 1, container ? container.volume : 100)
 		if (custom)
 			useramount = amount

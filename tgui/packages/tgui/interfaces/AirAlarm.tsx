@@ -2,10 +2,10 @@ import { useBackend } from '../backend';
 import {
   ClassicButton,
   ClassicDisplayBar,
+  ClassicGasName,
   ClassicNotice,
   ClassicWindow,
 } from '../layouts';
-import { sanitizeText } from '../sanitize';
 
 type GasReadout = {
   danger: number;
@@ -102,9 +102,6 @@ const precisionRound = (value: number, places: number) => {
 };
 
 // Gas short names are HTML-formatted (e.g. O<sub>2</sub>) by XGM.
-const gasName = (name: string) =>
-  sanitizeText(name, false, ['b', 'i', 'u', 'span', 'sub', 'sup', 'br']);
-
 const SCREENS: [number, string][] = [
   [1, 'Main'],
   [2, 'Vents'],
@@ -547,11 +544,7 @@ export const AirAlarmContent = (props: {
                                   })
                                 }
                               >
-                                <span
-                                  dangerouslySetInnerHTML={{
-                                    __html: gasName(gas.short_name),
-                                  }}
-                                />
+                                <ClassicGasName name={gas.short_name} />
                               </ClassicButton>
                             );
                           })}

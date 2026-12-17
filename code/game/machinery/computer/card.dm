@@ -161,7 +161,7 @@
 	data["station_name"] = station_name()
 	data["mode"] = mode
 	data["printing"] = printing
-	data["manifest"] = data_core ? html_decode(data_core.get_manifest(0)) : null
+	data["manifest"] = data_core ? data_core.get_manifest(0) : null
 	data["target_name"] = modify ? modify.name : "-----"
 	data["target_owner"] = modify && modify.registered_name ? modify.registered_name : "-----"
 	data["target_rank"] = get_target_rank()
@@ -257,7 +257,7 @@
 
 		if("access")
 			if(!isnull(params["allowed"]))
-				if(is_authenticated())
+				if(is_authenticated() && modify)
 					var/access_type = text2num(params["access_target"])
 					var/access_allowed = text2num(params["allowed"])
 					if(access_type in (is_centcom() ? get_all_centcom_access() : get_all_accesses()))
@@ -272,21 +272,27 @@
 							if(canadd)
 								modify.access += access_type
 		if("skin")
-			if(!(modify.dchip && modify.dchip.stamped.len && params["skin_target"] == "gold"))
-				modify.icon_state = params["skin_target"]
+			if(is_authenticated() && modify)
+				var/skin_target = params["skin_target"]
+				var/list/allowed_skins = is_centcom() ? (card_skins + cent_card_skins) : card_skins
+				if(skin_target in allowed_skins)
+					if(!(modify.dchip && modify.dchip.stamped.len && skin_target == "gold"))
+						modify.icon_state = skin_target
 
 		if ("assign")
 			if (is_authenticated() && modify)
 				var/t1 = params["assign_target"]
 				if(t1 == "Custom")
 					var/temp_t = tgui_input_text(usr, "Enter a custom job assignment.", "Assignment", null, 45)
-					if(temp_t)
-						temp_t = copytext(sanitize(temp_t),1,45)
-						if(temp_t && modify)
-							modify.assignment = temp_t
+					if(isnull(temp_t) || !can_act(usr) || !is_authenticated() || !modify)
+						return TRUE
+					temp_t = copytext(sanitize(temp_t), 1, 45)
+					if(!temp_t)
+						return TRUE
+					modify.assignment = temp_t
 					if (!(temp_t in all_jobs_txt))
 						var/new_dept = tgui_input_list(usr, "Choose the departement this job belongs to.", "Assignment", departement_list)
-						if (new_dept)
+						if (new_dept && can_act(usr) && is_authenticated() && modify)
 							for (var/list/L in list(data_core.general, data_core.medical, data_core.security,data_core.locked))
 								if (L.len)
 									var/datum/data/record/R = find_record("name", modify.registered_name, L)
@@ -322,9 +328,8 @@
 						modify.rank = t1
 
 		if ("reg")
-			if (is_authenticated())
-				var/t2 = modify
-				if ((modify == t2 && (in_range(src, usr) || (istype(usr, /mob/living/silicon))) && istype(loc, /turf)))
+			if (is_authenticated() && modify)
+				if ((in_range(src, usr) || (istype(usr, /mob/living/silicon))) && istype(loc, /turf))
 					var/temp_name = reject_bad_name(params["reg"])
 					if(temp_name)
 						modify.registered_name = temp_name
@@ -334,10 +339,11 @@
 			return TRUE
 
 		if ("account")
-			if (is_authenticated())
-				var/t2 = modify
-				if ((modify == t2 && (in_range(src, usr) || (istype(usr, /mob/living/silicon))) && istype(loc, /turf)))
+			if (is_authenticated() && modify)
+				if ((in_range(src, usr) || (istype(usr, /mob/living/silicon))) && istype(loc, /turf))
 					var/account_num = text2num(params["account"])
+					if(!isnum(account_num))
+						return TRUE
 					var/datum/money_account/MA = get_money_account(account_num)
 					if(!MA)
 						to_chat(usr, "<span class='warning'>That account number was invalid.</span>")

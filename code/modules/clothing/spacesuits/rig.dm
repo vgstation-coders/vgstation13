@@ -175,6 +175,14 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/mob/living/carbon/human/wearer = null
 	var/being_destroyed = FALSE
 
+///An active muscle tissue module locks the suit on independently of glue; letting
+///temporary superglue wear off must not clear that lock.
+/obj/item/clothing/suit/space/rig/should_stay_locked()
+	for(var/obj/item/rig_module/muscle_tissue/M in modules)
+		if(!QDELETED(M) && M.activated)
+			return TRUE
+	return FALSE
+
 /obj/item/clothing/suit/space/rig/New()
 	..()
 	if(cell_type)

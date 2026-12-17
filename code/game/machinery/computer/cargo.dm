@@ -549,7 +549,7 @@ For vending packs, see vending_packs.dm*/
 	if(action == "search")
 		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
 		var/query = tgui_input_text(usr,"Name of the crate you're looking for?","Search Query:","",MAX_MESSAGE_LEN,FALSE,FALSE)
-		if(world.time > timeout || isnull(query))
+		if(world.time > timeout || isnull(query) || !can_act(usr))
 			return TRUE
 		query = strip_html_simple(query, MAX_MESSAGE_LEN)
 		if(!query)
@@ -561,7 +561,9 @@ For vending packs, see vending_packs.dm*/
 
 	if(action == "sort")
 		var/list/sort_methods_available = list("Default", "Alphabetical, Ascending", "Alphabetical, Descending", "Cost, Ascending", "Cost, Descending")
-		sort_method = tgui_input_list(usr, "What sort method do you want to use?", "[src]", sort_methods_available)
+		var/chosen_sort = tgui_input_list(usr, "What sort method do you want to use?", "[src]", sort_methods_available)
+		if(can_act(usr))
+			sort_method = chosen_sort
 		return TRUE
 
 	if(action == "access_restriction")
@@ -840,10 +842,18 @@ For vending packs, see vending_packs.dm*/
 
 		var/crates = 1
 		if(multi)
-			var/num_input = tgui_input_number(usr, "How many crates?", "Amount:", 0, 20, 1)
-			if(!num_input)
+			var/num_input = tgui_input_number(usr, "How many crates?", "Amount:", 1, 20, 1)
+			if(!num_input || !can_act(usr))
 				return TRUE
 			crates = clamp(round(num_input), 1, 20)
+
+		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
+		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN,FALSE,FALSE)
+		if(world.time > timeout || isnull(reason) || !can_act(usr))
+			return TRUE
+		reason = strip_html_simple(reason, REASON_LEN)
+		if(!reason)
+			return TRUE
 
 		var/total_money_req = 0
 		for(var/i = 1; i <= length(SSsupply_shuttle.requestlist); i++)
@@ -858,13 +868,6 @@ For vending packs, see vending_packs.dm*/
 				to_chat(usr, "<span class='warning'>You can only afford [max_crates] crate[max_crates == 1 ? "" : "s"].</span>")
 			else
 				to_chat(usr, "<span class='warning'>You cannot afford any crates.</span>")
-			return TRUE
-		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
-		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN,FALSE,FALSE)
-		if(world.time > timeout || isnull(reason))
-			return TRUE
-		reason = strip_html_simple(reason, REASON_LEN)
-		if(!reason)
 			return TRUE
 
 		new /obj/item/weapon/paper/request_form(loc, current_acct, P, crates, reason)
@@ -915,7 +918,7 @@ For vending packs, see vending_packs.dm*/
 	if(action == "search")
 		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
 		var/query = tgui_input_text(usr,"Name of the crate you're looking for?","Search Query:","",MAX_MESSAGE_LEN,FALSE,FALSE)
-		if(world.time > timeout || isnull(query))
+		if(world.time > timeout || isnull(query) || !can_act(usr))
 			return TRUE
 		query = strip_html_simple(query, MAX_MESSAGE_LEN)
 		if(!query)
@@ -927,7 +930,9 @@ For vending packs, see vending_packs.dm*/
 
 	if(action == "sort")
 		var/list/sort_methods_available = list("Default", "Alphabetical, Ascending", "Alphabetical, Descending", "Cost, Ascending", "Cost, Descending")
-		sort_method = tgui_input_list(usr, "What sort method do you want to use?", "[src]", sort_methods_available)
+		var/chosen_sort = tgui_input_list(usr, "What sort method do you want to use?", "[src]", sort_methods_available)
+		if(can_act(usr))
+			sort_method = chosen_sort
 		return TRUE
 
 	if(action == "rreq")

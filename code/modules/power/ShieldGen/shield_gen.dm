@@ -214,11 +214,20 @@
 				return TRUE
 			field_strength_cap = clamp(round(new_cap), MIN_FIELD_STRENGTH_CAP, MAX_FIELD_STRENGTH_CAP)
 		if("adjust_field_radius")
-			field_radius = clamp(field_radius + text2num(params["value"]), MIN_FIELD_RADIUS, MAX_FIELD_RADIUS)
+			var/delta = text2num(params["value"])
+			if(!isnum(delta))
+				return TRUE
+			field_radius = clamp(field_radius + delta, MIN_FIELD_RADIUS, MAX_FIELD_RADIUS)
 		if("adjust_strengthen_rate")
-			strengthen_rate = clamp(strengthen_rate + text2num(params["value"]), MIN_STRENGTHEN_RATE, MAX_STRENGTHEN_RATE)
+			var/delta = text2num(params["value"])
+			if(!isnum(delta))
+				return TRUE
+			strengthen_rate = clamp(strengthen_rate + delta, MIN_STRENGTHEN_RATE, MAX_STRENGTHEN_RATE)
 		if("adjust_field_strength_cap")
-			field_strength_cap = clamp(field_strength_cap + text2num(params["value"]), MIN_FIELD_STRENGTH_CAP, MAX_FIELD_STRENGTH_CAP)
+			var/delta = text2num(params["value"])
+			if(!isnum(delta))
+				return TRUE
+			field_strength_cap = clamp(field_strength_cap + delta, MIN_FIELD_STRENGTH_CAP, MAX_FIELD_STRENGTH_CAP)
 		else
 			return FALSE
 

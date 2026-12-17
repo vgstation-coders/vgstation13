@@ -1,7 +1,6 @@
 import { useBackend } from '../backend';
 import { ClassicButton, ClassicWindow } from '../layouts';
 import {
-  Act,
   CargoData,
   CategoryList,
   PackBrowser,

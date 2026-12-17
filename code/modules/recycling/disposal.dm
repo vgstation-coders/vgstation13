@@ -24,6 +24,7 @@
 	var/last_sound = 0
 	var/ui_variant = "bin"
 	var/deconstructable = TRUE	//Set to FALSE for disposal machinery that can be used for transporting players or things, but not tinkered with by players.
+	ui_while_inoperable = TRUE	//Players can still open the UI and eject items when unpowered (mode == -1)
 
 /obj/machinery/disposal/splashable()
 	return FALSE
@@ -282,6 +283,8 @@
 	. = ..()
 	if(.)
 		return
+	if(stat & (BROKEN|FORCEDISABLE))
+		return TRUE
 
 	if(usr.loc == src)
 		to_chat(usr, "<span class='warning'>You cannot reach the controls from inside.</span>")

@@ -115,7 +115,10 @@ var/list/wizard_apprentice_setups_by_name = list()
 		return TRUE
 
 	if(action == "set_gender")
-		force_gender(params["set_gender"])
+		var/target_gender = params["set_gender"]
+		if(target_gender != MALE && target_gender != FEMALE)
+			return FALSE
+		force_gender(target_gender)
 		return TRUE
 
 	if(action == "set_name")
@@ -126,7 +129,8 @@ var/list/wizard_apprentice_setups_by_name = list()
 	if(!setup_name)
 		return FALSE
 	var/setup_datum = wizard_apprentice_setups_by_name[setup_name]
-	ASSERT(setup_datum)
+	if(!setup_datum)
+		return FALSE
 	chosen_setup = setup_datum
 	activate(usr)
 	return TRUE

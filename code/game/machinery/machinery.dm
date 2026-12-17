@@ -158,6 +158,7 @@ Class Procs:
 	var/inMachineList = 1 // For debugging.
 	var/obj/item/weapon/card/id/scan = null	//ID inserted for identification, if applicable
 	var/id_tag = null // Identify the machine
+	var/ui_while_inoperable = FALSE // If TRUE, its tgui window stays open and usable while it's unpowered or broken, for machines whose screen shows those states
 
 /obj/machinery/cultify()
 	var/list/random_structure = list(
@@ -597,7 +598,7 @@ a {
 /// The checks the old /obj/machinery/Topic ran before an act, split out so an act that blocks
 /// on a prompt can run them again: the user may have died or walked off while it was open.
 /obj/machinery/proc/can_act(var/mob/user)
-	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
+	if(!ui_while_inoperable && (stat & (BROKEN|NOPOWER|FORCEDISABLE)))
 		return FALSE
 	// Like the old Topic: only an admin ghost (or any ghost on a ghost_write machine) skips the user
 	// checks. A dead or unconscious silicon is refused too.
@@ -1028,6 +1029,12 @@ a {
 
 /obj/machinery/proc/is_operational()
 	return !(stat & (NOPOWER|BROKEN|MAINT|FORCEDISABLE))
+
+// A machine that loses power or breaks closes its tgui windows, as attack_hand() won't open them then and Topic() refused the old UIs' input
+/obj/machinery/ui_status(mob/user, datum/ui_state/state)
+	if(!ui_while_inoperable && !is_operational())
+		return UI_CLOSE
+	return ..()
 
 
 /obj/machinery/proc/setOutputLocation(user)

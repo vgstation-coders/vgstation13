@@ -74,7 +74,6 @@ export const StateLaws = () => {
               you&apos;d better have a good reason.){' '}
               <b>Asimov silicons usually can not lie about their laws.</b>
               <br />
-              {'\ufffd\ufffd'}
               <br />
               Breaking this rule will get you bwoinked, jobbanned, or worse. If
               you don&apos;t need to lie, use the standard State Laws

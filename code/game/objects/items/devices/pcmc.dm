@@ -96,13 +96,10 @@
 			var/obj/item/clothing/under/U = H.w_uniform
 
 			if (U.has_sensor && U.sensor_mode)
-				// Always get the turf to check gps_allowed
+				// Always get the turf to check gps_allowed. Crew inside things (lockers, sleepers, mechs) are listed like any other:
+				// the PCMC lists every z-level, and its own z is 0 while it's held
 				var/turf/entry_turf = get_turf(H)
 				if(!entry_turf)
-					continue
-
-				// Special case: If the mob is inside an object confirm the z-level on turf level.
-				if (H.z == 0 && entry_turf.z != z)
 					continue
 
 				// Get virtual z-level and check gps_allowed

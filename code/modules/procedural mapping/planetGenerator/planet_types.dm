@@ -17,6 +17,7 @@
 	//Icon shown in the planet scanner.
 	var/icon_state = "moon"
 	var/icon/ico
+	var/ico_base64 // ico for the scanner UI, encoded once
 	// Faction for mobs spawned on this planet
 	var/mob_faction
 	// Whether this planet is hidden from the deep space scanner

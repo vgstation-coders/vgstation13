@@ -1069,9 +1069,10 @@ var/global/list/air_alarms = list()
 		else
 			max_temperature = temperature_threshold.max_1() - T0C
 			min_temperature = temperature_threshold.min_1() - T0C
-		// The old thermostat prompt started empty; do not pre-fill it with the current target.
-		var/input_temperature = tgui_input_number(usr, "What temperature (in C) would you like the system to target? (Capped between [min_temperature]C and [max_temperature]C).\n\nNote that the cooling unit in this air alarm can not go below [MIN_TEMPERATURE - T0C]C or above [MAX_TEMPERATURE - T0C]C by itself. ", "Thermostat Controls", null, max_temperature, min_temperature, round_value = FALSE)
-		if(isnull(input_temperature))
+		// Clamp default inside [min_temperature, max_temperature] so tgui_input_number never crashes if max_temperature < 0.
+		var/default_temp = clamp(0, min_temperature, max_temperature)
+		var/input_temperature = tgui_input_number(usr, "What temperature (in C) would you like the system to target? (Capped between [min_temperature]C and [max_temperature]C).\n\nNote that the cooling unit in this air alarm can not go below [MIN_TEMPERATURE - T0C]C or above [MAX_TEMPERATURE - T0C]C by itself. ", "Thermostat Controls", default_temp, max_temperature, min_temperature, round_value = FALSE)
+		if(isnull(input_temperature) || !can_act(usr) || !ui || ui.status != UI_INTERACTIVE)
 			return TRUE
 		input_temperature = round(clamp(input_temperature, min_temperature, max_temperature) + T0C, 0.01)
 		set_temperature(input_temperature)
@@ -1109,7 +1110,7 @@ var/global/list/air_alarms = list()
 							val = text2num(params["val"])
 						else
 							var/newval = tgui_input_number(usr, "Enter new value", "Set value", 0, 100000, 0, round_value = FALSE)
-							if(isnull(newval))
+							if(isnull(newval) || !can_act(usr) || !buttonCheck(usr) || !ui || ui.status != UI_INTERACTIVE)
 								return TRUE
 							if(command == "set_external_pressure")
 								newval = clamp(newval, 0, 1000+ONE_ATMOSPHERE)
@@ -1124,6 +1125,8 @@ var/global/list/air_alarms = list()
 						var/env = params["env"]
 						var/threshold = text2num(params["var"])
 						var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
+						if(!isnum(threshold) || threshold < 1 || threshold > thresholds.len)
+							return TRUE
 						// Bound the prompt to the range set_threshold() itself clamps to, so the
 						// dialog cannot offer values the alarm would silently cut back.
 						var/threshold_max = AIR_ALARM_THRESHOLD_MAX_GAS
@@ -1132,7 +1135,7 @@ var/global/list/air_alarms = list()
 						else if(env == "pressure")
 							threshold_max = AIR_ALARM_THRESHOLD_MAX_PRESSURE
 						var/newval = tgui_input_number(usr, "Enter [thresholds[threshold]] for [env]", "Alarm triggers", 0, threshold_max, -1, round_value = FALSE)
-						if (isnull(newval) || !buttonCheck(usr) || !ui || ui.status != UI_INTERACTIVE)
+						if (isnull(newval) || !can_act(usr) || !buttonCheck(usr) || !ui || ui.status != UI_INTERACTIVE)
 							return TRUE
 						set_threshold(env, threshold, newval, 1)
 					else

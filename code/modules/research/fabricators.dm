@@ -577,10 +577,8 @@
 		return TRUE
 
 	if(action == "eject")
-		// Old prompt was input(..., "5") as num with a one-decimal round; keep the
-		// same default and precision instead of last-used amount and integers.
 		var/num = tgui_input_number(usr, "Enter amount to eject", "Amount", 5, 50, 0, round_value = FALSE)
-		if(!isnull(num))
+		if(!isnull(num) && can_act(usr))
 			amount = clamp(round(num, 1), 0, 50)
 			remove_material(params["eject"], amount)
 		return TRUE
@@ -593,6 +591,8 @@
 
 	if(action == "add_to_queue")
 		var/datum/design/part = getTopicDesign(params["add_to_queue"])
+		if(!part)
+			return TRUE
 		if(queue.len > FAB_MAX_QUEUE)
 			visible_message("[bicon(src)] <b>[src]</b> beeps, \"Queue is full, please clear or finish.\".")
 			return TRUE

@@ -183,6 +183,7 @@ var/global/list/atmos_controllers = list()
 		data["login_name"] = log_in_id.registered_name + (log_in_id.assignment ? ", [log_in_id.assignment]" : null)
 	else if(user.hasFullAccess())
 		data["logged_in"] = TRUE
+		data["login_name"] = user.name
 	else
 		data["logged_in"] = FALSE
 
@@ -468,14 +469,14 @@ var/global/list/atmos_controllers = list()
 		return TRUE
 
 	if(action == "set_preset_setting")
-		if(!has_config_access(usr))
+		if(!has_config_access(usr) || !selected_preset)
 			return TRUE
 		if(params["set_preset_setting"] == "target_temperature")
 			var/max_temperature = MAX_TARGET_TEMPERATURE - T0C //these defines should come from code\game\machinery\alarm.dm
 			var/min_temperature = MIN_TARGET_TEMPERATURE - T0C
-			// The old preset thermostat prompt started empty.
-			var/input_temperature = tgui_input_number(usr, "What temperature (in C) would you like the system to target? (Capped between [min_temperature]C and [max_temperature]C).\n\nNote that the cooling unit in this air alarm can not go below [MIN_TEMPERATURE - T0C]C or above [MAX_TARGET_TEMPERATURE - T0C]C by itself. ", "Thermostat Controls", null, max_temperature, min_temperature, round_value = FALSE)
-			if(isnull(input_temperature))
+			var/default_temp = clamp(0, min_temperature, max_temperature)
+			var/input_temperature = tgui_input_number(usr, "What temperature (in C) would you like the system to target? (Capped between [min_temperature]C and [max_temperature]C).\n\nNote that the cooling unit in this air alarm can not go below [MIN_TEMPERATURE - T0C]C or above [MAX_TARGET_TEMPERATURE - T0C]C by itself. ", "Thermostat Controls", default_temp, max_temperature, min_temperature, round_value = FALSE)
+			if(isnull(input_temperature) || !can_act(usr) || !has_config_access(usr) || !selected_preset)
 				return TRUE
 			input_temperature = round(clamp(input_temperature, min_temperature, max_temperature) + T0C, 0.01)
 			selected_preset.target_temperature = input_temperature
@@ -506,14 +507,17 @@ var/global/list/atmos_controllers = list()
 			var/env = params["set_preset_setting"]
 			var/index = text2num(params["index"])
 			var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
+			if(!isnum(index) || index < 1 || index > thresholds.len)
+				return TRUE
 			// Bound the prompt to the same range set_threshold() clamps to.
 			var/threshold_max = AIR_ALARM_THRESHOLD_MAX_GAS
 			if(env == "temperature")
 				threshold_max = AIR_ALARM_THRESHOLD_MAX_TEMPERATURE
 			else if(env == "pressure")
 				threshold_max = AIR_ALARM_THRESHOLD_MAX_PRESSURE
-			var/newval = tgui_input_number(usr, "Enter [thresholds[index]] for [env]", "Alarm triggers", selected.get_index(index), threshold_max, -1, round_value = FALSE)
-			if(isnull(newval))
+			var/current_val = clamp(selected.get_index(index), -1, threshold_max)
+			var/newval = tgui_input_number(usr, "Enter [thresholds[index]] for [env]", "Alarm triggers", current_val, threshold_max, -1, round_value = FALSE)
+			if(isnull(newval) || !can_act(usr) || !has_config_access(usr) || !selected_preset)
 				return TRUE
 			set_threshold(selected, env, index, newval)
 			return TRUE
@@ -533,9 +537,9 @@ var/global/list/atmos_controllers = list()
 		var/choice = tgui_input_list(usr, "Select the scrubber-mode you wish to set all air alarms to.\n\nAll air alarms will be set to this mode.", "Select mode", scrubmodes)
 		if(choice)
 			var/newmode = scrubmodes[choice]
-			var/areyouforreal = tgui_alert(usr, "Are you sure you wish to change the mode of every air alarm to [choice]?", "Mass Set Mode", list("Yes", "No")) == "Yes" ? 1 : 0
+			var/areyouforreal = (tgui_alert(usr, "Are you sure you wish to change the mode of every air alarm to [choice]?", "Mass Set Mode", list("Yes", "No")) == "Yes")
 			if(areyouforreal && has_config_access(usr))
-				if(!usr.incapacitated() && (Adjacent(usr) || issilicon(usr)) && !(stat & (FORCEDISABLE|NOPOWER) && usr.dexterity_check()))
+				if(!usr.incapacitated() && (Adjacent(usr) || issilicon(usr)) && !(stat & (FORCEDISABLE|NOPOWER)) && usr.dexterity_check())
 					mass_set_mode(newmode)
 		return TRUE
 

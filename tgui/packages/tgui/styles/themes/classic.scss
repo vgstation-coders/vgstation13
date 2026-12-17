@@ -81,10 +81,6 @@
   box-shadow: none;
 }
 
-.theme-classic .TitleBar__dragZone {
-  display: none;
-}
-
 .theme-classic .TitleBar__statusIcon {
   position: absolute;
   top: 4px;
@@ -135,9 +131,28 @@
   background-image: url('../../assets/nano-uiTitleFluff-Syndicate.png');
 }
 
-.theme-classic .TitleBar__buttons,
+.theme-classic .TitleBar:has(.TitleBar__close)::after {
+  right: 36px;
+}
+
+.theme-classic .TitleBar__buttons {
+  margin-left: auto;
+  margin-right: 60px;
+}
+
+.theme-classic .TitleBar:has(.TitleBar__close) .TitleBar__buttons {
+  margin-right: 84px;
+}
+
 .theme-classic .TitleBar__close {
-  display: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
+  height: 30px;
+  color: var(--classic-title);
 }
 
 /* Typography ------------------------------------------------------------ */

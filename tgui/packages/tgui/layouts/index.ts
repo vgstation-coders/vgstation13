@@ -7,6 +7,8 @@
 export {
   ClassicButton,
   ClassicDisplayBar,
+  ClassicGasName,
+  ClassicHtml,
   ClassicItem,
   ClassicNotice,
   ClassicWindow,

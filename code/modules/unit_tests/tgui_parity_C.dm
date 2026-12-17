@@ -963,11 +963,13 @@
 	user.put_in_hands(unit)
 	unit.gpstag = "OLD"
 	parity_click(unit, "set_tag", list("new_tag" = "<b>"), user)
-	TEST_ASSERT_NOTEQUAL(unit.gpstag, "<b>", "An unsanitised tag reached the GPS.")
-	TEST_ASSERT_EQUAL(unit.gpstag, "OLD", "A tag that grows past the limit once escaped was accepted.")
+	TEST_ASSERT_EQUAL(unit.gpstag, "b", "HTML brackets were not stripped from the GPS tag.")
+	unit.gpstag = "OLD"
+	parity_click(unit, "set_tag", list("new_tag" = "ABCDEF"), user)
+	TEST_ASSERT_EQUAL(unit.gpstag, "OLD", "A tag longer than five characters was accepted.")
 	parity_click(unit, "set_tag", list("new_tag" = list("a", "b")), user)
 	TEST_ASSERT_EQUAL(unit.gpstag, "OLD", "A list was accepted as a tag.")
 	parity_click(unit, "set_tag", list("new_tag" = 12345), user)
 	TEST_ASSERT_EQUAL(unit.gpstag, "OLD", "A number was accepted as a tag.")
-	parity_click(unit, "set_tag", list("new_tag" = "AB"), user)
-	TEST_ASSERT_EQUAL(unit.gpstag, "AB", "A plain tag was refused.")
+	parity_click(unit, "set_tag", list("new_tag" = "R&D"), user)
+	TEST_ASSERT_EQUAL(unit.gpstag, "R&D", "A plain tag with an ampersand was refused.")

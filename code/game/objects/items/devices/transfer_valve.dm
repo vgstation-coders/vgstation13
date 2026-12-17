@@ -18,6 +18,18 @@
 
 	flags = FPRINT | PROXMOVE
 
+// The tanks and the device point back at the valve, so they go with it.
+/obj/item/device/transfer_valve/Destroy()
+	if(attached_device)
+		var/obj/item/device/assembly/A = attached_device
+		if(istype(A))
+			A.holder = null
+		QDEL_NULL(attached_device)
+	QDEL_NULL(tank_one)
+	QDEL_NULL(tank_two)
+	attacher = null
+	..()
+
 /obj/item/device/transfer_valve/examine(mob/user)
 	..()
 	if(damaged)
@@ -308,3 +320,17 @@
 	name = "modified tank transfer valve"
 	desc = "Regulates the transfer of air between two tanks. This one was modified to be smaller."
 	w_class = W_CLASS_MEDIUM
+
+/// Refundable to the uplink only as sold: closed, both tanks still full, and its timer not running
+/obj/item/device/transfer_valve/mediumsize/check_uplink_validity()
+	if(valve_open || damaged)
+		return FALSE
+	if(!istype(tank_one, /obj/item/weapon/tank/plasma) || !istype(tank_two, /obj/item/weapon/tank/oxygen))
+		return FALSE
+	var/obj/item/device/assembly/timer/timer = attached_device
+	if(!istype(timer) || timer.timing)
+		return FALSE
+	for(var/obj/item/weapon/tank/tank in list(tank_one, tank_two))
+		if(tank.air_contents.return_pressure() < 19 * ONE_ATMOSPHERE) // They're sold at 20
+			return FALSE
+	return TRUE

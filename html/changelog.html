@@ -73,11 +73,75 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 		*** DO NOT FUCK WITH THIS FILE OR YOU WILL CAUSE MERGE CONFLICTS. ***
 		-->
 		<div class="commit sansserif">
+			<h2 class="date">2026.12.15</h2>
+			<h3 class="author">DamianX updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">The old vendotron no longer turns invisible after firing its broadside.</li>
+				<li class="bugfix">EMPing the old vendotron mob no longer spawns more vendotrons inside it.</li>
+				<li class="tweak">Pomegrenades no longer gib, deafen or knock out. Their blast burns and shoves whoever it catches down its lane. Being shoved into a wall hurts a little more.</li>
+				<li class="tweak">Pomegrenade blasts now reach 7 tiles at most, all at once. Potency sets both the reach and the burn, up to 35 next to a 200 potency fruit and 2 less for every tile further away.</li>
+				<li class="tweak">Pomegrenade blasts now go over tables and railings and through grilles. Windows and doors still stop them.</li>
+				<li class="rscadd">An armed pomegrenade can be kicked away with the kick attack.</li>
+				<li class="rscadd">An armed pomegrenade&#39;s fuse glows, and its blast lights up. White, yellow, orange or red tells how far it will reach.</li>
+				<li class="bugfix">Bluespace and juicy pomegrenades now always do both: teleport or splash, and arm.</li>
+				<li class="tweak">Slipping on a slippery pomegrenade arms it and knocks you down, but no longer stuns you.</li>
+				<li class="bugfix">Bluespace fruit no longer waste their teleport on ghosts.</li>
+			</ul>
+			<h3 class="author">jknpj updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Radial menus no longer throw an error when the menu is closed by disconnecting.</li>
+				<li class="bugfix">Guns now properly deal their extra point-blank damage.</li>
+				<li class="bugfix">The central atmospherics computer no longer shows &#34;undefined&#34; as the logged-in name for full-access users.</li>
+				<li class="bugfix">Temporary superglue wearing off no longer unlocks a rigsuit whose muscle tissue module is keeping it locked.</li>
+				<li class="bugfix">The universal translator no longer lets pAIs speak restricted languages.</li>
+			</ul>
+			<h3 class="author">west3436 updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Consoles and machines close their screens when they lose power or break, instead of still working.</li>
+				<li class="bugfix">Ghosts can no longer send an expedition GPS&#39;s distress beacon. Turning on auto-update on an expedition GPS works.</li>
+				<li class="bugfix">The exosuit control console&#39;s overload damages the exosuit again, and only works on exosuits that carry a tracking beacon.</li>
+				<li class="bugfix">The power monitor only changes priorities of machines on its own grid.</li>
+				<li class="bugfix">The power monitor no longer shows an error screen when it isn&#39;t connected to a powernet.</li>
+				<li class="bugfix">Closing the religion window without choosing gives the chaplain the default religion instead of nothing.</li>
+				<li class="bugfix">Uplink refunds work, and new telecrystals show in an open uplink straight away.</li>
+				<li class="bugfix">Admins can lift a shuttle lockdown from the shuttle console again. The free-move Z offset can go back to 0.</li>
+				<li class="bugfix">The deep space scanner no longer jumps to another discovery when something new is found.</li>
+				<li class="bugfix">Gas extractors and their console show the real extraction rate.</li>
+				<li class="bugfix">The PCMC lists crew inside lockers, sleepers and exosuits.</li>
+				<li class="bugfix">The exosuit control console can show exosuit logs again.</li>
+				<li class="bugfix">Fixed the level manager&#39;s teleportation setting, and its holomap staying on screen after closing.</li>
+				<li class="bugfix">TGUI windows no longer stay blank for several seconds the first time they open.</li>
+				<li class="bugfix">Icons in TGUI windows no longer show as empty boxes.</li>
+				<li class="tweak">Ships can land partly in rock, and always find somewhere to land on a planet.</li>
+				<li class="bugfix">Mapped pressure tanks behind a valve are connected from round start.</li>
+				<li class="bugfix">The Odyssey&#39;s helm and departure announcement name the orbit or deep space the ship is heading to, not its parking port.</li>
+				<li class="bugfix">Ships no longer land on planet residents&#39; camps.</li>
+			</ul>
 			<h2 class="date">2026.12.14</h2>
+			<h3 class="author">DamianX updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="bugfix">Nanodictionaries placed on the map, such as Cube Station&#39;s, are no longer blank and keep their custom names.</li>
+				<li class="bugfix">Changelings with the Boost Range upgrade can sting themselves again, and anyone on their own tile.</li>
+				<li class="bugfix">Ranged changeling stings reach a victim two tiles away diagonally again.</li>
+				<li class="bugfix">Ranged changeling stings no longer pass through closed airlocks and windoors that need no access.</li>
+				<li class="bugfix">Schnapps has regained his manhood.</li>
+				<li class="tweak">Shuttles, the Odyssey included, can now land on any mix of safe ground instead of needing a single ground type, so they find landing spots on far more planets.</li>
+			</ul>
 			<h3 class="author">jknpj updated:</h3>
 			<ul class="changes bgimages16">
 				<li class="rscadd">Added a Full Body Prosthesis for Humans: new Chest, Groin and Head rows (and an 11-part shortcut) in character setup, and robotics can now robotize an existing body in place with robot parts.</li>
 				<li class="tweak">Robotic limbs now leave oil and robot debris when destroyed, damage to a robotic chest, groin or head counts toward health, and torsos can no longer be severed.</li>
+				<li class="bugfix">pAI holograms can now return to their normal form without dying.</li>
+				<li class="tweak">pAI holograms can now use things that require dexterity.</li>
+				<li class="rscadd">A pAI in a mining drone can drive it, switch its mode, unload its ore, fight, shoot rock walls in combat mode, and disconnect back to its card.</li>
+				<li class="tweak">Putting a pAI card into a mining drone still takes 3 seconds, but no longer asks for confirmation or destroys the card. The card can be taken out again.</li>
+				<li class="imageadd">Mining drones show an eye overlay for collection mode, combat mode and a slotted pAI.</li>
+			</ul>
+			<h3 class="author">west3436 updated:</h3>
+			<ul class="changes bgimages16">
+				<li class="rscadd">The Odyssey now flies across a sector chart, shown at the helm and on new wall star maps. Trips take time by distance, and the helm can change course or stop in deep space.</li>
+				<li class="imageadd">Added star map sprites for stations, ships and planets.</li>
+				<li class="bugfix">Plotting a course to a planet no longer lags the server.</li>
 			</ul>
 			<h2 class="date">2026.12.13</h2>
 			<h3 class="author">DamianX updated:</h3>
@@ -1548,13 +1612,6 @@ ADDING CREDITS?  EDIT templates/changelog.tmpl.html
 				<li class="rscadd">Added the Bluespace Emergency Recall Tool, Shuttle Holopainter, Pacification Beacon, Phasic Gas Dowser, and Holofield Generator which can be printed after obtaining Exploration tech.</li>
 				<li class="tweak">Removed supermatter shards and crystals from the procgen loot pool</li>
 				<li class="bugfix">Fixed things falling off shuttle walls when taking off or landing.</li>
-			</ul>
-			<h2 class="date">2026.01.11</h2>
-			<h3 class="author">DeityLink updated:</h3>
-			<ul class="changes bgimages16">
-				<li class="bugfix">Fixed pepper spray specifically still having delayed blindness unless your mouth was covered.</li>
-				<li class="bugfix">The nearsightedness and blurriness effects are now disabled when you die even if you remain in your corpse.</li>
-				<li class="bugfix">Fixed the blindness overlay becoming visible to observers should they de-zoom far enough.</li>
 			</ul>
 		</div>
 		<!--

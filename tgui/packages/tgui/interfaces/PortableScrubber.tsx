@@ -1,6 +1,10 @@
 import { useBackend } from '../backend';
-import { ClassicButton, ClassicItem, ClassicWindow } from '../layouts';
-import { sanitizeText } from '../sanitize';
+import {
+  ClassicButton,
+  ClassicGasName,
+  ClassicItem,
+  ClassicWindow,
+} from '../layouts';
 
 type HoldingTank = {
   name: string;
@@ -12,10 +16,6 @@ type ScrubToggle = {
   id: string;
   name: string;
 };
-
-// Gas short names are HTML-formatted (e.g. O<sub>2</sub>) by XGM.
-const gasName = (name: string) =>
-  sanitizeText(name, false, ['b', 'i', 'u', 'span', 'sub', 'sup', 'br']);
 
 type Data = {
   hasHoldingTank: number;
@@ -87,7 +87,7 @@ export const PortableScrubber = () => {
             selected={!!toggle.active}
             onClick={() => act('scrub_toggle', { id: toggle.id })}
           >
-            <span dangerouslySetInnerHTML={{ __html: gasName(toggle.name) }} />
+            <ClassicGasName name={toggle.name} />
           </ClassicButton>
         ))}
       </ClassicItem>

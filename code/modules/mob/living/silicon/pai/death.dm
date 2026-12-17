@@ -21,3 +21,11 @@
 		QDEL_NULL(holomap_device)
 	ghostize()
 	qdel(src)
+
+/mob/living/silicon/pai/Destroy()
+	var/atom/movable/host = card?.loc
+	if(istype(host) && host.integratedpai == card)
+		host.on_pai_death(card)
+	if(card)
+		card.pai = null
+	return ..()

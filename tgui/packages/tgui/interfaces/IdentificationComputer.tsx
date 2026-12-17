@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useBackend } from '../backend';
-import { ClassicButton, ClassicWindow } from '../layouts';
+import { ClassicButton, ClassicHtml, ClassicWindow } from '../layouts';
 
 type Job = {
   display_name: string;
@@ -54,7 +54,7 @@ type Data = {
 };
 
 const accessSpan = (desc: string) => (
-  <span dangerouslySetInnerHTML={{ __html: desc }} />
+  <span>{desc.replace(/&nbsp;?/g, '\u00A0')}</span>
 );
 
 export const IdentificationComputer = () => {
@@ -115,10 +115,7 @@ export const IdentificationComputer = () => {
           <div className="item">
             <h2>Crew Manifest</h2>
           </div>
-          <div
-            className="item"
-            dangerouslySetInnerHTML={{ __html: data.manifest ?? '' }}
-          />
+          <ClassicHtml as="div" className="item" html={data.manifest} />
         </>
       ) : (
         <>
@@ -414,7 +411,7 @@ const JobRow = (props: {
       {split &&
         cells.slice(1).map((chunk, index) => (
           <tr key={index}>
-            <th></th>
+            <th />
             <td>
               {chunk.map((job) => (
                 <ClassicButton

@@ -1,6 +1,5 @@
 import { useBackend } from '../backend';
-import { ClassicButton, ClassicWindow } from '../layouts';
-import { sanitizeText } from '../sanitize';
+import { ClassicButton, ClassicHtml, ClassicWindow } from '../layouts';
 
 type Shuttle = {
   call_label: string;
@@ -63,21 +62,6 @@ type Data = {
   str_security_level: string;
 };
 
-const html = (value: string) => ({
-  __html: sanitizeText(value, false, [
-    'b',
-    'i',
-    'u',
-    'br',
-    'hr',
-    'span',
-    'div',
-    'p',
-    'sub',
-    'sup',
-  ]),
-});
-
 export const Communications = () => {
   const { act, data } = useBackend<Data>();
   const { authenticated, is_ai, screen, shuttle } = data;
@@ -111,25 +95,22 @@ export const Communications = () => {
             )}
             <div className="itemLabel">Options:</div>
             <div className="itemContents">
-              {shuttle.pos === 0 && (
-                <>
-                  {!!shuttle.on && !is_ai ? (
-                    <ClassicButton
-                      icon="arrowreturnthick-1-w"
-                      onClick={() => act('cancelshuttle')}
-                    >
-                      {shuttle.cancel_label}
-                    </ClassicButton>
-                  ) : !shuttle.on ? (
-                    <ClassicButton
-                      icon="arrowthickstop-1-s"
-                      onClick={() => act('callshuttle')}
-                    >
-                      {shuttle.call_label}
-                    </ClassicButton>
-                  ) : null}
-                </>
-              )}
+              {shuttle.pos === 0 &&
+                (!!shuttle.on && !is_ai ? (
+                  <ClassicButton
+                    icon="arrowreturnthick-1-w"
+                    onClick={() => act('cancelshuttle')}
+                  >
+                    {shuttle.cancel_label}
+                  </ClassicButton>
+                ) : !shuttle.on ? (
+                  <ClassicButton
+                    icon="arrowthickstop-1-s"
+                    onClick={() => act('callshuttle')}
+                  >
+                    {shuttle.call_label}
+                  </ClassicButton>
+                ) : null)}
               <ClassicButton icon="note" onClick={() => act('ViewShuttleLog')}>
                 Show logs
               </ClassicButton>
@@ -385,7 +366,7 @@ const MessagesScreen = (props: {
   return (
     <>
       <h3>Messages</h3>
-      {!!data.current_message ? (
+      {data.current_message ? (
         <>
           {data.messages.map((message) =>
             message.id === data.current_message ? (
@@ -393,11 +374,8 @@ const MessagesScreen = (props: {
                 <ClassicButton icon="home" onClick={() => act('messagelist')}>
                   Messages
                 </ClassicButton>
-                <h3 dangerouslySetInnerHTML={html(message.title)} />
-                <div
-                  className="item"
-                  dangerouslySetInnerHTML={html(message.body)}
-                />
+                <ClassicHtml as="h3" html={message.title} />
+                <ClassicHtml as="div" className="item" html={message.body} />
               </div>
             ) : null,
           )}
@@ -422,7 +400,7 @@ const MessagesScreen = (props: {
               >
                 Delete
               </ClassicButton>
-              <span dangerouslySetInnerHTML={html(message.title)} />
+              <ClassicHtml html={message.title} />
             </div>
           ))}
         </>
@@ -521,7 +499,7 @@ const ShuttleLogScreen = (props: {
             {(data.shuttle_log ?? []).map((entry, index) => (
               <div key={index}>
                 <br />
-                <span dangerouslySetInnerHTML={html(entry.text)} />
+                <ClassicHtml html={entry.text} />
               </div>
             ))}
           </div>

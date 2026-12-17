@@ -1,5 +1,5 @@
 import { useBackend } from '../backend';
-import { ClassicButton, ClassicWindow } from '../layouts';
+import { ClassicButton, ClassicHtml, ClassicWindow } from '../layouts';
 
 type Data = {
   alerts?: string[];
@@ -18,7 +18,7 @@ export const SecurityAlert = () => {
               <td>
                 <div className="statusValue">
                   <ClassicButton>
-                    <span dangerouslySetInnerHTML={{ __html: alert }} />
+                    <ClassicHtml html={alert} />
                   </ClassicButton>
                 </div>
               </td>

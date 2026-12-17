@@ -206,8 +206,6 @@
 
 /obj/item/weapon/gun/proc/Fire(atom/target, mob/living/user, params, reflex = 0, struggle = 0, var/use_shooter_turf = FALSE)
 	//Exclude lasertag guns from the M_CLUMSY check.
-	. = reset_point_blank_shot()
-
 	if(!can_Fire(user, 1))
 		return
 
@@ -437,6 +435,9 @@
 				in_chamber.damage *= 1.3 //Some guns don't work with damage / chambers, like dart guns!
 				in_chamber.point_blank = TRUE
 			src.Fire(M,user,0,0,1)
+			//Fire() consumes the chambered round on success. If it did not fire, drop the bonus
+			//on the leftover round so the next normal shot does not inherit it.
+			reset_point_blank_shot()
 			return
 		else if(target && (M in target))
 			process_chambered()

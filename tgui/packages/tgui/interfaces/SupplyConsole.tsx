@@ -150,7 +150,7 @@ export const SupplyConsole = () => {
         </span>
         <span className="itemContent">{data.money}</span>
       </div>
-      {!!data.show_permissions ? (
+      {data.show_permissions ? (
         <>
           <br />
           <div className="itemLabel" style={{ width: '94%' }}>
@@ -295,24 +295,22 @@ export const SupplyConsole = () => {
           </div>
         </>
       ) : (
-        <>
-          <table style={{ width: '100%' }}>
-            <tbody>
-              <tr>
-                <td style={{ width: '26%', verticalAlign: 'top' }}>
-                  <CategoryList
-                    act={act}
-                    groups={data.all_supply_groups}
-                    selected={data.last_viewed_group}
-                  />
-                </td>
-                <td style={{ width: '74%', verticalAlign: 'top' }}>
-                  <PackBrowser act={act} data={data} />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </>
+        <table style={{ width: '100%' }}>
+          <tbody>
+            <tr>
+              <td style={{ width: '26%', verticalAlign: 'top' }}>
+                <CategoryList
+                  act={act}
+                  groups={data.all_supply_groups}
+                  selected={data.last_viewed_group}
+                />
+              </td>
+              <td style={{ width: '74%', verticalAlign: 'top' }}>
+                <PackBrowser act={act} data={data} />
+              </td>
+            </tr>
+          </tbody>
+        </table>
       )}
       <PackInformation info={data.supply_pack_info} />
 

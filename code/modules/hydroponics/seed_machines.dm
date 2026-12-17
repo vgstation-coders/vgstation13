@@ -318,88 +318,6 @@
 
 	return FALSE
 
-/obj/machinery/botany/Topic(href, href_list)
-
-	if(..())
-		return 1
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-
-	if(href_list["eject_packet"])
-		if(!loaded_seed)
-			return
-		loaded_seed.forceMove(get_turf(src))
-
-		if(loaded_seed.seed.name == "new line" || isnull(SSplant.seeds[loaded_seed.seed.name]))
-			loaded_seed.seed.uid = SSplant.seeds.len + 1
-			loaded_seed.seed.name = "[loaded_seed.seed.uid]"
-			SSplant.seeds[loaded_seed.seed.name] = loaded_seed.seed
-
-		loaded_seed.update_seed()
-		visible_message("[bicon(src)] [src] beeps and spits out [loaded_seed].")
-
-		loaded_seed = null
-
-	if(href_list["eject_disk"])
-		if(!loaded_disk)
-			return
-		loaded_disk.forceMove(get_turf(src))
-		visible_message("[bicon(src)] [src] beeps and spits out [loaded_disk].")
-
-		loaded_disk = null
-
-	usr.set_machine(src)
-	src.add_fingerprint(usr)
-
-/obj/machinery/botany/extractor/Topic(href, href_list)
-
-	if(..())
-		return 1
-
-	usr.set_machine(src)
-	src.add_fingerprint(usr)
-
-	if(href_list["scan_genome"])
-
-		if(!loaded_seed)
-			return
-
-		last_action = world.time
-		active = 1
-
-		if(loaded_seed && loaded_seed.seed)
-			genetics = loaded_seed.seed
-
-		QDEL_NULL(loaded_seed)
-
-	if(href_list["get_gene"])
-
-		if(!genetics || !loaded_disk)
-			return
-
-		last_action = world.time
-		active = 1
-
-		var/datum/plantgene/P = genetics.get_gene(href_list["get_gene"])
-		if(!P)
-			return
-		loaded_disk.genes += P
-
-		loaded_disk.genesource = "[genetics.display_name]"
-		if(!genetics.roundstart)
-			loaded_disk.genesource += " (variety #[genetics.uid])"
-
-		loaded_disk.name += " ([href_list["get_gene"]], #[genetics.uid])"
-		loaded_disk.desc += " The label reads 'gene [href_list["get_gene"]], sampled from [genetics.display_name]'."
-		eject_disk = 1
-
-	if(href_list["clear_buffer"])
-		if(!genetics)
-			return
-		genetics = null
-	return 1
-
 // Fires an extracted trait into another packet of seeds with a chance
 // of destroying it based on the size/complexity of the plasmid.
 /obj/machinery/botany/editor
@@ -507,50 +425,6 @@
 		return TRUE
 
 	return FALSE
-
-/obj/machinery/botany/editor/Topic(href, href_list)
-
-	if(..())
-		return 1
-
-	if( href_list["change_splice_amount"])
-		var/new_amount = input(usr, "Enter the number of times to perform the SPLICE command: (Between 1 and 10)","Enter Multsplice Coefficient",times_to_splice) as num
-		new_amount = clamp(1,new_amount,10)
-		times_to_splice = new_amount
-
-	if(href_list["apply_gene"])
-		if(!loaded_disk || !loaded_seed)
-			return
-
-		last_action = world.time
-		active = 1
-
-		if(!isnull(SSplant.seeds[loaded_seed.seed.name]))
-			loaded_seed.seed = loaded_seed.seed.diverge(1)
-			loaded_seed.seed_type = loaded_seed.seed.name
-			loaded_seed.update_seed()
-
-		if(prob(loaded_seed.modified))
-			failed_task = 1
-			loaded_seed.modified = 101
-
-		for(var/datum/plantgene/gene in loaded_disk.genes)
-			if(mode == GENEGUN_MODE_SPLICE)
-				for(var/i = 0, i < times_to_splice, i++) //multisplice
-					loaded_seed.seed.apply_gene(gene, mode, usr)
-			else
-				loaded_seed.seed.apply_gene(gene, mode, usr)
-
-	else if(href_list["toggle_mode"])
-		switch(mode)
-			if(GENEGUN_MODE_SPLICE)
-				mode = GENEGUN_MODE_PURGE
-			if(GENEGUN_MODE_PURGE)
-				mode = GENEGUN_MODE_SPLICE
-
-	usr.set_machine(src)
-	src.add_fingerprint(usr)
-	return 1
 
 /obj/machinery/botany/editor/process()
 	if(!active)

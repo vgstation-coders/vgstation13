@@ -1,6 +1,5 @@
 import { useBackend } from '../backend';
-import { ClassicButton, ClassicWindow } from '../layouts';
-import { sanitizeText } from '../sanitize';
+import { ClassicButton, ClassicGasName, ClassicWindow } from '../layouts';
 
 type Gas = {
   id: string;
@@ -10,9 +9,6 @@ type Gas = {
 type Data = {
   gases: Gas[];
 };
-
-const gasName = (name: string) =>
-  sanitizeText(name, false, ['b', 'i', 'u', 'span', 'sub', 'sup', 'br']);
 
 export const XgmData = () => {
   const { act, data } = useBackend<Data>();
@@ -55,10 +51,9 @@ export const XgmData = () => {
       <div className="itemGroup">
         {gases.map((gas) => (
           <div className="item" key={gas.id}>
-            <div
-              className="itemLabel"
-              dangerouslySetInnerHTML={{ __html: gasName(gas.name) }}
-            />
+            <div className="itemLabel">
+              <ClassicGasName name={gas.name} />
+            </div>
             <div className="itemContent">
               <ClassicButton
                 icon="pencil"
