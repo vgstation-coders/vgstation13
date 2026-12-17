@@ -201,7 +201,7 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 /// TRUE when this mob would take its random wander step now: the gates of the
 /// pre-port Life() wander. Life() and the tree's wander leaf share it.
 /mob/living/simple_animal/proc/can_wander()
-	if((client && !deny_client_move) || stop_automated_movement || !wander || anchored || ckey != null || (flags & INVULNERABLE))
+	if((client && !deny_client_move) || integratedpai || stop_automated_movement || !wander || anchored || ckey != null || (flags & INVULNERABLE))
 		return FALSE
 	//This is so it only moves if it's not inside a closet, gentics machine, etc.
 	return isturf(loc) && canmove
@@ -624,6 +624,8 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 
 
 /mob/living/simple_animal/attackby(var/obj/item/O, var/mob/user, var/no_delay = FALSE, var/originator = null)
+	if(try_insert_pai(O, user))
+		return TRUE
 	if(istype(O, /obj/item/stack/medical))
 		user.delayNextAttack(4)
 		if(stat != DEAD)

@@ -107,7 +107,8 @@
 		open = TRUE
 		openDuringInit = 0
 
-	build_network()
+	// No build_network() here: at round start a neighbouring pipe may not have found its own nodes yet, and the
+	// network would miss whatever is past it. SSpipenet builds every network once all atmos machines are initialized.
 	update_icon()
 
 /obj/machinery/atmospherics/binary/valve/digital		// can be controlled by AI
