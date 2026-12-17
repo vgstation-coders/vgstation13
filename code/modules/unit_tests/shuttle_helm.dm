@@ -766,13 +766,19 @@
 #if MAP_OVERRIDE == 19
 // While the Recall Jump charges, the Odyssey can only head for the outpost or stay put: under way it can still drop out,
 // but stopped or docked it can't set out into deep space, and flown by hand it arrives nowhere but the outpost
+/datum/unit_test/shuttle_helm/odyssey_recall_jump
+	uses_test_area = FALSE // The Odyssey has no test area
+
 /datum/unit_test/shuttle_helm/odyssey_recall_jump/start()
 	var/datum/shuttle/odyssey/S = odyssey_shuttle
 	var/datum/overmap_object/ship/O = S?.overmap_ship
 	TEST_ASSERT(O?.parking_port, "The Odyssey should be on the chart, with a parking spot")
 	var/obj/docking_port/destination/outpost = locate(/obj/docking_port/destination/odyssey/outpost)
 	TEST_ASSERT(outpost, "Found no NT Outpost dock for the Odyssey")
-	var/obj/docking_port/destination/elsewhere = allocate(/obj/docking_port/destination, get_test_turf(5, 5))
+	// Only the stand-in dock's type matters, so it goes in a corner of the ship's z-level, off the ship
+	var/turf/far = locate(world.maxx - 1, world.maxy - 1, S.linked_port.z)
+	TEST_ASSERT(far && !S.has_area(far.loc), "Found no turf off the ship for a stand-in dock")
+	var/obj/docking_port/destination/elsewhere = allocate(/obj/docking_port/destination, far)
 	var/old_state = O.state
 	var/old_jump = S.bluespace_jump_state
 
