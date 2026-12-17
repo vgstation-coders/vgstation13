@@ -145,7 +145,7 @@
 	rotate_ccw()
 
 /obj/structure/bed/chair/relayface(var/mob/living/user, direction) //ALSO for vehicles!
-	if(!rotates_anchored || user.incapacitated())
+	if((anchored && !rotates_anchored) || user.incapacitated())
 		return
 	change_dir(direction)
 	return 1
@@ -761,6 +761,8 @@
 	. = ..()
 
 /obj/structure/bed/chair/handrail/AltClick(mob/user as mob)
+	if(anchored)
+		return ..() // Bolted down: buckle in like any other chair
 	if(!Adjacent(user) || user.incapacitated())
 		return
 	rotate_ccw()
