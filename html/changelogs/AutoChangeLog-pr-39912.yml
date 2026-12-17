@@ -1,0 +1,8 @@
+author: DamianX
+delete-after: true
+changes:
+- bugfix: Bolted-down handrails can no longer be rotated. Unwrench them first.
+- bugfix: Alt-clicking a bolted handrail buckles you in, like other chairs.
+- tweak: Handrails must be wrenched down before anyone can be buckled to them.
+- bugfix: Dragging things onto a handrail from a distance no longer shifts them out
+    of place.
