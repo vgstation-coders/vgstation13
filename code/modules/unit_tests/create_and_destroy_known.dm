@@ -6,6 +6,8 @@
 		// Held by /datum/radio_frequency.devices[][]
 		/obj/item/device/assembly/signaler,
 		/obj/item/device/assembly/signaler/signaler_button,
+		/obj/effect/spawner/newbomb, // Its bomb has a signaler
+		/obj/effect/spawner/newbomb/radio,
 		/obj/item/device/deskbell/signaler,
 		/obj/item/device/deskbell/signaler/brig,
 		/obj/item/device/deskbell/signaler/cargo,
@@ -211,11 +213,6 @@
 		/obj/mecha/combat/marauder,
 		/obj/mecha/combat/marauder/mauler,
 		/obj/mecha/combat/marauder/series,
-		// Held by /obj/item/device/transfer_valve/mediumsize.attached_device
-		/obj/effect/spawner/newbomb,
-		/obj/effect/spawner/newbomb/proximity,
-		/obj/effect/spawner/newbomb/radio,
-		/obj/effect/spawner/newbomb/timer,
 		// Left in machines[]
 		/obj/machinery/computer/pod,
 		/obj/machinery/computer/pod/old,
