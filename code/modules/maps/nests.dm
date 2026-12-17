@@ -26,6 +26,7 @@
 /obj/abstract/map/nest/proc/ticker()
 	if(gcDestroyed)
 		return
+	pop = 0 // A fresh count each time: a running total soon leaves pop_min to pop_max for good
 	for(var/mob/M in get_area(src))
 		if(istype(M, mob_type))
 			pop++
