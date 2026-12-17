@@ -28,8 +28,8 @@
 
 var/explosion_shake_message_cooldown = 0
 
-// Explosions that went off in the last 10 seconds, as list(epicenter, range, time it stops counting). A shuttle won't
-// set off while one is going off around it, see /datum/shuttle/proc/flight_refusal().
+// Explosions that went off in the last 10 seconds, as list(epicenter, range, time it stops counting). The Odyssey
+// won't set off while one is going off around it, see /datum/shuttle/odyssey/flight_refusal().
 var/list/recent_explosions = list()
 
 /proc/note_explosion(turf/epicenter, range)

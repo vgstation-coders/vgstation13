@@ -287,79 +287,28 @@
 		if(after[S] < before[S])
 			TEST_FAIL("[S.name] lost [before[S] - after[S]] of its [before[S]] machines and structures when [reason]")
 
-// A shuttle mustn't fly off while a bomb goes off aboard, e.g. because the blast EMP'd its console (#39588).
-// It's refused both when the flight is asked for and when a countdown that started before the blast runs out.
-/datum/unit_test/shuttle_explosion_refusal
+// Only the Odyssey and Theseus refuse to fly while a bomb goes off aboard (see /datum/shuttle/odyssey/flight_refusal()).
+// Every other shuttle flies as before, the emergency shuttle included.
+/datum/unit_test/shuttle_explosion_ignored
+	uses_test_area = FALSE
 
-/datum/unit_test/shuttle_explosion_refusal/start()
-	var/datum/shuttle/S
-	var/obj/docking_port/destination/D
-	var/turf/aboard
-	for(var/datum/shuttle/candidate in shuttles)
-		if(!candidate.linked_port || !candidate.current_port || candidate.destination_port || candidate.lockdown)
+/datum/unit_test/shuttle_explosion_ignored/start()
+	var/list/saved_explosions = recent_explosions.Copy()
+	var/checked = 0
+	for(var/datum/shuttle/S in shuttles)
+		if(S == map.ship_shuttle || !S.linked_port)
 			continue
-		aboard = locate(/turf) in candidate.shuttle_contents()
+		var/turf/aboard = locate(/turf) in S.shuttle_contents()
 		if(!aboard)
 			continue
-		for(var/obj/docking_port/destination/dest in candidate.docking_ports)
-			if(dest != candidate.current_port && !dest.docked_with && !dest.require_admin_permission)
-				D = dest
-				break
-		if(D)
-			S = candidate
-			break
-	TEST_ASSERT_NOTNULL(S, "Found no shuttle with somewhere to fly to")
-
-	var/list/saved_explosions = recent_explosions.Copy()
-	recent_explosions.Cut()
-	var/obj/docking_port/destination/start_port = S.current_port
-
-	var/reason = S.flight_refusal(D)
-	if(reason)
-		TEST_FAIL("[S.name] refused to fly to [D.areaname] with no explosion around: [reason]")
-
-	// The bomb goes off first
-	note_explosion(aboard, 1)
-	if(!S.flight_refusal(D))
-		TEST_FAIL("[S.name] would fly to [D.areaname] while a bomb goes off aboard")
-	if(S.travel_to(D) || S.destination_port)
-		TEST_FAIL("[S.name] set off for [D.areaname] while a bomb went off aboard")
-		S.cancel_flight()
-
-	// One somewhere else doesn't count, nor does one that went off over 10 seconds ago.
-	// Somewhere else is the middle of the test area: nothing is put there, and no shuttle is within its range.
-	recent_explosions.Cut()
-	note_explosion(get_test_centre(), 1)
-	recent_explosions += list(list(aboard, 1, world.time - 1))
-	reason = S.flight_refusal(D)
-	if(reason)
-		TEST_FAIL("[S.name] refused to fly to [D.areaname] because of an explosion elsewhere or long gone: [reason]")
-
-	// The countdown has started when the bomb goes off
-	recent_explosions.Cut()
-	var/old_delay = S.pre_flight_delay
-	var/old_cooldown = S.cooldown
-	var/old_last_moved = S.last_moved
-	S.pre_flight_delay = 2
-	S.cooldown = 0
-	S.last_moved = 0
-	S.travel_to(D)
-	if(S.destination_port != D)
-		TEST_FAIL("[S.name] didn't start its countdown to [D.areaname], can't check the blast during it")
-	note_explosion(aboard, 1)
-	sleep(5)
-	if(S.destination_port || S.moving || S.current_port != start_port)
-		TEST_FAIL("[S.name] left for [D.areaname] when its countdown ran out while a bomb was going off aboard")
-	S.pre_flight_delay = old_delay
-	S.cooldown = old_cooldown
-	S.last_moved = old_last_moved
-
-	// Put everything back
-	if(S.destination_port)
-		S.cancel_flight()
-	if(S.current_port != start_port && !start_port.docked_with)
-		S.move_to_dock(start_port)
+		recent_explosions.Cut()
+		note_explosion(aboard, 1)
+		var/reason = S.flight_refusal(S.current_port || S.linked_port)
+		if(reason)
+			TEST_FAIL("[S.name] refused to fly while a bomb went off aboard, which only the ship should: [reason]")
+		checked++
 	recent_explosions = saved_explosions
+	TEST_ASSERT(checked, "Found no shuttle to check")
 
 // No shuttle may get stuck because of a landing zone conflict. For every shuttle A that can fly to planets:
 // A plots a course to a planet, then another shuttle B lands right where A planned to land.
@@ -483,11 +432,82 @@
 		CHECK_TICK
 	return vz
 
-// On the Odyssey, the Recall Jump starts by itself once nobody aboard has been able to call it for a while, e.g. because
-// the bridge communications console lost its power to the blast that wrecked the engine. See check_comms_outage().
 // Only the Odyssey compiles its shuttles.
 #ifdef MAP_OVERRIDE
 #if MAP_OVERRIDE == 19
+// The Odyssey mustn't fly off while a bomb goes off aboard, e.g. because the blast EMP'd its console (#39588).
+// It's refused both when the flight is asked for and when a countdown that started before the blast runs out.
+/datum/unit_test/odyssey_explosion_refusal
+	uses_test_area = FALSE
+
+/datum/unit_test/odyssey_explosion_refusal/start()
+	var/datum/shuttle/odyssey/S = odyssey_shuttle
+	TEST_ASSERT(S && S.linked_port && S.current_port && !S.destination_port && !S.lockdown, "The ship isn't docked and free to fly")
+	var/turf/aboard = locate(/turf) in S.shuttle_contents()
+	TEST_ASSERT_NOTNULL(aboard, "Found no turf aboard the ship")
+	var/obj/docking_port/destination/D
+	for(var/obj/docking_port/destination/dest in S.docking_ports)
+		if(dest != S.current_port && !dest.docked_with && !dest.require_admin_permission)
+			D = dest
+			break
+	TEST_ASSERT_NOTNULL(D, "The ship has nowhere to fly to")
+	// Somewhere else is a corner of the ship's z-level, out of the ship's reach
+	var/turf/elsewhere = locate(world.maxx - 1, world.maxy - 1, S.linked_port.z)
+	for(var/turf/T in trange(1, elsewhere))
+		TEST_ASSERT(!S.has_area(T.loc), "The ship is at [elsewhere.x],[elsewhere.y], can't check a blast elsewhere")
+
+	var/list/saved_explosions = recent_explosions.Copy()
+	recent_explosions.Cut()
+	var/obj/docking_port/destination/start_port = S.current_port
+
+	var/reason = S.flight_refusal(D)
+	if(reason)
+		TEST_FAIL("[S.name] refused to fly to [D.areaname] with no explosion around: [reason]")
+
+	// The bomb goes off first
+	note_explosion(aboard, 1)
+	if(!S.flight_refusal(D))
+		TEST_FAIL("[S.name] would fly to [D.areaname] while a bomb goes off aboard")
+	if(S.travel_to(D) || S.destination_port)
+		TEST_FAIL("[S.name] set off for [D.areaname] while a bomb went off aboard")
+		S.cancel_flight()
+
+	// One somewhere else doesn't count, nor does one that went off over 10 seconds ago
+	recent_explosions.Cut()
+	note_explosion(elsewhere, 1)
+	recent_explosions += list(list(aboard, 1, world.time - 1))
+	reason = S.flight_refusal(D)
+	if(reason)
+		TEST_FAIL("[S.name] refused to fly to [D.areaname] because of an explosion elsewhere or long gone: [reason]")
+
+	// The countdown has started when the bomb goes off
+	recent_explosions.Cut()
+	var/old_delay = S.pre_flight_delay
+	var/old_cooldown = S.cooldown
+	var/old_last_moved = S.last_moved
+	S.pre_flight_delay = 2
+	S.cooldown = 0
+	S.last_moved = 0
+	S.travel_to(D)
+	if(S.destination_port != D)
+		TEST_FAIL("[S.name] didn't start its countdown to [D.areaname], can't check the blast during it")
+	note_explosion(aboard, 1)
+	sleep(5)
+	if(S.destination_port || S.moving || S.current_port != start_port)
+		TEST_FAIL("[S.name] left for [D.areaname] when its countdown ran out while a bomb was going off aboard")
+	S.pre_flight_delay = old_delay
+	S.cooldown = old_cooldown
+	S.last_moved = old_last_moved
+
+	// Put everything back
+	if(S.destination_port)
+		S.cancel_flight()
+	if(S.current_port != start_port && !start_port.docked_with)
+		S.move_to_dock(start_port)
+	recent_explosions = saved_explosions
+
+// On the Odyssey, the Recall Jump starts by itself once nobody aboard has been able to call it for a while, e.g. because
+// the bridge communications console lost its power to the blast that wrecked the engine. See check_comms_outage().
 /datum/unit_test/odyssey_comms_outage_jump
 	uses_test_area = FALSE
 
