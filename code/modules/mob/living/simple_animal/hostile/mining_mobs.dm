@@ -850,7 +850,8 @@
 	var/possessed_ore
 
 /mob/living/simple_animal/hostile/asteroid/rockernaut/use_hostile_tree()
-	return ..(bt_idle_hostile_work_tree())
+	// The boss is ranged: its charge is its OpenFire().
+	return ..(bt_idle_hostile_work_tree(ranged = ranged_mode(), retreat_distance = retreat_distance ? retreat_distance : 0))
 
 /mob/living/simple_animal/hostile/asteroid/rockernaut/ai_idle_work()
 	if(client)
