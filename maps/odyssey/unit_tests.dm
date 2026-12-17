@@ -373,8 +373,9 @@
 	O.anchor = old_anchor
 	S.ship_home_port = old_home
 
-// The Hospital Ship and the Research Vessel each run on their own grid, keep their own air, light every room and fit every
-// Reef berth they can use alongside the other shuttles. The Cargo Freighter is powered and flies for free.
+// The Hospital Ship and the Research Vessel each run on their own grid, keep their own air, light every room, can hail and
+// be hailed, and fit every Reef berth they can use alongside the other shuttles. The Cargo Freighter is powered and flies
+// for free.
 /datum/unit_test/odyssey_ship
 	abstract_type = /datum/unit_test/odyssey_ship
 	uses_test_area = FALSE // They check the map's real shuttles, and the Odyssey has no test area
@@ -727,6 +728,48 @@
 		SSlighting.fire(FALSE, FALSE)
 
 #undef ODYSSEY_SHIP_MIN_LIGHT
+
+//////////////////////////////
+// Hailing
+//////////////////////////////
+
+// Each ship has a hailing console and pad that call from it, and spare Hail Pager Cartridges aboard that follow it. The
+// chief medical officer's and research director's cartridges follow their department's ship wherever they're made.
+/datum/unit_test/odyssey_ship/hailing/start()
+	var/list/head_pdas = list()
+	head_pdas[hospital_shuttle] = /obj/item/device/pda/heads/cmo
+	head_pdas[research_vessel_shuttle] = /obj/item/device/pda/heads/rd
+	for(var/datum/shuttle/S in grid_ships())
+		if(!S.linked_area)
+			TEST_FAIL("[S.name] isn't on the map")
+			continue
+		var/list/consoles = aboard(S, /obj/machinery/computer/hailing)
+		if(!consoles.len)
+			TEST_FAIL("[S.name] has no hailing console")
+		for(var/obj/machinery/computer/hailing/C in consoles)
+			if(C.get_ship() != S)
+				TEST_FAIL("[S.name]'s [at(C)] calls from the [hail_ship_name(C.get_ship())]")
+		if(!length(aboard(S, /obj/machinery/hologram/hailing_pad)))
+			TEST_FAIL("[S.name] has no hailing pad")
+		var/spares = 0
+		for(var/obj/item/weapon/cartridge/cart in hail_cartridges)
+			var/turf/T = get_turf(cart)
+			if(!T || !S.has_area(T.loc))
+				continue
+			spares++
+			if(cart.get_hail_shuttle() != S)
+				TEST_FAIL("The [cart.name] at [T.x],[T.y] aboard [S.name] follows the [hail_ship_name(cart.get_hail_shuttle())]")
+		if(!spares)
+			TEST_FAIL("[S.name] has no spare Hail Pager Cartridge aboard")
+
+		var/pda_type = head_pdas[S]
+		var/obj/item/device/pda/P = new pda_type(null) // Made off any ship
+		var/obj/item/weapon/cartridge/head_cart = P.cartridge
+		if(!head_cart?.has_hail_alerts())
+			TEST_FAIL("The [P.name]'s cartridge has no Hail Alerts")
+		else if(head_cart.get_hail_shuttle() != S)
+			TEST_FAIL("The [P.name]'s Hail Alerts follow the [hail_ship_name(head_cart.get_hail_shuttle())], not [S.name]")
+		qdel(P)
 
 //////////////////////////////
 // Reef berths

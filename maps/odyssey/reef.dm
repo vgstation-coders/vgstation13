@@ -292,3 +292,30 @@ var/global/datum/shuttle/research_vessel/research_vessel_shuttle = new(starting_
 /obj/machinery/computer/shuttle_control/research_vessel/New()
 	link_to(research_vessel_shuttle)
 	. = ..()
+
+// The chief medical officer and the research director hear when another ship hails their department's ship
+// (code/game/machinery/hailing.dm). Their cartridges follow that ship wherever they join, until swiped at a hailing console.
+// Spare Hail Pager Cartridges are mapped aboard both ships for whoever flies them.
+/obj/item/device/pda/heads/cmo/New()
+	default_cartridge = /obj/item/weapon/cartridge/cmo/hailing
+	..()
+
+/obj/item/device/pda/heads/rd/New()
+	default_cartridge = /obj/item/weapon/cartridge/rd/hailing
+	..()
+
+/obj/item/weapon/cartridge/cmo/hailing
+	desc = "Includes Hail Alerts for the Hospital Ship."
+
+/obj/item/weapon/cartridge/cmo/hailing/New()
+	starting_apps += /datum/pda_app/cart/hail_alerts
+	..()
+	hail_shuttle = hospital_shuttle
+
+/obj/item/weapon/cartridge/rd/hailing
+	desc = "Includes Hail Alerts for the Research Vessel."
+
+/obj/item/weapon/cartridge/rd/hailing/New()
+	starting_apps += /datum/pda_app/cart/hail_alerts
+	..()
+	hail_shuttle = research_vessel_shuttle
