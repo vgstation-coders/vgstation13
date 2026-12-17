@@ -113,21 +113,21 @@
 
 	if(!S.move_to_dock(B, ignore_innacuracy = TRUE) || S.current_port != B)
 		TEST_FAIL("[label]: couldn't move to [B.areaname]")
-		remove_fixtures(fixtures)
+		remove_fixtures(fixtures, S, home)
 		return
 	for(var/datum/shuttle/C in carried)
 		if(C.current_port != carried[C] || !S.has_area(get_area(C.current_port)))
 			TEST_FAIL("[label]: [C.name] didn't come along to [B.areaname]")
 	if(!S.move_to_dock(A, ignore_innacuracy = TRUE) || S.current_port != A)
 		TEST_FAIL("[label]: couldn't move back to [A.areaname] from [B.areaname]")
-		remove_fixtures(fixtures)
+		remove_fixtures(fixtures, S, home)
 		return
 	if(get_turf(S.linked_port) != home)
 		TEST_FAIL("[label]: came back to [describe_turf(get_turf(S.linked_port), home)], not to where it left from ([home.x],[home.y],[home.z])")
 
 	compare(here_before, take_snapshot(here, home, here_before), "[label]: back at [A.areaname]")
 	compare(there_before, take_snapshot(there, landing_origin, there_before, crushed), "[label]: left behind at [B.areaname]")
-	remove_fixtures(fixtures)
+	remove_fixtures(fixtures, S, home)
 	var/list/summary = list()
 	for(var/field in trip_counts)
 		summary += "[field] [trip_counts[field]]"
@@ -162,9 +162,14 @@
 		TEST_FAIL("Couldn't connect a canister to a connector port on [S.name]")
 	. += list(F, port, C)
 
-/datum/unit_test/shuttle_round_trip/proc/remove_fixtures(list/fixtures)
+// Takes the fixtures away again. Their turfs are only S's while it sits at home, where add_fixtures() found them: with S
+// stranded elsewhere by a failed trip, they're the ground it left, whose own decals and holes stay.
+/datum/unit_test/shuttle_round_trip/proc/remove_fixtures(list/fixtures, datum/shuttle/S, turf/home)
+	var/at_home = get_turf(S.linked_port) == home
 	for(var/atom/thing in fixtures)
 		if(isturf(thing))
+			if(!at_home)
+				continue
 			var/turf/T = thing
 			T.ClearDecals()
 			T.remove_bullet_marks()
