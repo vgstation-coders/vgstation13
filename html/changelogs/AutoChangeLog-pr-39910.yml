@@ -1,6 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- rscadd: Wall star maps on every station now show the local sector and what the Deep
-    Space Scanner has found.
-- imageadd: Added star map sprites for Asteroid, Jungle and Snow Station.

@@ -1,6 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Canisters stay connected to their connector ports when a shuttle moves.
-- bugfix: Catwalk decals, bullet holes, wall engravings and half-built walls survive
-    shuttle moves.
