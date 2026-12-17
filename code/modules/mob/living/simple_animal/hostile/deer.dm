@@ -33,7 +33,6 @@
 					hold_while_target_alive = TRUE,
 				)),
 			),
-			bt_hostile_combat_branch(),
 		),
 		bt_target_finder(),
 	))
@@ -43,6 +42,11 @@
 		return
 	var/mob/living/living_target = target
 	if(!is_spooked(living_target))
+		// Legacy GiveTarget() kept no target unless the deer got spooked: deer
+		// never attack. Forget it so the deer keeps wandering and rolls again on
+		// the next scan.
+		if(ai_controller)
+			ai_controller.clear_blackboard_key(BB_TARGET)
 		return
 	var/list/can_see = view(src, vision_range)
 	get_spooked(living_target)
