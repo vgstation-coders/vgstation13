@@ -2,12 +2,12 @@
 
 Python scripts that run vgstation13 on [vgstation-coders/OpenDream](https://github.com/vgstation-coders/OpenDream), on a Linux box under a normal user account with no root access. They're the OpenDream counterpart of `tools/Watchdog` (BYOND only), and speak the same protocol to the game: the `force_restart` and `ping` topics, and the `data/UPDATE_READY.txt` / `data/SERVER_READY.txt` handshake in `code/modules/ext_scripts/watchdog.dm`. They provide:
 
-- **Crash watchdog.** `od-supervise` restarts the server after any exit. `od-watchdog` also kills and restarts it if it stops answering world topics (a hang) or never finishes booting.
+- **Crash watchdog.** `od-supervise` runs the server and restarts it after any exit. It also kills and restarts it if it stops answering world topics (a hang) or never finishes booting.
 - **Automatic updater.** Every 15 minutes, `od-update` checks `vgstation-coders/OpenDream` `master` and `vgstation-coders/vgstation13` `Bleeding-Edge`. When either has new commits, it builds the engine, compiles the game and stages the result as a new release.
-- **Post-round reset.** vgstation13's `/world/Reboot()` doesn't call the native reboot. It sets `force_restart`, expecting an external watchdog to restart the process. `od-watchdog` polls that and restarts the server at round end, and a staged update goes live during that restart.
+- **Post-round reset.** vgstation13's `/world/Reboot()` doesn't call the native reboot. It sets `force_restart`, expecting an external watchdog to restart the process. `od-supervise` polls that and restarts the server at round end, and a staged update goes live during that restart.
 - **Rollback.** If a new release fails to boot 3 times in a row, the server goes back to the previous release, and the updater skips the bad one until new commits arrive.
 
-Everything runs from the user's crontab, so nothing needs root. Cron starts `od-supervise` and `od-watchdog` at boot and checks every minute that both are still running. They keep running after you log out. (systemd user services would need root to turn on lingering, and stop at logout without it.)
+Everything runs from the user's crontab, so nothing needs root. Cron starts `od-supervise` at boot and checks every minute that it's still running. It keeps running after you log out, and the server can't outlive it. (systemd user services would need root to turn on lingering, and stop at logout without it.)
 
 ## Install
 
@@ -16,7 +16,7 @@ git clone --depth 1 --branch Bleeding-Edge https://github.com/vgstation-coders/v
 python3 /tmp/vg-tools/tools/opendream_server/install.py
 ```
 
-Everything is plain Python 3 (3.9 or later, with only the standard library), plus `git` and `crontab`. `install.py` installs a private .NET 10 SDK under `~/od/dotnet` (downloaded from Microsoft and checked against its published SHA-512) and the scripts under `~/od/bin`. It adds its block to the user's crontab, builds the first release in the background (a few minutes), and starts the server. Re-run it to upgrade the scripts: the server keeps running, and the new scripts take over at its next restart. It keeps `~/od/od.conf`, everything under `~/od/shared`, and any other crontab entries. An install of the earlier shell-script version is upgraded in place the same way.
+Everything is plain Python 3 (3.9 or later, with only the standard library), plus `git` and `crontab`. `install.py` installs a private .NET 10 SDK under `~/od/dotnet` (downloaded from Microsoft and checked against its published SHA-512) and the scripts under `~/od/bin`. It adds its block to the user's crontab, builds the first release in the background (a few minutes), and starts the server. Re-run it to upgrade the scripts: the server keeps running, and the new scripts take over at its next restart. It keeps `~/od/od.conf`, everything under `~/od/shared`, and any other crontab entries.
 
 ### rust_g
 
@@ -28,7 +28,7 @@ vgstation13 loads rust_g (`librust_g64.so`) for sprite sheets, logging, HTTP and
 
 | Command | What it does |
 | --- | --- |
-| `odctl status` | Supervisor, watchdog, server, cron, releases, players online, recent events |
+| `odctl status` | Supervisor, server, cron, releases, players online, recent events |
 | `odctl logs [-f]` | Current server log |
 | `odctl events` | Lifecycle history: starts, exits, round resets, hang kills, updates, rollbacks |
 | `odctl restart` | Restart now (applies a staged update) |
@@ -42,8 +42,8 @@ vgstation13 loads rust_g (`librust_g64.so`) for sprite sheets, logging, HTTP and
 ## How an update goes live
 
 1. `od-update` builds `releases/od<sha>-vg<sha>/` and points `~/od/staged` at it.
-2. If nobody is online, it restarts the server right away. Otherwise it writes `data/UPDATE_READY.txt`. vgstation13 then announces the update, ends the round early if everyone leaves, and writes `data/SERVER_READY.txt` when the round is over.
-3. `od-watchdog` sees `SERVER_READY.txt` (or `force_restart` after a normal round end) and stops the server. It also stops it if everyone leaves before the round starts and nobody comes back for `EMPTY_UPDATE_RESTART` seconds (5 minutes by default), because an empty lobby never starts the round the game waits for. `od-supervise` starts it again, and on the way `od-run` moves `current` to the staged release and keeps the old one as `previous`.
+2. `od-supervise` sees it at its next poll of the world. If nobody is online, it restarts the server right away. Otherwise it writes `data/UPDATE_READY.txt`. vgstation13 then announces the update, ends the round early if everyone leaves, and writes `data/SERVER_READY.txt` when the round is over.
+3. `od-supervise` sees `SERVER_READY.txt` (or `force_restart` after a normal round end) and stops the server. It also stops it if everyone leaves before the round starts and nobody comes back for `EMPTY_UPDATE_RESTART` seconds (5 minutes by default), because an empty lobby never starts the round the game waits for. It starts the server again, and on the way moves `current` to the staged release and keeps the old one as `previous`.
 
 ## Layout (`~/od`)
 
@@ -62,8 +62,8 @@ vgstation13 loads rust_g (`librust_g64.so`) for sprite sheets, logging, HTTP and
 | `logs/server/` | One log per server run; `latest.log` is the current one |
 | `logs/update/` | One log per build |
 | `logs/events.log` | Lifecycle history |
-| `logs/od-supervise.out`, `logs/od-watchdog.out` | The daemons' own output |
-| `state/` | Locks, the running server's process group (`server.pid`), watchdog and rollback bookkeeping. `bad_releases` lists releases the updater skips; `hold` means `odctl stop` is in effect. |
+| `logs/od-supervise.out` | The supervisor's own output |
+| `state/` | Locks, the supervisor's control socket (`control.sock`, used by `odctl`) and rollback bookkeeping (`failed_boots`). `bad_releases` lists releases the updater skips; `hold` means `odctl stop` is in effect. |
 
 ## Limits
 

@@ -15,7 +15,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import time
 import urllib.request
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -25,7 +24,7 @@ DOTNET_DIR = os.path.join(OD_ROOT, "dotnet")
 DOTNET_CHANNEL = "10.0"
 DOTNET_INDEX = "https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json"
 
-EXECUTABLES = ("od-run", "od-supervise", "od-watchdog", "od-update", "od-cron", "odctl")
+EXECUTABLES = ("od-supervise", "od-update", "od-cron", "odctl")
 MODULES = ("odlib.py",)
 # Left behind by the shell-script versions.
 OBSOLETE = ("od-lib.sh", "od_topic.py")
@@ -155,39 +154,6 @@ def install_crontab():
     subprocess.run(["crontab", "-"], input="\n".join(kept) + "\n", text=True, check=True)
 
 
-def daemon_processes(name):
-    """The pids of running copies of a daemon: shell-script or Python versions, run from ~/od/bin."""
-    path = os.path.join(BIN_DIR, name)
-    pids = []
-    for entry in os.listdir("/proc"):
-        if not entry.isdigit() or int(entry) == os.getpid():
-            continue
-        try:
-            with open(f"/proc/{entry}/cmdline", "rb") as f:
-                argv = f.read().split(b"\0")
-        except OSError:
-            continue
-        if (len(argv) >= 2 and argv[1].decode(errors="replace") == path
-                and re.fullmatch(r"(ba)?sh|python3(\.\d+)?", os.path.basename(argv[0].decode(errors="replace")))):
-            pids.append(int(entry))
-    return pids
-
-
-def restart_daemons(odlib):
-    """Stops the daemons so cron (or the start below) brings them back running the new scripts. The server
-    keeps running: the new supervisor starts a new run only once the current one ends."""
-    for name in odlib.DAEMONS:
-        for pid in daemon_processes(name):
-            try:
-                os.kill(pid, 15)
-            except OSError:
-                pass
-        for _ in range(20):
-            if not odlib.daemon_running(name):
-                break
-            time.sleep(0.5)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--no-start", action="store_true", help="install only; don't start the server")
@@ -203,13 +169,12 @@ def main():
     remove_systemd_units()
     install_crontab()
     odlib.log(f"Installed the server scripts from {HERE}")
-    restart_daemons(odlib)
 
     if not args.no_start:
         if not odlib.release_of("current") and not odlib.release_of("staged"):
             print("Building the first release in the background. Follow it with: odctl update-log")
             odlib.spawn_detached([os.path.join(BIN_DIR, "od-update")])
-        odlib.ensure_daemons()
+        odlib.ensure_supervisor()
 
 
 if __name__ == "__main__":

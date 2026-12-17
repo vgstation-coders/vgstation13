@@ -1,13 +1,13 @@
 """Shared settings and helpers for the vgstation13-on-OpenDream server scripts.
 
-Imported by od-run, od-supervise, od-watchdog, od-update, od-cron, odctl and install.py. Settings can be
+Imported by od-supervise, od-update, od-cron, odctl and install.py. Settings can be
 overridden in $OD_ROOT/od.conf (KEY=value lines; see od.conf.example).
 """
 import fcntl
+import json
 import os
 import re
 import shutil
-import signal
 import socket
 import struct
 import subprocess
@@ -47,10 +47,8 @@ DOTNET_ROOT = os.path.join(OD_ROOT, "dotnet")
 EVENTS_LOG = os.path.join(LOG_DIR, "events.log")
 DATA_DIR = os.path.join(SHARED_DIR, "data")
 
-DAEMONS = ("od-supervise", "od-watchdog")
-
-# od-run exits with this when there's nothing to run; od-supervise then waits instead of restarting.
-EXIT_NOTHING_TO_RUN = 78
+# od-supervise listens here for odctl, od-update and od-cron.
+CONTROL_SOCKET = os.path.join(STATE_DIR, "control.sock")
 
 component = "od"
 
@@ -245,7 +243,8 @@ def prune_releases():
             shutil.rmtree(path, ignore_errors=True)
 
 
-# --- Locks. Each daemon, and the updater, holds an flock on state/<name>.lock while it runs.
+# --- Locks. od-supervise holds an flock on state/od-supervise.lock for life, and the updater one on
+# state/update.lock while it runs.
 
 def try_lock(name):
     """Takes state/<name>.lock without waiting. Returns the open lock file (keep it open to hold the lock),
@@ -259,9 +258,9 @@ def try_lock(name):
     return f
 
 
-def daemon_running(name):
-    """Whether od-supervise, od-watchdog or the updater ("update") holds its lock."""
-    lock = try_lock(name)
+def updater_running():
+    """Whether od-update is running: it holds state/update.lock. (For od-supervise: supervisor_running().)"""
+    lock = try_lock("update")
     if lock is None:
         return True
     lock.close()
@@ -275,67 +274,49 @@ def spawn_detached(args, output=os.devnull):
                          start_new_session=True, close_fds=True)
 
 
-def ensure_daemons():
-    """Starts od-supervise and od-watchdog if they aren't running. Run every minute by cron."""
-    for name in DAEMONS:
-        if not daemon_running(name):
-            spawn_detached([os.path.join(BIN_DIR, name)], os.path.join(LOG_DIR, f"{name}.out"))
+# --- The supervisor. od-supervise is the only process that starts, stops or signals the server. Everything
+# else asks it to over state/control.sock: one JSON object per line in, one JSON line out.
+
+SUPERVISOR_TIMEOUT = 10
 
 
-# --- Process control. od-supervise runs each server run as its own process group (od-run and the server)
-# and records the group's id in state/server.pid.
-
-def alive(pid):
+def supervisor_request(cmd, **fields):
+    """Sends a command ("status", "restart") to od-supervise and returns its reply: a dict with "ok" and,
+    when that's false, "error". Raises OSError if the supervisor isn't running or doesn't answer."""
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+        sock.settimeout(SUPERVISOR_TIMEOUT)
+        sock.connect(CONTROL_SOCKET)
+        sock.sendall(json.dumps(dict(fields, cmd=cmd)).encode() + b"\n")
+        data = b""
+        while not data.endswith(b"\n"):
+            chunk = sock.recv(65536)
+            if not chunk:
+                break
+            data += chunk
     try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
+        reply = json.loads(data)
+    except ValueError:
+        reply = None
+    if not isinstance(reply, dict):
+        raise OSError(f"unexpected reply from od-supervise: {data[:100]!r}")
+    return reply
+
+
+def supervisor_running():
+    """Whether od-supervise is listening on its control socket. Only connects: it needn't answer."""
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+        sock.settimeout(2)
+        try:
+            sock.connect(CONTROL_SOCKET)
+        except OSError:
+            return False
     return True
 
 
-def server_pid():
-    """The process group of the current run, or None."""
-    pid = read_state("server.pid")
-    if pid.isdigit() and alive(int(pid)):
-        return int(pid)
-    return None
-
-
-def server_active():
-    return server_pid() is not None
-
-
-def stop_server():
-    """Stops the current run (SIGTERM, then SIGKILL after 60s). od-supervise starts the next run right away,
-    or waits if state/hold exists."""
-    pid = server_pid()
-    if pid is None:
-        return
-    touch(state_path("restart_now"))
-    try:
-        os.killpg(pid, signal.SIGTERM)
-    except OSError:
-        pass
-    for _ in range(60):
-        if not alive(pid):
-            return
-        time.sleep(1)
-    try:
-        os.killpg(pid, signal.SIGKILL)
-    except OSError:
-        pass
-
-
-def kill_server():
-    """Kills the current run outright, for a hung server. od-supervise restarts it after its delay."""
-    pid = server_pid()
-    if pid is not None:
-        try:
-            os.killpg(pid, signal.SIGKILL)
-        except OSError:
-            pass
+def ensure_supervisor():
+    """Starts od-supervise if it isn't running. Run every minute by cron."""
+    if not supervisor_running():
+        spawn_detached([os.path.join(BIN_DIR, "od-supervise")], os.path.join(LOG_DIR, "od-supervise.out"))
 
 
 # --- World topics
@@ -381,62 +362,13 @@ def send_topic(query, timeout=10.0, port=None):
     raise TopicError(f"unknown reply type 0x{kind:02x}")
 
 
-def player_count():
+def player_count(timeout=10, port=None):
     """The number of connected clients, or None if the server doesn't answer."""
     try:
-        reply = send_topic("ping", timeout=10)
+        reply = send_topic("ping", timeout, port)
     except (OSError, TopicError):
         return None
     # vgstation13's "ping" topic answers with the client count plus one.
     if isinstance(reply, int):
         return reply - 1
     return None
-
-
-# --- Runs
-
-def book_run_end(result, code, status):
-    """Called by od-supervise after each run: records how it ended, and rolls back to the previous release
-    when the current one keeps failing to boot."""
-    # state/run: "<start epoch> <release> <invocation id>", written by od-run once it's really starting.
-    parts = read_state("run").split()
-    if len(parts) < 3:
-        return
-    started, release, invocation = int(parts[0]), parts[1], parts[2]
-    duration = int(time.time()) - started
-    log(f"Server stopped after {duration}s: result={result} code={code} status={status} ({release})")
-
-    answered = read_state("answered")
-    boot_timeout = read_state("boot_timeout")
-    # odctl stop/restart leave this marker so a stop by hand isn't mistaken for a failed boot.
-    manual = os.path.exists(state_path("manual_stop"))
-    remove(state_path("manual_stop"))
-    if answered == invocation:
-        write_state("failed_boots", "0")
-        return
-    if manual:
-        return
-    # A run counts as a failed boot when the world never answered a topic and it either exited quickly or
-    # the watchdog killed it for taking too long to boot.
-    if duration >= conf["QUICK_EXIT_SECONDS"] and boot_timeout != invocation:
-        return
-
-    previous_failures = read_state("failed_boots")
-    failed = (int(previous_failures) if previous_failures.isdigit() else 0) + 1
-    write_state("failed_boots", str(failed))
-    limit = conf["FAILED_BOOTS_BEFORE_ROLLBACK"]
-    log(f"{release} failed to boot ({failed} of {limit} before rollback)")
-    if failed < limit:
-        return
-
-    current = release_of("current")
-    previous = release_of("previous")
-    if not previous or previous == current:
-        log(f"No previous release to roll back to; will keep retrying {release}")
-        return
-    current_name = os.path.basename(current) if current else release
-    append_state("bad_releases", f"{current_name} failed to boot {failed} times")
-    symlink(previous, os.path.join(OD_ROOT, "current"))
-    remove(os.path.join(OD_ROOT, "previous"))
-    write_state("failed_boots", "0")
-    log(f"Rolled back from {current_name} to {os.path.basename(previous)}; the updater will skip {current_name}")

@@ -1,22 +1,88 @@
 #!/usr/bin/env python3
-"""Keeps the server running: starts it, waits for it to exit for any reason (crash, round-end restart,
-watchdog kill, update), records how it ended, and starts it again.
+"""Runs the server and keeps it running. It's the only process that starts, signals or reaps the server.
 
 Cron starts it at boot and every minute (it exits at once if it's already running), so it needs no root and
-survives logouts. Stop the server with 'odctl stop' (holds it) rather than by killing this.
+survives logouts. For each run it switches to a staged release if there is one, starts the server, writes its
+output to a log under logs/server/, and every POLL_INTERVAL seconds asks the world for its "force_restart"
+topic, which vgstation13 uses to tell an external watchdog what to do. It stops the server when:
+  - force_restart is 1: the round ended and /world/Reboot() ran. vgstation13 doesn't call the native Reboot.
+  - data/SERVER_READY.txt exists: an update is waiting (data/UPDATE_READY.txt) and the round is over.
+  - a release is staged and nobody is online. With players online it writes data/UPDATE_READY.txt instead, so
+    vgstation13 announces the update and writes SERVER_READY.txt at round end; and once nobody has been online
+    for EMPTY_UPDATE_RESTART seconds it stops the server anyway, as an empty lobby never starts that round.
+    (The wait leaves time for the game to end an empty round and write SERVER_READY.txt itself.)
+  - 'odctl stop' creates state/hold, or 'odctl restart' or 'odctl rollback' asks it to.
+It kills the server when it stops answering HANG_FAILURES times in a row after the world has answered once
+(a hang), or doesn't answer within BOOT_TIMEOUT seconds of starting (the world never finished booting).
+After any exit it starts the server again: at once if it stopped the server itself, else after RESTART_DELAY.
+A release that keeps failing to boot is rolled back to the previous one.
+
+odctl talks to it over state/control.sock. The server can't outlive it, so stop the server with 'odctl stop'
+rather than by killing this. When install.py replaces this script or odlib.py, it re-executes itself between
+two runs, so an upgrade doesn't restart the server.
 """
+import fcntl
+import json
 import os
+import queue
+import re
+import select
 import signal
+import socket
 import subprocess
 import sys
+import threading
 import time
-import uuid
 
-sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+SCRIPT = os.path.realpath(__file__)
+
+
+def signature():
+    """Identifies this script and odlib.py as installed. install.py replaces files, so a new one differs."""
+    result = []
+    for path in (SCRIPT, os.path.join(os.path.dirname(SCRIPT), "odlib.py")):
+        try:
+            st = os.stat(path)
+            result.append((st.st_ino, st.st_size, st.st_mtime_ns))
+        except OSError:
+            result.append(None)
+    return tuple(result)
+
+
+# Taken before odlib is imported, so a new odlib.py installed in the meantime is still noticed.
+STARTUP_SIGNATURE = signature()
+
+sys.path.insert(0, os.path.dirname(SCRIPT))
 import odlib  # noqa: E402
 from odlib import log  # noqa: E402
 
+TICK = 1.0
 RESTART_DELAY = 15
+# How long the server gets to shut down after SIGTERM before it's killed. (OD_STOP_TIMEOUT is for tests.)
+STOP_TIMEOUT = float(os.environ.get("OD_STOP_TIMEOUT") or 60)
+
+HOLD = odlib.state_path("hold")
+SERVER_READY = os.path.join(odlib.DATA_DIR, "SERVER_READY.txt")
+UPDATE_READY = os.path.join(odlib.DATA_DIR, "UPDATE_READY.txt")
+HELD = "Not starting: the server was stopped with 'odctl stop'. Run 'odctl start' to bring it back."
+NOTHING_BUILT = "No release has been built yet. Run 'odctl update' to build one."
+
+# Robust colours its log output; strip that so the log files read cleanly.
+ANSI_COLOUR = re.compile(rb"\x1b\[[0-9;]*m")
+
+# The server is started through this, so the kernel kills it if the supervisor dies (PR_SET_PDEATHSIG = 1)
+# and two servers never fight over the ports. argv: supervisor pid, server, server arguments.
+LAUNCHER = """\
+import ctypes, os, signal, sys
+ctypes.CDLL(None, use_errno=True).prctl(1, int(signal.SIGKILL))
+if os.getppid() != int(sys.argv[1]):
+    sys.exit(1)
+os.execv(sys.argv[2], sys.argv[2:])
+"""
+
+
+class StartFailed(Exception):
+    pass
 
 
 def describe_exit(status):
@@ -31,55 +97,600 @@ def describe_exit(status):
     return ("success" if status == 0 else "exit-code"), "exited", str(status)
 
 
-def wait_for_orphan():
-    """A run left by an earlier supervisor (after an upgrade, or if it was killed) keeps going; wait for it
-    to end rather than starting a second server."""
-    orphan = odlib.server_pid()
-    if orphan is None:
+def prune(lock):
+    """Deletes the releases nothing points at any more, holding the update lock meanwhile."""
+    try:
+        odlib.prune_releases()
+    except OSError as e:
+        log(f"Couldn't remove old releases: {e}")
+    finally:
+        lock.close()
+
+
+def promote_staged():
+    staged = odlib.release_of("staged")
+    if not staged:
         return
-    log(f"Waiting for the server run already in progress (process group {orphan}) to end")
-    while odlib.alive(orphan):
-        time.sleep(2)
-    odlib.remove(odlib.state_path("server.pid"))
-    odlib.book_run_end("unknown", "unknown", "unknown")
-    if not os.path.exists(odlib.state_path("restart_now")):
-        time.sleep(RESTART_DELAY)
+    current = odlib.release_of("current")
+    if current and current != staged:
+        odlib.symlink(current, os.path.join(odlib.OD_ROOT, "previous"))
+    odlib.symlink(staged, os.path.join(odlib.OD_ROOT, "current"))
+    odlib.remove(os.path.join(odlib.OD_ROOT, "staged"))
+    odlib.write_state("failed_boots", "0")
+    was = f" (was {os.path.basename(current)})" if current else ""
+    log(f"Switched to release {os.path.basename(staged)}{was}")
+    # Drop the release that just fell off the end, unless a build is running (it prunes when it's done). In
+    # a thread, as deleting a release takes a while and the supervisor mustn't stall.
+    lock = odlib.try_lock("update")
+    if lock is not None:
+        threading.Thread(target=prune, args=(lock,), daemon=True).start()
 
 
-def main():
-    odlib.setup("supervisor")
-    lock = odlib.try_lock("od-supervise")
-    if lock is None:
-        return 0  # already running
-    log(f"Supervisor started (pid {os.getpid()})")
-    wait_for_orphan()
+class Run:
+    """One run of the server. Only the main thread changes it."""
 
-    while True:
-        odlib.remove(odlib.state_path("restart_now"))
-        # start_new_session makes the run its own process group, so it can be stopped as a whole. The lock
-        # file isn't inherited, so a run never holds the supervisor's lock if the supervisor itself dies.
-        env = dict(os.environ, INVOCATION_ID=str(uuid.uuid4()))
-        run = subprocess.Popen([os.path.join(odlib.BIN_DIR, "od-run")], env=env, stdin=subprocess.DEVNULL,
-                               start_new_session=True)
-        odlib.write_state("server.pid", str(run.pid))
-        status = run.wait()
-        odlib.remove(odlib.state_path("server.pid"))
-        # od.conf may have changed (say, FAILED_BOOTS_BEFORE_ROLLBACK); od-run reads it at each start too.
-        odlib.conf = odlib.load_settings()
+    def __init__(self, number, name, conf):
+        self.number = number
+        self.name = name
+        self.conf = conf  # od.conf as it was when the run started
+        self.started = time.time()  # for 'odctl status'
+        self.started_clock = time.monotonic()  # for timeouts: the wall clock can jump
+        self.proc = None
+        self.pump = None  # the thread writing its output to the log
+        self.answered = False  # the world has answered a topic
+        self.failures = 0  # polls in a row without an answer
+        self.stopping = False  # SIGTERM or SIGKILL sent
+        self.stopped = False  # stopped on purpose (round end, update, by hand), so started again at once
+        self.boot_timed_out = False
+        self.kill_at = None  # when a SIGTERM that hasn't worked is followed by SIGKILL
+        self.update = None  # the staged release the game was told about (data/UPDATE_READY.txt)
+        self.empty_since = None  # when nobody was first seen online with an update waiting
+        self.want_players = False  # the prober also asks for the player count
+        self.done = threading.Event()  # tells the run's threads it's over
+
+
+def pump_output(stream, path):
+    """Copies the server's output into its log file until the server and anything it started have exited.
+    If the log can't be written (a full disk, say), the output is dropped, but the pipe is still drained,
+    so the server never blocks on it or sees it break."""
+    out = None
+    try:
+        out = open(path, "ab")
+    except OSError as e:
+        log(f"Couldn't open the server log; dropping the server's output this run: {e}")
+    try:
+        for line in stream:
+            if out is None:
+                continue
+            try:
+                out.write(ANSI_COLOUR.sub(b"", line))
+                out.flush()
+            except OSError as e:
+                log(f"Couldn't write the server log; dropping the server's output this run: {e}")
+                try:
+                    out.close()
+                except OSError:
+                    pass
+                out = None
+    finally:
+        stream.close()
+        if out is not None:
+            try:
+                out.close()
+            except OSError:
+                pass
+
+
+def probe(run, results):
+    """Polls the world for one run, in its own thread so a slow answer never holds up the supervisor. Results
+    go to the main thread, tagged with the run, which makes every decision."""
+    conf = run.conf
+    while not run.done.wait(conf["POLL_INTERVAL"]):
+        # The game logs every topic, so the player count is only asked while an update is waiting.
+        ask_players = run.want_players
         try:
-            odlib.book_run_end(*describe_exit(status))
+            reply = odlib.send_topic("force_restart", conf["TOPIC_TIMEOUT"], conf["OD_TOPIC_PORT"])
+        except Exception as e:
+            results.put((run.number, False, str(e) or type(e).__name__, None, False))
+            continue
+        players = odlib.player_count(conf["TOPIC_TIMEOUT"], conf["OD_TOPIC_PORT"]) if ask_players else None
+        results.put((run.number, True, reply, players, ask_players))
+
+
+class Supervisor:
+    def __init__(self, lock):
+        self.lock = lock
+        self.control = None
+        self.run = None
+        self.runs = 0
+        self.results = queue.Queue()
+        self.next_start = 0.0
+        self.waiting = None  # why the server isn't being started, as last logged
+        self.exiting = False
+        self.new_signature = None  # a new install of the scripts, and when it was first seen
+        self.new_signature_seen = 0.0
+        self.last_error = None
+
+    # --- Main loop
+
+    def serve(self):
+        """Ticks about once a second, answering odctl in between, until asked to exit with no server running."""
+        while True:
+            try:
+                ready, _, _ = select.select([self.control], [], [], TICK)
+            except InterruptedError:
+                ready = []
+            if ready:
+                self.answer_client()
+            try:
+                if not self.tick():
+                    return
+                self.last_error = None
+            except Exception as e:  # never let a surprise take the server down with the supervisor
+                if repr(e) != self.last_error:
+                    log(f"ERROR: {e!r}")
+                self.last_error = repr(e)
+
+    def tick(self):
+        """Returns False once the supervisor should exit."""
+        if not os.path.exists(odlib.CONTROL_SOCKET):
+            # Deleted by someone: without it odctl can't reach the supervisor.
+            self.listen()
+            log("The control socket was gone; created it again")
+        if self.run is not None:
+            self.reap(self.run)
+        self.read_results()
+        installed = self.installed()
+        if self.run is not None:
+            self.watch(self.run)
+            return True
+        if self.exiting:
+            return False
+        if installed:
+            self.upgrade(installed)
+        self.maybe_start()
+        return True
+
+    def maybe_start(self):
+        if time.monotonic() < self.next_start:
+            return
+        if os.path.exists(HOLD):
+            self.wait(HELD)
+        elif not (odlib.release_of("current") or odlib.release_of("staged")):
+            self.wait(NOTHING_BUILT)
+        else:
+            self.waiting = None
+            self.start()
+
+    def wait(self, why):
+        if why != self.waiting:
+            log(why)
+            self.waiting = why
+
+    # --- Starting
+
+    def start(self):
+        """Starts a run. Called from the main thread only: the kernel ties the server's death signal to the
+        thread that started it."""
+        conf = odlib.conf = odlib.load_settings()  # od.conf changes take effect at each start
+        self.runs += 1
+        run = None
+        try:
+            promote_staged()
+            release = odlib.release_of("current")
+            if not release:
+                return
+            name = os.path.basename(release)
+            run = Run(self.runs, name, conf)
+            game = os.path.join(release, "game")
+            engine_server = os.path.join(release, "engine", "server")
+            server = os.path.join(engine_server, "Robust.Server")
+            if not os.access(server, os.X_OK):
+                raise StartFailed(f"{server} is missing")
+            if not os.path.isfile(os.path.join(game, "vgstation13.json")):
+                raise StartFailed(f"{game}/vgstation13.json is missing")
+
+            # Host config overrides are applied on every start, so edits in shared/config take effect at the
+            # next round.
+            odlib.copy_tree(os.path.join(odlib.SHARED_DIR, "config"), os.path.join(game, "config"))
+            # The update handshake files belong to the run that ended.
+            odlib.remove(UPDATE_READY)
+            odlib.remove(SERVER_READY)
+
+            server_logs = os.path.join(odlib.LOG_DIR, "server")
+            logfile = os.path.join(server_logs, f"{time.strftime('%Y-%m-%d_%H-%M-%S')}_{name}.log")
+            open(logfile, "ab").close()
+            odlib.symlink(logfile, os.path.join(server_logs, "latest.log"))
+            odlib.prune_files(server_logs, r"20.*\.log", conf["KEEP_SERVER_LOGS"])
+            log(f"Starting {name}, log: {logfile}")
+
+            # Robust's server config. Seeded once from the engine package; edit shared/server_config.toml.
+            # net.port and opendream.topic_port come from od.conf and override it.
+            server_config = os.path.join(odlib.SHARED_DIR, "server_config.toml")
+            packaged_config = os.path.join(engine_server, "server_config.toml")
+            if not os.path.isfile(server_config) and os.path.isfile(packaged_config):
+                with open(packaged_config) as f:
+                    text = f.read()
+                text = re.sub(r'(?m)^hostname = "MyServer"', 'hostname = "vgstation13 on OpenDream"', text)
+                with open(server_config, "w") as f:
+                    f.write(text)
+            args = [server]
+            if os.path.isfile(server_config):
+                args += ["--config-file", server_config]
+            args += [
+                "--data-dir", os.path.join(odlib.SHARED_DIR, "robust-data"),
+                "--cvar", f"opendream.json_path={game}/vgstation13.json",
+                "--cvar", f"net.port={conf['OD_PORT']}",
+                "--cvar", f"opendream.topic_port={conf['OD_TOPIC_PORT']}",
+            ]
+            # Its own process group (and session), so a stop reaches anything it starts too.
+            run.proc = subprocess.Popen([sys.executable, "-c", LAUNCHER, str(os.getpid())] + args,
+                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT, start_new_session=True)
+        except StartFailed as e:
+            # The release is broken: booked like a server that exited at once, so it's rolled back.
+            log(f"ERROR: {e}")
+            self.finish(run, 1)
+            return
+        except Exception as e:
+            # Anything else (a full disk, say) is no fault of the release: just try again later.
+            log(f"ERROR: couldn't start the server: {e!r}")
+            self.next_start = time.monotonic() + RESTART_DELAY
+            return
+        self.run = run
+        run.pump = threading.Thread(target=pump_output, args=(run.proc.stdout, logfile), daemon=True)
+        run.pump.start()
+        threading.Thread(target=probe, args=(run, self.results), daemon=True).start()
+
+    # --- Watching
+
+    def watch(self, run):
+        if run.stopping:
+            if run.kill_at is not None and time.monotonic() >= run.kill_at:
+                log(f"Killing the server: it didn't stop within {STOP_TIMEOUT:.0f}s")
+                run.kill_at = None
+                self.signal(run, signal.SIGKILL)
+            return
+        if self.exiting:
+            self.stop(run, "Stopping the server: the supervisor is shutting down")
+        elif os.path.exists(HOLD):
+            self.stop(run, "Stopping the server: 'odctl stop' is in effect")
+        elif os.path.exists(SERVER_READY):
+            self.stop(run, "Restarting the server: the round is over and an update is waiting "
+                           "(data/SERVER_READY.txt)")
+        elif not run.answered and time.monotonic() - run.started_clock > run.conf["BOOT_TIMEOUT"]:
+            run.boot_timed_out = True
+            self.kill(run, f"Killing the server: the world didn't answer within {run.conf['BOOT_TIMEOUT']}s "
+                           "of starting")
+        else:
+            run.want_players = run.answered and odlib.release_of("staged") is not None
+
+    def read_results(self):
+        while True:
+            try:
+                number, answered, reply, players, asked_players = self.results.get_nowait()
+            except queue.Empty:
+                return
+            run = self.run
+            # A result for a run that's over or being stopped (a slow thread's late answer) means nothing.
+            if run is None or number != run.number or run.stopping:
+                continue
+            if answered:
+                self.on_answer(run, reply, players, asked_players)
+            else:
+                self.on_miss(run, reply)
+
+    def on_miss(self, run, error):
+        run.failures += 1
+        if not run.answered:
+            return
+        log(f"No answer to the force_restart topic ({run.failures}/{run.conf['HANG_FAILURES']}): {error}")
+        if run.failures >= run.conf["HANG_FAILURES"]:
+            self.kill(run, f"Killing the server: no answer for {run.failures} polls in a row; the server looks "
+                           "hung")
+
+    def on_answer(self, run, reply, players, asked_players):
+        if run.failures and run.answered:
+            log("The server is answering again")
+        run.failures = 0
+        if not run.answered:
+            run.answered = True
+            log(f"The world is up and answering topics after {time.monotonic() - run.started_clock:.0f}s")
+        if reply == 1:
+            self.stop(run, "Restarting the server: the round ended (world.Reboot set force_restart)")
+        elif asked_players:
+            self.check_update(run, players)
+
+    def check_update(self, run, players):
+        """A staged release goes live at once if nobody is playing, else when the round ends."""
+        staged = odlib.release_of("staged")
+        if not staged:
+            run.empty_since = None
+            return
+        name = os.path.basename(staged)
+        if name != run.update:
+            if players == 0:
+                self.stop(run, f"Nobody is playing; restarting onto {name} now")
+                return
+            # vgstation13 announces the update, ends the round early if everyone leaves, and writes
+            # SERVER_READY.txt at round end.
+            run.update = name
+            run.empty_since = None
+            try:
+                with open(UPDATE_READY, "w") as f:
+                    f.write(name + "\n")
+            except OSError as e:
+                log(f"Couldn't write {UPDATE_READY}: {e}")
+            who = players if players is not None else "An unknown number of"
+            log(f"{who} player(s) online; {name} goes live when the round ends")
+        elif players != 0:
+            run.empty_since = None
+        elif run.empty_since is None:
+            run.empty_since = time.monotonic()
+        elif time.monotonic() - run.empty_since >= run.conf["EMPTY_UPDATE_RESTART"]:
+            self.stop(run, f"Restarting the server: an update is waiting (data/UPDATE_READY.txt) and nobody has "
+                           f"been online for {time.monotonic() - run.empty_since:.0f}s")
+
+    # --- Stopping
+
+    def signal(self, run, signum):
+        try:
+            os.killpg(run.proc.pid, signum)
+        except ProcessLookupError:
+            pass
+
+    def stop(self, run, why):
+        """SIGTERM now, SIGKILL if the server is still there STOP_TIMEOUT later. It's started again at once."""
+        log(why)
+        run.stopping = run.stopped = True
+        run.kill_at = time.monotonic() + STOP_TIMEOUT
+        self.signal(run, signal.SIGTERM)
+
+    def kill(self, run, why):
+        """For a server that hung or never booted. It's started again after RESTART_DELAY."""
+        log(why)
+        run.stopping = True
+        self.signal(run, signal.SIGKILL)
+
+    def reap(self, run):
+        """Books the run if the server has exited."""
+        # Looked at without reaping it: until it's reaped, its pid (and so its process group id) can't be
+        # reused, so whatever it left running in its group can still be killed safely.
+        try:
+            exited = os.waitid(os.P_PID, run.proc.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+        except ChildProcessError:
+            exited = True
+        if exited is None:
+            return
+        self.signal(run, signal.SIGKILL)
+        self.finish(run, run.proc.wait())
+
+    def finish(self, run, status):
+        run.done.set()
+        self.run = None
+        if run.pump is not None:
+            # Its process group is dead, so the output ends here; let the last of it reach the log.
+            run.pump.join(2)
+        self.next_start = time.monotonic() + (1 if run.stopped else RESTART_DELAY)
+        duration = int(time.monotonic() - run.started_clock)
+        result, code, detail = describe_exit(status)
+        log(f"Server stopped after {duration}s: result={result} code={code} status={detail} ({run.name})")
+        try:
+            # od.conf may have changed (say, FAILED_BOOTS_BEFORE_ROLLBACK).
+            odlib.conf = odlib.load_settings()
+            self.book(run, duration)
         except Exception as e:  # never let bookkeeping stop the server from coming back
             log(f"Couldn't book the end of the run: {e!r}")
 
-        if status == odlib.EXIT_NOTHING_TO_RUN:
-            # Held by 'odctl stop', or nothing built yet: wait for that to change.
-            while os.path.exists(odlib.state_path("hold")) or not (
-                    odlib.release_of("current") or odlib.release_of("staged")):
-                time.sleep(10)
-        elif os.path.exists(odlib.state_path("restart_now")):
-            time.sleep(1)
-        else:
-            time.sleep(RESTART_DELAY)
+    def book(self, run, duration):
+        """Rolls back to the previous release when the current one keeps failing to boot."""
+        conf = odlib.conf
+        if run.answered:
+            odlib.write_state("failed_boots", "0")
+            return
+        # A run counts as a failed boot when the world never answered a topic and it either exited by itself
+        # quickly or was killed for taking too long to boot.
+        if not run.boot_timed_out and (run.stopped or duration >= conf["QUICK_EXIT_SECONDS"]):
+            return
+
+        previous_failures = odlib.read_state("failed_boots")
+        failed = (int(previous_failures) if previous_failures.isdigit() else 0) + 1
+        odlib.write_state("failed_boots", str(failed))
+        limit = conf["FAILED_BOOTS_BEFORE_ROLLBACK"]
+        log(f"{run.name} failed to boot ({failed} of {limit} before rollback)")
+        if failed < limit:
+            return
+
+        current = odlib.release_of("current")
+        previous = odlib.release_of("previous")
+        if not previous or previous == current:
+            log(f"No previous release to roll back to; will keep retrying {run.name}")
+            return
+        current_name = os.path.basename(current) if current else run.name
+        odlib.append_state("bad_releases", f"{current_name} failed to boot {failed} times")
+        odlib.symlink(previous, os.path.join(odlib.OD_ROOT, "current"))
+        odlib.remove(os.path.join(odlib.OD_ROOT, "previous"))
+        odlib.write_state("failed_boots", "0")
+        log(f"Rolled back from {current_name} to {os.path.basename(previous)}; the updater will skip {current_name}")
+
+    # --- Upgrades
+
+    def installed(self):
+        """A new version of the scripts that install.py has finished installing, or None."""
+        new = signature()
+        if new == STARTUP_SIGNATURE:
+            self.new_signature = None
+            return None
+        if new != self.new_signature:
+            # Give the install time to finish: it replaces the script and odlib.py one after the other.
+            self.new_signature, self.new_signature_seen = new, time.monotonic()
+            return None
+        return new if time.monotonic() - self.new_signature_seen >= 2 else None
+
+    def upgrade(self, new):
+        """Re-executes the supervisor to run a newly installed version, between two runs of the server. The
+        lock is passed on, so no second supervisor can start in between."""
+        global STARTUP_SIGNATURE
+        # A new version that can't even start would leave nothing running the server: stay on this one.
+        try:
+            check = subprocess.run([sys.executable, SCRIPT, "--check"], stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
+            problem = None if check.returncode == 0 else (check.stdout.strip().splitlines() or ["?"])[-1]
+        except (OSError, subprocess.SubprocessError) as e:
+            problem = repr(e)
+        if problem:
+            log(f"ERROR: the newly installed server scripts don't start ({problem}); staying on the running version")
+            STARTUP_SIGNATURE = new  # until they're installed again
+            return
+        log("A new version of the server scripts was installed; restarting the supervisor to run it")
+        self.control.close()
+        os.set_inheritable(self.lock.fileno(), True)
+        try:
+            os.execv(sys.executable, [sys.executable, SCRIPT, "--lock-fd", str(self.lock.fileno())])
+        except OSError as e:
+            log(f"ERROR: couldn't restart the supervisor: {e}")
+            os.set_inheritable(self.lock.fileno(), False)
+            self.control = None
+            self.listen()
+            STARTUP_SIGNATURE = new  # don't try again every second
+
+    # --- Control socket
+
+    def listen(self):
+        odlib.remove(odlib.CONTROL_SOCKET)
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        umask = os.umask(0o177)  # only this user may connect
+        try:
+            sock.bind(odlib.CONTROL_SOCKET)
+        finally:
+            os.umask(umask)
+        sock.listen(16)
+        sock.setblocking(False)
+        old, self.control = self.control, sock
+        if old is not None:
+            old.close()
+
+    def answer_client(self):
+        try:
+            conn, _ = self.control.accept()
+        except OSError:
+            return
+        with conn:
+            try:
+                # A client that stalls only holds up the supervisor this long.
+                conn.settimeout(0.5)
+                data = b""
+                while b"\n" not in data and len(data) < 65536:
+                    chunk = conn.recv(65536)
+                    if not chunk:
+                        break
+                    data += chunk
+                if not data.strip():
+                    return  # supervisor_running() only connects
+                try:
+                    request = json.loads(data)
+                except ValueError:
+                    request = None
+                if isinstance(request, dict):
+                    reply = self.command(request)
+                else:
+                    reply = {"ok": False, "error": "not a JSON object"}
+                conn.sendall(json.dumps(reply).encode() + b"\n")
+            except OSError:
+                pass
+
+    def command(self, request):
+        cmd = request.get("cmd")
+        if cmd == "status":
+            return dict(self.status(), ok=True)
+        if cmd == "restart":
+            return self.restart(str(request.get("reason") or "requested"))
+        return {"ok": False, "error": f"unknown command {cmd!r}"}
+
+    def phase(self):
+        run = self.run
+        if run is not None:
+            return "stopping" if run.stopping else "running" if run.answered else "starting"
+        if os.path.exists(HOLD):
+            return "held"
+        if not (odlib.release_of("current") or odlib.release_of("staged")):
+            return "no release"
+        return "waiting to start"
+
+    def status(self):
+        run = self.run
+        staged = odlib.release_of("staged")
+        return {
+            "supervisor_pid": os.getpid(),
+            "phase": self.phase(),
+            "run": None if run is None else {
+                "release": run.name,
+                "started": int(run.started),
+                "server_pid": run.proc.pid,
+                "answered": run.answered,
+                "missed_polls": run.failures,
+            },
+            "staged": os.path.basename(staged) if staged else None,
+        }
+
+    def restart(self, reason):
+        run = self.run
+        if run is not None:
+            if not run.stopping:
+                self.stop(run, f"Restarting the server ({reason})")
+            else:
+                # Already on its way down (say, killed as hung): start the next one at once.
+                run.stopped = True
+            return {"ok": True}
+        if os.path.exists(HOLD):
+            return {"ok": False, "error": "The server was stopped with 'odctl stop'. Run 'odctl start' to bring it "
+                                          "back."}
+        if not (odlib.release_of("current") or odlib.release_of("staged")):
+            return {"ok": False, "error": NOTHING_BUILT}
+        self.next_start = 0.0
+        return {"ok": True}
+
+
+def inherited_lock(fd):
+    """The lock passed on by upgrade(), or None if fd isn't the supervisor's lock file, held by this process."""
+    try:
+        fd = int(fd)
+        if not os.path.samestat(os.fstat(fd), os.stat(odlib.state_path("od-supervise.lock"))):
+            return None
+        os.set_inheritable(fd, False)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)  # changes nothing if it's held through fd already
+        return os.fdopen(fd, "a")
+    except (ValueError, OSError):
+        return None
+
+
+def main():
+    if sys.argv[1:] == ["--check"]:
+        return 0  # upgrade() asking whether this version loads at all
+    conf = odlib.setup("supervisor")
+    args = sys.argv[1:]
+    # Re-executed after an upgrade, still holding the lock.
+    lock = inherited_lock(args[1]) if len(args) == 2 and args[0] == "--lock-fd" else None
+    how = "restarted to run the newly installed scripts"
+    if lock is None:
+        lock = odlib.try_lock("od-supervise")
+        if lock is None:
+            return 0  # already running
+        how = "started"
+    supervisor = Supervisor(lock)
+
+    def request_exit(signum, frame):
+        supervisor.exiting = True
+
+    signal.signal(signal.SIGTERM, request_exit)
+    signal.signal(signal.SIGINT, request_exit)
+    supervisor.listen()
+    log(f"Supervisor {how} (pid {os.getpid()}; poll {conf['POLL_INTERVAL']}s, hang after {conf['HANG_FAILURES']} "
+        f"missed polls, boot timeout {conf['BOOT_TIMEOUT']}s)")
+    supervisor.serve()
+    odlib.remove(odlib.CONTROL_SOCKET)
+    log("Supervisor exiting")
+    return 0
 
 
 if __name__ == "__main__":

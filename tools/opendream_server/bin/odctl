@@ -91,40 +91,89 @@ def cron_installed():
     return "od-cron" in listing
 
 
+def supervisor_status():
+    """od-supervise's status reply; None if it isn't running; {} if it's running but didn't answer in time."""
+    try:
+        return odlib.supervisor_request("status")
+    except OSError:
+        return {} if odlib.supervisor_running() else None
+
+
 def status():
-    for daemon in odlib.DAEMONS:
-        state = "running" if odlib.daemon_running(daemon) else "NOT running (cron restarts it within a minute)"
-        print(f"{daemon:<13} {state}")
-    pid = odlib.server_pid()
-    parts = odlib.read_state("run").split()
-    if pid is not None and len(parts) >= 2:
-        print(f"{'server':<13} running {parts[1]} for {int(time.time()) - int(parts[0])}s (process group {pid})")
-    elif pid is not None:
-        print(f"{'server':<13} starting (process group {pid})")
+    state = supervisor_status()
+    if state is None:
+        print(f"{'od-supervise':<13} NOT running (cron restarts it within a minute)")
+    elif not state:
+        print(f"{'od-supervise':<13} running, but busy and not answering; try again in a moment")
+    else:
+        print(f"{'od-supervise':<13} running (pid {state['supervisor_pid']})")
+    run = state["run"] if state else None
+    phase = state["phase"] if state else None
+    if state == {}:
+        print(f"{'server':<13} unknown")
+    elif run and phase == "running":
+        print(f"{'server':<13} running {run['release']} for {int(time.time()) - run['started']}s "
+              f"(pid {run['server_pid']})")
+    elif run:
+        print(f"{'server':<13} {phase} {run['release']} (pid {run['server_pid']})")
     elif os.path.exists(odlib.state_path("hold")):
         print(f"{'server':<13} stopped by odctl stop")
     else:
         print(f"{'server':<13} not running")
     print("cron          " + ("installed" if cron_installed() else "MISSING (re-run install.py)"))
-    if odlib.daemon_running("update"):
+    if odlib.updater_running():
         print("updater       building now")
     print()
     print("Releases:")
     for pointer in ("current", "staged", "previous"):
         describe(pointer)
     print()
-    if odlib.server_active():
+    if phase == "running":
         players = odlib.player_count()
         if players is not None:
             print(f"Players online: {players}")
         else:
-            print("Players online: unknown (the world is not answering topics yet)")
+            print("Players online: unknown (the world is not answering topics)")
+    elif phase == "stopping":
+        print("The server is stopping.")
+    elif run:
+        print("Players online: unknown (the world is not answering topics yet)")
+    elif state == {}:
+        pass
     else:
         print("The server isn't running.")
     print()
     print("Recent events:")
     for line in odlib.tail_lines(odlib.EVENTS_LOG, 15):
         print("  " + line)
+
+
+def request_restart(reason):
+    """Asks od-supervise to restart the server (or start it, if it's waiting to). Returns the error, if any."""
+    try:
+        reply = odlib.supervisor_request("restart", reason=reason)
+    except OSError:
+        if odlib.supervisor_running():
+            return "od-supervise is busy and didn't answer; try again in a moment"
+        # Not running: started, it starts the server.
+        odlib.ensure_supervisor()
+        return None
+    return None if reply.get("ok") else reply.get("error", "od-supervise refused")
+
+
+def wait_for_stop():
+    """Waits until od-supervise has stopped the server (it may take a minute to shut down)."""
+    deadline = time.time() + 90
+    shown = False
+    while time.time() < deadline:
+        state = supervisor_status()
+        if state is None or (state and state["run"] is None):
+            return
+        if not shown:
+            print("Stopping the server...")
+            shown = True
+        time.sleep(0.5)
+    print("The server is taking long to stop; see 'odctl status'", file=sys.stderr)
 
 
 def rollback():
@@ -138,8 +187,9 @@ def rollback():
     odlib.symlink(previous, os.path.join(odlib.OD_ROOT, "current"))
     odlib.remove(os.path.join(odlib.OD_ROOT, "previous"))
     log(f"Rolled back by hand from {os.path.basename(current or '?')} to {os.path.basename(previous)}")
-    odlib.touch(odlib.state_path("manual_stop"))
-    odlib.stop_server()
+    # Held by 'odctl stop': the rolled-back release is used at 'odctl start'.
+    if not os.path.exists(odlib.state_path("hold")):
+        request_restart("rolled back by hand")
 
 
 def releases():
@@ -196,20 +246,22 @@ def main():
         print_tail(odlib.EVENTS_LOG, int(args[0]) if args else 40)
     elif cmd == "start":
         odlib.remove(odlib.state_path("hold"))
-        odlib.ensure_daemons()
+        odlib.ensure_supervisor()
         log("Started by hand")
     elif cmd == "stop":
-        odlib.touch(odlib.state_path("manual_stop"))
+        # od-supervise stops the server when it sees this, and won't start it again until it's gone.
         odlib.touch(odlib.state_path("hold"))
-        odlib.stop_server()
+        wait_for_stop()
         log("Stopped by hand; 'odctl start' to bring it back")
     elif cmd == "restart":
-        odlib.touch(odlib.state_path("manual_stop"))
-        log("Restarting by hand")
-        if odlib.server_active():
-            odlib.stop_server()
+        if os.path.exists(odlib.state_path("hold")):
+            error = "The server was stopped with 'odctl stop'. Run 'odctl start' to bring it back."
         else:
-            odlib.ensure_daemons()
+            error = request_restart("odctl restart")
+        if error:
+            print(error, file=sys.stderr)
+            return 1
+        log("Restarting by hand")
     elif cmd == "update":
         update = os.path.join(odlib.BIN_DIR, "od-update")
         os.execv(update, [update] + (["--force"] if args[:1] == ["--force"] else []))

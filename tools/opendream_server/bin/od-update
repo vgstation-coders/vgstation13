@@ -7,8 +7,8 @@ Run by cron every 15 minutes, or by hand with 'odctl update'.
 A release is releases/od<sha>-vg<sha>/ holding:
   engine -> engines/<OpenDream sha>/ (server/ and compiler/, built once per OpenDream commit)
   game/   the vgstation13 tree at that commit, compiled to vgstation13.json by that engine's DMCompiler
-The staged release goes live the next time the server starts. If nobody is playing that happens right away;
-otherwise vgstation13 is told an update is waiting, and the watchdog restarts the server at round end.
+The staged release goes live the next time the server starts. od-supervise sees it: if nobody is playing it
+restarts the server right away; otherwise it tells vgstation13 an update is waiting and restarts at round end.
 """
 import argparse
 import datetime
@@ -280,7 +280,7 @@ def build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log)
 
     provide_rust_g(deps["RUST_G_VERSION"], game, name, build_log)
 
-    # Config: the host's files in shared/config, seeded from config-example. od-run copies them over
+    # Config: the host's files in shared/config, seeded from config-example. od-supervise copies them over
     # game/config on every start.
     odlib.copy_tree(os.path.join(game, "config-example"), os.path.join(odlib.SHARED_DIR, "config"), overwrite=False)
     # Data (saves, logs, persistence) lives in shared/data so it survives updates.
@@ -334,24 +334,12 @@ def human_size(size):
 
 
 def apply(name):
-    """Restarts onto the staged release now if nobody's playing, or tells the game an update is waiting."""
+    """od-supervise takes it from here: it notices the staged release and restarts onto it now if nobody's
+    playing, or tells the game an update is waiting."""
     if os.path.exists(odlib.state_path("hold")):
         log(f"The server was stopped with 'odctl stop'; {name} will be used when it next starts")
-    elif not odlib.server_active():
-        log(f"The server isn't running; {name} will be used when it starts")
-        odlib.ensure_daemons()
     else:
-        players = odlib.player_count()
-        if players == 0:
-            log(f"Nobody is playing; restarting onto {name} now")
-            odlib.stop_server()
-        else:
-            # vgstation13 announces the update, ends the round early if everyone leaves, and writes
-            # SERVER_READY.txt at round end. The watchdog restarts the server when it sees that file.
-            with open(os.path.join(odlib.DATA_DIR, "UPDATE_READY.txt"), "w") as f:
-                f.write(name + "\n")
-            who = players if players is not None else "An unknown number of"
-            log(f"{who} player(s) online; {name} goes live when the round ends")
+        odlib.ensure_supervisor()
 
 
 def main():
