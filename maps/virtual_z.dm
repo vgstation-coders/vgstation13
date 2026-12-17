@@ -99,7 +99,7 @@
 			make_borders()
 
 	// Base vLevels (IDs 1-6) should always start active
-	if(id <= 6)
+	if(!can_pause())
 		active = TRUE
 
 /proc/list_world_offsets()
@@ -161,8 +161,12 @@
 /////////////////////////////////////
 ///////// SUBSYSTEM PAUSING /////////
 /////////////////////////////////////
+/// Whether this vLevel pauses its mobs while no player is on it. The base vLevels (IDs 1-6: the station, centcomm, etc.) always run.
+/datum/virtual_z/proc/can_pause()
+	return id > 6
+
 /datum/virtual_z/proc/set_status(var/active_state)
-	if(id <= 6) // Don't pause system vLevels (station, centcomm, etc - IDs 101+)
+	if(!can_pause())
 		return
 
 	active = active_state
