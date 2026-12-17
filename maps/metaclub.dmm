@@ -117405,8 +117405,6 @@
 /area/maintenance/starboard)
 "ePi" = (
 /obj/structure/rack,
-/obj/item/device/healthanalyzer,
-/obj/item/weapon/storage/firstaid/regular,
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "eRL" = (
@@ -117557,8 +117555,8 @@
 	name = "\improper Security E.V.A"
 	})
 "fnV" = (
-/obj/machinery/sleeper,
-/turf/simulated/floor/shuttle,
+/obj/structure/shuttle/diag_wall/smooth,
+/turf/space,
 /area/shuttle/exploration)
 "frw" = (
 /obj/machinery/conveyor_switch/oneway{
@@ -117661,8 +117659,8 @@
 	},
 /area/security/armory)
 "fEe" = (
-/obj/machinery/vending/wallmed1,
-/turf/simulated/wall/shuttle,
+/obj/machinery/sleeper,
+/turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "fHe" = (
 /obj/structure/grille,
@@ -118674,8 +118672,14 @@
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "kmu" = (
-/obj/structure/shuttle/engine/propulsion,
-/turf/space,
+/obj/structure/shuttle/engine/heater,
+/obj/structure/window/reinforced{
+	dir = 1
+	},
+/obj/machinery/door/poddoor{
+	id_tag = "exploration"
+	},
+/turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "kmA" = (
 /obj/structure/grille,
@@ -118738,6 +118742,25 @@
 /obj/machinery/suit_storage_unit/standard_unit,
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
+"kBF" = (
+/obj/structure/closet,
+/obj/item/device/radio,
+/obj/item/device/radio,
+/obj/item/device/radio,
+/obj/item/device/radio,
+/obj/item/device/radio,
+/obj/item/device/flashlight/lantern,
+/obj/item/device/flashlight/lantern,
+/obj/item/device/flashlight/lantern,
+/obj/item/device/flashlight/lantern,
+/obj/item/device/flashlight/lantern,
+/obj/item/device/gps/planetary,
+/obj/item/device/gps/planetary,
+/obj/item/device/gps/planetary,
+/obj/item/device/gps/planetary,
+/obj/item/device/gps/planetary,
+/turf/simulated/floor/shuttle,
+/area/shuttle/exploration)
 "kFz" = (
 /obj/effect/decal/warning_stripes{
 	dir = 5;
@@ -118786,7 +118809,7 @@
 	},
 /area/prison/rec_room)
 "kKn" = (
-/obj/structure/shuttle/diag_wall/smooth,
+/obj/structure/shuttle/engine/propulsion,
 /turf/space,
 /area/shuttle/exploration)
 "kKD" = (
@@ -119085,10 +119108,8 @@
 	name = "Firing Range"
 	})
 "mcC" = (
-/obj/structure/shuttle/diag_wall/smooth{
-	dir = 4
-	},
-/turf/space,
+/obj/machinery/vending/wallmed1,
+/turf/simulated/wall/shuttle,
 /area/shuttle/exploration)
 "mcG" = (
 /obj/structure/window/reinforced/tinted{
@@ -119941,13 +119962,9 @@
 /turf/simulated/wall/r_wall,
 /area/research_outpost/gearstore)
 "pkB" = (
-/obj/structure/shuttle/engine/heater,
-/obj/structure/window/reinforced{
-	dir = 1
-	},
-/obj/machinery/door/poddoor{
-	id_tag = "exploration"
-	},
+/obj/structure/table,
+/obj/item/device/healthanalyzer,
+/obj/item/weapon/storage/firstaid/regular,
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "plB" = (
@@ -120177,23 +120194,10 @@
 	},
 /area/security/brig)
 "pRR" = (
-/obj/structure/closet,
-/obj/item/device/radio,
-/obj/item/device/radio,
-/obj/item/device/radio,
-/obj/item/device/radio,
-/obj/item/device/radio,
-/obj/item/device/flashlight/lantern,
-/obj/item/device/flashlight/lantern,
-/obj/item/device/flashlight/lantern,
-/obj/item/device/flashlight/lantern,
-/obj/item/device/flashlight/lantern,
-/obj/item/device/gps/planetary,
-/obj/item/device/gps/planetary,
-/obj/item/device/gps/planetary,
-/obj/item/device/gps/planetary,
-/obj/item/device/gps/planetary,
-/turf/simulated/floor/shuttle,
+/obj/structure/shuttle/diag_wall/smooth{
+	dir = 4
+	},
+/turf/space,
 /area/shuttle/exploration)
 "pTX" = (
 /obj/machinery/portable_atmospherics/scrubber,
@@ -196712,8 +196716,8 @@ jIE
 jIE
 jIE
 qzX
-kKn
-aaa
+qzX
+fnV
 aaa
 bxp
 aUO
@@ -197213,9 +197217,9 @@ kjp
 uAq
 uAq
 tvl
-pkB
+kBF
 kmu
-aaa
+kKn
 aaa
 aTp
 uaz
@@ -197714,10 +197718,10 @@ fQZ
 fQZ
 fQZ
 fQZ
+fQZ
+fQZ
+jIE
 pRR
-qzX
-mcC
-aaa
 aaa
 aTp
 bzq
@@ -199722,10 +199726,10 @@ fQZ
 fQZ
 fQZ
 fQZ
-fnV
+fQZ
 fEe
-kKn
-aaa
+jIE
+fnV
 aaa
 aTp
 bzo
@@ -200227,7 +200231,7 @@ gMw
 ieJ
 pkB
 kmu
-aaa
+kKn
 aaa
 aTp
 bzq
@@ -200727,9 +200731,9 @@ jIE
 jIE
 jIE
 jIE
-qzX
 mcC
-aaa
+qzX
+pRR
 aaa
 aTp
 bzo
