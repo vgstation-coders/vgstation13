@@ -32,6 +32,7 @@
 /obj/item/mecha_parts/mecha_equipment/tool/sleeper/Destroy()
 	for(var/atom/movable/AM in src)
 		AM.forceMove(get_turf(src))
+	QDEL_NULL(pr_mech_sleeper)
 	return ..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/sleeper/Exit(atom/movable/O)
@@ -310,7 +311,7 @@
 	return ..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/Destroy()
-	synth.stop()
+	QDEL_NULL(synth)
 	return ..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/critfail()
