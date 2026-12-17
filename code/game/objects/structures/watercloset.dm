@@ -631,6 +631,10 @@
 		M.visible_message("<span class='warning'>The tap runs dry! Refuel the reservoir.</span>")
 		return 1
 
+	if(iscarbon(M) && M.zone_sel?.selecting == TARGET_MOUTH)
+		drink_from_sink(M)
+		return
+
 	to_chat(usr, "<span class='notice'>You start washing your hands.</span>")
 
 	busy = TRUE
@@ -655,6 +659,34 @@
 					busy = FALSE
 					return
 		watersource.reagents.reaction(M, TOUCH, zone_sels = list(LIMB_LEFT_HAND,LIMB_RIGHT_HAND))
+	busy = FALSE
+
+/obj/structure/wc/sink/proc/drink_from_sink(mob/living/carbon/M)
+	var/mob/living/carbon/human/H = M
+	if(istype(H))
+		if(H.species.flags & SPECIES_NO_MOUTH)
+			to_chat(H, "<span class='warning'>You can't drink without a mouth!</span>")
+			return
+		if(H.species.chem_flags & NO_DRINK)
+			to_chat(H, "<span class='warning'>You can't drink from \the [src].</span>")
+			return
+		var/obj/item/clothing/cover = H.get_body_part_coverage(MOUTH)
+		if(cover)
+			to_chat(H, "<span class='warning'>You can't drink through \the [cover]!</span>")
+			return
+
+	to_chat(M, "<span class='notice'>You lean down to drink from \the [src].</span>")
+	busy = TRUE
+	if(do_after(M, src, 15) && watersource?.reagents && !watersource.reagents.is_empty() && !(H && H.get_body_part_coverage(MOUTH)))
+		var/datum/reagents/R = watersource.reagents
+		var/reagent_name = R.get_master_reagent_name()
+		M.visible_message("<span class='notice'>[M] gulps some [reagent_name] from the sink.</span>", "<span class='notice'>You gulp some [reagent_name] from the sink.</span>")
+		playsound(src, 'sound/items/drink.ogg', rand(10, 50), 1)
+		add_gamelogs(M, "drank [min(R.total_volume, 5)]u from a sink containing [R.get_reagent_ids(TRUE)]", admin = FALSE)
+		R.reaction(M, INGEST, amount_override = min(R.total_volume, 5) / R.reagent_list.len)
+		R.adjust_consumed_reagents_temp()
+		R.trans_to(M, 5)
+		R.reset_consumed_reagents_temp()
 	busy = FALSE
 
 /obj/structure/wc/sink/mop_act(obj/item/weapon/mop/M, mob/user)
