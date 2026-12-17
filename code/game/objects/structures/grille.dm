@@ -17,9 +17,7 @@
 	var/shock_overlay_timer //Id of the timer that removes the sparks overlay, null when the overlay isn't showing
 
 /obj/structure/grille/Destroy()
-	if(shock_overlay_timer)
-		deltimer(shock_overlay_timer)
-		shock_overlay_timer = null
+	clear_shock_overlay()
 	return ..()
 
 /obj/structure/grille/canSmoothWith()
