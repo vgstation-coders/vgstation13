@@ -617,7 +617,7 @@
 		S.occupant_message("<span class=\"alert\">Reagent processing stopped.</a>")
 		S.log_message("Reagent processing stopped.")
 		return stop()
-	if(prob(S.reliability))
+	if(!prob(S.reliability)) //reliability is the chance to work correctly, so a failed roll is the critfail
 		S.critfail()
 	var/amount = S.synth_speed / S.processed_reagents.len
 	for(var/reagent in S.processed_reagents)
