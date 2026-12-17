@@ -790,7 +790,7 @@
 	// direction.
 	var/turf/flee_turf
 	if(gate_on_distance)
-		flee_turf = get_ranged_target_turf(threat, away_dir, max(1, round(flee_distance)))
+		flee_turf = pick_retreat_turf(pawn, threat, away_dir, max(1, round(flee_distance)))
 	else
 		flee_turf = get_edge_target_turf(pawn, away_dir)
 	if(!flee_turf)
@@ -808,6 +808,31 @@
 
 	// SSai_movement advances the flee; the leaf just keeps the path fresh.
 	return AI_BEHAVIOR_DELAY
+
+/// The open turf, at most `steps` tiles away along the away direction or one
+/// that bends up to 135 degrees from it, that is farthest from the threat in a
+/// straight line (tile distance does not grow along a wall facing it). A
+/// cornered mob slides along the wall this way instead of pathing into it.
+/// Null when no candidate gets farther than the pawn already is: the caller
+/// then holds its ground.
+/proc/pick_retreat_turf(mob/living/pawn, atom/threat, away_dir, steps)
+	var/turf/start = get_turf(pawn)
+	if(!start)
+		return null
+	var/best_dist = get_dist_euclidian(start, threat)
+	var/turf/best = null
+	for(var/dir in list(away_dir, turn(away_dir, 45), turn(away_dir, -45), turn(away_dir, 90), turn(away_dir, -90), turn(away_dir, 135), turn(away_dir, -135)))
+		var/turf/last = start
+		for(var/i in 1 to steps)
+			var/turf/next = get_step(last, dir)
+			if(!next || is_blocked_turf(next, pawn))
+				break
+			last = next
+		var/dist = get_dist_euclidian(last, threat)
+		if(dist > best_dist)
+			best_dist = dist
+			best = last
+	return best
 
 /datum/bt_node/ai_behavior/flee_target/finish_action(datum/ai_controller/controller, succeeded)
 	if(controller?.ai_movement)
