@@ -287,28 +287,17 @@
 		if(after[S] < before[S])
 			TEST_FAIL("[S.name] lost [before[S] - after[S]] of its [before[S]] machines and structures when [reason]")
 
-// Only the Odyssey and Theseus refuse to fly while a bomb goes off aboard (see /datum/shuttle/odyssey/flight_refusal()).
-// Every other shuttle flies as before, the emergency shuttle included.
-/datum/unit_test/shuttle_explosion_ignored
+// Only the Odyssey and Theseus ignore EMPs and kicks to their consoles (#39588). Every other shuttle can still be sent off
+// by one, the emergency shuttle included.
+/datum/unit_test/shuttle_console_glitches
 	uses_test_area = FALSE
 
-/datum/unit_test/shuttle_explosion_ignored/start()
-	var/list/saved_explosions = recent_explosions.Copy()
-	var/checked = 0
+/datum/unit_test/shuttle_console_glitches/start()
+	TEST_ASSERT(shuttles.len, "Found no shuttle to check")
 	for(var/datum/shuttle/S in shuttles)
-		if(S == map.ship_shuttle || !S.linked_port)
-			continue
-		var/turf/aboard = locate(/turf) in S.shuttle_contents()
-		if(!aboard)
-			continue
-		recent_explosions.Cut()
-		note_explosion(aboard, 1)
-		var/reason = S.flight_refusal(S.current_port || S.linked_port)
-		if(reason)
-			TEST_FAIL("[S.name] refused to fly while a bomb went off aboard, which only the ship should: [reason]")
-		checked++
-	recent_explosions = saved_explosions
-	TEST_ASSERT(checked, "Found no shuttle to check")
+		var/ship = S == map.ship_shuttle // Only the Odyssey's shuttle, which Theseus shares, sets it
+		if(S.console_glitch_flights == ship)
+			TEST_FAIL("[S.name] ([S.type]) [ship ? "can" : "can't"] be sent off by an EMP or a kick to its console")
 
 // No shuttle may get stuck because of a landing zone conflict. For every shuttle A that can fly to planets:
 // A plots a course to a planet, then another shuttle B lands right where A planned to land.
@@ -435,76 +424,62 @@
 // Only the Odyssey compiles its shuttles.
 #ifdef MAP_OVERRIDE
 #if MAP_OVERRIDE == 19
-// The Odyssey mustn't fly off while a bomb goes off aboard, e.g. because the blast EMP'd its console (#39588).
-// It's refused both when the flight is asked for and when a countdown that started before the blast runs out.
-/datum/unit_test/odyssey_explosion_refusal
+// An EMP to one of the Odyssey's consoles mustn't fly it off (#39588), wherever the console was set to go.
+// The same EMPs do fly it once the guard is off, so the ship was free to go.
+/datum/unit_test/odyssey_console_glitch
 	uses_test_area = FALSE
 
-/datum/unit_test/odyssey_explosion_refusal/start()
+/datum/unit_test/odyssey_console_glitch/start()
 	var/datum/shuttle/odyssey/S = odyssey_shuttle
 	TEST_ASSERT(S && S.linked_port && S.current_port && !S.destination_port && !S.lockdown, "The ship isn't docked and free to fly")
-	var/turf/aboard = locate(/turf) in S.shuttle_contents()
-	TEST_ASSERT_NOTNULL(aboard, "Found no turf aboard the ship")
+	var/obj/machinery/computer/shuttle_control/console
+	for(var/obj/machinery/computer/shuttle_control/C in S.control_consoles)
+		if(C.is_operational())
+			console = C
+			break
+	TEST_ASSERT_NOTNULL(console, "Found no working console linked to the ship")
 	var/obj/docking_port/destination/D
 	for(var/obj/docking_port/destination/dest in S.docking_ports)
 		if(dest != S.current_port && !dest.docked_with && !dest.require_admin_permission)
 			D = dest
 			break
 	TEST_ASSERT_NOTNULL(D, "The ship has nowhere to fly to")
-	// Somewhere else is a corner of the ship's z-level, out of the ship's reach
-	var/turf/elsewhere = locate(world.maxx - 1, world.maxy - 1, S.linked_port.z)
-	for(var/turf/T in trange(1, elsewhere))
-		TEST_ASSERT(!S.has_area(T.loc), "The ship is at [elsewhere.x],[elsewhere.y], can't check a blast elsewhere")
 
-	var/list/saved_explosions = recent_explosions.Copy()
-	recent_explosions.Cut()
 	var/obj/docking_port/destination/start_port = S.current_port
-
-	var/reason = S.flight_refusal(D)
-	if(reason)
-		TEST_FAIL("[S.name] refused to fly to [D.areaname] with no explosion around: [reason]")
-
-	// The bomb goes off first
-	note_explosion(aboard, 1)
-	if(!S.flight_refusal(D))
-		TEST_FAIL("[S.name] would fly to [D.areaname] while a bomb goes off aboard")
-	if(S.travel_to(D) || S.destination_port)
-		TEST_FAIL("[S.name] set off for [D.areaname] while a bomb went off aboard")
-		S.cancel_flight()
-
-	// One somewhere else doesn't count, nor does one that went off over 10 seconds ago
-	recent_explosions.Cut()
-	note_explosion(elsewhere, 1)
-	recent_explosions += list(list(aboard, 1, world.time - 1))
-	reason = S.flight_refusal(D)
-	if(reason)
-		TEST_FAIL("[S.name] refused to fly to [D.areaname] because of an explosion elsewhere or long gone: [reason]")
-
-	// The countdown has started when the bomb goes off
-	recent_explosions.Cut()
 	var/old_delay = S.pre_flight_delay
 	var/old_cooldown = S.cooldown
 	var/old_last_moved = S.last_moved
-	S.pre_flight_delay = 2
+	S.pre_flight_delay = 1 MINUTES // A flight that starts is called off long before it leaves
 	S.cooldown = 0
 	S.last_moved = 0
-	S.travel_to(D)
-	if(S.destination_port != D)
-		TEST_FAIL("[S.name] didn't start its countdown to [D.areaname], can't check the blast during it")
-	note_explosion(aboard, 1)
-	sleep(5)
-	if(S.destination_port || S.moving || S.current_port != start_port)
-		TEST_FAIL("[S.name] left for [D.areaname] when its countdown ran out while a bomb was going off aboard")
+
+	for(var/i in 1 to 20)
+		console.selected_port = D
+		console.emp_act(1)
+		if(S.destination_port)
+			TEST_FAIL("An EMP to [console] sent [S.name] off to [S.destination_port.areaname]")
+			S.cancel_flight()
+			break
+
+	S.console_glitch_flights = TRUE
+	for(var/i in 1 to 20)
+		console.selected_port = D
+		console.emp_act(1)
+		if(S.destination_port)
+			break
+	S.console_glitch_flights = FALSE
+	if(S.destination_port)
+		S.cancel_flight()
+	else
+		TEST_FAIL("20 EMPs to [console] didn't send [S.name] off even with the guard off, so it can't tell whether the guard works")
+
+	// Put everything back
+	console.selected_port = null
 	S.pre_flight_delay = old_delay
 	S.cooldown = old_cooldown
 	S.last_moved = old_last_moved
-
-	// Put everything back
-	if(S.destination_port)
-		S.cancel_flight()
 	if(S.current_port != start_port && !start_port.docked_with)
 		S.move_to_dock(start_port)
-	recent_explosions = saved_explosions
 
 // On the Odyssey, the Recall Jump starts by itself once nobody aboard has been able to call it for a while, e.g. because
 // the bridge communications console lost its power to the blast that wrecked the engine. See check_comms_outage().
@@ -555,9 +530,25 @@
 
 	E.check_comms_outage()
 	E.comms_down_since = world.time - E.comms_outage_delay
+
+	// It's called like any crew call, so what refuses one refuses it too
+	var/old_gamestart = ticker.gamestart_time
+	ticker.gamestart_time = world.time / 10
+	E.check_comms_outage()
+	if(E.online)
+		TEST_FAIL("The Recall Jump started during the start-of-round grace period")
+	ticker.gamestart_time = old_gamestart - SHUTTLEGRACEPERIOD
+	var/old_linked = map.linked_to_centcomm
+	map.linked_to_centcomm = 0
+	E.check_comms_outage()
+	if(E.online)
+		TEST_FAIL("The Recall Jump started with no link to Central Command")
+	map.linked_to_centcomm = old_linked
+
 	E.check_comms_outage()
 	if(!E.online || E.direction != EMERGENCY_SHUTTLE_GOING_TO_STATION)
 		TEST_FAIL("The Recall Jump didn't start after the consoles had been down for [E.comms_outage_delay / 10] seconds")
+	ticker.gamestart_time = old_gamestart
 
 	// Put everything back
 	for(var/obj/machinery/computer/communications/C in consoles)

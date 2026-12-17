@@ -1095,11 +1095,11 @@ var/list/shuttle_control_themes = list(
 
 /obj/machinery/computer/shuttle_control/kick_act(mob/user)
 	..()
-	if(is_operational() && (user ? user.lucky_prob(5, luckfactor = 1/5) : prob(5)))
+	if(is_operational() && shuttle?.console_glitch_flights && (user ? user.lucky_prob(5, luckfactor = 1/5) : prob(5)))
 		try_move()
 
 /obj/machinery/computer/shuttle_control/emp_act(severity)
-	if(is_operational() && prob(50))
+	if(is_operational() && shuttle?.console_glitch_flights && prob(50))
 		try_move()
 
 /obj/machinery/computer/shuttle_control/bullet_act(var/obj/item/projectile/Proj)
