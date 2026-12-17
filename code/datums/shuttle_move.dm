@@ -74,7 +74,8 @@
 /datum/shuttle_move/proc/add_atom(atom/movable/AM, turf/T)
 	if(atoms[AM] || !AM.can_shuttle_move(shuttle))
 		return
-	atoms[AM] = T
+	// An atom covering several turfs is in the contents of each: it moves from the one it's on, if that one moves
+	atoms[AM] = turfs[AM.loc] ? AM.loc : T
 
 /datum/shuttle_move/proc/move_turfs()
 	for(var/turf/old_turf in turfs)
