@@ -104,6 +104,19 @@ On the map dm file, redefine the following:
 	if(src in daynight_v_lvls)
 		SSDayNight.update_turf_lighting(sampled, src)
 
+// A shuttle moved. The turfs it landed on are indoors now: left on the day/night list (from the level's own sampling,
+// or from a shuttle that parked here before), the next time of day would light up the interior. The ground it left
+// goes back on. The ground beside a diagonal wall stays on.
+/datum/subsystem/daynightcycle/proc/shuttle_moved(datum/shuttle_move/move)
+	if(move.to_vz)
+		var/list/turf/covered = list()
+		for(var/turf/old_turf in move.turfs)
+			var/turf/T = move.turfs[old_turf]
+			if(!(locate(/obj/structure/shuttle/diag_wall) in T))
+				covered += T
+		move.to_vz.daynight_turfs -= covered
+	move.from_vz?.add_daylight_turfs(move.turfs)
+
 /datum/subsystem/daynightcycle/proc/play_globalsound() //override in map files
 	return
 

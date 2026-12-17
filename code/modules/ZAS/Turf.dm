@@ -276,6 +276,16 @@
 /turf/proc/make_air()
 	air = get_initial_air()
 
+// A shuttle is moving us: our zone's air goes along, and we leave the zone
+/turf/simulated/transfer_to(turf/new_turf)
+	..()
+	if(!zone)
+		return
+	if(!new_turf.air)
+		new_turf.make_air()
+	new_turf.air.copy_from(zone.air)
+	zone.remove(src)
+
 // A new mixture holding the air this turf starts with, as set by its gas vars.
 /turf/proc/get_initial_air()
 	RETURN_TYPE(/datum/gas_mixture)

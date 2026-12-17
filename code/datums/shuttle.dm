@@ -1068,7 +1068,8 @@
 	else
 		return get_space_area()
 
-//The proc that does most of the work
+//The proc that does most of the work: works out where every turf of ours goes and checks we can go there, before
+//anything moves. Then a /datum/shuttle_move moves it all (see code/datums/shuttle_move.dm).
 //RETURNS: 1 if everything is good, 0 if everything is bad
 /datum/shuttle/proc/move_area_to(var/turf/our_center, var/turf/new_center, var/rotate = 0)
 	if(!our_center)
@@ -1078,399 +1079,60 @@
 	if((rotate % 90) != 0) //If not divisible by 90, make it
 		rotate += (rotate % 90)
 
-	var/datum/coords/our_center_coords = new(our_center.x,our_center.y)
-	var/datum/coords/new_center_coords = new(new_center.x,new_center.y)
+	var/datum/shuttle_move/move = new(src, our_center, new_center, rotate)
 
-	var/datum/coords/offset = new_center_coords.subtract(our_center_coords)
-
-	//For displacing
-	var/throwy = world.maxy
-
-	var/obj/docking_port/destination/D = linked_port.docked_with
-	var/area/refill_area //the area that will be stamped over where the shuttle left
-
-	refill_area = get_refill_area(D)
-	if(!refill_area)
+	move.departed_port = linked_port.docked_with
+	move.refill_area = get_refill_area(move.departed_port) //the area that will be stamped over where the shuttle left
+	if(!move.refill_area)
 		warning("Unable to find refill area for shuttle [src.type]")
 
-	//Make a list of coordinates of turfs to move, and associate the coordinates with the turfs they represent
-	var/list/turfs_to_move = list()
-
-	//Now here's the dumb part - since there's no fast way I know to check if a coord datum has a coord datum with the same values in a list,
-	//this coordinates list stores every coordinate of a moved turf as a string (example: "52;61").
+	//Every turf in our areas, and the coordinates of each as a string (example: "52;61;1"), to check that we don't land on ourselves
+	var/list/old_turfs = list()
 	var/list/our_own_turfs = list()
-
-	//Go through all turfs in our areas
-	var/list/turf_source_areas = list() // Maps turfs to their original area (for multi-area shuttles)
 	for(var/area/shuttle_area in linked_areas)
 		for(var/turf/T in shuttle_area.contents)
-			var/datum/coords/C = new(T.x,T.y)
-			turfs_to_move += C
-			turfs_to_move[C] = T
-			turf_source_areas[T] = shuttle_area
-
-			our_own_turfs += "[T.x];[T.y];[T.z]"
+			old_turfs += T
+			move.turf_areas[T] = shuttle_area
+			our_own_turfs["[T.x];[T.y];[T.z]"] = TRUE
 
 	var/cosine	= cos(rotate)
 	var/sine	= sin(rotate)
 
 	//Calculate new coordinates
-	var/list/new_turfs = list() //Coordinates of turfs that WILL be created
-	for(var/datum/coords/C in turfs_to_move)
-		var/datum/coords/new_coords = C.add(offset) //Get the coordinates of new turfs by adding offset
-
-		new_turfs += new_coords
-		new_turfs[new_coords] = C //Associate the old coordinates with the new ones for an easier time
+	move.throw_y = world.maxy
+	for(var/turf/T in old_turfs)
+		var/new_x = T.x + move.offset_x
+		var/new_y = T.y + move.offset_y
 
 		if(rotate != 0)
 			//Oh god this works
+			var/rotated_x = (cosine	* (new_x - new_center.x))	+ (sine		* (new_y - new_center.y))	+ new_center.x
+			var/rotated_y = -(sine	* (new_x - new_center.x))	+ (cosine	* (new_y - new_center.y))	+ new_center.y
+			new_x = rotated_x
+			new_y = rotated_y
 
-			var/newX = (cosine	* (new_coords.x_pos - new_center.x))	+ (sine		* (new_coords.y_pos - new_center.y))	+ new_center.x
-			var/newY = -(sine	* (new_coords.x_pos - new_center.x))	+ (cosine	* (new_coords.y_pos - new_center.y))	+ new_center.y
+		if(new_y < move.throw_y)
+			move.throw_y = new_y
 
-			new_coords.x_pos = newX
-			new_coords.y_pos = newY
-
-		if(new_coords.y_pos < throwy)
-			throwy = new_coords.y_pos
-
-		var/area/A = get_area( locate(new_coords.x_pos, new_coords.y_pos, new_center.z) )
+		var/turf/new_turf = locate(new_x, new_y, new_center.z)
+		var/area/A = get_area(new_turf)
 
 		if(!A)
-			message_admins("<span class='notice'>WARNING: Unable to find an area at [new_coords.x_pos];[new_coords.y_pos];[new_center.z]. [src.name] ([src.type]) will not be moved.")
+			message_admins("<span class='notice'>WARNING: Unable to find an area at [new_x];[new_y];[new_center.z]. [src.name] ([src.type]) will not be moved.")
 			return
 		if(!destroy_everything && !A.shuttle_can_crush) //Breaking blueprint areas and space is fine, breaking the station is not. Breaking randomly generated vaults is fine, in case they spawn in a bad spot!
 			message_admins("<span class='notice'>WARNING: [src.name] ([src.type]) attempted to destroy [A] ([A.type]).</span> If you want [src.name] to be able to move freely and destroy areas, change its \"destroy_everything\" variable to 1.")
 			return
 		//If any of the new turfs are in the moved shuttle's current area, EMERGENCY ABORT (this leads to the shuttle destroying itself & potentially gibbing everybody inside)
-		if("[new_coords.x_pos];[new_coords.y_pos];[new_center.z]" in our_own_turfs)
-			warning("Shuttle ([src.name]; [src.type]) has attempted to move to a location which overlaps with its current position. Offending turf: [new_coords.x_pos];[new_coords.y_pos];[new_center.z]")
+		if(our_own_turfs["[new_x];[new_y];[new_center.z]"])
+			warning("Shuttle ([src.name]; [src.type]) has attempted to move to a location which overlaps with its current position. Offending turf: [new_x];[new_y];[new_center.z]")
 			message_admins("WARNING: A shuttle ([src.name]; [src.type]) has attempted to move to a location which overlaps with its current position. The shuttle will not be moved.")
 			return
 
+		move.turfs[T] = new_turf
 
-	var/list/turfs_to_update = list()
-	var/list/corner_turfs = list()
-	var/list/old_turfs = list() // Turfs that need weather re-registered after shuttle leaves
-	var/list/multi_tile_atoms = list() // Atoms covering several turfs, each with the turf it's put down on once every turf has moved (see move_atom())
-
-	//Move turfs
-	for(var/datum/coords/C in new_turfs)
-		//Get old turf type
-		var/datum/coords/old_C = new_turfs[C]
-		var/turf/old_turf = turfs_to_move[old_C]
-		var/turf/new_turf = locate(C.x_pos,C.y_pos,new_center.z)
-		var/add_underlay = 0
-
-		if(!old_turf)
-			message_admins("ERROR when moving [src.name] ([src.type]) - failed to get original turf at [old_C.x_pos];[old_C.y_pos];[our_center.z]")
-			continue
-
-		if(!new_turf)
-			message_admins("ERROR when moving [src.name] ([src.type]) - failed to get new turf at [C.x_pos];[C.y_pos];[new_center.z]")
-			continue
-
-		// stop the shuttle corners from stealing turfs
-		if(locate(/obj/structure/shuttle/diag_wall) in old_turf)
-			corner_turfs[new_turf] = 1
-
-		var/turf/displace_to = locate(C.x_pos,throwy,new_center.z)
-		for(var/atom/movable/AM as mob|obj in new_turf.contents)
-			if(AM.anchored || src.collision_type == COLLISION_DESTROY)
-				src.collide(AM)
-			else
-				AM.forceMove(displace_to)
-
-		var/area/old_area = get_area(new_turf) //this is the area that is being replaced by shuttle area in the destination
-		if(!old_area)
-			old_area = get_space_area()
-
-		for(var/O in old_turf.overlays)
-			var/image/I = O
-			if(I.icon == 'icons/obj/projectiles.dmi')
-				old_turf.overlays.Remove(I)		//remove beam overlays so they don't stay on the new turfs forever
-
-		//Get the turf's image before it's gone!
-		var/image/undlay
-		if(add_underlay)
-			undlay = image("icon"=new_turf.icon,"icon_state"=new_turf.icon_state,"dir"=new_turf.dir)
-			undlay.overlays = new_turf.overlays
-
-		//****Add the new turf to shuttle's area****
-
-		var/area/source_area = turf_source_areas[old_turf] || linked_area
-		source_area.contents.Add(new_turf)
-		new_turf.change_area(old_area,source_area)
-		var/is_shuttle_turf = isshuttleturf(old_turf) || (old_turf.turf_flags & SHUTTLE_TURF)
-		if(is_shuttle_turf)
-			// Save the destination turf's original data before overwriting with shuttle type
-			saved_ground_turfs["[new_turf.x],[new_turf.y],[new_center.z]"] = list("type" = new_turf.type, "icon" = new_turf.icon, "icon_state" = new_turf.icon_state, "dir" = new_turf.dir)
-			new_turf.ChangeTurf(old_turf.type, allow = 1)
-			new_turf.turf_flags |= SHUTTLE_TURF
-			old_turf.turf_flags &= ~SHUTTLE_TURF
-		new_turfs[C] = new_turf
-
-		old_turf.pixel_y = initial(old_turf.pixel_y)
-
-		//***Remove old turf from shuttle's area****
-
-		refill_area.contents.Add(old_turf)
-		old_turf.change_area(source_area,refill_area)
-
-		//All objects which can't be moved by the shuttle have their area changed to refill_area!
-		for(var/atom/movable/AM in old_turf.contents)
-			if(!AM.can_shuttle_move(src))
-				AM.change_area(source_area,refill_area)
-
-		// Only copy turf visual properties for actual shuttle turfs.
-		// Non-shuttle turfs (planetary ground, space with exterior structures)
-		// should not have their appearance transferred to the destination.
-		if(is_shuttle_turf)
-			new_turf.pixel_y = old_turf.pixel_y
-
-			if(old_turf.transform)
-				new_turf.transform = old_turf.transform
-
-			//****Prepare underlays**** (only do this if add_underlay is 1 -> see above)
-			if(add_underlay && undlay)
-				new_turf.underlays = list(undlay) //Remove all old underlays, add space
-			else
-				new_turf.underlays = old_turf.underlays
-
-			if(!istype(old_turf, /turf/space))
-				new_turf.dir = old_turf.dir
-				new_turf.icon_state = old_turf.icon_state
-				new_turf.icon = old_turf.icon
-				new_turf.plane = old_turf.plane
-				new_turf.layer = old_turf.layer
-				new_turf.color = old_turf.color
-
-				//***Moving the paint overlay****
-				new_turf.paint_overlay = old_turf.paint_overlay
-				if (new_turf.paint_overlay)
-					new_turf.paint_overlay.my_turf = new_turf
-					new_turf.update_paint_overlay()
-					old_turf.overlays.len = 0
-					old_turf.paint_overlay = null
-
-				//***Moving decals****
-				if (old_turf.turfdecals && old_turf.turfdecals.len > 0)
-					for (var/image/decal in old_turf.turfdecals)
-						new_turf.AddDecal(decal)
-
-			// Hack: transfer the ownership of old_turf's floor_tile to new_tile.
-			// Floor turfs create their `floor_tile` in New() if it's null.
-			// The better solution would be to not do that at all in New(), or use
-			// something like the map loader's atom preloader to transfer the
-			// floor_tile before New().
-			if(istype(old_turf, /turf/simulated/floor) && istype(new_turf, /turf/simulated/floor))
-				var/turf/simulated/floor/ancient = old_turf
-				var/turf/simulated/floor/modern = new_turf
-				// Drop the tile create_floor_tile() made for us during New() before adopting the ancient one, otherwise it leaks.
-				if(modern.floor_tile)
-					qdel(modern.floor_tile)
-				modern.floor_tile = ancient.floor_tile
-				ancient.floor_tile = null
-				modern.fireproof = ancient.fireproof
-				modern.update_surface()
-				modern.thermal_mass = ancient.thermal_mass // Keep what has already burnt away
-				modern.intact = ancient.intact
-				modern.broken = ancient.broken
-				modern.burnt = ancient.burnt
-				modern.icon_regular_floor = ancient.icon_regular_floor
-				if(istype(modern, /turf/simulated/floor/plated_catwalk))
-					var/turf/simulated/floor/plated_catwalk/modern_pc = modern
-					if(istype(ancient, /turf/simulated/floor/plated_catwalk))
-						var/turf/simulated/floor/plated_catwalk/ancient_pc = ancient
-						modern_pc.hatch_installed = ancient_pc.hatch_installed
-						modern_pc.hatch_open = ancient_pc.hatch_open
-						modern_pc.catwalk_suffix = ancient_pc.catwalk_suffix
-					// Rebuild catwalk overlays against the icon_state copied from the ancient turf above.
-					// Avoid calling update_icon()/relativewall() here because neighbors are still being processed in this loop and would re-smooth against a half-old destination.
-					if(modern_pc.is_plated_catwalk())
-						modern_pc.overlays.Cut()
-						modern_pc.overlays += mutable_appearance(icon = 'icons/turf/floors.dmi', icon_state = "plating", layer = CATWALK_LAYER, plane = ABOVE_PLATING_PLANE)
-						if(!modern_pc.hatch_open && modern_pc.hatch_installed)
-							modern_pc.overlays += mutable_appearance(icon = 'icons/turf/catwalks.dmi', icon_state = "[modern_pc.icon_state]_olay", layer = PAINT_LAYER, plane = TURF_PLANE)
-				// The new turf starts with no overlays, so carry the dents and scorch marks over along with broken and burnt.
-				if(ancient.broken_overlay && (ancient.broken || ancient.burnt))
-					modern.broken_overlay = image(ancient.broken_overlay.icon, modern, ancient.broken_overlay.icon_state)
-					modern.overlays += modern.broken_overlay
-				// Re-resolve below-floor visibility now that floor_tile and intact reflect the ancient turf's actual state.
-				modern.levelupdate()
-			if(rotate)
-				new_turf.map_element_rotate(rotate)
-
-		//*****Move air*****
-
-		var/turf/simulated/S_OLD = old_turf
-
-		if(istype(S_OLD) && S_OLD.zone)
-			var/turf/simulated/S_NEW = new_turf
-
-			if(!S_NEW.air)
-				S_NEW.make_air()
-
-			S_NEW.air.copy_from(S_OLD.zone.air)
-			S_OLD.zone.remove(S_OLD)
-
-		//*****Move objects and mobs*****
-		for(var/mob/M in old_turf)	//mobs first
-			if(!M.can_shuttle_move(src))
-				continue
-			move_atom(M, new_turf, rotate, multi_tile_atoms)
-		for(var/atom/movable/AM in old_turf)
-			if(!AM.can_shuttle_move(src))
-				continue
-			move_atom(AM, new_turf, rotate, multi_tile_atoms)
-
-
-		//Move landmarks - for moving the arrivals shuttle
-		for(var/list/L in moved_landmarks) //moved_landmarks: code/game/area/areas.dm, 527 (above the move_contents_to proc)
-			if(old_turf in L)
-				L -= old_turf
-				L += new_turf
-
-		//For heatmaps
-		new_turf.player_entries = old_turf.player_entries
-		old_turf.player_entries = 0
-
-		//Add the new turf to the list of turfs to update
-		turfs_to_update += new_turf
-
-		//Replace the old turf: restore saved ground data if available, otherwise fall back to base turf.
-		//Non-shuttle turfs keep their original type since they were never overwritten.
-		if(is_shuttle_turf)
-			var/ground_key = "[old_turf.x],[old_turf.y],[our_center.z]"
-			var/list/ground_data = saved_ground_turfs[ground_key]
-			if(ground_data)
-				old_turf.ChangeTurf(ground_data["type"], allow = 1)
-				old_turf.icon = ground_data["icon"]
-				old_turf.icon_state = ground_data["icon_state"]
-				old_turf.dir = ground_data["dir"]
-				saved_ground_turfs -= ground_key
-			else
-				var/replacing_turf_type = old_turf.get_underlying_turf()
-
-				if(D && istype(D) && D.base_turf_type)
-					replacing_turf_type = D.base_turf_type
-
-				old_turf.ChangeTurf(replacing_turf_type, allow = 1)
-
-				if(D && istype(D))
-					if(D.base_turf_icon)
-						old_turf.icon = D.base_turf_icon
-					if(D.base_turf_icon_state)
-						old_turf.icon_state = D.base_turf_icon_state
-
-			if(istype(old_turf,/turf/space))
-				old_turf.lighting_clear_overlay() //A horrible band-aid fix for lighting overlays appearing over space
-
-		old_turfs += old_turf
-
-	//Put down the atoms covering several turfs, now that none of the turfs landing here can crush them
-	for(var/atom/movable/AM in multi_tile_atoms)
-		if(QDELETED(AM))
-			continue
-		AM.forceMove(multi_tile_atoms[AM])
-		var/obj/machinery/camera/moved_camera = get_moved_camera(AM)
-		if(moved_camera)
-			cameranet.addCamera(moved_camera) //And joining the chunks at its new position.
-
-	// shuttle corner adjustments
-	for(var/turf/diag_turf in corner_turfs)
-		var/obj/structure/shuttle/diag_wall/wall = locate(/obj/structure/shuttle/diag_wall) in diag_turf
-		if(!wall)
-			continue
-
-		if(istype(diag_turf, /turf/space))
-			var/turf/space/nextturf = null
-			for(var/direction in list(NORTH, SOUTH, EAST, WEST))
-				var/turf/check_turf = get_step(diag_turf, direction)
-				if(check_turf && istype(check_turf, /turf/space))
-					nextturf = check_turf
-					break
-
-			if(nextturf)
-				diag_turf.icon = nextturf.icon
-				diag_turf.icon_state = nextturf.icon_state
-			else
-				diag_turf.icon = initial(diag_turf.icon)
-				diag_turf.icon_state = initial(diag_turf.icon_state)
-
-	//Update doors
-	if(turfs_to_update.len)
-		for(var/turf/simulated/T1 in turfs_to_update)
-			for(var/obj/machinery/door/D2 in T1)
-				D2.update_nearby_tiles()
-
-	// Unregister shuttle turfs from weather system
-	// doing this for source and destination in case we move between planets
-	var/datum/virtual_z/source_v = our_center.get_virtual_z()
-	var/datum/climate/source_climate = SSweather.get_climate(source_v)
-	if(!source_climate)
-		source_climate = SSweather.get_climate(source_v)
-	var/datum/virtual_z/dest_v = new_center.get_virtual_z()
-	var/datum/climate/dest_climate = SSweather.get_climate(dest_v)
-	if(!dest_climate)
-		dest_climate = SSweather.get_climate(dest_v)
-
-	var/list/turf/covered_turfs = list()
-	for(var/turf/T in shuttle_contents())
-		for(var/obj/effect/edge_overlay/E in T)
-			qdel(E)
-		if(T in corner_turfs)
-			continue
-		covered_turfs += T
-		if(dest_v)
-			T.v = dest_v
-		if(source_climate)
-			source_climate.unregister_weather_turf(T)
-		if(dest_climate)
-			dest_climate.unregister_weather_turf(T)
-		for(var/obj/effect/weather_holder/WH in T.vis_contents)
-			T.vis_contents -= WH
-
-	// The shuttle's turfs are indoors now. Left on the destination's day/night list (from the level's
-	// own sampling, or from a shuttle that parked here before), the next time of day lights up the interior.
-	if(dest_v)
-		dest_v.daynight_turfs -= covered_turfs
-
-	// Re-register turfs left behind by the shuttle with the source climate and daynight
-	for(var/turf/old_turf in old_turfs)
-		if(source_climate)
-			source_climate.register_weather_turf(old_turf, TRUE)
-	source_v?.add_daylight_turfs(old_turfs)
-
+	move.make()
 	return 1
-
-//Moves AM to new_turf along with its shuttle. An atom covering several turfs is only taken off the map and added to
-//multi_tile_atoms, with new_turf: move_area_to() puts it down once every turf has moved
-/datum/shuttle/proc/move_atom(var/atom/movable/AM, var/new_turf, var/rotate, var/list/multi_tile_atoms)
-	var/obj/machinery/camera/moved_camera = get_moved_camera(AM)
-	if(moved_camera)
-		cameranet.removeCamera(moved_camera) //The camera is leaving its old chunks.
-
-	if(AM.locs.len > 1) //If the moved object is on multiple tiles, move it after everything else
-		AM.forceMove(null) //Without this, ALL neighbouring turfs attempt to move this object too, resulting in the object getting shifted to north/east
-		multi_tile_atoms[AM] = new_turf
-
-	else
-		AM.forceMove(new_turf)
-		if(moved_camera)
-			cameranet.addCamera(moved_camera)
-
-	if(rotate)
-		AM.map_element_rotate(rotate)
-
-//Returns the camera that moves along with this atom, if any.
-/datum/shuttle/proc/get_moved_camera(var/atom/movable/AM)
-	if(istype(AM, /obj/machinery/camera))
-		return AM
-	if(isrobot(AM))
-		var/mob/living/silicon/robot/R = AM
-		return R.camera
-	return null
 
 /proc/setup_shuttles()
 
@@ -2010,7 +1672,7 @@
 			qdel(overlay)
 
 /datum/landing_zone/proc/reset_turfs()
-	// Turf type restoration is handled by move_area_to's saved_ground_turfs mechanism.
+	// Turf type restoration is handled by the shuttle move's saved_ground_turfs (see put_ground_back() in shuttle_move.dm).
 	// Re-fetch turf references and re-register weather/daynight for the restored turfs.
 	update_turfs()
 	var/datum/climate/C = SSweather.get_climate(vz)
