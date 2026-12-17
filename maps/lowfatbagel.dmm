@@ -13518,6 +13518,9 @@
 /obj/machinery/camera/autoname,
 /obj/structure/table/woodentable,
 /obj/structure/bedsheetbin,
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
 /turf/simulated/floor/wood,
 /area/crew_quarters/sleep)
 "aKT" = (
@@ -21684,6 +21687,10 @@
 /area/maintenance/virology_maint)
 "bhB" = (
 /obj/machinery/light,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor{
 	icon_state = "bar"
 	},
@@ -22570,6 +22577,9 @@
 "bjM" = (
 /obj/machinery/disposal,
 /obj/structure/disposalpipe/trunk,
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
 /turf/simulated/floor,
 /area/bridge)
 "bjN" = (
@@ -40144,6 +40154,23 @@
 	icon_state = "darkred"
 	},
 /area/centcom/suppy)
+"exl" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 4;
+	tag = "icon-intact (EAST)"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered{
+	dir = 4;
+	tag = "icon-intact (EAST)"
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "escape"
+	},
+/area/hallway/secondary/exit)
 "exr" = (
 /obj/structure/grille,
 /obj/structure/window/reinforced{
@@ -53964,6 +53991,10 @@
 "ivB" = (
 /obj/machinery/light{
 	dir = 8
+	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
 	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
@@ -105609,6 +105640,16 @@
 	},
 /turf/simulated/floor,
 /area/mine/living_quarters)
+"xtK" = (
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
+/turf/simulated/floor{
+	icon_state = "yellowsiding";
+	tag = "icon-yellowsiding"
+	},
+/area/hallway/secondary/entry)
 "xtM" = (
 /obj/structure/cable{
 	d1 = 1;
@@ -229038,7 +229079,7 @@ aKW
 ahM
 aps
 abI
-eUH
+xtK
 aNK
 gco
 gco
@@ -240186,7 +240227,7 @@ lVW
 aIC
 aEn
 qpu
-qwD
+exl
 fYv
 ehp
 nJP

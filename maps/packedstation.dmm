@@ -886,6 +886,9 @@
 /obj/machinery/light{
 	dir = 8
 	},
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
 /turf/simulated/floor{
 	dir = 9;
 	icon_state = "darkred"
@@ -28912,6 +28915,10 @@
 /obj/machinery/light,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /obj/machinery/media/jukebox/bar,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor/carpet,
 /area/crew_quarters/bar)
 "aXA" = (
@@ -71066,6 +71073,10 @@
 /area/science/lab)
 "mbT" = (
 /obj/machinery/light,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "mcw" = (
@@ -72448,6 +72459,21 @@
 	icon_state = "asteroidplating"
 	},
 /area/vox_trading_post/docking)
+"wML" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
+/obj/structure/disposalpipe/segment{
+	dir = 4
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 4;
+	icon_state = "neutralcorner"
+	},
+/area/hallway/secondary/exit)
 "wWE" = (
 /obj/machinery/atmospherics/pipe/simple/cyan/visible{
 	dir = 4
@@ -173796,7 +173822,7 @@ aHw
 aEV
 aJq
 aEV
-aLr
+wML
 aMN
 aNS
 aPq

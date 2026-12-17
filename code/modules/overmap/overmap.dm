@@ -31,6 +31,12 @@
 	var/default_ship_speed = 0.2
 	/// Shuttle types that never go on the chart
 	var/list/untracked_shuttles = list(/datum/shuttle/escape)
+	/**
+	 * Whether ships fly across this chart: consoles plot courses on it and trips take time by distance.
+	 * FALSE charts the sector for show only (wall star maps). Shuttles keep their own consoles and timing, and are
+	 * drawn crossing the chart while they're in hyperspace.
+	 */
+	var/navigable = TRUE
 
 	var/list/datum/overmap_object/objects = list()
 	var/list/datum/overmap_object/ship/ships = list()
@@ -58,6 +64,8 @@
 	for(var/datum/overmap_object/ship/S in ships)
 		if(S.state == OVERMAP_SHIP_TRAVELING)
 			S.travel_tick()
+		else if(S.state == OVERMAP_SHIP_CRUISING)
+			S.cruise_tick()
 
 //////////////////////////////
 // Objects
@@ -122,6 +130,33 @@
 			best_y = try_y
 	return list(best_x, best_y)
 
+/**
+ * Puts O at a random free spot min_dist to max_dist from (cx, cy) and adds it to the chart.
+ * The bearing is in degrees counterclockwise from east, between arc_from and arc_to.
+ */
+/datum/overmap/proc/place_near(datum/overmap_object/O, cx, cy, min_dist, max_dist, arc_from = 0, arc_to = 360)
+	var/best_x = clamp(cx + min_dist, edge_margin, width - edge_margin)
+	var/best_y = clamp(cy, edge_margin, height - edge_margin)
+	var/best_clearance = -1
+	for(var/attempt = 1 to 40)
+		var/angle = rand(arc_from, arc_to)
+		var/dist = rand(round(min_dist * 10), round(max_dist * 10)) / 10
+		var/try_x = clamp(round(cx + dist * cos(angle), 0.1), edge_margin, width - edge_margin)
+		var/try_y = clamp(round(cy + dist * sin(angle), 0.1), edge_margin, height - edge_margin)
+		var/clearance = clearance_at(try_x, try_y)
+		if(clearance >= min_spacing)
+			best_x = try_x
+			best_y = try_y
+			break
+		if(clearance > best_clearance)
+			best_clearance = clearance
+			best_x = try_x
+			best_y = try_y
+	O.x = best_x
+	O.y = best_y
+	add_object(O)
+	return O
+
 /// Distance from (px, py) to the nearest point of interest
 /datum/overmap/proc/clearance_at(px, py)
 	. = INFINITY
@@ -164,6 +199,10 @@
 		return null
 	if(vz.overmap_poi)
 		return vz.overmap_poi
+	return place(new_site(vz, site_name, kind, secret, sprite), rect)
+
+/// A fixed site for vz that isn't on the chart yet: place() or place_near() puts it there
+/datum/overmap/proc/new_site(datum/virtual_z/vz, site_name = null, kind = OVERMAP_KIND_SITE, secret = FALSE, sprite = null)
 	var/datum/overmap_object/poi/site/S = new()
 	S.name = site_name || vlevel_display_name(vz)
 	S.kind = kind
@@ -171,7 +210,7 @@
 	if(sprite)
 		S.sprite = sprite
 	S.link_vlevel(vz)
-	return place(S, rect)
+	return S
 
 /datum/overmap/proc/vlevel_display_name(datum/virtual_z/vz)
 	if(vz.map_element)
@@ -187,6 +226,24 @@
 /datum/overmap/proc/find_vlevel_named(vlevel_name)
 	for(var/datum/virtual_z/vz in map.getAllVLevels())
 		if(vz.name == vlevel_name)
+			return vz
+
+/// The map's z-level z, unless there is none or it's a dynamic level that vLevels are packed into
+/datum/overmap/proc/base_zlevel(z)
+	if(!isnum(z) || z < 1 || z > map.zLevels.len)
+		return null
+	var/datum/zLevel/level = map.zLevels[z]
+	if(!istype(level) || istype(level, /datum/zLevel/dynamic))
+		return null
+	return level
+
+/// The vLevel spanning all of z-level z (see /datum/map/proc/linkVLevel())
+/datum/overmap/proc/base_vlevel(z)
+	var/datum/zLevel/level = base_zlevel(z)
+	if(!level)
+		return null
+	for(var/datum/virtual_z/vz in level.virtual_z_levels)
+		if(vz.id == z)
 			return vz
 
 /datum/overmap/proc/register_planet(datum/planet_type/P)
@@ -239,7 +296,7 @@
 	var/datum/overmap_object/ship/O = new(S)
 	O.speed = default_ship_speed
 	add_object(O)
-	if(!S.transit_port) // Overmap trips wait in hyperspace
+	if(navigable && !S.transit_port) // Overmap trips wait in hyperspace
 		var/obj/docking_port/destination/transit/T = generate_transit_area(S)
 		if(T)
 			S.set_transit_dock(T)
