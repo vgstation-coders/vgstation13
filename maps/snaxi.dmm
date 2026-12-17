@@ -1117,6 +1117,20 @@
 /obj/structure/fence,
 /turf/unsimulated/floor/snow,
 /area/surface/junkyard)
+"ade" = (
+/obj/machinery/portable_atmospherics/canister/nitrogen,
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/turf/simulated/floor{
+	icon_state = "bot"
+	},
+/area/science/storage)
+"adf" = (
+/obj/machinery/portable_atmospherics/canister/plasma,
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/turf/simulated/floor{
+	icon_state = "delivery"
+	},
+/area/science/storage)
 "adg" = (
 /obj/structure/flora/bush,
 /obj/structure/hanging_lantern{
@@ -1141,6 +1155,12 @@
 /obj/structure/fence/west,
 /turf/unsimulated/floor/snow,
 /area/surface/junkyard)
+"adk" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
+/turf/simulated/wall/r_wall,
+/area/science/mixing)
 "adl" = (
 /obj/structure/rack,
 /obj/item/tool/screwdriver,
@@ -1216,6 +1236,12 @@
 "adA" = (
 /turf/simulated/wall/mineral/wood,
 /area/surface/junkyard)
+"adB" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 5
+	},
+/turf/simulated/wall/r_wall,
+/area/library)
 "adC" = (
 /obj/effect/decal/warning_stripes{
 	dir = 1;
@@ -1387,6 +1413,10 @@
 	},
 /turf/unsimulated/floor/snow/asphalt,
 /area/surface/junkyard)
+"aee" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/turf/simulated/wall/r_wall,
+/area/library)
 "aef" = (
 /obj/structure/fence/door/opened,
 /obj/effect/decal/warning_stripes{
@@ -1410,6 +1440,12 @@
 "aej" = (
 /turf/unsimulated/floor/snow,
 /area/surface/junkyard)
+"aek" = (
+/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden{
+	dir = 1
+	},
+/turf/simulated/floor/plating,
+/area/maintenance/asmaint3)
 "ael" = (
 /obj/structure/disposalpipe/segment{
 	dir = 4
@@ -12739,8 +12775,8 @@
 	},
 /obj/machinery/atmospherics/binary/dp_vent_pump/high_volume{
 	dir = 1;
-	frequency = 1331;
-	id_tag = "sec_eva_airlock_pump"
+	frequency = 1449;
+	id_tag = "inc_airlock_pump"
 	},
 /turf/simulated/floor/engine,
 /area/engineering/burn_chamber)
@@ -44068,6 +44104,11 @@
 /turf/simulated/floor/wood,
 /area/library)
 "bRk" = (
+/obj/machinery/atmospherics/binary/dp_vent_pump/high_volume{
+	dir = 8;
+	frequency = 1449;
+	id_tag = "tox_airlock_pump"
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -44087,6 +44128,9 @@
 	master_tag = "tox_airlock_control";
 	pixel_x = -22
 	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -44103,6 +44147,9 @@
 /obj/machinery/camera{
 	c_tag = "Toxins Burn Chamber"
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -44111,6 +44158,9 @@
 /obj/machinery/portable_atmospherics/canister/plasma,
 /obj/machinery/light/small{
 	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 10
 	},
 /turf/simulated/floor{
 	icon_state = "delivery"
@@ -44567,6 +44617,7 @@
 	c_tag = "Toxins Storage";
 	dir = 4
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /turf/simulated/floor{
 	icon_state = "bot"
 	},
@@ -45389,12 +45440,6 @@
 	icon_state = "cult"
 	},
 /area/library)
-"bTG" = (
-/obj/machinery/portable_atmospherics/canister/nitrogen,
-/turf/simulated/floor{
-	icon_state = "bot"
-	},
-/area/science/storage)
 "bTH" = (
 /obj/structure/block/wood,
 /obj/item/weapon/chisel{
@@ -49300,7 +49345,9 @@
 	icon_state = "2-8";
 	tag = ""
 	},
-/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden{
+	dir = 4
+	},
 /turf/simulated/floor,
 /area/science/storage)
 "caz" = (
@@ -70865,6 +70912,13 @@
 	dir = 8
 	},
 /obj/effect/decal/cleanable/dirt,
+/obj/machinery/airlock_sensor{
+	frequency = 1331;
+	id_tag = "vox_solars_airlock_sensor";
+	master_tag = "vox_solars_airlock_control";
+	pixel_x = 24;
+	pixel_y = 8
+	},
 /turf/simulated/floor/plating/vox,
 /area/vox_trading_post/solars)
 "dEv" = (
@@ -75405,7 +75459,7 @@
 "dMN" = (
 /obj/machinery/airlock_sensor{
 	frequency = 1331;
-	id_tag = "vox_solars_airlock_sensor";
+	id_tag = "vox_solars_ext_airlock_sensor";
 	master_tag = "vox_solars_airlock_control";
 	pixel_x = -5;
 	pixel_y = -24
@@ -75966,6 +76020,9 @@
 /obj/machinery/power/apc{
 	dir = 8;
 	pixel_x = -24
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 5
 	},
 /turf/simulated/floor,
 /area/science/storage)
@@ -79173,6 +79230,7 @@
 /obj/machinery/light/small{
 	dir = 8
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /turf/simulated/floor{
 	icon_state = "bot"
 	},
@@ -143077,9 +143135,9 @@ bMS
 bNO
 bOF
 bMk
-bPT
-bTi
-bTi
+aek
+aee
+adB
 bTi
 bTi
 bTi
@@ -144287,7 +144345,7 @@ bOJ
 bMk
 bPT
 bMk
-bMk
+adk
 bMk
 bMk
 bMk
@@ -144590,11 +144648,11 @@ bMk
 bPT
 bQC
 bRn
-bRg
+adf
 bSg
 iHf
-bTG
-bTG
+ade
+ade
 ejU
 bTY
 bUt

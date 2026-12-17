@@ -1,15 +1,73 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aaa" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
+/turf/simulated/wall/r_wall,
+/area/science/storage)
+"aab" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 9
+	},
+/turf/simulated/wall/r_wall,
+/area/science/mixing)
+"aac" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 10
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/science/mixing)
+"aad" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/turf/simulated/floor,
+/area/engineering/burn_chamber{
+	name = "Thermoelectric Engine"
+	})
 "aae" = (
 /obj/structure/sign/science,
 /turf/simulated/wall,
 /area/hallway/primary/central{
 	name = "\improper Lower Central Hallway"
 	})
+"aaf" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 10
+	},
+/turf/simulated/wall/r_wall,
+/area/engineering/burn_chamber{
+	name = "Thermoelectric Engine"
+	})
+"aag" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 6
+	},
+/turf/simulated/wall/r_wall,
+/area/engineering/burn_chamber{
+	name = "Thermoelectric Engine"
+	})
 "aah" = (
 /turf/simulated/floor/engine{
 	name = "Holodeck Projector Floor"
 	},
 /area/holodeck/alphadeck)
+"aai" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/turf/simulated/wall/r_wall,
+/area/engineering/supermatter_room)
+"aaj" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/turf/simulated/wall/r_wall,
+/area/engineering/burn_chamber{
+	name = "Thermoelectric Engine"
+	})
+"aak" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 5
+	},
+/turf/simulated/wall/r_wall,
+/area/engineering/supermatter_room)
 "aax" = (
 /obj/structure/window/reinforced{
 	dir = 4
@@ -813,6 +871,9 @@
 	},
 /area/supply/storage)
 "akp" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 5
+	},
 /turf/simulated/wall,
 /area/engineering/engine)
 "akr" = (
@@ -1631,6 +1692,9 @@
 /area/crew_quarters/courtroom)
 "auG" = (
 /obj/machinery/light,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -8427,7 +8491,9 @@
 	d2 = 2;
 	icon_state = "1-2"
 	},
-/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden{
+	dir = 4
+	},
 /turf/simulated/floor,
 /area/engineering/engine)
 "bYU" = (
@@ -9846,6 +9912,9 @@
 	tag_chamber_sensor = "tox_airlock_sensor";
 	tag_exterior_door = "tox_airlock_exterior";
 	tag_interior_door = "tox_airlock_interior"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
 	},
 /turf/simulated/floor{
 	icon_state = "white"
@@ -16045,6 +16114,9 @@
 /obj/machinery/camera{
 	name = "Toxins Burn Chamber"
 	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -16104,6 +16176,11 @@
 	id_tag = "inc_chamber_airlock_sensor";
 	master_tag = "inc_airlock_control";
 	pixel_x = -24
+	},
+/obj/machinery/atmospherics/binary/dp_vent_pump/high_volume{
+	dir = 1;
+	frequency = 1449;
+	id_tag = "inc_airlock_pump"
 	},
 /turf/simulated/floor/engine,
 /area/engineering/burn_chamber{
@@ -17197,6 +17274,7 @@
 /area/library)
 "ecz" = (
 /obj/structure/sign/fire,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /turf/simulated/wall/r_wall,
 /area/science/mixing)
 "ecJ" = (
@@ -25063,6 +25141,7 @@
 	dir = 1;
 	icon_state = "warning"
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /turf/simulated/floor{
 	icon_state = "yellow"
 	},
@@ -25530,6 +25609,9 @@
 	},
 /obj/item/stack/sheet/mineral/plasma{
 	amount = 30
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
 	},
 /turf/simulated/floor{
 	dir = 9;
@@ -36585,8 +36667,8 @@
 	name = "Thermoelectric Engine"
 	})
 "iQy" = (
-/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
-	dir = 1
+/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden{
+	dir = 4
 	},
 /turf/simulated/floor{
 	dir = 5;
@@ -45414,6 +45496,7 @@
 	name = "Incinerator Interior Airlock";
 	req_one_access_txt = "11;24"
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /turf/simulated/floor/engine,
 /area/engineering/burn_chamber{
 	name = "Thermoelectric Engine"
@@ -51904,6 +51987,7 @@
 /obj/effect/decal/warning_stripes{
 	icon_state = "bot"
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /turf/simulated/floor{
 	dir = 6;
 	icon_state = "dark"
@@ -59941,6 +60025,7 @@
 	icon_state = "warning";
 	tag = "icon-warning (NORTH)"
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /turf/simulated/floor,
 /area/engineering/burn_chamber{
 	name = "Thermoelectric Engine"
@@ -67837,6 +67922,9 @@
 	pixel_x = -5;
 	pixel_y = -25
 	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -69931,7 +70019,9 @@
 	d2 = 2;
 	icon_state = "1-2"
 	},
-/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden{
+	dir = 8
+	},
 /turf/simulated/floor,
 /area/science/storage)
 "rNv" = (
@@ -72076,6 +72166,7 @@
 /obj/effect/decal/warning_stripes{
 	icon_state = "oxygen"
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /turf/simulated/floor{
 	dir = 1;
 	icon_state = "yellow"
@@ -76234,6 +76325,9 @@
 	master_tag = "tox_airlock_control";
 	pixel_x = -22
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -79976,9 +80070,7 @@
 /obj/machinery/power/apc{
 	pixel_y = -24
 	},
-/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
-	dir = 9
-	},
+/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden,
 /obj/machinery/camera/autoname{
 	dir = 1
 	},
@@ -80479,6 +80571,7 @@
 	dir = 4;
 	name = "Hot loop"
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /turf/simulated/floor{
 	dir = 6;
 	icon_state = "dark"
@@ -82907,6 +83000,9 @@
 	icon_state = "1-2"
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor{
 	dir = 1;
 	icon_state = "yellow"
@@ -83223,6 +83319,11 @@
 	},
 /area/crew_quarters/kitchen)
 "xWo" = (
+/obj/machinery/atmospherics/binary/dp_vent_pump/high_volume{
+	dir = 4;
+	frequency = 1449;
+	id_tag = "tox_airlock_pump"
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -200465,19 +200566,19 @@ rtG
 cFY
 cFY
 cFY
-kRx
-kRx
-kRx
-kRx
-kRx
-kRx
-kRx
-kRx
-kRx
-kRx
-kRx
-aeT
-aeT
+aag
+aaj
+aaj
+aaj
+aaj
+aaj
+aaj
+aaj
+aaj
+aaj
+aaj
+aai
+aak
 aeT
 aeT
 pDR
@@ -200967,13 +201068,13 @@ lvZ
 lvZ
 lvZ
 lvZ
-kRx
+aaf
 dMq
 kWp
 sIf
-qZd
-qZd
-qZd
+aad
+aad
+aad
 owX
 mxs
 wHe
@@ -1231291,7 +1231392,7 @@ qfI
 svw
 wwL
 etQ
-etQ
+aaa
 etQ
 etQ
 etQ
@@ -1233297,9 +1233398,9 @@ ipz
 lEb
 fKb
 fKb
-fKb
+aac
 ecz
-eak
+aab
 eak
 eak
 eak

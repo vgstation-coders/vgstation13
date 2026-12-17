@@ -871,6 +871,12 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/fsmaint2)
+"abK" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
+/turf/simulated/wall/r_wall,
+/area/science/storage)
 "abL" = (
 /turf/simulated/wall,
 /area/maintenance/fstarboardsolar)
@@ -1604,6 +1610,12 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/fsmaint2)
+"acX" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 9
+	},
+/turf/simulated/wall/r_wall,
+/area/science/mixing)
 "acY" = (
 /obj/item/trash/cigbutt,
 /turf/simulated/floor/plating,
@@ -2969,6 +2981,14 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/fpmaint)
+"afj" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/science/mixing)
 "afk" = (
 /obj/structure/disposalpipe/segment,
 /turf/simulated/floor/wood{
@@ -57356,6 +57376,9 @@
 /area/vox_trading_post/dorms)
 "cnw" = (
 /obj/machinery/light,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 10
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -67860,6 +67883,7 @@
 	dir = 8
 	},
 /obj/structure/window/full/reinforced/plasma,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /turf/simulated/floor/plating,
 /area/science/mixing)
 "cPe" = (
@@ -68355,6 +68379,9 @@
 	icon_state = "1-2"
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -68367,9 +68394,7 @@
 /obj/machinery/power/apc{
 	pixel_y = -24
 	},
-/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
-	dir = 9
-	},
+/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden,
 /obj/machinery/camera/autoname{
 	dir = 1
 	},
@@ -68488,6 +68513,9 @@
 	pixel_x = -5;
 	pixel_y = -25
 	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -68502,6 +68530,9 @@
 	tag_chamber_sensor = "tox_airlock_sensor";
 	tag_exterior_door = "tox_airlock_exterior";
 	tag_interior_door = "tox_airlock_interior"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
 	},
 /turf/simulated/floor{
 	icon_state = "white"
@@ -68568,6 +68599,7 @@
 /area/science/mixing)
 "cQp" = (
 /obj/structure/sign/fire,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /turf/simulated/wall/r_wall,
 /area/science/mixing)
 "cQq" = (
@@ -68646,7 +68678,9 @@
 	d2 = 2;
 	icon_state = "1-2"
 	},
-/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden{
+	dir = 8
+	},
 /turf/simulated/floor,
 /area/science/storage)
 "cQv" = (
@@ -68692,6 +68726,9 @@
 /obj/machinery/camera{
 	name = "Toxins Burn Chamber"
 	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -68711,11 +68748,19 @@
 	master_tag = "tox_airlock_control";
 	pixel_x = -22
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
 /area/science/mixing)
 "cQA" = (
+/obj/machinery/atmospherics/binary/dp_vent_pump/high_volume{
+	dir = 4;
+	frequency = 1449;
+	id_tag = "tox_airlock_pump"
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -1208532,7 +1208577,7 @@ cPr
 cPK
 cPV
 cQj
-cQj
+abK
 cQj
 cQj
 cQj
@@ -1209534,7 +1209579,7 @@ cOO
 cPk
 cPB
 cPS
-cPz
+afj
 cQq
 cQA
 cQH
@@ -1210540,7 +1210585,7 @@ cPz
 cPz
 cnw
 cQp
-cPg
+acX
 cPg
 cPg
 cPg

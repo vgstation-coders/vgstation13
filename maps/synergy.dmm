@@ -282,6 +282,17 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/fportsolar)
+"aaG" = (
+/obj/structure/catwalk,
+/obj/machinery/airlock_sensor{
+	frequency = 1331;
+	id_tag = "sec_eva_ext_airlock_sensor";
+	master_tag = "sec_eva_airlock_control";
+	pixel_x = 24;
+	req_access_txt = "63"
+	},
+/turf/space,
+/area)
 "aaH" = (
 /obj/structure/grille,
 /obj/structure/window/reinforced,
@@ -89626,7 +89637,7 @@
 "dzZ" = (
 /obj/machinery/airlock_sensor{
 	frequency = 1333;
-	id_tag = "min_airlock_sensor";
+	id_tag = "min_ext_airlock_sensor";
 	master_tag = "min_airlock_control";
 	pixel_x = 26
 	},
@@ -237912,7 +237923,7 @@ aaa
 aai
 aaa
 aaa
-abM
+aaG
 aeu
 afu
 ago
