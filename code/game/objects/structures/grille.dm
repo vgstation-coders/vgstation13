@@ -285,6 +285,7 @@
 		deltimer(shock_overlay_timer)
 	else
 		overlays += get_shock_overlay()
+		start_shock_crackle()
 	shock_overlay_timer = addtimer(new /callback(src, nameof(src::clear_shock_overlay())), shock_overlay_duration, TIMER_STOPPABLE)
 
 /obj/structure/grille/proc/clear_shock_overlay()
@@ -293,6 +294,23 @@
 	deltimer(shock_overlay_timer)
 	shock_overlay_timer = null
 	overlays -= get_shock_overlay()
+	stop_shock_crackle()
+
+//Crackling that loops for as long as the arcs show. The emitter only exists while they do, so only shocked grilles pay for one
+/obj/structure/grille/proc/start_shock_crackle()
+	if(sound_emitter)
+		return
+	sound_emitter = new /datum/sound_emitter(src)
+	var/sound/crackle = sound()
+	crackle.file = 'sound/effects/eleczap.ogg'
+	crackle.repeat = 1
+	crackle.volume = 25
+	sound_emitter.add(crackle, "crackle")
+	sound_emitter.play("crackle")
+	sound_emitter.on_source_moved(src) //A new emitter has to announce itself, or listeners standing still nearby never hear it
+
+/obj/structure/grille/proc/stop_shock_crackle()
+	QDEL_NULL(sound_emitter)
 
 /obj/structure/grille/proc/get_shock_overlay()
 	var/static/image/shock_overlay
