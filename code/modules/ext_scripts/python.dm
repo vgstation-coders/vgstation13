@@ -10,8 +10,10 @@
 		arg = replacetext(arg, "\"", "^\"")
 		arg = "\"[arg]\""
 	else
-		arg = replacetext(arg, "\\", "\\\\'") // Escape char
-		arg = replacetext(arg, "'", "\\'")    // No breaking out of the single quotes.
+		// Nothing is special inside POSIX single quotes, backslash included, so the
+		// only way to carry a single quote is to close the string, emit an escaped
+		// quote and reopen it: ' becomes '\''
+		arg = replacetext(arg, "'", "'\\''")
 		arg = "'[arg]'"
 	return arg
 

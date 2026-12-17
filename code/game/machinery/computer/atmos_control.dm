@@ -305,14 +305,14 @@ var/global/list/atmos_controllers = list()
 	if(href_list["add_preset"])
 		if(!(log_in_id && (access_ce in log_in_id.GetAccess()) || emagged || usr.hasFullAccess()))
 			return 1
-		var/name = trimcenter(trim(stripped_input(usr,"Enter the name for the preset (max 12 characters).", "Preset name",""),1,12))
+		var/name = trimcenter(trim(copytext_char(stripped_input(usr,"Enter the name for the preset (max 12 characters).", "Preset name",""), 1, 13)))
 		if(!name || name == "")
 			to_chat(usr, "<span class='warning'>Invalid name.</span>")
 			return 1
 		if(name in airalarm_presets)
 			to_chat(usr, "<span class='warning'>Preset with that name already exists.</span>")
 			return 1
-		var/desc = trimcenter(trim(stripped_input(usr,"Enter the description for the preset (max 50 characters).", "Preset name",""),1,50))
+		var/desc = trimcenter(trim(copytext_char(stripped_input(usr,"Enter the description for the preset (max 50 characters).", "Preset name",""), 1, 51)))
 		if(!desc || desc == "")
 			to_chat(usr, "<span class='warning'>Invalid description.</span>")
 			return 1
@@ -345,14 +345,14 @@ var/global/list/atmos_controllers = list()
 		if(selected_preset.core)
 			to_chat(usr, "<span class='warning'>This preset cannot be renamed.</span>")
 			return 1
-		var/newname = trimcenter(trim(stripped_input(usr,"Enter the name for the preset (max 12 characters).", "Preset name",""),1,12))
+		var/newname = trimcenter(trim(copytext_char(stripped_input(usr,"Enter the name for the preset (max 12 characters).", "Preset name",""), 1, 13)))
 		if(!newname || newname == "")
 			to_chat(usr, "<span class='warning'>Invalid name.</span>")
 			return 1
 		if(newname in airalarm_presets)
 			to_chat(usr, "<span class='warning'>Preset with that name already exists.</span>")
 			return 1
-		var/newdesc = trimcenter(trim(stripped_input(usr,"Enter the description for the preset (max 50 characters).", "Preset name",""),1,50))
+		var/newdesc = trimcenter(trim(copytext_char(stripped_input(usr,"Enter the description for the preset (max 50 characters).", "Preset name",""), 1, 51)))
 		if(!newdesc || newdesc == "")
 			to_chat(usr, "<span class='warning'>Invalid description.</span>")
 			return 1

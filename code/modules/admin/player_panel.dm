@@ -58,6 +58,15 @@
 /mob/new_player/player_panel_job()
 	return "New Player"
 
+/**
+ * Turn a value into a JavaScript string literal that is safe inside a single-quoted HTML attribute.
+ *
+ * The browser decodes entities in the attribute before the script runs, so the
+ * literal is built first and the attribute escaping is applied on top of it.
+ */
+/proc/player_panel_js_arg(value)
+	return nano_escape_attr(json_encode("[value]"))
+
 /datum/admins/proc/player_panel_new()//The new one
 	if (!usr.client.holder)
 		return
@@ -290,23 +299,11 @@
 
 			var/M_job = M.player_panel_job()
 
-			M_job = replacetext(M_job, "'", "")
-			M_job = replacetext(M_job, "\"", "")
-			M_job = replacetext(M_job, "\\", "")
 
 			var/M_name = M.name
-			M_name = replacetext(M_name, "'", "")
-			M_name = replacetext(M_name, "\"", "")
-			M_name = replacetext(M_name, "\\", "")
 			var/M_rname = M.real_name
-			M_rname = replacetext(M_rname, "'", "")
-			M_rname = replacetext(M_rname, "\"", "")
-			M_rname = replacetext(M_rname, "\\", "")
 
 			var/M_key = M.key
-			M_key = replacetext(M_key, "'", "")
-			M_key = replacetext(M_key, "\"", "")
-			M_key = replacetext(M_key, "\\", "")
 
 			//output for each mob
 			dat += {"
@@ -315,7 +312,7 @@
 					<td align='center' bgcolor='[color]'>
 						<span id='notice_span[i]'></span>
 						<a id='link[i]'
-						onmouseover='expand("item[i]","[M_job]","[M_name]","[M_rname]","--unused--","[M_key]","[M.lastKnownIP]",[is_antagonist],"\ref[M]")'
+						onmouseover='expand("item[i]",[player_panel_js_arg(M_job)],[player_panel_js_arg(M_name)],[player_panel_js_arg(M_rname)],"--unused--",[player_panel_js_arg(M_key)],[player_panel_js_arg(M.lastKnownIP)],[is_antagonist],"\ref[M]")'
 						>
 						<b id='search[i]'>[M_name] - [M_rname] - [M_key] ([M_job])</b>
 						</a>

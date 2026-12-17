@@ -160,7 +160,7 @@ var/list/whitelist_name_diacritics_min = list(
 	if(no_trim)
 		return copytext_char(html_encode(user_input), 1, max_length)
 	else
-		return trim(html_encode(user_input), max_length)
+		return trim(copytext_char(html_encode(user_input), 1, max_length))
 
 /proc/reject_bad_name(var/t_in, var/allow_numbers=0, var/max_length=MAX_NAME_LEN)
 	if(!t_in || length(t_in) > max_length)

@@ -913,7 +913,7 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 	diary << msg
 	diary << rawcode
 
-	investigation_log(I_NTSL, "[msg]<br /><pre>[rawcode]</pre>")
+	investigation_log(I_NTSL, "[msg]<br /><pre>[html_encode(rawcode)]</pre>")
 
 	if (length(rawcode)) // Let's not bother the admins for empty code.
 		message_admins("[msg] ([formatJumpTo(mob)])", 0, 1)

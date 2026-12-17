@@ -75,7 +75,7 @@ Used In File(s): /code/game/objects/structures/musician.dm
         {{:helper.link('Import Song', '', { 'import' : 1 })}}
     </div>
     <div class="item" id="lines">
-    {{:data.lines}}
+    {{>data.lines}}
     </div>
     {{:helper.link('Add Line', '', { 'newline' : 1 })}}
 </div>
@@ -108,13 +108,19 @@ var highlightClass = "activeChord";
 var helpvis = 0;
 var src_ref = "{{:data.src}}";
 
+/* Song lines are whatever a player typed, so they are escaped before they go into the page.
+   This has to be a block comment: the template engine joins lines, so a line comment would swallow the rest of the script. */
+function escapeLineText(text){
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 function renderLines(lines){
     var result = "<table>";
     for (i = 0; i < lines.length; i++) {
         var curLine = lines[i].split(",");
         var htmlLine = [];
         for(j = 0; j < curLine.length; j++){
-            htmlLine.push("<div class='chord' id='chord_"+(i+1)+"_"+(j+1)+"'>"+curLine[j]+"</div>");
+            htmlLine.push("<div class='chord' id='chord_"+(i+1)+"_"+(j+1)+"'>"+escapeLineText(curLine[j])+"</div>");
         }
 
         buttons = "<div class=\"link linkActive\" data-href=\"?src="+src_ref+";modifyline="+(i+1)+"\">Modify</div>";

@@ -324,6 +324,8 @@
 
 /obj/machinery/computer/general_air_control/atmos_automation/proc/ReadCode(var/jsonStr)
 	var/list/json=json2list(jsonStr)
+	// The code is pasted in by a player and most of its text ends up in this console's window.
+	json = encode_imported_text(json)
 	if(json && json.len > 0)
 		for(var/list/cData in json)
 			if(isnull(cData) || !("type" in cData))
@@ -529,3 +531,25 @@
 	if_on.children_else.Add(if_off)
 
 	automations += if_on
+
+/**
+ * Escape every string in a decoded JSON value, for text that will be printed as HTML.
+ *
+ * Text is decoded before it is encoded, so code that was exported with its
+ * labels already escaped comes back the same instead of escaped twice.
+ */
+/proc/encode_imported_text(value)
+	if(istext(value))
+		return html_encode(html_decode(value))
+	if(!islist(value))
+		return value
+	var/list/source = value
+	var/list/result = list()
+	for(var/key in source)
+		var/new_key = istext(key) ? html_encode(html_decode(key)) : key
+		// A text key that has a value makes this an associative list.
+		if(istext(key) && !isnull(source[key]))
+			result[new_key] = encode_imported_text(source[key])
+		else
+			result += list(encode_imported_text(key))
+	return result

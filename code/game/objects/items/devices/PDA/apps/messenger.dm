@@ -241,7 +241,8 @@
         return
     var/t = null
     if(overridemessage)
-        t = overridemessage
+        // This comes straight from the href, so it is encoded the same way as a typed message and as the poll options it is matched against.
+        t = copytext(sanitize(overridemessage), 1, MAX_MESSAGE_LEN)
         last_text = world.time
     if(multicast_message)
         t = multicast_message
