@@ -760,6 +760,13 @@
 		return
 	. = ..()
 
+/obj/structure/bed/chair/handrail/buckle_mob(mob/M, mob/user)
+	if(!anchored)
+		if(Adjacent(user))
+			to_chat(user, "<span class='warning'>\The [src] isn't secured to the floor.</span>")
+		return
+	return ..()
+
 /obj/structure/bed/chair/handrail/AltClick(mob/user as mob)
 	if(anchored)
 		return ..() // Bolted down: buckle in like any other chair
