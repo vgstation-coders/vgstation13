@@ -36,6 +36,12 @@
 	if (isnull(user.client))
 		return null
 
+	// Callers pass things like a stored amount against a smaller container; /datum/tgui_input_number/New
+	// CRASHes on a default above the maximum. The maximum wins over the minimum, like the input() fallback.
+	if (!isnum(default))
+		default = min_value
+	default = min(max(default, min_value), max_value)
+
 	// Client does NOT have tgui_input on: Returns regular input
 	if(!user.client.prefs.get_pref(/datum/preference_setting/toggle/tgui_input))
 		var/input_number = input(user, message, title, default) as null|num
