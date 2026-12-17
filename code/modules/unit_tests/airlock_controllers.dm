@@ -1,6 +1,8 @@
 // Radio airlock controllers (/obj/machinery/embedded_controller/radio) work their doors, pump and sensors over the radio,
 // through the id_tags their tag_* vars name. A mistake there only shows when someone cycles the airlock.
 // map_wiring checks every controller on the map: run the unit tests with your map's MAP_OVERRIDE to check yours.
+// tools/ci/check_airlock_wiring.py applies the same rules to map files, and CI runs it on the maps a pull request
+// changes: change both together.
 
 // No map device uses it, so the radio of these tests reaches nothing else.
 #define AIRLOCK_TEST_FREQUENCY 1001
