@@ -888,6 +888,9 @@
 	var/hazard_type = null
 	/// Keep at least this many tiles between the pawn and the hazard.
 	var/flee_distance = 5
+	/// Read the distance from the hazard's light instead: twice its light_range,
+	/// as the legacy campfire checks did, so an unlit campfire scares nobody.
+	var/flee_light_range = FALSE
 	/// Pathing budget while fleeing.
 	var/max_distance = 10
 	/// How far to look for a hazard.
@@ -910,23 +913,30 @@
 	for(var/atom/hazard in view(search_range, pawn))
 		if(!istype(hazard, hazard_type))
 			continue
+		if(get_flee_distance(hazard) <= 0)
+			continue
 		if(!best || get_dist(pawn, hazard) < get_dist(pawn, best))
 			best = hazard
 	cached_hazard = best
 	return best
 
+/datum/bt_node/ai_behavior/flee_hazard/proc/get_flee_distance(atom/hazard)
+	if(flee_light_range)
+		return hazard.light_range * 2
+	return flee_distance
+
 /datum/bt_node/ai_behavior/flee_hazard/setup(datum/ai_controller/controller)
 	var/atom/hazard = find_nearest_hazard(controller)
 	if(!hazard)
 		return FALSE
-	return get_dist(controller.pawn, hazard) < flee_distance
+	return get_dist(controller.pawn, hazard) < get_flee_distance(hazard)
 
 /datum/bt_node/ai_behavior/flee_hazard/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/pawn = controller.pawn
 	var/atom/hazard = find_nearest_hazard(controller)
 	if(!pawn || QDELETED(pawn) || !hazard)
 		return AI_BEHAVIOR_FAILED
-	if(get_dist(pawn, hazard) >= flee_distance)
+	if(get_dist(pawn, hazard) >= get_flee_distance(hazard))
 		if(controller.ai_movement)
 			controller.ai_movement.stop_moving_towards(controller)
 		return AI_BEHAVIOR_SUCCEEDED
@@ -959,6 +969,7 @@
 			list(
 				BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_hazard,
 				hazard_type = hazard_type,
+				flee_light_range = TRUE,
 			),
 			bt_hostile_combat_branch(),
 		),
