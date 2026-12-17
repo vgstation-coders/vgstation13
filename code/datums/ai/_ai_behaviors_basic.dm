@@ -127,9 +127,17 @@
 							list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle),
 						),
 					),
+					// walk_away() stalled when the mob could back off no
+					// further; it never fell through to the chase below.
 					list(
-						BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target/retreat,
-						use_pawn_retreat_distance = TRUE,
+						BT_DESC_TYPE = /datum/bt_node/composite/selector,
+						BT_DESC_CHILDREN = list(
+							list(
+								BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target/retreat,
+								use_pawn_retreat_distance = TRUE,
+							),
+							list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle),
+						),
 					),
 				),
 			),
@@ -1040,12 +1048,16 @@
 /datum/bt_node/ai_behavior/idle/perform(seconds_per_tick, datum/ai_controller/controller)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Succeeds only for a hostile pawn with a non-zero retreat_distance. Gates the
-/// melee keep-distance branch so mobs without the var skip it without scanning.
+/// Succeeds only for a hostile pawn with a non-zero retreat_distance whose
+/// target is within it, as legacy MoveToTarget() checked before walk_away().
+/// Gates the melee keep-distance branch so mobs without the var skip it.
 /datum/bt_node/ai_behavior/require_retreat_distance
 /datum/bt_node/ai_behavior/require_retreat_distance/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/hostile_pawn = controller.pawn
 	if(!istype(hostile_pawn) || !hostile_pawn.retreat_distance)
+		return AI_BEHAVIOR_FAILED
+	var/atom/target = controller.blackboard[BB_TARGET]
+	if(!target || get_dist(hostile_pawn, target) > hostile_pawn.retreat_distance)
 		return AI_BEHAVIOR_FAILED
 	return AI_BEHAVIOR_SUCCEEDED
 
