@@ -39,6 +39,10 @@
 /obj/item/rig_module/proc/module_capacity_examine()
 	return "It takes [complexity] units of a hardsuit's module capacity."
 
+///Capacity added to the host suit while this module is installed.
+/obj/item/rig_module/proc/get_capacity_bonus()
+	return 0
+
 /// Reason a suit cannot take this module, or null if it can. Override to veto.
 /obj/item/rig_module/proc/install_refusal(var/obj/item/clothing/suit/space/rig/target)
 	return null
@@ -121,6 +125,7 @@
 	incompatible_modules = list(/obj/item/rig_module/speed_boost/overdrive)
 
 	var/boost_factor = RIG_SPEED_BOOST_FACTOR
+	var/activate_message = "Speed module engaged."
 
 /obj/item/rig_module/speed_boost/modify_slowdown(var/value)
 	return max(NO_SLOWDOWN, value / boost_factor)
@@ -128,7 +133,7 @@
 /obj/item/rig_module/speed_boost/activate()
 	if(!check_activate())
 		return
-	say_to_wearer("Speed module engaged.")
+	say_to_wearer(activate_message)
 	..()
 	if(rig)
 		rig.recalculate_slowdown()
@@ -146,6 +151,7 @@
 	desc = "An overclocked set of suit actuators. Diverts a large amount of cell power into the joints, trading runtime for unrestricted movement."
 	complexity = RIG_MODULE_COST_MAJOR
 	active_power_usage = RIG_OVERDRIVE_POWER_USAGE
+	activate_message = "Servo overdrive engaged."
 	incompatible_modules = list(/obj/item/rig_module/speed_boost)
 
 /obj/item/rig_module/speed_boost/overdrive/modify_slowdown(var/value)
@@ -465,3 +471,6 @@
 
 /obj/item/rig_module/expansion/module_capacity_examine()
 	return "It adds [capacity_bonus] units of module capacity to a hardsuit."
+
+/obj/item/rig_module/expansion/get_capacity_bonus()
+	return capacity_bonus

@@ -292,18 +292,34 @@
 	use_power = MACHINE_POWER_USE_IDLE
 	activated = FALSE
 
-/// Screens the queued modules against the suit before the sequence starts: says
-/// every refusal once and returns the modules that can go in right now. When
-/// nothing fits and there is no cell to offer, it restores the machine and the
-/// suit like the cancel paths do and returns an empty list.
+/// Screens the queued modules against the suit before the sequence starts:
+/// orders capacity expanders first, projects cumulative capacity, duplicates
+/// and incompatibilities across the queue, says every refusal once, and returns
+/// the modules that can go in. When nothing fits and there is no cell to offer,
+/// it restores the machine and the suit like the cancel paths do and returns an
+/// empty list.
 /obj/machinery/suit_modifier/proc/prepare_module_installation(var/obj/item/clothing/suit/space/rig/R, var/mob/living/carbon/human/H)
-	var/list/installing = list()
+	var/list/ordered = list()
+	var/list/regular = list()
 	for(var/obj/item/rig_module/RM in modules_to_install)
-		var/refusal = R.install_refusal(RM)
+		if(QDELETED(RM))
+			modules_to_install.Remove(RM)
+			continue
+		if(RM.get_capacity_bonus())
+			ordered += RM
+		else
+			regular += RM
+	ordered += regular
+
+	var/list/installing = list()
+	var/projected_bonus = 0
+	for(var/obj/item/rig_module/RM in ordered)
+		var/refusal = R.install_refusal(RM, installing, projected_bonus)
 		if(refusal)
 			say(refusal, class = "binaryradio")
 			continue
 		installing += RM
+		projected_bonus += RM.get_capacity_bonus()
 	if(!installing.len && !cell)
 		if(!R.current_glue_state)
 			R.canremove = TRUE
@@ -333,6 +349,13 @@
 	activation_animation()
 	working_animation()
 	for(var/obj/item/rig_module/RM in installing)
+		if(QDELETED(RM) || !(RM in modules_to_install))
+			say("The module is no longer available for installation.", class = "binaryradio")
+			continue
+		var/pre_refusal = R.install_refusal(RM)
+		if(pre_refusal)
+			say(pre_refusal, class = "binaryradio")
+			continue
 		say("Installing \the [RM] into \the [R].", class = "binaryradio")
 		playsound(src, 'sound/mecha/hydraulic.ogg', 40, 1)
 		spawn(rand(4 SECONDS, 5 SECONDS) / apply_multiplier)
@@ -390,7 +413,7 @@
 	R.deactivate_suit()
 	activation_animation()
 	var/obj/item/rig_module/RM = input(H, "Choose an upgrade to remove from [R].", src.name) as null|anything in R.modules
-	if(!RM|| !H.Adjacent(src) || H.incapacitated())
+	if(!RM || QDELETED(RM) || !(RM in R.modules) || !H.Adjacent(src) || H.incapacitated())
 		cancel_animation()
 		if(!R.current_glue_state)
 			R.canremove = TRUE

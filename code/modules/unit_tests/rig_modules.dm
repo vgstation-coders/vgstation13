@@ -132,9 +132,11 @@
 	TEST_ASSERT(findtext(suit.install_refusal(incompatible), "is incompatible with") > 0, "The refusal of an incompatible module does not say it is incompatible.")
 
 	var/obj/item/clothing/suit/space/rig/other_suit = make_suit()
-	TEST_ASSERT_EQUAL(other_suit.install_module(incompatible, null), TRUE, "An empty rigsuit refused the incompatible test module.")
-	TEST_ASSERT_EQUAL(other_suit.install_module(plain, null), FALSE, "A suit installed a module that an installed one lists as incompatible.")
-	TEST_ASSERT(findtext(other_suit.install_refusal(plain), "is incompatible with") > 0, "The refusal of a module an installed one lists as incompatible does not say it is incompatible.")
+	var/obj/item/rig_module/rig_test/other_plain = make_module()
+	var/obj/item/rig_module/rig_test/other_incompatible = make_module(/obj/item/rig_module/rig_test/incompatible)
+	TEST_ASSERT_EQUAL(other_suit.install_module(other_incompatible, null), TRUE, "An empty rigsuit refused the incompatible test module.")
+	TEST_ASSERT_EQUAL(other_suit.install_module(other_plain, null), FALSE, "A suit installed a module that an installed one lists as incompatible.")
+	TEST_ASSERT(findtext(other_suit.install_refusal(other_plain), "is incompatible with"), "The refusal of a module an installed one lists as incompatible does not say it is incompatible.")
 
 /datum/unit_test/rig_modules/radiation_shields_are_incompatible/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
@@ -146,9 +148,11 @@
 	TEST_ASSERT(findtext(suit.install_refusal(advanced), "is incompatible with") > 0, "The refusal of the advanced radiation shield does not say it is incompatible.")
 
 	var/obj/item/clothing/suit/space/rig/other_suit = make_suit()
-	TEST_ASSERT_EQUAL(other_suit.install_module(advanced, null), TRUE, "An empty rigsuit refused the advanced radiation shield.")
-	TEST_ASSERT_EQUAL(other_suit.install_module(basic, null), FALSE, "A suit with the advanced radiation shield installed the basic one too.")
-	TEST_ASSERT(findtext(other_suit.install_refusal(basic), "is incompatible with") > 0, "The refusal of the basic radiation shield does not say it is incompatible.")
+	var/obj/item/rig_module/rad_shield/other_basic = make_module(/obj/item/rig_module/rad_shield)
+	var/obj/item/rig_module/rad_shield/adv/other_advanced = make_module(/obj/item/rig_module/rad_shield/adv)
+	TEST_ASSERT_EQUAL(other_suit.install_module(other_advanced, null), TRUE, "An empty rigsuit refused the advanced radiation shield.")
+	TEST_ASSERT_EQUAL(other_suit.install_module(other_basic, null), FALSE, "A suit with the advanced radiation shield installed the basic one too.")
+	TEST_ASSERT(findtext(other_suit.install_refusal(other_basic), "is incompatible with"), "The refusal of the basic radiation shield does not say it is incompatible.")
 
 /datum/unit_test/rig_modules/destroying_a_module_uninstalls_it/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
@@ -168,9 +172,7 @@
 
 	TEST_ASSERT_EQUAL(suit.install_module(module, null), TRUE, "An empty rigsuit refused a test module.")
 	suit.wearer = wearer
-	//Call Destroy directly: QDEL_LIST_NULL() would null the list before we can
-	//inspect it, and this is the exact hook the real destruction path runs.
-	suit.Destroy()
+	qdel(suit)
 
 	TEST_ASSERT_EQUAL(suit.modules.len, 0, "A destroyed suit still lists its modules.")
 	TEST_ASSERT(!(suit in processing_objects), "A destroyed suit is still in processing_objects.")
@@ -278,9 +280,11 @@
 	TEST_ASSERT(findtext(suit.install_refusal(overdrive), "is incompatible with") > 0, "The refusal of the overdrive does not say it is incompatible with the speed module.")
 
 	var/obj/item/clothing/suit/space/rig/other_suit = make_suit()
-	TEST_ASSERT_EQUAL(other_suit.install_module(overdrive, null), TRUE, "An empty rigsuit refused the overdrive.")
-	TEST_ASSERT_EQUAL(other_suit.install_module(speed, null), FALSE, "A suit with the overdrive installed the speed module too.")
-	TEST_ASSERT(findtext(other_suit.install_refusal(speed), "is incompatible with") > 0, "The refusal of the speed module does not say it is incompatible with the overdrive.")
+	var/obj/item/rig_module/speed_boost/other_speed = make_module(/obj/item/rig_module/speed_boost)
+	var/obj/item/rig_module/speed_boost/overdrive/other_overdrive = make_module(/obj/item/rig_module/speed_boost/overdrive)
+	TEST_ASSERT_EQUAL(other_suit.install_module(other_overdrive, null), TRUE, "An empty rigsuit refused the overdrive.")
+	TEST_ASSERT_EQUAL(other_suit.install_module(other_speed, null), FALSE, "A suit with the overdrive installed the speed module too.")
+	TEST_ASSERT(findtext(other_suit.install_refusal(other_speed), "is incompatible with"), "The refusal of the speed module does not say it is incompatible with the overdrive.")
 
 /datum/unit_test/rig_modules/expansion_raises_the_capacity/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
@@ -511,5 +515,96 @@
 	TEST_ASSERT_NULL(user.locked_to, "The suit modifier kept the human locked in with nothing to install and no cell to offer.")
 	TEST_ASSERT(!(overdrive in suit.modules), "The suit modifier installed a module that does not fit the suit.")
 	TEST_ASSERT_EQUAL(suit.modules.len, 4, "The suit modifier changed the suit's modules with nothing to install.")
+
+/datum/unit_test/rig_modules/lead_lined_rig_keeps_slowdown_across_reseal_and_speed_toggle/start()
+	var/obj/item/clothing/suit/space/rig/mining/suit = make_suit(/obj/item/clothing/suit/space/rig/mining)
+	var/mob/living/carbon/human/user = make_human()
+	var/obj/item/device/modkit/suitradshielding/kit = allocate(/obj/item/device/modkit/suitradshielding)
+	var/original_slowdown = suit.slowdown
+
+	TEST_ASSERT_EQUAL(user.put_in_hands(kit), TRUE, "A human could not pick up the lead shielding modkit.")
+	kit.on_modify(suit, user)
+
+	var/lead_slowdown = suit.slowdown
+	TEST_ASSERT(lead_slowdown > original_slowdown, "Applying lead radiation shielding did not raise the rigsuit's slowdown.")
+	TEST_ASSERT_EQUAL(suit.base_slowdown, lead_slowdown, "Applying lead radiation shielding did not raise the rigsuit's base_slowdown.")
+
+	suit.recalculate_slowdown()
+	TEST_ASSERT_EQUAL(suit.slowdown, lead_slowdown, "recalculate_slowdown() wiped the lead radiation shielding slowdown penalty.")
+
+	var/obj/item/rig_module/speed_boost/overdrive/overdrive = make_module(/obj/item/rig_module/speed_boost/overdrive)
+	TEST_ASSERT_EQUAL(suit.install_module(overdrive, null), TRUE, "A lead-lined mining rigsuit refused the overdrive.")
+	overdrive.activate()
+	TEST_ASSERT_EQUAL(suit.slowdown, NO_SLOWDOWN, "Active overdrive did not remove slowdown on a lead-lined rigsuit.")
+	overdrive.deactivate()
+	TEST_ASSERT_EQUAL(suit.slowdown, lead_slowdown, "Deactivating overdrive did not restore the lead-lined slowdown penalty.")
+
+/datum/unit_test/rig_modules/over_capacity_suit_clamps_free_and_allows_expander/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/obj/item/rig_module/expansion/expander = make_module(/obj/item/rig_module/expansion)
+	var/obj/item/rig_module/rig_test/heavy = make_module(/obj/item/rig_module/rig_test/heavy)
+
+	TEST_ASSERT_EQUAL(suit.install_module(expander, null), TRUE, "An empty rigsuit refused the expansion module.")
+	TEST_ASSERT_EQUAL(suit.install_module(heavy, null), TRUE, "An expanded rigsuit refused the heavy test module.")
+	qdel(expander)
+
+	TEST_ASSERT(suit.get_complexity_used() > suit.complexity_max, "Deleting the expander did not leave the suit over capacity.")
+	var/obj/item/rig_module/health_readout/health = make_module(/obj/item/rig_module/health_readout)
+	var/refusal = suit.install_refusal(health)
+	TEST_ASSERT(istext(refusal), "An over-capacity suit did not refuse a non-zero-cost module.")
+	TEST_ASSERT(findtext(refusal, "0 free"), "An over-capacity suit reported negative free capacity: [refusal]")
+
+	var/obj/item/rig_module/expansion/replacement = make_module(/obj/item/rig_module/expansion)
+	TEST_ASSERT_NULL(suit.install_refusal(replacement), "An over-capacity suit refused a zero-cost replacement expander.")
+	TEST_ASSERT_EQUAL(suit.install_module(replacement, null), TRUE, "An over-capacity suit could not install a replacement expander.")
+
+/datum/unit_test/rig_modules/install_guards_reject_qdeleted_and_other_rig_modules/start()
+	var/obj/item/clothing/suit/space/rig/suit_a = make_suit()
+	var/obj/item/clothing/suit/space/rig/suit_b = make_suit()
+	var/obj/item/rig_module/rig_test/module = make_module()
+	var/obj/item/rig_module/rig_test/deleted = make_module()
+	qdel(deleted)
+
+	TEST_ASSERT(istext(suit_a.install_refusal(deleted)), "install_refusal() allowed a qdeleted module.")
+	TEST_ASSERT_EQUAL(suit_a.install_module(deleted, null, TRUE), FALSE, "install_module() installed a qdeleted module.")
+
+	TEST_ASSERT_EQUAL(suit_a.install_module(module, null), TRUE, "Suit A refused a fresh test module.")
+	TEST_ASSERT(istext(suit_b.install_refusal(module)), "install_refusal() allowed a module already installed in another suit.")
+	TEST_ASSERT_EQUAL(suit_b.install_module(module, null, TRUE), FALSE, "install_module() stole a module already installed in another suit.")
+	TEST_ASSERT_EQUAL(module.rig, suit_a, "Failed cross-suit install corrupted the module's rig reference.")
+
+/datum/unit_test/rig_modules/suit_modifier_precheck_projects_expander_and_conflicts/start()
+	var/obj/item/clothing/suit/space/rig/suit = make_suit()
+	var/mob/living/carbon/human/user = make_human()
+	var/obj/item/rig_module/health_readout/health = make_module(/obj/item/rig_module/health_readout)
+	var/obj/item/rig_module/tank_refiller/tank = make_module(/obj/item/rig_module/tank_refiller)
+	var/obj/item/rig_module/plasma_proof/plasma = make_module(/obj/item/rig_module/plasma_proof)
+	var/obj/item/rig_module/emp_shield/emp = make_module(/obj/item/rig_module/emp_shield)
+
+	TEST_ASSERT_EQUAL(suit.install_module(health, null), TRUE, "A plain rigsuit refused the health readout module.")
+	TEST_ASSERT_EQUAL(suit.install_module(tank, null), TRUE, "A plain rigsuit refused the tank refiller module.")
+	TEST_ASSERT_EQUAL(suit.install_module(plasma, null), TRUE, "A plain rigsuit refused the plasma sealant module.")
+	TEST_ASSERT_EQUAL(suit.install_module(emp, null), TRUE, "A plain rigsuit refused the EMP shield module.")
+
+	user.equip_to_slot_or_del(suit, slot_wear_suit)
+	var/obj/machinery/suit_modifier/machine = allocate(/obj/machinery/suit_modifier)
+	var/obj/item/rig_module/speed_boost/overdrive/overdrive = make_module(/obj/item/rig_module/speed_boost/overdrive)
+	var/obj/item/rig_module/speed_boost/speed = make_module(/obj/item/rig_module/speed_boost)
+	var/obj/item/rig_module/expansion/expander = make_module(/obj/item/rig_module/expansion)
+	var/obj/item/rig_module/expansion/expander_dup = make_module(/obj/item/rig_module/expansion)
+
+	//Queue overdrive BEFORE expander plus a conflicting speed module and a
+	//duplicate expander: expander must be ordered first, overdrive accepted,
+	//and both the conflicting speed module and duplicate expander rejected.
+	machine.modules_to_install.Add(overdrive, speed, expander, expander_dup)
+	machine.activated = TRUE
+	machine.lock_atom(user)
+
+	var/list/installing = machine.prepare_module_installation(suit, user)
+	TEST_ASSERT_EQUAL(installing.len, 2, "Projected precheck did not accept exactly the expander and overdrive.")
+	TEST_ASSERT_EQUAL(installing[1], expander, "Projected precheck did not order the capacity expander first.")
+	TEST_ASSERT_EQUAL(installing[2], overdrive, "Projected precheck did not accept overdrive after the projected expander.")
+	TEST_ASSERT(!(speed in installing), "Projected precheck accepted a speed module incompatible with queued overdrive.")
+	TEST_ASSERT(!(expander_dup in installing), "Projected precheck accepted a duplicate expander in the same queue.")
 
 #undef RIG_MODULE_COST_TEST_HEAVY

@@ -217,6 +217,8 @@
 	finished[1] = /obj/item/weapon/gun/energy/kinetic_accelerator/shotgun
 
 
+#define SUIT_RAD_SHIELDING_SLOWDOWN 0.4 // Slowdown trade-off for lead radiation plating
+
 /obj/item/device/modkit/suitradshielding
 	name = "Exosuit radiation shielding kit"
 	desc = "A set of pre-cut plates, fasteners and joints that can be applied to an exosuit for increased radiation shielding at the cost of reduced movement."
@@ -243,11 +245,15 @@
 	O.contents+=src
 	src.loc=O
 	var/obj/item/clothing/C=O
-	C.slowdown+=0.4
+	C.slowdown += SUIT_RAD_SHIELDING_SLOWDOWN
 	C.armor["rad"]+=25
 	C.armor_absorb["rad"]+=4.0
 	if(istype(C,/obj/item/clothing/suit/space/rig))
 		var/obj/item/clothing/suit/space/rig/R=C
+		R.base_slowdown += SUIT_RAD_SHIELDING_SLOWDOWN
+		R.recalculate_slowdown()
 		if(R.H && R.H.rig==R && !R.H.canremove) //if the suit has a helmet built in, we should apply it to that, too
 			R.H.armor["rad"]+=25
+
+#undef SUIT_RAD_SHIELDING_SLOWDOWN
 	

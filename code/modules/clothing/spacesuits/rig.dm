@@ -288,29 +288,44 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	return used
 
 /// Reason \the [M] cannot be installed in this suit, or null if it can.
-/obj/item/clothing/suit/space/rig/proc/install_refusal(var/obj/item/rig_module/M)
-	if(!M || !istype(M))
-		return null
+/// Optional extra_modules and extra_capacity project earlier modules in a
+/// queued batch (such as the suit modifier) against the suit before installing.
+/obj/item/clothing/suit/space/rig/proc/install_refusal(var/obj/item/rig_module/M, var/list/extra_modules = null, var/extra_capacity = 0)
+	if(!M || !istype(M) || QDELETED(M))
+		return "The module is no longer available for installation."
+	if(M.rig && M.rig != src)
+		return "\The [M] is already installed in \the [M.rig]."
 	if(M in modules)
 		return "\The [M] is already installed in \the [src]."
+	if(extra_modules && (M in extra_modules))
+		return "\The [M] is already queued for installation."
+	var/list/existing = modules
+	if(extra_modules && extra_modules.len)
+		existing = modules + extra_modules
 	if(!M.redundant)
-		for(var/obj/item/rig_module/O in modules)
+		for(var/obj/item/rig_module/O in existing)
 			if(!QDELETED(O) && O.type == M.type) //Exact type: subtypes are handled by incompatible_modules
 				return "\The [src] already has a module of that type."
-	for(var/obj/item/rig_module/O in modules)
+	for(var/obj/item/rig_module/O in existing)
 		if(QDELETED(O))
 			continue
 		if(is_type_in_list(M, O.incompatible_modules) || is_type_in_list(O, M.incompatible_modules))
 			return "\The [M] is incompatible with \the [O]."
 	var/used = get_complexity_used()
-	if(used + M.complexity > complexity_max)
-		return "\The [src] has no room left for \the [M] (it needs [M.complexity], [complexity_max - used] free)."
+	if(extra_modules && extra_modules.len)
+		for(var/obj/item/rig_module/O in extra_modules)
+			if(!QDELETED(O))
+				used += O.complexity
+	var/effective_max = complexity_max + extra_capacity
+	if(M.complexity && used + M.complexity > effective_max)
+		var/free_capacity = max(0, effective_max - used)
+		return "\The [src] has no room left for \the [M] (it needs [M.complexity], [free_capacity] free)."
 	return M.install_refusal(src)
 
 /// Single source of truth for module installation. Used by New() and the suit
 /// modification station.
 /obj/item/clothing/suit/space/rig/proc/can_install_module(var/obj/item/rig_module/M, var/mob/user, var/feedback = TRUE)
-	if(!M || !istype(M))
+	if(!M || !istype(M) || QDELETED(M))
 		return FALSE
 	var/refusal = install_refusal(M)
 	if(refusal)
@@ -320,7 +335,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	return TRUE
 
 /obj/item/clothing/suit/space/rig/proc/install_module(var/obj/item/rig_module/M, var/mob/user, var/bypass_checks = FALSE)
-	if(!M || (M in modules))
+	if(!M || !istype(M) || QDELETED(M) || (M in modules) || (M.rig && M.rig != src))
 		return FALSE
 	if(!bypass_checks && !can_install_module(M, user))
 		return FALSE
