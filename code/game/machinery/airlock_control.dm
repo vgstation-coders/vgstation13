@@ -114,6 +114,12 @@
 		send_status()
 
 
+// open() returns before the door has opened, so the status sent after it still says closed. Send the real one.
+/obj/machinery/door/airlock/finish_opening()
+	..()
+	send_status()
+
+
 /obj/machinery/door/airlock/close(surpress_send)
 	. = ..()
 	if(!surpress_send)
