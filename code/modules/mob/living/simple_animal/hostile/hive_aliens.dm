@@ -318,8 +318,16 @@
 	walk(src, 0)
 
 /mob/living/simple_animal/hostile/hive_alien/defender/ai_target_lost(atom/target)
-	if(attack_mode)
+	if(attack_mode && !has_other_target(target))
 		mode_movement()
+
+/// Legacy LostTarget()/LoseTarget() switched to movement mode only when
+/// FindTarget() found nobody else in the (attack mode: 1 tile) vision range.
+/mob/living/simple_animal/hostile/hive_alien/defender/proc/has_other_target(atom/lost)
+	for(var/mob/living/L in ohearers(vision_range, src))
+		if(L != lost && isValidTarget(L) && CanAttack(L))
+			return TRUE
+	return FALSE
 
 /mob/living/simple_animal/hostile/hive_alien/defender/Goto()
 	if(attack_mode) //Can't move in attack mode
