@@ -107,6 +107,9 @@
 
 	var/lockdown = 0
 
+	//Whether an EMP or a kick to one of its consoles can send the shuttle off on its own, see /obj/machinery/computer/shuttle_control/emp_act()
+	var/console_glitch_flights = TRUE
+
 	var/destroy_everything = 0
 
 	// Saves original turf data at the destination when shuttle turfs overwrite them.
@@ -500,7 +503,7 @@
 			current_port.stop_warning_lights()
 		if(destination_port)
 			destination_port.stop_warning_lights()
-		//Things can change during the countdown: the Odyssey gets bombed, or its Recall Jump starts
+		//Things can change during the countdown, e.g. the Odyssey's Recall Jump starts
 		if(refuse_flight(D, broadcast, user))
 			cancel_flight()
 			docking_flight_aborted(D)
@@ -905,7 +908,7 @@
 			return FALSE
 	return TRUE
 
-//Why src can't safely set off for D right now, or null if it can. Checked by travel_to() and again when the countdown runs out.
+//Why src can't set off for D right now, or null if it can. Checked by travel_to() and again when the countdown runs out.
 //Only flights are refused: move_to_dock() still forces a move, as the Odyssey's Recall Jump does.
 //Only the Odyssey and Theseus refuse any, see /datum/shuttle/odyssey/flight_refusal(). A stopgap until shuttles have a flight state of their own.
 /datum/shuttle/proc/flight_refusal(obj/docking_port/D)

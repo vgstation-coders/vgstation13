@@ -19,6 +19,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	transit_buffer = 15 // Room for the vox skipjack, which sticks out 15 turfs past the hull at either breach, to ride along
 	use_transit = TRANSIT_ALWAYS
 	stable = 0
+	console_glitch_flights = FALSE // An EMP or a kick, say from a bomb going off aboard, mustn't fly the whole station away (#39588)
 	var/bluespace_jump_state = JUMP_NONE
 	var/obj/docking_port/destination/dock_centcom
 	var/obj/docking_port/destination/outpost_dock
@@ -294,24 +295,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(. && leaving_home)
 		map.lock_ship_name()
 
-// An EMP or a kick from a bomb going off aboard must not fly the ship off mid-explosion (#39588).
-// travel_to() checks the jump when a flight is asked for, but the jump can start during the departure countdown, e.g. when the
-// bomb that EMPs the shuttle console also destroys the bridge communications console. Leaving then would override the jump.
+// travel_to() checks the Recall Jump when a flight is asked for, but the jump can start during the departure countdown,
+// e.g. when a bomb destroys the bridge communications console. Leaving then would override the jump.
 /datum/shuttle/odyssey/flight_refusal(obj/docking_port/D)
-	if(explosion_aboard())
-		return "Explosion detected aboard. The shuttle can't depart."
 	return jump_refusal(D)
-
-/// Whether a bomb went off aboard in the last 10 seconds, see note_explosion()
-/datum/shuttle/odyssey/proc/explosion_aboard()
-	for(var/list/E in recent_explosions)
-		var/turf/epicenter = E[1]
-		if(E[3] < world.time || !linked_port || epicenter.z != linked_port.z)
-			continue
-		for(var/turf/T in trange(E[2], epicenter))
-			if(has_area(T.loc))
-				return TRUE
-	return FALSE
 
 /// Why the Recall Jump keeps the ship from heading for D, or null if it doesn't.
 /// While the jump charges the ship may only head for the outpost (or drop out to deep space).
@@ -673,6 +660,8 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 // breaking the bridge console starts the jump at once (trigger_bluespace_jump()), but a console that loses its power,
 // say to the explosion that wrecked the engine, can't call it either. If that lasts comms_outage_delay, the jump
 // starts by itself, so the round can still end. Bring a console back and it can cancel the jump as usual.
+// It's called like any crew call, so whatever would refuse one holds it too (the start-of-round grace period, no link
+// to Central Command, a faction's lockdown). It's tried again every tick until it goes through or a console is back.
 /datum/emergency_shuttle/odyssey/proc/check_comms_outage()
 	if(online || departed || shutdown || location != SHUTTLE_ON_STANDBY || !world.has_round_started() || jump_caller_available())
 		comms_down_since = 0
@@ -682,13 +671,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return
 	if(world.time - comms_down_since < comms_outage_delay)
 		return
-	comms_down_since = 0
-	incall()
-	if(!online) // Something refused the call
-		return
-	captain_announce("Contact with the [map.get_ship_name()]'s bridge communications array has been lost for [round(comms_outage_delay / (1 MINUTES))] minutes; Central Command cannot authorize continued exploration operations. Automated emergency protocol engaged: the Recall Jump is now charging for immediate return to Central Command.")
-	log_game("No working communications console for [round(comms_outage_delay / (1 MINUTES))] minutes. Recall Jump initiated.")
-	message_admins("No working communications console for [round(comms_outage_delay / (1 MINUTES))] minutes. Recall Jump initiated.", 1)
+	call_shuttle_proc(null, "Contact with the [map.get_ship_name()]'s bridge has been lost for [round(comms_outage_delay / (1 MINUTES))] minutes. Automated emergency protocol engaged.")
 
 // Whether a communications console or an AI aboard could call the Recall Jump right now.
 // Only the ship's own areas count: the NT Outpost's console and Central Command's share the ship's z-level.
