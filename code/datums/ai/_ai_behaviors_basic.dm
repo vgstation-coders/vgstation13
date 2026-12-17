@@ -468,7 +468,10 @@
 		// objects (nurse spiders go back to cocooning, mining drones to mining).
 		// Also stop the walker: the legacy LoseTarget() did walk(src, 0) and a
 		// non-blocking chase leaves the ticker running past this decision.
-		if(controller.ai_movement)
+		// Only when this scan dropped a target: with none, the walker belongs
+		// to a non-combat leaf (a hex escort trailing its master), which every
+		// empty scan used to cancel.
+		if(existing && controller.ai_movement)
 			controller.ai_movement.stop_moving_towards(controller)
 		if(istype(pawn, /mob/living/simple_animal/hostile))
 			var/mob/living/simple_animal/hostile/hostile_pawn = pawn
