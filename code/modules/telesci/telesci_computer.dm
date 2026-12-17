@@ -139,6 +139,9 @@
 	if (!ui)
 		ui = new(user, src, "TelescienceConsole", name)
 		ui.open()
+	// Like the NanoUI window: no periodic refresh. process() pushes an update when the cell charges,
+	// and every act or attackby updates it.
+	ui.set_autoupdate(FALSE)
 
 /obj/machinery/computer/telescience/ui_data(mob/user)
 	var/list/data = list()
