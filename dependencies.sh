@@ -6,7 +6,7 @@
 
 # byond version
 export BYOND_MAJOR=516
-export BYOND_MINOR=1690
+export BYOND_MINOR=1691
 
 #node version
 export NODE_VERSION=16
