@@ -81,6 +81,7 @@ where it is. A target that departs calls off any approach still under way.
 
 // The other shuttle in this request, from S's side
 /datum/shuttle_dock_request/proc/other(datum/shuttle/S)
+	RETURN_TYPE(/datum/shuttle)
 	return S == initiator ? target : initiator
 
 // Answers a pending request with yes. A rendezvous is agreed: both ships fly to the point. A request to dock now

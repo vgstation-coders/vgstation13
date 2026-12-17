@@ -68,7 +68,7 @@ Objects (code/modules/overmap/objects.dm, ship.dm)
 A docking port resolves to an overmap object through /datum/overmap/proc/object_for_port():
 1. a port aboard a tracked ship (shuttle.docking_ports_aboard) -> that ship
 2. a ship's own parking port -> its deep_space PoI
-3. otherwise the port's vLevel -> vz.overmap_poi
+3. otherwise the port's vLevel -> vz.overmap_poi, if that PoI is on this overmap
 4. any other port in a ship's parking vLevel (a dock made to dock alongside it) -> that ship's deep_space PoI
 5. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
 

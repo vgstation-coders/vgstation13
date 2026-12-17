@@ -342,6 +342,7 @@ var/list/datum/ship_engine/ship_engines = list()
 
 /// The engine behind this nozzle, facing its way, working or not. Null if there's none.
 /obj/structure/shuttle/engine/propulsion/proc/engine_behind()
+	RETURN_TYPE(/datum/ship_engine)
 	var/turf/T = get_step(src, turn(dir, 180))
 	if(!T)
 		return null

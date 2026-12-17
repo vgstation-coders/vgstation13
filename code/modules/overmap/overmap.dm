@@ -357,7 +357,8 @@
 		if(D in S.shuttle.docking_ports_aboard)
 			return S
 	var/datum/virtual_z/vz = D.get_virtual_z()
-	if(vz?.overmap_poi)
+	// Only one on this overmap: a unit test's overmap shares vLevels that the map's own overmap has charted
+	if(vz?.overmap_poi?.overmap == src)
 		return vz.overmap_poi
 	// Another port in a ship's parking vLevel, like one made to dock alongside it (code/datums/docking.dm), is in deep space with it
 	var/datum/overmap_object/ship/owner = vz?.linked_shuttle?.overmap_ship

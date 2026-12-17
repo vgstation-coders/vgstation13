@@ -15,6 +15,7 @@
 
 /// The gas sensors the Fuel list reads, in order, still on the map
 /obj/machinery/computer/shuttle_control/proc/get_fuel_sensors()
+	RETURN_TYPE(/list)
 	if(isnull(fuel_sensors))
 		fuel_sensors = list()
 		for(var/tag in shuttle?.fuel_sensor_tags)
