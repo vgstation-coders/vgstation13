@@ -231,6 +231,24 @@ def extract_commit(repo, sha, target):
         raise OSError(f"git archive {sha} failed")
 
 
+def add_host_code(game):
+    """Compiles this host's own DM code into the game: every .dm file in shared/code, included after vgstation13's
+    own files. For things only this server should have (vgstation13 never sees them). A change there needs a new
+    build to take effect: 'odctl update --force'."""
+    code_dir = os.path.join(odlib.SHARED_DIR, "code")
+    files = sorted(f for f in os.listdir(code_dir) if f.endswith(".dm")) if os.path.isdir(code_dir) else []
+    if not files:
+        return
+    target = os.path.join(game, "zz_host_code")
+    os.makedirs(target, exist_ok=True)
+    with open(os.path.join(game, "vgstation13.dme"), "a") as dme:
+        dme.write("\n// Host code from shared/code, added by od-update\n")
+        for name in files:
+            shutil.copy2(os.path.join(code_dir, name), os.path.join(target, name))
+            dme.write(f'#include "zz_host_code\\{name}"\n')
+    print(f"=== Host code: {', '.join(files)}")
+
+
 def build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log):
     # --- Engine: DMCompiler and OpenDreamServer for this OpenDream commit
     engine = os.path.join(odlib.ENGINES_DIR, od_sha + suffix)
@@ -271,6 +289,8 @@ def build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log)
         odlib.copy_tree(game_data, odlib.DATA_DIR, overwrite=False)
         shutil.rmtree(game_data)
     os.symlink(odlib.DATA_DIR, game_data)
+
+    add_host_code(game)
 
     print("=== Compiling vgstation13.dme")
     if run([os.path.join(engine, "compiler", "DMCompiler"), "vgstation13.dme", "--suppress-unimplemented",

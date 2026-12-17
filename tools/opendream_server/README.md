@@ -51,6 +51,7 @@ vgstation13 loads rust_g (`librust_g64.so`) for sprite sheets, logging, HTTP and
 | --- | --- |
 | `od.conf` | Settings (ports, branches, watchdog timings). See `od.conf.example`. |
 | `shared/config/` | **The game config.** Seeded from `config-example`; edit here. It's copied over the release's `config/` at every start. |
+| `shared/code/` | **This host's own DM code**, not part of vgstation13 (for example a window only this server shows). `od-update` copies every `.dm` here into the game and includes it after vgstation13's own files. After a change, `odctl update --force` builds it in. |
 | `shared/data/` | The game's `data/` folder (logs, saves, persistence), shared by all releases |
 | `shared/server_config.toml` | Robust/OpenDream server config (hostname, tick rate, hub, ...), seeded from the engine package on first start. `net.port` and `opendream.topic_port` come from `od.conf`. |
 | `shared/robust-data/` | Robust's data directory |
