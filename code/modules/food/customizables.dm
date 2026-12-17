@@ -267,8 +267,7 @@
 	if (cleanliness >= CLEANLINESS_SPACECLEANER)
 		clean = TRUE
 		for(var/obj/item/trash/plate/plate in plates) // the whole stack gets cleaned, not just the top plate
-			plate.clean = TRUE
-			plate.update_icon()
+			plate.clean_act(cleanliness)
 		update_icon()
 
 /obj/item/trash/plate/proc/try_to_put_on_plate(var/mob/user, var/obj/item/weapon/reagent_containers/food/snacks/snack, params)
