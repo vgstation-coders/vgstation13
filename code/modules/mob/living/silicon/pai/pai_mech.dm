@@ -68,7 +68,7 @@
 	dat += "Integrity: [data["integrity"]]%<br>"
 	var/charge = data["charge"]
 	var/charge_text = "No powercell installed"
-	if(!isnull(charge) && M.cell)
+	if(!isnull(charge) && M.cell && M.cell.maxcharge)
 		// get_charge() already honoured any equipment override (e.g. a relay).
 		charge_text = "[round(charge / M.cell.maxcharge * 100)]%"
 	dat += "Powercell charge: [charge_text]<br>"
@@ -78,11 +78,13 @@
 		dat += "<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_take_control=1'>Take control</a><br>"
 	if(role == MECH_PAI_PILOT)
 		dat += "<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_relinquish=1'>Relinquish controls</a><br>"
-	dat += {"<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_lights=1'>Toggle lights</a><br>
-		<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_airtank=1'>Toggle air tank</a><br>
-		<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_lockdir=1'>Lock direction</a><br>
-		<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_port=1'>[M.connected_port ? "Disconnect port" : "Connect port"]</a><br>
-		<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_stats=1'>View Stats</a><br>
+	dat += "<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_lights=1'>Toggle lights</a><br>"
+	if(M.has_internal_airtank())
+		dat += "<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_airtank=1'>Toggle air tank</a><br>"
+	dat += "<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_lockdir=1'>Lock direction</a><br>"
+	if(M.has_internal_airtank())
+		dat += "<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_port=1'>[M.connected_port ? "Disconnect port" : "Connect port"]</a><br>"
+	dat += {"<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_stats=1'>View Stats</a><br>
 		<a href='byond://?src=\ref[src];software=[SOFT_MECH];mech_disconnect=1'>Disconnect</a><br>"}
 	dat += "</p>"
 	return dat

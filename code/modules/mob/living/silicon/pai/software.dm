@@ -360,6 +360,8 @@
 				remove_hud_by_type(/datum/visioneffect/meson)
 				handle_regular_hud_updates()
 		if(SOFT_MECH)
+			if(stat == DEAD || incapacitated())
+				return
 			var/obj/mecha/M = get_mecha()
 			if(!M)
 				temp = "You are not connected to an exosuit."
@@ -377,16 +379,21 @@
 				if(href_list["mech_lights"])
 					M.toggle_lights()
 				if(href_list["mech_airtank"])
-					M.toggle_internal_tank()
+					if(M.has_internal_airtank())
+						M.toggle_internal_tank()
+					else
+						to_chat(src, "<span class='warning'>\The [M] has no internal air system.</span>")
 				if(href_list["mech_lockdir"])
 					M.lock_direction()
 				if(href_list["mech_port"])
-					if(M.connected_port)
+					if(!M.has_internal_airtank())
+						to_chat(src, "<span class='warning'>\The [M] has no internal air system.</span>")
+					else if(M.connected_port)
 						M.disconnect_from_port()
 					else
 						M.connect_to_port()
 				if(href_list["mech_stats"])
-					src << browse(M.get_stats_html(), "window=exosuit")
+					src << browse(M.get_stats_html(src), "window=exosuit")
 					onclose(src, "exosuit")
 		if(SOFT_UN)
 			if(href_list["cancel"])

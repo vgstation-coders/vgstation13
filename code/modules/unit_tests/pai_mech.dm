@@ -869,3 +869,128 @@
 	// Relinquishing must take the buttons away with the controls.
 	TEST_ASSERT(M.pai_relinquish(pai), "The pilot could not relinquish the seat.")
 	TEST_ASSERT(!(D.linked_spell in pai.spell_list), "Relinquishing left the mech spell on the pAI.")
+
+/datum/unit_test/pai_mech/pilot_click_respects_attack_delayer_and_turf_guard/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	var/obj/mecha/working/ripley/mk2/M = make_mech()
+	var/turf/target_turf = get_step(M, SOUTH)
+	var/obj/item/mecha_parts/mecha_equipment/tool/pai_mech_action_recorder/rec = allocate(/obj/item/mecha_parts/mecha_equipment/tool/pai_mech_action_recorder, M)
+	M.equipment += rec
+	M.selected = rec
+
+	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted.")
+
+	// Click on an item stored inside a mob's inventory must be blocked.
+	var/obj/item/weapon/card/id/held = allocate(/obj/item/weapon/card/id, user)
+	M.on_integrated_pai_click(pai, held)
+	TEST_ASSERT_EQUAL(rec.action_count, 0, "The pAI pilot fired equipment at an inventory item not on a turf.")
+
+	// Normal turf click fires once, then attack_delayer blocks immediate repeat.
+	M.on_integrated_pai_click(pai, target_turf)
+	TEST_ASSERT_EQUAL(rec.action_count, 1, "The pAI pilot could not click an open turf.")
+	pai.delayNextAttack(MECHA_MELEE_DELAY)
+	M.on_integrated_pai_click(pai, target_turf)
+	TEST_ASSERT_EQUAL(rec.action_count, 1, "The pAI pilot bypassed attack_delayer on a consecutive click.")
+
+/datum/unit_test/pai_mech/open_topped_mech_refuses_airtank_and_port/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	var/obj/mecha/working/ripley/M = make_mech(/obj/mecha/working/ripley)
+	var/obj/machinery/atmospherics/unary/portables_connector/port = allocate(/obj/machinery/atmospherics/unary/portables_connector, centre)
+
+	TEST_ASSERT_EQUAL(M.has_internal_airtank(), FALSE, "An open-topped Ripley reported an internal airtank.")
+	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted into the open-topped Ripley.")
+
+	var/html = pai.mechControl()
+	TEST_ASSERT(!findtext(html, "mech_port"), "Exosuit Control offered port connection on a tankless mech.")
+	TEST_ASSERT(!findtext(html, "mech_airtank"), "Exosuit Control offered air tank toggle on a tankless mech.")
+	TEST_ASSERT_EQUAL(M.connect(port), FALSE, "Connecting a tankless mech to a port succeeded.")
+	TEST_ASSERT_NULL(M.connected_port, "Failed port connect left connected_port set on a tankless mech.")
+
+/datum/unit_test/pai_mech/external_card_exit_tears_down_pilot/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	var/obj/mecha/working/ripley/mk2/M = make_mech()
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/list/pai_verbs = pai.verbs.Copy()
+	var/list/mech_verbs = M.verbs.Copy()
+	var/obj/item/device/paicard/card = pai.card
+
+	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted.")
+	TEST_ASSERT_EQUAL(M.occupant, pai, "The pAI did not become the pilot.")
+
+	// Simulate teleport / external forceMove of the slotted card.
+	card.forceMove(get_test_turf(2, 0))
+
+	assert_clean(M, pai, card, pai_verbs, mech_verbs)
+	TEST_ASSERT_EQUAL(M.silicon_pilot, FALSE, "External card exit left silicon_pilot set.")
+	TEST_ASSERT(!(D.linked_spell in pai.spell_list), "External card exit left mech spells on the pAI.")
+	TEST_ASSERT_NULL(M.occupant, "External card exit left occupant pointing at the pAI.")
+
+/datum/unit_test/pai_mech/marauder_zoom_clears_on_pai_relinquish_and_release/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	var/obj/mecha/combat/marauder/M = make_mech(/obj/mecha/combat/marauder)
+	M.operation_req_access = list()
+
+	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted into the Marauder.")
+	M.zoom = TRUE
+	TEST_ASSERT(M.pai_relinquish(pai), "The pAI could not relinquish the Marauder.")
+	TEST_ASSERT_EQUAL(M.zoom, FALSE, "Relinquishing a zoomed Marauder left zoom enabled.")
+
+	TEST_ASSERT(M.pai_take_control(pai), "The pAI could not retake control of the Marauder.")
+	M.zoom = TRUE
+	TEST_ASSERT(M.pai_release(get_test_turf(1, 0)), "The pAI could not release from the Marauder.")
+	TEST_ASSERT_EQUAL(M.zoom, FALSE, "Releasing from a zoomed Marauder left zoom enabled.")
+
+/datum/unit_test/pai_mech/access_locked_mech_checks_inserter_access/start()
+	var/turf/T = get_test_turf(1, 0)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	var/obj/mecha/working/ripley/mk2/M = make_mech()
+	M.operation_req_access = list(access_syndicate)
+	pai.card.forceMove(user)
+
+	TEST_ASSERT_EQUAL(M.can_insert_pai(pai.card, user), FALSE, "An access-locked exosuit accepted a pAI card from an unauthorized user.")
+
+	var/obj/item/weapon/card/id/syndie_id = allocate(/obj/item/weapon/card/id, user)
+	syndie_id.access = list(access_syndicate)
+	TEST_ASSERT(user.put_in_hands(syndie_id), "Test human could not hold the syndicate ID card.")
+	TEST_ASSERT_EQUAL(M.can_insert_pai(pai.card, user), TRUE, "An access-locked exosuit refused a pAI card from an authorized user.")
+
+/datum/unit_test/pai_mech/copilot_stats_and_zero_maxcharge_safety/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/human_pilot = allocate(/mob/living/carbon/human, get_test_turf(2, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	var/obj/mecha/working/ripley/mk2/M = make_mech()
+	M.occupant = human_pilot
+	TEST_ASSERT(insert_pai(M, user, pai), "The co-pilot card was not inserted.")
+
+	var/copilot_cmds = M.get_commands(pai)
+	TEST_ASSERT(!findtext(copilot_cmds, "dna_lock"), "Co-pilot stats commands exposed DNA-lock.")
+	TEST_ASSERT(!findtext(copilot_cmds, "eject_pai"), "Co-pilot stats commands exposed Eject pAI card.")
+	TEST_ASSERT(!findtext(copilot_cmds, "change_name"), "Co-pilot stats commands exposed Change exosuit name.")
+	TEST_ASSERT(findtext(copilot_cmds, "toggle_lights"), "Co-pilot stats commands omitted Toggle Lights.")
+
+	// Short-circuit draining cell.maxcharge to 0 must not divide by zero.
+	var/orig_maxcharge = M.cell.maxcharge
+	M.cell.maxcharge = 0
+	var/html = pai.mechControl()
+	M.cell.maxcharge = orig_maxcharge
+	TEST_ASSERT(findtext(html, "No powercell installed"), "mechControl() did not fall back cleanly when cell.maxcharge was zero.")
+
+	M.occupant = null
+
+/datum/unit_test/pai_mech/nullspace_eject_does_not_teardown_prematurely/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	var/obj/mecha/working/ripley/mk2/M = make_mech()
+	var/obj/item/device/paicard/card = pai.card
+
+	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted.")
+	M.forceMove(null)
+	TEST_ASSERT_EQUAL(M.eject_integratedpai_if_present(), FALSE, "Ejecting in nullspace succeeded without a turf.")
+	TEST_ASSERT_EQUAL(M.integratedpai, card, "Failed nullspace eject cleared integratedpai.")
+	TEST_ASSERT_EQUAL(M.occupant, pai, "Failed nullspace eject prematurely vacated occupant.")
+	M.forceMove(centre)

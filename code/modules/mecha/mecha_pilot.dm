@@ -208,7 +208,7 @@
 		return
 	if(!istype(over_location) || over_location.density)
 		return
-	if(istype(occupant, /mob/living/carbon/brain))
+	if(istype(occupant, /mob/living/carbon/brain) || ispAI(occupant))
 		return
 	if(usr.incapacitated() || !occupant)
 		return
@@ -216,8 +216,9 @@
 		if(occupant.isUnconscious())
 			visible_message("<span class='notice'>[usr] starts pulling [occupant.name] out of \the [src].</span>")
 			if(do_after(usr, src, 30 SECONDS))
-				if(!occupant.isUnconscious())
-					visible_message("<span class='notice'>[occupant.name] woke up and pushed [usr] away.</span>")
+				if(!occupant || !occupant.isUnconscious())
+					if(occupant)
+						visible_message("<span class='notice'>[occupant.name] woke up and pushed [usr] away.</span>")
 					return
 				go_out(over_location)
 				add_fingerprint(usr)
@@ -246,12 +247,19 @@
 		O.forceMove(loc) //Somehow got inside, drop it.
 
 /obj/mecha/Exited(var/atom/movable/O) // Used for teleportation from within the mecha.
+	if(O == integratedpai && !ejecting_pai)
+		var/obj/item/device/paicard/card = integratedpai
+		integratedpai = null
+		verbs -= /atom/movable/proc/remove_pai
+		QDEL_NULL(pAImove_delayer)
+		pai_teardown(card)
 	if (O == occupant)
 		occupant << browse(null, "window=exosuit")
 		SStgui.close_uis(src)
 		remove_mech_spells()
 		if(occupant.client)
 			occupant.client.mouse_pointer_icon = initial(occupant.client.mouse_pointer_icon)
+		on_pilot_vacate(occupant)
 		//open topped handling
 		if(!enclosed)
 			handle_vis_exit()

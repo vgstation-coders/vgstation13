@@ -26,6 +26,8 @@
 /obj/mecha/working/Topic(href, href_list)
 	..()
 	if(href_list["drop_from_cargo"])
+		if(usr != src.occupant)
+			return
 		var/obj/O = locate(href_list["drop_from_cargo"])
 		if(O && (O in src.cargo))
 			src.occupant_message("<span class='notice'>You unload [O].</span>")

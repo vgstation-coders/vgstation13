@@ -235,10 +235,13 @@
 			Marauder.occupant.client.changeView()//world.view - default mob view size
 	return
 
+/obj/mecha/combat/marauder/on_pilot_vacate(mob/living/pilot)
+	if(pilot && pilot.client)
+		pilot.client.changeView()
+	zoom = FALSE
+
 /obj/mecha/combat/marauder/go_out()
-	if(src.occupant && src.occupant.client)
-		src.occupant.client.changeView()
-		src.zoom = 0
+	on_pilot_vacate(src.occupant)
 	..()
 	return
 

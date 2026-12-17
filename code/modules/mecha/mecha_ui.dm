@@ -4,7 +4,7 @@
 ///// Rendering stats window ///////
 ////////////////////////////////////
 
-/obj/mecha/proc/get_stats_html()
+/obj/mecha/proc/get_stats_html(mob/viewer = occupant)
 	var/output = {"<html>
 						<head><title>[src.name] data</title>
 						<style>
@@ -42,7 +42,7 @@
 						</div>
 						<hr>
 						<div id='commands'>
-						[src.get_commands()]
+						[src.get_commands(viewer)]
 						</div>
 						</body>
 						</html>
@@ -87,7 +87,25 @@
 					"}
 	return output
 
-/obj/mecha/proc/get_commands()
+/obj/mecha/proc/get_commands(mob/viewer = occupant)
+	if(viewer && viewer != occupant && pai_role(viewer) == MECH_PAI_COPILOT)
+		var/airtank_section = ""
+		if(has_internal_airtank())
+			airtank_section = {"<div class='wr'>
+						<div class='header'>Airtank</div>
+						<div class='links'>
+						[(/obj/mecha/verb/toggle_internal_tank in src.verbs)?"<a href='?src=\ref[src];toggle_airtank=1'>Toggle Internal Airtank Usage</a><br>":null]
+						[(/obj/mecha/verb/disconnect_from_port in src.verbs)?"<a href='?src=\ref[src];port_disconnect=1'>Disconnect from port</a><br>":null]
+						[(/obj/mecha/verb/connect_to_port in src.verbs)?"<a href='?src=\ref[src];port_connect=1'>Connect to port</a><br>":null]
+						</div>
+						</div>"}
+		return {"<div class='wr'>
+						<div class='header'>Electronics</div>
+						<div class='links'>
+						<a href='?src=\ref[src];toggle_lights=1'>Toggle Lights</a><br>
+						</div>
+						</div>
+						[airtank_section]"}
 	var/dna_link = ispAI(occupant) ? null : "<a href='?src=\ref[src];dna_lock=1'>DNA-lock</a><br>"
 	var/output = {"<div class='wr'>
 						<div class='header'>Electronics</div>
@@ -232,9 +250,9 @@
 /obj/mecha/Topic(href, href_list)
 	..()
 	if(href_list["update_content"])
-		if(usr != src.occupant)
+		if(!is_mech_operator(usr))
 			return
-		send_byjax(src.occupant,"exosuit.browser","content",src.get_stats_part())
+		send_byjax(usr,"exosuit.browser","content",src.get_stats_part())
 		return
 	if(href_list["close"])
 		return
@@ -252,7 +270,7 @@
 			send_byjax(src.occupant,"exosuit.browser","eq_list",src.get_equipment_list())
 		return
 	if(href_list["eject"])
-		if(usr != src.occupant && (get_dist(usr, src) > 1 || state != STATE_BOLTSEXPOSED))
+		if(usr != src.occupant && (ispAI(usr) || get_dist(usr, src) > 1 || state != STATE_BOLTSEXPOSED))
 			return
 		go_out()
 	if(href_list["eject_pai"])
@@ -261,7 +279,7 @@
 		src.pai_release(src.pai_exit_turf())
 		return
 	if(href_list["toggle_lights"])
-		if(usr != src.occupant)
+		if(!is_mech_operator(usr))
 			return
 		src.toggle_lights()
 		return
@@ -271,7 +289,7 @@
 		src.toggle_cursor()
 		return
 	if(href_list["toggle_airtank"])
-		if(usr != src.occupant)
+		if(!is_mech_operator(usr))
 			return
 		src.toggle_internal_tank()
 		return
@@ -303,12 +321,12 @@
 		send_byjax(src.occupant,"exosuit.browser","substate",(radio.subspace_transmission?"Enabled":"Disabled"))
 		return
 	if(href_list["port_disconnect"])
-		if(usr != src.occupant)
+		if(!is_mech_operator(usr))
 			return
 		src.disconnect_from_port()
 		return
 	if (href_list["port_connect"])
-		if(usr != src.occupant)
+		if(!is_mech_operator(usr))
 			return
 		src.connect_to_port()
 		return

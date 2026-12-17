@@ -9,6 +9,13 @@
 
 /obj/mecha
 	can_take_pai = TRUE
+	var/ejecting_pai = FALSE
+
+/obj/mecha/proc/has_internal_airtank()
+	return !!(internal_tank && enclosed)
+
+/obj/mecha/proc/on_pilot_vacate(mob/living/pilot)
+	return
 
 /obj/mecha/get_pai_insert_delay()
 	return 4 SECONDS // The same as the MMI at mecha_pilot.dm
@@ -34,6 +41,9 @@
 	if(dna)
 		to_chat(user, "<span class='warning'>The DNA-lock rejects \the [P], even for its own master.</span>")
 		return FALSE
+	if(operation_req_access.len && !operation_allowed(user))
+		to_chat(user, "<span class='warning'>Access Denied.</span>")
+		return FALSE
 	if(state)
 		to_chat(user, "<span class='warning'>Close the maintenance panel before inserting \the [P].</span>")
 		return FALSE
@@ -44,11 +54,10 @@
 	if(integratedpai != P || !P.pai)
 		return
 	P.pai.reset_view(src)
-	if(!occupant)
-		pai_take_control(P.pai)
-	else
-		to_chat(P.pai, "<span class='notice'>You are connected to \the [src] as a co-pilot.</span>")
-		log_message("[P.pai] slotted as co-pilot.")
+	if(!occupant && pai_take_control(P.pai))
+		return
+	to_chat(P.pai, "<span class='notice'>You are connected to \the [src] as a co-pilot.</span>")
+	log_message("[P.pai] slotted as co-pilot.")
 
 /obj/mecha/state_controls_pai(obj/item/device/paicard/P)
 	..()
@@ -67,15 +76,29 @@
 	// The chassis has its own move_cooldown, so skip the framework delayer.
 	return relaymove(user, dir)
 
+/obj/mecha/proc/pai_pilot_click(mob/living/silicon/pai/user, atom/A)
+	if(user != occupant || user.timestopped || user.isStunned())
+		return FALSE
+	if(user.click_delayer && user.click_delayer.blocked())
+		return FALSE
+	if(user.attack_delayer && user.attack_delayer.blocked())
+		return FALSE
+	// Match /mob/proc/ClickOn(): prevent drilling items inside inventory while
+	// keeping crate shelves clickable.
+	if(!(locate(/turf) in list(A, A.loc)) && !istype(A.loc, /obj/structure/rack/crate_shelf))
+		return FALSE
+	click_action(A, user)
+	return TRUE
+
 /obj/mecha/on_integrated_pai_click(mob/living/silicon/pai/user, var/atom/A)
 	if(user == occupant)
-		click_action(A, user)
+		pai_pilot_click(user, A)
 		return
 	..()
 
 /obj/mecha/attack_integrated_pai(mob/living/silicon/pai/user)
 	if(user == occupant)
-		click_action(src, user)
+		pai_pilot_click(user, src)
 		return
 	user.open_mech_control()
 
@@ -110,11 +133,16 @@
 	return TRUE
 
 /obj/mecha/eject_integratedpai_if_present()
-	pai_teardown()
-	return ..()
+	ejecting_pai = TRUE
+	var/obj/item/device/paicard/P = ..()
+	ejecting_pai = FALSE
+	if(P)
+		pai_teardown(P)
+	return P
 
 /obj/mecha/on_pai_card_destroyed(obj/item/device/paicard/P)
-	pai_teardown()
+	if(integratedpai == P)
+		pai_teardown(P)
 	return ..()
 
 /obj/mecha/on_pai_death(obj/item/device/paicard/P)
@@ -212,6 +240,7 @@
 	remove_mech_spells()
 	if(pilot.client)
 		pilot.client.mouse_pointer_icon = initial(pilot.client.mouse_pointer_icon)
+	on_pilot_vacate(pilot)
 	occupant = null
 	silicon_pilot = FALSE
 	icon_state = initial_icon + "-open"
@@ -223,17 +252,18 @@
 	return TRUE
 
 // The only teardown body. Every exit reaches it through
-// eject_integratedpai_if_present() or on_pai_card_destroyed().
-/obj/mecha/proc/pai_teardown()
-	if(!integratedpai)
+// eject_integratedpai_if_present(), on_pai_card_destroyed(), or Exited().
+/obj/mecha/proc/pai_teardown(obj/item/device/paicard/card = integratedpai)
+	if(!card)
 		return FALSE
-	var/mob/living/silicon/pai/P = integratedpai.pai
+	var/mob/living/silicon/pai/P = card.pai
 	if(P && occupant == P)
 		pai_vacate_seat()
 	if(P)
+		P << browse(null, "window=exosuit")
 		P.reset_view(null)
 		to_chat(P, "<span class='notice'>You disconnect from \the [src].</span>")
-	log_message("[integratedpai] disconnected.")
+	log_message("[card] disconnected.")
 	return TRUE
 
 // A free turf to drop a card on, preferring the tile in front.

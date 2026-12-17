@@ -11,6 +11,8 @@
 	set popup_menu = 0
 	if(!is_mech_operator(usr))
 		return
+	if(!has_internal_airtank())
+		return
 	var/obj/machinery/atmospherics/unary/portables_connector/possible_port = locate(/obj/machinery/atmospherics/unary/portables_connector/) in loc
 	if(possible_port)
 		if(connect(possible_port))
@@ -61,7 +63,7 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(!is_mech_operator(usr))
+	if(usr != src.occupant)
 		return
 	cursor_enabled = !cursor_enabled
 	if(cursor_enabled)
@@ -81,7 +83,7 @@
 	set popup_menu = 0
 	if(!is_mech_operator(usr))
 		return
-	if(!internal_tank)
+	if(!has_internal_airtank())
 		return
 	use_internal_tank = !use_internal_tank
 	src.occupant_message("Now taking air from [use_internal_tank?"internal airtank":"environment"].")
