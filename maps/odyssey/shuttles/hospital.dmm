@@ -99,6 +99,12 @@
 	pixel_x = -12;
 	pixel_y = 2
 	},
+/obj/machinery/firealarm{
+	pixel_y = 26
+	},
+/obj/structure/mirror{
+	pixel_x = -28
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -134,6 +140,9 @@
 	},
 /obj/effect/landmark/start{
 	name = "Chemist"
+	},
+/obj/structure/sign/chemtable{
+	pixel_y = -32
 	},
 /turf/simulated/floor{
 	icon_state = "showroomfloor"
@@ -346,6 +355,14 @@
 	dir = 1
 	},
 /area/shuttle/hospital)
+"ma" = (
+/obj/structure/extinguisher_cabinet{
+	pixel_x = 24
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/shuttle/hospital)
 "mw" = (
 /obj/machinery/vending/coffee,
 /turf/simulated/floor{
@@ -434,6 +451,14 @@
 	dir = 8
 	},
 /turf/simulated/floor/plating,
+/area/shuttle/hospital)
+"rP" = (
+/obj/machinery/firealarm{
+	pixel_y = 26
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
 /area/shuttle/hospital)
 "rW" = (
 /obj/structure/cable{
@@ -630,6 +655,9 @@
 	pixel_y = 5;
 	pixel_x = -6
 	},
+/obj/item/device/radio/intercom/medbay{
+	pixel_x = -26
+	},
 /turf/simulated/floor{
 	dir = 2;
 	icon_state = "dark vault stripe"
@@ -657,6 +685,12 @@
 	},
 /obj/structure/table/reinforced,
 /obj/machinery/computer/med_data/laptop,
+/obj/machinery/media/receiver/boombox/wallmount/muzak{
+	pixel_y = -26
+	},
+/obj/item/device/radio/intercom/medbay{
+	pixel_x = -26
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -699,6 +733,9 @@
 /area/shuttle/hospital)
 "Bu" = (
 /obj/structure/bed/roller,
+/obj/item/device/radio/intercom/medbay{
+	pixel_x = -26
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -710,6 +747,9 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/door/window{
 	base_state = "right"
+	},
+/obj/machinery/firealarm{
+	pixel_y = 26
 	},
 /turf/simulated/floor{
 	icon_state = "dark vault full"
@@ -741,6 +781,9 @@
 /obj/item/roller{
 	pixel_y = 14;
 	pixel_x = -1
+	},
+/obj/item/device/radio/intercom/medbay{
+	pixel_y = 26
 	},
 /turf/simulated/floor{
 	icon_state = "showroomfloor"
@@ -797,6 +840,9 @@
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/obj/structure/extinguisher_cabinet{
+	pixel_x = 24
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/hospital)
 "FH" = (
@@ -819,6 +865,9 @@
 	dir = 6
 	},
 /obj/structure/closet/emcloset,
+/obj/item/device/radio/intercom/medbay{
+	pixel_x = -26
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/hospital)
 "GI" = (
@@ -887,6 +936,9 @@
 /obj/machinery/light{
 	dir = 4
 	},
+/obj/structure/extinguisher_cabinet{
+	pixel_x = 24
+	},
 /turf/simulated/floor{
 	dir = 4;
 	icon_state = "dark vault stripe"
@@ -930,6 +982,9 @@
 	},
 /obj/machinery/atmospherics/unary/vent_pump/on/layered{
 	dir = 8
+	},
+/obj/machinery/newscaster{
+	pixel_x = 26
 	},
 /turf/simulated/floor{
 	icon_state = "white"
@@ -1001,6 +1056,10 @@
 	},
 /obj/structure/cable/yellow,
 /obj/machinery/space_heater/air_conditioner,
+/obj/machinery/firealarm{
+	pixel_y = -24;
+	dir = 1
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/hospital)
 "Pq" = (
@@ -1102,6 +1161,10 @@
 	dir = 2
 	},
 /turf/template_noop,
+/area/shuttle/hospital)
+"Tl" = (
+/obj/structure/sign/redcross,
+/turf/simulated/wall/shuttle/panel/black,
 /area/shuttle/hospital)
 "Tu" = (
 /obj/machinery/door_control{
@@ -1389,7 +1452,7 @@ Av
 Zi
 mB
 Ig
-Rm
+Tl
 "}
 (7,1,1) = {"
 Ug
@@ -1421,15 +1484,15 @@ Rm
 Rm
 Od
 Rm
-Av
+rP
 Av
 Av
 Av
 MD
-Av
+ma
 Pq
 mw
-Rm
+Tl
 "}
 (9,1,1) = {"
 Ug
