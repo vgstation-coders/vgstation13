@@ -386,7 +386,7 @@ var/list/shuttle_log = list()
 						log_game("[key_name(usr)] closed the port to traders for reason: [reason].")
 						message_admins("[key_name_admin(usr)] closed the port to traders for reason: [reason].")
 						if(trade_shuttle.current_port.areaname == "NanoTrasen Station")
-							var/obj/machinery/computer/shuttle_control/C = trade_shuttle.control_consoles[1] //There should be exactly one
+							var/obj/machinery/computer/shuttle_control/C = locate() in trade_shuttle.control_consoles //There should be exactly one, unless it was destroyed
 							if(C)
 								trade_shuttle.travel_to(pick(trade_shuttle.docking_ports - trade_shuttle.current_port),C) //Just send it; this has all relevant checks
 						trade_shuttle.remove_dock(/obj/docking_port/destination/trade/station)
@@ -783,7 +783,12 @@ var/list/shuttle_log = list()
 				log_say("[key_name(usr)] ([formatJumpTo(get_turf(G))]) has made a captain announcement: [result]")
 				message_admins("[key_name_admin(G)] has made a captain announcement.", 1)
 
+/obj/machinery/computer/communications/New()
+	..()
+	communications_consoles += src
+
 /obj/machinery/computer/communications/Destroy()
+	communications_consoles -= src
 
 	for(var/obj/machinery/computer/communications/commconsole in machines)
 		if(istype(commconsole.loc,/turf) && commconsole != src && commconsole.z != map.zCentcomm)

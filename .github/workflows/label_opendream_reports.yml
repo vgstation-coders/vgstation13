@@ -1,0 +1,30 @@
+name: Label OpenDream issue reports
+
+# The in-game "Github Report" button (/client/verb/issue_report) writes the server's engine under "# Engine" in the
+# issue it files through ss13.moe. This gives the reports from servers running on OpenDream the OpenDream label.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    if: github.repository_owner == 'vgstation-coders' && contains(github.event.issue.body, '# Engine')
+    steps:
+      - name: Add the OpenDream label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.issue.body }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          # The first non-blank line after "# Engine"
+          engine=$(printf '%s\n' "$BODY" | tr -d '\r' | awk 'found && NF { gsub(/^[ \t]+|[ \t]+$/, ""); print; exit } /^# Engine[ \t]*$/ { found = 1 }')
+          if [ "$engine" = "OpenDream" ]; then
+            gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --add-label OpenDream
+          else
+            echo "Engine: '$engine', not labelling"
+          fi

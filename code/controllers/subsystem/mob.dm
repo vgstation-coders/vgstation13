@@ -1,5 +1,7 @@
 var/datum/subsystem/mob/SSmob
 
+/// How many tiles past a vault's edge a living player wakes its mobs. Wider than the view, so they are running before anyone sees them.
+#define VAULT_WAKE_RANGE 20
 
 /datum/subsystem/mob
 	name          = "Mob"
@@ -9,7 +11,9 @@ var/datum/subsystem/mob/SSmob
 	display_order = SS_DISPLAY_MOB
 
 	var/list/currentrun
-	var/paused = 0 // Count of mobs skipped due to inactive virtual z-levels
+	var/paused = 0 // Count of mobs skipped due to inactive virtual z-levels or idle vaults
+	/// Footprints of the vaults with no living player near them this run, indexed by z-level. Null if there are none.
+	var/list/idle_vault_bounds
 
 
 /datum/subsystem/mob/New()
@@ -24,6 +28,7 @@ var/datum/subsystem/mob/SSmob
 	if (!resumed)
 		currentrun = mob_list.Copy()
 		paused = 0
+		idle_vault_bounds = get_idle_vault_bounds()
 
 	while (currentrun.len)
 		var/mob/M = currentrun[currentrun.len]
@@ -32,10 +37,10 @@ var/datum/subsystem/mob/SSmob
 		if (!M || M.gcDestroyed || M.timestopped)
 			continue
 
-		// Skip processing non-player mobs on virtual z-levels without players
+		// Skip processing non-player mobs on virtual z-levels without players, or in vaults no player is near
 		if(istype(M,/mob/living))
 			var/mob/living/L = M
-			if (L.paused && !L.client)
+			if (!L.client && (L.paused || (idle_vault_bounds && in_idle_vault(L))))
 				paused++
 				continue
 
@@ -43,3 +48,61 @@ var/datum/subsystem/mob/SSmob
 
 		if (MC_TICK_CHECK)
 			return
+
+/**
+ * Returns the footprints of the vaults that no living player is within VAULT_WAKE_RANGE of, as a list indexed by z-level
+ * holding lists of list(x1, y1, x2, y2). Returns null if every vault has a player near it.
+ *
+ * Space vaults share the station's vLevels, which never pause, so this does for them what vLevel pausing does for planets.
+ */
+/datum/subsystem/mob/proc/get_idle_vault_bounds()
+	var/list/player_turfs = list()
+	for(var/client/C in clients)
+		if(!isliving(C.mob))
+			continue
+		var/turf/T = get_turf(C.mob)
+		if(T)
+			player_turfs += T
+
+	var/list/idle
+	for(var/datum/map_element/vault/V in existing_vaults)
+		var/list/B = V.pause_bounds
+		if(!B)
+			continue
+		var/z = B[5]
+		var/x1 = B[1] - VAULT_WAKE_RANGE
+		var/y1 = B[2] - VAULT_WAKE_RANGE
+		var/x2 = B[3] + VAULT_WAKE_RANGE
+		var/y2 = B[4] + VAULT_WAKE_RANGE
+		var/player_near = FALSE
+		for(var/turf/T as anything in player_turfs)
+			if(T.z == z && T.x >= x1 && T.x <= x2 && T.y >= y1 && T.y <= y2)
+				player_near = TRUE
+				break
+		if(player_near)
+			continue
+		if(!idle)
+			idle = new /list(world.maxz)
+		var/list/on_z = idle[z]
+		if(!on_z)
+			on_z = list()
+			idle[z] = on_z
+		on_z[++on_z.len] = B
+	return idle
+
+/// Whether the mob stands inside one of the vaults in idle_vault_bounds.
+/datum/subsystem/mob/proc/in_idle_vault(mob/living/L)
+	var/turf/T = isturf(L.loc) ? L.loc : get_turf(L)
+	if(!T || T.z > idle_vault_bounds.len)
+		return FALSE
+	var/list/on_z = idle_vault_bounds[T.z]
+	if(!on_z)
+		return FALSE
+	var/x = T.x
+	var/y = T.y
+	for(var/list/B as anything in on_z)
+		if(x >= B[1] && x <= B[3] && y >= B[2] && y <= B[4])
+			return TRUE
+	return FALSE
+
+#undef VAULT_WAKE_RANGE

@@ -83,6 +83,8 @@
 	..()
 
 /obj/effect/overlay/gravitywell/proc/Pulse()
+	if(gcDestroyed) // Each pulse sleeps and calls the next, which would hold it forever
+		return
 	xp--
 	if(xp <= 0)
 		xp = 6

@@ -183,7 +183,7 @@
 
 /datum/pda_app/cart/send_shuttle/on_select(var/mob/user)
 	if(pda_device && pda_device.id && can_access(pda_device.id.access,list(access_trade)))
-		var/obj/machinery/computer/shuttle_control/C = global.trade_shuttle.control_consoles[1] //There should be exactly one
+		var/obj/machinery/computer/shuttle_control/C = locate() in global.trade_shuttle.control_consoles //There should be exactly one, unless it was destroyed
 		if(C) //Just send it; this has all relevant checks
 			C.try_move()
 
