@@ -33,6 +33,12 @@
 		visible_message("\The [src] gets back up.")
 	return special_mode
 
+// Life() calls update_icon() every tick; keep the rest sprite while resting.
+/mob/living/simple_animal/complex/capybara_wild/update_icon()
+	..()
+	if(special_mode && stat != DEAD)
+		icon_state = "capybara-rest"
+
 /mob/living/simple_animal/complex/capybara_wild/complex_flee_tick(seconds_per_tick)
 	if(SPT_PROB_PER(33, 2, seconds_per_tick))
 		visible_message("\The [src] forgives \the [flee_target].")

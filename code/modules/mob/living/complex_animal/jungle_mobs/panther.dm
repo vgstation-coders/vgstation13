@@ -66,8 +66,8 @@
 	modify_affinity(M,0.5)
 
 /mob/living/simple_animal/complex/panther/tryeat(var/victim)
-	if(istype(target,/obj/item/weapon/reagent_containers/food/snacks))
-		var/obj/item/weapon/reagent_containers/food/snacks/F=target
+	if(istype(victim,/obj/item/weapon/reagent_containers/food/snacks))
+		var/obj/item/weapon/reagent_containers/food/snacks/F=victim
 		if(F.fingerprintslast)
 			modify_affinity(get_mob_by_key(F.fingerprintslast),4.5)
 	..()
