@@ -160,8 +160,6 @@ var/global/list/battery_online =	list(
 	max_output = initial(max_output) + lasercount*50000
 
 /obj/machinery/power/battery/process()
-	SStgui.update_uis(src)
-
 	if(stat & (BROKEN | FORCEDISABLE | EMPED))
 		last_charge = 0
 		return

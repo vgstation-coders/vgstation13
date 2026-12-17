@@ -56,7 +56,6 @@
 		return
 	if(mixrate)
 		reagents.trans_id_to(mixing_chamber,VAPORSALT,mixrate)
-		SStgui.update_uis(src)
 	if(mixing_chamber.reagents.get_reagent_amount(VAPORSALT)>50)
 		//We're not supposed to have more than 50u
 		visible_message("<span class='notice'>\The [src]'s centrifugal limiter begins to whirr...</span>")
@@ -66,7 +65,6 @@
 		var/target_value = mixing_chamber.reagents.get_reagent_amount(VAPORSALT)*0.01
 		handle_tanks(target_value*mixratio,OXYGEN)
 		handle_tanks(target_value*(100-mixratio),NITROGEN)
-		SStgui.update_uis(src)
 	use_power(power_use_this_tick)
 
 /obj/machinery/vaporizer/proc/force_reaction()

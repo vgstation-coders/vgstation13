@@ -151,7 +151,6 @@
 			air_contents.merge(filtered_out)
 			return_sample(environment, removed)
 		//src.update_icon()
-		SStgui.update_uis(src)
 		//Updating the pipenet if we're on a connector
 		if (on && connected_port)
 			var/datum/pipe_network/P = connected_port.return_network(src)

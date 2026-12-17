@@ -261,7 +261,6 @@
 		use_power = MACHINE_POWER_USE_IDLE
 
 	update_icon()
-	SStgui.update_uis(src)
 
 
 /obj/machinery/disease2/incubator/proc/find_dish_datum(var/obj/item/weapon/virusdish/dish)

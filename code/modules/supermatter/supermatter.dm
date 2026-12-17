@@ -626,8 +626,6 @@
 	set_frequency(frequency)
 
 /obj/machinery/computer/supermatter/process()
-	SStgui.update_uis(src)
-
 	if(linked && linked.gcDestroyed)
 		linked = null
 	..()

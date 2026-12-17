@@ -69,8 +69,6 @@
 	to_chat(user, jointext(out, ""))
 
 /obj/machinery/power/rust_fuel_injector/process()
-	SStgui.update_uis(src)
-
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE) || state != 2 || (!powernet && active_power_usage))
 		deactivate()
 		return

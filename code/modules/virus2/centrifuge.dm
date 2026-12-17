@@ -403,7 +403,6 @@
 		use_power = MACHINE_POWER_USE_IDLE
 
 	update_icon()
-	SStgui.update_uis(src)
 
 
 /obj/machinery/disease2/centrifuge/proc/centrifuge_act(var/isolation_centrifuge_vial/vial_datum)

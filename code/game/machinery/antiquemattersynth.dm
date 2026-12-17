@@ -94,7 +94,6 @@ list("category" = "machinery", "name" = "MSGS", "path" = /obj/machinery/atmosphe
 	if(get_satisfaction() == 1.0)
 		charged_last_tick = TRUE
 		charge += old_consumption
-		SStgui.update_uis(src)
 	else if (charged_last_tick != FALSE)
 		charged_last_tick = FALSE
 		SStgui.update_uis(src)

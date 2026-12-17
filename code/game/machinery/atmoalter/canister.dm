@@ -266,7 +266,6 @@
 			else
 				loc.assume_air(removed)
 			src.update_icon()
-		SStgui.update_uis(src)
 
 		//Updating the pipenet if we're on a connector
 		if (connected_port)

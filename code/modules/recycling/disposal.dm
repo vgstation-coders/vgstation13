@@ -357,7 +357,6 @@
 // timed process
 // charge the gas reservoir and perform flush if ready
 /obj/machinery/disposal/process()
-	SStgui.update_uis(src)
 	if(stat & BROKEN)			// nothing can happen if broken
 		return
 

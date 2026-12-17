@@ -123,8 +123,6 @@
 	return data
 
 /obj/machinery/shield_capacitor/process()
-	SStgui.update_uis(src)
-
 	var/to_drain = charge_rate
 	if(power_connection.connected)
 		if(power_connection.get_surplus() > 0)

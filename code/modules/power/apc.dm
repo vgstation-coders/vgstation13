@@ -781,9 +781,6 @@
 	return
 
 
-/obj/machinery/power/apc/updateDialog()
-	SStgui.update_uis(src)
-
 /obj/machinery/power/apc/interact(mob/user)
 	if (!user)
 		return
@@ -1207,7 +1204,6 @@
 	else if (last_ch != charging)
 		queue_icon_update()
 
-	SStgui.update_uis(src)
 
 /obj/machinery/power/apc/proc/recharge_cell()
 	if(chargemode && charging && operating)

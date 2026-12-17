@@ -85,7 +85,6 @@
 	return TRUE
 
 /obj/machinery/disposal/compactor/process()
-	SStgui.update_uis(src)
 	updateDialog()
 	update_icon()
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))

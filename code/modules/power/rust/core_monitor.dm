@@ -21,9 +21,6 @@
 		return
 	tgui_interact(user)
 
-/obj/machinery/computer/rust_core_monitor/process()
-	SStgui.update_uis(src)
-
 /obj/machinery/computer/rust_core_monitor/tgui_interact(mob/user, datum/tgui/ui)
 	if(!user)
 		return

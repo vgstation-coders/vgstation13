@@ -61,8 +61,6 @@
 	else
 		use_power = MACHINE_POWER_USE_IDLE
 
-	SStgui.update_uis(src)
-
 /obj/machinery/anomaly/conveyor_act(var/atom/movable/AM, var/obj/machinery/conveyor/CB)
 	if(istype(AM, /obj/item/weapon/reagent_containers/glass))
 		if(held_container)

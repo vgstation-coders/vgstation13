@@ -52,8 +52,6 @@
 	time_coeff = T
 
 /obj/machinery/botany/process()
-	SStgui.update_uis(src)
-
 	..()
 	if(!active)
 		return

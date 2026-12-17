@@ -40,9 +40,6 @@
 		ui.open()
 		ui.set_autoupdate(TRUE)
 
-/obj/machinery/computer/area_atmos/process()
-	SStgui.update_uis(src)
-
 /obj/machinery/computer/area_atmos/ui_data(mob/user)
 	var/list/data = list()
 	data["zone_text"] = zone_text

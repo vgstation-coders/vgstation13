@@ -459,8 +459,6 @@ var/global/list/air_alarms = list()
 		elect_master()
 
 /obj/machinery/alarm/process()
-	SStgui.update_uis(src)
-
 	if((stat & (NOPOWER|BROKEN|FORCEDISABLE)) || shorted || buildstage != 2)
 		use_power = MACHINE_POWER_USE_NONE
 		return

@@ -148,8 +148,6 @@
 	return data
 
 /obj/machinery/shield_gen/process()
-	SStgui.update_uis(src)
-
 	if(active && field.len)
 		var/stored_renwicks = 0
 		var/target_field_strength = min(strengthen_rate + max(average_field_strength, 0), field_strength_cap)
