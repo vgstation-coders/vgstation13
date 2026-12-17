@@ -1,0 +1,6 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Mecha generators no longer critfail on the first tick, and the medical synthesizer's
+    identical inverted roll is fixed too. ExoNuclear Reactors now start up properly
+    too.
