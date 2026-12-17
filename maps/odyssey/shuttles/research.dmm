@@ -143,6 +143,10 @@
 	pixel_x = 2
 	},
 /obj/machinery/light,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor{
 	icon_state = "whitepurple"
 	},
@@ -762,6 +766,10 @@
 /obj/structure/bed/chair/office/light{
 	dir = 4
 	},
+/obj/machinery/star_map{
+	pixel_x = -32;
+	dir = 8
+	},
 /turf/simulated/floor,
 /area/shuttle/research_vessel)
 "JP" = (
@@ -934,6 +942,9 @@
 /area/shuttle/research_vessel)
 "Pu" = (
 /obj/machinery/suit_storage_unit/excavation,
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
