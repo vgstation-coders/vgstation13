@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- tweak: Mobs inside space vaults no longer process while no player is within 20 tiles
-    of the vault, which reduces server lag from mob-heavy vault rolls.
