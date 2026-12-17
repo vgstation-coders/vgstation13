@@ -687,8 +687,7 @@
 	busy = TRUE
 	if(do_after(M, src, 15) && watersource?.reagents && !watersource.reagents.is_empty() && !get_mouth_cover(M))
 		var/datum/reagents/R = watersource.reagents
-		var/reagent_name = R.get_master_reagent_name()
-		M.visible_message("<span class='notice'>[M] gulps some [reagent_name] from the sink.</span>", "<span class='notice'>You gulp some [reagent_name] from the sink.</span>")
+		M.visible_message("<span class='notice'>[M] drinks from \the [src].</span>", "<span class='notice'>You take a few gulps from \the [src].</span>")
 		playsound(src, 'sound/items/drink.ogg', rand(10, 50), 1)
 		add_gamelogs(M, "drank [min(R.total_volume, 5)]u from a sink containing [R.get_reagent_ids(TRUE)]", admin = FALSE, tp_link = TRUE, tp_link_short = FALSE)
 		R.reaction(M, INGEST, amount_override = min(R.total_volume, 5) / R.reagent_list.len)
