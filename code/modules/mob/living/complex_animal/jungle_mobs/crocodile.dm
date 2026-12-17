@@ -37,7 +37,7 @@
 		if(!stuntracker)
 			C.Knockdown(2)
 			C.stop_pulling()
-			visible_message("<b>\The [src]</b> knocks <b>\the [target]</b> off their feet!")
+			visible_message("<b>\The [src]</b> knocks <b>\the [C]</b> off their feet!")
 			stuntracker=TRUE
 		else
 			stuntracker=FALSE
