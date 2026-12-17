@@ -1,0 +1,6 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: EMPs and kicks to the Odyssey's helm no longer fly it away.
+- bugfix: On the Odyssey, the Recall Jump starts by itself if no communications console
+    has worked for 5 minutes.
