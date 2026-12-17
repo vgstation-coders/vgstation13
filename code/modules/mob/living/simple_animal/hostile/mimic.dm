@@ -175,6 +175,12 @@ var/global/list/crate_mimic_disguises = list(\
 
 	.=..()
 
+// Legacy Life() returned early while calm, so a disguised crate never wandered.
+/mob/living/simple_animal/hostile/mimic/crate/can_wander()
+	if(!angry)
+		return FALSE
+	return ..()
+
 /mob/living/simple_animal/hostile/mimic/crate/Destroy()
 	if(copied_object)
 		var/obj/structure/C = new copied_object(get_turf(src))
