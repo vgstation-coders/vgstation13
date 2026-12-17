@@ -152,12 +152,6 @@ var/global/list/atmos_controllers = list()
 		alarm.apply_mode()
 		done_areas += alarm_area
 
-/obj/machinery/computer/atmoscontrol/process()
-	// The list/map/preset screens are static; only the selected alarm view
-	// needs the live air readings every tick.
-	if(current)
-		SStgui.update_uis(src)
-
 /obj/machinery/computer/atmoscontrol/tgui_interact(mob/user, datum/tgui/ui)
 	// The map view loads the pre-rendered minimaps through the legacy asset
 	// transport; send them before the window opens.
@@ -169,10 +163,18 @@ var/global/list/atmos_controllers = list()
 	if(!ui)
 		ui = new(user, src, "AtmosControl", name)
 		ui.open()
-		ui.set_autoupdate(TRUE)
+	// The list/map/preset screens are static; only the selected alarm view needs the live air
+	// readings, like the NanoUI window. Every refresh runs through here, so it follows `current`.
+	ui.set_autoupdate(!!current)
 
 /obj/machinery/computer/atmoscontrol/proc/has_config_access(mob/user)
 	return (log_in_id && (access_ce in log_in_id.GetAccess())) || emagged || user.hasFullAccess()
+
+/// Whether this console lists the alarm for the user: the same rule ui_data uses for its alarm list.
+/obj/machinery/computer/atmoscontrol/proc/can_access_alarm(mob/user, obj/machinery/alarm/alarm)
+	if(emagged || user.hasFullAccess())
+		return TRUE
+	return log_in_id && alarm.check_access(log_in_id)
 
 /obj/machinery/computer/atmoscontrol/ui_data(mob/user)
 	var/list/data = list()
@@ -199,12 +201,8 @@ var/global/list/atmos_controllers = list()
 	else
 		var/list/alarms = list()
 		for(var/obj/machinery/alarm/alarm in sortNames(air_alarms))
-			if(log_in_id)
-				if(!emagged && !user.hasFullAccess() && !alarm.check_access(log_in_id))
-					continue
-			else
-				if(!emagged && !user.hasFullAccess())
-					continue
+			if(!can_access_alarm(user, alarm))
+				continue
 			var/area/alarm_area = get_area(alarm)
 			var/turf/pos = get_turf(alarm)
 			var/list/alarm_data = list()
@@ -322,7 +320,10 @@ var/global/list/atmos_controllers = list()
 		return TRUE
 
 	if(action == "alarm")
-		current = locate(params["alarm"])
+		// The window can send any reference: only an alarm the console lists is allowed.
+		var/obj/machinery/alarm/selected = locate(params["alarm"])
+		if(istype(selected) && (selected in air_alarms) && can_access_alarm(usr, selected))
+			current = selected
 		return TRUE
 
 	if(action == "select_preset")
