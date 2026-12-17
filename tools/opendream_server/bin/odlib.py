@@ -14,7 +14,20 @@ import subprocess
 import sys
 import time
 
-OD_ROOT = os.environ.get("OD_ROOT") or os.path.expanduser("~/od")
+
+def find_root():
+    """$OD_ROOT if it's set; else the install these scripts are part of (cron jobs and the ~/.local/bin/odctl
+    link don't carry $OD_ROOT, so an install outside ~/od is found from here); else ~/od."""
+    if os.environ.get("OD_ROOT"):
+        return os.environ["OD_ROOT"]
+    # realpath, so the odctl link resolves to the installed bin/. install.py always creates od.conf.
+    root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+    if os.path.isfile(os.path.join(root, "od.conf")):
+        return root
+    return os.path.expanduser("~/od")
+
+
+OD_ROOT = find_root()
 
 # Defaults. od.conf (installed from od.conf.example) overrides any of these.
 DEFAULTS = {
@@ -31,6 +44,7 @@ DEFAULTS = {
     "EMPTY_UPDATE_RESTART": 300,
     "QUICK_EXIT_SECONDS": 300,
     "FAILED_BOOTS_BEFORE_ROLLBACK": 3,
+    "FAILED_BUILDS_BEFORE_SKIP": 3,
     "KEEP_SERVER_LOGS": 50,
     "KEEP_UPDATE_LOGS": 30,
 }

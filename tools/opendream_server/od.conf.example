@@ -30,5 +30,9 @@
 #QUICK_EXIT_SECONDS=300
 #FAILED_BOOTS_BEFORE_ROLLBACK=3
 
+# After FAILED_BUILDS_BEFORE_SKIP failed builds of the same commits in a row, the updater skips them until new
+# ones arrive. Before that it tries again at its next run, in case a download (submodules, NuGet) failed.
+#FAILED_BUILDS_BEFORE_SKIP=3
+
 #KEEP_SERVER_LOGS=50
 #KEEP_UPDATE_LOGS=30

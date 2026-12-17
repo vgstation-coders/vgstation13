@@ -3,7 +3,8 @@
 Needs no root: the server is kept running by the user's crontab, which also starts it at boot.
 
   ./install.py             install, then start the server (building the first release if there is none)
-  ./install.py --no-start  install only
+  ./install.py --no-start  install only, and keep the server stopped until 'odctl start' (if it's already
+                           running, it keeps running)
 """
 import argparse
 import hashlib
@@ -156,7 +157,8 @@ def install_crontab():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--no-start", action="store_true", help="install only; don't start the server")
+    parser.add_argument("--no-start", action="store_true",
+                        help="install only; keep the server stopped until 'odctl start' (a running one keeps running)")
     args = parser.parse_args()
 
     install_scripts()
@@ -170,7 +172,12 @@ def main():
     install_crontab()
     odlib.log(f"Installed the server scripts from {HERE}")
 
-    if not args.no_start:
+    if args.no_start:
+        # Cron would otherwise start it within a minute. A running server (an upgrade) is left running.
+        if not odlib.supervisor_running():
+            odlib.touch(odlib.state_path("hold"))
+            print("The server stays stopped until 'odctl start'.")
+    else:
         if not odlib.release_of("current") and not odlib.release_of("staged"):
             print("Building the first release in the background. Follow it with: odctl update-log")
             odlib.spawn_detached([os.path.join(BIN_DIR, "od-update")])

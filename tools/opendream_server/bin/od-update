@@ -12,6 +12,8 @@ restarts the server right away; otherwise it tells vgstation13 an update is wait
 """
 import argparse
 import datetime
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -24,6 +26,10 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import odlib  # noqa: E402
 from odlib import log  # noqa: E402
+
+
+# How long to wait for state/update.lock before concluding another update is running.
+LOCK_WAIT = 30
 
 
 class BuildFailed(Exception):
@@ -99,6 +105,15 @@ def bad_release_entry(commits):
     return entry
 
 
+def count_failed_build(commits):
+    """Counts one more failed build of these commits in state/failed_builds ("<commits> <count>"), starting
+    again from 1 when the last failure was of other commits. Returns the count."""
+    last, _, count = odlib.read_state("failed_builds").partition(" ")
+    count = int(count) + 1 if last == commits and count.isdigit() else 1
+    odlib.write_state("failed_builds", f"{commits} {count}\n")
+    return count
+
+
 def read_dependencies(path):
     """Reads the KEY=value settings (BYOND_MAJOR, BYOND_MINOR, RUST_G_VERSION, ...) vgstation13 pins in
     dependencies.sh."""
@@ -165,10 +180,11 @@ def provide_rust_g(version, game, name, build_log):
     if not os.path.isfile(cached):
         os.makedirs(os.path.dirname(cached), exist_ok=True)
         if not os.path.isfile(prebuilt):
+            # A failed download is the network, not the commits: OSError, so the next run tries again.
             try:
                 download(f"https://github.com/tgstation/rust-g/releases/download/{version}/librust_g64.so", prebuilt)
             except OSError as e:
-                raise BuildFailed(f"could not download rust_g {version} ({e})")
+                raise OSError(f"could not download rust_g {version} ({e})") from e
         if rust_g_loads(prebuilt):
             shutil.copy2(prebuilt, cached)
         else:
@@ -222,12 +238,25 @@ def build_engine(od_src, od_sha, engine):
 def extract_commit(repo, sha, target):
     """Writes the tree of a commit into target (like git archive | tar -x)."""
     proc = subprocess.Popen(["git", "-C", repo, "archive", sha], stdout=subprocess.PIPE)
-    with tarfile.open(fileobj=proc.stdout, mode="r|") as archive:
-        if hasattr(tarfile, "data_filter"):
-            archive.extractall(target, filter="tar")
-        else:
-            archive.extractall(target)
-    if proc.wait() != 0:
+    extracted = False
+    try:
+        with tarfile.open(fileobj=proc.stdout, mode="r|") as archive:
+            if hasattr(tarfile, "data_filter"):
+                archive.extractall(target, filter="tar")
+            else:
+                archive.extractall(target)
+        extracted = True
+    except tarfile.TarError as e:
+        # An empty or cut-short stream (git archive failed): an OSError, so it's reported like other host errors.
+        raise OSError(f"git archive {sha} produced no readable archive ({e})") from e
+    finally:
+        # Never leave git behind when extracting failed partway. (After a good archive it's only writing the last
+        # padding, so it's left to finish.)
+        if not extracted and proc.poll() is None:
+            proc.kill()
+        status = proc.wait()
+        proc.stdout.close()
+    if status != 0:
         raise OSError(f"git archive {sha} failed")
 
 
@@ -247,6 +276,56 @@ def add_host_code(game):
             shutil.copy2(os.path.join(code_dir, name), os.path.join(target, name))
             dme.write(f'#include "zz_host_code\\{name}"\n')
     print(f"=== Host code: {', '.join(files)}")
+
+
+def file_hash(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def seed_data(src, dst):
+    """Copies the files vgstation13 tracks under data/ into shared/data, the way package managers treat config
+    files: a file is copied when it's missing, and updated when the release changes it only if the shared copy
+    is still what was last copied (state/data_seeded.json records that). One the game or the host has changed
+    since is left alone, so files the game writes at runtime (data/mode.txt, persistence) are never clobbered."""
+    manifest_path = odlib.state_path("data_seeded.json")
+    try:
+        with open(manifest_path) as f:
+            seeded = json.load(f)
+        if not isinstance(seeded, dict):
+            seeded = {}
+    except (OSError, ValueError):
+        seeded = {}
+    for root, dirs, files in os.walk(src):
+        rel_root = os.path.relpath(root, src)
+        os.makedirs(os.path.join(dst, rel_root), exist_ok=True)
+        for name in files:
+            source = os.path.join(root, name)
+            target = os.path.join(dst, rel_root, name)
+            rel = os.path.normpath(os.path.join(rel_root, name))
+            if os.path.islink(source) or not os.path.isfile(source):
+                # Only seeded, as before: there's no content to compare.
+                if not os.path.lexists(target):
+                    shutil.copy2(source, target, follow_symlinks=False)
+                continue
+            new = file_hash(source)
+            if not os.path.lexists(target):
+                shutil.copy2(source, target)
+                seeded[rel] = new
+            elif os.path.isfile(target) and not os.path.islink(target):
+                shared = file_hash(target)
+                if shared == new:
+                    seeded[rel] = new
+                elif seeded.get(rel) == shared:
+                    shutil.copy2(source, target)
+                    seeded[rel] = new
+    tmp = manifest_path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(seeded, f, indent=1, sort_keys=True)
+    os.replace(tmp, manifest_path)
 
 
 def build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log):
@@ -286,7 +365,7 @@ def build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log)
     # Data (saves, logs, persistence) lives in shared/data so it survives updates.
     game_data = os.path.join(game, "data")
     if os.path.isdir(game_data):
-        odlib.copy_tree(game_data, odlib.DATA_DIR, overwrite=False)
+        seed_data(game_data, odlib.DATA_DIR)
         shutil.rmtree(game_data)
     os.symlink(odlib.DATA_DIR, game_data)
 
@@ -353,7 +432,13 @@ def main():
     # the lock.
     os.environ.update(MSBUILDDISABLENODEREUSE="1", DOTNET_CLI_USE_MSBUILD_SERVER="0", UseSharedCompilation="false")
 
+    # Others take the lock for a moment too ('odctl status' probing it, od-supervise deleting old releases), so
+    # wait a little before concluding a build is running.
     lock = odlib.try_lock("update")
+    deadline = time.monotonic() + LOCK_WAIT
+    while lock is None and time.monotonic() < deadline:
+        time.sleep(1)
+        lock = odlib.try_lock("update")
     if lock is None:
         print("Another update is already running.", file=sys.stderr)
         return 0
@@ -405,14 +490,23 @@ def main():
         try:
             build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log)
         except BuildFailed as e:
-            # The commits themselves don't build: skip them until new ones arrive.
-            odlib.append_state("bad_releases", f"{name} {e}")
-            log(f"Build of {name} failed: {e}. See {build_log}")
+            # Probably the commits themselves, but a step that needs the network (submodules, NuGet) can fail
+            # for a while too: skip them until new ones arrive only after a few failed builds in a row.
+            failures = count_failed_build(commits)
+            limit = conf["FAILED_BUILDS_BEFORE_SKIP"]
+            if failures >= limit:
+                odlib.append_state("bad_releases", f"{name} {e}")
+                log(f"Build of {name} failed {failures} times; skipping these commits until new ones arrive: {e}. "
+                    f"See {build_log}")
+            else:
+                log(f"Build of {name} failed ({failures} of {limit} before these commits are skipped): {e}. "
+                    f"See {build_log}")
             return 1
         except (OSError, subprocess.CalledProcessError) as e:
             # Probably the host (disk full, network): the next run tries again.
             log(f"Build of {name} failed: {e!r}. See {build_log}")
             return 1
+        odlib.remove(odlib.state_path("failed_builds"))
 
     # --- Prune old releases and engines (we hold the update lock, so leftover build directories are stale).
     odlib.prune_releases()

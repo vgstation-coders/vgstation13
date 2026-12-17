@@ -3,7 +3,7 @@
 Python scripts that run vgstation13 on [vgstation-coders/OpenDream](https://github.com/vgstation-coders/OpenDream), on a Linux box under a normal user account with no root access. They're the OpenDream counterpart of `tools/Watchdog` (BYOND only), and speak the same protocol to the game: the `force_restart` and `ping` topics, and the `data/UPDATE_READY.txt` / `data/SERVER_READY.txt` handshake in `code/modules/ext_scripts/watchdog.dm`. They provide:
 
 - **Crash watchdog.** `od-supervise` runs the server and restarts it after any exit. It also kills and restarts it if it stops answering world topics (a hang) or never finishes booting.
-- **Automatic updater.** Every 15 minutes, `od-update` checks `vgstation-coders/OpenDream` `master` and `vgstation-coders/vgstation13` `Bleeding-Edge`. When either has new commits, it builds the engine, compiles the game and stages the result as a new release.
+- **Automatic updater.** Every 15 minutes, `od-update` checks `vgstation-coders/OpenDream` `master` and `vgstation-coders/vgstation13` `Bleeding-Edge`. When either has new commits, it builds the engine, compiles the game and stages the result as a new release. Commits that fail to build 3 times in a row (`FAILED_BUILDS_BEFORE_SKIP`) are skipped until new ones arrive.
 - **Post-round reset.** vgstation13's `/world/Reboot()` doesn't call the native reboot. It sets `force_restart`, expecting an external watchdog to restart the process. `od-supervise` polls that and restarts the server at round end, and a staged update goes live during that restart.
 - **Rollback.** If a new release fails to boot 3 times in a row, the server goes back to the previous release, and the updater skips the bad one until new commits arrive.
 
@@ -16,7 +16,7 @@ git clone --depth 1 --branch Bleeding-Edge https://github.com/vgstation-coders/v
 python3 /tmp/vg-tools/tools/opendream_server/install.py
 ```
 
-Everything is plain Python 3 (3.9 or later, with only the standard library), plus `git` and `crontab`. `install.py` installs a private .NET 10 SDK under `~/od/dotnet` (downloaded from Microsoft and checked against its published SHA-512) and the scripts under `~/od/bin`. It adds its block to the user's crontab, builds the first release in the background (a few minutes), and starts the server. Re-run it to upgrade the scripts: the server keeps running, and the new scripts take over at its next restart. It keeps `~/od/od.conf`, everything under `~/od/shared`, and any other crontab entries.
+Everything is plain Python 3 (3.9 or later, with only the standard library), plus `git` and `crontab`. `install.py` installs a private .NET 10 SDK under `~/od/dotnet` (downloaded from Microsoft and checked against its published SHA-512) and the scripts under `~/od/bin`. It adds its block to the user's crontab, builds the first release in the background (a few minutes), and starts the server. Re-run it to upgrade the scripts: the server keeps running, and the new scripts take over at its next restart. It keeps `~/od/od.conf`, everything under `~/od/shared`, and any other crontab entries. With `--no-start` it installs without starting the server, which then stays stopped until `odctl start`; an upgrade with `--no-start` leaves a running server running. To install somewhere other than `~/od`, set `OD_ROOT` when running `install.py`; the installed scripts, cron jobs and the `odctl` link find that directory on their own.
 
 ### rust_g
 
@@ -52,7 +52,7 @@ vgstation13 loads rust_g (`librust_g64.so`) for sprite sheets, logging, HTTP and
 | `od.conf` | Settings (ports, branches, watchdog timings). See `od.conf.example`. |
 | `shared/config/` | **The game config.** Seeded from `config-example`; edit here. It's copied over the release's `config/` at every start. |
 | `shared/code/` | **This host's own DM code**, not part of vgstation13 (for example a window only this server shows). `od-update` copies every `.dm` here into the game and includes it after vgstation13's own files. After a change, `odctl update --force` builds it in. |
-| `shared/data/` | The game's `data/` folder (logs, saves, persistence), shared by all releases |
+| `shared/data/` | The game's `data/` folder (logs, saves, persistence), shared by all releases. Files vgstation13 tracks there are copied in by each build, except ones changed here since the last copy. |
 | `shared/server_config.toml` | Robust/OpenDream server config (hostname, tick rate, hub, ...), seeded from the engine package on first start. `net.port` and `opendream.topic_port` come from `od.conf`. |
 | `shared/robust-data/` | Robust's data directory |
 | `current`, `previous`, `staged` | Links to releases |
@@ -63,7 +63,7 @@ vgstation13 loads rust_g (`librust_g64.so`) for sprite sheets, logging, HTTP and
 | `logs/update/` | One log per build |
 | `logs/events.log` | Lifecycle history |
 | `logs/od-supervise.out` | The supervisor's own output |
-| `state/` | Locks, the supervisor's control socket (`control.sock`, used by `odctl`) and rollback bookkeeping (`failed_boots`). `bad_releases` lists releases the updater skips; `hold` means `odctl stop` is in effect. |
+| `state/` | Locks, the supervisor's control socket (`control.sock`, used by `odctl`) and the counts of failed boots and builds (`failed_boots`, `failed_builds`). `bad_releases` lists releases the updater skips; `data_seeded.json` records the `data/` files last copied from a release; `hold` means `odctl stop` is in effect. |
 
 ## Limits
 

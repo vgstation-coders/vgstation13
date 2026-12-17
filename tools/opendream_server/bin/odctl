@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Day-to-day control of the vgstation13 OpenDream server."""
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -221,7 +222,7 @@ def topic(args):
     except ConnectionRefusedError:
         print("connection refused", file=sys.stderr)
         return 1
-    except TimeoutError:
+    except (TimeoutError, socket.timeout):  # socket.timeout is only an alias of TimeoutError from Python 3.10
         print("timed out", file=sys.stderr)
         return 2
     except (OSError, odlib.TopicError) as e:
