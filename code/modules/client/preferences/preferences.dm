@@ -5,6 +5,7 @@
 #define GENERAL_SETUP       4
 #define SPECIAL_ROLES_SETUP 5
 #define ADMIN_SETUP         6
+#define KEYBINDINGS_SETUP   7
 
 var/list/preferences_datums = list()
 var/global/list/special_roles = list(
@@ -323,6 +324,12 @@ var/const/MAX_SAVE_SLOTS = 16
 		var/result = subsection.process_link(user, href_list)
 		if(result)
 			return result
+
+	// Keybinding links handle the windows themselves, as redrawing the menu would take focus from the key capture window.
+	if(href_list["preference"] == "key_bindings")
+		var/datum/preference_setting/keybindings/kb_pref = get_keybindings()
+		kb_pref.process_link(href_list["task"], user, href_list)
+		return
 
 	// General soft-coding stuff.
 	// Relatively inelegant. Any better idea?
@@ -657,6 +664,23 @@ var/const/MAX_SAVE_SLOTS = 16
 			limb.setting = limb_internal_state
 			return
 
+/// Tells the player about keybindings added since they last saved that got no key, as all their default keys were taken.
+/datum/preferences/proc/announce_keybinding_conflicts()
+	set waitfor = FALSE
+	sleep(5 SECONDS) // On login, wait for the chat window
+	var/datum/preference_setting/keybindings/kb_pref = get_keybindings()
+	if(!client || !length(kb_pref.conflicts))
+		return
+	var/list/all = get_keybindings_by_name()
+	var/list/names = list()
+	for(var/kb_name in kb_pref.conflicts)
+		var/datum/keybinding/kb = all[kb_name]
+		if(kb)
+			names += kb.full_name
+	if(!length(names))
+		return
+	to_chat(client, "<span class='warning'><b>Keybinding conflict:</b> there [length(names) == 1 ? "is a new keybinding" : "are new keybindings"] whose default keys you have already bound to something else, so [length(names) == 1 ? "it was" : "they were"] left unbound: [english_list(names)]. <a href='byond://?_src_=prefs;action=tab;tab=[KEYBINDINGS_SETUP]'>Open your keybindings</a>.</span>")
+
 /client/verb/modify_preferences(page as num)
 	set name = "modifypreferences"
 	set hidden = 1
@@ -668,4 +692,6 @@ var/const/MAX_SAVE_SLOTS = 16
 			prefs.current_tab = GENERAL_SETUP
 		if(2)
 			prefs.current_tab = SPECIAL_ROLES_SETUP
+		if(3)
+			prefs.current_tab = KEYBINDINGS_SETUP
 	prefs.ShowChoices(usr)

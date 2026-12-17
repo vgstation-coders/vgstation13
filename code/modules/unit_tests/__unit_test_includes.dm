@@ -25,6 +25,7 @@
 #include "hour_calculations.dm"
 #include "human.dm"
 #include "icons.dm"
+#include "keybindings.dm"
 #include "languages.dm"
 #include "mech_pilot.dm"
 #include "mecha.dm"

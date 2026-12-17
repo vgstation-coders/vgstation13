@@ -221,6 +221,7 @@ var/updated_stats = 0
 
 	. = ..()	//calls mob.Login()
 	chatOutput.start()
+	set_macros()
 
 	if(custom_event_msg && custom_event_msg != "")
 		to_chat(src, "<h1 class='alert'>Custom Event</h1>")
