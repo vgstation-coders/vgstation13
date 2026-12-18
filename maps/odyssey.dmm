@@ -13979,7 +13979,7 @@
 	},
 /obj/machinery/airlock_sensor{
 	frequency = 1331;
-	id_tag = "port_airlock_control";
+	id_tag = "port_airlock_sensor";
 	master_tag = "port_airlock_control";
 	pixel_x = -24;
 	pixel_y = -5
@@ -15381,7 +15381,7 @@
 	},
 /obj/machinery/airlock_sensor{
 	frequency = 1331;
-	id_tag = "starboard_airlock_control";
+	id_tag = "starboard_airlock_sensor";
 	master_tag = "starboard_airlock_control";
 	pixel_x = -24;
 	pixel_y = -5

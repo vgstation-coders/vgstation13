@@ -24,16 +24,18 @@
 		ticker()
 
 /obj/abstract/map/nest/proc/ticker()
-	while(src)
-		for(var/mob/M in get_area(src))
-			if(istype(M, mob_type))
-				pop++
-			else
-				pop-- //It's harder with an audience, you understand bb
-		if(pop in pop_min to pop_max) //When enough simple animals...
-			if(prob(breed_chance)) //Love each other very much...
-				new mob_type(loc) //Babby formed!!
-		sleep(breed_time)
+	if(gcDestroyed)
+		return
+	for(var/mob/M in get_area(src))
+		if(istype(M, mob_type))
+			pop++
+		else
+			pop-- //It's harder with an audience, you understand bb
+	if(pop in pop_min to pop_max) //When enough simple animals...
+		if(prob(breed_chance)) //Love each other very much...
+			new mob_type(loc) //Babby formed!!
+	// A timer, not a sleeping loop: Destroy() cancels it, where the loop held the nest forever
+	addtimer(new /callback(src, nameof(src::ticker())), breed_time)
 
 // Subtypes ////////////////////////////////////////////////////
 

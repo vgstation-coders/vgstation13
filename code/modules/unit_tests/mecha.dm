@@ -47,6 +47,91 @@
 	if(iterator.active())
 		TEST_FAIL("The generator's iterator kept running after critfailing.")
 
+// reliability is the chance to work correctly: 100 never critfails, 0 always critfails.
+/obj/item/mecha_parts/mecha_equipment/generator/unit_test_critfail_spy
+	var/critfails = 0
+
+/obj/item/mecha_parts/mecha_equipment/generator/unit_test_critfail_spy/critfail()
+	critfails++
+
+/datum/unit_test/mecha_generator_reliability_roll_direction/start()
+	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
+	var/obj/item/mecha_parts/mecha_equipment/generator/unit_test_critfail_spy/reliable = allocate(/obj/item/mecha_parts/mecha_equipment/generator/unit_test_critfail_spy, M)
+	var/datum/global_iterator/mecha_generator/reliable_iterator = reliable.pr_mech_generator
+	reliable.fuel.amount = reliable.max_fuel / reliable.fuel.perunit
+	reliable.reliability = 100
+	reliable.set_active(TRUE)
+	M.cell.charge = 0
+
+	var/result = reliable_iterator.process(reliable)
+	if(result != 1)
+		TEST_FAIL("A generator at 100 reliability did not keep running (process() returned [result]).")
+	if(reliable.critfails)
+		TEST_FAIL("A generator at 100 reliability critfailed [reliable.critfails] times.")
+	if(!reliable.active)
+		TEST_FAIL("A generator at 100 reliability switched itself off.")
+	if(M.cell.charge <= 0)
+		TEST_FAIL("A generator at 100 reliability did not generate any power.")
+
+	var/obj/item/mecha_parts/mecha_equipment/generator/unit_test_critfail_spy/unreliable = allocate(/obj/item/mecha_parts/mecha_equipment/generator/unit_test_critfail_spy, M)
+	var/datum/global_iterator/mecha_generator/unreliable_iterator = unreliable.pr_mech_generator
+	unreliable.fuel.amount = unreliable.max_fuel / unreliable.fuel.perunit
+	unreliable.reliability = 0
+	unreliable.set_active(TRUE)
+	M.cell.charge = 0
+
+	result = unreliable_iterator.process(unreliable)
+	if(result != 0)
+		TEST_FAIL("A generator at 0 reliability kept running after its critfail (process() returned [result]).")
+	if(unreliable.critfails != 1)
+		TEST_FAIL("A generator at 0 reliability critfailed [unreliable.critfails] times instead of once.")
+	if(unreliable.active)
+		TEST_FAIL("A generator at 0 reliability stayed active after critfailing.")
+	if(M.cell.charge != 0)
+		TEST_FAIL("A generator at 0 reliability generated power after critfailing.")
+
+// The syringe gun synth holds its reagents under NOREACT until its reliability roll fails.
+/datum/unit_test/mech_synth_reliability_roll_direction/start()
+	var/obj/mecha/medical/odysseus/M = allocate(/obj/mecha/medical/odysseus, get_test_centre())
+	var/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/reliable = allocate(/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun, M)
+	var/datum/global_iterator/mech_synth/reliable_synth = reliable.synth
+	reliable.processed_reagents += BICARIDINE
+	if(!(reliable.flags & NOREACT))
+		TEST_FAIL("The syringe gun did not start holding its reagents under NOREACT.")
+	M.cell.charge = M.cell.maxcharge
+
+	reliable.reliability = 100
+	var/result = reliable_synth.process(reliable)
+	if(result != 1)
+		TEST_FAIL("A syringe gun synth at 100 reliability did not process (process() returned [result]).")
+	if(!(reliable.flags & NOREACT))
+		TEST_FAIL("A syringe gun synth at 100 reliability critfailed and released its reagent stasis.")
+	if(!reliable.reagents.total_volume)
+		TEST_FAIL("A syringe gun synth at 100 reliability synthesized no reagent.")
+
+	reliable.reliability = 1000
+	result = reliable_synth.process(reliable)
+	if(result != 1)
+		TEST_FAIL("A syringe gun synth at 1000 reliability did not process (process() returned [result]).")
+	if(!(reliable.flags & NOREACT))
+		TEST_FAIL("A syringe gun synth at 1000 reliability critfailed and released its reagent stasis.")
+
+	var/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/unreliable = allocate(/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun, M)
+	var/datum/global_iterator/mech_synth/unreliable_synth = unreliable.synth
+	unreliable.processed_reagents += BICARIDINE
+	if(!(unreliable.flags & NOREACT))
+		TEST_FAIL("The second syringe gun did not start holding its reagents under NOREACT.")
+	unreliable.reliability = 0
+	M.cell.charge = M.cell.maxcharge
+
+	result = unreliable_synth.process(unreliable)
+	if(result != 1)
+		TEST_FAIL("A syringe gun synth at 0 reliability stopped processing (process() returned [result]).")
+	if(unreliable.flags & NOREACT)
+		TEST_FAIL("A syringe gun synth at 0 reliability never critfailed, so it kept its reagents under NOREACT.")
+	if(!unreliable.reagents.total_volume)
+		TEST_FAIL("A syringe gun synth at 0 reliability synthesized no reagent.")
+
 /datum/unit_test/mecha_wormhole_lifetime_includes_cooldown/start()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
 	var/obj/item/mecha_parts/mecha_equipment/wormhole_generator/W = allocate(/obj/item/mecha_parts/mecha_equipment/wormhole_generator, M)

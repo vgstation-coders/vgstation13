@@ -15,6 +15,7 @@
 	var/hardness = 60 //Higher numbers are harder (so that it actually makes sense). Walls are 60 hardness, reinforced walls are 90 hardness. No hardness over 100, PLEASE
 	var/engraving
 	var/engraving_quality //engraving on the wall
+	var/icon/engraving_picture // The engraving's picture, which is in our overlays, kept so a shuttle can carry it (see transfer_to())
 	var/del_suppress_resmoothing = 0 // Do not resmooth neighbors on Destroy. (smoothwall.dm)
 
 	var/dismantle_type = /turf/simulated/floor/plating
@@ -226,10 +227,24 @@
 		return
 	S.playtoolsound(src, 100)
 	to_chat(user, "<span class='notice'>You remove the hole[bullet_marks > 1 ? "s" : ""] with \the [S].</span>")
-	bullet_marks = 0
+	remove_bullet_marks()
 	icon = initial(icon)
 	if(peepers)
 		reset_view()
+
+// Our engraving and our rot go with us. The rot's growths are objects on us, which the shuttle moves.
+/turf/simulated/wall/transfer_to(turf/new_turf)
+	..()
+	var/turf/simulated/wall/W = new_turf
+	if(!istype(W))
+		return
+	W.engraving = engraving
+	W.engraving_quality = engraving_quality
+	if(engraving_picture)
+		W.engraving_picture = engraving_picture
+		W.overlays += engraving_picture
+		engraving_picture = null
+	W.rotting = rotting
 
 /turf/simulated/wall/bullet_act(obj/item/projectile/Proj)
 	if(mineral == "diamond" && istype(Proj, /obj/item/projectile/beam))
@@ -292,7 +307,8 @@
 				engraving = null
 				engraving_quality = null
 				playsound(src, 'sound/items/Welder.ogg', 100, 1)
-				overlays.Cut()
+				overlays -= engraving_picture
+				engraving_picture = null
 				return
 		if(WT.isOn() && WT.get_fuel() >= 1)
 			user.visible_message("<span class='warning'>[user] begins slicing through \the [src]'s outer plating.</span>", \

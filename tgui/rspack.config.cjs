@@ -115,14 +115,25 @@ module.exports = (env = {}, argv) => {
         },
         {
           test: /\.(png|jpg)$/,
-          use: [
+          oneOf: [
             {
-              loader: require.resolve('url-loader'),
-              options: {
-                esModule: false,
-                outputPath: 'assets/',
-                publicPath: '/assets/',
-              },
+              // Classic NanoUI assets are referenced from CSS, and TGUI only
+              // ships the JS/CSS bundles to the client. Embed these so they
+              // resolve without a separate asset registry.
+              test: /nano-.*\.(png|jpg)$/,
+              type: 'asset/inline',
+            },
+            {
+              use: [
+                {
+                  loader: require.resolve('url-loader'),
+                  options: {
+                    esModule: false,
+                    outputPath: 'assets/',
+                    publicPath: '/assets/',
+                  },
+                },
+              ],
             },
           ],
         },

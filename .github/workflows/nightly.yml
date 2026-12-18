@@ -1,0 +1,97 @@
+name: Nightly tests
+
+# Unit tests too slow to run on every PR (nightly = TRUE), one job each.
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  # PRs that change a nightly test or this file run it too.
+  pull_request:
+    branches: [ Bleeding-Edge ]
+    paths:
+    - '.github/workflows/nightly.yml'
+    - 'code/modules/unit_tests/create_and_destroy*.dm'
+  # Allows you to run this workflow manually from the Actions tab, on a fork too.
+  workflow_dispatch:
+
+jobs:
+  nightly:
+    name: ${{matrix.job-name}}
+    runs-on: ubuntu-24.04
+    # Scheduled runs only on the main repository, not on every fork.
+    if: github.event_name != 'schedule' || github.repository == 'vgstation-coders/vgstation13'
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tests-only: /datum/unit_test/create_and_destroy
+            log-name: create_and_destroy
+            job-name: Look for hard deletions
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Load versions from dependencies.sh
+        run: |
+          source dependencies.sh
+          echo "PYTHON_VERSION=$PYTHON_VERSION" >> "$GITHUB_ENV"
+          echo "BYOND_MAJOR=$BYOND_MAJOR" >> "$GITHUB_ENV"
+          echo "BYOND_MINOR=$BYOND_MINOR" >> "$GITHUB_ENV"
+          echo "RUST_G_VERSION=$RUST_G_VERSION" >> "$GITHUB_ENV"
+          echo "RUNNER_IMAGE=$ImageOS-$ImageVersion" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{env.PYTHON_VERSION}}
+
+      # The same caches as the test jobs in ci.yml.
+      - uses: actions/cache@v6
+        name: Cache BYOND libraries
+        id: byond-libs-cache
+        with:
+          path: ~/byond-libs
+          key: byond-libs-${{env.RUNNER_IMAGE}}-${{hashFiles('tools/ci/install_byond_libs.sh')}}
+
+      - name: Download BYOND libraries
+        if: steps.byond-libs-cache.outputs.cache-hit != 'true'
+        run: tools/ci/install_byond_libs.sh ~/byond-libs
+
+      - uses: actions/cache@v6
+        name: Cache BYOND installation
+        with:
+          path: ~/BYOND-${{env.BYOND_MAJOR}}.${{env.BYOND_MINOR}}
+          key: BYOND-${{runner.os}}-${{env.BYOND_MAJOR}}.${{env.BYOND_MINOR}}
+
+      - uses: actions/cache@v6
+        name: Cache rust_g
+        id: rust-g-cache
+        with:
+          path: ~/rust-g
+          key: rust-g-${{env.RUST_G_VERSION}}
+
+      - name: Download rust_g
+        if: steps.rust-g-cache.outputs.cache-hit != 'true'
+        run: tools/travis/install_rust_g.sh ~/rust-g
+
+      - name: ${{matrix.job-name}}
+        env:
+          DM_UNIT_TESTS: 1
+          DM_UNIT_TESTS_ONLY: ${{matrix.tests-only}}
+        shell: bash
+        run: |
+          tools/travis/install-byond.sh
+          source $HOME/BYOND-${BYOND_MAJOR}.${BYOND_MINOR}/byond/bin/byondsetup
+          export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$HOME/byond-libs:$HOME/rust-g"
+          tools/travis/build.py 2>&1 | tools/ci/annotate_byond.py
+          cp tools/travis/config/config.txt config/
+          # Fails the job unless the world reports that the test ran and passed.
+          tools/travis/run_tests.py 2>&1 | tee test.log
+
+      # What the test found, for anyone who can't read the server's logs.
+      - name: Upload the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{matrix.log-name}}-log
+          path: test.log
+          if-no-files-found: ignore

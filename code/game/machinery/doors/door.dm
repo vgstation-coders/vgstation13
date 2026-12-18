@@ -506,6 +506,11 @@ var/list/all_doors = list()
 	update_nearby_tiles(T)
 	update_nearby_tiles()
 
+// The turfs around us may not have been in place when we moved
+/obj/machinery/door/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	if(istype(loc, /turf/simulated))
+		update_nearby_tiles()
+
 /obj/machinery/door/proc/update_heat_protection(var/turf/simulated/source)
 	if(istype(source))
 		if(src.density && (src.opacity || src.heat_proof))

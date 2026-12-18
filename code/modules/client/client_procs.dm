@@ -543,10 +543,10 @@ var/updated_stats = 0
 
 /client/verb/resend_resources()
 	set name = "Resend Resources"
-	set desc = "Re-send resources for NanoUI. May help those with NanoUI issues."
+	set desc = "Re-send interface resources. May help those with missing window assets."
 	set category = "OOC"
 
-	to_chat(usr, "<span class='notice'>Re-sending NanoUI resources.  This may result in lag.</span>")
+	to_chat(usr, "<span class='notice'>Re-sending interface resources.  This may result in lag.</span>")
 	var/datum/tg_asset/nanoui/nano_assets = get_tg_asset_datum(/datum/tg_asset/nanoui)
 	nano_assets.send_all(src)
 	send_html_resources()
@@ -566,8 +566,6 @@ var/updated_stats = 0
 		if(src in clients) //Did we log out before we reached this part of the function?
 			send_html_resources()
 
-	// NanoUI assets are sent on demand by /datum/nanoui/open(), through
-	// /datum/tg_asset/nanoui, instead of being pushed to every login.
 
 // Sends resources to the client asynchronously.
 /client/proc/preload_resource(var/rsc)

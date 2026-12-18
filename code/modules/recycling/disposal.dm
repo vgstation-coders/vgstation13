@@ -22,8 +22,9 @@
 	var/flush_every_ticks = 30 //Every 30 ticks it will look whether it is ready to flush
 	var/flush_count = 0 //this var adds 1 once per tick. When it reaches flush_every_ticks it resets and tries to flush.
 	var/last_sound = 0
-	var/template_path = "disposalsbin.tmpl"
+	var/ui_variant = "bin"
 	var/deconstructable = TRUE	//Set to FALSE for disposal machinery that can be used for transporting players or things, but not tinkered with by players.
+	ui_while_inoperable = TRUE	//Players can still open the UI and eject items when unpowered (mode == -1)
 
 /obj/machinery/disposal/splashable()
 	return FALSE
@@ -244,11 +245,18 @@
 		return
 	*/
 	src.add_fingerprint(user)
-	ui_interact(user)
+	tgui_interact(user)
 
 // user interaction
-/obj/machinery/disposal/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open = NANOUI_FOCUS)
-	var/list/data[0]
+/obj/machinery/disposal/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "DisposalBin", "Waste Disposal Unit")
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/disposal/ui_data(mob/user)
+	var/list/data = list()
 
 	if(air_contents)
 		data["pressure"] = round(100 * air_contents.return_pressure() / (SEND_PRESSURE))
@@ -256,19 +264,8 @@
 	data["mode"] = mode
 	data["isAI"] = isAI(user)
 	data["charge"] = round(100 * flush_count / flush_every_ticks) //This is only used by the compactor
-
-	// update the ui with data if it exists, returns null if no ui is passed/found or if force_open is 1/true
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if(!ui)
-		// the ui does not exist, so we'll create a new() one
-		// for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, template_path, "Waste Disposal Unit", 430, 150)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// Make the UI auto-update.
-		ui.set_auto_update(1)
+	data["ui_variant"] = ui_variant
+	return data
 
 /obj/machinery/disposal/AltClick(mob/user)
 	if(user.loc == src)
@@ -281,44 +278,42 @@
 	return ..()
 
 // handle machine interaction
-/obj/machinery/disposal/Topic(href, href_list)
+
+/obj/machinery/disposal/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	if(stat & (BROKEN|FORCEDISABLE))
+		return TRUE
+
 	if(usr.loc == src)
 		to_chat(usr, "<span class='warning'>You cannot reach the controls from inside.</span>")
-		return
-
-	if(mode==-1 && !href_list["eject"]) // only allow ejecting if mode is -1
+		return TRUE
+	if(mode == -1 && action != "eject") // only allow ejecting if mode is -1
 		to_chat(usr, "<span class='warning'>The disposal units power is disabled.</span>")
-		return
-	if(..())
-		usr << browse(null, "window=disposal")
-		usr.unset_machine()
-		return 1
-	else
-		src.add_fingerprint(usr)
-		usr.set_machine(src)
+		return TRUE
 
-		if(href_list["close"])
-			usr.unset_machine()
-			usr << browse(null, "window=disposal")
-			return
+	add_fingerprint(usr)
+	usr.set_machine(src)
 
-		if(href_list["pump"])
-			if(text2num(href_list["pump"]))
-				mode = 1
-			else
-				mode = 0
-			update_icon()
+	if(action == "pump")
+		if(text2num(params["pump"]))
+			mode = 1
+		else
+			mode = 0
+		update_icon()
+		return TRUE
 
-		if(href_list["handle"])
-			flush = text2num(href_list["handle"])
-			update_icon()
+	if(action == "handle")
+		flush = text2num(params["handle"])
+		update_icon()
+		return TRUE
 
-		if(href_list["eject"])
-			eject()
+	if(action == "eject")
+		eject()
+		return TRUE
 
-		nanomanager.update_uis(src)
-
-	return
+	return FALSE
 
 // eject the contents of the disposal unit
 /obj/machinery/disposal/proc/eject(var/atom/location = loc)

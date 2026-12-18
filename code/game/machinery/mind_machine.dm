@@ -135,7 +135,7 @@
 			B.playtoolsound(src, 50)
 			to_chat(user, "<span class='notice'>[istype(B, /obj/item/bluespace_crystal/flawless) ? "The bluespace conduit flashes violently before calming to a glow!" : "\The [B.name] is assimilated into the conduit!"]</span>")
 			qdel(B)
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 			return
 	if(istype(A, /obj/item/soulstone))
 		if(soulShardSafety != FALSE)
@@ -149,18 +149,18 @@
 			to_chat(user, "<span class='notice'>The stone is pulled into the machine. You can hear crunching and a quiet sizzle from inside.</span>")
 			qdel(A)
 			soulShardSafety = TRUE
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 
 /obj/machinery/mind_machine/mind_machine_hub/attack_hand(mob/user)
 	if(!podsConnected || !connectOne || !connectTwo)
 		resetConnections(user)
-	if(!currentlySwapping)
+	if(!currentlySwapping && connectOne && connectTwo) // resetConnections() above leaves them null when no pods are in reach
 		if(!connectOne.Adjacent(src) || !connectTwo.Adjacent(src))
 			resetConnections(user)
 	if(!podsConnected)
 		to_chat(user, "<span class='notice'>Pod connection error.</span>")
 		return	//No UI without pods
-	ui_interact(user)
+	tgui_interact(user)
 
 /obj/machinery/mind_machine/mind_machine_hub/proc/resetConnections(mob/user)
 		to_chat(user, "<span class='notice'>Establishing pod connections.</span>")
@@ -173,11 +173,18 @@
 //////UI stuff/////////////
 
 
-/obj/machinery/mind_machine/mind_machine_hub/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open = NANOUI_FOCUS)
+/obj/machinery/mind_machine/mind_machine_hub/tgui_interact(mob/user, datum/tgui/ui)
 	if(errorMessage != MINDMACHINE_NOERROR)
 		spawn(5 SECONDS)
 			errorMessage = MINDMACHINE_NOERROR
 
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "MindMachine", "Mind Machine")
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/mind_machine/mind_machine_hub/ui_data(mob/user)
 	var/list/data = list(
 			"occupantScan" = occupantScan,
 			"lockedPods" = lockedPods,
@@ -188,79 +195,80 @@
 			"errorMessage" = errorMessage
 	)
 
-	var/occData[0]
-	if(occupantScan)
+	var/list/occData = list()
+	if(occupantScan && occupantOne && occupantTwo)
 		occData["nameOne"] = occupantOne.name
 		occData["nameTwo"] = occupantTwo.name
 		occData["statOne"] = occupantStatOne
 		occData["statTwo"] = occupantStatTwo
 		occData["mindTypeOne"] = mindTypeOne
 		occData["mindTypeTwo"] = mindTypeTwo
-	data["occData"] = occData;
+	data["occData"] = occData
+	return data
 
-
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-
-	if(!ui)
-		ui = new(user, src, ui_key, "mind_machine.tmpl", "Mind Machine", 350,500)
-		ui.set_initial_data(data)
-		ui.open()
-	ui.set_auto_update(1)
-
-/obj/machinery/mind_machine/mind_machine_hub/Topic(href, href_list)
-	if(..())
+/obj/machinery/mind_machine/mind_machine_hub/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
 		return
-	if(!connectOne.Adjacent(src) || !connectTwo.Adjacent(src) || !connectOne.anchored || !connectTwo.anchored)
-		return
-	if(podsConnected)
-		if(href_list["scan_start"])
-			if(!currentlySwapping)
-				playsound(src, 'sound/machines/twobeep.ogg', 35, 1)
-				scanOccupants()
-				return TRUE
-			else
-				errorMessage = MINDMACHINE_CURRENTLY_ACTIVE
-				return TRUE
-		if(href_list["unlock_pods"])
-			if(((!connectOne.contents.len) || (!connectTwo.contents.len)) && (currentlySwapping))
-				unlockPods() //Safeguard against the pod getting trapped in infinite scan
-				return TRUE
-			if(!lockedPods)
-				errorMessage = MINDMACHINE_PODS_UNLOCKED
-				return TRUE
-			if(currentlySwapping)
-				errorMessage = MINDMACHINE_CURRENTLY_ACTIVE
-				return TRUE
-			else
-				unlockPods()
-				return TRUE
-		if(href_list["eject_pods"])
-			if((!currentlySwapping) && (!lockedPods))
-				playsound(src, 'sound/machines/twobeep.ogg', 35, 1)
-				ejectPods()
-				return TRUE
-			if(lockedPods == TRUE)
-				errorMessage = MINDMACHINE_PODS_LOCKED
-				return TRUE
-		if(href_list["mind_swap"])
-			if((occupantScan) && (!currentlySwapping))
-				log_admin("[key_name(usr)] mind swap at [formatJumpTo(get_turf(usr))]")
-				playsound(src, 'sound/machines/twobeep.ogg', 35, 1)
-				swapOccupants()
-				return TRUE
-			if(!occupantScan)
-				errorMessage = MINDMACHINE_REQ_SCAN
-				return TRUE
-			if(currentlySwapping)
-				errorMessage = MINDMACHINE_CURRENTLY_ACTIVE
-				return TRUE
-		if(href_list["delay_swap"])
-			if(!currentlySwapping)
-				log_admin("[key_name(usr)] delayed mind swap at [formatJumpTo(get_turf(usr))]")
-				currentlySwapping = TRUE
-				playsound(src, 'sound/machines/twobeep.ogg', 35, 1)
-				delayedSwap()
-				return TRUE
+	if(!connectOne || !connectTwo || !connectOne.Adjacent(src) || !connectTwo.Adjacent(src) || !connectOne.anchored || !connectTwo.anchored)
+		return TRUE
+	if(!podsConnected)
+		return TRUE
+
+	if(action == "scan_start")
+		if(!currentlySwapping)
+			playsound(src, 'sound/machines/twobeep.ogg', 35, 1)
+			scanOccupants()
+			return TRUE
+		else
+			errorMessage = MINDMACHINE_CURRENTLY_ACTIVE
+			return TRUE
+
+	if(action == "unlock_pods")
+		if(((!connectOne.contents.len) || (!connectTwo.contents.len)) && (currentlySwapping))
+			unlockPods()
+			return TRUE
+		if(!lockedPods)
+			errorMessage = MINDMACHINE_PODS_UNLOCKED
+			return TRUE
+		if(currentlySwapping)
+			errorMessage = MINDMACHINE_CURRENTLY_ACTIVE
+			return TRUE
+		else
+			unlockPods()
+			return TRUE
+
+	if(action == "eject_pods")
+		if((!currentlySwapping) && (!lockedPods))
+			playsound(src, 'sound/machines/twobeep.ogg', 35, 1)
+			ejectPods()
+			return TRUE
+		if(lockedPods == TRUE)
+			errorMessage = MINDMACHINE_PODS_LOCKED
+			return TRUE
+
+	if(action == "mind_swap")
+		if((occupantScan) && (!currentlySwapping))
+			log_admin("[key_name(usr)] mind swap at [formatJumpTo(get_turf(usr))]")
+			playsound(src, 'sound/machines/twobeep.ogg', 35, 1)
+			swapOccupants()
+			return TRUE
+		if(!occupantScan)
+			errorMessage = MINDMACHINE_REQ_SCAN
+			return TRUE
+		if(currentlySwapping)
+			errorMessage = MINDMACHINE_CURRENTLY_ACTIVE
+			return TRUE
+
+	if(action == "delay_swap")
+		if(!currentlySwapping)
+			log_admin("[key_name(usr)] delayed mind swap at [formatJumpTo(get_turf(usr))]")
+			currentlySwapping = TRUE
+			playsound(src, 'sound/machines/twobeep.ogg', 35, 1)
+			delayedSwap()
+			return TRUE
+
+	return TRUE
 
 
 //////Scan and Swap, other UI procs//////////////
@@ -289,7 +297,7 @@
 /obj/machinery/mind_machine/mind_machine_hub/proc/delayedSwap()
 	if(!occupantScan)
 		errorMessage = MINDMACHINE_DELAY_CAUTION
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		sleep(5 SECONDS)
 		if(gcDestroyed)
 			return
@@ -412,7 +420,7 @@
 			occupantTwo = null
 			return
 		swapProgress += 1
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 	log_admin("Mind machine swap: [occupantOne] and [occupantTwo] at [formatJumpTo(get_turf(src))]")
 	if(malfSwap) ///////////Swaps begin///////
 		malfunction()

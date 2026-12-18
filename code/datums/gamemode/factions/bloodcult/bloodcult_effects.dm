@@ -62,8 +62,11 @@
 /obj/effect/cult_shortcut/New(var/turf/loc, var/atom/model)
 	..()
 	if (!persist)
-		spawn (60 SECONDS)
-			qdel(src)
+		// A timer, not a spawn(): one deleted sooner would be held until it ran
+		addtimer(new /callback(src, nameof(src::expire())), 60 SECONDS)
+
+/obj/effect/cult_shortcut/proc/expire()
+	qdel(src)
 
 /obj/effect/cult_shortcut/attack_hand(var/mob/living/user)
 	if (!iscultist(user) && !arcanetampered)

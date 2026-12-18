@@ -46,17 +46,20 @@
 	icon_state = "wcd[crystal_reserve > 0]"
 
 /obj/machinery/weathercontrol/attack_hand(mob/user)
-	return ui_interact(user)
+	return tgui_interact(user)
 
-/obj/machinery/weathercontrol/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/weathercontrol/tgui_interact(mob/user, datum/tgui/ui)
 	if (gcDestroyed || !get_turf(src) || !anchored)
-		if(!ui)
-			ui = nanomanager.get_open_ui(user, src, ui_key)
-		if(ui)
-			ui.close()
+		SStgui.close_uis(src)
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "WeatherControl", "Weather Control Device")
+		ui.open()
+		ui.set_autoupdate(TRUE)
 
-	var/data[0]
+/obj/machinery/weathercontrol/ui_data(mob/user)
+	var/list/data = list()
 	data["error"] = error_message
 
 	var/datum/climate/C = SSweather.get_climate_from_turf(get_turf(src))
@@ -66,19 +69,13 @@
 		for(var/datum/weather/W in C.forecasts)
 			forecast_dat += "[W.name] "
 		data["name"] = name
-		data["currentweather"] = CW
-		data["remaining_time"] = formatTimeDuration(CW.timeleft)
+		data["currentweather"] = CW ? CW.name : "None"
+		data["remaining_time"] = CW ? formatTimeDuration(CW.timeleft) : "0s"
 		data["forecast"] = forecast_dat
 		data["crystals"] = crystal_reserve
 	else
 		data["error"] = "Error: No climate detected."
-
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "weathercontrol.tmpl", "Weather Control Device", 380, 250)
-		ui.set_initial_data(data)
-		ui.open()
+	return data
 
 #define DISRUPT_COST 1
 #define INTENSIFY_COST 1
@@ -88,16 +85,19 @@
 #define NOFIRE 2
 #define NEED_CRYSTALS -3
 #define POWER_ERROR -4
-/obj/machinery/weathercontrol/Topic(href, href_list)
-	if(..())
+
+/obj/machinery/weathercontrol/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
 		return
+
 	if(usr.incapacitated() || (!Adjacent(usr)&&!isAdminGhost(usr)) || !usr.dexterity_check() || !SSweather.get_climate_from_turf(get_turf(src)))
-		return
+		return TRUE
 	if(!allowed(usr) && !emagged)
 		to_chat(usr,"<span class='warning'>Access denied.</span>")
-		return
+		return TRUE
 	if(stat & (FORCEDISABLE|NOPOWER))
-		return
+		return TRUE
 	var/datum/climate/C = SSweather.get_climate_from_turf(get_turf(src))
 	var/datum/weather/CW = C.current_weather
 
@@ -107,7 +107,7 @@
 	if(stat & (FORCEDISABLE|NOPOWER))
 		feedback = POWER_ERROR
 	else
-		if(href_list["disrupt"])
+		if(action == "disrupt")
 			feedback = SUCCESS
 			usedcost = DISRUPT_COST
 			if(!burn_crystals(DISRUPT_COST))
@@ -119,14 +119,14 @@
 				else
 					CW.timeleft = min(1 MINUTES, CW.timeleft)
 					C.forecast()
-		if(href_list["intensify"])
+		if(action == "intensify")
 			feedback = SUCCESS
 			usedcost = INTENSIFY_COST
 			if(!burn_crystals(INTENSIFY_COST))
 				feedback = NEED_CRYSTALS
 			else
 				feedback = C.weather_shift(INTENSIFY)
-		if(href_list["abate"])
+		if(action == "abate")
 			feedback = SUCCESS
 			usedcost = ABATE_COST
 			if(!burn_crystals(ABATE_COST))
@@ -154,13 +154,13 @@
 			soundpath = 'sound/machines/hiss.ogg'
 			anim(target = src, a_icon = 'icons/effects/224x224.dmi', a_icon_state = "weathermachinefire", offX = -96, offY = -96)
 		if(NOFIRE)
-			return
+			return FALSE
 	playsound(src, soundpath, vol = 50, vary = FALSE)
-	nanomanager.update_uis(src)
 	update_icon()
 	spawn(4 SECONDS)
 		error_message = null
-	return 1
+		SStgui.update_uis(src)
+	return TRUE
 
 /obj/machinery/weathercontrol/proc/burn_crystals(var/cost)
 	var/tcost = cost - efficiency_modifier
@@ -181,6 +181,6 @@
 			crystal_reserve += B.blueChargeValue
 			B.playtoolsound(src, 50)
 			to_chat(user, "<span class='notice'>You insert \the [B] into \the [src].")
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 			qdel(B)
 			update_icon()

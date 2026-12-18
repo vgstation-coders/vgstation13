@@ -1,0 +1,2 @@
+# The Python scripts run on Linux servers; keep LF even in Windows checkouts.
+* text eol=lf

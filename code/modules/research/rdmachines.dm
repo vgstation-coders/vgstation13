@@ -23,7 +23,7 @@ var/global/list/rnd_machines = list()
 
 	machine_flags	= SCREWTOGGLE | CROWDESTROY | WRENCHMOVE | FIXED2WORK
 
-	var/nano_file	= ""
+	var/ui_variant	= ""
 
 	var/max_material_storage = 0
 	var/list/allowed_materials[0] //list of material IDs we take, if we whitelist
@@ -87,7 +87,7 @@ var/global/list/rnd_machines = list()
 	if(panel_open)
 		wires.Interact(user)
 	else if (research_flags & NANOTOUCH)
-		ui_interact(user)
+		tgui_interact(user)
 	return
 
 
