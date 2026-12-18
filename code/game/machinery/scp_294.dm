@@ -78,8 +78,9 @@
 		return TRUE
 
 	if(action == "input")
-		var/input_reagent = tgui_input_text(usr, "Enter the name of any liquid", "Input", max_length = MAX_MESSAGE_LEN, encode = FALSE)
-		if(isnull(input_reagent))
+		add_fingerprint(usr)
+		var/input_reagent = ask_for_liquid(usr)
+		if(isnull(input_reagent) || !can_act(usr))
 			return TRUE
 		input_reagent = lowertext(copytext(sanitize(input_reagent), 1, MAX_MESSAGE_LEN)) // Lowercase for easier parsing
 		if(findtext(input_reagent,"a cup of ")) // These appear at the start of a lot of requests in the SCP so parse these properly too
@@ -140,6 +141,10 @@
 
 	add_fingerprint(usr)
 	return TRUE
+
+/// Split out so that a unit test can answer it.
+/obj/machinery/chem_dispenser/scp_294/proc/ask_for_liquid(mob/user)
+	return tgui_input_text(user, "Enter the name of any liquid", "Input", max_length = MAX_MESSAGE_LEN, encode = FALSE)
 
 /obj/machinery/chem_dispenser/scp_294/update_icon()
 	return
