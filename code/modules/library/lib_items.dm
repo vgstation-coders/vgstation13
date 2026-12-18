@@ -233,7 +233,7 @@
 	var/unique = 0   // 0 - Normal book, 1 - Should not be treated as normal book, unable to be copied, unable to be modified
 	var/title		 // The real name of the book.
 	var/carved = 0	 // Has the book been hollowed out for use as a secret storage item?
-	var/wiki_page       // Title of the book's wiki page.
+	var/wiki_page       // Title of the book's wiki page, with underscores for spaces.
 	var/forbidden = 0     // Prevent ordering of this book. (0=no, 1=yes, 2=emag only)
 	var/obj/item/store	// What's in the book?
 	var/runestun = 0	//Does it have a stun talisman in it?
@@ -246,17 +246,6 @@
 	var/spine_color = "#444"
 	var/spine_overlay //optional, adds another sprite if set to a color
 
-/obj/item/weapon/book/New()
-	..()
-	if(wiki_page)
-		dat = {"
-		<html>
-			<body style="margin:5px;padding:0px;overflow:hidden">
-				<iframe width='100%' height='100%' frameborder="0" style="overflow:hidden;height:100%;width:100%" src="http://ss13.moe/wiki/index.php?title=[wiki_page]&printable=yes"></iframe>
-			</body>
-		</html>
-		"}
-
 /obj/item/weapon/book/cultify()
 	new /obj/item/weapon/tome_legacy(loc)
 	..()
@@ -268,16 +257,9 @@
 	if (!isobserver(user))
 		playsound(user, "pageturn", 50, 1, -5)
 	if(wiki_page)
-		dat = {"
-		<html>
-		<body style="margin:5px;padding:0px;overflow:hidden">
-			<iframe width='100%' height='100%' frameborder="0" style="overflow:hidden;height:100%;width:100%" src="http://ss13.moe/wiki/index.php?title=[wiki_page]&printable=yes"></iframe>
-		</body>
-		</html>
-		"}
 		if(!isobserver(user))
 			user.visible_message("<span class='notice'>[user] opens a manual titled \"[src.title]\" and begins reading intently.</span>")
-		user << browse(dat, "window=[name];size=[book_width]x[book_height]")
+		read_wiki_page(user)
 		return
 	// typechecking src is the big gay but here it's kinda the most straightforward way to handle.
 	// Manuals have well-formed HTML so HTML_SKELETON isn't needed here
@@ -294,6 +276,18 @@
 		to_chat(user, "<span class='sinister'>As you read the book, your mind is assaulted by foul, arcane energies!</span>")
 	else
 		to_chat(user, "This book is completely blank!")
+
+/obj/item/weapon/book/proc/get_wiki_url()
+	return "https://ss13.moe/wiki/index.php?title=[url_encode(wiki_page)]"
+
+// The wiki refuses to be shown in a frame, so its page replaces this one in the window.
+// It may check the player's browser first. The links are for when that, or the wiki, doesn't work.
+/obj/item/weapon/book/proc/read_wiki_page(mob/user)
+	var/url = get_wiki_url()
+	var/head = "<title>[title]</title><meta http-equiv='refresh' content='0;url=[url]&printable=yes'>"
+	var/body = "Opening the book... <a href='byond://?action=openLink;link=[url_encode(url)]'>Read it in your web browser</a>"
+	user << browse(HTML_SKELETON_INTERNAL(head, body, ""), "window=[name];size=[book_width]x[book_height]")
+	to_chat(user, "<span class='notice'>If the book doesn't open, <a href=\"[url]\">read it in your web browser</a>.</span>")
 
 /obj/item/weapon/book/attack_self(var/mob/user as mob)
 	if(store)
@@ -494,6 +488,7 @@
 		title = B.title
 		author = B.author
 		dat = B.dat
+		wiki_page = B.wiki_page
 		icon_state = B.icon_state
 		spine_color = B.spine_color
 		item_state = icon_state

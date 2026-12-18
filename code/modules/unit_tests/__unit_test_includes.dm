@@ -80,6 +80,7 @@
 #include "vent_scrubber.dm"
 #include "vision_effects.dm"
 #include "weather_damage.dm"
+#include "wiki_manuals.dm"
 #include "xgm.dm"
 // END_INCLUDE
 #endif
