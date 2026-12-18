@@ -401,6 +401,13 @@
 				J.plane = ANTAG_HUD_PLANE
 				new_buddy.current.client.images += J
 
+//The karmotrine drinks that turn you into the thing they name also make a baseline human a bit more of one.
+//Goes through the normal disease path (30% infectious, stages, cure and immunity all apply). The drink ticks every
+//life tick, so the roll here is small: roughly half of the people finishing a glass catch it.
+/datum/reagent/ethanol/proc/cattify(var/mob/living/M)
+	if(isbasichuman(M) && prob(5))
+		M.infect_disease2_predefined(DISEASE_TOXO, FALSE, "from drinking [name]")
+
 /datum/reagent/ethanol/waifu
 	name = "Waifu"
 	id = WAIFU
@@ -416,6 +423,7 @@
 	if(holder.has_reagent(TOMBOY))
 		return
 	else
+		cattify(M)
 		if(M.gender == MALE)
 			M.setGender(FEMALE)
 		if(ishuman(M))
@@ -446,6 +454,7 @@
 	if(holder.has_reagent(TOMBOY))
 		return
 	else
+		cattify(M)
 		if(M.gender == FEMALE)
 			M.setGender(MALE)
 		if(ishuman(M))
@@ -473,6 +482,7 @@
 /datum/reagent/ethanol/tomboy/on_mob_life(var/mob/living/M)
 	if(..())
 		return 1
+	cattify(M)
 	if(M.gender == MALE)
 		M.setGender(FEMALE)
 	if(ishuman(M))
