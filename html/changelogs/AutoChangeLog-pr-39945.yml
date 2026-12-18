@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- rscadd: Ships orbiting a planet now see it behind the stars, with drifting clouds
+    and a day-night cycle.
