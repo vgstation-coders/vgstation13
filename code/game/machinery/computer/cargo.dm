@@ -472,7 +472,7 @@ For vending packs, see vending_packs.dm*/
 			return TRUE
 		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
 		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN,FALSE,FALSE)
-		if(world.time > timeout || isnull(reason))
+		if(world.time > timeout || isnull(reason) || !can_act(usr))
 			return TRUE
 		reason = strip_html_simple(reason, REASON_LEN)
 		if(!reason)

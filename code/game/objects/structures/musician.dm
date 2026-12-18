@@ -281,8 +281,8 @@
 		if("import")
 			var/t = ""
 			do
-				var/pasted = tgui_input_text(usr, "Please paste the entire song, formatted:", text("[]", name), t, null, null, TRUE)
-				if(isnull(pasted) || !can_edit(usr))
+				var/pasted = tgui_input_text(usr, "Please paste the entire song, formatted:", text("[]", name), t, multiline = TRUE, encode = FALSE)
+				if(!pasted || !can_edit(usr))
 					return TRUE
 				t = html_encode(pasted)
 				if(length(t) >= INSTRUMENT_MAX_LINE_LENGTH*INSTRUMENT_MAX_LINE_NUMBER)

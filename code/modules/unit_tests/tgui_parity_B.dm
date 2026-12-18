@@ -451,18 +451,22 @@
 
 	TEST_ASSERT_EQUAL(parity_act(machine, "ejectOccupant", list(), ui), TRUE, "dna ejectOccupant: handled")
 
-/// The scanner can be destroyed while the console irradiates its subject. A runtime fails the test.
+/// The scanner or the console can be destroyed during a pulse, which locks the scanner. Its occupant
+/// gets out all the same. A runtime fails the test.
 /datum/unit_test/tgui_parity_b/dna_scanner_destroyed/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
 	var/obj/machinery/computer/scan_consolenew/machine = allocate(/obj/machinery/computer/scan_consolenew)
 	var/datum/tgui/ui = parity_ui(user, machine, "DnaModifier")
 	machine.stat = 0
 	machine.radiation_duration = 0.2
+	var/obj/machinery/dna_scannernew/scanner
+	var/mob/living/carbon/human/occupant
 	for(var/pulse in list("pulseRadiation", "pulseUIRadiation", "pulseSERadiation"))
-		var/obj/machinery/dna_scannernew/scanner = allocate(/obj/machinery/dna_scannernew)
+		scanner = allocate(/obj/machinery/dna_scannernew)
 		machine.connected = scanner
 		scanner.connected |= machine
-		scanner.occupant = allocate(/mob/living/carbon/human)
+		occupant = allocate(/mob/living/carbon/human)
+		scanner.put_in(occupant)
 		spawn()
 			parity_act(machine, pulse, list(), ui)
 		sleep(1)
@@ -470,6 +474,19 @@
 		qdel(scanner)
 		sleep(3)
 		parity_expect(machine.irradiating, 0, "dna [pulse] without a scanner: ended")
+		parity_expect(isturf(occupant.loc), TRUE, "dna [pulse] without a scanner: occupant ejected")
+
+	scanner = allocate(/obj/machinery/dna_scannernew)
+	machine.connected = scanner
+	scanner.connected |= machine
+	scanner.put_in(occupant)
+	spawn()
+		parity_act(machine, "pulseRadiation", list(), ui)
+	sleep(1)
+	parity_expect(scanner.locked, TRUE, "dna console destroyed: scanner locked before")
+	qdel(machine)
+	sleep(3)
+	parity_expect(scanner.locked, FALSE, "dna console destroyed: scanner unlocked after")
 
 // ---------------------------------------------------------------------------
 // Chemical and condiment dispensers
@@ -1082,3 +1099,16 @@
 	TEST_ASSERT_EQUAL(machine.currentlySwapping, FALSE, "mind machine pod destroyed: scan ended")
 	machine.unlockPods()
 	TEST_ASSERT_EQUAL(machine.lockedPods, FALSE, "mind machine pod destroyed: the other pod unlocked")
+
+/// The hub can be destroyed too. Nothing else unlocks the pods, so they open without it.
+/datum/unit_test/tgui_parity_b/mind_machine/hub_destroyed/start()
+	var/obj/machinery/mind_machine/mind_machine_hub/machine = allocate(/obj/machinery/mind_machine/mind_machine_hub, get_test_turf(2, 2))
+	var/obj/machinery/mind_machine/mind_machine_pod/pod = allocate(/obj/machinery/mind_machine/mind_machine_pod, get_test_turf(1, 2))
+	allocate(/obj/machinery/mind_machine/mind_machine_pod, get_test_turf(3, 2))
+	machine.findConnections()
+	var/mob/living/carbon/human/occupant = allocate(/mob/living/carbon/human)
+	pod.put_in(occupant)
+	machine.lockedPods = TRUE
+	qdel(machine)
+	pod.relaymove(occupant)
+	TEST_ASSERT_EQUAL(isturf(occupant.loc), TRUE, "mind machine hub destroyed: occupant out of the pod")
