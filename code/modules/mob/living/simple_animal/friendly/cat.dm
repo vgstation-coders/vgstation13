@@ -48,6 +48,7 @@
 	icon_dead = "cat_dead"
 	gender = FEMALE
 	is_pet = TRUE
+	carrier = FALSE //The CMO's mascot is not a Space Toxoplasmosis reservoir: no petting infections, mice don't catch it from her
 
 /mob/living/simple_animal/cat/Runtime/on_reagent_change()
 	if(src.icon_living != "original")
@@ -183,6 +184,7 @@
 	emote_sound = list() // stops snakes purring
 	kill_verbs = list("strikes at", "splats", "bites", "lunges at")
 	growl_verbs = list("hisses")
+	carrier = FALSE //Snakes are not cats, whatever the type tree says. Subtypes inherit this
 
 	species_type = /mob/living/simple_animal/cat/snek
 	butchering_drops = null
