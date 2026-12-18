@@ -9,7 +9,15 @@
 		"\[\]" = "",
 		@'[{"title":"A","length":"100"},{"title":"B","length":"200"}]' = "A,B",
 		@'[{"title":"A","track":"1"},{"title":"C","track":"3"},{"title":"B","track":"2"}]' = "A,B,C",
+		@'[{"title":"C","track":"3"},{"title":"B","track":"2"},{"title":"D"},{"title":"A","track":"1"}]' = "A,B,C,D",
 	)
+	// Silent on OpenDream, so it's left out there
+	var/with_m4a = @'[{"title":"A","track":"1","url":"https://a/1.m4a"},{"title":"C","track":"3","url":"https://a/3.mp3"},{"title":"B","track":"2","url":"https://a/2.ogg"}]'
+	#ifdef OPENDREAM
+	playlists[with_m4a] = "B,C"
+	#else
+	playlists[with_m4a] = "A,B,C"
+	#endif
 	for(var/json in playlists)
 		var/list/titles = list()
 		for(var/datum/song_info/song in parse_playlist(json))

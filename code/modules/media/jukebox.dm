@@ -45,9 +45,18 @@ var/global/global_playlists = list()
 	if(!islist(records))
 		return
 	var/list/songs = list()
+	var/list/tracks = list() // Track number of each song in songs, in the same order
 	for(var/list/record in records)
-		var/track = text2num(record["track"]) || songs.len + 1
-		songs.Insert(min(track, songs.len + 1), new /datum/song_info(record))
+		#ifdef OPENDREAM
+		if(findtext(record["url"], ".m4a")) // OpenDream's browser can't decode AAC, so these would be silent
+			continue
+		#endif
+		var/track = text2num(record["track"]) || INFINITY // Songs without one go last
+		var/position = 1
+		while(position <= tracks.len && tracks[position] <= track)
+			position++
+		tracks.Insert(position, track)
+		songs.Insert(position, new /datum/song_info(record))
 	return songs
 
 /obj/machinery/media/jukebox/proc/retrieve_playlist(var/playlistid = playlist_id)
