@@ -33,7 +33,7 @@
 #define isfelinid(A) (ishuman(A) && istype(A:species, /datum/species/human/felinid))
 
 //Baseline humans only: felinids and other /datum/species/human subtypes intentionally FAIL this.
-#define isbasichuman(A) (ishuman(A) && A:species && A:species.name == "Human")
+#define isbasichuman(A) (ishuman(A) && A:species && A:species:type == /datum/species/human)
 
 #define isunathi(A) (ishuman(A) && istype(A:species, /datum/species/unathi))
 
