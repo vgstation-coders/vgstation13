@@ -190,7 +190,8 @@
 	for(var/datum/camerachunk/c in eyeobj.visibleCameraChunks)
 		c.remove(eyeobj)
 
-/// Moves the stars and the orbited planet to match what the AI looks at. Other mobs get this from update_client_hook(), which the eye's forceMove() skips.
+/// Moves the stars and the orbited planet to match what the AI looks at. Other mobs get this from update_client_hook() when they move.
+/// The eye's move runs that hook too, but it looks for a client on the mob that moved, and the AI's client stays on the AI.
 /mob/living/silicon/ai/proc/update_space_view()
 	if(client?.prefs.get_pref(/datum/preference_setting/toggle/space_parallax))
 		hud_used?.update_parallax_values()
