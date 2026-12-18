@@ -363,7 +363,7 @@ var/list/shuttle_log = list()
 				src.currmsg = text2num(params["msgid"])
 			var/response = tgui_alert(usr, "Are you sure you wish to delete this message?", "Confirm", list("Yes", "No"))
 			if(response == "Yes")
-				if(src.currmsg)
+				if(src.currmsg && src.currmsg <= messagetitle.len)
 					var/id = getCurrentMessage()
 					var/title = src.messagetitle[id]
 					var/text = src.messagetext[id]

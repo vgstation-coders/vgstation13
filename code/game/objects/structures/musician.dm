@@ -233,6 +233,8 @@
 	return UI_DISABLED
 
 /datum/song/tgui_interact(mob/user, datum/tgui/ui)
+	if(!user || !instrumentObj) // Either can be gone once a prompt closes or the last note ends
+		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if (!ui)
 		ui = new(user, src, "Instrument", instrumentObj.name)
@@ -251,6 +253,14 @@
 		"recording" = recording
 	)
 	return data
+
+/// Whether the window would still accept a click from [user]. Checked again after every prompt: the
+/// instrument can be destroyed, or its user killed or dragged off, while one is open.
+/datum/song/proc/can_edit(mob/user)
+	if(!user || user.stat || !instrumentObj)
+		return FALSE
+	var/datum/ui_state/state = ui_state(user)
+	return state.can_use_topic(src, user) == UI_INTERACTIVE
 
 /datum/song/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
@@ -271,9 +281,10 @@
 		if("import")
 			var/t = ""
 			do
-				t = html_encode(tgui_input_text(usr, "Please paste the entire song, formatted:", text("[]", name), t, null, null, TRUE))
-				if(!in_range(instrumentObj, usr))
+				var/pasted = tgui_input_text(usr, "Please paste the entire song, formatted:", text("[]", name), t, multiline = TRUE, encode = FALSE)
+				if(!pasted || !can_edit(usr))
 					return TRUE
+				t = html_encode(pasted)
 				if(length(t) >= INSTRUMENT_MAX_LINE_LENGTH*INSTRUMENT_MAX_LINE_NUMBER)
 					var/cont = tgui_alert(usr, "Your message is too long! Would you like to continue editing it?", "", list("yes", "no"))
 					if(cont == "no")
@@ -343,7 +354,7 @@
 				time_since_last_note = world.time
 		if("newline")
 			var/newline = tgui_input_text(usr, "Enter your line:", instrumentObj.name)
-			if(!newline || !in_range(instrumentObj, usr))
+			if(!newline || !can_edit(usr))
 				return TRUE
 			if(lines.len > INSTRUMENT_MAX_LINE_NUMBER)
 				return TRUE
@@ -351,7 +362,7 @@
 				newline = html_encode(copytext(newline, 1, INSTRUMENT_MAX_LINE_LENGTH))
 			lines.Add(newline)
 		if("deleteline")
-			if(tgui_alert(usr, "Are you sure you want to delete Line [params["deleteline"]]?", "Delete Line", list("Yes", "No")) != "Yes")
+			if(tgui_alert(usr, "Are you sure you want to delete Line [params["deleteline"]]?", "Delete Line", list("Yes", "No")) != "Yes" || !can_edit(usr))
 				return TRUE
 			var/num = round(text2num(params["deleteline"]))
 			if(num > lines.len || num < 1)
@@ -360,7 +371,7 @@
 		if("modifyline")
 			var/num = round(text2num(params["modifyline"]),1)
 			var/content = tgui_input_text(usr, "Enter your line:", instrumentObj.name, lines[num])
-			if(!content || !in_range(instrumentObj, usr))
+			if(!content || !can_edit(usr))
 				return TRUE
 			if(length(content) > INSTRUMENT_MAX_LINE_LENGTH)
 				content = html_encode(copytext(content, 1, INSTRUMENT_MAX_LINE_LENGTH))

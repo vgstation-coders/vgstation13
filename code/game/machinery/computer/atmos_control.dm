@@ -545,6 +545,7 @@ var/global/list/atmos_controllers = list()
 		return TRUE
 
 	if(current)
+		var/obj/machinery/alarm/alarm = current // Another user can select a different one, or it can be destroyed, while a prompt is open
 		if(log_in_id)
 			if(!emagged && !usr.hasFullAccess() && !current.check_access(log_in_id) && !issilicon(usr))
 				return TRUE //The logged in ID has no access to this card, and the user isn't an all-access user (eg. admin ghost, AI, etc.)
@@ -574,7 +575,7 @@ var/global/list/atmos_controllers = list()
 							val = text2num(params["val"])
 						else
 							var/newval = tgui_input_number(usr, "Enter new value", "Set value", 0, 100000, 0, round_value = FALSE)
-							if(isnull(newval))
+							if(isnull(newval) || !can_act(usr) || QDELETED(alarm))
 								return TRUE
 							if(command == "set_external_pressure")
 								newval = clamp(newval, 0, 1000+ONE_ATMOSPHERE)
@@ -583,16 +584,16 @@ var/global/list/atmos_controllers = list()
 						// list(command = val) would use the text "command" as the key, not what the variable holds.
 						var/list/device_command = list()
 						device_command[command] = val
-						current.send_signal(device_id, device_command)
+						alarm.send_signal(device_id, device_command)
 
 					if("set_threshold")
 						var/env = params["env"]
 						var/threshold = text2num(params["var"])
 						var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
 						var/newval = tgui_input_number(usr, "Enter [thresholds[threshold]] for [env]", "Alarm triggers", 0, 100000, -1, round_value = FALSE)
-						if(isnull(newval))
+						if(isnull(newval) || !can_act(usr) || QDELETED(alarm))
 							return TRUE
-						current.set_threshold(env, threshold, newval, 1)
+						alarm.set_threshold(env, threshold, newval, 1)
 					else
 						return FALSE
 			return TRUE
@@ -675,10 +676,10 @@ var/global/list/atmos_controllers = list()
 				max_temperature = temperature_threshold.max_1() - T0C
 				min_temperature = temperature_threshold.min_1() - T0C
 			var/input_temperature = tgui_input_number(usr, "What temperature (in C) would you like the system to target? (Capped between [min_temperature]C and [max_temperature]C).\n\nNote that the cooling unit in this air alarm can not go below [MIN_TEMPERATURE - T0C]C or above [MAX_TARGET_TEMPERATURE - T0C]C by itself. ", "Thermostat Controls", current.config.target_temperature - T0C, max_temperature, min_temperature, round_value = FALSE)
-			if(isnull(input_temperature))
+			if(isnull(input_temperature) || !can_act(usr) || QDELETED(alarm))
 				return TRUE
 			input_temperature = round(clamp(input_temperature, min_temperature, max_temperature) + T0C, 0.01)
-			current.set_temperature(input_temperature)
+			alarm.set_temperature(input_temperature)
 			return TRUE
 
 	return FALSE

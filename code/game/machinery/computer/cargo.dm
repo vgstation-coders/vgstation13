@@ -373,8 +373,9 @@ For vending packs, see vending_packs.dm*/
 		current_acct = get_account_info(usr, linked_db)
 	if(!current_acct)
 		return TRUE
-	var/idname = current_acct["idname"]
-	var/datum/money_account/account = current_acct["account"]
+	var/list/acct = current_acct // Anyone else's click replaces current_acct while a prompt is open
+	var/idname = acct["idname"]
+	var/datum/money_account/account = acct["account"]
 
 	if(action == "permissions")
 		if(!permissions_screen && pin_query(usr))
@@ -438,7 +439,7 @@ For vending packs, see vending_packs.dm*/
 		if(!istype(P))
 			return TRUE
 
-		if(current_acct["check"] && charge_flow_verify_security(linked_db, current_acct["card"], usr, account) != CARD_CAPTURE_SUCCESS)
+		if(acct["check"] && charge_flow_verify_security(linked_db, acct["card"], usr, account) != CARD_CAPTURE_SUCCESS)
 			to_chat(usr, "<span class='warning'>Security violation when attempting to authenticate with bank account.</span>")
 			return TRUE
 
@@ -471,13 +472,13 @@ For vending packs, see vending_packs.dm*/
 			return TRUE
 		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
 		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN,FALSE,FALSE)
-		if(world.time > timeout || isnull(reason))
+		if(world.time > timeout || isnull(reason) || !can_act(usr))
 			return TRUE
 		reason = strip_html_simple(reason, REASON_LEN)
 		if(!reason)
 			return TRUE
 		if(printordermanifests)
-			new /obj/item/weapon/paper/request_form(loc, current_acct, P, crates, reason)
+			new /obj/item/weapon/paper/request_form(loc, acct, P, crates, reason)
 		reqtime = (world.time + 5) % 1e5
 		for(var/i in 1 to crates)
 			SSsupply_shuttle.ordernum++
@@ -485,7 +486,7 @@ For vending packs, see vending_packs.dm*/
 			O.ordernum = SSsupply_shuttle.ordernum
 			O.object = P
 			O.orderedby = idname
-			O.authorized_name = current_acct["authorized_name"]
+			O.authorized_name = acct["authorized_name"]
 			O.account = account
 			O.comment = reason
 
@@ -503,7 +504,7 @@ For vending packs, see vending_packs.dm*/
 				O.ordernum = SSsupply_shuttle.ordernum
 				O.object = P2
 				O.orderedby = idname
-				O.authorized_name = current_acct["authorized_name"]
+				O.authorized_name = acct["authorized_name"]
 				O.account = account
 				O.comment = pick("Hail cargonia!","Secession.","Overthrowal of security.","Greytide stationwide!")
 				SSsupply_shuttle.requestlist += O
@@ -819,8 +820,9 @@ For vending packs, see vending_packs.dm*/
 		current_acct = get_account_info(usr, linked_db)
 	if(!current_acct)
 		return TRUE
-	var/idname = current_acct["idname"]
-	var/datum/money_account/account = current_acct["account"]
+	var/list/acct = current_acct // Anyone else's click replaces current_acct while a prompt is open
+	var/idname = acct["idname"]
+	var/datum/money_account/account = acct["account"]
 
 	if (action == "doorder")
 		if(world.time < reqtime)
@@ -836,7 +838,7 @@ For vending packs, see vending_packs.dm*/
 		if(!istype(P))
 			return TRUE
 
-		if(current_acct["check"] && charge_flow_verify_security(linked_db, current_acct["card"], usr, account) != CARD_CAPTURE_SUCCESS)
+		if(acct["check"] && charge_flow_verify_security(linked_db, acct["card"], usr, account) != CARD_CAPTURE_SUCCESS)
 			to_chat(usr, "<span class='warning'>Security violation when attempting to authenticate with bank account.</span>")
 			return TRUE
 
@@ -870,7 +872,7 @@ For vending packs, see vending_packs.dm*/
 				to_chat(usr, "<span class='warning'>You cannot afford any crates.</span>")
 			return TRUE
 
-		new /obj/item/weapon/paper/request_form(loc, current_acct, P, crates, reason)
+		new /obj/item/weapon/paper/request_form(loc, acct, P, crates, reason)
 		reqtime = (world.time + 5) % 1e5
 
 		for(var/i in 1 to crates)
@@ -879,7 +881,7 @@ For vending packs, see vending_packs.dm*/
 			O.ordernum = SSsupply_shuttle.ordernum
 			O.object = P
 			O.orderedby = idname
-			O.authorized_name = current_acct["authorized_name"]
+			O.authorized_name = acct["authorized_name"]
 			O.account = account
 			O.comment = reason
 			SSsupply_shuttle.requestlist += O
@@ -897,7 +899,7 @@ For vending packs, see vending_packs.dm*/
 				O.ordernum = SSsupply_shuttle.ordernum
 				O.object = P2
 				O.orderedby = idname
-				O.authorized_name = current_acct["authorized_name"]
+				O.authorized_name = acct["authorized_name"]
 				O.account = account
 				O.comment = pick("Hail cargonia!","Secession.","Overthrowal of security.","Greytide stationwide!")
 				SSsupply_shuttle.requestlist += O
