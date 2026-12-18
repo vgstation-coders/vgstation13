@@ -45,6 +45,7 @@ DEFAULTS = {
     "QUICK_EXIT_SECONDS": 300,
     "FAILED_BOOTS_BEFORE_ROLLBACK": 3,
     "FAILED_BUILDS_BEFORE_SKIP": 3,
+    "BUILD_VOTE_MAPS": 1,
     "KEEP_SERVER_LOGS": 50,
     "KEEP_UPDATE_LOGS": 30,
 }
@@ -238,6 +239,19 @@ def release_info(release):
     except OSError:
         pass
     return info
+
+
+# The map vote. vgstation13 offers the maps that have a maps/voting/<map>/vgstation13.dmb, and at the end of the round
+# copies the winner's over vgstation13.dmb in the game's directory. On OpenDream these hold od-update's compiled .json.
+VOTE_FILE = "vgstation13.dmb"
+
+
+def vote_maps(game):
+    """{folder in maps/voting: compiled file} for the maps built into a release's game directory."""
+    root = os.path.join(game, "maps", "voting")
+    names = os.listdir(root) if os.path.isdir(root) else []
+    files = {name: os.path.join(root, name, VOTE_FILE) for name in names}
+    return {name: path for name, path in files.items() if os.path.isfile(path)}
 
 
 def prune_releases():

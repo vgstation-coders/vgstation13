@@ -22,11 +22,13 @@ rather than by killing this. When install.py replaces this script or odlib.py, i
 two runs, so an upgrade doesn't restart the server.
 """
 import fcntl
+import filecmp
 import json
 import os
 import queue
 import re
 import select
+import shutil
 import signal
 import socket
 import subprocess
@@ -126,12 +128,46 @@ def promote_staged():
         threading.Thread(target=prune, args=(lock,), daemon=True).start()
 
 
+def voted_map(game):
+    """The folder in maps/voting of the map this release plays, or None for the one in vgstation13.dme."""
+    # vgstation13 names the winner in SERVER_READY.txt when the round ended for an update, and else copies the
+    # winner's file itself.
+    maps = odlib.vote_maps(game)
+    try:
+        with open(SERVER_READY) as f:
+            name = f.read().strip()
+        if name in maps:
+            return name
+    except (OSError, UnicodeDecodeError):
+        pass
+    chosen = os.path.join(game, odlib.VOTE_FILE)
+    if os.path.isfile(chosen):
+        for name, path in maps.items():
+            if filecmp.cmp(chosen, path, shallow=False):
+                return name
+    return None
+
+
+def set_map(game, name):
+    """Makes this release play a map from maps/voting, if it has it. Otherwise it plays the one in vgstation13.dme."""
+    chosen = os.path.join(game, odlib.VOTE_FILE)
+    path = odlib.vote_maps(game).get(name)
+    if path is None:
+        odlib.remove(chosen)
+        if name:
+            log(f"This release has no map {name!r}; playing the default map")
+        return
+    shutil.copyfile(path, chosen + ".new")
+    os.replace(chosen + ".new", chosen)
+
+
 class Run:
     """One run of the server. Only the main thread changes it."""
 
     def __init__(self, number, name, conf):
         self.number = number
         self.name = name
+        self.map = None  # the map that won the vote, as its folder in maps/voting, or None for the default one
         self.conf = conf  # od.conf as it was when the run started
         self.started = time.time()  # for 'odctl status'
         self.started_clock = time.monotonic()  # for timeouts: the wall clock can jump
@@ -276,6 +312,9 @@ class Supervisor:
         self.runs += 1
         run = None
         try:
+            # A map stays until another wins a vote, also when an update replaces the release.
+            current = odlib.release_of("current")
+            chosen = voted_map(os.path.join(current, "game")) if current else None
             promote_staged()
             release = odlib.release_of("current")
             if not release:
@@ -283,12 +322,15 @@ class Supervisor:
             name = os.path.basename(release)
             run = Run(self.runs, name, conf)
             game = os.path.join(release, "game")
+            set_map(game, chosen)
+            run.map = voted_map(game)
+            compiled = os.path.join(game, odlib.VOTE_FILE if run.map else "vgstation13.json")
             engine_server = os.path.join(release, "engine", "server")
             server = os.path.join(engine_server, "Robust.Server")
             if not os.access(server, os.X_OK):
                 raise StartFailed(f"{server} is missing")
-            if not os.path.isfile(os.path.join(game, "vgstation13.json")):
-                raise StartFailed(f"{game}/vgstation13.json is missing")
+            if not os.path.isfile(compiled):
+                raise StartFailed(f"{compiled} is missing")
 
             # Host config overrides are applied on every start, so edits in shared/config take effect at the
             # next round.
@@ -302,7 +344,7 @@ class Supervisor:
             open(logfile, "ab").close()
             odlib.symlink(logfile, os.path.join(server_logs, "latest.log"))
             odlib.prune_files(server_logs, r"20.*\.log", conf["KEEP_SERVER_LOGS"])
-            log(f"Starting {name}, log: {logfile}")
+            log(f"Starting {name}{f' on {run.map}' if run.map else ''}, log: {logfile}")
 
             # Robust's server config. Seeded once from the engine package; edit shared/server_config.toml.
             # net.port and opendream.topic_port come from od.conf and override it.
@@ -319,7 +361,7 @@ class Supervisor:
                 args += ["--config-file", server_config]
             args += [
                 "--data-dir", os.path.join(odlib.SHARED_DIR, "robust-data"),
-                "--cvar", f"opendream.json_path={game}/vgstation13.json",
+                "--cvar", f"opendream.json_path={compiled}",
                 "--cvar", f"net.port={conf['OD_PORT']}",
                 "--cvar", f"opendream.topic_port={conf['OD_TOPIC_PORT']}",
             ]
@@ -491,6 +533,14 @@ class Supervisor:
         # A run counts as a failed boot when the world never answered a topic and it either exited by itself
         # quickly or was killed for taking too long to boot.
         if not run.boot_timed_out and (run.stopped or duration >= conf["QUICK_EXIT_SECONDS"]):
+            return
+
+        if run.map:
+            # It may be the map rather than the release: try the default one before counting it against the release.
+            log(f"{run.name} failed to boot on {run.map}; going back to the default map")
+            current = odlib.release_of("current")
+            if current:
+                odlib.remove(os.path.join(current, "game", odlib.VOTE_FILE))
             return
 
         previous_failures = odlib.read_state("failed_boots")

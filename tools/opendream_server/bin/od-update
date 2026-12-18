@@ -328,6 +328,85 @@ def seed_data(src, dst):
     os.replace(tmp, manifest_path)
 
 
+def compile_args(engine, game, dme):
+    # BYOND_MAJOR and BYOND_MINOR, as pinned by vgstation13.
+    deps = read_dependencies(os.path.join(game, "dependencies.sh"))
+    return [os.path.join(engine, "compiler", "DMCompiler"), dme, "--suppress-unimplemented",
+            "--suppress-unsupported", f"--version={deps['BYOND_MAJOR']}.{deps['BYOND_MINOR']}"]
+
+
+def read_source(path):
+    with open(path, encoding="utf-8", errors="surrogateescape", newline="") as f:
+        return f.read()
+
+
+def find_vote_maps(game):
+    """[(folder in maps/voting, file in maps/)] for each map in code/datums/next_map.dm, whose names match the
+    nameLong of the map's own file."""
+    files = {}
+    for name in sorted(os.listdir(os.path.join(game, "maps"))):
+        if name.endswith(".dm"):
+            m = re.search(r'^\s*nameLong\s*=\s*"([^"]+)"', read_source(os.path.join(game, "maps", name)), re.M)
+            if m:
+                files[m.group(1)] = name
+    found = []
+    for block in re.split(r"^(?=/datum/next_map/\w+\s*$)", read_source(os.path.join(game, "code", "datums", "next_map.dm")),
+                          flags=re.M)[1:]:
+        name = re.search(r'^\tname = "([^"]+)"', block, re.M)
+        folder = re.search(r'^\tpath = "([^"/\\.]+)"', block, re.M)
+        if not name or not folder:
+            continue
+        if name.group(1) in files:
+            found.append((folder.group(1), files[name.group(1)]))
+        else:
+            print(f"No map file has the name {name.group(1)!r}; leaving it out of the map vote")
+    return found
+
+
+def build_vote_maps(engine, game):
+    """Compiles every map for the map vote, skipping those already there. One that fails to compile is left out
+    of the vote."""
+    dme = read_source(os.path.join(game, "vgstation13.dme"))
+    default = re.search(r'^#include "maps\\(\w[\w-]*\.dm)"[ \t]*\r?$', "".join(
+        line for line in dme.splitlines(True) if not re.search(r'"maps\\(_\w+|virtual_z)\.dm"', line)), re.M)
+    if not default:
+        print("Can't tell which map vgstation13.dme includes; not building the map vote's maps")
+        return
+    built = odlib.vote_maps(game)
+    for folder, map_file in find_vote_maps(game):
+        if folder in built:
+            continue
+        target = os.path.join(game, "maps", "voting", folder, odlib.VOTE_FILE)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        if map_file == default.group(1):
+            shutil.copyfile(os.path.join(game, "vgstation13.json"), target + ".new")
+        else:
+            print(f"=== Compiling {map_file} for the map vote")
+            with open(os.path.join(game, "vote_map.dme"), "w", encoding="utf-8", errors="surrogateescape",
+                      newline="") as f:
+                f.write(dme.replace(f'#include "maps\\{default.group(1)}"', f'#include "maps\\{map_file}"'))
+            output_file = os.path.join(game, "vote_map.json")
+            odlib.remove(output_file)
+            # At the lowest priority: a round may be running.
+            status = run(["nice", "-n", "19"] + compile_args(engine, game, "vote_map.dme"), cwd=game, check=False)
+            odlib.remove(os.path.join(game, "vote_map.dme"))
+            if status or not os.path.isfile(output_file):
+                log(f"{map_file} failed to compile; leaving it out of the map vote")
+                odlib.remove(output_file)
+                continue
+            os.replace(output_file, target + ".new")
+        os.replace(target + ".new", target)  # the game may look for it meanwhile
+    log(f"{len(odlib.vote_maps(game))} maps ready for the map vote in {os.path.basename(os.path.dirname(game))}")
+
+
+def add_missing_vote_maps(conf, release):
+    """Builds the map vote's maps into a release that was built without them. The server may be running it: the game
+    only looks for them when a vote starts."""
+    game = os.path.join(release, "game")
+    if conf["BUILD_VOTE_MAPS"] and not odlib.vote_maps(game):
+        build_vote_maps(os.path.realpath(os.path.join(release, "engine")), game)
+
+
 def build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log):
     # --- Engine: DMCompiler and OpenDreamServer for this OpenDream commit
     engine = os.path.join(odlib.ENGINES_DIR, od_sha + suffix)
@@ -372,12 +451,12 @@ def build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log)
     add_host_code(game)
 
     print("=== Compiling vgstation13.dme")
-    if run([os.path.join(engine, "compiler", "DMCompiler"), "vgstation13.dme", "--suppress-unimplemented",
-            "--suppress-unsupported", f"--version={deps['BYOND_MAJOR']}.{deps['BYOND_MINOR']}"],
-           cwd=game, check=False):
+    if run(compile_args(engine, game, "vgstation13.dme"), cwd=game, check=False):
         raise BuildFailed("DMCompiler failed")
     if not os.path.isfile(os.path.join(game, "vgstation13.json")):
         raise BuildFailed("DMCompiler produced no vgstation13.json")
+    if conf["BUILD_VOTE_MAPS"]:
+        build_vote_maps(engine, game)
 
     def subject(repo, sha):
         return output(["git", "-C", repo, "log", "-1", "--format=%s", sha])
@@ -463,6 +542,7 @@ def main():
     if not force:
         if commits_of(staged) == commits or (not staged and commits_of(current) == commits):
             print(f"Up to date ({commits}).")
+            add_missing_vote_maps(conf, staged or current)
             return 0
         entry = bad_release_entry(commits)
         if entry:

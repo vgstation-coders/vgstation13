@@ -5,6 +5,7 @@ Python scripts that run vgstation13 on [vgstation-coders/OpenDream](https://gith
 - **Crash watchdog.** `od-supervise` runs the server and restarts it after any exit. It also kills and restarts it if it stops answering world topics (a hang) or never finishes booting.
 - **Automatic updater.** Every 15 minutes, `od-update` checks `vgstation-coders/OpenDream` `master` and `vgstation-coders/vgstation13` `Bleeding-Edge`. When either has new commits, it builds the engine, compiles the game and stages the result as a new release. Commits that fail to build 3 times in a row (`FAILED_BUILDS_BEFORE_SKIP`) are skipped until new ones arrive.
 - **Post-round reset.** vgstation13's `/world/Reboot()` doesn't call the native reboot. It sets `force_restart`, expecting an external watchdog to restart the process. `od-supervise` polls that and restarts the server at round end, and a staged update goes live during that restart.
+- **Map vote.** `od-update` also compiles the other maps and puts each in `maps/voting/<map>/vgstation13.dmb`, where vgstation13 looks for them (on OpenDream that's the compiled `.json` under the name BYOND uses). The map that wins at round end is played from the next round on, also across updates, until another one wins. If it fails to boot, the server goes back to the map in `vgstation13.dme`. `BUILD_VOTE_MAPS=0` turns this off.
 - **Rollback.** If a new release fails to boot 3 times in a row, the server goes back to the previous release, and the updater skips the bad one until new commits arrive.
 
 Everything runs from the user's crontab, so nothing needs root. Cron starts `od-supervise` at boot and checks every minute that it's still running. It keeps running after you log out, and the server can't outlive it. (systemd user services would need root to turn on lingering, and stop at logout without it.)
@@ -68,5 +69,4 @@ vgstation13 loads rust_g (`librust_g64.so`) for sprite sheets, logging, HTTP and
 ## Limits
 
 - Players are disconnected when the server restarts at round end and must reconnect from the launcher.
-- The map vote has no effect. vgstation13 switches maps by copying a precompiled `.dmb`, which doesn't exist on OpenDream, so the game always runs the map in `vgstation13.dme`.
 - The server listens on `OD_PORT` (default 1212, UDP and TCP). Forwarding it to players is up to the host's firewall or router.

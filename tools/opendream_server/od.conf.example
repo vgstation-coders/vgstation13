@@ -34,5 +34,9 @@
 # ones arrive. Before that it tries again at its next run, in case a download (submodules, NuGet) failed.
 #FAILED_BUILDS_BEFORE_SKIP=3
 
+# Compile every map in code/datums/next_map.dm, so players can vote for the next one. It takes about a minute and
+# 50 MB per map and release. 0 turns it off, and the game always runs the map in vgstation13.dme.
+#BUILD_VOTE_MAPS=1
+
 #KEEP_SERVER_LOGS=50
 #KEEP_UPDATE_LOGS=30
