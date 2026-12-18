@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- rscadd: Github Report has its own window on OpenDream, with working text boxes.
