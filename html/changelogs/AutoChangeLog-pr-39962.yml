@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: The ID console, cargo consoles and other converted interfaces show names
+    and symbols correctly again.
