@@ -682,10 +682,13 @@ var/highest_player_entry = 0
 			NewTurf.affecting_lights=list()
 			NewTurf.lighting_clear_overlay()
 			NewTurf.lighting_build_overlay()
+			// On OpenDream the sky over an outdoor area lights it, see update_opendream_sky()
+#ifndef OPENDREAM_SKY_EXISTS
 			var/datum/virtual_z/refresh_vz = NewTurf.get_virtual_z()
 			var/refresh_power = refresh_vz?.current_light_power || SSDayNight.next_light_power
 			var/refresh_tod = refresh_vz?.current_timeOfDay || SSDayNight.current_timeOfDay
 			NewTurf.set_light(SSDayNight.next_light_range, refresh_power, refresh_tod)
+#endif
 
 
 
