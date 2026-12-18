@@ -267,9 +267,16 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 	if(state == icon_state)
 		return
 	icon_state = state
-	var/list/old_parts = vis_contents.Copy()
+	// Every client's planet shows the same moving parts, so everybody sees the same clouds and time of day
+	var/static/list/parts_by_state = list()
+	if(!parts_by_state[state])
+		parts_by_state[state] = make_parts(state)
 	vis_contents.Cut()
-	QDEL_LIST(old_parts)
+	vis_contents += parts_by_state[state]
+
+/// The moving parts of a planet, bottom to top: clouds, sunlight, what glows at night, atmosphere
+/obj/abstract/screen/parallax/planet/proc/make_parts(state)
+	. = list()
 	var/static/list/backdrops = icon_states('icons/turf/planet_backdrops.dmi')
 	var/static/list/maps = icon_states('icons/turf/planet_maps.dmi')
 	// Atmosphere colours, as the planets were drawn
@@ -279,12 +286,12 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 	// The sunlight map turned round, so it glows where the night is: red-hot lava
 	var/static/list/night_glow = list(-1,0,0, 0,-0.47,0, 0,0,-0.2, 1,0.47,0.2)
 	if("clouds_[state]" in maps)
-		vis_contents += new /obj/abstract/screen/parallax/planet_part(null, "clouds_[state]", "mask", PLANET_CLOUD_LAP)
-	vis_contents += new /obj/abstract/screen/parallax/planet_part/sunlight(null, "sun", "mask", PLANET_DAY)
+		. += new /obj/abstract/screen/parallax/planet_part(null, "clouds_[state]", "mask", PLANET_CLOUD_LAP)
+	. += new /obj/abstract/screen/parallax/planet_part/sunlight(null, "sun", "mask", PLANET_DAY)
 	if("glow_[state]" in backdrops)
-		vis_contents += new /obj/abstract/screen/parallax/planet_part/light(null, "sun", "glow_[state]", PLANET_DAY, night_glow)
+		. += new /obj/abstract/screen/parallax/planet_part/light(null, "sun", "glow_[state]", PLANET_DAY, night_glow)
 	if(("air_[state]" in backdrops) && atmospheres[state])
-		vis_contents += new /obj/abstract/screen/parallax/planet_part/light(null, "air", "air_[state]", PLANET_DAY, atmospheres[state])
+		. += new /obj/abstract/screen/parallax/planet_part/light(null, "air", "air_[state]", PLANET_DAY, atmospheres[state])
 
 /// A moving part of the planet: a map from icons/turf/planet_maps.dmi slid once round the planet every period, cut to a mask
 /obj/abstract/screen/parallax/planet_part
