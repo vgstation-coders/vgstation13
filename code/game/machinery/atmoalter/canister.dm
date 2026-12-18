@@ -223,7 +223,7 @@
 		if (src.holding)
 			src.holding.forceMove(src.loc)
 			src.holding = null
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		return 1
 	else
 		return 1
@@ -266,7 +266,6 @@
 			else
 				loc.assume_air(removed)
 			src.update_icon()
-		nanomanager.update_uis(src)
 
 		//Updating the pipenet if we're on a connector
 		if (connected_port)
@@ -281,7 +280,7 @@
 
 	if(air_contents.temperature > PLASMA_FLASHPOINT)
 		air_contents.zburn()
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 
 	return
 
@@ -342,14 +341,14 @@
 
 	..()
 
-	nanomanager.update_uis(src) // Update all NanoUIs attached to src
+	SStgui.update_uis(src) // Update every TGUI window attached to src
 
 
 /obj/machinery/portable_atmospherics/canister/attack_paw(var/mob/user as mob)
 	return src.attack_hand(user)
 
 /obj/machinery/portable_atmospherics/canister/attack_hand(var/mob/user as mob)
-	return src.ui_interact(user)
+	return src.tgui_interact(user)
 
 /obj/machinery/portable_atmospherics/canister/attack_alien(var/mob/living/carbon/alien/user as mob)
 	src.add_hiddenprint(user)
@@ -361,16 +360,18 @@
 	playsound(src, 'sound/weapons/slice.ogg', 25, 1, -1)
 	healthcheck()
 
-/obj/machinery/portable_atmospherics/canister/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/portable_atmospherics/canister/tgui_interact(mob/user, datum/tgui/ui)
 	if (src.destroyed || gcDestroyed || !get_turf(src))
-		if(!ui)
-			ui = nanomanager.get_open_ui(user, src, ui_key)
-		if(ui)
-			ui.close()
+		SStgui.close_user_uis(user, src)
 		return
 
-	// this is the data which will be sent to the ui
-	var/data[0]
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "Canister", "Canister")
+		ui.open()
+
+/obj/machinery/portable_atmospherics/canister/ui_data(mob/user)
+	var/list/data = list()
 	data["name"] = name
 	data["canLabel"] = can_label ? 1 : 0
 	data["portConnected"] = connected_port ? 1 : 0
@@ -383,92 +384,84 @@
 	data["hasHoldingTank"] = holding ? 1 : 0
 	if (holding)
 		data["holdingTank"] = list("name" = holding.name, "tankPressure" = round(holding.air_contents.return_pressure() > 0 ? holding.air_contents.return_pressure() : 0))
+	return data
 
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "canister.tmpl", "Canister", 480, 400)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// auto update every Master Controller tick
-		//ui.set_auto_update(1)
-
-/obj/machinery/portable_atmospherics/canister/Topic(href, href_list)
-	. = ..()//Sanity
+/obj/machinery/portable_atmospherics/canister/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
 	if(.)
-		return .
+		return
 
-	if(href_list["toggle"])
-		if (valve_open && !arcanetampered)
-			if (holding)
-				investigation_log(I_ATMOS, "had its valve <b>closed</b> by [key_name(usr)], stopping transfer into \the [holding].")
+	if (src.destroyed || gcDestroyed || !get_turf(src))
+		SStgui.close_user_uis(usr, src)
+		return TRUE
+
+	switch(action)
+		if("toggle")
+			if (valve_open && !arcanetampered)
+				if (holding)
+					investigation_log(I_ATMOS, "had its valve <b>closed</b> by [key_name(usr)], stopping transfer into \the [holding].")
+				else
+					investigation_log(I_ATMOS, "had its valve <b>closed</b> by [key_name(usr)], stopping transfer into the <font color='red'><b>air</b></font>")
 			else
-				investigation_log(I_ATMOS, "had its valve <b>closed</b> by [key_name(usr)], stopping transfer into the <font color='red'><b>air</b></font>")
-		else
-			if (holding && !arcanetampered)
-				investigation_log(I_ATMOS, "had its valve <b>OPENED</b> by [key_name(usr)], starting transfer into \the [holding]")
+				if (holding && !arcanetampered)
+					investigation_log(I_ATMOS, "had its valve <b>OPENED</b> by [key_name(usr)], starting transfer into \the [holding]")
+				else
+					var/naughty_stuff = air_contents.loggable_contents()
+					investigation_log(I_ATMOS, "had its valve <b>OPENED</b> by [key_name(usr)], starting transfer into the <font color='red'><b>air</b></font> ([naughty_stuff])")
+					if(naughty_stuff)
+						message_admins("[usr.real_name] ([formatPlayerPanel(usr,usr.ckey)]) opened a[arcanetampered ? "n arcane tampered" : ""] canister that contains [naughty_stuff] at [formatJumpTo(loc)]!")
+						log_admin("[usr]([ckey(usr.key)]) opened a[arcanetampered ? "n arcane tampered" : ""] canister that contains [naughty_stuff] at [loc.x], [loc.y], [loc.z]")
+
+			valve_open = !valve_open
+			if (!valve_open)
+				sound_emitter.stop()
 			else
-				var/naughty_stuff = air_contents.loggable_contents()
-				investigation_log(I_ATMOS, "had its valve <b>OPENED</b> by [key_name(usr)], starting transfer into the <font color='red'><b>air</b></font> ([naughty_stuff])")
-				if(naughty_stuff)
-					message_admins("[usr.real_name] ([formatPlayerPanel(usr,usr.ckey)]) opened a[arcanetampered ? "n arcane tampered" : ""] canister that contains [naughty_stuff] at [formatJumpTo(loc)]!")
-					log_admin("[usr]([ckey(usr.key)]) opened a[arcanetampered ? "n arcane tampered" : ""] canister that contains [naughty_stuff] at [loc.x], [loc.y], [loc.z]")
+				sound_emitter.play("gas_hiss")
+				set_initial_sound_volume()
+		if("remove_tank")
+			if(holding)
+				if(valve_open || arcanetampered)
+					var/naughty_stuff = air_contents.loggable_contents()
+					if(naughty_stuff)
+						message_admins("[usr.real_name] ([formatPlayerPanel(usr,usr.ckey)]) opened a[arcanetampered ? "n arcane tampered" : ""] canister that contains [naughty_stuff] at [formatJumpTo(loc)]!")
+						log_admin("[usr]([ckey(usr.key)]) opened a[arcanetampered ? "n arcane tampered" : ""] canister that contains [naughty_stuff] at [loc.x], [loc.y], [loc.z]")
 
-		valve_open = !valve_open
-		if (!valve_open)
-			sound_emitter.stop()
+				if(istype(holding, /obj/item/weapon/tank))
+					holding.manipulated_by = usr.real_name
+				usr.put_in_hands(holding)
+				holding = null
+		if("pressure_adj")
+			var/diff = text2num(params["value"])
+			if(diff > 0)
+				release_pressure = min(10*ONE_ATMOSPHERE, release_pressure+diff)
+			else
+				release_pressure = max(ONE_ATMOSPHERE/10, release_pressure+diff)
+		if("relabel")
+			if (can_label)
+				var/list/colors = list(\
+					"\[N2O\]" = "redws", \
+					"\[N2\]" = "red", \
+					"\[O2\]" = "blue", \
+					"\[Plasma\]" = "orange", \
+					"\[CO2\]" = "black", \
+					"\[Air\]" = "grey", \
+					"\[CAUTION\]" = "yellow", \
+					"\[Rn\]" = "green", \
+					"\[O2β\]" = "cyan", \
+				)
+				var/label = tgui_input_list(usr, "Choose canister label", "Gas canister", colors)
+				if (label)
+					src.canister_color = colors[label]
+					src.icon_state = colors[label]
+					src.name = "Canister: [label]"
 		else
-			sound_emitter.play("gas_hiss")
-			set_initial_sound_volume()
-
-	if (href_list["remove_tank"])
-		if(holding)
-			if(valve_open || arcanetampered)
-				var/naughty_stuff = air_contents.loggable_contents()
-				if(naughty_stuff)
-					message_admins("[usr.real_name] ([formatPlayerPanel(usr,usr.ckey)]) opened a[arcanetampered ? "n arcane tampered" : ""] canister that contains [naughty_stuff] at [formatJumpTo(loc)]!")
-					log_admin("[usr]([ckey(usr.key)]) opened a[arcanetampered ? "n arcane tampered" : ""] canister that contains [naughty_stuff] at [loc.x], [loc.y], [loc.z]")
-
-			if(istype(holding, /obj/item/weapon/tank))
-				holding.manipulated_by = usr.real_name
-			usr.put_in_hands(holding)
-			holding = null
-
-	if (href_list["pressure_adj"])
-		var/diff = text2num(href_list["pressure_adj"])
-		if(diff > 0)
-			release_pressure = min(10*ONE_ATMOSPHERE, release_pressure+diff)
-		else
-			release_pressure = max(ONE_ATMOSPHERE/10, release_pressure+diff)
-
-	if (href_list["relabel"])
-		if (can_label)
-			var/list/colors = list(\
-				"\[N2O\]" = "redws", \
-				"\[N2\]" = "red", \
-				"\[O2\]" = "blue", \
-				"\[Plasma\]" = "orange", \
-				"\[CO2\]" = "black", \
-				"\[Air\]" = "grey", \
-				"\[CAUTION\]" = "yellow", \
-				"\[Rn\]" = "green", \
-				"\[O2β\]" = "cyan", \
-			)
-			var/label = input("Choose canister label", "Gas canister") as null|anything in colors
-			if (label)
-				src.canister_color = colors[label]
-				src.icon_state = colors[label]
-				src.name = "Canister: [label]"
+			return FALSE
 
 	src.add_fingerprint(usr)
 	src.add_hiddenprint(usr)
 	update_icon()
 
-	return 1
+	return TRUE
 
 /obj/machinery/portable_atmospherics/canister/plasma/New(loc)
 	..(loc)
@@ -564,3 +557,4 @@
 #undef OVERLAY_LOW_PRESSURE
 #undef OVERLAY_MEDIUM_PRESSURE
 #undef OVERLAY_HIGH_PRESSURE
+

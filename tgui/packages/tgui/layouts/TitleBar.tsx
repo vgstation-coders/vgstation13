@@ -10,6 +10,7 @@ import { toggleKitchenSink } from '../debug/actions';
 type TitleBarProps = Partial<{
   className: string;
   title: string;
+  titleCase: boolean;
   status: number;
   fancy: BooleanLike;
   canClose: BooleanLike;
@@ -34,6 +35,7 @@ export function TitleBar(props: TitleBarProps) {
   const {
     className,
     title,
+    titleCase = true,
     status,
     canClose,
     fancy,
@@ -44,7 +46,8 @@ export function TitleBar(props: TitleBarProps) {
   const dispatch = globalStore.dispatch;
 
   const finalTitle =
-    (typeof title === 'string' &&
+    (titleCase &&
+      typeof title === 'string' &&
       title === title.toLowerCase() &&
       toTitleCase(title)) ||
     title;
@@ -59,7 +62,10 @@ export function TitleBar(props: TitleBarProps) {
         <Icon className="TitleBar__statusIcon" name="tools" opacity={0.5} />
       ) : (
         <Icon
-          className="TitleBar__statusIcon"
+          className={classes([
+            'TitleBar__statusIcon',
+            `TitleBar__statusIcon--${statusToColor(status)}`,
+          ])}
           color={statusToColor(status)}
           name={status === UI_DISABLED ? 'eye-slash' : 'eye'}
         />

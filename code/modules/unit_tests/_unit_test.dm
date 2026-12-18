@@ -30,6 +30,9 @@ var/unit_test_report = "Unit tests haven't been run yet."
 	// run_loc_bottom_left and run_loc_top_right stay null: it must give allocate() a location for every atom, and
 	// clean up whatever it changes on the map itself.
 	var/uses_test_area = TRUE
+	// TRUE for a test too slow to run on every PR. It only runs when UNIT_TESTS_ONLY picks it, as the nightly
+	// workflow (.github/workflows/nightly.yml) does, or when it is focused with TEST_FOCUS().
+	var/nightly = FALSE
 
 	//internal vars
 	var/succeeded = TRUE
@@ -283,6 +286,11 @@ var/unit_test_report = "Unit tests haven't been run yet."
 #endif
 		if(initial(test_path.focused))
 			focused_tests += test_path
+#ifndef UNIT_TESTS_ONLY
+		// A focused nightly test runs, and gets the TEST_FOCUS warning, like any other.
+		else if(initial(test_path.nightly))
+			continue
+#endif
 		tests_to_run += test_path
 	if(focused_tests.len)
 		tests_to_run = focused_tests

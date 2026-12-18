@@ -132,11 +132,11 @@
 		tableadjust(C)
 	/*if(product_selected && credits_held() >= product_selected.current_price(user))
 		trade(user)*/
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/structure/trade_window/proc/market_flux()
 	say(pick(tw_market_flux))
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/structure/trade_window/attack_ai(mob/user)
 	if(isAdminGhost(user))
@@ -146,14 +146,14 @@
 	if(!isobserver(user) && (!Adjacent(user) || user.incapacitated()))
 		return
 	user.delayNextAttack(8)
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/structure/trade_window/ui_interact(mob/living/carbon/human/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/structure/trade_window/tgui_interact(mob/living/carbon/human/user, datum/tgui/ui)
 	if (gcDestroyed || !get_turf(src) || !anchored)
-		if(!ui)
-			ui = nanomanager.get_open_ui(user, src, ui_key)
 		if(ui)
 			ui.close()
+		else
+			SStgui.close_user_uis(user, src)
 		return
 	var/aghost = FALSE
 
@@ -162,11 +162,11 @@
 			aghost = TRUE
 		else if(ismonkey(user))
 			say("Just a sprout. Come back when you're bigger.")
+			return
 		else
 			say("I don't think I can do business with you.")
 			return
 
-	var/data[0]
 	if(!aghost)
 		if(closed)
 			say(pick("I'm not opening back up until you fix the air out there!", "Fix the air out there, then we'll talk!"))
@@ -188,13 +188,23 @@
 		else
 			greet(user)
 
-		if(user.get_face_name() in SStrade.loyal_customers)
-			data["pastbusiness"] = SStrade.loyal_customers[user.get_face_name()]
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "TradeWindow", "Trade Window")
+		ui.open()
+
+/obj/structure/trade_window/ui_data(mob/user)
+	var/list/data = list()
+	var/aghost = isAdminGhost(user)
+	var/mob/living/carbon/human/H = user
+
+	if(!aghost)
+		if(H.get_face_name() in SStrade.loyal_customers)
+			data["pastbusiness"] = SStrade.loyal_customers[H.get_face_name()]
 			data["pastdiscount"] = round(100*(SStrade.loyal_customer(user)-1))
 		else
 			data["pastbusiness"] = 0
 			data["pastdiscount"] = "+50"
-
 	else
 		data["pastbusiness"] = "Admin"
 		data["pastdiscount"] = "-100"
@@ -208,33 +218,32 @@
 	data["selectedCategory"] = category
 	data["categories"] = list(list("category" = TRADE_SINGLE), list("category" = TRADE_VARIETY))
 	SStrade.rebuild_databank(user)
-	data["databank"] = SStrade.trade_databank //datums converted to a list of lists for the UI
+	data["databank"] = SStrade.trade_databank
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "tradewindow.tmpl", "Trade Window", 520, 460)
-		ui.set_initial_data(data)
-		ui.open()
-
-/obj/structure/trade_window/Topic(href, href_list)
+/obj/structure/trade_window/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 	if(closed)
-		return
+		return TRUE
 	if(!isAdminGhost(usr) && (usr.incapacitated() || !Adjacent(usr)))
-		return
+		return TRUE
 	var/mob/living/carbon/human/H = usr
 	if(!isAdminGhost(usr) && !(H.get_face_name() in SStrade.loyal_customers))
 		say("I don't know you!")
-		return
-	if(href_list["product"])
-		locate_data(href_list["product"], usr) //Even though the list contains a path, hrefs only pass text so let's use name here instead of path
-	else if(href_list["category"])
-		category = href_list["category"]
-	else if(href_list["deposit"])
+		return TRUE
+
+	if(action == "product")
+		locate_data(params["product"], usr)
+	else if(action == "category")
+		category = params["category"]
+	else if(action == "deposit")
 		deposit_all(usr)
-	else if(href_list["additem"] && isAdminGhost(usr))
+	else if(action == "additem" && isAdminGhost(usr))
 		add_product(usr)
 	update_icon()
-	return 1
+	return TRUE
 
 /obj/structure/trade_window/proc/locate_data(var/product_name, mob/user)
 	for(var/datum/trade_product/TP in SStrade.all_trade_merch)
@@ -265,7 +274,7 @@
 		spawn(13)
 			update_icon()
 		flick("trade_sold",src)
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		return
 	var/saleslines = tw_sale_generic.Copy()
 	if(TP.current_price(user) >= 200)
@@ -287,7 +296,7 @@
 		spawn(13)
 			update_icon()
 		flick("trade_sold",src)
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/structure/trade_window/proc/credits_held()
 	return count_cash(loc.contents)

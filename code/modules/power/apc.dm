@@ -567,7 +567,7 @@
 				locked = !locked
 				to_chat(user, "You [ locked ? "lock" : "unlock"] the APC interface.")
 				update_icon()
-				nanomanager.update_uis(src)
+				SStgui.update_uis(src)
 			else
 				to_chat(user, "<span class='warning'>Access denied.</span>")
 	else if (isEmag(W) && !(emagged || malfhack))		// trying to unlock with an emag card
@@ -585,7 +585,7 @@
 					locked = 0
 					to_chat(user, "You emag the APC interface.")
 					update_icon()
-					nanomanager.update_uis(src)
+					SStgui.update_uis(src)
 				else
 					to_chat(user, "You fail to [ locked ? "unlock" : "lock"] the APC interface.")
 	else if (istype(W, /obj/item/stack/cable_coil) && !terminal && opened && has_electronics != 2)
@@ -781,24 +781,6 @@
 	return
 
 
-/obj/machinery/power/apc/updateDialog()
-	if(in_use)
-		var/list/nearby = viewers(1, src)
-		var/is_in_use = 0
-		for(var/mob/M in _using)
-			if (!M || !M.client || M.machine != src)
-				_using.Remove(M)
-				continue
-			if(!isAI(M) && !isrobot(M) && !(M in nearby))
-				_using.Remove(M)
-				continue
-			is_in_use = 1
-			if (wiresexposed)
-				wires.Interact(M)
-			else
-				interact(M)
-		in_use = is_in_use
-
 /obj/machinery/power/apc/interact(mob/user)
 	if (!user)
 		return
@@ -806,7 +788,7 @@
 	if (stat & (BROKEN | MAINT | EMPED))
 		return
 
-	ui_interact(user)
+	tgui_interact(user)
 
 /obj/machinery/power/apc/proc/get_malf_status(var/mob/living/silicon/ai/user)
 	var/datum/role/malfAI/M = user.mind.GetRole(MALF)
@@ -827,10 +809,24 @@
 	else
 		return 0 // 0 = User is not a Malf AI
 
-/obj/machinery/power/apc/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/power/apc/tgui_interact(mob/user, datum/tgui/ui)
 	if(!user)
 		return
 
+	if(stat & (BROKEN | MAINT | EMPED))
+		return
+
+	if(!can_use(user))
+		return
+
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		var/area/this_area = get_area(src)
+		ui = new(user, src, "Apc", "[this_area.name] - APC")
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/power/apc/ui_data(mob/user)
 	var/list/data = list(
 		"locked" = locked,
 		"isOperating" = operating,
@@ -843,56 +839,32 @@
 		"totalLoad" = lastused_equip + lastused_light + lastused_environ,
 		"coverLocked" = coverlocked,
 		"siliconUser" = istype(user, /mob/living/silicon) || isAdminGhost(user) || OMNI_LINK(user,src), // Allow aghosts to fuck with APCs
-		"malfLocked"= malflocked,
+		"malfLocked" = malflocked,
 		"malfStatus" = get_malf_status(user),
 
 		"powerChannels" = list(
 			list(
+				"id" = "eqp",
 				"title" = "Equipment",
 				"powerLoad" = lastused_equip,
-				"status" = equipment,
-				"topicParams" = list(
-					"auto" = list("eqp" = 3),
-					"on"   = list("eqp" = 2),
-					"off"  = list("eqp" = 1)
-				)
+				"status" = equipment
 			),
 			list(
+				"id" = "lgt",
 				"title" = "Lighting",
 				"powerLoad" = lastused_light,
-				"status" = lighting,
-				"topicParams" = list(
-					"auto" = list("lgt" = 3),
-					"on"   = list("lgt" = 2),
-					"off"  = list("lgt" = 1)
-				)
+				"status" = lighting
 			),
 			list(
+				"id" = "env",
 				"title" = "Environment",
 				"powerLoad" = lastused_environ,
-				"status" = environ,
-				"topicParams" = list(
-					"auto" = list("env" = 3),
-					"on"   = list("env" = 2),
-					"off"  = list("env" = 1)
-				)
+				"status" = environ
 			)
 		)
 	)
 
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		var/area/this_area = get_area(src)
-		ui = new(user, src, ui_key, "apc.tmpl", "[this_area.name] - APC", 520, data["siliconUser"] ? 465 : 440)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// auto update every Master Controller tick
-		ui.set_auto_update(1)
+	return data
 
 /obj/machinery/power/apc/proc/report()
 	var/area/this_area = get_area(src)
@@ -926,7 +898,7 @@
 		return 0
 	if (!user.dexterity_check())
 		to_chat(user, "<span class='warning'>You don't have the dexterity to use this [src]!</span>")
-		nanomanager.close_user_uis(user, src)
+		SStgui.close_user_uis(user, src)
 
 		return 0
 	if(user.restrained())
@@ -941,16 +913,16 @@
 		if((src.stat & NOAICONTROL) || malfhack && istype(malfai) && ((istype(AI) && (malfai!=AI && malfai != AI.parent)) || (istype(robot) && (robot in malfai.connected_robots))))
 			if(!loud)
 				to_chat(user, "<span class='warning'>\The [src] have AI control disabled!</span>")
-				nanomanager.close_user_uis(user, src)
+				SStgui.close_user_uis(user, src)
 
 			return 0
 	else
 		if ((!is_in_range(user) || !istype(src.loc, /turf)))
-			nanomanager.close_user_uis(user, src)
+			SStgui.close_user_uis(user, src)
 
 		if (wiresexposed)
 			to_chat(user, "<span class='warning'>Unexpose the wires first!</span>")
-			nanomanager.close_user_uis(user, src)
+			SStgui.close_user_uis(user, src)
 
 			return 0
 
@@ -970,73 +942,73 @@
 		return OMNI_LINK(user,src)
 	return TRUE
 
-/obj/machinery/power/apc/Topic(href, href_list)
-	if(..())
-		return 0
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
+/obj/machinery/power/apc/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+
+	if(stat & (BROKEN | MAINT | EMPED | NOPOWER | FORCEDISABLE))
+		return TRUE
+
 	if(!isobserver(usr))
 		if(!(stat & NOAICONTROL) && malflocked && (usr != malfai && usr.loc != src)) //exclusive control enabled
 			to_chat(usr, "Access refused.")
-			return 0
+			return TRUE
+
 	if(!can_use(usr, 1))
-		return 0
+		return TRUE
+
 	if(!(istype(usr, /mob/living/silicon) || isAdminGhost(usr) || OMNI_LINK(usr, src)) && locked)
 	// Shouldn't happen, this is here to prevent href exploits
 		to_chat(usr, "You must unlock the panel to use this!")
-		return 1
-	if (href_list["lock"])
-		coverlocked = !coverlocked
+		return TRUE
 
-	else if (href_list["breaker"])
-		toggle_breaker()
+	src.add_fingerprint(usr)
+	src.add_hiddenprint(usr)
 
-	else if (href_list["cmode"])
-		chargemode = !chargemode
-		if(!chargemode)
-			charging = 0
-			update_icon()
-
-	else if (href_list["eqp"])
-		var/val = text2num(href_list["eqp"])
-		equipment = setsubsystem(val)
-		update_icon()
-		update()
-
-	else if (href_list["lgt"])
-		var/val = text2num(href_list["lgt"])
-		lighting = setsubsystem(val)
-		update_icon()
-		update()
-
-	else if (href_list["env"])
-		var/val = text2num(href_list["env"])
-		environ = setsubsystem(val)
-		update_icon()
-		update()
-
-	else if(href_list["occupyapc"])
-		var/datum/malfhack_ability/shunt/S = locate(/datum/malfhack_ability/shunt) in hack_abilities
-		var/mob/living/silicon/ai/A = usr
-		if(istype(S) && istype(A))
-			if(S.check_available(A))
-				S.activate(A)
-
-	else if (href_list["overload"])
-		if(istype(usr, /mob/living/silicon) || isAdminGhost(usr))
-			src.overload_lighting()
-
-	else if (href_list["toggleaccess"])
-		if(istype(usr, /mob/living/silicon))
-			if(emagged || (stat & (BROKEN|MAINT)))
-				to_chat(usr, "The APC does not respond to the command.")
-			else
-				locked = !locked
+	switch(action)
+		if("lock")
+			coverlocked = !coverlocked
+		if("breaker")
+			toggle_breaker()
+		if("cmode")
+			chargemode = !chargemode
+			if(!chargemode)
+				charging = 0
 				update_icon()
+		if("set_channel")
+			var/channel = params["channel"]
+			var/val = text2num(params["value"])
+			if(channel == "eqp")
+				equipment = setsubsystem(val)
+			else if(channel == "lgt")
+				lighting = setsubsystem(val)
+			else if(channel == "env")
+				environ = setsubsystem(val)
+			else
+				return FALSE
+			update_icon()
+			update()
+		if("occupyapc")
+			var/datum/malfhack_ability/shunt/S = locate(/datum/malfhack_ability/shunt) in hack_abilities
+			var/mob/living/silicon/ai/A = usr
+			if(istype(S) && istype(A))
+				if(S.check_available(A))
+					S.activate(A)
+		if("overload")
+			if(istype(usr, /mob/living/silicon) || isAdminGhost(usr))
+				src.overload_lighting()
+		if("toggleaccess")
+			if(istype(usr, /mob/living/silicon))
+				if(emagged || (stat & (BROKEN|MAINT)))
+					to_chat(usr, "The APC does not respond to the command.")
+				else
+					locked = !locked
+					update_icon()
+		else
+			return FALSE
 
-	return 1
+	return TRUE
 
 /obj/machinery/power/apc/change_priority(value, id)
 	. = ..()
@@ -1231,6 +1203,7 @@
 		update()
 	else if (last_ch != charging)
 		queue_icon_update()
+
 
 /obj/machinery/power/apc/proc/recharge_cell()
 	if(chargemode && charging && operating)

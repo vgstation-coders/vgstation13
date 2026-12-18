@@ -1,0 +1,743 @@
+/**
+ * Classic (NanoUI) TGUI theme.
+ *
+ * Reproduces the palette, spacing and widgets of the legacy NanoUI skin so
+ * converted interfaces keep their current look while running on TGUI.
+ */
+
+@use 'classic-icons';
+
+.theme-classic {
+  --classic-background: #272727;
+  --classic-title: #e9c183;
+  --classic-heading: #517087;
+  --classic-button: #40628a;
+  --classic-button-hover: #507aac;
+  --classic-button-green: #2f943c;
+  --classic-button-grey: #999999;
+  --classic-button-border: #161616;
+  --classic-good: #4f7529;
+  --classic-average: #cd6500;
+  --classic-bad: #ee0000;
+
+  font-family: Verdana, Geneva, sans-serif;
+  font-size: 12px;
+  line-height: 170%;
+  color: #ffffff;
+  scrollbar-color: auto;
+}
+
+.theme-classic body {
+  background-color: var(--classic-background);
+}
+
+.theme-classic .Window {
+  background-color: var(--classic-background);
+  background-image: url('../../assets/nano-uiBackground.png');
+  background-position: 50% 0;
+  background-repeat: repeat-x;
+}
+
+/* NanoUI templates that called helper.syndicateMode() (the wizard apprentice
+ * contract) kept the whole skin and only swapped the background and title
+ * fluff for the syndicate versions. */
+.theme-classic .Window--syndicate {
+  background-color: #8f1414;
+  background-image: url('../../assets/nano-uiBackground-Syndicate.png');
+}
+
+/* TGUI's default NT wallpaper is not part of the classic skin. */
+.theme-classic .Layout__content {
+  background-image: none;
+  scrollbar-color: auto;
+}
+
+.theme-classic .Window__rest {
+  top: 30px;
+}
+
+.theme-classic .Window__contentPadding {
+  margin: 0;
+  padding: 8px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.theme-classic .Layout__content--scrollable {
+  /* NanoUI used the browser default: scrollbar only when needed. */
+  overflow-y: auto;
+}
+
+.theme-classic .Layout__content--scrollable .Window__contentPadding:after {
+  display: none;
+}
+
+/* Title bar ------------------------------------------------------------- */
+
+.theme-classic .TitleBar {
+  height: 30px;
+  background: transparent;
+  border-bottom: none;
+  box-shadow: none;
+}
+
+.theme-classic .TitleBar__statusIcon {
+  position: absolute;
+  top: 4px;
+  left: 12px;
+  width: 24px;
+  height: 24px;
+  font-size: 0;
+  color: transparent;
+  background-image: url('../../assets/nano-uiIcons24.png');
+  background-repeat: no-repeat;
+}
+
+.theme-classic .TitleBar__statusIcon--good {
+  background-position: 0 0;
+}
+
+.theme-classic .TitleBar__statusIcon--average {
+  background-position: 0 -24px;
+}
+
+.theme-classic .TitleBar__statusIcon--bad {
+  background-position: 0 -48px;
+}
+
+.theme-classic .TitleBar__title {
+  position: absolute;
+  top: 6px;
+  left: 44px;
+  width: 66%;
+  flex: none;
+  overflow: hidden;
+  color: var(--classic-title);
+  font-size: 16px;
+}
+
+.theme-classic .TitleBar::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  width: 42px;
+  height: 24px;
+  background: url('../../assets/nano-uiTitleFluff.png') 50% 50% no-repeat;
+  pointer-events: none;
+}
+
+.theme-classic .Window--syndicate .TitleBar::after {
+  background-image: url('../../assets/nano-uiTitleFluff-Syndicate.png');
+}
+
+.theme-classic .TitleBar:has(.TitleBar__close)::after {
+  right: 36px;
+}
+
+.theme-classic .TitleBar__buttons {
+  margin-left: auto;
+  margin-right: 60px;
+}
+
+.theme-classic .TitleBar:has(.TitleBar__close) .TitleBar__buttons {
+  margin-right: 84px;
+}
+
+.theme-classic .TitleBar__close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
+  height: 30px;
+  color: var(--classic-title);
+}
+
+/* Typography ------------------------------------------------------------ */
+
+.theme-classic h1,
+.theme-classic h2,
+.theme-classic h3,
+.theme-classic h4,
+.theme-classic h5,
+.theme-classic h6 {
+  padding: 12px 0 6px 0;
+  color: var(--classic-heading);
+  clear: both;
+}
+
+.theme-classic h1 {
+  font-size: 18px;
+}
+
+.theme-classic h2 {
+  font-size: 16px;
+}
+
+.theme-classic h3 {
+  font-size: 14px;
+}
+
+.theme-classic h4 {
+  font-size: 12px;
+}
+
+.theme-classic .white {
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.theme-classic .good {
+  color: var(--classic-good);
+  font-weight: bold;
+}
+
+.theme-classic .average {
+  color: var(--classic-average);
+  font-weight: bold;
+}
+
+.theme-classic .bad {
+  color: var(--classic-bad);
+  font-weight: bold;
+}
+
+.theme-classic .highlight {
+  color: #8ba5c4;
+}
+
+.theme-classic .dark {
+  color: var(--classic-background);
+}
+
+.theme-classic .idle {
+  color: var(--classic-background);
+  font-weight: bold;
+}
+
+.theme-classic .redBackground {
+  background: #ea0000;
+}
+
+.theme-classic .yellowBackground {
+  background: #cacc00;
+}
+
+.theme-classic .greenBackground {
+  background: #2f943c;
+}
+
+.theme-classic hr {
+  background-color: var(--classic-button);
+  height: 1px;
+  border: none;
+}
+
+/* NanoUI tables used the browser defaults, not tgui-core's reset. */
+.theme-classic table {
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+
+.theme-classic th {
+  font-weight: bold;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.theme-classic td {
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* Notices and blocks ---------------------------------------------------- */
+
+.theme-classic .noticePlaceholder {
+  position: relative;
+  font-size: 12px;
+  font-style: italic;
+  font-weight: bold;
+  padding: 3px 4px 3px 4px;
+  margin: 4px 0 4px 0;
+}
+
+.theme-classic .notice {
+  position: relative;
+  background: url('../../assets/nano-uiNoticeBackground.jpg') 50% 50%;
+  color: #000000;
+  font-size: 12px;
+  font-style: italic;
+  font-weight: bold;
+  padding: 3px 4px 3px 4px;
+  margin: 4px 0 4px 0;
+  box-sizing: content-box;
+}
+
+.theme-classic div.notice {
+  clear: both;
+}
+
+/* NanoUI predates TGUI's global border-box reset. Keep the classic widgets on
+ * content-box so their declared heights match the original templates. */
+.theme-classic .itemGroup,
+.theme-classic .block,
+.theme-classic .statusDisplay,
+.theme-classic .statusDisplayRecords,
+.theme-classic .displayBar {
+  box-sizing: content-box;
+}
+
+.theme-classic .itemGroup {
+  border: 1px solid var(--classic-title);
+  background: #2c2c2c;
+  padding: 4px;
+  clear: both;
+}
+
+.theme-classic .block {
+  padding: 8px;
+  margin: 10px 4px 4px 4px;
+  border: 1px solid var(--classic-button);
+  background-color: #202020;
+}
+
+.theme-classic .block h3 {
+  padding: 0;
+}
+
+.theme-classic .statusDisplay {
+  background: #000000;
+  color: #ffffff;
+  border: 1px solid var(--classic-button);
+  padding: 4px;
+  margin: 3px 0;
+  overflow: auto;
+}
+
+.theme-classic .statusDisplayRecords {
+  background: #000000;
+  color: #ffffff;
+  border: 1px solid var(--classic-button);
+  padding: 4px;
+  margin: 3px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.theme-classic .statusLabel {
+  width: 138px;
+  float: left;
+  overflow: hidden;
+  color: #98b0c3;
+}
+
+.theme-classic .statusLabelWide {
+  width: 170px;
+  float: left;
+  overflow: hidden;
+  color: #98b0c3;
+}
+
+.theme-classic .statusValue {
+  float: left;
+}
+
+/* Item grid ------------------------------------------------------------- */
+
+.theme-classic .item {
+  width: 100%;
+  margin: 4px 0 0 0;
+  clear: both;
+}
+
+.theme-classic .itemLabel {
+  float: left;
+  width: 30%;
+  color: var(--classic-title);
+}
+
+.theme-classic .itemLabelNarrow {
+  float: left;
+  width: 20%;
+  color: var(--classic-title);
+}
+
+.theme-classic .itemLabelWide {
+  float: left;
+  width: 45%;
+  color: var(--classic-title);
+}
+
+.theme-classic .itemContent {
+  float: left;
+  width: 69%;
+}
+
+.theme-classic .itemContentWide {
+  float: left;
+  width: 79%;
+}
+
+.theme-classic .itemContentSmall {
+  float: left;
+  width: 33%;
+}
+
+.theme-classic .itemContentMedium {
+  float: left;
+  width: 55%;
+}
+
+.theme-classic .clearBoth {
+  clear: both;
+}
+
+.theme-classic .clearLeft {
+  clear: left;
+}
+
+.theme-classic .clearRight {
+  clear: right;
+}
+
+.theme-classic .line {
+  width: 100%;
+  clear: both;
+}
+
+/* Links and buttons ----------------------------------------------------- */
+
+.theme-classic .link,
+.theme-classic .linkOn,
+.theme-classic .linkOff,
+.theme-classic .linkActive,
+.theme-classic .selected,
+.theme-classic .disabled,
+.theme-classic .inactive,
+.theme-classic .button,
+.theme-classic .buttonActive {
+  box-sizing: content-box;
+  float: left;
+  min-width: 15px;
+  height: 16px;
+  text-align: center;
+  color: #ffffff;
+  text-decoration: none;
+  background: var(--classic-button);
+  border: 1px solid var(--classic-button-border);
+  padding: 0 4px 4px 4px;
+  margin: 0 2px 2px 0;
+  cursor: default;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.theme-classic .linkActive:hover,
+.theme-classic .buttonActive:hover {
+  background: var(--classic-button-hover);
+}
+
+.theme-classic .linkOn,
+.theme-classic .selected {
+  color: #ffffff;
+  background: var(--classic-button-green);
+}
+
+.theme-classic .linkOff,
+.theme-classic .disabled,
+.theme-classic .inactive {
+  color: #ffffff;
+  background: var(--classic-button-grey);
+  border-color: #666666;
+}
+
+.theme-classic .linkDanger {
+  color: #ffffff;
+  background-color: #ff0000;
+  border-color: #aa0000;
+}
+
+.theme-classic .linkDanger:hover {
+  background-color: #ff6666;
+}
+
+.theme-classic .hasIcon {
+  padding: 0 4px 4px 0;
+}
+
+.theme-classic .link.redBackground {
+  background: #ea0000;
+}
+
+.theme-classic .link.greenBackground {
+  background: #2f943c;
+}
+
+.theme-classic .redButton,
+.theme-classic .yellowButton,
+.theme-classic .greenButton {
+  width: 112px;
+}
+
+.theme-classic .link.redButton {
+  background: #ea0000;
+}
+
+.theme-classic .link.yellowButton {
+  background: #cacc00;
+}
+
+.theme-classic .link.greenButton {
+  background: #2f943c;
+}
+
+.theme-classic .wide {
+  width: 100%;
+  height: 22px;
+  box-sizing: border-box;
+}
+
+.theme-classic .safetyWarnings {
+  line-height: 110%;
+  font-size: 10px;
+}
+
+.theme-classic .mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: url('../../assets/nano-uiMaskBackground.png');
+  z-index: 10;
+}
+
+.theme-classic .maskContent {
+  width: 100%;
+  height: 200px;
+  margin: 200px 0;
+  text-align: center;
+}
+
+/* Progress bars --------------------------------------------------------- */
+
+.theme-classic .displayBar {
+  position: relative;
+  width: 236px;
+  height: 16px;
+  border: 1px solid #666666;
+  float: left;
+  margin: 0 5px 0 0;
+  overflow: hidden;
+  background: #000000;
+}
+
+.theme-classic .displayBarText {
+  position: absolute;
+  top: -2px;
+  left: 5px;
+  width: 100%;
+  height: 100%;
+  color: #ffffff;
+  font-weight: normal;
+}
+
+.theme-classic .displayBarFill {
+  width: 0%;
+  height: 100%;
+  background: var(--classic-button);
+  overflow: hidden;
+  float: left;
+}
+
+.theme-classic .displayBarFill.alignRight {
+  float: right;
+}
+
+.theme-classic .displayBarFill.good {
+  color: #ffffff;
+  background: var(--classic-good);
+}
+
+.theme-classic .displayBarFill.average {
+  color: #ffffff;
+  background: var(--classic-average);
+}
+
+.theme-classic .displayBarFill.bad {
+  color: #ffffff;
+  background: var(--classic-bad);
+}
+
+.theme-classic .displayBarFill.highlight {
+  color: #ffffff;
+  background: #8ba5c4;
+}
+
+/* Helpers --------------------------------------------------------------- */
+
+.theme-classic .footer {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+}
+
+.theme-classic .fixedLeft {
+  width: 110px;
+  float: left;
+}
+
+.theme-classic .fixedLeftWide {
+  width: 165px;
+  float: left;
+}
+
+.theme-classic .fixedLeftWider {
+  width: 220px;
+  float: left;
+}
+
+.theme-classic .fixedLeftWidest {
+  width: 250px;
+  float: left;
+}
+
+.theme-classic .floatRight {
+  float: right;
+}
+
+.theme-classic .floatNone {
+  float: none;
+  width: max-content;
+}
+
+.theme-classic .noOverflow {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Legacy text colors. Keep these last so they can recolor links too. */
+.theme-classic .red {
+  color: red;
+}
+
+.theme-classic .green {
+  color: #3adf00;
+}
+
+.theme-classic .blue {
+  color: #6698ff;
+}
+
+/* NanoUI map (atmos control) ---------------------------------------------- */
+
+.theme-classic .mapWrapper {
+  clear: both;
+  padding: 8px;
+}
+
+.theme-classic .mapContainer {
+  position: relative;
+  width: 100%;
+  height: 600px;
+  overflow: hidden;
+  border: 1px solid var(--classic-button);
+  background: url('../../assets/nano-mapBackground.png');
+}
+
+.theme-classic .mapLayer {
+  position: absolute;
+  transform-origin: left top;
+}
+
+.theme-classic .mapImage {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.theme-classic .mapContent {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.theme-classic .mapIcon16 {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  background-image: url('../../assets/nano-uiIcons16Green.png');
+  background-position: -144px -96px;
+  background-repeat: no-repeat;
+  transform: translate(-1.5px, 1.5px) scale(0.125);
+  transform-origin: left bottom;
+}
+
+.theme-classic .mapIcon16.dead,
+.theme-classic .mapIcon16.bad {
+  background-image: url('../../assets/nano-uiIcons16Red.png');
+}
+
+.theme-classic .mapIcon16.average {
+  background-image: url('../../assets/nano-uiIcons16Orange.png');
+}
+
+.theme-classic .mapIcon16.good {
+  background-image: url('../../assets/nano-uiIcons16Green.png');
+}
+
+.theme-classic .mapIcon16.icon-airalarm {
+  background-position: 0 -144px;
+}
+
+.theme-classic .uiIcon16.uiIcon16Green {
+  background-image: url('../../assets/nano-uiIcons16Green.png');
+}
+
+.theme-classic .uiIcon16.uiIcon16Red {
+  background-image: url('../../assets/nano-uiIcons16Red.png');
+}
+
+.theme-classic .dnaBlock {
+  float: left;
+  width: 90px;
+  padding: 0 0 5px 0;
+}
+
+.theme-classic .dnaBlockNumber {
+  font-family: Fixed, monospace;
+  float: left;
+  color: #ffffff;
+  background: #363636;
+  min-width: 20px;
+  height: 20px;
+  padding: 0;
+  text-align: center;
+}
+
+.theme-classic .dnaSubBlock {
+  font-family: Fixed, monospace;
+  float: left;
+  padding: 0;
+  min-width: 16px;
+  height: 20px;
+  text-align: center;
+}
+
+.theme-classic .chord {
+  display: inline;
+  border: 2px solid black;
+  background-color: radial-gradient(lightgrey 1%, grey 70%, black 1%);
+  padding: 2px;
+  margin: 1px;
+}
+
+.theme-classic .chord.activeChord {
+  background-color: chartreuse;
+  color: black;
+}

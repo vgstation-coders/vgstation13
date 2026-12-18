@@ -39,6 +39,10 @@
 	if(ckey in deadmins)
 		client.verbs += /client/proc/readmin
 
+#ifdef OPENDREAM
+	opendream_help_on_login(client)
+#endif
+
 #if SHOW_CHANGELOG_ON_NEW_PLAYER_LOGIN
 	spawn(0)
 		if(client)

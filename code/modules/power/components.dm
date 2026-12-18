@@ -39,11 +39,12 @@
 
 /datum/power_connection/Destroy()
 	disconnect()
-	power_machines -= parent
+	power_machines -= src
 
 	// Remember to tell our turf that we're gone.
 	removeFromTurf()
 	parent.unregister_event(/event/moved, src, nameof(src::parent_moved()))
+	parent = null
 	..()
 
 // CALLBACK from /event/moved.

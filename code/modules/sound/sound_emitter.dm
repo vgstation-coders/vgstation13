@@ -15,7 +15,7 @@
 	var/datum/sound_emitter/sound_emitter
 
 /atom/movable/Destroy()
-	qdel(sound_emitter)
+	QDEL_NULL(sound_emitter)
 	return ..()
 
 /atom/proc/setup_sound()
@@ -96,8 +96,10 @@
 	if (sounds)
 		sounds.Cut()
 		sounds = null
-	source.unregister_event(/event/moved, src, nameof(src::on_source_moved()))
+	source?.unregister_event(/event/moved, src, nameof(src::on_source_moved()))
 	INVOKE_EVENT(src, /event/destroyed, "emitter" = src)
+	// The source holds the emitter too: both would be kept alive.
+	source = null
 	. = ..()
 
 /*

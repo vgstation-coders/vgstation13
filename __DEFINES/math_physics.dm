@@ -13,6 +13,11 @@
 #define ONE_ATMOSPHERE		101.325	//kPa
 #define HALF_ATM				ONE_ATMOSPHERE * 0.5
 
+// Upper bounds that set_threshold() clamps air alarm thresholds, and their prompts, to.
+#define AIR_ALARM_THRESHOLD_MAX_TEMPERATURE 5000
+#define AIR_ALARM_THRESHOLD_MAX_PRESSURE (50 * ONE_ATMOSPHERE)
+#define AIR_ALARM_THRESHOLD_MAX_GAS 200
+
 #define MEGAWATT 1000000
 #define TEN_MEGAWATTS 10000000
 #define HUNDRED_MEGAWATTS 100000000

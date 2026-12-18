@@ -157,7 +157,7 @@
 	qdel(raider)
 	qdel(hideout)
 
-// A real trip on a map with an overmap (the Odyssey). Skips elsewhere, like on CI's test map.
+// A real trip on a map whose ship flies its overmap (the Odyssey). Skips elsewhere, like on CI's test map.
 /datum/unit_test/overmap_ship_trip
 	uses_test_area = FALSE // It flies the map's real ship, and the Odyssey has no test area
 
@@ -165,7 +165,7 @@
 	var/datum/overmap/OM = SSovermap?.overmap
 	var/datum/shuttle/S = map.ship_shuttle
 	var/datum/overmap_object/ship/ship = S?.overmap_ship
-	if(!OM || !ship)
+	if(!OM?.navigable || !ship)
 		return
 	var/obj/docking_port/destination/start_port = S.current_port
 	var/datum/overmap_object/start_anchor = ship.anchor
@@ -310,14 +310,14 @@
 	if(ship.anchor != start_anchor)
 		fail("[S.name] didn't get back to [start_anchor.name]")
 
-// Small craft on a map with an overmap (the Odyssey's transfer shuttle). Skips elsewhere, like on CI's test map.
+// Small craft on a map whose ships fly its overmap (the Odyssey's transfer shuttle). Skips elsewhere, like on CI's test map.
 /datum/unit_test/overmap_small_craft
 	uses_test_area = FALSE // It reads the map's real shuttles, and the Odyssey has no test area
 
 /datum/unit_test/overmap_small_craft/start()
 	var/datum/overmap/OM = SSovermap?.overmap
 	var/datum/overmap_object/ship/mother = map.ship_shuttle?.overmap_ship
-	if(!OM || !mother)
+	if(!OM?.navigable || !mother)
 		return
 	var/datum/overmap_object/ship/craft
 	for(var/datum/overmap_object/ship/S in OM.ships)
@@ -426,3 +426,97 @@
 	ship.refresh_anchor()
 	if(ship.anchor != start_anchor)
 		fail("[S.name] didn't get back to [start_anchor?.name]")
+
+// Chart-only sectors (every station map's): ships are drawn on their way, but shuttles fly as they always did
+/datum/unit_test/overmap_chart_only
+	uses_test_area = FALSE // Datums, and the map's own chart
+
+/datum/unit_test/overmap_chart_only/start()
+	// A cruising ship is drawn going from where it sat to where it's headed, on its shuttle's time
+	var/datum/overmap/OM = new()
+	OM.navigable = FALSE
+	var/datum/overmap_object/poi/site/home_site = new()
+	home_site.name = "Here"
+	home_site.x = 10
+	home_site.y = 10
+	OM.add_object(home_site)
+	var/datum/overmap_object/poi/site/away_site = new()
+	away_site.name = "There"
+	away_site.x = 30
+	away_site.y = 10
+	OM.add_object(away_site)
+	var/datum/overmap_object/ship/ship = new(null)
+	OM.add_object(ship)
+	ship.anchor = home_site
+	if(ship.cruise_to(home_site, 100))
+		fail("A hop between two ports at [home_site.name] shouldn't be drawn")
+	if(!ship.cruise_to(away_site, 100))
+		fail("A ship at [home_site.name] wasn't drawn setting out for [away_site.name]")
+	else
+		ship.cruise_start = world.time - 50 // Halfway there
+		if(abs(ship.get_x() - 20) > 0.01 || abs(ship.get_y() - 10) > 0.01)
+			fail("Halfway through its trip the ship should be at 20,10, not [ship.get_x()],[ship.get_y()]")
+		if(abs(ship.get_eta() - 50) > 0.01)
+			fail("Halfway through a 100 ds trip the ETA should be 50 ds, got [ship.get_eta()]")
+		if(!ship.in_flight() || !ship.is_visible_to(null))
+			fail("A cruising ship should be drawn in flight")
+		ship.cruise_start = world.time - 200 // Overdue: drawn at its destination until the shuttle lands
+		if(ship.get_x() != 30 || ship.get_eta() != 0)
+			fail("An overdue trip should be drawn at [away_site.name] with no ETA, not at [ship.get_x()] with [ship.get_eta()] ds left")
+		ship.end_cruise()
+		if(ship.state != OVERMAP_SHIP_IDLE || ship.target || ship.origin)
+			fail("A ship kept its trip after it ended")
+	qdel(ship)
+	qdel(home_site)
+	qdel(away_site)
+
+	// A wall star map (no ship to see from) shows what the Deep Space Scanner found, unless an admin hid it from the scanner
+	var/datum/overmap_object/poi/planet/scanned_planet = new()
+	scanned_planet.planet = new /datum/planet_type()
+	var/datum/overmap_object/poi/encounter/scanned_encounter = new()
+	scanned_encounter.encounter = new /datum/encounter()
+	var/datum/overmap_object/ship/lander = new(null)
+	lander.anchor = scanned_planet
+	if(!scanned_planet.is_visible_to(null) || !scanned_encounter.is_visible_to(null) || !lander.is_visible_to(null))
+		fail("A wall star map should show scanned planets and encounters, and ships at them")
+	scanned_planet.planet.hidden = TRUE
+	scanned_encounter.encounter.hidden = TRUE
+	if(scanned_planet.is_visible_to(null) || scanned_encounter.is_visible_to(null))
+		fail("A wall star map showed a planet or encounter hidden from the Deep Space Scanner")
+	if(lander.is_visible_to(null))
+		fail("A ship parked at a planet hidden from the Deep Space Scanner gave it away on a wall star map")
+	qdel(lander)
+	qdel(scanned_planet)
+	qdel(scanned_encounter)
+
+	// The round's own chart: its shuttles keep their trips and consoles
+	var/datum/overmap/sector = SSovermap?.overmap
+	if(!sector || sector.navigable)
+		return // The Odyssey flies its chart; overmap_ship_trip tests that
+	for(var/datum/overmap_object/ship/S in sector.ships)
+		if(!S.shuttle)
+			continue
+		for(var/obj/docking_port/destination/D in S.shuttle.docking_ports)
+			if(S.wants_transit(D))
+				fail("[S.shuttle.name] would cross the chart to [D.areaname] instead of flying on its own time")
+				break
+		for(var/obj/machinery/computer/shuttle_control/C in S.shuttle.control_consoles)
+			if(C.get_overmap_ship())
+				fail("[S.shuttle.name]'s console would show a star map instead of its destinations")
+				break
+
+	// A station map's chart has the station on it, and a wall map there marks it
+	var/datum/overmap/station/station_sector = sector
+	if(!istype(station_sector))
+		return
+	var/datum/overmap_object/poi/site/station = station_sector.station
+	if(!station)
+		fail("The station isn't on the chart")
+		return
+	if(station_sector.base_vlevel(map.zMainStation)?.overmap_poi != station)
+		fail("The station's z-level doesn't lead to its place on the chart")
+	if(!(station.sprite in icon_states('icons/ui/overmap/overmap.dmi')))
+		fail("The station's star map sprite \"[station.sprite]\" isn't in icons/ui/overmap/overmap.dmi")
+	var/list/payload = overmap_chart_payload(null, here = station)
+	if(payload["here_id"] != station.id || payload["self_id"])
+		fail("A wall star map on the station should mark the station, and follow no ship")

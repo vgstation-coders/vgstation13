@@ -18,6 +18,18 @@
 
 	flags = FPRINT | PROXMOVE
 
+// The tanks and the device point back at the valve, so they go with it.
+/obj/item/device/transfer_valve/Destroy()
+	if(attached_device)
+		var/obj/item/device/assembly/A = attached_device
+		if(istype(A))
+			A.holder = null
+		QDEL_NULL(attached_device)
+	QDEL_NULL(tank_one)
+	QDEL_NULL(tank_two)
+	attacher = null
+	..()
+
 /obj/item/device/transfer_valve/examine(mob/user)
 	..()
 	if(damaged)

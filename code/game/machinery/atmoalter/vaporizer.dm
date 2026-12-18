@@ -12,6 +12,7 @@
 	flags = OPENCONTAINER | NOREACT
 	stat = NOPOWER
 	req_access = list(access_atmospherics)
+	ui_while_inoperable = TRUE //Screen displays unpowered state
 
 	var/obj/item/weapon/reagent_containers/glass/beaker/noreact/large/mixing_chamber = null //We can't just use a holder because the machine is NOREACT,
 																					//we need an internal holder without that flag.
@@ -55,7 +56,6 @@
 		return
 	if(mixrate)
 		reagents.trans_id_to(mixing_chamber,VAPORSALT,mixrate)
-		nanomanager.update_uis(src)
 	if(mixing_chamber.reagents.get_reagent_amount(VAPORSALT)>50)
 		//We're not supposed to have more than 50u
 		visible_message("<span class='notice'>\The [src]'s centrifugal limiter begins to whirr...</span>")
@@ -65,13 +65,12 @@
 		var/target_value = mixing_chamber.reagents.get_reagent_amount(VAPORSALT)*0.01
 		handle_tanks(target_value*mixratio,OXYGEN)
 		handle_tanks(target_value*(100-mixratio),NITROGEN)
-		nanomanager.update_uis(src)
 	use_power(power_use_this_tick)
 
 /obj/machinery/vaporizer/proc/force_reaction()
 	mixing_chamber.flags &= ~NOREACT
 	mixing_chamber.reagents.handle_reactions()
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/vaporizer/proc/handle_tanks(var/target, var/rid)
 	if(stat & (FORCEDISABLE|BROKEN|NOPOWER))
@@ -103,7 +102,7 @@
 	return attack_hand(user)
 
 /obj/machinery/vaporizer/attack_hand(var/mob/user as mob)
-	return ui_interact(user)
+	return tgui_interact(user)
 
 /obj/machinery/vaporizer/attackby(obj/item/weapon/W, mob/living/user)
 	if(isID(W)||isPDA(W) && (emagged || allowed(user)))
@@ -112,18 +111,20 @@
 		update_icon()
 	else
 		..()
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
-/obj/machinery/vaporizer/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/vaporizer/tgui_interact(mob/user, datum/tgui/ui)
 	if (gcDestroyed || !get_turf(src) || !anchored)
-		if(!ui)
-			ui = nanomanager.get_open_ui(user, src, ui_key)
-		if(ui)
-			ui.close()
+		SStgui.close_user_uis(user, src)
 		return
 
-	// this is the data which will be sent to the ui
-	var/data[0]
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "Vaporizer", "Industrial Vaporizer")
+		ui.open()
+
+/obj/machinery/vaporizer/ui_data(mob/user)
+	var/list/data = list()
 	data["name"] = name
 	data["powered"] = !(stat & NOPOWER)
 	data["tankVolume"] = reagents.total_volume
@@ -133,58 +134,58 @@
 	data["awaiting_ID"] = screen
 	data["unlocked"] = unlocked
 	data["powerConsumption"] = power_use_this_tick
+	return data
 
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "vaporizer.tmpl", "Industrial Vaporizer", 500, 390)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// auto update every Master Controller tick
-		//ui.set_auto_update(1)
-
-/obj/machinery/vaporizer/Topic(href, href_list)
-	if(..())
+/obj/machinery/vaporizer/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
 		return
+	if(stat & (BROKEN|FORCEDISABLE))
+		return TRUE
+
 	if(!isturf(loc))
-		return //We're most likely inside the collapsed vaporizer
+		return TRUE //We're most likely inside the collapsed vaporizer
 	if(!unlocked && !emagged)
 		to_chat(usr,"<span class='warning'>The interface is locked.</span>")
-		return
+		return TRUE
 
-	if(href_list["toggle"])
-		toggle_power()
-		investigation_log(I_ATMOS, "had its valve [on ? "opened" : "closed"] by [key_name(usr)].")
-	if(href_list["set_mixrate"])
-		mixrate = input("New mix rate", "Units of vapor salts per tick: ", mixrate) as num
-		mixrate = round(clamp(mixrate, 0, 50))
-	if(href_list["set_mixratio"])
-		mixratio = input("New mix ratio", "Percentage of oxygen to synthesize: ", mixratio) as num
-		mixratio = round(clamp(mixratio, 0, 100))
-	if(href_list["prepare_dump"])
-		if(!screen && !allowed(usr)) //This is pretty much only to dump now
-			return
-		screen = !screen //Unauth inviduals can hit back.
-	if(href_list["dump_contents"])
-		if(!screen) //No href exploits
-			return
-		reagents.clear_reagents()
-		mixing_chamber.reagents.clear_reagents()
-		screen = 0
-	if(href_list["force"])
-		force_reaction()
-	if(href_list["collapse"])
-		screen = 0
-		if(!collapse())
-			to_chat(usr,"<span class='warning'>\The [src] must be off and unlocked to collapse.</span>")
+	switch(action)
+		if("toggle")
+			toggle_power()
+			investigation_log(I_ATMOS, "had its valve [on ? "opened" : "closed"] by [key_name(usr)].")
+		if("set_mixrate")
+			var/new_rate = tgui_input_number(usr, "Units of vapor salts per tick:", "New mix rate", mixrate, 50, 0)
+			if(isnull(new_rate)) // cancelled
+				return TRUE
+			mixrate = round(clamp(new_rate, 0, 50))
+		if("set_mixratio")
+			var/new_ratio = tgui_input_number(usr, "Percentage of oxygen to synthesize:", "New mix ratio", mixratio, 100, 0)
+			if(isnull(new_ratio)) // cancelled
+				return TRUE
+			mixratio = round(clamp(new_ratio, 0, 100))
+		if("prepare_dump")
+			if(!screen && !allowed(usr)) //This is pretty much only to dump now
+				return TRUE
+			screen = !screen //Unauth inviduals can hit back.
+		if("dump_contents")
+			if(!screen) //No href exploits
+				return TRUE
+			reagents.clear_reagents()
+			mixing_chamber.reagents.clear_reagents()
+			screen = 0
+		if("force")
+			force_reaction()
+		if("collapse")
+			screen = 0
+			if(!collapse())
+				to_chat(usr,"<span class='warning'>\The [src] must be off and unlocked to collapse.</span>")
+		else
+			return FALSE
+
 	add_fingerprint(usr)
 	update_icon()
-	nanomanager.update_uis(src)
-	return 1
+	SStgui.update_uis(src)
+	return TRUE
 
 /obj/machinery/vaporizer/power_change()
 	..()
@@ -206,7 +207,7 @@
 	stat |= NOPOWER
 	power_change()
 	screen = 0 //Return to main screen
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 	return 1
 
 /obj/item/vaporizer
@@ -233,3 +234,4 @@
 	folded.power_change()
 	folded = null
 	qdel(src)
+

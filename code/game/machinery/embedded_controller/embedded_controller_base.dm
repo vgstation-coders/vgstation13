@@ -145,10 +145,7 @@
 		return
 	if(build<2)
 		return 1
-	src.ui_interact(user)
-
-/obj/machinery/embedded_controller/ui_interact()
-	return
+	src.tgui_interact(user)
 
 /obj/machinery/embedded_controller/radio
 	icon = 'icons/obj/airlock_machines.dmi'
