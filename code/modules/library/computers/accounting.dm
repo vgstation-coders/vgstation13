@@ -37,13 +37,17 @@
 		return
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))
 		return
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/machinery/computer/accounting/ui_interact(mob/user, ui_key="main", datum/nanoui/ui=null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/computer/accounting/tgui_interact(mob/user, datum/tgui/ui)
 	user.set_machine(src)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "Accounting", src.name)
+		ui.open()
 
-	var/data[0]
-	data["src"] = "\ref[src]"
+/obj/machinery/computer/accounting/ui_data(mob/user)
+	var/list/data = list()
 	data["savings"] = savings
 	data["oldgood"] = oldgood
 	data["oldquery"] = oldquery
@@ -52,31 +56,28 @@
 	data["subtrahend"] = subtrahend
 	data["currentqueryname"] = currentqueryname
 	data["nextquery"] = "[nextmin] - [nextsub]"
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "accounting.tmpl", src.name, 600, 500)
-		ui.set_initial_data(data)
-		ui.open()
+	return data
 
-/obj/machinery/computer/accounting/Topic(href, href_list)
-	if(..())
-		return 1
+/obj/machinery/computer/accounting/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+
 	if(!allowed(usr))
 		to_chat(usr, "<span class='warning'>You do not have accounting clearance.</span>")
-		return
-	if(href_list["reg"])
+		return TRUE
+	if(action == "reg")
 		if(!in_range(src, usr))
-			return 1
-		var/sol = text2num(href_list["reg"])
+			return TRUE
+		var/sol = text2num(params["reg"])
 		if(isnull(sol))
 			visible_message("<span class='warning'>[src] buzzes rudely.</span>")
 			playsound(src, 'sound/machines/buzz-two.ogg', 50, 0)
-			return 1
+			return TRUE
 		solve_query(sol)
 		if(!(usr.name in contributors))
 			contributors += usr.name
-	nanomanager.update_uis(src)
-	return 1
+	return TRUE
 
 /obj/machinery/computer/accounting/proc/solve_query(var/sol)
 	playsound(loc, "sound/effects/typing[pick(1,2,3)].ogg", 50, 1)
@@ -101,7 +102,7 @@
 	minuend = nextmin
 	subtrahend = nextsub
 	generatenext()
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/computer/accounting/proc/new_cycle()
 	if(!savings)
@@ -124,7 +125,7 @@
 	oldentry = null
 	contributors.Cut()
 	entryinfo = "<big>Accounting Report</big><BR>"
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/computer/accounting/proc/buildname()
 	var/firstpart = pick(list("coordination on", "water resource", "geothermal", "miscellaneous", "programmatic",

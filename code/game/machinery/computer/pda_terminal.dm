@@ -65,7 +65,7 @@
 			pda_device = user_pda
 			update_icon()
 
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 	attack_hand(user)
 
 /obj/machinery/computer/pda_terminal/attack_paw(var/mob/user)
@@ -86,32 +86,30 @@
 			to_chat(usr, "There is nothing to remove from the console.")
 		return
 
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/machinery/computer/pda_terminal/ui_interact(mob/user, ui_key="main", datum/nanoui/ui=null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/computer/pda_terminal/tgui_interact(mob/user, datum/tgui/ui)
 	user.set_machine(src)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "PdaTerminal", src.name)
+		ui.open()
 
-	var/data[0]
+/obj/machinery/computer/pda_terminal/ui_data(mob/user)
+	var/list/data = list()
 	data["src"] = "\ref[src]"
 	data["pda_name"] = pda_device ? pda_device.name : "-----"
 	data["pda_owner"] = pda_device && pda_device.owner ? pda_device.owner : "Unknown"
 	data["has_pda_device"] = !!pda_device
 	data["pda_apps"] = format_apps(pda_device)
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "pda_terminal.tmpl", src.name, 800, 700)
-		ui.set_initial_data(data)
-		ui.open()
+/obj/machinery/computer/pda_terminal/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
-/obj/machinery/computer/pda_terminal/Topic(href, href_list)
-	if(..())
-		return 1
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
-	switch(href_list["choice"])
+	switch(action)
 		if ("pda_device")
 			if (pda_device)
 				if(ishuman(usr))
@@ -128,10 +126,11 @@
 					if(usr.drop_item(I, src))
 						pda_device = I
 			update_icon()
+			return TRUE
 
 		if ("purchase")
 			if (pda_device)
-				var/app_name = href_list["chosen_app"]
+				var/app_name = params["chosen_app"]
 
 				var/datum/pda_app/appdatum
 
@@ -144,7 +143,7 @@
 				if(!appdatum)
 					to_chat(usr, "[bicon(src)]<span class='warning'>An error occured while trying to download: \"[app_name]\"</span>")
 					flick("pdaterm-problem", src)
-					return
+					return TRUE
 
 				if(istype(usr, /mob/living))
 					var/obj/item/weapon/card/card = usr.get_card()
@@ -162,6 +161,7 @@
 					else
 						to_chat(usr, "[bicon(src)]<span class='warning'>No ID detected. Cannot proceed with the purchase.</span>")
 						flick("pdaterm-problem", src)
+			return TRUE
 
 		if ("new_pda")
 			if(istype(usr, /mob/living))
@@ -183,7 +183,9 @@
 				else
 					to_chat(usr, "[bicon(src)]<span class='warning'>No ID detected. Cannot proceed with the purchase.</span>")
 					flick("pdaterm-problem", src)
-	return 1
+			return TRUE
+
+	return FALSE
 
 /obj/machinery/computer/pda_terminal/connect_account(var/mob/user,var/obj/item/weapon/card/W,var/appdatum)
 	if(istype(W))

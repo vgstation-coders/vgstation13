@@ -22,7 +22,7 @@
 	var/custom = 0
 	var/useramount = 30 // Last used amount
 	var/required_quirk = MODULE_CAN_HANDLE_CHEMS
-	var/template_path = "chem_dispenser.tmpl"
+	var/ui_variant = "chem"
 	var/list/slime_reagents = list("black" = DSYRUP, "pyrite" = COLORFUL_REAGENT)
 	var/list/dispensable_reagents = list(
 		HYDROGEN,
@@ -121,7 +121,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	energy = min(energy + rechargerate, max_energy)
 	if(energy != oldenergy)
 		use_power(3000) // This thing uses up alot of power (this is still low as shit for creating reagents from thin air)
-		nanomanager.update_uis(src) // update all UIs attached to src
+		SStgui.update_uis(src) // update all UIs attached to src
 
 /obj/machinery/chem_dispenser/power_change()
 	if(powered())
@@ -129,7 +129,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	else
 		spawn(rand(0, 15))
 			stat |= NOPOWER
-	nanomanager.update_uis(src) // update all UIs attached to src
+	SStgui.update_uis(src) // update all UIs attached to src
 
 /obj/machinery/chem_dispenser/emag_act()
 	..()
@@ -191,35 +191,31 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 /obj/machinery/chem_dispenser/blob_act()
 	if (prob(50))
 		qdel(src)
-
- /**
-  * The ui_interact proc is used to open and update Nano UIs
-  * If ui_interact is not used then the UI will not update correctly
-  * ui_interact is currently defined for /atom/movable
-  *
-  * @param user /mob The mob who is interacting with this ui
-  * @param ui_key string A string key to use for this ui. Allows for multiple unique uis on one obj/mob (defaut value "main")
-  * @param ui /datum/nanoui This parameter is passed by the nanoui process() proc when updating an open ui
-  *
-  * @return nothing
-  */
-/obj/machinery/chem_dispenser/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/chem_dispenser/tgui_interact(mob/user, datum/tgui/ui)
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return
 	if((user.stat && !isobserver(user)) || user.restrained())
 		return
 	if(!chemical_reagents_list || !chemical_reagents_list.len)
 		return
-	// this is the data which will be sent to the ui
-	var/data[0]
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "ChemDispenser", "[src.name]")
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/chem_dispenser/ui_data(mob/user)
+	var/list/data = list()
 	data["amount"] = amount
 	data["energy"] = energy
 	data["maxEnergy"] = max_energy
 	data["isBeakerLoaded"] = container ? 1 : 0
 	data["custom"] = custom
+	data["glass"] = 0
+	data["ui_variant"] = ui_variant
 
-	var containerContents[0]
-	var containerCurrentVolume = 0
+	var/list/containerContents = list()
+	var/containerCurrentVolume = 0
 	if(container && container.reagents && container.reagents.reagent_list.len)
 		for(var/datum/reagent/R in container.reagents.reagent_list)
 			var/reg_name = R.name
@@ -231,7 +227,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 				if (vaccines == "")
 					vaccines = "blank"
 				reg_name = "[reg_name] ([vaccines])"
-			containerContents.Add(list(list("name" = reg_name, "volume" = R.volume))) // list in a list because Byond merges the first list...
+			containerContents.Add(list(list("name" = reg_name, "volume" = R.volume)))
 			containerCurrentVolume += R.volume
 	data["beakerContents"] = containerContents
 
@@ -242,55 +238,58 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 		data["beakerCurrentVolume"] = null
 		data["beakerMaxVolume"] = null
 
-	var chemicals[0]
+	var/list/chemicals = list()
 	for (var/re in dispensable_reagents)
 		var/datum/reagent/temp = chemical_reagents_list[re]
-		if(temp) //formats name because Space Mountain Wind and theoretically others in the future are too long
-			chemicals.Add(list(list("title" = copytext(temp.name,1,FORMAT_DISPENSER_NAME), "id" = temp.id, "commands" = list("dispense" = temp.id)))) // list in a list because Byond merges the first list...
+		if(temp)
+			chemicals.Add(list(list("title" = copytext(temp.name,1,FORMAT_DISPENSER_NAME), "id" = temp.id, "commands" = list("dispense" = temp.id))))
 	data["chemicals"] = chemicals
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, template_path, "[src.name]", 390, 630)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
+	return data
 
-/obj/machinery/chem_dispenser/Topic(href, href_list)
-	if(..())
+/obj/machinery/chem_dispenser/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
 		return
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))
-		return 0 // don't update UIs attached to this object
+		return TRUE
 
-	if(href_list["amount"])
-		if(href_list["amount"] == "0")
-			var/num = input("Enter desired output amount", "Amount", useramount) as num
-			if (num)
-				amount = round(text2num(num), 1)
-				custom = 1
+	if(action == "amount")
+		var/requested = text2num(params["amount"])
+		if(!isnum(requested))
+			return TRUE
+		var/max_amount = container ? container.volume : 100
+		if(!requested)
+			var/default_amount = clamp(useramount, 1, max_amount)
+			var/num = tgui_input_number(usr, "Enter desired output amount", "Amount", default_amount, max_amount, 1)
+			if(!can_act(usr))
+				return TRUE
+			// Old handler only committed a custom amount when the prompt returned
+			// a non-zero number; a cancelled or zero prompt left amount/custom alone.
+			if(num)
+				amount = round(num, 1)
+				custom = TRUE
 		else
-			custom = 0
-			amount = round(text2num(href_list["amount"]), 1)
+			custom = FALSE
+			amount = round(requested, 1)
 		amount = clamp(amount, 1, container ? container.volume : 100)
 		if (custom)
 			useramount = amount
+		add_fingerprint(usr)
+		return TRUE
 
-	if(href_list["dispense"])
-		dispense_reagent(href_list["dispense"], amount)
+	if(action == "dispense")
+		dispense_reagent(params["dispense"], amount)
+		add_fingerprint(usr)
+		return TRUE
 
-	if(href_list["ejectBeaker"])
+	if(action == "ejectBeaker")
 		if(container)
 			detach()
+		add_fingerprint(usr)
+		return TRUE
 
 	add_fingerprint(usr)
-	return 1 // update UIs attached to this object
+	return TRUE
 
 /obj/machinery/chem_dispenser/proc/dispense_reagent(reagent, amount)
 	if (dispensable_reagents.Find(reagent) && container != null)
@@ -350,7 +349,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 			AM.pixel_x = x_coord_to_nozzle(16) // put in the middle for now
 			update_icon()
 
-			nanomanager.update_uis(src) // update all UIs attached to src
+			SStgui.update_uis(src) // update all UIs attached to src
 			return TRUE
 		else
 			return FALSE
@@ -383,7 +382,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 			to_chat(user, "You add \the [D] to the machine!")
 			update_icon()
 
-			nanomanager.update_uis(src) // update all UIs attached to src
+			SStgui.update_uis(src) // update all UIs attached to src
 			return 1
 		else
 			to_chat(user, "You can't add \a [D] to the machine while the panel is open.")
@@ -409,7 +408,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 		if(!can_use(user))
 			return
 
-	ui_interact(user)
+	tgui_interact(user)
 
 /obj/machinery/chem_dispenser/update_icon()
 
@@ -610,7 +609,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	pass_flags = PASSTABLE
 	max_energy = 30
 	required_quirk = MODULE_CAN_HANDLE_FOOD
-	template_path = "condi_dispenser.tmpl"
+	ui_variant = "condiment"
 	dispensable_reagents = list(
 		SODIUMCHLORIDE,
 		BLACKPEPPER,

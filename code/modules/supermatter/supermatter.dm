@@ -656,17 +656,21 @@
 /obj/machinery/computer/supermatter/attack_hand(mob/user)
 	if(..())
 		return
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/machinery/computer/supermatter/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/computer/supermatter/tgui_interact(mob/user, datum/tgui/ui)
 	if (gcDestroyed || !get_turf(src) || !anchored)
-		if(!ui)
-			ui = nanomanager.get_open_ui(user, src, ui_key)
-		if(ui)
-			ui.close()
+		SStgui.close_user_uis(user, src)
 		return
 
-	var/data[0]
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "SupermatterMonitor", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/computer/supermatter/ui_data(mob/user)
+	var/list/data = list()
 	data["screen"] = screen
 	if(linked) //We really want to be linked, but the template can survive even without a link
 		data["id"] = linked.id_tag
@@ -691,19 +695,17 @@
 			if(sm_loc) //Otherwise it's nullspaced or something
 				cached_smlist.Add(list(list("type" =  SM.name, "id" = SM.id_tag, "location" = sm_loc.name)))
 		data["smlist"] = cached_smlist
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
 
-	if (!ui)
-		ui = new(user, src, ui_key, "supermatter.tmpl", name, 520, 340)
-		ui.set_initial_data(data)
-		ui.open()
-		ui.set_auto_update()
+	return data
 
-/obj/machinery/computer/supermatter/Topic(href, href_list)
+/obj/machinery/computer/supermatter/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
-		return .
-	if(href_list["list"])
+		return
+
+	if(action == "list")
 		screen = !screen
+	else
+		return FALSE
 
 	return TRUE

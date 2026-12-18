@@ -35,6 +35,11 @@
 		unpacking = new (src)
 	icon_state = "flatpack" //it gets changed in the crate code, so we reset it here
 
+/obj/structure/closet/crate/flatpack/Destroy()
+	QDEL_NULL(unpacking)
+	machine = null
+	return ..()
+
 /obj/structure/closet/crate/flatpack/update_icon()
 
 	if(!override_icon_state)

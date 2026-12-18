@@ -22,6 +22,8 @@
 	register_event(/event/after_move, src, /obj/item/device/hologram_projector/proc/update_ray)
 
 /obj/item/device/hologram_projector/Destroy()
+	// Destroy() moves us to nullspace, and update_ray() would make a new ray inside us
+	unregister_event(/event/after_move, src, /obj/item/device/hologram_projector/proc/update_ray)
 	if(holoperson)
 		QDEL_NULL(holoperson)
 	if(ray)

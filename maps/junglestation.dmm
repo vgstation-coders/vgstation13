@@ -8874,6 +8874,9 @@
 /area/science/xenobiology/specimen_3)
 "dfc" = (
 /obj/machinery/vending/groans,
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
 /turf/simulated/floor/wood,
 /area/crew_quarters)
 "dfd" = (
@@ -14802,6 +14805,10 @@
 	location = "Bar"
 	},
 /obj/machinery/hologram/holopad,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/unsimulated/floor/planetary/path/jungle_plated,
 /area/surface/jungle/zoned/outdoor_bar)
 "fiQ" = (
@@ -51216,6 +51223,10 @@
 	},
 /obj/structure/extinguisher_cabinet{
 	pixel_y = 28
+	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
 	},
 /turf/simulated/floor{
 	icon_state = "dark vault full"

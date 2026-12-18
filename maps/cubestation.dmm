@@ -30618,6 +30618,14 @@
 	icon_state = "bcircuitoff"
 	},
 /area/teleporter)
+"dOf" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
+/turf/simulated/floor,
+/area/hallway/secondary/entry)
 "dOo" = (
 /obj/machinery/door/airlock/engineering{
 	name = "Technical Storage";
@@ -46581,6 +46589,10 @@
 "fPg" = (
 /obj/structure/table,
 /obj/item/weapon/storage/lockbox/diskettebox,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "fPj" = (
@@ -53430,6 +53442,15 @@
 /area/maintenance/apmaint2{
 	name = "Spare SMES"
 	})
+"gLo" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor,
+/area/hallway/primary/central)
 "gLs" = (
 /obj/structure/window/reinforced{
 	dir = 4
@@ -115502,6 +115523,20 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/fsmaint)
+"oJg" = (
+/obj/machinery/light{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "escape";
+	dir = 4
+	},
+/area/hallway/secondary/exit)
 "oJh" = (
 /obj/machinery/alarm{
 	pixel_y = 25
@@ -121414,6 +121449,9 @@
 	pixel_x = 24
 	},
 /obj/item/weapon/storage/lockbox/diskettebox/large/full,
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
 /turf/simulated/floor{
 	dir = 5;
 	icon_state = "darkblue"
@@ -291937,7 +291975,7 @@ wQs
 hjv
 wya
 pov
-rFe
+dOf
 cCp
 wDk
 tja
@@ -304098,7 +304136,7 @@ mzL
 dsm
 kky
 wqz
-aSw
+gLo
 oFm
 iag
 dxu
@@ -330236,7 +330274,7 @@ jRh
 qLV
 alL
 qLV
-gdn
+oJg
 rjq
 uDG
 fAv

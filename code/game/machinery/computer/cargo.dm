@@ -8,6 +8,8 @@ For vending packs, see vending_packs.dm*/
 // returns an associate list of information needed for cargo consoles.  returns 0 if ID or account is missing
 
 #define ACCOUNT_DB_OFFLINE (!linked_db.activated || linked_db.stat & (BROKEN|NOPOWER|FORCEDISABLE))
+// How far world.time may move while a cargo prompt is open before the answer is discarded.
+#define SUPPLY_PROMPT_TIMEOUT 600
 #define MENTION_DB_OFFLINE to_chat(user, "<span class='warning'>Account database connection lost. Please retry.</span>")
 #define USE_ACCOUNT_ON_ID acc_info["account"] = user.get_worn_id_account(0, user)
 #define USE_CARGO_ACCOUNT acc_info["account"] = department_accounts["Cargo"]
@@ -205,7 +207,7 @@ For vending packs, see vending_packs.dm*/
 	user.set_machine(src)
 	post_signal("supply")
 
-	ui_interact(user)
+	tgui_interact(user)
 
 	onclose(user, "computer")
 
@@ -255,13 +257,17 @@ For vending packs, see vending_packs.dm*/
 	else
 		return ..()
 
-/obj/machinery/computer/supplycomp/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/computer/supplycomp/tgui_interact(mob/user, datum/tgui/ui)
 	if(!current_acct)
 		return
-	// data to send to ui
-	var/data[0]
-	// make assoc list for supply groups because either I'm retarded or nanoui is retarded
-	var/supply_group_data[0]
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "SupplyConsole", name)
+		ui.open()
+
+/obj/machinery/computer/supplycomp/ui_data(mob/user)
+	var/list/data = list()
+	var/list/supply_group_data = list()
 	for(var/i = 1; i <= all_supply_groups.len; i++)
 		supply_group_data.Add(list(list("category" = all_supply_groups[i])))
 	data["all_supply_groups"] = supply_group_data
@@ -270,11 +276,9 @@ For vending packs, see vending_packs.dm*/
 	data["sort_method"] = sort_method
 	data["supply_shuttle_timer"] = get_supply_shuttle_timer()
 
-	// list of packs we are displaying
-	var/packs_list[0]
+	var/list/packs_list = list()
 	for(var/set_name in SSsupply_shuttle.supply_packs)
 		var/datum/supply_packs/pack = SSsupply_shuttle.supply_packs[set_name]
-		// Check if the pack is allowed to be shown
 		if((pack.hidden && src.hacked) || (pack.contraband && src.can_order_contraband) || (!pack.contraband && !pack.hidden))
 			if(search_query)
 				if(findtext(pack.name, search_query))
@@ -282,7 +286,6 @@ For vending packs, see vending_packs.dm*/
 			else
 				if(last_viewed_group == pack.group)
 					packs_list.Add(list(list("name" = pack.name, "amount" = pack.amount, "cost" = pack.cost, "command1" = list("doorder" = "[set_name]0"), "command2" = list("doorder" = "[set_name]1"), "command3" = list("set_supply_info" = "[set_name]"))))
-					// command1 is for a single crate order, command2 is for multi crate order, command3 is for pack info
 	switch(sort_method)
 		if("Cost, Ascending")
 			cmp_field = "cost"
@@ -299,7 +302,7 @@ For vending packs, see vending_packs.dm*/
 		else
 			data["supply_packs"] = packs_list
 
-	var/requests_list[0]
+	var/list/requests_list = list()
 	for(var/set_name in SSsupply_shuttle.requestlist)
 		var/datum/supply_order/SO = set_name
 		if(SO)
@@ -308,14 +311,14 @@ For vending packs, see vending_packs.dm*/
 			requests_list.Add(list(list("ordernum" = SO.ordernum, "supply_type" = SO.object.name, "orderedby" = SO.orderedby, "authorized_name" = SO.authorized_name, "comment" = SO.comment, "command1" = list("confirmorder" = SO.ordernum), "command2" = list("rreq" = SO.ordernum))))
 	data["requests"] = requests_list
 
-	var/orders_list[0]
+	var/list/orders_list = list()
 	for(var/set_name in SSsupply_shuttle.shoppinglist)
 		var/datum/supply_order/SO = set_name
 		if(SO)
 			orders_list.Add(list(list("ordernum" = SO.ordernum, "supply_type" = SO.object.name, "orderedby" = SO.orderedby, "authorized_name" = SO.authorized_name, "comment" = SO.comment)))
 	data["orders"] = orders_list
 
-	var/centcomm_list[0]
+	var/list/centcomm_list = list()
 	for(var/datum/centcomm_order/O in SSsupply_shuttle.centcomm_orders)
 		var/displayworth = O.worth
 		if (isnum(O.worth))
@@ -324,14 +327,14 @@ For vending packs, see vending_packs.dm*/
 	data["centcomm_orders"] = centcomm_list
 
 	data["forwarding"] = SSsupply_shuttle.forwarding_on
-	var/forward_list[0]
+	var/list/forward_list = list()
 	for(var/datum/cargo_forwarding/CF in SSsupply_shuttle.cargo_forwards)
 		var/displayworth = CF.worth
 		if (isnum(CF.worth))
 			displayworth = "[CF.worth]$"
-		var/timeleft = CF.time_created && CF.time_limit ? ((CF.time_created + (CF.time_limit MINUTES)) - world.time) : 0 // Should never see 0 but just in case
-		var/mm = text2num(time2text(timeleft, "mm")) // Set the minute
-		var/ss = text2num(time2text(timeleft, "ss")) // Set the second
+		var/timeleft = CF.time_created && CF.time_limit ? ((CF.time_created + (CF.time_limit MINUTES)) - world.time) : 0
+		var/mm = text2num(time2text(timeleft, "mm"))
+		var/ss = text2num(time2text(timeleft, "ss"))
 		var/weighedtext = CF.weighed ? "Yes" : "No"
 		var/stampedtext = "No"
 		if(CF.associated_manifest)
@@ -345,8 +348,6 @@ For vending packs, see vending_packs.dm*/
 		data["name_of_source_account"] = account.owner_name
 		data["authorized_name"] = current_acct["authorized_name"]
 		data["money"] = account.fmtBalance()
-	data["send"] = list("send" = 1)
-	data["forward"] = list("forward" = 1)
 	data["moving"] = SSsupply_shuttle.moving
 	data["at_station"] = SSsupply_shuttle.at_station
 	data["show_permissions"] = permissions_screen
@@ -359,54 +360,45 @@ For vending packs, see vending_packs.dm*/
 
 	data["hacked"] = can_order_contraband
 	data["screen"] = screen
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "supply_console.tmpl", name, 600, 800)
-		ui.set_initial_data(data)
-		ui.open()
-
-/obj/machinery/computer/supplycomp/Topic(href, href_list)
-	if(..())
-		return 1
+/obj/machinery/computer/supplycomp/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 	add_fingerprint(usr)
 	if(current_acct_override)
 		current_acct = current_acct_override
 	else
 		current_acct = get_account_info(usr, linked_db)
-	var/idname
-	var/datum/money_account/account
-	if(!current_acct && !href_list["close"])
-		return
-	else
-		idname = current_acct["idname"]
-		account = current_acct["account"]
-	//Handle access and requisitions
-	if(href_list["permissions"])
+	if(!current_acct)
+		return TRUE
+	var/idname = current_acct["idname"]
+	var/datum/money_account/account = current_acct["account"]
+
+	if(action == "permissions")
 		if(!permissions_screen && pin_query(usr))
 			permissions_screen = TRUE
 		else
 			permissions_screen = FALSE
-		return 1
-	//Handle cargo crate forwarding
-	if(href_list["forward"])
+		return TRUE
+
+	if(action == "forward")
 		SSsupply_shuttle.forwarding_on = !SSsupply_shuttle.forwarding_on
-		return 1
-	//Calling the shuttle
-	else if(href_list["send"])
+		return TRUE
+
+	if(action == "send")
 		if(!map.linked_to_centcomm)
 			to_chat(usr, "<span class='warning'>You aren't able to establish contact with central command, so the shuttle won't move.</span>")
 		else if(!SSsupply_shuttle.can_move())
 			to_chat(usr, "<span class='warning'>For safety reasons the automated supply shuttle cannot transport sapient organisms, classified nuclear weaponry or homing beacons.</span>")
 		else if(!check_restriction(usr))
 			to_chat(usr, "<span class='warning'>Your credentials were rejected by the current permissions protocol.</span>")
-
 		else if(SSsupply_shuttle.at_station)
-			//check to see if there are unprocessed forwards and warn if so
 			if(SSsupply_shuttle.cargo_forwards.len)
 				var/unfinished_forwards = check_forwards()
-				if(unfinished_forwards && alert(usr, "There are crate forwards that are not present, stamped, and weighed. Send the shuttle back anyway?", "Forwarding Warning", "Yes", "No") == "No")
-					return 1
+				if(unfinished_forwards && tgui_alert(usr, "There are crate forwards that are not present, stamped, and weighed. Send the shuttle back anyway?", "Forwarding Warning", list("Yes", "No")) == "No")
+					return TRUE
 
 			SSsupply_shuttle.moving = -1
 			SSsupply_shuttle.sell()
@@ -430,37 +422,36 @@ For vending packs, see vending_packs.dm*/
 			SSsupply_shuttle.buy()
 			SSsupply_shuttle.eta_timeofday = (world.timeofday + SSsupply_shuttle.movetime) % 864000
 			post_signal("supply")
-		return 1
-	else if (href_list["doorder"])
+		return TRUE
+
+	if(action == "doorder")
 		if(world.time < reqtime)
 			for(var/mob/V in hearers(src))
 				V.show_message("<b>[src]</b>'s monitor flashes, \"[world.time - reqtime] seconds remaining until another requisition form may be printed.\"")
-			return
+			return TRUE
 
-		var/pack_name = copytext(href_list["doorder"], 1, -1)
-		var/multi = text2num(copytext(href_list["doorder"], -1))
+		var/pack_name = copytext(params["doorder"], 1, -1)
+		var/multi = text2num(copytext(params["doorder"], -1))
 		if(!isnum(multi))
-			return
-		//Find the correct supply_pack datum
+			return TRUE
 		var/datum/supply_packs/P = SSsupply_shuttle.supply_packs[pack_name]
 		if(!istype(P))
-			return
+			return TRUE
 
 		if(current_acct["check"] && charge_flow_verify_security(linked_db, current_acct["card"], usr, account) != CARD_CAPTURE_SUCCESS)
 			to_chat(usr, "<span class='warning'>Security violation when attempting to authenticate with bank account.</span>")
-			return
+			return TRUE
 
 		var/crates = 1
 		if(multi)
-			var/tempcount = input(usr, "Amount:", "How many crates?", "0") as num
-			crates = clamp(round(text2num(tempcount)), 1, 20)
-			if(text2num(tempcount) == 0)
-				return
+			var/tempcount = tgui_input_number(usr, "How many crates?", "Amount:", 0, 20, 1)
+			if(!tempcount)
+				return TRUE
+			crates = clamp(round(tempcount), 1, 20)
 
 		if(!account)
 			to_chat(usr, "<span class='warning'>No account linked: unable to process transaction!</span>")
-			return
-		// Calculate money tied up in requests
+			return TRUE
 		var/total_money_req = 0
 		for(var/i = 1; i <= length(SSsupply_shuttle.requestlist); i++)
 			var/datum/supply_order/R = SSsupply_shuttle.requestlist[i]
@@ -471,24 +462,23 @@ For vending packs, see vending_packs.dm*/
 				var/datum/supply_packs/R_pack = R.object
 				if(R_pack)
 					total_money_req += R_pack.cost
-		// check they can afford the order
 		if(P.cost * crates + total_money_req > account.money)
 			var/max_crates = round((account.money - total_money_req) / P.cost)
 			if(max_crates > 0)
 				to_chat(usr, "<span class='warning'>You can only afford [max_crates] crate[max_crates == 1 ? "" : "s"].</span>")
 			else
 				to_chat(usr, "<span class='warning'>You cannot afford any crates.</span>")
-			return
-		var/timeout = world.time + 600
-		var/reason = stripped_input(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN)
-		if(world.time > timeout)
-			return
+			return TRUE
+		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
+		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN,FALSE,FALSE)
+		if(world.time > timeout || isnull(reason))
+			return TRUE
+		reason = strip_html_simple(reason, REASON_LEN)
 		if(!reason)
-			return
+			return TRUE
 		if(printordermanifests)
 			new /obj/item/weapon/paper/request_form(loc, current_acct, P, crates, reason)
 		reqtime = (world.time + 5) % 1e5
-		//make our supply_order datum
 		for(var/i in 1 to crates)
 			SSsupply_shuttle.ordernum++
 			var/datum/supply_order/O = new /datum/supply_order()
@@ -501,9 +491,9 @@ For vending packs, see vending_packs.dm*/
 
 			SSsupply_shuttle.requestlist += O
 
-			if(!SSsupply_shuttle.restriction) //If set to 0 restriction, auto-approve
+			if(!SSsupply_shuttle.restriction)
 				SSsupply_shuttle.confirm_order(O,usr,SSsupply_shuttle.requestlist.len)
-		if(usr.reagents?.has_reagent(CARGONANOBOTS,10)) //TODO: merge some of the code with the order comp so that there's less copy pasting
+		if(usr.reagents?.has_reagent(CARGONANOBOTS,10))
 			for(var/i in 1 to rand(1,ceil(usr.reagents.get_reagent_amount(CARGONANOBOTS)/10)))
 				var/datum/supply_packs/P2 = SSsupply_shuttle.supply_packs[pick("Combat shotguns","High-Tech energy weapons","Security weapons")]
 				if(!P2)
@@ -518,13 +508,13 @@ For vending packs, see vending_packs.dm*/
 				O.comment = pick("Hail cargonia!","Secession.","Overthrowal of security.","Greytide stationwide!")
 				SSsupply_shuttle.requestlist += O
 				stat_collection.crates_ordered++
-				SSsupply_shuttle.confirm_order(O,usr,SSsupply_shuttle.requestlist.len) //Position: last
-		return 1
-	else if(href_list["confirmorder"])
-		//Find the correct supply_order datum
+				SSsupply_shuttle.confirm_order(O,usr,SSsupply_shuttle.requestlist.len)
+		return TRUE
+
+	if(action == "confirmorder")
 		if(!check_restriction(usr))
-			return
-		var/ordernum = text2num(href_list["confirmorder"])
+			return TRUE
+		var/ordernum = text2num(params["confirmorder"])
 		var/datum/supply_order/O
 		for(var/i=1, i<=SSsupply_shuttle.requestlist.len, i++)
 			var/datum/supply_order/SO = SSsupply_shuttle.requestlist[i]
@@ -533,96 +523,105 @@ For vending packs, see vending_packs.dm*/
 				SSsupply_shuttle.confirm_order(O,usr,i)
 				O.OnConfirmed(usr)
 				break
-		return 1
-	else if (href_list["rreq"])
+		return TRUE
+
+	if(action == "rreq")
 		if(!check_restriction(usr))
-			return
-		var/ordernum = text2num(href_list["rreq"])
+			return TRUE
+		var/ordernum = text2num(params["rreq"])
 		for(var/i=1, i<=SSsupply_shuttle.requestlist.len, i++)
 			var/datum/supply_order/SO = SSsupply_shuttle.requestlist[i]
 			if(SO.ordernum == ordernum)
 				SSsupply_shuttle.requestlist.Cut(i,i+1)
 				break
-		return 1
-	else if (href_list["last_viewed_group"])
-		last_viewed_group = href_list["last_viewed_group"]
+		return TRUE
+
+	if(action == "last_viewed_group")
+		last_viewed_group = params["last_viewed_group"]
 		last_viewed_packinfo = "None"
 		search_query = null
-		return 1
-	else if (href_list["set_supply_info"])
-		last_viewed_packinfo = href_list["set_supply_info"]
-		return 1
-	else if (href_list["search"])
-		var/timeout = world.time + 600
-		var/query = stripped_input(usr,"Name of the crate you're looking for?","Search Query:","")
+		return TRUE
+
+	if(action == "set_supply_info")
+		last_viewed_packinfo = params["set_supply_info"]
+		return TRUE
+
+	if(action == "search")
+		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
+		var/query = tgui_input_text(usr,"Name of the crate you're looking for?","Search Query:","",MAX_MESSAGE_LEN,FALSE,FALSE)
+		if(world.time > timeout || isnull(query) || !can_act(usr))
+			return TRUE
+		query = strip_html_simple(query, MAX_MESSAGE_LEN)
 		if(!query)
-			return
-		if(world.time > timeout)
-			return
+			return TRUE
 		search_query = query
 		last_viewed_group = "Search"
 		last_viewed_packinfo = "None"
-		return 1
-	else if (href_list["sort"])
+		return TRUE
+
+	if(action == "sort")
 		var/list/sort_methods_available = list("Default", "Alphabetical, Ascending", "Alphabetical, Descending", "Cost, Ascending", "Cost, Descending")
-		sort_method = input(usr, "What sort method do you want to use?", "[src]") as anything in sort_methods_available
-		return 1
-	else if (href_list["access_restriction"])
+		var/chosen_sort = tgui_input_list(usr, "What sort method do you want to use?", "[src]", sort_methods_available)
+		if(can_act(usr))
+			sort_method = chosen_sort
+		return TRUE
+
+	if(action == "access_restriction")
 		if(!check_restriction(usr))
-			return
-		SSsupply_shuttle.restriction = text2num(href_list["access_restriction"])
-		return 1
-	else if (href_list["access_ccrequests"])
+			return TRUE
+		SSsupply_shuttle.restriction = text2num(params["access_restriction"])
+		return TRUE
+
+	if(action == "access_ccrequests")
 		if(!check_restriction(usr))
-			return
-		printccrequests = text2num(href_list["access_ccrequests"])
-		return 1
-	else if (href_list["access_ordermanifests"])
+			return TRUE
+		printccrequests = text2num(params["access_ccrequests"])
+		return TRUE
+
+	if(action == "access_ordermanifests")
 		if(!check_restriction(usr))
-			return
-		printordermanifests = text2num(href_list["access_ordermanifests"])
-		return 1
-	else if (href_list["access_shuttlemanifests"])
+			return TRUE
+		printordermanifests = text2num(params["access_ordermanifests"])
+		return TRUE
+
+	if(action == "access_shuttlemanifests")
 		if(!check_restriction(usr))
-			return
-		printshuttlemanifests = text2num(href_list["access_shuttlemanifests"])
-		return 1
-	else if (href_list["requisition_status"])
+			return TRUE
+		printshuttlemanifests = text2num(params["access_shuttlemanifests"])
+		return TRUE
+
+	if(action == "requisition_status")
 		if(!check_restriction(usr))
-			return
-		SSsupply_shuttle.requisition = text2num(href_list["requisition_status"])
+			return TRUE
+		SSsupply_shuttle.requisition = text2num(params["requisition_status"])
 		if(current_acct_override)
 			current_acct = current_acct_override
 		else
 			current_acct = get_account_info(usr, linked_db)
-		return 1
-	else if (href_list["screen"])
+		return TRUE
+
+	if(action == "screen")
 		if(!check_restriction(usr))
-			return
-		var/result = text2num(href_list["screen"])
+			return TRUE
+		var/result = text2num(params["screen"])
 		if(result == SCR_MAIN || result == SCR_CENTCOM || result == SCR_FORWARD)
 			screen = result
-		return 1
-	else if (href_list["updateclock"])
-		return 1
-	else if (href_list["printreq"])
+		return TRUE
+
+	if(action == "printreq")
 		if(!check_restriction(usr))
-			return
+			return TRUE
 		if(world.time < last_print+1)
-			return
+			return TRUE
 		for(var/datum/centcomm_order/O in SSsupply_shuttle.centcomm_orders)
-			if(O.id == text2num(href_list["printreq"]))
+			if(O.id == text2num(params["printreq"]))
 				O.generate_form(loc)
 				last_print = world.time
 				say("Printed request #[O.id].")
 				break
-		return 1
-	else if (href_list["close"])
-		current_acct = null
-		current_acct_override = null
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
+		return TRUE
+
+	return FALSE
 
 /obj/machinery/computer/supplycomp/proc/post_signal(var/command)
 
@@ -739,17 +738,21 @@ For vending packs, see vending_packs.dm*/
 	else
 		current_acct = get_account_info(user, linked_db)
 	user.set_machine(src)
-	ui_interact(user)
+	tgui_interact(user)
 	onclose(user, "computer")
 	return
 
-/obj/machinery/computer/ordercomp/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/computer/ordercomp/tgui_interact(mob/user, datum/tgui/ui)
 	if(!current_acct)
 		return
-	// ui data
-	var/data[0]
-	// make assoc list for supply groups because either I'm retarded or nanoui is retarded
-	var/supply_group_data[0]
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "OrderConsole", name)
+		ui.open()
+
+/obj/machinery/computer/ordercomp/ui_data(mob/user)
+	var/list/data = list()
+	var/list/supply_group_data = list()
 	for(var/i = 1; i <= all_supply_groups.len; i++)
 		supply_group_data.Add(list(list("category" = all_supply_groups[i])))
 	data["all_supply_groups"] = supply_group_data
@@ -757,8 +760,7 @@ For vending packs, see vending_packs.dm*/
 	data["supply_pack_info"] = set_supply_pack_info(last_viewed_packinfo, user)
 	data["sort_method"] = sort_method
 
-	// current supply group packs being displayed
-	var/packs_list[0]
+	var/list/packs_list = list()
 	for(var/set_name in SSsupply_shuttle.supply_packs)
 		var/datum/supply_packs/pack = SSsupply_shuttle.supply_packs[set_name]
 		if(!pack.contraband && !pack.hidden)
@@ -768,7 +770,6 @@ For vending packs, see vending_packs.dm*/
 			else
 				if(last_viewed_group == pack.group)
 					packs_list.Add(list(list("name" = pack.name, "amount" = pack.amount, "cost" = pack.cost, "command1" = list("doorder" = "[set_name]0"), "command2" = list("doorder" = "[set_name]1"), "command3" = list("set_supply_info" = "[set_name]"))))
-					// command1 is for a single crate order, command2 is for multi crate order, command3 is for pack info
 	switch(sort_method)
 		if("Cost, Ascending")
 			cmp_field = "cost"
@@ -786,21 +787,18 @@ For vending packs, see vending_packs.dm*/
 			data["supply_packs"] = packs_list
 
 	var/obj/item/weapon/card/id/I = user.get_id_card()
-	// current usr's cargo requests
-	var/requests_list[0]
+	var/list/requests_list = list()
 	for(var/set_name in SSsupply_shuttle.requestlist)
 		var/datum/supply_order/SO = set_name
 		if(SO)
-			// Check if usr owns the request
 			if(I && SO.orderedby == I.registered_name)
 				requests_list.Add(list(list("ordernum" = SO.ordernum, "supply_type" = SO.object.name, "command1" = list("rreq" = SO.ordernum))))
 	data["requests"] = requests_list
 
-	var/orders_list[0]
+	var/list/orders_list = list()
 	for(var/set_name in SSsupply_shuttle.shoppinglist)
 		var/datum/supply_order/SO = set_name
 		if(SO )
-			// Check if usr owns the order
 			if(I && SO.orderedby == I.registered_name)
 				orders_list.Add(list(list("ordernum" = SO.ordernum, "orderedby" = SO.orderedby, "supply_type" = SO.object.name)))
 	data["orders"] = orders_list
@@ -808,58 +806,55 @@ For vending packs, see vending_packs.dm*/
 	data["name_of_source_account"] = account ? account.owner_name : "Unknown"
 	data["authorized_name"] = current_acct["authorized_name"]
 	data["money"] = account ? account.fmtBalance() : "$0"
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if(!ui)
-		ui = new(user, src, ui_key, "order_console.tmpl", name, 600, 730)
-		ui.set_initial_data(data)
-		ui.open()
-
-/obj/machinery/computer/ordercomp/Topic(href, href_list)
-	if(..())
-		return 1
+/obj/machinery/computer/ordercomp/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 	add_fingerprint(usr)
 	if(current_acct_override)
 		current_acct = current_acct_override
 	else
 		current_acct = get_account_info(usr, linked_db)
-	var/idname
-	var/datum/money_account/account
-	if(!current_acct && !href_list["close"])
-		return
-	else
-		idname = current_acct["idname"]
-		account = current_acct["account"]
+	if(!current_acct)
+		return TRUE
+	var/idname = current_acct["idname"]
+	var/datum/money_account/account = current_acct["account"]
 
-	if (href_list["doorder"])
+	if (action == "doorder")
 		if(world.time < reqtime)
 			for(var/mob/V in hearers(src))
 				V.show_message("<b>[src]</b>'s monitor flashes, \"[world.time - reqtime] seconds remaining until another requisition form may be printed.\"")
-			return
+			return TRUE
 
-		var/timeout = world.time + 600
-		// Get ordered pack name and multi crate order boolean
-		var/pack_name = copytext(href_list["doorder"], 1, -1)
-		var/multi = text2num(copytext(href_list["doorder"], -1))
+		var/pack_name = copytext(params["doorder"], 1, -1)
+		var/multi = text2num(copytext(params["doorder"], -1))
 		if(!isnum(multi))
-			return
+			return TRUE
 		var/datum/supply_packs/P = SSsupply_shuttle.supply_packs[pack_name]
 		if(!istype(P))
-			return
+			return TRUE
 
 		if(current_acct["check"] && charge_flow_verify_security(linked_db, current_acct["card"], usr, account) != CARD_CAPTURE_SUCCESS)
 			to_chat(usr, "<span class='warning'>Security violation when attempting to authenticate with bank account.</span>")
-			return
+			return TRUE
 
 		var/crates = 1
 		if(multi)
-			var/num_input = input(usr, "Amount:", "How many crates?", "0") as num
-			if(text2num(num_input) == 0)
-				return
-			// Maximum 20 crates ordered at a time
-			crates = clamp(round(text2num(num_input)), 1, 20)
+			var/num_input = tgui_input_number(usr, "How many crates?", "Amount:", 1, 20, 1)
+			if(!num_input || !can_act(usr))
+				return TRUE
+			crates = clamp(round(num_input), 1, 20)
 
-		// Calculate money tied up in usr's requests
+		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
+		var/reason = tgui_input_text(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN,FALSE,FALSE)
+		if(world.time > timeout || isnull(reason) || !can_act(usr))
+			return TRUE
+		reason = strip_html_simple(reason, REASON_LEN)
+		if(!reason)
+			return TRUE
+
 		var/total_money_req = 0
 		for(var/i = 1; i <= length(SSsupply_shuttle.requestlist); i++)
 			var/datum/supply_order/R = SSsupply_shuttle.requestlist[i]
@@ -867,25 +862,17 @@ For vending packs, see vending_packs.dm*/
 			if(R_acc.account_number == account.account_number)
 				var/datum/supply_packs/R_pack = R.object
 				total_money_req += R_pack.cost
-		// Check they have enough cash to order another crate
 		if((P.cost * crates + total_money_req > account.money))
-			// Tell them how many they can actually afford if they can't afford their order
 			var/max_crates = round((account.money - total_money_req) / P.cost)
 			if(max_crates > 0)
 				to_chat(usr, "<span class='warning'>You can only afford [max_crates] crate[max_crates == 1 ? "" : "s"].</span>")
 			else
 				to_chat(usr, "<span class='warning'>You cannot afford any crates.</span>")
-			return
-		var/reason = stripped_input(usr,"Why do you want this crate and where/to whom would you like it sent?","Reason/Destination:","",REASON_LEN)
-		if(world.time > timeout)
-			return
-		if(!reason)
-			return
+			return TRUE
 
 		new /obj/item/weapon/paper/request_form(loc, current_acct, P, crates, reason)
 		reqtime = (world.time + 5) % 1e5
 
-		//make our supply_order datum
 		for(var/i in 1 to crates)
 			SSsupply_shuttle.ordernum++
 			var/datum/supply_order/O = new /datum/supply_order()
@@ -898,8 +885,8 @@ For vending packs, see vending_packs.dm*/
 			SSsupply_shuttle.requestlist += O
 			stat_collection.crates_ordered++
 
-			if(!SSsupply_shuttle.restriction) //Restriction = 0, auto order
-				SSsupply_shuttle.confirm_order(O,usr,SSsupply_shuttle.requestlist.len) //Position: last
+			if(!SSsupply_shuttle.restriction)
+				SSsupply_shuttle.confirm_order(O,usr,SSsupply_shuttle.requestlist.len)
 		if(usr.reagents?.has_reagent(CARGONANOBOTS,10))
 			for(var/i in 1 to rand(1,ceil(usr.reagents.get_reagent_amount(CARGONANOBOTS)/10)))
 				var/datum/supply_packs/P2 = SSsupply_shuttle.supply_packs[pick("Combat shotguns","High-Tech energy weapons","Security weapons")]
@@ -915,48 +902,50 @@ For vending packs, see vending_packs.dm*/
 				O.comment = pick("Hail cargonia!","Secession.","Overthrowal of security.","Greytide stationwide!")
 				SSsupply_shuttle.requestlist += O
 				stat_collection.crates_ordered++
-				SSsupply_shuttle.confirm_order(O,usr,SSsupply_shuttle.requestlist.len) //Position: last
-		return 1
-	else if (href_list["last_viewed_group"])
-		last_viewed_group = href_list["last_viewed_group"]
+				SSsupply_shuttle.confirm_order(O,usr,SSsupply_shuttle.requestlist.len)
+		return TRUE
+
+	if(action == "last_viewed_group")
+		last_viewed_group = params["last_viewed_group"]
 		last_viewed_packinfo = "None"
 		search_query = null
-		return 1
-	else if (href_list["set_supply_info"])
-		last_viewed_packinfo = href_list["set_supply_info"]
-		return 1
-	else if (href_list["search"])
-		var/timeout = world.time + 600
-		var/query = stripped_input(usr,"Name of the crate you're looking for?","Search Query:","")
+		return TRUE
+
+	if(action == "set_supply_info")
+		last_viewed_packinfo = params["set_supply_info"]
+		return TRUE
+
+	if(action == "search")
+		var/timeout = world.time + SUPPLY_PROMPT_TIMEOUT
+		var/query = tgui_input_text(usr,"Name of the crate you're looking for?","Search Query:","",MAX_MESSAGE_LEN,FALSE,FALSE)
+		if(world.time > timeout || isnull(query) || !can_act(usr))
+			return TRUE
+		query = strip_html_simple(query, MAX_MESSAGE_LEN)
 		if(!query)
-			return
-		if(world.time > timeout)
-			return
+			return TRUE
 		search_query = query
 		last_viewed_group = "Search"
 		last_viewed_packinfo = "None"
-		return 1
-	else if (href_list["sort"])
+		return TRUE
+
+	if(action == "sort")
 		var/list/sort_methods_available = list("Default", "Alphabetical, Ascending", "Alphabetical, Descending", "Cost, Ascending", "Cost, Descending")
-		sort_method = input(usr, "What sort method do you want to use?", "[src]") as anything in sort_methods_available
-		return 1
-	else if (href_list["rreq"])
-		var/ordernum = text2num(href_list["rreq"])
+		var/chosen_sort = tgui_input_list(usr, "What sort method do you want to use?", "[src]", sort_methods_available)
+		if(can_act(usr))
+			sort_method = chosen_sort
+		return TRUE
+
+	if(action == "rreq")
+		var/ordernum = text2num(params["rreq"])
 		for(var/i=1, i<=SSsupply_shuttle.requestlist.len, i++)
 			var/datum/supply_order/SO = SSsupply_shuttle.requestlist[i]
 			if(SO.ordernum == ordernum)
 				SSsupply_shuttle.requestlist.Cut(i,i+1)
 				break
-		return 1
-	else if (href_list["close"])
-		current_acct = null
-		current_acct_override = null
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
+		return TRUE
 
-//Called each time the UI is updated. Determines if a pack, search, category, or nothing is selected, then
-//generates an information panel based off of the contents.
+	return FALSE
+
 /obj/machinery/computer/ordercomp/proc/set_supply_pack_info(var/pack_name, mob/user)
 	var/list/pack_data = list()
 	//var/pack_name = copytext(href_list["doorder"], 1, -1)

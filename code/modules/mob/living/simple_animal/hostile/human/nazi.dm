@@ -267,6 +267,10 @@
 	ion_trail.set_up(src)
 	ion_trail.start()
 
+/mob/living/simple_animal/hostile/humanoid/nazi/spacetrooper/Destroy()
+	QDEL_NULL(ion_trail)
+	return ..()
+
 /mob/living/simple_animal/hostile/humanoid/nazi/spacetrooper/Process_Spacemove(var/check_drift = 0)
 	return 1
 
@@ -359,6 +363,10 @@
 	ion_trail = new /datum/effect/system/trail()
 	ion_trail.set_up(src)
 	ion_trail.start()
+
+/mob/living/simple_animal/hostile/mechahitler/Destroy()
+	QDEL_NULL(ion_trail)
+	return ..()
 
 /mob/living/simple_animal/hostile/mechahitler/Process_Spacemove(var/check_drift = 0)
 	return 1

@@ -1133,6 +1133,15 @@
 	radio.interact(src)//Just use the radio's Topic() instead of bullshit special-snowflake code
 
 
+// A shuttle is moving us: our camera leaves the camera chunks it sees now, and joins those where we land
+/mob/living/silicon/robot/before_shuttle_move(datum/shuttle_move/move)
+	if(camera)
+		cameranet.removeCamera(camera)
+
+/mob/living/silicon/robot/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	if(camera)
+		cameranet.addCamera(camera)
+
 /mob/living/silicon/robot/Move(NewLoc, Dir = 0, step_x = 0, step_y = 0, glide_size_override = 0)
 
 	. = ..()
