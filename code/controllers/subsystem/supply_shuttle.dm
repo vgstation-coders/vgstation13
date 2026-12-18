@@ -46,6 +46,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 	var/cargo_last_forward = 0
 	var/list/datum/cargo_forwarding/fulfilled_forwards = list() // For persistence
 	var/list/datum/cargo_forwarding/previous_forwards = list()
+	var/cant_move_reason = null // Set by can_move() when the shuttle can't reach the station, for the cargo console
 
 /datum/subsystem/supply_shuttle/New()
 	NEW_SS_GLOBAL(SSsupply_shuttle)
@@ -114,40 +115,41 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 	object.OnConfirmed(user)
 
 /datum/subsystem/supply_shuttle/proc/send()
-
-	var/obj/docking_port/destination
-
 	if(!at_station) //not at station
-		destination = cargo_shuttle.dock_station
-
-		at_station = 1
-
-		if(!destination)
-			message_admins("WARNING: Cargo shuttle unable to find the station!")
-			warning("Cargo shuttle can't find station")
+		if(cargo_shuttle.go_to_station())
+			at_station = 1
+		else if(cargo_shuttle.docks_with_ship())
+			// The ship moved off while the shuttle was on its way. It stays at centcom with its cargo.
+			for(var/obj/machinery/computer/supplycomp/S in supply_consoles)
+				S.say("[capitalize(cargo_shuttle.name)] couldn't reach [cargo_shuttle.serves_ship.name] and has returned to central command.")
+		else
+			message_admins("WARNING: Cargo shuttle unable to reach the station!")
+			warning("Cargo shuttle can't reach the station")
 	else //at station
 		for(var/obj/structure/shuttle/engine/propulsion/P in cargo_shuttle.shuttle_contents())
 			spawn()
 				P.shoot_exhaust()
 		sleep(3)
-		destination = cargo_shuttle.dock_centcom
-
-		at_station = 0
-
-		if(!destination)
-			message_admins("WARNING: Cargo shuttle unable to find centcomm!")
-			warning("Cargo shuttle can't find centcomm")
-
-	cargo_shuttle.move_to_dock(destination)
+		if(cargo_shuttle.go_to_centcom())
+			at_station = 0
+		else
+			message_admins("WARNING: Cargo shuttle unable to reach centcomm!")
+			warning("Cargo shuttle can't reach centcomm")
 	moving = 0
 
 	//Check whether the shuttle is allowed to move
 /datum/subsystem/supply_shuttle/proc/can_move()
+	cant_move_reason = null
 	if(moving)
 		return 0
 
 	for(var/area/shuttle_area in cargo_shuttle.linked_areas)
 		if(forbidden_atoms_check(shuttle_area))
+			return 0
+
+	if(!at_station)
+		cant_move_reason = cargo_shuttle.station_unreachable_reason()
+		if(cant_move_reason)
 			return 0
 
 	return 1
@@ -185,7 +187,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 
 	var/recycled_crates = 0
 
-	for(var/atom/movable/MA in cargo_shuttle.shuttle_contents())
+	for(var/atom/movable/MA in cargo_shuttle.trade_contents())
 		if(MA.anchored && !ismecha(MA))
 			continue
 
@@ -262,7 +264,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 	for(var/datum/cargo_forwarding/CF in cargo_forwards)
 		var/reason = null
 		var/specific_reason = FALSE // For debug logs
-		if(!CF.associated_crate || !cargo_shuttle.has_area(get_area(CF.associated_crate)))
+		if(!CF.associated_crate || !cargo_shuttle.has_trade_area(get_area(CF.associated_crate)))
 			reason = "Crate is missing"
 			specific_reason = TRUE
 			if(!CF.associated_manifest)
@@ -271,7 +273,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 				log_debug("CARGO FORWARDING: [CF] denied: Crate was in [get_area(CF.associated_crate)], not in [cargo_shuttle.linked_area]")
 		if(!CF.weighed)
 			reason = "Crate not weighed"
-		if(!CF.associated_manifest || !cargo_shuttle.has_area(get_area(CF.associated_manifest)))
+		if(!CF.associated_manifest || !cargo_shuttle.has_trade_area(get_area(CF.associated_manifest)))
 			reason = "Manifest is missing"
 			specific_reason = TRUE
 			if(!CF.associated_manifest)
@@ -314,7 +316,7 @@ var/datum/subsystem/supply_shuttle/SSsupply_shuttle
 
 	var/list/clear_turfs = list()
 
-	for(var/turf/T in cargo_shuttle.shuttle_contents())
+	for(var/turf/T in cargo_shuttle.trade_contents())
 		if(T.density)
 			continue
 		var/contcount

@@ -59,13 +59,16 @@
 /datum/overmap/proc/place_sites()
 	return
 
-/// Moves travelling ships. Called every SSovermap fire.
+/// Moves travelling ships, and keeps idle engine-driven ships' speed up with their engines. Called every SSovermap fire.
 /datum/overmap/proc/tick()
 	for(var/datum/overmap_object/ship/S in ships)
 		if(S.state == OVERMAP_SHIP_TRAVELING)
 			S.travel_tick()
-		else if(S.state == OVERMAP_SHIP_CRUISING)
+			continue
+		if(S.state == OVERMAP_SHIP_CRUISING)
 			S.cruise_tick()
+		if(S.engine_driven)
+			S.update_speed()
 
 //////////////////////////////
 // Objects
@@ -212,6 +215,24 @@
 	S.link_vlevel(vz)
 	return S
 
+/// Charts one docking port apart from its vLevel, at (px, py) on the chart: see /datum/overmap_object/poi/dock.
+/// Returns the existing PoI if D already has one.
+/datum/overmap/proc/add_dock_site(obj/docking_port/destination/D, site_name = null, kind = OVERMAP_KIND_STATION, px, py, sprite = null)
+	if(!D)
+		return null
+	if(D.overmap_poi)
+		return D.overmap_poi
+	var/datum/overmap_object/poi/dock/S = new()
+	S.name = site_name || capitalize(D.areaname)
+	S.kind = kind
+	if(sprite)
+		S.sprite = sprite
+	S.link_dock(D)
+	S.x = clamp(px, 0, width)
+	S.y = clamp(py, 0, height)
+	add_object(S)
+	return S
+
 /datum/overmap/proc/vlevel_display_name(datum/virtual_z/vz)
 	if(vz.map_element)
 		return capitalize(vz.map_element.name)
@@ -326,6 +347,8 @@
 			return S.deep_space
 		if(D in S.shuttle.docking_ports_aboard)
 			return S
+	if(D.overmap_poi)
+		return D.overmap_poi
 	var/datum/virtual_z/vz = D.get_virtual_z()
 	if(vz?.overmap_poi)
 		return vz.overmap_poi

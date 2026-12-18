@@ -40,13 +40,17 @@ Scope of v1
   a docking port there can see. Ships idle at a place a viewer can't see are hidden from it too, and so is the
   course of a ship flying there. A ship that set out from such a place shows as an unidentified ship with no course
   until it stops somewhere the viewer can see.
-- Travel costs time only. No fuel, power or extra cooldown.
+- Travel costs time only, except for ships on engines (see Engines below). No extra cooldown.
 - Other shuttles (trader, vox, salvage...) are tracked as ships too and travel at their own speed, so reaching a
   far-away Odyssey takes longer.
 - Small craft (the Odyssey's transfer shuttle) can only fly to points within `range` of their mothership. The
   mothership and the craft's `home_port` are always in reach, so it can't be stranded. The transfer shuttle only
   sets out for the Odyssey while it is parked in deep space, and turns back if the Odyssey leaves on the way.
 - The round-end Recall Jump stays special: CentComm is not on the chart and the jump takes over from any course.
+- A map can chart one docking port apart from its vLevel (add_dock_site()). The Odyssey charts Central Command's supply
+  dock as the NT Supply Depot, a fixed distance from the Orbital Reef. It shows on the chart, but no course can be
+  plotted to it. The supply shuttle still gets there on its own run, and a call takes as long as the station end is
+  far from the depot (/datum/shuttle/supply/proc/call_time()).
 
 Coordinates and time
 --------------------
@@ -59,6 +63,7 @@ Objects (code/modules/overmap/objects.dm, ship.dm)
 /datum/overmap_object                 name, kind, sprite (icons/ui/overmap/overmap.dmi), x/y, secret
 	/poi                              owns one or more vLevels (vz.overmap_poi points back)
 		/site                         fixed places: the outpost, derelict, DJ sat, vox parking...
+		/dock                         one docking port charted apart from its vLevel (port.overmap_poi points back)
 		/planet                       a generated planet; visible unless planet.hidden
 		/encounter                    a scanner encounter zone
 		/deep_space                   invisible; where a ship that stopped in empty space is parked
@@ -67,9 +72,10 @@ Objects (code/modules/overmap/objects.dm, ship.dm)
 A docking port resolves to an overmap object through /datum/overmap/proc/object_for_port():
 1. a port aboard a tracked ship (shuttle.docking_ports_aboard) -> that ship
 2. a ship's own parking port -> its deep_space PoI
-3. otherwise the port's vLevel -> vz.overmap_poi
-4. any other port in a ship's parking vLevel (a dock made to dock alongside it) -> that ship's deep_space PoI
-5. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
+3. a port charted apart from its vLevel -> port.overmap_poi
+4. otherwise the port's vLevel -> vz.overmap_poi
+5. any other port in a ship's parking vLevel (a dock made to dock alongside it) -> that ship's deep_space PoI
+6. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
 
 An idle ship sits on its `anchor` (the object its current port resolves to) and follows it, so a shuttle docked
 to the Odyssey moves with the Odyssey. A travelling ship moves toward its target each SSovermap tick; if the
@@ -92,6 +98,51 @@ Travel flow
 4. Shuttle hooks on_overmap_departed/eta/arriving/rerouted/holding let a map announce things (the Odyssey uses
    them for captain announcements and the status displays).
 
+Engines (code/modules/overmap/engines)
+--------------------------------------
+A ship opts in with ship.use_engines(rated, free), which a map calls from configure_ship() once the ship's engines
+are on the map. On the Odyssey the ship itself, the Hospital Ship and the Research Vessel do, and the Cargo Freighter
+does on free engines. Ships that don't opt in fly as before.
+Mapped engines start full: ion banks on the map at round start are charged, and gas injectors mapped with
+`start_fuelled` fill their fuel line with the ideal mix to GAS_INJECTOR_FILL_PRESSURE.
+
+- Engines: each engine machine holds a /datum/ship_engine. The gas injector burns plasma and oxygen from the pipe
+  behind it; the ion capacitor bank runs off a battery that charges from the cable knot under it, or fast from shore
+  power: parked aboard another ship, or at a berth with destination.shore_power. A ship gets none in hyperspace, nor
+  from the shuttles it carries (/datum/shuttle/proc/shore_power_source()). Both fire through the intact propulsion
+  nozzle on the next tile ahead, facing the same way, and need engineering access to change. A nozzle
+  there that faces another way shows as "Nozzle faces wrong way" in the machine's window.
+- Installing: an engine machine built from its board starts loose and has rotate verbs. It only bolts down facing a
+  nozzle that points its way, with SHIP_ENGINE_EXHAUST_CLEARANCE tiles of open space or open ground behind the nozzle
+  (ship_engine_can_install()). That's never checked again, so a ship keeps its engines wherever it lands. A window pane
+  between the machine and its nozzle is allowed, to keep the engine room's air in.
+  Ships flagged with `free` (the Cargo Freighter) also count one free engine per pre-heater aboard when they opt in,
+  rated like a stock gas injector; free engines never run dry and keep working once destroyed.
+- Speed: thrust is the sum of the engines' output, mass is the floor tiles of the ship's areas and of every ship it
+  carries along. When it opts in the ship records its stock thrust per tile (one stock gas injector's if it has no
+  engines yet). Top speed = rated speed * sqrt(thrust per tile / stock thrust per tile), at most
+  SHIP_ENGINE_SPEED_CAP times the rated speed. set_rated_speed_for_run() rates a ship from a run's distance and time.
+- Flying: no course, landing or takeoff without thrust. travel_to() checks engines_allow_travel(), and the end of the
+  countdown checks it again and calls the flight off if it fails. The course plot warns when the fuel aboard won't last
+  the trip but doesn't refuse it. In flight each tick burns fuel and sets the speed from what the engines gave; if every
+  engine stops, the ship drops out of hyperspace to its parking spot in deep space, which use_engines() makes if the
+  ship has none. Off-chart trips and local hops burn nothing. The Recall Jump, admin moves and carried ships don't need
+  engines.
+- Planets: thrust-to-weight ratio = thrust / (mass * SHIP_TILE_WEIGHT). Under SHIP_PLANET_MIN_TWR a ship can't land
+  on a planet or lift off from one (engines_allow_travel(), reroutes too). If it falls under that on the way down,
+  the ship stops in the planet's orbit instead of landing. The bridge panel's Engines list shows the ratio.
+- Exhaust: only nozzles with a working engine behind them fire it, except on ships flagged for free engines. It
+  follows the engine behind the nozzle: red from a gas injector, the nozzle's own (blue) otherwise. In flight each
+  engine that gives thrust fires its nozzle every SHIP_ENGINE_FLIGHT_EXHAUST_DELAY.
+- Sprites: the machines draw their gauges and panels as overlays. Gauges show whenever the machine is intact and
+  closed: the gas injector's fuel lines fill with each fuel's share of the ideal mix at the rated pressure, tinted
+  with /datum/gas/var/color, and the ion bank lights a capacitor cell on each side per quarter of charge. They're
+  cut with one mask (ship_engine_gauge()). The panel lights only while the engine fires (firing()), brighter with
+  its share of top output (burn_level()), and eases in and out over SHIP_ENGINE_WARMUP_TIME and
+  SHIP_ENGINE_COOLDOWN_TIME (ease_panel()).
+- Hyperspace: engines on space tiles, like nozzles, show the hyperspace their tiles cover beneath them
+  (update_hyperspace_underlay(), from their after_shuttle_move()).
+
 Discovery
 ---------
 SSmapping calls SSovermap.on_planet_generated() when a planet finishes generating and on_encounter_generated()
@@ -100,6 +151,6 @@ new PoI goes (random, keeping min_spacing from other PoIs).
 
 Later (not v1)
 --------------
-Fog of war and sensor range, fuel, hazards (asteroid fields, ion storms) that fire events when crossed, flying the
+Fog of war and sensor range, hazards (asteroid fields, ion storms) that fire events when crossed, flying the
 station maps' charts, ship-to-ship interception.
 */

@@ -508,7 +508,7 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 								"<span class='notice'>[bicon(src)] You [anchored ? "wrench" : "unwrench"] \the [src] [anchored ? "in place" : "from its fixture"].</span>",
 								"<span class='notice'>You hear a ratchet.</span>")
 		if(verb_rotates)
-			if(anchored)
+			if(!anchored || rotates_anchored) // rotate() refuses to turn anything else that's bolted down
 				verbs |= /obj/proc/rotate_cw
 				verbs |= /obj/proc/rotate_ccw
 			else

@@ -391,7 +391,10 @@ For vending packs, see vending_packs.dm*/
 		if(!map.linked_to_centcomm)
 			to_chat(usr, "<span class='warning'>You aren't able to establish contact with central command, so the shuttle won't move.</span>")
 		else if(!SSsupply_shuttle.can_move())
-			to_chat(usr, "<span class='warning'>For safety reasons the automated supply shuttle cannot transport sapient organisms, classified nuclear weaponry or homing beacons.</span>")
+			if(SSsupply_shuttle.cant_move_reason)
+				to_chat(usr, "<span class='warning'>[SSsupply_shuttle.cant_move_reason]</span>")
+			else
+				to_chat(usr, "<span class='warning'>For safety reasons the automated supply shuttle cannot transport sapient organisms, classified nuclear weaponry or homing beacons.</span>")
 		else if(!check_restriction(usr))
 			to_chat(usr, "<span class='warning'>Your credentials were rejected by the current permissions protocol.</span>")
 		else if(SSsupply_shuttle.at_station)
@@ -420,7 +423,7 @@ For vending packs, see vending_packs.dm*/
 				P.update_icon()
 				P.forceMove(src.loc)
 			SSsupply_shuttle.buy()
-			SSsupply_shuttle.eta_timeofday = (world.timeofday + SSsupply_shuttle.movetime) % 864000
+			SSsupply_shuttle.eta_timeofday = (world.timeofday + cargo_shuttle.call_time()) % 864000
 			post_signal("supply")
 		return TRUE
 

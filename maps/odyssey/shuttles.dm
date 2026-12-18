@@ -97,6 +97,11 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /datum/shuttle/odyssey/proc/get_home_port()
 	return outpost_dock
 
+/// The ship's home port for messages, with "the": the Orbital Reef on the Odyssey, the NT Outpost on Theseus
+/proc/odyssey_home_port_name()
+	var/obj/docking_port/destination/D = odyssey_shuttle?.get_home_port()
+	return D ? "the [D.areaname]" : "the home port"
+
 /datum/shuttle/odyssey/proc/update_outpost_power()
 	var/at_outpost = outpost_dock && current_port == outpost_dock
 	for(var/obj/machinery/power/battery/smes/S in shuttle_contents())
@@ -199,7 +204,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		captain_announce("The [map.get_ship_name()] will be departing to [transit_destination_name] in 30 seconds.")
 		if(istype(odyssey_transfer_shuttle?.current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 			for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in odyssey_transfer_shuttle.control_consoles)
-				C.announce("The [map.get_ship_name()] will be departing in 30 seconds. This shuttle will undock and return to the NT Outpost.")
+				C.announce("The [map.get_ship_name()] will be departing in 30 seconds. This shuttle will undock and return to [odyssey_home_port_name()].")
 		liftoff_time = world.time + get_pre_flight_delay()
 		// Seal the outer port/starboard airlocks before takeoff so nobody gets vented.
 		for(var/obj/machinery/door/airlock/A in shuttle_contents())
@@ -301,14 +306,14 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	return jump_refusal(D)
 
 /// Why the Recall Jump keeps the ship from heading for D, or null if it doesn't.
-/// While the jump charges the ship may only head for the outpost (or drop out to deep space).
+/// While the jump charges the ship may only head home (or drop out to deep space).
 /datum/shuttle/odyssey/proc/jump_refusal(obj/docking_port/D)
 	if(bluespace_jump_state == JUMP_COMMITTED)
 		return "The Recall Jump is committed. The ship cannot be redirected."
 	if(bluespace_jump_state == JUMP_COUNTDOWN && !istype(D, /obj/docking_port/destination/odyssey/outpost) && !(overmap_ship && D == overmap_ship.parking_port))
-		return "The Recall Jump is charging. Only the NT Outpost is available as a destination."
+		return "The Recall Jump is charging. Only [odyssey_home_port_name()] is available as a destination."
 
-/// release_transfer_shuttle() sends the crew transfer shuttle home instead of carrying it along, as long as its NT Outpost dock is free
+/// release_transfer_shuttle() sends the crew transfer shuttle home instead of carrying it along, as long as its home dock is free
 /datum/shuttle/odyssey/will_carry_along(datum/shuttle/S)
 	var/datum/shuttle/odyssey_transfer/T = odyssey_transfer_shuttle
 	if(S == T && T.outpost_dock && (!T.outpost_dock.docked_with || T.outpost_dock.docked_with == T.linked_port))
@@ -322,7 +327,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /// The crew transfer shuttle only docks with the ship while it is parked in deep space and was never meant to
 /// ride along. If it's dragged along it can fail to follow us out of our transit vlevel, get stranded there and
-/// have its contents wiped by cleaup_transit_level(). Send it home to the NT Outpost before the ship moves.
+/// have its contents wiped by cleaup_transit_level(). Send it home before the ship moves.
 /datum/shuttle/odyssey/proc/release_transfer_shuttle()
 	var/datum/shuttle/odyssey_transfer/T = odyssey_transfer_shuttle
 	if(!T || !istype(T.current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
@@ -330,14 +335,14 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/obj/docking_port/destination/ship_dock = T.current_port
 	T.auto_return_timer = 0
 	if(!T.outpost_dock || T.outpost_dock.docked_with)
-		message_admins("WARNING: [T.name] is docked to the departing [map.get_ship_name()] but its NT Outpost dock is unavailable. It will be dragged along with the ship.")
+		message_admins("WARNING: [T.name] is docked to the departing [map.get_ship_name()] but its home dock is unavailable. It will be dragged along with the ship.")
 		return
 	for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in T.control_consoles)
-		C.announce("The [map.get_ship_name()] is departing. Emergency undock - returning to the NT Outpost.")
+		C.announce("The [map.get_ship_name()] is departing. Emergency undock - returning to [odyssey_home_port_name()].")
 	if(!T.move_to_dock(T.outpost_dock))
 		message_admins("WARNING: [T.name] failed to undock from the departing [map.get_ship_name()]. It will be dragged along with the ship.")
 		return
-	log_game("[T.name] ([T.type]) was sent back to the NT Outpost because the [map.get_ship_name()] departed while it was docked.")
+	log_game("[T.name] ([T.type]) was sent back to [odyssey_home_port_name()] because the [map.get_ship_name()] departed while it was docked.")
 	if(T.moving)
 		// Cancel whatever flight the transfer shuttle had queued, it's already home.
 		ship_dock.stop_warning_lights()
@@ -505,6 +510,18 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /datum/shuttle/odyssey_transfer/name_after_ship()
 	name = "[map.get_ship_name()] transfer shuttle"
 
+// The transfer shuttle shares the starboard airlock with the dynamic docking port there, so it won't fly to its dock while
+// another shuttle is docked at, or approaching, that port
+/datum/shuttle/odyssey_transfer/travel_to(var/obj/docking_port/D, var/obj/machinery/computer/shuttle_control/broadcast = null, var/mob/user, var/eject = FALSE)
+	if(istype(D, /obj/docking_port/destination/odyssey_transfer/transfer) && odyssey_starboard_port_in_use())
+		var/message = "Another shuttle is docked at the [map.get_ship_name()]'s starboard airlock. Wait until it leaves."
+		if(broadcast)
+			broadcast.announce(message)
+		else if(user)
+			to_chat(user, message)
+		return 0
+	return ..()
+
 /datum/shuttle/odyssey_transfer/after_flight()
 	..()
 	if(istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
@@ -513,7 +530,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			odyssey_shuttle.release_transfer_shuttle()
 			return
 		for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in control_consoles)
-			C.announce("Docked with the [map.get_ship_name()]. Auto-return to the NT Outpost in 60 seconds.")
+			C.announce("Docked with the [map.get_ship_name()]. Auto-return to [odyssey_home_port_name()] in 60 seconds.")
 		auto_return_timer = world.time + 60 SECONDS
 		spawn(60 SECONDS)
 			if(auto_return_timer && world.time >= auto_return_timer && istype(current_port, /obj/docking_port/destination/odyssey_transfer/transfer) && outpost_dock)
@@ -556,6 +573,34 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /obj/machinery/docklight/odyssey_transfer/name_after_ship()
 	id_tag = odyssey_transfer_landing_zone_name()
+
+// Dynamic docking port on the starboard airlock, where the transfer shuttle docks too. It takes visiting shuttles only while
+// the transfer shuttle isn't docked at, or flying to, its dock there.
+/obj/docking_port/shuttle/dynamic/odyssey_starboard
+	name = "starboard airlock docking port"
+
+/obj/docking_port/shuttle/dynamic/odyssey_starboard/allows_shuttle(datum/shuttle/S)
+	if(!..())
+		return FALSE
+	if(S == odyssey_transfer_shuttle)
+		return FALSE // It docks here through its own port
+	return !odyssey_transfer_dock_in_use()
+
+// TRUE while the transfer shuttle is docked at, or flying to, its dock on the starboard airlock
+/proc/odyssey_transfer_dock_in_use()
+	var/datum/shuttle/T = odyssey_transfer_shuttle
+	if(!T)
+		return FALSE
+	return istype(T.current_port, /obj/docking_port/destination/odyssey_transfer/transfer) || istype(T.destination_port, /obj/docking_port/destination/odyssey_transfer/transfer)
+
+// TRUE while a shuttle is docked at, or approaching, the dynamic docking port on the starboard airlock
+/proc/odyssey_starboard_port_in_use()
+	if(!odyssey_shuttle)
+		return FALSE
+	for(var/obj/docking_port/shuttle/dynamic/odyssey_starboard/P in odyssey_shuttle.dynamic_ports)
+		if(P.reserved_by)
+			return TRUE
+	return FALSE
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer
 	icon_state = "syndishuttle"
@@ -674,7 +719,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	call_shuttle_proc(null, "Contact with the [map.get_ship_name()]'s bridge has been lost for [round(comms_outage_delay / (1 MINUTES))] minutes. Automated emergency protocol engaged.")
 
 // Whether a communications console or an AI aboard could call the Recall Jump right now.
-// Only the ship's own areas count: the NT Outpost's console and Central Command's share the ship's z-level.
+// Only the ship's own areas count: the home port's console and Central Command's share the ship's z-level.
 /datum/emergency_shuttle/odyssey/proc/jump_caller_available()
 	if(!odyssey_shuttle)
 		return TRUE
@@ -760,7 +805,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					return 1
 
 				// Engine exhaust during transit
-				for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.shuttle_contents())
+				for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.firing_nozzles())
 					spawn()
 						P.shoot_exhaust(backward = 3)
 				return 0
@@ -858,7 +903,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					D.locked = 1
 
 			// Fire engines
-			for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.shuttle_contents())
+			for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.firing_nozzles())
 				spawn()
 					P.shoot_exhaust(backward = 3)
 

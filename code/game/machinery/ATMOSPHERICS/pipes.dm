@@ -480,11 +480,11 @@
 
 /obj/machinery/atmospherics/pipe/manifold/New()
 	icon_state = "manifold"
-	update_dir()
 	centre_overlay = manifold_centre
 	centre_overlay.color = color
 	overlays += centre_overlay
 	..()
+	update_dir() // After ..(), where a map loaded mid-round (a shuttle, a vault) sets the dir it was mapped with
 
 /obj/machinery/atmospherics/pipe/manifold/update_dir()
 	switch(dir)
@@ -967,12 +967,12 @@
 /obj/machinery/atmospherics/pipe/layer_manifold/New()
 	for(var/pipelayer = PIPING_LAYER_MIN; pipelayer <= PIPING_LAYER_MAX; pipelayer += PIPING_LAYER_INCREMENT)
 		layer_nodes.Add(null)
-	update_dir()
 	centre_overlay = centre_image
 	centre_overlay.color = color
 	overlays += centre_overlay
 	icon_state = ""
 	..()
+	update_dir() // After ..(), where a map loaded mid-round sets the dir it was mapped with
 
 /obj/machinery/atmospherics/pipe/layer_manifold/update_dir()
 	..()
