@@ -146,9 +146,6 @@ var/list/tagger_locations = list()
 		if(trunk)
 			trunk.linked = src	// link the pipe trunk to self
 
-/obj/machinery/disposal/deliveryChute/ui_interact()
-	return
-
 /obj/machinery/disposal/deliveryChute/update_icon()
 	return
 

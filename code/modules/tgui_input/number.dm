@@ -15,6 +15,14 @@
  * * timeout - The timeout of the number input, after which the modal will close and qdel itself. Set to zero for no timeout.
  * * round_value - whether the inputted number is rounded down into an integer.
  */
+/// Turns the plain input() result into a value or null. Split out from
+/// tgui_input_number so the cancel path can be exercised without a client: a
+/// cancelled prompt used to come back as clamp(null) = the low bound.
+/proc/tgui_input_number_fallback(value, min_value, max_value, round_value = TRUE)
+	if (isnull(value))
+		return null
+	return clamp(round_value ? round(value) : value, min_value, max_value)
+
 /proc/tgui_input_number(mob/user, message, title = "Number Input", default = 0, max_value = 10000, min_value = 0, timeout = 0, round_value = TRUE, ui_state = global.always_state)
 	if (!user)
 		user = usr
@@ -28,10 +36,16 @@
 	if (isnull(user.client))
 		return null
 
+	// Callers pass things like a stored amount against a smaller container; /datum/tgui_input_number/New
+	// CRASHes on a default above the maximum. The maximum wins over the minimum, like the input() fallback.
+	if (!isnum(default))
+		default = min_value
+	default = min(max(default, min_value), max_value)
+
 	// Client does NOT have tgui_input on: Returns regular input
 	if(!user.client.prefs.get_pref(/datum/preference_setting/toggle/tgui_input))
 		var/input_number = input(user, message, title, default) as null|num
-		return clamp(round_value ? round(input_number) : input_number, min_value, max_value)
+		return tgui_input_number_fallback(input_number, min_value, max_value, round_value)
 	var/datum/tgui_input_number/number_input = new(user, message, title, default, max_value, min_value, timeout, round_value, ui_state)
 	number_input.ui_interact(user)
 	number_input.wait()

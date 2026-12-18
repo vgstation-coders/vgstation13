@@ -47,7 +47,7 @@
 	//List for traitor items which are not in the map
 	var/list/unavailable_items
 
-	//nanoui stuff
+	//tracker map config
 	var/map_dir = ""
 	//buildmode reset
 	var/file_dir = ""
