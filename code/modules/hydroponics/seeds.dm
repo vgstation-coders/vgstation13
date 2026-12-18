@@ -2180,6 +2180,7 @@
 	plant_dmi = 'icons/obj/hydroponics/mint.dmi'
 	products = list(/obj/item/weapon/reagent_containers/food/snacks/grown/mint)
 	chems = list(MINTESSENCE = list(2,4)) //TO DO: add a PROPER system that switches the produced chems based on potency so it makes mint essence when low potency and mint tox when high potency
+	mutants = list("catnip") //same family
 	lifespan = 150
 	maturation = 2
 	production = 8
