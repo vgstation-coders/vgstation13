@@ -1,0 +1,8 @@
+author: jknpj
+delete-after: true
+changes:
+- tweak: NanoUI windows now use TGUI.
+- rscdel: Removed NanoUI and its game preference.
+- bugfix: Telescience consoles no longer crash when recalibrating without a telepad
+    linked.
+- bugfix: Mind machines no longer crash when used without pods connected.
