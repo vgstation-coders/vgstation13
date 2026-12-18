@@ -1,3 +1,5 @@
+import { decodeHtmlEntities } from 'tgui-core/string';
+
 import { useBackend } from '../backend';
 import {
   ClassicButton,
@@ -703,10 +705,12 @@ export const AirAlarmContent = (props: {
                         selected={entry.name === preset}
                         onClick={() => act('preset', { preset: entry.name })}
                       >
-                        {entry.name}
+                        {decodeHtmlEntities(entry.name)}
                       </ClassicButton>
                     </div>
-                    <div className="statusValue">{entry.desc}</div>
+                    <div className="statusValue">
+                      {decodeHtmlEntities(entry.desc)}
+                    </div>
                   </div>
                 ))}
               </div>

@@ -1,3 +1,5 @@
+import { decodeHtmlEntities } from 'tgui-core/string';
+
 import { useBackend } from '../backend';
 import { ClassicButton, ClassicNotice, ClassicWindow } from '../layouts';
 
@@ -49,7 +51,7 @@ export const RustFuelInjector = () => {
               <div className="statusLabel">ID tag:</div>
               <div className="statusValue">
                 <ClassicButton icon="pencil" onClick={() => act('modify_tag')}>
-                  {id_tag}
+                  {decodeHtmlEntities(id_tag)}
                 </ClassicButton>
               </div>
             </div>

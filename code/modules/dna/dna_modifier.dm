@@ -661,7 +661,7 @@
 // Split out of the block-label editor so the colour step can be exercised by
 // tests: it is the BYOND colour picker, as it was before the TGUI conversion.
 /obj/machinery/computer/scan_consolenew/proc/prompt_block_label_name(mob/user, current)
-	return tgui_input_text(user, "New Label:", "Edit Label", current, MAX_NAME_LEN)
+	return tgui_input_text(user, "New Label:", "Edit Label", html_decode(current), MAX_NAME_LEN, encode = FALSE) // the caller sanitizes it
 
 /obj/machinery/computer/scan_consolenew/proc/prompt_block_label_color(mob/user, current)
 	return input(user, "Select Tab Color", "Edit Label", current) as color|null
@@ -987,7 +987,7 @@
 
 		if (bufferOption == "changeLabel")
 			var/datum/dna2/record/buf = src.buffers[bufferId]
-			var/raw_label = tgui_input_text(usr, "New Label:", "Edit Label", buf.name, MAX_NAME_LEN)
+			var/raw_label = tgui_input_text(usr, "New Label:", "Edit Label", html_decode(buf.name), MAX_NAME_LEN, encode = FALSE) // sanitized below
 			if(isnull(raw_label) || !can_act(usr))
 				return TRUE
 			var/new_label = copytext(sanitize(raw_label), 1, MAX_NAME_LEN)
