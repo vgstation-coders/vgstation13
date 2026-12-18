@@ -27,7 +27,11 @@
 	/// In hyperspace, the hyperspace it stands over when it's on a space tile, so space doesn't show through around it
 	var/image/hyperspace_underlay
 
-/// After its shuttle moves: shows the hyperspace its tile covers beneath it, or stops if it left hyperspace.
+/obj/structure/shuttle/engine/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	..()
+	update_hyperspace_underlay(move.shuttle.saved_ground_turfs["[x],[y],[z]"])
+
+/// Shows the hyperspace its tile covers beneath it, or stops if it left hyperspace.
 /// `ground` is what its tile covered, as /datum/shuttle/var/saved_ground_turfs keeps it.
 /obj/structure/shuttle/engine/proc/update_hyperspace_underlay(list/ground)
 	if(hyperspace_underlay)

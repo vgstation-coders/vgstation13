@@ -508,8 +508,8 @@
 			current_port.stop_warning_lights()
 		if(destination_port)
 			destination_port.stop_warning_lights()
-		//Things can change during the countdown, e.g. the Odyssey's Recall Jump starts
-		if(refuse_flight(D, broadcast, user))
+		//Things can change during the countdown, e.g. the Odyssey's Recall Jump starts, or a ship loses its engines
+		if(refuse_flight(D, broadcast, user) || (overmap_ship && !overmap_ship.engines_allow_travel(broadcast, user, D)))
 			cancel_flight()
 			docking_flight_aborted(D)
 			return
@@ -848,7 +848,6 @@
 		var/obj/docking_port/old_port = current_port
 		current_port = D
 		docking_moved(old_port, D)
-		update_engine_underlays()
 
 		if(source_vz)
 			INVOKE_EVENT(src, /event/shuttle_departed, "vz" = source_vz, "shuttle" = src)
@@ -866,11 +865,6 @@
 
 		return 1
 	return
-
-// Engines standing on space tiles at the ship's edge, like nozzles, show the hyperspace their tiles cover beneath them
-/datum/shuttle/proc/update_engine_underlays()
-	for(var/obj/structure/shuttle/engine/E in shuttle_contents())
-		E.update_hyperspace_underlay(saved_ground_turfs["[E.x],[E.y],[E.z]"])
 
 //Undocks S, which is docked to us but won't be coming along, and tells its crew why.
 /datum/shuttle/proc/cast_off_docked_shuttle(datum/shuttle/S, reason)
