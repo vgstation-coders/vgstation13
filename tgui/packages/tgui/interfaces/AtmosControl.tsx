@@ -106,7 +106,7 @@ const LoggedInLine = (props: {
 
   return (
     <div className="line">
-      Logged in as: <b>{login_name}</b>{' '}
+      Logged in as: <b>{decodeHtmlEntities(login_name ?? '')}</b>{' '}
       <ClassicButton icon="locked" disabled={!!emagged} onClick={onLogout}>
         Log out
       </ClassicButton>
