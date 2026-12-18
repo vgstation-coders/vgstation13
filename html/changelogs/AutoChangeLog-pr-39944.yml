@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- rscadd: Ships can hail each other from their bridges and talk by hologram.
