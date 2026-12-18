@@ -71,10 +71,11 @@
 /obj/machinery/atmospherics/unary/wrenchAnchor(var/mob/user, var/obj/item/I)
 	//this has to be first because ..() already starts the anchoring
 	if(!anchored)
+		update_dir() //our port isn't always the way we face: see the gas injector
 		for(var/obj/machinery/atmospherics/M in src.loc)
 			if(M == src || M.piping_layer != src.piping_layer && !(M.pipe_flags & ALL_LAYER))
 				continue
-			if(M.has_initialize_direction(dir, PIPE_TYPE_STANDARD))
+			if(M.has_initialize_direction(initialize_directions, PIPE_TYPE_STANDARD))
 				to_chat(user, "<span class='warning'>There is already a pipe connection in that direction.</span>")
 				return FALSE
 	. = ..()

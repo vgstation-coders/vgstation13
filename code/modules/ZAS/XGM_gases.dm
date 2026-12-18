@@ -9,6 +9,8 @@
 	var/overlay_limit = null //If the molar_density of this gas in a zone is strictly greater than this number, it is visible.
 
 	var/flags = 0
+	/// Its colour on gauges and displays, such as a gas injector's fuel lines
+	var/color = "#ffffff"
 
 /obj/effect/overlay/gas_overlay
 	name = "gas"
@@ -26,6 +28,7 @@
 	short_name = "O<sub>2</sub>"
 	specific_heat = 20	// J/(mol*K)
 	molar_mass = 0.032	// kg/mol
+	color = "#2688ee"
 
 	flags = XGM_GAS_NOTEWORTHY
 
@@ -69,6 +72,7 @@
 	//Using multiplicity rule, it's atomic number is 162
 	//and following a N/Z ratio of 1.5, the molar mass of a monatomic gas is:
 	molar_mass = 0.405	// kg/mol
+	color = "#aa34c8"
 
 	tile_overlay = newlist(
 			/obj/effect/overlay/gas_overlay/plasma,

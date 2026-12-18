@@ -59,13 +59,16 @@
 /datum/overmap/proc/place_sites()
 	return
 
-/// Moves travelling ships. Called every SSovermap fire.
+/// Moves travelling ships, and keeps idle engine-driven ships' speed up with their engines. Called every SSovermap fire.
 /datum/overmap/proc/tick()
 	for(var/datum/overmap_object/ship/S in ships)
 		if(S.state == OVERMAP_SHIP_TRAVELING)
 			S.travel_tick()
-		else if(S.state == OVERMAP_SHIP_CRUISING)
+			continue
+		if(S.state == OVERMAP_SHIP_CRUISING)
 			S.cruise_tick()
+		if(S.engine_driven)
+			S.update_speed()
 
 //////////////////////////////
 // Objects
