@@ -5,6 +5,7 @@
 	desc = "Placeholder description."
 	species_restricted = list(GREY_SHAPED)
 	species_fit = list(GREY_SHAPED)
+	complexity_max = RIG_CAPACITY_DEPARTMENTAL
 
 /obj/item/clothing/head/helmet/space/rig/grey
 	name = "grey pressure helmet"
@@ -131,6 +132,7 @@
 	cell_type = /obj/item/weapon/cell/super
 	head_type = /obj/item/clothing/head/helmet/space/rig/grey/leader
 	clothing_flags = PLASMAGUARD
+	complexity_max = RIG_CAPACITY_ADVANCED
 
 /obj/item/clothing/suit/space/rig/grey/leader/equipped(mob/living/carbon/human/H, equipped_slot)
 	if(equipped_slot == slot_wear_suit)

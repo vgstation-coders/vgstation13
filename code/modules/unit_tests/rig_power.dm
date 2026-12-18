@@ -42,16 +42,15 @@
 	qdel(suit.cell)
 	TEST_ASSERT_EQUAL(shield.emp_act(1), FALSE, "An EMP shield blocked an EMP with its suit's cell destroyed.")
 
-/datum/unit_test/rig_power/speed_module_restores_the_previous_slowdown/start()
+/datum/unit_test/rig_power/speed_module_restores_the_base_slowdown/start()
 	var/obj/item/clothing/suit/space/rig/suit = EASY_ALLOCATE()
 	var/obj/item/rig_module/speed_boost/boost = allocate(/obj/item/rig_module/speed_boost, suit)
-	boost.rig = suit
-	suit.slowdown = initial(suit.slowdown) + NO_SLOWDOWN
-	var/previous_slowdown = suit.slowdown
+	TEST_ASSERT_EQUAL(suit.install_module(boost, null, TRUE), TRUE, "The rigsuit did not install the speed module with its checks bypassed.")
+	var/base_slowdown = suit.slowdown
 
 	boost.activate()
 	TEST_ASSERT_EQUAL(boost.activated, TRUE, "The speed module did not activate.")
-	TEST_ASSERT(suit.slowdown < previous_slowdown, "the active speed module did not lower the suit's slowdown")
+	TEST_ASSERT(suit.slowdown < base_slowdown, "the active speed module did not lower the suit's slowdown")
 
 	boost.deactivate()
-	TEST_ASSERT_EQUAL(suit.slowdown, previous_slowdown, "Deactivating the speed module did not restore the suit's slowdown.")
+	TEST_ASSERT_EQUAL(suit.slowdown, base_slowdown, "Deactivating the speed module did not restore the suit's base slowdown.")

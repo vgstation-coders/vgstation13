@@ -53,6 +53,7 @@
 #include "ray.dm"
 #include "reagent_ids.dm"
 #include "reagent_recipe_collisions.dm"
+#include "rig_modules.dm"
 #include "rig_power.dm"
 #include "rig_radials.dm"
 #include "roulette_revolver.dm"
