@@ -281,6 +281,51 @@ var/updated_stats = 0
 		if (dpi && (src in clients))
 			dpiScale = dpi
 
+	notify_ended_bans()
+
+	if (prefs && prefs.get_pref(/datum/preference_setting/toggle/show_warning_next_time))
+		to_chat(src, "<span class='notice'><b>You, or another user of this ckey ([ckey]) were warned by [prefs.get_pref(/datum/preference_setting/string/warning_admin)].</b></span>")
+		to_chat(src, "<span class='notice'>The reason was: '[prefs.get_pref(/datum/preference_setting/string/last_warned_message)]'.</span>")
+		to_chat(src, "<span class='notice'>For more information, you can ask admins in ahelps or at https://ss13.moe. </span>")
+		to_chat(src, "<span class='notice'><b>You can now play the game.</b></span>")
+		var/datum/preference_setting/show_warning_next_time = prefs.get_pref_datum(/datum/preference_setting/toggle/show_warning_next_time)
+		show_warning_next_time.setting = 0
+		prefs.save_preferences_sqlite(src, src.ckey)
+
+	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash) //bolds the changelog button on the interface so we know there are updates.
+		winset_wrapper("rpane.changelog", "background-color=#eaeaea;font-style=bold")
+		prefs.SetChangelog(ckey,changelog_hash)
+		to_chat(src, "<span class='info'>Changelog has changed since your last visit.</span>")
+
+	//Set map label to correct map name
+	winset_wrapper("rpane.mapb", "text=\"[map.nameLong]\"")
+
+	if (round_end_info)
+		winset_wrapper("rpane.round_end", "is-visible=true")
+		winset_wrapper("rpane.last_round_end", "is-visible=false")
+	else if (last_round_end_info)
+		winset_wrapper("rpane.round_end", "is-visible=false")
+		winset_wrapper("rpane.last_round_end", "is-visible=true")
+	else
+		winset_wrapper("rpane.round_end", "is-visible=false")
+		winset_wrapper("rpane.last_round_end", "is-visible=false")
+
+	if (runescape_pvp)
+		to_chat(src, "<span class='userdanger'>WARNING: Wilderness mode is enabled; players can only harm one another in maintenance areas!</span>")
+
+	if(!winexists(src, "asset_cache_browser")) // The client is using a custom skin, tell them.
+		to_chat(src, "<span class='warning'>Unable to access asset cache browser, if you are using a custom skin file, please allow DS to download the updated version, if you are not, then make a bug report. This is not a critical issue but can cause issues with resource downloading, as it is impossible to know when extra resources arrived to you.</span>")
+	//This is down here because of the browse() calls in tooltip/New()
+	if(!tooltips)
+		tooltips = new /datum/tooltips(src)
+
+	fps = (prefs.get_pref(/datum/preference_setting/numerical/fps) < 0) ? RECOMMENDED_CLIENT_FPS : prefs.get_pref(/datum/preference_setting/numerical/fps)
+
+// Tells the player about bans of theirs in the database that ended since they last connected
+/client/proc/notify_ended_bans()
+	if(!config.sql_enabled)
+		return
+
 	var/datum/DBQuery/query = SSdbcore.NewQuery("SELECT id, ckey, ip, computerid, a_ckey, reason, expiration_time, duration, bantime, bantype, unbanned, unbanned_ckey, unbanned_datetime FROM erro_ban WHERE (ckey = :ckey [address ? "OR ip = :address" : ""]  [computer_id ? "OR computerid = :computer_id" : ""]) AND unbanned_notification = 0;",
 		list(
 			"ckey" = ckey,
@@ -326,44 +371,6 @@ var/updated_stats = 0
 				log_sql("Error: [update_query.ErrorMsg()]")
 			qdel(update_query)
 	qdel(query)
-
-	if (prefs && prefs.get_pref(/datum/preference_setting/toggle/show_warning_next_time))
-		to_chat(src, "<span class='notice'><b>You, or another user of this ckey ([ckey]) were warned by [prefs.get_pref(/datum/preference_setting/string/warning_admin)].</b></span>")
-		to_chat(src, "<span class='notice'>The reason was: '[prefs.get_pref(/datum/preference_setting/string/last_warned_message)]'.</span>")
-		to_chat(src, "<span class='notice'>For more information, you can ask admins in ahelps or at https://ss13.moe. </span>")
-		to_chat(src, "<span class='notice'><b>You can now play the game.</b></span>")
-		var/datum/preference_setting/show_warning_next_time = prefs.get_pref_datum(/datum/preference_setting/toggle/show_warning_next_time)
-		show_warning_next_time.setting = 0
-		prefs.save_preferences_sqlite(src, src.ckey)
-
-	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash) //bolds the changelog button on the interface so we know there are updates.
-		winset_wrapper("rpane.changelog", "background-color=#eaeaea;font-style=bold")
-		prefs.SetChangelog(ckey,changelog_hash)
-		to_chat(src, "<span class='info'>Changelog has changed since your last visit.</span>")
-
-	//Set map label to correct map name
-	winset_wrapper("rpane.mapb", "text=\"[map.nameLong]\"")
-
-	if (round_end_info)
-		winset_wrapper("rpane.round_end", "is-visible=true")
-		winset_wrapper("rpane.last_round_end", "is-visible=false")
-	else if (last_round_end_info)
-		winset_wrapper("rpane.round_end", "is-visible=false")
-		winset_wrapper("rpane.last_round_end", "is-visible=true")
-	else
-		winset_wrapper("rpane.round_end", "is-visible=false")
-		winset_wrapper("rpane.last_round_end", "is-visible=false")
-
-	if (runescape_pvp)
-		to_chat(src, "<span class='userdanger'>WARNING: Wilderness mode is enabled; players can only harm one another in maintenance areas!</span>")
-
-	if(!winexists(src, "asset_cache_browser")) // The client is using a custom skin, tell them.
-		to_chat(src, "<span class='warning'>Unable to access asset cache browser, if you are using a custom skin file, please allow DS to download the updated version, if you are not, then make a bug report. This is not a critical issue but can cause issues with resource downloading, as it is impossible to know when extra resources arrived to you.</span>")
-	//This is down here because of the browse() calls in tooltip/New()
-	if(!tooltips)
-		tooltips = new /datum/tooltips(src)
-
-	fps = (prefs.get_pref(/datum/preference_setting/numerical/fps) < 0) ? RECOMMENDED_CLIENT_FPS : prefs.get_pref(/datum/preference_setting/numerical/fps)
 
 // This is wrapped so that if the winset fucks up somehow, this doesn't crash the entire client login proc.
 /client/proc/winset_wrapper(control_id, params)
