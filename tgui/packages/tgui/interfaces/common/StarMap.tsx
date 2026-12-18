@@ -1,6 +1,7 @@
 import {
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -22,6 +23,8 @@ import { classes } from 'tgui-core/react';
 // Click picks a destination; clicking it again clears it.
 // Shift-click adds a waypoint; clicking a waypoint removes it.
 // Drag pans, the wheel zooms. A readOnly map (the wall star map) only pans and zooms.
+// While a `pick` is given (a rendezvous point for docking), a click picks a point for it instead.
+// A chart that's flown wraps: courses and ranges that run off one edge come back on at the other.
 
 type OvermapKind =
   | 'site'
@@ -39,6 +42,16 @@ type OvermapPort = {
 
 type Point = { x: number; y: number };
 
+/** What a course burns, by kind of fuel, for ships that fly on engines */
+export type FuelEstimate = {
+  kind: 'gas' | 'ion';
+  need: string;
+  have: string;
+  short: number;
+};
+
+const FUEL_NAMES = { gas: 'Gas', ion: 'Charge' };
+
 export type OvermapObject = {
   id: string;
   name: string;
@@ -53,11 +66,15 @@ export type OvermapObject = {
   route?: Point[];
   /** Instead of route when the course leads somewhere hidden: a point just ahead, for the sprite's heading */
   facing?: Point;
+  /** Ships flown by hand: the bearing they point along, degrees clockwise from the top of the chart */
+  heading?: number;
+  hand_flown?: number;
   ports?: OvermapPort[];
   plottable?: number;
   orbitable?: number;
   in_range?: number;
-  eta_s?: number;
+  eta_s?: number | null;
+  fuel?: FuelEstimate[] | null;
 };
 
 export type OvermapData = {
@@ -86,12 +103,38 @@ export type OvermapData = {
   };
   can_reroute: number;
   can_stop: number;
+  /** The chart's edges wrap, and distances on it take the short way round */
+  wraps?: number;
+  /** Our ship is flown by hand: the Helm brakes it instead of the Drop out button */
+  hand_flown?: number;
   range: number;
   mothership_id: string | null;
   selected: string | null;
-  point: { x: number; y: number; eta_s: number; in_range: number } | null;
+  point: {
+    x: number;
+    y: number;
+    eta_s: number | null;
+    in_range: number;
+    fuel?: FuelEstimate[] | null;
+  } | null;
   waypoints: (Point & { in_range: number })[];
   max_waypoints: number;
+  /** A rendezvous point for docking: proposed, or agreed */
+  rendezvous?: {
+    x: number;
+    y: number;
+    with: string;
+    agreed: number;
+    /** Ships within this many units of each other can dock */
+    range: number;
+  } | null;
+};
+
+/** Picking a point on the map for something other than a course */
+export type MapPick = {
+  prompt: string;
+  onPick: (x: number, y: number) => void;
+  onCancel: () => void;
 };
 
 type Act = (action: string, params?: object) => void;
@@ -126,12 +169,15 @@ const HIT_PX = 9;
 const GRID_MIN_PX = 70;
 
 const COLOR_SELF = '#5fe08a';
+/** Length of the heading line drawn from a ship flown by hand */
+const HEADING_PX = 36;
 const COLOR_SHIP = '#e0a46a';
 const COLOR_RANGE = '#4f8fe6';
 const COLOR_LABEL = '#c8d2dc';
 const COLOR_HALO = '#080b12';
 const COLOR_PLAN = '#ffffff';
 const COLOR_BAD = '#e05050';
+const COLOR_RENDEZVOUS = '#e8b30c';
 
 const SELF_OUTLINE = [
   `drop-shadow(1px 0 0 ${COLOR_SELF})`,
@@ -159,6 +205,10 @@ export const formatEta = (seconds: number | null | undefined) => {
 const HEADINGS = ['e', 'ne', 'n', 'nw', 'w', 'sw', 's', 'se'];
 
 const heading = (o: OvermapObject) => {
+  if (o.heading !== undefined && o.heading !== null) {
+    const step = Math.round((90 - o.heading) / 45);
+    return HEADINGS[((step % 8) + 8) % 8];
+  }
   const ahead = o.route ?? (o.facing ? [o.facing] : undefined);
   const next = o.traveling
     ? ahead?.find(
@@ -311,7 +361,66 @@ const gridLines = (step: number, lo: number, hi: number, span: number) => {
   return lines;
 };
 
-/** Where a plotted course would end: the selected marker, or the selected point */
+/** A chart whose edges wrap: its size in chart units, and pixels per unit */
+type Wrap = { w: number; h: number; ppu: number };
+
+/** d, the short way along a span whose ends meet, as overmap_short_way() works it out */
+const shortWay = (d: number, span: number) => {
+  if (span <= 0) {
+    return d;
+  }
+  const m = d - span * Math.floor(d / span);
+  return m > span / 2 ? m - span : m;
+};
+
+/**
+ * Moves each point of a path by whole charts, so every leg takes the short way round a chart that wraps. at: the
+ * points in chart units; screen: the same points in pixels, which are what's moved.
+ */
+const wrapPath = (at: Point[], screen: Point[], wrap: Wrap | null): Point[] => {
+  if (!wrap) {
+    return screen;
+  }
+  let ox = 0;
+  let oy = 0;
+  return screen.map((p, i) => {
+    if (i > 0) {
+      const dx = at[i].x - at[i - 1].x;
+      const dy = at[i].y - at[i - 1].y;
+      ox += shortWay(dx, wrap.w) - dx;
+      oy += shortWay(dy, wrap.h) - dy;
+    }
+    return { x: p.x + ox * wrap.ppu, y: p.y - oy * wrap.ppu };
+  });
+};
+
+const WRAP_COPIES = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => [i, j]));
+const CHART_CLIP = 'starmap-chart-clip';
+
+/**
+ * On a chart that wraps, draws children over the chart and over each copy of it around it, clipped to the chart, so
+ * what runs off one edge comes back on at the other
+ */
+const WrapCopies = (props: { wrap: Wrap | null; children: ReactNode }) => {
+  const { wrap, children } = props;
+  if (!wrap) {
+    return <g>{children}</g>;
+  }
+  return (
+    <g clipPath={`url(#${CHART_CLIP})`}>
+      {WRAP_COPIES.map(([i, j]) => (
+        <g
+          key={`${i},${j}`}
+          transform={`translate(${i * wrap.w * wrap.ppu},${j * wrap.h * wrap.ppu})`}
+        >
+          {children}
+        </g>
+      ))}
+    </g>
+  );
+};
+
+/** Where a plotted course would end, in chart units and in pixels: the selected marker, or the selected point */
 const planEnd = (
   overmap: OvermapData,
   selectedObj: OvermapObject | undefined,
@@ -319,17 +428,66 @@ const planEnd = (
   toScreen: (p: Point) => Point,
 ) => {
   if (selectedObj && !selectedObj.self) {
-    return pos[selectedObj.id];
+    return { at: selectedObj as Point, screen: pos[selectedObj.id] };
   }
   if (overmap.selected === 'point' && overmap.point) {
-    return toScreen(overmap.point);
+    return { at: overmap.point, screen: toScreen(overmap.point) };
   }
   return null;
 };
 
-/** A path from start through points, or none if there's nothing to draw */
-const pathFrom = (start: Point | undefined, points: Point[]): Point[] =>
-  start && points.length ? [start, ...points] : [];
+/**
+ * Our course and the one a plot would fly, in pixels: from our marker through the waypoints, then to the target or
+ * the selection. Empty when there's nothing to draw.
+ */
+const coursePaths = (
+  overmap: OvermapData,
+  self: OvermapObject | undefined,
+  selfPos: Point | undefined,
+  selectedObj: OvermapObject | undefined,
+  pos: Record<string, Point>,
+  toScreen: (p: Point) => Point,
+  wrap: Wrap | null,
+) => {
+  if (!self || !selfPos) {
+    return { course: [], plan: [] };
+  }
+  const end = planEnd(overmap, selectedObj, pos, toScreen);
+  const planAt = [self, ...overmap.waypoints, ...(end ? [end.at] : [])];
+  const planPx = [
+    selfPos,
+    ...overmap.waypoints.map(toScreen),
+    ...(end ? [end.screen] : []),
+  ];
+  const route = overmap.travel.route;
+  return {
+    course: route.length
+      ? wrapPath([self, ...route], [selfPos, ...route.map(toScreen)], wrap)
+      : [],
+    plan: planAt.length > 1 ? wrapPath(planAt, planPx, wrap) : [],
+  };
+};
+
+/** The courses of other ships in flight that we can see, in pixels */
+const shipRoutes = (
+  drawn: OvermapObject[],
+  pos: Record<string, Point>,
+  toScreen: (p: Point) => Point,
+  wrap: Wrap | null,
+) =>
+  drawn
+    .filter((o) => o.kind === 'ship' && !o.self && o.traveling && o.route)
+    .map((o) => {
+      const route = o.route || [];
+      return {
+        id: o.id,
+        points: wrapPath(
+          [o, ...route],
+          [pos[o.id], ...route.map(toScreen)],
+          wrap,
+        ),
+      };
+    });
 
 export const StarMap = (props: {
   overmap: OvermapData;
@@ -339,8 +497,9 @@ export const StarMap = (props: {
   act?: Act;
   /** Only pan and zoom: no selecting, no plotting */
   readOnly?: boolean;
+  pick?: MapPick;
 }) => {
-  const { overmap, status = 'ready', readOnly } = props;
+  const { overmap, status = 'ready', readOnly, pick } = props;
   const act: Act = props.act || (() => undefined);
   const { width, height, objects, travel, selected, point, waypoints } =
     overmap;
@@ -601,6 +760,13 @@ export const StarMap = (props: {
       return;
     }
     const { px, py } = localPos(e);
+    if (pick) {
+      pick.onPick(
+        Math.round(clamp(fromX(px), 0, width) * 10) / 10,
+        Math.round(clamp(fromY(py), 0, height) * 10) / 10,
+      );
+      return;
+    }
     const hit = hitTest(px, py);
     if (hit === 'point') {
       act('overmap_deselect');
@@ -645,11 +811,26 @@ export const StarMap = (props: {
   const gridY = gridLines(gridStep, fromY(size.h), fromY(0), height);
   const gridColor = (g: number) => (g % 10 === 0 ? '#ffffff1c' : '#ffffff0b');
 
-  // The course a plot would fly: our position, the waypoints, then the selection
-  const previewEnd = planEnd(overmap, selectedObj, pos, toScreen);
-  const plan = pathFrom(selfPos, previewEnd ? [...wpPos, previewEnd] : wpPos);
+  const wrap: Wrap | null = overmap.wraps ? { w: width, h: height, ppu } : null;
+  const { course, plan } = coursePaths(
+    overmap,
+    self,
+    selfPos,
+    selectedObj,
+    pos,
+    toScreen,
+    wrap,
+  );
 
-  const course = pathFrom(selfPos, travel.route.map(toScreen));
+  // A ship flown by hand shows the way it points
+  const selfHeading = self?.hand_flown ? self.heading : undefined;
+  const headingEnd =
+    selfPos && selfHeading !== undefined && selfHeading !== null
+      ? {
+          x: selfPos.x + Math.sin((selfHeading * Math.PI) / 180) * HEADING_PX,
+          y: selfPos.y - Math.cos((selfHeading * Math.PI) / 180) * HEADING_PX,
+        }
+      : null;
 
   // Corner brackets around the selected marker
   let reticle: Rect | null = null;
@@ -662,7 +843,7 @@ export const StarMap = (props: {
   const layer: CSSProperties = { position: 'absolute', left: 0, top: 0 };
   const stop = (e: ReactMouseEvent) => e.stopPropagation();
 
-  let cursor = overmap.can_stop ? 'crosshair' : 'default';
+  let cursor = overmap.can_stop || pick ? 'crosshair' : 'default';
   if (readOnly) {
     cursor = 'grab';
   }
@@ -670,9 +851,14 @@ export const StarMap = (props: {
   const markerCursor = readOnly ? undefined : 'pointer';
   if (dragging) {
     cursor = 'grabbing';
-  } else if (hover !== null) {
+  } else if (hover !== null && !pick) {
     cursor = 'pointer';
   }
+
+  const rendezvous = overmap.rendezvous;
+  const meetAt = rendezvous
+    ? { x: toX(rendezvous.x), y: toY(rendezvous.y) }
+    : null;
 
   return (
     <Stack vertical fill>
@@ -725,6 +911,16 @@ export const StarMap = (props: {
               stroke="#3a4656"
               shapeRendering="crispEdges"
             />
+            <defs>
+              <clipPath id={CHART_CLIP}>
+                <rect
+                  x={toX(0)}
+                  y={toY(height)}
+                  width={width * ppu}
+                  height={height * ppu}
+                />
+              </clipPath>
+            </defs>
 
             <g shapeRendering="crispEdges">
               {gridX.map((g) => (
@@ -749,32 +945,23 @@ export const StarMap = (props: {
               ))}
             </g>
 
-            {overmap.range > 0 && mothership && (
-              <circle
-                cx={toX(mothership.x)}
-                cy={toY(mothership.y)}
-                r={overmap.range * ppu}
-                fill={`${COLOR_RANGE}14`}
-                stroke={COLOR_RANGE}
-                strokeWidth={1}
-                strokeDasharray="6 4"
-              />
-            )}
+            <WrapCopies wrap={wrap}>
+              {overmap.range > 0 && mothership && (
+                <circle
+                  cx={toX(mothership.x)}
+                  cy={toY(mothership.y)}
+                  r={overmap.range * ppu}
+                  fill={`${COLOR_RANGE}14`}
+                  stroke={COLOR_RANGE}
+                  strokeWidth={1}
+                  strokeDasharray="6 4"
+                />
+              )}
 
-            {drawn
-              .filter(
-                (o) => o.kind === 'ship' && !o.self && o.traveling && o.route,
-              )
-              .map((o) => (
+              {shipRoutes(drawn, pos, toScreen, wrap).map((r) => (
                 <polyline
-                  key={`course-${o.id}`}
-                  points={polyline([
-                    pos[o.id],
-                    ...(o.route || []).map((p) => ({
-                      x: toX(p.x),
-                      y: toY(p.y),
-                    })),
-                  ])}
+                  key={`course-${r.id}`}
+                  points={polyline(r.points)}
                   fill="none"
                   stroke={COLOR_SHIP}
                   strokeWidth={1}
@@ -783,37 +970,50 @@ export const StarMap = (props: {
                 />
               ))}
 
-            {course.length > 1 && (
-              <>
-                <polyline
-                  points={polyline(course)}
-                  fill="none"
+              {course.length > 1 && (
+                <>
+                  <polyline
+                    points={polyline(course)}
+                    fill="none"
+                    stroke={COLOR_SELF}
+                    strokeWidth={2}
+                    strokeDasharray="8 5"
+                  />
+                  {course.slice(1, -1).map((p, i) => (
+                    <circle
+                      key={`course-wp-${i}`}
+                      cx={p.x}
+                      cy={p.y}
+                      r={3}
+                      fill={COLOR_SELF}
+                    />
+                  ))}
+                </>
+              )}
+
+              {selfPos && headingEnd && (
+                <line
+                  x1={selfPos.x}
+                  y1={selfPos.y}
+                  x2={headingEnd.x}
+                  y2={headingEnd.y}
                   stroke={COLOR_SELF}
                   strokeWidth={2}
-                  strokeDasharray="8 5"
+                  opacity={0.9}
                 />
-                {course.slice(1, -1).map((p, i) => (
-                  <circle
-                    key={`course-wp-${i}`}
-                    cx={p.x}
-                    cy={p.y}
-                    r={3}
-                    fill={COLOR_SELF}
-                  />
-                ))}
-              </>
-            )}
+              )}
 
-            {plan.length > 1 && (
-              <polyline
-                points={polyline(plan)}
-                fill="none"
-                stroke={COLOR_PLAN}
-                strokeWidth={1}
-                strokeDasharray="2 4"
-                opacity={0.8}
-              />
-            )}
+              {plan.length > 1 && (
+                <polyline
+                  points={polyline(plan)}
+                  fill="none"
+                  stroke={COLOR_PLAN}
+                  strokeWidth={1}
+                  strokeDasharray="2 4"
+                  opacity={0.8}
+                />
+              )}
+            </WrapCopies>
 
             {labels.map(({ o, r }) => (
               <text
@@ -915,6 +1115,39 @@ export const StarMap = (props: {
                 </g>
               );
             })}
+            {rendezvous && meetAt && (
+              <g opacity={rendezvous.agreed ? 1 : 0.75}>
+                <WrapCopies wrap={wrap}>
+                  <circle
+                    cx={meetAt.x}
+                    cy={meetAt.y}
+                    r={rendezvous.range * ppu}
+                    fill={`${COLOR_RENDEZVOUS}10`}
+                    stroke={COLOR_RENDEZVOUS}
+                    strokeWidth={1}
+                    strokeDasharray="5 4"
+                  />
+                </WrapCopies>
+                <path
+                  d={`M${meetAt.x},${meetAt.y - 7}l7,7l-7,7l-7,-7z`}
+                  fill={rendezvous.agreed ? COLOR_RENDEZVOUS : COLOR_HALO}
+                  stroke={COLOR_RENDEZVOUS}
+                  strokeWidth={1.5}
+                />
+                <text
+                  x={meetAt.x + 11}
+                  y={meetAt.y + 4}
+                  style={{ font: LABEL_FONT }}
+                  fill={COLOR_RENDEZVOUS}
+                  stroke={COLOR_HALO}
+                  strokeWidth={3}
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                >
+                  Meet {rendezvous.with}
+                </text>
+              </g>
+            )}
           </svg>
 
           <div
@@ -940,6 +1173,29 @@ export const StarMap = (props: {
             />
             <Button icon="expand" tooltip="Whole chart" onClick={resetView} />
           </div>
+
+          {pick && (
+            <div
+              onMouseDown={stop}
+              onClick={stop}
+              style={{
+                position: 'absolute',
+                top: '6px',
+                left: '6px',
+                padding: '4px 6px',
+                background: `${COLOR_HALO}e0`,
+                border: `1px solid ${COLOR_RENDEZVOUS}`,
+                color: COLOR_RENDEZVOUS,
+              }}
+            >
+              <Box inline mr={1}>
+                {pick.prompt}
+              </Box>
+              <Button icon="times" onClick={() => pick.onCancel()}>
+                Cancel
+              </Button>
+            </div>
+          )}
 
           <Box
             color="label"
@@ -1084,7 +1340,12 @@ const CoursePanel = (props: {
   const traveling = !!travel.active;
   // A ship underway can only change course if it can reroute
   const canAct = traveling ? !!overmap.can_reroute : status === 'ready';
-  const canDropOut = traveling && !!overmap.can_stop && !!overmap.can_reroute;
+  // Ships flown by hand stop with the Helm's brakes instead
+  const canDropOut =
+    traveling &&
+    !!overmap.can_stop &&
+    !!overmap.can_reroute &&
+    !overmap.hand_flown;
   const waypointsOk = waypoints.every((w) => !!w.in_range);
   const planned = waypoints.length > 0;
 
@@ -1101,9 +1362,14 @@ const CoursePanel = (props: {
   const orbited = byId(overmap.orbiting_id);
   const anchor = byId(overmap.anchor_id);
 
-  let title = traveling ? `En route to ${travel.dest_name}` : 'No destination';
+  let title = traveling
+    ? travel.dest_name
+      ? `En route to ${travel.dest_name}`
+      : 'Free flight'
+    : 'No destination';
   let detail = 'Click a destination';
   let eta: number | null = null;
+  let fuel: FuelEstimate[] | null | undefined = null;
   let inRange = true;
   // Whose ports the dropdown lists
   let portsOf: OvermapObject | undefined;
@@ -1124,6 +1390,7 @@ const CoursePanel = (props: {
     // From orbit, the ship can land on the planet below
     if (orbited && !traveling) {
       eta = orbited.eta_s ?? null;
+      fuel = orbited.fuel;
       portsOf = orbited;
       actions.push({
         label: `Land on ${orbited.name}`,
@@ -1136,6 +1403,7 @@ const CoursePanel = (props: {
     title = selectedObj.name;
     detail = kindLabel(selectedObj);
     eta = selectedObj.eta_s ?? null;
+    fuel = selectedObj.fuel;
     inRange = !!selectedObj.in_range;
     portsOf = selectedObj;
     const blocked = !canAct || !inRange || !waypointsOk;
@@ -1175,6 +1443,7 @@ const CoursePanel = (props: {
     title = 'Deep space';
     detail = `${point.x.toFixed(1)}, ${point.y.toFixed(1)}`;
     eta = point.eta_s;
+    fuel = point.fuel;
     inRange = !!point.in_range;
     actions.push({
       label: verb('Plot course'),
@@ -1228,6 +1497,21 @@ const CoursePanel = (props: {
               {inRange ? 'Waypoint out of range' : 'Out of range'} (
               {overmap.range} u)
             </Box>
+          </Flex.Item>
+        )}
+        {!!fuel?.length && (
+          <Flex.Item mx={1}>
+            {fuel.map((f) => (
+              <Box
+                key={f.kind}
+                fontSize="0.9em"
+                textAlign="right"
+                color={f.short ? 'bad' : 'label'}
+              >
+                {FUEL_NAMES[f.kind]} {f.need} of {f.have}
+                {!!f.short && ', not enough'}
+              </Box>
+            ))}
           </Flex.Item>
         )}
         {eta !== null && (

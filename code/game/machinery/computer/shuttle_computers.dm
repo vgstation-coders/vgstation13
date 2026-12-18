@@ -166,7 +166,7 @@ var/list/shuttle_control_themes = list(
 	req_access = null
 	circuit = "/obj/item/weapon/circuitboard/shuttle_control"
 
-	machine_flags = EMAGGABLE | SCREWTOGGLE | WRENCHMOVE
+	machine_flags = EMAGGABLE | SCREWTOGGLE | WRENCHMOVE | MULTITOOL_MENU // The multitool links fuel tank sensors; see helm_gauges.dm
 
 	light_color = LIGHT_COLOR_BLUE
 
@@ -271,6 +271,7 @@ var/list/shuttle_control_themes = list(
 		data["procgen_selected"] = null
 		data["disk"] = disk_payload()
 		data["overmap"] = null
+		data["engines"] = null
 		return data
 
 	data["no_shuttle"] = FALSE
@@ -296,9 +297,11 @@ var/list/shuttle_control_themes = list(
 		if(!shuttle.linked_area)
 			status = "unlinked"
 		else if(shuttle.moving)
-			var/pre_flight = shuttle.pre_flight_delay
+			var/pre_flight = shuttle.get_pre_flight_delay()
 			var/elapsed = world.time - shuttle.last_moved
-			if(pre_flight > 0 && elapsed < pre_flight)
+			if(shuttle.overmap_ship?.held_departure)
+				status = "warm"
+			else if(pre_flight > 0 && elapsed < pre_flight)
 				status = "warmup"
 			else
 				status = "transit"
@@ -319,11 +322,13 @@ var/list/shuttle_control_themes = list(
 	data["procgen_selected"] = procgen_target
 	data["disk"] = disk_payload()
 	data["overmap"] = overmap_payload(user)
+	data["engines"] = helm_gauges_payload()
+	data["helm"] = shuttle.overmap_ship?.helm_payload(src, user)
 	data["dock_enabled"] = shuttle.dockability != SHUTTLE_DOCKING_PROHIBITED
 	data["dock_auto_accept"] = !!shuttle.auto_accept_requests
 	data["dock_request"] = dock_request_payload()
+	data["dock_meeting"] = dock_meeting_payload()
 	data["dock_links"] = dock_links_payload()
-	data["dockable_now"] = !!shuttle.is_in_dockable_vlevel()
 	data["dock_targets"] = dock_request_targets()
 
 	return data
@@ -348,14 +353,18 @@ var/list/shuttle_control_themes = list(
 		if("unlinked")
 			p["label"] = "Unlinked Area"
 		if("warmup")
-			var/pre_flight = shuttle.pre_flight_delay
+			var/pre_flight = shuttle.get_pre_flight_delay()
 			var/elapsed = world.time - shuttle.last_moved
 			var/dest = destination_label()
 			p["label"] = "Warming Up for [dest]"
 			p["value"] = pre_flight ? min(elapsed / pre_flight, 1) : 1
 			p["remaining_s"] = round(max(pre_flight - elapsed, 0) / 10)
+		if("warm")
+			var/datum/overmap_object/ship/self = shuttle.overmap_ship
+			p["label"] = self.throttle_goal > 0 ? "Engines Warm: Every Engine Kind at 0%" : "Engines Warm: Throttle Up to Leave"
+			p["value"] = 1
 		if("transit")
-			var/pre_flight = shuttle.pre_flight_delay
+			var/pre_flight = shuttle.get_pre_flight_delay()
 			var/transit_total = shuttle.transit_delay
 			var/elapsed_transit = max(world.time - shuttle.last_moved - pre_flight, 0)
 			var/dest = destination_label()
@@ -525,6 +534,25 @@ var/list/shuttle_control_themes = list(
 		"other_name" = (req.initiator == shuttle) ? req.target.name : req.initiator.name,
 		"secs_left" = max(round((req.expires_at - world.time) * 0.1), 0),
 		"timeout_seconds" = round(SDR_REQUEST_TIMEOUT / 10),
+		"rendezvous" = req.rendezvous ? list("x" = req.rendezvous[1], "y" = req.rendezvous[2]) : null,
+	)
+
+// An agreed rendezvous, or null: where, with whom, how far we are from the point, and whether the ships are in range
+// to dock now
+/obj/machinery/computer/shuttle_control/proc/dock_meeting_payload()
+	var/datum/shuttle_dock_request/R = shuttle?.rendezvous_request
+	if(R?.state != SDR_STATE_MEETING)
+		return null
+	var/datum/shuttle/other = R.other(shuttle)
+	var/datum/overmap_object/ship/self = get_overmap_ship()
+	return list(
+		"ref" = "\ref[R]",
+		"is_initiator" = R.initiator == shuttle,
+		"other_name" = other.name,
+		"x" = R.rendezvous[1],
+		"y" = R.rendezvous[2],
+		"distance" = self ? round(overmap_distance(self.get_x(), self.get_y(), R.rendezvous[1], R.rendezvous[2]), 0.1) : null,
+		"in_range" = shuttle.in_docking_range(other) && shuttle.is_in_dockable_vlevel() && other.is_in_dockable_vlevel(),
 	)
 
 // One line for each accepted docking this shuttle is part of
@@ -544,22 +572,42 @@ var/list/shuttle_control_themes = list(
 		L += (V.state == SDR_STATE_DOCKED) ? "[V.initiator.name] docked at [V.dock_location()]" : "[V.initiator.name] approaching [V.dock_location()]"
 	return L
 
-// Shuttles this console may send a docking request to: listed, parked in open space, and not already answering one.
-// request_docking() makes the remaining checks when one is picked.
+// Shuttles this console may ask to dock: every other listed one we know of. On the overmap that's the ships on our chart
+// we can tell apart, each with how far it is, and whether it's in range to dock now or has to be met at a rendezvous.
+// Off the overmap it's those parked in open space, which are all in range. request_docking() and request_rendezvous()
+// make the remaining checks when one is picked.
 /obj/machinery/computer/shuttle_control/proc/dock_request_targets()
 	var/list/L = list()
-	if(!shuttle || shuttle.dockability == SHUTTLE_DOCKING_PROHIBITED || !shuttle.is_in_dockable_vlevel())
+	if(!shuttle || shuttle.dockability == SHUTTLE_DOCKING_PROHIBITED)
 		return L
+	var/datum/overmap_object/ship/self = get_overmap_ship()
+	var/parked = shuttle.is_in_dockable_vlevel()
 	for(var/datum/shuttle/S in shuttles)
-		if(S == shuttle)
+		if(S == shuttle || S.dockability != SHUTTLE_DOCKING_VISIBLE)
 			continue
-		if(S.dockability != SHUTTLE_DOCKING_VISIBLE)
-			continue
-		if(!S.is_in_dockable_vlevel())
-			continue
-		if(S.pending_request)
-			continue
-		L += list(list("name" = S.name, "ref" = "\ref[S]"))
+		var/datum/overmap_object/ship/O = S.overmap_ship
+		if(self && O)
+			if(O.state == OVERMAP_SHIP_OFFMAP || !O.is_visible_to(self) || !O.identity_visible_to(self))
+				continue
+			L += list(list(
+				"name" = S.name, // As the docking announcements name it
+				"ref" = "\ref[S]",
+				"distance" = round(overmap_distance(self.get_x(), self.get_y(), O.get_x(), O.get_y()), 0.1),
+				"in_range" = parked && S.is_in_dockable_vlevel() && shuttle.in_docking_range(S),
+				"moving" = O.state == OVERMAP_SHIP_TRAVELING,
+				"busy" = !!S.pending_request,
+				"can_meet" = !!(self.parking_port && O.parking_port),
+			))
+		else if(parked && S.is_in_dockable_vlevel())
+			L += list(list(
+				"name" = S.name,
+				"ref" = "\ref[S]",
+				"distance" = null,
+				"in_range" = TRUE,
+				"moving" = FALSE,
+				"busy" = !!S.pending_request,
+				"can_meet" = FALSE,
+			))
 	return L
 
 /obj/machinery/computer/shuttle_control/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
@@ -573,6 +621,8 @@ var/list/shuttle_control_themes = list(
 	add_fingerprint(usr)
 
 	if(overmap_act(action, params, usr))
+		return TRUE
+	if(helm_act(action, params, usr))
 		return TRUE
 
 	switch(action)
@@ -637,6 +687,51 @@ var/list/shuttle_control_themes = list(
 			var/code = shuttle.request_docking(target, usr)
 			if(code != SDR_OK_PENDING && code != SDR_OK_ACCEPTED)
 				to_chat(usr, "<span class='warning'>Cannot request docking: [shuttle.dock_request_error_message(code)]</span>")
+			return TRUE
+		// Asks a ship out of range to meet at a point on the chart
+		if("dock_rendezvous_open")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			if(!shuttle)
+				return TRUE
+			var/datum/shuttle/target = locate(params["ref"]) in shuttles
+			var/px = text2num(params["x"])
+			var/py = text2num(params["y"])
+			if(!target || target.dockability != SHUTTLE_DOCKING_VISIBLE || isnull(px) || isnull(py))
+				return TRUE
+			var/code = shuttle.request_rendezvous(target, px, py, usr)
+			if(code != SDR_OK_PENDING && code != SDR_OK_ACCEPTED)
+				to_chat(usr, "<span class='warning'>Cannot request a rendezvous: [shuttle.dock_request_error_message(code)]</span>")
+			return TRUE
+		if("dock_rendezvous_dock")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			var/datum/shuttle_dock_request/R = shuttle?.rendezvous_request
+			if(R?.initiator == shuttle && params["ref"] == "\ref[R]")
+				var/code = R.dock_at_rendezvous()
+				if(code != SDR_OK_ACCEPTED)
+					to_chat(usr, "<span class='warning'>Cannot dock: [shuttle.dock_request_error_message(code)]</span>")
+			return TRUE
+		if("dock_rendezvous_cancel")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			var/datum/shuttle_dock_request/R = shuttle?.rendezvous_request
+			if(R && params["ref"] == "\ref[R]")
+				R.call_off(shuttle)
+			return TRUE
+		// Plots a course to the rendezvous point
+		if("dock_rendezvous_course")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			var/datum/shuttle_dock_request/R = shuttle?.rendezvous_request
+			if(R?.state == SDR_STATE_MEETING && params["ref"] == "\ref[R]" && get_overmap_ship())
+				overmap_selected = "point"
+				overmap_point = R.rendezvous.Copy()
+				overmap_plot(usr)
 			return TRUE
 		// Answers carry the ref of the request they were made for, so they never reach a request that replaced it
 		if("dock_request_cancel")
@@ -866,7 +961,7 @@ var/list/shuttle_control_themes = list(
 
 	// A ship already underway on the overmap changes course instead
 	var/datum/overmap_object/ship/om_ship = get_overmap_ship()
-	if(om_ship?.state == OVERMAP_SHIP_TRAVELING && om_ship.can_reroute && istype(selected_port, /obj/docking_port/destination))
+	if(om_ship?.state == OVERMAP_SHIP_TRAVELING && om_ship.may_reroute() && istype(selected_port, /obj/docking_port/destination))
 		om_ship.reroute(selected_port, null, user, src)
 		selected_port = null
 		return

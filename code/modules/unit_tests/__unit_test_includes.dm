@@ -58,6 +58,8 @@
 #include "roulette_revolver.dm"
 #include "set_species.dm"
 #include "ship_command.dm"
+#include "shuttle_engines.dm"
+#include "shuttle_helm.dm"
 #include "shuttle_round_trip.dm"
 #include "shuttles.dm"
 #include "skin_tone.dm"
