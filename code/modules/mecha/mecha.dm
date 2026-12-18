@@ -208,6 +208,7 @@
 		QDEL_NULL(visholder)
 	if(seat)
 		QDEL_NULL(seat)
+	QDEL_LIST_NULL(intrinsic_spells) // They keep linked_mech
 	selected = null
 	..()
 

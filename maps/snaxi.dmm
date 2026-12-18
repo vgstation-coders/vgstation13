@@ -7931,6 +7931,10 @@
 /obj/item/weapon/kitchen/utensil/spoon,
 /obj/item/weapon/reagent_containers/food/condiment/peppermill,
 /obj/item/weapon/reagent_containers/food/condiment/saltshaker,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor/wood,
 /area/crew_quarters/bar)
 "atZ" = (
@@ -16422,6 +16426,9 @@
 "aLt" = (
 /obj/machinery/light{
 	dir = 1
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
 	},
 /turf/simulated/floor,
 /area/hallway/primary/fore{
@@ -25661,6 +25668,9 @@
 /obj/machinery/door/firedoor/border_only{
 	dir = 4;
 	name = "Firelock East"
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
 	},
 /turf/simulated/floor,
 /area/hallway/primary/starboard{
@@ -49434,6 +49444,10 @@
 	})
 "caM" = (
 /obj/machinery/computer/shuttle_control/mining,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	dir = 4;
 	icon_state = "dark_navy";
@@ -86675,6 +86689,14 @@
 /area/engine/locker{
 	name = "\improper Engineering Foyer"
 	})
+"sPq" = (
+/obj/machinery/light,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
+/turf/simulated/floor,
+/area/hallway/secondary/exit)
 "sPw" = (
 /obj/structure/bed/chair/shuttle/red{
 	dir = 4
@@ -140941,7 +140963,7 @@ bxh
 bxh
 bxh
 bwe
-bxX
+sPq
 byz
 byz
 byz

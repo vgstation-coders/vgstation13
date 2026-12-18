@@ -94,5 +94,6 @@
 				engraving = {"Depicted on the wall is [W.engraving_quality] image of [engraving_name][(use_name ? " by [user.real_name]" : "")]. [engraving]."}
 
 				W.overlays += engraving_overlay
+				W.engraving_picture = engraving_overlay
 				W.engraving = engraving
 				user.visible_message("<span class='notice'>[user.name] finishes engraving [W.engraving_quality] image of [engraving_name].</span>", "<span class='notice'>You finish engraving on the [W.name].</span>")

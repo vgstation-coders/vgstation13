@@ -134,6 +134,10 @@ var/list/mass_drivers = list()
 	. = ..()
 	construct = new /datum/construction/reversible/mass_driver(src)
 
+/obj/machinery/mass_driver_frame/Destroy()
+	QDEL_NULL(construct)
+	return ..()
+
 /obj/machinery/mass_driver_frame/attackby(var/obj/item/W, var/mob/user)
 	if(!construct || !construct.action(W, user))
 		..()

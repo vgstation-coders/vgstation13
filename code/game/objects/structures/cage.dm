@@ -300,6 +300,8 @@
 /obj/structure/cage/random_mob/New()
 	..()
 	spawn()
+		if(gcDestroyed)
+			return
 		toggle_cover() // Spawn closed for cargo forwards
 		var/mobtype = pick(existing_typesof(/mob/living/simple_animal) - (existing_typesof_list(blacklisted_mobs) + existing_typesof_list(boss_mobs)))
 		var/mob/living/simple_animal/ourmob = new mobtype

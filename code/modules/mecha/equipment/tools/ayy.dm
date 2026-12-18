@@ -29,6 +29,7 @@
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/Destroy()
 	abductor_abort() //the abduction timer dies with the abductor
 	go_out()
+	QDEL_NULL(pr_mech_abductor)
 	..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/action(var/mob/living/target)
