@@ -400,3 +400,10 @@ BRANCH_HEAD .git/refs/heads/Bleeding-Edge
 
 ## Location of rsc string
 # RSCSTRING
+
+## lowpop access relaxation
+## allows free access to select rooms when a round starts with a few enough number of players. Permanently deactivates if the number of players in game increases enough.
+# The maximum number of clients connected (including people still in the lobby) to the server are needed to trigger the access reduction.
+# LOWPOP_ACCESS_RELAXATION_START_THRESHOLD 8
+# The maximum number of players (mobs with clients not at centcomm) allowed before the access is reset to its normal state
+# LOWPOP_ACCESS_RELAXATION_END_THRESHOLD 8
