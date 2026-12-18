@@ -125,6 +125,9 @@
 	name = "\improper Exterior"
 	icon_state = "red"
 	base_turf_type = /turf/space // Inherits the vLevel-aware get_base_turf_type() from the parent area.
+#ifdef OPENDREAM_SKY_EXISTS
+	opendream_outdoors = TRUE // Lit by the sky of the planet the ship is on, as after_flight() puts it in the day/night cycle
+#endif
 
 /area/surface/nt_outpost
 	name = "\improper Nanotrasen Outpost"

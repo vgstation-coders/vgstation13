@@ -941,6 +941,18 @@
 	if(machine.container)
 		TEST_FAIL("ejectBeaker did not detach the loaded container")
 
+/obj/machinery/chem_dispenser/scp_294/unit_test/ask_for_liquid(mob/user)
+	return "A cup of Water"
+
+/// The dispenser SCP-294 is a child of must leave the Input button to it, and the typed liquid ends up in a cup.
+/datum/unit_test/scp_294_input_dispenses/start()
+	var/mob/living/carbon/human/user = parity_human()
+	var/obj/machinery/chem_dispenser/scp_294/machine = allocate(/obj/machinery/chem_dispenser/scp_294/unit_test)
+	machine.stat = 0
+	parity_click(machine, "input", list("input" = 1), user)
+	TEST_ASSERT_NOTNULL(machine.container, "Input did not put a paper cup in the machine.")
+	TEST_ASSERT_EQUAL(machine.container.reagents.get_reagent_amount(WATER), 10, "Input did not fill the paper cup with the liquid asked for.")
+
 // ---------------------------------------------------------------------------
 // Items and misc: XGM debug panel
 // ---------------------------------------------------------------------------

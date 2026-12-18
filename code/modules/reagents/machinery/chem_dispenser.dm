@@ -288,8 +288,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 		add_fingerprint(usr)
 		return TRUE
 
-	add_fingerprint(usr)
-	return TRUE
+	return FALSE // Subtypes have actions of their own
 
 /obj/machinery/chem_dispenser/proc/dispense_reagent(reagent, amount)
 	if (dispensable_reagents.Find(reagent) && container != null)

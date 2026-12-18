@@ -169,7 +169,10 @@
 /obj/item/weapon/cartridge/trader
 	name = "\improper Trader Cartridge"
 	icon_state = "cart-vox"
-	starting_apps = list(/datum/pda_app/cart/send_shuttle)
+	starting_apps = list(
+		/datum/pda_app/cart/send_shuttle,
+		/datum/pda_app/cart/hail_alerts,
+	)
 
 /datum/pda_app/cart/send_shuttle
 	name = "Send Trader Shuttle"

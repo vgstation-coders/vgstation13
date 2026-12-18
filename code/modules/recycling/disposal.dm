@@ -44,7 +44,8 @@
 /obj/machinery/disposal/New()
 	..()
 	spawn(5)
-		handle_trunk()
+		if(!gcDestroyed) // A deleted bin has no turf to look for a trunk on
+			handle_trunk()
 
 
 /obj/machinery/disposal/proc/handle_trunk()
@@ -434,6 +435,9 @@
 		last_sound = world.time
 	sleep(5) // wait for animation to finish
 
+	if(gcDestroyed) // Destroy() has already emptied it
+		qdel(H)
+		return
 
 	H.init(src)	// copy the contents of disposer to holder
 

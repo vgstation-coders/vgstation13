@@ -271,6 +271,7 @@ var/list/shuttle_control_themes = list(
 		data["procgen_selected"] = null
 		data["disk"] = disk_payload()
 		data["overmap"] = null
+		data["engines"] = null
 		return data
 
 	data["no_shuttle"] = FALSE
@@ -319,6 +320,7 @@ var/list/shuttle_control_themes = list(
 	data["procgen_selected"] = procgen_target
 	data["disk"] = disk_payload()
 	data["overmap"] = overmap_payload(user)
+	data["engines"] = shuttle.overmap_ship?.engines_payload()
 	data["dock_enabled"] = shuttle.dockability != SHUTTLE_DOCKING_PROHIBITED
 	data["dock_auto_accept"] = !!shuttle.auto_accept_requests
 	data["dock_request"] = dock_request_payload()

@@ -78,6 +78,7 @@
 	var/list/parallax_movable = list()
 	var/list/parallax_offset = list()
 	var/turf/previous_turf = null
+	var/obj/abstract/screen/parallax/planet/parallax_planet = null // The planet the eye's ship is orbiting, behind the stars
 	var/obj/abstract/screen/plane_master/parallax_master/parallax_master = null
 	var/obj/abstract/screen/plane_master/parallax_dustmaster/parallax_dustmaster = null
 	var/obj/abstract/screen/plane_master/parallax_spacemaster/parallax_spacemaster = null

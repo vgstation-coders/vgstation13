@@ -277,17 +277,11 @@
 	occupantScan = FALSE
 	mindTypeOne = "None"
 	mindTypeTwo = "None"
-	connectOne.icon_state = "mind_pod_open"
-	connectTwo.icon_state = "mind_pod_open"
-	playsound(connectTwo, 'sound/machines/door_unbolt.ogg', 35, 1)
-	playsound(connectOne, 'sound/machines/door_unbolt.ogg', 35, 1)
-	if(!beenSwapped)
-		flick("mind_pod_opening", connectOne)
-		flick("mind_pod_opening", connectTwo)
-	else
-		flick("mind_pod_thefly", connectOne)
-		flick("mind_pod_thefly", connectTwo)
-		beenSwapped = FALSE
+	for(var/obj/machinery/mind_machine/mind_machine_pod/pod in list(connectOne, connectTwo)) // Either can have been destroyed
+		pod.icon_state = "mind_pod_open"
+		playsound(pod, 'sound/machines/door_unbolt.ogg', 35, 1)
+		flick(beenSwapped ? "mind_pod_thefly" : "mind_pod_opening", pod)
+	beenSwapped = FALSE
 	lockedPods = FALSE
 
 /obj/machinery/mind_machine/mind_machine_hub/proc/ejectPods()
@@ -327,7 +321,7 @@
 	sleep(2 SECONDS)
 	if(gcDestroyed)
 		return
-	if(!locate(occupantOne,connectOne.contents) || !locate(occupantTwo, connectTwo.contents) || !connectOne || !connectTwo)
+	if(!connectOne || !connectTwo || !locate(occupantOne,connectOne.contents) || !locate(occupantTwo, connectTwo.contents))
 		errorMessage = MINDMACHINE_MISSING_OCC
 		currentlySwapping = FALSE
 		occupantOne = null
@@ -412,7 +406,7 @@
 		sleep(1 SECONDS)
 		if(gcDestroyed)
 			return
-		if(!locate(occupantOne,connectOne.contents) || !locate(occupantTwo, connectTwo.contents) || !connectOne || !connectTwo)
+		if(!connectOne || !connectTwo || !locate(occupantOne,connectOne.contents) || !locate(occupantTwo, connectTwo.contents))
 			errorMessage = MINDMACHINE_MISSING_OCC
 			swapProgress = 0
 			currentlySwapping = FALSE
@@ -742,7 +736,7 @@
 	return ..()
 
 /obj/machinery/mind_machine/mind_machine_pod/MouseDropTo(atom/movable/O, mob/user)
-	if(connectedHub.lockedPods)
+	if(!connectedHub || connectedHub.lockedPods)
 		to_chat(user, "<span class='notice'>The pod is locked tight!</span>")
 		return
 	if(!ismob(O))
@@ -782,7 +776,7 @@
 	put_in(L)
 
 /obj/machinery/mind_machine/mind_machine_pod/MouseDropFrom(over_object, src_location, var/turf/over_location, src_control, over_control, params)
-	if(connectedHub.lockedPods)
+	if(connectedHub?.lockedPods)
 		to_chat(usr, "<span class='notice'>The pod is locked tight!</span>")
 		return
 	if(!ishigherbeing(usr) && !isrobot(usr) || usr.incapacitated() || usr.lying)
@@ -834,9 +828,9 @@
 /obj/machinery/mind_machine/mind_machine_pod/relaymove(mob/user)
 	if(user.stat)
 		return
-	if(connectedHub.currentlySwapping)
+	if(connectedHub?.currentlySwapping) // A pod opens without its hub, which can be destroyed during either wait too
 		to_chat(user, "<span class='warning'>Your head feels fuzzy and your body is limp. You can't properly focus on getting out.</span>")
-		if(do_after(user, src, 90 SECONDS)) //More of a safety than a feature
+		if(do_after(user, src, 90 SECONDS) && connectedHub) //More of a safety than a feature
 			connectedHub.currentlySwapping = FALSE
 			connectedHub.beenSwapped = FALSE
 			connectedHub.malfSwap = FALSE
@@ -844,9 +838,9 @@
 			connectedHub.theFly.len = 0
 			connectedHub.unlockPods()
 			return
-	if(connectedHub.lockedPods)
+	if(connectedHub?.lockedPods)
 		to_chat(user, "<span class='info'>You begin pushing and prying at the door.</span>")
-		if(do_after(user, src, 10 SECONDS))
+		if(do_after(user, src, 10 SECONDS) && connectedHub)
 			connectedHub.unlockPods()
 			return
 	src.go_out(ejector = user)

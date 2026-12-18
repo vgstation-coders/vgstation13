@@ -450,6 +450,8 @@
 					"\[O2β\]" = "cyan", \
 				)
 				var/label = tgui_input_list(usr, "Choose canister label", "Gas canister", colors)
+				if(!can_act(usr))
+					return TRUE
 				if (label)
 					src.canister_color = colors[label]
 					src.icon_state = colors[label]
