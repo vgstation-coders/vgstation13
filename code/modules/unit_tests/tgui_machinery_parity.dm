@@ -39,6 +39,11 @@
 	TEST_ASSERT_EQUAL(tgui_input_number_fallback(500, 0, 100), 100, "A value above the maximum was not clamped.")
 	TEST_ASSERT_EQUAL(tgui_input_number_fallback(-5, 0, 100), 0, "A value below the minimum was not clamped.")
 
+/// A text prompt without a maximum length used to cut every answer down to nothing.
+/datum/unit_test/text_prompt_without_max_length_keeps_the_text/start()
+	TEST_ASSERT_EQUAL(strip_html_simple("C4-E4,G4", PREVENT_CHARACTER_TRIM_LOSS(null)), "C4-E4,G4", "An answer without a maximum length was cut.")
+	TEST_ASSERT_EQUAL(strip_html_simple("C4-E4,G4", PREVENT_CHARACTER_TRIM_LOSS(5)), "C4-E4", "An answer with a maximum length was not cut to it.")
+
 // The tgui_input_* prompts ask for these three settings before they open. They are marked
 // "enabled = FALSE" (no SQL column yet), so the lookup used to CRASH for every real client.
 /datum/preferences/unit_test_bare
