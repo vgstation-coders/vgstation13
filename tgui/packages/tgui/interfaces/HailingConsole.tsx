@@ -24,6 +24,7 @@ type MissedHail = {
 type Data = {
   ship: string | null;
   pad: boolean;
+  pad_in_use: boolean;
   ships: Ship[];
   state: 'idle' | 'outgoing' | 'incoming' | 'connected';
   other?: string;
@@ -105,13 +106,14 @@ const HailStatus = (props: { data: Data }) => {
 
 export const HailingConsole = (props) => {
   const { act, data } = useBackend<Data>();
-  const { ship, pad, ships = [], state, missed = [] } = data;
+  const { ship, pad, pad_in_use, ships = [], state, missed = [] } = data;
   const idle = state === 'idle';
   return (
     <Window title="Hailing Console" width={360} height={440}>
       <Window.Content scrollable>
         {!ship && <NoticeBox>Not aboard a ship.</NoticeBox>}
         {!!ship && !pad && <NoticeBox>No hailing pad aboard.</NoticeBox>}
+        {!!pad_in_use && <NoticeBox>Hailing pad in use.</NoticeBox>}
         <HailStatus data={data} />
         <Section title={ship ? `Ships (from the ${ship})` : 'Ships'}>
           {ships.length === 0 ? (
@@ -124,8 +126,10 @@ export const HailingConsole = (props) => {
                   <Table.Cell collapsing>
                     <Button
                       icon="satellite-dish"
-                      disabled={!idle || !pad || !other.available}
-                      tooltip={other.available ? undefined : 'Busy'}
+                      disabled={!idle || !pad || !!pad_in_use}
+                      tooltip={
+                        other.available ? undefined : 'Busy: logs a missed hail'
+                      }
                       onClick={() => act('hail', { ref: other.ref })}
                     >
                       Hail

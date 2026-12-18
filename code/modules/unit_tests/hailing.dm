@@ -108,7 +108,11 @@
 	var/datum/hail/busy = new(console_c, caller_a, beta)
 	TEST_ASSERT(!busy.start(), "A hail got through to a ship whose only console was already ringing.")
 	TEST_ASSERT(!console_c.current_hail, "A refused hail left its console busy.")
+	TEST_ASSERT_EQUAL(console_b.missed_hails.len, 1, "A refused hail wasn't logged as missed.")
 
+	// The mob is nudged off its tile, as a handrail does
+	caller_a.pixel_x = 4
+	caller_a.pixel_y = -4
 	var/caller_dir = caller_a.dir
 	TEST_ASSERT(!H.answer(console_b, caller_a), "Someone answered their own hail.")
 	TEST_ASSERT(H.answer(console_b, caller_b), "A ringing console couldn't answer.")
@@ -121,6 +125,7 @@
 	TEST_ASSERT_EQUAL(holo.loc, pad_b.loc, "The hologram isn't standing on its pad.")
 	TEST_ASSERT_EQUAL(holo.dir, EAST, "The hologram doesn't face the way its pad does.")
 	TEST_ASSERT_EQUAL(caller_a.dir, caller_dir, "Projecting the caller turned the caller.")
+	TEST_ASSERT(!holo.pixel_x && !holo.pixel_y, "The hologram is ([holo.pixel_x], [holo.pixel_y]) pixels off its pad.")
 	// Anything off the hologram's plane escapes its tint and scanlines
 	var/stray = find_stray_plane(holo.overlays) || find_stray_plane(holo.underlays)
 	TEST_ASSERT(!stray, "A hologram has an overlay on plane [stray], which escapes its tint.")
@@ -130,6 +135,81 @@
 	TEST_ASSERT(!pad_a.holo && !pad_b.holo, "A pad kept projecting after the hail ended.")
 	TEST_ASSERT(!console_a.current_hail && !console_b.current_hail, "A console is still on a hail that ended.")
 	TEST_ASSERT(console_b.can_take_hail(), "A console can't take a new hail after one ended.")
+
+// A pad carries one hail at a time, even with two consoles to a pad
+/datum/unit_test/hailing/shared_pad/start()
+	build_bridges()
+	var/datum/shuttle/alpha = ships[1]
+	var/datum/shuttle/beta = ships[2]
+	var/obj/machinery/computer/hailing/extra_a = new_console(alpha, 0, 2)
+	var/obj/machinery/computer/hailing/extra_b = new_console(beta, 4, 2)
+	var/mob/living/carbon/human/caller_c = new_human("Carol", 0, 3)
+	TEST_ASSERT_EQUAL(extra_a.get_pad(), pad_a, "The extra console doesn't share its ship's pad.")
+
+	var/datum/hail/H = new(console_a, caller_a, beta)
+	TEST_ASSERT(H.start(), "A hail didn't ring.")
+	TEST_ASSERT_EQUAL(extra_b.current_hail, H, "A hail didn't ring every console that shares the pad.")
+	TEST_ASSERT(!extra_a.place_hail(caller_c, beta), "A console placed a hail while another was ringing out on its pad.")
+	TEST_ASSERT(H.answer(console_b, caller_b), "A hail didn't connect.")
+	TEST_ASSERT(!extra_b.current_hail, "Answering at one console left the other ringing.")
+
+	TEST_ASSERT(!extra_a.can_take_hail() && !extra_b.can_take_hail(), "A console can take a hail on a pad that's projecting another.")
+	TEST_ASSERT(!extra_a.place_hail(caller_c, beta), "A console placed a hail on a pad that's projecting another.")
+	var/datum/hail/second = new(extra_a, caller_c, beta)
+	TEST_ASSERT(!second.start(), "A second hail rang between two pads that are projecting another.")
+
+	// A console with a pad of its own can ring during the first hail, but not answer on the busy pad if it loses its own
+	var/obj/machinery/hologram/hailing_pad/spare_pad = new_pad(alpha, 0, 6)
+	var/obj/machinery/computer/hailing/spare_console = new_console(alpha, 0, 7)
+	var/datum/shuttle/gamma = new_ship("gamma")
+	new_pad(gamma, 5, 6)
+	var/datum/hail/third = new(new_console(gamma, 5, 7), caller_b, alpha)
+	TEST_ASSERT(third.start(), "A hail didn't ring a console with a free pad of its own.")
+	TEST_ASSERT_EQUAL(spare_console.current_hail, third, "A console with a free pad of its own isn't ringing.")
+	qdel(spare_pad)
+	TEST_ASSERT_EQUAL(spare_console.get_pad(), pad_a, "A console that lost its pad didn't fall back to the ship's other one.")
+	TEST_ASSERT(!third.answer(spare_console, caller_c), "A hail was answered on a pad that's projecting another.")
+	third.end()
+
+	TEST_ASSERT(pad_a.current_hail == H && pad_b.current_hail == H, "Another hail took over a projecting pad.")
+	TEST_ASSERT(pad_a.projected == caller_b && pad_b.projected == caller_a, "Another hail changed who a pad projects.")
+	H.end()
+	TEST_ASSERT(extra_a.can_take_hail() && extra_b.can_take_hail(), "A pad stayed in use after its hail ended.")
+
+// A connected hail ends once both callers have been away from their pads for a while
+/datum/unit_test/hailing/abandoned/start()
+	build_bridges()
+	var/datum/hail/H = new(console_a, caller_a, ships[2])
+	TEST_ASSERT(H.start() && H.answer(console_b, caller_b), "A hail didn't connect.")
+
+	// One of them is still there
+	caller_a.forceMove(null)
+	H.last_attended = world.time - HAIL_ABANDON_TIME - 1
+	H.tick()
+	TEST_ASSERT_EQUAL(H.state, HAIL_CONNECTED, "A hail ended with one caller still at their pad.")
+	TEST_ASSERT_EQUAL(H.last_attended, world.time, "A caller in view of their pad didn't count as there.")
+
+	caller_b.forceMove(null)
+	H.tick()
+	TEST_ASSERT_EQUAL(H.state, HAIL_CONNECTED, "A hail ended as soon as both callers left.")
+	H.last_attended = world.time - HAIL_ABANDON_TIME - 1
+	H.tick()
+	TEST_ASSERT_EQUAL(H.state, HAIL_ENDED, "A hail kept going with both callers gone.")
+	TEST_ASSERT(!pad_a.holo && !pad_b.holo, "A pad kept projecting an abandoned hail.")
+	TEST_ASSERT(console_a.can_take_hail() && console_b.can_take_hail(), "An abandoned hail left a console busy.")
+
+// A console can't hail again straight after it hailed
+/datum/unit_test/hailing/cooldown/start()
+	build_bridges()
+	var/datum/shuttle/beta = ships[2]
+	TEST_ASSERT(console_a.place_hail(caller_a, beta), "A console couldn't place a hail.")
+	console_a.current_hail.end()
+	TEST_ASSERT(!console_a.place_hail(caller_a, beta), "A console hailed again straight after its last hail.")
+	TEST_ASSERT(!console_b.current_hail, "A hail that came too soon rang anyway.")
+	TEST_ASSERT(!console_b.missed_hails.len, "A hail that came too soon was logged as missed.")
+	console_a.next_hail = world.time
+	TEST_ASSERT(console_a.place_hail(caller_a, beta), "A console couldn't hail again after its cooldown.")
+	console_a.current_hail.end()
 
 // Only the caller's own lines go to the other ship, and the far hologram's lines don't come back
 /datum/unit_test/hailing/relays_the_callers_speech/start()
@@ -195,6 +275,18 @@
 	pad_b.emp_act(1)
 	TEST_ASSERT_EQUAL(H.state, HAIL_ENDED, "An EMP on the hailed ship's pad didn't drop a ringing hail.")
 	TEST_ASSERT(!console_a.current_hail && !console_b.current_hail, "A console is still on a hail an EMP dropped.")
+	TEST_ASSERT_EQUAL(console_b.missed_hails.len, 1, "A ringing hail an EMP dropped wasn't logged as missed.")
+
+	// The hailed ship's pad breaks while it rings: nobody can answer, and the hail is missed
+	H = new(console_a, caller_a, ships[2])
+	TEST_ASSERT(H.start(), "A hail didn't ring.")
+	pad_b.stat |= BROKEN
+	TEST_ASSERT(!H.answer(console_b, caller_b), "A hail was answered on a broken pad.")
+	TEST_ASSERT(!pad_a.holo && !pad_b.holo, "A hail that couldn't be answered projected someone.")
+	H.tick()
+	TEST_ASSERT_EQUAL(H.state, HAIL_ENDED, "A hail kept ringing a ship with a broken pad.")
+	TEST_ASSERT_EQUAL(console_b.missed_hails.len, 2, "A ringing hail that dropped wasn't logged as missed.")
+	pad_b.stat &= ~BROKEN
 
 	H = new(console_a, caller_a, ships[2])
 	TEST_ASSERT(H.start() && H.answer(console_b, caller_b), "A hail didn't connect.")

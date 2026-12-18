@@ -4,10 +4,14 @@
 // console aboard it, and alerts the PDAs whose cartridges have Hail Alerts for that ship (PDA/cart/hailing.dm).
 // Once a console answers, each pad projects the other end's caller: whoever placed the hail, and whoever answered it.
 // The hologram stands on its pad, facing the pad's dir. It repeats what its caller says while the caller is in view
-// of their own pad.
+// of their own pad. A pad carries one hail at a time, however many consoles share it.
 
 #define HAIL_RING_TIME (60 SECONDS)
 #define HAIL_RING_INTERVAL (6 SECONDS)
+/// How long a connected hail lasts with neither caller in view of their pad
+#define HAIL_ABANDON_TIME (60 SECONDS)
+/// How long a console waits between placing hails. The same as an AI holopad's requests.
+#define HAIL_COOLDOWN (20 SECONDS)
 #define HAIL_MISSED_LOG_LENGTH 5
 
 #define HAIL_RINGING 1
@@ -71,6 +75,8 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 	var/state = HAIL_RINGING
 	var/started = 0
 	var/next_ring = 0
+	/// When either caller was last in view of their own pad, once connected
+	var/last_attended = 0
 	var/datum/shuttle/caller_ship
 	var/datum/shuttle/target_ship
 	var/obj/machinery/computer/hailing/caller_console
@@ -94,12 +100,16 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 	caller_ship = from.get_ship()
 	target_ship = target
 
-/// Rings the target ship's free consoles. Returns FALSE, and rings nothing, if none of them can take the hail.
+/// Rings the target ship's free consoles. Returns FALSE, and rings nothing, if the caller's console or pad is busy, or
+/// if none of the target's can take the hail. The target then gets a missed hail.
 /datum/hail/proc/start()
+	if(!caller_console.can_take_hail())
+		return FALSE
 	for(var/obj/machinery/computer/hailing/C in hailing_consoles)
 		if(C.get_ship() == target_ship && C.can_take_hail())
 			ringing += C
 	if(!ringing.len)
+		log_missed()
 		return FALSE
 	started = world.time
 	caller_console.current_hail = src
@@ -125,9 +135,12 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 		return FALSE
 	var/obj/machinery/hologram/hailing_pad/far_pad = caller_console.get_pad()
 	var/obj/machinery/hologram/hailing_pad/near_pad = C.get_pad()
-	if(!far_pad || !near_pad)
+	if(!far_pad?.is_operational() || !near_pad?.is_operational())
+		return FALSE
+	if(far_pad.current_hail || near_pad.current_hail) // Already projecting another hail
 		return FALSE
 	state = HAIL_CONNECTED
+	last_attended = world.time
 	answer_console = C
 	answer_mob = user
 	ringing -= C
@@ -150,6 +163,13 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 	end()
 	return TRUE
 
+/// Logs the hail as missed on every console aboard the target ship, and alerts the ship's PDAs
+/datum/hail/proc/log_missed()
+	for(var/obj/machinery/computer/hailing/C in hailing_consoles)
+		if(C.get_ship() == target_ship)
+			C.log_missed(caller_ship)
+	hail_alert_pdas(target_ship, "Missed hail from the [hail_ship_name(caller_ship)].")
+
 /// Ends the hail. A missed hail goes in the target consoles' logs and alerts the target's PDAs again.
 /datum/hail/proc/end(missed = FALSE)
 	if(state == HAIL_ENDED)
@@ -161,11 +181,9 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 	if(answer_pad)
 		answer_pad.clear_holo()
 	for(var/obj/machinery/computer/hailing/C in ringing)
-		if(missed)
-			C.log_missed(caller_ship)
 		C.current_hail = null
 	if(missed)
-		hail_alert_pdas(target_ship, "Missed hail from the [hail_ship_name(caller_ship)].")
+		log_missed()
 		caller_console?.visible_message("<span class='warning'>\The [caller_console] buzzes: nobody aboard the [hail_ship_name(target_ship)] answered.</span>")
 	else if(was_connected)
 		for(var/obj/machinery/computer/hailing/C in list(caller_console, answer_console))
@@ -188,13 +206,15 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 /datum/hail/proc/tick()
 	switch(state)
 		if(HAIL_RINGING)
+			if(!caller_console.can_hail() || QDELETED(caller_mob))
+				drop_console(caller_console)
+				return
 			for(var/obj/machinery/computer/hailing/C in ringing.Copy())
 				if(!C.can_hail())
-					ringing -= C
-					C.current_hail = null
-			if(!ringing.len || !caller_console.can_hail() || QDELETED(caller_mob))
-				end()
-			else if(world.time >= started + HAIL_RING_TIME)
+					drop_console(C)
+			if(state == HAIL_ENDED)
+				return
+			if(world.time >= started + HAIL_RING_TIME)
 				end(missed = TRUE)
 			else if(world.time >= next_ring)
 				ring()
@@ -203,16 +223,25 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 				|| QDELETED(caller_pad) || QDELETED(answer_pad) || !caller_pad.is_operational() || !answer_pad.is_operational())
 				end()
 				return
+			if(caller_pad.can_hear_mob(caller_mob) || answer_pad.can_hear_mob(answer_mob))
+				last_attended = world.time
+			else if(world.time >= last_attended + HAIL_ABANDON_TIME)
+				end()
+				return
 			caller_pad.refresh_projection()
 			answer_pad.refresh_projection()
 
-/// A console or pad of this hail is going away
+/// A console of this hail can't carry it any more: it or its pad broke, lost power, was EMPed or is going away.
+/// A ringing hail goes on while any of the target's other consoles still ring, and is missed once none do.
 /datum/hail/proc/drop_console(obj/machinery/computer/hailing/C)
-	if(state == HAIL_RINGING && C != caller_console)
-		ringing -= C
-		C.current_hail = null
-		if(ringing.len)
+	if(state == HAIL_RINGING)
+		if(C != caller_console)
+			ringing -= C
+			C.current_hail = null
+			if(!ringing.len)
+				end(missed = TRUE)
 			return
+		caller_console.visible_message("<span class='warning'>\The [caller_console] buzzes: the hail dropped.</span>")
 	end()
 
 /// A pad heard something. Its caller's own lines are repeated by the hologram at the other end.
@@ -261,6 +290,8 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 	var/datum/hail/current_hail
 	/// Hails nobody answered, newest first: each is list("ship" = name, "time" = time of day)
 	var/list/missed_hails = list()
+	/// When this console can place its next hail
+	var/next_hail = 0
 
 /obj/machinery/computer/hailing/New()
 	..()
@@ -298,8 +329,32 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 	var/obj/machinery/hologram/hailing_pad/P = get_pad()
 	return P?.is_operational()
 
+/// Whether this console can place or take a new hail: it can hail, and neither it nor its pad is on a hail already
 /obj/machinery/computer/hailing/proc/can_take_hail()
-	return !current_hail && can_hail()
+	return !current_hail && can_hail() && !pad_in_use()
+
+/// Whether this console's pad is on a hail, whichever console it's for
+/obj/machinery/computer/hailing/proc/pad_in_use()
+	var/obj/machinery/hologram/hailing_pad/P = get_pad()
+	return P?.is_in_use()
+
+/// Hails a ship for someone at this console. Returns FALSE, and tells them why, if it can't.
+/obj/machinery/computer/hailing/proc/place_hail(mob/living/user, datum/shuttle/target)
+	if(!can_hail())
+		to_chat(user, "<span class='warning'>\The [src] has no working hailing pad aboard.</span>")
+		return FALSE
+	if(!can_take_hail())
+		to_chat(user, "<span class='warning'>The hailing pad is already on a hail.</span>")
+		return FALSE
+	if(world.time < next_hail)
+		to_chat(user, "<span class='warning'>\The [src] placed a hail too recently.</span>")
+		return FALSE
+	next_hail = world.time + HAIL_COOLDOWN
+	var/datum/hail/H = new(src, user, target)
+	if(!H.start())
+		to_chat(user, "<span class='warning'>The [hail_ship_name(target)] isn't taking hails right now.</span>")
+		return FALSE
+	return TRUE
 
 /// The other ships with a hailing console
 /obj/machinery/computer/hailing/proc/hailable_ships()
@@ -321,7 +376,7 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 	return ..()
 
 /obj/machinery/computer/hailing/emp_act(severity)
-	current_hail?.end()
+	current_hail?.drop_console(src)
 	..()
 
 /obj/machinery/computer/hailing/attackby(obj/item/W, mob/user)
@@ -360,6 +415,7 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 	var/datum/shuttle/own = get_ship()
 	data["ship"] = own ? hail_ship_name(own) : null
 	data["pad"] = !!get_pad()
+	data["pad_in_use"] = !current_hail && pad_in_use()
 	var/list/ships = list()
 	if(own)
 		for(var/datum/shuttle/S in hailable_ships())
@@ -397,12 +453,7 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 			var/datum/shuttle/target = locate(params["ref"])
 			if(!istype(target) || !(target in hailable_ships()))
 				return FALSE
-			if(!can_hail())
-				to_chat(user, "<span class='warning'>\The [src] has no working hailing pad aboard.</span>")
-				return TRUE
-			var/datum/hail/H = new(src, user, target)
-			if(!H.start())
-				to_chat(user, "<span class='warning'>The [hail_ship_name(target)] isn't taking hails right now.</span>")
+			place_hail(user, target)
 			return TRUE
 		if("answer")
 			if(!current_hail || current_hail.caller_console == src || !can_place_hail(user))
@@ -479,6 +530,19 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 /obj/machinery/hologram/hailing_pad/proc/get_ship()
 	return hail_shuttle || hail_shuttle_for_area(get_area(src))
 
+/// Whether this pad is projecting a hail, or a console that uses it is on one that hasn't reached the pad yet
+/obj/machinery/hologram/hailing_pad/proc/is_in_use()
+	if(current_hail)
+		return TRUE
+	for(var/obj/machinery/computer/hailing/C in hailing_consoles)
+		if(C.current_hail && C.get_pad() == src)
+			return TRUE
+	return FALSE
+
+/// Whether someone is in view of this pad, so it would hear them talk
+/obj/machinery/hologram/hailing_pad/proc/can_hear_mob(mob/living/M)
+	return (src in get_hearers_in_view(7, M))
+
 /obj/machinery/hologram/hailing_pad/proc/project(datum/hail/H, mob/living/M)
 	current_hail = H
 	projected = M
@@ -525,7 +589,7 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 	// A ringing hail hasn't reached its pads yet, so find it through the consoles that use this one
 	for(var/obj/machinery/computer/hailing/C in hailing_consoles)
 		if(C.current_hail && C.get_pad() == src)
-			C.current_hail.end()
+			C.current_hail.drop_console(C)
 	current_hail?.end()
 
 /obj/item/weapon/circuitboard/hailing_pad
@@ -564,6 +628,11 @@ var/list/hail_hologram_tint = list(
 	MA.plane = initial(plane)
 	MA.layer = initial(layer)
 	MA.dir = facing
+	// Nudges like a handrail's belong to where the mob is, not to the pad. Big mobs' own centring stays.
+	MA.pixel_x = initial(M.pixel_x)
+	MA.pixel_y = initial(M.pixel_y)
+	MA.pixel_w = initial(M.pixel_w)
+	MA.pixel_z = initial(M.pixel_z)
 	if(M.lying)
 		MA.transform = matrix()
 	MA.alpha = initial(alpha)
