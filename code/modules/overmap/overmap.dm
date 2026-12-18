@@ -90,6 +90,8 @@
 			S.origin = null
 		if(S.target == O)
 			S.target = null // Keeps flying to target_x/y; travel_tick() sees if its port went too
+		if(S.backdrop_planet == O)
+			S.update_orbit_backdrop()
 
 /datum/overmap/proc/find_by_id(id)
 	for(var/datum/overmap_object/O in objects)

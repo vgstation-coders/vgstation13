@@ -22,6 +22,8 @@
 	var/obj/docking_port/destination/parking_port
 	/// Where the ship sits while parked in deep space
 	var/datum/overmap_object/poi/deep_space/deep_space
+	/// The planet we orbit, drawn behind the stars in our parking vLevel. Kept by update_orbit_backdrop().
+	var/datum/overmap_object/poi/planet/backdrop_planet
 
 	/// Small craft only fly to points within range of their mothership
 	var/datum/overmap_object/ship/mothership
@@ -77,6 +79,7 @@
 	course_port = null
 	mothership = null
 	home_port = null
+	backdrop_planet = null
 	QDEL_NULL(deep_space)
 	return ..()
 
@@ -173,6 +176,7 @@
 	else
 		anchor = null
 		state = OVERMAP_SHIP_OFFMAP
+	update_orbit_backdrop()
 
 //////////////////////////////
 // Planning
@@ -236,6 +240,27 @@
 	if(state != OVERMAP_SHIP_IDLE || !deep_space || anchor != deep_space)
 		return null
 	return planet_at(deep_space.x, deep_space.y)
+
+/// Re-checks which planet we orbit. If it changed, redraws the space background of everyone looking out of our parking vLevel.
+/datum/overmap_object/ship/proc/update_orbit_backdrop()
+	var/datum/overmap_object/poi/planet/P = orbiting()
+	if(P == backdrop_planet)
+		return
+	backdrop_planet = P
+	var/datum/virtual_z/vz = parking_port?.get_virtual_z()
+	if(!vz)
+		return
+	for(var/client/C in clients)
+		var/turf/T = get_turf(C.eye)
+		if(T && C.mob?.hud_used && T.get_virtual_z() == vz)
+			C.mob.hud_used.update_planet_backdrop()
+
+/// The planet the ship parked here is orbiting, as an icon state in icons/turf/planet_backdrops.dmi
+/datum/virtual_z/proc/orbit_backdrop()
+	if(level_type != VZ_PARKING)
+		return null
+	var/datum/overmap_object/poi/planet/P = linked_shuttle?.overmap_ship?.backdrop_planet
+	return P?.backdrop_state()
 
 /// What a trip to D is called: D's area, or for our own parking port, the orbit or deep space it parks us in
 /datum/overmap_object/ship/proc/destination_name(obj/docking_port/destination/D)
@@ -311,6 +336,7 @@
 	last_tick = world.time
 	arrival_warned = FALSE
 	holding = FALSE
+	update_orbit_backdrop() // Anyone left behind in our parking vLevel loses the planet with us
 	shuttle.on_overmap_departed(target_name())
 
 /// Called when the shuttle starts a hop that doesn't cross the overmap, like lifting off a planet into its orbit
