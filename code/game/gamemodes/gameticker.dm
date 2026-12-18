@@ -510,7 +510,8 @@ var/datum/controller/gameticker/ticker
 			declare_completion()
 			gameend_time = world.time / 10
 			if(!vote.map_paths)
-				vote.initiate_vote("map","The Server", popup = 1)
+				if(!vote.initiate_vote("map","The Server", popup = 1))
+					world << sound('sound/misc/rockthevote.ogg') // The round still ends with it when there's no map to vote for
 				var/options = jointext(vote.choices, " ")
 				feedback_set("map vote choices", options)
 
