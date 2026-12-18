@@ -2,9 +2,10 @@
 """Runs the server and keeps it running. It's the only process that starts, signals or reaps the server.
 
 Cron starts it at boot and every minute (it exits at once if it's already running), so it needs no root and
-survives logouts. For each run it switches to a staged release if there is one, starts the server, writes its
-output to a log under logs/server/, and every POLL_INTERVAL seconds asks the world for its "force_restart"
-topic, which vgstation13 uses to tell an external watchdog what to do. It stops the server when:
+survives logouts. For each run it switches to a staged release if there is one, starts the server on the map that
+last won the map vote, writes its output to a log under logs/server/, and every POLL_INTERVAL seconds asks the
+world for its "force_restart" topic, which vgstation13 uses to tell an external watchdog what to do. It stops the
+server when:
   - force_restart is 1: the round ended and /world/Reboot() ran. vgstation13 doesn't call the native Reboot.
   - data/SERVER_READY.txt exists: an update is waiting (data/UPDATE_READY.txt) and the round is over.
   - a release is staged and nobody is online. With players online it writes data/UPDATE_READY.txt instead, so
@@ -15,7 +16,8 @@ topic, which vgstation13 uses to tell an external watchdog what to do. It stops 
 It kills the server when it stops answering HANG_FAILURES times in a row after the world has answered once
 (a hang), or doesn't answer within BOOT_TIMEOUT seconds of starting (the world never finished booting).
 After any exit it starts the server again: at once if it stopped the server itself, else after RESTART_DELAY.
-A release that keeps failing to boot is rolled back to the previous one.
+A map that fails to boot is swapped for the default one, and a release that keeps failing to boot is rolled back
+to the previous one.
 
 odctl talks to it over state/control.sock. The server can't outlive it, so stop the server with 'odctl stop'
 rather than by killing this. When install.py replaces this script or odlib.py, it re-executes itself between
@@ -109,15 +111,13 @@ def prune(lock):
         lock.close()
 
 
-def promote_staged():
-    staged = odlib.release_of("staged")
-    if not staged:
-        return
-    current = odlib.release_of("current")
+def promote(staged, current):
+    """Makes the staged release the current one."""
     if current and current != staged:
         odlib.symlink(current, os.path.join(odlib.OD_ROOT, "previous"))
     odlib.symlink(staged, os.path.join(odlib.OD_ROOT, "current"))
-    odlib.remove(os.path.join(odlib.OD_ROOT, "staged"))
+    if odlib.release_of("staged") == staged:  # od-update may have staged a newer one just now
+        odlib.remove(os.path.join(odlib.OD_ROOT, "staged"))
     odlib.write_state("failed_boots", "0")
     was = f" (was {os.path.basename(current)})" if current else ""
     log(f"Switched to release {os.path.basename(staged)}{was}")
@@ -145,20 +145,28 @@ def voted_map(game):
         for name, path in maps.items():
             if filecmp.cmp(chosen, path, shallow=False):
                 return name
+        log(f"{chosen} isn't a complete copy of any map (cut short?); playing the default map")
     return None
 
 
 def set_map(game, name):
-    """Makes this release play a map from maps/voting, if it has it. Otherwise it plays the one in vgstation13.dme."""
+    """Makes this release play a map from maps/voting, if it has it and there's room for a copy. Otherwise it plays
+    the one in vgstation13.dme. Returns the map it plays, like voted_map()."""
     chosen = os.path.join(game, odlib.VOTE_FILE)
     path = odlib.vote_maps(game).get(name)
-    if path is None:
-        odlib.remove(chosen)
-        if name:
-            log(f"This release has no map {name!r}; playing the default map")
-        return
-    shutil.copyfile(path, chosen + ".new")
-    os.replace(chosen + ".new", chosen)
+    if path is not None:
+        try:
+            if not os.path.isfile(chosen) or not filecmp.cmp(chosen, path, shallow=False):
+                shutil.copyfile(path, chosen + ".new")
+                os.replace(chosen + ".new", chosen)
+            return name
+        except OSError as e:
+            log(f"Couldn't switch to {name}; playing the default map: {e}")
+            odlib.remove(chosen + ".new")
+    elif name:
+        log(f"This release has no map {name!r}; playing the default map")
+    odlib.remove(chosen)
+    return None
 
 
 class Run:
@@ -312,18 +320,24 @@ class Supervisor:
         self.runs += 1
         run = None
         try:
-            # A map stays until another wins a vote, also when an update replaces the release.
             current = odlib.release_of("current")
-            chosen = voted_map(os.path.join(current, "game")) if current else None
-            promote_staged()
-            release = odlib.release_of("current")
+            staged = odlib.release_of("staged")
+            release = staged or current
             if not release:
                 return
             name = os.path.basename(release)
             run = Run(self.runs, name, conf)
             game = os.path.join(release, "game")
-            set_map(game, chosen)
-            run.map = voted_map(game)
+            # A map stays until another wins a vote, also when an update replaces the release. It's set before the
+            # switch, so if anything fails in between, the next try still finds it.
+            run.map = set_map(game, voted_map(os.path.join(current, "game")) if current else None)
+            if staged:
+                promote(staged, current)
+            # The update handshake files belong to the run that ended. Gone before a start can fail: a map named in
+            # SERVER_READY.txt would be picked again at every try.
+            odlib.remove(UPDATE_READY)
+            odlib.remove(SERVER_READY)
+
             compiled = os.path.join(game, odlib.VOTE_FILE if run.map else "vgstation13.json")
             engine_server = os.path.join(release, "engine", "server")
             server = os.path.join(engine_server, "Robust.Server")
@@ -335,9 +349,6 @@ class Supervisor:
             # Host config overrides are applied on every start, so edits in shared/config take effect at the
             # next round.
             odlib.copy_tree(os.path.join(odlib.SHARED_DIR, "config"), os.path.join(game, "config"))
-            # The update handshake files belong to the run that ended.
-            odlib.remove(UPDATE_READY)
-            odlib.remove(SERVER_READY)
 
             server_logs = os.path.join(odlib.LOG_DIR, "server")
             logfile = os.path.join(server_logs, f"{time.strftime('%Y-%m-%d_%H-%M-%S')}_{name}.log")
@@ -530,17 +541,16 @@ class Supervisor:
         if run.answered:
             odlib.write_state("failed_boots", "0")
             return
-        # A run counts as a failed boot when the world never answered a topic and it either exited by itself
-        # quickly or was killed for taking too long to boot.
-        if not run.boot_timed_out and (run.stopped or duration >= conf["QUICK_EXIT_SECONDS"]):
-            return
-
-        if run.map:
+        if run.map and (run.boot_timed_out or not run.stopped):
             # It may be the map rather than the release: try the default one before counting it against the release.
             log(f"{run.name} failed to boot on {run.map}; going back to the default map")
             current = odlib.release_of("current")
             if current:
                 odlib.remove(os.path.join(current, "game", odlib.VOTE_FILE))
+            return
+        # A run counts as a failed boot when the world never answered a topic and it either exited by itself
+        # quickly or was killed for taking too long to boot.
+        if not run.boot_timed_out and (run.stopped or duration >= conf["QUICK_EXIT_SECONDS"]):
             return
 
         previous_failures = odlib.read_state("failed_boots")

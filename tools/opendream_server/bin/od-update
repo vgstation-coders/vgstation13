@@ -6,7 +6,9 @@ Run by cron every 15 minutes, or by hand with 'odctl update'.
 
 A release is releases/od<sha>-vg<sha>/ holding:
   engine -> engines/<OpenDream sha>/ (server/ and compiler/, built once per OpenDream commit)
-  game/   the vgstation13 tree at that commit, compiled to vgstation13.json by that engine's DMCompiler
+  game/   the vgstation13 tree at that commit, compiled to vgstation13.json by that engine's DMCompiler, and the
+          other maps compiled for the map vote, as maps/voting/<map>/vgstation13.dmb
+A current release without those maps (built by an earlier version, or with BUILD_VOTE_MAPS=0) gets them added.
 The staged release goes live the next time the server starts. od-supervise sees it: if nobody is playing it
 restarts the server right away; otherwise it tells vgstation13 an update is waiting and restarts at round end.
 """
@@ -30,6 +32,9 @@ from odlib import log  # noqa: E402
 
 # How long to wait for state/update.lock before concluding another update is running.
 LOCK_WAIT = 30
+
+# With less free disk space than this, no more maps are compiled for the map vote: the game's saves come first.
+VOTE_MAPS_MIN_FREE = 2 << 30
 
 
 class BuildFailed(Exception):
@@ -350,8 +355,8 @@ def find_vote_maps(game):
             if m:
                 files[m.group(1)] = name
     found = []
-    for block in re.split(r"^(?=/datum/next_map/\w+\s*$)", read_source(os.path.join(game, "code", "datums", "next_map.dm")),
-                          flags=re.M)[1:]:
+    next_maps = read_source(os.path.join(game, "code", "datums", "next_map.dm"))
+    for block in re.split(r"^(?=/datum/next_map/\w+\s*$)", next_maps, flags=re.M)[1:]:
         name = re.search(r'^\tname = "([^"]+)"', block, re.M)
         folder = re.search(r'^\tpath = "([^"/\\.]+)"', block, re.M)
         if not name or not folder:
@@ -363,6 +368,11 @@ def find_vote_maps(game):
     return found
 
 
+def vote_maps_done(game):
+    """The file that marks a release's vote maps as done: each was built, or left out for an error or a full disk."""
+    return os.path.join(game, "maps", "voting", ".done")
+
+
 def build_vote_maps(engine, game):
     """Compiles every map for the map vote, skipping those already there. One that fails to compile is left out
     of the vote."""
@@ -371,11 +381,14 @@ def build_vote_maps(engine, game):
         line for line in dme.splitlines(True) if not re.search(r'"maps\\(_\w+|virtual_z)\.dm"', line)), re.M)
     if not default:
         print("Can't tell which map vgstation13.dme includes; not building the map vote's maps")
-        return
     built = odlib.vote_maps(game)
-    for folder, map_file in find_vote_maps(game):
+    for folder, map_file in find_vote_maps(game) if default else []:
         if folder in built:
             continue
+        if shutil.disk_usage(game).free < VOTE_MAPS_MIN_FREE:
+            log(f"Less than {human_size(VOTE_MAPS_MIN_FREE)} of disk space free; not building the other maps for the "
+                "map vote")
+            break
         target = os.path.join(game, "maps", "voting", folder, odlib.VOTE_FILE)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         if map_file == default.group(1):
@@ -396,15 +409,25 @@ def build_vote_maps(engine, game):
                 continue
             os.replace(output_file, target + ".new")
         os.replace(target + ".new", target)  # the game may look for it meanwhile
-    log(f"{len(odlib.vote_maps(game))} maps ready for the map vote in {os.path.basename(os.path.dirname(game))}")
+    os.makedirs(os.path.dirname(vote_maps_done(game)), exist_ok=True)
+    odlib.touch(vote_maps_done(game))
+    print(f"=== {len(odlib.vote_maps(game))} maps ready for the map vote")
 
 
 def add_missing_vote_maps(conf, release):
-    """Builds the map vote's maps into a release that was built without them. The server may be running it: the game
-    only looks for them when a vote starts."""
+    """Builds the map vote's maps into a release that doesn't have all of them: it was built without, or this was
+    killed halfway. The server may be running it: the game only looks for them when a vote starts."""
+    if not release or not conf["BUILD_VOTE_MAPS"]:
+        return
     game = os.path.join(release, "game")
-    if conf["BUILD_VOTE_MAPS"] and not odlib.vote_maps(game):
-        build_vote_maps(os.path.realpath(os.path.join(release, "engine")), game)
+    if os.path.isfile(vote_maps_done(game)):
+        return
+    name = os.path.basename(release)
+    log(f"Adding the map vote's maps to {name}, log: {open_build_log(conf, name)}")
+    build_vote_maps(os.path.realpath(os.path.join(release, "engine")), game)
+    log(f"{len(odlib.vote_maps(game))} maps ready for the map vote in {name}")
+    # od-supervise leaves this to us when it switches releases while we hold the lock.
+    odlib.prune_releases()
 
 
 def build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log):
@@ -491,6 +514,18 @@ def human_size(size):
         size /= 1024
 
 
+def open_build_log(conf, name):
+    """Starts a build log and returns its path. Everything printed from here on, including the commands' output, also
+    goes to it. It stays open until the process exits."""
+    update_logs = os.path.join(odlib.LOG_DIR, "update")
+    build_log = os.path.join(update_logs, f"{time.strftime('%Y-%m-%d_%H-%M-%S')}_{name}.log")
+    odlib.prune_files(update_logs, r"20.*\.log", conf["KEEP_UPDATE_LOGS"])
+    logfile = open(build_log, "a", buffering=1)
+    sys.stdout = Tee(sys.__stdout__, logfile)
+    sys.stderr = Tee(sys.__stderr__, logfile)
+    return build_log
+
+
 def apply(name):
     """od-supervise takes it from here: it notices the staged release and restarts onto it now if nobody's
     playing, or tells the game an update is waiting."""
@@ -547,6 +582,7 @@ def main():
         entry = bad_release_entry(commits)
         if entry:
             print(f"Skipping {commits}: {entry}")
+            add_missing_vote_maps(conf, staged or current)
             return 0
 
     # Commits that were built before (say, a revert back to them) only need staging again. Never rebuild
@@ -557,16 +593,9 @@ def main():
         odlib.symlink(existing, os.path.join(odlib.OD_ROOT, "staged"))
         log(f"Staged {name} again (already built)")
     else:
-        update_logs = os.path.join(odlib.LOG_DIR, "update")
-        build_log = os.path.join(update_logs, f"{time.strftime('%Y-%m-%d_%H-%M-%S')}_{name}.log")
-        odlib.prune_files(update_logs, r"20.*\.log", conf["KEEP_UPDATE_LOGS"])
+        build_log = open_build_log(conf, name)
         log(f"Building {name} (OpenDream {conf['OD_BRANCH']} {od_sha[:10]}, vgstation13 {conf['VG_BRANCH']} "
             f"{vg_sha[:10]}), log: {build_log}")
-        # Everything from here on, including the commands' output, also goes to the build log. It stays open
-        # until the process exits.
-        logfile = open(build_log, "a", buffering=1)
-        sys.stdout = Tee(sys.__stdout__, logfile)
-        sys.stderr = Tee(sys.__stderr__, logfile)
         try:
             build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log)
         except BuildFailed as e:
