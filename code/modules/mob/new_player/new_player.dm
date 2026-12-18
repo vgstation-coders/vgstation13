@@ -501,6 +501,7 @@ var/global/list/ready_order = list()
 	S.store_position()
 	job_master.CheckPriorityFulfilled(job.title)
 	log_admin("([S.key]) latejoined as \a [job.title].")
+	message_admins("[key_name_admin(S)] joined late as [job.title].")
 	AnnounceSiliconArrival(job)
 	return 1
 
@@ -870,8 +871,8 @@ var/global/list/ready_order = list()
 			break //Only autoconvert them once, and only if they aren't leading their own faith.
 
 	if(late_join)
-		message_admins("latejoin, key transfer.")
 		new_character.key = key
+		message_admins("[key_name_admin(new_character)] joined late as [new_character.mind.assigned_role].")
 
 	return new_character
 
