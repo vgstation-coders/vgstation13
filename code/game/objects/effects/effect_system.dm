@@ -599,6 +599,11 @@ steam.start() -- spawns the effect
 	attach(atom)
 	oldposition = get_turf(atom)
 
+/datum/effect/system/trail/Destroy()
+	stop()
+	oldposition = null
+	..()
+
 /datum/effect/system/trail/start()
 	if(!src.on)
 		src.on = 1
@@ -606,6 +611,8 @@ steam.start() -- spawns the effect
 	if(src.processing)
 		src.processing = 0
 		spawn(0)
+			if(!holder)
+				return
 			var/turf/T = get_turf(src.holder)
 			if(T != src.oldposition)
 				if(istype(T, /turf/space) || istype(T, /turf/simulated/open))

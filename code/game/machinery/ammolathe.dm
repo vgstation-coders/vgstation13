@@ -7,7 +7,7 @@
 	desc = "Produces guns, ammunition, and firearm accessories."
 	icon_state = "ammolathe"
 	icon_state_open = "ammolathe_t"
-	nano_file = "ammolathe.tmpl"
+	ui_variant = "ammolathe"
 
 	default_mat_overlays = TRUE
 	//build_time = 0.5

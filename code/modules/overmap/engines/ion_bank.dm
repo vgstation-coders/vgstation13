@@ -4,7 +4,7 @@
  * A ship engine that drives an ion thruster through the propulsion nozzle it faces, off a battery. It goes where a
  * shuttle's pre-heater would, facing the same way, with a cable knot under it like an SMES terminal. The battery
  * drains in flight and never charges by itself: it charges from the ship's grid through the knot, or fast while the
- * ship is docked to another ship or at a berth with shore power. EMPs drain it.
+ * ship is parked aboard another ship or at a berth with shore power. EMPs drain it.
  */
 /obj/machinery/power/ion_bank
 	name = "ion capacitor bank"
@@ -31,7 +31,7 @@
 	var/drain = ION_BANK_DRAIN
 	/// Top thrust, from its micro lasers
 	var/thrust_mult = 1
-	/// Whether it starts full. Null: full if it's on the map at round start, empty if it was built later.
+	/// Whether it starts full. Null: full if it came with a map, at round start or later, and empty if it was built.
 	var/start_charged = null
 
 	/// Power (W) asked of the grid on the last power tick, which arrives on the next one
@@ -56,9 +56,7 @@
 		/obj/item/weapon/stock_parts/console_screen,
 	)
 	RefreshParts()
-	if(isnull(start_charged))
-		start_charged = !ticker || ticker.current_state < GAME_STATE_PLAYING
-	if(start_charged)
+	if(isnull(start_charged) ? (!ticker || ticker.current_state < GAME_STATE_PLAYING) : start_charged)
 		charge = capacity
 	update_icon()
 
@@ -70,6 +68,13 @@
 	..()
 	if(anchored)
 		connect_to_network()
+
+// A map loaded mid-round, like a vault or an encounter, brings its banks full too
+/obj/machinery/power/ion_bank/spawned_by_map_element()
+	..()
+	if(isnull(start_charged))
+		charge = capacity
+		update_icon()
 
 /obj/machinery/power/ion_bank/RefreshParts()
 	var/capacitors = 0
@@ -94,7 +99,6 @@
 	. = ..()
 	if(!.)
 		return
-	ship_engine_keep_rotate_verbs(src)
 	if(anchored)
 		connect_to_network()
 	else
@@ -134,7 +138,7 @@
 		add_load(chargeload)
 	redraw_if_changed()
 
-/// Where its ship has shore power from, or null: another ship it's docked with, or a berth that has it
+/// Where its ship has shore power from, or null: the ship it's aboard, or a berth that has it
 /obj/machinery/power/ion_bank/proc/shore_power_source()
 	var/area/A = get_area(src)
 	var/datum/shuttle/S = A?.get_shuttle()

@@ -87,7 +87,7 @@
 			S.helm_tick()
 		else if(S.state == OVERMAP_SHIP_TRAVELING)
 			S.travel_tick()
-		else if(S.state == OVERMAP_SHIP_CRUISING)
+		if(S.state == OVERMAP_SHIP_CRUISING)
 			S.cruise_tick()
 
 /// Whether a ship flown by hand is in hyperspace, so the chart moves every OVERMAP_FAST_TICK rather than OVERMAP_SLOW_TICK

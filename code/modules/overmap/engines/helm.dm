@@ -482,10 +482,10 @@
 		E.fired(INFINITY) // Updates its panel too
 
 /// The countdown to D is over. Bound for hyperspace with no thrust set, the ship holds where it is, engines warm, and
-/// leaves once the helm throttles up. Returns TRUE if it holds. Local hops never hold, nor does a flight that's refused:
-/// depart() calls it off. A held departure is checked again when it leaves.
+/// leaves once the helm throttles up. Returns TRUE if it holds. Local hops never hold, nor does a flight that's refused
+/// or that its engines can't make any more: depart() calls it off. A held departure is checked again when it leaves.
 /datum/overmap_object/ship/proc/hold_departure(obj/docking_port/destination/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject)
-	if(!engine_driven || thrust_set() || !wants_transit(D) || shuttle.flight_refusal(D))
+	if(!engine_driven || thrust_set() || !wants_transit(D) || shuttle.flight_refusal(D) || engines_refusal(D))
 		return FALSE
 	held_departure = list(D, broadcast, user, eject)
 	shuttle.overmap_announce(throttle_goal > 0 ? "Engines warm, but every kind of engine is throttled to 0%." : "Engines warm. Throttle up to leave.")

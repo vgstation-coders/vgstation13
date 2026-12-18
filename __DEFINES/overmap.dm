@@ -43,8 +43,8 @@
 /// The nozzle on the next tile ahead points another way than the engine does
 #define SHIP_ENGINE_NOZZLE_MISALIGNED 7
 
-/// Tiles of space an engine's nozzle needs behind it for the engine to be bolted down. Only checked then, so a ship that
-/// lands on a planet keeps its engines.
+/// Tiles of open space or open ground an engine's nozzle needs behind it for the engine to be bolted down. Only checked
+/// then, so a ship keeps its engines wherever it lands.
 #define SHIP_ENGINE_EXHAUST_CLEARANCE 5
 
 /// Top speed is never more than this many times a ship's rated speed
@@ -84,7 +84,7 @@
 #define ION_BANK_DRAIN 25000
 /// Most power (W) a stock bank draws from the ship's grid to charge
 #define ION_BANK_CHARGE_RATE 40000
-/// Power (W) a bank charges at while its ship is docked to another ship or at a berth with shore power
+/// Power (W) a bank charges at while its ship is parked aboard another ship or at a berth with shore power
 #define ION_BANK_SHORE_RATE 250000
 
 /// Thrust (kN) of one free engine: a stock gas injector at full burn

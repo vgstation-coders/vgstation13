@@ -60,7 +60,7 @@
 			return
 		playsound(loc, 'sound/items/Welder.ogg', 100, 1)
 		to_chat(user, "<span class='notice'>You remove the bullet marks with \the [W].</span>")
-		bullet_marks = 0
+		remove_bullet_marks()
 		icon = initial(icon)
 
 /turf/unsimulated/wall/splashscreen

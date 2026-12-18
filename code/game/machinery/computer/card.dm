@@ -133,7 +133,7 @@
 		if(user.drop_item(id_card, src))
 			modify = id_card
 
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 	attack_hand(user)
 
 /obj/machinery/computer/card/attack_paw(var/mob/user as mob)
@@ -144,17 +144,24 @@
 		return
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))
 		return
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/machinery/computer/card/ui_interact(mob/user, ui_key="main", datum/nanoui/ui=null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/computer/card/tgui_interact(mob/user, datum/tgui/ui)
+	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))
+		return
 	user.set_machine(src)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "IdentificationComputer", src.name)
+		ui.open()
 
-	var/data[0]
+/obj/machinery/computer/card/ui_data(mob/user)
+	var/list/data = list()
 	data["src"] = "\ref[src]"
 	data["station_name"] = station_name()
 	data["mode"] = mode
 	data["printing"] = printing
-	data["manifest"] = data_core ? html_decode(data_core.get_manifest(0)) : null
+	data["manifest"] = data_core ? data_core.get_manifest(0) : null
 	data["target_name"] = modify ? modify.name : "-----"
 	data["target_owner"] = modify && modify.registered_name ? modify.registered_name : "-----"
 	data["target_rank"] = get_target_rank()
@@ -214,21 +221,14 @@
 				"accesses" = accesses)))
 
 		data["regions"] = regions
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "identification_computer.tmpl", src.name, 800, 700)
-		ui.set_initial_data(data)
-		ui.open()
+/obj/machinery/computer/card/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
-/obj/machinery/computer/card/Topic(href, href_list)
-	if(..())
-		return 1
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
-	switch(href_list["choice"])
+	switch(action)
 		if ("modify")
 			if (modify)
 				data_core.manifest_modify(modify.registered_name, modify.assignment)
@@ -256,10 +256,10 @@
 						scan = I
 
 		if("access")
-			if(href_list["allowed"])
-				if(is_authenticated())
-					var/access_type = text2num(href_list["access_target"])
-					var/access_allowed = text2num(href_list["allowed"])
+			if(!isnull(params["allowed"]))
+				if(is_authenticated() && modify)
+					var/access_type = text2num(params["access_target"])
+					var/access_allowed = text2num(params["allowed"])
 					if(access_type in (is_centcom() ? get_all_centcom_access() : get_all_accesses()))
 						modify.access -= access_type
 						if(!access_allowed)
@@ -272,23 +272,27 @@
 							if(canadd)
 								modify.access += access_type
 		if("skin")
-			if(!(modify.dchip && modify.dchip.stamped.len && href_list["skin_target"] == "gold"))
-				modify.icon_state = href_list["skin_target"]
-
+			if(is_authenticated() && modify)
+				var/skin_target = params["skin_target"]
+				var/list/allowed_skins = is_centcom() ? (card_skins + cent_card_skins) : card_skins
+				if(skin_target in allowed_skins)
+					if(!(modify.dchip && modify.dchip.stamped.len && skin_target == "gold"))
+						modify.icon_state = skin_target
 
 		if ("assign")
 			if (is_authenticated() && modify)
-				var/t1 = href_list["assign_target"]
+				var/t1 = params["assign_target"]
 				if(t1 == "Custom")
-					var/temp_t = input("Enter a custom job assignment.","Assignment") as null|text
-					if(temp_t)
-						temp_t = copytext(sanitize(temp_t),1,45)
-						//let custom jobs function as an impromptu alt title, mainly for sechuds
-						if(temp_t && modify)
-							modify.assignment = temp_t
+					var/temp_t = tgui_input_text(usr, "Enter a custom job assignment.", "Assignment", null, 45)
+					if(isnull(temp_t) || !can_act(usr) || !is_authenticated() || !modify)
+						return TRUE
+					temp_t = copytext(sanitize(temp_t), 1, 45)
+					if(!temp_t)
+						return TRUE
+					modify.assignment = temp_t
 					if (!(temp_t in all_jobs_txt))
-						var/new_dept = input("Choose the departement this job belongs to.") as null|anything in departement_list
-						if (new_dept)
+						var/new_dept = tgui_input_list(usr, "Choose the departement this job belongs to.", "Assignment", departement_list)
+						if (new_dept && can_act(usr) && is_authenticated() && modify)
 							for (var/list/L in list(data_core.general, data_core.medical, data_core.security,data_core.locked))
 								if (L.len)
 									var/datum/data/record/R = find_record("name", modify.registered_name, L)
@@ -309,7 +313,7 @@
 								break
 						if(!jobdatum)
 							to_chat(usr, "<span class='warning'>No log exists for this job: [t1]</span>")
-							return
+							return TRUE
 
 						access = jobdatum.get_access()
 						if(modify.dchip && modify.dchip.stamped.len)
@@ -324,41 +328,43 @@
 						modify.rank = t1
 
 		if ("reg")
-			if (is_authenticated())
-				var/t2 = modify
-				if ((modify == t2 && (in_range(src, usr) || (istype(usr, /mob/living/silicon))) && istype(loc, /turf)))
-					var/temp_name = reject_bad_name(href_list["reg"])
+			if (is_authenticated() && modify)
+				if ((in_range(src, usr) || (istype(usr, /mob/living/silicon))) && istype(loc, /turf))
+					var/temp_name = reject_bad_name(params["reg"])
 					if(temp_name)
 						modify.registered_name = temp_name
+						modify.name = "[modify.registered_name]'s ID Card ([modify.assignment])"
 					else
 						src.visible_message("<span class='notice'>[src] buzzes rudely.</span>")
 					modify.update_virtual_wallet()
-			nanomanager.update_uis(src)
+			return TRUE
 
 		if ("account")
-			if (is_authenticated())
-				var/t2 = modify
-				if ((modify == t2 && (in_range(src, usr) || (istype(usr, /mob/living/silicon))) && istype(loc, /turf)))
-					var/account_num = text2num(href_list["account"])
+			if (is_authenticated() && modify)
+				if ((in_range(src, usr) || (istype(usr, /mob/living/silicon))) && istype(loc, /turf))
+					var/account_num = text2num(params["account"])
+					if(!isnum(account_num))
+						return TRUE
 					var/datum/money_account/MA = get_money_account(account_num)
 					if(!MA)
 						to_chat(usr, "<span class='warning'>That account number was invalid.</span>")
-						return
+						return TRUE
 					if(MA.hidden)
 						to_chat(usr, "<span class='warning'>That account number is reserved.</span>")
-						return
+						return TRUE
 					modify.associated_account_number = account_num
-			nanomanager.update_uis(src)
+			return TRUE
 
 		if ("mode")
-			mode = text2num(href_list["mode_target"])
+			mode = text2num(params["mode_target"])
+			return TRUE
 
 		if ("print")
 			if (!printing)
 				printing = 1
 				spawn(50)
 					printing = null
-					nanomanager.update_uis(src)
+					SStgui.update_uis(src)
 
 					var/obj/item/weapon/paper/P = new(loc)
 					if (mode)
@@ -385,11 +391,12 @@
 						for(var/A in modify.access)
 							P.info += "<li>[get_access_desc(A)]</li>"
 						P.info += "</ul>"
+			return TRUE
 
 	if (modify)
 		modify.name = text("[modify.registered_name]'s ID Card ([modify.assignment])")
 
-	return 1
+	return TRUE
 
 /obj/machinery/computer/card/kick_act(mob/living/H)
 	..()

@@ -31,20 +31,18 @@
 		if(istype(C) && !C.hasmouth())
 			to_chat(user, "<span class='warning'>You need a mouth to play this instrument!</span>")
 			return 1
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/item/device/instrument/drum/drum_makeshift/bongos/attack_self(mob/user as mob)
-	ui_interact(user)
-
-/obj/item/device/instrument/ui_interact(mob/user, ui_key="main", datum/nanoui/ui=null, var/force_open=NANOUI_FOCUS)
+/obj/item/device/instrument/tgui_interact(mob/user, datum/tgui/ui)
 	if(!user)
 		return
-
 	if(user.incapacitated() || user.lying)
 		return
-
 	user.set_machine(src)
-	song.ui_interact(user,ui_key,ui,force_open)
+	song.tgui_interact(user, ui)
+
+/obj/item/device/instrument/drum/drum_makeshift/bongos/attack_self(mob/user as mob)
+	tgui_interact(user)
 
 /obj/item/device/instrument/proc/OnPlayed(mob/user,mob/M)
 	return

@@ -4,6 +4,7 @@
 	var/datum/gas_mixture/air_contents = new
 
 	var/obj/machinery/atmospherics/unary/portables_connector/connected_port
+	var/moving_with_port = FALSE // A shuttle is moving us and connected_port together, so we stay connected
 	var/obj/item/weapon/tank/holding
 
 	var/volume = 0
@@ -44,7 +45,16 @@
 
 // Things like the Dimensional Push spell can move ANYTHING
 /obj/machinery/portable_atmospherics/Uncrossed(var/atom/movable/AM)
-	if(AM == connected_port)
+	if(AM == connected_port && !moving_with_port)
+		disconnect()
+
+/obj/machinery/portable_atmospherics/before_shuttle_move(datum/shuttle_move/move)
+	if(connected_port && move.atoms[connected_port])
+		moving_with_port = TRUE
+
+/obj/machinery/portable_atmospherics/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	moving_with_port = FALSE
+	if(connected_port && connected_port.loc != loc)
 		disconnect()
 
 /obj/machinery/portable_atmospherics/proc/connect(obj/machinery/atmospherics/unary/portables_connector/new_port)

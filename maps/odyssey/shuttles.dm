@@ -692,7 +692,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /datum/emergency_shuttle/odyssey/proc/jump_caller_available()
 	if(!odyssey_shuttle)
 		return TRUE
-	for(var/obj/machinery/computer/communications/C in machines)
+	for(var/obj/machinery/computer/communications/C in communications_consoles)
 		if(isturf(C.loc) && odyssey_shuttle.has_area(get_area(C)) && !(C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
 			return TRUE
 	for(var/mob/living/silicon/ai/A in player_list)

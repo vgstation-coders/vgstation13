@@ -291,9 +291,9 @@ var/list/datum/ship_engine/ship_engines = list()
 
 /**
  * Whether engine machine M can be bolted down where it stands, telling user why not. It has to face a propulsion nozzle
- * on the next tile that points the same way, with SHIP_ENGINE_EXHAUST_CLEARANCE tiles of space behind the nozzle and
- * nothing on its tile sealing it off from them. A window pane between the engine and its nozzle is fine: it keeps the
- * engine room's air in. Only checked when the engine is bolted down, never when it fires.
+ * on the next tile that points the same way, with SHIP_ENGINE_EXHAUST_CLEARANCE tiles of open space or open ground
+ * behind the nozzle and nothing on its tile sealing it off from them. A window pane between the engine and its nozzle is
+ * fine: it keeps the engine room's air in. Only checked when the engine is bolted down, never when it fires.
  */
 /proc/ship_engine_can_install(obj/machinery/M, mob/user)
 	var/turf/T = get_step(M, M.dir)
@@ -311,14 +311,23 @@ var/list/datum/ship_engine/ship_engines = list()
 		return FALSE
 	for(var/obj/O in T)
 		if((O.flow_flags & ON_BORDER) && O.density && O.dir == M.dir)
-			to_chat(user, "<span class='warning'>\The [O] seals \the [nozzle] off from space.</span>")
+			to_chat(user, "<span class='warning'>\The [O] seals \the [nozzle] off from the outside.</span>")
 			return FALSE
 	for(var/i in 1 to SHIP_ENGINE_EXHAUST_CLEARANCE)
 		T = get_step(T, M.dir)
-		if(!istype(T, /turf/space))
-			to_chat(user, "<span class='warning'>\The [nozzle] needs [SHIP_ENGINE_EXHAUST_CLEARANCE] tiles of open space behind it.</span>")
+		if(!ship_engine_exhaust_clear(T))
+			to_chat(user, "<span class='warning'>\The [nozzle] needs [SHIP_ENGINE_EXHAUST_CLEARANCE] tiles of open space or open ground behind it.</span>")
 			return FALSE
 	return TRUE
+
+/// Whether an engine's exhaust can blow over T: space, or a planet's open ground, caves included. A ship's hull and
+/// buildings have areas of their own, so their floors don't count. Rock has to be mined out first.
+/proc/ship_engine_exhaust_clear(turf/T)
+	if(istype(T, /turf/space))
+		return TRUE
+	if(!T || T.density)
+		return FALSE
+	return isopensurface(T.loc) || istype(T.loc, /area/planet/cave)
 
 /// A newly built engine machine starts loose, whether its frame was bolted down or not, so it can be turned to face its
 /// nozzle before it's bolted down. Its board's finish_building() calls this.
@@ -328,12 +337,6 @@ var/list/datum/ship_engine/ship_engines = list()
 	M.power_change()
 	M.update_icon()
 	to_chat(user, "<span class='notice'>Turn \the [M] to face its nozzle, then wrench it down.</span>")
-
-/// After an engine machine is wrenched either way. The base wrenchAnchor() takes the rotate verbs from whatever comes
-/// loose, which is just when an engine needs them to be turned to its nozzle.
-/proc/ship_engine_keep_rotate_verbs(obj/machinery/M)
-	M.verbs |= /obj/proc/rotate_cw
-	M.verbs |= /obj/proc/rotate_ccw
 
 /// What both engine machines' examine text adds
 /proc/ship_engine_examine(obj/machinery/M, mob/user)

@@ -54,7 +54,7 @@
 	locked = !locked
 	if(user)
 		to_chat(user, "\The [src]'s controls are now [locked ? "locked" : "unlocked"].")
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/shield_capacitor/emag_act(var/mob/user)
 	if(prob(75))
@@ -76,7 +76,7 @@
 			break
 		else if(anchored && !gen.owned_capacitor)
 			gen.find_capacitor()
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/shield_capacitor/attackby(var/obj/item/W, var/mob/user)
 	if(..())
@@ -91,14 +91,24 @@
 	. = ..()
 	if(.)
 		return
-	ui_interact(user)
+	tgui_interact(user)
 
 /obj/machinery/shield_capacitor/proc/has_cable()
 	var/turf/T = get_turf(src)
 	return anchored && ((power_connection && power_connection.cable) || (T && T.get_cable_node()))
 
-/obj/machinery/shield_capacitor/ui_interact(var/mob/user, var/ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
-	var/data[0]
+/obj/machinery/shield_capacitor/tgui_interact(mob/user, datum/tgui/ui)
+	if(!user)
+		return
+
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "ShieldCapacitor", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/shield_capacitor/ui_data(mob/user)
+	var/list/data = list()
 	data["locked"] = locked && !issilicon(user) && !isAdminGhost(user)
 	data["active"] = power_connection.connected
 	data["cable"] = has_cable()
@@ -110,13 +120,7 @@
 	data["charge_rate"] = charge_rate / 1000
 	data["min_charge_rate"] = min_charge_rate / 1000
 	data["max_charge_rate"] = max_charge_rate / 1000
-
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "shield_capacitor.tmpl", name, 480, 250)
-		ui.set_initial_data(data)
-		ui.set_auto_update(TRUE)
-		ui.open()
+	return data
 
 /obj/machinery/shield_capacitor/process()
 	var/to_drain = charge_rate
@@ -134,16 +138,31 @@
 	if(stored_charge < to_drain * 1.5)
 		time_since_fail = 0
 
-/obj/machinery/shield_capacitor/Topic(href, href_list[])
-	if(..())
-		return 0
-	if(href_list["toggle_active"])
-		toggle_connection()
-	if(href_list["set_charge_rate"])
-		charge_rate = clamp(round(input(usr,"Set new charge rate ([min_charge_rate/1000]-[max_charge_rate/1000])","Charge rate",charge_rate/1000),0.001), min_charge_rate/1000, max_charge_rate/1000) * 1000
-	if(href_list["adjust_charge_rate"])
-		charge_rate = clamp(charge_rate + (text2num(href_list["adjust_charge_rate"])*1000), min_charge_rate, max_charge_rate)
-	return 1
+/obj/machinery/shield_capacitor/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+
+	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
+		return TRUE
+
+	switch(action)
+		if("toggle_active")
+			toggle_connection()
+		if("set_charge_rate")
+			var/new_rate = tgui_input_number(usr, "Set new charge rate ([min_charge_rate/1000]-[max_charge_rate/1000])", "Charge rate", charge_rate/1000, max_charge_rate/1000, min_charge_rate/1000, round_value = FALSE)
+			if(isnull(new_rate)) // cancelled
+				return TRUE
+			charge_rate = clamp(round(new_rate, 0.001), min_charge_rate/1000, max_charge_rate/1000) * 1000
+		if("adjust_charge_rate")
+			var/delta = text2num(params["value"])
+			if(!isnum(delta))
+				return TRUE
+			charge_rate = clamp(charge_rate + (delta * 1000), min_charge_rate, max_charge_rate)
+		else
+			return FALSE
+
+	return TRUE
 
 /obj/machinery/shield_capacitor/proc/toggle_connection()
 	if(!power_connection.connected)
@@ -158,3 +177,4 @@
 		return
 	if(prob(50))
 		toggle_connection()
+

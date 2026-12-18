@@ -686,6 +686,13 @@
 	if(O.hold_departure(D, null, null, FALSE))
 		TEST_FAIL("A refused flight shouldn't hold, to be called off when it leaves")
 	S.refusal = null
+	// Nor does one whose engines all stopped working during the countdown
+	for(var/datum/ship_engine/lost in O.engines())
+		lost.thrust_limit = 0
+	if(O.hold_departure(D, null, null, FALSE))
+		TEST_FAIL("A ship that lost its engines shouldn't hold, to be called off when it leaves")
+	for(var/datum/ship_engine/lost in O.engines())
+		lost.thrust_limit = 1
 	O.helm_set_throttle(1)
 	// Full ahead leaves at 0% to ramp up, so they glow at that
 	O.helm_full_ahead()

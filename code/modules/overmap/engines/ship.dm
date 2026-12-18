@@ -16,7 +16,7 @@
 	var/last_thrust = 0
 
 /obj/docking_port/destination
-	/// Ships berthed here charge their ion banks fast, as if docked to another ship (the Reef's berths)
+	/// Ships berthed here charge their ion banks fast, as if aboard another ship (the Reef's berths)
 	var/shore_power = FALSE
 
 /// Whether this port is on a planet, where ships on engines need the thrust-to-weight ratio to land and lift off
@@ -165,23 +165,27 @@
 	stop_flight(-last_speed, "All engines have stopped.")
 
 /**
- * Whether it can fly to D: ships not on engines always can, the others need thrust, and enough of it for their weight
- * to land on a planet or lift off from one. An overmap trip also needs the throttle set above 0%, since the ship leaves
- * at the throttle set. Tells the user or console if not.
+ * Why its engines can't fly it to D, or null if they can: ships not on engines always can, the others need thrust, and
+ * enough of it for their weight to land on a planet or lift off from one. The throttle needn't be set yet: a departure
+ * with none holds once its engines are warm (see hold_departure()).
  */
-/datum/overmap_object/ship/proc/engines_allow_travel(obj/machinery/computer/shuttle_control/broadcast, mob/user, obj/docking_port/D = null)
+/datum/overmap_object/ship/proc/engines_refusal(obj/docking_port/D = null)
 	if(!engine_driven)
-		return TRUE
-	var/msg
+		return null
 	if(thrust_now() <= 0)
-		msg = "No engine is giving thrust. The [name] can't fly until one is working."
-	else if(!can_land_or_lift_off())
-		var/twr = round(thrust_to_weight(), 0.01)
-		if(shuttle?.current_port?.on_planet() && shuttle.current_port != shuttle.transit_port)
-			msg = "Thrust-to-weight ratio is [twr]. The [name] needs [SHIP_PLANET_MIN_TWR] to lift off."
-		else if(D?.on_planet())
-			msg = "Thrust-to-weight ratio is [twr]. The [name] needs [SHIP_PLANET_MIN_TWR] to land."
-	// The throttle needn't be set yet: a departure with none holds once its engines are warm (see hold_departure())
+		return "No engine is giving thrust. The [name] can't fly until one is working."
+	if(can_land_or_lift_off())
+		return null
+	var/twr = round(thrust_to_weight(), 0.01)
+	if(shuttle?.current_port?.on_planet() && shuttle.current_port != shuttle.transit_port)
+		return "Thrust-to-weight ratio is [twr]. The [name] needs [SHIP_PLANET_MIN_TWR] to lift off."
+	if(D?.on_planet())
+		return "Thrust-to-weight ratio is [twr]. The [name] needs [SHIP_PLANET_MIN_TWR] to land."
+	return null
+
+/// Whether its engines can fly it to D (see engines_refusal()). Tells the user or console if not.
+/datum/overmap_object/ship/proc/engines_allow_travel(obj/machinery/computer/shuttle_control/broadcast, mob/user, obj/docking_port/D = null)
+	var/msg = engines_refusal(D)
 	if(!msg)
 		return TRUE
 	if(broadcast)
@@ -331,34 +335,38 @@
 		. += S
 		. += S.carried_shuttles(seen)
 
-/// The ships this one is docked with: alongside (dynamic docking), at a port aboard it, or the one it sits aboard
-/datum/shuttle/proc/docked_ships()
-	. = list()
-	var/datum/shuttle_dock_request/R = active_dock
-	if(R?.state == SDR_STATE_DOCKED && R.target)
-		. |= R.target
-	for(var/datum/shuttle_dock_request/V in visiting_requests)
-		if(V.state == SDR_STATE_DOCKED && V.initiator)
-			. |= V.initiator
-	for(var/obj/docking_port/destination/D in docking_ports_aboard)
-		var/datum/shuttle/S = carried_shuttle_at(D)
-		if(S)
-			. |= S
-	if(current_port)
-		for(var/datum/shuttle/S in shuttles)
-			if(S != src && (current_port in S.docking_ports_aboard))
-				. |= S
-				break
+/// The ship this one sits aboard, docked at one of its ports, or null
+/datum/shuttle/proc/carrier()
+	RETURN_TYPE(/datum/shuttle)
+	if(!current_port)
+		return null
+	for(var/datum/shuttle/S in shuttles)
+		if(S != src && (current_port in S.docking_ports_aboard))
+			return S
+	return null
 
-/// What gives this shuttle's ion banks shore power, as the panel names it, or null: a berth that has it, or another ship it's docked with
+/// Whether this shuttle is in hyperspace, by itself or aboard a ship that is
+/datum/shuttle/proc/in_hyperspace()
+	var/list/seen = list()
+	var/datum/shuttle/S = src
+	while(S && !(S in seen))
+		if(S.transit_port && S.current_port == S.transit_port)
+			return TRUE
+		seen += S
+		S = S.carrier()
+	return FALSE
+
+/**
+ * What gives this shuttle's ion banks shore power, as the panel names it, or null: a berth that has it, or the ship it
+ * sits aboard. Never in hyperspace, and never from the shuttles it carries: they have no power of their own to give,
+ * and two ships that fed each other would never run dry.
+ */
 /datum/shuttle/proc/shore_power_source()
+	if(in_hyperspace())
+		return null
 	if(current_port?.shore_power)
 		return capitalize(current_port.areaname)
-	var/list/docked = docked_ships()
-	if(docked.len)
-		var/datum/shuttle/S = docked[1]
-		return S.name
-	return null
+	return carrier()?.name
 
 /// Seconds of overmap flight a course to (px, py) takes from here, which is what burns fuel. Local hops burn none.
 /// Null if the ship can't move.

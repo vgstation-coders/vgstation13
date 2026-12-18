@@ -537,7 +537,9 @@
 	E.check_comms_outage()
 	if(E.online)
 		TEST_FAIL("The Recall Jump started during the start-of-round grace period")
-	ticker.gamestart_time = old_gamestart - SHUTTLEGRACEPERIOD
+	// Pretend the round started a second more than the grace period ago: when this test runs in the round's first tick,
+	// a start exactly SHUTTLEGRACEPERIOD ago can still count as inside the grace period once rounding is involved.
+	ticker.gamestart_time = world.time / 10 - SHUTTLEGRACEPERIOD - 1
 	var/old_linked = map.linked_to_centcomm
 	map.linked_to_centcomm = 0
 	E.check_comms_outage()

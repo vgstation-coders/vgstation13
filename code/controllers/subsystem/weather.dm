@@ -28,6 +28,23 @@ var/list/precip_state_to_texture = list()
 			return C
 	return null
 
+// A shuttle moved: the turfs it landed on are under its roof, and the ground it left gets the weather again.
+// The ground beside a diagonal wall stays outdoors.
+/datum/subsystem/weather/proc/shuttle_moved(datum/shuttle_move/move)
+	var/datum/climate/from_climate = get_climate(move.from_vz)
+	var/datum/climate/to_climate = get_climate(move.to_vz)
+	for(var/turf/old_turf in move.turfs)
+		var/turf/T = move.turfs[old_turf]
+		if(locate(/obj/structure/shuttle/diag_wall) in T)
+			continue
+		from_climate?.unregister_weather_turf(T)
+		to_climate?.unregister_weather_turf(T)
+		for(var/obj/effect/weather_holder/WH in T.vis_contents)
+			T.vis_contents -= WH
+	if(from_climate)
+		for(var/turf/old_turf in move.turfs)
+			from_climate.register_weather_turf(old_turf, TRUE)
+
 // Gets the climate from a specific turf
 /datum/subsystem/weather/proc/get_climate_from_turf(var/turf/T)
 	if(!T)

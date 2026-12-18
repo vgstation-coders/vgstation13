@@ -1,4 +1,4 @@
-var/list/wizard_apprentice_setups_nanoui = list()
+var/list/wizard_apprentice_setups = list()
 var/list/wizard_apprentice_setups_by_name = list()
 
 /datum/wizard_apprentice_setup
@@ -84,19 +84,56 @@ var/list/wizard_apprentice_setups_by_name = list()
 	if(consumed)
 		to_chat(user, "<span class='warning'>\The [src] has already been consumed.</span>")
 		return
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/item/wizard_apprentice_contract/ui_interact(mob/user, ui_key = "main", datum/nanoui/ui = null, force_open = NANOUI_FOCUS)
+/obj/item/wizard_apprentice_contract/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "ApprenticeContract", name)
+		ui.open()
+
+/obj/item/wizard_apprentice_contract/ui_data(mob/user)
 	var/list/data = list()
-	data["setups"] = wizard_apprentice_setups_nanoui
+	data["setups"] = wizard_apprentice_setups
 	data["summoning"] = chosen_setup?.name
 	data["forced_name"] = forced_apprentice_name
 	data["forced_gender"] = forced_apprentice_gender
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if(!ui)
-		ui = new(user, src, ui_key, "apprentice_contract.tmpl", name, 530, 280)
-		ui.set_initial_data(data)
-		ui.open()
+	return data
+
+/obj/item/wizard_apprentice_contract/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	if(consumed)
+		SStgui.close_user_uis(usr, src)
+		return TRUE
+	if(polling_ghosts)
+		return TRUE
+
+	if(action == "unset_gender")
+		forced_apprentice_gender = null
+		return TRUE
+
+	if(action == "set_gender")
+		var/target_gender = params["set_gender"]
+		if(target_gender != MALE && target_gender != FEMALE)
+			return FALSE
+		force_gender(target_gender)
+		return TRUE
+
+	if(action == "set_name")
+		force_name(usr)
+		return TRUE
+
+	var/setup_name = params["summon"]
+	if(!setup_name)
+		return FALSE
+	var/setup_datum = wizard_apprentice_setups_by_name[setup_name]
+	if(!setup_datum)
+		return FALSE
+	chosen_setup = setup_datum
+	activate(usr)
+	return TRUE
 
 /obj/item/wizard_apprentice_contract/proc/force_gender(gender)
 	if(gender != MALE && gender != FEMALE)
@@ -104,38 +141,13 @@ var/list/wizard_apprentice_setups_by_name = list()
 	forced_apprentice_gender = gender
 
 /obj/item/wizard_apprentice_contract/proc/force_name(mob/user = usr)
-	var/new_name = stripped_input(user, "Choose the name of your apprentice. Leave empty or cancel to let them pick.", "Apprentice name", forced_apprentice_name, MAX_NAME_LEN)
+	// stripped_input() is a blocking input(); use the tgui modal but keep its
+	// sanitising, so the stored name matches what NanoUI's Topic produced.
+	var/new_name = tgui_input_text(user, "Choose the name of your apprentice. Leave empty or cancel to let them pick.", "Apprentice name", forced_apprentice_name, MAX_NAME_LEN, FALSE, FALSE)
+	new_name = strip_html_simple(new_name, MAX_NAME_LEN)
 	if(user.incapacitated() || !user.is_holding_item(src) || gcDestroyed || polling_ghosts)
 		return
 	forced_apprentice_name = new_name
-
-/obj/item/wizard_apprentice_contract/Topic(href, href_list)
-	. = ..()
-	if(.)
-		return
-	if(consumed)
-		nanomanager.close_uis(src)
-		return FALSE
-	if(polling_ghosts)
-		return TRUE
-	if(href_list["unset_gender"])
-		forced_apprentice_gender = null
-		return TRUE
-	var/set_gender = href_list["set_gender"]
-	if(set_gender)
-		force_gender(set_gender)
-		return TRUE
-	if(href_list["set_name"])
-		force_name(usr)
-		return TRUE
-	var/setup_name = href_list["summon"]
-	if(!setup_name)
-		return FALSE
-	var/setup_datum = wizard_apprentice_setups_by_name[setup_name]
-	ASSERT(setup_datum)
-	chosen_setup = setup_datum
-	activate(usr)
-	return TRUE
 
 /obj/item/wizard_apprentice_contract/proc/activate(mob/user)
 	if(polling_ghosts)
@@ -170,7 +182,7 @@ var/list/wizard_apprentice_setups_by_name = list()
 		polling_ghosts = FALSE
 		set_light(0)
 		visible_message("<span class='notice'>\The [src] stops glowing.</span>")
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		return
 	var/turf/this_turf = get_turf(src)
 	var/mob/living/carbon/human/apprentice = new(this_turf)
@@ -205,5 +217,5 @@ var/list/wizard_apprentice_setups_by_name = list()
 	visible_message("<span class='notice'>\The [src] folds back on itself as the apprentice appears!</span>")
 	set_light(0)
 	consumed = TRUE
-	nanomanager.close_uis(src)
+	SStgui.close_uis(src)
 	update_icon()

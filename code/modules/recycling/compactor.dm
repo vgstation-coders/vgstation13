@@ -4,7 +4,7 @@
 	icon_state = "compactor_on" //New sprite indicating fullness?
 	machine_flags = WRENCHMOVE | FIXED2WORK | EMAGGABLE
 	flags = FPRINT
-	template_path = "disposalsbincompactor.tmpl"
+	ui_variant = "compactor"
 
 	hack_abilities = list(
 		/datum/malfhack_ability/toggle/disable,
@@ -54,37 +54,35 @@
 /obj/machinery/disposal/compactor/update_icon()
 	icon_state = "compactor_[stat & NOPOWER ? "off" : "on"]"
 
-/obj/machinery/disposal/compactor/Topic(href, href_list)
+/obj/machinery/disposal/compactor/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	// The old compactor Topic checked these two before it reached ..(): a user
+	// standing inside the bin cannot reach the controls, and a loose compactor
+	// is inert.
 	if(usr.loc == src)
 		to_chat(usr, "<span class='warning'>You cannot reach the controls from inside.</span>")
-		return
+		return TRUE
 	if(!anchored)
-		return 1
-	if(..())
-		usr << browse(null, "window=disposal")
-		usr.unset_machine()
-		return 1
-	else
-		src.add_fingerprint(usr)
-		usr.set_machine(src)
-
-		if(href_list["compact"])
-			if(flush_count < flush_every_ticks || flush || !contents.len) //Not charged OR current working OR nothing inside
-				return
-			if(!allowed(usr) && !emagged) //Currently can't emag it anyway
-				to_chat(usr, "<span class='warning'>Access denied.</span>")
-				return
-			for(var/mob/M in src)
-				if(!emagged) //Currently cannot be emagged, add code here if desired
-					visible_message("<span class='warning'>The safety light flashes on \the [src].</span>")
-					flick("compactor_error",src)
-					return
-			compact()
-			update_icon()
-		if(href_list["eject"])
-			eject()
-
-		nanomanager.update_uis(src)
+		return TRUE
+	// Everything but compaction (pump/handle/eject, the machinery gate, the
+	// fingerprint and set_machine) is the disposal parent's job.
+	. = ..()
+	if(.)
+		return
+	if(action != "compact")
+		return FALSE
+	if(flush_count < flush_every_ticks || flush || !contents.len) //Not charged OR current working OR nothing inside
+		return TRUE
+	if(!allowed(usr) && !emagged) //Currently can't emag it anyway
+		to_chat(usr, "<span class='warning'>Access denied.</span>")
+		return TRUE
+	for(var/mob/M in src)
+		if(!emagged) //Currently cannot be emagged, add code here if desired
+			visible_message("<span class='warning'>The safety light flashes on \the [src].</span>")
+			flick("compactor_error", src)
+			return TRUE
+	compact()
+	update_icon()
+	return TRUE
 
 /obj/machinery/disposal/compactor/process()
 	updateDialog()
@@ -146,3 +144,4 @@
 	for(var/atom/movable/M in src)
 		M.forceMove(get_turf(src))
 	..()
+
