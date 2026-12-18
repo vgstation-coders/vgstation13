@@ -288,8 +288,8 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 	var/static/list/maps = icon_states('icons/turf/planet_maps.dmi')
 	// Atmosphere colours, as the planets were drawn
 	var/static/list/atmospheres = list(
-		"earth" = "#6eaaff", "beach1" = "#8cd7ff", "beach2" = "#8cc8ff", "jungle1" = "#c8f0aa", "jungle2" = "#78e1be", "snow" = "#bee1ff",
-		"desert" = "#ffaa6e", "lava" = "#ff6432", "barren" = "#ebc396", "xeno1" = "#aa8cff", "xeno2" = "#ff5078")
+		"earth" = "#6eaaff", "beach2" = "#8cc8ff", "jungle2" = "#78e1be", "snow" = "#bee1ff",
+		"desert" = "#ffaa6e", "lava" = "#ff6432", "barren" = "#ebc396", "xeno1" = "#aa8cff")
 	// The sunlight map turned round, so it glows where the night is: red-hot lava
 	var/static/list/night_glow = list(-1,0,0, 0,-0.47,0, 0,0,-0.2, 1,0.47,0.2)
 	if("clouds_[state]" in maps)
