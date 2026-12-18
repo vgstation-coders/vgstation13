@@ -2350,7 +2350,6 @@ var/global/num_vending_terminals = 1
 		/obj/item/seeds/mustardplantseed = 3,
 		/obj/item/seeds/flaxseed = 3,
 		/obj/item/seeds/mintseed = 3,
-		/obj/item/seeds/catnipseed = 3,
 		/obj/item/seeds/pomegranateseed = 3,
 		)//,/obj/item/seeds/synthmeatseed = 3)
 	contraband = list(
@@ -2410,7 +2409,8 @@ var/global/num_vending_terminals = 1
 		/obj/item/seeds/aloe = 3,
 		/obj/item/seeds/pitcher = 3,
 		/obj/item/seeds/vaporsac = 3,
-		/obj/item/seeds/mushroommanspore = 3
+		/obj/item/seeds/mushroommanspore = 3,
+		/obj/item/seeds/catnipseed = 3
 		)
 	contraband = list(
 		/obj/item/seeds/eggyseed = 2,
