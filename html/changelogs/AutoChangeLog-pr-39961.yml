@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Changing the jukebox volume no longer stops the song.
-- tweak: Jukeboxes now say when they can't get their playlist, and let you try again.
