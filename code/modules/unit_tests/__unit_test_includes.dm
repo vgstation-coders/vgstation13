@@ -4,6 +4,7 @@
 #include "atmos_control_login.dm"
 #include "autolathe.dm"
 #include "borer.dm"
+#include "bug_report.dm"
 #include "check_path_to.dm"
 #include "circuitboards.dm"
 #include "clown_curse_dissolve.dm"

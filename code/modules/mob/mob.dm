@@ -1278,17 +1278,16 @@ Use this proc preferably at the end of an equipment loadout
 	set name = "Github Report"
 	set category = "OOC"
 #ifdef OPENDREAM
-	var/engine = "OpenDream"
+	open_bug_report() // Text boxes in OpenDream's web pages have no cursor and can't start a new line
 #else
-	var/engine = "BYOND"
-#endif
 	// ss13.moe's reporter writes byondver into the new issue under "# Byond Version" as it is, so the server's engine
 	// goes in a "# Engine" section after it. .github/workflows/label_opendream_reports.yml labels OpenDream ones.
-	var/byondver = url_encode("[byond_version].[byond_build]\n\n# Engine\n[engine]")
+	var/byondver = url_encode("[byond_version].[byond_build]\n\n# Engine\nBYOND")
 	var/dat = {"	<title>/vg/station Github Ingame Reporting</title>
-					Version: [byond_version].[byond_build] ([engine]) Revision: [return_revision()]
-					<iframe src='http://ss13.moe/issues/?ckey=[ckey(key)]&address=[world.internet_address]:[world.port]&byondver=[byondver]&revision=[return_revision()]' style='border:none' width='480' height='480' scroll=no></iframe>"}
+					Version: [byond_version].[byond_build] (BYOND) Revision: [return_revision()]
+					<iframe src='[ISSUE_REPORTER_URL]?ckey=[ckey(key)]&address=[world.internet_address]:[world.port]&byondver=[byondver]&revision=[return_revision()]' style='border:none' width='480' height='480' scroll=no></iframe>"}
 	src << browse(HTML_SKELETON(dat), "window=github;size=480x480")
+#endif
 
 /client/verb/changes()
 	set name = "Changelog"

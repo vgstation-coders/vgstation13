@@ -1546,6 +1546,7 @@
 #include "code\modules\blacksmithing\forge.dm"
 #include "code\modules\blacksmithing\misc_components.dm"
 #include "code\modules\bomberman\bomberman.dm"
+#include "code\modules\client\bug_report.dm"
 #include "code\modules\client\client_defines.dm"
 #include "code\modules\client\client_procs.dm"
 #include "code\modules\client\darkmode.dm"
