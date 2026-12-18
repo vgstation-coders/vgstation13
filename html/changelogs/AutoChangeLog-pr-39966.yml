@@ -1,6 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: SCP-294 takes requests again.
-- bugfix: Instruments, SMES units and R-UST fuel injectors keep the text you type
-    into them again.
