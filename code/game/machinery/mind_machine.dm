@@ -277,17 +277,11 @@
 	occupantScan = FALSE
 	mindTypeOne = "None"
 	mindTypeTwo = "None"
-	connectOne.icon_state = "mind_pod_open"
-	connectTwo.icon_state = "mind_pod_open"
-	playsound(connectTwo, 'sound/machines/door_unbolt.ogg', 35, 1)
-	playsound(connectOne, 'sound/machines/door_unbolt.ogg', 35, 1)
-	if(!beenSwapped)
-		flick("mind_pod_opening", connectOne)
-		flick("mind_pod_opening", connectTwo)
-	else
-		flick("mind_pod_thefly", connectOne)
-		flick("mind_pod_thefly", connectTwo)
-		beenSwapped = FALSE
+	for(var/obj/machinery/mind_machine/mind_machine_pod/pod in list(connectOne, connectTwo)) // Either can have been destroyed
+		pod.icon_state = "mind_pod_open"
+		playsound(pod, 'sound/machines/door_unbolt.ogg', 35, 1)
+		flick(beenSwapped ? "mind_pod_thefly" : "mind_pod_opening", pod)
+	beenSwapped = FALSE
 	lockedPods = FALSE
 
 /obj/machinery/mind_machine/mind_machine_hub/proc/ejectPods()
@@ -327,7 +321,7 @@
 	sleep(2 SECONDS)
 	if(gcDestroyed)
 		return
-	if(!locate(occupantOne,connectOne.contents) || !locate(occupantTwo, connectTwo.contents) || !connectOne || !connectTwo)
+	if(!connectOne || !connectTwo || !locate(occupantOne,connectOne.contents) || !locate(occupantTwo, connectTwo.contents))
 		errorMessage = MINDMACHINE_MISSING_OCC
 		currentlySwapping = FALSE
 		occupantOne = null
@@ -412,7 +406,7 @@
 		sleep(1 SECONDS)
 		if(gcDestroyed)
 			return
-		if(!locate(occupantOne,connectOne.contents) || !locate(occupantTwo, connectTwo.contents) || !connectOne || !connectTwo)
+		if(!connectOne || !connectTwo || !locate(occupantOne,connectOne.contents) || !locate(occupantTwo, connectTwo.contents))
 			errorMessage = MINDMACHINE_MISSING_OCC
 			swapProgress = 0
 			currentlySwapping = FALSE

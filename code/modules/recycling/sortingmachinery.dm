@@ -204,6 +204,10 @@ var/list/tagger_locations = list()
 	playsound(src, 'sound/machines/disposalflush.ogg', 50, 0, 0)
 	sleep(5) // wait for animation to finish
 
+	if(gcDestroyed) // Destroy() has already emptied it
+		qdel(H)
+		return
+
 	H.init(src)	// copy the contents of disposer to holder
 	num_contents=0
 	doFlushIn=0

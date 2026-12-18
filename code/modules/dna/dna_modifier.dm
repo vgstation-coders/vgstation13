@@ -775,7 +775,7 @@
 		sleep(10*src.radiation_duration)
 		irradiating = 0
 
-		if (!src.connected.occupant)
+		if (!src.connected?.occupant)
 			return TRUE
 
 		if (prob((80 + (src.radiation_duration / 2))))
@@ -829,6 +829,8 @@
 		sleep(10*src.radiation_duration)
 		irradiating = 0
 
+		if(!src.connected)
+			return TRUE
 		if(src.connected.occupant)
 			if (prob((80 + (src.radiation_duration / 2))))
 				var/real_SE_block=selected_se_block
@@ -1047,7 +1049,7 @@
 					else
 						selectedbuf=buf.dna.UI
 					var/blk = tgui_input_list(usr,"Select Block","Block", all_dna_blocks(selectedbuf))
-					if(!isnull(blk) && injector_ready && can_act(usr))
+					if(!isnull(blk) && injector_ready && connected && can_act(usr))
 						success = setInjectorBlock(I,blk,buf)
 						name_to_give += " (Block [find_block_number(blk)])"
 					else
@@ -1093,7 +1095,7 @@
 	sleep(10*src.radiation_duration) // sleep for radiation_duration seconds
 	irradiating = 0
 
-	if(!src.connected.occupant)
+	if(!src.connected?.occupant)
 		return 1
 
 	if (prob(95))

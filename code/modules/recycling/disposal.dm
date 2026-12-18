@@ -435,6 +435,9 @@
 		last_sound = world.time
 	sleep(5) // wait for animation to finish
 
+	if(gcDestroyed) // Destroy() has already emptied it
+		qdel(H)
+		return
 
 	H.init(src)	// copy the contents of disposer to holder
 
