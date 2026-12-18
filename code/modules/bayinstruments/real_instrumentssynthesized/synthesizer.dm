@@ -318,7 +318,7 @@
 		if ("import")
 			var/t = ""
 			do
-				t = tgui_input_text(usr, "Please paste the entire song, formatted:", text("[]", name), t, multiline = TRUE, encode = FALSE)
+				t = html_encode(tgui_input_text(usr, "Please paste the entire song, formatted:", text("[]", name), t, null, null, TRUE))
 				if(!anchored || !in_range(src, usr) || usr.stat || usr.restrained())
 					return TRUE
 				if(length(t) >= 2*maximum_lines*maximum_line_length)
