@@ -223,6 +223,10 @@
 	add_hiddenprint(user)
 	return attack_hand(user)
 
+/obj/machinery/atmospherics/trinary/tvalve/digital/attack_robot(mob/user as mob)
+	add_hiddenprint(user)
+	return attack_hand(user)
+
 /obj/machinery/atmospherics/trinary/tvalve/digital/attack_hand(mob/user as mob)
 	if(!src.allowed(user))
 		to_chat(user, "<span class='warning'>Access denied.</span>")
@@ -246,7 +250,7 @@
 	if(!signal.data["tag"] || (signal.data["tag"] != id_tag))
 		return 0
 
-	var/old_state = 0
+	var/old_state = state
 	switch(signal.data["command"])
 		if("valve_set")
 			if(signal.data["state"])

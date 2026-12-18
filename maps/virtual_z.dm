@@ -24,6 +24,8 @@
 	var/base_area = null
 
 	var/datum/planet_type/planet = null
+	var/datum/map_element/map_element = null // The map element loaded into this vLevel, if any
+	var/datum/overmap_object/poi/overmap_poi = null // Where this vLevel is on the overmap, if the map has one
 
 	var/obj/machinery/telecomms/relay/planetary/comms_relay = null
 
@@ -97,7 +99,7 @@
 			make_borders()
 
 	// Base vLevels (IDs 1-6) should always start active
-	if(id <= 6)
+	if(!can_pause())
 		active = TRUE
 
 /proc/list_world_offsets()
@@ -159,8 +161,12 @@
 /////////////////////////////////////
 ///////// SUBSYSTEM PAUSING /////////
 /////////////////////////////////////
+/// Whether this vLevel pauses its mobs while no player is on it. The base vLevels (IDs 1-6: the station, centcomm, etc.) always run.
+/datum/virtual_z/proc/can_pause()
+	return id > 6
+
 /datum/virtual_z/proc/set_status(var/active_state)
-	if(id <= 6) // Don't pause system vLevels (station, centcomm, etc - IDs 101+)
+	if(!can_pause())
 		return
 
 	active = active_state
@@ -266,18 +272,23 @@
 		else
 			spacing["South"] = world.maxy - y_max
 
-	var/list/turf/border_turfs = list()
-
 	var/outer_x_min = max(1, x_min - spacing["West"])
 	var/outer_x_max = min(world.maxx, x_max + spacing["East"])
 	var/outer_y_min = max(1, y_min - spacing["South"])
 	var/outer_y_max = min(world.maxy, y_max + spacing["North"])
 
-	var/list/turf/outer_block = block(locate(outer_x_min, outer_y_min, z_level), locate(outer_x_max, outer_y_max, z_level))
-	var/list/turf/inner_block = block(locate(x_min, y_min, z_level), locate(x_max, y_max, z_level))
+	if(outer_x_min == x_min && outer_x_max == x_max && outer_y_min == y_min && outer_y_max == y_max)
+		return // The vlevel fills its z-level: no border.
 
-	border_turfs = outer_block - inner_block
-	for(var/turf/T in border_turfs)
+	// The border is the outer block minus the inner one. Inner turfs are skipped by their coordinates rather than by
+	// subtracting one block() list from the other: BYOND and OpenDream both scan the list for every turf subtracted, which took
+	// tens of seconds at roundstart on a map with several z-levels smaller than ALLOCATION_FULL. An inner corner off the map
+	// leaves no inner block.
+	var/turf/inner_min = locate(x_min, y_min, z_level)
+	var/turf/inner_max = locate(x_max, y_max, z_level)
+	for(var/turf/T in block(locate(outer_x_min, outer_y_min, z_level), locate(outer_x_max, outer_y_max, z_level)))
+		if(inner_min && inner_max && T.x >= inner_min.x && T.x <= inner_max.x && T.y >= inner_min.y && T.y <= inner_max.y)
+			continue
 		T.ChangeTurf(/turf/unsimulated/border)
 
 // Assigns all appropriate turfs on the vlevel to the provided climate system
@@ -524,19 +535,24 @@
 /////////////////////////////////////
 ////////// SHUTTLE HELPERS //////////
 /////////////////////////////////////
-/datum/virtual_z/proc/get_shuttle_landing_zone(var/datum/shuttle/shuttle, var/list/size)
+//force_new: discard the shuttle's existing landing zone on this planet (if any) and pick a new one
+/datum/virtual_z/proc/get_shuttle_landing_zone(var/datum/shuttle/shuttle, var/list/size, var/force_new = FALSE)
 	if(!shuttle)
 		return null
 
 	// Check if this shuttle already has a landing zone on this planet
 	if(shuttle_landing_zones[shuttle])
 		var/datum/landing_zone/existing_lz = shuttle_landing_zones[shuttle]
-		if(existing_lz?.docking_port?.loc)
+		// Reuse it, unless the spot has been taken (e.g. by another shuttle) since it was picked
+		if(!force_new && existing_lz?.docking_port?.loc && existing_lz.is_still_valid(shuttle))
 			return existing_lz.docking_port
 		else
 			shuttle_landing_zones -= shuttle
 			shuttle.unregister_event(/event/shuttle_arrived, src, nameof(src::on_shuttle_arrived()))
 			shuttle.unregister_event(/event/shuttle_departed, src, nameof(src::on_shuttle_departed()))
+			if(existing_lz)
+				existing_lz.docking_port?.unlink_from_shuttle(shuttle)
+				qdel(existing_lz)
 
 	var/datum/landing_zone/new_lz = new(shuttle, planet)
 	if(!new_lz || !new_lz.docking_port)

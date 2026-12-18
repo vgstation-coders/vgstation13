@@ -3,6 +3,7 @@
 #define DEFAULT_SEQUENCE_TIME	120 SECONDS
 
 /obj/machinery/computer/robotics
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "robotics control"
 	desc = "Used to remotely lockdown or detonate linked Cyborgs."
 	icon = 'icons/obj/computer.dmi'
@@ -49,7 +50,7 @@
 /obj/machinery/computer/robotics/tgui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "RoboticsControlConsole")
+		ui = new(user, src, "RoboticsControlConsole", name)
 		ui.open()
 
 /obj/machinery/computer/robotics/ui_data(mob/user)
@@ -127,9 +128,9 @@
 				to_chat(usr, "<span class='warning'>You send a lockdown signal to [R.name].</span>")
 				if(!R.SetLockdown(!R.lockdown, TRUE))
 					return TRUE
+				message_admins("[key_name(usr)] [formatJumpTo(usr)] [R.lockdown ? "locked down" : "released"] [key_name(R)] [formatJumpTo(R)] using a robotics console!")
+				log_game("[key_name(usr)] [R.lockdown ? "locked down" : "released"] [key_name(R)] using a robotics console at [T.loc] (@[T.x],[T.y],[T.z])!")
 				if(R.connected_ai && usr != R.connected_ai)
-					message_admins("[key_name(usr)] [formatJumpTo(usr)] [!R.lockdown ? "locked down" : "released"] [key_name(R)] [formatJumpTo(R)] using a robotics console!")
-					log_game("[key_name(usr)] [!R.lockdown ? "locked down" : "released"] [key_name(R)] using a robotics console at [T.loc] (@[T.x],[T.y],[T.z])!")
 					if(R.lockdown)
 						to_chat(R.connected_ai, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ALERT</span>\] Slaved Cyborg [R.name] locked down. Signal traced to [get_area(src).name]</b></span>")
 						R.connected_ai << 'sound/machines/twobeep.ogg'
@@ -141,6 +142,8 @@
 				to_chat(usr, "<span class='warning'>Access Denied.</span>")
 		if("hack")
 			var/mob/living/silicon/robot/R = locate(params["ref"])
+			if(!istype(R))
+				return TRUE
 			if(isAdminGhost(usr))
 				to_chat(usr, "<span class='warning'>You emagged [R].")
 				log_game("[key_name(usr)] emagged [key_name(R)] using a robotics console!")
@@ -152,28 +155,42 @@
 					hacking = 1
 					to_chat(usr, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ERROR</span>\] [R.name]: SAFETY OVERRIDE INITIATED.</b></span>")
 					sleep(600)
+					hacking = 0
+					// A lot can happen in that minute, and ui may have closed: update whatever windows are open now
+					if(QDELETED(src) || !is_operational() || QDELETED(R) || !can_control(R, usr))
+						if(!QDELETED(src))
+							SStgui.update_uis(src)
+						if(!QDELETED(usr))
+							to_chat(usr, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ERROR</span>\] SAFETY OVERRIDE FAILED: CONNECTION LOST.</b></span>")
+						return TRUE
 					log_game("[key_name(usr)] emagged [key_name(R)] using a robotics console!")
 					message_admins("[key_name(usr)] emagged [key_name(R)] using a robotics console!")
 					R.SetEmagged(TRUE)
 					to_chat(usr, "<span style=\"font-family:Courier\"><b>\[<span class='danger'>ERROR</span>\] [R.name]: SAFETIES DISABLED.</b></span>")
 					usr << 'sound/misc/notice2.ogg'
-					hacking = 0
-					SStgui.try_update_ui(ui.user, src, ui)
+					SStgui.update_uis(src)
 				else
 					to_chat(usr, "You are already hacking a cyborg.")
 		if("sequence")
-			if(cyborg_detonation_time == 0 || cyborg_detonation_time < world.time)
-				start_sequence()
-				message_admins("<span class='notice'>[key_name_admin(usr)] [formatJumpTo(usr)] has initiated the global cyborg killswitch!</span>")
-				log_game("<span class='notice'>[key_name(usr)] has initiated the global cyborg killswitch!</span>")
-			else
+			var/halt = text2num(params["halt"])
+			var/active = cyborg_detonation_time > world.time // same test as ui_data's sequence_activated
+			if(halt ? !active : active)
+				// Stale UI: the killswitch is already in the state this button asked for.
+				to_chat(usr, "<span class='warning'>The self-destruct sequence is [active ? "already running" : "not running"].</span>")
+				return TRUE
+			if(halt)
 				stop_sequence()
 				message_admins("<span class='notice'>[key_name_admin(usr)] [formatJumpTo(usr)] has halted the global cyborg killswitch!</span>")
 				log_game("<span class='notice'>[key_name(usr)] has halted the global cyborg killswitch!</span>")
-			SStgui.try_update_ui(ui.user, src, ui)
+			else
+				start_sequence()
+				message_admins("<span class='notice'>[key_name_admin(usr)] [formatJumpTo(usr)] has initiated the global cyborg killswitch!</span>")
+				log_game("<span class='notice'>[key_name(usr)] has initiated the global cyborg killswitch!</span>")
 	return TRUE
 
 /obj/machinery/computer/robotics/proc/can_control(var/mob/living/silicon/robot/robot, var/mob/controller)
+	if(!istype(robot)) // a ref sent by a tgui window can point at anything
+		return FALSE
 	if(robot.scrambledcodes)
 		return FALSE
 	if(isrobot(controller) && controller != robot)
@@ -184,7 +201,7 @@
 
 
 /obj/machinery/computer/robotics/proc/start_sequence()
-	speak("Emergency self-destruct sequence initiatied.")
+	speak("Emergency self-destruct sequence initiated.")
 	cyborg_detonation_time = world.time + DEFAULT_SEQUENCE_TIME
 	update_icon()
 

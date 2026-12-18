@@ -10,16 +10,14 @@
 #define OUTPOST_MAX_X 110
 #define OUTPOST_MAX_Y 110
 
-//Would you believe me if I told you I had to indent these lines to prevent a compiler warning?
-	config.skip_fixedvault_generation = TRUE //this are overwritten by the map, so we need to skip them here to avoid generating vaults on top of the map's fixed vaults
-	config.skip_vault_generation = TRUE //this too lol
-	map.skip_hobo_shack = TRUE //no hobo shack on the outpost, sorry hobos
-	config.skip_holominimap_generation = TRUE //no holomaps on the theseus
-
 /datum/map/active
 	nameShort = "theseus"
 	nameLong = "NTEV Theseus"
 	map_dir = "theseus"
+	skip_fixedvault_generation = TRUE //the map loads its own fixed vaults (load_custom_fixedvaults), so don't generate the generic ones on top of them
+	skip_vault_generation = TRUE //this too lol
+	skip_hobo_shack = TRUE //no hobo shack on the outpost, sorry hobos
+	disable_holominimap_generation = TRUE //no holomaps on the theseus
 	zLevels = list(/datum/zLevel/dynamic/odyssey) //YEEHAW VLEVEL TIME
 	load_map_elements = list(
 		/datum/map_element/fixedvault/centcomm,
@@ -28,8 +26,7 @@
 	load_custom_fixedvaults = list(
 		/datum/map_element/fixedvault/derelict,
 		/datum/map_element/fixedvault/dj_sat,
-		/datum/map_element/fixedvault/vox_parking,
-		/datum/map_element/fixedvault/rendezvous
+		/datum/map_element/fixedvault/vox_parking
 	)
 	enabled_jobs = list(/datum/job/trader)
 	disabled_jobs = list(
@@ -39,8 +36,10 @@
 	center_x = 150
 	center_y = 150
 	planet_size = 140
-	shuttle_call_label = "Begin Bluespace Jump"
-	shuttle_cancel_label = "Cancel Bluespace Jump"
+	overmap_type = null // No chart: the Theseus has no wall star maps
+	planet_residents_ignore_population = TRUE
+	shuttle_call_label = "Begin Recall Jump"
+	shuttle_cancel_label = "Cancel Recall Jump"
 
 	event_whitelist = list(
 		// Odyssey-native events
@@ -165,35 +164,35 @@
 			break
 
 /datum/command_alert/emergency_shuttle_called
-	name = "Bluespace Jump Warning"
+	name = "Recall Jump Warning"
 	alert_title = "Priority Announcement"
 	force_report = 1
 	alert = null
 	justification = ""
 
 /datum/command_alert/emergency_shuttle_called/announce()
-	message = "The engines are charging in preparation for the Bluespace Jump. The ship will depart in [round(emergency_shuttle.timeleft()/60)] minutes."
+	message = "The engines are charging in preparation for the Recall Jump. The ship will depart in [round(emergency_shuttle.timeleft()/60)] minutes."
 	if(justification)
 		message += " Justification: [justification]"
 	command_alert(message, alert_title, force_report, alert, noalert, small)
 
 /datum/command_alert/emergency_shuttle_recalled
-	name = "Bluespace Jump Cancelled"
+	name = "Recall Jump Cancelled"
 	alert_title = "Priority Announcement"
 	force_report = 1
 	alert = null
 
 /datum/command_alert/emergency_shuttle_recalled/announce()
-	message = "The Bluespace Jump has been cancelled."
+	message = "The Recall Jump has been cancelled."
 	command_alert(message, alert_title, force_report, alert, noalert, small)
 
 /datum/command_alert/emergency_shuttle_left
-	name = "Bluespace Jump Initiated"
+	name = "Recall Jump Initiated"
 	alert_title = "Priority Announcement"
 	force_report = 1
 
 /datum/command_alert/emergency_shuttle_left/announce()
-	message = "The Bluespace Jump has begun. Estimate [round(emergency_shuttle.timeleft()/60,1)] minutes until the NTEV Theseus docks at Central Command."
+	message = "The Recall Jump has begun. Estimate [round(emergency_shuttle.timeleft()/60,1)] minutes until the NTEV Theseus docks at Central Command."
 	command_alert(message, alert_title, force_report, alert, noalert, small)
 
 ////////////////////////////////////////////////////////////////

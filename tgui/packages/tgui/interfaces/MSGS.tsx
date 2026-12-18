@@ -1,7 +1,6 @@
 // Copyright (c) 2020 /vg/station coders
 // SPDX-License-Identifier: MIT
 
-import { useState } from 'react';
 import { Button, LabeledList, NumberInput, Section } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
@@ -22,8 +21,6 @@ type Gas = {
 
 export const MSGS = (props) => {
   const { act, data } = useBackend<Data>();
-
-  const [localPressure, setLocalPressure] = useState(data.targetPressure);
 
   return (
     <Window
@@ -47,20 +44,14 @@ export const MSGS = (props) => {
               label="Target output pressure">
               <NumberInput
                 animated
-                value={localPressure}
+                value={data.targetPressure}
                 stepPixelSize={5}
                 unit="kPa"
                 minValue={0}
                 maxValue={4500}
                 step={100}
-                onChange={(value) => {
-                  setLocalPressure(value);
-                  act('set_pressure', { 'new_pressure': localPressure });
-                }}
-                onDrag={(value) => {
-                  setLocalPressure(value);
-                  act('set_pressure', { 'new_pressure': localPressure });
-                }} />
+                onChange={(value) => act('set_pressure', { 'new_pressure': value })}
+                tickWhileDragging />
             </LabeledList.Item>
           </LabeledList>
         </Section>

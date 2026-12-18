@@ -7,6 +7,12 @@
 	if(!climates.len)
 		return
 
+	// Sealed inside something (mech, locker, vehicle, etc.), so we're sheltered.
+	// The rain can still be heard from in there, and stepping back out doesn't restart the sound, so leave it playing.
+	if(!isturf(loc))
+		clear_weather_effects(stop_sound = FALSE)
+		return
+
 	var/turf/T = get_turf(src)
 	if(!T)
 		clear_weather_effects()
@@ -38,17 +44,27 @@
 
 	var/list/exposed_parts = get_exposed_organs()
 
+	var/damage = weather.exposed_damage
+	var/dam_type = weather.damage_type
+	// Species where water and acid are swapped (greys): water burns, acid is harmless
+	if(species && species.anatomy_flags & ACID4WATER)
+		if(weather.precip_reagent == WATER)
+			damage = (weather.precip_intensity >= WEATHER_HEAVY) ? 2 : 1
+			dam_type = BURN
+		else if(weather.precip_reagent == PACID)
+			damage = 0
+
 	// Apply damage to exposed parts if the weather has exposed_damage
-	if(weather.exposed_damage > 0 && exposed_parts.len)
+	if(damage > 0 && exposed_parts.len)
 		for(var/datum/organ/external/E in exposed_parts)
-			if(weather.damage_type == BURN)
-				E.take_damage(0, weather.exposed_damage, used_weapon = weather.name)
-			else if(weather.damage_type == BRUTE)
-				E.take_damage(weather.exposed_damage, 0, used_weapon = weather.name)
-			else if(weather.damage_type == TOX)
-				adjustToxLoss(weather.exposed_damage) // one tox damage hit per exposed organ
-			else if(weather.damage_type == IRRADIATE)
-				apply_radiation(weather.exposed_damage, RAD_EXTERNAL) // one rad hit per tick (rads are spicy enough)
+			if(dam_type == BURN)
+				E.take_damage(0, damage, used_weapon = weather.name)
+			else if(dam_type == BRUTE)
+				E.take_damage(damage, 0, used_weapon = weather.name)
+			else if(dam_type == TOX)
+				adjustToxLoss(damage) // one tox damage hit per exposed organ
+			else if(dam_type == IRRADIATE)
+				apply_radiation(damage, RAD_EXTERNAL) // one rad hit per tick (rads are spicy enough)
 				break
 
 	apply_weather_slowdown(weather)
@@ -97,12 +113,12 @@
 
 			overlay_fullscreen("weather_vision", overlay_type)
 
-/mob/living/carbon/human/proc/clear_weather_effects()
+/mob/living/carbon/human/proc/clear_weather_effects(var/stop_sound = TRUE)
 	if(weather_slowdown_applied)
 		movement_speed_modifier /= weather_slowdown_applied
 		weather_slowdown_applied = 0
 	weather_vision_reduction = 0
 	clear_fullscreen("weather_vision")
 	// Stop weather sounds when clearing effects
-	if(client)
+	if(stop_sound && client)
 		src << sound(null, repeat = 0, wait = 0, channel = CHANNEL_WEATHER, volume = 0)

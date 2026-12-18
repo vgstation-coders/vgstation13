@@ -35,7 +35,7 @@
 	armor = list(melee = 40, bullet = 5, laser = 20, energy = 5, bomb = 35, bio = 100, rad = 50)
 	actions_types = list(/datum/action/item_action/toggle_helmet)
 	eyeprot = 1
-	var/up = 1
+	var/up = TRUE
 
 /obj/item/clothing/head/helmet/space/rig/grey/worker/attack_self()
 	toggle()

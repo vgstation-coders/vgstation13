@@ -159,6 +159,7 @@ var/list/shuttle_control_themes = list(
 )
 
 /obj/machinery/computer/shuttle_control
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "shuttle console"
 	icon = 'icons/obj/computer.dmi'
 	icon_state = "shuttle"
@@ -169,7 +170,7 @@ var/list/shuttle_control_themes = list(
 
 	light_color = LIGHT_COLOR_BLUE
 
-	var/theme = "retro_green"
+	var/theme = "ntos"
 
 	var/datum/shuttle/shuttle
 
@@ -201,6 +202,9 @@ var/list/shuttle_control_themes = list(
 /obj/machinery/computer/shuttle_control/Destroy()
 	if(disk)
 		QDEL_NULL(disk)
+	if(shuttle)
+		shuttle.control_consoles -= src
+		shuttle = null
 
 	..()
 
@@ -266,10 +270,16 @@ var/list/shuttle_control_themes = list(
 		data["selected_ref"] = null
 		data["procgen_selected"] = null
 		data["disk"] = disk_payload()
+		data["overmap"] = null
 		return data
 
 	data["no_shuttle"] = FALSE
 	data["shuttle_name"] = shuttle.name
+	var/datum/overmap_object/ship/ship = get_overmap_ship()
+	if(!shuttle.current_port)
+		data["location"] = null
+	else
+		data["location"] = ship ? ship.location_name(shuttle.current_port) : shuttle.current_port.areaname
 
 	if(selected_port && !selected_port.loc)
 		selected_port = null
@@ -302,11 +312,19 @@ var/list/shuttle_control_themes = list(
 		"active" = !!shuttle.moving,
 		"dest_name" = shuttle.destination_port ? shuttle.destination_port.areaname : null,
 	)
-	data["progress"] = progress_payload(status)
+	var/list/overmap_trip = status == "transit" ? overmap_progress() : null
+	data["progress"] = overmap_trip || progress_payload(status)
 	data["destinations"] = destinations_payload()
 	data["selected_ref"] = selected_port ? "\ref[selected_port]" : null
 	data["procgen_selected"] = procgen_target
 	data["disk"] = disk_payload()
+	data["overmap"] = overmap_payload(user)
+	data["dock_enabled"] = shuttle.dockability != SHUTTLE_DOCKING_PROHIBITED
+	data["dock_auto_accept"] = !!shuttle.auto_accept_requests
+	data["dock_request"] = dock_request_payload()
+	data["dock_links"] = dock_links_payload()
+	data["dockable_now"] = !!shuttle.is_in_dockable_vlevel()
+	data["dock_targets"] = dock_request_targets()
 
 	return data
 
@@ -332,7 +350,7 @@ var/list/shuttle_control_themes = list(
 		if("warmup")
 			var/pre_flight = shuttle.pre_flight_delay
 			var/elapsed = world.time - shuttle.last_moved
-			var/dest = shuttle.destination_port ? shuttle.destination_port.areaname : "destination"
+			var/dest = destination_label()
 			p["label"] = "Warming Up for [dest]"
 			p["value"] = pre_flight ? min(elapsed / pre_flight, 1) : 1
 			p["remaining_s"] = round(max(pre_flight - elapsed, 0) / 10)
@@ -340,7 +358,7 @@ var/list/shuttle_control_themes = list(
 			var/pre_flight = shuttle.pre_flight_delay
 			var/transit_total = shuttle.transit_delay
 			var/elapsed_transit = max(world.time - shuttle.last_moved - pre_flight, 0)
-			var/dest = shuttle.destination_port ? shuttle.destination_port.areaname : "destination"
+			var/dest = destination_label()
 			p["label"] = "In Transit to [dest]"
 			p["value"] = transit_total ? min(elapsed_transit / transit_total, 1) : 1
 			p["remaining_s"] = round(max(transit_total - elapsed_transit, 0) / 10)
@@ -350,6 +368,13 @@ var/list/shuttle_control_themes = list(
 			p["value"] = shuttle.cooldown ? 1 - (cd_remaining / shuttle.cooldown) : 1
 			p["remaining_s"] = round(cd_remaining / 10)
 	return p
+
+// Where the shuttle is flying to, for the status bar. A ship heading for its own parking port is going to an orbit or deep space.
+/obj/machinery/computer/shuttle_control/proc/destination_label()
+	if(!shuttle.destination_port)
+		return "destination"
+	var/datum/overmap_object/ship/ship = get_overmap_ship()
+	return ship ? ship.destination_name(shuttle.destination_port) : shuttle.destination_port.areaname
 
 /obj/machinery/computer/shuttle_control/proc/destinations_payload()
 	var/list/out = list()
@@ -489,6 +514,54 @@ var/list/shuttle_control_themes = list(
 
 	return d
 
+// The docking request awaiting an answer, sent or received, or null. See code/datums/docking.dm.
+/obj/machinery/computer/shuttle_control/proc/dock_request_payload()
+	if(!shuttle?.pending_request)
+		return null
+	var/datum/shuttle_dock_request/req = shuttle.pending_request
+	return list(
+		"ref" = "\ref[req]",
+		"is_initiator" = (req.initiator == shuttle),
+		"other_name" = (req.initiator == shuttle) ? req.target.name : req.initiator.name,
+		"secs_left" = max(round((req.expires_at - world.time) * 0.1), 0),
+		"timeout_seconds" = round(SDR_REQUEST_TIMEOUT / 10),
+	)
+
+// One line for each accepted docking this shuttle is part of
+/obj/machinery/computer/shuttle_control/proc/dock_links_payload()
+	var/list/L = list()
+	if(!shuttle)
+		return L
+	var/datum/shuttle_dock_request/R = shuttle.active_dock
+	if(R)
+		if(R.state == SDR_STATE_DOCKED)
+			L += "Docked to [R.target.name] at [R.dock_location()]"
+		else if(R.target_left)
+			L += "Flying to the docking position [R.target.name] left"
+		else
+			L += "Approaching [R.target.name]"
+	for(var/datum/shuttle_dock_request/V in shuttle.visiting_requests)
+		L += (V.state == SDR_STATE_DOCKED) ? "[V.initiator.name] docked at [V.dock_location()]" : "[V.initiator.name] approaching [V.dock_location()]"
+	return L
+
+// Shuttles this console may send a docking request to: listed, parked in open space, and not already answering one.
+// request_docking() makes the remaining checks when one is picked.
+/obj/machinery/computer/shuttle_control/proc/dock_request_targets()
+	var/list/L = list()
+	if(!shuttle || shuttle.dockability == SHUTTLE_DOCKING_PROHIBITED || !shuttle.is_in_dockable_vlevel())
+		return L
+	for(var/datum/shuttle/S in shuttles)
+		if(S == shuttle)
+			continue
+		if(S.dockability != SHUTTLE_DOCKING_VISIBLE)
+			continue
+		if(!S.is_in_dockable_vlevel())
+			continue
+		if(S.pending_request)
+			continue
+		L += list(list("name" = S.name, "ref" = "\ref[S]"))
+	return L
+
 /obj/machinery/computer/shuttle_control/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
@@ -498,6 +571,9 @@ var/list/shuttle_control_themes = list(
 		return TRUE
 
 	add_fingerprint(usr)
+
+	if(overmap_act(action, params, usr))
+		return TRUE
 
 	switch(action)
 		if("select")
@@ -546,19 +622,72 @@ var/list/shuttle_control_themes = list(
 			procgen_target = null
 			disk = null
 			return TRUE
-		if("set_coord")
-			var/value = text2num(params["value"])
-			if(isnull(value))
+
+		// Shuttle-to-shuttle docking protocols.
+		if("dock_request_open")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
 				return TRUE
+			if(!shuttle)
+				return TRUE
+			var/datum/shuttle/target = locate(params["ref"]) in shuttles
+			// Hidden shuttles aren't listed, so a ref to one can only come from a forged request
+			if(!target || target.dockability != SHUTTLE_DOCKING_VISIBLE)
+				return TRUE
+			var/code = shuttle.request_docking(target, usr)
+			if(code != SDR_OK_PENDING && code != SDR_OK_ACCEPTED)
+				to_chat(usr, "<span class='warning'>Cannot request docking: [shuttle.dock_request_error_message(code)]</span>")
+			return TRUE
+		// Answers carry the ref of the request they were made for, so they never reach a request that replaced it
+		if("dock_request_cancel")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			var/datum/shuttle_dock_request/req = shuttle?.pending_request
+			if(req?.initiator == shuttle && params["ref"] == "\ref[req]")
+				req.cancel()
+			return TRUE
+		if("dock_request_accept")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			var/datum/shuttle_dock_request/req = shuttle?.pending_request
+			if(req?.target == shuttle && params["ref"] == "\ref[req]")
+				req.accept()
+			return TRUE
+		if("dock_request_reject")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			var/datum/shuttle_dock_request/req = shuttle?.pending_request
+			if(req?.target == shuttle && params["ref"] == "\ref[req]")
+				req.reject(params["reason"]) // Sanitized by reject()
+			return TRUE
+		if("dock_toggle_auto_accept")
+			if(!allowed(usr))
+				to_chat(usr, "<span class='red'>Access denied.</span>")
+				return TRUE
+			if(!shuttle || shuttle.dockability == SHUTTLE_DOCKING_PROHIBITED)
+				return TRUE
+			shuttle.auto_accept_requests = !shuttle.auto_accept_requests
+			shuttle.docking_announce("Automatic acceptance of docking requests [shuttle.auto_accept_requests ? "enabled" : "disabled"].")
+			log_game("[key_name(usr)] turned [shuttle.auto_accept_requests ? "on" : "off"] automatic acceptance of docking requests on [shuttle.name] ([shuttle.type])")
+			return TRUE
+		if("set_coord")
+			var/value = params["value"]
+			if(!isnum(value))
+				return TRUE
+			// All offsets from the shuttle's port
 			switch(params["axis"])
 				if("x")
-					custom_x = value
+					custom_x = clamp(round(value), -world.maxx, world.maxx)
 				if("y")
-					custom_y = value
+					custom_y = clamp(round(value), -world.maxy, world.maxy)
 				if("z")
-					custom_z = value
+					custom_z = clamp(round(value), -world.maxz, world.maxz)
 				if("a")
-					custom_rot = value
+					if(value in list(0, 90, 180, 270))
+						custom_rot = value
 			return TRUE
 		if("calculate_course")
 			calculate_freemove_course(usr)
@@ -608,12 +737,17 @@ var/list/shuttle_control_themes = list(
 /obj/machinery/computer/shuttle_control/proc/handle_scan(mob/user)
 	if(!shuttle || !shuttle.linked_area)
 		return
+	if(shuttle.moving)
+		to_chat(user, "<span class='warning'>Unable to scan for docking ports while the shuttle is moving.</span>")
+		return
 	if(!allowed(user))
 		to_chat(user, "<span class='red'>Access denied.</span>")
 		return
 
 	var/list/ports = list()
 	for(var/obj/docking_port/shuttle/S in shuttle.shuttle_contents())
+		if(istype(S, /obj/docking_port/shuttle/dynamic))
+			continue // Dynamic docking ports are for docking alongside other shuttles, never the shuttle's main port
 		var/portname = capitalize(S.areaname)
 		ports += portname
 		ports[portname] = S
@@ -624,6 +758,8 @@ var/list/shuttle_control_themes = list(
 
 	var/choice = input("Select a docking port to link this shuttle to","Shuttle maintenance") in ports
 	if(!Adjacent(user) && !isAdminGhost(user) && !isAI(user))
+		return
+	if(!shuttle || shuttle.moving) // It may have left while the list was open
 		return
 	var/obj/docking_port/shuttle/S = ports[choice]
 	if(S)
@@ -727,6 +863,13 @@ var/list/shuttle_control_themes = list(
 		else if(proc_disk.encounter_ref)
 			travel_to_encounter(proc_disk.encounter_ref, user)
 			return
+
+	// A ship already underway on the overmap changes course instead
+	var/datum/overmap_object/ship/om_ship = get_overmap_ship()
+	if(om_ship?.state == OVERMAP_SHIP_TRAVELING && om_ship.can_reroute && istype(selected_port, /obj/docking_port/destination))
+		om_ship.reroute(selected_port, null, user, src)
+		selected_port = null
+		return
 
 	if(!selected_port && shuttle.docking_ports.len >= 2)
 		selected_port = pick(shuttle.docking_ports - shuttle.current_port)
@@ -861,11 +1004,11 @@ var/list/shuttle_control_themes = list(
 
 /obj/machinery/computer/shuttle_control/kick_act(mob/user)
 	..()
-	if(is_operational() && (user ? user.lucky_prob(5, luckfactor = 1/5) : prob(5)))
+	if(is_operational() && shuttle?.console_glitch_flights && (user ? user.lucky_prob(5, luckfactor = 1/5) : prob(5)))
 		try_move()
 
 /obj/machinery/computer/shuttle_control/emp_act(severity)
-	if(is_operational() && prob(50))
+	if(is_operational() && shuttle?.console_glitch_flights && prob(50))
 		try_move()
 
 /obj/machinery/computer/shuttle_control/bullet_act(var/obj/item/projectile/Proj)

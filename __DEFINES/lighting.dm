@@ -81,12 +81,9 @@
 #define LIGHT_BROKEN 2
 #define LIGHT_BURNED 3
 
-#define FOR_DVIEW(type, range, center, invis_flags) \
-	dview_mob.loc = center; \
-	dview_mob.see_invisible = invis_flags; \
-	for(type in view(range, dview_mob))
-
-#define END_FOR_DVIEW dview_mob.loc = null
+// Loops over what can be seen from center, ignoring darkness. dview() puts its mob back in nullspace before the loop
+// starts, so nothing on center's turf can carry it off.
+#define FOR_DVIEW(type, range, center, invis_flags) for(type in dview(range, center, invis_flags))
 
 // Alpha levels
 

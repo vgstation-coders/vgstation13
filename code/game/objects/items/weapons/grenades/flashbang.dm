@@ -213,7 +213,8 @@
 	walk_away(src,temploc,stepdist)//I must go, my people need me
 	var/dettime = rand(15,60)
 	spawn(dettime)
-		prime()
+		if(!gcDestroyed)
+			prime()
 	..()
 
 /obj/item/weapon/grenade/flashbang/clusterbang/segment/prime()

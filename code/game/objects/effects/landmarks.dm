@@ -30,6 +30,10 @@
 			qdel(src)
 		if("start")
 			newplayer_start += loc
+			// If this landmark comes from a map element, lobby players who logged in before it loaded were put at (1,1,1). Bring them here.
+			for(var/mob/new_player/NP in player_list)
+				if(!(NP.loc in newplayer_start))
+					NP.loc = loc
 			qdel(src)
 
 		if("wizard")
@@ -91,9 +95,6 @@
 		if("grinchstart")
 			grinchstart += loc
 
-		if("hobostart")
-			hobostart += loc
-
 		if("voxstart")
 			voxstart += loc
 
@@ -110,6 +111,35 @@
 /obj/effect/landmark/Destroy()
 	landmarks_list -= src
 	..()
+
+// Opposite corners of the area the unit tests run in (see code/modules/unit_tests/README.md).
+// They stay on the map for the whole round, so the tests can find the area at any time.
+var/obj/effect/landmark/unit_test_bottom_left/unit_test_area_bottom_left
+var/obj/effect/landmark/unit_test_top_right/unit_test_area_top_right
+
+/obj/effect/landmark/unit_test_bottom_left
+	name = "unit test area bottom left"
+
+/obj/effect/landmark/unit_test_bottom_left/New()
+	. = ..()
+	unit_test_area_bottom_left = src
+
+/obj/effect/landmark/unit_test_bottom_left/Destroy()
+	if(unit_test_area_bottom_left == src)
+		unit_test_area_bottom_left = null
+	return ..()
+
+/obj/effect/landmark/unit_test_top_right
+	name = "unit test area top right"
+
+/obj/effect/landmark/unit_test_top_right/New()
+	. = ..()
+	unit_test_area_top_right = src
+
+/obj/effect/landmark/unit_test_top_right/Destroy()
+	if(unit_test_area_top_right == src)
+		unit_test_area_top_right = null
+	return ..()
 
 /obj/effect/landmark/start
 	name = "start"
@@ -156,6 +186,14 @@
 
 /obj/effect/landmark/hobostart
 	name = "hobostart"
+	var/preset = /datum/hobo_preset
+
+/obj/effect/landmark/hobostart/New()
+	. = ..()
+	hobostart[loc] = preset
+
+/obj/effect/landmark/hobostart/grey
+	preset = /datum/hobo_preset/grey
 
 var/list/map_landmarks = list()
 

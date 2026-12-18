@@ -377,10 +377,11 @@ text("<A href='?src=\ref[src];operation=oddbutton'>[src.oddbutton ? "Yes" : "No"
 
 		if (istype(T, /turf/simulated/floor))
 			var/turf/simulated/floor/F = T
-			F.overlays -= F.advanced_graffiti_overlay
-			F.advanced_graffiti_overlay = null
-			qdel(F.advanced_graffiti)
-			cleanables += "advanced graffiti"
+			if(F.advanced_graffiti)
+				F.overlays -= F.advanced_graffiti_overlay
+				F.advanced_graffiti_overlay = null
+				qdel(F.advanced_graffiti)
+				cleanables += "advanced graffiti"
 
 		if(!cleanables.len)
 			user.simple_message("<span class='notice'>You fail to clean anything.</span>",
@@ -392,9 +393,13 @@ text("<A href='?src=\ref[src];operation=oddbutton'>[src.oddbutton ? "Yes" : "No"
 			if(d && istype(d))
 				C = d
 				break
-		user.simple_message("<span class='notice'>You scrub \the [C.name] out.</span>",
-			"<span class='warning'>You destroy [pick("an artwork","a valuable artwork","a rare piece of art","a rare piece of modern art")].</span>")
-		qdel(C)
+		if(C)
+			user.simple_message("<span class='notice'>You scrub \the [C.name] out.</span>",
+				"<span class='warning'>You destroy [pick("an artwork","a valuable artwork","a rare piece of art","a rare piece of modern art")].</span>")
+			qdel(C)
+		else	// the only thing left was advanced graffiti, which has no decal to name
+			user.simple_message("<span class='notice'>You scrub the graffiti out.</span>",
+				"<span class='warning'>You destroy [pick("an artwork","a valuable artwork","a rare piece of art","a rare piece of modern art")].</span>")
 	else
 		user.simple_message("<span class='notice'>You clean \the [target.name].</span>",
 			"<span class='warning'>You [pick("deface","ruin","stain")] \the [target.name].</span>")

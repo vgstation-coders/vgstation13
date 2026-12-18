@@ -148,23 +148,27 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 		log_startup_progress("Attempting to generate an away mission...")
 		createRandomZlevel()
 
-	if (!config.skip_fixedvault_generation)
+	if (map.skip_fixedvault_generation)
+		log_startup_progress("Not generating fixed vaults - disabled by the map")
+	else if (config.skip_fixedvault_generation)
+		log_startup_progress("Not generating fixed vaults - SKIP_FIXEDVAULT_GENERATION found in config/config.txt")
+	else
 		watch = start_watch()
 		log_startup_progress("Placing fixed space structures...")
 		generate_fixedvaults()
 		log_startup_progress("Finished placing fixed structures in [stop_watch(watch)]s.")
-	else
-		log_startup_progress("Not generating fixed vaults - SKIP_VAULT_GENERATION found in config/config.txt")
 
-	if (!config.skip_vault_generation)
+	if (map.skip_vault_generation)
+		log_startup_progress("Not generating vaults - disabled by the map")
+	else if (config.skip_vault_generation)
+		log_startup_progress("Not generating vaults - SKIP_VAULT_GENERATION found in config/config.txt")
+	else
 		watch = start_watch()
 		log_startup_progress("Placing random space structures...")
 		generate_vaults()
 		generate_asteroid_secrets()
 		make_mining_asteroid_secrets() // loops 3 times
 		log_startup_progress("Finished placing structures in [stop_watch(watch)]s.")
-	else
-		log_startup_progress("Not generating vaults - SKIP_VAULT_GENERATION found in config/config.txt")
 
 	//hobo shack generation, one shack will spawn, 1/3 chance of two shacks
 	if(!map.skip_hobo_shack)
@@ -187,6 +191,8 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 
 	for(var/T in map.load_custom_fixedvaults)
 		load_dungeon(T, 0, FALSE, FALSE)
+
+	load_map_shuttles()
 
 	watch = start_watch()
 	for(var/datum/virtual_z/vz in map.getAllVLevels())
@@ -331,6 +337,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			message_admins("Planet '[current_planet.planet_name]' generated successfully at v-level [current_virtual_z.id] in [total_time]s")
 
 			generating = FALSE
+			SSovermap?.on_planet_generated(current_planet)
 			current_planet = null
 			current_virtual_z = null
 			current_stage = null
@@ -610,6 +617,23 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 		from_v.set_status(has_living)
 
 /**
+ * Returns the vaults that may be placed in a scanner encounter.
+ *
+ * Leaves out vaults with encounter_eligible unset, and only_spawn_once vaults that already exist
+ * (on the station or in an earlier encounter): a second copy would share its areas with the first,
+ * which breaks vaults that locate() their own area.
+ */
+/datum/subsystem/mapping/proc/get_encounter_vaults()
+	var/list/spawned_types = list()
+	for(var/datum/map_element/vault/V in existing_vaults)
+		spawned_types[V.type] = TRUE
+	var/list/vaults = get_map_element_objects()
+	for(var/datum/map_element/vault/V in vaults)
+		if(!V.encounter_eligible || (V.only_spawn_once && spawned_types[V.type]))
+			vaults -= V
+	return vaults
+
+/**
  * Generates an encounter zone for the planet scanner.
  *
  * Creates a fixed [ENCOUNTER_ZONE_SIZE]x[ENCOUNTER_ZONE_SIZE] virtual z-level. If a shuttle is provided,
@@ -660,7 +684,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 
 	// Spawn 1-3 vaults outside the shuttle reservation
 	var/vault_count = rand(1, 3)
-	var/list/available_vaults = get_map_element_objects()
+	var/list/available_vaults = get_encounter_vaults()
 	var/list/placed_bounds = list()
 	var/vaults_placed = 0
 
@@ -736,6 +760,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	enc.placed_bounds = placed_bounds
 	enc.shuttle_reservation = shuttle_reservation
 	encounters += enc
+	SSovermap?.on_encounter_generated(enc)
 
 	message_admins("Generated encounter '[enc.encounter_name]' at v-level [encounter_vz.id] ([enc_size]x[enc_size]) with [vaults_placed] vault(s).")
 	captain_announce("Deep space scanners have detected a new anomaly: [enc.encounter_name].")

@@ -74,7 +74,7 @@ List of hard deletions:"}
 		var/datum/D = locate(refID)
 		if(D) // Something's still referring to the qdel'd object. del it.
 			if(isnull(D.gcDestroyed))
-				removeTrash(refID)
+				popTrash(refID)
 				continue
 
 			#ifdef GC_FINDREF
@@ -102,12 +102,12 @@ List of hard deletions:"}
 			#else
 			del D
 			#endif
-			removeTrash(refID)
+			popTrash(refID)
 
 			hard_dels++
 
 		else
-			removeTrash(refID)
+			popTrash(refID)
 
 		if(MC_TICK_CHECK) //This pauses the system in addition to checking if it should pause.
 			state = SS_RUNNING //Don't ACTUALLY pause because that would cause the MC to resume it next tick.
@@ -129,12 +129,28 @@ List of hard deletions:"}
 		dels_count++
 		return
 
-	removeTrash("\ref[D]") //This makes sure the new entry is at the end in the event D is using a recycled ref already in the queue.
-	queue["\ref[D]"] = world.timeofday
+	var/refID = "\ref[D]"
+	if(!isnull(queue[refID])) //This makes sure the new entry is at the end in the event D is using a recycled ref already in the queue.
+		removeTrash(refID)
+	queue[refID] = world.timeofday
+#if UNIT_TESTS_ENABLED
+	// The create_and_destroy unit test charges each object to whatever queued it.
+	var/datum/unit_test/create_and_destroy/test = global.current_test
+	if(istype(test))
+		test.queued(refID)
+#endif
 
 /datum/subsystem/garbage/proc/removeTrash(id)
 	if(queue.Remove(id))
 		dels_count++
+
+// Removes the oldest entry, which fire() is working on. Remove() searches the whole queue from the end, Cut() doesn't.
+/datum/subsystem/garbage/proc/popTrash(id)
+	if(queue.len && queue[1] == id)
+		queue.Cut(1, 2)
+		dels_count++
+	else
+		removeTrash(id)
 
 #ifdef GC_FINDREF
 /world/loop_checks = 0
@@ -269,7 +285,12 @@ List of hard deletions:"}
 	registered_events = null
 	gcDestroyed = "Bye, world!"
 	tag = null
-	QDEL_LIST_NULL(active_timers)
+	var/list/timers = active_timers
+	active_timers = null
+	for(var/datum/timedevent/timer as anything in timers)
+		if(timer.spent && !(timer.flags & TIMER_DELETE_ME))
+			continue
+		qdel(timer)
 	for(var/component_type in datum_components)
 		qdel(datum_components[component_type])
 	datum_components = null

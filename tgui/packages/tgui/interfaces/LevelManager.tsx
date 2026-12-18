@@ -106,11 +106,9 @@ export const LevelManager = () => {
 const ZLevelEntry = (props: { zLevel: ZLevel }) => {
   const { act } = useBackend<Data>();
   const { zLevel } = props;
-  const [open, setOpen] = useState(false);
 
   return (
     <Collapsible
-      open={open}
       title={
         <Box inline>
           <Box inline bold>
@@ -143,7 +141,6 @@ const ZLevelEntry = (props: { zLevel: ZLevel }) => {
           />
         </>
       }
-      onToggle={() => setOpen(!open)}
     >
       {zLevel.vLevels.length === 0 ? (
         <Box color="average" italic p={1}>
@@ -283,7 +280,7 @@ const VLevelEntry = (props: { vLevel: VLevel }) => {
       </LabeledList>
       {showSettings && (
         <Box mt={2}>
-          <Section title="Settings" level={2}>
+          <Section title="Settings">
             <LabeledList>
               <LabeledList.Item label="Inter-vZ Movement">
                 <Button

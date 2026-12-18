@@ -60,11 +60,53 @@ var/global/jps_chase_searches = 0
 /proc/get_walkable_path_to(path_caller, end, max_distance = 30, mintargetdist, id=null, simulated_only = TRUE, turf/exclude, skip_first=TRUE, best_effort = FALSE)
 	return get_path_to(path_caller, end, max_distance, mintargetdist, id, simulated_only, exclude, skip_first, diagonally = FALSE, best_effort = best_effort, cardinalize = TRUE)
 
-/// Searches and reports whether a route exists. Prefer this to testing get_path_to(): an empty list is truthy.
-/proc/check_path_to(atom/movable/mover, atom/target, range = 1, id = null)
-	if(!mover || !target || range <= 0)
+/// One cardinal step of check_path_to(): the turf is open and nothing on either turf blocks the way. Closed doors always block.
+#define REACH_STEP(from_turf, to_turf, thing) (to_turf && !to_turf.density && !from_turf.LinkBlockedWithAccess(to_turf, thing, null, 0, TRUE))
+
+/**
+ * Reports whether something that cannot open doors could get from the mover's turf to the target's turf in at most `range` steps.
+ * A diagonal step counts as one step. A target on the mover's own turf is always in reach.
+ *
+ * This is an exact check for short reaches, such as a sting or a spot to summon something on. It does not run the pathfinder:
+ * get_path_to() treats max_distance as approximate, and lets its caller through closed doors that need no access.
+ */
+/proc/check_path_to(atom/movable/mover, atom/target, range = 1)
+	var/turf/start = get_turf(mover)
+	var/turf/goal = get_turf(target)
+	if(!start || !goal || range <= 0)
 		return FALSE
-	return length(get_path_to(mover, target, max_distance = range, id = id, simulated_only = FALSE, skip_first = FALSE)) > 0
+	if(start == goal)
+		return TRUE
+	if(start.z != goal.z || get_dist(start, goal) > range)
+		return FALSE
+
+	// Breadth-first, one step per pass, skipping turfs too far from the goal for the steps that remain.
+	var/list/reached = list()
+	reached[start] = TRUE
+	var/list/frontier = list(start)
+	for(var/steps_left = range - 1 to 0 step -1)
+		var/list/next_frontier = list()
+		for(var/turf/current as anything in frontier)
+			for(var/direction in alldirs)
+				var/turf/next = get_step(current, direction)
+				if(!next || reached[next] || get_dist(next, goal) > steps_left)
+					continue
+				if(direction & (direction - 1))
+					// A diagonal step needs a clear cardinal detour, so it cannot cut a corner.
+					var/turf/vertical = get_step(current, direction & (NORTH|SOUTH))
+					var/turf/horizontal = get_step(current, direction & (EAST|WEST))
+					if(!(REACH_STEP(current, vertical, mover) && REACH_STEP(vertical, next, mover)) && !(REACH_STEP(current, horizontal, mover) && REACH_STEP(horizontal, next, mover)))
+						continue
+				else if(!REACH_STEP(current, next, mover))
+					continue
+				if(next == goal)
+					return TRUE
+				reached[next] = TRUE
+				next_frontier += next
+		frontier = next_frontier
+	return FALSE
+
+#undef REACH_STEP
 
 /**
  * A helper macro to see if it's possible to step from the first turf into the second one, minding things like door access and directional windows.
@@ -465,20 +507,21 @@ var/global/jps_chase_searches = 0
  * * path_caller: The movable, if one exists, being used for mobility checks to see what tiles it can reach
  * * ID: An ID card that decides if we can gain access to doors that would otherwise block a turf
  * * smash_flags: If non-zero, blockers this mob could smash are treated as passable.
+ * * no_id: If TRUE, the path_caller cannot open doors, so a closed door blocks even when it needs no access.
 */
-/turf/proc/LinkBlockedWithAccess(turf/destination_turf, path_caller, ID, smash_flags = 0)
+/turf/proc/LinkBlockedWithAccess(turf/destination_turf, path_caller, ID, smash_flags = 0, no_id = FALSE)
 	var/actual_dir = get_dir(src, destination_turf)
 
 	// Border objects block leaving across the edge they face; others don't block exit.
 	for(var/obj/iter_object in src)
-		if((iter_object.flow_flags & ON_BORDER) && !iter_object.CanPathPass(ID, actual_dir, path_caller))
+		if((iter_object.flow_flags & ON_BORDER) && !iter_object.CanPathPass(ID, actual_dir, path_caller, no_id))
 			if(smash_flags && iter_object.is_smashable_barrier(smash_flags))
 				continue
 			return TRUE
 
 	var/reverse_dir = get_dir(destination_turf, src)
 	for(var/obj/iter_object in destination_turf)
-		if(!iter_object.CanPathPass(ID, reverse_dir, path_caller))
+		if(!iter_object.CanPathPass(ID, reverse_dir, path_caller, no_id))
 			if(smash_flags && iter_object.is_smashable_barrier(smash_flags))
 				continue
 			return TRUE

@@ -58,7 +58,7 @@ function Story() {
           as="textarea"
           width="100%"
           height="10em"
-          onChange={(event, value) => setCode(value)}
+          onChange={(value) => setCode(value)}
         >
           {code}
         </TextArea>

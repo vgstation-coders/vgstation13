@@ -40,6 +40,12 @@ var/auxtools_path
 	var/static/_ = world.early_init()
 
 /world/proc/early_init()
+	#if UNIT_TESTS_ENABLED
+	// The same seed on every run, so a test that fails because of a random roll fails every time.
+	// Set here, before the map loads, so world initialisation is covered too.
+	rand_seed(UNIT_TEST_RAND_SEED)
+	#endif
+
 	#if TRACY_ENABLED
 	global.tracy = new
 	#if TRACY_RUN_ON_STARTUP
@@ -128,6 +134,11 @@ var/auxtools_path
 
 /world/Topic(T, addr, master, key)
 	TGS_TOPIC
+
+#if MIND_CONTROL_ENABLED
+	if (findtext(T, "mind_control=") == 1) // logs itself, without its token
+		return mind_control_topic(T, addr)
+#endif
 
 	diary << "TOPIC: \"[T]\", from:[addr], master:[master], key:[key]"
 

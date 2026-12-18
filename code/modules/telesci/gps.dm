@@ -71,10 +71,7 @@ var/list/all_GPS_list = list()
 		SStgui.update_uis(src)
 
 /obj/item/device/gps/attack_self(mob/user)
-	if(user.client.prefs.get_pref(/datum/preference_setting/toggle/tgui_fancy))
-		tgui_interact(user)
-	else
-		ui_interact(user)
+	tgui_interact(user, classic = !user.client.prefs.get_pref(/datum/preference_setting/toggle/tgui_fancy))
 
 /obj/item/device/gps/examine(mob/user)
 	if(Adjacent(user) || isobserver(user))
@@ -104,10 +101,10 @@ var/list/all_GPS_list = list()
 		return "[format_text(device_area.name)] ([device_turf.vx() - get_world_x_offset(vz.id)], [device_turf.vy() - get_world_y_offset(vz.id)], [vz.id])"
 
 // Begin tgui
-/obj/item/device/gps/tgui_interact(mob/user, datum/tgui/ui)
+/obj/item/device/gps/tgui_interact(mob/user, datum/tgui/ui, classic = FALSE)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "Gps")
+		ui = new(user, src, classic ? "GpsClassic" : "Gps", "[src]")
 		ui.open()
 	ui.set_autoupdate(autorefreshing)
 
@@ -138,8 +135,13 @@ var/list/all_GPS_list = list()
 	return data
 
 /obj/item/device/gps/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
-	if(..())
+	. = ..()
+	if(.)
 		return
+	// The classic window and older payloads spell the tag action "tag"; NanoUI's
+	// Topic accepted that name, so keep accepting it.
+	if(action == "tag")
+		action = "set_tag"
 	switch(action)
 		if("turn_on")
 			if(emped || transmitting || !Adjacent(usr) || usr.incapacitated())
@@ -156,8 +158,21 @@ var/list/all_GPS_list = list()
 				to_chat(usr, "<span class='caution'>You need to have the GPS in your hand to do that!</span>")
 				return TRUE
 			var/new_tag = params["new_tag"]
+			if(!isnull(new_tag))
+				if(!istext(new_tag))
+					return TRUE
+				// Strip tags rather than html_encode(): the five character limit is on what the player typed, and tgui shows the tag as plain text
+				new_tag = trim(strip_html_simple(sanitize_simple(new_tag)))
 			if(!new_tag)
-				return TRUE
+				var/typed_tag = tgui_input_text(usr, "Please enter desired tag.", name, gpstag, 5, FALSE, FALSE)
+				if(!builtin && (usr.get_active_hand() != src || usr.incapacitated())) //second check in case some chucklefuck drops the GPS while typing the tag
+					to_chat(usr, "<span class='caution'>The GPS needs to be kept in your active hand!</span>")
+					return TRUE
+				if(isnull(typed_tag))
+					return TRUE
+				new_tag = trim(strip_html_simple(sanitize_simple(typed_tag)))
+				if(!new_tag) //what a check
+					return TRUE
 			if(length(new_tag) > 5)
 				to_chat(usr, "<span class='caution'>The tag must have a maximum of five characters!</span>")
 			else
@@ -171,74 +186,6 @@ var/list/all_GPS_list = list()
 			return TRUE
 // end tgui
 
-// Begin NanoUI
-/obj/item/device/gps/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
-	var/data[0]
-	if(emped)
-		data["emped"] = TRUE
-	data["transmitting"] = transmitting
-	data["gpstag"] = gpstag
-	data["autorefresh"] = autorefreshing
-	data["location_text"] = get_location_name()
-	var/list/devices = list()
-	var/turf/device_turf = get_turf(src)
-	var/datum/virtual_z/vz = device_turf?.get_virtual_z()
-	if(!emped && transmitting && vz?.gps_allowed)
-		var/list/ui_list
-		if(view_all)
-			ui_list = all_GPS_list
-		else
-			ui_list = gps_list
-		for(var/D in ui_list)
-			var/obj/item/device/gps/G = D
-			if(G.transmitting && src != G && !istype(G,/obj/item/device/gps/planetary))
-				var/device_data[0]
-				device_data["tag"] = G.gpstag
-				device_data["location_text"] = G.get_location_name()
-				devices += list(device_data)
-	data["devices"] = devices
-
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if(!ui)
-		ui = new(user, src, ui_key, "gps.tmpl", "[src]", 530, 600)
-		ui.set_initial_data(data)
-		ui.open()
-	ui.set_auto_update(autorefreshing)
-
-/obj/item/device/gps/Topic(href, href_list)
-	if(..())
-		return FALSE
-	if(href_list["turn_on"])
-		if(emped || transmitting || !Adjacent(usr) || usr.incapacitated())
-			return FALSE
-		transmitting = TRUE
-		update_icon()
-		return TRUE
-	if(href_list["tag"])
-		if(isobserver(usr))
-			to_chat(usr, "No way.")
-			return FALSE
-		if(!builtin && (usr.get_active_hand() != src || usr.incapacitated())) //no silicons allowed
-			to_chat(usr, "<span class = 'caution'>You need to have the GPS in your hand to do that!</span>")
-			return TRUE
-
-		var/a = sanitize(input("Please enter desired tag.", name, gpstag) as text|null)
-
-		if(!builtin && (usr.get_active_hand() != src || usr.incapacitated())) //second check in case some chucklefuck drops the GPS while typing the tag
-			to_chat(usr, "<span class = 'caution'>The GPS needs to be kept in your active hand!</span>")
-			return TRUE
-		if(!a) //what a check
-			return TRUE
-		if(length(a) > 5)
-			to_chat(usr, "<span class = 'caution'>The tag must have a maximum of five characters!</span>")
-		else
-			gpstag = a
-			update_name()
-		return TRUE
-	if(href_list["toggle_refresh"])
-		autorefreshing = !autorefreshing
-		return TRUE
-// End NanoUI
 /obj/item/device/gps/science
 	icon_state = "gps-s"
 	base_tag = "SCI"
@@ -435,7 +382,7 @@ var/list/nums_to_hl_num = list("1" = 'sound/items/one.wav', "2" = 'sound/items/t
 			// Always show docking ports on this planet
 			for(var/obj/docking_port/destination/planet_surface/port in all_docking_ports)
 				var/turf/port_turf = get_turf(port)
-				var/datum/virtual_z/port_vz = port_turf.get_virtual_z()
+				var/datum/virtual_z/port_vz = port_turf?.get_virtual_z()
 				if(!port_vz)
 					continue
 				if(port_vz == vz)
@@ -462,7 +409,8 @@ var/list/nums_to_hl_num = list("1" = 'sound/items/one.wav', "2" = 'sound/items/t
 	return data
 
 /obj/item/device/gps/planetary/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
-	if(..())
+	. = ..()
+	if(.)
 		return
 	switch(action)
 		if("distress_beacon")
@@ -506,104 +454,6 @@ var/list/nums_to_hl_num = list("1" = 'sound/items/one.wav', "2" = 'sound/items/t
 			beacon_active = FALSE
 			to_chat(usr, "<span class='notice'>Distress beacon cancelled.</span>")
 			return TRUE
-	return FALSE
-
-/obj/item/device/gps/planetary/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
-	var/data[0]
-	if(emped)
-		data["emped"] = TRUE
-	data["transmitting"] = transmitting
-	data["gpstag"] = gpstag
-	data["autorefresh"] = autorefreshing
-	data["location_text"] = get_location_name()
-	data["beacon_active"] = beacon_active
-	data["beacon_ready"] = (world.time >= beacon_cooldown)
-	data["beacon_cooldown"] = max(0, round((beacon_cooldown - world.time) / 10))
-	data["beacon_time_remaining"] = beacon_active ? max(0, round((beacon_cooldown - world.time) / 10)) : 0
-	var/list/devices = list()
-	var/turf/device_turf = get_turf(src)
-	var/datum/virtual_z/vz = device_turf.get_virtual_z()
-
-	if(istype(vz))
-		for(var/obj/docking_port/destination/planet_surface/port in all_docking_ports)
-			var/turf/port_turf = get_turf(port)
-			if(!port_turf)
-				continue
-			var/datum/virtual_z/port_v = port_turf.get_virtual_z()
-			if(!port_v)
-				continue
-			if(port_v == vz)
-				var/planet_name = vz.planet ? vz.planet.planet_name : "Unknown Planet"
-				var/device_data[0]
-				device_data["tag"] = "DOCK"
-				device_data["location_text"] = "[port.areaname] ([planet_name]: [port_turf.vx() - get_world_x_offset(port_v.id)], [port_turf.vy() - get_world_y_offset(port_v.id)], [port_v.id])"
-				devices += list(device_data)
-
-		for(var/D in gps_list)
-			var/obj/item/device/gps/planetary/G = D
-			if(!istype(G) || !G.transmitting || src == G)
-				continue
-			var/turf/other_turf = get_turf(G)
-			if(!other_turf)
-				continue
-			var/datum/virtual_z/other_v = other_turf.get_virtual_z()
-			if(!other_v)
-				continue
-			if(other_v == vz)
-				var/device_data[0]
-				device_data["tag"] = G.gpstag
-				device_data["location_text"] = G.get_location_name()
-				devices += list(device_data)
-	data["devices"] = devices
-
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if(!ui)
-		ui = new(user, src, ui_key, "gps.tmpl", "[src]", 530, 600)
-		ui.set_initial_data(data)
-		ui.open()
-	ui.set_auto_update(autorefreshing)
-
-/obj/item/device/gps/planetary/Topic(href, href_list)
-	if(..())
-		return FALSE
-	if(href_list["distress_beacon"])
-		if(world.time < beacon_cooldown)
-			to_chat(usr, "<span class='warning'>The distress beacon is still recharging!</span>")
-			return FALSE
-		if(emped)
-			to_chat(usr, "<span class='warning'>The GPS is experiencing electromagnetic interference!</span>")
-			return FALSE
-		var/turf/device_turf = get_turf(src)
-		var/datum/virtual_z/vz = device_turf?.get_virtual_z()
-		if(!vz?.planet)
-			to_chat(usr, "<span class='warning'>The distress beacon only works on planetary surfaces!</span>")
-			return FALSE
-
-		if(!istype(vz))
-			to_chat(usr, "<span class='warning'>Unable to determine planetary location!</span>")
-			return FALSE
-
-		var/planet_name = vz.planet ? vz.planet.planet_name : "Unknown Planet"
-		var/area/device_area = get_area(src)
-
-		command_alert("Emergency distress beacon activated by GPS unit [gpstag] on planet [planet_name]. Location: [format_text(device_area.name)] ([device_turf.vx() - get_world_x_offset(vz.id)], [device_turf.vy() - get_world_y_offset(vz.id)], [vz.id])", "Planetary Distress Beacon Activated")
-
-		beacon_cooldown = world.time + beacon_cooldown_time
-		beacon_active = TRUE
-		beacon_activation_time = world.time
-
-		to_chat(usr, "<span class='notice'>Distress beacon activated! A station-wide alert has been sent.</span>")
-		playsound(src, 'sound/machines/warning-buzzer.ogg', 50, 1)
-
-		return TRUE
-	if(href_list["cancel_beacon"])
-		if(!beacon_active)
-			to_chat(usr, "<span class='warning'>No beacon is currently active!</span>")
-			return FALSE
-
-		beacon_active = FALSE
-		to_chat(usr, "<span class='notice'>Distress beacon cancelled.</span>")
-		return TRUE
 	return FALSE
 
 /obj/item/device/gps/planetary/pai

@@ -693,6 +693,9 @@
 	responsive_reagent = IRON
 	additional_desc = TRUE
 
+#define XENOARCH_AMMO_MAX_SHELLS 12
+#define XENOARCH_AMMO_FILL_CHANCE 33
+
 /datum/find/gun/spawn_item()
 	// use subtypes to change icon_state.
 	// because gun code relies on initial(icon_state)
@@ -700,40 +703,34 @@
 	var/obj/item/weapon/gun/projectile/new_gun = new gun_type
 
 	//let's get some ammunition in this gun : weighted to pick available ammo
-	new_gun.caliber = pick(50;list(POINT357 = 1),
-						   10;list(POINT75 = 1),
-						   30;list(POINT38 = 1),
-						   10;list(MM12 = 1))
+	//the gun's caliber is read from the casing, so the two always match
+	var/ammo_path = pickweight(list(
+		/obj/item/ammo_casing/a357 = 50,
+		/obj/item/ammo_casing/a75 = 10,
+		/obj/item/ammo_casing/c38 = 30,
+		/obj/item/ammo_casing/a12mm = 10))
+	var/obj/item/ammo_casing/casing = ammo_path
+	new_gun.caliber = list()
+	new_gun.caliber[initial(casing.caliber)] = 1
+	new_gun.ammo_type = "[ammo_path]"
 
 	//33% chance to fill it with a random amount of bullets
-	new_gun.max_shells = rand(1,12)
-	if(prob(33))
+	new_gun.max_shells = rand(1,XENOARCH_AMMO_MAX_SHELLS)
+	if(prob(XENOARCH_AMMO_FILL_CHANCE))
 		var/num_bullets = rand(1,new_gun.max_shells)
-		if(num_bullets < new_gun.loaded.len)
-			new_gun.loaded.len = 0
-			for(var/i = 1, i <= num_bullets, i++)
-				var/A = text2path(new_gun.ammo_type)
-				new_gun.loaded += new A(new_gun)
-		else
-			for(var/obj/item/I in new_gun)
-				if(new_gun.loaded.len > num_bullets)
-					if(I in new_gun.loaded)
-						new_gun.loaded.Remove(I)
-						I.forceMove(null)
-				else
-					break
-	else
-		for(var/obj/item/I in new_gun)
-			if(I in new_gun.loaded)
-				new_gun.loaded.Remove(I)
-				I.forceMove(null)
+		for(var/i = 1, i <= num_bullets, i++)
+			new_gun.loaded += new ammo_path(new_gun)
 
 	return new_gun
+
+#undef XENOARCH_AMMO_MAX_SHELLS
+#undef XENOARCH_AMMO_FILL_CHANCE
 
 /obj/item/weapon/gun/projectile/xenoarch
 	icon = 'icons/obj/xenoarchaeology.dmi'
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/xenoarch.dmi', "right_hand" = 'icons/mob/in-hand/right/xenoarch.dmi')
 	desc = ""
+	ammo_type = null //spawns empty: /datum/find/gun/spawn_item() rolls the ammo and loads it
 
 /obj/item/weapon/gun/projectile/xenoarch/gun1
 	icon_state = "gun1"

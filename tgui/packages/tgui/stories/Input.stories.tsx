@@ -43,7 +43,7 @@ function Story() {
             onChange={(value) => setNumber(value)}
           />
         </LabeledList.Item>
-        <LabeledList.Item label="NumberInput (onDrag)">
+        <LabeledList.Item label="NumberInput (tickWhileDragging)">
           <NumberInput
             animated
             width="40px"
@@ -52,20 +52,22 @@ function Story() {
             value={number}
             minValue={-100}
             maxValue={100}
-            onDrag={(value) => setNumber(value)}
+            onChange={(value) => setNumber(value)}
+            tickWhileDragging
           />
         </LabeledList.Item>
-        <LabeledList.Item label="Slider (onDrag)">
+        <LabeledList.Item label="Slider (tickWhileDragging)">
           <Slider
             step={1}
             stepPixelSize={5}
             value={number}
             minValue={-100}
             maxValue={100}
-            onDrag={(e, value) => setNumber(value)}
+            onChange={(e, value) => setNumber(value)}
+            tickWhileDragging
           />
         </LabeledList.Item>
-        <LabeledList.Item label="Knob (onDrag)">
+        <LabeledList.Item label="Knob (tickWhileDragging)">
           <Knob
             inline
             size={1}
@@ -74,7 +76,8 @@ function Story() {
             value={number}
             minValue={-100}
             maxValue={100}
-            onDrag={(e, value) => setNumber(value)}
+            onChange={(e, value) => setNumber(value)}
+            tickWhileDragging
           />
           <Knob
             ml={1}
@@ -86,7 +89,8 @@ function Story() {
             value={number}
             minValue={-100}
             maxValue={100}
-            onDrag={(e, value) => setNumber(value)}
+            onChange={(e, value) => setNumber(value)}
+            tickWhileDragging
           />
         </LabeledList.Item>
         <LabeledList.Item label="Rotating Icon">
@@ -98,7 +102,8 @@ function Story() {
               dragMatrix={[0, -1]}
               step={1}
               stepPixelSize={5}
-              onDrag={(e, value) => setNumber(value)}
+              onChange={(e, value) => setNumber(value)}
+              tickWhileDragging
             >
               {(control) => (
                 <Box onMouseDown={control.handleDragStart}>

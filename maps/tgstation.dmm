@@ -24705,6 +24705,10 @@
 	dir = 4
 	},
 /obj/machinery/vending/cigarette,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor/wood,
 /area/crew_quarters/bar)
 "aTN" = (
@@ -26169,6 +26173,9 @@
 "aWH" = (
 /obj/machinery/light{
 	dir = 1
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
 	},
 /turf/simulated/floor{
 	dir = 1;
@@ -32845,6 +32852,9 @@
 /area/bridge)
 "bky" = (
 /obj/structure/bed/chair/comfy/couch/right/teal,
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
 /turf/simulated/floor{
 	dir = 1;
 	icon_state = "darkblue";
@@ -33115,6 +33125,10 @@
 	dir = 8
 	},
 /obj/machinery/vending/groans,
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor{
 	dir = 8;
 	icon_state = "escape"
@@ -69805,6 +69819,10 @@
 	pixel_y = -22
 	},
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "yellowcorner"
 	},
@@ -94074,6 +94092,7 @@
 /area/centcom/holding)
 "dAw" = (
 /obj/machinery/vending/cigarette,
+/obj/structure/fence/east,
 /turf/unsimulated/floor/grass,
 /area/centcom/holding)
 "dAx" = (
@@ -114973,6 +114992,10 @@
 /area/shuttle/exploration)
 "iFG" = (
 /obj/machinery/light,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "iGm" = (
@@ -115623,6 +115646,15 @@
 	oxygen = 0.01
 	},
 /area/research_outpost/atmos)
+"pXH" = (
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "red"
+	},
+/area/hallway/primary/fore)
 "qar" = (
 /obj/structure/grille,
 /obj/structure/window/reinforced{
@@ -115994,6 +116026,13 @@
 	},
 /turf/simulated/wall/r_wall,
 /area/research_outpost/gearstore)
+"sKM" = (
+/obj/structure/bed/chair/wood/wings{
+	dir = 8
+	},
+/obj/structure/fence/east,
+/turf/unsimulated/floor/mars/air,
+/area/centcom/holding)
 "tbd" = (
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 4
@@ -116067,6 +116106,18 @@
 	icon_state = "red"
 	},
 /area/hallway/primary/fore)
+"tXd" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "neutral"
+	},
+/area/hallway/secondary/entry)
 "tYb" = (
 /obj/machinery/sleeper,
 /turf/simulated/floor/shuttle,
@@ -201903,7 +201954,7 @@ aCF
 aCF
 aCF
 aCF
-bgp
+tXd
 big
 bjL
 blp
@@ -226977,7 +227028,7 @@ arw
 ase
 asU
 aoS
-awU
+pXH
 aBX
 azn
 aAw
@@ -422947,7 +422998,7 @@ dyf
 dyo
 dyo
 dyf
-dyf
+sKM
 dAw
 dAT
 dAT
@@ -423449,8 +423500,8 @@ dyk
 dyo
 dzt
 dAb
-dAb
-dAb
+dyk
+dyk
 dAS
 dBd
 dBd

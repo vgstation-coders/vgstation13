@@ -337,6 +337,8 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 		holder.dir = user_dir
 		holder.update_dir()
 	if(cast_check(1, holder) && is_valid_target(atom, user, bypass_range = bypassrange))
+		if((spell_flags & IS_HARMFUL) && user.is_pacified(VIOLENCE_DEFAULT, atom)) //the HUD button only checks when the spell is readied
+			return 1 //eat the click, keep the spell readied
 		target = before_cast(target, user, bypassrange) //applies any overlays and effects
 		if(!target.len) //before cast has rechecked what we can target
 			return

@@ -23,6 +23,7 @@
 	var/obj/abstract/screen/healths = null
 	var/obj/abstract/screen/healths2 = null
 	var/obj/abstract/screen/throw_icon = null
+	var/obj/abstract/screen/store_icon = null //Silicon "store active module" button
 	var/obj/abstract/screen/camera_icon = null
 	var/obj/abstract/screen/album_icon = null
 	var/obj/abstract/screen/damageoverlay = null

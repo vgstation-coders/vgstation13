@@ -159,7 +159,7 @@
 			playsound(user, in_chamber.fire_sound, fire_volume, 1)
 		if(!silenced)
 			user.visible_message("<span class='warning'>[user] fires [src][reflex ? " by reflex":""]!</span>", \
-			"<span class='warning'>You [fire_action] [src][reflex ? "by reflex":""]!</span>", \
+			"<span class='warning'>You [fire_action] [src][reflex ? " by reflex":""]!</span>", \
 			"You hear a [istype(in_chamber, /obj/item/projectile/beam) ? "laser blast" : "gunshot"]!")
 
 /obj/item/weapon/gun/proc/can_Fire(mob/user, var/display_message = 0)
@@ -206,8 +206,6 @@
 
 /obj/item/weapon/gun/proc/Fire(atom/target, mob/living/user, params, reflex = 0, struggle = 0, var/use_shooter_turf = FALSE)
 	//Exclude lasertag guns from the M_CLUMSY check.
-	. = reset_point_blank_shot()
-
 	if(!can_Fire(user, 1))
 		return
 
@@ -273,14 +271,9 @@
 	else
 		in_chamber.def_zone = LIMB_CHEST
 
-	if(targloc == curloc)
-		target.bullet_act(in_chamber)
-		QDEL_NULL(in_chamber)
-		update_icon()
-		play_firesound(user, reflex)
-		return
+	var/same_tile = (targloc == curloc) //No path to fly: the projectile is set up like any other shot, then hits at once.
 
-	if(recoil)
+	if(recoil && !same_tile)
 		spawn()
 			directional_recoil(user, recoil, get_angle(user, target))
 		if(user.locked_to && isobj(user.locked_to) && !user.locked_to.anchored )
@@ -346,10 +339,15 @@
 
 	play_firesound(user, reflex)
 
-	spawn()
-		if(in_chamber)
-			in_chamber.process()
-	sleep(1)
+	if(same_tile)
+		if(in_chamber && !in_chamber.gcDestroyed) //OnFired() may already have replaced the projectile, as buckshot does with its pellets.
+			in_chamber.dir = user.dir
+			in_chamber.hit_on_own_tile(target)
+	else
+		spawn()
+			if(in_chamber)
+				in_chamber.process()
+		sleep(1)
 	in_chamber = null
 
 	update_icon()
@@ -437,6 +435,9 @@
 				in_chamber.damage *= 1.3 //Some guns don't work with damage / chambers, like dart guns!
 				in_chamber.point_blank = TRUE
 			src.Fire(M,user,0,0,1)
+			//Fire() consumes the chambered round on success. If it did not fire, drop the bonus
+			//on the leftover round so the next normal shot does not inherit it.
+			reset_point_blank_shot()
 			return
 		else if(target && (M in target))
 			process_chambered()

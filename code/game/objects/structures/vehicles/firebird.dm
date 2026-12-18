@@ -39,6 +39,10 @@
 	ion_trail.set_up(src)
 	ion_trail.start()
 
+/obj/structure/bed/chair/vehicle/firebird/Destroy()
+	QDEL_NULL(ion_trail)
+	return ..()
+
 /obj/structure/bed/chair/vehicle/firebird/can_apply_inertia()
 	return FALSE
 

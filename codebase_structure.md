@@ -19,7 +19,7 @@ As this codebase uses different languages and tools, the folders can be divided 
 	- `.editorconfig`. *Deprecated*. Configures how Atom (an older editor) displayed DM code. Irrelevant if you use VSCode.
 	- `BUILD.cmd`. **Type:** Build tool. Script for the compile process in VSCode.
 	- `cleanLogs.bat`. This script calls a Python script to clear public logs of IP addresses. Used in production mode.
-	- `README.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `codebase_structure.md`, `LICENCE`, `GPLv3.txt`. Documentation, coding practice and licencing files*.
+	- `README.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `codebase_structure.md`, `LICENSE`, `GPLv3.txt`. Documentation, coding practice and licensing files. `LICENSE` is the AGPL v3, which covers code from September 2024 onward; `GPLv3.txt` covers older code (see the README).
 	- `dependencies.sh`. **Type:** Build tool. This script is used to get the right version of Node.js, BYOND, and other external tools needed for the build process.
 	- `players2_empty.sqlite` **Type**: Game files. This is the database BYOND uses to store player characters and preferences. It is accessed using BYOND internal procs. It does *not* contain bans, admins, or connection logs, which are stored using an external database.
 	- `rust_g.dll`, `rust_g_old.dll`. **Type**: External tool. These DLLs are called in the DM code to handle operations which are expensive in DM but that players do not need to see results right away, such as *database operations*.
@@ -77,14 +77,16 @@ Contains documentation related to the code. Currently only contains a diagram ex
 
 ##### html
 
-**Type:** Resources. Contains assets used in the game such as the changelog, icons and the admin panel. TGUI assets and NanoUI assets are in *different* folders.
+**Type:** Resources. Contains assets used in the game such as the changelog, icons and the admin panel. TGUI assets live in `tgui/`; the few NanoUI-era files that the HTML interfaces still load sit in `nano/`.
 
-- `font-awesome`: The free asset library we use for icons in NanoUI and TGUI.
+- `font-awesome`: The free asset library we use for icons in TGUI.
 - `changlogs`: Exists for historical reasons. The actual changelog generation is now automated.
 
 ##### icons
 
 **Type:** Resources. Contains most `.dmi` icons used in the game.
+
+- `*.3d.dmi`: 3D textures for OpenDream's 3D view, beside the icon they belong to. BYOND doesn't use them. See `icons/3d_textures.md`.
 
 ##### interface
 
@@ -104,7 +106,7 @@ Contains documentation related to the code. Currently only contains a diagram ex
 
 ##### nano
 
-**Type:** Resources. Contains all assets related to NanoUI.
+**Type:** Resources. Holds the four NanoUI-era files the Nanotrasen HTML interface and the sorting machinery windows still load (`css/shared.css` and three images).
 
 - `templates`: Contains the interfaces seen by players.
 
@@ -188,7 +190,7 @@ Files:
 
 ##### js
 
-- Contains an implementation of JS to dynamically change BYOND HTML pages. Mostly *deprecated* now due to NanoUI, TGUI, and HTML Interfaces.
+- Contains an implementation of JS to dynamically change BYOND HTML pages. Mostly *deprecated* now due to TGUI and HTML Interfaces.
 - Currently only used in mech code.
 
 ##### libs
@@ -208,6 +210,5 @@ Modules to note:
 - `mob`: Contains inventory code, hostile simple mob code, species code.
 - `jobs`: Contains code related to job assignement at roundstart
 - `html_interface`: Code for browser datums, the painting tool, and the roundstart map voting.
-- `nano`: All nanoUI DM-side code.
 - `tgui`: All TGUI DM-side code.
 - `client`: Contains preferences, ban-checking, asset sending.

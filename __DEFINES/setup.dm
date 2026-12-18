@@ -1015,7 +1015,8 @@ var/list/RESTRICTED_CAMERA_NETWORKS = list( //Those networks can only be accesse
 #define NO_BALD 			(1<<13) //cannot lose hair through being shaved/radiation/etc
 #define RGBSKINTONE 		(1<<14)
 #define HAS_ICON_SKIN_TONE 	(1<<15)
-#define HAS_EARS 			(1<<16) //has persistent species ears rendered as body anatomy
+#define CAN_BE_FBP 			(1<<16) //Can use the full body prosthesis conversion.
+#define HAS_EARS 			(1<<17) //has persistent species ears rendered as body anatomy
 
 var/default_colour_matrix = list(1,0,0,0,\
 								 0,1,0,0,\
@@ -1221,7 +1222,7 @@ var/default_colour_matrix = list(1,0,0,0,\
 #define WELD_FIXED		(1<<6) //if it is attacked by a welder and is anchored, it'll toggle between welded and unwelded to the floor
 #define MULTITOOL_MENU	(1<<7) //if it has multitool menu functionality inherently
 #define PURCHASER		(1<<8) //it connects to the centcom database at roundstart
-#define WIREJACK		(1<<9) //can we wirejack it? if flagged, machine calls wirejack()
+#define WIREJACK		(1<<9) //can we wirejack it? if flagged, can_wirejack() returns TRUE and a pAI may hack it
 #define SHUTTLEWRENCH	(1<<10) //if this flag exists, the computer can be wrenched on shuttle floors
 #define SECUREDPANEL 	(1<<11) //it won't let you open the deconstruction panel if you don't have the linked account number. Originally used for custom vending machines
 #define MULTIOUTPUT 	(1<<12) //Let's you set the output location with a multitool
@@ -1974,8 +1975,17 @@ var/list/weekend_days = list("Friday", "Saturday", "Sunday")
 
 #define MINDUI_FLAG_PROCESSING	(1)
 #define MINDUI_FLAG_TOOLTIP		(1<<1)
+#define MINDUI_FLAG_FAST_PROCESSING	(1<<2)
 
 #define MINDUI_MAX_CULT_SLOTS	14
+
+// Data-driven mind UIs, see code/_onclick/mindUI/_mindUI_schema.dm
+#define MIND_UI_SCHEMA_DIR "code/_onclick/mindUI/schemas/"
+#define MIND_UI_SCHEMA_VERSION 1
+#define MIND_UI_SCHEMA_MAX_ELEMENTS 1000	// most elements a single UI tree can build from schemas, repeats included
+#define MIND_UI_SCHEMA_MAX_DEPTH 8			// most levels of nested children
+#define MIND_UI_SCHEMA_DEFAULT_REPEAT 50
+#define MIND_UI_SCHEMA_MAX_REPEAT 100
 
 #define ECLIPSE_NOT_YET	0
 #define ECLIPSE_ONGOING	1

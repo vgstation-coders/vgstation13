@@ -22,6 +22,8 @@
 	register_event(/event/after_move, src, /obj/item/device/hologram_projector/proc/update_ray)
 
 /obj/item/device/hologram_projector/Destroy()
+	// Destroy() moves us to nullspace, and update_ray() would make a new ray inside us
+	unregister_event(/event/after_move, src, /obj/item/device/hologram_projector/proc/update_ray)
 	if(holoperson)
 		QDEL_NULL(holoperson)
 	if(ray)
@@ -37,12 +39,21 @@
 		spawn_pai_hologram()
 
 /obj/item/device/hologram_projector/eject_integratedpai_if_present()
-	clear_holo()
+	// Clear the hologram while the card is still slotted, so clear_holo can hand
+	// the client back to its pAI. Do it even if the parent then refuses to move
+	// the card (no turf), or the player would stay in the hologram.
 	if(integratedpai)
-		var/obj/item/device/paicard/P = integratedpai
-		if(P?.pai)
-			P.pai.verbs -= /obj/item/device/hologram_projector/proc/spawn_hologram
-	..()
+		clear_holo()
+	var/obj/item/device/paicard/ejected = ..()
+	if(ejected?.pai)
+		ejected.pai.verbs -= /obj/item/device/hologram_projector/proc/spawn_hologram
+	return ejected
+
+/obj/item/device/hologram_projector/on_pai_card_destroyed(obj/item/device/paicard/P)
+	clear_holo()
+	if(P?.pai)
+		P.pai.verbs -= /obj/item/device/hologram_projector/proc/spawn_hologram
+	return ..()
 
 /obj/item/device/hologram_projector/proc/spawn_hologram()
 	set category = "pAI Commands"
@@ -52,6 +63,15 @@
 	var/obj/item/device/hologram_projector/mine = usr.loc.loc //the pai in the card in the projector (that's how MULEbots do it)
 	if(istype(mine))
 		mine.spawn_pai_hologram()
+
+/obj/item/device/hologram_projector/proc/return_to_pai()
+	set category = "pAI Commands"
+	set name = "Return to pAI"
+	set desc = "Dismiss your hologram and return to your pAI card."
+
+	var/mob/living/simple_animal/hologram/advanced/projector/holo = usr
+	if(istype(holo) && holo.projector)
+		holo.projector.clear_holo()
 
 /obj/item/device/hologram_projector/emp_act()
 	if(holoperson)
@@ -98,6 +118,7 @@
 		holoperson.name = integratedpai.pai.name
 		holoperson.projector = src
 		holoperson.proj_turf = T
+		holoperson.verbs += /obj/item/device/hologram_projector/proc/return_to_pai
 
 		//giving control of the hologram to the pAI
 		holoperson.key = integratedpai.pai.key
@@ -121,6 +142,7 @@
 		holoperson.set_light(0)
 		holoperson.drop_hands()
 		holoperson.unequip_everything()
+		holoperson.verbs -= /obj/item/device/hologram_projector/proc/return_to_pai
 
 		QDEL_NULL(holoperson)
 		update_ray()
@@ -222,6 +244,11 @@
 	var/proj_turf = null
 	login_text = "You are a hologram. You can perform a few basic functions, and are unable to leave the vicinity of the projector.\
 	\n<span class='danger'>Do not damage the station. Do not harm crew members without their consent. Serve your master.</span>"
+
+// Only a hologram projected from a slotted pAI is dexterous; ghost-recruited
+// projector holograms and holodeck holograms stay non-dexterous.
+/mob/living/simple_animal/hologram/advanced/projector/dexterity_check()
+	return !!projector?.integratedpai
 
 
 /mob/living/simple_animal/hologram/advanced/projector/Login()

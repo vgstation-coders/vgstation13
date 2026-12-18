@@ -3,6 +3,8 @@
 #define HARDSUIT_HEADGEAR "h_head"
 #define HARDSUIT_GLOVES "h_gloves"
 #define HARDSUIT_BOOTS "h_boots"
+#define RIG_LIGHT_POWER_USAGE 1
+#define RIG_ICON_STATE_PREFIX "rig-"
 
 var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_BOOTS)
 
@@ -17,9 +19,10 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	allowed = list(/obj/item/device/flashlight)
 	light_power = 1.7
 	var/brightness_on = 4 //Luminosity when on. If modified, do NOT run update_brightness() directly
+	var/light_power_usage = RIG_LIGHT_POWER_USAGE //Cell charge used per process tick while lit
 	var/color_on = null //Color when on.
-	var/on = 0 //Remember to run update_brightness() when modified, otherwise disasters happen
-	var/no_light = 0 //Disables the helmet light when set to 1. Make sure to run check_light() if this is updated
+	var/on = FALSE //Remember to run update_brightness() when modified, otherwise disasters happen
+	var/no_light = FALSE //Disables the helmet light when set to TRUE. Make sure to run check_light() if this is updated
 	_color = "engineering" //Determines used sprites: rig[on]-[_color]. Use update_icon() directly to update the sprite. NEEDS TO BE SET CORRECTLY FOR HELMETS
 	actions_types = list(/datum/action/item_action/toggle_rig_light)
 	max_heat_protection_temperature = SPACE_SUIT_MAX_HEAT_PROTECTION_TEMPERATURE
@@ -67,7 +70,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 
 /obj/item/clothing/head/helmet/space/rig/process() //Helmets are directly linked to the suit's power cell, they don't need it to be activated at all.
 	if(on && rig)
-		if(!rig.cell.use(1) || rig.loc != loc)
+		var/obj/item/weapon/cell/C = rig.get_cell()
+		if(!C || !C.use(light_power_usage) || rig.loc != loc)
 			toggle_light()
 
 /obj/item/clothing/head/helmet/space/rig/proc/toggle_light(var/mob/user)
@@ -75,7 +79,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return
 	if(rig)
 		on = !on
-		if(!rig.cell || rig.cell.charge < 1)
+		var/obj/item/weapon/cell/C = rig.get_cell()
+		if(!C || C.charge < light_power_usage) //Not enough for even one tick of light.
 			on = FALSE
 		update_brightness()
 		if(user)
@@ -95,6 +100,19 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 /obj/item/clothing/head/helmet/space/rig/update_icon()
 	icon_state = "rig[on]-[_color]" //No need for complicated if trees
 	..()
+
+//Monster hide plating names the rig sprite after the rig's own _color instead
+//of the flat item_state suffix used by normal clothing. The state itself stays
+//the unlit initial item_state so a lit helmet resolves the same sprite as an
+//unlit one.
+/obj/item/clothing/head/helmet/space/rig/get_hide_reinforcement_color(var/hide_suffix)
+	return "[initial(_color)]_[hide_suffix][hidecount]"
+
+//The plated sprite is set from the unlit initial icon_state, so rebuild it from
+//rig[on]-[_color] or a helmet plated while lit would look unlit.
+/obj/item/clothing/head/helmet/space/rig/apply_hide_reinforcement(var/hide_suffix)
+	..()
+	update_icon()
 
 /obj/item/clothing/head/helmet/space/rig/unequipped(mob/living/carbon/human/user, var/from_slot = null)
 	..()
@@ -135,7 +153,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	allowed = list(/obj/item/device/flashlight,/obj/item/weapon/tank,/obj/item/weapon/storage/bag/ore,/obj/item/device/t_scanner,/obj/item/weapon/pickaxe, /obj/item/device/rcd, /obj/item/tool/wrench/socket)
 	max_heat_protection_temperature = SPACE_SUIT_MAX_HEAT_PROTECTION_TEMPERATURE
 	pressure_resistance = 200 * ONE_ATMOSPHERE
-	actions_types = list(/datum/action/item_action/toggle_rig_suit)
+	actions_types = list(/datum/action/item_action/toggle_rig_suit, /datum/action/item_action/toggle_rig_modules)
 
 	var/activated = FALSE
 	var/list/modules = list()
@@ -156,6 +174,14 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 
 	var/mob/living/carbon/human/wearer = null
 	var/being_destroyed = FALSE
+
+///An active muscle tissue module locks the suit on independently of glue; letting
+///temporary superglue wear off must not clear that lock.
+/obj/item/clothing/suit/space/rig/should_stay_locked()
+	for(var/obj/item/rig_module/muscle_tissue/M in modules)
+		if(!QDELETED(M) && M.activated)
+			return TRUE
+	return FALSE
 
 /obj/item/clothing/suit/space/rig/New()
 	..()
@@ -182,14 +208,31 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 			new_module.rig = src
 	processing_objects |= src
 
+//Monster hide plating names the rig sprite after the rig's own variant instead
+//of the flat item_state suffix used by normal clothing.
+/obj/item/clothing/suit/space/rig/proc/get_hide_reinforcement_variant()
+	var/base_state = initial(icon_state)
+	if(copytext(base_state, 1, length(RIG_ICON_STATE_PREFIX) + 1) == RIG_ICON_STATE_PREFIX)
+		return copytext(base_state, length(RIG_ICON_STATE_PREFIX) + 1)
+	return base_state
+
+/obj/item/clothing/suit/space/rig/get_hide_reinforcement_color(var/hide_suffix)
+	return "[get_hide_reinforcement_variant()]_[hide_suffix][hidecount]"
+
+//Looked up under the icon_state apply_hide_reinforcement() assigns, so a rig
+//can't pass the check on one state and then be given another.
+/obj/item/clothing/suit/space/rig/get_hide_reinforcement_state(var/hide_suffix, var/new_color)
+	return "[initial(icon_state)]_[hide_suffix][hidecount]"
+
 /obj/item/clothing/suit/space/rig/emp_act(severity)
 	for(var/obj/item/rig_module/M in modules)
 		if(M.emp_act(severity)) //EMP shielding module returns TRUE if it has charges.
 			return
 	for(var/obj/item/I in all_hardsuit_parts)
 		I.emp_act(severity)
-	if(cell)
-		cell.emp_act(severity)
+	var/obj/item/weapon/cell/C = get_cell()
+	if(C)
+		C.emp_act(severity)
 	if(activated)
 		deactivate_suit(FALSE)
 	..(severity)
@@ -197,6 +240,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 /obj/item/clothing/suit/space/rig/Destroy()
 	processing_objects -= src
 	being_destroyed = TRUE
+	// Modules can leave buffs on the wearer; turn them off while the suit and
+	// its parts still exist, instead of qdeling them while active.
+	deactivate_suit(FALSE)
 	for(var/obj/item/I in all_hardsuit_parts)
 		if(QDELETED(I))
 			continue
@@ -221,7 +267,13 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		M.examine_addition(user)
 
 /obj/item/clothing/suit/space/rig/get_cell()
+	if(QDELETED(cell))
+		cell = null
 	return cell
+
+/obj/item/clothing/suit/space/rig/proc/has_cell_charge()
+	var/obj/item/weapon/cell/C = get_cell()
+	return C && C.charge > 0
 
 /obj/item/clothing/suit/space/rig/equipped(mob/living/carbon/human/user, var/slot)
 	if(slot == slot_wear_suit)
@@ -258,22 +310,35 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	check_builtin_pieces()
 
 	if(!is_fully_equipped())
-		deactivate_suit(FALSE)
-
-	if(activated)
+		if(activated)
+			deactivate_suit(FALSE)
+	else if(activated)
 		process_rig_modules()
 
 /obj/item/clothing/suit/space/rig/proc/process_rig_modules()
 	if(wearer?.timestopped)
 		return
 
-	for(var/obj/item/rig_module/R in modules)
-		if(R.activated && R.active_power_usage)
-			if(!cell.use(R.active_power_usage))
-				R.say_to_wearer("Not enough power available in [src]!")
+	if(!has_cell_charge())
+		var/shut_down = FALSE
+		for(var/obj/item/rig_module/R in modules)
+			if(R.activated)
 				R.deactivate()
-				continue
-			R.do_process()
+				if(!R.activated)
+					shut_down = TRUE
+		if(shut_down && wearer)
+			to_chat(wearer, "\The [src] reports: <span class = 'binaryradio'>Not enough power available! Modules shutting down.</span>")
+		return
+
+	for(var/obj/item/rig_module/R in modules)
+		if(!R.activated)
+			continue
+		var/usage = R.get_power_usage()
+		if(usage && !cell.use(usage))
+			R.say_to_wearer("Not enough power available in [src]!")
+			R.deactivate()
+			continue
+		R.do_process()
 
 /obj/item/clothing/suit/space/rig/proc/check_builtin_pieces()
 	for(var/obj/item/piece in all_hardsuit_parts)
@@ -289,7 +354,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 /obj/item/clothing/suit/space/rig/proc/toggle_suit()
 	if(!wearer?.is_wearing_item(src, slot_wear_suit))
 		return
-	if(!cell?.charge)
+	if(!has_cell_charge())
 		warn_parts_unpowered(wearer) // Carry on: deactivating still has to shut the modules down.
 	if(!activated)
 		initialize_suit()
@@ -307,10 +372,13 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	if(is_fully_equipped()) //Fully equipped? GOOD!
 		if(H && wearer?.is_wearing_item(H, slot_head)) //I know we JUST ran a check, but still...
 			H.toggle_light(wearer) //Lights on
-			if(T && (wearer.wear_mask?.clothing_flags & MASKINTERNALS)) //We have a built-in tank, mask and our built-in helmet is equipped.
+			//We have a built-in tank, mask and our built-in helmet is equipped. Only connect: toggling would cut off internals that are already running.
+			if(T && !wearer.internal && (wearer.wear_mask?.clothing_flags & MASKINTERNALS))
 				wearer.toggle_internals(wearer, T)
+		if(!has_cell_charge()) //No power to run the modules.
+			return
 		for(var/obj/item/rig_module/module in modules)
-			if(!module.activated) //Skip what is already activated.
+			if(!module.activated && !module.manual_disabled) //Skip what is already active or was switched off by the wearer.
 				module.activate()
 		activated = TRUE
 
@@ -325,7 +393,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	activated = FALSE
 
 /obj/item/clothing/suit/space/rig/proc/toggle_piece(var/piece, var/mob/living/initiator, var/deploy_mode)
-	if(!cell?.charge || !wearer || !piece)
+	if(!has_cell_charge() || !wearer || !piece)
 		return
 	if(initiator == wearer && wearer.incapacitated()) // If the initiator isn't wearing the suit it's probably something like an AI/Bus.
 		return
@@ -384,7 +452,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		to_chat(usr,"<span class='warning'>\The [src] is not being worn.</span>")
 		return
 
-	if(!cell?.charge)
+	if(!has_cell_charge())
 		warn_parts_unpowered(wearer)
 		return
 	toggle_piece(HARDSUIT_HEADGEAR,wearer)
@@ -401,7 +469,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		to_chat(usr,"<span class='warning'>\The [src] is not being worn.</span>")
 		return
 
-	if(!cell?.charge)
+	if(!has_cell_charge())
 		warn_parts_unpowered(wearer)
 		return
 	toggle_piece(HARDSUIT_BOOTS,wearer)
@@ -418,7 +486,65 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		to_chat(usr,"<span class='warning'>\The [src] is not being worn.</span>")
 		return
 
-	if(!cell?.charge)
+	if(!has_cell_charge())
 		warn_parts_unpowered(wearer)
 		return
 	toggle_piece(HARDSUIT_GLOVES,wearer)
+
+/obj/item/clothing/suit/space/rig/proc/get_module_radial_choices()
+	var/list/choices = list()
+	for(var/obj/item/rig_module/M in modules)
+		if(QDELETED(M) || !M.toggleable) //Passive modules have nothing to switch, so they are left out of the menu.
+			continue
+		var/menu_state = M.radial_icon_state ? "[M.radial_icon_state]_[M.activated ? "on" : "off"]" : null
+		var/image/module_icon
+		if(has_icon(M.radial_icon, menu_state)) //Same helper cyborgs use to pick overlay states.
+			module_icon = image(icon = M.radial_icon, icon_state = menu_state)
+		else //No sprite for this module (or its on/off state): use the generic module icon.
+			module_icon = image(icon = M.radial_icon, icon_state = "module")
+		var/status
+		if(M.activated)
+			status = "active"
+		else if(M.manual_disabled)
+			status = "disabled"
+		else
+			status = "inactive"
+		var/power = M.active_power_usage ? " ([M.active_power_usage] W)" : ""
+		choices += list(list(M, module_icon, "[M.name] - [status][power]"))
+	return choices
+
+/obj/item/clothing/suit/space/rig/proc/toggle_module_menu(mob/user)
+	if(!user || user.incapacitated()) //Stunned or restrained: no menu, and no "not wearing it" scolding.
+		return
+	if(user != wearer || !user.is_wearing_item(src, slot_wear_suit))
+		to_chat(user, "<span class='warning'>You must be wearing \the [src].</span>")
+		return
+	if(!activated)
+		to_chat(user, "<span class='warning'>Activate \the [src] first.</span>")
+		return
+	var/list/choices = get_module_radial_choices()
+	if(!choices.len)
+		to_chat(user, "<span class='warning'>\The [src] has no switchable modules installed.</span>")
+		return
+	var/obj/item/rig_module/chosen = show_radial_menu(user, user, choices, close_other_menus = TRUE)
+	if(!chosen || user.incapacitated() || user != wearer || !activated || !(chosen in modules))
+		return
+	toggle_module(chosen, user)
+
+/obj/item/clothing/suit/space/rig/proc/toggle_module(var/obj/item/rig_module/M, mob/user)
+	if(!M || !(M in modules) || user.incapacitated() || user != wearer || !activated || !M.toggleable)
+		return
+	if(M.activated)
+		M.deactivate()
+		if(!M.activated)
+			M.manual_disabled = TRUE
+	else
+		if(!has_cell_charge())
+			warn_parts_unpowered(user)
+			return
+		if(!M.check_activate())
+			to_chat(user, "<span class='warning'>\The [M] cannot be activated.</span>")
+			return
+		M.activate()
+		if(M.activated)
+			M.manual_disabled = FALSE

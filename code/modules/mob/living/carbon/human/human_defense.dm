@@ -142,7 +142,7 @@ emp_act
 				for(var/obj/item/clothing/accessory/A in CC.accessories)
 					if(A.body_parts_covered & def_zone.body_part)
 						protection += A.get_armor(type)
-	if(istype(loc, /obj/mecha))
+	if(type == "rad" && istype(loc, /obj/mecha))
 		var/obj/mecha/M = loc
 		protection += M.rad_protection
 	return protection
@@ -235,6 +235,7 @@ emp_act
 			if(I.robotic == 0)
 				continue
 			I.emp_act(severity)
+	full_body_prosthetic_emp(severity)
 	..()
 
 

@@ -25,7 +25,12 @@
 	origin_tech = Tc_BIOTECH + "=1"
 	flammable = TRUE
 	material = "grass"
+	floor_thermal_material = /datum/thermal_material/wood
 
+/obj/item/stack/tile/grass/set_floor_footsteps(var/turf/simulated/floor/F)
+	F.footstep_sound = sounds_grass
+	F.footstep_sound_barefoot = sounds_grass
+	F.footstep_sound_claw = sounds_grass
 
 /*
  * Wood
@@ -47,6 +52,13 @@
 	max_amount = 60
 	sheet_type = /obj/item/stack/sheet/wood
 	material = "wood"
+	floor_thermal_material = /datum/thermal_material/wood
+	floor_soot = FALSE
+
+/obj/item/stack/tile/wood/set_floor_footsteps(var/turf/simulated/floor/F)
+	F.footstep_sound = sounds_wood
+	F.footstep_sound_barefoot = sounds_wood_barefoot
+	F.footstep_sound_claw = sounds_wood_claw
 
 /obj/item/stack/tile/wood/build(turf/S as turf)
 	if(S.air)
@@ -106,6 +118,12 @@
 	max_amount = 60
 
 	material = "fabric"
+	floor_thermal_material = /datum/thermal_material/fabric
+
+/obj/item/stack/tile/carpet/set_floor_footsteps(var/turf/simulated/floor/F)
+	F.footstep_sound = sounds_carpet
+	F.footstep_sound_barefoot = sounds_carpet_barefoot
+	F.footstep_sound_claw = sounds_carpet_barefoot
 
 /obj/item/stack/tile/carpet/shag
 	name = "length of shag carpet"
@@ -119,7 +137,7 @@
 	desc = "A piece of arcade carpet. It has a snazzy space theme."
 	icon_state = "tile-arcade"
 	w_class = W_CLASS_MEDIUM
-	w_class = RECYK_FABRIC
+	w_type = RECYK_FABRIC
 	flammable = TRUE
 	force = 1.0
 	throwforce = 1.0
@@ -129,6 +147,7 @@
 	siemens_coefficient = 0 //no conduct
 	max_amount = 60
 	material = "fabric"
+	floor_thermal_material = /datum/thermal_material/fabric
 
 /obj/item/stack/tile/slime
 	name = "tile of slime"

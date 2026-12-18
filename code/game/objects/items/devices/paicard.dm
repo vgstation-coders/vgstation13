@@ -24,6 +24,9 @@
 
 /obj/item/device/paicard/Destroy()
 	paicard_list.Remove(src)
+	var/atom/movable/host = loc
+	if(istype(host) && host.integratedpai == src)
+		host.on_pai_card_destroyed(src)
 	//Will stop people throwing friend pAIs into the singularity so they can respawn
 	if(!isnull(pai))
 		pai.death(0)
@@ -103,7 +106,8 @@
 		attack_self(usr)
 	if(href_list["wires"])
 		var/t1 = text2num(href_list["wires"])
-		if(pai.radio)
+		// Only the wires the menu above offers.
+		if(pai?.radio && (t1 == WIRE_RECEIVE || t1 == WIRE_TRANSMIT))
 			pai.radio.wires.CutWireIndex(t1)
 		attack_self(usr)
 	if(href_list["setlaws"])
@@ -177,6 +181,14 @@
 
 /obj/item/device/paicard/proc/removeNotification()
 	overlays.Cut()
+
+// The holder using the card on a target. The machinery flag gate is the caller's check.
+/obj/item/device/paicard/proc/try_wirejack(var/atom/A, var/mob/user)
+	if(!pai || !A)
+		return FALSE
+	if(!A.can_wirejack(pai))
+		return FALSE
+	return pai.start_wirejack(A, user)
 
 /obj/item/device/paicard/emp_act(severity)
 	pai?.emp_act(severity)

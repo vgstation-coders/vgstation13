@@ -70,7 +70,8 @@ var/updated_stats = 0
 	if(href_list["asset_cache_confirm_arrival"])
 //		to_chat(src, "ASSET JOB [href_list["asset_cache_confirm_arrival"]] ARRIVED.")
 		var/job = text2num(href_list["asset_cache_confirm_arrival"])
-		completed_asset_jobs += job
+		completed_asset_jobs += job // send_asset() looks for the number
+		asset_cache_confirm_arrival(href_list["asset_cache_confirm_arrival"]) // The browse queue flushes look for "[job]", and waited out their timeout without it
 		return
 
 	if(href_list["_src_"] == "chat") // Oh god the ping hrefs.
@@ -232,11 +233,10 @@ var/updated_stats = 0
 		world.update_status()
 	//Admin Authorisation
 	var/static/list/localhost_addresses = list("127.0.0.1","::1")
-	if(config.localhost_autoadmin)
+	holder = admin_datums[ckey]
+	if(!holder && config.localhost_autoadmin)
 		if((!address && !world.port) || (address in localhost_addresses))
 			holder = new /datum/admins("Host", R_HOST, src.ckey)
-	else
-		holder = admin_datums[ckey]
 
 	if(holder)
 		if(prefs.get_pref(/datum/preference_setting/binary_flag/toggles) & AUTO_DEADMIN)
@@ -543,11 +543,12 @@ var/updated_stats = 0
 
 /client/verb/resend_resources()
 	set name = "Resend Resources"
-	set desc = "Re-send resources for NanoUI. May help those with NanoUI issues."
+	set desc = "Re-send interface resources. May help those with missing window assets."
 	set category = "OOC"
 
-	to_chat(usr, "<span class='notice'>Re-sending NanoUI resources.  This may result in lag.</span>")
-	nanomanager.send_resources(src)
+	to_chat(usr, "<span class='notice'>Re-sending interface resources.  This may result in lag.</span>")
+	var/datum/tg_asset/nanoui/nano_assets = get_tg_asset_datum(/datum/tg_asset/nanoui)
+	nano_assets.send_all(src)
 	send_html_resources()
 
 //send resources to the client. It's here in its own proc so we can move it around easiliy if need be
@@ -565,10 +566,6 @@ var/updated_stats = 0
 		if(src in clients) //Did we log out before we reached this part of the function?
 			send_html_resources()
 
-	// Send NanoUI resources to this client
-	spawn()
-		if(src in clients) //Did we log out before we reached this part of the function?
-			nanomanager.send_resources(src)
 
 // Sends resources to the client asynchronously.
 /client/proc/preload_resource(var/rsc)

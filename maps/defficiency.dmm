@@ -13060,6 +13060,10 @@
 	dir = 4
 	},
 /obj/machinery/light/small,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor/carpet,
 /area/hallway/secondary/entry)
 "azZ" = (
@@ -36160,6 +36164,10 @@
 /obj/structure/cable/yellow{
 	d2 = 4;
 	icon_state = "0-4"
+	},
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
 	},
 /turf/simulated/floor/carpet,
 /area/crew_quarters/bar)
@@ -72393,6 +72401,10 @@
 /obj/machinery/light{
 	dir = 4
 	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor,
 /area/bridge)
 "cID" = (
@@ -93657,6 +93669,7 @@
 /area/centcom/holding)
 "dBz" = (
 /obj/machinery/vending/cigarette,
+/obj/structure/fence/east,
 /turf/unsimulated/floor/grass,
 /area/centcom/holding)
 "dBA" = (
@@ -110191,6 +110204,10 @@
 /area/engineering/supermatter_room)
 "kXi" = (
 /obj/machinery/computer/shuttle_control/exploration,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "kZK" = (
@@ -110506,6 +110523,18 @@
 	},
 /turf/simulated/floor/plating,
 /area/shuttle/escape_pod2)
+"nAT" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
+/turf/simulated/floor{
+	icon_state = "bluecorner"
+	},
+/area/hallway/primary/aft)
 "nEt" = (
 /obj/structure/cable/yellow{
 	d1 = 1;
@@ -110519,6 +110548,15 @@
 /obj/abstract/map/spawner/floorpill,
 /turf/simulated/floor/plating,
 /area/maintenance/maintcentral)
+"nEG" = (
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "caution"
+	},
+/area/hallway/primary/central)
 "nGx" = (
 /obj/structure/cable/yellow{
 	d1 = 1;
@@ -111108,6 +111146,13 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/fpmaint2)
+"ryW" = (
+/obj/structure/bed/chair/wood/wings{
+	dir = 8
+	},
+/obj/structure/fence/east,
+/turf/unsimulated/floor/mars/air,
+/area/centcom/holding)
 "rAl" = (
 /obj/effect/decal/warning_stripes/siding/gold{
 	dir = 10
@@ -224962,7 +225007,7 @@ crO
 cdV
 ctS
 csV
-cwg
+nAT
 cxy
 cxy
 czK
@@ -229431,7 +229476,7 @@ bne
 bur
 bpJ
 biq
-bsf
+nEG
 bpL
 buo
 bvD
@@ -418351,7 +418396,7 @@ dAb
 dAk
 dAk
 dAb
-dAb
+ryW
 dBz
 dBN
 dBN
@@ -418853,8 +418898,8 @@ dAg
 dAk
 dAW
 dBm
-dBm
-dBm
+dAg
+dAg
 dBM
 dBV
 dBV

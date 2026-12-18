@@ -5,7 +5,7 @@
 	var/specific_heat = 20	// J/(mol*K)
 	var/molar_mass = 0.032	// kg/mol
 
-	var/list/tile_overlay = null //The overlay to draw over tiles containing this gas if it is visible. Can be anything that the overlays list will accept.
+	var/list/tile_overlay = null //Variants of /obj/effect/overlay/gas_overlay to draw over tiles containing this gas if it is visible. Each tile picks one.
 	var/overlay_limit = null //If the molar_density of this gas in a zone is strictly greater than this number, it is visible.
 
 	var/flags = 0

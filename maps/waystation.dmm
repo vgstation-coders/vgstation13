@@ -19259,6 +19259,13 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/astarboardsolar)
+"eDO" = (
+/obj/structure/bed/chair/wood/wings{
+	dir = 8
+	},
+/obj/structure/fence/east,
+/turf/unsimulated/floor/mars/air,
+/area/centcom/holding)
 "eDP" = (
 /obj/machinery/door/airlock/glass_research{
 	name = "Robotics Laboratory";
@@ -54819,6 +54826,10 @@
 /obj/machinery/light{
 	dir = 4
 	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "bluecorner"
 	},
@@ -60267,6 +60278,7 @@
 /area/centcom/holding)
 "oDg" = (
 /obj/machinery/vending/cigarette,
+/obj/structure/fence/east,
 /turf/unsimulated/floor/grass,
 /area/centcom/holding)
 "oDn" = (
@@ -74643,6 +74655,10 @@
 /obj/machinery/light{
 	dir = 8
 	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "tRo" = (
@@ -77520,6 +77536,15 @@
 	icon_state = "whitegreen"
 	},
 /area/medical/medbay)
+"vmr" = (
+/obj/structure/bed/chair,
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor,
+/area/hallway/secondary/exit{
+	name = "\improper Central Terminal"
+	})
 "vmD" = (
 /turf/simulated/wall,
 /area/vox_trading_post/gardens)
@@ -181937,7 +181962,7 @@ loH
 sbY
 cks
 cca
-csa
+vmr
 aQt
 rjr
 ftS
@@ -392910,7 +392935,7 @@ nYM
 oaJ
 oaJ
 nYM
-nYM
+eDO
 oDg
 oGu
 oGu
@@ -393412,8 +393437,8 @@ nZb
 oaJ
 otQ
 ovQ
-ovQ
-ovQ
+nZb
+nZb
 oGS
 oLx
 oLx

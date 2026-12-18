@@ -145,7 +145,7 @@
 	rotate_ccw()
 
 /obj/structure/bed/chair/relayface(var/mob/living/user, direction) //ALSO for vehicles!
-	if(!rotates_anchored || user.incapacitated())
+	if((anchored && !rotates_anchored) || user.incapacitated())
 		return
 	change_dir(direction)
 	return 1
@@ -725,6 +725,8 @@
 	icon_state = "handrail"
 	sheet_amt = 2
 	anchored = 1
+	rotates_anchored = FALSE
+	mob_lock_type = /datum/locking_category/buckle/chair/handrail
 
 /obj/structure/bed/chair/handrail/attackby(var/obj/item/weapon/W, var/mob/user)
 	if(W.is_wrench(user))
@@ -758,28 +760,57 @@
 		return
 	. = ..()
 
+/obj/structure/bed/chair/handrail/buckle_mob(mob/M, mob/user)
+	if(!anchored)
+		if(Adjacent(user))
+			to_chat(user, "<span class='warning'>\The [src] isn't secured to the floor.</span>")
+		return
+	return ..()
+
 /obj/structure/bed/chair/handrail/AltClick(mob/user as mob)
+	if(anchored)
+		return ..() // Bolted down: buckle in like any other chair
 	if(!Adjacent(user) || user.incapacitated())
 		return
 	rotate_ccw()
 
-/obj/structure/bed/chair/handrail/buckle_chair(mob/M,mob/user)
-	..()
-	var/y_shift = 0
-	var/x_shift = 0
-	switch(dir)
-		if(NORTH)
-			y_shift = -4
-		if(SOUTH)
-			y_shift = 4
-		if(EAST)
-			x_shift = -4
-		if(WEST)
-			x_shift = 4
-	M.pixel_x = initial(M.pixel_x) + x_shift
-	M.pixel_y = initial(M.pixel_y) + y_shift
+// Shifts buckled mobs towards the rail. Only atoms locked under this category are shifted,
+// and the shift follows the handrail when it turns or moves.
+/datum/locking_category/buckle/chair/handrail
+	var/list/applied_shifts = list() // atom => list(pixel_x, pixel_y) currently applied
 
-/obj/structure/bed/chair/handrail/unlock_atom(var/atom/movable/AM)
-	. = ..()
-	AM.pixel_x = initial(AM.pixel_x)
-	AM.pixel_y = initial(AM.pixel_y)
+/datum/locking_category/buckle/chair/handrail/update_lock(var/atom/movable/AM)
+	..()
+	remove_shift(AM)
+	var/x_shift = 0
+	var/y_shift = 0
+	switch(owner.dir)
+		if(NORTH)
+			y_shift = -4 * PIXEL_MULTIPLIER
+		if(SOUTH)
+			y_shift = 4 * PIXEL_MULTIPLIER
+		if(EAST)
+			x_shift = -4 * PIXEL_MULTIPLIER
+		if(WEST)
+			x_shift = 4 * PIXEL_MULTIPLIER
+	AM.pixel_x += x_shift
+	AM.pixel_y += y_shift
+	applied_shifts[AM] = list(x_shift, y_shift)
+
+/datum/locking_category/buckle/chair/handrail/unlock(var/atom/movable/AM)
+	..()
+	remove_shift(AM)
+
+/datum/locking_category/buckle/chair/handrail/proc/remove_shift(var/atom/movable/AM)
+	if(!applied_shifts)
+		return
+	var/list/shift = applied_shifts[AM]
+	if(!shift)
+		return
+	AM.pixel_x -= shift[1]
+	AM.pixel_y -= shift[2]
+	applied_shifts -= AM
+
+/datum/locking_category/buckle/chair/handrail/Destroy()
+	applied_shifts = null
+	..()

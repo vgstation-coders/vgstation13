@@ -101,7 +101,7 @@
 		to_chat(C, "You turn \the [H] off.")
 	else
 		C.apply_hud(H)
-		to_chat(C, "You turn \the [H] off.")
+		to_chat(C, "You turn \the [H] on.")
 	C.handle_regular_hud_updates()
 
 //This is for harm labels blocking your vision. It also will stop most huds...

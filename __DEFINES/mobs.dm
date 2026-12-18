@@ -56,3 +56,7 @@
 #define SLIME_ADULT 2
 
 #define MONKEY_ANIM_TIME 22
+
+// Typing indicator icon states in icons/mob/talk.dmi
+#define TYPING_INDICATOR_DEFAULT "talking"
+#define TYPING_INDICATOR_SILICON "hR0"

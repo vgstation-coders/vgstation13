@@ -40,6 +40,10 @@
 	. = ..()
 	change_sight(adding = SEE_MOBS)
 
+// Every alien body knows Xenomorph from New(); the player's own languages are the rest.
+/mob/living/carbon/alien/innate_languages()
+	return list(all_languages[LANGUAGE_XENO])
+
 /mob/living/carbon/alien/update_perception()
 	if(!client)
 		return

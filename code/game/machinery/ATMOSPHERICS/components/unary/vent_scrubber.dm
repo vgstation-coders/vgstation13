@@ -64,13 +64,13 @@
 	if (!id_tag)
 		assign_uid()
 		id_tag = num2text(uid)
-	if(ticker && ticker.current_state == 3)//if the game is running
-		//src.initialize()
-		src.broadcast_status()
 	for(var/gas_id in XGM.gases)
 		scrubbed_gases[gas_id] = FALSE
 	for(var/gas_id in default_scrubbed_gases)
 		scrubbed_gases[gas_id] = TRUE
+	if(ticker && ticker.current_state == GAME_STATE_PLAYING)//if the game is running
+		//src.initialize()
+		src.broadcast_status()
 
 /obj/machinery/atmospherics/unary/vent_scrubber/update_icon()
 	overlays = null

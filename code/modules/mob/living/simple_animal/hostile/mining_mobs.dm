@@ -139,37 +139,24 @@
 	drop_stack(/obj/item/stack/ore/diamond, loc, 2)
 	..(gibbed)
 
+/obj/item/asteroid
+	//Monster hide plating data, read by /obj/item/clothing/proc/reinforce_with_hide()
+	var/reinforce_flag = 0 //clothing_flags bit the clothing needs
+	var/reinforce_clears = 0 //clothing_flags bits this hide locks out
+	var/list/reinforce_armor = list() //armor key -> list("step" = amount, "cap" = maximum)
+	var/reinforce_sprite_suffix = null //sprite suffix, e.g. "goliath"
+	var/reinforce_message = null //what the plating improves, used in the to_chat message
+
 /obj/item/asteroid/basilisk_hide
 	name = "basilisk hide"
 	desc = "Diamond-studded hide."
 	icon = 'icons/obj/items.dmi'
 	icon_state = "basilisk_hide"
-
-/obj/item/asteroid/basilisk_hide/afterattack(atom/target, mob/user, proximity_flag)
-	if(!(proximity_flag && istype(target, /obj/item/clothing)))
-		return
-	var/obj/item/clothing/C = target
-	if(!(C.clothing_flags & BASILISK_REINFORCEABLE))
-		return
-
-	C.clothing_flags &= ~HIVELORD_REINFORCEABLE
-	C.clothing_flags &= ~GOLIATH_REINFORCEABLE
-
-	var/current_armor = C.armor
-	C.hidecount++
-	if(current_armor["laser"] < 30)
-		current_armor["laser"] = min(current_armor["laser"] + 5, 30)
-		to_chat(user, "<span class='info'>You strengthen [target], improving its dissipation of lasers.</span>")
-		qdel(src)
-	else
-		to_chat(user, "<span class='info'>You can't improve [C] any further.</span>")
-	if(has_icon(C.icon, "[initial(C.item_state)]_basilisk[C.hidecount]"))
-		C.name = "reinforced [initial(C.name)]"
-		C.item_state = "[initial(C.item_state)]_basilisk[C.hidecount]"
-		C.icon_state = "[initial(C.icon_state)]_basilisk[C.hidecount]"
-		C._color = "mining_basilisk[C.hidecount]"
-	if(user.is_wearing_item(C))
-		user.regenerate_icons()
+	reinforce_flag = BASILISK_REINFORCEABLE
+	reinforce_clears = HIVELORD_REINFORCEABLE|GOLIATH_REINFORCEABLE
+	reinforce_armor = list("laser" = list("step" = BASILISK_HIDE_ARMOR_STEP, "cap" = BASILISK_HIDE_ARMOR_CAP))
+	reinforce_sprite_suffix = "basilisk"
+	reinforce_message = "dissipation of lasers"
 
 /mob/living/simple_animal/hostile/asteroid/goldgrub
 	name = "goldgrub"
@@ -408,6 +395,13 @@
 	desc = "All that remains of a hivelord, it seems to be what allows it to break pieces of itself off without being hurt... its healing properties will soon become inert if not used quickly. Try not to think about what you're eating."
 	icon = 'icons/obj/food.dmi'
 	icon_state = "boiledrorocore"
+	reinforce_flag = HIVELORD_REINFORCEABLE
+	reinforce_clears = GOLIATH_REINFORCEABLE|BASILISK_REINFORCEABLE
+	reinforce_armor = list(
+		"bio" = list("step" = HIVELORD_HIDE_ARMOR_STEP, "cap" = HIVELORD_HIDE_ARMOR_BIO_CAP),
+		"rad" = list("step" = HIVELORD_HIDE_ARMOR_STEP, "cap" = HIVELORD_HIDE_ARMOR_RAD_CAP))
+	reinforce_sprite_suffix = "hivelord"
+	reinforce_message = "resistance against biological and radiological attacks"
 	var/inert = 0
 	var/time_left = 1200 //deciseconds
 	var/last_process
@@ -452,33 +446,6 @@
 		return consume(user, M)
 	else
 		return ..()
-
-/obj/item/asteroid/hivelord_core/afterattack(atom/target, mob/user, proximity_flag)
-	if(!(proximity_flag && istype(target, /obj/item/clothing)))
-		return
-	var/obj/item/clothing/C = target
-	if(!(C.clothing_flags & HIVELORD_REINFORCEABLE))
-		return
-
-	C.clothing_flags &= ~GOLIATH_REINFORCEABLE
-	C.clothing_flags &= ~BASILISK_REINFORCEABLE
-
-	var/current_armor = C.armor
-	C.hidecount++
-	if(current_armor["bio"] < 100 || current_armor["rad"] < 50)
-		current_armor["bio"] = min(current_armor["bio"] + 10, 100)
-		current_armor["rad"] = min(current_armor["rad"] + 10, 50)
-		to_chat(user, "<span class='info'>You strengthen [target], improving its resistance against biological and radiological attacks.</span>")
-		qdel(src)
-	else
-		to_chat(user, "<span class='info'>You can't improve [C] any further.</span>")
-	if(has_icon(C.icon, "[initial(C.item_state)]_hivelord[C.hidecount]"))
-		C.name = "reinforced [initial(C.name)]"
-		C.item_state = "[initial(C.item_state)]_hivelord[C.hidecount]"
-		C.icon_state = "[initial(C.icon_state)]_hivelord[C.hidecount]"
-		C._color = "mining_hivelord[C.hidecount]"
-	if(user.is_wearing_item(C))
-		user.regenerate_icons()
 
 /obj/item/asteroid/hivelord_core/attack_self(mob/user as mob)
 	if (iscarbon(user))
@@ -702,32 +669,11 @@
 	icon = 'icons/obj/items.dmi'
 	icon_state = "goliath_hide"
 	w_class = W_CLASS_MEDIUM
-
-/obj/item/asteroid/goliath_hide/afterattack(atom/target, mob/user, proximity_flag)
-	if(!(proximity_flag && istype(target, /obj/item/clothing)))
-		return
-	var/obj/item/clothing/C = target
-	if(!(C.clothing_flags & GOLIATH_REINFORCEABLE))
-		return
-
-	C.clothing_flags &= ~HIVELORD_REINFORCEABLE
-	C.clothing_flags &= ~BASILISK_REINFORCEABLE
-
-	var/current_armor = C.armor
-	C.hidecount++
-	if(current_armor["melee"] < 90)
-		current_armor["melee"] = min(current_armor["melee"] + 10, 90)
-		to_chat(user, "<span class='info'>You strengthen [target], improving its resistance against melee attacks.</span>")
-		qdel(src)
-	else
-		to_chat(user, "<span class='info'>You can't improve [C] any further.</span>")
-	if(has_icon(C.icon, "[initial(C.item_state)]_goliath[C.hidecount]"))
-		C.name = "reinforced [initial(C.name)]"
-		C.item_state = "[initial(C.item_state)]_goliath[C.hidecount]"
-		C.icon_state = "[initial(C.icon_state)]_goliath[C.hidecount]"
-		C._color = "mining_goliath[C.hidecount]"
-	if(user.is_wearing_item(C))
-		user.regenerate_icons()
+	reinforce_flag = GOLIATH_REINFORCEABLE
+	reinforce_clears = HIVELORD_REINFORCEABLE|BASILISK_REINFORCEABLE
+	reinforce_armor = list("melee" = list("step" = GOLIATH_HIDE_ARMOR_STEP, "cap" = GOLIATH_HIDE_ARMOR_CAP))
+	reinforce_sprite_suffix = "goliath"
+	reinforce_message = "resistance against melee attacks"
 
 /mob/living/simple_animal/hostile/asteroid/goliath/david
 	name = "david"

@@ -11030,7 +11030,9 @@
 	},
 /area/crew_quarters/locker)
 "axz" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /turf/simulated/wall,
 /area/crew_quarters/locker)
 "axA" = (
@@ -14085,7 +14087,9 @@
 /turf/simulated/wall,
 /area/lawoffice)
 "aEn" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /obj/structure/sign/directions/security{
 	dir = 4;
 	pixel_y = -6
@@ -46344,7 +46348,9 @@
 /turf/simulated/floor,
 /area/hallway/primary/port)
 "bMk" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /obj/structure/sign/directions/security{
 	dir = 4;
 	pixel_y = -6
@@ -49775,7 +49781,9 @@
 /turf/simulated/wall/r_wall,
 /area/turret_protected/ai)
 "bSr" = (
-/obj/structure/sign/directions/evac,
+/obj/structure/sign/directions/evac{
+	dir = 1
+	},
 /obj/structure/sign/directions/medical{
 	dir = 8;
 	pixel_y = 6
@@ -63223,7 +63231,7 @@
 /area/engineering/mechanics)
 "cqj" = (
 /obj/structure/sign/directions/evac{
-	dir = 8
+	dir = 1
 	},
 /obj/structure/sign/directions/security{
 	dir = 4;
@@ -84324,6 +84332,7 @@
 /area/centcom/holding)
 "djW" = (
 /obj/machinery/vending/cigarette,
+/obj/structure/fence/east,
 /turf/unsimulated/floor/grass,
 /area/centcom/holding)
 "djX" = (
@@ -114018,6 +114027,13 @@
 /obj/machinery/crate_weigher,
 /turf/simulated/floor,
 /area/supply/storage)
+"prx" = (
+/obj/structure/bed/chair/wood/wings{
+	dir = 8
+	},
+/obj/structure/fence/east,
+/turf/unsimulated/floor/mars/air,
+/area/centcom/holding)
 "pDP" = (
 /obj/machinery/atmospherics/pipe/simple/cyan,
 /obj/structure/catwalk,
@@ -420807,7 +420823,7 @@ diA
 diH
 diH
 diA
-diA
+prx
 djW
 dkf
 dkf
@@ -421309,8 +421325,8 @@ diC
 diH
 djv
 djD
-djD
-djD
+diC
+diC
 dkg
 eOx
 eOx
