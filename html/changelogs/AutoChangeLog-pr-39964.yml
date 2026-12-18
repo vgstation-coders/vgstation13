@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Manuals that show a wiki page work again, and give you a link to read them
+    in your web browser.
