@@ -1,0 +1,9 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Importing a song on an instrument or synthesizer works again, and cancelling
+    no longer erases an instrument's song.
+- bugfix: Cargo orders are no longer lost when someone else uses the console while
+    you type the reason.
+- bugfix: Destroying a DNA scanner or mind machine in use no longer deletes or traps
+    whoever is inside.
