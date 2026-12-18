@@ -13,6 +13,12 @@
 	health = 20 //Relatively "strong" since it's hard to dismantle via brute force
 	var/broken = 0
 	var/grille_material = /obj/item/stack/rods
+	var/shock_overlay_duration = 2.5 SECONDS //How long the sparks overlay stays after a successful shock
+	var/shock_overlay_timer //Id of the timer that removes the sparks overlay, null when the overlay isn't showing
+
+/obj/structure/grille/Destroy()
+	clear_shock_overlay()
+	return ..()
 
 /obj/structure/grille/canSmoothWith()
 	return 1
@@ -45,6 +51,7 @@
 	relativewall() //update smoothing
 	if(health <= (0.25*initial(health)) && !broken) //Modular, 1/4th of original health. Do make sure the grille isn't broken!
 		broken = 1
+		clear_shock_overlay() //A broken grille isn't connected to the powernet anymore
 		icon_state = "[initial(icon_state)]-b"
 		setDensity(FALSE) //Not blocking anything anymore
 		new grille_material(get_turf(src)) //One rod set
@@ -264,10 +271,51 @@
 	if(C)
 		if(electrocute_mob(user, C, src, siemens_coeff))
 			spark(src)
+			show_shock_overlay()
 			return 1
 		else
 			return 0
 	return 0
+
+//Shows the sparks on the grille after a successful shock, a new shock restarts the countdown instead of adding another overlay
+/obj/structure/grille/proc/show_shock_overlay()
+	if(shock_overlay_timer)
+		deltimer(shock_overlay_timer)
+	else
+		overlays += get_shock_overlay()
+		start_shock_crackle()
+	shock_overlay_timer = addtimer(new /callback(src, nameof(src::clear_shock_overlay())), shock_overlay_duration, TIMER_STOPPABLE)
+
+/obj/structure/grille/proc/clear_shock_overlay()
+	if(!shock_overlay_timer)
+		return
+	deltimer(shock_overlay_timer)
+	shock_overlay_timer = null
+	overlays -= get_shock_overlay()
+	stop_shock_crackle()
+
+//Crackling that loops for as long as the arcs show. The emitter only exists while they do, so only shocked grilles pay for one
+/obj/structure/grille/proc/start_shock_crackle()
+	if(sound_emitter)
+		return
+	sound_emitter = new /datum/sound_emitter(src)
+	var/sound/crackle = sound()
+	crackle.file = 'sound/effects/eleczap.ogg'
+	crackle.repeat = 1
+	crackle.volume = 25
+	sound_emitter.add(crackle, "crackle")
+	sound_emitter.play("crackle")
+	sound_emitter.on_source_moved(src) //A new emitter has to announce itself, or listeners standing still nearby never hear it
+
+/obj/structure/grille/proc/stop_shock_crackle()
+	QDEL_NULL(sound_emitter)
+
+/obj/structure/grille/proc/get_shock_overlay()
+	var/static/image/shock_overlay
+	if(!shock_overlay)
+		shock_overlay = image('icons/effects/effects.dmi', icon_state = "electricity")
+		shock_overlay.plane = ABOVE_LIGHTING_PLANE //Unshaded
+	return shock_overlay
 
 /obj/structure/grille/fire_act(datum/gas_mixture/air, exposed_temperature, exposed_volume)
 	if(exposed_temperature > T0C + 1500)
