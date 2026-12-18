@@ -20,6 +20,7 @@
 #include "fbp.dm"
 #include "floor_surface.dm"
 #include "foam_dispenser.dm"
+#include "hailing.dm"
 #include "hexadecimal.dm"
 #include "hide_plating.dm"
 #include "highscores.dm"
