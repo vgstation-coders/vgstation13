@@ -44,7 +44,8 @@
 /obj/machinery/disposal/New()
 	..()
 	spawn(5)
-		handle_trunk()
+		if(!gcDestroyed) // A deleted bin has no turf to look for a trunk on
+			handle_trunk()
 
 
 /obj/machinery/disposal/proc/handle_trunk()

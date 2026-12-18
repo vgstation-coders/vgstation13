@@ -678,19 +678,14 @@
 // Disposal bin and compactor
 // ---------------------------------------------------------------------------
 
-// New() schedules handle_trunk() with spawn(5), which fires after the test has deleted the bin.
-// The tests call it themselves, so the deferred call is dropped once the bin is gone.
-/obj/machinery/disposal/unit_test/handle_trunk()
-	if(loc)
-		..()
-
-/obj/machinery/disposal/compactor/unit_test/handle_trunk()
-	if(loc)
-		..()
+// New() waits before it looks for a trunk. A runtime fails the test.
+/datum/unit_test/tgui_parity_b/disposal_deleted_early/start()
+	qdel(allocate(/obj/machinery/disposal))
+	sleep(6)
 
 /datum/unit_test/tgui_parity_b/disposal_bin/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/disposal/unit_test/machine = allocate(/obj/machinery/disposal/unit_test)
+	var/obj/machinery/disposal/machine = allocate(/obj/machinery/disposal)
 	// New() looks for the trunk from a spawn(); do it now instead of waiting for it.
 	machine.handle_trunk()
 	var/datum/tgui/ui = parity_ui(user, machine, "DisposalBin")
@@ -716,7 +711,7 @@
 
 /datum/unit_test/tgui_parity_b/compactor/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/disposal/compactor/unit_test/machine = allocate(/obj/machinery/disposal/compactor/unit_test)
+	var/obj/machinery/disposal/compactor/machine = allocate(/obj/machinery/disposal/compactor)
 	// New() looks for the trunk from a spawn(); do it now instead of waiting for it.
 	machine.handle_trunk()
 	var/datum/tgui/ui = parity_ui(user, machine, "DisposalBin")
@@ -869,7 +864,24 @@
 	TEST_ASSERT_EQUAL(parity_act(song, "modifyline", list("modifyline" = 1), ui), TRUE, "instrument modifyline: handled")
 	TEST_ASSERT_EQUAL(song.lines[1], "c", "instrument modifyline: unchanged when the prompt is dismissed")
 	TEST_ASSERT_EQUAL(parity_act(song, "import", list(), ui), TRUE, "instrument import: handled")
+	sleep(1) // An import replaces the lines in a spawn()
 	TEST_ASSERT_EQUAL(song.lines.len, 2, "instrument import: unchanged when the prompt is dismissed")
+
+// The song outlives a wait that its instrument doesn't. A runtime fails the test.
+/datum/unit_test/tgui_parity_b/instrument_destroyed/start()
+	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
+	var/obj/structure/piano/piano = allocate(/obj/structure/piano)
+	var/datum/song/song = piano.song
+	var/datum/tgui/ui = parity_ui(user, song, "Instrument")
+	TEST_ASSERT_EQUAL(song.can_edit(user), TRUE, "instrument destroyed: player can edit the song before")
+
+	song.lines = list("c")
+	TEST_ASSERT_EQUAL(parity_act(song, "play", list(), ui), TRUE, "instrument destroyed: playing")
+	sleep(1)
+	TEST_ASSERT_EQUAL(song.playing, 1, "instrument destroyed: still on the last note")
+	qdel(piano)
+	TEST_ASSERT_EQUAL(song.can_edit(user), FALSE, "instrument destroyed: nothing left to edit after")
+	sleep(song.tempo + 1) // playsong() ends and tries to update the window
 
 // The old custom status proc: restrained or lying users were read-only,
 // telekinetics reached the instrument at range, 2-4 tiles were not interactive
