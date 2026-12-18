@@ -427,6 +427,27 @@
 	if(ship.anchor != start_anchor)
 		fail("[S.name] didn't get back to [start_anchor?.name]")
 
+// BYOND shrinks the whole map to fit a screen icon that reaches past the view. The planet hangs from the view's bottom left tile,
+// so nothing in it can be bigger than the view.
+/datum/unit_test/planet_backdrop_fits_view
+	uses_test_area = FALSE
+
+/datum/unit_test/planet_backdrop_fits_view/start()
+	var/obj/abstract/screen/parallax/planet/P = new()
+	P.set_planet("lava")
+	if(!P.overlays.len)
+		fail("The lava planet has no surface")
+	if(!P.vis_contents.len)
+		fail("The lava planet has no moving parts")
+	var/list/drawn = list(P)
+	drawn += P.overlays
+	drawn += P.vis_contents
+	for(var/image/I as anything in drawn)
+		var/icon/drawn_icon = icon(I.icon, I.icon_state)
+		if(max(drawn_icon.Width(), drawn_icon.Height()) > 15 * WORLD_ICON_SIZE)
+			fail("The planet draws a [drawn_icon.Width()]x[drawn_icon.Height()] icon on the screen, which shrinks the map")
+	qdel(P)
+
 // Chart-only sectors (every station map's): ships are drawn on their way, but shuttles fly as they always did
 /datum/unit_test/overmap_chart_only
 	uses_test_area = FALSE // Datums, and the map's own chart

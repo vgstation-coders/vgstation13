@@ -254,37 +254,60 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 //Planet backdrop: a ship parked in a planet's orbit sees the planet behind the stars.
 //The surface stays still while its clouds drift and the sun circles it. Each moving part is a flat map
 //slid sideways by a layer filter and bent onto the ball by a displacement filter; clients animate the slide.
+//
+//BYOND shrinks the whole map to make room for a screen icon that reaches past the view. It counts from the tile in screen_loc
+//and ignores pixel offsets and transforms, so the planet hangs from the view's bottom left tile, and no icon in it is bigger
+//than the 15 tiles (480 pixels) from there. The surface is drawn in pieces, and the moving parts are drawn small and scaled up.
 
 #define PLANET_BACKDROP_SIZE 576 // Icon size of icons/turf/planet_backdrops.dmi
+#define PLANET_PIECE_SIZE 288 // The surface is drawn in pieces this big
+#define PLANET_PART_SIZE 480 // Icon size of icons/turf/planet_parts.dmi
+#define PLANET_PART_SCALE (PLANET_BACKDROP_SIZE / PLANET_PART_SIZE)
 #define PLANET_BACKDROP_X 3 // Where the planet's centre sits, in tiles from the middle of the screen
 #define PLANET_BACKDROP_Y -3
 #define PLANET_BACKDROP_SPEED 0.06 // Drifts much slower than the stars as the eye moves, so it looks far away
-#define PLANET_MAP_SCROLL 572 // Sliding a map of icons/turf/planet_maps.dmi from -this to +this takes it once round the planet
+#define PLANET_MAP_SCROLL (572 / PLANET_PART_SCALE) // Sliding a map of icons/turf/planet_maps.dmi from -this to +this takes it once round the planet
 #define PLANET_CLOUD_LAP (40 MINUTES)
 #define PLANET_DAY (30 MINUTES)
 
 /obj/abstract/screen/parallax/planet
 	name = "planet"
-	icon = 'icons/turf/planet_backdrops.dmi'
 	blend_mode = BLEND_OVERLAY // Covers what is behind it, where the star layers add
 	plane = ABOVE_PARALLAX_PLANE // Over the stars and the space dust, so neither shows through it
 	layer = AREA_LAYER - 0.5 // Under the cult's sky and the space hallucination on the same plane
+	var/planet_state = null // Icon state in icons/turf/planet_backdrops.dmi
 
 /obj/abstract/screen/parallax/planet/proc/set_planet(state)
-	if(state == icon_state)
+	if(state == planet_state)
 		return
-	icon_state = state
+	planet_state = state
 	// Every client's planet shows the same moving parts, so everybody sees the same clouds and time of day
+	var/static/list/surface_by_state = list()
 	var/static/list/parts_by_state = list()
 	if(!parts_by_state[state])
+		surface_by_state[state] = make_surface(state)
 		parts_by_state[state] = make_parts(state)
+	overlays = surface_by_state[state]
 	vis_contents.Cut()
 	vis_contents += parts_by_state[state]
+
+/// The planet's still surface, in pieces spread out by pixel offsets
+/obj/abstract/screen/parallax/planet/proc/make_surface(state)
+	. = list()
+	var/icon/surface = icon('icons/turf/planet_backdrops.dmi', state)
+	for(var/x = 0 to PLANET_BACKDROP_SIZE - 1 step PLANET_PIECE_SIZE)
+		for(var/y = 0 to PLANET_BACKDROP_SIZE - 1 step PLANET_PIECE_SIZE)
+			var/icon/piece = new(surface)
+			piece.Crop(x + 1, y + 1, x + PLANET_PIECE_SIZE, y + PLANET_PIECE_SIZE)
+			var/image/I = image(piece)
+			I.pixel_x = x
+			I.pixel_y = y
+			. += I
 
 /// The moving parts of a planet, bottom to top: clouds, sunlight, what glows at night, atmosphere
 /obj/abstract/screen/parallax/planet/proc/make_parts(state)
 	. = list()
-	var/static/list/backdrops = icon_states('icons/turf/planet_backdrops.dmi')
+	var/static/list/part_states = icon_states('icons/turf/planet_parts.dmi')
 	var/static/list/maps = icon_states('icons/turf/planet_maps.dmi')
 	// Atmosphere colours, as the planets were drawn
 	var/static/list/atmospheres = list(
@@ -295,14 +318,14 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 	if("clouds_[state]" in maps)
 		. += new /obj/abstract/screen/parallax/planet_part(null, "clouds_[state]", "mask", PLANET_CLOUD_LAP)
 	. += new /obj/abstract/screen/parallax/planet_part/sunlight(null, "sun", "mask", PLANET_DAY)
-	if("glow_[state]" in backdrops)
+	if("glow_[state]" in part_states)
 		. += new /obj/abstract/screen/parallax/planet_part/light(null, "sun", "glow_[state]", PLANET_DAY, night_glow)
-	if(("air_[state]" in backdrops) && atmospheres[state])
+	if(("air_[state]" in part_states) && atmospheres[state])
 		. += new /obj/abstract/screen/parallax/planet_part/light(null, "air", "air_[state]", PLANET_DAY, atmospheres[state])
 
 /// A moving part of the planet: a map from icons/turf/planet_maps.dmi slid once round the planet every period, cut to a mask
 /obj/abstract/screen/parallax/planet_part
-	icon = 'icons/turf/planet_backdrops.dmi'
+	icon = 'icons/turf/planet_parts.dmi'
 	icon_state = "blank"
 	blend_mode = BLEND_OVERLAY
 	plane = FLOAT_PLANE
@@ -313,9 +336,12 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 	var/slide = map_color ? filter(type = "layer", icon = filter_icon('icons/turf/planet_maps.dmi', map), x = -PLANET_MAP_SCROLL, color = map_color) : filter(type = "layer", icon = filter_icon('icons/turf/planet_maps.dmi', map), x = -PLANET_MAP_SCROLL)
 	filters = list(
 		slide,
-		filter(type = "displace", icon = filter_icon('icons/turf/planet_backdrops.dmi', "displace"), size = 127),
-		filter(type = "alpha", icon = filter_icon('icons/turf/planet_backdrops.dmi', mask)),
+		filter(type = "displace", icon = filter_icon('icons/turf/planet_parts.dmi', "displace"), size = 127 / PLANET_PART_SCALE),
+		filter(type = "alpha", icon = filter_icon('icons/turf/planet_parts.dmi', mask)),
 	)
+	// Scales about the middle of the icon, so it also moves to the middle of the planet
+	var/shift = (PLANET_BACKDROP_SIZE - PLANET_PART_SIZE) / 2
+	transform = matrix(PLANET_PART_SCALE, 0, shift, 0, PLANET_PART_SCALE, shift)
 	animate(filters[1], x = PLANET_MAP_SCROLL, time = period, loop = -1)
 	animate(x = -PLANET_MAP_SCROLL, time = 0)
 
@@ -335,7 +361,7 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 
 /obj/abstract/screen/parallax/planet_part/sunlight/New()
 	..()
-	filters += filter(type = "layer", icon = filter_icon('icons/turf/planet_backdrops.dmi', "white"), flags = FILTER_UNDERLAY)
+	filters += filter(type = "layer", icon = filter_icon('icons/turf/planet_parts.dmi', "white"), flags = FILTER_UNDERLAY)
 
 /// Light added on top: the atmosphere's rim and halo on the sunlit side, or what glows at night
 /obj/abstract/screen/parallax/planet_part/light
@@ -358,12 +384,15 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 	var/speed = PLANET_BACKDROP_SPEED * C.prefs.get_pref(/datum/preference_setting/numerical/parallax_speed)
 	var/drift_x = round((T.x - (vz.x_min + vz.x_max) / 2) * WORLD_ICON_SIZE * speed)
 	var/drift_y = round((T.y - (vz.y_min + vz.y_max) / 2) * WORLD_ICON_SIZE * speed)
-	// screen_loc places the icon's bottom left corner, and CENTER is the bottom left of the middle tile
-	var/offset = WORLD_ICON_SIZE / 2 - PLANET_BACKDROP_SIZE / 2
-	C.parallax_planet.screen_loc = "CENTER:[offset + PLANET_BACKDROP_X * WORLD_ICON_SIZE - drift_x],CENTER:[offset + PLANET_BACKDROP_Y * WORLD_ICON_SIZE - drift_y]"
+	// screen_loc places the planet's bottom left corner. CENTER-7 is the bottom left tile of the view, and the middle of the view is 7.5 tiles from there.
+	var/offset = 7.5 * WORLD_ICON_SIZE - PLANET_BACKDROP_SIZE / 2
+	C.parallax_planet.screen_loc = "CENTER-7:[offset + PLANET_BACKDROP_X * WORLD_ICON_SIZE - drift_x],CENTER-7:[offset + PLANET_BACKDROP_Y * WORLD_ICON_SIZE - drift_y]"
 	C.screen |= C.parallax_planet
 
 #undef PLANET_BACKDROP_SIZE
+#undef PLANET_PIECE_SIZE
+#undef PLANET_PART_SIZE
+#undef PLANET_PART_SCALE
 #undef PLANET_BACKDROP_X
 #undef PLANET_BACKDROP_Y
 #undef PLANET_BACKDROP_SPEED
