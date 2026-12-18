@@ -885,12 +885,15 @@ Use this proc preferably at the end of an equipment loadout
 		//END HUMAN
 /mob/proc/reset_view(atom/A)
 	if (client)
+		var/old_eye = client.eye
 		if (A)
 			client.perspective = EYE_PERSPECTIVE
 			client.eye = A
 		else
 			client.eye = client.mob
 			client.perspective = MOB_PERSPECTIVE
+		if(client.eye != old_eye && hud_used) // What is behind space depends on where the eye is
+			client.update_special_views()
 
 /mob/proc/show_inv(mob/user as mob)
 	user.set_machine(src)
