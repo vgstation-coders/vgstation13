@@ -89,25 +89,109 @@ var/list/shuttle_log = list()
 
 	light_color = LIGHT_COLOR_BLUE
 
-/obj/machinery/computer/communications/Topic(href, href_list)
-	if(..(href, href_list))
+/obj/machinery/computer/communications/attack_paw(var/mob/user as mob)
+	return src.attack_hand(user)
+
+/obj/machinery/computer/communications/attack_hand(var/mob/user as mob)
+	if(..(user))
 		return
 
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
+	if (!ignore_station_z_check && !(src.z in list(map.zMainStation, map.zCentcomm)))
+		to_chat(user, "<span class='danger'>Unable to establish a connection: </span>You're too far away from the station!")
+		return
+
+	tgui_interact(user)
+
+
+
+/obj/machinery/computer/communications/tgui_interact(mob/user, datum/tgui/ui)
+	if(user.stat && !isAdminGhost(user))
+		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "Communications", "Communications Console")
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/computer/communications/ui_data(mob/user)
+	var/list/data = list()
+	data["is_ai"] = issilicon(user)
+	data["menu_state"] = data["is_ai"] ? ai_menu_state : menu_state
+	data["emagged"] = emagged
+	data["authenticated"] = (isAdminGhost(user) ? AUTH_CAPT : authenticated)
+	var/current_screen = getMenuState(user)
+	if(current_screen == COMM_SCREEN_SHUTTLE_LOG)
+		data["shuttle_log"] = list()
+		for(var/entry in shuttle_log)
+			data["shuttle_log"] += list(list("text" = entry))
+	data["screen"] = current_screen
+
+	data["stat_display"] = list(
+		"type" = display_type,
+		"line_1" = (stat_msg1 ? stat_msg1 : "-----"),
+		"line_2" = (stat_msg2 ? stat_msg2 : "-----"),
+		"presets" = list(
+			list("name" = "blank", "label" = "Clear", "desc" = "Blank slate"),
+			list("name" = "shuttle", "label" = "Shuttle ETA", "desc" = "Display how much time is left."),
+			list("name" = "message", "label" = "Message", "desc" = "A custom message.")
+		),
+		"alerts" = list(
+			list("alert" = "default", "label" = "Nanotrasen", "desc" = "Oh god."),
+			list("alert" = "redalert", "label" = "Red Alert", "desc" = "Nothing to do with communists."),
+			list("alert" = "lockdown", "label" = "Lockdown", "desc" = "Let everyone know they're on lockdown."),
+			list("alert" = "biohazard", "label" = "Biohazard", "desc" = "Great for virus outbreaks and parties.")
+		)
+	)
+	data["security_level"] = security_level
+	data["str_security_level"] = get_security_level()
+	data["levels"] = list(
+		list("id" = SEC_LEVEL_GREEN, "name" = "Green"),
+		list("id" = SEC_LEVEL_BLUE, "name" = "Blue")
+	)
+	data["portopen"] = ports_open
+	data["ert_sent"] = sentStrikeTeams(TEAM_ERT)
+	data["exploration_terminated"] = SSmapping.scanning_disabled
+
+	var/list/msg_data = list()
+	for(var/i=1;i<=src.messagetext.len;i++)
+		var/list/cur_msg = list()
+		cur_msg["title"] = messagetitle[i]
+		cur_msg["body"] = messagetext[i]
+		cur_msg["id"] = i
+		msg_data += list(cur_msg)
+	data["messages"] = msg_data
+	data["current_message"] = data["is_ai"] ? aicurrmsg : currmsg
+
+	var/list/shuttle = list()
+	shuttle["on"] = emergency_shuttle.online
+	if (emergency_shuttle.online && emergency_shuttle.location==0)
+		var/timeleft = emergency_shuttle.timeleft()
+		shuttle["eta"] = "[timeleft / 60 % 60]:[add_zero(num2text(timeleft % 60), 2)]"
+	shuttle["pos"] = emergency_shuttle.location
+	shuttle["can_recall"] = !(recall_time_limit && world.time >= recall_time_limit)
+	shuttle["call_label"] = map.shuttle_call_label
+	shuttle["cancel_label"] = map.shuttle_cancel_label
+
+	data["shuttle"] = shuttle
+
+	data["is_odyssey"] = (map.nameShort == "odyssey" || map.nameShort == "theseus")
+	data["defcon_1_enabled"] = defcon_1_enabled
+	data["last_shipment_time"] = last_shipment_time
+	data["next_shipment_time"] = next_shipment_time
+	return data
+
+/obj/machinery/computer/communications/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
 	if (!ignore_station_z_check && !(src.z in list(map.zMainStation,map.zCentcomm)))
 		to_chat(usr, "<span class='danger'>Unable to establish a connection: </span>You're too far away from the station!")
-		return
+		return TRUE
 
 	usr.set_machine(src)
 
-	if(!href_list["operation"])
-		return
-	switch(href_list["operation"])
-		// main interface
+	switch(action)
 		if("main")
 			setMenuState(usr,COMM_SCREEN_MAIN)
 		if("login")
@@ -116,49 +200,46 @@ var/list/shuttle_log = list()
 				authenticated = AUTH_HEAD
 				if(access_captain in M.GetAccess())
 					authenticated = AUTH_CAPT
-			if(emagged) //Login regardless if you have an ID
+			if(emagged)
 				authenticated = AUTH_CAPT
 		if("logout")
 			authenticated = UNAUTH
 			setMenuState(usr,COMM_SCREEN_MAIN)
 
-		// Blob stuff
 		if ("request_supplies")
-			if (!defcon_1_enabled) // Href exploits
+			if (!defcon_1_enabled)
 				return FALSE
 			if (world.time < last_transfer_time + blob_transfer_delay)
 				say("Unable to send more supplies at this time. Telecrystals stil re-aligning.")
 				alert_noise("buzz")
 				return FALSE
-			if (!href_list["supplies"]) // No supplies to send, schade
+			if (!params["supplies"])
 				return FALSE
 
 			last_transfer_time = world.time
 			last_shipment_time = worldtime2text()
 			next_shipment_time = add_minutes(last_shipment_time, 5)
-			send_supplies(href_list["supplies"])
+			send_supplies(params["supplies"])
 
-		// ALART LAVUL
 		if("changeseclevel")
 			setMenuState(usr,COMM_SCREEN_SECLEVEL)
 
 		if("newalertlevel")
 			if(issilicon(usr) && !is_malf_owner(usr))
-				return
-			tmp_alertlevel = text2num(href_list["level"])
+				return TRUE
+			tmp_alertlevel = text2num(params["level"])
 			var/mob/M = usr
 			if (allowed(M) || emagged)
-				if(isAdminGhost(usr) || (access_heads in M.GetAccess()) || emagged) //Let heads change the alert level. Works while emagged
+				if(isAdminGhost(usr) || (access_heads in M.GetAccess()) || emagged)
 					var/old_level = security_level
 					if(!tmp_alertlevel)
 						tmp_alertlevel = SEC_LEVEL_GREEN
 					if(tmp_alertlevel < SEC_LEVEL_GREEN)
 						tmp_alertlevel = SEC_LEVEL_GREEN
 					if(tmp_alertlevel > SEC_LEVEL_BLUE)
-						tmp_alertlevel = SEC_LEVEL_BLUE //Cannot engage delta with this
+						tmp_alertlevel = SEC_LEVEL_BLUE
 					set_security_level(tmp_alertlevel)
 					if(security_level != old_level)
-						//Only notify the admins if an actual change happened
 						log_game("[key_name(usr)] has changed the security level to [get_security_level()].")
 						message_admins("[key_name_admin(usr)] has changed the security level to [get_security_level()].")
 						switch(security_level)
@@ -177,78 +258,78 @@ var/list/shuttle_log = list()
 		if("announce")
 			if(authenticated==AUTH_CAPT && !(issilicon(usr) && !is_malf_owner(usr)))
 				if(message_cooldown)
-					return
-				var/input = stripped_message(usr, "Please choose a message to announce to the station crew.", "Priority Announcement")
+					return TRUE
+				var/input = strip_html_simple(tgui_input_text(usr, "Please choose a message to announce to the station crew.", "Priority Announcement", "", MAX_MESSAGE_LEN, TRUE, FALSE), MAX_MESSAGE_LEN)
 				if(message_cooldown || !input || (!usr.Adjacent(src) && !issilicon(usr)))
-					return
-				captain_announce(input)//This should really tell who is, IE HoP, CE, HoS, RD, Captain
+					return TRUE
+				captain_announce(input)
 				var/turf/T = get_turf(usr)
 				log_say("[key_name(usr)] (@[T.x],[T.y],[T.z]) has made a Comms Console announcement: [input]")
 				message_admins("[key_name_admin(usr)] has made a Comms Console announcement.", 1)
 				message_cooldown = 1
-				spawn(600)//One minute cooldown
+				spawn(600)
 					message_cooldown = 0
 
 		if("emergency_screen")
 			if(!authenticated)
 				to_chat(usr, "<span class='warning'>You do not have clearance to use this function.</span>")
-				return
+				return TRUE
 			setMenuState(usr,COMM_SCREEN_ERT)
-			return
+			return TRUE
 		if("request_emergency_team")
 			if(!map.linked_to_centcomm)
 				to_chat(usr, "<span class='danger'>Error: No connection can be made to central command.</span>")
-				return
+				return TRUE
 			if(menu_state != COMM_SCREEN_ERT)
-				return //Not on the right screen.
+				return TRUE
 			if ((!(ticker) || emergency_shuttle.location))
 				to_chat(usr, "<span class='warning'>Warning: The evac shuttle has already arrived.</span>")
-				return
+				return TRUE
 
 			if(!universe.OnShuttleCall(usr))
 				to_chat(usr, "<span class='notice'>\The [src.name] cannot establish a bluespace connection.</span>")
-				return
+				return TRUE
 
 			if(sentStrikeTeams(TEAM_DEATHSQUAD))
 				to_chat(usr, "<span class='warning'>PKI AUTH ERROR: SERVER REPORTS BLACKLISTED COMMUNICATION KEY PLEASE CONTACT SERVICE TECHNICIAN</span>")
-				return
+				return TRUE
 
 			if(sentStrikeTeams(TEAM_ERT))
 				to_chat(usr, "<span class='notice'>Central Command has already dispatched a Response Team to [station_name()]</span>")
-				return
+				return TRUE
 
 			if(!(get_security_level() in list("red", "delta")))
 				to_chat(usr, "<span class='notice'>The station must be in an emergency to request a Response Team.</span>")
-				return
+				return TRUE
 			if(!authenticated || issilicon(usr))
 				to_chat(usr, "<span class='warning'>\The [src.name]'s screen flashes, \"Access Denied\".</span>")
-				return
+				return TRUE
 
-			var/response = alert(usr,"Are you sure you want to request a response team?", "ERT Request", "Yes", "No")
+			var/response = tgui_alert(usr,"Are you sure you want to request a response team?", "ERT Request", list("Yes", "No"))
 			if(response != "Yes")
-				return
-			var/ert_reason = stripped_input(usr, "Please input the reason for calling an Emergency Response Team. This may be all the information they get before arriving at the station.", "Response Team Justification")
+				return TRUE
+			var/ert_reason = strip_html_simple(tgui_input_text(usr, "Please input the reason for calling an Emergency Response Team. This may be all the information they get before arriving at the station.", "Response Team Justification", "", MAX_MESSAGE_LEN, FALSE, FALSE), MAX_MESSAGE_LEN)
 			if(!ert_reason)
 				to_chat(usr, "<span class='warning'>You are required to give a reason to call an ERT.</span>")
-				return
+				return TRUE
 			if(!usr.Adjacent(src) || usr.incapacitated())
-				return
+				return TRUE
 			var/datum/striketeam/ert/response_team = new()
 			response_team.trigger_strike(usr,ert_reason,TRUE)
 			log_game("[key_name(usr)] has called an ERT with reason: [ert_reason]")
 			message_admins("[key_name_admin(usr)] has called an ERT with reason: [ert_reason]")
 			setMenuState(usr,COMM_SCREEN_MAIN)
-			return
+			return TRUE
 
 		if("callshuttle")
 			if(authenticated || isAdminGhost(usr))
-				if(!map.linked_to_centcomm && !isAdminGhost(usr)) //We don't need a connection if we're an admin
+				if(!map.linked_to_centcomm && !isAdminGhost(usr))
 					to_chat(usr, "<span class='danger'>Error: No connection can be made to central command.</span>")
-					return
-				var/justification = stripped_input(usr, "Please input a concise justification for the shuttle call. Note that failure to properly justify a shuttle call may lead to recall or termination.", "Nanotrasen Anti-Comdom Systems")
+					return TRUE
+				var/justification = strip_html_simple(tgui_input_text(usr, "Please input a concise justification for the shuttle call. Note that failure to properly justify a shuttle call may lead to recall or termination.", "Nanotrasen Anti-Comdom Systems", "", MAX_MESSAGE_LEN, FALSE, FALSE), MAX_MESSAGE_LEN)
 				if(!justification || !(usr in view(1,src)))
-					return
-				var/response = alert("Are you sure you wish to call the shuttle?", "Confirm", "Yes", "Cancel")
+					return TRUE
+				var/response = tgui_alert(usr, "Are you sure you wish to call the shuttle?", "Confirm", list("Yes", "Cancel"))
 				if(response == "Yes")
 					call_shuttle_proc(usr, justification)
 					if(emergency_shuttle.online)
@@ -257,14 +338,14 @@ var/list/shuttle_log = list()
 		if("cancelshuttle")
 			if(!map.linked_to_centcomm && !isAdminGhost(usr))
 				to_chat(usr, "<span class='danger'>Error: No connection can be made to central command.</span>")
-				return
+				return TRUE
 			if(issilicon(usr))
-				return
+				return TRUE
 			if (istype(usr, /mob/living/simple_animal/hostile/pulse_demon))
 				to_chat(usr, "<span class='warning'>This machinery resists your hijacking attempt!</span>")
 				return FALSE
 			if(authenticated || isAdminGhost(usr))
-				var/response = alert("Are you sure you wish to recall the shuttle?", "Confirm", "Yes", "No")
+				var/response = tgui_alert(usr, "Are you sure you wish to recall the shuttle?", "Confirm", list("Yes", "No"))
 				if(response == "Yes")
 					recall_shuttle(usr)
 					if(!isobserver(usr))
@@ -274,18 +355,18 @@ var/list/shuttle_log = list()
 			setMenuState(usr,COMM_SCREEN_MAIN)
 		if("messagelist")
 			src.currmsg = 0
-			if(href_list["msgid"])
-				setCurrentMessage(usr, text2num(href_list["msgid"]))
+			if(params["msgid"])
+				setCurrentMessage(usr, text2num(params["msgid"]))
 			setMenuState(usr,COMM_SCREEN_MESSAGES)
 		if("delmessage")
-			if(href_list["msgid"])
-				src.currmsg = text2num(href_list["msgid"])
-			var/response = alert("Are you sure you wish to delete this message?", "Confirm", "Yes", "No")
+			if(params["msgid"])
+				src.currmsg = text2num(params["msgid"])
+			var/response = tgui_alert(usr, "Are you sure you wish to delete this message?", "Confirm", list("Yes", "No"))
 			if(response == "Yes")
 				if(src.currmsg)
 					var/id = getCurrentMessage()
 					var/title = src.messagetitle[id]
-					var/text  = src.messagetext[id]
+					var/text = src.messagetext[id]
 					src.messagetitle.Remove(title)
 					src.messagetext.Remove(text)
 					if(currmsg==id)
@@ -297,66 +378,64 @@ var/list/shuttle_log = list()
 		if("status")
 			setMenuState(usr,COMM_SCREEN_STAT)
 
-		// Status display stuff
 		if("setstat")
-			display_type=href_list["statdisp"]
+			display_type=params["statdisp"]
 			switch(display_type)
 				if("message")
 					post_status("message", stat_msg1, stat_msg2)
 				if("alert")
-					post_status("alert", href_list["alert"])
-					display_type = href_list["alert"]
+					post_status("alert", params["alert"])
+					display_type = params["alert"]
 				else
-					post_status(href_list["statdisp"])
+					post_status(params["statdisp"])
 			setMenuState(usr,COMM_SCREEN_STAT)
 
 		if("setmsg1")
-			stat_msg1 = reject_bad_text(trim(copytext(sanitize(input("Line 1", "Enter Message Text", stat_msg1) as text|null), 1, 40)), 40)
+			var/new_msg = tgui_input_text(usr, "Enter Message Text", "Line 1", stat_msg1, 40, FALSE, FALSE)
+			stat_msg1 = reject_bad_text(trim(copytext(sanitize(new_msg), 1, 40)), 40)
 			setMenuState(usr,COMM_SCREEN_STAT)
 		if("setmsg2")
-			stat_msg2 = reject_bad_text(trim(copytext(sanitize(input("Line 2", "Enter Message Text", stat_msg2) as text|null), 1, 40)), 40)
+			var/new_msg = tgui_input_text(usr, "Enter Message Text", "Line 2", stat_msg2, 40, FALSE, FALSE)
+			stat_msg2 = reject_bad_text(trim(copytext(sanitize(new_msg), 1, 40)), 40)
 			setMenuState(usr,COMM_SCREEN_STAT)
 
-		// OMG CENTCOMM LETTERHEAD
 		if("MessageCentcomm")
 			if(authenticated==AUTH_CAPT)
 				if(!map.linked_to_centcomm)
 					to_chat(usr, "<span class='danger'>Error: No connection can be made to central command.</span>")
-					return
+					return TRUE
 				if(centcomm_message_cooldown)
 					to_chat(usr, "<span class='warning'>Arrays recycling.  Please stand by for a few seconds.</span>")
-					return
-				var/input = stripped_input(usr, "Please choose a message to transmit to Centcomm via quantum entanglement.  Please be aware that this process is very expensive, and abuse will lead to... termination.  Transmission does not guarantee a response. There is a 30 second delay before you may send another message, be clear, full and concise.", "To abort, send an empty message.", "")
+					return TRUE
+				var/input = strip_html_simple(tgui_input_text(usr, "Please choose a message to transmit to Centcomm via quantum entanglement.  Please be aware that this process is very expensive, and abuse will lead to... termination.  Transmission does not guarantee a response. There is a 30 second delay before you may send another message, be clear, full and concise.", "To abort, send an empty message.", "", MAX_MESSAGE_LEN, FALSE, FALSE), MAX_MESSAGE_LEN)
 				if(!input || (!usr.Adjacent(src) && !issilicon(usr)))
-					return
+					return TRUE
 				Centcomm_announce(input, usr)
 				to_chat(usr, "<span class='notice'>Message transmitted.</span>")
 				var/turf/T = get_turf(usr)
 				log_say("[key_name(usr)] (@[T.x],[T.y],[T.z]) has sent a bluespace message to Centcomm: [input]")
 				centcomm_message_cooldown = 1
-				spawn(300)//30 seconds cooldown
+				spawn(300)
 					centcomm_message_cooldown = 0
 			setMenuState(usr,COMM_SCREEN_MAIN)
 
-
-		// OMG SYNDICATE ...LETTERHEAD
 		if("MessageSyndicate")
 			if(src.authenticated==AUTH_CAPT && emagged)
 				if(!map.linked_to_centcomm)
 					to_chat(usr, "<span class='danger'>Error: No connection can be made to \[ABNORMAL ROUTING CORDINATES\] .</span>")
-					return
+					return TRUE
 				if(centcomm_message_cooldown)
 					to_chat(usr, "<span class='warning'>Arrays recycling.  Please stand by for a few seconds.</span>")
-					return
-				var/input = stripped_input(usr, "Please choose a message to transmit to \[ABNORMAL ROUTING CORDINATES\] via quantum entanglement.  Please be aware that this process is very expensive, and abuse will lead to... termination. Transmission does not guarantee a response. There is a 30 second delay before you may send another message, be clear, full and concise.", "To abort, send an empty message.", "")
+					return TRUE
+				var/input = strip_html_simple(tgui_input_text(usr, "Please choose a message to transmit to \[ABNORMAL ROUTING CORDINATES\] via quantum entanglement.  Please be aware that this process is very expensive, and abuse will lead to... termination. Transmission does not guarantee a response. There is a 30 second delay before you may send another message, be clear, full and concise.", "To abort, send an empty message.", "", MAX_MESSAGE_LEN, FALSE, FALSE), MAX_MESSAGE_LEN)
 				if(!input || !(usr in view(1,src)))
-					return
+					return TRUE
 				Syndicate_announce(input, usr)
 				to_chat(usr, "<span class='notice'>Message transmitted.</span>")
 				var/turf/T = get_turf(usr)
 				log_say("[key_name(usr)] (@[T.x],[T.y],[T.z]) has sent a bluespace message to the syndicate: [input]")
 				centcomm_message_cooldown = 1
-				spawn(300)//30 seconds cooldown
+				spawn(300)
 					centcomm_message_cooldown = 0
 			setMenuState(usr,COMM_SCREEN_MAIN)
 
@@ -367,20 +446,19 @@ var/list/shuttle_log = list()
 			update_icon()
 
 		if("SetPortRestriction")
-
 			if(issilicon(usr) && !is_malf_owner(usr))
-				return
+				return TRUE
 			var/mob/M = usr
 			var/obj/item/weapon/card/id/I = M.get_id_card()
 			if (I || isAdminGhost(usr) || issilicon(usr))
 				if(isAdminGhost(usr) || issilicon(usr) || (access_hos in I.access) || ((access_heads in I.access) && security_level >= SEC_LEVEL_RED))
 					if(ports_open)
-						var/reason = stripped_input(usr, "Please input a concise justification for port closure. This reason will be announced to the crew, as well as transmitted to the trader shuttle.", "Nanotrasen Anti-Comdom Systems")
+						var/reason = strip_html_simple(tgui_input_text(usr, "Please input a concise justification for port closure. This reason will be announced to the crew, as well as transmitted to the trader shuttle.", "Nanotrasen Anti-Comdom Systems", "", MAX_MESSAGE_LEN, FALSE, FALSE), MAX_MESSAGE_LEN)
 						if(!reason)
 							to_chat(usr, "You must provide some reason for closing the docking port.")
-							return
+							return TRUE
 						if(!(usr in view(1,src)) && !issilicon(usr))
-							return
+							return TRUE
 						command_alert("The trading port is now on lockdown. Third party traders are no longer free to dock their shuttles with the station. Reason given:\n\n[reason]", "Trading Port - Now on Lockdown", 1)
 						world << sound('sound/AI/trading_port_closed.ogg')
 						log_game("[key_name(usr)] closed the port to traders for reason: [reason].")
@@ -388,15 +466,15 @@ var/list/shuttle_log = list()
 						if(trade_shuttle.current_port.areaname == "NanoTrasen Station")
 							var/obj/machinery/computer/shuttle_control/C = locate() in trade_shuttle.control_consoles //There should be exactly one, unless it was destroyed
 							if(C)
-								trade_shuttle.travel_to(pick(trade_shuttle.docking_ports - trade_shuttle.current_port),C) //Just send it; this has all relevant checks
+								trade_shuttle.travel_to(pick(trade_shuttle.docking_ports - trade_shuttle.current_port),C)
 						trade_shuttle.remove_dock(/obj/docking_port/destination/trade/station)
 						trade_shuttle.notify_port_toggled(reason)
 						ports_open = FALSE
-						return
+						return TRUE
 					if(!ports_open)
-						var/response = alert(usr,"Are you sure you wish to re-open the station to traders?", "Port Opening", "Yes", "No")
+						var/response = tgui_alert(usr,"Are you sure you wish to re-open the station to traders?", "Port Opening", list("Yes", "No"))
 						if(response != "Yes")
-							return
+							return TRUE
 						command_alert("The trading port lockdown has been lifted. Third party traders are now free to dock their shuttles with the station.", "Trading Port - Open for Business", 1)
 						world << sound('sound/AI/trading_port_open.ogg')
 						log_game("[key_name(usr)] opened the port to traders.")
@@ -404,125 +482,26 @@ var/list/shuttle_log = list()
 						trade_shuttle.add_dock(/obj/docking_port/destination/trade/station)
 						trade_shuttle.notify_port_toggled()
 						ports_open = TRUE
-						return
+						return TRUE
 				else
 					to_chat(usr, "<span class='warning'>This action requires either a red alert or head of security authorization.</span>")
 			else
 				to_chat(usr, "<span class='warning'>You must wear an ID for this function.</span>")
 		if("ToggleExplorationProgram")
 			if(authenticated == AUTH_CAPT || isAdminGhost(usr))
-				var/action = SSmapping.scanning_disabled ? "reactivate" : "suspend"
+				var/action_name = SSmapping.scanning_disabled ? "reactivate" : "suspend"
 				var/message = SSmapping.scanning_disabled ? "reactivate the exploration program and re-enable deep space scanning?" : "suspend the exploration program? This will recall the exploration shuttle to Central Command and disable deep space scanning!"
-				var/response = alert(usr, "Are you sure you wish to [message]", "[action == "suspend" ? "Suspend" : "Reactivate"] Exploration Program", "Yes", "No")
+				var/response = tgui_alert(usr, "Are you sure you wish to [message]", "[action_name == "suspend" ? "Suspend" : "Reactivate"] Exploration Program", list("Yes", "No"))
 				if(response == "Yes")
 					if(!usr.Adjacent(src) && !issilicon(usr) && !isAdminGhost(usr))
-						return
+						return TRUE
 					toggle_exploration_program(usr)
 			else
 				to_chat(usr, "<span class='warning'>You need Captain-level access to control the exploration program.</span>")
 			setMenuState(usr, COMM_SCREEN_MAIN)
 		if("ViewShuttleLog")
 			setMenuState(usr, COMM_SCREEN_SHUTTLE_LOG)
-	return 1
-
-/obj/machinery/computer/communications/attack_paw(var/mob/user as mob)
-	return src.attack_hand(user)
-
-/obj/machinery/computer/communications/attack_hand(var/mob/user as mob)
-	if(..(user))
-		return
-
-	if (!ignore_station_z_check && !(src.z in list(map.zMainStation, map.zCentcomm)))
-		to_chat(user, "<span class='danger'>Unable to establish a connection: </span>You're too far away from the station!")
-		return
-
-	ui_interact(user)
-
-
-
-/obj/machinery/computer/communications/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
-	if(user.stat && !isAdminGhost(user))
-		return
-
-	// this is the data which will be sent to the ui
-	var/data[0]
-	data["is_ai"] = issilicon(user)
-	data["menu_state"] = data["is_ai"] ? ai_menu_state : menu_state
-	data["emagged"] = emagged
-	data["authenticated"] = (isAdminGhost(user) ? AUTH_CAPT : authenticated)
-	var/current_screen = getMenuState(usr)
-	if(current_screen == COMM_SCREEN_SHUTTLE_LOG)
-		data["shuttle_log"] = list()
-		for(var/entry in shuttle_log)
-			data["shuttle_log"] += list(list("text" = entry))
-	data["screen"] = current_screen
-
-	data["stat_display"] = list(
-		"type"=display_type,
-		"line_1"=(stat_msg1 ? stat_msg1 : "-----"),
-		"line_2"=(stat_msg2 ? stat_msg2 : "-----"),
-		"presets"=list(
-			list("name"="blank",    "label"="Clear",       "desc"="Blank slate"),
-			list("name"="shuttle",  "label"="Shuttle ETA", "desc"="Display how much time is left."),
-			list("name"="message",  "label"="Message",     "desc"="A custom message.")
-		),
-		"alerts"=list(
-			list("alert"="default",   "label"="Nanotrasen",  "desc"="Oh god."),
-			list("alert"="redalert",  "label"="Red Alert",   "desc"="Nothing to do with communists."),
-			list("alert"="lockdown",  "label"="Lockdown",    "desc"="Let everyone know they're on lockdown."),
-			list("alert"="biohazard", "label"="Biohazard",   "desc"="Great for virus outbreaks and parties."),
-		)
-	)
-	data["security_level"] = security_level
-	data["str_security_level"] = get_security_level()
-	data["levels"] = list(
-		list("id"=SEC_LEVEL_GREEN, "name"="Green"),
-		list("id"=SEC_LEVEL_BLUE,  "name"="Blue"),
-		//SEC_LEVEL_RED = list("name"="Red"),
-	)
-	data["portopen"] = ports_open
-	data["ert_sent"] = sentStrikeTeams(TEAM_ERT)
-	data["exploration_terminated"] = SSmapping.scanning_disabled
-
-	var/msg_data[0]
-	for(var/i=1;i<=src.messagetext.len;i++)
-		var/cur_msg[0]
-		cur_msg["title"]=messagetitle[i]
-		cur_msg["body"]=messagetext[i]
-		cur_msg["id"] = i
-		msg_data += list(cur_msg)
-	data["messages"] = msg_data
-	data["current_message"] = data["is_ai"] ? aicurrmsg : currmsg
-
-	var/shuttle[0]
-	shuttle["on"]=emergency_shuttle.online
-	if (emergency_shuttle.online && emergency_shuttle.location==0)
-		var/timeleft=emergency_shuttle.timeleft()
-		shuttle["eta"]="[timeleft / 60 % 60]:[add_zero(num2text(timeleft % 60), 2)]"
-	shuttle["pos"] = emergency_shuttle.location
-	shuttle["can_recall"]=!(recall_time_limit && world.time >= recall_time_limit)
-	shuttle["call_label"] = map.shuttle_call_label
-	shuttle["cancel_label"] = map.shuttle_cancel_label
-
-	data["shuttle"]=shuttle
-
-	data["is_odyssey"] = (map.nameShort == "odyssey" || map.nameShort == "theseus")
-	data["defcon_1_enabled"] = defcon_1_enabled
-	data["last_shipment_time"] = last_shipment_time
-	data["next_shipment_time"] = next_shipment_time
-
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "comm_console.tmpl", "Communications Console", 400, 500)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// auto update every Master Controller tick
-		ui.set_auto_update(1)
+	return TRUE
 
 /obj/machinery/computer/communications/emag_act(mob/user as mob)
 	if(!emagged)

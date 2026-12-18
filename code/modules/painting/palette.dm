@@ -77,7 +77,7 @@ interactions:
 
 /obj/item/palette/attack_self(mob/user)
 	. = ..()
-	ui_interact(user)
+	tgui_interact(user)
 
 /obj/item/palette/attackby(obj/item/weapon/W, mob/user)
 	. = ..()
@@ -89,8 +89,15 @@ interactions:
 		to_chat(user, "<span class='notice'>You add a new color to \the [src].</span>")
 		update_icon()
 
-/obj/item/palette/ui_interact(mob/user, ui_key, datum/nanoui/ui, force_open)
+/obj/item/palette/tgui_interact(mob/user, datum/tgui/ui)
 	. = ..()
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "Palette", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/item/palette/ui_data(mob/user)
 	var/list/data = list()
 	var/list/paint_colours
 	if (stored_colours.len)
@@ -109,57 +116,23 @@ interactions:
 				C_data["nano_paint"] = "#FFFFFF"
 		paint_colours += list(C_data)
 	data["paint_colours"] = paint_colours
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
+	return data
 
-	if (!ui)
-		// The ui does not exist, so we'll create a new one.
-		ui = new(user, src, ui_key, "palette.tmpl", name, 580, 410)
-		// Open the new ui window.
-		ui.open()
-		ui.set_initial_data(data)
-		// Auto update every Master Controller tick.
-		ui.set_auto_update(1)
-
-/obj/item/palette/update_icon()
-	overlays.len = 0
-	var/i = 0
-	var/image/paintleft = image(inhand_states["left_hand"], src, "palette-color")
-	var/image/paintright = image(inhand_states["right_hand"], src, "palette-color")
-	for (var/C_tag in stored_colours)
-		var/image/I = image(icon, src, "palette-color[(i % 12)+1]")
-		I.color = stored_colours[C_tag]
-		overlays += I
-
-		//dynamic in-hand overlay
-		var/image/paintcolorleft = image(inhand_states["left_hand"], src, "palette-color[(i % 4)+1]")
-		var/image/paintcolorright = image(inhand_states["right_hand"], src, "palette-color[(i % 4)+1]")
-		paintcolorleft.color = stored_colours[C_tag]
-		paintcolorright.color = stored_colours[C_tag]
-		paintleft.overlays += paintcolorleft
-		paintright.overlays += paintcolorright
-
-		i++
-
-	dynamic_overlay["[HAND_LAYER]-[GRASP_LEFT_HAND]"] = paintleft
-	dynamic_overlay["[HAND_LAYER]-[GRASP_RIGHT_HAND]"] = paintright
-
-	if(ismob(loc))
-		var/mob/M = loc
-		M.update_inv_hands()
-
-/obj/item/palette/Topic(href, href_list)
-	if (..())
+/obj/item/palette/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
 		return
-	if (href_list["colour"])
-		var/colour_tag = href_list["colour"]
+
+	if (action == "colour")
+		var/colour_tag = params["colour"]
 		var/colour = stored_colours[colour_tag]
 		var/nanopaint = nanopaint_indexes[colour_tag]
 		var/list/component = components[colour_tag]
 		if (!colour)
-			return
+			return TRUE
 		var/mob/living/L = usr
 		if (!istype(L))
-			return
+			return TRUE
 		var/obj/item/painting_brush/PB
 		for (var/i = 1 to L.held_items.len)
 			var/obj/O = L.held_items[i]
@@ -168,7 +141,8 @@ interactions:
 				break
 		if (!PB)
 			to_chat(usr, "<span class='warning'>You must have a paintbrush in your hand to use \the [src].</span>")
-		switch (href_list["act"])
+			return TRUE
+		switch (params["act"])
 			if ("apply")
 				if (!PB.paint_color)
 					PB.paint_color = colour
@@ -177,9 +151,9 @@ interactions:
 					to_chat(usr, "<span class='notice'>You apply the color to \the [PB].</span>")
 				else
 					to_chat(usr, "<span class='notice'>You start mixing colours...</span>")
-					var/strengh = input("How much do you want to mix the colours? 0.5 is for an even mixing. Values toward 0 get a stronger shade of the colour in the palette, value toward 1 get a stronger shade of the colour in the pencil.", "Strenght of mixing", 0.5) as null|num
-					if (!strengh || (strengh < 0))
-						return
+					var/strengh = tgui_input_number(usr, "How much do you want to mix the colours? 0.5 is for an even mixing. Values toward 0 get a stronger shade of the colour in the palette, value toward 1 get a stronger shade of the colour in the pencil.", "Strenght of mixing", 0.5, 1, 0, round_value = FALSE)
+					if (isnull(strengh) || (strengh <= 0))
+						return TRUE
 					strengh = clamp(strengh, 0, 1)
 					var/colour_pencil = rgb2num(PB.paint_color)
 					var/colour_palette = rgb2num(colour)
@@ -209,11 +183,13 @@ interactions:
 				stored_colours -= colour_tag
 				nanopaint_indexes -= colour_tag
 				components -= colour_tag
+		update_icon()
+		return TRUE
 
-	else if (href_list["wash_pencil"])
+	else if (action == "wash_pencil")
 		var/mob/living/carbon/C = usr
 		if (!istype(C))
-			return
+			return TRUE
 		for (var/i = 1 to C.held_items.len)
 			var/obj/O = C.held_items[i]
 			if (istype(O, /obj/item/painting_brush))
@@ -223,8 +199,10 @@ interactions:
 					var/obj/item/painting_brush/PB = O
 					PB.paint_color = null
 					PB.update_icon()
-	update_icon()
+		update_icon()
+		return TRUE
 
+	return FALSE
 
 // DM-side procs of the palette colour mixing.
 // DM doesn't have a RYB color space, so i'm doing this manually. #YOLO

@@ -25,8 +25,6 @@
 	// shows any more is logged too.
 	// Each is a field ("turf.icon_state", "object.anchored"), optionally followed by a type it's limited to.
 	var/list/expected_failures = list(
-		"object.connected_port" = "#18050 canisters disconnect from connector ports",
-		"object.anchored /obj/machinery/portable_atmospherics" = "#18050 canisters disconnect from connector ports",
 		// Turfs left behind are all added to the day/night cycle of the refill area's vLevel, and turfs landed on aren't removed from it
 		"turf.daynight" = "new: day/night turfs aren't put back",
 		// The Odyssey's outside deck isn't under weather at round start, and is once it moves
@@ -36,10 +34,6 @@
 		"turf.area" = "new: ground comes back in the refill area",
 		"turf.lighting" = "new: ground comes back in the refill area, lit when it wasn't",
 		"turf.plane" = "new: ground loses its plane",
-		// Walls smooth against neighbours that haven't moved yet; windows and grilles next to a shuttle smooth again when it comes and goes
-		"turf.icon_state /turf/simulated/wall/shuttle" = "new: shuttle walls smooth wrong after a move",
-		"object.icon_state /obj/structure/grille" = "new: grilles and windows smooth differently after a move",
-		"object.icon_state /obj/structure/window" = "new: grilles and windows smooth differently after a move",
 		"object.where /obj/effect/edge_overlay" = "new: edge overlays next to a shuttle are deleted when it leaves",
 		// Space loaded with the map skips initialize() (skip_turf_init), so it has no parallax dust. Space a shuttle leaves is new, and has it.
 		"turf.overlays /turf/space" = "new: space a shuttle leaves gets parallax dust that map-loaded space doesn't have"
@@ -111,6 +105,7 @@
 				crushed[AM] = TRUE
 
 	var/turf/landing_origin = B.get_docking_turf()
+	var/list/fixtures = add_fixtures(S)
 	var/datum/round_trip_snapshot/here_before = take_snapshot(here, home)
 	var/datum/round_trip_snapshot/there_before = take_snapshot(there, landing_origin, null, crushed)
 	var/list/carried_names = list()
@@ -120,22 +115,90 @@
 
 	if(!S.move_to_dock(B, ignore_innacuracy = TRUE) || S.current_port != B)
 		TEST_FAIL("[label]: couldn't move to [B.areaname]")
+		remove_fixtures(fixtures, S, home)
 		return
 	for(var/datum/shuttle/C in carried)
 		if(C.current_port != carried[C] || !S.has_area(get_area(C.current_port)))
 			TEST_FAIL("[label]: [C.name] didn't come along to [B.areaname]")
 	if(!S.move_to_dock(A, ignore_innacuracy = TRUE) || S.current_port != A)
 		TEST_FAIL("[label]: couldn't move back to [A.areaname] from [B.areaname]")
+		remove_fixtures(fixtures, S, home)
 		return
 	if(get_turf(S.linked_port) != home)
 		TEST_FAIL("[label]: came back to [describe_turf(get_turf(S.linked_port), home)], not to where it left from ([home.x],[home.y],[home.z])")
 
 	compare(here_before, take_snapshot(here, home, here_before), "[label]: back at [A.areaname]")
 	compare(there_before, take_snapshot(there, landing_origin, there_before, crushed), "[label]: left behind at [B.areaname]")
+	remove_fixtures(fixtures, S, home)
 	var/list/summary = list()
 	for(var/field in trip_counts)
 		summary += "[field] [trip_counts[field]]"
 	world.log << "[type]: [label]: [summary.len ? "differences: [jointext(summary, ", ")]" : "no differences"]"
+
+// Puts a decal and a canister connected to a connector port on a free floor of S, a decal on a plated catwalk if it has
+// one, and a bullet hole, an engraving and rot on a wall, so every trip checks that they come back as they left
+// (#34109, #18050), whether or not the map has any. Returns what remove_fixtures() takes away.
+/datum/unit_test/shuttle_round_trip/proc/add_fixtures(datum/shuttle/S)
+	. = list()
+	var/turf/simulated/floor/catwalk = free_floor(S, TRUE)
+	if(catwalk)
+		catwalk.AddDecal(image('icons/effects/floor_decals.dmi', icon_state = "siding", dir = NORTH))
+		. += catwalk
+	for(var/turf/simulated/wall/W in S.hull_turfs())
+		if((W.turf_flags & SHUTTLE_TURF) && !W.bullet_marks && !W.engraving && !W.rotting)
+			W.add_bullet_mark("peephole", 0)
+			W.engraving = "Depicted on the wall is an image of a shuttle."
+			W.engraving_picture = icon('icons/effects/crayondecal.dmi', "guy")
+			W.overlays += W.engraving_picture
+			W.rot()
+			. += W
+			break
+	var/turf/simulated/floor/F = free_floor(S)
+	if(!F)
+		world.log << "[type]: [S.name] has no free floor for a decal and a canister"
+		return
+	F.AddDecal(image('icons/effects/floor_decals.dmi', icon_state = "siding", dir = EAST))
+	var/obj/machinery/atmospherics/unary/portables_connector/port = new(F)
+	var/obj/machinery/portable_atmospherics/canister/C = new(F)
+	if(!C.connect(port))
+		TEST_FAIL("Couldn't connect a canister to a connector port on [S.name]")
+	. += list(F, port, C)
+
+// Takes the fixtures away again. Their turfs are only S's while it sits at home, where add_fixtures() found them: with S
+// stranded elsewhere by a failed trip, they're the ground it left, whose own decals and holes stay.
+/datum/unit_test/shuttle_round_trip/proc/remove_fixtures(list/fixtures, datum/shuttle/S, turf/home)
+	var/at_home = get_turf(S.linked_port) == home
+	for(var/atom/thing in fixtures)
+		if(isturf(thing))
+			if(!at_home)
+				continue
+			var/turf/T = thing
+			T.ClearDecals()
+			T.remove_bullet_marks()
+			if(istype(T, /turf/simulated/wall))
+				var/turf/simulated/wall/W = T
+				W.overlays -= W.engraving_picture
+				W.engraving = null
+				W.engraving_picture = null
+				W.remove_rot()
+		else if(!QDELETED(thing))
+			qdel(thing)
+
+// A floor of S that moves with it and has no decals: a plated catwalk if catwalk is set, and otherwise any other floor
+// with no pipes, portable atmospherics or anything dense on it
+/datum/unit_test/shuttle_round_trip/proc/free_floor(datum/shuttle/S, catwalk = FALSE)
+	for(var/turf/simulated/floor/F in S.hull_turfs())
+		if(!(F.turf_flags & SHUTTLE_TURF) || F.is_plated_catwalk() != catwalk || length(F.turfdecals))
+			continue
+		if(catwalk)
+			return F
+		var/free = TRUE
+		for(var/atom/movable/AM in F)
+			if(AM.density || istype(AM, /obj/machinery/atmospherics) || istype(AM, /obj/machinery/portable_atmospherics))
+				free = FALSE
+				break
+		if(free)
+			return F
 
 // A free destination S can fly to and come back from, other than the one it's at. Ones it lands on nothing at come
 // first, then ones on a planet, as their ground has the most to put back (weather, day and night).
@@ -317,6 +380,7 @@
 	R["layer"] = T.layer
 	R["overlays"] = T.overlays.len
 	R["underlays"] = T.underlays.len
+	R["bullet_marks"] = T.bullet_marks
 	R["paint"] = describe_paint(T.paint_overlay, T)
 	var/list/decals = list()
 	for(var/image/decal in T.turfdecals)
@@ -335,6 +399,13 @@
 		R["plating_paint"] = describe_paint(F.plating_paint, T)
 		if(istype(F, /turf/simulated/floor/plated_catwalk))
 			R["catwalk_hatch"] = "[F.hatch_installed ? (F.hatch_open ? "open" : "closed") : "none"], suffix \"[F.catwalk_suffix]\""
+	if(istype(T, /turf/simulated/wall))
+		var/turf/simulated/wall/W = T
+		R["engraving"] = W.engraving || "none"
+		R["rotting"] = W.rotting
+		if(istype(W, /turf/simulated/wall/r_wall))
+			var/turf/simulated/wall/r_wall/RW = W
+			R["d_state"] = RW.d_state
 
 	// Records kept by turf
 	R["daynight"] = daynight || "none"

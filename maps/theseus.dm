@@ -39,6 +39,7 @@
 	center_x = 150
 	center_y = 150
 	planet_size = 140
+	overmap_type = null // No chart: the Theseus has no wall star maps
 	planet_residents_ignore_population = TRUE
 	shuttle_call_label = "Begin Recall Jump"
 	shuttle_cancel_label = "Cancel Recall Jump"

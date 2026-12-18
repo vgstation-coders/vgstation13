@@ -16,7 +16,7 @@
 	var/last_thrust = 0
 
 /obj/docking_port/destination
-	/// Ships berthed here charge their ion banks fast, as if docked to another ship (the Reef's berths)
+	/// Ships berthed here charge their ion banks fast, as if aboard another ship (the Reef's berths)
 	var/shore_power = FALSE
 
 /// Whether this port is on a planet, where ships on engines need the thrust-to-weight ratio to land and lift off
@@ -305,34 +305,38 @@
 		. += S
 		. += S.carried_shuttles(seen)
 
-/// The ships this one is docked with: alongside (dynamic docking), at a port aboard it, or the one it sits aboard
-/datum/shuttle/proc/docked_ships()
-	. = list()
-	var/datum/shuttle_dock_request/R = active_dock
-	if(R?.state == SDR_STATE_DOCKED && R.target)
-		. |= R.target
-	for(var/datum/shuttle_dock_request/V in visiting_requests)
-		if(V.state == SDR_STATE_DOCKED && V.initiator)
-			. |= V.initiator
-	for(var/obj/docking_port/destination/D in docking_ports_aboard)
-		var/datum/shuttle/S = carried_shuttle_at(D)
-		if(S)
-			. |= S
-	if(current_port)
-		for(var/datum/shuttle/S in shuttles)
-			if(S != src && (current_port in S.docking_ports_aboard))
-				. |= S
-				break
+/// The ship this one sits aboard, docked at one of its ports, or null
+/datum/shuttle/proc/carrier()
+	RETURN_TYPE(/datum/shuttle)
+	if(!current_port)
+		return null
+	for(var/datum/shuttle/S in shuttles)
+		if(S != src && (current_port in S.docking_ports_aboard))
+			return S
+	return null
 
-/// What gives this shuttle's ion banks shore power, as the panel names it, or null: a berth that has it, or another ship it's docked with
+/// Whether this shuttle is in hyperspace, by itself or aboard a ship that is
+/datum/shuttle/proc/in_hyperspace()
+	var/list/seen = list()
+	var/datum/shuttle/S = src
+	while(S && !(S in seen))
+		if(S.transit_port && S.current_port == S.transit_port)
+			return TRUE
+		seen += S
+		S = S.carrier()
+	return FALSE
+
+/**
+ * What gives this shuttle's ion banks shore power, as the panel names it, or null: a berth that has it, or the ship it
+ * sits aboard. Never in hyperspace, and never from the shuttles it carries: they have no power of their own to give,
+ * and two ships that fed each other would never run dry.
+ */
 /datum/shuttle/proc/shore_power_source()
+	if(in_hyperspace())
+		return null
 	if(current_port?.shore_power)
 		return capitalize(current_port.areaname)
-	var/list/docked = docked_ships()
-	if(docked.len)
-		var/datum/shuttle/S = docked[1]
-		return S.name
-	return null
+	return carrier()?.name
 
 /// Seconds of overmap flight a course to (px, py) takes from here, which is what burns fuel. Local hops burn none.
 /// Null if the ship can't move.

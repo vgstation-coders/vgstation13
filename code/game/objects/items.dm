@@ -268,6 +268,16 @@ var/global/objects_thrown_when_explode = FALSE
 	add_hiddenprint(usr)
 	return FALSE
 
+// The old /obj/item/Topic recorded the user of every accepted act; the tgui windows on items
+// keep that through one shared gate.
+/obj/item/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	add_fingerprint(usr)
+	add_hiddenprint(usr)
+	return FALSE
+
 /obj/item/proc/restock(nanobots = FALSE) //used for borg recharging and engi nanites
 	return
 

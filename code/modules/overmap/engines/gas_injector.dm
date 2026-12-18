@@ -145,7 +145,6 @@
 	. = ..()
 	if(!.)
 		return
-	ship_engine_keep_rotate_verbs(src)
 	if(anchored)
 		update_dir()
 		initialize()

@@ -176,9 +176,6 @@ var/join_motd = null
 
 var/polarstar = 0 //1 means that the polar star has been found, 2 means that the spur modification kit has been found
 
-// nanomanager, the manager for Nano UIs
-var/datum/nanomanager/nanomanager = new()
-
 	// MySQL configuration
 
 var/sqladdress = "localhost"

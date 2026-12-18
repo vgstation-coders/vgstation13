@@ -163,6 +163,13 @@ var/list/camera_names=list()
 	free_camera_name()
 	..()
 
+// A shuttle is moving us: leave the camera chunks we see now, and join those where we land
+/obj/machinery/camera/before_shuttle_move(datum/shuttle_move/move)
+	cameranet.removeCamera(src)
+
+/obj/machinery/camera/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	cameranet.addCamera(src)
+
 /obj/machinery/camera/emp_act(severity)
 	if(isEmpProof())
 		return

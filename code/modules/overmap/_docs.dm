@@ -4,7 +4,26 @@ OVERMAP
 
 The overmap is a 2D chart of the sector a map's ships fly around in. Ships and points of interest (PoIs) have
 positions on it; travelling between two of them takes time in proportion to the distance. It is map-agnostic:
-a map opts in by setting /datum/map/var/overmap_type. In v1 only the Odyssey does (maps/odyssey/overmap.dm).
+a map picks its chart with /datum/map/var/overmap_type. The Odyssey flies its own (maps/odyssey/overmap.dm).
+
+Chart-only sectors
+------------------
+Every other map gets a chart-only sector (/datum/overmap/var/navigable = FALSE) for its wall star maps:
+- Station maps get /datum/overmap/station (code/modules/overmap/station.dm). The station sits near the middle and
+  the map's other z-levels go around it in new spots each round: the telecommunications satellite (when the hub is
+  off the station), the mining asteroid, and a derelict or DJ satellite where one is mapped. More decks of the
+  station, and the planet a surface station stands on, are the station's place too. Empty space, vault levels and
+  CentComm aren't charted. Planets and encounters land anywhere as the Deep Space Scanner finds them, except ones an
+  admin hid from the scanner. The station is drawn on its planet on jungle and snow maps; a map can pick its own
+  station sprite with /datum/map/var/overmap_station_sprite (Asteroid Station does).
+- The Theseus has no chart (overmap_type = null), as it has no wall star maps.
+Shuttles keep their own consoles and trip times there: consoles get no star map, nothing waits in hyperspace for the
+overmap, and no transit areas are made for it. While a shuttle is in hyperspace on its own trip between two places on
+the chart, its ship is drawn cruising from one to the other over the shuttle's transit delay (OVERMAP_SHIP_CRUISING).
+A trip that ends without landing (an obstructed dock) leaves it holding where it's drawn, and its next trip sets off
+from there.
+The station chart leaves off antagonist and CentComm shuttles, and shuttles that never leave one place (taxis).
+A wall star map with no ship to follow marks the place it's at ("You are here").
 
 Scope of v1
 -----------
@@ -89,12 +108,13 @@ Mapped engines start full: ion banks on the map at round start are charged, and 
 
 - Engines: each engine machine holds a /datum/ship_engine. The gas injector burns plasma and oxygen from the pipe
   behind it; the ion capacitor bank runs off a battery that charges from the cable knot under it, or fast from shore
-  power (docked to another ship, or at a berth with destination.shore_power). Both fire through the intact
-  propulsion nozzle on the next tile ahead, facing the same way, and need engineering access to change. A nozzle
+  power: parked aboard another ship, or at a berth with destination.shore_power. A ship gets none in hyperspace, nor
+  from the shuttles it carries (/datum/shuttle/proc/shore_power_source()). Both fire through the intact propulsion
+  nozzle on the next tile ahead, facing the same way, and need engineering access to change. A nozzle
   there that faces another way shows as "Nozzle faces wrong way" in the machine's window.
 - Installing: an engine machine built from its board starts loose and has rotate verbs. It only bolts down facing a
-  nozzle that points its way, with SHIP_ENGINE_EXHAUST_CLEARANCE tiles of space behind the nozzle
-  (ship_engine_can_install()). That's never checked again, so a ship on a planet keeps its engines. A window pane
+  nozzle that points its way, with SHIP_ENGINE_EXHAUST_CLEARANCE tiles of open space or open ground behind the nozzle
+  (ship_engine_can_install()). That's never checked again, so a ship keeps its engines wherever it lands. A window pane
   between the machine and its nozzle is allowed, to keep the engine room's air in.
   Ships flagged with `free` (the Cargo Freighter) also count one free engine per pre-heater aboard when they opt in,
   rated like a stock gas injector; free engines never run dry and keep working once destroyed.
@@ -102,11 +122,12 @@ Mapped engines start full: ion banks on the map at round start are charged, and 
   carries along. When it opts in the ship records its stock thrust per tile (one stock gas injector's if it has no
   engines yet). Top speed = rated speed * sqrt(thrust per tile / stock thrust per tile), at most
   SHIP_ENGINE_SPEED_CAP times the rated speed. set_rated_speed_for_run() rates a ship from a run's distance and time.
-- Flying: no course, landing or takeoff without thrust (travel_to() checks engines_allow_travel()). The course plot
-  warns when the fuel aboard won't last the trip but doesn't refuse it. In flight each tick burns fuel and sets the
-  speed from what the engines gave; if every engine stops, the ship drops out of hyperspace to its parking spot in
-  deep space, which use_engines() makes if the ship has none. Off-chart trips and local hops burn nothing. The
-  Recall Jump, admin moves and carried ships don't need engines.
+- Flying: no course, landing or takeoff without thrust. travel_to() checks engines_allow_travel(), and the end of the
+  countdown checks it again and calls the flight off if it fails. The course plot warns when the fuel aboard won't last
+  the trip but doesn't refuse it. In flight each tick burns fuel and sets the speed from what the engines gave; if every
+  engine stops, the ship drops out of hyperspace to its parking spot in deep space, which use_engines() makes if the
+  ship has none. Off-chart trips and local hops burn nothing. The Recall Jump, admin moves and carried ships don't need
+  engines.
 - Planets: thrust-to-weight ratio = thrust / (mass * SHIP_TILE_WEIGHT). Under SHIP_PLANET_MIN_TWR a ship can't land
   on a planet or lift off from one (engines_allow_travel(), reroutes too). If it falls under that on the way down,
   the ship stops in the planet's orbit instead of landing. The bridge panel's Engines list shows the ratio.
@@ -120,7 +141,7 @@ Mapped engines start full: ion banks on the map at round start are charged, and 
   its share of top output (burn_level()), and eases in and out over SHIP_ENGINE_WARMUP_TIME and
   SHIP_ENGINE_COOLDOWN_TIME (ease_panel()).
 - Hyperspace: engines on space tiles, like nozzles, show the hyperspace their tiles cover beneath them
-  (/datum/shuttle/proc/update_engine_underlays()).
+  (update_hyperspace_underlay(), from their after_shuttle_move()).
 
 Discovery
 ---------
@@ -130,6 +151,6 @@ new PoI goes (random, keeping min_spacing from other PoIs).
 
 Later (not v1)
 --------------
-Fog of war and sensor range, hazards (asteroid fields, ion storms) that fire events when crossed, other
-station maps opting in, ship-to-ship interception.
+Fog of war and sensor range, hazards (asteroid fields, ion storms) that fire events when crossed, flying the
+station maps' charts, ship-to-ship interception.
 */

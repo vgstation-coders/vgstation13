@@ -3,7 +3,7 @@
 
 /obj/machinery/star_map
 	name = "star map"
-	desc = "A wall display charting the sector, and the course of the ship it's mounted on."
+	desc = "A wall display charting the sector, and where in it you are."
 	icon = 'icons/obj/star_map.dmi'
 	icon_state = "star_map"
 	anchored = 1
@@ -49,6 +49,11 @@
 			return S.overmap_ship
 	return OM.home_ship()
 
+/// The place on the chart this map is at, for maps with no ship to follow: the station, or a site it's on
+/obj/machinery/star_map/proc/get_here()
+	var/datum/virtual_z/vz = get_virtual_z()
+	return vz?.overmap_poi
+
 /obj/machinery/star_map/attack_hand(mob/user)
 	if(!is_operational() || !anchored)
 		return
@@ -85,7 +90,8 @@
 	return ..()
 
 /obj/machinery/star_map/ui_data(mob/user)
-	return list("overmap" = overmap_chart_payload(get_ship()))
+	var/datum/overmap_object/ship/ship = get_ship()
+	return list("overmap" = overmap_chart_payload(ship, here = ship ? null : get_here()))
 
 /obj/machinery/star_map/power_change()
 	. = ..()

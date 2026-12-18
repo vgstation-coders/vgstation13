@@ -356,23 +356,45 @@
 	grid.remove_cable(knot) // The grid is deleted once it's empty
 	bank.chargeload = 0
 
-	// Fast, from shore power: docked with another ship, or at a berth that has it
+	// Fast, from shore power: aboard another ship, or at a berth that has it
 	var/datum/shuttle/ship = allocate(/datum/shuttle, get_area(T))
 	ship.name = "engine test ship"
 	var/datum/shuttle/other = allocate(/datum/shuttle)
-	other.name = "docked test ship"
+	other.name = "other test ship"
 	var/obj/docking_port/shuttle/other_port = make_shuttle_port(other, get_test_turf(6, 0))
 	var/obj/docking_port/destination/aboard = allocate(/obj/docking_port/destination, get_test_turf(6, 1))
+	// A shuttle it carries has no power to give
 	ship.docking_ports_aboard += aboard
 	aboard.docked_with = other_port
+	other.current_port = aboard
 	bank.charge = 0
 	bank.process()
-	if(!near(bank.charge, ION_BANK_SHORE_RATE * seconds, 1))
-		TEST_FAIL("A power tick docked with another ship should charge [ION_BANK_SHORE_RATE * seconds] J, charged [bank.charge]")
-	if(bank.charging_from != other.name)
-		TEST_FAIL("A bank charging from a docked ship says it charges from [bank.charging_from]")
-	aboard.docked_with = null
+	if(bank.charge)
+		TEST_FAIL("A shuttle docked aboard its ship charged an ion bank to [bank.charge] J")
+	if(other.shore_power_source() != ship.name)
+		TEST_FAIL("A shuttle docked aboard a ship should have shore power from it, has it from [other.shore_power_source()]")
 	ship.docking_ports_aboard -= aboard
+	aboard.docked_with = null
+	// The ship it sits aboard does
+	shuttles |= other // Only shuttles with an area join it by themselves
+	other.docking_ports_aboard += aboard
+	other.current_port = null
+	ship.current_port = aboard
+	bank.process()
+	if(!near(bank.charge, ION_BANK_SHORE_RATE * seconds, 1))
+		TEST_FAIL("A power tick aboard another ship should charge [ION_BANK_SHORE_RATE * seconds] J, charged [bank.charge]")
+	if(bank.charging_from != other.name)
+		TEST_FAIL("A bank charging aboard another ship says it charges from [bank.charging_from]")
+	// But not while that ship travels
+	other.transit_port = allocate(/obj/docking_port/destination, get_test_turf(7, 3))
+	other.current_port = other.transit_port
+	bank.charge = 0
+	bank.process()
+	if(bank.charge)
+		TEST_FAIL("An ion bank aboard a ship in hyperspace charged to [bank.charge] J")
+	other.transit_port = null
+	other.current_port = null
+	other.docking_ports_aboard -= aboard
 
 	var/obj/docking_port/destination/berth = allocate(/obj/docking_port/destination, get_test_turf(7, 1))
 	berth.areaname = "test berth"
@@ -385,6 +407,12 @@
 	bank.process()
 	if(!near(bank.charge, ION_BANK_SHORE_RATE * seconds, 1))
 		TEST_FAIL("A power tick at a berth with shore power should charge [ION_BANK_SHORE_RATE * seconds] J, charged [bank.charge]")
+	ship.transit_port = berth
+	bank.charge = 0
+	bank.process()
+	if(bank.charge)
+		TEST_FAIL("An ion bank in hyperspace charged to [bank.charge] J from shore power")
+	ship.transit_port = null
 	ship.current_port = null
 
 	// A nozzle blown off takes it down
@@ -393,8 +421,27 @@
 	if(E.status() != SHIP_ENGINE_NO_NOZZLE)
 		TEST_FAIL("An ion bank whose nozzle is gone should say so: [E.status_text()]")
 
+/// An ion bank whose mapper wants it empty
+/obj/machinery/power/ion_bank/unit_test_drained
+	start_charged = FALSE
+
+// A bank built in the round starts empty. One that came with a map loaded in the round starts full, unless its mapper
+// said otherwise.
+/datum/unit_test/shuttle_engines/ion_bank_start_charge/start()
+	var/obj/machinery/power/ion_bank/bank = allocate(/obj/machinery/power/ion_bank, get_test_turf(2, 5))
+	if(bank.charge)
+		TEST_FAIL("An ion bank built in the round should start empty, has [bank.charge] J")
+	bank.spawned_by_map_element(null, list(bank))
+	if(bank.charge != bank.capacity)
+		TEST_FAIL("An ion bank loaded with a map should start full, has [bank.charge] of [bank.capacity] J")
+	var/obj/machinery/power/ion_bank/unit_test_drained/drained = allocate(/obj/machinery/power/ion_bank/unit_test_drained, get_test_turf(4, 5))
+	drained.spawned_by_map_element(null, list(drained))
+	if(drained.charge)
+		TEST_FAIL("An ion bank mapped to start empty has [drained.charge] J")
+
 // A newly built engine starts loose, so it can be turned. It only bolts down facing a nozzle that points its way, with
-// space behind the nozzle. Window panes between the engine and its nozzle don't stop it; one sealing the nozzle off does.
+// open space or open ground behind the nozzle. Window panes between the engine and its nozzle don't stop it; one sealing
+// the nozzle off does.
 /datum/unit_test/shuttle_engines/install/start()
 	check_install(/obj/machinery/atmospherics/unary/engine_injector, /obj/item/weapon/circuitboard/engine_injector, 2)
 	check_install(/obj/machinery/power/ion_bank, /obj/item/weapon/circuitboard/ion_bank, 6)
@@ -439,6 +486,34 @@
 		TEST_FAIL("A [M] whose nozzle a window seals off from space could be bolted down")
 	outer.change_dir(WEST)
 
+	// A planet's open ground does as well as space. Rock and walls on it don't, nor does a building's floor.
+	last.ChangeTurf(/turf/unsimulated/floor/planetary)
+	if(M.canAffixHere(null))
+		TEST_FAIL("A [M] with a floor in no open area behind its nozzle could be bolted down")
+	var/area/indoors = last.loc
+	last.set_area(/area/surface)
+	if(!M.canAffixHere(null))
+		TEST_FAIL("Open ground behind its nozzle stopped a [M] being bolted down")
+	last.set_area(/area/planet/cave)
+	if(!M.canAffixHere(null))
+		TEST_FAIL("A cave's open ground behind its nozzle stopped a [M] being bolted down")
+	last.ChangeTurf(/turf/unsimulated/wall)
+	if(M.canAffixHere(null))
+		TEST_FAIL("A [M] with a wall on open ground behind its nozzle could be bolted down")
+	last.ChangeTurf(/turf/unsimulated/floor/planetary)
+
+	// Bolting it down takes its rotate verbs, which wouldn't turn it any more, and loosening it gives them back
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, get_test_turf(0, y))
+	if(!M.wrenchAnchor(H, null, 0) || !M.anchored)
+		TEST_FAIL("A [M] facing its nozzle couldn't be wrenched down")
+	if((/obj/proc/rotate_cw in M.verbs) || (/obj/proc/rotate_ccw in M.verbs))
+		TEST_FAIL("A bolted-down [M] should have no rotate verbs")
+	if(!M.wrenchAnchor(H, null, 0) || M.anchored)
+		TEST_FAIL("A bolted-down [M] couldn't be wrenched loose")
+	if(!(/obj/proc/rotate_cw in M.verbs) || !(/obj/proc/rotate_ccw in M.verbs))
+		TEST_FAIL("A [M] wrenched loose should have its rotate verbs")
+	last.set_area(indoors)
+
 	// Bolted down, it fires through its nozzle past the panes, and it can always come loose
 	M.anchored = TRUE
 	var/datum/ship_engine/E
@@ -451,6 +526,80 @@
 	nozzle.dir = NORTH
 	if(!M.canAffixHere(null))
 		TEST_FAIL("A bolted-down [M] whose nozzle faces another way couldn't come loose")
+
+// A gas injector's pipe comes in from behind, so only a pipe on its tile that already connects behind it keeps it from
+// being bolted down. A heater's comes in from the front.
+/datum/unit_test/shuttle_engines/pipe_port/start()
+	var/turf/T = get_test_turf(1, 2)
+	var/obj/structure/shuttle/engine/propulsion/nozzle = allocate(/obj/structure/shuttle/engine/propulsion, get_test_turf(2, 2))
+	nozzle.dir = EAST
+	for(var/x in 3 to 2 + SHIP_ENGINE_EXHAUST_CLEARANCE)
+		var/turf/S = get_test_turf(x, 2)
+		S.ChangeTurf(/turf/space) // The runner puts the floor back
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, get_test_turf(0, 2))
+	var/obj/machinery/atmospherics/pipe/simple/pipe = allocate(/obj/machinery/atmospherics/pipe/simple, T)
+	check_port(/obj/machinery/atmospherics/unary/engine_injector, pipe, H, WEST)
+	check_port(/obj/machinery/atmospherics/unary/heat_reservoir/heater, pipe, H, EAST)
+
+/// Wrenches a loose, east-facing machine_type down over a pipe going north and west, then one going north and east.
+/// Only the one that goes `port`, where the machine connects, should stop it.
+/datum/unit_test/shuttle_engines/pipe_port/proc/check_port(machine_type, obj/machinery/atmospherics/pipe/simple/pipe, mob/user, port)
+	for(var/side in list(WEST, EAST))
+		var/obj/machinery/atmospherics/unary/M = allocate(machine_type, pipe.loc)
+		M.anchored = FALSE
+		M.change_dir(EAST)
+		pipe.dir = NORTH | side
+		pipe.update_dir()
+		var/bolted = M.wrenchAnchor(user, null, 0)
+		if(side == port && bolted)
+			TEST_FAIL("A [M] facing east was bolted down where a pipe already connects [dir2text(side)], the way its own port faces")
+		else if(side != port && !bolted)
+			TEST_FAIL("A pipe connecting [dir2text(side)] kept a [M] facing east from being bolted down, though its port faces [dir2text(port)]")
+		qdel(M)
+
+/// A shuttle that only records that its countdown ended in a departure
+/datum/shuttle/unit_test_departure
+	pre_flight_delay = 5
+	cooldown = 0
+	var/departed = FALSE
+
+/datum/shuttle/unit_test_departure/pre_flight()
+	departed = TRUE
+
+// A ship that loses its last engine during the countdown stays where it is, with no course left over
+/datum/unit_test/shuttle_engines/countdown/start()
+	var/datum/shuttle/unit_test_departure/S = allocate(/datum/shuttle/unit_test_departure)
+	S.name = "engine test ship"
+	S.floor_tile_count = 100
+	var/datum/overmap_object/ship/O = new(S) // Deleted with its shuttle
+	O.parking_port = allocate(/obj/docking_port/destination, get_test_turf(8, 8))
+	O.use_engines()
+	var/datum/ship_engine/free/E = new
+	O.free_engines = TRUE
+	O.free_engine_list += E
+	make_shuttle_port(S, get_test_turf(0, 0))
+	var/obj/docking_port/destination/D = allocate(/obj/docking_port/destination, get_test_turf(4, 4))
+	S.last_moved = world.time - 1 MINUTES
+	var/last_moved = S.last_moved
+
+	O.planned_point = list(1, 1)
+	O.planned_waypoints = list(list(2, 2))
+	S.travel_to(D)
+	TEST_ASSERT(S.destination_port == D && S.moving, "A ship with a working engine should start its countdown")
+	E.thrust_limit = 0
+	sleep(S.pre_flight_delay + 2)
+	if(S.departed)
+		TEST_FAIL("A ship that lost its engine during the countdown left anyway")
+	if(S.destination_port || S.moving || S.last_moved != last_moved)
+		TEST_FAIL("A ship that lost its engine during the countdown should be ready to fly again: bound for [S.destination_port || "nowhere"], moving [S.moving], last moved [S.last_moved] (was [last_moved])")
+	if(O.planned_point || O.planned_waypoints)
+		TEST_FAIL("A flight called off during the countdown left its course plotted")
+
+	E.thrust_limit = 1
+	S.travel_to(D)
+	sleep(S.pre_flight_delay + 2)
+	if(!S.departed)
+		TEST_FAIL("A ship whose engine works at the end of the countdown should leave")
 
 // Changing an engine's settings needs engineering access, which an emag bypasses
 /datum/unit_test/shuttle_engines/access/start()
@@ -660,6 +809,12 @@
 	P.update_hyperspace_underlay(list("type" = /turf/space, "icon" = 'icons/turf/space.dmi', "icon_state" = "0", "dir" = SOUTH))
 	if(length(P.underlays) || P.hyperspace_underlay)
 		TEST_FAIL("A nozzle that left hyperspace should stop showing it beneath, shows [length(P.underlays)] underlays")
+	// Its shuttle's move tells it what its tile covers
+	var/datum/shuttle/S = allocate(/datum/shuttle)
+	S.saved_ground_turfs["[T.x],[T.y],[T.z]"] = transit
+	P.after_shuttle_move(new /datum/shuttle_move(S, T, T, 0), T)
+	if(length(P.underlays) != 1)
+		TEST_FAIL("A nozzle whose shuttle moved into hyperspace should show it beneath, shows [length(P.underlays)] underlays")
 	var/obj/structure/shuttle/engine/propulsion/indoors = allocate(/obj/structure/shuttle/engine/propulsion, get_test_turf(4, 4))
 	indoors.update_hyperspace_underlay(transit)
 	if(length(indoors.underlays))
