@@ -156,7 +156,7 @@
 #define FLUOROSURFACTANT 			"fluorosurfactant"
 #define PICCOLYN			"piccolyn"
 #define NICOTINE 			"nicotine"
-#define CATNIP				"catnip"
+#define NEPETALACTONE		"nepetalactone"
 #define AMMONIA 			"ammonia"
 #define SALINE				"saline"
 #define ETHYLCYANOACRYLATE	"ethylcyanoacrylate"

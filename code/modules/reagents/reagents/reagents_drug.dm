@@ -602,18 +602,31 @@
 	density = 1.01
 	//arcane_id = DANBACCO
 
-/datum/reagent/catnip
-	name = "Catnip"
-	id = CATNIP
-	description = "A plant-derived euphoriant that drives felines wild. Mostly harmless to everyone else."
+//The active compound of catnip. Cats and cat-people get high on it, bugs hate it and everyone else gets a mild painkiller.
+/datum/reagent/nepetalactone
+	name = "Nepetalactone"
+	id = NEPETALACTONE
+	description = "A terpenoid found in catnip. Drives felines wild, mildly numbs everyone else, and repels insects."
 	reagent_state = REAGENT_STATE_LIQUID
 	color = "#5E9B3A" //rgb: 94, 155, 58
 	custom_metabolism = 0.4
+	pain_resistance = 30 //Half of paracetamol. Cleared for cats and insectoids in on_mob_life
+	plant_pests = -3 //A repellent, not an insecticide (that one is -8 twice per tick)
 
-/datum/reagent/catnip/on_mob_life(var/mob/living/M)
+/datum/reagent/nepetalactone/on_mob_life(var/mob/living/M)
 	if(..())
 		return TRUE
-	if(isfelinid(M) || iscatbeast(M))
+	if(isfelinid(M) || iscatbeast(M) || isinsectoid(M))
+		pain_resistance = 0
+	else
+		pain_resistance = initial(pain_resistance)
+	if(isinsectoid(M))
+		if(prob(5))
+			to_chat(M, "<span class='warning'>The smell of it makes your antennae curl. Disgusting!</span>")
+		if(prob(10) && ishuman(M))
+			var/mob/living/carbon/human/H = M
+			H.vomit(0, 1)
+	else if(isfelinid(M) || iscatbeast(M))
 		M.druggy = max(M.druggy, 15)
 		M.Dizzy(4)
 		if(prob(5))

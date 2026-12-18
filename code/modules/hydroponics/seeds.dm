@@ -2197,7 +2197,7 @@
 	display_name = "catnip"
 	plant_dmi = 'icons/obj/hydroponics/catnip.dmi'
 	products = list(/obj/item/weapon/reagent_containers/food/snacks/grown/catnip)
-	chems = list(CATNIP = list(2,4))
+	chems = list(NEPETALACTONE = list(2,4))
 	lifespan = 150
 	maturation = 2
 	production = 8
