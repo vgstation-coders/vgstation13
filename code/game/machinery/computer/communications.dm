@@ -391,11 +391,11 @@ var/list/shuttle_log = list()
 			setMenuState(usr,COMM_SCREEN_STAT)
 
 		if("setmsg1")
-			var/new_msg = tgui_input_text(usr, "Enter Message Text", "Line 1", stat_msg1, 40, FALSE, FALSE)
+			var/new_msg = tgui_input_text(usr, "Enter Message Text", "Line 1", html_decode(stat_msg1), 40, FALSE, FALSE)
 			stat_msg1 = reject_bad_text(trim(copytext(sanitize(new_msg), 1, 40)), 40)
 			setMenuState(usr,COMM_SCREEN_STAT)
 		if("setmsg2")
-			var/new_msg = tgui_input_text(usr, "Enter Message Text", "Line 2", stat_msg2, 40, FALSE, FALSE)
+			var/new_msg = tgui_input_text(usr, "Enter Message Text", "Line 2", html_decode(stat_msg2), 40, FALSE, FALSE)
 			stat_msg2 = reject_bad_text(trim(copytext(sanitize(new_msg), 1, 40)), 40)
 			setMenuState(usr,COMM_SCREEN_STAT)
 

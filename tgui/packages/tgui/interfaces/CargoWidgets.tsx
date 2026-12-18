@@ -139,7 +139,7 @@ export const PackBrowser = (props: { act: Act; data: CargoData }) => {
                     selected={supply_pack_info.name === pack.name}
                     onClick={() => runCommand(act, pack.command3)}
                   >
-                    {'\ufffd"~'}
+                    {'\u24D8'}
                   </ClassicButton>
                   ${pack.cost}
                 </div>

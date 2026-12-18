@@ -1,3 +1,5 @@
+import { decodeHtmlEntities } from 'tgui-core/string';
+
 import { useBackend } from '../backend';
 import { ClassicButton, ClassicDisplayBar, ClassicWindow } from '../layouts';
 
@@ -99,7 +101,9 @@ const DnaBlocks = (props: {
           {paramKey === 'se' ? (
             <div
               className="link linkActive dnaBlockNumber"
-              title={blockLabels[block.block - 1]?.name}
+              title={decodeHtmlEntities(
+                blockLabels[block.block - 1]?.name ?? '',
+              )}
               style={{
                 background: blockLabels[block.block - 1]?.color,
               }}
@@ -394,7 +398,9 @@ export const DnaModifier = () => {
                     <div className="item">
                       <div className="itemLabelNarrow">Label:</div>
                       <div className="itemContentWide">
-                        {disk.label ? disk.label : 'No Label'}
+                        {disk.label
+                          ? decodeHtmlEntities(disk.label)
+                          : 'No Label'}
                       </div>
                     </div>
                     <div className="item">
@@ -497,7 +503,7 @@ export const DnaModifier = () => {
               {isBeakerLoaded ? (
                 <>
                   {beakerLabel ? (
-                    beakerLabel
+                    decodeHtmlEntities(beakerLabel)
                   ) : (
                     <span className="average">No label</span>
                   )}
@@ -726,7 +732,7 @@ const BufferGroup = (props: {
                     })
                   }
                 >
-                  {buffer.label}
+                  {decodeHtmlEntities(buffer.label ?? '')}
                 </ClassicButton>
               </div>
             </div>

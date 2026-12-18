@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { decodeHtmlEntities } from 'tgui-core/string';
 
 import { useBackend } from '../backend';
 import { ClassicButton, ClassicGasName, ClassicWindow } from '../layouts';
@@ -105,7 +106,7 @@ const LoggedInLine = (props: {
 
   return (
     <div className="line">
-      Logged in as: <b>{login_name}</b>{' '}
+      Logged in as: <b>{decodeHtmlEntities(login_name ?? '')}</b>{' '}
       <ClassicButton icon="locked" disabled={!!emagged} onClick={onLogout}>
         Log out
       </ClassicButton>
@@ -461,10 +462,12 @@ export const AtmosControl = () => {
                           })
                         }
                       >
-                        {preset.name}
+                        {decodeHtmlEntities(preset.name)}
                       </ClassicButton>
                     </div>
-                    <div className="statusValue">{preset.desc}</div>
+                    <div className="statusValue">
+                      {decodeHtmlEntities(preset.desc)}
+                    </div>
                   </div>
                 ))}
                 <div className="line">

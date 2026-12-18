@@ -1,3 +1,5 @@
+import { decodeHtmlEntities } from 'tgui-core/string';
+
 import { useBackend } from '../backend';
 import { ClassicButton, ClassicDisplayBar, ClassicWindow } from '../layouts';
 
@@ -194,7 +196,7 @@ export const Cryo = () => {
           {isBeakerLoaded ? (
             <>
               {beakerLabel ? (
-                beakerLabel
+                decodeHtmlEntities(beakerLabel)
               ) : (
                 <span className="average">No label</span>
               )}

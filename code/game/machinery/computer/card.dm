@@ -67,7 +67,6 @@
 	var/list/formatted = list()
 	for(var/job in jobs)
 		formatted.Add(list(list(
-			"display_name" = replacetext(job, " ", "&nbsp;"),
 			"target_rank" = get_target_rank(),
 			"job" = job)))
 
@@ -79,7 +78,6 @@
 		if(modify && modify.dchip && modify.dchip.stamped.len && skin == "gold")
 			continue
 		formatted.Add(list(list(
-			"display_name" = replacetext(skin, " ", "&nbsp;"),
 			"skin" = skin)))
 
 	return formatted
@@ -193,7 +191,7 @@
 		for(var/access in get_all_centcom_access())
 			if (get_centcom_access_desc(access))
 				all_centcom_access.Add(list(list(
-					"desc" = replacetext(get_centcom_access_desc(access), " ", "&nbsp"),
+					"desc" = get_centcom_access_desc(access),
 					"ref" = access,
 					"allowed" = (access in modify.access) ? 1 : 0)))
 
@@ -212,7 +210,7 @@
 				for(var/access in get_region_accesses(i))
 					if (get_access_desc(access))
 						accesses.Add(list(list(
-							"desc" = replacetext(get_access_desc(access), " ", "&nbsp"),
+							"desc" = get_access_desc(access),
 							"ref" = access,
 							"allowed" = (access in modify.access) ? 1 : 0)))
 
@@ -283,7 +281,7 @@
 			if (is_authenticated() && modify)
 				var/t1 = params["assign_target"]
 				if(t1 == "Custom")
-					var/temp_t = tgui_input_text(usr, "Enter a custom job assignment.", "Assignment", null, 45)
+					var/temp_t = tgui_input_text(usr, "Enter a custom job assignment.", "Assignment", null, 45, encode = FALSE) // sanitized below
 					if(isnull(temp_t) || !can_act(usr) || !is_authenticated() || !modify)
 						return TRUE
 					temp_t = copytext(sanitize(temp_t), 1, 45)
