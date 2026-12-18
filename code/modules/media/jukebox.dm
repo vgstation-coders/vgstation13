@@ -10,98 +10,69 @@ var/global/global_playlists = list()
 	if(!config.media_base_url)
 		return
 	for(var/playlist_id in list("lilslugger", "bar", "jazzswing", "bomberman", "depresso", "echoes", "electronica", "emagged", "endgame", "filk", "funk", "folk", "idm", "malfdelta", "medbay", "metal", "muzakjazz", "nukesquad", "rap", "rock", "shoegaze", "security", "shuttle", "thunderdome", "upbeathypedancejam", "vidya", "SCOTLANDFOREVER", "halloween", "christmas"))
-		var/url="[config.media_base_url]/index.php?playlist=[playlist_id]"
 		log_debug("Begin updating playlist: [playlist_id]...")
+		var/list/playlist = fetch_playlist(playlist_id)
+		if(!length(playlist))
+			log_debug("The media server sent no usable playlist for [playlist_id]")
+			continue
+		global_playlists["[playlist_id]"] = playlist
+		log_debug("Finished adding [playlist_id] to global playlists")
 
-		//  Media Server 2 requires a secret key in order to tell the jukebox
-		// where the music files are. It's set in config with MEDIA_SECRET_KEY
-		// and MUST be the same as the media server's.
-		//
-		//  Do NOT log this, it's like a password.
-		if(config.media_secret_key!="")
-			url += "&key=[config.media_secret_key]"
+// Asks the media server for a playlist. Gives a list of /datum/song_info, or null if it didn't send one.
+/proc/fetch_playlist(var/playlist_id)
+	var/url="[config.media_base_url]/index.php?playlist=[playlist_id]"
 
-		var/response = world.Export(url)
-		var/list/playlist=list()
-		if(response)
-			log_debug("Received response from media server for [playlist_id], with a length of [length(response)]")
-			var/json = file2text(response["CONTENT"])
-			//i don't think this works as a string search
-			//if("/>" in json)
-			if(findtext(json, "/>"))
-				continue
-			var/songdata = json_decode(json)
-			log_debug("Successfully decoded media server's response for [playlist_id]")
-			for(var/list/record in songdata)
-				playlist += new /datum/song_info(record)
-			log_debug("Successfully added song data to playlist for [playlist_id]")
-			if(playlist.len==0)
-				continue
-			global_playlists["[playlist_id]"] = playlist.Copy()
-			log_debug("Finished adding [playlist_id] to global playlists")
-		else
-			log_debug("Received no response from media server for [playlist_id]")
+	//  Media Server 2 requires a secret key in order to tell the jukebox
+	// where the music files are. It's set in config with MEDIA_SECRET_KEY
+	// and MUST be the same as the media server's.
+	//
+	//  Do NOT log this, it's like a password.
+	if(config.media_secret_key!="")
+		url += "&key=[config.media_secret_key]"
+
+	var/list/response = world.Export(url)
+	if(!response || !response["CONTENT"])
+		return
+	return parse_playlist(file2text(response["CONTENT"]))
+
+// A media server that's down or wants another key answers with an error page, not JSON.
+/proc/parse_playlist(var/json)
+	var/list/records
+	try
+		records = json_decode(json)
+	catch
+		return
+	if(!islist(records))
+		return
+	var/list/songs = list()
+	var/list/tracks = list() // Track number of each song in songs, in the same order
+	for(var/list/record in records)
+		#ifdef OPENDREAM
+		if(findtext(record["url"], ".m4a")) // OpenDream's browser can't decode AAC, so these would be silent
+			continue
+		#endif
+		var/track = text2num(record["track"]) || INFINITY // Songs without one go last
+		var/position = 1
+		while(position <= tracks.len && tracks[position] <= track)
+			position++
+		tracks.Insert(position, track)
+		songs.Insert(position, new /datum/song_info(record))
+	return songs
 
 /obj/machinery/media/jukebox/proc/retrieve_playlist(var/playlistid = playlist_id)
 	if(!config.media_base_url)
 		return
 	playlist_id = playlistid
-	if(global_playlists["[playlistid]"])
-		var/list/temp = global_playlists["[playlistid]"]
-		playlist = temp.Copy()
-
-	else
-		var/url="[config.media_base_url]/index.php?playlist=[playlist_id]"
-		//testing("[src] - Updating playlist from [url]...")
-
-		//  Media Server 2 requires a secret key in order to tell the jukebox
-		// where the music files are. It's set in config with MEDIA_SECRET_KEY
-		// and MUST be the same as the media server's.
-		//
-		//  Do NOT log this, it's like a password.
-		if(config.media_secret_key!="")
-			url += "&key=[config.media_secret_key]"
-
-		var/response = world.Export(url)
-		playlist=list()
-		if(response)
-			var/json = file2text(response["CONTENT"])
-			if("/>" in json)
-				visible_message("<span class='warning'>[bicon(src)] \The [src] buzzes, unable to update its playlist.</span>","<em>You hear a buzz.</em>")
-				stat &= BROKEN
-				update_icon()
-				return 0
-			var/json_reader/reader = new()
-			reader.tokens = reader.ScanJson(json)
-			reader.i = 1
-			var/songdata = reader.read_value()
-			for(var/list/record in songdata)
-				if (("track" in record) && record["track"])
-					//sorted playlist
-					if (playlist == list())
-						var/length = 0
-						for(var/list/entry in songdata)
-							length++
-						var/M[length]
-						playlist = M//turns "playlist" into an empty list of size of the actual playlist
-					var/track = text2num(record["track"])
-					playlist.Insert(track, new /datum/song_info(record))
-				else
-					//unsorted playlist
-					playlist += new /datum/song_info(record)
-
-			if(playlist.len==0)
-				visible_message("<span class='warning'>[bicon(src)] \The [src] buzzes, unable to update its playlist.</span>","<em>You hear a buzz.</em>")
-				stat &= BROKEN
-				update_icon()
-				return 0
-			visible_message("<span class='notice'>[bicon(src)] \The [src] beeps, and the menu on its front fills with [playlist.len] items.</span>","<em>You hear a beep.</em>")
-		else
-			testing("[src] failed to update playlist: Response null.")
-			stat &= BROKEN
-			update_icon()
+	var/list/songs = global_playlists["[playlistid]"]
+	if(!songs)
+		songs = fetch_playlist(playlistid)
+		if(!length(songs))
+			playlist = list() // Not null, so it doesn't ask again until someone presses Try again
+			visible_message("<span class='warning'>[bicon(src)] \The [src] buzzes, unable to update its playlist.</span>","<em>You hear a buzz.</em>")
 			return 0
-		global_playlists["[playlistid]"] = playlist.Copy()
+		global_playlists["[playlistid]"] = songs
+		visible_message("<span class='notice'>[bicon(src)] \The [src] beeps, and the menu on its front fills with [songs.len] items.</span>","<em>You hear a beep.</em>")
+	playlist = songs.Copy()
 	if(autoplay)
 		playing=1
 		autoplay=0
@@ -338,7 +309,9 @@ var/global/list/loopModeNames=list(
 	if(isAdminGhost(user))
 		t += "<a href='?src=\ref[src];add_custom=1'>Add new song</a><br>"
 
-	if(playlist == null)
+	if(!config.media_base_url && !length(playlist)) // Admins can still add songs
+		t += "\[NO MEDIA SERVER, NO MUSIC\]"
+	else if(playlist == null)
 		t += "\[DOWNLOADING PLAYLIST, PLEASE WAIT\]"
 	else
 		if(req_access.len == 0 || allowed(user) || access_unlocked)
@@ -365,6 +338,9 @@ var/global/list/loopModeNames=list(
 		if(next_song)
 			var/datum/song_info/song=playlist[next_song]
 			t += "<b>Up next:</b> [song.artist] - [song.title]<br />"
+		if(!playlist.len)
+			t += "\[PLAYLIST UNAVAILABLE\] <a href='?src=\ref[src];retry=1'>Try again</a>"
+			return jointext(t,"")
 		t += "<table class='prettytable'><tr><th colspan='2'>Artist - Title</th><th>Album</th></tr>"
 		var/i
 		var/can_change=!next_song
@@ -697,6 +673,17 @@ var/global/list/loopModeNames=list(
 		else
 			to_chat(usr, "Only admin ghosts can do this.")
 
+	if (href_list["retry"])
+		if(isobserver(usr) && !canGhostWrite(usr,src,""))
+			to_chat(usr, "<span class='warning'>You can't do that.</span>")
+			return
+		if(!check_reload())
+			to_chat(usr, "<span class='warning'>You must wait 60 seconds between playlist reloads.</span>")
+			return
+		if(!length(playlist))
+			last_reload = world.time
+			playlist = null
+
 	if (href_list["playlist"])
 		if(isobserver(usr) && !canGhostWrite(usr,src,""))
 			to_chat(usr, "<span class='warning'>You can't do that.</span>")
@@ -765,7 +752,7 @@ var/global/list/loopModeNames=list(
 	if(!playlist)
 		if(!retrieve_playlist())
 			return
-	if(playing)
+	if(playing && playlist.len)
 		var/datum/song_info/song
 		var/datum/song_info/next_song_datum
 		var/fadeout_time = 0

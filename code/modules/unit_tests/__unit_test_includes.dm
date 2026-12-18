@@ -27,6 +27,7 @@
 #include "hour_calculations.dm"
 #include "human.dm"
 #include "icons.dm"
+#include "jukebox_playlist.dm"
 #include "languages.dm"
 #include "mech_pilot.dm"
 #include "mecha.dm"

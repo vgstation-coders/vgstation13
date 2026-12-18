@@ -44,14 +44,20 @@ var/const/PLAYER_HTML= @{"<video id="player" width="640" height="480" controls><
 function noErrorMessages () { return true; }
 window.onerror = noErrorMessages;
 
+function SetVolume(volume) {
+    var videoPlayer = document.getElementById('player');
+
+    videoPlayer.muted = (volume == 0);
+    videoPlayer.volume = volume / 100; // HTML5 volume is 0.0 to 1.0
+}
+
 function SetMusic(url, time, volume) {
     var videoPlayer = document.getElementById('player');
 
     // Set the source
     videoPlayer.src = url;
 
-    videoPlayer.muted = (volume == 0);
-    videoPlayer.volume = volume / 100; // HTML5 volume is 0.0 to 1.0
+    SetVolume(volume);
 
     // Play the video
     videoPlayer.play().then(() => {
@@ -302,7 +308,10 @@ var/const/PLAYER_OLD_HTML=PLAYER_HTML
 
 /datum/media_manager/proc/update_volume(var/value)
 	volume = value
-	send_update()
+	// Not send_update(), which goes to the other player and needs the song's URL
+	var/_params = list2params(list(volume*source_volume))
+	owner << output(_params, "[window_odd]:SetVolume")
+	owner << output(_params, "[window_even]:SetVolume")
 
 /client/verb/change_volume()
 	set name = "Set Volume"
