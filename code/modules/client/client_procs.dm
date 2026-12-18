@@ -281,16 +281,7 @@ var/updated_stats = 0
 		if (dpi && (src in clients))
 			dpiScale = dpi
 
-	notify_ended_bans()
-
-	if (prefs && prefs.get_pref(/datum/preference_setting/toggle/show_warning_next_time))
-		to_chat(src, "<span class='notice'><b>You, or another user of this ckey ([ckey]) were warned by [prefs.get_pref(/datum/preference_setting/string/warning_admin)].</b></span>")
-		to_chat(src, "<span class='notice'>The reason was: '[prefs.get_pref(/datum/preference_setting/string/last_warned_message)]'.</span>")
-		to_chat(src, "<span class='notice'>For more information, you can ask admins in ahelps or at https://ss13.moe. </span>")
-		to_chat(src, "<span class='notice'><b>You can now play the game.</b></span>")
-		var/datum/preference_setting/show_warning_next_time = prefs.get_pref_datum(/datum/preference_setting/toggle/show_warning_next_time)
-		show_warning_next_time.setting = 0
-		prefs.save_preferences_sqlite(src, src.ckey)
+	notify_bans_and_warnings()
 
 	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash) //bolds the changelog button on the interface so we know there are updates.
 		winset_wrapper("rpane.changelog", "background-color=#eaeaea;font-style=bold")
@@ -321,8 +312,18 @@ var/updated_stats = 0
 
 	fps = (prefs.get_pref(/datum/preference_setting/numerical/fps) < 0) ? RECOMMENDED_CLIENT_FPS : prefs.get_pref(/datum/preference_setting/numerical/fps)
 
-// Tells the player about bans of theirs in the database that ended since they last connected
-/client/proc/notify_ended_bans()
+// Tells the player about a warning they got while disconnected, and about bans of theirs that ended since they last connected
+/client/proc/notify_bans_and_warnings()
+	if (prefs && prefs.get_pref(/datum/preference_setting/toggle/show_warning_next_time))
+		to_chat(src, "<span class='notice'><b>You, or another user of this ckey ([ckey]) were warned by [prefs.get_pref(/datum/preference_setting/string/warning_admin)].</b></span>")
+		to_chat(src, "<span class='notice'>The reason was: '[prefs.get_pref(/datum/preference_setting/string/last_warned_message)]'.</span>")
+		to_chat(src, "<span class='notice'>For more information, you can ask admins in ahelps or at https://ss13.moe. </span>")
+		to_chat(src, "<span class='notice'><b>You can now play the game.</b></span>")
+		var/datum/preference_setting/show_warning_next_time = prefs.get_pref_datum(/datum/preference_setting/toggle/show_warning_next_time)
+		show_warning_next_time.setting = 0
+		prefs.save_preferences_sqlite(src, src.ckey)
+
+	// Warnings are in the sqlite preferences, but bans are in the external database
 	if(!config.sql_enabled)
 		return
 
