@@ -489,6 +489,7 @@
 		author = B.author
 		dat = B.dat
 		wiki_page = B.wiki_page
+		unique = B.unique
 		icon_state = B.icon_state
 		spine_color = B.spine_color
 		item_state = icon_state
