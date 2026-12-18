@@ -22,8 +22,8 @@
 	return list(/datum/butchering_product/frog_leg)
 
 
-/mob/living/simple_animal/complex/frog/get_idle_sounds()
-	if(prob(10))
+/mob/living/simple_animal/complex/frog/get_idle_sounds(seconds_per_tick)
+	if(SPT_PROB_PER(10, 2, seconds_per_tick))
 		var/i=rand(1,2)
 		switch(i)
 			if(1)

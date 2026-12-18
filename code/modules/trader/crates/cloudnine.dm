@@ -53,18 +53,48 @@ var/global/list/cloudnine_stuff = list(
 	var/obj/my_wheel
 	var/is_wheeling = FALSE
 
-/mob/living/simple_animal/hamster/Life()
-	if(!..())
-		return 0
-	if(!my_wheel && isturf(loc))
-		var/obj/machinery/power/treadmill/T = locate(/obj/machinery/power/treadmill) in loc
-		if(T)
-			wander = FALSE
-			my_wheel = T
-		else
-			wander = TRUE
-	if(my_wheel)
-		hamsterwheel(20)
+/mob/living/simple_animal/hamster/New()
+	..()
+	use_idle_tree(bt_hamster_tree())
+
+/// The treadmill run is special movement, so it gets its own branch. Without a
+/// wheel the hamster idles and wanders like any other pet; on a wheel it stops
+/// wandering (`wander`), as before the port.
+/proc/bt_hamster_tree()
+	return list(
+		BT_DESC_TYPE = /datum/bt_node/composite/selector,
+		BT_DESC_CHILDREN = list(
+			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/hamster_wheel),
+			bt_idle_tree(),
+		),
+	)
+
+/datum/bt_node/ai_behavior/hamster_wheel/setup(datum/ai_controller/controller)
+	var/mob/living/simple_animal/hamster/hamster = controller.pawn
+	if(!istype(hamster) || QDELETED(hamster) || hamster.stat != CONSCIOUS)
+		return FALSE
+	if(!isturf(hamster.loc))
+		return FALSE
+	if(hamster.my_wheel)
+		if(QDELETED(hamster.my_wheel) || hamster.my_wheel.loc != hamster.loc)
+			hamster.my_wheel = null
+			hamster.wander = TRUE
+			return FALSE
+		return TRUE
+	var/obj/machinery/power/treadmill/wheel = locate(/obj/machinery/power/treadmill) in hamster.loc
+	if(!wheel)
+		hamster.wander = TRUE
+		return FALSE
+	hamster.wander = FALSE
+	hamster.my_wheel = wheel
+	return TRUE
+
+/datum/bt_node/ai_behavior/hamster_wheel/perform(seconds_per_tick, datum/ai_controller/controller)
+	var/mob/living/simple_animal/hamster/hamster = controller.pawn
+	if(!istype(hamster) || QDELETED(hamster))
+		return AI_BEHAVIOR_FAILED
+	hamster.hamsterwheel(20)
+	return AI_BEHAVIOR_SUCCEEDED
 
 /mob/living/simple_animal/hamster/proc/hamsterwheel(var/repeat)
 	if(is_wheeling)

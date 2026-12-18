@@ -36,3 +36,10 @@
 /mob/living/simple_animal/hostile/skeletonjack/Destroy()
 	..()
 	ourBucket = null
+
+// Skeleton jack runs the shared combat tree; its candybucket drop on death
+// is untouched.
+/mob/living/simple_animal/hostile/skeletonjack/New()
+	..()
+	use_hostile_tree(bt_basic_hostile_tree())
+

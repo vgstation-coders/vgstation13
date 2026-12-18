@@ -32,3 +32,7 @@
 	speak = list("PUDDI!")
 	response_harm   = "stomps"
 	turns_per_move = 2
+
+/mob/living/simple_animal/puddi/New()
+	..()
+	use_idle_tree()

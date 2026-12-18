@@ -22,6 +22,10 @@
 	var/obj/item/inventory_mask
 	held_items = list()
 
+/mob/living/simple_animal/crab/New()
+	..()
+	use_idle_tree()
+
 /mob/living/simple_animal/crab/get_butchering_products()
 	return list(/datum/butchering_product/claws/crab)
 
@@ -29,14 +33,16 @@
 	if(timestopped)
 		return 0 //under effects of time magick
 	..()
-	//CRAB movement
-	if(!ckey && !stat)
-		if(isturf(src.loc) && !resting && !locked_to)		//This is so it only moves if it's not inside a closet, gentics machine, etc.
-			turns_since_move++
-			if(turns_since_move >= turns_per_move)
-				Move(get_step(src,pick(4,8)))
-				turns_since_move = 0
 	regenerate_icons()
+
+// Crabs keep `stop_automated_movement` set and never had the base wander; their
+// own Life() scuttle ran under these gates instead, every turns_per_move ticks.
+/mob/living/simple_animal/crab/can_wander()
+	return !ckey && !stat && isturf(loc) && !resting && !locked_to
+
+// Crabs scuttle sideways instead of taking a random step.
+/mob/living/simple_animal/crab/wander_move(var/turf/dest)
+	..(get_step(src, pick(4,8)))
 
 //COFFEE! SQUEEEEEEEEE!
 /mob/living/simple_animal/crab/Coffee
