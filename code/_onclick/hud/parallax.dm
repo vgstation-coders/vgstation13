@@ -72,6 +72,8 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 		C.parallax_spacemaster = new /obj/abstract/screen/plane_master/parallax_spacemaster
 	if(!C.parallax_dustmaster)
 		C.parallax_dustmaster = new /obj/abstract/screen/plane_master/parallax_dustmaster
+	if(!C.parallax_planet)
+		C.parallax_planet = new
 
 	if(!C.parallax.len)
 		for(var/obj/abstract/screen/parallax/bgobj in parallax_icon)
@@ -130,6 +132,7 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 		else if (universe.name == "Hell Rising")//in case some admin summons narsie without there being a cult around
 			starlight = STARLIGHT_CULT
 
+		// The orbited planet is not on the stars' plane, so it gets the same light as a colour of its own
 		switch(starlight)
 			if (STARLIGHT_DIM)
 				animate(C.parallax_master, color = list(
@@ -138,6 +141,7 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 					0,0,0.2,0,
 					0,0,0,0,
 					0,0,0,1), time = 10 SECONDS)
+				animate(C.parallax_planet, color = "#333333", time = 10 SECONDS)
 			if (STARLIGHT_REDSHIFT)
 				animate(C.parallax_master, color = list(
 					0.2,0,0,0,
@@ -145,6 +149,7 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 					0,0,0,0,
 					0,0,0,0,
 					0,0,0,1), time = 10 SECONDS)
+				animate(C.parallax_planet, color = "#330000", time = 10 SECONDS)
 			if (STARLIGHT_CULT)
 				animate(C.parallax_master, color = list(
 					1,0,0,0,
@@ -152,6 +157,7 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 					0,0,0,0,
 					0,0,0,0,
 					0,0,0,1), time = 10 SECONDS)
+				animate(C.parallax_planet, color = "#ff0000", time = 10 SECONDS)
 				if(!C.parallax_cult.len)
 					initialize_cult_parallax()
 				for(var/obj/abstract/screen/parallax/bgobj in C.parallax_cult)
@@ -163,6 +169,7 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 					0,0,1,0,
 					0,0,0,0,
 					0,0,0,1), time = 10 SECONDS)
+				animate(C.parallax_planet, color = "#ffffff", time = 10 SECONDS)
 				for(var/obj/abstract/screen/parallax/bgobj in C.parallax_cult)
 					C.screen -= bgobj
 
@@ -324,6 +331,7 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 /obj/abstract/screen/parallax/planet_part/sunlight
 	blend_mode = BLEND_MULTIPLY
 	layer = AREA_LAYER - 0.3
+	appearance_flags = NO_CLIENT_COLOR | RESET_COLOR // A planet dimmed by update_parallax() must not dim the white around this
 
 /obj/abstract/screen/parallax/planet_part/sunlight/New()
 	..()
@@ -343,11 +351,9 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 	var/state = null
 	if(C.prefs.get_pref(/datum/preference_setting/toggle/space_parallax))
 		state = vz?.orbit_backdrop()
-	if(!state)
+	if(!state || !C.parallax_planet) // initialize_parallax() makes the planet
 		C.screen -= C.parallax_planet
 		return
-	if(!C.parallax_planet)
-		C.parallax_planet = new
 	C.parallax_planet.set_planet(state)
 	var/speed = PLANET_BACKDROP_SPEED * C.prefs.get_pref(/datum/preference_setting/numerical/parallax_speed)
 	var/drift_x = round((T.x - (vz.x_min + vz.x_max) / 2) * WORLD_ICON_SIZE * speed)
