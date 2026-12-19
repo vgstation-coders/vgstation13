@@ -384,7 +384,7 @@
 /proc/previous_list_item(var/item, var/list/L)
 	var/i
 	i = L.Find(item)
-	if(i == 1)
+	if(i <= 1) // 0 if it isn't in the list
 		i = L.len
 	else
 		i--

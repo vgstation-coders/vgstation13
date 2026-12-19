@@ -334,7 +334,7 @@
 		if ("next_facehair_style")
 			setting = next_list_item(setting, valid_sprite_accessories(facial_hair_styles_list, null, species)) //gender intentionally left null so speshul snowflakes can cross-hairdress
 			parent.ShowChoices(user)
-		if("next_facehair_style")
+		if("previous_facehair_style")
 			setting = previous_list_item(setting, valid_sprite_accessories(facial_hair_styles_list, null, species))
 			parent.ShowChoices(user)
 		if("input_facial_hair_color")
