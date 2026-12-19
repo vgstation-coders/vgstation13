@@ -31,14 +31,15 @@
 // Fails unless lit_item lights the first turf, if given, and not the second one
 /datum/unit_test/held_light/proc/check_lit(var/turf/lit, var/turf/unlit, var/when)
 	SSlighting.fire(FALSE, FALSE)
-	// Up to 10 and not 1, which the lamps of the test area could reach without it
+	// Up to 10 and not 1, which the lamps of the test area could reach without it, so 0.01 here is a light level of 0.1.
+	// OpenDream bounces light off the walls, so a little of it (under 0.03) gets to the other end of the test area.
 	var/lit_with = lit?.get_lumcount(0, 10)
 	var/unlit_with = unlit.get_lumcount(0, 10)
 	lit_item.set_light(0)
 	SSlighting.fire(FALSE, FALSE)
 	if(lit && lit_with - lit.get_lumcount(0, 10) < 0.01)
 		TEST_FAIL("[lit_item] doesn't light the turf it is on [when].")
-	if(unlit_with - unlit.get_lumcount(0, 10) > 0.001)
+	if(unlit_with - unlit.get_lumcount(0, 10) > 0.01)
 		TEST_FAIL("[lit_item] lights a turf it shouldn't [when].")
 	lit_item.set_light(3, 2)
 
