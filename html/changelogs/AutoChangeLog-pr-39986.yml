@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: The random character slot preference no longer overwrites your saved characters,
+    and it now works when joining late.
