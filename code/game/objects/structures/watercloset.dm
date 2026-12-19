@@ -624,7 +624,7 @@
 		return
 
 	if(busy)
-		to_chat(M, "<span class='warning'>Someone's already washing here.</span>")
+		to_chat(M, "<span class='warning'>Someone's already using the sink.</span>")
 		return
 
 	if(!watersource || !watersource.reagents || watersource.reagents.is_empty())
@@ -661,14 +661,6 @@
 		watersource.reagents.reaction(M, TOUCH, zone_sels = list(LIMB_LEFT_HAND,LIMB_RIGHT_HAND))
 	busy = FALSE
 
-/obj/structure/wc/sink/proc/get_mouth_cover(mob/living/carbon/M)
-	var/mob/living/carbon/human/H = M
-	if(istype(H))
-		return H.get_body_part_coverage(MOUTH)
-	var/obj/item/mask = M.get_item_by_slot(slot_wear_mask)
-	if(mask && (mask.body_parts_covered & MOUTH))
-		return mask
-
 /obj/structure/wc/sink/proc/drink_from_sink(mob/living/carbon/M)
 	var/mob/living/carbon/human/H = M
 	if(istype(H) && H.species)
@@ -678,14 +670,14 @@
 		if(H.species.chem_flags & NO_DRINK)
 			to_chat(H, "<span class='warning'>You can't drink from \the [src].</span>")
 			return
-	var/obj/item/cover = get_mouth_cover(M)
+	var/obj/item/cover = M.get_mouth_cover()
 	if(cover)
 		to_chat(M, "<span class='warning'>You can't drink through \the [cover]!</span>")
 		return
 
 	to_chat(M, "<span class='notice'>You lean down to drink from \the [src].</span>")
 	busy = TRUE
-	if(do_after(M, src, 15) && watersource?.reagents && !watersource.reagents.is_empty() && !get_mouth_cover(M))
+	if(do_after(M, src, 15) && watersource?.reagents && !watersource.reagents.is_empty() && !M.get_mouth_cover())
 		var/datum/reagents/R = watersource.reagents
 		M.visible_message("<span class='notice'>[M] drinks from \the [src].</span>", "<span class='notice'>You take a few gulps from \the [src].</span>")
 		playsound(src, 'sound/items/drink.ogg', rand(10, 50), 1)
@@ -720,7 +712,7 @@
 
 /obj/structure/wc/sink/attackby(obj/item/O as obj, mob/user as mob)
 	if(busy)
-		to_chat(user, "<span class='warning'>Someone's already washing here.</span>")
+		to_chat(user, "<span class='warning'>Someone's already using the sink.</span>")
 		return
 
 	if(..())
