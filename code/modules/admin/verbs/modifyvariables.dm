@@ -184,9 +184,13 @@ var/list/forbidden_varedit_object_types = list(
 
 			if(V_FILE)
 				new_value = input("Pick file:", window_title) as file
+				if(isnull(new_value)) //Cancelled
+					return
 
 			if(V_ICON)
 				new_value = input("Pick icon:", window_title) as icon
+				if(isnull(new_value)) //Cancelled
+					return
 
 			if(V_CLIENT)
 				var/list/keys = list()
