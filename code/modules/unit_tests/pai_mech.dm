@@ -1,18 +1,11 @@
-// The pAI exosuit pilot: the card sits in the chassis slot and the pAI mob
-// stays inside it, so the pilot is also occupant while a co-pilot is a slotted
-// pAI that is not occupant. These tests pin insertion, the derived role, the
-// access denial, movement gating, seat changes and every teardown exit.
-//
-// Most inserts call can_insert_pai()/install_pai() directly to keep the tests
-// fast; entry_attackby drives the real attackby() -> try_insert_pai() path,
-// including the 4 second do_after(), which a client-less user completes.
-// The test pAI overrides only the client check, so production code is not
-// weakened for the tests. A headless test cannot create a /client (see
-// nanoui_assets.dm), so the client half of pai_pilot_is_active() is supplied by
-// test subtypes and the stat half is pinned through them. For the same reason
-// /client/Move's key delivery is not exercised; the pAI's own relaymove(),
-// which is what /client/Move calls for a pAI, is driven directly by
-// pilot_relaymove_drives and copilot_relaymove_stays_in_card.
+// Tests cover insertion, pilot and co-pilot behavior, access, movement, and
+// card removal.
+// Most tests call insertion procs directly; entry_attackby tests normal
+// insertion, including its four-second delay.
+// Tests have no connected players, so they simulate client presence. Normal
+// conscious/dead checks still run.
+// Movement tests call relaymove directly with the pAI inside its card; actual
+// keyboard input is not tested.
 
 /mob/living/silicon/pai/pai_mech_test
 

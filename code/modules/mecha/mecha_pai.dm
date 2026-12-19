@@ -1,11 +1,7 @@
-// Mecha subsystem: the pAI slot as an exosuit pilot or co-pilot (split out of mecha.dm).
-//
-// The card lives in the framework slot (integratedpai), and the pAI mob stays
-// inside its card. A pAI pilot is also written to occupant, so every cockpit
-// path (relaymove, click_action, the HTML Topic, GetAccess) sees it. A
-// co-pilot is a slotted pAI that is not occupant. The role is derived by
-// pai_role() and nothing new is stored on the chassis, which keeps teardown to
-// the single pai_teardown() body.
+// The pAI stays inside its card, stored in integratedpai.
+// The pilot is also the mech's occupant, so it uses the mech's normal
+// movement and equipment controls. A co-pilot stays in its card and does not
+// occupy the pilot seat.
 
 /obj/mecha
 	can_take_pai = TRUE
