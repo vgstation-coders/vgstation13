@@ -69,8 +69,8 @@
 		to_chat(P.pai, "<span class='notice'><b>Exosuit link established.</b> You are the co-pilot of \the [src]. The pilot's seat is taken; the Exosuit Control screen drives the support systems, or takes the seat once it is free.</span>")
 
 /obj/mecha/pAImove(mob/living/user, dir)
-	// Only the pilot drives. The co-pilot stays put: relaymove() would pull a
-	// non-occupant out of its card and onto the turf.
+	// relaymove() moves its mob out of its card, so only the pAI in occupant
+	// (the pilot) can use it to drive.
 	if(user != occupant)
 		return FALSE
 	// The chassis has its own move_cooldown, so skip the framework delayer.
@@ -188,8 +188,8 @@
 	if(!pai_can_take_control(P))
 		return FALSE
 	if(occupant)
-		// An SSD or dead pilot is displaced to an adjacent turf; a live pilot
-		// with a client was already refused above.
+		// pai_can_take_control() only allows replacing a dead or disconnected
+		// pilot. Eject that pilot through the mech's normal exit path first.
 		go_out()
 		if(occupant)
 			return FALSE

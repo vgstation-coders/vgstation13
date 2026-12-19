@@ -152,6 +152,7 @@
 /obj/mecha/combat/honker/Topic(href, href_list)
 	..()
 	if (href_list["play_sound"])
+		// Topic links can be forged; only this mech's occupant may trigger a honk.
 		if(usr != src.occupant)
 			return
 		switch(href_list["play_sound"])

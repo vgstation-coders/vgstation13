@@ -26,6 +26,7 @@
 /obj/mecha/working/Topic(href, href_list)
 	..()
 	if(href_list["drop_from_cargo"])
+		// Topic links can be forged; only this mech's occupant may unload cargo.
 		if(usr != src.occupant)
 			return
 		var/obj/O = locate(href_list["drop_from_cargo"])
