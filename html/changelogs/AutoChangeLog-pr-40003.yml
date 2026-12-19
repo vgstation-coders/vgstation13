@@ -1,4 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Dropping a lit candle or flashlight no longer leaves its light on you.
