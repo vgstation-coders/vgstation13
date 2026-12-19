@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Importing a song with a line that's too long tells you so again, instead
-    of showing a broken window.
