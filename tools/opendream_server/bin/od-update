@@ -470,6 +470,13 @@ def build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log)
         seed_data(game_data, odlib.DATA_DIR)
         shutil.rmtree(game_data)
     os.symlink(odlib.DATA_DIR, game_data)
+    # So do characters and preferences, which vgstation13 keeps next to the game.
+    players, empty = os.path.join(odlib.SHARED_DIR, "players2.sqlite"), os.path.join(game, "players2_empty.sqlite")
+    if not os.path.isfile(players) and os.path.isfile(empty):
+        shutil.copyfile(empty, players + ".new")
+        os.replace(players + ".new", players)
+    if os.path.isfile(players):
+        odlib.symlink(players, os.path.join(game, "players2.sqlite"))
 
     add_host_code(game)
 
