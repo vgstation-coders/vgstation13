@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Cancelling a file or icon pick in View Variables no longer clears the variable.
