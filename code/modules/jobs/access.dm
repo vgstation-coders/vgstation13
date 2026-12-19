@@ -67,7 +67,7 @@
 /var/const/access_salvage_captain = 65 // Salvage ship captain's quarters
 /var/const/access_weapons = 66 //Weapon authorization for secbots
 
-/var/const/access_shop = 68 //not in use, but a valid option for access for custom airlocks/etc
+/var/const/access_service = 68
 /var/const/access_biohazard = 69 // Virology crates
 	//BEGIN CENTCOM ACCESS
 	/*Should leave plenty of room if we need to add more access levels.
@@ -230,12 +230,13 @@
 
 // /vg/ - Generic Access Checks.
 // Allows more flexible access checks.
-/proc/can_access(var/list/L, var/list/req_access=null,var/list/req_one_access=null)
+/proc/can_access(var/list/L, var/list/req_access=null,var/list/req_one_access=null,var/recursive_call=FALSE)
 	// No perms set?  He's in.
 	if(!req_access  && !req_one_access)
 		return 1
 	// Fucked permissions set?  He's in.
 	if(!istype(req_access, /list))
+		warning("Access granted (req_access was not a list)")
 		return 1
 	// Blank permissions set?  He's in.
 	if(!req_access.len && (!req_one_access || !req_one_access.len))
@@ -245,11 +246,25 @@
 	if(!L)
 		return 0
 	if(!istype(L, /list))
+		warning("Access denied (access to check was not a list)")
 		return 0
+
+	// Check other players if applicable, if nobody else has it, let em in.
+	if(config.progressive_access && !recursive_call)
+		var/accessfound = FALSE
+		for(var/mob/living/P in player_list)
+			if(can_access(P.GetAccess(),req_access,req_one_access,TRUE))
+				accessfound = TRUE
+				break
+		if(!accessfound)
+			return 1
 
 	// Doesn't have a req_access
 	for(var/req in req_access)
 		if(!(req in L)) //doesn't have this access
+			// Check other players in department if applicable, if nobody else has it, let em in.
+			if(config.progressive_department_access && !recursive_call)
+				return progressive_department_access_check(L,req,list(req),list(),recursive_call)
 			return 0
 
 	// If he has at least one req_one access, he's in.
@@ -257,8 +272,36 @@
 		for(var/req in req_one_access)
 			if(req in L) //has an access from the single access list
 				return 1
+			// Check other players in department if applicable, if nobody else has it, let em in.
+			if(config.progressive_department_access && !recursive_call)
+				return progressive_department_access_check(L,req,list(),list(req),recursive_call)
 		return 0
 	return 1
+
+// For use in function above
+/proc/progressive_department_access_check(var/list/your_access,var/req,var/list/req_access=null,var/list/req_one_access=null,var/recursive_call=FALSE)
+	var/accessfound = FALSE
+	var/region_id = 0
+	for(var/id in 1 to 7)
+		if(req in get_region_accesses(id)) // Get region we want to search in
+			region_id = id
+			break
+	if(!region_id)
+		log_debug("Progressive department access denied ([get_access_desc(req)] was not in a region)")
+		return 0
+	if(!(main_accesses_by_region[region_id] in your_access)) // Check if your access actually overlaps with the central area of your department at all
+		log_debug("Progressive department access denied (user access was not in [get_region_accesses_name(region_id)])")
+		return 0
+	for(var/mob/living/P in player_list)
+		var/list/their_access = P.GetAccess()
+		if(region_id != 5 && (access_change_ids in their_access)) // Skip anyone who can change access, ideally excluding checks on HoP and captain.
+			continue
+		 // Restrict it to people that can use the central area in this department
+		if((main_accesses_by_region[region_id] in their_access) && can_access(their_access,req_access,req_one_access,TRUE))
+			accessfound = TRUE
+			log_debug("Progressive department access denied ([key_name(P)] had access to this door)")
+			break
+	return !accessfound
 
 /proc/wpermit(var/mob/M) //weapons permit checking
 	var/list/L = M.GetAccess()
@@ -284,7 +327,7 @@
 			return (get_all_accesses() | get_all_centcom_access())//Mr.Centcom gets station all access as well
 
 /proc/get_all_accesses()
-	return list(access_shop, access_security, access_sec_doors, access_brig, access_armory, access_forensics_lockers, access_court,
+	return list(access_service, access_security, access_sec_doors, access_brig, access_armory, access_forensics_lockers, access_court,
 	            access_medical, access_genetics, access_morgue, access_rd,
 	            access_rnd, access_tox_storage, access_chemistry, access_engine_major, access_engine_minor, access_maint_tunnels,
 	            access_external_airlocks, access_change_ids, access_ai_upload,
@@ -316,6 +359,8 @@
 		access_tcomsat, access_gateway,										//why not
 		)
 
+var/static/list/main_accesses_by_region = list(access_sec_doors,access_medical,access_science,access_engine_minor,access_heads,access_service,access_cargo)
+
 /proc/get_region_accesses(var/code)
 	switch(code)
 		if(0)
@@ -331,7 +376,7 @@
 		if(5) //command
 			return list(access_heads, access_RC_announce, access_keycard_auth, access_change_ids, access_ai_upload, access_teleporter, access_eva, access_tcomsat, access_gateway, access_all_personal_lockers, access_heads_vault, access_hop, access_captain)
 		if(6) //station general
-			return list(access_shop, access_kitchen,access_bar, access_hydroponics, access_janitor, access_chapel_office, access_crematorium, access_library, access_theatre, access_lawyer, access_clown, access_mime)
+			return list(access_service, access_kitchen,access_bar, access_hydroponics, access_janitor, access_chapel_office, access_crematorium, access_library, access_theatre, access_lawyer, access_clown, access_mime)
 		if(7) //supply
 			return list(access_mailsorting, access_mining, access_mining_station, access_cargo, access_cargo_bot, access_qm)
 
@@ -381,8 +426,8 @@
 
 /proc/get_access_desc(A)
 	switch(A)
-		if(access_shop)
-			return "Shop"
+		if(access_service)
+			return "Service"
 		if(access_cargo)
 			return "Cargo Bay"
 		if(access_cargo_bot)
