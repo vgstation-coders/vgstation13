@@ -46,13 +46,13 @@
 	return
 
 /obj/mecha/proc/connect(obj/machinery/atmospherics/unary/portables_connector/new_port)
-	//Make sure not already connected to something else
-	if(connected_port || !new_port || new_port.connected_device)
-		return 0
+	//Make sure we have an internal tank and are not already connected
+	if(!has_internal_airtank() || connected_port || !new_port || new_port.connected_device)
+		return FALSE
 
 	//Make sure are close enough for a valid connection
 	if(new_port.loc != src.loc)
-		return 0
+		return FALSE
 
 	//Perform the connection
 	connected_port = new_port
@@ -62,19 +62,19 @@
 	var/datum/pipe_network/network = connected_port.return_network(src)
 	if(network && !(internal_tank.return_air() in network.gases))
 		network.gases += internal_tank.return_air()
-		network.update = 1
+		network.update = TRUE
 	log_message("Connected to gas port.")
-	return 1
+	return TRUE
 
 /obj/mecha/proc/disconnect()
 	if(!connected_port)
-		return 0
+		return FALSE
 
 	var/datum/pipe_network/network = connected_port.return_network(src)
-	if(network)
+	if(network && internal_tank)
 		network.gases -= internal_tank.return_air()
 
 	connected_port.connected_device = null
 	connected_port = null
 	src.log_message("Disconnected from gas port.")
-	return 1
+	return TRUE
