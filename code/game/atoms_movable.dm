@@ -1514,10 +1514,8 @@
 		to_chat(M, "You can't do that while you're incapacitated!")
 		return
 
-	// Ask the host whether it allows card removal (for example, a mech requires
-	// its maintenance bolts to be exposed). The verb calls this base proc, so
-	// host-specific checks belong in can_remove_pai(), not only in a subtype
-	// override of this verb.
+	// Check the host before removing the card.
+	// Mechs require their maintenance bolts to be exposed.
 	if(!can_remove_pai())
 		return
 
