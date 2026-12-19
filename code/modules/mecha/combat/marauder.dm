@@ -223,7 +223,7 @@
 	hud_state = "binoculars"
 
 /spell/mech/marauder/zoom/cast(list/targets, mob/user)
-	if(linked_mech.occupant.client)
+	if(linked_mech?.occupant?.client)
 		var/obj/mecha/combat/marauder/Marauder = linked_mech
 		Marauder.zoom = !Marauder.zoom
 		Marauder.log_message("Toggled zoom mode.")

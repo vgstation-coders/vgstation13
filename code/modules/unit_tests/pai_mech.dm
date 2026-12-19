@@ -96,6 +96,8 @@
 
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, centre)
 
+	TEST_ASSERT_EQUAL(M.get_pai_insert_delay(), 40, "pAI card insertion no longer matches the MMI's four-second delay.")
+
 	var/mob/living/silicon/pai/no_soft = make_pai(T, FALSE)
 	no_soft.card.forceMove(user)
 	TEST_ASSERT_EQUAL(M.can_insert_pai(no_soft.card, user), FALSE, "A pAI without exosuit control software was accepted.")
@@ -107,6 +109,13 @@
 	M.dna = user.dna.unique_enzymes
 	pai.dna = user.dna
 	TEST_ASSERT_EQUAL(M.can_insert_pai(card, user), FALSE, "A DNA-locked exosuit accepted a pAI, even one bound to the lock's owner.")
+	TEST_ASSERT(findtext(M.pai_dna_lock_refusal_message(user, card), "recognizes you, but still rejects"), "The DNA-lock owner did not get a clear explanation that their card was refused.")
+	var/mob/living/carbon/human/stranger = allocate(/mob/living/carbon/human, get_test_turf(2, 0))
+	TEST_ASSERT(stranger.dna.unique_enzymes != M.dna, "The test stranger unexpectedly matches the DNA lock.")
+	card.forceMove(stranger)
+	TEST_ASSERT_EQUAL(M.can_insert_pai(card, stranger), FALSE, "A DNA-locked exosuit accepted a pAI from a different DNA.")
+	TEST_ASSERT(findtext(M.pai_dna_lock_refusal_message(stranger, card), "DNA lock rejects"), "A stranger did not get a clear DNA-lock refusal.")
+	card.forceMove(user)
 	M.dna = null
 
 	M.state = STATE_BOLTSEXPOSED
@@ -118,6 +127,27 @@
 	pai.stat = CONSCIOUS
 
 	TEST_ASSERT_EQUAL(M.can_insert_pai(card, user), TRUE, "A valid pAI card was refused.")
+
+	var/obj/machinery/portable_atmospherics/canister/tank = M.internal_tank
+
+	TEST_ASSERT(tank, "The closed test exosuit did not start with an internal tank.")
+	TEST_ASSERT(M.enclosed, "The test exosuit was not enclosed.")
+	TEST_ASSERT_EQUAL(M.has_internal_airtank(), TRUE, "A tank inside an enclosed exosuit was not recognized.")
+
+	M.enclosed = FALSE
+	TEST_ASSERT_EQUAL(M.has_internal_airtank(), FALSE, "A tank in an open-topped exosuit was reported as usable.")
+
+	M.enclosed = TRUE
+	M.internal_tank = null
+	TEST_ASSERT_EQUAL(M.has_internal_airtank(), FALSE, "A tankless enclosed exosuit was reported as having a tank.")
+	M.internal_tank = tank
+
+	var/obj/mecha/combat/marauder/Marauder = make_mech(/obj/mecha/combat/marauder)
+	var/spell/mech/marauder/zoom/zoom_spell = allocate(/spell/mech/marauder/zoom)
+	zoom_spell.linked_mech = Marauder
+
+	zoom_spell.cast(list(), null)
+	TEST_ASSERT_EQUAL(Marauder.zoom, FALSE, "The Marauder zoom spell changed state with no occupant.")
 
 /datum/unit_test/pai_mech/install_roles/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))

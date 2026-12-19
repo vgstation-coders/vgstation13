@@ -12,13 +12,20 @@
 	var/ejecting_pai = FALSE
 
 /obj/mecha/proc/has_internal_airtank()
-	return !!(internal_tank && enclosed)
+	if(!internal_tank || !enclosed)
+		return FALSE
+	return TRUE
 
 /obj/mecha/proc/on_pilot_vacate(mob/living/pilot)
 	return
 
 /obj/mecha/get_pai_insert_delay()
-	return 4 SECONDS // The same as the MMI at mecha_pilot.dm
+	return MECHA_PAI_MMI_INSERT_DELAY
+
+/obj/mecha/proc/pai_dna_lock_refusal_message(mob/user, obj/item/device/paicard/P)
+	if(user.dna && user.dna.unique_enzymes == dna)
+		return "The DNA lock recognizes you, but still rejects \the [P]."
+	return "The exosuit's DNA lock rejects \the [P]."
 
 /obj/mecha/can_insert_pai(obj/item/device/paicard/P, mob/user)
 	if(!..())
@@ -39,7 +46,7 @@
 		to_chat(user, "<span class='warning'>\The [pilot] is busy uninstalling software.</span>")
 		return FALSE
 	if(dna)
-		to_chat(user, "<span class='warning'>The DNA-lock rejects \the [P], even for its own master.</span>")
+		to_chat(user, "<span class='warning'>[pai_dna_lock_refusal_message(user, P)]</span>")
 		return FALSE
 	if(operation_req_access.len && !operation_allowed(user))
 		to_chat(user, "<span class='warning'>Access Denied.</span>")

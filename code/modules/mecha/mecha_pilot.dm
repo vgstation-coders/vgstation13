@@ -109,7 +109,7 @@
 
 	visible_message("<span class='notice'>\The [user] starts to insert \the [mmi_as_oc] into \the [src].</span>")
 
-	if(do_after(user, src, 40))
+	if(do_after(user, src, MECHA_PAI_MMI_INSERT_DELAY))
 		if(!occupant)
 			return mmi_moved_inside(mmi_as_oc,user)
 		else

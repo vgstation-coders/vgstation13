@@ -19,6 +19,9 @@
 #define MECH_PAI_COPILOT 1
 #define MECH_PAI_PILOT 2
 
+// Shared insertion time for pAI cards and MMIs in exosuits.
+#define MECHA_PAI_MMI_INSERT_DELAY (4 SECONDS)
+
 // Deciseconds a wormhole stays open on top of the generator's cooldown.
 #define WORMHOLE_LIFETIME_MIN 150
 #define WORMHOLE_LIFETIME_MAX 300
