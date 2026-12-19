@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Telephones dial and ring again on OpenDream, and critical hits, tajaran
+    screams and penguins can be heard there.
