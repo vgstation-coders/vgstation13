@@ -296,21 +296,25 @@ var/list/all_doors = list()
 	if (animation_delay_predensity_opening)
 		current_delay = animation_delay_predensity_opening
 	spawn(current_delay)
-		plane = open_plane
-		layer = open_layer
-		setDensity(FALSE)
-		update_nearby_tiles()
-		if (animation_delay_predensity_opening)
-			sleep(animation_delay - animation_delay_predensity_opening)
-		update_icon()
-		if(!arcane_linked_door)
-			set_opacity(0)
-		//update_freelook_sight()
-
-		if(operating == 1)
-			operating = 0
+		finish_opening()
 
 	return 1
+
+// The rest of open(), once the opening animation has played. open() spawns it, so the door is still closed when open() returns.
+/obj/machinery/door/proc/finish_opening()
+	plane = open_plane
+	layer = open_layer
+	setDensity(FALSE)
+	update_nearby_tiles()
+	if (animation_delay_predensity_opening)
+		sleep(animation_delay - animation_delay_predensity_opening)
+	update_icon()
+	if(!arcane_linked_door)
+		set_opacity(0)
+	//update_freelook_sight()
+
+	if(operating == 1)
+		operating = 0
 
 /obj/machinery/door/proc/autoclose()
 	var/obj/machinery/door/airlock/A = src
