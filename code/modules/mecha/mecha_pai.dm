@@ -69,8 +69,8 @@
 		to_chat(P.pai, "<span class='notice'><b>Exosuit link established.</b> You are the co-pilot of \the [src]. The pilot's seat is taken; the Exosuit Control screen drives the support systems, or takes the seat once it is free.</span>")
 
 /obj/mecha/pAImove(mob/living/user, dir)
-	// relaymove() moves its mob out of its card, so only the pAI in occupant
-	// (the pilot) can use it to drive.
+	// A co-pilot is not the occupant, so relaymove() would eject it from its
+	// card; only the occupant can use it to drive.
 	if(user != occupant)
 		return FALSE
 	// The chassis has its own move_cooldown, so skip the framework delayer.
