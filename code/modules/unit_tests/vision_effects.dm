@@ -16,3 +16,15 @@
 		meson_wearers -= test_human
 		TEST_FAIL("Removing mesons from a mob without a client left it in the list of meson wearers.")
 	TEST_ASSERT_EQUAL(test_human.seedarkness, TRUE, "Removing mesons from a mob without a client left it unable to see darkness.")
+
+//A cyborg's mesons and thermals have to light up the dark for it, and stop doing so once they're off.
+/datum/unit_test/vision_effects/robot_sensors_light_up_the_dark/start()
+	var/mob/living/silicon/robot/mommi/nt/robot = allocate(/mob/living/silicon/robot/mommi/nt)
+	robot.dark_plane = allocate(/obj/abstract/screen/plane/dark) //Login() makes it, and nobody is connected.
+	for(var/hud_type in list(/datum/visioneffect/meson, /datum/visioneffect/thermal))
+		robot.apply_sensor_hud(hud_type)
+		robot.update_perception()
+		TEST_ASSERT_EQUAL(robot.dark_plane.alpha, 255, "[hud_type] left the dark dark for a cyborg.")
+
+		robot.unequip_sight()
+		TEST_ASSERT_EQUAL(robot.dark_plane.alpha, initial(robot.dark_plane.alpha), "Turning off [hud_type] left the dark lit for a cyborg.")
