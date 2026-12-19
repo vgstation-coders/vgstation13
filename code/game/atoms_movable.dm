@@ -1514,7 +1514,7 @@
 		to_chat(M, "You can't do that while you're incapacitated!")
 		return
 
-	// Check the host before removing the card.
+	// Check whether the pAI card can be removed.
 	// Mechs require their maintenance bolts to be exposed.
 	if(!can_remove_pai())
 		return
