@@ -1,0 +1,6 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: The hair colour prompt starts at your current hair colour.
+- bugfix: Admins no longer get a message whenever someone changes their facial hair
+    colour.
