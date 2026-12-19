@@ -22,6 +22,7 @@
 #include "floor_surface.dm"
 #include "foam_dispenser.dm"
 #include "hailing.dm"
+#include "held_light.dm"
 #include "hexadecimal.dm"
 #include "hide_plating.dm"
 #include "highscores.dm"
