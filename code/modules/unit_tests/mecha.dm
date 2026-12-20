@@ -1158,29 +1158,29 @@
 	if(readout.Width() != WORLD_ICON_SIZE || readout.Height() != WORLD_ICON_SIZE)
 		TEST_FAIL("The master readout is [readout.Width()]x[readout.Height()], not [WORLD_ICON_SIZE]x[WORLD_ICON_SIZE].")
 
-	// Only two boxed bars are drawn: x 1..5 (health) and x 27..31 (battery), rows 4..28.
+	// Only two boxed bars are drawn: x 2..6 (health) and x 27..31 (battery), rows 4..28.
 	var/stray = unit_test_mecha_stray_pixel(readout, list(
-		list(1, 4, 5, 28),
+		list(2, 4, 6, 28),
 		list(27, 4, 31, 28),
 	))
 	if(stray)
 		TEST_FAIL("The master readout drew a pixel outside its two bars at [stray].")
-	// The sprite area between the bars (x 6..26) and the right edge column (x 32) stay empty.
+	// The sprite area between the bars (x 7..26) and the edge columns (x 1 and x 32) stay empty.
 	for(var/py in 1 to WORLD_ICON_SIZE)
-		for(var/px in 6 to 26)
+		for(var/px in 7 to 26)
 			if(readout.GetPixel(px, py))
 				TEST_FAIL("The master readout covered the sprite area at [px],[py].")
 				break
-		if(readout.GetPixel(WORLD_ICON_SIZE, py))
-			TEST_FAIL("The master readout touched the right edge column at row [py].")
+		if(readout.GetPixel(1, py) || readout.GetPixel(WORLD_ICON_SIZE, py))
+			TEST_FAIL("The master readout touched an edge column at row [py].")
 			break
 
-	// Full health: green fill on x 2..4, rows 5..27, boxed by the dark outline on
-	// x 1 and x 5 and on rows 4 and 28 (x 1..5).
-	var/outline_break = unit_test_mecha_outline_break(readout, 1, 5)
+	// Full health: green fill on x 3..5, rows 5..27, boxed by the dark outline on
+	// x 2 and x 6 and on rows 4 and 28 (x 2..6).
+	var/outline_break = unit_test_mecha_outline_break(readout, 2, 6)
 	if(outline_break)
 		TEST_FAIL("The health bar's dark outline is broken at [outline_break].")
-	for(var/px in 2 to 4)
+	for(var/px in 3 to 5)
 		if(unit_test_mecha_bar_fill(readout, px, "#5ee06a") != 23)
 			TEST_FAIL("The full health bar is not 23 green rows at x=[px].")
 
@@ -1200,12 +1200,12 @@
 		TEST_FAIL("Negative mech health was not clamped to 0%.")
 	master.update_mech_readout()
 	readout = master.mech_readout_icon
-	for(var/px in 2 to 4)
+	for(var/px in 3 to 5)
 		for(var/py in 5 to 27)
 			if(unit_test_mecha_hex(readout, px, py) != "#49525a")
 				TEST_FAIL("The empty health bar is not all track colour at [px],[py].")
 				break
-	outline_break = unit_test_mecha_outline_break(readout, 1, 5)
+	outline_break = unit_test_mecha_outline_break(readout, 2, 6)
 	if(outline_break)
 		TEST_FAIL("The empty health bar's outline is broken at [outline_break].")
 
@@ -1215,13 +1215,13 @@
 		TEST_FAIL("25% health was not read as 25% integrity.")
 	master.update_mech_readout()
 	readout = master.mech_readout_icon
-	for(var/px in 2 to 4)
+	for(var/px in 3 to 5)
 		var/fill = unit_test_mecha_bar_fill(readout, px, "#ff5f5a")
 		if(fill != 5)
 			TEST_FAIL("A 25% health bar is not 5 critical rows at x=[px], got [fill].")
 		if(unit_test_mecha_hex(readout, px, 6) != "#ff5f5a" || unit_test_mecha_hex(readout, px, 9) != "#ff5f5a" || unit_test_mecha_hex(readout, px, 10) != "#49525a" || unit_test_mecha_hex(readout, px, 27) != "#49525a")
 			TEST_FAIL("A 25% health bar does not change from red to track between rows 9 and 10 at x=[px].")
-	outline_break = unit_test_mecha_outline_break(readout, 1, 5)
+	outline_break = unit_test_mecha_outline_break(readout, 2, 6)
 	if(outline_break)
 		TEST_FAIL("A damaged health bar's outline is broken at [outline_break].")
 
@@ -1396,6 +1396,51 @@
 	M.Exited(pilot)
 	D.detach()
 
+/datum/unit_test/mecha_master_readout_symmetry/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/abstract/screen/movable/spell_master/mech/master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
+		master = candidate
+	if(!master)
+		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
+		return
+
+	// State 0 is full health and a full cell, state 1 is no health and an empty cell.
+	// The left box (health) must be the mirror image of the right box (battery), x <-> 33 - x:
+	// the same pixels drawn, the same outline colour, and (when empty) the same track colour on
+	// the segment rows. Fill colours differ on purpose, and the battery's gap rows are dark.
+	for(var/state in 0 to 1)
+		M.health = state ? -initial(M.health) : initial(M.health)
+		M.cell.charge = state ? 0 : M.cell.maxcharge
+		master.update_mech_readout()
+		var/icon/readout = master.mech_readout_icon
+		if(isnull(readout))
+			TEST_FAIL("The readout did not draw for symmetry state [state].")
+			continue
+		for(var/py in 1 to WORLD_ICON_SIZE)
+			if(readout.GetPixel(1, py) || readout.GetPixel(WORLD_ICON_SIZE, py))
+				TEST_FAIL("State [state]: an edge column pixel is drawn at row [py].")
+			for(var/px in 1 to WORLD_ICON_SIZE / 2)
+				var/left = unit_test_mecha_hex(readout, px, py)
+				var/right = unit_test_mecha_hex(readout, WORLD_ICON_SIZE + 1 - px, py)
+				if(isnull(left) != isnull(right))
+					TEST_FAIL("State [state]: x=[px] and x=[WORLD_ICON_SIZE + 1 - px] differ in being drawn at row [py] ([left] vs [right]).")
+					continue
+				if(isnull(left))
+					continue
+				var/outline_pixel = (px == 2) || (py == 4) || (py == 28)
+				var/track_pixel = state && (px >= 3 && px <= 5) && (py >= 5 && py <= 27) && ((py - 5) % 5 < 3)
+				if((outline_pixel || track_pixel) && left != right)
+					TEST_FAIL("State [state]: x=[px] and x=[WORLD_ICON_SIZE + 1 - px] have different colours at row [py] ([left] vs [right]).")
+
+	M.health = initial(M.health)
+	M.cell.charge = M.cell.maxcharge
+	M.Exited(pilot)
+	D.detach()
 /datum/unit_test/mecha_master_readout_lifecycle/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)

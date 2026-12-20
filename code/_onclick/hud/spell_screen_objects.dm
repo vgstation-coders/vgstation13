@@ -1,13 +1,14 @@
 // Native 32x32 Mech Modules master readout: two vertical bars on the side edges.
-// Health is on the left (x 2..4), battery on the right (x 28..30). Both are 3 px wide,
-// fill bottom to top, and sit in a 1 px dark outline that boxes them in. Column 32
+// Health is on the left (x 3..5), battery on the right (x 28..30). Both are 3 px wide,
+// fill bottom to top, and sit in a 1 px dark outline that boxes them in. The two boxes mirror
+// each other about the button centre (x becomes 33 - x). Columns 1 and 32
 // and the sprite area between the bars stay empty.
 #define MECH_READOUT_UPDATE_INTERVAL (0.5 SECONDS)
 #define MECH_READOUT_HEALTH_CRITICAL 25
 #define MECH_READOUT_HEALTH_WARNING 50
 #define MECH_READOUT_CELL_LOW 15
 #define MECH_READOUT_BAR_WIDTH 3
-#define MECH_READOUT_HEALTH_X 2
+#define MECH_READOUT_HEALTH_X 3
 #define MECH_READOUT_CELL_X 28
 #define MECH_READOUT_BAR_BOTTOM 5
 #define MECH_READOUT_BAR_TOP 27
