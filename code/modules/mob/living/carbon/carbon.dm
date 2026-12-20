@@ -1,6 +1,14 @@
 /mob/living/carbon
 	admin_desc = "The 'manual_emote_sound_override' variable can be set to 1 to enable a character to scream audibly whenever they want."
 
+/mob/living/carbon/proc/get_mouth_cover()
+	var/mob/living/carbon/human/H = src
+	if(istype(H))
+		return H.get_body_part_coverage(MOUTH)
+	var/obj/item/mask = get_item_by_slot(slot_wear_mask)
+	if(mask && (mask.body_parts_covered & MOUTH))
+		return mask
+
 /mob/living/carbon/Login()
 	..()
 	update_hud()
