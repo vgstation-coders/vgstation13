@@ -137,10 +137,10 @@
 		if(HasBelow(z) && (req_access_dir & DOWN))
 			condition |= A.z < src.z
 		if(condition)
-			return can_access(ACL,req_access,req_one_access)
+			return can_access(ACL,req_access,req_one_access,src,A)
 		else
 			return access_not_dir
-	return can_access(ACL,req_access,req_one_access)
+	return can_access(ACL,req_access,req_one_access,src,A)
 
 /obj/item/var/time_since_last_random_access = 0
 /obj/item/var/list/arcane_access = list()
@@ -203,7 +203,7 @@
 	var/list/ACL = list()
 	if(I)
 		ACL=I.GetAccess()
-	return can_access(ACL,req_access,req_one_access)
+	return can_access(ACL,req_access,req_one_access,src,I)
 
 
 /obj/proc/check_access_list(var/list/L)
