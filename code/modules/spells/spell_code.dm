@@ -457,6 +457,10 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 				smoke.set_up(smoke_amt, 0, location) //no idea what the 0 is
 				smoke.start()
 
+/// Pure HUD hint only. This must not run cast_check(), since cast checks can message the user.
+/spell/proc/is_readout_ready(mob/user)
+	return FALSE
+
 /////////////////////
 ////CASTING TOOLS////
 /////////////////////

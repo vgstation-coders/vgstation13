@@ -1,3 +1,32 @@
+#define MECH_READOUT_UPDATE_INTERVAL 5
+#define MECH_READOUT_ICON_SIZE 32
+#define MECH_READOUT_EDGE_INSET 3
+#define MECH_READOUT_LEFT 4
+#define MECH_READOUT_RIGHT 28
+#define MECH_READOUT_BAR_WIDTH (MECH_READOUT_RIGHT - MECH_READOUT_LEFT + 1)
+#define MECH_READOUT_BAR_HEIGHT 2
+#define MECH_READOUT_HEALTH_Y 27
+#define MECH_READOUT_CELL_Y 4
+#define MECH_READOUT_CELL_SEGMENTS 8
+#define MECH_READOUT_CELL_WIDTH 2
+#define MECH_READOUT_CELL_STEP 3
+#define MECH_READOUT_ITEM_SHADE_BOTTOM 8
+#define MECH_READOUT_ITEM_SHADE_TOP 25
+#define MECH_READOUT_ITEM_BAR_Y 5
+#define MECH_READOUT_TEXT_HEIGHT 10
+#define MECH_READOUT_ITEM_CORNER_TOP 28
+#define MECH_READOUT_ITEM_CORNER_BOTTOM 4
+#define MECH_READOUT_CORNER_LENGTH 5
+#define MECH_READOUT_CHECK_X 14
+#define MECH_READOUT_CHECK_Y 16
+#define MECH_READOUT_TRACK "#39434b"
+#define MECH_READOUT_CRITICAL "#ff7772"
+#define MECH_READOUT_WARNING "#ffc477"
+#define MECH_READOUT_HEALTH "#f5fafc"
+#define MECH_READOUT_CELL "#c0dbe5"
+#define MECH_READOUT_SELECTED "#f5fafc"
+#define MECH_READOUT_READY "#e8f7ff"
+
 /obj/abstract/screen/movable/spell_master
 	name = "Spells"
 	icon = 'icons/mob/screen_spells.dmi'
@@ -13,6 +42,9 @@
 
 	var/mob/spell_holder
 	var/length = 9
+
+/obj/abstract/screen/movable/spell_master/proc/create_spell_button(var/spell/spell)
+	return new /obj/abstract/screen/spell
 
 /obj/abstract/screen/movable/spell_master/Destroy()
 	..()
@@ -101,7 +133,7 @@
 			toggle_open(2)
 			return
 
-	var/obj/abstract/screen/spell/newscreen = new /obj/abstract/screen/spell
+	var/obj/abstract/screen/spell/newscreen = create_spell_button(spell)
 	newscreen.spellmaster = src
 	newscreen.spell = spell
 	newscreen.icon = src.icon
@@ -229,10 +261,199 @@
 	name = "Mech Modules"
 	icon_state = "mech_spell_ready"
 	icon = 'icons/mecha/mecha_equipment.dmi'
+	var/icon/mech_readout_icon
+	var/action_readout_timer = TIMER_ID_NULL
 
 	//open and close states are defined later
 	override_icon = 'icons/mecha/mecha.dmi'
 	screen_loc = ui_alien_master
+
+/obj/abstract/screen/movable/spell_master/mech/create_spell_button(var/spell/spell)
+	if(istype(spell, /spell/mech))
+		var/spell/mech/mech_spell = spell
+		if(mech_spell.linked_equipment)
+			return new /obj/abstract/screen/spell/mech_equipment
+	return ..()
+
+/obj/abstract/screen/movable/spell_master/mech/proc/get_linked_mech()
+	for(var/obj/abstract/screen/spell/mech_equipment/equipment_button in spell_objects)
+		if(equipment_button.linked_mech())
+			return equipment_button.linked_mech()
+	for(var/obj/abstract/screen/spell/spell_button in spell_objects)
+		if(istype(spell_button.spell, /spell/mech))
+			var/spell/mech/mech_spell = spell_button.spell
+			if(mech_spell.linked_mech && !QDELETED(mech_spell.linked_mech))
+				return mech_spell.linked_mech
+	return null
+
+/obj/abstract/screen/movable/spell_master/mech/proc/is_current_mech_pilot(mob/pilot)
+	var/obj/mecha/mech = get_linked_mech()
+	return mech && !QDELETED(mech) && mech.occupant == pilot
+
+/obj/abstract/screen/movable/spell_master/mech/proc/update_mech_readout()
+	var/obj/mecha/mech = get_linked_mech()
+	if(!mech || QDELETED(mech) || !is_current_mech_pilot(spell_holder))
+		if(mech_readout_icon)
+			overlays -= mech_readout_icon
+			mech_readout_icon = null
+		return
+
+	var/icon/readout = icon('icons/mecha/mech_action_overlay.dmi', "blank")
+	var/integrity = readout_integrity_percent(mech)
+	var/integrity_color = integrity <= 25 ? MECH_READOUT_CRITICAL : integrity <= 50 ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
+	// One continuous rail at the top keeps damage readable without adding a widget.
+	readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + MECH_READOUT_BAR_HEIGHT - 1)
+	if(integrity)
+		var/filled_width = max(1, round(MECH_READOUT_BAR_WIDTH * integrity / 100))
+		readout.DrawBox(integrity_color, MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y, MECH_READOUT_LEFT + filled_width - 1, MECH_READOUT_HEALTH_Y + MECH_READOUT_BAR_HEIGHT - 1)
+
+	var/cell_percent = readout_cell_percent(mech)
+	if(!isnull(cell_percent))
+		var/segments = round(MECH_READOUT_CELL_SEGMENTS * cell_percent / 100)
+		if(cell_percent && !segments)
+			segments = 1
+		for(var/segment in 1 to MECH_READOUT_CELL_SEGMENTS)
+			var/segment_x = MECH_READOUT_LEFT + (segment - 1) * MECH_READOUT_CELL_STEP
+			var/segment_color = segment <= segments ? (cell_percent <= 15 ? MECH_READOUT_CRITICAL : MECH_READOUT_CELL) : MECH_READOUT_TRACK
+			readout.DrawBox(segment_color, segment_x, MECH_READOUT_CELL_Y, segment_x + MECH_READOUT_CELL_WIDTH - 1, MECH_READOUT_CELL_Y + MECH_READOUT_BAR_HEIGHT - 1)
+	else
+		// A crossed dark rail means no installed cell; an empty red rail means 0%.
+		readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_LEFT, MECH_READOUT_CELL_Y, MECH_READOUT_RIGHT, MECH_READOUT_CELL_Y + MECH_READOUT_BAR_HEIGHT - 1)
+		readout.DrawBox(MECH_READOUT_CRITICAL, MECH_READOUT_LEFT + 1, MECH_READOUT_CELL_Y, MECH_READOUT_LEFT + 1, MECH_READOUT_CELL_Y + MECH_READOUT_BAR_HEIGHT - 1)
+		readout.DrawBox(MECH_READOUT_CRITICAL, MECH_READOUT_LEFT, MECH_READOUT_CELL_Y + 1, MECH_READOUT_LEFT + 2, MECH_READOUT_CELL_Y + 1)
+
+	if(mech_readout_icon)
+		overlays -= mech_readout_icon
+	mech_readout_icon = readout
+	overlays += mech_readout_icon
+
+/obj/abstract/screen/movable/spell_master/mech/proc/readout_integrity_percent(obj/mecha/mech)
+	if(!mech || QDELETED(mech))
+		return 0
+	return clamp(round(mech.health * 100 / max(1, initial(mech.health))), 0, 100)
+
+/obj/abstract/screen/movable/spell_master/mech/proc/readout_cell_percent(obj/mecha/mech)
+	if(!mech || QDELETED(mech) || !mech.cell)
+		return null
+	return clamp(round(mech.cell.percent()), 0, 100)
+
+/obj/abstract/screen/movable/spell_master/mech/proc/start_action_readout_updates()
+	if(action_readout_timer != TIMER_ID_NULL || !showing || !spell_holder?.client || !(src in spell_holder.client.screen))
+		return
+	action_readout_timer = addtimer(new /callback(src, nameof(src::update_action_readouts())), MECH_READOUT_UPDATE_INTERVAL, TIMER_LOOP | TIMER_STOPPABLE)
+	update_action_readouts()
+
+/obj/abstract/screen/movable/spell_master/mech/proc/stop_action_readout_updates()
+	if(action_readout_timer != TIMER_ID_NULL)
+		deltimer(action_readout_timer)
+		action_readout_timer = TIMER_ID_NULL
+	for(var/obj/abstract/screen/spell/mech_equipment/equipment_button in spell_objects)
+		equipment_button.clear_action_readout()
+
+/obj/abstract/screen/movable/spell_master/mech/proc/update_action_readouts()
+	if(!showing || !spell_holder?.client || !(src in spell_holder.client.screen))
+		stop_action_readout_updates()
+		return
+	update_mech_readout()
+	for(var/obj/abstract/screen/spell/mech_equipment/equipment_button in spell_objects)
+		equipment_button.update_action_readout()
+
+/obj/abstract/screen/movable/spell_master/mech/toggle_open(var/forced_state = 0)
+	..()
+	if(showing)
+		start_action_readout_updates()
+	else
+		stop_action_readout_updates()
+
+/obj/abstract/screen/movable/spell_master/mech/Destroy()
+	stop_action_readout_updates()
+	..()
+
+/obj/abstract/screen/spell/mech_equipment
+	var/icon/action_readout_icon
+
+/obj/abstract/screen/spell/mech_equipment/proc/linked_mech()
+	if(!istype(spell, /spell/mech))
+		return null
+	var/spell/mech/mech_spell = spell
+	if(!mech_spell.linked_mech || QDELETED(mech_spell.linked_mech))
+		return null
+	return mech_spell.linked_mech
+
+/obj/abstract/screen/spell/mech_equipment/proc/update_action_readout()
+	if(!istype(spell, /spell/mech))
+		clear_action_readout()
+		return
+	var/spell/mech/mech_spell = spell
+	var/obj/mecha/mech = linked_mech()
+	var/obj/item/mecha_parts/mecha_equipment/equipment = mech_spell.linked_equipment
+	if(!mech || !equipment || QDELETED(equipment) || !(equipment in mech.equipment) || mech.occupant != spellmaster?.spell_holder)
+		clear_action_readout()
+		return
+
+	var/icon/readout = icon('icons/mecha/mech_action_overlay.dmi', "blank")
+	var/selected = mech.selected == equipment
+	var/remaining = equipment.get_cooldown_remaining()
+	var/cooldown = remaining > 0
+	var/available = action_available()
+
+	if(cooldown)
+		var/progress = equipment.equip_cooldown > 0 ? clamp(1 - (remaining / equipment.equip_cooldown), 0, 1) : 1
+		var/shade_start = MECH_READOUT_LEFT + round(MECH_READOUT_BAR_WIDTH * progress)
+		if(shade_start < MECH_READOUT_RIGHT)
+			readout.DrawBox(rgb(10, 18, 26, 150), shade_start, MECH_READOUT_ITEM_SHADE_BOTTOM, MECH_READOUT_RIGHT, MECH_READOUT_ITEM_SHADE_TOP)
+		var/progress_width = round(MECH_READOUT_BAR_WIDTH * progress)
+		readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_LEFT, MECH_READOUT_ITEM_BAR_Y, MECH_READOUT_RIGHT, MECH_READOUT_ITEM_BAR_Y + 1)
+		if(progress_width)
+			readout.DrawBox(MECH_READOUT_READY, MECH_READOUT_LEFT, MECH_READOUT_ITEM_BAR_Y, MECH_READOUT_LEFT + progress_width - 1, MECH_READOUT_ITEM_BAR_Y + 1)
+		maptext = "<div style='font-family: Fixedsys, monospace; font-size: 7pt; color: #ffffff; text-align: center;'>[round(remaining / 10, 0.1)]s</div>"
+		maptext_width = MECH_READOUT_ICON_SIZE
+		maptext_height = MECH_READOUT_TEXT_HEIGHT
+		maptext_x = 0
+		maptext_y = 0
+	else
+		maptext = null
+
+	if(selected)
+		for(var/x_direction in list(1, -1))
+			for(var/y_direction in list(1, -1))
+				var/corner_x = x_direction > 0 ? MECH_READOUT_RIGHT : MECH_READOUT_LEFT
+				var/corner_y = y_direction > 0 ? MECH_READOUT_ITEM_CORNER_TOP : MECH_READOUT_ITEM_CORNER_BOTTOM
+				var/end_x = corner_x - x_direction * MECH_READOUT_CORNER_LENGTH
+				var/end_y = corner_y - y_direction * MECH_READOUT_CORNER_LENGTH
+				readout.DrawBox(MECH_READOUT_SELECTED, corner_x, min(corner_y, end_y), corner_x, max(corner_y, end_y))
+				readout.DrawBox(MECH_READOUT_SELECTED, min(corner_x, end_x), corner_y, max(corner_x, end_x), corner_y)
+
+	if(available && !cooldown)
+		readout.DrawBox(MECH_READOUT_READY, MECH_READOUT_CHECK_X, MECH_READOUT_CHECK_Y, MECH_READOUT_CHECK_X + 1, MECH_READOUT_CHECK_Y + 1)
+		readout.DrawBox(MECH_READOUT_READY, MECH_READOUT_CHECK_X + 2, MECH_READOUT_CHECK_Y - 1, MECH_READOUT_CHECK_X + 3, MECH_READOUT_CHECK_Y)
+
+	if(action_readout_icon)
+		overlays -= action_readout_icon
+	action_readout_icon = readout
+	overlays += action_readout_icon
+
+/obj/abstract/screen/spell/mech_equipment/proc/action_available()
+	var/obj/mecha/mech = linked_mech()
+	if(!mech || !istype(spell, /spell/mech) || mech.occupant != spellmaster?.spell_holder)
+		return FALSE
+	var/spell/mech/mech_spell = spell
+	var/obj/item/mecha_parts/mecha_equipment/equipment = mech_spell.linked_equipment
+	if(!equipment || QDELETED(equipment) || !(equipment in mech.equipment) || equipment.crit_fail || !equipment.is_ready())
+		return FALSE
+	if(mech_spell.is_readout_ready(spellmaster?.spell_holder) && (!equipment.energy_drain || mech.has_charge(equipment.energy_drain)))
+		return TRUE
+	return FALSE
+
+/obj/abstract/screen/spell/mech_equipment/proc/clear_action_readout()
+	maptext = null
+	if(action_readout_icon)
+		overlays -= action_readout_icon
+		action_readout_icon = null
+
+/obj/abstract/screen/spell/mech_equipment/Destroy()
+	clear_action_readout()
+	..()
 
 /obj/abstract/screen/movable/spell_master/changeling
 	name = "Changeling Abilities"

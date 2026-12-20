@@ -19,6 +19,160 @@
 	if(G.active)
 		TEST_FAIL("Pressing the selected generator's action button again did not turn it off.")
 
+/datum/unit_test/mecha_action_readouts/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot_mob = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot_mob
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+
+	var/obj/abstract/screen/movable/spell_master/mech/master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot_mob.spell_masters)
+		master = candidate
+	if(!master)
+		TEST_FAIL("Attaching mech equipment did not register the existing Mech Modules spell master.")
+		return
+
+	var/obj/abstract/screen/spell/mech_equipment/button = D.linked_spell.connected_button
+	if(!istype(button))
+		TEST_FAIL("Mech equipment did not receive the specialized readout screen button.")
+		return
+	var/icon/overlay_probe = icon('icons/mecha/mech_action_overlay.dmi', "blank")
+	if(!overlay_probe)
+		TEST_FAIL("The native action-readout overlay resource did not load as a DM icon.")
+		return
+	master.update_mech_readout()
+	button.update_action_readout()
+	var/icon/master_icon = master.mech_readout_icon
+	var/icon/button_icon = button.action_readout_icon
+	if(master_icon.Width() != MECH_READOUT_ICON_SIZE || master_icon.Height() != MECH_READOUT_ICON_SIZE)
+		TEST_FAIL("The mech master readout is not confined to its native button dimensions.")
+	if(button_icon.Width() != MECH_READOUT_ICON_SIZE || button_icon.Height() != MECH_READOUT_ICON_SIZE)
+		TEST_FAIL("The equipment readout is not confined to its native button dimensions.")
+	for(var/pixel in 1 to MECH_READOUT_EDGE_INSET)
+		for(var/axis in 1 to MECH_READOUT_ICON_SIZE)
+			if(master_icon.GetPixel(pixel, axis) || master_icon.GetPixel(MECH_READOUT_ICON_SIZE + 1 - pixel, axis) || master_icon.GetPixel(axis, pixel) || master_icon.GetPixel(axis, MECH_READOUT_ICON_SIZE + 1 - pixel))
+				TEST_FAIL("A mech master readout pixel fell within the required 3-pixel edge inset.")
+				break
+			if(button_icon.GetPixel(pixel, axis) || button_icon.GetPixel(MECH_READOUT_ICON_SIZE + 1 - pixel, axis) || button_icon.GetPixel(axis, pixel) || button_icon.GetPixel(axis, MECH_READOUT_ICON_SIZE + 1 - pixel))
+				TEST_FAIL("An equipment readout pixel fell within the required 3-pixel edge inset: inset [pixel], axis [axis].")
+				break
+	if(master.readout_integrity_percent(M) != 100)
+		TEST_FAIL("A healthy Ripley did not render a clamped 100% integrity value.")
+
+	M.health = -initial(M.health)
+	if(master.readout_integrity_percent(M) != 0)
+		TEST_FAIL("Negative mech health was not clamped to zero for the readout.")
+	M.health = initial(M.health) * 0.25
+	if(master.readout_integrity_percent(M) != 25)
+		TEST_FAIL("The readout did not track the current damaged health percentage.")
+	M.health = initial(M.health)
+
+	var/obj/item/weapon/cell/saved_cell = M.cell
+	M.cell = null
+	if(!isnull(master.readout_cell_percent(M)))
+		TEST_FAIL("A missing mech cell was reported as a numeric charge value.")
+	master.update_mech_readout()
+	M.cell = saved_cell
+	M.cell.charge = 0
+	if(master.readout_cell_percent(M) != 0)
+		TEST_FAIL("An installed empty cell was not distinguished from a missing cell.")
+	M.cell.charge = M.cell.maxcharge * 0.08
+	if(master.readout_cell_percent(M) != 8)
+		TEST_FAIL("Low cell charge was not represented as its actual percentage.")
+	if(master.readout_cell_percent(M) < 0 || master.readout_cell_percent(M) > 100)
+		TEST_FAIL("The cell readout escaped the 0–100% range.")
+
+	if(M.selected != D)
+		TEST_FAIL("The attached equipment was not shown as the selected module.")
+	if(!button.action_available())
+		TEST_FAIL("A ready, powered equipment button did not report its actual availability.")
+
+	var/spell/mech/unit_test_readout_probe/readout_probe = new(M, D)
+	button.spell = readout_probe
+	var/old_stat = pilot_mob.stat
+	var/old_charge_counter = D.linked_spell.charge_counter
+	var/old_selected = M.selected
+	pilot_mob.stat = UNCONSCIOUS
+	for(var/refresh in 1 to 10)
+		button.update_action_readout()
+	if(button.action_available() || readout_probe.cast_check_calls || M.selected != old_selected || D.linked_spell.charge_counter != old_charge_counter)
+		TEST_FAIL("Passive HUD refresh called cast_check, treated an incapacitated pilot as ready, or changed spell/module state.")
+	pilot_mob.stat = old_stat
+	var/old_occupant = M.occupant
+	M.occupant = null
+	for(var/refresh in 1 to 10)
+		button.update_action_readout()
+	if(button.action_available() || readout_probe.cast_check_calls || M.selected != old_selected || D.linked_spell.charge_counter != old_charge_counter)
+		TEST_FAIL("Passive HUD refresh treated a missing pilot as ready or changed spell/module state.")
+	M.occupant = old_occupant
+	button.spell = D.linked_spell
+	qdel(readout_probe)
+
+	D.start_cooldown()
+	button.update_action_readout()
+	if(!button.maptext || D.get_cooldown_remaining() <= 0)
+		TEST_FAIL("A cooling equipment button did not show its actual remaining cooldown.")
+	var/overlay_count = button.overlays.len
+	button.update_action_readout()
+	if(button.overlays.len != overlay_count)
+		TEST_FAIL("Repeated readout refreshes accumulated equipment-button overlays.")
+
+	M.equipment_cooldowns["[D.type]"] = world.time
+	D.refresh_ready_state()
+	button.update_action_readout()
+	if(button.maptext)
+		TEST_FAIL("A ready equipment button retained its stale cooldown text.")
+
+	M.selected = null
+	D.linked_spell.cast(list(pilot_mob), pilot_mob)
+	if(M.selected != D)
+		TEST_FAIL("The spell button's existing cast behavior no longer selects its module.")
+	M.selected = null
+	pilot_mob.stat = UNCONSCIOUS
+	D.linked_spell.perform(pilot_mob)
+	if(M.selected || D.linked_spell.charge_counter != old_charge_counter)
+		TEST_FAIL("An incapacitated pilot's real spell-button perform path bypassed its original cast denial.")
+	pilot_mob.stat = old_stat
+	M.selected = D
+
+	master.showing = TRUE
+	var/timer_id = addtimer(new /callback(master, nameof(master::update_action_readouts())), 50, TIMER_STOPPABLE)
+	master.action_readout_timer = timer_id
+	master.toggle_open(1)
+	if(master.action_readout_timer != TIMER_ID_NULL)
+		TEST_FAIL("Closing the mech modules panel left its repeating readout timer active.")
+
+	var/obj/mecha/working/ripley/mk2/other_mech = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/other_pilot_mob = allocate(/mob/living/carbon/human, T)
+	other_mech.occupant = other_pilot_mob
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/other_drill = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, other_mech)
+	var/obj/abstract/screen/movable/spell_master/mech/other_master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in other_pilot_mob.spell_masters)
+		other_master = candidate
+	if(!other_master || other_master == master || other_drill.linked_spell.connected_button == button)
+		TEST_FAIL("Two mechs shared a master or equipment button instance.")
+	else
+		other_mech.health = 0
+		other_master.update_mech_readout()
+		if(other_master.readout_integrity_percent(other_mech) != 0 || master.readout_integrity_percent(M) != 100)
+			TEST_FAIL("Updating one mech's health readout changed the other mech's state.")
+
+	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 50, TIMER_STOPPABLE)
+	M.Exited(pilot_mob)
+	if(!QDELETED(master))
+		TEST_FAIL("Ejecting the pilot failed to remove the mech spell master and stop its timer.")
+	D.detach()
+	if(D.linked_spell || !QDELETED(button))
+		TEST_FAIL("Detaching equipment left a stale spell button or linked spell.")
+
+/spell/mech/unit_test_readout_probe
+	var/cast_check_calls = 0
+
+/spell/mech/unit_test_readout_probe/cast_check(skipcharge = FALSE, mob/user = usr)
+	cast_check_calls++
+	return ..()
+
 /datum/unit_test/mecha_equipment_cooldown/start()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
 	var/obj/item/mecha_parts/mecha_equipment/generator/A = allocate(/obj/item/mecha_parts/mecha_equipment/generator, M)

@@ -1,6 +1,10 @@
 /mob/Logout()
 	SStgui.on_logout(src)
 
+	if(spell_masters)
+		for(var/obj/abstract/screen/movable/spell_master/mech/mech_master in spell_masters)
+			mech_master.stop_action_readout_updates()
+
 	if (isobj(loc))
 		var/obj/location = loc
 		location.on_logout(src)

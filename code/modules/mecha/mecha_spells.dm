@@ -54,6 +54,23 @@
 	else
 		return ..()
 
+/spell/mech/is_readout_ready(mob/user)
+	if(!linked_mech || QDELETED(linked_mech) || !user || user != linked_mech.occupant || linked_mech.get_charge() <= 0)
+		return FALSE
+	if(holder == user && !(src in user.spell_list))
+		return FALSE
+	if((user.stat && !(spell_flags & STATALLOWED)) || silenced > 0)
+		return FALSE
+	if(user.reagents && user.reagents.has_reagent(ZOMBIEPOWDER))
+		return FALSE
+	if((charge_type & SP_RECHARGE) && charge_counter < charge_cooldown_max)
+		return FALSE
+	if((charge_type & SP_CHARGES) && !charge_counter)
+		return FALSE
+	if((charge_type & SP_GRADUAL) && charge_counter < minimum_charge)
+		return FALSE
+	return TRUE
+
 /spell/mech/choose_targets(mob/user = usr)
 	return list(user)
 

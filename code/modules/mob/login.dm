@@ -86,6 +86,13 @@
 
 	update_action_buttons(TRUE)
 
+	// Reconnect the diegetic module controls only for a current mech pilot.
+	if(spell_masters)
+		for(var/obj/abstract/screen/movable/spell_master/mech/mech_master in spell_masters)
+			if(mech_master.is_current_mech_pilot(src))
+				client.screen += mech_master
+				mech_master.toggle_open(2)
+
 	delayNextMove(0)
 
 	change_sight(adding = (SEE_SELF|SEE_BLACKNESS))
