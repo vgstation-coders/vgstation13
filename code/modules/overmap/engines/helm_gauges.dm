@@ -33,8 +33,9 @@
 		. += S
 
 /**
- * The Fuel list: each tank's main fuel gas, its pressure, how full it is against the most it has held, and the minutes
- * its fuel gas lasts at the throttle set (or at full, stopped). Null minutes: the engines aren't drawing that gas.
+ * The Fuel list: each tank's main fuel gas (its name, and its id to colour its gauge by), its pressure, how full it is
+ * against the most it has held, and the minutes its fuel gas lasts at the throttle set (or at full, stopped). Null
+ * minutes: the engines aren't drawing that gas.
  */
 /obj/machinery/computer/shuttle_control/proc/fuel_tanks_payload(datum/overmap_object/ship/self)
 	. = list()
@@ -59,6 +60,7 @@
 		var/rate = gas ? rates[gas] : 0
 		. += list(list(
 			"name" = G ? "[G.name] tank" : "Tank [n]",
+			"gas" = gas,
 			"pressure" = round(pressure),
 			"fill" = round(min(pressure / peak, 1), 0.01),
 			"minutes" = rate > 0 ? round(air[gas] / rate / 60) : null,

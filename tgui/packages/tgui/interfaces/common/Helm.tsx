@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Box, Button, Flex, Section } from 'tgui-core/components';
+import { Box, Button, Flex, Icon, Section } from 'tgui-core/components';
 
 import { formatEta } from './StarMap';
 
@@ -65,6 +65,8 @@ export type GaugeCharge = {
 
 export type FuelTank = {
   name: string;
+  /** Id of its main gas, to colour its gauge by; null while it holds next to none */
+  gas: string | null;
   /** kPa */
   pressure: number;
   /** Share of the most it has held, 0 to 1 */
@@ -415,25 +417,205 @@ const Lever = (props: {
   );
 };
 
-/** A thin bar, filled to `share` (0 to 1) */
-const Gauge = (props: { share: number; height?: number }) => {
-  const { share, height = 8 } = props;
-  const pct = Math.max(0, Math.min(1, share)) * 100;
+const COLOR_TRACK = '#0b1015';
+const COLOR_SPEED = '#4f8fcf';
+const COLOR_LOW = '#f29a29';
+const COLOR_ION = '#b59cff';
+const COLOR_SMES = '#f2c94c';
+const COLOR_GAS = '#9aa8b8';
+const GAS_COLORS: Record<string, string> = {
+  plasma: '#e07ad6',
+  oxygen: '#6fb3ff',
+};
+/** Below this share a reserve's ring and number turn orange */
+const LOW_SHARE = 0.25;
+
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+
+const SPEED_ARC = 'M20 80 A60 60 0 0 1 140 80';
+
+/** A half dial of the speed against the top speed at the throttle set */
+const SpeedArc = (props: { speed: number; top: number }) => {
+  const { speed, top } = props;
+  const share = top > 0 ? clamp01(speed / top) : 0;
+  return (
+    <div
+      title={`Speed: ${speed.toFixed(2)} of ${top.toFixed(2)} u/s`}
+      style={{ position: 'relative', width: '144px', flex: 'none' }}
+    >
+      <svg viewBox="0 0 160 92" width={144} height={83}>
+        <path
+          d={SPEED_ARC}
+          fill="none"
+          stroke={COLOR_TRACK}
+          strokeWidth={10}
+          strokeLinecap="round"
+        />
+        {share > 0 && (
+          <path
+            d={SPEED_ARC}
+            fill="none"
+            stroke={COLOR_SPEED}
+            strokeWidth={10}
+            strokeLinecap="round"
+            pathLength={100}
+            strokeDasharray={`${share * 100} 100`}
+          />
+        )}
+      </svg>
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: '36px',
+          textAlign: 'center',
+        }}
+      >
+        <Box bold fontSize="1.8em">
+          {speed.toFixed(2)}
+        </Box>
+        <Box color="label" fontSize="0.85em">
+          u/s
+        </Box>
+      </div>
+    </div>
+  );
+};
+
+/** One of the small readouts beside the speed dial: an icon and a number */
+const StatChip = (props: {
+  icon: string;
+  value: string;
+  tooltip: string;
+  color?: string;
+  note?: string;
+  warn?: boolean;
+}) => {
+  const { icon, value, tooltip, color, note, warn } = props;
+  return (
+    <div
+      title={tooltip}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        padding: '4px 7px',
+        background: '#0e151d',
+        border: `1px solid ${warn ? '#8a5a1c' : '#233243'}`,
+      }}
+    >
+      <Icon
+        name={icon}
+        color={color || 'label'}
+        width="16px"
+        textAlign="center"
+      />
+      <Box bold color={color} nowrap>
+        {value}
+      </Box>
+      {!!note && (
+        <Box fontSize="0.85em" color={color} nowrap>
+          {note}
+        </Box>
+      )}
+    </div>
+  );
+};
+
+/** A ring filled to `share` (0 to 1) round an icon */
+const Ring = (props: { share: number; color: string; icon: string }) => {
+  const pct = clamp01(props.share) * 100;
   return (
     <div
       style={{
-        height: `${height}px`,
-        background: '#0b1015',
-        border: '1px solid #2b3b4d',
+        position: 'relative',
+        width: '40px',
+        height: '40px',
+        flex: 'none',
       }}
     >
+      <svg viewBox="0 0 44 44" width={40} height={40}>
+        <circle
+          cx={22}
+          cy={22}
+          r={18}
+          fill="none"
+          stroke={COLOR_TRACK}
+          strokeWidth={4}
+        />
+        {pct > 0 && (
+          <circle
+            cx={22}
+            cy={22}
+            r={18}
+            fill="none"
+            stroke={props.color}
+            strokeWidth={4}
+            pathLength={100}
+            strokeDasharray={`${pct} 100`}
+            transform="rotate(-90 22 22)"
+          />
+        )}
+      </svg>
       <div
         style={{
-          width: `${pct}%`,
-          height: '100%',
-          background: pct < 25 ? '#c9822a' : '#3d7a52',
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
         }}
-      />
+      >
+        <Icon name={props.icon} color={props.color} />
+      </div>
+    </div>
+  );
+};
+
+/** A ring with its reading and name beside it. The ring keeps its colour; it turns orange when running low. */
+const Reserve = (props: {
+  share: number;
+  color: string;
+  icon: string;
+  value: string;
+  trend?: number;
+  label: string;
+  tooltip: string;
+}) => {
+  const { share, color, icon, value, trend, label, tooltip } = props;
+  const low = share < LOW_SHARE;
+  return (
+    <div
+      title={tooltip}
+      style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}
+    >
+      <Ring share={share} color={low ? COLOR_LOW : color} icon={icon} />
+      <div style={{ minWidth: 0 }}>
+        <Flex align="center">
+          <Box bold nowrap color={low ? 'average' : undefined}>
+            {value}
+          </Box>
+          {trend !== undefined && (
+            <Box ml={0.3}>
+              <Trend trend={trend} />
+            </Box>
+          )}
+        </Flex>
+        <Box
+          color="label"
+          fontSize="0.8em"
+          nowrap
+          style={{
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            textTransform: 'uppercase',
+            letterSpacing: '0.05em',
+          }}
+        >
+          {label}
+        </Box>
+      </div>
     </div>
   );
 };
@@ -445,50 +627,50 @@ const Trend = (props: { trend: number }) => {
   return <Box color="label">{props.trend < 0 ? '▼' : '–'}</Box>;
 };
 
-const BigNumber = (props: {
-  label: string;
-  value: string;
-  unit?: string;
-  color?: string;
-  tooltip?: string;
-}) => (
-  <div title={props.tooltip}>
-    <Box color="label" fontSize="0.9em">
-      {props.label}
-    </Box>
-    <Box bold fontSize="1.8em" color={props.color} nowrap>
-      {props.value}
-      {!!props.unit && (
-        <Box as="span" fontSize="0.5em" ml={0.5}>
-          {props.unit}
-        </Box>
-      )}
-    </Box>
-  </div>
-);
+const TREND_WORDS = { '1': ', charging', '-1': ', draining', '0': '' };
 
-/** Rows of name, bar, percent and which way it's going */
-const ChargeList = (props: { rows: GaugeCharge[] }) => (
-  <div
-    style={{
-      display: 'grid',
-      gridTemplateColumns: '72px 1fr 40px 14px',
-      gap: '7px 8px',
-      alignItems: 'center',
-    }}
-  >
-    {props.rows.map((r) => [
-      <Box key={`${r.name}-n`} nowrap>
-        {r.name}
-      </Box>,
-      <Gauge key={`${r.name}-g`} share={r.charge / 100} />,
-      <Box key={`${r.name}-p`} bold textAlign="right">
-        {r.charge}%
-      </Box>,
-      <Trend key={`${r.name}-t`} trend={r.trend} />,
-    ])}
-  </div>
-);
+/** Banks of one kind share a ring: their average charge, which way they're going on the whole, and each in the tooltip */
+const ChargeReserve = (props: {
+  rows: GaugeCharge[];
+  kind: string;
+  color: string;
+  icon: string;
+}) => {
+  const { rows, kind, color, icon } = props;
+  const charge = Math.round(
+    rows.reduce((sum, r) => sum + r.charge, 0) / rows.length,
+  );
+  const trend = Math.sign(rows.reduce((sum, r) => sum + r.trend, 0));
+  return (
+    <Reserve
+      share={charge / 100}
+      color={color}
+      icon={icon}
+      value={`${charge}%`}
+      trend={trend}
+      label={rows.length > 1 ? `${kind} ×${rows.length}` : rows[0].name}
+      tooltip={rows
+        .map((r) => `${r.name}: ${r.charge}%${TREND_WORDS[r.trend] || ''}`)
+        .join('\n')}
+    />
+  );
+};
+
+const FuelReserve = (props: { tank: FuelTank }) => {
+  const { tank } = props;
+  const pressure = `${tank.pressure.toLocaleString()} kPa`;
+  const minutes = tank.minutes !== null ? `${tank.minutes} min` : null;
+  return (
+    <Reserve
+      share={tank.fill}
+      color={(tank.gas && GAS_COLORS[tank.gas]) || COLOR_GAS}
+      icon="gas-pump"
+      value={minutes || pressure}
+      label={tank.name.replace(/ tank$/, '')}
+      tooltip={`${tank.name}: ${pressure}${minutes ? `, ${minutes} left` : ''}`}
+    />
+  );
+};
 
 const statusColor = (engine: GaugeEngine) => {
   if (engine.status === 'Firing') {
@@ -518,72 +700,78 @@ export const HelmGauges = (props: { helm: HelmData; gauges: GaugesData }) => {
     eta = formatEta(helm.eta_s);
   }
   const lowTwr = gauges.twr < gauges.min_twr;
+  // Ships on stock engines alone burn no fuel
+  const fuel = !stockOnly(helm);
   return (
     <>
       <Section title="Flight">
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            gap: '12px 10px',
-          }}
-        >
-          <BigNumber
-            label="Speed"
-            value={(flying ? helm.speed : 0).toFixed(2)}
-            unit="u/s"
-          />
-          <BigNumber
-            label="ETA"
-            value={eta}
-            color={helm.in_range ? 'good' : undefined}
-          />
-          <BigNumber label="Thrust" value={`${gauges.thrust}`} />
-          <BigNumber
-            label="TWR"
-            value={gauges.twr.toFixed(2)}
-            color={lowTwr ? 'average' : undefined}
-            tooltip={
-              lowTwr
-                ? `Needs ${gauges.min_twr} to land on or lift off a planet`
-                : undefined
-            }
-          />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <SpeedArc speed={flying ? helm.speed : 0} top={helm.top_speed} />
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '5px',
+              flex: 1,
+              minWidth: 0,
+            }}
+          >
+            <StatChip
+              icon="clock"
+              value={eta}
+              color={helm.in_range ? 'good' : undefined}
+              tooltip="Time to arrival"
+            />
+            <StatChip icon="fire" value={`${gauges.thrust}`} tooltip="Thrust" />
+            <StatChip
+              icon="arrow-up-long"
+              value={gauges.twr.toFixed(2)}
+              color={lowTwr ? 'average' : undefined}
+              note={lowTwr ? 'low' : undefined}
+              warn={lowTwr}
+              tooltip={
+                lowTwr
+                  ? `Thrust to weight: needs ${gauges.min_twr} to land on or lift off a planet`
+                  : 'Thrust to weight'
+              }
+            />
+          </div>
         </div>
       </Section>
 
-      {!stockOnly(helm) && (
-        <Section title="Fuel">
-          {gauges.fuel.length ? (
-            gauges.fuel.map((tank, i) => (
-              <Box key={i} mb={i < gauges.fuel.length - 1 ? 1 : 0}>
-                <Flex justify="space-between" mb={0.3}>
-                  <Flex.Item>{tank.name}</Flex.Item>
-                  <Flex.Item bold>
-                    {tank.pressure.toLocaleString()} kPa
-                  </Flex.Item>
-                </Flex>
-                <Gauge share={tank.fill} />
-                <Box color="label" textAlign="right" fontSize="0.9em" mt={0.3}>
-                  {tank.minutes !== null ? `${tank.minutes} min` : '–'}
-                </Box>
-              </Box>
-            ))
-          ) : (
-            <Box color="label">No tank sensors linked</Box>
+      {(fuel || gauges.ion_banks.length > 0 || gauges.smes.length > 0) && (
+        <Section title="Reserves">
+          {fuel && !gauges.fuel.length && (
+            <Box color="label" mb={1}>
+              No tank sensors linked
+            </Box>
           )}
-        </Section>
-      )}
-
-      {gauges.ion_banks.length > 0 && (
-        <Section title="Ion banks">
-          <ChargeList rows={gauges.ion_banks} />
-        </Section>
-      )}
-
-      {gauges.smes.length > 0 && (
-        <Section title="SMES">
-          <ChargeList rows={gauges.smes} />
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gap: '12px 10px',
+            }}
+          >
+            {fuel &&
+              gauges.fuel.map((tank, i) => <FuelReserve key={i} tank={tank} />)}
+            {gauges.ion_banks.length > 0 && (
+              <ChargeReserve
+                rows={gauges.ion_banks}
+                kind="Ion"
+                color={COLOR_ION}
+                icon="bolt"
+              />
+            )}
+            {gauges.smes.length > 0 && (
+              <ChargeReserve
+                rows={gauges.smes}
+                kind="SMES"
+                color={COLOR_SMES}
+                icon="car-battery"
+              />
+            )}
+          </div>
         </Section>
       )}
 

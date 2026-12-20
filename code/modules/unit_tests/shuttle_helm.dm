@@ -622,14 +622,14 @@
 	// Named for its main gas: nitrogen in the test area's air, which the engines don't burn
 	var/list/tanks = console.fuel_tanks_payload(O)
 	var/list/tank = tanks.len ? tanks[1] : null
-	if(tanks.len != 1 || tank["name"] != "Nitrogen tank" || tank["fill"] != 1 || !isnull(tank["minutes"]))
+	if(tanks.len != 1 || tank["name"] != "Nitrogen tank" || tank["gas"] != GAS_NITROGEN || tank["fill"] != 1 || !isnull(tank["minutes"]))
 		TEST_FAIL("A sensor in air should read a full nitrogen tank, with no minutes left as it isn't fuel: [json_encode(tanks)]")
 	// Mostly oxygen, it lasts some minutes at full throttle. The runner puts the air back after the test.
 	var/datum/gas_mixture/room = sensor.return_air()
 	room.adjust_gas(GAS_OXYGEN, room.total_moles() * 2)
 	tanks = console.fuel_tanks_payload(O)
 	tank = tanks.len ? tanks[1] : null
-	if(!tank || tank["name"] != "Oxygen tank" || tank["fill"] != 1 || isnull(tank["minutes"]))
+	if(!tank || tank["name"] != "Oxygen tank" || tank["gas"] != GAS_OXYGEN || tank["fill"] != 1 || isnull(tank["minutes"]))
 		TEST_FAIL("A sensor in oxygen should read a full oxygen tank, lasting some minutes at full throttle: [json_encode(tanks)]")
 	console.unlinkFrom(null, sensor)
 	if(console.fuel_tanks_payload(O).len)
