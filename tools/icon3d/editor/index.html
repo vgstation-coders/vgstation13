@@ -17,6 +17,11 @@
 		<div id="history" class="group"></div>
 		<p id="file" hidden><strong id="file-name"></strong> <span id="unsaved" title="It has changes that aren't saved">unsaved</span> <span id="sprite-name" class="quiet"></span></p>
 		<button type="button" id="help">Shortcuts</button>
+		<div id="notice" role="status" hidden>
+			<p id="notice-text"></p>
+			<button type="button" id="notice-open"></button>
+			<button type="button" id="notice-none">There isn't one</button>
+		</div>
 	</header>
 
 	<main id="start">
@@ -24,8 +29,8 @@
 			<h2>Make the game's icons solid</h2>
 			<p>OpenDream's tilted camera shows an object as a solid model when there's a <code>.3d.dmi</code> file beside its icon. This makes and edits those files.</p>
 			<ol>
-				<li><strong>Open an object's icon</strong>, such as <code>icons/obj/vending.dmi</code>. If there's a <code>vending.3d.dmi</code> beside it, open both at once.</li>
-				<li><strong>Pick a model, or make a new one</strong> from one of the icon's states.</li>
+				<li><strong>Open an object's icon</strong>, such as <code>icons/obj/vending.dmi</code>. If there's a <code>vending.3d.dmi</code> beside it, open both.</li>
+				<li><strong>Pick a model, or make new ones</strong> from the icon's states.</li>
 				<li><strong>Add boxes and paint their sides.</strong> The 3D view shows what the game will.</li>
 				<li><strong>Save it</strong> beside the icon. No code has to change.</li>
 			</ol>
@@ -57,8 +62,8 @@
 				<div id="no-model">
 					<p>There are no models in this file yet.</p>
 					<button type="button" id="no-model-new" class="primary">New model</button>
-					<p id="no-model-note" class="quiet"></p>
 				</div>
+				<div id="toast" role="status" hidden></div>
 			</div>
 
 			<div id="details">
@@ -154,7 +159,6 @@
 		</section>
 	</main>
 
-	<div id="toast" role="status" hidden></div>
 	<input type="file" id="file-input" accept=".dmi,.png" multiple hidden>
 
 	<script src="js/png.js"></script>
@@ -164,6 +168,7 @@
 	<script src="js/paint.js"></script>
 	<script src="js/sprite.js"></script>
 	<script src="js/checks.js"></script>
+	<script src="js/merge.js"></script>
 	<script src="js/ui/dom.js"></script>
 	<script src="js/ui/editor.js"></script>
 	<script src="js/ui/stroke.js"></script>

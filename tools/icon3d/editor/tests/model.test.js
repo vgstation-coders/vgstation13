@@ -1,7 +1,7 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { dmi, model, render, sprite, checks, paint } = require("./load.js");
+const { dmi, model, render, sprite, checks, paint, merge } = require("./load.js");
 
 const SIZE = 32;
 const makeBox = (x0, y0, x1, y1, z0, z1) => ({ x0, x1, y0, y1, z0, z1 });
@@ -343,4 +343,43 @@ test("a model made from an animated icon with directions uses them all", () => {
 	assert.deepEqual([part.faces.front.delay, part.faces.front.frames], [[3, 4], 2]);
 	const colorOf = (slot, frame) => Array.from(model.readSide(part, slot, SIZE, SIZE, { frame: () => frame }).pixels.subarray(0, 2));
 	assert.deepEqual(["front", "back", "left", "right"].map(slot => colorOf(slot, 1)), [[2, 0], [2, 1], [2, 2], [2, 3]]);
+});
+
+// ---- Several models at once, and adding them to a file ----
+
+test("finds the other states of an object, but not its overlays", () => {
+	const full = icon(4, 2, 28, 32), panel = icon(10, 10, 16, 16);
+	const states = ["snack", "snack-off", "snack-broken", "snack-vend2", "snackbar", "snack-fancy", "other-off"].map(name => state(name, full));
+	states.push(state("snack-panel", panel), state("snack-on", panel), state("", full));
+	const related = name => sprite.findRelated(states, states.find(each => each.name === name), SIZE, SIZE).map(each => each.name);
+	assert.deepEqual(related("snack"), ["snack-off", "snack-broken", "snack-vend2"]);
+	assert.deepEqual(related("snack-off"), ["snack", "snack-broken", "snack-vend2"]);
+	assert.deepEqual(related("other-off"), []);
+	assert.deepEqual(related(""), []);
+});
+
+test("states with the same front and depth make boxes of the same size", () => {
+	const front = { left: 4, top: 6, right: 26, bottom: 32 };
+	let doc = dmi.create(SIZE, SIZE);
+	for (const [name, image] of [["m", icon(4, 2, 28, 32)], ["m-off", icon(6, 8, 20, 30)], ["m-broken", icon(0, 0, 32, 32)]])
+		doc = sprite.addModel(doc, name, state(name, image), { front, depth: 14 });
+	for (const name of ["m", "m-off", "m-broken"])
+		assert.deepEqual(boxOf(doc, name), makeBox(4, 9, 26, 23, 0, 26), name);
+});
+
+test("adding to a file keeps what's in it, and replaces whole models", () => {
+	const one = icon(0, 0, 8, 8), two = icon(0, 0, 9, 9);
+	const file = { ...makeDoc(state("a front", one), state("b front", one), state("b rest", one), state("b top2", one), state("odd", one), state("a top", one)),
+		head: [["version", "4.0"], ["future", "1"]] };
+	const doc = makeDoc(state("b front", two), state("c front", two));
+	assert.deepEqual(merge.compare(doc, file), { models: ["a"], states: ["odd"], different: ["b"] });
+
+	const added = merge.add(doc, file);
+	assert.deepEqual(added.states.map(({ name }) => name), ["a front", "a top", "b front", "odd", "c front"]);
+	assert.equal(added.states[2].images[0], two);
+	assert.equal(added.head, file.head);
+	assert.deepEqual(merge.compare(added, file), { models: [], states: [], different: ["b"] });
+	assert.deepEqual(merge.compare(file, makeDoc(...file.states.map(each => ({ ...each, images: each.images.map(image => image.slice()) })))),
+		{ models: [], states: [], different: [] });
+	assert.equal(merge.add(makeDoc(), file), file);
 });

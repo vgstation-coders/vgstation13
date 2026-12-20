@@ -83,6 +83,31 @@
 		return front;
 	}
 
+	// What a machine's other icon states are called after its own name: "snack-off", "secure1", "arcadeb"
+	const SAME_OBJECT = new RegExp("^(?:[-_ :\\d]|b$|on|off|broken|vend(?:ing)?|deny|emag(?:ged)?|no_?power|unpowered|dead|empty|full|idle|active" +
+		"|working|running|lit|unlit|spark(?:s|ing)?|alert|hacked|welded|locked|unlocked)+$", "i");
+
+	/**
+	 * Finds the states of the same object as one, going by their names: all but overlays, such as its open panel
+	 * @param {I3D.State[]} states
+	 * @param {I3D.State} state
+	 * @returns {I3D.State[]}
+	 */
+	function findRelated(states, state, width, height) {
+		const isOf = (name, object) => name === object || (name.startsWith(object) && SAME_OBJECT.test(name.slice(object.length)));
+		const object = states.map(({ name }) => name).filter(name => name && isOf(state.name, name)).sort((a, b) => a.length - b.length)[0];
+		if (!object)
+			return [];
+		const countPixels = ({ images: [pixels] }) => {
+			let count = 0;
+			for (let i = 3; i < width * height * 4; i += 4)
+				count += pixels[i] > 0;
+			return count;
+		};
+		const least = countPixels(state) * 0.6; // An overlay only covers some of the object
+		return states.filter(other => other !== state && other.name !== state.name && isOf(other.name, object) && countPixels(other) >= least);
+	}
+
 	/** A depth that suits a front: most of the game's machines are about 0.7 as deep as they're wide */
 	function guessDepth(state, front, width, height) {
 		const room = Math.min(width, height);
@@ -206,5 +231,5 @@
 		return I3D.model.addBox(doc, name, box, art, delays).doc;
 	}
 
-	I3D.sprite = { guessFront, guessDepth, addModel };
+	I3D.sprite = { guessFront, guessDepth, findRelated, addModel };
 })(globalThis.I3D ??= {});

@@ -58,6 +58,14 @@
 		return el(props.primary ? "button.primary" : "button", { type: "button", onclick, ...props, primary: undefined }, text);
 	}
 
+	/** Names in a sentence: "a, b, c and 4 more" */
+	function listNames(names, most = 3) {
+		const shown = names.slice(0, names.length === most + 1 ? most + 1 : most).map(name => name || "(no name)");
+		const rest = names.length - shown.length;
+		const last = rest ? `${rest} more` : shown.length > 1 ? shown.pop() : null;
+		return last ? `${shown.join(", ")} and ${last}` : shown.join();
+	}
+
 	let toastTimer = 0;
 
 	/** Shows a short message for a while, with a button if there's something to do about it */
@@ -99,6 +107,8 @@
 				other && button(other.text, () => dialog.close(other.value)),
 				button(cancel, () => dialog.close("")),
 				accept && el("button.primary", { type: "submit" }, accept)));
+			if (!form.querySelector("input")) // Enter shouldn't do what can't be undone
+				form.querySelector(accept ? "[type=submit]" : ".actions button:last-child").autofocus = true;
 			const dialog = el("dialog", { className, onclose: () => { dialog.remove(); resolve(dialog.returnValue); } }, form);
 			dialog.addEventListener("cancel", () => { dialog.returnValue = ""; });
 			document.body.append(dialog);
@@ -140,5 +150,5 @@
 		return themeColors.get(name);
 	}
 
-	I3D.dom = { $, el, icon, iconButton, button, toast, ask, askName, tell, showPixels, cssColor, themeColor };
+	I3D.dom = { $, el, icon, iconButton, button, toast, ask, askName, tell, listNames, showPixels, cssColor, themeColor };
 })(globalThis.I3D ??= {});

@@ -36,6 +36,8 @@
 	$("save-as").addEventListener("click", () => files.saveAs());
 	$("help").addEventListener("click", showShortcuts);
 	$("start-open").addEventListener("click", () => files.open());
+	$("notice-open").addEventListener("click", () => files.open());
+	$("notice-none").addEventListener("click", () => files.confirmOnlyOne());
 	$("other-file").addEventListener("click", () => files.openOther());
 
 	editor.addPanel({
@@ -55,7 +57,9 @@
 				$(id).title = `${name}${label ? ` ${label}` : ""} (Ctrl+${name === "Undo" ? "Z" : "Y"})`;
 			}
 			$("no-model").hidden = !doc || Boolean(editor.model);
-			$("no-model-note").textContent = file.bytes ? "" : `If there's a ${file.name} already, open it instead, so that saving doesn't replace it.`;
+			$("notice").hidden = !doc || !file.isNew || Boolean(file.isOnlyOne);
+			$("notice-text").textContent = `If there's a ${file.name} beside the icon already, open it too, to add to it instead of replacing it.`;
+			$("notice-open").textContent = `Open ${file.name}…`;
 		}
 	});
 	for (const panel of [models, preview, painter, details])

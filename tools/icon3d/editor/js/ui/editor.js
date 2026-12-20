@@ -21,10 +21,13 @@
 		#panels = [];
 		#waiting = 0;
 
-		/** The file: its name, what saves it in place, and when it was last changed */
+		/**
+		 * The file: its name, what saves it in place, when it was last changed and what was in it. isNew if it was started
+		 * here and never saved, and isOnlyOne once there's known to be none by its name beside the icon.
+		 */
 		file = { name: "", handle: null, lastModified: 0, bytes: null };
 
-		/** The 2D icon file: {name, doc}, or null */
+		/** The 2D icon file: {name, handle, doc}, or null */
 		sprites = null;
 
 		/** Another 3D file, whose models overlays can be drawn on: {name, doc}, or null */
@@ -104,6 +107,22 @@
 			this.saved = doc;
 			this.file = file;
 			this.refresh();
+		}
+
+		/**
+		 * Carries the work over to another document, undo steps and all, such as when it's added to a file
+		 * @param {(doc: I3D.Doc) => I3D.Doc} change Makes each step's document into the new one
+		 * @param {I3D.Doc} saved
+		 * @param {object} file
+		 */
+		rebase(change, saved, file) {
+			for (const step of [...this.#past, ...this.#future])
+				step.doc = change(step.doc);
+			this.#doc = change(this.#doc);
+			this.#draft = null;
+			this.saved = saved;
+			this.file = file;
+			this.select({});
 		}
 
 		/** The document without what a drag has done to it */

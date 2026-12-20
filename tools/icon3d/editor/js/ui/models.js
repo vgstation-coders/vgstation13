@@ -27,7 +27,7 @@
 		async create() {
 			const made = await I3D.askNewModel(this.#editor);
 			if (made)
-				this.#editor.commit("new model", made.doc, { model: made.name, number: 1, slot: "front", frame: 0 });
+				this.#editor.commit("new models", made.doc, { model: made.name, number: 1, slot: "front", frame: 0 });
 		}
 
 		async rename() {
