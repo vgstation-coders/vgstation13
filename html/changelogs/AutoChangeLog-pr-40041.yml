@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Admin ghosts get the diegetic vending machines again, if they have them
-    turned on.
