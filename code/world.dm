@@ -110,13 +110,11 @@ var/auxtools_path
 
 /world/proc/InitializeLogs()
 	date_string = time2text(world.realtime, "YYYY/MM-Month/DD-Day")
-	investigations[I_HREFS] = new /datum/log_controller(I_HREFS, TRUE, "data/logs/[date_string] hrefs.htm")
-	investigations[I_ATMOS] = new /datum/log_controller(I_ATMOS, TRUE, "data/logs/[date_string] atmos.htm")
-	investigations[I_CHEMS] = new /datum/log_controller(I_CHEMS, TRUE, "data/logs/[date_string] chemistry.htm")
-	investigations[I_WIRES] = new /datum/log_controller(I_WIRES, TRUE, "data/logs/[date_string] wires.htm")
-	investigations[I_GHOST] = new /datum/log_controller(I_GHOST, TRUE, "data/logs/[date_string] poltergeist.htm")
-	investigations[I_ARTIFACT] = new /datum/log_controller(I_ARTIFACT, TRUE, "data/logs/[date_string] artifact.htm")
-	investigations[I_RCD] = new /datum/log_controller(I_RCD, TRUE, "data/logs/[date_string] rcd.htm")
+	var/static/list/investigate_inits = list( //assoc list for backwards compat filenames
+			I_HREFS=I_HREFS,I_ATMOS=I_ATMOS,I_CHEMS="chemistry",I_WIRES=I_WIRES,I_GHOST=I_GHOST,I_ARTIFACT="artifact",I_RCD="rcd",I_ACCESS=I_ACCESS
+		)
+	for(var/invest in investigate_inits)
+		investigations[invest] = new /datum/log_controller(invest, TRUE, "data/logs/[date_string] [investigate_inits[invest]].htm")
 
 	diary = file("data/logs/[date_string].log")
 	panicfile = new/savefile("data/logs/profiling/proclogs/[date_string].sav")

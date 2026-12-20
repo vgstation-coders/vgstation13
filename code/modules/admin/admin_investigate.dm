@@ -25,7 +25,8 @@ var/global/list/investigations=list(
 	I_WIRES   = null, // Set on world.New()
 	I_GHOST   = null, // Set on world.New()
 	I_ARTIFACT= null, // Set on world.New()
-	I_RCD     = null  // Set on world.New()
+	I_RCD     = null, // Set on world.New()
+	I_ACCESS  = null  // Set on world.New()
 )
 
 // Handles appending shit to log.

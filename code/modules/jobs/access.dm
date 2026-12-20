@@ -254,11 +254,11 @@
 		var/accessfound = FALSE
 		for(var/mob/living/P in player_list)
 			if(can_access(P.GetAccess(),req_access,req_one_access,TRUE))
-				log_debug("Progressive access denied ([P] had access)")
+				minimal_investigation_log(I_ACCESS, "Progressive access denied ([P] had access)")
 				accessfound = TRUE
 				break
 		if(!accessfound)
-			log_debug("Progressive access granted")
+			minimal_investigation_log(I_ACCESS, "Progressive access granted")
 			return 1
 
 	// Doesn't have a req_access
@@ -289,10 +289,10 @@
 			region_id = id
 			break
 	if(!region_id)
-		log_debug("Progressive department access denied ([get_access_desc(req)] was not in a region)")
+		minimal_investigation_log(I_ACCESS, "Progressive department access denied ([get_access_desc(req)] was not in a region)")
 		return 0
 	if(!(main_accesses_by_region[region_id] in your_access)) // Check if your access actually overlaps with the central area of your department at all
-		log_debug("Progressive department access denied (user access was not in [get_region_accesses_name(region_id)])")
+		minimal_investigation_log(I_ACCESS, "Progressive department access denied (user access was not in [get_region_accesses_name(region_id)])")
 		return 0
 	for(var/mob/living/P in player_list)
 		var/list/their_access = P.GetAccess()
@@ -301,10 +301,10 @@
 		 // Restrict it to people that can use the central area in this department
 		if((main_accesses_by_region[region_id] in their_access) && can_access(their_access,req_access,req_one_access,TRUE))
 			accessfound = TRUE
-			log_debug("Progressive department access denied ([key_name(P)] had access)")
+			minimal_investigation_log(I_ACCESS, "Progressive department access denied ([key_name(P)] had access)")
 			break
 	if(!accessfound)
-		log_debug("Progressive department access granted")
+		minimal_investigation_log(I_ACCESS, "Progressive department access granted")
 	return !accessfound
 
 /proc/wpermit(var/mob/M) //weapons permit checking
