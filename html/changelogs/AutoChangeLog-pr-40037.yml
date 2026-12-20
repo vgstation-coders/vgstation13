@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Cancelling Mass Edit Variables no longer clears the variable on every object
+    of the chosen type.
