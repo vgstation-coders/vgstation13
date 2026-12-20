@@ -85,6 +85,9 @@
 		TEST_FAIL("The equipment readout is not confined to its native button dimensions.")
 	if(!button_icon.GetPixel(MECH_READOUT_CHECK_X, MECH_READOUT_CHECK_Y))
 		TEST_FAIL("An available equipment button did not draw its ready check.")
+	var/ready_fill_pixel = button_icon.GetPixel(MECH_READOUT_ITEM_FILL_LEFT, MECH_READOUT_ITEM_BAR_Y)
+	if(!ready_fill_pixel)
+		TEST_FAIL("A ready equipment button did not draw its full bottom ready bar.")
 	for(var/pixel in 1 to MECH_READOUT_EDGE_INSET)
 		for(var/axis in 1 to WORLD_ICON_SIZE)
 			if(master_icon.GetPixel(pixel, axis) || master_icon.GetPixel(WORLD_ICON_SIZE + 1 - pixel, axis) || master_icon.GetPixel(axis, pixel) || master_icon.GetPixel(axis, WORLD_ICON_SIZE + 1 - pixel))
@@ -100,8 +103,8 @@
 	if(!master_icon.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_CELL_Y))
 		TEST_FAIL("The full cell rail did not draw its first pixel.")
 	var/stray = unit_test_mecha_stray_pixel(master_icon, list(
-		list(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + MECH_READOUT_BAR_HEIGHT - 1),
-		list(MECH_READOUT_LEFT, MECH_READOUT_CELL_Y, MECH_READOUT_RIGHT, MECH_READOUT_CELL_Y + MECH_READOUT_BAR_HEIGHT - 1),
+		list(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y - 1, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + 1),
+		list(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y - 1, MECH_READOUT_POWER_RIGHT, MECH_READOUT_CELL_Y + 1),
 	))
 	if(stray)
 		TEST_FAIL("The mech master readout drew a floating pixel outside its rails at [stray].")
@@ -212,8 +215,13 @@
 	if(D.equip_ready)
 		TEST_FAIL("A started cooldown left the module flagged ready.")
 	button.update_action_readout()
-	if(!button.maptext || D.get_cooldown_remaining() <= 0)
+	var/icon/cooling_button_icon = button.action_readout_icon
+	if(!cooling_button_icon || D.get_cooldown_remaining() <= 0)
 		TEST_FAIL("A cooling equipment button did not show its actual remaining cooldown.")
+	else
+		var/cooling_fill_pixel = cooling_button_icon.GetPixel(MECH_READOUT_ITEM_FILL_LEFT, MECH_READOUT_ITEM_BAR_Y)
+		if(!cooling_fill_pixel || cooling_fill_pixel == ready_fill_pixel)
+			TEST_FAIL("The cooling progress bar was not drawn in its own colour.")
 	if(button.action_available())
 		TEST_FAIL("A cooling equipment button reported available.")
 	var/overlay_count = button.overlays.len
@@ -231,8 +239,8 @@
 	if(!D.is_ready_pure())
 		TEST_FAIL("The pure readiness check did not treat an elapsed cooldown as usable.")
 	button.update_action_readout()
-	if(button.maptext)
-		TEST_FAIL("A ready equipment button retained its stale cooldown text.")
+	if(button.action_readout_icon.GetPixel(MECH_READOUT_ITEM_FILL_LEFT, MECH_READOUT_ITEM_BAR_Y) != ready_fill_pixel)
+		TEST_FAIL("A ready equipment button did not restore its full ready bar.")
 	D.refresh_ready_state()
 	if(!D.equip_ready)
 		TEST_FAIL("The refresh callback did not restore the module's ready state.")
@@ -328,7 +336,7 @@
 	master.on_holder_logout(pilot_mob)
 	if(master.action_readout_timer != TIMER_ID_NULL)
 		TEST_FAIL("Logging out left the readout timer running.")
-	if(button.action_readout_icon || button.maptext || master.mech_readout_icon)
+	if(button.action_readout_icon || master.mech_readout_icon)
 		TEST_FAIL("Logging out left readout overlays behind.")
 
 	// Login's generic pass closes every master; the mech hook runs after it and reopens.
@@ -401,6 +409,165 @@
 	if(!button.action_available())
 		TEST_FAIL("The sleeper's equipment button stayed unavailable after ejecting.")
 	S.detach()
+
+/// Widths of the runs along one icon row that differ from the run's separator pixel.
+/proc/unit_test_mecha_row_runs(var/icon/probe, var/y, var/x1, var/x2, var/separator_x)
+	var/list/runs = list()
+	if(!probe)
+		return runs
+	var/separator = probe.GetPixel(separator_x, y)
+	var/current = 0
+	for(var/x in x1 to x2)
+		if(probe.GetPixel(x, y) == separator)
+			if(current)
+				runs += current
+				current = 0
+		else
+			current++
+	if(current)
+		runs += current
+	return runs
+
+// Composite layers are exported separately and combined by E:\Temp\opencode\mech-action-visual\compose.py:
+// BYOND's icon.Insert merges the layers' DMI states into a multi-state atlas instead of one image.
+
+// Structural parity with the approved v5 action strip
+// (E:\Temp\opencode\vg-mech-ac6-grounded/render.py), quantised from its 64 px
+// display canvas to the native 32 px button. Every expectation below is derived
+// from that art, not from the current implementation.
+/datum/unit_test/mecha_action_readouts/visual_parity/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot_mob = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot_mob
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/abstract/screen/movable/spell_master/mech/master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot_mob.spell_masters)
+		master = candidate
+	if(!master)
+		TEST_FAIL("Attaching mech equipment did not register the existing Mech Modules spell master.")
+		return
+	var/obj/abstract/screen/spell/mech_equipment/button = D.linked_spell.connected_button
+	if(!istype(button))
+		TEST_FAIL("Mech equipment did not receive the specialized readout screen button.")
+		return
+	if(M.selected != D || button.spell != D.linked_spell)
+		TEST_FAIL("The preview needs the drill selected on its own button.")
+	master.toggle_open(2)
+	if(!master.showing || master.open_state != "[M.initial_icon]-open")
+		TEST_FAIL("The mech master is not showing the open Ripley state ([master.open_state]).")
+
+	master.update_mech_readout()
+	button.update_action_readout()
+	var/icon/master_icon = master.mech_readout_icon
+	var/icon/button_icon = button.action_readout_icon
+	if(!master_icon || !button_icon)
+		TEST_FAIL("The readouts did not produce icons.")
+		return
+
+	// Master hull spar: render.py draws shadow rows at 64 px y=4/8, caps at x=5/58
+	// and a 50 px rail, i.e. a recessed 1 px shadow around a capped rail at native size.
+	var/hull_white = master_icon.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y)
+	var/hull_shadow_above = master_icon.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y - 1)
+	var/hull_shadow_below = master_icon.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y + 1)
+	var/hull_shadow_side = master_icon.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y)
+	if(!hull_white || !hull_shadow_above || !hull_shadow_below || !hull_shadow_side)
+		TEST_FAIL("The hull spar is missing its cap or recessed shadow (the old flat white band).")
+	if(hull_shadow_above != hull_shadow_below || hull_shadow_above == hull_white)
+		TEST_FAIL("The hull spar shadow is not a matching recess around the rail.")
+	if(master_icon.GetPixel(MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y) != hull_white)
+		TEST_FAIL("The hull spar end caps are not symmetric.")
+	if(master_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y) != master_icon.GetPixel(MECH_READOUT_RAIL_RIGHT, MECH_READOUT_HEALTH_Y))
+		TEST_FAIL("A full hull did not fill its whole rail.")
+
+	// Master power rail: render.py skips every fifth pixel, so the rail is ten
+	// 4 px segments at 64 px = ten 2 px segments with 1 px gaps at native size.
+	var/list/segment_runs = unit_test_mecha_row_runs(master_icon, MECH_READOUT_CELL_Y, MECH_READOUT_POWER_LEFT, MECH_READOUT_POWER_RIGHT, MECH_READOUT_POWER_LEFT + MECH_READOUT_CELL_SEGMENT_WIDTH)
+	if(segment_runs.len != MECH_READOUT_CELL_SEGMENTS)
+		TEST_FAIL("The power rail has [segment_runs.len] visible segments, not the approved [MECH_READOUT_CELL_SEGMENTS] (the old code drew 8).")
+	else
+		for(var/index in 1 to segment_runs.len)
+			if(segment_runs[index] != MECH_READOUT_CELL_SEGMENT_WIDTH)
+				TEST_FAIL("Power segment [index] is [segment_runs[index]] px wide, not [MECH_READOUT_CELL_SEGMENT_WIDTH].")
+	if(!master_icon.GetPixel(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y - 1))
+		TEST_FAIL("The power rail has no recessed shadow.")
+
+	// A damaged hull keeps the recess but only fills part of the rail.
+	M.health = initial(M.health) * 0.25
+	master.update_mech_readout()
+	master_icon = master.mech_readout_icon
+	var/damaged_first = master_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y)
+	var/damaged_last = master_icon.GetPixel(MECH_READOUT_RAIL_RIGHT, MECH_READOUT_HEALTH_Y)
+	if(!damaged_first || damaged_first == damaged_last || damaged_last == hull_white)
+		TEST_FAIL("A damaged hull did not show a partial rail.")
+	if(master_icon.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y - 1) != hull_shadow_above)
+		TEST_FAIL("The damaged hull lost its recessed shadow.")
+	M.health = initial(M.health)
+
+	// Selected equipment: stepped shadowed corner brackets, not plain white blocks.
+	var/corner_shadow = button_icon.GetPixel(MECH_READOUT_CORNER_LEFT - 1, MECH_READOUT_ITEM_CORNER_TOP)
+	var/corner_white = button_icon.GetPixel(MECH_READOUT_CORNER_LEFT, MECH_READOUT_ITEM_CORNER_TOP)
+	if(!corner_shadow || !corner_white || corner_shadow == corner_white)
+		TEST_FAIL("The selected corner is not a shadowed stepped bracket.")
+	if(!button_icon.GetPixel(MECH_READOUT_CORNER_RIGHT, MECH_READOUT_ITEM_CORNER_BOTTOM))
+		TEST_FAIL("The bottom-right selected corner is missing.")
+
+	// Ready: full bottom ready bar and the check mark.
+	var/ready_bar_left = button_icon.GetPixel(MECH_READOUT_ITEM_FILL_LEFT, MECH_READOUT_ITEM_BAR_Y)
+	var/ready_bar_right = button_icon.GetPixel(MECH_READOUT_ITEM_FILL_RIGHT, MECH_READOUT_ITEM_BAR_Y)
+	if(!ready_bar_left || ready_bar_left != ready_bar_right)
+		TEST_FAIL("The ready state has no full bottom ready bar (the old code drew none).")
+	if(!button_icon.GetPixel(MECH_READOUT_ITEM_LEFT, MECH_READOUT_ITEM_BAR_Y - 1))
+		TEST_FAIL("The bottom ready bar has no recessed shadow.")
+	if(!button_icon.GetPixel(MECH_READOUT_CHECK_X, MECH_READOUT_CHECK_Y))
+		TEST_FAIL("The ready check is missing.")
+
+	// Actual icons exported from BYOND for the external 32 px / integer-2x preview:
+	// the exact layers the screen object draws, bottom first.
+	if(!fcopy(icon(master.icon, master.icon_state), "data/mech_readout_layer_master_base.png"))
+		TEST_FAIL("Could not export the master base layer.")
+	if(!fcopy(icon(master.override_icon, master.open_state), "data/mech_readout_layer_master_chassis.png"))
+		TEST_FAIL("Could not export the master chassis layer.")
+	if(!fcopy(master.mech_readout_icon, "data/mech_readout_overlay_master.png"))
+		TEST_FAIL("Could not export the master readout overlay.")
+	if(!fcopy(icon(button.icon, button.icon_state), "data/mech_readout_layer_button_base.png"))
+		TEST_FAIL("Could not export the button base layer.")
+	if(!fcopy(icon(D.linked_spell.override_icon, D.linked_spell.hud_state), "data/mech_readout_layer_button_drill.png"))
+		TEST_FAIL("Could not export the button drill layer.")
+	if(!fcopy(button.action_readout_icon, "data/mech_readout_overlay_button.png"))
+		TEST_FAIL("Could not export the button readout overlay.")
+
+	// Cooling: amber sweep bar plus legible bitmap countdown inside the button.
+	D.start_cooldown()
+	M.equipment_cooldowns["[D.type]"] = world.time + 12
+	button.update_action_readout()
+	var/icon/cooling_icon = button.action_readout_icon
+	if(!cooling_icon)
+		TEST_FAIL("The cooling readout did not produce an icon.")
+		return
+	var/amber_pixel = cooling_icon.GetPixel(MECH_READOUT_ITEM_FILL_LEFT, MECH_READOUT_ITEM_BAR_Y)
+	if(!amber_pixel || amber_pixel == ready_bar_left)
+		TEST_FAIL("The cooling bar is not drawn in the approved amber (the old code used white).")
+	var/countdown = "1.2"
+	var/text_origin_x = max(1, round((WORLD_ICON_SIZE - ((length(countdown) - 1) * MECH_READOUT_FONT_SPACING + 6)) / 2) + 1)
+	if(cooling_icon.GetPixel(text_origin_x + 2, MECH_READOUT_TEXT_Y + 7) != hull_white)
+		TEST_FAIL("The countdown text is missing from the button icon (the old code used tiny maptext).")
+	if(cooling_icon.GetPixel(text_origin_x + 2, MECH_READOUT_TEXT_Y + 8) == hull_white)
+		TEST_FAIL("The countdown text escaped its native bounds.")
+	if(!fcopy(button.action_readout_icon, "data/mech_readout_overlay_cooling.png"))
+		TEST_FAIL("Could not export the cooling readout overlay.")
+
+	// Low cell and damaged hull on the master.
+	M.health = initial(M.health) * 0.25
+	M.cell.charge = M.cell.maxcharge * 0.08
+	master.update_mech_readout()
+	if(!fcopy(master.mech_readout_icon, "data/mech_readout_overlay_master_low.png"))
+		TEST_FAIL("Could not export the low-cell master overlay.")
+	M.health = initial(M.health)
+	M.cell.charge = M.cell.maxcharge
+
+	master.toggle_open(1)
+	D.detach()
 
 /spell/mech/unit_test_readout_probe
 	var/cast_check_calls = 0
