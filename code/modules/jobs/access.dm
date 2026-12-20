@@ -281,7 +281,7 @@
 	return 1
 
 // For use in function above
-/proc/req_access_log(msg="",atom/source,atom/target)
+/proc/req_access_log(atom/source,atom/target,msg="")
 	if(msg=="")
 		return
 	if(source)
