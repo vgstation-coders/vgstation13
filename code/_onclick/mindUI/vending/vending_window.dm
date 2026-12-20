@@ -769,6 +769,9 @@ var/list/vending_art_raisings = list()
 			var/obj/item/I = mind_ui_bin_item()
 			if(!I)
 				return FALSE
+			if(!isliving(user)) // ghosts have no hands, and an item's attack_hand() expects a body
+				to_chat(user, "<span class='notice'>You need a body to take \the [I] out of \the [src].</span>")
+				return FALSE
 			if(user.get_active_hand())
 				to_chat(user, "<span class='notice'>You need an empty hand to take \the [I] out of \the [src].</span>")
 				return FALSE

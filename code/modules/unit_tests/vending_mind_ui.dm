@@ -131,6 +131,12 @@
 	TEST_ASSERT_EQUAL(ghost_wires.failsafe.GetUser(), ghost, "The elements of the ghost's window aren't shown to the ghost.")
 	if(!ghost_window.CanInteract(ghost) || ghost_window.CanInteract(H))
 		TEST_FAIL("The ghost's window can't be used by the ghost, or can be by its body.")
+	// It can't pick up what's in the product bin, and trying to is no runtime error
+	var/obj/item/weapon/bikehorn/binned = allocate(/obj/item/weapon/bikehorn, beside)
+	TEST_ASSERT_EQUAL(V.mind_ui_bin_item(), binned, "The bin doesn't show the item on the machine's tile, so this test proves nothing.")
+	ghost_window.Act("take")
+	TEST_ASSERT_EQUAL(binned.loc, beside, "A ghost took an item out of the product bin.")
+	qdel(binned)
 	TEST_ASSERT_EQUAL(M.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema, ghost), ghost_window, "Opening the ghost's window again didn't return the open one.")
 	ghost.mind = null
 	qdel(ghost)
