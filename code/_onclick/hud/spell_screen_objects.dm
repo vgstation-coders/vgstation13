@@ -1,6 +1,8 @@
-#define MECH_READOUT_UPDATE_INTERVAL 5
-#define MECH_READOUT_ICON_SIZE 32
+#define MECH_READOUT_UPDATE_INTERVAL (0.5 SECONDS)
 #define MECH_READOUT_EDGE_INSET 3
+#define MECH_READOUT_HEALTH_CRITICAL 25
+#define MECH_READOUT_HEALTH_WARNING 50
+#define MECH_READOUT_CELL_LOW 15
 #define MECH_READOUT_LEFT 4
 #define MECH_READOUT_RIGHT 28
 #define MECH_READOUT_BAR_WIDTH (MECH_READOUT_RIGHT - MECH_READOUT_LEFT + 1)
@@ -45,6 +47,16 @@
 
 /obj/abstract/screen/movable/spell_master/proc/create_spell_button(var/spell/spell)
 	return new /obj/abstract/screen/spell
+
+/// Called from Login() after the generic pass has re-added this master to the
+/// holder's screen, so a subclass can reconnect controls that need a logged-in holder.
+/obj/abstract/screen/movable/spell_master/proc/on_holder_login(mob/holder_mob)
+	return
+
+/// Called from Logout() before the holder's client goes away, so a subclass can
+/// stop anything that must not keep running while logged out.
+/obj/abstract/screen/movable/spell_master/proc/on_holder_logout(mob/holder_mob)
+	return
 
 /obj/abstract/screen/movable/spell_master/Destroy()
 	..()
@@ -287,8 +299,22 @@
 	return null
 
 /obj/abstract/screen/movable/spell_master/mech/proc/is_current_mech_pilot(mob/pilot)
+	if(!pilot)
+		return FALSE
 	var/obj/mecha/mech = get_linked_mech()
-	return mech && !QDELETED(mech) && mech.occupant == pilot
+	if(!mech || QDELETED(mech) || mech.occupant != pilot)
+		return FALSE
+	return TRUE
+
+/obj/abstract/screen/movable/spell_master/mech/on_holder_login(mob/pilot)
+	if(!is_current_mech_pilot(pilot))
+		return
+	if(pilot.client)
+		pilot.client.screen += src
+	toggle_open(2)
+
+/obj/abstract/screen/movable/spell_master/mech/on_holder_logout(mob/pilot)
+	stop_action_readout_updates()
 
 /obj/abstract/screen/movable/spell_master/mech/proc/update_mech_readout()
 	var/obj/mecha/mech = get_linked_mech()
@@ -300,7 +326,7 @@
 
 	var/icon/readout = icon('icons/mecha/mech_action_overlay.dmi', "blank")
 	var/integrity = readout_integrity_percent(mech)
-	var/integrity_color = integrity <= 25 ? MECH_READOUT_CRITICAL : integrity <= 50 ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
+	var/integrity_color = integrity <= MECH_READOUT_HEALTH_CRITICAL ? MECH_READOUT_CRITICAL : integrity <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
 	// One continuous rail at the top keeps damage readable without adding a widget.
 	readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + MECH_READOUT_BAR_HEIGHT - 1)
 	if(integrity)
@@ -314,10 +340,10 @@
 			segments = 1
 		for(var/segment in 1 to MECH_READOUT_CELL_SEGMENTS)
 			var/segment_x = MECH_READOUT_LEFT + (segment - 1) * MECH_READOUT_CELL_STEP
-			var/segment_color = segment <= segments ? (cell_percent <= 15 ? MECH_READOUT_CRITICAL : MECH_READOUT_CELL) : MECH_READOUT_TRACK
+			var/segment_color = segment <= segments ? (cell_percent <= MECH_READOUT_CELL_LOW ? MECH_READOUT_CRITICAL : MECH_READOUT_CELL) : MECH_READOUT_TRACK
 			readout.DrawBox(segment_color, segment_x, MECH_READOUT_CELL_Y, segment_x + MECH_READOUT_CELL_WIDTH - 1, MECH_READOUT_CELL_Y + MECH_READOUT_BAR_HEIGHT - 1)
 	else
-		// A crossed dark rail means no installed cell; an empty red rail means 0%.
+		// A dark rail crossed in red means no installed cell; an uncrossed dark rail means a cell at 0%.
 		readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_LEFT, MECH_READOUT_CELL_Y, MECH_READOUT_RIGHT, MECH_READOUT_CELL_Y + MECH_READOUT_BAR_HEIGHT - 1)
 		readout.DrawBox(MECH_READOUT_CRITICAL, MECH_READOUT_LEFT + 1, MECH_READOUT_CELL_Y, MECH_READOUT_LEFT + 1, MECH_READOUT_CELL_Y + MECH_READOUT_BAR_HEIGHT - 1)
 		readout.DrawBox(MECH_READOUT_CRITICAL, MECH_READOUT_LEFT, MECH_READOUT_CELL_Y + 1, MECH_READOUT_LEFT + 2, MECH_READOUT_CELL_Y + 1)
@@ -327,13 +353,18 @@
 	mech_readout_icon = readout
 	overlays += mech_readout_icon
 
+/// Chassis integrity as the existing get_health() percentage, clamped for the rail.
+/// Null when there is no chassis to read; a real 0% is still a number.
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_integrity_percent(obj/mecha/mech)
 	if(!mech || QDELETED(mech))
-		return 0
-	return clamp(round(mech.health * 100 / max(1, initial(mech.health))), 0, 100)
+		return null
+	return clamp(round(mech.get_health()), 0, 100)
 
+/// Cell charge for the cell rail, or null when there is no usable installed cell.
+/// This intentionally reads the chassis cell only: shared power (a relay) can keep a
+/// module available with no cell, but that is not a cell charge reading.
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_cell_percent(obj/mecha/mech)
-	if(!mech || QDELETED(mech) || !mech.cell)
+	if(!mech || QDELETED(mech) || !mech.cell || QDELETED(mech.cell))
 		return null
 	return clamp(round(mech.cell.percent()), 0, 100)
 
@@ -347,6 +378,9 @@
 	if(action_readout_timer != TIMER_ID_NULL)
 		deltimer(action_readout_timer)
 		action_readout_timer = TIMER_ID_NULL
+	if(mech_readout_icon)
+		overlays -= mech_readout_icon
+		mech_readout_icon = null
 	for(var/obj/abstract/screen/spell/mech_equipment/equipment_button in spell_objects)
 		equipment_button.clear_action_readout()
 
@@ -392,9 +426,9 @@
 		return
 
 	var/icon/readout = icon('icons/mecha/mech_action_overlay.dmi', "blank")
-	var/selected = mech.selected == equipment
+	var/selected = (mech.selected == equipment) ? TRUE : FALSE
 	var/remaining = equipment.get_cooldown_remaining()
-	var/cooldown = remaining > 0
+	var/cooldown = (remaining > 0) ? TRUE : FALSE
 	var/available = action_available()
 
 	if(cooldown)
@@ -407,7 +441,7 @@
 		if(progress_width)
 			readout.DrawBox(MECH_READOUT_READY, MECH_READOUT_LEFT, MECH_READOUT_ITEM_BAR_Y, MECH_READOUT_LEFT + progress_width - 1, MECH_READOUT_ITEM_BAR_Y + 1)
 		maptext = "<div style='font-family: Fixedsys, monospace; font-size: 7pt; color: #ffffff; text-align: center;'>[round(remaining / 10, 0.1)]s</div>"
-		maptext_width = MECH_READOUT_ICON_SIZE
+		maptext_width = WORLD_ICON_SIZE
 		maptext_height = MECH_READOUT_TEXT_HEIGHT
 		maptext_x = 0
 		maptext_y = 0
@@ -439,11 +473,18 @@
 		return FALSE
 	var/spell/mech/mech_spell = spell
 	var/obj/item/mecha_parts/mecha_equipment/equipment = mech_spell.linked_equipment
-	if(!equipment || QDELETED(equipment) || !(equipment in mech.equipment) || equipment.crit_fail || !equipment.is_ready())
+	if(!equipment || QDELETED(equipment) || !(equipment in mech.equipment) || equipment.crit_fail)
 		return FALSE
-	if(mech_spell.is_readout_ready(spellmaster?.spell_holder) && (!equipment.energy_drain || mech.has_charge(equipment.energy_drain)))
-		return TRUE
-	return FALSE
+	// Pure readiness poll: is_ready() would clear the cooldown flag and poke the cockpit UI every tick.
+	// equip_ready is only cleared together with an active cooldown, so an elapsed cooldown is usable
+	// even before its refresh callback runs; it must not read as busy forever.
+	if(equipment.get_cooldown_remaining() > 0)
+		return FALSE
+	if(!mech_spell.is_readout_ready(spellmaster?.spell_holder))
+		return FALSE
+	if(equipment.energy_drain && !mech.has_charge(equipment.energy_drain))
+		return FALSE
+	return TRUE
 
 /obj/abstract/screen/spell/mech_equipment/proc/clear_action_readout()
 	maptext = null

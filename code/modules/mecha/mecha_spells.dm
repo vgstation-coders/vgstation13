@@ -54,20 +54,26 @@
 	else
 		return ..()
 
+/// Pure HUD hint for the module buttons: TRUE only while the equipment can actually activate.
+/// It shares the charge/held-reagent gate with the real cast path through check_charge(silent),
+/// and never calls cast_check(), which talks to the user.
+/// A subtype that tightens cast_check() must override this too, mirroring its own preconditions.
 /spell/mech/is_readout_ready(mob/user)
-	if(!linked_mech || QDELETED(linked_mech) || !user || user != linked_mech.occupant || linked_mech.get_charge() <= 0)
+	if(!linked_mech || QDELETED(linked_mech) || !user || user != linked_mech.occupant)
+		return FALSE
+	if(linked_mech.get_charge() <= 0)
 		return FALSE
 	if(holder == user && !(src in user.spell_list))
 		return FALSE
-	if((user.stat && !(spell_flags & STATALLOWED)) || silenced > 0)
+	if(charge_type == SP_PASSIVE)
+		return FALSE
+	if(silenced > 0)
 		return FALSE
 	if(user.reagents && user.reagents.has_reagent(ZOMBIEPOWDER))
 		return FALSE
-	if((charge_type & SP_RECHARGE) && charge_counter < charge_cooldown_max)
+	if(user.stat && !(spell_flags & STATALLOWED))
 		return FALSE
-	if((charge_type & SP_CHARGES) && !charge_counter)
-		return FALSE
-	if((charge_type & SP_GRADUAL) && charge_counter < minimum_charge)
+	if(!check_charge(FALSE, user, TRUE))
 		return FALSE
 	return TRUE
 

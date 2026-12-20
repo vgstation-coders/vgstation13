@@ -86,13 +86,6 @@
 
 	update_action_buttons(TRUE)
 
-	// Reconnect the diegetic module controls only for a current mech pilot.
-	if(spell_masters)
-		for(var/obj/abstract/screen/movable/spell_master/mech/mech_master in spell_masters)
-			if(mech_master.is_current_mech_pilot(src))
-				client.screen += mech_master
-				mech_master.toggle_open(2)
-
 	delayNextMove(0)
 
 	change_sight(adding = (SEE_SELF|SEE_BLACKNESS))
@@ -131,6 +124,12 @@
 		for(var/obj/abstract/screen/movable/spell_master/spell_master in spell_masters)
 			client.screen += spell_master
 			spell_master.toggle_open(1)
+
+	// After the generic pass above (which closes every master), let each master
+	// reconnect what needs a logged-in holder, such as the mech readout timer.
+	if(spell_masters)
+		for(var/obj/abstract/screen/movable/spell_master/spell_master in spell_masters)
+			spell_master.on_holder_login(src)
 
 	if (isobj(loc))
 		var/obj/location = loc

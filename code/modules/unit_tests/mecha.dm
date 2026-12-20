@@ -19,6 +19,25 @@
 	if(G.active)
 		TEST_FAIL("Pressing the selected generator's action button again did not turn it off.")
 
+/// TRUE when the pixel is inside the inclusive box.
+/proc/unit_test_mecha_pixel_in_box(var/px, var/py, var/x1, var/y1, var/x2, var/y2)
+	return (px >= x1) && (px <= x2) && (py >= y1) && (py <= y2)
+
+/// Describes the first non-zero pixel outside every box, or null when the icon only drew inside them.
+/proc/unit_test_mecha_stray_pixel(var/icon/probe, var/list/boxes)
+	for(var/px in 1 to WORLD_ICON_SIZE)
+		for(var/py in 1 to WORLD_ICON_SIZE)
+			if(!probe.GetPixel(px, py))
+				continue
+			var/allowed = FALSE
+			for(var/list/box in boxes)
+				if(unit_test_mecha_pixel_in_box(px, py, box[1], box[2], box[3], box[4]))
+					allowed = TRUE
+					break
+			if(!allowed)
+				return "[px],[py]"
+	return null
+
 /datum/unit_test/mecha_action_readouts/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
@@ -37,35 +56,74 @@
 	if(!istype(button))
 		TEST_FAIL("Mech equipment did not receive the specialized readout screen button.")
 		return
-	var/icon/overlay_probe = icon('icons/mecha/mech_action_overlay.dmi', "blank")
-	if(!overlay_probe)
-		TEST_FAIL("The native action-readout overlay resource did not load as a DM icon.")
+
+	if(!master.is_current_mech_pilot(pilot_mob))
+		TEST_FAIL("The mech master did not recognize its seated pilot.")
+	if(master.is_current_mech_pilot(null))
+		TEST_FAIL("The mech master treated null as a current pilot while one was seated.")
+
+	// icon() hands back an icon object even for a state the file does not have, so the real
+	// validation is dimensions and pixels below, not a null check on its result.
+	var/icon/blank_probe = icon('icons/mecha/mech_action_overlay.dmi', "blank")
+	if(isnull(blank_probe))
+		TEST_FAIL("The action-readout overlay resource did not load as a DM icon.")
 		return
+	if(blank_probe.Width() != WORLD_ICON_SIZE || blank_probe.Height() != WORLD_ICON_SIZE)
+		TEST_FAIL("The action-readout overlay is [blank_probe.Width()]x[blank_probe.Height()], not the native [WORLD_ICON_SIZE]x[WORLD_ICON_SIZE] button size.")
+		return
+
 	master.update_mech_readout()
 	button.update_action_readout()
 	var/icon/master_icon = master.mech_readout_icon
 	var/icon/button_icon = button.action_readout_icon
-	if(master_icon.Width() != MECH_READOUT_ICON_SIZE || master_icon.Height() != MECH_READOUT_ICON_SIZE)
+	if(isnull(master_icon) || isnull(button_icon))
+		TEST_FAIL("The readout did not produce an icon for a healthy piloted mech.")
+		return
+	if(master_icon.Width() != WORLD_ICON_SIZE || master_icon.Height() != WORLD_ICON_SIZE)
 		TEST_FAIL("The mech master readout is not confined to its native button dimensions.")
-	if(button_icon.Width() != MECH_READOUT_ICON_SIZE || button_icon.Height() != MECH_READOUT_ICON_SIZE)
+	if(button_icon.Width() != WORLD_ICON_SIZE || button_icon.Height() != WORLD_ICON_SIZE)
 		TEST_FAIL("The equipment readout is not confined to its native button dimensions.")
 	for(var/pixel in 1 to MECH_READOUT_EDGE_INSET)
-		for(var/axis in 1 to MECH_READOUT_ICON_SIZE)
-			if(master_icon.GetPixel(pixel, axis) || master_icon.GetPixel(MECH_READOUT_ICON_SIZE + 1 - pixel, axis) || master_icon.GetPixel(axis, pixel) || master_icon.GetPixel(axis, MECH_READOUT_ICON_SIZE + 1 - pixel))
-				TEST_FAIL("A mech master readout pixel fell within the required 3-pixel edge inset.")
+		for(var/axis in 1 to WORLD_ICON_SIZE)
+			if(master_icon.GetPixel(pixel, axis) || master_icon.GetPixel(WORLD_ICON_SIZE + 1 - pixel, axis) || master_icon.GetPixel(axis, pixel) || master_icon.GetPixel(axis, WORLD_ICON_SIZE + 1 - pixel))
+				TEST_FAIL("A mech master readout pixel fell within the required [MECH_READOUT_EDGE_INSET]-pixel edge inset.")
 				break
-			if(button_icon.GetPixel(pixel, axis) || button_icon.GetPixel(MECH_READOUT_ICON_SIZE + 1 - pixel, axis) || button_icon.GetPixel(axis, pixel) || button_icon.GetPixel(axis, MECH_READOUT_ICON_SIZE + 1 - pixel))
-				TEST_FAIL("An equipment readout pixel fell within the required 3-pixel edge inset: inset [pixel], axis [axis].")
+			if(button_icon.GetPixel(pixel, axis) || button_icon.GetPixel(WORLD_ICON_SIZE + 1 - pixel, axis) || button_icon.GetPixel(axis, pixel) || button_icon.GetPixel(axis, WORLD_ICON_SIZE + 1 - pixel))
+				TEST_FAIL("An equipment readout pixel fell within the required [MECH_READOUT_EDGE_INSET]-pixel edge inset: inset [pixel], axis [axis].")
 				break
+
+	// A healthy, fully charged mech must actually paint its two rails, and nothing outside them.
+	if(!master_icon.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y))
+		TEST_FAIL("The full-integrity health rail did not draw its first pixel.")
+	if(!master_icon.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_CELL_Y))
+		TEST_FAIL("The full cell rail did not draw its first pixel.")
+	var/stray = unit_test_mecha_stray_pixel(master_icon, list(
+		list(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + MECH_READOUT_BAR_HEIGHT - 1),
+		list(MECH_READOUT_LEFT, MECH_READOUT_CELL_Y, MECH_READOUT_RIGHT, MECH_READOUT_CELL_Y + MECH_READOUT_BAR_HEIGHT - 1),
+	))
+	if(stray)
+		TEST_FAIL("The mech master readout drew a floating pixel outside its rails at [stray].")
+	var/master_overlay_count = master.overlays.len
+	master.update_mech_readout()
+	if(master.overlays.len != master_overlay_count)
+		TEST_FAIL("Repeated master refreshes accumulated readout overlays.")
+
 	if(master.readout_integrity_percent(M) != 100)
 		TEST_FAIL("A healthy Ripley did not render a clamped 100% integrity value.")
-
+	if(!isnull(master.readout_integrity_percent(null)))
+		TEST_FAIL("A missing chassis was reported as a numeric integrity value.")
 	M.health = -initial(M.health)
 	if(master.readout_integrity_percent(M) != 0)
 		TEST_FAIL("Negative mech health was not clamped to zero for the readout.")
 	M.health = initial(M.health) * 0.25
 	if(master.readout_integrity_percent(M) != 25)
 		TEST_FAIL("The readout did not track the current damaged health percentage.")
+	M.health = initial(M.health) * 2
+	if(master.readout_integrity_percent(M) != 100)
+		TEST_FAIL("Integrity above full health was not clamped to 100.")
+	M.health = initial(M.health) * 0.5
+	if(master.readout_integrity_percent(M) != clamp(round(M.get_health()), 0, 100))
+		TEST_FAIL("The readout did not use the chassis's own get_health() percentage.")
 	M.health = initial(M.health)
 
 	var/obj/item/weapon/cell/saved_cell = M.cell
@@ -80,13 +138,26 @@
 	M.cell.charge = M.cell.maxcharge * 0.08
 	if(master.readout_cell_percent(M) != 8)
 		TEST_FAIL("Low cell charge was not represented as its actual percentage.")
+	M.cell.charge = M.cell.maxcharge
+	if(master.readout_cell_percent(M) != 100)
+		TEST_FAIL("A full cell was not represented as 100%.")
+	var/obj/item/weapon/cell/deleted_cell = allocate(/obj/item/weapon/cell, T)
+	M.cell = deleted_cell
+	qdel(deleted_cell)
+	if(!isnull(master.readout_cell_percent(M)))
+		TEST_FAIL("A deleted cell was reported as a numeric charge value.")
+	M.cell = saved_cell
 	if(master.readout_cell_percent(M) < 0 || master.readout_cell_percent(M) > 100)
 		TEST_FAIL("The cell readout escaped the 0–100% range.")
 
 	if(M.selected != D)
 		TEST_FAIL("The attached equipment was not shown as the selected module.")
+	var/equip_ready_before = D.equip_ready
+	var/cooldown_active_before = D.cooldown_active
 	if(!button.action_available())
 		TEST_FAIL("A ready, powered equipment button did not report its actual availability.")
+	if(D.equip_ready != equip_ready_before || D.cooldown_active != cooldown_active_before)
+		TEST_FAIL("A passive availability poll changed the module's ready/cooldown state.")
 
 	var/spell/mech/unit_test_readout_probe/readout_probe = new(M, D)
 	button.spell = readout_probe
@@ -105,24 +176,54 @@
 		button.update_action_readout()
 	if(button.action_available() || readout_probe.cast_check_calls || M.selected != old_selected || D.linked_spell.charge_counter != old_charge_counter)
 		TEST_FAIL("Passive HUD refresh treated a missing pilot as ready or changed spell/module state.")
+	if(master.is_current_mech_pilot(null) || master.is_current_mech_pilot(pilot_mob))
+		TEST_FAIL("An empty mech still reported a current pilot.")
 	M.occupant = old_occupant
 	button.spell = D.linked_spell
 	qdel(readout_probe)
 
+	// The readout shares the charge gate with the real cast path, including held-var costs.
+	var/spell/mech/unit_test_holdvar_probe/holdvar_probe = new(M, D)
+	button.spell = holdvar_probe
+	var/old_nutrition = pilot_mob.nutrition
+	pilot_mob.nutrition = holdvar_probe.holder_var_amount - 1
+	if(holdvar_probe.is_readout_ready(pilot_mob))
+		TEST_FAIL("A mech spell whose held reagent was below its cost still reported ready.")
+	if(holdvar_probe.check_charge(FALSE, pilot_mob, TRUE))
+		TEST_FAIL("The silent charge gate disagreed with its own held-var condition.")
+	pilot_mob.nutrition = holdvar_probe.holder_var_amount
+	if(!holdvar_probe.is_readout_ready(pilot_mob))
+		TEST_FAIL("A mech spell whose held reagent met its cost did not report ready.")
+	pilot_mob.nutrition = old_nutrition
+	button.spell = D.linked_spell
+	qdel(holdvar_probe)
+
 	D.start_cooldown()
+	if(D.equip_ready)
+		TEST_FAIL("A started cooldown left the module flagged ready.")
 	button.update_action_readout()
 	if(!button.maptext || D.get_cooldown_remaining() <= 0)
 		TEST_FAIL("A cooling equipment button did not show its actual remaining cooldown.")
+	if(button.action_available())
+		TEST_FAIL("A cooling equipment button reported available.")
 	var/overlay_count = button.overlays.len
 	button.update_action_readout()
 	if(button.overlays.len != overlay_count)
 		TEST_FAIL("Repeated readout refreshes accumulated equipment-button overlays.")
 
-	M.equipment_cooldowns["[D.type]"] = world.time
-	D.refresh_ready_state()
+	// Let the chassis cooldown elapse without running the refresh callback: the readout must
+	// treat it as usable instead of staying busy forever on a stale equip_ready.
+	M.equipment_cooldowns["[D.type]"] = world.time - 1
+	if(D.equip_ready)
+		TEST_FAIL("The test expected the refresh callback to still be pending.")
+	if(!button.action_available())
+		TEST_FAIL("The readout stayed busy after the cooldown elapsed.")
 	button.update_action_readout()
 	if(button.maptext)
 		TEST_FAIL("A ready equipment button retained its stale cooldown text.")
+	D.refresh_ready_state()
+	if(!D.equip_ready)
+		TEST_FAIL("The refresh callback did not restore the module's ready state.")
 
 	M.selected = null
 	D.linked_spell.cast(list(pilot_mob), pilot_mob)
@@ -137,7 +238,7 @@
 	M.selected = D
 
 	master.showing = TRUE
-	var/timer_id = addtimer(new /callback(master, nameof(master::update_action_readouts())), 50, TIMER_STOPPABLE)
+	var/timer_id = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
 	master.action_readout_timer = timer_id
 	master.toggle_open(1)
 	if(master.action_readout_timer != TIMER_ID_NULL)
@@ -158,7 +259,7 @@
 		if(other_master.readout_integrity_percent(other_mech) != 0 || master.readout_integrity_percent(M) != 100)
 			TEST_FAIL("Updating one mech's health readout changed the other mech's state.")
 
-	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 50, TIMER_STOPPABLE)
+	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
 	M.Exited(pilot_mob)
 	if(!QDELETED(master))
 		TEST_FAIL("Ejecting the pilot failed to remove the mech spell master and stop its timer.")
@@ -166,12 +267,79 @@
 	if(D.linked_spell || !QDELETED(button))
 		TEST_FAIL("Detaching equipment left a stale spell button or linked spell.")
 
+/datum/unit_test/mecha_action_readouts/lifecycle/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot_mob = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot_mob
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/abstract/screen/movable/spell_master/mech/master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot_mob.spell_masters)
+		master = candidate
+	if(!master)
+		TEST_FAIL("Attaching mech equipment did not register the existing Mech Modules spell master.")
+		return
+	var/obj/abstract/screen/spell/mech_equipment/button = D.linked_spell.connected_button
+	if(!istype(button))
+		TEST_FAIL("Mech equipment did not receive the specialized readout screen button.")
+		return
+
+	// The login hook keeps the seated pilot's master open and leaves a running readout timer alone.
+	master.toggle_open(2)
+	if(!master.showing)
+		TEST_FAIL("The mech modules master did not open for its pilot.")
+	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
+	var/running_timer = master.action_readout_timer
+	master.on_holder_login(pilot_mob)
+	if(!master.showing)
+		TEST_FAIL("The login hook closed the mech modules master.")
+	if(master.action_readout_timer != running_timer)
+		TEST_FAIL("The login hook replaced or stopped the running readout timer.")
+
+	// Logout stops the timer and clears the readout overlays.
+	button.update_action_readout()
+	master.update_mech_readout()
+	master.on_holder_logout(pilot_mob)
+	if(master.action_readout_timer != TIMER_ID_NULL)
+		TEST_FAIL("Logging out left the readout timer running.")
+	if(button.action_readout_icon || button.maptext || master.mech_readout_icon)
+		TEST_FAIL("Logging out left readout overlays behind.")
+
+	// Login's generic pass closes every master; the mech hook runs after it and reopens.
+	master.toggle_open(1)
+	if(master.showing)
+		TEST_FAIL("The generic login pass did not close the mech modules master.")
+	master.on_holder_login(pilot_mob)
+	if(!master.showing)
+		TEST_FAIL("The mech login hook ran before the generic close, so the master stayed closed.")
+
+	// An empty mech with no pilot is not a pilot match (null == null used to pass).
+	M.occupant = null
+	if(master.is_current_mech_pilot(null))
+		TEST_FAIL("is_current_mech_pilot(null) reported TRUE for an empty mech.")
+	M.occupant = pilot_mob
+
+	// Destroy stops the timer directly.
+	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
+	qdel(master)
+	if(!QDELETED(master))
+		TEST_FAIL("The mech modules master was not deleted.")
+	else if(master.action_readout_timer != TIMER_ID_NULL)
+		TEST_FAIL("Destroy left the readout timer running.")
+	qdel(button)
+	D.detach()
+
 /spell/mech/unit_test_readout_probe
 	var/cast_check_calls = 0
 
 /spell/mech/unit_test_readout_probe/cast_check(skipcharge = FALSE, mob/user = usr)
 	cast_check_calls++
 	return ..()
+
+/spell/mech/unit_test_holdvar_probe
+	charge_type = SP_HOLDVAR
+	holder_var_type = "nutrition"
+	holder_var_amount = 100
 
 /datum/unit_test/mecha_equipment_cooldown/start()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
