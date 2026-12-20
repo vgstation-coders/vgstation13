@@ -125,12 +125,6 @@
 			client.screen += spell_master
 			spell_master.toggle_open(1)
 
-	// After the generic pass above (which closes every master), let each master
-	// reconnect what needs a logged-in holder, such as the mech readout timer.
-	if(spell_masters)
-		for(var/obj/abstract/screen/movable/spell_master/spell_master in spell_masters)
-			spell_master.on_holder_login(src)
-
 	if (isobj(loc))
 		var/obj/location = loc
 		location.on_login(src)

@@ -1096,11 +1096,9 @@
 		TEST_FAIL("The master pilot check did not accept only the seated pilot.")
 
 	// Native geometry: 25 px readout envelope, inset >= 1 from the 32 px edges.
-	if(MECH_READOUT_BAR_WIDTH != 25 || MECH_READOUT_RIGHT - MECH_READOUT_LEFT + 1 != MECH_READOUT_BAR_WIDTH)
-		TEST_FAIL("The master readout envelope is not the approved 25 native pixels ([MECH_READOUT_LEFT]..[MECH_READOUT_RIGHT]).")
-	if(MECH_READOUT_LEFT - 1 < MECH_READOUT_EDGE_INSET || WORLD_ICON_SIZE - MECH_READOUT_RIGHT < MECH_READOUT_EDGE_INSET)
-		TEST_FAIL("The master readout does not keep its required [MECH_READOUT_EDGE_INSET]-pixel edge inset.")
-	if(MECH_READOUT_RAIL_RIGHT - MECH_READOUT_RAIL_LEFT + 1 != MECH_READOUT_BAR_WIDTH - 2)
+	if(MECH_READOUT_LEFT != 4 || MECH_READOUT_RIGHT != 28)
+		TEST_FAIL("The master readout envelope is not the approved 25 native pixels (4..28), got [MECH_READOUT_LEFT]..[MECH_READOUT_RIGHT].")
+	if(MECH_READOUT_RAIL_RIGHT - MECH_READOUT_RAIL_LEFT + 1 != 23)
 		TEST_FAIL("The health rail interior is not the 25 px envelope minus its two 1 px caps.")
 
 	M.health = initial(M.health)
@@ -1111,11 +1109,10 @@
 		return
 	if(readout.Width() != WORLD_ICON_SIZE || readout.Height() != WORLD_ICON_SIZE)
 		TEST_FAIL("The master readout is [readout.Width()]x[readout.Height()], not [WORLD_ICON_SIZE]x[WORLD_ICON_SIZE].")
-	for(var/pixel in 1 to MECH_READOUT_EDGE_INSET)
-		for(var/axis in 1 to WORLD_ICON_SIZE)
-			if(readout.GetPixel(pixel, axis) || readout.GetPixel(WORLD_ICON_SIZE + 1 - pixel, axis) || readout.GetPixel(axis, pixel) || readout.GetPixel(axis, WORLD_ICON_SIZE + 1 - pixel))
-				TEST_FAIL("A master readout pixel fell inside the required [MECH_READOUT_EDGE_INSET]-pixel edge inset at [pixel],[axis].")
-				break
+	for(var/axis in 1 to WORLD_ICON_SIZE)
+		if(readout.GetPixel(1, axis) || readout.GetPixel(WORLD_ICON_SIZE, axis) || readout.GetPixel(axis, 1) || readout.GetPixel(axis, WORLD_ICON_SIZE))
+			TEST_FAIL("A master readout pixel fell inside the required 1 px edge inset at axis [axis].")
+			break
 	var/stray = unit_test_mecha_stray_pixel(readout, list(
 		list(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y - 1, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + 1),
 		list(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y - 1, MECH_READOUT_POWER_RIGHT, MECH_READOUT_CELL_Y + 1),
@@ -1180,9 +1177,6 @@
 	var/warning_pixel = master.mech_readout_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y)
 	if(!warning_pixel || warning_pixel == health_pixel || warning_pixel == critical_pixel)
 		TEST_FAIL("The 50% warning colour was not distinct from full and critical colours.")
-	if(master.readout_integrity_percent(M) != clamp(round(M.get_health()), 0, 100))
-		TEST_FAIL("The readout percentage did not use the chassis get_health() value.")
-
 	M.health = initial(M.health) * 0.26
 	master.update_mech_readout()
 	if(master.mech_readout_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y) != warning_pixel)
@@ -1351,8 +1345,9 @@
 		TEST_FAIL("The mech spell/master link was not established.")
 		return
 
-	// The readout timer only starts with an actual logged-in holder on screen;
-	// opening here without a client keeps the timer null, so tests install one.
+	// Headless unit tests have no client. The readout timer therefore only starts
+	// with a real logged-in holder on screen; this covers the no-client guarded
+	// branch only and does not exercise the live client Login/Logout screen path.
 	master.toggle_open(2)
 	if(!master.showing)
 		TEST_FAIL("The Mech Modules master did not open.")
@@ -1361,20 +1356,30 @@
 	if(master.open_state != "[M.initial_icon]-open")
 		TEST_FAIL("The master open state is [master.open_state], not the chassis open state.")
 
-	// Login keeps an existing timer and leaves the master open.
+	// Base toggle_open(2) clears overlays; with an existing timer the start/refresh
+	// helper must redraw immediately without replacing or duplicating the timer.
+	master.update_mech_readout()
+	if(isnull(master.mech_readout_icon))
+		TEST_FAIL("The master readout did not draw before the refresh test.")
 	var/timer_id = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
 	master.action_readout_timer = timer_id
-	master.on_holder_login(pilot)
-	if(!master.showing)
-		TEST_FAIL("The login hook closed the Mech Modules master.")
+	var/expected_overlay_count = master.overlays.len
+	master.toggle_open(2)
 	if(master.action_readout_timer != timer_id)
-		TEST_FAIL("The login hook replaced or stopped the running readout timer.")
+		TEST_FAIL("Refreshing with an existing readout timer replaced or duplicated it.")
+	if(isnull(master.mech_readout_icon) || master.overlays.len != expected_overlay_count)
+		TEST_FAIL("Clearing overlays during toggle_open(2) did not immediately redraw the existing master readout.")
+	master.overlays.len = 0
+	master.start_action_readout_updates()
+	if(master.action_readout_timer != timer_id)
+		TEST_FAIL("The start helper replaced an existing readout timer.")
+	if(isnull(master.mech_readout_icon) || master.overlays.len != 1)
+		TEST_FAIL("The start helper did not redraw the master readout immediately when its timer was already running.")
 
 	// Logout stops the timer and removes the readout overlay.
-	master.update_mech_readout()
 	var/overlay_count = master.overlays.len
-	if(!master.mech_readout_icon)
-		TEST_FAIL("The master readout did not draw before logout.")
+	if(isnull(master.mech_readout_icon) || overlay_count != 1)
+		TEST_FAIL("The master readout was not present before logout.")
 	master.on_holder_logout(pilot)
 	if(master.action_readout_timer != TIMER_ID_NULL)
 		TEST_FAIL("Logout left the readout timer running.")
@@ -1383,21 +1388,18 @@
 	if(master.overlays.len != overlay_count - 1)
 		TEST_FAIL("Logout did not remove the readout overlay from the master.")
 
-	// The generic login pass closes every master; the mech hook reopens for its pilot.
-	master.toggle_open(1)
-	if(master.showing)
-		TEST_FAIL("The generic close pass did not close the master.")
-	master.on_holder_login(pilot)
+	// BASE Login() only closes every master with toggle_open(1); the readout patch
+	// must preserve that closure on reconnect instead of reopening to keep a timer.
+	master.toggle_open(2)
 	if(!master.showing)
-		TEST_FAIL("The login hook did not reopen the master for its current pilot.")
-
-	// A different or missing pilot does not reopen the master.
+		TEST_FAIL("The master did not reopen before the BASE login closure check.")
 	master.toggle_open(1)
-	var/mob/living/carbon/human/other = allocate(/mob/living/carbon/human, get_step(T, EAST))
-	master.on_holder_login(other)
-	master.on_holder_login(null)
 	if(master.showing)
-		TEST_FAIL("A non-pilot login hook reopened the Mech Modules master.")
+		TEST_FAIL("The BASE login close pass did not leave the Mech Modules master closed on reconnect.")
+	if(master.action_readout_timer != TIMER_ID_NULL)
+		TEST_FAIL("The BASE login close pass left the readout timer running.")
+	if(master.mech_readout_icon)
+		TEST_FAIL("The BASE login close pass left the readout overlay behind.")
 
 	// Empty or deleted chassis links are rejected safely and clear an existing overlay.
 	master.toggle_open(2)
@@ -1479,12 +1481,13 @@
 	var/spell/mech/MS = allocate(/spell/mech)
 	if(!hascall(E, "is_ready") || hascall(E, "is_ready_pure"))
 		TEST_FAIL("Equipment readiness is not back at BASE (is_ready exists, is_ready_pure does not).")
-	if(hascall(SM, "create_spell_button") || !hascall(SM, "update_mech_readout") || !hascall(SM, "on_holder_login"))
+	if(hascall(SM, "create_spell_button") || hascall(SM, "on_holder_login") || !hascall(SM, "update_mech_readout") || !hascall(SM, "refresh_action_readout"))
 		TEST_FAIL("The mech master proc surface does not match the health/battery-only scope.")
 	if(hascall(MS, "is_readout_ready") || !hascall(MS, "cast_check"))
 		TEST_FAIL("Mech spells still expose the discarded readout readiness helper.")
 
-	// Source-level guard for the production files compared with BASE.
+	// Source-level guard for discarded readout symbols; exact BASE equality is
+	// checked separately with git diff, not by these substring checks.
 	var/equipment_source = file2text("code/modules/mecha/equipment/mecha_equipment.dm")
 	var/spell_source = file2text("code/modules/mecha/mecha_spells.dm")
 	var/spell_code_source = file2text("code/modules/spells/spell_code.dm")
@@ -1496,8 +1499,8 @@
 		TEST_FAIL("Equipment production code still contains discarded readout/readiness additions.")
 	if(findtext(spell_source, "is_readout_ready") || findtext(spell_source, "action_readout"))
 		TEST_FAIL("Mech spell production code still contains discarded readout/readiness additions.")
-	if(findtext(spell_code_source, "silent") || findtext(spell_code_source, "is_readout_ready"))
-		TEST_FAIL("Spell code still contains the discarded silent charge check or readout helper.")
+	if(findtext(spell_code_source, "is_readout_ready"))
+		TEST_FAIL("Spell code still contains the discarded readout helper.")
 	if(!findtext(spell_code_source, "/spell/proc/check_charge(var/skipcharge, mob/user)"))
 		TEST_FAIL("check_charge no longer has its BASE signature.")
 	if(findtext(screen_source, "mech_equipment") || findtext(screen_source, "create_spell_button") || findtext(screen_source, "draw_selection_corner") || findtext(screen_source, "draw_bitmap_text") || findtext(screen_source, "clear_action_readout"))

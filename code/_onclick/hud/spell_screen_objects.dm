@@ -2,7 +2,7 @@
 // Geometry is quantised from the approved 64 px (2x) strip to the 32 px game button.
 // Native-resolution representability differences from that 2x reference:
 // - 25 px is odd, so it cannot be centred symmetrically on an even 32 px tile:
-//   the readout keeps 3 px on the left and 4 px on the right (both >= EDGE_INSET).
+//   the readout keeps 3 px on the left and 4 px on the right (both >= 1 px edge inset).
 // - The 2x shadow expands 1.5 native px past each rail end; at 1x it stays in the
 //   same 25 px envelope (rows above/below) instead of widening the rail or using
 //   half-pixel overhang.
@@ -12,13 +12,11 @@
 //   rail therefore uses ten 1 px segments with 1 px gaps (19 px), centred 3 px
 //   inside the 25 px rail with the remaining space left as recessed rail.
 #define MECH_READOUT_UPDATE_INTERVAL (0.5 SECONDS)
-#define MECH_READOUT_EDGE_INSET 1
 #define MECH_READOUT_HEALTH_CRITICAL 25
 #define MECH_READOUT_HEALTH_WARNING 50
 #define MECH_READOUT_CELL_LOW 15
 #define MECH_READOUT_LEFT 4
 #define MECH_READOUT_RIGHT 28
-#define MECH_READOUT_BAR_WIDTH 25
 #define MECH_READOUT_RAIL_LEFT 5
 #define MECH_READOUT_RAIL_RIGHT 27
 #define MECH_READOUT_HEALTH_Y 29
@@ -51,11 +49,6 @@
 
 	var/mob/spell_holder
 	var/length = 9
-
-/// Called from Login() after the generic pass has re-added this master to the
-/// holder's screen, so a subclass can reconnect controls that need a logged-in holder.
-/obj/abstract/screen/movable/spell_master/proc/on_holder_login(mob/holder_mob)
-	return
 
 /// Called from Logout() before the holder's client goes away, so a subclass can
 /// stop anything that must not keep running while logged out.
@@ -301,13 +294,6 @@
 		return FALSE
 	return TRUE
 
-/obj/abstract/screen/movable/spell_master/mech/on_holder_login(mob/pilot)
-	if(!is_current_mech_pilot(pilot))
-		return
-	if(pilot.client)
-		pilot.client.screen += src
-	toggle_open(2)
-
 /obj/abstract/screen/movable/spell_master/mech/on_holder_logout(mob/pilot)
 	stop_action_readout_updates()
 
@@ -375,11 +361,19 @@
 		return null
 	return clamp(round(mech.cell.percent()), 0, 100)
 
-/obj/abstract/screen/movable/spell_master/mech/proc/start_action_readout_updates()
-	if(action_readout_timer != TIMER_ID_NULL || !showing || !spell_holder?.client || !(src in spell_holder.client.screen))
+/obj/abstract/screen/movable/spell_master/mech/proc/refresh_action_readout()
+	if(!showing)
 		return
-	action_readout_timer = addtimer(new /callback(src, nameof(src::update_action_readouts())), MECH_READOUT_UPDATE_INTERVAL, TIMER_LOOP | TIMER_STOPPABLE)
-	update_action_readouts()
+	update_mech_readout()
+
+/obj/abstract/screen/movable/spell_master/mech/proc/start_action_readout_updates()
+	if(!showing)
+		return
+	if(action_readout_timer == TIMER_ID_NULL)
+		if(!spell_holder?.client || !(src in spell_holder.client.screen))
+			return
+		action_readout_timer = addtimer(new /callback(src, nameof(src::update_action_readouts())), MECH_READOUT_UPDATE_INTERVAL, TIMER_LOOP | TIMER_STOPPABLE)
+	refresh_action_readout()
 
 /obj/abstract/screen/movable/spell_master/mech/proc/stop_action_readout_updates()
 	if(action_readout_timer != TIMER_ID_NULL)
