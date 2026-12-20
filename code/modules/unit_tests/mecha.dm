@@ -19,568 +19,6 @@
 	if(G.active)
 		TEST_FAIL("Pressing the selected generator's action button again did not turn it off.")
 
-/// TRUE when the pixel is inside the inclusive box.
-/proc/unit_test_mecha_pixel_in_box(var/px, var/py, var/x1, var/y1, var/x2, var/y2)
-	return (px >= x1) && (px <= x2) && (py >= y1) && (py <= y2)
-
-/// Describes the first non-zero pixel outside every box, or null when the icon only drew inside them.
-/proc/unit_test_mecha_stray_pixel(var/icon/probe, var/list/boxes)
-	for(var/px in 1 to WORLD_ICON_SIZE)
-		for(var/py in 1 to WORLD_ICON_SIZE)
-			if(!probe.GetPixel(px, py))
-				continue
-			var/allowed = FALSE
-			for(var/list/box in boxes)
-				if(unit_test_mecha_pixel_in_box(px, py, box[1], box[2], box[3], box[4]))
-					allowed = TRUE
-					break
-			if(!allowed)
-				return "[px],[py]"
-	return null
-
-/datum/unit_test/mecha_action_readouts/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot_mob = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot_mob
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
-
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot_mob.spell_masters)
-		master = candidate
-	if(!master)
-		TEST_FAIL("Attaching mech equipment did not register the existing Mech Modules spell master.")
-		return
-
-	var/obj/abstract/screen/spell/mech_equipment/button = D.linked_spell.connected_button
-	if(!istype(button))
-		TEST_FAIL("Mech equipment did not receive the specialized readout screen button.")
-		return
-
-	if(!master.is_current_mech_pilot(pilot_mob))
-		TEST_FAIL("The mech master did not recognize its seated pilot.")
-	if(master.is_current_mech_pilot(null))
-		TEST_FAIL("The mech master treated null as a current pilot while one was seated.")
-
-	// icon() hands back an icon object even for a state the file does not have, so the real
-	// validation is dimensions and pixels below, not a null check on its result.
-	var/icon/blank_probe = icon('icons/mecha/mech_action_overlay.dmi', "blank")
-	if(isnull(blank_probe))
-		TEST_FAIL("The action-readout overlay resource did not load as a DM icon.")
-		return
-	if(blank_probe.Width() != WORLD_ICON_SIZE || blank_probe.Height() != WORLD_ICON_SIZE)
-		TEST_FAIL("The action-readout overlay is [blank_probe.Width()]x[blank_probe.Height()], not the native [WORLD_ICON_SIZE]x[WORLD_ICON_SIZE] button size.")
-		return
-
-	master.update_mech_readout()
-	button.update_action_readout()
-	var/icon/master_icon = master.mech_readout_icon
-	var/icon/button_icon = button.action_readout_icon
-	if(isnull(master_icon) || isnull(button_icon))
-		TEST_FAIL("The readout did not produce an icon for a healthy piloted mech.")
-		return
-	if(master_icon.Width() != WORLD_ICON_SIZE || master_icon.Height() != WORLD_ICON_SIZE)
-		TEST_FAIL("The mech master readout is not confined to its native button dimensions.")
-	if(button_icon.Width() != WORLD_ICON_SIZE || button_icon.Height() != WORLD_ICON_SIZE)
-		TEST_FAIL("The equipment readout is not confined to its native button dimensions.")
-	if(!button_icon.GetPixel(MECH_READOUT_CHECK_X, MECH_READOUT_CHECK_Y))
-		TEST_FAIL("An available equipment button did not draw its ready check.")
-	var/ready_fill_pixel = button_icon.GetPixel(MECH_READOUT_ITEM_FILL_LEFT, MECH_READOUT_ITEM_BAR_Y)
-	if(!ready_fill_pixel)
-		TEST_FAIL("A ready equipment button did not draw its full bottom ready bar.")
-	for(var/pixel in 1 to MECH_READOUT_EDGE_INSET)
-		for(var/axis in 1 to WORLD_ICON_SIZE)
-			if(master_icon.GetPixel(pixel, axis) || master_icon.GetPixel(WORLD_ICON_SIZE + 1 - pixel, axis) || master_icon.GetPixel(axis, pixel) || master_icon.GetPixel(axis, WORLD_ICON_SIZE + 1 - pixel))
-				TEST_FAIL("A mech master readout pixel fell within the required [MECH_READOUT_EDGE_INSET]-pixel edge inset.")
-				break
-			if(button_icon.GetPixel(pixel, axis) || button_icon.GetPixel(WORLD_ICON_SIZE + 1 - pixel, axis) || button_icon.GetPixel(axis, pixel) || button_icon.GetPixel(axis, WORLD_ICON_SIZE + 1 - pixel))
-				TEST_FAIL("An equipment readout pixel fell within the required [MECH_READOUT_EDGE_INSET]-pixel edge inset: inset [pixel], axis [axis].")
-				break
-
-	// A healthy, fully charged mech must actually paint its two rails, and nothing outside them.
-	if(!master_icon.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y))
-		TEST_FAIL("The full-integrity health rail did not draw its first pixel.")
-	if(!master_icon.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_CELL_Y))
-		TEST_FAIL("The full cell rail did not draw its first pixel.")
-	var/stray = unit_test_mecha_stray_pixel(master_icon, list(
-		list(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y - 1, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + 1),
-		list(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y - 1, MECH_READOUT_POWER_RIGHT, MECH_READOUT_CELL_Y + 1),
-	))
-	if(stray)
-		TEST_FAIL("The mech master readout drew a floating pixel outside its rails at [stray].")
-	var/master_overlay_count = master.overlays.len
-	master.update_mech_readout()
-	if(master.overlays.len != master_overlay_count)
-		TEST_FAIL("Repeated master refreshes accumulated readout overlays.")
-
-	if(master.readout_integrity_percent(M) != 100)
-		TEST_FAIL("A healthy Ripley did not render a clamped 100% integrity value.")
-	if(!isnull(master.readout_integrity_percent(null)))
-		TEST_FAIL("A missing chassis was reported as a numeric integrity value.")
-	M.health = -initial(M.health)
-	if(master.readout_integrity_percent(M) != 0)
-		TEST_FAIL("Negative mech health was not clamped to zero for the readout.")
-	M.health = initial(M.health) * 0.25
-	if(master.readout_integrity_percent(M) != 25)
-		TEST_FAIL("The readout did not track the current damaged health percentage.")
-	M.health = initial(M.health) * 2
-	if(master.readout_integrity_percent(M) != 100)
-		TEST_FAIL("Integrity above full health was not clamped to 100.")
-	M.health = initial(M.health) * 0.5
-	if(master.readout_integrity_percent(M) != clamp(round(M.get_health()), 0, 100))
-		TEST_FAIL("The readout did not use the chassis's own get_health() percentage.")
-	M.health = initial(M.health)
-
-	var/obj/item/weapon/cell/saved_cell = M.cell
-	M.cell = null
-	if(!isnull(master.readout_cell_percent(M)))
-		TEST_FAIL("A missing mech cell was reported as a numeric charge value.")
-	master.update_mech_readout()
-	M.cell = saved_cell
-	M.cell.charge = 0
-	if(master.readout_cell_percent(M) != 0)
-		TEST_FAIL("An installed empty cell was not distinguished from a missing cell.")
-	M.cell.charge = M.cell.maxcharge * 0.08
-	if(master.readout_cell_percent(M) != 8)
-		TEST_FAIL("Low cell charge was not represented as its actual percentage.")
-	M.cell.charge = M.cell.maxcharge
-	if(master.readout_cell_percent(M) != 100)
-		TEST_FAIL("A full cell was not represented as 100%.")
-	var/obj/item/weapon/cell/deleted_cell = allocate(/obj/item/weapon/cell, T)
-	M.cell = deleted_cell
-	qdel(deleted_cell)
-	if(!isnull(master.readout_cell_percent(M)))
-		TEST_FAIL("A deleted cell was reported as a numeric charge value.")
-	M.cell = saved_cell
-	if(master.readout_cell_percent(M) < 0 || master.readout_cell_percent(M) > 100)
-		TEST_FAIL("The cell readout escaped the 0–100% range.")
-
-	if(M.selected != D)
-		TEST_FAIL("The attached equipment was not shown as the selected module.")
-	var/equip_ready_before = D.equip_ready
-	var/cooldown_active_before = D.cooldown_active
-	if(!button.action_available())
-		TEST_FAIL("A ready, powered equipment button did not report its actual availability.")
-	if(D.equip_ready != equip_ready_before || D.cooldown_active != cooldown_active_before)
-		TEST_FAIL("A passive availability poll changed the module's ready/cooldown state.")
-
-	var/spell/mech/unit_test_readout_probe/readout_probe = new(M, D)
-	button.spell = readout_probe
-	var/old_stat = pilot_mob.stat
-	var/old_charge_counter = D.linked_spell.charge_counter
-	var/old_selected = M.selected
-	pilot_mob.stat = UNCONSCIOUS
-	for(var/refresh in 1 to 10)
-		button.update_action_readout()
-	if(button.action_available() || readout_probe.cast_check_calls || M.selected != old_selected || D.linked_spell.charge_counter != old_charge_counter)
-		TEST_FAIL("Passive HUD refresh called cast_check, treated an incapacitated pilot as ready, or changed spell/module state.")
-	pilot_mob.stat = old_stat
-	var/old_occupant = M.occupant
-	M.occupant = null
-	for(var/refresh in 1 to 10)
-		button.update_action_readout()
-	if(button.action_available() || readout_probe.cast_check_calls || M.selected != old_selected || D.linked_spell.charge_counter != old_charge_counter)
-		TEST_FAIL("Passive HUD refresh treated a missing pilot as ready or changed spell/module state.")
-	if(master.is_current_mech_pilot(null) || master.is_current_mech_pilot(pilot_mob))
-		TEST_FAIL("An empty mech still reported a current pilot.")
-	M.occupant = old_occupant
-	button.spell = D.linked_spell
-	qdel(readout_probe)
-
-	// The readout shares the charge gate with the real cast path, including held-var costs.
-	var/spell/mech/unit_test_holdvar_probe/holdvar_probe = new(M, D)
-	button.spell = holdvar_probe
-	var/old_nutrition = pilot_mob.nutrition
-	pilot_mob.nutrition = holdvar_probe.holder_var_amount - 1
-	var/nutrition_before = pilot_mob.nutrition
-	if(holdvar_probe.is_readout_ready(pilot_mob))
-		TEST_FAIL("A mech spell whose held reagent was below its cost still reported ready.")
-	if(pilot_mob.nutrition != nutrition_before)
-		TEST_FAIL("The readout changed the held variable it was only supposed to check.")
-	if(holdvar_probe.check_charge(FALSE, pilot_mob, TRUE))
-		TEST_FAIL("The silent charge check disagreed with its own held-var condition.")
-	if(pilot_mob.nutrition != nutrition_before)
-		TEST_FAIL("The silent charge check changed the held variable.")
-	pilot_mob.nutrition = holdvar_probe.holder_var_amount
-	nutrition_before = pilot_mob.nutrition
-	if(!holdvar_probe.is_readout_ready(pilot_mob))
-		TEST_FAIL("A mech spell whose held reagent met its cost did not report ready.")
-	if(pilot_mob.nutrition != nutrition_before)
-		TEST_FAIL("The readout consumed the held variable.")
-	pilot_mob.nutrition = old_nutrition
-	button.spell = D.linked_spell
-	qdel(holdvar_probe)
-
-	D.start_cooldown()
-	if(D.equip_ready)
-		TEST_FAIL("A started cooldown left the module flagged ready.")
-	button.update_action_readout()
-	var/icon/cooling_button_icon = button.action_readout_icon
-	if(!cooling_button_icon || D.get_cooldown_remaining() <= 0)
-		TEST_FAIL("A cooling equipment button did not show its actual remaining cooldown.")
-	else
-		var/cooling_fill_pixel = cooling_button_icon.GetPixel(MECH_READOUT_ITEM_FILL_LEFT, MECH_READOUT_ITEM_BAR_Y)
-		if(!cooling_fill_pixel || cooling_fill_pixel == ready_fill_pixel)
-			TEST_FAIL("The cooling progress bar was not drawn in its own colour.")
-	if(button.action_available())
-		TEST_FAIL("A cooling equipment button reported available.")
-	var/overlay_count = button.overlays.len
-	button.update_action_readout()
-	if(button.overlays.len != overlay_count)
-		TEST_FAIL("Repeated readout refreshes accumulated equipment-button overlays.")
-
-	// Let the chassis cooldown elapse without running the refresh callback: the readout must
-	// treat it as usable instead of staying busy forever on a stale equip_ready.
-	M.equipment_cooldowns["[D.type]"] = world.time - 1
-	if(D.equip_ready)
-		TEST_FAIL("The test expected the refresh callback to still be pending.")
-	if(!button.action_available())
-		TEST_FAIL("The readout stayed busy after the cooldown elapsed.")
-	if(!D.is_ready_pure())
-		TEST_FAIL("The pure readiness check did not treat an elapsed cooldown as usable.")
-	button.update_action_readout()
-	if(button.action_readout_icon.GetPixel(MECH_READOUT_ITEM_FILL_LEFT, MECH_READOUT_ITEM_BAR_Y) != ready_fill_pixel)
-		TEST_FAIL("A ready equipment button did not restore its full ready bar.")
-	D.refresh_ready_state()
-	if(!D.equip_ready)
-		TEST_FAIL("The refresh callback did not restore the module's ready state.")
-
-	// A module can be busy without any cooldown: scythe.dm's weed loop does exactly this.
-	D.set_ready_state(0)
-	if(D.get_cooldown_remaining() > 0 || D.cooldown_active)
-		TEST_FAIL("The test expected a busy module with no active cooldown.")
-	if(D.is_ready())
-		TEST_FAIL("is_ready() reported a manually busy module as ready.")
-	if(D.equip_ready)
-		TEST_FAIL("is_ready() changed the manually busy module's ready state.")
-	if(D.is_ready_pure())
-		TEST_FAIL("The pure readiness check reported a manually busy module as ready.")
-	if(button.action_available())
-		TEST_FAIL("The equipment button reported available while its module was manually busy.")
-	D.set_ready_state(1)
-
-	M.selected = null
-	D.linked_spell.cast(list(pilot_mob), pilot_mob)
-	if(M.selected != D)
-		TEST_FAIL("The spell button's existing cast behavior no longer selects its module.")
-	M.selected = null
-	pilot_mob.stat = UNCONSCIOUS
-	D.linked_spell.perform(pilot_mob)
-	if(M.selected || D.linked_spell.charge_counter != old_charge_counter)
-		TEST_FAIL("An incapacitated pilot's real spell-button perform path bypassed its original cast denial.")
-	pilot_mob.stat = old_stat
-	M.selected = D
-
-	master.showing = TRUE
-	var/timer_id = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
-	master.action_readout_timer = timer_id
-	master.toggle_open(1)
-	if(master.action_readout_timer != TIMER_ID_NULL)
-		TEST_FAIL("Closing the mech modules panel left its repeating readout timer active.")
-
-	var/obj/mecha/working/ripley/mk2/other_mech = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/other_pilot_mob = allocate(/mob/living/carbon/human, T)
-	other_mech.occupant = other_pilot_mob
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/other_drill = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, other_mech)
-	var/obj/abstract/screen/movable/spell_master/mech/other_master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in other_pilot_mob.spell_masters)
-		other_master = candidate
-	if(!other_master || other_master == master || other_drill.linked_spell.connected_button == button)
-		TEST_FAIL("Two mechs shared a master or equipment button instance.")
-	else
-		other_mech.health = 0
-		other_master.update_mech_readout()
-		if(other_master.readout_integrity_percent(other_mech) != 0 || master.readout_integrity_percent(M) != 100)
-			TEST_FAIL("Updating one mech's health readout changed the other mech's state.")
-
-	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
-	M.Exited(pilot_mob)
-	if(!QDELETED(master))
-		TEST_FAIL("Ejecting the pilot failed to remove the mech spell master and stop its timer.")
-	D.detach()
-	if(D.linked_spell || !QDELETED(button))
-		TEST_FAIL("Detaching equipment left a stale spell button or linked spell.")
-
-/datum/unit_test/mecha_action_readouts/lifecycle/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot_mob = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot_mob
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot_mob.spell_masters)
-		master = candidate
-	if(!master)
-		TEST_FAIL("Attaching mech equipment did not register the existing Mech Modules spell master.")
-		return
-	var/obj/abstract/screen/spell/mech_equipment/button = D.linked_spell.connected_button
-	if(!istype(button))
-		TEST_FAIL("Mech equipment did not receive the specialized readout screen button.")
-		return
-
-	// The login hook keeps the seated pilot's master open and leaves a running readout timer alone.
-	master.toggle_open(2)
-	if(!master.showing)
-		TEST_FAIL("The mech modules master did not open for its pilot.")
-	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
-	var/running_timer = master.action_readout_timer
-	master.on_holder_login(pilot_mob)
-	if(!master.showing)
-		TEST_FAIL("The login hook closed the mech modules master.")
-	if(master.action_readout_timer != running_timer)
-		TEST_FAIL("The login hook replaced or stopped the running readout timer.")
-
-	// Logout stops the timer and clears the readout overlays.
-	button.update_action_readout()
-	master.update_mech_readout()
-	master.on_holder_logout(pilot_mob)
-	if(master.action_readout_timer != TIMER_ID_NULL)
-		TEST_FAIL("Logging out left the readout timer running.")
-	if(button.action_readout_icon || master.mech_readout_icon)
-		TEST_FAIL("Logging out left readout overlays behind.")
-
-	// Login's generic pass closes every master; the mech hook runs after it and reopens.
-	master.toggle_open(1)
-	if(master.showing)
-		TEST_FAIL("The generic login pass did not close the mech modules master.")
-	master.on_holder_login(pilot_mob)
-	if(!master.showing)
-		TEST_FAIL("The mech login hook ran before the generic close, so the master stayed closed.")
-
-	// An empty mech with no pilot is not a pilot match (null == null used to pass).
-	M.occupant = null
-	if(master.is_current_mech_pilot(null))
-		TEST_FAIL("is_current_mech_pilot(null) reported TRUE for an empty mech.")
-	M.occupant = pilot_mob
-
-	// Destroy stops the timer directly.
-	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
-	qdel(master)
-	if(!QDELETED(master))
-		TEST_FAIL("The mech modules master was not deleted.")
-	else if(master.action_readout_timer != TIMER_ID_NULL)
-		TEST_FAIL("Destroy left the readout timer running.")
-	qdel(button)
-	D.detach()
-
-// A loaded sleeper is busy with no cooldown at all: the readout must not call it available.
-/datum/unit_test/mecha_action_readouts/equipment_busy/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/medical/odysseus/M = allocate(/obj/mecha/medical/odysseus, T)
-	var/mob/living/carbon/human/pilot_mob = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot_mob
-	var/obj/item/mecha_parts/mecha_equipment/tool/sleeper/S = allocate(/obj/item/mecha_parts/mecha_equipment/tool/sleeper, M)
-	var/mob/living/carbon/human/patient = allocate(/mob/living/carbon/human, get_step(T, NORTH))
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot_mob.spell_masters)
-		master = candidate
-	var/obj/abstract/screen/spell/mech_equipment/button = S.linked_spell?.connected_button
-	if(!master || !istype(button))
-		TEST_FAIL("The sleeper did not register its mech master and equipment button.")
-		return
-
-	// Start the real load action, then let its cooldown elapse and run the load callback.
-	S.action(patient)
-	if(!S.cooldown_active)
-		TEST_FAIL("The sleeper load did not start a cooldown.")
-	M.equipment_cooldowns["[S.type]"] = world.time - 1
-	S.sleeper_load_finished(patient, M.loc, patient.loc)
-	if(S.occupant != patient)
-		TEST_FAIL("The sleeper did not take its patient.")
-
-	// Loaded patient: no cooldown entry, no active cooldown, equip_ready FALSE.
-	// is_ready() returns FALSE here without changing anything; the pure check must match it.
-	if(S.get_cooldown_remaining() > 0 || S.cooldown_active || S.equip_ready)
-		TEST_FAIL("A loaded sleeper was not in the expected busy state (remaining [S.get_cooldown_remaining()], cooldown_active [S.cooldown_active], equip_ready [S.equip_ready]).")
-	if(S.is_ready())
-		TEST_FAIL("is_ready() reported a loaded sleeper as ready.")
-	if(S.equip_ready)
-		TEST_FAIL("is_ready() changed the loaded sleeper's ready state.")
-	if(S.is_ready_pure())
-		TEST_FAIL("The pure readiness check reported a loaded sleeper as ready.")
-	if(button.action_available())
-		TEST_FAIL("The sleeper's equipment button reported available while a patient was loaded.")
-
-	S.go_out()
-	if(S.occupant)
-		TEST_FAIL("The sleeper kept its patient after ejecting.")
-	if(!S.equip_ready || !S.is_ready_pure() || !S.is_ready())
-		TEST_FAIL("Ejecting the patient did not restore the sleeper's ready state.")
-	if(!button.action_available())
-		TEST_FAIL("The sleeper's equipment button stayed unavailable after ejecting.")
-	S.detach()
-
-/// Widths of the runs along one icon row that differ from the run's separator pixel.
-/proc/unit_test_mecha_row_runs(var/icon/probe, var/y, var/x1, var/x2, var/separator_x)
-	var/list/runs = list()
-	if(!probe)
-		return runs
-	var/separator = probe.GetPixel(separator_x, y)
-	var/current = 0
-	for(var/x in x1 to x2)
-		if(probe.GetPixel(x, y) == separator)
-			if(current)
-				runs += current
-				current = 0
-		else
-			current++
-	if(current)
-		runs += current
-	return runs
-
-// Composite layers are exported separately and combined by E:\Temp\opencode\mech-action-visual\compose.py:
-// BYOND's icon.Insert merges the layers' DMI states into a multi-state atlas instead of one image.
-
-// Structural parity with the approved v5 action strip
-// (E:\Temp\opencode\vg-mech-ac6-grounded/render.py), quantised from its 64 px
-// display canvas to the native 32 px button. Every expectation below is derived
-// from that art, not from the current implementation.
-/datum/unit_test/mecha_action_readouts/visual_parity/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot_mob = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot_mob
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot_mob.spell_masters)
-		master = candidate
-	if(!master)
-		TEST_FAIL("Attaching mech equipment did not register the existing Mech Modules spell master.")
-		return
-	var/obj/abstract/screen/spell/mech_equipment/button = D.linked_spell.connected_button
-	if(!istype(button))
-		TEST_FAIL("Mech equipment did not receive the specialized readout screen button.")
-		return
-	if(M.selected != D || button.spell != D.linked_spell)
-		TEST_FAIL("The preview needs the drill selected on its own button.")
-	master.toggle_open(2)
-	if(!master.showing || master.open_state != "[M.initial_icon]-open")
-		TEST_FAIL("The mech master is not showing the open Ripley state ([master.open_state]).")
-
-	master.update_mech_readout()
-	button.update_action_readout()
-	var/icon/master_icon = master.mech_readout_icon
-	var/icon/button_icon = button.action_readout_icon
-	if(!master_icon || !button_icon)
-		TEST_FAIL("The readouts did not produce icons.")
-		return
-
-	// Master hull spar: render.py draws shadow rows at 64 px y=4/8, caps at x=5/58
-	// and a 50 px rail, i.e. a recessed 1 px shadow around a capped rail at native size.
-	var/hull_white = master_icon.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y)
-	var/hull_shadow_above = master_icon.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y - 1)
-	var/hull_shadow_below = master_icon.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y + 1)
-	var/hull_shadow_side = master_icon.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y)
-	if(!hull_white || !hull_shadow_above || !hull_shadow_below || !hull_shadow_side)
-		TEST_FAIL("The hull spar is missing its cap or recessed shadow (the old flat white band).")
-	if(hull_shadow_above != hull_shadow_below || hull_shadow_above == hull_white)
-		TEST_FAIL("The hull spar shadow is not a matching recess around the rail.")
-	if(master_icon.GetPixel(MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y) != hull_white)
-		TEST_FAIL("The hull spar end caps are not symmetric.")
-	if(master_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y) != master_icon.GetPixel(MECH_READOUT_RAIL_RIGHT, MECH_READOUT_HEALTH_Y))
-		TEST_FAIL("A full hull did not fill its whole rail.")
-
-	// Master power rail: render.py skips every fifth pixel, so the rail is ten
-	// 4 px segments at 64 px = ten 2 px segments with 1 px gaps at native size.
-	var/list/segment_runs = unit_test_mecha_row_runs(master_icon, MECH_READOUT_CELL_Y, MECH_READOUT_POWER_LEFT, MECH_READOUT_POWER_RIGHT, MECH_READOUT_POWER_LEFT + MECH_READOUT_CELL_SEGMENT_WIDTH)
-	if(segment_runs.len != MECH_READOUT_CELL_SEGMENTS)
-		TEST_FAIL("The power rail has [segment_runs.len] visible segments, not the approved [MECH_READOUT_CELL_SEGMENTS] (the old code drew 8).")
-	else
-		for(var/index in 1 to segment_runs.len)
-			if(segment_runs[index] != MECH_READOUT_CELL_SEGMENT_WIDTH)
-				TEST_FAIL("Power segment [index] is [segment_runs[index]] px wide, not [MECH_READOUT_CELL_SEGMENT_WIDTH].")
-	if(!master_icon.GetPixel(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y - 1))
-		TEST_FAIL("The power rail has no recessed shadow.")
-
-	// A damaged hull keeps the recess but only fills part of the rail.
-	M.health = initial(M.health) * 0.25
-	master.update_mech_readout()
-	master_icon = master.mech_readout_icon
-	var/damaged_first = master_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y)
-	var/damaged_last = master_icon.GetPixel(MECH_READOUT_RAIL_RIGHT, MECH_READOUT_HEALTH_Y)
-	if(!damaged_first || damaged_first == damaged_last || damaged_last == hull_white)
-		TEST_FAIL("A damaged hull did not show a partial rail.")
-	if(master_icon.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y - 1) != hull_shadow_above)
-		TEST_FAIL("The damaged hull lost its recessed shadow.")
-	M.health = initial(M.health)
-
-	// Selected equipment: stepped shadowed corner brackets, not plain white blocks.
-	var/corner_shadow = button_icon.GetPixel(MECH_READOUT_CORNER_LEFT - 1, MECH_READOUT_ITEM_CORNER_TOP)
-	var/corner_white = button_icon.GetPixel(MECH_READOUT_CORNER_LEFT, MECH_READOUT_ITEM_CORNER_TOP)
-	if(!corner_shadow || !corner_white || corner_shadow == corner_white)
-		TEST_FAIL("The selected corner is not a shadowed stepped bracket.")
-	if(!button_icon.GetPixel(MECH_READOUT_CORNER_RIGHT, MECH_READOUT_ITEM_CORNER_BOTTOM))
-		TEST_FAIL("The bottom-right selected corner is missing.")
-
-	// Ready: full bottom ready bar and the check mark.
-	var/ready_bar_left = button_icon.GetPixel(MECH_READOUT_ITEM_FILL_LEFT, MECH_READOUT_ITEM_BAR_Y)
-	var/ready_bar_right = button_icon.GetPixel(MECH_READOUT_ITEM_FILL_RIGHT, MECH_READOUT_ITEM_BAR_Y)
-	if(!ready_bar_left || ready_bar_left != ready_bar_right)
-		TEST_FAIL("The ready state has no full bottom ready bar (the old code drew none).")
-	if(!button_icon.GetPixel(MECH_READOUT_ITEM_LEFT, MECH_READOUT_ITEM_BAR_Y - 1))
-		TEST_FAIL("The bottom ready bar has no recessed shadow.")
-	if(!button_icon.GetPixel(MECH_READOUT_CHECK_X, MECH_READOUT_CHECK_Y))
-		TEST_FAIL("The ready check is missing.")
-
-	// Actual icons exported from BYOND for the external 32 px / integer-2x preview:
-	// the exact layers the screen object draws, bottom first.
-	if(!fcopy(icon(master.icon, master.icon_state), "data/mech_readout_layer_master_base.png"))
-		TEST_FAIL("Could not export the master base layer.")
-	if(!fcopy(icon(master.override_icon, master.open_state), "data/mech_readout_layer_master_chassis.png"))
-		TEST_FAIL("Could not export the master chassis layer.")
-	if(!fcopy(master.mech_readout_icon, "data/mech_readout_overlay_master.png"))
-		TEST_FAIL("Could not export the master readout overlay.")
-	if(!fcopy(icon(button.icon, button.icon_state), "data/mech_readout_layer_button_base.png"))
-		TEST_FAIL("Could not export the button base layer.")
-	if(!fcopy(icon(D.linked_spell.override_icon, D.linked_spell.hud_state), "data/mech_readout_layer_button_drill.png"))
-		TEST_FAIL("Could not export the button drill layer.")
-	if(!fcopy(button.action_readout_icon, "data/mech_readout_overlay_button.png"))
-		TEST_FAIL("Could not export the button readout overlay.")
-
-	// Cooling: amber sweep bar plus legible bitmap countdown inside the button.
-	D.start_cooldown()
-	M.equipment_cooldowns["[D.type]"] = world.time + 12
-	button.update_action_readout()
-	var/icon/cooling_icon = button.action_readout_icon
-	if(!cooling_icon)
-		TEST_FAIL("The cooling readout did not produce an icon.")
-		return
-	var/amber_pixel = cooling_icon.GetPixel(MECH_READOUT_ITEM_FILL_LEFT, MECH_READOUT_ITEM_BAR_Y)
-	if(!amber_pixel || amber_pixel == ready_bar_left)
-		TEST_FAIL("The cooling bar is not drawn in the approved amber (the old code used white).")
-	var/countdown = "1.2"
-	var/text_origin_x = max(1, round((WORLD_ICON_SIZE - ((length(countdown) - 1) * MECH_READOUT_FONT_SPACING + 6)) / 2) + 1)
-	if(cooling_icon.GetPixel(text_origin_x + 2, MECH_READOUT_TEXT_Y + 7) != hull_white)
-		TEST_FAIL("The countdown text is missing from the button icon (the old code used tiny maptext).")
-	if(cooling_icon.GetPixel(text_origin_x + 2, MECH_READOUT_TEXT_Y + 8) == hull_white)
-		TEST_FAIL("The countdown text escaped its native bounds.")
-	if(!fcopy(button.action_readout_icon, "data/mech_readout_overlay_cooling.png"))
-		TEST_FAIL("Could not export the cooling readout overlay.")
-
-	// Low cell and damaged hull on the master.
-	M.health = initial(M.health) * 0.25
-	M.cell.charge = M.cell.maxcharge * 0.08
-	master.update_mech_readout()
-	if(!fcopy(master.mech_readout_icon, "data/mech_readout_overlay_master_low.png"))
-		TEST_FAIL("Could not export the low-cell master overlay.")
-	M.health = initial(M.health)
-	M.cell.charge = M.cell.maxcharge
-
-	master.toggle_open(1)
-	D.detach()
-
-/spell/mech/unit_test_readout_probe
-	var/cast_check_calls = 0
-
-/spell/mech/unit_test_readout_probe/cast_check(skipcharge = FALSE, mob/user = usr)
-	cast_check_calls++
-	return ..()
-
-/spell/mech/unit_test_holdvar_probe
-	charge_type = SP_HOLDVAR
-	holder_var_type = "nutrition"
-	holder_var_amount = 100
-
 /datum/unit_test/mecha_equipment_cooldown/start()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
 	var/obj/item/mecha_parts/mecha_equipment/generator/A = allocate(/obj/item/mecha_parts/mecha_equipment/generator, M)
@@ -1620,3 +1058,447 @@
 	if(P.probing)
 		TEST_FAIL("The failed probe left its probing flag set.")
 	A.go_out()
+
+/// TRUE when the pixel is inside the inclusive box.
+/proc/unit_test_mecha_pixel_in_box(var/px, var/py, var/x1, var/y1, var/x2, var/y2)
+	return (px >= x1) && (px <= x2) && (py >= y1) && (py <= y2)
+
+/// Describes the first non-zero pixel outside every box, or null when the icon only drew inside them.
+/proc/unit_test_mecha_stray_pixel(var/icon/probe, var/list/boxes)
+	for(var/px in 1 to WORLD_ICON_SIZE)
+		for(var/py in 1 to WORLD_ICON_SIZE)
+			if(!probe.GetPixel(px, py))
+				continue
+			var/allowed = FALSE
+			for(var/list/box in boxes)
+				if(unit_test_mecha_pixel_in_box(px, py, box[1], box[2], box[3], box[4]))
+					allowed = TRUE
+					break
+			if(!allowed)
+				return "[px],[py]"
+	return null
+
+/datum/unit_test/mecha_master_readout_health/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/abstract/screen/movable/spell_master/mech/master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
+		master = candidate
+	if(!master)
+		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
+		return
+	if(master.get_linked_mech() != M)
+		TEST_FAIL("The master did not find the linked mech through its spell button.")
+	if(!master.is_current_mech_pilot(pilot) || master.is_current_mech_pilot(null))
+		TEST_FAIL("The master pilot check did not accept only the seated pilot.")
+
+	// Native geometry: 25 px readout envelope, inset >= 1 from the 32 px edges.
+	if(MECH_READOUT_BAR_WIDTH != 25 || MECH_READOUT_RIGHT - MECH_READOUT_LEFT + 1 != MECH_READOUT_BAR_WIDTH)
+		TEST_FAIL("The master readout envelope is not the approved 25 native pixels ([MECH_READOUT_LEFT]..[MECH_READOUT_RIGHT]).")
+	if(MECH_READOUT_LEFT - 1 < MECH_READOUT_EDGE_INSET || WORLD_ICON_SIZE - MECH_READOUT_RIGHT < MECH_READOUT_EDGE_INSET)
+		TEST_FAIL("The master readout does not keep its required [MECH_READOUT_EDGE_INSET]-pixel edge inset.")
+	if(MECH_READOUT_RAIL_RIGHT - MECH_READOUT_RAIL_LEFT + 1 != MECH_READOUT_BAR_WIDTH - 2)
+		TEST_FAIL("The health rail interior is not the 25 px envelope minus its two 1 px caps.")
+
+	M.health = initial(M.health)
+	master.update_mech_readout()
+	var/icon/readout = master.mech_readout_icon
+	if(isnull(readout))
+		TEST_FAIL("The healthy mech produced no master readout icon.")
+		return
+	if(readout.Width() != WORLD_ICON_SIZE || readout.Height() != WORLD_ICON_SIZE)
+		TEST_FAIL("The master readout is [readout.Width()]x[readout.Height()], not [WORLD_ICON_SIZE]x[WORLD_ICON_SIZE].")
+	for(var/pixel in 1 to MECH_READOUT_EDGE_INSET)
+		for(var/axis in 1 to WORLD_ICON_SIZE)
+			if(readout.GetPixel(pixel, axis) || readout.GetPixel(WORLD_ICON_SIZE + 1 - pixel, axis) || readout.GetPixel(axis, pixel) || readout.GetPixel(axis, WORLD_ICON_SIZE + 1 - pixel))
+				TEST_FAIL("A master readout pixel fell inside the required [MECH_READOUT_EDGE_INSET]-pixel edge inset at [pixel],[axis].")
+				break
+	var/stray = unit_test_mecha_stray_pixel(readout, list(
+		list(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y - 1, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + 1),
+		list(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y - 1, MECH_READOUT_POWER_RIGHT, MECH_READOUT_CELL_Y + 1),
+	))
+	if(stray)
+		TEST_FAIL("The master readout drew a pixel outside its two rails at [stray].")
+
+	// A full health rail fills the whole 25 px extent (caps + interior) as one bright run.
+	var/health_pixel = readout.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y)
+	if(!health_pixel)
+		TEST_FAIL("The full health rail drew nothing at its left cap.")
+	var/list/health_run_failures = list()
+	for(var/x in MECH_READOUT_LEFT to MECH_READOUT_RIGHT)
+		if(readout.GetPixel(x, MECH_READOUT_HEALTH_Y) != health_pixel)
+			health_run_failures += "[x]"
+	if(health_run_failures.len)
+		TEST_FAIL("The full health rail is broken at x=[health_run_failures.Join(", ")] instead of spanning 25 px.")
+	if(readout.GetPixel(MECH_READOUT_LEFT - 1, MECH_READOUT_HEALTH_Y) || readout.GetPixel(MECH_READOUT_RIGHT + 1, MECH_READOUT_HEALTH_Y))
+		TEST_FAIL("The full health rail extended beyond its 25 px envelope.")
+	var/health_shadow = readout.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y - 1)
+	if(!health_shadow || health_shadow == health_pixel)
+		TEST_FAIL("The health rail lost its recessed shadow row above the rail.")
+	if(readout.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y + 1) != health_shadow)
+		TEST_FAIL("The health rail's shadow rows do not match above and below.")
+	if(readout.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y - 1) != health_pixel || readout.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y + 1) != health_pixel || readout.GetPixel(MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y - 1) != health_pixel || readout.GetPixel(MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + 1) != health_pixel)
+		TEST_FAIL("The health rail end caps are not full-height 1 px columns.")
+
+	var/overlay_count = master.overlays.len
+	master.update_mech_readout()
+	if(master.overlays.len != overlay_count)
+		TEST_FAIL("Repeated master refreshes accumulated readout overlays.")
+
+	if(master.readout_integrity_percent(M) != 100)
+		TEST_FAIL("A healthy mech did not report 100% integrity.")
+	if(!isnull(master.readout_integrity_percent(null)))
+		TEST_FAIL("A missing chassis was reported as a numeric integrity value.")
+	M.health = -initial(M.health)
+	if(master.readout_integrity_percent(M) != 0)
+		TEST_FAIL("Negative mech health was not clamped to 0%.")
+	master.update_mech_readout()
+	readout = master.mech_readout_icon
+	if(readout.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y) == health_pixel)
+		TEST_FAIL("0% integrity still rendered a full health rail.")
+
+	M.health = initial(M.health) * 0.25
+	if(master.readout_integrity_percent(M) != 25)
+		TEST_FAIL("25% health was not read as 25% integrity.")
+	master.update_mech_readout()
+	readout = master.mech_readout_icon
+	var/critical_pixel = readout.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y)
+	if(!critical_pixel || critical_pixel == health_pixel)
+		TEST_FAIL("A 25% rail did not change to the critical colour.")
+	if(readout.GetPixel(MECH_READOUT_RAIL_RIGHT, MECH_READOUT_HEALTH_Y) == critical_pixel)
+		TEST_FAIL("A 25% rail filled its whole track instead of a partial fill.")
+	if(readout.GetPixel(MECH_READOUT_RAIL_LEFT + 1, MECH_READOUT_HEALTH_Y - 1) != health_shadow)
+		TEST_FAIL("A damaged rail lost its recessed shadow.")
+
+	M.health = initial(M.health) * 0.5
+	if(master.readout_integrity_percent(M) != 50)
+		TEST_FAIL("50% health was not read as 50% integrity.")
+	master.update_mech_readout()
+	var/warning_pixel = master.mech_readout_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y)
+	if(!warning_pixel || warning_pixel == health_pixel || warning_pixel == critical_pixel)
+		TEST_FAIL("The 50% warning colour was not distinct from full and critical colours.")
+	if(master.readout_integrity_percent(M) != clamp(round(M.get_health()), 0, 100))
+		TEST_FAIL("The readout percentage did not use the chassis get_health() value.")
+
+	M.health = initial(M.health) * 0.26
+	master.update_mech_readout()
+	if(master.mech_readout_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y) != warning_pixel)
+		TEST_FAIL("Just above the 25% critical threshold did not use the warning colour.")
+	M.health = initial(M.health) * 0.51
+	master.update_mech_readout()
+	if(master.mech_readout_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y) != health_pixel)
+		TEST_FAIL("Above the 50% warning threshold did not return to the normal health colour.")
+	M.health = initial(M.health) * 2
+	if(master.readout_integrity_percent(M) != 100)
+		TEST_FAIL("Integrity above full health was not clamped to 100%.")
+	M.health = initial(M.health)
+
+	M.Exited(pilot)
+	D.detach()
+
+/datum/unit_test/mecha_master_readout_power/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/abstract/screen/movable/spell_master/mech/master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
+		master = candidate
+	if(!master)
+		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
+		return
+	if(MECH_READOUT_CELL_SEGMENTS != 10 || MECH_READOUT_CELL_SEGMENT_WIDTH != 1 || MECH_READOUT_CELL_STEP != 2)
+		TEST_FAIL("The power rail constants no longer describe ten 1 px segments with 1 px gaps.")
+	if(MECH_READOUT_CELL_LEFT - MECH_READOUT_POWER_LEFT != 3 || MECH_READOUT_POWER_RIGHT - (MECH_READOUT_CELL_LEFT + (MECH_READOUT_CELL_SEGMENTS - 1) * MECH_READOUT_CELL_STEP) != 3)
+		TEST_FAIL("The ten power segments are not centred with 3 px margins inside the 25 px rail.")
+
+	var/cross_x = round((MECH_READOUT_POWER_LEFT + MECH_READOUT_POWER_RIGHT) / 2)
+	M.cell.charge = M.cell.maxcharge
+	if(master.readout_cell_percent(M) != 100)
+		TEST_FAIL("A full installed cell did not read 100%.")
+	master.update_mech_readout()
+	var/icon/readout = master.mech_readout_icon
+	if(isnull(readout))
+		TEST_FAIL("The powered mech produced no master readout icon.")
+		return
+	var/shadow = readout.GetPixel(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y)
+	if(!shadow)
+		TEST_FAIL("The power rail has no recessed shadow row.")
+	if(readout.GetPixel(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y - 1) != shadow || readout.GetPixel(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y + 1) != shadow)
+		TEST_FAIL("The power rail shadow does not surround it above and below.")
+	if(shadow == readout.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y))
+		TEST_FAIL("The power rail shadow was overwritten by the first lit segment.")
+	var/list/run_starts = list()
+	var/list/run_widths = list()
+	var/current_width = 0
+	for(var/x in MECH_READOUT_POWER_LEFT to MECH_READOUT_POWER_RIGHT)
+		if(readout.GetPixel(x, MECH_READOUT_CELL_Y) != shadow)
+			if(!current_width)
+				run_starts += x
+			current_width++
+		else if(current_width)
+			run_widths += current_width
+			current_width = 0
+	if(current_width)
+		run_widths += current_width
+	if(run_widths.len != MECH_READOUT_CELL_SEGMENTS)
+		TEST_FAIL("The full power rail has [run_widths.len] lit runs, not [MECH_READOUT_CELL_SEGMENTS].")
+	else
+		for(var/index in 1 to run_widths.len)
+			if(run_widths[index] != MECH_READOUT_CELL_SEGMENT_WIDTH)
+				TEST_FAIL("Power segment [index] is [run_widths[index]] px wide, not 1 px.")
+			var/expected_start = MECH_READOUT_CELL_LEFT + (index - 1) * MECH_READOUT_CELL_STEP
+			if(run_starts[index] != expected_start)
+				TEST_FAIL("Power segment [index] starts at x=[run_starts[index]], not [expected_start].")
+	var/full_cell_pixel = readout.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y)
+	if(!full_cell_pixel || full_cell_pixel == shadow)
+		TEST_FAIL("The full power rail drew no lit first segment.")
+	if(readout.GetPixel(MECH_READOUT_CELL_LEFT + 1, MECH_READOUT_CELL_Y) != shadow)
+		TEST_FAIL("The 1 px gap between the first two power segments was not left recessed.")
+
+	// 0% is an installed empty cell: uncrossed track, not the missing-cell cross.
+	M.cell.charge = 0
+	if(master.readout_cell_percent(M) != 0)
+		TEST_FAIL("An installed empty cell did not read 0%.")
+	master.update_mech_readout()
+	readout = master.mech_readout_icon
+	var/track_pixel = readout.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y)
+	if(!track_pixel || track_pixel == shadow || track_pixel == full_cell_pixel)
+		TEST_FAIL("An empty cell did not draw the unlit track colour.")
+	for(var/segment in 1 to MECH_READOUT_CELL_SEGMENTS)
+		var/segment_x = MECH_READOUT_CELL_LEFT + (segment - 1) * MECH_READOUT_CELL_STEP
+		if(readout.GetPixel(segment_x, MECH_READOUT_CELL_Y) != track_pixel)
+			TEST_FAIL("An empty cell left segment [segment] in a different unlit state.")
+	var/empty_center = readout.GetPixel(cross_x, MECH_READOUT_CELL_Y)
+	if(empty_center != shadow)
+		TEST_FAIL("An empty cell was marked with a cross instead of remaining an uncrossed dark rail.")
+
+	// Thresholds: <=15 critical, <=50 warning, else cell blue.
+	M.cell.charge = M.cell.maxcharge * 0.15
+	master.update_mech_readout()
+	var/critical_cell = master.mech_readout_icon.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y)
+	if(!critical_cell || critical_cell == full_cell_pixel || critical_cell == track_pixel)
+		TEST_FAIL("A 15% cell did not use the critical segment colour.")
+	M.cell.charge = M.cell.maxcharge * 0.16
+	master.update_mech_readout()
+	var/warning_cell = master.mech_readout_icon.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y)
+	if(!warning_cell || warning_cell == critical_cell || warning_cell == full_cell_pixel)
+		TEST_FAIL("A 16% cell did not use the warning segment colour.")
+	M.cell.charge = M.cell.maxcharge * 0.51
+	master.update_mech_readout()
+	if(master.mech_readout_icon.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y) != full_cell_pixel)
+		TEST_FAIL("A 51% cell did not return to the normal cell colour.")
+	M.cell.charge = M.cell.maxcharge * 0.08
+	if(master.readout_cell_percent(M) != 8)
+		TEST_FAIL("An 8% cell did not read 8%.")
+	master.update_mech_readout()
+	readout = master.mech_readout_icon
+	if(readout.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y) != critical_cell)
+		TEST_FAIL("An 8% cell did not light its first segment in the critical colour.")
+	if(readout.GetPixel(MECH_READOUT_CELL_LEFT + MECH_READOUT_CELL_STEP, MECH_READOUT_CELL_Y) != track_pixel)
+		TEST_FAIL("An 8% cell lit more than one segment.")
+
+	// Missing cell: a 3x3 red cross centered on the dark rail.
+	var/obj/item/weapon/cell/saved_cell = M.cell
+	M.cell = null
+	if(!isnull(master.readout_cell_percent(M)))
+		TEST_FAIL("A missing cell was reported as a numeric charge value.")
+	master.update_mech_readout()
+	readout = master.mech_readout_icon
+	var/cross_pixel = readout.GetPixel(cross_x, MECH_READOUT_CELL_Y)
+	if(!cross_pixel || cross_pixel == shadow || cross_pixel == empty_center)
+		TEST_FAIL("A missing cell did not replace the dark rail with a visible cross.")
+	if(readout.GetPixel(cross_x, MECH_READOUT_CELL_Y - 1) != cross_pixel || readout.GetPixel(cross_x, MECH_READOUT_CELL_Y + 1) != cross_pixel || readout.GetPixel(cross_x - 1, MECH_READOUT_CELL_Y) != cross_pixel || readout.GetPixel(cross_x + 1, MECH_READOUT_CELL_Y) != cross_pixel)
+		TEST_FAIL("The missing-cell cross is not a centered 3x3 mark.")
+	if(readout.GetPixel(cross_x - 2, MECH_READOUT_CELL_Y) != shadow || readout.GetPixel(cross_x + 2, MECH_READOUT_CELL_Y) != shadow)
+		TEST_FAIL("The missing-cell cross spread beyond its 3 px arm.")
+	if(readout.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y) != shadow)
+		TEST_FAIL("The missing-cell rail still drew segments under the cross.")
+
+	// Deleted cell: the same null guard must hold without runtiming.
+	var/obj/item/weapon/cell/deleted_cell = allocate(/obj/item/weapon/cell, T)
+	M.cell = deleted_cell
+	qdel(deleted_cell)
+	if(!isnull(master.readout_cell_percent(M)))
+		TEST_FAIL("A deleted cell was reported as a numeric charge value.")
+	master.update_mech_readout()
+	if(isnull(master.mech_readout_icon) || master.mech_readout_icon.GetPixel(cross_x, MECH_READOUT_CELL_Y) != cross_pixel)
+		TEST_FAIL("A deleted cell did not render the missing-cell cross safely.")
+	M.cell = saved_cell
+	M.cell.charge = M.cell.maxcharge
+
+	M.Exited(pilot)
+	D.detach()
+
+/datum/unit_test/mecha_master_readout_lifecycle/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/abstract/screen/movable/spell_master/mech/master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
+		master = candidate
+	if(!master)
+		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
+		return
+	var/spell/mech/mech_spell = D.linked_spell
+	if(!mech_spell || master.get_linked_mech() != M)
+		TEST_FAIL("The mech spell/master link was not established.")
+		return
+
+	// The readout timer only starts with an actual logged-in holder on screen;
+	// opening here without a client keeps the timer null, so tests install one.
+	master.toggle_open(2)
+	if(!master.showing)
+		TEST_FAIL("The Mech Modules master did not open.")
+	if(master.action_readout_timer != TIMER_ID_NULL)
+		TEST_FAIL("The readout timer started without a client on screen.")
+	if(master.open_state != "[M.initial_icon]-open")
+		TEST_FAIL("The master open state is [master.open_state], not the chassis open state.")
+
+	// Login keeps an existing timer and leaves the master open.
+	var/timer_id = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
+	master.action_readout_timer = timer_id
+	master.on_holder_login(pilot)
+	if(!master.showing)
+		TEST_FAIL("The login hook closed the Mech Modules master.")
+	if(master.action_readout_timer != timer_id)
+		TEST_FAIL("The login hook replaced or stopped the running readout timer.")
+
+	// Logout stops the timer and removes the readout overlay.
+	master.update_mech_readout()
+	var/overlay_count = master.overlays.len
+	if(!master.mech_readout_icon)
+		TEST_FAIL("The master readout did not draw before logout.")
+	master.on_holder_logout(pilot)
+	if(master.action_readout_timer != TIMER_ID_NULL)
+		TEST_FAIL("Logout left the readout timer running.")
+	if(master.mech_readout_icon)
+		TEST_FAIL("Logout left the readout icon reference behind.")
+	if(master.overlays.len != overlay_count - 1)
+		TEST_FAIL("Logout did not remove the readout overlay from the master.")
+
+	// The generic login pass closes every master; the mech hook reopens for its pilot.
+	master.toggle_open(1)
+	if(master.showing)
+		TEST_FAIL("The generic close pass did not close the master.")
+	master.on_holder_login(pilot)
+	if(!master.showing)
+		TEST_FAIL("The login hook did not reopen the master for its current pilot.")
+
+	// A different or missing pilot does not reopen the master.
+	master.toggle_open(1)
+	var/mob/living/carbon/human/other = allocate(/mob/living/carbon/human, get_step(T, EAST))
+	master.on_holder_login(other)
+	master.on_holder_login(null)
+	if(master.showing)
+		TEST_FAIL("A non-pilot login hook reopened the Mech Modules master.")
+
+	// Empty or deleted chassis links are rejected safely and clear an existing overlay.
+	master.toggle_open(2)
+	master.update_mech_readout()
+	if(!master.mech_readout_icon)
+		TEST_FAIL("The readout did not draw before the empty-chassis guard test.")
+	M.occupant = null
+	if(master.is_current_mech_pilot(pilot) || master.is_current_mech_pilot(null))
+		TEST_FAIL("An empty mech still matched a pilot.")
+	master.update_mech_readout()
+	if(master.mech_readout_icon)
+		TEST_FAIL("An empty mech left a readout icon behind.")
+	M.occupant = pilot
+
+	master.update_mech_readout()
+	if(!master.mech_readout_icon)
+		TEST_FAIL("The readout did not redraw for the restored pilot.")
+	var/obj/mecha/working/ripley/mk2/dummy = allocate(/obj/mecha/working/ripley/mk2, get_step(T, SOUTH))
+	var/obj/mecha/saved_mech = mech_spell.linked_mech
+	mech_spell.linked_mech = dummy
+	qdel(dummy)
+	if(!isnull(master.get_linked_mech()) || master.is_current_mech_pilot(pilot))
+		TEST_FAIL("A deleted linked mech was still reported as the current chassis.")
+	master.update_mech_readout()
+	if(master.mech_readout_icon)
+		TEST_FAIL("A deleted linked mech left a readout overlay behind.")
+	mech_spell.linked_mech = null
+	if(!isnull(master.get_linked_mech()))
+		TEST_FAIL("A null linked mech was still reported as the current chassis.")
+	master.update_mech_readout()
+	mech_spell.linked_mech = saved_mech
+
+	// Closing the master stops the timer and clears the overlay.
+	master.toggle_open(2)
+	if(!master.showing)
+		TEST_FAIL("The master did not reopen for the close test.")
+	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
+	master.update_mech_readout()
+	master.toggle_open(1)
+	if(master.showing)
+		TEST_FAIL("toggle_open closed state did not close the master.")
+	if(master.action_readout_timer != TIMER_ID_NULL)
+		TEST_FAIL("Closing the master left the readout timer running.")
+	if(master.mech_readout_icon)
+		TEST_FAIL("Closing the master left the readout overlay behind.")
+
+	// A timer callback arriving while hidden stops itself and cleans its overlay.
+	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
+	master.update_action_readouts()
+	if(master.action_readout_timer != TIMER_ID_NULL)
+		TEST_FAIL("A hidden readout timer callback did not stop itself.")
+	if(master.mech_readout_icon)
+		TEST_FAIL("A hidden readout timer callback left its overlay.")
+
+	// Destroy stops a running timer directly.
+	master.toggle_open(2)
+	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
+	master.update_mech_readout()
+	var/obj/abstract/screen/spell/button = mech_spell.connected_button
+	qdel(master)
+	if(!QDELETED(master))
+		TEST_FAIL("The mech master was not deleted.")
+	else if(master.action_readout_timer != TIMER_ID_NULL)
+		TEST_FAIL("Destroy left the readout timer running.")
+	else if(master.mech_readout_icon)
+		TEST_FAIL("Destroy left the readout overlay behind.")
+	D.detach()
+	if(button)
+		qdel(button)
+	M.Exited(pilot)
+
+/datum/unit_test/mecha_action_readouts_scope/start()
+	// Runtime surface: only the master health/battery readout remains.
+	if(!isnull(text2path("/obj/abstract/screen/spell/mech_equipment")))
+		TEST_FAIL("The discarded equipment screen-button type is still defined.")
+	var/turf/T = get_test_centre()
+	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, T)
+	var/obj/abstract/screen/movable/spell_master/mech/SM = allocate(/obj/abstract/screen/movable/spell_master/mech, T)
+	var/spell/mech/MS = allocate(/spell/mech)
+	if(!hascall(E, "is_ready") || hascall(E, "is_ready_pure"))
+		TEST_FAIL("Equipment readiness is not back at BASE (is_ready exists, is_ready_pure does not).")
+	if(hascall(SM, "create_spell_button") || !hascall(SM, "update_mech_readout") || !hascall(SM, "on_holder_login"))
+		TEST_FAIL("The mech master proc surface does not match the health/battery-only scope.")
+	if(hascall(MS, "is_readout_ready") || !hascall(MS, "cast_check"))
+		TEST_FAIL("Mech spells still expose the discarded readout readiness helper.")
+
+	// Source-level guard for the production files compared with BASE.
+	var/equipment_source = file2text("code/modules/mecha/equipment/mecha_equipment.dm")
+	var/spell_source = file2text("code/modules/mecha/mecha_spells.dm")
+	var/spell_code_source = file2text("code/modules/spells/spell_code.dm")
+	var/screen_source = file2text("code/_onclick/hud/spell_screen_objects.dm")
+	if(isnull(equipment_source) || isnull(spell_source) || isnull(spell_code_source) || isnull(screen_source))
+		TEST_FAIL("Could not read the production sources for the scope regression check.")
+		return
+	if(findtext(equipment_source, "is_ready_pure") || findtext(equipment_source, "action_readout") || findtext(equipment_source, "is_readout_ready"))
+		TEST_FAIL("Equipment production code still contains discarded readout/readiness additions.")
+	if(findtext(spell_source, "is_readout_ready") || findtext(spell_source, "action_readout"))
+		TEST_FAIL("Mech spell production code still contains discarded readout/readiness additions.")
+	if(findtext(spell_code_source, "silent") || findtext(spell_code_source, "is_readout_ready"))
+		TEST_FAIL("Spell code still contains the discarded silent charge check or readout helper.")
+	if(!findtext(spell_code_source, "/spell/proc/check_charge(var/skipcharge, mob/user)"))
+		TEST_FAIL("check_charge no longer has its BASE signature.")
+	if(findtext(screen_source, "mech_equipment") || findtext(screen_source, "create_spell_button") || findtext(screen_source, "draw_selection_corner") || findtext(screen_source, "draw_bitmap_text") || findtext(screen_source, "clear_action_readout"))
+		TEST_FAIL("The HUD screen code still contains discarded equipment-button readout machinery.")

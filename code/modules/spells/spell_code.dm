@@ -457,10 +457,6 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 				smoke.set_up(smoke_amt, 0, location) //no idea what the 0 is
 				smoke.start()
 
-/// Pure HUD hint only. This must not run cast_check(), since cast checks can message the user.
-/spell/proc/is_readout_ready(mob/user)
-	return FALSE
-
 /////////////////////
 ////CASTING TOOLS////
 /////////////////////
@@ -537,8 +533,7 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 	return FALSE
 
 /// Semi-private: checks cooldown, charges, gradual.
-/// `silent` returns the same decision without sending anything to the user, for HUD hints.
-/spell/proc/check_charge(var/skipcharge, mob/user, var/silent = FALSE)
+/spell/proc/check_charge(var/skipcharge, mob/user)
 	//Arcane golems have no cooldowns on their spells
 	if(istype(user, /mob/living/simple_animal/hostile/arcane_golem))
 		return 1
@@ -549,33 +544,28 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 	if(!skipcharge)
 		if(charge_type & SP_RECHARGE)
 			if(charge_counter < charge_cooldown_max)
-				if(!silent)
-					to_chat(user, still_recharging_msg)
+				to_chat(user, still_recharging_msg)
 				return 0
 		if(charge_type & SP_CHARGES)
 			if(!charge_counter)
-				if(!silent)
-					to_chat(user, "<span class='notice'>[name] has no charges left.</span>")
+				to_chat(user, "<span class='notice'>[name] has no charges left.</span>")
 				return 0
 		if(charge_type & SP_HOLDVAR)
 			if(special_var_holder)
 				if(!(holder_var_type in special_var_holder.vars))
 					return 1 //ABORT
 				if(special_var_holder.vars[holder_var_type] < holder_var_amount)
-					if(!silent)
-						to_chat(user, holder_var_recharging_msg())
+					to_chat(user, holder_var_recharging_msg())
 					return 0
 			else
 				if(!(holder_var_type in user.vars))
 					return 1 //ABORT
 				if(user.vars[holder_var_type] < holder_var_amount)
-					if(!silent)
-						to_chat(user, holder_var_recharging_msg())
+					to_chat(user, holder_var_recharging_msg())
 					return 0
 		if(charge_type & SP_GRADUAL)
 			if(charge_counter < minimum_charge)
-				if(!silent)
-					to_chat(user, still_recharging_msg)
+				to_chat(user, still_recharging_msg)
 				return 0
 	return 1
 

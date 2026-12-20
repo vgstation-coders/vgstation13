@@ -50,18 +50,6 @@
 		set_ready_state(1)
 	return equip_ready
 
-/// The same answer as is_ready(), without changing any state or sending cockpit updates.
-/// A module can be busy with no cooldown at all (the scythe clearing weeds, the sleeper
-/// holding a patient): equip_ready is FALSE then, and cooldown_active is FALSE too.
-/// When a cooldown has elapsed, is_ready() would clear it on the spot, so this also
-/// reports usable instead of busy until the scheduled refresh runs.
-/obj/item/mecha_parts/mecha_equipment/proc/is_ready_pure()
-	if(get_cooldown_remaining() > 0)
-		return FALSE
-	if(cooldown_active)
-		return TRUE
-	return equip_ready ? TRUE : FALSE
-
 /obj/item/mecha_parts/mecha_equipment/proc/set_active(state)
 	active = state
 	if(chassis)

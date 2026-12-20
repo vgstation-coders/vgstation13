@@ -54,28 +54,6 @@
 	else
 		return ..()
 
-// Check charge and basic pilot conditions without sending messages.
-// Equipment buttons check their own busy state separately.
-// Subtypes with extra cast restrictions should override this.
-/spell/mech/is_readout_ready(mob/user)
-	if(!linked_mech || QDELETED(linked_mech) || !user || user != linked_mech.occupant)
-		return FALSE
-	if(linked_mech.get_charge() <= 0)
-		return FALSE
-	if(holder == user && !(src in user.spell_list))
-		return FALSE
-	if(charge_type == SP_PASSIVE)
-		return FALSE
-	if(silenced > 0)
-		return FALSE
-	if(user.reagents && user.reagents.has_reagent(ZOMBIEPOWDER))
-		return FALSE
-	if(user.stat && !(spell_flags & STATALLOWED))
-		return FALSE
-	if(!check_charge(FALSE, user, TRUE))
-		return FALSE
-	return TRUE
-
 /spell/mech/choose_targets(mob/user = usr)
 	return list(user)
 
