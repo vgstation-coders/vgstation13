@@ -34,8 +34,8 @@ var/list/message_monitors = list()
 	var/switchboard_namelength = 5
 	var/obj/landline/linking = null
 	var/obj/item/telephone/switchboard/switchboard_headset = null
-	var/switchboard_sound = 'sound/items/cable_plug.mp3'
-	var/switchboard_sound2 = 'sound/items/cable_unplug.mp3'
+	var/switchboard_sound = 'sound/items/cable_plug.ogg'
+	var/switchboard_sound2 = 'sound/items/cable_unplug.ogg'
 
 	light_color = LIGHT_COLOR_GREEN
 

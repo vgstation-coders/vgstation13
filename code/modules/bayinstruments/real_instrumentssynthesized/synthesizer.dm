@@ -243,11 +243,21 @@
 	player:code = conditions
 
 
-/obj/structure/synthesized_instrument/synthesizer/ui_interact(mob/user, ui_key = "instrument", var/datum/nanoui/ui = null, var/force_open = 0)
+/obj/structure/synthesized_instrument/synthesizer/tgui_interact(mob/user, datum/tgui/ui)
 	if(!user || !anchored)
+		if(ui)
+			ui.close()
+		else
+			SStgui.close_user_uis(user, src)
 		return
-	var/list/data
-	data = list(
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "Synthesizer", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/structure/synthesized_instrument/synthesizer/ui_data(mob/user)
+	var/list/data = list(
 		"playback" = list(
 			"playing" = player.song.playing,
 			"autorepeat" = player.song.autorepeat,
@@ -263,68 +273,109 @@
 				"max" = player.song.octave_range_max
 			)
 		),
-		/*"advanced_options" = list(
-			"all_environments" = global.musical_config.all_environments,
-			"selected_environment" = global.musical_config.id_to_environment(player.virtual_environment_selected),
-			"apply_echo" = player.apply_echo
-		),*/
 		"sustain" = list(
 			"linear_decay_active" = player.song.linear_decay,
 			"sustain_timer" = player.song.sustain_timer,
 			"soft_coeff" = player.song.soft_coeff
 		),
-		/*
-		"code" = list(
-			"code" = compose_code(html=1),
-		),*/
 		"show" = list(
 			"playback" = player.song.lines.len > 0
 		)
-		/*	"custom_env_options" = global.musical_config.is_custom_env(player.virtual_environment_selected) && player.three_dimensional_sound,
-			"debug_button" = global.musical_config.debug_active,
-			"env_settings" = global.musical_config.env_settings_available
-		),
-
-		"status" = list(
-			"channels" = player.song.free_channels.len,
-			"events" = player.event_manager.events.len,
-			"max_channels" = global.musical_config.channels_per_instrument,
-			"max_events" = global.musical_config.max_events,
-		)*/
 	)
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "synthesizer.tmpl", name, 600, 500)
-		ui.set_initial_data(data)
-		ui.open()
-		ui.set_auto_update(1)
+	return data
 
-/obj/structure/synthesized_instrument/synthesizer/Topic(href, href_list)
-	if (..())
-		return 1
+/obj/structure/synthesized_instrument/synthesizer/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	if(!anchored)
+		return TRUE
+	// The old shared handler refused a value it could not turn into a number
+	// and fingerprinted the instrument on every accepted act.
+	if(!isnull(params["value"]))
+		var/value_check = text2num(params["value"])
+		if(!isnum(value_check))
+			to_chat(usr, "Non-numeric value was given")
+			return TRUE
+	add_fingerprint(usr)
 
-	var/target = href_list["target"]
-	var/value = text2num(href_list["value"])
-	if (href_list["value"] && !isnum(value))
-		to_chat(usr, "Non-numeric value was supplied")
-		return 0
+	var/value = text2num(params["value"])
 
-	switch (target)
+	switch(action)
+		if ("tempo")
+			if(!isnum(value))
+				return TRUE
+			player.song.tempo = player.song.sanitize_tempo(player.song.tempo + value*world.tick_lag)
+		if ("play")
+			if(!isnum(value))
+				return TRUE
+			player.song.playing = value
+			if (player.song.playing)
+				player.song.play_song(usr)
+		if ("newsong")
+			player.song.lines.Cut()
+			player.song.tempo = player.song.sanitize_tempo(5)
+		if ("import")
+			var/t = ""
+			do
+				t = html_encode(tgui_input_text(usr, "Please paste the entire song, formatted:", text("[]", name), t, multiline = TRUE, encode = FALSE))
+				if(!anchored || !in_range(src, usr) || usr.stat || usr.restrained())
+					return TRUE
+				if(length(t) >= 2*maximum_lines*maximum_line_length)
+					var/cont = tgui_alert(usr, "Your message is too long! Would you like to continue editing it?", "", list("yes", "no"))
+					if(cont == "no")
+						break
+			while(length(t) > 2*maximum_lines*maximum_line_length)
+			if(!anchored || !in_range(src, usr) || usr.stat || usr.restrained())
+				return TRUE
+			if (length(t))
+				player.song.lines = splittext(t, "\n")
+				if(copytext(player.song.lines[1],1,6) == "BPM: ")
+					if(text2num(copytext(player.song.lines[1],6)) != 0)
+						player.song.tempo = player.song.sanitize_tempo(600 / text2num(copytext(player.song.lines[1],6)))
+						player.song.lines.Cut(1,2)
+					else
+						player.song.tempo = player.song.sanitize_tempo(5)
+				else
+					player.song.tempo = player.song.sanitize_tempo(5)
+				if(player.song.lines.len > maximum_lines)
+					to_chat(usr,"Too many lines!")
+					player.song.lines.Cut(maximum_lines+1)
+				var/linenum = 1
+				for(var/l in player.song.lines)
+					if(length(l) > maximum_line_length)
+						to_chat(usr, "Line [linenum] too long!")
+						player.song.lines.Remove(l)
+					else
+						linenum++
 		if ("volume")
-			player.volume = max(min(player.volume+text2num(value), 100), 0)
+			if(!isnum(value))
+				return TRUE
+			player.volume = max(min(player.volume+value, 100), 0)
 		if ("transposition")
+			if(!isnum(value))
+				return TRUE
 			player.song.transposition = max(min(player.song.transposition+value, global.musical_config.highest_transposition), global.musical_config.lowest_transposition)
 		if ("min_octave")
+			if(!isnum(value))
+				return TRUE
 			player.song.octave_range_min = max(min(player.song.octave_range_min+value, global.musical_config.highest_octave), global.musical_config.lowest_octave)
 			player.song.octave_range_max = max(player.song.octave_range_max, player.song.octave_range_min)
 		if ("max_octave")
+			if(!isnum(value))
+				return TRUE
 			player.song.octave_range_max = max(min(player.song.octave_range_max+value, global.musical_config.highest_octave), global.musical_config.lowest_octave)
 			player.song.octave_range_min = min(player.song.octave_range_max, player.song.octave_range_min)
 		if ("sustain_timer")
+			if(!isnum(value))
+				return TRUE
 			player.song.sustain_timer = max(min(player.song.sustain_timer+value, global.musical_config.longest_sustain_timer), 1)
 		if ("soft_coeff")
-			var/new_coeff = input(usr, "from [global.musical_config.gentlest_drop] to [global.musical_config.steepest_drop]") as num
-			new_coeff = round(min(max(new_coeff, global.musical_config.gentlest_drop), global.musical_config.steepest_drop), 0.001)
+			var/default_coeff = clamp(player.song.soft_coeff, global.musical_config.gentlest_drop, global.musical_config.steepest_drop)
+			var/new_coeff = tgui_input_number(usr, "from [global.musical_config.gentlest_drop] to [global.musical_config.steepest_drop]", "Soft Coefficient", default_coeff, global.musical_config.steepest_drop, global.musical_config.gentlest_drop, round_value = FALSE)
+			if(isnull(new_coeff) || !anchored || !in_range(src, usr) || usr.stat || usr.restrained())
+				return TRUE
+			new_coeff = round(clamp(new_coeff, global.musical_config.gentlest_drop, global.musical_config.steepest_drop), 0.001)
 			player.song.soft_coeff = new_coeff
 		if ("instrument")
 			var/list/categories = list()
@@ -332,34 +383,30 @@
 				var/datum/instrument/instrument = instruments[key]
 				categories |= instrument.category
 
-			var/category = input(usr, "Choose a category") in categories 
+			var/category = tgui_input_list(usr, "Choose a category", "Instrument", categories)
+			if(isnull(category) || !anchored || !in_range(src, usr) || usr.stat || usr.restrained())
+				return TRUE
 			var/list/instruments_available = list()
 			for (var/key in instruments)
 				var/datum/instrument/instrument = instruments[key]
 				if (instrument.category == category)
 					instruments_available += key
 
-			var/new_instrument = input(usr, "Choose an instrument") in instruments_available
-			if (new_instrument)
+			var/new_instrument = tgui_input_list(usr, "Choose an instrument", "Instrument", instruments_available)
+			if (new_instrument && anchored && in_range(src, usr) && !usr.stat && !usr.restrained())
 				player.song.instrument_data = instruments[new_instrument]
-		if ("3d_sound") player.three_dimensional_sound = value
+		if ("3d_sound")
+			if(!isnum(value))
+				return TRUE
+			player.three_dimensional_sound = value
 		if ("autorepeat") player.song.autorepeat = value
 		if ("decay") player.song.linear_decay = value
 		if ("echo") player.apply_echo = value
 		if ("select_env")
 			if (value in -1 to 26)
 				player.virtual_environment_selected = round(value)
-		/*
-		if ("show_code_editor") coding = value
-		if ("show_ids") showing_ids = value
-		if ("show_code_help") coding_help = value
-		if ("edit_code")
-			var/new_code = input(usr, "Program code", "Coding", compose_code()) as message
-			decompose_code(new_code, usr)
-		*/
 
-	return 1
-
+	return TRUE
 
 /obj/structure/synthesized_instrument/synthesizer/shouldStopPlaying(mob/user)
 	return !((src && in_range(src, user) && anchored))

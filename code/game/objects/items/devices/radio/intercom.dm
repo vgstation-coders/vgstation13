@@ -55,13 +55,11 @@
 	spawn (0)
 		attack_self(user)
 
-/obj/item/device/radio/intercom/receive_range(freq, level)
+/obj/item/device/radio/intercom/receive_range(freq, level, list/v_levels = null)
 	if (!on || b_stat || isWireCut(WIRE_RECEIVE))
 		return -1
-	if(!(0 in level))
-		var/turf/position = get_turf(src)
-		if(isnull(position) || !(position.z in level))
-			return -1
+	if(!broadcast_reaches(src, level, v_levels))
+		return -1
 	if (!src.listening)
 		return -1
 	if(freq == SYND_FREQ)
@@ -159,12 +157,10 @@
 	if(((world.timeofday - last_tick) > 30) || ((world.timeofday - last_tick) < 0))
 		last_tick = world.timeofday
 		var/area/this_area = get_area(src)
-		if(!this_area)
-			on = 0
+		var/new_on = this_area ? this_area.powered(EQUIP) : 0 // set "on" to the power status
+		if(new_on != on) // Rebuilding the glow overlay when nothing changed is wasted work
+			on = new_on
 			update_icon()
-			return
-		on = this_area.powered(EQUIP) // set "on" to the power status
-		update_icon()
 
 /obj/item/weapon/intercom_electronics
 	name = "intercom electronics"

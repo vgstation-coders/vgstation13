@@ -17,9 +17,9 @@ var/datum/subsystem/assets/SSassets
 	// TOFIX asap!!! Having two concurrent, parralel & independant asset delivery system is BAD
 	populate_asset_cache()
 
-	// NanoUI registers ~100 files (about 90 ms of hashing). The loop at the end
+	// The Nanotrasen HTML interface registers ~100 files (about 90 ms of hashing). The loop at the end
 	// of this proc is skipped on the default transport, which would leave that
-	// to the first player who opens a NanoUI window, so do it at boot.
+	// to the first player who opens one of its windows, so do it at boot.
 	load_asset_datum(/datum/tg_asset/nanoui)
 
 	var/newtransporttype = /datum/asset_transport

@@ -80,10 +80,16 @@ var/global/list/datum/map_element/shuttle/loaded_shuttle_elements = list()
 	if(!width || !height)
 		warning("[type]: couldn't read the dimensions of [file_path]")
 		return FALSE
-	// Nothing can free a vLevel, so catch a missing shuttle port before allocating one.
-	// This doesn't check that the port is inside the shuttle's areas; that's checked after loading.
-	if(!findtext(file2text(file_path), "/obj/docking_port/shuttle"))
-		warning("[type]: [file_path] has no /obj/docking_port/shuttle")
+
+	// vLevels can't be freed, so catch a DMM that lacks the shuttle's areas or a main docking port before allocating one.
+	// The checks after load() still catch a port mapped outside the shuttle's areas.
+	var/dmm = file2text(file_path)
+	if(!findtext(dmm, "[S.starting_area_path]"))
+		warning("[type]: [file_path] doesn't map [S.starting_area_path]")
+		return FALSE
+	var/static/regex/main_port_regex = regex(@"/obj/docking_port/shuttle(?!/dynamic\b)(?!\w)")
+	if(!main_port_regex.Find(dmm))
+		warning("[type]: [file_path] has no /obj/docking_port/shuttle other than dynamic docking ports")
 		return FALSE
 
 	var/buffer = isnull(parking_buffer) ? SHUTTLE_PARKING_BUFFER : parking_buffer
@@ -106,10 +112,7 @@ var/global/list/datum/map_element/shuttle/loaded_shuttle_elements = list()
 	// The areas have turfs now
 	S.resolve_linked_areas()
 
-	var/obj/docking_port/shuttle/shuttle_port
-	for(var/obj/docking_port/shuttle/P in S.shuttle_contents())
-		shuttle_port = P
-		break
+	var/obj/docking_port/shuttle/shuttle_port = S.find_primary_docking_port()
 	if(!shuttle_port)
 		warning("[type]: [file_path] has no /obj/docking_port/shuttle inside [S.starting_area_path]")
 		return FALSE

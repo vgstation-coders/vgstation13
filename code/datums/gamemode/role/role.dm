@@ -227,6 +227,13 @@
 	for(var/datum/power/P in current_powers)
 		P.remove_spell()
 
+//Does the role grant this spell again by itself after a mind transfer? Used to avoid copying such spells over twice.
+/datum/role/proc/manages_spell(var/spell/S)
+	for(var/datum/power/P in current_powers)
+		if(P.spellpath && P.spellpath == S.type)
+			return TRUE
+	return FALSE
+
 //Remove and re-grant role-related power spells
 /datum/role/proc/refreshpowers()
 	for(var/datum/power/P in current_powers)

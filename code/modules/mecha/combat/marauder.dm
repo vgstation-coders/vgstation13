@@ -48,6 +48,10 @@
 	operation_req_access = list(access_syndicate)
 	wreckage = /obj/effect/decal/mecha_wreckage/mauler
 
+/obj/mecha/combat/marauder/Destroy()
+	QDEL_NULL(smoke_system)
+	return ..()
+
 /obj/mecha/combat/marauder/New()
 	..()
 	new /obj/item/mecha_parts/mecha_equipment/weapon/energy/pulse(src)

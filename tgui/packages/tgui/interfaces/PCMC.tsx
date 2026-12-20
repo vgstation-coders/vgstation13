@@ -135,7 +135,7 @@ export const PCMC = (context) => {
 				  </Table.Cell>
 				</Table.Row>
           {data.detectedcrew.map(crew => (
-			      <Table.Row backgroundColor={crew.count % 2 ? "rgba(17,17,17,0.6)" : "rgba(33,33,33,0.6)"}>
+			      <Table.Row key={crew.count} backgroundColor={crew.count % 2 ? "rgba(17,17,17,0.6)" : "rgba(33,33,33,0.6)"}>
 				    <Table.Cell bold>
 				      {crew.name}
 				    </Table.Cell>
@@ -143,15 +143,15 @@ export const PCMC = (context) => {
 				      {crew.assignment}
 				    </Table.Cell>
 				    <Table.Cell bold>
-					    {crew.vitals == 0 && <Box>
+					    {crew.vitals === 0 && <Box>
 				          Alive
-                              </Box>}
-					    {crew.vitals == 1 && <Box color="red">
+                               </Box>}
+					    {crew.vitals === 1 && <Box color="red">
 				          Critical
-                              </Box>}
-					    {crew.vitals == 2 && <Box color="red">
+                               </Box>}
+					    {crew.vitals === 2 && <Box color="red">
 				          DEAD
-                              </Box>}
+                               </Box>}
 				    </Table.Cell>
 				    {crew.sensor < 2 && (
 					  <Table.Cell>

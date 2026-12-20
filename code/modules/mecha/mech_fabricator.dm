@@ -36,7 +36,7 @@
 
 	research_flags = NANOTOUCH | HASOUTPUT | HASMAT_OVER | TAKESMATIN | ACCESS_EMAG | LOCKBOXES
 
-	nano_file = "exofab.tmpl"
+	ui_variant = "exofab"
 
 	max_material_storage = 937500
 	build_time = MECH_BUILD_TIME

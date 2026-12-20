@@ -676,8 +676,8 @@
 /obj/item/clothing/suit/space/rig/ror
 	name = "survivor's hardsuit"
 	desc = "...and so he left the asteroid, with everything but his humanity."
-	icon_state = "rorsuit"
-	item_state = "rorsuit"
+	icon_state = "rig-ror"
+	item_state = "rig-ror"
 	species_fit = list(INSECT_SHAPED)
 	armor = list(melee = 40, bullet = 0, laser = 0,energy = 0, bomb = 65, bio = 100, rad = 50)
 	clothing_flags = GOLIATH_REINFORCEABLE|HIVELORD_REINFORCEABLE|BASILISK_REINFORCEABLE
@@ -686,8 +686,9 @@
 /obj/item/clothing/head/helmet/space/rig/ror
 	name = "survivor's hardsuit helmet"
 	desc = "...and so he left the asteroid, with everything but his humanity."
-	icon_state = "rorhelm"
-	item_state = "rorhelm"
+	icon_state = "rig0-ror"
+	item_state = "rig0-ror"
+	_color = "ror"
 	species_fit = list(INSECT_SHAPED)
 	armor = list(melee = 40, bullet = 0, laser = 0,energy = 0, bomb = 65, bio = 100, rad = 50)
 	clothing_flags = GOLIATH_REINFORCEABLE|HIVELORD_REINFORCEABLE|BASILISK_REINFORCEABLE

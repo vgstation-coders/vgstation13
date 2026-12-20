@@ -557,7 +557,23 @@ its easier to just keep the beam vertical.
 /atom/proc/shuttle_act(var/datum/shuttle/S)
 	return
 
-/atom/proc/clean_act(var/cleanliness)//1 = contact with water (splashed with water, removes glue from objs), 2 = space cleaner or efficient cleaning (showers, sink, soap), 3 = bleach
+// Shuttle move callbacks, for the turfs a shuttle moves and the mobs and objects on them (not what's inside those).
+// move says what's moving where: its offset, its rotation, and where each turf goes. They let an atom tell "moved by
+// a shuttle", along with everything around it, from "moved". See /datum/shuttle_move in code/datums/shuttle_move.dm.
+
+// Before anything moves: let go of what has to be let go of, or save it
+/atom/proc/before_shuttle_move(datum/shuttle_move/move)
+	return
+
+// Once every turf and atom of the shuttle is where it's going. old_turf is the turf we moved from.
+/atom/proc/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	return
+
+// Once every after_shuttle_move() is done
+/atom/proc/late_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	return
+
+/atom/proc/clean_act(var/cleanliness, var/list/zone_sels)//1 = contact with water (splashed with water, removes glue from objs), 2 = space cleaner or efficient cleaning (showers, sink, soap), 3 = bleach
 	if (cleanliness >= CLEANLINESS_SPACECLEANER)
 		clean_blood()
 	if (cleanliness >= CLEANLINESS_BLEACH)
@@ -603,6 +619,30 @@ its easier to just keep the beam vertical.
 
 /atom/proc/emag_act(var/mob/user)
 	return
+
+/**
+ * Whether a pAI may start a wirejack on this atom.
+ * The effect is applied by wirejack_act() once the pAI's progress reaches WIREJACK_COMPLETE.
+ * @param P /mob/living/silicon/pai The pAI whose software is running the hack.
+ */
+/atom/proc/can_wirejack(var/mob/living/silicon/pai/P)
+	return FALSE
+
+/**
+ * How much progress one wirejack tick makes on this atom, as a percentage.
+ * Targets that should take longer (or be trivial) override this.
+ * @param P /mob/living/silicon/pai The pAI whose software is running the hack.
+ */
+/atom/proc/wirejack_step(var/mob/living/silicon/pai/P)
+	return rand(WIREJACK_STEP_MIN, WIREJACK_STEP_MAX)
+
+/**
+ * Apply the wirejack's effect.
+ * @param P /mob/living/silicon/pai The pAI whose software ran the hack.
+ * @return TRUE if the effect was applied, which is what makes the holder see the engaged message.
+ */
+/atom/proc/wirejack_act(var/mob/living/silicon/pai/P)
+	return FALSE
 
 /atom/proc/slime_act()
 	return

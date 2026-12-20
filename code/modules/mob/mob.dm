@@ -885,12 +885,15 @@ Use this proc preferably at the end of an equipment loadout
 		//END HUMAN
 /mob/proc/reset_view(atom/A)
 	if (client)
+		var/old_eye = client.eye
 		if (A)
 			client.perspective = EYE_PERSPECTIVE
 			client.eye = A
 		else
 			client.eye = client.mob
 			client.perspective = MOB_PERSPECTIVE
+		if(client.eye != old_eye && hud_used) // What is behind space depends on where the eye is
+			client.update_special_views()
 
 /mob/proc/show_inv(mob/user as mob)
 	user.set_machine(src)
@@ -1128,8 +1131,22 @@ Use this proc preferably at the end of an equipment loadout
 		memory()
 */
 
+//Whether the mob is looking at its own surroundings: as itself, or from the thing it is inside
+//(closets, disposals, wrapping and the like move the client's eye there), rather than through a camera or another remote view.
+//Shift-click and the Examine verb both go by this, so they always agree.
+/mob/proc/views_own_surroundings()
+	return client && (client.eye == src || client.eye == loc)
+
+//What the Examine verb offers in the right-click menu.
+//view() from inside something (a pAI in its card, a mob in a locker) only holds that container and what is in it,
+//so add what the mob sees from there. tview() alone would drop the mob's own contents and whatever shares its container.
+/mob/proc/examinable_atoms()
+	. = view(src)
+	if(!isturf(loc) && views_own_surroundings())
+		. |= tview(src)
+
 //mob verbs are faster than object verbs. See http://www.byond.com/forum/?post=1326139&page=2#comment8198716 for why this isn't atom/verb/examine()
-/mob/verb/examination(atom/A as mob|obj|turf in view(src)) //It used to be oview(12), but I can't really say why
+/mob/verb/examination(atom/A as mob|obj|turf in examinable_atoms()) //It used to be oview(12), but I can't really say why
 	set name = "Examine"
 	set category = "IC"
 
@@ -1260,10 +1277,17 @@ Use this proc preferably at the end of an equipment loadout
 /client/verb/issue_report()
 	set name = "Github Report"
 	set category = "OOC"
+#ifdef OPENDREAM
+	open_bug_report() // Text boxes in OpenDream's web pages have no cursor and can't start a new line
+#else
+	// ss13.moe's reporter writes byondver into the new issue under "# Byond Version" as it is, so the server's engine
+	// goes in a "# Engine" section after it. .github/workflows/label_opendream_reports.yml labels OpenDream ones.
+	var/byondver = url_encode("[byond_version].[byond_build]\n\n# Engine\nBYOND")
 	var/dat = {"	<title>/vg/station Github Ingame Reporting</title>
-					Version: [byond_version].[byond_build] Revision: [return_revision()]
-					<iframe src='http://ss13.moe/issues/?ckey=[ckey(key)]&address=[world.internet_address]:[world.port]&byondver=[byond_version].[byond_build]&revision=[return_revision()]' style='border:none' width='480' height='480' scroll=no></iframe>"}
+					Version: [byond_version].[byond_build] (BYOND) Revision: [return_revision()]
+					<iframe src='[ISSUE_REPORTER_URL]?ckey=[ckey(key)]&address=[world.internet_address]:[world.port]&byondver=[byondver]&revision=[return_revision()]' style='border:none' width='480' height='480' scroll=no></iframe>"}
 	src << browse(HTML_SKELETON(dat), "window=github;size=480x480")
+#endif
 
 /client/verb/changes()
 	set name = "Changelog"
@@ -1505,7 +1529,8 @@ Use this proc preferably at the end of an equipment loadout
 					statpanel(S.panel,"[S.charge_cooldown_max? "[S.charge_counter]/[S.charge_cooldown_max] charges" : "Free"]",S.connected_button)
 				else if(charge_type & SP_RECHARGE || charge_type & SP_GRADUAL)
 					statpanel(S.panel,"[S.charge_cooldown_max? "[S.charge_counter/10.0]/[S.charge_cooldown_max/10] seconds" : "Free"]",S.connected_button)
-	sleep(world.tick_lag * 2)
+	// Stat panels refresh twice a second. Scheduling this in ticks re-ran every panel for every client ~10-15 times a second.
+	sleep(5)
 
 
 // facing verbs
@@ -1532,6 +1557,11 @@ Use this proc preferably at the end of an equipment loadout
 /mob/proc/isJustStunned() //Some ancient coder (as of 2021) made it so that it checks directly for whether the variable has a positive number, and I'm too afraid of unintended consequences down the line to just change it to isStunned(), so instead you have this half-baked abomination of a barely-used proc just so that player simple_animal mobs can move. You're welcome!
 	return stunned
 
+//The exosuit does the walking, so its pilot doesn't need legs. Mobs merely stored inside it (passengers, sleeper occupants) don't count.
+/mob/proc/is_mech_occupant()
+	var/obj/mecha/mech = loc
+	return istype(mech) && mech.occupant == src
+
 //Updates canmove, lying and icons. Could perhaps do with a rename but I can't think of anything to describe it.
 /mob/proc/update_canmove()
 	if (timestopped)
@@ -1543,7 +1573,7 @@ Use this proc preferably at the end of an equipment loadout
 			canmove = 0
 			lying = (category.flags & LOCKED_SHOULD_LIE) ? TRUE : FALSE //A lying value that !=1 will break this
 
-	else if(resting || !can_stand || isKnockedDown() || isUnconscious())
+	else if(resting || (!can_stand && !is_mech_occupant()) || isKnockedDown() || isUnconscious())
 		stop_pulling()
 		lying = 1
 		canmove = 0
@@ -1556,7 +1586,7 @@ Use this proc preferably at the end of an equipment loadout
 		lying = 0
 	else
 		lying = 0
-		canmove = has_limbs
+		canmove = has_limbs || is_mech_occupant()
 
 	reset_layer() //Handles layer setting in hiding
 	if (!forced_density)

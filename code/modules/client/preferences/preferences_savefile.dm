@@ -128,6 +128,7 @@
 		stack_trace("load_save_sqlite Error [__LINE__] #: [q.Error()] - [q.ErrorMsg()]. Dump [sql]")
 		return 0
 
+	src.slot = slot // From here on we hold this slot's character, so this is where saving has to put it
 	for (var/key, setting in preference_settings_character)
 		var/datum/preference_setting/the_setting = setting
 		the_setting.setting = the_setting.load_sql(preference_list[the_setting.sql_name])
@@ -404,20 +405,25 @@
 		return 0
 
 
-/datum/preferences/proc/random_character_sqlite(var/user, var/ckey)
+// Loads a random saved character, without changing which slot is the default one.
+// If a job is given, only characters whose species can have it are picked. If there are none, the loaded character is kept.
+/datum/preferences/proc/random_character_sqlite(var/user, var/ckey, var/datum/job/job)
 	var/database/query/q = new
 	var/list/slot_list = new
-	q.Add("SELECT player_slot FROM players WHERE player_ckey=?", ckey)
+	q.Add("SELECT player_slot, species FROM players WHERE player_ckey=?", ckey)
 	if(q.Execute(db))
 		while(q.NextRow())
-			slot_list.Add(q.GetColumn(1))
+			var/list/row = q.GetRowData()
+			if(job && (job.species_blacklist.Find(row["species"]) || (job.species_whitelist.len && !job.species_whitelist.Find(row["species"]))))
+				continue
+			slot_list.Add(row["player_slot"])
 	else
 		WARNING("Error in random_character_sqlite [__FILE__] ln:[__LINE__] #:[q.Error()] - [q.ErrorMsg()]")
 		stack_trace("Error in random_character_sqlite [__FILE__] ln:[__LINE__] #: [q.Error()] - [q.ErrorMsg()]")
 		return 0
-	var/random_slot = pick(slot_list)
-	save_character_sqlite(ckey, user, random_slot)
-	return 1
+	if(!slot_list.len)
+		return 0
+	return load_character_sqlite(ckey, user, pick(slot_list))
 
 // -- DB SQL HELPERS --
 

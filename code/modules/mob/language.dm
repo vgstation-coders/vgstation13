@@ -349,6 +349,14 @@
 	languages.Add(new_language)
 	return 1
 
+/// Languages every body of this type has from creation; they stay with the body on a transformation.
+/mob/living/proc/innate_languages()
+	return list()
+
+/// The languages that belong to the player rather than to this body.
+/mob/living/proc/player_languages()
+	return languages - innate_languages()
+
 /mob/proc/remove_language(rem_language)
 	var/datum/language/L = all_languages[rem_language]
 	return languages.Remove(L)

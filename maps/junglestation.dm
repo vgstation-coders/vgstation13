@@ -134,9 +134,14 @@
 			return
 
 		advance_time()
+#ifdef OPENDREAM_SKY_EXISTS
+		for(var/datum/virtual_z/vz in daynight_v_lvls)
+			update_lighting(vz, immediate = FALSE)
+#else
 		if(!resumed)
 			for(var/datum/virtual_z/vz in daynight_v_lvls)
 				currentrun += vz.daynight_turfs.Copy()
+#endif
 
 	while(currentrun.len)
 		var/turf/T = currentrun[currentrun.len]
@@ -149,6 +154,15 @@
 
 		if(MC_TICK_CHECK)
 			return
+
+#ifdef OPENDREAM_SKY_EXISTS
+// On OpenDream the jungle's skies take its own cycle's color and light power, not a planet's time of day. The weather
+// calls this too, to dim them.
+/datum/subsystem/daynightcycle/update_lighting(var/datum/virtual_z/vz, var/immediate = TRUE)
+	if(!vz)
+		return
+	vz.update_opendream_sky(immediate ? SKY_WEATHER_FADE_TIME : SKY_FADE_TIME, current_timeOfDay, next_light_power * vz.weather_mod)
+#endif
 
 
 /datum/subsystem/daynightcycle/advance_time()

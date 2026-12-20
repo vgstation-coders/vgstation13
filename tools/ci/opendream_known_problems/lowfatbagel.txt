@@ -1,0 +1,2 @@
+# Problems lowfatbagel is known to have on OpenDream. tools/ci/opendream_map_test.py explains this file.
+Runtime in code/modules/clothing/gloves/miscellaneous.dm: Cannot dereference proc "get_reagent_amount" from null

@@ -462,14 +462,15 @@
 
 	spawn(rand(10,25)) // wait a little...
 
-		if(signal.data["done"] && (position.z in signal.data["level"]))
+		if(signal.data["done"] && broadcast_reaches(position, signal.data["level"], signal.data["virtual_z"]))
 			// we're done here.
 			qdel(speech)
 			return
 
 		// Oh my god; the comms are down or something because the signal hasn't been broadcasted yet in our level.
-		// Send a mundane broadcast with limited targets:
-		Broadcast_Message(speech, voicemask, filter_type, signal.data["compression"], list(position.z))
+		// Send a mundane broadcast with limited targets: our z-level, and only our own vLevel on it.
+		var/datum/virtual_z/our_vz = position.get_virtual_z()
+		Broadcast_Message(speech, voicemask, filter_type, signal.data["compression"], list(position.z), our_vz ? list(our_vz) : null)
 		qdel(speech)
 
 /obj/item/device/radio/Hear(var/datum/speech/speech, var/rendered_speech="")
@@ -501,18 +502,8 @@
 		return -1
 	if(!listening)
 		return -1
-	if(!(0 in level))
-		var/turf/position = get_turf(src)
-		if(!position || !(position.z in level))
-			return -1
-		// Virtual z filtering: vlevels act as independent z-levels. A broadcast only
-		// reaches radios whose virtual_z is in the signal's v_levels list. If the
-		// caller didn't supply any v_levels, skip this check (e.g. local fallback
-		// broadcasts from non-subspace radios).
-		if(v_levels?.len)
-			var/datum/virtual_z/our_vz = get_virtual_z()
-			if(!(our_vz in v_levels))
-				return -1
+	if(!broadcast_reaches(src, level, v_levels))
+		return -1
 	if(freq == SYND_FREQ)
 		if(!(src.syndie))//Checks to see if it's allowed on that frequency, based on the encryption keys
 			return -1

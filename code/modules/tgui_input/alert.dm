@@ -29,6 +29,8 @@
 		return tgui_input_list(user, message, title, buttons, timeout, autofocus)
 	// Client does NOT have tgui_input on: Returns regular input
 	if(!user.client.prefs.get_pref(/datum/preference_setting/toggle/tgui_input))
+		if(length(buttons) == 1)
+			return alert(user, message, title, buttons[1])
 		if(length(buttons) == 2)
 			return alert(user, message, title, buttons[1], buttons[2])
 		if(length(buttons) == 3)

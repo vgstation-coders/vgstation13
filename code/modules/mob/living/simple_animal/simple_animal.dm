@@ -256,7 +256,7 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 		purge -= 1
 
 	//Movement
-	if((!client||deny_client_move) && !stop_automated_movement && wander && !anchored && (ckey == null) && !(flags & INVULNERABLE))
+	if((!client || deny_client_move) && !integratedpai && !stop_automated_movement && wander && !anchored && (ckey == null) && !(flags & INVULNERABLE))
 		if(isturf(src.loc) && canmove)		//This is so it only moves if it's not inside a closet, gentics machine, etc.
 			turns_since_move++
 			if(turns_since_move >= turns_per_move)
@@ -443,31 +443,38 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 	if(!speak_chance || !(speak.len || emote_hear.len || emote_see.len))
 		return
 
-	var/someone_in_earshot=0
-	if(!client && ckey == null) // Remove this if earshot is used elsewhere.
-		// All we're doing here is seeing if there's any CLIENTS nearby.
-		for(var/mob/M in get_hearers_in_view(7, src))
-			if(M.client)
-				someone_in_earshot=1
-				break
+	// Only mindless animals chatter on their own.
+	if(client || ckey != null || istype(loc, /obj/item/device/mobcapsule))
+		return
 
-	if(someone_in_earshot && !istype(loc, /obj/item/device/mobcapsule))
-		if(rand(0,200) < speak_chance)
-			var/mode = pick(
-			speak.len;      1,
-			emote_hear.len; 2,
-			emote_see.len;  3
-			)
+	// Roll before looking for listeners: the roll almost always fails, and the hearer scan is the expensive part.
+	if(rand(0,200) >= speak_chance)
+		return
 
-			switch(mode)
-				if(1)
-					say(pick(speak)) // The sound is in say_quote
-				if(2)
-					emote("me", MESSAGE_HEAR, "[pick(emote_hear)].")
-					if(emote_sound.len)
-						playsound(loc, "[pick(emote_sound)]", 80, 1)
-				if(3)
-					emote("me", MESSAGE_SEE, "[pick(emote_see)].")
+	// All we're doing here is seeing if there's any CLIENTS nearby.
+	var/someone_in_earshot = FALSE
+	for(var/mob/M in get_hearers_in_view(7, src))
+		if(M.client)
+			someone_in_earshot = TRUE
+			break
+	if(!someone_in_earshot)
+		return
+
+	var/mode = pick(
+	speak.len;      1,
+	emote_hear.len; 2,
+	emote_see.len;  3
+	)
+
+	switch(mode)
+		if(1)
+			say(pick(speak)) // The sound is in say_quote
+		if(2)
+			emote("me", MESSAGE_HEAR, "[pick(emote_hear)].")
+			if(emote_sound.len)
+				playsound(loc, "[pick(emote_sound)]", 80, 1)
+		if(3)
+			emote("me", MESSAGE_SEE, "[pick(emote_see)].")
 
 /mob/living/simple_animal/attack_animal(mob/living/simple_animal/M)
 	M.unarmed_attack_mob(src)
@@ -572,6 +579,8 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 
 
 /mob/living/simple_animal/attackby(var/obj/item/O, var/mob/user, var/no_delay = FALSE, var/originator = null)
+	if(try_insert_pai(O, user))
+		return TRUE
 	if(istype(O, /obj/item/stack/medical))
 		user.delayNextAttack(4)
 		if(stat != DEAD)

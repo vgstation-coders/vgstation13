@@ -26,7 +26,7 @@
 #define SS_INIT_ASSETS            -20
 #define SS_INIT_TICKER            -21
 #define SS_INIT_FINISH            -22
-#define SS_INIT_MINIMAP           -23
+#define SS_INIT_OVERMAP           -23
 #define SS_INIT_PERSISTENCE_MAP	  -98
 #define SS_INIT_PATHFINDER        -100
 #define SS_INIT_DAYNIGHT		  -200
@@ -39,7 +39,6 @@
 #define SS_PRIORITY_PATHING        149
 #define SS_PRIORITY_BOTS           145
 #define SS_PRIORITY_COMPONENT      125
-#define SS_PRIORITY_NANOUI         120
 #define SS_PRIORITY_TGUI           115
 #define SS_PRIORITY_VOTE           110
 #define SS_PRIORITY_FAST_OBJECTS   105
@@ -50,6 +49,7 @@
 #define SS_PRIORITY_PIPENET        85
 #define SS_PRIORITY_AIR            70
 #define SS_PRIORITY_MAPPING		   67
+#define SS_PRIORITY_OVERMAP		   66
 #define SS_PRIORITY_EVENT          65
 #define SS_PRIORITY_DISEASE        60
 #define SS_PRIORITY_FAST_MACHINERY 55

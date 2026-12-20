@@ -112,7 +112,6 @@
 	if(new_character.mind)		//remove any mind currently in our new body's mind variable
 		new_character.mind.current = null
 
-	nanomanager.user_transferred(current, new_character)
 
 	var/mob/old_character = current
 	current = new_character		//link ourself to our new body
@@ -585,6 +584,14 @@
 		var/datum/role/R = antag_roles[role_id]
 		if(istype(R, type))
 			return R
+
+//Does any of this mind's roles hand the spell back by itself after a mind transfer?
+/datum/mind/proc/role_restores_spell(var/spell/S)
+	for(var/role_id in antag_roles)
+		var/datum/role/R = antag_roles[role_id]
+		if(R.manages_spell(S))
+			return TRUE
+	return FALSE
 
 /datum/mind/proc/GetFactionFromRole(var/role_id)
 	var/datum/role/R = GetRole(role_id)

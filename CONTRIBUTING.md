@@ -9,6 +9,7 @@ CONTRIBUTING TO VGSTATION
  * Testing your changes locally is incredibly important. If you break the serb we will be very upset with you.
 * **Large changes require discussion.**  If you're doing a large, game-changing modification, or a new layout for something, discussion with the community is required as of 26/6/2014.  Map and sprite changes require pictures of before and after.  **MAINTAINERS ARE NOT IMMUNE TO THIS.  GET YOUR ASS IN THE CODE DISCORD.** (link in README.md)
 * Merging your own PRs is considered bad practice, as it generally means you bypass peer review, which is a core part of how we develop.
+* AI-assisted PRs are allowed, so long as they follow all the aforementioned rules.
 
 # Balance changes
  * **Balance changes must require that feedback be sought out from the players.** For example, server polls. This does not mean you pop into #code-talk in Discord and ask about it once. Good examples include:

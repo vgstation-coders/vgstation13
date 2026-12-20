@@ -344,7 +344,9 @@ var/global/resethearers = 0
 
 /proc/sethearing()
 	for(var/mob/virtualhearer/VH in movable_hearers)
-		VH.loc = get_turf(VH.attached)
+		var/turf/T = get_turf(VH.attached)
+		if(VH.loc != T) // Re-placing a hearer that hasn't moved is costly on OpenDream
+			VH.loc = T
 	resethearers = world.time + 2
 
 // Returns a list of hearers in range of R from source. Used in saycode.

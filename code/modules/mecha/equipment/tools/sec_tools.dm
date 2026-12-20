@@ -5,6 +5,7 @@
 	origin_tech = Tc_BIOTECH + "=2;" + Tc_COMBAT + "=4"
 	energy_drain = 20
 	range = MELEE
+	equipment_slot = MECHA_SLOT_SPECIAL
 	reliability = 1000
 	equip_cooldown = 50 //very long time to actually load someone up
 	var/list/cells = list("cell1" = null, "cell2" = null)
@@ -33,6 +34,7 @@
 		if(cells[cell])
 			var/mob/living/carbon/occupant = cells[cell]
 			occupant.forceMove(get_turf(src))
+	QDEL_NULL(pr_mech_jail)
 	return ..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/jail/Exit(atom/movable/O)
@@ -77,25 +79,29 @@
 	chassis.visible_message("[chassis] starts putting [target] into \the [src].")
 	var/C = chassis.loc
 	var/T = target.loc
-	if(do_after_cooldown(target))
-		if(chassis.loc!=C || target.loc!=T)
-			return
-		if(!CellFree())
-			occupant_message("<font color=\"red\"><B>The jail cells are already occupied!</B></font>")
-			return
-		target.forceMove(src)
-		var/chosencell = CellFree()
-		cells[chosencell] = target
-		if(!CellFree())
-			set_ready_state(0)
-		target.reset_view(src)
-		if(CellFree()) //because the process can't have been already going if both cells were empty
-			pr_mech_jail.start()
-		occupant_message("<font color='blue'>[target] successfully loaded into [src].")
-		chassis.visible_message("[chassis] loads [target] into [src].")
-		log_message("[target] loaded.")
-		return 1
+	start_cooldown()
+	addtimer(new /callback(src, nameof(src::jail_load_finished()), target, C, T), equip_cooldown)
 	return
+
+/// Loads the prisoner into a cell after the cooldown, if the mech held still.
+/obj/item/mecha_parts/mecha_equipment/tool/jail/proc/jail_load_finished(mob/living/carbon/target, turf/chassis_loc, turf/target_loc)
+	set_ready_state(1)
+	if(!chassis || QDELETED(target) || chassis.loc != chassis_loc || target.loc != target_loc)
+		return
+	if(!CellFree())
+		occupant_message("<font color=\"red\"><B>The jail cells are already occupied!</B></font>")
+		return
+	target.forceMove(src)
+	var/chosencell = CellFree()
+	cells[chosencell] = target
+	if(!CellFree())
+		set_ready_state(0)
+	target.reset_view(src)
+	if(CellFree()) //because the process can't have been already going if both cells were empty
+		pr_mech_jail.start()
+	occupant_message("<font color='blue'>[target] successfully loaded into [src].")
+	chassis.visible_message("[chassis] loads [target] into [src].")
+	log_message("[target] loaded.")
 
 /obj/item/mecha_parts/mecha_equipment/tool/jail/proc/go_out(var/cell)
 	var/mob/living/ejected = cells[cell]
@@ -142,6 +148,18 @@
 			temp += "<br />\[Occupant: [occupant ? "[occupant] (Health: [occupant.health]%)" : "none"]\]<br />|<a href='?src=\ref[src];subdue[cell]=1'>Subdue</a>|<a href='?src=\ref[src];eject[cell]=1'>Eject</a>|"
 		return "[output] [temp]"
 	return
+
+/obj/item/mecha_parts/mecha_equipment/tool/jail/get_tgui_controls()
+	var/list/readouts = list()
+	var/list/buttons = list()
+	var/number = 0
+	for(var/cell in cells)
+		number++
+		var/mob/living/carbon/prisoner = cells[cell]
+		readouts += list(tgui_readout("Cell [number]", prisoner ? "[prisoner] ([prisoner.health]%)" : "Empty", !prisoner))
+		buttons += list(tgui_button("subdue_[number]", "Subdue [number]", "bolt", list("subdue[cell]" = 1), FALSE, !prisoner))
+		buttons += list(tgui_button("eject_[number]", "Eject [number]", "eject", list("eject[cell]" = 1), FALSE, !prisoner))
+	return list("readouts" = readouts, "buttons" = buttons)
 
 /obj/item/mecha_parts/mecha_equipment/tool/jail/Topic(href,href_list)
 	if(..())

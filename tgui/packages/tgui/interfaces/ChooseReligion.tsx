@@ -31,7 +31,7 @@ type Religion = {
   femaleAdept: string;
   convertMethod: string;
   possibleBibleNames: string[];
-  possibleDeityName: string[];
+  possibleDeityNames: string[];
   preferredIncense: string;
   notes: string;
 };
@@ -53,6 +53,9 @@ export const selectReligions = (religions: Religion[], searchText = ''): Religio
   religions = sort(religions);
   return religions;
 };
+
+// The server cuts custom names to this (MAX_NAME_LEN - 1)
+const MAX_NAME_LENGTH = 51;
 
 const isBlank = function (str) {
   return (!str || /^\s*$/.test(str));
@@ -99,7 +102,13 @@ export const ChooseReligion = (props) => {
         </Stack.Item>
         <Stack.Item width="100%">
           <Box>
-            {useCustomReligion ? <CustomReligion /> : <DefinedReligionData religion={selectedReligion} />}
+            {useCustomReligion ? <CustomReligion /> : (
+              // Keyed by religion, so the deity and text picked for one
+              // religion don't carry over to the next
+              <DefinedReligionData
+                key={selectedReligion?.name}
+                religion={selectedReligion} />
+            )}
           </Box>
         </Stack.Item>
       </Stack>
@@ -167,6 +176,20 @@ export const DefinedReligionData = ({ religion }) => {
     return <NoticeBox>Select a religion to see details.</NoticeBox>;
   }
 
+  // What the dropdowns show before a pick, and what OK sends then
+  const possibleDeityNames: string[] = religion.possibleDeityNames ?? [];
+  const possibleBibleNames: string[] = religion.possibleBibleNames ?? [];
+  const defaultDeity = possibleDeityNames.length
+    && !possibleDeityNames.includes(religion.deityName)
+    ? possibleDeityNames[0]
+    : religion.deityName;
+  const deity = possibleDeityNames.includes(selectedDeity)
+    ? selectedDeity
+    : defaultDeity;
+  const bible = possibleBibleNames.includes(selectedBible)
+    ? selectedBible
+    : religion.bibleName;
+
   return (
     <Section title="Selected religion">
       {religion && (
@@ -175,27 +198,21 @@ export const DefinedReligionData = ({ religion }) => {
             {religion.name}
           </LabeledList.Item>
           <LabeledList.Item key="Deity name" label="Deity name">
-            {religion.possibleDeityNames?.length ? (
+            {possibleDeityNames.length ? (
               <Dropdown
                 width="200px"
-                options={religion.possibleDeityNames}
-                selected={religion.possibleDeityNames.includes(selectedDeity) ?
-                  selectedDeity :
-                  religion.possibleDeityNames
-                }
+                options={possibleDeityNames}
+                selected={deity}
                 onSelected={value => setSelectedDeity(value)}
               />
             ) : religion.deityName}
           </LabeledList.Item>
           <LabeledList.Item key="Sacred text" label="Sacred text">
-            {religion.possibleBibleNames.length ? (
+            {possibleBibleNames.length ? (
               <Dropdown
                 width="200px"
-                options={religion.possibleBibleNames}
-                selected={religion.possibleBibleNames.includes(selectedBible) ?
-                  selectedBible :
-                  religion.possibleBibleNames
-                }
+                options={possibleBibleNames}
+                selected={bible}
                 onSelected={value => setSelectedBible(value)}
               />
             ) : religion.bibleName}
@@ -232,8 +249,8 @@ export const DefinedReligionData = ({ religion }) => {
         onClick={() => {
           act("choose", {
             religionName: religion.name,
-            deityName: selectedDeity || religion.deityName,
-            bibleName: selectedBible || religion.bibleName,
+            deityName: deity,
+            bibleName: bible,
           }); }}>
         OK
       </Button>
@@ -265,6 +282,7 @@ export const CustomReligion = () => {
             placeholder="Christianity"
             onEnter={(value) => !isBlank(value) && setChosenData({ ...chosenData, name: value })}
             onChange={(value) => !isBlank(value) && setChosenData({ ...chosenData, name: value })}
+            maxLength={MAX_NAME_LENGTH}
             value={chosenData.name}
           />
           </LabeledList.Item>
@@ -275,6 +293,7 @@ export const CustomReligion = () => {
             placeholder="Space Jesus"
             onEnter={(value) => !isBlank(value) && setChosenData({ ...chosenData, deityName: value })}
             onChange={(value) => !isBlank(value) && setChosenData({ ...chosenData, deityName: value })}
+            maxLength={MAX_NAME_LENGTH}
             value={chosenData.deityName}
           />
           </LabeledList.Item>
@@ -285,6 +304,7 @@ export const CustomReligion = () => {
             placeholder="Holy Bible"
             onEnter={(value) => !isBlank(value) && setChosenData({ ...chosenData, bibleName: value })}
             onChange={(value) => !isBlank(value) && setChosenData({ ...chosenData, bibleName: value })}
+            maxLength={MAX_NAME_LENGTH}
             value={chosenData.bibleName}
           />
             <LabeledList.Item key="Bible style" label="Bible style">

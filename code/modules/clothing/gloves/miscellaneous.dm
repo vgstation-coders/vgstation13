@@ -273,7 +273,7 @@
 	overlays.Remove(fuel_overlay)
 	overlays.Remove(ready_overlay)
 
-	if(!vial)
+	if(!istype(vial)) // still a type path when /obj/item/clothing/New() calls this, before our New() makes the vial
 		fuel_overlay = null
 	else
 		var/fuel_amount = vial.reagents.get_reagent_amount(URANIUM)

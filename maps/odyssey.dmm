@@ -1198,6 +1198,10 @@
 /obj/structure/bed/chair/handrail{
 	dir = 8
 	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -3034,6 +3038,10 @@
 /obj/structure/bed/chair/comfy/brown{
 	dir = 4
 	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor/arcade,
 /area/shuttle/odyssey/quarters/crew)
 "kq" = (
@@ -4147,6 +4155,10 @@
 /area/shuttle/trade/start)
 "oa" = (
 /obj/machinery/computer/labor,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor/wood,
 /area/shuttle/odyssey/quarters/heads)
 "ob" = (
@@ -4212,6 +4224,10 @@
 	},
 /obj/structure/bed/chair/handrail{
 	dir = 8
+	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
@@ -4494,6 +4510,14 @@
 	icon_state = "freezerfloor"
 	},
 /area/shuttle/odyssey/restroom)
+"pr" = (
+/obj/machinery/hologram/hailing_pad{
+	dir = 1
+	},
+/turf/simulated/floor/vox{
+	icon_state = "dark"
+	},
+/area/shuttle/trade/start)
 "ps" = (
 /obj/structure/railing{
 	dir = 8
@@ -5587,6 +5611,9 @@
 /area/odyssey/mineral_processing)
 "sX" = (
 /obj/structure/bed/chair/handrail,
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
 /turf/simulated/floor{
 	icon_state = "darkyellow";
 	tag = "icon-darkyellow (EAST)";
@@ -5990,6 +6017,7 @@
 	pixel_x = 3;
 	pixel_y = -4
 	},
+/obj/item/weapon/cartridge/trader,
 /turf/simulated/floor/vox/wood,
 /area/shuttle/trade/start)
 "uc" = (
@@ -6474,6 +6502,10 @@
 	},
 /obj/structure/bed/chair/folding{
 	dir = 8
+	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
 	},
 /turf/simulated/floor{
 	dir = 5;
@@ -7130,7 +7162,7 @@
 "xJ" = (
 /obj/machinery/docklight{
 	id_tag = "NT Outpost";
-	name = "NTEV Odyssey Docking Light"
+	name = "Docking Light"
 	},
 /turf/unsimulated/floor/planetary/concrete,
 /area/surface/nt_outpost)
@@ -7235,6 +7267,10 @@
 /obj/item/weapon/pen{
 	pixel_y = 11;
 	pixel_x = -6
+	},
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
@@ -7351,6 +7387,10 @@
 "yu" = (
 /obj/machinery/light,
 /obj/structure/flora/pottedplant/random,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor{
 	icon_state = "whiteblue"
 	},
@@ -8453,7 +8493,7 @@
 	},
 /area/odyssey/admin)
 "Cb" = (
-/obj/machinery/computer/communications/odyssey,
+/obj/machinery/computer/hailing,
 /turf/simulated/floor{
 	icon_state = "dark_navy";
 	tag = "icon-dark_navy (WEST)"
@@ -8693,6 +8733,10 @@
 /obj/item/weapon/bedsheet/captain,
 /obj/machinery/camera/autoname{
 	dir = 6
+	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
 	},
 /turf/simulated/floor/wood,
 /area/shuttle/odyssey/quarters/heads)
@@ -9262,10 +9306,6 @@
 	},
 /turf/simulated/floor,
 /area/security/perma)
-"EK" = (
-/obj/structure/fence,
-/turf/unsimulated/floor/planetary/grass/jungle,
-/area/surface/nt_outpost)
 "EN" = (
 /obj/machinery/light_switch{
 	pixel_x = 25
@@ -9328,6 +9368,10 @@
 "EY" = (
 /obj/structure/bed/chair/handrail{
 	dir = 8
+	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
@@ -9420,6 +9464,14 @@
 /obj/item/weapon/card/id/captains_spare{
 	pixel_y = 9;
 	pixel_x = -6
+	},
+/obj/item/weapon/book/manual/odyssey{
+	pixel_y = 4;
+	pixel_x = 8
+	},
+/obj/item/weapon/melee/chainofcommand{
+	pixel_x = -8;
+	pixel_y = -6
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
@@ -10925,10 +10977,7 @@
 	},
 /area/odyssey/store)
 "KA" = (
-/obj/machinery/docklight{
-	id_tag = "NTEV Odyssey Crew Transfer Shuttle Landing Zone";
-	name = "NTEV Odyssey Transfer Shuttle Docking Light"
-	},
+/obj/machinery/docklight/odyssey_transfer,
 /turf/unsimulated/floor/planetary/concrete,
 /area/surface/nt_outpost)
 "KB" = (
@@ -13271,6 +13320,8 @@
 	pixel_x = -15;
 	pixel_y = 4
 	},
+/obj/item/weapon/cartridge/captain/hailing,
+/obj/item/weapon/cartridge/captain/hailing,
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -13765,6 +13816,10 @@
 /obj/machinery/light{
 	dir = 4
 	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -13943,7 +13998,7 @@
 	},
 /obj/machinery/airlock_sensor{
 	frequency = 1331;
-	id_tag = "port_airlock_control";
+	id_tag = "port_airlock_sensor";
 	master_tag = "port_airlock_control";
 	pixel_x = -24;
 	pixel_y = -5
@@ -14145,6 +14200,9 @@
 	d2 = 2;
 	icon_state = "1-2"
 	},
+/obj/machinery/hologram/hailing_pad{
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -14249,6 +14307,10 @@
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor/plated_catwalk/dark,
 /area/shuttle/odyssey/hallway/aft)
 "UF" = (
@@ -14283,14 +14345,8 @@
 	icon_state = "barber"
 	},
 /area/security/perma)
-"UL" = (
-/obj/machinery/station_map/strategic{
-	icon = 'icons/obj/computer.dmi';
-	icon_state = "comm_serv";
-	name = "Starmap";
-	pixel_x = 0;
-	pixel_y = 0
-	},
+"UM" = (
+/obj/machinery/computer/hailing,
 /turf/simulated/floor/vox/wood,
 /area/shuttle/trade/start)
 "UQ" = (
@@ -14974,15 +15030,6 @@
 	},
 /area/shuttle/odyssey/security)
 "WR" = (
-/obj/structure/table,
-/obj/item/weapon/book/manual/odyssey{
-	pixel_y = 11;
-	pixel_x = -6
-	},
-/obj/item/weapon/melee/chainofcommand{
-	pixel_x = 1;
-	pixel_y = -1
-	},
 /obj/structure/fireaxecabinet{
 	pixel_y = -28
 	},
@@ -14990,6 +15037,7 @@
 	dir = 1;
 	pixel_x = -3
 	},
+/obj/machinery/computer/communications/odyssey,
 /turf/simulated/floor{
 	dir = 10;
 	icon_state = "dark_navy";
@@ -15073,6 +15121,10 @@
 	},
 /obj/structure/closet/hydrant{
 	pixel_y = 32
+	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
 	},
 /turf/simulated/floor{
 	icon_state = "dark"
@@ -15347,7 +15399,7 @@
 	},
 /obj/machinery/airlock_sensor{
 	frequency = 1331;
-	id_tag = "starboard_airlock_control";
+	id_tag = "starboard_airlock_sensor";
 	master_tag = "starboard_airlock_control";
 	pixel_x = -24;
 	pixel_y = -5
@@ -15713,6 +15765,10 @@
 	dir = 4
 	},
 /obj/structure/closet/emcloset/vox,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -35832,9 +35888,9 @@ ux
 Lj
 Jq
 EZ
-UL
+UM
 nX
-FL
+pr
 FL
 yg
 BC
@@ -45247,13 +45303,13 @@ Bc
 Bc
 Bc
 vP
-EK
-EK
-EK
-EK
-EK
-EK
-EK
+vP
+vP
+vP
+vP
+vP
+vP
+vP
 vP
 Bc
 Mf

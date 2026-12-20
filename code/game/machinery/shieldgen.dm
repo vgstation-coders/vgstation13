@@ -355,7 +355,7 @@
 
 /obj/machinery/shieldwallgen/Destroy()
 	cleanup()
-	QDEL_NULL(links)
+	links = null // A list: qdel() would runtime here and skip the rest
 	if(radio_connection)
 		radio_controller.remove_object(src, frequency)
 	if(power_connection)
