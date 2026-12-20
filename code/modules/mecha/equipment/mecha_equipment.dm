@@ -35,14 +35,21 @@
 	chassis.start_equipment_cooldown(src.type, delay)
 	set_ready_state(0)
 	if(delay > 0)
-		linked_spell?.start_equipment_cooldown(delay)
+		// The chassis keeps one cooldown per module type, so every module of this type shows it.
+		for(var/obj/item/mecha_parts/mecha_equipment/E in chassis.equipment)
+			if(E.type == type)
+				E.linked_spell?.start_equipment_cooldown(delay)
 		// A later shot schedules its own refresh for the extended cooldown.
 		addtimer(new /callback(src, nameof(src::refresh_ready_state())), delay + MECHA_COOLDOWN_REFRESH_GRACE)
 
-/// Refreshes the module's ready state once its scheduled cooldown has expired.
+/// Refreshes the module's ready state once its scheduled cooldown has expired,
+/// and the buttons of the other modules of the same type with it.
 /obj/item/mecha_parts/mecha_equipment/proc/refresh_ready_state()
 	if(chassis)
 		is_ready()
+		for(var/obj/item/mecha_parts/mecha_equipment/E in chassis.equipment)
+			if(E.type == type)
+				E.linked_spell?.refresh_equipment_cooldown()
 
 /obj/item/mecha_parts/mecha_equipment/proc/is_ready()
 	if(get_cooldown_remaining() > 0)
@@ -224,7 +231,7 @@
 	equip_ready = state
 	if(state)
 		cooldown_active = FALSE
-		linked_spell?.end_equipment_cooldown()
+	linked_spell?.refresh_equipment_cooldown(state)
 	if(chassis)
 		send_byjax(chassis.occupant,"exosuit.browser","\ref[src]",src.get_equip_info())
 	return

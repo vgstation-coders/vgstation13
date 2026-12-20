@@ -17,6 +17,10 @@
 	override_base = "mech"
 	var/obj/mecha/linked_mech
 	var/obj/item/mecha_parts/mecha_equipment/linked_equipment
+	/// Length in deciseconds of the timed cooldown the button is showing, 0 when none.
+	var/equipment_cooldown_total = 0
+	/// Set when the module was made ready before its cooldown ran out.
+	var/equipment_cooldown_dismissed = FALSE
 
 /spell/mech/New(var/obj/mecha/M, var/obj/item/mecha_parts/mecha_equipment/ME)
 	src.linked_mech = M
@@ -29,8 +33,6 @@
 	desc = "[name]"
 
 /spell/mech/Destroy()
-	// Finish any recharge loop that is still counting so it does not outlive the spell.
-	charge_counter = charge_cooldown_max
 	..()
 	linked_mech = null
 	linked_equipment = null
@@ -58,32 +60,51 @@
 		// button never blocks a click or prints the spell recharge message.
 		return ..(linked_equipment ? TRUE : skipcharge, user)
 
-/// A module's button only shows its cooldown, so casting it never starts a recharge.
+/// A module's button only shows its cooldown, so casting it never changes the fill.
 /spell/mech/take_charge(mob/user, skipcharge)
 	if(linked_equipment)
 		return
 	..()
 
-/// Starts showing a module cooldown of delay deciseconds: the base recharge fill grows from
-/// empty to full. The fill is advanced by the spell's own recharge loop (process()).
+/// Works out what a module button shows from the module and the chassis cooldown deadline:
+/// - a timed cooldown running: the base icon with a fill of (total - remaining) / total;
+/// - busy (not ready, no timed cooldown): the base icon with no fill;
+/// - otherwise: the ready icon.
+/// It only sets charge_counter and charge_cooldown_max, so the fill always matches the real
+/// cooldown and nothing counts on its own.
+/spell/mech/proc/sync_equipment_cooldown()
+	if(!linked_equipment || QDELETED(linked_equipment) || !linked_equipment.chassis)
+		return
+	var/remaining = linked_equipment.get_cooldown_remaining()
+	var/busy = !linked_equipment.equip_ready && !linked_equipment.cooldown_active
+	if(remaining <= 0)
+		equipment_cooldown_total = 0
+		equipment_cooldown_dismissed = FALSE
+		charge_counter = 0
+		charge_cooldown_max = busy ? MECHA_BUTTON_BUSY_COOLDOWN : 0
+		return
+	if(equipment_cooldown_dismissed)
+		// The module was made ready early, so the button stays ready (or busy) until the next shot.
+		charge_counter = 0
+		charge_cooldown_max = linked_equipment.equip_ready ? 0 : MECHA_BUTTON_BUSY_COOLDOWN
+		return
+	equipment_cooldown_total = max(equipment_cooldown_total, remaining)
+	charge_cooldown_max = equipment_cooldown_total
+	charge_counter = equipment_cooldown_total - remaining
+
+/// Redraws the button after the module or its cooldown changed. If dismiss is set and a
+/// cooldown is still running, the module was made ready early and the button shows it.
+/spell/mech/proc/refresh_equipment_cooldown(dismiss = FALSE)
+	if(dismiss && linked_equipment?.get_cooldown_remaining() > 0)
+		equipment_cooldown_dismissed = TRUE
+	sync_equipment_cooldown()
+	connected_button?.update_charge(TRUE)
+
+/// A timed cooldown of delay deciseconds just started on this module (or one of its type).
 /spell/mech/proc/start_equipment_cooldown(delay)
-	if(delay <= 0)
-		return
-	// A loop that is already counting keeps running for the new, restarted cooldown.
-	var/loop_running = charge_counter < charge_cooldown_max
-	charge_cooldown_max = delay
-	charge_counter = 0
-	if(!loop_running)
-		process()
-	connected_button?.update_charge(TRUE)
-
-/// The module is ready again: show the full ready button and stop the recharge loop.
-/spell/mech/proc/end_equipment_cooldown()
-	if(charge_counter >= charge_cooldown_max)
-		return
-	charge_counter = charge_cooldown_max
-	connected_button?.update_charge(TRUE)
-
+	equipment_cooldown_total = delay
+	equipment_cooldown_dismissed = FALSE
+	refresh_equipment_cooldown()
 /spell/mech/choose_targets(mob/user = usr)
 	return list(user)
 

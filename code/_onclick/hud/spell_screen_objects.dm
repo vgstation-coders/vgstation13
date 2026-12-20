@@ -151,6 +151,8 @@
 	toggle_open(2) //forces the icons to refresh on screen
 
 /obj/abstract/screen/movable/spell_master/mech/add_spell(var/spell/mech/MS)
+	// Work out the cooldown fill first, so a new button is drawn with the right state.
+	MS.sync_equipment_cooldown()
 	..()
 	var/mechaIcon = MS.linked_mech.initial_icon
 	open_state = "[mechaIcon]-open"
@@ -374,6 +376,14 @@
 		stop_action_readout_updates()
 		return
 	update_mech_readout()
+
+/// Module buttons take their cooldown fill from the chassis cooldown on every redraw.
+/obj/abstract/screen/movable/spell_master/mech/update_spells(forced = 0, mob/user)
+	for(var/obj/abstract/screen/spell/spell_button in spell_objects)
+		var/spell/mech/mech_spell = spell_button.spell
+		if(istype(mech_spell))
+			mech_spell.sync_equipment_cooldown()
+	..()
 
 /obj/abstract/screen/movable/spell_master/mech/toggle_open(var/forced_state = 0)
 	..()

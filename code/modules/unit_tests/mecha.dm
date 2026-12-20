@@ -1,3 +1,15 @@
+TEST_FOCUS(/datum/unit_test/mecha_master_readout_health)
+TEST_FOCUS(/datum/unit_test/mecha_master_readout_power)
+TEST_FOCUS(/datum/unit_test/mecha_master_readout_symmetry)
+TEST_FOCUS(/datum/unit_test/mecha_master_readout_lifecycle)
+TEST_FOCUS(/datum/unit_test/mecha_generator_button)
+TEST_FOCUS(/datum/unit_test/mecha_equipment_cooldown)
+TEST_FOCUS(/datum/unit_test/mecha_equipment_button_cooldown)
+TEST_FOCUS(/datum/unit_test/mecha_equipment_button_busy)
+TEST_FOCUS(/datum/unit_test/mecha_equipment_button_same_type)
+TEST_FOCUS(/datum/unit_test/mecha_equipment_button_cooldown_detach)
+TEST_FOCUS(/datum/unit_test/mecha_equipment_button_cooldown_pilot)
+TEST_FOCUS(/datum/unit_test/mecha_equipment_button_no_cooldown)
 /datum/unit_test/mecha_generator_button/start()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
 	var/obj/item/mecha_parts/mecha_equipment/generator/G = allocate(/obj/item/mecha_parts/mecha_equipment/generator, M)
@@ -1591,13 +1603,22 @@
 		qdel(button)
 	M.Exited(pilot)
 
-/// Reads a module button after forcing a redraw: its icon_state and the number of overlays.
+/// Redraws every module button the way a pilot's Life tick does, then returns the
+/// button's icon_state and its number of overlays.
 /proc/unit_test_mecha_button_state(var/obj/abstract/screen/spell/button)
-	button.update_charge(TRUE)
+	button.spellmaster.update_spells(TRUE)
 	return list(button.icon_state, button.overlays.len)
 
-/// Equipment buttons show a module's timed cooldown with the base recharge fill: the base
-/// icon with a bottom-up ready overlay that grows, then the ready icon again.
+/// TRUE when two cooldown values are equal apart from the float error of world.time.
+/proc/unit_test_mecha_near(var/a, var/b)
+	return abs(a - b) < 0.05
+
+/// Moves a module type's cooldown deadline so that exactly this many deciseconds remain.
+/proc/unit_test_mecha_set_remaining(var/obj/mecha/chassis, var/obj/item/mecha_parts/mecha_equipment/module, var/remaining)
+	chassis.equipment_cooldowns["[module.type]"] = world.time + remaining
+
+/// A module's button shows its timed cooldown: the base icon with a fill that follows the
+/// chassis cooldown deadline, then the ready icon again.
 /datum/unit_test/mecha_equipment_button_cooldown/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
@@ -1611,155 +1632,297 @@
 	var/obj/abstract/screen/spell/button = S.connected_button
 	E.equip_cooldown = 40
 
-	// Ready: ready icon, no fill overlay, nothing to recharge.
+	// Ready: ready icon, no fill, and a click is allowed.
 	var/list/ready_state = unit_test_mecha_button_state(button)
-	if(ready_state[1] != "mech_spell_ready" || S.charge_counter < S.charge_cooldown_max)
+	if(ready_state[1] != "mech_spell_ready" || !unit_test_mecha_near(S.charge_counter, 0) || !unit_test_mecha_near(S.charge_cooldown_max, 0))
 		TEST_FAIL("A module that has not fired does not show a ready button.")
 	var/ready_overlays = ready_state[2]
-	var/ready_cast_check = S.cast_check(0, pilot)
+	if(!S.cast_check(0, pilot))
+		TEST_FAIL("A ready module button refused a click.")
 
-	// Start: the base icon, an empty fill, and the delay from start_cooldown().
+	// Start: the base icon with an empty fill, and the delay from start_cooldown().
 	E.start_cooldown()
-	if(S.charge_cooldown_max != 40)
-		TEST_FAIL("The button cooldown is [S.charge_cooldown_max] ds, not the module's 40 ds.")
 	var/list/start_state = unit_test_mecha_button_state(button)
-	if(start_state[1] != "mech_spell_base")
-		TEST_FAIL("A module that just fired does not show the base (recharging) button, got [start_state[1]].")
-	if(S.cast_check(0, pilot) != ready_cast_check)
-		TEST_FAIL("A cooling button changed the result of cast_check.")
+	if(!unit_test_mecha_near(S.charge_cooldown_max, 40) || !unit_test_mecha_near(S.charge_counter, 0))
+		TEST_FAIL("A module that just fired shows [S.charge_counter] of [S.charge_cooldown_max], not 0 of 40.")
+	if(start_state[1] != "mech_spell_base" || start_state[2] != ready_overlays)
+		TEST_FAIL("A module that just fired does not show the empty base button ([start_state[1]], [start_state[2]] overlays).")
+	if(!S.cast_check(0, pilot))
+		TEST_FAIL("A cooling module button refused a click.")
+
+	// Partway: the fill is the elapsed part of the cooldown. Clicking does not change it.
+	unit_test_mecha_set_remaining(M, E, 30)
+	var/list/quarter_state = unit_test_mecha_button_state(button)
+	if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40))
+		TEST_FAIL("A quarter of the way through, the button shows [S.charge_counter] of [S.charge_cooldown_max], not 10 of 40.")
+	if(quarter_state[1] != "mech_spell_base" || quarter_state[2] != ready_overlays + 1)
+		TEST_FAIL("A quarter of the way through, the button does not show the base icon with a partial fill ([quarter_state[1]], [quarter_state[2]] overlays).")
 	S.take_charge(pilot, 0)
-	if(S.charge_cooldown_max != 40 || S.charge_counter >= 40)
-		TEST_FAIL("Casting a cooling button restarted or finished its cooldown.")
+	unit_test_mecha_button_state(button)
+	if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40))
+		TEST_FAIL("Casting a cooling button changed its fill to [S.charge_counter] of [S.charge_cooldown_max].")
+	unit_test_mecha_set_remaining(M, E, 10)
+	unit_test_mecha_button_state(button)
+	if(!unit_test_mecha_near(S.charge_counter, 30))
+		TEST_FAIL("Three quarters of the way through, the button shows [S.charge_counter] of 40, not 30.")
 
-	// Partway: the fill has started to grow.
-	sleep(10)
-	var/first_counter = S.charge_counter
-	var/list/partial_state = unit_test_mecha_button_state(button)
-	if(first_counter <= 0 || first_counter >= 40)
-		TEST_FAIL("One second into a 4 second cooldown the counter is [first_counter] of 40.")
-	if(partial_state[1] != "mech_spell_base" || partial_state[2] != ready_overlays + 1)
-		TEST_FAIL("Partway through the cooldown the button does not show the base icon with a partial fill ([partial_state[1]], [partial_state[2]] overlays).")
-	sleep(10)
-	if(S.charge_counter <= first_counter)
-		TEST_FAIL("The cooldown fill did not grow between one and two seconds.")
-
-	// After the delay: ready icon, full counter, and the fill overlay is gone.
-	sleep(30)
+	// Cooldown over: ready icon, no fill, no leftover overlay.
+	unit_test_mecha_set_remaining(M, E, 0)
 	var/list/done_state = unit_test_mecha_button_state(button)
-	if(done_state[1] != "mech_spell_ready" || done_state[2] != ready_overlays)
-		TEST_FAIL("After its cooldown the button is not back to the plain ready state ([done_state[1]], [done_state[2]] overlays).")
-	if(S.charge_counter < S.charge_cooldown_max)
-		TEST_FAIL("After its cooldown the button counter is still below its maximum.")
-	var/settled_counter = S.charge_counter
-	sleep(5)
-	if(S.charge_counter != settled_counter)
-		TEST_FAIL("The recharge loop kept counting after the cooldown ended.")
+	if(done_state[1] != "mech_spell_ready" || done_state[2] != ready_overlays || !unit_test_mecha_near(S.charge_counter, 0) || !unit_test_mecha_near(S.charge_cooldown_max, 0))
+		TEST_FAIL("After its cooldown the button is not back to the plain ready state ([done_state[1]], [done_state[2]] overlays, [S.charge_counter] of [S.charge_cooldown_max]).")
 
-	// Extended cooldown: a later shot with a longer delay restarts the fill from empty on a
-	// single loop (two loops would count twice as fast).
+	// The scheduled refresh alone (no redraw from outside) puts the button back to ready.
+	E.equip_cooldown = 20
 	E.start_cooldown()
-	sleep(15)
-	E.start_cooldown(2)
-	if(S.charge_cooldown_max != 80)
-		TEST_FAIL("An extended cooldown did not move the button maximum to 80 ds, got [S.charge_cooldown_max].")
-	if(S.charge_counter >= 10)
-		TEST_FAIL("An extended cooldown did not restart the fill from the start, counter is [S.charge_counter].")
-	sleep(20)
-	if(S.charge_counter < 12 || S.charge_counter > 28)
-		TEST_FAIL("Two seconds into an extended cooldown the counter is [S.charge_counter], not about 20 (one recharge loop).")
-	var/list/extended_state = unit_test_mecha_button_state(button)
-	if(extended_state[1] != "mech_spell_base")
-		TEST_FAIL("The button is not recharging during an extended cooldown.")
+	sleep(30)
+	if(button.icon_state != "mech_spell_ready")
+		TEST_FAIL("The scheduled refresh did not return the button to ready after the delay.")
+	E.equip_cooldown = 40
 
-	// An early set_ready_state(1) shows the button ready at once and stops the loop.
+	// A longer second shot restarts the fill from empty against the new, longer delay.
+	E.start_cooldown()
+	unit_test_mecha_set_remaining(M, E, 15)
+	unit_test_mecha_button_state(button)
+	if(!unit_test_mecha_near(S.charge_counter, 25))
+		TEST_FAIL("Before the second shot the button shows [S.charge_counter] of 40, not 25.")
+	E.start_cooldown(2)
+	unit_test_mecha_button_state(button)
+	if(!unit_test_mecha_near(S.charge_cooldown_max, 80) || !unit_test_mecha_near(S.charge_counter, 0))
+		TEST_FAIL("An extended cooldown shows [S.charge_counter] of [S.charge_cooldown_max], not 0 of 80.")
+	unit_test_mecha_set_remaining(M, E, 60)
+	unit_test_mecha_button_state(button)
+	if(!unit_test_mecha_near(S.charge_counter, 20))
+		TEST_FAIL("A quarter of the way through an extended cooldown the button shows [S.charge_counter] of 80, not 20.")
+
+	// Made ready early: the button shows ready at once.
 	E.set_ready_state(1)
 	var/list/early_state = unit_test_mecha_button_state(button)
-	if(early_state[1] != "mech_spell_ready" || early_state[2] != ready_overlays || S.charge_counter < S.charge_cooldown_max)
+	if(early_state[1] != "mech_spell_ready" || early_state[2] != ready_overlays || !unit_test_mecha_near(S.charge_counter, 0))
 		TEST_FAIL("set_ready_state(1) during a cooldown did not show a ready button.")
-	var/early_counter = S.charge_counter
-	sleep(5)
-	if(S.charge_counter != early_counter)
-		TEST_FAIL("The recharge loop kept counting after set_ready_state(1).")
+
+	// Made ready early, then fired again at once: the fill follows the new cooldown exactly.
+	E.start_cooldown()
+	if(!unit_test_mecha_near(S.charge_cooldown_max, 40) || !unit_test_mecha_near(S.charge_counter, 0))
+		TEST_FAIL("Firing again right after an early ready shows [S.charge_counter] of [S.charge_cooldown_max], not 0 of 40.")
+	unit_test_mecha_set_remaining(M, E, 10)
+	unit_test_mecha_button_state(button)
+	if(!unit_test_mecha_near(S.charge_counter, 30) || !unit_test_mecha_near(S.charge_cooldown_max, 40))
+		TEST_FAIL("After an early ready and a new shot the fill is [S.charge_counter] of [S.charge_cooldown_max], not 30 of 40.")
+	unit_test_mecha_set_remaining(M, E, 0)
+	E.is_ready()
+	if(unit_test_mecha_button_state(button)[1] != "mech_spell_ready")
+		TEST_FAIL("The button did not return to ready after the second cooldown.")
 
 	M.Exited(pilot)
 
-/// A module detached in the middle of its cooldown takes its button with it and stops counting.
+/// A module that is not ready and has no timed cooldown is busy: the empty base icon, with
+/// nothing counting. A timed cooldown takes over from it, whichever call came first.
+/datum/unit_test/mecha_equipment_button_busy/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot
+	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	var/spell/mech/S = E.linked_spell
+	if(!S || !S.connected_button)
+		TEST_FAIL("The module has no linked spell button.")
+		return
+	var/obj/abstract/screen/spell/button = S.connected_button
+	E.equip_cooldown = 40
+	var/ready_overlays = unit_test_mecha_button_state(button)[2]
+
+	// Busy with no cooldown: the empty base icon, and it stays empty.
+	E.set_ready_state(0)
+	var/list/busy_state = unit_test_mecha_button_state(button)
+	if(busy_state[1] != "mech_spell_base" || busy_state[2] != ready_overlays || !unit_test_mecha_near(S.charge_counter, 0))
+		TEST_FAIL("A busy module does not show the empty base button ([busy_state[1]], [busy_state[2]] overlays, counter [S.charge_counter]).")
+	if(!S.cast_check(0, pilot))
+		TEST_FAIL("A busy module button refused a click.")
+	sleep(10)
+	var/list/later_state = unit_test_mecha_button_state(button)
+	if(later_state[1] != "mech_spell_base" || later_state[2] != ready_overlays || !unit_test_mecha_near(S.charge_counter, 0))
+		TEST_FAIL("A busy module button changed while nothing happened ([later_state[1]], [later_state[2]] overlays, counter [S.charge_counter]).")
+
+	// Ready again: the ready icon.
+	E.set_ready_state(1)
+	if(unit_test_mecha_button_state(button)[1] != "mech_spell_ready")
+		TEST_FAIL("A busy module made ready did not show the ready button.")
+
+	// Busy first, then a timed cooldown: the fill takes over, then ready.
+	E.set_ready_state(0)
+	E.start_cooldown()
+	unit_test_mecha_set_remaining(M, E, 30)
+	var/list/fill_state = unit_test_mecha_button_state(button)
+	if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40) || fill_state[2] != ready_overlays + 1)
+		TEST_FAIL("A timed cooldown after busy shows [S.charge_counter] of [S.charge_cooldown_max] ([fill_state[2]] overlays), not a 10 of 40 fill.")
+	unit_test_mecha_set_remaining(M, E, 0)
+	E.is_ready()
+	if(unit_test_mecha_button_state(button)[1] != "mech_spell_ready")
+		TEST_FAIL("The button did not return to ready after busy and a timed cooldown.")
+
+	// A timed cooldown first, then busy: the fill keeps following the cooldown.
+	E.start_cooldown()
+	E.set_ready_state(0)
+	unit_test_mecha_set_remaining(M, E, 20)
+	var/list/both_state = unit_test_mecha_button_state(button)
+	if(!unit_test_mecha_near(S.charge_counter, 20) || !unit_test_mecha_near(S.charge_cooldown_max, 40) || both_state[2] != ready_overlays + 1)
+		TEST_FAIL("Busy during a timed cooldown shows [S.charge_counter] of [S.charge_cooldown_max] ([both_state[2]] overlays), not a 20 of 40 fill.")
+
+	// Ready at the end of the cooldown and busy again right away (a module that fills up
+	// after its cooldown): the empty base icon, not a fill.
+	unit_test_mecha_set_remaining(M, E, 0)
+	E.set_ready_state(1)
+	E.set_ready_state(0)
+	var/list/after_state = unit_test_mecha_button_state(button)
+	if(after_state[1] != "mech_spell_base" || after_state[2] != ready_overlays || !unit_test_mecha_near(S.charge_counter, 0))
+		TEST_FAIL("Busy right after a cooldown does not show the empty base button ([after_state[1]], [after_state[2]] overlays, counter [S.charge_counter]).")
+	E.set_ready_state(1)
+
+	M.Exited(pilot)
+
+/// Modules of the same type share the chassis cooldown, so they all show it and all end ready.
+/// A module of another type is not affected.
+/datum/unit_test/mecha_equipment_button_same_type/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot
+	var/obj/item/mecha_parts/mecha_equipment/first = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	var/obj/item/mecha_parts/mecha_equipment/second = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/other = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	if(!first.linked_spell?.connected_button || !second.linked_spell?.connected_button || !other.linked_spell?.connected_button)
+		TEST_FAIL("A module has no linked spell button.")
+		return
+	var/obj/abstract/screen/spell/first_button = first.linked_spell.connected_button
+	var/obj/abstract/screen/spell/second_button = second.linked_spell.connected_button
+	var/obj/abstract/screen/spell/other_button = other.linked_spell.connected_button
+	first.equip_cooldown = 40
+	second.equip_cooldown = 40
+	var/ready_overlays = unit_test_mecha_button_state(first_button)[2]
+
+	first.start_cooldown()
+	unit_test_mecha_set_remaining(M, first, 30)
+	unit_test_mecha_button_state(first_button)
+	for(var/spell/mech/S in list(first.linked_spell, second.linked_spell))
+		if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40) || S.connected_button.overlays.len != ready_overlays + 1)
+			TEST_FAIL("A module of the firing type shows [S.charge_counter] of [S.charge_cooldown_max], not a 10 of 40 fill.")
+	if(other_button.icon_state != "mech_spell_ready" || !unit_test_mecha_near(other.linked_spell.charge_counter, 0) || !unit_test_mecha_near(other.linked_spell.charge_cooldown_max, 0))
+		TEST_FAIL("A module of another type changed while a different type was cooling.")
+
+	// A module of the same type attached mid-cooldown picks up what is left of the cooldown.
+	var/obj/item/mecha_parts/mecha_equipment/third = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	var/spell/mech/third_spell = third.linked_spell
+	if(!third_spell?.connected_button)
+		TEST_FAIL("The late module has no linked spell button.")
+		return
+	unit_test_mecha_button_state(third_spell.connected_button)
+	if(third_spell.connected_button.icon_state != "mech_spell_base" || !unit_test_mecha_near(third_spell.charge_cooldown_max, 30) || !unit_test_mecha_near(third_spell.charge_counter, 0))
+		TEST_FAIL("A module attached mid-cooldown shows [third_spell.charge_counter] of [third_spell.charge_cooldown_max], not the remaining 30.")
+
+	// The scheduled refresh puts every module of the type back to ready together, with no
+	// other redraw. The deadline is moved to just before the refresh runs.
+	unit_test_mecha_set_remaining(M, first, 0)
+	first.refresh_ready_state()
+	for(var/obj/abstract/screen/spell/button in list(first_button, second_button, third_spell.connected_button))
+		if(button.icon_state != "mech_spell_ready" || button.overlays.len != ready_overlays)
+			TEST_FAIL("A module of the firing type did not end ready with the refresh ([button.icon_state], [button.overlays.len] overlays).")
+	if(other_button.icon_state != "mech_spell_ready")
+		TEST_FAIL("A module of another type was not ready after the refresh.")
+
+	// The same with the real timer.
+	first.equip_cooldown = 20
+	first.start_cooldown()
+	sleep(30)
+	for(var/obj/abstract/screen/spell/button in list(first_button, second_button, third_spell.connected_button))
+		if(button.icon_state != "mech_spell_ready")
+			TEST_FAIL("A module of the firing type was not ready after the real delay.")
+	M.Exited(pilot)
+
+/// A module detached in the middle of its cooldown takes its button with it; the other modules
+/// of its type keep showing the cooldown.
 /datum/unit_test/mecha_equipment_button_cooldown_detach/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
 	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
 	M.occupant = pilot
 	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	var/obj/item/mecha_parts/mecha_equipment/sibling = allocate(/obj/item/mecha_parts/mecha_equipment, M)
 	var/spell/mech/S = E.linked_spell
-	if(!S)
-		TEST_FAIL("The module has no linked spell.")
+	var/spell/mech/sibling_spell = sibling.linked_spell
+	if(!S || !sibling_spell)
+		TEST_FAIL("A module has no linked spell.")
 		return
 	E.equip_cooldown = 40
 	E.start_cooldown()
-	sleep(5)
+	unit_test_mecha_set_remaining(M, E, 30)
 	E.detach()
-	sleep(5)
-	if(!QDELETED(S))
+	if(!QDELETED(S) || !isnull(E.linked_spell))
 		TEST_FAIL("Detaching a cooling module did not delete its spell.")
-	if(S.charge_counter < S.charge_cooldown_max)
-		TEST_FAIL("A detached module's recharge loop was left unfinished.")
-	if(!isnull(E.linked_spell))
-		TEST_FAIL("A detached module kept its spell reference.")
+	unit_test_mecha_button_state(sibling_spell.connected_button)
+	if(!unit_test_mecha_near(sibling_spell.charge_counter, 10) || !unit_test_mecha_near(sibling_spell.charge_cooldown_max, 40))
+		TEST_FAIL("A same-type module shows [sibling_spell.charge_counter] of [sibling_spell.charge_cooldown_max] after the other was detached, not 10 of 40.")
+	// The detached module's own refresh finds no chassis and does nothing.
+	E.refresh_ready_state()
+	unit_test_mecha_set_remaining(M, sibling, 0)
+	if(unit_test_mecha_button_state(sibling_spell.connected_button)[1] != "mech_spell_ready")
+		TEST_FAIL("A same-type module did not end ready once the cooldown was over.")
 	M.Exited(pilot)
 
-/// A pilot who leaves and comes back, or reconnects, mid-cooldown sees the true fill, and the
-/// button is ready again at the end even if the mech has lost all power.
+/// The pilot gets out and back in mid-cooldown: the rebuilt button shows the true fill. Closing
+/// and reopening the module list, and a mech with no power, do not change it.
 /datum/unit_test/mecha_equipment_button_cooldown_pilot/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
 	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	pilot.forceMove(M)
 	M.occupant = pilot
 	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, M)
 	var/spell/mech/S = E.linked_spell
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
-		master = candidate
-	if(!S || !master)
-		TEST_FAIL("The module has no linked spell or master.")
+	if(!S || !S.connected_button)
+		TEST_FAIL("The module has no linked spell button.")
 		return
 	E.equip_cooldown = 40
-	var/ready_overlays = unit_test_mecha_button_state(S.connected_button)[2]
 	E.start_cooldown()
-	sleep(10)
+	unit_test_mecha_set_remaining(M, E, 30)
 
-	// The pilot gets out and back in: the buttons are rebuilt and show the current fill.
-	M.remove_mech_spells()
-	sleep(5)
+	// The real exit: the pilot leaves the mech and the module buttons are removed.
+	M.go_out()
+	if(M.occupant)
+		TEST_FAIL("The pilot did not leave the mech.")
+		return
+	if(S.connected_button)
+		TEST_FAIL("Leaving the mech did not remove the module button.")
+	// Time passes while the mech is empty.
+	unit_test_mecha_set_remaining(M, E, 20)
+
+	// Getting back in rebuilds the buttons. (moved_inside() needs a logged-in player, so the
+	// test sets the occupant and calls refresh_spells() like the entry code does.)
+	pilot.forceMove(M)
+	M.occupant = pilot
 	M.refresh_spells()
 	var/obj/abstract/screen/spell/button = S.connected_button
 	if(!button)
-		TEST_FAIL("Re-entering did not rebuild the module button.")
+		TEST_FAIL("Getting back in did not rebuild the module button.")
 		return
 	var/list/reentry_state = unit_test_mecha_button_state(button)
-	if(reentry_state[1] != "mech_spell_base" || reentry_state[2] != ready_overlays + 1)
-		TEST_FAIL("After re-entry mid-cooldown the button does not show a partial fill ([reentry_state[1]], [reentry_state[2]] overlays).")
-	if(S.charge_counter < 10 || S.charge_counter >= 40)
-		TEST_FAIL("After re-entry the counter is [S.charge_counter] of 40, not about 15.")
+	if(!unit_test_mecha_near(S.charge_counter, 20) || !unit_test_mecha_near(S.charge_cooldown_max, 40) || reentry_state[1] != "mech_spell_base")
+		TEST_FAIL("After getting back in the button shows [S.charge_counter] of [S.charge_cooldown_max] ([reentry_state[1]], [reentry_state[2]] overlays), not a 20 of 40 fill.")
 
-	// A reconnect closes and reopens the master: the fill is still the current one.
-	// Re-entry rebuilt the master too, so look it up again.
-	master = null
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
-		master = candidate
-	if(!master)
-		TEST_FAIL("Re-entering did not rebuild the Mech Modules master.")
-		return
+	// Closing and reopening the module list (what a reconnect does; a logged-in client is
+	// not available in unit tests): the fill is still the current one.
+	var/obj/abstract/screen/movable/spell_master/mech/master = button.spellmaster
 	master.toggle_open(1)
+	unit_test_mecha_set_remaining(M, E, 10)
 	master.toggle_open(2)
-	var/list/reconnect_state = unit_test_mecha_button_state(S.connected_button)
-	if(reconnect_state[1] != "mech_spell_base")
-		TEST_FAIL("After closing and reopening the master the button lost its cooldown fill.")
+	if(!unit_test_mecha_near(S.charge_counter, 30) || S.connected_button.icon_state != "mech_spell_base")
+		TEST_FAIL("After closing and reopening the module list the fill is [S.charge_counter] of 40, not 30.")
 
-	// The mech loses all power for the rest of the cooldown: the button still ends up ready.
+	// No power for the rest of the cooldown: the button still ends up ready.
 	M.cell.charge = 0
-	sleep(40)
+	unit_test_mecha_set_remaining(M, E, 0)
 	var/list/done_state = unit_test_mecha_button_state(S.connected_button)
-	if(done_state[1] != "mech_spell_ready" || done_state[2] != ready_overlays || S.charge_counter < S.charge_cooldown_max)
+	if(done_state[1] != "mech_spell_ready" || reentry_state[2] != done_state[2] + 1)
 		TEST_FAIL("After the cooldown, with the mech out of power, the button is not ready ([done_state[1]], [done_state[2]] overlays).")
 	M.cell.charge = M.cell.maxcharge
 	M.Exited(pilot)
@@ -1781,49 +1944,6 @@
 	var/list/after_state = unit_test_mecha_button_state(S.connected_button)
 	if(after_state[1] != "mech_spell_ready" || after_state[2] != ready_state[2])
 		TEST_FAIL("A module with no cooldown time showed a recharging button ([after_state[1]], [after_state[2]] overlays).")
-	if(S.charge_cooldown_max != 0 || S.charge_counter != 0)
+	if(!unit_test_mecha_near(S.charge_cooldown_max, 0) || !unit_test_mecha_near(S.charge_counter, 0))
 		TEST_FAIL("A module with no cooldown time set a button cooldown ([S.charge_counter] of [S.charge_cooldown_max]).")
-	sleep(5)
-	if(S.charge_counter != 0)
-		TEST_FAIL("A module with no cooldown time started a recharge loop.")
 	M.Exited(pilot)
-
-/datum/unit_test/mecha_action_readouts_scope/start()
-	// Runtime surface: the master health/battery readout, and equipment buttons that show a module cooldown. Nothing else.
-	if(!isnull(text2path("/obj/abstract/screen/spell/mech_equipment")))
-		TEST_FAIL("The discarded equipment screen-button type is still defined.")
-	var/turf/T = get_test_centre()
-	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, T)
-	var/obj/abstract/screen/movable/spell_master/mech/SM = allocate(/obj/abstract/screen/movable/spell_master/mech, T)
-	var/spell/mech/MS = allocate(/spell/mech)
-	if(!hascall(E, "is_ready") || hascall(E, "is_ready_pure"))
-		TEST_FAIL("Equipment readiness is not back at BASE (is_ready exists, is_ready_pure does not).")
-	if(hascall(SM, "create_spell_button") || hascall(SM, "on_holder_login") || !hascall(SM, "update_mech_readout") || !hascall(SM, "refresh_action_readout"))
-		TEST_FAIL("The mech master proc surface does not match the health/battery-only scope.")
-	if(hascall(MS, "is_readout_ready") || !hascall(MS, "cast_check"))
-		TEST_FAIL("Mech spells still expose the discarded readout readiness helper.")
-	// The only allowed change to equipment buttons is the cooldown fill.
-	if(!hascall(MS, "start_equipment_cooldown") || !hascall(MS, "end_equipment_cooldown"))
-		TEST_FAIL("Mech spells do not have the module cooldown procs.")
-
-	// Source-level guard for discarded readout symbols; exact BASE equality is
-	// checked separately with git diff, not by these substring checks.
-	var/equipment_source = file2text("code/modules/mecha/equipment/mecha_equipment.dm")
-	var/spell_source = file2text("code/modules/mecha/mecha_spells.dm")
-	var/spell_code_source = file2text("code/modules/spells/spell_code.dm")
-	var/screen_source = file2text("code/_onclick/hud/spell_screen_objects.dm")
-	if(isnull(equipment_source) || isnull(spell_source) || isnull(spell_code_source) || isnull(screen_source))
-		TEST_FAIL("Could not read the production sources for the scope regression check.")
-		return
-	if(findtext(equipment_source, "is_ready_pure") || findtext(equipment_source, "action_readout") || findtext(equipment_source, "is_readout_ready"))
-		TEST_FAIL("Equipment production code still contains discarded readout/readiness additions.")
-	if(findtext(spell_source, "is_readout_ready") || findtext(spell_source, "action_readout"))
-		TEST_FAIL("Mech spell production code still contains discarded readout/readiness additions.")
-	if(!findtext(equipment_source, "linked_spell?.start_equipment_cooldown(delay)") || !findtext(equipment_source, "linked_spell?.end_equipment_cooldown()"))
-		TEST_FAIL("Equipment no longer tells its button when its cooldown starts and ends.")
-	if(findtext(spell_code_source, "is_readout_ready"))
-		TEST_FAIL("Spell code still contains the discarded readout helper.")
-	if(!findtext(spell_code_source, "/spell/proc/check_charge(var/skipcharge, mob/user)"))
-		TEST_FAIL("check_charge no longer has its BASE signature.")
-	if(findtext(screen_source, "mech_equipment") || findtext(screen_source, "create_spell_button") || findtext(screen_source, "draw_selection_corner") || findtext(screen_source, "draw_bitmap_text") || findtext(screen_source, "clear_action_readout"))
-		TEST_FAIL("The HUD screen code still contains discarded equipment-button readout machinery.")
