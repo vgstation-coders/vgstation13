@@ -28,6 +28,10 @@
 #define MECH_READOUT_CELL "#c0dbe5"
 #define MECH_READOUT_SELECTED "#f5fafc"
 #define MECH_READOUT_READY "#e8f7ff"
+#define MECH_READOUT_SHADE_COLOR rgb(10, 18, 26, 150)
+#define MECH_READOUT_FONT "Fixedsys, monospace"
+#define MECH_READOUT_FONT_SIZE "7pt"
+#define MECH_READOUT_TEXT_COLOR "#ffffff"
 
 /obj/abstract/screen/movable/spell_master
 	name = "Spells"
@@ -435,12 +439,12 @@
 		var/progress = equipment.equip_cooldown > 0 ? clamp(1 - (remaining / equipment.equip_cooldown), 0, 1) : 1
 		var/shade_start = MECH_READOUT_LEFT + round(MECH_READOUT_BAR_WIDTH * progress)
 		if(shade_start < MECH_READOUT_RIGHT)
-			readout.DrawBox(rgb(10, 18, 26, 150), shade_start, MECH_READOUT_ITEM_SHADE_BOTTOM, MECH_READOUT_RIGHT, MECH_READOUT_ITEM_SHADE_TOP)
+			readout.DrawBox(MECH_READOUT_SHADE_COLOR, shade_start, MECH_READOUT_ITEM_SHADE_BOTTOM, MECH_READOUT_RIGHT, MECH_READOUT_ITEM_SHADE_TOP)
 		var/progress_width = round(MECH_READOUT_BAR_WIDTH * progress)
 		readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_LEFT, MECH_READOUT_ITEM_BAR_Y, MECH_READOUT_RIGHT, MECH_READOUT_ITEM_BAR_Y + 1)
 		if(progress_width)
 			readout.DrawBox(MECH_READOUT_READY, MECH_READOUT_LEFT, MECH_READOUT_ITEM_BAR_Y, MECH_READOUT_LEFT + progress_width - 1, MECH_READOUT_ITEM_BAR_Y + 1)
-		maptext = "<div style='font-family: Fixedsys, monospace; font-size: 7pt; color: #ffffff; text-align: center;'>[round(remaining / 10, 0.1)]s</div>"
+		maptext = "<div style='font-family: [MECH_READOUT_FONT]; font-size: [MECH_READOUT_FONT_SIZE]; color: [MECH_READOUT_TEXT_COLOR]; text-align: center;'>[round(remaining / (1 SECONDS), 0.1)]s</div>"
 		maptext_width = WORLD_ICON_SIZE
 		maptext_height = MECH_READOUT_TEXT_HEIGHT
 		maptext_x = 0
@@ -475,10 +479,10 @@
 	var/obj/item/mecha_parts/mecha_equipment/equipment = mech_spell.linked_equipment
 	if(!equipment || QDELETED(equipment) || !(equipment in mech.equipment) || equipment.crit_fail)
 		return FALSE
-	// Pure readiness poll: is_ready() would clear the cooldown flag and poke the cockpit UI every tick.
-	// equip_ready is only cleared together with an active cooldown, so an elapsed cooldown is usable
-	// even before its refresh callback runs; it must not read as busy forever.
-	if(equipment.get_cooldown_remaining() > 0)
+	// Pure readiness poll: is_ready() can clear the cooldown flag and send cockpit updates.
+	// is_ready_pure() also keeps a module busy for reasons other than a cooldown (scythe,
+	// loaded sleeper) while still treating an elapsed cooldown as usable.
+	if(!equipment.is_ready_pure())
 		return FALSE
 	if(!mech_spell.is_readout_ready(spellmaster?.spell_holder))
 		return FALSE

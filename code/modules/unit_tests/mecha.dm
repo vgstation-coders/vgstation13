@@ -83,6 +83,8 @@
 		TEST_FAIL("The mech master readout is not confined to its native button dimensions.")
 	if(button_icon.Width() != WORLD_ICON_SIZE || button_icon.Height() != WORLD_ICON_SIZE)
 		TEST_FAIL("The equipment readout is not confined to its native button dimensions.")
+	if(!button_icon.GetPixel(MECH_READOUT_CHECK_X, MECH_READOUT_CHECK_Y))
+		TEST_FAIL("An available equipment button did not draw its ready check.")
 	for(var/pixel in 1 to MECH_READOUT_EDGE_INSET)
 		for(var/axis in 1 to WORLD_ICON_SIZE)
 			if(master_icon.GetPixel(pixel, axis) || master_icon.GetPixel(WORLD_ICON_SIZE + 1 - pixel, axis) || master_icon.GetPixel(axis, pixel) || master_icon.GetPixel(axis, WORLD_ICON_SIZE + 1 - pixel))
@@ -187,13 +189,21 @@
 	button.spell = holdvar_probe
 	var/old_nutrition = pilot_mob.nutrition
 	pilot_mob.nutrition = holdvar_probe.holder_var_amount - 1
+	var/nutrition_before = pilot_mob.nutrition
 	if(holdvar_probe.is_readout_ready(pilot_mob))
 		TEST_FAIL("A mech spell whose held reagent was below its cost still reported ready.")
+	if(pilot_mob.nutrition != nutrition_before)
+		TEST_FAIL("The readout changed the held variable it was only supposed to check.")
 	if(holdvar_probe.check_charge(FALSE, pilot_mob, TRUE))
-		TEST_FAIL("The silent charge gate disagreed with its own held-var condition.")
+		TEST_FAIL("The silent charge check disagreed with its own held-var condition.")
+	if(pilot_mob.nutrition != nutrition_before)
+		TEST_FAIL("The silent charge check changed the held variable.")
 	pilot_mob.nutrition = holdvar_probe.holder_var_amount
+	nutrition_before = pilot_mob.nutrition
 	if(!holdvar_probe.is_readout_ready(pilot_mob))
 		TEST_FAIL("A mech spell whose held reagent met its cost did not report ready.")
+	if(pilot_mob.nutrition != nutrition_before)
+		TEST_FAIL("The readout consumed the held variable.")
 	pilot_mob.nutrition = old_nutrition
 	button.spell = D.linked_spell
 	qdel(holdvar_probe)
@@ -218,12 +228,28 @@
 		TEST_FAIL("The test expected the refresh callback to still be pending.")
 	if(!button.action_available())
 		TEST_FAIL("The readout stayed busy after the cooldown elapsed.")
+	if(!D.is_ready_pure())
+		TEST_FAIL("The pure readiness check did not treat an elapsed cooldown as usable.")
 	button.update_action_readout()
 	if(button.maptext)
 		TEST_FAIL("A ready equipment button retained its stale cooldown text.")
 	D.refresh_ready_state()
 	if(!D.equip_ready)
 		TEST_FAIL("The refresh callback did not restore the module's ready state.")
+
+	// A module can be busy without any cooldown: scythe.dm's weed loop does exactly this.
+	D.set_ready_state(0)
+	if(D.get_cooldown_remaining() > 0 || D.cooldown_active)
+		TEST_FAIL("The test expected a busy module with no active cooldown.")
+	if(D.is_ready())
+		TEST_FAIL("is_ready() reported a manually busy module as ready.")
+	if(D.equip_ready)
+		TEST_FAIL("is_ready() changed the manually busy module's ready state.")
+	if(D.is_ready_pure())
+		TEST_FAIL("The pure readiness check reported a manually busy module as ready.")
+	if(button.action_available())
+		TEST_FAIL("The equipment button reported available while its module was manually busy.")
+	D.set_ready_state(1)
 
 	M.selected = null
 	D.linked_spell.cast(list(pilot_mob), pilot_mob)
@@ -328,6 +354,53 @@
 		TEST_FAIL("Destroy left the readout timer running.")
 	qdel(button)
 	D.detach()
+
+// A loaded sleeper is busy with no cooldown at all: the readout must not call it available.
+/datum/unit_test/mecha_action_readouts/equipment_busy/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/medical/odysseus/M = allocate(/obj/mecha/medical/odysseus, T)
+	var/mob/living/carbon/human/pilot_mob = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot_mob
+	var/obj/item/mecha_parts/mecha_equipment/tool/sleeper/S = allocate(/obj/item/mecha_parts/mecha_equipment/tool/sleeper, M)
+	var/mob/living/carbon/human/patient = allocate(/mob/living/carbon/human, get_step(T, NORTH))
+	var/obj/abstract/screen/movable/spell_master/mech/master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot_mob.spell_masters)
+		master = candidate
+	var/obj/abstract/screen/spell/mech_equipment/button = S.linked_spell?.connected_button
+	if(!master || !istype(button))
+		TEST_FAIL("The sleeper did not register its mech master and equipment button.")
+		return
+
+	// Start the real load action, then let its cooldown elapse and run the load callback.
+	S.action(patient)
+	if(!S.cooldown_active)
+		TEST_FAIL("The sleeper load did not start a cooldown.")
+	M.equipment_cooldowns["[S.type]"] = world.time - 1
+	S.sleeper_load_finished(patient, M.loc, patient.loc)
+	if(S.occupant != patient)
+		TEST_FAIL("The sleeper did not take its patient.")
+
+	// Loaded patient: no cooldown entry, no active cooldown, equip_ready FALSE.
+	// is_ready() returns FALSE here without changing anything; the pure check must match it.
+	if(S.get_cooldown_remaining() > 0 || S.cooldown_active || S.equip_ready)
+		TEST_FAIL("A loaded sleeper was not in the expected busy state (remaining [S.get_cooldown_remaining()], cooldown_active [S.cooldown_active], equip_ready [S.equip_ready]).")
+	if(S.is_ready())
+		TEST_FAIL("is_ready() reported a loaded sleeper as ready.")
+	if(S.equip_ready)
+		TEST_FAIL("is_ready() changed the loaded sleeper's ready state.")
+	if(S.is_ready_pure())
+		TEST_FAIL("The pure readiness check reported a loaded sleeper as ready.")
+	if(button.action_available())
+		TEST_FAIL("The sleeper's equipment button reported available while a patient was loaded.")
+
+	S.go_out()
+	if(S.occupant)
+		TEST_FAIL("The sleeper kept its patient after ejecting.")
+	if(!S.equip_ready || !S.is_ready_pure() || !S.is_ready())
+		TEST_FAIL("Ejecting the patient did not restore the sleeper's ready state.")
+	if(!button.action_available())
+		TEST_FAIL("The sleeper's equipment button stayed unavailable after ejecting.")
+	S.detach()
 
 /spell/mech/unit_test_readout_probe
 	var/cast_check_calls = 0

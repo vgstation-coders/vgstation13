@@ -54,10 +54,9 @@
 	else
 		return ..()
 
-/// Pure HUD hint for the module buttons: TRUE only while the equipment can actually activate.
-/// It shares the charge/held-reagent gate with the real cast path through check_charge(silent),
-/// and never calls cast_check(), which talks to the user.
-/// A subtype that tightens cast_check() must override this too, mirroring its own preconditions.
+// Check charge and basic pilot conditions without sending messages.
+// Equipment buttons check their own busy state separately.
+// Subtypes with extra cast restrictions should override this.
 /spell/mech/is_readout_ready(mob/user)
 	if(!linked_mech || QDELETED(linked_mech) || !user || user != linked_mech.occupant)
 		return FALSE
