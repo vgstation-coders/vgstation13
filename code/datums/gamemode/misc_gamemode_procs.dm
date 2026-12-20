@@ -138,6 +138,9 @@
 				intercepttext += "Your station is somehow in the middle of hostile territory, in clear view of any enemy of the corporation. Your likelihood to survive is low, and station destruction is expected and almost inevitable. Secure any sensitive material and neutralize any enemy you will come across. It is important that you at least try to maintain the station.<BR>"
 				intercepttext += "Good luck."
 
+	if(sector_modifier)
+		intercepttext += "<BR><BR>[sector_modifier.get_report_text()]"
+
 	intercepttext += "</body></html>"
 
 	for (var/obj/machinery/computer/communications/comm in machines)
