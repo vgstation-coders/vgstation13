@@ -43,10 +43,10 @@
 	var/current_breath_moles = 0
 	if(breath)
 		current_breath_moles = breath.total_moles
-	var/differential_damage = 0
 	//to_chat(src,"Current breath moles: [current_breath_moles]")
 	//to_chat(src,"Last breath moles: [last_breath_moles]")
 	//to_chat(src,"Breath mole difference: [current_breath_moles - last_breath_moles]")
+	var/differential_damage = 0
 	// if the air pressure is below a fifth of average or above five times average
 	// and the differential between the last breath's pressure basically instantly goes to it from average
 	if(current_breath_moles < BREATH_MOLES / 5 && current_breath_moles - last_breath_moles < (BREATH_MOLES * -4) / 5)
