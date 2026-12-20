@@ -52,6 +52,7 @@
 		differential_damage = unmix(current_breath_moles - last_breath_moles,BREATH_MOLES * 4,BREATH_MOLES * 5)
 	//to_chat(src,"Current breath moles: [current_breath_moles]")
 	//to_chat(src,"Last breath moles: [last_breath_moles]")
+	//to_chat(src,"Breath mole difference: [last_breath_moles]")
 	//to_chat(src,"Air breath pressure differential damage: [differential_damage]")
 	if(differential_damage)
 		L.take_damage(differential_damage,differential_damage)
