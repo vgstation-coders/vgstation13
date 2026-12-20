@@ -106,9 +106,9 @@ var/global/list/obj/machinery/keycard_auth/authenticators = list()
 		dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Emergency Civilian areas Access'>[(access_bar in all_access_list) ? "Revoke" : "Grant"] Emergency Civilian areas Access</A>"
 		dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Emergency Supply Access'>[(access_cargo in all_access_list) ? "Revoke" : "Grant"] Emergency Supply Access</A><br>"
 		if(config.keycard_progressive_department_change)
-			dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Department Access'>[config.progressive_department_change ? "Revoke" : "Grant"] Department Access to Unmanned Areas</A>"
+			dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Department Access'>[config.progressive_department_access ? "Revoke" : "Grant"] Department Access to Unmanned Areas</A>"
 		if(config.keycard_progressive_change)
-			dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Unmanned Access'>[config.progressive_change ? "Revoke" : "Grant"] All Access to Unmanned Areas</A>"
+			dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Unmanned Access'>[config.progressive_access ? "Revoke" : "Grant"] All Access to Unmanned Areas</A>"
 	if(screen == 2)
 		dat += "Please swipe your card to authorize the following event: <b>[event]</b>"
 		if(event == "Emergency Response Team")
