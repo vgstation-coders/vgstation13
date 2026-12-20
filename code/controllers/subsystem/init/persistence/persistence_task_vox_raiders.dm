@@ -6,7 +6,7 @@
 	file_path = "data/persistence/vox_raiders_best_team.json"
 
 /datum/persistence_task/vox_raiders/on_init()
-	data = read_file()
+	data = read_file() || list()
 
 /datum/persistence_task/vox_raiders/on_shutdown()
 	var/datum/gamemode/dynamic/dynamic_mode = ticker.mode

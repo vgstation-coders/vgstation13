@@ -286,14 +286,13 @@
 /mob/living/simple_animal/hostile/humanoid/syndicate/ranged/laser,
 /turf/simulated/floor/shuttle/brig,
 /area/vault/oldarmory)
-"bo" = (
-/obj/structure/mirror,
-/turf/simulated/wall,
-/area/vault/oldarmory)
 "bp" = (
 /obj/structure/wc/sink{
 	dir = 8;
 	pixel_x = -11
+	},
+/obj/structure/mirror{
+	pixel_x = -28
 	},
 /turf/simulated/floor{
 	icon_state = "freezerfloor"
@@ -1428,10 +1427,10 @@ aD
 ba
 bb
 aB
-bo
+aB
 bu
 aB
-bo
+aB
 aB
 bP
 ca

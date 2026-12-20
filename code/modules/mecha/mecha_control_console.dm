@@ -1,4 +1,5 @@
 /obj/machinery/computer/mecha
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "Exosuit Control"
 	icon = 'icons/obj/computer.dmi'
 	icon_state = "mecha"
@@ -21,7 +22,7 @@
 /obj/machinery/computer/mecha/tgui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "MechaControlConsole")
+		ui = new(user, src, "MechaControlConsole", name)
 		ui.open()
 
 /obj/machinery/computer/mecha/ui_data(mob/user)
@@ -39,7 +40,7 @@
 			"health" = round((M.health/initial(M.health))*100),
 			"charge" = M.cell ? round(M.cell.percent()) : null,
 			"pilot" = M.occupant || "None",
-			"location" = A.name || "Unknown",
+			"location" = A?.name || "Unknown",
 			"active" = M.selected ? M.selected.name : "None",
 			"status" = M.state,
 			"mechaimage" = iconsouth2base64(mech_icon),
@@ -57,14 +58,20 @@
 
 	switch(action)
 		if("message")
-			var/obj/mecha/M = locate(params["ref"])
+			var/obj/mecha/M = tracked_mecha(params["ref"])
 			var/message = params["mechamessage"]
-			var/actualmessage = strip_html_properly(message)
+			if(!M || !istext(message))
+				return TRUE
+			var/actualmessage = strip_html_simple(message, MAX_MESSAGE_LEN) // as stripped_input() did
+			if(!trim(actualmessage))
+				return TRUE
 			M.occupant_message(actualmessage)
 			to_chat(usr, "<span class='warning'>You send a message to [M].</span>")
 		if("lockdown")
 			if(allowed(usr))
-				var/obj/mecha/M = locate(params["ref"])
+				var/obj/mecha/M = tracked_mecha(params["ref"])
+				if(!M)
+					return TRUE
 				M.state = !M.state
 				M.log_message("Emergency maintenance protocols [M.state?"activated":"deactivated"].",1)
 				if(M.occupant)
@@ -77,24 +84,38 @@
 				to_chat(usr, "<span class='warning'>Access Denied.</span>")
 		if("shock")
 			if(allowed(usr))
-				var/obj/mecha/M = locate(params["ref"])
+				var/obj/mecha/M = tracked_mecha(params["ref"])
+				if(!M)
+					return TRUE
 				to_chat(usr, "<span class='warning'>You detonate [M].</span>")
 				message_admins("[key_name_admin(usr)] [formatJumpTo(usr)] overloaded [M] [formatJumpTo(M)] using an exosuit control console.")
 				log_game("[key_name_admin(usr)] overloaded [M] using an exosuit control console.")
 				M.log_message("Exosuit tracking beacon overload activated.",1)
 				M.occupant_message("<span class='red'><b>The exosuit tracking beacon short-circuits!</b></span>")
-				M.use_power(M.cell.charge)
+				// The damage grows with the charge left in the cell, read once as the damage can wreck the exosuit
 				if (M.get_charge())
-					if (M.cell.charge < 5000 && M)
-						M.use_power(M.cell.charge/4)
+					var/charge = M.cell.charge
+					if (charge < 5000)
+						M.use_power(charge/4)
 						M.take_damage(25,"energy")
-					if (M.cell.charge > 5000 && M)
-						M.take_damage((round(M.cell.charge/5000)*50),"energy")
-						M.use_power(round(M.cell.charge/5000)*(rand(4000,5000)))
-				M.check_for_internal_damage(list(MECHA_INT_FIRE,MECHA_INT_TEMP_CONTROL,MECHA_INT_CONTROL_LOST,MECHA_INT_SHORT_CIRCUIT),1)
+					else
+						M.take_damage((round(charge/5000)*50),"energy")
+						M.use_power(round(charge/5000)*(rand(4000,5000)))
+				if(!QDELETED(M))
+					M.check_for_internal_damage(list(MECHA_INT_FIRE,MECHA_INT_TEMP_CONTROL,MECHA_INT_CONTROL_LOST,MECHA_INT_SHORT_CIRCUIT),1)
 			else
 				to_chat(usr, "<span class='warning'>Access Denied.</span>")
 	return TRUE
+
+// The exosuit whose ref the window sent, if it still carries a tracking beacon, so is one ui_data() lists
+/obj/machinery/computer/mecha/proc/tracked_mecha(var/mecha_ref)
+	if(!istext(mecha_ref))
+		return null
+	for(var/obj/item/mecha_parts/mecha_tracking/TR in mech_tracking_beacons)
+		var/obj/mecha/M = TR.in_mecha()
+		if(M && ref(M) == mecha_ref)
+			return M
+	return null
 
 /obj/item/mecha_parts/mecha_tracking
 	name = "Exosuit tracking beacon"

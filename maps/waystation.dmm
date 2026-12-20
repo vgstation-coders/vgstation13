@@ -54826,6 +54826,10 @@
 /obj/machinery/light{
 	dir = 4
 	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "bluecorner"
 	},
@@ -74651,6 +74655,10 @@
 /obj/machinery/light{
 	dir = 8
 	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "tRo" = (
@@ -77528,6 +77536,15 @@
 	icon_state = "whitegreen"
 	},
 /area/medical/medbay)
+"vmr" = (
+/obj/structure/bed/chair,
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor,
+/area/hallway/secondary/exit{
+	name = "\improper Central Terminal"
+	})
 "vmD" = (
 /turf/simulated/wall,
 /area/vox_trading_post/gardens)
@@ -181945,7 +181962,7 @@ loH
 sbY
 cks
 cca
-csa
+vmr
 aQt
 rjr
 ftS

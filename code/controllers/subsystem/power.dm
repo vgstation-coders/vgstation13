@@ -12,7 +12,6 @@ var/list/cable_list = list() //Index for all cables, so that powernets don't hav
 	priority      = SS_PRIORITY_POWER
 	wait          = 2 SECONDS
 
-	var/list/currentrun_cables
 	var/list/currentrun_powerents
 	var/list/currentrun_power_machines
 	var/no_pop_mode // Will make powernets provide power when there's no players online.
@@ -33,22 +32,12 @@ var/list/cable_list = list() //Index for all cables, so that powernets don't hav
 
 /datum/subsystem/power/fire(resumed = FALSE)
 	if (!resumed)
-		currentrun_cables         = global.cable_list.Copy()
 		currentrun_powerents      = global.powernets.Copy()
 		currentrun_power_machines = global.power_machines.Copy()
 
 	// First we reset the powernets.
 	// This is done first because we want the power machinery to have acted last on the powernet between intervals.
-	while (currentrun_cables.len)
-		var/obj/structure/cable/PC = currentrun_cables[currentrun_cables]
-		currentrun_cables.len--
-		if (!PC || PC.gcDestroyed)
-			continue
-
-		// Does a powernet need rebuild? Lets do it!
-		if (PC.build_status && PC.rebuild_from() && MC_TICK_CHECK)
-			return
-
+	// Powernets that need rebuilding are rebuilt on demand by check_rebuild().
 	if(istype(ticker.mode, /datum/gamemode/dynamic))
 		var/datum/gamemode/dynamic/D = ticker.mode
 		if(!D.living_players.len)

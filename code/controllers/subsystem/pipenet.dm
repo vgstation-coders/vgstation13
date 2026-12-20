@@ -54,11 +54,13 @@ var/list/pipenet_processing_objects = list()
 		if (!atmosmachinery || atmosmachinery.gcDestroyed || atmosmachinery.timestopped)
 			continue
 
-		if (atmosmachinery.process() && MC_TICK_CHECK)
-			return
+		atmosmachinery.process()
 
 		if (atmosmachinery.use_power)
 			atmosmachinery.auto_use_power()
+
+		if (MC_TICK_CHECK)
+			return
 
 	while (currentrun_pipenets.len)
 		var/datum/pipe_network/pipeNetwork = currentrun_pipenets[currentrun_pipenets.len]

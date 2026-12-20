@@ -27,7 +27,7 @@ var/list/camera_names=list()
 	var/obj/item/weapon/camera_assembly/assembly = null
 	var/light_on = 0
 
-	machine_flags = SCREWTOGGLE //| WIREJACK Needs work
+	machine_flags = SCREWTOGGLE|WIREJACK
 
 	//OTHER
 
@@ -126,7 +126,14 @@ var/list/camera_names=list()
 	cameranet.cameras += src // This is different from addCamera. addCamera() cares about visibility.
 	cameranet.addCamera(src)
 
+// Takes every name of ours out of camera_names. Looked up by value: an EMP changes the network the key was made from.
+/obj/machinery/camera/proc/free_camera_name()
+	for(var/key in camera_names.Copy())
+		if(camera_names[key] == src)
+			camera_names -= key
+
 /obj/machinery/camera/proc/name_camera()
+	free_camera_name() // A rename would otherwise leave the old name pointing at us
 	var/area/A=get_area(src)
 	var/basename=format_text(A.name)
 	var/nethash=english_list(network)
@@ -137,11 +144,6 @@ var/list/camera_names=list()
 			c_tag += " [suffix]"
 		suffix++
 	camera_names[nethash+c_tag]=src
-
-/obj/machinery/camera/change_area(var/area/oldarea, var/area/newarea)
-	var/nethash=english_list(network)
-	camera_names[nethash+c_tag]=null
-	..()
 
 /obj/machinery/camera/change_area_name(oldname, oldarea)
 	..()
@@ -154,7 +156,19 @@ var/list/camera_names=list()
 	wires = null
 	cameranet.cameras -= src
 	cameranet.removeCamera(src) //Will handle removal from the camera network and the chunks, so we don't need to worry about that
+	micd_cameras -= src
+	for(var/network in cyborg_cams) // Borg and MoMMI cameras
+		var/list/network_cams = cyborg_cams[network]
+		network_cams -= src
+	free_camera_name()
 	..()
+
+// A shuttle is moving us: leave the camera chunks we see now, and join those where we land
+/obj/machinery/camera/before_shuttle_move(datum/shuttle_move/move)
+	cameranet.removeCamera(src)
+
+/obj/machinery/camera/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	cameranet.addCamera(src)
 
 /obj/machinery/camera/emp_act(severity)
 	if(isEmpProof())
@@ -321,6 +335,13 @@ var/list/camera_messages = list()
 				continue
 			for(var/datum/tgui/ui in SStgui.open_uis_by_src[tv])
 				to_chat(ui.user, "[U] holds <a href='byond://?src=\ref[src];message_id=[key]'>\the [W]</a> up to one of the cameras...")
+	// A pAI card wirejacks the camera instead of hitting it, so the damage branch below must not run.
+	else if(istype(W, /obj/item/device/paicard) && machine_flags & WIREJACK)
+		var/obj/item/device/paicard/P = W
+		P.try_wirejack(src, user)
+		add_fingerprint(user) // The fall-through this replaced left one, so keep it.
+		return TRUE
+
 	else
 		..()
 		add_fingerprint(user)
@@ -361,7 +382,11 @@ var/list/camera_messages = list()
 		usr << browse("<HTML><HEAD><TITLE>[pictureinfo["title"]]</TITLE></HEAD><BODY><TT>[pictureinfo["text"]]</TT></BODY></HTML>", "window=[message_id]")
 
 /obj/machinery/camera/attack_pai(mob/user as mob)
-	wirejack(user)
+	if(!ispAI(user))
+		return
+	var/mob/living/silicon/pai/P = user
+	if(can_wirejack(P))
+		P.start_wirejack(src, P)
 
 /obj/machinery/camera/proc/deactivate(user as mob, var/choice = 1, quiet = FALSE)
 	vision_flags = SEE_SELF
@@ -462,13 +487,11 @@ var/list/camera_messages = list()
 	busy = 0
 	return 0
 
-/obj/machinery/camera/wirejack(var/mob/living/silicon/pai/P)
-	if(..())
-		P.set_machine(P)
-		P.current = src
-		P.reset_view(src)
-		return 1
-	return 0
+/obj/machinery/camera/wirejack_act(var/mob/living/silicon/pai/P)
+	P.set_machine(P)
+	P.current = src
+	P.reset_view(src)
+	return TRUE
 
 /obj/machinery/camera/proc/tv_message(var/datum/speech/speech)
 	speech.wrapper_classes.Add("tv")
@@ -556,6 +579,7 @@ var/list/camera_messages = list()
 	deactivate()
 
 /obj/machinery/camera/arena/spesstv/name_camera()
+	free_camera_name()
 	var/team_name = streamer?.team
 	var/basename = streamer?.antag?.name || "Unknown"
 	if(team_name)

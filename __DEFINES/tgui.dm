@@ -64,3 +64,9 @@
 
 /// Call by name proc reference, checks if the proc exists on either the given type or as a global proc
 #define TYPE_PROC_REF(TYPE, X) (nameof(##TYPE.proc/##X))
+
+// The pre-rendered tracker map PNGs in data/minimaps/: MAX_ICON_DIMENSION pixels
+// square at ICON_SIZE pixels per tile, so they cover MAX_ICON_DIMENSION / ICON_SIZE
+// tiles per side whatever the size of the world.
+#define MAX_ICON_DIMENSION 2000
+#define ICON_SIZE 4

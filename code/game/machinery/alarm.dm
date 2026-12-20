@@ -135,14 +135,14 @@
 	to_return.scrubbed_gases = scrubbed_gases.Copy()
 	return to_return
 
-// Returns this configuration formatted as a string->data list for use in nanoUI. Please do not use this anywhere else.
-/datum/airalarm_configuration/proc/nanoui_config_data()
+// Returns this configuration formatted as a string->data list for the air alarm window. Please do not use this anywhere else.
+/datum/airalarm_configuration/proc/config_data()
 	var/data[0]
 	var/list/noteworthy_gas_thresholds = list()
 	for(var/gas_id in gas_thresholds)
 		var/datum/airalarm_threshold/threshold = gas_thresholds[gas_id]
 		var/datum/gas/target_gas = XGM.gases[gas_id]
-		// Reason for this is complicated, but tl;dr nanoui doesn't support nested for loops so we do this.
+		// The window reads each threshold as a flat list of its four bounds, so flatten it here.
 		var/list/raw_values_formatted = list()
 		raw_values_formatted["min2"] = threshold.min_2()
 		raw_values_formatted["min1"] = threshold.min_1()
@@ -184,8 +184,8 @@
 	to_return.scrubbed_gases = scrubbed_gases.Copy()
 	return to_return
 
-/datum/airalarm_configuration/preset/proc/nanoui_preset_data()
-	var/data = nanoui_config_data()
+/datum/airalarm_configuration/preset/proc/preset_data()
+	var/data = config_data()
 	data["name"] = name
 	data["desc"] = desc
 	data["core"] = core
@@ -402,7 +402,7 @@ var/global/list/air_alarms = list()
 	for(var/obj/machinery/computer/atmoscontrol/AC in atmos_controllers)
 		if(AC.current == src)
 			AC.current = null
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 	var/area/this_area = get_area(src)
 	if(src in this_area.air_alarms)
 		this_area.air_alarms.Remove(src)
@@ -751,12 +751,12 @@ var/global/list/air_alarms = list()
 	value = max(value, -1.0)
 	if(env == "temperature")
 		target = config.temperature_threshold
-		value = min(value, 5000)
+		value = min(value, AIR_ALARM_THRESHOLD_MAX_TEMPERATURE)
 	else if(env == "pressure")
 		target = config.pressure_threshold
-		value = min(value, 50*ONE_ATMOSPHERE)
+		value = min(value, AIR_ALARM_THRESHOLD_MAX_PRESSURE)
 	else
-		value = min(value, 200)
+		value = min(value, AIR_ALARM_THRESHOLD_MAX_GAS)
 		value = round(value, 0.01)
 		if(env == "other")
 			target = config.other_gas_threshold
@@ -946,7 +946,7 @@ var/global/list/air_alarms = list()
 	var/data[0]
 	data["air"]=ui_air_status()
 	data["alarmActivated"]=alarmActivated //|| local_danger_level==2
-	data["thresholds"]=config.nanoui_config_data()
+	data["thresholds"]=config.config_data()
 	// Locked when:
 	//   Not sent from atmos console AND
 	//   Not silicon AND locked AND
@@ -1016,26 +1016,21 @@ var/global/list/air_alarms = list()
 	return data
 
 
-/obj/machinery/alarm/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open = NANOUI_FOCUS)
-	var/list/data=src.get_nano_data(user,FALSE)
-
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-
+/obj/machinery/alarm/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
 	if (!ui)
-		// The ui does not exist, so we'll create a new one.
-		ui = new(user, src, ui_key, "air_alarm.tmpl", name, 580, 410)
-		// When the UI is first opened this is the data it will use.
-		ui.set_initial_data(data)
-		// Open the new ui window.
+		ui = new(user, src, "AirAlarm", name)
 		ui.open()
-		// Auto update every Master Controller tick.
-		ui.set_auto_update(1)
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/alarm/ui_data(mob/user)
+	return get_nano_data(user, FALSE)
 
 /obj/machinery/alarm/interact(mob/user)
 	if(buildstage!=2)
 		return
 	if(!shorted)
-		ui_interact(user)
+		tgui_interact(user)
 
 /obj/machinery/alarm/proc/buttonCheck(mob/user)
 	if(!locked)
@@ -1050,23 +1045,19 @@ var/global/list/air_alarms = list()
 		return 1
 	return 0
 
-/obj/machinery/alarm/Topic(href, href_list)
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
-	if(..())
-		return 1
+/obj/machinery/alarm/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
 	add_fingerprint(usr)
 
+	// These options MUST be first because they do not require an access check.
+	if(action == "screen")
+		screen = text2num(params["screen"])
+		return TRUE
 
-	//These options MUST be first in Topic() because they do not require access check as below
-	if(href_list["screen"])
-		screen = text2num(href_list["screen"])
-		return 1
-
-	if(href_list["temperature"])
+	if(action == "temperature")
 		var/datum/airalarm_threshold/temperature_threshold = config.temperature_threshold
 		var/max_temperature
 		var/min_temperature
@@ -1076,107 +1067,108 @@ var/global/list/air_alarms = list()
 		else
 			max_temperature = temperature_threshold.max_1() - T0C
 			min_temperature = temperature_threshold.min_1() - T0C
-		var/input_temperature = input("What temperature (in C) would you like the system to target? (Capped between [min_temperature]C and [max_temperature]C).\n\nNote that the cooling unit in this air alarm can not go below [MIN_TEMPERATURE - T0C]C or above [MAX_TEMPERATURE - T0C]C by itself. ", "Thermostat Controls") as num|null
-		if(input_temperature==null)
-			return 1
+		// Clamp default inside [min_temperature, max_temperature] so tgui_input_number never crashes if max_temperature < 0.
+		var/default_temp = clamp(0, min_temperature, max_temperature)
+		var/input_temperature = tgui_input_number(usr, "What temperature (in C) would you like the system to target? (Capped between [min_temperature]C and [max_temperature]C).\n\nNote that the cooling unit in this air alarm can not go below [MIN_TEMPERATURE - T0C]C or above [MAX_TEMPERATURE - T0C]C by itself. ", "Thermostat Controls", default_temp, max_temperature, min_temperature, round_value = FALSE)
+		if(isnull(input_temperature) || !can_act(usr) || !ui || ui.status != UI_INTERACTIVE)
+			return TRUE
 		input_temperature = round(clamp(input_temperature, min_temperature, max_temperature) + T0C, 0.01)
 		set_temperature(input_temperature)
-		return 1
+		return TRUE
 
 	if(!buttonCheck(usr))
 		to_chat(usr, "<span class='warning'>It's locked!</span>")
-		return 1
+		return TRUE
 
-	if(href_list["rcon"])
-		rcon_setting = text2num(href_list["rcon"])
-		//propagate to other AAs in the area
-		var/area/this_area = get_area(src)
-		for (var/obj/machinery/alarm/AA in this_area)
-			if ( !(AA.stat & (NOPOWER|BROKEN|FORCEDISABLE)) && !AA.shorted)
-				AA.rcon_setting = rcon_setting
-		return 1
+	switch(action)
+		if("rcon")
+			rcon_setting = text2num(params["rcon"])
+			//propagate to other AAs in the area
+			var/area/this_area = get_area(src)
+			for (var/obj/machinery/alarm/AA in this_area)
+				if ( !(AA.stat & (NOPOWER|BROKEN|FORCEDISABLE)) && !AA.shorted)
+					AA.rcon_setting = rcon_setting
+		if("command")
+			var/device_id = params["id_tag"]
+			var/command = params["command"]
+			if(command in XGM.gases)
+				var/val = text2num(params["val"])
+				send_signal(device_id, list(command+"_scrub" = val ))
+			else
+				switch(command)
+					if( "power",
+						"set_external_pressure",
+						"set_internal_pressure",
+						"checks",
+						"panic_siphon",
+						"scrubbing",
+						"direction")
+						var/val
+						if(!isnull(params["val"]))
+							val = text2num(params["val"])
+						else
+							var/newval = tgui_input_number(usr, "Enter new value", "Set value", 0, 100000, 0, round_value = FALSE)
+							if(isnull(newval) || !can_act(usr) || !buttonCheck(usr) || !ui || ui.status != UI_INTERACTIVE)
+								return TRUE
+							if(command == "set_external_pressure")
+								newval = clamp(newval, 0, 1000+ONE_ATMOSPHERE)
+							val = newval
 
-	if(href_list["command"])
-		var/device_id = href_list["id_tag"]
-		var/command = href_list["command"]
-		if(command in XGM.gases)
-			var/val=text2num(href_list["val"])
-			send_signal(device_id, list(command+"_scrub" = val ))
-		else
-			switch(href_list["command"])
-				if( "power",
-					"set_external_pressure",
-					"set_internal_pressure",
-					"checks",
-					"panic_siphon",
-					"scrubbing",
-					"direction")
-					var/val
-					if(href_list["val"])
-						val=text2num(href_list["val"])
+						// list(command = val) would use the text "command" as the key, not what the variable holds.
+						var/list/device_command = list()
+						device_command[command] = val
+						send_signal(device_id, device_command)
+
+					if("set_threshold")
+						var/env = params["env"]
+						var/threshold = text2num(params["var"])
+						var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
+						if(!isnum(threshold) || threshold < 1 || threshold > thresholds.len)
+							return TRUE
+						// Bound the prompt to the range set_threshold() itself clamps to, so the
+						// dialog cannot offer values the alarm would silently cut back.
+						var/threshold_max = AIR_ALARM_THRESHOLD_MAX_GAS
+						if(env == "temperature")
+							threshold_max = AIR_ALARM_THRESHOLD_MAX_TEMPERATURE
+						else if(env == "pressure")
+							threshold_max = AIR_ALARM_THRESHOLD_MAX_PRESSURE
+						var/newval = tgui_input_number(usr, "Enter [thresholds[threshold]] for [env]", "Alarm triggers", 0, threshold_max, -1, round_value = FALSE)
+						if (isnull(newval) || !can_act(usr) || !buttonCheck(usr) || !ui || ui.status != UI_INTERACTIVE)
+							return TRUE
+						set_threshold(env, threshold, newval, 1)
 					else
-						var/newval = input("Enter new value") as num|null
-						if(isnull(newval))
-							return 1
-						if(href_list["command"]=="set_external_pressure")
-							newval = clamp(newval, 0, 1000+ONE_ATMOSPHERE)
-						val = newval
+						return FALSE
+		if("reset_thresholds")
+			apply_preset(1) //just apply the preset without cycling
+		if("atmos_alarm")
+			set_alarm(1)
+		if("atmos_reset")
+			set_alarm(0)
+		if("enable_override")
+			var/area/this_area = get_area(src)
+			this_area.doors_overridden = 1
+			this_area.UpdateFirelocks()
+			update_icon()
+		if("disable_override")
+			var/area/this_area = get_area(src)
+			this_area.doors_overridden = 0
+			this_area.UpdateFirelocks()
+			update_icon()
+		if("mode")
+			mode = text2num(params["mode"])
+			apply_mode()
+		if("toggle_cycle_after_preset")
+			cycle_after_preset = !cycle_after_preset
+		if("preset")
+			if(params["preset"] in airalarm_presets)
+				preset_key = params["preset"]
+				apply_preset(!cycle_after_preset)
+		if("auto_suppress")
+			auto_suppress = !auto_suppress
+		else
+			return FALSE
 
-					send_signal(device_id, list(href_list["command"] = val ) )
-
-				if("set_threshold")
-					var/env = href_list["env"]
-					var/threshold = text2num(href_list["var"])
-					var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
-					var/newval = input("Enter [thresholds[threshold]] for [env]", "Alarm triggers", 0) as num|null
-					if (isnull(newval) || ..() || !buttonCheck(usr))
-						return 1
-					set_threshold(env, threshold, newval, 1)
-		return 1
-	if(href_list["reset_thresholds"])
-		apply_preset(1) //just apply the preset without cycling
-		return 1
-
-	if(href_list["atmos_alarm"])
-		set_alarm(1)
-		return 1
-
-	if(href_list["atmos_reset"])
-		set_alarm(0)
-		return 1
-
-	if(href_list["enable_override"])
-		var/area/this_area = get_area(src)
-		this_area.doors_overridden = 1
-		this_area.UpdateFirelocks()
-		update_icon()
-		return 1
-
-	if(href_list["disable_override"])
-		var/area/this_area = get_area(src)
-		this_area.doors_overridden = 0
-		this_area.UpdateFirelocks()
-		update_icon()
-		return 1
-
-	if(href_list["mode"])
-		mode = text2num(href_list["mode"])
-		apply_mode()
-		return 1
-
-	if(href_list["toggle_cycle_after_preset"])
-		cycle_after_preset = !cycle_after_preset
-		return 1
-
-	if(href_list["preset"])
-		if(href_list["preset"] in airalarm_presets)
-			preset_key = href_list["preset"]
-			apply_preset(!cycle_after_preset)
-		return 1
-
-	if(href_list["auto_suppress"])
-		auto_suppress = !auto_suppress
-		return 1
+	return TRUE
 
 /obj/machinery/alarm/attackby(obj/item/W as obj, mob/user as mob)
 	src.add_fingerprint(user)
@@ -1207,7 +1199,7 @@ var/global/list/air_alarms = list()
 					if(allowed(user) && !wires.IsIndexCut(AALARM_WIRE_IDSCAN))
 						locked = !locked
 						to_chat(user, "<span class='notice'>You [ locked ? "lock" : "unlock"] the Air Alarm interface.</span>")
-						nanomanager.update_uis(src)
+						SStgui.update_uis(src)
 					else
 						to_chat(user, "<span class='warning'>Access denied.</span>")
 			return ..() //Sanity
@@ -1280,12 +1272,10 @@ var/global/list/air_alarms = list()
 	if (buildstage < 1)
 		to_chat(user, "<span class='info'>The circuit is missing.</span>")
 
-/obj/machinery/alarm/wirejack(var/mob/living/silicon/pai/P)
-	if(..())
-		locked = !locked
-		update_icon()
-		return 1
-	return 0
+/obj/machinery/alarm/wirejack_act(var/mob/living/silicon/pai/P)
+	locked = !locked
+	update_icon()
+	return TRUE
 
 /obj/machinery/alarm/is_in_range(var/mob/user)
 	if(!..())
@@ -1778,3 +1768,4 @@ var/global/list/firealarms = list() //shrug
 	if(avg_divide)
 		return avg_temp / avg_divide
 	return T0C
+

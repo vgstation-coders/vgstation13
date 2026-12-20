@@ -26,13 +26,18 @@
 	var/total_time = 0
 
 /obj/item/device/law_planner/attack_self(mob/user)
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/item/device/law_planner/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/item/device/law_planner/tgui_interact(mob/user, datum/tgui/ui)
 	if(user.stat && !isAdminGhost(user))
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "LawPlanner", "Law Planning Frame")
+		ui.open()
+		ui.set_autoupdate(TRUE)
 
-	// this is the data which will be sent to the ui
+/obj/item/device/law_planner/ui_data(mob/user)
 	var/list/data = list()
 	data["timer"] = total_time
 	data["announce"] = announce
@@ -42,54 +47,54 @@
 	if(upload_crimes)
 		data["perp"] = upload_crimes.fields["name"]
 	data["crimes"] = english_list(rapsheet)
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "lawplanner.tmpl", "Law Planning Frame", 520, 500)
-		ui.set_initial_data(data)
-		ui.open()
-		ui.set_auto_update(1)
-
-/obj/item/device/law_planner/Topic(href, href_list)
-	if(..(href, href_list))
+/obj/item/device/law_planner/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
 		return
 
 	var/datum/law/L
-	if(href_list["assault"])
-		L = findlaw(LAW_ASSAULT,text2num(href_list["assault"]))
-	else if(href_list["damage"])
-		L = findlaw(LAW_DAMAGE,text2num(href_list["damage"]))
-	else if(href_list["theft"])
-		L = findlaw(LAW_THEFT,text2num(href_list["theft"]))
-	else if(href_list["contraband"])
-		L = findlaw(LAW_CONTRABAND,text2num(href_list["contraband"]))
-	else if(href_list["trespass"])
-		L = findlaw(LAW_TRESPASS,text2num(href_list["trespass"]))
-	else if(href_list["escape"])
-		L = findlaw(LAW_ESCAPE,text2num(href_list["escape"]))
-	else if(href_list["insubordination"])
-		L = findlaw(LAW_INSUB,text2num(href_list["insubordination"]))
+	if(action == "assault")
+		L = findlaw(LAW_ASSAULT, text2num(params["assault"]))
+	else if(action == "damage")
+		L = findlaw(LAW_DAMAGE, text2num(params["damage"]))
+	else if(action == "theft")
+		L = findlaw(LAW_THEFT, text2num(params["theft"]))
+	else if(action == "contraband")
+		L = findlaw(LAW_CONTRABAND, text2num(params["contraband"]))
+	else if(action == "trespass")
+		L = findlaw(LAW_TRESPASS, text2num(params["trespass"]))
+	else if(action == "escape")
+		L = findlaw(LAW_ESCAPE, text2num(params["escape"]))
+	else if(action == "insubordination")
+		L = findlaw(LAW_INSUB, text2num(params["insubordination"]))
 
-	switch(href_list["toggle"])
-		if("announce")
-			announce = !announce
-		if("starttimer")
-			start_timer = !start_timer
-		if("timearrest")
-			time_arrest = !time_arrest
+	if(action == "toggle")
+		switch(params["toggle"])
+			if("announce")
+				announce = !announce
+			if("starttimer")
+				start_timer = !start_timer
+			if("timearrest")
+				time_arrest = !time_arrest
+		return TRUE
 
-	switch(href_list["clear"])
-		if("record")
-			upload_crimes = null
-		if("rapsheet")
-			rapsheet.Cut()
-			total_time = 0
-		if("arresttime")
-			timing = 0
+	if(action == "clear")
+		switch(params["clear"])
+			if("record")
+				upload_crimes = null
+			if("rapsheet")
+				rapsheet.Cut()
+				total_time = 0
+			if("arresttime")
+				timing = 0
+		return TRUE
 
 	if(!L)
-		updateUsrDialog()
-		return 1
+		// NanoUI refreshed the window when no law matched (updateUsrDialog()) and
+		// did not touch the rapsheet; keep both halves of that.
+		return TRUE
 	rapsheet += initial(L.name)
 	total_time += initial(L.penalty)
 	if(initial(L.death))
@@ -97,9 +102,8 @@
 
 	if(initial(L.demotion))
 		visible_message("[bicon(src)] <B>\The [src]</B> beeps, \"This inmate is eligible for demotion.\"")
-	updateUsrDialog()
-	return 1
 
+	return TRUE
 
 /obj/item/device/law_planner/proc/announce()
 	visible_message("[bicon(src)] <B>\The [src]</B> beeps, \"Charges: [english_list(rapsheet)].\"")

@@ -159,6 +159,10 @@
 		SStgui.on_close(src)
 		if(user.client)
 			terminate_byondui_elements()
+	// The old NanoUI close released the machine; keep that so a machine is not
+	// left attached to a mob that no longer has its window.
+	if(user && user.machine == src_object)
+		user.unset_machine()
 	state = null
 	qdel(src)
 
@@ -222,7 +226,7 @@
 		return
 	if(!COOLDOWN_FINISHED(src, refresh_cooldown))
 		refreshing = TRUE
-		add_timer(new /callback(src, PROC_REF(send_full_update), custom_data, force), COOLDOWN_TIMELEFT(src, refresh_cooldown), TIMER_UNIQUE)
+		addtimer(new /callback(src, PROC_REF(send_full_update), custom_data, force), COOLDOWN_TIMELEFT(src, refresh_cooldown), TIMER_UNIQUE)
 		return
 	refreshing = FALSE
 	var/should_update_data = force || status >= UI_UPDATE

@@ -181,7 +181,7 @@
 
 	switch (species)
 		if("Human", "Unathi", "Diona", "Mushroom")
-			var/new_hair = input(user, "Choose your character's hair colour:", "Character Preference", rgb(r_hair, g_hair, b_hair)) as color|null
+			var/new_hair = input(user, "Choose your character's hair colour:", "Character Preference", rgb(r_hair.setting, g_hair.setting, b_hair.setting)) as color|null
 			if(new_hair)
 				r_hair.setting = hex2num(copytext(new_hair, 2, 4))
 				g_hair.setting = hex2num(copytext(new_hair, 4, 6))
@@ -195,7 +195,7 @@
 				to_chat(user,"<span class='notice'>Your hair will now be [new_hair_vox] in color.</span>")
 
 		if("Insectoid")
-			var/carapace = input(user, "Choose your character's carapace colour, color values will be adjusted to 0-80 red, 0-50 green and 0-35 blue:", "Character Preference", rgb(r_hair, g_hair, b_hair)) as color|null
+			var/carapace = input(user, "Choose your character's carapace colour, color values will be adjusted to 0-80 red, 0-50 green and 0-35 blue:", "Character Preference", rgb(r_hair.setting, g_hair.setting, b_hair.setting)) as color|null
 			if(carapace)
 				var/list/carapace_color = list(hex2num(copytext(carapace, 2, 4)), hex2num(copytext(carapace, 4, 6)), hex2num(copytext(carapace, 6, 8)))
 				var/datum/species/species_datum = all_species[species]
@@ -301,7 +301,6 @@
 		b_facial.setting = colours[3]
 
 /datum/preference_setting/string/f_style/proc/input_facial_hair_color(var/mob/user)
-	message_admins("begin input facial hair colour")
 	var/species = parent.get_pref(/datum/preference_setting/string/species)
 	var/datum/preference_setting/numerical/r_facial = parent.get_pref_datum(/datum/preference_setting/numerical/r_facial)
 	var/datum/preference_setting/numerical/g_facial = parent.get_pref_datum(/datum/preference_setting/numerical/g_facial)
@@ -335,7 +334,7 @@
 		if ("next_facehair_style")
 			setting = next_list_item(setting, valid_sprite_accessories(facial_hair_styles_list, null, species)) //gender intentionally left null so speshul snowflakes can cross-hairdress
 			parent.ShowChoices(user)
-		if("next_facehair_style")
+		if("previous_facehair_style")
 			setting = previous_list_item(setting, valid_sprite_accessories(facial_hair_styles_list, null, species))
 			parent.ShowChoices(user)
 		if("input_facial_hair_color")
@@ -491,6 +490,9 @@
 	else
 		setting = input("Please select a species", "Character Generation", null) in playable_species
 	if(prev_species != setting)
+		//A species without robotic body sprites cannot keep an FBP core.
+		parent.drop_unsupported_fbp_core(setting)
+
 		//grab one of the valid hair styles for the newly chosen species
 		var/list/valid_hairstyles = valid_sprite_accessories(hair_styles_list, gender, setting, HAIRSTYLE_CANTRIP)
 		var/datum/preference_setting/h_style = parent.get_pref_datum(/datum/preference_setting/string/h_style)
@@ -666,7 +668,7 @@
 
 /datum/preference_setting/enum/organ_data/sanitize_setting(var/new_setting)
 	. = ..()
-	parent.organ_data[sql_name] = setting
+	parent.organ_data[sql_name] = .
 
 /datum/preference_setting/enum/organ_data/limb_left_arm
 	name = "Left Arm"
@@ -710,6 +712,27 @@
 	name = "Right Foot"
 	sql_name = LIMB_RIGHT_FOOT
 	enabled = TRUE
+
+
+/datum/preference_setting/enum/organ_data/limb_chest
+	name = "Chest"
+	sql_name = LIMB_CHEST
+	enabled = TRUE
+	allowed_values = list(null, "cyborg")
+
+
+/datum/preference_setting/enum/organ_data/limb_groin
+	name = "Groin"
+	sql_name = LIMB_GROIN
+	enabled = TRUE
+	allowed_values = list(null, "cyborg")
+
+
+/datum/preference_setting/enum/organ_data/limb_head
+	name = "Head"
+	sql_name = LIMB_HEAD
+	enabled = TRUE
+	allowed_values = list(null, "cyborg")
 
 /datum/preference_setting/enum/organ_data/organ
 	enabled = FALSE

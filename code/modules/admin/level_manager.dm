@@ -2,6 +2,8 @@
 	var/mob/user
 	var/datum/station_holomap/active_holomap = null
 	var/active_holomap_z = null  // Only tracks holomaps (z <= 6), not MindUI
+	var/acting = 0 // Actions still running, such as one waiting on its prompts
+	var/closed = FALSE // The window was closed: delete once no action is running
 
 /datum/level_manager/New(mob/M)
 	user = M
@@ -23,6 +25,13 @@
 		ui = new(user, src, "LevelManager")
 		ui.set_autoupdate(TRUE)
 		ui.open()
+
+// Each open of the verb makes a new manager, so closing its window ends it, and takes its holomap off the screen
+/datum/level_manager/ui_close(mob/user)
+	..()
+	closed = TRUE
+	if(!acting) // Otherwise the action deletes it when it finishes its prompts
+		qdel(src)
 
 /datum/level_manager/ui_data(mob/user)
 	var/list/data = list()
@@ -112,7 +121,13 @@
 	. = ..()
 	if(.)
 		return
+	acting++
+	. = handle_act(action, params) // A runtime in it ends only handle_act, so this still counts it done
+	acting--
+	if(closed && !acting && !gcDestroyed)
+		qdel(src)
 
+/datum/level_manager/proc/handle_act(action, list/params)
 	switch(action)
 		if("jump")
 			var/datum/virtual_z/V = locate(params["ref"])
@@ -457,7 +472,7 @@
 
 				if("Load Map Element")
 					// Get list of available map elements
-					var/list/map_element_types = subtypesof(/datum/map_element) - /datum/map_element/dungeon - /datum/map_element/ruin - /datum/map_element/fixedvault
+					var/list/map_element_types = subtypesof(/datum/map_element) - /datum/map_element/dungeon - /datum/map_element/ruin - /datum/map_element/fixedvault - /datum/map_element/resident_camp
 					var/list/map_element_names = list()
 					for(var/path in map_element_types)
 						var/datum/map_element/ME = path
@@ -505,9 +520,9 @@
 							"Requires Natural Bluespace Crystals" = VZ_TELEPORTATION_EXPENSIVE,
 							"Forbidden" = VZ_TELEPORTATION_FORBIDDEN
 						)
-						teleport_choice = input(usr, "Select teleportation setting for the vLevel:", "Teleportation Setting") as null|anything in teleport_options
-						if(!teleport_choice)
-							teleport_choice = VZ_TELEPORTATION_FORBIDDEN
+						// input() gives the key; the setting is its value
+						var/teleport_key = input(usr, "Select teleportation setting for the vLevel:", "Teleportation Setting") as null|anything in teleport_options
+						teleport_choice = teleport_key ? teleport_options[teleport_key] : VZ_TELEPORTATION_FORBIDDEN
 
 						// GPS allowance
 						if(alert(usr, "Allow regular GPS functions in this vLevel?", "GPS Functionality", "Yes", "No") == "Yes")
@@ -680,9 +695,9 @@
 							"Requires Natural Bluespace Crystals" = VZ_TELEPORTATION_EXPENSIVE,
 							"Forbidden" = VZ_TELEPORTATION_FORBIDDEN
 						)
-						teleport_choice = input(usr, "Select teleportation setting for the vLevel:", "Teleportation Setting") as null|anything in teleport_options
-						if(!teleport_choice)
-							teleport_choice = VZ_TELEPORTATION_FORBIDDEN
+						// input() gives the key; the setting is its value
+						var/teleport_key = input(usr, "Select teleportation setting for the vLevel:", "Teleportation Setting") as null|anything in teleport_options
+						teleport_choice = teleport_key ? teleport_options[teleport_key] : VZ_TELEPORTATION_FORBIDDEN
 
 						// GPS allowance
 						if(alert(usr, "Allow regular GPS functions in this vLevel?", "GPS Functionality", "Yes", "No") == "Yes")

@@ -35,7 +35,7 @@ var/datum/subsystem/pathfinder/SSpathfinder
 		while(flow[free])
 			CHECK_TICK
 			free = (free % lcount) + 1
-		var/t = add_timer(new /callback(src, nameof(src::toolong()), free), 15 SECONDS)
+		var/t = addtimer(new /callback(src, nameof(src::toolong()), free), 15 SECONDS, TIMER_STOPPABLE)
 		flow[free] = t
 		flow[t] = M
 		return free
@@ -47,6 +47,6 @@ var/datum/subsystem/pathfinder/SSpathfinder
 	found(l)
 
 /datum/flowcache/proc/found(l)
-	del_timer(flow[l])
+	deltimer(flow[l])
 	flow[l] = null
 	run -= 1

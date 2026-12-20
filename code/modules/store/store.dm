@@ -53,6 +53,7 @@ var/global/datum/store/centcomm_store
 				linked_db = DB
 				break
 
+/// Returns 1 if bought, 0 if the charge failed, or -1 if the order was refused (the user has been told why)
 /datum/store/proc/PlaceOrder(var/mob/living/user, var/itemName, var/obj/machinery/computer/merch/merchcomp)
 	// Get our item, first.
 	var/datum/storeitem/item
@@ -62,13 +63,15 @@ var/global/datum/store/centcomm_store
 			if(i.name == itemName)
 				item = i
 				break
-	ASSERT(item)
+	if(!item)
+		to_chat(user, "<span class='warning'>That item isn't sold here.</span>")
+		return -1
 	if(item.stock == 0)
 		to_chat(user, "<span class='warning'>That item is sold out.</span>")
-		return
+		return -1
 	if(!item.available_to_user(user))
 		to_chat(user, "<span class='warning'>That item is not available to you.</span>")
-		return
+		return -1
 	// Try to deduct funds.
 	if(!charge(user,item.cost,item,merchcomp))
 		return 0

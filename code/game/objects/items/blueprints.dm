@@ -453,6 +453,7 @@ these cannot rename rooms that are in by default BUT can rename rooms that are c
 		T.turf_flags |= SHUTTLE_TURF
 
 	chosen.linked_areas |= newarea
+	chosen.recount_floor_tiles() // A bigger ship is a heavier one
 
 	ghostteleportlocs[newarea.name] = newarea
 

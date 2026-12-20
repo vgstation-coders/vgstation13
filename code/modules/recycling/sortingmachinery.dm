@@ -146,9 +146,6 @@ var/list/tagger_locations = list()
 		if(trunk)
 			trunk.linked = src	// link the pipe trunk to self
 
-/obj/machinery/disposal/deliveryChute/ui_interact()
-	return
-
 /obj/machinery/disposal/deliveryChute/update_icon()
 	return
 
@@ -206,6 +203,10 @@ var/list/tagger_locations = list()
 	sleep(10)
 	playsound(src, 'sound/machines/disposalflush.ogg', 50, 0, 0)
 	sleep(5) // wait for animation to finish
+
+	if(gcDestroyed) // Destroy() has already emptied it
+		qdel(H)
+		return
 
 	H.init(src)	// copy the contents of disposer to holder
 	num_contents=0

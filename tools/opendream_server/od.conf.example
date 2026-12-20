@@ -1,0 +1,43 @@
+# Settings for the vgstation13 OpenDream server scripts. Uncomment to change a default.
+# Plain KEY=value lines; values may be quoted.
+# The supervisor reads this each time it starts the server, so changes take effect at the next restart; the updater
+# reads it at each run.
+
+# What the updater tracks.
+#OD_REPO="https://github.com/vgstation-coders/OpenDream.git"
+#OD_BRANCH="master"
+#VG_REPO="https://github.com/vgstation-coders/vgstation13.git"
+#VG_BRANCH="Bleeding-Edge"
+
+# Game port players connect to (UDP, plus the TCP status/download endpoint) and the loopback-only world topic port.
+#OD_PORT=1212
+#OD_TOPIC_PORT=25567
+
+# Watchdog: poll the world every POLL_INTERVAL seconds, waiting TOPIC_TIMEOUT for an answer. HANG_FAILURES
+# missed polls in a row after the world has answered once is a hang; no answer within BOOT_TIMEOUT seconds
+# of starting is a failed boot. Both get the server killed and restarted.
+#POLL_INTERVAL=20
+#TOPIC_TIMEOUT=15
+#HANG_FAILURES=6
+#BOOT_TIMEOUT=1800
+
+# An update that's waiting for the round to end goes live anyway once nobody has been online for this many
+# seconds: an empty lobby never starts the round the game waits for.
+#EMPTY_UPDATE_RESTART=300
+
+# A run that never answers a topic and exits within QUICK_EXIT_SECONDS (or hits BOOT_TIMEOUT) is a failed boot.
+# After FAILED_BOOTS_BEFORE_ROLLBACK of them in a row, the server goes back to the previous release.
+#QUICK_EXIT_SECONDS=300
+#FAILED_BOOTS_BEFORE_ROLLBACK=3
+
+# After FAILED_BUILDS_BEFORE_SKIP failed builds of the same commits in a row, the updater skips them until new
+# ones arrive. Before that it tries again at its next run, in case a download (submodules, NuGet) failed.
+#FAILED_BUILDS_BEFORE_SKIP=3
+
+# Compile every map in code/datums/next_map.dm, so players can vote for the next one. It takes up to a
+# minute and 50 MB per map and release (there are about 20 maps). 0 turns it off: from the next release on, the
+# game always runs the map in vgstation13.dme.
+#BUILD_VOTE_MAPS=1
+
+#KEEP_SERVER_LOGS=50
+#KEEP_UPDATE_LOGS=30

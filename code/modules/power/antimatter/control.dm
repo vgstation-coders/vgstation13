@@ -1,3 +1,7 @@
+// Safety cap on the injection strength. Bleeding-Edge's prompt only floored the value, so there
+// was no upper bound before; this one is new and is applied where the value is stored.
+#define AME_MAX_FUEL_INJECTION 100000
+
 /obj/machinery/power/am_control_unit
 	name = "antimatter control unit"
 	desc = "This device injects antimatter into connected shielding units. Wrench the device to set it up."
@@ -341,28 +345,31 @@
 /obj/machinery/power/am_control_unit/interact(mob/user)
 	if((get_dist(src, user) > 1) || (stat & (FORCEDISABLE|BROKEN|NOPOWER)))
 		if(!istype(user, /mob/living/silicon/ai))
-			user.unset_machine()
-			user << browse(null, "window=AMcontrol")
+			SStgui.close_user_uis(user, src)
 			return
-	return ui_interact(user)
+	return tgui_interact(user)
 
-
-
-/obj/machinery/power/am_control_unit/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/power/am_control_unit/tgui_interact(mob/user, datum/tgui/ui)
 	if(!user)
 		return
 
-	var/list/fueljar_data=null
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Ame", "Antimatter Control Unit")
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/power/am_control_unit/ui_data(mob/user)
+	var/list/fueljar_data = null
 	if(fueljar)
-		fueljar_data=list(
-			"fuel"=fueljar.fuel,
-			"fuel_max"=fueljar.fuel_max,
-			"injecting"=fuel_injection
+		fueljar_data = list(
+			"fuel" = fueljar.fuel,
+			"fuel_max" = fueljar.fuel_max,
+			"injecting" = fuel_injection
 		)
 
 	var/list/data = list(
 		"active" = active,
-		//"stability" = stability,
 		"linked_shields" = linked_shielding.len,
 		"linked_cores" = linked_cores.len,
 		"efficiency" = reported_core_efficiency,
@@ -372,66 +379,53 @@
 		"siliconUser" = istype(user, /mob/living/silicon),
 	)
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new one
-		ui = new(user, src, ui_key, "ame.tmpl", "Antimatter Control Unit", 500, data["siliconUser"] ? 465 : 390)
-		// When the UI is first opened this is the data it will use
-		ui.set_initial_data(data)
-		ui.open()
-		// Auto update every Master Controller tick
-		ui.set_auto_update(1)
+	return data
 
+/// Stores a new injection strength. The prompt blocks, so the gate is run again: the user may
+/// have died or the machine lost power while it was open.
+/obj/machinery/power/am_control_unit/proc/apply_fuel_injection(var/mob/user, var/newval)
+	if(!can_act(user))
+		return FALSE
+	fuel_injection = clamp(round(newval), 1, AME_MAX_FUEL_INJECTION)
+	return TRUE
 
-/obj/machinery/power/am_control_unit/Topic(href, href_list)
-	if(..())
-		return 1
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
-	//Ignore input if we are broken or guy is not touching us, AI can control from a ways away
+/obj/machinery/power/am_control_unit/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
-		usr.unset_machine()
-		usr << browse(null, "window=AMcontrol")
-		return
+		SStgui.close_user_uis(usr, src)
+		return TRUE
 
-	if(href_list["close"])
-		usr << browse(null, "window=AMcontrol")
-		usr.unset_machine()
-		return
+	switch(action)
+		if("togglestatus")
+			toggle_power()
+			message_admins("AME toggled [active?"on":"off"] by [usr.real_name] ([usr.key]) at ([x],[y],[z] - <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[x];Y=[y];Z=[z]'>JMP</a>)",0,1)
+		if("refreshicons")
+			update_shield_icons = 2
+		if("ejectjar")
+			if(fueljar)
+				message_admins("AME fuel jar ejected by [usr.real_name] ([usr.key]) at ([x],[y],[z] - <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[x];Y=[y];Z=[z]'>JMP</a>)",0,1)
+				fueljar.forceMove(src.loc)
+				fueljar = null
+				overlays.len = 0
+				playsound(src, 'sound/machines/click.ogg', 50, 1)
+		if("set_strength")
+			// No prompt bound here, as in Bleeding-Edge: the value is clamped to
+			// AME_MAX_FUEL_INJECTION where it is stored.
+			var/newval = input(usr, "Enter new injection strength") as num|null
+			if(isnull(newval))
+				SStgui.update_uis(src)
+				return FALSE
+			// The prompt blocks: the user or the machine may have changed since the gate ran.
+			if(!apply_fuel_injection(usr, newval))
+				return TRUE
+			message_admins("AME injection strength set to [fuel_injection] by [usr.real_name] ([usr.key]) at ([x],[y],[z] - <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[x];Y=[y];Z=[z]'>JMP</a>)",0,1)
+		else
+			return FALSE
 
-	if(href_list["togglestatus"])
-		toggle_power()
-		message_admins("AME toggled [active?"on":"off"] by [usr.real_name] ([usr.key]) at ([x],[y],[z] - <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[x];Y=[y];Z=[z]'>JMP</a>)",0,1)
-
-	if(href_list["refreshicons"])
-		update_shield_icons = 2 // Fuck it
-
-	if(href_list["ejectjar"])
-		if(fueljar)
-			message_admins("AME fuel jar ejected by [usr.real_name] ([usr.key]) at ([x],[y],[z] - <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[x];Y=[y];Z=[z]'>JMP</a>)",0,1)
-			fueljar.forceMove(src.loc)
-			fueljar = null
-			overlays.len = 0
-			playsound(src, 'sound/machines/click.ogg', 50, 1)
-			//fueljar.control_unit = null currently it does not care where it is
-			//update_icon() when we have the icon for it
-
-	if(href_list["set_strength"])
-		var/newval = input("Enter new injection strength") as num|null
-		if(isnull(newval))
-			updateDialog()
-			return
-		fuel_injection=newval
-		fuel_injection=max(1,fuel_injection)
-		message_admins("AME injection strength set to [fuel_injection] by [usr.real_name] ([usr.key]) at ([x],[y],[z] - <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[x];Y=[y];Z=[z]'>JMP</a>)",0,1)
-
-	if(href_list["refreshstability"])
-		check_core_stability()
-
-	updateDialog()
-	return 1
+	return TRUE
 
 /obj/machinery/power/am_control_unit/npc_tamper_act(mob/living/L)
 	if(prob(50)) //Toggle on/off

@@ -1489,6 +1489,14 @@
 	},
 /turf/simulated/floor,
 /area/crew_quarters/bar)
+"ef" = (
+/obj/effect/landmark/unit_test_bottom_left,
+/turf/simulated/floor,
+/area/crew_quarters/bar)
+"eg" = (
+/obj/effect/landmark/unit_test_top_right,
+/turf/simulated/floor,
+/area/crew_quarters/bar)
 "fP" = (
 /obj/structure/shuttle/diag_wall/smooth{
 	dir = 4
@@ -22882,7 +22890,7 @@ aM
 aM
 aM
 aM
-aM
+ef
 aM
 aM
 aM
@@ -24490,7 +24498,7 @@ aM
 aH
 aM
 aM
-aM
+eg
 aM
 aM
 aM

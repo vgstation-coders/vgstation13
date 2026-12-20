@@ -63,7 +63,7 @@
 
 ////////////////////////////////////////////////////////////////
 
-#include "defficiency/areas.dm" // Areas
+// Areas: defficiency/areas.dm is ticked in vgstation13.dme, because shared code and other maps use them.
 
 #include "defficiency/jobs.dm"
 

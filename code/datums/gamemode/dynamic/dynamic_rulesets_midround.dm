@@ -271,24 +271,34 @@
 			living_players -= player//we don't autotator people with roles already
 
 /datum/dynamic_ruleset/midround/autotraitor/ready(var/forced = 0)
+	// Even a forced run needs somebody to turn, or the threat is spent on nothing (dynamic.dm:563-568).
+	if(!living_players.len)
+		if(forced)
+			message_admins("DYNAMIC MODE: [name] has no eligible candidates (AIs, MoMMIs, xenos, animals, antags and CentComm staff are excluded).")
+		return 0
 	if (forced)
 		return ..()
 	var/player_count = mode.living_players.len
+	var/candidate_count = living_players.len
 	var/antag_count = mode.living_antags.len
 	var/max_traitors = round(player_count / 10) + 1
-	if(required_candidates > player_count)
+	if(required_candidates > candidate_count)
 		return 0
 	if(antag_count < max_traitors && prob(mode.midround_threat_level))//adding traitors if the antag population is getting low
 		return ..()
 	return 0
 
 /datum/dynamic_ruleset/midround/autotraitor/choose_candidates()
+	if(!living_players.len)
+		return FALSE
 	var/mob/M = pick(living_players)
 	assigned += M
 	living_players -= M
 	return (assigned.len > 0)
 
 /datum/dynamic_ruleset/midround/autotraitor/execute()
+	if(!assigned.len)
+		return 0
 	var/mob/M = pick(assigned)
 	var/datum/role/traitor/newTraitor = new
 	newTraitor.AssignToRole(M.mind,1)

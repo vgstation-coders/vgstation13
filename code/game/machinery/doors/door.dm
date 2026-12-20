@@ -455,8 +455,8 @@ var/list/all_doors = list()
 			if(A.dir != get_dir(arcane_linked_door, goodturf))
 				A.dir = get_dir(arcane_linked_door, goodturf)
 
-/obj/machinery/door/CanPathPass(var/obj/item/weapon/card/id/ID)
-	return !density || check_access(ID)
+/obj/machinery/door/CanPathPass(var/obj/item/weapon/card/id/ID, var/to_dir, var/atom/movable/path_caller, var/no_id = FALSE)
+	return !density || (!no_id && check_access(ID))
 
 
 /obj/machinery/door/emp_act(severity)
@@ -505,6 +505,11 @@ var/list/all_doors = list()
 	..()
 	update_nearby_tiles(T)
 	update_nearby_tiles()
+
+// The turfs around us may not have been in place when we moved
+/obj/machinery/door/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	if(istype(loc, /turf/simulated))
+		update_nearby_tiles()
 
 /obj/machinery/door/proc/update_heat_protection(var/turf/simulated/source)
 	if(istype(source))

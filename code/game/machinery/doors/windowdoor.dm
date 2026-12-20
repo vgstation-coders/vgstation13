@@ -102,8 +102,8 @@
 	return TRUE
 
 //used by the pathfinder to determine if the turf the door is on is passable
-/obj/machinery/door/window/CanPathPass(var/obj/item/weapon/card/id/ID, var/to_dir)
-	return !density || (dir != to_dir) || check_access(ID)
+/obj/machinery/door/window/CanPathPass(var/obj/item/weapon/card/id/ID, var/to_dir, var/atom/movable/path_caller, var/no_id = FALSE)
+	return !density || (dir != to_dir) || (!no_id && check_access(ID))
 
 /obj/machinery/door/window/open()
 	if(!density) //it's already open you silly cunt
@@ -346,12 +346,11 @@
 		electronics.forceMove(loc)
 		electronics = null
 
-/obj/machinery/door/window/wirejack(var/mob/living/silicon/pai/P)
-	if(..())
-		if (!density)
-			return close()
-		else
-			return open()
+/obj/machinery/door/window/wirejack_act(var/mob/living/silicon/pai/P)
+	if (!density)
+		return close()
+	else
+		return open()
 
 /obj/machinery/door/window/clockworkify()
 	GENERIC_CLOCKWORK_CONVERSION(src, /obj/machinery/door/window/clockwork, BRASS_WINDOOR_GLOW)
