@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- rscadd: Each Odyssey round now takes place in a sector with its own conditions,
+    listed in the roundstart status summary.
