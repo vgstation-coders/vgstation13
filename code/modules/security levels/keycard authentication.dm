@@ -87,10 +87,9 @@ var/global/list/obj/machinery/keycard_auth/authenticators = list()
 
 	user.set_machine(src)
 
-	var/dat = {"This device is used to trigger some high security events. It requires the simultaneous swipe of two high-level ID cards.
-		<br><hr><br>"}
+	var/dat = "This device is used to trigger some high security events. It requires the simultaneous swipe of two high-level ID cards.<br><hr>"
 	if(screen == 1)
-		dat += {"Select an event to trigger:<br>
+		dat += {"Select an event to trigger:<br><br>
 			<A href='?src=\ref[src];triggerevent=Rainbow alert'>Rainbow alert</A><br>
 			<A href='?src=\ref[src];triggerevent=Red alert'>Red alert</A><br><br>"}
 		if((get_security_level() in list("red", "delta")))
@@ -238,13 +237,13 @@ var/global/list/obj/machinery/keycard_auth/authenticators = list()
 			if(config.progressive_department_access)
 				for(var/mob/M in player_list)
 					if(!istype(M,/mob/new_player) && M.client)
-						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned department area access requirements revoked.</span>")
+						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned department area access requirements readded.</span>")
 						M << 'sound/vox/_dadeda.wav'
 				feedback_inc("alert_keycard_auth_deptGrant",1)
 			else
 				for(var/mob/M in player_list)
 					if(!istype(M,/mob/new_player) && M.client)
-						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned department area access requirements readded.</span>")
+						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned department area access requirements revoked.</span>")
 						M << 'sound/vox/_dadeda.wav'
 				feedback_inc("alert_keycard_auth_deptRevoke",1)
 		if("Toggle Unmanned Access")
@@ -252,13 +251,13 @@ var/global/list/obj/machinery/keycard_auth/authenticators = list()
 			if(config.progressive_access)
 				for(var/mob/M in player_list)
 					if(!istype(M,/mob/new_player) && M.client)
-						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned area access requirements revoked.</span>")
+						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned area access requirements readded.</span>")
 						M << 'sound/vox/_dadeda.wav'
 				feedback_inc("alert_keycard_auth_deptGrant",1)
 			else
 				for(var/mob/M in player_list)
 					if(!istype(M,/mob/new_player) && M.client)
-						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned area access requirements readded.</span>")
+						to_chat(M, "<font size=4 color='red'>Attention!</font><br><span class='red'>All unmanned area access requirements revoked.</span>")
 						M << 'sound/vox/_dadeda.wav'
 				feedback_inc("alert_keycard_auth_deptRevoke",1)
 
