@@ -49,12 +49,12 @@
 	//to_chat(src,"Breath mole difference: [current_breath_moles - last_breath_moles]")
 	// if the air pressure is below a fifth of average or above five times average
 	// and the differential between the last breath's pressure basically instantly goes to it from average
-	if(current_breath_moles - last_breath_moles < (BREATH_MOLES * -4) / 5 && current_breath_moles < BREATH_MOLES / 5)
+	if(current_breath_moles < BREATH_MOLES / 5 && current_breath_moles - last_breath_moles < (BREATH_MOLES * -4) / 5)
 		//to_chat(src,"<span class='danger'>Low breath pressure damage.</span>")
 		differential_damage = unmix(current_breath_moles - last_breath_moles,-BREATH_MOLES,(BREATH_MOLES * -4) / 5)
-	if(current_breath_moles - last_breath_moles > BREATH_MOLES * 4 && current_breath_moles > BREATH_MOLES * 5)
+	else if(current_breath_moles > BREATH_MOLES * 5 && current_breath_moles - last_breath_moles > BREATH_MOLES * 4)
 		//to_chat(src,"<span class='danger'>High breath pressure damage.</span>")
-		differential_damage = unmix(current_breath_moles - last_breath_moles,BREATH_MOLES * 4,BREATH_MOLES * 5)
+		differential_damage = unmix(current_breath_moles - last_breath_moles,BREATH_MOLES * 5,BREATH_MOLES * 4)
 	//to_chat(src,"Air breath pressure differential damage: [differential_damage]")
 	if(differential_damage)
 		L.take_damage(differential_damage,differential_damage)
