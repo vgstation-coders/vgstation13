@@ -1,32 +1,21 @@
-// Native 32x32 Mech Modules master readout: health rail and battery segments only.
-// Geometry is quantised from the approved 64 px (2x) strip to the 32 px game button.
-// Native-resolution representability differences from that 2x reference:
-// - 25 px is odd, so it cannot be centred symmetrically on an even 32 px tile:
-//   the readout keeps 3 px on the left and 4 px on the right (both >= 1 px edge inset).
-// - The 2x shadow expands 1.5 native px past each rail end; at 1x it stays in the
-//   same 25 px envelope (rows above/below) instead of widening the rail or using
-//   half-pixel overhang.
-// - 1 px@2x caps and inner gutters are 0.5 native px. The caps become whole 1 px
-//   columns at both ends of the 25 px extent, leaving a 23 px interior track/fill.
-// - 10 two-native-px segments with 1 px gaps would need 29 px, not 25. The power
-//   rail therefore uses ten 1 px segments with 1 px gaps (19 px), centred 3 px
-//   inside the 25 px rail with the remaining space left as recessed rail.
+// Native 32x32 Mech Modules master readout: two thin vertical bars on the side edges.
+// Health is on the left, battery on the right. Both are 2 px wide, fill bottom to top,
+// and have a 1 px dark backing on the side facing the sprite. Each bar sits 1 px in
+// from the button edge, so the three columns used are x 2..4 and x 29..31.
 #define MECH_READOUT_UPDATE_INTERVAL (0.5 SECONDS)
 #define MECH_READOUT_HEALTH_CRITICAL 25
 #define MECH_READOUT_HEALTH_WARNING 50
 #define MECH_READOUT_CELL_LOW 15
-#define MECH_READOUT_LEFT 4
-#define MECH_READOUT_RIGHT 28
-#define MECH_READOUT_RAIL_LEFT 5
-#define MECH_READOUT_RAIL_RIGHT 27
-#define MECH_READOUT_HEALTH_Y 29
-#define MECH_READOUT_POWER_LEFT 4
-#define MECH_READOUT_POWER_RIGHT 28
-#define MECH_READOUT_CELL_Y 4
-#define MECH_READOUT_CELL_SEGMENTS 10
-#define MECH_READOUT_CELL_SEGMENT_WIDTH 1
-#define MECH_READOUT_CELL_STEP 2
-#define MECH_READOUT_CELL_LEFT 7
+#define MECH_READOUT_BAR_WIDTH 2
+#define MECH_READOUT_HEALTH_X 2
+#define MECH_READOUT_HEALTH_SHADOW_X 4
+#define MECH_READOUT_CELL_X 30
+#define MECH_READOUT_CELL_SHADOW_X 29
+#define MECH_READOUT_BAR_BOTTOM 5
+#define MECH_READOUT_BAR_TOP 27
+#define MECH_READOUT_CELL_SEGMENTS 8
+#define MECH_READOUT_CELL_SEGMENT_HEIGHT 2
+#define MECH_READOUT_CELL_STEP 3
 #define MECH_READOUT_SHADOW "#0b1218"
 #define MECH_READOUT_TRACK "#49525a"
 #define MECH_READOUT_CRITICAL "#ff8581"
@@ -307,39 +296,36 @@
 
 	var/icon/readout = icon('icons/mecha/mech_action_overlay.dmi', "blank")
 
-	// Upper spar: continuous 25 px integrity rail (caps included) over recessed shadow rows.
+	// Left bar: health, a continuous fill from the bottom up.
+	var/bar_height = MECH_READOUT_BAR_TOP - MECH_READOUT_BAR_BOTTOM + 1
 	var/integrity = readout_integrity_percent(mech)
 	var/integrity_color = integrity <= MECH_READOUT_HEALTH_CRITICAL ? MECH_READOUT_CRITICAL : integrity <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
-	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y - 1, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y - 1)
-	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y + 1, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + 1)
-	readout.DrawBox(MECH_READOUT_HEALTH, MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y - 1, MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y + 1)
-	readout.DrawBox(MECH_READOUT_HEALTH, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y - 1, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + 1)
-	readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y, MECH_READOUT_RAIL_RIGHT, MECH_READOUT_HEALTH_Y)
-	var/rail_length = MECH_READOUT_RAIL_RIGHT - MECH_READOUT_RAIL_LEFT + 1
-	var/filled = clamp(round(rail_length * integrity / 100), 0, rail_length)
+	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_HEALTH_SHADOW_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_HEALTH_SHADOW_X, MECH_READOUT_BAR_TOP)
+	readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_HEALTH_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_TOP)
+	var/filled = clamp(round(bar_height * integrity / 100), 0, bar_height)
 	if(integrity > 0 && !filled)
 		filled = 1
 	if(filled)
-		readout.DrawBox(integrity_color, MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y, MECH_READOUT_RAIL_LEFT + filled - 1, MECH_READOUT_HEALTH_Y)
+		readout.DrawBox(integrity_color, MECH_READOUT_HEALTH_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_BOTTOM + filled - 1)
 
-	// Lower spar: ten 1 px power segments with 1 px gaps, centred in the same 25 px envelope.
+	// Right bar: battery, in 2 px segments with 1 px gaps, lit from the bottom up.
 	var/cell_percent = readout_cell_percent(mech)
-	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y - 1, MECH_READOUT_POWER_RIGHT, MECH_READOUT_CELL_Y - 1)
-	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y + 1, MECH_READOUT_POWER_RIGHT, MECH_READOUT_CELL_Y + 1)
-	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y, MECH_READOUT_POWER_RIGHT, MECH_READOUT_CELL_Y)
+	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_CELL_SHADOW_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_CELL_SHADOW_X, MECH_READOUT_BAR_TOP)
+	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_CELL_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_TOP)
 	if(isnull(cell_percent))
-		// A red cross over the dark rail marks a missing cell; 0% stays an uncrossed rail.
-		var/cross_x = round((MECH_READOUT_POWER_LEFT + MECH_READOUT_POWER_RIGHT) / 2)
-		readout.DrawBox(MECH_READOUT_CRITICAL, cross_x, MECH_READOUT_CELL_Y - 1, cross_x, MECH_READOUT_CELL_Y + 1)
-		readout.DrawBox(MECH_READOUT_CRITICAL, cross_x - 1, MECH_READOUT_CELL_Y, cross_x + 1, MECH_READOUT_CELL_Y)
+		// No cell: a red cross on a dark bar. A real 0% shows an empty bar without it.
+		readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_CELL_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_TOP)
+		var/cross_y = round((MECH_READOUT_BAR_BOTTOM + MECH_READOUT_BAR_TOP) / 2)
+		readout.DrawBox(MECH_READOUT_CRITICAL, MECH_READOUT_CELL_X, cross_y - 1, MECH_READOUT_CELL_X, cross_y + 1)
+		readout.DrawBox(MECH_READOUT_CRITICAL, MECH_READOUT_CELL_SHADOW_X, cross_y, MECH_READOUT_CELL_X + 1, cross_y)
 	else
 		var/segments = clamp(round(MECH_READOUT_CELL_SEGMENTS * cell_percent / 100), 0, MECH_READOUT_CELL_SEGMENTS)
 		if(cell_percent > 0 && !segments)
 			segments = 1
 		var/segment_color = cell_percent <= MECH_READOUT_CELL_LOW ? MECH_READOUT_CRITICAL : cell_percent <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_CELL
 		for(var/segment in 1 to MECH_READOUT_CELL_SEGMENTS)
-			var/segment_x = MECH_READOUT_CELL_LEFT + (segment - 1) * MECH_READOUT_CELL_STEP
-			readout.DrawBox(segment <= segments ? segment_color : MECH_READOUT_TRACK, segment_x, MECH_READOUT_CELL_Y, segment_x + MECH_READOUT_CELL_SEGMENT_WIDTH - 1, MECH_READOUT_CELL_Y)
+			var/segment_y = MECH_READOUT_BAR_BOTTOM + (segment - 1) * MECH_READOUT_CELL_STEP
+			readout.DrawBox(segment <= segments ? segment_color : MECH_READOUT_TRACK, MECH_READOUT_CELL_X, segment_y, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH - 1, segment_y + MECH_READOUT_CELL_SEGMENT_HEIGHT - 1)
 
 	if(mech_readout_icon)
 		overlays -= mech_readout_icon

@@ -1078,6 +1078,42 @@
 				return "[px],[py]"
 	return null
 
+/// Counts the lit pixels in a health column, bottom to top from y=5 to y=27.
+/// Returns -1 when a lit pixel sits above an unlit one (the fill must have no holes).
+/proc/unit_test_mecha_bar_fill(var/icon/probe, var/px, var/colour)
+	var/count = 0
+	var/gap = FALSE
+	for(var/py in 5 to 27)
+		if(probe.GetPixel(px, py) == colour)
+			if(gap)
+				return -1
+			count++
+		else
+			gap = TRUE
+	return count
+
+/// Counts the lit 2x2 battery segments (rows 5-6, 8-9, ... 26-27) from the bottom up.
+/// Returns -1 when a segment is only partly lit, or a lit one sits above an unlit one.
+/proc/unit_test_mecha_cell_segments(var/icon/probe, var/colour)
+	var/count = 0
+	var/gap = FALSE
+	for(var/segment in 1 to 8)
+		var/py = 5 + (segment - 1) * 3
+		var/lit = 0
+		for(var/px in 30 to 31)
+			for(var/row in py to py + 1)
+				if(probe.GetPixel(px, row) == colour)
+					lit++
+		if(lit && lit != 4)
+			return -1
+		if(lit)
+			if(gap)
+				return -1
+			count++
+		else
+			gap = TRUE
+	return count
+
 /datum/unit_test/mecha_master_readout_health/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
@@ -1095,12 +1131,6 @@
 	if(!master.is_current_mech_pilot(pilot) || master.is_current_mech_pilot(null))
 		TEST_FAIL("The master pilot check did not accept only the seated pilot.")
 
-	// Native geometry: 25 px readout envelope, inset >= 1 from the 32 px edges.
-	if(MECH_READOUT_LEFT != 4 || MECH_READOUT_RIGHT != 28)
-		TEST_FAIL("The master readout envelope is not the approved 25 native pixels (4..28), got [MECH_READOUT_LEFT]..[MECH_READOUT_RIGHT].")
-	if(MECH_READOUT_RAIL_RIGHT - MECH_READOUT_RAIL_LEFT + 1 != 23)
-		TEST_FAIL("The health rail interior is not the 25 px envelope minus its two 1 px caps.")
-
 	M.health = initial(M.health)
 	master.update_mech_readout()
 	var/icon/readout = master.mech_readout_icon
@@ -1109,36 +1139,40 @@
 		return
 	if(readout.Width() != WORLD_ICON_SIZE || readout.Height() != WORLD_ICON_SIZE)
 		TEST_FAIL("The master readout is [readout.Width()]x[readout.Height()], not [WORLD_ICON_SIZE]x[WORLD_ICON_SIZE].")
-	for(var/axis in 1 to WORLD_ICON_SIZE)
-		if(readout.GetPixel(1, axis) || readout.GetPixel(WORLD_ICON_SIZE, axis) || readout.GetPixel(axis, 1) || readout.GetPixel(axis, WORLD_ICON_SIZE))
-			TEST_FAIL("A master readout pixel fell inside the required 1 px edge inset at axis [axis].")
-			break
+
+	// Only two side strips are drawn: x 2..4 (health) and x 29..31 (battery), rows 5..27.
 	var/stray = unit_test_mecha_stray_pixel(readout, list(
-		list(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y - 1, MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + 1),
-		list(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y - 1, MECH_READOUT_POWER_RIGHT, MECH_READOUT_CELL_Y + 1),
+		list(2, 5, 4, 27),
+		list(29, 5, 31, 27),
 	))
 	if(stray)
-		TEST_FAIL("The master readout drew a pixel outside its two rails at [stray].")
+		TEST_FAIL("The master readout drew a pixel outside its two side bars at [stray].")
+	// The middle columns (the sprite area) and the 1 px edge inset stay empty.
+	for(var/py in 1 to WORLD_ICON_SIZE)
+		for(var/px in 5 to 28)
+			if(readout.GetPixel(px, py))
+				TEST_FAIL("The master readout covered the sprite area at [px],[py].")
+				break
+		if(readout.GetPixel(1, py) || readout.GetPixel(WORLD_ICON_SIZE, py))
+			TEST_FAIL("The master readout touched the button edge at row [py].")
+			break
 
-	// A full health rail fills the whole 25 px extent (caps + interior) as one bright run.
-	var/health_pixel = readout.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y)
-	if(!health_pixel)
-		TEST_FAIL("The full health rail drew nothing at its left cap.")
-	var/list/health_run_failures = list()
-	for(var/x in MECH_READOUT_LEFT to MECH_READOUT_RIGHT)
-		if(readout.GetPixel(x, MECH_READOUT_HEALTH_Y) != health_pixel)
-			health_run_failures += "[x]"
-	if(health_run_failures.len)
-		TEST_FAIL("The full health rail is broken at x=[health_run_failures.Join(", ")] instead of spanning 25 px.")
-	if(readout.GetPixel(MECH_READOUT_LEFT - 1, MECH_READOUT_HEALTH_Y) || readout.GetPixel(MECH_READOUT_RIGHT + 1, MECH_READOUT_HEALTH_Y))
-		TEST_FAIL("The full health rail extended beyond its 25 px envelope.")
-	var/health_shadow = readout.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y - 1)
-	if(!health_shadow || health_shadow == health_pixel)
-		TEST_FAIL("The health rail lost its recessed shadow row above the rail.")
-	if(readout.GetPixel(MECH_READOUT_LEFT + 1, MECH_READOUT_HEALTH_Y + 1) != health_shadow)
-		TEST_FAIL("The health rail's shadow rows do not match above and below.")
-	if(readout.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y - 1) != health_pixel || readout.GetPixel(MECH_READOUT_LEFT, MECH_READOUT_HEALTH_Y + 1) != health_pixel || readout.GetPixel(MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y - 1) != health_pixel || readout.GetPixel(MECH_READOUT_RIGHT, MECH_READOUT_HEALTH_Y + 1) != health_pixel)
-		TEST_FAIL("The health rail end caps are not full-height 1 px columns.")
+	// Full health: a 2 px bright bar on x 2..3 over rows 5..27, with a dark column at x=4.
+	var/health_pixel = readout.GetPixel(2, 5)
+	var/health_shadow = readout.GetPixel(4, 5)
+	if(!health_pixel || !health_shadow || health_pixel == health_shadow)
+		TEST_FAIL("The full health bar or its dark backing is missing.")
+	for(var/py in 5 to 27)
+		if(readout.GetPixel(2, py) != health_pixel || readout.GetPixel(3, py) != health_pixel)
+			TEST_FAIL("The full health bar is broken at row [py].")
+			break
+		if(readout.GetPixel(4, py) != health_shadow)
+			TEST_FAIL("The health bar's dark backing is broken at row [py].")
+			break
+	if(unit_test_mecha_bar_fill(readout, 2, health_pixel) != 23)
+		TEST_FAIL("The full health bar is not 23 px tall.")
+	if(readout.GetPixel(2, 4) || readout.GetPixel(2, 28) || readout.GetPixel(4, 4) || readout.GetPixel(4, 28))
+		TEST_FAIL("The health bar ran past rows 5..27.")
 
 	var/overlay_count = master.overlays.len
 	master.update_mech_readout()
@@ -1149,42 +1183,65 @@
 		TEST_FAIL("A healthy mech did not report 100% integrity.")
 	if(!isnull(master.readout_integrity_percent(null)))
 		TEST_FAIL("A missing chassis was reported as a numeric integrity value.")
+
+	// 0%: an empty track (no bright pixel) between the same dark backing.
 	M.health = -initial(M.health)
 	if(master.readout_integrity_percent(M) != 0)
 		TEST_FAIL("Negative mech health was not clamped to 0%.")
 	master.update_mech_readout()
 	readout = master.mech_readout_icon
-	if(readout.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y) == health_pixel)
-		TEST_FAIL("0% integrity still rendered a full health rail.")
+	var/health_track = readout.GetPixel(2, 5)
+	if(!health_track || health_track == health_pixel || health_track == health_shadow)
+		TEST_FAIL("0% integrity did not leave an empty track colour in the health bar.")
+	for(var/py in 5 to 27)
+		if(readout.GetPixel(2, py) != health_track || readout.GetPixel(3, py) != health_track)
+			TEST_FAIL("The empty health bar is not all track colour at row [py].")
+			break
 
+	// 25%: critical colour, filled from the bottom up (23 rows x 25% = 5.75, drawn as 5 rows).
 	M.health = initial(M.health) * 0.25
 	if(master.readout_integrity_percent(M) != 25)
 		TEST_FAIL("25% health was not read as 25% integrity.")
 	master.update_mech_readout()
 	readout = master.mech_readout_icon
-	var/critical_pixel = readout.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y)
-	if(!critical_pixel || critical_pixel == health_pixel)
-		TEST_FAIL("A 25% rail did not change to the critical colour.")
-	if(readout.GetPixel(MECH_READOUT_RAIL_RIGHT, MECH_READOUT_HEALTH_Y) == critical_pixel)
-		TEST_FAIL("A 25% rail filled its whole track instead of a partial fill.")
-	if(readout.GetPixel(MECH_READOUT_RAIL_LEFT + 1, MECH_READOUT_HEALTH_Y - 1) != health_shadow)
-		TEST_FAIL("A damaged rail lost its recessed shadow.")
+	var/critical_pixel = readout.GetPixel(2, 5)
+	if(!critical_pixel || critical_pixel == health_pixel || critical_pixel == health_track)
+		TEST_FAIL("A 25% bar did not change to the critical colour.")
+	if(unit_test_mecha_bar_fill(readout, 2, critical_pixel) != 5 || unit_test_mecha_bar_fill(readout, 3, critical_pixel) != 5)
+		TEST_FAIL("A 25% health bar is not 5 px of fill from the bottom (x=2: [unit_test_mecha_bar_fill(readout, 2, critical_pixel)], x=3: [unit_test_mecha_bar_fill(readout, 3, critical_pixel)]).")
+	if(readout.GetPixel(2, 12) != health_track || readout.GetPixel(2, 27) != health_track)
+		TEST_FAIL("The part of a 25% health bar above the fill is not the track colour.")
+	if(readout.GetPixel(4, 5) != health_shadow || readout.GetPixel(4, 27) != health_shadow)
+		TEST_FAIL("A damaged bar lost its dark backing.")
 
+	// 50%: warning colour (23 rows x 50% = 11.5, drawn as 11 rows).
 	M.health = initial(M.health) * 0.5
 	if(master.readout_integrity_percent(M) != 50)
 		TEST_FAIL("50% health was not read as 50% integrity.")
 	master.update_mech_readout()
-	var/warning_pixel = master.mech_readout_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y)
-	if(!warning_pixel || warning_pixel == health_pixel || warning_pixel == critical_pixel)
-		TEST_FAIL("The 50% warning colour was not distinct from full and critical colours.")
+	readout = master.mech_readout_icon
+	var/warning_pixel = readout.GetPixel(2, 5)
+	if(!warning_pixel || warning_pixel == health_pixel || warning_pixel == critical_pixel || warning_pixel == health_track)
+		TEST_FAIL("The 50% warning colour was not distinct from full, critical and empty.")
+	if(unit_test_mecha_bar_fill(readout, 2, warning_pixel) != 11)
+		TEST_FAIL("A 50% health bar is not 11 px of fill from the bottom (x=2: [unit_test_mecha_bar_fill(readout, 2, warning_pixel)]).")
 	M.health = initial(M.health) * 0.26
 	master.update_mech_readout()
-	if(master.mech_readout_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y) != warning_pixel)
+	if(master.mech_readout_icon.GetPixel(2, 5) != warning_pixel)
 		TEST_FAIL("Just above the 25% critical threshold did not use the warning colour.")
 	M.health = initial(M.health) * 0.51
 	master.update_mech_readout()
-	if(master.mech_readout_icon.GetPixel(MECH_READOUT_RAIL_LEFT, MECH_READOUT_HEALTH_Y) != health_pixel)
+	if(master.mech_readout_icon.GetPixel(2, 5) != health_pixel)
 		TEST_FAIL("Above the 50% warning threshold did not return to the normal health colour.")
+
+	// Any non-zero health shows at least 1 px.
+	M.health = initial(M.health) * 0.01
+	if(master.readout_integrity_percent(M) < 1)
+		TEST_FAIL("1% health was not read as a non-zero integrity.")
+	master.update_mech_readout()
+	if(unit_test_mecha_bar_fill(master.mech_readout_icon, 2, critical_pixel) < 1)
+		TEST_FAIL("A tiny non-zero health value did not show at least 1 px.")
+
 	M.health = initial(M.health) * 2
 	if(master.readout_integrity_percent(M) != 100)
 		TEST_FAIL("Integrity above full health was not clamped to 100%.")
@@ -1205,12 +1262,9 @@
 	if(!master)
 		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
 		return
-	if(MECH_READOUT_CELL_SEGMENTS != 10 || MECH_READOUT_CELL_SEGMENT_WIDTH != 1 || MECH_READOUT_CELL_STEP != 2)
-		TEST_FAIL("The power rail constants no longer describe ten 1 px segments with 1 px gaps.")
-	if(MECH_READOUT_CELL_LEFT - MECH_READOUT_POWER_LEFT != 3 || MECH_READOUT_POWER_RIGHT - (MECH_READOUT_CELL_LEFT + (MECH_READOUT_CELL_SEGMENTS - 1) * MECH_READOUT_CELL_STEP) != 3)
-		TEST_FAIL("The ten power segments are not centred with 3 px margins inside the 25 px rail.")
 
-	var/cross_x = round((MECH_READOUT_POWER_LEFT + MECH_READOUT_POWER_RIGHT) / 2)
+	// Full: eight 2x2 segments on x 30..31 (rows 5-6, 8-9, ... 26-27), dark gaps between,
+	// dark backing at x=29.
 	M.cell.charge = M.cell.maxcharge
 	if(master.readout_cell_percent(M) != 100)
 		TEST_FAIL("A full installed cell did not read 100%.")
@@ -1219,108 +1273,110 @@
 	if(isnull(readout))
 		TEST_FAIL("The powered mech produced no master readout icon.")
 		return
-	var/shadow = readout.GetPixel(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y)
-	if(!shadow)
-		TEST_FAIL("The power rail has no recessed shadow row.")
-	if(readout.GetPixel(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y - 1) != shadow || readout.GetPixel(MECH_READOUT_POWER_LEFT, MECH_READOUT_CELL_Y + 1) != shadow)
-		TEST_FAIL("The power rail shadow does not surround it above and below.")
-	if(shadow == readout.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y))
-		TEST_FAIL("The power rail shadow was overwritten by the first lit segment.")
-	var/list/run_starts = list()
-	var/list/run_widths = list()
-	var/current_width = 0
-	for(var/x in MECH_READOUT_POWER_LEFT to MECH_READOUT_POWER_RIGHT)
-		if(readout.GetPixel(x, MECH_READOUT_CELL_Y) != shadow)
-			if(!current_width)
-				run_starts += x
-			current_width++
-		else if(current_width)
-			run_widths += current_width
-			current_width = 0
-	if(current_width)
-		run_widths += current_width
-	if(run_widths.len != MECH_READOUT_CELL_SEGMENTS)
-		TEST_FAIL("The full power rail has [run_widths.len] lit runs, not [MECH_READOUT_CELL_SEGMENTS].")
-	else
-		for(var/index in 1 to run_widths.len)
-			if(run_widths[index] != MECH_READOUT_CELL_SEGMENT_WIDTH)
-				TEST_FAIL("Power segment [index] is [run_widths[index]] px wide, not 1 px.")
-			var/expected_start = MECH_READOUT_CELL_LEFT + (index - 1) * MECH_READOUT_CELL_STEP
-			if(run_starts[index] != expected_start)
-				TEST_FAIL("Power segment [index] starts at x=[run_starts[index]], not [expected_start].")
-	var/full_cell_pixel = readout.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y)
-	if(!full_cell_pixel || full_cell_pixel == shadow)
-		TEST_FAIL("The full power rail drew no lit first segment.")
-	if(readout.GetPixel(MECH_READOUT_CELL_LEFT + 1, MECH_READOUT_CELL_Y) != shadow)
-		TEST_FAIL("The 1 px gap between the first two power segments was not left recessed.")
+	var/shadow = readout.GetPixel(29, 5)
+	var/full_cell_pixel = readout.GetPixel(30, 5)
+	if(!shadow || !full_cell_pixel || shadow == full_cell_pixel)
+		TEST_FAIL("The full battery bar or its dark backing is missing.")
+	for(var/py in 5 to 27)
+		if(readout.GetPixel(29, py) != shadow)
+			TEST_FAIL("The battery bar's dark backing is broken at row [py].")
+			break
+	if(unit_test_mecha_cell_segments(readout, full_cell_pixel) != 8)
+		TEST_FAIL("The full battery bar is not eight lit 2x2 segments.")
+	for(var/py in list(7, 10, 13, 16, 19, 22, 25))
+		if(readout.GetPixel(30, py) != shadow || readout.GetPixel(31, py) != shadow)
+			TEST_FAIL("The gap at row [py] between battery segments is not dark.")
+			break
+	if(readout.GetPixel(30, 4) || readout.GetPixel(31, 28) || readout.GetPixel(32, 16) || readout.GetPixel(28, 16))
+		TEST_FAIL("The battery bar spilled outside x 29..31, rows 5..27.")
 
-	// 0% is an installed empty cell: uncrossed track, not the missing-cell cross.
+	// 0% is an installed empty cell: all segments unlit, and no cross.
 	M.cell.charge = 0
 	if(master.readout_cell_percent(M) != 0)
 		TEST_FAIL("An installed empty cell did not read 0%.")
 	master.update_mech_readout()
 	readout = master.mech_readout_icon
-	var/track_pixel = readout.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y)
+	var/track_pixel = readout.GetPixel(30, 5)
 	if(!track_pixel || track_pixel == shadow || track_pixel == full_cell_pixel)
 		TEST_FAIL("An empty cell did not draw the unlit track colour.")
-	for(var/segment in 1 to MECH_READOUT_CELL_SEGMENTS)
-		var/segment_x = MECH_READOUT_CELL_LEFT + (segment - 1) * MECH_READOUT_CELL_STEP
-		if(readout.GetPixel(segment_x, MECH_READOUT_CELL_Y) != track_pixel)
+	if(unit_test_mecha_cell_segments(readout, full_cell_pixel) != 0)
+		TEST_FAIL("An empty cell still lit a segment.")
+	for(var/segment in 1 to 8)
+		var/py = 5 + (segment - 1) * 3
+		if(readout.GetPixel(30, py) != track_pixel || readout.GetPixel(31, py + 1) != track_pixel)
 			TEST_FAIL("An empty cell left segment [segment] in a different unlit state.")
-	var/empty_center = readout.GetPixel(cross_x, MECH_READOUT_CELL_Y)
-	if(empty_center != shadow)
-		TEST_FAIL("An empty cell was marked with a cross instead of remaining an uncrossed dark rail.")
+	var/empty_cross_arm = readout.GetPixel(30, 15)
+	if(empty_cross_arm != track_pixel || readout.GetPixel(29, 16) != shadow)
+		TEST_FAIL("An empty cell was marked with a cross instead of remaining an empty bar.")
 
-	// Thresholds: <=15 critical, <=50 warning, else cell blue.
+	// Fill from the bottom: 50% is 4 segments, 25% is 2.
+	M.cell.charge = M.cell.maxcharge * 0.5
+	master.update_mech_readout()
+	readout = master.mech_readout_icon
+	var/warning_cell = readout.GetPixel(30, 5)
+	if(!warning_cell || warning_cell == full_cell_pixel || warning_cell == track_pixel)
+		TEST_FAIL("A 50% cell did not use the warning colour.")
+	if(unit_test_mecha_cell_segments(readout, warning_cell) != 4)
+		TEST_FAIL("A 50% cell is not four segments from the bottom.")
+	if(readout.GetPixel(30, 14) != warning_cell || readout.GetPixel(30, 17) != track_pixel)
+		TEST_FAIL("A 50% cell did not stop between rows 14 and 17.")
+	M.cell.charge = M.cell.maxcharge * 0.25
+	master.update_mech_readout()
+	if(unit_test_mecha_cell_segments(master.mech_readout_icon, warning_cell) != 2)
+		TEST_FAIL("A 25% cell is not two segments from the bottom.")
+
+	// Thresholds: <=15 critical, <=50 warning, else the normal cell colour.
 	M.cell.charge = M.cell.maxcharge * 0.15
 	master.update_mech_readout()
-	var/critical_cell = master.mech_readout_icon.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y)
-	if(!critical_cell || critical_cell == full_cell_pixel || critical_cell == track_pixel)
+	var/critical_cell = master.mech_readout_icon.GetPixel(30, 5)
+	if(!critical_cell || critical_cell == full_cell_pixel || critical_cell == track_pixel || critical_cell == warning_cell)
 		TEST_FAIL("A 15% cell did not use the critical segment colour.")
 	M.cell.charge = M.cell.maxcharge * 0.16
 	master.update_mech_readout()
-	var/warning_cell = master.mech_readout_icon.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y)
-	if(!warning_cell || warning_cell == critical_cell || warning_cell == full_cell_pixel)
+	if(master.mech_readout_icon.GetPixel(30, 5) != warning_cell)
 		TEST_FAIL("A 16% cell did not use the warning segment colour.")
 	M.cell.charge = M.cell.maxcharge * 0.51
 	master.update_mech_readout()
-	if(master.mech_readout_icon.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y) != full_cell_pixel)
+	if(master.mech_readout_icon.GetPixel(30, 5) != full_cell_pixel)
 		TEST_FAIL("A 51% cell did not return to the normal cell colour.")
-	M.cell.charge = M.cell.maxcharge * 0.08
-	if(master.readout_cell_percent(M) != 8)
-		TEST_FAIL("An 8% cell did not read 8%.")
+	M.cell.charge = M.cell.maxcharge * 0.03
+	if(master.readout_cell_percent(M) != 3)
+		TEST_FAIL("A 3% cell did not read 3%.")
 	master.update_mech_readout()
 	readout = master.mech_readout_icon
-	if(readout.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y) != critical_cell)
-		TEST_FAIL("An 8% cell did not light its first segment in the critical colour.")
-	if(readout.GetPixel(MECH_READOUT_CELL_LEFT + MECH_READOUT_CELL_STEP, MECH_READOUT_CELL_Y) != track_pixel)
-		TEST_FAIL("An 8% cell lit more than one segment.")
+	if(unit_test_mecha_cell_segments(readout, critical_cell) != 1)
+		TEST_FAIL("A tiny non-zero charge did not light exactly the first segment.")
+	if(readout.GetPixel(30, 8) != track_pixel)
+		TEST_FAIL("A tiny non-zero charge lit more than the first segment.")
 
-	// Missing cell: a 3x3 red cross centered on the dark rail.
+	// Missing cell: a red cross on a dark bar. The vertical arm is x=30 rows 15..17 and the
+	// horizontal arm is x 29..31 on row 16. The rest of the bar is the empty track.
 	var/obj/item/weapon/cell/saved_cell = M.cell
 	M.cell = null
 	if(!isnull(master.readout_cell_percent(M)))
 		TEST_FAIL("A missing cell was reported as a numeric charge value.")
 	master.update_mech_readout()
 	readout = master.mech_readout_icon
-	var/cross_pixel = readout.GetPixel(cross_x, MECH_READOUT_CELL_Y)
-	if(!cross_pixel || cross_pixel == shadow || cross_pixel == empty_center)
-		TEST_FAIL("A missing cell did not replace the dark rail with a visible cross.")
-	if(readout.GetPixel(cross_x, MECH_READOUT_CELL_Y - 1) != cross_pixel || readout.GetPixel(cross_x, MECH_READOUT_CELL_Y + 1) != cross_pixel || readout.GetPixel(cross_x - 1, MECH_READOUT_CELL_Y) != cross_pixel || readout.GetPixel(cross_x + 1, MECH_READOUT_CELL_Y) != cross_pixel)
-		TEST_FAIL("The missing-cell cross is not a centered 3x3 mark.")
-	if(readout.GetPixel(cross_x - 2, MECH_READOUT_CELL_Y) != shadow || readout.GetPixel(cross_x + 2, MECH_READOUT_CELL_Y) != shadow)
-		TEST_FAIL("The missing-cell cross spread beyond its 3 px arm.")
-	if(readout.GetPixel(MECH_READOUT_CELL_LEFT, MECH_READOUT_CELL_Y) != shadow)
-		TEST_FAIL("The missing-cell rail still drew segments under the cross.")
+	var/cross_pixel = readout.GetPixel(30, 16)
+	if(!cross_pixel || cross_pixel == shadow || cross_pixel == track_pixel)
+		TEST_FAIL("A missing cell did not draw a visible cross on the battery bar.")
+	if(readout.GetPixel(30, 15) != cross_pixel || readout.GetPixel(30, 17) != cross_pixel || readout.GetPixel(29, 16) != cross_pixel || readout.GetPixel(31, 16) != cross_pixel)
+		TEST_FAIL("The missing-cell cross is not the five-pixel mark centred on x=30, row 16.")
+	if(readout.GetPixel(29, 15) == cross_pixel || readout.GetPixel(31, 15) == cross_pixel || readout.GetPixel(29, 17) == cross_pixel || readout.GetPixel(31, 17) == cross_pixel || readout.GetPixel(30, 14) == cross_pixel || readout.GetPixel(30, 18) == cross_pixel)
+		TEST_FAIL("The missing-cell cross spread beyond its five pixels.")
+	if(readout.GetPixel(30, 5) != track_pixel || readout.GetPixel(31, 27) != track_pixel || readout.GetPixel(30, 7) != track_pixel)
+		TEST_FAIL("The missing-cell bar is not an empty dark track.")
+	if(readout.GetPixel(28, 16) || readout.GetPixel(32, 16))
+		TEST_FAIL("The missing-cell cross reached the sprite area or the button edge.")
 
-	// Deleted cell: the same null guard must hold without runtiming.
+	// A deleted cell must show the same cross without runtiming.
 	var/obj/item/weapon/cell/deleted_cell = allocate(/obj/item/weapon/cell, T)
 	M.cell = deleted_cell
 	qdel(deleted_cell)
 	if(!isnull(master.readout_cell_percent(M)))
 		TEST_FAIL("A deleted cell was reported as a numeric charge value.")
 	master.update_mech_readout()
-	if(isnull(master.mech_readout_icon) || master.mech_readout_icon.GetPixel(cross_x, MECH_READOUT_CELL_Y) != cross_pixel)
+	if(isnull(master.mech_readout_icon) || master.mech_readout_icon.GetPixel(30, 16) != cross_pixel)
 		TEST_FAIL("A deleted cell did not render the missing-cell cross safely.")
 	M.cell = saved_cell
 	M.cell.charge = M.cell.maxcharge
