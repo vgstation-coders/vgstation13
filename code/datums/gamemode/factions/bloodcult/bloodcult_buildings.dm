@@ -212,6 +212,7 @@
 	layer = TABLE_LAYER
 	pass_flags_self = PASSTABLE
 	var/obj/item/weapon/melee/soulblade/blade = null
+	var/datum/ghost_recruitment/soulblade/recruitment // Lists the planted Soul Blade in the Ghost Roles window
 	var/lock_type = /datum/locking_category/buckle/bed
 	var/altar_task = ALTARTASK_NONE
 	var/gem_delay = 300
@@ -266,6 +267,7 @@
 			update_icon()
 
 /obj/structure/cult/altar/Destroy()
+	QDEL_NULL(recruitment)
 
 	stopWatching()
 	if (blade)
@@ -329,14 +331,13 @@
 				cul.gain_devotion(0, DEVOTION_TIER_0, "altar_plant", src)
 			if (istype(blade) && !blade.shade)
 				var/icon/logo_icon = icon('icons/logos.dmi', "shade-blade")
+				QDEL_NULL(recruitment)
+				recruitment = new(null, src)
 				for(var/mob/M in observers)
-					if(!M.client || isantagbanned(M) || jobban_isbanned(M, CULTIST))
+					if(!can_become_shade(M))
 						continue
-					if (iscultist(M))
-						var/datum/role/cultist/cultist = iscultist(M)
-						if (cultist.second_chance)
-							to_chat(M, "[bicon(logo_icon)]<span class='recruit'>\The [user] has planted a Soul Blade on an altar, opening a small crack in the veil that allows you to become the blade's resident shade. (<a href='?src=\ref[src];signup=\ref[M]'>Possess now!</a>)</span>[bicon(logo_icon)]")
-							M << sound('sound/voice/preparetofight.ogg', volume = 75)
+					to_chat(M, "[bicon(logo_icon)]<span class='recruit'>\The [user] has planted a Soul Blade on an altar, opening a small crack in the veil that allows you to become the blade's resident shade. (<a href='?src=\ref[src];signup=\ref[M]'>Possess now!</a>)</span>[bicon(logo_icon)]")
+					M << sound('sound/voice/preparetofight.ogg', volume = 75)
 		return 1
 	if (istype(I, /obj/item/weapon/grab))
 		if (blade)
@@ -800,50 +801,59 @@
 
 /obj/structure/cult/altar/Topic(href, href_list)
 	if(href_list["signup"])
-		var/mob/M = usr
-		if(!isobserver(M) || !iscultist(M))
-			return
-		var/mob/dead/observer/O = M
-		var/obj/item/weapon/melee/soulblade/blade = locate() in src
-		if (!istype(blade))
-			to_chat(usr, "<span class='warning'>The blade was removed from \the [src].</span>")
-			return
-		if (blade.shade)
-			to_chat(usr, "<span class='warning'>Another shade was faster, and is currently possessing \the [blade].</span>")
-			return
-		var/mob/living/simple_animal/shade/shadeMob = new(blade)
-		blade.shade = shadeMob
-		shadeMob.status_flags |= GODMODE
-		shadeMob.canmove = 0
-		var/datum/role/cultist/cultist = iscultist(M)
-		cultist.second_chance = 0
-		shadeMob.real_name = M.mind.name
-		shadeMob.name = "[shadeMob.real_name] the Shade"
-		M.mind.transfer_to(shadeMob)
-		O.can_reenter_corpse = 1
-		O.reenter_corpse()
+		become_shade(usr)
 
-		/* Only cultists get brought back this way now, so let's assume they kept their identity.
-		spawn()
-			var/list/shade_names = list("Orenmir","Felthorn","Sparda","Vengeance","Klinge")
-			shadeMob.real_name = pick(shade_names)
-			shadeMob.real_name = copytext(sanitize(input(shadeMob, "You have no memories of your previous life, if you even had one. What name will you give yourself?", "Give yourself a new name", "[shadeMob.real_name]") as null|text),1,MAX_NAME_LEN)
-			shadeMob.name = "[shadeMob.real_name] the Shade"
-			if (shadeMob.mind)
-				shadeMob.mind.name = shadeMob.real_name
-		*/
-		shadeMob.cancel_camera()
-		shadeMob.give_blade_powers()
-		blade.dir = NORTH
-		blade.update_icon()
-		update_icon()
-		//Automatically makes them cultists
-		var/datum/faction/bloodcult/cult = find_active_faction_by_type(/datum/faction/bloodcult)
-		if (!cult)
-			cult = ticker.mode.CreateFaction(/datum/faction/bloodcult, null, 1)
-		var/datum/role/cultist/newCultist = cult.HandleRecruitedMind(shadeMob.mind, TRUE)
-		newCultist.Greet(GREET_SOULBLADE)
-		newCultist.conversion.Add("altar")
+// Whether this ghost is invited to possess a Soul Blade planted here
+/obj/structure/cult/altar/proc/can_become_shade(var/mob/M)
+	if(!M.client || isantagbanned(M) || jobban_isbanned(M, CULTIST))
+		return FALSE
+	var/datum/role/cultist/cultist = iscultist(M)
+	return cultist && cultist.second_chance
+
+/obj/structure/cult/altar/proc/become_shade(var/mob/M)
+	if(!isobserver(M) || !iscultist(M))
+		return
+	var/mob/dead/observer/O = M
+	var/obj/item/weapon/melee/soulblade/blade = locate() in src
+	if (!istype(blade))
+		to_chat(usr, "<span class='warning'>The blade was removed from \the [src].</span>")
+		return
+	if (blade.shade)
+		to_chat(usr, "<span class='warning'>Another shade was faster, and is currently possessing \the [blade].</span>")
+		return
+	var/mob/living/simple_animal/shade/shadeMob = new(blade)
+	blade.shade = shadeMob
+	shadeMob.status_flags |= GODMODE
+	shadeMob.canmove = 0
+	var/datum/role/cultist/cultist = iscultist(M)
+	cultist.second_chance = 0
+	shadeMob.real_name = M.mind.name
+	shadeMob.name = "[shadeMob.real_name] the Shade"
+	M.mind.transfer_to(shadeMob)
+	O.can_reenter_corpse = 1
+	O.reenter_corpse()
+
+	/* Only cultists get brought back this way now, so let's assume they kept their identity.
+	spawn()
+		var/list/shade_names = list("Orenmir","Felthorn","Sparda","Vengeance","Klinge")
+		shadeMob.real_name = pick(shade_names)
+		shadeMob.real_name = copytext(sanitize(input(shadeMob, "You have no memories of your previous life, if you even had one. What name will you give yourself?", "Give yourself a new name", "[shadeMob.real_name]") as null|text),1,MAX_NAME_LEN)
+		shadeMob.name = "[shadeMob.real_name] the Shade"
+		if (shadeMob.mind)
+			shadeMob.mind.name = shadeMob.real_name
+	*/
+	shadeMob.cancel_camera()
+	shadeMob.give_blade_powers()
+	blade.dir = NORTH
+	blade.update_icon()
+	update_icon()
+	//Automatically makes them cultists
+	var/datum/faction/bloodcult/cult = find_active_faction_by_type(/datum/faction/bloodcult)
+	if (!cult)
+		cult = ticker.mode.CreateFaction(/datum/faction/bloodcult, null, 1)
+	var/datum/role/cultist/newCultist = cult.HandleRecruitedMind(shadeMob.mind, TRUE)
+	newCultist.Greet(GREET_SOULBLADE)
+	newCultist.conversion.Add("altar")
 
 
 /obj/structure/cult/altar/dance_start()//This is executed at the end of the sacrifice ritual

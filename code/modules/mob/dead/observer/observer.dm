@@ -106,14 +106,21 @@ var/creating_arena = FALSE
 		mind = body.mind	//we don't transfer the mind but we keep a reference to it.
 
 	// Added once the mind is known: Boo! reads its cooldown from it.
-	add_spell(new /spell/aoe_turf/boo, "grey_spell_ready")
-	add_spell(new /spell/targeted/ghost/toggle_medHUD)
-	add_spell(new /spell/targeted/ghost/toggle_darkness)
-	add_spell(new /spell/targeted/ghost/become_mouse)
-	add_spell(new /spell/targeted/ghost/hide_ghosts)
-	add_spell(new /spell/targeted/ghost/haunt)
+	// This is also their order on the bar, from left to right.
+	add_spell(new /spell/aoe_turf/boo)
 	add_spell(new /spell/targeted/ghost/reenter_corpse)
-	//add_spell(new /spell/ghost_show_map, "grey_spell_ready")
+	add_spell(new /spell/targeted/ghost/haunt)
+	add_spell(new /spell/targeted/ghost/jump_to_mob)
+	add_spell(new /spell/targeted/ghost/teleport)
+	add_spell(new /spell/targeted/ghost/toggle_medHUD)
+	add_spell(new /spell/targeted/ghost/toggle_secHUD)
+	add_spell(new /spell/targeted/ghost/toggle_antagHUD)
+	add_spell(new /spell/targeted/ghost/toggle_pathogenHUD)
+	add_spell(new /spell/targeted/ghost/toggle_darkness)
+	add_spell(new /spell/targeted/ghost/hide_ghosts)
+	add_spell(new /spell/targeted/ghost/station_map)
+	add_spell(new /spell/targeted/ghost/crew_manifest)
+	add_spell(new /spell/targeted/ghost/ghost_roles)
 
 	if(!T)
 		T = pick(latejoin)			//Safety in case we cannot find the body's position
@@ -130,6 +137,10 @@ var/creating_arena = FALSE
 	start_poltergeist_cooldown() //FUCK OFF GHOSTS
 	register_event(/event/after_move, src, nameof(src::update_holomaps()))
 	..()
+
+// Every spell a ghost is given goes on the bar at the bottom of the screen.
+/mob/dead/observer/add_spell(var/spell/spell_to_add, var/spell_base = "grey_spell_ready", var/master_type = /obj/abstract/screen/movable/spell_master/bar/ghost, var/iswizard = FALSE, var/on_added = TRUE)
+	return ..(spell_to_add, spell_base, master_type, iswizard, on_added)
 
 /mob/dead/observer/Destroy()
 	var/datum/gamemode/dynamic/dyn_mode = ticker.mode

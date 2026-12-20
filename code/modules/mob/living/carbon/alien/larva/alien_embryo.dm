@@ -8,6 +8,7 @@
 	icon_state = "larva0_dead"
 	var/mob/living/affected_mob
 	var/list/ghost_volunteers[0]
+	var/datum/ghost_recruitment/alien_embryo/recruitment // Lists the embryo in the Ghost Roles window until it bursts out
 	var/picked=null
 	var/stage = 0
 
@@ -15,6 +16,7 @@
 	if(istype(loc, /mob/living))
 		affected_mob = loc
 		processing_objects.Add(src)
+		recruitment = new(null, src)
 
 		for(var/mob/dead/observer/O in get_active_candidates(ROLE_ALIEN,poll="[affected_mob] has been infected by \a [src]!"))
 			if(O.client && O.client.desires_role(ROLE_ALIEN))
@@ -65,6 +67,7 @@
 	return 0
 
 /obj/item/alien_embryo/Destroy()
+	QDEL_NULL(recruitment)
 	if(affected_mob)
 		affected_mob.status_flags &= ~(XENO_HOST)
 		spawn(0)
@@ -75,6 +78,7 @@
 	if(!affected_mob)
 		return
 	if(loc != affected_mob)
+		QDEL_NULL(recruitment)
 		affected_mob.status_flags &= ~(XENO_HOST)
 		processing_objects.Remove(src)
 		spawn(0)
@@ -146,6 +150,7 @@
 			to_chat(O, "<span class=\"recruit\">\a [src] is about to burst out of \the [affected_mob]!([formatGhostJump(src)] | <a href='?src=\ref[src];signup=\ref[O]'>Sign Up</a>)</span>")
 		return
 
+	QDEL_NULL(recruitment)
 	if(affected_mob.lying)
 		affected_mob.overlays += image('icons/mob/alien.dmi', loc = affected_mob, icon_state = "burst_lie")
 	else

@@ -98,6 +98,10 @@ var/global/list/boo_phrases_silicon=list(
 	override_icon = 'icons/obj/ghost_spells.dmi'
 	overlay_icon_state = "spell"
 
+// They all act at once on the ghost itself, so the range and cooldown that other spells list would only be noise.
+/spell/targeted/ghost/generate_tooltip()
+	return desc
+
 /spell/targeted/ghost/toggle_medHUD
 	name = "Toggle Medic HUD"
 	desc = "It also toggles the diagnostic HUD (to see the borgs health)"
@@ -109,26 +113,45 @@ var/global/list/boo_phrases_silicon=list(
 	ghost.toggle_medHUD()
 	ghost.toggle_diagHUD()
 
+/spell/targeted/ghost/toggle_secHUD
+	name = "Toggle Security HUD"
+	desc = "See everyone's job, wanted status and implants."
+	hud_state = "sechud"
+
+/spell/targeted/ghost/toggle_secHUD/cast()
+	var/mob/dead/observer/ghost = holder
+	ASSERT(istype(ghost))
+	ghost.toggle_secHUD()
+
+/spell/targeted/ghost/toggle_antagHUD
+	name = "Toggle AntagHUD"
+	desc = "See who the antagonists are. You may not be able to return to the round afterwards."
+	hud_state = "antaghud"
+
+/spell/targeted/ghost/toggle_antagHUD/cast()
+	var/mob/dead/observer/ghost = holder
+	ASSERT(istype(ghost))
+	ghost.toggle_antagHUD()
+
+/spell/targeted/ghost/toggle_pathogenHUD
+	name = "Toggle PathogenHUD"
+	desc = "See airborne diseases and infected items."
+	hud_state = "pathogenhud"
+
+/spell/targeted/ghost/toggle_pathogenHUD/cast()
+	var/mob/dead/observer/ghost = holder
+	ASSERT(istype(ghost))
+	ghost.toggle_pathogenHUD()
+
 /spell/targeted/ghost/toggle_darkness
 	name = "Toggle Darkness"
-	desc = ""
+	desc = "Switch between seeing in the dark fully, partly and not at all."
 	hud_state = "toggle_darkness"
 
 /spell/targeted/ghost/toggle_darkness/cast()
 	var/mob/dead/observer/ghost = holder
 	ASSERT(istype(ghost))
 	ghost.toggle_darkness()
-
-/spell/targeted/ghost/become_mouse
-	name = "Become a mouse"
-	desc = "Squeek!"
-	override_icon = 'icons/mob/animal.dmi'
-	hud_state = "mouse_gray_sleep"
-
-/spell/targeted/ghost/become_mouse/cast()
-	var/mob/dead/observer/ghost = holder
-	ASSERT(istype(ghost))
-	ghost.become_mouse()
 
 /spell/targeted/ghost/hide_ghosts
 	name = "Hide Ghosts"
@@ -152,7 +175,7 @@ var/global/list/boo_phrases_silicon=list(
 
 /spell/targeted/ghost/reenter_corpse
 	name = "Reenter Corpse"
-	desc = ""
+	desc = "Return to your body, if you still have one."
 	hud_state = "reenter_corpse"
 
 /spell/targeted/ghost/reenter_corpse/cast()
@@ -160,22 +183,58 @@ var/global/list/boo_phrases_silicon=list(
 	ASSERT(istype(ghost))
 	ghost.reenter_corpse()
 
-/* FIXME
-/spell/ghost_show_map
-	name = "Show Map"
-	desc = "Display the station map."
+/spell/targeted/ghost/jump_to_mob
+	name = "Jump to Mob"
+	desc = "Teleport to a mob without following it."
+	hud_state = "jump_to_mob"
 
-	spell_flags = STATALLOWED | GHOSTCAST
+/spell/targeted/ghost/jump_to_mob/cast()
+	var/mob/dead/observer/ghost = holder
+	ASSERT(istype(ghost))
+	ghost.jumptomob()
 
-	school = "transmutation"
-	charge_type = 0 // Apparently bypasses charge checks.
-	invocation = ""
-	invocation_type = SP_INV_NONE
+/spell/targeted/ghost/teleport
+	name = "Teleport"
+	desc = "Teleport to an area."
+	hud_state = "teleport"
+	charge_cooldown_max = 3 SECONDS // As long as the verb is gone for after each use
 
-	override_base = "grey"
+/spell/targeted/ghost/teleport/cast()
+	var/mob/dead/observer/ghost = holder
+	ASSERT(istype(ghost))
+	ghost.dead_tele()
+
+/spell/targeted/ghost/station_map
+	name = "Station Map"
+	desc = "Show or hide the map of the station."
+	override_icon = 'icons/mob/screen_spells.dmi'
 	hud_state = "stationmap"
 
-/spell/ghost_show_map/cast(list/targets)
-	var/mob/dead/observer/O = holder
-	O.station_holomap.toggleHolomap(O, FALSE) // Don't need client.eye.
-*/
+/spell/targeted/ghost/station_map/cast()
+	var/mob/dead/observer/ghost = holder
+	ASSERT(istype(ghost))
+	ghost.toggle_station_map()
+
+/spell/targeted/ghost/crew_manifest
+	name = "Crew Manifest"
+	desc = "See who is on the crew."
+	hud_state = "crew_manifest"
+
+/spell/targeted/ghost/crew_manifest/cast()
+	var/mob/dead/observer/ghost = holder
+	ASSERT(istype(ghost))
+	ghost.view_manfiest()
+
+/spell/targeted/ghost/ghost_roles
+	name = "Ghost Roles"
+	desc = "Return to the round in another role. Flashes when a new one is recruiting."
+	hud_state = "ghost_roles"
+	pinned_to_bar = TRUE
+
+/spell/targeted/ghost/ghost_roles/cast()
+	var/mob/dead/observer/ghost = holder
+	ASSERT(istype(ghost))
+	ghost_roles.tgui_interact(ghost)
+
+/spell/targeted/ghost/ghost_roles/wants_attention(mob/user)
+	return ghost_roles.has_news_for(user)
