@@ -1304,23 +1304,26 @@
 	if(readout.GetPixel(32, 16) || readout.GetPixel(26, 16))
 		TEST_FAIL("The battery bar spilled past its outline.")
 
-	// Lit segment count is round(3 * percent / 100), and any charge lights at least one:
-	// 100 -> 3, 60 -> 2, 51 -> 2, 50 -> 2, 40 -> 1, 25 -> 1, 16 -> 1, 15 -> 1, 1 -> 1, 0 -> 0.
+	// The lit segment count is 3 * charge ratio rounded to the nearest segment, and any charge lights at least one:
+	// 100 -> 3, 83.5 -> 3, 60 -> 2, 51 -> 2, 50 -> 2, 40 -> 1, 25 -> 1, 16.6 -> 1, 15 -> 1, 1 -> 1, 0.5 -> 1, 0 -> 0.
 	// Above 50% is blue, 16..50% is warning, 15% and below is critical.
 	var/list/cases = list(
 		list(100, 3, "#4fb3ff"),
+		list(83.5, 3, "#4fb3ff"),
 		list(60, 2, "#4fb3ff"),
 		list(51, 2, "#4fb3ff"),
 		list(50, 2, "#ffc477"),
 		list(40, 1, "#ffc477"),
 		list(25, 1, "#ffc477"),
+		list(16.6, 1, "#ffc477"),
 		list(16, 1, "#ffc477"),
 		list(15, 1, "#ff5f5a"),
 		list(1, 1, "#ff5f5a"),
+		list(0.5, 1, "#ff5f5a"),
 	)
 	for(var/list/case in cases)
 		M.cell.charge = M.cell.maxcharge * case[1] / 100
-		if(master.readout_cell_percent(M) != case[1])
+		if(!unit_test_mecha_near(master.readout_cell_percent(M), case[1]))
 			TEST_FAIL("A [case[1]]% cell read as [master.readout_cell_percent(M)]%.")
 			continue
 		master.update_mech_readout()
@@ -1448,6 +1451,78 @@
 	M.Exited(pilot)
 	D.detach()
 
+/// The readout is only rebuilt when what it shows changes, and it comes back after the
+/// module list is closed and opened again.
+/datum/unit_test/mecha_master_readout_cache/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/abstract/screen/movable/spell_master/mech/master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
+		master = candidate
+	if(!master)
+		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
+		return
+	M.health = initial(M.health)
+	M.cell.charge = M.cell.maxcharge
+
+	master.update_mech_readout()
+	var/icon/first = master.mech_readout_icon
+	var/overlay_count = master.overlays.len
+	if(isnull(first))
+		TEST_FAIL("The readout did not draw.")
+		return
+
+	// Nothing changed: the same icon is kept and no overlay is added.
+	master.update_mech_readout()
+	master.update_mech_readout()
+	if(master.mech_readout_icon != first || master.overlays.len != overlay_count)
+		TEST_FAIL("Refreshing an unchanged readout rebuilt it or changed the overlays.")
+
+	// A change in the health bar, the battery bar, or a missing cell rebuilds it, once.
+	M.health = initial(M.health) * 0.5
+	master.update_mech_readout()
+	var/icon/damaged = master.mech_readout_icon
+	if(damaged == first || master.overlays.len != overlay_count)
+		TEST_FAIL("Damage did not rebuild the readout, or the rebuild left an extra overlay.")
+	master.update_mech_readout()
+	if(master.mech_readout_icon != damaged)
+		TEST_FAIL("An unchanged damaged readout was rebuilt.")
+	M.cell.charge = M.cell.maxcharge * 0.4
+	master.update_mech_readout()
+	var/icon/drained = master.mech_readout_icon
+	if(drained == damaged || master.overlays.len != overlay_count)
+		TEST_FAIL("A drained battery did not rebuild the readout, or the rebuild left an extra overlay.")
+	// A small charge change that lights the same segments in the same colour changes nothing.
+	M.cell.charge = M.cell.maxcharge * 0.38
+	master.update_mech_readout()
+	if(master.mech_readout_icon != drained)
+		TEST_FAIL("A charge change that shows the same bars rebuilt the readout.")
+	var/obj/item/weapon/cell/saved_cell = M.cell
+	M.cell = null
+	master.update_mech_readout()
+	var/icon/crossed = master.mech_readout_icon
+	if(crossed == drained)
+		TEST_FAIL("Losing the cell did not rebuild the readout.")
+	M.cell = saved_cell
+
+	// Closing and reopening the module list clears the overlays: the same icon comes back.
+	master.update_mech_readout()
+	var/icon/before_toggle = master.mech_readout_icon
+	var/count_before_toggle = master.overlays.len
+	master.toggle_open(2)
+	if(master.overlays.len >= count_before_toggle)
+		TEST_FAIL("Reopening the module list did not clear the overlays.")
+	master.update_mech_readout()
+	if(master.mech_readout_icon != before_toggle || master.overlays.len != count_before_toggle)
+		TEST_FAIL("The readout did not come back, once, after the module list was reopened.")
+
+	M.health = initial(M.health)
+	M.cell.charge = M.cell.maxcharge
+	M.Exited(pilot)
+	D.detach()
 /datum/unit_test/mecha_master_readout_lifecycle/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
@@ -1465,9 +1540,9 @@
 		TEST_FAIL("The mech spell/master link was not established.")
 		return
 
-	// Headless unit tests have no client. The readout timer therefore only starts
-	// with a real logged-in holder on screen; this covers the no-client guarded
-	// branch only and does not exercise the live client Login/Logout screen path.
+	// Unit tests have no logged-in player, and the readout timer only starts for a player
+	// who has the module list on screen. So this checks the no-player case; the real
+	// login and logout path is not exercised here.
 	master.toggle_open(2)
 	if(!master.showing)
 		TEST_FAIL("The Mech Modules master did not open.")
@@ -1508,24 +1583,24 @@
 	if(master.overlays.len != overlay_count - 1)
 		TEST_FAIL("Logout did not remove the readout overlay from the master.")
 
-	// BASE Login() only closes every master with toggle_open(1); the readout patch
-	// must preserve that closure on reconnect instead of reopening to keep a timer.
+	// On login the game only closes every module list with toggle_open(1). The readout
+	// must stay closed after that instead of reopening just to keep its timer.
 	master.toggle_open(2)
 	if(!master.showing)
-		TEST_FAIL("The master did not reopen before the BASE login closure check.")
+		TEST_FAIL("The master did not reopen before the close check.")
 	master.toggle_open(1)
 	if(master.showing)
-		TEST_FAIL("The BASE login close pass did not leave the Mech Modules master closed on reconnect.")
+		TEST_FAIL("Closing the master on reconnect did not leave it closed.")
 	if(master.action_readout_timer != TIMER_ID_NULL)
-		TEST_FAIL("The BASE login close pass left the readout timer running.")
+		TEST_FAIL("Closing the master on reconnect left the readout timer running.")
 	if(master.mech_readout_icon)
-		TEST_FAIL("The BASE login close pass left the readout overlay behind.")
+		TEST_FAIL("Closing the master on reconnect left the readout overlay behind.")
 
-	// Empty or deleted chassis links are rejected safely and clear an existing overlay.
+	// An empty or deleted chassis clears the readout and does not cause errors.
 	master.toggle_open(2)
 	master.update_mech_readout()
 	if(!master.mech_readout_icon)
-		TEST_FAIL("The readout did not draw before the empty-chassis guard test.")
+		TEST_FAIL("The readout did not draw before the empty-chassis check.")
 	M.occupant = null
 	if(master.is_current_mech_pilot(pilot) || master.is_current_mech_pilot(null))
 		TEST_FAIL("An empty mech still matched a pilot.")

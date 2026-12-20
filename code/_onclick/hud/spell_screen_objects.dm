@@ -261,6 +261,10 @@
 	icon_state = "mech_spell_ready"
 	icon = 'icons/mecha/mecha_equipment.dmi'
 	var/icon/mech_readout_icon
+	/// What the current readout icon shows, so an unchanged readout is not redrawn.
+	var/mech_readout_state
+	/// Whether the readout icon is currently on the overlays.
+	var/mech_readout_shown = FALSE
 	var/action_readout_timer = TIMER_ID_NULL
 
 	//open and close states are defined later
@@ -287,31 +291,32 @@
 /obj/abstract/screen/movable/spell_master/mech/on_holder_logout(mob/pilot)
 	stop_action_readout_updates()
 
+/// Removes the readout overlay and forgets what it showed.
+/obj/abstract/screen/movable/spell_master/mech/proc/clear_mech_readout()
+	if(mech_readout_icon)
+		overlays -= mech_readout_icon
+		mech_readout_icon = null
+	mech_readout_state = null
+	mech_readout_shown = FALSE
+
+/// Draws the health and battery bars. The icon is only rebuilt when what the bars show has
+/// changed (bar length, colours, lit segments, missing cell); otherwise the existing icon is kept.
 /obj/abstract/screen/movable/spell_master/mech/proc/update_mech_readout()
 	var/obj/mecha/mech = get_linked_mech()
 	if(!mech || QDELETED(mech) || !is_current_mech_pilot(spell_holder))
-		if(mech_readout_icon)
-			overlays -= mech_readout_icon
-			mech_readout_icon = null
+		clear_mech_readout()
 		return
-
-	var/icon/readout = icon('icons/mecha/mech_action_overlay.dmi', "blank")
 
 	// Left bar: health, a continuous fill from the bottom up.
 	var/bar_height = MECH_READOUT_BAR_TOP - MECH_READOUT_BAR_BOTTOM + 1
 	var/integrity = readout_integrity_percent(mech)
 	var/integrity_color = integrity <= MECH_READOUT_HEALTH_CRITICAL ? MECH_READOUT_CRITICAL : integrity <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
-	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_HEALTH_X - 1, MECH_READOUT_BAR_BOTTOM - 1, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH, MECH_READOUT_BAR_TOP + 1)
-	readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_HEALTH_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_TOP)
 	var/filled = clamp(round(bar_height * integrity / 100), 0, bar_height)
 	if(integrity > 0 && !filled)
 		filled = 1
-	if(filled)
-		readout.DrawBox(integrity_color, MECH_READOUT_HEALTH_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_BOTTOM + filled - 1)
 
 	// Right bar: battery, three 5 row segments with 2 row gaps (also at both ends), lit from the bottom up.
 	var/cell_percent = readout_cell_percent(mech)
-	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_CELL_X - 1, MECH_READOUT_BAR_BOTTOM - 1, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH, MECH_READOUT_BAR_TOP + 1)
 	var/segments = 0
 	var/segment_color = MECH_READOUT_CELL
 	if(!isnull(cell_percent))
@@ -320,6 +325,22 @@
 		if(cell_percent > 0 && !segments)
 			segments = 1
 		segment_color = cell_percent <= MECH_READOUT_CELL_LOW ? MECH_READOUT_CRITICAL : cell_percent <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_CELL
+
+	var/state = "[filled]|[integrity_color]|[segments]|[segment_color]|[isnull(cell_percent)]"
+	if(mech_readout_icon && state == mech_readout_state)
+		// Nothing changed. Put the overlay back only if something cleared it.
+		if(!mech_readout_shown)
+			overlays -= mech_readout_icon
+			overlays += mech_readout_icon
+			mech_readout_shown = TRUE
+		return
+
+	var/icon/readout = icon('icons/mecha/mech_action_overlay.dmi', "blank")
+	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_HEALTH_X - 1, MECH_READOUT_BAR_BOTTOM - 1, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH, MECH_READOUT_BAR_TOP + 1)
+	readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_HEALTH_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_TOP)
+	if(filled)
+		readout.DrawBox(integrity_color, MECH_READOUT_HEALTH_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_BOTTOM + filled - 1)
+	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_CELL_X - 1, MECH_READOUT_BAR_BOTTOM - 1, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH, MECH_READOUT_BAR_TOP + 1)
 	for(var/segment in 1 to MECH_READOUT_CELL_SEGMENTS)
 		var/segment_y = MECH_READOUT_BAR_BOTTOM + MECH_READOUT_CELL_GAP + (segment - 1) * (MECH_READOUT_CELL_SEGMENT_HEIGHT + MECH_READOUT_CELL_GAP)
 		readout.DrawBox(segment <= segments ? segment_color : MECH_READOUT_TRACK, MECH_READOUT_CELL_X, segment_y, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH - 1, segment_y + MECH_READOUT_CELL_SEGMENT_HEIGHT - 1)
@@ -332,7 +353,9 @@
 	if(mech_readout_icon)
 		overlays -= mech_readout_icon
 	mech_readout_icon = readout
+	mech_readout_state = state
 	overlays += mech_readout_icon
+	mech_readout_shown = TRUE
 
 /// Chassis integrity as the existing get_health() percentage, clamped for the rail.
 /// Null when there is no chassis to read; a real 0% is still a number.
@@ -341,14 +364,15 @@
 		return null
 	return clamp(round(mech.get_health()), 0, 100)
 
-/// Cell charge for the cell rail, or null when there is no usable installed cell.
-/// This intentionally reads the chassis cell only: shared power (a relay) can keep a
-/// module available with no cell, but that is not a cell charge reading.
+/// Charge of the installed cell as a percentage (to 0.01), or null when there is no usable
+/// installed cell. It uses the exact charge ratio, because cell.percent() rounds down and
+/// would show a nearly empty cell as empty. A cell with no capacity reads 0.
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_cell_percent(obj/mecha/mech)
 	if(!mech || QDELETED(mech) || !mech.cell || QDELETED(mech.cell))
 		return null
-	return clamp(round(mech.cell.percent()), 0, 100)
-
+	if(mech.cell.maxcharge <= 0)
+		return 0
+	return clamp(round(100 * mech.cell.charge / mech.cell.maxcharge, 0.01), 0, 100)
 /obj/abstract/screen/movable/spell_master/mech/proc/refresh_action_readout()
 	if(!showing)
 		return
@@ -357,6 +381,8 @@
 /obj/abstract/screen/movable/spell_master/mech/proc/start_action_readout_updates()
 	if(!showing)
 		return
+	// The overlays were just cleared, so the readout has to be put back even if it is unchanged.
+	mech_readout_shown = FALSE
 	if(action_readout_timer == TIMER_ID_NULL)
 		if(!spell_holder?.client || !(src in spell_holder.client.screen))
 			return
@@ -367,9 +393,7 @@
 	if(action_readout_timer != TIMER_ID_NULL)
 		deltimer(action_readout_timer)
 		action_readout_timer = TIMER_ID_NULL
-	if(mech_readout_icon)
-		overlays -= mech_readout_icon
-		mech_readout_icon = null
+	clear_mech_readout()
 
 /obj/abstract/screen/movable/spell_master/mech/proc/update_action_readouts()
 	if(!showing || !spell_holder?.client || !(src in spell_holder.client.screen))
