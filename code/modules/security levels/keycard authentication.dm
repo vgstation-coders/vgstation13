@@ -94,27 +94,26 @@ var/global/list/obj/machinery/keycard_auth/authenticators = list()
 			<A href='?src=\ref[src];triggerevent=Rainbow alert'>Rainbow alert</A><br>
 			<A href='?src=\ref[src];triggerevent=Red alert'>Red alert</A><br>"}
 		if((get_security_level() in list("red", "delta")))
-			dat += "<A href='?src=\ref[src];triggerevent=Emergency Response Team'>Emergency Response Team</A><br>"
+			dat += "<A href='?src=\ref[src];triggerevent=Emergency Response Team'>Emergency Response Team</A>"
 		else
 			dat += "Emergency Response Team (Disabled while below Code Red)"
-		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Maintenance Access'>[(access_maint_tunnels in all_access_list) ? "Revoke" : "Grant"] Emergency Maintenance Access</A>"
-		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Security Access'>[(access_security in all_access_list) ? "Revoke" : "Grant"] Emergency Security Access</A>"
-		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Medical Access'>[(access_medical in all_access_list) ? "Revoke" : "Grant"] Emergency Medical Access</A>"
-		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Science Access'>[(access_science in all_access_list) ? "Revoke" : "Grant"] Emergency Science Access</A>"
-		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Engineering Access'>[(access_engine_minor in all_access_list) ? "Revoke" : "Grant"] Emergency Engineering Access</A>"
+		dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Emergency Maintenance Access'>[(access_maint_tunnels in all_access_list) ? "Revoke" : "Grant"] Emergency Maintenance Access</A>"
+		dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Emergency Security Access'>[(access_security in all_access_list) ? "Revoke" : "Grant"] Emergency Security Access</A>"
+		dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Emergency Medical Access'>[(access_medical in all_access_list) ? "Revoke" : "Grant"] Emergency Medical Access</A>"
+		dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Emergency Science Access'>[(access_science in all_access_list) ? "Revoke" : "Grant"] Emergency Science Access</A>"
+		dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Emergency Engineering Access'>[(access_engine_minor in all_access_list) ? "Revoke" : "Grant"] Emergency Engineering Access</A>"
 		//no public command, we're not commies
-		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Civilian areas Access'>[(access_bar in all_access_list) ? "Revoke" : "Grant"] Emergency Civilian areas Access</A>"
-		dat += "<A href='?src=\ref[src];triggerevent=Toggle Emergency Supply Access'>[(access_cargo in all_access_list) ? "Revoke" : "Grant"] Emergency Supply Access</A>"
+		dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Emergency Civilian areas Access'>[(access_bar in all_access_list) ? "Revoke" : "Grant"] Emergency Civilian areas Access</A>"
+		dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Emergency Supply Access'>[(access_cargo in all_access_list) ? "Revoke" : "Grant"] Emergency Supply Access</A>"
 		if(config.keycard_progressive_department_change)
-			dat += "<A href='?src=\ref[src];triggerevent=Toggle Department Access'>[config.keycard_progressive_department_change ? "Revoke" : "Grant"] Department Access to Unmanned Areas</A><br>"
+			dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Department Access'>[config.keycard_progressive_department_change ? "Revoke" : "Grant"] Department Access to Unmanned Areas</A><br>"
 		if(config.keycard_progressive_change)
-			dat += "<A href='?src=\ref[src];triggerevent=Toggle Unmanned Access'>[config.keycard_progressive_change ? "Revoke" : "Grant"] All Access to Unmanned Areas</A><br>"
+			dat += "<br><A href='?src=\ref[src];triggerevent=Toggle Unmanned Access'>[config.keycard_progressive_change ? "Revoke" : "Grant"] All Access to Unmanned Areas</A><br>"
 	if(screen == 2)
 		dat += "Please swipe your card to authorize the following event: <b>[event]</b>"
 		if(event == "Emergency Response Team")
-			dat += "<p>Given reason for ERT request: '[ert_reason]'"
-
-		dat += "<p><A href='?src=\ref[src];reset=1'>Back</A>"
+			dat += "<br>Given reason for ERT request: '[ert_reason]'"
+		dat += "<br><A href='?src=\ref[src];reset=1'>Back</A>"
 	var/datum/browser/popup = new(user, "keycard_auth", "Keycard Authentication Device", 500, 300)
 	popup.set_content(dat)
 	popup.open()
