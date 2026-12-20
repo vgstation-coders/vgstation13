@@ -35,6 +35,7 @@
 	chassis.start_equipment_cooldown(src.type, delay)
 	set_ready_state(0)
 	if(delay > 0)
+		linked_spell?.start_equipment_cooldown(delay)
 		// A later shot schedules its own refresh for the extended cooldown.
 		addtimer(new /callback(src, nameof(src::refresh_ready_state())), delay + MECHA_COOLDOWN_REFRESH_GRACE)
 
@@ -223,6 +224,7 @@
 	equip_ready = state
 	if(state)
 		cooldown_active = FALSE
+		linked_spell?.end_equipment_cooldown()
 	if(chassis)
 		send_byjax(chassis.occupant,"exosuit.browser","\ref[src]",src.get_equip_info())
 	return

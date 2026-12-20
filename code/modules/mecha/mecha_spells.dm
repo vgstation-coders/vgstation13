@@ -29,6 +29,8 @@
 	desc = "[name]"
 
 /spell/mech/Destroy()
+	// Finish any recharge loop that is still counting so it does not outlive the spell.
+	charge_counter = charge_cooldown_max
 	..()
 	linked_mech = null
 	linked_equipment = null
@@ -52,7 +54,35 @@
 	if((user!=linked_mech.occupant) || (linked_mech.get_charge() <= 0))
 		return FALSE
 	else
-		return ..()
+		// A module's cooldown is checked by the module itself (action_checks), so its
+		// button never blocks a click or prints the spell recharge message.
+		return ..(linked_equipment ? TRUE : skipcharge, user)
+
+/// A module's button only shows its cooldown, so casting it never starts a recharge.
+/spell/mech/take_charge(mob/user, skipcharge)
+	if(linked_equipment)
+		return
+	..()
+
+/// Starts showing a module cooldown of delay deciseconds: the base recharge fill grows from
+/// empty to full. The fill is advanced by the spell's own recharge loop (process()).
+/spell/mech/proc/start_equipment_cooldown(delay)
+	if(delay <= 0)
+		return
+	// A loop that is already counting keeps running for the new, restarted cooldown.
+	var/loop_running = charge_counter < charge_cooldown_max
+	charge_cooldown_max = delay
+	charge_counter = 0
+	if(!loop_running)
+		process()
+	connected_button?.update_charge(TRUE)
+
+/// The module is ready again: show the full ready button and stop the recharge loop.
+/spell/mech/proc/end_equipment_cooldown()
+	if(charge_counter >= charge_cooldown_max)
+		return
+	charge_counter = charge_cooldown_max
+	connected_button?.update_charge(TRUE)
 
 /spell/mech/choose_targets(mob/user = usr)
 	return list(user)
