@@ -285,11 +285,11 @@
 	if(msg=="")
 		return
 	if(source)
-		source.investigation_log(I_ACCESS, access_msg)
+		source.investigation_log(I_ACCESS, msg)
 	else if(target)
-		target.investigation_log(I_ACCESS, access_msg)
+		target.investigation_log(I_ACCESS, msg)
 	else
-		minimal_investigation_log(I_ACCESS, access_msg)
+		minimal_investigation_log(I_ACCESS, msg)
 
 // For use in function above
 /proc/progressive_department_access_check(var/list/your_access,var/req,var/list/req_access=null,var/list/req_one_access=null,var/atom/source,var/atom/target)
