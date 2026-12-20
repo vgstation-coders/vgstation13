@@ -1099,28 +1099,6 @@
 			gap = TRUE
 	return count
 
-/// Counts the lit 3x3 battery segments (rows 5-7, 10-12, 15-17, 20-22, 25-27) from the bottom up.
-/// Returns -1 when a segment is only partly lit, or a lit one sits above an unlit one.
-/proc/unit_test_mecha_cell_segments(var/icon/probe, var/colour)
-	var/count = 0
-	var/gap = FALSE
-	for(var/segment in 1 to 5)
-		var/py = 5 + (segment - 1) * 5
-		var/lit = 0
-		for(var/px in 28 to 30)
-			for(var/row in py to py + 2)
-				if(unit_test_mecha_hex(probe, px, row) == colour)
-					lit++
-		if(lit && lit != 9)
-			return -1
-		if(lit)
-			if(gap)
-				return -1
-			count++
-		else
-			gap = TRUE
-	return count
-
 /// Describes the first pixel that is not the outline colour on the 1 px box around a bar
 /// (x1..x2 columns including the outline, rows 4 and 28 included), or null when it is intact.
 /proc/unit_test_mecha_outline_break(var/icon/probe, var/x1, var/x2)
@@ -1258,6 +1236,40 @@
 	M.Exited(pilot)
 	D.detach()
 
+/// Counts the lit 3x5 battery segments (rows 7-11, 14-18, 21-25) from the bottom up.
+/// Returns -1 when a segment is only partly lit, or a lit one sits above an unlit one.
+/proc/unit_test_mecha_cell_segments(var/icon/probe, var/colour)
+	var/count = 0
+	var/gap = FALSE
+	for(var/segment in 1 to 3)
+		var/py = 7 + (segment - 1) * 7
+		var/lit = 0
+		for(var/px in 28 to 30)
+			for(var/row in py to py + 4)
+				if(unit_test_mecha_hex(probe, px, row) == colour)
+					lit++
+		if(lit && lit != 15)
+			return -1
+		if(lit)
+			if(gap)
+				return -1
+			count++
+		else
+			gap = TRUE
+	return count
+
+/// Describes the first problem in the battery rhythm, or null when it is right: rows 5..27 of
+/// every column x 28..30 are gap 5-6, segment 7-11, gap 12-13, segment 14-18, gap 19-20,
+/// segment 21-25, gap 26-27. Gaps must be the dark outline colour and segments must not be.
+/proc/unit_test_mecha_cell_rhythm_break(var/icon/probe)
+	for(var/px in 28 to 30)
+		for(var/py in 5 to 27)
+			var/gap_row = (py <= 6) || (py >= 12 && py <= 13) || (py >= 19 && py <= 20) || (py >= 26)
+			var/is_dark = unit_test_mecha_hex(probe, px, py) == "#0b1218"
+			if(gap_row != is_dark)
+				return "[px],[py] ([gap_row ? "gap row is not dark" : "segment row is dark"])"
+	return null
+
 /datum/unit_test/mecha_master_readout_power/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
@@ -1271,8 +1283,8 @@
 		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
 		return
 
-	// Full: five blue 3x3 segments on x 28..30 (rows 5-7, 10-12, 15-17, 20-22, 25-27), with
-	// dark 2 row gaps between them, boxed by the outline on x 27 and x 31 and rows 4 and 28.
+	// Full: three blue 3x5 segments on x 28..30 (rows 7-11, 14-18, 21-25) with 2 row dark gaps
+	// at 5-6, 12-13, 19-20 and 26-27, boxed by the outline on x 27 and x 31 and rows 4 and 28.
 	M.cell.charge = M.cell.maxcharge
 	if(master.readout_cell_percent(M) != 100)
 		TEST_FAIL("A full installed cell did not read 100%.")
@@ -1284,38 +1296,50 @@
 	var/outline_break = unit_test_mecha_outline_break(readout, 27, 31)
 	if(outline_break)
 		TEST_FAIL("The battery bar's dark outline is broken at [outline_break].")
-	if(unit_test_mecha_cell_segments(readout, "#4fb3ff") != 5)
-		TEST_FAIL("The full battery bar is not five lit 3x3 segments.")
-	for(var/gap_row in list(8, 9, 13, 14, 18, 19, 23, 24))
-		for(var/px in 28 to 30)
-			if(unit_test_mecha_hex(readout, px, gap_row) != "#0b1218")
-				TEST_FAIL("The gap at [px],[gap_row] between battery segments is not the outline colour.")
+	var/rhythm_break = unit_test_mecha_cell_rhythm_break(readout)
+	if(rhythm_break)
+		TEST_FAIL("The full battery's segment and gap rows are wrong at [rhythm_break].")
+	if(unit_test_mecha_cell_segments(readout, "#4fb3ff") != 3)
+		TEST_FAIL("The full battery bar is not three lit 3x5 segments.")
 	if(readout.GetPixel(32, 16) || readout.GetPixel(26, 16))
 		TEST_FAIL("The battery bar spilled past its outline.")
 
-	// 60% and 40%: three and two segments from the bottom. Above 50% is blue, at or below is warning.
+	// Lit segment count is round(3 * percent / 100), and any charge lights at least one:
+	// 100 -> 3, 60 -> 2, 51 -> 2, 50 -> 2, 40 -> 1, 25 -> 1, 16 -> 1, 15 -> 1, 1 -> 1, 0 -> 0.
+	// Above 50% is blue, 16..50% is warning, 15% and below is critical.
+	var/list/cases = list(
+		list(100, 3, "#4fb3ff"),
+		list(60, 2, "#4fb3ff"),
+		list(51, 2, "#4fb3ff"),
+		list(50, 2, "#ffc477"),
+		list(40, 1, "#ffc477"),
+		list(25, 1, "#ffc477"),
+		list(16, 1, "#ffc477"),
+		list(15, 1, "#ff5f5a"),
+		list(1, 1, "#ff5f5a"),
+	)
+	for(var/list/case in cases)
+		M.cell.charge = M.cell.maxcharge * case[1] / 100
+		if(master.readout_cell_percent(M) != case[1])
+			TEST_FAIL("A [case[1]]% cell read as [master.readout_cell_percent(M)]%.")
+			continue
+		master.update_mech_readout()
+		readout = master.mech_readout_icon
+		var/lit = unit_test_mecha_cell_segments(readout, case[3])
+		if(lit != case[2])
+			TEST_FAIL("A [case[1]]% cell lit [lit] segments in [case[3]], not [case[2]].")
+		rhythm_break = unit_test_mecha_cell_rhythm_break(readout)
+		if(rhythm_break)
+			TEST_FAIL("A [case[1]]% cell's segment and gap rows are wrong at [rhythm_break].")
+		outline_break = unit_test_mecha_outline_break(readout, 27, 31)
+		if(outline_break)
+			TEST_FAIL("A [case[1]]% cell's outline is broken at [outline_break].")
+	// 60%: two segments up to row 18, track colour from row 21.
 	M.cell.charge = M.cell.maxcharge * 0.6
 	master.update_mech_readout()
 	readout = master.mech_readout_icon
-	if(unit_test_mecha_cell_segments(readout, "#4fb3ff") != 3)
-		TEST_FAIL("A 60% cell is not three blue segments from the bottom.")
-	if(unit_test_mecha_hex(readout, 29, 17) != "#4fb3ff" || unit_test_mecha_hex(readout, 29, 20) != "#49525a" || unit_test_mecha_hex(readout, 29, 27) != "#49525a")
-		TEST_FAIL("A 60% cell does not stop at row 17 with the track above it.")
-	M.cell.charge = M.cell.maxcharge * 0.4
-	master.update_mech_readout()
-	readout = master.mech_readout_icon
-	if(unit_test_mecha_cell_segments(readout, "#ffc477") != 2)
-		TEST_FAIL("A 40% cell is not two warning segments from the bottom.")
-	M.cell.charge = M.cell.maxcharge * 0.2
-	master.update_mech_readout()
-	readout = master.mech_readout_icon
-	if(unit_test_mecha_cell_segments(readout, "#ffc477") != 1)
-		TEST_FAIL("A 20% cell is not one warning segment.")
-	if(unit_test_mecha_hex(readout, 28, 7) != "#ffc477" || unit_test_mecha_hex(readout, 30, 10) != "#49525a")
-		TEST_FAIL("A 20% cell does not stop at row 7 with the track above it.")
-	outline_break = unit_test_mecha_outline_break(readout, 27, 31)
-	if(outline_break)
-		TEST_FAIL("A partly drained battery's outline is broken at [outline_break].")
+	if(unit_test_mecha_hex(readout, 29, 7) != "#4fb3ff" || unit_test_mecha_hex(readout, 29, 18) != "#4fb3ff" || unit_test_mecha_hex(readout, 29, 21) != "#49525a" || unit_test_mecha_hex(readout, 29, 25) != "#49525a")
+		TEST_FAIL("A 60% cell does not stop after row 18 with the track above it.")
 
 	// 0% is an installed empty cell: every segment is track colour, and there is no cross.
 	M.cell.charge = 0
@@ -1323,46 +1347,20 @@
 		TEST_FAIL("An installed empty cell did not read 0%.")
 	master.update_mech_readout()
 	readout = master.mech_readout_icon
-	for(var/segment in 1 to 5)
-		var/py = 5 + (segment - 1) * 5
+	for(var/segment_y in list(7, 14, 21))
 		for(var/px in 28 to 30)
-			for(var/row in py to py + 2)
+			for(var/row in segment_y to segment_y + 4)
 				if(unit_test_mecha_hex(readout, px, row) != "#49525a")
 					TEST_FAIL("An empty cell has a pixel that is not track colour at [px],[row].")
-	for(var/gap_row in list(8, 9, 13, 14, 18, 19, 23, 24))
-		if(unit_test_mecha_hex(readout, 29, gap_row) != "#0b1218")
-			TEST_FAIL("An empty cell lost its dark gap at row [gap_row].")
+	rhythm_break = unit_test_mecha_cell_rhythm_break(readout)
+	if(rhythm_break)
+		TEST_FAIL("An empty cell's segment and gap rows are wrong at [rhythm_break].")
 	outline_break = unit_test_mecha_outline_break(readout, 27, 31)
 	if(outline_break)
 		TEST_FAIL("An empty battery's outline is broken at [outline_break].")
 
-	// Thresholds: at most 15% is critical red, at most 50% is warning, above is blue.
-	M.cell.charge = M.cell.maxcharge * 0.15
-	master.update_mech_readout()
-	if(unit_test_mecha_cell_segments(master.mech_readout_icon, "#ff5f5a") != 1)
-		TEST_FAIL("A 15% cell is not one critical segment.")
-	M.cell.charge = M.cell.maxcharge * 0.16
-	master.update_mech_readout()
-	if(unit_test_mecha_cell_segments(master.mech_readout_icon, "#ffc477") != 1)
-		TEST_FAIL("A 16% cell did not use the warning colour.")
-	M.cell.charge = M.cell.maxcharge * 0.5
-	master.update_mech_readout()
-	if(unit_test_mecha_hex(master.mech_readout_icon, 29, 5) != "#ffc477")
-		TEST_FAIL("A 50% cell did not use the warning colour.")
-	M.cell.charge = M.cell.maxcharge * 0.51
-	master.update_mech_readout()
-	if(unit_test_mecha_hex(master.mech_readout_icon, 29, 5) != "#4fb3ff")
-		TEST_FAIL("A 51% cell did not return to blue.")
-	M.cell.charge = M.cell.maxcharge * 0.03
-	if(master.readout_cell_percent(M) != 3)
-		TEST_FAIL("A 3% cell did not read 3%.")
-	master.update_mech_readout()
-	readout = master.mech_readout_icon
-	if(unit_test_mecha_cell_segments(readout, "#ff5f5a") != 1)
-		TEST_FAIL("A tiny non-zero charge did not light exactly the first segment.")
-
-	// Missing cell: a red cross on an all-track bar. The vertical arm is x=29 rows 15..17 and
-	// the horizontal arm is x 28..30 on row 16. Even the gap rows are track colour here.
+	// Missing cell: a red cross over three unlit segments. The vertical arm is x=29 rows 15..17
+	// and the horizontal arm is x 28..30 on row 16, both on the middle segment (rows 14-18).
 	var/obj/item/weapon/cell/saved_cell = M.cell
 	M.cell = null
 	if(!isnull(master.readout_cell_percent(M)))
@@ -1372,9 +1370,12 @@
 	for(var/cross_point in list(list(29, 15), list(29, 16), list(29, 17), list(28, 16), list(30, 16)))
 		if(unit_test_mecha_hex(readout, cross_point[1], cross_point[2]) != "#ff5f5a")
 			TEST_FAIL("The missing-cell cross has no red pixel at [cross_point[1]],[cross_point[2]].")
-	for(var/track_point in list(list(28, 15), list(30, 15), list(28, 17), list(30, 17), list(29, 14), list(29, 18), list(28, 5), list(30, 27), list(29, 8)))
+	for(var/track_point in list(list(28, 15), list(30, 15), list(28, 17), list(30, 17), list(29, 14), list(29, 18), list(28, 7), list(30, 25), list(29, 11), list(29, 21)))
 		if(unit_test_mecha_hex(readout, track_point[1], track_point[2]) != "#49525a")
-			TEST_FAIL("The missing-cell bar is not track colour at [track_point[1]],[track_point[2]].")
+			TEST_FAIL("The missing-cell segments are not track colour at [track_point[1]],[track_point[2]].")
+	for(var/dark_point in list(list(29, 5), list(29, 12), list(29, 13), list(29, 19), list(29, 20), list(29, 27)))
+		if(unit_test_mecha_hex(readout, dark_point[1], dark_point[2]) != "#0b1218")
+			TEST_FAIL("The missing-cell gap at [dark_point[1]],[dark_point[2]] is not dark.")
 	outline_break = unit_test_mecha_outline_break(readout, 27, 31)
 	if(outline_break)
 		TEST_FAIL("The missing-cell bar's outline is broken at [outline_break].")
@@ -1433,14 +1434,20 @@
 				if(isnull(left))
 					continue
 				var/outline_pixel = (px == 2) || (py == 4) || (py == 28)
-				var/track_pixel = state && (px >= 3 && px <= 5) && (py >= 5 && py <= 27) && ((py - 5) % 5 < 3)
+				var/track_pixel = state && (px >= 3 && px <= 5) && (py >= 7 && py <= 25) && ((py - 7) % 7 < 5)
 				if((outline_pixel || track_pixel) && left != right)
 					TEST_FAIL("State [state]: x=[px] and x=[WORLD_ICON_SIZE + 1 - px] have different colours at row [py] ([left] vs [right]).")
+		// The battery rhythm is even in every state: 2 row gaps at rows 5-6, 12-13, 19-20 and 26-27,
+		// so the two end gaps match the inner ones.
+		var/rhythm_break = unit_test_mecha_cell_rhythm_break(readout)
+		if(rhythm_break)
+			TEST_FAIL("State [state]: the battery gap rhythm is uneven at [rhythm_break].")
 
 	M.health = initial(M.health)
 	M.cell.charge = M.cell.maxcharge
 	M.Exited(pilot)
 	D.detach()
+
 /datum/unit_test/mecha_master_readout_lifecycle/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)

@@ -12,9 +12,9 @@
 #define MECH_READOUT_CELL_X 28
 #define MECH_READOUT_BAR_BOTTOM 5
 #define MECH_READOUT_BAR_TOP 27
-#define MECH_READOUT_CELL_SEGMENTS 5
-#define MECH_READOUT_CELL_SEGMENT_HEIGHT 3
-#define MECH_READOUT_CELL_STEP 5
+#define MECH_READOUT_CELL_SEGMENTS 3
+#define MECH_READOUT_CELL_SEGMENT_HEIGHT 5
+#define MECH_READOUT_CELL_GAP 2
 #define MECH_READOUT_SHADOW "#0b1218"
 #define MECH_READOUT_TRACK "#49525a"
 #define MECH_READOUT_CRITICAL "#ff5f5a"
@@ -307,23 +307,25 @@
 	if(filled)
 		readout.DrawBox(integrity_color, MECH_READOUT_HEALTH_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_BOTTOM + filled - 1)
 
-	// Right bar: battery, in 3 row segments with 2 row gaps, lit from the bottom up.
+	// Right bar: battery, three 5 row segments with 2 row gaps (also at both ends), lit from the bottom up.
 	var/cell_percent = readout_cell_percent(mech)
 	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_CELL_X - 1, MECH_READOUT_BAR_BOTTOM - 1, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH, MECH_READOUT_BAR_TOP + 1)
+	var/segments = 0
+	var/segment_color = MECH_READOUT_CELL
+	if(!isnull(cell_percent))
+		// Rounded to the nearest segment, but any charge at all lights the first one.
+		segments = clamp(floor(MECH_READOUT_CELL_SEGMENTS * cell_percent / 100 + 0.5), 0, MECH_READOUT_CELL_SEGMENTS)
+		if(cell_percent > 0 && !segments)
+			segments = 1
+		segment_color = cell_percent <= MECH_READOUT_CELL_LOW ? MECH_READOUT_CRITICAL : cell_percent <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_CELL
+	for(var/segment in 1 to MECH_READOUT_CELL_SEGMENTS)
+		var/segment_y = MECH_READOUT_BAR_BOTTOM + MECH_READOUT_CELL_GAP + (segment - 1) * (MECH_READOUT_CELL_SEGMENT_HEIGHT + MECH_READOUT_CELL_GAP)
+		readout.DrawBox(segment <= segments ? segment_color : MECH_READOUT_TRACK, MECH_READOUT_CELL_X, segment_y, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH - 1, segment_y + MECH_READOUT_CELL_SEGMENT_HEIGHT - 1)
 	if(isnull(cell_percent))
-		// No cell: a red cross on a dark bar. A real 0% shows an empty bar without it.
-		readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_CELL_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_TOP)
+		// No cell: a red cross on the middle segment. A real 0% shows empty segments without it.
 		var/cross_y = round((MECH_READOUT_BAR_BOTTOM + MECH_READOUT_BAR_TOP) / 2)
 		readout.DrawBox(MECH_READOUT_CRITICAL, MECH_READOUT_CELL_X + 1, cross_y - 1, MECH_READOUT_CELL_X + 1, cross_y + 1)
 		readout.DrawBox(MECH_READOUT_CRITICAL, MECH_READOUT_CELL_X, cross_y, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH - 1, cross_y)
-	else
-		var/segments = clamp(round(MECH_READOUT_CELL_SEGMENTS * cell_percent / 100), 0, MECH_READOUT_CELL_SEGMENTS)
-		if(cell_percent > 0 && !segments)
-			segments = 1
-		var/segment_color = cell_percent <= MECH_READOUT_CELL_LOW ? MECH_READOUT_CRITICAL : cell_percent <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_CELL
-		for(var/segment in 1 to MECH_READOUT_CELL_SEGMENTS)
-			var/segment_y = MECH_READOUT_BAR_BOTTOM + (segment - 1) * MECH_READOUT_CELL_STEP
-			readout.DrawBox(segment <= segments ? segment_color : MECH_READOUT_TRACK, MECH_READOUT_CELL_X, segment_y, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH - 1, segment_y + MECH_READOUT_CELL_SEGMENT_HEIGHT - 1)
 
 	if(mech_readout_icon)
 		overlays -= mech_readout_icon
