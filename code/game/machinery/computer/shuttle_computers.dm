@@ -159,6 +159,7 @@ var/list/shuttle_control_themes = list(
 )
 
 /obj/machinery/computer/shuttle_control
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "shuttle console"
 	icon = 'icons/obj/computer.dmi'
 	icon_state = "shuttle"
@@ -201,6 +202,9 @@ var/list/shuttle_control_themes = list(
 /obj/machinery/computer/shuttle_control/Destroy()
 	if(disk)
 		QDEL_NULL(disk)
+	if(shuttle)
+		shuttle.control_consoles -= src
+		shuttle = null
 
 	..()
 
@@ -267,10 +271,16 @@ var/list/shuttle_control_themes = list(
 		data["procgen_selected"] = null
 		data["disk"] = disk_payload()
 		data["overmap"] = null
+		data["engines"] = null
 		return data
 
 	data["no_shuttle"] = FALSE
 	data["shuttle_name"] = shuttle.name
+	var/datum/overmap_object/ship/ship = get_overmap_ship()
+	if(!shuttle.current_port)
+		data["location"] = null
+	else
+		data["location"] = ship ? ship.location_name(shuttle.current_port) : shuttle.current_port.areaname
 
 	if(selected_port && !selected_port.loc)
 		selected_port = null
@@ -310,6 +320,7 @@ var/list/shuttle_control_themes = list(
 	data["procgen_selected"] = procgen_target
 	data["disk"] = disk_payload()
 	data["overmap"] = overmap_payload(user)
+	data["engines"] = shuttle.overmap_ship?.engines_payload()
 	data["dock_enabled"] = shuttle.dockability != SHUTTLE_DOCKING_PROHIBITED
 	data["dock_auto_accept"] = !!shuttle.auto_accept_requests
 	data["dock_request"] = dock_request_payload()
@@ -341,7 +352,7 @@ var/list/shuttle_control_themes = list(
 		if("warmup")
 			var/pre_flight = shuttle.pre_flight_delay
 			var/elapsed = world.time - shuttle.last_moved
-			var/dest = shuttle.destination_port ? shuttle.destination_port.areaname : "destination"
+			var/dest = destination_label()
 			p["label"] = "Warming Up for [dest]"
 			p["value"] = pre_flight ? min(elapsed / pre_flight, 1) : 1
 			p["remaining_s"] = round(max(pre_flight - elapsed, 0) / 10)
@@ -349,7 +360,7 @@ var/list/shuttle_control_themes = list(
 			var/pre_flight = shuttle.pre_flight_delay
 			var/transit_total = shuttle.transit_delay
 			var/elapsed_transit = max(world.time - shuttle.last_moved - pre_flight, 0)
-			var/dest = shuttle.destination_port ? shuttle.destination_port.areaname : "destination"
+			var/dest = destination_label()
 			p["label"] = "In Transit to [dest]"
 			p["value"] = transit_total ? min(elapsed_transit / transit_total, 1) : 1
 			p["remaining_s"] = round(max(transit_total - elapsed_transit, 0) / 10)
@@ -359,6 +370,13 @@ var/list/shuttle_control_themes = list(
 			p["value"] = shuttle.cooldown ? 1 - (cd_remaining / shuttle.cooldown) : 1
 			p["remaining_s"] = round(cd_remaining / 10)
 	return p
+
+// Where the shuttle is flying to, for the status bar. A ship heading for its own parking port is going to an orbit or deep space.
+/obj/machinery/computer/shuttle_control/proc/destination_label()
+	if(!shuttle.destination_port)
+		return "destination"
+	var/datum/overmap_object/ship/ship = get_overmap_ship()
+	return ship ? ship.destination_name(shuttle.destination_port) : shuttle.destination_port.areaname
 
 /obj/machinery/computer/shuttle_control/proc/destinations_payload()
 	var/list/out = list()
@@ -658,18 +676,20 @@ var/list/shuttle_control_themes = list(
 			log_game("[key_name(usr)] turned [shuttle.auto_accept_requests ? "on" : "off"] automatic acceptance of docking requests on [shuttle.name] ([shuttle.type])")
 			return TRUE
 		if("set_coord")
-			var/value = text2num(params["value"])
-			if(isnull(value))
+			var/value = params["value"]
+			if(!isnum(value))
 				return TRUE
+			// All offsets from the shuttle's port
 			switch(params["axis"])
 				if("x")
-					custom_x = value
+					custom_x = clamp(round(value), -world.maxx, world.maxx)
 				if("y")
-					custom_y = value
+					custom_y = clamp(round(value), -world.maxy, world.maxy)
 				if("z")
-					custom_z = value
+					custom_z = clamp(round(value), -world.maxz, world.maxz)
 				if("a")
-					custom_rot = value
+					if(value in list(0, 90, 180, 270))
+						custom_rot = value
 			return TRUE
 		if("calculate_course")
 			calculate_freemove_course(usr)
@@ -719,6 +739,9 @@ var/list/shuttle_control_themes = list(
 /obj/machinery/computer/shuttle_control/proc/handle_scan(mob/user)
 	if(!shuttle || !shuttle.linked_area)
 		return
+	if(shuttle.moving)
+		to_chat(user, "<span class='warning'>Unable to scan for docking ports while the shuttle is moving.</span>")
+		return
 	if(!allowed(user))
 		to_chat(user, "<span class='red'>Access denied.</span>")
 		return
@@ -737,6 +760,8 @@ var/list/shuttle_control_themes = list(
 
 	var/choice = input("Select a docking port to link this shuttle to","Shuttle maintenance") in ports
 	if(!Adjacent(user) && !isAdminGhost(user) && !isAI(user))
+		return
+	if(!shuttle || shuttle.moving) // It may have left while the list was open
 		return
 	var/obj/docking_port/shuttle/S = ports[choice]
 	if(S)
@@ -981,11 +1006,11 @@ var/list/shuttle_control_themes = list(
 
 /obj/machinery/computer/shuttle_control/kick_act(mob/user)
 	..()
-	if(is_operational() && (user ? user.lucky_prob(5, luckfactor = 1/5) : prob(5)))
+	if(is_operational() && shuttle?.console_glitch_flights && (user ? user.lucky_prob(5, luckfactor = 1/5) : prob(5)))
 		try_move()
 
 /obj/machinery/computer/shuttle_control/emp_act(severity)
-	if(is_operational() && prob(50))
+	if(is_operational() && shuttle?.console_glitch_flights && prob(50))
 		try_move()
 
 /obj/machinery/computer/shuttle_control/bullet_act(var/obj/item/projectile/Proj)

@@ -241,7 +241,7 @@
 
 /obj/item/clothing/accessory/holster/knife/boot/preloaded/New()
 	..()
-	if(!holstered)
+	if(!holstered && knife_type)
 		holstered = new knife_type(src)
 		update_icon()
 

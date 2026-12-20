@@ -27,6 +27,7 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 	var/log_reagents = 1
 
 	var/list/mob/_using // All mobs dicking with us.
+	var/list/radio_frequencies // Frequencies radio_controller.add_object() put us on, so Destroy() can take us off them.
 
 	// Shit for mechanics. (MECH_*)
 	var/mech_flags=0
@@ -156,6 +157,10 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 
 	if(integratedpai)
 		QDEL_NULL(integratedpai)
+
+	// A device still listening on a frequency would be kept alive by the radio controller.
+	for(var/frequency in radio_frequencies)
+		radio_controller.remove_object(src, frequency)
 
 	material_type = null //Don't qdel, they're held globally
 	if(associated_forward)
@@ -503,7 +508,7 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 								"<span class='notice'>[bicon(src)] You [anchored ? "wrench" : "unwrench"] \the [src] [anchored ? "in place" : "from its fixture"].</span>",
 								"<span class='notice'>You hear a ratchet.</span>")
 		if(verb_rotates)
-			if(anchored)
+			if(!anchored || rotates_anchored) // rotate() refuses to turn anything else that's bolted down
 				verbs |= /obj/proc/rotate_cw
 				verbs |= /obj/proc/rotate_ccw
 			else
@@ -726,6 +731,9 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 			throwforce = initial(throwforce)*(material_type.brunt_damage_mod*(quality/B_AVERAGE))
 	if(!findtext(lowertext(name), lowertext(material_type.name)))
 		name = "[quality == B_AVERAGE ? "": "[lowertext(qualityByString[quality])] "][lowertext(mat.name)] [name]"
+
+/obj
+	var/uplink_refund_value // TC paid for this at an uplink, set only for refundable items. Refunds pay this back
 
 /obj/proc/check_uplink_validity()
 	return TRUE

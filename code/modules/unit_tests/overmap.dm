@@ -117,13 +117,47 @@
 	raider.anchor = spot
 	if(!raider.is_visible_to(mother))
 		fail("A ship parked in deep space should be visible")
+
+	// Parked on a planet's spot, the ship is in its orbit and has that planet behind its stars
+	var/datum/overmap_object/poi/planet/lava_world = new()
+	lava_world.planet = new /datum/planet_type/lava
+	OM.place(lava_world)
+	spot.owner = raider
+	raider.deep_space = spot
+	raider.update_orbit_backdrop()
+	if(raider.backdrop_planet)
+		fail("A ship parked away from every planet has [raider.backdrop_planet.name] behind its stars")
+	spot.x = lava_world.x
+	spot.y = lava_world.y
+	raider.update_orbit_backdrop()
+	if(raider.backdrop_planet != lava_world)
+		fail("A ship parked on a planet's spot should have the planet behind its stars")
+	raider.state = OVERMAP_SHIP_TRAVELING
+	raider.update_orbit_backdrop()
+	if(raider.backdrop_planet)
+		fail("A ship that left a planet's orbit still has the planet behind its stars")
+	raider.state = OVERMAP_SHIP_IDLE
+	raider.update_orbit_backdrop()
+	// Every planet type has art of its own; a planet without gets the moon
+	for(var/planet_path in typesof(/datum/planet_type))
+		var/datum/planet_type/planet_type = planet_path
+		lava_world.planet.icon_state = initial(planet_type.icon_state)
+		if(lava_world.backdrop_state() != lava_world.planet.icon_state)
+			fail("[planet_path] has no backdrop \"[lava_world.planet.icon_state]\" in icons/turf/planet_backdrops.dmi")
+	lava_world.planet.icon_state = "no such planet"
+	if(lava_world.backdrop_state() != "moon")
+		fail("A planet without art should fall back to the moon, got \"[lava_world.backdrop_state()]\"")
+	qdel(lava_world)
+	if(raider.backdrop_planet)
+		fail("A ship still has a deleted planet behind its stars")
+
 	qdel(spot)
 	if(raider.anchor)
 		fail("A ship kept its anchor after the anchor left the chart")
 	qdel(raider)
 	qdel(hideout)
 
-// A real trip on a map with an overmap (the Odyssey). Skips elsewhere, like on CI's test map.
+// A real trip on a map whose ship flies its overmap (the Odyssey). Skips elsewhere, like on CI's test map.
 /datum/unit_test/overmap_ship_trip
 	uses_test_area = FALSE // It flies the map's real ship, and the Odyssey has no test area
 
@@ -131,7 +165,7 @@
 	var/datum/overmap/OM = SSovermap?.overmap
 	var/datum/shuttle/S = map.ship_shuttle
 	var/datum/overmap_object/ship/ship = S?.overmap_ship
-	if(!OM || !ship)
+	if(!OM?.navigable || !ship)
 		return
 	var/obj/docking_port/destination/start_port = S.current_port
 	var/datum/overmap_object/start_anchor = ship.anchor
@@ -276,14 +310,14 @@
 	if(ship.anchor != start_anchor)
 		fail("[S.name] didn't get back to [start_anchor.name]")
 
-// Small craft on a map with an overmap (the Odyssey's transfer shuttle). Skips elsewhere, like on CI's test map.
+// Small craft on a map whose ships fly its overmap (the Odyssey's transfer shuttle). Skips elsewhere, like on CI's test map.
 /datum/unit_test/overmap_small_craft
 	uses_test_area = FALSE // It reads the map's real shuttles, and the Odyssey has no test area
 
 /datum/unit_test/overmap_small_craft/start()
 	var/datum/overmap/OM = SSovermap?.overmap
 	var/datum/overmap_object/ship/mother = map.ship_shuttle?.overmap_ship
-	if(!OM || !mother)
+	if(!OM?.navigable || !mother)
 		return
 	var/datum/overmap_object/ship/craft
 	for(var/datum/overmap_object/ship/S in OM.ships)
@@ -325,3 +359,185 @@
 	if(park && mother.shuttle.current_port != park && !mother.shuttle.moving)
 		if(!craft.shuttle.overmap_stop_chasing(mother))
 			fail("[craft.name] would keep flying to [mother.name], which isn't parked in deep space")
+
+// A ship parked in a planet's orbit shows that planet behind the stars of its parking vLevel.
+// Skips on maps without an overmap, like CI's test map.
+/datum/unit_test/overmap_orbit_backdrop
+	uses_test_area = FALSE // It parks the map's real ship, and the Odyssey has no test area
+
+/datum/unit_test/overmap_orbit_backdrop/start()
+	var/datum/overmap/OM = SSovermap?.overmap
+	var/datum/shuttle/S = map.ship_shuttle
+	var/datum/overmap_object/ship/ship = S?.overmap_ship
+	var/obj/docking_port/destination/start_port = S?.current_port
+	if(!OM || !ship?.parking_port || !ship.deep_space || !start_port)
+		return
+	var/datum/overmap_object/start_anchor = ship.anchor
+	var/datum/virtual_z/vz = ship.parking_port.get_virtual_z()
+	var/list/old_point = list(ship.deep_space.x, ship.deep_space.y)
+	if(vz.orbit_backdrop())
+		fail("[S.name]'s parking vLevel shows a planet before the ship is parked in an orbit")
+
+	// A planet of our own (the map's planets may still be generating), away from everything else on the chart
+	var/datum/overmap_object/poi/planet/P = new()
+	P.name = "Backdrop Test Planet"
+	P.planet = new /datum/planet_type/lava
+	OM.place(P)
+
+	// Park on its spot
+	ship.deep_space.x = P.x
+	ship.deep_space.y = P.y
+	S.move_to_dock(ship.parking_port)
+	ship.refresh_anchor()
+	if(ship.backdrop_planet != P)
+		fail("[S.name] parked on [P.name]'s spot, but the planet behind its stars is [ship.backdrop_planet ? ship.backdrop_planet.name : "nothing"]")
+	if(vz.orbit_backdrop() != "lava")
+		fail("A lava planet's backdrop should be \"lava\", got \"[vz.orbit_backdrop()]\"")
+
+	// Leaving across the overmap takes the planet away
+	if(!ship.wants_transit(start_port))
+		fail("A trip from [P.name] to [start_anchor?.name] should cross the overmap")
+	else
+		S.destination_port = start_port
+		S.moving = 1
+		S.pre_flight()
+		if(ship.state != OVERMAP_SHIP_TRAVELING)
+			fail("[S.name] didn't start travelling")
+		if(ship.backdrop_planet || vz.orbit_backdrop())
+			fail("[S.name] left [P.name]'s orbit, but its parking vLevel still shows the planet")
+		ship.cancel_travel()
+		S.move_to_dock(ship.parking_port)
+		ship.refresh_anchor()
+		if(ship.backdrop_planet != P)
+			fail("[S.name] came back to [P.name]'s orbit, but the planet didn't come back")
+
+	// So does deleting the planet
+	qdel(P)
+	if(ship.backdrop_planet || vz.orbit_backdrop())
+		fail("[S.name]'s parking vLevel still shows a planet that was deleted")
+
+	// Put everything back
+	ship.deep_space.x = old_point[1]
+	ship.deep_space.y = old_point[2]
+	S.destination_port = null
+	S.moving = 0
+	if(!start_port.docked_with)
+		S.move_to_dock(start_port)
+	ship.refresh_anchor()
+	if(ship.anchor != start_anchor)
+		fail("[S.name] didn't get back to [start_anchor?.name]")
+
+// BYOND shrinks the whole map to fit a screen icon that reaches past the view. The planet hangs from the view's bottom left tile,
+// so nothing in it can be bigger than the view.
+/datum/unit_test/planet_backdrop_fits_view
+	uses_test_area = FALSE
+
+/datum/unit_test/planet_backdrop_fits_view/start()
+	var/obj/abstract/screen/parallax/planet/P = new()
+	P.set_planet("lava")
+	if(!P.overlays.len)
+		fail("The lava planet has no surface")
+	if(!P.vis_contents.len)
+		fail("The lava planet has no moving parts")
+	var/list/drawn = list(P)
+	drawn += P.overlays
+	drawn += P.vis_contents
+	for(var/image/I as anything in drawn)
+		var/icon/drawn_icon = icon(I.icon, I.icon_state)
+		if(max(drawn_icon.Width(), drawn_icon.Height()) > 15 * WORLD_ICON_SIZE)
+			fail("The planet draws a [drawn_icon.Width()]x[drawn_icon.Height()] icon on the screen, which shrinks the map")
+	qdel(P)
+
+// Chart-only sectors (every station map's): ships are drawn on their way, but shuttles fly as they always did
+/datum/unit_test/overmap_chart_only
+	uses_test_area = FALSE // Datums, and the map's own chart
+
+/datum/unit_test/overmap_chart_only/start()
+	// A cruising ship is drawn going from where it sat to where it's headed, on its shuttle's time
+	var/datum/overmap/OM = new()
+	OM.navigable = FALSE
+	var/datum/overmap_object/poi/site/home_site = new()
+	home_site.name = "Here"
+	home_site.x = 10
+	home_site.y = 10
+	OM.add_object(home_site)
+	var/datum/overmap_object/poi/site/away_site = new()
+	away_site.name = "There"
+	away_site.x = 30
+	away_site.y = 10
+	OM.add_object(away_site)
+	var/datum/overmap_object/ship/ship = new(null)
+	OM.add_object(ship)
+	ship.anchor = home_site
+	if(ship.cruise_to(home_site, 100))
+		fail("A hop between two ports at [home_site.name] shouldn't be drawn")
+	if(!ship.cruise_to(away_site, 100))
+		fail("A ship at [home_site.name] wasn't drawn setting out for [away_site.name]")
+	else
+		ship.cruise_start = world.time - 50 // Halfway there
+		if(abs(ship.get_x() - 20) > 0.01 || abs(ship.get_y() - 10) > 0.01)
+			fail("Halfway through its trip the ship should be at 20,10, not [ship.get_x()],[ship.get_y()]")
+		if(abs(ship.get_eta() - 50) > 0.01)
+			fail("Halfway through a 100 ds trip the ETA should be 50 ds, got [ship.get_eta()]")
+		if(!ship.in_flight() || !ship.is_visible_to(null))
+			fail("A cruising ship should be drawn in flight")
+		ship.cruise_start = world.time - 200 // Overdue: drawn at its destination until the shuttle lands
+		if(ship.get_x() != 30 || ship.get_eta() != 0)
+			fail("An overdue trip should be drawn at [away_site.name] with no ETA, not at [ship.get_x()] with [ship.get_eta()] ds left")
+		ship.end_cruise()
+		if(ship.state != OVERMAP_SHIP_IDLE || ship.target || ship.origin)
+			fail("A ship kept its trip after it ended")
+	qdel(ship)
+	qdel(home_site)
+	qdel(away_site)
+
+	// A wall star map (no ship to see from) shows what the Deep Space Scanner found, unless an admin hid it from the scanner
+	var/datum/overmap_object/poi/planet/scanned_planet = new()
+	scanned_planet.planet = new /datum/planet_type()
+	var/datum/overmap_object/poi/encounter/scanned_encounter = new()
+	scanned_encounter.encounter = new /datum/encounter()
+	var/datum/overmap_object/ship/lander = new(null)
+	lander.anchor = scanned_planet
+	if(!scanned_planet.is_visible_to(null) || !scanned_encounter.is_visible_to(null) || !lander.is_visible_to(null))
+		fail("A wall star map should show scanned planets and encounters, and ships at them")
+	scanned_planet.planet.hidden = TRUE
+	scanned_encounter.encounter.hidden = TRUE
+	if(scanned_planet.is_visible_to(null) || scanned_encounter.is_visible_to(null))
+		fail("A wall star map showed a planet or encounter hidden from the Deep Space Scanner")
+	if(lander.is_visible_to(null))
+		fail("A ship parked at a planet hidden from the Deep Space Scanner gave it away on a wall star map")
+	qdel(lander)
+	qdel(scanned_planet)
+	qdel(scanned_encounter)
+
+	// The round's own chart: its shuttles keep their trips and consoles
+	var/datum/overmap/sector = SSovermap?.overmap
+	if(!sector || sector.navigable)
+		return // The Odyssey flies its chart; overmap_ship_trip tests that
+	for(var/datum/overmap_object/ship/S in sector.ships)
+		if(!S.shuttle)
+			continue
+		for(var/obj/docking_port/destination/D in S.shuttle.docking_ports)
+			if(S.wants_transit(D))
+				fail("[S.shuttle.name] would cross the chart to [D.areaname] instead of flying on its own time")
+				break
+		for(var/obj/machinery/computer/shuttle_control/C in S.shuttle.control_consoles)
+			if(C.get_overmap_ship())
+				fail("[S.shuttle.name]'s console would show a star map instead of its destinations")
+				break
+
+	// A station map's chart has the station on it, and a wall map there marks it
+	var/datum/overmap/station/station_sector = sector
+	if(!istype(station_sector))
+		return
+	var/datum/overmap_object/poi/site/station = station_sector.station
+	if(!station)
+		fail("The station isn't on the chart")
+		return
+	if(station_sector.base_vlevel(map.zMainStation)?.overmap_poi != station)
+		fail("The station's z-level doesn't lead to its place on the chart")
+	if(!(station.sprite in icon_states('icons/ui/overmap/overmap.dmi')))
+		fail("The station's star map sprite \"[station.sprite]\" isn't in icons/ui/overmap/overmap.dmi")
+	var/list/payload = overmap_chart_payload(null, here = station)
+	if(payload["here_id"] != station.id || payload["self_id"])
+		fail("A wall star map on the station should mark the station, and follow no ship")

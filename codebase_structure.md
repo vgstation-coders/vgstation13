@@ -77,9 +77,9 @@ Contains documentation related to the code. Currently only contains a diagram ex
 
 ##### html
 
-**Type:** Resources. Contains assets used in the game such as the changelog, icons and the admin panel. TGUI assets and NanoUI assets are in *different* folders.
+**Type:** Resources. Contains assets used in the game such as the changelog, icons and the admin panel. TGUI assets live in `tgui/`; the few NanoUI-era files that the HTML interfaces still load sit in `nano/`.
 
-- `font-awesome`: The free asset library we use for icons in NanoUI and TGUI.
+- `font-awesome`: The free asset library we use for icons in TGUI.
 - `changlogs`: Exists for historical reasons. The actual changelog generation is now automated.
 
 ##### icons
@@ -106,7 +106,7 @@ Contains documentation related to the code. Currently only contains a diagram ex
 
 ##### nano
 
-**Type:** Resources. Contains all assets related to NanoUI.
+**Type:** Resources. Holds the four NanoUI-era files the Nanotrasen HTML interface and the sorting machinery windows still load (`css/shared.css` and three images).
 
 - `templates`: Contains the interfaces seen by players.
 
@@ -190,7 +190,7 @@ Files:
 
 ##### js
 
-- Contains an implementation of JS to dynamically change BYOND HTML pages. Mostly *deprecated* now due to NanoUI, TGUI, and HTML Interfaces.
+- Contains an implementation of JS to dynamically change BYOND HTML pages. Mostly *deprecated* now due to TGUI and HTML Interfaces.
 - Currently only used in mech code.
 
 ##### libs
@@ -210,6 +210,5 @@ Modules to note:
 - `mob`: Contains inventory code, hostile simple mob code, species code.
 - `jobs`: Contains code related to job assignement at roundstart
 - `html_interface`: Code for browser datums, the painting tool, and the roundstart map voting.
-- `nano`: All nanoUI DM-side code.
 - `tgui`: All TGUI DM-side code.
 - `client`: Contains preferences, ban-checking, asset sending.

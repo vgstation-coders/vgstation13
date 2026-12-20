@@ -20,6 +20,7 @@
 	var/recording = FALSE			// if recording keyboard notes to play back
 	var/recorded_line = ""			// if recording, put this into the last line at the end
 	var/time_since_last_note = 0	// for chords
+	var/datum/ui_state/instrument/instrument_state = null	// cached ui_state, see ui_state()
 
 /datum/song/New(dir, obj)
 	tempo = sanitize_tempo(tempo)
@@ -28,6 +29,8 @@
 
 /datum/song/Destroy()
 	instrumentObj = null
+	if(instrument_state)
+		QDEL_NULL(instrument_state)
 	..()
 
 // note is a number from 1-7 for A-G
@@ -112,10 +115,10 @@
 			cur_oct[i] = 3
 			cur_acc[i] = "n"
 
-		var/lineCount = 1;
+		var/line_count = 1
 		for(var/line in lines)
 			//to_chat(world, "line: [line]")
-			var/chordCount = 1;
+			var/chord_count = 1
 			for(var/beat in splittext(lowertext(line), ","))
 				//to_chat(world, "beat: [beat] / beat length: [length(beat)]")
 				if(!length(beat)) //This occurs when a comma is at the end of a line
@@ -147,231 +150,257 @@
 						else
 							cur_oct[cur_note] = text2num(ni)
 					playnote(cur_note, cur_acc[cur_note], cur_oct[cur_note],user)
-				var/datum/nanoui/ui = nanomanager.get_open_ui(user, src, "instrument")
-				if (ui)
-					ui.send_message("activeChord", list2params(list(lineCount, chordCount)))
-				//nanomanager.send_message(src, instrumentObj.name, "activeChord", list(lineCount, chordCount))
+				// Highlight the chord that is currently playing, like the NanoUI window did.
+				var/datum/tgui/ui = SStgui.get_open_ui(user, src)
+				if(ui && ui.window)
+					ui.window.send_message("activeChord", list("line" = line_count, "chord" = chord_count))
+				chord_count++
 				/*if(notes.len >= 2 && text2num(notes[2]))
 					sleep(sanitize_tempo(tempo / text2num(notes[2])))
 				else
 					sleep(tempo)*/
 				sleep(duration)
-				chordCount++
+			line_count++
 
-			lineCount++
 		repeat--
 	playing = 0
 	repeat = 0
-	ui_interact(user)
+	tgui_interact(user)
 
-/datum/song/ui_interact(mob/user, ui_key="instrument", datum/nanoui/ui=null, var/force_open=NANOUI_FOCUS)
-	var/data = list(
+/datum/song/ui_state(mob/user)
+	if(!instrument_state)
+		instrument_state = new /datum/ui_state/instrument(src)
+	return instrument_state
+
+/**
+ * # ui_state/instrument
+ *
+ * Reproduces the status proc the NanoUI instrument used
+ * (nanoui_instrument_status_proc): telekinetic users, silicons, AIs and
+ * writing ghosts reach the instrument from anywhere, while ordinary users
+ * need to be next to it, cannot be dead and are only read-only once they are
+ * restrained or lying down. Distances follow the old table: 1 tile
+ * interactive, 2 tiles read-only (update), 3-4 tiles disabled, beyond that
+ * the window closes.
+ */
+/datum/ui_state/instrument
+	/// The song whose instrument this state guards.
+	var/datum/song/song
+
+/datum/ui_state/instrument/New(datum/song/song)
+	src.song = song
+
+/datum/ui_state/instrument/can_use_topic(datum/song/src_object, mob/user)
+	if(!istype(src_object) || src_object != song)
+		return UI_CLOSE
+	if(!user)
+		return UI_CLOSE
+	var/obj/instrumentObj = song.instrumentObj
+	if(!istype(instrumentObj))
+		return UI_CLOSE
+
+	var/mob/living/living_user = user
+	if(istype(living_user) && living_user.mutations && (M_TK in living_user.mutations))
+		return UI_INTERACTIVE
+	if(isrobot(user) && (instrumentObj in view(7, user)))
+		return UI_INTERACTIVE
+	if(isAI(user) || isAdminGhost(user))
+		return UI_INTERACTIVE
+	if(isobserver(user))
+		var/atom/instrument_atom = instrumentObj
+		var/ghost_flags = 0
+		if(instrument_atom.ghost_write)
+			ghost_flags |= PERMIT_ALL
+		if(canGhostWrite(user, instrument_atom, "", ghost_flags))
+			return UI_INTERACTIVE
+		if(canGhostRead(user, instrument_atom, ghost_flags))
+			return UI_UPDATE
+		return UI_CLOSE
+
+	if(get_dist(instrumentObj, user) > 4)
+		return UI_CLOSE
+	if(user.stat > 1)
+		return UI_DISABLED
+	if(user.stat || user.restrained() || user.lying)
+		return UI_UPDATE
+	if(!(instrumentObj in view(4, user)))
+		return UI_DISABLED
+	var/dist = get_dist(instrumentObj, user)
+	if(dist <= 1)
+		return UI_INTERACTIVE
+	if(dist <= 2)
+		return UI_UPDATE
+	return UI_DISABLED
+
+/datum/song/tgui_interact(mob/user, datum/tgui/ui)
+	if(!user || !instrumentObj) // Either can be gone once a prompt closes or the last note ends
+		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "Instrument", instrumentObj.name)
+		ui.open()
+
+/datum/song/ui_data(mob/user)
+	var/list/data = list(
 		"repeat" = repeat,
 		"ticklag" = world.tick_lag,
 		"bpm" = round(600 / tempo),
-		"lines" = json_encode(lines),
-		"src" = "\ref[src]", //needed to create buttons in the js
+		"lines" = lines,
+		"src" = "\ref[src]",
 		"octave" = live_octave_base,
 		"show_playhelp" = show_playhelp,
 		"show_edithelp" = show_edithelp,
 		"recording" = recording
 	)
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, "instrument", "instrument.tmpl", instrumentObj.name, 800, 600, nstatus_proc = /proc/nanoui_instrument_status_proc)
-		ui.add_stylesheet("instrument.css")
-		ui.set_initial_data(data)
-		ui.open()
+/// Whether the window would still accept a click from [user]. Checked again after every prompt: the
+/// instrument can be destroyed, or its user killed or dragged off, while one is open.
+/datum/song/proc/can_edit(mob/user)
+	if(!user || user.stat || !instrumentObj)
+		return FALSE
+	var/datum/ui_state/state = ui_state(user)
+	return state.can_use_topic(src, user) == UI_INTERACTIVE
 
-//copypaste but the src_object is the instrument
-//constants dont work for some reason
-/proc/nanoui_instrument_status_proc(var/datum/nanoui/nano)
-	var/datum/song/src_song = nano.src_object
-	if(!istype(src_song))
-		return 0
-	var/obj/instrumentObj = src_song.instrumentObj
-	if(!istype(instrumentObj))
-		return 0
-	var/can_interactive = 0
-	if(nano.user.mutations && nano.user.mutations.len)
-		if(M_TK in nano.user.mutations)
-			can_interactive = 1
-	else if(isrobot(nano.user))
-		if(instrumentObj in view(7, nano.user))
-			can_interactive = 1
-	else
-		can_interactive = (isAI(nano.user) || !nano.distance_check || isAdminGhost(nano.user))
-
-	if (can_interactive)
-		return 2 // interactive (green visibility)
-	else
-		var/dist = 0
-		if(istype(instrumentObj, /atom))
-			var/atom/A = instrumentObj
-			if(isobserver(nano.user))
-				var/mob/dead/observer/O = nano.user
-				var/ghost_flags = 0
-				if(A.ghost_write)
-					ghost_flags |= PERMIT_ALL
-				if(canGhostWrite(O,A,"",ghost_flags) || isAdminGhost(O))
-					return 2 // interactive (green visibility)
-				else if(canGhostRead(O,A,ghost_flags))
-					return 1 // update only (orange visibility)
-			dist = get_dist(instrumentObj, nano.user)
-
-		if (dist > 4)
-			return -1
-
-		if ((nano.allowed_user_stat > -1) && (nano.user.stat > nano.allowed_user_stat))
-			return 0 // no updates, completely disabled (red visibility)
-		else if (nano.user.restrained() || nano.user.lying)
-			return 1 // update only (orange visibility)
-		else if (!(instrumentObj in view(4, nano.user))) // If the src object is not in visable, set status to 0
-			return 0 // no updates, completely disabled (red visibility)
-		else if (dist <= 1)
-			return 2 // interactive (green visibility)
-		else if (dist <= 2)
-			return 1 // update only (orange visibility)
-		else if (dist <= 4)
-			return 0 // no updates, completely disabled (red visibility)
-
-/datum/song/Topic(href, href_list)
-	if(!instrumentObj.Adjacent(usr) || usr.stat || href_list["close"])
-		var/datum/nanoui/ui = nanomanager.get_open_ui(usr, src, "instrument")
-		if (ui)
-			ui.close()
+/datum/song/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
 		return
-	//nanomanager.send_message(src, "instrument", "messageReceived", null, usr)
+	// Distance, restraint and distance-band refusals are handled by
+	// /datum/ui_state/instrument; the old Topic additionally closed the window
+	// for any dead or unconscious user (ghosts included).
+	if(usr.stat)
+		SStgui.close_user_uis(usr, src)
+		return TRUE
 	instrumentObj.add_fingerprint(usr)
-	if(href_list["newsong"])
-		lines = new()
-		tempo = sanitize_tempo(5) // default 120 BPM
-		name = ""
-	else if(href_list["import"])
-		var/t = ""
-		do
-			t = html_encode(input(usr, "Please paste the entire song, formatted:", text("[]", name), t)  as message)
-			if(!in_range(instrumentObj, usr))
-				return
-			if(length(t) >= INSTRUMENT_MAX_LINE_LENGTH*INSTRUMENT_MAX_LINE_NUMBER)
-				var/cont = input(usr, "Your message is too long! Would you like to continue editing it?", "", "yes") in list("yes", "no")
-				if(cont == "no")
-					break
-		while(length(t) > INSTRUMENT_MAX_LINE_LENGTH*INSTRUMENT_MAX_LINE_NUMBER)
-		//split into lines
-		spawn()
-			lines = splittext(t, "\n")
-			//if the user didn't paste in a song, we have nothing to do here
-			if(lines.len == 0)
-				alert("You can't import an empty song!")
-				return
-			if(copytext(lines[1],1,6) == "BPM: ")
-				tempo = sanitize_tempo(600 / text2num(copytext(lines[1],6)))
-				lines.Cut(1,2)
-			else
-				tempo = sanitize_tempo(5) // default 120 BPM
-			if(lines.len > INSTRUMENT_MAX_LINE_NUMBER)
-				alert(usr, "Too many lines! Cutting down...")
-				lines.Cut(INSTRUMENT_MAX_LINE_NUMBER+1)
-			var/linenum = 1
-			for(var/l in lines)
-				if(length(l) > INSTRUMENT_MAX_LINE_LENGTH)
-					alert(usr, "Line [linenum] too long! Removing...")
-					lines.Remove(l)
+	switch(action)
+		if("newsong")
+			lines = list()
+			tempo = sanitize_tempo(5)
+			name = ""
+		if("import")
+			var/t = ""
+			do
+				var/pasted = tgui_input_text(usr, "Please paste the entire song, formatted:", text("[]", name), t, multiline = TRUE, encode = FALSE)
+				if(!pasted || !can_edit(usr))
+					return TRUE
+				t = html_encode(pasted)
+				if(length(t) >= INSTRUMENT_MAX_LINE_LENGTH*INSTRUMENT_MAX_LINE_NUMBER)
+					var/cont = tgui_alert(usr, "Your message is too long! Would you like to continue editing it?", "", list("yes", "no"))
+					if(cont == "no")
+						break
+			while(length(t) > INSTRUMENT_MAX_LINE_LENGTH*INSTRUMENT_MAX_LINE_NUMBER)
+			spawn()
+				lines = splittext(t, "\n")
+				if(lines.len == 0)
+					tgui_alert(usr, "You can't import an empty song!", "Import Song")
+					return
+				if(copytext(lines[1],1,6) == "BPM: ")
+					tempo = sanitize_tempo(600 / text2num(copytext(lines[1],6)))
+					lines.Cut(1,2)
 				else
-					linenum++
-			ui_interact(usr)		// make sure updates when complete
-	if(href_list["repeat"]) //Changing this from a toggle to a number of repeats to avoid infinite loops.
-		if(playing)
-			return //So that people cant keep adding to repeat. If the do it intentionally, it could result in the server crashing.
-		repeat += round(text2num(href_list["repeat"]))
-		if(repeat < 0)
-			repeat = 0
-		if(repeat > max_repeats)
-			repeat = max_repeats
-	else if(href_list["tempo"])
-		tempo = sanitize_tempo(tempo + text2num(href_list["tempo"]))
-	else if(href_list["play"])
-		if(playing)
-			return
-		playing = 1
-		spawn()
-			playsong(usr)
-		return //no need to reload the window
-	else if(href_list["play_note"])
-		if(href_list["play_sharp"] == "s")
-			href_list["play_sharp"] = "#"
-		playnote(text2num(href_list["play_note"]), href_list["play_sharp"], text2num(href_list["play_oct"]), usr, TRUE)
-		return //no need to reload the window
-	else if(href_list["increase_octave"])
-		if(live_octave_base < 8)
-			live_octave_base++
-	else if(href_list["decrease_octave"])
-		if(live_octave_base > 1)
-			live_octave_base--
-	else if(href_list["toggle_playhelp"])
-		show_playhelp = !show_playhelp
-	else if(href_list["toggle_edithelp"])
-		show_edithelp = !show_edithelp
-	else if(href_list["toggle_recording"])
-		recording = !recording
-		if(!recording && lines.len <= INSTRUMENT_MAX_LINE_NUMBER)
-			if(length(recorded_line) > INSTRUMENT_MAX_LINE_LENGTH)
-				recorded_line = html_encode(copytext(recorded_line, 1, INSTRUMENT_MAX_LINE_LENGTH))
-			lines.Add(recorded_line)
-		else if(recording)
-			recorded_line = ""
-			time_since_last_note = world.time
-	else if(href_list["newline"])
-		var/newline = input("Enter your line: ", instrumentObj.name) as text|null
-		if(!newline || !in_range(instrumentObj, usr))
-			return
-		if(lines.len > INSTRUMENT_MAX_LINE_NUMBER)
-			return
-		if(length(newline) > INSTRUMENT_MAX_LINE_LENGTH)
-			newline = html_encode(copytext(newline, 1, INSTRUMENT_MAX_LINE_LENGTH))
-		lines.Add(newline)
-	else if(href_list["deleteline"])
-		if(alert(usr, "Are you sure you want to delete Line [href_list["deleteline"]]?",  "Delete Line" , "Yes" , "No") != "Yes")
-			return
-		var/num = round(text2num(href_list["deleteline"]))
-		if(num > lines.len || num < 1)
-			return
-		lines.Cut(num, num+1)
-	else if(href_list["modifyline"])
-		var/num = round(text2num(href_list["modifyline"]),1)
-		var/content = input("Enter your line: ", instrumentObj.name, lines[num]) as text|null
-		if(!content || !in_range(instrumentObj, usr))
-			return
-		if(length(content) > INSTRUMENT_MAX_LINE_LENGTH)
-			content = html_encode(copytext(content, 1, INSTRUMENT_MAX_LINE_LENGTH))
-		if(num > lines.len || num < 1)
-			return
-		lines[num] = content
-	else if(href_list["stop"])
-		playing = 0
-	else if(href_list["moveline"] && href_list["dir"])
-		var/index = href_list["moveline"]
-		if(!isnum(index))
-			index = text2num(index)
+					tempo = sanitize_tempo(5)
+				if(lines.len > INSTRUMENT_MAX_LINE_NUMBER)
+					tgui_alert(usr, "Too many lines! Cutting down...", "Import Song")
+					lines.Cut(INSTRUMENT_MAX_LINE_NUMBER+1)
+				var/linenum = 1
+				for(var/l in lines)
+					if(length(l) > INSTRUMENT_MAX_LINE_LENGTH)
+						tgui_alert(usr, "Line [linenum] too long! Removing...", "Import Song")
+						lines.Remove(l)
+					else
+						linenum++
+				tgui_interact(usr)
+		if("repeat")
+			if(playing)
+				return TRUE
+			repeat += round(text2num(params["repeat"]))
+			if(repeat < 0)
+				repeat = 0
+			if(repeat > max_repeats)
+				repeat = max_repeats
+		if("tempo")
+			tempo = sanitize_tempo(tempo + text2num(params["tempo"]))
+		if("play")
+			if(playing)
+				return TRUE
+			playing = 1
+			spawn()
+				playsong(usr)
+			return TRUE
+		if("play_note")
+			if(params["play_sharp"] == "s")
+				params["play_sharp"] = "#"
+			playnote(text2num(params["play_note"]), params["play_sharp"], text2num(params["play_oct"]), usr, TRUE)
+			return TRUE
+		if("increase_octave")
+			if(live_octave_base < 8)
+				live_octave_base++
+		if("decrease_octave")
+			if(live_octave_base > 1)
+				live_octave_base--
+		if("toggle_playhelp")
+			show_playhelp = !show_playhelp
+		if("toggle_edithelp")
+			show_edithelp = !show_edithelp
+		if("toggle_recording")
+			recording = !recording
+			if(!recording && lines.len <= INSTRUMENT_MAX_LINE_NUMBER)
+				if(length(recorded_line) > INSTRUMENT_MAX_LINE_LENGTH)
+					recorded_line = html_encode(copytext(recorded_line, 1, INSTRUMENT_MAX_LINE_LENGTH))
+				lines.Add(recorded_line)
+			else if(recording)
+				recorded_line = ""
+				time_since_last_note = world.time
+		if("newline")
+			var/newline = tgui_input_text(usr, "Enter your line:", instrumentObj.name)
+			if(!newline || !can_edit(usr))
+				return TRUE
+			if(lines.len > INSTRUMENT_MAX_LINE_NUMBER)
+				return TRUE
+			if(length(newline) > INSTRUMENT_MAX_LINE_LENGTH)
+				newline = html_encode(copytext(newline, 1, INSTRUMENT_MAX_LINE_LENGTH))
+			lines.Add(newline)
+		if("deleteline")
+			if(tgui_alert(usr, "Are you sure you want to delete Line [params["deleteline"]]?", "Delete Line", list("Yes", "No")) != "Yes" || !can_edit(usr))
+				return TRUE
+			var/num = round(text2num(params["deleteline"]))
+			if(num > lines.len || num < 1)
+				return TRUE
+			lines.Cut(num, num+1)
+		if("modifyline")
+			var/num = round(text2num(params["modifyline"]),1)
+			var/content = tgui_input_text(usr, "Enter your line:", instrumentObj.name, lines[num])
+			if(!content || !can_edit(usr))
+				return TRUE
+			if(length(content) > INSTRUMENT_MAX_LINE_LENGTH)
+				content = html_encode(copytext(content, 1, INSTRUMENT_MAX_LINE_LENGTH))
+			if(num > lines.len || num < 1)
+				return TRUE
+			lines[num] = content
+		if("stop")
+			playing = 0
+		if("moveline")
+			var/index = params["moveline"]
 			if(!isnum(index))
-				message_admins("index [index] isn't a number")
-				return
-		var/dir = href_list["dir"]
-		if(!isnum(dir))
-			dir = text2num(dir)
+				index = text2num(index)
+				if(!isnum(index))
+					message_admins("index [index] isn't a number")
+					return TRUE
+			var/dir = params["dir"]
 			if(!isnum(dir))
-				message_admins("dir [dir] isn't a number")
-				return
+				dir = text2num(dir)
+				if(!isnum(dir))
+					message_admins("dir [dir] isn't a number")
+					return TRUE
 
-		if(index > lines.len)
-			return
+			if(index > lines.len)
+				return TRUE
 
-		lines.Swap(index, index+dir)
-	ui_interact(usr)
+			lines.Swap(index, index+dir)
+	tgui_interact(usr)
+	return TRUE
 
-	return
 /datum/song/proc/sanitize_tempo(new_tempo)
 	new_tempo = abs(new_tempo)
 	return max(round(new_tempo, world.tick_lag), world.tick_lag)
@@ -426,17 +455,16 @@
 	if(broken)
 		to_chat(user, "<span class='warning'>\The [src] is broken for good.</span>")
 		return 1
-	ui_interact(user)
+	tgui_interact(user)
+
+/obj/structure/piano/tgui_interact(mob/user, datum/tgui/ui)
+	if(!user || !anchored)
+		return
+	user.set_machine(src)
+	song.tgui_interact(user, ui)
 
 /obj/structure/piano/attack_paw(mob/user)
 	return src.attack_hand(user)
-
-/obj/structure/piano/ui_interact(mob/user, ui_key="main", datum/nanoui/ui=null, var/force_open=NANOUI_FOCUS)
-	if(!user || !anchored)
-		return
-
-	user.set_machine(src)
-	song.ui_interact(user,ui_key,ui,force_open)
 
 /obj/structure/piano/attackby(obj/item/O, mob/user, params)
 	if (O.is_wrench(user))

@@ -10760,6 +10760,10 @@
 	dir = 1;
 	icon_state = "pipe-c"
 	},
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor,
 /area/hallway/secondary/exit)
 "axZ" = (
@@ -50782,6 +50786,10 @@
 	name = "Firelock East"
 	},
 /obj/machinery/light,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor{
 	icon_state = "blue"
 	},
@@ -55790,6 +55798,10 @@
 /turf/simulated/floor/plating,
 /area/hallway/primary/central)
 "cbA" = (
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor{
 	dir = 8;
 	icon_state = "darkred";
@@ -67123,6 +67135,10 @@
 	name = "Firelock North"
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor{
 	dir = 8;
 	icon_state = "arrival"
@@ -132006,6 +132022,10 @@
 /obj/machinery/light{
 	dir = 8
 	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "tDT" = (
@@ -132273,6 +132293,10 @@
 "vjd" = (
 /obj/effect/decal/warning_stripes/siding/gold{
 	dir = 10
+	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
 	},
 /turf/simulated/floor/wood,
 /area/crew_quarters/bar)

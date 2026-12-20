@@ -78,6 +78,45 @@ var/global/list/turf/phazontiles = list()
 		floor_tile = new /obj/item/stack/tile/metal(null)
 		floor_tile.amount = 1
 
+/turf/simulated/floor/transfer_to(turf/new_turf)
+	..()
+	var/turf/simulated/floor/F = new_turf
+	if(!istype(F))
+		return
+	// New() made the new floor a tile of its own: drop it, or it leaks, and hand over ours
+	if(F.floor_tile)
+		qdel(F.floor_tile)
+	F.floor_tile = floor_tile
+	floor_tile = null
+	F.material = material
+	if(material == "phazon")
+		phazontiles |= F
+	F.fireproof = fireproof
+	F.update_surface()
+	F.thermal_mass = thermal_mass // Keep what has already burnt away
+	F.intact = intact
+	F.broken = broken
+	F.burnt = burnt
+	F.icon_regular_floor = icon_regular_floor
+	F.hatch_installed = hatch_installed
+	F.hatch_open = hatch_open
+	F.catwalk_suffix = catwalk_suffix
+	F.plating_paint = plating_paint // The paint under the tile
+	if(plating_paint)
+		plating_paint.my_turf = F
+		plating_paint = null
+	// The new floor starts with no overlays, so carry the dents and scorch marks over along with broken and burnt
+	if(broken_overlay && (broken || burnt))
+		F.broken_overlay = image(broken_overlay.icon, F, broken_overlay.icon_state)
+		F.overlays += F.broken_overlay
+	// What's below the floor shows, or doesn't, as it did here
+	F.levelupdate()
+
+/turf/simulated/floor/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	..()
+	if(is_light_floor()) // Its light stayed where it was
+		update_icon()
+
 // Makes the floor burn and sound like what covers it: its floor tile, or the plating if there is none.
 // Call it whenever floor_tile changes.
 /turf/simulated/floor/proc/update_surface()
@@ -195,6 +234,8 @@ var/global/list/turf/phazontiles = list()
 		else
 			set_light(0)
 			icon_state = "light_off"
+		if(broken)
+			icon_state = "light_broken"
 	else if(is_grass_floor())
 		if(!broken && !burnt)
 			if(!(icon_state in list("grass1","grass2","grass3","grass4")))
@@ -834,6 +875,9 @@ var/global/list/turf/phazontiles = list()
 		overlays += mutable_appearance(icon='icons/turf/floors.dmi', icon_state="plating", layer = CATWALK_LAYER, plane = ABOVE_PLATING_PLANE)
 		if(!hatch_open && hatch_installed)
 			overlays += mutable_appearance(icon='icons/turf/catwalks.dmi', icon_state="[icon_state]_olay", layer = PAINT_LAYER, plane = TURF_PLANE)
+		// Cut() took the paint and decals off too
+		update_paint_overlay()
+		ReapplyDecals()
 	else
 		..()
 

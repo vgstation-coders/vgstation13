@@ -25,7 +25,8 @@
 	request_borg(user)
 
 /obj/item/weapon/robot_spawner/check_uplink_validity()
-	return charge > 0 ? TRUE : FALSE
+	// Not while it's calling for a ghost: the charge is only used once one accepts
+	return charge > 0 && !busy
 
 /obj/item/weapon/robot_spawner/attack_ghost(var/mob/dead/observer/O)
 	if(last_ping_time + ping_cooldown <= world.time)

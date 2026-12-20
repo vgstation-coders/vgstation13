@@ -287,6 +287,18 @@
 		if(after[S] < before[S])
 			TEST_FAIL("[S.name] lost [before[S] - after[S]] of its [before[S]] machines and structures when [reason]")
 
+// Only the Odyssey and Theseus ignore EMPs and kicks to their consoles (#39588). Every other shuttle can still be sent off
+// by one, the emergency shuttle included.
+/datum/unit_test/shuttle_console_glitches
+	uses_test_area = FALSE
+
+/datum/unit_test/shuttle_console_glitches/start()
+	TEST_ASSERT(shuttles.len, "Found no shuttle to check")
+	for(var/datum/shuttle/S in shuttles)
+		var/ship = S == map.ship_shuttle // Only the Odyssey's shuttle, which Theseus shares, sets it
+		if(S.console_glitch_flights == ship)
+			TEST_FAIL("[S.name] ([S.type]) [ship ? "can" : "can't"] be sent off by an EMP or a kick to its console")
+
 // No shuttle may get stuck because of a landing zone conflict. For every shuttle A that can fly to planets:
 // A plots a course to a planet, then another shuttle B lands right where A planned to land.
 // When A arrives it must still land on the planet instead of being stranded in transit.
@@ -408,6 +420,456 @@
 		A.contents += new_turf
 		CHECK_TICK
 	return vz
+
+// Only the Odyssey compiles its shuttles.
+#ifdef MAP_OVERRIDE
+#if MAP_OVERRIDE == 19
+// An EMP to one of the Odyssey's consoles mustn't fly it off (#39588), wherever the console was set to go.
+// The same EMPs do fly it once the guard is off, so the ship was free to go.
+/datum/unit_test/odyssey_console_glitch
+	uses_test_area = FALSE
+
+/datum/unit_test/odyssey_console_glitch/start()
+	var/datum/shuttle/odyssey/S = odyssey_shuttle
+	TEST_ASSERT(S && S.linked_port && S.current_port && !S.destination_port && !S.lockdown, "The ship isn't docked and free to fly")
+	var/obj/machinery/computer/shuttle_control/console
+	for(var/obj/machinery/computer/shuttle_control/C in S.control_consoles)
+		if(C.is_operational())
+			console = C
+			break
+	TEST_ASSERT_NOTNULL(console, "Found no working console linked to the ship")
+	var/obj/docking_port/destination/D
+	for(var/obj/docking_port/destination/dest in S.docking_ports)
+		if(dest != S.current_port && !dest.docked_with && !dest.require_admin_permission)
+			D = dest
+			break
+	TEST_ASSERT_NOTNULL(D, "The ship has nowhere to fly to")
+
+	var/obj/docking_port/destination/start_port = S.current_port
+	var/old_delay = S.pre_flight_delay
+	var/old_cooldown = S.cooldown
+	var/old_last_moved = S.last_moved
+	S.pre_flight_delay = 1 MINUTES // A flight that starts is called off long before it leaves
+	S.cooldown = 0
+	S.last_moved = 0
+
+	for(var/i in 1 to 20)
+		console.selected_port = D
+		console.emp_act(1)
+		if(S.destination_port)
+			TEST_FAIL("An EMP to [console] sent [S.name] off to [S.destination_port.areaname]")
+			S.cancel_flight()
+			break
+
+	S.console_glitch_flights = TRUE
+	for(var/i in 1 to 20)
+		console.selected_port = D
+		console.emp_act(1)
+		if(S.destination_port)
+			break
+	S.console_glitch_flights = FALSE
+	if(S.destination_port)
+		S.cancel_flight()
+	else
+		TEST_FAIL("20 EMPs to [console] didn't send [S.name] off even with the guard off, so it can't tell whether the guard works")
+
+	// Put everything back
+	console.selected_port = null
+	S.pre_flight_delay = old_delay
+	S.cooldown = old_cooldown
+	S.last_moved = old_last_moved
+	if(S.current_port != start_port && !start_port.docked_with)
+		S.move_to_dock(start_port)
+
+// On the Odyssey, the Recall Jump starts by itself once nobody aboard has been able to call it for a while, e.g. because
+// the bridge communications console lost its power to the blast that wrecked the engine. See check_comms_outage().
+/datum/unit_test/odyssey_comms_outage_jump
+	uses_test_area = FALSE
+
+/datum/unit_test/odyssey_comms_outage_jump/start()
+	var/datum/emergency_shuttle/odyssey/E = emergency_shuttle
+	TEST_ASSERT(istype(E), "The emergency shuttle controller is [emergency_shuttle ? emergency_shuttle.type : "missing"], not the Odyssey's")
+	TEST_ASSERT(!E.online && !E.departed && !E.shutdown, "The Recall Jump is already under way or disabled, can't check it starts")
+	// Only the consoles aboard lose power. The NT Outpost's and Central Command's keep working, as they do in a round.
+	var/list/consoles = list()
+	var/working_elsewhere = 0
+	for(var/obj/machinery/computer/communications/C in machines)
+		if(!isturf(C.loc) || (C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+			continue
+		if(odyssey_shuttle.has_area(get_area(C)))
+			consoles += C
+		else
+			working_elsewhere++
+	TEST_ASSERT(consoles.len, "Found no working communications console aboard")
+	if(!E.jump_caller_available())
+		TEST_FAIL("A working communications console doesn't count as a way to call the Recall Jump")
+
+	for(var/obj/machinery/computer/communications/C in consoles)
+		C.stat |= NOPOWER
+	var/obj/machinery/computer/communications/first = consoles[1]
+
+	if(E.jump_caller_available())
+		TEST_FAIL("With every console aboard unpowered, the Recall Jump can still be called ([working_elsewhere] working console\s off the ship)")
+	E.comms_down_since = 0
+	E.check_comms_outage()
+	if(!E.comms_down_since)
+		TEST_FAIL("No working communications console wasn't noticed")
+	if(E.online)
+		TEST_FAIL("The Recall Jump started as soon as the consoles lost power")
+
+	E.comms_down_since = world.time - E.comms_outage_delay + 1
+	E.check_comms_outage()
+	if(E.online)
+		TEST_FAIL("The Recall Jump started before the consoles had been down for [E.comms_outage_delay / 10] seconds")
+
+	first.stat &= ~NOPOWER
+	E.check_comms_outage()
+	if(E.comms_down_since)
+		TEST_FAIL("Powering a console back didn't end the outage")
+	first.stat |= NOPOWER
+
+	E.check_comms_outage()
+	E.comms_down_since = world.time - E.comms_outage_delay
+
+	// It's called like any crew call, so what refuses one refuses it too
+	var/old_gamestart = ticker.gamestart_time
+	ticker.gamestart_time = world.time / 10
+	E.check_comms_outage()
+	if(E.online)
+		TEST_FAIL("The Recall Jump started during the start-of-round grace period")
+	// Pretend the round started a second more than the grace period ago: when this test runs in the round's first tick,
+	// a start exactly SHUTTLEGRACEPERIOD ago can still count as inside the grace period once rounding is involved.
+	ticker.gamestart_time = world.time / 10 - SHUTTLEGRACEPERIOD - 1
+	var/old_linked = map.linked_to_centcomm
+	map.linked_to_centcomm = 0
+	E.check_comms_outage()
+	if(E.online)
+		TEST_FAIL("The Recall Jump started with no link to Central Command")
+	map.linked_to_centcomm = old_linked
+
+	E.check_comms_outage()
+	if(!E.online || E.direction != EMERGENCY_SHUTTLE_GOING_TO_STATION)
+		TEST_FAIL("The Recall Jump didn't start after the consoles had been down for [E.comms_outage_delay / 10] seconds")
+	ticker.gamestart_time = old_gamestart
+
+	// Put everything back
+	for(var/obj/machinery/computer/communications/C in consoles)
+		C.stat &= ~NOPOWER
+	E.online = 0
+	E.direction = EMERGENCY_SHUTTLE_STANDBY
+	E.endtime = null
+	E.comms_down_since = 0
+	odyssey_shuttle.bluespace_jump_state = 0 // JUMP_NONE
+	for(var/area/hallway/A in areas)
+		A.readyreset()
+#endif
+#endif
+
+// find_landing_location() always lands the shuttle inside the edge buffer, in areas it may crush, on the spot with the most of it
+// safe to land on (any mix of open ground and rock), then the least rock. Each planet here is concrete all over, edge buffer
+// included, with everything else only inside the search window, so a search that strays into the buffer or misjudges a
+// footprint finds a spot the test doesn't expect.
+/datum/unit_test/shuttle_landing_spot
+	var/datum/shuttle/shuttle // Any shuttle with a port: the search only reads its port's offset and direction
+	var/list/made_areas = list() // Areas made for the test besides the planets', each with the planet area its turfs go back to
+
+// Gives the turfs of the areas the test made back to their planet and deletes those areas, so none is left in the world
+/datum/unit_test/shuttle_landing_spot/Destroy()
+	for(var/area/made in made_areas)
+		var/area/planet_area = made_areas[made]
+		for(var/turf/T in made)
+			planet_area.contents += T
+		del(made) // qdel() can't handle areas
+	made_areas = null
+	..()
+
+// Skips the real New(), which searches for a spot and deletes itself when there's none
+/datum/landing_zone/unit_test/New(datum/virtual_z/test_vz)
+	vz = test_vz
+
+#define LZ_TEST_WINDOW 14 // The search window: the planet minus its edge buffer
+#define LZ_TEST_WIDE 5 // The test shuttle's footprint. Not square, so swapping x and y shows.
+#define LZ_TEST_HIGH 3
+#define LZ_TEST_OPEN "open" // Concrete
+#define LZ_TEST_WALL "wall"
+#define LZ_TEST_GRASS "grass" // Open ground of another type than concrete
+#define LZ_TEST_ROCK "rock" // Rock that can be mined
+#define LZ_TEST_ICE "ice" // The rock walls of snow planets, which can't
+#define LZ_TEST_SEA "sea" // Open sea
+#define LZ_TEST_LAVA "lava"
+#define LZ_TEST_OFFWORLD "offworld" // Concrete outside the planet's area
+#define LZ_TEST_SHUTTLE "shuttle" // Concrete in a shuttle's area, which shuttles can't crush
+#define LZ_TEST_CAMP "camp" // Concrete inside a planet residents' camp
+#define LZ_TEST_CAMP_GROUNDS "camp grounds" // Concrete on its open grounds
+
+/datum/unit_test/shuttle_landing_spot/start()
+	for(var/datum/shuttle/S in shuttles)
+		if(S.linked_port)
+			shuttle = S
+			break
+	if(!shuttle)
+		TEST_FAIL("Found no shuttle with a docking port to search for")
+		return
+	check_single_spot()
+	check_least_rock()
+	check_rock_over_walls()
+	check_nowhere_safe()
+	check_uncrushable()
+	check_camp()
+	check_still_valid()
+
+// Only one spot is safe to land on: concrete with a row of grass on top, so mixed ground has to count. Open sea is on its
+// left, walls on its right, lava right above it and concrete outside the planet's area right below it, so a footprint
+// judged one turf off in any direction takes in one of them.
+/datum/unit_test/shuttle_landing_spot/proc/check_single_spot()
+	var/spot_x = 6 // The spot's bottom left corner, counting the window's turfs from 1
+	var/spot_y = 5
+	var/list/cells = list()
+	for(var/x = 1 to LZ_TEST_WINDOW)
+		for(var/y = 1 to LZ_TEST_WINDOW)
+			var/kind = LZ_TEST_WALL
+			if(x >= spot_x && x < spot_x + LZ_TEST_WIDE)
+				if(y >= spot_y && y < spot_y + LZ_TEST_HIGH - 1)
+					kind = LZ_TEST_OPEN
+				else if(y == spot_y + LZ_TEST_HIGH - 1)
+					kind = LZ_TEST_GRASS
+				else if(y == spot_y + LZ_TEST_HIGH)
+					kind = LZ_TEST_LAVA
+				else if(y < spot_y)
+					kind = LZ_TEST_OFFWORLD
+			else if(x == spot_x - 1 && y >= spot_y && y < spot_y + LZ_TEST_HIGH)
+				kind = LZ_TEST_SEA
+			cells["[x],[y]"] = kind
+	check_lands_at(cells, spot_x, spot_y, "the only spot safe to land on")
+
+// Rock all over, but for a patch of open ground the shuttle's size with rock in one corner: that patch has the least rock.
+/datum/unit_test/shuttle_landing_spot/proc/check_least_rock()
+	var/spot_x = 4
+	var/spot_y = 7
+	var/list/cells = list()
+	for(var/x = 1 to LZ_TEST_WINDOW)
+		for(var/y = 1 to LZ_TEST_WINDOW)
+			var/kind = LZ_TEST_ROCK
+			if(x >= spot_x && x < spot_x + LZ_TEST_WIDE && y >= spot_y && y < spot_y + LZ_TEST_HIGH && !(x == spot_x && y == spot_y))
+				kind = LZ_TEST_OPEN
+			cells["[x],[y]"] = kind
+	check_lands_at(cells, spot_x, spot_y, "the spot with the least rock")
+
+// Rock walls all over, with a patch of rock the shuttle's size and, far from it, a patch of open ground with a rock wall
+// in the middle. The rock is safe to land on and the rock walls aren't, so the rock wins.
+/datum/unit_test/shuttle_landing_spot/proc/check_rock_over_walls()
+	var/spot_x = 6
+	var/spot_y = 3
+	var/open_y = 10
+	var/list/cells = list()
+	for(var/x = 1 to LZ_TEST_WINDOW)
+		for(var/y = 1 to LZ_TEST_WINDOW)
+			var/kind = LZ_TEST_ICE
+			if(x >= spot_x && x < spot_x + LZ_TEST_WIDE)
+				if(y >= spot_y && y < spot_y + LZ_TEST_HIGH)
+					kind = LZ_TEST_ROCK
+				else if(y >= open_y && y < open_y + LZ_TEST_HIGH && !(x == spot_x + 2 && y == open_y + 1))
+					kind = LZ_TEST_OPEN
+			cells["[x],[y]"] = kind
+	check_lands_at(cells, spot_x, spot_y, "the only spot of rock")
+
+/datum/unit_test/shuttle_landing_spot/proc/check_lands_at(list/cells, spot_x, spot_y, what)
+	var/datum/virtual_z/vz = make_planet(cells)
+	if(!vz)
+		return
+	var/turf/expected = window_turf(vz, spot_x, spot_y)
+	var/datum/landing_zone/unit_test/LZ = new(vz)
+	for(var/i = 1 to 20) // Ties are picked at random, so a wrong tie shows up sooner or later
+		var/list/found = LZ.find_landing_location(shuttle, LZ_TEST_WIDE, LZ_TEST_HIGH)
+		var/turf/corner = found?["bottom_left"]
+		if(corner != expected)
+			TEST_FAIL("A [LZ_TEST_WIDE]x[LZ_TEST_HIGH] shuttle should land at [spot_x],[spot_y] in the search window, [what], but landed at [describe(vz, corner)]")
+			return
+
+// Wall rows every third row leave only two rows of open ground between them, and the top of the window is concrete outside
+// the planet's area. A shuttle three turfs high still lands, across a single wall row rather than outside the planet. One two
+// turfs high lands between the wall rows.
+/datum/unit_test/shuttle_landing_spot/proc/check_nowhere_safe()
+	var/planet_rows = 9
+	var/list/cells = list()
+	for(var/x = 1 to LZ_TEST_WINDOW)
+		for(var/y = 1 to LZ_TEST_WINDOW)
+			if(y > planet_rows)
+				cells["[x],[y]"] = LZ_TEST_OFFWORLD
+			else
+				cells["[x],[y]"] = (y % 3 == 0) ? LZ_TEST_WALL : LZ_TEST_OPEN
+	var/datum/virtual_z/vz = make_planet(cells)
+	if(!vz)
+		return
+
+	var/datum/landing_zone/unit_test/LZ = new(vz)
+	for(var/high = LZ_TEST_HIGH - 1 to LZ_TEST_HIGH)
+		var/walls_expected = (high == LZ_TEST_HIGH) ? LZ_TEST_WIDE : 0
+		for(var/i = 1 to 10)
+			var/list/found = LZ.find_landing_location(shuttle, LZ_TEST_WIDE, high)
+			var/turf/corner = found?["bottom_left"]
+			if(!corner)
+				TEST_FAIL("A [LZ_TEST_WIDE]x[high] shuttle didn't land on a planet of wall rows two turfs apart")
+				break
+			var/walls = 0
+			var/offworld = 0
+			for(var/turf/T in block(corner, locate(corner.x + LZ_TEST_WIDE - 1, corner.y + high - 1, corner.z)))
+				if(!istype(T.loc, /area/planet))
+					offworld++
+				else if(istype(T, /turf/unsimulated/wall))
+					walls++
+			if(offworld || walls != walls_expected)
+				TEST_FAIL("A [LZ_TEST_WIDE]x[high] shuttle landed at [describe(vz, corner)] on [walls] wall\s and [offworld] turf\s outside the planet, instead of [walls_expected] wall\s")
+				break
+
+// Two rows of planet surface along the bottom of the window, and another shuttle's area everywhere else but for a row of
+// concrete outside the planet's area, the shuttle's width, right above them. The shuttle lands there, partly outside the planet,
+// as it can't land on the other shuttle.
+/datum/unit_test/shuttle_landing_spot/proc/check_uncrushable()
+	var/spot_x = 7
+	var/list/cells = list()
+	for(var/x = 1 to LZ_TEST_WINDOW)
+		for(var/y = 1 to LZ_TEST_WINDOW)
+			var/kind = LZ_TEST_SHUTTLE
+			if(y < LZ_TEST_HIGH)
+				kind = LZ_TEST_OPEN
+			else if(y == LZ_TEST_HIGH && x >= spot_x && x < spot_x + LZ_TEST_WIDE)
+				kind = LZ_TEST_OFFWORLD
+			cells["[x],[y]"] = kind
+	check_lands_at(cells, spot_x, 1, "the only spot clear of the other shuttle")
+
+// Walls all over, with three patches of concrete the shuttle's size. Two have one turf of a planet residents' camp in the
+// middle, one its building and one its grounds, and the third has two walls. Nowhere is safe, but the shuttle lands on the
+// walls rather than on the camp, though the camp patches have fewer turfs that aren't safe to land on.
+/datum/unit_test/shuttle_landing_spot/proc/check_camp()
+	var/spot_x = 5
+	var/spot_y = 9
+	var/list/patches = list(list(2, 2, LZ_TEST_CAMP), list(8, 2, LZ_TEST_CAMP_GROUNDS), list(spot_x, spot_y, LZ_TEST_WALL))
+	var/list/cells = list()
+	for(var/x = 1 to LZ_TEST_WINDOW)
+		for(var/y = 1 to LZ_TEST_WINDOW)
+			cells["[x],[y]"] = LZ_TEST_WALL
+	for(var/list/patch in patches)
+		for(var/x = patch[1] to patch[1] + LZ_TEST_WIDE - 1)
+			for(var/y = patch[2] to patch[2] + LZ_TEST_HIGH - 1)
+				cells["[x],[y]"] = LZ_TEST_OPEN
+		cells["[patch[1] + 2],[patch[2] + 1]"] = patch[3]
+	cells["[spot_x + 2],[spot_y]"] = LZ_TEST_WALL
+	check_lands_at(cells, spot_x, spot_y, "the spot with the fewest walls clear of the camp")
+
+// A landing zone on open ground stays good until something comes into it that isn't safe to land on. A room drawn there with
+// blueprints is in an area shuttles may crush, but a new search would avoid it, so the next trip picks a new spot.
+/datum/unit_test/shuttle_landing_spot/proc/check_still_valid()
+	var/datum/virtual_z/vz = make_planet(list())
+	if(!vz)
+		return
+	var/datum/landing_zone/unit_test/LZ = new(vz)
+	var/list/found = LZ.find_landing_location(shuttle, LZ_TEST_WIDE, LZ_TEST_HIGH)
+	var/turf/corner = found?["bottom_left"]
+	if(!corner)
+		TEST_FAIL("A [LZ_TEST_WIDE]x[LZ_TEST_HIGH] shuttle didn't land on a planet of open ground")
+		return
+	LZ.min_x = corner.x
+	LZ.min_y = corner.y
+	LZ.max_x = corner.x + LZ_TEST_WIDE - 1
+	LZ.max_y = corner.y + LZ_TEST_HIGH - 1
+	LZ.safe_turfs = found["safe_turfs"]
+	LZ.docking_port = new(corner) // Where the port is doesn't matter here, only that there is one
+	if(!LZ.is_still_valid(shuttle))
+		TEST_FAIL("A landing zone on open ground wasn't valid right after it was picked")
+
+	var/turf/T = locate(corner.x + 1, corner.y + 1, corner.z)
+	var/area/planet_area = T.loc
+	var/area/station/custom/room = new
+	made_areas[room] = planet_area
+	room.contents += T
+	if(LZ.is_still_valid(shuttle))
+		TEST_FAIL("A landing zone stayed valid with a room drawn with blueprints in it")
+	planet_area.contents += T
+	if(!LZ.is_still_valid(shuttle))
+		TEST_FAIL("A landing zone wasn't valid again once the room was gone")
+	qdel(LZ)
+
+// A planet of concrete in one planet area, edge buffer included. cells gives what each turf of the search window is
+// instead, keyed by "x,y" counting from 1.
+/datum/unit_test/shuttle_landing_spot/proc/make_planet(list/cells)
+	var/size = LZ_TEST_WINDOW + 2 * LANDING_ZONE_EDGE_BUFFER
+	var/datum/virtual_z/vz = map.addVLevel(size)
+	var/datum/planet_type/P = new
+	P.default_baseturf = /turf/unsimulated/floor/planetary/concrete
+	P.v = vz
+	vz.planet = P
+	vz.name = P.planet_name
+	vz.level_type = VZ_PLANET
+	var/area/planet/A = new
+	A.planet = P
+	A.v = vz
+	var/area/shuttle/other_shuttle = new
+	made_areas[other_shuttle] = A
+	var/area/ruin/resident_camp/camp
+	var/area/exposed_ruin/resident_camp/camp_grounds
+	for(var/turf/T in vz.get_turfs())
+		var/kind = cells["[T.x - vz.x_min - LANDING_ZONE_EDGE_BUFFER + 1],[T.y - vz.y_min - LANDING_ZONE_EDGE_BUFFER + 1]"] || LZ_TEST_OPEN
+		var/new_type = /turf/unsimulated/floor/planetary/concrete
+		switch(kind)
+			if(LZ_TEST_WALL)
+				new_type = /turf/unsimulated/wall
+			if(LZ_TEST_GRASS)
+				new_type = /turf/unsimulated/floor/planetary/grass
+			if(LZ_TEST_ROCK)
+				new_type = /turf/unsimulated/mineral
+			if(LZ_TEST_ICE)
+				new_type = /turf/unsimulated/wall/rock/ice
+			if(LZ_TEST_SEA)
+				new_type = /turf/unsimulated/beach/water
+			if(LZ_TEST_LAVA)
+				new_type = /turf/unsimulated/floor/planetary/lava
+		T.ChangeTurf(new_type)
+		var/turf/new_turf = locate(T.x, T.y, T.z)
+		if(kind == LZ_TEST_OFFWORLD)
+			if(istype(new_turf.loc, /area/planet) || !new_turf.loc.shuttle_can_crush)
+				TEST_FAIL("Couldn't set up turfs outside the planet's area: the new vlevel is already in [new_turf.loc.type]")
+				return null
+		else if(kind == LZ_TEST_SHUTTLE)
+			other_shuttle.contents += new_turf
+		else if(kind == LZ_TEST_CAMP)
+			if(!camp)
+				camp = new
+				made_areas[camp] = A
+			camp.contents += new_turf
+		else if(kind == LZ_TEST_CAMP_GROUNDS)
+			if(!camp_grounds)
+				camp_grounds = new
+				made_areas[camp_grounds] = A
+			camp_grounds.contents += new_turf
+		else
+			A.contents += new_turf
+		CHECK_TICK
+	return vz
+
+// A turf of the search window, counting from 1
+/datum/unit_test/shuttle_landing_spot/proc/window_turf(datum/virtual_z/vz, x, y)
+	return locate(vz.x_min + LANDING_ZONE_EDGE_BUFFER + x - 1, vz.y_min + LANDING_ZONE_EDGE_BUFFER + y - 1, vz.z())
+
+/datum/unit_test/shuttle_landing_spot/proc/describe(datum/virtual_z/vz, turf/T)
+	if(!T)
+		return "no spot"
+	return "[T.x - vz.x_min - LANDING_ZONE_EDGE_BUFFER + 1],[T.y - vz.y_min - LANDING_ZONE_EDGE_BUFFER + 1] in the search window"
+
+#undef LZ_TEST_WINDOW
+#undef LZ_TEST_WIDE
+#undef LZ_TEST_HIGH
+#undef LZ_TEST_OPEN
+#undef LZ_TEST_WALL
+#undef LZ_TEST_GRASS
+#undef LZ_TEST_ROCK
+#undef LZ_TEST_ICE
+#undef LZ_TEST_SEA
+#undef LZ_TEST_LAVA
+#undef LZ_TEST_OFFWORLD
+#undef LZ_TEST_SHUTTLE
+#undef LZ_TEST_CAMP
+#undef LZ_TEST_CAMP_GROUNDS
 
 // While a Vox raid's skipjack is docked to the ship (at the Odyssey's or Theseus's breaches), the raiders jam its engines:
 // travel_to() refuses every destination. The jam lifts when the skipjack leaves or the raid runs out of time, and a skipjack

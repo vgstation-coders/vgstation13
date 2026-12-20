@@ -18,6 +18,10 @@
 	for(var/filename in flist("icons/credits/"))
 		if(findtext(filename, "themed") && !findtext(filename, src.theme))
 			continue
+		#ifndef OPENDREAM
+		if(findtext(filename, "opendream"))
+			continue
+		#endif
 		var/icon/I = icon("icons/credits/[filename]")
 		disclaimers += "<img style='display: inline-block, vertical-align: middle, margin: 0px 20px;' src='data:image/png;base64,[icon2base64(I)]'>"
 		images++

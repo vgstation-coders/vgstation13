@@ -19,6 +19,10 @@
 	flags = FPRINT
 	siemens_coefficient = 1
 
+/obj/item/mecha_parts/chassis/Destroy()
+	QDEL_NULL(construct)
+	return ..()
+
 /obj/item/mecha_parts/chassis/attackby(obj/item/W as obj, mob/user as mob)
 	if(!construct || !construct.action(W, user))
 		..()

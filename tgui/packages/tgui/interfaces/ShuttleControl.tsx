@@ -13,6 +13,7 @@ import {
   ProgressBar,
   Section,
   Stack,
+  Table,
 } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
@@ -61,6 +62,28 @@ type AdminData = {
   allow_silicons: number;
 };
 
+type ShipEngine = {
+  name: string;
+  kind: 'gas' | 'ion' | 'free';
+  ok: number;
+  status: string;
+  thrust: number;
+  rated: number;
+  fuel: string | null;
+  fuel_ratio: number | null;
+};
+
+type EnginesData = {
+  thrust: number;
+  mass: number;
+  twr: number;
+  min_twr: number;
+  speed: number;
+  top_speed: number;
+  rated_speed: number;
+  engines: ShipEngine[];
+};
+
 type DockRequest = {
   ref: string;
   is_initiator: number;
@@ -90,6 +113,8 @@ type Progress = {
 
 type Data = {
   shuttle_name: string | null;
+  /** Area name of the port the shuttle is at, null if unknown */
+  location?: string | null;
   no_shuttle: number;
   status: Progress['phase'];
   lockdown: { active: number; reason: string | null };
@@ -110,6 +135,7 @@ type Data = {
   themes: string[];
   can_change_theme: number;
   overmap: OvermapData | null;
+  engines: EnginesData | null;
 };
 
 export const ShuttleControl = (props) => {
@@ -128,8 +154,16 @@ export const ShuttleControl = (props) => {
     themes,
     can_change_theme,
     overmap,
+    engines,
   } = data;
   const showMap = !!overmap;
+  // Lockdown and unlinked shuttles only show why, and the admin controls
+  const operable =
+    !no_shuttle && status !== 'lockdown' && status !== 'unlinked';
+  const moving = status === 'warmup' || status === 'transit';
+  const showLocation =
+    !no_shuttle &&
+    (status === 'ready' || status === 'cooldown' || status === 'lockdown');
 
   const consoleButtons = (
     <>
@@ -143,7 +177,11 @@ export const ShuttleControl = (props) => {
           />
         </Box>
       )}
-      <Button icon="satellite-dish" onClick={() => act('scan')}>
+      <Button
+        icon="satellite-dish"
+        disabled={moving || status === 'unlinked'}
+        onClick={() => act('scan')}
+      >
         Scan
       </Button>
     </>
@@ -161,6 +199,7 @@ export const ShuttleControl = (props) => {
           <Stack.Item>
             <StatusBar
               progress={progress}
+              location={showLocation ? (data.location ?? null) : undefined}
               buttons={showMap ? consoleButtons : undefined}
             />
           </Stack.Item>
@@ -209,11 +248,17 @@ export const ShuttleControl = (props) => {
             </Stack.Item>
           )}
 
-          {!no_shuttle && status !== 'lockdown' && status !== 'unlinked' && (
+          {operable && (
             <>
               {showMap && overmap && (
                 <Stack.Item grow>
                   <StarMap overmap={overmap} status={status} act={act} />
+                </Stack.Item>
+              )}
+
+              {!!engines && (
+                <Stack.Item>
+                  <EnginesPanel engines={engines} />
                 </Stack.Item>
               )}
 
@@ -250,34 +295,34 @@ export const ShuttleControl = (props) => {
               <Stack.Item>
                 <DockingProtocols data={data} act={act} />
               </Stack.Item>
-
-              {!!admin.visible && (
-                <Stack.Item>
-                  <Collapsible title="Admin Controls" color="bad">
-                    <AdminPanel admin={admin} act={act} />
-                    {showMap && !!admin.allow_selecting_all && (
-                      <Box mt={1}>
-                        <DestinationGrid
-                          destinations={destinations}
-                          selectedRef={selected_ref}
-                          procgenSelected={procgen_selected}
-                          act={act}
-                        />
-                        <Box mt={0.5}>
-                          <SendButton data={data} act={act} />
-                        </Box>
-                      </Box>
-                    )}
-                  </Collapsible>
-                </Stack.Item>
-              )}
-
-              {!showMap && (
-                <Stack.Item>
-                  <SendButton data={data} act={act} />
-                </Stack.Item>
-              )}
             </>
+          )}
+
+          {!no_shuttle && !!admin.visible && (
+            <Stack.Item>
+              <Collapsible title="Admin Controls" color="bad">
+                <AdminPanel admin={admin} act={act} />
+                {operable && showMap && !!admin.allow_selecting_all && (
+                  <Box mt={1}>
+                    <DestinationGrid
+                      destinations={destinations}
+                      selectedRef={selected_ref}
+                      procgenSelected={procgen_selected}
+                      act={act}
+                    />
+                    <Box mt={0.5}>
+                      <SendButton data={data} act={act} />
+                    </Box>
+                  </Box>
+                )}
+              </Collapsible>
+            </Stack.Item>
+          )}
+
+          {operable && !showMap && (
+            <Stack.Item>
+              <SendButton data={data} act={act} />
+            </Stack.Item>
           )}
         </Stack>
       </Window.Content>
@@ -287,10 +332,12 @@ export const ShuttleControl = (props) => {
 
 const StatusBar = (props: {
   progress: Progress;
+  /** Where the shuttle is: undefined hides it, null shows it as unknown */
+  location?: string | null;
   /** Console buttons; also puts the bar on the same row so the height never changes */
   buttons?: ReactNode;
 }) => {
-  const { progress, buttons } = props;
+  const { progress, location, buttons } = props;
   const { phase, label, value, remaining_s } = progress;
 
   let barColor: string | undefined = 'good';
@@ -312,6 +359,16 @@ const StatusBar = (props: {
       <Box color="label">{remaining_s}s</Box>
     </Flex.Item>
   );
+  const locationText = location !== undefined && (
+    <Box nowrap>
+      <Box as="span" color="label">
+        Location:
+      </Box>{' '}
+      <Box as="span" bold color={location ? undefined : 'bad'}>
+        {location || 'Unknown'}
+      </Box>
+    </Box>
+  );
 
   if (buttons) {
     return (
@@ -322,6 +379,7 @@ const StatusBar = (props: {
               {label}
             </Box>
           </Flex.Item>
+          {locationText && <Flex.Item ml={1}>{locationText}</Flex.Item>}
           <Flex.Item grow basis={0} mx={1}>
             {showBar && bar}
           </Flex.Item>
@@ -342,6 +400,7 @@ const StatusBar = (props: {
         </Flex.Item>
         {timeLeft}
       </Flex>
+      {locationText && <Box mb={showBar ? 0.5 : 0}>{locationText}</Box>}
       {showBar && bar}
     </Section>
   );
@@ -483,11 +542,11 @@ const FreemoveSection = (props: {
             onChange={(v) => act('set_coord', { axis: 'y', value: v })}
           />
         </LabeledList.Item>
-        <LabeledList.Item label="Z">
+        <LabeledList.Item label="Z Offset">
           <NumberInput
             value={fm.z}
             step={1}
-            minValue={1}
+            minValue={-20}
             maxValue={20}
             onChange={(v) => act('set_coord', { axis: 'z', value: v })}
           />
@@ -612,6 +671,84 @@ const AdminPanel = (props: {
         </Button>
       </Stack.Item>
     </Stack>
+  );
+};
+
+// The ship's engines, for ships that fly on them: thrust, mass, thrust-to-weight ratio, speed against top speed,
+// then each engine
+const EnginesPanel = (props: { engines: EnginesData }) => {
+  const { thrust, mass, twr, min_twr, speed, top_speed, engines } =
+    props.engines;
+  const working = engines.filter((engine) => engine.ok).length;
+  const title = `Engines: ${working}/${engines.length} working, ${thrust} thrust, TWR ${twr}, ${top_speed} u/s top`;
+  return (
+    <Collapsible title={title} color={working ? undefined : 'bad'}>
+      <Section>
+        <LabeledList>
+          <LabeledList.Item label="Thrust">{thrust}</LabeledList.Item>
+          <LabeledList.Item label="Mass">{mass} tiles</LabeledList.Item>
+          <LabeledList.Item label="TWR">
+            <Box color={twr >= min_twr ? 'good' : 'bad'}>
+              {twr}
+              {twr < min_twr && (
+                <Box as="span" color="label">
+                  {' '}
+                  (needs {min_twr} to land on or lift off a planet)
+                </Box>
+              )}
+            </Box>
+          </LabeledList.Item>
+          <LabeledList.Item label="Speed">
+            {speed > 0 ? speed : '-'} / {top_speed} u/s
+          </LabeledList.Item>
+        </LabeledList>
+        {engines.length > 0 ? (
+          <Table mt={1}>
+            <Table.Row header>
+              <Table.Cell>Engine</Table.Cell>
+              <Table.Cell>State</Table.Cell>
+              <Table.Cell collapsing textAlign="right">
+                Thrust
+              </Table.Cell>
+              <Table.Cell>Fuel</Table.Cell>
+            </Table.Row>
+            {engines.map((engine, i) => (
+              <Table.Row key={i}>
+                <Table.Cell>{engine.name}</Table.Cell>
+                <Table.Cell color={engine.ok ? 'good' : 'bad'}>
+                  {engine.status}
+                </Table.Cell>
+                <Table.Cell collapsing textAlign="right">
+                  {engine.thrust}/{engine.rated}
+                </Table.Cell>
+                <Table.Cell>
+                  {engine.fuel_ratio !== null ? (
+                    <ProgressBar
+                      value={engine.fuel_ratio}
+                      color={
+                        engine.fuel_ratio < 0.25
+                          ? 'bad'
+                          : engine.fuel_ratio < 0.5
+                            ? 'average'
+                            : 'good'
+                      }
+                    >
+                      {engine.fuel}
+                    </ProgressBar>
+                  ) : (
+                    <Box color="label">{engine.fuel ?? 'None needed'}</Box>
+                  )}
+                </Table.Cell>
+              </Table.Row>
+            ))}
+          </Table>
+        ) : (
+          <Box color="bad" mt={1}>
+            No engines aboard.
+          </Box>
+        )}
+      </Section>
+    </Collapsible>
   );
 };
 

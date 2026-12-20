@@ -42,7 +42,8 @@
 //	targets = new
 	..()
 	spawn(10)
-		update_gun()
+		if(!gcDestroyed) // Destroy() has already emptied it: a new gun would keep it alive
+			update_gun()
 
 /obj/machinery/turret/proc/update_gun()
 	if(!installed)
@@ -842,6 +843,7 @@
 	// deletes its own cover with it
 	if(cover)
 		QDEL_NULL(cover)
+	QDEL_NULL(installed)
 	..()
 
 /obj/machinery/turret/centcomm

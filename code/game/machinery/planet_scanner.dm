@@ -4,6 +4,7 @@
 	var/encounter_name = "Unknown Signal"
 	var/desc = "Anomalous readings detected in this sector of deep space."
 	var/icon/ico
+	var/ico_base64 // ico for the scanner UI, encoded once
 	var/datum/virtual_z/v
 	var/hidden = FALSE
 	var/list/placed_bounds = list() // list of list(x_min, y_min, x_max, y_max) for vault positions
@@ -138,6 +139,7 @@
 #define POWER_T4 1250000 // 1.25 MW
 
 /obj/machinery/planet_scanner
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "deep space scanner"
 	desc = "A sophisticated scanning array capable of detecting suitable planets for exploration. Each scan requires exponentially more power as space becomes more thoroughly explored."
 	icon = 'icons/obj/machines/research.dmi'
@@ -147,6 +149,7 @@
 	use_power = MACHINE_POWER_USE_IDLE
 	idle_power_usage = 10
 	active_power_usage = 100
+	ui_while_inoperable = TRUE // its screen shows when it's unpowered
 
 	// Scanning state
 	var/scanning = FALSE
@@ -319,8 +322,8 @@
 		data["generation_progress"] = null
 
 	// Discoveries (planets + encounters)
-	data["has_discoveries"] = (SSmapping?.planets.len > 0) || (SSmapping?.encounters.len > 0)
 	data["discovered_planets"] = get_planet_list_data()
+	data["has_discoveries"] = !!data["discovered_planets"]
 
 	return data
 
@@ -354,21 +357,43 @@
 
 	return 0
 
+/// Whether a planet or encounter shows up in the scanner: not hidden, and done generating
+/obj/machinery/planet_scanner/proc/is_listed_discovery(datum/discovery)
+	if(istype(discovery, /datum/planet_type))
+		var/datum/planet_type/planet = discovery
+		return !planet.hidden && !(SSmapping.generating && SSmapping.current_planet == planet) && (planet in SSmapping.planets)
+	if(istype(discovery, /datum/encounter))
+		var/datum/encounter/enc = discovery
+		return !enc.hidden && (enc in SSmapping.encounters)
+	return FALSE
+
+/// The listed planet or encounter with this UI id (its \ref), or null
+/obj/machinery/planet_scanner/proc/get_discovery(id)
+	if(!istext(id))
+		return null
+	var/datum/discovery = locate(id)
+	return is_listed_discovery(discovery) ? discovery : null
+
 /// Build the list of discoveries (planets + encounters) for the UI
 /// Returns: List of discovery data dictionaries, or null if none found
 /obj/machinery/planet_scanner/proc/get_planet_list_data()
 	var/list/planet_data = list()
 
 	for(var/datum/planet_type/planet in SSmapping.planets)
-		if(planet.hidden)
+		if(!is_listed_discovery(planet))
 			continue
 
+		// Encoding the icon is slow, and this runs every second for each viewer
+		if(!planet.ico_base64)
+			planet.ico_base64 = icon2base64(planet.ico)
+
 		var/list/planet_info = list()
+		planet_info["id"] = "\ref[planet]" // The list order changes as things are discovered; this doesn't
 		planet_info["name"] = planet.name
 		planet_info["desc"] = planet.desc
 		planet_info["type"] = planet.type
 		planet_info["procedural_name"] = planet.planet_name
-		planet_info["icon_data"] = icon2base64(planet.ico)
+		planet_info["icon_data"] = planet.ico_base64
 		planet_info["is_encounter"] = FALSE
 
 		// Get all beacons on this planet
@@ -395,14 +420,18 @@
 		planet_data += list(planet_info)
 
 	for(var/datum/encounter/enc in SSmapping.encounters)
-		if(enc.hidden)
+		if(!is_listed_discovery(enc))
 			continue
 
+		if(!enc.ico_base64)
+			enc.ico_base64 = icon2base64(enc.ico)
+
 		var/list/enc_info = list()
+		enc_info["id"] = "\ref[enc]"
 		enc_info["name"] = enc.name
 		enc_info["desc"] = enc.desc
 		enc_info["procedural_name"] = enc.encounter_name
-		enc_info["icon_data"] = icon2base64(enc.ico)
+		enc_info["icon_data"] = enc.ico_base64
 		enc_info["is_encounter"] = TRUE
 		enc_info["beacons"] = list()
 		enc_info["has_active_beacon"] = FALSE
@@ -422,44 +451,14 @@
 			start_scan(usr)
 			return TRUE
 		if("print_disk")
-			var/planet_index = text2num(params["planet_index"])
-			if(!validate_planet_index(planet_index, usr))
+			if(!anchored || !is_operational())
 				return FALSE
-			print_destination_disk(usr, planet_index)
+			var/datum/discovery = get_discovery(params["id"])
+			if(!discovery)
+				to_chat(usr, "<span class='warning'>Invalid selection.</span>")
+				return FALSE
+			print_destination_disk(usr, discovery)
 			return TRUE
-
-/// Validate that a discovery index from the UI is valid
-/// Args:
-///   planet_index - 0-indexed index from the frontend (covers planets + encounters)
-///   user - The mob to send error messages to
-/// Returns: TRUE if valid, FALSE otherwise
-/obj/machinery/planet_scanner/proc/validate_planet_index(planet_index, mob/user)
-	var/datum/discovery = get_discovery_by_ui_index(planet_index)
-	if(!discovery)
-		if(user)
-			to_chat(user, "<span class='warning'>Invalid selection.</span>")
-		return FALSE
-	return TRUE
-
-/// Get a planet or encounter datum by UI index (0-indexed, matching the combined list order)
-/obj/machinery/planet_scanner/proc/get_discovery_by_ui_index(ui_index)
-	var/current = 0
-
-	for(var/datum/planet_type/planet in SSmapping.planets)
-		if(planet.hidden)
-			continue
-		if(current == ui_index)
-			return planet
-		current++
-
-	for(var/datum/encounter/enc in SSmapping.encounters)
-		if(enc.hidden)
-			continue
-		if(current == ui_index)
-			return enc
-		current++
-
-	return null
 
 /obj/machinery/planet_scanner/ui_state(mob/user)
 	return default_state
@@ -570,12 +569,11 @@
 
 	SSmapping.generate_scanner_encounter()
 
-/obj/machinery/planet_scanner/proc/print_destination_disk(mob/user, planet_index)
+/obj/machinery/planet_scanner/proc/print_destination_disk(mob/user, datum/discovery)
 	if(world.time < last_disk_print_time + PLANET_SCANNER_DISK_PRINT_COOLDOWN)
-		to_chat(user, "<span class='warning'>Disk printer is still cooling down! Please wait [(last_disk_print_time + PLANET_SCANNER_DISK_PRINT_COOLDOWN - world.time)] seconds.</span>")
+		to_chat(user, "<span class='warning'>Disk printer is still cooling down! Please wait [Ceiling((last_disk_print_time + PLANET_SCANNER_DISK_PRINT_COOLDOWN - world.time) / 10)] seconds.</span>")
 		return FALSE
 
-	var/datum/discovery = get_discovery_by_ui_index(planet_index)
 	if(!discovery)
 		to_chat(user, "<span class='warning'>Data corrupted or invalid.</span>")
 		return FALSE
@@ -729,14 +727,11 @@
 	data["passive_scanning"] = passive_scanning
 	data["passive_progress"] = passive_scanning ? round(passive_scan_progress * 100, 1) : null
 
-	// Build per-discovery "already added" flags
-	var/list/added_flags = list()
+	// Mark the discoveries already added to the shuttle
 	if(data["discovered_planets"])
 		for(var/list/planet_entry in data["discovered_planets"])
-			var/ui_index = added_flags.len
-			var/datum/discovery = get_discovery_by_ui_index(ui_index)
-			added_flags += list(discovery ? (discovery in added_discoveries) : FALSE)
-	data["added_destinations"] = added_flags
+			var/datum/discovery = locate(planet_entry["id"])
+			planet_entry["added"] = (discovery in added_discoveries)
 
 	return data
 
@@ -744,23 +739,28 @@
 	if(action == "print_disk")
 		return FALSE // Disable disk printing on shuttle scanner
 
+	// The parent checks that the user can use the UI, and handles scanning
+	. = ..()
+	if(.)
+		return
+
 	if(action == "add_destination")
-		var/planet_index = text2num(params["planet_index"])
-		if(!validate_planet_index(planet_index, usr))
+		if(!anchored || !is_operational())
 			return FALSE
-		add_destination(usr, planet_index)
+		var/datum/discovery = get_discovery(params["id"])
+		if(!discovery)
+			to_chat(usr, "<span class='warning'>Invalid selection.</span>")
+			return FALSE
+		add_destination(usr, discovery)
 		return TRUE
 
-	return ..()
-
 /// Add a discovered planet or encounter as a permanent shuttle destination
-/obj/machinery/planet_scanner/shuttle/proc/add_destination(mob/user, planet_index)
+/obj/machinery/planet_scanner/shuttle/proc/add_destination(mob/user, datum/discovery)
 	var/datum/shuttle/shuttle = get_shuttle()
 	if(!shuttle)
 		to_chat(user, "<span class='warning'>No shuttle detected. The scanner must be installed on a shuttle.</span>")
 		return FALSE
 
-	var/datum/discovery = get_discovery_by_ui_index(planet_index)
 	if(!discovery)
 		to_chat(user, "<span class='warning'>Data corrupted or invalid.</span>")
 		return FALSE

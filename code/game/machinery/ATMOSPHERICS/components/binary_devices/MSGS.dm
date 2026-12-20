@@ -2,6 +2,7 @@
 #define MSGS_INPUT				2
 
 /obj/machinery/atmospherics/binary/msgs
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "\improper Magnetically Suspended Gas Storage Unit"
 	desc = "Stores large quantities of gas in electro-magnetic suspension."
 	icon = 'icons/obj/atmospherics/msgs.dmi'
@@ -86,7 +87,7 @@
 	var/list/data = list()
 
 	data["pressure"] = round(air.return_pressure(), 0.01)
-	data["temperature"] = air.return_temperature()
+	data["temperature"] = round(air.return_temperature(), 0.01)
 	data["power"] = on
 	data["targetPressure"] = target_pressure
 	data["gases"] = list()

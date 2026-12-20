@@ -51,6 +51,7 @@
 */
 
 /obj/machinery/computer/powermonitor
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "power monitor"
 	desc = "It monitors power levels across the station."
 	icon = 'icons/obj/computer.dmi'
@@ -108,7 +109,7 @@
 /obj/machinery/computer/powermonitor/tgui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "PowerMonitor")
+		ui = new(user, src, "PowerMonitor", name)
 		ui.open()
 		ui.set_autoupdate(TRUE)
 
@@ -241,16 +242,37 @@
 		var/id = params["id"]
 
 		// Ensure the user has engineer access and isn't setting bogus priority values
-		if (!(access_engine_minor in ui.user.GetAccess()) || value < POWER_PRIORITY_CRITICAL || value > POWER_PRIORITY_MINIMAL)
+		if (!isnum(value))
+			return
+		value = round(value)
+		if (!(access_engine_minor in ui.user.GetAccess()) || !(value >= POWER_PRIORITY_CRITICAL && value <= POWER_PRIORITY_MINIMAL))
+			return
+
+		// Only the machines on this monitor's grid, which ui_data() lists
+		var/datum/powernet/connected_powernet = power_connection.get_powernet()
+		if (!connected_powernet)
 			return
 
 		var/datum/D = locate(params["ref"])
 		if (istype(D, /obj/machinery/power))
 			var/obj/machinery/power/machine = D
-			machine.change_priority(value, id)
+			if (is_on_grid(machine, connected_powernet))
+				machine.change_priority(value, id)
 
 		else if (istype(D, /datum/power_connection))
 			var/datum/power_connection/machine = D
-			machine.change_priority(value, id)
+			if (machine in connected_powernet.components)
+				machine.change_priority(value, id)
 
 		return TRUE
+
+// Whether ui_data() finds the machine on the grid: as one of its nodes, or through a terminal of the machine that is one
+/obj/machinery/computer/powermonitor/proc/is_on_grid(var/obj/machinery/power/machine, var/datum/powernet/grid)
+	for (var/obj/machinery/power/node in grid.nodes)
+		if (node == machine)
+			return TRUE
+		if (istype(node, /obj/machinery/power/terminal))
+			var/obj/machinery/power/terminal/T = node
+			if (T.master == machine)
+				return TRUE
+	return FALSE
