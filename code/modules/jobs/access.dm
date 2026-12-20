@@ -230,13 +230,13 @@
 
 // /vg/ - Generic Access Checks.
 // Allows more flexible access checks.
-/proc/can_access(var/list/L, var/list/req_access=null,var/list/req_one_access=null,var/recursive_call=FALSE)
+/proc/can_access(var/list/L, var/list/req_access=null,var/list/req_one_access=null,var/atom/source,var/atom/target,var/recursive_call=FALSE)
 	// No perms set?  He's in.
 	if(!req_access  && !req_one_access)
 		return 1
 	// Fucked permissions set?  He's in.
 	if(!istype(req_access, /list))
-		warning("Access granted (req_access was not a list)")
+		req_access_log(source, target, "Access granted (req_access was not a list)")
 		return 1
 	// Blank permissions set?  He's in.
 	if(!req_access.len && (!req_one_access || !req_one_access.len))
@@ -246,19 +246,19 @@
 	if(!L)
 		return 0
 	if(!istype(L, /list))
-		warning("Access denied (access to check was not a list)")
+		req_access_log(source, target, "Access denied (access to check was not a list)")
 		return 0
 
 	// Check other players if applicable, if nobody else has it, let em in.
 	if(config.progressive_access && !recursive_call)
 		var/accessfound = FALSE
 		for(var/mob/living/P in player_list)
-			if(can_access(P.GetAccess(),req_access,req_one_access,TRUE))
-				minimal_investigation_log(I_ACCESS, "Progressive access denied ([P] had access)")
+			if(can_access(P.GetAccess(),req_access,req_one_access,source,target,TRUE))
+				req_access_log(source, target, "Progressive access denied ([P] had access)")
 				accessfound = TRUE
 				break
 		if(!accessfound)
-			minimal_investigation_log(I_ACCESS, "Progressive access granted")
+			req_access_log(source, target, "Progressive access granted")
 			return 1
 
 	// Doesn't have a req_access
@@ -266,7 +266,7 @@
 		if(!(req in L)) //doesn't have this access
 			// Check other players in department if applicable, if nobody else has it, let em in.
 			if(config.progressive_department_access && !recursive_call)
-				return progressive_department_access_check(L,req,list(req),list(),recursive_call)
+				return progressive_department_access_check(L,req,list(req),list(),source,target)
 			return 0
 
 	// If he has at least one req_one access, he's in.
@@ -276,12 +276,23 @@
 				return 1
 			// Check other players in department if applicable, if nobody else has it, let em in.
 			if(config.progressive_department_access && !recursive_call)
-				return progressive_department_access_check(L,req,list(),list(req),recursive_call)
+				return progressive_department_access_check(L,req,list(),list(req),source,target)
 		return 0
 	return 1
 
 // For use in function above
-/proc/progressive_department_access_check(var/list/your_access,var/req,var/list/req_access=null,var/list/req_one_access=null,var/recursive_call=FALSE)
+/proc/req_access_log(msg="",atom/source,atom/target)
+	if(msg=="")
+		return
+	if(source)
+		source.investigation_log(I_ACCESS, access_msg)
+	else if(target)
+		target.investigation_log(I_ACCESS, access_msg)
+	else
+		minimal_investigation_log(I_ACCESS, access_msg)
+
+// For use in function above
+/proc/progressive_department_access_check(var/list/your_access,var/req,var/list/req_access=null,var/list/req_one_access=null,var/atom/source,var/atom/target)
 	var/accessfound = FALSE
 	var/region_id = 0
 	for(var/id in 1 to 7)
@@ -289,22 +300,22 @@
 			region_id = id
 			break
 	if(!region_id)
-		minimal_investigation_log(I_ACCESS, "Progressive department access denied ([get_access_desc(req)] was not in a region)")
+		req_access_log(source, target, "Progressive department access denied ([get_access_desc(req)] was not in a region)")
 		return 0
 	if(!(main_accesses_by_region[region_id] in your_access)) // Check if your access actually overlaps with the central area of your department at all
-		minimal_investigation_log(I_ACCESS, "Progressive department access denied (user access was not in [get_region_accesses_name(region_id)])")
+		req_access_log(source, target, "Progressive department access denied (user access was not in [get_region_accesses_name(region_id)])")
 		return 0
 	for(var/mob/living/P in player_list)
 		var/list/their_access = P.GetAccess()
 		if(region_id != 5 && (access_change_ids in their_access)) // Skip anyone who can change access, ideally excluding checks on HoP and captain.
 			continue
 		 // Restrict it to people that can use the central area in this department
-		if((main_accesses_by_region[region_id] in their_access) && can_access(their_access,req_access,req_one_access,TRUE))
+		if((main_accesses_by_region[region_id] in their_access) && can_access(their_access,req_access,req_one_access,source,target,TRUE))
 			accessfound = TRUE
-			minimal_investigation_log(I_ACCESS, "Progressive department access denied ([key_name(P)] had access)")
+			req_access_log(source, target, "Progressive department access denied ([key_name(P)] had access)")
 			break
 	if(!accessfound)
-		minimal_investigation_log(I_ACCESS, "Progressive department access granted")
+		req_access_log(source, target, "Progressive department access granted")
 	return !accessfound
 
 /proc/wpermit(var/mob/M) //weapons permit checking
