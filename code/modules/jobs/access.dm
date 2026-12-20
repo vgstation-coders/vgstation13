@@ -254,9 +254,11 @@
 		var/accessfound = FALSE
 		for(var/mob/living/P in player_list)
 			if(can_access(P.GetAccess(),req_access,req_one_access,TRUE))
+				log_debug("Progressive access denied ([P] had access)")
 				accessfound = TRUE
 				break
 		if(!accessfound)
+			log_debug("Progressive access granted")
 			return 1
 
 	// Doesn't have a req_access
@@ -299,8 +301,10 @@
 		 // Restrict it to people that can use the central area in this department
 		if((main_accesses_by_region[region_id] in their_access) && can_access(their_access,req_access,req_one_access,TRUE))
 			accessfound = TRUE
-			log_debug("Progressive department access denied ([key_name(P)] had access to this door)")
+			log_debug("Progressive department access denied ([key_name(P)] had access)")
 			break
+	if(!accessfound)
+		log_debug("Progressive department access granted")
 	return !accessfound
 
 /proc/wpermit(var/mob/M) //weapons permit checking
