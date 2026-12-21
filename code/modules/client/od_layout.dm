@@ -19,6 +19,9 @@ var/list/od_layout_panels = list(
 var/list/od_layout_default_left = list("navpane", "qspane", "statpane", "rpane")
 var/list/od_layout_default_right = list("verbpane", "chatpane")
 
+// The stretching panels' stack-weight in the skin, which dragging between them changes
+var/list/od_layout_default_weights = list("statpane" = 100, "verbpane" = 45, "chatpane" = 55)
+
 var/list/od_layout_map_places = list("left" = "Left", "centre" = "Centre", "right" = "Right")
 
 // The layout the client has: list("map" = "left", "centre" or "right", "left" = panel ids, "right" = panel ids).
@@ -187,6 +190,10 @@ var/list/od_layout_map_places = list("left" = "Left", "centre" = "Centre", "righ
 	switch(href_list["layout"])
 		if("reset")
 			layout = od_layout_clean()
+			var/list/weights = list()
+			for(var/id in od_layout_default_weights)
+				weights += "[id].stack-weight=[od_layout_default_weights[id]]"
+			winset(src, null, jointext(weights, ";"))
 		if("map")
 			if(href_list["to"] in od_layout_map_places)
 				layout["map"] = href_list["to"]
