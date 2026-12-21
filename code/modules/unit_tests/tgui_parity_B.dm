@@ -304,7 +304,7 @@
 	TEST_ASSERT_EQUAL(machine.occupant, null, "cryo ejectOccupant: still empty")
 
 
-/// Test stand-in answering the two block-label prompts so the label editor runs without a client.
+/// Test stand-in answering the two block-label prompts so the label editor runs without a client; the colour assertion fails if the colour prompt is bypassed.
 /obj/machinery/computer/scan_consolenew/parity_test
 
 /obj/machinery/computer/scan_consolenew/parity_test/prompt_block_label_name(mob/user, current)

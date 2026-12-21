@@ -610,7 +610,7 @@ a {
 		return FALSE
 	return TRUE
 
-/// Shared gate repeating the old Topic's power and restrained/lying/dead-user checks for every window converted from NanoUI; windows already TGUI before then opt out with ui_act_checks = FALSE.
+/// Shared gate repeating the old Topic's power and user-state checks; windows that were already TGUI set ui_act_checks = FALSE.
 /obj/machinery/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
