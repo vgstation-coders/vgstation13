@@ -1435,7 +1435,7 @@ var/global/objects_thrown_when_explode = FALSE
 /obj/item/proc/hidden_showoff_line(mob/user, include_name = TRUE)
 	var/datum/gender/user_gender = genders[user.gender]
 	// Fall back to "their" if the gender isn't in the list
-	var/their = user_gender ? user_gender.possessive : "their"
+	var/their = user_gender ? user_gender.getHis() : "their"
 	var/tail = "holds up [their] empty hand with great confidence."
 	if(include_name)
 		return "[user] [tail]"
