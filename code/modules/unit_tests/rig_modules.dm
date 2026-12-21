@@ -113,7 +113,7 @@
 	for(var/module_type in legacy_module_types())
 		var/obj/item/rig_module/module = module_type
 		total += initial(module.capacity_cost)
-	TEST_ASSERT_EQUAL(total, RIG_MODULE_COST_LEGACY_SET, "The buildable modules no longer add up to RIG_MODULE_COST_LEGACY_SET.")
+	TEST_ASSERT_EQUAL(total, RIG_MODULE_COST_BUILDABLE_SET, "The buildable modules no longer add up to RIG_MODULE_COST_BUILDABLE_SET.")
 
 	for(var/suit_type in subtypesof(/obj/item/clothing/suit/space/rig))
 		var/obj/item/clothing/suit/space/rig/suit = allocate(suit_type)
