@@ -3,6 +3,9 @@
 //There's no way round it. We're essentially changing the skin by hand. It's painful but it works, and is the way Lummox suggested.
 
 /client/proc/white_theme()
+#ifdef OPENDREAM
+	return // OpenDream's skin has a dark theme of its own, and none of the controls this colors
+#endif
 	//Main windows
 	winset(src, "mainwindow", 		"background-color = [COLOR_WHITEMODE_BACKGROUND]")
 	winset(src, "outputwindow", 	"background-color = [COLOR_WHITEMODE_BACKGROUND];text-color = [COLOR_WHITEMODE_TEXT]")
@@ -32,6 +35,9 @@
 	winset(src, "hotkey_toggle", 	"background-color = [COLOR_WHITEMODE_BACKGROUND];text-color = [COLOR_WHITEMODE_TEXT]")
 
 /client/proc/dark_theme()
+#ifdef OPENDREAM
+	return
+#endif
 	//Main windows
 	winset(src, "mainwindow", 		"background-color = [COLOR_DARKMODE_BACKGROUND]")
 	winset(src, "outputwindow", 	"background-color = [COLOR_DARKMODE_BACKGROUND];text-color = [COLOR_DARKMODE_TEXT]")

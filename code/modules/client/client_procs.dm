@@ -284,7 +284,11 @@ var/updated_stats = 0
 	notify_bans_and_warnings()
 
 	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash) //bolds the changelog button on the interface so we know there are updates.
+#ifdef OPENDREAM
+		winset_wrapper("rpane.changelog", "background-color=#136128;font-style=bold") // Light grey is unreadable on OpenDream's dark skin
+#else
 		winset_wrapper("rpane.changelog", "background-color=#eaeaea;font-style=bold")
+#endif
 		prefs.SetChangelog(ckey,changelog_hash)
 		to_chat(src, "<span class='info'>Changelog has changed since your last visit.</span>")
 

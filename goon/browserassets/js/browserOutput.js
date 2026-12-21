@@ -377,6 +377,12 @@ function ehjaxCallback(data) {
 		internalOutput('<div class="connectionClosed internal restarting">The connection has been closed because the server is restarting. Please wait while you automatically reconnect.</div>', 'internal');
 	} else if (data == 'stopaudio') {
 		$('.dectalk').remove();
+	} else if (data == 'darkdefault') {
+		// OpenDream's skin is dark, so there the chat starts dark unless the player picked colors
+		if (!getCookie('colorpreset')) {
+			opts.colorPreset = colorPresets.indexOf('dark');
+			updateColorPreset();
+		}
 	} else {
 		//Oh we're actually being sent data instead of an instruction
 		var dataJ;

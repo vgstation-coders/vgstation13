@@ -3180,7 +3180,7 @@
 #include "goon\code\datums\browserOutput.dm"
 #include "goon\code\obj\machinery\bot\chefbot.dm"
 #include "interface\interface.dm"
-#include "interface\skin.dmf"
+#include "interface\skin.dm"
 #include "maprendering\maprendering.dm"
 #include "maps\_map.dm"
 #include "maps\_map_override.dm"

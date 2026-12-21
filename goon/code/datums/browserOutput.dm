@@ -146,6 +146,9 @@ For the main html chat area
 
 	messageQueue = null
 	src.sendClientData()
+#ifdef OPENDREAM
+	ehjax_send(data = "darkdefault") // OpenDream's skin is dark, so the chat starts dark there
+#endif
 
 	pingLoop()
 
