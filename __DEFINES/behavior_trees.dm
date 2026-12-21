@@ -158,8 +158,9 @@
 #define GREY_LEADER_FIRE_DISTANCE 8
 #define GREY_LEADER_AGGRESSIVE_DISTANCE 2
 
-// Use elapsed time for timers and chances so actions keep the same pace even
-// when the time between updates varies.
+// Use seconds_per_tick to keep actions at the same pace when updates vary. Use
+// SPT_PROB_PER() for chances over time and /datum/ai_interval for repeated
+// actions.
 /// Half a controller pass. A world.time deadline checked once per pass is
 /// overshot by up to a pass; deadlines that must keep an exact rate (one attack
 /// per 2 s) are allowed through this much early, so they land on the pass
@@ -167,8 +168,8 @@
 #define AI_PASS_SLACK (SS_WAIT_AI_CONTROLLERS / 2)
 /// Limit costly searches and path rebuilds to once a second per search or route.
 #define AI_SCAN_INTERVAL (1 SECONDS)
-/// The interval comes from tgstation's BASIC_MOB_FIND_TARGET_RATE.
 /// Default time between target searches.
+/// The interval comes from tgstation's BASIC_MOB_FIND_TARGET_RATE.
 #define BT_FIND_TARGET_RATE AI_SCAN_INTERVAL
 /// A controller that is on but was not passed for this long is stalled
 /// (/datum/ai_controller/proc/is_stalled()): the idle schedule never waits

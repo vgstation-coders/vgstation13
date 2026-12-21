@@ -130,7 +130,8 @@
 	if(hog.mood == HOG_CURIOUS)
 		var/odds_of_new_food_search = max(300 - hog.nutrition, 0)
 		// Each point of nutrition below 300 adds one percentage point to the chance per
-		// two seconds.
+		// two seconds. Read the elapsed time first so the timer advances even at zero
+		// odds, when SPT_PROB_PER skips its time argument.
 		var/elapsed = poll_elapsed()
 		if(SPT_PROB_PER(odds_of_new_food_search, 2, elapsed))
 			hog.mood = HOG_SKITTISH
@@ -476,7 +477,8 @@ if ungreased adult: l containers
 	..()
 	homes += loc
 	CS = new(src) //The hog can already squeeze through any door, but this makes sure he knows it.
-	// Wander before dashing rather than taking a second step while idle.
+	// The dash leaf takes the wandering step itself before dashing, so the tree
+	// doesn't need a separate wander root.
 	set_ai_tree(bt_rampage_hog_tree(), wander_root = FALSE)
 
 /mob/living/simple_animal/rampagingspacehog/Destroy()

@@ -90,7 +90,7 @@
 	..()
 
 
-/// Only play idle sounds and emotes when a player is nearby.
+/// Only play idle sounds and emotes when a player is within 16 tiles.
 /mob/living/simple_animal/complex/proc/allow_msg()
 	if(!isturf(loc))
 		for(var/mob/m in range(src,16))
@@ -217,8 +217,9 @@
 			pickfrom += A
 	return pickfrom.len ? pick(pickfrom) : null
 
-/// Time attacks on mobs separately. UnarmedAttack() already limits attacks on
-/// objects.
+/// Attack a mob once per AI_ACTION_INTERVAL, right after any wandering step.
+/// Attacks on objects go through UnarmedAttack(), which already limits them to
+/// one every two seconds.
 /mob/living/simple_animal/complex/proc/paced_attack(atom/victim, seconds_per_tick)
 	if(ismob(victim) && !ai_action_due(seconds_per_tick))
 		square_up(victim)
@@ -967,9 +968,10 @@
 		BT_DESC_CHILDREN = list(list(BT_DESC_TYPE = leaf_type)),
 	)
 
-/// Try to escape first. Then consider retaliation, hunting, defending territory,
-/// fleeing and special actions in order. A new threat can interrupt a special
-/// action, but hunger won't interrupt a territorial fight.
+/// Try to escape first. In the selector that follows, retaliation can interrupt
+/// any other action. Hunger and territorial defense can each interrupt fleeing or
+/// a special action, but never interrupt each other. A threat can interrupt a
+/// special action to make the animal flee. If nothing else applies, stay idle.
 /proc/bt_complex_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/sequence,

@@ -1,6 +1,7 @@
 // This subsystem runs the behavior trees ported from tgstation.
 // Check for updates every quarter second, skipping empty map levels and
-// controllers that aren't due. Regroup mobs by level once a second.
+// controllers that aren't due. Regroup mobs by level once a second. See
+// code/datums/ai/README.md for how the trees run.
 
 var/datum/subsystem/ai_controllers/SSai_controllers
 /// Controllers created before the subsystem exists (the map loads first); the
@@ -68,8 +69,9 @@ var/list/ai_controllers_pending = list()
 		return M.z
 	return T.z
 
-/// Only mobs in open space need a nearby player. Reuse the result for a second to
-/// avoid checking every player's distance on each update.
+/// Only mobs in open space need a player within 12 tiles on the same level. Reuse
+/// the result for a second to avoid checking every player's distance on each
+/// update.
 /datum/subsystem/ai_controllers/proc/is_controller_watched(datum/ai_controller/controller)
 	if(world.time < controller.watched_until)
 		return controller.watched
@@ -159,7 +161,9 @@ var/list/ai_controllers_pending = list()
 		if(!mob)
 			continue
 		var/z = get_mob_z_level(mob)
-		// Players in the lobby may not be on a map level yet.
+		// Skip players without a valid map level, such as lobby players at z = 0. Keep
+		// the keys as text: using zero as a numeric list index would cause a runtime
+		// error.
 		if(!isnum(z) || z < 1 || z > world.maxz)
 			continue
 		active["[z]"] = TRUE

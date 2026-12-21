@@ -97,8 +97,8 @@
 		return null
 	return scp
 
-/// Check every two seconds whether the statue is awake and free of player
-/// control.
+/// Fail while a player controls SCP-173 or the statue is hibernating. Otherwise
+/// let the tree run once every two seconds and fail on updates in between.
 /datum/bt_node/ai_behavior/scp_action/scp_active_gate
 	var/datum/ai_interval/think_interval = null
 

@@ -23,8 +23,10 @@
 		return "*"
 	return ..()
 
-/// Run setup once per action. While an asynchronous action is in progress, return
-/// BT_RUNNING rather than starting it again.
+/// Call setup() once when the action starts, then perform() on each update unless
+/// the action is waiting. During a delay, return BT_RUNNING until the delay
+/// expires, or BT_FAILURE if the last call failed. Return BT_RUNNING while a
+/// background action is in progress rather than starting it again.
 /datum/bt_node/ai_behavior/tick(datum/ai_controller/controller, seconds_per_tick)
 	var/previous_execution_index = controller.ticking_execution_index
 	controller.ticking_execution_index = execution_index

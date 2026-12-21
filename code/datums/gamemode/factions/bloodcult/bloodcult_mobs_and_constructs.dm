@@ -458,8 +458,9 @@
 		controller.ai_movement.stop_moving_towards(controller)
 	return ..()
 
-/// Return to the assigned spot after combat. If displaced too far, adopt the
-/// current tile instead. Turn a quarter turn every two seconds while on station.
+/// After combat the hex returns to its spot. If moved 50 or more tiles away or
+/// onto another z level, it adopts its current tile instead. Only while standing
+/// on its spot does the hex turn 90 degrees every two seconds.
 /datum/bt_node/ai_behavior/hex_guard_return
 	var/datum/ai_interval/turn_interval = null
 

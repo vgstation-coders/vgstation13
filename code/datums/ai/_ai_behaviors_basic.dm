@@ -1,9 +1,12 @@
-// Hostile mobs look for targets separately from choosing an action.
+// Only the finder searches for targets. Combat actions read the target it
+// stored. A mob that adds branches builds its own selector so it can share one
+// finder per kind of target across those branches.
 
 // The layout comes from tgstation's simple_hostile_combat.bt.json.
-// With a valid target they fight. Otherwise they try other actions, such as
+// With a valid target, hostile mobs fight. Otherwise they try actions such as
 // following someone or resting. Most searches run once a second, less often when
-// the mob also looks for objects.
+// the mob also looks for objects. Wandering runs as a separate second root
+// whenever the main tree doesn't return BT_RUNNING.
 
 /// Each finder looks for one kind of target independently of combat.
 /proc/bt_target_finder(target_source_type = /datum/target_source/enemies, search_range = 0, list/target_source_config = null)
@@ -78,9 +81,10 @@
 		gate["source_type"] = source_type
 	return gate
 
-/// Try to keep the mob's preferred distance, attack within reach and break
-/// obstacles if the chase fails. A mob can supply a different chase action, such
-/// as the gourmonger's charge.
+/// This selector reads the stored target and never searches. Try to keep the
+/// mob's preferred distance, attack within reach and break obstacles if the chase
+/// fails. A mob can supply a different chase action, such as the gourmonger's
+/// charge.
 /proc/bt_melee_combat_selector(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target, move_leaf_type = /datum/bt_node/ai_behavior/move_to_target)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
@@ -130,9 +134,10 @@
 /proc/bt_hostile_combat_branch(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return bt_target_gate(bt_melee_combat_selector(attack_leaf_type))
 
-/// Try melee first so a cornered mob can fight. Check for a shot before backing
-/// away or closing in. Let movement continue between updates so the mob can fire
-/// again without waiting for the chase to end.
+/// This selector reads the stored target and never searches. Try melee first so a
+/// cornered mob can fight, then check for a shot before moving. None of the
+/// default actions may return BT_RUNNING. The selector would resume a running
+/// chase or retreat instead of checking for a shot on the next update.
 /proc/bt_ranged_combat_selector(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 0, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
