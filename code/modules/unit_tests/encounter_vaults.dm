@@ -66,6 +66,21 @@
 			S.remove_dock(dock)
 			qdel(dock)
 
+		// A deleted shuttle leaves no port behind, and its zone stays taken only if it was in it
+		var/datum/shuttle/gone = ships[1]
+		for(var/docked in list(FALSE, TRUE))
+			var/obj/docking_port/destination/dock = enc.get_shuttle_docking_port(gone)
+			var/zones = enc.placed_bounds.len
+			var/old_port = gone.current_port
+			if(docked)
+				gone.current_port = dock
+			enc.forget_shuttle(gone)
+			gone.current_port = old_port
+			if((gone in enc.shuttle_docking_ports) || (gone in enc.shuttle_reservations) || dock?.loc)
+				TEST_FAIL("[gone.name] was deleted, but the encounter still has its port or landing zone")
+			if(enc.placed_bounds.len != zones + docked)
+				TEST_FAIL("[gone.name] was deleted [docked ? "in" : "away from"] its landing zone, which is [docked ? "free" : "still taken"]")
+
 // A rotated map element fills the vLevel made for it exactly, whichever way it's turned.
 /datum/unit_test/map_element_rotation
 	uses_test_area = FALSE

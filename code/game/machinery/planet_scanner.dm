@@ -81,6 +81,17 @@
 		shuttle_reservations[shuttle] = bounds
 	return bounds
 
+/// Drops a deleted shuttle's docking port and frees its landing zone, unless its wreck may still be there
+/datum/encounter/proc/forget_shuttle(datum/shuttle/shuttle)
+	var/obj/docking_port/destination/dock = shuttle_docking_ports[shuttle]
+	var/list/bounds = shuttle_reservations[shuttle]
+	if(dock && bounds && shuttle.current_port == dock)
+		placed_bounds += list(bounds)
+	shuttle_reservations -= shuttle
+	shuttle_docking_ports -= shuttle
+	if(dock)
+		qdel(dock)
+
 /// Creates or returns an existing docking port for the given shuttle on this encounter's vlevel
 /datum/encounter/proc/get_shuttle_docking_port(datum/shuttle/shuttle)
 	if(!shuttle?.linked_port || !shuttle.linked_area || !v)
