@@ -29,7 +29,6 @@
 // Power the servo overdrive module draws from the suit's cell on every process tick while it is active.
 #define RIG_OVERDRIVE_POWER_USAGE 60
 
-// Capacity the expander adds. Overdrive costs 25 and cannot share a suit with the
-// speed boost, so with an expander a departmental suit holds the other buildable
-// modules plus overdrive (50 of 55).
+// Capacity the expander adds. Overdrive cannot share a suit with the speed boost, so
+// with an expander a departmental suit holds the other buildable modules plus overdrive.
 #define RIG_EXPANSION_CAPACITY 25
