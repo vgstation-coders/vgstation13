@@ -160,7 +160,7 @@
 
 	var/active_hand = 1 //Current active hand. Contains an index of the held_items list
 	var/list/obj/item/held_items = list(null, null) //Contains items held in hands
-	var/mutable_appearance/object_flash_copy = null //The copy of a held item shown by a plain flash, null when none
+	var/mutable_appearance/object_flash_copy = null
 
 	var/obj/item/weapon/back = null
 	var/obj/item/clothing/mask/wear_mask = null

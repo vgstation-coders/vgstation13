@@ -1404,7 +1404,6 @@ var/global/objects_thrown_when_explode = FALSE
 	if(abstract)
 		return
 
-	// An invisible item must not be named
 	var/hidden_item = isinvisible(src)
 	for (var/mob/M in view(user))
 		if(hidden_item)
@@ -1423,7 +1422,6 @@ var/global/objects_thrown_when_explode = FALSE
 		return
 
 	// No hands: the hand sprites are shaped for IDs and badges and look wrong on other items.
-	// "[src]" already says "the" for ordinary names.
 	if(flash_object_animation(user, src, show_hands = FALSE))
 		user.runechat_to_viewers("holds up [src]")
 

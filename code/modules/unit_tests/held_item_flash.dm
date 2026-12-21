@@ -37,7 +37,6 @@
 	TEST_ASSERT_EQUAL(holder.overlays.len, overlays_before + 1, "The plain flash didn't add exactly one overlay, the copy of the item.")
 	TEST_ASSERT_EQUAL(copy.icon, shown_item.icon, "The copy doesn't have the item's icon.")
 	TEST_ASSERT_EQUAL(copy.icon_state, shown_item.icon_state, "The copy doesn't have the item's icon state.")
-	// FLOAT_PLANE is the user's own plane
 	TEST_ASSERT_EQUAL(copy.plane, FLOAT_PLANE, "The copy isn't on the user's own plane.")
 	TEST_ASSERT(copy.layer > holder.layer, "The copy is drawn at layer [copy.layer], not above the user's body at layer [holder.layer].")
 	TEST_ASSERT_EQUAL(shown_item.vis_flags, vis_flags_before, "The flash changed the item's vis_flags.")
@@ -152,7 +151,6 @@
 	shown_item.showoff(holder)
 	TEST_ASSERT(!is_flashed(), "An invisible item was flashed.")
 
-// An invisible user would be given away by the flash
 /datum/unit_test/held_item_flash/invisible_user/start()
 	hold_item()
 	holder.invisibility = INVISIBILITY_MAXIMUM
