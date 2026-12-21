@@ -1960,19 +1960,30 @@
 		TEST_FAIL("A module attached mid-cooldown shows [third_spell.charge_counter] of [third_spell.charge_cooldown_max], not the same 10 of 40 fill as the others.")
 
 	// When the chassis ends the cooldown of the type it puts every module of the type back to
-	// ready together, with no other redraw. The deadline is moved to just before that runs.
+	// ready together, with no other redraw. The deadline is moved to just before that runs, and the
+	// real timer is cancelled first so the test calls the end of the cooldown by hand only once.
+	var/type_key = "[first.type]"
+	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
+		TEST_FAIL("A cooldown shared by three modules has [unit_test_mecha_pending_cooldown_timers(M)] timers, not one.")
+	deltimer(M.equipment_cooldown_timers[type_key])
 	unit_test_mecha_set_remaining(M, first, 0)
 	M.finish_equipment_cooldown(first.type)
+	if(unit_test_mecha_pending_cooldown_timers(M))
+		TEST_FAIL("A timer was left behind after the cooldown was ended by hand.")
 	for(var/obj/abstract/screen/spell/button in list(first_button, second_button, third_spell.connected_button))
 		if(button.icon_state != "mech_spell_ready" || button.overlays.len != ready_overlays)
 			TEST_FAIL("A module of the firing type did not end ready with the refresh ([button.icon_state], [button.overlays.len] overlays).")
 	if(other_button.icon_state != "mech_spell_ready")
 		TEST_FAIL("A module of another type was not ready after the refresh.")
 
-	// The same with the real timer.
+	// The same with the real timer: one pending timer for the next cooldown, and none once it ran.
 	first.equip_cooldown = 20
 	first.start_cooldown()
+	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
+		TEST_FAIL("The next cooldown has [unit_test_mecha_pending_cooldown_timers(M)] timers, not one.")
 	sleep(30)
+	if(unit_test_mecha_pending_cooldown_timers(M))
+		TEST_FAIL("A timer was left behind after the real delay.")
 	for(var/obj/abstract/screen/spell/button in list(first_button, second_button, third_spell.connected_button))
 		if(button.icon_state != "mech_spell_ready")
 			TEST_FAIL("A module of the firing type was not ready after the real delay.")
@@ -2001,7 +2012,7 @@
 	unit_test_mecha_button_life_state(sibling_spell.connected_button)
 	if(!unit_test_mecha_near(sibling_spell.charge_counter, 10) || !unit_test_mecha_near(sibling_spell.charge_cooldown_max, 40))
 		TEST_FAIL("A same-type module shows [sibling_spell.charge_counter] of [sibling_spell.charge_cooldown_max] after the other was detached, not 10 of 40.")
-	// The detached module's own refresh finds no chassis and does nothing.
+	// Calling refresh_ready_state() on the detached module is harmless: it has no chassis, so it does nothing.
 	E.refresh_ready_state()
 	unit_test_mecha_set_remaining(M, sibling, 0)
 	if(unit_test_mecha_button_life_state(sibling_spell.connected_button)[1] != "mech_spell_ready")
@@ -2045,6 +2056,12 @@
 		TEST_FAIL("The length of an expired cooldown was kept.")
 	if(M.equipment_cooldown_timers.len || unit_test_mecha_pending_cooldown_timers(M))
 		TEST_FAIL("An expired cooldown left a timer behind.")
+	// The module that fired is ready again straight after the timer, before anything else asks
+	// whether it is ready, and it can fire again.
+	if(!first.equip_ready || first.cooldown_active)
+		TEST_FAIL("The module that fired was not made ready by the end of its cooldown (ready [first.equip_ready], cooling [first.cooldown_active]).")
+	if(!first.action_checks(T))
+		TEST_FAIL("The module that fired cannot fire again after its cooldown ended.")
 	if(first_button.icon_state != "mech_spell_ready" || second_button.icon_state != "mech_spell_ready")
 		TEST_FAIL("The buttons were not ready after the cooldown expired.")
 
@@ -2116,9 +2133,11 @@
 		TEST_FAIL("A deleted chassis still has a pending cooldown timer.")
 	if(M.equipment_cooldown_timers.len)
 		TEST_FAIL("A deleted chassis still lists a cooldown timer.")
+
 /// Two identical modules share one cooldown. When the one that fired is removed in the middle of it,
-/// the other one's button still goes back to ready: through the normal refresh a pilot gets every
-/// tick (nothing in between redraws the button), and through the timer the removed module handed over.
+/// the other one's button still goes back to ready: through the plain refresh a pilot gets every
+/// tick (nothing in between redraws the button), and through the chassis timer, which refreshes the
+/// modules that are left whether or not the module that fired is still attached.
 /datum/unit_test/mecha_equipment_button_stale_survivor/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
