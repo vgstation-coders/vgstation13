@@ -26,7 +26,10 @@
 	var/nameLong = ""
 	var/list/datum/zLevel/zLevels = list()
 	var/list/datum/virtual_z/vLevels = list()
-	var/list/datum/virtual_z/systemVLevels = list() // System vLevels (holodeck, transit levels, dungeons, etc) - numbered 101+
+	var/list/datum/virtual_z/systemVLevels = list() // System vLevels (holodeck, transit levels, dungeons, etc) - numbered from SYSTEM_VLEVEL_OFFSET + 1
+	var/alist/vlevels_by_id = alist() // Every vLevel, system ones too, as id = vLevel. See getVLevel().
+	var/next_vlevel_id = 1 // Ids are handed out in order and never reused. The first ones are kept for the map's own z-levels.
+	var/next_system_vlevel_id = SYSTEM_VLEVEL_OFFSET + 1
 	var/zMainStation = 1
 	var/zCentcomm = 2
 	var/zTCommSat = 3
@@ -114,6 +117,7 @@
 	for(var/i = 1 to levelPaths.len)
 		var/path = levelPaths[i]
 		addZLevel(new path, i)
+	next_vlevel_id = max(next_vlevel_id, levelPaths.len + 1)
 
 /datum/map/proc/addZLevel(datum/zLevel/level, z_to_use = 0, make_base_turf = FALSE, fast_base_turf = FALSE)
 	if(!istype(level))
@@ -129,8 +133,7 @@
 		level.reset_base_turf(/turf/space,fast_base_turf)
 
 /datum/map/proc/linkVLevel(datum/zLevel/level)
-	var/datum/virtual_z/new_vz = new(level, world.maxx, world.maxy, 1, 1, skip_turf_setup = FALSE)
-	new_vz.id = level.z
+	var/datum/virtual_z/new_vz = new(level, world.maxx, world.maxy, 1, 1, skip_turf_setup = FALSE, base_id = level.z)
 	new_vz.name = level.name
 	if(level.z == zCentcomm)
 		new_vz.level_type = VZ_PROTECTED
@@ -228,18 +231,20 @@
 	new_vz.set_status(FALSE)
 	return new_vz
 
-// Returns the vLevel with the given ID
+// Gives a new vLevel its id, for good. base_id: the z-level this vLevel stands for, which it shares its number with.
+/datum/map/proc/assign_vlevel_id(var/datum/virtual_z/vz, var/base_id = 0, var/system = FALSE)
+	if(system)
+		. = next_system_vlevel_id++
+	else if(base_id && !vlevels_by_id[base_id])
+		. = base_id
+		next_vlevel_id = max(next_vlevel_id, base_id + 1)
+	else
+		. = next_vlevel_id++
+	vlevels_by_id[.] = vz
+
+// Returns the vLevel with the given ID, or null
 /datum/map/proc/getVLevel(var/vlevel_id)
-	if(!vlevel_id)
-		return null
-	if(vlevel_id > SYSTEM_VLEVEL_OFFSET)
-		var/system_index = vlevel_id - SYSTEM_VLEVEL_OFFSET
-		if(system_index >= 1 && system_index <= systemVLevels.len)
-			return systemVLevels[system_index]
-		return null
-	else if(vlevel_id >= 1 && vlevel_id <= vLevels.len)
-		return vLevels[vlevel_id]
-	return null
+	return vlevels_by_id[vlevel_id]
 
 // Returns all vLevels (both system and regular) as a flat list
 /datum/map/proc/getAllVLevels()

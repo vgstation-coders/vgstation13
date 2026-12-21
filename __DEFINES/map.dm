@@ -74,6 +74,6 @@
 #define ODYSSEY_STATE_DEEPSPACE  (1<<1)
 #define ODYSSEY_STATE_PLANETSIDE (1<<2)
 
-// System vLevel offset - system vLevels (station, centcomm, etc) use IDs 101+
-// to differentiate them from dynamically created vLevels which use IDs 1+
-#define SYSTEM_VLEVEL_OFFSET	100
+// System vLevel offset - system vLevels (holodeck, dungeons, etc) use IDs 1001+, which all other vLevels, with IDs 1+,
+// never get to
+#define SYSTEM_VLEVEL_OFFSET	1000
