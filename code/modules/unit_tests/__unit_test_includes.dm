@@ -12,6 +12,7 @@
 #include "create_and_destroy.dm"
 #include "create_and_destroy_known.dm"
 #include "cyborg_sensor_mode.dm"
+#include "day_night.dm"
 #include "dna_and_disabilities.dm"
 #include "docking.dm"
 #include "dynamic_mode.dm"

@@ -147,7 +147,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		// Only every other tile gets a light, like the rest of the level. The lights stay on the
 		// ground when the ship leaves, so lighting every tile leaves a bright patch behind.
 		if(vz && IsEven(T.x) && IsEven(T.y))
-			vz.daynight_turfs |= T
+			vz.daynight_turfs[T] = TRUE
 			daylit_turfs += T
 		if(dest_climate)
 			dest_climate.register_weather_turf(T, TRUE)
