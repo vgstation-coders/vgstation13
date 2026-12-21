@@ -28,6 +28,7 @@
 	var/list/datum/virtual_z/vLevels = list()
 	var/list/datum/virtual_z/systemVLevels = list() // System vLevels (holodeck, transit levels, dungeons, etc) - numbered from SYSTEM_VLEVEL_OFFSET + 1
 	var/alist/vlevels_by_id = alist() // Every vLevel, system ones too, as id = vLevel. See getVLevel().
+	var/own_zlevels = 0 // How many z-levels the map came with. Any after those were added later.
 	var/next_vlevel_id = 1 // Ids are handed out in order and never reused. The first ones are kept for the map's own z-levels.
 	var/next_system_vlevel_id = SYSTEM_VLEVEL_OFFSET + 1
 	var/zMainStation = 1
@@ -117,7 +118,8 @@
 	for(var/i = 1 to levelPaths.len)
 		var/path = levelPaths[i]
 		addZLevel(new path, i)
-	next_vlevel_id = max(next_vlevel_id, levelPaths.len + 1)
+	own_zlevels = levelPaths.len
+	next_vlevel_id = max(next_vlevel_id, own_zlevels + 1)
 
 /datum/map/proc/addZLevel(datum/zLevel/level, z_to_use = 0, make_base_turf = FALSE, fast_base_turf = FALSE)
 	if(!istype(level))

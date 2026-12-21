@@ -32,7 +32,7 @@
 
 // Maps refer to their own z-levels' vLevels by the z-level's number, as in getVLevel(map.zMainStation)
 /datum/unit_test/vlevel_ids/base_levels/start()
-	for(var/z in 1 to map.zLevels.len)
+	for(var/z in 1 to map.own_zlevels)
 		var/datum/zLevel/level = map.zLevels[z]
 		if(istype(level, /datum/zLevel/dynamic))
 			continue
