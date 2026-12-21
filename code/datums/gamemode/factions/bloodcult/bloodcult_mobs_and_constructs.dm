@@ -390,8 +390,7 @@
 			mode = HEX_MODE_ROAMING
 	return .
 
-/// Turf this hex should trail behind its master on, matching the legacy
-/// escort_routine() satellite order. The tree moves towards it.
+/// Each escort has a position relative to its master.
 /mob/living/simple_animal/hostile/hex/proc/get_escort_anchor()
 	if (mode != HEX_MODE_ESCORT || !master || master.gcDestroyed || master.isDead())
 		return null
@@ -422,10 +421,8 @@
 	var/mob/living/simple_animal/hostile/hex/hex = controller.pawn
 	return istype(hex) && hex.mode == mode
 
-/// Escort movement: stay on the master's trailing satellite, never chase.
-/// Non-blocking: it seeds the path and reports success, so the escort selector
-/// re-checks the gun on every pass while SSai_movement walks the hex (a RUNNING
-/// walk used to pin the selector and stop the escort firing while it moved).
+/// Follow the master rather than chasing enemies. Keep checking for shots on the
+/// way.
 /datum/bt_node/ai_behavior/hex_escort_follow
 /datum/bt_node/ai_behavior/hex_escort_follow/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/hex/hex = controller.pawn
@@ -461,10 +458,8 @@
 		controller.ai_movement.stop_moving_towards(controller)
 	return ..()
 
-/// Guard movement: walk back to the spot the hex was placed on once it has no
-/// target again. Outside 50 tiles (or another z-level) it adopts its current
-/// turf as the new spot, like the legacy Life() guard branch. On its spot it
-/// turns a quarter turn every 2 s, the old once-per-Life() look-around.
+/// Return to the assigned spot after combat. If displaced too far, adopt the
+/// current tile instead. Turn a quarter turn every two seconds while on station.
 /datum/bt_node/ai_behavior/hex_guard_return
 	var/datum/ai_interval/turn_interval = null
 
@@ -528,9 +523,8 @@
 									list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/attack_target),
 									list(
 										BT_DESC_TYPE = /datum/bt_node/ai_behavior/use_ability,
-										// Legacy escort fired through OpenFire() whenever the
-										// target was at least 2 tiles away and the gun was ready
-										// (bloodcult_mobs_and_constructs.dm:478 at a60da86c3a1).
+										// An escort can fire at a target at least two tiles away when its weapon is
+										// ready.
 										ability_type = /datum/ai_ability/ranged_attack,
 										min_distance = 2,
 									),

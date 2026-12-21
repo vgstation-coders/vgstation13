@@ -38,8 +38,7 @@
 	cold_damage_per_tick = 10	//same as heat_damage_per_tick, only if the bodytemperature it's lower than minbodytemp
 	unsuitable_atmos_damage = 10
 
-// Retaliate clown runs the idle retaliating tree; it stays passive until
-// its legacy enemies list is filled.
+// The clown stays passive until it has enemies.
 /mob/living/simple_animal/hostile/retaliate/clown/New()
 	..()
 	use_retaliating_tree()

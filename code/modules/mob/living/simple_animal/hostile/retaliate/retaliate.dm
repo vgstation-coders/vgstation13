@@ -35,8 +35,7 @@
 	ai_controller?.wake()
 	return 0
 
-/// Installs the retaliating combat tree on this mob. Subtypes keep their
-/// own Life() and legacy `enemies` list; the tree only consumes it.
+/// Retaliating mobs use their own enemy lists to choose targets.
 /mob/living/simple_animal/hostile/retaliate/proc/use_retaliating_tree()
 	return set_ai_tree(bt_hostile_combat_tree(/datum/target_source/enemies/retaliate))
 

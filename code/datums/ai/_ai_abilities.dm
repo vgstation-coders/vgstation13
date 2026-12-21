@@ -1,9 +1,5 @@
-// AI abilities for the behavior tree port.
-//
-// An ability is a reusable action a tree can trigger through the use_ability
-// leaf, keeping the decision tree free of mob-specific combat code. Abilities
-// own their own cooldown and must not sleep; anything slower belongs in a
-// behavior leaf with AI_BEHAVIOR_DELAY.
+// An ability is an action that different trees can share. Each ability tracks
+// its own cooldown.
 
 /datum/ai_ability
 	/// Deciseconds between uses. 0 means every tick is allowed.
@@ -15,9 +11,8 @@
 /datum/ai_ability/proc/can_use(datum/ai_controller/controller)
 	return world.time + AI_PASS_SLACK >= next_use_time
 
-/// Runs the ability against target. Returns AI_BEHAVIOR_* flags.
-/// Abilities wrap legacy shots/charges whose overrides may sleep; no
-/// SHOULD_NOT_SLEEP annotation is applied here.
+/// Return AI_BEHAVIOR_* flags. Some attacks call mob-specific procs that can
+/// sleep.
 /datum/ai_ability/proc/perform(datum/ai_controller/controller, atom/target)
 	return AI_BEHAVIOR_FAILED
 
@@ -26,12 +21,8 @@
 	if(cooldown > 0)
 		next_use_time = world.time + cooldown
 
-/// Fires the pawn's legacy ranged attack (hostile projectiletype/ranged_mode).
-/// The mob keeps its own ranged_cooldown, so the ability respects both timers.
-/// Its own cooldown is one legacy Life() tick: MoveToTarget() fired at most once
-/// per 2 s tick, and mobs with a ranged_cooldown_cap of 0 or 1 (nazis, hivelords,
-/// hexes) fired on every one of them. The mob's ranged_cooldown, which Life()
-/// still counts down, paces everything slower.
+/// Allow at most one ranged attack every two seconds. The mob's own cooldown can
+/// make it wait longer.
 /datum/ai_ability/ranged_attack
 	cooldown = AI_ACTION_INTERVAL
 
@@ -43,8 +34,7 @@
 	// with a spell instead of firing a projectile.
 	if(!istype(hostile) || !hostile.ranged_mode())
 		return FALSE
-	// ranged_mode() overrides (vox raiders) read the legacy target to decide
-	// between shooting and running to loot; answer with the blackboard target.
+	// Vox raiders check their target to decide whether to shoot or collect loot.
 	var/atom/aim = controller.blackboard[BB_TARGET]
 	var/atom/old_target = hostile.target
 	if(aim)
@@ -59,10 +49,7 @@
 	var/mob/living/simple_animal/hostile/hostile = controller.pawn
 	if(!target || QDELETED(target) || !hostile || QDELETED(hostile))
 		return AI_BEHAVIOR_FAILED
-	// Some legacy Shoot() overrides (mummy priests, jackal firebreathers) ignore
-	// their arguments and read src.target. Point it at the blackboard target for
-	// the shot; the legacy Life() GiveTarget(null) clears it again on its next
-	// idle tick, which also keeps rapid multi-shot spawns working.
+	// Some mobs read their own target field instead of the argument to Shoot().
 	hostile.target = target
 	hostile.OpenFire(target)
 	return AI_BEHAVIOR_SUCCEEDED

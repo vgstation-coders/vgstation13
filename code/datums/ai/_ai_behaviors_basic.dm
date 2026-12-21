@@ -1,29 +1,10 @@
-// Starter behavior leaves for the behavior tree port.
-// These are intentionally small and use simple_animal primitives; the full
-// basic mob behavior set is still to be ported.
+// Hostile mobs look for targets separately from choosing an action.
 
-// Shared hostile trees, in tgstation's layout (simple_hostile_combat.bt.json):
-//
-//   parallel (finish_on_primary, repeat_secondary every BT_FIND_TARGET_RATE)
-//     primary:   selector
-//                  combat gate (target stored and still valid) -> combat branch
-//                  ...fallback branches (idle work, follow, idle)
-//     secondary: the tree's single target finder (acquire_target)
-//
-// The finder is the only node that searches. It runs on the side once a second,
-// at a phase spread across the controller passes, and only searches while no
-// target is stored. The combat leaves read the stored target; the gate re-checks
-// it with the finder's rules every time the tree reaches it. Random wandering is
-// the wander leaf set_ai_tree() installs as the controller's second root, which
-// runs whenever this tree is not RUNNING.
-//
-// The builders below are the pieces: bt_target_finder() (the search leaf),
-// bt_with_target_finder() (the parallel), bt_target_gate() (the gate) and the
-// combat branches. A mob that adds branches builds its own primary selector
-// around those pieces so its tree still has one finder per kind of target.
+// With a valid target they fight. Otherwise they try other actions, such as
+// following someone or resting. Most searches run once a second, less often when
+// the mob also looks for objects.
 
-/// The search leaf for one kind of target. Goes in the secondary slot of
-/// bt_with_target_finder(), never under the combat gate.
+/// Each finder looks for one kind of target independently of combat.
 /proc/bt_target_finder(target_source_type = /datum/target_source/enemies, search_range = 0, list/target_source_config = null)
 	var/list/finder = list(
 		BT_DESC_TYPE = /datum/bt_node/ai_behavior/acquire_target,
@@ -35,14 +16,9 @@
 		finder["target_source_config"] = target_source_config
 	return finder
 
-/// Several finders for different kinds of target sharing one secondary slot:
-/// tried in order, once per BT_FIND_TARGET_RATE, as tgstation's
-/// simple_hostile_combat_with_retaliate tries its two target leaves. With
-/// `preempt` an earlier finder also searches while a later one's target is
-/// stored, and takes over when it finds something (the hog drops its food for
-/// an enemy); without it a stored target is kept until it is done or invalid
-/// (the old corgi's food/point states, the gourmonger's sniff only while it had
-/// no target).
+/// Try searches in priority order. With preempt enabled, a higher priority target
+/// can replace the current one. For example, a hog can abandon food to fight an
+/// enemy.
 /proc/bt_target_finders(list/finders, preempt = FALSE)
 	var/rank = 0
 	for(var/list/finder in finders)
@@ -54,10 +30,8 @@
 		BT_DESC_CHILDREN = finders,
 	)
 
-/// Wraps a tree's branches (tried in order, as a selector) in tgstation's finder
-/// parallel: the branches are the primary child and tick every pass; `finder` is
-/// the secondary, re-run once per `rate` (BT_FIND_TARGET_RATE for hostiles; pets
-/// pass their old Life() search rate) at a staggered phase.
+/// Run the main branches on each update. Stagger the searches so mobs don't all
+/// look for targets at once.
 /proc/bt_with_target_finder(list/primary_children, list/finder, rate = BT_FIND_TARGET_RATE)
 	// The sources roll their per-search chances over the time since the last
 	// search, which is at most one finder interval.
@@ -102,20 +76,15 @@
 		gate["source_type"] = source_type
 	return gate
 
-/// The vg melee stance, in the legacy MoveToTarget()/AttackTarget() order: keep
-/// the retreat distance, attack when adjacent, chase then attack, and break what
-/// is in the way as the last resort. Reads the stored target; never searches.
-/// Use it under bt_target_gate() (bt_hostile_combat_branch()). `move_leaf_type`
-/// replaces the chase leaf for a mob that does something of its own while it
-/// chases (the gourmonger's charge).
+/// Try to keep the mob's preferred distance, attack within reach and break
+/// obstacles if the chase fails. A mob can supply a different chase action, such
+/// as the gourmonger's charge.
 /proc/bt_melee_combat_selector(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target, move_leaf_type = /datum/bt_node/ai_behavior/move_to_target)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
 		BT_DESC_CHILDREN = list(
-			// Legacy MoveToTarget() attacked an adjacent target and then backed
-			// off whenever it was inside retreat_distance. This branch mirrors
-			// that for melee mobs whose mood/adrenaline sets the var at runtime
-			// (hogs, deer, spiderlings); it is inert when the var is null.
+			// A mob can change its retreat distance mid-fight. If cornered, it can strike
+			// before backing away.
 			list(
 				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 				BT_DESC_CHILDREN = list(
@@ -155,32 +124,18 @@
 		),
 	)
 
-/// The guarded melee combat branch.
+/// Start melee combat only with a valid target.
 /proc/bt_hostile_combat_branch(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return bt_target_gate(bt_melee_combat_selector(attack_leaf_type))
 
-/// The vg ranged stance, legacy MoveToTarget() for a ranged mob: melee when
-/// adjacent, fire when ready, keep the retreat distance, close to
-/// minimum_distance, and break what is in the way when the walk is blocked.
-/// The melee branch comes first so a cornered ranged mob fights instead of
-/// failing to back off. use_ability comes before the retreat so a backing-off
-/// mob still fires: legacy MoveToTarget() called OpenFire() and then
-/// walk_away() in the same Life() tick.
-///
-/// Nothing here may hold RUNNING: both walks are non-blocking (they seed the
-/// path, report success and let SSai_movement step), the attacks and the smash
-/// are instant, so the selector re-checks the gun on every pass whether the mob
-/// chases, backs off or is blocked. A blocking chase anywhere in this selector
-/// (the melee stance's, which used to be the fallback) pins it and starves
-/// use_ability for the whole chase. Reads the stored target; never searches.
+/// Try melee first so a cornered mob can fight. Check for a shot before backing
+/// away or closing in. Let movement continue between updates so the mob can fire
+/// again without waiting for the chase to end.
 /proc/bt_ranged_combat_selector(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 0, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
 		BT_DESC_CHILDREN = list(
-			// Legacy MoveToTarget() hit an adjacent target and then, in the same
-			// tick, walked away while within retreat_distance: kiters (retreat 2,
-			// minimum 1, such as vox prisoners) hit and back off instead of
-			// standing in melee.
+			// A mob within reach can strike before backing away.
 			list(
 				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 				BT_DESC_CHILDREN = list(
@@ -209,11 +164,8 @@
 				flee_distance = retreat_distance,
 				use_pawn_retreat_distance = TRUE,
 			),
-			// Legacy MoveToTarget() kept closing to the pawn's own minimum
-			// distance while the attack was on cooldown. Holding position here
-			// left goliaths (no retreat distance, minimum 1) standing at range
-			// and never punching, so the chase reads minimum_distance at runtime
-			// (1, adjacency, once ranged_mode() is off: a nazi out of ammo).
+			// Keep closing in while the weapon recharges. A mob without a retreat distance,
+			// such as a goliath, can then reach melee range.
 			list(
 				BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target,
 				non_blocking = TRUE,
@@ -229,11 +181,10 @@
 /datum/bt_node/ai_behavior/always_succeed/perform(seconds_per_tick, datum/ai_controller/controller)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// The guarded ranged combat branch.
+/// Start ranged combat only with a valid target.
 /proc/bt_ranged_combat_branch(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 0, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return bt_target_gate(bt_ranged_combat_selector(ability_type, min_distance, max_distance, retreat_distance, attack_leaf_type))
 
-/// Melee hostile tree: the guarded melee branch with one finder on the side.
 /// Fails while there is no target, so a pawn without one wanders (wander root).
 /proc/bt_hostile_combat_tree(target_source_type = /datum/target_source/enemies, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return bt_with_target_finder(
@@ -340,8 +291,6 @@
 		bt_target_finder(),
 	)
 
-/// Ranged tree: the guarded ranged branch (bt_ranged_combat_selector()) with one
-/// finder on the side.
 /proc/bt_ranged_hostile_tree(target_source_type = /datum/target_source/enemies, ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 0, retreat_distance = 0)
 	return bt_with_target_finder(
 		list(bt_ranged_combat_branch(ability_type, min_distance, max_distance, retreat_distance)),
@@ -353,14 +302,12 @@
 /// on changes so mobs can react (emotes, sounds) without replacing this leaf.
 /// The candidate list and priority come from target_source_type.
 ///
-/// It sits in the secondary slot of the finder parallel, which runs it once per
-/// BT_FIND_TARGET_RATE; it has no pacing of its own. With a target stored it
-/// keeps it and does not search: the combat gate and the chase leaf re-check the
-/// stored target with is_still_valid() whenever they run.
+/// The tree schedules searches. Combat and pursuit check whether to keep the
+/// target and can reuse a recent result.
 /datum/bt_node/ai_behavior/acquire_target
 	var/target_key = BB_TARGET
-	/// How far to look for a target, in tiles. 0 means "inherit": hostile mobs
-	/// scan their legacy vision_range, everything else keeps the 7-tile fallback.
+	/// Search radius in tiles. Zero uses the mob's vision range for hostiles and the
+	/// default search radius otherwise.
 	var/search_range = 0
 	/// Target source that decides which candidates exist and which one wins.
 	var/target_source_type = /datum/target_source/enemies
@@ -373,10 +320,7 @@
 	var/search_interval = BT_FIND_TARGET_RATE
 	/// Position in a bt_target_finders() slot (1 = tried first); 0 outside one.
 	var/finder_rank = 0
-	/// Set by bt_target_finders(preempt = TRUE): while a later finder of the slot
-	/// holds the target, this one keeps searching and replaces it when it finds
-	/// its own kind (the old hostile FindTarget() ran every Life() tick, foraging
-	/// or not).
+	/// Allow this finder to replace a target chosen by a lower priority finder.
 	var/preempt_lower = FALSE
 
 /datum/bt_node/ai_behavior/acquire_target/Destroy()
@@ -393,10 +337,8 @@
 				target_source.configure(target_source_config)
 	return target_source
 
-/// Returns the radius used to look for (and keep) targets. An explicit value on
-/// the node wins; otherwise legacy hostiles keep scanning oview(vision_range)
-/// (Aggro()/LoseAggro() switch that between the aggro and idle radii), and other
-/// pawns keep the old 7-tile fallback.
+/// Read vision_range at search time because it can change when combat begins or
+/// ends.
 /datum/bt_node/ai_behavior/acquire_target/proc/get_search_range(mob/living/pawn)
 	if(search_range > 0)
 		return search_range
@@ -410,25 +352,18 @@
 /datum/bt_node/ai_behavior/acquire_target/proc/is_still_valid(datum/ai_controller/controller, atom/existing)
 	if(!existing || QDELETED(existing))
 		return FALSE
-	// Dead targets are not rejected here: legacy AttackTarget() deferred to
-	// CanAttack(), whose stat_attack/stat_exclusive rules decide whether a corpse
-	// is still a valid target (hungry wolves and nurse spiders keep eating). The
-	// target source below asks the same question, so a target base would keep no
-	// longer churns through LoseAggro()/Aggro() every tick.
+	// Let the target source decide whether a corpse qualifies. A hungry wolf can
+	// keep eating after its prey dies.
 	var/datum/target_source/source = get_target_source()
 	if(!source)
 		return TRUE
 	var/range = get_search_range(controller.pawn)
-	// Legacy AttackTarget(): if(!(target in ListTargets())) LostTarget(). A target
-	// that left the view or was put inside a container (a cocoon, a locker) has to
-	// be dropped instead of being attacked forever.
+	// Check reach separately so a breakable hiding place need not end a chase.
 	if(!source.is_reachable_target(controller, controller.pawn, existing, range))
 		return FALSE
 	return source.is_valid_target(controller, controller.pawn, existing)
 
-/// Drops a target that stopped being valid, like the legacy LostTarget() did:
-/// clear it, tell the pawn and stop the walker. The combat gate and the chase
-/// leaf call it on the leaf responsible for the target.
+/// Losing a target also tells the mob to stop chasing it.
 /datum/bt_node/ai_behavior/acquire_target/proc/drop_target(datum/ai_controller/controller, atom/existing)
 	var/mob/living/pawn = controller.pawn
 	controller.blackboard.Remove(target_key)
@@ -437,13 +372,9 @@
 	if(!pawn || QDELETED(pawn))
 		return
 	pawn.ai_target_lost(existing)
-	// Legacy LostTarget() called walk(src, 0): a chase anchored on a target
-	// that no longer exists must not keep the movement ticker walking to the
-	// stale goal.
 	if(controller.ai_movement)
 		controller.ai_movement.stop_moving_towards(controller)
-	// Legacy LostTarget() also called LoseAggro(): back to the idle vision
-	// radius and out of the object-searching suspension.
+	// Return to idle vision range when the fight ends.
 	if(istype(pawn, /mob/living/simple_animal/hostile))
 		var/mob/living/simple_animal/hostile/hostile_pawn = pawn
 		hostile_pawn.target = null
@@ -453,11 +384,8 @@
 /datum/bt_node/ai_behavior/acquire_target/perform(seconds_per_tick, datum/ai_controller/controller)
 	return acquire(controller, FALSE)
 
-/// Keeps the stored target or searches for one. With `revalidate` a stored
-/// target is first re-checked (and dropped when invalid) before it is kept;
-/// controller.find_target_now() asks for that, the tree's own runs do not (the
-/// gate has already checked it on this pass, and a branch that holds a target
-/// without a gate, a flee, must keep it as before).
+/// An immediate search checks the current target first. Scheduled searches
+/// normally keep it unless a higher priority search finds a replacement.
 /datum/bt_node/ai_behavior/acquire_target/proc/acquire(datum/ai_controller/controller, revalidate = FALSE)
 	var/mob/living/pawn = controller.pawn
 	if(!pawn || QDELETED(pawn))
@@ -489,13 +417,9 @@
 	if(!picked)
 		controller.blackboard.Remove(target_key)
 		controller.target_acquirer = null
-		// Legacy LoseAggro(): once there is nothing to fight, resume looking for
-		// objects (nurse spiders go back to cocooning, mining drones to mining).
-		// Also stop the walker: the legacy LoseTarget() did walk(src, 0) and a
-		// non-blocking chase leaves the ticker running past this decision.
-		// Only when this scan dropped a target: with none, the walker belongs
-		// to a non-combat leaf (a hex escort trailing its master), which every
-		// empty scan used to cancel.
+		// Resume object searches when there's nothing left to fight. Stop movement only
+		// if this search dropped a target. Otherwise it might interrupt an escort
+		// following its master.
 		if(existing && controller.ai_movement)
 			controller.ai_movement.stop_moving_towards(controller)
 		if(istype(pawn, /mob/living/simple_animal/hostile))
@@ -524,8 +448,7 @@
 	controller.validated_target = picked
 	controller.validated_at = world.time
 	pawn.ai_target_acquired(picked)
-	// Fidelity: legacy GiveTarget() called Aggro(), which resets vision range and
-	// drives mob overrides (spider icon swap, russian taunt). Only on a new target.
+	// A new target can change vision range and trigger reactions such as taunts.
 	if(istype(pawn, /mob/living/simple_animal/hostile))
 		var/mob/living/simple_animal/hostile/hostile_pawn = pawn
 		hostile_pawn.target = picked
@@ -538,20 +461,15 @@
 	var/max_distance = 30
 	/// Seconds to chase one target before giving up; 0 reads ai_get_chase_timeout().
 	var/max_chase_time = 0
-	/// TRUE for a "plan, do not step" chase: the leaf seeds the path and reports
-	/// success instead of holding the selector until the pawn arrives. The selector
-	/// can then re-check higher-priority branches (a ranged mob's use_ability,
-	/// which a RUNNING chase used to starve) every planning tick while
-	/// SSai_movement steps the path. The walker is kept alive across those
-	/// successes until the chase actually ends.
+	/// Report success as soon as the route is ready. This lets the mob reconsider
+	/// higher priority actions while it moves.
 	var/non_blocking = FALSE
 	/// Target the chase timer started for.
 	var/atom/chase_target = null
 	/// world.time the current chase started.
 	var/chase_started = 0
-	/// Last space_check() answer and when to ask again. Each call rolls the 5%
-	/// "You slipped!" step, on solid ground too, so it runs at the legacy
-	/// MoveToTarget() cadence (once per 2 s Life() tick), not on every pass.
+	/// Reuse the result for two seconds because each space check can make the mob
+	/// slip, even on solid ground.
 	var/space_ok = TRUE
 	var/next_space_check = 0
 
@@ -563,7 +481,6 @@
 	// Sleeping, restrained or caged pawns do not walk.
 	if(pawn.stat != CONSCIOUS || pawn.locked_to)
 		return FALSE
-	// Legacy MoveToTarget() also required canmove && space_check().
 	if(!pawn.canmove || !isturf(pawn.loc))
 		return FALSE
 	if(istype(pawn, /mob/living/simple_animal))
@@ -590,10 +507,8 @@
 	if(!target || QDELETED(target) || !pawn || QDELETED(pawn))
 		return AI_BEHAVIOR_FAILED
 
-	// A blocking chase resumes here every tick without passing the combat gate
-	// again, so the target is revalidated with the finder's own rules (legacy
-	// MoveToTarget(): CanAttack() every tick, LostTarget() once the target left
-	// view or range; a target hiding in a smashable container still counts).
+	// A continuing chase skips the initial combat check, so check here whether the
+	// target is still worth pursuing.
 	if(!controller.is_target_still_valid_paced(target, target_key))
 		var/datum/bt_node/ai_behavior/acquire_target/validator = controller.get_target_validator(target_key)
 		if(validator)
@@ -609,13 +524,9 @@
 		chase_target = null
 		return AI_BEHAVIOR_FAILED
 
-	// Legacy MoveToTarget() chased to the pawn's minimum_distance, not to
-	// adjacency: ranged mobs keep their spacing while the attack cools down.
+	// Ranged mobs can stop short of melee range while their weapon recharges.
 	var/stop_distance = 1
-	// A target hiding in a closet/disposal/sleeper is chased through the
-	// container: the legacy FindHidden() branch called Goto(A) on `target.loc`
-	// and only attacked once the container was adjacent (hostile.dm:309-314).
-	// Everything else is chased directly.
+	// If the target hides in a breakable container, walk up to the container.
 	var/atom/anchor = target
 	if(istype(pawn, /mob/living/simple_animal/hostile))
 		var/mob/living/simple_animal/hostile/hostile_pawn = pawn
@@ -653,13 +564,12 @@
 		// owns the stepping and finish_action() leaves it running.
 		return AI_BEHAVIOR_SUCCEEDED
 
-	// SSai_movement steps the pawn at the legacy rate; this leaf only keeps the
-	// path fresh and yields until the target is in range.
+	// Movement continues between updates while this action waits for the target to
+	// come within reach.
 	return AI_BEHAVIOR_DELAY
 
 /datum/bt_node/ai_behavior/move_to_target/reset_tick_state()
-	// A cancelled plan (controller parked, target cleared) must not leave the
-	// chase timer anchored on the old target.
+	// A new chase must get its own timeout.
 	chase_target = null
 	return ..()
 
@@ -678,9 +588,7 @@
 /// is not adjacent so a selector can fall through to a movement branch.
 /datum/bt_node/ai_behavior/attack_target
 	var/target_key = BB_TARGET
-	/// Legacy hostile Life() attacked once per 2 s tick, so a melee attack every
-	/// 2 s keeps the legacy damage rate. The deadline lives in the blackboard
-	/// (BB_NEXT_ATTACK_TIME), shared by every attack leaf of the tree.
+	/// All melee actions share the same attack deadline on the blackboard.
 	var/attack_cooldown = 2 SECONDS
 
 /datum/bt_node/ai_behavior/attack_target/setup(datum/ai_controller/controller)
@@ -694,27 +602,20 @@
 	var/mob/living/pawn = controller.pawn
 	if(!target || QDELETED(target) || !pawn || QDELETED(pawn))
 		return FALSE
-	// Legacy AttackTarget()/MoveToTarget() gated melee on `target.Adjacent(src)`
-	// (hostile.dm:347), not on Chebyshev distance: a border window, an airlock
-	// edge or a wall corner blocks the attack even when get_dist() is 1. The
-	// target is the receiver so a target inside a container is unreachable, as
-	// with the legacy call (`atom/movable/Adjacent()` returns 0 when its own loc
-	// is not a turf). Farther than one tile is never adjacent: skip the test.
+	// A window or corner can block a bite from one tile away. Check from the
+	// target's side so a container also protects its contents.
 	if(!isturf(pawn.loc) || get_dist(pawn, target) > 1)
 		return FALSE
 	return target.Adjacent(pawn)
 
-/// Runs the attack (or the mob's legacy AttackingTarget override) once.
 /datum/bt_node/ai_behavior/attack_target/proc/do_attack(datum/ai_controller/controller, atom/target)
 	var/mob/living/pawn = controller.pawn
 	// The pass nearest the deadline attacks (AI_PASS_SLACK): against an exact
 	// deadline every attack would slip to the pass after it.
 	if(world.time + AI_PASS_SLACK < controller.blackboard[BB_NEXT_ATTACK_TIME])
 		return AI_BEHAVIOR_SUCCEEDED
-	// The combat gate re-validates the stored target only once a second; the
-	// blow itself must never land on something the legacy CanAttack()/
-	// isValidTarget() would refuse, so check in full here, once per attack
-	// (unless that full check already ran on this very tick).
+	// A recent check may predate a change in the target's condition. Only trust a
+	// check from this tick before landing a hit.
 	if((target != controller.validated_target || controller.validated_at != world.time) && !controller.is_target_still_valid(target, target_key))
 		var/datum/bt_node/ai_behavior/acquire_target/validator = controller.get_target_validator(target_key)
 		if(validator)
@@ -723,10 +624,8 @@
 			controller.clear_blackboard_key(target_key)
 		return AI_BEHAVIOR_FAILED
 	controller.blackboard[BB_NEXT_ATTACK_TIME] = world.time + attack_cooldown
-	// Bridge to the legacy combat hook so mob overrides keep working: the queen
-	// roach lays eggs, the flying skull plays its bite animation, and so on.
-	// The legacy hook reads src.target; keep it pointing at the blackboard target
-	// so external readers also see the current target between attacks.
+	// Some mobs read their own target field in AttackingTarget(). Keep it in sync
+	// with the blackboard before calling their attack.
 	if(istype(pawn, /mob/living/simple_animal/hostile))
 		var/mob/living/simple_animal/hostile/hostile_pawn = pawn
 		hostile_pawn.target = target
@@ -771,11 +670,7 @@
 	/// When TRUE, read the keep distance from the pawn's `retreat_distance`
 	/// every activation instead of the configured `flee_distance`.
 	var/use_pawn_retreat_distance = FALSE
-	/// TRUE for a non-blocking keep-distance stance: seed/refresh the flee path
-	/// and report success instead of holding the selector. The selector can then
-	/// re-check use_ability on the next planning tick while SSai_movement steps
-	/// the pawn away, mirroring legacy MoveToTarget() (which fired and then
-	/// walked away in the same tick).
+	/// Let the tree check for another shot while the mob backs away.
 	var/non_blocking = FALSE
 
 /datum/bt_node/ai_behavior/flee_target/setup(datum/ai_controller/controller)
@@ -811,8 +706,7 @@
 	if(!controller.ai_movement)
 		return AI_BEHAVIOR_FAILED
 
-	// Legacy MoveToTarget() called before_retreat() before walking away; the hog
-	// uses it to panic when its escape tile is blocked.
+	// A cornered hog can panic if its escape route is blocked.
 	if(istype(pawn, /mob/living/simple_animal/hostile))
 		var/mob/living/simple_animal/hostile/hostile_pawn = pawn
 		hostile_pawn.target = threat
@@ -884,9 +778,6 @@
 /// flee_target so it shares the pathing/stop logic.
 /datum/bt_node/ai_behavior/flee_target/retreat
 	gate_on_distance = TRUE
-	// Legacy MoveToTarget() fired before walk_away, so the retreat must not
-	// starve use_ability. Seed the keep-distance path and let the selector move
-	// on; SSai_movement owns the stepping.
 	non_blocking = TRUE
 
 /// Backs away from the nearest instance of hazard_type in view. Fails when no
@@ -896,8 +787,7 @@
 	var/hazard_type = null
 	/// Keep at least this many tiles between the pawn and the hazard.
 	var/flee_distance = 5
-	/// Read the distance from the hazard's light instead: twice its light_range,
-	/// as the legacy campfire checks did, so an unlit campfire scares nobody.
+	/// Use twice the light range so an unlit campfire won't scare the mob.
 	var/flee_light_range = FALSE
 	/// Pathing budget while fleeing.
 	var/max_distance = 10
@@ -984,9 +874,8 @@
 		bt_target_finder(),
 	)
 
-/// Says one of the provided lines (or the pawn's speak list) on a cooldown.
-/// Note: simple animals that keep legacy speech (handle_automated_speech) should
-/// pass an explicit lines list to avoid double-speaking from pawn.speak.
+/// Supply separate lines if the mob already uses its speech list in
+/// handle_automated_speech(), or it may speak twice.
 /datum/bt_node/ai_behavior/speak_line
 	var/list/lines = null
 	/// Percent chance to say something on a perform tick.
@@ -1023,11 +912,8 @@
 	var/datum/ai_ability/ability = null
 	/// Ability only fires while the target is at least this many tiles away.
 	var/min_distance = 2
-	/// ...and at most this many tiles away. 0 means no limit of its own: legacy
-	/// MoveToTarget() fired at any target it still had, so the range is the
-	/// pawn's vision range, which the combat gate already enforces. A fixed
-	/// limit below a mob's keep distance (the grey leader and the hoverdisc
-	/// hold 8 tiles) would stop it firing altogether.
+	/// Maximum distance in tiles. Zero adds no range limit. A limit below the mob's
+	/// preferred distance could prevent it from ever firing.
 	var/max_distance = 0
 
 /datum/bt_node/ai_behavior/use_ability/Destroy()
@@ -1066,8 +952,7 @@
 		ability.start_cooldown(controller)
 	return result
 
-/// Breaks obstacles in the pawn's way through the legacy DestroySurroundings().
-/// Only useful for hostile mobs; other pawns fail the branch.
+/// Only hostile mobs can try to break obstacles blocking their path.
 /datum/bt_node/ai_behavior/smash_surroundings
 	/// Cooldown between smashing attempts so a blocked pawn does not spam attacks.
 	var/cooldown = 2 SECONDS
@@ -1082,10 +967,7 @@
 	// higher-priority branches while the smash is on cooldown.
 	if(world.time + AI_PASS_SLACK < next_smash_time)
 		return AI_BEHAVIOR_FAILED
-	// Legacy MoveToTarget() went straight for the container a target hid in:
-	// FindHidden() + `UnarmedAttack(A, Adjacent(A))` once the closet/disposal/
-	// sleeper was adjacent (hostile.dm:309-314). DestroySurroundings() only
-	// iterates the neighbouring tiles, so attack the container explicitly first.
+	// Attack the container hiding the target before trying nearby obstacles.
 	var/atom/target = controller.blackboard[BB_TARGET]
 	if(target && !isturf(target.loc))
 		var/atom/container = hostile.ai_chase_anchor(target)
@@ -1120,9 +1002,7 @@
 /datum/bt_node/ai_behavior/idle/perform(seconds_per_tick, datum/ai_controller/controller)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Succeeds only for a hostile pawn with a non-zero retreat_distance whose
-/// target is within it, as legacy MoveToTarget() checked before walk_away().
-/// Gates the melee keep-distance branch so mobs without the var skip it.
+/// Only back away if the mob has a retreat distance and the target is within it.
 /datum/bt_node/ai_behavior/require_retreat_distance
 /datum/bt_node/ai_behavior/require_retreat_distance/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/hostile_pawn = controller.pawn
@@ -1133,15 +1013,13 @@
 		return AI_BEHAVIOR_FAILED
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Runs to the blackboard target and consumes/interacts with it through the
-/// legacy attack_animal hook (food, cables, ...). Begs when the target is held
-/// by a human. Override ai_beg_for_food() for a mob-specific line.
+/// Use attack_animal() to eat food or chew cables. If a human holds the item, the
+/// mob may beg instead.
 /datum/bt_node/ai_behavior/fetch_food
 	var/target_key = BB_TARGET
 	/// Percent chance to beg when the food is held by a human.
 	var/beg_chance = 20
-	/// TRUE for a pawn that still eats what is within reach while it is locked to
-	/// something: the old mouse ate food on or next to its cage's tile.
+	/// Let a caged mouse eat food it can reach without walking.
 	var/allow_locked = FALSE
 
 /datum/bt_node/ai_behavior/fetch_food/setup(datum/ai_controller/controller)
@@ -1151,8 +1029,8 @@
 		return FALSE
 	if(pawn.stat != CONSCIOUS || (pawn.locked_to && !allow_locked) || get_dist(pawn, target) > 1)
 		return FALSE
-	// Food on the ground is eaten through Adjacent(), as before the port: not
-	// round a wall corner or through a thin window. Held food is begged for.
+	// A barrier can block access to food on the ground. For held food the mob can
+	// beg instead.
 	return !isturf(target.loc) || pawn.Adjacent(target)
 
 /datum/bt_node/ai_behavior/fetch_food/perform(seconds_per_tick, datum/ai_controller/controller)
@@ -1190,14 +1068,9 @@
 	controller.clear_blackboard_key(key)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// The random wander of an idle simple animal, the tree's replacement for the
-/// step the old Life() took. set_ai_tree() installs it as the controller's
-/// second root. It steps once per interval, by default the pawn's legacy rate of
-/// one step every turns_per_move Life() ticks (turns_per_move x 2 s), and only
-/// when the legacy Life() wander would have: `wander` set,
-/// `stop_automated_movement` clear, on a turf, able to move, not player-driven.
-/// Like the old hostile wander it also waits while the controller has a target.
-/// Fails when it does not step, so an idle sibling can run.
+/// Idle animals can take a random step when they have no target and movement is
+/// allowed. By default each turn lasts two seconds and the animal waits
+/// turns_per_move turns between steps.
 /datum/bt_node/ai_behavior/wander
 	/// Deciseconds between steps. 0 reads the pawn: turns_per_move x 2 s.
 	var/interval = 0
@@ -1214,10 +1087,8 @@
 	return ..()
 
 /datum/bt_node/ai_behavior/wander/perform(seconds_per_tick, datum/ai_controller/controller)
-	// A pass on which the main tree is RUNNING never reaches this root (idle
-	// work such as web spinning or evolving runs in the background and holds
-	// the tree for a pass or more every 2 s). The old Life() wander kept counting
-	// through that, so bank the time since this leaf last ran, not just this pass.
+	// A running action such as spinning a web can skip several chances to wander.
+	// Count all the time since the last attempt.
 	var/elapsed = seconds_per_tick
 	if(last_pass)
 		elapsed = max(elapsed, (world.time - last_pass) / 10)
@@ -1269,10 +1140,8 @@
 	if(!target || QDELETED(target) || !pawn || QDELETED(pawn))
 		return AI_BEHAVIOR_FAILED
 
-	// The old cat only splatted a mouse it was Adjacent() to (cat.dm:91-92):
-	// never through a thin window or a wall corner. At distance 1 without
-	// adjacency it keeps walking round; a route that cannot be found fails the
-	// leaf, so the tree gives up instead of freezing.
+	// A cat can't catch a mouse through a window. Try walking around it and give up
+	// if there's no route.
 	if(isturf(pawn.loc) && target.Adjacent(pawn))
 		pawn.ai_hunt_kill(target)
 		if(controller.ai_movement)
@@ -1341,8 +1210,7 @@
 /// Runs the pawn's idle work (web spinning, egg laying, ...) in a background
 /// action so do_after() cannot stall the controller tick.
 /datum/bt_node/ai_behavior/idle_work
-	/// Cooldown between idle work attempts. The idle work of every ported mob ran
-	/// once per 2 s Life() tick before the port.
+	/// Time between attempts at idle work.
 	var/cooldown = 2 SECONDS
 	/// world.time before which the leaf reports failure.
 	var/next_work_time = 0

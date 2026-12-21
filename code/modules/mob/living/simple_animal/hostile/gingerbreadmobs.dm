@@ -40,9 +40,7 @@
 
 	blooded = FALSE
 
-// The ginger family (chef, knight, broodmother, ...) runs the shared combat
-// tree. The broodmother's AttackingTarget override works through attack_target's
-// legacy bridge.
+// The broodmother uses her own attack within the shared combat tree.
 /mob/living/simple_animal/hostile/ginger/New()
 	..()
 	// The default tree: the broodmother is ranged and spawns from range.

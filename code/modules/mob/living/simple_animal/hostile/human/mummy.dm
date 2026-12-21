@@ -238,8 +238,7 @@
 
 	return 1
 
-// The mummy family runs the humanoid behavior tree; the priests' custom
-// Shoot() spells read the legacy target, which ranged_attack now sets per shot.
+// Priests read their target field when casting spells through Shoot().
 /mob/living/simple_animal/hostile/humanoid/mummy/New()
 	..()
 	use_humanoid_tree()

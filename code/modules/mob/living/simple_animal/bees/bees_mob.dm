@@ -1,8 +1,6 @@
 //Beekeeping 3.0 on 07/20/2017 by Deity Link
 
-// Bee timers hold deciseconds. The numbers come from the old 2 s Life() tick:
-// a counter that went up by one per tick and fired on `> N` fired after
-// (N + 1) x 2 seconds.
+// Bee timers count deciseconds.
 #define TIME_TO_POLLINATE	(8 SECONDS)//how long will a bee remain on a plant before moving to the next one
 #define DURATION_OF_POLLINATION	8//how long (in plant ticks) will the plant be enhanced by the bees (starts as soon as the bees begin pollination)
 #define FATIGUE_PER_POLLINATIONS	(8 SECONDS)//how much extra fatigue does the bee receive from performing a successful pollination (if set to 0, the bee won't stop until there are no more flowers in range)
@@ -91,8 +89,8 @@ var/list/bee_calmers = list(
 	..()
 	bee_mobs_count++
 	home = new_home
-	// The swarm takes its random wander step through ai_action_due(), first in
-	// each 2 s interval as the old Life() did, not through the idle wander root.
+	// The swarm takes its wandering step before acting, not as a separate idle
+	// action.
 	set_ai_tree(bt_bee_tree(), wander_root = FALSE)
 
 /mob/living/simple_animal/bee/Destroy()
@@ -255,17 +253,8 @@ var/list/bee_calmers = list(
 		return 0
 	..()
 
-/*
- * Behavior tree leaves. The swarm intent (intent) is still set by the bee datum
- * mood changes; the leaves gate on it and run the same steps the legacy Life()
- * state machine did. A sequence runs upkeep before the intent action each tick.
- *
- * The leaves run on every controller pass and are written against elapsed time:
- * timers hold deciseconds, chances roll per 2 s with SPT_PROB_PER(), and the
- * swarm's steps, stings, splits, searches and icon jiggle happen once every 2 s,
- * on the pass ai_action_due() reports (after that interval's wander step, as in
- * the old Life()). Decisions (targets, intent, arrival) run on every pass.
- */
+// The swarm's mood determines its next action. Update its condition each pass,
+// but time actions such as stinging and searching at two-second intervals.
 
 /datum/bt_node/ai_behavior/bee_action
 /datum/bt_node/ai_behavior/bee_action/proc/get_bee(datum/ai_controller/controller)
@@ -388,7 +377,6 @@ var/list/bee_calmers = list(
 		bee.target_turf = get_turf(bee.target)
 		bee.wander = 0
 	else if(action_due)
-		// The view() search for a new target runs every 2 s, as before.
 		bee.FindTarget()
 
 	if(bee.target_turf)
@@ -427,8 +415,7 @@ var/list/bee_calmers = list(
 			bee.wander = 0
 		else
 			bee.target_plant = null
-			// The view() search for flowers runs every 2 s, as before; searching
-			// in vain tires the bees for as long as it lasts.
+			// Searching for flowers without finding any tires the bees.
 			if(action_due)
 				var/list/nearbyPlants = list()
 				for(var/obj/machinery/portable_atmospherics/hydroponics/H in view(bee, 2))
@@ -443,7 +430,7 @@ var/list/bee_calmers = list(
 					if(B.fatigue >= FATIGUE_TO_RETURN)
 						B.homeCall()
 		if(bee.target_turf)
-			// One step every 2 s; a blocked step adds fatigue, as before.
+			// A blocked step tires the swarm.
 			if(bee.calmed <= 0 && action_due)
 				var/turf/loc_old = bee.loc
 				step_to(bee, bee.target_turf)
@@ -530,8 +517,7 @@ var/list/bee_calmers = list(
 					step_to(B, T)//come closer, the GROUPING segment above should take care of the merging after a moment.
 
 		if(bee.bees.len >= 11)
-			//once there's enough of us, let's find a new home
-			// (the range() searches run every 2 s, as before)
+			// Larger swarms can look for a new home.
 			for(var/obj/machinery/apiary/A in (action_due ? range(bee, 3) : list()))
 				if(bee.exile_swarm(A))
 					bee.mood_change(BEE_SWARM, null, A)

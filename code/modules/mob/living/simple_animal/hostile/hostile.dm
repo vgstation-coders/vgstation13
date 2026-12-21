@@ -38,20 +38,15 @@
 	var/can_ventcrawl = FALSE // If the mob can ventcrawl
 	var/avoids_poisonous = FALSE
 	var/mob/living/simple_animal/hostile/asteroid/hivelord/hivelord = null
-	/// Target set by GiveTarget() before the lazy controller install; used by
-	/// spawned minions and callers that propagate aggro through GiveTarget().
+	/// Save a target for the mob until its controller is ready.
 	var/atom/pending_ai_target = null
 
 /mob/living/simple_animal/hostile/New()
 	..()
 	initialize_rules()
 
-/// Installs the behavior tree controller on this hostile mob. Retaliators
-/// consume their legacy `enemies` list, ranged mobs get the keep-distance tree
-/// and the rest share the melee combat tree. Idle wandering is the controller's
-/// wander root (set_ai_tree()), which steps only while there is no target.
-/// Mobs that need a custom tree (mimics, deer, spiders) install their own
-/// controller in New() instead.
+/// Choose how to fight and which targets to consider unless the mob supplies its
+/// own tree.
 /mob/living/simple_animal/hostile/proc/use_hostile_tree(tree_type)
 	var/tree = tree_type
 	if(!tree)
@@ -72,27 +67,21 @@
 	pending_ai_target = null
 	return controller
 
-/// Returns this pawn's controller, installing the default hostile tree first
-/// when it has none yet. Life() calls it on the first tick; the legacy bridge
-/// procs call it too, so a freshly spawned mob that is handed a target right
-/// after `new` does not wait for that first Life() tick.
+/// A newly spawned mob can receive a target before its first Life() call. Create
+/// the controller on demand so it can react immediately.
 /mob/living/simple_animal/hostile/proc/ensure_ai_controller()
 	if(!ai_controller && !stat && !QDELETED(src))
 		use_hostile_tree()
 	return ai_controller
 
-/// TRUE when the legacy AI would consider this pawn idle: the tree has no target.
-/// Legacy idle flavor code (nest dragging, foraging, burrowing) uses this.
+/// Idle activities such as burrowing can start when the mob has no target.
 /mob/living/simple_animal/hostile/proc/is_legacy_idle()
 	return !ai_has_target()
 
-/// TRUE when the legacy AI would consider this pawn engaged in combat.
 /mob/living/simple_animal/hostile/proc/is_legacy_engaged()
 	return !!ai_has_target()
 
-/// The atom this pawn is currently fighting: the tree's target when it has one,
-/// the legacy var otherwise. External code that used to read `target` compares
-/// against this so it does not re-issue GiveTarget() every tick.
+/// Use the mob's own target field only if it has no controller.
 /mob/living/simple_animal/hostile/proc/get_target()
 	if(ai_controller)
 		return ai_controller.blackboard[BB_TARGET]
@@ -185,7 +174,7 @@
 //////////////HOSTILE MOB TARGETTING AND AGGRESSION////////////
 
 
-/mob/living/simple_animal/hostile/proc/FindTarget()//Step 2, filter down possible targets to things we actually care about
+/mob/living/simple_animal/hostile/proc/FindTarget()
 	// The tree owns target acquisition. Gameplay code (cult spells, aggro
 	// propagation) still calls this to grab a target immediately, so ask the
 	// controller's acquisition node instead of running a second scan.
@@ -193,8 +182,8 @@
 		return ai_controller.find_target_now()
 	return null
 
-/// Legacy candidate scan kept for gameplay code that needs the raw list (alien
-/// FindPrey). It preserves the ohearers-through-walls behavior of the old AI.
+/// Callers such as alien FindPrey() need the full list of candidates before
+/// choosing prey.
 /mob/living/simple_animal/hostile/proc/ListTargets()
 	var/list/L = new()
 	if(!search_objects)
@@ -277,9 +266,7 @@
 	return 0
 
 /mob/living/simple_animal/hostile/proc/GiveTarget(var/new_target)//Step 4, give us our selected target
-	// Behavior-tree pawns keep their target on the blackboard; spawned minions
-	// and legacy propagation callers still use GiveTarget().
-	// Clearing a target never needs a controller of its own.
+	// Other mobs can assign a target directly, for example when calling for help.
 	if(new_target ? ensure_ai_controller() : ai_controller)
 		pending_ai_target = null
 		target = new_target
@@ -309,8 +296,6 @@
 	var/atom/current = ai_controller.blackboard[BB_TARGET]
 	if(!current || QDELETED(current) || !isturf(loc))
 		return
-	// Legacy MoveToTarget() walked to target.loc when the target had hidden in a
-	// container it could smash (FindHidden()); use the same anchor.
 	var/atom/anchor = ai_chase_anchor(current)
 	if(!anchor || QDELETED(anchor) || !isturf(anchor.loc))
 		return
@@ -320,8 +305,7 @@
 	..(damage)
 	if(stat || search_objects >= 3)//Not unconscious, and we don't ignore mobs
 		return
-	// A target from a lower-priority finder (the hog's food) counts as idle:
-	// the legacy pawn was still in HOSTILE_STANCE_IDLE while it foraged.
+	// A foraging hog should react to damage as quickly as an idle hog.
 	var/was_idle = !ai_has_target() || ai_controller.stored_target_outranked()
 	var/object_search_suspended = FALSE
 	if(search_objects)//Turn off item searching and ignore whatever item we were looking at, we're more concerned with fight or flight
@@ -336,13 +320,11 @@
 		return
 	// Off the idle schedule: a hit mob reacts on the next pass.
 	ai_controller.wake()
-	// Legacy adjustBruteLoss only called Aggro() for a pawn hit while idle; on
-	// every hit, mobs with an Aggro() taunt shouted it once per bullet.
+	// Avoid repeating a taunt on every hit during a fight.
 	if(was_idle)
 		Aggro()
-	// Legacy adjustBruteLoss reacted immediately: find a target when idle and
-	// occasionally re-evaluate a current one. Object searchers keep the next-tick
-	// path so their object-search suspension is not undone here.
+	// A mob that stops looking for objects waits for its next search. Other idle
+	// mobs react immediately.
 	if(object_search_suspended)
 		return
 	if(was_idle)
@@ -357,7 +339,6 @@
 	if(!ai_controller)
 		return 0
 	var/atom/current_target = ai_controller.blackboard[BB_TARGET]
-	// Legacy AttackTarget() required isturf(loc) && target.Adjacent(src).
 	if(!current_target || QDELETED(current_target) || !isturf(loc) || !current_target.Adjacent(src))
 		return 0
 	target = current_target
@@ -586,17 +567,12 @@
 	else
 		return 0
 
-/// The containers legacy FindHidden() treated as hiding spots. A target that
-/// crawled into one of these is still chased (and the container smashed open)
-/// instead of being lost.
+/// Recognize hiding places a mob can attack to reach its target.
 /mob/living/simple_animal/hostile/proc/IsHidingContainer(var/atom/container)
 	return istype(container, /obj/structure/closet) || istype(container, /obj/machinery/disposal) || istype(container, /obj/machinery/sleeper)
 
-/// The atom a chase should walk to for this target. A target that hid in a
-/// container the pawn can smash is chased through its container: legacy
-/// MoveToTarget() called Goto(target.loc) after FindHidden() and attacked the
-/// container with UnarmedAttack(). Everything else is chased directly.
-/// FindHidden() stays the override point, so the mantini still ignores hiding.
+/// Aim for the hiding place if the mob can smash it. Otherwise follow the target
+/// itself.
 /mob/living/simple_animal/hostile/proc/ai_chase_anchor(var/atom/chase_target)
 	if(!chase_target)
 		return null

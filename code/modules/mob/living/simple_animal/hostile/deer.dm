@@ -17,8 +17,6 @@
 	treadmill_speed = 2.5
 	minbodytemp = 200
 
-// The tree acquires targets; the spook hook replaces the legacy target
-// acquisition side of the deer behavior.
 /mob/living/simple_animal/hostile/deer/New()
 	..()
 	set_ai_tree(bt_with_target_finder(
@@ -42,9 +40,8 @@
 		return
 	var/mob/living/living_target = target
 	if(!is_spooked(living_target))
-		// Legacy GiveTarget() kept no target unless the deer got spooked: deer
-		// never attack. Forget it so the deer keeps wandering and rolls again on
-		// the next scan.
+		// Deer flee rather than attack. If the target doesn't scare this deer, let it
+		// keep wandering.
 		if(ai_controller)
 			ai_controller.clear_blackboard_key(BB_TARGET)
 		return

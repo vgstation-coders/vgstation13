@@ -1,13 +1,6 @@
-// AI movement adapters for the behavior tree port.
-// A basic pathfinding walker on top of vg's get_path_to() with a per-controller
-// path cache. The full tgstation movement/cell-tracker port is still pending.
-//
-// Short chases in an open room use a cheap straight-line route (a few
-// LinkBlockedWithAccess() checks); anything obstructed falls back to A*.
-//
-// Movement is stepped by SSai_movement (one tile per world tick, at the legacy
-// move_to_delay rate) instead of by the planning pass: moving several steps
-// inside one plan pass made pawns visibly teleport.
+// Each controller keeps its own route between moves.
+// Try a straight route for short chases before asking for an A* path. The
+// movement subsystem takes individual steps between decisions.
 
 /datum/ai_movement
 	/// controller -> list of turfs to walk through.
@@ -21,10 +14,7 @@
 /datum/ai_movement/proc/needs_repath(datum/ai_controller/controller, atom/target)
 	return !has_path(controller)
 
-/// Minimum distance to keep from a live target, in tiles. Legacy Goto()/walk_to()
-/// passed the pawn's own minimum_distance, so a ranged mob stopped there instead
-/// of walking into its prey. Turf and object goals (flee, escort, loot) are walked
-/// to adjacency.
+/// How close to get to the target, in tiles. Ranged mobs can stop farther away.
 /datum/ai_movement/basic/proc/get_stop_distance(datum/ai_controller/controller, atom/target)
 	var/mob/living/pawn = controller.pawn
 	if(!isliving(target) || !istype(pawn, /mob/living/simple_animal/hostile))
@@ -158,12 +148,8 @@
 	pending_paths = null
 	return ..()
 
-/// Delay between steps in deciseconds: the pawn's ai_step_delay(), which is the
-/// delay the old game walked with (hostile Goto()/walk_away() move_to_delay,
-/// complex walk_to() movespeed, ...). Those loops stepped once per `delay`
-/// DECISECONDS (sleep(delay) in the hostile chase loop, BYOND walk Lag), not
-/// world ticks. The floor is one world tick: a faster step than the ticker can
-/// deliver would just bunch up again.
+/// Step delays are in deciseconds, not ticks. Allow at most one step per world
+/// tick.
 /datum/ai_movement/basic/proc/get_step_interval(datum/ai_controller/controller)
 	var/mob/living/pawn = controller.pawn
 	var/delay = pawn ? pawn.ai_step_delay() : AI_DEFAULT_MOVE_DELAY
@@ -245,15 +231,12 @@
 	// searching again on every pass.
 	if(world.time + AI_PASS_SLACK < path_built_at[controller] + AI_SCAN_INTERVAL)
 		return FALSE
-	// The greedy fallback is blind and cannot route around obstacles: keep asking
-	// the plan tick for a real path while it stands in, exactly like the old
-	// one-step cache did. A real path accepted here clears the flag.
+	// Keep looking for a route while taking direct steps. Those steps can't lead the
+	// mob around an obstacle.
 	if(greedy_paths[controller])
 		return TRUE
-	// The cached path still ends where the target is standing. Step-count based
-	// repathing used to recompute A* twice a second in a crowd even when the
-	// target had not moved a tile; a failed step still reports through
-	// take_blocked() and rebuilds the route when the world changed.
+	// Reuse the route while its destination stays put. A blocked step can still
+	// force a new search.
 	return get_turf(target) != path_goal[controller]
 
 /// TRUE unless the goal turf can never be entered under the path search's own
@@ -280,20 +263,16 @@
 		return FALSE
 	if(!get_turf(pawn) || !get_turf(target))
 		return FALSE
-	// Legacy MoveToTarget() gated the chase on canmove && space_check(): a
-	// stunned or stranded pawn did not start walking. Keep the same entry gate
-	// so external MoveToTarget() callers cannot bypass it either.
+	// A mob must be free to move and standing on a turf to start a chase.
 	if(!pawn.canmove || !isturf(pawn.loc))
 		return FALSE
-	// Complex animals walked with a bare walk_to() and never ran space_check():
-	// besides gating the move, its Process_Spacemove() rolls the 5% "You
-	// slipped!" step on every call, on solid ground too.
+	// Skip the space check for complex animals. It can make them slip even on solid
+	// ground.
 	if(istype(pawn, /mob/living/simple_animal) && !istype(pawn, /mob/living/simple_animal/complex))
 		var/mob/living/simple_animal/animal = pawn
 		if(!animal.space_check())
 			return FALSE
-	// One movement system per mob: a legacy Goto() chase loop must not walk the
-	// pawn at the same time as the ticker (wave rallies, goliath lures).
+	// Stop any separate chase so it won't move the mob twice.
 	if(istype(pawn, /mob/living/simple_animal/hostile))
 		var/mob/living/simple_animal/hostile/hostile_pawn = pawn
 		hostile_pawn.stop_chase()
@@ -383,15 +362,9 @@
 	search.soft_cleanup = TRUE
 	return search
 
-/// A walk to a random roam goal, the old walk_to(src, goal, 0, lag): onto it,
-/// next to it when nothing can stand on it, and as far towards it as the
-/// ground allows. Straight lines (either staircase) cost no search. Otherwise a
-/// search looks no farther than roam_range() (what the pawn walks before its
-/// next goal): towards the goal, or for a goal beyond that range towards the
-/// tile on the straight line at that range. A straggler that makes no progress
-/// that way gets a detour search towards the goal itself (AI_ROAM_DETOUR_RANGE,
-/// spread over the movement ticker), and keeps walking it while its next roam
-/// goals stay near that goal.
+/// For a distant destination, first look for a route the mob can cover before it
+/// picks another goal. If the mob gets stuck, try a longer detour and keep it
+/// while the destination stays nearby.
 /datum/ai_movement/basic/proc/start_roam(datum/ai_controller/controller, turf/goal)
 	var/mob/living/pawn = controller.pawn
 	var/turf/here = get_turf(pawn)
@@ -446,7 +419,6 @@
 				ai_roam_searching |= controller
 				return TRUE
 	if(!length(path))
-		// Nowhere closer to go: the greedy stand-in, as before.
 		var/turf/fallback_step = get_step_towards(pawn, goal)
 		if(!fallback_step)
 			stop_moving_towards(controller)
@@ -529,10 +501,8 @@
 			return link + path.Copy(i + 1)
 	return null
 
-/// TRUE when the pawn is close enough to stop walking: within `stop_distance`,
-/// and for a melee stop (1) really Adjacent(), as the old code required before
-/// it attacked or killed. Across a thin window or a wall corner the pawn keeps
-/// walking (or the route fails) instead of standing at distance 1 forever.
+/// A mob in melee range still needs to reach the target. A thin window or wall
+/// corner can force it to keep walking.
 /datum/ai_movement/basic/proc/goal_reached(mob/living/pawn, atom/goal, stop_distance)
 	if(get_dist(pawn, goal) > stop_distance)
 		return FALSE
@@ -544,18 +514,15 @@
 /datum/ai_movement/basic/proc/exceeds_greedy_bound(mob/living/pawn, atom/goal, max_distance)
 	return !isturf(goal) && get_dist(pawn, goal) > max_distance
 
-/// Queues the next blind greedy step toward the current goal, or returns FALSE
-/// when the goal is already within the route's stop distance. Called by the
-/// movement ticker so the greedy fallback keeps the legacy walking cadence
-/// instead of waiting for the next planning pass.
+/// When there's no route, try another direct step between decisions so the mob
+/// keeps moving at its normal speed.
 /datum/ai_movement/basic/proc/refill_greedy_path(datum/ai_controller/controller)
 	var/mob/living/pawn = controller.pawn
 	var/atom/goal = path_targets[controller]
 	if(!pawn || QDELETED(pawn) || !goal || QDELETED(goal))
 		return FALSE
-	// The ticker keeps stepping on its own, so it has to notice what the plan
-	// tick would: a parked controller, a target that is no longer valid, or a
-	// goal that drifted past the budget the chase started with.
+	// Between decisions, stop taking steps if the controller turns off or the target
+	// becomes invalid or too distant.
 	if(controller.ai_status == AI_STATUS_OFF || !controller.is_chase_goal_valid(goal))
 		return FALSE
 	if(exceeds_greedy_bound(pawn, goal, greedy_max_distance[controller] || AI_DEFAULT_PATH_RANGE))
@@ -578,13 +545,8 @@
 			return TRUE
 	return FALSE
 
-/// Routes are planned through other mobs, so near the target a crowd blocks the
-/// planned step. The old chase stepped with step_to() and fell back to a short
-/// diagonal path burst whenever it stopped gaining ground (hostile/chase.dm), so
-/// a mob slid around the others until it reached a free side of its target.
-/// Do the same: when the step towards a live goal within AI_CROWD_STEP_RANGE is
-/// blocked, take one step (diagonals allowed) towards the nearest free tile next
-/// to the goal. Returns TRUE when the pawn moved.
+/// Routes can pass through other mobs. If a crowd blocks the last few steps, try
+/// stepping toward a free tile beside the target, even diagonally.
 /datum/ai_movement/basic/proc/crowd_step(datum/ai_controller/controller, mob/living/pawn, atom/goal)
 	if(!crowd_steps || !isliving(goal) || QDELETED(goal))
 		return FALSE
@@ -639,27 +601,20 @@
 		ai_movement_active -= controller
 		return FALSE
 
-	// One step per due interval: the ticker fires every world tick, so this keeps
-	// the legacy walk rate without moving a second of steps in a single tick.
 	if(world.time < (next_step_time[controller] || 0))
 		return FALSE
-	// Legacy Goto() refused to step while the pawn could not move (stun,
-	// paralysis, buckle) or was no longer on a turf. The ticker must obey the
-	// same gate, otherwise a stunned chase keeps sliding forward.
+	// A mob can become stunned or enter a container between steps.
 	if(!pawn.canmove || !isturf(pawn.loc))
 		paths -= controller
 		ai_movement_active -= controller
 		return FALSE
-	// The ticker only fires on world ticks: let a step through up to half a tick
-	// early, so a 2 ds delay steps every 6 ticks (1.98 ds at tick_lag 0.33), as
-	// the old sleep(2) did, instead of always slipping to the 7th.
+	// Allow half a tick of leeway so each step falls on the nearest world tick
+	// rather than always rounding up.
 	var/step_interval = get_step_interval(controller)
 	next_step_time[controller] = world.time + step_interval - world.tick_lag / 2
 
-	// Legacy Goto()/walk_to() stopped at minimum_distance from a live target. The
-	// cached route can outlive the decision that built it (a higher-priority
-	// branch preempted the chase), so stop here instead of stepping into a mob
-	// that has already closed in.
+	// The target may have moved closer since the route was planned. Stop at the
+	// preferred distance instead of walking into it.
 	var/atom/goal = path_targets[controller]
 	if(goal && !QDELETED(goal) && isliving(goal) && goal_reached(pawn, goal, path_stop[controller] || 1))
 		paths -= controller
@@ -677,9 +632,7 @@
 			paths[controller] = path
 			next_step = path[1]
 	path.Cut(1, 2)
-	// Do not trust Move()'s return value: on a living mob vg's Move() can return
-	// null while still moving it, which used to make the adapter drop the path
-	// after every single step (one tile per planning tick, a slow-motion crawl).
+	// Compare positions because Move() can return null even when the mob moves.
 	var/turf/from_turf = get_turf(pawn)
 	if(!next_step)
 		paths -= controller
@@ -695,8 +648,7 @@
 		ai_movement_active -= controller
 		greedy_paths -= controller
 		return FALSE
-	// The old chase loop and walk_to() set the glide from the walk delay so the
-	// sprite slides one tile per step instead of jumping (DELAY2GLIDESIZE).
+	// Match the animation to the delay between steps.
 	pawn.set_glide_size(DELAY2GLIDESIZE(step_interval))
 	if((path_stop[controller] || 1) > 1 && goal && isliving(goal) && ally_holds_turf(pawn, next_step, goal))
 		// Stepping into a mob swaps places with it when both are on help

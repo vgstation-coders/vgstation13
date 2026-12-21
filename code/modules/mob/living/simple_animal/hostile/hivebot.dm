@@ -71,8 +71,6 @@
 	health = 80
 	ranged = 1
 
-// The strong hivebot runs the ranged tree. Its legacy ranged attack is triggered
-// through use_ability, and the legacy hostile AI no longer acquires targets.
 /mob/living/simple_animal/hostile/hivebot/strong/New()
 	..()
 	use_behavior_tree(bt_ranged_hostile_tree())

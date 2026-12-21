@@ -1,6 +1,4 @@
-// Test-only behavior tree nodes. These are used by the auxtools scenario while
-// the real basic mob behaviors are being ported; remove once unit tests cover
-// the tree with real behaviors.
+// These test actions count how often they start, run and finish.
 
 /datum/bt_node/ai_behavior/test
 	var/setup_calls = 0
@@ -26,7 +24,7 @@
 	return AI_BEHAVIOR_FAILED
 
 /datum/bt_node/ai_behavior/test/running_once
-	/// Number of perform() calls that return BT_RUNNING before succeeding.
+	/// Number of calls to perform() before the call that succeeds.
 	var/ticks_to_run = 1
 
 /datum/bt_node/ai_behavior/test/running_once/perform(seconds_per_tick, datum/ai_controller/controller)

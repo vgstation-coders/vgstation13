@@ -418,14 +418,8 @@
 		return
 	// The behavior tree controller drives the parrot AI (bt_parrot_tree()).
 
-/*
- * Behavior tree leaves. The damage/attack handlers still set the legacy
- * parrot_state bits and parrot_interest; the tree re-evaluates them every
- * controller pass instead of Life() walking a state machine. The state bodies
- * (an attack, a grab, a wander step, the stuck check, the searches) ran once per
- * 2 s Life() tick, so each leaf runs its body on the pass ai_action_due()
- * reports and otherwise just holds its branch while the flight goes on.
- */
+// Attacks and injuries can change the parrot's state and the object of its
+// attention. The tree uses both to choose its next action.
 
 /datum/bt_node/ai_behavior/parrot_action
 /datum/bt_node/ai_behavior/parrot_action/proc/get_parrot(datum/ai_controller/controller)
@@ -484,8 +478,7 @@
 		parrot.melee_damage_upper = parrot.parrot_damage_upper
 		parrot.a_intent = I_HURT
 
-	// Legacy: Adjacent(parrot_interest), so a thin window or a wall corner
-	// keeps the parrot flying instead of clawing through it.
+	// A window or a wall corner can keep the victim out of reach.
 	if(parrot.Adjacent(victim))
 		stop_flying(parrot)
 		if(victim.stat)
@@ -526,8 +519,7 @@
 		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
 		return AI_BEHAVIOR_SUCCEEDED
 
-	// Legacy: Adjacent(parrot_interest), not distance: no stealing through a
-	// thin window.
+	// The parrot can't steal through a window.
 	if(parrot.Adjacent(interest))
 		stop_flying(parrot)
 		if(isliving(interest))
@@ -553,10 +545,7 @@
 		return FALSE
 	if(parrot.loc == parrot.parrot_perch.loc)
 		return FALSE
-	// The old Life() flew home only in its RETURN state. A wandering parrot is
-	// left to parrot_wander, which heads back when it sees the perch and picks
-	// another one when it does not; flying home from every state pinned a
-	// parrot that could not reach its perch to the spot, for good.
+	// A wandering parrot decides for itself when to return to its perch.
 	if((parrot.parrot_state & PARROT_STEAL) && (parrot.held_item || !parrot.parrot_interest))
 		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
 	if(parrot.parrot_state == PARROT_PERCH)
@@ -578,7 +567,6 @@
 		parrot.parrot_perch = null
 		parrot.parrot_state = PARROT_WANDER
 		return AI_BEHAVIOR_SUCCEEDED
-	// Legacy: Adjacent(parrot_perch).
 	if(parrot.Adjacent(parrot.parrot_perch))
 		stop_flying(parrot)
 		parrot.forceMove(parrot.parrot_perch.loc)
@@ -655,7 +643,7 @@
 		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// The legacy headset speech cycling, run once per perch look-around.
+/// Adjust radio prefixes to match the channels the parrot can use.
 /mob/living/simple_animal/parrot/proc/parrot_cycle_radio_speech()
 	if(!speak.len)
 		return
@@ -678,9 +666,8 @@
 			newspeak.Add(possible_phrase)
 	speak = newspeak
 
-/// Legacy Life() copied an overheard phrase into `speak` every 2 s with a 10%
-/// chance. The perch/steal state machine replaced that block, so the buffer kept
-/// filling but the parrot never learned anything.
+/// Every two seconds the parrot has a ten percent chance to learn an overheard
+/// phrase.
 /datum/bt_node/ai_behavior/parrot_action/parrot_mimicry
 
 /datum/bt_node/ai_behavior/parrot_action/parrot_mimicry/perform(seconds_per_tick, datum/ai_controller/controller)
@@ -757,11 +744,8 @@
 	parrot_ignored -= AM
 	return FALSE
 
-/// Flies with the controller's pathfinding adapter instead of the legacy greedy
-/// walk_to. The adapter's default step interval is the same 5 world ticks as
-/// parrot_speed, so the flight speed is unchanged, but it routes around walls and
-/// glass instead of pressing into them. Without a controller (test-only) it keeps
-/// the old greedy walk.
+/// Follow the controller's route when available. Otherwise fly directly toward
+/// the target.
 /mob/living/simple_animal/parrot/proc/fly_to(atom/target, max_distance = 30)
 	if(!target)
 		return FALSE
@@ -775,8 +759,8 @@
 	// SSai_movement flies the path; fly_to() only keeps it fresh.
 	return TRUE
 
-/// Stops the adapter's flight path. Fleeing, perching and wandering use the
-/// legacy walk/step and must not fight the adapter for movement.
+/// Cancel the flight route before fleeing, perching or wandering so two actions
+/// don't move the parrot at once.
 /mob/living/simple_animal/parrot/proc/cancel_flight_path()
 	if(ai_controller && ai_controller.ai_movement)
 		ai_controller.ai_movement.stop_moving_towards(ai_controller)

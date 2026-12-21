@@ -75,8 +75,6 @@
 	// The decision layer is a behavior tree (food -> pointer -> idle).
 	use_idle_tree(can_fetch ? bt_corgi_tree() : bt_idle_tree())
 
-/// The old food hunt and point chase took one step_towards() per
-/// time_between_directed_steps deciseconds.
 /mob/living/simple_animal/corgi/ai_step_delay()
 	return max(1, time_between_directed_steps)
 
@@ -124,8 +122,6 @@
 				BT_DESC_TYPE = /datum/bt_node/composite/sequence,
 				BT_DESC_CHILDREN = list(
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/move_to_target, max_distance = 7),
-					// The old corgi tried once per two Life() ticks (4 s) and begged
-					// 20% of the time; this tree tries once per 2 s finder slot.
 					list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/fetch_food, beg_chance = 10),
 				),
 			), /datum/target_source/food),
@@ -138,13 +134,11 @@
 			), /datum/target_source/pointer),
 			bt_idle_tree(),
 		),
-		// No preemption: the old corgi only looked for food or points while
-		// IDLE, so a hunt or a point chase ran to its end.
+		// Finish following a point or fetching food before choosing another target.
 		bt_target_finders(list(
 			bt_target_finder(/datum/target_source/food, BT_FETCH_SEARCH_RANGE),
 			bt_target_finder(/datum/target_source/pointer, BT_FETCH_SEARCH_RANGE),
 		)),
-		// The old Life() looked once per 2 s tick.
 		AI_ACTION_INTERVAL,
 	)
 

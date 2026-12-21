@@ -142,9 +142,8 @@ var/global/list/crate_mimic_disguises = list(\
 	meat_taken--
 	initialize() //Collect all items from its turf!
 
-	// Crate mimics (and their chest/item subtypes) only fight after anger();
-	// the tree uses an anger-gated target source and calms down when it loses the
-	// target. The wizard's mimic/copy is deliberately left on the legacy AI.
+	// Crate mimics look for targets only when angry and calm down when they lose
+	// their target.
 	return set_ai_tree(bt_hostile_combat_tree(/datum/target_source/enemies/mimic))
 
 /mob/living/simple_animal/hostile/mimic/crate/Life()
@@ -175,7 +174,7 @@ var/global/list/crate_mimic_disguises = list(\
 
 	.=..()
 
-// Legacy Life() returned early while calm, so a disguised crate never wandered.
+// A calm crate mimic must stay still to maintain its disguise.
 /mob/living/simple_animal/hostile/mimic/crate/can_wander()
 	if(!angry)
 		return FALSE

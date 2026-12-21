@@ -159,9 +159,8 @@
 
 		if(potential_pack.pack_alpha == pack_alpha) //Part of the same pack
 			potential_pack.target = target
-			// Base only assigned `target` here; the tree needs GiveTarget() to seed
-			// pack members' blackboards, but the pawn already holds this target, so
-			// calling it on ourselves would re-Aggro() on every bite (corpse churn).
+			// Tell the rest of the pack about the target without restarting this wolf's
+			// attack on every bite.
 			if(potential_pack != src)
 				potential_pack.GiveTarget(target)
 	if(isliving(target))

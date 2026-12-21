@@ -1,11 +1,5 @@
-// Target sources for the behavior tree port.
-//
-// A target source splits "who could I attack" from "which one do I pick", so the
-// acquire_target leaf stays generic and a mob only declares its priority by
-// setting target_source_type (as a typepath or through a descriptor).
-//
-// Ported from the intent of tgstation's basic mob target sources; vg has no
-// DCS signals, so sources are polled by the leaf each time it runs.
+// A target source lists possible targets and decides which one to prefer. The
+// same search action can use different sources for different mobs.
 
 /datum/target_source
 	/// world.time of the last poll_elapsed() call.
@@ -42,17 +36,10 @@
 	for(var/key in config)
 		vars[key] = config[key]
 
-/// Returns TRUE while an existing target is still in range and on a turf.
-/// The legacy `AttackTarget()` dropped anything missing from `ListTargets()`;
-/// the expensive part of that was rebuilding a view list every tick, so this is
-/// the cheap version: contained targets (a cocoon, a locker) are unreachable and
-/// far-away targets are dropped. Sources that track contained targets (a snack
-/// in someone's hand) override this.
-/// Legacy `MoveToTarget()` made one exception for hidden targets: when it could
-/// not see the target it asked `FindHidden()` and broke the closet/disposal/
-/// sleeper open instead of losing the target (`hostile.dm:308-314`). Mirror that
-/// here so the tree keeps chasing the container; a container the pawn cannot
-/// smash (or a non-hiding container such as a cocoon) still drops the target.
+/// Check distance without rebuilding the list of visible targets. Sources that
+/// follow held items can provide their own reach checks.
+/// Keep chasing a hidden target if the mob can break its container and the
+/// container is still in range.
 /datum/target_source/proc/is_reachable_target(datum/ai_controller/controller, mob/living/pawn, atom/existing, search_range)
 	if(!existing || !pawn || QDELETED(existing) || QDELETED(pawn))
 		return FALSE
@@ -63,7 +50,6 @@
 		var/atom/container = hostile_pawn.ai_chase_anchor(existing)
 		if(!container || container == existing)
 			return FALSE
-		// Legacy measured the range to `target.loc`, not to the contained mob.
 		return get_dist(pawn, container) <= search_range
 	return get_dist(pawn, existing) <= search_range
 
@@ -71,8 +57,7 @@
 /datum/target_source/proc/is_valid_target(datum/ai_controller/controller, mob/living/pawn, atom/existing)
 	return TRUE
 
-/// Living mobs the pawn is able to attack. Picks through the same fuzzy rules
-/// the legacy hostile AI used so target priority is unchanged.
+/// Use the mob's targeting rules to rank enemies.
 /datum/target_source/enemies
 	/// Apply the base faction rule before isValidTarget()/CanAttack() in
 	/// scan_candidates(). Off only to compare in the unit tests.
@@ -117,8 +102,6 @@ var/list/bt_faction_skip_by_type = list()
 		var/atom/preferred = hostile_pawn.ai_preferred_target(candidates)
 		if(preferred)
 			return preferred
-		// The blackboard already keeps the current target, so the old
-		// "stay on the closest target" pruning is not needed here.
 		var/list/scored = evaluate_list(candidates, hostile_pawn.target_rules)
 		if(length(scored))
 			return scored[1]
@@ -144,9 +127,8 @@ var/list/bt_faction_skip_by_type = list()
 		my_faction = hostile_pawn.faction
 		attack_same = hostile_pawn.attack_same
 		attack_faction = hostile_pawn.attack_faction
-	// Legacy ListTargets() scanned ohearers() while the mob was not searching for
-	// objects: hostiles noticed targets through walls. Object searchers used
-	// oview() so they did not chase loot through the hull.
+	// Use ohearers() when ignoring objects so mobs can notice enemies through walls.
+	// Object searches use oview() instead.
 	var/list/in_range
 	if(hostile_pawn && !hostile_pawn.search_objects)
 		in_range = ohearers(search_range, pawn)
@@ -182,10 +164,8 @@ var/list/bt_faction_skip_by_type = list()
 			continue
 		// Objects (lights, bots, mechas) only while the pawn still searches for
 		// them; hostile/adjustBruteLoss drops search_objects when a mob fights back.
-		// Legacy ListTargets() added mechs unconditionally while !search_objects
-		// (hostile.dm:148-150), so an occupied mech is a candidate even for a mob
-		// that ignores loose objects. CanAttack() still rejects an empty mech and
-		// applies the pilot's faction/stat rules through CanAttack(M.occupant).
+		// Even mobs that ignore loose objects can attack a visible mech if its pilot is
+		// a valid target.
 		if(hostile_pawn && (hostile_pawn.search_objects || istype(candidate, /obj/mecha)) && hostile_pawn.CanAttack(candidate))
 			candidates += candidate
 	return candidates
@@ -213,13 +193,8 @@ var/list/bt_faction_skip_by_type = list()
 			best = candidate
 	return best
 
-/// Only fights mobs the pawn already considers enemies. The legacy
-/// /hostile/retaliate base keeps that list ("enemies") and fills it on damage;
-/// a behavior-tree retaliator shares the same list, so it stays passive until
-/// something attacks it. The legacy ListTargets() order is kept: the `hostile`
-/// switch (the malfunctioning combat drone) makes it an ordinary hostile, an
-/// empty enemies list costs no scan at all, and only then is the normal scan
-/// narrowed to the enemies.
+/// Retaliating mobs normally search only their list of enemies. A mob set to
+/// attack on sight can also look for other targets.
 /datum/target_source/enemies/retaliate
 
 /datum/target_source/enemies/retaliate/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
@@ -234,9 +209,7 @@ var/list/bt_faction_skip_by_type = list()
 	candidates &= retaliator.enemies
 	return candidates
 
-/// Legacy MoveToTarget() dropped a target that fell out of ListTargets(): once
-/// the drone's hostile spell ends (or the enemies list is cleared), a target
-/// that is not an enemy is no longer valid.
+/// Stop pursuing targets that the mob no longer considers enemies.
 /datum/target_source/enemies/retaliate/is_valid_target(datum/ai_controller/controller, mob/living/pawn, atom/existing)
 	var/mob/living/simple_animal/hostile/retaliate/retaliator = pawn
 	if(istype(retaliator) && !retaliator.hostile && !(existing in retaliator.enemies))
@@ -253,10 +226,7 @@ var/list/bt_faction_skip_by_type = list()
 		return list()
 	return ..()
 
-/// Hunts a specific mob type (the cat's mice, future falconry, etc). Deliberately
-/// does not use CanAttack(): a friendly mob still needs prey it is not allowed to
-/// "attack". Only mobs standing on a turf are considered, so caged or held prey
-/// is ignored like the legacy cat did.
+/// Choose prey by type rather than CanAttack() so a friendly cat can hunt mice.
 /datum/target_source/prey
 	/// Typepath every candidate must match.
 	var/prey_type = null
@@ -268,9 +238,8 @@ var/list/bt_faction_skip_by_type = list()
 			continue
 		if(!isturf(candidate.loc))
 			continue
-		// Legacy cat only hunted mice it could kill: a mouse locked in a critter
-		// cage stays on the cage's turf (critter_cage/lock_atom() forceMoves it)
-		// but was excluded from the kill (cat.dm:92 at a60da86c3a1).
+		// A caged mouse shares the cage's turf, so checking the turf alone would let
+		// cats hunt it.
 		if(candidate.locked_to && istype(candidate.locked_to, /obj/item/critter_cage))
 			continue
 		if(prey_type && !istype(candidate, prey_type))
@@ -281,8 +250,7 @@ var/list/bt_faction_skip_by_type = list()
 /datum/target_source/prey/is_valid_target(datum/ai_controller/controller, mob/living/pawn, atom/existing)
 	if(prey_type && !istype(existing, prey_type))
 		return FALSE
-	// A dead prey is no longer food (legacy cat re-scanned with `!snack.stat`),
-	// and caged prey is off-limits even if it somehow reached the blackboard.
+	// A mouse can die or be caged during the chase.
 	if(isliving(existing))
 		var/mob/living/living_prey = existing
 		if(living_prey.stat == DEAD)
@@ -331,8 +299,7 @@ var/list/bt_faction_skip_by_type = list()
 	var/follow_chance = 35
 	/// target -> pointing mob for the candidates found this poll.
 	var/list/callers = list()
-	/// Point effects that already lost their roll. The legacy corgi rolled once
-	/// per point, while a point stays visible over several searches.
+	/// Don't reconsider a pointing gesture the corgi has already ignored.
 	var/list/ignored_points = list()
 
 /datum/target_source/pointer/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
@@ -364,10 +331,9 @@ var/list/bt_faction_skip_by_type = list()
 			corgi.pointer_caller = callers[best]
 	return best
 
-/// Chewable cables for wire-chewing mice. Gated by a chance so the mouse does not
-/// spend all its time hunting cables.
+/// Mice only sometimes look for cables so they have time for other activities.
 /datum/target_source/wires
-	/// Percent chance per 2 s (the legacy Life() roll) that a search yields any cable.
+	/// Percent chance per two seconds of looking for cables.
 	var/chew_chance = 10
 
 /datum/target_source/wires/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)

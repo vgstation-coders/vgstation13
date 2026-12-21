@@ -1,5 +1,3 @@
-// Behavior tree viewer for the behavior tree port.
-//
 // Renders a controller's trees as indented text/HTML with live node markers. It
 // reads the node state on demand (no per-tick logging): "*" means the leaf is
 // running, "o" means idle, and ">" marks the active execution index.

@@ -1,6 +1,5 @@
-// Base type for AI behavior leaf nodes in the behavior tree system.
-// Ported from tgstation/tgstation (code/datums/ai/_ai_behavior.dm). The async
-// perform path is ported; event logging is still deferred.
+// A leaf is a node with no children. An action leaf can finish immediately or
+// continue over several updates.
 
 /datum/bt_node/ai_behavior
 	/// Cooldown between perform() calls; read through get_cooldown().
@@ -23,11 +22,8 @@
 		return "*"
 	return ..()
 
-/**
- * Behavior leaf tick. Runs setup() once on first activation, then perform() each tick.
- * Respects per-controller cooldowns set by AI_BEHAVIOR_DELAY.
- * Returns BT_SUCCESS / BT_FAILURE on completion, BT_RUNNING while active.
- */
+/// Run setup once per action. While an asynchronous action is in progress, return
+/// BT_RUNNING rather than starting it again.
 /datum/bt_node/ai_behavior/tick(datum/ai_controller/controller, seconds_per_tick)
 	var/previous_execution_index = controller.ticking_execution_index
 	controller.ticking_execution_index = execution_index
@@ -93,9 +89,7 @@
 /datum/bt_node/ai_behavior/proc/setup(datum/ai_controller/controller)
 	return TRUE
 
-/// Called each tick while the behavior is running. Returns AI_BEHAVIOR_* flags.
-/// Legacy leaf actions (movement, attacks, emotes) can reach overrides that
-/// sleep; anything that must sleep belongs in async_perform().
+/// Return AI_BEHAVIOR_* flags. Use async_perform() for work that must sleep.
 /datum/bt_node/ai_behavior/proc/perform(seconds_per_tick, datum/ai_controller/controller)
 	return AI_BEHAVIOR_INSTANT
 

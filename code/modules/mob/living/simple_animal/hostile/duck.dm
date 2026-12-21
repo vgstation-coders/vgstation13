@@ -29,7 +29,7 @@
 	var/angered
 	var/list/enemies = list()
 	var/dying
-	/// world.time before which teleport_near() will not teleport again (one per old 2 s Life() tick).
+	/// Earliest time the tree can retry a teleport.
 	var/next_teleport_time = 0
 
 /mob/living/simple_animal/hostile/roboduck/examine(mob/user)
@@ -85,11 +85,8 @@
 /mob/living/simple_animal/hostile/roboduck/ex_act()
 	return
 
-// The duck only fights mobs that made themselves its enemies. Legacy ListTargets()
-// returned that list whole, with no vision_range scan, so an enemy far outside the
-// 12-tile default was still acquired and then teleported next to (MoveToTarget()).
-// Read the list at any range, and keep far targets valid: the duck teleports back
-// to them (roboduck_teleport).
+// The roboduck tracks its enemies even beyond vision range so it can teleport
+// after them.
 /datum/target_source/enemies/duck
 
 /datum/target_source/enemies/duck/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
@@ -125,11 +122,8 @@
 		)
 	return ..(tree_type)
 
-/// Legacy MoveToTarget() teleported the duck next to its target on every Life()
-/// tick (2 s) while the target was at or beyond vision_range. The leaf does the
-/// same, at most once per AI_ACTION_INTERVAL counting the acquisition teleport,
-/// and always fails so the ranged stance runs on the same pass (it never holds
-/// RUNNING ahead of use_ability).
+/// Retry the teleport after the cooldown if the enemy moves far enough away.
+/// Return failure so the duck can also fight on this update.
 /datum/bt_node/ai_behavior/roboduck_teleport
 
 /datum/bt_node/ai_behavior/roboduck_teleport/perform(seconds_per_tick, datum/ai_controller/controller)
@@ -152,9 +146,8 @@
 /mob/living/simple_animal/hostile/roboduck/ai_target_acquired(atom/the_target)
 	teleport_near(the_target)
 
-/// Teleports to a clear turf in view of a target at or beyond vision_range, as
-/// the legacy MoveToTarget() did. Returns TRUE on a teleport; the next one waits
-/// AI_ACTION_INTERVAL (one per old Life() tick).
+/// Pick a landing spot near a distant target. A successful teleport delays the
+/// next attempt by the tree.
 /mob/living/simple_animal/hostile/roboduck/proc/teleport_near(atom/the_target)
 	if(dying || !the_target || !isturf(loc) || get_dist(src, the_target) < vision_range)
 		return FALSE

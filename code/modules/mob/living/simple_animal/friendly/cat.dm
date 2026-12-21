@@ -80,16 +80,12 @@
 
 /mob/living/simple_animal/cat/New()
 	..()
-	// The old Life() splatted an adjacent mouse on every 2 s tick and looked for
-	// one to chase (oview 3) every sixth tick; one finder every 2 s covers both.
 	use_idle_tree(bt_hunting_idle_tree(/mob/living/simple_animal/mouse, AI_ACTION_INTERVAL))
 
-/// The old hunt walked with start_walk_to(movement_target, 0, 3).
 /mob/living/simple_animal/cat/ai_step_delay()
 	return 3
 
-// Keep the legacy once-per-Life growl while a mouse is in view; the tree owns
-// the actual hunt, but this flavor was not part of the decision layer.
+// A cat can growl at a nearby mouse even when it isn't hunting it.
 /mob/living/simple_animal/cat/Life()
 	. = ..()
 	if(!isUnconscious() && !stat)
@@ -102,8 +98,7 @@
 /mob/living/simple_animal/cat/ai_hunt_kill(atom/target)
 	if(istype(target, /mob/living/simple_animal/mouse))
 		var/mob/living/simple_animal/mouse/M = target
-		// Legacy cat Life() refused to splat a mouse locked in a critter cage
-		// (cat.dm:92 at a60da86c3a1); keep the same last line of defense.
+		// The mouse may have been caged since the cat chose it.
 		if(M.locked_to && istype(M.locked_to, /obj/item/critter_cage))
 			return FALSE
 		M.splat()

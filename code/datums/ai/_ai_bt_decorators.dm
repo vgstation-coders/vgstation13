@@ -1,9 +1,5 @@
-// Behavior tree decorators (condition gates around a single child).
-// Ported from tgstation/tgstation (code/datums/ai/_ai_bt_decorators.dm).
-//
-// Condition checks are synchronous: the condition is evaluated when the child is
-// not active. Reactive aborts use the polling observer because vg has no DCS
-// signals.
+// A decorator checks a condition before starting its child. It can also watch
+// for changes that should interrupt an action.
 
 /// Base decorator node. Wraps a single child with a condition check.
 /datum/bt_node/decorator
@@ -11,9 +7,9 @@
 	var/child_typepath = null
 	/// Resolved child instance. Populated at tree construction. Do not set directly.
 	var/datum/bt_node/child = null
-	/// Reserved for the observer abort port: BT_ABORT_NONE / SELF / LOWER_PRIORITY / BOTH.
+	/// Which actions to stop when the condition changes.
 	var/observer_abort = BT_ABORT_NONE
-	/// If TRUE, the result of check_condition() is inverted before gating the child.
+	/// Reverse the condition before deciding whether to run the child.
 	var/invert = FALSE
 	/// Whether the child is currently BT_RUNNING. Makes tick() skip check_condition() and delegate to child.tick().
 	var/child_active = FALSE
@@ -162,24 +158,16 @@
 /datum/bt_node/decorator/proc/bb_key_greater(datum/ai_controller/controller, key, threshold)
 	return controller.blackboard[key] > threshold
 
-/// Gate on a blackboard key existing and being non-null.
+/// Run if the blackboard key has a value.
 /datum/bt_node/decorator/bb_key_exists
 	var/key = null
 
 /datum/bt_node/decorator/bb_key_exists/check_condition(datum/ai_controller/controller)
 	return bb_key_exists(controller, key)
 
-/// The combat gate of the hostile trees (tgstation's bb_key_set decorator with an
-/// observer abort around the combat branch). It passes while the blackboard holds
-/// a target and, each time the tree reaches it, re-checks that target with the
-/// rules of the acquire leaf responsible for it (range, the hidden-in-a-container
-/// exception, isValidTarget()/CanAttack()): a target that stopped being valid is
-/// dropped here, with the legacy LostTarget() side effects, before any leaf under
-/// the gate can attack or shoot it. The leaves under the gate never search.
-/// The polled observer only watches whether the key is set (and, with
-/// source_type, still holds this branch's kind of target), as the tgstation
-/// signal does, so a branch that is running stops once the target is cleared or
-/// taken over.
+/// Start combat only with a valid target. A recent check can be reused unless the
+/// target was deleted. While the action runs, watch for the target to disappear
+/// or stop matching the required source.
 /datum/bt_node/decorator/bb_key_exists/valid_target
 	key = BB_TARGET
 	observer_abort = BT_ABORT_SELF
@@ -220,7 +208,7 @@
 		controller.clear_blackboard_key(key)
 	return FALSE
 
-/// Gate on a blackboard key equalling a value.
+/// Run if the stored value matches the requested value.
 /datum/bt_node/decorator/bb_key_equals
 	var/key = null
 	var/value = null
@@ -228,7 +216,7 @@
 /datum/bt_node/decorator/bb_key_equals/check_condition(datum/ai_controller/controller)
 	return bb_key_equals(controller, key, value)
 
-/// Gate on a blackboard key being greater than a threshold.
+/// Run if the stored value exceeds the threshold.
 /datum/bt_node/decorator/bb_key_greater
 	var/key = null
 	var/threshold = 0
@@ -236,7 +224,7 @@
 /datum/bt_node/decorator/bb_key_greater/check_condition(datum/ai_controller/controller)
 	return bb_key_greater(controller, key, threshold)
 
-/// Gate on the pawn's health being below a fraction of its maximum.
+/// Run below this fraction of the mob's maximum health.
 /// Use observer_abort = BT_ABORT_SELF so a running respond-to-damage branch ends
 /// when the pawn heals back above the threshold.
 /datum/bt_node/decorator/pawn_health_below
@@ -249,7 +237,7 @@
 		return FALSE
 	return (pawn.health / pawn.maxHealth) < threshold
 
-/// Gate on a named override slot currently having an active override installed.
+/// Run while the named slot has an active override.
 /// Polling observers can react to controller.override_slots changes.
 /datum/bt_node/decorator/override_id_set
 	var/override_id = null

@@ -25,8 +25,6 @@
 	iscorpse = 1
 	health = 0
 
-// The hunter uses the same combat tree as the other hostiles; its base
-// wander and object targeting (search_objects/wanted_objects) stay legacy.
 /mob/living/simple_animal/hostile/giant_spider/hunter/New()
 	..()
 	if(iscorpse)

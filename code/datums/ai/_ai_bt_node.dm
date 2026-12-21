@@ -1,5 +1,5 @@
-// Base node for the behavior tree system.
-// Ported from tgstation/tgstation (code/datums/ai/_ai_bt_node.dm).
+// A behavior tree is a set of decisions and actions. Each node reports success,
+// failure or that it needs more time.
 
 /datum/bt_node
 	/// Pre-order depth-first index of this node in the tree. Assigned by assign_execution_indices().
@@ -9,10 +9,8 @@
 	/// Owning controller for this node.
 	var/datum/ai_controller/owning_controller = null
 
-/// Ticked by the ai_controller. Returns BT_SUCCESS, BT_FAILURE, or BT_RUNNING.
-/// Leaves may call legacy procs whose rare overrides sleep (Move/Crossed, death,
-/// attacks); sleeping actions belong in async_perform(), so this path carries no
-/// SHOULD_NOT_SLEEP annotation.
+/// Return BT_SUCCESS, BT_FAILURE or BT_RUNNING. Use async_perform() for actions
+/// that need to sleep.
 /datum/bt_node/proc/tick(datum/ai_controller/controller, seconds_per_tick)
 	return BT_FAILURE
 

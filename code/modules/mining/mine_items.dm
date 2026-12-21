@@ -894,9 +894,8 @@
 	if(search_objects)
 		SetOffenseBehavior()
 	..()
-	// The hostile damage path looks for a target, but the AI is parked while a
-	// pAI is slotted; leaving that target behind blocks welder repairs and pins
-	// a deleted attacker. Keep the drone idle and put its mode back.
+	// A drone controlled by a pAI shouldn't keep a target it found after taking
+	// damage. That would prevent welder repairs.
 	if(integratedpai)
 		search_objects = restore_mode
 		target = null
@@ -932,8 +931,8 @@
 /mob/living/simple_animal/hostile/mining_drone/use_hostile_tree()
 	return ..(bt_mining_drone_tree())
 
-/// Mode-specific gate: the drone's search_objects/ranged flags are toggled at
-/// runtime, so the tree picks the collect or the combat branch on every tick.
+/// The player can change modes, so check the current mode before choosing between
+/// collecting ore and fighting.
 /datum/bt_node/decorator/mining_drone_collect
 /datum/bt_node/decorator/mining_drone_collect/check_condition(datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = controller.pawn
@@ -1137,7 +1136,6 @@
 		contained_mob.forceMove(src.loc)
 		if(istype(contained_mob, /mob/living))
 			var/mob/living/released = contained_mob
-			// resume_ai() keeps dead pawns and ones parked for another reason off.
 			if(released.ai_controller && !released.client)
 				released.ai_controller.resume_ai()
 

@@ -67,8 +67,7 @@
 			death()
 			return
 
-// The tree follows the master through follow_leader and only attacks adjacent
-// enemies, matching the legacy MoveToTarget() override.
+// Stay with the master rather than chasing enemies beyond melee range.
 /mob/living/simple_animal/hostile/arcane_golem/ai_get_follow_target()
 	if(!master_spell || !master_spell.holder)
 		return null

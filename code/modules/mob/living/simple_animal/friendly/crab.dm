@@ -35,8 +35,7 @@
 	..()
 	regenerate_icons()
 
-// Crabs keep `stop_automated_movement` set and never had the base wander; their
-// own Life() scuttle ran under these gates instead, every turns_per_move ticks.
+// Crabs use their own rules for scuttling instead of the usual wandering checks.
 /mob/living/simple_animal/crab/can_wander()
 	return !ckey && !stat && isturf(loc) && !resting && !locked_to
 

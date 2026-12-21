@@ -1,8 +1,4 @@
-// Test consumer of the behavior tree port: a hostile simple animal whose
-// decision layer is a behavior tree controller instead of the legacy hostile AI.
-//
-// This mob is intentionally not placed on any map. It exists to prove the
-// controller/tree/behavior path with a real simple animal.
+// This test mob fights, flees when badly hurt and can talk during either action.
 
 /mob/living/simple_animal/hostile/bt_guard
 	name = "behaviour tree guard"
@@ -28,8 +24,6 @@
 	stop_automated_movement = TRUE
 	wander = 0
 
-	// Playground for the tree: fight, flee when badly hurt and chat in the
-	// background. The parallel keeps chatter from blocking the decision branch.
 	set_ai_tree(list(
 		BT_DESC_TYPE = /datum/bt_node/composite/parallel,
 		BT_DESC_CHILDREN = list(
@@ -43,6 +37,5 @@
 		),
 	))
 
-// The behavior tree owns target acquisition; keep the legacy hostile AI idle.
 /mob/living/simple_animal/hostile/bt_guard/FindTarget()
 	return null

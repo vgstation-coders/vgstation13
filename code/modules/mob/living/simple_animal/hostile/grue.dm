@@ -256,8 +256,7 @@
 /mob/living/simple_animal/hostile/grue/ai_allow_idle_schedule()
 	return FALSE
 
-/// Moulting, feeding and egg laying used to live in grue_ai(); they are idle
-/// work now, so combat keeps priority.
+/// Combat takes priority over moulting, feeding and laying eggs.
 /mob/living/simple_animal/hostile/grue/ai_idle_work()
 	if(stat != CONSCIOUS || busy || ismoulting || client || mind || ckey)
 		return
@@ -274,7 +273,7 @@
 
 /// Light-aware wandering: prefer dark tiles, never step from dark into light.
 /datum/bt_node/ai_behavior/grue_wander
-	/// The legacy Life() counted turns_since_move up once per 2 s tick.
+	/// Count one turn every two seconds.
 	var/datum/ai_interval/turn_interval = null
 
 /datum/bt_node/ai_behavior/grue_wander/perform(seconds_per_tick, datum/ai_controller/controller)
@@ -288,7 +287,6 @@
 	if(grue.stop_automated_movement_when_pulled && grue.pulledby)
 		return AI_BEHAVIOR_FAILED
 
-	// One step every turns_per_move x 2 s, counted like the old Life().
 	if(!turn_interval)
 		turn_interval = new
 	if(!turn_interval.due(seconds_per_tick, 2 SECONDS))

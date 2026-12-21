@@ -39,12 +39,10 @@
 		udder = new(100)
 		udder.my_atom = src
 	..()
-	// The goat's decision layer is an idle + retaliating behavior tree.
-	// Legacy plant eating, milk, anger and calm stay in Life(); legacy random
-	// movement and target acquisition are disabled.
+	// Life() handles grazing, milk production and changes in mood. The tree decides
+	// when to fight.
 	use_retaliating_tree()
 
-// The behavior tree owns target acquisition; keep the legacy hostile AI idle.
 /mob/living/simple_animal/hostile/retaliate/goat/Life()
 	if(timestopped)
 		return 0 //under effects of time magick
@@ -333,9 +331,8 @@
 
 	init_butchering_list()
 
-	// The chicken's decision layer is a follow/idle behavior tree; legacy
-	// egg laying, feather regen and speech stay in Life(). Petting sets `master`,
-	// so a befriended chicken trails its new owner.
+	// Chickens can follow their master while Life() handles laying eggs and
+	// regrowing feathers.
 	use_idle_tree(bt_following_idle_tree())
 
 // Chickens follow the mob that befriended them.

@@ -46,8 +46,7 @@
 	var/atom/target = null
 	var/atom/food_target = null
 	var/atom/revenge_target = null
-	/// Deciseconds the revenge leaf has spent on the current target (subtype
-	/// flavor), counted like the old ticks_this_state: from the second pass on.
+	/// Time spent retaliating in deciseconds, counted from the second update.
 	var/revenge_time = 0
 	var/atom/trespass_target = null
 	var/atom/flee_target = null
@@ -67,8 +66,7 @@
 	var/lasthealth=0.0
 	var/ticks_dead=0
 	
-	/// view(src,7), built on demand by get_objects_in_view() and reused for at
-	/// most AI_ACTION_INTERVAL (the old Life() rebuilt it every 2 s tick).
+	/// Reuse the list of nearby objects for up to two seconds.
 	var/list/cache_objects_in_view = null
 	/// world.time cache_objects_in_view was built.
 	var/cache_objects_in_view_at = 0
@@ -81,10 +79,8 @@
 	if(prob(50))
 		gender="male"
 	territory=locate(x,y,z) //store turf where we were born/created
-	// The legacy complex animal took its random wander step every 2 s in every
-	// state (idle, hunting, mid-fight), right before it acted. That step is part
-	// of how often it lands an attack and how far it roams, so the leaves take it
-	// through ai_action_due() instead of the controller's idle wander root.
+	// Complex animals can wander even during a fight. They take that step before
+	// acting, so they don't need a separate wandering action.
 	set_ai_tree(bt_complex_tree(), wander_root = FALSE)
 
 /mob/living/simple_animal/complex/Destroy()
@@ -94,12 +90,7 @@
 	..()
 
 
-/// Only emote and talk while a player is nearby: a mob with a client in
-/// range(src,16), the old cached list. range() holds the mobs standing on the
-/// turfs within 16 tiles of the animal's turf (ghosts included, not mobs inside
-/// lockers or on other z levels), so walking the clients answers the same
-/// without building a 33x33 list. An animal that is not on a turf itself keeps
-/// the old range() scan.
+/// Only play idle sounds and emotes when a player is nearby.
 /mob/living/simple_animal/complex/proc/allow_msg()
 	if(!isturf(loc))
 		for(var/mob/m in range(src,16))
@@ -116,9 +107,7 @@
 /mob/living/simple_animal/complex/proc/player_mob_near(mob/M)
 	return M && isturf(M.loc) && M.z == z && get_dist(src, M) <= 16
 
-/// view(src,7) for the tree and the idle flavour: built when a reader first
-/// asks and reused for AI_ACTION_INTERVAL, so no reader sees a list older than
-/// the old Life() refresh allowed and no pass builds it twice.
+/// Build the list on first use so several actions can share one view() search.
 /mob/living/simple_animal/complex/proc/get_objects_in_view()
 	if(isnull(cache_objects_in_view) || world.time >= cache_objects_in_view_at + AI_ACTION_INTERVAL)
 		cache_objects_in_view = view(src,7)
@@ -209,12 +198,8 @@
 
 	return 1
 
-// ---------------------------------------------------------------------------
-// Tree action bodies. The tree owns the decision order; these procs own the
-// per-branch targets and the flavor that used to live in the state machine.
-// ---------------------------------------------------------------------------
 
-/// Picks the best ranked food source using the legacy hunger thresholds.
+/// Choose food according to how hungry the animal is.
 /mob/living/simple_animal/complex/proc/pick_food_target()
 	var/list/possible = rank_foodsources(get_food())
 	var/list/pickfrom = list()
@@ -232,23 +217,16 @@
 			pickfrom += A
 	return pickfrom.len ? pick(pickfrom) : null
 
-/// Attacks once per AI_ACTION_INTERVAL (2 s), on the pass that interval comes
-/// due, right after its wander step: an animal that has just stepped away from
-/// its victim walks back instead of attacking, as with the old Life(). A mob
-/// attack has no cooldown of its own; an object attack goes through
-/// UnarmedAttack(), whose 2 s attack delay already paces it.
+/// Time attacks on mobs separately. UnarmedAttack() already limits attacks on
+/// objects.
 /mob/living/simple_animal/complex/proc/paced_attack(atom/victim, seconds_per_tick)
 	if(ismob(victim) && !ai_action_due(seconds_per_tick))
 		square_up(victim)
 		return FALSE
 	return attack(victim)
 
-/// The old state ticks walked with walk_to(src, target, 0, movespeed), a walk
-/// to the target's own tile that kept running between ticks: an animal a wander
-/// step had left diagonal to its target slid to a side of it before its next
-/// tick. From a side, the next random step leaves reach one time in four; from
-/// a corner, two in four. Taking that slide (one step, between the 2 s actions)
-/// keeps the old share of attacks that land.
+/// Move from a corner to the victim's side so the next random step is less likely
+/// to take the animal out of reach.
 /mob/living/simple_animal/complex/proc/square_up(atom/targ)
 	if(!targ || get_dist(src, targ) != 1 || !isturf(loc) || !canmove)
 		return
@@ -261,11 +239,8 @@
 		if(loc != from)
 			return
 
-/// Idle flavor: sounds, territory drift and a slow wander, run on every pass.
-/// The sounds roll their chance per 2 s; the wander goal and the territory drift
-/// change once every 2 s (AI_ACTION_INTERVAL), as with the old idle state.
-/// Subtypes extend this (crocodile water, wild capybara rest, parrot perch,
-/// dinosaur stomp).
+/// Idle sounds can play between moves. Pick a new destination and adjust
+/// territory every two seconds.
 /mob/living/simple_animal/complex/proc/complex_idle_action(seconds_per_tick)
 	get_idle_sounds(seconds_per_tick)
 
@@ -345,8 +320,7 @@
 	target=null
 	ai_stop_moving()
 
-/// Moves a complex animal through the controller's movement ticker instead of the
-/// legacy walk_to(). Returns TRUE when a path is (or already was) in flight.
+/// Return TRUE if the animal already has a route or can start one.
 /mob/living/simple_animal/complex/proc/ai_move_to(atom/destination, max_distance = 30)
 	if(!destination)
 		return FALSE
@@ -381,12 +355,8 @@
 			watch.last_poll_time = action_due - watch.polling_rate
 	return action_due + AI_PASS_SLACK
 
-/// Walks to a random roam goal (idle wander, territory drift, a hungry animal
-/// with no food in sight, the crocodile's water), as the old walk_to(src, goal,
-/// 0, movespeed) did: onto the goal, next to it when nothing can stand on it,
-/// and as far towards it as the ground allows when it is out of reach (see
-/// /datum/ai_movement/basic/start_moving_towards(), roam). Chases to real
-/// targets keep ai_move_to().
+/// Roaming can take the animal toward a destination it can't reach in a single
+/// interval.
 /mob/living/simple_animal/complex/proc/ai_roam_to(turf/destination)
 	if(!destination)
 		return FALSE
@@ -400,7 +370,7 @@
 		return controller.ai_movement.start_moving_towards(controller, destination)
 	return movement.start_moving_towards(controller, destination, roam = TRUE)
 
-/// Stops both the tree movement and any bespoke legacy walk a subtype started.
+/// Stop both the controller's route and any separate walk the animal started.
 /mob/living/simple_animal/complex/proc/ai_stop_moving()
 	if(ai_controller?.ai_movement)
 		ai_controller.ai_movement.stop_moving_towards(ai_controller)
@@ -790,8 +760,7 @@
 	return AI_BEHAVIOR_SUCCEEDED
 
 /datum/bt_node/ai_behavior/complex_action/complex_revenge
-	/// TRUE until the first perform of an engagement: like the old
-	/// ticks_this_state, the pass that starts the fight does not count.
+	/// Start counting time on the update after the fight begins.
 	var/first_perform = FALSE
 
 /datum/bt_node/ai_behavior/complex_action/complex_revenge/setup(datum/ai_controller/controller)
@@ -808,7 +777,7 @@
 		animal.revenge_target = null
 		animal.ai_stop_moving()
 		return AI_BEHAVIOR_FAILED
-	// The legacy attacking state re-drew aggro (pack rally, panther hiss) every 2 s.
+	// Repeat reactions such as rallying the pack every two seconds.
 	if(animal.ai_action_due(seconds_per_tick))
 		animal.aggro_drawn(targ, TRUE)
 	if(!first_perform)
@@ -826,9 +795,7 @@
 	return AI_BEHAVIOR_DELAY
 
 /datum/bt_node/ai_behavior/complex_action/complex_hunt
-	/// Deciseconds this hunt has lasted. The old hunting state picked its food
-	/// again (25% per 2 s tick) once it had hunted for more than ten ticks, so an
-	/// animal does not starve in front of food it cannot reach.
+	/// After twenty seconds of hunting, the animal may reconsider its choice of food.
 	var/hunt_time = 0
 
 /datum/bt_node/ai_behavior/complex_action/complex_hunt/finish_action(datum/ai_controller/controller, succeeded)
@@ -858,7 +825,6 @@
 			animal.get_hunting_msg(targ)
 			animal.rally_hunt(targ)
 		else //if we can't find a suitable target, move around randomly
-			// A new random destination every 2 s, as before.
 			if(animal.ai_action_due(seconds_per_tick))
 				animal.ai_roam_to(locate(animal.x+rand(-15,15),animal.y+rand(-15,15),animal.z))
 			return AI_BEHAVIOR_DELAY
@@ -951,11 +917,8 @@
 	animal.complex_idle_action(seconds_per_tick)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Interrupt watch around one branch of bt_complex_tree(). It never gates the
-/// branch (the leaf's own setup does); it only polls the old Life() interrupt
-/// for that branch and, when it turns on, aborts a RUNNING lower-priority branch
-/// (BT_ABORT_LOWER_PRIORITY), because the tree's selector would otherwise keep
-/// resuming the running branch.
+/// Watch for changes that interrupt lower priority actions. Each action's setup
+/// decides whether it can start.
 /datum/bt_node/decorator/complex_interrupt
 	observer_abort = BT_ABORT_LOWER_PRIORITY
 	/// Which interrupt: "revenge", "hunger", "territory" or "fear".
@@ -970,7 +933,6 @@
 		return FALSE
 	switch(interrupt)
 		if("revenge")
-			// aggro_drawn() switched the old animal to ATTACKING in any state.
 			return !!animal.revenge_target
 		if("hunger")
 			// interrupt_hunger(): not while hunting, attacking or defending.
@@ -995,8 +957,8 @@
 			return FALSE
 	return FALSE
 
-/// Wraps a complex branch leaf in its interrupt watch. The old Life() checked
-/// hunger, territory and fear once per 2 s tick; aggro_drawn() acted at once.
+/// Check for retaliation on each update and other interruptions every two
+/// seconds.
 /proc/bt_complex_interrupt(leaf_type, interrupt, polling_rate = 0)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/decorator/complex_interrupt,
@@ -1005,14 +967,9 @@
 		BT_DESC_CHILDREN = list(list(BT_DESC_TYPE = leaf_type)),
 	)
 
-/// Escape, then retaliation/hunger/territory/flee/special flavour, then idle.
-/// Each branch owns its own target and returns RUNNING while engaged. A running
-/// branch is left when a higher one's old Life() interrupt turns on: revenge
-/// (aggro_drawn()) at once over every other branch, hunger (interrupt_hunger())
-/// over flee and special but not territory, territory (interrupt_territory())
-/// over flee and special, fear (interrupt_fear()) over special. Hunger and
-/// territory do not interrupt each other, as HUNTING and DEFENDING were exempt
-/// from the old interrupts.
+/// Try to escape first. Then consider retaliation, hunting, defending territory,
+/// fleeing and special actions in order. A new threat can interrupt a special
+/// action, but hunger won't interrupt a territorial fight.
 /proc/bt_complex_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/sequence,

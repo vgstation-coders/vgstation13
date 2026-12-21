@@ -1,4 +1,4 @@
-// Admin verb for the behavior tree port: render a mob's tree on demand.
+// Show admins the selected mob's current decisions.
 
 /client/proc/view_behavior_tree()
 	set name = "View Behavior Tree"

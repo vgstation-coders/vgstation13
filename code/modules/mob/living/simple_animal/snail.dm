@@ -86,7 +86,7 @@ var/max_snails = 40
 		return
 	return ..()
 
-/// A snail hiding in its shell or busy with a partner is parked on purpose.
+/// A snail stays inactive while hiding in its shell or mating.
 /mob/living/simple_animal/snail/ai_is_parked()
 	return ..() || in_shell || being_romantic
 

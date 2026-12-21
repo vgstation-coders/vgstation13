@@ -1,5 +1,4 @@
 // Behavior tree statuses, node types and policies.
-// Ported from tgstation/tgstation (code/__DEFINES/ai/behavior_trees.dm).
 // See code/datums/ai/README.md.
 
 // BT node return values
@@ -77,7 +76,7 @@
 /// tree, so switching branches cannot attack twice inside one cooldown.
 #define BB_NEXT_ATTACK_TIME "next_attack_time"
 
-/// Target-search radius for tree pawns that have no legacy vision_range to inherit.
+/// Search radius for mobs without a vision range.
 #define BT_DEFAULT_SEARCH_RANGE 7
 /// Target-search radius for the hunting branch (cats and other small predators).
 #define BT_HUNT_SEARCH_RANGE 4
@@ -87,7 +86,7 @@
 #define BT_DEFAULT_HEALTH_THRESHOLD 0.3
 /// Minimum seconds a delayed controller pass may report.
 #define AI_MIN_SECONDS_PER_TICK 0.1
-/// Fallback step delay (deciseconds) for a tree pawn with no legacy walk delay.
+/// Default delay between steps, in deciseconds.
 #define AI_DEFAULT_MOVE_DELAY 5
 /// Default max path cost for movement behaviors.
 #define AI_DEFAULT_PATH_RANGE 30
@@ -140,7 +139,7 @@
 #define AI_NEARBY_CLIENT_RANGE 12
 /// Chance (percent) a hostile retargets on damage instead of keeping its target.
 #define HOSTILE_DAMAGE_RETARGET_CHANCE 25
-/// Radius the hog food branch scans; matches the legacy default food_search_radius.
+/// How far a hog looks for food, in tiles.
 #define HOG_FOOD_SEARCH_RANGE 7
 /// The gourmonger smells food across most of a screen before charging it.
 #define GOURMONGER_SNIFF_RANGE 50
@@ -158,31 +157,21 @@
 #define GREY_LEADER_FIRE_DISTANCE 8
 #define GREY_LEADER_AGGRESSIVE_DISTANCE 2
 
-// Leaves run on every controller pass (SS_WAIT_AI_CONTROLLERS) and are written
-// against elapsed time, as in tgstation: timers hold deciseconds and advance by
-// `seconds_per_tick SECONDS`, chances roll with SPT_PROB()/SPT_PROB_PER(), and
-// actions with a rate (a step every few seconds, an attack every 2 s) use a
-// /datum/ai_interval or a world.time deadline with AI_PASS_SLACK.
+// Use elapsed time for timers and chances so actions keep the same pace even
+// when the time between updates varies.
 /// Half a controller pass. A world.time deadline checked once per pass is
 /// overshot by up to a pass; deadlines that must keep an exact rate (one attack
 /// per 2 s) are allowed through this much early, so they land on the pass
 /// nearest the deadline instead of always the one after it.
 #define AI_PASS_SLACK (SS_WAIT_AI_CONTROLLERS / 2)
-/// Minimum time between two searches (view(), oview(), ohearers(), client
-/// loops) by one leaf, and between two path rebuilds of one walker. The 1 s
-/// planning tick the port started with set this budget; a 0.25 s pass must not
-/// search four times as often.
+/// Limit costly searches and path rebuilds to once a second per search or route.
 #define AI_SCAN_INTERVAL (1 SECONDS)
-/// How often a tree's single target finder runs (tgstation's
-/// BASIC_MOB_FIND_TARGET_RATE): the repeat delay of the finder parallel built by
-/// bt_with_target_finder(). The old Life() searched once per 2 s tick.
+/// Default time between target searches.
 #define BT_FIND_TARGET_RATE AI_SCAN_INTERVAL
 /// A controller that is on but was not passed for this long is stalled
 /// (/datum/ai_controller/proc/is_stalled()): the idle schedule never waits
 /// longer than AI_ACTION_INTERVAL between two passes.
 #define AI_STALLED_AFTER (10 SECONDS)
-/// Mobs whose whole AI ran in the 2 s Life() tick before the port (bees, complex
-/// animals, the rampaging hog) act on this rhythm: one attack, bite, sting or
-/// dash per interval, with the random wander step taken first. See
-/// /mob/living/simple_animal/proc/ai_action_due().
+/// Bees, complex animals and rampaging hogs use this interval to time actions
+/// such as stings, bites and dashes.
 #define AI_ACTION_INTERVAL (2 SECONDS)

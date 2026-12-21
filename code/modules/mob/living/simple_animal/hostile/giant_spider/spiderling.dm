@@ -108,8 +108,7 @@
 /mob/living/simple_animal/hostile/giant_spider/spiderling/use_hostile_tree()
 	return ..(bt_spiderling_tree())
 
-/// Spiderlings cannot damage anything; the legacy behavior was to notice a
-/// threat, emote, and back off until it left their aggro radius.
+/// Spiderlings retreat from threats instead of attacking them.
 /proc/bt_spiderling_tree()
 	return bt_with_target_finder(
 		list(
@@ -124,8 +123,7 @@
 
 /mob/living/simple_animal/hostile/giant_spider/spiderling/ai_target_lost(atom/target)
 	..()
-	// Do not call LoseAggro(): it re-enables the legacy automated movement that
-	// the controller replaced.
+	// Reset the retreat settings without enabling automatic movement.
 	retreat_distance = 0
 	minimum_distance = 0
 	search_objects = 0

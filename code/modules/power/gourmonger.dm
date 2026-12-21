@@ -182,9 +182,8 @@ var/global/gourmonger_saturation = 0
 /mob/living/simple_animal/hostile/gourmonger/AttackingTarget()
 	if(currentlyMunching)
 		return
-	// The attack leaf points the legacy target at the blackboard target for this
-	// call, but eatFood/eatCorpse sleep, so capture the target in a local before
-	// spawning the eating thread.
+	// Eating takes time. Remember which target the gourmonger started eating even if
+	// it chooses another one.
 	var/atom/the_target = target
 	if(!the_target && ai_controller)
 		the_target = ai_controller.blackboard[BB_TARGET]
@@ -390,8 +389,7 @@ var/global/gourmonger_saturation = 0
 		return null
 	return pick(candidates)
 
-/// While hangry, sniff out client mobs within 50 tiles (the legacy findPrey()
-/// range) in addition to the normal local targets.
+/// A hangry gourmonger can smell players beyond its normal vision range.
 /datum/target_source/enemies/gourmonger_sniff
 /datum/target_source/enemies/gourmonger_sniff/pick_target(datum/ai_controller/controller, mob/living/pawn, list/candidates)
 	if(!length(candidates))
@@ -402,8 +400,8 @@ var/global/gourmonger_saturation = 0
 	var/mob/living/simple_animal/hostile/gourmonger/gour = pawn
 	if(!istype(gour) || !gour.hangry || gour.currentlyMunching)
 		return list()
-	// Keep the legacy local vision range for normal targets; sniffed players can
-	// be farther away.
+	// Limit the local search without reducing how far the gourmonger can smell
+	// players.
 	var/list/candidates = ..(controller, pawn, min(search_range, 7))
 	for(var/client/C in clients)
 		var/mob/living/L = C.mob
@@ -424,11 +422,8 @@ var/global/gourmonger_saturation = 0
 		return FALSE
 	return ..(controller, pawn, existing)
 
-/// Charges at prey it can only smell (beyond its vision range) through walls
-/// and machinery: one charge step every 2 s, the legacy "1 tile a tick" of the
-/// old Life(), which closed in on its sniffTarget with chargeToPrey() alone.
-/// Prey within vision range is left to the melee stance, whose chase leaf
-/// (move_to_target/gourmonger) adds the same charge step to the normal chase.
+/// Charge toward prey beyond sight every two seconds, breaking obstacles along
+/// the way.
 /datum/bt_node/ai_behavior/gourmonger_charge
 	var/datum/ai_interval/charge_interval = null
 
@@ -437,8 +432,8 @@ var/global/gourmonger_saturation = 0
 	var/atom/target = controller.blackboard[BB_TARGET]
 	if(!istype(gour) || !target || QDELETED(target))
 		return FALSE
-	// Legacy MoveToTarget() only charged while hangry (and not eating); the sniff
-	// finder's own rules used to gate this branch.
+	// The gourmonger only charges distant targets when hangry and not already
+	// eating.
 	if(!gour.hangry || gour.currentlyMunching)
 		return FALSE
 	return get_dist(gour, target) > gour.vision_range
@@ -454,11 +449,8 @@ var/global/gourmonger_saturation = 0
 		gour.chargeToPrey(target)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// The melee stance's chase for a gourmonger. Legacy Goto() was "chargeToPrey(),
-/// then ..()" while hangry: the normal chase plus one charge step per 2 s tick
-/// ("a runner's kick"), which also breaks through whatever blocks the way. The
-/// step is taken here, inside the chase, because a selector resumes its RUNNING
-/// child and would skip a separate charge leaf for the whole chase.
+/// Add a charge step during pursuit. A separate action would have to wait for the
+/// chase to finish.
 /datum/bt_node/ai_behavior/move_to_target/gourmonger
 	var/datum/ai_interval/charge_interval = null
 
@@ -472,8 +464,7 @@ var/global/gourmonger_saturation = 0
 			gour.chargeToPrey(target)
 	return ..()
 
-/// Legacy findPrey() escaped a gourmonger that was stuck inside a structure
-/// when no player was around.
+/// Without a target, try to escape any structure trapping the gourmonger.
 /datum/bt_node/ai_behavior/gourmonger_escape
 /datum/bt_node/ai_behavior/gourmonger_escape/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/gourmonger/gour = controller.pawn
@@ -504,8 +495,7 @@ var/global/gourmonger_saturation = 0
 			)),
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/gourmonger_escape),
 		),
-		// No preemption: the old Life() only sniffed (findPrey()) while it had
-		// no target.
+		// Only sniff for prey when there is no current target.
 		bt_target_finders(list(
 			bt_target_finder(/datum/target_source/enemies/gourmonger_sniff, GOURMONGER_SNIFF_RANGE),
 			bt_target_finder(/datum/target_source/enemies/gourmonger_prey),

@@ -1,9 +1,5 @@
-// Behavior tree controller for the behavior tree port.
-//
-// Owns the blackboard, the resolved tree, target lifecycle, sentience, movement
-// and the subsystem status. See code/datums/ai/README.md.
-//
-// Ported from tgstation/tgstation (code/datums/ai/_ai_controller.dm).
+// The controller runs the mob's behavior trees. Its blackboard stores
+// information the actions share, such as the current target.
 
 /datum/ai_controller
 	/// The mob this controller is controlling. May be null in isolated tree tests.
@@ -12,10 +8,8 @@
 	var/alist/blackboard = alist()
 	/// Roots of the behavior trees this controller runs.
 	var/list/behavior_nodes = null
-	/// The tree's target finder (its first acquire_target leaf). Gameplay code
-	/// that needs a target immediately (hostile FindTarget(), damage) runs it once
-	/// instead of scanning again with the legacy pipeline, and it validates
-	/// targets seeded from outside the tree (GiveTarget()).
+	/// Use the first target finder for immediate searches and to check targets
+	/// assigned outside the tree.
 	var/datum/bt_node/ai_behavior/acquire_target/default_acquire_node = null
 	/// Runtime override slots (assoc override_id -> /datum/bt_node/subtree).
 	var/list/override_slots = null
@@ -23,8 +17,7 @@
 	var/list/polling_observers = null
 	/// Current AI status; only controllers not in AI_STATUS_OFF are ticked.
 	var/ai_status = AI_STATUS_OFF
-	/// Seconds since the previous SelectBehaviors tick. Movement uses it to keep
-	/// the legacy step rate when a planning pass is delayed.
+	/// Seconds since the controller last chose an action.
 	var/seconds_per_tick = 1
 	/// world.time of the previous SelectBehaviors tick; 0 right after a status change.
 	var/last_bt_tick = 0
@@ -43,10 +36,8 @@
 	var/ticking_execution_index = 0
 	/// Z bucket this controller is indexed under in its subsystem (null = none).
 	var/ai_indexed_z = null
-	/// The acquire_target leaf that stored the current BB_TARGET. The combat gate
-	/// and chase leaves ask it whether the target is still worth chasing; null
-	/// when the target was seeded from outside the tree (then
-	/// default_acquire_node answers).
+	/// Remember which search found the target so combat and pursuit use the same
+	/// rules. If no search claimed it, use the default finder.
 	var/datum/bt_node/ai_behavior/acquire_target/target_acquirer = null
 	/// TRUE when the tree may be passed on the idle schedule (see
 	/// update_idle_schedule()): set by finalize_tree() for trees whose main root
@@ -67,9 +58,8 @@
 	var/pass_was_running = FALSE
 	/// Number of passes that reached the tree (telemetry; the tests count it).
 	var/passes_run = 0
-	/// The target the stored-target validation last passed for, and when. The
-	/// combat gate and the chase leaf re-validate at most once per
-	/// AI_SCAN_INTERVAL (the old game validated once per 2 s Life() tick).
+	/// Combat and pursuit can reuse a successful check of the same target for up to
+	/// one scan interval.
 	var/atom/validated_target = null
 	var/validated_at = 0
 
@@ -109,9 +99,8 @@
 	pawn.register_event(/event/death, src, nameof(src::on_pawn_death()))
 	pawn.register_event(/event/living_login, src, nameof(src::on_pawn_login()))
 	pawn.register_event(/event/logout, src, nameof(src::on_pawn_logout()))
-	// A pawn that already has a client is player-driven: keep the AI idle until
-	// the client leaves. So is one parked before its controller was made (a
-	// mining drone with a pAI slotted, a mob caught in a lazarus capsule).
+	// Leave the AI off if a player controls the mob or something else prevents it
+	// from acting, such as a capsule or an installed pAI.
 	set_ai_status((new_pawn.client || new_pawn.ai_is_parked()) ? AI_STATUS_OFF : AI_STATUS_ON)
 	return TRUE
 
@@ -137,12 +126,11 @@
 		return
 	set_ai_status(AI_STATUS_OFF)
 
-/// Resumes the AI when the client leaves, unless the pawn is dead or parked.
 /datum/ai_controller/proc/on_pawn_logout(mob/user)
 	resume_ai()
 
-/// Turns the AI back on after whatever switched it off ended. Returns FALSE
-/// (and leaves the controller alone) while the pawn is dead or still parked.
+/// Logging out or leaving a capsule shouldn't restart the AI if another condition
+/// still keeps it inactive.
 /datum/ai_controller/proc/resume_ai()
 	if(!pawn || QDELETED(pawn) || pawn.stat == DEAD || pawn.ai_is_parked())
 		return FALSE
@@ -188,9 +176,8 @@
 		// independent of the plan tick, so stop it explicitly as well.
 		if(ai_movement)
 			ai_movement.stop_moving_towards(src)
-		// An idle controller keeps no target: a stale reference would pin the
-		// target in memory and be chased on revive before anything revalidated
-		// it. The legacy hostile `target` var is left alone (the base kept it).
+		// Clear the controller's target so it won't resume a stale chase on revival.
+		// Leave the mob's own target field intact.
 		blackboard?.Remove(BB_TARGET)
 		target_acquirer = null
 		// Also resets the chase leaf's own target through reset_tick_state().
@@ -245,19 +232,13 @@
 
 /// Ticks the roots until one is still running.
 /datum/ai_controller/proc/SelectBehaviors(seconds_per_tick)
-	// Leaves call legacy procs whose rare overrides can sleep; the async action
-	// path is where sleeping actions belong.
-	// Safety net for death overrides that skip ..() and never fire /event/death.
+	// Some death procs skip the parent call and never send a death event.
 	src.seconds_per_tick = (isnull(seconds_per_tick) || seconds_per_tick <= 0) ? 1 : seconds_per_tick
 	if(pawn && pawn.stat == DEAD)
 		set_ai_status(AI_STATUS_OFF)
 		return
-	// Legacy hostile Life() returned while pacified (hostile.dm:166); the
-	// subsystem ticks the tree independently of Life(), so the same gate has to
-	// hold here. Drop the walker too: a pawn pacified mid-chase must stop
-	// instead of coasting on a path seeded before the aura appeared. is_pacified()
-	// also owns the UNPACIFIABLE and NO_PACIFICATION exceptions, so they still
-	// apply. Its registry keeps the no-aura case free.
+	// The tree runs independently of Life(), so it must also stop a chase when the
+	// mob becomes pacified.
 	if(istype(pawn, /mob/living/simple_animal/hostile))
 		if(world.time + AI_PASS_SLACK >= next_pacified_check)
 			next_pacified_check = world.time + AI_SCAN_INTERVAL
@@ -265,10 +246,8 @@
 		if(pawn_pacified)
 			if(ai_movement)
 				ai_movement.stop_moving_towards(src)
-			// Legacy hostile Life() checked is_pacified() after simple_animal
-			// Life() had already wandered, so a pacified mob still wandered.
-			// A pacify-aura mob (the pillow) sees itself, so it is always
-			// pacified and would otherwise never move.
+			// Pacified mobs can wander. Otherwise a mob affected by its own aura, such as
+			// the pillow, would never move.
 			for(var/datum/bt_node/ai_behavior/wander/wander_root in behavior_nodes)
 				wander_root.tick(src, seconds_per_tick)
 			return
@@ -492,10 +471,8 @@
 		return null
 	return validator
 
-/// is_target_still_valid() for the per-pass callers (the combat gate, the chase
-/// leaf, the walker): a target that passed is not checked again for
-/// AI_SCAN_INTERVAL, as the old game validated once per 2 s Life() tick. A
-/// deleted target always fails at once. The attack itself validates in full.
+/// Reuse a recent check during pursuit, but reject deleted targets immediately.
+/// Melee attacks require a check on the tick of the hit.
 /datum/ai_controller/proc/is_target_still_valid_paced(atom/existing, key = BB_TARGET)
 	if(!existing || QDELETED(existing))
 		return FALSE
@@ -508,11 +485,8 @@
 	validated_at = world.time
 	return TRUE
 
-/// TRUE while the stored target is still worth chasing, by the rules of the
-/// finder responsible for it (range, container exception, CanAttack()). The
-/// combat gate runs it whenever the tree reaches it and chase leaves every plan
-/// tick, because a blocking chase does not pass the gate again. Without a
-/// responsible leaf only existence is checked.
+/// Apply the target finder's rules for distance and eligibility. Without a
+/// finder, only check that the target still exists.
 /datum/ai_controller/proc/is_target_still_valid(atom/existing, key = BB_TARGET)
 	if(!existing || QDELETED(existing))
 		return FALSE
@@ -547,19 +521,12 @@
 	blackboard.Remove(key)
 	wake()
 
-// Attached controllers. Defined here so the AI port does not need to edit living.dm.
 /mob/living
 	var/datum/ai_controller/ai_controller = null
 
-/// Creates a controller and installs a single tree on it. `tree_type` may be a
-/// typepath or a descriptor list. Callers keep their own policy (pending targets,
-/// tree selection); this only removes the repeated
-/// new/behavior_nodes/initialize_behavior_tree block.
-/// Simple animals also get the wander leaf as a second root, the tree's
-/// replacement for the random step of the old Life(): it runs on every pass the
-/// main tree is not RUNNING and steps only while the mob has no target and its
-/// legacy `wander`/`stop_automated_movement` flags allow it. Mobs that take that
-/// step themselves (ai_action_due()) pass wander_root = FALSE.
+/// Build the tree from a type path or a list describing its nodes. Simple animals
+/// can also wander when the main tree has no action in progress. Mobs that
+/// already wander as part of ai_action_due() should set wander_root to FALSE.
 /mob/living/proc/set_ai_tree(var/tree_type, wander_root = TRUE)
 	var/datum/ai_controller/controller = new(src)
 	controller.behavior_nodes = list(tree_type)
@@ -576,14 +543,13 @@
 /mob/living/proc/ai_target_lost(atom/target)
 	return
 
-/// The legacy Found(): a candidate the enemies source takes at once, before
-/// target_rules scoring (vox raiders grab cash before fighting). Null for none.
+/// A mob can choose a target before scoring the candidates. For example, vox
+/// raiders grab cash before fighting.
 /mob/living/simple_animal/hostile/proc/ai_preferred_target(list/candidates)
 	return null
 
-/// TRUE while something other than death or a player keeps this pawn out of
-/// the AI's hands (a lazarus capsule). Mobs with their own parking states
-/// (the snail's shell) extend it; resume_ai() refuses while it is TRUE.
+/// A capsule keeps the AI off. Mobs can add other reasons to stay inactive, such
+/// as hiding in a shell.
 /mob/living/proc/ai_is_parked()
 	return istype(loc, /obj/item/device/mobcapsule)
 
@@ -594,8 +560,7 @@
 		UnarmedAttack(target)
 	return TRUE
 
-/// Deciseconds between two steps of the controller's walker. Defaults to the
-/// legacy delay the mob walked with before the port; see overrides.
+/// Delay between steps in deciseconds.
 /mob/living/proc/ai_step_delay()
 	return AI_DEFAULT_MOVE_DELAY
 
@@ -648,7 +613,7 @@
 /mob/living/proc/ai_beg_for_food(atom/target, mob/living/holder)
 	return
 
-/// TRUE when this controller currently has a blackboard target. Mobs use it to
-/// drive visual state that the legacy AI keyed off `stance` (nazi gun overlays).
+/// Mobs can change appearance when they have a target, for example by displaying
+/// a weapon.
 /mob/living/proc/ai_has_target()
 	return ai_controller && ai_controller.blackboard && ai_controller.blackboard[BB_TARGET]

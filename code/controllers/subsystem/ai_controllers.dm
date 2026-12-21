@@ -1,13 +1,5 @@
-// Ticks AI controllers (and their behavior trees).
-// This is the vg subsystem adapter for the tgstation behavior tree port;
-// see code/datums/ai/README.md.
-//
-// SSai_controllers ticks every controller in AI_STATUS_ON every 0.25 s and keeps
-// them in per-z buckets, re-sorted once a second (AI_BUCKET_SYNC_INTERVAL) so a
-// pawn that changed z is picked up within a second. Leaves ported from the 2 s
-// Life() pipeline are written
-// against elapsed time (seconds_per_tick), as in tgstation, so they keep the
-// legacy rates without a second subsystem or a planning throttle.
+// Check for updates every quarter second, skipping empty map levels and
+// controllers that aren't due. Regroup mobs by level once a second.
 
 var/datum/subsystem/ai_controllers/SSai_controllers
 /// Controllers created before the subsystem exists (the map loads first); the
@@ -75,12 +67,8 @@ var/list/ai_controllers_pending = list()
 		return M.z
 	return T.z
 
-/// Pawns floating in space only need to think while a client can see them.
-/// Station and away-mission areas always tick, and the z gate in fire() already
-/// skips bare z levels, so this only trims the empty parts of a watched z.
-/// The answer is cached on the controller for AI_WATCH_CACHE_TIME: only a pawn in
-/// the base space area needs the client loop, and a client a few tiles nearer
-/// or farther does not need to be noticed within the same second.
+/// Only mobs in open space need a nearby player. Reuse the result for a second to
+/// avoid checking every player's distance on each update.
 /datum/subsystem/ai_controllers/proc/is_controller_watched(datum/ai_controller/controller)
 	if(world.time < controller.watched_until)
 		return controller.watched
@@ -95,7 +83,7 @@ var/list/ai_controllers_pending = list()
 	var/turf/pawn_turf = get_turf(pawn)
 	if(!pawn_turf)
 		return FALSE
-	// The base /area is space; every station/ruin area is a subtype.
+	// Only open space uses /area itself. Station and ruin areas use subtypes.
 	if(get_area(pawn_turf).type != /area)
 		return TRUE
 	for(var/client/C in clients)
@@ -170,9 +158,7 @@ var/list/ai_controllers_pending = list()
 		if(!mob)
 			continue
 		var/z = get_mob_z_level(mob)
-		// Lobby/new-player mobs and detached holders can report z = 0; using a
-		// numeric list index for that would runtime, and an out-of-range z
-		// (admin-spawned holder, dynamic map) must not break the whole fire.
+		// Players in the lobby may not be on a map level yet.
 		if(!isnum(z) || z < 1 || z > world.maxz)
 			continue
 		active["[z]"] = TRUE
@@ -213,8 +199,7 @@ var/list/ai_controllers_pending = list()
 			continue
 		if(!is_controller_watched(controller))
 			continue
-		// Legacy Life() returned immediately while time was stopped; the tree must
-		// not plan or attack through a chrono freeze either.
+		// A frozen mob must stop making decisions as well as moving.
 		if(controller.pawn?.timestopped)
 			continue
 

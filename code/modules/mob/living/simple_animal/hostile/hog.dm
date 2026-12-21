@@ -63,8 +63,7 @@
 	var/food_search_radius = 7
 	var/mood = HOG_SKITTISH
 	var/panic = 0 //Ticks down, when positive cause aggro
-	/// before_retreat() runs on every retreat pass of the tree; the legacy
-	/// MoveToTarget() called it once per 2 s Life() tick, so it acts once per 2 s.
+	/// Limit panic increases to once every two seconds while retreating.
 	var/datum/ai_interval/panic_interval = null
 
 /mob/living/simple_animal/hostile/spacehog/death(var/gibbed = FALSE)
@@ -121,8 +120,8 @@
 /mob/living/simple_animal/hostile/spacehog/use_hostile_tree()
 	return ..(bt_hog_tree())
 
-/// Food source: keeps the hog's legacy idle_search priority list, while the
-/// tree owns the walk/eat. Low nutrition makes a curious hog commit to a search.
+/// A curious hog becomes more likely to resume searching for food as it gets
+/// hungrier.
 /datum/target_source/hog_food
 /datum/target_source/hog_food/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
 	var/mob/living/simple_animal/hostile/spacehog/hog = pawn
@@ -130,9 +129,8 @@
 		return list()
 	if(hog.mood == HOG_CURIOUS)
 		var/odds_of_new_food_search = max(300 - hog.nutrition, 0)
-		//every nutrition under HOG_FED increases odds of a new search by 1%
-		// The legacy roll was odds percent per 2 s Life() tick. Take the elapsed
-		// time first: the macro skips its time argument at odds of 0.
+		// Each point of nutrition below 300 adds one percentage point to the chance per
+		// two seconds.
 		var/elapsed = poll_elapsed()
 		if(SPT_PROB_PER(odds_of_new_food_search, 2, elapsed))
 			hog.mood = HOG_SKITTISH
@@ -143,7 +141,6 @@
 		return list()
 	return list(food)
 
-/// Walks to the forage target and eats it through the hog's legacy eat().
 /datum/bt_node/ai_behavior/hog_forage
 	var/target_key = BB_TARGET
 
@@ -179,8 +176,7 @@
 			), /datum/target_source/hog_food),
 			bt_idle_tree(),
 		),
-		// The old hostile FindTarget() ran on every Life() tick while the hog
-		// foraged (food_target was a separate var), so enemies preempt food.
+		// An enemy can interrupt a search for food.
 		bt_target_finders(list(
 			bt_target_finder(),
 			bt_target_finder(/datum/target_source/hog_food, HOG_FOOD_SEARCH_RANGE),
@@ -480,9 +476,7 @@ if ungreased adult: l containers
 	..()
 	homes += loc
 	CS = new(src) //The hog can already squeeze through any door, but this makes sure he knows it.
-	// The path-dash movement loop is a behavior tree leaf. The leaf also takes the
-	// random wander step, first, the way the old Life() did before dashing,
-	// whether or not a path exists.
+	// Wander before dashing rather than taking a second step while idle.
 	set_ai_tree(bt_rampage_hog_tree(), wander_root = FALSE)
 
 /mob/living/simple_animal/rampagingspacehog/Destroy()

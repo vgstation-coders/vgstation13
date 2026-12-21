@@ -57,9 +57,7 @@ var/global/list/cloudnine_stuff = list(
 	..()
 	use_idle_tree(bt_hamster_tree())
 
-/// The treadmill run is special movement, so it gets its own branch. Without a
-/// wheel the hamster idles and wanders like any other pet; on a wheel it stops
-/// wandering (`wander`), as before the port.
+/// A hamster on a wheel runs in place instead of wandering.
 /proc/bt_hamster_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,

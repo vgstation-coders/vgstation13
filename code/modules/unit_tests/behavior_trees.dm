@@ -1,14 +1,5 @@
-// Behavior tree port: state-ownership invariants.
-//
-// These cover the transitions the legacy Life() pipeline used to perform on its
-// own (drop a target that left the view, drop object targets when damaged,
-// restore object searching once nothing is left to fight) plus the cocoon guard
-// that stops spin_cocoon() from nesting cocoons on every retry.
-//
-// The tests run in the test area and create what they need with allocate(), so
-// it goes when the test ends. The few that need more room than the area has
-// say so where they reach out of it. The helpers that lay things out in the
-// area are procs of /datum/unit_test, so they can use it.
+// Use allocate() for test mobs and objects so the test framework removes them
+// after each test.
 
 /// Returns two adjacent floors in the middle of the test area: its centre and the
 /// turf east of it.
@@ -26,7 +17,6 @@
 	var/vision_bump = 3
 	Q.vision_range = Q.idle_vision_range + vision_bump
 	Q.ai_search_objects_suspended = TRUE
-	// Legacy AttackTarget() dropped targets that were no longer in ListTargets().
 	var/obj/effect/spider/cocoon/C = allocate(/obj/effect/spider/cocoon, get_turf(IC))
 	IC.forceMove(C)
 	for(var/i in 1 to 3)
@@ -56,8 +46,7 @@
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider/Q = allocate(/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider, pair[1])
 	var/datum/ai_controller/controller = allocate(/datum/ai_controller, Q)
-	// A prey type that is not in the test world: no candidates, so the leaf takes
-	// the "nothing left to fight" path (legacy LoseAggro()).
+	// With no matching prey, the mob should resume looking for objects.
 	var/datum/bt_node/ai_behavior/acquire_target/node = allocate(/datum/bt_node/ai_behavior/acquire_target)
 	node.target_source_type = /datum/target_source/prey
 	node.target_source_config = list("prey_type" = /mob/living/simple_animal/hostile/monster/cyber_horror)
@@ -80,8 +69,8 @@
 	for(var/obj/effect/spider/cocoon/found in target_turf)
 		cocoons_before++
 
-	// The guard must return before do_after(), so this call is instant and the
-	// snack is not swallowed by a second, nested cocoon.
+	// A cocoon already occupies this tile. Stop before the delay without wrapping
+	// the snack in another one.
 	Q.spin_cocoon(S)
 	if(S.loc != target_turf)
 		TEST_FAIL("a target on an already cocooned turf was moved again")
@@ -99,16 +88,13 @@
 	var/datum/ai_movement/basic/movement = controller.ai_movement
 	TEST_ASSERT(istype(movement), "the controller has no basic movement adapter")
 
-	// move_to_delay is in deciseconds, the delay the old Goto() chase loop slept
-	// between steps (and the Lag of walk_to()/walk_away(), also deciseconds).
+	// Step delays are measured in deciseconds, not world ticks.
 	var/expected = 2
 	var/actual = movement.get_step_interval(controller)
 	if(abs(actual - expected) > 0.001)
 		TEST_FAIL("step interval [actual] does not match the legacy [expected] ds for move_to_delay 2")
 
-/// The movement adapter must never spend more than one step in a single world
-/// tick: the old step-credit loop turned a whole second of walking into an
-/// instant teleport during the planning tick.
+/// A movement update must never take several steps at once.
 /datum/unit_test/behavior_tree_movement_no_burst/start()
 	// The test area is emptied before each test, so the pair is clear.
 	var/list/pair = unit_test_bt_floor_pair()
@@ -145,25 +131,8 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Ranged mobs keep the legacy chase: a goliath with no retreat distance has to
-/// close in while its tentacle attack cools down, not hold position at range.
-/// A cached path stays valid while the target is still on the turf the path was
-/// built for. Re-pathing on a step count made crowds recompute A* every second
-/// against a target that had not moved.
-/// An open corridor uses the straight-line route instead of A*: the path is
-/// walkable, cardinal and ends adjacent to a melee prey. An obstacle in the line
-/// removes the direct option so the caller falls back to get_path_to().
-/// A due step must actually move the pawn. vg's living Move() can return null
-/// while moving, so the adapter has to compare turfs instead of trusting the
-/// return value; trusting it dropped the path after every step and made every
-/// tree pawn crawl at one tile per planning tick.
-/// The pacify-aura gate must still pacify a mob next to an aura mob, but must not
-/// scan view() when no aura mob exists at all (the registry makes that case free).
-/// It runs in the test area, which is emptied before each test, so no aura mob
-/// left by another test can pacify the subject before the assertion.
-/// The controller tick is independent of Life(), so the same gate has to hold in
-/// SelectBehaviors(): a pacified hostile must not seed a chase or attack, and it
-/// must resume planning once the aura goes away.
+/// A pacified bear must stop chasing and attacking, then resume pursuit when the
+/// aura disappears.
 /datum/unit_test/behavior_tree_pacify_aura_gate/start()
 	var/turf/from_turf = get_test_turf(3, 4)
 	var/turf/to_turf = get_test_turf(4, 4)
@@ -206,8 +175,7 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// External code still talks to the legacy API: GiveTarget()/LoseTarget() must
-/// seed and clear the tree's blackboard, not just the old target var.
+/// Giving or removing a target must update both the mob and its blackboard.
 /datum/unit_test/behavior_tree_give_target_bridge/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
@@ -232,8 +200,7 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Wolves used to hand pack members a target by writing the legacy `target` var;
-/// that must also seed the pack member's tree.
+/// Sharing prey with the pack must update each wolf's blackboard.
 /datum/unit_test/behavior_tree_wolf_pack_target/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/wolf/alpha = allocate(/mob/living/simple_animal/hostile/wolf, pair[1])
@@ -285,8 +252,7 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Death parks the controller; a revive (lazarus injector or admin rejuvenate)
-/// must put it back to work instead of leaving the mob standing inert.
+/// Stop the AI on death and restart it on revival.
 /datum/unit_test/behavior_tree_revive_reenables_ai/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
@@ -304,8 +270,7 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Legacy FindTarget() scanned oview(vision_range); the acquire leaf must keep
-/// that reach instead of the generic fallback.
+/// A hostile mob should search its full vision range.
 /datum/unit_test/behavior_tree_acquire_uses_vision_range/start()
 	var/corridor_length = 5
 	var/short_sight = 3
@@ -356,7 +321,7 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// The heavy's shield is a tree leaf now: it must toggle at the health line.
+/// The heavy raises its shield at low health and lowers it after recovering.
 /datum/unit_test/grey_heavy_shield_toggle/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy/heavy = allocate(/mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy, pair[1])
@@ -398,7 +363,7 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// The lich's soul support left Life() for a tree branch; it still heals skeletons.
+/// The lich's soul support must heal a nearby skeleton.
 /datum/unit_test/lich_soul_support/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/humanoid/skellington/lich/lich = allocate(/mob/living/simple_animal/hostile/humanoid/skellington/lich, pair[1])
@@ -417,8 +382,7 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Legacy adjustBruteLoss acquired a target synchronously; the tree must do the
-/// same instead of waiting for the next plan tick.
+/// An idle mob should look for a target immediately when hurt.
 /datum/unit_test/behavior_tree_damage_acquires_immediately/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
@@ -540,8 +504,8 @@
 	prey.maxHealth = 1000000
 	prey.health = 1000000
 	var/datum/ai_controller/controller = goliath.ai_controller
-	// Lazy controller install happens on the first Life(); do it explicitly so a
-	// missing tree fails here instead of being hidden by a null check.
+	// Create the tree here rather than waiting for Life() so a missing controller
+	// fails the test.
 	if(!controller)
 		controller = goliath.use_hostile_tree()
 	goliath.GiveTarget(prey)
@@ -622,10 +586,8 @@
 	if(source.is_reachable_target(null, Q, snack, 7))
 		TEST_FAIL("a contained snack stayed reachable")
 
-/// Destructive complex animals have to smash the barrier between them and the
-/// prey. The hunt leaf passes the chase target to fuckshitup(); reading the
-/// legacy `target` var instead made the smash a no-op because the tree only
-/// sets it at eating range.
+/// A hunting animal must know which barrier to break before it gets close enough
+/// to eat.
 /datum/unit_test/behavior_tree_complex_destructive_smash/start()
 	// A clear three-tile corridor in the middle row of the test area.
 	var/turf/base = get_test_turf(3, 4)
@@ -649,8 +611,7 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Legacy MoveToTarget() attacked an adjacent target and then backed off while it
-/// was inside retreat_distance. Melee mobs such as hogs set that var at runtime.
+/// A melee mob can strike a nearby target before backing away.
 /datum/unit_test/behavior_tree_melee_retreat/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/spacehog/hog = allocate(/mob/living/simple_animal/hostile/spacehog, pair[1])
@@ -674,8 +635,7 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Spiderlings have no attack; the legacy behavior was to acquire a threat and
-/// flee. The ported idle tree dropped that branch entirely.
+/// Spiderlings flee from threats instead of attacking.
 /datum/unit_test/behavior_tree_spiderling_flees/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/giant_spider/spiderling/S = allocate(/mob/living/simple_animal/hostile/giant_spider/spiderling, pair[1])
@@ -718,9 +678,8 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Pass lengths (seconds) the elapsed-time tests replay: tgstation's 0.25 s
-/// controller pass, a 1 s pass and the old 2 s Life() tick must all give the
-/// same result.
+/// Compare quarter-second, one-second and two-second updates over the same
+/// elapsed time.
 /proc/unit_test_bt_pass_lengths()
 	return list(0.25, 1, 2)
 
@@ -790,8 +749,8 @@
 /datum/unit_test/proc/unit_test_bt_clear_block()
 	return get_test_centre()
 
-/// Every controller-driven simple animal wanders through its tree, at its
-/// pre-port rate: one step every turns_per_move x 2 s, whatever the pass length.
+/// Idle animals take one step every turns_per_move times two seconds, regardless
+/// of update frequency.
 /datum/unit_test/behavior_tree_wander_interval/start()
 	var/turf/T = unit_test_bt_clear_block()
 	var/failure = null
@@ -827,8 +786,8 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// The wander leaf honours `wander`, `stop_automated_movement` and a target, as
-/// the pre-port Life() wander did; Life() no longer moves a mob with a controller.
+/// Movement restrictions and a target prevent wandering. Only the tree should
+/// move a mob with a controller.
 /datum/unit_test/behavior_tree_wander_respects_legacy_flags/start()
 	var/turf/T = unit_test_bt_clear_block()
 	var/mob/living/simple_animal/cow/cow = allocate(/mob/living/simple_animal/cow, T)
@@ -867,8 +826,8 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// The chick and the capybara run the idle tree and keep their pre-port
-/// `wander`; the capybara's rest switches it off and getting up switches it on.
+/// Chicks and capybaras wander while idle. A resting capybara resumes wandering
+/// when it gets up.
 /datum/unit_test/behavior_tree_idle_walkers_ported/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/chick/C = allocate(/mob/living/simple_animal/chick, pair[1])
@@ -1102,9 +1061,7 @@ var/unit_test_bt_pass_index = 0
 		if(passes[i] - passes[i - 1] != 4)
 			return TEST_FAIL("two searches were [passes[i] - passes[i - 1]] passes apart, expected 4 (1 s)")
 
-/// Legacy retaliate ListTargets(): an unprovoked retaliator does not scan at all;
-/// the `hostile` switch (malfunctioning combat drone) makes it scan and attack
-/// anyone, and a non-enemy target is dropped once the switch is off again.
+/// An unprovoked mob need not search unless it attacks on sight.
 /datum/unit_test/behavior_tree_retaliate_scan_gate/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/retaliate/clown/C = allocate(/mob/living/simple_animal/hostile/retaliate/clown, pair[1])
@@ -1183,8 +1140,8 @@ var/unit_test_bt_pass_index = 0
 	..()
 	lost_count++
 
-/// A target that dies or is deleted is dropped within the old 2 s, with the
-/// legacy LostTarget() side effects, and the loss hook fires once.
+/// The bear should notice a dead or deleted target within two seconds and report
+/// the loss only once.
 /datum/unit_test/behavior_tree_dead_target_dropped_once/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/unit_test_hooks/B = allocate(/mob/living/simple_animal/hostile/bear/unit_test_hooks, pair[1])
@@ -1206,7 +1163,6 @@ var/unit_test_bt_pass_index = 0
 				M.death()
 			else
 				qdel(M)
-			// 2 s of passes: the old game dropped it on its next Life().
 			for(var/i in 1 to 8)
 				unit_test_bt_pass(controller)
 			if(controller.blackboard[BB_TARGET] == M)
@@ -1409,9 +1365,7 @@ var/unit_test_bt_pass_index = 0
 	events += "attack"
 	return TRUE
 
-/// The old complex animal Life() took its random wander step, then acted, in
-/// every state. On the pass its 2 s interval comes due, the tree does the same:
-/// the step first, then the attack, and nothing on the other passes.
+/// A complex animal can take its wandering step before acting, even in combat.
 /datum/unit_test/behavior_tree_complex_step_then_attack/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/carbon/monkey/victim = allocate(/mob/living/carbon/monkey, pair[2])
@@ -1476,8 +1430,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A cornered space hog panics by 2 once per 2 s of retreating, as the legacy
-/// once-per-Life() MoveToTarget() did, not on every retreat pass.
+/// A cornered hog gains two panic every two seconds, not on every update.
 /datum/unit_test/behavior_tree_hog_panic_bank/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/turf/behind = get_step(pair[1], WEST)
@@ -1533,9 +1486,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Legacy AttackTarget() gated melee on `target.Adjacent(src)`, not on
-/// Chebyshev distance: a closed border windoor blocks the bite at distance 1.
-/// The port used get_dist() <= 1 and bit through the glass.
+/// A closed windoor must block a bite even when the target is only one tile away.
 /datum/unit_test/behavior_tree_melee_requires_adjacency/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
@@ -1555,8 +1506,6 @@ var/unit_test_bt_pass_index = 0
 		failure = "a plain adjacent target was not attacked"
 	else
 		var/health_after_bite = prey.health
-		// Same turf distance, but a closed windoor owns the boundary: the legacy
-		// Adjacent() gate refused this bite.
 		var/obj/machinery/door/window/border = allocate(/obj/machinery/door/window, pair[1])
 		border.dir = EAST
 		border.density = 1
@@ -1571,16 +1520,15 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Legacy ListTargets() added occupied mechs even while !search_objects; the
-/// port's object branch only ran for object searchers. An empty mech is still
-/// not a target (CanAttack keeps the occupant gate).
+/// A carp ignores loose objects but can attack an occupied mech. An empty mech
+/// should not attract it.
 /datum/unit_test/behavior_tree_occupied_mech_targeted/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/carp/C = allocate(/mob/living/simple_animal/hostile/carp, pair[1])
 	var/obj/mecha/working/ripley/R = allocate(/obj/mecha/working/ripley, pair[2])
 	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, pair[2])
 	var/datum/target_source/enemies/source = allocate(/datum/target_source/enemies)
-	// Legacy vision_range is 12; keep the scan short so no map mob interferes.
+	// Keep the search short so other mobs on the map can't interfere.
 	var/search_range = 3
 
 	var/failure = null
@@ -1603,9 +1551,8 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A corpse must stay on the blackboard for a mob whose stat_attack accepts it.
-/// The port's acquire leaf rejected every dead target, then re-picked it on the
-/// next pass, which churned LoseAggro()/Aggro() once per controller tick.
+/// A hungry wolf should keep the same corpse as its target without repeatedly
+/// stopping and restarting its attack.
 /mob/living/simple_animal/hostile/wolf/unit_test_aggro_counter
 	var/aggro_calls = 0
 	var/lose_aggro_calls = 0
@@ -1655,9 +1602,8 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A mouse locked in a critter cage sits on the cage's turf, so the old
-/// isturf(loc) check still offered it to the cat. The legacy cat could not kill
-/// caged mice and never hunted them.
+/// A caged mouse shares the cage's tile. Cats should ignore it until it's
+/// released.
 /datum/unit_test/behavior_tree_caged_prey_ignored/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/cat/C = allocate(/mob/living/simple_animal/cat, pair[1])
@@ -1681,9 +1627,8 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A mob inside a container reports z = 0 because its loc is the container.
-/// The AI z gate has to read the containing turf, or every client that enters a
-/// locker/mech/sleeper freezes the AI on their real z level.
+/// Use the floor under the locker to find the player's level so nearby mobs stay
+/// active.
 /datum/unit_test/behavior_tree_container_z_level/start()
 	var/turf/T = get_test_centre()
 	var/obj/structure/closet/locker = allocate(/obj/structure/closet, T)
@@ -1704,9 +1649,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// BYOND Move() accepts any turf, so a cached path step that is no longer
-/// adjacent would teleport the pawn. The movement ticker has to drop the stale
-/// route instead of calling Move() blindly.
+/// Discard the route if its next step is more than one tile away.
 /datum/unit_test/behavior_tree_stale_path_step_rejected/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/turf/from_turf = pair[1]
@@ -1738,10 +1681,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-// ---------------------------------------------------------------------------
-// Review round 2: chase revalidation, lazy bridge install, controller teardown,
-// parallel bookkeeping, parked pawns and stale target state.
-// ---------------------------------------------------------------------------
 
 /// Tiles in the corridor the chase tests walk along (start tile excluded).
 #define BT_TEST_CORRIDOR_STEPS 6
@@ -1775,9 +1714,7 @@ var/unit_test_bt_pass_index = 0
 			to_visit += children
 	return null
 
-/// Base MoveToTarget() ran `!CanAttack(target)` -> LoseTarget() on every tick
-/// (before-clean hostile.dm:271-273). A blocking chase must drop a target that
-/// died on the way instead of walking to the corpse.
+/// A bear that can't attack corpses should stop chasing prey that dies.
 /datum/unit_test/behavior_tree_chase_drops_dead_target/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, line[1])
@@ -1805,8 +1742,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Base MoveToTarget() fell through to LostTarget() when the target left
-/// ListTargets() and was beyond vision_range (hostile.dm:292, 308-320).
+/// Stop chasing prey that moves beyond vision range.
 /datum/unit_test/behavior_tree_chase_drops_out_of_vision_target/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, line[1])
@@ -1833,8 +1769,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// The one legacy exception: a target hiding in a closet within range is still
-/// chased (FindHidden(), hostile.dm:308-315).
+/// Keep chasing prey that hides in a nearby locker the bear can break.
 /datum/unit_test/behavior_tree_chase_keeps_hidden_target/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, line[1])
@@ -1859,8 +1794,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// The greedy fallback (no route found) used to ignore max_distance and walk
-/// towards any living target forever.
+/// Without a route, the mob must not chase beyond max_distance.
 /datum/unit_test/behavior_tree_greedy_fallback_respects_max_distance/start()
 	var/list/line = unit_test_bt_corridor()
 	var/turf/start_turf = line[1]
@@ -1924,8 +1858,8 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Spawners (cult backup) call FindTarget()/GiveTarget()/MoveToTarget() right
-/// after `new`, before Life() has installed the lazy controller.
+/// Some spawners give mobs a target before their first Life() call. Check that
+/// the mob can start chasing immediately.
 /datum/unit_test/behavior_tree_bridge_installs_controller/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/creature/cult/C = allocate(/mob/living/simple_animal/hostile/creature/cult, line[1])
@@ -1970,7 +1904,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// secondary_ready_at was a bare list() indexed by child number: out of bounds.
+/// While both secondary children wait, the first child should run again.
 /datum/unit_test/behavior_tree_parallel_repeat_secondary_delay/start()
 	var/datum/ai_controller/controller = allocate(/datum/ai_controller)
 	var/datum/bt_node/composite/parallel/node = allocate(/datum/bt_node/composite/parallel)
@@ -1992,7 +1926,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A capsule parks its pawn (AI OFF); a logout event must not undo that.
+/// Logging out must not restart a mob's AI inside a capsule. Releasing it should.
 /datum/unit_test/behavior_tree_logout_keeps_capsuled_pawn_off/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
@@ -2016,7 +1950,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A snail in its shell is parked by its own Life(); a logout must not wake it.
+/// Logging out must not wake a snail inside its shell.
 /datum/unit_test/behavior_tree_logout_keeps_shelled_snail_off/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/snail/S = allocate(/mob/living/simple_animal/snail, pair[1])
@@ -2036,9 +1970,8 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// An OFF controller must not hold on to a target: the blackboard entry and the
-/// chase leaf's own target go, the legacy `target` var stays (base kept it on
-/// death), and re-enabling the controller acquires normally again.
+/// Switching off the controller clears its target and stops pursuit without
+/// changing the mob's own target field.
 /datum/unit_test/behavior_tree_off_clears_target_state/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, line[1])
@@ -2070,12 +2003,8 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Runs the ranged-fire scene: a strong hivebot with its target kept 4-5 tiles
-/// ahead and moved once a second, 26 s of 0.25 s passes, the legacy Life()
-/// ranged cooldown counted down every 2 s. With `force_blocks` one blocked step
-/// is reported to the chase 2.5 s in: a blocking chase reached through that
-/// failure used to hold the stance for the rest of the chase, and the mob never
-/// fired again. Returns the shot count, or a failure text.
+/// Count shots as the hivebot pursues a moving target. Simulate a blocked step to
+/// check that it can still fire afterward.
 /datum/unit_test/proc/unit_test_bt_ranged_chase_shots(force_blocks)
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/hivebot/strong/H = allocate(/mob/living/simple_animal/hostile/hivebot/strong, line[1])
@@ -2127,9 +2056,8 @@ var/unit_test_bt_pass_index = 0
 			return finder
 	return null
 
-/// Old hog: FindTarget() ran every Life() tick while it foraged and damage looked
-/// for a target at once. An enemy that appears replaces the food target within
-/// 1 s, and damage while foraging takes the attacker at once.
+/// A foraging hog should notice an enemy within a second and react immediately to
+/// damage.
 /datum/unit_test/behavior_tree_hog_enemy_preempts_food/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/spacehog/H = allocate(/mob/living/simple_animal/hostile/spacehog, line[1])
@@ -2202,10 +2130,7 @@ var/unit_test_bt_pass_index = 0
 		return "[what]: the schedule steps every [expected * world.tick_lag] ds for a [delay] ds delay"
 	return null
 
-/// A mob with move_to_delay N takes one step per N deciseconds while chasing and
-/// while retreating, as the old Goto()/walk_away() loops did (they slept N
-/// deciseconds between steps; N is not a count of world ticks). The walker is
-/// driven on a simulated clock, one process() per world tick.
+/// The delay between steps should apply both when chasing and when retreating.
 /datum/unit_test/behavior_tree_step_rate/start()
 	var/list/line = unit_test_bt_corridor()
 	var/delay = 3
@@ -2249,9 +2174,8 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A melee chase whose step is blocked by another mob next to the target slides
-/// to a free side of the target instead of dropping its route (the old chase's
-/// step_to()/diagonal bursts got every carp of a crowd next to its victim).
+/// A crowd blocking a melee attack should make the mob try another side of its
+/// target.
 /datum/unit_test/behavior_tree_crowd_step/start()
 	// The middle of the clear test area: the target in the centre, the blocker
 	// west of it and the carp west of the blocker, with free floor all round.
@@ -2302,8 +2226,7 @@ var/unit_test_bt_pass_index = 0
 	W.change_dir(EAST)
 	return list(pair[1], pair[2], W)
 
-/// Old cat: a mouse is splatted only when Adjacent() (cat.dm:91-92), never
-/// through a thin window; on open floor it is killed.
+/// A thin window protects the mouse until the window is removed.
 /datum/unit_test/behavior_tree_cat_kill_needs_adjacency/start()
 	var/list/spot = unit_test_bt_window_pair()
 	var/obj/structure/window/W = spot[3]
@@ -2335,8 +2258,8 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Old parrot: attack and steal only when Adjacent() (parrot.dm:535, 565), never
-/// across a thin window.
+/// A thin window must block both attacks and theft. Removing it should let the
+/// parrot attack.
 /datum/unit_test/behavior_tree_parrot_needs_adjacency/start()
 	var/list/spot = unit_test_bt_window_pair()
 	var/obj/structure/window/W = spot[3]
@@ -2408,8 +2331,7 @@ var/unit_test_bt_pass_index = 0
 		return T
 	return null
 
-/// Old roboduck: MoveToTarget() teleported next to a target at or beyond
-/// vision_range on every Life() tick, not only once.
+/// The roboduck can teleport again when its enemy moves away a second time.
 /datum/unit_test/behavior_tree_roboduck_teleports_again/start()
 	// The duck starts in the middle of the test area. The test needs a floor 35
 	// tiles away, far outside the area: the enemy is moved there, and the duck
@@ -2472,8 +2394,7 @@ var/unit_test_bt_pass_index = 0
 			return i
 	return 0
 
-/// Old complex Life(): aggro_drawn() switched to ATTACKING in any state. A
-/// hunting animal that is attacked is on its attacker within 1 s.
+/// An attack interrupts the bear's hunt within a second.
 /datum/unit_test/behavior_tree_complex_revenge_interrupts_hunt/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(line[1])
@@ -2497,7 +2418,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Old interrupt_hunger(): a fleeing animal that gets hungry goes hunting.
+/// Hunger can make a fleeing bear stop to hunt.
 /datum/unit_test/behavior_tree_complex_hunger_interrupts_flee/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(line[1])
@@ -2518,7 +2439,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Old interrupt_territory(): a fleeing territorial animal turns on a trespasser.
+/// A territorial bear turns on an intruder even while fleeing.
 /datum/unit_test/behavior_tree_complex_territory_interrupts_flee/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(line[1])
@@ -2543,7 +2464,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Old interrupt_fear(): an animal busy with its special flavour flees a threat.
+/// A threat interrupts the bear's special action and makes it flee.
 /datum/unit_test/behavior_tree_complex_fear_interrupts_special/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(line[1], /mob/living/simple_animal/complex/bear/unit_test_special)
@@ -2739,8 +2660,8 @@ var/list/unit_test_bt_sim_last = list()
 		if(!attacked)
 			failure = "the bear never attacked the adjacent monkey; the test setup is wrong"
 		else
-			// Just before the next attack falls due: well inside the gate's
-			// one-second validation window.
+			// Let the prey die just before the next bite, while the last target check is
+			// still recent.
 			for(var/i in 1 to 7)
 				unit_test_bt_pass(controller)
 			M.stat = DEAD
@@ -2799,8 +2720,8 @@ var/list/unit_test_bt_sim_last = list()
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Pets look for food, prey and points at their old Life() rate (2 s); hostile
-/// enemy finders stay at 1 s.
+/// Pets search every two seconds. Hostiles normally look for enemies every
+/// second.
 /datum/unit_test/behavior_tree_pet_finder_rate/start()
 	var/list/trees = list(
 		"bt_corgi_tree" = list(bt_corgi_tree(), AI_ACTION_INTERVAL),
@@ -2923,10 +2844,8 @@ var/list/unit_test_bt_sim_last = list()
 		return path.Copy(2)
 	return list()
 
-/// Roam goals walk like the old walk_to(src, goal, 0): next to a tile nothing
-/// can stand on, as close as possible to an enclosed one (at a bounded cost),
-/// and onto a reachable one within the roam range by the same path the plain
-/// search finds.
+/// Roaming animals should approach an unreachable destination as closely as
+/// possible.
 /datum/unit_test/behavior_tree_complex_roam_search/start()
 	var/turf/center = unit_test_bt_open_block()
 	var/failure = null
@@ -3218,8 +3137,7 @@ var/list/unit_test_bt_sim_last = list()
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A hostile mob searching for objects runs its finder every 2 s (its old Life()
-/// rate), and every second once it stops searching for objects.
+/// A hostile mob should search twice as often after it stops looking for objects.
 /datum/unit_test/behavior_tree_object_searcher_rate/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/giant_spider/S = allocate(/mob/living/simple_animal/hostile/giant_spider, pair[1])

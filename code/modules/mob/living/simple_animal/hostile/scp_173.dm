@@ -33,8 +33,7 @@
 
 /mob/living/simple_animal/scp_173/New()
 	. = ..()
-	// The old Life() never called the base Life(), so the statue never took the
-	// random wander step; it only strolls through handle_idle().
+	// Only handle_idle() should make the statue stroll.
 	set_ai_tree(bt_scp_tree(), wander_root = FALSE)
 
 /mob/living/simple_animal/scp_173/death(var/gibbed = FALSE)
@@ -90,11 +89,6 @@
 			best = H
 	return best
 
-/*
- * Behavior tree leaves. Life() used to do the player/hibernate/LoS gates and
- * then pick target vs idle; the tree now owns that decision and calls the same
- * action procs (handle_target/handle_idle).
- */
 
 /datum/bt_node/ai_behavior/scp_action
 /datum/bt_node/ai_behavior/scp_action/proc/get_scp(datum/ai_controller/controller)
@@ -103,9 +97,8 @@
 		return null
 	return scp
 
-/// Fails while a player controls SCP-173 or it is hibernating. The statue's whole
-/// AI (the sight check, the snap, the search for a victim) ran once per 2 s
-/// Life() tick, so the gate also lets the tree through once every 2 s.
+/// Check every two seconds whether the statue is awake and free of player
+/// control.
 /datum/bt_node/ai_behavior/scp_action/scp_active_gate
 	var/datum/ai_interval/think_interval = null
 
@@ -173,7 +166,8 @@
 	scp.handle_idle()
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Player gate, sight gate, then snap -> chase -> idle.
+/// When unseen, try to snap a neck, then chase a human. With nobody to chase,
+/// roam or travel through vents.
 /proc/bt_scp_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/sequence,

@@ -24,11 +24,8 @@
 	add_spell(new /spell/aoe_turf/conjure/web, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 	add_spell(new /spell/spin_cocoon, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 	add_spell(new /spell/spider_eggs, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
-	// The nurse (and queen) run a cocooning behavior tree: under the combat gate
-	// the async attacks (do_after cocoons), for the queen inside the ranged
-	// stance so her web keeps firing while she walks; then async idle work
-	// (webs/eggs) and finally rest, with the one target finder on the side.
-	// Wandering is the controller's wander root.
+	// Nurses cocoon their prey. The queen can also fire webs while walking. When
+	// idle, they spin webs or lay eggs.
 	var/list/combat_stance
 	if(ranged_mode())
 		combat_stance = bt_ranged_combat_selector(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target/async)
@@ -39,7 +36,6 @@
 			bt_target_gate(combat_stance),
 			list(
 				BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle_work,
-				// Legacy nursemaids spun webs/laid eggs once per 2 s Life tick.
 				cooldown = 2 SECONDS,
 			),
 			bt_idle_tree(),
@@ -48,9 +44,7 @@
 	))
 	return controller
 
-/// Legacy nurse priority: mobs (corpses) far outrank loose objects, so a nurse
-/// does not leave a body to cocoon a stray item. The base tree weights objects
-/// at 0.5, which is fifty times the old nurse value.
+/// Prefer corpses so the nurse won't abandon a body to wrap a loose item.
 /mob/living/simple_animal/hostile/giant_spider/nurse/initialize_rules()
 	target_rules.Add(new /datum/fuzzy_ruling/is_mob)
 	target_rules.Add(new /datum/fuzzy_ruling/is_obj{weighting = 0.01})
@@ -77,14 +71,13 @@
 		return
 	..()
 
-// The nurse's idle work (web spinning, egg laying and evolution) moved to
-// the behavior tree's async idle_work leaf; this hook may sleep (lay_eggs).
+// Laying eggs can take time, so idle work runs asynchronously.
 /mob/living/simple_animal/hostile/giant_spider/nurse/ai_idle_work()
 	if(check_evolve())
 		return
 	if(QDELETED(src))
 		return
-	// Legacy Life() laid eggs only where it could spin a web (not in zero gravity).
+	// Eggs need a place where the nurse can spin a web.
 	if(spin_web(get_turf(src)) && fed > 0)
 		lay_eggs()
 

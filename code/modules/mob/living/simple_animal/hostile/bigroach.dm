@@ -90,9 +90,7 @@
 	pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
 	pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
 
-	// Roaches (and the queen) run the shared combat tree. The queen's
-	// egg-laying AttackingTarget override still runs through attack_target's
-	// legacy bridge.
+	// The shared attack calls the queen's egg-laying action.
 	use_hostile_tree(bt_basic_hostile_tree())
 
 /mob/living/simple_animal/hostile/bigroach/death(var/gibbed = FALSE)

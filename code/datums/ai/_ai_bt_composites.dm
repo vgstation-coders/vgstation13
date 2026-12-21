@@ -1,5 +1,4 @@
 // Behavior tree composites (sequence, selector, subplan, parallel).
-// Ported from tgstation/tgstation (code/datums/ai/_ai_bt_composites.dm).
 
 /// Base composite node. Holds an ordered list of child bt_node instances.
 /datum/bt_node/composite
@@ -168,10 +167,9 @@
 		legacy_subplan_sequence.children = children
 		children = list(legacy_subplan_sequence)
 
-/**
- * Parallel node: ticks ALL children every planning cycle, regardless of intermediate results.
- * Success and failure are determined by the configurable success_policy and failure_policy.
- */
+/// Run the first child and any other children that are due. The first child can
+/// decide the result on its own, or the node can combine results according to its
+/// success and failure settings.
 /datum/bt_node/composite/parallel
 	/// BT_PARALLEL_SUCCESS_CHILD_ONE: succeed when child 1 succeeds (default).
 	/// BT_PARALLEL_SUCCESS_ALL: succeed only when all children succeed.
@@ -187,22 +185,18 @@
 	var/list/secondary_ready_at = null
 	/// If TRUE, when child 1 finishes (non-RUNNING), all children 2+ are cancelled and the parallel returns child 1's result.
 	var/finish_on_primary = FALSE
-	/// vg: if TRUE, the delayed secondaries start at a spread phase instead of on
-	/// the first tick, and pick a new one after the parallel was not ticked for a
-	/// whole delay (its z level had no client, the pawn was pacified). Mobs woken
-	/// together then run their once-a-second target search on different passes.
+	/// Spread searches over several updates when mobs start or wake up together.
 	var/stagger_secondary = FALSE
-	/// TRUE once the first phase was picked. A plan cancel clears
-	/// secondary_ready_at; the secondaries then run on the next tick, as before.
+	/// Cancelling a plan clears the timers but keeps this flag so searches can resume
+	/// on the next update.
 	var/secondary_phase_seeded = FALSE
 	/// Children 2+ that returned RUNNING on their last tick (index -> TRUE).
 	/// finish_on_primary only has something to cancel in those: a child that
 	/// finished was reset when it finished, and one that was not ticked holds no
 	/// running state, so the other subtrees are not walked on every pass.
 	var/list/secondary_running = null
-	/// vg: if TRUE, a hostile pawn whose search_objects is on repeats the
-	/// secondaries every AI_ACTION_INTERVAL instead (its old Life() search rate);
-	/// with search_objects off the delay is repeat_secondary_delay again.
+	/// While a hostile mob looks for objects, wait at least two seconds between
+	/// searches.
 	var/object_search_rate = FALSE
 
 /// The repeat delay in force for the controller's pawn.

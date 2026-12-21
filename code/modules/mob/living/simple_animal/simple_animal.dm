@@ -198,8 +198,7 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 /mob/living/simple_animal/proc/use_idle_tree(tree_type)
 	return set_ai_tree(tree_type ? tree_type : bt_idle_tree())
 
-/// TRUE when this mob would take its random wander step now: the gates of the
-/// pre-port Life() wander. Life() and the tree's wander leaf share it.
+/// Life() and the tree share these checks for wandering.
 /mob/living/simple_animal/proc/can_wander()
 	if((client && !deny_client_move) || integratedpai || stop_automated_movement || !wander || anchored || ckey != null || (flags & INVULNERABLE))
 		return FALSE
@@ -220,13 +219,9 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 	wander_move(destination)
 	INVOKE_EVENT(src, /event/after_move)
 
-/// For mobs whose whole AI ran in the 2 s Life() tick before the port (bees,
-/// complex animals, the rampaging hog): TRUE on the controller pass where
-/// AI_ACTION_INTERVAL comes due, the pass on which the leaves take this
-/// interval's attack, bite, sting or dash. The old Life() wandered first and
-/// acted afterwards, in every state, so on that pass the random step (one per
-/// turns_per_move intervals, as before) is taken before anything else.
-/// Every caller in the same pass gets the same answer.
+/// Mobs that act every two seconds can wander before acting, even during combat.
+/// Share the result across actions so the mob only takes one wandering step per
+/// interval.
 /mob/living/simple_animal/proc/ai_action_due(seconds_per_tick)
 	if(!ai_action_interval)
 		ai_action_interval = new
@@ -252,8 +247,7 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 			icon_state = icon_living
 			src.resurrect()
 			stat = CONSCIOUS
-			// /event/death parks the AI controller; a lazarus injector (or any
-			// other revive that only refills health) must put it back to work.
+			// Death stops the AI. Restart it even when revival only restores health.
 			if(ai_controller && !client)
 				ai_controller.set_ai_status(AI_STATUS_ON)
 			animal_count[src.type]++//re-added to the count

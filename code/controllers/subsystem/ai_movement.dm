@@ -1,10 +1,5 @@
-// Steps AI movement paths on the world tick.
-//
-// Decisions run every 0.25 s (SSai_controllers) but a legacy walk() moved one
-// tile every move_to_delay world ticks. Spending a whole pass worth of steps inside
-// the planning tick made pawns jump several tiles at once, so movement lives in
-// this ticker subsystem instead: at most one step per controller per world tick,
-// at the adapter's get_step_interval() rate.
+// Take steps between decisions so each mob can move at its own speed without
+// jumping several tiles at once.
 
 var/datum/subsystem/ai_movement/SSai_movement
 /// Controllers with a live path in their movement adapter. Registered by

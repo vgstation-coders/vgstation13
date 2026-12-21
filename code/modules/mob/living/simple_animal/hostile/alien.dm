@@ -67,7 +67,7 @@ var/list/nest_locations = list()
 /mob/living/simple_animal/hostile/alien/use_hostile_tree()
 	return ..(bt_idle_hostile_work_tree(ranged = ranged_mode(), retreat_distance = retreat_distance ? retreat_distance : 0))
 
-/// Nest dragging used to live in Life(); it now runs from the idle-work leaf.
+/// Drag prey to the nest when idle.
 /mob/living/simple_animal/hostile/alien/ai_idle_work()
 	if(client)
 		return

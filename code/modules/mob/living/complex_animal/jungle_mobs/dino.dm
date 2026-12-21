@@ -19,7 +19,6 @@
 
 /mob/living/simple_animal/complex/dinosaur/complex_idle_action(seconds_per_tick)
 	..()
-	// The range() search runs every 2 s, as the old idle state did.
 	if(!ai_action_due(seconds_per_tick))
 		return
 	var/shouldwalk=FALSE
@@ -41,8 +40,7 @@
 	return ..()
 
 /mob/living/simple_animal/complex/dinosaur/complex_special_action(seconds_per_tick)
-	// Every 2 s, as the old special state: the range() search, then the stomp
-	// (four 0.5 s steps, one interval long).
+	// Check whether to keep stomping every two seconds.
 	if(!ai_action_due(seconds_per_tick))
 		return special_mode
 	var/shouldwalk=FALSE

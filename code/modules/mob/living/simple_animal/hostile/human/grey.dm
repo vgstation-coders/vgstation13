@@ -1080,8 +1080,7 @@
 /mob/living/simple_animal/hostile/humanoid/grey/leader/use_humanoid_tree()
 	return set_ai_tree(bt_grey_leader_tree(retreat_distance ? retreat_distance : 0))
 
-/// Psychic support used to run from Life(): heal a wounded trooper or drain one
-/// to heal the leader. Cooldowns are unchanged.
+/// Heal wounded soldiers or drain their health to heal the leader.
 /mob/living/simple_animal/hostile/humanoid/grey/leader/proc/psychic_support()
 	if(last_psychicrejuvenate + psychicrejuvenate_cooldown < world.time) // Can heal allies slightly
 		for(var/mob/living/simple_animal/hostile/humanoid/grey/soldier/S in view(src, psychic_range))
@@ -1092,8 +1091,6 @@
 				S.health+=30
 				last_psychicrejuvenate = world.time
 
-			// Tree-driven soldiers acquire their own targets; legacy GiveTarget
-			// propagation would flip them back to the legacy stance/movement.
 
 	if(last_psychicdrain + psychicdrain_cooldown < world.time) // Or drain health from them to heal himself
 		for(var/mob/living/simple_animal/hostile/humanoid/grey/soldier/S in view(src, psychic_range))
@@ -1105,8 +1102,6 @@
 				S.health-=75
 				last_psychicdrain = world.time
 
-			// Tree-driven soldiers acquire their own targets; legacy GiveTarget
-			// propagation would flip them back to the legacy stance/movement.
 
 /datum/bt_node/ai_behavior/grey_leader_psychic
 	time_between_perform = 2 SECONDS
