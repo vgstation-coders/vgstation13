@@ -27,3 +27,7 @@
 	TEST_ASSERT_EQUAL(get_area_of_type(/area), get_space_area(), "get_area_of_type(/area) isn't space")
 	var/area/A = get_area_of_type(/area/vault/spy_sat)
 	TEST_ASSERT_EQUAL(A.type, /area/vault/spy_sat, "get_area_of_type() found a subtype")
+
+	var/turf/moved = locate(vz.x_min, vz.y_min, vz.z())
+	moved.set_area(/area/vault/spy_sat)
+	TEST_ASSERT_EQUAL(moved.loc, A, "set_area() put a turf into a subtype")

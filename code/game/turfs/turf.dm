@@ -955,11 +955,8 @@ var/highest_player_entry = 0
 
 /turf/proc/set_area(area/A)
 	if(ispath(A))
-		var/path = A
-		A = locate(path)
-		if(!A)
-			A = new path
-	else if(!isarea(A))
+		A = get_area_of_type(A)
+	if(!isarea(A))
 		return FALSE
 
 	var/area/old_area = loc
