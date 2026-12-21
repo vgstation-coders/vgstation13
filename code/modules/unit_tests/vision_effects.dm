@@ -23,7 +23,6 @@
 	robot.dark_plane = allocate(/obj/abstract/screen/plane/dark) //Login() makes it, and nobody is connected.
 	for(var/hud_type in list(/datum/visioneffect/meson, /datum/visioneffect/thermal))
 		robot.apply_sensor_hud(hud_type)
-		robot.update_perception()
 		TEST_ASSERT_EQUAL(robot.dark_plane.alpha, 255, "[hud_type] left the dark dark for a cyborg.")
 
 		robot.unequip_sight()

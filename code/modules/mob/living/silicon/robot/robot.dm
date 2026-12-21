@@ -1108,6 +1108,7 @@
 	var/datum/visioneffect/V = new hud_type
 	sensor_huds += V
 	apply_hud(V)
+	update_perception() //Light up the dark now rather than on the next Life() tick.
 
 /mob/living/silicon/robot/proc/unequip_sight()
 	if(sensor_huds.len)
