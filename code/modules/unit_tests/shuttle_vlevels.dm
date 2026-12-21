@@ -13,6 +13,9 @@
 /datum/unit_test/shuttle_vlevels/forbidden_cargo/start()
 	var/datum/virtual_z/here = map.addVLevel(20)
 	var/datum/virtual_z/there = map.addVLevel(20)
+	if(here.z() != there.z()) // The first one took the last free place on its z-level
+		here = there
+		there = map.addVLevel(20)
 	TEST_ASSERT_EQUAL(here.z(), there.z(), "The test vLevels don't share a z-level")
 	var/turf/spot = centre(here)
 	var/area/old_area = spot.loc
