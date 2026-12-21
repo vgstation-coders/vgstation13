@@ -26,6 +26,9 @@
 #define MECH_READOUT_WARNING "#cc6600"
 #define MECH_READOUT_HEALTH "#339900"
 #define MECH_READOUT_CELL "#10679e"
+/// The tooltip line every spell master shows about moving it.
+#define SPELL_MASTER_DRAG_TOOLTIP "Click and drag while closed to move this around the screen"
+
 /obj/abstract/screen/movable/spell_master
 	name = "Spells"
 	icon = 'icons/mob/screen_spells.dmi'
@@ -66,7 +69,7 @@
 
 /obj/abstract/screen/movable/spell_master/MouseEntered(location,control,params)
 	//openToolTip(usr,src,params,title = name,content = "Click and drag while closed to move this around the screen")
-	usr.client?.tooltips.show(src, mouse=params, title=name, content="Click and drag while closed to move this around the screen")
+	usr.client?.tooltips.show(src, mouse=params, title=name, content=SPELL_MASTER_DRAG_TOOLTIP)
 
 /obj/abstract/screen/movable/spell_master/MouseExited()
 	usr.client?.tooltips.hide()
@@ -380,6 +383,40 @@
 	if(mech.cell.maxcharge <= 0)
 		return 0
 	return clamp(100 * mech.cell.charge / mech.cell.maxcharge, 0, 100)
+/// Whole percentage for the tooltip: the nearest whole number, except that a value above 0 never
+/// shows less than 1% (a gauge that draws a row must not read 0%) and a value below 100 never
+/// shows more than 99% (100% is only for a value that is really full).
+/obj/abstract/screen/movable/spell_master/mech/proc/readout_whole_percent(percent)
+	if(percent <= 0)
+		return 0
+	if(percent >= 100)
+		return 100
+	return clamp(floor(percent + 0.5), 1, 99)
+
+/// What the tooltip of the master says about the two gauges, using the same exact percentages the
+/// gauges draw. Null when there is no linked mech or the viewer is not its pilot, so the normal
+/// tooltip is used. Lines are joined with <br> like the spell tooltips.
+/obj/abstract/screen/movable/spell_master/mech/proc/mech_readout_tooltip(mob/user)
+	var/obj/mecha/mech = get_linked_mech()
+	if(!mech || QDELETED(mech) || !is_current_mech_pilot(user))
+		return null
+	var/cell_percent = readout_cell_percent(mech)
+	var/dat = "Left bar: integrity [readout_whole_percent(readout_integrity_percent(mech))]%"
+	if(isnull(cell_percent))
+		dat += "<br>Right bar: no power cell"
+	else
+		dat += "<br>Right bar: power [readout_whole_percent(cell_percent)]%"
+	dat += "<br>[SPELL_MASTER_DRAG_TOOLTIP]"
+	return dat
+
+/// The tooltip is built when the mouse enters, so it does not refresh while the mouse stays over
+/// the button (the same as the spell buttons).
+/obj/abstract/screen/movable/spell_master/mech/MouseEntered(location,control,params)
+	var/tooltip = mech_readout_tooltip(usr)
+	if(isnull(tooltip))
+		return ..()
+	usr.client?.tooltips.show(src, mouse=params, title=name, content=tooltip)
+
 /obj/abstract/screen/movable/spell_master/mech/proc/refresh_action_readout()
 	if(!showing)
 		return

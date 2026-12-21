@@ -1533,6 +1533,101 @@
 	M.cell.charge = M.cell.maxcharge
 	M.Exited(pilot)
 	D.detach()
+/// The tooltip of the Mech Modules master explains the two gauges with the exact percentages they
+/// draw, written as whole numbers. Without a mech or for anyone but the pilot it is the normal one.
+/datum/unit_test/mecha_master_readout_tooltip/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/abstract/screen/movable/spell_master/mech/master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
+		master = candidate
+	if(!master)
+		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
+		return
+	var/hint = "<br>Click and drag while closed to move this around the screen"
+	M.cell.maxcharge = 30000
+
+	// Full health and a full cell.
+	M.health = initial(M.health)
+	M.cell.charge = M.cell.maxcharge
+	var/expected = "Left bar: integrity 100%<br>Right bar: power 100%[hint]"
+	if(master.mech_readout_tooltip(pilot) != expected)
+		TEST_FAIL("The full tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
+	if(master.name != "Mech Modules")
+		TEST_FAIL("The master is called [master.name], not Mech Modules.")
+
+	// 60% health and 60% charge.
+	M.health = initial(M.health) * 0.6
+	M.cell.charge = M.cell.maxcharge * 0.6
+	expected = "Left bar: integrity 60%<br>Right bar: power 60%[hint]"
+	if(master.mech_readout_tooltip(pilot) != expected)
+		TEST_FAIL("The 60/60 tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
+
+	// A charge that draws one row must not read 0%, and a value just below full must not read 100%.
+	M.cell.charge = M.cell.maxcharge * 0.005
+	M.health = initial(M.health) * 0.996
+	expected = "Left bar: integrity 99%<br>Right bar: power 1%[hint]"
+	if(master.mech_readout_tooltip(pilot) != expected)
+		TEST_FAIL("The 99.6% health and 0.5% charge tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
+	M.cell.charge = M.cell.maxcharge * 0.996
+	M.health = initial(M.health) * 0.005
+	expected = "Left bar: integrity 1%<br>Right bar: power 99%[hint]"
+	if(master.mech_readout_tooltip(pilot) != expected)
+		TEST_FAIL("The 0.5% health and 99.6% charge tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
+	// Rounded to the nearest whole number in between (60.7 to 61, 59.4 to 59), and an empty cell or a wrecked chassis reads 0%.
+	M.health = initial(M.health) * 0.607
+	M.cell.charge = M.cell.maxcharge * 0.594
+	expected = "Left bar: integrity 61%<br>Right bar: power 59%[hint]"
+	if(master.mech_readout_tooltip(pilot) != expected)
+		TEST_FAIL("The 60.7% health and 59.4% charge tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
+	M.health = -initial(M.health)
+	M.cell.charge = 0
+	expected = "Left bar: integrity 0%<br>Right bar: power 0%[hint]"
+	if(master.mech_readout_tooltip(pilot) != expected)
+		TEST_FAIL("The empty tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
+	M.health = initial(M.health)
+
+	// No cell, and a deleted cell.
+	var/obj/item/weapon/cell/saved_cell = M.cell
+	M.cell = null
+	expected = "Left bar: integrity 100%<br>Right bar: no power cell[hint]"
+	if(master.mech_readout_tooltip(pilot) != expected)
+		TEST_FAIL("The no-cell tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
+	var/obj/item/weapon/cell/deleted_cell = allocate(/obj/item/weapon/cell, T)
+	M.cell = deleted_cell
+	qdel(deleted_cell)
+	if(master.mech_readout_tooltip(pilot) != expected)
+		TEST_FAIL("The deleted-cell tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
+	M.cell = saved_cell
+	M.cell.charge = M.cell.maxcharge
+
+	// Not the pilot, or no mech: the normal tooltip is used (the proc gives nothing).
+	if(!isnull(master.mech_readout_tooltip(bystander)) || !isnull(master.mech_readout_tooltip(null)))
+		TEST_FAIL("A viewer who is not the pilot got the readout tooltip.")
+	var/spell/mech/mech_spell = D.linked_spell
+	var/obj/mecha/saved_mech = mech_spell.linked_mech
+	mech_spell.linked_mech = null
+	if(!isnull(master.mech_readout_tooltip(pilot)))
+		TEST_FAIL("A master with no linked mech gave the readout tooltip.")
+	mech_spell.linked_mech = saved_mech
+	M.occupant = null
+	if(!isnull(master.mech_readout_tooltip(pilot)))
+		TEST_FAIL("A mech without a pilot gave the readout tooltip.")
+	M.occupant = pilot
+
+	// Only the mech master has the readout tooltip; other spell masters keep theirs.
+	var/obj/abstract/screen/movable/spell_master/genetic/other = new /obj/abstract/screen/movable/spell_master/genetic()
+	if(hascall(other, "mech_readout_tooltip") || !hascall(master, "mech_readout_tooltip"))
+		TEST_FAIL("The readout tooltip is not limited to the Mech Modules master.")
+	qdel(other)
+
+	M.cell.maxcharge = initial(M.cell.maxcharge)
+	M.Exited(pilot)
+	D.detach()
 /datum/unit_test/mecha_master_readout_lifecycle/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
