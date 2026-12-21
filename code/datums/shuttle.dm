@@ -350,6 +350,23 @@
 		transit_port = D
 	return D
 
+//Swaps the transit area we were given for a bigger one if we've since grown by more than the empty space around us in it
+/datum/shuttle/proc/refit_transit_area()
+	var/datum/virtual_z/vz = transit_port?.get_virtual_z()
+	if(!vz || vz.linked_shuttle != src || moving || current_port == transit_port)
+		return
+	var/list/size = get_size()
+	if(!size)
+		return
+	var/turned = transit_port.dir != linked_port.dir && transit_port.dir != turn(linked_port.dir, 180) //We'd turn sideways to fit it
+	var/room_x = (turned ? vz.size_y : vz.size_x) - get_transit_buffer()
+	var/room_y = (turned ? vz.size_x : vz.size_y) - get_transit_buffer()
+	if(size[1] <= room_x && size[2] <= room_y)
+		return
+	var/obj/docking_port/destination/transit/old_port = transit_port
+	set_transit_dock(generate_transit_area(src))
+	qdel(old_port)
+
 /datum/shuttle/proc/can_move()
 	if(lockdown)
 		return 0
@@ -357,7 +374,11 @@
 		return 1
 
 //Checks the shuttle for any offending atoms
-/datum/shuttle/proc/forbid_movement()
+//Something aboard that mustn't leave our vlevel, if we'd leave it by going to D
+/datum/shuttle/proc/forbid_movement(obj/docking_port/D)
+	var/datum/virtual_z/destination_port_vz = D.get_virtual_z()
+	if(destination_port_vz == linked_port.get_virtual_z())
+		return 0
 	var/atom/A
 	for(var/area/shuttle_area in linked_areas)
 		A = shuttle_area.contains_atom_from_list(cant_leave_zlevel) //code/game/atoms.dm, 243
@@ -365,7 +386,6 @@
 			return A
 	for(var/area/shuttle_area in linked_areas)
 		for(var/mob/living/M in get_contents_in_object(shuttle_area, /mob/living))
-			var/datum/virtual_z/destination_port_vz = destination_port.get_virtual_z()
 			if(M.locked_to_v && M.locked_to_v != destination_port_vz)
 				return M
 	return 0
@@ -513,9 +533,9 @@
 			cancel_flight()
 			docking_flight_aborted(D)
 			return
-		//If moving to another zlevel, check for items which can't leave the zlevel (nuke disk, primarily)
-		if(linked_port.z != D.z)
-			var/atom/A = forbid_movement()
+		//If moving to another vlevel, check for items which can't leave this one (nuke disk, primarily)
+		if(D.get_virtual_z() != linked_port.get_virtual_z())
+			var/atom/A = forbid_movement(D)
 			if( A )
 				if(cant_leave_zlevel[A.type])
 					if(broadcast)
@@ -534,7 +554,6 @@
 				return
 			for(var/atom/movable/AA in shuttle_contents())
 				INVOKE_EVENT(AA, /event/v_transition, "user" = AA, "to_v" = D.get_virtual_z(), "from_v" = linked_port.get_virtual_z())
-		if(D.get_virtual_z() != linked_port.get_virtual_z())
 			var/datum/virtual_z/to_v = D.get_virtual_z()
 			var/datum/virtual_z/from_v = linked_port.get_virtual_z()
 			for(var/atom/movable/AA in shuttle_contents())
@@ -1128,6 +1147,10 @@
 		if(!destroy_everything && !A.shuttle_can_crush) //Breaking blueprint areas and space is fine, breaking the station is not. Breaking randomly generated vaults is fine, in case they spawn in a bad spot!
 			message_admins("<span class='notice'>WARNING: [src.name] ([src.type]) attempted to destroy [A] ([A.type]).</span> If you want [src.name] to be able to move freely and destroy areas, change its \"destroy_everything\" variable to 1.")
 			return
+		//A hull that has grown (see the blueprints' extend_shuttle()) can stick out of the vlevel it was given, into the one next to it
+		if(new_turf.v && new_center.v && new_turf.v != new_center.v)
+			message_admins("<span class='notice'>WARNING: [src.name] ([src.type]) doesn't fit in [new_center.v.name] and would run into [new_turf.v.name]. It will not be moved.</span>")
+			return
 		//If any of the new turfs are in the moved shuttle's current area, EMERGENCY ABORT (this leads to the shuttle destroying itself & potentially gibbing everybody inside)
 		if(our_own_turfs["[new_x];[new_y];[new_center.z]"])
 			warning("Shuttle ([src.name]; [src.type]) has attempted to move to a location which overlaps with its current position. Offending turf: [new_x];[new_y];[new_center.z]")
@@ -1414,7 +1437,6 @@
 //Planetary landing zone datum
 /datum/landing_zone
 	var/list/turf/turf_list = list()
-	var/list/saved_turf_data = list() // Saves original turf types/appearance for restoration on departure
 	var/datum/weakref/shuttle_ref
 	var/datum/weakref/planet_ref
 	var/datum/virtual_z/vz
@@ -1481,11 +1503,10 @@
 	if(planet.default_baseturf)
 		docking_port.base_turf_type = planet.default_baseturf
 
-	// Save original turf data so we can restore it when the shuttle departs
-	for(var/turf/T in turf_list)
-		saved_turf_data["[T.x],[T.y]"] = list("type" = T.type, "icon" = T.icon, "icon_state" = T.icon_state, "dir" = T.dir)
-
 /datum/landing_zone/proc/update_turfs()
+	if(!vz || !min_x) // New() failed before it had a spot
+		turf_list = list()
+		return
 	turf_list = block(locate(min_x, min_y, vz.z()), locate(max_x, max_y, vz.z()))
 
 //Picks a spot for the shuttle's bottom left corner, at least LANDING_ZONE_EDGE_BUFFER turfs from the vlevel's edges (fewer on a
@@ -1686,20 +1707,8 @@
 	vz?.add_daylight_turfs(turf_list)
 
 /datum/landing_zone/proc/is_corner_turf(var/turf/T)
-	if(!turf_list.len || !T)
+	if(!T)
 		return FALSE
-
-	var/min_x = world.maxx
-	var/max_x = 0
-	var/min_y = world.maxy
-	var/max_y = 0
-
-	for(var/turf/check in turf_list)
-		if(check.x < min_x) min_x = check.x
-		if(check.x > max_x) max_x = check.x
-		if(check.y < min_y) min_y = check.y
-		if(check.y > max_y) max_y = check.y
-
 	return (T.x == min_x || T.x == max_x) && (T.y == min_y || T.y == max_y)
 
 /datum/landing_zone/Destroy()
@@ -1708,7 +1717,6 @@
 		qdel(docking_port)
 		docking_port = null
 	turf_list = null
-	saved_turf_data = null
 	shuttle_ref = null
 	planet_ref = null
 	return ..()
