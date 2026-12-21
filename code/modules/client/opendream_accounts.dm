@@ -167,6 +167,15 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 /datum/opendream_accounts/proc/code_signature(key, minute)
 	return copytext(md5("[secret]|[key]|[num2text(minute, 10)]|[secret]"), 1, 13)
 
+// When the player's account was made, as YYYY-MM-DD, or null if that isn't known. byond_date is what byond.com's page for
+// their key gave. It's only theirs if they proved the key is, and isn't a date if there's no such page.
+/datum/opendream_accounts/proc/joined_date(client/player, byond_date)
+	var/list/rows = ready() && query("SELECT 1 FROM opendream_accounts WHERE user_id = ? AND kind = ?", list(player.opendream_user_id, ACCOUNT_KEY_BYOND))
+	if(!length(rows))
+		return player.opendream_account_created
+	var/static/regex/date = regex(@"^\d{4}-\d{2}-\d{2}$")
+	return istext(byond_date) && date.Find(byond_date) ? byond_date : null
+
 // Takes away the account's BYOND key. FALSE if the table can't be written.
 /datum/opendream_accounts/proc/unlink(user_id)
 	return ready() && query("DELETE FROM opendream_accounts WHERE user_id = ? AND kind = ?", list(user_id, ACCOUNT_KEY_BYOND))
