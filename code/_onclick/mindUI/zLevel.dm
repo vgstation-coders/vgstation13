@@ -49,10 +49,7 @@
 	if(!istype(z_to_show))
 		return
 	// Determine viewer's current vLevel for highlighting
-	var/datum/virtual_z/viewer_vz = null
-	var/mob/M = mind.current
-	if(M)
-		viewer_vz = vz_at_loc(M.x, M.y, M.z)
+	var/datum/virtual_z/viewer_vz = mind.current?.get_virtual_z()
 	for(var/datum/virtual_z/vz in z_to_show.virtual_z_levels)
 		AddElement(new /obj/abstract/mind_ui_element/hoverable/virtual_z_display(null, src, vz, vz == viewer_vz))
 

@@ -455,7 +455,7 @@
 						to_chat(usr, "<span class='warning'>Shuttle has no linked area!</span>")
 						return FALSE
 
-					var/datum/encounter/enc = SSmapping.generate_scanner_encounter(chosen_shuttle)
+					var/datum/encounter/enc = SSmapping.generate_scanner_encounter(chosen_shuttle, announce = FALSE)
 					if(enc)
 						log_admin("[key_name(usr)] generated encounter '[enc.encounter_name]' for shuttle '[shuttle_choice]' (vZ: [enc.v.id]).")
 						message_admins("<span class='notice'>[key_name_admin(usr)] generated encounter '[enc.encounter_name]' for shuttle '[shuttle_choice]' (vZ: [enc.v.id]).</span>", 1)

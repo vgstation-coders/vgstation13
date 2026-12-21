@@ -655,9 +655,13 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
  * 1-3 vaults in the remaining space. Docking ports are created on demand via
  * [/datum/encounter/proc/get_shuttle_docking_port].
  *
+ * Arguments:
+ * * shuttle - The shuttle to reserve a landing area for
+ * * announce - Whether to announce the discovery to the crew, as when a scanner finds it
+ *
  * Returns the encounter datum, or null on failure
  */
-/datum/subsystem/mapping/proc/generate_scanner_encounter(datum/shuttle/shuttle = null)
+/datum/subsystem/mapping/proc/generate_scanner_encounter(datum/shuttle/shuttle = null, announce = TRUE)
 	var/enc_size = ENCOUNTER_ZONE_SIZE
 
 	var/datum/virtual_z/encounter_vz = map.addVLevel(enc_size, enc_size)
@@ -777,7 +781,8 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	SSovermap?.on_encounter_generated(enc)
 
 	message_admins("Generated encounter '[enc.encounter_name]' at v-level [encounter_vz.id] ([enc_size]x[enc_size]) with [vaults_placed] vault(s).")
-	captain_announce("Deep space scanners have detected a new anomaly: [enc.encounter_name].")
+	if(announce)
+		captain_announce("Deep space scanners have detected a new anomaly: [enc.encounter_name].")
 
 	return enc
 
