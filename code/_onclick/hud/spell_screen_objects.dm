@@ -12,6 +12,9 @@
 #define MECH_READOUT_CELL_X 28
 #define MECH_READOUT_BAR_BOTTOM 5
 #define MECH_READOUT_BAR_TOP 27
+/// The readout is drawn on a fully transparent 32x32 canvas.
+#define MECH_READOUT_CANVAS_ICON 'icons/effects/32x32.dmi'
+#define MECH_READOUT_CANVAS_STATE "blank"
 #define MECH_READOUT_CELL_SEGMENTS 3
 #define MECH_READOUT_CELL_SEGMENT_HEIGHT 5
 #define MECH_READOUT_CELL_GAP 2
@@ -307,7 +310,8 @@
 		clear_mech_readout()
 		return
 
-	// Left bar: health, a continuous fill from the bottom up.
+	// Left bar: health, a continuous fill from the bottom up. The colours compare the exact
+	// percentage; only the final row count is rounded, and any health at all shows one row.
 	var/bar_height = MECH_READOUT_BAR_TOP - MECH_READOUT_BAR_BOTTOM + 1
 	var/integrity = readout_integrity_percent(mech)
 	var/integrity_color = integrity <= MECH_READOUT_HEALTH_CRITICAL ? MECH_READOUT_CRITICAL : integrity <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
@@ -320,7 +324,8 @@
 	var/segments = 0
 	var/segment_color = MECH_READOUT_CELL
 	if(!isnull(cell_percent))
-		// Rounded to the nearest segment, but any charge at all lights the first one.
+		// The colours compare the exact percentage. Only the segment count is rounded, to the
+		// nearest segment, but any charge at all lights the first one.
 		segments = clamp(floor(MECH_READOUT_CELL_SEGMENTS * cell_percent / 100 + 0.5), 0, MECH_READOUT_CELL_SEGMENTS)
 		if(cell_percent > 0 && !segments)
 			segments = 1
@@ -335,7 +340,7 @@
 			mech_readout_shown = TRUE
 		return
 
-	var/icon/readout = icon('icons/mecha/mech_action_overlay.dmi', "blank")
+	var/icon/readout = icon(MECH_READOUT_CANVAS_ICON, MECH_READOUT_CANVAS_STATE)
 	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_HEALTH_X - 1, MECH_READOUT_BAR_BOTTOM - 1, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH, MECH_READOUT_BAR_TOP + 1)
 	readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_HEALTH_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_TOP)
 	if(filled)
@@ -357,22 +362,22 @@
 	overlays += mech_readout_icon
 	mech_readout_shown = TRUE
 
-/// Chassis integrity as the existing get_health() percentage, clamped for the rail.
+/// Chassis integrity as the existing get_health() percentage (not rounded), clamped to 0..100.
 /// Null when there is no chassis to read; a real 0% is still a number.
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_integrity_percent(obj/mecha/mech)
 	if(!mech || QDELETED(mech))
 		return null
-	return clamp(round(mech.get_health()), 0, 100)
+	return clamp(mech.get_health(), 0, 100)
 
-/// Charge of the installed cell as a percentage (to 0.01), or null when there is no usable
-/// installed cell. It uses the exact charge ratio, because cell.percent() rounds down and
+/// Charge of the installed cell as an exact percentage (not rounded), or null when there is no
+/// usable installed cell. It uses the exact charge ratio, because cell.percent() rounds down and
 /// would show a nearly empty cell as empty. A cell with no capacity reads 0.
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_cell_percent(obj/mecha/mech)
 	if(!mech || QDELETED(mech) || !mech.cell || QDELETED(mech.cell))
 		return null
 	if(mech.cell.maxcharge <= 0)
 		return 0
-	return clamp(round(100 * mech.cell.charge / mech.cell.maxcharge, 0.01), 0, 100)
+	return clamp(100 * mech.cell.charge / mech.cell.maxcharge, 0, 100)
 /obj/abstract/screen/movable/spell_master/mech/proc/refresh_action_readout()
 	if(!showing)
 		return
@@ -401,12 +406,17 @@
 		return
 	update_mech_readout()
 
-/// Module buttons take their cooldown fill from the chassis cooldown on every redraw.
+/// Module buttons take their cooldown fill from the chassis cooldown on every redraw. A button is also
+/// redrawn when its cooldown length changed since it was drawn (cooling to ready, ready to busy),
+/// because a plain refresh skips a button whose fill is unchanged, and a button that goes back to
+/// ready has a fill of 0 just like one that has only just started cooling.
 /obj/abstract/screen/movable/spell_master/mech/update_spells(forced = 0, mob/user)
 	for(var/obj/abstract/screen/spell/spell_button in spell_objects)
 		var/spell/mech/mech_spell = spell_button.spell
 		if(istype(mech_spell))
 			mech_spell.sync_equipment_cooldown()
+			if(spell_button.last_charge_max != mech_spell.charge_cooldown_max)
+				spell_button.update_charge(TRUE)
 	..()
 
 /obj/abstract/screen/movable/spell_master/mech/toggle_open(var/forced_state = 0)
@@ -446,6 +456,7 @@
 	icon_state = "wiz_spell_base"
 	var/spell_base = "wiz"
 	var/last_charge = 0 //not a time, but the last remembered charge value
+	var/last_charge_max = 0 //the cooldown length the button was last drawn with
 	globalscreen = 1
 	var/spell/spell = null
 	var/handle_icon_updates = 0
@@ -514,6 +525,7 @@
 	overlays += spell_icon
 
 	last_charge = spell.charge_counter
+	last_charge_max = spell.charge_cooldown_max
 
 	overlays -= image(icon = icon, icon_state = "silence")
 	if(spell.silenced)

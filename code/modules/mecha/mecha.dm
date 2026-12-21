@@ -91,6 +91,7 @@
 
 	var/list/equipment = new
 	var/list/equipment_cooldowns = list() //assoc list of equipment type -> world.time its cooldown ends
+	var/list/equipment_cooldown_lengths = list() //assoc list of equipment type -> length in deciseconds of its last cooldown
 	var/obj/item/mecha_parts/mecha_equipment/selected
 	var/max_equip = 3 //The maximum amount of equipment this mecha an hold at one time.
 
@@ -290,8 +291,13 @@
 		return 0
 	return max(0, ready_at - world.time)
 
+/// Length in deciseconds of the last cooldown started for this equipment type (0 if none).
+/obj/mecha/proc/get_equipment_cooldown_length(equip_type)
+	return equipment_cooldown_lengths["[equip_type]"] || 0
+
 /obj/mecha/proc/start_equipment_cooldown(equip_type, duration)
 	equipment_cooldowns["[equip_type]"] = world.time + duration
+	equipment_cooldown_lengths["[equip_type]"] = duration
 
 /obj/mecha/proc/get_equipment_by_category()
 	var/list/categories = list(

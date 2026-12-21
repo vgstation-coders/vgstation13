@@ -1110,6 +1110,17 @@
 			return "[x1] or [x2],[py]"
 	return null
 
+/// The readout is drawn on a canvas that is 32x32 and transparent at every pixel.
+/datum/unit_test/mecha_readout_canvas/start()
+	var/icon/canvas = icon(MECH_READOUT_CANVAS_ICON, MECH_READOUT_CANVAS_STATE)
+	if(canvas.Width() != WORLD_ICON_SIZE || canvas.Height() != WORLD_ICON_SIZE)
+		TEST_FAIL("The readout canvas is [canvas.Width()]x[canvas.Height()], not [WORLD_ICON_SIZE]x[WORLD_ICON_SIZE].")
+		return
+	for(var/py in 1 to WORLD_ICON_SIZE)
+		for(var/px in 1 to WORLD_ICON_SIZE)
+			if(canvas.GetPixel(px, py))
+				TEST_FAIL("The readout canvas is not transparent at [px],[py].")
+				return
 /datum/unit_test/mecha_master_readout_health/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
@@ -1189,7 +1200,7 @@
 
 	// 25%: critical red, filled from the bottom up (23 rows x 25% = 5.75, drawn as 5 rows).
 	M.health = initial(M.health) * 0.25
-	if(master.readout_integrity_percent(M) != 25)
+	if(!unit_test_mecha_near(master.readout_integrity_percent(M), 25))
 		TEST_FAIL("25% health was not read as 25% integrity.")
 	master.update_mech_readout()
 	readout = master.mech_readout_icon
@@ -1205,7 +1216,7 @@
 
 	// 50%: warning colour, 23 rows x 50% = 11.5, drawn as 11 rows. 26% is still warning.
 	M.health = initial(M.health) * 0.5
-	if(master.readout_integrity_percent(M) != 50)
+	if(!unit_test_mecha_near(master.readout_integrity_percent(M), 50))
 		TEST_FAIL("50% health was not read as 50% integrity.")
 	master.update_mech_readout()
 	var/health_fill = unit_test_mecha_bar_fill(master.mech_readout_icon, 3, "#ffc477")
@@ -1228,6 +1239,24 @@
 	if(unit_test_mecha_bar_fill(master.mech_readout_icon, 3, "#ff5f5a") < 1)
 		TEST_FAIL("A tiny non-zero health value did not show at least 1 row.")
 
+	// The exact percentage decides the colour and the last row, not a rounded one.
+	// 152/300 is 50.67%, above the 50% warning limit, so it is green (rounded down it would be 50%).
+	M.health = initial(M.health) * 152 / 300
+	master.update_mech_readout()
+	if(unit_test_mecha_hex(master.mech_readout_icon, 3, 5) != "#5ee06a")
+		TEST_FAIL("152/300 health (50.67%) is not green.")
+	// 76/300 is 25.33%, above the 25% critical limit, so it is the warning colour.
+	M.health = initial(M.health) * 76 / 300
+	master.update_mech_readout()
+	if(unit_test_mecha_hex(master.mech_readout_icon, 3, 5) != "#ffc477")
+		TEST_FAIL("76/300 health (25.33%) is not the warning colour.")
+	// 2/300 is 0.67%, which rounds to 0%, but any health at all still shows one critical row.
+	M.health = initial(M.health) * 2 / 300
+	if(!(master.readout_integrity_percent(M) > 0))
+		TEST_FAIL("2/300 health was read as empty.")
+	master.update_mech_readout()
+	if(unit_test_mecha_bar_fill(master.mech_readout_icon, 3, "#ff5f5a") != 1)
+		TEST_FAIL("2/300 health does not show exactly one critical row.")
 	M.health = initial(M.health) * 2
 	if(master.readout_integrity_percent(M) != 100)
 		TEST_FAIL("Integrity above full health was not clamped to 100%.")
@@ -1337,6 +1366,35 @@
 		outline_break = unit_test_mecha_outline_break(readout, 27, 31)
 		if(outline_break)
 			TEST_FAIL("A [case[1]]% cell's outline is broken at [outline_break].")
+	// The exact charge decides the colour and the first segment, not a rounded percentage.
+	var/saved_maxcharge = M.cell.maxcharge
+	M.cell.maxcharge = 30000
+	// 1/30000 is 0.003%, which rounds to 0%, but any charge at all lights one critical segment.
+	M.cell.charge = 1
+	if(!(master.readout_cell_percent(M) > 0))
+		TEST_FAIL("A cell with 1/30000 charge was read as empty.")
+	master.update_mech_readout()
+	if(unit_test_mecha_cell_segments(master.mech_readout_icon, "#ff5f5a") != 1)
+		TEST_FAIL("A cell with 1/30000 charge does not light one critical segment.")
+	// Exactly 15% is critical; 15.01% is the warning colour (rounded it would be critical).
+	M.cell.charge = 4500
+	master.update_mech_readout()
+	if(unit_test_mecha_cell_segments(master.mech_readout_icon, "#ff5f5a") != 1)
+		TEST_FAIL("A cell with exactly 15% charge is not critical.")
+	M.cell.charge = 4503
+	master.update_mech_readout()
+	if(unit_test_mecha_cell_segments(master.mech_readout_icon, "#ffc477") != 1)
+		TEST_FAIL("A cell with 15.01% charge is not the warning colour.")
+	// Exactly 50% is the warning colour; 50.01% is blue (rounded it would be warning).
+	M.cell.charge = 15000
+	master.update_mech_readout()
+	if(unit_test_mecha_cell_segments(master.mech_readout_icon, "#ffc477") != 2)
+		TEST_FAIL("A cell with exactly 50% charge is not two warning segments.")
+	M.cell.charge = 15003
+	master.update_mech_readout()
+	if(unit_test_mecha_cell_segments(master.mech_readout_icon, "#4fb3ff") != 2)
+		TEST_FAIL("A cell with 50.01% charge is not two blue segments.")
+	M.cell.maxcharge = saved_maxcharge
 	// 60%: two segments up to row 18, track colour from row 21.
 	M.cell.charge = M.cell.maxcharge * 0.6
 	master.update_mech_readout()
@@ -1666,10 +1724,18 @@
 		qdel(button)
 	M.Exited(pilot)
 
-/// Redraws every module button the way a pilot's Life tick does, then returns the
-/// button's icon_state and its number of overlays.
+/// Forces a full redraw of every button on the master (which a pilot's Life tick does not do),
+/// then returns the button's icon_state and its number of overlays.
 /proc/unit_test_mecha_button_state(var/obj/abstract/screen/spell/button)
 	button.spellmaster.update_spells(TRUE)
+	return list(button.icon_state, button.overlays.len)
+
+/// Redraws the buttons the way a pilot's Life tick does: a plain refresh with icon updates on,
+/// which skips a button when nothing it shows has changed. Returns the button's icon_state and
+/// its number of overlays.
+/proc/unit_test_mecha_button_life_state(var/obj/abstract/screen/spell/button)
+	button.handle_icon_updates = TRUE
+	button.spellmaster.update_spells(FALSE)
 	return list(button.icon_state, button.overlays.len)
 
 /// TRUE when two cooldown values are equal apart from the float error of world.time.
@@ -1720,7 +1786,10 @@
 		TEST_FAIL("A quarter of the way through, the button shows [S.charge_counter] of [S.charge_cooldown_max], not 10 of 40.")
 	if(quarter_state[1] != "mech_spell_base" || quarter_state[2] != ready_overlays + 1)
 		TEST_FAIL("A quarter of the way through, the button does not show the base icon with a partial fill ([quarter_state[1]], [quarter_state[2]] overlays).")
+	// Read straight after the cast, before anything recalculates the fill.
 	S.take_charge(pilot, 0)
+	if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40))
+		TEST_FAIL("Casting a cooling button reset its fill to [S.charge_counter] of [S.charge_cooldown_max].")
 	unit_test_mecha_button_state(button)
 	if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40))
 		TEST_FAIL("Casting a cooling button changed its fill to [S.charge_counter] of [S.charge_cooldown_max].")
@@ -1802,6 +1871,10 @@
 		TEST_FAIL("A busy module does not show the empty base button ([busy_state[1]], [busy_state[2]] overlays, counter [S.charge_counter]).")
 	if(!S.cast_check(0, pilot))
 		TEST_FAIL("A busy module button refused a click.")
+	// The tooltip says busy and does not invent a cooldown time.
+	var/busy_tip = S.generate_tooltip()
+	if(findtext(busy_tip, "Cooldown") || !findtext(busy_tip, "Busy"))
+		TEST_FAIL("The tooltip of a busy module is [busy_tip], not one that says busy with no cooldown time.")
 	sleep(10)
 	var/list/later_state = unit_test_mecha_button_state(button)
 	if(later_state[1] != "mech_spell_base" || later_state[2] != ready_overlays || !unit_test_mecha_near(S.charge_counter, 0))
@@ -1817,6 +1890,9 @@
 	E.start_cooldown()
 	unit_test_mecha_set_remaining(M, E, 30)
 	var/list/fill_state = unit_test_mecha_button_state(button)
+	var/timed_tip = S.generate_tooltip()
+	if(!findtext(timed_tip, "Cooldown: 4 second") || findtext(timed_tip, "Busy"))
+		TEST_FAIL("The tooltip of a module with a timed cooldown is [timed_tip], not one with its 4 second cooldown.")
 	if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40) || fill_state[2] != ready_overlays + 1)
 		TEST_FAIL("A timed cooldown after busy shows [S.charge_counter] of [S.charge_cooldown_max] ([fill_state[2]] overlays), not a 10 of 40 fill.")
 	unit_test_mecha_set_remaining(M, E, 0)
@@ -1873,15 +1949,15 @@
 	if(other_button.icon_state != "mech_spell_ready" || !unit_test_mecha_near(other.linked_spell.charge_counter, 0) || !unit_test_mecha_near(other.linked_spell.charge_cooldown_max, 0))
 		TEST_FAIL("A module of another type changed while a different type was cooling.")
 
-	// A module of the same type attached mid-cooldown picks up what is left of the cooldown.
+	// A module of the same type attached mid-cooldown shows the same fill as the others: 10 of 40.
 	var/obj/item/mecha_parts/mecha_equipment/third = allocate(/obj/item/mecha_parts/mecha_equipment, M)
 	var/spell/mech/third_spell = third.linked_spell
 	if(!third_spell?.connected_button)
 		TEST_FAIL("The late module has no linked spell button.")
 		return
 	unit_test_mecha_button_state(third_spell.connected_button)
-	if(third_spell.connected_button.icon_state != "mech_spell_base" || !unit_test_mecha_near(third_spell.charge_cooldown_max, 30) || !unit_test_mecha_near(third_spell.charge_counter, 0))
-		TEST_FAIL("A module attached mid-cooldown shows [third_spell.charge_counter] of [third_spell.charge_cooldown_max], not the remaining 30.")
+	if(third_spell.connected_button.icon_state != "mech_spell_base" || !unit_test_mecha_near(third_spell.charge_cooldown_max, 40) || !unit_test_mecha_near(third_spell.charge_counter, 10) || third_spell.connected_button.overlays.len != ready_overlays + 1)
+		TEST_FAIL("A module attached mid-cooldown shows [third_spell.charge_counter] of [third_spell.charge_cooldown_max], not the same 10 of 40 fill as the others.")
 
 	// The scheduled refresh puts every module of the type back to ready together, with no
 	// other redraw. The deadline is moved to just before the refresh runs.
@@ -1922,16 +1998,68 @@
 	E.detach()
 	if(!QDELETED(S) || !isnull(E.linked_spell))
 		TEST_FAIL("Detaching a cooling module did not delete its spell.")
-	unit_test_mecha_button_state(sibling_spell.connected_button)
+	unit_test_mecha_button_life_state(sibling_spell.connected_button)
 	if(!unit_test_mecha_near(sibling_spell.charge_counter, 10) || !unit_test_mecha_near(sibling_spell.charge_cooldown_max, 40))
 		TEST_FAIL("A same-type module shows [sibling_spell.charge_counter] of [sibling_spell.charge_cooldown_max] after the other was detached, not 10 of 40.")
 	// The detached module's own refresh finds no chassis and does nothing.
 	E.refresh_ready_state()
 	unit_test_mecha_set_remaining(M, sibling, 0)
-	if(unit_test_mecha_button_state(sibling_spell.connected_button)[1] != "mech_spell_ready")
+	if(unit_test_mecha_button_life_state(sibling_spell.connected_button)[1] != "mech_spell_ready")
 		TEST_FAIL("A same-type module did not end ready once the cooldown was over.")
 	M.Exited(pilot)
 
+/// Two identical modules share one cooldown. When the one that fired is removed in the middle of it,
+/// the other one's button still goes back to ready: through the normal refresh a pilot gets every
+/// tick (nothing in between redraws the button), and through the timer the removed module handed over.
+/datum/unit_test/mecha_equipment_button_stale_survivor/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot
+	var/obj/item/mecha_parts/mecha_equipment/gun = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	var/obj/item/mecha_parts/mecha_equipment/survivor = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	if(!gun.linked_spell?.connected_button || !survivor.linked_spell?.connected_button)
+		TEST_FAIL("A module has no linked spell button.")
+		return
+	var/obj/abstract/screen/spell/button = survivor.linked_spell.connected_button
+	gun.equip_cooldown = 40
+	survivor.equip_cooldown = 40
+	var/ready_overlays = unit_test_mecha_button_state(button)[2]
+
+	// Both show the empty base icon (a fill of 0 of 40). No partial fill is ever drawn.
+	gun.start_cooldown()
+	if(button.icon_state != "mech_spell_base")
+		TEST_FAIL("The same-type module did not show the empty base button after the other fired.")
+	gun.detach()
+	// The cooldown runs out with nobody redrawing the button in between.
+	M.equipment_cooldowns["[survivor.type]"] = world.time - 1
+	var/list/life_state = unit_test_mecha_button_life_state(button)
+	if(life_state[1] != "mech_spell_ready" || life_state[2] != ready_overlays)
+		TEST_FAIL("A same-type button stayed unavailable after the cooldown ran out and the module that fired was detached ([life_state[1]], [life_state[2]] overlays).")
+
+	// The same when the module that fired is destroyed.
+	var/obj/item/mecha_parts/mecha_equipment/second_gun = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	second_gun.equip_cooldown = 40
+	second_gun.start_cooldown()
+	if(button.icon_state != "mech_spell_base")
+		TEST_FAIL("The same-type module did not show the empty base button after a second shot.")
+	qdel(second_gun)
+	M.equipment_cooldowns["[survivor.type]"] = world.time - 1
+	life_state = unit_test_mecha_button_life_state(button)
+	if(life_state[1] != "mech_spell_ready" || life_state[2] != ready_overlays)
+		TEST_FAIL("A same-type button stayed unavailable after the module that fired was destroyed ([life_state[1]], [life_state[2]] overlays).")
+
+	// The refresh timer moves to the module that is left: with no redraw from outside, the button
+	// is ready once the real delay is over.
+	var/obj/item/mecha_parts/mecha_equipment/third_gun = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	third_gun.equip_cooldown = 8
+	survivor.equip_cooldown = 8
+	third_gun.start_cooldown()
+	third_gun.detach()
+	sleep(8 + MECHA_COOLDOWN_REFRESH_GRACE + 3)
+	if(button.icon_state != "mech_spell_ready" || button.overlays.len != ready_overlays)
+		TEST_FAIL("A same-type button did not go back to ready by itself after the module that fired was detached ([button.icon_state], [button.overlays.len] overlays).")
+	M.Exited(pilot)
 /// The pilot gets out and back in mid-cooldown: the rebuilt button shows the true fill. Closing
 /// and reopening the module list, and a mech with no power, do not change it.
 /datum/unit_test/mecha_equipment_button_cooldown_pilot/start()
@@ -1972,8 +2100,9 @@
 	if(!unit_test_mecha_near(S.charge_counter, 20) || !unit_test_mecha_near(S.charge_cooldown_max, 40) || reentry_state[1] != "mech_spell_base")
 		TEST_FAIL("After getting back in the button shows [S.charge_counter] of [S.charge_cooldown_max] ([reentry_state[1]], [reentry_state[2]] overlays), not a 20 of 40 fill.")
 
-	// Closing and reopening the module list (what a reconnect does; a logged-in client is
-	// not available in unit tests): the fill is still the current one.
+	// Closing and reopening the module list simulates a reconnect: login closes every module
+	// list (login.dm:63-66) and then reopens it (login.dm:123-126). Unit tests have no logged-in
+	// client, so this is only a stand-in. The fill is still the current one.
 	var/obj/abstract/screen/movable/spell_master/mech/master = button.spellmaster
 	master.toggle_open(1)
 	unit_test_mecha_set_remaining(M, E, 10)

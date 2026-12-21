@@ -38,7 +38,7 @@
 		// The chassis keeps one cooldown per module type, so every module of this type shows it.
 		for(var/obj/item/mecha_parts/mecha_equipment/E in chassis.equipment)
 			if(E.type == type)
-				E.linked_spell?.start_equipment_cooldown(delay)
+				E.linked_spell?.start_equipment_cooldown()
 		// A later shot schedules its own refresh for the extended cooldown.
 		addtimer(new /callback(src, nameof(src::refresh_ready_state())), delay + MECHA_COOLDOWN_REFRESH_GRACE)
 
@@ -50,6 +50,20 @@
 		for(var/obj/item/mecha_parts/mecha_equipment/E in chassis.equipment)
 			if(E.type == type)
 				E.linked_spell?.refresh_equipment_cooldown()
+
+/// The refresh timer belongs to the module that fired. A module that leaves the chassis in the
+/// middle of a cooldown hands the end-of-cooldown refresh to another module of its type, so the
+/// buttons left behind still go back to ready.
+/obj/item/mecha_parts/mecha_equipment/proc/hand_off_cooldown_refresh()
+	if(!chassis)
+		return
+	var/remaining = get_cooldown_remaining()
+	if(remaining <= 0)
+		return
+	for(var/obj/item/mecha_parts/mecha_equipment/E in chassis.equipment)
+		if(E != src && E.type == type)
+			addtimer(new /callback(E, nameof(E::refresh_ready_state())), remaining + MECHA_COOLDOWN_REFRESH_GRACE)
+			return
 
 /obj/item/mecha_parts/mecha_equipment/proc/is_ready()
 	if(get_cooldown_remaining() > 0)
@@ -92,6 +106,7 @@
 
 /obj/item/mecha_parts/mecha_equipment/Destroy()//missiles detonating, teleporter creating singularity?
 	if(chassis)
+		hand_off_cooldown_refresh()
 		chassis.equipment -= src
 		listclearnulls(chassis.equipment)
 		if(chassis.selected == src)
@@ -205,6 +220,7 @@
 /obj/item/mecha_parts/mecha_equipment/proc/detach(atom/moveto=null)
 	if(!moveto)
 		moveto = get_turf(chassis)
+	hand_off_cooldown_refresh()
 	src.forceMove(moveto)
 	chassis.equipment -= src
 	if(chassis.selected == src)

@@ -17,8 +17,8 @@
 	override_base = "mech"
 	var/obj/mecha/linked_mech
 	var/obj/item/mecha_parts/mecha_equipment/linked_equipment
-	/// Length in deciseconds of the timed cooldown the button is showing, 0 when none.
-	var/equipment_cooldown_total = 0
+	/// TRUE while the module is busy: not ready, with no timed cooldown running.
+	var/equipment_busy = FALSE
 	/// Set when the module was made ready before its cooldown ran out.
 	var/equipment_cooldown_dismissed = FALSE
 
@@ -66,8 +66,10 @@
 		return
 	..()
 
-/// Works out what a module button shows from the module and the chassis cooldown deadline:
-/// - a timed cooldown running: the base icon with a fill of (total - remaining) / total;
+/// Works out what a module button shows from the module and the chassis cooldown:
+/// - a timed cooldown running: the base icon with a fill of (total - remaining) / total, where
+///   the total is the length of the cooldown the chassis started (so a module attached half way
+///   through shows the same fill as the others of its type);
 /// - busy (not ready, no timed cooldown): the base icon with no fill;
 /// - otherwise: the ready icon.
 /// It only sets charge_counter and charge_cooldown_max, so the fill always matches the real
@@ -78,19 +80,23 @@
 	var/remaining = linked_equipment.get_cooldown_remaining()
 	var/busy = !linked_equipment.equip_ready && !linked_equipment.cooldown_active
 	if(remaining <= 0)
-		equipment_cooldown_total = 0
 		equipment_cooldown_dismissed = FALSE
+		equipment_busy = busy
 		charge_counter = 0
 		charge_cooldown_max = busy ? MECHA_BUTTON_BUSY_COOLDOWN : 0
 		return
 	if(equipment_cooldown_dismissed)
 		// The module was made ready early, so the button stays ready (or busy) until the next shot.
+		equipment_busy = !linked_equipment.equip_ready
 		charge_counter = 0
-		charge_cooldown_max = linked_equipment.equip_ready ? 0 : MECHA_BUTTON_BUSY_COOLDOWN
+		charge_cooldown_max = equipment_busy ? MECHA_BUTTON_BUSY_COOLDOWN : 0
 		return
-	equipment_cooldown_total = max(equipment_cooldown_total, remaining)
-	charge_cooldown_max = equipment_cooldown_total
-	charge_counter = equipment_cooldown_total - remaining
+	equipment_busy = FALSE
+	var/total = max(linked_equipment.chassis.get_equipment_cooldown_length(linked_equipment.type), remaining)
+	charge_cooldown_max = total
+	// world.time is a float, so the difference can come out a hair above 0 at the very start of a
+	// cooldown. Keeping it to 0.01 of a decisecond stops that from drawing a fill.
+	charge_counter = round(max(total - remaining, 0), 0.01)
 
 /// Redraws the button after the module or its cooldown changed. If dismiss is set and a
 /// cooldown is still running, the module was made ready early and the button shows it.
@@ -100,11 +106,19 @@
 	sync_equipment_cooldown()
 	connected_button?.update_charge(TRUE)
 
-/// A timed cooldown of delay deciseconds just started on this module (or one of its type).
-/spell/mech/proc/start_equipment_cooldown(delay)
-	equipment_cooldown_total = delay
+/// A timed cooldown just started on this module (or one of its type).
+/spell/mech/proc/start_equipment_cooldown()
 	equipment_cooldown_dismissed = FALSE
 	refresh_equipment_cooldown()
+
+/// A busy module has no real cooldown, so its tooltip does not show one.
+/spell/mech/show_cooldown_in_tooltip()
+	return !equipment_busy
+
+/spell/mech/generate_tooltip(var/previous_data = "")
+	. = ..()
+	if(equipment_busy)
+		. += "<br>Busy"
 /spell/mech/choose_targets(mob/user = usr)
 	return list(user)
 
