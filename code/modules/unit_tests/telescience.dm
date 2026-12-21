@@ -12,7 +12,7 @@
 	TEST_ASSERT(console.can_target_vlevel(open.id), "The console refuses an ordinary vLevel, [open.id]")
 	TEST_ASSERT(!console.can_target_vlevel(protected.id), "The console accepts a protected vLevel")
 	TEST_ASSERT(!console.can_target_vlevel(0), "The console accepts Z 0")
-	TEST_ASSERT(!console.can_target_vlevel(map.vLevels.len + 1), "The console accepts a Z past the last vLevel")
+	TEST_ASSERT(!console.can_target_vlevel(protected.id + 1), "The console accepts a Z past the last vLevel")
 
 	var/list/picked = list()
 	for(var/i in 1 to 100)

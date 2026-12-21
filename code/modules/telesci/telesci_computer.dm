@@ -219,7 +219,10 @@
 		return TRUE
 
 	if(action == "setz")
-		var/new_z = tgui_input_number(usr, "Please input desired Z coordinate.", name, z_co, map.vLevels.len, 1)
+		var/highest_z = 1
+		for(var/datum/virtual_z/vz in map.vLevels)
+			highest_z = max(highest_z, vz.id)
+		var/new_z = tgui_input_number(usr, "Please input desired Z coordinate.", name, z_co, highest_z, 1)
 		if(isnull(new_z))
 			return TRUE
 		if(!can_target_vlevel(new_z))
@@ -266,10 +269,10 @@
 
 /// Whether the telepad may be aimed at the vLevel with this id: any but the system ones and the likes of CentCom
 /obj/machinery/computer/telescience/proc/can_target_vlevel(vlevel_id)
-	if(vlevel_id < 1 || vlevel_id > map.vLevels.len)
-		return FALSE
-	var/datum/virtual_z/vz = map.getVLevel(vlevel_id)
-	return vz.level_type != VZ_PROTECTED
+	for(var/datum/virtual_z/vz in map.vLevels)
+		if(vz.id == vlevel_id)
+			return vz.level_type != VZ_PROTECTED
+	return FALSE
 
 /obj/machinery/computer/telescience/attack_paw(mob/user)
 	to_chat(user, "You are too primitive to use this computer.")
@@ -385,6 +388,9 @@ var/list/telesci_warnings = list(
 /obj/machinery/computer/telescience/proc/doteleport(mob/user, var/direction)
 	if (!telepad)
 		return
+	if(!map.getVLevel(z_co)) // Deleted since it was entered
+		visible_message("<span class='warning'>[bicon(src)] \The [src] buzzes: there is nothing at that Z coordinate.</span>")
+		return
 
 	var/trueX = x_co + x_off - x_player_off + get_world_x_offset(z_co)
 	var/trueY = y_co + y_off - y_player_off + get_world_y_offset(z_co)
@@ -485,9 +491,9 @@ var/list/telesci_warnings = list(
 
 	x_co = rand(MIN_X, MAX_X)
 	y_co = rand(MIN_Y, MAX_Y)
-	var/new_z = rand(1, map.vLevels.len)
-	if(can_target_vlevel(new_z))
-		z_co = new_z
+	var/datum/virtual_z/new_vz = pick(map.vLevels)
+	if(new_vz && can_target_vlevel(new_vz.id))
+		z_co = new_vz.id
 
 	if (cell && cell.charge < teleport_cell_usage)
 		var/direction = pick(DIRECTION_RECEIVE, DIRECTION_SEND)
