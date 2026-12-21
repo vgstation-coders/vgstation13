@@ -37,6 +37,10 @@
 	var/obj/mecha/M = allocate(mech_type, where)
 	return M
 
+// Teardown would eject the occupant, and a test body may already be deleted.
+/datum/unit_test/pai_mech/proc/clear_occupant(obj/mecha/M)
+	M.occupant = null
+
 /datum/unit_test/pai_mech/proc/insert_pai(obj/mecha/M, mob/user, mob/living/silicon/pai/pai)
 	var/obj/item/device/paicard/card = pai.card
 	// Not equipped; the tests don't need the card in a hand.
@@ -144,7 +148,7 @@
 	TEST_ASSERT_EQUAL(occupied.occupant, human_pilot, "Inserting a pAI displaced the human pilot.")
 	TEST_ASSERT(!occupied.silicon_pilot, "A co-pilot became the silicon pilot.")
 	TEST_ASSERT_EQUAL(occupied.pai_role(second), MECH_PAI_COPILOT, "The slotted pAI is not a co-pilot.")
-	occupied.occupant = null // Else teardown ejects a deleted body.
+	clear_occupant(occupied)
 
 /datum/unit_test/pai_mech/access_is_empty/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
@@ -188,7 +192,7 @@
 	TEST_ASSERT_EQUAL(piloted.pai_role(pilot), MECH_PAI_PILOT, "The second pAI is not the pilot.")
 	piloted.move_cooldown = 0
 	TEST_ASSERT_EQUAL(piloted.pAImove(pilot, NORTH), TRUE, "The pilot's movement did not reach the exosuit's relaymove().")
-	M.occupant = null // Else teardown ejects a deleted body.
+	clear_occupant(M)
 
 /datum/unit_test/pai_mech/pilot_relaymove_drives/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
@@ -230,7 +234,7 @@
 	TEST_ASSERT_EQUAL(M.dir, dir_before, "The co-pilot's relaymove() turned the exosuit.")
 	TEST_ASSERT_EQUAL(pai.loc, pai.card, "The co-pilot was forceMoved out of its card.")
 	TEST_ASSERT_EQUAL(pai.card.loc, M, "The co-pilot's card left the exosuit.")
-	M.occupant = null // Else teardown ejects a deleted body.
+	clear_occupant(M)
 
 /datum/unit_test/pai_mech/copilot_operator_actions/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
@@ -254,7 +258,7 @@
 	TEST_ASSERT_EQUAL(R.action_count, 0, "The co-pilot used the selected equipment.")
 	M.click_action(target, human_pilot)
 	TEST_ASSERT_EQUAL(R.action_count, 1, "The pilot could not use the selected equipment, so the co-pilot assertion would be vacuous.")
-	M.occupant = null // Else teardown ejects a deleted body.
+	clear_occupant(M)
 
 /datum/unit_test/pai_mech/takeover/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
@@ -323,8 +327,8 @@
 	TEST_ASSERT_EQUAL(dna_mech.pai_can_take_control(dna_pai), FALSE, "A DNA-locked exosuit offered the seat to a pAI.")
 	TEST_ASSERT_EQUAL(dna_mech.pai_take_control(dna_pai), FALSE, "A DNA-locked exosuit let a pAI take control.")
 	TEST_ASSERT_EQUAL(dna_mech.occupant, dna_pilot, "A DNA-locked exosuit displaced its pilot.")
-	busy.occupant = null // Else teardown ejects a deleted body.
-	dna_mech.occupant = null
+	clear_occupant(busy)
+	clear_occupant(dna_mech)
 
 /datum/unit_test/pai_mech/relinquish/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
@@ -375,7 +379,7 @@
 	assert_clean(M, pai, card, pai_verbs, mech_verbs)
 	TEST_ASSERT_EQUAL(M.occupant, human_pilot, "Ejecting the pAI card ejected the human pilot too.")
 	TEST_ASSERT(isturf(card.loc), "The ejected card is not on a turf.")
-	M.occupant = null // Else teardown ejects a deleted body.
+	clear_occupant(M)
 
 /datum/unit_test/pai_mech/teardown_remove_pai_in_maintenance/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
@@ -397,7 +401,7 @@
 
 	assert_clean(M, pai, card, pai_verbs, mech_verbs)
 	TEST_ASSERT_EQUAL(card.loc, human_pilot, "The removed card did not end up in the operator's hand.")
-	M.occupant = null // Else teardown ejects a deleted body.
+	clear_occupant(M)
 
 /datum/unit_test/pai_mech/teardown_go_out/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
@@ -488,7 +492,7 @@
 	usr = null
 	TEST_ASSERT_NULL(M.integratedpai, "The pAI card was not removed with the maintenance bolts exposed.")
 	TEST_ASSERT_EQUAL(card.loc, human_pilot, "The removed card did not end up in the operator's hand.")
-	M.occupant = null // Else teardown ejects a deleted body.
+	clear_occupant(M)
 
 /datum/unit_test/pai_mech/dna_lock_ignores_pai/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
@@ -707,7 +711,7 @@
 	var/obj/mecha/working/ripley/mk2/human_mech = make_mech(/obj/mecha/working/ripley/mk2, get_test_turf(4, 0))
 	human_mech.occupant = human_pilot
 	TEST_ASSERT(findtext(human_mech.get_commands(), "dna_lock=1"), "The stats HTML hides the DNA-lock from a human pilot.")
-	human_mech.occupant = null // Else teardown ejects a deleted body.
+	clear_occupant(human_mech)
 
 /datum/unit_test/pai_mech/screen_charge_uses_relay/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
@@ -795,7 +799,7 @@
 	TEST_ASSERT_EQUAL(M.integratedpai, card, "The EMP unslotted the co-pilot's card.")
 	TEST_ASSERT_EQUAL(card.loc, M, "The EMP moved the co-pilot's card out of the exosuit.")
 	TEST_ASSERT_EQUAL(M.pai_role(pai), MECH_PAI_COPILOT, "The EMP changed the co-pilot's role.")
-	M.occupant = null // Else teardown ejects a deleted body.
+	clear_occupant(M)
 
 /datum/unit_test/pai_mech/emp_without_a_card/start()
 	var/obj/mecha/working/ripley/mk2/M = make_mech()
@@ -831,7 +835,7 @@
 	human_mech.occupant = human_pilot
 	human_mech.refresh_spells()
 	TEST_ASSERT(human_drill.linked_spell in human_pilot.spell_list, "A human pilot did not receive the drill's mech spell.")
-	human_mech.occupant = null // Else teardown ejects a deleted body.
+	clear_occupant(human_mech)
 
 	var/mob/living/carbon/human/copilot_driver = allocate(/mob/living/carbon/human, get_test_turf(2, 1))
 	var/mob/living/silicon/pai/copilot = make_pai(get_test_turf(0, 1))
@@ -843,7 +847,7 @@
 	TEST_ASSERT_EQUAL(copilot_mech.pai_role(copilot), MECH_PAI_COPILOT, "The slotted pAI is not a co-pilot.")
 	TEST_ASSERT(!(copilot_drill.linked_spell in copilot.spell_list), "The co-pilot received the pilot's mech spells.")
 	TEST_ASSERT(copilot_drill.linked_spell in copilot_driver.spell_list, "The human pilot lost the mech spell when the co-pilot was slotted.")
-	copilot_mech.occupant = null
+	clear_occupant(copilot_mech)
 
 	TEST_ASSERT(M.pai_relinquish(pai), "The pilot could not relinquish the seat.")
 	TEST_ASSERT(!(D.linked_spell in pai.spell_list), "Relinquishing left the mech spell on the pAI.")
@@ -954,7 +958,7 @@
 	M.cell.maxcharge = orig_maxcharge
 	TEST_ASSERT(findtext(html, "No powercell installed"), "mechControl() did not fall back cleanly when cell.maxcharge was zero.")
 
-	M.occupant = null
+	clear_occupant(M)
 
 /datum/unit_test/pai_mech/nullspace_eject_does_not_teardown_prematurely/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
