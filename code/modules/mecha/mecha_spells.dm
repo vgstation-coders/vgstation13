@@ -120,6 +120,7 @@
 	. = ..()
 	if(equipment_busy)
 		. += "<br>Busy"
+
 /spell/mech/choose_targets(mob/user = usr)
 	return list(user)
 

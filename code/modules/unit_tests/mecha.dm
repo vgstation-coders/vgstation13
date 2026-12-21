@@ -1215,7 +1215,7 @@
 	if(gauge_break)
 		TEST_FAIL("The empty health gauge is wrong at [gauge_break].")
 
-	// 25%: critical red, filled from the bottom up (23 rows x 25% = 5.75, drawn as 5 rows).
+	// 25%: critical red, filled from the bottom up (23 rows x 25% = 5.75, rounded down to 5 rows).
 	M.health = initial(M.health) * 0.25
 	if(!unit_test_mecha_near(master.readout_integrity_percent(M), 25))
 		TEST_FAIL("25% health was not read as 25% integrity.")
@@ -1225,7 +1225,7 @@
 	if(gauge_break)
 		TEST_FAIL("The 25% health gauge (5 critical rows) is wrong at [gauge_break].")
 
-	// 50%: warning colour, 23 rows x 50% = 11.5, drawn as 11 rows. 26% is still warning.
+	// 50%: warning colour, 23 rows x 50% = 11.5, rounded down to 11 rows. 26% is still warning.
 	M.health = initial(M.health) * 0.5
 	if(!unit_test_mecha_near(master.readout_integrity_percent(M), 50))
 		TEST_FAIL("50% health was not read as 50% integrity.")
@@ -1312,7 +1312,7 @@
 	if(readout.GetPixel(32, 16) || readout.GetPixel(27, 16))
 		TEST_FAIL("The battery gauge spilled past its plate.")
 
-	// The filled rows are 23 * charge ratio, rounded, and any charge lights at least one row:
+	// The filled rows are 23 * charge ratio rounded down, and any charge lights at least one row:
 	// 100 -> 23, 83.5 -> 19, 60 -> 13, 51 -> 11, 50 -> 11, 40 -> 9, 25 -> 5, 16.6 -> 3, 16 -> 3,
 	// 15 -> 3, 1 -> 1, 0.5 -> 1. Above 50% is blue, 16..50% is warning, 15% and below is critical.
 	var/list/cases = list(
@@ -1533,6 +1533,7 @@
 	M.cell.charge = M.cell.maxcharge
 	M.Exited(pilot)
 	D.detach()
+
 /// The tooltip of the Mech Modules master explains the two gauges with the exact percentages they
 /// draw, written as whole numbers. Without a mech or for anyone but the pilot it is the normal one.
 /datum/unit_test/mecha_master_readout_tooltip/start()
@@ -1628,6 +1629,7 @@
 	M.cell.maxcharge = initial(M.cell.maxcharge)
 	M.Exited(pilot)
 	D.detach()
+
 /datum/unit_test/mecha_master_readout_lifecycle/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
@@ -2234,6 +2236,7 @@
 	if(button.icon_state != "mech_spell_ready" || button.overlays.len != ready_overlays)
 		TEST_FAIL("A same-type button did not go back to ready by itself after the module that fired was detached ([button.icon_state], [button.overlays.len] overlays).")
 	M.Exited(pilot)
+
 /// The pilot gets out and back in mid-cooldown: the rebuilt button shows the true fill. Closing
 /// and reopening the module list, and a mech with no power, do not change it.
 /datum/unit_test/mecha_equipment_button_cooldown_pilot/start()

@@ -26,7 +26,8 @@
 #define MECH_READOUT_WARNING "#cc6600"
 #define MECH_READOUT_HEALTH "#339900"
 #define MECH_READOUT_CELL "#10679e"
-/// The tooltip line every spell master shows about moving it.
+
+/// The drag hint every ability button holder shows in its tooltip.
 #define SPELL_MASTER_DRAG_TOOLTIP "Click and drag while closed to move this around the screen"
 
 /obj/abstract/screen/movable/spell_master
@@ -306,7 +307,7 @@
 	mech_readout_state = null
 	mech_readout_shown = FALSE
 
-/// Number of rows of a gauge line to fill for a percentage: rounded from the exact ratio, and
+/// Number of rows of a gauge line to fill for a percentage: the exact ratio rounded down, and
 /// any percentage above 0 shows at least one row.
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_fill_rows(percent)
 	var/rows = clamp(round(MECH_READOUT_LINE_HEIGHT * percent / 100), 0, MECH_READOUT_LINE_HEIGHT)
@@ -329,7 +330,7 @@
 		clear_mech_readout()
 		return
 
-	// Left gauge: health. The colours compare the exact percentage; only the row count is rounded.
+	// Left gauge: health. The colours compare the exact percentage; only the row count is rounded down.
 	var/integrity = readout_integrity_percent(mech)
 	var/integrity_color = integrity <= MECH_READOUT_HEALTH_CRITICAL ? MECH_READOUT_CRITICAL : integrity <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
 	var/filled = readout_fill_rows(integrity)
@@ -367,6 +368,7 @@
 	mech_readout_state = state
 	overlays += mech_readout_icon
 	mech_readout_shown = TRUE
+
 /// Chassis integrity as the existing get_health() percentage (not rounded), clamped to 0..100.
 /// Null when there is no chassis to read; a real 0% is still a number.
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_integrity_percent(obj/mecha/mech)
@@ -383,6 +385,7 @@
 	if(mech.cell.maxcharge <= 0)
 		return 0
 	return clamp(100 * mech.cell.charge / mech.cell.maxcharge, 0, 100)
+
 /// Whole percentage for the tooltip: the nearest whole number, except that a value above 0 never
 /// shows less than 1% (a gauge that draws a row must not read 0%) and a value below 100 never
 /// shows more than 99% (100% is only for a value that is really full).
