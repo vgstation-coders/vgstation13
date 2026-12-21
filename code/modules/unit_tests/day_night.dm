@@ -36,7 +36,9 @@
 	daynight_v_lvls = old_levels
 	vz.active = old_active
 	TEST_ASSERT_EQUAL(vz.current_timeOfDay, TOD_NIGHTTIME, "A level at sunset did not go on to the night.")
+#ifndef OPENDREAM_SKY_EXISTS // There the level's sky is the light, and its turfs have none
 	TEST_ASSERT_EQUAL(T.light_color, TOD_NIGHTTIME, "The level was not lit for the night.")
+#endif
 
 // A roofed room drawn on blueprints gets no weather or daylight, and gets them back when it is erased
 /datum/unit_test/day_night/drawn_room/start()
@@ -66,8 +68,12 @@
 	T.set_area(outdoors)
 	if(!climate.weather_turfs[T] || !(climate.weather_image in T.vis_contents))
 		TEST_FAIL("The weather did not come back after the room was erased")
-	if(!vz.daynight_turfs[T] || !T.light_power)
+	if(!vz.daynight_turfs[T])
+		TEST_FAIL("The turf did not go back into the day/night cycle after the room was erased")
+#ifndef OPENDREAM_SKY_EXISTS
+	if(!T.light_power)
 		TEST_FAIL("The daylight did not come back after the room was erased")
+#endif
 
 	climate.unregister_weather_turf(T)
 	climates -= climate
