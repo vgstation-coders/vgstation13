@@ -101,6 +101,8 @@
 
 	break_all_tethers()
 
+	walk(src, 0) // A walk_to(), walk_towards() or walk_away() still going holds us
+
 	for(var/atom/movable/AM in src)
 		qdel(AM)
 

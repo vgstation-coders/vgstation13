@@ -34,6 +34,7 @@
 		if(cells[cell])
 			var/mob/living/carbon/occupant = cells[cell]
 			occupant.forceMove(get_turf(src))
+	QDEL_NULL(pr_mech_jail)
 	return ..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/jail/Exit(atom/movable/O)

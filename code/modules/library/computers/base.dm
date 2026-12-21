@@ -90,6 +90,9 @@
 	return results
 
 /obj/machinery/computer/library/proc/get_num_results()
+	if(!config.sql_enabled)
+		return 0
+
 	var/sql = "SELECT COUNT(*) FROM `[library_table]`"
 	//if(query)
 		//sql += query.toSQL()

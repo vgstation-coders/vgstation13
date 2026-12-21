@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Day-to-day control of the vgstation13 OpenDream server."""
+import os
+import socket
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import odlib  # noqa: E402
+from odlib import log, die  # noqa: E402
+
+USAGE = """\
+Usage: odctl <command>
+
+  status            Services, releases, players and recent events
+  logs [-f]         The current server log (-f to follow)
+  events [n]        The last n lifecycle events (default 40): starts, exits, resets, updates, rollbacks
+  start | stop      Start or stop the server (stop also keeps it stopped until 'start')
+  restart           Restart the server now, switching to a staged update if there is one
+  update [--force]  Check for new commits and build a release now (--force rebuilds the current one)
+  update-log        Follow the newest update build log
+  rollback          Go back to the previous release and mark the current one bad
+  releases          List releases
+  topic [--timeout s] <query>
+                    Send a world topic, e.g. 'odctl topic status'
+"""
+
+
+def print_tail(path, count):
+    for line in odlib.tail_lines(path, count):
+        print(line)
+
+
+def follow(path, count):
+    """Prints the last count lines of path, then new lines as they're written, like tail -F: when path is
+    replaced (say, latest.log pointing at the next run's log) or truncated, it follows the new file."""
+    handle = None
+    try:
+        while True:
+            if handle is None:
+                try:
+                    handle = open(path, "rb")
+                except OSError:
+                    time.sleep(1)
+                    continue
+                if count is not None:
+                    print_tail(path, count)
+                    handle.seek(0, os.SEEK_END)
+                    count = None
+                else:
+                    print(f"==> following {os.path.realpath(path)} <==", flush=True)
+            chunk = handle.read(65536)
+            if chunk:
+                sys.stdout.write(chunk.decode("utf-8", "replace"))
+                sys.stdout.flush()
+                continue
+            time.sleep(0.5)
+            try:
+                st = os.stat(path)
+            except OSError:
+                continue
+            opened = os.fstat(handle.fileno())
+            if (st.st_dev, st.st_ino) != (opened.st_dev, opened.st_ino) or st.st_size < handle.tell():
+                handle.close()
+                handle = None
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        if handle is not None:
+            handle.close()
+
+
+def describe(pointer):
+    release = odlib.release_of(pointer)
+    if not release:
+        return
+    info = odlib.release_info(release)
+    print(f"  {pointer:<9} {os.path.basename(release)}  (built {info.get('built', '')})")
+    if "opendream_subject" in info:
+        print(f"              OpenDream:   {info['opendream_subject']}")
+    if "vgstation13_subject" in info:
+        print(f"              vgstation13: {info['vgstation13_subject']}")
+
+
+def cron_installed():
+    try:
+        listing = subprocess.run(["crontab", "-l"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                 text=True).stdout
+    except OSError:
+        return False
+    return "od-cron" in listing
+
+
+def supervisor_status():
+    """od-supervise's status reply; None if it isn't running; {} if it's running but didn't answer in time."""
+    try:
+        return odlib.supervisor_request("status")
+    except OSError:
+        return {} if odlib.supervisor_running() else None
+
+
+def status():
+    state = supervisor_status()
+    if state is None:
+        print(f"{'od-supervise':<13} NOT running (cron restarts it within a minute)")
+    elif not state:
+        print(f"{'od-supervise':<13} running, but busy and not answering; try again in a moment")
+    else:
+        print(f"{'od-supervise':<13} running (pid {state['supervisor_pid']})")
+    run = state["run"] if state else None
+    phase = state["phase"] if state else None
+    if state == {}:
+        print(f"{'server':<13} unknown")
+    elif run and phase == "running":
+        print(f"{'server':<13} running {run['release']} for {int(time.time()) - run['started']}s "
+              f"(pid {run['server_pid']})")
+    elif run:
+        print(f"{'server':<13} {phase} {run['release']} (pid {run['server_pid']})")
+    elif os.path.exists(odlib.state_path("hold")):
+        print(f"{'server':<13} stopped by odctl stop")
+    else:
+        print(f"{'server':<13} not running")
+    print("cron          " + ("installed" if cron_installed() else "MISSING (re-run install.py)"))
+    if odlib.updater_running():
+        print("updater       building now")
+    print()
+    print("Releases:")
+    for pointer in ("current", "staged", "previous"):
+        describe(pointer)
+    print()
+    if phase == "running":
+        players = odlib.player_count()
+        if players is not None:
+            print(f"Players online: {players}")
+        else:
+            print("Players online: unknown (the world is not answering topics)")
+    elif phase == "stopping":
+        print("The server is stopping.")
+    elif run:
+        print("Players online: unknown (the world is not answering topics yet)")
+    elif state == {}:
+        pass
+    else:
+        print("The server isn't running.")
+    print()
+    print("Recent events:")
+    for line in odlib.tail_lines(odlib.EVENTS_LOG, 15):
+        print("  " + line)
+
+
+def request_restart(reason):
+    """Asks od-supervise to restart the server (or start it, if it's waiting to). Returns the error, if any."""
+    try:
+        reply = odlib.supervisor_request("restart", reason=reason)
+    except OSError:
+        if odlib.supervisor_running():
+            return "od-supervise is busy and didn't answer; try again in a moment"
+        # Not running: started, it starts the server.
+        odlib.ensure_supervisor()
+        return None
+    return None if reply.get("ok") else reply.get("error", "od-supervise refused")
+
+
+def wait_for_stop():
+    """Waits until od-supervise has stopped the server (it may take a minute to shut down)."""
+    deadline = time.time() + 90
+    shown = False
+    while time.time() < deadline:
+        state = supervisor_status()
+        if state is None or (state and state["run"] is None):
+            return
+        if not shown:
+            print("Stopping the server...")
+            shown = True
+        time.sleep(0.5)
+    print("The server is taking long to stop; see 'odctl status'", file=sys.stderr)
+
+
+def rollback():
+    current = odlib.release_of("current")
+    previous = odlib.release_of("previous")
+    if not previous or previous == current:
+        die("There's no previous release to roll back to.")
+    if current:
+        odlib.append_state("bad_releases", f"{os.path.basename(current)} rolled back by hand")
+    odlib.remove(os.path.join(odlib.OD_ROOT, "staged"))
+    odlib.symlink(previous, os.path.join(odlib.OD_ROOT, "current"))
+    odlib.remove(os.path.join(odlib.OD_ROOT, "previous"))
+    log(f"Rolled back by hand from {os.path.basename(current or '?')} to {os.path.basename(previous)}")
+    # Held by 'odctl stop': the rolled-back release is used at 'odctl start'.
+    if not os.path.exists(odlib.state_path("hold")):
+        request_restart("rolled back by hand")
+
+
+def releases():
+    pointers = {p: odlib.release_of(p) for p in ("current", "staged", "previous")}
+    for name in sorted(os.listdir(odlib.RELEASES_DIR)):
+        path = os.path.join(odlib.RELEASES_DIR, name)
+        if name.startswith(".") or not os.path.isdir(path):
+            continue
+        tags = "".join(f" [{p}]" for p, target in pointers.items() if target == os.path.realpath(path))
+        print(name + tags)
+    bad = odlib.tail_lines(odlib.state_path("bad_releases"), 1000)
+    if bad:
+        print()
+        print("Marked bad (the updater skips these):")
+        for line in bad:
+            print("  " + line)
+
+
+def topic(args):
+    timeout = 10.0
+    if len(args) >= 2 and args[0] == "--timeout":
+        timeout = float(args[1])
+        args = args[2:]
+    if len(args) != 1:
+        print("Usage: odctl topic [--timeout seconds] <query>", file=sys.stderr)
+        return 2
+    try:
+        reply = odlib.send_topic(args[0], timeout)
+    except ConnectionRefusedError:
+        print("connection refused", file=sys.stderr)
+        return 1
+    except (TimeoutError, socket.timeout):  # socket.timeout is only an alias of TimeoutError from Python 3.10
+        print("timed out", file=sys.stderr)
+        return 2
+    except (OSError, odlib.TopicError) as e:
+        print(e, file=sys.stderr)
+        return 3
+    print("" if reply is None else reply)
+    return 0
+
+
+def main():
+    odlib.setup("odctl")
+    args = sys.argv[1:]
+    cmd = args.pop(0) if args else "status"
+    latest_server_log = os.path.join(odlib.LOG_DIR, "server", "latest.log")
+    if cmd == "status":
+        status()
+    elif cmd == "logs":
+        if args[:1] == ["-f"]:
+            return follow(latest_server_log, 100)
+        print_tail(latest_server_log, 200)
+    elif cmd == "events":
+        print_tail(odlib.EVENTS_LOG, int(args[0]) if args else 40)
+    elif cmd == "start":
+        odlib.remove(odlib.state_path("hold"))
+        odlib.ensure_supervisor()
+        log("Started by hand")
+    elif cmd == "stop":
+        # od-supervise stops the server when it sees this, and won't start it again until it's gone.
+        odlib.touch(odlib.state_path("hold"))
+        wait_for_stop()
+        log("Stopped by hand; 'odctl start' to bring it back")
+    elif cmd == "restart":
+        if os.path.exists(odlib.state_path("hold")):
+            error = "The server was stopped with 'odctl stop'. Run 'odctl start' to bring it back."
+        else:
+            error = request_restart("odctl restart")
+        if error:
+            print(error, file=sys.stderr)
+            return 1
+        log("Restarting by hand")
+    elif cmd == "update":
+        update = os.path.join(odlib.BIN_DIR, "od-update")
+        os.execv(update, [update] + (["--force"] if args[:1] == ["--force"] else []))
+    elif cmd == "update-log":
+        logs_dir = os.path.join(odlib.LOG_DIR, "update")
+        logs = [os.path.join(logs_dir, n) for n in os.listdir(logs_dir) if n.endswith(".log")]
+        if not logs:
+            print("No update has been built yet.")
+            return 0
+        return follow(max(logs, key=os.path.getmtime), 100)
+    elif cmd == "rollback":
+        rollback()
+    elif cmd == "releases":
+        releases()
+    elif cmd == "topic":
+        return topic(args)
+    elif cmd in ("-h", "--help", "help"):
+        print(USAGE, end="")
+    else:
+        print(USAGE, end="", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

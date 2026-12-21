@@ -159,6 +159,7 @@ var/list/shuttle_control_themes = list(
 )
 
 /obj/machinery/computer/shuttle_control
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "shuttle console"
 	icon = 'icons/obj/computer.dmi'
 	icon_state = "shuttle"
@@ -201,6 +202,9 @@ var/list/shuttle_control_themes = list(
 /obj/machinery/computer/shuttle_control/Destroy()
 	if(disk)
 		QDEL_NULL(disk)
+	if(shuttle)
+		shuttle.control_consoles -= src
+		shuttle = null
 
 	..()
 
@@ -267,6 +271,7 @@ var/list/shuttle_control_themes = list(
 		data["procgen_selected"] = null
 		data["disk"] = disk_payload()
 		data["overmap"] = null
+		data["engines"] = null
 		return data
 
 	data["no_shuttle"] = FALSE
@@ -315,6 +320,7 @@ var/list/shuttle_control_themes = list(
 	data["procgen_selected"] = procgen_target
 	data["disk"] = disk_payload()
 	data["overmap"] = overmap_payload(user)
+	data["engines"] = shuttle.overmap_ship?.engines_payload()
 	data["dock_enabled"] = shuttle.dockability != SHUTTLE_DOCKING_PROHIBITED
 	data["dock_auto_accept"] = !!shuttle.auto_accept_requests
 	data["dock_request"] = dock_request_payload()
@@ -1000,11 +1006,11 @@ var/list/shuttle_control_themes = list(
 
 /obj/machinery/computer/shuttle_control/kick_act(mob/user)
 	..()
-	if(is_operational() && (user ? user.lucky_prob(5, luckfactor = 1/5) : prob(5)))
+	if(is_operational() && shuttle?.console_glitch_flights && (user ? user.lucky_prob(5, luckfactor = 1/5) : prob(5)))
 		try_move()
 
 /obj/machinery/computer/shuttle_control/emp_act(severity)
-	if(is_operational() && prob(50))
+	if(is_operational() && shuttle?.console_glitch_flights && prob(50))
 		try_move()
 
 /obj/machinery/computer/shuttle_control/bullet_act(var/obj/item/projectile/Proj)

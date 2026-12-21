@@ -1481,6 +1481,10 @@
 	..()
 	construct = new /datum/construction/mannequin_frame(src)
 
+/obj/structure/mannequin_frame/Destroy()
+	QDEL_NULL(construct)
+	return ..()
+
 /obj/structure/mannequin_frame/attackby(var/obj/item/W, var/mob/user)
 	if(!construct || !construct.action(W, user))
 		..()

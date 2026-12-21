@@ -46,7 +46,14 @@
 
 	attack_hand(user)
 
-/obj/machinery/computer/diseasesplicer/ui_interact(var/mob/user, var/ui_key = "main", var/datum/nanoui/ui = null, var/force_open = NANOUI_FOCUS)
+/obj/machinery/computer/diseasesplicer/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "DiseaseSplicer", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/computer/diseasesplicer/ui_data(mob/user)
 	var/list/data = list(
 		"splicing" = splicing,
 		"scanning" = scanning,
@@ -79,12 +86,41 @@
 			)
 			effects_list += list(effect_data)
 		data["dish_effects"] = effects_list
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if(!ui)
-		ui = new(user, src, ui_key, "disease_splicer.tmpl", name, 690, 330)
-		ui.set_initial_data(data)
-		ui.open()
+/obj/machinery/computer/diseasesplicer/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return TRUE
+
+	if(scanning || splicing || burning)
+		return FALSE
+
+	add_fingerprint(usr)
+
+	if(action == "erase_buffer")
+		memorybank = null
+		update_icon()
+		return TRUE
+
+	if(action == "eject_dish")
+		eject_dish()
+		return TRUE
+
+	var/target_stage = text2num(params["dish_effect_to_buffer"])
+	if(target_stage)
+		dish2buffer(target_stage)
+		return TRUE
+
+	if(action == "splice_buffer_to_dish")
+		buffer2dish()
+		return TRUE
+
+	if(action == "burn_buffer_to_disk")
+		burning = DISEASE_SPLICER_BURNING_TICKS
+		return TRUE
+
+	return TRUE
 
 /obj/machinery/computer/diseasesplicer/attack_hand(var/mob/user)
 	. = ..()
@@ -96,7 +132,7 @@
 	if(.)
 		return
 
-	ui_interact(user)
+	tgui_interact(user)
 
 /obj/machinery/computer/diseasesplicer/process()
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))
@@ -110,20 +146,20 @@
 		scanning -= 1
 		if(!scanning)
 			update_icon()
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 			alert_noise("beep")
 	if(splicing)
 		splicing -= 1
 		if(!splicing)
 			update_icon()
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 			alert_noise("ping")
 	if(burning)
 		burning -= 1
 		if(!burning)
 			update_icon()
 			anim(target = src, a_icon = icon, flick_anim = "splicer_print", sleeptime = 15)
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 			var/obj/item/weapon/disk/disease/d = new /obj/item/weapon/disk/disease(src)
 			if(analysed)
 				d.name = "\improper [memorybank.name] GNA disk (Stage: [memorybank.stage])"
@@ -254,34 +290,6 @@
 	usr.put_in_hands(dish)
 	dish = null
 	update_icon()
-
-/obj/machinery/computer/diseasesplicer/Topic(href, href_list)
-	if(..())
-		return TRUE
-
-	if(scanning || splicing || burning)
-		return FALSE
-
-	add_fingerprint(usr)
-
-	if(href_list["erase_buffer"])
-		memorybank = null
-		update_icon()
-
-	if(href_list["eject_dish"])
-		eject_dish()
-
-	var/target_stage = text2num(href_list["dish_effect_to_buffer"])
-	if(target_stage)
-		dish2buffer(target_stage)
-
-	else if(href_list["splice_buffer_to_dish"])
-		buffer2dish()
-
-	else if(href_list["burn_buffer_to_disk"])
-		burning = DISEASE_SPLICER_BURNING_TICKS
-
-	return TRUE
 
 #undef DISEASE_SPLICER_BURNING_TICKS
 #undef DISEASE_SPLICER_SPLICING_TICKS

@@ -579,6 +579,9 @@ where it is. A target that departs calls off any approach still under way.
 	destination_port = null
 	moving = 0
 	last_moved = last_moved_before_flight
+	if(overmap_ship) // The course plotted for this flight, or the next one would follow it
+		overmap_ship.planned_point = null
+		overmap_ship.planned_waypoints = null
 	reset_visuals()
 
 // Called when a flight to D stopped short: forbid_movement() kept src from leaving, or move_to_dock() couldn't land it.

@@ -9,14 +9,19 @@
 	var/list/overmap_waypoints = list()
 
 /obj/machinery/computer/shuttle_control/ui_assets(mob/user)
-	if(SSovermap?.overmap)
+	if(SSovermap?.overmap?.navigable)
 		return list(/datum/asset/spritesheet/overmap)
 	return ..()
 
+/// The ship this console plots courses for. Null on chart-only sectors: their consoles keep the destination list.
 /obj/machinery/computer/shuttle_control/proc/get_overmap_ship()
-	if(!SSovermap?.overmap || !shuttle)
+	if(!SSovermap?.overmap?.navigable || !shuttle)
 		return null
 	return shuttle.overmap_ship
+
+/// Seconds for a panel from a time in deciseconds. Null stays null: a ship with no thrust can't get there.
+/proc/overmap_eta_s(time)
+	return isnull(time) ? null : round(time / 10)
 
 /proc/overmap_points_payload(list/points)
 	. = list()
@@ -27,12 +32,13 @@
  * The chart as self sees it, for common/StarMap.tsx: what's on it and where self is headed.
  * self may be null (a wall star map with no ship to follow): then only the chart is sent.
  * console, if given, adds what plotting a course from it needs to each entry; see overmap_payload().
+ * here, if given, is the place a wall star map with no ship to follow is at: the map marks it.
  */
-/proc/overmap_chart_payload(datum/overmap_object/ship/self, obj/machinery/computer/shuttle_control/console = null)
+/proc/overmap_chart_payload(datum/overmap_object/ship/self, obj/machinery/computer/shuttle_control/console = null, datum/overmap_object/here = null)
 	var/datum/overmap/OM = SSovermap?.overmap
 	if(!OM)
 		return null
-	var/traveling = self?.state == OVERMAP_SHIP_TRAVELING
+	var/traveling = !!self?.in_flight()
 
 	var/list/objects = list()
 	for(var/datum/overmap_object/O in OM.objects)
@@ -54,8 +60,8 @@
 				// It set out from somewhere self can't see: its name and sprite would say whose it is and where it came from
 				entry["name"] = "Unidentified ship"
 				entry["sprite"] = null
-			entry["traveling"] = S.state == OVERMAP_SHIP_TRAVELING
-			if(S.state == OVERMAP_SHIP_TRAVELING)
+			entry["traveling"] = S.in_flight()
+			if(S.in_flight())
 				var/list/course = S.course_points()
 				if(S.course_visible_to(self))
 					entry["route"] = overmap_points_payload(course)
@@ -100,6 +106,8 @@
 		"height" = OM.height,
 		"self_id" = self?.id,
 		"self_name" = self?.name,
+		"here_id" = here?.id,
+		"here_name" = here?.name,
 		"anchor_id" = (self?.state == OVERMAP_SHIP_IDLE) ? self.anchor?.id : null,
 		"orbiting_id" = orbited?.id,
 		"offmap" = self?.state == OVERMAP_SHIP_OFFMAP,
@@ -128,12 +136,14 @@
 	entry["plottable"] = !!O.can_host(shuttle)
 	entry["orbitable"] = O.kind == OVERMAP_KIND_PLANET && !!self.parking_port
 	entry["in_range"] = self.in_range(O.get_x(), O.get_y()) || self.always_reachable(O)
-	entry["eta_s"] = round(self.course_time(O.get_x(), O.get_y(), overmap_waypoints) / 10)
+	entry["eta_s"] = overmap_eta_s(self.course_time(O.get_x(), O.get_y(), overmap_waypoints))
+	entry["fuel"] = self.fuel_estimate(self.flight_seconds(O.get_x(), O.get_y(), overmap_waypoints))
 
 /obj/machinery/computer/shuttle_control/proc/overmap_payload(mob/user)
 	var/datum/overmap_object/ship/self = get_overmap_ship()
 	if(!self)
 		return null
+	self.update_speed()
 	. = overmap_chart_payload(self, src)
 
 	var/list/waypoints = list()
@@ -150,8 +160,9 @@
 		.["point"] = list(
 			"x" = overmap_point[1],
 			"y" = overmap_point[2],
-			"eta_s" = round(self.course_time(overmap_point[1], overmap_point[2], overmap_waypoints) / 10),
+			"eta_s" = overmap_eta_s(self.course_time(overmap_point[1], overmap_point[2], overmap_waypoints)),
 			"in_range" = self.in_range(overmap_point[1], overmap_point[2]),
+			"fuel" = self.fuel_estimate(self.flight_seconds(overmap_point[1], overmap_point[2], overmap_waypoints)),
 		)
 
 /// Handles star map actions. Returns TRUE if the action was one of ours.
@@ -258,9 +269,10 @@
 		if(!self.parking_port)
 			announce("The [self.name] cannot stop in deep space.")
 			return
+		var/stop_flight = self.flight_seconds(stop_at[1], stop_at[2], waypoints)
 		if(self.state == OVERMAP_SHIP_TRAVELING)
 			if(self.reroute(self.parking_port, stop_at, user, src, waypoints))
-				overmap_plotted()
+				overmap_plotted(stop_flight)
 			return
 		if(shuttle.current_port == self.parking_port && !waypoints.len && overmap_distance(self.get_x(), self.get_y(), stop_at[1], stop_at[2]) <= OVERMAP_LOCAL_DISTANCE)
 			announce("The [self.name] is already there.")
@@ -271,7 +283,7 @@
 			shuttle.transit_port.areaname = "transit to [stop_name]"
 		send_via_try_move(self.parking_port, user)
 		if(shuttle.destination_port == self.parking_port)
-			overmap_plotted()
+			overmap_plotted(stop_flight)
 		else // Didn't leave
 			self.planned_point = null
 			self.planned_waypoints = null
@@ -286,25 +298,40 @@
 		announce("Unable to find a safe approach vector to [O.name].")
 		return
 
+	var/list/pos = self.destination_position(D)
+	var/flight = pos ? self.flight_seconds(pos[1], pos[2], waypoints) : 0
 	if(self.state == OVERMAP_SHIP_TRAVELING)
 		if(self.reroute(D, null, user, src, waypoints))
-			overmap_plotted()
+			overmap_plotted(flight)
 		return
 	self.planned_waypoints = waypoints
 	if(shuttle.transit_port)
 		shuttle.transit_port.areaname = "transit to [O.name]"
 	send_via_try_move(D, user)
 	if(shuttle.destination_port == D)
-		overmap_plotted()
+		overmap_plotted(flight)
 	else
 		self.planned_waypoints = null
 
-/// A course was plotted: its waypoints now belong to the ship
-/obj/machinery/computer/shuttle_control/proc/overmap_plotted()
+/// A course was plotted: its waypoints now belong to the ship. flight: seconds of overmap flight it takes, for the fuel warning.
+/obj/machinery/computer/shuttle_control/proc/overmap_plotted(flight = 0)
 	overmap_waypoints.Cut()
 	if(overmap_selected == "point")
 		overmap_selected = null
 		overmap_point = null
+	overmap_fuel_warning(flight)
+
+/// Warns, without refusing, when an engine-driven ship hasn't the fuel or charge for `flight` seconds at today's output
+/obj/machinery/computer/shuttle_control/proc/overmap_fuel_warning(flight)
+	var/datum/overmap_object/ship/self = get_overmap_ship()
+	var/list/estimate = self?.fuel_estimate(flight)
+	if(!ship_fuel_short(estimate))
+		return
+	var/list/short = list()
+	for(var/list/K in estimate)
+		if(K["short"])
+			short += "[K["kind"] == SHIP_ENGINE_ION ? "charge" : "gas"] [K["need"]] needed, [K["have"]] aboard"
+	announce("Warning: not enough fuel for this course ([jointext(short, "; ")]). The engines may give out on the way.")
 
 /// Sends the shuttle to the inserted coordinates disk's destination
 /obj/machinery/computer/shuttle_control/proc/overmap_disk_send(mob/user)

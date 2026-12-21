@@ -72,7 +72,12 @@
 #define WARN_FOR_CLIENTS_SHARING_IP !DEVELOPER_MODE
 
 // I wonder what this does
+// Off on OpenDream, where the OpenDream Help window opens in the lobby instead. The Changelog button still lights up.
+#ifdef OPENDREAM
+#define SHOW_CHANGELOG_ON_NEW_PLAYER_LOGIN 0
+#else
 #define SHOW_CHANGELOG_ON_NEW_PLAYER_LOGIN !DEVELOPER_MODE
+#endif
 
 #define AUXTOOLS_DEBUGGER DEVELOPER_MODE
 

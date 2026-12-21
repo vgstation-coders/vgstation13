@@ -158,6 +158,7 @@ Class Procs:
 	var/inMachineList = 1 // For debugging.
 	var/obj/item/weapon/card/id/scan = null	//ID inserted for identification, if applicable
 	var/id_tag = null // Identify the machine
+	var/ui_act_checks = TRUE // If FALSE, ui_act skips the can_act() gate (power, restrained/lying/dead user); only for windows that were already TGUI before the NanoUI conversion
 	var/ui_while_inoperable = FALSE // If TRUE, its tgui window stays open and usable while it's unpowered or broken, for machines whose screen shows those states
 
 /obj/machinery/cultify()
@@ -594,6 +595,34 @@ a {
 	src.add_hiddenprint(usr)
 
 	return handle_multitool_topic(href,href_list,usr)
+
+/// The checks the old /obj/machinery/Topic ran before an act, split out so an act that blocks
+/// on a prompt can run them again: the user may have died or walked off, or the machine been destroyed, while it was open.
+/obj/machinery/proc/can_act(var/mob/user)
+	if(gcDestroyed)
+		return FALSE
+	if(!ui_while_inoperable && (stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+		return FALSE
+	// Like the old Topic: only an admin ghost (or any ghost on a ghost_write machine) skips the user
+	// checks. A dead or unconscious silicon is refused too.
+	if(user && !canGhostWrite(user, src, "", ghost_write ? PERMIT_ALL : 0) && (user.restrained() || user.lying || user.stat))
+		return FALSE
+	return TRUE
+
+// The old /obj/machinery/Topic refused acts on a broken or unpowered machine and
+// for a restrained, lying or dead user. ui_state covers distance, dexterity and
+// the stat/restraint parts only indirectly, so the shared gate repeats them once
+// for every window converted from NanoUI instead of per window. Windows that were
+// already TGUI on Bleeding-Edge set ui_act_checks = FALSE to keep their old behavior.
+/obj/machinery/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	if(ui_act_checks && !can_act(usr))
+		return TRUE
+	// The old Topic recorded the user of every accepted act; the AME explosion log reads it.
+	add_hiddenprint(usr)
+	return FALSE
 
 /obj/machinery/attack_ai(mob/user as mob)
 	src.add_hiddenprint(user)

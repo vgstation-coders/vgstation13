@@ -77,7 +77,7 @@
 	locked = !locked
 	if(user)
 		to_chat(user, "\The [src]'s controls are now [locked ? "locked" : "unlocked"].")
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/shield_gen/emag_act(var/mob/user)
 	if(prob(75))
@@ -97,7 +97,7 @@
 		find_capacitor()
 	else if(owned_capacitor)
 		owned_capacitor = null
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/shield_gen/attackby(var/obj/item/W, var/mob/user)
 	if(..())
@@ -112,10 +112,20 @@
 	. = ..()
 	if(.)
 		return
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/machinery/shield_gen/ui_interact(var/mob/user, var/ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
-	var/data[0]
+/obj/machinery/shield_gen/tgui_interact(mob/user, datum/tgui/ui)
+	if(!user)
+		return
+
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "ShieldGenerator", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/shield_gen/ui_data(mob/user)
+	var/list/data = list()
 	data["locked"] = locked && !issilicon(user) && !isAdminGhost(user)
 	data["capacitor"] = !!owned_capacitor
 	data["active"] = active
@@ -135,12 +145,7 @@
 	data["min_field_strength_cap"] = MIN_FIELD_STRENGTH_CAP
 	data["max_field_strength_cap"] = MAX_FIELD_STRENGTH_CAP
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "shield_gen.tmpl", name, 500, 400)
-		ui.set_initial_data(data)
-		ui.set_auto_update(TRUE)
-		ui.open()
+	return data
 
 /obj/machinery/shield_gen/process()
 	if(active && field.len)
@@ -180,24 +185,51 @@
 	else
 		average_field_strength = 0
 
-/obj/machinery/shield_gen/Topic(href, href_list[])
-	if(..())
-		return 0
-	if(href_list["toggle_active"])
-		toggle()
-	else if(href_list["set_field_radius"])
-		field_radius = clamp(round(input(usr,"Set new coverage radius ([MIN_FIELD_RADIUS]-[MAX_FIELD_RADIUS])","Field radius",field_radius)), MIN_FIELD_RADIUS, MAX_FIELD_RADIUS)
-	else if(href_list["set_strengthen_rate"])
-		strengthen_rate = clamp(round(input(usr,"Set new charge rate ([MIN_STRENGTHEN_RATE].00-[MAX_STRENGTHEN_RATE].00)","Strengthen rate",strengthen_rate),0.01), MIN_STRENGTHEN_RATE, MAX_STRENGTHEN_RATE)
-	else if(href_list["set_field_strength_cap"])
-		field_strength_cap = clamp(round(input(usr,"Set new maximum field strength ([MIN_FIELD_STRENGTH_CAP]-[MAX_FIELD_STRENGTH_CAP])","Field strength cap",field_strength_cap)), MIN_FIELD_STRENGTH_CAP, MAX_FIELD_STRENGTH_CAP)
-	else if(href_list["adjust_field_radius"])
-		field_radius = clamp(field_radius + text2num(href_list["adjust_field_radius"]), MIN_FIELD_RADIUS, MAX_FIELD_RADIUS)
-	else if(href_list["adjust_strengthen_rate"])
-		strengthen_rate = clamp(strengthen_rate + text2num(href_list["adjust_strengthen_rate"]), MIN_STRENGTHEN_RATE, MAX_STRENGTHEN_RATE)
-	else if(href_list["adjust_field_strength_cap"])
-		field_strength_cap = clamp(field_strength_cap + text2num(href_list["adjust_field_strength_cap"]), MIN_FIELD_STRENGTH_CAP, MAX_FIELD_STRENGTH_CAP)
-	return 1
+/obj/machinery/shield_gen/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+
+	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
+		return TRUE
+
+	switch(action)
+		if("toggle_active")
+			toggle()
+		if("set_field_radius")
+			var/new_radius = tgui_input_number(usr, "Set new coverage radius ([MIN_FIELD_RADIUS]-[MAX_FIELD_RADIUS])", "Field radius", field_radius, MAX_FIELD_RADIUS, MIN_FIELD_RADIUS)
+			if(isnull(new_radius)) // cancelled
+				return TRUE
+			field_radius = clamp(round(new_radius), MIN_FIELD_RADIUS, MAX_FIELD_RADIUS)
+		if("set_strengthen_rate")
+			var/new_rate = tgui_input_number(usr, "Set new charge rate ([MIN_STRENGTHEN_RATE].00-[MAX_STRENGTHEN_RATE].00)", "Strengthen rate", strengthen_rate, MAX_STRENGTHEN_RATE, MIN_STRENGTHEN_RATE, round_value = FALSE)
+			if(isnull(new_rate)) // cancelled
+				return TRUE
+			strengthen_rate = clamp(round(new_rate, 0.01), MIN_STRENGTHEN_RATE, MAX_STRENGTHEN_RATE)
+		if("set_field_strength_cap")
+			var/new_cap = tgui_input_number(usr, "Set new maximum field strength ([MIN_FIELD_STRENGTH_CAP]-[MAX_FIELD_STRENGTH_CAP])", "Field strength cap", field_strength_cap, MAX_FIELD_STRENGTH_CAP, MIN_FIELD_STRENGTH_CAP)
+			if(isnull(new_cap)) // cancelled
+				return TRUE
+			field_strength_cap = clamp(round(new_cap), MIN_FIELD_STRENGTH_CAP, MAX_FIELD_STRENGTH_CAP)
+		if("adjust_field_radius")
+			var/delta = text2num(params["value"])
+			if(!isnum(delta))
+				return TRUE
+			field_radius = clamp(field_radius + delta, MIN_FIELD_RADIUS, MAX_FIELD_RADIUS)
+		if("adjust_strengthen_rate")
+			var/delta = text2num(params["value"])
+			if(!isnum(delta))
+				return TRUE
+			strengthen_rate = clamp(strengthen_rate + delta, MIN_STRENGTHEN_RATE, MAX_STRENGTHEN_RATE)
+		if("adjust_field_strength_cap")
+			var/delta = text2num(params["value"])
+			if(!isnum(delta))
+				return TRUE
+			field_strength_cap = clamp(field_strength_cap + delta, MIN_FIELD_STRENGTH_CAP, MAX_FIELD_STRENGTH_CAP)
+		else
+			return FALSE
+
+	return TRUE
 
 /obj/machinery/shield_gen/update_icon()
 	icon_state = "generator_[icon_prefix]_[active ? "on" : "off"]"
@@ -277,3 +309,4 @@
 
 #undef MIN_FIELD_STRENGTH_CAP
 #undef MAX_FIELD_STRENGTH_CAP
+

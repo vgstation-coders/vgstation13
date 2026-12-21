@@ -13,6 +13,10 @@
 	..()
 	construct = new /datum/construction/reversible/crank_charger(src)
 
+/obj/item/mounted/frame/apc_frame/Destroy()
+	QDEL_NULL(construct)
+	return ..()
+
 /obj/item/mounted/frame/apc_frame/attackby(var/obj/item/W, var/mob/user)
 	if(!construct || !construct.action(W, user))
 		..()

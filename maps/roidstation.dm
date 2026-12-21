@@ -7,6 +7,7 @@
 	nameShort = "roid"
 	nameLong = "Asteroid Station"
 	map_dir = "roidstation"
+	overmap_station_sprite = "station_roid"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,

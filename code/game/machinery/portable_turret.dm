@@ -73,10 +73,6 @@
 				check_anomalies = 0
 
 
-/obj/machinery/turret/portable/Destroy()
-	qdel(installed)
-	..()
-
 /obj/machinery/turret/portable/attack_hand(mob/user as mob)
 	. = ..()
 	if (.)

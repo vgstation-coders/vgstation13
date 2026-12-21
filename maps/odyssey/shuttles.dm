@@ -19,6 +19,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	transit_buffer = 15 // Room for the vox skipjack, which sticks out 15 turfs past the hull at either breach, to ride along
 	use_transit = TRANSIT_ALWAYS
 	stable = 0
+	console_glitch_flights = FALSE // An EMP or a kick, say from a bomb going off aboard, mustn't fly the whole station away (#39588)
 	var/bluespace_jump_state = JUMP_NONE
 	var/obj/docking_port/destination/dock_centcom
 	var/obj/docking_port/destination/outpost_dock
@@ -258,14 +259,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return 0
 	return ..()
 
-/// While the Recall Jump charges the ship may only head for the outpost (or drop out to deep space)
+/// Tells whoever asked if the Recall Jump keeps the ship from heading for D (see jump_refusal()). Returns TRUE if it does.
 /datum/shuttle/odyssey/proc/jump_blocks_travel(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user)
-	var/msg
-	if(bluespace_jump_state == JUMP_COMMITTED)
-		msg = "The Recall Jump is committed. The ship cannot be redirected."
-	else if(bluespace_jump_state == JUMP_COUNTDOWN)
-		if(!istype(D, /obj/docking_port/destination/odyssey/outpost) && !(overmap_ship && D == overmap_ship.parking_port))
-			msg = "The Recall Jump is charging. Only the NT Outpost is available as a destination."
+	var/msg = jump_refusal(D)
 	if(!msg)
 		return FALSE
 	if(broadcast)
@@ -298,6 +294,19 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	. = ..()
 	if(. && leaving_home)
 		map.lock_ship_name()
+
+// travel_to() checks the Recall Jump when a flight is asked for, but the jump can start during the departure countdown,
+// e.g. when a bomb destroys the bridge communications console. Leaving then would override the jump.
+/datum/shuttle/odyssey/flight_refusal(obj/docking_port/D)
+	return jump_refusal(D)
+
+/// Why the Recall Jump keeps the ship from heading for D, or null if it doesn't.
+/// While the jump charges the ship may only head for the outpost (or drop out to deep space).
+/datum/shuttle/odyssey/proc/jump_refusal(obj/docking_port/D)
+	if(bluespace_jump_state == JUMP_COMMITTED)
+		return "The Recall Jump is committed. The ship cannot be redirected."
+	if(bluespace_jump_state == JUMP_COUNTDOWN && !istype(D, /obj/docking_port/destination/odyssey/outpost) && !(overmap_ship && D == overmap_ship.parking_port))
+		return "The Recall Jump is charging. Only the NT Outpost is available as a destination."
 
 /// release_transfer_shuttle() sends the crew transfer shuttle home instead of carrying it along, as long as its NT Outpost dock is free
 /datum/shuttle/odyssey/will_carry_along(datum/shuttle/S)
@@ -644,6 +653,38 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /datum/emergency_shuttle/odyssey
 	var/obj/effect/overlay/bluespacify/bs_overlay // Single shared overlay instance
+	var/comms_down_since = 0 // world.time since nobody aboard could call the Recall Jump, 0 while someone can. See check_comms_outage().
+	var/comms_outage_delay = 5 MINUTES // Longer than a grid check, which cuts the power for up to 4 minutes
+
+// Nobody aboard can call the Recall Jump when no communications console works and no AI is awake. Destroying or
+// breaking the bridge console starts the jump at once (trigger_bluespace_jump()), but a console that loses its power,
+// say to the explosion that wrecked the engine, can't call it either. If that lasts comms_outage_delay, the jump
+// starts by itself, so the round can still end. Bring a console back and it can cancel the jump as usual.
+// It's called like any crew call, so whatever would refuse one holds it too (the start-of-round grace period, no link
+// to Central Command, a faction's lockdown). It's tried again every tick until it goes through or a console is back.
+/datum/emergency_shuttle/odyssey/proc/check_comms_outage()
+	if(online || departed || shutdown || location != SHUTTLE_ON_STANDBY || !world.has_round_started() || jump_caller_available())
+		comms_down_since = 0
+		return
+	if(!comms_down_since)
+		comms_down_since = world.time
+		return
+	if(world.time - comms_down_since < comms_outage_delay)
+		return
+	call_shuttle_proc(null, "Contact with the [map.get_ship_name()]'s bridge has been lost for [round(comms_outage_delay / (1 MINUTES))] minutes. Automated emergency protocol engaged.")
+
+// Whether a communications console or an AI aboard could call the Recall Jump right now.
+// Only the ship's own areas count: the NT Outpost's console and Central Command's share the ship's z-level.
+/datum/emergency_shuttle/odyssey/proc/jump_caller_available()
+	if(!odyssey_shuttle)
+		return TRUE
+	for(var/obj/machinery/computer/communications/C in communications_consoles)
+		if(isturf(C.loc) && odyssey_shuttle.has_area(get_area(C)) && !(C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+			return TRUE
+	for(var/mob/living/silicon/ai/A in player_list)
+		if(!A.stat && A.client && isturf(A.loc) && odyssey_shuttle.has_area(get_area(A)))
+			return TRUE
+	return FALSE
 
 /datum/emergency_shuttle/odyssey/get_linked_port()
 	return odyssey_shuttle ? odyssey_shuttle.linked_port : null
@@ -685,6 +726,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	return "<b>Unknown</b>"
 
 /datum/emergency_shuttle/odyssey/process()
+#if !UNIT_TESTS_AUTORUN // Tests unpower consoles and move the ship; a jump starting partway through would upset them
+	check_comms_outage()
+#endif
 	if(!online || shutdown)
 		return
 
@@ -716,7 +760,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					return 1
 
 				// Engine exhaust during transit
-				for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.shuttle_contents())
+				for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.firing_nozzles())
 					spawn()
 						P.shoot_exhaust(backward = 3)
 				return 0
@@ -814,7 +858,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					D.locked = 1
 
 			// Fire engines
-			for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.shuttle_contents())
+			for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.firing_nozzles())
 				spawn()
 					P.shoot_exhaust(backward = 3)
 
