@@ -246,6 +246,10 @@
 		to_chat(src, "<font color=green>Your redundant threading begins pipelining new processes... communication circuit restored in one quarter minute.</font>")
 		silence_time = world.time + 15 SECONDS
 
+	var/atom/movable/host = card?.loc
+	if(istype(host) && host.integratedpai == card)
+		host.on_pai_emp(card)
+
 	if(prob(20) && !software.Find("redundant threading"))
 		visible_message("<span class='warning'>A shower of sparks spray from [src]'s inner workings.</span>", 1, "<span class='warning'>You hear and smell the ozone hiss of electrical sparks being expelled violently.</span>", 2)
 		return death(0)

@@ -664,9 +664,17 @@
 			A.Grant(P.pai)
 	update_eye_overlay()
 
+/mob/living/simple_animal/hostile/mining_drone/on_pai_emp(obj/item/device/paicard/P)
+	if(integratedpai != P)
+		return
+	update_eye_overlay()
+	addtimer(new /callback(src, nameof(src::update_eye_overlay())), P.pai.silence_time - world.time)
+
 /mob/living/simple_animal/hostile/mining_drone/proc/update_eye_overlay()
 	var/state
-	if(integratedpai)
+	if(integratedpai?.pai?.silence_time > world.time)
+		state = null
+	else if(integratedpai)
 		state = "mining_drone_eye_pai"
 	else if(search_objects == MINING_DRONE_MODE_COLLECT)
 		state = "mining_drone_eye"
@@ -677,6 +685,8 @@
 	if(eye_overlay)
 		overlays -= eye_overlay
 		eye_overlay = null
+	if(!state)
+		return
 	eye_overlay = image('icons/obj/aibots.dmi', state, MOB_LAYER + 0.1)
 	eye_overlay.dir = dir
 	overlays += eye_overlay

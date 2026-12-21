@@ -609,3 +609,22 @@
 	drone.pAImove_delayer.next_allowed = 0
 	TEST_ASSERT_EQUAL(drone.pAImove(pilot, EAST), FALSE, "A pAI moved the drone in zero-g without a push-off.")
 	TEST_ASSERT_EQUAL(get_turf(drone), no_gravity, "The drone drifted in zero-g under pAI input.")
+
+/datum/unit_test/pai_mining_drone/emp_darkens_eye/start()
+	for(var/ending in list("recover", "death", "eject", "delete"))
+		var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+		pai.software += SOFT_RT
+		var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+		if(!slot_pai(drone, pai.card, null))
+			return
+		pai.emp_act(2)
+		TEST_ASSERT_EQUAL(eye_state(drone), null, "A mining drone kept its eye lit after its pAI was EMP'd ([ending]).")
+		TEST_ASSERT(drone.active_timers, "Nothing is set to relight the eye of an EMP'd mining drone ([ending]).")
+		switch(ending)
+			if("recover")
+				pai.silence_time = null
+				drone.update_eye_overlay()
+			if("death") pai.death(0)
+			if("eject") drone.eject_integratedpai_if_present()
+			if("delete") qdel(pai.card)
+		TEST_ASSERT_EQUAL(eye_state(drone), ending == "recover" ? "mining_drone_eye_pai" : "mining_drone_eye", "A mining drone has the wrong eye after its pAI EMP ended ([ending]).")
