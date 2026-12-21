@@ -124,7 +124,7 @@
 	var/obj/docking_port/landing_port = vz.get_shuttle_landing_zone(S, S.get_size())
 	TEST_ASSERT(landing_port, "The shuttle found nowhere to land")
 	var/datum/encounter/E = new
-	E.v = map.addVLevel(30)
+	E.v = map.addVLevel(60)
 	var/datum/virtual_z/encounter_vz = E.v
 	SSmapping.encounters += E
 	var/obj/docking_port/encounter_port = E.get_shuttle_docking_port(S)
