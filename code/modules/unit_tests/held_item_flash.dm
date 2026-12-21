@@ -7,6 +7,12 @@
 	var/item_type = /obj/item/weapon/pen
 
 /datum/unit_test/held_item_flash/Destroy()
+	// Put back what the tests changed on the holder, so nothing is left on it if it outlives the test
+	if(holder)
+		holder.object_flash_copy = null
+		holder.stunned = 0
+		holder.invisibility = 0
+		holder.gender = initial(holder.gender)
 	holder = null
 	shown_item = null
 	return ..()
@@ -68,6 +74,7 @@
 	// And a new flash can start again
 	shown_item.showoff(holder)
 	TEST_ASSERT_NOTNULL(holder.object_flash_copy, "The user can't flash again after the first flash ended.")
+
 // The item can be in either hand
 /datum/unit_test/held_item_flash/other_hand/start()
 	hold_item()
@@ -180,8 +187,9 @@
 	qdel(shown_item)
 	// Deleting the item also takes its in-hand sprite off the user, so count the overlays after that
 	var/overlays_with_copy = holder.overlays.len
-	// Once the item is gone it is null for the cleanup, which is what the cleanup sees when the item was fully deleted
-	end_flash_object_animation(holder, null, null, 0, 0, 0, copy)
+	// The cleanup is given the deleted item, as in real use where the reference is still there until it is garbage collected
+	TEST_ASSERT_NOTNULL(shown_item, "The test lost its reference to the deleted item.")
+	end_flash_object_animation(holder, shown_item, null, 0, 0, 0, copy)
 	TEST_ASSERT_EQUAL(holder.overlays.len, overlays_with_copy - 1, "The copy is still on the user after the flash of a deleted item ended.")
 	TEST_ASSERT_NULL(holder.object_flash_copy, "The user still remembers the copy of a deleted item.")
 	TEST_ASSERT_EQUAL(holder.vis_contents.len, 0, "The user's vis_contents holds something after the flash of a deleted item.")
@@ -192,8 +200,13 @@
 	shown_item.showoff(holder)
 	var/mutable_appearance/copy = holder.object_flash_copy
 	TEST_ASSERT_NOTNULL(copy, "The item wasn't flashed.")
-	end_flash_object_animation(null, shown_item, null, shown_item.vis_flags, 0, 0, copy)
-	TEST_ASSERT_EQUAL(shown_item.pixel_x, 0, "The cleanup with no user moved the item.")
+	// A deleted mob is still a non-null reference when the cleanup runs, until it is garbage collected
+	qdel(holder)
+	TEST_ASSERT_NOTNULL(holder, "The test lost its reference to the deleted user.")
+	end_flash_object_animation(holder, shown_item, null, shown_item.vis_flags, 0, 0, copy)
+	TEST_ASSERT_NULL(holder.object_flash_copy, "The deleted user still remembers the copy after the cleanup.")
+	TEST_ASSERT_EQUAL(shown_item.pixel_x, 0, "The cleanup for a deleted user moved the item.")
+
 // Borgs and MoMMIs count their module slots as held, but nothing is in their hands, so nothing is flashed
 /datum/unit_test/held_item_flash/mommi_tool/start()
 	var/mob/living/silicon/robot/mommi/chassis = allocate(/mob/living/silicon/robot/mommi)
@@ -250,6 +263,15 @@
 	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "A viewer with runechat on didn't get exactly one blurb.")
 	TEST_ASSERT_EQUAL(viewer.runechats[1], "holds up the pen", "The blurb isn't the expected text.")
 	TEST_ASSERT(findtext(viewer.chat_lines[1], "holds up the pen."), "The blurb is worded differently from the chat line.")
+
+// A flash that is refused because one is already showing sends no blurb either
+/datum/unit_test/held_item_flash/runechat/refused_flash_sends_no_blurb/start()
+	hold_item()
+	shown_item.showoff(holder)
+	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "The first flash didn't send a blurb.")
+	TEST_ASSERT(!flash_object_animation(holder, shown_item, show_hands = FALSE), "A second plain flash wasn't refused while one is showing.")
+	shown_item.showoff(holder)
+	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "A refused flash still sent a blurb.")
 
 // A proper noun gets no "the"
 /datum/unit_test/held_item_flash/runechat/proper_noun/start()

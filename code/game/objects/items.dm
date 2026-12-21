@@ -1421,17 +1421,32 @@ var/global/objects_thrown_when_explode = FALSE
 
 	// An invisible item would flash as nothing, so it only gets the joke blurb, with the user's name left off like other blurbs
 	if(hidden_item)
-		user.runechat_to_viewers(copytext(hidden_showoff_line(user), length("[user]") + 2))
+		user.runechat_to_viewers(hidden_showoff_line(user, include_name = FALSE))
 		return
 
 	// Only the item, no hands: the hand sprites are shaped for IDs and badges and look wrong on other items.
 	// "[src]" already says "the" for ordinary names, as in the chat line above.
-	flash_object_animation(user, src, show_hands = FALSE)
-	user.runechat_to_viewers("holds up [src]")
+	// The blurb is only sent if the item was really flashed, so it isn't shown for a flash that was refused.
+	if(flash_object_animation(user, src, show_hands = FALSE))
+		user.runechat_to_viewers("holds up [src]")
 
-// The chat line for showing off an invisible item. It starts with the user's name, which the runechat version cuts off.
-/obj/item/proc/hidden_showoff_line(mob/user)
-	return "[user] holds up \his empty hand with great confidence."
+// The line for showing off an invisible item, so it isn't named. The chat line starts with the user's name, and the
+// runechat blurb (include_name = FALSE) leaves it off, as blurbs do. The pronoun follows the user's gender like \his does.
+/obj/item/proc/hidden_showoff_line(mob/user, include_name = TRUE)
+	var/their
+	switch(user.gender)
+		if(MALE)
+			their = "his"
+		if(FEMALE)
+			their = "her"
+		if(NEUTER)
+			their = "its"
+		else
+			their = "their"
+	var/tail = "holds up [their] empty hand with great confidence."
+	if(include_name)
+		return "[user] [tail]"
+	return tail
 
 /mob/living/carbon/verb/showoff()
 	set name = "Show Held Item"

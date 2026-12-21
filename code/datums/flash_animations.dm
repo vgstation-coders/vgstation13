@@ -44,7 +44,8 @@ var/flash_pixel_offsets = list(
 // the item (made for IDs, badges and emags, see flash_pixel_offsets). Without it, only the item is shown, as a copy drawn
 // on the user's overlays, and the item itself isn't touched. That works for any item because it needs no sprite shaped
 // for it. It also skips the flash_pixel_offsets table, so animation_type is ignored when show_hands is FALSE.
-// The plain flash is silent too, see flash_object_sound().
+// The plain flash is silent too, see flash_object_sound(). Returns TRUE if it flashed, FALSE if a plain flash was refused
+// because one is already showing on the user.
 /proc/flash_object_animation(var/mob/user, var/obj/item/target, var/animation_type=FLASH_ID_ANIM, var/show_hands=TRUE)
 	// Credit to pgmzeta of Goonstation for the base hand flash sprite under CC-BY-NC-SA. Modifications made so that
 	// the pixels align better with /vg/'s diagonal card as well as to fit other item shapes and other species.
@@ -54,7 +55,7 @@ var/flash_pixel_offsets = list(
 
 	// Only one plain flash at a time, so a second one can't leave a copy behind that nothing removes
 	if(!show_hands && user.object_flash_copy)
-		return
+		return FALSE
 
 	if(show_hands)
 		var/hand_flash_icon_state
@@ -113,13 +114,16 @@ var/flash_pixel_offsets = list(
 		user.overlays += item_copy
 		user.object_flash_copy = item_copy
 
+	// The cleanup is scheduled right after the changes above and before anything else can fail. If the delay or the sound
+	// below ran into an error first, the copy would stay on the user and every later plain flash would be refused.
+	spawn(5)
+		end_flash_object_animation(user, target, hand_image, cached_vis_flags, pixel_x_offset, pixel_y_offset, item_copy)
+
 	user.delayNextMove(0.5 SECONDS)
 	var/flash_sound = flash_object_sound(show_hands)
 	if(flash_sound)
 		playsound(user, flash_sound, 40, 1)
-
-	spawn(5)
-		end_flash_object_animation(user, target, hand_image, cached_vis_flags, pixel_x_offset, pixel_y_offset, item_copy)
+	return TRUE
 
 // The sound of a flash: the whip crack for the flash with hands (IDs, emags, badges), none for the plain item flash.
 // It is a proc so a unit test can check it, since a test has no client to hear a sound.
