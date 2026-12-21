@@ -242,12 +242,7 @@ var/runechat_icon = null
 	// Display visual above source
 	new /datum/chatmessage(raw_message, speaker, src, extra_classes)
 
-/**
-  * Shows an italic runechat message above this mob to everyone who can see it, the same way emotes do.
-  * Only viewers with the "chat on map" preference get it. Nobody sees it if this mob is invisible.
-  * The viewers are counted from the mob's turf, so it also works for a mob inside a locker or a mech (x and y are 0 there).
-  * Does nothing if the mob has no turf.
-  */
+// Viewers are counted from the turf, since a mob inside a locker or a mech has no x and y of its own.
 /mob/proc/runechat_to_viewers(msg)
 	if(isinvisible(src))
 		return
@@ -259,8 +254,6 @@ var/runechat_icon = null
 			if(O.wants_runechat_on_map())
 				O.create_chat_message(src, null, msg, "", list("italics"))
 
-/// Whether this mob should be shown runechat for things that happen near it: it has a client that turned the
-/// "chat on map" preference on, and is awake.
 /mob/proc/wants_runechat_on_map()
 	return client && client.prefs.get_pref(/datum/preference_setting/toggle/mob_chat_on_map) && stat != UNCONSCIOUS
 

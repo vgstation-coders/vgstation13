@@ -1404,7 +1404,7 @@ var/global/objects_thrown_when_explode = FALSE
 	if(abstract)
 		return
 
-	// An invisible item must not be named, so everyone gets a joke line about the empty-looking hand instead
+	// An invisible item must not be named
 	var/hidden_item = isinvisible(src)
 	for (var/mob/M in view(user))
 		if(hidden_item)
@@ -1412,29 +1412,23 @@ var/global/objects_thrown_when_explode = FALSE
 		else
 			M.show_message("[user] holds up [src]. <a HREF='?src=\ref[M];lookitem=\ref[src]'>Take a closer look.</a>",1)
 
-	// No flash or runechat if the user is stunned, restrained or unconscious, since they couldn't hold the item up. Also none
-	// for an invisible user (the flash and its sound would give them away). Only items in real hands are shown: borgs and
-	// MoMMIs count their module slots as held, but those items aren't carried in hands, so the item sprite drawn over the
-	// body would look wrong.
+	// An invisible user would be given away by the flash. Borgs and MoMMIs count their module slots as held, but nothing
+	// is in their hands, so only items in real hands are shown.
 	if(user.incapacitated() || isinvisible(user) || !(src in user.held_items))
 		return
 
-	// An invisible item would flash as nothing, so it only gets the joke blurb, with the user's name left off like other blurbs
+	// An invisible item would flash as nothing, so it only gets the blurb
 	if(hidden_item)
 		user.runechat_to_viewers(hidden_showoff_line(user, include_name = FALSE))
 		return
 
-	// Only the item, no hands: the hand sprites are shaped for IDs and badges and look wrong on other items.
-	// "[src]" already says "the" for ordinary names, as in the chat line above.
-	// The blurb is only sent if the item was really flashed, so it isn't shown for a flash that was refused.
+	// No hands: the hand sprites are shaped for IDs and badges and look wrong on other items.
+	// "[src]" already says "the" for ordinary names.
 	if(flash_object_animation(user, src, show_hands = FALSE))
 		user.runechat_to_viewers("holds up [src]")
 
-// The line for showing off an invisible item, so it isn't named. The chat line starts with the user's name, and the
-// runechat blurb (include_name = FALSE) leaves it off, as blurbs do. The pronoun comes from the genders list.
 /obj/item/proc/hidden_showoff_line(mob/user, include_name = TRUE)
 	var/datum/gender/user_gender = genders[user.gender]
-	// Fall back to "their" if the gender isn't in the list
 	var/their = user_gender ? user_gender.getHis() : "their"
 	var/tail = "holds up [their] empty hand with great confidence."
 	if(include_name)
