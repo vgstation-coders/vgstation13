@@ -293,7 +293,6 @@
 	overlays -= get_shock_overlay()
 	stop_shock_crackle()
 
-//Created only while the arcs show, so unshocked grilles carry no emitter
 /obj/structure/grille/proc/start_shock_crackle()
 	if(sound_emitter)
 		return
