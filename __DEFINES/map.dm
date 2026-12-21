@@ -42,6 +42,7 @@
 #define VIRTUAL_Z_SPACING	10
 #define RUIN_PLACEMENT_PADDING 		5 // Padding around ruins when placing them in vlevels to avoid edge issues
 #define LANDING_ZONE_EDGE_BUFFER 	11 // Buffer distance from vlevel edges for shuttle landing zones
+#define ENCOUNTER_EDGE_BUFFER		(TRANSITIONEDGE + 7) // Space between a shuttle and an encounter vlevel's edges. Must exceed TRANSITIONEDGE so the shuttle, and any crew walking near it, stay out of the outer band that would teleport them to another z-level
 #define SHUTTLE_PARKING_BUFFER		(2 * world.view + TRANSITIONEDGE) // Space between a parked shuttle and its parking vlevel's edges, so crew can step outside without drifting away
 
 // Story generator defines

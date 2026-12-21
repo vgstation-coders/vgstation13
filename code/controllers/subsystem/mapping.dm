@@ -20,11 +20,6 @@
 /// Cell size for spatial bucketing of mobs
 #define SPATIAL_BUCKET_SIZE 15
 
-/// Minimum space turfs between any point of the shuttle and the vlevel's transition zone in encounters.
-/// Must exceed TRANSITIONEDGE so the shuttle (and any crew walking near it) cannot overlap the
-/// outer band that would teleport them to another z-level.
-#define ENCOUNTER_EDGE_BUFFER (TRANSITIONEDGE + 7)
-
 /// Fixed encounter zone size (must be large enough for shuttle + vaults)
 #define ENCOUNTER_ZONE_SIZE 145
 
@@ -676,30 +671,15 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 				encounter_vz.transition_channel = parking_vz.transition_channel
 				break
 
-	// Calculate shuttle reservation if shuttle is provided
-	var/list/shuttle_reservation = null // list(x_min, y_min, x_max, y_max) - exclusion zone for vaults
-	if(shuttle?.linked_port && shuttle.linked_area)
-		var/list/shuttle_dims = shuttle.get_size()
-		if(shuttle_dims)
-			var/shuttle_width = shuttle_dims[1]
-			var/shuttle_height = shuttle_dims[2]
-
-			// Pick a random position for the shuttle with ENCOUNTER_EDGE_BUFFER from each edge
-			var/safe_bl_x_min = encounter_vz.x_min + ENCOUNTER_EDGE_BUFFER
-			var/safe_bl_x_max = encounter_vz.x_max - shuttle_width - ENCOUNTER_EDGE_BUFFER + 1
-			var/safe_bl_y_min = encounter_vz.y_min + ENCOUNTER_EDGE_BUFFER
-			var/safe_bl_y_max = encounter_vz.y_max - shuttle_height - ENCOUNTER_EDGE_BUFFER + 1
-
-			if(safe_bl_x_max >= safe_bl_x_min && safe_bl_y_max >= safe_bl_y_min)
-				var/bl_x = rand(safe_bl_x_min, safe_bl_x_max)
-				var/bl_y = rand(safe_bl_y_min, safe_bl_y_max)
-				// Exclusion zone includes a 2-turf buffer around the shuttle
-				shuttle_reservation = list(bl_x - 2, bl_y - 2, bl_x + shuttle_width + 1, bl_y + shuttle_height + 1)
+	var/datum/encounter/enc = new()
+	enc.v = encounter_vz
+	// Reserve the shuttle's spot before the vaults take the space
+	if(shuttle)
+		enc.reserve_shuttle_bounds(shuttle)
 
 	// Spawn 1-3 vaults outside the shuttle reservation
 	var/vault_count = rand(1, 3)
 	var/list/available_vaults = get_encounter_vaults()
-	var/list/placed_bounds = list()
 	var/vaults_placed = 0
 
 	if(available_vaults.len)
@@ -714,44 +694,14 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			if(!vault.width || !vault.height)
 				continue
 
-			var/vault_x_min = encounter_vz.x_min + 1
-			var/vault_x_max = encounter_vz.x_max - vault.width
-			var/vault_y_min = encounter_vz.y_min + 1
-			var/vault_y_max = encounter_vz.y_max - vault.height
-
-			if(vault_x_max < vault_x_min || vault_y_max < vault_y_min)
-				continue
-
-			var/turf/vault_turf = null
-			for(var/attempt = 1 to 30)
-				var/try_x = rand(vault_x_min, vault_x_max)
-				var/try_y = rand(vault_y_min, vault_y_max)
-				var/v_x_max = try_x + vault.width - 1
-				var/v_y_max = try_y + vault.height - 1
-
-				// Must not overlap shuttle reservation
-				if(shuttle_reservation)
-					if(!(v_x_max < shuttle_reservation[1] || try_x > shuttle_reservation[3] || v_y_max < shuttle_reservation[2] || try_y > shuttle_reservation[4]))
-						continue
-
-				// Must not overlap previously placed vaults
-				var/overlaps = FALSE
-				for(var/list/bounds in placed_bounds)
-					if(!(v_x_max < bounds[1] || try_x > bounds[3] || v_y_max < bounds[2] || try_y > bounds[4]))
-						overlaps = TRUE
-						break
-				if(overlaps)
-					continue
-
-				vault_turf = locate(try_x, try_y, encounter_vz.z())
-				break
-
-			if(!vault_turf)
-				continue
-
 			var/vault_rotate = (!config.disable_vault_rotation && vault.can_rotate) ? pick(0, 90, 180, 270) : 0
-			if(vault.load(vault_turf.x - 1, vault_turf.y - 1, encounter_vz.z(), vault_rotate, TRUE))
-				placed_bounds += list(list(vault_turf.x, vault_turf.y, vault_turf.x + vault.width - 1, vault_turf.y + vault.height - 1))
+			var/list/dimensions = vault.get_rotated_dimensions(vault_rotate)
+			var/list/bounds = enc.find_free_bounds(dimensions[1], dimensions[2], TRANSITIONEDGE + 1)
+			if(!bounds)
+				continue
+
+			if(vault.load(bounds[1] - 1, bounds[2] - 1, encounter_vz.z(), vault_rotate, TRUE))
+				enc.placed_bounds += list(bounds)
 				vaults_placed++
 
 	encounter_vz.initialize_turfs()
@@ -764,15 +714,11 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			continue
 		var/rel_x = T.x - encounter_vz.x_min + 1
 		var/rel_y = T.y - encounter_vz.y_min + 1
-		if(rel_x <= TRANSITIONEDGE || rel_x >= (encounter_vz.size_x - TRANSITIONEDGE) || rel_y <= TRANSITIONEDGE || rel_y >= (encounter_vz.size_y - TRANSITIONEDGE))
+		if(rel_x <= TRANSITIONEDGE + 1 || rel_x >= (encounter_vz.size_x - TRANSITIONEDGE) || rel_y <= TRANSITIONEDGE + 1 || rel_y >= (encounter_vz.size_y - TRANSITIONEDGE))
 			T.overlays += transition_overlay
 
 	encounter_vz.update_settings()
 
-	var/datum/encounter/enc = new()
-	enc.v = encounter_vz
-	enc.placed_bounds = placed_bounds
-	enc.shuttle_reservation = shuttle_reservation
 	encounters += enc
 	SSovermap?.on_encounter_generated(enc)
 
@@ -786,5 +732,4 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 #undef STAGE_POPULATION
 #undef STAGE_WEATHER
 #undef SPATIAL_BUCKET_SIZE
-#undef ENCOUNTER_EDGE_BUFFER
 #undef ENCOUNTER_ZONE_SIZE

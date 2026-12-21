@@ -211,10 +211,8 @@
 	return new_vz
 
 /datum/map/proc/addMapElementVLevel(var/datum/map_element/ME, var/rotation = 0, var/fill_turf = null, var/buffer_size = 5, var/system = FALSE)
-	var/ortho = rotation && !(rotation % 180) // Flip width and height if rotated 90 or 270 degrees
-	var/w_to_use = ortho? ME.height : ME.width
-	var/h_to_use = ortho? ME.width : ME.height
-	var/datum/virtual_z/new_vz = src.addVLevel(w_to_use + buffer_size * 2, h_to_use + buffer_size * 2, fill_turf_type = fill_turf, system = system)
+	var/list/dimensions = ME.get_rotated_dimensions(rotation)
+	var/datum/virtual_z/new_vz = src.addVLevel(dimensions[1] + buffer_size * 2, dimensions[2] + buffer_size * 2, fill_turf_type = fill_turf, system = system)
 	var/prefix = "Map Element: "
 	if(istype(ME, /datum/map_element/away_mission))
 		prefix = "Away Mission: "
