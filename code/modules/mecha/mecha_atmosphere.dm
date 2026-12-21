@@ -46,7 +46,7 @@
 	return
 
 /obj/mecha/proc/connect(obj/machinery/atmospherics/unary/portables_connector/new_port)
-	//Make sure we have an internal tank and are not already connected
+	//Only an enclosed mech with an internal tank can connect, and neither the mech nor the port may already be connected
 	if(!has_internal_airtank() || connected_port || !new_port || new_port.connected_device)
 		return FALSE
 

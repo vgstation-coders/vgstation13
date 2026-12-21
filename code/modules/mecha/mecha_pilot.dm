@@ -234,8 +234,8 @@
 
 /obj/mecha/proc/empty_bad_contents(var/list/extra_stuff=null) //stuff that shouldn't be there, possibly caused by the driver dropping it while inside the mech
 	for(var/obj/O in src)
-		// The integrated pAI card is the slot, not loose contents: it stays until
-		// pai_release() ejects it on the exits that should.
+		// Keep the installed pAI card. It is not loose cargo, and only pai_release()
+		// takes it out.
 		if(O == integratedpai)
 			continue
 		if(O in mech_parts) //One of our internal components
@@ -293,7 +293,7 @@
 		var/mob/living/carbon/brain/brain = occupant
 		mob_container = brain.container
 	else if(ispAI(occupant))
-		// The pAI stays inside its card, so pai_release() handles the whole exit.
+		// Only the card leaves the mech, with the pAI still inside it. pai_release() does that.
 		pai_release(exit)
 		for (var/datum/faction/F in factions_with_hud_icons)
 			F.update_hud_icons()

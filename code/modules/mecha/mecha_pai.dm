@@ -1,7 +1,7 @@
-// The pAI stays inside its card, stored in integratedpai.
-// The pilot is also the mech's occupant, so it uses the mech's normal
-// movement and equipment controls. A co-pilot stays in its card and does not
-// occupy the pilot seat.
+// The pAI always stays inside its card, and the card is kept in integratedpai.
+// A pAI is the pilot only while it is also the mech's occupant, which is what
+// lets it use the normal movement and equipment controls. A co-pilot has its
+// card installed but is not the occupant.
 
 /obj/mecha
 	can_take_pai = TRUE
@@ -72,11 +72,12 @@
 		to_chat(P.pai, "<span class='notice'><b>Exosuit link established.</b> You are the co-pilot of \the [src]. The pilot's seat is taken; the Exosuit Control screen drives the support systems, or takes the seat once it is free.</span>")
 
 /obj/mecha/pAImove(mob/living/user, dir)
-	// A co-pilot is not the occupant, so relaymove() would eject it from its
-	// card; only the occupant can use it to drive.
+	// Only the occupant can drive. For anyone else, relaymove() would pull the
+	// pAI out of its card.
 	if(user != occupant)
 		return FALSE
-	// The chassis has its own move_cooldown, so skip the framework delayer.
+	// The mech already limits how fast it moves (move_cooldown), and a second
+	// delay here would slow it down twice.
 	return relaymove(user, dir)
 
 /obj/mecha/proc/pai_pilot_click(mob/living/silicon/pai/user, atom/A)
@@ -86,8 +87,8 @@
 		return FALSE
 	if(user.attack_delayer && user.attack_delayer.blocked())
 		return FALSE
-	// Match /mob/proc/ClickOn(): prevent drilling items inside inventory while
-	// keeping crate shelves clickable.
+	// Same rule as /mob/proc/ClickOn(): ignore clicks on items inside a mob's
+	// inventory, but still allow clicks on items in a crate shelf.
 	if(!(locate(/turf) in list(A, A.loc)) && !istype(A.loc, /obj/structure/rack/crate_shelf))
 		return FALSE
 	click_action(A, user)
@@ -153,8 +154,8 @@
 		return
 	pai_release(get_turf(src))
 
-// The role a pAI has in this chassis. Derived, never stored: occupant is the
-// pilot, a slotted pAI that is not occupant is the co-pilot.
+// The pilot is the occupant. A pAI whose card is installed but who is not the
+// occupant is the co-pilot.
 /obj/mecha/proc/pai_role(mob/living/silicon/pai/P)
 	if(!P)
 		return NONE
@@ -167,9 +168,9 @@
 /obj/mecha/proc/is_mech_operator(mob/M)
 	return M && (M == occupant || pai_role(M) == MECH_PAI_COPILOT)
 
-// Whether the current occupant is an active pilot who must not be displaced.
-// The client half is its own proc so the tests can supply a client for the
-// stat half; production code has no other caller.
+// Checks that the mob has a player connected. Tests override this to simulate
+// a connected player; pai_pilot_is_active() below also checks that the pilot
+// is alive.
 /obj/mecha/proc/pai_pilot_has_client(mob/living/M)
 	return M && M.client
 
@@ -191,8 +192,8 @@
 	if(!pai_can_take_control(P))
 		return FALSE
 	if(occupant)
-		// pai_can_take_control() only allows replacing a dead or disconnected
-		// pilot. Eject that pilot through the mech's normal exit path first.
+		// The check above only lets a co-pilot take a seat held by a dead or
+		// disconnected pilot. Eject that pilot first so the seat is empty.
 		go_out()
 		if(occupant)
 			return FALSE
@@ -203,7 +204,7 @@
 		icon_state = silicon_icon_state
 	else
 		icon_state = initial_icon
-	if(!lights) //if the main lights are off, turn on cabin lights
+	if(!lights) // the cabin light only comes on when the main lights are off
 		light_power = light_brightness_off
 		set_light(light_range_off)
 	dir = dir_in
@@ -213,8 +214,8 @@
 	if(P.client && cursor_enabled)
 		P.client.mouse_pointer_icon = file("icons/mouse/mecha_mouse.dmi")
 	refresh_spells()
-	// go_out() above can empty loose contents on some chassis; the card is the
-	// slot, so make sure it is back home before the pilot is announced.
+	// If go_out() above moved the card out of the mech, put it back before
+	// announcing the new pilot.
 	if(P.card && !QDELETED(P.card) && P.card.loc != src)
 		P.card.forceMove(src)
 	log_message("[P] took the pilot's seat.")
@@ -233,8 +234,8 @@
 	log_message("[P] relinquished the pilot's seat.")
 	return TRUE
 
-// The non-container half of go_out, for a pAI pilot: the pAI stays inside its
-// card, so there is nothing to forceMove and no open-top visholder to update.
+// Used when a pAI pilot gives up the seat. The pilot controls go away, but the
+// pAI stays in its card, so there is nothing to move out of the mech.
 /obj/mecha/proc/pai_vacate_seat()
 	if(!occupant)
 		return FALSE
@@ -247,15 +248,16 @@
 	occupant = null
 	silicon_pilot = FALSE
 	icon_state = initial_icon + "-open"
-	if(!lights) //if the lights are off, turn off the cabin lights
+	if(!lights) // the cabin light goes off again only when the main lights are off
 		set_light(0)
 	dir = dir_in
 	for(var/datum/faction/F in factions_with_hud_icons)
 		F.update_hud_icons()
 	return TRUE
 
-// The only teardown body. Every exit reaches it through
-// eject_integratedpai_if_present(), on_pai_card_destroyed(), or Exited().
+// Disconnects the pAI: frees the pilot seat if it was driving, closes the
+// exosuit window and resets its view. This runs when the card is ejected,
+// destroyed, or otherwise leaves the mech.
 /obj/mecha/proc/pai_teardown(obj/item/device/paicard/card = integratedpai)
 	if(!card)
 		return FALSE
@@ -269,7 +271,7 @@
 	log_message("[card] disconnected.")
 	return TRUE
 
-// A free turf to drop a card on, preferring the tile in front.
+// Drop the card on the tile in front of the mech if it is clear, otherwise on the mech's own tile.
 /obj/mecha/proc/pai_exit_turf()
 	var/turf/T = get_step(src, dir)
 	if(T && !is_blocked_turf(T))

@@ -1,10 +1,10 @@
-// Tests cover insertion, pilot and co-pilot behavior, access, movement, and
-// card removal.
-// Most tests call insertion procs directly; entry_attackby tests normal
+// Tests for pAIs piloting and co-piloting exosuits: card insertion, access,
+// movement and card removal.
+// Most tests call the insertion procs directly; entry_attackby tests normal
 // insertion, including its four-second delay.
-// Tests have no connected players, so they simulate client presence. Normal
-// conscious/dead checks still run.
-// Movement tests call relaymove directly with the pAI inside its card; actual
+// The test pAIs have no connected player, so the tests simulate one. The
+// conscious and dead checks still run as normal.
+// Movement tests call relaymove() directly with the pAI inside its card; real
 // keyboard input is not tested.
 
 /mob/living/silicon/pai/pai_mech_test
@@ -12,15 +12,15 @@
 /mob/living/silicon/pai/pai_mech_test/pai_has_client()
 	return TRUE
 
-// A chassis that reports a client for any occupant, so the production
-// pai_pilot_is_active() stat check still runs.
+// A mech that reports a connected player for any occupant, so tests can still
+// check how pai_pilot_is_active() treats living and dead pilots.
 /obj/mecha/working/ripley/mk2/pai_mech_active_pilot
 
 /obj/mecha/working/ripley/mk2/pai_mech_active_pilot/pai_pilot_has_client(mob/living/M)
 	return !!M
 
-// A selected melee module that only counts action() calls, so click routing is
-// observable instead of inferred from damage.
+// A melee tool that counts how many times action() runs, so tests can see
+// whether a click reached it.
 /obj/item/mecha_parts/mecha_equipment/tool/pai_mech_action_recorder
 	var/action_count = 0
 
@@ -50,11 +50,11 @@
 	var/obj/mecha/M = allocate(mech_type, where)
 	return M
 
-// Puts the card in the inserter's hand, then runs the two procs try_insert_pai
-// would have run. Returns TRUE when the card is slotted.
+// Puts the card inside the inserter, then runs the check and the install that
+// try_insert_pai would do. Returns TRUE when the card is installed.
 /datum/unit_test/pai_mech/proc/insert_pai(obj/mecha/M, mob/user, mob/living/silicon/pai/pai)
 	var/obj/item/device/paicard/card = pai.card
-	// In the user, like a held card; the hand bookkeeping itself is not under test.
+	// Put the card inside the user without equipping it; holding it in a hand is not what these tests check.
 	card.forceMove(user)
 	if(!M.can_insert_pai(card, user))
 		TEST_FAIL("can_insert_pai refused a card the test expected it to accept.")
@@ -71,8 +71,8 @@
 			return FALSE
 	return TRUE
 
-// The invariants every teardown exit must keep. Failures are recorded on the
-// test, so the caller can keep checking the exit-specific state.
+// Every way of disconnecting must leave the same state. Failures are recorded
+// without stopping, so the caller can still check what is specific to its case.
 /datum/unit_test/pai_mech/proc/assert_clean(obj/mecha/M, mob/living/silicon/pai/pai, obj/item/device/paicard/card, list/pai_verbs, list/mech_verbs, card_deleted = FALSE)
 	TEST_ASSERT_NULL(M.integratedpai, "The exosuit kept its card reference after teardown.")
 	TEST_ASSERT(M.occupant != pai, "The pAI is still the pilot after teardown.")
@@ -198,8 +198,8 @@
 	TEST_ASSERT_EQUAL(pai.loc, pai.card, "The co-pilot left its card.")
 	TEST_ASSERT_EQUAL(pai.card.loc, M, "The co-pilot's card left the exosuit.")
 
-	// The pilot's input reaches relaymove(); a turn is enough and does not
-	// depend on a free tile.
+	// A turn is enough to show the pilot's input reaches relaymove(), and it does
+	// not need a free tile.
 	var/mob/living/silicon/pai/pilot = make_pai(get_test_turf(0, 2))
 	var/obj/mecha/working/ripley/mk2/piloted = make_mech(/obj/mecha/working/ripley/mk2, get_test_turf(4, 0))
 	TEST_ASSERT(insert_pai(piloted, user, pilot), "The second card was not inserted.")
@@ -208,10 +208,9 @@
 	TEST_ASSERT_EQUAL(piloted.pAImove(pilot, NORTH), TRUE, "The pilot's movement did not reach the exosuit's relaymove().")
 	M.occupant = null // Left empty so the test teardown does not eject a deleted body.
 
-// The live-only report: keys did nothing until the pAI mob was forceMove'd into
-// the mech, which would mean something forwards on pai.loc rather than card.loc.
-// Drive the pilot's own relaymove() (what /client/Move calls) with the mob still
-// inside its card and the card in the mech.
+// Call the pilot's own relaymove() (the proc /client/Move calls) while the pAI
+// is still inside its card and the card is in the mech. This tests how movement
+// is routed, not keyboard input.
 /datum/unit_test/pai_mech/pilot_relaymove_drives/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
 	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
@@ -250,8 +249,8 @@
 	pai.relaymove(east)
 	TEST_ASSERT_EQUAL(get_turf(M), before, "The co-pilot's relaymove() moved the exosuit.")
 	TEST_ASSERT_EQUAL(M.dir, dir_before, "The co-pilot's relaymove() turned the exosuit.")
-	// /obj/mecha/relaymove() forceMoves a non-occupant user to the mech turf; the
-	// pAImove() guard must keep the co-pilot in its card instead.
+	// /obj/mecha/relaymove() would move a non-occupant out to the mech's tile.
+	// pAImove() must stop that so the co-pilot stays in its card.
 	TEST_ASSERT_EQUAL(pai.loc, pai.card, "The co-pilot was forceMoved out of its card.")
 	TEST_ASSERT_EQUAL(pai.card.loc, M, "The co-pilot's card left the exosuit.")
 	M.occupant = null // Left empty so the test teardown does not eject a deleted body.
@@ -271,8 +270,8 @@
 	usr = null
 	TEST_ASSERT_EQUAL(M.lights, !lights_before, "The co-pilot could not toggle the lights.")
 
-	// A selected melee module and an adjacent, in-direction target: the pilot's
-	// click must reach it, so the co-pilot's no-click is not vacuous.
+	// First check that the pilot's click reaches the selected tool on an adjacent
+	// target. Otherwise the co-pilot result above could just mean the tool never works.
 	var/obj/item/mecha_parts/mecha_equipment/tool/pai_mech_action_recorder/R = allocate(/obj/item/mecha_parts/mecha_equipment/tool/pai_mech_action_recorder, M)
 	M.selected = R
 	var/mob/living/simple_animal/hostile/carp/target = allocate(/mob/living/simple_animal/hostile/carp, get_step(M, SOUTH))
@@ -285,8 +284,8 @@
 /datum/unit_test/pai_mech/takeover/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
 
-	// A live pilot with a client is never displaced. A headless test cannot make
-	// a real client, so a chassis subtype reports one.
+	// A living pilot with a connected player is never replaced. Tests cannot make a
+	// real client, so this mech type reports one.
 	var/mob/living/carbon/human/active = allocate(/mob/living/carbon/human, get_test_turf(2, 0))
 	var/mob/living/silicon/pai/busy_pai = make_pai(get_test_turf(0, 0))
 	var/obj/mecha/working/ripley/mk2/pai_mech_active_pilot/busy = make_mech(/obj/mecha/working/ripley/mk2/pai_mech_active_pilot, get_test_turf(5, 0))
@@ -296,7 +295,8 @@
 	TEST_ASSERT_EQUAL(busy.pai_take_control(busy_pai), FALSE, "pai_take_control() displaced a live pilot.")
 	TEST_ASSERT_EQUAL(busy.occupant, active, "The live pilot was displaced.")
 
-	// An empty seat is taken.
+	// An empty seat is available. If the old pilot is dead or disconnected, the body
+	// or the intact MMI is ejected before the pAI is seated.
 	var/mob/living/silicon/pai/free_pai = make_pai(get_test_turf(0, 1))
 	var/obj/mecha/working/ripley/mk2/free = make_mech(/obj/mecha/working/ripley/mk2, get_test_turf(4, 4))
 	TEST_ASSERT(insert_pai(free, user, free_pai), "The card was not inserted into the free exosuit.")
@@ -305,7 +305,6 @@
 	TEST_ASSERT(free.pai_take_control(free_pai), "pai_take_control() refused an empty seat.")
 	TEST_ASSERT_EQUAL(free.occupant, free_pai, "Taking the empty seat did not make the pAI the pilot.")
 
-	// A dead pilot's body is ejected to a turf.
 	var/mob/living/carbon/human/dead_pilot = allocate(/mob/living/carbon/human, get_test_turf(2, 1))
 	dead_pilot.stat = DEAD
 	var/mob/living/silicon/pai/dead_mech_pai = make_pai(get_test_turf(0, 2))
@@ -325,7 +324,6 @@
 	dead_mech_pai.relaymove(NORTH)
 	TEST_ASSERT_EQUAL(dead_mech.dir, NORTH, "The pAI pilot could not drive the exosuit after the takeover.")
 
-	// A client-less MMI is ejected to the turf with its brain inside.
 	var/obj/item/device/mmi/mmi = allocate(/obj/item/device/mmi, get_test_turf(2, 2))
 	var/mob/living/carbon/brain/brainmob = allocate(/mob/living/carbon/brain, mmi)
 	mmi.brainmob = brainmob
@@ -344,7 +342,7 @@
 	TEST_ASSERT_EQUAL(mmi_pai.card.loc, mmi_mech, "The pAI's card left the exosuit during the MMI takeover.")
 	TEST_ASSERT_EQUAL(mmi_pai.get_mecha(), mmi_mech, "The taken-over exosuit is not the pAI's mech.")
 
-	// A DNA lock refuses the seat even for a co-pilot that was slotted before it.
+	// A DNA lock refuses the seat even to a co-pilot installed before the lock was set.
 	var/mob/living/carbon/human/dna_pilot = allocate(/mob/living/carbon/human, get_test_turf(2, 3))
 	var/mob/living/silicon/pai/dna_pai = make_pai(get_test_turf(1, 3))
 	var/obj/mecha/working/ripley/mk2/dna_mech = make_mech(/obj/mecha/working/ripley/mk2, get_test_turf(6, 4))
@@ -504,9 +502,8 @@
 	var/turf/next_to_mech = get_step(M, WEST)
 	human_pilot.forceMove(next_to_mech)
 
-	// A player's "Remove pAI" verb is registered as this exact proc path in
-	// M.verbs. call() runs that path with src = M, the way verb dispatch does,
-	// instead of the polymorphic override a direct M.remove_pai() would pick.
+	// Call the exact Remove pAI verb registered on the mech, the way a player's
+	// verb would run. Calling M.remove_pai() directly could run a different override.
 	var/verb_path = /atom/movable/proc/remove_pai
 	TEST_ASSERT(verb_path in M.verbs, "The mech does not offer the Remove pAI verb.")
 
@@ -625,14 +622,14 @@
 	var/mob/living/carbon/human/dead = allocate(/mob/living/carbon/human, get_test_turf(2, 0))
 	dead.stat = DEAD
 
-	// No client: false whatever the stat is.
+	// A disconnected occupant is never active, even if alive.
 	var/obj/mecha/working/ripley/mk2/plain = make_mech()
 	TEST_ASSERT(!plain.pai_pilot_is_active(alive), "An occupant without a client counted as an active pilot.")
 	TEST_ASSERT(!plain.pai_pilot_is_active(dead), "A dead occupant without a client counted as an active pilot.")
 	TEST_ASSERT(!plain.pai_pilot_is_active(null), "No occupant at all counted as an active pilot.")
 
-	// The hook supplies the client, so the production stat check is what these
-	// two assertions see.
+	// This mech reports a connected player, so only the alive/dead check decides
+	// the result of these two assertions.
 	var/obj/mecha/working/ripley/mk2/pai_mech_active_pilot/hooked = make_mech(/obj/mecha/working/ripley/mk2/pai_mech_active_pilot, get_test_turf(4, 0))
 	TEST_ASSERT(hooked.pai_pilot_is_active(alive), "A live pilot this chassis reports a client for was not active.")
 	TEST_ASSERT(!hooked.pai_pilot_is_active(dead), "A dead pilot this chassis reports a client for was active.")
@@ -640,8 +637,8 @@
 /datum/unit_test/pai_mech/destroy_under_lock_controls/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
 
-	// The pAI pilot's go_out() bails on the lock; Destroy()'s pai_release must
-	// still put the card on the turf.
+	// Locked controls stop the pAI pilot from exiting normally, but destroying
+	// the mech must still drop the card on the floor.
 	var/mob/living/silicon/pai/pilot = make_pai(get_test_turf(0, 0))
 	var/obj/mecha/working/ripley/mk2/pilot_mech = make_mech()
 	TEST_ASSERT(insert_pai(pilot_mech, user, pilot), "The pilot's card was not inserted.")
@@ -655,7 +652,7 @@
 	TEST_ASSERT(!QDELETED(pilot), "The locked pilot was deleted with the exosuit.")
 	TEST_ASSERT_NULL(pilot_mech.occupant, "The deleted exosuit still has a pilot.")
 
-	// A slotted co-pilot under the same lock is released by Destroy() too.
+	// An installed co-pilot under the same lock is also released when the mech is destroyed.
 	var/mob/living/carbon/human/human_pilot = allocate(/mob/living/carbon/human, get_test_turf(2, 0))
 	var/mob/living/silicon/pai/copilot = make_pai(get_test_turf(0, 1))
 	var/obj/mecha/working/ripley/mk2/copilot_mech = make_mech(/obj/mecha/working/ripley/mk2, get_test_turf(4, 0))
@@ -804,7 +801,7 @@
 /datum/unit_test/pai_mech/emp_hits_slotted_pilot/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
 	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
-	pai.software += SOFT_RT // Deterministic 15 s silence and no death roll.
+	pai.software += SOFT_RT // Redundant Threading: the EMP silences for a fixed 15 seconds and cannot kill the pAI
 	var/obj/mecha/working/ripley/mk2/M = make_mech()
 	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted.")
 	var/obj/item/device/paicard/card = pai.card
@@ -847,9 +844,10 @@
 	TEST_ASSERT(!QDELETED(M), "The EMP deleted the card-free exosuit.")
 	TEST_ASSERT(M.health < initial(M.health), "The card-free exosuit did not take the cell/equipment EMP path.")
 
-// The mech equipment buttons are the equipment's linked mech spell, granted to
-// the occupant by refresh_spells(). A bare mech has no buttons for anyone; this
-// pins that a pAI pilot gets the same buttons as a human when equipment exists.
+// Equipment buttons come from a spell that each piece of equipment links to its
+// mech, and refresh_spells() gives it to the occupant. An empty mech has no buttons
+// for anyone, so this test adds a drill and checks that a pAI pilot gets the same
+// button as a human pilot.
 /datum/unit_test/pai_mech/pilot_gets_equipment_spells/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
 	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
@@ -867,7 +865,7 @@
 				break
 	TEST_ASSERT(has_mech_master, "The pAI pilot did not get a mech spell master for the equipment button.")
 
-	// Parity control: a human pilot on the same kind of chassis and equipment.
+	// For comparison: a human pilot in a mech with the same equipment.
 	var/mob/living/carbon/human/human_pilot = allocate(/mob/living/carbon/human, get_test_turf(2, 0))
 	var/obj/mecha/working/ripley/mk2/human_mech = make_mech(/obj/mecha/working/ripley/mk2, get_test_turf(4, 0))
 	var/obj/item/mecha_parts/mecha_equipment/tool/drill/human_drill = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, human_mech)
@@ -876,7 +874,7 @@
 	TEST_ASSERT(human_drill.linked_spell in human_pilot.spell_list, "A human pilot did not receive the drill's mech spell.")
 	human_mech.occupant = null // Left empty so the test teardown does not eject a deleted body.
 
-	// A co-pilot shares the card but not the controls, so no mech spells.
+	// A co-pilot has the card but not the controls, so it gets no mech buttons.
 	var/mob/living/carbon/human/copilot_driver = allocate(/mob/living/carbon/human, get_test_turf(2, 1))
 	var/mob/living/silicon/pai/copilot = make_pai(get_test_turf(0, 1))
 	var/obj/mecha/working/ripley/mk2/copilot_mech = make_mech(/obj/mecha/working/ripley/mk2, get_test_turf(4, 2))
@@ -889,7 +887,7 @@
 	TEST_ASSERT(copilot_drill.linked_spell in copilot_driver.spell_list, "The human pilot lost the mech spell when the co-pilot was slotted.")
 	copilot_mech.occupant = null
 
-	// Relinquishing must take the buttons away with the controls.
+	// Giving up the controls must also remove the buttons.
 	TEST_ASSERT(M.pai_relinquish(pai), "The pilot could not relinquish the seat.")
 	TEST_ASSERT(!(D.linked_spell in pai.spell_list), "Relinquishing left the mech spell on the pAI.")
 
@@ -943,7 +941,7 @@
 	TEST_ASSERT(insert_pai(M, user, pai), "The card was not inserted.")
 	TEST_ASSERT_EQUAL(M.occupant, pai, "The pAI did not become the pilot.")
 
-	// Simulate teleport / external forceMove of the slotted card.
+	// The card leaves the mech without anyone using the eject command, for example by teleporting.
 	card.forceMove(get_test_turf(2, 0))
 
 	assert_clean(M, pai, card, pai_verbs, mech_verbs)
@@ -996,7 +994,7 @@
 	TEST_ASSERT(!findtext(copilot_cmds, "change_name"), "Co-pilot stats commands exposed Change exosuit name.")
 	TEST_ASSERT(findtext(copilot_cmds, "toggle_lights"), "Co-pilot stats commands omitted Toggle Lights.")
 
-	// Short-circuit draining cell.maxcharge to 0 must not divide by zero.
+	// A cell with zero max charge must not cause a division by zero.
 	var/orig_maxcharge = M.cell.maxcharge
 	M.cell.maxcharge = 0
 	var/html = pai.mechControl()
