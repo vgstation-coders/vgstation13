@@ -118,8 +118,16 @@
 	var/old_z = map.zCentcomm
 	map.zCentcomm = T.z
 	var/sent = do_teleport(box, T)
+	var/obj/item/beacon/beacon = allocate(/obj/item/beacon, T)
+	var/obj/machinery/computer/teleporter/computer = allocate(/obj/machinery/computer/teleporter, get_test_turf(2, 1))
+	var/list/destinations = computer.get_avail_dests()
+	var/listed = FALSE
+	for(var/destination in destinations)
+		if(destinations[destination] == beacon)
+			listed = TRUE
 	map.zCentcomm = old_z
 	TEST_ASSERT(sent, "A bag of holding couldn't be teleported to a vLevel that shares a z-level number with central command.")
+	TEST_ASSERT(listed, "The teleporter doesn't list a beacon on a vLevel that shares a z-level number with central command.")
 
 // An uncalibrated RCS sends crates to a space vLevel that allows it, well inside its edges
 /datum/unit_test/teleport_jamming/random_rcs/start()
@@ -136,3 +144,12 @@
 	for(var/i in 1 to 20)
 		var/turf/target = rcs.get_random_target()
 		TEST_ASSERT(!target || target.get_virtual_z() != vz, "An uncalibrated RCS picked a vLevel where teleportation is forbidden.")
+	vz.teleJammed = VZ_TELEPORTATION_EXPENSIVE
+	vz.planet = allocate(/datum/planet_type/beach)
+	var/picked_planet = FALSE
+	for(var/i in 1 to 20)
+		var/turf/target = rcs.get_random_target()
+		if(target?.get_virtual_z() == vz)
+			picked_planet = TRUE
+	vz.planet = null
+	TEST_ASSERT(!picked_planet, "An uncalibrated RCS picked a planet that is still being generated.")

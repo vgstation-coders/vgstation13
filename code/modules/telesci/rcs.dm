@@ -220,7 +220,7 @@
 /obj/item/weapon/rcs/proc/get_random_target()
 	var/list/candidates = list()
 	for(var/datum/virtual_z/vz in map.vLevels)
-		if(vz.level_type != VZ_SPACE || vz.teleJammed == VZ_TELEPORTATION_FORBIDDEN)
+		if(vz.level_type != VZ_SPACE || vz.planet || vz.teleJammed == VZ_TELEPORTATION_FORBIDDEN) // A planet counts as VZ_SPACE until it's generated
 			continue
 		if(vz.z() == map.zDeepSpace && !istype(vz.parent_z, /datum/zLevel/dynamic))
 			candidates = list(vz)

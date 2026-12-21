@@ -157,7 +157,7 @@
 			continue
 		if (!T)
 			continue
-		if(T.z == map.zCentcomm || T.z > map.zLevels.len)
+		if(map.is_centcomm(T.get_virtual_z()) || T.z > map.zLevels.len)
 			continue
 		var/tmpname = T.loc.name
 		if(areaindex[tmpname])
@@ -177,7 +177,7 @@
 			var/turf/T = get_turf(M)
 			if(!T)
 				continue
-			if(T.z == map.zCentcomm)
+			if(map.is_centcomm(T.get_virtual_z()))
 				continue
 			var/tmpname = M.real_name
 			if(areaindex[tmpname])
