@@ -434,8 +434,7 @@
 	if(href_list["dna_lock"])
 		if(usr != src.occupant)
 			return
-		// A pAI has either its master's DNA or none at all, so never take a sample
-		// from it for the lock.
+		// A pAI's DNA is its master's or none, so no sample is taken from it.
 		if(!src.occupant || ispAI(src.occupant) || !src.occupant.dna)
 			src.occupant_message("<span class='warning'>The DNA-lock cannot take a sample from this pilot.</span>")
 			return

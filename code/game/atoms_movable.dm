@@ -1514,8 +1514,6 @@
 		to_chat(M, "You can't do that while you're incapacitated!")
 		return
 
-	// Each kind of device can refuse removal here. A mech, for example, needs
-	// its maintenance bolts exposed before the card can be pulled out.
 	if(!can_remove_pai())
 		return
 

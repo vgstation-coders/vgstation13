@@ -400,12 +400,9 @@
 	if(prevent_spam)
 		if(world.time - last_message <= OCCUPANT_MESSAGE_INTERVAL)
 			return
-	// The co-pilot is not the occupant, so it gets its own copy of the message.
 	if(integratedpai && integratedpai.pai && pai_role(integratedpai.pai) == MECH_PAI_COPILOT)
 		to_chat(integratedpai.pai, "[bicon(src)] [message]")
-		// Record the time here too. The code below returns early when nobody in the
-		// seat can hear the message, and repeated messages should still be limited
-		// when only the co-pilot is listening.
+		// Set here too: the early return below skips it when only the co-pilot listens.
 		last_message = world.time
 	if(!occupant || !occupant.client)
 		return

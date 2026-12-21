@@ -15,7 +15,6 @@
 #define STATE_BOLTSEXPOSED 1
 #define STATE_BOLTSOPENED 2
 
-// A pAI in an exosuit is either its pilot or its co-pilot.
 #define MECH_PAI_COPILOT 1
 #define MECH_PAI_PILOT 2
 

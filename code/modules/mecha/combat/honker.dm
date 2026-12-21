@@ -152,7 +152,7 @@
 /obj/mecha/combat/honker/Topic(href, href_list)
 	..()
 	if (href_list["play_sound"])
-		// Anyone can send this link by hand, so only accept it from the pilot of this mech.
+		// Topic links can be sent by anyone.
 		if(usr != src.occupant)
 			return
 		switch(href_list["play_sound"])

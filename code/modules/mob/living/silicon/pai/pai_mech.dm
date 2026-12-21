@@ -1,11 +1,3 @@
-// pAI side of the exosuit pilot and co-pilot link. The chassis side lives in
-// code/modules/mecha/mecha_pai.dm.
-//
-// The pAI always stays inside its card. The card is installed in the mech, and
-// the pAI is only the mech's occupant while it is piloting. get_mecha() checks
-// that the mech really has this card installed, so the access and screen code
-// below asks it.
-
 /mob/living/silicon/pai/proc/get_mecha()
 	if(!card)
 		return null
@@ -15,13 +7,11 @@
 			return M
 	return null
 
-// Tests override this to simulate a connected player, so the real check used
-// in game is left unchanged.
+// Overridden in tests to fake a connected player.
 /mob/living/silicon/pai/proc/pai_has_client()
 	return !!client
 
-// While installed in a mech, the pAI brings no door access of its own, so it
-// cannot give the mech its unrestricted silicon access.
+// Keeps the mech from inheriting the pAI's silicon access.
 /mob/living/silicon/pai/GetAccess()
 	if(get_mecha())
 		return list()
@@ -32,8 +22,6 @@
 		return FALSE
 	return ..()
 
-// Collects what the Exosuit Control screen shows: the pAI's role, the mech's
-// charge and integrity, and whether the pAI can take control.
 /mob/living/silicon/pai/proc/mech_ui_data()
 	var/obj/mecha/M = get_mecha()
 	var/list/data = list(
@@ -69,7 +57,7 @@
 	var/charge = data["charge"]
 	var/charge_text = "No powercell installed"
 	if(!isnull(charge) && M.cell && M.cell.maxcharge)
-		// get_charge() already returns the equipment's charge when some equipment (for example a relay) provides it.
+		// get_charge() returns the equipment's charge when a relay provides it.
 		charge_text = "[round(charge / M.cell.maxcharge * 100)]%"
 	dat += "Powercell charge: [charge_text]<br>"
 	dat += "Pilot: [M.occupant ? M.occupant.name : "None"]</p>"

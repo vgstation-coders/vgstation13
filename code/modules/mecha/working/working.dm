@@ -26,7 +26,7 @@
 /obj/mecha/working/Topic(href, href_list)
 	..()
 	if(href_list["drop_from_cargo"])
-		// Anyone can send this link by hand, so only accept it from the pilot of this mech.
+		// Topic links can be sent by anyone.
 		if(usr != src.occupant)
 			return
 		var/obj/O = locate(href_list["drop_from_cargo"])

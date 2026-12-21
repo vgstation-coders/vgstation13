@@ -407,7 +407,7 @@
 					uninstallprogress = 0 //when canceled or not uninstalling it sits at -1. needs to be 0 or more for the uninstall loop to proceed.
 					if(uninstall_loop(cost))//uninstall operation must finish before refunding RAM
 						if(get_mecha())
-							// The loop waits between steps, so the pAI may have been installed in an exosuit while it ran.
+							// The pAI may have been installed in an exosuit while the loop waited.
 							temp = "The exosuit link blocked the uninstallation. The software is still installed."
 						else
 							ram+=cost
