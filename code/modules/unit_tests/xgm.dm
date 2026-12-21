@@ -5,14 +5,12 @@
 	TEST_ASSERT(data.tile_overlay.len, "the gas registry found no gas overlays")
 	TEST_ASSERT(data.reactions.len, "the gas registry found no reactions")
 
-	// Empty and duplicate ids are rejected.
 	var/datum/gas/empty_gas = allocate(/datum/gas)
 	TEST_ASSERT(!data.add(empty_gas), "a gas without an id was registered")
 
 	var/datum/gas/duplicate_oxygen = allocate(/datum/gas/oxygen)
 	TEST_ASSERT(!data.add(duplicate_oxygen), "a second oxygen was registered")
 
-	// Updating a gas must clear registry entries that no longer apply.
 	var/datum/gas/test_gas = allocate(/datum/gas)
 	test_gas.id = "test_gas"
 	test_gas.name = "Test Gas"
@@ -44,7 +42,6 @@
 	TEST_ASSERT_EQUAL(data.overlay_flags[test_gas.id], overlay_flag, "A gas that got its overlay back got a different overlay bit.")
 	TEST_ASSERT_EQUAL(data.next_overlay_flag, next_flag, "A gas that got its overlay back used up a new overlay bit.")
 
-	// Gases past XGM_MAX_GASES are refused.
 	var/filler_number = 0
 	while(data.gases.len < XGM_MAX_GASES)
 		var/datum/gas/filler = allocate(/datum/gas)

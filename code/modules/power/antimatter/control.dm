@@ -1,5 +1,4 @@
-// Safety cap on the injection strength. Bleeding-Edge's prompt only floored the value, so there
-// was no upper bound before; this one is new and is applied where the value is stored.
+// Safety cap on the injection strength, applied where the value is stored.
 #define AME_MAX_FUEL_INJECTION 100000
 
 /obj/machinery/power/am_control_unit
@@ -381,8 +380,7 @@
 
 	return data
 
-/// Stores a new injection strength. The prompt blocks, so the gate is run again: the user may
-/// have died or the machine lost power while it was open.
+/// Stores a new injection strength, re-running the gate because the user or machine may have changed while the prompt was open.
 /obj/machinery/power/am_control_unit/proc/apply_fuel_injection(var/mob/user, var/newval)
 	if(!can_act(user))
 		return FALSE
@@ -412,8 +410,6 @@
 				overlays.len = 0
 				playsound(src, 'sound/machines/click.ogg', 50, 1)
 		if("set_strength")
-			// No prompt bound here, as in Bleeding-Edge: the value is clamped to
-			// AME_MAX_FUEL_INJECTION where it is stored.
 			var/newval = input(usr, "Enter new injection strength") as num|null
 			if(isnull(newval))
 				SStgui.update_uis(src)

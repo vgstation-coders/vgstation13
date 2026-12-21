@@ -1,5 +1,3 @@
-// Mecha subsystem: cell charge, power use and beam damage (split out of mecha.dm).
-
 ///////////////////////
 ///// Power stuff /////
 ///////////////////////

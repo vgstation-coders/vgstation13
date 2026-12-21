@@ -1,5 +1,3 @@
-// Mecha equipment: safety clamp (split out of tools.dm).
-
 //This is pretty much just for the death-ripley so that it is harmless
 /obj/item/mecha_parts/mecha_equipment/tool/safety_clamp
 	name = "\improper KILL CLAMP"
@@ -8,13 +6,13 @@
 	energy_drain = 0
 	var/dam_force = 0
 	var/obj/mecha/working/ripley/cargo_holder
-	var/obj/lifting //the object held anchored while the loading cooldown runs
+	var/obj/lifted_object
 
 /obj/item/mecha_parts/mecha_equipment/tool/safety_clamp/Destroy()
 	//The loading timer dies with the clamp, so let go of the object here.
-	if(lifting && !lifting.gcDestroyed)
-		lifting.anchored = 0
-	lifting = null
+	if(lifted_object && !lifted_object.gcDestroyed)
+		lifted_object.anchored = 0
+	lifted_object = null
 	..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/safety_clamp/can_attach(obj/mecha/working/ripley/M as obj)
@@ -43,7 +41,7 @@
 				set_ready_state(0)
 				chassis.use_power(energy_drain)
 				O.anchored = 1
-				lifting = O
+				lifted_object = O
 				var/T = chassis.loc
 				start_cooldown()
 				addtimer(new /callback(src, nameof(src::safety_clamp_load_finished()), O, T), equip_cooldown)
@@ -71,11 +69,10 @@
 		start_cooldown()
 	return 1
 
-/// Finishes loading an object into the cargo compartment after the cooldown.
 /obj/item/mecha_parts/mecha_equipment/tool/safety_clamp/proc/safety_clamp_load_finished(obj/O, turf/chassis_loc)
 	set_ready_state(1)
-	if(lifting == O)
-		lifting = null
+	if(lifted_object == O)
+		lifted_object = null
 	if(QDELETED(O) || !cargo_holder)
 		return
 	//The clamp only lifts loose objects, so loose is what a failed lift puts back.

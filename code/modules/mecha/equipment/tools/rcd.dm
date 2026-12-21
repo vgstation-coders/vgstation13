@@ -1,5 +1,3 @@
-// Mecha equipment: mounted rapid-construction device (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/red
 	name = "\improper Exosuit-Mounted RED"
 	desc = "An exosuit-mounted Rapid Engineering Device. (Can be attached to: Any exosuit)"

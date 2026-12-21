@@ -3,7 +3,7 @@
 #define DEFAULT_SEQUENCE_TIME	120 SECONDS
 
 /obj/machinery/computer/robotics
-	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
+	ui_act_checks = FALSE
 	name = "robotics control"
 	desc = "Used to remotely lockdown or detonate linked Cyborgs."
 	icon = 'icons/obj/computer.dmi'

@@ -1,5 +1,3 @@
-// Mecha equipment: bolas launcher (split out of weapons.dm).
-
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/bolas
 	name = "\improper PCMK-6 Bolas Launcher"
 	icon_state = "mecha_bolas"

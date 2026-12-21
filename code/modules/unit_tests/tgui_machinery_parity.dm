@@ -1,7 +1,3 @@
-// Central machinery TGUI gates: the old /obj/machinery/Topic refused acts on a
-// broken/unpowered machine and for a restrained, lying or stat user, and closing
-// the window released the machine. These pin the shared replacements.
-
 /datum/unit_test/machinery_refuses_when_unpowered/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/chem_dispenser/machine = allocate(/obj/machinery/chem_dispenser)
@@ -49,7 +45,6 @@
 /datum/preferences/unit_test_bare
 
 /datum/preferences/unit_test_bare/New()
-	// Only the datums: no client, no database.
 	init_datums()
 
 /datum/unit_test/disabled_tgui_input_prefs_use_their_default/start()
@@ -57,8 +52,7 @@
 	TEST_ASSERT_EQUAL(prefs.get_pref(/datum/preference_setting/toggle/tgui_input), FALSE, "A disabled preference did not give its default.")
 	TEST_ASSERT_EQUAL(prefs.get_pref(/datum/preference_setting/toggle/tgui_input_swapped), FALSE, "tgui_input_swapped did not give its default.")
 	TEST_ASSERT_EQUAL(prefs.get_pref(/datum/preference_setting/toggle/tgui_input_large), FALSE, "tgui_input_large did not give its default.")
-// Bleeding-Edge's /obj/machinery/Topic ran add_hiddenprint(usr) for every accepted act, which is how
-// the AME explosion names who last used the console (fingerprintslast).
+// The AME explosion names the last user of the console, so every accepted act must record the user.
 /// Returns TRUE if the shared gate let the act through.
 /obj/machinery/unit_test_bare_machine/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	if(..())
@@ -80,7 +74,6 @@
 	user.key = null
 	TEST_ASSERT_EQUAL(last, "unit_test_hiddenprint", "An accepted act did not record who used the machine.")
 
-// Bleeding-Edge's /obj/item/Topic recorded the user of an item's window too.
 /datum/unit_test/item_act_records_hiddenprint/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/item/device/gps/unit = allocate(/obj/item/device/gps)
@@ -116,7 +109,6 @@
 	TEST_ASSERT_EQUAL(dead_ai, FALSE, "A dead AI used a machine.")
 	TEST_ASSERT_EQUAL(sleeping_borg, FALSE, "An unconscious cyborg used a machine.")
 
-// Windows that were already TGUI before the NanoUI conversion never ran the gate; they opt out.
 /obj/machinery/unit_test_legacy_machine
 	ui_act_checks = FALSE
 

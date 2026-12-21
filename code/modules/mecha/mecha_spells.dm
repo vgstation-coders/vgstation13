@@ -1,5 +1,3 @@
-// Mecha subsystem: equipment spells shown on the pilot's HUD (split out of mecha.dm).
-
 //////////////////////
 /////// Spells ///////
 //////////////////////

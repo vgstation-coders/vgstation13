@@ -1149,11 +1149,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 		src.fleshify()
 
 		//Transfer properties (species, damage, ...)
-		//A limb going back onto the body it was taken from should keep using the
-		//owner's live species datum, so updatespeciescolor() keeps affecting it.
-		//Use the body the limb was originally taken from, not owner_dna: that one
-		//is cloned from the last body it was attached to, so a regraft would look
-		//native and lose the donor's colours.
+		// Reuse the owner's live species datum for a limb going back onto the body it came from; owner_dna would not do, since it is cloned from the last body.
 		src.native_enzymes = organ.native_enzymes
 		//Matching enzymes alone isn't enough: the body may have changed species
 		//since the limb came off, or the limb's species may have been replaced
@@ -1820,7 +1816,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 	var/datum/organ/internal/organ_data //Harvestable organs
 	var/list/datum/organ/internal/internal_organs //Actual organs (for surgery)
 	var/datum/dna/owner_dna
-	var/native_enzymes = null //unique_enzymes of the body this limb was taken from
+	var/native_enzymes = null
 	var/part = "organ"
 
 	//This variable stores "butchering products" - objects of type "/datum/butchering_product" (see  code/datums/helper_datums/butchering.dm)

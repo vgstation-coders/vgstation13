@@ -18,9 +18,9 @@ var/global/list/atmos_controllers = list()
 	var/list/filter=null
 	var/obj/item/weapon/card/id/log_in_id = null //the ID that's currently logged in
 	var/screen = ACA_SCREEN_DETAILSVIEW //the current screen in the UI
-	var/show_map = FALSE //the current screen is the map view
+	var/show_map = FALSE
 	var/datum/airalarm_configuration/preset/selected_preset = null //stores the preset settings while they're being edited
-	var/map_z_level = 0 //the z level shown by the tracker map, kept on the server like the old NanoUI map config
+	var/map_z_level = 0
 	machine_flags = EMAGGABLE | SCREWTOGGLE | WRENCHMOVE | FIXED2WORK
 
 	light_color = LIGHT_COLOR_CYAN
@@ -261,7 +261,6 @@ var/global/list/atmos_controllers = list()
 		bspipes += list(pipe_data)
 	data["bspipes"] = bspipes
 
-	// Data for the tgui map view, mirroring the NanoUI map config.
 	data["map_name"] = map.nameShort
 	data["map_zlevels"] = get_nanoui_map_zlevels()
 	data["map_z"] = map_z_level || get_nanoui_default_map_z()
@@ -510,7 +509,6 @@ var/global/list/atmos_controllers = list()
 			var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
 			if(!isnum(index) || index < 1 || index > thresholds.len)
 				return TRUE
-			// Bound the prompt to the same range set_threshold() clamps to.
 			var/threshold_max = AIR_ALARM_THRESHOLD_MAX_GAS
 			if(env == "temperature")
 				threshold_max = AIR_ALARM_THRESHOLD_MAX_TEMPERATURE

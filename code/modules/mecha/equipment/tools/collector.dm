@@ -1,5 +1,3 @@
-// Mecha equipment: radiation collector array (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/collector
 	name = "\improper Exosuit-Mounted Radiation Collector Array"
 	desc = "An exosuit-mounted Radiation Collector Array. (Can be attached to: Any exosuit)"

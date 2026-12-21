@@ -218,7 +218,6 @@
 							return alert("Communications circuits remain unitialized.")
 
 						var/obj/item/device/pda/target = locate(href_list["target"])
-						// Only the PDAs the messenger menu lists.
 						if(target in get_viewable_pdas())
 							app.create_message(src, target)
 
@@ -275,10 +274,7 @@
 				else if(!M)
 					to_chat(src, "<span class='warning'>You need a carbon carrier to inject with chemicals!</span>")
 				else if(!charge && chargeloop(SOFT_CS))
-					// The carrier can drop the card or be deleted during the charge.
-					// Resolve it again after the wait so we inject whoever holds it now.
-					// The pAI itself can also be deleted with its card, in which case
-					// there is nobody to inject and no carrier to notify.
+					// The carrier can drop the card, or the pAI can be deleted with it, during the charge, so resolve the carrier again after the wait.
 					if(gcDestroyed || !loc)
 						return
 					M = get_valid_pai_carrier(TRUE)
@@ -774,7 +770,7 @@ Target Machine: "}
 	return TRUE
 
 /mob/living/silicon/pai/proc/wirejack_tick()
-	if(!hacktarget) // Nothing to work on; the timer should already be gone.
+	if(!hacktarget)
 		stop_wirejack()
 		return FALSE
 	if(QDELETED(hacktarget))
@@ -789,7 +785,7 @@ Target Machine: "}
 		return FALSE
 	hackprogress = min(WIREJACK_COMPLETE, hackprogress + hacktarget.wirejack_step(src))
 	if(!wirejack_armed())
-		stop_wirejack() // Silent, as before.
+		stop_wirejack()
 		return FALSE
 	paiInterface()
 	if(hackprogress < WIREJACK_COMPLETE)
@@ -802,7 +798,6 @@ Target Machine: "}
 		wirejack_message(starter, "<span class='notice'>Wirejack engaged on \the [target].</span>")
 	return FALSE
 
-// One seam for everything the pAI says about a hack.
 /mob/living/silicon/pai/proc/wirejack_message(var/mob/target, var/message)
 	if(target && message)
 		to_chat(target, message)
@@ -831,7 +826,6 @@ Target Machine: "}
 		dat += "Charging... [charge]u ready.<br><br>Deploying at 15u."
 	return dat
 
-// Whether the synthesizer menu above currently offers this reagent ID.
 /mob/living/silicon/pai/proc/can_synth_chem(var/chem_id)
 	for(var/chem in synthable_default_chems)
 		if(synthable_default_chems[chem] == chem_id)

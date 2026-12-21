@@ -8,16 +8,13 @@
 	var/normal_result = plain_gear.dissolvable()
 	TEST_ASSERT(normal_result, "the plain version of [curse_gear] does not melt, so this test proves nothing")
 
-	//On the floor: no wearer, the normal result
 	TEST_ASSERT_EQUAL(curse_gear.dissolvable(), normal_result, "Cursed gear on the floor did not melt like the plain version.")
 
-	//In a bag: still no wearer
 	var/obj/item/weapon/storage/backpack/bag = allocate(/obj/item/weapon/storage/backpack, curse_gear.loc)
 	curse_gear.forceMove(bag)
 	TEST_ASSERT_EQUAL(curse_gear.dissolvable(), normal_result, "Cursed gear in a bag did not melt like the plain version.")
 	curse_gear.forceMove(wearer.loc)
 
-	//Held in the hand of someone who is clumsy: held is not worn
 	wearer.mutations.Add(M_CLUMSY)
 	wearer.put_in_hands(curse_gear)
 	TEST_ASSERT_EQUAL(curse_gear.loc, wearer, "The wearer could not pick up the cursed gear.")
@@ -25,12 +22,10 @@
 	wearer.drop_item(curse_gear, wearer.loc, force_drop = TRUE)
 	wearer.mutations.Remove(M_CLUMSY)
 
-	//Worn by someone who is not clumsy: the curse is cured
 	wearer.equip_to_slot_if_possible(curse_gear, slot, TRUE)
 	TEST_ASSERT_EQUAL(curse_gear.loc, wearer, "The wearer could not put on the cursed gear.")
 	TEST_ASSERT_EQUAL(curse_gear.dissolvable(), normal_result, "Cursed gear worn by someone who is not clumsy did not melt like the plain version.")
 
-	//Worn by someone who is clumsy: still cursed
 	wearer.mutations.Add(M_CLUMSY)
 	TEST_ASSERT_EQUAL(curse_gear.dissolvable(), FALSE, "Cursed gear worn by a clumsy person melted.")
 

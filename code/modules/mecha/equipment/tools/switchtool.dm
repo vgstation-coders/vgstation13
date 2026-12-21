@@ -1,5 +1,3 @@
-// Mecha equipment: clarke switchtool (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/switchtool
 	name = "\improper Exosuit-Mounted Engineering Switchtool"
 	desc = "An exosuit-mounted Engineering switchtool. (Can be attached to: Engineering exosuits)"

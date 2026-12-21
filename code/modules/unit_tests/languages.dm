@@ -15,9 +15,7 @@
 		// 2. Add it
 		keys_used[L.name] = L.key
 
-// Universal speak/understand cover every language, including the ones that were
-// never added to the mob's languages list, so the pickers and help pages must
-// use the language helpers instead of reading the list directly.
+// Universal speak/understand cover languages missing from the languages list, so pickers and help pages must use the language helpers.
 /datum/unit_test/languages/universal_languages_cover_all_languages/start()
 	var/mob/living/test_mob = allocate(/mob/living)
 
@@ -46,18 +44,14 @@
 	TEST_ASSERT(outside in test_mob.get_spoken_languages(), "universal speak does not list [outside.name] as spoken")
 	TEST_ASSERT(outside in test_mob.get_known_languages(), "universal speak does not list [outside.name] as known")
 
-	// Setting the default language must accept a language that only universal
-	// speak grants.
 	test_mob.set_default_language(outside)
 	TEST_ASSERT_EQUAL(test_mob.default_language, outside, "A mob with universal speak could not pick [outside.name] as its default language.")
 
-	// Universal understand alone makes it known, but not spoken.
 	test_mob.universal_speak = FALSE
 	test_mob.universal_understand = TRUE
 	TEST_ASSERT(!(outside in test_mob.get_spoken_languages()), "universal understand lists [outside.name] as spoken")
 	TEST_ASSERT(outside in test_mob.get_known_languages(), "universal understand does not list [outside.name] as known")
 
-	// Restricted languages only join the picker when they are in languages.
 	test_mob.universal_speak = TRUE
 	if (restricted)
 		TEST_ASSERT(test_mob.can_speak_lang(restricted), "universal speak does not let a mob speak the restricted [restricted.name]")
@@ -73,8 +67,6 @@
 		test_mob.set_default_language(common)
 		TEST_ASSERT_EQUAL(test_mob.default_language, common, "A mob with universal speak could not pick Galactic Common as its default language.")
 
-// A default language the mob can no longer speak must fall back to init_language
-// (or the first known language) instead of staying selected.
 /datum/unit_test/languages/default_language_falls_back_when_unspeakable/start()
 	var/mob/living/test_mob = allocate(/mob/living)
 
@@ -94,7 +86,6 @@
 	test_mob.languages.Add(known)
 	test_mob.init_language = known
 
-	// Simulate a pAI that set a default through universal speak and then lost it.
 	test_mob.universal_speak = TRUE
 	test_mob.set_default_language(outside)
 	TEST_ASSERT_EQUAL(test_mob.default_language, outside, "A mob with universal speak could not pick [outside.name] as its default language.")
@@ -102,9 +93,7 @@
 	test_mob.universal_speak = FALSE
 	TEST_ASSERT_EQUAL(test_mob.get_default_language(), known, "A mob that lost universal speak did not fall back to its init_language.")
 
-// Carbons override get_default_language(), so they need the same fallback. A
-// human that picked a default through universal speak (phazon can grant and
-// later remove it) must go back to a language it can speak once it loses it.
+// Carbons override get_default_language(), so a human that loses a default granted through universal speak must fall back too.
 /datum/unit_test/languages/human_default_language_falls_back_when_unspeakable/start()
 	var/mob/living/carbon/human/test_human = allocate(/mob/living/carbon/human)
 

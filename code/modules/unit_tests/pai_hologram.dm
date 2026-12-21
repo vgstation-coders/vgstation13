@@ -1,7 +1,4 @@
-// The pAI hologram projector moves the client into a simple_animal hologram.
-// These tests pin that the hologram keeps the form-toggle verb and can return
-// to the pAI without dying, and that only the pAI hologram is dexterous.
-// The pAI is client-less here; the projector path does not require a client.
+// The hologram must keep the form-toggle verb and return to the pAI without dying, and only the pAI hologram is dexterous.
 
 /datum/unit_test/pai_hologram
 	abstract_type = /datum/unit_test/pai_hologram

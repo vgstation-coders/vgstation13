@@ -198,17 +198,17 @@
 			toggle()
 		if("set_field_radius")
 			var/new_radius = tgui_input_number(usr, "Set new coverage radius ([MIN_FIELD_RADIUS]-[MAX_FIELD_RADIUS])", "Field radius", field_radius, MAX_FIELD_RADIUS, MIN_FIELD_RADIUS)
-			if(isnull(new_radius)) // cancelled
+			if(isnull(new_radius))
 				return TRUE
 			field_radius = clamp(round(new_radius), MIN_FIELD_RADIUS, MAX_FIELD_RADIUS)
 		if("set_strengthen_rate")
 			var/new_rate = tgui_input_number(usr, "Set new charge rate ([MIN_STRENGTHEN_RATE].00-[MAX_STRENGTHEN_RATE].00)", "Strengthen rate", strengthen_rate, MAX_STRENGTHEN_RATE, MIN_STRENGTHEN_RATE, round_value = FALSE)
-			if(isnull(new_rate)) // cancelled
+			if(isnull(new_rate))
 				return TRUE
 			strengthen_rate = clamp(round(new_rate, 0.01), MIN_STRENGTHEN_RATE, MAX_STRENGTHEN_RATE)
 		if("set_field_strength_cap")
 			var/new_cap = tgui_input_number(usr, "Set new maximum field strength ([MIN_FIELD_STRENGTH_CAP]-[MAX_FIELD_STRENGTH_CAP])", "Field strength cap", field_strength_cap, MAX_FIELD_STRENGTH_CAP, MIN_FIELD_STRENGTH_CAP)
-			if(isnull(new_cap)) // cancelled
+			if(isnull(new_cap))
 				return TRUE
 			field_strength_cap = clamp(round(new_cap), MIN_FIELD_STRENGTH_CAP, MAX_FIELD_STRENGTH_CAP)
 		if("adjust_field_radius")

@@ -267,9 +267,7 @@
 
 
 
-/////ROBOTIZE IN PLACE///////
-// Replaces the working parts of an existing organic limb with robotic ones
-// without detaching it.  The limb must be opened first, like any deep surgery.
+/// Replaces the working parts of an existing organic limb with robotic ones without detaching it; the limb must be opened first.
 /datum/surgery_step/limb/robotize
 	// A robot part is the explicit opt-in; routine tools keep their own
 	// surgery steps.
@@ -325,7 +323,7 @@
 	var/list/datum/organ/external/covered = list()
 	var/list/names = list()
 	if(affected.name == LIMB_CHEST)
-		names = list(LIMB_GROIN) // the groin only
+		names = list(LIMB_GROIN)
 	else if(affected.name in list(LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_LEG, LIMB_RIGHT_LEG))
 		names = part.part // arm + hand, leg + foot
 	for(var/name in names)
@@ -366,8 +364,6 @@
 	target.op_stage.ribcage = 0
 	part.drop_part_contents(target.loc)
 	qdel(part)
-	// Same refresh as attach(), so a partial conversion updates icons and
-	// damage immediately.
 	target.handle_organs(1)
 	target.update_body()
 	target.updatehealth()

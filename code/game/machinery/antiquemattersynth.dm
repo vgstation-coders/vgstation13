@@ -56,7 +56,7 @@ list("category" = "machinery", "name" = "MSGS", "path" = /obj/machinery/atmosphe
 	var/charged_last_tick = FALSE
 	var/category = "resources" //which list to display
 	var/list/categories = list(list("category" = "resources"), list("category" = "tools"), list("category" = "machinery")) //Yes it is necessary to write the list like this
-	ui_while_inoperable = TRUE //Screen displays unpowered state and internal charge buffer
+	ui_while_inoperable = TRUE
 
 /obj/machinery/power/antiquesynth/proc/toggle_power()
 	on = !on

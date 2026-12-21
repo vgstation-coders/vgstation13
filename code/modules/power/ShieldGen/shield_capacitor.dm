@@ -151,7 +151,7 @@
 			toggle_connection()
 		if("set_charge_rate")
 			var/new_rate = tgui_input_number(usr, "Set new charge rate ([min_charge_rate/1000]-[max_charge_rate/1000])", "Charge rate", charge_rate/1000, max_charge_rate/1000, min_charge_rate/1000, round_value = FALSE)
-			if(isnull(new_rate)) // cancelled
+			if(isnull(new_rate))
 				return TRUE
 			charge_rate = clamp(round(new_rate, 0.001), min_charge_rate/1000, max_charge_rate/1000) * 1000
 		if("adjust_charge_rate")

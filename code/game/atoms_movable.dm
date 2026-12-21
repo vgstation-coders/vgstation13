@@ -1420,9 +1420,7 @@
 /atom/movable/proc/get_pai_insert_delay()
 	return 0
 
-// Called by try_insert_pai before and after the insert delay, so the host can
-// refuse the card up front and a moved user or a card that left the hand
-// cannot complete the insertion.
+/// Called before and after the insert delay so the host can refuse the card up front.
 /atom/movable/proc/can_insert_pai(obj/item/device/paicard/P, mob/user)
 	if(integratedpai || !P.pai || P.loc != user)
 		return FALSE

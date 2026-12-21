@@ -1,14 +1,6 @@
-// Parity tests for the group C windows converted in the tgui-classic pass:
-// cargo (supply console, ordering console, trade window), command/security
-// (communications, identification computer, PDA terminal, security alerts, law
-// planner), silicon (State Laws) and items/misc (light replacer, gas tank, GPS,
-// weather control, antique matter synthesizer, apprentice contract, SCP-294,
-// XGM debug panel). Every ui_act branch these windows expose is driven here,
-// plus the refusal cases that NanoUI's Topic enforced.
+// Parity tests for the group C windows converted to TGUI: every ui_act branch is driven, plus the refusal cases NanoUI's Topic enforced.
 
-/// Feeds one act to a window exactly the way /datum/tgui/on_message does: a live
-/// ui datum and a global usr. A clientless user makes tgui_input_*/tgui_alert
-/// return null immediately, which is also the "cancelled" path.
+/// Feeds one act to a window the way /datum/tgui/on_message does; a clientless user makes prompts return null, the "cancelled" path.
 /datum/unit_test/proc/parity_click(datum/target, action, list/params, mob/user)
 	// The windows' own Adjacent()/incapacitated() guards refuse everything unless
 	// the user stands on the machine's tile. Items held by the user are left
@@ -26,12 +18,10 @@
 	. = target.ui_act(action, params, ui)
 	usr = null
 
-/// Makes a human that can hold and wear things at the test turf.
 /datum/unit_test/proc/parity_human()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	return user
 
-/// An ID card with the given access list.
 /datum/unit_test/proc/parity_id(list/access, name = "Tester")
 	var/obj/item/weapon/card/id/card = allocate(/obj/item/weapon/card/id)
 	card.access = access
@@ -39,9 +29,6 @@
 	card.assignment = "Assistant"
 	return card
 
-// ---------------------------------------------------------------------------
-// Cargo: supply console
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/supply_console_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -53,7 +40,6 @@
 	var/old_restriction = SSsupply_shuttle.restriction
 	SSsupply_shuttle.restriction = 0
 
-	// forward toggles the subsystem flag.
 	var/forwarding = SSsupply_shuttle.forwarding_on
 	parity_click(console, "forward", null, user)
 	if(SSsupply_shuttle.forwarding_on == forwarding)
@@ -62,7 +48,6 @@
 	if(SSsupply_shuttle.forwarding_on != forwarding)
 		TEST_FAIL("forward did not toggle forwarding_on back")
 
-	// Category selection clears the search and the pack info panel.
 	console.last_viewed_packinfo = "Some pack"
 	console.search_query = "metal"
 	parity_click(console, "last_viewed_group", list("last_viewed_group" = all_supply_groups[1]), user)
@@ -71,7 +56,6 @@
 	if(!isnull(console.search_query) || console.last_viewed_packinfo != "None")
 		TEST_FAIL("last_viewed_group did not clear the search and the pack info panel")
 
-	// Pack info button.
 	var/first_pack = SSsupply_shuttle.supply_packs[1]
 	parity_click(console, "set_supply_info", list("set_supply_info" = first_pack), user)
 	if(console.last_viewed_packinfo != first_pack)
@@ -89,18 +73,15 @@
 	if(!isnull(console.sort_method))
 		TEST_FAIL("a refused sort prompt did not clear sort_method the way Topic did")
 
-	// Permissions panel needs the Cargo pin; without it the panel stays closed.
 	parity_click(console, "permissions", null, user)
 	if(console.permissions_screen)
 		TEST_FAIL("permissions opened without a valid Cargo pin")
 
-	// Order restrictions cycle through the four protocols while allowed.
 	parity_click(console, "access_restriction", list("access_restriction" = 2), user)
 	if(SSsupply_shuttle.restriction != 2)
 		TEST_FAIL("access_restriction did not set restriction 2")
 	SSsupply_shuttle.restriction = 0
 
-	// Print toggles.
 	console.printccrequests = 0
 	parity_click(console, "access_ccrequests", list("access_ccrequests" = 1), user)
 	if(!console.printccrequests)
@@ -114,14 +95,12 @@
 	if(console.printshuttlemanifests)
 		TEST_FAIL("access_shuttlemanifests did not disable the shuttle manifest")
 
-	// Requisitioning is a subsystem switch.
 	SSsupply_shuttle.requisition = 0
 	parity_click(console, "requisition_status", list("requisition_status" = 1), user)
 	if(!SSsupply_shuttle.requisition)
 		TEST_FAIL("requisition_status did not enable requisitioning")
 	SSsupply_shuttle.requisition = 0
 
-	// Screens are bounded to the three the template had.
 	parity_click(console, "screen", list("screen" = 2), user)
 	if(console.screen != 2)
 		TEST_FAIL("screen did not switch to the CentComm screen")
@@ -137,7 +116,6 @@
 	if(SSsupply_shuttle.requestlist.len)
 		TEST_FAIL("doorder created a request without a reason")
 
-	// REJECT removes the request from the queue; APPROVE needs credentials.
 	var/datum/supply_order/order = allocate(/datum/supply_order)
 	order.ordernum = 4242
 	order.object = SSsupply_shuttle.supply_packs[first_pack]
@@ -162,7 +140,6 @@
 		TEST_FAIL("send moved the shuttle without a CentComm connection")
 	map.linked_to_centcomm = old_linked
 
-	// printreq without orders is a no-op.
 	var/old_print = console.last_print
 	parity_click(console, "printreq", list("printreq" = 1), user)
 	if(console.last_print != old_print)
@@ -170,9 +147,6 @@
 
 	SSsupply_shuttle.restriction = old_restriction
 
-// ---------------------------------------------------------------------------
-// Cargo: ordering console
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/order_console_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -222,9 +196,6 @@
 
 	SSsupply_shuttle.restriction = old_restriction
 
-// ---------------------------------------------------------------------------
-// Cargo: trade window
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/trade_window_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -244,19 +215,16 @@
 	if(window.closed)
 		TEST_FAIL("the trade window closed itself before the acts ran")
 
-	// Add New is admin-ghost only.
 	var/products = SStrade.all_trade_merch.len
 	parity_click(window, "additem", null, user)
 	if(SStrade.all_trade_merch.len != products)
 		TEST_FAIL("trade window let a non-admin add a product")
 
-	// Deposit of an empty table does nothing to the Shoal fund.
 	var/money = trader_account.money
 	parity_click(window, "deposit", null, user)
 	if(trader_account.money != money)
 		TEST_FAIL("trade window deposited credits that were not on the table")
 
-	// Once the merchant is closed, acts are refused.
 	window.closed = TRUE
 	parity_click(window, "category", list("category" = TRADE_VARIETY), user)
 	if(window.category != TRADE_SINGLE)
@@ -264,9 +232,6 @@
 	window.closed = FALSE
 	SStrade.loyal_customers -= user.get_face_name()
 
-// ---------------------------------------------------------------------------
-// Command and security: communications console
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/communications_console_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -278,7 +243,6 @@
 	var/old_level = security_level
 	var/old_scanning = SSmapping.scanning_disabled
 
-	// Login without an ID does not authenticate; emagging it does.
 	console.authenticated = 0
 	parity_click(console, "login", null, user)
 	if(console.authenticated)
@@ -288,7 +252,6 @@
 	if(console.authenticated != AUTH_CAPT)
 		TEST_FAIL("emagged login did not grant captain access")
 
-	// Menu buttons move the stored screen (uidata reads it back).
 	console.menu_state = COMM_SCREEN_MAIN
 	parity_click(console, "status", null, user)
 	if(console.menu_state != COMM_SCREEN_STAT)
@@ -309,7 +272,6 @@
 	if(console.menu_state != COMM_SCREEN_ERT)
 		TEST_FAIL("emergency_screen did not open the ERT screen")
 
-	// A refused alert level prompt leaves the level alone when unauthorised.
 	console.emagged = FALSE
 	console.authenticated = 0
 	parity_click(console, "newalertlevel", list("level" = SEC_LEVEL_BLUE), user)
@@ -359,7 +321,6 @@
 	if(emergency_shuttle.online != online)
 		TEST_FAIL("the shuttle changed state without authorisation")
 
-	// Relays restore clears the emag flag.
 	console.emagged = TRUE
 	parity_click(console, "RestoreBackup", null, user)
 	if(console.emagged)
@@ -368,9 +329,6 @@
 	security_level = old_level
 	SSmapping.scanning_disabled = old_scanning
 
-// ---------------------------------------------------------------------------
-// Command and security: identification computer
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/identification_computer_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -380,7 +338,6 @@
 	var/obj/item/weapon/card/id/target = parity_id(list())
 	target.registered_name = "Subject"
 
-	// Without an authorising card nothing may be edited.
 	console.modify = target
 	parity_click(console, "reg", list("reg" = "Hacked"), user)
 	if(target.registered_name != "Subject")
@@ -424,7 +381,6 @@
 	if(console.mode != 0)
 		TEST_FAIL("mode did not switch back to access modification")
 
-	// Ejecting puts the card down and clears the slot.
 	parity_click(console, "modify", null, user)
 	if(!isnull(console.modify))
 		TEST_FAIL("modify did not eject the target card")
@@ -456,16 +412,12 @@
 			if(islist(data[key]) && findtext(json_encode(data[key]), "&nbsp"))
 				TEST_FAIL("[console_type] sends &nbsp in [key]")
 
-// ---------------------------------------------------------------------------
-// Command and security: PDA terminal
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/pda_terminal_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
 	var/obj/machinery/computer/pda_terminal/terminal = allocate(/obj/machinery/computer/pda_terminal)
 	terminal.stat = 0
 
-	// Eject with nothing inserted does nothing.
 	parity_click(terminal, "pda_device", null, user)
 	if(terminal.pda_device)
 		TEST_FAIL("pda_device inserted a PDA that was not in hand")
@@ -489,16 +441,12 @@
 	if(terminal.pda_device)
 		TEST_FAIL("pda_device did not eject the inserted PDA")
 
-// ---------------------------------------------------------------------------
-// Command and security: security alerts computer
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/security_alerts_computer_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
 	var/obj/machinery/computer/security_alerts/console = allocate(/obj/machinery/computer/security_alerts)
 	console.saved_security_alerts = list("1:00 - Bridge - SPS alarm")
 
-	// The window is a read-only list: no act may change or clear it.
 	parity_click(console, "clear", null, user)
 	parity_click(console, "refresh", null, user)
 	if(console.saved_security_alerts.len != 1)
@@ -508,16 +456,12 @@
 	if(!islist(data["alerts"]) || data["alerts"].len != 1)
 		TEST_FAIL("the security alert ui_data does not expose the saved alerts")
 
-// ---------------------------------------------------------------------------
-// Command and security: law planner
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/law_planner_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
 	var/obj/item/device/law_planner/planner = allocate(/obj/item/device/law_planner)
 	user.put_in_hands(planner)
 
-	// One lowest-tier crime from every column.
 	var/list/crimes = list(
 		"assault" = 1,
 		"damage" = 1,
@@ -537,14 +481,12 @@
 	if(planner.total_time != 6)
 		TEST_FAIL("the seven charges did not total 6 minutes (got [planner.total_time])")
 
-	// A code that does not exist is not a charge.
 	var/total = planner.total_time
 	var/length = planner.rapsheet.len
 	parity_click(planner, "assault", list("assault" = 99), user)
 	if(planner.total_time != total || planner.rapsheet.len != length)
 		TEST_FAIL("an unknown law code still added a charge")
 
-	// Toggles.
 	var/list/toggles = list(
 		"announce" = "announce",
 		"starttimer" = "start_timer",
@@ -557,7 +499,6 @@
 		if(planner.vars[var_name] == before)
 			TEST_FAIL("toggle [toggle] did not flip")
 
-	// Clears.
 	planner.upload_crimes = new /datum/data/record()
 	planner.timing = 12345
 	parity_click(planner, "clear", list("clear" = "record"), user)
@@ -570,14 +511,10 @@
 	if(planner.rapsheet.len || planner.total_time)
 		TEST_FAIL("clear rapsheet did not empty the charges")
 
-	// A refused interaction still refreshes the window and touches nothing.
 	parity_click(planner, "unknown_action", null, user)
 	if(planner.rapsheet.len || planner.total_time)
 		TEST_FAIL("an unknown action changed the planner")
 
-// ---------------------------------------------------------------------------
-// Silicon: State Laws
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/state_laws_channels/start()
 	var/mob/living/silicon/robot/borg = allocate(/mob/living/silicon/robot)
@@ -624,13 +561,11 @@
 		TEST_FAIL("freeform_edit_toggle did not unlock the editor")
 	parity_click(borg, "freeform_edit_toggle", null, borg)
 
-	// (Use laws from linked AI) only arms the flag; the next open applies it.
 	borg.state_laws_ui.use_laws_from_ai = FALSE
 	parity_click(borg, "reset_to_ai_laws", null, borg)
 	if(!borg.state_laws_ui.use_laws_from_ai || !isnull(borg.state_laws_ui.selected_laws))
 		TEST_FAIL("reset_to_ai_laws did not arm the linked AI lawset")
 
-	// The Save button still refuses outside the freeform editor.
 	borg.state_laws_ui.freeform = FALSE
 	borg.state_laws_ui.freeform_editing_unlocked = FALSE
 	borg.state_laws_ui.selected_laws = list(list("text" = "1. Old law.", "enabled" = TRUE))
@@ -666,9 +601,6 @@
 	if(!borg.state_laws_ui.selected_laws.len)
 		TEST_FAIL("a borg with a linked AI loaded no laws")
 
-// ---------------------------------------------------------------------------
-// Items and misc: light replacer
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/light_replacer_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -684,13 +616,11 @@
 	if(replacer.current_type == type)
 		TEST_FAIL("settings type did not cycle the type")
 
-	// Building a light spends glass.
 	replacer.glass = replacer.glass_max
 	parity_click(replacer, "build", list("build" = "single"), user)
 	if(replacer.glass >= replacer.glass_max)
 		TEST_FAIL("build single did not spend glass")
 
-	// Folding a container spends cardboard.
 	replacer.cardboard = 1
 	replacer.supply = null
 	parity_click(replacer, "fold", list("fold" = "supply"), user)
@@ -701,7 +631,6 @@
 	if(!isnull(replacer.supply))
 		TEST_FAIL("eject supply did not remove the container")
 
-	// Recycle with no container is a no-op; with one it drains it.
 	parity_click(replacer, "recycle", list("recycle" = "waste"), user)
 	replacer.glass = 0
 	replacer.supply = new /obj/item/weapon/storage/box/lights/empty(replacer)
@@ -709,16 +638,12 @@
 	if(replacer.glass > replacer.glass_max)
 		TEST_FAIL("recycle supply pushed glass past its maximum")
 
-	// Recharge and dump are borg-only.
 	var/glass = replacer.glass
 	parity_click(replacer, "recharge", null, user)
 	parity_click(replacer, "dump", null, user)
 	if(replacer.glass != glass)
 		TEST_FAIL("recharge or dump ran on a non-borg light replacer")
 
-// ---------------------------------------------------------------------------
-// Items and misc: gas tank
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/gas_tank_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -726,7 +651,6 @@
 	user.put_in_hands(tank)
 	tank.distribute_pressure = 20
 
-	// The tank only listens to whoever is holding it.
 	var/mob/living/carbon/human/stranger = allocate(/mob/living/carbon/human)
 	parity_click(tank, "dist_p", list("dist_p" = 10), stranger)
 	if(tank.distribute_pressure != 20)
@@ -745,14 +669,10 @@
 	if(tank.distribute_pressure != TANK_DEFAULT_RELEASE_PRESSURE)
 		TEST_FAIL("dist_p reset did not restore the default pressure")
 
-	// The valve needs something to connect to.
 	parity_click(tank, "stat", null, user)
 	if(!isnull(user.internal))
 		TEST_FAIL("the tank opened its valve with no mask connected")
 
-// ---------------------------------------------------------------------------
-// Items and misc: GPS (classic window and planetary variant)
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/gps_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -779,12 +699,10 @@
 	if(unit.gpstag != "OLD")
 		TEST_FAIL("the classic \"tag\" action name no longer works")
 
-	// Five characters is the limit.
 	parity_click(unit, "set_tag", list("new_tag" = "SIXSIX"), user)
 	if(unit.gpstag != "OLD")
 		TEST_FAIL("set_tag accepted a tag longer than five characters")
 
-	// Observers and users who are not holding the unit may not rename it.
 	var/mob/dead/observer/ghost = allocate(/mob/dead/observer)
 	parity_click(unit, "set_tag", list("new_tag" = "OBS"), ghost)
 	if(unit.gpstag != "OLD")
@@ -794,7 +712,6 @@
 	if(unit.gpstag != "OLD")
 		TEST_FAIL("a user not holding the GPS renamed it")
 
-	// The distress beacon refuses to fire away from a planet.
 	var/obj/item/device/gps/planetary/beacon = allocate(/obj/item/device/gps/planetary)
 	beacon.beacon_active = FALSE
 	parity_click(beacon, "distress_beacon", null, user)
@@ -809,9 +726,6 @@
 	if(beacon.beacon_active)
 		TEST_FAIL("cancel_beacon activated a beacon that was off")
 
-// ---------------------------------------------------------------------------
-// Items and misc: weather control device
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/weather_control_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -829,16 +743,12 @@
 		if(!SSweather.get_climate_from_turf(get_turf(device)) && device.crystal_reserve != 10)
 			TEST_FAIL("[action] spent crystals with no climate to change")
 
-	// The access check refuses a silicon user.
 	var/mob/living/silicon/robot/borg = allocate(/mob/living/silicon/robot)
 	device.crystal_reserve = 10
 	parity_click(device, "disrupt", null, borg)
 	if(device.crystal_reserve != 10 && !SSweather.get_climate_from_turf(get_turf(device)))
 		TEST_FAIL("a silicon changed the weather with no climate")
 
-// ---------------------------------------------------------------------------
-// Items and misc: antique matter synthesizer
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/antique_synth_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -855,28 +765,22 @@
 	if(synth.category != "tools")
 		TEST_FAIL("category did not switch to tools: stat=[synth.stat] loc=[synth.loc] uloc=[user.loc] dist=[get_dist(synth, user)] adj=[get_dist(synth, user) <= 1] incap=[user.incapacitated()] dex=[user.dexterity_check()] allowed=[synth.allowed(user)]")
 
-	// Drawing power is clamped to the machine's maximum.
 	synth.consumption = 0
 	parity_click(synth, "set_draw", null, user)
 	if(synth.consumption != 0)
 		TEST_FAIL("a refused consumption prompt still changed the draw")
 
-	// Synthesising spends charge and drops the item on the turf.
 	synth.charge = synth.max_charge
 	parity_click(synth, "synth", list("synth" = "20 iron"), user)
 	if(synth.charge >= synth.max_charge)
 		TEST_FAIL("synth did not spend charge")
 
-	// A silicon may not touch it.
 	var/mob/living/silicon/robot/borg = allocate(/mob/living/silicon/robot)
 	var/charge = synth.charge
 	parity_click(synth, "synth", list("synth" = "20 iron"), borg)
 	if(synth.charge != charge)
 		TEST_FAIL("a silicon synthesised an item")
 
-// ---------------------------------------------------------------------------
-// Items and misc: apprentice contract
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/apprentice_contract_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -900,7 +804,6 @@
 	if(contract.forced_apprentice_name)
 		TEST_FAIL("set_name kept a name after the prompt was cancelled")
 
-	// While the ghost poll runs, no setting may change.
 	contract.polling_ghosts = TRUE
 	parity_click(contract, "set_gender", list("set_gender" = MALE), user)
 	if(contract.forced_apprentice_gender)
@@ -910,22 +813,17 @@
 		TEST_FAIL("summon started a second poll while the contract was polling ghosts")
 	contract.polling_ghosts = FALSE
 
-	// The contract refuses to leave the carrier's hand mid-poll.
 	contract.consumed = TRUE
 	parity_click(contract, "set_gender", list("set_gender" = FEMALE), user)
 	if(contract.forced_apprentice_gender)
 		TEST_FAIL("a consumed contract still accepted settings")
 
-// ---------------------------------------------------------------------------
-// Items and misc: SCP-294
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/scp_294_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
 	var/obj/machinery/chem_dispenser/scp_294/machine = allocate(/obj/machinery/chem_dispenser/scp_294)
 	machine.stat = 0
 
-	// Ejecting with nothing loaded is a no-op.
 	parity_click(machine, "ejectBeaker", null, user)
 	if(machine.container)
 		TEST_FAIL("ejectBeaker created a container")
@@ -935,7 +833,6 @@
 	if(machine.container)
 		TEST_FAIL("a cancelled input prompt still spawned a cup")
 
-	// With a container loaded it is detached on eject.
 	machine.container = new /obj/item/weapon/reagent_containers/food/drinks/sillycup(machine)
 	parity_click(machine, "ejectBeaker", null, user)
 	if(machine.container)
@@ -953,9 +850,6 @@
 	TEST_ASSERT_NOTNULL(machine.container, "Input did not put a paper cup in the machine.")
 	TEST_ASSERT_EQUAL(machine.container.reagents.get_reagent_amount(WATER), 10, "Input did not fill the paper cup with the liquid asked for.")
 
-// ---------------------------------------------------------------------------
-// Items and misc: XGM debug panel
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/xgm_panel_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
@@ -964,7 +858,6 @@
 		TEST_FAIL("the XGM panel has no registry to drive")
 		return
 
-	// The panel is +VAREDIT only; without it every act is refused.
 	var/name = data.name["oxygen"]
 	parity_click(data, "update", list("update" = "oxygen"), user)
 	if(data.name["oxygen"] != name)

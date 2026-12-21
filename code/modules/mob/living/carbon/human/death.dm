@@ -31,14 +31,11 @@
 
 	anim(target = src, a_icon = 'icons/mob/mob.dmi', flick_anim = "gibbed-h", sleeptime = 15)
 	if(full_fbp)
-		//The shell is metal; its organic internals are destroyed with it.
 		robogibs(loc, virus2)
 		new /obj/effect/decal/cleanable/blood/oil(loc)
 	else
 		hgibs(loc, virus2, dna, species?.flesh_color, species?.blood_color, gib_radius)
 		if(any_robotic)
-			//Mixed body: metal parts leave robot debris and oil alongside the
-			//organic gore.
 			robogibs(loc, virus2)
 			new /obj/effect/decal/cleanable/blood/oil(loc)
 	spawn()

@@ -2,7 +2,7 @@
 #define MSGS_INPUT				2
 
 /obj/machinery/atmospherics/binary/msgs
-	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
+	ui_act_checks = FALSE
 	name = "\improper Magnetically Suspended Gas Storage Unit"
 	desc = "Stores large quantities of gas in electro-magnetic suspension."
 	icon = 'icons/obj/atmospherics/msgs.dmi'

@@ -1,5 +1,3 @@
-// Mecha subsystem: cabin air, internal tank and port connections (split out of mecha.dm).
-
 /////////////////////////////////////
 ////////  Atmospheric stuff  ////////
 /////////////////////////////////////

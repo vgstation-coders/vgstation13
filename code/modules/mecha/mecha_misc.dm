@@ -1,5 +1,3 @@
-// Mecha subsystem: integrity HUD helper, mech painter and the mecha fist (split out of mecha.dm).
-
 /proc/mech_integrity_to_icon_state(var/integrity_ratio)
 	switch(integrity_ratio)
 		if(1.0 to INFINITY)

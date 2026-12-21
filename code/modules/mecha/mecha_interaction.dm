@@ -1,5 +1,3 @@
-// Mecha subsystem: item interaction, component installation and maintenance (split out of mecha.dm).
-
 //////////////////////
 ////// AttackBy //////
 //////////////////////

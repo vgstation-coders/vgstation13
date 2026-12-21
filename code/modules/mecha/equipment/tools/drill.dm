@@ -1,5 +1,3 @@
-// Mecha equipment: mech drill (split out of tools.dm).
-
 #define MECHDRILL_SAND_SPEED 2
 #define MECHDRILL_ROCK_SPEED 3
 /obj/item/mecha_parts/mecha_equipment/tool/drill
@@ -72,7 +70,6 @@
 		addtimer(new /callback(src, nameof(src::drill_target_finished()), target, C, T, chassis.occupant), equip_cooldown)
 	return 1
 
-/// TRUE while a timed drill action is still allowed to finish.
 /obj/item/mecha_parts/mecha_equipment/tool/drill/proc/drill_still_placed(atom/target, turf/chassis_loc)
 	return chassis && !QDELETED(target) && chassis_loc == chassis.loc && src == chassis.selected
 

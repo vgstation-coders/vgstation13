@@ -30,7 +30,5 @@
 #define WIREJACK_STEP_MAX 20
 #define WIREJACK_COMPLETE 100
 
-// A wirejacked camera keeps feeding the pAI only while the card stays inside the room the camera
-// watches. The station cameras view_range is 7, so this is the camera's own field of view: the
-// holder can move about the room, but not wander off with the feed.
+/// A wirejacked camera keeps feeding the pAI only while the card stays within the camera's own view range.
 #define WIREJACK_CAMERA_RANGE 7

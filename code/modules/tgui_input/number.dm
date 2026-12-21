@@ -15,9 +15,7 @@
  * * timeout - The timeout of the number input, after which the modal will close and qdel itself. Set to zero for no timeout.
  * * round_value - whether the inputted number is rounded down into an integer.
  */
-/// Turns the plain input() result into a value or null. Split out from
-/// tgui_input_number so the cancel path can be exercised without a client: a
-/// cancelled prompt used to come back as clamp(null) = the low bound.
+/// Turns the plain input() result into a value or null; a cancelled prompt used to come back as clamp(null), the low bound.
 /proc/tgui_input_number_fallback(value, min_value, max_value, round_value = TRUE)
 	if (isnull(value))
 		return null

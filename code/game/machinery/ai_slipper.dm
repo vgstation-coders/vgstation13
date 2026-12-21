@@ -107,7 +107,7 @@
 	src.attack_ai(usr)
 	return
 
-//Manual activation, from the control panel or the AI's shift-click: fires an enabled dispenser, and says why it cannot otherwise.
+/// Fires an enabled dispenser by hand, telling the user why it cannot otherwise.
 /obj/machinery/ai_slipper/proc/dispense_foam(mob/user)
 	if(disabled)
 		to_chat(user, "It's turned off!")

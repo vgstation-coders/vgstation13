@@ -1,5 +1,3 @@
-// Mecha subsystem: global iterators for cabin temperature, air, inertia and internal damage (split out of mecha.dm).
-
 //////////////////////////////////////////
 ////////  Mecha global iterators  ////////
 //////////////////////////////////////////

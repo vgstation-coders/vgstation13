@@ -93,7 +93,6 @@ export const Instrument = () => {
     line: number;
   } | null>(null);
 
-  // DM highlights the chord that is currently playing, as the NanoUI window did.
   useEffect(() => {
     Byond.subscribeTo('activeChord', (payload: { chord: number; line: number }) => {
       setActiveChord(payload);

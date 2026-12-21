@@ -54,7 +54,7 @@
 		emote("deathgasp", message = TRUE)
 	stat = DEAD
 	update_canmove()
-	unequip_sight() // the sensor augmentation goes down with the body: tint, HUDs and mode together
+	unequip_sight()
 	if(!gibbed)
 		updateicon() //Don't call updateicon if you're already null.
 		if (locked)

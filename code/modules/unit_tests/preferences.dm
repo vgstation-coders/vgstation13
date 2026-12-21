@@ -1,10 +1,7 @@
 /datum/unit_test/preferences
 	abstract_type = /datum/unit_test/preferences
 
-// A saved skin tone left over from another species (the default -100 is a Human
-// tone) used to fail SetUIValue()'s assertion inside copy_to(). The skin tone DNA
-// block then kept ResetUI()'s random value, so the next appearance update from
-// DNA (cloning, genetics) gave the character a random skin tone.
+// A saved skin tone from another species must be clamped, or copy_to() leaves the DNA block at ResetUI()'s random value.
 /datum/unit_test/preferences/skin_tone_clamped_to_species/start()
 	var/datum/preferences/prefs = allocate(/datum/preferences)
 	prefs.init_datums()
@@ -20,8 +17,6 @@
 			prefs.copy_to(H)
 			var/label = "[species] with saved skin tone [saved_tone]"
 
-			// The tone must be one the species' DNA encoding can represent,
-			// and a saved tone that already is one must be kept as is.
 			var/s_tone = H.my_appearance.s_tone
 			var/low = 1
 			var/high = H.species.max_skin_tone
@@ -33,7 +28,6 @@
 			else if(saved_tone >= low && saved_tone <= high && s_tone != saved_tone)
 				TEST_FAIL("[label]: a valid saved tone was changed to [s_tone]")
 
-			// The DNA copy_to() built must hold that same tone.
 			H.UpdateAppearance()
 			if(H.my_appearance.s_tone != s_tone)
 				TEST_FAIL("[label]: DNA holds a different skin tone ([H.my_appearance.s_tone], not [s_tone])")

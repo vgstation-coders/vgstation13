@@ -66,7 +66,6 @@ var/datum/paiController/paiController			// Global handler for pAI candidates
 
 	if(href_list["new"])
 		var/datum/paiCandidate/candidate = locate(href_list["candidate"])
-		// Only the candidate's own player may edit it.
 		if(!istype(candidate) || !(candidate in pai_candidates) || !usr || !usr.key || candidate.key != usr.key)
 			return
 		var/option = href_list["option"]

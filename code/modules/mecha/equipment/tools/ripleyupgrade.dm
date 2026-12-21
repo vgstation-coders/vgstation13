@@ -1,5 +1,3 @@
-// Mecha equipment: ripley MK-II conversion kit (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/ripleyupgrade
 	name = "Ripley MK-II Conversion Kit"
 	desc = "A pressurized canopy attachment kit for an Autonomous Power Loader Unit \"Ripley\" MK-I mecha, to convert it to the slower, but space-worthy MK-II design. Requires access to the internal compartments, and that the mech has a power source, is unoccupied and the cargo compartment is empty."

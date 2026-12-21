@@ -1,5 +1,3 @@
-// Mecha equipment: ballistic weapons (split out of weapons.dm).
-
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic
 	name = "\improper General Ballistic Weapon"
 	var/max_projectiles

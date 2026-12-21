@@ -1,5 +1,3 @@
-// Mecha equipment: energy weapons (split out of weapons.dm).
-
 /obj/item/mecha_parts/mecha_equipment/weapon/energy
 	name = "\improper General Energy Weapon"
 

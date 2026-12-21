@@ -1,5 +1,3 @@
-// Mecha equipment: missile rack and munitions (split out of weapons.dm).
-
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack
 	name = "\improper SRM-8 Missile Rack"
 	icon_state = "mecha_missilerack"

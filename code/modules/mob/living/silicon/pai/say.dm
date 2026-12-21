@@ -14,10 +14,7 @@
 	else
 		..(msg)
 
-// The universal translator lets the pAI understand every language and speak
-// ordinary ones, but RESTRICTED languages (Cult, Xenomorph, Grue, Deathsquad,
-// Martian) are only speakable if the pAI was actually given them. Galactic
-// Common is RESTRICTED too and stays speakable because it is in the synthesizer.
+/// RESTRICTED languages are only speakable if the pAI was given them; Galactic Common stays speakable because the synthesizer has it.
 /mob/living/silicon/pai/can_speak_lang(datum/language/speaking)
 	if(speaking && (speaking.flags & RESTRICTED) && !(speaking in speech_synthesizer_langs))
 		return FALSE

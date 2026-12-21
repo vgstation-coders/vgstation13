@@ -268,8 +268,7 @@ var/global/objects_thrown_when_explode = FALSE
 	add_hiddenprint(usr)
 	return FALSE
 
-// The old /obj/item/Topic recorded the user of every accepted act; the tgui windows on items
-// keep that through one shared gate.
+/// Records the user of every accepted act, as the old /obj/item/Topic did.
 /obj/item/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
@@ -600,23 +599,17 @@ var/global/objects_thrown_when_explode = FALSE
 		A.Remove(user)
 	return
 
-//Would this item keep fitting the mob if it changed species? This is the
-//side-effect-free part of mob_can_equip(): only the rules that depend on the
-//species belong here. It must never message, sleep or care about slot occupancy,
-//wielding, cant_drop or per-item override rules, because it also runs on items
-//that are already worn. Subtypes that know about species override it.
+/// Whether this item would keep fitting the mob if it changed species; side-effect free, so it also runs on worn items.
 /obj/item/proc/fits_species(var/mob/living/carbon/human/H, var/slot)
 	if(!mouth_fits_species(H, slot))
 		return FALSE
 	return TRUE
 
-//TRUE when an in-mouth item fits the mob. Its own helper because it also applies
-//to items that are not clothing.
+/// Whether an in-mouth item fits the mob; separate because it also applies to non-clothing.
 /obj/item/proc/mouth_fits_species(var/mob/living/carbon/human/H, var/slot)
 	return !(slot == slot_wear_mask && goes_in_mouth && H && H.species && !H.hasmouth())
 
-//TRUE when any body part the slot wraps belongs to a species with a bulky build,
-//so only a one-size item can cover it.
+/// Whether any body part the slot wraps belongs to a bulky species, so only a one-size item can cover it.
 /obj/item/proc/slot_covers_bulky_organ(var/mob/living/carbon/human/H, var/slot)
 	for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
 		var/datum/species/covered_species = OE.species || H.species

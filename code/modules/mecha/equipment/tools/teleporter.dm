@@ -1,5 +1,3 @@
-// Mecha equipment: teleporter and wormhole generator (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/teleporter
 	name = "\improper Exosuit-Mounted Teleporter"
 	desc = "An exosuit module that allows exosuits to teleport to any position in view."
@@ -71,6 +69,5 @@
 	spawn(lifetime)
 		qdel(P)
 
-//The portal's delete timer used to start after the equip_cooldown sleep, so the cooldown counts towards its lifetime.
 /obj/item/mecha_parts/mecha_equipment/wormhole_generator/proc/get_wormhole_lifetime()
 	return equip_cooldown + rand(WORMHOLE_LIFETIME_MIN, WORMHOLE_LIFETIME_MAX)

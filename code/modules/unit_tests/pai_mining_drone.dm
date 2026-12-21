@@ -1,7 +1,4 @@
-// The pAI slot framework lives on /atom/movable, so a mining drone can host a
-// card without the old destructive mind transfer. These tests pin the drone
-// side: insertion/ejection, pAI control, ranged control, the shell actions,
-// the eye overlays, and the carrier gate.
+// The pAI slot framework lives on /atom/movable, so a mining drone can host a card without the old destructive mind transfer.
 /datum/unit_test/pai_mining_drone
 	abstract_type = /datum/unit_test/pai_mining_drone
 	// The middle of the test area: open floor at least two tiles deep in every direction,
@@ -130,7 +127,6 @@
 	if(!slot_pai(drone, card, user))
 		return
 
-	// Movement comes from the pAI's relaymove, not from moving the pAI itself.
 	var/move_dir = clear_dir(drone)
 	TEST_ASSERT_EQUAL(move_dir != 0, TRUE, "There is no free tile next to the mining drone to drive it to.")
 	var/turf/start_turf = get_turf(drone)
@@ -138,17 +134,14 @@
 	TEST_ASSERT_EQUAL(get_turf(drone), get_step(start_turf, move_dir), "The slotted pAI could not drive the mining drone onto a free tile.")
 	TEST_ASSERT_EQUAL(get_turf(pilot), get_turf(drone), "The slotted pAI did not move along with the mining drone.")
 
-	// Clicking the drone toggles its mode.
 	var/old_mode = drone.search_objects
 	pilot.ClickOn(drone, "")
 	TEST_ASSERT_EQUAL(drone.search_objects != old_mode, TRUE, "The slotted pAI clicking the mining drone did not toggle its mode.")
 
-	// Clicking ore collects it from the drone's turf.
 	var/obj/item/stack/ore/iron/ore = allocate(/obj/item/stack/ore/iron, get_turf(drone))
 	pilot.ClickOn(ore, "")
 	TEST_ASSERT_EQUAL(ore.loc, drone, "The slotted pAI clicking ore under the mining drone did not collect it.")
 
-	// The hostile AI must not wander while the link is active.
 	var/turf/ai_turf = get_turf(drone)
 	drone.Life()
 	TEST_ASSERT_EQUAL(get_turf(drone), ai_turf, "The mining drone's AI moved it while a pAI was driving it.")
@@ -162,7 +155,6 @@
 	if(!slot_pai(drone, card, user))
 		return
 
-	// Switch to combat mode, which is the only mode with ranged control.
 	pilot.ClickOn(drone, "")
 	TEST_ASSERT_EQUAL(drone.ranged, 1, "The mining drone switched to combat mode by its pAI cannot fire at range.")
 	TEST_ASSERT_EQUAL(drone.projectiletype, /obj/item/projectile/kinetic, "A mining drone driven by a pAI does not fire kinetic blasts.")
@@ -267,18 +259,15 @@
 	var/turf/start = get_turf(user)
 	TEST_ASSERT_EQUAL(do_after_default_checks(user, FALSE, start, drone, drone.loc, TRUE, card), TRUE, "Inserting a pAI card into a mining drone is interrupted when nothing moved.")
 
-	// The user moved.
 	var/turf/away = get_step(centre, NORTH)
 	user.forceMove(away)
 	TEST_ASSERT_EQUAL(do_after_default_checks(user, FALSE, start, drone, drone.loc, TRUE, card), FALSE, "Inserting a pAI card into a mining drone is not interrupted when the user moves.")
 
-	// The host moved.
 	user.forceMove(start)
 	drone.forceMove(away)
 	TEST_ASSERT_EQUAL(do_after_default_checks(user, FALSE, start, drone, start, TRUE, card), FALSE, "Inserting a pAI card into a mining drone is not interrupted when the drone moves.")
 	drone.forceMove(start)
 
-	// The card left the hand.
 	card.forceMove(away)
 	TEST_ASSERT_EQUAL(drone.can_insert_pai(card, user), FALSE, "A mining drone can take a pAI card that left the user's hand.")
 	TEST_ASSERT_EQUAL(drone.integratedpai, null, "A mining drone took a pAI card that left the user's hand.")
@@ -525,9 +514,7 @@
 	pilot.ClickOn(target, "")
 	TEST_ASSERT_EQUAL(target.health, start_health, "The slotted pAI made the mining drone attack a cow of its own faction.")
 
-// A test drone that cannot push off in zero-g, and a floor turf with no gravity.
-// Production uses the real Process_Spacemove/has_gravity; these only make the
-// zero-g refusal reachable inside the test area.
+// A drone that cannot push off in zero-g and a gravity-less floor, so the zero-g refusal is reachable in the test area.
 /mob/living/simple_animal/hostile/mining_drone/pai_move_no_gravity
 /mob/living/simple_animal/hostile/mining_drone/pai_move_no_gravity/Process_Spacemove(check_drift)
 	return FALSE

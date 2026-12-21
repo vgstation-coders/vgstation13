@@ -1,5 +1,3 @@
-// Mecha subsystem: HTML status window, equipment menu and Topic handling (split out of mecha.dm).
-
 ////////////////////////////////////
 ///// Rendering stats window ///////
 ////////////////////////////////////
