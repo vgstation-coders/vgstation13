@@ -42,7 +42,7 @@
 /datum/unit_test/pai_mech/proc/make_mech(mech_type = /obj/mecha/working/ripley/mk2)
 	return allocate(mech_type, centre)
 
-// Teardown would eject the occupant, and a test body may already be deleted.
+/// Teardown would eject the occupant, and a test body may already be deleted.
 /datum/unit_test/pai_mech/proc/clear_occupant(obj/mecha/mech)
 	mech.occupant = null
 
@@ -57,7 +57,7 @@
 	mech.state_controls_pai(inserted_card)
 	return mech.integratedpai == inserted_card
 
-// A pAI in a fresh exosuit with a drill: its pilot, or its co-pilot when a human holds the seat.
+/// Sets up a pAI in a fresh exosuit, as its co-pilot when copilot is set.
 /datum/unit_test/pai_mech/proc/setup_link(copilot = FALSE, mech_type = /obj/mecha/working/ripley/mk2, insert = TRUE)
 	user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
 	pai = make_pai(get_test_turf(0, 0))

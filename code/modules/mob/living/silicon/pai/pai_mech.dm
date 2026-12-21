@@ -7,11 +7,11 @@
 			return M
 	return null
 
-// Overridden in tests to fake a connected player.
+/// Overridden in tests to fake a connected player.
 /mob/living/silicon/pai/proc/pai_has_client()
 	return !!client
 
-// Keeps the mech from inheriting the pAI's silicon access.
+/// Keeps the mech from inheriting the pAI's silicon access.
 /mob/living/silicon/pai/GetAccess()
 	if(get_mecha())
 		return list()

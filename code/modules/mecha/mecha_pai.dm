@@ -158,7 +158,7 @@
 /obj/mecha/proc/is_mech_operator(mob/M)
 	return M && (M == occupant || pai_role(M) == MECH_PAI_COPILOT)
 
-// Overridden in tests to fake a connected player.
+/// Overridden in tests to fake a connected player.
 /obj/mecha/proc/pai_pilot_has_client(mob/living/M)
 	return M && M.client
 
