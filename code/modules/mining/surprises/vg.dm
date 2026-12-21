@@ -179,3 +179,9 @@
 	name = "Space hobo shack - Hacker Pod"
 
 	file_path = "maps/misc/hoboshack_hacker.dmm"
+
+
+/datum/map_element/hoboshack/cave
+	name = "Space hobo shack - Cave" //insectoid and shroom house
+
+	file_path = "maps/misc/hoboshack_bugshroomhome.dmm"
