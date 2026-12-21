@@ -1655,9 +1655,15 @@
 	// readout are each on the master once, with the readout on top of the icon.
 	for(var/state in list(1, 1, 2, 2, 1, 2, 1, 1, 0, 0, 1))
 		master.toggle_open(state)
-		// The readout is added after the button icon, so it is the second overlay and draws on top.
 		if(master.mech_readout_icon != readout || master.overlays.len != 2)
 			TEST_FAIL("After toggle_open([state]) (open=[master.showing]) the master has [master.overlays.len] overlays instead of the button icon and one readout.")
+		else
+			// The button icon is the first overlay (it carries the open or closed state) and the readout is
+			// the last, so it draws on top.
+			var/image/first = master.overlays[1]
+			var/image/last = master.overlays[master.overlays.len]
+			if(first.icon_state != (master.showing ? master.open_state : master.closed_state) || last.icon_state == first.icon_state)
+				TEST_FAIL("After toggle_open([state]) the button icon is not the first overlay, or the readout is not the last (first is [first.icon_state], last is [last.icon_state]).")
 	if(master.showing)
 		TEST_FAIL("The master should end closed.")
 
@@ -1684,6 +1690,7 @@
 	else if(master.mech_readout_icon || master.action_readout_timer != TIMER_ID_NULL)
 		TEST_FAIL("Leaving the mech left the gauges or the timer behind.")
 	D.detach()
+
 /datum/unit_test/mecha_master_readout_lifecycle/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
@@ -1701,8 +1708,8 @@
 		TEST_FAIL("The mech spell/master link was not established.")
 		return
 
-	// Unit tests have no logged-in player, and the readout timer only starts for a player
-	// who has the module list on screen. So this checks the no-player case; the real
+	// Unit tests have no logged-in player, and the readout timer starts whenever the pilot has the
+	// master button on screen, open or closed. So this checks the no-player case; the real
 	// login and logout path is not exercised here.
 	master.toggle_open(2)
 	if(!master.showing)
