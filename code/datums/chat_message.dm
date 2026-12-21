@@ -242,6 +242,18 @@ var/runechat_icon = null
 	// Display visual above source
 	new /datum/chatmessage(raw_message, speaker, src, extra_classes)
 
+/**
+  * Shows an italic runechat message above this mob to everyone who can see it, the same way emotes do.
+  * Only viewers with the "chat on map" preference get it, and nobody is shown it if this mob is invisible.
+  */
+/mob/proc/runechat_to_viewers(msg)
+	if(isinvisible(src))
+		return
+	for(var/z0 in GetOpenConnectedZlevels(src))
+		for(var/mob/O in viewers(world.view, locate(x, y, z0)))
+			if(O.client && O.client.prefs.get_pref(/datum/preference_setting/toggle/mob_chat_on_map) && O.stat != UNCONSCIOUS)
+				O.create_chat_message(src, null, msg, "", list("italics"))
+
 // Tweak these defines to change the available color ranges
 #define CM_COLOR_SAT_MIN	0.6
 #define CM_COLOR_SAT_MAX	0.95
