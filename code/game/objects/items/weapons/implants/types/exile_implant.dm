@@ -53,7 +53,7 @@
 		var/turf/T = get_turf(src)
 		var/datum/virtual_z/vz = T.get_virtual_z()
 		if(vz == illegalV)
-			var/datum/virtual_z/warpV = pick(vlevels)
+			var/datum/virtual_z/warpV = pick(vlevels & map.vLevels) // Some may have been deleted by now
 			var/x_low = warpV.x_min + ceil(warpV.size_x / 10)
 			var/y_low = warpV.y_min + ceil(warpV.size_y / 10)
 			var/x_high = warpV.x_max - ceil(warpV.size_x / 10)
@@ -80,7 +80,7 @@
 		if(FREEDOM)
 			freeFromExile()
 		if(RANDOM_TELEPORT)
-			var/datum/virtual_z/warpV = pick(vlevels)
+			var/datum/virtual_z/warpV = pick(vlevels & map.vLevels) // Some may have been deleted by now
 			var/x_low = warpV.x_min + ceil(warpV.size_x / 10)
 			var/y_low = warpV.y_min + ceil(warpV.size_y / 10)
 			var/x_high = warpV.x_max - ceil(warpV.size_x / 10)

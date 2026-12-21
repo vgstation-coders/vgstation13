@@ -325,11 +325,11 @@ var/global/list/accessable_v_levels = list(
 
 // Returns the minimum Y position that would have at least 'spacing' turfs of separation from all existing vlevels
 // Returns 0 if no adjustment needed
-/datum/zLevel/proc/get_min_valid_y(low_x, high_x, low_y, spacing)
+/datum/zLevel/proc/get_min_valid_y(low_x, high_x, low_y, high_y, spacing)
 	var/min_y = 0
 	for(var/datum/virtual_z/vlevel in virtual_z_levels)
 		// Check if we overlap in X (meaning we need Y separation)
-		if(low_x <= vlevel.x_max && vlevel.x_min <= high_x)
+		if(low_x <= vlevel.x_max && vlevel.x_min <= high_x && vlevel.y_min < high_y + spacing) // One that starts far enough above is no obstacle
 			// Calculate minimum Y to have 'spacing' turfs of gap from this vlevel
 			var/required_y = vlevel.y_max + spacing + 1
 			if(required_y > low_y && required_y > min_y)
@@ -338,11 +338,11 @@ var/global/list/accessable_v_levels = list(
 
 // Returns the minimum X position that would have at least 'spacing' turfs of separation from all existing vlevels
 // Returns 0 if no adjustment needed
-/datum/zLevel/proc/get_min_valid_x(low_y, high_y, low_x, spacing)
+/datum/zLevel/proc/get_min_valid_x(low_y, high_y, low_x, high_x, spacing)
 	var/min_x = 0
 	for(var/datum/virtual_z/vlevel in virtual_z_levels)
 		// Check if we overlap in Y (meaning we need X separation)
-		if(low_y <= vlevel.y_max && vlevel.y_min <= high_y)
+		if(low_y <= vlevel.y_max && vlevel.y_min <= high_y && vlevel.x_min < high_x + spacing)
 			// Calculate minimum X to have 'spacing' turfs of gap from this vlevel
 			var/required_x = vlevel.x_max + spacing + 1
 			if(required_x > low_x && required_x > min_x)

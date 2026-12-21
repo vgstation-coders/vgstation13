@@ -58,8 +58,10 @@
 	var/dest_x = parking_vz.x_min + buffer + port_x
 	var/dest_y = parking_vz.y_min + buffer + port_y
 
+	. = create_destination_port_facing(locate(dest_x, dest_y, parking_vz.z()), shuttle.linked_port.dir, "[shuttle.name] deep space parking")
+	if(old_port && shuttle.overmap_ship?.parking_port == old_port)
+		shuttle.overmap_ship.set_parking_port(.)
 	shuttle.remove_own_vlevel(old_port)
-	return create_destination_port_facing(locate(dest_x, dest_y, parking_vz.z()), shuttle.linked_port.dir, "[shuttle.name] deep space parking")
 
 //create_parking_vlevel proc
 //Allocates an empty VZ_PARKING virtual z-level linked to a shuttle

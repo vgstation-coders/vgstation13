@@ -548,6 +548,29 @@
 				return "[S.name] is on it or on its way there"
 	return null
 
+// Where anyone still on this vLevel goes when it is removed
+/datum/virtual_z/proc/eviction_turf()
+	return length(latejoin) ? pick(latejoin) : locate(map.center_x, map.center_y, map.zMainStation)
+
+// Sends the players on this vLevel to the station, the ones inside something too
+/datum/virtual_z/proc/evict_players()
+	for(var/mob/living/M in mob_list)
+		if(!M.ckey && !M.mind?.key)
+			continue
+		var/turf/T = get_turf(M)
+		if(T?.z == z() && T.x >= x_min && T.x <= x_max && T.y >= y_min && T.y <= y_max) // Its v is gone if it was wiped already
+			M.forceMove(eviction_turf())
+
+// Deletes everything on T but players and ghosts, who go to the station
+/datum/virtual_z/proc/clear_turf(turf/T)
+	for(var/pass in 1 to 3) // Some things leave others behind, like a bookcase its books
+		for(var/atom/movable/AM in T)
+			var/mob/M = AM
+			if(istype(M) && (!isliving(M) || M.ckey || M.mind?.key))
+				M.forceMove(eviction_turf())
+			else
+				qdel(AM)
+
 // Wipes this vLevel back to empty space, deletes it and frees its place for another one. Sleeps.
 // Check removal_blocker() first: everything on it is deleted. Ghosts, and players who still find a way in, are sent to the station.
 /datum/virtual_z/proc/remove(var/instant = FALSE)
@@ -560,32 +583,26 @@
 		if(vent_turf?.v == src)
 			qdel(V)
 
-	// The border goes too, except where it is also a neighbour's
-	var/list/neighbours = list()
-	for(var/datum/virtual_z/other in parent_z.virtual_z_levels - src)
-		if(other.x_min - VIRTUAL_Z_SPACING <= x_max + VIRTUAL_Z_SPACING && other.x_max + VIRTUAL_Z_SPACING >= x_min - VIRTUAL_Z_SPACING && other.y_min - VIRTUAL_Z_SPACING <= y_max + VIRTUAL_Z_SPACING && other.y_max + VIRTUAL_Z_SPACING >= y_min - VIRTUAL_Z_SPACING)
-			neighbours += other
 	var/area/space = get_space_area()
 	var/turf/low = locate(max(1, x_min - VIRTUAL_Z_SPACING), max(1, y_min - VIRTUAL_Z_SPACING), z())
 	var/turf/high = locate(min(world.maxx, x_max + VIRTUAL_Z_SPACING), min(world.maxy, y_max + VIRTUAL_Z_SPACING), z())
 	for(var/turf/T in block(low, high))
-		if(!instant)
-			CHECK_TICK
+		if(!instant && TICK_CHECK)
+			stoplag()
+			evict_players()
 		if(T.x < x_min || T.x > x_max || T.y < y_min || T.y > y_max)
-			if(istype(T, /turf/unsimulated/border) && !in_border_of(T, neighbours))
+			// The border goes too, except where it is also a neighbour's
+			if(istype(T, /turf/unsimulated/border) && !in_border_of(T, parent_z.virtual_z_levels - src))
 				T.ChangeTurf(/turf/space)
 			continue
-		for(var/atom/movable/AM in T)
-			var/mob/M = AM
-			if(istype(M) && (!isliving(M) || M.ckey || M.mind?.key))
-				M.forceMove(length(latejoin) ? pick(latejoin) : locate(map.center_x, map.center_y, map.zMainStation))
-			else
-				qdel(AM)
+		clear_turf(T)
 		if(T.loc != space)
 			T.set_area(space)
 		T.turf_flags &= ~SHUTTLE_TURF
 		T.ChangeTurf(/turf/space)
 		T.v = null
+	for(var/turf/T in block(locate(x_min, y_min, z()), locate(x_max, y_max, z()))) // Animals wander onto turfs that were already wiped
+		clear_turf(T)
 	qdel(src)
 
 // Whether T is close enough to one of these vLevels to be part of its border

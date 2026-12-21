@@ -46,6 +46,8 @@
 	middle.set_area(new /area/planet)
 	middle.ChangeTurf(/turf/simulated/wall)
 	var/obj/structure/closet/closet = new(locate(middle.x + 1, middle.y, middle.z))
+	var/obj/structure/bookcase/bookcase = new(locate(middle.x, middle.y + 1, middle.z)) // Drops its books when it is deleted
+	new /obj/item/weapon/book(bookcase)
 	var/mob/dead/observer/ghost = allocate(/mob/dead/observer, locate(middle.x + 2, middle.y, middle.z))
 
 	var/blocker = vz.removal_blocker()
@@ -73,6 +75,7 @@
 			TEST_FAIL("A border turf was left behind at [T.x],[T.y],[T.z]")
 			break
 	TEST_ASSERT(QDELETED(closet), "A closet was left behind")
+	TEST_ASSERT(!(locate(/obj/item) in locate(middle.x, middle.y + 1, middle.z)), "A bookcase's book was left behind")
 	TEST_ASSERT(!QDELETED(ghost), "A ghost was deleted")
 	next.remove(instant = TRUE)
 
@@ -112,9 +115,26 @@
 	TEST_ASSERT_EQUAL(S.transit_port?.get_virtual_z(), transit, "The shuttle lost its transit vLevel.")
 	TEST_ASSERT_EQUAL(S.parking_port?.get_virtual_z(), parking, "The shuttle lost its parking vLevel.")
 	TEST_ASSERT(S.parking_port in S.docking_ports, "The shuttle can't fly to its parking spot any more")
+
+	// It outgrows its transit vLevel
+	for(var/turf/T in block(locate(home.x_min + 11, home.y_min + 8, home.z()), locate(home.x_min + 13, home.y_min + 8, home.z())))
+		T.set_area(S.linked_area)
+	S.initialize()
+	TEST_ASSERT_EQUAL(S.transit_port, null, "The shuttle kept a transit vLevel that it no longer fits in.")
 	qdel(S)
 	home.remove(instant = TRUE)
 	parking.remove(instant = TRUE)
+
+// The place of a removed vLevel can be used again, also with another one above it
+/datum/unit_test/vlevel_lifecycle/reuse/start()
+	var/datum/virtual_z/first = map.addVLevel(30)
+	var/datum/virtual_z/second = map.addVLevel(30)
+	var/place = "[first.x_min],[first.y_min],[first.z()]"
+	first.remove(instant = TRUE)
+	var/datum/virtual_z/again = map.addVLevel(30)
+	TEST_ASSERT_EQUAL("[again.x_min],[again.y_min],[again.z()]", place, "A new vLevel isn't put in the place of a removed one.")
+	again.remove(instant = TRUE)
+	second.remove(instant = TRUE)
 
 // A deleted shuttle leaves no landing zone, encounter dock or vLevel behind
 /datum/unit_test/vlevel_lifecycle/deleted_shuttle/start()
