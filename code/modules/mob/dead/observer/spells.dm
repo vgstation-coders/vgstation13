@@ -123,16 +123,6 @@ var/global/list/boo_phrases_silicon=list(
 	ASSERT(istype(ghost))
 	ghost.toggle_secHUD()
 
-/spell/targeted/ghost/toggle_antagHUD
-	name = "Toggle AntagHUD"
-	desc = "See who the antagonists are. You may not be able to return to the round afterwards."
-	hud_state = "antaghud"
-
-/spell/targeted/ghost/toggle_antagHUD/cast()
-	var/mob/dead/observer/ghost = holder
-	ASSERT(istype(ghost))
-	ghost.toggle_antagHUD()
-
 /spell/targeted/ghost/toggle_pathogenHUD
 	name = "Toggle PathogenHUD"
 	desc = "See airborne diseases and infected items."

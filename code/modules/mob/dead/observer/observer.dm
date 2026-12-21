@@ -114,7 +114,6 @@ var/creating_arena = FALSE
 	add_spell(new /spell/targeted/ghost/teleport)
 	add_spell(new /spell/targeted/ghost/toggle_medHUD)
 	add_spell(new /spell/targeted/ghost/toggle_secHUD)
-	add_spell(new /spell/targeted/ghost/toggle_antagHUD)
 	add_spell(new /spell/targeted/ghost/toggle_pathogenHUD)
 	add_spell(new /spell/targeted/ghost/toggle_darkness)
 	add_spell(new /spell/targeted/ghost/hide_ghosts)
