@@ -298,7 +298,7 @@
 	// Colours use the exact percentage, not the rounded-down row count.
 	var/integrity = readout_integrity_percent(mech)
 	var/integrity_color = integrity <= MECH_READOUT_HEALTH_CRITICAL ? MECH_READOUT_CRITICAL : integrity <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
-	var/filled = readout_fill_rows(integrity)
+	var/health_filled = readout_fill_rows(integrity)
 
 	var/cell_percent = readout_cell_percent(mech)
 	var/cell_filled = 0
@@ -307,13 +307,13 @@
 		cell_filled = readout_fill_rows(cell_percent)
 		cell_color = cell_percent <= MECH_READOUT_CELL_LOW ? MECH_READOUT_CRITICAL : cell_percent <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_CELL
 
-	var/state = "[filled]|[integrity_color]|[cell_filled]|[cell_color]|[isnull(cell_percent)]"
+	var/state = "[health_filled]|[integrity_color]|[cell_filled]|[cell_color]|[isnull(cell_percent)]"
 	if(mech_readout_icon && state == mech_readout_state)
 		restore_mech_readout()
 		return
 
 	var/icon/readout = icon(MECH_READOUT_CANVAS_ICON, MECH_READOUT_CANVAS_STATE)
-	draw_readout_gauge(readout, MECH_READOUT_HEALTH_PLATE_X, filled, integrity_color)
+	draw_readout_gauge(readout, MECH_READOUT_HEALTH_PLATE_X, health_filled, integrity_color)
 	draw_readout_gauge(readout, MECH_READOUT_CELL_PLATE_X, cell_filled, cell_color)
 	if(isnull(cell_percent))
 		for(var/row in 1 to MECH_READOUT_LINE_HEIGHT)
@@ -330,9 +330,9 @@
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_integrity_percent(obj/mecha/mech)
 	return clamp(mech.get_health(), 0, 100)
 
-/// Not cell.percent(), which rounds down and would show a nearly empty cell as empty, and not
-/// get_charge(), which reports the Tesla relay's fixed value instead of the cell.
+/// Returns the exact charge percent of the installed cell, or null without one.
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_cell_percent(obj/mecha/mech)
+	// Not cell.percent(), which rounds down, or get_charge(), which reports the Tesla relay.
 	var/obj/item/weapon/cell/cell = mech?.get_cell()
 	if(!cell || QDELETED(cell))
 		return null
@@ -375,8 +375,7 @@
 	overlays += mech_readout_icon
 	mech_readout_shown = TRUE
 
-/// A plain refresh skips a button whose fill is unchanged, and going back to ready has a fill of 0
-/// like a cooldown that has just started, so a button is also redrawn when its cooldown length changed.
+/// Redraws a button whose cooldown length changed even if its fill did not.
 /obj/abstract/screen/movable/spell_master/mech/update_spells(forced = 0, mob/user)
 	for(var/obj/abstract/screen/spell/spell_button in spell_objects)
 		var/spell/mech/mech_spell = spell_button.spell
@@ -388,9 +387,9 @@
 	// The pilot's Life tick calls this, which keeps the gauges current.
 	update_mech_readout()
 
-/// The base toggle clears the overlays after redrawing the buttons, and adds the button icon again even
-/// when the state is unchanged (login closes the master twice). So clear first, redraw the readout after.
+/// Redraws the readout after the base toggle has cleared the overlays.
 /obj/abstract/screen/movable/spell_master/mech/toggle_open(var/forced_state = 0)
+	// The base toggle adds the button icon again even when the state is unchanged.
 	overlays.len = 0
 	..()
 	mech_readout_shown = FALSE

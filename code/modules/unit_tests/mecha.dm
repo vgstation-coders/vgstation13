@@ -1065,7 +1065,7 @@
 	var/mob/living/carbon/human/pilot
 	var/obj/abstract/screen/movable/spell_master/mech/master
 
-/// A mech with a seated pilot and count modules of module_type. Returns the modules.
+/// Returns count modules of module_type on a mech with a seated pilot.
 /datum/unit_test/mecha_hud/proc/seat_pilot(module_type = /obj/item/mecha_parts/mecha_equipment, count = 1)
 	mech = allocate(/obj/mecha/working/ripley/mk2, get_test_centre())
 	pilot = allocate(/mob/living/carbon/human, get_test_centre())
@@ -1083,7 +1083,7 @@
 /datum/unit_test/mecha_hud/proc/set_remaining(obj/item/mecha_parts/mecha_equipment/module, remaining)
 	mech.equipment_cooldowns["[module.type]"] = world.time + remaining
 
-/// Redraws the buttons, then checks one module's button. total is not checked when null.
+/// Checks one module's button after a redraw, and its total only if given.
 /datum/unit_test/mecha_hud/proc/check_button(obj/item/mecha_parts/mecha_equipment/module, state, counter, total, message)
 	var/spell/mech/S = module.linked_spell
 	master.update_spells(TRUE)
@@ -1094,7 +1094,7 @@
 	var/pixel = probe.GetPixel(px, py)
 	return pixel ? lowertext(copytext(pixel, 1, 8)) : null
 
-/// How many pixels of colour the line at px has, from row 5 up. -1 if there is a hole in them.
+/// Counts the pixels of colour in the line at px, or -1 if they have a hole.
 /proc/unit_test_mecha_bar_fill(icon/probe, px, colour)
 	var/count = 0
 	var/gap = FALSE
@@ -1110,7 +1110,7 @@
 /datum/unit_test/mecha_hud/gauges/start()
 	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
 	mech.cell.maxcharge = 30000
-	// Health %, charge %, then rows and colour of the health line and of the battery line. An empty gauge is all track.
+	// Health %, charge %, then rows and colour of the health and battery lines (an empty gauge is all track).
 	var/list/cases = list(
 		list(100, 100, 23, "#339900", 23, "#10679e"),
 		list(51, 60, 11, "#339900", 13, "#10679e"),

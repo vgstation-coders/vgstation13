@@ -159,8 +159,7 @@
 			return ME
 	return null
 
-/// The modules attached to this chassis whose type is exactly equip_type, not subtypes. get_equipment()
-/// returns only the first module and matches subtypes, but the chassis keeps one cooldown per exact type.
+/// Returns every attached module of exactly this type, not subtypes.
 /obj/mecha/proc/get_equipment_of_exact_type(equip_type)
 	. = list()
 	for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
