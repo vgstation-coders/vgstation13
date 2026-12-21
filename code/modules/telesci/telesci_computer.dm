@@ -267,11 +267,11 @@
 
 	return FALSE
 
-/// Whether the telepad may be aimed at the vLevel with this id: any but the system ones and the likes of CentCom
+/// Whether the telepad may be aimed at the vLevel with this id: any but the system ones, the likes of CentCom, and those that forbid teleporting, such as hyperspace
 /obj/machinery/computer/telescience/proc/can_target_vlevel(vlevel_id)
 	for(var/datum/virtual_z/vz in map.vLevels)
 		if(vz.id == vlevel_id)
-			return vz.level_type != VZ_PROTECTED
+			return vz.level_type != VZ_PROTECTED && (ignores_jamming || vz.teleJammed != VZ_TELEPORTATION_FORBIDDEN)
 	return FALSE
 
 /obj/machinery/computer/telescience/attack_paw(mob/user)

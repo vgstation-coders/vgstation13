@@ -4,13 +4,18 @@
 
 /datum/unit_test/telescience_targets/start()
 	var/datum/virtual_z/open = map.addVLevel(20)
+	open.teleJammed = VZ_TELEPORTATION_ALLOWED
+	var/datum/virtual_z/forbidden = map.addVLevel(20)
+	forbidden.teleJammed = VZ_TELEPORTATION_FORBIDDEN
 	var/datum/virtual_z/protected = map.addVLevel(20)
 	protected.level_type = VZ_PROTECTED
+	protected.teleJammed = VZ_TELEPORTATION_ALLOWED
 	var/obj/machinery/computer/telescience/console = allocate(/obj/machinery/computer/telescience, locate(open.x_min + 10, open.y_min + 10, open.z()))
 	QDEL_NULL(console.cell) // So tampering with it can't set it off
 
 	TEST_ASSERT(console.can_target_vlevel(open.id), "The console refuses an ordinary vLevel, [open.id]")
 	TEST_ASSERT(!console.can_target_vlevel(protected.id), "The console accepts a protected vLevel")
+	TEST_ASSERT(!console.can_target_vlevel(forbidden.id), "The console accepts a vLevel that forbids teleporting")
 	TEST_ASSERT(!console.can_target_vlevel(0), "The console accepts Z 0")
 	TEST_ASSERT(!console.can_target_vlevel(protected.id + 1), "The console accepts a Z past the last vLevel")
 
