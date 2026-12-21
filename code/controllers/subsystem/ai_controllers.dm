@@ -1,6 +1,5 @@
 var/datum/subsystem/ai_controllers/SSai_controllers
-/// Controllers created before the subsystem exists (the map loads first); the
-/// subsystem adopts them when it starts.
+/// Controllers created during the map load, adopted when the subsystem starts.
 var/list/ai_controllers_pending = list()
 
 /// How often fire() re-sorts the z buckets (sync_z_buckets() walks and copies
@@ -16,8 +15,7 @@ var/list/ai_controllers_pending = list()
 	priority = SS_PRIORITY_MOB
 
 	var/list/currentrun
-	/// Controllers grouped by z level. Keys are strings because a map index of
-	/// 0 is out of bounds for DM lists (pawnless controllers land in "0").
+	/// Controllers by z level, keyed by text because DM lists have no index 0.
 	var/list/ai_controllers_by_z = list()
 	var/pass_cost = 0
 	var/average_pass_cost = 0
@@ -48,9 +46,7 @@ var/list/ai_controllers_pending = list()
 		msg += "|Worst:[worst_controller]"
 	..(msg)
 
-/// The z level a mob is really on. A mob inside a container (mech, locker,
-/// sleeper, disposal holder, vent) reports z = 0 because its loc is the
-/// container, not a turf; the containing turf is the level it occupies.
+/// The z level of the turf a mob is on, even inside a container.
 /datum/subsystem/ai_controllers/proc/get_mob_z_level(mob/M)
 	if(!M)
 		return 0
@@ -179,7 +175,7 @@ var/list/ai_controllers_pending = list()
 		if(!controller || controller.gcDestroyed || controller.ai_status == AI_STATUS_OFF)
 			continue
 		// The idle schedule: nothing to decide before next_pass_time. The skipped
-		// time is handed to the next pass through last_bt_tick below.
+		// time is handed to the next pass through last_select_behaviors_time below.
 		if(controller.next_pass_time && world.time + AI_PASS_SLACK < controller.next_pass_time)
 			continue
 		if(!is_controller_watched(controller))
@@ -190,9 +186,9 @@ var/list/ai_controllers_pending = list()
 		// Real time since this controller last ran: a pass can span several ticks
 		// under load, and movement/time accumulators must stay time-correct.
 		var/controller_seconds = seconds_per_tick
-		if(controller.last_bt_tick)
-			controller_seconds = max(AI_MIN_SECONDS_PER_TICK, (world.time - controller.last_bt_tick) / 10)
-		controller.last_bt_tick = world.time
+		if(controller.last_select_behaviors_time)
+			controller_seconds = max(AI_MIN_SECONDS_PER_TICK, (world.time - controller.last_select_behaviors_time) / 10)
+		controller.last_select_behaviors_time = world.time
 
 		var/tick_usage_before = world.tick_usage
 		controller.SelectBehaviors(controller_seconds)

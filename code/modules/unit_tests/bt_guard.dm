@@ -28,7 +28,7 @@
 			bt_fleeing_hostile_tree(0.3, 2),
 			list(
 				BT_DESC_TYPE = /datum/bt_node/ai_behavior/speak_line,
-				lines = list("Halt!", "Stop right there!", "You shall not pass!"),
+				speech_lines = list("Halt!", "Stop right there!", "You shall not pass!"),
 				speak_chance = 2,
 				cooldown = 8 SECONDS,
 			),

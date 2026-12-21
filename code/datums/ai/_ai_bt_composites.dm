@@ -37,14 +37,7 @@
 	last_execution_index = counter - 1
 	return counter
 
-/**
- * Sequence node: ticks children in order.
- * Returns BT_FAILURE on the first child failure.
- * Returns BT_RUNNING on the first child returning BT_RUNNING (stops further evaluation).
- * Returns BT_SUCCESS only if all children succeed.
- *
- * Resumes from the last RUNNING child index rather than restarting from child 1.
- */
+/// Ticks children in order; stops at the first failure or running child.
 /datum/bt_node/composite/sequence
 	var/running_child_index = 0
 
@@ -71,13 +64,7 @@
 	. = ..()
 	running_child_index = 0
 
-/**
- * Selector node: ticks children in order.
- * Returns the first non-BT_FAILURE result (BT_SUCCESS or BT_RUNNING), stopping further evaluation.
- * Returns BT_FAILURE only if all children fail.
- *
- * Resumes from the last RUNNING child index rather than restarting from child 1.
- */
+/// Ticks children in order; stops at the first success or running child.
 /datum/bt_node/composite/selector
 	var/running_child_index = 0
 
@@ -104,10 +91,7 @@
 	. = ..()
 	running_child_index = 0
 
-/**
- * Subplan node: runs a child and applies configurable restart policies when it completes
- * instead of propagating completion directly.
- */
+/// Runs one child and applies restart policies when it completes.
 /datum/bt_node/composite/subplan
 	var/success_policy = BT_SUBPLAN_SUCCEED_ON_SUCCESS
 	var/failure_policy = BT_SUBPLAN_FAIL_ON_FAILURE
@@ -165,20 +149,18 @@
 	var/repeat_secondary = FALSE
 	var/repeat_secondary_delay = 0
 	var/list/secondary_ready_at = null
-	/// If TRUE, when child 1 finishes (non-RUNNING), all children 2+ are cancelled and the parallel returns child 1's result.
+	/// Cancels children 2+ and returns child 1's result when child 1 finishes.
 	var/finish_on_primary = FALSE
 	/// Spread searches over several updates when mobs start or wake up together.
 	var/stagger_secondary = FALSE
-	/// Cancelling a plan clears the timers but keeps this flag so searches can resume
-	/// on the next update.
+	/// Kept across plan cancels so searches resume on the next update.
 	var/secondary_phase_seeded = FALSE
 	/// Children 2+ that returned RUNNING on their last tick (index -> TRUE).
 	/// finish_on_primary only has something to cancel in those: a child that
 	/// finished was reset when it finished, and one that was not ticked holds no
 	/// running state, so the other subtrees are not walked on every pass.
 	var/list/secondary_running = null
-	/// While a hostile mob looks for objects, wait at least two seconds between
-	/// searches.
+	/// Waits at least two seconds between searches while a hostile looks for objects.
 	var/object_search_rate = FALSE
 
 /// The repeat delay in force for the controller's pawn.

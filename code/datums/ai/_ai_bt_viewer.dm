@@ -3,16 +3,16 @@
 
 /datum/bt_viewer
 	var/datum/ai_controller/controller
-	var/list/lines = null
-	var/list/html_parts = null
+	var/list/render_accumulated_lines = null
+	var/list/render_accumulated_html = null
 
 /datum/bt_viewer/New(datum/ai_controller/new_controller)
 	controller = new_controller
 	return ..()
 
 /datum/bt_viewer/proc/render()
-	lines = list()
-	html_parts = list()
+	render_accumulated_lines = list()
+	render_accumulated_html = list()
 	if(!controller)
 		append_line("No AI controller.")
 		return
@@ -32,8 +32,8 @@
 		append_node(root, 0)
 
 /datum/bt_viewer/proc/append_line(text)
-	lines += text
-	html_parts += "<div style='white-space: pre; font-family: Consolas, monospace;'>[html_encode(text)]</div>"
+	render_accumulated_lines += text
+	render_accumulated_html += "<div style='white-space: pre; font-family: Consolas, monospace;'>[html_encode(text)]</div>"
 
 /datum/bt_viewer/proc/append_blackboard()
 	if(!controller.blackboard || !length(controller.blackboard))
@@ -69,11 +69,11 @@
 	return ""
 
 /datum/bt_viewer/proc/get_text()
-	if(isnull(lines))
+	if(isnull(render_accumulated_lines))
 		render()
-	return lines.Join("\n")
+	return render_accumulated_lines.Join("\n")
 
 /datum/bt_viewer/proc/get_html()
-	if(isnull(lines))
+	if(isnull(render_accumulated_lines))
 		render()
-	return html_parts.Join("")
+	return render_accumulated_html.Join("")

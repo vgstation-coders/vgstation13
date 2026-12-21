@@ -25,16 +25,14 @@
 #define BT_DESC_CHILDREN "children"
 #define BT_DESC_OVERRIDE_ID "override_id"
 
-/// Compiled trees are committed under code/datums/ai/compiled/ and produced by
-/// tools/behavior_tree/bt_compiler.py.
+/// Compiled trees are produced by tools/behavior_tree/bt_compiler.py.
 #define BT_COMPILED_PATH(json_path) (replacetext("code/datums/ai/compiled/" + json_path, ".json", ".compiled.json"))
 
 #define AI_BEHAVIOR_DELAY (1<<0)
 #define AI_BEHAVIOR_SUCCEEDED (1<<1)
 #define AI_BEHAVIOR_FAILED (1<<2)
 #define AI_BEHAVIOR_INSTANT 0
-/// perform() handed off to a background action (async_perform); the leaf keeps
-/// returning RUNNING until the background action reports back.
+/// perform() handed off to async_perform(); the leaf stays RUNNING until it reports back.
 #define AI_BEHAVIOR_ASYNC (1<<3)
 
 #define AI_STATUS_ON "ai_on"
@@ -92,8 +90,7 @@
 /// searches, oldest first.
 #define AI_ROAM_SEARCH_TICK_NODES 4
 #define AI_ROAM_SEARCH_TICK_MS 1
-/// A short chase in an open room takes a handful of LinkBlockedWithAccess() checks;
-/// anything with an obstacle falls back to the real A* search.
+/// Longest route the cheap straight-line check covers before falling back to A*.
 #define AI_DIRECT_PATH_RANGE 12
 /// How close (tiles) a melee chase must be to its target before a blocked step
 /// slides around the crowd towards a free side of the target instead of

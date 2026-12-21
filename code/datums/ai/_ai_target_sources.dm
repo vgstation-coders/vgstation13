@@ -34,10 +34,7 @@
 	for(var/key in config)
 		vars[key] = config[key]
 
-/// Check distance without rebuilding the list of visible targets. Sources that
-/// follow held items can provide their own reach checks.
-/// Keep chasing a hidden target if the mob can break its container and the
-/// container is still in range.
+/// Sources that follow held items can provide their own reach checks.
 /datum/target_source/proc/is_reachable_target(datum/ai_controller/controller, mob/living/pawn, atom/existing, search_range)
 	if(!existing || !pawn || QDELETED(existing) || QDELETED(pawn))
 		return FALSE
@@ -188,8 +185,7 @@ var/list/bt_faction_skip_by_type = list()
 			best = candidate
 	return best
 
-/// Retaliating mobs normally search only their list of enemies. A mob set to
-/// attack on sight can also look for other targets.
+/// A mob set to attack on sight also looks beyond its enemies list.
 /datum/target_source/enemies/retaliate
 
 /datum/target_source/enemies/retaliate/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)

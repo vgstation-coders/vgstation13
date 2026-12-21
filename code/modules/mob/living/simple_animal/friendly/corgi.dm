@@ -41,7 +41,7 @@
 	var/list/spin_emotes = list("dances around","chases its tail")
 	var/mob/pointer_caller
 	var/mob/master //Obtained randomly when petting him. Can be overriden.
-	var/can_fetch = TRUE // Saint overrides this: he rescues instead of begging.
+	var/can_fetch = TRUE
 
 	var/growl_sound = 'sound/voice/corgigrowl.ogg' // Sound played when hurt
 

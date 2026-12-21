@@ -1,6 +1,6 @@
 /datum/ai_ability
-	/// Deciseconds between uses. 0 means every tick is allowed.
-	var/cooldown = 0
+	/// 0 allows a use on every tick.
+	var/cooldown_deciseconds = 0
 	var/next_use_time = 0
 
 /datum/ai_ability/proc/can_use(datum/ai_controller/controller)
@@ -11,12 +11,12 @@
 	return AI_BEHAVIOR_FAILED
 
 /datum/ai_ability/proc/start_cooldown(datum/ai_controller/controller)
-	if(cooldown > 0)
-		next_use_time = world.time + cooldown
+	if(cooldown_deciseconds > 0)
+		next_use_time = world.time + cooldown_deciseconds
 
 /// The mob's own cooldown can make it wait longer.
 /datum/ai_ability/ranged_attack
-	cooldown = AI_ACTION_INTERVAL
+	cooldown_deciseconds = AI_ACTION_INTERVAL
 
 /datum/ai_ability/ranged_attack/can_use(datum/ai_controller/controller)
 	if(!..())
@@ -47,7 +47,7 @@
 	return AI_BEHAVIOR_SUCCEEDED
 
 /datum/ai_ability/charge
-	cooldown = 2 SECONDS
+	cooldown_deciseconds = 2 SECONDS
 
 /datum/ai_ability/charge/perform(datum/ai_controller/controller, atom/target)
 	var/mob/living/pawn = controller.pawn

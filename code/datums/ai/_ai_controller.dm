@@ -5,8 +5,7 @@
 	var/mob/living/pawn = null
 	var/alist/blackboard = alist()
 	var/list/behavior_nodes = null
-	/// Use the first target finder for immediate searches and to check targets
-	/// assigned outside the tree.
+	/// Used for immediate searches and for targets assigned outside the tree.
 	var/datum/bt_node/ai_behavior/acquire_target/default_acquire_node = null
 	var/list/override_slots = null
 	/// Decorators that poll their condition because vg has no DCS signals.
@@ -14,7 +13,7 @@
 	var/ai_status = AI_STATUS_OFF
 	var/seconds_per_tick = 1
 	/// world.time of the previous SelectBehaviors tick; 0 right after a status change.
-	var/last_bt_tick = 0
+	var/last_select_behaviors_time = 0
 	/// is_pacified() searches for pacifying auras; its answer is cached until
 	/// this world.time so a 0.25 s pass does not search four times as often.
 	var/next_pacified_check = 0
@@ -26,8 +25,7 @@
 	var/active_execution_index = 0
 	var/ticking_execution_index = 0
 	var/ai_indexed_z = null
-	/// Remember which search found the target so combat and pursuit use the same
-	/// rules. If no search claimed it, use the default finder.
+	/// The search that found the target; the default finder if none claimed it.
 	var/datum/bt_node/ai_behavior/acquire_target/target_acquirer = null
 	/// TRUE when the tree may be passed on the idle schedule (see
 	/// update_idle_schedule()): set by finalize_tree() for trees whose main root
@@ -48,8 +46,7 @@
 	var/pass_was_running = FALSE
 	/// Number of passes that reached the tree (telemetry; the tests count it).
 	var/passes_run = 0
-	/// Combat and pursuit can reuse a successful check of the same target for up to
-	/// one scan interval.
+	/// Combat and pursuit reuse a successful check for up to one scan interval.
 	var/atom/validated_target = null
 	var/validated_at = 0
 
@@ -115,8 +112,7 @@
 /datum/ai_controller/proc/on_pawn_logout(mob/user)
 	resume_ai()
 
-/// Logging out or leaving a capsule shouldn't restart the AI if another condition
-/// still keeps it inactive.
+/// Logging out or leaving a capsule must not restart an AI that is otherwise inactive.
 /datum/ai_controller/proc/resume_ai()
 	if(!pawn || QDELETED(pawn) || pawn.stat == DEAD || pawn.ai_is_parked())
 		return FALSE
@@ -280,7 +276,7 @@
 /// SSai_controllers). A mob whose needs only its tree can meet (a complex
 /// animal's hunger) holds them still meanwhile.
 /datum/ai_controller/proc/is_stalled()
-	return ai_status == AI_STATUS_ON && world.time - last_bt_tick > AI_STALLED_AFTER
+	return ai_status == AI_STATUS_ON && world.time - last_select_behaviors_time > AI_STALLED_AFTER
 
 /// Lets a leaf ask for a pass by `time` (world.time) while the controller is on
 /// the idle schedule.
@@ -387,8 +383,7 @@
 		return null
 	return build_node_from_descriptor(json_to_descriptor(desc))
 
-/// The compiler writes DM typepaths as strings, so "type" (and any config value
-/// that looks like a typepath) is resolved with text2path().
+/// Typepaths arrive as strings from the compiler and are resolved with text2path().
 /datum/ai_controller/proc/json_to_descriptor(list/desc)
 	if(!islist(desc))
 		return desc
@@ -432,8 +427,7 @@
 		return FALSE
 	return default_acquire_node.outranks(get_target_validator(key))
 
-/// `key`: the leaf that stored it, or the tree's first acquire leaf for targets
-/// seeded from outside the tree. Null when no leaf is responsible for that key.
+/// Returns the acquire leaf that owns the validity rules of the target under `key`, or null.
 /datum/ai_controller/proc/get_target_validator(key = BB_TARGET)
 	var/datum/bt_node/ai_behavior/acquire_target/validator = target_acquirer
 	if(!validator || QDELETED(validator))
@@ -442,8 +436,7 @@
 		return null
 	return validator
 
-/// Reuse a recent check during pursuit, but reject deleted targets immediately.
-/// Melee attacks require a check on the tick of the hit.
+/// Reuses a recent check, but a deleted target is rejected at once.
 /datum/ai_controller/proc/is_target_still_valid_paced(atom/existing, key = BB_TARGET)
 	if(!existing || QDELETED(existing))
 		return FALSE
@@ -464,9 +457,7 @@
 		return TRUE
 	return validator.is_still_valid(src, existing)
 
-/// TRUE unless `goal` is the stored target (or the container it hides in) and
-/// that target is no longer valid. Movement uses it to stop a chase that
-/// outlived its target.
+/// Used by movement to stop a chase that outlived its target.
 /datum/ai_controller/proc/is_chase_goal_valid(atom/goal)
 	var/atom/tracked = blackboard[BB_TARGET]
 	if(!tracked || (goal != tracked && goal != tracked.loc))
@@ -492,8 +483,7 @@
 /mob/living
 	var/datum/ai_controller/ai_controller = null
 
-/// Simple animals can also wander when the main tree has no action in progress. Mobs that
-/// already wander as part of ai_action_due() should set wander_root to FALSE.
+/// Mobs that already wander in ai_action_due() should set wander_root to FALSE.
 /mob/living/proc/set_ai_tree(var/tree_type, wander_root = TRUE)
 	var/datum/ai_controller/controller = new(src)
 	controller.behavior_nodes = list(tree_type)
@@ -508,8 +498,7 @@
 /mob/living/proc/ai_target_lost(atom/target)
 	return
 
-/// A mob can choose a target before scoring the candidates. For example, vox
-/// raiders grab cash before fighting.
+/// Lets a mob pick its target before scoring, as vox raiders do for cash.
 /mob/living/simple_animal/hostile/proc/ai_preferred_target(list/candidates)
 	return null
 

@@ -79,9 +79,7 @@
 	//The thing the parrot is currently interested in. This gets used for items the parrot wants to pick up, mobs it wants to steal from,
 	//mobs it wants to attack or mobs that have attacked it
 	var/atom/movable/parrot_interest = null
-	/// atom -> world.time before which the parrot will not pick it again after
-	/// failing to reach it (the flight has no pathfinding, so a target behind a
-	/// window would be re-acquired and emoted at forever).
+	/// atom -> world.time until which the parrot skips targets it could not reach.
 	var/list/parrot_ignored = list()
 
 	//Parrots will generally sit on their perch unless something catches their eye.
@@ -709,9 +707,7 @@
 		parrot_lastmove = src.loc
 	return 0
 
-/// Stops the parrot from picking the current target again for a while. The steal
-/// flight is a greedy walk, so an item it cannot reach would otherwise be
-/// re-acquired and emoted at in a loop.
+/// Skips the current target for a while so an unreachable item is not re-acquired in a loop.
 /mob/living/simple_animal/parrot/proc/ignore_unreachable_target()
 	if(!parrot_interest)
 		return
@@ -739,8 +735,7 @@
 		return FALSE
 	return TRUE
 
-/// Cancel the flight route before fleeing, perching or wandering so two actions
-/// don't move the parrot at once.
+/// Stops the flight route so two actions don't move the parrot at once.
 /mob/living/simple_animal/parrot/proc/cancel_flight_path()
 	if(ai_controller && ai_controller.ai_movement)
 		ai_controller.ai_movement.stop_moving_towards(ai_controller)

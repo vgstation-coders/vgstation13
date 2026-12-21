@@ -218,8 +218,7 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 	wander_move(destination)
 	INVOKE_EVENT(src, /event/after_move)
 
-/// Share the result across actions so the mob only takes one wandering step per
-/// interval.
+/// One result is shared across actions so the mob takes one wandering step per interval.
 /mob/living/simple_animal/proc/ai_action_due(seconds_per_tick)
 	if(!ai_action_interval)
 		ai_action_interval = new

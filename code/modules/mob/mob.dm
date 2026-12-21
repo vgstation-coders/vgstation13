@@ -2210,8 +2210,7 @@ Use this proc preferably at the end of an equipment loadout
 		sortTim(alphas, /proc/cmp_numeric_asc,1)
 		alpha = alphas[alphas[1]]
 
-/// can skip its full view() scan when no aura mob exists in the round (the common
-/// case). Every runtime toggle goes through set_pacify_aura().
+/// Living mobs that project a pacifying aura; lets is_pacified() skip its view() scan when there are none.
 var/global/list/pacify_aura_mobs = list()
 
 /mob/living/proc/set_pacify_aura(var/value)

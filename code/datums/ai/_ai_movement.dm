@@ -16,8 +16,7 @@
 		return round(hostile_pawn.minimum_distance)
 	return 1
 
-/// Returns null when anything blocks the line (wall, closed airlock, window, space)
-/// so the caller can fall back to get_path_to().
+/// Returns null when anything blocks the line, so callers fall back to get_path_to().
 /datum/ai_movement/basic/proc/try_direct_path(datum/ai_controller/controller, atom/target, stop_distance = null, smaller_gap_first = FALSE)
 	var/mob/living/pawn = controller.pawn
 	var/turf/current = get_turf(pawn)
@@ -60,8 +59,7 @@
 /datum/ai_movement/proc/stop_moving_towards(datum/ai_controller/controller)
 	paths -= controller
 
-/// TRUE when the last step attempt failed. Consuming it clears the flag so the
-/// plan tick can retry after the tree tried another branch (smashing, fleeing).
+/// Reading it clears the flag so the tree can try another branch first.
 /datum/ai_movement/proc/take_blocked(datum/ai_controller/controller)
 	return FALSE
 
@@ -78,17 +76,13 @@
 	var/list/step_blocked = list()
 	var/list/pending_paths = list()
 	var/list/path_targets = list()
-	/// A path stays valid while the target is still on this turf: re-pathing on a step
-	/// count made a crowd recompute A* every second even against a target that had not moved.
+	/// A path stays valid while the target stays on this turf.
 	var/list/path_goal = list()
-	/// Kept so the ticker can stop at the target's minimum distance even when the tree was
-	/// preempted into another branch and no longer refreshes the chase.
+	/// Lets the ticker stop at the minimum distance even when the tree moved to another branch.
 	var/list/path_stop = list()
 	/// The ticker applies the same bound when it re-issues greedy steps.
 	var/list/greedy_max_distance = list()
-	/// The ticker re-issues the next greedy step itself (no plan-tick wait, which
-	/// crawled at one tile per second in space), and the plan tick keeps trying
-	/// for a real path because this flag forces needs_repath().
+	/// The ticker re-issues greedy steps itself, and the flag forces needs_repath() so a real path is still sought.
 	var/list/greedy_paths = list()
 	/// TRUE to slide around a crowd near the target (crowd_step()). A mob whose
 	/// chase must stay on its planned route can turn it off.
@@ -128,8 +122,7 @@
 	pending_paths = null
 	return ..()
 
-/// Step delays are in deciseconds, not ticks. Allow at most one step per world
-/// tick.
+/// Step delays are in deciseconds; at most one step per world tick.
 /datum/ai_movement/basic/proc/get_step_interval(datum/ai_controller/controller)
 	var/mob/living/pawn = controller.pawn
 	var/delay = pawn ? pawn.ai_step_delay() : AI_DEFAULT_MOVE_DELAY
@@ -159,8 +152,7 @@
 	step_blocked -= controller
 	return !!blocked
 
-/// The greedy fallback keeps the pawn moving; on_async_path() swaps in the real path
-/// if the pawn is still close enough to its start.
+/// on_async_path() swaps the real path in while the greedy fallback keeps the pawn moving.
 /datum/ai_movement/basic/proc/queue_async_path(datum/ai_controller/controller, atom/target, max_distance)
 	if(pending_paths[controller] == target)
 		return
@@ -475,9 +467,7 @@
 		return FALSE
 	return stop_distance > 1 || goal.Adjacent(pawn)
 
-/// TRUE when the blind greedy fallback should refuse this goal: it is a mob or
-/// object farther away than max_distance. Turf goals are exempt because a flee
-/// goal is the map edge on purpose, far beyond any path budget.
+/// Turf goals are exempt because a flee goal is the map edge on purpose.
 /datum/ai_movement/basic/proc/exceeds_greedy_bound(mob/living/pawn, atom/goal, max_distance)
 	return !isturf(goal) && get_dist(pawn, goal) > max_distance
 
@@ -508,8 +498,7 @@
 			return TRUE
 	return FALSE
 
-/// Routes can pass through other mobs. If a crowd blocks the last few steps, try
-/// stepping toward a free tile beside the target, even diagonally.
+/// Steps toward a free tile beside the target when a crowd blocks the last steps.
 /datum/ai_movement/basic/proc/crowd_step(datum/ai_controller/controller, mob/living/pawn, atom/goal)
 	if(!crowd_steps || !isliving(goal) || QDELETED(goal))
 		return FALSE

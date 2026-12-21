@@ -210,16 +210,14 @@
 			pickfrom += A
 	return pickfrom.len ? pick(pickfrom) : null
 
-/// Attacks on objects go through UnarmedAttack(), which already limits them to
-/// one every two seconds.
+/// UnarmedAttack() already limits object attacks to one per two seconds.
 /mob/living/simple_animal/complex/proc/paced_attack(atom/victim, seconds_per_tick)
 	if(ismob(victim) && !ai_action_due(seconds_per_tick))
 		square_up(victim)
 		return FALSE
 	return attack(victim)
 
-/// Move from a corner to the victim's side so the next random step is less likely
-/// to take the animal out of reach.
+/// Moves out of a corner so the next random step is less likely to leave reach.
 /mob/living/simple_animal/complex/proc/square_up(atom/targ)
 	if(!targ || get_dist(src, targ) != 1 || !isturf(loc) || !canmove)
 		return
@@ -340,12 +338,11 @@
 		return 0
 	var/action_due = world.time + max(0, AI_ACTION_INTERVAL - ai_action_interval.banked)
 	for(var/datum/bt_node/decorator/complex_interrupt/watch in controller.polling_observers)
-		if(watch.polling_rate && watch.last_poll_time + watch.polling_rate > action_due)
-			watch.last_poll_time = action_due - watch.polling_rate
+		if(watch.polling_interval_deciseconds && watch.last_poll_time + watch.polling_interval_deciseconds > action_due)
+			watch.last_poll_time = action_due - watch.polling_interval_deciseconds
 	return action_due + AI_PASS_SLACK
 
-/// Roaming can take the animal toward a destination it can't reach in a single
-/// interval.
+/// The animal may need several intervals to reach the destination.
 /mob/living/simple_animal/complex/proc/ai_roam_to(turf/destination)
 	if(!destination)
 		return FALSE
@@ -941,11 +938,11 @@
 			return FALSE
 	return FALSE
 
-/proc/bt_complex_interrupt(leaf_type, interrupt, polling_rate = 0)
+/proc/bt_complex_interrupt(leaf_type, interrupt, polling_interval_deciseconds = 0)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/decorator/complex_interrupt,
 		interrupt = interrupt,
-		polling_rate = polling_rate,
+		polling_interval_deciseconds = polling_interval_deciseconds,
 		BT_DESC_CHILDREN = list(list(BT_DESC_TYPE = leaf_type)),
 	)
 

@@ -16,9 +16,7 @@
 		return "*"
 	return ..()
 
-/// During a delay, return BT_RUNNING until the delay expires, or BT_FAILURE if the
-/// last call failed. Return BT_RUNNING while a background action is in progress
-/// rather than starting it again.
+/// Returns BT_RUNNING while a delay or background action is in progress.
 /datum/bt_node/ai_behavior/tick(datum/ai_controller/controller, seconds_per_tick)
 	var/previous_execution_index = controller.ticking_execution_index
 	controller.ticking_execution_index = execution_index
@@ -96,8 +94,7 @@
 	async_running = FALSE
 	async_result = null
 
-/// Override for actions that may sleep (do_after and friends). Runs in its own
-/// background context; return AI_BEHAVIOR_SUCCEEDED/FAILED at the end.
+/// Runs in its own background context so it may sleep.
 /datum/bt_node/ai_behavior/proc/async_perform(seconds_per_tick, datum/ai_controller/controller)
 	return AI_BEHAVIOR_SUCCEEDED
 

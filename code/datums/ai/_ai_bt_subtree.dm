@@ -1,8 +1,7 @@
 // Ported from tgstation/tgstation (code/datums/ai/_ai_bt_subtree.dm).
 
 /datum/bt_node/subtree
-	/// Repo-relative path to the .bt.json source file. Compiled trees are
-	/// produced by tools/behavior_tree/bt_compiler.py.
+	/// Compiled trees are produced from this file by tools/behavior_tree/bt_compiler.py.
 	var/behavior_tree_json = null
 	var/list/behavior_nodes = null
 	var/datum/bt_node/root = null

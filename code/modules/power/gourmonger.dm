@@ -379,8 +379,7 @@ var/global/gourmonger_saturation = 0
 /mob/living/simple_animal/hostile/gourmonger/ai_allow_idle_schedule()
 	return FALSE
 
-/// Gourmongers pick a random target instead of the closest one, so a pack does
-/// not all starve staring at the same pumpkin.
+/// Picks a random target so a pack doesn't all stare at the same pumpkin.
 /datum/target_source/enemies/gourmonger_prey
 /datum/target_source/enemies/gourmonger_prey/pick_target(datum/ai_controller/controller, mob/living/pawn, list/candidates)
 	if(!length(candidates))

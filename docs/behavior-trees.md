@@ -66,7 +66,7 @@ Each pawn owns a `/datum/ai_controller`. The controller holds:
 - the **resolved tree** (`behavior_nodes`) and the movement adapter
   (`ai_movement`);
 - the **status** (`AI_STATUS_ON`, `AI_STATUS_OFF`) and the
-  time bookkeeping (`seconds_per_tick`, `last_bt_tick`).
+  time bookkeeping (`seconds_per_tick`, `last_select_behaviors_time`).
 
 `SelectBehaviors(seconds_per_tick)` ticks the roots until one returns running. A
 tick that finds `BT_RUNNING` keeps that branch; the next tick starts from the

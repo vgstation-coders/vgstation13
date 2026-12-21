@@ -62,8 +62,7 @@
 	pending_ai_target = null
 	return controller
 
-/// A newly spawned mob can receive a target before its first Life() call. Create
-/// the controller on demand so it can react immediately.
+/// Creates the controller on demand for a mob that gets a target before its first Life().
 /mob/living/simple_animal/hostile/proc/ensure_ai_controller()
 	if(!ai_controller && !stat && !QDELETED(src))
 		use_hostile_tree()
@@ -175,8 +174,7 @@
 		return ai_controller.find_target_now()
 	return null
 
-/// Callers such as alien FindPrey() need the full list of candidates before
-/// choosing prey.
+/// Callers such as alien FindPrey() need the full candidate list.
 /mob/living/simple_animal/hostile/proc/ListTargets()
 	var/list/L = new()
 	if(!search_objects)

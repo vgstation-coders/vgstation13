@@ -401,7 +401,7 @@ childless and it fails every tick.
 
 - **No DCS signals.** vgstation uses `/event` handlers instead of TG's
   `RegisterSignal`/`COMSIG` system. Decorator observer aborts use the polling
-  fallback (`polling_observers` + `polling_rate`) instead of signals, and
+  fallback (`polling_observers` + `polling_interval_deciseconds`) instead of signals, and
   sentience listens to the vg `/event/living_login` and `/event/logout` events.
 - **Two controller subsystems, z-level buckets, player gating.** Each subsystem
   keeps controllers in per-z buckets and skips z levels without a client: an
@@ -422,7 +422,7 @@ childless and it fails every tick.
 - **Starter hostile behavior only.** The shared trees have acquire/move/attack,
   plus opt-in flee (`bt_fleeing_hostile_tree`), ranged combat with retreat, the
   ranged ability and chase to `minimum_distance` (`bt_ranged_hostile_tree`) and
-  `speak_line`. Chatting leaves should pass explicit lines when the mob keeps
+  `speak_line`. Chatting leaves should pass explicit speech_lines when the mob keeps
   legacy `handle_automated_speech()` to avoid double-speaking.
 - **Ranged stance is selector-based.** The ranged tree evaluates melee, ability,
   retreat, chase to `minimum_distance` and the shared combat tree in order. The

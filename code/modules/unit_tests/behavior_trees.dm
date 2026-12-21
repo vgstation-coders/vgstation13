@@ -13,7 +13,7 @@
 	var/turf/centre = get_test_centre()
 	return list(centre, get_step(centre, EAST))
 
-/// Spawns a pawn and a prey that survives a long fight; the pawn's controller is returned with the prey as its target.
+/// Spawns a pawn and a long-lived prey and returns the pawn's controller.
 /datum/unit_test/proc/unit_test_bt_engage(pawn_type, prey_type, turf/pawn_turf, turf/prey_turf)
 	var/mob/living/simple_animal/pawn = allocate(pawn_type, pawn_turf)
 	var/mob/living/prey = allocate(prey_type, prey_turf)
@@ -136,8 +136,6 @@
 	if(abs(actual - expected) > 0.001)
 		TEST_FAIL("step interval [actual] does not match the legacy [expected] ds for move_to_delay 2")
 
-/// A pacified bear must stop chasing and attacking, then resume pursuit when the
-/// aura disappears.
 /datum/unit_test/behavior_tree_pacify_aura_gate/start()
 	var/turf/from_turf = get_test_turf(3, 4)
 	var/turf/to_turf = get_test_turf(4, 4)
@@ -409,8 +407,6 @@
 	node.perform(1, controller)
 	TEST_ASSERT(QDELETED(barrier) || barrier.loc != blocked, "a destructive complex animal did not smash the table blocking its prey")
 
-/// Compare quarter-second, one-second and two-second updates over the same
-/// elapsed time.
 /proc/unit_test_bt_pass_lengths()
 	return list(0.25, 1, 2)
 
@@ -480,8 +476,6 @@
 /datum/unit_test/proc/unit_test_bt_clear_block()
 	return get_test_centre()
 
-/// Idle animals take one step every turns_per_move times two seconds, regardless
-/// of update frequency.
 /datum/unit_test/behavior_tree_wander_interval/start()
 	var/turf/T = unit_test_bt_clear_block()
 	var/failure = null
@@ -517,8 +511,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Movement restrictions and a target prevent wandering. Only the tree should
-/// move a mob with a controller.
 /datum/unit_test/behavior_tree_wander_respects_legacy_flags/start()
 	var/turf/T = unit_test_bt_clear_block()
 	var/mob/living/simple_animal/cow/cow = allocate(/mob/living/simple_animal/cow, T)
@@ -557,8 +549,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Chicks and capybaras wander while idle. A resting capybara resumes wandering
-/// when it gets up.
 /datum/unit_test/behavior_tree_idle_walkers_ported/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/chick/C = allocate(/mob/living/simple_animal/chick, pair[1])
@@ -870,8 +860,6 @@ var/unit_test_bt_pass_index = 0
 	..()
 	lost_count++
 
-/// The bear should notice a dead or deleted target within two seconds and report
-/// the loss only once.
 /datum/unit_test/behavior_tree_dead_target_dropped_once/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/unit_test_hooks/B = allocate(/mob/living/simple_animal/hostile/bear/unit_test_hooks, pair[1])
@@ -1248,8 +1236,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A carp ignores loose objects but can attack an occupied mech. An empty mech
-/// should not attract it.
+/// An empty mech must not attract the carp.
 /datum/unit_test/behavior_tree_occupied_mech_targeted/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/carp/C = allocate(/mob/living/simple_animal/hostile/carp, pair[1])
@@ -1278,8 +1265,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A hungry wolf should keep the same corpse as its target without repeatedly
-/// stopping and restarting its attack.
 /mob/living/simple_animal/hostile/wolf/unit_test_aggro_counter
 	var/aggro_calls = 0
 	var/lose_aggro_calls = 0
@@ -1312,8 +1297,6 @@ var/unit_test_bt_pass_index = 0
 		TEST_ASSERT(controller.blackboard[BB_TARGET] == corpse, "the corpse target was dropped on plan tick [i]")
 	TEST_ASSERT(W.aggro_calls == aggro_before && W.lose_aggro_calls == lose_aggro_before, "re-picking the same corpse restarted the attack")
 
-/// A caged mouse shares the cage's tile. Cats should ignore it until it's
-/// released.
 /datum/unit_test/behavior_tree_caged_prey_ignored/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/cat/C = allocate(/mob/living/simple_animal/cat, pair[1])
@@ -1327,8 +1310,7 @@ var/unit_test_bt_pass_index = 0
 	cage.unlock_atom(M)
 	TEST_ASSERT((M in source.find_targets(null, C, BT_DEFAULT_SEARCH_RANGE)), "an uncaged mouse was not offered as prey")
 
-/// Use the floor under the locker to find the player's level so nearby mobs stay
-/// active.
+/// Uses the floor under the locker to find the player's level.
 /datum/unit_test/behavior_tree_container_z_level/start()
 	var/turf/T = get_test_centre()
 	var/obj/structure/closet/locker = allocate(/obj/structure/closet, T)
@@ -1467,8 +1449,6 @@ var/unit_test_bt_pass_index = 0
 	TEST_ASSERT(!controller.ai_movement.start_moving_towards(controller, prey, BT_TEST_SHORT_PATH_BUDGET), "the greedy fallback started a chase towards a target beyond max_distance")
 	TEST_ASSERT(!controller.ai_movement.has_path(controller), "a failed start left a path behind")
 
-/// The movement ticker re-issues greedy steps by itself; it must stop when the
-/// controller is OFF or the target stopped being a valid one.
 /datum/unit_test/behavior_tree_greedy_refill_stops_when_invalid/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, line[1])
@@ -1501,8 +1481,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Some spawners give mobs a target before their first Life() call. Check that
-/// the mob can start chasing immediately.
+/// Spawners can give a target before the first Life() call.
 /datum/unit_test/behavior_tree_bridge_installs_controller/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/creature/cult/C = allocate(/mob/living/simple_animal/hostile/creature/cult, line[1])
@@ -1546,8 +1525,7 @@ var/unit_test_bt_pass_index = 0
 	TEST_ASSERT(second.perform_calls == 1 && third.perform_calls == 1, "the delayed secondaries ran [second.perform_calls]/[third.perform_calls] times; expected 1 each")
 	TEST_ASSERT_EQUAL(first.perform_calls, 2, "the primary child did not tick every pass")
 
-/// Count shots as the hivebot pursues a moving target. Simulate a blocked step to
-/// check that it can still fire afterward.
+/// Counts shots while a hivebot chases, optionally with blocked steps.
 /datum/unit_test/proc/unit_test_bt_ranged_chase_shots(force_blocks)
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/hivebot/strong/H = allocate(/mob/living/simple_animal/hostile/hivebot/strong, line[1])
@@ -1599,8 +1577,6 @@ var/unit_test_bt_pass_index = 0
 			return finder
 	return null
 
-/// A foraging hog should notice an enemy within a second and react immediately to
-/// damage.
 /datum/unit_test/behavior_tree_hog_enemy_preempts_food/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/spacehog/H = allocate(/mob/living/simple_animal/hostile/spacehog, line[1])
@@ -1716,8 +1692,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A crowd blocking a melee attack should make the mob try another side of its
-/// target.
 /datum/unit_test/behavior_tree_crowd_step/start()
 	// The middle of the clear test area: the target in the centre, the blocker
 	// west of it and the carp west of the blocker, with free floor all round.
@@ -1799,8 +1773,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A thin window must block both attacks and theft. Removing it should let the
-/// parrot attack.
 /datum/unit_test/behavior_tree_parrot_needs_adjacency/start()
 	var/list/spot = unit_test_bt_window_pair()
 	var/obj/structure/window/W = spot[3]
@@ -1847,8 +1819,7 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// TRUE when teleport_near() would find somewhere to land in view of `T`: it needs a
-/// non-dense turf without a door or window inside view(T, 4).
+/// TRUE when teleport_near() would find a landing spot in view of `T`.
 /proc/unit_test_bt_teleport_landing(turf/T)
 	for(var/turf/L in view(T, 4))
 		if(L.density || (locate(/obj/machinery/door) in L.contents) || (locate(/obj/structure/window) in L.contents))
@@ -2043,7 +2014,7 @@ var/list/unit_test_bt_sim_last = list()
 	var/last = unit_test_bt_sim_last[controller]
 	if(isnull(last))
 		last = unit_test_bt_sim_now - SS_WAIT_AI_CONTROLLERS
-	controller.last_bt_tick = world.time - (unit_test_bt_sim_now - last)
+	controller.last_select_behaviors_time = world.time - (unit_test_bt_sim_now - last)
 	controller.watched = TRUE
 	controller.watched_until = world.time + 100000
 	if(istype(controller.pawn, /mob/living/simple_animal))
@@ -2256,8 +2227,7 @@ var/list/unit_test_bt_sim_last = list()
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Pets search every two seconds. Hostiles normally look for enemies every
-/// second.
+/// Pets search every two seconds, hostiles every second.
 /datum/unit_test/behavior_tree_pet_finder_rate/start()
 	var/list/trees = list(
 		"bt_corgi_tree" = list(bt_corgi_tree(), AI_ACTION_INTERVAL),
@@ -2380,8 +2350,6 @@ var/list/unit_test_bt_sim_last = list()
 		return path.Copy(2)
 	return list()
 
-/// Roaming animals should approach an unreachable destination as closely as
-/// possible.
 /datum/unit_test/behavior_tree_complex_roam_search/start()
 	var/turf/center = unit_test_bt_open_block()
 	var/failure = null
@@ -2601,18 +2569,18 @@ var/list/unit_test_bt_sim_last = list()
 	controller.idle_schedule = schedule
 	var/list/polls = list()
 	for(var/datum/bt_node/decorator/complex_interrupt/watch in controller.polling_observers)
-		if(watch.polling_rate)
+		if(watch.polling_interval_deciseconds)
 			polls[watch.interrupt] = 0
 	var/list/last_polls = list()
 	var/start_passes = controller.passes_run
 	for(var/i in 1 to 240)
 		for(var/datum/bt_node/decorator/complex_interrupt/watch in controller.polling_observers)
-			if(watch.polling_rate)
+			if(watch.polling_interval_deciseconds)
 				last_polls[watch.interrupt] = watch.last_poll_time
 		unit_test_bt_ss_pass(controller)
 		for(var/datum/bt_node/decorator/complex_interrupt/watch in controller.polling_observers)
 			// unit_test_bt_ss_pass() shifted it back one pass: a poll stamped it now.
-			if(watch.polling_rate && watch.last_poll_time > last_polls[watch.interrupt] - SS_WAIT_AI_CONTROLLERS / 2)
+			if(watch.polling_interval_deciseconds && watch.last_poll_time > last_polls[watch.interrupt] - SS_WAIT_AI_CONTROLLERS / 2)
 				polls[watch.interrupt]++
 	var/list/result = list("passes" = controller.passes_run - start_passes, "wander" = B.wander_steps, "roam" = B.roam_goals)
 	for(var/key in polls)

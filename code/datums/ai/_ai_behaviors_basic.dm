@@ -113,10 +113,7 @@
 /proc/bt_hostile_combat_branch(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return bt_target_gate(bt_melee_combat_selector(attack_leaf_type))
 
-/// Default actions must not return BT_RUNNING, or the selector would resume the chase
-/// or retreat instead of checking for a shot. A caller can pass an asynchronous attack
-/// that does, as the queen spider's cocoon attack does (nurse.dm); that mob skips the
-/// shot check until the attack finishes.
+/// Default actions must not return BT_RUNNING, or the selector never checks for a shot.
 /proc/bt_ranged_combat_selector(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 0, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
@@ -283,8 +280,7 @@
 /// target and can reuse a recent result.
 /datum/bt_node/ai_behavior/acquire_target
 	var/target_key = BB_TARGET
-	/// Search radius in tiles. Zero uses the mob's vision range for hostiles and the
-	/// default search radius otherwise.
+	/// Zero uses the pawn's vision range for hostiles, else the default search radius.
 	var/search_range = 0
 	var/target_source_type = /datum/target_source/enemies
 	var/list/target_source_config = null
@@ -310,8 +306,7 @@
 				target_source.configure(target_source_config)
 	return target_source
 
-/// Read vision_range at search time because it can change when combat begins or
-/// ends.
+/// Read at search time because vision_range changes when combat starts or ends.
 /datum/bt_node/ai_behavior/acquire_target/proc/get_search_range(mob/living/pawn)
 	if(search_range > 0)
 		return search_range
@@ -422,15 +417,13 @@
 /datum/bt_node/ai_behavior/move_to_target
 	var/target_key = BB_TARGET
 	var/max_distance = 30
-	/// Seconds to chase one target before giving up; 0 reads ai_get_chase_timeout().
-	var/max_chase_time = 0
-	/// Report success as soon as the route is ready. This lets the mob reconsider
-	/// higher priority actions while it moves.
+	/// 0 reads ai_get_chase_timeout().
+	var/max_chase_seconds = 0
+	/// Reports success once the route is ready so higher priority actions can run.
 	var/non_blocking = FALSE
 	var/atom/chase_target = null
 	var/chase_started = 0
-	/// Reuse the result for two seconds because each space check can make the mob
-	/// slip, even on solid ground.
+	/// Reuses the check for two seconds because each space check can make the mob slip.
 	var/space_ok = TRUE
 	var/next_space_check = 0
 
@@ -453,7 +446,7 @@
 	if(target != chase_target)
 		chase_target = target
 		chase_started = world.time
-	var/timeout = max_chase_time || pawn.ai_get_chase_timeout()
+	var/timeout = max_chase_seconds || pawn.ai_get_chase_timeout()
 	if(timeout && world.time - chase_started >= timeout)
 		controller.clear_blackboard_key(target_key)
 		chase_target = null
@@ -478,7 +471,7 @@
 		chase_target = null
 		return AI_BEHAVIOR_FAILED
 
-	var/timeout = max_chase_time || pawn.ai_get_chase_timeout()
+	var/timeout = max_chase_seconds || pawn.ai_get_chase_timeout()
 	if(timeout && target == chase_target && world.time - chase_started >= timeout)
 		controller.clear_blackboard_key(target_key)
 		chase_target = null
@@ -589,8 +582,7 @@
 		return AI_BEHAVIOR_FAILED
 	return do_attack(controller, target)
 
-/// For attacks that sleep (the nurse spider's cocooning uses do_after). perform() hands
-/// off to async_perform() so the tick never blocks.
+/// Hands attacks that sleep (the nurse's cocoon) to async_perform().
 /datum/bt_node/ai_behavior/attack_target/async
 /datum/bt_node/ai_behavior/attack_target/async/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/atom/target = controller.blackboard[target_key]
@@ -604,18 +596,13 @@
 		return AI_BEHAVIOR_FAILED
 	return do_attack(controller, target)
 
-/// With hold_while_target_alive the leaf stays RUNNING once safe, so a
-/// respond-to-damage branch keeps the pawn away instead of re-engaging.
-/// With gate_on_distance the leaf is a retreat stance: it only activates while
-/// closer than flee_distance and finishes once that distance is reached.
+/// hold_while_target_alive and gate_on_distance change when the leaf finishes.
 /datum/bt_node/ai_behavior/flee_target
 	var/target_key = BB_TARGET
 	var/flee_distance = 5
 	var/max_distance = 30
 	var/hold_while_target_alive = FALSE
 	var/gate_on_distance = FALSE
-	/// When TRUE, read the keep distance from the pawn's `retreat_distance`
-	/// every activation instead of the configured `flee_distance`.
 	var/use_pawn_retreat_distance = FALSE
 	/// Let the tree check for another shot while the mob backs away.
 	var/non_blocking = FALSE
@@ -808,10 +795,9 @@
 		bt_target_finder(),
 	)
 
-/// Supply separate lines if the mob already uses its speech list in
-/// handle_automated_speech(), or it may speak twice.
+/// Give distinct speech_lines when the mob also speaks from its own list, or it may speak twice.
 /datum/bt_node/ai_behavior/speak_line
-	var/list/lines = null
+	var/list/speech_lines = null
 	var/speak_chance = 100
 	var/cooldown = 5 SECONDS
 
@@ -824,7 +810,7 @@
 		return AI_BEHAVIOR_FAILED
 
 	if(prob(speak_chance))
-		var/list/choices = lines
+		var/list/choices = speech_lines
 		if(!choices || !length(choices))
 			if(istype(pawn, /mob/living/simple_animal))
 				var/mob/living/simple_animal/animal = pawn
@@ -839,8 +825,7 @@
 	var/ability_type = null
 	var/datum/ai_ability/ability = null
 	var/min_distance = 2
-	/// Maximum distance in tiles. Zero adds no range limit. A limit below the mob's
-	/// preferred distance could prevent it from ever firing.
+	/// Zero means no range limit.
 	var/max_distance = 0
 
 /datum/bt_node/ai_behavior/use_ability/Destroy()
@@ -1025,8 +1010,7 @@
 	animal.take_wander_step()
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Unlike attack_target this works for non-hostile pawns and respects a custom kill hook
-/// (the cat's splat).
+/// Respects a custom kill hook such as the cat's splat.
 /datum/bt_node/ai_behavior/hunt_target
 	var/target_key = BB_TARGET
 	var/max_distance = 10

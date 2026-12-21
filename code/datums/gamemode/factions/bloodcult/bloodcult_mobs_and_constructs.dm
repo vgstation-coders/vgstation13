@@ -412,8 +412,7 @@
 
 /datum/bt_node/decorator/hex_mode
 	var/mode = HEX_MODE_ROAMING
-	/// The UI can change the mode while a guard/escort leaf is running; the
-	/// polling observer aborts the stale branch.
+	/// The polling observer aborts a stale branch when the UI changes the mode.
 	observer_abort = BT_ABORT_BOTH
 
 /datum/bt_node/decorator/hex_mode/check_condition(datum/ai_controller/controller)
@@ -455,9 +454,7 @@
 		controller.ai_movement.stop_moving_towards(controller)
 	return ..()
 
-/// After combat the hex returns to its spot. If moved 50 or more tiles away or
-/// onto another z level, it adopts its current tile instead. Only while standing
-/// on its spot does the hex turn 90 degrees every two seconds.
+/// Returns the hex to its spot, or adopts its tile after a large displacement.
 /datum/bt_node/ai_behavior/hex_guard_return
 	var/datum/ai_interval/turn_interval = null
 

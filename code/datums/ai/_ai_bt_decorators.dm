@@ -7,14 +7,14 @@
 	var/datum/bt_node/child = null
 	var/observer_abort = BT_ABORT_NONE
 	var/invert = FALSE
-	/// Whether the child is currently BT_RUNNING. Makes tick() skip check_condition() and delegate to child.tick().
+	/// While TRUE, tick() delegates to the child without rechecking the condition.
 	var/child_active = FALSE
 	var/ticking_child = FALSE
 	/// Last result seen by poll_condition(). null = not yet polled.
 	var/last_poll_result = null
 	var/last_poll_time = 0
-	/// Minimum deciseconds between condition polls when using polling observers. 0 = every controller tick.
-	var/polling_rate = 0
+	/// 0 polls on every controller tick.
+	var/polling_interval_deciseconds = 0
 
 /datum/bt_node/decorator/Destroy()
 	if(owning_controller?.polling_observers)
@@ -89,8 +89,7 @@
 /datum/bt_node/decorator/proc/evaluate_for_observer(datum/ai_controller/controller)
 	return !!check_condition(controller) != invert
 
-/// Polls the condition when this decorator has an observer_abort and vg has no
-/// signal equivalent. Called by SelectBehaviors before ticking the tree.
+/// Polls the condition because vg has no signals to announce changes.
 /datum/bt_node/decorator/proc/poll_condition(datum/ai_controller/controller)
 	// A SELF-only observer can only abort its own running child: with the child
 	// idle there is nothing to abort, so skip the evaluation. tick() sets the
@@ -98,7 +97,7 @@
 	if(observer_abort == BT_ABORT_SELF && !child_active && !ticking_child)
 		last_poll_result = null
 		return
-	if(polling_rate && last_poll_time + polling_rate > world.time)
+	if(polling_interval_deciseconds && last_poll_time + polling_interval_deciseconds > world.time)
 		return
 	last_poll_time = world.time
 	var/current = evaluate_for_observer(controller)
@@ -152,9 +151,6 @@
 	return bb_key_exists(controller, key)
 
 /// Adapted from tgstation's bb_key_set decorator for combat.
-/// Reuses a recent check unless the target was deleted. Targets from other sources are
-/// left for their own branches. While fighting, stops if the target disappears or its
-/// source no longer matches.
 /datum/bt_node/decorator/bb_key_exists/valid_target
 	key = BB_TARGET
 	observer_abort = BT_ABORT_SELF
@@ -209,8 +205,7 @@
 /datum/bt_node/decorator/bb_key_greater/check_condition(datum/ai_controller/controller)
 	return bb_key_greater(controller, key, threshold)
 
-/// Use observer_abort = BT_ABORT_SELF so a running respond-to-damage branch ends
-/// when the pawn heals back above the threshold.
+/// Use observer_abort = BT_ABORT_SELF to end a running branch when the pawn heals.
 /datum/bt_node/decorator/pawn_health_below
 	var/threshold = BT_DEFAULT_HEALTH_THRESHOLD
 
