@@ -224,11 +224,10 @@ a {color: #397ea5;}
 	set hidden = 1
 	show_theme_window()
 
-/client/proc/show_theme_window()
-	var/od_skin = uses_od_skin()
-	var/list/theme = od_skin ? od_skin_theme() : null
-
-	// The page in the skin's colors and fonts, or in Space Station 14's on the classic skin
+// The start of a page for the Theme and Layout windows, in the skin's colors and fonts, or in Space Station 14's on
+// the classic skin, up to and including <body>. extra_style is CSS of the page's own.
+/client/proc/theme_page_head(page_title, extra_style = "")
+	var/list/theme = uses_od_skin() ? od_skin_theme() : null
 	var/background = theme ? theme["theme-background-color"] : "#252632"
 	var/text = theme ? theme["theme-text-color"] : "#ffffff"
 	var/title = theme ? theme["theme-title-color"] : "#a88b5e"
@@ -236,7 +235,7 @@ a {color: #397ea5;}
 	var/checked = theme ? theme["theme-checked-color"] : "#136128"
 	var/font = (theme && theme["theme-font"]) ? "'[theme["theme-font"]]', " : ""
 	var/title_font = (theme && theme["theme-title-font"]) ? "font-family: '[theme["theme-title-font"]]', sans-serif; font-weight: bold;" : ""
-	var/list/dat = list({"<html><head><title>Theme</title><style>
+	return {"<html><head><title>[page_title]</title><style>
 body {background: [background]; color: [text]; font-family: [font]'Noto Sans', Verdana, sans-serif; font-size: 13px; margin: 0; padding: 4px 12px 12px;}
 h2 {color: [title]; [title_font] font-size: 14px; margin: 12px 0 6px; padding-bottom: 4px; border-bottom: 2px solid [title];}
 a.b {display: inline-block; background: [button]; color: [od_color_is_light(button) ? "#000" : "#fff"]; text-decoration: none; padding: 5px 12px; margin: 0 2px 4px 0;
@@ -245,7 +244,13 @@ a.b:hover {filter: brightness(1.15);}
 a.b.on {background: [checked]; color: [od_color_is_light(checked) ? "#000" : "#fff"];}
 .swatch {display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 1px solid #a9a9a9; vertical-align: -1px;}
 .note {opacity: 0.7; font-size: 11px;}
-</style></head><body>"})
+[extra_style]
+</style></head><body>"}
+
+/client/proc/show_theme_window()
+	var/od_skin = uses_od_skin()
+	var/list/theme = od_skin ? od_skin_theme() : null
+	var/list/dat = list(theme_page_head("Theme"))
 
 #ifdef OPENDREAM
 	dat += "<h2>Skin</h2>"
@@ -269,14 +274,21 @@ a.b.on {background: [checked]; color: [od_color_is_light(checked) ? "#000" : "#f
 		for(var/id in od_skin_fonts)
 			dat += "<a class='b[fonts == id ? " on" : ""]' href='byond://?_src_=theme;font=[id]'>[od_skin_font_names[id]]</a>"
 
+		dat += "<h2>Layout</h2>"
+		dat += "<a class='b' href='byond://?_src_=theme;layout=open'>Arrange panels</a>"
+
 	dat += "<h2>Chat</h2>"
 	for(var/preset in chat_color_presets)
 		dat += "<a class='b[chatOutput?.color_preset == preset ? " on" : ""]' href='byond://?_src_=theme;chat=[preset]'>[chat_color_presets[preset]]</a>"
 
 	dat += "</body></html>"
-	src << browse(dat.Join(), "window=theme;size=400x[od_skin ? 430 : 220];can_resize=0")
+	src << browse(dat.Join(), "window=theme;size=400x[od_skin ? 500 : 220];can_resize=0")
 
 /client/proc/theme_topic(list/href_list)
+	if(href_list["layout"])
+		layout_topic(href_list)
+		return
+
 	if(href_list["skin"])
 #ifdef OPENDREAM
 		var/skin = (href_list["skin"] == "classic") ? CLASSIC_SKIN_PATH : OD_SKIN_PATH

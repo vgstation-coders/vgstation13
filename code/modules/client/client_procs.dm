@@ -156,6 +156,7 @@ var/updated_stats = 0
 		set_special_tab_style(config.world_style_config) // The TG people told me to do it. If this fails for reason X or Y, the entire client/New() will runtime and we'll be in huge trouble.
 	else
 		to_chat(src, "<span class='warning'>The stylesheet wasn't properly setup call an administrator to reload the stylesheet or relog.</span>")
+	apply_od_layout() // Where the player put the OpenDream skin's panels
 
 	TopicData = null							//Prevent calls to client.Topic from connect
 

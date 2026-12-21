@@ -1037,13 +1037,13 @@ window "mainwindow"
 		auto-format = false
 	elem "leftchild"
 		type = CHILD
-		pos = 0,0
-		size = 380x900
+		pos = 0,10
+		size = 380x890
 		anchor1 = 0,0
 		anchor2 = 0,100
+		panes = "navpane,qspane,statpane,rpane"
 		saved-params = ""
-		left = "rpane"
-		show-splitter = false
+		show-splitter = true
 	elem "mapchild"
 		type = CHILD
 		pos = 380,0
@@ -1056,16 +1056,22 @@ window "mainwindow"
 		show-splitter = false
 	elem "rightchild"
 		type = CHILD
-		pos = 1220,0
-		size = 380x900
+		pos = 1220,10
+		size = 380x890
 		anchor1 = 100,0
 		anchor2 = 100,100
+		panes = "verbpane,chatpane"
 		saved-params = ""
-		left = "verbpane"
-		right = "chatpane"
-		is-vert = false
-		splitter = 45
-		show-splitter = false
+		show-splitter = true
+	elem "layout_store"
+		type = LABEL
+		pos = 0,0
+		size = 1x1
+		anchor1 = none
+		anchor2 = none
+		is-visible = false
+		saved-params = "text"
+		text = ""
 
 window "mapwindow"
 	elem "mapwindow"
@@ -1105,11 +1111,11 @@ window "mapwindow"
 		saved-params = ""
 		auto-format = false
 
-window "rpane"
-	elem "rpane"
+window "navpane"
+	elem "navpane"
 		type = MAIN
 		pos = 0,0
-		size = 380x900
+		size = 380x74
 		anchor1 = none
 		anchor2 = none
 		saved-params = ""
@@ -1121,7 +1127,7 @@ window "rpane"
 		is-pane = true
 	elem "menubutton"
 		type = BUTTON
-		pos = 10,10
+		pos = 10,0
 		size = 62x64
 		anchor1 = 3,0
 		anchor2 = 19,0
@@ -1133,7 +1139,7 @@ window "rpane"
 		button-type = pushbox
 	elem "charbutton"
 		type = BUTTON
-		pos = 77,10
+		pos = 77,0
 		size = 82x64
 		anchor1 = 20,0
 		anchor2 = 42,0
@@ -1144,7 +1150,7 @@ window "rpane"
 		style-class = "Large OpenBoth"
 	elem "optionsbutton"
 		type = BUTTON
-		pos = 164,10
+		pos = 164,0
 		size = 68x64
 		anchor1 = 43,0
 		anchor2 = 61,0
@@ -1155,7 +1161,7 @@ window "rpane"
 		style-class = "Large OpenBoth"
 	elem "themebutton"
 		type = BUTTON
-		pos = 237,10
+		pos = 237,0
 		size = 64x64
 		anchor1 = 62,0
 		anchor2 = 79,0
@@ -1166,7 +1172,7 @@ window "rpane"
 		style-class = "Large OpenBoth"
 	elem "wikib"
 		type = BUTTON
-		pos = 306,10
+		pos = 306,0
 		size = 64x64
 		anchor1 = 81,0
 		anchor2 = 97,0
@@ -1175,9 +1181,24 @@ window "rpane"
 		image = 'interface\\opendream\\wiki.png'
 		command = "wiki"
 		style-class = "Large OpenLeft"
+
+window "qspane"
+	elem "qspane"
+		type = MAIN
+		pos = 0,0
+		size = 380x222
+		anchor1 = none
+		anchor2 = none
+		saved-params = ""
+		titlebar = false
+		statusbar = false
+		can-close = false
+		can-minimize = false
+		can-resize = false
+		is-pane = true
 	elem "qs_heading"
 		type = LABEL
-		pos = 10,84
+		pos = 10,0
 		size = 360x34
 		anchor1 = 0,0
 		anchor2 = 100,0
@@ -1187,7 +1208,7 @@ window "rpane"
 		style-class = "Heading"
 	elem "qs_divider"
 		type = LABEL
-		pos = 10,118
+		pos = 10,34
 		size = 360x2
 		anchor1 = 0,0
 		anchor2 = 100,0
@@ -1196,7 +1217,7 @@ window "rpane"
 		style-class = "Divider"
 	elem "qs_body"
 		type = LABEL
-		pos = 10,120
+		pos = 10,36
 		size = 360x176
 		anchor1 = 0,0
 		anchor2 = 100,0
@@ -1205,7 +1226,7 @@ window "rpane"
 		style-class = "Panel"
 	elem "volume_label"
 		type = LABEL
-		pos = 24,134
+		pos = 24,50
 		size = 110x24
 		anchor1 = 0,0
 		anchor2 = 0,0
@@ -1214,7 +1235,7 @@ window "rpane"
 		align = left
 	elem "volume"
 		type = BAR
-		pos = 134,136
+		pos = 134,52
 		size = 222x20
 		anchor1 = 0,0
 		anchor2 = 100,0
@@ -1224,7 +1245,7 @@ window "rpane"
 		setting = "volume"
 	elem "zoom_label"
 		type = LABEL
-		pos = 24,166
+		pos = 24,82
 		size = 110x26
 		anchor1 = 0,0
 		anchor2 = 0,0
@@ -1233,7 +1254,7 @@ window "rpane"
 		align = left
 	elem "zoom_fit"
 		type = BUTTON
-		pos = 134,166
+		pos = 134,82
 		size = 72x26
 		anchor1 = 0,0
 		anchor2 = 33,0
@@ -1246,7 +1267,7 @@ window "rpane"
 		is-checked = true
 	elem "zoom_1x"
 		type = BUTTON
-		pos = 209,166
+		pos = 209,82
 		size = 72x26
 		anchor1 = 33,0
 		anchor2 = 67,0
@@ -1258,7 +1279,7 @@ window "rpane"
 		style-class = "OpenBoth"
 	elem "zoom_2x"
 		type = BUTTON
-		pos = 284,166
+		pos = 284,82
 		size = 72x26
 		anchor1 = 67,0
 		anchor2 = 100,0
@@ -1270,7 +1291,7 @@ window "rpane"
 		style-class = "OpenLeft"
 	elem "view3d"
 		type = BUTTON
-		pos = 24,202
+		pos = 24,118
 		size = 220x24
 		anchor1 = 0,0
 		anchor2 = 100,0
@@ -1280,7 +1301,7 @@ window "rpane"
 		setting = "view3d"
 	elem "view3d_hint"
 		type = LABEL
-		pos = 246,202
+		pos = 246,118
 		size = 110x24
 		anchor1 = 100,0
 		anchor2 = 100,0
@@ -1290,7 +1311,7 @@ window "rpane"
 		style-class = "Subtext"
 	elem "hotkey_toggle"
 		type = BUTTON
-		pos = 24,230
+		pos = 24,146
 		size = 220x24
 		anchor1 = 0,0
 		anchor2 = 100,0
@@ -1300,7 +1321,7 @@ window "rpane"
 		command = ".winset \"mainwindow.macro!=macro ? mainwindow.macro=macro hotkey_toggle.is-checked=false input.focus=true : mainwindow.macro=hotkeymode hotkey_toggle.is-checked=true mapwindow.map.focus=true\""
 	elem "hotkey_toggle_hint"
 		type = LABEL
-		pos = 246,230
+		pos = 246,146
 		size = 110x24
 		anchor1 = 100,0
 		anchor2 = 100,0
@@ -1310,7 +1331,7 @@ window "rpane"
 		style-class = "Subtext"
 	elem "lightshadows"
 		type = BUTTON
-		pos = 24,258
+		pos = 24,174
 		size = 220x24
 		anchor1 = 0,0
 		anchor2 = 100,0
@@ -1318,9 +1339,35 @@ window "rpane"
 		text = "Soft light shadows"
 		button-type = checkbox
 		setting = "light-shadows"
+	elem "connection"
+		type = LABEL
+		pos = 276,7
+		size = 88x20
+		anchor1 = 100,0
+		anchor2 = 100,0
+		saved-params = ""
+		text = ""
+		align = right
+		show-connection = true
+
+window "statpane"
+	elem "statpane"
+		type = MAIN
+		pos = 0,0
+		size = 380x453
+		anchor1 = none
+		anchor2 = none
+		saved-params = "stack-weight"
+		titlebar = false
+		statusbar = false
+		can-close = false
+		can-minimize = false
+		can-resize = false
+		is-pane = true
+		stack-weight = 100
 	elem "info"
 		type = INFO
-		pos = 10,306
+		pos = 10,0
 		size = 360x443
 		anchor1 = 0,0
 		anchor2 = 100,100
@@ -1329,80 +1376,85 @@ window "rpane"
 		is-default = true
 		show-stat-panels = true
 		show-verb-panels = false
+
+window "rpane"
+	elem "rpane"
+		type = MAIN
+		pos = 0,0
+		size = 380x141
+		anchor1 = none
+		anchor2 = none
+		saved-params = ""
+		titlebar = false
+		statusbar = false
+		can-close = false
+		can-minimize = false
+		can-resize = false
+		is-pane = true
 	elem "band"
 		type = LABEL
-		pos = 10,759
+		pos = 10,0
 		size = 360x36
-		anchor1 = 0,100
-		anchor2 = 100,100
+		anchor1 = 0,0
+		anchor2 = 100,0
 		saved-params = ""
 		text = ""
 		style-class = "Stripes"
 	elem "logo"
 		type = LABEL
-		pos = 16,759
+		pos = 16,0
 		size = 28x36
-		anchor1 = 0,100
-		anchor2 = 0,100
+		anchor1 = 0,0
+		anchor2 = 0,0
 		saved-params = ""
 		text = ""
 		image = 'interface\\opendream\\4chan.png'
 		image-mode = center
 	elem "servertitle"
 		type = LABEL
-		pos = 50,759
+		pos = 50,0
 		size = 180x36
-		anchor1 = 0,100
-		anchor2 = 100,100
+		anchor1 = 0,0
+		anchor2 = 100,0
 		align = left
 		saved-params = ""
 		text = "/vg/station 13"
 		style-class = "Title"
-	elem "connection"
-		type = LABEL
-		pos = 276,91
-		size = 88x20
-		anchor1 = 100,0
-		anchor2 = 100,0
-		saved-params = ""
-		text = ""
-		align = right
-		show-connection = true
 	elem "mapb"
 		type = BUTTON
-		pos = 283,852
+		pos = 283,93
 		size = 87x38
-		anchor1 = 74,100
-		anchor2 = 97,100
+		anchor1 = 74,0
+		anchor2 = 97,0
 		saved-params = ""
 		text = "MapName"
 		command = "MapRender"
 	elem "round_end"
 		type = BUTTON
-		pos = 236,764
+		pos = 236,5
 		size = 128x26
-		anchor1 = 100,100
-		anchor2 = 100,100
+		anchor1 = 100,0
+		anchor2 = 100,0
 		is-visible = false
 		saved-params = ""
 		text = "Round end info"
 		command = "RoundEndInformation"
 	elem "last_round_end"
 		type = BUTTON
-		pos = 236,764
+		pos = 236,5
 		size = 128x26
-		anchor1 = 100,100
-		anchor2 = 100,100
+		anchor1 = 100,0
+		anchor2 = 100,0
 		is-visible = false
 		saved-params = ""
 		text = "Last round info"
 		command = "RoundEndInformation"
 	elem "adminhelp"
 		type = BUTTON
-		pos = 10,805
+		pos = 10,46
 		size = 360x42
-		anchor1 = 0,100
-		anchor2 = 100,100
+		anchor1 = 0,0
+		anchor2 = 100,0
 		saved-params = ""
 		text = "Adminhelp (F1)"
 		image = 'interface\\opendream\\adminhelp.png'
@@ -1410,28 +1462,28 @@ window "rpane"
 		style-class = "Large"
 	elem "rulesb"
 		type = BUTTON
-		pos = 10,852
+		pos = 10,93
 		size = 87x38
-		anchor1 = 3,100
-		anchor2 = 26,100
+		anchor1 = 3,0
+		anchor2 = 26,0
 		saved-params = ""
 		text = "Rules"
 		command = "rules"
 	elem "changelog"
 		type = BUTTON
-		pos = 101,852
+		pos = 101,93
 		size = 87x38
-		anchor1 = 27,100
-		anchor2 = 49,100
+		anchor1 = 27,0
+		anchor2 = 49,0
 		saved-params = ""
 		text = "Changelog"
 		command = "Changelog"
 	elem "github"
 		type = BUTTON
-		pos = 192,852
+		pos = 192,93
 		size = 87x38
-		anchor1 = 51,100
-		anchor2 = 73,100
+		anchor1 = 51,0
+		anchor2 = 73,0
 		saved-params = ""
 		text = "Report bug"
 		command = "Github-Report"
@@ -1456,10 +1508,11 @@ window "verbpane"
 	elem "verbpane"
 		type = MAIN
 		pos = 0,0
-		size = 380x400
+		size = 380x390
 		anchor1 = none
 		anchor2 = none
-		saved-params = ""
+		stack-weight = 45
+		saved-params = "stack-weight"
 		titlebar = false
 		statusbar = false
 		can-close = false
@@ -1468,7 +1521,7 @@ window "verbpane"
 		is-pane = true
 	elem "verbs"
 		type = INFO
-		pos = 10,10
+		pos = 10,0
 		size = 360x380
 		anchor1 = 0,0
 		anchor2 = 100,100
@@ -1484,7 +1537,8 @@ window "chatpane"
 		size = 380x450
 		anchor1 = none
 		anchor2 = none
-		saved-params = ""
+		stack-weight = 55
+		saved-params = "stack-weight"
 		titlebar = false
 		statusbar = false
 		can-close = false
