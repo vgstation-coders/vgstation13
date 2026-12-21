@@ -1,30 +1,31 @@
-// Native 32x32 Mech Modules master readout: two vertical bars on the side edges.
-// Health is on the left (x 3..5), battery on the right (x 28..30). Both are 3 px wide,
-// fill bottom to top, and sit in a 1 px dark outline that boxes them in. The two boxes mirror
-// each other about the button centre (x becomes 33 - x). Columns 1 and 32
-// and the sprite area between the bars stay empty.
+// Native 32x32 Mech Modules master readout: two vertical gauges on the side edges.
+// Each gauge is a dark plate 4 px wide with a thin line 2 px wide inside it, filled from the
+// bottom up. Health is on the left (plate x 2..5, line x 3..4) and the battery on the right
+// (plate x 28..31, line x 29..30). The two gauges mirror each other about the button centre
+// (x becomes 33 - x). Columns 1 and 32 and the sprite area between the gauges stay empty.
 #define MECH_READOUT_UPDATE_INTERVAL (0.5 SECONDS)
 #define MECH_READOUT_HEALTH_CRITICAL 25
 #define MECH_READOUT_HEALTH_WARNING 50
 #define MECH_READOUT_CELL_LOW 15
-#define MECH_READOUT_BAR_WIDTH 3
-#define MECH_READOUT_HEALTH_X 3
-#define MECH_READOUT_CELL_X 28
-#define MECH_READOUT_BAR_BOTTOM 5
-#define MECH_READOUT_BAR_TOP 27
+#define MECH_READOUT_PLATE_WIDTH 4
+#define MECH_READOUT_HEALTH_PLATE_X 2
+#define MECH_READOUT_CELL_PLATE_X 28
+#define MECH_READOUT_PLATE_BOTTOM 4
+#define MECH_READOUT_PLATE_TOP 28
+/// The line sits 1 px inside the plate on every side.
+#define MECH_READOUT_LINE_WIDTH 2
+#define MECH_READOUT_LINE_BOTTOM (MECH_READOUT_PLATE_BOTTOM + 1)
+#define MECH_READOUT_LINE_TOP (MECH_READOUT_PLATE_TOP - 1)
+#define MECH_READOUT_LINE_HEIGHT (MECH_READOUT_LINE_TOP - MECH_READOUT_LINE_BOTTOM + 1)
 /// The readout is drawn on a fully transparent 32x32 canvas.
 #define MECH_READOUT_CANVAS_ICON 'icons/effects/32x32.dmi'
 #define MECH_READOUT_CANVAS_STATE "blank"
-#define MECH_READOUT_CELL_SEGMENTS 3
-#define MECH_READOUT_CELL_SEGMENT_HEIGHT 5
-#define MECH_READOUT_CELL_GAP 2
-#define MECH_READOUT_SHADOW "#0b1218"
-#define MECH_READOUT_TRACK "#49525a"
-#define MECH_READOUT_CRITICAL "#ff5f5a"
-#define MECH_READOUT_WARNING "#ffc477"
-#define MECH_READOUT_HEALTH "#5ee06a"
-#define MECH_READOUT_CELL "#4fb3ff"
-
+#define MECH_READOUT_PLATE "#2e2e2e"
+#define MECH_READOUT_TRACK "#575757"
+#define MECH_READOUT_CRITICAL "#9f0000"
+#define MECH_READOUT_WARNING "#cc6600"
+#define MECH_READOUT_HEALTH "#339900"
+#define MECH_READOUT_CELL "#10679e"
 /obj/abstract/screen/movable/spell_master
 	name = "Spells"
 	icon = 'icons/mob/screen_spells.dmi'
@@ -302,36 +303,43 @@
 	mech_readout_state = null
 	mech_readout_shown = FALSE
 
-/// Draws the health and battery bars. The icon is only rebuilt when what the bars show has
-/// changed (bar length, colours, lit segments, missing cell); otherwise the existing icon is kept.
+/// Number of rows of a gauge line to fill for a percentage: rounded from the exact ratio, and
+/// any percentage above 0 shows at least one row.
+/obj/abstract/screen/movable/spell_master/mech/proc/readout_fill_rows(percent)
+	var/rows = clamp(round(MECH_READOUT_LINE_HEIGHT * percent / 100), 0, MECH_READOUT_LINE_HEIGHT)
+	if(percent > 0 && !rows)
+		rows = 1
+	return rows
+
+/// Draws one gauge: the dark plate, the empty track inside it, and the fill from the bottom up.
+/obj/abstract/screen/movable/spell_master/mech/proc/draw_readout_gauge(icon/readout, plate_x, filled, fill_color)
+	readout.DrawBox(MECH_READOUT_PLATE, plate_x, MECH_READOUT_PLATE_BOTTOM, plate_x + MECH_READOUT_PLATE_WIDTH - 1, MECH_READOUT_PLATE_TOP)
+	readout.DrawBox(MECH_READOUT_TRACK, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_TOP)
+	if(filled)
+		readout.DrawBox(fill_color, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_BOTTOM + filled - 1)
+
+/// Draws the health and battery gauges. The icon is only rebuilt when what the gauges show has
+/// changed (rows filled, colours, missing cell); otherwise the existing icon is kept.
 /obj/abstract/screen/movable/spell_master/mech/proc/update_mech_readout()
 	var/obj/mecha/mech = get_linked_mech()
 	if(!mech || QDELETED(mech) || !is_current_mech_pilot(spell_holder))
 		clear_mech_readout()
 		return
 
-	// Left bar: health, a continuous fill from the bottom up. The colours compare the exact
-	// percentage; only the final row count is rounded, and any health at all shows one row.
-	var/bar_height = MECH_READOUT_BAR_TOP - MECH_READOUT_BAR_BOTTOM + 1
+	// Left gauge: health. The colours compare the exact percentage; only the row count is rounded.
 	var/integrity = readout_integrity_percent(mech)
 	var/integrity_color = integrity <= MECH_READOUT_HEALTH_CRITICAL ? MECH_READOUT_CRITICAL : integrity <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
-	var/filled = clamp(round(bar_height * integrity / 100), 0, bar_height)
-	if(integrity > 0 && !filled)
-		filled = 1
+	var/filled = readout_fill_rows(integrity)
 
-	// Right bar: battery, three 5 row segments with 2 row gaps (also at both ends), lit from the bottom up.
+	// Right gauge: battery, filled the same way. Null means there is no cell at all.
 	var/cell_percent = readout_cell_percent(mech)
-	var/segments = 0
-	var/segment_color = MECH_READOUT_CELL
+	var/cell_filled = 0
+	var/cell_color = MECH_READOUT_CELL
 	if(!isnull(cell_percent))
-		// The colours compare the exact percentage. Only the segment count is rounded, to the
-		// nearest segment, but any charge at all lights the first one.
-		segments = clamp(floor(MECH_READOUT_CELL_SEGMENTS * cell_percent / 100 + 0.5), 0, MECH_READOUT_CELL_SEGMENTS)
-		if(cell_percent > 0 && !segments)
-			segments = 1
-		segment_color = cell_percent <= MECH_READOUT_CELL_LOW ? MECH_READOUT_CRITICAL : cell_percent <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_CELL
+		cell_filled = readout_fill_rows(cell_percent)
+		cell_color = cell_percent <= MECH_READOUT_CELL_LOW ? MECH_READOUT_CRITICAL : cell_percent <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_CELL
 
-	var/state = "[filled]|[integrity_color]|[segments]|[segment_color]|[isnull(cell_percent)]"
+	var/state = "[filled]|[integrity_color]|[cell_filled]|[cell_color]|[isnull(cell_percent)]"
 	if(mech_readout_icon && state == mech_readout_state)
 		// Nothing changed. Put the overlay back only if something cleared it.
 		if(!mech_readout_shown)
@@ -341,19 +349,14 @@
 		return
 
 	var/icon/readout = icon(MECH_READOUT_CANVAS_ICON, MECH_READOUT_CANVAS_STATE)
-	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_HEALTH_X - 1, MECH_READOUT_BAR_BOTTOM - 1, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH, MECH_READOUT_BAR_TOP + 1)
-	readout.DrawBox(MECH_READOUT_TRACK, MECH_READOUT_HEALTH_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_TOP)
-	if(filled)
-		readout.DrawBox(integrity_color, MECH_READOUT_HEALTH_X, MECH_READOUT_BAR_BOTTOM, MECH_READOUT_HEALTH_X + MECH_READOUT_BAR_WIDTH - 1, MECH_READOUT_BAR_BOTTOM + filled - 1)
-	readout.DrawBox(MECH_READOUT_SHADOW, MECH_READOUT_CELL_X - 1, MECH_READOUT_BAR_BOTTOM - 1, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH, MECH_READOUT_BAR_TOP + 1)
-	for(var/segment in 1 to MECH_READOUT_CELL_SEGMENTS)
-		var/segment_y = MECH_READOUT_BAR_BOTTOM + MECH_READOUT_CELL_GAP + (segment - 1) * (MECH_READOUT_CELL_SEGMENT_HEIGHT + MECH_READOUT_CELL_GAP)
-		readout.DrawBox(segment <= segments ? segment_color : MECH_READOUT_TRACK, MECH_READOUT_CELL_X, segment_y, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH - 1, segment_y + MECH_READOUT_CELL_SEGMENT_HEIGHT - 1)
+	draw_readout_gauge(readout, MECH_READOUT_HEALTH_PLATE_X, filled, integrity_color)
+	draw_readout_gauge(readout, MECH_READOUT_CELL_PLATE_X, cell_filled, cell_color)
 	if(isnull(cell_percent))
-		// No cell: a red cross on the middle segment. A real 0% shows empty segments without it.
-		var/cross_y = round((MECH_READOUT_BAR_BOTTOM + MECH_READOUT_BAR_TOP) / 2)
-		readout.DrawBox(MECH_READOUT_CRITICAL, MECH_READOUT_CELL_X + 1, cross_y - 1, MECH_READOUT_CELL_X + 1, cross_y + 1)
-		readout.DrawBox(MECH_READOUT_CRITICAL, MECH_READOUT_CELL_X, cross_y, MECH_READOUT_CELL_X + MECH_READOUT_BAR_WIDTH - 1, cross_y)
+		// No cell: the battery line is dashed red, alternating rows of red and the plate colour,
+		// starting with red at the bottom. A real 0% shows an empty track without dashes.
+		for(var/row in 1 to MECH_READOUT_LINE_HEIGHT)
+			var/row_y = MECH_READOUT_LINE_BOTTOM + row - 1
+			readout.DrawBox((row % 2) ? MECH_READOUT_CRITICAL : MECH_READOUT_PLATE, MECH_READOUT_CELL_PLATE_X + 1, row_y, MECH_READOUT_CELL_PLATE_X + MECH_READOUT_LINE_WIDTH, row_y)
 
 	if(mech_readout_icon)
 		overlays -= mech_readout_icon
@@ -361,7 +364,6 @@
 	mech_readout_state = state
 	overlays += mech_readout_icon
 	mech_readout_shown = TRUE
-
 /// Chassis integrity as the existing get_health() percentage (not rounded), clamped to 0..100.
 /// Null when there is no chassis to read; a real 0% is still a number.
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_integrity_percent(obj/mecha/mech)
