@@ -1568,6 +1568,7 @@
 #include "code\modules\client\client_procs.dm"
 #include "code\modules\client\darkmode.dm"
 #include "code\modules\client\global cache.dm"
+#include "code\modules\client\opendream_accounts.dm"
 #include "code\modules\client\opendream_help.dm"
 #include "code\modules\client\secret_hwaccel_check.dm"
 #include "code\modules\client\edge_sliding\move_loop.dm"

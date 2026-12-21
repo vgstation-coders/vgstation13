@@ -42,6 +42,7 @@
 #include "mommi_drop.dm"
 #include "mommi_parking_brake.dm"
 #include "names.dm"
+#include "opendream_accounts.dm"
 #include "outfit_datums.dm"
 #include "overmap.dm"
 #include "pai_bioscan.dm"
