@@ -219,10 +219,10 @@
 		return TRUE
 
 	if(action == "setz")
-		var/new_z = tgui_input_number(usr, "Please input desired Z coordinate.", name, z_co, map.zLevels.len, 1)
+		var/new_z = tgui_input_number(usr, "Please input desired Z coordinate.", name, z_co, map.vLevels.len, 1)
 		if(isnull(new_z))
 			return TRUE
-		if(new_z == map.zCentcomm || new_z < 1 || new_z > map.zLevels.len)
+		if(!can_target_vlevel(new_z))
 			to_chat(usr, "<span class='caution'>Error: Invalid Z coordinate.</span>")
 		else
 			z_co = new_z
@@ -263,6 +263,13 @@
 		return TRUE
 
 	return FALSE
+
+/// Whether the telepad may be aimed at the vLevel with this id: any but the system ones and the likes of CentCom
+/obj/machinery/computer/telescience/proc/can_target_vlevel(vlevel_id)
+	if(vlevel_id < 1 || vlevel_id > map.vLevels.len)
+		return FALSE
+	var/datum/virtual_z/vz = map.getVLevel(vlevel_id)
+	return vz.level_type != VZ_PROTECTED
 
 /obj/machinery/computer/telescience/attack_paw(mob/user)
 	to_chat(user, "You are too primitive to use this computer.")
@@ -389,7 +396,6 @@ var/list/telesci_warnings = list(
 	var/area/A=target.loc
 	if(A && A.jammed)
 		if(!telepad.amplifier || A.jammed==SUPER_JAMMED || vz.teleJammed==VZ_TELEPORTATION_FORBIDDEN)
-			message_admins("A.jammed = [A.jammed], telepad.amplifier = [telepad.amplifier], vz.teleJammed = [vz.teleJammed]")
 			src.visible_message("<span class='warning'>[bicon(src)] \The [src] turns on and the lights dim. You can see a faint shape, but it loses focus and the telepad shuts off with a buzz.  Perhaps you need more signal strength?", "<span class='warning'>You hear something buzz.</span></span>")
 			return
 
@@ -479,9 +485,9 @@ var/list/telesci_warnings = list(
 
 	x_co = rand(MIN_X, MAX_X)
 	y_co = rand(MIN_Y, MAX_Y)
-	var/datum/virtual_z/new_v = rand(1, map.vLevels.len)
-	if(new_v.id != map.zCentcomm)
-		z_co = new_v.id
+	var/new_z = rand(1, map.vLevels.len)
+	if(can_target_vlevel(new_z))
+		z_co = new_z
 
 	if (cell && cell.charge < teleport_cell_usage)
 		var/direction = pick(DIRECTION_RECEIVE, DIRECTION_SEND)
