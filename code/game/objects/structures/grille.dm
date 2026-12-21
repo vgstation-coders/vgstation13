@@ -13,8 +13,8 @@
 	health = 20 //Relatively "strong" since it's hard to dismantle via brute force
 	var/broken = 0
 	var/grille_material = /obj/item/stack/rods
-	var/shock_overlay_duration = 2.5 SECONDS //How long the sparks overlay stays after a successful shock
-	var/shock_overlay_timer //Id of the timer that removes the sparks overlay, null when the overlay isn't showing
+	var/shock_overlay_duration = 2.5 SECONDS //How long the arcs and crackling sound last after a shock
+	var/shock_overlay_timer //Timer that removes the arcs and stops the sound; null when they are inactive
 
 /obj/structure/grille/Destroy()
 	clear_shock_overlay()
@@ -51,7 +51,7 @@
 	relativewall() //update smoothing
 	if(health <= (0.25*initial(health)) && !broken) //Modular, 1/4th of original health. Do make sure the grille isn't broken!
 		broken = 1
-		clear_shock_overlay() //A broken grille isn't connected to the powernet anymore
+		clear_shock_overlay() //Stop the arcs and sound when the grille breaks
 		icon_state = "[initial(icon_state)]-b"
 		setDensity(FALSE) //Not blocking anything anymore
 		new grille_material(get_turf(src)) //One rod set
@@ -277,7 +277,7 @@
 			return 0
 	return 0
 
-//Shows the sparks on the grille after a successful shock, a new shock restarts the countdown instead of adding another overlay
+//Show arcs after a successful shock. Another shock extends the arcs and sound instead of starting a second set.
 /obj/structure/grille/proc/show_shock_overlay()
 	if(shock_overlay_timer)
 		deltimer(shock_overlay_timer)
@@ -294,7 +294,7 @@
 	overlays -= get_shock_overlay()
 	stop_shock_crackle()
 
-//Crackling that loops for as long as the arcs show. The emitter only exists while they do, so only shocked grilles pay for one
+//Create the sound emitter only while the arcs are showing.
 /obj/structure/grille/proc/start_shock_crackle()
 	if(sound_emitter)
 		return
@@ -314,7 +314,7 @@
 	var/static/image/shock_overlay
 	if(!shock_overlay)
 		shock_overlay = image('icons/effects/effects.dmi', icon_state = "electricity")
-		shock_overlay.plane = ABOVE_LIGHTING_PLANE //Unshaded
+		shock_overlay.plane = ABOVE_LIGHTING_PLANE //Keep the arcs bright even in an unlit room
 	return shock_overlay
 
 /obj/structure/grille/fire_act(datum/gas_mixture/air, exposed_temperature, exposed_volume)
