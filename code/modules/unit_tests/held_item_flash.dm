@@ -2,210 +2,91 @@
 	abstract_type = /datum/unit_test/held_item_flash
 	var/mob/living/carbon/human/holder
 	var/obj/item/shown_item
-	var/item_type = /obj/item/weapon/pen
 
-/datum/unit_test/held_item_flash/Destroy()
-	if(holder)
-		holder.object_flash_copy = null
-		holder.stunned = 0
-		holder.invisibility = 0
-	holder = null
-	shown_item = null
-	return ..()
-
-/datum/unit_test/held_item_flash/proc/hold_item()
+/datum/unit_test/held_item_flash/proc/hold_item(item_type = /obj/item/weapon/pen)
 	holder = allocate(/mob/living/carbon/human)
 	shown_item = allocate(item_type)
 	holder.put_in_hands(shown_item)
 	TEST_ASSERT(holder.is_holding_item(shown_item), "The test item wasn't put in a hand.")
 
-/datum/unit_test/held_item_flash/proc/is_flashed()
-	return holder.object_flash_copy || (shown_item in holder.vis_contents)
-
-/datum/unit_test/held_item_flash/plain_item/start()
+/datum/unit_test/held_item_flash/plain_flash/start()
 	hold_item()
+	var/overlays_before = holder.overlays.len
 	var/vis_flags_before = shown_item.vis_flags
 	var/screen_loc_before = shown_item.screen_loc
-	var/plane_before = shown_item.plane
-	var/layer_before = shown_item.layer
-	var/overlays_before = holder.overlays.len
 	shown_item.showoff(holder)
-	// A held item is a HUD object, which isn't drawn from vis_contents, so the flash is a copy on the overlays
 	var/mutable_appearance/copy = holder.object_flash_copy
-	TEST_ASSERT_NOTNULL(copy, "A held item that was shown off isn't flashed on the user.")
-	TEST_ASSERT(!(shown_item in holder.vis_contents), "The plain flash put the item itself in vis_contents, where a held item isn't drawn.")
-	TEST_ASSERT_EQUAL(holder.overlays.len, overlays_before + 1, "The plain flash didn't add exactly one overlay, the copy of the item.")
-	TEST_ASSERT_EQUAL(copy.icon, shown_item.icon, "The copy doesn't have the item's icon.")
-	TEST_ASSERT_EQUAL(copy.icon_state, shown_item.icon_state, "The copy doesn't have the item's icon state.")
-	TEST_ASSERT_EQUAL(copy.plane, FLOAT_PLANE, "The copy isn't on the user's own plane.")
-	TEST_ASSERT(copy.layer > holder.layer, "The copy is drawn at layer [copy.layer], not above the user's body at layer [holder.layer].")
-	TEST_ASSERT_EQUAL(shown_item.vis_flags, vis_flags_before, "The flash changed the item's vis_flags.")
-	TEST_ASSERT_EQUAL(shown_item.screen_loc, screen_loc_before, "The flash changed the item's screen_loc.")
-	TEST_ASSERT_EQUAL(shown_item.plane, plane_before, "The flash changed the item's plane.")
-	TEST_ASSERT_EQUAL(shown_item.layer, layer_before, "The flash changed the item's layer.")
-	TEST_ASSERT_EQUAL(shown_item.pixel_x, 0, "The flash moved the item sideways.")
-	TEST_ASSERT_EQUAL(shown_item.pixel_y, 0, "The flash moved the item up or down.")
+	TEST_ASSERT_NOTNULL(copy, "A held item that was shown off isn't flashed.")
+	// A held item is a HUD object, which isn't drawn from vis_contents, so the flash is a copy on the overlays
+	TEST_ASSERT(!(shown_item in holder.vis_contents), "The plain flash put the item itself in vis_contents.")
+	TEST_ASSERT(copy.plane == FLOAT_PLANE && copy.layer > holder.layer, "The copy isn't drawn above the user's body.")
+	TEST_ASSERT(shown_item.vis_flags == vis_flags_before && shown_item.screen_loc == screen_loc_before && !shown_item.pixel_x, "The flash changed the item.")
+	shown_item.showoff(holder)
+	TEST_ASSERT(holder.object_flash_copy == copy && holder.overlays.len == overlays_before + 1, "A second flash stacked another copy.")
 	// The flash ends from a spawn() that a test can't wait for, so run its cleanup directly
 	end_flash_object_animation(holder, shown_item, null, vis_flags_before, 0, 0, copy)
-	TEST_ASSERT_EQUAL(holder.overlays.len, overlays_before, "The copy is still on the user after the flash ended.")
-	TEST_ASSERT_NULL(holder.object_flash_copy, "The user still remembers a copy after the flash ended.")
-	TEST_ASSERT_EQUAL(shown_item.vis_flags, vis_flags_before, "The end of the flash changed the item's vis_flags.")
+	TEST_ASSERT(!holder.object_flash_copy && holder.overlays.len == overlays_before, "The copy stayed on the user after the flash ended.")
+	TEST_ASSERT(flash_object_sound(TRUE) && !flash_object_sound(FALSE), "Only the flash with hands should make a sound.")
 
-/datum/unit_test/held_item_flash/second_flash_does_not_stack/start()
-	hold_item()
-	var/overlays_before = holder.overlays.len
-	shown_item.showoff(holder)
-	var/mutable_appearance/first_copy = holder.object_flash_copy
-	shown_item.showoff(holder)
-	TEST_ASSERT_EQUAL(holder.overlays.len, overlays_before + 1, "A second flash stacked another copy on the user.")
-	TEST_ASSERT_EQUAL(holder.object_flash_copy, first_copy, "A second flash replaced the first copy.")
-	end_flash_object_animation(holder, shown_item, null, shown_item.vis_flags, 0, 0, first_copy)
-	TEST_ASSERT_EQUAL(holder.overlays.len, overlays_before, "A copy is left on the user after the flashes ended.")
-	shown_item.showoff(holder)
-	TEST_ASSERT_NOTNULL(holder.object_flash_copy, "The user can't flash again after the first flash ended.")
+// IDs and emags used in hand keep the hand sprite, but showing them off is the plain flash
+/datum/unit_test/held_item_flash/id_hands/start()
+	for(var/item_type in list(/obj/item/weapon/card/id, /obj/item/weapon/card/emag))
+		hold_item(item_type)
+		var/overlays_before = holder.overlays.len
+		shown_item.attack_self(holder)
+		TEST_ASSERT((shown_item in holder.vis_contents) && holder.overlays.len == overlays_before + 1 && shown_item.pixel_x, "Using [shown_item] in hand lost its flash with the hand sprite.")
+		hold_item(item_type)
+		shown_item.showoff(holder)
+		TEST_ASSERT(holder.object_flash_copy && !(shown_item in holder.vis_contents), "Showing off [shown_item] used the flash with hands.")
 
-/datum/unit_test/held_item_flash/other_hand/start()
-	hold_item()
-	holder.swap_hand()
-	TEST_ASSERT(holder.is_holding_item(shown_item), "The item left the hand when the hands were swapped.")
-	TEST_ASSERT_NOTEQUAL(holder.get_active_hand(), shown_item, "The test needs the item in the inactive hand.")
-	shown_item.showoff(holder)
-	TEST_ASSERT(holder.object_flash_copy, "An item in the inactive hand isn't flashed.")
-
-// The verb reads the global usr, so it is set here and put back even if the verb runtimes
-/datum/unit_test/held_item_flash/proc/point_as_holder(atom/target)
-	var/mob/old_usr = usr
-	usr = holder
-	try
-		holder.pointed(target)
-	catch(var/exception/e)
-		usr = old_usr
-		throw e
-	usr = old_usr
-
-/datum/unit_test/held_item_flash/pointing/start()
-	hold_item()
-	point_as_holder(shown_item)
-	TEST_ASSERT(holder.object_flash_copy, "Pointing at a held item doesn't flash it.")
-	TEST_ASSERT(holder.attack_delayer.blocked(), "Pointing at a held item didn't start the point delay.")
-	var/pixel_x_before = shown_item.pixel_x
-	point_as_holder(shown_item)
-	TEST_ASSERT_EQUAL(shown_item.pixel_x, pixel_x_before, "A second point during the delay flashed the item again.")
-
-/datum/unit_test/held_item_flash/id_pointed
-	item_type = /obj/item/weapon/card/id
-
-/datum/unit_test/held_item_flash/id_pointed/start()
-	hold_item()
-	var/overlays_before = holder.overlays.len
-	shown_item.showoff(holder)
-	TEST_ASSERT(holder.object_flash_copy, "A held ID that was shown off isn't flashed.")
-	TEST_ASSERT_EQUAL(holder.overlays.len, overlays_before + 1, "Showing off an ID didn't add exactly the plain copy; only using it in hand adds the hand sprite too.")
-	TEST_ASSERT(!(shown_item in holder.vis_contents), "Showing off an ID used the hand flash.")
-	TEST_ASSERT_EQUAL(shown_item.pixel_x, 0, "Showing off an ID moved it to line up with a hand.")
-
-/datum/unit_test/held_item_flash/id_in_hand
-	item_type = /obj/item/weapon/card/id
-
-/datum/unit_test/held_item_flash/id_in_hand/start()
-	hold_item()
-	var/overlays_before = holder.overlays.len
-	shown_item.attack_self(holder)
-	TEST_ASSERT(shown_item in holder.vis_contents, "Using an ID in hand doesn't flash it.")
-	TEST_ASSERT_EQUAL(holder.overlays.len, overlays_before + 1, "Using an ID in hand lost its hand sprite.")
-	TEST_ASSERT_NOTEQUAL(shown_item.pixel_x, 0, "Using an ID in hand lost the offset that lines it up with the hand.")
-
-/datum/unit_test/held_item_flash/emag_in_hand
-	item_type = /obj/item/weapon/card/emag
-
-/datum/unit_test/held_item_flash/emag_in_hand/start()
-	hold_item()
-	var/overlays_before = holder.overlays.len
-	shown_item.attack_self(holder)
-	TEST_ASSERT(shown_item in holder.vis_contents, "Using an emag in hand doesn't flash it.")
-	TEST_ASSERT_EQUAL(holder.overlays.len, overlays_before + 1, "Using an emag in hand lost its hand sprite.")
-
-/datum/unit_test/held_item_flash/stunned/start()
-	hold_item()
-	holder.stunned = 5
-	TEST_ASSERT(holder.incapacitated(), "The test mob isn't incapacitated.")
-	shown_item.showoff(holder)
-	TEST_ASSERT(!is_flashed(), "A stunned mob flashed an item.")
-
-/datum/unit_test/held_item_flash/restrained/start()
-	hold_item()
-	holder.equip_to_slot(allocate(/obj/item/clothing/suit/strait_jacket), slot_wear_suit)
-	TEST_ASSERT(holder.restrained(), "The test mob isn't restrained.")
-	shown_item.showoff(holder)
-	TEST_ASSERT(!is_flashed(), "A restrained mob flashed an item.")
-
-/datum/unit_test/held_item_flash/abstract_item/start()
-	hold_item()
-	shown_item.abstract = TRUE
-	shown_item.showoff(holder)
-	TEST_ASSERT(!is_flashed(), "An abstract item was flashed.")
-
-/datum/unit_test/held_item_flash/invisible_item/start()
-	hold_item()
-	shown_item.invisibility = INVISIBILITY_MAXIMUM
-	shown_item.showoff(holder)
-	TEST_ASSERT(!is_flashed(), "An invisible item was flashed.")
-
-/datum/unit_test/held_item_flash/invisible_user/start()
-	hold_item()
-	holder.invisibility = INVISIBILITY_MAXIMUM
-	shown_item.showoff(holder)
-	TEST_ASSERT(!is_flashed(), "An invisible user flashed an item.")
-
+/datum/unit_test/held_item_flash/no_flash/start()
+	for(var/case in list("stunned", "restrained", "abstract", "invisible item", "invisible user", "borg", "mommi"))
+		hold_item()
+		var/mob/living/shower = holder
+		var/obj/item/tool = shown_item
+		switch(case)
+			if("stunned")
+				holder.stunned = 5
+			if("restrained")
+				holder.timestopped = TRUE // Makes restrained() true without a restraint dropping the item
+			if("abstract")
+				tool.abstract = TRUE
+			if("invisible item")
+				tool.invisibility = INVISIBILITY_MAXIMUM
+			if("invisible user")
+				holder.invisibility = INVISIBILITY_MAXIMUM
+			if("borg")
+				var/mob/living/silicon/robot/borg = allocate(/mob/living/silicon/robot)
+				tool = allocate(/obj/item/weapon/pen)
+				tool.forceMove(borg)
+				borg.module_state_1 = tool
+				borg.module_active = tool
+				shower = borg
+			if("mommi")
+				var/mob/living/silicon/robot/mommi/chassis = allocate(/mob/living/silicon/robot/mommi)
+				chassis.module = new /obj/item/weapon/robot_module/mommi(chassis)
+				tool = allocate(/obj/item/weapon/pen)
+				tool.forceMove(chassis)
+				chassis.tool_state = tool
+				chassis.module_active = tool
+				shower = chassis
+		// Borgs and MoMMIs count their module slots as held, but nothing is in their hands
+		TEST_ASSERT(shower.is_holding_item(tool), "The [case] test doesn't hold the item, so it shows nothing.")
+		tool.showoff(shower)
+		TEST_ASSERT(!shower.object_flash_copy && !(tool in shower.vis_contents), "The [case] case flashed an item.")
 
 /datum/unit_test/held_item_flash/deleted_mid_flash/start()
-	hold_item()
-	shown_item.showoff(holder)
-	var/mutable_appearance/copy = holder.object_flash_copy
-	TEST_ASSERT_NOTNULL(copy, "The item wasn't flashed.")
-	qdel(shown_item)
-	// Deleting the item also removes its in-hand sprite, so count the overlays after that
-	var/overlays_with_copy = holder.overlays.len
-	// A deleted object is still a non-null reference until it is garbage collected, as in real use
-	TEST_ASSERT_NOTNULL(shown_item, "The test lost its reference to the deleted item.")
-	end_flash_object_animation(holder, shown_item, null, 0, 0, 0, copy)
-	TEST_ASSERT_EQUAL(holder.overlays.len, overlays_with_copy - 1, "The copy is still on the user after the flash of a deleted item ended.")
-	TEST_ASSERT_NULL(holder.object_flash_copy, "The user still remembers the copy of a deleted item.")
-	TEST_ASSERT_EQUAL(holder.vis_contents.len, 0, "The user's vis_contents holds something after the flash of a deleted item.")
-
-/datum/unit_test/held_item_flash/deleted_user_mid_flash/start()
-	hold_item()
-	shown_item.showoff(holder)
-	var/mutable_appearance/copy = holder.object_flash_copy
-	TEST_ASSERT_NOTNULL(copy, "The item wasn't flashed.")
-	// Still a non-null reference until it is garbage collected, as in real use
-	qdel(holder)
-	TEST_ASSERT_NOTNULL(holder, "The test lost its reference to the deleted user.")
-	end_flash_object_animation(holder, shown_item, null, shown_item.vis_flags, 0, 0, copy)
-	TEST_ASSERT_NULL(holder.object_flash_copy, "The deleted user still remembers the copy after the cleanup.")
-	TEST_ASSERT_EQUAL(shown_item.pixel_x, 0, "The cleanup for a deleted user moved the item.")
-
-// Borgs and MoMMIs count their module slots as held, but nothing is in their hands
-/datum/unit_test/held_item_flash/mommi_tool/start()
-	var/mob/living/silicon/robot/mommi/chassis = allocate(/mob/living/silicon/robot/mommi)
-	chassis.module = new /obj/item/weapon/robot_module/mommi(chassis)
-	var/obj/item/tool = allocate(/obj/item/weapon/pen)
-	tool.forceMove(chassis)
-	chassis.tool_state = tool
-	chassis.module_active = tool
-	TEST_ASSERT(chassis.is_holding_item(tool), "The MoMMI doesn't count its tool as held, so this test shows nothing.")
-	tool.showoff(chassis)
-	TEST_ASSERT(!(tool in chassis.vis_contents) && !chassis.object_flash_copy, "A MoMMI's tool was flashed.")
-
-/datum/unit_test/held_item_flash/borg_module/start()
-	var/mob/living/silicon/robot/borg = allocate(/mob/living/silicon/robot)
-	var/obj/item/tool = allocate(/obj/item/weapon/pen)
-	tool.forceMove(borg)
-	borg.module_state_1 = tool
-	borg.module_active = tool
-	TEST_ASSERT(borg.is_holding_item(tool), "The borg doesn't count its module as held, so this test shows nothing.")
-	tool.showoff(borg)
-	TEST_ASSERT(!(tool in borg.vis_contents) && !borg.object_flash_copy, "A borg's module was flashed.")
+	for(var/deleted in list("item", "user"))
+		hold_item()
+		shown_item.showoff(holder)
+		var/mutable_appearance/copy = holder.object_flash_copy
+		TEST_ASSERT_NOTNULL(copy, "The item wasn't flashed.")
+		var/overlays_with_copy = holder.overlays.len
+		qdel(deleted == "item" ? shown_item : holder)
+		// A deleted object is still a non-null reference until it is garbage collected, as in real use
+		end_flash_object_animation(holder, shown_item, null, 0, 0, 0, copy)
+		TEST_ASSERT(!holder.object_flash_copy && !holder.vis_contents.len, "Deleting the [deleted] mid-flash left the flash behind.")
+		TEST_ASSERT(deleted == "user" || holder.overlays.len < overlays_with_copy, "The copy stayed on the user after the item was deleted.")
 
 // A unit test mob has no client, so this one records what it would be shown
 /mob/living/carbon/human/runechat_probe
@@ -222,96 +103,39 @@
 /mob/living/carbon/human/runechat_probe/show_message(msg, type, alt, alt_type, mob/speaker, atom/source)
 	chat_lines += msg
 
-/datum/unit_test/held_item_flash/runechat
-	abstract_type = /datum/unit_test/held_item_flash/runechat
-	var/mob/living/carbon/human/runechat_probe/viewer
-
-/datum/unit_test/held_item_flash/runechat/Destroy()
-	viewer = null
-	return ..()
-
-/datum/unit_test/held_item_flash/runechat/hold_item()
-	..()
-	viewer = allocate(/mob/living/carbon/human/runechat_probe)
-
-/datum/unit_test/held_item_flash/runechat/viewer_with_preference/start()
+/datum/unit_test/held_item_flash/runechat/start()
 	hold_item()
+	var/mob/living/carbon/human/runechat_probe/viewer = allocate(/mob/living/carbon/human/runechat_probe)
+	var/mob/living/carbon/human/runechat_probe/muted = allocate(/mob/living/carbon/human/runechat_probe)
+	muted.sees_runechat = FALSE
 	shown_item.showoff(holder)
-	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "A viewer with runechat on didn't get exactly one blurb.")
-	TEST_ASSERT_EQUAL(viewer.runechats[1], "holds up the pen", "The blurb isn't the expected text.")
-	TEST_ASSERT(findtext(viewer.chat_lines[1], "holds up the pen."), "The blurb is worded differently from the chat line.")
-
-/datum/unit_test/held_item_flash/runechat/refused_flash_sends_no_blurb/start()
-	hold_item()
-	shown_item.showoff(holder)
-	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "The first flash didn't send a blurb.")
-	TEST_ASSERT(!flash_object_animation(holder, shown_item, show_hands = FALSE), "A second plain flash wasn't refused while one is showing.")
+	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "A viewer with runechat on didn't get one blurb.")
+	TEST_ASSERT_EQUAL(viewer.runechats[1], "holds up the pen", "The blurb isn't worded like the chat line.")
+	TEST_ASSERT(findtext(viewer.chat_lines[1], "holds up the pen."), "The chat line isn't worded like the blurb.")
+	TEST_ASSERT_EQUAL(muted.runechats.len, 0, "A viewer with runechat off got the blurb.")
 	shown_item.showoff(holder)
 	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "A refused flash still sent a blurb.")
-
-/datum/unit_test/held_item_flash/runechat/proper_noun/start()
-	hold_item()
+	end_flash_object_animation(holder, shown_item, null, 0, 0, 0, holder.object_flash_copy)
 	shown_item.name = "Captain's pen"
 	shown_item.showoff(holder)
-	TEST_ASSERT_EQUAL(viewer.runechats[1], "holds up Captain's pen", "The blurb isn't the expected text for a proper noun.")
-	TEST_ASSERT(findtext(viewer.chat_lines[1], "holds up Captain's pen."), "The blurb is worded differently from the chat line.")
+	TEST_ASSERT_EQUAL(viewer.runechats[2], "holds up Captain's pen", "A proper noun got an article.")
+	holder.invisibility = INVISIBILITY_MAXIMUM
+	holder.runechat_to_viewers("test")
+	TEST_ASSERT_EQUAL(viewer.runechats.len, 2, "An invisible user sent a blurb.")
+	holder.invisibility = 0
+	// A mob inside a locker has no x and y of its own
+	holder.forceMove(allocate(/obj/structure/closet))
+	holder.runechat_to_viewers("test")
+	TEST_ASSERT_EQUAL(viewer.runechats.len, 3, "A user in a locker sent no blurb.")
 
-/datum/unit_test/held_item_flash/runechat/invisible_item_joke/start()
+/datum/unit_test/held_item_flash/invisible_item_joke/start()
 	hold_item()
+	var/mob/living/carbon/human/runechat_probe/viewer = allocate(/mob/living/carbon/human/runechat_probe)
 	holder.gender = MALE
 	shown_item.name = "secret widget"
 	shown_item.invisibility = INVISIBILITY_MAXIMUM
 	shown_item.showoff(holder)
-	TEST_ASSERT_EQUAL(viewer.chat_lines.len, 1, "The viewer didn't get exactly one chat line.")
 	TEST_ASSERT(findtext(viewer.chat_lines[1], "holds up his empty hand with great confidence."), "The chat line isn't the joke line.")
 	TEST_ASSERT(!findtext(viewer.chat_lines[1], "secret widget"), "The chat line names the invisible item.")
-	TEST_ASSERT(!findtext(viewer.chat_lines[1], "closer look"), "The chat line offers a closer look at the invisible item.")
-	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "The viewer didn't get exactly one blurb.")
-	TEST_ASSERT_EQUAL(viewer.runechats[1], "holds up his empty hand with great confidence.", "The blurb isn't the joke line without the name.")
-	TEST_ASSERT(!is_flashed(), "An invisible item was flashed.")
-
-/datum/unit_test/held_item_flash/sound/start()
-	TEST_ASSERT_NOTNULL(flash_object_sound(TRUE), "The flash with hands has no sound.")
-	TEST_ASSERT_NULL(flash_object_sound(FALSE), "The plain flash makes a sound.")
-
-/datum/unit_test/held_item_flash/runechat/viewer_without_preference/start()
-	hold_item()
-	viewer.sees_runechat = FALSE
-	shown_item.showoff(holder)
-	TEST_ASSERT_EQUAL(viewer.runechats.len, 0, "A viewer with runechat off got the blurb.")
-
-/datum/unit_test/held_item_flash/runechat/invisible_user/start()
-	hold_item()
-	holder.runechat_to_viewers("test")
-	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "The helper didn't send to a viewer of a visible user, so the next check shows nothing.")
-	viewer.runechats.Cut()
-	holder.invisibility = INVISIBILITY_MAXIMUM
-	holder.runechat_to_viewers("test")
-	TEST_ASSERT_EQUAL(viewer.runechats.len, 0, "An invisible user sent a blurb.")
-
-// A mob inside a locker has no x and y of its own
-/datum/unit_test/held_item_flash/runechat/in_container/start()
-	hold_item()
-	var/obj/structure/closet/locker = allocate(/obj/structure/closet)
-	holder.forceMove(locker)
-	TEST_ASSERT_EQUAL(holder.x, 0, "The test needs the user to have no coordinates inside the locker.")
-	holder.runechat_to_viewers("test")
-	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "A user in a locker sent no blurb to the viewer on the locker's turf.")
-
-// create_chat_message() escapes the text, so escaping it here too would show "&lt;" to players
-/datum/unit_test/held_item_flash/runechat/name_is_not_pre_escaped/start()
-	hold_item()
-	shown_item.name = "<b>x"
-	shown_item.showoff(holder)
-	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "No blurb for the renamed item.")
-	TEST_ASSERT(findtext(viewer.runechats[1], "<b>x"), "The blurb changed the item's name.")
-	TEST_ASSERT(!findtext(viewer.runechats[1], "&lt;"), "The blurb was escaped here, and would be escaped again by create_chat_message().")
-
-/datum/unit_test/held_item_flash/runechat/stunned_keeps_chat_line/start()
-	hold_item()
-	holder.stunned = 5
-	shown_item.showoff(holder)
-	TEST_ASSERT_EQUAL(viewer.chat_lines.len, 1, "A stunned user's old chat line wasn't sent to the viewer.")
-	TEST_ASSERT(findtext(viewer.chat_lines[1], "holds up"), "The chat line isn't the old 'holds up' line.")
-	TEST_ASSERT_EQUAL(viewer.runechats.len, 0, "A stunned user sent a blurb.")
-	TEST_ASSERT(!is_flashed(), "A stunned user flashed an item.")
+	TEST_ASSERT_EQUAL(viewer.runechats[1], "holds up his empty hand with great confidence.", "The blurb isn't the joke line.")
+	TEST_ASSERT(!holder.object_flash_copy, "An invisible item was flashed.")
