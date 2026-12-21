@@ -51,7 +51,7 @@
 			$("unsaved").hidden = !isDirty;
 			$("sprite-name").textContent = sprites ? `with ${sprites.name}` : "without its 2D icon: open that too";
 			$("other-file").textContent = otherFile ? `Other file: ${otherFile.name}` : "Use models from another file…";
-			document.title = doc ? `${isDirty ? "• " : ""}${file.name} - 3D DMI editor` : "3D DMI editor";
+			document.title = doc ? `${isDirty ? "• " : ""}${file.name} - Flatpack` : "Flatpack";
 			for (const [id, label, name] of [["undo", editor.undoLabel, "Undo"], ["redo", editor.redoLabel, "Redo"]]) {
 				$(id).disabled = !label;
 				$(id).title = `${name}${label ? ` ${label}` : ""} (Ctrl+${name === "Undo" ? "Z" : "Y"})`;

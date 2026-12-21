@@ -4,13 +4,13 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'">
-	<title>3D DMI editor</title>
+	<title>Flatpack</title>
 	<link rel="icon" href="data:,">
 	<link rel="stylesheet" href="css/editor.css">
 </head>
 <body>
 	<header>
-		<h1>3D DMI editor</h1>
+		<h1>Flatpack</h1>
 		<button type="button" id="open" title="Open a .3d.dmi, its 2D .dmi, or both (Ctrl+O)">Open…</button>
 		<button type="button" id="save" title="Save (Ctrl+S)" disabled>Save</button>
 		<button type="button" id="save-as" title="Save as another file" disabled>Save as…</button>
@@ -26,18 +26,8 @@
 
 	<main id="start">
 		<div>
-			<h2>Make the game's icons solid</h2>
-			<p>OpenDream's tilted camera shows an object as a solid model when there's a <code>.3d.dmi</code> file beside its icon. This makes and edits those files.</p>
-			<ol>
-				<li><strong>Open an object's icon</strong>, such as <code>icons/obj/vending.dmi</code>. If there's a <code>vending.3d.dmi</code> beside it, open both.</li>
-				<li><strong>Pick a model, or make new ones</strong> from the icon's states.</li>
-				<li><strong>Add boxes and paint their sides.</strong> The 3D view shows what the game will.</li>
-				<li><strong>Save it</strong> beside the icon. No code has to change.</li>
-			</ol>
-			<div class="actions">
-				<button type="button" id="start-open" class="primary">Open files…</button>
-				<span class="quiet">or drop them here. Nothing leaves your computer.</span>
-			</div>
+			<button type="button" id="start-open" class="primary">Open…</button>
+			<p class="quiet">or drop .dmi files here</p>
 		</div>
 	</main>
 

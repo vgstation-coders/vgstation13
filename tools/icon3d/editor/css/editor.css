@@ -120,10 +120,7 @@ header h1 { margin-inline-end: 10px; }
 #notice p { flex: 1 1 300px; }
 
 #start { display: grid; place-items: center; overflow: auto; padding: 24px; }
-#start > div { display: grid; gap: 16px; max-width: 620px; font-size: 16px; }
-#start h2 { font-size: 32px; }
-#start ol { display: grid; gap: 10px; margin: 0; padding-inline-start: 22px; }
-#start .actions { align-items: center; justify-content: flex-start; gap: 14px; }
+#start > div { display: grid; justify-items: center; gap: 10px; font-size: 16px; }
 #start button { min-height: 42px; padding-inline: 22px; font-size: 16px; }
 
 #workspace {

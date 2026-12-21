@@ -1,4 +1,4 @@
-# 3D DMI editor
+# Flatpack
 
 Makes and edits the `.3d.dmi` files that OpenDream's tilted camera draws objects with. It's a web page that runs from this folder, with nothing to install and nothing sent anywhere. The format itself is described in `icons/3d_textures.md`.
 
