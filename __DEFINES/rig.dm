@@ -1,19 +1,18 @@
-// Rigsuit module complexity budget and capacity tiers.
+// Capacity cost of each rigsuit module, and how much capacity each suit tier has.
 
-// Module cost grades. Legacy modules are deliberately cheap: the full
-// mechfab-buildable set has to keep fitting every rig subtype, including the
-// civilian hardsuit, so that no existing combination is lost.
+// Capacity cost of the existing buildable modules. They are cheap so that the
+// whole buildable set still fits on every suit, including the civilian hardsuit.
 #define RIG_MODULE_COST_MINOR  4
 #define RIG_MODULE_COST_LOW    5
 #define RIG_MODULE_COST_MEDIUM 6
 
-// Deliberately expensive modules that the budget is meant to gate.
+// Overdrive (25) and artificial muscle tissue (30) use enough capacity to limit what else fits.
 #define RIG_MODULE_COST_MAJOR   25
 #define RIG_MODULE_COST_EXTREME 30
 
-// Capacity tiers. CIVILIAN and DEPARTMENTAL share a value on purpose: the
-// lowest real suit must still carry the whole legacy buildable set, which costs
-// RIG_MODULE_COST_LEGACY_SET below.
+// Suit capacity tiers. Civilian and departmental suits both have 30 because even
+// the smallest suit must fit the whole buildable set, which costs 30 (see
+// RIG_MODULE_COST_LEGACY_SET below).
 #define RIG_CAPACITY_CIVILIAN     30
 #define RIG_CAPACITY_DEPARTMENTAL 30
 #define RIG_CAPACITY_FIELD        35
@@ -22,14 +21,14 @@
 #define RIG_CAPACITY_PRIME        50
 #define RIG_CAPACITY_MAXIMUM      55
 
-// Cost of the full legacy buildable set (heavier radiation module):
-// health_readout + tank_refiller + speed_boost + plasma_proof + emp_shield +
-// rad_shield/adv. Kept as a named value for the balance unit test.
+// Total cost of the buildable modules with the larger radiation shield: health
+// readout, tank refiller, speed boost, plasma sealant, EMP shield and advanced
+// radiation shield. The unit tests check every suit against it.
 #define RIG_MODULE_COST_LEGACY_SET (RIG_MODULE_COST_MINOR + RIG_MODULE_COST_LOW * 4 + RIG_MODULE_COST_MEDIUM)
 
-// Servo overdrive module.
 #define RIG_OVERDRIVE_POWER_USAGE 60
 
-// Capacity expansion module: enough headroom to add one heavy module (overdrive
-// is 25) to a full legacy loadout on a departmental suit.
+// Capacity the expander adds. Overdrive costs 25 and cannot share a suit with the
+// speed boost, so with an expander a departmental suit holds the other buildable
+// modules plus overdrive (50 of 55).
 #define RIG_EXPANSION_CAPACITY 25

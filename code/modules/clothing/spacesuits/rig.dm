@@ -158,7 +158,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/activated = FALSE
 	var/list/modules = list()
 	var/list/initial_modules = list()
-	/// Complexity budget for installed modules.
+	/// Maximum total capacity the installed modules can use.
 	var/complexity_max = RIG_CAPACITY_CIVILIAN
 	/// The suit's slowdown before any module modifies it; recalculate_slowdown() restores from this.
 	var/base_slowdown = null
@@ -200,8 +200,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		all_hardsuit_parts += part
 	if(initial_modules && initial_modules.len)
 		for(var/path in initial_modules)
-			//Bypass the budget: map-spawned loadouts keep working even if a
-			//future balance pass lowers a capacity.
+			//Skip the install checks (capacity, duplicates, incompatibilities) so a suit
+			//always gets its starting modules.
 			install_module(new path(src), null, TRUE)
 	processing_objects |= src
 
@@ -251,9 +251,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	G = null
 	T = null
 	MB = null
-	// Uninstall first (hooks run while rig is still set, no module keeps a buff
-	// on the wearer), then delete the uninstalled modules themselves. modules
-	// is empty by then, so delete a snapshot instead of QDEL_LIST_NULL(modules).
+	// Copy the list because uninstalling empties it. Uninstall each module before
+	// deleting it, so it can remove its effects from the wearer.
 	var/list/old_modules = modules.Copy()
 	for(var/obj/item/rig_module/M in old_modules)
 		uninstall_module(M, null, TRUE)
@@ -287,9 +286,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		used += M.complexity
 	return used
 
-/// Reason \the [M] cannot be installed in this suit, or null if it can.
-/// Optional extra_modules and extra_capacity project earlier modules in a
-/// queued batch (such as the suit modifier) against the suit before installing.
+/// Return the reason this module cannot be installed in this suit, or null if it can.
+/// extra_modules and extra_capacity count modules queued ahead of this one (such
+/// as in the suit modifier) as if they were already installed.
 /obj/item/clothing/suit/space/rig/proc/install_refusal(var/obj/item/rig_module/M, var/list/extra_modules = null, var/extra_capacity = 0)
 	if(!M || !istype(M) || QDELETED(M))
 		return "The module is no longer available for installation."
@@ -322,8 +321,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return "\The [src] has no room left for \the [M] (it needs [M.complexity], [free_capacity] free)."
 	return M.install_refusal(src)
 
-/// Single source of truth for module installation. Used by New() and the suit
-/// modification station.
+/// Return whether the module can be installed. When it cannot, tell the user why
+/// unless feedback is off. install_module() calls this unless its checks are
+/// bypassed, as New() and the suit modifier do.
 /obj/item/clothing/suit/space/rig/proc/can_install_module(var/obj/item/rig_module/M, var/mob/user, var/feedback = TRUE)
 	if(!M || !istype(M) || QDELETED(M))
 		return FALSE
@@ -361,9 +361,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return FALSE
 	if(!deleting && !M.can_uninstall(src, user, TRUE))
 		return FALSE
-	M.deactivate() //While rig is still set, so event-registering modules can unregister.
+	M.deactivate() //Deactivate while the module still points at its suit, so it can stop listening for events.
 	if(wearer)
-		M.on_unequip() //Mirror install_module(): a worn suit tells the module it is going away.
+		M.on_unequip() //The suit is worn, so undo what on_equip() did when the module was installed.
 	modules.Remove(M)
 	M.rig = null
 	M.uninstalled(src, user)
@@ -373,9 +373,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	recalculate_slowdown()
 	return TRUE
 
-/// Restores slowdown from the unmodified base and re-applies every active
-/// module's modifier. Replaces the old single previous_slowdown saved by the
-/// speed module, which broke when two modules touched the same value.
+/// Recalculate slowdown from the suit's original slowdown, then apply each active
+/// module's change. Starting over each time means removing one module does not
+/// undo another module's effect.
 /obj/item/clothing/suit/space/rig/proc/recalculate_slowdown()
 	var/value = isnull(base_slowdown) ? slowdown : base_slowdown
 	for(var/obj/item/rig_module/M in modules)

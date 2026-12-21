@@ -292,12 +292,11 @@
 	use_power = MACHINE_POWER_USE_IDLE
 	activated = FALSE
 
-/// Screens the queued modules against the suit before the sequence starts:
-/// orders capacity expanders first, projects cumulative capacity, duplicates
-/// and incompatibilities across the queue, says every refusal once, and returns
-/// the modules that can go in. When nothing fits and there is no cell to offer,
-/// it restores the machine and the suit like the cancel paths do and returns an
-/// empty list.
+/// Check the queued modules before the sequence starts and return the ones that
+/// fit. Capacity expanders are counted first because they make room for the others.
+/// Each module that is refused is announced with its reason. If nothing fits and
+/// there is no cell to install, this unlocks the wearer and resets the machine and
+/// suit the way the cancel paths do, and returns an empty list.
 /obj/machinery/suit_modifier/proc/prepare_module_installation(var/obj/item/clothing/suit/space/rig/R, var/mob/living/carbon/human/H)
 	var/list/ordered = list()
 	var/list/regular = list()
@@ -366,7 +365,7 @@
 			if(QDELETED(RM) || !(RM in modules_to_install))
 				say("The module is no longer available for installation.", class = "binaryradio")
 				continue
-			var/refusal = R.install_refusal(RM) //Said by the machine, not to the wearer
+			var/refusal = R.install_refusal(RM) //The machine announces the reason itself
 			if(refusal)
 				say(refusal, class = "binaryradio")
 				continue
@@ -422,7 +421,7 @@
 		use_power = MACHINE_POWER_USE_IDLE
 		activated = FALSE
 		return
-	var/refusal = RM.uninstall_refusal(R) //Said by the machine, not to the wearer
+	var/refusal = RM.uninstall_refusal(R) //The machine announces the reason itself
 	if(refusal)
 		cancel_animation()
 		say(refusal, class = "binaryradio")

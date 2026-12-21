@@ -13,7 +13,7 @@
 	var/manual_disabled = FALSE //Set when the wearer turns the module off; kept across suit reseals
 	var/radial_icon = 'icons/obj/rig_module_radial.dmi'
 	var/radial_icon_state = null //State prefix in radial_icon; _on/_off is appended
-	var/complexity = RIG_MODULE_COST_MINOR //Budget this module consumes on its host suit
+	var/complexity = RIG_MODULE_COST_MINOR //Capacity this module uses
 
 	var/list/incompatible_modules = list() //Module types that cannot share a suit with this one
 	var/redundant = FALSE //TRUE allows more than one module of this exact type on a suit
@@ -39,15 +39,15 @@
 /obj/item/rig_module/proc/module_capacity_examine()
 	return "It takes [complexity] units of a hardsuit's module capacity."
 
-///Capacity added to the host suit while this module is installed.
+///Extra capacity the suit gains while this module is installed.
 /obj/item/rig_module/proc/get_capacity_bonus()
 	return 0
 
-/// Reason a suit cannot take this module, or null if it can. Override to veto.
+/// Return the reason this module cannot be installed in the suit, or null if it can.
 /obj/item/rig_module/proc/install_refusal(var/obj/item/clothing/suit/space/rig/target)
 	return null
 
-/// Reason this module cannot leave \the [target], or null if it can. Override to veto.
+/// Return the reason this module cannot be removed from the suit, or null if it can.
 /obj/item/rig_module/proc/uninstall_refusal(var/obj/item/clothing/suit/space/rig/target)
 	return null
 
@@ -145,7 +145,7 @@
 	if(rig)
 		rig.recalculate_slowdown()
 
-//Servo overdrive: removes slowdown entirely at a steep power and complexity cost.
+//Servo overdrive: removes slowdown entirely at a steep power and capacity cost.
 /obj/item/rig_module/speed_boost/overdrive
 	name = "servo overdrive array"
 	desc = "An overclocked set of suit actuators. Diverts a large amount of cell power into the joints, trading runtime for unrestricted movement."
@@ -446,7 +446,6 @@
 	max_capacity = 800 //About 7-8 "item touches" worth based on the same conditions as the above testing.
 	incompatible_modules = list(/obj/item/rig_module/rad_shield)
 
-//Capacity expansion module
 /obj/item/rig_module/expansion
 	name = "hardsuit capacity expander"
 	desc = "An auxiliary power bus and mounting rail that gives a hardsuit room for more modules than its frame was built for."

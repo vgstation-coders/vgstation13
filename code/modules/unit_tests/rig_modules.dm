@@ -1,9 +1,9 @@
-// Rigsuit module complexity budget, install/uninstall lifecycle and the
-// legacy loadout balance guard.
+// Tests for rigsuit module capacity: which modules fit, what happens when modules
+// are installed or removed, and whether the existing buildable set still fits every suit.
 
-//Test-only cost: above the civilian/departmental budget (30) and below
-//30 + expander (55), so both the refusal and expander tests stay meaningful.
-//Deliberately not a capacity define.
+//This test module costs more than an empty civilian or departmental suit holds (30)
+//but fits once an expander adds 25 (55), so the refusal and expander tests both work.
+//It only exists for these tests.
 #define RIG_MODULE_COST_TEST_HEAVY 40
 
 /obj/item/rig_module/rig_test
@@ -33,8 +33,8 @@
 /obj/item/rig_module/rig_test/heavy
 	complexity = RIG_MODULE_COST_TEST_HEAVY
 
-//Everything a test spawns is allocate()d, so no module, human or hide outlives
-//it and no suit is left in processing_objects.
+//Spawn everything with allocate() so the test deletes the suits, modules, humans
+//and hides afterwards, and no suit stays in processing_objects.
 /datum/unit_test/rig_modules
 	abstract_type = /datum/unit_test/rig_modules
 
@@ -86,8 +86,8 @@
 	TEST_ASSERT_NULL(heavy.rig, "A refused module points at the suit that refused it.")
 	TEST_ASSERT_EQUAL(suit.get_complexity_used(), 0, "Refusing a module changed the suit's used complexity.")
 
-//A module that would fit a bigger suit must still be refused when what is
-//left on this one (no expander) is smaller than its cost.
+//The overdrive costs less than the whole suit capacity but more than what is
+//left, so it must still be refused. The suit has no expander.
 /datum/unit_test/rig_modules/over_remaining_capacity_install_is_refused/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
 	var/obj/item/rig_module/health_readout/health = make_module(/obj/item/rig_module/health_readout)
@@ -102,7 +102,7 @@
 	TEST_ASSERT_EQUAL(suit.install_module(emp, null), TRUE, "A plain rigsuit refused the EMP shield module.")
 
 	var/used = suit.get_complexity_used()
-	TEST_ASSERT(used < suit.complexity_max, "The four small modules fill the plain rigsuit, so this test no longer checks a partly full suit.") //There is room, just not enough
+	TEST_ASSERT(used < suit.complexity_max, "The four small modules fill the plain rigsuit, so this test no longer checks a partly full suit.")
 	TEST_ASSERT(overdrive.complexity > suit.complexity_max - used, "The overdrive fits in what is left of the plain rigsuit, so this test no longer checks a module bigger than the room left.")
 	TEST_ASSERT_EQUAL(suit.can_install_module(overdrive, null, FALSE), FALSE, "A suit says it can take a module that costs more than the capacity it has left.")
 	TEST_ASSERT_EQUAL(suit.install_module(overdrive, null), FALSE, "A suit installed a module that costs more than the capacity it has left.")
@@ -177,7 +177,7 @@
 	TEST_ASSERT_EQUAL(suit.modules.len, 0, "A destroyed suit still lists its modules.")
 	TEST_ASSERT(!(suit in processing_objects), "A destroyed suit is still in processing_objects.")
 	TEST_ASSERT_EQUAL(module.uninstalled_calls, 1, "Destroying a suit did not call its module's uninstalled() hook exactly once.")
-	TEST_ASSERT_EQUAL(module.on_unequip_calls, 1, "Destroying a worn suit did not call its module's on_unequip() hook exactly once.") //A worn suit tells the module it is going away
+	TEST_ASSERT_EQUAL(module.on_unequip_calls, 1, "Destroying a worn suit did not call its module's on_unequip() hook exactly once.")
 	TEST_ASSERT_NULL(module.rig, "A module of a destroyed suit still points at it.")
 	//The suit deletes the modules it uninstalled instead of leaking them.
 	TEST_ASSERT_NOTNULL(module.gcDestroyed, "A destroyed suit left its module undeleted.")
@@ -215,8 +215,8 @@
 			TEST_FAIL("[suit_type] has a capacity of [suit.complexity_max], too small for the legacy buildable set of [total].")
 		qdel(suit)
 
-//The same guard, but installed for real: every subtype must take the whole
-//legacy buildable set through install_module(), with either radiation module.
+//Install the existing buildable set on every suit for real, once with each
+//radiation shield.
 /datum/unit_test/rig_modules/full_legacy_set_installs_on_every_suit/start()
 	for(var/suit_type in subtypesof(/obj/item/clothing/suit/space/rig))
 		for(var/rad_type in list(/obj/item/rig_module/rad_shield, /obj/item/rig_module/rad_shield/adv))
@@ -317,7 +317,7 @@
 	TEST_ASSERT_EQUAL(suit.install_module(overdrive, null), TRUE, "An expanded rigsuit refused the overdrive.")
 
 	var/boosted_max = suit.complexity_max
-	TEST_ASSERT(suit.get_complexity_used() > boosted_max - RIG_EXPANSION_CAPACITY, "The modules would still fit without the expansion module, so this test no longer checks an overflowing removal.") //Removing the expander would overflow
+	TEST_ASSERT(suit.get_complexity_used() > boosted_max - RIG_EXPANSION_CAPACITY, "The modules would still fit without the expansion module, so this test no longer checks an overflowing removal.")
 	TEST_ASSERT_EQUAL(suit.uninstall_module(expander, null), FALSE, "The expansion module was uninstalled although the other modules would no longer fit.")
 	TEST_ASSERT_EQUAL(suit.complexity_max, boosted_max, "A refused removal of the expansion module changed the suit's capacity.")
 	TEST_ASSERT(expander in suit.modules, "A refused removal of the expansion module took it out of the suit's module list.")
@@ -366,14 +366,15 @@
 	suit.unequipped(wearer, slot_wear_suit)
 	TEST_ASSERT_EQUAL(module.on_unequip_calls, 1, "Unequipping the suit did not call its module's on_unequip() hook exactly once.")
 
-	//Removing a module from a worn suit is an unequip for the module too.
+	//Removing a module from a worn suit also calls on_unequip(), so the module can
+	//remove its effects from the wearer.
 	suit.equipped(wearer, slot_wear_suit)
 	TEST_ASSERT_EQUAL(module.on_equip_calls, 2, "Equipping the suit again did not call its module's on_equip() hook a second time.")
 	TEST_ASSERT_EQUAL(suit.uninstall_module(module, null), TRUE, "A module could not be uninstalled from a worn suit.")
 	TEST_ASSERT_EQUAL(module.on_unequip_calls, 2, "Uninstalling a module from a worn suit did not call its on_unequip() hook.")
 
-// Modules are only installed by spawn loadouts and the modification station;
-// using one on a rig by hand must fall through to normal clothing handling.
+// Modules are only installed by a suit's starting modules or the suit modifier.
+// Using one on a suit that is not worn must not install it.
 
 /datum/unit_test/rig_modules/module_used_on_an_unworn_rig_does_not_install/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
@@ -401,9 +402,8 @@
 	TEST_ASSERT_EQUAL(module.loc, suit, "A held module that was installed is not inside the suit.")
 	TEST_ASSERT_EQUAL(module.rig, suit, "A held module that was installed does not point at the suit.")
 
-// Step-3-specific hide parity. The full hide/clothing matrix lives in
-// hide_plating.dm; this only asserts that the module lifecycle does not reset
-// plating. Hides apply through clothing attackby, modules through install/uninstall.
+// Installing and removing modules must leave hide plating intact. The other
+// plating tests are in hide_plating.dm.
 
 /datum/unit_test/rig_modules/module_work_does_not_reset_hide_reinforcement/start()
 	var/obj/item/clothing/suit/space/rig/mining/suit = make_suit(/obj/item/clothing/suit/space/rig/mining)
@@ -443,7 +443,7 @@
 	var/obj/item/rig_module/plasma_proof/plasma = make_module(/obj/item/rig_module/plasma_proof)
 	var/obj/item/rig_module/emp_shield/emp = make_module(/obj/item/rig_module/emp_shield)
 
-	TEST_ASSERT_NULL(suit.install_refusal(overdrive), "An empty plain rigsuit gives a reason to refuse the overdrive.") //Still fits an empty suit
+	TEST_ASSERT_NULL(suit.install_refusal(overdrive), "An empty plain rigsuit gives a reason to refuse the overdrive.")
 
 	TEST_ASSERT_EQUAL(suit.install_module(health, null), TRUE, "A plain rigsuit refused the health readout module.")
 	TEST_ASSERT_EQUAL(suit.install_module(tank, null), TRUE, "A plain rigsuit refused the tank refiller module.")
@@ -455,7 +455,7 @@
 	TEST_ASSERT(findtext(refusal, "has no room left for") > 0, "The refusal of a module too big for what is left does not say there is no room left: [refusal]")
 	TEST_ASSERT(findtext(refusal, "free") > 0, "The refusal of a module too big for what is left does not say how much capacity is free: [refusal]")
 
-	refusal = suit.install_refusal(health) //Duplicate rule still reports itself
+	refusal = suit.install_refusal(health)
 	TEST_ASSERT(istext(refusal), "A suit gives no reason to refuse a module that is already installed in it.")
 	TEST_ASSERT(findtext(refusal, "already installed") > 0, "The refusal of a module already in the suit does not say it is already installed: [refusal]")
 
@@ -470,7 +470,7 @@
 	var/obj/item/rig_module/speed_boost/overdrive/overdrive = make_module(/obj/item/rig_module/speed_boost/overdrive)
 
 	TEST_ASSERT_EQUAL(suit.install_module(expander, null), TRUE, "An empty rigsuit refused the expansion module.")
-	TEST_ASSERT_NULL(expander.uninstall_refusal(suit), "The expansion module of an otherwise empty suit gives a reason to refuse its removal.") //Nothing to overflow yet
+	TEST_ASSERT_NULL(expander.uninstall_refusal(suit), "The expansion module of an otherwise empty suit gives a reason to refuse its removal.")
 
 	TEST_ASSERT_EQUAL(suit.install_module(health, null), TRUE, "An expanded rigsuit refused the health readout module.")
 	TEST_ASSERT_EQUAL(suit.install_module(tank, null), TRUE, "An expanded rigsuit refused the tank refiller module.")
@@ -484,8 +484,8 @@
 	TEST_ASSERT(findtext(refusal, "cannot lose") > 0, "The expansion module's refusal does not say the suit cannot lose it: [refusal]")
 	TEST_ASSERT(findtext(refusal, "capacity, and it would only have") > 0, "The expansion module's refusal does not compare the capacity needed with what would be left: [refusal]")
 
-//The machine screens the queue before the sequence starts, so a modifier with
-//nothing installable and no cell to offer bails out without the show.
+//If no queued module fits and there is no cell to install, the machine must not
+//start.
 /datum/unit_test/rig_modules/suit_modifier_precheck_aborts_when_nothing_fits/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
 	var/mob/living/carbon/human/user = make_human()
@@ -499,7 +499,7 @@
 	TEST_ASSERT_EQUAL(suit.install_module(tank, null), TRUE, "A plain rigsuit refused the tank refiller module.")
 	TEST_ASSERT_EQUAL(suit.install_module(plasma, null), TRUE, "A plain rigsuit refused the plasma sealant module.")
 	TEST_ASSERT_EQUAL(suit.install_module(emp, null), TRUE, "A plain rigsuit refused the EMP shield module.")
-	TEST_ASSERT(istext(suit.install_refusal(overdrive)), "The overdrive still fits the nearly full suit, so this test no longer checks a queue where nothing fits.") //Nothing fits any more
+	TEST_ASSERT(istext(suit.install_refusal(overdrive)), "The overdrive still fits the nearly full suit, so this test no longer checks a queue where nothing fits.")
 
 	user.equip_to_slot_or_del(suit, slot_wear_suit)
 	TEST_ASSERT(user.is_wearing_item(suit, slot_wear_suit), "A human could not put on the rigsuit.")
@@ -593,9 +593,9 @@
 	var/obj/item/rig_module/expansion/expander = make_module(/obj/item/rig_module/expansion)
 	var/obj/item/rig_module/expansion/expander_dup = make_module(/obj/item/rig_module/expansion)
 
-	//Queue overdrive BEFORE expander plus a conflicting speed module and a
-	//duplicate expander: expander must be ordered first, overdrive accepted,
-	//and both the conflicting speed module and duplicate expander rejected.
+	//Queue the overdrive before the expander, plus a speed module (incompatible with
+	//overdrive) and a second expander. The expander must be counted first so the
+	//overdrive fits, and the speed module and second expander must be refused.
 	machine.modules_to_install.Add(overdrive, speed, expander, expander_dup)
 	machine.activated = TRUE
 	machine.lock_atom(user)
