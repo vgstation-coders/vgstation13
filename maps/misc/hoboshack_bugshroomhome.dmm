@@ -80,19 +80,13 @@
 	},
 /area/shack)
 "eu" = (
-/obj/structure/flora/rock/pile,
 /turf/simulated/floor/asteroid/air{
 	name = "dirt"
 	},
 /area/shack)
 "eI" = (
-/obj/structure/flora/tree/dead/hell{
-	desc = ddddddddddddddddddddddd"A crimson tree with lava oozing from it, providing a slight glow."
-	},
-/turf/simulated/floor/asteroid/air{
-	name = "scorched dirt";
-	color = "#FF0000"
-	},
+/obj/structure/flora/tree/shitty,
+/turf/simulated/floor/grass,
 /area/shack)
 "fa" = (
 /turf/unsimulated/mineral/random,
@@ -151,6 +145,17 @@
 "hj" = (
 /obj/effect/landmark/hobostart/exotic,
 /turf/simulated/floor/grass,
+/area/shack)
+"hX" = (
+/obj/machinery/atmospherics/unary/vent_pump{
+	dir = 8;
+	on = 1;
+	alpha = 0
+	},
+/mob/living/carbon/monkey/roach,
+/turf/simulated/floor/asteroid/air{
+	name = "dirt"
+	},
 /area/shack)
 "id" = (
 /obj/structure/table/reinforced/clockwork,
@@ -310,7 +315,12 @@
 	},
 /area/shack)
 "pw" = (
-/mob/living/carbon/monkey/roach,
+/obj/structure/rack,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
 /turf/simulated/floor/asteroid/air{
 	name = "dirt"
 	},
@@ -330,10 +340,6 @@
 /obj/structure/window/reinforced,
 /obj/structure/grille,
 /obj/structure/window/full/reinforced,
-/turf/simulated/floor/grass,
-/area/shack)
-"sh" = (
-/obj/structure/flora/tree/shitty,
 /turf/simulated/floor/grass,
 /area/shack)
 "sl" = (
@@ -445,6 +451,12 @@
 "xN" = (
 /turf/unsimulated/floor/asteroid,
 /area/shack)
+"yc" = (
+/mob/living/carbon/monkey/roach,
+/turf/simulated/floor/asteroid/air{
+	name = "dirt"
+	},
+/area/shack)
 "yB" = (
 /obj/structure/window/full/reinforced,
 /obj/structure/window/reinforced,
@@ -531,9 +543,6 @@
 /obj/machinery/portable_atmospherics/hydroponics/soil,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /turf/simulated/floor/grass,
-/area/shack)
-"DH" = (
-/turf/space,
 /area/shack)
 "DT" = (
 /obj/structure/safe,
@@ -637,17 +646,6 @@
 	name = "dirt"
 	},
 /area/shack)
-"Js" = (
-/obj/machinery/atmospherics/unary/vent_pump{
-	dir = 8;
-	on = 1;
-	alpha = 0
-	},
-/mob/living/carbon/monkey/roach,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
-	},
-/area/shack)
 "JX" = (
 /obj/structure/window/reinforced{
 	dir = 1
@@ -679,17 +677,6 @@
 /obj/item/clothing/head/helmet/space/ancient,
 /obj/item/clothing/head/helmet/space/ancient,
 /obj/item/clothing/head/helmet/space/ancient,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
-	},
-/area/shack)
-"Ku" = (
-/obj/structure/rack,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
 /turf/simulated/floor/asteroid/air{
 	name = "dirt"
 	},
@@ -799,6 +786,8 @@
 	},
 /area/shack)
 "OF" = (
+/obj/structure/flora/rock/pile,
+/obj/structure/flora/rock/hell,
 /turf/simulated/floor/asteroid/air{
 	name = "dirt"
 	},
@@ -830,13 +819,6 @@
 	},
 /turf/simulated/floor/asteroid/air{
 	name = "dirt"
-	},
-/area/shack)
-"Qy" = (
-/obj/structure/flora/tree/dead/hell,
-/turf/simulated/floor/asteroid/air{
-	name = "scorched dirt";
-	color = "#FF0000"
 	},
 /area/shack)
 "Rk" = (
@@ -912,7 +894,6 @@
 /area/shack)
 "WI" = (
 /obj/structure/flora/rock/pile,
-/obj/structure/flora/rock/hell,
 /turf/simulated/floor/asteroid/air{
 	name = "dirt"
 	},
@@ -928,6 +909,13 @@
 /obj/effect/landmark/hobostart/fungal,
 /turf/simulated/floor/asteroid/air{
 	name = "dirt"
+	},
+/area/shack)
+"Ya" = (
+/obj/structure/flora/tree/dead/hell,
+/turf/simulated/floor/asteroid/air{
+	name = "scorched dirt";
+	color = "#FF0000"
 	},
 /area/shack)
 "Yw" = (
@@ -1005,7 +993,7 @@ fa
 tv
 tv
 GE
-sh
+eI
 tv
 fa
 fa
@@ -1022,11 +1010,11 @@ Pl
 Pl
 fa
 tv
-Qy
+Ya
 BW
 GE
 GE
-sh
+eI
 tv
 fa
 fa
@@ -1042,7 +1030,7 @@ Pl
 Pl
 fa
 tv
-eI
+Ya
 BW
 GE
 pG
@@ -1063,7 +1051,7 @@ fa
 fa
 tv
 tv
-sh
+eI
 GE
 Pg
 YM
@@ -1121,18 +1109,18 @@ fa
 fa
 tv
 HY
-eu
+WI
 qU
 GE
 gQ
 Qm
-OF
-OF
-OF
-OF
-OF
-OF
-OF
+eu
+eu
+eu
+eu
+eu
+eu
+eu
 JZ
 tv
 fa
@@ -1140,19 +1128,19 @@ fa
 (10,1,1) = {"
 fa
 tv
-OF
-OF
+eu
+eu
 IN
 Zr
 gQ
 Qm
-OF
-OF
-OF
 eu
-OF
-OF
-OF
+eu
+eu
+WI
+eu
+eu
+eu
 lU
 tv
 fa
@@ -1161,16 +1149,16 @@ fa
 fa
 tv
 aM
-OF
+eu
 JX
-OF
+eu
 gQ
 Qm
-OF
+eu
 gm
 IC
-OF
-OF
+eu
+eu
 iX
 LU
 tv
@@ -1181,16 +1169,16 @@ fa
 fa
 tv
 mY
-OF
+eu
 eo
-pw
+yc
 gQ
 Qm
-eu
+WI
 KQ
 sz
-OF
-OF
+eu
+eu
 Ly
 tv
 fa
@@ -1209,8 +1197,8 @@ en
 GC
 uY
 lq
-OF
-OF
+eu
+eu
 tv
 fa
 fa
@@ -1222,15 +1210,15 @@ fa
 tv
 Yw
 tv
-OF
+eu
 Qm
 zw
 Lo
 Qm
-OF
+eu
 sl
-OF
-OF
+eu
+eu
 tv
 fa
 fa
@@ -1242,14 +1230,14 @@ fa
 fa
 tv
 tv
-OF
+eu
 sl
 mG
 KG
 Qm
-OF
-OF
 eu
+eu
+WI
 aM
 tv
 tv
@@ -1261,9 +1249,9 @@ fa
 Pl
 fa
 tv
-eu
+WI
 SC
-OF
+eu
 CD
 xw
 Mz
@@ -1281,9 +1269,9 @@ fa
 Pl
 fa
 tv
-WI
 OF
-OF
+eu
+eu
 Ey
 bh
 To
@@ -1328,7 +1316,7 @@ vU
 OC
 mK
 lq
-OF
+eu
 Xq
 tv
 fa
@@ -1341,14 +1329,14 @@ fa
 fa
 tv
 tv
-OF
+eu
 RP
-OF
+eu
 bz
 SC
 Xq
 sl
-pw
+yc
 tv
 fa
 fa
@@ -1361,9 +1349,9 @@ Pl
 fa
 tv
 tf
-OF
-Js
 eu
+hX
+WI
 mP
 tv
 tv
@@ -1380,8 +1368,8 @@ Pl
 (22,1,1) = {"
 fa
 tv
-Ku
-OF
+pw
+eu
 tv
 tv
 tv
@@ -1391,7 +1379,7 @@ fa
 tv
 fa
 fa
-DH
+Pl
 Pl
 Pl
 Pl
