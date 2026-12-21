@@ -51,3 +51,19 @@
 		if(recruitment.can_apply(ghost))
 			TEST_FAIL("[ruleset_type] accepts a ghost without a player.")
 		qdel(recruitment)
+
+/datum/unit_test/ghost_ignored_role/start()
+	var/datum/dynamic_ruleset/midround/from_ghosts/ruleset = new /datum/dynamic_ruleset/midround/from_ghosts/ninja
+	var/datum/ghost_recruitment/dynamic/first = new(1 MINUTES, ruleset)
+	TEST_ASSERT(first.is_news_to("unittest"), "A new recruitment doesn't flash the button.")
+
+	ghost_roles.toggle_ignore("unittest", first.name)
+	TEST_ASSERT(!first.is_news_to("unittest"), "An ignored role still flashes the button.")
+	TEST_ASSERT(first.is_news_to("unittest2"), "Ignoring a role silenced it for another player.")
+	qdel(first)
+
+	var/datum/ghost_recruitment/dynamic/second = new(1 MINUTES, ruleset)
+	TEST_ASSERT(!second.is_news_to("unittest"), "An ignored role flashes the button when it recruits again.")
+	ghost_roles.toggle_ignore("unittest", second.name)
+	TEST_ASSERT(second.is_news_to("unittest"), "A role that is no longer ignored doesn't flash the button.")
+	qdel(second)

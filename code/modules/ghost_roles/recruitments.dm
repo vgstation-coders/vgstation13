@@ -31,6 +31,10 @@
 /datum/ghost_recruitment/proc/is_open()
 	return isnull(closes_at) || world.time < closes_at
 
+/// Whether this player's Ghost Roles button should flash for it, if they may apply
+/datum/ghost_recruitment/proc/is_news_to(var/ckey)
+	return flashes && !(ckey in seen_by) && !ghost_roles.is_ignoring(ckey, name)
+
 /datum/ghost_recruitment/proc/can_apply(var/mob/dead/observer/O)
 	return FALSE
 

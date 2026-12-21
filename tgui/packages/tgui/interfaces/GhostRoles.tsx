@@ -9,6 +9,7 @@ type Recruitment = {
   name: string;
   desc: string | null;
   major: boolean;
+  ignored: boolean;
   // Deciseconds, or null if nobody knows when it closes
   time_left: number | null;
   first_come: boolean;
@@ -72,6 +73,21 @@ const RecruitmentRow = (props: { entry: Recruitment }) => {
       bold
       extra={entry.time_left !== null && <Countdown left={entry.time_left} />}
     >
+      {!!entry.major && (
+        <Button
+          mr={0.5}
+          icon={entry.ignored ? 'bell-slash' : 'bell'}
+          selected={entry.ignored}
+          tooltip={
+            entry.ignored
+              ? 'Click to be alerted for this role again'
+              : 'Stop the Ghost Roles button from flashing for this role until the round ends'
+          }
+          onClick={() => act('ignore', { id: entry.id })}
+        >
+          {entry.ignored ? 'Ignored' : 'Ignore'}
+        </Button>
+      )}
       {entry.first_come ? (
         <Button color="good" onClick={() => act('apply', { id: entry.id })}>
           Claim

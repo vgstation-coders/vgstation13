@@ -9,6 +9,8 @@ var/datum/ghost_role_controller/ghost_roles = new
 	/// Recruitments under way, oldest first
 	var/list/datum/ghost_recruitment/recruitments = list()
 	var/recruitments_started = 0
+	/// ckey => names of the roles that player's button no longer flashes for. Lasts for the round.
+	var/list/ignored_roles = list()
 
 /datum/ghost_role_controller/New()
 	..()
@@ -32,9 +34,17 @@ var/datum/ghost_role_controller/ghost_roles = new
 	if(!istype(O) || !O.client)
 		return FALSE
 	for(var/datum/ghost_recruitment/R in recruitments_for(O))
-		if(R.flashes && !(O.ckey in R.seen_by))
+		if(R.is_news_to(O.ckey))
 			return TRUE
 	return FALSE
+
+/datum/ghost_role_controller/proc/is_ignoring(var/ckey, var/role_name)
+	return (role_name in ignored_roles[ckey])
+
+/datum/ghost_role_controller/proc/toggle_ignore(var/ckey, var/role_name)
+	if(!ignored_roles[ckey])
+		ignored_roles[ckey] = list()
+	ignored_roles[ckey] ^= role_name
 
 /datum/ghost_role_controller/proc/update_alerts()
 	for(var/mob/dead/observer/O in player_list)
@@ -69,6 +79,7 @@ var/datum/ghost_role_controller/ghost_roles = new
 			"name" = R.name,
 			"desc" = R.desc,
 			"major" = R.flashes,
+			"ignored" = is_ignoring(O.ckey, R.name),
 			"time_left" = isnull(R.closes_at) ? null : R.closes_at - world.time,
 			"first_come" = R.first_come,
 			"applicants" = R.applicant_count(),
@@ -100,6 +111,11 @@ var/datum/ghost_role_controller/ghost_roles = new
 			for(var/datum/ghost_recruitment/R in recruitments_for(O))
 				if(R.id == params["id"])
 					R.toggle_application(O)
+					return TRUE
+		if("ignore")
+			for(var/datum/ghost_recruitment/R in recruitments_for(O))
+				if(R.id == params["id"] && R.flashes)
+					toggle_ignore(O.ckey, R.name)
 					return TRUE
 		if("take")
 			var/datum/ghost_role/role = open_roles[text2path(params["id"])]
