@@ -1,5 +1,6 @@
 // The controller runs the mob's behavior trees. Its blackboard stores
 // information the actions share, such as the current target.
+// Ported from tgstation/tgstation (code/datums/ai/_ai_controller.dm).
 
 /datum/ai_controller
 	/// The mob this controller is controlling. May be null in isolated tree tests.

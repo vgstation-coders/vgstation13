@@ -1,4 +1,5 @@
 // A subtree groups decisions and actions that several trees can share.
+// Ported from tgstation/tgstation (code/datums/ai/_ai_bt_subtree.dm).
 
 /datum/bt_node/subtree
 	/// Repo-relative path to the .bt.json source file. Compiled trees are

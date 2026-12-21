@@ -1,4 +1,5 @@
 // Behavior tree statuses, node types and policies.
+// Ported from tgstation/tgstation (code/__DEFINES/ai/behavior_trees.dm).
 // See code/datums/ai/README.md.
 
 // BT node return values
@@ -166,6 +167,7 @@
 #define AI_PASS_SLACK (SS_WAIT_AI_CONTROLLERS / 2)
 /// Limit costly searches and path rebuilds to once a second per search or route.
 #define AI_SCAN_INTERVAL (1 SECONDS)
+/// The interval comes from tgstation's BASIC_MOB_FIND_TARGET_RATE.
 /// Default time between target searches.
 #define BT_FIND_TARGET_RATE AI_SCAN_INTERVAL
 /// A controller that is on but was not passed for this long is stalled

@@ -1,5 +1,6 @@
 // A behavior tree is a set of decisions and actions. Each node reports success,
 // failure or that it needs more time.
+// Ported from tgstation/tgstation (code/datums/ai/_ai_bt_node.dm).
 
 /datum/bt_node
 	/// Pre-order depth-first index of this node in the tree. Assigned by assign_execution_indices().

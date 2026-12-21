@@ -1,5 +1,6 @@
 // Hostile mobs look for targets separately from choosing an action.
 
+// The layout comes from tgstation's simple_hostile_combat.bt.json.
 // With a valid target they fight. Otherwise they try other actions, such as
 // following someone or resting. Most searches run once a second, less often when
 // the mob also looks for objects.
@@ -30,6 +31,7 @@
 		BT_DESC_CHILDREN = finders,
 	)
 
+/// This uses tgstation's parallel node layout for target searches.
 /// Run the main branches on each update. Stagger the searches so mobs don't all
 /// look for targets at once.
 /proc/bt_with_target_finder(list/primary_children, list/finder, rate = BT_FIND_TARGET_RATE)

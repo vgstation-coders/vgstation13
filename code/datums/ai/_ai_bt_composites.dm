@@ -1,4 +1,5 @@
 // Behavior tree composites (sequence, selector, subplan, parallel).
+// Ported from tgstation/tgstation (code/datums/ai/_ai_bt_composites.dm).
 
 /// Base composite node. Holds an ordered list of child bt_node instances.
 /datum/bt_node/composite

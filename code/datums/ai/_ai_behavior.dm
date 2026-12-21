@@ -1,5 +1,6 @@
 // A leaf is a node with no children. An action leaf can finish immediately or
 // continue over several updates.
+// Ported from tgstation/tgstation (code/datums/ai/_ai_behavior.dm).
 
 /datum/bt_node/ai_behavior
 	/// Cooldown between perform() calls; read through get_cooldown().

@@ -1,5 +1,6 @@
 // A decorator checks a condition before starting its child. It can also watch
 // for changes that should interrupt an action.
+// Ported from tgstation/tgstation (code/datums/ai/_ai_bt_decorators.dm).
 
 /// Base decorator node. Wraps a single child with a condition check.
 /datum/bt_node/decorator
@@ -165,6 +166,7 @@
 /datum/bt_node/decorator/bb_key_exists/check_condition(datum/ai_controller/controller)
 	return bb_key_exists(controller, key)
 
+/// Adapted from tgstation's bb_key_set decorator for combat.
 /// Start combat only with a valid target. A recent check can be reused unless the
 /// target was deleted. While the action runs, watch for the target to disappear
 /// or stop matching the required source.

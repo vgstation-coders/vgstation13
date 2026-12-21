@@ -56,7 +56,7 @@
 #define SHORT_REAL_LIMIT 16777216
 
 /// The chance of an event that has prob_per_second (0 to 1) each second happening at least once in seconds_per_tick seconds.
-/// Use a probability from 0 to 1 per second.
+/// Ported from tgstation. prob_per_second must stay between 0 and 1.
 #define SPT_PROB_RATE(prob_per_second, seconds_per_tick) (1 - (1 - (prob_per_second)) ** (seconds_per_tick))
 
 /// prob() for an event with prob_per_second_percent chance each second, rolled once per seconds_per_tick seconds.

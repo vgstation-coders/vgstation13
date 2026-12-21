@@ -1,3 +1,4 @@
+// Ported from the intent of tgstation's basic mob target sources.
 // A target source lists possible targets and decides which one to prefer. The
 // same search action can use different sources for different mobs.
 

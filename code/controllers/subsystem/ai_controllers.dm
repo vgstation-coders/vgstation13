@@ -1,3 +1,4 @@
+// This subsystem runs the behavior trees ported from tgstation.
 // Check for updates every quarter second, skipping empty map levels and
 // controllers that aren't due. Regroup mobs by level once a second.
 
