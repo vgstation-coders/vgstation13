@@ -6,7 +6,7 @@
 #define RIG_MODULE_COST_LOW    5
 #define RIG_MODULE_COST_MEDIUM 6
 
-// Overdrive (25) and artificial muscle tissue (30) use enough capacity to limit what else fits.
+// Overdrive and artificial muscle tissue use enough capacity to limit what else fits.
 #define RIG_MODULE_COST_MAJOR   25
 #define RIG_MODULE_COST_EXTREME 30
 
@@ -26,6 +26,7 @@
 // radiation shield. The unit tests check every suit against it.
 #define RIG_MODULE_COST_LEGACY_SET (RIG_MODULE_COST_MINOR + RIG_MODULE_COST_LOW * 4 + RIG_MODULE_COST_MEDIUM)
 
+// Power the servo overdrive module draws from the suit's cell on every process tick while it is active.
 #define RIG_OVERDRIVE_POWER_USAGE 60
 
 // Capacity the expander adds. Overdrive costs 25 and cannot share a suit with the
