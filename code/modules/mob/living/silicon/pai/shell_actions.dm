@@ -1,4 +1,4 @@
-// Action buttons for a pAI driving a slotted shell.
+/// Action buttons for a pAI driving a slotted shell.
 /datum/action/pai_shell
 	name = "pAI shell action"
 	desc = "Control the shell your card is slotted into."

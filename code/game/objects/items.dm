@@ -599,7 +599,7 @@ var/global/objects_thrown_when_explode = FALSE
 		A.Remove(user)
 	return
 
-/// Whether this item would keep fitting the mob if it changed species; side-effect free, so it also runs on worn items.
+/// Whether this item would keep fitting the mob after a species change, using only species rules: overriders must not message, sleep, or check slot occupancy, wielding, cant_drop or per-item overrides.
 /obj/item/proc/fits_species(var/mob/living/carbon/human/H, var/slot)
 	if(!mouth_fits_species(H, slot))
 		return FALSE

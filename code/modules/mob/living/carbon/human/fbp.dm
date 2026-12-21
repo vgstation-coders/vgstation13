@@ -1,6 +1,6 @@
 // Full Body Prosthesis support: a normal human inside a fully robotic external shell, derived from the external organs.
 
-// A strong EMP briefly knocks the platform out; paralysis is in Life ticks (roughly two seconds each).
+/// A strong EMP briefly knocks the platform out; paralysis is in Life ticks (roughly two seconds each).
 #define FBP_EMP_PARALYSIS_TICKS 3
 
 /proc/species_supports_fbp(var/datum/species/S)

@@ -158,7 +158,8 @@ Class Procs:
 	var/inMachineList = 1 // For debugging.
 	var/obj/item/weapon/card/id/scan = null	//ID inserted for identification, if applicable
 	var/id_tag = null // Identify the machine
-	var/ui_act_checks = TRUE // FALSE skips the can_act() gate; only for windows that were already TGUI before the NanoUI conversion
+	/// FALSE skips the can_act() gate (power and user state), only for windows that were already TGUI before the NanoUI conversion.
+	var/ui_act_checks = TRUE
 	var/ui_while_inoperable = FALSE // If TRUE, its tgui window stays open and usable while it's unpowered or broken, for machines whose screen shows those states
 
 /obj/machinery/cultify()
@@ -609,7 +610,7 @@ a {
 		return FALSE
 	return TRUE
 
-/// The shared gate repeats the old Topic's power and user-state checks for every window converted from NanoUI.
+/// Shared gate repeating the old Topic's power and restrained/lying/dead-user checks for every window converted from NanoUI; windows already TGUI before then opt out with ui_act_checks = FALSE.
 /obj/machinery/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)

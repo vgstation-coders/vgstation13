@@ -3,7 +3,7 @@
 /datum/unit_test/hide_plating
 	abstract_type = /datum/unit_test/hide_plating
 
-// Spy for the generic /atom/movable/attackby hit.
+/// Spy for the generic /atom/movable/attackby hit.
 /mob/living/carbon/human/hide_plating_test_user
 	var/attack_animation_played = FALSE
 
@@ -149,7 +149,7 @@
 
 			qdel(clothing)
 
-// The cap branch: armour already at the hide's cap is unchanged and the hide is not consumed, but hidecount still rises.
+/// The cap branch: armour already at the hide's cap is unchanged and the hide is not consumed, but hidecount still rises.
 /datum/unit_test/hide_plating/capped_armor_takes_no_hide/start()
 	var/mob/user = new_user()
 	for(var/hide_type in all_hides())
@@ -177,7 +177,7 @@
 		check(clothing.icon_state, "rig-mining_[hide_suffix(hide_type)]1", "[context] sprite still follows hidecount")
 		qdel(clothing)
 
-// A hivelord core keeps the legacy min() behaviour: if either stat is below its cap the core is consumed and every stat is clamped.
+/// A hivelord core keeps the legacy min() behaviour: if either stat is below its cap the core is consumed and every stat is clamped.
 /datum/unit_test/hide_plating/hivelord_clamps_above_cap/start()
 	var/mob/user = new_user()
 	var/obj/item/clothing/suit/space/rig/mining/clothing = new_clothing(/obj/item/clothing/suit/space/rig/mining)
@@ -200,7 +200,7 @@
 	check(!!QDELETED(hide), TRUE, "goliath from 85 consumed")
 	qdel(clothing)
 
-// The mining rigs have hide sprites at 1 and 3 but not 2; missing states leave the name and sprite alone.
+/// The mining rigs have hide sprites at 1 and 3 but not 2; missing states leave the name and sprite alone.
 /datum/unit_test/hide_plating/mining_rig_sprites_follow_hidecount/start()
 	var/mob/user = new_user()
 	var/list/families = list(
@@ -281,7 +281,7 @@
 	var/mutable_appearance/worn_overlay = user.overlays_standing[SUIT_LAYER]
 	check(worn_overlay && worn_overlay.icon_state, "rig-mining_goliath1", "worn overlay sprite")
 
-// Plating plays no attack animation on the plater, as on Bleeding-Edge, because /obj/attackby never reaches /atom/movable/attackby.
+/// Plating plays no attack animation on the plater, as on Bleeding-Edge, because /obj/attackby never reaches /atom/movable/attackby.
 /datum/unit_test/hide_plating/plating_does_not_run_the_generic_hit/start()
 	var/mob/living/carbon/human/hide_plating_test_user/user = allocate(/mob/living/carbon/human/hide_plating_test_user)
 	var/obj/item/clothing/suit/space/rig/mining/clothing = new_clothing(/obj/item/clothing/suit/space/rig/mining)

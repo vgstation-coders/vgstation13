@@ -1,6 +1,6 @@
 #define TEST_STORM_BURST 20
 
-// Every dosimeter must read the storm exactly once per burst, worn or not, including one worn by a corpse.
+/// Every dosimeter must read the storm exactly once per burst, worn or not, including one worn by a corpse.
 /datum/unit_test/radiation_storm_dosimeters/start()
 	var/turf/T = run_loc_bottom_left
 	TEST_ASSERT_EQUAL(T.z, map.zMainStation, "The test turf is not on the main station z-level.")

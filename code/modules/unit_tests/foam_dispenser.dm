@@ -75,7 +75,11 @@
 	TEST_ASSERT_EQUAL(ai_dispenser.uses, 0, "An empty dispenser went below zero uses.")
 	TEST_ASSERT_EQUAL(ai_dispenser.cooldown_on, FALSE, "The dispenser went on cooldown without firing.")
 
-// Activate must fire an enabled dispenser and redraw its panel without waiting out the cooldown.
+// Activate fires an enabled dispenser and the panel that offered it is redrawn:
+// Topic()'s toggleUse branch no longer returns early, so it falls through to the
+// redraw, and dispense_foam() starts slip_process() in a separate proc, so the redraw does
+// not wait out the 10 second cooldown. The panel is rendered by attack_ai(), which
+// sets the user's machine.
 /datum/unit_test/foam_dispenser/activation_redraws_the_panel/start()
 	var/mob/living/carbon/human/user = make_user(centre)
 	var/obj/machinery/ai_slipper/dispenser = make_dispenser(get_step(centre, NORTH), 3, FALSE)

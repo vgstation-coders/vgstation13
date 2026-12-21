@@ -25,7 +25,7 @@
 	H.mind = M
 	return M
 
-// take_damage() can move half a hit into an internal organ on a 5% roll, so park the core parts' internals to keep the health arithmetic deterministic.
+/// take_damage() can move half a hit into an internal organ on a 5% roll, so park the core parts' internals to keep the health arithmetic deterministic.
 /datum/unit_test/fbp/proc/park_core_internals(var/mob/living/carbon/human/H)
 	var/list/parked = list()
 	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
@@ -380,7 +380,7 @@
 	TEST_ASSERT(M_FAT in H.mutations, "the shell lost M_FAT")
 	TEST_ASSERT(M_HUSK in H.mutations, "the shell lost M_HUSK")
 
-// Radiation-storm mutation rolls reach an FBP: non-body mutations stick and body mutations are stripped.
+/// Radiation-storm mutation rolls reach an FBP: non-body mutations stick and body mutations are stripped.
 /datum/unit_test/fbp/radiation_mutation_allowed/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	H.dna.SetSEState(XRAYBLOCK, TRUE)
@@ -850,7 +850,7 @@
 	TEST_ASSERT(!chest2.is_robotic(), "the cavity insertion robotized the chest")
 	TEST_ASSERT(chest2.hidden == part2, "the part was not hidden in the cavity")
 
-// butterfly_skin/on_touch() looped forever on a full body prosthesis, which has no part it could pick.
+/// butterfly_skin/on_touch() looped forever on a full body prosthesis, which has no part it could pick.
 /datum/unit_test/fbp/butterfly_skin_full_shell_no_hang/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/disease2/effect/butterfly_skin/effect = allocate(/datum/disease2/effect/butterfly_skin)
@@ -864,7 +864,7 @@
 
 	TEST_ASSERT(H.getBruteLoss() == brute_before, "the touch damaged a shell with no organic part")
 
-// The "every part tried" exit must not discard an organic part that happened to be the last one picked.
+/// The "every part tried" exit must not discard an organic part that happened to be the last one picked.
 /datum/unit_test/fbp/butterfly_skin_hits_last_organic_part/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -889,7 +889,7 @@
 
 	config.limbs_can_break = old_limbs
 
-// robotize() must not leave a necrotic or mutated limb robotic but unusable, since is_usable() rejects ORGAN_DEAD and ORGAN_MUTATED.
+/// robotize() must not leave a necrotic or mutated limb robotic but unusable, since is_usable() rejects ORGAN_DEAD and ORGAN_MUTATED.
 /datum/unit_test/fbp/robotize_necrotic_limb_usable/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_LEFT_ARM)
@@ -916,7 +916,7 @@
 	if(!hand.is_usable())
 		TEST_FAIL("organ_external.dm:1093: robotize() left the converted left hand with ORGAN_DEAD set (status [hand.status]), so is_usable() is false and the hand cannot hold anything. The ORGAN_DEAD bit should be cleared on conversion.")
 
-// Setting only the chest or head to Prosthesis must also be cleared on a switch to a species that cannot be an FBP.
+/// Setting only the chest or head to Prosthesis must also be cleared on a switch to a species that cannot be an FBP.
 /datum/unit_test/fbp/partial_core_cleared_on_species_change/start()
 	// init_datums() so clear_fbp_core()'s update_preview_icon() has every
 	// preference it reads.
@@ -945,7 +945,7 @@
 	H.drop_unsupported_fbp_core("Human")
 	TEST_ASSERT_EQUAL(H.organ_data[LIMB_CHEST], "cyborg", "a Human lost its partial robotic core")
 
-// emp_act() keeps the upstream 15 brute per robotic part; only the three robotic core parts count toward health, so a grenade costs a full shell 29.7.
+/// emp_act() keeps the upstream 15 brute per robotic part; only the three robotic core parts count toward health, so a grenade costs a full shell 29.7.
 /datum/unit_test/fbp/emp_damage_full_shell/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/health_before = H.health

@@ -13,6 +13,7 @@
 /datum/unit_test/proc/parity_user(var/turf/where)
 	return allocate(/mob/living/carbon/human, where)
 
+/// Fires a ui_act with usr set to the UI owner, like the tgui subsystem does.
 /datum/unit_test/proc/parity_act(var/datum/src_object, var/action, var/list/params, var/datum/tgui/ui)
 	var/mob/previous_usr = usr
 	usr = ui.user
@@ -936,6 +937,7 @@
 	var/obj/structure/synthesized_instrument/synthesizer/machine = allocate(/obj/structure/synthesized_instrument/synthesizer)
 	var/datum/tgui/ui = parity_ui(user, machine, "Synthesizer")
 	machine.anchored = 1
+	// The synthesizer builds its own sound_player (with a real instrument) in New().
 	var/datum/synthesized_song/song = machine.player.song
 	TEST_ASSERT_EQUAL(parity_act(machine, "newsong", list(), ui), TRUE, "synth newsong: handled")
 	TEST_ASSERT_EQUAL(parity_act(machine, "tempo", list("value" = 1), ui), TRUE, "synth tempo: handled")

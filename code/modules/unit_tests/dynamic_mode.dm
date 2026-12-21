@@ -120,7 +120,7 @@
 /datum/unit_test/dynamic/can_spend/high_pop
 	high_pop = TRUE
 
-// A forced run with no eligible candidates must not charge threat: ready() spends the cost before execute() can bail out.
+/// A forced run with no eligible candidates must not charge threat: ready() spends the cost before execute() can bail out.
 /datum/unit_test/dynamic/forced_midround_without_candidates/start()
 	if(!..())
 		return

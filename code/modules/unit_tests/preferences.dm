@@ -1,7 +1,7 @@
 /datum/unit_test/preferences
 	abstract_type = /datum/unit_test/preferences
 
-// A saved skin tone from another species must be clamped, or copy_to() leaves the DNA block at ResetUI()'s random value.
+/// A saved skin tone from another species must be clamped, or copy_to() leaves the DNA block at ResetUI()'s random value.
 /datum/unit_test/preferences/skin_tone_clamped_to_species/start()
 	var/datum/preferences/prefs = allocate(/datum/preferences)
 	prefs.init_datums()

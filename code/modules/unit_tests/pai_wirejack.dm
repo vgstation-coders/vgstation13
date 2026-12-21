@@ -58,7 +58,7 @@
 	switches++
 	return TRUE
 
-// This APC stays out of its area's power, so the area's real APC and its power are left as they were.
+/// This APC stays out of its area's power, so the area's real APC and its power are left as they were.
 /obj/machinery/power/apc/wirejack_test
 	name = "wirejack test APC"
 

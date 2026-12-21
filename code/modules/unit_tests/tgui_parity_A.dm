@@ -57,6 +57,7 @@
 	TEST_ASSERT_EQUAL(apc.chargemode, FALSE, "")
 	TEST_ASSERT_EQUAL(apc.charging, 0, "")
 
+	// set_channel: 3 = auto, 2 = on, 1 = off; with a charged cell setsubsystem maps 1 to 0
 	apc.ui_act("set_channel", list("channel" = "eqp", "value" = 3), ui)
 	TEST_ASSERT_EQUAL(apc.equipment, 3, "")
 	apc.ui_act("set_channel", list("channel" = "lgt", "value" = 2), ui)
@@ -822,6 +823,7 @@
 	console.ui_act("command", list("command" = "cycle_int"), ui)
 	TEST_ASSERT_EQUAL(console.program.target_state, -1, "")
 	console.ui_act("command", list("command" = "abort"), ui)
+	// abort aims the program at ambient pressure; process() picks the next state itself
 	TEST_ASSERT_EQUAL(console.program.target_state, 0, "")	// TARGET_NONE
 	TEST_ASSERT_EQUAL(console.program.memory["target_pressure"], ONE_ATMOSPHERE, "")
 
@@ -852,6 +854,7 @@
 	alarm.locked = FALSE
 	alarm.config = new /datum/airalarm_configuration
 
+	// A vent or scrubber toggle names the setting by the command, with its value.
 	TEST_ASSERT_EQUAL(alarm.ui_act("command", list("id_tag" = "vent1", "command" = "power", "val" = "1"), ui), TRUE, "air alarm vent power: handled")
 	TEST_ASSERT_EQUAL(alarm.sent_target, "vent1", "air alarm vent power: sent to the vent")
 	TEST_ASSERT_EQUAL(alarm.sent_command["power"], 1, "air alarm vent power: the power key carries the value")

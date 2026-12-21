@@ -1,4 +1,4 @@
-// The pAI slot framework lives on /atom/movable, so a mining drone can host a card without the old destructive mind transfer.
+/// The pAI slot framework lives on /atom/movable, so a mining drone can host a card without the old destructive mind transfer.
 /datum/unit_test/pai_mining_drone
 	abstract_type = /datum/unit_test/pai_mining_drone
 	// The middle of the test area: open floor at least two tiles deep in every direction,
@@ -514,7 +514,7 @@
 	pilot.ClickOn(target, "")
 	TEST_ASSERT_EQUAL(target.health, start_health, "The slotted pAI made the mining drone attack a cow of its own faction.")
 
-// A drone that cannot push off in zero-g and a gravity-less floor, so the zero-g refusal is reachable in the test area.
+/// A drone that cannot push off in zero-g and a gravity-less floor, so the zero-g refusal is reachable in the test area.
 /mob/living/simple_animal/hostile/mining_drone/pai_move_no_gravity
 /mob/living/simple_animal/hostile/mining_drone/pai_move_no_gravity/Process_Spacemove(check_drift)
 	return FALSE

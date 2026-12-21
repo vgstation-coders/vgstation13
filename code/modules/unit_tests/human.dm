@@ -31,7 +31,7 @@
 
 	TEST_ASSERT_EQUAL(can_handcuff, FALSE, "A human with one arm was handcuffed.")
 
-// Limbs must keep a snapshot of their donor species, since the donor's species datum is hard-deleted with its mob.
+/// Limbs must keep a snapshot of their donor species, since the donor's species datum is hard-deleted with its mob.
 /datum/unit_test/human/head_reattach_keeps_species/start()
 	var/mob/living/carbon/human/donor = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
 	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Human")
@@ -124,7 +124,7 @@
 	test_human.clean_act(CLEANLINESS_WATER, ALL_LIMBS)
 	TEST_ASSERT_EQUAL(test_pen.cant_drop, FALSE, "Splashing the whole body did not unglue the held pen.")
 
-// A splash must clean worn items that cover no body part (or only flags like HIDETAIL) by the slot they are worn in; a suit covering another part is left alone.
+/// A splash must clean worn items that cover no body part (or only flags like HIDETAIL) by the slot they are worn in; a suit covering another part is left alone.
 /datum/unit_test/human/clean_act_uncovered_worn_items/start()
 	var/mob/living/carbon/human/test_human = allocate(/mob/living/carbon/human)
 	var/obj/item/clothing/head/kitty/test_ears = allocate(/obj/item/clothing/head/kitty)			//HIDETAIL, no HEAD/FACE bit

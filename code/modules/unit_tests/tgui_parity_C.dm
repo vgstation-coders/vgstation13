@@ -18,6 +18,7 @@
 	. = target.ui_act(action, params, ui)
 	usr = null
 
+/// Makes a human that can hold and wear things at the test turf.
 /datum/unit_test/proc/parity_human()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	return user
@@ -101,6 +102,7 @@
 		TEST_FAIL("requisition_status did not enable requisitioning")
 	SSsupply_shuttle.requisition = 0
 
+	// Screens are bounded to the three the template had.
 	parity_click(console, "screen", list("screen" = 2), user)
 	if(console.screen != 2)
 		TEST_FAIL("screen did not switch to the CentComm screen")
@@ -462,6 +464,7 @@
 	var/obj/item/device/law_planner/planner = allocate(/obj/item/device/law_planner)
 	user.put_in_hands(planner)
 
+	// One lowest-tier crime from every column.
 	var/list/crimes = list(
 		"assault" = 1,
 		"damage" = 1,
@@ -561,6 +564,7 @@
 		TEST_FAIL("freeform_edit_toggle did not unlock the editor")
 	parity_click(borg, "freeform_edit_toggle", null, borg)
 
+	// (Use laws from linked AI) only arms the flag; the next open applies it.
 	borg.state_laws_ui.use_laws_from_ai = FALSE
 	parity_click(borg, "reset_to_ai_laws", null, borg)
 	if(!borg.state_laws_ui.use_laws_from_ai || !isnull(borg.state_laws_ui.selected_laws))
@@ -669,6 +673,7 @@
 	if(tank.distribute_pressure != TANK_DEFAULT_RELEASE_PRESSURE)
 		TEST_FAIL("dist_p reset did not restore the default pressure")
 
+	// The valve needs something to connect to.
 	parity_click(tank, "stat", null, user)
 	if(!isnull(user.internal))
 		TEST_FAIL("the tank opened its valve with no mask connected")

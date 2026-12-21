@@ -15,7 +15,7 @@
 		// 2. Add it
 		keys_used[L.name] = L.key
 
-// Universal speak/understand cover languages missing from the languages list, so pickers and help pages must use the language helpers.
+/// Universal speak/understand cover languages missing from the languages list, so pickers and help pages must use the language helpers.
 /datum/unit_test/languages/universal_languages_cover_all_languages/start()
 	var/mob/living/test_mob = allocate(/mob/living)
 
@@ -93,7 +93,7 @@
 	test_mob.universal_speak = FALSE
 	TEST_ASSERT_EQUAL(test_mob.get_default_language(), known, "A mob that lost universal speak did not fall back to its init_language.")
 
-// Carbons override get_default_language(), so a human that loses a default granted through universal speak must fall back too.
+/// Carbons override get_default_language(), so a human that loses a default granted through universal speak must fall back too.
 /datum/unit_test/languages/human_default_language_falls_back_when_unspeakable/start()
 	var/mob/living/carbon/human/test_human = allocate(/mob/living/carbon/human)
 

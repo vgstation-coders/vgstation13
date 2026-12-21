@@ -1,4 +1,4 @@
-// Safety cap on the injection strength, applied where the value is stored.
+/// Safety cap on the injection strength, applied where the value is stored.
 #define AME_MAX_FUEL_INJECTION 100000
 
 /obj/machinery/power/am_control_unit
