@@ -20,9 +20,9 @@
 			for (const tab of ["boxes", "model", "problems"])
 				$(`tab-${tab}`).addEventListener("click", () => this.show(tab));
 			$("box-tools").append(
-				iconButton("plus", "Add a box", () => this.addBox(), { id: "add-box" }),
-				iconButton("copy", "Duplicate this box", () => this.duplicateBox(), { id: "duplicate-box" }),
-				iconButton("trash", "Delete this box (Delete)", () => this.deleteBox(), { id: "delete-box" }));
+				iconButton("plus", "Add box", () => this.addBox(), { id: "add-box" }),
+				iconButton("copy", "Duplicate box", () => this.duplicateBox(), { id: "duplicate-box" }),
+				iconButton("trash", "Delete box (Del)", () => this.deleteBox(), { id: "delete-box" }));
 			for (const field of FIELDS)
 				$(field.id).addEventListener("change", event => this.#setField(field, event.target.valueAsNumber));
 			$("box-number").addEventListener("change", event => this.#renumber(event.target.valueAsNumber));
@@ -73,7 +73,7 @@
 			if (!part)
 				return;
 			if (shown.parts.length === 1 && !shown.rest && !shown.fixed) {
-				toast("A model needs at least one box. Delete the model instead.");
+				toast("Can't delete the last box.");
 				return;
 			}
 			this.#editor.commit("delete a box", model.deleteBox(committed, selection.model, selection.number), { frame: 0 });
@@ -131,7 +131,7 @@
 			const groups = [{ title: file.name, items: items(doc, false) }];
 			if (otherFile)
 				groups.push({ title: otherFile.name, items: items(otherFile.doc, true) });
-			const picked = await I3D.picker.pick("What is this drawn on?", groups, bases.has(selection.model) && "It isn't an overlay");
+			const picked = await I3D.picker.pick("Drawn on", groups, bases.has(selection.model) && "Nothing");
 			if (picked === undefined)
 				return;
 			if (picked)
@@ -164,12 +164,12 @@
 			const levels = $("rest-levels").value.split(/[^0-9]+/).filter(Boolean).map(Number).sort((a, b) => a - b);
 			const left = $("rest-left").valueAsNumber, right = $("rest-right").valueAsNumber;
 			if (!levels.length || levels.at(-1) >= doc.height || !(left >= 0 && right > left && right <= doc.width)) {
-				toast(`Heights go from 0 to ${doc.height - 1}, and left to right from 0 to ${doc.width}.`);
+				toast(`Heights 0 to ${doc.height - 1}, from and to 0 to ${doc.width}.`);
 				this.#editor.refresh();
 				return;
 			}
 			if (levels.some((level, i) => i && level - levels[i - 1] < 2)) {
-				toast("Shelves need to be at least 2 pixels apart.");
+				toast("Shelves must be 2 pixels apart or more.");
 				this.#editor.refresh();
 				return;
 			}
@@ -196,7 +196,7 @@
 			const focused = chips.contains(document.activeElement);
 			chips.replaceChildren(...numbers.map(number => el("button.chip", {
 				type: "button", role: "option", "aria-selected": number === selection.number,
-				title: shown.parts.some(part => part.number === number) ? "" : "Only what it's drawn on has this box",
+				title: shown.parts.some(part => part.number === number) ? "" : "From the model it's drawn on",
 				onclick: () => this.#editor.select({ number, frame: 0 })
 			}, `Box ${number}`)));
 			if (focused)
@@ -223,7 +223,7 @@
 		#showModel(shown) {
 			const { bases, selection, otherFile, sprites, doc } = this.#editor;
 			const base = bases.get(selection.model);
-			$("drawn-on").textContent = base ? `${base.name || "(no name)"}${base.isOther ? `, in ${otherFile.name}` : ""}` : "Nothing: it's a model of its own";
+			$("drawn-on").textContent = base ? `${base.name || "(no name)"}${base.isOther ? `, in ${otherFile.name}` : ""}` : "Nothing";
 
 			const sprite = sprites?.doc.states.find(state => state.name === shown.name);
 			$("fixed").checked = Boolean(shown.fixed);
@@ -234,14 +234,12 @@
 			$("rest-kind").value = !rest ? "nothing" : isShelves ? "shelves" : "bed";
 			$("rest-fields").hidden = !rest;
 			if (rest) {
-				$("rest-levels-label").textContent = isShelves ? "Heights of the shelves" : "Height";
+				$("rest-levels-label").textContent = isShelves ? "Shelf heights" : "Height";
 				$("rest-levels").value = rest.levels.join(", ");
 				$("rest-left").value = rest.left;
 				$("rest-right").value = rest.right;
 				$("rest-left").max = $("rest-right").max = doc.width;
 			}
-			$("rest-note").textContent = !rest ? "" : isShelves
-				? "Things put on it stand on the shelf nearest their height." : "People who lie down on its tile lie this high up. Bedsheets do too.";
 		}
 
 		#showProblems(shown) {
@@ -259,8 +257,7 @@
 					this.#editor.select({ number, frame: 0, ...slot && { slot } });
 				}, { title: "Show where" }))));
 			$("no-problems").hidden = problems.length > 0;
-			$("no-problems").textContent = sprites ? "This model looks fine."
-				: "This model looks fine. Open the 2D icon too, to check that the model's name matches one of its states.";
+			$("no-problems").textContent = sprites ? "No problems." : "No problems. Open the 2D icon to check state names too.";
 		}
 	}
 

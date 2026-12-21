@@ -103,9 +103,9 @@
 			const isMany = ticked.size > 1;
 			nameField.hidden = isMany;
 			several.hidden = !isMany;
-			several.replaceChildren(`${ticked.size} models, with the same front and depth`,
+			several.replaceChildren(`${ticked.size} models`,
 				el("div.chips", {}, ...[...ticked].map(each => button(each.name || "(no name)", () => choose(each),
-					{ className: "chip", "aria-pressed": each === state, title: "Show this one" }))));
+					{ className: "chip", "aria-pressed": each === state }))));
 
 			const more = state && !models.has(state.name) ? sprite.findRelated(states, state, width, height).filter(each => !ticked.has(each) && !models.has(each.name)) : [];
 			related.hidden = !more.length;
@@ -124,7 +124,7 @@
 				return model.checkName(doc, name.value);
 			const names = [...ticked].map(each => each.name);
 			return names.map(each => model.checkName(doc, each)).find(Boolean) ??
-				(new Set(names).size < names.length ? "Two of these icon states have the same name. Untick one." : null);
+				(new Set(names).size < names.length ? "Two have the same name. Untick one." : null);
 		};
 
 		// Each edge of the front can be dragged
@@ -166,16 +166,16 @@
 		const { models } = model.index(doc);
 		const items = states.map(each => ({ name: each.name, state: each })).sort((a, b) => models.has(a.name) - models.has(b.name));
 		const tiles = el("div.grid");
-		const search = el("input", { type: "search", placeholder: "Search by name", "aria-label": "Search by name", autocomplete: "off" });
+		const search = el("input", { type: "search", placeholder: "Search", "aria-label": "Search", autocomplete: "off" });
 		const showTiles = () => I3D.picker.fillList(tiles, items, search.value, item => {
 			const isDone = models.has(item.name);
 			const tile = el("button.tile", {
-				type: "button", title: isDone ? `${item.name} (has a model already)` : item.name, "aria-selected": item.state === state,
+				type: "button", title: isDone ? `${item.name} (has a model)` : item.name, "aria-selected": item.state === state,
 				onclick: () => choose(item.state)
 			}, I3D.picker.lazyPicture(() => ({ pixels: item.state.images[0], width, height })), el("span", {}, item.name || "(no name)"));
 			tile.classList.toggle("is-done", isDone);
 			const box = el("input", {
-				type: "checkbox", checked: ticked.has(item.state), hidden: isDone, title: "Make this one too, with the same front and depth",
+				type: "checkbox", checked: ticked.has(item.state), hidden: isDone, title: "Also make",
 				"aria-label": `Also make ${item.name}`, onchange: () => tick(item.state, box.checked)
 			});
 			return Object.assign(el("div.choice", {}, tile, box), { state: item.state, tile, box });
@@ -187,20 +187,20 @@
 		});
 
 		const fromSprite = el("div", {},
-			el("p", {}, "Drag the edges around just the front. Leave out any top or side that's drawn on the icon."), picture);
+			el("p", {}, "Drag the edges to frame just the front."), picture);
 		const related = el("button.link", { type: "button" });
 		const several = el("div");
-		const nameField = el("label.field", { htmlFor: "new-name" }, "Name of the icon state", name);
+		const nameField = el("label.field", { htmlFor: "new-name" }, "Icon state", name);
 		const source = states.length
-			? el("div.new-source", {}, el("h3", {}, `Icon states in ${sprites.name}`), search, el("div.scroll", {}, tiles), related,
-				el("button", { type: "button", onclick: () => choose(null) }, "Use a plain box instead"))
-			: el("div.new-source", {}, el("p", {}, !sprites ? "Open the 2D icon first to make a model from its art. This makes a plain box."
-				: "The 2D icon's states aren't the same size as this file's, so this makes a plain box."));
+			? el("div.new-source", {}, el("h3", {}, sprites.name), search, el("div.scroll", {}, tiles), related,
+				el("button", { type: "button", onclick: () => choose(null) }, "Plain box"))
+			: el("div.new-source", {}, el("p", {}, !sprites ? "No 2D icon open, so this makes a plain box."
+				: "The 2D icon's size doesn't match, so this makes a plain box."));
 		showTiles();
 
 		const asked = ask("New model", [el("div.new-model", {}, source, fromSprite, el("div.new-settings", {},
 			result, nameField, several,
-			el("label.field", { htmlFor: "new-depth" }, "Depth, in pixels", depth)))], {
+			el("label.field", { htmlFor: "new-depth" }, "Depth", depth)))], {
 			accept: "Add", className: "wide",
 			check
 		});

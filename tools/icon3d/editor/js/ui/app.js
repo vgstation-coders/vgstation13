@@ -13,15 +13,15 @@
 
 	const SHORTCUTS = [
 		["Files", [["Ctrl+O", "Open"], ["Ctrl+S", "Save"], ["Ctrl+Z", "Undo"], ["Ctrl+Y", "Redo"]]],
-		["3D view", [["1, 2, 3", "Move, resize, paint"], ["G", "The game's camera"], ["0", "Fit the model in the view"], ["P", "Play or pause"],
-			["Arrow keys", "Move the box left, right, up or down"], ["Page Up, Page Down", "Move the box back or forward"], ["Delete", "Delete the box"]]],
-		["Painting", [["B, E, F, I", "Pencil, eraser, fill, pick a color"], ["L, R, S", "Line, rectangle, select"], ["H, V", "Mirror"],
-			["Right click", "Erase"], ["Alt and click", "Pick a color"], ["Ctrl+A", "Select the whole side"], ["Ctrl+C, X, V", "Copy, cut, paste"],
-			["Arrow keys", "Move what's selected"], ["Delete", "Erase what's selected"], ["Esc", "Select nothing"]]]
+		["3D view", [["1, 2, 3", "Move, resize, paint"], ["G", "Game view"], ["0", "Fit"], ["P", "Play or pause"],
+			["Arrow keys", "Move box"], ["Page Up, Page Down", "Move box back, forward"], ["Delete", "Delete box"]]],
+		["Painting", [["B, E, F, I", "Pencil, eraser, fill, picker"], ["L, R, S", "Line, rectangle, select"], ["H, V", "Mirror"],
+			["Right click", "Erase"], ["Alt and click", "Picker"], ["Ctrl+A", "Select all"], ["Ctrl+C, X, V", "Copy, cut, paste"],
+			["Arrow keys", "Move selection"], ["Delete", "Erase selection"], ["Esc", "Deselect"]]]
 	];
 
 	function showShortcuts() {
-		ask("Keyboard shortcuts", [el("div.shortcuts", {}, ...SHORTCUTS.map(([title, keys]) => el("section", {}, el("h3", {}, title),
+		ask("Shortcuts", [el("div.shortcuts", {}, ...SHORTCUTS.map(([title, keys]) => el("section", {}, el("h3", {}, title),
 			el("dl", {}, ...keys.flatMap(([key, what]) => [el("dt", {}, key), el("dd", {}, what)])))))],
 		{ accept: null, cancel: "Close", className: "wide" });
 	}
@@ -49,8 +49,8 @@
 			$("save").disabled = $("save-as").disabled = !doc;
 			$("file-name").textContent = file.name;
 			$("unsaved").hidden = !isDirty;
-			$("sprite-name").textContent = sprites ? `with ${sprites.name}` : "without its 2D icon: open that too";
-			$("other-file").textContent = otherFile ? `Other file: ${otherFile.name}` : "Use models from another file…";
+			$("sprite-name").textContent = sprites ? `with ${sprites.name}` : "(no 2D icon)";
+			$("other-file").textContent = otherFile ? `Other file: ${otherFile.name}` : "Other file…";
 			document.title = doc ? `${isDirty ? "• " : ""}${file.name} - Flatpack` : "Flatpack";
 			for (const [id, label, name] of [["undo", editor.undoLabel, "Undo"], ["redo", editor.redoLabel, "Redo"]]) {
 				$(id).disabled = !label;
@@ -58,7 +58,7 @@
 			}
 			$("no-model").hidden = !doc || Boolean(editor.model);
 			$("notice").hidden = !doc || !file.isNew || Boolean(file.isOnlyOne);
-			$("notice-text").textContent = `If there's a ${file.name} beside the icon already, open it too, to add to it instead of replacing it.`;
+			$("notice-text").textContent = `Is there a ${file.name} already? Open it to keep its models.`;
 			$("notice-open").textContent = `Open ${file.name}…`;
 		}
 	});

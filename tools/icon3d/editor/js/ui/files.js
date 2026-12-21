@@ -94,7 +94,7 @@
 				const bytes = new Uint8Array(await file.arrayBuffer());
 				return { name: file.name, handle, lastModified: file.lastModified, bytes, doc: await I3D.dmi.read(bytes) };
 			} catch (error) {
-				await tell(`${file.name} can't be opened`, error.message);
+				await tell(`Can't open ${file.name}`, error.message);
 				return null;
 			}
 		}
@@ -103,7 +103,7 @@
 		async take(files) {
 			const known = files.filter(({ file }) => /\.(dmi|png)$/i.test(file.name));
 			if (files.length && !known.length) {
-				await tell("These files can't be opened", "Open a .3d.dmi, the .dmi it's for, or both.");
+				await tell("Can't open these", "Open .dmi or .3d.dmi files.");
 				return;
 			}
 			document.body.classList.add("is-busy");
@@ -136,12 +136,12 @@
 			const { different } = I3D.merge.compare(committed, file.doc);
 			if (different.length) {
 				const answer = await ask(`Add your new models to ${file.name}?`,
-					[paragraph(`It has its own ${listNames(different)}. Yours will be used instead, unless you rename yours first.`)], { accept: "Add mine" });
+					[paragraph(`Both have ${listNames(different)}. Yours are kept.`)], { accept: "Add mine" });
 				if (answer !== "ok")
 					return false;
 			}
 			this.#editor.rebase(doc => I3D.merge.add(doc, file.doc), file.doc, file);
-			toast(`Added your new models to ${file.name}. Save to keep them.`);
+			toast(`Added to ${file.name}. Save to keep it.`);
 			return true;
 		}
 
@@ -150,8 +150,8 @@
 			const isFor = doc && name3D(file.name).toLowerCase() === this.#editor.file.name.toLowerCase();
 			if (doc && !isFor) {
 				const answer = await ask(`Use ${file.name}?`, [
-					el("p", {}, `It isn't the 2D icon of ${this.#editor.file.name}, going by its name.`)
-				], { accept: `Use it for ${this.#editor.file.name}`, other: { text: "Start a new 3D file for it", value: "new" } });
+					el("p", {}, `Its name doesn't match ${this.#editor.file.name}.`)
+				], { accept: "Use it", other: { text: "New 3D file", value: "new" } });
 				if (!answer || (answer === "new" && !await this.letGo()))
 					return;
 				if (answer === "new")
@@ -162,8 +162,7 @@
 			this.#editor.sprites = { name: file.name, handle: file.handle, doc: file.doc };
 			const { width, height } = this.#editor.doc;
 			if (!isSameSize(file.doc, this.#editor.doc)) {
-				await tell("The icons aren't the same size", `${file.name} has icons of ${file.doc.width} by ${file.doc.height} pixels, and ` +
-					`${this.#editor.file.name} ${width} by ${height}. Each 3D texture has to be as large as the 2D icon.`);
+				await tell("Sizes don't match", `${file.name} is ${file.doc.width}×${file.doc.height}, ${this.#editor.file.name} is ${width}×${height}.`);
 			}
 		}
 
@@ -183,7 +182,7 @@
 			const { isDirty, file } = this.#editor;
 			if (!isDirty)
 				return true;
-			const answer = await ask(`Save ${file.name} first?`, [el("p", {}, "It has changes that aren't saved.")],
+			const answer = await ask(`Save ${file.name} first?`, [],
 				{ accept: "Save", other: { text: "Don't save", value: "drop" } });
 			return answer === "drop" || (answer === "ok" && await this.save());
 		}
@@ -195,7 +194,7 @@
 			if (!file)
 				return;
 			this.#editor.otherFile = { name: file.name, doc: file.doc };
-			toast(`Now pick a model of ${file.name} under Drawn on.`);
+			toast(`Opened ${file.name}. Pick a model under Drawn on.`);
 			this.#editor.refresh();
 		}
 
@@ -209,7 +208,7 @@
 			if (!file.handle)
 				return this.saveAs();
 			if (committed === saved) {
-				toast("There's nothing to save.");
+				toast("Nothing to save.");
 				return true;
 			}
 			return this.#saveInPlace();
@@ -220,16 +219,15 @@
 			try {
 				const now = await file.handle.getFile();
 				if (now.lastModified !== file.lastModified) {
-					const answer = await ask(`${file.name} was changed by something else`,
-						[paragraph("It isn't the file you opened any more. Saving replaces what it has now.")],
-						{ accept: "Save as another file", other: { text: "Replace it", value: "replace" } });
+					const answer = await ask(`${file.name} changed on disk`, [],
+						{ accept: "Save as…", other: { text: "Overwrite", value: "replace" } });
 					if (answer !== "replace")
 						return answer === "ok" && this.saveAs();
 				}
 				this.#editor.markSaved(committed, await this.#writeTo(file.handle, committed));
 				return true;
 			} catch (error) {
-				await tell("It couldn't be saved", `${error.message}\nUse Save as to save it somewhere else.`);
+				await tell("Couldn't save", `${error.message}\nTry Save as.`);
 				return false;
 			}
 		}
@@ -243,10 +241,10 @@
 
 			const input = el("input", { type: "text", value: file.name, autocomplete: "off", spellcheck: false });
 			const answer = await ask("Save as", [el("label.field", {}, "Name", input),
-				paragraph("Next, pick the folder that the 2D icon is in. If there's a file by this name there, you can add your models to it.")], {
-				accept: "Pick the folder…",
-				check: () => !is3D(input.value) ? "The name has to end in .3d.dmi for the game to use it."
-					: /[\\/:*?"<>|\x00-\x1F]/.test(input.value) ? "A file's name can't have any of these: \\ / : * ? \" < > |" : null
+				paragraph("Then pick the 2D icon's folder.")], {
+				accept: "Pick folder…",
+				check: () => !is3D(input.value) ? "It has to end in .3d.dmi."
+					: /[\\/:*?"<>|\x00-\x1F]/.test(input.value) ? "It can't have any of these: \\ / : * ? \" < > |" : null
 			});
 			if (answer !== "ok")
 				return false;
@@ -255,7 +253,7 @@
 				return await this.#saveIn(folder, input.value);
 			} catch (error) {
 				if (error.name !== "AbortError")
-					await tell("It couldn't be saved", error.message);
+					await tell("Couldn't save", error.message);
 				return false;
 			}
 		}
@@ -294,7 +292,7 @@
 		 */
 		async #askToReplace(there) {
 			const { committed } = this.#editor;
-			const replace = { text: "Replace the whole file", value: "replace" };
+			const replace = { text: "Replace it", value: "replace" };
 			const onlyReplace = async text => await ask(`There's already a ${there.name}`, [paragraph(text)], { accept: null, other: replace }) === "replace"
 				? { addTo: null } : null;
 
@@ -306,20 +304,19 @@
 					throw new Error("The file is too large.");
 				doc = await I3D.dmi.read(new Uint8Array(await there.arrayBuffer()));
 			} catch (error) {
-				return onlyReplace(`It can't be read, so your models can't be added to it. ${error.message}`);
+				return onlyReplace(`It can't be read, so it can only be replaced. ${error.message}`);
 			}
 			if (!isSameSize(doc, committed)) {
-				return onlyReplace(`Its icons are ${doc.width} by ${doc.height} pixels and yours are ${committed.width} by ${committed.height}, ` +
-					`so your models can't be added to it. It has ${count(I3D.model.index(doc).models.size, "model")}.`);
+				return onlyReplace(`It's ${doc.width}×${doc.height} with ${count(I3D.model.index(doc).models.size, "model")}. ` +
+					`Yours is ${committed.width}×${committed.height}, so it can only be replaced.`);
 			}
 
 			const { models, states, different } = I3D.merge.compare(committed, doc);
-			const others = [models.length && count(models.length, "model"), states.length && count(states.length, "other state")].filter(Boolean);
-			const both = different.length ? paragraph(`It has its own ${listNames(different)}. Yours will be used instead.`) : null;
-			if (others.length) {
+			const both = different.length ? paragraph(`Both have ${listNames(different)}. Yours are kept.`) : null;
+			if (models.length || states.length) {
 				const answer = await ask(`There's already a ${there.name}`, [
-					paragraph(`It has ${others.join(" and ")} that yours doesn't: ${listNames([...models, ...states])}. Replacing it deletes them.`), both
-				].filter(Boolean), { accept: "Add mine to it", other: replace });
+					paragraph(`Only it has ${listNames([...models, ...states])}. Replacing it deletes them.`), both
+				].filter(Boolean), { accept: "Add mine", other: replace });
 				return answer === "ok" ? { addTo: doc } : answer === "replace" ? { addTo: null } : null;
 			}
 			if (both && await ask(`There's already a ${there.name}`, [both], { accept: "Save mine" }) !== "ok")
@@ -347,10 +344,8 @@
 		async download() {
 			const { committed, file } = this.#editor;
 			if (file.isNew && !file.isOnlyOne) {
-				const answer = await ask(`Is there a ${file.name} already?`, [
-					paragraph("This browser can only download files, so the editor can't look in the icon's folder."),
-					paragraph(`If there's a ${file.name} there, putting this one over it deletes the models in it. Open it first, and your new models are added to it.`)
-				], { accept: "Open it…", other: { text: "There isn't one, download", value: "none" } });
+				const answer = await ask(`Is there a ${file.name} already?`, [paragraph("Open it first to keep its models.")],
+					{ accept: "Open it…", other: { text: "No, download", value: "none" } });
 				if (answer === "ok")
 					await this.open();
 				if (answer !== "none")
@@ -361,7 +356,7 @@
 			link.click();
 			setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 			this.#editor.markSaved(committed, { ...file, bytes, isNew: false });
-			toast(`Downloaded ${file.name}. Put it beside the 2D icon.`);
+			toast(`Downloaded ${file.name}.`);
 			return true;
 		}
 	}

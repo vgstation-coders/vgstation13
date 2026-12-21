@@ -16,9 +16,9 @@
 			$("model-search").addEventListener("input", () => { this.#shown = null; this.render(); });
 			$("model-tools").append(
 				button("New model", () => this.create(), { primary: true, id: "new-model" }),
-				iconButton("rename", "Rename this model", () => this.rename(), { id: "rename-model" }),
-				iconButton("copy", "Duplicate this model", () => this.duplicate(), { id: "duplicate-model" }),
-				iconButton("trash", "Delete this model", () => this.remove(), { id: "delete-model" }));
+				iconButton("rename", "Rename", () => this.rename(), { id: "rename-model" }),
+				iconButton("copy", "Duplicate", () => this.duplicate(), { id: "duplicate-model" }),
+				iconButton("trash", "Delete", () => this.remove(), { id: "delete-model" }));
 			$("models").addEventListener("keydown", event => this.#step(event));
 		}
 
@@ -32,7 +32,7 @@
 
 		async rename() {
 			const { committed, selection } = this.#editor;
-			const name = await this.#askFreeName("Rename the model", selection.model, selection.model);
+			const name = await this.#askFreeName("Rename model", selection.model, selection.model);
 			if (name === null || name === selection.model)
 				return;
 			const base = this.#editor.bases.get(selection.model);
@@ -43,13 +43,13 @@
 
 		async duplicate() {
 			const { committed, selection } = this.#editor;
-			const name = await this.#askFreeName("Duplicate the model", `${selection.model}-copy`);
+			const name = await this.#askFreeName("Duplicate model", `${selection.model}-copy`);
 			if (name !== null)
 				this.#editor.commit("duplicate a model", model.duplicateModel(committed, selection.model, name), { model: name });
 		}
 
 		#askFreeName(title, value, except = null) {
-			return askName(title, "Name of the 2D icon state it's for", value, name => model.checkName(this.#editor.doc, name, except));
+			return askName(title, "Icon state", value, name => model.checkName(this.#editor.doc, name, except));
 		}
 
 		remove() {
@@ -57,7 +57,7 @@
 			const names = [...model.index(committed).models.keys()];
 			const at = names.indexOf(selection.model);
 			this.#editor.commit("delete a model", model.deleteModel(committed, selection.model), { model: names[at + 1] ?? names[at - 1] ?? null });
-			toast(`Deleted ${selection.model || "the model without a name"}.`, { text: "Undo", run: () => this.#editor.undo() });
+			toast(`Deleted ${selection.model || "(no name)"}.`, { text: "Undo", run: () => this.#editor.undo() });
 		}
 
 		#step(event) {
@@ -116,9 +116,9 @@
 			}
 
 			$("other-states").hidden = !others.length;
-			$("other-states").textContent = others.length === 1 ? "1 other state, kept as it is" : `${others.length} other states, kept as they are`;
-			$("other-states").onclick = () => tell("States that aren't part of a model",
-				"These are in the file, but the 3D view doesn't use them. They're saved as they are.\n" + others.map(({ name }) => name || "(no name)").join("\n"));
+			$("other-states").textContent = others.length === 1 ? "1 other state" : `${others.length} other states`;
+			$("other-states").onclick = () => tell("Other states",
+				"Not used in 3D, and kept as they are.\n" + others.map(({ name }) => name || "(no name)").join("\n"));
 		}
 
 		#makeRow(name) {

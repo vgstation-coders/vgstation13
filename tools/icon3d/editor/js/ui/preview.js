@@ -37,17 +37,17 @@
 		constructor(editor, painter) {
 			this.#editor = editor;
 			this.#painter = painter;
-			const tools = [["move", "move", "Move the box (1)"], ["resize", "resize", "Resize the box (2)"], ["paint", "pencil", "Paint on the model (3)"]];
+			const tools = [["move", "move", "Move (1)"], ["resize", "resize", "Resize (2)"], ["paint", "pencil", "Paint (3)"]];
 			$("preview-modes").append(...tools.map(([mode, icon, title]) =>
 				iconButton(icon, title, () => this.setMode(mode), { id: `mode-${mode}` })));
 			$("preview-views").append(
-				iconButton("turnLeft", "Turn the camera left", () => this.#turn(-1)),
-				button("Game view", () => this.gameView(), { id: "game-view", title: "See it at the angle of the game's camera (G)" }),
-				iconButton("turnRight", "Turn the camera right", () => this.#turn(1)),
-				iconButton("fit", "Fit the model in the view (0)", () => this.fit()));
+				iconButton("turnLeft", "Turn left", () => this.#turn(-1)),
+				button("Game view", () => this.gameView(), { id: "game-view", title: "Game camera (G)" }),
+				iconButton("turnRight", "Turn right", () => this.#turn(1)),
+				iconButton("fit", "Fit (0)", () => this.fit()));
 			$("preview-extras").append(
-				button("Overlay…", () => this.#pickOverlay(), { id: "show-overlay", title: "See a screen, light or panel on top of the model" }),
-				iconButton("pause", "Pause the animation (P)", () => this.togglePlay(), { id: "play" }));
+				button("Overlay…", () => this.#pickOverlay(), { id: "show-overlay", title: "Show an overlay" }),
+				iconButton("pause", "Pause (P)", () => this.togglePlay(), { id: "play" }));
 
 			const canvas = this.#canvas;
 			canvas.addEventListener("pointerdown", event => this.#press(event));
@@ -152,15 +152,15 @@
 		async #pickOverlay() {
 			const { doc, sprites, otherFile, selection } = this.#editor;
 			const groups = [{
-				title: `3D models in ${this.#editor.file.name}`,
+				title: this.#editor.file.name,
 				items: [...model.index(doc).models.values()].filter(({ name }) => name !== selection.model)
 					.map(shown => ({ name: shown.name, model: shown, doc }))
 			}];
 			if (otherFile)
-				groups.push({ title: `3D models in ${otherFile.name}`, items: [...model.index(otherFile.doc).models.values()].map(shown => ({ name: shown.name, model: shown, doc: otherFile.doc })) });
+				groups.push({ title: otherFile.name, items: [...model.index(otherFile.doc).models.values()].map(shown => ({ name: shown.name, model: shown, doc: otherFile.doc })) });
 			if (sprites)
-				groups.push({ title: `2D icons in ${sprites.name}, painted on the front`, items: sprites.doc.states.map(state => ({ name: state.name, image: state.images[0], doc: sprites.doc })) });
-			const picked = await I3D.picker.pick("Show on top of the model", groups, this.#overlay && "No overlay");
+				groups.push({ title: `${sprites.name} (2D, on the front)`, items: sprites.doc.states.map(state => ({ name: state.name, image: state.images[0], doc: sprites.doc })) });
+			const picked = await I3D.picker.pick("Overlay", groups, this.#overlay && "None");
 			if (picked === undefined)
 				return;
 			this.#overlay = picked;
@@ -529,7 +529,6 @@
 		}
 
 		#showControls() {
-			const { basePart, part } = this.#editor;
 			for (const mode of ["move", "resize", "paint"])
 				$(`mode-${mode}`).setAttribute("aria-pressed", this.mode === mode);
 			$("game-view").setAttribute("aria-pressed", this.#isGameView);
@@ -537,23 +536,17 @@
 			$("show-overlay").setAttribute("aria-pressed", Boolean(this.#overlay));
 			const play = $("play");
 			play.hidden = !this.#isAnimated;
-			const title = this.#isPlaying ? "Pause the animation (P)" : "Play the animation (P)";
+			const title = this.#isPlaying ? "Pause (P)" : "Play (P)";
 			if (play.title !== title) {
 				play.title = title;
 				play.setAttribute("aria-label", title);
 				play.replaceChildren(I3D.dom.icon(this.#isPlaying ? "pause" : "play"));
 			}
 
-			let hint = "Drag to turn the view, scroll to zoom.";
+			let hint = "";
 			if (this.#drag?.kind === "handle") {
 				const { x0, x1, y0, y1, z0, z1 } = this.#editor.box;
 				hint = `${x1 - x0} wide, ${y1 - y0} deep, ${z1 - z0} high`;
-			} else if (this.mode !== "paint" && basePart) {
-				hint = "An overlay's boxes are those of what it's drawn on.";
-			} else if (this.mode !== "paint" && part) {
-				hint = `Drag ${this.mode === "move" ? "an arrow to move" : "a square to resize"} the box, or anywhere else to turn the view.`;
-			} else if (this.mode === "paint") {
-				hint = "Draw on the model, or drag beside it to turn the view.";
 			}
 			$("preview-hint").textContent = hint;
 			$("game-view").textContent = this.#isGameView ? `Game view, ${HEADINGS[this.#camera.yaw / 90]}` : "Game view";

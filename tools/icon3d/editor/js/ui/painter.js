@@ -7,8 +7,8 @@
 	const SLOT_TITLES = { front: "Front", left: "Left", right: "Right", back: "Back", top: "Top" };
 	const TOOLS = [
 		["pencil", "pencil", "Pencil (B)"], ["eraser", "eraser", "Eraser (E)"], ["fill", "fill", "Fill (F)"],
-		["picker", "picker", "Pick a color (I, or hold Alt)"], ["line", "line", "Line (L)"],
-		["rectangle", "rectangle", "Rectangle (R). Hold Shift to fill it."], ["select", "select", "Select and move (S)"]
+		["picker", "picker", "Picker (I, or hold Alt)"], ["line", "line", "Line (L)"],
+		["rectangle", "rectangle", "Rectangle (R, Shift fills)"], ["select", "select", "Select (S)"]
 	];
 
 	const toHex = color => "#" + color.slice(0, 3).map(value => value.toString(16).padStart(2, "0")).join("");
@@ -35,10 +35,10 @@
 				$("slots").append(el("button", { type: "button", role: "tab", id: `slot-${slot}`, onclick: () => editor.select({ slot, frame: 0 }) }, SLOT_TITLES[slot]));
 			$("tools").append(...TOOLS.map(([tool, icon, title]) => iconButton(icon, title, () => this.setTool(tool), { id: `tool-${tool}` })),
 				el("span.gap"),
-				iconButton("flipX", "Mirror left to right (H)", () => this.flip(false)),
-				iconButton("flipY", "Mirror top to bottom (V)", () => this.flip(true)),
-				iconButton("copy", "Copy this side, or what's selected (Ctrl+C)", () => this.copy()),
-				iconButton("paste", "Paste onto this side (Ctrl+V)", () => this.paste()));
+				iconButton("flipX", "Flip horizontally (H)", () => this.flip(false)),
+				iconButton("flipY", "Flip vertically (V)", () => this.flip(true)),
+				iconButton("copy", "Copy (Ctrl+C)", () => this.copy()),
+				iconButton("paste", "Paste (Ctrl+V)", () => this.paste()));
 			$("color").addEventListener("input", event => this.#setColor([...fromHex(event.target.value), this.color[3]]));
 			$("opacity").addEventListener("input", event => this.#setColor([...this.color.slice(0, 3), Math.round(event.target.value * 2.55)]));
 			$("share-sides").addEventListener("change", event => this.#shareSides(event.target.checked));
@@ -118,13 +118,13 @@
 			const { committed, selection, box, onBox } = this.#editor;
 			const doc = model.removeSide(committed, selection.model, selection.number, selection.slot);
 			if (doc === committed) {
-				toast("This is the box's only side. Delete the box instead.");
+				toast("Can't remove the last side.");
 				return;
 			}
 			this.#editor.commit("remove a side", doc, { frame: 0 });
 			const now = this.#editor.box;
 			if (!onBox && Object.keys(box).some(key => box[key] !== now[key]))
-				toast("Nothing else says how large the box is this way, so it's as large as the tile now.", { text: "Undo", run: () => this.#editor.undo() });
+				toast("The box fills the tile this way now.", { text: "Undo", run: () => this.#editor.undo() });
 		}
 
 		// ---- Edits of the whole side, or of what's selected ----
@@ -147,7 +147,7 @@
 			if (!side)
 				return;
 			this.#clipboard = paint.cut(side, this.#area ?? { x: 0, y: 0, width: side.width, height: side.height });
-			toast(this.#area ? "Copied what's selected." : "Copied this side. Go to another one and paste it.");
+			toast("Copied.");
 		}
 
 		cut() {
@@ -162,7 +162,7 @@
 			if (!side)
 				return;
 			if (!this.#clipboard) {
-				toast("Copy a side, or part of one, first.");
+				toast("Nothing to paste.");
 				return;
 			}
 			this.setTool("select");
@@ -391,7 +391,7 @@
 				const isOwn = part && model.faceOf(part, slot);
 				tab.setAttribute("aria-selected", slot === selection.slot);
 				tab.classList.toggle("is-automatic", !isOwn);
-				tab.title = isOwn ? "" : this.#editor.basePart ? "This overlay has nothing here" : "Filled in by the game";
+				tab.title = isOwn ? "" : this.#editor.basePart ? "Empty" : "Filled in by the game";
 			}
 			for (const [tool] of TOOLS)
 				$(`tool-${tool}`).setAttribute("aria-pressed", this.tool === tool);
@@ -477,14 +477,14 @@
 			const isOwn = Boolean(this.#face);
 			const note = $("side-note");
 			const isSide = slot === "left" || slot === "right";
-			note.replaceChildren(el("span", {}, `${side.width} by ${side.height} pixels.`));
+			note.replaceChildren(el("span", {}, `${side.width}×${side.height}`));
 			if (!isOwn) {
-				note.append(el("span", {}, basePart ? " The overlay has nothing here. Draw to add something." : " Filled in by the game. Draw to make it your own."));
+				note.append(el("span", {}, basePart ? "Empty" : "Filled in by the game"));
 				if (!basePart)
-					note.append(button("Make it my own", () => this.own()));
+					note.append(button("Override", () => this.own(), { title: "Copy what the game fills in, to edit it" }));
 			} else {
-				note.append(button(basePart ? "Remove" : "Let the game fill it in", () => this.#disown(), {
-					title: basePart ? "Take this side off the overlay" : "Remove this side's art, and have the game fill it in from the others"
+				note.append(button(basePart ? "Remove" : "Reset", () => this.#disown(), {
+					title: basePart ? "Take this side off the overlay" : "Let the game fill it in"
 				}));
 			}
 			$("share-sides-field").hidden = !isSide || !part || !(part.faces.side || part.faces.left || part.faces.right);
@@ -531,18 +531,18 @@
 						onclick: () => { I3D.app.preview.pause(); this.#editor.select({ frame: i }); }
 					}, canvas),
 					el("input", {
-						type: "number", min: 0.1, step: 0.5, value: state.delay?.[i] ?? 1, title: "How long it shows, in tenths of a second",
-						"aria-label": `Time of frame ${i + 1}, in tenths of a second`, onchange: event => this.#setDelay(i, event.target.value)
+						type: "number", min: 0.1, step: 0.5, value: state.delay?.[i] ?? 1, title: "Delay, in ds",
+						"aria-label": `Frame ${i + 1} delay`, onchange: event => this.#setDelay(i, event.target.value)
 					})));
 			}
 			const { frame } = selection;
 			strip.replaceChildren(
 				el("div.frame-list", {}, ...items),
 				el("div.frame-tools", {},
-					button(isAnimated ? "Add frame" : "Animate this side", () => { I3D.app.preview.pause(); this.addFrame(); }, { title: "Add a copy of this frame after it" }),
-					isAnimated && iconButton("left", "Move the frame earlier", () => this.#moveFrame(-1), { disabled: frame === 0 }),
-					isAnimated && iconButton("right", "Move the frame later", () => this.#moveFrame(1), { disabled: frame === state.frames - 1 }),
-					isAnimated && iconButton("trash", "Delete the frame", () => this.#deleteFrame())));
+					button(isAnimated ? "Add frame" : "Animate", () => { I3D.app.preview.pause(); this.addFrame(); }),
+					isAnimated && iconButton("left", "Move earlier", () => this.#moveFrame(-1), { disabled: frame === 0 }),
+					isAnimated && iconButton("right", "Move later", () => this.#moveFrame(1), { disabled: frame === state.frames - 1 }),
+					isAnimated && iconButton("trash", "Delete frame", () => this.#deleteFrame())));
 		}
 	}
 

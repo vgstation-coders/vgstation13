@@ -172,8 +172,7 @@ header h1 { margin-inline-end: 10px; }
 #box-locked { margin-top: 8px; }
 #box-fields { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 8px 0 0; padding: 0; border: 0; }
 .numbers { display: grid; grid-template-columns: auto 64px 64px; align-items: center; gap: 4px 8px; }
-.options { flex: 1; min-width: 200px; }
-.options p { margin-bottom: 6px; font-size: 13px; }
+.options { display: grid; flex: 1; align-content: start; justify-items: start; gap: 10px; min-width: 200px; }
 
 .setting { display: grid; grid-template-columns: 76px 1fr; gap: 8px; margin-bottom: 10px; }
 .setting p { font-size: 13px; }

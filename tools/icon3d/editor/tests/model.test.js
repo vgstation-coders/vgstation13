@@ -262,13 +262,13 @@ test("mistakes are found", () => {
 	const texts = (doc, options) => checks.checkModel(doc, model.getModel(doc, "m"), options).map(({ text }) => text).join("\n");
 	const { doc } = model.addBox(makeDoc(), "m", makeBox(4, 4, 20, 20, 0, 20));
 	assert.equal(texts(doc), "");
-	assert.match(texts(doc, { sprites: makeDoc(state("other", icon(0, 0, 9, 9))) }), /no state called "m"/);
+	assert.match(texts(doc, { sprites: makeDoc(state("other", icon(0, 0, 9, 9))) }), /no "m" state/);
 	assert.equal(texts(doc, { sprites: makeDoc(state("m", icon(0, 0, 9, 9))) }), "");
 	assert.match(texts(model.addBox(doc, "m", makeBox(10, 10, 30, 30, 10, 30)).doc), /Boxes 1 and 2 overlap/);
 	assert.match(texts(model.removeSide(model.addBox(doc, "m", makeBox(20, 4, 30, 20, 0, 9)).doc, "m", 2, "top")), /Box 2 has no top/);
 	assert.match(texts(makeDoc(state("m front", icon(4, 4, 28, 32)), state("m top", icon(8, 8, 20, 20)))), /narrower than its front/);
 	assert.match(texts(makeDoc(state("m front", icon(0, 0, 0, 0), icon(4, 4, 28, 32)), state("m top", icon(4, 8, 28, 20)))), /first frame of the front/);
-	assert.match(texts(makeDoc(state("m front3", icon(4, 4, 28, 32)))), /looks like an overlay/);
+	assert.match(texts(makeDoc(state("m front3", icon(4, 4, 28, 32)))), /Looks like an overlay/);
 });
 
 // ---- Drawing ----

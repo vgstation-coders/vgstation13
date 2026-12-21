@@ -11,11 +11,11 @@
 <body>
 	<header>
 		<h1>Flatpack</h1>
-		<button type="button" id="open" title="Open a .3d.dmi, its 2D .dmi, or both (Ctrl+O)">Open…</button>
+		<button type="button" id="open" title="Open (Ctrl+O)">Open…</button>
 		<button type="button" id="save" title="Save (Ctrl+S)" disabled>Save</button>
-		<button type="button" id="save-as" title="Save as another file" disabled>Save as…</button>
+		<button type="button" id="save-as" disabled>Save as…</button>
 		<div id="history" class="group"></div>
-		<p id="file" hidden><strong id="file-name"></strong> <span id="unsaved" title="It has changes that aren't saved">unsaved</span> <span id="sprite-name" class="quiet"></span></p>
+		<p id="file" hidden><strong id="file-name"></strong> <span id="unsaved">unsaved</span> <span id="sprite-name" class="quiet"></span></p>
 		<button type="button" id="help">Shortcuts</button>
 		<div id="notice" role="status" hidden>
 			<p id="notice-text"></p>
@@ -34,9 +34,9 @@
 	<main id="workspace" hidden>
 		<section id="sidebar" aria-label="Models">
 			<div id="model-tools" class="group"></div>
-			<input type="search" id="model-search" placeholder="Search models" aria-label="Search models" autocomplete="off">
+			<input type="search" id="model-search" placeholder="Search" aria-label="Search models" autocomplete="off">
 			<div id="models" role="listbox" aria-label="Models"></div>
-			<p id="no-models-found" class="quiet" hidden>No models by that name.</p>
+			<p id="no-models-found" class="quiet" hidden>No matches.</p>
 			<button type="button" id="other-states" class="link" hidden></button>
 		</section>
 
@@ -50,7 +50,7 @@
 				<canvas id="preview" tabindex="0" aria-label="3D view"></canvas>
 				<p id="preview-hint" class="quiet"></p>
 				<div id="no-model">
-					<p>There are no models in this file yet.</p>
+					<p>No models yet.</p>
 					<button type="button" id="no-model-new" class="primary">New model</button>
 				</div>
 				<div id="toast" role="status" hidden></div>
@@ -68,7 +68,7 @@
 						<div id="boxes" role="listbox" aria-label="Boxes"></div>
 						<div id="box-tools" class="group"></div>
 					</div>
-					<p id="box-locked" hidden>This box belongs to the model that this overlay is drawn on. Change its size there.</p>
+					<p id="box-locked" hidden>Sized by the model it's drawn on.</p>
 					<fieldset id="box-fields">
 						<div class="numbers">
 							<span></span><span class="quiet">Starts at</span><span class="quiet">Size</span>
@@ -83,46 +83,41 @@
 							<input type="number" id="box-h" aria-label="Height">
 						</div>
 						<div class="options">
-							<label><input type="checkbox" id="stretch"> Stretch the art when resizing</label>
-							<p class="quiet">Otherwise the art by the moved edge is repeated or cut, and outlines stay thin.</p>
-							<label title="Overlays, such as screens, are painted on the box with the same number as theirs">Box number
+							<label><input type="checkbox" id="stretch"> Stretch art when resizing</label>
+							<label title="Overlays draw on the box with their number">Box number
 								<input type="number" id="box-number" min="1" max="999"></label>
-							<p class="quiet">Overlays go on the box with their number.</p>
 						</div>
 					</fieldset>
 				</div>
 
 				<div id="page-model" role="tabpanel" aria-labelledby="tab-model" hidden>
 					<div class="setting">
-						<span>Drawn on</span>
+						<span title="For overlays. Not saved.">Drawn on</span>
 						<div>
 							<button type="button" id="drawn-on"></button>
 							<button type="button" id="other-file" class="link"></button>
-							<p class="quiet">For screens, lights and panels that go on another model. Only this editor uses it: it isn't saved.</p>
 						</div>
 					</div>
 					<div class="setting">
 						<span>Turning</span>
 						<div>
-							<label><input type="checkbox" id="fixed"> Always face south</label>
-							<p class="quiet">Otherwise it's turned to face away from the wall behind it. For parts that join up with the ones beside them.</p>
-							<p id="fixed-note" hidden>Its 2D icon has directions, so it turns with those either way.</p>
+							<label title="Otherwise it faces away from the wall behind it"><input type="checkbox" id="fixed"> Always face south</label>
+							<p id="fixed-note" hidden>Turns with its 2D directions.</p>
 						</div>
 					</div>
 					<div class="setting">
-						<label for="rest-kind">Holds</label>
+						<label for="rest-kind">Surface</label>
 						<div>
 							<select id="rest-kind">
-								<option value="nothing">Nothing</option>
-								<option value="bed">Someone lying down</option>
-								<option value="shelves">Things on shelves</option>
+								<option value="nothing">None</option>
+								<option value="bed">Bed</option>
+								<option value="shelves">Shelves</option>
 							</select>
 							<span id="rest-fields">
 								<label><span id="rest-levels-label">Height</span> <input type="text" id="rest-levels" autocomplete="off"></label>
 								<label>From <input type="number" id="rest-left" min="0" aria-label="Pixels from the left where it starts"></label>
 								<label>to <input type="number" id="rest-right" min="1" aria-label="Pixels from the left where it ends"></label>
 							</span>
-							<p id="rest-note" class="quiet"></p>
 						</div>
 					</div>
 				</div>
@@ -139,7 +134,7 @@
 			<div id="tools" class="group" role="group" aria-label="Tools"></div>
 			<div id="side-room"><canvas id="side" aria-label="Pixels of this side"></canvas></div>
 			<p id="side-note"></p>
-			<label id="share-sides-field" hidden><input type="checkbox" id="share-sides"> The left side mirrors the right</label>
+			<label id="share-sides-field" hidden><input type="checkbox" id="share-sides"> Left mirrors right</label>
 			<div id="colors">
 				<input type="color" id="color" aria-label="Color" title="Choose a color">
 				<label>Opacity <input type="range" id="opacity" min="5" max="100"> <span id="opacity-value"></span></label>

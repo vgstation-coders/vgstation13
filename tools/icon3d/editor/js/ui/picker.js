@@ -61,8 +61,8 @@
 	async function pick(title, groups, none = null) {
 		let picked;
 		const lists = groups.filter(({ items }) => items.length).map(group => ({ ...group, list: el("div.grid"), heading: el("h3", {}, group.title) }));
-		const search = el("input", { type: "search", placeholder: "Search by name", "aria-label": "Search by name", autocomplete: "off" });
-		const empty = el("p.quiet", {}, "Nothing by that name.");
+		const search = el("input", { type: "search", placeholder: "Search", "aria-label": "Search", autocomplete: "off" });
+		const empty = el("p.quiet", {}, "No matches.");
 		const show = () => {
 			let total = 0;
 			for (const { items, list, heading } of lists) {
