@@ -200,7 +200,8 @@
 	. = INIT_SUCCESS
 	src.docking_ports = list()
 	src.docking_ports_aboard = list()
-	if(transit_port?.get_virtual_z()?.linked_shuttle != src) // Its own transit vLevel stays its own
+	var/datum/virtual_z/transit_vz = transit_port?.get_virtual_z()
+	if(transit_vz?.linked_shuttle != src) // Its own transit vLevel stays its own
 		src.transit_port = null
 	if(parking_port)
 		add_dock(parking_port)
