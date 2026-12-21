@@ -93,6 +93,8 @@ var/updated_stats = 0
 			hsrc = mob
 		if("prefs")
 			return prefs.process_link(usr,href_list)
+		if("theme")
+			return theme_topic(href_list)
 		if("vars")
 			return view_var_Topic(href,href_list,hsrc)
 
@@ -284,11 +286,11 @@ var/updated_stats = 0
 	notify_bans_and_warnings()
 
 	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash) //bolds the changelog button on the interface so we know there are updates.
-#ifdef OPENDREAM
-		winset_wrapper("rpane.changelog", "background-color=#136128;font-style=bold") // Light grey is unreadable on OpenDream's dark skin
-#else
-		winset_wrapper("rpane.changelog", "background-color=#eaeaea;font-style=bold")
-#endif
+		spawn() // Asking which skin waits on the client
+			if(uses_od_skin())
+				winset_wrapper("rpane.changelog", "text-color=#a88b5e;font-style=bold") // Light grey is unreadable on OpenDream's dark skin
+			else
+				winset_wrapper("rpane.changelog", "background-color=#eaeaea;font-style=bold")
 		prefs.SetChangelog(ckey,changelog_hash)
 		to_chat(src, "<span class='info'>Changelog has changed since your last visit.</span>")
 

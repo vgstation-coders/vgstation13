@@ -674,6 +674,11 @@ menu "menu"
 		command = "modifypreferences 2"
 		category = "Settings"
 		saved-params = "is-checked"
+	elem
+		name = "Theme"
+		command = "theme"
+		category = "Settings"
+		saved-params = "is-checked"
 	elem "server_menu"
 		name = "Server"
 		command = ""
@@ -998,7 +1003,7 @@ window "mainwindow"
 		anchor2 = none
 		background-color = #000000
 		is-default = true
-		saved-params = "pos;size;is-minimized;is-maximized"
+		saved-params = "pos;size;is-minimized;is-maximized;theme-button-color;theme-checked-color;theme-background-color"
 		is-maximized = true
 		statusbar = false
 		icon = 'icons\\ss13_64.png'
@@ -1052,27 +1057,26 @@ window "mainwindow"
 		left = "verbpane"
 		right = "chatpane"
 		is-vert = false
-		splitter = 55
+		splitter = 45
 		show-splitter = false
-		fit-left = true
 	elem "inputrow_back"
 		type = LABEL
 		pos = 1220,850
 		size = 380x50
 		anchor1 = 100,100
 		anchor2 = 100,100
-		background-color = #2b2c3b
 		saved-params = ""
 		text = ""
+		style-class = "Pane"
 	elem "inputrow"
 		type = LABEL
 		pos = 1230,852
 		size = 360x40
 		anchor1 = 100,100
 		anchor2 = 100,100
-		background-color = #252632
 		saved-params = ""
 		text = ""
+		style-class = "Panel"
 	elem "saybutton"
 		type = BUTTON
 		pos = 1234,856
@@ -1161,7 +1165,6 @@ window "rpane"
 		size = 380x900
 		anchor1 = none
 		anchor2 = none
-		background-color = #2b2c3b
 		saved-params = ""
 		titlebar = false
 		statusbar = false
@@ -1172,7 +1175,7 @@ window "rpane"
 	elem "menubutton"
 		type = BUTTON
 		pos = 10,10
-		size = 110x64
+		size = 62x64
 		anchor1 = 0,0
 		anchor2 = 0,0
 		saved-params = ""
@@ -1183,8 +1186,8 @@ window "rpane"
 		button-type = pushbox
 	elem "charbutton"
 		type = BUTTON
-		pos = 125,10
-		size = 78x64
+		pos = 77,10
+		size = 82x64
 		anchor1 = 0,0
 		anchor2 = 0,0
 		saved-params = ""
@@ -1194,8 +1197,8 @@ window "rpane"
 		style-class = "Large OpenBoth"
 	elem "optionsbutton"
 		type = BUTTON
-		pos = 208,10
-		size = 78x64
+		pos = 164,10
+		size = 68x64
 		anchor1 = 0,0
 		anchor2 = 0,0
 		saved-params = ""
@@ -1203,10 +1206,21 @@ window "rpane"
 		image = 'interface\\opendream\\options.png'
 		command = "modifypreferences 1"
 		style-class = "Large OpenBoth"
+	elem "themebutton"
+		type = BUTTON
+		pos = 237,10
+		size = 64x64
+		anchor1 = 0,0
+		anchor2 = 0,0
+		saved-params = ""
+		text = "Theme"
+		image = 'interface\\opendream\\theme.png'
+		command = "theme"
+		style-class = "Large OpenBoth"
 	elem "wikib"
 		type = BUTTON
-		pos = 291,10
-		size = 79x64
+		pos = 306,10
+		size = 64x64
 		anchor1 = 0,0
 		anchor2 = 0,0
 		saved-params = ""
@@ -1385,6 +1399,16 @@ window "rpane"
 		saved-params = ""
 		text = "vg Station 13"
 		style-class = "Title"
+	elem "connection"
+		type = LABEL
+		pos = 276,699
+		size = 88x20
+		anchor1 = 0,100
+		anchor2 = 0,100
+		saved-params = ""
+		text = ""
+		align = right
+		show-connection = true
 	elem "mapb"
 		type = BUTTON
 		pos = 25,751
@@ -1486,7 +1510,6 @@ window "verbpane"
 		size = 380x400
 		anchor1 = none
 		anchor2 = none
-		background-color = #2b2c3b
 		saved-params = ""
 		titlebar = false
 		statusbar = false
@@ -1501,7 +1524,7 @@ window "verbpane"
 		anchor1 = 0,0
 		anchor2 = 100,100
 		saved-params = ""
-		panel-style = "drawers"
+		panel-style = "menu"
 		show-stat-panels = false
 		show-verb-panels = true
 
@@ -1512,7 +1535,6 @@ window "chatpane"
 		size = 380x450
 		anchor1 = none
 		anchor2 = none
-		background-color = #2b2c3b
 		saved-params = ""
 		titlebar = false
 		statusbar = false

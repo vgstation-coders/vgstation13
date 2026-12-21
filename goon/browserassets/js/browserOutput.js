@@ -377,8 +377,11 @@ function ehjaxCallback(data) {
 		internalOutput('<div class="connectionClosed internal restarting">The connection has been closed because the server is restarting. Please wait while you automatically reconnect.</div>', 'internal');
 	} else if (data == 'stopaudio') {
 		$('.dectalk').remove();
-	} else if (data == 'darkdefault') {
-		// OpenDream's skin is dark, so there the chat starts dark unless the player picked colors
+	} else if (data == 'odskin') {
+		// OpenDream's skin shows the connection, and has the chat's colors in its Theme window
+		opts.pingDisabled = true;
+		$('#ping, #togglePing, #changeColorPreset').hide();
+		// It's dark, so the chat starts dark there unless the player picked colors
 		if (!getCookie('colorpreset')) {
 			opts.colorPreset = colorPresets.indexOf('dark');
 			updateColorPreset();
@@ -417,6 +420,14 @@ function ehjaxCallback(data) {
 			var firebugEl = document.createElement('script');
 			firebugEl.src = 'https://getfirebug.com/firebug-lite-debug.js';
 			document.body.appendChild(firebugEl);
+		} else if (data.colorPreset) {
+			// Picked in the Theme window
+			var preset = colorPresets.indexOf(data.colorPreset);
+			if (preset >= 0) {
+				opts.colorPreset = preset;
+				updateColorPreset();
+				setCookie('colorpreset', opts.colorPreset, 365);
+			}
 		} else if (data.dectalk) {
 			var message = '<audio class="dectalk" src="'+data.dectalk+'" autoplay="autoplay"></audio>';
 			if (data.decTalkTrigger) {

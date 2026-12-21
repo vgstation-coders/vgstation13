@@ -27,6 +27,7 @@ For the main html chat area
 	var/cookieSent   = 0 // Has the client sent a cookie for analysis
 	var/list/connectionHistory = list() //Contains the connection history passed from chat cookie
 	var/broken       = FALSE
+	var/color_preset = "normal" // The chat's color preset, which the chat says whenever it loads or changes one
 
 /datum/chatOutput/New(client/C)
 	. = ..()
@@ -125,6 +126,8 @@ For the main html chat area
 				stack_trace("Unknown encoding received from client: \"[sanitize(encoding)]\". Please report this as a bug.")
 
 		if("colorPresetPost") //User just swapped color presets in their goonchat preferences. Do we do anything else?
+			if(href_list["preset"] in chat_color_presets)
+				color_preset = href_list["preset"]
 			switch(href_list["preset"])
 				if("normal","colorblindv1")
 					owner.white_theme()
@@ -146,9 +149,8 @@ For the main html chat area
 
 	messageQueue = null
 	src.sendClientData()
-#ifdef OPENDREAM
-	ehjax_send(data = "darkdefault") // OpenDream's skin is dark, so the chat starts dark there
-#endif
+	if(owner.uses_od_skin())
+		ehjax_send(data = "odskin") // OpenDream's skin shows the connection and the chat's colors itself, and is dark
 
 	pingLoop()
 
