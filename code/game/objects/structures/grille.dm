@@ -51,7 +51,7 @@
 	relativewall() //update smoothing
 	if(health <= (0.25*initial(health)) && !broken) //Modular, 1/4th of original health. Do make sure the grille isn't broken!
 		broken = 1
-		clear_shock_overlay() //Stop the arcs and sound when the grille breaks
+		clear_shock_overlay() //A broken grille can no longer shock, so stop the arcs and sound
 		icon_state = "[initial(icon_state)]-b"
 		setDensity(FALSE) //Not blocking anything anymore
 		new grille_material(get_turf(src)) //One rod set
@@ -294,7 +294,7 @@
 	overlays -= get_shock_overlay()
 	stop_shock_crackle()
 
-//Create the sound emitter only while the arcs are showing.
+//Start a looping crackle that lasts as long as the arcs. The emitter exists only while they show, so grilles that were never shocked don't carry one.
 /obj/structure/grille/proc/start_shock_crackle()
 	if(sound_emitter)
 		return
