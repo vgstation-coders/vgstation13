@@ -12,7 +12,6 @@
 		holder.object_flash_copy = null
 		holder.stunned = 0
 		holder.invisibility = 0
-		holder.gender = initial(holder.gender)
 	holder = null
 	shown_item = null
 	return ..()

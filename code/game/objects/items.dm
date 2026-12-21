@@ -1431,18 +1431,11 @@ var/global/objects_thrown_when_explode = FALSE
 		user.runechat_to_viewers("holds up [src]")
 
 // The line for showing off an invisible item, so it isn't named. The chat line starts with the user's name, and the
-// runechat blurb (include_name = FALSE) leaves it off, as blurbs do. The pronoun follows the user's gender like \his does.
+// runechat blurb (include_name = FALSE) leaves it off, as blurbs do. The pronoun comes from the genders list.
 /obj/item/proc/hidden_showoff_line(mob/user, include_name = TRUE)
-	var/their
-	switch(user.gender)
-		if(MALE)
-			their = "his"
-		if(FEMALE)
-			their = "her"
-		if(NEUTER)
-			their = "its"
-		else
-			their = "their"
+	var/datum/gender/user_gender = genders[user.gender]
+	// Fall back to "their" if the gender isn't in the list
+	var/their = user_gender ? user_gender.possessive : "their"
 	var/tail = "holds up [their] empty hand with great confidence."
 	if(include_name)
 		return "[user] [tail]"
