@@ -1,5 +1,6 @@
-// How many levels there can be before admins can't add more from here. Each z-level takes a lot of memory, and none is ever freed.
-#define LEVEL_MANAGER_MAX_ZLEVELS 20
+// How many levels there can be before admins can't add more from here. No z-level is ever freed, and each takes about 70 MB on a
+// 500x500 map: Box Station runs out of memory at 19 in a fresh round.
+#define LEVEL_MANAGER_MAX_ZLEVELS 12
 #define LEVEL_MANAGER_MAX_VLEVELS 100
 
 /datum/level_manager
@@ -191,7 +192,9 @@
 	map.addZLevel(new_z, world.maxz)
 	if(!istype(new_z, /datum/zLevel/dynamic))
 		new_z.movementJammed = TRUE // Nobody drifts there until an admin allows it, like on the vLevels made here
-		map.linkVLevel(new_z)
+		var/datum/virtual_z/new_vz = map.linkVLevel(new_z)
+		if(map.getVLevel(new_vz.id) != new_vz) // It gets its z-level's number, which another vLevel may have by now
+			new_vz.id = map.vLevels.len
 	return new_z
 
 /datum/level_manager/proc/handle_act(action, list/params)

@@ -33,7 +33,9 @@
 	TEST_ASSERT_NOTNULL(Z.base_turf, "The z-level has no base turf.")
 	TEST_ASSERT_EQUAL(Z.virtual_z_levels.len, 1, "The z-level doesn't have one vLevel.")
 	var/turf/T = locate(round(world.maxx / 2), round(world.maxy / 2), Z.z)
-	TEST_ASSERT_EQUAL(T.v, Z.virtual_z_levels[1], "The z-level's turfs aren't on its vLevel.")
+	var/datum/virtual_z/V = Z.virtual_z_levels[1]
+	TEST_ASSERT_EQUAL(T.v, V, "The z-level's turfs aren't on its vLevel.")
+	TEST_ASSERT_EQUAL(map.getVLevel(V.id), V, "The z-level's vLevel can't be found by its id.")
 
 // An edge can only be crosswrapped to a level that its id leads to, and not to its own
 /datum/unit_test/level_manager/crosswrap_choices/start()
