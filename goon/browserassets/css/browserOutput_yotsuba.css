@@ -1,0 +1,29 @@
+/* 4chan's Yotsuba, the colors of its red boards, over browserOutput.css like the other presets. */
+/* It goes with the Yotsuba look of OpenDream's skin. */
+
+html, body {
+	color: #800000;
+}
+body {
+	background: #ffffee;
+	font-family: arial, helvetica, sans-serif;
+	scrollbar-face-color: #f0e0d6;
+	scrollbar-track-color: #ffffee;
+	scrollbar-highlight-color: #ffffee;
+}
+
+h1, h2, h3, h4, h5, h6 {color: #800000;}
+
+a {color: #0000ee;}
+a:visited {color: #0000ee;}
+a:hover {color: #dd0000;}
+
+.name {color: #117743;}
+
+#newMessages {background: #f0e0d6; color: #800000;}
+#newMessages:hover {background: #d9bfb7;}
+#options a {background: #f0e0d6; color: #800000;}
+#options a:hover, #options .toggle {background: #d9bfb7; color: #800000;}
+.popup {background: #ffffee;}
+.popup .close {background: #d9bfb7; color: #800000;}
+.popup .head {background: #f0e0d6; color: #800000;}

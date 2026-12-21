@@ -14,7 +14,8 @@ For the main html chat area
 	"goon/browserassets/css/browserOutput.css",
 	"goon/browserassets/css/browserOutput_dark.css",
 	"goon/browserassets/css/browserOutput_colorblindv1.css",
-	"goon/browserassets/css/browserOutput_yotsubab.css"
+	"goon/browserassets/css/browserOutput_yotsubab.css",
+	"goon/browserassets/css/browserOutput_yotsuba.css"
 )
 
 //Precaching a bunch of shit

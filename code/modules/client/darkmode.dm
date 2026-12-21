@@ -84,7 +84,8 @@
 // OpenDream's skin's looks, which the Theme window offers: colors, fonts, and the chat's colors to go with them.
 // A color of "none" or a font of "" is Space Station 14's. Fonts are ones installed on the player's computer.
 var/list/od_skin_looks = list(
-	"4chan" = list(
+	// 4chan's blue theme, of /vg/'s own board
+	"yotsubab" = list(
 		"theme-button-color" = "#34345c",
 		"theme-checked-color" = "#117743",
 		"theme-background-color" = "#d6daf0",
@@ -93,6 +94,16 @@ var/list/od_skin_looks = list(
 		"theme-font" = "Arial",
 		"theme-title-font" = "Tahoma",
 		"chat" = "yotsubab"),
+	// 4chan's red theme
+	"yotsuba" = list(
+		"theme-button-color" = "#800000",
+		"theme-checked-color" = "#117743",
+		"theme-background-color" = "#f0e0d6",
+		"theme-text-color" = "#800000",
+		"theme-title-color" = "#800000",
+		"theme-font" = "Arial",
+		"theme-title-font" = "Tahoma",
+		"chat" = "yotsuba"),
 	"ss14" = list(
 		"theme-button-color" = "none",
 		"theme-checked-color" = "none",
@@ -104,7 +115,15 @@ var/list/od_skin_looks = list(
 		"chat" = "dark")
 )
 
-var/list/od_skin_look_names = list("4chan" = "4chan", "ss14" = "Space Station 14")
+var/list/od_skin_look_names = list("yotsubab" = "Yotsuba B", "yotsuba" = "Yotsuba", "ss14" = "SS14")
+
+// The fonts a player can pick apart from the look
+var/list/od_skin_fonts = list(
+	"4chan" = list("theme-font" = "Arial", "theme-title-font" = "Tahoma"),
+	"ss14" = list("theme-font" = "", "theme-title-font" = "")
+)
+
+var/list/od_skin_font_names = list("4chan" = "4chan", "ss14" = "SS14")
 
 // The colors a player can change one by one: the attribute, its name, and Space Station 14's color, which "none" is
 var/list/od_skin_colors = list(
@@ -115,7 +134,7 @@ var/list/od_skin_colors = list(
 	list("theme-title-color", "Titles", "#a88b5e")
 )
 
-var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorblindv1" = "Colorblind", "yotsubab" = "4chan")
+var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorblindv1" = "Colorblind", "yotsubab" = "Yotsuba B", "yotsuba" = "Yotsuba")
 
 /proc/od_color_is_light(color)
 	var/list/rgb = rgb2num(color)
@@ -131,14 +150,13 @@ var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorbl
 	for(var/font in list("theme-font", "theme-title-font"))
 		.[font] = replacetext(current[font], "\"", "")
 
-// The look the skin has now, if it's one of od_skin_looks. With fonts_only, the look whose fonts it has.
-/client/proc/od_skin_look(list/theme, fonts_only = FALSE)
-	for(var/id in od_skin_looks)
-		var/list/look = od_skin_looks[id]
+// Which of these looks (od_skin_looks or od_skin_fonts) the skin has now, if any
+/client/proc/od_skin_look(list/theme, list/looks = od_skin_looks)
+	for(var/id in looks)
+		var/list/look = looks[id]
 		var/matches = TRUE
-		for(var/attribute in theme)
-			var/is_font = findtext(attribute, "font")
-			if(fonts_only && !is_font)
+		for(var/attribute in look)
+			if(attribute == "chat")
 				continue
 			var/value = look[attribute]
 			if(value == "none")
@@ -151,8 +169,8 @@ var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorbl
 		if(matches)
 			return id
 
-/client/proc/set_od_skin_look(id, fonts_only = FALSE)
-	var/list/look = od_skin_looks[id]
+// Puts on one of od_skin_looks or od_skin_fonts, and the look's chat colors
+/client/proc/set_od_skin_look(list/look)
 	if(!look)
 		return
 	var/list/params = list()
@@ -161,10 +179,10 @@ var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorbl
 			continue
 		if(findtext(attribute, "font"))
 			params += "[attribute]=\"[look[attribute]]\""
-		else if(!fonts_only)
+		else
 			params += "[attribute]=[look[attribute]]"
 	winset(src, "mainwindow", jointext(params, ";"))
-	if(!fonts_only)
+	if(look["chat"])
 		set_chat_preset(look["chat"])
 
 /client/proc/set_chat_preset(preset)
@@ -246,10 +264,10 @@ a.b.on {background: [checked]; color: [od_color_is_light(checked) ? "#000" : "#f
 		for(var/list/color in od_skin_colors)
 			dat += "<a class='b' href='byond://?_src_=theme;color=[color[1]]'><span class='swatch' style='background: [theme[color[1]]]'></span>[color[2]]</a>"
 
-		var/fonts = od_skin_look(theme, fonts_only = TRUE)
+		var/fonts = od_skin_look(theme, od_skin_fonts)
 		dat += "<h2>Fonts</h2>"
-		for(var/id in od_skin_looks)
-			dat += "<a class='b[fonts == id ? " on" : ""]' href='byond://?_src_=theme;font=[id]'>[od_skin_look_names[id]]</a>"
+		for(var/id in od_skin_fonts)
+			dat += "<a class='b[fonts == id ? " on" : ""]' href='byond://?_src_=theme;font=[id]'>[od_skin_font_names[id]]</a>"
 
 	dat += "<h2>Chat</h2>"
 	for(var/preset in chat_color_presets)
@@ -271,9 +289,9 @@ a.b.on {background: [checked]; color: [od_color_is_light(checked) ? "#000" : "#f
 		if(!uses_od_skin())
 			return
 		if(href_list["look"])
-			set_od_skin_look(href_list["look"])
+			set_od_skin_look(od_skin_looks[href_list["look"]])
 		else if(href_list["font"])
-			set_od_skin_look(href_list["font"], fonts_only = TRUE)
+			set_od_skin_look(od_skin_fonts[href_list["font"]])
 		else
 			for(var/list/color in od_skin_colors)
 				if(color[1] != href_list["color"])

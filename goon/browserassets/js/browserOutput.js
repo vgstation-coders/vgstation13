@@ -74,7 +74,8 @@ var colorPresets = [
 	'normal',
 	'dark',
 	'colorblindv1',
-	'yotsubab'
+	'yotsubab',
+	'yotsuba'
 ]
 
 //Polyfill for fucking date now because of course IE8 and below don't support it
@@ -382,7 +383,7 @@ function ehjaxCallback(data) {
 		// OpenDream's skin shows the connection, and has the chat's colors in its Theme window
 		opts.pingDisabled = true;
 		$('#ping, #togglePing, #changeColorPreset').hide();
-		// It starts in 4chan's colors, so the chat does too unless the player picked colors
+		// It starts in 4chan's Yotsuba B colors, so the chat does too unless the player picked colors
 		if (!getCookie('colorpreset')) {
 			opts.colorPreset = colorPresets.indexOf('yotsubab');
 			updateColorPreset();
