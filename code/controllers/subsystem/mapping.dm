@@ -583,6 +583,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 
 	// Baseturf
 	if(current_planet.default_baseturf)
+		current_virtual_z.base_turf = current_planet.default_baseturf
 		current_mapgen.primary_area.base_turf_type = current_planet.default_baseturf
 		current_mapgen.cave_area.base_turf_type = current_planet.default_baseturf
 

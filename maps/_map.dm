@@ -132,6 +132,7 @@
 	var/datum/virtual_z/new_vz = new(level, world.maxx, world.maxy, 1, 1, skip_turf_setup = FALSE)
 	new_vz.id = level.z
 	new_vz.name = level.name
+	new_vz.base_turf = level.base_turf
 	if(level.z == zCentcomm)
 		new_vz.level_type = VZ_PROTECTED
 	else if(level.planetside)
@@ -448,6 +449,7 @@ var/global/list/accessable_v_levels = list(
 
 /datum/zLevel/dynamic
 	name = "dynamic zLevel"
+	base_turf = /turf/space
 	movementJammed = TRUE
 	transitionLoops = FALSE
 
@@ -494,13 +496,16 @@ var/global/list/accessable_v_levels = list(
 
 /proc/change_base_turf(var/choice,var/new_base_path,var/update_old_base = 0)
 	var/datum/zLevel/L = map.zLevels[choice]
+	var/previous_base_turf = L.base_turf
 	if(update_old_base)
-		var/previous_base_turf = L.base_turf
 		for(var/turf/T in world)
 			CHECK_TICK
 			if(T.type == previous_base_turf && T.z == choice)
 				T.ChangeTurf(new_base_path)
 	L.base_turf = new_base_path
+	for(var/datum/virtual_z/vz in L.virtual_z_levels)
+		if(vz.base_turf == previous_base_turf)
+			vz.base_turf = new_base_path
 	for(var/obj/docking_port/destination/D in all_docking_ports)
 		if(D.z == choice)
 			D.base_turf_type = new_base_path
