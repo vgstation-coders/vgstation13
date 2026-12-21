@@ -2,7 +2,7 @@
 #define RIG_MODULE_COST_TEST_HEAVY 40
 
 /obj/item/rig_module/rig_test
-	complexity = RIG_MODULE_COST_MINOR
+	capacity_cost = RIG_MODULE_COST_MINOR
 	var/uninstalled_calls = 0
 	var/on_unequip_calls = 0
 
@@ -16,7 +16,7 @@
 	incompatible_modules = list(/obj/item/rig_module/rig_test)
 
 /obj/item/rig_module/rig_test/heavy
-	complexity = RIG_MODULE_COST_TEST_HEAVY
+	capacity_cost = RIG_MODULE_COST_TEST_HEAVY
 
 /datum/unit_test/rig_modules
 	abstract_type = /datum/unit_test/rig_modules
@@ -42,12 +42,12 @@
 	TEST_ASSERT_NULL(heavy.rig, "A refused module points at the suit that refused it.")
 
 	TEST_ASSERT(install_all(suit, small_module_types()), "The small modules do not fit a plain suit.")
-	var/used = suit.get_complexity_used()
+	var/used = suit.get_capacity_used()
 	var/obj/item/rig_module/overdrive = allocate(/obj/item/rig_module/speed_boost/overdrive)
-	TEST_ASSERT(overdrive.complexity > suit.complexity_max - used, "The overdrive fits in the room left, so this no longer tests a partly full suit.")
+	TEST_ASSERT(overdrive.capacity_cost > suit.capacity_max - used, "The overdrive fits in the room left, so this no longer tests a partly full suit.")
 	TEST_ASSERT(findtext(suit.install_refusal(overdrive), "no room left"), "The refusal does not say there is no room left.")
 	TEST_ASSERT_EQUAL(suit.install_module(overdrive, null), FALSE, "A suit installed a module that costs more than the room it has left.")
-	TEST_ASSERT_EQUAL(suit.get_complexity_used(), used, "A refused install changed the suit's used capacity.")
+	TEST_ASSERT_EQUAL(suit.get_capacity_used(), used, "A refused install changed the suit's used capacity.")
 
 /datum/unit_test/rig_modules/duplicate_and_foreign_installs_are_refused/start()
 	var/obj/item/clothing/suit/space/rig/suit = allocate(/obj/item/clothing/suit/space/rig)
@@ -57,8 +57,8 @@
 
 	TEST_ASSERT_EQUAL(suit.install_module(first, null), TRUE, "An empty suit refused a test module.")
 	TEST_ASSERT_EQUAL(suit.install_module(second, null), FALSE, "A suit installed a second module of a type it already has.")
-	second.redundant = TRUE
-	TEST_ASSERT_EQUAL(suit.install_module(second, null), TRUE, "A suit refused a redundant module of a type it already has.")
+	second.allows_duplicate_install = TRUE
+	TEST_ASSERT_EQUAL(suit.install_module(second, null), TRUE, "A suit refused a duplicate-allowing module of a type it already has.")
 	TEST_ASSERT_EQUAL(other_suit.install_module(first, null, TRUE), FALSE, "A module installed in one suit was installed in another.")
 	TEST_ASSERT_EQUAL(first.rig, suit, "A failed install in another suit changed the module's suit.")
 
@@ -81,7 +81,7 @@
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/item/rig_module/rig_test/held = allocate(/obj/item/rig_module/rig_test)
 	var/obj/item/rig_module/rig_test/doomed = allocate(/obj/item/rig_module/rig_test)
-	doomed.redundant = TRUE
+	doomed.allows_duplicate_install = TRUE
 
 	TEST_ASSERT(user.put_in_hands(held), "A human could not pick up a test module.")
 	TEST_ASSERT_EQUAL(suit.install_module(held, null, TRUE), TRUE, "A suit did not install a held module.")
@@ -89,7 +89,7 @@
 	TEST_ASSERT_EQUAL(suit.uninstall_module(held, null), TRUE, "An installed module could not be uninstalled.")
 	TEST_ASSERT_NULL(held.rig, "An uninstalled module still points at its former suit.")
 	TEST_ASSERT_EQUAL(held.uninstalled_calls, 1, "Uninstalling a module did not call uninstalled() once.")
-	TEST_ASSERT_EQUAL(suit.get_complexity_used(), 0, "A suit with no modules still reports used capacity.")
+	TEST_ASSERT_EQUAL(suit.get_capacity_used(), 0, "A suit with no modules still reports used capacity.")
 
 	TEST_ASSERT_EQUAL(suit.install_module(doomed, null), TRUE, "A suit refused a test module.")
 	qdel(doomed)
@@ -112,13 +112,13 @@
 	var/total = 0
 	for(var/module_type in legacy_module_types())
 		var/obj/item/rig_module/module = module_type
-		total += initial(module.complexity)
+		total += initial(module.capacity_cost)
 	TEST_ASSERT_EQUAL(total, RIG_MODULE_COST_LEGACY_SET, "The buildable modules no longer add up to RIG_MODULE_COST_LEGACY_SET.")
 
 	for(var/suit_type in subtypesof(/obj/item/clothing/suit/space/rig))
 		var/obj/item/clothing/suit/space/rig/suit = allocate(suit_type)
-		if(suit.get_complexity_used() > suit.complexity_max)
-			TEST_FAIL("[suit_type] spawns with modules costing [suit.get_complexity_used()], over its capacity of [suit.complexity_max].")
+		if(suit.get_capacity_used() > suit.capacity_max)
+			TEST_FAIL("[suit_type] spawns with modules costing [suit.get_capacity_used()], over its capacity of [suit.capacity_max].")
 		qdel(suit)
 		for(var/rad_type in list(/obj/item/rig_module/rad_shield, /obj/item/rig_module/rad_shield/adv))
 			suit = allocate(suit_type)
@@ -174,21 +174,21 @@
 	var/obj/item/rig_module/expansion/expander = allocate(/obj/item/rig_module/expansion)
 	var/obj/item/rig_module/expansion/second_expander = allocate(/obj/item/rig_module/expansion)
 	var/obj/item/rig_module/rig_test/heavy/heavy = allocate(/obj/item/rig_module/rig_test/heavy)
-	var/base_max = suit.complexity_max
+	var/base_max = suit.capacity_max
 
 	TEST_ASSERT_EQUAL(suit.install_module(heavy, null), FALSE, "A plain suit installed a module bigger than its capacity.")
 	TEST_ASSERT_EQUAL(suit.install_module(expander, null), TRUE, "An empty suit refused the expander.")
-	TEST_ASSERT_EQUAL(suit.complexity_max, base_max + RIG_EXPANSION_CAPACITY, "The expander did not raise the capacity by RIG_EXPANSION_CAPACITY.")
+	TEST_ASSERT_EQUAL(suit.capacity_max, base_max + RIG_EXPANSION_CAPACITY, "The expander did not raise the capacity by RIG_EXPANSION_CAPACITY.")
 	TEST_ASSERT_EQUAL(suit.install_module(heavy, null), TRUE, "An expanded suit refused a module that fits its raised capacity.")
 	TEST_ASSERT_EQUAL(suit.install_module(second_expander, null), FALSE, "A suit installed a second expander.")
 
 	TEST_ASSERT_EQUAL(suit.uninstall_module(expander, null), FALSE, "The expander was removed although the other modules would no longer fit.")
-	TEST_ASSERT_EQUAL(suit.complexity_max, base_max + RIG_EXPANSION_CAPACITY, "A refused expander removal changed the capacity.")
+	TEST_ASSERT_EQUAL(suit.capacity_max, base_max + RIG_EXPANSION_CAPACITY, "A refused expander removal changed the capacity.")
 	TEST_ASSERT(expander in suit.modules, "A refused expander removal took it out of the suit.")
 
 	TEST_ASSERT_EQUAL(suit.uninstall_module(heavy, null), TRUE, "The heavy module could not be uninstalled.")
 	TEST_ASSERT_EQUAL(suit.uninstall_module(expander, null), TRUE, "The expander could not be removed once the rest fit without it.")
-	TEST_ASSERT_EQUAL(suit.complexity_max, base_max, "Removing the expander did not restore the base capacity.")
+	TEST_ASSERT_EQUAL(suit.capacity_max, base_max, "Removing the expander did not restore the base capacity.")
 
 /datum/unit_test/rig_modules/proc/queue_for_suit_modifier(var/mob/living/carbon/human/user, var/list/queued)
 	var/obj/item/clothing/suit/space/rig/suit = allocate(/obj/item/clothing/suit/space/rig)

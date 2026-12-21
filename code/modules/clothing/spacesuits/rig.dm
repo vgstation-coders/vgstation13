@@ -158,7 +158,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/activated = FALSE
 	var/list/modules = list()
 	var/list/initial_modules = list()
-	var/complexity_max = RIG_CAPACITY_CIVILIAN
+	var/capacity_max = RIG_CAPACITY_CIVILIAN
 	var/base_slowdown = null
 
 	var/obj/item/clothing/head/helmet/space/rig/H = null
@@ -263,7 +263,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	..()
 	for(var/obj/item/rig_module/M in modules)
 		M.examine_addition(user)
-	to_chat(user, "<span class='notice'>Its module rack is using [get_complexity_used()] of [complexity_max] capacity.</span>")
+	to_chat(user, "<span class='notice'>Its module rack is using [get_capacity_used()] of [capacity_max] capacity.</span>")
 
 /obj/item/clothing/suit/space/rig/get_cell()
 	if(QDELETED(cell))
@@ -274,29 +274,28 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/obj/item/weapon/cell/C = get_cell()
 	return C && C.charge > 0
 
-/obj/item/clothing/suit/space/rig/proc/get_complexity_used()
+/obj/item/clothing/suit/space/rig/proc/get_capacity_used()
 	var/used = 0
 	for(var/obj/item/rig_module/M in modules)
 		if(QDELETED(M))
 			continue
-		used += M.complexity
+		used += M.capacity_cost
 	return used
 
-/// Return the reason the module cannot be installed, or null. extra_modules and
-/// extra_capacity count modules queued ahead of it as if they were already installed.
-/obj/item/clothing/suit/space/rig/proc/install_refusal(var/obj/item/rig_module/M, var/list/extra_modules = null, var/extra_capacity = 0)
+/// Returns why the module cannot be installed, or null.
+/obj/item/clothing/suit/space/rig/proc/install_refusal(var/obj/item/rig_module/M, var/list/queued_modules = null, var/queued_capacity = 0)
 	if(!M || !istype(M) || QDELETED(M))
 		return "The module is no longer available for installation."
 	if(M.rig && M.rig != src)
 		return "\The [M] is already installed in \the [M.rig]."
 	if(M in modules)
 		return "\The [M] is already installed in \the [src]."
-	if(extra_modules && (M in extra_modules))
+	if(queued_modules && (M in queued_modules))
 		return "\The [M] is already queued for installation."
 	var/list/existing = modules
-	if(extra_modules && extra_modules.len)
-		existing = modules + extra_modules
-	if(!M.redundant)
+	if(queued_modules && queued_modules.len)
+		existing = modules + queued_modules
+	if(!M.allows_duplicate_install)
 		for(var/obj/item/rig_module/O in existing)
 			if(!QDELETED(O) && O.type == M.type) //Subtypes are handled by incompatible_modules
 				return "\The [src] already has a module of that type."
@@ -305,15 +304,15 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 			continue
 		if(is_type_in_list(M, O.incompatible_modules) || is_type_in_list(O, M.incompatible_modules))
 			return "\The [M] is incompatible with \the [O]."
-	var/used = get_complexity_used()
-	if(extra_modules && extra_modules.len)
-		for(var/obj/item/rig_module/O in extra_modules)
+	var/used = get_capacity_used()
+	if(queued_modules && queued_modules.len)
+		for(var/obj/item/rig_module/O in queued_modules)
 			if(!QDELETED(O))
-				used += O.complexity
-	var/effective_max = complexity_max + extra_capacity
-	if(M.complexity && used + M.complexity > effective_max)
+				used += O.capacity_cost
+	var/effective_max = capacity_max + queued_capacity
+	if(M.capacity_cost && used + M.capacity_cost > effective_max)
 		var/free_capacity = max(0, effective_max - used)
-		return "\The [src] has no room left for \the [M] (it needs [M.complexity], [free_capacity] free)."
+		return "\The [src] has no room left for \the [M] (it needs [M.capacity_cost], [free_capacity] free)."
 	return M.install_refusal(src)
 
 /obj/item/clothing/suit/space/rig/proc/can_install_module(var/obj/item/rig_module/M, var/mob/user, var/feedback = TRUE)
@@ -364,8 +363,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	recalculate_slowdown()
 	return TRUE
 
-/// Starting over from base_slowdown each time means removing one module does not
-/// undo another module's effect.
+/// Recomputes slowdown from base_slowdown and the active modules.
 /obj/item/clothing/suit/space/rig/proc/recalculate_slowdown()
 	var/value = isnull(base_slowdown) ? slowdown : base_slowdown
 	for(var/obj/item/rig_module/M in modules)

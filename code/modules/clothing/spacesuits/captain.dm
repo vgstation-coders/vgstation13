@@ -61,7 +61,7 @@
 	siemens_coefficient = 0.7
 	heat_conductivity = SPACESUIT_HEAT_CONDUCTIVITY
 	head_type = /obj/item/clothing/head/helmet/space/rig/capspace
-	complexity_max = RIG_CAPACITY_ADVANCED
+	capacity_max = RIG_CAPACITY_ADVANCED
 
 /obj/item/clothing/suit/space/rig/captain/old
 	icon_state = "oldcaparmor"
@@ -82,7 +82,7 @@
 	heat_conductivity = SPACESUIT_HEAT_CONDUCTIVITY
 	siemens_coefficient = 0
 	head_type = /obj/item/clothing/head/helmet/space/rig/centcommspace
-	complexity_max = RIG_CAPACITY_ELITE
+	capacity_max = RIG_CAPACITY_ELITE
 
 /obj/item/clothing/suit/space/rig/centcomm/old
 	icon_state = "oldcentcom"
