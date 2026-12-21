@@ -237,7 +237,8 @@ var/list/list/sensed_explosions = list() // By the id of the vLevel they happene
 
 /datum/station_holomap/bhang/initialize_holomap(var/turf/T, var/isAI=null, var/mob/user=null, var/cursor_icon = null)
 	z = T.z
-	vz_id = T.get_virtual_z()?.id
+	var/datum/virtual_z/vz = T.get_virtual_z()
+	vz_id = vz?.id
 	station_map = image(extraMiniMaps["[HOLOMAP_EXTRA_BHANGBASEMAP]_[z]"])
 
 /datum/station_holomap/bhang/proc/get_bhangmap()
@@ -287,7 +288,8 @@ var/list/list/sensed_explosions = list() // By the id of the vLevel they happene
 	var/datum/virtual_z/vz = vz_at_loc(x,y,z)
 	if(vz)
 		vz_id = vz.id
-		coords = vz.display_coords(x,y).Join(", ")
+		var/list/shown = vz.display_coords(x,y)
+		coords = shown.Join(", ")
 	time = worldtime2text()
 	dev = devastation_range
 	heavy = heavy_impact_range
