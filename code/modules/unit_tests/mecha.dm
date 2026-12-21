@@ -1518,16 +1518,16 @@
 		TEST_FAIL("Losing the cell did not rebuild the readout.")
 	M.cell = saved_cell
 
-	// Closing and reopening the module list clears the overlays: the same icon comes back.
+	// Reopening the module list clears the overlays and puts the same readout back, once.
 	master.update_mech_readout()
 	var/icon/before_toggle = master.mech_readout_icon
 	var/count_before_toggle = master.overlays.len
 	master.toggle_open(2)
-	if(master.overlays.len >= count_before_toggle)
-		TEST_FAIL("Reopening the module list did not clear the overlays.")
+	if(master.mech_readout_icon != before_toggle || master.overlays.len != count_before_toggle)
+		TEST_FAIL("The readout did not stay, once, after the module list was reopened.")
 	master.update_mech_readout()
 	if(master.mech_readout_icon != before_toggle || master.overlays.len != count_before_toggle)
-		TEST_FAIL("The readout did not come back, once, after the module list was reopened.")
+		TEST_FAIL("A redraw after reopening changed the readout or duplicated it.")
 
 	M.health = initial(M.health)
 	M.cell.charge = M.cell.maxcharge
@@ -1630,6 +1630,60 @@
 	M.Exited(pilot)
 	D.detach()
 
+/// The gauges stay on the Mech Modules master whether the module list is open or closed, with one
+/// copy of the readout and of the button icon however often it is toggled, and they go away when
+/// the pilot leaves the mech.
+/datum/unit_test/mecha_master_readout_closed/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/abstract/screen/movable/spell_master/mech/master
+	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
+		master = candidate
+	if(!master)
+		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
+		return
+	master.update_mech_readout()
+	var/icon/readout = master.mech_readout_icon
+	if(!readout)
+		TEST_FAIL("The readout did not draw.")
+		return
+
+	// Open and closed, in every order, including the forced states login uses. The button icon and the
+	// readout are each on the master once, with the readout on top of the icon.
+	for(var/state in list(1, 1, 2, 2, 1, 2, 1, 1, 0, 0, 1))
+		master.toggle_open(state)
+		// The readout is added after the button icon, so it is the second overlay and draws on top.
+		if(master.mech_readout_icon != readout || master.overlays.len != 2)
+			TEST_FAIL("After toggle_open([state]) (open=[master.showing]) the master has [master.overlays.len] overlays instead of the button icon and one readout.")
+	if(master.showing)
+		TEST_FAIL("The master should end closed.")
+
+	// Reconnect: the game closes the master twice and it stays closed, with the gauges on it.
+	master.toggle_open(1)
+	master.toggle_open(1)
+	if(master.showing || master.overlays.len != 2 || master.mech_readout_icon != readout)
+		TEST_FAIL("After the reconnect closes the master it does not show the gauges.")
+
+	// Changed values are redrawn onto the closed master, still as a single readout.
+	M.health = initial(M.health) * 0.25
+	master.update_mech_readout()
+	if(master.mech_readout_icon == readout || master.overlays.len != 2)
+		TEST_FAIL("A change was not redrawn onto the closed master as a single readout.")
+	M.health = initial(M.health)
+
+	// The pilot leaves: the gauges and the timer go away.
+	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
+	pilot.forceMove(M) // so that leaving the mech really is an exit for the pilot
+	M.occupant = pilot
+	M.go_out(get_step(T, SOUTH))
+	if(M.occupant)
+		TEST_FAIL("The pilot did not leave the mech.")
+	else if(master.mech_readout_icon || master.action_readout_timer != TIMER_ID_NULL)
+		TEST_FAIL("Leaving the mech left the gauges or the timer behind.")
+	D.detach()
 /datum/unit_test/mecha_master_readout_lifecycle/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
@@ -1692,16 +1746,18 @@
 
 	// On login the game only closes every module list with toggle_open(1). The readout
 	// must stay closed after that instead of reopening just to keep its timer.
+	// The gauges stay on the closed master, so the readout is still there afterwards.
 	master.toggle_open(2)
 	if(!master.showing)
 		TEST_FAIL("The master did not reopen before the close check.")
+	master.update_mech_readout()
 	master.toggle_open(1)
 	if(master.showing)
 		TEST_FAIL("Closing the master on reconnect did not leave it closed.")
 	if(master.action_readout_timer != TIMER_ID_NULL)
-		TEST_FAIL("Closing the master on reconnect left the readout timer running.")
-	if(master.mech_readout_icon)
-		TEST_FAIL("Closing the master on reconnect left the readout overlay behind.")
+		TEST_FAIL("The readout timer started on reconnect without a client.")
+	if(!master.mech_readout_icon || master.overlays.len != 2)
+		TEST_FAIL("Closing the master on reconnect did not leave the readout on the button.")
 
 	// An empty or deleted chassis clears the readout and does not cause errors.
 	master.toggle_open(2)
@@ -1734,21 +1790,24 @@
 	master.update_mech_readout()
 	mech_spell.linked_mech = saved_mech
 
-	// Closing the master stops the timer and clears the overlay.
+	// Closing the master keeps the timer and the readout.
 	master.toggle_open(2)
 	if(!master.showing)
 		TEST_FAIL("The master did not reopen for the close test.")
 	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
 	master.update_mech_readout()
+	var/closed_timer = master.action_readout_timer
 	master.toggle_open(1)
 	if(master.showing)
 		TEST_FAIL("toggle_open closed state did not close the master.")
-	if(master.action_readout_timer != TIMER_ID_NULL)
-		TEST_FAIL("Closing the master left the readout timer running.")
-	if(master.mech_readout_icon)
-		TEST_FAIL("Closing the master left the readout overlay behind.")
+	if(master.action_readout_timer != closed_timer)
+		TEST_FAIL("Closing the master stopped or replaced the readout timer.")
+	if(!master.mech_readout_icon || master.overlays.len != 2)
+		TEST_FAIL("Closing the master removed the readout from the button.")
+	deltimer(master.action_readout_timer)
+	master.action_readout_timer = TIMER_ID_NULL
 
-	// A timer callback arriving while hidden stops itself and cleans its overlay.
+	// A timer callback arriving without a client stops itself and cleans its overlay.
 	master.action_readout_timer = addtimer(new /callback(master, nameof(master::update_action_readouts())), 10 * MECH_READOUT_UPDATE_INTERVAL, TIMER_STOPPABLE)
 	master.update_action_readouts()
 	if(master.action_readout_timer != TIMER_ID_NULL)

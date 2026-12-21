@@ -420,16 +420,24 @@
 		return ..()
 	usr.client?.tooltips.show(src, mouse=params, title=name, content=tooltip)
 
+/// The gauges are drawn whether the module list is open or closed.
 /obj/abstract/screen/movable/spell_master/mech/proc/refresh_action_readout()
-	if(!showing)
-		return
 	update_mech_readout()
 
-/obj/abstract/screen/movable/spell_master/mech/proc/start_action_readout_updates()
-	if(!showing)
+/// Puts the cached readout back on the button, on top of the master icon, if something cleared it.
+/obj/abstract/screen/movable/spell_master/mech/proc/restore_mech_readout()
+	if(!mech_readout_icon || mech_readout_shown)
 		return
-	// The overlays were just cleared, so the readout has to be put back even if it is unchanged.
+	overlays -= mech_readout_icon
+	overlays += mech_readout_icon
+	mech_readout_shown = TRUE
+
+/// Keeps the gauges on the button and refreshed while the pilot has a client, whether the module
+/// list is open or closed. toggle_open() clears the overlays, so this puts the cached readout back
+/// first (even without a client), then starts the refresh timer if it is not running yet.
+/obj/abstract/screen/movable/spell_master/mech/proc/start_action_readout_updates()
 	mech_readout_shown = FALSE
+	restore_mech_readout()
 	if(action_readout_timer == TIMER_ID_NULL)
 		if(!spell_holder?.client || !(src in spell_holder.client.screen))
 			return
@@ -443,7 +451,7 @@
 	clear_mech_readout()
 
 /obj/abstract/screen/movable/spell_master/mech/proc/update_action_readouts()
-	if(!showing || !spell_holder?.client || !(src in spell_holder.client.screen))
+	if(!spell_holder?.client || !(src in spell_holder.client.screen) || !is_current_mech_pilot(spell_holder))
 		stop_action_readout_updates()
 		return
 	update_mech_readout()
@@ -461,12 +469,14 @@
 				spell_button.update_charge(TRUE)
 	..()
 
+/// The gauges stay on the button when the module list is closed. toggle_open() clears the overlays,
+/// so the readout is put back after every toggle, in both directions. The overlays are cleared first
+/// because the base toggle adds the button icon again even when the state does not change, which
+/// would stack copies of it (login closes the master twice).
 /obj/abstract/screen/movable/spell_master/mech/toggle_open(var/forced_state = 0)
+	overlays.len = 0
 	..()
-	if(showing)
-		start_action_readout_updates()
-	else
-		stop_action_readout_updates()
+	start_action_readout_updates()
 
 /obj/abstract/screen/movable/spell_master/mech/Destroy()
 	stop_action_readout_updates()
