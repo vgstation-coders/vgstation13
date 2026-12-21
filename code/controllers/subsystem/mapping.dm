@@ -335,6 +335,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			daynight_v_lvls |= current_virtual_z
 			current_virtual_z.level_type = VZ_PLANET
 			current_virtual_z.update_settings()
+			update_mind_uis(current_virtual_z.parent_z) // An open map of its z-level shows it as a planet now
 			SSDayNight.flags = 0
 			SSDayNight.update_lighting(current_virtual_z, immediate = TRUE)
 

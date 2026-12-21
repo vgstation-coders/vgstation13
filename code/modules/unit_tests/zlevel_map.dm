@@ -26,3 +26,12 @@
 	var/obj/abstract/mind_ui_element/hoverable/virtual_z_display/D = before[here]
 	TEST_ASSERT(findtext(D.tooltip_title, "You are here"), "The map doesn't mark the vLevel of a user inside a locker.")
 	W.Close()
+
+	// A vLevel made while the map is open shows up on it
+	var/datum/virtual_z/first = map.addVLevel(20)
+	W = M.OpenWindow(/datum/mind_ui/window/zlevel_map/unit_test, first.parent_z)
+	var/datum/virtual_z/second = map.addVLevel(20)
+	TEST_ASSERT_EQUAL(second.parent_z, first.parent_z, "Two small vLevels aren't packed onto the same z-level.")
+	sleep(3)
+	TEST_ASSERT(get_displays(W)[second], "The open map doesn't show a new vLevel.")
+	W.Close()
