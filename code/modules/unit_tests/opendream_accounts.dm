@@ -3,15 +3,18 @@
 /// Each SS14 account gets a key no other player has, and codes from the BYOND link world move it to its BYOND key
 /datum/unit_test/opendream_accounts/start()
 	var/file = "data/unit_test_opendream_accounts.sqlite"
+	var/players_file = "data/unit_test_opendream_players.sqlite"
 	fdel(file)
+	fdel(players_file)
 	var/datum/opendream_accounts/accounts = new
 	accounts.sqlite_file = file
+	accounts.players_file = players_file
 	accounts.sqlite_only = TRUE
 	accounts.secret = "unit-test-secret-0123"
 	// A BYOND player's characters
-	accounts.query("CREATE TABLE client (ckey TEXT)", sqlite = TRUE)
-	accounts.query("CREATE TABLE players (player_ckey TEXT)", sqlite = TRUE)
-	accounts.query("INSERT INTO players (player_ckey) VALUES ('byondbob')", sqlite = TRUE)
+	accounts.query("CREATE TABLE client (ckey TEXT)", file = players_file)
+	accounts.query("CREATE TABLE players (player_ckey TEXT)", file = players_file)
+	accounts.query("INSERT INTO players (player_ckey) VALUES ('byondbob')", file = players_file)
 
 	TEST_ASSERT_EQUAL(accounts.key_for("id-alice", "Alice"), "Alice", "A new account didn't get its SS14 name")
 	TEST_ASSERT_EQUAL(accounts.key_for("id-alice", "Alicia"), "Alice", "An account lost its key when renamed")
@@ -45,5 +48,6 @@
 	TEST_ASSERT_EQUAL(length(accounts.account_rows("id-bob")), 1, "Looking an account up by ID missed its keys")
 
 	fdel(file)
+	fdel(players_file)
 
 #endif

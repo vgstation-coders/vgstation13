@@ -5,7 +5,8 @@
 // - Any other account keeps the first key it was given: its SS14 name, or Name@ss14 (then Name@ss14.2 and up) when a
 //   BYOND player, an admin or another account has that name's ckey.
 // Every key given out is a row of the opendream_accounts table, so no ckey goes to two accounts. The table is in the
-// MySQL database when SQL is on, and in players2.sqlite when it isn't. MySQL takes over the rows players2.sqlite had.
+// MySQL database when SQL is on, and in data/opendream_accounts.sqlite when it isn't. MySQL takes over the rows that
+// file had. It isn't in players2.sqlite, so that the BYOND server's copy of that can replace the one here.
 #ifdef OPENDREAM_KEY_HOOK_EXISTS
 
 // The secret the BYOND link world signs its codes with
@@ -15,6 +16,8 @@
 #define ACCOUNT_KEY_BYOND "byond" // A BYOND key the account proved is its own. The account plays under it.
 #define ACCOUNT_KEY_GIVEN "given" // The key the server or an admin gave it, which it plays under when it has no BYOND key
 #define ACCOUNT_KEY_OLD "old" // A key it had before an admin gave it another, kept so no one else gets that ckey
+
+#define IN_MYSQL 0 // Given to query() in place of a SQLite file
 
 // What /datum/opendream_accounts/proc/link_account() did
 #define LINK_DONE 1
@@ -29,7 +32,8 @@
 var/global/datum/opendream_accounts/opendream_accounts = new
 
 /datum/opendream_accounts
-	var/sqlite_file = "players2.sqlite" // Has the table when SQL is off, and the characters that show a ckey is taken
+	var/sqlite_file = "data/opendream_accounts.sqlite" // Has the table when SQL is off
+	var/players_file = "players2.sqlite" // Has the characters and preferences that show a ckey is taken
 	var/sqlite_only = FALSE // Keeps the table in sqlite_file even with SQL on, for unit tests
 	var/in_mysql // Whether the table is in MySQL: null until it's ready
 	var/preparing = FALSE
@@ -98,7 +102,7 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 	var/list/rows = query("SELECT 1 FROM opendream_accounts WHERE ckey = ?", list(wanted))
 	if(rows && !rows.len)
 		// Characters or preferences saved under it
-		rows = query("SELECT 1 FROM client WHERE ckey = ? UNION ALL SELECT 1 FROM players WHERE player_ckey = ?", list(wanted, wanted), sqlite = TRUE)
+		rows = query("SELECT 1 FROM client WHERE ckey = ? UNION ALL SELECT 1 FROM players WHERE player_ckey = ?", list(wanted, wanted), file = players_file)
 	if(rows && !rows.len && in_mysql)
 		// Everyone who played on the BYOND server
 		rows = query("SELECT 1 FROM erro_player WHERE ckey = ?", list(wanted))
@@ -208,8 +212,8 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 /datum/opendream_accounts/proc/ready()
 	UNTIL(!preparing)
 	// vg's own setup copies in the empty database only if there's no file yet, and any query here would make one
-	if(sqlite_file == "players2.sqlite" && !fexists(sqlite_file) && fexists("players2_empty.sqlite"))
-		fcopy("players2_empty.sqlite", sqlite_file)
+	if(players_file == "players2.sqlite" && !fexists(players_file) && fexists("players2_empty.sqlite"))
+		fcopy("players2_empty.sqlite", players_file)
 	var/mysql = config.sql_enabled && !sqlite_only
 	if(mysql && (!SSdbcore || !SSdbcore.Connect()))
 		return FALSE
@@ -227,8 +231,8 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 		player_key TEXT NOT NULL,
 		user_id TEXT NOT NULL,
 		kind TEXT NOT NULL,
-		created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"}, sqlite = TRUE) \
-		&& query("CREATE INDEX IF NOT EXISTS opendream_accounts_user_id ON opendream_accounts (user_id)", sqlite = TRUE)
+		created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"}, file = sqlite_file) \
+		&& query("CREATE INDEX IF NOT EXISTS opendream_accounts_user_id ON opendream_accounts (user_id)", file = sqlite_file)
 
 /datum/opendream_accounts/proc/prepare_mysql()
 	if(!query({"CREATE TABLE IF NOT EXISTS opendream_accounts (
@@ -237,36 +241,57 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 		user_id VARCHAR(36) NOT NULL,
 		kind VARCHAR(8) NOT NULL,
 		created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-		INDEX (user_id)) ENGINE=InnoDB"}, sqlite = FALSE))
+		INDEX (user_id)) ENGINE=InnoDB"}, file = IN_MYSQL))
 		return FALSE
 	// Move over the rows kept in SQLite while SQL was off
-	var/list/rows = query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'opendream_accounts'", sqlite = TRUE)
+	var/list/rows = query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'opendream_accounts'", file = sqlite_file)
 	if(rows && rows.len)
-		rows = query("SELECT ckey, player_key, user_id, kind, created FROM opendream_accounts", sqlite = TRUE)
+		rows = query("SELECT ckey, player_key, user_id, kind, created FROM opendream_accounts", file = sqlite_file)
 	if(!rows || !rows.len)
 		return TRUE
+	var/moved = 0
 	for(var/first in 1 to rows.len step 100)
+		var/list/batch = rows.Copy(first, min(first + 100, rows.len + 1))
+		var/list/marks = list()
+		var/list/ckeys = list()
+		for(var/list/row in batch)
+			marks += "?"
+			ckeys += row[1]
+		var/list/byond_players = query("SELECT ckey FROM erro_player WHERE ckey IN ([jointext(marks, ", ")])", ckeys, file = IN_MYSQL)
+		if(!byond_players)
+			return FALSE
+		var/list/taken = list()
+		for(var/list/row in byond_players)
+			taken[row[1]] = TRUE
 		var/list/values = list()
 		var/list/arguments = list()
-		for(var/list/row in rows.Copy(first, min(first + 100, rows.len + 1)))
+		for(var/list/row in batch)
+			// Without the database, no one could tell that these are a BYOND player's or an admin's. Only a link code
+			// proves whose they are, so the account is given another key.
+			if(row[4] != ACCOUNT_KEY_BYOND && (taken[row[1]] || admin_datums[row[1]]))
+				log_sql("SS14 account [row[3]] loses the key [row[2]], which a BYOND player or an admin has.")
+				continue
 			values += "(?, ?, ?, ?, ?)"
 			arguments += row
+		if(!values.len)
+			continue
 		// A ckey MySQL already has keeps its row there
-		if(!query("INSERT IGNORE INTO opendream_accounts (ckey, player_key, user_id, kind, created) VALUES [jointext(values, ", ")]", arguments, sqlite = FALSE))
+		if(!query("INSERT IGNORE INTO opendream_accounts (ckey, player_key, user_id, kind, created) VALUES [jointext(values, ", ")]", arguments, file = IN_MYSQL))
 			return FALSE
-	query("DELETE FROM opendream_accounts", sqlite = TRUE)
-	log_sql("Moved [rows.len] OpenDream accounts from [sqlite_file] to the database.")
+		moved += values.len
+	query("DELETE FROM opendream_accounts", file = sqlite_file)
+	log_sql("Moved [moved] of [rows.len] OpenDream accounts from [sqlite_file] to the database.")
 	return TRUE
 
-// Runs a statement, with a ? for each of the arguments, on MySQL or on sqlite_file. Returns its rows, each a list
-// of its columns, or null if it failed.
-/datum/opendream_accounts/proc/query(sql, list/arguments = list(), sqlite = null)
-	if(isnull(sqlite))
-		sqlite = !in_mysql
-	if(sqlite)
+// Runs a statement, with a ? for each of the arguments, on a SQLite file or IN_MYSQL, or wherever the table is if
+// neither is given. Returns its rows, each a list of its columns, or null if it failed.
+/datum/opendream_accounts/proc/query(sql, list/arguments = list(), file)
+	if(isnull(file))
+		file = in_mysql ? IN_MYSQL : sqlite_file
+	if(file != IN_MYSQL)
 		var/database/query/sqlite_query = new
 		sqlite_query.Add(arglist(list(sql) + arguments))
-		if(!sqlite_query.Execute(sqlite_file))
+		if(!sqlite_query.Execute(file))
 			log_sql("[sqlite_query.ErrorMsg()] | Query used: [sql]")
 			return null
 		. = list()
@@ -416,5 +441,6 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 #undef ACCOUNT_KEY_BYOND
 #undef ACCOUNT_KEY_GIVEN
 #undef ACCOUNT_KEY_OLD
+#undef IN_MYSQL
 
 #endif
