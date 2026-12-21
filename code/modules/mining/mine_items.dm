@@ -665,15 +665,14 @@
 	update_eye_overlay()
 
 /mob/living/simple_animal/hostile/mining_drone/on_pai_emp(obj/item/device/paicard/P)
-	if(integratedpai != P)
-		return
-	update_eye_overlay()
-	addtimer(new /callback(src, nameof(src::update_eye_overlay())), P.pai.silence_time - world.time)
+	if(integratedpai == P)
+		update_eye_overlay()
 
 /mob/living/simple_animal/hostile/mining_drone/proc/update_eye_overlay()
 	var/state
-	if(integratedpai?.pai?.silence_time > world.time)
-		state = null
+	var/silence_left = integratedpai?.pai?.silence_time - world.time
+	if(silence_left > 0)
+		addtimer(new /callback(src, nameof(src::update_eye_overlay())), silence_left, TIMER_UNIQUE | TIMER_OVERRIDE | TIMER_NO_HASH_WAIT)
 	else if(integratedpai)
 		state = "mining_drone_eye_pai"
 	else if(search_objects == MINING_DRONE_MODE_COLLECT)
