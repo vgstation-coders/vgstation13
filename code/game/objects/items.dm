@@ -1404,17 +1404,34 @@ var/global/objects_thrown_when_explode = FALSE
 	if(abstract)
 		return
 
+	// An invisible item must not be named, so everyone gets a joke line about the empty-looking hand instead
+	var/hidden_item = isinvisible(src)
 	for (var/mob/M in view(user))
-		M.show_message("[user] holds up [src]. <a HREF='?src=\ref[M];lookitem=\ref[src]'>Take a closer look.</a>",1)
+		if(hidden_item)
+			M.show_message(hidden_showoff_line(user), 1)
+		else
+			M.show_message("[user] holds up [src]. <a HREF='?src=\ref[M];lookitem=\ref[src]'>Take a closer look.</a>",1)
 
-	// The flash and the runechat below are new, so they skip anyone who couldn't hold the item up (stunned, restrained,
-	// unconscious), and anything nobody could see: an invisible item, or an invisible user whose flash and sound would give them away.
-	if(user.incapacitated() || isinvisible(src) || isinvisible(user))
+	// No flash or runechat if the user is stunned, restrained or unconscious, since they couldn't hold the item up. Also none
+	// for an invisible user (the flash and its sound would give them away). Only items in real hands are shown: borgs and
+	// MoMMIs count their module slots as held, but those items aren't carried in hands, so the item sprite drawn over the
+	// body would look wrong.
+	if(user.incapacitated() || isinvisible(user) || !(src in user.held_items))
+		return
+
+	// An invisible item would flash as nothing, so it only gets the joke blurb, with the user's name left off like other blurbs
+	if(hidden_item)
+		user.runechat_to_viewers(copytext(hidden_showoff_line(user), length("[user]") + 2))
 		return
 
 	// Only the item, no hands: the hand sprites are shaped for IDs and badges and look wrong on other items.
+	// "[src]" already says "the" for ordinary names, as in the chat line above.
 	flash_object_animation(user, src, show_hands = FALSE)
-	user.runechat_to_viewers("holds up the [src]")
+	user.runechat_to_viewers("holds up [src]")
+
+// The chat line for showing off an invisible item. It starts with the user's name, which the runechat version cuts off.
+/obj/item/proc/hidden_showoff_line(mob/user)
+	return "[user] holds up \his empty hand with great confidence."
 
 /mob/living/carbon/verb/showoff()
 	set name = "Show Held Item"
