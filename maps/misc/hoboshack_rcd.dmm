@@ -236,10 +236,6 @@
 	name = "plating"
 	},
 /area/shack)
-"S" = (
-/obj/effect/landmark/hobostart,
-/turf/unsimulated/floor/asteroid,
-/area/shack)
 "W" = (
 /obj/structure/forge,
 /turf/simulated/floor/plating/airless{
@@ -290,7 +286,7 @@ J
 r
 J
 B
-S
+O
 "}
 (5,1,1) = {"
 y
