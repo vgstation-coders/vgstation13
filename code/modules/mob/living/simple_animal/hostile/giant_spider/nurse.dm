@@ -24,8 +24,6 @@
 	add_spell(new /spell/aoe_turf/conjure/web, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 	add_spell(new /spell/spin_cocoon, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 	add_spell(new /spell/spider_eggs, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
-	// Nurses cocoon their prey. The queen can also fire webs while walking. When
-	// idle, they spin webs or lay eggs.
 	var/list/combat_stance
 	if(ranged_mode())
 		combat_stance = bt_ranged_combat_selector(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target/async)
@@ -77,7 +75,6 @@
 		return
 	if(QDELETED(src))
 		return
-	// Eggs need a place where the nurse can spin a web.
 	if(spin_web(get_turf(src)) && fed > 0)
 		lay_eggs()
 

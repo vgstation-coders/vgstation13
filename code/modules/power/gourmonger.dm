@@ -354,8 +354,6 @@ var/global/gourmonger_saturation = 0
 		H.Knockdown(2)
 	L.adjustBruteLoss(20)
 	if(!issilicon(L))
-		// Oh hey meat. Also lets them eat each other if they're too hungry, but
-		// not specifically seek to.
 		if(ai_controller)
 			ai_controller.set_blackboard_key(BB_TARGET, L)
 		else
@@ -389,7 +387,6 @@ var/global/gourmonger_saturation = 0
 		return null
 	return pick(candidates)
 
-/// A hangry gourmonger can smell players beyond its normal vision range.
 /datum/target_source/enemies/gourmonger_sniff
 /datum/target_source/enemies/gourmonger_sniff/pick_target(datum/ai_controller/controller, mob/living/pawn, list/candidates)
 	if(!length(candidates))
@@ -422,8 +419,6 @@ var/global/gourmonger_saturation = 0
 		return FALSE
 	return ..(controller, pawn, existing)
 
-/// Charge toward prey beyond sight every two seconds, breaking obstacles along
-/// the way.
 /datum/bt_node/ai_behavior/gourmonger_charge
 	var/datum/ai_interval/charge_interval = null
 
@@ -432,8 +427,6 @@ var/global/gourmonger_saturation = 0
 	var/atom/target = controller.blackboard[BB_TARGET]
 	if(!istype(gour) || !target || QDELETED(target))
 		return FALSE
-	// The gourmonger only charges distant targets when hangry and not already
-	// eating.
 	if(!gour.hangry || gour.currentlyMunching)
 		return FALSE
 	return get_dist(gour, target) > gour.vision_range
@@ -449,8 +442,7 @@ var/global/gourmonger_saturation = 0
 		gour.chargeToPrey(target)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Add a charge step during pursuit. A separate action would have to wait for the
-/// chase to finish.
+/// A separate action would have to wait for the chase to finish.
 /datum/bt_node/ai_behavior/move_to_target/gourmonger
 	var/datum/ai_interval/charge_interval = null
 
@@ -464,7 +456,6 @@ var/global/gourmonger_saturation = 0
 			gour.chargeToPrey(target)
 	return ..()
 
-/// Without a target, try to escape any structure trapping the gourmonger.
 /datum/bt_node/ai_behavior/gourmonger_escape
 /datum/bt_node/ai_behavior/gourmonger_escape/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/gourmonger/gour = controller.pawn
@@ -495,7 +486,6 @@ var/global/gourmonger_saturation = 0
 			)),
 			list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/gourmonger_escape),
 		),
-		// Only sniff for prey when there is no current target.
 		bt_target_finders(list(
 			bt_target_finder(/datum/target_source/enemies/gourmonger_sniff, GOURMONGER_SNIFF_RANGE),
 			bt_target_finder(/datum/target_source/enemies/gourmonger_prey),

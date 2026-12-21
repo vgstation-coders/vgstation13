@@ -1,5 +1,3 @@
-// These test actions count how often they start, run and finish.
-
 /datum/bt_node/ai_behavior/test
 	var/setup_calls = 0
 	var/perform_calls = 0
@@ -24,7 +22,6 @@
 	return AI_BEHAVIOR_FAILED
 
 /datum/bt_node/ai_behavior/test/running_once
-	/// Number of calls to perform() before the call that succeeds.
 	var/ticks_to_run = 1
 
 /datum/bt_node/ai_behavior/test/running_once/perform(seconds_per_tick, datum/ai_controller/controller)
@@ -34,7 +31,6 @@
 		return AI_BEHAVIOR_INSTANT
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Test leaf for the async path: perform() hands off, async_perform() completes.
 /datum/bt_node/ai_behavior/test/async_action
 	var/completed = FALSE
 	var/async_calls = 0

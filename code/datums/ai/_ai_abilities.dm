@@ -1,28 +1,20 @@
-// An ability is an action that different trees can share. Each ability tracks
-// its own cooldown.
-
 /datum/ai_ability
 	/// Deciseconds between uses. 0 means every tick is allowed.
 	var/cooldown = 0
-	/// world.time before which can_use() returns FALSE.
 	var/next_use_time = 0
 
-/// Returns TRUE when the ability is ready for this controller.
 /datum/ai_ability/proc/can_use(datum/ai_controller/controller)
 	return world.time + AI_PASS_SLACK >= next_use_time
 
-/// Return AI_BEHAVIOR_* flags. Some attacks call mob-specific procs that can
-/// sleep.
+/// Some attacks call mob-specific procs that can sleep.
 /datum/ai_ability/proc/perform(datum/ai_controller/controller, atom/target)
 	return AI_BEHAVIOR_FAILED
 
-/// Starts the ability cooldown; called by the leaf on success.
 /datum/ai_ability/proc/start_cooldown(datum/ai_controller/controller)
 	if(cooldown > 0)
 		next_use_time = world.time + cooldown
 
-/// Allow at most one ranged attack every two seconds. The mob's own cooldown can
-/// make it wait longer.
+/// The mob's own cooldown can make it wait longer.
 /datum/ai_ability/ranged_attack
 	cooldown = AI_ACTION_INTERVAL
 
@@ -54,7 +46,6 @@
 	hostile.OpenFire(target)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Closes the distance to the target by up to two tiles in one use.
 /datum/ai_ability/charge
 	cooldown = 2 SECONDS
 

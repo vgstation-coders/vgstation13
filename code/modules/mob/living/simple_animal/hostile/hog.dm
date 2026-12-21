@@ -63,7 +63,6 @@
 	var/food_search_radius = 7
 	var/mood = HOG_SKITTISH
 	var/panic = 0 //Ticks down, when positive cause aggro
-	/// Limit panic increases to once every two seconds while retreating.
 	var/datum/ai_interval/panic_interval = null
 
 /mob/living/simple_animal/hostile/spacehog/death(var/gibbed = FALSE)
@@ -120,8 +119,6 @@
 /mob/living/simple_animal/hostile/spacehog/use_hostile_tree()
 	return ..(bt_hog_tree())
 
-/// A curious hog becomes more likely to resume searching for food as it gets
-/// hungrier.
 /datum/target_source/hog_food
 /datum/target_source/hog_food/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
 	var/mob/living/simple_animal/hostile/spacehog/hog = pawn
@@ -177,7 +174,6 @@
 			), /datum/target_source/hog_food),
 			bt_idle_tree(),
 		),
-		// An enemy can interrupt a search for food.
 		bt_target_finders(list(
 			bt_target_finder(),
 			bt_target_finder(/datum/target_source/hog_food, HOG_FOOD_SEARCH_RANGE),

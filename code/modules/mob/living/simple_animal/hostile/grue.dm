@@ -256,7 +256,6 @@
 /mob/living/simple_animal/hostile/grue/ai_allow_idle_schedule()
 	return FALSE
 
-/// Combat takes priority over moulting, feeding and laying eggs.
 /mob/living/simple_animal/hostile/grue/ai_idle_work()
 	if(stat != CONSCIOUS || busy || ismoulting || client || mind || ckey)
 		return
@@ -271,9 +270,7 @@
 	if(config.grue_egglaying && (lifestage == GRUE_ADULT) && (eatencharge > 0) && (lightparams.dark_dim_light == GRUE_DARK))
 		reproduce()
 
-/// Light-aware wandering: prefer dark tiles, never step from dark into light.
 /datum/bt_node/ai_behavior/grue_wander
-	/// Count one turn every two seconds.
 	var/datum/ai_interval/turn_interval = null
 
 /datum/bt_node/ai_behavior/grue_wander/perform(seconds_per_tick, datum/ai_controller/controller)

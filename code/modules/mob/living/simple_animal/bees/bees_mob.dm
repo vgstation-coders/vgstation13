@@ -253,9 +253,6 @@ var/list/bee_calmers = list(
 		return 0
 	..()
 
-// The swarm's mood determines its next action. Update its condition each pass,
-// but time actions such as stinging and searching at two-second intervals.
-
 /datum/bt_node/ai_behavior/bee_action
 /datum/bt_node/ai_behavior/bee_action/proc/get_bee(datum/ai_controller/controller)
 	var/mob/living/simple_animal/bee/bee = controller.pawn
@@ -264,7 +261,6 @@ var/list/bee_calmers = list(
 	return bee
 
 
-/// Shared swarm upkeep: poison, calming, merging/splitting, noise and intent.
 /datum/bt_node/ai_behavior/bee_action/bee_upkeep
 /datum/bt_node/ai_behavior/bee_action/bee_upkeep/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/bee/bee = get_bee(controller)
@@ -361,7 +357,6 @@ var/list/bee_calmers = list(
 
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Out for enemies: chase and sting, then get bored and go home.
 /datum/bt_node/ai_behavior/bee_action/bee_combat
 /datum/bt_node/ai_behavior/bee_action/bee_combat/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/bee/bee = get_bee(controller)
@@ -397,7 +392,6 @@ var/list/bee_calmers = list(
 					B.homeCall()
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Out for plants: fly to a hydroponics tray and pollinate it.
 /datum/bt_node/ai_behavior/bee_action/bee_pollinate
 /datum/bt_node/ai_behavior/bee_action/bee_pollinate/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/bee/bee = get_bee(controller)
@@ -415,7 +409,6 @@ var/list/bee_calmers = list(
 			bee.wander = 0
 		else
 			bee.target_plant = null
-			// Searching for flowers without finding any tires the bees.
 			if(action_due)
 				var/list/nearbyPlants = list()
 				for(var/obj/machinery/portable_atmospherics/hydroponics/H in view(bee, 2))
@@ -430,7 +423,6 @@ var/list/bee_calmers = list(
 					if(B.fatigue >= FATIGUE_TO_RETURN)
 						B.homeCall()
 		if(bee.target_turf)
-			// A blocked step tires the swarm.
 			if(bee.calmed <= 0 && action_due)
 				var/turf/loc_old = bee.loc
 				step_to(bee, bee.target_turf)
@@ -456,7 +448,6 @@ var/list/bee_calmers = list(
 			bee.wander = 1
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Heading home (or the swarm call): return to the apiary and enter it.
 /datum/bt_node/ai_behavior/bee_action/bee_go_home
 /datum/bt_node/ai_behavior/bee_action/bee_go_home/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/bee/bee = get_bee(controller)
@@ -487,7 +478,6 @@ var/list/bee_calmers = list(
 		bee.mood_change(BEE_ROAMING)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Homeless swarm: group with nearby bees, find a new home or die out.
 /datum/bt_node/ai_behavior/bee_action/bee_roam
 /datum/bt_node/ai_behavior/bee_action/bee_roam/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/bee/bee = get_bee(controller)
@@ -517,7 +507,6 @@ var/list/bee_calmers = list(
 					step_to(B, T)//come closer, the GROUPING segment above should take care of the merging after a moment.
 
 		if(bee.bees.len >= 11)
-			// Larger swarms can look for a new home.
 			for(var/obj/machinery/apiary/A in (action_due ? range(bee, 3) : list()))
 				if(bee.exile_swarm(A))
 					bee.mood_change(BEE_SWARM, null, A)
@@ -550,7 +539,6 @@ var/list/bee_calmers = list(
 		bee.mood_change(BEE_HEADING_HOME)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Building a wild apiary for a homeless queen-led swarm.
 /datum/bt_node/ai_behavior/bee_action/bee_build
 /datum/bt_node/ai_behavior/bee_action/bee_build/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/bee/bee = get_bee(controller)
@@ -595,7 +583,6 @@ var/list/bee_calmers = list(
 		bee.update_icon()
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Bee tree: upkeep, then the current swarm intent, then the icon refresh.
 /proc/bt_bee_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/sequence,

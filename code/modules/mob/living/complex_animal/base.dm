@@ -42,17 +42,13 @@
 	var/food_per_tick = 0.0005 //how much of max_food should be deducted from food per tick. This number gives us about 4000 seconds until we starve
 	var/food_flags = 0
 	var/animal_flags = 0
-	/// Long-lived targets kept between planning ticks, one per tree branch.
 	var/atom/target = null
 	var/atom/food_target = null
 	var/atom/revenge_target = null
-	/// Time spent retaliating in deciseconds, counted from the second update.
 	var/revenge_time = 0
 	var/atom/trespass_target = null
 	var/atom/flee_target = null
-	/// Bespoke subtype flavor (parrot perch, capybara rest, dinosaur stomp) runs
-	/// through the special branch. This is not a state machine: the leaf owns the
-	/// whole behavior while the flag is set.
+	/// This is not a state machine: the leaf owns the whole behavior while the flag is set.
 	var/special_mode = FALSE
 	var/turf/territory=null //turf location
 	environment_smash_flags = 0xFFFFFF
@@ -66,7 +62,6 @@
 	var/lasthealth=0.0
 	var/ticks_dead=0
 	
-	/// Reuse the list of nearby objects for up to two seconds.
 	var/list/cache_objects_in_view = null
 	/// world.time cache_objects_in_view was built.
 	var/cache_objects_in_view_at = 0
@@ -90,7 +85,6 @@
 	..()
 
 
-/// Only play idle sounds and emotes when a player is within 16 tiles.
 /mob/living/simple_animal/complex/proc/allow_msg()
 	if(!isturf(loc))
 		for(var/mob/m in range(src,16))
@@ -199,7 +193,6 @@
 	return 1
 
 
-/// Choose food according to how hungry the animal is.
 /mob/living/simple_animal/complex/proc/pick_food_target()
 	var/list/possible = rank_foodsources(get_food())
 	var/list/pickfrom = list()
@@ -217,7 +210,6 @@
 			pickfrom += A
 	return pickfrom.len ? pick(pickfrom) : null
 
-/// Attack a mob once per AI_ACTION_INTERVAL, right after any wandering step.
 /// Attacks on objects go through UnarmedAttack(), which already limits them to
 /// one every two seconds.
 /mob/living/simple_animal/complex/proc/paced_attack(atom/victim, seconds_per_tick)
@@ -240,8 +232,6 @@
 		if(loc != from)
 			return
 
-/// Idle sounds can play between moves. Pick a new destination and adjust
-/// territory every two seconds.
 /mob/living/simple_animal/complex/proc/complex_idle_action(seconds_per_tick)
 	get_idle_sounds(seconds_per_tick)
 
@@ -276,7 +266,6 @@
 	special_mode = FALSE
 	return FALSE
 
-/// Rally pack members onto a hunt target without turning it into retaliation.
 /mob/living/simple_animal/complex/proc/rally_hunt(atom/victim)
 	if(!(behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS))
 		return
@@ -321,7 +310,6 @@
 	target=null
 	ai_stop_moving()
 
-/// Return TRUE if the animal already has a route or can start one.
 /mob/living/simple_animal/complex/proc/ai_move_to(atom/destination, max_distance = 30)
 	if(!destination)
 		return FALSE
@@ -371,7 +359,6 @@
 		return controller.ai_movement.start_moving_towards(controller, destination)
 	return movement.start_moving_towards(controller, destination, roam = TRUE)
 
-/// Stop both the controller's route and any separate walk the animal started.
 /mob/living/simple_animal/complex/proc/ai_stop_moving()
 	if(ai_controller?.ai_movement)
 		ai_controller.ai_movement.stop_moving_towards(ai_controller)
@@ -468,7 +455,7 @@
 		if(T.stat != DEAD)
 			for(var/mob/living/simple_animal/complex/M in get_objects_in_view())
 				if(is_kin(M) && !M.is_kin(revenge_target)) //rally the pack to us, if the target is not kin
-					if(M.revenge_target != revenge_target) //if the pack member is not already on this target
+					if(M.revenge_target != revenge_target)
 						M.aggro_drawn(victim, TRUE) //do this recursively for each. don't kick the bee hive.
 
 
@@ -761,7 +748,6 @@
 	return AI_BEHAVIOR_SUCCEEDED
 
 /datum/bt_node/ai_behavior/complex_action/complex_revenge
-	/// Start counting time on the update after the fight begins.
 	var/first_perform = FALSE
 
 /datum/bt_node/ai_behavior/complex_action/complex_revenge/setup(datum/ai_controller/controller)
@@ -778,7 +764,6 @@
 		animal.revenge_target = null
 		animal.ai_stop_moving()
 		return AI_BEHAVIOR_FAILED
-	// Repeat reactions such as rallying the pack every two seconds.
 	if(animal.ai_action_due(seconds_per_tick))
 		animal.aggro_drawn(targ, TRUE)
 	if(!first_perform)
@@ -796,7 +781,6 @@
 	return AI_BEHAVIOR_DELAY
 
 /datum/bt_node/ai_behavior/complex_action/complex_hunt
-	/// After twenty seconds of hunting, the animal may reconsider its choice of food.
 	var/hunt_time = 0
 
 /datum/bt_node/ai_behavior/complex_action/complex_hunt/finish_action(datum/ai_controller/controller, succeeded)
@@ -918,8 +902,7 @@
 	animal.complex_idle_action(seconds_per_tick)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Watch for changes that interrupt lower priority actions. Each action's setup
-/// decides whether it can start.
+/// Each action's setup decides whether it can start.
 /datum/bt_node/decorator/complex_interrupt
 	observer_abort = BT_ABORT_LOWER_PRIORITY
 	/// Which interrupt: "revenge", "hunger", "territory" or "fear".
@@ -958,8 +941,6 @@
 			return FALSE
 	return FALSE
 
-/// Check for retaliation on each update and other interruptions every two
-/// seconds.
 /proc/bt_complex_interrupt(leaf_type, interrupt, polling_rate = 0)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/decorator/complex_interrupt,
@@ -968,10 +949,6 @@
 		BT_DESC_CHILDREN = list(list(BT_DESC_TYPE = leaf_type)),
 	)
 
-/// Try to escape first. In the selector that follows, retaliation can interrupt
-/// any other action. Hunger and territorial defense can each interrupt fleeing or
-/// a special action, but never interrupt each other. A threat can interrupt a
-/// special action to make the animal flee. If nothing else applies, stay idle.
 /proc/bt_complex_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/sequence,

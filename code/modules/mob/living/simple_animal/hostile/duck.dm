@@ -29,7 +29,6 @@
 	var/angered
 	var/list/enemies = list()
 	var/dying
-	/// Earliest time the tree can retry a teleport.
 	var/next_teleport_time = 0
 
 /mob/living/simple_animal/hostile/roboduck/examine(mob/user)
@@ -122,7 +121,6 @@
 		)
 	return ..(tree_type)
 
-/// Retry the teleport after the cooldown if the enemy moves far enough away.
 /// Return failure so the duck can also fight on this update.
 /datum/bt_node/ai_behavior/roboduck_teleport
 
@@ -133,7 +131,7 @@
 		duck.teleport_near(target)
 	return AI_BEHAVIOR_FAILED
 
-/mob/living/simple_animal/hostile/roboduck/CanAttack(var/atom/the_target) //Only attack those who have made themselves our enemies
+/mob/living/simple_animal/hostile/roboduck/CanAttack(var/atom/the_target)
 	if(!(the_target in enemies))
 		return FALSE
 	if(the_target.gcDestroyed)
@@ -146,8 +144,6 @@
 /mob/living/simple_animal/hostile/roboduck/ai_target_acquired(atom/the_target)
 	teleport_near(the_target)
 
-/// Pick a landing spot near a distant target. A successful teleport delays the
-/// next attempt by the tree.
 /mob/living/simple_animal/hostile/roboduck/proc/teleport_near(atom/the_target)
 	if(dying || !the_target || !isturf(loc) || get_dist(src, the_target) < vision_range)
 		return FALSE

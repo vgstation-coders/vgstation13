@@ -1,19 +1,15 @@
-// Renders a controller's trees as indented text/HTML with live node markers. It
-// reads the node state on demand (no per-tick logging): "*" means the leaf is
-// running, "o" means idle, and ">" marks the active execution index.
+// Reads node state on demand (no per-tick logging). "*" means the leaf is running,
+// "o" means idle, and ">" marks the active execution index.
 
 /datum/bt_viewer
 	var/datum/ai_controller/controller
-	/// Plain text lines accumulated by render().
 	var/list/lines = null
-	/// HTML fragments accumulated by append_line().
 	var/list/html_parts = null
 
 /datum/bt_viewer/New(datum/ai_controller/new_controller)
 	controller = new_controller
 	return ..()
 
-/// Renders the controller summary and every tree root into lines/html_parts.
 /datum/bt_viewer/proc/render()
 	lines = list()
 	html_parts = list()
@@ -35,12 +31,10 @@
 	for(var/datum/bt_node/root in controller.behavior_nodes)
 		append_node(root, 0)
 
-/// Appends one line to both renderings.
 /datum/bt_viewer/proc/append_line(text)
 	lines += text
 	html_parts += "<div style='white-space: pre; font-family: Consolas, monospace;'>[html_encode(text)]</div>"
 
-/// Appends the blackboard keys/values so target and pawn keys are visible.
 /datum/bt_viewer/proc/append_blackboard()
 	if(!controller.blackboard || !length(controller.blackboard))
 		return
@@ -48,7 +42,6 @@
 	for(var/key in controller.blackboard)
 		append_line("  [key] = [controller.blackboard[key]]")
 
-/// Appends a node with its status marker and recurses into its children.
 /datum/bt_viewer/proc/append_node(datum/bt_node/node, depth)
 	var/indent = ""
 	for(var/i in 1 to depth)
@@ -60,7 +53,6 @@
 		for(var/datum/bt_node/child in children)
 			append_node(child, depth + 1)
 
-/// Adds a short summary of the interesting per-node config.
 /datum/bt_viewer/proc/describe_node(datum/bt_node/node)
 	if(istype(node, /datum/bt_node/decorator/pawn_health_below))
 		var/datum/bt_node/decorator/pawn_health_below/health = node
@@ -76,13 +68,11 @@
 		return wander.interval ? " (every [wander.interval / 10] s)" : " (every turns_per_move x 2 s)"
 	return ""
 
-/// Returns the plain-text rendering (tests and debug logs).
 /datum/bt_viewer/proc/get_text()
 	if(isnull(lines))
 		render()
 	return lines.Join("\n")
 
-/// Returns the HTML body for the browser window.
 /datum/bt_viewer/proc/get_html()
 	if(isnull(lines))
 		render()

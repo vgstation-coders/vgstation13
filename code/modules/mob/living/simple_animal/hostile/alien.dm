@@ -67,7 +67,6 @@ var/list/nest_locations = list()
 /mob/living/simple_animal/hostile/alien/use_hostile_tree()
 	return ..(bt_idle_hostile_work_tree(ranged = ranged_mode(), retreat_distance = retreat_distance ? retreat_distance : 0))
 
-/// Drag prey to the nest when idle.
 /mob/living/simple_animal/hostile/alien/ai_idle_work()
 	if(client)
 		return
@@ -84,7 +83,6 @@ var/list/nest_locations = list()
 		stop_automated_movement = 0
 		vision_range = idle_vision_range
 
-/// Drop any drag state as soon as the tree gives us a target.
 /mob/living/simple_animal/hostile/alien/ai_target_acquired(atom/target)
 	dragging = null
 	if(pulling)

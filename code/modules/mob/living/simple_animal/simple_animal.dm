@@ -198,7 +198,6 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 /mob/living/simple_animal/proc/use_idle_tree(tree_type)
 	return set_ai_tree(tree_type ? tree_type : bt_idle_tree())
 
-/// Life() and the tree share these checks for wandering.
 /mob/living/simple_animal/proc/can_wander()
 	if((client && !deny_client_move) || integratedpai || stop_automated_movement || !wander || anchored || ckey != null || (flags & INVULNERABLE))
 		return FALSE
@@ -219,7 +218,6 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 	wander_move(destination)
 	INVOKE_EVENT(src, /event/after_move)
 
-/// Mobs that act every two seconds can wander before acting, even during combat.
 /// Share the result across actions so the mob only takes one wandering step per
 /// interval.
 /mob/living/simple_animal/proc/ai_action_due(seconds_per_tick)

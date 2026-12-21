@@ -35,7 +35,6 @@
 	ai_controller?.wake()
 	return 0
 
-/// Retaliating mobs use their own enemy lists to choose targets.
 /mob/living/simple_animal/hostile/retaliate/proc/use_retaliating_tree()
 	return set_ai_tree(bt_hostile_combat_tree(/datum/target_source/enemies/retaliate))
 

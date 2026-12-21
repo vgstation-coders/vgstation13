@@ -133,7 +133,6 @@
 
 	parrot_sleep_dur = parrot_sleep_max //In case someone decides to change the max without changing the duration var
 
-	// The behavior tree controller drives the parrot AI.
 	use_idle_tree(bt_parrot_tree())
 
 	verbs.Add(/mob/living/simple_animal/parrot/proc/steal_from_ground, \
@@ -416,10 +415,6 @@
 		if(!client)
 			parrot_state = PARROT_WANDER
 		return
-	// The behavior tree controller drives the parrot AI (bt_parrot_tree()).
-
-// Attacks and injuries can change the parrot's state and the object of its
-// attention. The tree uses both to choose its next action.
 
 /datum/bt_node/ai_behavior/parrot_action
 /datum/bt_node/ai_behavior/parrot_action/proc/get_parrot(datum/ai_controller/controller)
@@ -430,7 +425,6 @@
 	walk(parrot, 0)
 	parrot.cancel_flight_path()
 
-/// Flee from whatever hurt the parrot.
 /datum/bt_node/ai_behavior/parrot_action/parrot_flee
 /datum/bt_node/ai_behavior/parrot_action/parrot_flee/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
@@ -454,7 +448,6 @@
 	parrot.isStuck()
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Fight back against a weakened attacker or another simple animal.
 /datum/bt_node/ai_behavior/parrot_action/parrot_attack
 /datum/bt_node/ai_behavior/parrot_action/parrot_attack/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
@@ -478,7 +471,6 @@
 		parrot.melee_damage_upper = parrot.parrot_damage_upper
 		parrot.a_intent = I_HURT
 
-	// A window or a wall corner can keep the victim out of reach.
 	if(parrot.Adjacent(victim))
 		stop_flying(parrot)
 		if(victim.stat)
@@ -500,7 +492,6 @@
 	parrot.isStuck()
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Fly to parrot_interest and steal a small item.
 /datum/bt_node/ai_behavior/parrot_action/parrot_steal
 /datum/bt_node/ai_behavior/parrot_action/parrot_steal/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
@@ -519,7 +510,6 @@
 		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
 		return AI_BEHAVIOR_SUCCEEDED
 
-	// The parrot can't steal through a window.
 	if(parrot.Adjacent(interest))
 		stop_flying(parrot)
 		if(isliving(interest))
@@ -537,7 +527,6 @@
 	parrot.isStuck()
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Fly back to the perch and settle on it.
 /datum/bt_node/ai_behavior/parrot_action/parrot_return
 /datum/bt_node/ai_behavior/parrot_action/parrot_return/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/parrot/parrot = get_parrot(controller)
@@ -604,7 +593,6 @@
 		parrot.emote("me",,"looks in [interest]'s direction and takes flight.")
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Random flight, occasionally finding a perch or something to steal.
 /datum/bt_node/ai_behavior/parrot_action/parrot_wander
 
 /datum/bt_node/ai_behavior/parrot_action/parrot_wander/perform(seconds_per_tick, datum/ai_controller/controller)
@@ -643,7 +631,6 @@
 		parrot.parrot_state = PARROT_SWOOP | PARROT_RETURN
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Adjust radio prefixes to match the channels the parrot can use.
 /mob/living/simple_animal/parrot/proc/parrot_cycle_radio_speech()
 	if(!speak.len)
 		return
@@ -666,8 +653,6 @@
 			newspeak.Add(possible_phrase)
 	speak = newspeak
 
-/// Every two seconds the parrot has a ten percent chance to learn an overheard
-/// phrase.
 /datum/bt_node/ai_behavior/parrot_action/parrot_mimicry
 
 /datum/bt_node/ai_behavior/parrot_action/parrot_mimicry/perform(seconds_per_tick, datum/ai_controller/controller)
@@ -685,7 +670,6 @@
 	// Always fail: this leaf does its work without owning the tick.
 	return AI_BEHAVIOR_FAILED
 
-/// Parrot tree: reactions first, then perch/steal/return, then wander.
 /proc/bt_parrot_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,
@@ -734,7 +718,6 @@
 	parrot_ignored[parrot_interest] = world.time + PARROT_UNREACHABLE_COOLDOWN
 	parrot_interest = null
 
-/// TRUE while AM is on the unreachable cooldown; expired entries are dropped.
 /mob/living/simple_animal/parrot/proc/is_ignored(var/atom/movable/AM)
 	var/ignore_until = parrot_ignored[AM]
 	if(!ignore_until)
@@ -744,8 +727,6 @@
 	parrot_ignored -= AM
 	return FALSE
 
-/// Follow the controller's route when available. Otherwise fly directly toward
-/// the target.
 /mob/living/simple_animal/parrot/proc/fly_to(atom/target, max_distance = 30)
 	if(!target)
 		return FALSE
@@ -756,7 +737,6 @@
 		return TRUE
 	if(controller.ai_movement.needs_repath(controller, target) && !controller.ai_movement.start_moving_towards(controller, target, max_distance))
 		return FALSE
-	// SSai_movement flies the path; fly_to() only keeps it fresh.
 	return TRUE
 
 /// Cancel the flight route before fleeing, perching or wandering so two actions

@@ -734,7 +734,7 @@
 		crab?.target = null
 		if(istype(crab, /mob/living/simple_animal/hostile))
 			var/mob/living/simple_animal/hostile/released_crab = crab
-			released_crab.GiveTarget(null) // Clear the controller's target too.
+			released_crab.GiveTarget(null)
 		host = null
 	else
 		host = new /mob/living/carbon/human(get_turf(src))

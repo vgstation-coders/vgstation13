@@ -108,7 +108,6 @@
 /mob/living/simple_animal/hostile/giant_spider/spiderling/use_hostile_tree()
 	return ..(bt_spiderling_tree())
 
-/// Spiderlings retreat from threats instead of attacking them.
 /proc/bt_spiderling_tree()
 	return bt_with_target_finder(
 		list(

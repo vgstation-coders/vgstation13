@@ -43,7 +43,6 @@
 	size = SIZE_TINY
 	holder_type = /obj/item/weapon/holder/animal/mouse
 	held_items = list()
-	// What food we're walking towards was handled by the food target source.
 	var/is_fat = 0
 	var/can_chew_wires = 0
 	var/splat = 0
@@ -62,13 +61,11 @@
 	var/turf/T = get_turf(src)
 	if (!client && (T ? istype(T.loc,/area/maintenance) : FALSE) && prob(20))
 		MaintInfection()
-	// Food and cable seeking are behavior tree branches.
 	use_idle_tree(bt_mouse_tree())
 
 /mob/living/simple_animal/mouse/ai_step_delay()
 	return 2 SECONDS
 
-/// Mice always chase a snack they can see.
 /mob/living/simple_animal/mouse/ai_wants_food()
 	return TRUE
 
@@ -96,7 +93,6 @@
 		),
 		// Food takes priority even when the mouse is already heading for a cable.
 		bt_target_finders(list(
-			// Mice only look for food on the ground.
 			bt_target_finder(/datum/target_source/food, BT_FETCH_SEARCH_RANGE, list("include_held" = FALSE)),
 			bt_target_finder(/datum/target_source/wires, BT_FETCH_SEARCH_RANGE),
 		), preempt = TRUE),

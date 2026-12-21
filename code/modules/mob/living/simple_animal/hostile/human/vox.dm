@@ -536,10 +536,9 @@
 
 	corpse = /obj/effect/landmark/corpse/vox/ion/space
 
-// The vox families (prisoners, spaceraiders, crossbows, ions) run the
-// humanoid behavior tree. The spaceraider loot loop keeps working: spacecash is
-// a wanted object, so the tree targets it, and ranged_attack asks ranged_mode()
-// with the blackboard target so they run to loot instead of shooting it.
+// The spaceraider loot loop keeps working: spacecash is a wanted object, so the tree
+// targets it, and ranged_attack asks ranged_mode() with the blackboard target so they
+// run to loot instead of shooting it.
 /mob/living/simple_animal/hostile/humanoid/vox/New()
 	..()
 	use_humanoid_tree()

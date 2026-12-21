@@ -72,13 +72,11 @@
 
 /mob/living/simple_animal/corgi/New()
 	..()
-	// The decision layer is a behavior tree (food -> pointer -> idle).
 	use_idle_tree(can_fetch ? bt_corgi_tree() : bt_idle_tree())
 
 /mob/living/simple_animal/corgi/ai_step_delay()
 	return max(1, time_between_directed_steps)
 
-/// The corgi only hunts snacks while it is not already full.
 /mob/living/simple_animal/corgi/ai_wants_food()
 	var/fullness = nutrition + (reagents ? reagents.get_reagent_amount(NUTRIMENT) * 25 : 0)
 	return fullness < 550
@@ -86,7 +84,6 @@
 /mob/living/simple_animal/corgi/ai_beg_for_food(atom/target, mob/living/holder)
 	emote("me", 1, "stares at [holder]'s [target] with a sad puppy-face and whimpers.")
 
-/// Reacts to the thing someone pointed at: beg for food, greet a human, or bark.
 /datum/bt_node/ai_behavior/react_to_pointer
 	var/target_key = BB_TARGET
 
@@ -657,7 +654,7 @@
 	var/turns_since_scan = 0
 	var/mob/living/carbon/victim = null
 	can_breed = FALSE //tfw no gf
-	can_fetch = FALSE // rescues people instead of begging for snacks
+	can_fetch = FALSE
 	var/obj/item/weapon/reagent_containers/glass/replenishing/rescue/barrel = null
 
 /mob/living/simple_animal/corgi/saint/death(var/gibbed = FALSE)

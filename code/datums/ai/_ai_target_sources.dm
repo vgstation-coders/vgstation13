@@ -1,5 +1,4 @@
 // Ported from the intent of tgstation's basic mob target sources.
-// A target source lists possible targets and decides which one to prefer.
 // Without tgstation's signals to announce changes, the finder asks the source
 // for candidates each time it searches.
 
@@ -17,11 +16,9 @@
 	last_poll_time = world.time
 	. /= 10
 
-/// Returns every candidate this source considers valid right now.
 /datum/target_source/proc/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
 	return list()
 
-/// Picks one candidate from find_targets(); null means "nothing worth chasing".
 /// Defaults to the closest candidate.
 /datum/target_source/proc/pick_target(datum/ai_controller/controller, mob/living/pawn, list/candidates)
 	var/atom/best = null
@@ -33,7 +30,6 @@
 			best = candidate
 	return best
 
-/// Applies descriptor config to the source (same convention as bt_node).
 /datum/target_source/proc/configure(list/config)
 	for(var/key in config)
 		vars[key] = config[key]
@@ -55,11 +51,9 @@
 		return get_dist(pawn, container) <= search_range
 	return get_dist(pawn, existing) <= search_range
 
-/// Returns TRUE while this source still considers the stored target valid.
 /datum/target_source/proc/is_valid_target(datum/ai_controller/controller, mob/living/pawn, atom/existing)
 	return TRUE
 
-/// Use the mob's targeting rules to rank enemies.
 /datum/target_source/enemies
 	/// Apply the base faction rule before isValidTarget()/CanAttack() in
 	/// scan_candidates(). Off only to compare in the unit tests.
@@ -182,8 +176,7 @@ var/list/bt_faction_skip_by_type = list()
 		return animal.CanAttack(existing)
 	return TRUE
 
-/// Like enemies, but prefers the candidate with the lowest health fraction so
-/// pack hunters finish wounded prey instead of scattering damage.
+/// Prefers the lowest health fraction so pack hunters finish wounded prey instead of scattering damage.
 /datum/target_source/enemies/wounded
 /datum/target_source/enemies/wounded/pick_target(datum/ai_controller/controller, mob/living/pawn, list/candidates)
 	var/mob/living/best = null
@@ -211,15 +204,13 @@ var/list/bt_faction_skip_by_type = list()
 	candidates &= retaliator.enemies
 	return candidates
 
-/// Stop pursuing targets that the mob no longer considers enemies.
 /datum/target_source/enemies/retaliate/is_valid_target(datum/ai_controller/controller, mob/living/pawn, atom/existing)
 	var/mob/living/simple_animal/hostile/retaliate/retaliator = pawn
 	if(istype(retaliator) && !retaliator.hostile && !(existing in retaliator.enemies))
 		return FALSE
 	return ..()
 
-/// Like enemies, but only once the mimic has been angered (opened, pulled or
-/// hit). Keeps mimics disguised and passive until something disturbs them.
+/// Mimics stay disguised and passive until angered (opened, pulled or hit).
 /datum/target_source/enemies/mimic
 
 /datum/target_source/enemies/mimic/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
@@ -230,7 +221,6 @@ var/list/bt_faction_skip_by_type = list()
 
 /// Choose prey by type rather than CanAttack() so a friendly cat can hunt mice.
 /datum/target_source/prey
-	/// Typepath every candidate must match.
 	var/prey_type = null
 
 /datum/target_source/prey/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
@@ -252,7 +242,6 @@ var/list/bt_faction_skip_by_type = list()
 /datum/target_source/prey/is_valid_target(datum/ai_controller/controller, mob/living/pawn, atom/existing)
 	if(prey_type && !istype(existing, prey_type))
 		return FALSE
-	// A mouse can die or be caged during the chase.
 	if(isliving(existing))
 		var/mob/living/living_prey = existing
 		if(living_prey.stat == DEAD)
@@ -261,10 +250,7 @@ var/list/bt_faction_skip_by_type = list()
 			return FALSE
 	return TRUE
 
-/// Snacks a pet wants to eat: loose snacks on a turf and snacks held by a human.
-/// Only active while the pawn reports hunger through ai_wants_food().
 /datum/target_source/food
-	/// Include snacks held by humans (the corgi begs for those).
 	var/include_held = TRUE
 
 /datum/target_source/food/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
@@ -290,18 +276,15 @@ var/list/bt_faction_skip_by_type = list()
 	if(!existing || !pawn || QDELETED(existing) || QDELETED(pawn))
 		return FALSE
 	var/atom/holder = existing.loc
-	if(isliving(holder))//A held snack is visible through the mob holding it.
+	if(isliving(holder))
 		return holder in oview(search_range, pawn)
 	return ..()
 
-/// Follows someone's point emote. The pointer target is picked and the pointing
-/// mob is stored back on a corgi pawn so the reaction can tell friend from foe.
+/// The pointing mob is stored back on a corgi pawn so the reaction can tell friend from foe.
 /datum/target_source/pointer
 	/// Percent chance to actually react to a point; the owner always gets through.
 	var/follow_chance = 35
-	/// target -> pointing mob for the candidates found this poll.
 	var/list/callers = list()
-	/// Don't reconsider a pointing gesture the corgi has already ignored.
 	var/list/ignored_points = list()
 
 /datum/target_source/pointer/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
@@ -333,7 +316,6 @@ var/list/bt_faction_skip_by_type = list()
 			corgi.pointer_caller = callers[best]
 	return best
 
-/// Mice only sometimes look for cables so they have time for other activities.
 /datum/target_source/wires
 	/// Percent chance per two seconds of looking for cables.
 	var/chew_chance = 10

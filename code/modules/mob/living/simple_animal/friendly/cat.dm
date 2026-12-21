@@ -85,7 +85,6 @@
 /mob/living/simple_animal/cat/ai_step_delay()
 	return 3
 
-// A cat can growl at a nearby mouse even when it isn't hunting it.
 /mob/living/simple_animal/cat/Life()
 	. = ..()
 	if(!isUnconscious() && !stat)
@@ -98,7 +97,6 @@
 /mob/living/simple_animal/cat/ai_hunt_kill(atom/target)
 	if(istype(target, /mob/living/simple_animal/mouse))
 		var/mob/living/simple_animal/mouse/M = target
-		// The mouse may have been caged since the cat chose it.
 		if(M.locked_to && istype(M.locked_to, /obj/item/critter_cage))
 			return FALSE
 		M.splat()

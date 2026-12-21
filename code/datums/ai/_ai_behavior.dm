@@ -1,19 +1,12 @@
-// A leaf is a node with no children. An action leaf can finish immediately or
-// continue over several updates.
 // Ported from tgstation/tgstation (code/datums/ai/_ai_behavior.dm).
 
 /datum/bt_node/ai_behavior
-	/// Cooldown between perform() calls; read through get_cooldown().
 	var/time_between_perform = 0
-	/// TRUE after setup() has been called and before finish_action() completes.
 	var/running = FALSE
-	/// world.time when perform() may next be called.
 	var/next_perform_time = 0
 	/// TRUE when the last perform() failed and we are waiting out next_perform_time to say we failed.
 	var/failed_last_perform = FALSE
-	/// TRUE while an async_perform() background action is running.
 	var/async_running = FALSE
-	/// BT_SUCCESS/BT_FAILURE reported by the finished background action.
 	var/async_result = null
 	/// Bumped on start/cancel so a stale background action is ignored.
 	var/async_token = 0
@@ -23,10 +16,9 @@
 		return "*"
 	return ..()
 
-/// Call setup() once when the action starts, then perform() on each update unless
-/// the action is waiting. During a delay, return BT_RUNNING until the delay
-/// expires, or BT_FAILURE if the last call failed. Return BT_RUNNING while a
-/// background action is in progress rather than starting it again.
+/// During a delay, return BT_RUNNING until the delay expires, or BT_FAILURE if the
+/// last call failed. Return BT_RUNNING while a background action is in progress
+/// rather than starting it again.
 /datum/bt_node/ai_behavior/tick(datum/ai_controller/controller, seconds_per_tick)
 	var/previous_execution_index = controller.ticking_execution_index
 	controller.ticking_execution_index = execution_index
@@ -45,7 +37,6 @@
 			return BT_FAILURE
 		running = TRUE
 
-	// A background action finished between ticks: consume its result.
 	if(!isnull(async_result))
 		var/final_result = async_result
 		async_result = null
@@ -84,11 +75,10 @@
 	controller.ticking_execution_index = previous_execution_index
 	return BT_RUNNING
 
-/// Returns the cooldown to apply after an AI_BEHAVIOR_DELAY perform(). Override for conditional delays.
 /datum/bt_node/ai_behavior/proc/get_cooldown(datum/ai_controller/controller)
 	return time_between_perform
 
-/// Called when this behavior first activates on a controller. Return FALSE to abort (returns BT_FAILURE).
+/// Return FALSE to abort (the node returns BT_FAILURE).
 /datum/bt_node/ai_behavior/proc/setup(datum/ai_controller/controller)
 	return TRUE
 
@@ -111,8 +101,6 @@
 /datum/bt_node/ai_behavior/proc/async_perform(seconds_per_tick, datum/ai_controller/controller)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Starts the background action for a leaf whose perform() returned
-/// AI_BEHAVIOR_ASYNC.
 /datum/bt_node/ai_behavior/proc/start_async(datum/ai_controller/controller, seconds_per_tick)
 	async_running = TRUE
 	async_result = null

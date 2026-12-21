@@ -1,5 +1,3 @@
-// This test mob fights, flees when badly hurt and can talk during either action.
-
 /mob/living/simple_animal/hostile/bt_guard
 	name = "behaviour tree guard"
 	desc = "A test guard driven by the behavior tree controller."

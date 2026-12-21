@@ -1,9 +1,4 @@
-// Take steps between decisions so each mob can move at its own speed without
-// jumping several tiles at once.
-
 var/datum/subsystem/ai_movement/SSai_movement
-/// Controllers with a live path in their movement adapter. Registered by
-/// ai_movement.start_moving_towards() and cleared when the path ends.
 var/list/ai_movement_active = list()
 /// Controllers with a roam search in progress (/datum/ai_movement/basic,
 /// roam_searches), oldest first. See advance_roam_searches().
@@ -14,7 +9,6 @@ var/list/ai_roam_searching = list()
 	wait = 1
 	flags = SS_TICKER | SS_NO_INIT
 	priority = SS_PRIORITY_BOTS
-	/// Controllers being stepped this fire; kept across a paused fire.
 	var/list/currentrun
 
 /datum/subsystem/ai_movement/New()

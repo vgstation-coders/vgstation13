@@ -1,25 +1,17 @@
-// A decorator checks a condition before starting its child. Without tgstation's
-// signals to announce changes, the controller polls decorators that can
-// interrupt actions. Each checks its condition when due, before the tree runs.
+// Without tgstation's signals to announce changes, the controller polls decorators that
+// can interrupt actions.
 // Ported from tgstation/tgstation (code/datums/ai/_ai_bt_decorators.dm).
 
-/// Base decorator node. Wraps a single child with a condition check.
 /datum/bt_node/decorator
-	/// Typepath of the single child node. Resolved to an instance at tree construction.
 	var/child_typepath = null
-	/// Resolved child instance. Populated at tree construction. Do not set directly.
 	var/datum/bt_node/child = null
-	/// Which actions to stop when the condition changes.
 	var/observer_abort = BT_ABORT_NONE
-	/// Reverse the condition before deciding whether to run the child.
 	var/invert = FALSE
 	/// Whether the child is currently BT_RUNNING. Makes tick() skip check_condition() and delegate to child.tick().
 	var/child_active = FALSE
-	/// TRUE while tick() is running our child.
 	var/ticking_child = FALSE
 	/// Last result seen by poll_condition(). null = not yet polled.
 	var/last_poll_result = null
-	/// world.time of the last poll_condition() evaluation.
 	var/last_poll_time = 0
 	/// Minimum deciseconds between condition polls when using polling observers. 0 = every controller tick.
 	var/polling_rate = 0
@@ -88,15 +80,12 @@
 
 	return result
 
-/// Called when the child finishes (returns a non-RUNNING result after being ticked).
 /datum/bt_node/decorator/proc/on_child_complete(datum/ai_controller/controller, result)
 	return
 
-/// Override to implement custom condition logic.
 /datum/bt_node/decorator/proc/check_condition(datum/ai_controller/controller)
 	return TRUE
 
-/// Returns the condition result as the observer system sees it.
 /datum/bt_node/decorator/proc/evaluate_for_observer(datum/ai_controller/controller)
 	return !!check_condition(controller) != invert
 
@@ -120,7 +109,6 @@
 		last_poll_result = current
 		on_observed_change(controller)
 
-/// Applies the observer abort policy after the watched condition changes.
 /datum/bt_node/decorator/proc/on_observed_change(datum/ai_controller/controller)
 	var/condition_result = evaluate_for_observer(controller)
 
@@ -148,19 +136,15 @@
 	last_execution_index = counter - 1
 	return counter
 
-/// Returns TRUE if the blackboard key holds a non-null, non-deleted value.
 /datum/bt_node/decorator/proc/bb_key_exists(datum/ai_controller/controller, key)
 	return controller.blackboard_key_exists(key)
 
-/// Returns TRUE if the blackboard value at key equals the given value.
 /datum/bt_node/decorator/proc/bb_key_equals(datum/ai_controller/controller, key, value)
 	return controller.blackboard[key] == value
 
-/// Returns TRUE if the blackboard value at key is strictly greater than threshold.
 /datum/bt_node/decorator/proc/bb_key_greater(datum/ai_controller/controller, key, threshold)
 	return controller.blackboard[key] > threshold
 
-/// Run if the blackboard key has a value.
 /datum/bt_node/decorator/bb_key_exists
 	var/key = null
 
@@ -168,10 +152,9 @@
 	return bb_key_exists(controller, key)
 
 /// Adapted from tgstation's bb_key_set decorator for combat.
-/// Before combat, drop a target that fails validation. Reuse a recent check
-/// unless the target was deleted. Leave targets from other sources for their own
-/// branches. While fighting, stop if the target disappears or its source no
-/// longer matches.
+/// Reuses a recent check unless the target was deleted. Targets from other sources are
+/// left for their own branches. While fighting, stops if the target disappears or its
+/// source no longer matches.
 /datum/bt_node/decorator/bb_key_exists/valid_target
 	key = BB_TARGET
 	observer_abort = BT_ABORT_SELF
@@ -212,7 +195,6 @@
 		controller.clear_blackboard_key(key)
 	return FALSE
 
-/// Run if the stored value matches the requested value.
 /datum/bt_node/decorator/bb_key_equals
 	var/key = null
 	var/value = null
@@ -220,7 +202,6 @@
 /datum/bt_node/decorator/bb_key_equals/check_condition(datum/ai_controller/controller)
 	return bb_key_equals(controller, key, value)
 
-/// Run if the stored value exceeds the threshold.
 /datum/bt_node/decorator/bb_key_greater
 	var/key = null
 	var/threshold = 0
@@ -228,11 +209,9 @@
 /datum/bt_node/decorator/bb_key_greater/check_condition(datum/ai_controller/controller)
 	return bb_key_greater(controller, key, threshold)
 
-/// Run below this fraction of the mob's maximum health.
 /// Use observer_abort = BT_ABORT_SELF so a running respond-to-damage branch ends
 /// when the pawn heals back above the threshold.
 /datum/bt_node/decorator/pawn_health_below
-	/// Fraction of max health below which the condition is true (0 to 1).
 	var/threshold = BT_DEFAULT_HEALTH_THRESHOLD
 
 /datum/bt_node/decorator/pawn_health_below/check_condition(datum/ai_controller/controller)
@@ -241,7 +220,6 @@
 		return FALSE
 	return (pawn.health / pawn.maxHealth) < threshold
 
-/// Run while the named slot has an active override.
 /// Polling observers can react to controller.override_slots changes.
 /datum/bt_node/decorator/override_id_set
 	var/override_id = null

@@ -610,8 +610,6 @@
 /mob/living/simple_animal/hostile/humanoid/skellington/lich/use_hostile_tree()
 	return ..(bt_lich_tree(retreat_distance ? retreat_distance : 0))
 
-/// The lich heals nearby skeletons and shares its target with them. When badly
-/// hurt, it can consume a skeleton to recover.
 /mob/living/simple_animal/hostile/humanoid/skellington/lich/proc/soul_support()
 	if(isDead()) //It's a skeleton, how
 		return

@@ -36,8 +36,7 @@
 	projectilesound = 'sound/weapons/nagant.ogg'
 	casingtype = /obj/item/ammo_casing/c762x38r
 
-// Russians run the humanoid behavior tree; the melee one keeps its Aggro()
-// taunt because acquire_target calls Aggro() on a new target.
+// The melee Russian keeps its Aggro() taunt because acquire_target calls Aggro() on a new target.
 /mob/living/simple_animal/hostile/humanoid/russian/New()
 	..()
 	use_humanoid_tree()

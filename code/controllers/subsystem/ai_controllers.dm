@@ -1,8 +1,3 @@
-// This subsystem runs the behavior trees ported from tgstation.
-// Check for updates every quarter second, skipping empty map levels and
-// controllers that aren't due. Regroup mobs by level once a second. See
-// code/datums/ai/README.md for how the trees run.
-
 var/datum/subsystem/ai_controllers/SSai_controllers
 /// Controllers created before the subsystem exists (the map loads first); the
 /// subsystem adopts them when it starts.
@@ -20,18 +15,13 @@ var/list/ai_controllers_pending = list()
 	flags = SS_NO_INIT | SS_KEEP_TIMING
 	priority = SS_PRIORITY_MOB
 
-	/// Controllers being processed this fire; kept across a paused fire.
 	var/list/currentrun
 	/// Controllers grouped by z level. Keys are strings because a map index of
 	/// 0 is out of bounds for DM lists (pawnless controllers land in "0").
 	var/list/ai_controllers_by_z = list()
-	/// CPU cost (ms) of the last completed pass.
 	var/pass_cost = 0
-	/// Rolling average of the pass cost (ms).
 	var/average_pass_cost = 0
-	/// Most expensive controller of the last pass, as "name Xms".
 	var/worst_controller = null
-	/// CPU cost (ms) of the most expensive controller of the last pass.
 	var/worst_cost = 0
 	/// world.time of the next sync_z_buckets() run.
 	var/next_bucket_sync = 0
@@ -69,9 +59,6 @@ var/list/ai_controllers_pending = list()
 		return M.z
 	return T.z
 
-/// Only mobs in open space need a player within 12 tiles on the same level. Reuse
-/// the result for a second to avoid checking every player's distance on each
-/// update.
 /datum/subsystem/ai_controllers/proc/is_controller_watched(datum/ai_controller/controller)
 	if(world.time < controller.watched_until)
 		return controller.watched
@@ -100,8 +87,6 @@ var/list/ai_controllers_pending = list()
 			return TRUE
 	return FALSE
 
-/// Adds a controller to the bucket for its pawn's z level, removing it from any
-/// previous bucket first.
 /datum/subsystem/ai_controllers/proc/index_controller(datum/ai_controller/controller)
 	if(!controller)
 		return
@@ -121,7 +106,6 @@ var/list/ai_controllers_pending = list()
 	bucket.Add(controller)
 	controller.ai_indexed_z = z
 
-/// Removes a controller from its z bucket.
 /datum/subsystem/ai_controllers/proc/unindex_controller(datum/ai_controller/controller)
 	if(!controller || isnull(controller.ai_indexed_z))
 		return
@@ -152,8 +136,7 @@ var/list/ai_controllers_pending = list()
 		if((key in ai_controllers_by_z) && !length(ai_controllers_by_z[key]))
 			ai_controllers_by_z -= key
 
-/// Returns the z levels that currently have a client on them. Controllers on
-/// unobserved z levels are skipped: nobody can see them act.
+/// Controllers on unobserved z levels are skipped: nobody can see them act.
 /datum/subsystem/ai_controllers/proc/get_active_z_levels()
 	var/list/active = list()
 	for(var/client/C in clients)
@@ -164,7 +147,7 @@ var/list/ai_controllers_pending = list()
 		// Skip players with no valid map level (lobby players are at z 0, and a zero list index causes a runtime error).
 		if(!isnum(z) || z < 1 || z > world.maxz)
 			continue
-		active["[z]"] = TRUE // The keys are text, not numbers.
+		active["[z]"] = TRUE
 	return active
 
 /datum/subsystem/ai_controllers/fire(resumed = FALSE)
@@ -188,7 +171,6 @@ var/list/ai_controllers_pending = list()
 	if(!length(currentrun))
 		average_pass_cost = MC_AVERAGE(average_pass_cost, pass_cost)
 
-/// Shared tick loop; mutates currentrun so a paused fire can resume in place.
 /datum/subsystem/ai_controllers/proc/tick_ai_controllers(list/currentrun, seconds_per_tick)
 	while(currentrun.len)
 		var/datum/ai_controller/controller = currentrun[currentrun.len]
@@ -202,7 +184,6 @@ var/list/ai_controllers_pending = list()
 			continue
 		if(!is_controller_watched(controller))
 			continue
-		// A frozen mob must stop making decisions as well as moving.
 		if(controller.pawn?.timestopped)
 			continue
 

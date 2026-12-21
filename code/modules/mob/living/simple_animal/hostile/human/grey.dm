@@ -466,8 +466,7 @@
 	var/reloading = 0 // Grenadier will move further away or closer depending on if cooling down from a grenade launch, or ready to fire
 	var/loaded = 1
 
-/// Fired after a grenade: back off while the launcher "reloads", then return to
-/// the normal firing distance. One timer per shot, not one per Life tick.
+/// One timer per shot, not one per Life tick.
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/grenadier/proc/start_reload()
 	loaded = 0
 	reloading = 1
@@ -559,7 +558,6 @@
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy/use_humanoid_tree()
 	return set_ai_tree(bt_grey_heavy_tree(retreat_distance ? retreat_distance : 0))
 
-/// Raised/lowered by the shield branch when the pawn crosses the health line.
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy/proc/toggle_shield(var/up)
 	if(shield_up == up)
 		return
@@ -576,8 +574,7 @@
 		playsound(src, 'sound/weapons/saberoff.ogg', 50, 1)
 		visible_message("<span class = 'warning'>\The [src] deactivates their energy shield.</span>")
 
-/// Polls the health threshold and toggles the shield. Always fails so the
-/// selector falls through to the ranged combat tree.
+/// Always fails so the selector falls through to the ranged combat tree.
 /datum/bt_node/ai_behavior/grey_heavy_shield
 /datum/bt_node/ai_behavior/grey_heavy_shield/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy/heavy = controller.pawn
@@ -738,7 +735,6 @@
 /mob/living/simple_animal/hostile/humanoid/grey/soldier/space/ranged/use_humanoid_tree()
 	return set_ai_tree(bt_grey_space_ranged_tree(retreat_distance ? retreat_distance : 0))
 
-/// Wounded space troopers back off; healed ones return to the firing line.
 /datum/bt_node/ai_behavior/grey_space_ranged_stance
 /datum/bt_node/ai_behavior/grey_space_ranged_stance/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/humanoid/grey/soldier/space/ranged/trooper = controller.pawn
@@ -1080,7 +1076,6 @@
 /mob/living/simple_animal/hostile/humanoid/grey/leader/use_humanoid_tree()
 	return set_ai_tree(bt_grey_leader_tree(retreat_distance ? retreat_distance : 0))
 
-/// Heal wounded soldiers or drain their health to heal the leader.
 /mob/living/simple_animal/hostile/humanoid/grey/leader/proc/psychic_support()
 	if(last_psychicrejuvenate + psychicrejuvenate_cooldown < world.time) // Can heal allies slightly
 		for(var/mob/living/simple_animal/hostile/humanoid/grey/soldier/S in view(src, psychic_range))
@@ -1117,7 +1112,6 @@
 	leader.psychic_support()
 	return AI_BEHAVIOR_DELAY | AI_BEHAVIOR_FAILED
 
-/// The leader keeps its distance while healthy and closes in when badly hurt.
 /datum/bt_node/ai_behavior/grey_leader_stance
 /datum/bt_node/ai_behavior/grey_leader_stance/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/humanoid/grey/leader/leader = controller.pawn

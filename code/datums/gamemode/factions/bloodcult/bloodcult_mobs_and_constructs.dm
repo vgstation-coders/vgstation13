@@ -390,7 +390,6 @@
 			mode = HEX_MODE_ROAMING
 	return .
 
-/// Each escort has a position relative to its master.
 /mob/living/simple_animal/hostile/hex/proc/get_escort_anchor()
 	if (mode != HEX_MODE_ESCORT || !master || master.gcDestroyed || master.isDead())
 		return null
@@ -421,8 +420,6 @@
 	var/mob/living/simple_animal/hostile/hex/hex = controller.pawn
 	return istype(hex) && hex.mode == mode
 
-/// Follow the master rather than chasing enemies. Keep checking for shots on the
-/// way.
 /datum/bt_node/ai_behavior/hex_escort_follow
 /datum/bt_node/ai_behavior/hex_escort_follow/setup(datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/hex/hex = controller.pawn
@@ -510,7 +507,6 @@
 /proc/bt_hex_tree()
 	return bt_with_target_finder(
 		list(
-			// Escort: shoot and melee, but never chase; otherwise trail the master.
 			list(
 				BT_DESC_TYPE = /datum/bt_node/decorator/hex_mode,
 				mode = HEX_MODE_ESCORT,
@@ -524,8 +520,6 @@
 									list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/attack_target),
 									list(
 										BT_DESC_TYPE = /datum/bt_node/ai_behavior/use_ability,
-										// An escort can fire at a target at least two tiles away when its weapon is
-										// ready.
 										ability_type = /datum/ai_ability/ranged_attack,
 										min_distance = 2,
 									),
@@ -537,7 +531,6 @@
 					),
 				),
 			),
-			// Guard: fight normally, then return to the guard spot.
 			list(
 				BT_DESC_TYPE = /datum/bt_node/decorator/hex_mode,
 				mode = HEX_MODE_GUARD,

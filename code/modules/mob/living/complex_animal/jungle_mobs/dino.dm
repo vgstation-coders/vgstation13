@@ -40,7 +40,6 @@
 	return ..()
 
 /mob/living/simple_animal/complex/dinosaur/complex_special_action(seconds_per_tick)
-	// Check whether to keep stomping every two seconds.
 	if(!ai_action_due(seconds_per_tick))
 		return special_mode
 	var/shouldwalk=FALSE

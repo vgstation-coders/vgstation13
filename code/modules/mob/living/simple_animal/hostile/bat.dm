@@ -60,7 +60,7 @@
 	if(target)
 		emote("me",, "flutters towards [target]!")
 
-/mob/living/simple_animal/hostile/scarybat/CanAttack(var/atom/the_target) //Targets are only living mobs, and never our vampire allies
+/mob/living/simple_animal/hostile/scarybat/CanAttack(var/atom/the_target)
 	if(!istype(the_target, /mob/living))
 		return FALSE
 	var/mob/living/L = the_target

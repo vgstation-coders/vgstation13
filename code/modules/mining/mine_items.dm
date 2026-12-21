@@ -848,9 +848,6 @@
 		to_chat(src, "<span class='info' style=\"font-family:Courier\">Combat mode active.</span>")
 	update_eye_overlay()
 
-/// Drop the blackboard target when the mode changes so a drone does not keep
-/// chasing an ore pile after switching to combat (or a mob after switching to
-/// ore collection).
 /mob/living/simple_animal/hostile/mining_drone/proc/reset_mode_target()
 	if(ai_controller)
 		ai_controller.clear_blackboard_key(BB_TARGET)
@@ -931,8 +928,6 @@
 /mob/living/simple_animal/hostile/mining_drone/use_hostile_tree()
 	return ..(bt_mining_drone_tree())
 
-/// The player can change modes, so check the current mode before choosing between
-/// collecting ore and fighting.
 /datum/bt_node/decorator/mining_drone_collect
 /datum/bt_node/decorator/mining_drone_collect/check_condition(datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/mining_drone/drone = controller.pawn
@@ -941,7 +936,6 @@
 /proc/bt_mining_drone_tree()
 	return bt_with_target_finder(
 		list(
-			// Collect mode: scoop up loose ore, wander when there is none nearby.
 			list(
 				BT_DESC_TYPE = /datum/bt_node/decorator/mining_drone_collect,
 				BT_DESC_CHILDREN = list(
@@ -954,7 +948,6 @@
 					),
 				),
 			),
-			// Combat mode: keep the laser/melee behavior.
 			bt_ranged_combat_branch(retreat_distance = 1),
 		),
 		// One finder for both modes: the drone's search_objects decides whether

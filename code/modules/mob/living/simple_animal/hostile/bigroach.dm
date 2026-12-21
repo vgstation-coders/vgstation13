@@ -90,7 +90,6 @@
 	pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
 	pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
 
-	// The shared attack calls the queen's egg-laying action.
 	use_hostile_tree(bt_basic_hostile_tree())
 
 /mob/living/simple_animal/hostile/bigroach/death(var/gibbed = FALSE)

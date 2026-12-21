@@ -143,7 +143,6 @@
     items_to_drop = list(/obj/item/weapon/gun/energy/plasma/pistol)
     corpse = /obj/effect/landmark/corpse/syndicateexec/space
 
-// The syndicate family runs the humanoid behavior tree (melee or ranged).
 /mob/living/simple_animal/hostile/humanoid/syndicate/New()
 	..()
 	use_humanoid_tree()

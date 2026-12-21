@@ -39,7 +39,6 @@
 /mob/living/simple_animal/crab/can_wander()
 	return !ckey && !stat && isturf(loc) && !resting && !locked_to
 
-// Crabs scuttle sideways instead of taking a random step.
 /mob/living/simple_animal/crab/wander_move(var/turf/dest)
 	..(get_step(src, pick(4,8)))
 

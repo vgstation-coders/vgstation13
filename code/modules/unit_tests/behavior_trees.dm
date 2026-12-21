@@ -46,7 +46,6 @@
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider/Q = allocate(/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider, pair[1])
 	var/datum/ai_controller/controller = allocate(/datum/ai_controller, Q)
-	// With no matching prey, the mob should resume looking for objects.
 	var/datum/bt_node/ai_behavior/acquire_target/node = allocate(/datum/bt_node/ai_behavior/acquire_target)
 	node.target_source_type = /datum/target_source/prey
 	node.target_source_config = list("prey_type" = /mob/living/simple_animal/hostile/monster/cyber_horror)
@@ -94,7 +93,6 @@
 	if(abs(actual - expected) > 0.001)
 		TEST_FAIL("step interval [actual] does not match the legacy [expected] ds for move_to_delay 2")
 
-/// A movement update must never take several steps at once.
 /datum/unit_test/behavior_tree_movement_no_burst/start()
 	// The test area is emptied before each test, so the pair is clear.
 	var/list/pair = unit_test_bt_floor_pair()
@@ -175,7 +173,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Giving or removing a target must update both the mob and its blackboard.
 /datum/unit_test/behavior_tree_give_target_bridge/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
@@ -200,7 +197,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Sharing prey with the pack must update each wolf's blackboard.
 /datum/unit_test/behavior_tree_wolf_pack_target/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/wolf/alpha = allocate(/mob/living/simple_animal/hostile/wolf, pair[1])
@@ -252,7 +248,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Stop the AI on death and restart it on revival.
 /datum/unit_test/behavior_tree_revive_reenables_ai/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
@@ -270,7 +265,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A hostile mob should search its full vision range.
 /datum/unit_test/behavior_tree_acquire_uses_vision_range/start()
 	var/corridor_length = 5
 	var/short_sight = 3
@@ -301,8 +295,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// The hamster's treadmill is a tree branch: it is detected on the pawn's turf
-/// and dropped once the wheel is gone.
 /datum/unit_test/hamster_wheel_tree/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hamster/H = allocate(/mob/living/simple_animal/hamster, pair[1])
@@ -321,7 +313,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// The heavy raises its shield at low health and lowers it after recovering.
 /datum/unit_test/grey_heavy_shield_toggle/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy/heavy = allocate(/mob/living/simple_animal/hostile/humanoid/grey/soldier/heavy, pair[1])
@@ -342,7 +333,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// The wounded space trooper backs off and returns when healed.
 /datum/unit_test/grey_space_ranged_stance/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/humanoid/grey/soldier/space/ranged/trooper = allocate(/mob/living/simple_animal/hostile/humanoid/grey/soldier/space/ranged, pair[1])
@@ -363,7 +353,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// The lich's soul support must heal a nearby skeleton.
 /datum/unit_test/lich_soul_support/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/humanoid/skellington/lich/lich = allocate(/mob/living/simple_animal/hostile/humanoid/skellington/lich, pair[1])
@@ -382,7 +371,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// An idle mob should look for a target immediately when hurt.
 /datum/unit_test/behavior_tree_damage_acquires_immediately/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
@@ -577,17 +565,13 @@
 	var/obj/item/weapon/reagent_containers/food/snacks/cracker/snack = allocate(/obj/item/weapon/reagent_containers/food/snacks/cracker, holder)
 	var/datum/target_source/food/source = allocate(/datum/target_source/food)
 
-	// A snack in a visible mob's hand is a valid food target...
 	if(!source.is_reachable_target(null, Q, snack, 7))
 		TEST_FAIL("a snack held by a visible mob was considered unreachable")
-	// ...but once it is inside a container it is gone, like any other target.
 	var/obj/effect/spider/cocoon/C = allocate(/obj/effect/spider/cocoon, get_turf(holder))
 	snack.forceMove(C)
 	if(source.is_reachable_target(null, Q, snack, 7))
 		TEST_FAIL("a contained snack stayed reachable")
 
-/// A hunting animal must know which barrier to break before it gets close enough
-/// to eat.
 /datum/unit_test/behavior_tree_complex_destructive_smash/start()
 	// A clear three-tile corridor in the middle row of the test area.
 	var/turf/base = get_test_turf(3, 4)
@@ -611,7 +595,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A melee mob can strike a nearby target before backing away.
 /datum/unit_test/behavior_tree_melee_retreat/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/spacehog/hog = allocate(/mob/living/simple_animal/hostile/spacehog, pair[1])
@@ -635,7 +618,6 @@
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Spiderlings flee from threats instead of attacking.
 /datum/unit_test/behavior_tree_spiderling_flees/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/giant_spider/spiderling/S = allocate(/mob/living/simple_animal/hostile/giant_spider/spiderling, pair[1])
@@ -1061,7 +1043,6 @@ var/unit_test_bt_pass_index = 0
 		if(passes[i] - passes[i - 1] != 4)
 			return TEST_FAIL("two searches were [passes[i] - passes[i - 1]] passes apart, expected 4 (1 s)")
 
-/// An unprovoked mob need not search unless it attacks on sight.
 /datum/unit_test/behavior_tree_retaliate_scan_gate/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/retaliate/clown/C = allocate(/mob/living/simple_animal/hostile/retaliate/clown, pair[1])
@@ -1365,7 +1346,6 @@ var/unit_test_bt_pass_index = 0
 	events += "attack"
 	return TRUE
 
-/// A complex animal can take its wandering step before acting, even in combat.
 /datum/unit_test/behavior_tree_complex_step_then_attack/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/carbon/monkey/victim = allocate(/mob/living/carbon/monkey, pair[2])
@@ -1486,7 +1466,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A closed windoor must block a bite even when the target is only one tile away.
 /datum/unit_test/behavior_tree_melee_requires_adjacency/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
@@ -1528,7 +1507,6 @@ var/unit_test_bt_pass_index = 0
 	var/obj/mecha/working/ripley/R = allocate(/obj/mecha/working/ripley, pair[2])
 	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, pair[2])
 	var/datum/target_source/enemies/source = allocate(/datum/target_source/enemies)
-	// Keep the search short so other mobs on the map can't interfere.
 	var/search_range = 3
 
 	var/failure = null
@@ -1682,15 +1660,10 @@ var/unit_test_bt_pass_index = 0
 		TEST_FAIL(failure)
 
 
-/// Tiles in the corridor the chase tests walk along (start tile excluded).
 #define BT_TEST_CORRIDOR_STEPS 6
-/// How far the prey starts from the chaser in the chase tests.
 #define BT_TEST_CHASE_START_DISTANCE 3
-/// A path budget smaller than the distance to the far goal.
 #define BT_TEST_SHORT_PATH_BUDGET 3
-/// How far past the direct-route range the far goal sits.
 #define BT_TEST_BEYOND_DIRECT_RANGE 8
-/// Delay of the parallel secondary repeat in the bookkeeping test.
 #define BT_TEST_REPEAT_DELAY (5 SECONDS)
 
 /// Returns a west-to-east list of BT_TEST_CORRIDOR_STEPS + 1 clear floor turfs: the
@@ -1701,7 +1674,6 @@ var/unit_test_bt_pass_index = 0
 		line += get_test_turf(i, 4)
 	return line
 
-/// Returns the first move_to_target leaf of the controller's resolved tree.
 /proc/unit_test_bt_find_chase_node(datum/ai_controller/controller)
 	var/list/to_visit = controller.behavior_nodes ? controller.behavior_nodes.Copy() : list()
 	var/index = 1
@@ -1714,7 +1686,6 @@ var/unit_test_bt_pass_index = 0
 			to_visit += children
 	return null
 
-/// A bear that can't attack corpses should stop chasing prey that dies.
 /datum/unit_test/behavior_tree_chase_drops_dead_target/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, line[1])
@@ -1742,7 +1713,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Stop chasing prey that moves beyond vision range.
 /datum/unit_test/behavior_tree_chase_drops_out_of_vision_target/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, line[1])
@@ -1769,7 +1739,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Keep chasing prey that hides in a nearby locker the bear can break.
 /datum/unit_test/behavior_tree_chase_keeps_hidden_target/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, line[1])
@@ -1794,7 +1763,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Without a route, the mob must not chase beyond max_distance.
 /datum/unit_test/behavior_tree_greedy_fallback_respects_max_distance/start()
 	var/list/line = unit_test_bt_corridor()
 	var/turf/start_turf = line[1]
@@ -1882,7 +1850,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Replacing a controller must drop the old one from the pawn's event lists.
 /datum/unit_test/behavior_tree_replaced_controller_unregisters_events/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
@@ -1904,7 +1871,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// While both secondary children wait, the first child should run again.
 /datum/unit_test/behavior_tree_parallel_repeat_secondary_delay/start()
 	var/datum/ai_controller/controller = allocate(/datum/ai_controller)
 	var/datum/bt_node/composite/parallel/node = allocate(/datum/bt_node/composite/parallel)
@@ -1926,7 +1892,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Logging out must not restart a mob's AI inside a capsule. Releasing it should.
 /datum/unit_test/behavior_tree_logout_keeps_capsuled_pawn_off/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
@@ -1950,7 +1915,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Logging out must not wake a snail inside its shell.
 /datum/unit_test/behavior_tree_logout_keeps_shelled_snail_off/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/snail/S = allocate(/mob/living/simple_animal/snail, pair[1])
@@ -1970,8 +1934,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Switching off the controller clears its target and stops pursuit without
-/// changing the mob's own target field.
 /datum/unit_test/behavior_tree_off_clears_target_state/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, line[1])
@@ -2130,7 +2092,6 @@ var/unit_test_bt_pass_index = 0
 		return "[what]: the schedule steps every [expected * world.tick_lag] ds for a [delay] ds delay"
 	return null
 
-/// The delay between steps should apply both when chasing and when retreating.
 /datum/unit_test/behavior_tree_step_rate/start()
 	var/list/line = unit_test_bt_corridor()
 	var/delay = 3
@@ -2226,7 +2187,6 @@ var/unit_test_bt_pass_index = 0
 	W.change_dir(EAST)
 	return list(pair[1], pair[2], W)
 
-/// A thin window protects the mouse until the window is removed.
 /datum/unit_test/behavior_tree_cat_kill_needs_adjacency/start()
 	var/list/spot = unit_test_bt_window_pair()
 	var/obj/structure/window/W = spot[3]
@@ -2331,7 +2291,6 @@ var/unit_test_bt_pass_index = 0
 		return T
 	return null
 
-/// The roboduck can teleport again when its enemy moves away a second time.
 /datum/unit_test/behavior_tree_roboduck_teleports_again/start()
 	// The duck starts in the middle of the test area. The test needs a floor 35
 	// tiles away, far outside the area: the enemy is moved there, and the duck
@@ -2394,7 +2353,6 @@ var/unit_test_bt_pass_index = 0
 			return i
 	return 0
 
-/// An attack interrupts the bear's hunt within a second.
 /datum/unit_test/behavior_tree_complex_revenge_interrupts_hunt/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(line[1])
@@ -2418,7 +2376,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// Hunger can make a fleeing bear stop to hunt.
 /datum/unit_test/behavior_tree_complex_hunger_interrupts_flee/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(line[1])
@@ -2439,7 +2396,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A territorial bear turns on an intruder even while fleeing.
 /datum/unit_test/behavior_tree_complex_territory_interrupts_flee/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(line[1])
@@ -2464,7 +2420,6 @@ var/unit_test_bt_pass_index = 0
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A threat interrupts the bear's special action and makes it flee.
 /datum/unit_test/behavior_tree_complex_fear_interrupts_special/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/complex/bear/B = unit_test_bt_complex_bear(line[1], /mob/living/simple_animal/complex/bear/unit_test_special)
@@ -3137,7 +3092,6 @@ var/list/unit_test_bt_sim_last = list()
 	if(failure)
 		TEST_FAIL(failure)
 
-/// A hostile mob should search twice as often after it stops looking for objects.
 /datum/unit_test/behavior_tree_object_searcher_rate/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/giant_spider/S = allocate(/mob/living/simple_animal/hostile/giant_spider, pair[1])

@@ -142,8 +142,6 @@ var/global/list/crate_mimic_disguises = list(\
 	meat_taken--
 	initialize() //Collect all items from its turf!
 
-	// Crate mimics look for targets only when angry and calm down when they lose
-	// their target.
 	return set_ai_tree(bt_hostile_combat_tree(/datum/target_source/enemies/mimic))
 
 /mob/living/simple_animal/hostile/mimic/crate/Life()
@@ -174,7 +172,6 @@ var/global/list/crate_mimic_disguises = list(\
 
 	.=..()
 
-// A calm crate mimic must stay still to maintain its disguise.
 /mob/living/simple_animal/hostile/mimic/crate/can_wander()
 	if(!angry)
 		return FALSE
@@ -566,7 +563,6 @@ var/global/list/protected_objects = list(
 	..(gibbed)
 
 /mob/living/simple_animal/hostile/mimic/copy/CanAttack(var/atom/the_target)
-	// Never attack our creator.
 	if(the_target == creator)
 		return FALSE
 	return ..()

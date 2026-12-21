@@ -1,5 +1,3 @@
-// Show admins the selected mob's current decisions.
-
 /client/proc/view_behavior_tree()
 	set name = "View Behavior Tree"
 	set category = "Debug"

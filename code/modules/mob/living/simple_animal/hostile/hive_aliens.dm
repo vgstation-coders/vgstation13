@@ -321,7 +321,6 @@
 	if(attack_mode && !has_other_target(target))
 		mode_movement()
 
-/// Stay in attack mode if another enemy is still in range.
 /mob/living/simple_animal/hostile/hive_alien/defender/proc/has_other_target(atom/lost)
 	for(var/mob/living/L in ohearers(vision_range, src))
 		if(L != lost && isValidTarget(L) && CanAttack(L))

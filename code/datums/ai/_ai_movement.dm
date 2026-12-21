@@ -1,20 +1,12 @@
-// Each controller keeps its own route between moves.
-// Try a straight route for short chases before asking for an A* path. The
-// movement subsystem takes individual steps between decisions.
-
 /datum/ai_movement
-	/// controller -> list of turfs to walk through.
 	var/list/paths = list()
 
-/// Starts (or replaces) a path towards target. Returns FALSE if no path was found.
 /datum/ai_movement/proc/start_moving_towards(datum/ai_controller/controller, atom/target, max_distance = AI_DEFAULT_PATH_RANGE)
 	return FALSE
 
-/// Returns TRUE when the caller should replace the stored path for this target.
 /datum/ai_movement/proc/needs_repath(datum/ai_controller/controller, atom/target)
 	return !has_path(controller)
 
-/// How close to get to the target, in tiles. Ranged mobs can stop farther away.
 /datum/ai_movement/basic/proc/get_stop_distance(datum/ai_controller/controller, atom/target)
 	var/mob/living/pawn = controller.pawn
 	if(!isliving(target) || !istype(pawn, /mob/living/simple_animal/hostile))
@@ -24,9 +16,8 @@
 		return round(hostile_pawn.minimum_distance)
 	return 1
 
-/// Builds a cardinal straight-line route to the target and stops at the pawn's
-/// own minimum distance. Returns null when anything blocks the line (wall, closed
-/// airlock, window, space) so the caller can fall back to get_path_to().
+/// Returns null when anything blocks the line (wall, closed airlock, window, space)
+/// so the caller can fall back to get_path_to().
 /datum/ai_movement/basic/proc/try_direct_path(datum/ai_controller/controller, atom/target, stop_distance = null, smaller_gap_first = FALSE)
 	var/mob/living/pawn = controller.pawn
 	var/turf/current = get_turf(pawn)
@@ -62,12 +53,10 @@
 		return null
 	return path
 
-/// Advances at most one step if enough world time elapsed. Returns TRUE if the
-/// pawn moved. Called by SSai_movement every world tick; leaves never call it.
+/// Called by SSai_movement every world tick; leaves never call it.
 /datum/ai_movement/proc/process(datum/ai_controller/controller)
 	return FALSE
 
-/// Stops moving and drops the stored path.
 /datum/ai_movement/proc/stop_moving_towards(datum/ai_controller/controller)
 	paths -= controller
 
@@ -76,7 +65,6 @@
 /datum/ai_movement/proc/take_blocked(datum/ai_controller/controller)
 	return FALSE
 
-/// Returns TRUE while there are queued steps for this controller.
 /datum/ai_movement/proc/has_path(datum/ai_controller/controller)
 	var/list/path = paths[controller]
 	return !!path && length(path) > 0
@@ -86,26 +74,18 @@
 	return ..()
 
 /datum/ai_movement/basic
-	/// controller -> world.time of the next allowed step.
 	var/list/next_step_time = list()
-	/// controller -> TRUE when the last step could not be taken.
 	var/list/step_blocked = list()
-	/// controller -> target of an in-flight async path request.
 	var/list/pending_paths = list()
-	/// controller -> target the cached path was built for.
 	var/list/path_targets = list()
-	/// controller -> turf the cached path ends on. A path stays valid while the
-	/// target is still there; re-pathing on a step count alone made a crowd
-	/// recompute A* every second even against a target that had not moved.
+	/// A path stays valid while the target is still on this turf: re-pathing on a step
+	/// count made a crowd recompute A* every second even against a target that had not moved.
 	var/list/path_goal = list()
-	/// controller -> stop distance for the cached route (tiles). Kept so the
-	/// ticker can stop at the target's minimum distance even when the tree was
+	/// Kept so the ticker can stop at the target's minimum distance even when the tree was
 	/// preempted into another branch and no longer refreshes the chase.
 	var/list/path_stop = list()
-	/// controller -> max_distance the greedy fallback was started with, so the
-	/// ticker applies the same bound when it re-issues steps.
+	/// The ticker applies the same bound when it re-issues greedy steps.
 	var/list/greedy_max_distance = list()
-	/// controller -> TRUE while the cached route is the blind greedy fallback.
 	/// The ticker re-issues the next greedy step itself (no plan-tick wait, which
 	/// crawled at one tile per second in space), and the plan tick keeps trying
 	/// for a real path because this flag forces needs_repath().
@@ -174,15 +154,12 @@
 	ai_movement_active -= controller
 	return ..()
 
-/// True when the last step could not be taken; consuming it lets the tree fall
-/// through to a branch that can clear the way instead of retrying forever.
 /datum/ai_movement/basic/take_blocked(datum/ai_controller/controller)
 	var/blocked = step_blocked[controller]
 	step_blocked -= controller
 	return !!blocked
 
-/// Queues a real path on the pathfinder subsystem while it is saturated. The
-/// greedy fallback keeps the pawn moving; on_async_path() swaps in the real path
+/// The greedy fallback keeps the pawn moving; on_async_path() swaps in the real path
 /// if the pawn is still close enough to its start.
 /datum/ai_movement/basic/proc/queue_async_path(datum/ai_controller/controller, atom/target, max_distance)
 	if(pending_paths[controller] == target)
@@ -197,8 +174,6 @@
 	request.on_finish = new /callback(src, nameof(src::on_async_path()), controller, target)
 	SSpathfinder.queue_path(request)
 
-/// Callback for a finished async path request: adopt the path when the pawn is
-/// still chasing the same target and can reach its first step.
 /datum/ai_movement/basic/proc/on_async_path(datum/ai_controller/controller, atom/target, list/path)
 	pending_paths -= controller
 	if(!controller || QDELETED(controller) || !controller.pawn)
@@ -224,7 +199,6 @@
 		return FALSE
 	if(!has_path(controller))
 		return TRUE
-	// A different target always invalidates the cached path.
 	if(!target || path_targets[controller] != target)
 		return TRUE
 	// A route to this goal was built recently: keep walking it instead of
@@ -235,8 +209,6 @@
 	// mob around an obstacle.
 	if(greedy_paths[controller])
 		return TRUE
-	// Reuse the route while its destination stays put. A blocked step can still
-	// force a new search.
 	return get_turf(target) != path_goal[controller]
 
 /// TRUE unless the goal turf can never be entered under the path search's own
@@ -263,7 +235,6 @@
 		return FALSE
 	if(!get_turf(pawn) || !get_turf(target))
 		return FALSE
-	// A mob must be free to move and standing on a turf to start a chase.
 	if(!pawn.canmove || !isturf(pawn.loc))
 		return FALSE
 	// Skip the space check for complex animals. It can make them slip even on solid
@@ -362,9 +333,6 @@
 	search.soft_cleanup = TRUE
 	return search
 
-/// For a distant destination, first look for a route the mob can cover before it
-/// picks another goal. If the mob gets stuck, try a longer detour and keep it
-/// while the destination stays nearby.
 /datum/ai_movement/basic/proc/start_roam(datum/ai_controller/controller, turf/goal)
 	var/mob/living/pawn = controller.pawn
 	var/turf/here = get_turf(pawn)
@@ -501,8 +469,7 @@
 			return link + path.Copy(i + 1)
 	return null
 
-/// A mob in melee range still needs to reach the target. A thin window or wall
-/// corner can force it to keep walking.
+/// A thin window or wall corner can force it to keep walking.
 /datum/ai_movement/basic/proc/goal_reached(mob/living/pawn, atom/goal, stop_distance)
 	if(get_dist(pawn, goal) > stop_distance)
 		return FALSE
@@ -514,15 +481,11 @@
 /datum/ai_movement/basic/proc/exceeds_greedy_bound(mob/living/pawn, atom/goal, max_distance)
 	return !isturf(goal) && get_dist(pawn, goal) > max_distance
 
-/// When there's no route, try another direct step between decisions so the mob
-/// keeps moving at its normal speed.
 /datum/ai_movement/basic/proc/refill_greedy_path(datum/ai_controller/controller)
 	var/mob/living/pawn = controller.pawn
 	var/atom/goal = path_targets[controller]
 	if(!pawn || QDELETED(pawn) || !goal || QDELETED(goal))
 		return FALSE
-	// Between decisions, stop taking steps if the controller turns off or the target
-	// becomes invalid or too distant.
 	if(controller.ai_status == AI_STATUS_OFF || !controller.is_chase_goal_valid(goal))
 		return FALSE
 	if(exceeds_greedy_bound(pawn, goal, greedy_max_distance[controller] || AI_DEFAULT_PATH_RANGE))
@@ -603,7 +566,6 @@
 
 	if(world.time < (next_step_time[controller] || 0))
 		return FALSE
-	// A mob can become stunned or enter a container between steps.
 	if(!pawn.canmove || !isturf(pawn.loc))
 		paths -= controller
 		ai_movement_active -= controller
@@ -613,8 +575,6 @@
 	var/step_interval = get_step_interval(controller)
 	next_step_time[controller] = world.time + step_interval - world.tick_lag / 2
 
-	// The target may have moved closer since the route was planned. Stop at the
-	// preferred distance instead of walking into it.
 	var/atom/goal = path_targets[controller]
 	if(goal && !QDELETED(goal) && isliving(goal) && goal_reached(pawn, goal, path_stop[controller] || 1))
 		paths -= controller
@@ -648,7 +608,6 @@
 		ai_movement_active -= controller
 		greedy_paths -= controller
 		return FALSE
-	// Match the animation to the delay between steps.
 	pawn.set_glide_size(DELAY2GLIDESIZE(step_interval))
 	if((path_stop[controller] || 1) > 1 && goal && isliving(goal) && ally_holds_turf(pawn, next_step, goal))
 		// Stepping into a mob swaps places with it when both are on help

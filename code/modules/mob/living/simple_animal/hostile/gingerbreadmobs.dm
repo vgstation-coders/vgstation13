@@ -40,7 +40,6 @@
 
 	blooded = FALSE
 
-// The broodmother uses her own attack within the shared combat tree.
 /mob/living/simple_animal/hostile/ginger/New()
 	..()
 	// The default tree: the broodmother is ranged and spawns from range.

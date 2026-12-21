@@ -31,7 +31,6 @@ var/list/bad_gremlin_items = list()
 	//Subtypes of these are calculated too
 	var/list/unwanted_objects = list(/obj/machinery/atmospherics/pipe)
 
-	//Amount of extra grace (in Life ticks) granted by tampering; stand_still() lowers it.
 	var/time_chasing_target = 0
 
 	//If you're going to make gremlins slower, increase this value - otherwise gremlins will abandon their targets too early
@@ -132,7 +131,6 @@ var/list/bad_gremlin_items = list()
 
 		standard_damage_overlay_updates()
 
-/// The move_to_target leaf gives up after this long on one unreachable target.
 /mob/living/simple_animal/hostile/gremlin/ai_get_chase_timeout()
 	return max(0, (max_time_chasing_target - time_chasing_target) * 2 SECONDS)
 

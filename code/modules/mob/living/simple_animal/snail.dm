@@ -64,7 +64,6 @@ var/max_snails = 40
 		return 0
 	if (in_shell)
 		in_shell--
-		// Shelled snails do not wander; resume the tree when they come back out.
 		if (ai_controller)
 			if (in_shell)
 				ai_controller.set_ai_status(AI_STATUS_OFF)
@@ -86,7 +85,6 @@ var/max_snails = 40
 		return
 	return ..()
 
-/// A snail stays inactive while hiding in its shell or mating.
 /mob/living/simple_animal/snail/ai_is_parked()
 	return ..() || in_shell || being_romantic
 

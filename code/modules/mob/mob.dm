@@ -2210,13 +2210,10 @@ Use this proc preferably at the end of an equipment loadout
 		sortTim(alphas, /proc/cmp_numeric_asc,1)
 		alpha = alphas[alphas[1]]
 
-/// Living mobs that currently project a pacifying aura. Kept so is_pacified()
 /// can skip its full view() scan when no aura mob exists in the round (the common
 /// case). Every runtime toggle goes through set_pacify_aura().
 var/global/list/pacify_aura_mobs = list()
 
-/// Turns a mob's pacifying aura on/off and keeps the global registry in sync, so
-/// is_pacified() never has to scan the view for an aura that cannot exist.
 /mob/living/proc/set_pacify_aura(var/value)
 	value = !!value
 	if(pacify_aura == value)

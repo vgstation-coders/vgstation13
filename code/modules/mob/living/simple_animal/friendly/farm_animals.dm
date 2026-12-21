@@ -75,7 +75,6 @@
 /mob/living/simple_animal/hostile/retaliate/goat/proc/Calm()
 	enemies.Cut()
 	LoseTarget()
-	// The tree keeps its own target in the blackboard; drop it too.
 	if(ai_controller)
 		ai_controller.clear_blackboard_key(BB_TARGET)
 	src.visible_message("<span class='notice'>[src] calms down.</span>")
@@ -155,7 +154,6 @@
 	..()
 	milkable_reagents = new(150)
 	milkable_reagents.my_atom = src
-	// The cow's decision layer is an idle/wander behavior tree.
 	use_idle_tree()
 
 /mob/living/simple_animal/cow/Destroy()
@@ -335,7 +333,6 @@
 	// regrowing feathers.
 	use_idle_tree(bt_following_idle_tree())
 
-// Chickens follow the mob that befriended them.
 /mob/living/simple_animal/chicken/ai_get_follow_target()
 	return master
 

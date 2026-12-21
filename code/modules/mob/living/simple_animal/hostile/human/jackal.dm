@@ -115,8 +115,7 @@
 
 	target = old_target
 
-// The embalmer can turn corpses into mummies. The pyromaniac reads the mob's
-// target field when shooting.
+// The pyromaniac reads the mob's target field when shooting.
 /mob/living/simple_animal/hostile/humanoid/jackal/New()
 	..()
 	use_humanoid_tree()

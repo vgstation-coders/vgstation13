@@ -23,8 +23,6 @@
 	var/retreat_distance = null //If our mob runs from players when they're too close, set in tile distance. By default, mobs do not retreat.
 	var/minimum_distance = 1 //Minimum approach distance, so ranged mobs chase targets down, but still keep their distance set in tiles to the target, set higher to make mobs keep distance
 	var/search_objects = 0 //If we want to consider objects when searching around, set this to 1. If you want to search for objects while also ignoring mobs until hurt, set it to 2. To completely ignore mobs, even when attacked, set it to 3
-	/// TRUE when adjustBruteLoss() suspended object searching for a fight. The
-	/// behavior tree restores it once the mob has no target left (LoseAggro()).
 	var/ai_search_objects_suspended = FALSE
 	var/list/wanted_objects = list() //A list of objects that will be checked against to attack, should we have search_objects enabled
 	var/stat_attack = 0 //Mobs with stat_attack to 1 will attempt to attack things that are unconscious, Mobs with stat_attack set to 2 will attempt to attack the dead.
@@ -38,15 +36,12 @@
 	var/can_ventcrawl = FALSE // If the mob can ventcrawl
 	var/avoids_poisonous = FALSE
 	var/mob/living/simple_animal/hostile/asteroid/hivelord/hivelord = null
-	/// Save a target for the mob until its controller is ready.
 	var/atom/pending_ai_target = null
 
 /mob/living/simple_animal/hostile/New()
 	..()
 	initialize_rules()
 
-/// Choose how to fight and which targets to consider unless the mob supplies its
-/// own tree.
 /mob/living/simple_animal/hostile/proc/use_hostile_tree(tree_type)
 	var/tree = tree_type
 	if(!tree)
@@ -74,14 +69,12 @@
 		use_hostile_tree()
 	return ai_controller
 
-/// Idle activities such as burrowing can start when the mob has no target.
 /mob/living/simple_animal/hostile/proc/is_legacy_idle()
 	return !ai_has_target()
 
 /mob/living/simple_animal/hostile/proc/is_legacy_engaged()
 	return !!ai_has_target()
 
-/// Use the mob's own target field only if it has no controller.
 /mob/living/simple_animal/hostile/proc/get_target()
 	if(ai_controller)
 		return ai_controller.blackboard[BB_TARGET]
@@ -266,11 +259,9 @@
 	return 0
 
 /mob/living/simple_animal/hostile/proc/GiveTarget(var/new_target)//Step 4, give us our selected target
-	// Other mobs can assign a target directly, for example when calling for help.
 	if(new_target ? ensure_ai_controller() : ai_controller)
 		pending_ai_target = null
 		target = new_target
-		// No acquire leaf picked this one: the tree's default leaf validates it.
 		ai_controller.target_acquirer = null
 		if(new_target)
 			ai_controller.set_blackboard_key(BB_TARGET, new_target)
@@ -320,11 +311,8 @@
 		return
 	// Off the idle schedule: a hit mob reacts on the next pass.
 	ai_controller.wake()
-	// Avoid repeating a taunt on every hit during a fight.
 	if(was_idle)
 		Aggro()
-	// A mob that stops looking for objects waits for its next search. Other idle
-	// mobs react immediately.
 	if(object_search_suspended)
 		return
 	if(was_idle)
@@ -567,12 +555,9 @@
 	else
 		return 0
 
-/// Recognize hiding places a mob can attack to reach its target.
 /mob/living/simple_animal/hostile/proc/IsHidingContainer(var/atom/container)
 	return istype(container, /obj/structure/closet) || istype(container, /obj/machinery/disposal) || istype(container, /obj/machinery/sleeper)
 
-/// Aim for the hiding place if the mob can smash it. Otherwise follow the target
-/// itself.
 /mob/living/simple_animal/hostile/proc/ai_chase_anchor(var/atom/chase_target)
 	if(!chase_target)
 		return null

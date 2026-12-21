@@ -79,7 +79,6 @@
 		return 0 //Try again when we get a chance
 	return 1 //Success, let's move
 
-/// Nearest conscious human SCP-173 can see, or null.
 /mob/living/simple_animal/scp_173/proc/find_nearest_conscious_human()
 	var/mob/living/carbon/human/best = null
 	for(var/mob/living/carbon/human/H in view(7, src))
@@ -97,8 +96,6 @@
 		return null
 	return scp
 
-/// Fail while a player controls SCP-173 or the statue is hibernating. Otherwise
-/// let the tree run once every two seconds and fail on updates in between.
 /datum/bt_node/ai_behavior/scp_action/scp_active_gate
 	var/datum/ai_interval/think_interval = null
 
@@ -116,7 +113,7 @@
 		return AI_BEHAVIOR_FAILED
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Fails while a human can see SCP-173 (darkness still counts as unobserved).
+/// Darkness still counts as unobserved.
 /datum/bt_node/ai_behavior/scp_action/scp_los_gate
 /datum/bt_node/ai_behavior/scp_action/scp_los_gate/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/scp_173/scp = get_scp(controller)
@@ -124,7 +121,6 @@
 		return AI_BEHAVIOR_FAILED
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// Snaps the neck of a conscious human sharing SCP-173's turf.
 /datum/bt_node/ai_behavior/scp_action/scp_snap_adjacent
 /datum/bt_node/ai_behavior/scp_action/scp_snap_adjacent/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/scp_173/scp = get_scp(controller)
@@ -136,7 +132,6 @@
 			return AI_BEHAVIOR_SUCCEEDED
 	return AI_BEHAVIOR_FAILED
 
-/// Dashes to the nearest conscious human.
 /datum/bt_node/ai_behavior/scp_action/scp_chase
 /datum/bt_node/ai_behavior/scp_action/scp_chase/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/scp_173/scp = get_scp(controller)
@@ -148,8 +143,7 @@
 	scp.handle_target(target)
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// When nobody is around: random stroll or vent travel. handle_idle() may sleep
-/// while sliding into a vent, so it runs in the async action context.
+/// handle_idle() may sleep while sliding into a vent, so it runs in the async action context.
 /datum/bt_node/ai_behavior/scp_action/scp_idle
 /datum/bt_node/ai_behavior/scp_action/scp_idle/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/mob/living/simple_animal/scp_173/scp = get_scp(controller)
@@ -166,8 +160,6 @@
 	scp.handle_idle()
 	return AI_BEHAVIOR_SUCCEEDED
 
-/// When unseen, try to snap a neck, then chase a human. With nobody to chase,
-/// roam or travel through vents.
 /proc/bt_scp_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/sequence,

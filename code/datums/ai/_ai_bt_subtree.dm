@@ -1,15 +1,11 @@
-// A subtree groups decisions and actions that several trees can share.
 // Ported from tgstation/tgstation (code/datums/ai/_ai_bt_subtree.dm).
 
 /datum/bt_node/subtree
 	/// Repo-relative path to the .bt.json source file. Compiled trees are
 	/// produced by tools/behavior_tree/bt_compiler.py.
 	var/behavior_tree_json = null
-	/// List of BT node descriptors defining this subtree's root.
 	var/list/behavior_nodes = null
-	/// The internal root node, populated by the controller's resolve_node_children().
 	var/datum/bt_node/root = null
-	/// Runtime override slot id, used by pet commands and similar systems.
 	var/override_id = null
 	/// Active override subtree. When set, tick() delegates to this node instead of root.
 	var/datum/bt_node/subtree/override_node = null

@@ -57,7 +57,6 @@ var/global/list/cloudnine_stuff = list(
 	..()
 	use_idle_tree(bt_hamster_tree())
 
-/// A hamster on a wheel runs in place instead of wandering.
 /proc/bt_hamster_tree()
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,

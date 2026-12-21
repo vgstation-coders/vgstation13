@@ -1,11 +1,7 @@
-// Behavior tree composites (sequence, selector, subplan, parallel).
 // Ported from tgstation/tgstation (code/datums/ai/_ai_bt_composites.dm).
 
-/// Base composite node. Holds an ordered list of child bt_node instances.
 /datum/bt_node/composite
-	/// Typepaths of child nodes declared on the type. Resolved to instances at tree construction.
 	var/list/children_typepaths = null
-	/// Resolved child instances. Populated at tree construction. Do not set directly.
 	var/list/children = null
 
 /datum/bt_node/composite/Destroy()
@@ -50,7 +46,6 @@
  * Resumes from the last RUNNING child index rather than restarting from child 1.
  */
 /datum/bt_node/composite/sequence
-	/// Index of the child that last returned BT_RUNNING.
 	var/running_child_index = 0
 
 /datum/bt_node/composite/sequence/tick(datum/ai_controller/controller, seconds_per_tick)
@@ -84,7 +79,6 @@
  * Resumes from the last RUNNING child index rather than restarting from child 1.
  */
 /datum/bt_node/composite/selector
-	/// Index of the child that last returned BT_RUNNING.
 	var/running_child_index = 0
 
 /datum/bt_node/composite/selector/tick(datum/ai_controller/controller, seconds_per_tick)
@@ -115,13 +109,9 @@
  * instead of propagating completion directly.
  */
 /datum/bt_node/composite/subplan
-	/// BT_SUBPLAN_SUCCEED_ON_SUCCESS: propagate success (default). BT_SUBPLAN_LOOP_ON_SUCCESS: restart.
 	var/success_policy = BT_SUBPLAN_SUCCEED_ON_SUCCESS
-	/// BT_SUBPLAN_FAIL_ON_FAILURE: propagate failure (default). BT_SUBPLAN_LOOP_ON_FAILURE: restart.
 	var/failure_policy = BT_SUBPLAN_FAIL_ON_FAILURE
-	/// Minimum delay before ticking again after a loop policy restarts the child. 0 = immediate.
 	var/loop_delay = 0
-	/// world.time when this subplan is next allowed to tick after a loop restart.
 	var/next_loop_time = 0
 
 /datum/bt_node/composite/subplan/tick(datum/ai_controller/controller, seconds_per_tick)
@@ -168,21 +158,12 @@
 		legacy_subplan_sequence.children = children
 		children = list(legacy_subplan_sequence)
 
-/// Run the first child and any other children that are due. The first child can
-/// decide the result on its own, or the node can combine results according to its
-/// success and failure settings.
 /datum/bt_node/composite/parallel
-	/// BT_PARALLEL_SUCCESS_CHILD_ONE: succeed when child 1 succeeds (default).
-	/// BT_PARALLEL_SUCCESS_ALL: succeed only when all children succeed.
 	var/success_policy = BT_PARALLEL_SUCCESS_CHILD_ONE
-	/// BT_PARALLEL_FAILURE_CHILD_ONE: fail when child 1 fails (default).
-	/// BT_PARALLEL_FAILURE_ANY: fail when any child fails.
 	var/failure_policy = BT_PARALLEL_FAILURE_CHILD_ONE
 	/// If TRUE, children 2+ that complete are reset and reticked.
 	var/repeat_secondary = FALSE
-	/// Minimum delay before a repeat_secondary child can be re-ticked after completing.
 	var/repeat_secondary_delay = 0
-	/// world.time values for when each secondary child is next allowed to tick.
 	var/list/secondary_ready_at = null
 	/// If TRUE, when child 1 finishes (non-RUNNING), all children 2+ are cancelled and the parallel returns child 1's result.
 	var/finish_on_primary = FALSE
