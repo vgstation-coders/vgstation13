@@ -171,7 +171,7 @@
 	map.vLevels |= new_vz
 
 	for(var/obj/docking_port/destination/D in all_docking_ports)
-		if(D.vz() == new_vz.id)
+		if(D.get_virtual_z() == new_vz)
 			D.base_turf_type = /turf/unsimulated/floor/planetary/concrete
 			D.refill_area = /area/surface/nt_outpost
 	SSmapping.queue_planets(3)

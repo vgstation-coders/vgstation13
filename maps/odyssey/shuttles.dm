@@ -623,7 +623,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		log_game("[key_name(usr)] has cancelled the Recall Jump.")
 		message_admins("[key_name_admin(usr)] has cancelled the Recall Jump.", 1)
 		if(!isobserver(usr))
-			shuttle_log += "\[[worldtime2text()]] Cancelled from [get_area(usr)] ([usr.x-get_world_x_offset(usr.vz())], [usr.y-get_world_y_offset(usr.vz())], [usr.vz()])."
+			shuttle_log += "\[[worldtime2text()]] Cancelled from [get_area(usr)] ([usr.display_coords_text()])."
 		setMenuState(usr, COMM_SCREEN_MAIN)
 		return
 	return ..()

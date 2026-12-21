@@ -1,5 +1,5 @@
 var/list/bhangmeters = list()
-var/list/list/sensed_explosions = list()
+var/list/list/sensed_explosions = list() // By the id of the vLevel they happened on, as text
 
 /*
 	/obj/machinery/computer/bhangmeter
@@ -21,7 +21,6 @@ var/list/list/sensed_explosions = list()
 	var/list/watcher_maps = list()
 	var/list/watcher_buttons = list()
 
-	var/original_vLevel = 1	//vLevel on which the machine was initialized.
 	var/forced_vLevel = 0	//can be set by mappers to override the Station Map's vLevel
 							//only vLevels to have an actual map displayed are the Station, the Asteroid, and the Derelict.
 
@@ -33,14 +32,6 @@ var/list/list/sensed_explosions = list()
 
 /obj/machinery/computer/bhangmeter/New()
 	..()
-	if (forced_vLevel)
-		original_vLevel = forced_vLevel
-	else
-		var/datum/virtual_z/vz = get_virtual_z()
-		if(vz)
-			original_vLevel = vz.z()
-		else
-			original_vLevel = z
 	bhangmeters += src
 	if(ticker && holomaps_initialized)
 		initialize()
@@ -52,20 +43,17 @@ var/list/list/sensed_explosions = list()
 	..()
 
 /obj/machinery/computer/bhangmeter/initialize()
-	var/turf/T
-	var/datum/virtual_z/vz
+	var/turf/T = get_turf(src)
 	if (forced_vLevel)
-		var/turf/U = get_turf(src)
-		vz = map.getVLevel(forced_vLevel)
-		T = locate(U.x,U.y,vz.z())
-		original_vLevel = forced_vLevel
-	else
-		T = get_turf(src)
-		vz = get_virtual_z()
-		original_vLevel = vz ? vz.z() : z
+		var/datum/virtual_z/vz = map.getVLevel(forced_vLevel)
+		T = locate(T.x,T.y,vz.z())
 
 	holomap_datum = new()
 	holomap_datum.initialize_holomap(T)
+
+/// The vLevel whose explosions this detects: the forced one, or the one it is on now, since it can be built on a shuttle.
+/obj/machinery/computer/bhangmeter/proc/watched_vz()
+	return forced_vLevel ? map.getVLevel(forced_vLevel) : get_virtual_z()
 
 /obj/machinery/computer/bhangmeter/process()
 	. = ..()
@@ -135,10 +123,7 @@ var/list/list/sensed_explosions = list()
 		popup.open()
 
 /obj/machinery/computer/bhangmeter/proc/bhangmeterPanel()
-	if (!original_vLevel)
-		var/datum/virtual_z/vz = get_virtual_z()
-		original_vLevel = vz.z()
-	var/datum/virtual_z/thisv = map.getVLevel(original_vLevel)
+	var/datum/virtual_z/thisv = watched_vz()
 	var/dat = {"<html>
 		<head>
 		<style>
@@ -156,7 +141,7 @@ var/list/list/sensed_explosions = list()
 		</style>
 		</head>
 		<body>
-		<h2 style="text-align:center">Bhangmeter Database ([thisv.name])</h2>
+		<h2 style="text-align:center">Bhangmeter Database ([thisv ? thisv.name : "No signal"])</h2>
 		<table>
 		<tr>
 		<th style="width:0.2%">#</th>
@@ -168,12 +153,12 @@ var/list/list/sensed_explosions = list()
 		</tr>
 		"}
 	var/sensed_list = ""
-	for (var/datum/sensed_explosion/SE in sensed_explosions["z[thisv.z()]"])
+	for (var/datum/sensed_explosion/SE in sensed_explosions["[thisv?.id]"])
 		var/SE_dat = {"<tr>
 				<td style="text-align:center">[SE.ID]</td>
 				<td style="text-align:center">[SE.time]</td>
 				<td style="text-align:center">[SE.area.name]</td>
-				<td style="text-align:center">([thisv.vx(coord = SE.x)],[thisv.vy(coord = SE.y)],[thisv.id])</td>
+				<td style="text-align:center">([SE.coords])</td>
 				"}
 		if (SE.cap)
 			SE_dat += {"<td style="text-align:center"><b>!![round(SE.cap*0.25)]  /  [round(SE.cap*0.5)]  /  [round(SE.cap)]!!</b></td>"}
@@ -219,8 +204,8 @@ var/list/list/sensed_explosions = list()
 /obj/machinery/computer/bhangmeter/proc/announce_explosion(var/datum/sensed_explosion/SE)
 	if(stat & (FORCEDISABLE|NOPOWER|BROKEN))
 		return
-	var/datum/virtual_z/vz = vz_at_loc(SE.x,SE.y,SE.z)
-	if (vz.z() != original_vLevel)
+	var/datum/virtual_z/vz = watched_vz()
+	if (!vz || vz.id != SE.vz_id)
 		return
 	if (last_announced_explosion && (world.time < (last_announcement + announcement_cooldown)))
 		var/new_score = SE.dev * 4 + SE.heavy * 2 + SE.light
@@ -230,15 +215,16 @@ var/list/list/sensed_explosions = list()
 	last_announcement = world.time
 	last_announced_explosion = SE
 	if (SE.cap)
-		say("Explosive disturbance detected - Epicenter at: [SE.area.name] ([vz.vx(coord = SE.x)-get_world_x_offset(vz.id)],[vz.vy(coord = SE.y)-get_world_y_offset(vz.id)], [vz.id]). \[Theoretical Results\] Epicenter radius: [round(SE.cap*0.25)]. Outer radius: [round(SE.cap*0.5)]. Shockwave radius: [round(SE.cap)]. Temporal displacement of tachyons: [SE.delay] second\s.")
+		say("Explosive disturbance detected - Epicenter at: [SE.area.name] ([SE.coords]). \[Theoretical Results\] Epicenter radius: [round(SE.cap*0.25)]. Outer radius: [round(SE.cap*0.5)]. Shockwave radius: [round(SE.cap)]. Temporal displacement of tachyons: [SE.delay] second\s.")
 	else
-		say("Explosive disturbance detected - Epicenter at: [SE.area.name] ([vz.vx(coord = SE.x)-get_world_x_offset(vz.id)],[vz.vy(coord = SE.y)-get_world_y_offset(vz.id)], [vz.id]). Epicenter radius: [SE.dev]. Outer radius: [SE.heavy]. Shockwave radius: [SE.light]. Temporal displacement of tachyons: [SE.delay] second\s.")
+		say("Explosive disturbance detected - Epicenter at: [SE.area.name] ([SE.coords]). Epicenter radius: [SE.dev]. Outer radius: [SE.heavy]. Shockwave radius: [SE.light]. Temporal displacement of tachyons: [SE.delay] second\s.")
 
 
 /obj/machinery/computer/bhangmeter/proc/announce_meteors(var/datum/meteor_warning/MW)
 	if(stat & (FORCEDISABLE|NOPOWER|BROKEN))
 		return
-	if (original_vLevel != map.zMainStation)
+	var/datum/virtual_z/vz = watched_vz()
+	if (vz?.z() != map.zMainStation)
 		return
 
 	say("[MW.name], containing [MW.num] objects up to [MW.size] size and incoming from the [MW.dir], will strike in [MW.delay/10] seconds.")
@@ -247,9 +233,11 @@ var/list/list/sensed_explosions = list()
 ///////////////////////////////////////////////////////////////////////////////////////////////
 
 /datum/station_holomap/bhang
+	var/vz_id
 
 /datum/station_holomap/bhang/initialize_holomap(var/turf/T, var/isAI=null, var/mob/user=null, var/cursor_icon = null)
 	z = T.z
+	vz_id = T.get_virtual_z()?.id
 	station_map = image(extraMiniMaps["[HOLOMAP_EXTRA_BHANGBASEMAP]_[z]"])
 
 /datum/station_holomap/bhang/proc/get_bhangmap()
@@ -257,7 +245,7 @@ var/list/list/sensed_explosions = list()
 	var/image/bhang_map = image(extraMiniMaps["[HOLOMAP_EXTRA_BHANGMAP]_[z]"])
 	bhang_map.alpha = 128
 	base_map.overlays += bhang_map
-	for (var/datum/sensed_explosion/SE in sensed_explosions["z[z]"])
+	for (var/datum/sensed_explosion/SE in sensed_explosions["[vz_id]"])
 		if (SE.alpha > 0)
 			var/image/explosion = image(SE.explosion_icon)
 			explosion.alpha = SE.alpha
@@ -278,6 +266,8 @@ var/list/list/sensed_explosions = list()
 	var/x
 	var/y
 	var/z
+	var/vz_id // Null if it happened between vLevels, where nothing detects it
+	var/coords = "unknown" // What players are shown
 	var/time
 	var/dev
 	var/heavy
@@ -294,6 +284,10 @@ var/list/list/sensed_explosions = list()
 	x = xPos
 	y = yPos
 	z = zLevel
+	var/datum/virtual_z/vz = vz_at_loc(x,y,z)
+	if(vz)
+		vz_id = vz.id
+		coords = vz.display_coords(x,y).Join(", ")
 	time = worldtime2text()
 	dev = devastation_range
 	heavy = heavy_impact_range
@@ -302,13 +296,13 @@ var/list/list/sensed_explosions = list()
 	cap = overcap
 
 	explosion_icon = icon('icons/480x480.dmi', "blank")
-	if(!sensed_explosions["z[z]"])
-		sensed_explosions["z[z]"] = list()
-	sensed_explosions["z[z]"] += src
-	ID = "[z]-[add_zero(sensed_explosions["z[z]"].len,3)]"
+	if(!sensed_explosions["[vz_id]"])
+		sensed_explosions["[vz_id]"] = list()
+	sensed_explosions["[vz_id]"] += src
+	ID = "[vz_id]-[add_zero(sensed_explosions["[vz_id]"].len,3)]"
 
 /datum/sensed_explosion/Destroy()
-	sensed_explosions["z[z]"] -= src
+	sensed_explosions["[vz_id]"] -= src
 	..()
 
 /datum/sensed_explosion/proc/ready(var/took)

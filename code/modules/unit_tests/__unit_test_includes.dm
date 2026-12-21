@@ -13,6 +13,7 @@
 #include "create_and_destroy_known.dm"
 #include "cyborg_sensor_mode.dm"
 #include "dna_and_disabilities.dm"
+#include "display_coords.dm"
 #include "docking.dm"
 #include "dynamic_mode.dm"
 #include "encounter_vaults.dm"

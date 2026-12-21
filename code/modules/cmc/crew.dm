@@ -267,8 +267,8 @@ GENERAL PROCS
 		var/turf/pos = get_turf(B)
 		var/datum/virtual_z/vz = pos?.get_virtual_z()
 		if(!isnull(pos) && is_vlevel_valid(vz) && istype(M) && M.brainmob == B && !isrobot(M.loc))
-			var/see_x = pos.x - get_world_x_offset(vz.id)
-			var/see_y = pos.y - get_world_y_offset(vz.id)
+			var/see_x = pos.vx() - get_world_x_offset(vz.id)
+			var/see_y = pos.vy() - get_world_y_offset(vz.id)
 			var/see_z = vz.id
 			var/vz_key = "[vz.id]"
 			if(vz_key in entries)
