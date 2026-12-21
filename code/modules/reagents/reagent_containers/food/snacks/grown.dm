@@ -48,6 +48,10 @@ var/list/special_fruits = list()
 			return
 		icon = seed.plant_dmi
 		icon_state = seed.plant_icon_state
+		var/spliced_icon = seed.product_icons[type]
+		if(spliced_icon)
+			icon = spliced_icon
+			icon_state = "produce"
 		potency = round(seed.potency)
 		force = seed.thorny ? 5+seed.voracious*3 : 0
 		throwforce = seed.thorny ? 5+seed.voracious*3 : 0
