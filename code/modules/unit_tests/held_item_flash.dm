@@ -136,7 +136,3 @@
 	holder.forceMove(allocate(/obj/structure/closet))
 	holder.runechat_to_viewers("test")
 	TEST_ASSERT_EQUAL(viewer.runechats.len, 3, "A user in a locker sent no blurb.")
-
-TEST_FOCUS(/datum/unit_test/held_item_flash)
-
-TEST_FOCUS(/datum/unit_test/held_item_flash)
