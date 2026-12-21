@@ -974,6 +974,7 @@ window "window1"
 		size = 640x480
 		anchor1 = none
 		anchor2 = none
+		title = "Special"
 		is-visible = false
 		border = sunken
 		saved-params = "pos;size;is-minimized;is-maximized"
@@ -990,8 +991,8 @@ window "window1"
 		size = 640x480
 		anchor1 = 0,0
 		anchor2 = 100,100
-		background-color = #fffdd0
-		border = sunken
+		background-color = #171823
+		text-color = #a4bad6
 		saved-params = "max-lines"
 
 window "mainwindow"
@@ -1044,13 +1045,14 @@ window "mainwindow"
 		size = 840x900
 		anchor1 = 0,0
 		anchor2 = 100,100
+		fit-map = true
 		saved-params = ""
 		left = "mapwindow"
 		show-splitter = false
 	elem "rightchild"
 		type = CHILD
 		pos = 1220,0
-		size = 380x850
+		size = 380x900
 		anchor1 = 100,0
 		anchor2 = 100,100
 		saved-params = ""
@@ -1059,66 +1061,6 @@ window "mainwindow"
 		is-vert = false
 		splitter = 45
 		show-splitter = false
-	elem "inputrow_back"
-		type = LABEL
-		pos = 1220,850
-		size = 380x50
-		anchor1 = 100,100
-		anchor2 = 100,100
-		saved-params = ""
-		text = ""
-		style-class = "Pane"
-	elem "inputrow"
-		type = LABEL
-		pos = 1230,852
-		size = 360x40
-		anchor1 = 100,100
-		anchor2 = 100,100
-		saved-params = ""
-		text = ""
-		style-class = "Panel"
-	elem "saybutton"
-		type = BUTTON
-		pos = 1234,856
-		size = 48x32
-		anchor1 = 100,100
-		anchor2 = 100,100
-		saved-params = "is-checked"
-		text = "Say"
-		command = ".winset \"saybutton.is-checked=true?input.command=\"!say \\\"\" macrobutton.is-checked=false:input.command=\"\"saybutton.is-checked=true?mebutton.is-checked=false\"\"saybutton.is-checked=true?oocbutton.is-checked=false\""
-		button-type = pushbox
-		style-class = "OpenRight"
-	elem "mebutton"
-		type = BUTTON
-		pos = 1285,856
-		size = 40x32
-		anchor1 = 100,100
-		anchor2 = 100,100
-		saved-params = "is-checked"
-		text = "Me"
-		command = ".winset \"mebutton.is-checked=true?input.command=\"!me \\\"\" macrobutton.is-checked=false:input.command=\"\"mebutton.is-checked=true?saybutton.is-checked=false\"\"mebutton.is-checked=true?oocbutton.is-checked=false\""
-		button-type = pushbox
-		style-class = "OpenBoth"
-	elem "oocbutton"
-		type = BUTTON
-		pos = 1328,856
-		size = 48x32
-		anchor1 = 100,100
-		anchor2 = 100,100
-		saved-params = "is-checked"
-		text = "OOC"
-		command = ".winset \"oocbutton.is-checked=true?input.command=\"!ooc \\\"\" macrobutton.is-checked=false:input.command=\"\"oocbutton.is-checked=true?mebutton.is-checked=false\"\"oocbutton.is-checked=true?saybutton.is-checked=false\""
-		button-type = pushbox
-		style-class = "OpenLeft"
-	elem "input"
-		type = INPUT
-		pos = 1383,856
-		size = 203x32
-		anchor1 = 100,100
-		anchor2 = 100,100
-		is-default = true
-		border = none
-		saved-params = "command"
 
 window "mapwindow"
 	elem "mapwindow"
@@ -1176,8 +1118,8 @@ window "rpane"
 		type = BUTTON
 		pos = 10,10
 		size = 62x64
-		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor1 = 3,0
+		anchor2 = 19,0
 		saved-params = ""
 		text = "Menu"
 		image = 'interface\\opendream\\menu.png'
@@ -1188,8 +1130,8 @@ window "rpane"
 		type = BUTTON
 		pos = 77,10
 		size = 82x64
-		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor1 = 20,0
+		anchor2 = 42,0
 		saved-params = ""
 		text = "Character"
 		image = 'interface\\opendream\\character.png'
@@ -1199,8 +1141,8 @@ window "rpane"
 		type = BUTTON
 		pos = 164,10
 		size = 68x64
-		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor1 = 43,0
+		anchor2 = 61,0
 		saved-params = ""
 		text = "Options"
 		image = 'interface\\opendream\\options.png'
@@ -1210,8 +1152,8 @@ window "rpane"
 		type = BUTTON
 		pos = 237,10
 		size = 64x64
-		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor1 = 62,0
+		anchor2 = 79,0
 		saved-params = ""
 		text = "Theme"
 		image = 'interface\\opendream\\theme.png'
@@ -1221,8 +1163,8 @@ window "rpane"
 		type = BUTTON
 		pos = 306,10
 		size = 64x64
-		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor1 = 81,0
+		anchor2 = 97,0
 		saved-params = ""
 		text = "Wiki"
 		image = 'interface\\opendream\\wiki.png'
@@ -1233,7 +1175,7 @@ window "rpane"
 		pos = 10,84
 		size = 360x34
 		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor2 = 100,0
 		saved-params = ""
 		text = "Quick settings"
 		align = left
@@ -1243,7 +1185,7 @@ window "rpane"
 		pos = 10,118
 		size = 360x2
 		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor2 = 100,0
 		saved-params = ""
 		text = ""
 		style-class = "Divider"
@@ -1252,7 +1194,7 @@ window "rpane"
 		pos = 10,120
 		size = 360x176
 		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor2 = 100,0
 		saved-params = ""
 		text = ""
 		style-class = "Panel"
@@ -1270,7 +1212,7 @@ window "rpane"
 		pos = 134,136
 		size = 222x20
 		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor2 = 100,0
 		saved-params = ""
 		is-slider = true
 		width = 12
@@ -1289,7 +1231,7 @@ window "rpane"
 		pos = 134,166
 		size = 72x26
 		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor2 = 33,0
 		saved-params = "is-checked"
 		text = "Fit"
 		command = ".winset \"mapwindow.map.icon-size=0\""
@@ -1301,8 +1243,8 @@ window "rpane"
 		type = BUTTON
 		pos = 209,166
 		size = 72x26
-		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor1 = 33,0
+		anchor2 = 67,0
 		saved-params = "is-checked"
 		text = "1x"
 		command = ".winset \"mapwindow.map.icon-size=32\""
@@ -1313,8 +1255,8 @@ window "rpane"
 		type = BUTTON
 		pos = 284,166
 		size = 72x26
-		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor1 = 67,0
+		anchor2 = 100,0
 		saved-params = "is-checked"
 		text = "2x"
 		command = ".winset \"mapwindow.map.icon-size=64\""
@@ -1326,7 +1268,7 @@ window "rpane"
 		pos = 24,202
 		size = 220x24
 		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor2 = 100,0
 		saved-params = ""
 		text = "2.5D view"
 		button-type = checkbox
@@ -1335,8 +1277,8 @@ window "rpane"
 		type = LABEL
 		pos = 246,202
 		size = 110x24
-		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor1 = 100,0
+		anchor2 = 100,0
 		saved-params = ""
 		text = "\\"
 		align = right
@@ -1346,7 +1288,7 @@ window "rpane"
 		pos = 24,230
 		size = 220x24
 		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor2 = 100,0
 		saved-params = ""
 		text = "Hotkey mode"
 		button-type = checkbox
@@ -1355,8 +1297,8 @@ window "rpane"
 		type = LABEL
 		pos = 246,230
 		size = 110x24
-		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor1 = 100,0
+		anchor2 = 100,0
 		saved-params = ""
 		text = "Tab"
 		align = right
@@ -1366,7 +1308,7 @@ window "rpane"
 		pos = 24,258
 		size = 220x24
 		anchor1 = 0,0
-		anchor2 = 0,0
+		anchor2 = 100,0
 		saved-params = ""
 		text = "Soft light shadows"
 		button-type = checkbox
@@ -1376,7 +1318,8 @@ window "rpane"
 		pos = 10,306
 		size = 360x379
 		anchor1 = 0,0
-		anchor2 = 0,100
+		anchor2 = 100,100
+		pane-tabs = "window1"
 		saved-params = ""
 		is-default = true
 		show-stat-panels = true
@@ -1386,7 +1329,7 @@ window "rpane"
 		pos = 10,695
 		size = 360x100
 		anchor1 = 0,100
-		anchor2 = 0,100
+		anchor2 = 100,100
 		saved-params = ""
 		text = ""
 		style-class = "Stripes"
@@ -1395,32 +1338,32 @@ window "rpane"
 		pos = 10,703
 		size = 360x40
 		anchor1 = 0,100
-		anchor2 = 0,100
+		anchor2 = 100,100
 		saved-params = ""
-		text = "vg Station 13"
+		text = "/vg/station 13"
 		style-class = "Title"
 	elem "connection"
 		type = LABEL
 		pos = 276,699
 		size = 88x20
-		anchor1 = 0,100
-		anchor2 = 0,100
+		anchor1 = 100,100
+		anchor2 = 100,100
 		saved-params = ""
 		text = ""
 		align = right
 		show-connection = true
 	elem "mapb"
 		type = BUTTON
-		pos = 25,751
-		size = 160x30
-		anchor1 = 0,100
-		anchor2 = 0,100
+		pos = 283,852
+		size = 87x38
+		anchor1 = 74,100
+		anchor2 = 97,100
 		saved-params = ""
 		text = "MapName"
 		command = "MapRender"
 	elem "round_end"
 		type = BUTTON
-		pos = 195,751
+		pos = 25,751
 		size = 160x30
 		anchor1 = 0,100
 		anchor2 = 0,100
@@ -1430,7 +1373,7 @@ window "rpane"
 		command = "RoundEndInformation"
 	elem "last_round_end"
 		type = BUTTON
-		pos = 195,751
+		pos = 25,751
 		size = 160x30
 		anchor1 = 0,100
 		anchor2 = 0,100
@@ -1443,7 +1386,7 @@ window "rpane"
 		pos = 10,805
 		size = 360x42
 		anchor1 = 0,100
-		anchor2 = 0,100
+		anchor2 = 100,100
 		saved-params = ""
 		text = "Adminhelp (F1)"
 		image = 'interface\\opendream\\adminhelp.png'
@@ -1453,8 +1396,8 @@ window "rpane"
 		type = BUTTON
 		pos = 10,852
 		size = 87x38
-		anchor1 = 0,100
-		anchor2 = 0,100
+		anchor1 = 3,100
+		anchor2 = 26,100
 		saved-params = ""
 		text = "Rules"
 		command = "rules"
@@ -1462,8 +1405,8 @@ window "rpane"
 		type = BUTTON
 		pos = 101,852
 		size = 87x38
-		anchor1 = 0,100
-		anchor2 = 0,100
+		anchor1 = 27,100
+		anchor2 = 49,100
 		saved-params = ""
 		text = "Changelog"
 		command = "Changelog"
@@ -1471,21 +1414,11 @@ window "rpane"
 		type = BUTTON
 		pos = 192,852
 		size = 87x38
-		anchor1 = 0,100
-		anchor2 = 0,100
+		anchor1 = 51,100
+		anchor2 = 73,100
 		saved-params = ""
 		text = "Report bug"
 		command = "Github-Report"
-	elem "special_button"
-		type = BUTTON
-		pos = 283,852
-		size = 87x38
-		anchor1 = 0,100
-		anchor2 = 0,100
-		saved-params = ""
-		text = "Special"
-		command = ".winset \"special_button.is-checked=true?rpanewindow.left=window1:rpanewindow.left=none\""
-		button-type = pushbox
 	elem "hosttracker"
 		type = BROWSER
 		pos = 392,25
@@ -1545,13 +1478,73 @@ window "chatpane"
 	elem "rpanewindow"
 		type = CHILD
 		pos = 10,0
-		size = 360x450
+		size = 360x400
 		anchor1 = 0,0
 		anchor2 = 100,100
 		saved-params = ""
 		right = "outputwindow"
 		is-vert = false
 		splitter = 40
+	elem "inputrow_back"
+		type = LABEL
+		pos = 0,400
+		size = 380x50
+		anchor1 = 0,100
+		anchor2 = 100,100
+		saved-params = ""
+		text = ""
+		style-class = "Pane"
+	elem "inputrow"
+		type = LABEL
+		pos = 10,402
+		size = 360x40
+		anchor1 = 0,100
+		anchor2 = 100,100
+		saved-params = ""
+		text = ""
+		style-class = "Panel"
+	elem "saybutton"
+		type = BUTTON
+		pos = 14,406
+		size = 48x32
+		anchor1 = 0,100
+		anchor2 = 0,100
+		saved-params = "is-checked"
+		text = "Say"
+		command = ".winset \"saybutton.is-checked=true?input.command=\"!say \\\"\" macrobutton.is-checked=false:input.command=\"\"saybutton.is-checked=true?mebutton.is-checked=false\"\"saybutton.is-checked=true?oocbutton.is-checked=false\""
+		button-type = pushbox
+		style-class = "OpenRight"
+	elem "mebutton"
+		type = BUTTON
+		pos = 65,406
+		size = 40x32
+		anchor1 = 0,100
+		anchor2 = 0,100
+		saved-params = "is-checked"
+		text = "Me"
+		command = ".winset \"mebutton.is-checked=true?input.command=\"!me \\\"\" macrobutton.is-checked=false:input.command=\"\"mebutton.is-checked=true?saybutton.is-checked=false\"\"mebutton.is-checked=true?oocbutton.is-checked=false\""
+		button-type = pushbox
+		style-class = "OpenBoth"
+	elem "oocbutton"
+		type = BUTTON
+		pos = 108,406
+		size = 48x32
+		anchor1 = 0,100
+		anchor2 = 0,100
+		saved-params = "is-checked"
+		text = "OOC"
+		command = ".winset \"oocbutton.is-checked=true?input.command=\"!ooc \\\"\" macrobutton.is-checked=false:input.command=\"\"oocbutton.is-checked=true?mebutton.is-checked=false\"\"oocbutton.is-checked=true?saybutton.is-checked=false\""
+		button-type = pushbox
+		style-class = "OpenLeft"
+	elem "input"
+		type = INPUT
+		pos = 163,406
+		size = 203x32
+		anchor1 = 0,100
+		anchor2 = 100,100
+		is-default = true
+		border = none
+		saved-params = "command"
 
 window "outputwindow"
 	elem "outputwindow"

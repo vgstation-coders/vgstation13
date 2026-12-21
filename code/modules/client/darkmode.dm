@@ -90,6 +90,31 @@ var/list/od_skin_colors = list(
 
 var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorblindv1" = "Colorblind")
 
+// The Special tab's colors on OpenDream's dark skin, over the stylesheet's, which are for a light background.
+// They're the chat's dark colors (goon/browserassets/css/browserOutput_dark.css).
+var/od_special_style = {"
+h1, h2, h3, h4, h5, h6, h1.alert, h2.alert {color: #a4bad6;}
+a {color: #397ea5;}
+.motd, .motd h1, .motd h2, .motd h3, .motd h4, .motd h5, .motd h6, .motd a {color: #98971a;}
+.ooc {color: #cca300;}
+.looc {color: #FFC700;}
+.adminmod {color: #8f5e2e;}
+.modooc {color: #ffffff;}
+.deadsay {color: #e2c1ff;}
+.alert, .danger, .userdanger, .warning {color: #d82020;}
+.info, .notice, .bnotice {color: #6685f5;}
+.interface {color: #8d6ad6;}
+"}
+
+// Styles the Special tab (window1.msay_output) with the stylesheet, made readable on OpenDream's dark skin
+/client/proc/set_special_tab_style(style)
+	set waitfor = FALSE // Asking which skin waits on the client
+	if(uses_od_skin()) // The stylesheet is in quotes, which it may leave open, and the dark colors go inside them
+		if(copytext(style, -1) == "\"")
+			style = copytext(style, 1, -1)
+		style += od_special_style + "\""
+	winset(src, null, "window1.msay_output.style=[style];")
+
 /client/verb/theme()
 	set name = "Theme"
 	set desc = "Pick how the game window and the chat look."
