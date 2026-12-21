@@ -47,6 +47,7 @@
 	var/teleJammed = VZ_TELEPORTATION_FORBIDDEN //Prevents teleportation into/out of the vlevel
 	var/bluespace_jammed = FALSE
 	var/movementJammed = TRUE //Prevents you from accessing the vlevel by drifting
+	var/drift_key = null //What it was last listed as in accessable_v_levels: its id at the time
 	var/movementChance = 10 //Inhereted from parent z (for now)
 	var/transition_channel = "Default" //The "galaxy" the vlevel is in; can only drift between vlevels in the same channel
 	var/transitionLoops = FALSE //if true, transition sends you back to the same v-level
@@ -123,6 +124,10 @@
 		A.v = src
 
 /datum/virtual_z/proc/update_settings()
+	// It may be listed already, under another channel or id or before it was jammed
+	for(var/channel in accessable_v_levels)
+		accessable_v_levels[channel] -= drift_key
+	drift_key = "[id]"
 	if(!movementJammed)
 		accessable_v_levels[transition_channel] += list("[id]" = movementChance)
 	switch(teleJammed)

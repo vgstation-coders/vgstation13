@@ -256,18 +256,9 @@
 				if(!(new_channel in accessable_v_levels))
 					accessable_v_levels[new_channel] = list()
 
-			// Remove from old channel if not movement jammed
-			if(!V.movementJammed && (old_channel in accessable_v_levels))
-				accessable_v_levels[old_channel] -= "[V.id]"
-
 			// Update the channel
 			V.transition_channel = new_channel
-
-			// Add to new channel if not movement jammed
-			if(!V.movementJammed)
-				if(!(new_channel in accessable_v_levels))
-					accessable_v_levels[new_channel] = list()
-				accessable_v_levels[new_channel] += list("[V.id]" = V.movementChance)
+			V.update_settings()
 
 			log_admin("[key_name(usr)] changed transition channel for vZ-[V.id] ([V.name]) from '[old_channel]' to '[new_channel]'.")
 			return TRUE
