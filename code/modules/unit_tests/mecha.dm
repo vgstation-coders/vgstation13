@@ -1110,22 +1110,21 @@
 /datum/unit_test/mecha_hud/gauges/start()
 	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
 	mech.cell.maxcharge = 30000
-	// Health %, charge %, then rows and colour of the health and battery lines (an empty gauge is all track).
 	var/list/cases = list(
-		list(100, 100, 23, "#339900", 23, "#10679e"),
-		list(51, 60, 11, "#339900", 13, "#10679e"),
-		list(50, 50.01, 11, "#cc6600", 11, "#10679e"),
-		list(26, 50, 5, "#cc6600", 11, "#cc6600"),
-		list(25, 15.01, 5, "#9f0000", 3, "#cc6600"),
-		list(1, 15, 1, "#9f0000", 3, "#9f0000"),
-		list(0, 0.5, 23, "#575757", 1, "#9f0000"),
-		list(40, 0, 9, "#cc6600", 23, "#575757"))
+		list(health = 100, charge = 100, health_rows = 23, health_colour = "#339900", charge_rows = 23, charge_colour = "#10679e"),
+		list(health = 51, charge = 60, health_rows = 11, health_colour = "#339900", charge_rows = 13, charge_colour = "#10679e"),
+		list(health = 50, charge = 50.01, health_rows = 11, health_colour = "#cc6600", charge_rows = 11, charge_colour = "#10679e"),
+		list(health = 26, charge = 50, health_rows = 5, health_colour = "#cc6600", charge_rows = 11, charge_colour = "#cc6600"),
+		list(health = 25, charge = 15.01, health_rows = 5, health_colour = "#9f0000", charge_rows = 3, charge_colour = "#cc6600"),
+		list(health = 1, charge = 15, health_rows = 1, health_colour = "#9f0000", charge_rows = 3, charge_colour = "#9f0000"),
+		list(health = 0, charge = 0.5, health_rows = 23, health_colour = "#575757", charge_rows = 1, charge_colour = "#9f0000"),
+		list(health = 40, charge = 0, health_rows = 9, health_colour = "#cc6600", charge_rows = 23, charge_colour = "#575757"))
 	for(var/list/c in cases)
-		mech.health = initial(mech.health) * c[1] / 100
-		mech.cell.charge = mech.cell.maxcharge * c[2] / 100
+		mech.health = initial(mech.health) * c["health"] / 100
+		mech.cell.charge = mech.cell.maxcharge * c["charge"] / 100
 		master.update_mech_readout()
-		if(unit_test_mecha_bar_fill(master.mech_readout_icon, 3, c[4]) != c[3] || unit_test_mecha_bar_fill(master.mech_readout_icon, 29, c[6]) != c[5])
-			TEST_FAIL("Health [c[1]]% and charge [c[2]]% should draw [c[3]] rows of [c[4]] and [c[5]] rows of [c[6]].")
+		if(unit_test_mecha_bar_fill(master.mech_readout_icon, 3, c["health_colour"]) != c["health_rows"] || unit_test_mecha_bar_fill(master.mech_readout_icon, 29, c["charge_colour"]) != c["charge_rows"])
+			TEST_FAIL("Health [c["health"]]% and charge [c["charge"]]% should draw [c["health_rows"]] rows of [c["health_colour"]] and [c["charge_rows"]] rows of [c["charge_colour"]].")
 	var/obj/item/weapon/cell/saved_cell = mech.cell
 	mech.cell = null
 	master.update_mech_readout()
@@ -1139,20 +1138,19 @@
 	var/obj/item/weapon/cell/cell = mech.cell
 	cell.maxcharge = 30000
 	var/hint = "<br>Click and drag while closed to move this around the screen"
-	// Health %, charge % (null for no cell), and the text above the hint.
 	var/list/cases = list(
-		list(100, 100, "Left bar: integrity 100%<br>Right bar: power 100%"),
-		list(60, 60, "Left bar: integrity 60%<br>Right bar: power 60%"),
-		list(99.6, 0.5, "Left bar: integrity 99%<br>Right bar: power 1%"),
-		list(0.5, 99.6, "Left bar: integrity 1%<br>Right bar: power 99%"),
-		list(60.7, 59.4, "Left bar: integrity 61%<br>Right bar: power 59%"),
-		list(0, 0, "Left bar: integrity 0%<br>Right bar: power 0%"),
-		list(100, null, "Left bar: integrity 100%<br>Right bar: no power cell"))
+		list(health = 100, charge = 100, text = "Left bar: integrity 100%<br>Right bar: power 100%"),
+		list(health = 60, charge = 60, text = "Left bar: integrity 60%<br>Right bar: power 60%"),
+		list(health = 99.6, charge = 0.5, text = "Left bar: integrity 99%<br>Right bar: power 1%"),
+		list(health = 0.5, charge = 99.6, text = "Left bar: integrity 1%<br>Right bar: power 99%"),
+		list(health = 60.7, charge = 59.4, text = "Left bar: integrity 61%<br>Right bar: power 59%"),
+		list(health = 0, charge = 0, text = "Left bar: integrity 0%<br>Right bar: power 0%"),
+		list(health = 100, charge = null, text = "Left bar: integrity 100%<br>Right bar: no power cell"))
 	for(var/list/c in cases)
-		mech.health = initial(mech.health) * c[1] / 100
-		mech.cell = isnull(c[2]) ? null : cell
-		cell.charge = cell.maxcharge * (c[2] || 0) / 100
-		TEST_ASSERT_EQUAL(master.mech_readout_tooltip(pilot), c[3] + hint, "Wrong tooltip for health [c[1]]% and charge [c[2]]%.")
+		mech.health = initial(mech.health) * c["health"] / 100
+		mech.cell = isnull(c["charge"]) ? null : cell
+		cell.charge = cell.maxcharge * (c["charge"] || 0) / 100
+		TEST_ASSERT_EQUAL(master.mech_readout_tooltip(pilot), c["text"] + hint, "Wrong tooltip for health [c["health"]]% and charge [c["charge"]]%.")
 	var/obj/item/weapon/cell/gone = allocate(/obj/item/weapon/cell)
 	mech.cell = gone
 	qdel(gone)

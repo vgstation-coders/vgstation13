@@ -330,9 +330,8 @@
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_integrity_percent(obj/mecha/mech)
 	return clamp(mech.get_health(), 0, 100)
 
-/// Returns the exact charge percent of the installed cell, or null without one.
+/// Returns the exact charge percent of the installed cell (cell.percent() rounds down), or null without one.
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_cell_percent(obj/mecha/mech)
-	// Not cell.percent(), which rounds down, or get_charge(), which reports the Tesla relay.
 	var/obj/item/weapon/cell/cell = mech?.get_cell()
 	if(!cell || QDELETED(cell))
 		return null
@@ -384,12 +383,10 @@
 			if(spell_button.last_charge_max != mech_spell.charge_cooldown_max)
 				spell_button.update_charge(TRUE)
 	..()
-	// The pilot's Life tick calls this, which keeps the gauges current.
 	update_mech_readout()
 
-/// Redraws the readout after the base toggle has cleared the overlays.
+/// Redraws the readout after the base toggle clears the overlays and adds the button icon again.
 /obj/abstract/screen/movable/spell_master/mech/toggle_open(var/forced_state = 0)
-	// The base toggle adds the button icon again even when the state is unchanged.
 	overlays.len = 0
 	..()
 	mech_readout_shown = FALSE
