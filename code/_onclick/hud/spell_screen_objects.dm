@@ -257,7 +257,6 @@
 	icon = 'icons/mecha/mecha_equipment.dmi'
 	var/obj/mecha/linked_mech
 	var/icon/mech_readout_icon
-	/// What the readout shows, to skip redrawing an unchanged one.
 	var/mech_readout_state
 	var/mech_readout_shown = FALSE
 

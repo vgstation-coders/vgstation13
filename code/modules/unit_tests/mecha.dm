@@ -1290,8 +1290,6 @@
 		TEST_FAIL("The battery gauge spilled past its plate.")
 
 	// The filled rows are 23 * charge ratio rounded down, and any charge lights at least one row:
-	// 100 -> 23, 83.5 -> 19, 60 -> 13, 51 -> 11, 50 -> 11, 40 -> 9, 25 -> 5, 16.6 -> 3, 16 -> 3,
-	// 15 -> 3, 1 -> 1, 0.5 -> 1. Above 50% is blue, 16..50% is warning, 15% and below is critical.
 	var/list/cases = list(
 		list(100, 23, "#10679e"),
 		list(83.5, 19, "#10679e"),
@@ -1373,7 +1371,6 @@
 	if(gauge_break)
 		TEST_FAIL("The health gauge changed when the cell went missing ([gauge_break]).")
 
-	// A deleted cell must show the same dashes without runtiming.
 	var/obj/item/weapon/cell/deleted_cell = allocate(/obj/item/weapon/cell, T)
 	M.cell = deleted_cell
 	qdel(deleted_cell)
@@ -1540,7 +1537,6 @@
 	expected = "Left bar: integrity 1%<br>Right bar: power 99%[hint]"
 	if(master.mech_readout_tooltip(pilot) != expected)
 		TEST_FAIL("The 0.5% health and 99.6% charge tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
-	// Rounded to the nearest whole number in between (60.7 to 61, 59.4 to 59), and an empty cell or a wrecked chassis reads 0%.
 	M.health = initial(M.health) * 0.607
 	M.cell.charge = M.cell.maxcharge * 0.594
 	expected = "Left bar: integrity 61%<br>Right bar: power 59%[hint]"
@@ -1711,14 +1707,12 @@
 		qdel(button)
 	M.Exited(pilot)
 
-/// Forces a full redraw of every button on the master (which a pilot's Life tick does not do),
-/// then returns the button's icon_state and its number of overlays.
+/// A pilot's Life tick does not do a full redraw.
 /proc/unit_test_mecha_button_state(var/obj/abstract/screen/spell/button)
 	button.spellmaster.update_spells(TRUE)
 	return list(button.icon_state, button.overlays.len)
 
-/// Redraws the buttons the way a pilot's Life tick does: a plain refresh, which skips a button when
-/// nothing it shows has changed.
+/// A plain refresh skips a button when nothing it shows has changed.
 /proc/unit_test_mecha_button_life_state(var/obj/abstract/screen/spell/button)
 	button.handle_icon_updates = TRUE
 	button.spellmaster.update_spells(FALSE)
@@ -1924,9 +1918,7 @@
 	if(third_spell.connected_button.icon_state != "mech_spell_base" || !unit_test_mecha_near(third_spell.charge_cooldown_max, 40) || !unit_test_mecha_near(third_spell.charge_counter, 10) || third_spell.connected_button.overlays.len != ready_overlays + 1)
 		TEST_FAIL("A module attached mid-cooldown shows [third_spell.charge_counter] of [third_spell.charge_cooldown_max], not the same 10 of 40 fill as the others.")
 
-	// When the chassis ends the cooldown of the type it puts every module of the type back to
-	// ready together, with no other redraw. The deadline is moved to just before that runs, and the
-	// real timer is cancelled first so the test calls the end of the cooldown by hand only once.
+	// The deadline is moved to just before the end and the real timer is cancelled first, so the end of the cooldown is called by hand only once.
 	var/type_key = "[first.type]"
 	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
 		TEST_FAIL("A cooldown shared by three modules has [unit_test_mecha_pending_cooldown_timers(M)] timers, not one.")
@@ -2013,8 +2005,7 @@
 		TEST_FAIL("The length of an expired cooldown was kept.")
 	if(M.equipment_cooldown_timers.len || unit_test_mecha_pending_cooldown_timers(M))
 		TEST_FAIL("An expired cooldown left a timer behind.")
-	// The module that fired is ready again straight after the timer, before anything else asks
-	// whether it is ready, and it can fire again.
+	// Checked before anything calls is_ready(), so only the chassis timer can have made it ready.
 	if(!first.equip_ready || first.cooldown_active)
 		TEST_FAIL("The module that fired was not made ready by the end of its cooldown (ready [first.equip_ready], cooling [first.cooldown_active]).")
 	if(!first.action_checks(T))
@@ -2081,7 +2072,15 @@
 	E.start_cooldown()
 	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
 		TEST_FAIL("A running cooldown does not have exactly one timer.")
+	var/datum/timedevent/cooldown_timer
+	for(var/datum/timedevent/pending in M.active_timers)
+		cooldown_timer = pending
+	if(!cooldown_timer)
+		TEST_FAIL("The running cooldown timer was not found among the chassis timers.")
+		return
 	qdel(M)
+	if(!QDELETED(cooldown_timer))
+		TEST_FAIL("A deleted chassis left its cooldown timer alive.")
 	if(unit_test_mecha_pending_cooldown_timers(M))
 		TEST_FAIL("A deleted chassis still has a pending cooldown timer.")
 

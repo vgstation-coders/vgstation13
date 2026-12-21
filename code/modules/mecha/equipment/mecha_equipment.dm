@@ -35,7 +35,6 @@
 	chassis.start_equipment_cooldown(src.type, delay)
 	set_ready_state(0)
 	if(delay > 0)
-		// The cooldown is per module type, so every module of this type shows it.
 		for(var/obj/item/mecha_parts/mecha_equipment/E in chassis.get_equipment_of_exact_type(type))
 			E.linked_spell?.start_equipment_cooldown()
 

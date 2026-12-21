@@ -307,8 +307,7 @@
 	equipment_cooldown_lengths[key] = duration
 	equipment_cooldown_timers[key] = addtimer(new /callback(src, nameof(src::finish_equipment_cooldown()), equip_type), duration + MECHA_COOLDOWN_REFRESH_GRACE, TIMER_STOPPABLE)
 
-/// If the cooldown was moved later in the meantime, wait for the new end. Otherwise forget its length
-/// and refresh every module of the type, even when the one that fired is no longer attached.
+/// Refreshes the modules even when the one that fired is no longer attached.
 /obj/mecha/proc/finish_equipment_cooldown(equip_type)
 	if(QDELETED(src))
 		return

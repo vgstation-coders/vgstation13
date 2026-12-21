@@ -66,8 +66,7 @@
 		return
 	..()
 
-/// Reads the chassis deadline instead of running its own countdown, so the fill always matches the real
-/// cooldown. The total is the chassis's length, so a module attached half way shows the same fill.
+/// Reads the chassis deadline instead of running its own countdown, so the fill always matches the real cooldown.
 /spell/mech/proc/sync_equipment_cooldown()
 	if(!linked_equipment || QDELETED(linked_equipment) || !linked_equipment.chassis)
 		return
