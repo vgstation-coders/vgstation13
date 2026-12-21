@@ -23,10 +23,10 @@
 /obj/item/weapon/implant/exile/implanted(mob/implanter)
 	..()
 	if(!vlevels.len)
-		vlevels = map.vLevels.Copy()
-		for(var/datum/virtual_z/vz in vlevels)
+		for(var/datum/virtual_z/vz in map.vLevels)
 			if(vz.teleJammed == VZ_TELEPORTATION_FORBIDDEN || vz.level_type == VZ_TRANSIT || vz.level_type == VZ_PARKING || vz.level_type == VZ_PROTECTED) // Can't visit protected areas but can still end up on a planet or space area
-				vlevels.Remove(vz)
+				continue
+			vlevels += vz
 	disablePhrase = stripped_input(implanter, "Choose a phrase that disables the implant:")
 	var/list/replacechars = list("'" = "", "\"" = "", ">" = "", "<" = "", "(" = "", ")" = "")
 	disablePhrase = sanitize_simple(disablePhrase, replacechars)

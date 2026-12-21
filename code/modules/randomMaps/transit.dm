@@ -10,6 +10,10 @@
 	if(!shuttle.linked_area || !shuttle.linked_port)
 		return null
 
+	var/obj/docking_port/destination/old_port = shuttle.transit_port
+	if(shuttle.fits_own_vlevel(old_port, shuttle.get_transit_buffer())) // It already has one
+		return old_port
+
 	var/datum/virtual_z/transit_vz = map.addTransitVLevel(shuttle)
 
 	//Transit turfs placed - place the docking port!
@@ -28,6 +32,7 @@
 	var/obj/docking_port/destination/transit/result = new(destination_turf)
 	result.dir = turn(shuttle.linked_port.dir, 180)
 
+	shuttle.remove_own_vlevel(old_port)
 	return result
 
 //generate_parking_area proc
@@ -39,6 +44,9 @@
 	var/list/dims = shuttle.get_size()
 	if(!dims)
 		return null
+	var/obj/docking_port/destination/old_port = shuttle.parking_port
+	if(shuttle.fits_own_vlevel(old_port, buffer)) // It already has one
+		return old_port
 	var/shuttle_width = dims[1]
 	var/shuttle_height = dims[2]
 	var/datum/virtual_z/parking_vz = create_parking_vlevel(shuttle, shuttle_width + 2*buffer, shuttle_height + 2*buffer)
@@ -50,6 +58,7 @@
 	var/dest_x = parking_vz.x_min + buffer + port_x
 	var/dest_y = parking_vz.y_min + buffer + port_y
 
+	shuttle.remove_own_vlevel(old_port)
 	return create_destination_port_facing(locate(dest_x, dest_y, parking_vz.z()), shuttle.linked_port.dir, "[shuttle.name] deep space parking")
 
 //create_parking_vlevel proc

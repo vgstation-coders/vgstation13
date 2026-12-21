@@ -200,7 +200,10 @@
 	. = INIT_SUCCESS
 	src.docking_ports = list()
 	src.docking_ports_aboard = list()
-	src.transit_port = null
+	if(transit_port?.get_virtual_z()?.linked_shuttle != src) // Its own transit vLevel stays its own
+		src.transit_port = null
+	if(parking_port)
+		add_dock(parking_port)
 
 	if(!linked_area || !istype(linked_area))
 		//No linked area - the shuttle doesn't exist (very bad)
@@ -288,7 +291,37 @@
 	shuttles -= src
 	all_shuttle_datums -= src
 	QDEL_NULL(overmap_ship)
+	for(var/datum/virtual_z/vz in map.getAllVLevels())
+		vz.remove_landing_zone(src)
+		if(vz.linked_shuttle != src)
+			continue
+		vz.linked_shuttle = null
+		if(vz.level_type == VZ_TRANSIT && linked_port?.get_virtual_z() != vz && !vz.removal_blocker())
+			spawn()
+				vz.remove()
+	for(var/datum/encounter/E in SSmapping.encounters)
+		var/obj/docking_port/destination/dock = E.shuttle_docking_ports[src]
+		E.shuttle_docking_ports -= src
+		if(dock)
+			qdel(dock)
 	..()
+
+//Whether D is a port in this shuttle's own transit or parking vLevel, and the shuttle still fits there
+/datum/shuttle/proc/fits_own_vlevel(var/obj/docking_port/destination/D, var/buffer)
+	var/datum/virtual_z/vz = D?.get_virtual_z()
+	var/list/dims = get_size()
+	if(!dims || vz?.linked_shuttle != src)
+		return FALSE
+	var/width = dims[1] + 2 * buffer
+	var/height = dims[2] + 2 * buffer
+	return (vz.size_x >= width && vz.size_y >= height) || (can_rotate && vz.size_x >= height && vz.size_y >= width)
+
+//Removes this shuttle's vLevel around D, a port that has been replaced, unless it is in use
+/datum/shuttle/proc/remove_own_vlevel(var/obj/docking_port/destination/D)
+	var/datum/virtual_z/vz = D?.get_virtual_z()
+	if(vz?.linked_shuttle == src && !vz.removal_blocker())
+		spawn()
+			vz.remove()
 
 /datum/shuttle/proc/get_transit_delay()
 	return transit_delay
@@ -1703,7 +1736,8 @@
 	return (T.x == min_x || T.x == max_x) && (T.y == min_y || T.y == max_y)
 
 /datum/landing_zone/Destroy()
-	clear_warnings()
+	if(vz) // New() can give up before it has one
+		clear_warnings()
 	if(docking_port)
 		qdel(docking_port)
 		docking_port = null
