@@ -285,6 +285,8 @@
 
 /datum/shuttle/Destroy()
 	end_all_docking("[name] no longer exists.")
+	for(var/datum/encounter/encounter in SSmapping.encounters)
+		encounter.shuttle_reservations -= src
 	shuttles -= src
 	all_shuttle_datums -= src
 	QDEL_NULL(overmap_ship)
