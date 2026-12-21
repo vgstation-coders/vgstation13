@@ -984,7 +984,8 @@ var/highest_player_entry = 0
 /turf/proc/update_open_sky()
 	if(!v)
 		return
-	SSweather.get_climate(v)?.register_weather_turf(src) // Drops the turf if it's indoors
+	var/datum/climate/climate = SSweather.get_climate(v)
+	climate?.register_weather_turf(src) // Drops the turf if it's indoors
 	if(isopensurface(loc))
 		v.add_daylight_turfs(list(src))
 	else if(v.daynight_turfs[src])
