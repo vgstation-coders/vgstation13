@@ -143,6 +143,7 @@
 	new_vz.bluespace_jammed = level.bluespace_jammed
 	new_vz.movementJammed = level.movementJammed
 	new_vz.movementChance = level.movementChance
+	new_vz.keep_active()
 	new_vz.transitionLoops = level.transitionLoops
 	if(level.transition_crosswrap_z && level.transition_crosswrap_z.len == 4)
 		new_vz.transition_crosswrap_v = level.transition_crosswrap_z.Copy()
@@ -225,7 +226,6 @@
 	new_vz.teleJammed = VZ_TELEPORTATION_FORBIDDEN
 	new_vz.bluespace_jammed = TRUE
 	new_vz.movementJammed = TRUE
-	new_vz.set_status(FALSE)
 	return new_vz
 
 // Returns the vLevel with the given ID

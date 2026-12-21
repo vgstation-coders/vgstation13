@@ -534,15 +534,6 @@
 				return
 			for(var/atom/movable/AA in shuttle_contents())
 				INVOKE_EVENT(AA, /event/v_transition, "user" = AA, "to_v" = D.get_virtual_z(), "from_v" = linked_port.get_virtual_z())
-		if(D.get_virtual_z() != linked_port.get_virtual_z())
-			var/datum/virtual_z/to_v = D.get_virtual_z()
-			var/datum/virtual_z/from_v = linked_port.get_virtual_z()
-			for(var/atom/movable/AA in shuttle_contents())
-				if(!istype(AA, /mob/living))
-					continue
-				var/mob/living/LL = AA
-				to_v.mob_entered(LL)
-				from_v.mob_exited(LL)
 
 		docking_departure_committed(D)
 

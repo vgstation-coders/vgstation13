@@ -5,6 +5,7 @@
 
 /datum/map_element/fixedvault/centcomm/initialize(list/objects)
     ..()
+    location.get_virtual_z()?.keep_active() // It has its own z-level on other maps, which never pauses
     // Odyssey packs centcomm into a virtual_z on a dynamic zLevel instead of its own
     // real z-level, so /obj/machinery/account_database/initialize()'s `z == map.zCentcomm`
     // check never matches and crew would spawn with no bank accounts.

@@ -978,10 +978,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					var/turf/T = locate(tx, ty, dest.z())
 					if(istype(T, /turf/space) && !istype(T, /turf/space/transit) && !istype(T, /turf/unsimulated/border))
 						to_chat(A, "<span class='warning'>You are violently thrown out of hyperspace!</span>")
-						var/mob/living/L = A
-						transit_v.mob_exited(L)
 						A.forceMove(T)
-						dest.mob_entered(L)
 						return
 	..()
 

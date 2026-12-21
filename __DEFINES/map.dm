@@ -69,6 +69,9 @@
 #define VZ_PROTECTED	4		// protected area (centcomm, inaccessible dungeons, away missions, etc)
 #define VZ_SPACE		5		// space area (station, encounter areas, derelict, dj sat, etc)
 
+// How long a vLevel keeps running after its last player has left it or disconnected
+#define VZ_PAUSE_DELAY	(30 SECONDS)
+
 // Whether the Odyssey shuttle is in hyperspace, deep space, or docked at a planet
 #define ODYSSEY_STATE_HYPERSPACE (1<<0)
 #define ODYSSEY_STATE_DEEPSPACE  (1<<1)

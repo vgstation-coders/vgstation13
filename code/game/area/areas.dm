@@ -458,7 +458,6 @@ var/area/space_area
 				var/datum/virtual_z/new_v = src.v
 				if(istype(mob_in_obj, /mob/living))
 					var/mob/living/L = mob_in_obj
-					new_v.mob_entered(L)
 					INVOKE_EVENT(L, /event/v_transition, "user" = L, "from_v" = old_v, "to_v" = new_v)
 
 	INVOKE_EVENT(src, /event/area_entered, "enterer" = Obj)
@@ -470,7 +469,6 @@ var/area/space_area
 			var/datum/virtual_z/new_v = src.v
 			if(istype(M, /mob/living))
 				var/mob/living/L = M
-				new_v.mob_entered(L)
 				INVOKE_EVENT(L, /event/v_transition, "user" = L, "from_v" = old_v, "to_v" = new_v)
 		if(narrator)
 			narrator.Crossed(M)
@@ -481,12 +479,10 @@ var/area/space_area
 	if(v && v != new_v)
 		if(istype(Obj, /mob/living))
 			var/mob/living/L = Obj
-			v.mob_exited(L)
 			INVOKE_EVENT(L, /event/v_transition, "user" = L, "from_v" = v, "to_v" = new_v)
 		for(var/atom/movable/thing in get_contents_in_object(Obj))
 			if(istype(thing, /mob/living))
 				var/mob/living/L = thing
-				v.mob_exited(L)
 				INVOKE_EVENT(L, /event/v_transition, "user" = L, "from_v" = v, "to_v" = new_v)
 
 	INVOKE_EVENT(src, /event/area_exited, "exiter" = Obj)
