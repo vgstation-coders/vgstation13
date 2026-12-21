@@ -759,7 +759,6 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 				return "The spell can't be made any more powerful than this!"
 			return "Increase this spell's power."
 
-/// Whether the tooltip lists the spell's cooldown. A spell whose cooldown is not a real one can say no.
 /spell/proc/show_cooldown_in_tooltip()
 	return TRUE
 

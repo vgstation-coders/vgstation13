@@ -4,8 +4,7 @@
 /// cooldown timestamp has definitely expired when is_ready() reads it.
 #define MECHA_COOLDOWN_REFRESH_GRACE 1
 
-/// charge_cooldown_max of a module button that is busy (not ready, no timed cooldown).
-/// Any value above the zero counter shows the empty base icon.
+/// Any value above 0 makes a busy module's button draw the empty base icon.
 #define MECHA_BUTTON_BUSY_COOLDOWN 1
 
 // Slot keys used by mecha equipment and the UI.

@@ -35,13 +35,10 @@
 	chassis.start_equipment_cooldown(src.type, delay)
 	set_ready_state(0)
 	if(delay > 0)
-		// The chassis keeps one cooldown per module type (and one timer that ends it), so every
-		// module of this type shows it.
+		// The cooldown is per module type, so every module of this type shows it.
 		for(var/obj/item/mecha_parts/mecha_equipment/E in chassis.get_equipment_of_exact_type(type))
 			E.linked_spell?.start_equipment_cooldown()
 
-/// Puts the module and its button back in step with the chassis cooldown. The chassis calls this on
-/// every module of a type when that type's cooldown ends.
 /obj/item/mecha_parts/mecha_equipment/proc/refresh_ready_state()
 	if(chassis)
 		is_ready()

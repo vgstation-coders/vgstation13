@@ -66,15 +66,8 @@
 		return
 	..()
 
-/// Works out what a module button shows from the module and the chassis cooldown:
-/// - a timed cooldown running: the base icon with a fill of (total - remaining) / total, where
-///   the total is the length of the cooldown the chassis started (so a module attached half way
-///   through shows the same fill as the others of its type);
-/// - busy (not ready, no timed cooldown): the base icon with no fill;
-/// - otherwise: the ready icon.
-/// The button reads the chassis deadline instead of running its own countdown. It sets
-/// charge_counter, charge_cooldown_max and the busy flag (plus the early-ready flag when asked),
-/// so the fill always matches the real cooldown.
+/// Reads the chassis deadline instead of running its own countdown, so the fill always matches the real
+/// cooldown. The total is the chassis's length, so a module attached half way shows the same fill.
 /spell/mech/proc/sync_equipment_cooldown()
 	if(!linked_equipment || QDELETED(linked_equipment) || !linked_equipment.chassis)
 		return
@@ -87,7 +80,6 @@
 		charge_cooldown_max = busy ? MECHA_BUTTON_BUSY_COOLDOWN : 0
 		return
 	if(equipment_cooldown_dismissed)
-		// The module was made ready early, so the button stays ready (or busy) until the next shot.
 		equipment_busy = !linked_equipment.equip_ready
 		charge_counter = 0
 		charge_cooldown_max = equipment_busy ? MECHA_BUTTON_BUSY_COOLDOWN : 0
@@ -99,20 +91,16 @@
 	// cooldown. Keeping it to 0.01 of a decisecond stops that from drawing a fill.
 	charge_counter = round(max(total - remaining, 0), 0.01)
 
-/// Redraws the button after the module or its cooldown changed. If dismiss is set and a
-/// cooldown is still running, the module was made ready early and the button shows it.
 /spell/mech/proc/refresh_equipment_cooldown(dismiss = FALSE)
 	if(dismiss && linked_equipment?.get_cooldown_remaining() > 0)
 		equipment_cooldown_dismissed = TRUE
 	sync_equipment_cooldown()
 	connected_button?.update_charge(TRUE)
 
-/// A timed cooldown just started on this module (or one of its type).
 /spell/mech/proc/start_equipment_cooldown()
 	equipment_cooldown_dismissed = FALSE
 	refresh_equipment_cooldown()
 
-/// A busy module has no real cooldown, so its tooltip does not show one.
 /spell/mech/show_cooldown_in_tooltip()
 	return !equipment_busy
 

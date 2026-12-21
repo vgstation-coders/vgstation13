@@ -91,8 +91,8 @@
 
 	var/list/equipment = new
 	var/list/equipment_cooldowns = list() //assoc list of equipment type -> world.time its cooldown ends
-	var/list/equipment_cooldown_lengths = list() //assoc list of equipment type -> length in deciseconds of the cooldown that is running
-	var/list/equipment_cooldown_timers = list() //assoc list of equipment type -> id of the timer that ends its cooldown
+	var/list/equipment_cooldown_lengths = list()
+	var/list/equipment_cooldown_timers = list()
 	var/obj/item/mecha_parts/mecha_equipment/selected
 	var/max_equip = 3 //The maximum amount of equipment this mecha an hold at one time.
 
@@ -151,7 +151,6 @@
 
 /obj/mecha/Destroy()
 	go_out(loc, TRUE)
-
 	var/turf/T = get_turf(src)
 	tag = "\ref[src]" //better safe then sorry
 	if(istype(src, /obj/mecha/working/))
@@ -293,12 +292,9 @@
 		return 0
 	return max(0, ready_at - world.time)
 
-/// Length in deciseconds of the cooldown that is running for this equipment type (0 if none).
 /obj/mecha/proc/get_equipment_cooldown_length(equip_type)
 	return equipment_cooldown_lengths["[equip_type]"] || 0
 
-/// Starts (or restarts) the cooldown of an equipment type. The chassis owns one timer per type
-/// that ends it, so a restart replaces the timer instead of adding another.
 /obj/mecha/proc/start_equipment_cooldown(equip_type, duration)
 	var/key = "[equip_type]"
 	equipment_cooldowns[key] = world.time + duration
@@ -311,9 +307,8 @@
 	equipment_cooldown_lengths[key] = duration
 	equipment_cooldown_timers[key] = addtimer(new /callback(src, nameof(src::finish_equipment_cooldown()), equip_type), duration + MECHA_COOLDOWN_REFRESH_GRACE, TIMER_STOPPABLE)
 
-/// Runs when the timer of an equipment type's cooldown is up. If the cooldown was moved later in
-/// the meantime, it waits for the new end. Otherwise it forgets the cooldown length and refreshes
-/// every attached module of the type, whether or not the module that fired is still attached.
+/// If the cooldown was moved later in the meantime, wait for the new end. Otherwise forget its length
+/// and refresh every module of the type, even when the one that fired is no longer attached.
 /obj/mecha/proc/finish_equipment_cooldown(equip_type)
 	if(QDELETED(src))
 		return
@@ -326,18 +321,6 @@
 	equipment_cooldown_lengths -= key
 	for(var/obj/item/mecha_parts/mecha_equipment/E in get_equipment_of_exact_type(equip_type))
 		E.refresh_ready_state()
-
-/// The modules attached to this chassis whose type is exactly equip_type, not subtypes. get_equipment()
-/// returns only the first module and matches subtypes, but the chassis keeps one cooldown per exact type.
-/obj/mecha/proc/get_equipment_of_exact_type(equip_type)
-	. = list()
-	for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
-		if(E.type == equip_type)
-			. += E
-
-/// Whether this mob is the one flying the chassis.
-/obj/mecha/proc/is_pilot(mob/M)
-	return M && M == occupant
 
 /obj/mecha/proc/get_equipment_by_category()
 	var/list/categories = list(
