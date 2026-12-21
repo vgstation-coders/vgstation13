@@ -228,6 +228,10 @@
 	new_vz.set_status(FALSE)
 	return new_vz
 
+// Whether a vLevel is central command's
+/datum/map/proc/is_centcomm(var/datum/virtual_z/vz)
+	return vz && vz.z() == zCentcomm && !istype(vz.parent_z, /datum/zLevel/dynamic)
+
 // Returns the vLevel with the given ID
 /datum/map/proc/getVLevel(var/vlevel_id)
 	if(!vlevel_id)

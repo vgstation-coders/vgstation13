@@ -328,10 +328,10 @@
 		expensive_teleport = TRUE
 
 	if(istype(M, /atom/movable))
-		do_teleport(M, locked)
+		var/teleported = do_teleport(M, locked)
 		after_teleport()
 		// Side effects when teleporting to/from expensive vLevel
-		if(expensive_teleport && isliving(M))
+		if(teleported && expensive_teleport && isliving(M))
 			var/mob/living/L = M
 			if(prob(50))
 				L.adjustCloneLoss(rand(5, 15))

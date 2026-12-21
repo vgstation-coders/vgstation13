@@ -44,7 +44,7 @@
 
 	// Parameters
 	var/gps_allowed = FALSE // Whether regular GPS functions in this vlevel
-	var/teleJammed = VZ_TELEPORTATION_FORBIDDEN //Prevents teleportation into/out of the vlevel
+	var/teleJammed = VZ_TELEPORTATION_FORBIDDEN //Prevents teleportation into/out of the vlevel. See also teleport_jam_level()
 	var/bluespace_jammed = FALSE
 	var/movementJammed = TRUE //Prevents you from accessing the vlevel by drifting
 	var/movementChance = 10 //Inhereted from parent z (for now)
@@ -125,16 +125,6 @@
 /datum/virtual_z/proc/update_settings()
 	if(!movementJammed)
 		accessable_v_levels[transition_channel] += list("[id]" = movementChance)
-	switch(teleJammed)
-		if(VZ_TELEPORTATION_FORBIDDEN)
-			for(var/area/A in areas)
-				A.jammed = 2 //SUPER_JAMMED
-		if(VZ_TELEPORTATION_EXPENSIVE)
-			for(var/area/A in areas)
-				A.jammed = 1 //JAMMED
-		if(VZ_TELEPORTATION_ALLOWED)
-			for(var/area/A in areas)
-				A.jammed = 0
 
 /datum/virtual_z/proc/get_turfs()
 	var/effective_x_max = min(x_max, world.maxx)
