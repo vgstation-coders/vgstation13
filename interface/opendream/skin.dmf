@@ -991,8 +991,6 @@ window "window1"
 		size = 640x480
 		anchor1 = 0,0
 		anchor2 = 100,100
-		background-color = #171823
-		text-color = #a4bad6
 		saved-params = "max-lines"
 
 window "mainwindow"
@@ -1004,13 +1002,20 @@ window "mainwindow"
 		anchor2 = none
 		background-color = #000000
 		is-default = true
-		saved-params = "pos;size;is-minimized;is-maximized;theme-button-color;theme-checked-color;theme-background-color"
+		saved-params = "pos;size;is-minimized;is-maximized;theme-button-color;theme-checked-color;theme-background-color;theme-text-color;theme-title-color;theme-font;theme-title-font"
 		is-maximized = true
 		statusbar = false
 		icon = 'icons\\ss13_64.png'
 		macro = "macro"
 		menu = "none"
 		theme = "nanotrasen"
+		theme-button-color = #34345c
+		theme-checked-color = #117743
+		theme-background-color = #d6daf0
+		theme-text-color = #000000
+		theme-title-color = #af0a0f
+		theme-font = "Arial"
+		theme-title-font = "Tahoma"
 	elem "asset_cache_browser"
 		type = BROWSER
 		pos = 424,208
@@ -1316,7 +1321,7 @@ window "rpane"
 	elem "info"
 		type = INFO
 		pos = 10,306
-		size = 360x379
+		size = 360x443
 		anchor1 = 0,0
 		anchor2 = 100,100
 		pane-tabs = "window1"
@@ -1326,28 +1331,39 @@ window "rpane"
 		show-verb-panels = false
 	elem "band"
 		type = LABEL
-		pos = 10,695
-		size = 360x100
+		pos = 10,759
+		size = 360x36
 		anchor1 = 0,100
 		anchor2 = 100,100
 		saved-params = ""
 		text = ""
 		style-class = "Stripes"
+	elem "logo"
+		type = LABEL
+		pos = 16,759
+		size = 28x36
+		anchor1 = 0,100
+		anchor2 = 0,100
+		saved-params = ""
+		text = ""
+		image = 'interface\\opendream\\4chan.png'
+		image-mode = center
 	elem "servertitle"
 		type = LABEL
-		pos = 10,703
-		size = 360x40
+		pos = 50,759
+		size = 180x36
 		anchor1 = 0,100
 		anchor2 = 100,100
+		align = left
 		saved-params = ""
 		text = "/vg/station 13"
 		style-class = "Title"
 	elem "connection"
 		type = LABEL
-		pos = 276,699
+		pos = 276,91
 		size = 88x20
-		anchor1 = 100,100
-		anchor2 = 100,100
+		anchor1 = 100,0
+		anchor2 = 100,0
 		saved-params = ""
 		text = ""
 		align = right
@@ -1363,20 +1379,20 @@ window "rpane"
 		command = "MapRender"
 	elem "round_end"
 		type = BUTTON
-		pos = 25,751
-		size = 160x30
-		anchor1 = 0,100
-		anchor2 = 0,100
+		pos = 236,764
+		size = 128x26
+		anchor1 = 100,100
+		anchor2 = 100,100
 		is-visible = false
 		saved-params = ""
 		text = "Round end info"
 		command = "RoundEndInformation"
 	elem "last_round_end"
 		type = BUTTON
-		pos = 25,751
-		size = 160x30
-		anchor1 = 0,100
-		anchor2 = 0,100
+		pos = 236,764
+		size = 128x26
+		anchor1 = 100,100
+		anchor2 = 100,100
 		is-visible = false
 		saved-params = ""
 		text = "Last round info"
@@ -1511,8 +1527,9 @@ window "chatpane"
 		anchor2 = 0,100
 		saved-params = "is-checked"
 		text = "Say"
-		command = ".winset \"saybutton.is-checked=true?input.command=\"!say \\\"\" macrobutton.is-checked=false:input.command=\"\"saybutton.is-checked=true?mebutton.is-checked=false\"\"saybutton.is-checked=true?oocbutton.is-checked=false\""
+		command = ".winset \"input.command=\"!say \\\"\"\""
 		button-type = pushbox
+		group = "chatmode"
 		style-class = "OpenRight"
 	elem "mebutton"
 		type = BUTTON
@@ -1522,8 +1539,9 @@ window "chatpane"
 		anchor2 = 0,100
 		saved-params = "is-checked"
 		text = "Me"
-		command = ".winset \"mebutton.is-checked=true?input.command=\"!me \\\"\" macrobutton.is-checked=false:input.command=\"\"mebutton.is-checked=true?saybutton.is-checked=false\"\"mebutton.is-checked=true?oocbutton.is-checked=false\""
+		command = ".winset \"input.command=\"!me \\\"\"\""
 		button-type = pushbox
+		group = "chatmode"
 		style-class = "OpenBoth"
 	elem "oocbutton"
 		type = BUTTON
@@ -1533,8 +1551,9 @@ window "chatpane"
 		anchor2 = 0,100
 		saved-params = "is-checked"
 		text = "OOC"
-		command = ".winset \"oocbutton.is-checked=true?input.command=\"!ooc \\\"\" macrobutton.is-checked=false:input.command=\"\"oocbutton.is-checked=true?mebutton.is-checked=false\"\"oocbutton.is-checked=true?saybutton.is-checked=false\""
+		command = ".winset \"input.command=\"!ooc \\\"\"\""
 		button-type = pushbox
+		group = "chatmode"
 		style-class = "OpenLeft"
 	elem "input"
 		type = INPUT

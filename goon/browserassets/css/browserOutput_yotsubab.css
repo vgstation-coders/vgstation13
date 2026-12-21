@@ -1,0 +1,30 @@
+/* 4chan's Yotsuba B, the colors of /vg/'s own board, over browserOutput.css like the other presets. */
+/* OpenDream's skin starts the chat on it, to go with the skin's 4chan look. */
+
+html, body {
+	color: #000000;
+}
+body {
+	background: #eef2ff;
+	font-family: arial, helvetica, sans-serif;
+	scrollbar-face-color: #d6daf0;
+	scrollbar-track-color: #eef2ff;
+	scrollbar-highlight-color: #eef2ff;
+}
+
+h1, h2, h3, h4, h5, h6 {color: #af0a0f;}
+
+a {color: #34345c;}
+a:visited {color: #34345c;}
+a:hover {color: #dd0000;}
+
+.ooc {color: #0f0c5d;}
+.name {color: #117743;}
+
+#newMessages {background: #d6daf0; color: #000000;}
+#newMessages:hover {background: #b7c5d9;}
+#options a {background: #d6daf0; color: #34345c;}
+#options a:hover, #options .toggle {background: #b7c5d9; color: #000000;}
+.popup {background: #eef2ff;}
+.popup .close {background: #b7c5d9; color: #000000;}
+.popup .head {background: #d6daf0; color: #af0a0f;}

@@ -81,16 +81,99 @@
 	return FALSE
 #endif
 
-// The colors of OpenDream's skin a player can change: the attribute, its name, and Space Station 14's color it starts as
+// OpenDream's skin's looks, which the Theme window offers: colors, fonts, and the chat's colors to go with them.
+// A color of "none" or a font of "" is Space Station 14's. Fonts are ones installed on the player's computer.
+var/list/od_skin_looks = list(
+	"4chan" = list(
+		"theme-button-color" = "#34345c",
+		"theme-checked-color" = "#117743",
+		"theme-background-color" = "#d6daf0",
+		"theme-text-color" = "#000000",
+		"theme-title-color" = "#af0a0f",
+		"theme-font" = "Arial",
+		"theme-title-font" = "Tahoma",
+		"chat" = "yotsubab"),
+	"ss14" = list(
+		"theme-button-color" = "none",
+		"theme-checked-color" = "none",
+		"theme-background-color" = "none",
+		"theme-text-color" = "none",
+		"theme-title-color" = "none",
+		"theme-font" = "",
+		"theme-title-font" = "",
+		"chat" = "dark")
+)
+
+var/list/od_skin_look_names = list("4chan" = "4chan", "ss14" = "Space Station 14")
+
+// The colors a player can change one by one: the attribute, its name, and Space Station 14's color, which "none" is
 var/list/od_skin_colors = list(
 	list("theme-button-color", "Buttons", "#424665"),
 	list("theme-checked-color", "Checked", "#136128"),
-	list("theme-background-color", "Background", "#2b2c3b")
+	list("theme-background-color", "Background", "#2b2c3b"),
+	list("theme-text-color", "Text", "#ffffff"),
+	list("theme-title-color", "Titles", "#a88b5e")
 )
 
-var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorblindv1" = "Colorblind")
+var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorblindv1" = "Colorblind", "yotsubab" = "4chan")
 
-// The Special tab's colors on OpenDream's dark skin, over the stylesheet's, which are for a light background.
+/proc/od_color_is_light(color)
+	var/list/rgb = rgb2num(color)
+	return (rgb[1] * 0.299 + rgb[2] * 0.587 + rgb[3] * 0.114) > 150
+
+// OpenDream's skin's colors and fonts as they show: Space Station 14's color in place of "none"
+/client/proc/od_skin_theme()
+	var/list/current = params2list(winget(src, "mainwindow", "theme-button-color;theme-checked-color;theme-background-color;theme-text-color;theme-title-color;theme-font;theme-title-font"))
+	. = list()
+	for(var/list/color in od_skin_colors)
+		var/value = current[color[1]]
+		.[color[1]] = lowertext(findtext(value, "#") ? value : color[3])
+	for(var/font in list("theme-font", "theme-title-font"))
+		.[font] = replacetext(current[font], "\"", "")
+
+// The look the skin has now, if it's one of od_skin_looks. With fonts_only, the look whose fonts it has.
+/client/proc/od_skin_look(list/theme, fonts_only = FALSE)
+	for(var/id in od_skin_looks)
+		var/list/look = od_skin_looks[id]
+		var/matches = TRUE
+		for(var/attribute in theme)
+			var/is_font = findtext(attribute, "font")
+			if(fonts_only && !is_font)
+				continue
+			var/value = look[attribute]
+			if(value == "none")
+				for(var/list/color in od_skin_colors)
+					if(color[1] == attribute)
+						value = color[3]
+			if(lowertext(value) != lowertext(theme[attribute]))
+				matches = FALSE
+				break
+		if(matches)
+			return id
+
+/client/proc/set_od_skin_look(id, fonts_only = FALSE)
+	var/list/look = od_skin_looks[id]
+	if(!look)
+		return
+	var/list/params = list()
+	for(var/attribute in look)
+		if(attribute == "chat")
+			continue
+		if(findtext(attribute, "font"))
+			params += "[attribute]=\"[look[attribute]]\""
+		else if(!fonts_only)
+			params += "[attribute]=[look[attribute]]"
+	winset(src, "mainwindow", jointext(params, ";"))
+	if(!fonts_only)
+		set_chat_preset(look["chat"])
+
+/client/proc/set_chat_preset(preset)
+	if(!(preset in chat_color_presets) || !chatOutput)
+		return
+	chatOutput.color_preset = preset
+	chatOutput.ehjax_send(data = list("colorPreset" = preset))
+
+// The Special tab's colors on OpenDream's skin in dark colors, over the stylesheet's, which are for a light background.
 // They're the chat's dark colors (goon/browserassets/css/browserOutput_dark.css).
 var/od_special_style = {"
 h1, h2, h3, h4, h5, h6, h1.alert, h2.alert {color: #a4bad6;}
@@ -106,10 +189,12 @@ a {color: #397ea5;}
 .interface {color: #8d6ad6;}
 "}
 
-// Styles the Special tab (window1.msay_output) with the stylesheet, made readable on OpenDream's dark skin
+// Styles the Special tab (window1.msay_output) with the stylesheet, made readable on OpenDream's skin in dark colors,
+// whose background the tab takes
 /client/proc/set_special_tab_style(style)
 	set waitfor = FALSE // Asking which skin waits on the client
-	if(uses_od_skin()) // The stylesheet is in quotes, which it may leave open, and the dark colors go inside them
+	if(uses_od_skin() && !od_color_is_light(od_skin_theme()["theme-background-color"]))
+		// The stylesheet is in quotes, which it may leave open, and the dark colors go inside them
 		if(copytext(style, -1) == "\"")
 			style = copytext(style, 1, -1)
 		style += od_special_style + "\""
@@ -122,41 +207,56 @@ a {color: #397ea5;}
 	show_theme_window()
 
 /client/proc/show_theme_window()
+	var/od_skin = uses_od_skin()
+	var/list/theme = od_skin ? od_skin_theme() : null
+
+	// The page in the skin's colors and fonts, or in Space Station 14's on the classic skin
+	var/background = theme ? theme["theme-background-color"] : "#252632"
+	var/text = theme ? theme["theme-text-color"] : "#ffffff"
+	var/title = theme ? theme["theme-title-color"] : "#a88b5e"
+	var/button = theme ? theme["theme-button-color"] : "#424665"
+	var/checked = theme ? theme["theme-checked-color"] : "#136128"
+	var/font = (theme && theme["theme-font"]) ? "'[theme["theme-font"]]', " : ""
+	var/title_font = (theme && theme["theme-title-font"]) ? "font-family: '[theme["theme-title-font"]]', sans-serif; font-weight: bold;" : ""
 	var/list/dat = list({"<html><head><title>Theme</title><style>
-body {background: #252632; color: #fff; font-family: 'Noto Sans', Verdana, sans-serif; font-size: 13px; margin: 0; padding: 4px 12px 12px;}
-h2 {color: #a88b5e; font-size: 14px; margin: 12px 0 6px; padding-bottom: 4px; border-bottom: 2px solid #444551;}
-a.b {display: inline-block; background: #424665; color: #fff; text-decoration: none; padding: 5px 12px; margin: 0 2px 4px 0;
+body {background: [background]; color: [text]; font-family: [font]'Noto Sans', Verdana, sans-serif; font-size: 13px; margin: 0; padding: 4px 12px 12px;}
+h2 {color: [title]; [title_font] font-size: 14px; margin: 12px 0 6px; padding-bottom: 4px; border-bottom: 2px solid [title];}
+a.b {display: inline-block; background: [button]; color: [od_color_is_light(button) ? "#000" : "#fff"]; text-decoration: none; padding: 5px 12px; margin: 0 2px 4px 0;
 	clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));}
-a.b:hover {background: #4f5376;}
-a.b.on {background: #136128;}
+a.b:hover {filter: brightness(1.15);}
+a.b.on {background: [checked]; color: [od_color_is_light(checked) ? "#000" : "#fff"];}
 .swatch {display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 1px solid #a9a9a9; vertical-align: -1px;}
-.note {color: #a9a9a9; font-size: 11px;}
+.note {opacity: 0.7; font-size: 11px;}
 </style></head><body>"})
 
-	var/od_skin = uses_od_skin()
 #ifdef OPENDREAM
 	dat += "<h2>Skin</h2>"
-	dat += "<a class='b[od_skin ? " on" : ""]' href='byond://?_src_=theme;skin=od'>Space Station 14</a>"
+	dat += "<a class='b[od_skin ? " on" : ""]' href='byond://?_src_=theme;skin=od'>New</a>"
 	dat += "<a class='b[od_skin ? "" : " on"]' href='byond://?_src_=theme;skin=classic'>Classic</a>"
 	dat += "<div class='note'>Changing it reconnects you.</div>"
 #endif
 
 	if(od_skin)
+		var/look = od_skin_look(theme)
+		dat += "<h2>Look</h2>"
+		for(var/id in od_skin_looks)
+			dat += "<a class='b[look == id ? " on" : ""]' href='byond://?_src_=theme;look=[id]'>[od_skin_look_names[id]]</a>"
+
 		dat += "<h2>Colors</h2>"
-		var/list/current = params2list(winget(src, "mainwindow", "theme-button-color;theme-checked-color;theme-background-color"))
 		for(var/list/color in od_skin_colors)
-			var/value = current[color[1]]
-			if(!findtext(value, "#"))
-				value = color[3]
-			dat += "<a class='b' href='byond://?_src_=theme;color=[color[1]]'><span class='swatch' style='background: [value]'></span>[color[2]]</a>"
-		dat += "<a class='b' href='byond://?_src_=theme;color=reset'>Reset</a>"
+			dat += "<a class='b' href='byond://?_src_=theme;color=[color[1]]'><span class='swatch' style='background: [theme[color[1]]]'></span>[color[2]]</a>"
+
+		var/fonts = od_skin_look(theme, fonts_only = TRUE)
+		dat += "<h2>Fonts</h2>"
+		for(var/id in od_skin_looks)
+			dat += "<a class='b[fonts == id ? " on" : ""]' href='byond://?_src_=theme;font=[id]'>[od_skin_look_names[id]]</a>"
 
 	dat += "<h2>Chat</h2>"
 	for(var/preset in chat_color_presets)
 		dat += "<a class='b[chatOutput?.color_preset == preset ? " on" : ""]' href='byond://?_src_=theme;chat=[preset]'>[chat_color_presets[preset]]</a>"
 
 	dat += "</body></html>"
-	src << browse(dat.Join(), "window=theme;size=380x[od_skin ? 300 : 220];can_resize=0")
+	src << browse(dat.Join(), "window=theme;size=400x[od_skin ? 430 : 220];can_resize=0")
 
 /client/proc/theme_topic(list/href_list)
 	if(href_list["skin"])
@@ -167,11 +267,13 @@ a.b.on {background: #136128;}
 #endif
 		return
 
-	if(href_list["color"])
+	if(href_list["look"] || href_list["font"] || href_list["color"])
 		if(!uses_od_skin())
 			return
-		if(href_list["color"] == "reset")
-			winset(src, "mainwindow", "theme-button-color=none;theme-checked-color=none;theme-background-color=none")
+		if(href_list["look"])
+			set_od_skin_look(href_list["look"])
+		else if(href_list["font"])
+			set_od_skin_look(href_list["font"], fonts_only = TRUE)
 		else
 			for(var/list/color in od_skin_colors)
 				if(color[1] != href_list["color"])
@@ -181,15 +283,12 @@ a.b.on {background: #136128;}
 				if(picked)
 					winset(src, "mainwindow", "[color[1]]=[picked]")
 				break
+		set_special_tab_style(config.world_style_config)
 		show_theme_window()
 		return
 
 	if(href_list["chat"])
-		var/preset = href_list["chat"]
-		if(!(preset in chat_color_presets) || !chatOutput)
-			return
-		chatOutput.color_preset = preset
-		chatOutput.ehjax_send(data = list("colorPreset" = preset))
+		set_chat_preset(href_list["chat"])
 		show_theme_window()
 
 #undef OD_SKIN_PATH

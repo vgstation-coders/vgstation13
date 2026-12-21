@@ -73,7 +73,8 @@ var opts = {
 var colorPresets = [
 	'normal',
 	'dark',
-	'colorblindv1'
+	'colorblindv1',
+	'yotsubab'
 ]
 
 //Polyfill for fucking date now because of course IE8 and below don't support it
@@ -381,9 +382,9 @@ function ehjaxCallback(data) {
 		// OpenDream's skin shows the connection, and has the chat's colors in its Theme window
 		opts.pingDisabled = true;
 		$('#ping, #togglePing, #changeColorPreset').hide();
-		// It's dark, so the chat starts dark there unless the player picked colors
+		// It starts in 4chan's colors, so the chat does too unless the player picked colors
 		if (!getCookie('colorpreset')) {
-			opts.colorPreset = colorPresets.indexOf('dark');
+			opts.colorPreset = colorPresets.indexOf('yotsubab');
 			updateColorPreset();
 		}
 	} else {
