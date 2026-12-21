@@ -137,7 +137,10 @@
 /// This selector reads the stored target and never searches. Try melee first so a
 /// cornered mob can fight, then check for a shot before moving. None of the
 /// default actions may return BT_RUNNING. The selector would resume a running
-/// chase or retreat instead of checking for a shot on the next update.
+/// chase or retreat instead of checking for a shot on the next update. A caller
+/// can pass an asynchronous attack action that does return BT_RUNNING, as the
+/// queen spider's cocoon attack does (nurse.dm). That mob does not check for a
+/// shot until the attack finishes.
 /proc/bt_ranged_combat_selector(ability_type = /datum/ai_ability/ranged_attack, min_distance = 2, max_distance = 0, retreat_distance = 0, attack_leaf_type = /datum/bt_node/ai_behavior/attack_target)
 	return list(
 		BT_DESC_TYPE = /datum/bt_node/composite/selector,

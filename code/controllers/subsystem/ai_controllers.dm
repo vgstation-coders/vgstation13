@@ -161,12 +161,10 @@ var/list/ai_controllers_pending = list()
 		if(!mob)
 			continue
 		var/z = get_mob_z_level(mob)
-		// Skip players without a valid map level, such as lobby players at z = 0. Keep
-		// the keys as text: using zero as a numeric list index would cause a runtime
-		// error.
+		// Skip players with no valid map level (lobby players are at z 0, and a zero list index causes a runtime error).
 		if(!isnum(z) || z < 1 || z > world.maxz)
 			continue
-		active["[z]"] = TRUE
+		active["[z]"] = TRUE // The keys are text, not numbers.
 	return active
 
 /datum/subsystem/ai_controllers/fire(resumed = FALSE)
