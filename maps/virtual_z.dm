@@ -55,7 +55,7 @@
 	// Cached mineral replacement type for ruin post-processing; computed on first call to get_mineral_replacement()
 	var/cached_mineral_replacement = null
 
-/datum/virtual_z/New(var/datum/zLevel/z, var/input_size_x, var/input_size_y, var/input_x = 0, var/input_y = 0, var/skip_turf_setup = FALSE, var/system = FALSE)
+/datum/virtual_z/New(var/datum/zLevel/z, var/input_size_x, var/input_size_y, var/input_x = 0, var/input_y = 0, var/skip_turf_setup = FALSE, var/system = FALSE, var/base_id = 0)
 	. = ..()
 	if(!z)
 		CRASH("Tried creating a virtual zLevel without a parent zLevel!")
@@ -69,24 +69,19 @@
 	x_max = x_min + size_x - 1
 	y_max = y_min + size_y - 1
 	active = FALSE
-	setup(skip_turf_setup, system)
+	setup(skip_turf_setup, system, base_id)
 
-/datum/virtual_z/proc/setup(var/skip_turf_setup = FALSE, var/system = FALSE)
+/datum/virtual_z/proc/setup(var/skip_turf_setup = FALSE, var/system = FALSE, var/base_id = 0)
 	parent_z.virtual_z_levels |= src
 	// System vLevels (centcomm dungeons) are stored in map.systemVLevels, not map.vLevels
-	// Their IDs are 100 * parent_z + # of system vLevels on the parent z
 	if(system)
 		map.systemVLevels += src
-		var/count = 0
-		for(var/datum/virtual_z/VZ in map.systemVLevels)
-			if(VZ.parent_z == parent_z)
-				count++
-		id = count + SYSTEM_VLEVEL_OFFSET * parent_z.z
+		id = map.assign_vlevel_id(src, system = TRUE)
 		WORLD_X_OFFSET += list("[id]" = 0)
 		WORLD_Y_OFFSET += list("[id]" = 0)
 	else
 		map.vLevels += src
-		id = map.vLevels.len
+		id = map.assign_vlevel_id(src, base_id)
 		var/variance_x = floor(size_x/10)
 		var/variance_y = floor(size_y/10)
 		WORLD_X_OFFSET += list("[id]" = rand(-variance_x,variance_x))
