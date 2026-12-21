@@ -72,8 +72,9 @@
 ///   through shows the same fill as the others of its type);
 /// - busy (not ready, no timed cooldown): the base icon with no fill;
 /// - otherwise: the ready icon.
-/// It only sets charge_counter and charge_cooldown_max, so the fill always matches the real
-/// cooldown and nothing counts on its own.
+/// The button reads the chassis deadline instead of running its own countdown. It sets
+/// charge_counter, charge_cooldown_max and the busy flag (plus the early-ready flag when asked),
+/// so the fill always matches the real cooldown.
 /spell/mech/proc/sync_equipment_cooldown()
 	if(!linked_equipment || QDELETED(linked_equipment) || !linked_equipment.chassis)
 		return

@@ -1959,10 +1959,10 @@
 	if(third_spell.connected_button.icon_state != "mech_spell_base" || !unit_test_mecha_near(third_spell.charge_cooldown_max, 40) || !unit_test_mecha_near(third_spell.charge_counter, 10) || third_spell.connected_button.overlays.len != ready_overlays + 1)
 		TEST_FAIL("A module attached mid-cooldown shows [third_spell.charge_counter] of [third_spell.charge_cooldown_max], not the same 10 of 40 fill as the others.")
 
-	// The scheduled refresh puts every module of the type back to ready together, with no
-	// other redraw. The deadline is moved to just before the refresh runs.
+	// When the chassis ends the cooldown of the type it puts every module of the type back to
+	// ready together, with no other redraw. The deadline is moved to just before that runs.
 	unit_test_mecha_set_remaining(M, first, 0)
-	first.refresh_ready_state()
+	M.finish_equipment_cooldown(first.type)
 	for(var/obj/abstract/screen/spell/button in list(first_button, second_button, third_spell.connected_button))
 		if(button.icon_state != "mech_spell_ready" || button.overlays.len != ready_overlays)
 			TEST_FAIL("A module of the firing type did not end ready with the refresh ([button.icon_state], [button.overlays.len] overlays).")
@@ -2008,6 +2008,114 @@
 		TEST_FAIL("A same-type module did not end ready once the cooldown was over.")
 	M.Exited(pilot)
 
+/// Number of cooldown timers still pending for a chassis.
+/proc/unit_test_mecha_pending_cooldown_timers(var/obj/mecha/chassis)
+	var/count = 0
+	for(var/id in SStimer.timer_id_dict)
+		var/datum/timedevent/pending = SStimer.timer_id_dict[id]
+		if(pending && !pending.spent && pending.callBack?.thing_to_call == chassis && findtext("[pending.callBack.proc_to_call]", "finish_equipment_cooldown"))
+			count++
+	return count
+
+/// The chassis forgets the length of a cooldown when it ends, even when no module of the type is
+/// left; a cooldown that was extended keeps its new length until its new end; and removing and
+/// attaching modules over and over does not add timers.
+/datum/unit_test/mecha_equipment_cooldown_lifecycle/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	M.occupant = pilot
+	var/obj/item/mecha_parts/mecha_equipment/first = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	var/obj/item/mecha_parts/mecha_equipment/second = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	if(!first.linked_spell?.connected_button || !second.linked_spell?.connected_button)
+		TEST_FAIL("A module has no linked spell button.")
+		return
+	var/key = "[first.type]"
+	first.equip_cooldown = 10
+	second.equip_cooldown = 10
+	var/obj/abstract/screen/spell/first_button = first.linked_spell.connected_button
+	var/obj/abstract/screen/spell/second_button = second.linked_spell.connected_button
+
+	// A normal cooldown: its length is kept while it runs and forgotten when it ends.
+	first.start_cooldown()
+	if(M.get_equipment_cooldown_length(first.type) != 10 || unit_test_mecha_pending_cooldown_timers(M) != 1)
+		TEST_FAIL("A running cooldown does not have exactly one timer and its length ([M.get_equipment_cooldown_length(first.type)], [unit_test_mecha_pending_cooldown_timers(M)] timers).")
+	sleep(10 + MECHA_COOLDOWN_REFRESH_GRACE + 3)
+	if(key in M.equipment_cooldown_lengths)
+		TEST_FAIL("The length of an expired cooldown was kept.")
+	if(M.equipment_cooldown_timers.len || unit_test_mecha_pending_cooldown_timers(M))
+		TEST_FAIL("An expired cooldown left a timer behind.")
+	if(first_button.icon_state != "mech_spell_ready" || second_button.icon_state != "mech_spell_ready")
+		TEST_FAIL("The buttons were not ready after the cooldown expired.")
+
+	// The same when every module of the type is removed in the middle of the cooldown.
+	first.start_cooldown()
+	first.detach()
+	second.detach()
+	if(M.get_equipment_cooldown_length(first.type) != 10)
+		TEST_FAIL("Removing the modules of a type cleared its running cooldown length at once.")
+	sleep(10 + MECHA_COOLDOWN_REFRESH_GRACE + 3)
+	if(key in M.equipment_cooldown_lengths)
+		TEST_FAIL("The length of an expired cooldown was kept when no module of the type was left.")
+	if(M.equipment_cooldown_timers.len || unit_test_mecha_pending_cooldown_timers(M))
+		TEST_FAIL("An expired cooldown left a timer behind when no module of the type was left.")
+
+	// An extended cooldown keeps its new length (and is not cut short by the first timer).
+	first.attach(M)
+	second.attach(M)
+	first_button = first.linked_spell?.connected_button
+	second_button = second.linked_spell?.connected_button
+	if(!first_button || !second_button)
+		TEST_FAIL("The reattached modules have no button.")
+		return
+	first.start_cooldown()
+	sleep(5)
+	first.start_cooldown(3)
+	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
+		TEST_FAIL("Extending a cooldown left [unit_test_mecha_pending_cooldown_timers(M)] timers, not one.")
+	sleep(5 + MECHA_COOLDOWN_REFRESH_GRACE + 2)
+	if(M.get_equipment_cooldown_length(first.type) != 30 || M.get_equipment_cooldown(first.type) <= 0)
+		TEST_FAIL("The end of the first cooldown cut the extended one short (length [M.get_equipment_cooldown_length(first.type)]).")
+	if(first_button.icon_state != "mech_spell_base" || second_button.icon_state != "mech_spell_base")
+		TEST_FAIL("The buttons were ready before the extended cooldown ended.")
+	sleep(30)
+	if(key in M.equipment_cooldown_lengths)
+		TEST_FAIL("The length of the extended cooldown was kept after it ended.")
+	if(first_button.icon_state != "mech_spell_ready" || second_button.icon_state != "mech_spell_ready")
+		TEST_FAIL("The buttons were not ready after the extended cooldown ended.")
+
+	// Removing and attaching a module again and again adds no timers, and the buttons end ready.
+	first.equip_cooldown = 20
+	first.start_cooldown()
+	for(var/n in 1 to 5)
+		second.detach()
+		second.attach(M)
+	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
+		TEST_FAIL("Removing and attaching a module again and again left [unit_test_mecha_pending_cooldown_timers(M)] cooldown timers, not one.")
+	first_button = first.linked_spell?.connected_button
+	second_button = second.linked_spell?.connected_button
+	if(!first_button || !second_button)
+		TEST_FAIL("The modules have no button after being attached again.")
+		return
+	sleep(20 + MECHA_COOLDOWN_REFRESH_GRACE + 3)
+	if(first_button.icon_state != "mech_spell_ready" || second_button.icon_state != "mech_spell_ready" || unit_test_mecha_pending_cooldown_timers(M))
+		TEST_FAIL("After the repeated detaching and attaching the buttons were not ready, or a timer was left.")
+	M.Exited(pilot)
+
+/// A chassis that is deleted in the middle of a cooldown cancels its timer.
+/datum/unit_test/mecha_equipment_cooldown_deleted_chassis/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
+	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, M)
+	E.equip_cooldown = 40
+	E.start_cooldown()
+	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
+		TEST_FAIL("A running cooldown does not have exactly one timer.")
+	qdel(M)
+	if(unit_test_mecha_pending_cooldown_timers(M))
+		TEST_FAIL("A deleted chassis still has a pending cooldown timer.")
+	if(M.equipment_cooldown_timers.len)
+		TEST_FAIL("A deleted chassis still lists a cooldown timer.")
 /// Two identical modules share one cooldown. When the one that fired is removed in the middle of it,
 /// the other one's button still goes back to ready: through the normal refresh a pilot gets every
 /// tick (nothing in between redraws the button), and through the timer the removed module handed over.
@@ -2049,8 +2157,8 @@
 	if(life_state[1] != "mech_spell_ready" || life_state[2] != ready_overlays)
 		TEST_FAIL("A same-type button stayed unavailable after the module that fired was destroyed ([life_state[1]], [life_state[2]] overlays).")
 
-	// The refresh timer moves to the module that is left: with no redraw from outside, the button
-	// is ready once the real delay is over.
+	// The chassis owns the timer that ends the cooldown, so it does not matter that the module
+	// that fired is gone: with no redraw from outside, the button is ready once the real delay is over.
 	var/obj/item/mecha_parts/mecha_equipment/third_gun = allocate(/obj/item/mecha_parts/mecha_equipment, M)
 	third_gun.equip_cooldown = 8
 	survivor.equip_cooldown = 8
@@ -2100,9 +2208,10 @@
 	if(!unit_test_mecha_near(S.charge_counter, 20) || !unit_test_mecha_near(S.charge_cooldown_max, 40) || reentry_state[1] != "mech_spell_base")
 		TEST_FAIL("After getting back in the button shows [S.charge_counter] of [S.charge_cooldown_max] ([reentry_state[1]], [reentry_state[2]] overlays), not a 20 of 40 fill.")
 
-	// Closing and reopening the module list simulates a reconnect: login closes every module
-	// list (login.dm:63-66) and then reopens it (login.dm:123-126). Unit tests have no logged-in
-	// client, so this is only a stand-in. The fill is still the current one.
+	// On login both login.dm:65 and login.dm:126 call toggle_open(1), which puts the module list
+	// back on screen closed; the pilot then opens it by hand (spell_screen_objects.dm:80-88).
+	// Unit tests have no logged-in client, so toggle_open(1) then toggle_open(2) stands in for
+	// that. The fill is still the current one.
 	var/obj/abstract/screen/movable/spell_master/mech/master = button.spellmaster
 	master.toggle_open(1)
 	unit_test_mecha_set_remaining(M, E, 10)
