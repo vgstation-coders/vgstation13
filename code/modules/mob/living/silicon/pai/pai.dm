@@ -209,6 +209,7 @@
 	return M
 
 /mob/living/silicon/pai/proc/get_slot_host()
+	RETURN_TYPE(/atom/movable)
 	var/atom/movable/host = card?.loc
 	if(istype(host) && host.integratedpai == card)
 		return host
