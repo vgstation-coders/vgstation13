@@ -1,0 +1,5 @@
+// The BYOND link world: what the BYOND server runs once /vg/station plays on OpenDream. See README.md.
+
+// BEGIN_INCLUDE
+#include "byond_link_world.dm"
+// END_INCLUDE
