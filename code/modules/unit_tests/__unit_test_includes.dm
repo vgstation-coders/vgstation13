@@ -31,6 +31,7 @@
 #include "icons.dm"
 #include "jukebox_playlist.dm"
 #include "languages.dm"
+#include "level_manager.dm"
 #include "mech_pilot.dm"
 #include "mecha.dm"
 #include "mind_ui.dm"
