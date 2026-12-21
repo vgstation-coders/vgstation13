@@ -1411,8 +1411,7 @@ var/global/objects_thrown_when_explode = FALSE
 		else
 			M.show_message("[user] holds up [src]. <a HREF='?src=\ref[M];lookitem=\ref[src]'>Take a closer look.</a>",1)
 
-	// An invisible user would be given away by the flash. Borgs and MoMMIs count their module slots as held, but nothing
-	// is in their hands, so only items in real hands are shown.
+	// Borgs and MoMMIs count module slots as held, so only items in real hands are shown.
 	if(user.incapacitated() || isinvisible(user) || !(src in user.held_items))
 		return
 

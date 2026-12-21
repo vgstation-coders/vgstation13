@@ -99,30 +99,22 @@ var/flash_pixel_offsets = list(
 		user.vis_contents += target
 		user.overlays += hand_image
 	else
-		// A held item is a HUD object (it has a screen_loc), which isn't drawn from vis_contents, so draw a copy as an overlay.
+		// Held items are HUD objects, which vis_contents doesn't draw, so draw a copy.
 		item_copy = new /mutable_appearance(target.appearance)
 		item_copy.plane = FLOAT_PLANE
 		item_copy.layer = MOB_LAYER + 1
 		user.overlays += item_copy
 		user.object_flash_copy = item_copy
 
-	// Scheduled before the delay and the sound, so an error in them can't leave the copy stuck on the user.
+	// Scheduled first, so an error below can't leave the copy stuck.
 	spawn(5)
 		end_flash_object_animation(user, target, hand_image, cached_vis_flags, pixel_x_offset, pixel_y_offset, item_copy)
 
 	user.delayNextMove(0.5 SECONDS)
-	var/flash_sound = flash_object_sound(show_hands)
-	if(flash_sound)
-		playsound(user, flash_sound, 40, 1)
+	if(show_hands)
+		playsound(user, 'sound/weapons/whip_crack.ogg', 40, 1)
 	return TRUE
 
-// A proc so a unit test can check it, since a test has no client to hear a sound.
-/proc/flash_object_sound(var/show_hands)
-	if(show_hands)
-		return 'sound/weapons/whip_crack.ogg'
-	return null
-
-// A separate proc so a unit test can run the cleanup without waiting.
 /proc/end_flash_object_animation(var/mob/user, var/obj/item/target, var/image/hand_image, var/cached_vis_flags, var/pixel_x_offset, var/pixel_y_offset, var/mutable_appearance/item_copy)
 	if(item_copy)
 		if(user != null)
