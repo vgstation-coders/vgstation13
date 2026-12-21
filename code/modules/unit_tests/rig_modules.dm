@@ -1,9 +1,4 @@
-// Tests for rigsuit module capacity: which modules fit, what happens when modules
-// are installed or removed, and whether the existing buildable set still fits every suit.
-
-//This test module costs more than an empty civilian or departmental suit holds (30)
-//but fits once an expander adds 25 (55), so the refusal and expander tests both work.
-//It only exists for these tests.
+//Costs more than an empty civilian or departmental suit holds (30), but fits with an expander (55).
 #define RIG_MODULE_COST_TEST_HEAVY 40
 
 /obj/item/rig_module/rig_test
@@ -33,8 +28,7 @@
 /obj/item/rig_module/rig_test/heavy
 	complexity = RIG_MODULE_COST_TEST_HEAVY
 
-//Spawn everything with allocate() so the test deletes the suits, modules, humans
-//and hides afterwards, and no suit stays in processing_objects.
+//Spawn with allocate() so everything is deleted afterwards and no suit stays in processing_objects.
 /datum/unit_test/rig_modules
 	abstract_type = /datum/unit_test/rig_modules
 
@@ -86,8 +80,6 @@
 	TEST_ASSERT_NULL(heavy.rig, "A refused module points at the suit that refused it.")
 	TEST_ASSERT_EQUAL(suit.get_complexity_used(), 0, "Refusing a module changed the suit's used complexity.")
 
-//The overdrive costs less than the whole suit capacity but more than what is
-//left, so it must still be refused. The suit has no expander.
 /datum/unit_test/rig_modules/over_remaining_capacity_install_is_refused/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
 	var/obj/item/rig_module/health_readout/health = make_module(/obj/item/rig_module/health_readout)
@@ -179,7 +171,6 @@
 	TEST_ASSERT_EQUAL(module.uninstalled_calls, 1, "Destroying a suit did not call its module's uninstalled() hook exactly once.")
 	TEST_ASSERT_EQUAL(module.on_unequip_calls, 1, "Destroying a worn suit did not call its module's on_unequip() hook exactly once.")
 	TEST_ASSERT_NULL(module.rig, "A module of a destroyed suit still points at it.")
-	//The suit deletes the modules it uninstalled instead of leaking them.
 	TEST_ASSERT_NOTNULL(module.gcDestroyed, "A destroyed suit left its module undeleted.")
 
 /datum/unit_test/rig_modules/complexity_used_ignores_deleted_modules/start()
@@ -215,21 +206,17 @@
 			TEST_FAIL("[suit_type] has a capacity of [suit.complexity_max], too small for the legacy buildable set of [total].")
 		qdel(suit)
 
-//Install the existing buildable set on every suit for real, once with each
-//radiation shield.
 /datum/unit_test/rig_modules/full_legacy_set_installs_on_every_suit/start()
 	for(var/suit_type in subtypesof(/obj/item/clothing/suit/space/rig))
 		for(var/rad_type in list(/obj/item/rig_module/rad_shield, /obj/item/rig_module/rad_shield/adv))
 			var/obj/item/clothing/suit/space/rig/suit = make_suit(suit_type)
-			//Start from the bare frame: preset modules would collide with the
-			//set, and the set is what has to fit.
+			//Preset modules would collide with the set.
 			for(var/obj/item/rig_module/preset in suit.modules.Copy())
 				if(suit.uninstall_module(preset, null, TRUE) != TRUE)
 					TEST_FAIL("[suit_type] could not have its preset [preset.type] removed.")
 
 			for(var/module_type in legacy_module_types(rad_type))
-				//A suit that spawns plasma sealed already has what the sealant
-				//grants, so the module is legitimately refused there.
+				//The sealant is legitimately refused on a suit that spawns plasma sealed.
 				if(module_type == /obj/item/rig_module/plasma_proof && (suit.clothing_flags & PLASMAGUARD))
 					continue
 				var/obj/item/rig_module/module = make_module(module_type)
@@ -366,15 +353,10 @@
 	suit.unequipped(wearer, slot_wear_suit)
 	TEST_ASSERT_EQUAL(module.on_unequip_calls, 1, "Unequipping the suit did not call its module's on_unequip() hook exactly once.")
 
-	//Removing a module from a worn suit also calls on_unequip(), so the module can
-	//remove its effects from the wearer.
 	suit.equipped(wearer, slot_wear_suit)
 	TEST_ASSERT_EQUAL(module.on_equip_calls, 2, "Equipping the suit again did not call its module's on_equip() hook a second time.")
 	TEST_ASSERT_EQUAL(suit.uninstall_module(module, null), TRUE, "A module could not be uninstalled from a worn suit.")
 	TEST_ASSERT_EQUAL(module.on_unequip_calls, 2, "Uninstalling a module from a worn suit did not call its on_unequip() hook.")
-
-// Modules are only installed by a suit's starting modules or the suit modifier.
-// Using one on a suit that is not worn must not install it.
 
 /datum/unit_test/rig_modules/module_used_on_an_unworn_rig_does_not_install/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
@@ -402,9 +384,6 @@
 	TEST_ASSERT_EQUAL(module.loc, suit, "A held module that was installed is not inside the suit.")
 	TEST_ASSERT_EQUAL(module.rig, suit, "A held module that was installed does not point at the suit.")
 
-// Installing and removing modules must leave hide plating intact. The other
-// plating tests are in hide_plating.dm.
-
 /datum/unit_test/rig_modules/module_work_does_not_reset_hide_reinforcement/start()
 	var/obj/item/clothing/suit/space/rig/mining/suit = make_suit(/obj/item/clothing/suit/space/rig/mining)
 	var/mob/living/carbon/human/user = make_human()
@@ -431,9 +410,6 @@
 	TEST_ASSERT_EQUAL(suit.name, reinforced_name, "Installing and removing modules reset the name of the reinforced suit.")
 	TEST_ASSERT_EQUAL(suit.icon_state, reinforced_icon, "Installing and removing modules reset the icon state of the reinforced suit.")
 	TEST_ASSERT_EQUAL(suit._color, reinforced_color, "Installing and removing modules reset the colour of the reinforced suit.")
-
-//Reasons a suit or module gives for refusing, used by the suit modifier so it
-//can say why instead of a generic line.
 
 /datum/unit_test/rig_modules/install_refusal_reports_capacity/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
@@ -484,8 +460,6 @@
 	TEST_ASSERT(findtext(refusal, "cannot lose") > 0, "The expansion module's refusal does not say the suit cannot lose it: [refusal]")
 	TEST_ASSERT(findtext(refusal, "capacity, and it would only have") > 0, "The expansion module's refusal does not compare the capacity needed with what would be left: [refusal]")
 
-//If no queued module fits and there is no cell to install, the machine must not
-//start.
 /datum/unit_test/rig_modules/suit_modifier_precheck_aborts_when_nothing_fits/start()
 	var/obj/item/clothing/suit/space/rig/suit = make_suit()
 	var/mob/living/carbon/human/user = make_human()
@@ -593,9 +567,7 @@
 	var/obj/item/rig_module/expansion/expander = make_module(/obj/item/rig_module/expansion)
 	var/obj/item/rig_module/expansion/expander_dup = make_module(/obj/item/rig_module/expansion)
 
-	//Queue the overdrive before the expander, plus a speed module (incompatible with
-	//overdrive) and a second expander. The expander must be counted first so the
-	//overdrive fits, and the speed module and second expander must be refused.
+	//The overdrive is queued before the expander on purpose: the expander must still be counted first.
 	machine.modules_to_install.Add(overdrive, speed, expander, expander_dup)
 	machine.activated = TRUE
 	machine.lock_atom(user)

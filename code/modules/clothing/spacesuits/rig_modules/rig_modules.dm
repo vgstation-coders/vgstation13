@@ -13,9 +13,9 @@
 	var/manual_disabled = FALSE //Set when the wearer turns the module off; kept across suit reseals
 	var/radial_icon = 'icons/obj/rig_module_radial.dmi'
 	var/radial_icon_state = null //State prefix in radial_icon; _on/_off is appended
-	var/complexity = RIG_MODULE_COST_MINOR //Capacity this module uses
+	var/complexity = RIG_MODULE_COST_MINOR
 
-	var/list/incompatible_modules = list() //Module types that cannot share a suit with this one
+	var/list/incompatible_modules = list()
 	var/redundant = FALSE //TRUE allows more than one module of this exact type on a suit
 
 
@@ -23,8 +23,6 @@
 	if(rig && (src in rig.modules))
 		rig.uninstall_module(src, null, TRUE) //Also deactivates, while rig is still set.
 	else
-		//Not installed but still attached to a suit: switch off and clear the
-		//back-reference so nothing stays active or holds a stale suit.
 		if(activated)
 			deactivate()
 		rig = null
@@ -35,19 +33,15 @@
 	..()
 	to_chat(user, "<span class='notice'>[module_capacity_examine()]</span>")
 
-///Player-facing description of what this module does to a suit's capacity.
 /obj/item/rig_module/proc/module_capacity_examine()
 	return "It takes [complexity] units of a hardsuit's module capacity."
 
-///Extra capacity the suit gains while this module is installed.
 /obj/item/rig_module/proc/get_capacity_bonus()
 	return 0
 
-/// Return the reason this module cannot be installed in the suit, or null if it can.
 /obj/item/rig_module/proc/install_refusal(var/obj/item/clothing/suit/space/rig/target)
 	return null
 
-/// Return the reason this module cannot be removed from the suit, or null if it can.
 /obj/item/rig_module/proc/uninstall_refusal(var/obj/item/clothing/suit/space/rig/target)
 	return null
 
@@ -145,7 +139,6 @@
 	if(rig)
 		rig.recalculate_slowdown()
 
-//Servo overdrive: removes slowdown entirely at a steep power and capacity cost.
 /obj/item/rig_module/speed_boost/overdrive
 	name = "servo overdrive array"
 	desc = "An overclocked set of suit actuators. Diverts a large amount of cell power into the joints, trading runtime for unrestricted movement."
@@ -449,8 +442,8 @@
 /obj/item/rig_module/expansion
 	name = "hardsuit capacity expander"
 	desc = "An auxiliary power bus and mounting rail that gives a hardsuit room for more modules than its frame was built for."
-	complexity = 0 //It must not consume the capacity it provides.
-	toggleable = FALSE //Passive: it has nothing to switch in the radial menu.
+	complexity = 0 //Must not use the capacity it adds.
+	toggleable = FALSE
 	var/capacity_bonus = RIG_EXPANSION_CAPACITY
 
 /obj/item/rig_module/expansion/installed(var/mob/user)

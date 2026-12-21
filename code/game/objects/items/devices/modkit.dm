@@ -217,7 +217,7 @@
 	finished[1] = /obj/item/weapon/gun/energy/kinetic_accelerator/shotgun
 
 
-#define SUIT_RAD_SHIELDING_SLOWDOWN 0.4 // Slowdown trade-off for lead radiation plating
+#define SUIT_RAD_SHIELDING_SLOWDOWN 0.4
 
 /obj/item/device/modkit/suitradshielding
 	name = "Exosuit radiation shielding kit"

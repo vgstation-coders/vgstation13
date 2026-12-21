@@ -292,11 +292,7 @@
 	use_power = MACHINE_POWER_USE_IDLE
 	activated = FALSE
 
-/// Check the queued modules before the sequence starts and return the ones that
-/// fit. Capacity expanders are counted first because they make room for the others.
-/// Each module that is refused is announced with its reason. If nothing fits and
-/// there is no cell to install, this unlocks the wearer and resets the machine and
-/// suit the way the cancel paths do, and returns an empty list.
+/// Capacity expanders are counted first because they make room for the others.
 /obj/machinery/suit_modifier/proc/prepare_module_installation(var/obj/item/clothing/suit/space/rig/R, var/mob/living/carbon/human/H)
 	var/list/ordered = list()
 	var/list/regular = list()
@@ -344,7 +340,7 @@
 	R.deactivate_suit()
 	var/list/installing = prepare_module_installation(R, H)
 	if(!installing.len && !cell)
-		return //prepare_module_installation() already put everything back
+		return
 	activation_animation()
 	working_animation()
 	for(var/obj/item/rig_module/RM in installing)
@@ -360,12 +356,11 @@
 		spawn(rand(4 SECONDS, 5 SECONDS) / apply_multiplier)
 			playsound(src, 'sound/items/Welder.ogg', 50, 1)
 		if(do_after(H, src, 8 SECONDS / apply_multiplier, needhand = FALSE))
-			//The module can be deleted, taken or made invalid while the
-			//installation runs; re-check before touching it again.
+			//The module can change while do_after() runs.
 			if(QDELETED(RM) || !(RM in modules_to_install))
 				say("The module is no longer available for installation.", class = "binaryradio")
 				continue
-			var/refusal = R.install_refusal(RM) //The machine announces the reason itself
+			var/refusal = R.install_refusal(RM)
 			if(refusal)
 				say(refusal, class = "binaryradio")
 				continue
@@ -421,7 +416,7 @@
 		use_power = MACHINE_POWER_USE_IDLE
 		activated = FALSE
 		return
-	var/refusal = RM.uninstall_refusal(R) //The machine announces the reason itself
+	var/refusal = RM.uninstall_refusal(R)
 	if(refusal)
 		cancel_animation()
 		say(refusal, class = "binaryradio")

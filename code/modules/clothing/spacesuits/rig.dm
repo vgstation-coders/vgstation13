@@ -158,9 +158,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	var/activated = FALSE
 	var/list/modules = list()
 	var/list/initial_modules = list()
-	/// Maximum total capacity the installed modules can use.
 	var/complexity_max = RIG_CAPACITY_CIVILIAN
-	/// The suit's slowdown before any module modifies it; recalculate_slowdown() restores from this.
 	var/base_slowdown = null
 
 	var/obj/item/clothing/head/helmet/space/rig/H = null
@@ -200,8 +198,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		all_hardsuit_parts += part
 	if(initial_modules && initial_modules.len)
 		for(var/path in initial_modules)
-			//Skip the install checks (capacity, duplicates, incompatibilities) so a suit
-			//always gets its starting modules.
+			//Bypass the checks so a suit always gets its starting modules.
 			install_module(new path(src), null, TRUE)
 	processing_objects |= src
 
@@ -251,8 +248,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	G = null
 	T = null
 	MB = null
-	// Copy the list because uninstalling empties it. Uninstall each module before
-	// deleting it, so it can remove its effects from the wearer.
+	// Uninstall before deleting so each module can remove its effects from the wearer.
 	var/list/old_modules = modules.Copy()
 	for(var/obj/item/rig_module/M in old_modules)
 		uninstall_module(M, null, TRUE)
@@ -286,9 +282,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		used += M.complexity
 	return used
 
-/// Return the reason this module cannot be installed in this suit, or null if it can.
-/// extra_modules and extra_capacity count modules queued ahead of this one (such
-/// as in the suit modifier) as if they were already installed.
+/// Return the reason the module cannot be installed, or null. extra_modules and
+/// extra_capacity count modules queued ahead of it as if they were already installed.
 /obj/item/clothing/suit/space/rig/proc/install_refusal(var/obj/item/rig_module/M, var/list/extra_modules = null, var/extra_capacity = 0)
 	if(!M || !istype(M) || QDELETED(M))
 		return "The module is no longer available for installation."
@@ -303,7 +298,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		existing = modules + extra_modules
 	if(!M.redundant)
 		for(var/obj/item/rig_module/O in existing)
-			if(!QDELETED(O) && O.type == M.type) //Exact type: subtypes are handled by incompatible_modules
+			if(!QDELETED(O) && O.type == M.type) //Subtypes are handled by incompatible_modules
 				return "\The [src] already has a module of that type."
 	for(var/obj/item/rig_module/O in existing)
 		if(QDELETED(O))
@@ -321,9 +316,6 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return "\The [src] has no room left for \the [M] (it needs [M.complexity], [free_capacity] free)."
 	return M.install_refusal(src)
 
-/// Return whether the module can be installed. When it cannot, tell the user why
-/// unless feedback is off. install_module() calls this unless its checks are
-/// bypassed, as New() and the suit modifier do.
 /obj/item/clothing/suit/space/rig/proc/can_install_module(var/obj/item/rig_module/M, var/mob/user, var/feedback = TRUE)
 	if(!M || !istype(M) || QDELETED(M))
 		return FALSE
@@ -339,9 +331,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return FALSE
 	if(!bypass_checks && !can_install_module(M, user))
 		return FALSE
-	// A module can only be installed from a mob's hands through the proper
-	// inventory removal, otherwise held_items keeps a stale reference and the
-	// same module can be installed on a second suit.
+	// Drop it through the inventory proc, or held_items keeps a stale reference and
+	// the module could be installed on a second suit.
 	if(ismob(M.loc))
 		var/mob/holder = M.loc
 		if(!holder.drop_item(M, src))
@@ -361,9 +352,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 		return FALSE
 	if(!deleting && !M.can_uninstall(src, user, TRUE))
 		return FALSE
-	M.deactivate() //Deactivate while the module still points at its suit, so it can stop listening for events.
+	M.deactivate() //Needs M.rig still set so the module can stop listening for events.
 	if(wearer)
-		M.on_unequip() //The suit is worn, so undo what on_equip() did when the module was installed.
+		M.on_unequip()
 	modules.Remove(M)
 	M.rig = null
 	M.uninstalled(src, user)
@@ -373,8 +364,7 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 	recalculate_slowdown()
 	return TRUE
 
-/// Recalculate slowdown from the suit's original slowdown, then apply each active
-/// module's change. Starting over each time means removing one module does not
+/// Starting over from base_slowdown each time means removing one module does not
 /// undo another module's effect.
 /obj/item/clothing/suit/space/rig/proc/recalculate_slowdown()
 	var/value = isnull(base_slowdown) ? slowdown : base_slowdown
