@@ -485,39 +485,18 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	if(size_x > world.maxx || size_y > world.maxy)
 		CRASH("Tried to find virtual level allocation that cannot possibly fit in a physical level.")
 
-	while(TRUE)
-		var/upper_target_x = target_x + size_x
-		var/upper_target_y = target_y + size_y
-
-		var/out_of_bounds = FALSE
-		if((target_x < 1 || upper_target_x > world.maxx) || (target_y < 1 || upper_target_y > world.maxy))
-			out_of_bounds = TRUE
-
-		if(!out_of_bounds && check_z.is_box_free(target_x, target_y, upper_target_x, upper_target_y))
-			// Found non-overlapping position, now ensure minimum spacing
-			var/min_y = check_z.get_min_valid_y(target_x, upper_target_x, target_y, spacing)
-			var/min_x = check_z.get_min_valid_x(target_y, upper_target_y, target_x, spacing)
-
-			if(min_y > target_y)
-				target_y = min_y
-				continue
-			if(min_x > target_x)
-				target_x = min_x
-				continue
-
-			return list("x" = target_x, "y" = target_y) // Found valid spot with proper spacing
-
-		if(upper_target_x > world.maxx) // If we can't increment x, then the search is over
-			break
-
-		var/increments_y = TRUE
-		if(upper_target_y > world.maxy)
-			target_y = 1
-			increments_y = FALSE
-		if(increments_y)
-			target_y += spacing
-		else
-			target_x += spacing
+	// Go up the column at target_x, past each vLevel in the way. When the column is full, move on to the first x that clears one of them.
+	while(target_x + size_x - 1 <= world.maxx)
+		var/next_x = INFINITY
+		while(target_y + size_y - 1 <= world.maxy)
+			// Padded on every side, corners included, so that the two borders never reach into each other's level
+			var/datum/virtual_z/blocker = check_z.get_vlevel_in_box(target_x - spacing, target_y - spacing, target_x + size_x - 1 + spacing, target_y + size_y - 1 + spacing)
+			if(!blocker)
+				return list("x" = target_x, "y" = target_y)
+			target_y = blocker.y_max + spacing + 1
+			next_x = min(next_x, blocker.x_max + spacing + 1)
+		target_x = next_x
+		target_y = 1
 
 /**
  * Initialize all biomes
