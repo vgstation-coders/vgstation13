@@ -7,6 +7,8 @@
 // Every key given out is a row of the opendream_accounts table, so no ckey goes to two accounts. The table is in the
 // MySQL database when SQL is on, and in data/opendream_accounts.sqlite when it isn't. MySQL takes over the rows that
 // file had. It isn't in players2.sqlite, so that the BYOND server's copy of that can replace the one here.
+// With SQL on, that file also keeps the key each account last had, so players can still join when MySQL is down. New
+// accounts can't: no one could tell whether their name is a BYOND player's.
 #ifdef OPENDREAM_KEY_HOOK_EXISTS
 
 // The secret the BYOND link world signs its codes with
@@ -37,6 +39,7 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 	var/sqlite_only = FALSE // Keeps the table in sqlite_file even with SQL on, for unit tests
 	var/in_mysql // Whether the table is in MySQL: null until it's ready
 	var/preparing = FALSE
+	var/saved_keys_ready = FALSE // Whether the table of keys for when MySQL is down is there
 	var/giving = FALSE // Whether a new account is being given its key
 	var/secret // Of the link codes, or null when linking isn't set up
 	var/list/used_codes = list() // The signature of each code used = the last minute it works
@@ -50,8 +53,21 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 /world/opendream_key(user_id, name)
 	return opendream_accounts.key_for("[user_id]", name)
 
-// The key the account plays under, which it's given the first time. Null if the table can't be read.
+// The key the account plays under, which it's given the first time. If MySQL is down that's the key it last had, or null
+// if it's new here.
 /datum/opendream_accounts/proc/key_for(user_id, name)
+	. = table_key(user_id, name)
+	if(!config.sql_enabled || sqlite_only)
+		return
+	if(.)
+		save_key(user_id, .)
+		return
+	. = saved_key(user_id)
+	if(.)
+		log_access("The database can't be read, so SS14 account [user_id] gets the key it last had, [.].")
+
+// The key the account has in the table, which it's given the first time. Null if the table can't be read.
+/datum/opendream_accounts/proc/table_key(user_id, name)
 	if(!ready())
 		return null
 	. = current_key(user_id)
@@ -76,6 +92,37 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 			return row[1]
 		if(row[2] == ACCOUNT_KEY_GIVEN)
 			. = row[1]
+
+// The key the account last had while MySQL could be read, or null
+/datum/opendream_accounts/proc/saved_key(user_id)
+	if(!saved_keys_ready)
+		saved_keys_ready = !!query({"CREATE TABLE IF NOT EXISTS opendream_saved_keys (
+			user_id TEXT NOT NULL PRIMARY KEY,
+			ckey TEXT NOT NULL UNIQUE,
+			player_key TEXT NOT NULL)"}, file = sqlite_file)
+	var/list/rows = query("SELECT player_key FROM opendream_saved_keys WHERE user_id = ?", list(user_id), file = sqlite_file)
+	if(!length(rows))
+		return null
+	var/list/row = rows[1]
+	return row[1]
+
+// Keeps the key the account has now for when MySQL is down
+/datum/opendream_accounts/proc/save_key(user_id, key)
+	if(saved_key(user_id) == key)
+		return
+	if(key)
+		// Also takes the ckey from the account that had it before
+		query("REPLACE INTO opendream_saved_keys (user_id, ckey, player_key) VALUES (?, ?, ?)", list(user_id, ckey(key), key), file = sqlite_file)
+	else
+		query("DELETE FROM opendream_saved_keys WHERE user_id = ?", list(user_id), file = sqlite_file)
+
+// Does that after the account's key changed in the table
+/datum/opendream_accounts/proc/save_changed_key(user_id)
+	if(!in_mysql)
+		return
+	var/key = current_key(user_id)
+	if(!isnull(key))
+		save_key(user_id, key)
 
 // Gives a new account its SS14 name, or Name@ss14 and then Name@ss14.2 and up if that name's ckey is taken
 /datum/opendream_accounts/proc/give_first_key(user_id, name)
@@ -149,6 +196,7 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 			expired += used
 	used_codes -= expired
 	used_codes[parts[3]] = parts[2]
+	save_changed_key(user_id)
 	return LINK_DONE
 
 // A link code, <url_encode(key)>.<last minute it works>.<signature>, as list(key, minute, signature), or null if it
@@ -178,7 +226,10 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 
 // Takes away the account's BYOND key. FALSE if the table can't be written.
 /datum/opendream_accounts/proc/unlink(user_id)
-	return ready() && query("DELETE FROM opendream_accounts WHERE user_id = ? AND kind = ?", list(user_id, ACCOUNT_KEY_BYOND))
+	if(!ready() || !query("DELETE FROM opendream_accounts WHERE user_id = ? AND kind = ?", list(user_id, ACCOUNT_KEY_BYOND)))
+		return FALSE
+	save_changed_key(user_id)
+	return TRUE
 
 // Makes the key the one the account plays under when it has no BYOND key. Returns LINK_DONE, LINK_TAKEN, LINK_ALREADY
 // or LINK_NO_TABLE.
@@ -201,7 +252,10 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 		rows = query("UPDATE opendream_accounts SET player_key = ?, kind = ? WHERE ckey = ?", list(key, ACCOUNT_KEY_GIVEN, ckey(key)))
 	else
 		rows = query("INSERT INTO opendream_accounts (ckey, player_key, user_id, kind) VALUES (?, ?, ?, ?)", list(ckey(key), key, user_id, ACCOUNT_KEY_GIVEN))
-	return rows ? LINK_DONE : LINK_NO_TABLE
+	if(!rows)
+		return LINK_NO_TABLE
+	save_changed_key(user_id)
+	return LINK_DONE
 
 // The keys of the account that has the key, or of the account with that SS14 ID, as rows of
 // list(ckey, key, account ID, kind, created). Empty if there's no such account, or null if the table can't be read.
