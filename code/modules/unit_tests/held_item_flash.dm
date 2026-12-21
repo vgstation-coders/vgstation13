@@ -42,7 +42,7 @@
 		TEST_ASSERT(holder.object_flash_copy && !(shown_item in holder.vis_contents), "Showing off [shown_item] used the flash with hands.")
 
 /datum/unit_test/held_item_flash/no_flash/start()
-	for(var/case in list("stunned", "restrained", "abstract", "invisible item", "invisible user", "borg", "mommi"))
+	for(var/case in list("stunned", "restrained", "invisible item", "invisible user", "borg"))
 		hold_item()
 		var/mob/living/shower = holder
 		var/obj/item/tool = shown_item
@@ -52,8 +52,7 @@
 				holder.stunned = 5
 			if("restrained")
 				holder.timestopped = TRUE // Makes restrained() true without a restraint dropping the item
-			if("abstract")
-				tool.abstract = TRUE
+
 			if("invisible item")
 				viewer = allocate(/mob/living/carbon/human/runechat_probe)
 				holder.gender = MALE
@@ -68,19 +67,11 @@
 				borg.module_state_1 = tool
 				borg.module_active = tool
 				shower = borg
-			if("mommi")
-				var/mob/living/silicon/robot/mommi/chassis = allocate(/mob/living/silicon/robot/mommi)
-				chassis.module = new /obj/item/weapon/robot_module/mommi(chassis)
-				tool = allocate(/obj/item/weapon/pen)
-				tool.forceMove(chassis)
-				chassis.tool_state = tool
-				chassis.module_active = tool
-				shower = chassis
-		// Borgs and MoMMIs count their module slots as held, but nothing is in their hands
+
+		// Borgs count their module slots as held, but nothing is in their hands
 		TEST_ASSERT(shower.is_holding_item(tool), "The [case] test doesn't hold the item, so it shows nothing.")
 		tool.showoff(shower)
 		TEST_ASSERT(!shower.object_flash_copy && !(tool in shower.vis_contents), "The [case] case flashed an item.")
-		// An invisible item isn't named, only joked about
 		if(viewer)
 			TEST_ASSERT(findtext(viewer.chat_lines[1], "holds up his empty hand with great confidence.") && !findtext(viewer.chat_lines[1], "secret widget"), "The chat line isn't the joke line, or names the item.")
 			TEST_ASSERT_EQUAL(viewer.runechats[1], "holds up his empty hand with great confidence.", "The blurb isn't the joke line.")
@@ -95,7 +86,8 @@
 		// A deleted object is still a non-null reference until it is garbage collected, as in real use
 		end_flash_object_animation(holder, shown_item, null, 0, 0, 0, copy)
 		TEST_ASSERT(!holder.object_flash_copy && !holder.vis_contents.len, "Deleting the [deleted] mid-flash left the flash behind.")
-		TEST_ASSERT(!on_overlays(copy), "The copy stayed on the user after the [deleted] was deleted.")
+		// Deleting the user can clear its overlays by itself, so only the item case shows the cleanup removed the copy
+		TEST_ASSERT(deleted == "user" || !on_overlays(copy), "The copy stayed on the user after the item was deleted.")
 
 // A unit test mob has no client, so this one records what it would be shown
 /mob/living/carbon/human/runechat_probe

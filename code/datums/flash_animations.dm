@@ -40,7 +40,7 @@ var/flash_pixel_offsets = list(
 	)
 )
 
-// Returns TRUE if it flashed, FALSE if a plain flash was already showing. animation_type is ignored without show_hands.
+// Returns FALSE if a plain flash is already showing; animation_type is ignored without show_hands.
 /proc/flash_object_animation(var/mob/user, var/obj/item/target, var/animation_type=FLASH_ID_ANIM, var/show_hands=TRUE)
 	// Credit to pgmzeta of Goonstation for the base hand flash sprite under CC-BY-NC-SA. Modifications made so that
 	// the pixels align better with /vg/'s diagonal card as well as to fit other item shapes and other species.
