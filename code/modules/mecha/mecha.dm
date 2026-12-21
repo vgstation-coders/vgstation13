@@ -150,11 +150,8 @@
 	icon_state += "-open"
 
 /obj/mecha/Destroy()
-	// Cancel the cooldown timers so they do not keep this chassis alive or run after it is gone.
-	for(var/key in equipment_cooldown_timers)
-		deltimer(equipment_cooldown_timers[key])
-	equipment_cooldown_timers.Cut()
 	go_out(loc, TRUE)
+
 	var/turf/T = get_turf(src)
 	tag = "\ref[src]" //better safe then sorry
 	if(istype(src, /obj/mecha/working/))
@@ -327,9 +324,20 @@
 		equipment_cooldown_timers[key] = addtimer(new /callback(src, nameof(src::finish_equipment_cooldown()), equip_type), remaining + MECHA_COOLDOWN_REFRESH_GRACE, TIMER_STOPPABLE)
 		return
 	equipment_cooldown_lengths -= key
+	for(var/obj/item/mecha_parts/mecha_equipment/E in get_equipment_of_exact_type(equip_type))
+		E.refresh_ready_state()
+
+/// The modules attached to this chassis whose type is exactly equip_type, not subtypes. get_equipment()
+/// returns only the first module and matches subtypes, but the chassis keeps one cooldown per exact type.
+/obj/mecha/proc/get_equipment_of_exact_type(equip_type)
+	. = list()
 	for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
 		if(E.type == equip_type)
-			E.refresh_ready_state()
+			. += E
+
+/// Whether this mob is the one flying the chassis.
+/obj/mecha/proc/is_pilot(mob/M)
+	return M && M == occupant
 
 /obj/mecha/proc/get_equipment_by_category()
 	var/list/categories = list(

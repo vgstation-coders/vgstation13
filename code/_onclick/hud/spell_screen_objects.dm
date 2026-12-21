@@ -3,7 +3,6 @@
 // bottom up. Health is on the left (plate x 2..5, line x 3..4) and the battery on the right
 // (plate x 28..31, line x 29..30). The two gauges mirror each other about the button centre
 // (x becomes 33 - x). Columns 1 and 32 and the sprite area between the gauges stay empty.
-#define MECH_READOUT_UPDATE_INTERVAL (0.5 SECONDS)
 #define MECH_READOUT_HEALTH_CRITICAL 25
 #define MECH_READOUT_HEALTH_WARNING 50
 #define MECH_READOUT_CELL_LOW 15
@@ -46,10 +45,6 @@
 	var/mob/spell_holder
 	var/length = 9
 
-/// Called from Logout() before the holder's client goes away, so a subclass can
-/// stop anything that must not keep running while logged out.
-/obj/abstract/screen/movable/spell_master/proc/on_holder_logout(mob/holder_mob)
-	return
 
 /obj/abstract/screen/movable/spell_master/Destroy()
 	..()
@@ -161,6 +156,7 @@
 /obj/abstract/screen/movable/spell_master/mech/add_spell(var/spell/mech/MS)
 	// Work out the cooldown fill first, so a new button is drawn with the right state.
 	MS.sync_equipment_cooldown()
+	linked_mech = MS.linked_mech
 	..()
 	var/mechaIcon = MS.linked_mech.initial_icon
 	open_state = "[mechaIcon]-open"
@@ -268,36 +264,23 @@
 	name = "Mech Modules"
 	icon_state = "mech_spell_ready"
 	icon = 'icons/mecha/mecha_equipment.dmi'
+	/// The chassis whose modules this button holder shows. Set when a module button is added.
+	var/obj/mecha/linked_mech
 	var/icon/mech_readout_icon
 	/// What the current readout icon shows, so an unchanged readout is not redrawn.
 	var/mech_readout_state
 	/// Whether the readout icon is currently on the overlays.
 	var/mech_readout_shown = FALSE
-	var/action_readout_timer = TIMER_ID_NULL
 
 	//open and close states are defined later
 	override_icon = 'icons/mecha/mecha.dmi'
 	screen_loc = ui_alien_master
 
+/// The linked chassis, or null once it has been deleted.
 /obj/abstract/screen/movable/spell_master/mech/proc/get_linked_mech()
-	for(var/obj/abstract/screen/spell/spell_button in spell_objects)
-		if(!istype(spell_button.spell, /spell/mech))
-			continue
-		var/spell/mech/mech_spell = spell_button.spell
-		if(mech_spell.linked_mech && !QDELETED(mech_spell.linked_mech))
-			return mech_spell.linked_mech
-	return null
-
-/obj/abstract/screen/movable/spell_master/mech/proc/is_current_mech_pilot(mob/pilot)
-	if(!pilot)
-		return FALSE
-	var/obj/mecha/mech = get_linked_mech()
-	if(!mech || QDELETED(mech) || mech.occupant != pilot)
-		return FALSE
-	return TRUE
-
-/obj/abstract/screen/movable/spell_master/mech/on_holder_logout(mob/pilot)
-	stop_action_readout_updates()
+	if(QDELETED(linked_mech))
+		return null
+	return linked_mech
 
 /// Removes the readout overlay and forgets what it showed.
 /obj/abstract/screen/movable/spell_master/mech/proc/clear_mech_readout()
@@ -326,7 +309,7 @@
 /// changed (rows filled, colours, missing cell); otherwise the existing icon is kept.
 /obj/abstract/screen/movable/spell_master/mech/proc/update_mech_readout()
 	var/obj/mecha/mech = get_linked_mech()
-	if(!mech || QDELETED(mech) || !is_current_mech_pilot(spell_holder))
+	if(!mech?.is_pilot(spell_holder))
 		clear_mech_readout()
 		return
 
@@ -346,10 +329,7 @@
 	var/state = "[filled]|[integrity_color]|[cell_filled]|[cell_color]|[isnull(cell_percent)]"
 	if(mech_readout_icon && state == mech_readout_state)
 		// Nothing changed. Put the overlay back only if something cleared it.
-		if(!mech_readout_shown)
-			overlays -= mech_readout_icon
-			overlays += mech_readout_icon
-			mech_readout_shown = TRUE
+		restore_mech_readout()
 		return
 
 	var/icon/readout = icon(MECH_READOUT_CANVAS_ICON, MECH_READOUT_CANVAS_STATE)
@@ -366,8 +346,8 @@
 		overlays -= mech_readout_icon
 	mech_readout_icon = readout
 	mech_readout_state = state
-	overlays += mech_readout_icon
-	mech_readout_shown = TRUE
+	mech_readout_shown = FALSE
+	restore_mech_readout()
 
 /// Chassis integrity as the existing get_health() percentage (not rounded), clamped to 0..100.
 /// Null when there is no chassis to read; a real 0% is still a number.
@@ -378,13 +358,15 @@
 
 /// Charge of the installed cell as an exact percentage (not rounded), or null when there is no
 /// usable installed cell. It uses the exact charge ratio, because cell.percent() rounds down and
-/// would show a nearly empty cell as empty. A cell with no capacity reads 0.
+/// would show a nearly empty cell as empty, and get_charge() reports the Tesla relay's fixed
+/// value instead of the cell. A cell with no capacity reads 0.
 /obj/abstract/screen/movable/spell_master/mech/proc/readout_cell_percent(obj/mecha/mech)
-	if(!mech || QDELETED(mech) || !mech.cell || QDELETED(mech.cell))
+	var/obj/item/weapon/cell/cell = mech?.get_cell()
+	if(!cell || QDELETED(cell))
 		return null
-	if(mech.cell.maxcharge <= 0)
+	if(cell.maxcharge <= 0)
 		return 0
-	return clamp(100 * mech.cell.charge / mech.cell.maxcharge, 0, 100)
+	return clamp(100 * cell.charge / cell.maxcharge, 0, 100)
 
 /// Whole percentage for the tooltip: the nearest whole number, except that a value above 0 never
 /// shows less than 1% (a gauge that draws a row must not read 0%) and a value below 100 never
@@ -394,14 +376,14 @@
 		return 0
 	if(percent >= 100)
 		return 100
-	return clamp(floor(percent + 0.5), 1, 99)
+	return clamp(round(percent, 1), 1, 99)
 
 /// What the tooltip of the master says about the two gauges, using the same exact percentages the
 /// gauges draw. Null when there is no linked mech or the viewer is not its pilot, so the normal
 /// tooltip is used. Lines are joined with <br> like the spell tooltips.
 /obj/abstract/screen/movable/spell_master/mech/proc/mech_readout_tooltip(mob/user)
 	var/obj/mecha/mech = get_linked_mech()
-	if(!mech || QDELETED(mech) || !is_current_mech_pilot(user))
+	if(!mech?.is_pilot(user))
 		return null
 	var/cell_percent = readout_cell_percent(mech)
 	var/dat = "Left bar: integrity [readout_whole_percent(readout_integrity_percent(mech))]%"
@@ -420,9 +402,6 @@
 		return ..()
 	usr.client?.tooltips.show(src, mouse=params, title=name, content=tooltip)
 
-/// The gauges are drawn whether the module list is open or closed.
-/obj/abstract/screen/movable/spell_master/mech/proc/refresh_action_readout()
-	update_mech_readout()
 
 /// Puts the cached readout back on the button, on top of the master icon, if something cleared it.
 /obj/abstract/screen/movable/spell_master/mech/proc/restore_mech_readout()
@@ -431,30 +410,6 @@
 	overlays -= mech_readout_icon
 	overlays += mech_readout_icon
 	mech_readout_shown = TRUE
-
-/// Keeps the gauges on the button and refreshed while the pilot has a client, whether the module
-/// list is open or closed. toggle_open() clears the overlays, so this puts the cached readout back
-/// first (even without a client), then starts the refresh timer if it is not running yet.
-/obj/abstract/screen/movable/spell_master/mech/proc/start_action_readout_updates()
-	mech_readout_shown = FALSE
-	restore_mech_readout()
-	if(action_readout_timer == TIMER_ID_NULL)
-		if(!spell_holder?.client || !(src in spell_holder.client.screen))
-			return
-		action_readout_timer = addtimer(new /callback(src, nameof(src::update_action_readouts())), MECH_READOUT_UPDATE_INTERVAL, TIMER_LOOP | TIMER_STOPPABLE)
-	refresh_action_readout()
-
-/obj/abstract/screen/movable/spell_master/mech/proc/stop_action_readout_updates()
-	if(action_readout_timer != TIMER_ID_NULL)
-		deltimer(action_readout_timer)
-		action_readout_timer = TIMER_ID_NULL
-	clear_mech_readout()
-
-/obj/abstract/screen/movable/spell_master/mech/proc/update_action_readouts()
-	if(!spell_holder?.client || !(src in spell_holder.client.screen) || !is_current_mech_pilot(spell_holder))
-		stop_action_readout_updates()
-		return
-	update_mech_readout()
 
 /// Module buttons take their cooldown fill from the chassis cooldown on every redraw. A button is also
 /// redrawn when its cooldown length changed since it was drawn (cooling to ready, ready to busy),
@@ -468,18 +423,23 @@
 			if(spell_button.last_charge_max != mech_spell.charge_cooldown_max)
 				spell_button.update_charge(TRUE)
 	..()
+	// The pilot's Life tick lands here, so the gauges are refreshed with the buttons, whether the
+	// module list is open or closed. An unchanged readout costs nothing.
+	update_mech_readout()
 
-/// The gauges stay on the button when the module list is closed. toggle_open() clears the overlays,
-/// so the readout is put back after every toggle, in both directions. The overlays are cleared first
-/// because the base toggle adds the button icon again even when the state does not change, which
-/// would stack copies of it (login closes the master twice).
+/// The gauges stay on the button when the module list is closed. The base toggle clears the
+/// overlays after it redraws the buttons, so the readout is put back after every toggle. The
+/// overlays are cleared first because the base toggle adds the button icon again even when the
+/// state does not change, which would stack copies of it (login closes the master twice).
 /obj/abstract/screen/movable/spell_master/mech/toggle_open(var/forced_state = 0)
 	overlays.len = 0
 	..()
-	start_action_readout_updates()
+	mech_readout_shown = FALSE
+	update_mech_readout()
 
 /obj/abstract/screen/movable/spell_master/mech/Destroy()
-	stop_action_readout_updates()
+	clear_mech_readout()
+	linked_mech = null
 	..()
 
 /obj/abstract/screen/movable/spell_master/changeling

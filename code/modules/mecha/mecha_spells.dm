@@ -53,7 +53,7 @@
 		return FALSE
 	if(linked_equipment && !(linked_equipment in linked_mech.equipment))
 		return FALSE
-	if((user!=linked_mech.occupant) || (linked_mech.get_charge() <= 0))
+	if(!linked_mech.is_pilot(user) || (linked_mech.get_charge() <= 0))
 		return FALSE
 	else
 		// A module's cooldown is checked by the module itself (action_checks), so its
