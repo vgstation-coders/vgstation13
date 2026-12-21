@@ -254,7 +254,7 @@
 	B.death()
 	TEST_ASSERT_EQUAL(controller.ai_status, AI_STATUS_OFF, "death left the controller running")
 	B.revive()
-	B.Life() // simple animals become conscious again on their next Life() tick
+	B.Life()
 	TEST_ASSERT_EQUAL(controller.ai_status, AI_STATUS_ON, "revive left the controller parked")
 
 /datum/unit_test/behavior_tree_grey_health_stances/start()

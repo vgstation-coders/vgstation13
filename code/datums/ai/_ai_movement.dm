@@ -82,7 +82,7 @@
 	var/list/path_stop = list()
 	/// The ticker applies the same bound when it re-issues greedy steps.
 	var/list/greedy_max_distance = list()
-	/// The ticker re-issues greedy steps itself, and the flag forces needs_repath() so a real path is still sought.
+	/// The ticker re-issues greedy steps itself while needs_repath() keeps seeking a real path.
 	var/list/greedy_paths = list()
 	/// TRUE to slide around a crowd near the target (crowd_step()). A mob whose
 	/// chase must stay on its planned route can turn it off.
