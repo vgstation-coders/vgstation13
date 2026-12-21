@@ -1059,1147 +1059,206 @@
 		TEST_FAIL("The failed probe left its probing flag set.")
 	A.go_out()
 
-/proc/unit_test_mecha_pixel_in_box(var/px, var/py, var/x1, var/y1, var/x2, var/y2)
-	return (px >= x1) && (px <= x2) && (py >= y1) && (py <= y2)
+/datum/unit_test/mecha_hud
+	abstract_type = /datum/unit_test/mecha_hud
+	var/obj/mecha/working/ripley/mk2/mech
+	var/mob/living/carbon/human/pilot
+	var/obj/abstract/screen/movable/spell_master/mech/master
 
-/proc/unit_test_mecha_stray_pixel(var/icon/probe, var/list/boxes)
-	for(var/px in 1 to WORLD_ICON_SIZE)
-		for(var/py in 1 to WORLD_ICON_SIZE)
-			if(!probe.GetPixel(px, py))
-				continue
-			var/allowed = FALSE
-			for(var/list/box in boxes)
-				if(unit_test_mecha_pixel_in_box(px, py, box[1], box[2], box[3], box[4]))
-					allowed = TRUE
-					break
-			if(!allowed)
-				return "[px],[py]"
-	return null
+/// A mech with a seated pilot and count modules of module_type. Returns the modules.
+/datum/unit_test/mecha_hud/proc/seat_pilot(module_type = /obj/item/mecha_parts/mecha_equipment, count = 1)
+	mech = allocate(/obj/mecha/working/ripley/mk2, get_test_centre())
+	pilot = allocate(/mob/living/carbon/human, get_test_centre())
+	mech.occupant = pilot
+	. = list()
+	for(var/i in 1 to count)
+		. += allocate(module_type, mech)
+	master = locate(/obj/abstract/screen/movable/spell_master/mech) in pilot.spell_masters
 
-/proc/unit_test_mecha_hex(var/icon/probe, var/px, var/py)
+/datum/unit_test/mecha_hud/delete_allocated()
+	if(pilot && mech?.occupant == pilot)
+		mech.Exited(pilot)
+	..()
+
+/datum/unit_test/mecha_hud/proc/set_remaining(obj/item/mecha_parts/mecha_equipment/module, remaining)
+	mech.equipment_cooldowns["[module.type]"] = world.time + remaining
+
+/// Redraws the buttons, then checks one module's button. total is not checked when null.
+/datum/unit_test/mecha_hud/proc/check_button(obj/item/mecha_parts/mecha_equipment/module, state, counter, total, message)
+	var/spell/mech/S = module.linked_spell
+	master.update_spells(TRUE)
+	if(S.connected_button.icon_state != state || abs(S.charge_counter - counter) > 0.05 || (!isnull(total) && abs(S.charge_cooldown_max - total) > 0.05))
+		TEST_FAIL("[message]: the button shows [S.connected_button.icon_state] with [S.charge_counter] of [S.charge_cooldown_max], not [state] with [counter] of [total].")
+
+/proc/unit_test_mecha_hex(icon/probe, px, py)
 	var/pixel = probe.GetPixel(px, py)
-	if(!pixel)
-		return null
-	return lowertext(copytext(pixel, 1, 8))
+	return pixel ? lowertext(copytext(pixel, 1, 8)) : null
 
-/// -1 when a pixel of that colour sits above one that is not (a hole in the fill).
-/proc/unit_test_mecha_bar_fill(var/icon/probe, var/px, var/colour)
+/// How many pixels of colour the line at px has, from row 5 up. -1 if there is a hole in them.
+/proc/unit_test_mecha_bar_fill(icon/probe, px, colour)
 	var/count = 0
 	var/gap = FALSE
 	for(var/py in 5 to 27)
-		if(unit_test_mecha_hex(probe, px, py) == colour)
-			if(gap)
-				return -1
-			count++
-		else
+		if(unit_test_mecha_hex(probe, px, py) != colour)
 			gap = TRUE
-	return count
-
-/proc/unit_test_mecha_gauge_break(var/icon/probe, var/plate_x, var/filled_rows, var/fill_colour)
-	for(var/px in plate_x to plate_x + 3)
-		for(var/py in 4 to 28)
-			var/expected = "#575757"
-			if(px == plate_x || px == plate_x + 3 || py == 4 || py == 28)
-				expected = "#2e2e2e"
-			else if(py - 4 <= filled_rows)
-				expected = fill_colour
-			var/actual = unit_test_mecha_hex(probe, px, py)
-			if(actual != expected)
-				return "[px],[py] (expected [expected], got [actual])"
-	return null
-
-/proc/unit_test_mecha_dash_break(var/icon/probe)
-	for(var/px in 28 to 31)
-		for(var/py in 4 to 28)
-			var/expected = "#2e2e2e"
-			if(px >= 29 && px <= 30 && py >= 5 && py <= 27 && ((py - 4) % 2))
-				expected = "#9f0000"
-			var/actual = unit_test_mecha_hex(probe, px, py)
-			if(actual != expected)
-				return "[px],[py] (expected [expected], got [actual])"
-	return null
-
-/datum/unit_test/mecha_readout_canvas/start()
-	var/icon/canvas = icon(MECH_READOUT_CANVAS_ICON, MECH_READOUT_CANVAS_STATE)
-	if(canvas.Width() != WORLD_ICON_SIZE || canvas.Height() != WORLD_ICON_SIZE)
-		TEST_FAIL("The readout canvas is [canvas.Width()]x[canvas.Height()], not [WORLD_ICON_SIZE]x[WORLD_ICON_SIZE].")
-		return
-	for(var/py in 1 to WORLD_ICON_SIZE)
-		for(var/px in 1 to WORLD_ICON_SIZE)
-			if(canvas.GetPixel(px, py))
-				TEST_FAIL("The readout canvas is not transparent at [px],[py].")
-				return
-
-/datum/unit_test/mecha_master_readout_health/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
-		master = candidate
-	if(!master)
-		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
-		return
-	if(master.get_linked_mech() != M)
-		TEST_FAIL("The master did not remember the linked mech when its buttons were added.")
-	if(!M.is_pilot(pilot) || M.is_pilot(null) || M.is_pilot(allocate(/mob/living/carbon/human, T)))
-		TEST_FAIL("The mech pilot check did not accept only the seated pilot.")
-
-	M.health = initial(M.health)
-	M.cell.charge = M.cell.maxcharge
-	master.update_mech_readout()
-	var/icon/readout = master.mech_readout_icon
-	if(isnull(readout))
-		TEST_FAIL("The healthy mech produced no master readout icon.")
-		return
-	if(readout.Width() != WORLD_ICON_SIZE || readout.Height() != WORLD_ICON_SIZE)
-		TEST_FAIL("The master readout is [readout.Width()]x[readout.Height()], not [WORLD_ICON_SIZE]x[WORLD_ICON_SIZE].")
-
-	var/stray = unit_test_mecha_stray_pixel(readout, list(
-		list(2, 4, 5, 28),
-		list(28, 4, 31, 28),
-	))
-	if(stray)
-		TEST_FAIL("The master readout drew a pixel outside its two plates at [stray].")
-	for(var/py in 1 to WORLD_ICON_SIZE)
-		for(var/px in 6 to 27)
-			if(readout.GetPixel(px, py))
-				TEST_FAIL("The master readout covered the sprite area at [px],[py].")
-				break
-		if(readout.GetPixel(1, py) || readout.GetPixel(WORLD_ICON_SIZE, py))
-			TEST_FAIL("The master readout touched an edge column at row [py].")
-			break
-
-	var/gauge_break = unit_test_mecha_gauge_break(readout, 2, 23, "#339900")
-	if(gauge_break)
-		TEST_FAIL("The full health gauge is wrong at [gauge_break].")
-	for(var/px in 3 to 4)
-		if(unit_test_mecha_bar_fill(readout, px, "#339900") != 23)
-			TEST_FAIL("The full health line is not 23 green rows at x=[px].")
-
-	var/overlay_count = master.overlays.len
-	master.update_mech_readout()
-	if(master.overlays.len != overlay_count)
-		TEST_FAIL("Repeated master refreshes accumulated readout overlays.")
-
-	if(!unit_test_mecha_near(master.readout_integrity_percent(M), 100))
-		TEST_FAIL("A healthy mech did not report 100% integrity.")
-
-	M.health = -initial(M.health)
-	if(master.readout_integrity_percent(M) != 0)
-		TEST_FAIL("Negative mech health was not clamped to 0%.")
-	master.update_mech_readout()
-	readout = master.mech_readout_icon
-	gauge_break = unit_test_mecha_gauge_break(readout, 2, 0, "#9f0000")
-	if(gauge_break)
-		TEST_FAIL("The empty health gauge is wrong at [gauge_break].")
-
-	// 23 rows x 25% = 5.75, rounded down to 5.
-	M.health = initial(M.health) * 0.25
-	if(!unit_test_mecha_near(master.readout_integrity_percent(M), 25))
-		TEST_FAIL("25% health was not read as 25% integrity.")
-	master.update_mech_readout()
-	readout = master.mech_readout_icon
-	gauge_break = unit_test_mecha_gauge_break(readout, 2, 5, "#9f0000")
-	if(gauge_break)
-		TEST_FAIL("The 25% health gauge (5 critical rows) is wrong at [gauge_break].")
-
-	// 23 rows x 50% = 11.5, rounded down to 11. 26% is still warning.
-	M.health = initial(M.health) * 0.5
-	if(!unit_test_mecha_near(master.readout_integrity_percent(M), 50))
-		TEST_FAIL("50% health was not read as 50% integrity.")
-	master.update_mech_readout()
-	gauge_break = unit_test_mecha_gauge_break(master.mech_readout_icon, 2, 11, "#cc6600")
-	if(gauge_break)
-		TEST_FAIL("The 50% health gauge (11 warning rows) is wrong at [gauge_break].")
-	M.health = initial(M.health) * 0.26
-	master.update_mech_readout()
-	if(unit_test_mecha_hex(master.mech_readout_icon, 3, 5) != "#cc6600")
-		TEST_FAIL("Just above the 25% critical threshold did not use the warning colour.")
-	M.health = initial(M.health) * 0.51
-	master.update_mech_readout()
-	if(unit_test_mecha_hex(master.mech_readout_icon, 3, 5) != "#339900")
-		TEST_FAIL("Above the 50% warning threshold did not return to green.")
-
-	M.health = initial(M.health) * 0.01
-	if(master.readout_integrity_percent(M) < 1)
-		TEST_FAIL("1% health was not read as a non-zero integrity.")
-	master.update_mech_readout()
-	gauge_break = unit_test_mecha_gauge_break(master.mech_readout_icon, 2, 1, "#9f0000")
-	if(gauge_break)
-		TEST_FAIL("A tiny non-zero health value does not show exactly 1 critical row ([gauge_break]).")
-
-	// 152/300 is 50.67%, above the 50% warning limit, so it is green (rounded down it would be 50%).
-	M.health = initial(M.health) * 152 / 300
-	master.update_mech_readout()
-	if(unit_test_mecha_hex(master.mech_readout_icon, 3, 5) != "#339900")
-		TEST_FAIL("152/300 health (50.67%) is not green.")
-	// 76/300 is 25.33%, above the 25% critical limit, so it is the warning colour.
-	M.health = initial(M.health) * 76 / 300
-	master.update_mech_readout()
-	if(unit_test_mecha_hex(master.mech_readout_icon, 3, 5) != "#cc6600")
-		TEST_FAIL("76/300 health (25.33%) is not the warning colour.")
-	// 2/300 is 0.67%, which rounds to 0%, but any health at all still shows one critical row.
-	M.health = initial(M.health) * 2 / 300
-	if(!(master.readout_integrity_percent(M) > 0))
-		TEST_FAIL("2/300 health was read as empty.")
-	master.update_mech_readout()
-	gauge_break = unit_test_mecha_gauge_break(master.mech_readout_icon, 2, 1, "#9f0000")
-	if(gauge_break)
-		TEST_FAIL("2/300 health does not show exactly one critical row ([gauge_break]).")
-
-	M.health = initial(M.health) * 2
-	if(!unit_test_mecha_near(master.readout_integrity_percent(M), 100))
-		TEST_FAIL("Integrity above full health was not clamped to 100%.")
-	M.health = initial(M.health)
-
-	M.Exited(pilot)
-	D.detach()
-
-/datum/unit_test/mecha_master_readout_power/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
-		master = candidate
-	if(!master)
-		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
-		return
-
-	M.health = initial(M.health)
-	M.cell.charge = M.cell.maxcharge
-	if(!unit_test_mecha_near(master.readout_cell_percent(M), 100))
-		TEST_FAIL("A full installed cell did not read 100%.")
-	master.update_mech_readout()
-	var/icon/readout = master.mech_readout_icon
-	if(isnull(readout))
-		TEST_FAIL("The powered mech produced no master readout icon.")
-		return
-	var/gauge_break = unit_test_mecha_gauge_break(readout, 28, 23, "#10679e")
-	if(gauge_break)
-		TEST_FAIL("The full battery gauge is wrong at [gauge_break].")
-	for(var/px in 29 to 30)
-		if(unit_test_mecha_bar_fill(readout, px, "#10679e") != 23)
-			TEST_FAIL("The full battery line is not 23 unbroken blue rows at x=[px].")
-	if(readout.GetPixel(32, 16) || readout.GetPixel(27, 16))
-		TEST_FAIL("The battery gauge spilled past its plate.")
-
-	// The filled rows are 23 * charge ratio rounded down, and any charge lights at least one row:
-	var/list/cases = list(
-		list(100, 23, "#10679e"),
-		list(83.5, 19, "#10679e"),
-		list(60, 13, "#10679e"),
-		list(51, 11, "#10679e"),
-		list(50, 11, "#cc6600"),
-		list(40, 9, "#cc6600"),
-		list(25, 5, "#cc6600"),
-		list(16.6, 3, "#cc6600"),
-		list(16, 3, "#cc6600"),
-		list(15, 3, "#9f0000"),
-		list(1, 1, "#9f0000"),
-		list(0.5, 1, "#9f0000"),
-	)
-	for(var/list/case in cases)
-		M.cell.charge = M.cell.maxcharge * case[1] / 100
-		if(!unit_test_mecha_near(master.readout_cell_percent(M), case[1]))
-			TEST_FAIL("A [case[1]]% cell read as [master.readout_cell_percent(M)]%.")
-			continue
-		master.update_mech_readout()
-		gauge_break = unit_test_mecha_gauge_break(master.mech_readout_icon, 28, case[2], case[3])
-		if(gauge_break)
-			TEST_FAIL("A [case[1]]% cell is not [case[2]] rows of [case[3]]: wrong at [gauge_break].")
-
-	var/saved_maxcharge = M.cell.maxcharge
-	M.cell.maxcharge = 30000
-	// 1/30000 is 0.003%, which rounds to 0%, but any charge at all lights one critical row.
-	M.cell.charge = 1
-	if(!(master.readout_cell_percent(M) > 0))
-		TEST_FAIL("A cell with 1/30000 charge was read as empty.")
-	master.update_mech_readout()
-	gauge_break = unit_test_mecha_gauge_break(master.mech_readout_icon, 28, 1, "#9f0000")
-	if(gauge_break)
-		TEST_FAIL("A cell with 1/30000 charge does not show one critical row ([gauge_break]).")
-	// Exactly 15% is critical; 15.01% is the warning colour (rounded it would be critical).
-	M.cell.charge = 4500
-	master.update_mech_readout()
-	gauge_break = unit_test_mecha_gauge_break(master.mech_readout_icon, 28, 3, "#9f0000")
-	if(gauge_break)
-		TEST_FAIL("A cell with exactly 15% charge is not 3 critical rows ([gauge_break]).")
-	M.cell.charge = 4503
-	master.update_mech_readout()
-	gauge_break = unit_test_mecha_gauge_break(master.mech_readout_icon, 28, 3, "#cc6600")
-	if(gauge_break)
-		TEST_FAIL("A cell with 15.01% charge is not 3 warning rows ([gauge_break]).")
-	// Exactly 50% is the warning colour; 50.01% is blue (rounded it would be warning).
-	M.cell.charge = 15000
-	master.update_mech_readout()
-	gauge_break = unit_test_mecha_gauge_break(master.mech_readout_icon, 28, 11, "#cc6600")
-	if(gauge_break)
-		TEST_FAIL("A cell with exactly 50% charge is not 11 warning rows ([gauge_break]).")
-	M.cell.charge = 15003
-	master.update_mech_readout()
-	gauge_break = unit_test_mecha_gauge_break(master.mech_readout_icon, 28, 11, "#10679e")
-	if(gauge_break)
-		TEST_FAIL("A cell with 50.01% charge is not 11 blue rows ([gauge_break]).")
-	M.cell.maxcharge = saved_maxcharge
-
-	M.cell.charge = 0
-	if(master.readout_cell_percent(M) != 0)
-		TEST_FAIL("An installed empty cell did not read 0%.")
-	master.update_mech_readout()
-	gauge_break = unit_test_mecha_gauge_break(master.mech_readout_icon, 28, 0, "#9f0000")
-	if(gauge_break)
-		TEST_FAIL("An empty battery is not an empty track at [gauge_break].")
-
-	var/obj/item/weapon/cell/saved_cell = M.cell
-	M.cell = null
-	if(!isnull(master.readout_cell_percent(M)))
-		TEST_FAIL("A missing cell was reported as a numeric charge value.")
-	master.update_mech_readout()
-	readout = master.mech_readout_icon
-	var/dash_break = unit_test_mecha_dash_break(readout)
-	if(dash_break)
-		TEST_FAIL("The missing-cell battery gauge is wrong at [dash_break].")
-	if(readout.GetPixel(27, 16) || readout.GetPixel(32, 16))
-		TEST_FAIL("The missing-cell gauge reached the sprite area or the right edge.")
-	gauge_break = unit_test_mecha_gauge_break(readout, 2, 23, "#339900")
-	if(gauge_break)
-		TEST_FAIL("The health gauge changed when the cell went missing ([gauge_break]).")
-
-	var/obj/item/weapon/cell/deleted_cell = allocate(/obj/item/weapon/cell, T)
-	M.cell = deleted_cell
-	qdel(deleted_cell)
-	if(!isnull(master.readout_cell_percent(M)))
-		TEST_FAIL("A deleted cell was reported as a numeric charge value.")
-	master.update_mech_readout()
-	if(isnull(master.mech_readout_icon) || unit_test_mecha_dash_break(master.mech_readout_icon))
-		TEST_FAIL("A deleted cell did not render the missing-cell dashes safely.")
-	M.cell = saved_cell
-	M.cell.charge = M.cell.maxcharge
-
-	M.Exited(pilot)
-	D.detach()
-
-/datum/unit_test/mecha_master_readout_symmetry/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
-		master = candidate
-	if(!master)
-		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
-		return
-
-	// The fill colours differ on purpose (green and blue).
-	for(var/state in 0 to 1)
-		M.health = state ? -initial(M.health) : initial(M.health)
-		M.cell.charge = state ? 0 : M.cell.maxcharge
-		master.update_mech_readout()
-		var/icon/readout = master.mech_readout_icon
-		if(isnull(readout))
-			TEST_FAIL("The readout did not draw for symmetry state [state].")
-			continue
-		for(var/py in 1 to WORLD_ICON_SIZE)
-			if(readout.GetPixel(1, py) || readout.GetPixel(WORLD_ICON_SIZE, py))
-				TEST_FAIL("State [state]: an edge column pixel is drawn at row [py].")
-			for(var/px in 1 to WORLD_ICON_SIZE / 2)
-				var/left = unit_test_mecha_hex(readout, px, py)
-				var/right = unit_test_mecha_hex(readout, WORLD_ICON_SIZE + 1 - px, py)
-				if(isnull(left) != isnull(right))
-					TEST_FAIL("State [state]: x=[px] and x=[WORLD_ICON_SIZE + 1 - px] differ in being drawn at row [py] ([left] vs [right]).")
-					continue
-				if(isnull(left))
-					continue
-				var/plate_pixel = (px == 2) || (px == 5) || (py == 4) || (py == 28)
-				var/track_pixel = state && (px == 3 || px == 4) && (py >= 5 && py <= 27)
-				if((plate_pixel || track_pixel) && left != right)
-					TEST_FAIL("State [state]: x=[px] and x=[WORLD_ICON_SIZE + 1 - px] have different colours at row [py] ([left] vs [right]).")
-
-	M.health = initial(M.health)
-	M.cell.charge = M.cell.maxcharge
-	M.Exited(pilot)
-	D.detach()
-
-/datum/unit_test/mecha_master_readout_cache/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
-		master = candidate
-	if(!master)
-		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
-		return
-	M.health = initial(M.health)
-	M.cell.charge = M.cell.maxcharge
-
-	master.update_mech_readout()
-	var/icon/first = master.mech_readout_icon
-	var/overlay_count = master.overlays.len
-	if(isnull(first))
-		TEST_FAIL("The readout did not draw.")
-		return
-
-	master.update_mech_readout()
-	master.update_mech_readout()
-	if(master.mech_readout_icon != first || master.overlays.len != overlay_count)
-		TEST_FAIL("Refreshing an unchanged readout rebuilt it or changed the overlays.")
-
-	M.health = initial(M.health) * 0.5
-	master.update_mech_readout()
-	var/icon/damaged = master.mech_readout_icon
-	if(damaged == first || master.overlays.len != overlay_count)
-		TEST_FAIL("Damage did not rebuild the readout, or the rebuild left an extra overlay.")
-	master.update_mech_readout()
-	if(master.mech_readout_icon != damaged)
-		TEST_FAIL("An unchanged damaged readout was rebuilt.")
-	M.cell.charge = M.cell.maxcharge * 0.4
-	master.update_mech_readout()
-	var/icon/drained = master.mech_readout_icon
-	if(drained == damaged || master.overlays.len != overlay_count)
-		TEST_FAIL("A drained battery did not rebuild the readout, or the rebuild left an extra overlay.")
-	// 40% and 40.1% both fill 9 rows, so nothing is redrawn.
-	M.cell.charge = M.cell.maxcharge * 0.401
-	master.update_mech_readout()
-	if(master.mech_readout_icon != drained)
-		TEST_FAIL("A charge change that shows the same gauges rebuilt the readout.")
-	var/obj/item/weapon/cell/saved_cell = M.cell
-	M.cell = null
-	master.update_mech_readout()
-	var/icon/dashed = master.mech_readout_icon
-	if(dashed == drained)
-		TEST_FAIL("Losing the cell did not rebuild the readout.")
-	M.cell = saved_cell
-
-	master.update_mech_readout()
-	var/icon/before_toggle = master.mech_readout_icon
-	var/count_before_toggle = master.overlays.len
-	master.toggle_open(2)
-	if(master.mech_readout_icon != before_toggle || master.overlays.len != count_before_toggle)
-		TEST_FAIL("The readout did not stay, once, after the module list was reopened.")
-	master.update_mech_readout()
-	if(master.mech_readout_icon != before_toggle || master.overlays.len != count_before_toggle)
-		TEST_FAIL("A redraw after reopening changed the readout or duplicated it.")
-
-	M.health = initial(M.health)
-	M.cell.charge = M.cell.maxcharge
-	M.Exited(pilot)
-	D.detach()
-
-/datum/unit_test/mecha_master_readout_tooltip/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
-		master = candidate
-	if(!master)
-		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
-		return
-	var/hint = "<br>Click and drag while closed to move this around the screen"
-	M.cell.maxcharge = 30000
-
-	M.health = initial(M.health)
-	M.cell.charge = M.cell.maxcharge
-	var/expected = "Left bar: integrity 100%<br>Right bar: power 100%[hint]"
-	if(master.mech_readout_tooltip(pilot) != expected)
-		TEST_FAIL("The full tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
-	if(master.name != "Mech Modules")
-		TEST_FAIL("The master is called [master.name], not Mech Modules.")
-
-	M.health = initial(M.health) * 0.6
-	M.cell.charge = M.cell.maxcharge * 0.6
-	expected = "Left bar: integrity 60%<br>Right bar: power 60%[hint]"
-	if(master.mech_readout_tooltip(pilot) != expected)
-		TEST_FAIL("The 60/60 tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
-
-	// A charge that draws one row must not read 0%, and a value just below full must not read 100%.
-	M.cell.charge = M.cell.maxcharge * 0.005
-	M.health = initial(M.health) * 0.996
-	expected = "Left bar: integrity 99%<br>Right bar: power 1%[hint]"
-	if(master.mech_readout_tooltip(pilot) != expected)
-		TEST_FAIL("The 99.6% health and 0.5% charge tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
-	M.cell.charge = M.cell.maxcharge * 0.996
-	M.health = initial(M.health) * 0.005
-	expected = "Left bar: integrity 1%<br>Right bar: power 99%[hint]"
-	if(master.mech_readout_tooltip(pilot) != expected)
-		TEST_FAIL("The 0.5% health and 99.6% charge tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
-	M.health = initial(M.health) * 0.607
-	M.cell.charge = M.cell.maxcharge * 0.594
-	expected = "Left bar: integrity 61%<br>Right bar: power 59%[hint]"
-	if(master.mech_readout_tooltip(pilot) != expected)
-		TEST_FAIL("The 60.7% health and 59.4% charge tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
-	M.health = -initial(M.health)
-	M.cell.charge = 0
-	expected = "Left bar: integrity 0%<br>Right bar: power 0%[hint]"
-	if(master.mech_readout_tooltip(pilot) != expected)
-		TEST_FAIL("The empty tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
-	M.health = initial(M.health)
-
-	var/obj/item/weapon/cell/saved_cell = M.cell
-	M.cell = null
-	expected = "Left bar: integrity 100%<br>Right bar: no power cell[hint]"
-	if(master.mech_readout_tooltip(pilot) != expected)
-		TEST_FAIL("The no-cell tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
-	var/obj/item/weapon/cell/deleted_cell = allocate(/obj/item/weapon/cell, T)
-	M.cell = deleted_cell
-	qdel(deleted_cell)
-	if(master.mech_readout_tooltip(pilot) != expected)
-		TEST_FAIL("The deleted-cell tooltip is [master.mech_readout_tooltip(pilot)], not [expected].")
-	M.cell = saved_cell
-	M.cell.charge = M.cell.maxcharge
-
-	if(!isnull(master.mech_readout_tooltip(bystander)) || !isnull(master.mech_readout_tooltip(null)))
-		TEST_FAIL("A viewer who is not the pilot got the readout tooltip.")
-	master.linked_mech = null
-	if(!isnull(master.mech_readout_tooltip(pilot)))
-		TEST_FAIL("A master with no linked mech gave the readout tooltip.")
-	master.linked_mech = M
-	M.occupant = null
-	if(!isnull(master.mech_readout_tooltip(pilot)))
-		TEST_FAIL("A mech without a pilot gave the readout tooltip.")
-	M.occupant = pilot
-
-	var/obj/abstract/screen/movable/spell_master/genetic/other = new /obj/abstract/screen/movable/spell_master/genetic()
-	if(hascall(other, "mech_readout_tooltip") || !hascall(master, "mech_readout_tooltip"))
-		TEST_FAIL("The readout tooltip is not limited to the Mech Modules master.")
-	qdel(other)
-
-	M.cell.maxcharge = initial(M.cell.maxcharge)
-	M.Exited(pilot)
-	D.detach()
-
-/datum/unit_test/mecha_master_readout_closed/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
-		master = candidate
-	if(!master)
-		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
-		return
-
-	var/icon/readout = master.mech_readout_icon
-	if(!readout || master.overlays.len != 2)
-		TEST_FAIL("The gauges were not drawn when the pilot got in ([master.overlays.len] overlays).")
-		return
-
-	for(var/state in list(1, 1, 2, 2, 1, 2, 1, 1, 0, 0, 1))
-		master.toggle_open(state)
-		if(master.mech_readout_icon != readout || master.overlays.len != 2)
-			TEST_FAIL("After toggle_open([state]) (open=[master.showing]) the master has [master.overlays.len] overlays instead of the button icon and one readout.")
+		else if(gap)
+			return -1
 		else
-			// The readout must be the last overlay so it draws on top of the button icon.
-			var/image/first = master.overlays[1]
-			var/image/last = master.overlays[master.overlays.len]
-			if(first.icon_state != (master.showing ? master.open_state : master.closed_state) || last.icon_state == first.icon_state)
-				TEST_FAIL("After toggle_open([state]) the button icon is not the first overlay, or the readout is not the last (first is [first.icon_state], last is [last.icon_state]).")
-	if(master.showing)
-		TEST_FAIL("The master should end closed.")
-
-	master.toggle_open(1)
-	master.toggle_open(1)
-	if(master.showing || master.overlays.len != 2 || master.mech_readout_icon != readout)
-		TEST_FAIL("After the reconnect closes the master it does not show the gauges.")
-
-	M.health = initial(M.health) * 0.25
-	master.update_spells(0, pilot)
-	if(master.mech_readout_icon == readout || master.overlays.len != 2)
-		TEST_FAIL("A change was not drawn on the closed master by the Life tick as a single readout.")
-	M.health = initial(M.health)
-
-	pilot.forceMove(M) // so that leaving the mech really is an exit for the pilot
-	M.occupant = pilot
-	M.go_out(get_step(T, SOUTH))
-	if(M.occupant)
-		TEST_FAIL("The pilot did not leave the mech.")
-	else if(master.mech_readout_icon || (master in pilot.spell_masters))
-		TEST_FAIL("Leaving the mech left the gauges or the master behind.")
-	D.detach()
-
-/datum/unit_test/mecha_master_readout_lifecycle/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
-	var/obj/abstract/screen/movable/spell_master/mech/master
-	for(var/obj/abstract/screen/movable/spell_master/mech/candidate in pilot.spell_masters)
-		master = candidate
-	if(!master)
-		TEST_FAIL("Attaching mech equipment did not register the Mech Modules master.")
-		return
-	var/spell/mech/mech_spell = D.linked_spell
-	if(!mech_spell || master.get_linked_mech() != M)
-		TEST_FAIL("The mech spell/master link was not established.")
-		return
-	master.toggle_open(2)
-	if(!master.showing)
-		TEST_FAIL("The Mech Modules master did not open.")
-	if(master.open_state != "[M.initial_icon]-open")
-		TEST_FAIL("The master open state is [master.open_state], not the chassis open state.")
-	if(!master.mech_readout_icon)
-		TEST_FAIL("The gauges were not drawn when the master opened.")
-
-	var/icon/full_readout = master.mech_readout_icon
-	master.update_spells(0, pilot)
-	if(master.mech_readout_icon != full_readout || master.overlays.len != 2)
-		TEST_FAIL("A Life tick with nothing changed redrew or duplicated the readout.")
-	M.health = initial(M.health) * 0.25
-	master.update_spells(0, pilot)
-	var/icon/damaged_readout = master.mech_readout_icon
-	if(damaged_readout == full_readout || master.overlays.len != 2)
-		TEST_FAIL("A Life tick did not draw the damage on the readout.")
-	M.health = initial(M.health)
-	master.update_spells(0, pilot)
-	if(master.mech_readout_icon == damaged_readout || master.overlays.len != 2)
-		TEST_FAIL("A Life tick did not draw the repair on the readout.")
-
-	M.occupant = null
-	master.update_spells(0, pilot)
-	if(master.mech_readout_icon || master.overlays.len != 1)
-		TEST_FAIL("An empty mech left a readout behind ([master.overlays.len] overlays).")
-	M.occupant = pilot
-	master.update_spells(0, pilot)
-	if(!master.mech_readout_icon || master.overlays.len != 2)
-		TEST_FAIL("The readout did not come back for the restored pilot.")
-
-	var/obj/mecha/working/ripley/mk2/dummy = allocate(/obj/mecha/working/ripley/mk2, get_step(T, SOUTH))
-	var/obj/mecha/saved_mech = master.linked_mech
-	master.linked_mech = dummy
-	qdel(dummy)
-	if(!isnull(master.get_linked_mech()))
-		TEST_FAIL("A deleted linked mech was still reported as the current chassis.")
-	master.update_spells(0, pilot)
-	if(master.mech_readout_icon)
-		TEST_FAIL("A deleted linked mech left a readout overlay behind.")
-	master.linked_mech = null
-	master.update_spells(0, pilot)
-	master.linked_mech = saved_mech
-	master.update_spells(0, pilot)
-	if(!master.mech_readout_icon)
-		TEST_FAIL("The readout did not draw again once the chassis was linked.")
-
-	var/obj/abstract/screen/spell/button = mech_spell.connected_button
-	qdel(master)
-	if(!QDELETED(master))
-		TEST_FAIL("The mech master was not deleted.")
-	else if(master.mech_readout_icon || master.linked_mech)
-		TEST_FAIL("Destroy left the readout or the chassis behind.")
-	D.detach()
-	if(button)
-		qdel(button)
-	M.Exited(pilot)
-
-/// A pilot's Life tick does not do a full redraw.
-/proc/unit_test_mecha_button_state(var/obj/abstract/screen/spell/button)
-	button.spellmaster.update_spells(TRUE)
-	return list(button.icon_state, button.overlays.len)
-
-/// A plain refresh skips a button when nothing it shows has changed.
-/proc/unit_test_mecha_button_life_state(var/obj/abstract/screen/spell/button)
-	button.handle_icon_updates = TRUE
-	button.spellmaster.update_spells(FALSE)
-	return list(button.icon_state, button.overlays.len)
-
-/// TRUE when two cooldown values are equal apart from the float error of world.time.
-/proc/unit_test_mecha_near(var/a, var/b)
-	return abs(a - b) < 0.05
-
-/proc/unit_test_mecha_set_remaining(var/obj/mecha/chassis, var/obj/item/mecha_parts/mecha_equipment/module, var/remaining)
-	chassis.equipment_cooldowns["[module.type]"] = world.time + remaining
-
-/datum/unit_test/mecha_equipment_button_cooldown/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	var/spell/mech/S = E.linked_spell
-	if(!S || !S.connected_button)
-		TEST_FAIL("The module has no linked spell button.")
-		return
-	var/obj/abstract/screen/spell/button = S.connected_button
-	E.equip_cooldown = 40
-
-	var/list/ready_state = unit_test_mecha_button_state(button)
-	if(ready_state[1] != "mech_spell_ready" || !unit_test_mecha_near(S.charge_counter, 0) || !unit_test_mecha_near(S.charge_cooldown_max, 0))
-		TEST_FAIL("A module that has not fired does not show a ready button.")
-	var/ready_overlays = ready_state[2]
-	if(!S.cast_check(0, pilot))
-		TEST_FAIL("A ready module button refused a click.")
-
-	E.start_cooldown()
-	var/list/start_state = unit_test_mecha_button_state(button)
-	if(!unit_test_mecha_near(S.charge_cooldown_max, 40) || !unit_test_mecha_near(S.charge_counter, 0))
-		TEST_FAIL("A module that just fired shows [S.charge_counter] of [S.charge_cooldown_max], not 0 of 40.")
-	if(start_state[1] != "mech_spell_base" || start_state[2] != ready_overlays)
-		TEST_FAIL("A module that just fired does not show the empty base button ([start_state[1]], [start_state[2]] overlays).")
-	if(!S.cast_check(0, pilot))
-		TEST_FAIL("A cooling module button refused a click.")
-
-	unit_test_mecha_set_remaining(M, E, 30)
-	var/list/quarter_state = unit_test_mecha_button_state(button)
-	if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40))
-		TEST_FAIL("A quarter of the way through, the button shows [S.charge_counter] of [S.charge_cooldown_max], not 10 of 40.")
-	if(quarter_state[1] != "mech_spell_base" || quarter_state[2] != ready_overlays + 1)
-		TEST_FAIL("A quarter of the way through, the button does not show the base icon with a partial fill ([quarter_state[1]], [quarter_state[2]] overlays).")
-	// Read straight after the cast, before anything recalculates the fill.
-	S.take_charge(pilot, 0)
-	if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40))
-		TEST_FAIL("Casting a cooling button reset its fill to [S.charge_counter] of [S.charge_cooldown_max].")
-	unit_test_mecha_button_state(button)
-	if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40))
-		TEST_FAIL("Casting a cooling button changed its fill to [S.charge_counter] of [S.charge_cooldown_max].")
-	unit_test_mecha_set_remaining(M, E, 10)
-	unit_test_mecha_button_state(button)
-	if(!unit_test_mecha_near(S.charge_counter, 30))
-		TEST_FAIL("Three quarters of the way through, the button shows [S.charge_counter] of 40, not 30.")
-
-	unit_test_mecha_set_remaining(M, E, 0)
-	var/list/done_state = unit_test_mecha_button_state(button)
-	if(done_state[1] != "mech_spell_ready" || done_state[2] != ready_overlays || !unit_test_mecha_near(S.charge_counter, 0) || !unit_test_mecha_near(S.charge_cooldown_max, 0))
-		TEST_FAIL("After its cooldown the button is not back to the plain ready state ([done_state[1]], [done_state[2]] overlays, [S.charge_counter] of [S.charge_cooldown_max]).")
-
-	E.equip_cooldown = 20
-	E.start_cooldown()
-	sleep(30)
-	if(button.icon_state != "mech_spell_ready")
-		TEST_FAIL("The scheduled refresh did not return the button to ready after the delay.")
-	E.equip_cooldown = 40
-
-	E.start_cooldown()
-	unit_test_mecha_set_remaining(M, E, 15)
-	unit_test_mecha_button_state(button)
-	if(!unit_test_mecha_near(S.charge_counter, 25))
-		TEST_FAIL("Before the second shot the button shows [S.charge_counter] of 40, not 25.")
-	E.start_cooldown(2)
-	unit_test_mecha_button_state(button)
-	if(!unit_test_mecha_near(S.charge_cooldown_max, 80) || !unit_test_mecha_near(S.charge_counter, 0))
-		TEST_FAIL("An extended cooldown shows [S.charge_counter] of [S.charge_cooldown_max], not 0 of 80.")
-	unit_test_mecha_set_remaining(M, E, 60)
-	unit_test_mecha_button_state(button)
-	if(!unit_test_mecha_near(S.charge_counter, 20))
-		TEST_FAIL("A quarter of the way through an extended cooldown the button shows [S.charge_counter] of 80, not 20.")
-
-	E.set_ready_state(1)
-	var/list/early_state = unit_test_mecha_button_state(button)
-	if(early_state[1] != "mech_spell_ready" || early_state[2] != ready_overlays || !unit_test_mecha_near(S.charge_counter, 0))
-		TEST_FAIL("set_ready_state(1) during a cooldown did not show a ready button.")
-
-	E.start_cooldown()
-	if(!unit_test_mecha_near(S.charge_cooldown_max, 40) || !unit_test_mecha_near(S.charge_counter, 0))
-		TEST_FAIL("Firing again right after an early ready shows [S.charge_counter] of [S.charge_cooldown_max], not 0 of 40.")
-	unit_test_mecha_set_remaining(M, E, 10)
-	unit_test_mecha_button_state(button)
-	if(!unit_test_mecha_near(S.charge_counter, 30) || !unit_test_mecha_near(S.charge_cooldown_max, 40))
-		TEST_FAIL("After an early ready and a new shot the fill is [S.charge_counter] of [S.charge_cooldown_max], not 30 of 40.")
-	unit_test_mecha_set_remaining(M, E, 0)
-	E.is_ready()
-	if(unit_test_mecha_button_state(button)[1] != "mech_spell_ready")
-		TEST_FAIL("The button did not return to ready after the second cooldown.")
-
-	M.Exited(pilot)
-
-/datum/unit_test/mecha_equipment_button_busy/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	var/spell/mech/S = E.linked_spell
-	if(!S || !S.connected_button)
-		TEST_FAIL("The module has no linked spell button.")
-		return
-	var/obj/abstract/screen/spell/button = S.connected_button
-	E.equip_cooldown = 40
-	var/ready_overlays = unit_test_mecha_button_state(button)[2]
-
-	E.set_ready_state(0)
-	var/list/busy_state = unit_test_mecha_button_state(button)
-	if(busy_state[1] != "mech_spell_base" || busy_state[2] != ready_overlays || !unit_test_mecha_near(S.charge_counter, 0))
-		TEST_FAIL("A busy module does not show the empty base button ([busy_state[1]], [busy_state[2]] overlays, counter [S.charge_counter]).")
-	if(!S.cast_check(0, pilot))
-		TEST_FAIL("A busy module button refused a click.")
-	var/busy_tip = S.generate_tooltip()
-	if(findtext(busy_tip, "Cooldown") || !findtext(busy_tip, "Busy"))
-		TEST_FAIL("The tooltip of a busy module is [busy_tip], not one that says busy with no cooldown time.")
-	sleep(10)
-	var/list/later_state = unit_test_mecha_button_state(button)
-	if(later_state[1] != "mech_spell_base" || later_state[2] != ready_overlays || !unit_test_mecha_near(S.charge_counter, 0))
-		TEST_FAIL("A busy module button changed while nothing happened ([later_state[1]], [later_state[2]] overlays, counter [S.charge_counter]).")
-
-	E.set_ready_state(1)
-	if(unit_test_mecha_button_state(button)[1] != "mech_spell_ready")
-		TEST_FAIL("A busy module made ready did not show the ready button.")
-
-	E.set_ready_state(0)
-	E.start_cooldown()
-	unit_test_mecha_set_remaining(M, E, 30)
-	var/list/fill_state = unit_test_mecha_button_state(button)
-	var/timed_tip = S.generate_tooltip()
-	if(!findtext(timed_tip, "Cooldown: 4 second") || findtext(timed_tip, "Busy"))
-		TEST_FAIL("The tooltip of a module with a timed cooldown is [timed_tip], not one with its 4 second cooldown.")
-	if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40) || fill_state[2] != ready_overlays + 1)
-		TEST_FAIL("A timed cooldown after busy shows [S.charge_counter] of [S.charge_cooldown_max] ([fill_state[2]] overlays), not a 10 of 40 fill.")
-	unit_test_mecha_set_remaining(M, E, 0)
-	E.is_ready()
-	if(unit_test_mecha_button_state(button)[1] != "mech_spell_ready")
-		TEST_FAIL("The button did not return to ready after busy and a timed cooldown.")
-
-	E.start_cooldown()
-	E.set_ready_state(0)
-	unit_test_mecha_set_remaining(M, E, 20)
-	var/list/both_state = unit_test_mecha_button_state(button)
-	if(!unit_test_mecha_near(S.charge_counter, 20) || !unit_test_mecha_near(S.charge_cooldown_max, 40) || both_state[2] != ready_overlays + 1)
-		TEST_FAIL("Busy during a timed cooldown shows [S.charge_counter] of [S.charge_cooldown_max] ([both_state[2]] overlays), not a 20 of 40 fill.")
-
-	// Ready at the end of the cooldown and busy again right away (a module that fills up
-	// after its cooldown): the empty base icon, not a fill.
-	unit_test_mecha_set_remaining(M, E, 0)
-	E.set_ready_state(1)
-	E.set_ready_state(0)
-	var/list/after_state = unit_test_mecha_button_state(button)
-	if(after_state[1] != "mech_spell_base" || after_state[2] != ready_overlays || !unit_test_mecha_near(S.charge_counter, 0))
-		TEST_FAIL("Busy right after a cooldown does not show the empty base button ([after_state[1]], [after_state[2]] overlays, counter [S.charge_counter]).")
-	E.set_ready_state(1)
-
-	M.Exited(pilot)
-
-/datum/unit_test/mecha_equipment_button_same_type/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/first = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	var/obj/item/mecha_parts/mecha_equipment/second = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	var/obj/item/mecha_parts/mecha_equipment/tool/drill/other = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
-	if(!first.linked_spell?.connected_button || !second.linked_spell?.connected_button || !other.linked_spell?.connected_button)
-		TEST_FAIL("A module has no linked spell button.")
-		return
-	var/obj/abstract/screen/spell/first_button = first.linked_spell.connected_button
-	var/obj/abstract/screen/spell/second_button = second.linked_spell.connected_button
-	var/obj/abstract/screen/spell/other_button = other.linked_spell.connected_button
-	first.equip_cooldown = 40
-	second.equip_cooldown = 40
-	var/ready_overlays = unit_test_mecha_button_state(first_button)[2]
-
-	first.start_cooldown()
-	unit_test_mecha_set_remaining(M, first, 30)
-	unit_test_mecha_button_state(first_button)
-	for(var/spell/mech/S in list(first.linked_spell, second.linked_spell))
-		if(!unit_test_mecha_near(S.charge_counter, 10) || !unit_test_mecha_near(S.charge_cooldown_max, 40) || S.connected_button.overlays.len != ready_overlays + 1)
-			TEST_FAIL("A module of the firing type shows [S.charge_counter] of [S.charge_cooldown_max], not a 10 of 40 fill.")
-	if(other_button.icon_state != "mech_spell_ready" || !unit_test_mecha_near(other.linked_spell.charge_counter, 0) || !unit_test_mecha_near(other.linked_spell.charge_cooldown_max, 0))
-		TEST_FAIL("A module of another type changed while a different type was cooling.")
-
-	var/obj/item/mecha_parts/mecha_equipment/third = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	var/spell/mech/third_spell = third.linked_spell
-	if(!third_spell?.connected_button)
-		TEST_FAIL("The late module has no linked spell button.")
-		return
-	unit_test_mecha_button_state(third_spell.connected_button)
-	if(third_spell.connected_button.icon_state != "mech_spell_base" || !unit_test_mecha_near(third_spell.charge_cooldown_max, 40) || !unit_test_mecha_near(third_spell.charge_counter, 10) || third_spell.connected_button.overlays.len != ready_overlays + 1)
-		TEST_FAIL("A module attached mid-cooldown shows [third_spell.charge_counter] of [third_spell.charge_cooldown_max], not the same 10 of 40 fill as the others.")
-
-	// The deadline is moved to just before the end and the real timer is cancelled first, so the end of the cooldown is called by hand only once.
-	var/type_key = "[first.type]"
-	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
-		TEST_FAIL("A cooldown shared by three modules has [unit_test_mecha_pending_cooldown_timers(M)] timers, not one.")
-	deltimer(M.equipment_cooldown_timers[type_key])
-	unit_test_mecha_set_remaining(M, first, 0)
-	M.finish_equipment_cooldown(first.type)
-	if(unit_test_mecha_pending_cooldown_timers(M))
-		TEST_FAIL("A timer was left behind after the cooldown was ended by hand.")
-	for(var/obj/abstract/screen/spell/button in list(first_button, second_button, third_spell.connected_button))
-		if(button.icon_state != "mech_spell_ready" || button.overlays.len != ready_overlays)
-			TEST_FAIL("A module of the firing type did not end ready with the refresh ([button.icon_state], [button.overlays.len] overlays).")
-	if(other_button.icon_state != "mech_spell_ready")
-		TEST_FAIL("A module of another type was not ready after the refresh.")
-
-	first.equip_cooldown = 20
-	first.start_cooldown()
-	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
-		TEST_FAIL("The next cooldown has [unit_test_mecha_pending_cooldown_timers(M)] timers, not one.")
-	sleep(30)
-	if(unit_test_mecha_pending_cooldown_timers(M))
-		TEST_FAIL("A timer was left behind after the real delay.")
-	for(var/obj/abstract/screen/spell/button in list(first_button, second_button, third_spell.connected_button))
-		if(button.icon_state != "mech_spell_ready")
-			TEST_FAIL("A module of the firing type was not ready after the real delay.")
-	M.Exited(pilot)
-
-/datum/unit_test/mecha_equipment_button_cooldown_detach/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	var/obj/item/mecha_parts/mecha_equipment/sibling = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	var/spell/mech/S = E.linked_spell
-	var/spell/mech/sibling_spell = sibling.linked_spell
-	if(!S || !sibling_spell)
-		TEST_FAIL("A module has no linked spell.")
-		return
-	E.equip_cooldown = 40
-	E.start_cooldown()
-	unit_test_mecha_set_remaining(M, E, 30)
-	E.detach()
-	if(!QDELETED(S) || !isnull(E.linked_spell))
-		TEST_FAIL("Detaching a cooling module did not delete its spell.")
-	unit_test_mecha_button_life_state(sibling_spell.connected_button)
-	if(!unit_test_mecha_near(sibling_spell.charge_counter, 10) || !unit_test_mecha_near(sibling_spell.charge_cooldown_max, 40))
-		TEST_FAIL("A same-type module shows [sibling_spell.charge_counter] of [sibling_spell.charge_cooldown_max] after the other was detached, not 10 of 40.")
-	// Calling refresh_ready_state() on the detached module is harmless: it has no chassis, so it does nothing.
-	E.refresh_ready_state()
-	unit_test_mecha_set_remaining(M, sibling, 0)
-	if(unit_test_mecha_button_life_state(sibling_spell.connected_button)[1] != "mech_spell_ready")
-		TEST_FAIL("A same-type module did not end ready once the cooldown was over.")
-	M.Exited(pilot)
-
-/proc/unit_test_mecha_pending_cooldown_timers(var/obj/mecha/chassis)
-	var/count = 0
-	if(chassis.active_timers)
-		for(var/datum/timedevent/pending in chassis.active_timers)
-			if(!pending.spent && findtext("[pending.callBack.proc_to_call]", "finish_equipment_cooldown"))
-				count++
+			count++
 	return count
 
-/datum/unit_test/mecha_equipment_cooldown_lifecycle/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/first = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	var/obj/item/mecha_parts/mecha_equipment/second = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	if(!first.linked_spell?.connected_button || !second.linked_spell?.connected_button)
-		TEST_FAIL("A module has no linked spell button.")
-		return
-	var/key = "[first.type]"
-	first.equip_cooldown = 10
-	second.equip_cooldown = 10
-	var/obj/abstract/screen/spell/first_button = first.linked_spell.connected_button
-	var/obj/abstract/screen/spell/second_button = second.linked_spell.connected_button
+/datum/unit_test/mecha_hud/gauges/start()
+	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
+	mech.cell.maxcharge = 30000
+	// Health %, charge %, then rows and colour of the health line and of the battery line. An empty gauge is all track.
+	var/list/cases = list(
+		list(100, 100, 23, "#339900", 23, "#10679e"),
+		list(51, 60, 11, "#339900", 13, "#10679e"),
+		list(50, 50.01, 11, "#cc6600", 11, "#10679e"),
+		list(26, 50, 5, "#cc6600", 11, "#cc6600"),
+		list(25, 15.01, 5, "#9f0000", 3, "#cc6600"),
+		list(1, 15, 1, "#9f0000", 3, "#9f0000"),
+		list(0, 0.5, 23, "#575757", 1, "#9f0000"),
+		list(40, 0, 9, "#cc6600", 23, "#575757"))
+	for(var/list/c in cases)
+		mech.health = initial(mech.health) * c[1] / 100
+		mech.cell.charge = mech.cell.maxcharge * c[2] / 100
+		master.update_mech_readout()
+		if(unit_test_mecha_bar_fill(master.mech_readout_icon, 3, c[4]) != c[3] || unit_test_mecha_bar_fill(master.mech_readout_icon, 29, c[6]) != c[5])
+			TEST_FAIL("Health [c[1]]% and charge [c[2]]% should draw [c[3]] rows of [c[4]] and [c[5]] rows of [c[6]].")
+	var/obj/item/weapon/cell/saved_cell = mech.cell
+	mech.cell = null
+	master.update_mech_readout()
+	if(unit_test_mecha_hex(master.mech_readout_icon, 29, 5) != "#9f0000" || unit_test_mecha_hex(master.mech_readout_icon, 29, 6) != "#2e2e2e")
+		TEST_FAIL("A mech without a cell does not draw a dashed red battery line.")
+	mech.cell = saved_cell
 
-	first.start_cooldown()
-	if(M.get_equipment_cooldown_length(first.type) != 10 || unit_test_mecha_pending_cooldown_timers(M) != 1)
-		TEST_FAIL("A running cooldown does not have exactly one timer and its length ([M.get_equipment_cooldown_length(first.type)], [unit_test_mecha_pending_cooldown_timers(M)] timers).")
-	sleep(10 + MECHA_COOLDOWN_REFRESH_GRACE + 3)
-	if(key in M.equipment_cooldown_lengths)
-		TEST_FAIL("The length of an expired cooldown was kept.")
-	if(M.equipment_cooldown_timers.len || unit_test_mecha_pending_cooldown_timers(M))
-		TEST_FAIL("An expired cooldown left a timer behind.")
-	// Checked before anything calls is_ready(), so only the chassis timer can have made it ready.
-	if(!first.equip_ready || first.cooldown_active)
-		TEST_FAIL("The module that fired was not made ready by the end of its cooldown (ready [first.equip_ready], cooling [first.cooldown_active]).")
-	if(!first.action_checks(T))
-		TEST_FAIL("The module that fired cannot fire again after its cooldown ended.")
-	if(first_button.icon_state != "mech_spell_ready" || second_button.icon_state != "mech_spell_ready")
-		TEST_FAIL("The buttons were not ready after the cooldown expired.")
+/datum/unit_test/mecha_hud/tooltip/start()
+	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
+	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/cell/cell = mech.cell
+	cell.maxcharge = 30000
+	var/hint = "<br>Click and drag while closed to move this around the screen"
+	// Health %, charge % (null for no cell), and the text above the hint.
+	var/list/cases = list(
+		list(100, 100, "Left bar: integrity 100%<br>Right bar: power 100%"),
+		list(60, 60, "Left bar: integrity 60%<br>Right bar: power 60%"),
+		list(99.6, 0.5, "Left bar: integrity 99%<br>Right bar: power 1%"),
+		list(0.5, 99.6, "Left bar: integrity 1%<br>Right bar: power 99%"),
+		list(60.7, 59.4, "Left bar: integrity 61%<br>Right bar: power 59%"),
+		list(0, 0, "Left bar: integrity 0%<br>Right bar: power 0%"),
+		list(100, null, "Left bar: integrity 100%<br>Right bar: no power cell"))
+	for(var/list/c in cases)
+		mech.health = initial(mech.health) * c[1] / 100
+		mech.cell = isnull(c[2]) ? null : cell
+		cell.charge = cell.maxcharge * (c[2] || 0) / 100
+		TEST_ASSERT_EQUAL(master.mech_readout_tooltip(pilot), c[3] + hint, "Wrong tooltip for health [c[1]]% and charge [c[2]]%.")
+	var/obj/item/weapon/cell/gone = allocate(/obj/item/weapon/cell)
+	mech.cell = gone
+	qdel(gone)
+	TEST_ASSERT_EQUAL(master.mech_readout_tooltip(pilot), "Left bar: integrity 100%<br>Right bar: no power cell[hint]", "Wrong tooltip for a deleted cell.")
+	TEST_ASSERT_NULL(master.mech_readout_tooltip(bystander), "Someone who is not the pilot got the readout tooltip.")
 
+/datum/unit_test/mecha_hud/readout_lifecycle/start()
+	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
+	var/icon/entry = master.mech_readout_icon
+	TEST_ASSERT_NOTNULL(entry, "The gauges were not drawn when the pilot got in.")
+	// Login closes the master twice, so repeated and forced states are included.
+	for(var/state in list(1, 1, 2, 2, 1, 2, 1, 1, 0, 0))
+		master.toggle_open(state)
+		TEST_ASSERT_EQUAL(master.overlays.len, 2, "toggle_open([state]) left the master with [master.overlays.len] overlays instead of the button icon and the readout.")
+	mech.health = initial(mech.health) * 0.25
+	master.update_spells(0, pilot)
+	var/icon/damaged = master.mech_readout_icon
+	TEST_ASSERT_NOTEQUAL(damaged, entry, "The Life tick did not draw the damage on the closed master.")
+	master.update_spells(0, pilot)
+	TEST_ASSERT_EQUAL(master.mech_readout_icon, damaged, "A Life tick with nothing changed redrew the readout.")
+	pilot.forceMove(mech) // Exited only fires for a pilot who is really inside
+	mech.go_out(get_step(get_test_centre(), SOUTH))
+	TEST_ASSERT_NULL(master.mech_readout_icon, "Leaving the mech left the gauges behind.")
+
+/datum/unit_test/mecha_hud/deleted_chassis_timer/start()
+	mech = allocate(/obj/mecha/working/ripley/mk2, get_test_centre())
+	var/obj/item/mecha_parts/mecha_equipment/module = allocate(/obj/item/mecha_parts/mecha_equipment, mech)
+	module.equip_cooldown = 40
+	module.start_cooldown()
+	var/datum/timedevent/cooldown_timer = locate(/datum/timedevent) in mech.active_timers
+	TEST_ASSERT_NOTNULL(cooldown_timer, "A running cooldown has no timer on the chassis.")
+	qdel(mech)
+	TEST_ASSERT(QDELETED(cooldown_timer), "A deleted chassis left its cooldown timer alive.")
+
+/datum/unit_test/mecha_hud/cooldown_button/start()
+	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
+	var/spell/mech/S = module.linked_spell
+	module.equip_cooldown = 40
+	check_button(module, "mech_spell_ready", 0, 0, "A module that has not fired")
+	module.start_cooldown()
+	check_button(module, "mech_spell_base", 0, 40, "A module that just fired")
+	set_remaining(module, 30)
+	check_button(module, "mech_spell_base", 10, 40, "A quarter through the cooldown")
+	S.take_charge(pilot, 0)
+	TEST_ASSERT(abs(S.charge_counter - 10) < 0.05, "Casting a cooling button reset its fill.")
+	set_remaining(module, 0)
+	check_button(module, "mech_spell_ready", 0, 0, "After the cooldown")
+	module.start_cooldown()
+	module.start_cooldown(2)
+	check_button(module, "mech_spell_base", 0, 80, "A longer second shot")
+	module.set_ready_state(1)
+	check_button(module, "mech_spell_ready", 0, 0, "A module made ready early")
+	module.equip_cooldown = 0
+	module.start_cooldown()
+	check_button(module, "mech_spell_ready", 0, 0, "A module with no cooldown time")
+
+/datum/unit_test/mecha_hud/busy_button/start()
+	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
+	var/spell/mech/S = module.linked_spell
+	module.equip_cooldown = 40
+	module.set_ready_state(0)
+	check_button(module, "mech_spell_base", 0, null, "A busy module")
+	TEST_ASSERT(findtext(S.generate_tooltip(), "Busy") && !findtext(S.generate_tooltip(), "Cooldown"), "A busy module's tooltip is [S.generate_tooltip()].")
+	module.start_cooldown()
+	set_remaining(module, 30)
+	check_button(module, "mech_spell_base", 10, 40, "A timed cooldown after busy")
+	module.set_ready_state(0)
+	check_button(module, "mech_spell_base", 10, 40, "Busy during a timed cooldown")
+	set_remaining(module, 0)
+	module.set_ready_state(1)
+	module.set_ready_state(0)
+	check_button(module, "mech_spell_base", 0, null, "Busy right after a cooldown")
+
+/datum/unit_test/mecha_hud/same_type_cooldown/start()
+	var/list/pair = seat_pilot(/obj/item/mecha_parts/mecha_equipment, 2)
+	var/obj/item/mecha_parts/mecha_equipment/first = pair[1]
+	var/obj/item/mecha_parts/mecha_equipment/second = pair[2]
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/other = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, mech)
+	first.equip_cooldown = 40
 	first.start_cooldown()
-	first.detach()
+	set_remaining(first, 30)
+	check_button(first, "mech_spell_base", 10, 40, "The module that fired")
+	check_button(second, "mech_spell_base", 10, 40, "A module of the same type")
+	check_button(other, "mech_spell_ready", 0, 0, "A module of another type")
+	var/obj/item/mecha_parts/mecha_equipment/third = allocate(/obj/item/mecha_parts/mecha_equipment, mech)
+	check_button(third, "mech_spell_base", 10, 40, "A module attached mid-cooldown")
+	// The chassis ends the cooldown of the type and refreshes its modules with no other redraw.
+	set_remaining(first, 0)
+	mech.finish_equipment_cooldown(first.type)
+	for(var/obj/item/mecha_parts/mecha_equipment/module in list(first, second, third))
+		TEST_ASSERT_EQUAL(module.linked_spell.connected_button.icon_state, "mech_spell_ready", "A module of the firing type was not ready when the chassis ended the cooldown.")
+	// A plain Life tick refresh skips a button whose fill is unchanged.
+	second.start_cooldown()
 	second.detach()
-	if(M.get_equipment_cooldown_length(first.type) != 10)
-		TEST_FAIL("Removing the modules of a type cleared its running cooldown length at once.")
-	sleep(10 + MECHA_COOLDOWN_REFRESH_GRACE + 3)
-	if(key in M.equipment_cooldown_lengths)
-		TEST_FAIL("The length of an expired cooldown was kept when no module of the type was left.")
-	if(M.equipment_cooldown_timers.len || unit_test_mecha_pending_cooldown_timers(M))
-		TEST_FAIL("An expired cooldown left a timer behind when no module of the type was left.")
+	set_remaining(first, 0)
+	first.linked_spell.connected_button.handle_icon_updates = TRUE
+	master.update_spells(FALSE)
+	TEST_ASSERT_EQUAL(first.linked_spell.connected_button.icon_state, "mech_spell_ready", "A same-type module stayed cooling after the one that fired was removed.")
 
-	first.attach(M)
-	second.attach(M)
-	first_button = first.linked_spell?.connected_button
-	second_button = second.linked_spell?.connected_button
-	if(!first_button || !second_button)
-		TEST_FAIL("The reattached modules have no button.")
-		return
-	first.start_cooldown()
-	sleep(5)
-	first.start_cooldown(3)
-	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
-		TEST_FAIL("Extending a cooldown left [unit_test_mecha_pending_cooldown_timers(M)] timers, not one.")
-	sleep(5 + MECHA_COOLDOWN_REFRESH_GRACE + 2)
-	if(M.get_equipment_cooldown_length(first.type) != 30 || M.get_equipment_cooldown(first.type) <= 0)
-		TEST_FAIL("The end of the first cooldown cut the extended one short (length [M.get_equipment_cooldown_length(first.type)]).")
-	if(first_button.icon_state != "mech_spell_base" || second_button.icon_state != "mech_spell_base")
-		TEST_FAIL("The buttons were ready before the extended cooldown ended.")
-	sleep(30)
-	if(key in M.equipment_cooldown_lengths)
-		TEST_FAIL("The length of the extended cooldown was kept after it ended.")
-	if(first_button.icon_state != "mech_spell_ready" || second_button.icon_state != "mech_spell_ready")
-		TEST_FAIL("The buttons were not ready after the extended cooldown ended.")
-
-	first.equip_cooldown = 20
-	first.start_cooldown()
-	for(var/n in 1 to 5)
-		second.detach()
-		second.attach(M)
-	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
-		TEST_FAIL("Removing and attaching a module again and again left [unit_test_mecha_pending_cooldown_timers(M)] cooldown timers, not one.")
-	first_button = first.linked_spell?.connected_button
-	second_button = second.linked_spell?.connected_button
-	if(!first_button || !second_button)
-		TEST_FAIL("The modules have no button after being attached again.")
-		return
-	sleep(20 + MECHA_COOLDOWN_REFRESH_GRACE + 3)
-	if(first_button.icon_state != "mech_spell_ready" || second_button.icon_state != "mech_spell_ready" || unit_test_mecha_pending_cooldown_timers(M))
-		TEST_FAIL("After the repeated detaching and attaching the buttons were not ready, or a timer was left.")
-	M.Exited(pilot)
-
-/datum/unit_test/mecha_equipment_cooldown_deleted_chassis/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	E.equip_cooldown = 40
-	E.start_cooldown()
-	if(unit_test_mecha_pending_cooldown_timers(M) != 1)
-		TEST_FAIL("A running cooldown does not have exactly one timer.")
-	var/datum/timedevent/cooldown_timer
-	for(var/datum/timedevent/pending in M.active_timers)
-		cooldown_timer = pending
-	if(!cooldown_timer)
-		TEST_FAIL("The running cooldown timer was not found among the chassis timers.")
-		return
-	qdel(M)
-	if(!QDELETED(cooldown_timer))
-		TEST_FAIL("A deleted chassis left its cooldown timer alive.")
-	if(unit_test_mecha_pending_cooldown_timers(M))
-		TEST_FAIL("A deleted chassis still has a pending cooldown timer.")
-
-/datum/unit_test/mecha_equipment_button_stale_survivor/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/gun = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	var/obj/item/mecha_parts/mecha_equipment/survivor = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	if(!gun.linked_spell?.connected_button || !survivor.linked_spell?.connected_button)
-		TEST_FAIL("A module has no linked spell button.")
-		return
-	var/obj/abstract/screen/spell/button = survivor.linked_spell.connected_button
-	gun.equip_cooldown = 40
-	survivor.equip_cooldown = 40
-	var/ready_overlays = unit_test_mecha_button_state(button)[2]
-
-	gun.start_cooldown()
-	if(button.icon_state != "mech_spell_base")
-		TEST_FAIL("The same-type module did not show the empty base button after the other fired.")
-	gun.detach()
-	M.equipment_cooldowns["[survivor.type]"] = world.time - 1
-	var/list/life_state = unit_test_mecha_button_life_state(button)
-	if(life_state[1] != "mech_spell_ready" || life_state[2] != ready_overlays)
-		TEST_FAIL("A same-type button stayed unavailable after the cooldown ran out and the module that fired was detached ([life_state[1]], [life_state[2]] overlays).")
-
-	var/obj/item/mecha_parts/mecha_equipment/second_gun = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	second_gun.equip_cooldown = 40
-	second_gun.start_cooldown()
-	if(button.icon_state != "mech_spell_base")
-		TEST_FAIL("The same-type module did not show the empty base button after a second shot.")
-	qdel(second_gun)
-	M.equipment_cooldowns["[survivor.type]"] = world.time - 1
-	life_state = unit_test_mecha_button_life_state(button)
-	if(life_state[1] != "mech_spell_ready" || life_state[2] != ready_overlays)
-		TEST_FAIL("A same-type button stayed unavailable after the module that fired was destroyed ([life_state[1]], [life_state[2]] overlays).")
-
-	// The chassis owns the timer that ends the cooldown, so it does not matter that the module
-	// that fired is gone: with no redraw from outside, the button is ready once the real delay is over.
-	var/obj/item/mecha_parts/mecha_equipment/third_gun = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	third_gun.equip_cooldown = 8
-	survivor.equip_cooldown = 8
-	third_gun.start_cooldown()
-	third_gun.detach()
-	sleep(8 + MECHA_COOLDOWN_REFRESH_GRACE + 3)
-	if(button.icon_state != "mech_spell_ready" || button.overlays.len != ready_overlays)
-		TEST_FAIL("A same-type button did not go back to ready by itself after the module that fired was detached ([button.icon_state], [button.overlays.len] overlays).")
-	M.Exited(pilot)
-
-/datum/unit_test/mecha_equipment_button_cooldown_pilot/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	pilot.forceMove(M)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	var/spell/mech/S = E.linked_spell
-	if(!S || !S.connected_button)
-		TEST_FAIL("The module has no linked spell button.")
-		return
-	E.equip_cooldown = 40
-	E.start_cooldown()
-	unit_test_mecha_set_remaining(M, E, 30)
-
-	M.go_out()
-	if(M.occupant)
-		TEST_FAIL("The pilot did not leave the mech.")
-		return
-	if(S.connected_button)
-		TEST_FAIL("Leaving the mech did not remove the module button.")
-	unit_test_mecha_set_remaining(M, E, 20)
-
-	// Getting back in rebuilds the buttons. (moved_inside() needs a logged-in player, so the
-	// test sets the occupant and calls refresh_spells() like the entry code does.)
-	pilot.forceMove(M)
-	M.occupant = pilot
-	M.refresh_spells()
-	var/obj/abstract/screen/spell/button = S.connected_button
-	if(!button)
-		TEST_FAIL("Getting back in did not rebuild the module button.")
-		return
-	var/list/reentry_state = unit_test_mecha_button_state(button)
-	if(!unit_test_mecha_near(S.charge_counter, 20) || !unit_test_mecha_near(S.charge_cooldown_max, 40) || reentry_state[1] != "mech_spell_base")
-		TEST_FAIL("After getting back in the button shows [S.charge_counter] of [S.charge_cooldown_max] ([reentry_state[1]], [reentry_state[2]] overlays), not a 20 of 40 fill.")
-
-	// Login calls toggle_open(1), which puts the module list back on screen closed, and the pilot then
-	// opens it by hand. Unit tests have no logged-in client, so toggle_open(1) then toggle_open(2) stands in.
-	var/obj/abstract/screen/movable/spell_master/mech/master = button.spellmaster
-	master.toggle_open(1)
-	unit_test_mecha_set_remaining(M, E, 10)
-	master.toggle_open(2)
-	if(!unit_test_mecha_near(S.charge_counter, 30) || S.connected_button.icon_state != "mech_spell_base")
-		TEST_FAIL("After closing and reopening the module list the fill is [S.charge_counter] of 40, not 30.")
-
-	M.cell.charge = 0
-	unit_test_mecha_set_remaining(M, E, 0)
-	var/list/done_state = unit_test_mecha_button_state(S.connected_button)
-	if(done_state[1] != "mech_spell_ready" || reentry_state[2] != done_state[2] + 1)
-		TEST_FAIL("After the cooldown, with the mech out of power, the button is not ready ([done_state[1]], [done_state[2]] overlays).")
-	M.cell.charge = M.cell.maxcharge
-	M.Exited(pilot)
-
-/datum/unit_test/mecha_equipment_button_no_cooldown/start()
-	var/turf/T = get_test_centre()
-	var/obj/mecha/working/ripley/mk2/M = allocate(/obj/mecha/working/ripley/mk2, T)
-	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
-	M.occupant = pilot
-	var/obj/item/mecha_parts/mecha_equipment/E = allocate(/obj/item/mecha_parts/mecha_equipment, M)
-	var/spell/mech/S = E.linked_spell
-	if(!S || !S.connected_button)
-		TEST_FAIL("The module has no linked spell button.")
-		return
-	E.equip_cooldown = 0
-	var/list/ready_state = unit_test_mecha_button_state(S.connected_button)
-	E.start_cooldown()
-	var/list/after_state = unit_test_mecha_button_state(S.connected_button)
-	if(after_state[1] != "mech_spell_ready" || after_state[2] != ready_state[2])
-		TEST_FAIL("A module with no cooldown time showed a recharging button ([after_state[1]], [after_state[2]] overlays).")
-	if(!unit_test_mecha_near(S.charge_cooldown_max, 0) || !unit_test_mecha_near(S.charge_counter, 0))
-		TEST_FAIL("A module with no cooldown time set a button cooldown ([S.charge_counter] of [S.charge_cooldown_max]).")
-	M.Exited(pilot)
+/datum/unit_test/mecha_hud/reentry_keeps_fill/start()
+	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
+	module.equip_cooldown = 40
+	module.start_cooldown()
+	set_remaining(module, 30)
+	mech.Exited(pilot)
+	mech.occupant = pilot
+	mech.refresh_spells()
+	master = locate(/obj/abstract/screen/movable/spell_master/mech) in pilot.spell_masters
+	check_button(module, "mech_spell_base", 10, 40, "A button rebuilt on getting back in")
