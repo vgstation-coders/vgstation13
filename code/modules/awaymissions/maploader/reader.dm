@@ -327,7 +327,7 @@ var/list/map_dimension_cache = list()
 	_preloader.setup(members_attributes[index])//preloader for assigning  set variables on atom creation
 
 	//Locate the area object
-	instance = locate(members[index])
+	instance = get_area_of_type(members[index])
 	if(!isarea(instance))
 		WARNING("Instance at [members[index]] is not an area!")
 	var/area_passthrough = istype(instance, /area/template_noop)

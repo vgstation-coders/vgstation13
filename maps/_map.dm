@@ -286,7 +286,7 @@ var/global/list/accessable_v_levels = list(
 	var/bluespace_jammed = 0
 	var/movementChance = ZLEVEL_BASE_CHANCE
 	var/base_turf //Our base turf, what shows under the station when destroyed. Defaults to space because it's fukken Space Station 13
-	var/base_area = null //default base area type, what blueprints erase into; if null, space; be careful with parent areas because locate() could find a child!
+	var/base_area = null //default base area type, what blueprints erase into; if null, space
 	var/z //Number of the z-level (the z coordinate)
 	var/z_above //The linked zLevel Z above, for multiZ
 	var/z_below //Same, with below
@@ -488,7 +488,7 @@ var/global/list/accessable_v_levels = list(
 /proc/get_base_area(var/z)
 	var/datum/zLevel/L = map.zLevels[z]
 	if(L.base_area)
-		return locate(L.base_area) //this is a type
+		return get_area_of_type(L.base_area)
 	else
 		return get_space_area()
 
