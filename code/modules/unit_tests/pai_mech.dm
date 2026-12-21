@@ -335,7 +335,7 @@
 /datum/unit_test/pai_mech/emp_reaches_the_card/start()
 	for(var/copilot in list(FALSE, TRUE))
 		setup_link(copilot)
-		pai.software += SOFT_RT // Redundant Threading: the EMP silences for a fixed 15 seconds and cannot kill the pAI
+		pai.software += SOFT_RT
 		M.emp_act(2)
 		TEST_ASSERT(pai.silence_time && pai.silence_time > world.time, "The exosuit EMP did not reach the slotted pAI.")
 		TEST_ASSERT_EQUAL(card.loc, M, "The EMP moved the card out of the exosuit.")
