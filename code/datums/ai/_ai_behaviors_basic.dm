@@ -671,6 +671,15 @@
 		var/turf/ahead = get_step(pawn, away_dir)
 		if(!ahead || is_blocked_turf(ahead, pawn))
 			flee_turf = pick_retreat_turf(pawn, threat, away_dir, flee_distance, flee_distance)
+			if(!flee_turf)
+				// Cornered: walk_away() kept shuffling along the walls.
+				var/list/sidesteps = list()
+				for(var/dir in alldirs)
+					var/turf/side = get_step(pawn, dir)
+					if(side && !is_blocked_turf(side, pawn) && get_dist(side, threat) >= get_dist(pawn, threat))
+						sidesteps += side
+				if(length(sidesteps))
+					flee_turf = pick(sidesteps)
 	if(!flee_turf)
 		return AI_BEHAVIOR_FAILED
 	if(controller.ai_movement.take_blocked(controller))
