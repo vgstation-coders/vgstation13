@@ -1780,12 +1780,18 @@ var/unit_test_bt_pass_index = 0
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/carp/C = allocate(/mob/living/simple_animal/hostile/carp, line[1])
 	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[length(line)])
-	prey.anchored = TRUE
+	var/obj/structure/grille/blocker = allocate(/obj/structure/grille, line[3])
+	blocker.opacity = TRUE
 	C.GiveTarget(prey)
-	for(var/i in 1 to 6)
-		unit_test_bt_pass(C.ai_controller, 10)
-		sleep(10)
-	TEST_ASSERT(C.target == prey, "the carp dropped a target it could walk to")
+	C.ai_lose_interest(prey)
+	C.forceMove(line[2])
+	C.interest_since -= C.hostile_interest * AI_ACTION_INTERVAL
+	TEST_ASSERT(!C.ai_lose_interest(prey) && C.target == prey, "a carp that had just moved dropped its target")
+	C.interest_since -= C.hostile_interest * AI_ACTION_INTERVAL
+	TEST_ASSERT(C.ai_lose_interest(prey), "a carp standing still out of sight of its target kept it")
+	TEST_ASSERT(!C.target, "a carp that gave up kept its legacy target")
+	C.GiveTarget(prey)
+	TEST_ASSERT(!C.ai_lose_interest(prey), "a carp dropped a target it had just taken again")
 
 /datum/unit_test/behavior_tree_retreat_includes_retreat_distance/start()
 	var/list/line = unit_test_bt_corridor()

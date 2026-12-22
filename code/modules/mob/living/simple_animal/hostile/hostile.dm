@@ -381,13 +381,15 @@
 /// Gives up a chase that has stood still for hostile_interest action intervals without seeing the target; returns TRUE if it did.
 /mob/living/simple_animal/hostile/proc/ai_lose_interest(atom/anchor)
 	var/window = hostile_interest * AI_ACTION_INTERVAL
-	if(loc != lastloc || world.time - interest_checked > window || anchor.Adjacent(src) || (environment_smash_flags & OPEN_DOOR_SMART) || can_see(src, anchor, vision_range))
-		lastloc = loc
-		interest_since = world.time
+	var/stuck = loc == lastloc && world.time - interest_checked <= window && !anchor.Adjacent(src) && !(environment_smash_flags & OPEN_DOOR_SMART)
 	interest_checked = world.time
-	if(world.time - interest_since < window)
+	if(stuck && world.time - interest_since < window)
 		return FALSE
-	LostTarget()
+	lastloc = loc
+	interest_since = world.time
+	if(!stuck || can_see(src, anchor, vision_range))
+		return FALSE
+	LoseTarget()
 	return TRUE
 
 //////////////END HOSTILE MOB TARGETTING AND AGGRESSION////////////
