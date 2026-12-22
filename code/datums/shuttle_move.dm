@@ -10,13 +10,14 @@
  */
 /datum/shuttle_move_plan
 	var/datum/shuttle/shuttle // The one that was asked to move. The others come along because they're docked to it.
-	var/from_transit = FALSE // The shuttle will make this move from hyperspace, so nothing will be left where it is now. Set before map().
+	var/datum/shuttle_move_plan/into_transit // If the shuttle will make this move from hyperspace, the plan that takes it there. Set before map().
 	var/datum/virtual_z/to_vz // Where it all has to land, by default the vLevel the shuttle's docking port lands on
 	var/problem // Why the shuttle can't make this move, or null if it can
+	var/list/fleet = list() // The shuttle, and every shuttle that should come along, associated with the port it's docked to
 	var/list/moves = list() // Every shuttle that moves, associated with its /datum/shuttle_move. One docked to another comes after it.
 	var/list/left_behind = list() // Every docked shuttle that can't come along, associated with why
 	var/list/footprint = list() // Every turf they land on, as turf = TRUE
-	var/list/leaving = list() // Every turf they're on now, as turf = TRUE
+	var/list/leaving = list() // Every turf the fleet is on now, associated with its area, or with the one it joins once they've left if into_transit is set
 	var/list/hulls = list() // Each shuttle's hull_turfs(). Plans of the same shuttles can share it.
 
 /datum/shuttle_move_plan/New(datum/shuttle/S)
@@ -31,7 +32,26 @@
 		return
 	if(!to_vz)
 		to_vz = new_center.get_virtual_z()
+	gather(shuttle)
 	problem = add(shuttle, our_center, new_center, rotation, D)
+
+/// Adds S to the fleet, and the shuttles docked to it. All of it is known before any landing is checked, since nothing may
+/// land on where any of them is.
+/datum/shuttle_move_plan/proc/gather(datum/shuttle/S, obj/docking_port/destination/docked_to)
+	fleet[S] = docked_to || TRUE
+	var/list/hull = hulls[S]
+	if(!hull)
+		hull = S.hull_turfs()
+		hulls[S] = hull
+	var/area/refill_area = into_transit ? get_refill_area(S.linked_port.docked_with) : null
+	for(var/turf/T in hull)
+		leaving[T] = refill_area || T.loc
+	// Only ports aboard S move with it. One that's merely sitting in its area, like the one under a shuttle docked
+	// alongside it or one it landed on, stays behind, and so does whatever is docked to it.
+	for(var/obj/docking_port/destination/dock in S.docking_ports_aboard)
+		var/datum/shuttle/docked = S.carried_shuttle_at(dock)
+		if(docked?.linked_port && !fleet[docked] && brings_along(S, docked))
+			gather(docked, dock)
 
 /// Adds S to the move, and the shuttles docked to it. Returns why S can't land there, or null if it can.
 /datum/shuttle_move_plan/proc/add(datum/shuttle/S, turf/our_center, turf/new_center, rotation, obj/docking_port/destination/D)
@@ -39,13 +59,11 @@
 	. = map_turfs(move)
 	if(!.)
 		moves[S] = move
-	else if(S != shuttle || !from_transit) // Something in its way now may be gone once it gets there from hyperspace
+	else if(S != shuttle || !into_transit) // Something in its way now may be gone once it gets there from hyperspace
 		return
-	// Only ports aboard S move with it. One that's merely sitting in its area, like the one under a shuttle docked
-	// alongside it or one it landed on, stays behind, and so does whatever is docked to it.
 	for(var/obj/docking_port/destination/dock in S.docking_ports_aboard)
 		var/datum/shuttle/docked = S.carried_shuttle_at(dock)
-		if(!docked?.linked_port || docked == shuttle || moves[docked] || left_behind[docked] || !brings_along(S, docked))
+		if(!docked || fleet[docked] != dock)
 			continue
 		var/list/landing = S.carried_landing(docked, dock, our_center, new_center, rotation)
 		var/docked_problem = landing ? add(docked, get_turf(docked.linked_port), landing[1], landing[2], dock) : "it would land off the map"
@@ -54,27 +72,17 @@
 
 /// Whether docked, docked to a port aboard S, moves with it
 /datum/shuttle_move_plan/proc/brings_along(datum/shuttle/S, datum/shuttle/docked)
-	return TRUE
+	return !into_transit || into_transit.moves[docked]
 
 /// Works out where every turf of one shuttle lands. Returns why it can't land there, or null if it can.
 /datum/shuttle_move_plan/proc/map_turfs(datum/shuttle_move/move)
 	var/datum/shuttle/S = move.shuttle
-	var/list/hull = hulls[S]
-	if(!hull)
-		hull = S.hull_turfs()
-		hulls[S] = hull
-	if(!from_transit)
-		for(var/turf/T in hull)
-			if(footprint[T])
-				return "[shuttle.name] lands where it is now"
-			leaving[T] = TRUE
-
 	var/turf/old_center = move.old_center
 	var/turf/new_center = move.new_center
 	var/cosine = round(cos(move.rotation), 1)
 	var/sine = round(sin(move.rotation), 1)
 	move.throw_y = world.maxy
-	for(var/turf/T in hull)
+	for(var/turf/T in hulls[S])
 		var/dx = T.x - old_center.x
 		var/dy = T.y - old_center.y
 		var/turf/new_turf = locate(new_center.x + cosine * dx + sine * dy, new_center.y - sine * dx + cosine * dy, new_center.z)
@@ -93,6 +101,8 @@
 	if(!T)
 		return "it would land off the map"
 	var/area/A = T.loc
+	if(into_transit && leaving[T]) // The fleet will be gone by then
+		A = leaving[T]
 	// Breaking blueprint areas and space is fine, breaking the station is not. Breaking randomly generated vaults is fine, in case they spawn in a bad spot!
 	if(!A.shuttle_can_crush && !S.destroy_everything)
 		return "it would destroy [A] ([A.type]) and its \"destroy_everything\" variable isn't set"
@@ -103,7 +113,7 @@
 		if(vz != to_vz && (vz || S != shuttle))
 			return "it doesn't fit in [to_vz.name][vz ? " and would run into [vz.name]" : ""]"
 	// A shuttle that lands on itself, or on one moving with it, destroys itself and potentially gibs everybody inside
-	if(leaving[T])
+	if(leaving[T] && !into_transit)
 		return "it would land on where it, or a shuttle moving with it, is now"
 	if(footprint[T])
 		return "it would land on a shuttle moving with it"
@@ -161,7 +171,7 @@
 	src.blocked = blocked
 
 /datum/shuttle_move_plan/docking/brings_along(datum/shuttle/S, datum/shuttle/docked)
-	return reserved || S.will_carry_along(docked)
+	return ..() && (reserved || S.will_carry_along(docked))
 
 /datum/shuttle_move_plan/docking/landing_problem(datum/shuttle/S, turf/T)
 	. = ..()

@@ -162,16 +162,42 @@
 	TEST_ASSERT(ship.move_to_dock(ship.transit_port), "The ship didn't move into hyperspace")
 	check_docked(FALSE, "after the ship set off for somewhere it had no room")
 
-// With room at the end of the flight it comes along, even to right where the ship set off from
+// With room at the end of the flight it comes along, even to right where the ship set off from: the ship will be gone by then
+/datum/unit_test/shuttle_move_plan/through_transit
+	var/landing_x = -4 // Where the ship lands, from where it is. The docked shuttle lands on part of where the ship is.
+	var/landing_dir = SOUTH
+
+/datum/unit_test/shuttle_move_plan/through_transit/turned
+	landing_x = 1
+	landing_dir = WEST
+
 /datum/unit_test/shuttle_move_plan/through_transit/start()
-	docked.destroy_everything = TRUE // Like the Vox skipjack: the ship's area is still there when the flight is planned
-	var/obj/docking_port/destination/D = make_port(spot(here, -4), SOUTH)
+	var/obj/docking_port/destination/D = make_port(spot(here, landing_x), landing_dir)
 	ship.transit_port = make_port(spot(hyperspace), SOUTH)
 	ship.destination_port = D
 	TEST_ASSERT(ship.move_to_dock(ship.transit_port), "The ship didn't move into hyperspace")
 	check_docked(TRUE, "in hyperspace")
 	TEST_ASSERT(ship.move_to_dock(D), "The ship didn't arrive")
 	check_docked(TRUE, "after flying through hyperspace")
+
+// A shuttle that's let go before the flight is still there at the end of it, so one that would land on it is let go too
+/datum/unit_test/shuttle_move_plan/through_transit_onto_another/start()
+	var/turf/T = spot(here, -1, -1)
+	var/obj/docking_port/destination/other_bay = allocate(/obj/docking_port/destination, T)
+	other_bay.dir = WEST
+	ship.docking_ports_aboard += other_bay
+	T = locate(T.x - 1, T.y, T.z)
+	var/datum/shuttle/other = make_shuttle("other unit test shuttle", block(locate(T.x - 2, T.y, T.z), locate(T.x, T.y + 1, T.z)), T, EAST)
+	other.linked_port.dock(other_bay)
+	other.current_port = other_bay
+
+	var/obj/docking_port/destination/D = make_port(spot(here, -4), SOUTH)
+	obstruct(D, -4, 0)
+	ship.transit_port = make_port(spot(hyperspace), SOUTH)
+	ship.destination_port = D
+	TEST_ASSERT(ship.move_to_dock(ship.transit_port), "The ship didn't move into hyperspace")
+	TEST_ASSERT(!other.current_port && get_turf(other.linked_port) == T, "The other shuttle, which had no room, wasn't let go where it was")
+	check_docked(FALSE, "after the ship set off for where it would land on the other shuttle")
 
 // A ship that can't move keeps the shuttle docked to it, though that has no room there either
 /datum/unit_test/shuttle_move_plan/ship_blocked/start()
@@ -188,6 +214,8 @@
 	docked.destroy_everything = TRUE
 	TEST_ASSERT(!ship.move_to_dock(make_port(spot(here, -2), SOUTH)), "The ship landed on itself")
 	check_docked(TRUE, "after the ship failed to land on itself")
+	TEST_ASSERT(!ship.move_to_dock(make_port(spot(here, 4), SOUTH)), "The ship landed on the shuttle docked to it")
+	check_docked(TRUE, "after the ship failed to land on it")
 	TEST_ASSERT(ship.move_to_dock(make_port(spot(here, -4), SOUTH)), "The ship didn't move beside where it was")
 	check_docked(FALSE, "after it would have landed on where the ship was")
 

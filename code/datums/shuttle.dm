@@ -848,18 +848,22 @@
 	//When heading into transit, that includes the ones that couldn't come along to where the flight ends: they'd be
 	//stranded in our transit level. We can't tell if we land somewhere at random.
 	if(D == transit_port && destination_port && destination_port != D && (!innacuracy || (destination_port in temporary_destinations)))
-		var/datum/shuttle_move_plan/onward = plan_move(destination_port, from_transit = TRUE)
-		for(var/datum/shuttle/S in onward.left_behind)
-			if(plan.moves[S])
+		var/datum/shuttle_move_plan/onward
+		do //Until the rest all fits: each one that stays here may be in another's way when we come back
+			onward = plan_move(destination_port, into_transit = plan)
+			for(var/datum/shuttle/S in onward.left_behind)
 				plan.leave_behind(S, onward.left_behind[S])
 				cast_off[S] = destination_port
+		while(onward.left_behind.len)
 
 	//Let go of them now, while they're still somewhere safe
 	for(var/datum/shuttle/S in cast_off)
 		var/obj/docking_port/P = cast_off[S]
+		var/undocked_from = S.current_port ? S.current_port.areaname : name //Not always aboard us: it may be docked to another shuttle docked to us
+		var/message = "[S.name] ([S.type]) was undocked from [undocked_from] before [name] ([type]) left, because it couldn't come along to [P.areaname]: [plan.left_behind[S]]."
 		cast_off_docked_shuttle(S, "the [name] is departing for [P.areaname], where there's no room for us alongside it")
-		message_admins("<span class='notice'>[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname]: [plan.left_behind[S]]. [formatJumpTo(S.linked_port)]</span>")
-		log_game("[S.name] ([S.type]) was undocked from [name] ([type]) before it left, because it couldn't come along to [P.areaname]: [plan.left_behind[S]].")
+		message_admins("<span class='notice'>[message] [formatJumpTo(S.linked_port)]</span>")
+		log_game(message)
 
 	//****Finally, move us and everything docked to us***
 	plan.commit()
@@ -880,8 +884,9 @@
 		. = round(. + rotate_after, 90) % 360
 
 //Where we and every shuttle docked to us would go if we moved to D (see /datum/shuttle_move_plan). landing is the turf our
-//docking port lands on, if that's not the one D faces. from_transit is for a move we'll make later, out of hyperspace.
-/datum/shuttle/proc/plan_move(obj/docking_port/D, turf/landing = D.get_docking_turf(), rotation = rotation_to(D), from_transit = FALSE)
+//docking port lands on, if that's not the one D faces. For a move we'll make later, out of hyperspace, into_transit is the
+//plan that takes us there.
+/datum/shuttle/proc/plan_move(obj/docking_port/D, turf/landing = D.get_docking_turf(), rotation = rotation_to(D), datum/shuttle_move_plan/into_transit)
 	RETURN_TYPE(/datum/shuttle_move_plan)
 	var/datum/shuttle_move_plan/plan
 	if(D in temporary_destinations) //Docking alongside another shuttle
@@ -893,7 +898,7 @@
 		plan = docking_plan
 	else
 		plan = new(src)
-	plan.from_transit = from_transit
+	plan.into_transit = into_transit
 	plan.map(get_turf(linked_port), landing, rotation, D)
 	return plan
 
