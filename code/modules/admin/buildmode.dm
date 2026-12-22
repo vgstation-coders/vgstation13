@@ -362,7 +362,7 @@ var/global/list/obj/effect/bmode/buildholder/buildmodeholders = list()
 									deletions++
 								CHECK_TICK
 							if(areaAction == MASS_DELETE)
-								T.ChangeTurf(get_base_turf(T.z))
+								T.ChangeTurf(T.get_underlying_turf())
 					else
 						if(ispath(whatfill, /area) || istype(holder.buildmode.copycat, /area))
 							//In case of a selective fill, make sure the turf fits into the criteria before changing it
@@ -461,7 +461,7 @@ var/global/list/obj/effect/bmode/buildholder/buildmodeholders = list()
 		if(1)
 			if(istype(object,/turf) && pa.Find("left") && !pa.Find("alt") && !pa.Find("ctrl") )
 				var/turf/T = object
-				if(istype(T,get_base_turf(T.z)))
+				if(istype(T,T.get_underlying_turf()))
 					T.ChangeTurf(/turf/simulated/floor)
 					log_admin("[key_name(usr)] made a floor at [formatJumpTo(T)]")
 					return
@@ -481,7 +481,7 @@ var/global/list/obj/effect/bmode/buildholder/buildmodeholders = list()
 					return
 				else if(istype(object,/turf/simulated/floor))
 					var/turf/T = object
-					T.ChangeTurf(get_base_turf(T.z))
+					T.ChangeTurf(T.get_underlying_turf())
 					log_admin("[key_name(usr)] removed flooring at [formatJumpTo(T)]")
 					return
 				else if(istype(object,/turf/simulated/wall/r_wall))
@@ -604,7 +604,7 @@ var/global/list/obj/effect/bmode/buildholder/buildmodeholders = list()
 												deletions++
 												CHECK_TICK
 											if(areaAction == MASS_DELETE)
-												T.ChangeTurf(get_base_turf(T.z))
+												T.ChangeTurf(T.get_underlying_turf())
 									else
 										if(ispath(holder.buildmode.objholder, /area) || istype(holder.buildmode.copycat, /area))
 											//In case of a selective fill, make sure the turf fits into the criteria before changing it

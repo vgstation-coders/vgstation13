@@ -137,6 +137,7 @@
 /datum/map/proc/linkVLevel(datum/zLevel/level)
 	var/datum/virtual_z/new_vz = new(level, world.maxx, world.maxy, 1, 1, skip_turf_setup = FALSE, base_id = level.z)
 	new_vz.name = level.name
+	new_vz.base_turf = level.base_turf
 	if(level.z == zCentcomm)
 		new_vz.level_type = VZ_PROTECTED
 	else if(level.planetside)
@@ -196,6 +197,8 @@
 		for(var/turf/T in new_vz.get_turfs())
 			T.ChangeTurf(fill_turf_type)
 
+	spawn(1) // Once the caller has named it and set its type
+		update_mind_uis(z_to_use) // Admins may have the map of this z-level open
 	return new_vz
 
 /datum/map/proc/addTransitVLevel(datum/shuttle/shuttle, var/system = FALSE)
@@ -216,10 +219,8 @@
 	return new_vz
 
 /datum/map/proc/addMapElementVLevel(var/datum/map_element/ME, var/rotation = 0, var/fill_turf = null, var/buffer_size = 5, var/system = FALSE)
-	var/ortho = rotation && !(rotation % 180) // Flip width and height if rotated 90 or 270 degrees
-	var/w_to_use = ortho? ME.height : ME.width
-	var/h_to_use = ortho? ME.width : ME.height
-	var/datum/virtual_z/new_vz = src.addVLevel(w_to_use + buffer_size * 2, h_to_use + buffer_size * 2, fill_turf_type = fill_turf, system = system)
+	var/list/dimensions = ME.get_rotated_dimensions(rotation)
+	var/datum/virtual_z/new_vz = src.addVLevel(dimensions[1] + buffer_size * 2, dimensions[2] + buffer_size * 2, fill_turf_type = fill_turf, system = system)
 	var/prefix = "Map Element: "
 	if(istype(ME, /datum/map_element/away_mission))
 		prefix = "Away Mission: "
@@ -237,7 +238,7 @@
 /datum/map/proc/assign_vlevel_id(var/datum/virtual_z/vz, var/base_id = 0, var/system = FALSE)
 	if(system)
 		. = next_system_vlevel_id++
-	else if(base_id && !vlevels_by_id[base_id])
+	else if(base_id && !vlevels_by_id[base_id] && (base_id <= own_zlevels || base_id >= next_vlevel_id)) // Not the id of a removed vLevel
 		. = base_id
 		next_vlevel_id = max(next_vlevel_id, base_id + 1)
 	else
@@ -455,6 +456,7 @@ var/global/list/accessable_v_levels = list(
 
 /datum/zLevel/dynamic
 	name = "dynamic zLevel"
+	base_turf = /turf/space
 	movementJammed = TRUE
 	transitionLoops = FALSE
 
@@ -501,13 +503,16 @@ var/global/list/accessable_v_levels = list(
 
 /proc/change_base_turf(var/choice,var/new_base_path,var/update_old_base = 0)
 	var/datum/zLevel/L = map.zLevels[choice]
+	var/previous_base_turf = L.base_turf
 	if(update_old_base)
-		var/previous_base_turf = L.base_turf
 		for(var/turf/T in world)
 			CHECK_TICK
 			if(T.type == previous_base_turf && T.z == choice)
 				T.ChangeTurf(new_base_path)
 	L.base_turf = new_base_path
+	for(var/datum/virtual_z/vz in L.virtual_z_levels)
+		if(vz.base_turf == previous_base_turf)
+			vz.base_turf = new_base_path
 	for(var/obj/docking_port/destination/D in all_docking_ports)
 		if(D.z == choice)
 			D.base_turf_type = new_base_path

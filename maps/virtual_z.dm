@@ -49,6 +49,7 @@
 	var/teleJammed = VZ_TELEPORTATION_FORBIDDEN //Prevents teleportation into/out of the vlevel
 	var/bluespace_jammed = FALSE
 	var/movementJammed = TRUE //Prevents you from accessing the vlevel by drifting
+	var/drift_key = null //What it was last listed as in accessable_v_levels: its id at the time
 	var/movementChance = 10 //Inhereted from parent z (for now)
 	var/transition_channel = "Default" //The "galaxy" the vlevel is in; can only drift between vlevels in the same channel
 	var/transitionLoops = FALSE //if true, transition sends you back to the same v-level
@@ -121,6 +122,10 @@
 		A.v = src
 
 /datum/virtual_z/proc/update_settings()
+	// It may be listed already, under another channel or id or before it was jammed
+	for(var/channel in accessable_v_levels)
+		accessable_v_levels[channel] -= drift_key
+	drift_key = "[id]"
 	if(!movementJammed)
 		accessable_v_levels[transition_channel] += list("[id]" = movementChance)
 	switch(teleJammed)
@@ -370,7 +375,8 @@
 
 	// Ensure we have valid placement area
 	if(safe_x_max < safe_x_min || safe_y_max < safe_y_min)
-		CRASH("Warning: Ruin [ruin_to_use.name] ([ruin_to_use.width]x[ruin_to_use.height]) too large for virtual Z with size: [size_x]x[size_y] - skipping ruin placement")
+		WARNING("Ruin [ruin_to_use.name] ([ruin_to_use.width]x[ruin_to_use.height]) too large for virtual Z with size: [size_x]x[size_y] - skipping ruin placement")
+		return null
 	// Try up to 20 times to find a valid placement location
 	var/max_attempts = 20
 	var/turf/ruin_turf = null
@@ -428,7 +434,8 @@
 		post_process_ruin_turfs(ruin_to_use, load_result)
 		return list("turf" = ruin_turf, "objects" = load_result)
 	else
-		CRASH("Failed to load ruin [ruin_to_use.name] at [ruin_turf.x], [ruin_turf.y]")
+		WARNING("Failed to load ruin [ruin_to_use.name] at [ruin_turf.x], [ruin_turf.y]")
+		return null
 
 /datum/virtual_z/proc/place_story_ruins()
 	var/list/story_ruin_types = subtypesof(/datum/map_element/ruin/story)
@@ -459,12 +466,12 @@
 	story_ruin.assigned_theme = theme
 	story_ruin.story_year = story_year
 
-	placed_ruin = story_ruin
-
 	var/list/result = place_ruin(story_ruin)
 	if(!result)
 		qdel(story_ruin)
 		return
+
+	placed_ruin = story_ruin
 
 	var/list/spawned_objects = result["objects"]
 
@@ -644,6 +651,7 @@
 			SSmapping.encounters -= E
 			E.v = null
 			E.shuttle_docking_ports.Cut()
+			E.shuttle_reservations.Cut()
 	var/datum/map_element/away_mission/AM = map_element
 	if(istype(AM) && AM.vLevel == src)
 		AM.vLevel = null
@@ -660,6 +668,7 @@
 			if(T.v == src)
 				T.v = null
 		parent_z.virtual_z_levels -= src
+		update_mind_uis(parent_z) // Admins may have the map of its z-level open
 		parent_z = null
 	for(var/area/A in areas)
 		if(A.v == src)

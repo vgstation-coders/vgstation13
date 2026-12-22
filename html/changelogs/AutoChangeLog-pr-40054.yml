@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Cyborg and MoMMI mesons and thermals light up the dark again.

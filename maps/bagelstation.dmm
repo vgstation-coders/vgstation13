@@ -112483,6 +112483,7 @@
 /area/mine/explored)
 "eNr" = (
 /obj/machinery/door/airlock/external{
+	frequency = 1331;
 	id_tag = "MINE_airlock_exterior"
 	},
 /turf/simulated/floor/plating,
@@ -112532,6 +112533,7 @@
 /area/mine/production)
 "eNv" = (
 /obj/machinery/door/airlock/external{
+	frequency = 1331;
 	id_tag = "MINE_airlock_interior"
 	},
 /turf/simulated/floor/plating,

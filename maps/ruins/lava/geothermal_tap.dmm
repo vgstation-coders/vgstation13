@@ -1,0 +1,381 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"b" = (
+/turf/unsimulated/floor/planetary/obsidian,
+/area/exposed_ruin)
+"c" = (
+/obj/structure/closet/toolcloset,
+/obj/abstract/loot_spawner/engineering,
+/obj/abstract/loot_spawner/engineering,
+/turf/simulated/floor/dark,
+/area/ruin)
+"e" = (
+/obj/structure/hanging_lantern/dim,
+/turf/simulated/floor/plating,
+/area/ruin)
+"f" = (
+/turf/template_noop,
+/area/exposed_ruin)
+"g" = (
+/obj/structure/table,
+/obj/item/weapon/reagent_containers/food/drinks/flask,
+/obj/item/trash/cigbutt,
+/turf/simulated/floor/plating,
+/area/ruin)
+"h" = (
+/obj/machinery/power/generator,
+/turf/simulated/floor/dark,
+/area/ruin)
+"i" = (
+/obj/machinery/atmospherics/binary/circulator{
+	dir = 1
+	},
+/turf/simulated/floor/dark,
+/area/ruin)
+"j" = (
+/obj/machinery/door/mineral/iron,
+/obj/effect/narration/ruin/geothermal_tap,
+/turf/simulated/floor/plating,
+/area/ruin)
+"k" = (
+/obj/structure/closet/crate,
+/obj/abstract/loot_spawner/food_or_drink,
+/obj/abstract/loot_spawner/medical,
+/turf/simulated/floor/plating,
+/area/ruin)
+"l" = (
+/obj/machinery/atmospherics/pipe/simple/heat_exchanging/junction{
+	dir = 4
+	},
+/turf/simulated/floor/plating,
+/area/ruin)
+"m" = (
+/turf/simulated/floor/dark,
+/area/ruin)
+"n" = (
+/obj/structure/closet/ruin_foreman,
+/obj/abstract/map/spawner/ruin/common/geothermal_tap,
+/obj/abstract/map/spawner/ruin/uncommon/geothermal_tap,
+/obj/abstract/map/spawner/ruin/rare/geothermal_tap,
+/obj/abstract/map/spawner/ruin/very_rare/geothermal_tap,
+/turf/simulated/floor/plating,
+/area/ruin)
+"o" = (
+/obj/effect/decal/cleanable/blood/drip,
+/turf/simulated/floor/dark,
+/area/ruin)
+"q" = (
+/obj/effect/decal/remains/human,
+/obj/item/clothing/head/hardhat,
+/obj/item/tool/wrench,
+/obj/effect/decal/cleanable/soot,
+/turf/template_noop,
+/area/exposed_ruin)
+"r" = (
+/obj/structure/hanging_lantern/dim,
+/turf/simulated/floor/dark,
+/area/ruin)
+"t" = (
+/obj/machinery/atmospherics/unary/vent/burstpipe/heat_exchanging{
+	dir = 2
+	},
+/turf/unsimulated/floor/planetary/obsidian,
+/area/exposed_ruin)
+"u" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/simulated/floor/plating,
+/area/ruin)
+"v" = (
+/obj/effect/decal/remains/human,
+/obj/item/clothing/head/hardhat/orange,
+/turf/simulated/floor/plating,
+/area/ruin)
+"w" = (
+/obj/structure/computerframe,
+/obj/effect/decal/cleanable/dirt,
+/turf/simulated/floor/dark,
+/area/ruin)
+"x" = (
+/obj/machinery/atmospherics/pipe/simple/heat_exchanging{
+	dir = 1
+	},
+/turf/unsimulated/floor/planetary/obsidian,
+/area/exposed_ruin)
+"y" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/abstract/loot_spawner/trash/on_ground,
+/turf/simulated/floor/plating,
+/area/ruin)
+"A" = (
+/obj/structure/window/barricade/full/block,
+/turf/simulated/floor/plating,
+/area/ruin)
+"C" = (
+/obj/structure/flora/rock/lava,
+/turf/template_noop,
+/area/exposed_ruin)
+"E" = (
+/turf/simulated/floor/plating,
+/area/ruin)
+"F" = (
+/turf/unsimulated/floor/planetary/lava,
+/area/exposed_ruin)
+"G" = (
+/obj/effect/decal/cleanable/blood/splatter,
+/turf/simulated/floor/dark,
+/area/ruin)
+"M" = (
+/obj/machinery/atmospherics/pipe/simple/heat_exchanging/he_manifold{
+	dir = 4
+	},
+/turf/unsimulated/floor/planetary/obsidian,
+/area/exposed_ruin)
+"O" = (
+/mob/living/simple_animal/hostile/asteroid/magmaw,
+/turf/template_noop,
+/area/exposed_ruin)
+"P" = (
+/obj/structure/reagent_dispensers/fueltank,
+/turf/template_noop,
+/area/exposed_ruin)
+"Q" = (
+/obj/structure/rack,
+/obj/item/weapon/storage/toolbox/mechanical,
+/turf/simulated/floor/plating,
+/area/ruin)
+"R" = (
+/obj/effect/decal/cleanable/soot,
+/turf/simulated/floor/dark,
+/area/ruin)
+"S" = (
+/turf/simulated/wall,
+/area/ruin)
+"T" = (
+/obj/machinery/door/mineral/iron,
+/turf/simulated/floor/plating,
+/area/ruin)
+"V" = (
+/obj/effect/decal/cleanable/soot,
+/obj/structure/flora/rock/pile/lava,
+/turf/unsimulated/floor/planetary/obsidian,
+/area/exposed_ruin)
+"Y" = (
+/obj/structure/bed,
+/obj/item/weapon/bedsheet/orange,
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/decal/remains/human,
+/turf/simulated/floor/plating,
+/area/ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+S
+S
+S
+S
+S
+S
+S
+S
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+S
+w
+r
+m
+S
+Y
+e
+S
+a
+a
+a
+"}
+(4,1,1) = {"
+a
+S
+m
+m
+m
+S
+u
+n
+S
+a
+f
+a
+"}
+(5,1,1) = {"
+a
+S
+m
+i
+m
+S
+v
+E
+S
+f
+P
+f
+"}
+(6,1,1) = {"
+a
+S
+m
+h
+m
+S
+E
+y
+T
+f
+f
+f
+"}
+(7,1,1) = {"
+a
+S
+c
+i
+G
+j
+A
+E
+S
+f
+f
+C
+"}
+(8,1,1) = {"
+a
+S
+m
+m
+R
+S
+Q
+E
+S
+f
+q
+a
+"}
+(9,1,1) = {"
+a
+S
+R
+R
+o
+S
+g
+k
+S
+f
+f
+a
+"}
+(10,1,1) = {"
+a
+S
+S
+l
+S
+S
+S
+S
+S
+a
+a
+a
+"}
+(11,1,1) = {"
+f
+t
+x
+M
+x
+V
+a
+a
+a
+a
+a
+a
+"}
+(12,1,1) = {"
+O
+F
+F
+F
+F
+b
+b
+a
+a
+a
+a
+a
+"}
+(13,1,1) = {"
+f
+F
+F
+F
+F
+F
+b
+a
+a
+a
+a
+a
+"}
+(14,1,1) = {"
+f
+b
+F
+F
+F
+b
+a
+a
+a
+a
+a
+a
+"}
+(15,1,1) = {"
+a
+f
+f
+f
+f
+a
+a
+a
+a
+a
+a
+a
+"}
