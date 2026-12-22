@@ -31,3 +31,24 @@
 	frame.installed_cell = given
 	qdel(frame)
 	TEST_ASSERT_EQUAL(given.loc, get_test_centre(), "A destroyed frame kept its cell.")
+
+/datum/unit_test/mecha_cellless_recharge_floor/start()
+	var/obj/machinery/mech_bay_recharge_floor/floor = allocate(/obj/machinery/mech_bay_recharge_floor, get_test_centre())
+	var/obj/machinery/mech_bay_recharge_port/port = allocate(/obj/machinery/mech_bay_recharge_port, get_step(floor, EAST))
+	port.dir = WEST
+	floor.recharge_port = port
+	floor.recharge_console = allocate(/obj/machinery/computer/mech_bay_power_console, get_step(floor, NORTH))
+	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
+	M.replace_cell(null)
+	floor.recharging_mecha = M
+	floor.capacitor_stored = 100
+	floor.process()
+	TEST_ASSERT_EQUAL(floor.capacitor_stored, 100, "The recharge floor drained its capacitor into a cell-less exosuit.")
+
+/datum/unit_test/mecha_cellless_collector/start()
+	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
+	var/obj/item/mecha_parts/mecha_equipment/tool/collector/module = allocate(/obj/item/mecha_parts/mecha_equipment/tool/collector, M)
+	module.collector.P = allocate(/obj/item/weapon/tank/plasma, module.collector)
+	module.collector.active = TRUE
+	M.replace_cell(null)
+	module.collector.receive_pulse(100)
