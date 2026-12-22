@@ -1,23 +1,23 @@
 // A link that names an object only works on the ones its menu lists.
 
-/datum/automation/link_reference_test
+/datum/automation/object_reference_test
 	var/resets = 0
 
-/datum/automation/link_reference_test/OnReset()
+/datum/automation/object_reference_test/OnReset()
 	resets++
 
-/datum/unit_test/link_references
-	abstract_type = /datum/unit_test/link_references
+/datum/unit_test/object_references
+	abstract_type = /datum/unit_test/object_references
 	var/mob/living/carbon/human/user
 
-/datum/unit_test/link_references/proc/press(datum/target, list/href_list, mob/presser)
+/datum/unit_test/object_references/proc/press(datum/target, list/href_list, mob/presser)
 	if(!user)
 		user = allocate(/mob/living/carbon/human)
 	usr = presser || user
 	target.Topic("", href_list)
 	usr = null
 
-/datum/unit_test/link_references/chem_master/start()
+/datum/unit_test/object_references/chem_master/start()
 	var/obj/machinery/chem_master/master = allocate(/obj/machinery/chem_master)
 	master.electrolytic = TRUE
 	master.container = allocate(/obj/item/weapon/reagent_containers/glass/beaker, master)
@@ -29,7 +29,7 @@
 	press(master, list("electrolyze" = "\ref[locate(/datum/reagent/inaprovaline) in master.container.reagents.reagent_list]"))
 	TEST_ASSERT_EQUAL(master.reagents.total_volume, 3, "The ChemMaster could not break down the chemical in its beaker")
 
-/datum/unit_test/link_references/exosuit/start()
+/datum/unit_test/object_references/exosuit/start()
 	var/obj/mecha/working/ripley/exosuit = allocate(/obj/mecha/working/ripley)
 	var/obj/mecha/working/ripley/other = allocate(/obj/mecha/working/ripley)
 	var/obj/item/mecha_parts/mecha_equipment/own = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill)
@@ -46,7 +46,7 @@
 	user.forceMove(run_loc_bottom_left)
 	TEST_ASSERT_EQUAL(exosuit.selected, own, "An exosuit's driver could not take up its equipment")
 
-/datum/unit_test/link_references/exosuit_maintenance/start()
+/datum/unit_test/object_references/exosuit_maintenance/start()
 	var/obj/mecha/working/ripley/exosuit = allocate(/obj/mecha/working/ripley)
 	exosuit.maint_access = TRUE
 	exosuit.add_req_access = TRUE
@@ -66,7 +66,7 @@
 	press(exosuit, list("add_all_req_access" = "1", "user" = "\ref[engineer]", "id_card" = "\ref[id_card]"), engineer)
 	TEST_ASSERT_EQUAL(length(exosuit.operation_req_access), 2, "Someone could not add the access of their card")
 
-/datum/unit_test/link_references/volunteers/start()
+/datum/unit_test/object_references/volunteers/start()
 	var/obj/item/alien_embryo/embryo = allocate(/obj/item/alien_embryo, allocate(/mob/living/carbon/human))
 	var/mob/dead/observer/volunteer = allocate(/mob/dead/observer)
 	var/mob/dead/observer/other = allocate(/mob/dead/observer)
@@ -76,10 +76,10 @@
 	press(embryo, list("signup" = "\ref[volunteer]"), volunteer)
 	TEST_ASSERT(!(volunteer in embryo.ghost_volunteers), "A ghost could not withdraw")
 
-/datum/unit_test/link_references/automation/start()
+/datum/unit_test/object_references/automation/start()
 	var/obj/machinery/computer/general_air_control/atmos_automation/console = allocate(/obj/machinery/computer/general_air_control/atmos_automation)
-	var/datum/automation/link_reference_test/own = allocate(/datum/automation/link_reference_test, console)
-	var/datum/automation/link_reference_test/foreign = allocate(/datum/automation/link_reference_test, console)
+	var/datum/automation/object_reference_test/own = allocate(/datum/automation/object_reference_test, console)
+	var/datum/automation/object_reference_test/foreign = allocate(/datum/automation/object_reference_test, console)
 	var/datum/automation/and/statement = allocate(/datum/automation/and, console)
 	var/datum/automation/if_statement/if_statement = allocate(/datum/automation/if_statement, console)
 	console.automations += own
@@ -92,7 +92,7 @@
 		press(menu, list("reset" = "\ref[own]"))
 		TEST_ASSERT_EQUAL(own.resets, 1, "[menu.type] could not reset its automation")
 
-/datum/unit_test/link_references/pulse_demon/start()
+/datum/unit_test/object_references/pulse_demon/start()
 	allocate(/obj/structure/cable) // It dies without power to stand on
 	var/mob/living/simple_animal/hostile/pulse_demon/demon = allocate(/mob/living/simple_animal/hostile/pulse_demon)
 	demon.charge = 1000000
@@ -103,7 +103,7 @@
 	press(demon, list("buy" = "1", "spell" = "\ref[own]"), demon)
 	TEST_ASSERT(own in demon.spell_list, "A pulse demon could not buy an ability")
 
-/datum/unit_test/link_references/implants/start()
+/datum/unit_test/object_references/implants/start()
 	var/obj/machinery/computer/prisoner/console = allocate(/obj/machinery/computer/prisoner)
 	var/obj/item/weapon/implant/chem/implant = allocate(/obj/item/weapon/implant/chem, allocate(/mob/living/carbon/human))
 	implant.imp_in = implant.loc
@@ -114,7 +114,7 @@
 	press(console, list("inject5" = "\ref[implant]"))
 	TEST_ASSERT_EQUAL(implant.reagents.total_volume, 15, "The console could not use an implant")
 
-/datum/unit_test/link_references/pathogens/start()
+/datum/unit_test/object_references/pathogens/start()
 	var/obj/machinery/computer/med_data/console = allocate(/obj/machinery/computer/med_data)
 	console.authenticated = "Test"
 	var/datum/data/record/crew = allocate(/datum/data/record)
