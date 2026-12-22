@@ -626,11 +626,21 @@
 		flee_distance = hostile_pawn.retreat_distance
 	if(flee_distance <= 0)
 		return FALSE
-	if(gate_on_distance && get_dist(controller.pawn, threat) >= safe_distance())
+	if(gate_on_distance && !backing_off(controller, threat))
 		return FALSE
 	return TRUE
 
-/// A keep-distance stance backs off while the threat is at or inside flee_distance, as walk_away() did.
+/// Legacy Life() chose between backing off and closing in once per action interval.
+/datum/bt_node/ai_behavior/flee_target/proc/backing_off(datum/ai_controller/controller, atom/threat)
+	var/alist/blackboard = controller.blackboard
+	var/threat_ref = "\ref[threat]"
+	if(blackboard[BB_RETREAT_THREAT] != threat_ref || world.time + AI_PASS_SLACK >= blackboard[BB_RETREAT_RECHECK])
+		blackboard[BB_RETREAT_THREAT] = threat_ref
+		blackboard[BB_RETREAT_RECHECK] = world.time + AI_ACTION_INTERVAL
+		blackboard[BB_RETREATING] = get_dist(controller.pawn, threat) <= flee_distance
+	return blackboard[BB_RETREATING]
+
+/// walk_away() stopped one tile beyond its distance.
 /datum/bt_node/ai_behavior/flee_target/proc/safe_distance()
 	return gate_on_distance ? flee_distance + 1 : flee_distance
 

@@ -45,6 +45,10 @@
 /// world.time of the next melee attack. Shared by every attack_target leaf of a
 /// tree, so switching branches cannot attack twice inside one cooldown.
 #define BB_NEXT_ATTACK_TIME "next_attack_time"
+/// Whether a keep-distance pawn is backing off, from which threat, and until when that holds.
+#define BB_RETREATING "retreating"
+#define BB_RETREAT_THREAT "retreat_threat"
+#define BB_RETREAT_RECHECK "retreat_recheck"
 
 #define BT_DEFAULT_SEARCH_RANGE 7
 #define BT_HUNT_SEARCH_RANGE 4

@@ -632,6 +632,8 @@ var/unit_test_bt_pass_index = 0
 		return
 	if(!isnull(controller.blackboard[BB_NEXT_ATTACK_TIME]))
 		controller.blackboard[BB_NEXT_ATTACK_TIME] -= ds
+	if(!isnull(controller.blackboard[BB_RETREAT_RECHECK]))
+		controller.blackboard[BB_RETREAT_RECHECK] -= ds
 	controller.next_pacified_check -= ds
 	controller.validated_at -= ds
 	if(istype(controller.pawn, /mob/living/simple_animal/hostile))
@@ -1731,7 +1733,13 @@ var/unit_test_bt_pass_index = 0
 	node.use_pawn_retreat_distance = TRUE
 	TEST_ASSERT(node.setup(controller), "a hivelord stopped backing off at exactly its retreat distance")
 	prey.forceMove(line[2 + H.retreat_distance])
+	TEST_ASSERT(node.setup(controller), "a hivelord closed in again before its next action interval")
+	unit_test_bt_shift_deadlines(controller, AI_ACTION_INTERVAL)
 	TEST_ASSERT(!node.setup(controller), "a hivelord kept backing off beyond its retreat distance")
+	prey.forceMove(line[1 + H.retreat_distance])
+	TEST_ASSERT(!node.setup(controller), "a hivelord backed off again before its next action interval")
+	unit_test_bt_shift_deadlines(controller, AI_ACTION_INTERVAL)
+	TEST_ASSERT(node.setup(controller), "a hivelord did not back off on its next action interval")
 
 /datum/unit_test/behavior_tree_standing_ranged_mob_keeps_visible_target/start()
 	var/list/line = unit_test_bt_corridor()
