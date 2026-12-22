@@ -151,7 +151,7 @@ Helper procs and procs used in mobs
 				see_invisible = V.see_invisible
 	update_darkness()
 
-//Handles how HUDs light up the dark, through the mob's dark_plane. Called by the update_perception() of mobs that use HUDs.
+//Handles how HUDs light up the dark, through the mob's dark_plane. Called by the update_perception() of humans, cyborgs and pAIs.
 //The caller has to reset dark_plane.alphas beforehand and call check_dark_vision() afterwards.
 /mob/proc/handle_hud_perception_updates()
 	for(var/datum/visioneffect/V in huds)
