@@ -555,6 +555,21 @@
 	pilot.ClickOn(target, "")
 	TEST_ASSERT_EQUAL(target.health, start_health, "The slotted pAI made the mining drone attack a cow of its own faction.")
 
+/datum/unit_test/pai_mining_drone/emp_reaches_slotted_pai/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	pai.software += SOFT_RT // Redundant Threading: the EMP silences for a fixed 15 seconds and cannot kill the pAI
+	var/obj/item/device/paicard/card = pai.card
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+	TEST_ASSERT(slot_pai(drone, card, user), "The card could not be slotted into the mining drone.")
+	TEST_ASSERT_EQUAL(pai.silence_time, null, "The pAI started out silenced.")
+
+	drone.emp_act(2)
+
+	TEST_ASSERT(pai.silence_time && pai.silence_time > world.time, "The mining drone EMP did not reach its slotted pAI.")
+	TEST_ASSERT_EQUAL(drone.integratedpai, card, "The EMP unslotted the card from the mining drone.")
+	TEST_ASSERT_EQUAL(card.loc, drone, "The EMP moved the card out of the mining drone.")
+
 // A test drone that cannot push off in zero-g, and a floor turf with no gravity.
 // Production uses the real Process_Spacemove/has_gravity; these only make the
 // zero-g refusal reachable inside the test area.
