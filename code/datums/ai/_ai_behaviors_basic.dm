@@ -626,9 +626,13 @@
 		flee_distance = hostile_pawn.retreat_distance
 	if(flee_distance <= 0)
 		return FALSE
-	if(gate_on_distance && get_dist(controller.pawn, threat) >= flee_distance)
+	if(gate_on_distance && get_dist(controller.pawn, threat) >= safe_distance())
 		return FALSE
 	return TRUE
+
+/// A keep-distance stance backs off while the threat is at or inside flee_distance, as walk_away() did.
+/datum/bt_node/ai_behavior/flee_target/proc/safe_distance()
+	return gate_on_distance ? flee_distance + 1 : flee_distance
 
 /datum/bt_node/ai_behavior/flee_target/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/atom/threat = controller.blackboard[target_key]
@@ -636,7 +640,7 @@
 	if(!threat || QDELETED(threat) || !pawn || QDELETED(pawn))
 		return AI_BEHAVIOR_FAILED
 
-	if(get_dist(pawn, threat) >= flee_distance)
+	if(get_dist(pawn, threat) >= safe_distance())
 		if(controller.ai_movement)
 			controller.ai_movement.stop_moving_towards(controller)
 		if(hold_while_target_alive)

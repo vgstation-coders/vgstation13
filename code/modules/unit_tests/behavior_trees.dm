@@ -1721,6 +1721,18 @@ var/unit_test_bt_pass_index = 0
 		sleep(10)
 	TEST_ASSERT(C.target == prey, "the carp dropped a target it could walk to")
 
+/datum/unit_test/behavior_tree_retreat_includes_retreat_distance/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/asteroid/hivelord/H = allocate(/mob/living/simple_animal/hostile/asteroid/hivelord, line[1])
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[1 + H.retreat_distance])
+	var/datum/ai_controller/controller = H.ai_controller || H.use_hostile_tree()
+	controller.set_blackboard_key(BB_TARGET, prey)
+	var/datum/bt_node/ai_behavior/flee_target/retreat/node = allocate(/datum/bt_node/ai_behavior/flee_target/retreat)
+	node.use_pawn_retreat_distance = TRUE
+	TEST_ASSERT(node.setup(controller), "a hivelord stopped backing off at exactly its retreat distance")
+	prey.forceMove(line[2 + H.retreat_distance])
+	TEST_ASSERT(!node.setup(controller), "a hivelord kept backing off beyond its retreat distance")
+
 /datum/unit_test/behavior_tree_standing_ranged_mob_keeps_visible_target/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/hivebot/strong/H = allocate(/mob/living/simple_animal/hostile/hivebot/strong, line[1])
