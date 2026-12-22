@@ -314,7 +314,7 @@
 	speech.name = capitalize(name)
 	speech.job = "Money Snatcher"
 	speech.as_name = "Slot machine #[id]"
-	Broadcast_Message(speech, level = list(z))
+	Broadcast_Message(speech, level = list(z), virtual_z = list(get_virtual_z()))
 
 /obj/machinery/computer/slot_machine/attack_hand(mob/user as mob)
 	if(..())

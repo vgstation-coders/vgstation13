@@ -12,10 +12,6 @@ import {
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 
-// System vLevels (station, centcomm, etc) have IDs 101+
-// Must match SYSTEM_VLEVEL_OFFSET in __DEFINES/map.dm
-const SYSTEM_VLEVEL_OFFSET = 100;
-
 type Data = {
   zLevels: ZLevel[];
 };

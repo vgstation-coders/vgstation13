@@ -54,6 +54,10 @@
 /datum/shuttle/proc/on_overmap_arriving(destination_name)
 	return
 
+/// A ship flown by hand came within range of its target: stopping now arrives there
+/datum/shuttle/proc/on_overmap_in_range(destination_name)
+	overmap_announce("In range of [destination_name]. Stop to arrive.")
+
 /datum/shuttle/proc/on_overmap_rerouted(destination_name)
 	overmap_announce("Course changed. Now heading for [destination_name].")
 

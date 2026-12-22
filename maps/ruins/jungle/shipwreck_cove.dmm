@@ -1,0 +1,533 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"b" = (
+/obj/structure/railing/wood{
+	dir = 1
+	},
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"d" = (
+/obj/item/weapon/reagent_containers/food/drinks/bottle/rum{
+	pixel_x = 2;
+	pixel_y = -4
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"e" = (
+/obj/item/weapon/storage/secure/safe/shipwreck_cove,
+/mob/living/simple_animal/parrot/shipwreck_cove{
+	icon_state = "parrot_sit"
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"f" = (
+/obj/structure/hanging_lantern/dim{
+	dir = 1
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"g" = (
+/obj/item/weapon/bedsheet{
+	pixel_y = -4
+	},
+/turf/template_noop,
+/area/exposed_ruin)
+"i" = (
+/obj/structure/railing/wood{
+	dir = 1
+	},
+/obj/structure/railing/wood{
+	dir = 8
+	},
+/obj/structure/reagent_dispensers/cauldron/barrel/wood/shipwreck_cove,
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"j" = (
+/obj/item/weapon/grown/log,
+/turf/template_noop,
+/area/exposed_ruin)
+"k" = (
+/obj/item/weapon/grown/log{
+	pixel_x = 6
+	},
+/turf/template_noop,
+/area/exposed_ruin)
+"l" = (
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"m" = (
+/obj/structure/reagent_dispensers/cauldron/barrel/wood/shipwreck_cove,
+/turf/unsimulated/floor/planetary/water/jungle,
+/area/exposed_ruin)
+"n" = (
+/obj/structure/shipwreck_cove_mast,
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"o" = (
+/obj/structure/railing/wood{
+	dir = 2
+	},
+/obj/structure/railing/wood{
+	dir = 8
+	},
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"q" = (
+/obj/structure/railing/wood{
+	dir = 2
+	},
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"r" = (
+/obj/structure/railing/wood{
+	dir = 1
+	},
+/obj/structure/railing/wood{
+	dir = 8
+	},
+/obj/item/weapon/reagent_containers/food/drinks/bottle/rum{
+	pixel_x = -3;
+	pixel_y = 2
+	},
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"s" = (
+/obj/effect/decal/remains/human/shipwreck_cove_captain,
+/obj/item/clothing/head/hgpiratecap{
+	pixel_x = -4;
+	pixel_y = 8
+	},
+/obj/item/clothing/suit/hgpirate{
+	pixel_x = 2;
+	pixel_y = -2
+	},
+/obj/item/weapon/reagent_containers/food/drinks/bottle/rum{
+	pixel_x = -9;
+	pixel_y = -8
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"t" = (
+/obj/item/stack/sheet/wood,
+/obj/effect/narration/ruin/shipwreck_cove,
+/turf/template_noop,
+/area/exposed_ruin)
+"v" = (
+/obj/structure/table/woodentable,
+/obj/item/candle{
+	pixel_x = -4;
+	pixel_y = 6
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"w" = (
+/turf/unsimulated/floor/planetary/water/jungle,
+/area/exposed_ruin)
+"x" = (
+/obj/item/weapon/bedsheet{
+	pixel_x = 4
+	},
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"y" = (
+/turf/simulated/floor/wood,
+/area/ruin)
+"z" = (
+/obj/effect/narration/ruin/shipwreck_cove,
+/turf/unsimulated/floor/planetary/water/jungle,
+/area/exposed_ruin)
+"A" = (
+/turf/unsimulated/floor/planetary/water/jungle/deep,
+/area/exposed_ruin)
+"B" = (
+/mob/living/simple_animal/crab,
+/turf/template_noop,
+/area/exposed_ruin)
+"C" = (
+/obj/structure/reagent_dispensers/cauldron/barrel/wood/shipwreck_cove,
+/turf/simulated/floor/wood,
+/area/ruin)
+"E" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"F" = (
+/obj/effect/decal/remains/human/shipwreck_cove_crew,
+/obj/item/clothing/head/bandana{
+	pixel_x = 5;
+	pixel_y = 6
+	},
+/obj/abstract/map/spawner/ruin/common/shipwreck_cove,
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"G" = (
+/obj/structure/railing/wood{
+	dir = 1
+	},
+/obj/structure/reagent_dispensers/cauldron/barrel/wood/shipwreck_cove,
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"H" = (
+/obj/effect/decal/remains/human/shipwreck_cove_crew,
+/obj/item/clothing/under/pirate{
+	pixel_x = 6;
+	pixel_y = -3
+	},
+/turf/template_noop,
+/area/exposed_ruin)
+"I" = (
+/obj/machinery/door/mineral/wood,
+/turf/simulated/floor/wood,
+/area/ruin)
+"J" = (
+/obj/item/weapon/reagent_containers/food/drinks/bottle/rum{
+	pixel_x = 4;
+	pixel_y = -5
+	},
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"K" = (
+/obj/structure/reagent_dispensers/cauldron/barrel/wood/shipwreck_cove,
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"M" = (
+/turf/template_noop,
+/area/exposed_ruin)
+"P" = (
+/obj/effect/decal/remains/human/shipwreck_cove_crew,
+/obj/item/clothing/glasses/eyepatch{
+	pixel_x = -4;
+	pixel_y = 4
+	},
+/obj/item/weapon/reagent_containers/food/drinks/bottle/rum{
+	pixel_x = 8;
+	pixel_y = -6
+	},
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"Q" = (
+/obj/structure/bed/chair/wood/normal{
+	dir = 4
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"S" = (
+/obj/structure/bed,
+/turf/simulated/floor/wood,
+/area/ruin)
+"T" = (
+/obj/structure/closet/crate/chest/shipwreck_cove,
+/obj/abstract/map/spawner/ruin/uncommon/shipwreck_cove,
+/obj/abstract/map/spawner/ruin/rare/shipwreck_cove,
+/turf/unsimulated/floor/planetary/water/jungle/deep,
+/area/exposed_ruin)
+"W" = (
+/turf/simulated/wall/mineral/wood,
+/area/exposed_ruin)
+"Y" = (
+/obj/structure/railing/wood{
+	dir = 1
+	},
+/obj/structure/railing/wood{
+	dir = 8
+	},
+/obj/structure/railing/wood{
+	dir = 2
+	},
+/turf/simulated/floor/wood,
+/area/exposed_ruin)
+"Z" = (
+/obj/item/stack/sheet/wood,
+/turf/template_noop,
+/area/exposed_ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+M
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+a
+M
+M
+M
+M
+M
+M
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+a
+M
+M
+M
+M
+M
+M
+M
+g
+M
+a
+a
+"}
+(4,1,1) = {"
+a
+a
+a
+M
+M
+M
+M
+Y
+M
+M
+M
+M
+M
+a
+"}
+(5,1,1) = {"
+a
+a
+M
+M
+M
+M
+r
+E
+o
+M
+M
+H
+M
+a
+"}
+(6,1,1) = {"
+a
+a
+M
+M
+M
+i
+l
+l
+P
+o
+M
+M
+j
+a
+"}
+(7,1,1) = {"
+a
+a
+w
+w
+w
+G
+x
+l
+E
+q
+M
+M
+k
+a
+"}
+(8,1,1) = {"
+a
+w
+w
+w
+w
+b
+l
+n
+l
+t
+Z
+M
+M
+a
+"}
+(9,1,1) = {"
+a
+w
+w
+w
+w
+b
+E
+l
+l
+t
+M
+M
+B
+a
+"}
+(10,1,1) = {"
+a
+w
+w
+w
+w
+z
+J
+l
+F
+q
+M
+M
+M
+a
+"}
+(11,1,1) = {"
+a
+w
+w
+w
+w
+m
+z
+l
+K
+q
+M
+M
+w
+a
+"}
+(12,1,1) = {"
+a
+w
+w
+w
+w
+W
+W
+I
+W
+W
+w
+w
+w
+a
+"}
+(13,1,1) = {"
+a
+w
+A
+A
+A
+W
+S
+y
+d
+W
+w
+w
+w
+a
+"}
+(14,1,1) = {"
+a
+A
+A
+A
+A
+W
+f
+s
+Q
+W
+w
+w
+a
+a
+"}
+(15,1,1) = {"
+a
+A
+A
+A
+A
+W
+C
+e
+v
+W
+w
+w
+a
+a
+"}
+(16,1,1) = {"
+a
+A
+A
+A
+A
+W
+W
+W
+W
+W
+w
+a
+a
+a
+"}
+(17,1,1) = {"
+a
+a
+A
+A
+A
+A
+A
+T
+A
+A
+w
+a
+a
+a
+"}
+(18,1,1) = {"
+a
+a
+a
+a
+a
+a
+A
+A
+A
+a
+a
+a
+a
+a
+"}

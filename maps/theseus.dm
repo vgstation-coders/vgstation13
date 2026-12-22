@@ -130,8 +130,7 @@
 	name = "theseus"
 
 /datum/zLevel/dynamic/odyssey/post_mapload()
-	var/datum/virtual_z/new_vz = new(src, OUTPOST_MAX_X, OUTPOST_MAX_Y, 1, 1, skip_turf_setup = FALSE)
-	new_vz.id = 1
+	var/datum/virtual_z/new_vz = new(src, OUTPOST_MAX_X, OUTPOST_MAX_Y, 1, 1, skip_turf_setup = FALSE, base_id = 1)
 	new_vz.name = "Nanotrasen Outpost"
 	new_vz.keep_active()
 	new_vz.level_type = VZ_PLANET

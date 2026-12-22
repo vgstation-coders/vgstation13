@@ -3,6 +3,7 @@
 
 /datum/unit_test/radio_vlevels
 	abstract_type = /datum/unit_test/radio_vlevels
+	uses_test_area = FALSE
 
 // Two small vLevels of the tests' own, made once and shared, so the tests don't depend
 // on the map: "here", where the radios are, and "elsewhere".
@@ -97,6 +98,69 @@
 			TEST_FAIL("Relay locked to z-level [other_z] doesn't cover its vLevel [vz.name]")
 	if(here in covered)
 		TEST_FAIL("Relay locked to z-level [other_z] still covers its own vLevel [here.name]")
+
+// It receives from the same vLevels it covers, so it doesn't carry a neighbouring vLevel's signals into the network.
+/datum/unit_test/radio_vlevels/relay_reception/start()
+	var/list/vlevels = test_vlevels()
+	var/datum/virtual_z/here = vlevels[1]
+	var/datum/virtual_z/elsewhere = vlevels[2]
+	TEST_ASSERT_EQUAL(here.parent_z, elsewhere.parent_z, "The test vLevels don't share a z-level")
+	var/turf/T = test_turf(here)
+	var/turf/relay_turf = test_turf(elsewhere)
+
+	var/obj/machinery/telecomms/hub/hub = allocate(/obj/machinery/telecomms/hub, relay_turf)
+	var/obj/machinery/telecomms/relay/relay = allocate(/obj/machinery/telecomms/relay, relay_turf)
+	var/obj/machinery/telecomms/receiver/receiver = allocate(/obj/machinery/telecomms/receiver, relay_turf)
+	receiver.links = list(hub)
+	hub.links = list(relay)
+	relay.on = TRUE
+	relay.listening_level = relay_turf.z
+
+	// The receiver takes signals from its own vLevel by itself, so ask the relay about those
+	var/datum/signal/near = new
+	near.frequency = COMMON_FREQ
+	near.data = list("level" = relay_turf.z, "source_virtual_z" = elsewhere)
+	TEST_ASSERT(relay.can_receive(near), "A relay doesn't pick up signals from its own vLevel")
+
+	var/datum/signal/far = new
+	far.frequency = COMMON_FREQ
+	far.data = list("level" = T.z, "source_virtual_z" = here)
+	TEST_ASSERT(!receiver.check_receive_level(far), "A relay brought in a signal from another vLevel on its z-level")
+
+	// Locked to a z-level it isn't on, it serves all of it
+	var/datum/virtual_z/locked_vz
+	for(var/datum/virtual_z/vz in map.getAllVLevels())
+		if(vz.parent_z && vz.parent_z.z != relay_turf.z)
+			locked_vz = vz
+			break
+	TEST_ASSERT(locked_vz, "No vLevel on another z-level to listen to")
+	relay.listening_level = locked_vz.parent_z.z
+	var/datum/signal/locked = new
+	locked.frequency = COMMON_FREQ
+	locked.data = list("level" = locked_vz.parent_z.z, "source_virtual_z" = locked_vz)
+	TEST_ASSERT(receiver.check_receive_level(locked), "A relay locked to another z-level doesn't bring in signals from it")
+
+/obj/item/device/radio/vlevel_test
+	var/heard = FALSE
+
+/obj/item/device/radio/vlevel_test/receive_range(freq, level, list/v_levels = null)
+	. = ..()
+	if(. > -1)
+		heard = TRUE
+
+// Machines that speak on the radio without telecomms are heard on their own vLevel, not on the others packed onto its z-level.
+/datum/unit_test/radio_vlevels/direct_broadcasts/start()
+	var/list/vlevels = test_vlevels()
+	var/datum/virtual_z/here = vlevels[1]
+	var/datum/virtual_z/elsewhere = vlevels[2]
+	var/obj/item/device/radio/vlevel_test/near = allocate(/obj/item/device/radio/vlevel_test, test_turf(here))
+	var/obj/item/device/radio/vlevel_test/far = allocate(/obj/item/device/radio/vlevel_test, test_turf(elsewhere))
+	var/obj/item/device/mmi/posibrain/brain = allocate(/obj/item/device/mmi/posibrain, test_turf(here))
+	near.set_frequency(SCI_FREQ)
+	far.set_frequency(SCI_FREQ)
+	brain.radio_for_activation()
+	TEST_ASSERT(near.heard, "The broadcast reached no radio on its own vLevel")
+	TEST_ASSERT(!far.heard, "The broadcast reached a radio on another vLevel of the same z-level")
 
 // A signal that matches one broadcast moments ago isn't broadcast again, but its sender
 // still learns which vLevels it reached.
