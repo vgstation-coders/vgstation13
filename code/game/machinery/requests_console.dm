@@ -403,7 +403,7 @@ var/list/requests_consoles_categorised = list("Command" = list(),"Engineering" =
 			announceAuth = 0
 			screen = 0
 
-	if(href_list["sendAnnouncement"])
+	if(href_list["sendAnnouncement"] && (announceAuth || is_malf_owner(usr)))
 		make_announcement(message)
 
 	if( href_list["department"] && message )

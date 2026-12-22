@@ -180,6 +180,8 @@
 	if(.)
 		return
 
+	if(!authenticated && !(href_list["operation"] in list("login", "clear")))
+		return
 	switch(href_list["operation"])
 		if("login")
 			var/mob/M = usr

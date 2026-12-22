@@ -126,6 +126,8 @@ var/list/alldepartments = list("Central Command", "Nanotrasen HR")
 /obj/machinery/faxmachine/Topic(href, href_list)
 	if(..())
 		return 1
+	if(!authenticated && !isAdminGhost(usr) && (href_list["send"] || href_list["dept"]))
+		return 1
 	if(href_list["send"])
 		if(tofax)
 			if((dpt == "Central Command") || (dpt == "Nanotrasen HR"))

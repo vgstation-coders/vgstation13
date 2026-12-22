@@ -659,16 +659,17 @@ var/global/num_vending_terminals = 1
 	if(!currently_vending)
 		return
 	if (istype(I, /obj/item/weapon/card))
-		var/charge_response = charge_flow(linked_db, I, usr, currently_vending.price - credits_held, linked_account, "Purchase of [currently_vending.product_name]", src.name, machine_id)
+		var/datum/data/vending_product/product = currently_vending // Someone may pick another one while we wait for the PIN
+		var/charge_response = charge_flow(linked_db, I, usr, product.price - credits_held, linked_account, "Purchase of [product.product_name]", src.name, machine_id)
 		switch(charge_response)
 			if(CARD_CAPTURE_SUCCESS)
 				playsound(src, 'sound/machines/chime.ogg', 50, 1)
 				visible_message("[bicon(src)] \The [src] chimes.")
 				if(credits_held)
-					linked_account.charge(-credits_held, null, "Partial purchase of [currently_vending.product_name]", src.name, machine_id, linked_account.owner_name)
+					linked_account.charge(-credits_held, null, "Partial purchase of [product.product_name]", src.name, machine_id, linked_account.owner_name)
 					credits_held=0
 				// Vend the item
-				src.vend(src.currently_vending, usr)
+				src.vend(product, usr)
 				currently_vending = null
 				src.updateUsrDialog()
 			if(CARD_CAPTURE_FAILURE_USER_CANCELED)
@@ -1022,10 +1023,18 @@ var/global/num_vending_terminals = 1
 	return TRUE
 
 // Vends R to user, or starts its payment if it has a price, unless free_vend. Returns a VEND_RESULT_*
+/obj/machinery/vending/proc/is_on_sale(datum/data/vending_product/R)
+	switch(R.category)
+		if(VEND_CAT_HIDDEN)
+			return extended_inventory
+		if(VEND_CAT_COIN)
+			return !isnull(coin)
+	return TRUE
+
 /obj/machinery/vending/proc/request_vend(datum/data/vending_product/R, mob/user, free_vend = FALSE)
 	if (!check_vend_access(user))
 		return VEND_RESULT_DENIED
-	if (!R || !istype(R) || R.amount <= 0)
+	if (!R || !istype(R) || R.amount <= 0 || !is_on_sale(R))
 		return VEND_RESULT_NONE
 	if(!R.price || free_vend) //free_vend for MoMMI and Service Borgs
 		src.vend(R, user)
