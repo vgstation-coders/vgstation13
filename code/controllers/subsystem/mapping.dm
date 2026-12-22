@@ -149,10 +149,6 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 		set_sector_modifier(roll_sector_modifier())
 		log_startup_progress("Sector modifier: [sector_modifier ? sector_modifier.name : "none"].")
 
-	if (config.enable_roundstart_away_missions)
-		log_startup_progress("Attempting to generate an away mission...")
-		createRandomZlevel()
-
 	if (map.skip_fixedvault_generation)
 		log_startup_progress("Not generating fixed vaults - disabled by the map")
 	else if (config.skip_fixedvault_generation)
@@ -189,6 +185,11 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			map.linkVLevel(z)
 		log_debug("Finished with zLevel [z.z] in [stop_watch(watch_prim)]s.", FALSE)
 	log_debug("Finished calling post on zLevels in [stop_watch(watch)]s.", FALSE)
+
+	// After the map's own z-levels have their vLevels: it would be placed on top of the Odyssey's outpost otherwise
+	if (config.enable_roundstart_away_missions)
+		log_startup_progress("Attempting to generate an away mission...")
+		createRandomZlevel()
 
 	//load all roundstart dungeons
 	for(var/T in map.load_map_elements)
