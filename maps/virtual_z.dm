@@ -29,6 +29,8 @@
 
 	var/obj/machinery/telecomms/relay/planetary/comms_relay = null
 
+	var/removing = FALSE // remove() is wiping it
+
 	// Absolute coordinate bounds within the parent z-level
 	var/x_min = 0
 	var/x_max = 0
@@ -92,7 +94,8 @@
 		initialize_turfs()
 	if(size_x != ALLOCATION_FULL && size_y != ALLOCATION_FULL)
 		spawn(0)
-			make_borders()
+			if(parent_z) // Not removed already
+				make_borders()
 
 	// Base vLevels (IDs 1-6) should always start active
 	if(!can_pause())
@@ -516,6 +519,149 @@
 	new /obj/abstract/loot_spawner/story(chosen_turf, loot_type, story_ruin.loot_containers)
 
 /////////////////////////////////////
+////////////// REMOVAL //////////////
+/////////////////////////////////////
+// Why this vLevel can't be removed, or null if it can
+/datum/virtual_z/proc/removal_blocker()
+	if(!istype(parent_z, /datum/zLevel/dynamic))
+		return "it is one of the map's own levels"
+	if(SSmapping.current_virtual_z == src)
+		return "it is still being generated"
+	for(var/mob/living/M in mobs_in_vlevel(src))
+		if(M.ckey || M.mind?.key) // Alive, dead or disconnected
+			return "[M.real_name || M.name] is on it"
+	for(var/datum/shuttle/S in shuttles)
+		for(var/obj/docking_port/D in list(S.linked_port, S.current_port, S.destination_port))
+			if(D.get_virtual_z() == src)
+				return "[S.name] is on it or on its way there"
+	return null
+
+// Where anyone still on this vLevel goes when it is removed
+/datum/virtual_z/proc/eviction_turf()
+	return length(latejoin) ? pick(latejoin) : locate(map.center_x, map.center_y, map.zMainStation)
+
+// Sends the players on this vLevel to the station, the ones inside something too
+/datum/virtual_z/proc/evict_players()
+	for(var/mob/living/M in mob_list)
+		if(!M.ckey && !M.mind?.key)
+			continue
+		var/turf/T = get_turf(M)
+		if(T?.z == z() && T.x >= x_min && T.x <= x_max && T.y >= y_min && T.y <= y_max) // Its v is gone if it was wiped already
+			M.forceMove(eviction_turf())
+
+// Deletes everything on T but players and ghosts, who go to the station
+/datum/virtual_z/proc/clear_turf(turf/T)
+	for(var/pass in 1 to 3) // Some things leave others behind, like a bookcase its books
+		for(var/atom/movable/AM in T)
+			var/mob/M = AM
+			if(istype(M) && (!isliving(M) || M.ckey || M.mind?.key))
+				M.forceMove(eviction_turf())
+			else
+				qdel(AM)
+
+// Wipes this vLevel back to empty space, deletes it and frees its place for another one. Sleeps.
+// Check removal_blocker() first: everything on it is deleted. Ghosts, and players who still find a way in, are sent to the station.
+/datum/virtual_z/proc/remove(var/instant = FALSE)
+	if(removing)
+		return
+	removing = TRUE
+	unlink_level() // First, so nobody can set out for it any more
+	for(var/datum/vent/V in gas_vents)
+		var/turf/vent_turf = V.turf_ref?.get()
+		if(vent_turf?.v == src)
+			qdel(V)
+
+	var/area/space = get_space_area()
+	var/turf/low = locate(max(1, x_min - VIRTUAL_Z_SPACING), max(1, y_min - VIRTUAL_Z_SPACING), z())
+	var/turf/high = locate(min(world.maxx, x_max + VIRTUAL_Z_SPACING), min(world.maxy, y_max + VIRTUAL_Z_SPACING), z())
+	for(var/turf/T in block(low, high))
+		if(!instant && TICK_CHECK)
+			stoplag()
+			evict_players()
+		if(T.x < x_min || T.x > x_max || T.y < y_min || T.y > y_max)
+			// The border goes too, except where it is also a neighbour's
+			if(istype(T, /turf/unsimulated/border) && !in_border_of(T, parent_z.virtual_z_levels - src))
+				T.ChangeTurf(/turf/space)
+			continue
+		clear_turf(T)
+		if(T.loc != space)
+			T.set_area(space)
+		T.turf_flags &= ~SHUTTLE_TURF
+		T.ChangeTurf(/turf/space)
+		T.v = null
+	for(var/turf/T in block(locate(x_min, y_min, z()), locate(x_max, y_max, z()))) // Animals wander onto turfs that were already wiped
+		clear_turf(T)
+	qdel(src)
+
+// Whether T is close enough to one of these vLevels to be part of its border
+/datum/virtual_z/proc/in_border_of(turf/T, list/vlevels)
+	for(var/datum/virtual_z/vz in vlevels)
+		if(T.x >= vz.x_min - VIRTUAL_Z_SPACING && T.x <= vz.x_max + VIRTUAL_Z_SPACING && T.y >= vz.y_min - VIRTUAL_Z_SPACING && T.y <= vz.y_max + VIRTUAL_Z_SPACING)
+			return TRUE
+	return FALSE
+
+// Takes this vLevel out of everything that sends people, shuttles, weather or daylight to it
+/datum/virtual_z/proc/unlink_level()
+	for(var/channel in accessable_v_levels)
+		var/list/levels = accessable_v_levels[channel]
+		while("[id]" in levels)
+			levels -= "[id]"
+	for(var/datum/shuttle/S in shuttle_landing_zones)
+		remove_landing_zone(S)
+	linked_shuttle = null
+
+	daynight_v_lvls -= src
+	for(var/datum/climate/C in climates)
+		C.additional_v -= src
+		if(C.v == src)
+			SSweather.remove_climate(C)
+
+	if(overmap_poi)
+		var/datum/overmap_object/poi/P = overmap_poi
+		P.vlevels -= src
+		overmap_poi = null
+		if(!P.vlevels.len)
+			qdel(P)
+	if(planet)
+		SSmapping.planets -= planet
+		planet.v = null
+		planet.climate = null
+		planet = null
+	for(var/datum/encounter/E in SSmapping.encounters)
+		if(E.v == src)
+			SSmapping.encounters -= E
+			E.v = null
+			E.shuttle_docking_ports.Cut()
+			E.shuttle_reservations.Cut()
+	var/datum/map_element/away_mission/AM = map_element
+	if(istype(AM) && AM.vLevel == src)
+		AM.vLevel = null
+	map_element = null
+	comms_relay = null
+
+/datum/virtual_z/Destroy()
+	unlink_level()
+	for(var/mob/living/M in mob_list)
+		if(M.locked_to_v == src)
+			M.locked_to_v = null
+	if(parent_z)
+		for(var/turf/T in get_turfs())
+			if(T.v == src)
+				T.v = null
+		parent_z.virtual_z_levels -= src
+		update_mind_uis(parent_z) // Admins may have the map of its z-level open
+		parent_z = null
+	for(var/area/A in areas)
+		if(A.v == src)
+			A.v = null
+	areas = null
+	daynight_turfs = null
+	map.vLevels -= src
+	map.systemVLevels -= src
+	map.vlevels_by_id -= id
+	return ..()
+
+/////////////////////////////////////
 ////////// SHUTTLE HELPERS //////////
 /////////////////////////////////////
 //force_new: discard the shuttle's existing landing zone on this planet (if any) and pick a new one
@@ -530,12 +676,7 @@
 		if(!force_new && existing_lz?.docking_port?.loc && existing_lz.is_still_valid(shuttle))
 			return existing_lz.docking_port
 		else
-			shuttle_landing_zones -= shuttle
-			shuttle.unregister_event(/event/shuttle_arrived, src, nameof(src::on_shuttle_arrived()))
-			shuttle.unregister_event(/event/shuttle_departed, src, nameof(src::on_shuttle_departed()))
-			if(existing_lz)
-				existing_lz.docking_port?.unlink_from_shuttle(shuttle)
-				qdel(existing_lz)
+			remove_landing_zone(shuttle)
 
 	var/datum/landing_zone/new_lz = new(shuttle, planet)
 	if(!new_lz || !new_lz.docking_port)
@@ -546,6 +687,17 @@
 	shuttle.register_event(/event/shuttle_departed, src, nameof(src::on_shuttle_departed()))
 
 	return new_lz.docking_port
+
+/datum/virtual_z/proc/remove_landing_zone(var/datum/shuttle/shuttle)
+	if(!(shuttle in shuttle_landing_zones))
+		return
+	var/datum/landing_zone/lz = shuttle_landing_zones[shuttle]
+	shuttle_landing_zones -= shuttle
+	shuttle.unregister_event(/event/shuttle_arrived, src, nameof(src::on_shuttle_arrived()))
+	shuttle.unregister_event(/event/shuttle_departed, src, nameof(src::on_shuttle_departed()))
+	if(lz)
+		lz.docking_port?.unlink_from_shuttle(shuttle)
+		qdel(lz)
 
 /datum/virtual_z/proc/spawn_lz_warnings(var/datum/shuttle/shuttle)
 	if(!shuttle)

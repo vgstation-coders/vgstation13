@@ -201,7 +201,8 @@
 	. = INIT_SUCCESS
 	src.docking_ports = list()
 	src.docking_ports_aboard = list()
-	src.transit_port = null
+	if(parking_port)
+		add_dock(parking_port)
 
 	if(!linked_area || !istype(linked_area))
 		//No linked area - the shuttle doesn't exist (very bad)
@@ -240,6 +241,9 @@
 		//No docking port - the shuttle can't be moved (bad but fixable with admin intervention)
 		. = INIT_NO_PORT
 
+	if(transit_port && !fits_own_vlevel(transit_port, get_transit_buffer())) // Its own transit vLevel stays its own, unless it outgrew it
+		remove_own_vlevel(transit_port)
+		transit_port = null
 
 	dynamic_ports = list()
 	for(var/obj/docking_port/D in shuttle_contents())
@@ -291,7 +295,38 @@
 	shuttles -= src
 	all_shuttle_datums -= src
 	QDEL_NULL(overmap_ship)
+	for(var/datum/virtual_z/vz in map.getAllVLevels())
+		vz.remove_landing_zone(src)
+		if(vz.linked_shuttle != src)
+			continue
+		vz.linked_shuttle = null
+		if(vz.level_type == VZ_TRANSIT && linked_port?.get_virtual_z() != vz && !vz.removal_blocker())
+			spawn()
+				vz.remove()
 	..()
+
+//Whether D is a port in this shuttle's own transit or parking vLevel, and the shuttle still fits there when docked to it
+/datum/shuttle/proc/fits_own_vlevel(var/obj/docking_port/destination/D, var/buffer)
+	var/datum/virtual_z/vz = D?.get_virtual_z()
+	if(!linked_port || vz?.linked_shuttle != src)
+		return FALSE
+	var/list/dims = get_size()
+	var/list/offsets = get_docking_port_offset()
+	var/turf/T = get_step(D, D.dir) // Where linked_port goes, see move_to_dock()
+	var/angle = can_rotate ? dir2angle(turn(D.dir, 180)) - dir2angle(linked_port.dir) : 0
+	for(var/list/corner in list(list(-offsets[1], -offsets[2]), list(dims[1] - 1 - offsets[1], dims[2] - 1 - offsets[2])))
+		var/x = T.x + round(corner[1] * cos(angle) + corner[2] * sin(angle), 1)
+		var/y = T.y + round(corner[2] * cos(angle) - corner[1] * sin(angle), 1)
+		if(x - buffer < vz.x_min || x + buffer > vz.x_max || y - buffer < vz.y_min || y + buffer > vz.y_max)
+			return FALSE
+	return TRUE
+
+//Removes this shuttle's vLevel around D, a port that has been replaced, unless it is in use
+/datum/shuttle/proc/remove_own_vlevel(var/obj/docking_port/destination/D)
+	var/datum/virtual_z/vz = D?.get_virtual_z()
+	if(vz?.linked_shuttle == src && !vz.removal_blocker())
+		spawn()
+			vz.remove()
 
 /datum/shuttle/proc/get_transit_delay()
 	return transit_delay
@@ -1737,7 +1772,8 @@
 	return (T.x == min_x || T.x == max_x) && (T.y == min_y || T.y == max_y)
 
 /datum/landing_zone/Destroy()
-	clear_warnings()
+	if(vz) // New() can give up before it has one
+		clear_warnings()
 	if(docking_port)
 		qdel(docking_port)
 		docking_port = null
