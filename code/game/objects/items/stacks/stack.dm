@@ -170,7 +170,8 @@
 	// Only burning changes our mass, so it is out of date if units were used or added since we last burned
 	if(ceil(thermal_mass / initial_thermal_mass) != amount)
 		thermal_mass = initial_thermal_mass * amount
-	..()
+	// A whole unit is lost each time on top of what burns, or a full stack would burn for 20 minutes
+	..(used_mass + initial_thermal_mass)
 	// The last unit is left for ashify()
 	var/units_left = max(ceil(thermal_mass / initial_thermal_mass), 1)
 	if(units_left < amount)

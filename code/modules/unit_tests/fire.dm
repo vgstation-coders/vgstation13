@@ -115,6 +115,13 @@
 	planks.keep_burning()
 	TEST_ASSERT(!planks.on_fire, "Planks kept burning where there is no oxygen.")
 
+// Something without mass goes out right away instead of burning up.
+/datum/unit_test/fire/flammable_things_have_mass/start()
+	for(var/path in typesof(/obj))
+		var/obj/O = path
+		if(initial(O.flammable) && !initial(O.thermal_mass) && !initial(O.w_class))
+			TEST_FAIL("[path] is flammable, but can't burn without a w_class or thermal_mass.")
+
 // A fire that runs out of oxygen puts the floor out too, or it couldn't be lit again.
 /datum/unit_test/fire/floor_goes_out/start()
 	make_floor(/turf/simulated/floor/wood)
@@ -230,18 +237,18 @@
 // Stacks
 ///////////////////////////////////////////////
 
-// A stack loses one unit for each unit's worth of mass that burns.
+// A stack loses about one unit each time it burns.
 /datum/unit_test/fire/stack_burns_evenly/start()
 	var/obj/item/stack/sheet/wood/planks = make_planks()
-	for(var/i in 1 to 22)
+	for(var/i in 1 to 5)
 		planks.useThermalMass(planks.initial_thermal_mass * 0.05)
-	TEST_ASSERT_EQUAL(planks.amount, 9, "Ten planks that lost the mass of 1.1 planks.")
+	TEST_ASSERT_EQUAL(planks.amount, 5, "Ten planks that burned five times.")
 
 /datum/unit_test/fire/stack_used_then_burned/start()
 	var/obj/item/stack/sheet/wood/planks = make_planks()
 	planks.use(5)
 	planks.useThermalMass(planks.initial_thermal_mass * 0.05)
-	TEST_ASSERT_EQUAL(planks.amount, 5, "Ten planks, five of which were used, that then burned a little.")
+	TEST_ASSERT_EQUAL(planks.amount, 4, "Ten planks, five of which were used, that then burned once.")
 
 // Each sheet of paper that burns takes its own mass out of the bin. The bin itself burns last.
 /datum/unit_test/fire/paper_bin/start()
@@ -413,8 +420,16 @@
 	TEST_ASSERT_EQUAL(A.active_fires, fires_before + 1, "Fires in an area where one was lit.")
 	TEST_ASSERT_EQUAL(centre.start_fire(), fire, "A second fire was lit on the same turf.")
 	TEST_ASSERT_EQUAL(A.active_fires, fires_before + 1, "Fires in an area where one was lit twice.")
+
+	// Someone draws a new area over it on the blueprints
+	var/area/other = new /area
+	centre.set_area(other)
+	TEST_ASSERT_EQUAL(A.active_fires, fires_before, "Fires in an area that lost the turf with the fire.")
+	TEST_ASSERT_EQUAL(other.active_fires, 1, "Fires in an area that got the turf with the fire.")
+	centre.set_area(A)
 	qdel(fire)
 	TEST_ASSERT_EQUAL(A.active_fires, fires_before, "Fires in an area where one went out.")
+	TEST_ASSERT_EQUAL(other.active_fires, 0, "Fires in an area that the turf with the fire left again.")
 
 // A popper with a scanner goes off for a fire, not for whatever else lies on the floor.
 /datum/unit_test/fire/popper_scanner/start()

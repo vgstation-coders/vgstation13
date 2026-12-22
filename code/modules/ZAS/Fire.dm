@@ -518,15 +518,12 @@ var/list/thermal_materials
 	var/datum/gas_mixture/air_contents = T.return_air()
 	if(air_contents)
 		setfirelight(air_contents.calculate_firelevel(), air_contents.temperature)
-	counted_in = get_area(src)
-	counted_in.active_fires++
+	count_in(get_area(src))
 	SSair.add_hotspot(src)
 
 /obj/effect/fire/Destroy()
 	SSair.remove_hotspot(src)
-	if(counted_in)
-		counted_in.active_fires--
-		counted_in = null
+	count_in(null)
 	//Nothing burns without its fire, so put out what this one burned. Whoever is on fire stays on fire.
 	var/turf/T = loc
 	if(istype(T))
@@ -535,6 +532,19 @@ var/list/thermal_materials
 			if(O.on_fire)
 				O.extinguish()
 	..()
+
+/// Counts this in the active_fires of the given area, and no longer in that of the area it was in.
+/obj/effect/fire/proc/count_in(var/area/new_area)
+	if(counted_in)
+		counted_in.active_fires--
+	counted_in = new_area
+	if(counted_in)
+		counted_in.active_fires++
+
+//The turf we're on became part of another area
+/obj/effect/fire/change_area(var/area/oldarea, var/area/newarea)
+	..()
+	count_in(newarea)
 
 /// Puts out the fire, along with everything and everyone on its turf.
 /obj/effect/fire/proc/Extinguish()
