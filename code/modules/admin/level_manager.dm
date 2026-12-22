@@ -1,6 +1,12 @@
+// How many levels there can be before admins can't add more from here. No z-level is ever freed, and each takes about 70 MB on a
+// 500x500 map: Box Station runs out of memory at 19 in a fresh round.
+#define LEVEL_MANAGER_MAX_ZLEVELS 12
+#define LEVEL_MANAGER_MAX_VLEVELS 100
+
 /datum/level_manager
 	var/mob/user
 	var/datum/station_holomap/active_holomap = null
+	var/client/holomap_client = null // Who sees active_holomap. The user may have changed mobs since it was shown.
 	var/active_holomap_z = null  // Only tracks holomaps (z <= 6), not MindUI
 	var/acting = 0 // Actions still running, such as one waiting on its prompts
 	var/closed = FALSE // The window was closed: delete once no action is running
@@ -13,11 +19,14 @@
 	..()
 
 /datum/level_manager/proc/close_holomap()
-	if(active_holomap && user && user.client)
-		user.client.images -= active_holomap.station_map
-		animate(active_holomap.station_map, alpha = 0, time = 5, easing = LINEAR_EASING)
-		QDEL_NULL(active_holomap)
-		active_holomap_z = null
+	if(!active_holomap)
+		return
+	if(holomap_client)
+		holomap_client.images -= active_holomap.station_map
+		holomap_client = null
+	animate(active_holomap.station_map, alpha = 0, time = 5, easing = LINEAR_EASING)
+	QDEL_NULL(active_holomap)
+	active_holomap_z = null
 
 /datum/level_manager/tgui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
@@ -36,6 +45,20 @@
 /datum/level_manager/ui_data(mob/user)
 	var/list/data = list()
 	data["zLevels"] = list()
+
+	// Sort the mobs by level once, rather than go over all of them for each level
+	var/list/mobs_by_level = list()
+	var/list/players_by_level = list()
+	for(var/mob/M in mob_list)
+		var/turf/T = get_turf(M)
+		if(!T?.v)
+			continue
+		if(!mobs_by_level[T.v])
+			mobs_by_level[T.v] = list()
+			players_by_level[T.v] = list()
+		mobs_by_level[T.v] += M
+		if(M.client)
+			players_by_level[T.v] += M
 
 	for(var/z_index = 1 to map.zLevels.len)
 		var/datum/zLevel/Z = map.zLevels[z_index]
@@ -71,8 +94,8 @@
 			v_data["sizeY"] = V.size_y
 
 			// Get mobs and count processing/paused
-			var/list/mob/mobs_list = V.get_mobs()
-			var/list/mob/players_list = V.get_players()
+			var/list/mob/mobs_list = mobs_by_level[V] || list()
+			var/list/mob/players_list = players_by_level[V] || list()
 			var/processing_mobs = 0
 			var/paused_mobs = 0
 
@@ -126,6 +149,53 @@
 	acting--
 	if(closed && !acting && !gcDestroyed)
 		qdel(src)
+
+/// The levels an edge can be crosswrapped to, as name = id. A crosswrap holds ids, so levels that can't be found by theirs are left out.
+/datum/level_manager/proc/get_crosswrap_choices(datum/virtual_z/exclude)
+	var/list/choices = list("None" = null)
+	for(var/datum/virtual_z/vz in map.getAllVLevels())
+		if(vz != exclude && map.getVLevel(vz.id) == vz)
+			choices["vZ-[vz.id]: [vz.name]"] = vz.id
+	return choices
+
+/// Asks which level each edge leads to. Returns list(north, south, east, west) of ids, with null for none, or null if cancelled.
+/datum/level_manager/proc/pick_crosswrap(list/current, datum/virtual_z/exclude)
+	var/list/choices = get_crosswrap_choices(exclude)
+	var/list/directions = list("North", "South", "East", "West")
+	var/list/crosswrap = new /list(directions.len)
+	for(var/i in 1 to directions.len)
+		var/current_id = length(current) >= i ? current[i] : null
+		var/choice = input(usr, "Select vLevel to crosswrap [uppertext(directions[i])] edge to:\n(Current: [current_id ? "vZ-[current_id]" : "None"])", "Crosswrap [directions[i]]") as null|anything in choices
+		if(!choice)
+			return null
+		crosswrap[i] = choices[choice]
+	return crosswrap
+
+/// Whether there are too many levels to add another. Tells the user if so.
+/datum/level_manager/proc/at_level_cap(mob/user)
+	if(world.maxz >= LEVEL_MANAGER_MAX_ZLEVELS)
+		to_chat(user, "<span class='warning'>There are already [world.maxz] z-levels, and no more than [LEVEL_MANAGER_MAX_ZLEVELS] are allowed.</span>")
+		return TRUE
+	if(map.vLevels.len >= LEVEL_MANAGER_MAX_VLEVELS)
+		to_chat(user, "<span class='warning'>There are already [map.vLevels.len] virtual z-levels, and no more than [LEVEL_MANAGER_MAX_VLEVELS] are allowed.</span>")
+		return TRUE
+	return FALSE
+
+/// Adds a z-level to the world and the map. Dynamic ones start empty, for vLevels to be packed onto. Others get one vLevel, spanning them.
+/datum/level_manager/proc/create_zlevel(zlevel_type, name)
+	skip_turf_init = TRUE
+	world.maxz++
+	skip_turf_init = FALSE
+
+	var/datum/zLevel/new_z = new zlevel_type()
+	new_z.name = name
+	map.addZLevel(new_z, world.maxz)
+	if(!istype(new_z, /datum/zLevel/dynamic))
+		new_z.movementJammed = TRUE // Nobody drifts there until an admin allows it, like on the vLevels made here
+		var/datum/virtual_z/new_vz = map.linkVLevel(new_z)
+		if(map.getVLevel(new_vz.id) != new_vz) // It gets its z-level's number, which another vLevel may have by now
+			new_vz.id = map.vLevels.len
+	return new_z
 
 /datum/level_manager/proc/handle_act(action, list/params)
 	switch(action)
@@ -277,46 +347,28 @@
 			if(!V || !istype(V))
 				return FALSE
 
-			// Build list of available vLevels for selection
-			var/list/vlevel_choices = list("None" = null)
-			for(var/datum/virtual_z/vz in map.getAllVLevels())
-				if(vz.id != V.id) // Don't allow self-reference
-					vlevel_choices["vZ-[vz.id]: [vz.name]"] = vz.id
-
-			// Get current values
-			var/current_north = null
-			var/current_south = null
-			var/current_east = null
-			var/current_west = null
-			if(V.transition_crosswrap_v && V.transition_crosswrap_v.len >= 4)
-				current_north = V.transition_crosswrap_v[1]
-				current_south = V.transition_crosswrap_v[2]
-				current_east = V.transition_crosswrap_v[3]
-				current_west = V.transition_crosswrap_v[4]
-
-			// Ask for each direction
-			var/north_choice = input(usr, "Select vLevel to crosswrap NORTH edge to:\n(Current: [current_north ? "vZ-[current_north]" : "None"])", "Crosswrap North") as null|anything in vlevel_choices
-			var/south_choice = input(usr, "Select vLevel to crosswrap SOUTH edge to:\n(Current: [current_south ? "vZ-[current_south]" : "None"])", "Crosswrap South") as null|anything in vlevel_choices
-			var/east_choice = input(usr, "Select vLevel to crosswrap EAST edge to:\n(Current: [current_east ? "vZ-[current_east]" : "None"])", "Crosswrap East") as null|anything in vlevel_choices
-			var/west_choice = input(usr, "Select vLevel to crosswrap WEST edge to:\n(Current: [current_west ? "vZ-[current_west]" : "None"])", "Crosswrap West") as null|anything in vlevel_choices
-
-			// Get the vLevel IDs from the choices
-			var/north_id = vlevel_choices[north_choice]
-			var/south_id = vlevel_choices[south_choice]
-			var/east_id = vlevel_choices[east_choice]
-			var/west_id = vlevel_choices[west_choice]
+			var/list/crosswrap = pick_crosswrap(V.transition_crosswrap_v, V)
+			if(!crosswrap)
+				return FALSE
+			var/north_id = crosswrap[1]
+			var/south_id = crosswrap[2]
+			var/east_id = crosswrap[3]
+			var/west_id = crosswrap[4]
 
 			// Check if all are null - if so, clear the crosswrap
 			if(!north_id && !south_id && !east_id && !west_id)
 				V.transition_crosswrap_v = null
 				log_admin("[key_name(usr)] cleared transition crosswraps for vZ-[V.id] ([V.name]).")
 			else
-				V.transition_crosswrap_v = list(north_id, south_id, east_id, west_id)
+				V.transition_crosswrap_v = crosswrap
 				log_admin("[key_name(usr)] set transition crosswraps for vZ-[V.id] ([V.name]): N=[north_id], S=[south_id], E=[east_id], W=[west_id].")
 
 			return TRUE
 
 		if("create_zlevel")
+			if(at_level_cap(usr))
+				return FALSE
+
 			// Build list of available zLevel types
 			var/list/zlevel_types = list(
 				"Dynamic" = /datum/zLevel/dynamic,
@@ -333,15 +385,7 @@
 			if(!name)
 				return FALSE
 
-			// Increment world.maxz and create the new zLevel
-			skip_turf_init = TRUE
-			world.maxz++
-			skip_turf_init = FALSE
-
-			var/datum/zLevel/new_z = new zlevel_type()
-			new_z.name = name
-			new_z.z = world.maxz
-			map.zLevels += new_z
+			create_zlevel(zlevel_type, name)
 
 			log_admin("[key_name(usr)] created a new Z-Level: [name] (Z: [world.maxz], Type: [type_choice]).")
 			message_admins("<span class='notice'>[key_name_admin(usr)] created a new Z-Level: [name] (Z: [world.maxz], Type: [type_choice]).</span>", 1)
@@ -391,7 +435,8 @@
 				active_holomap.station_map.alpha = 0
 				animate(active_holomap.station_map, alpha = 255, time = 5, easing = LINEAR_EASING)
 
-				usr.client.images |= active_holomap.station_map
+				holomap_client = usr.client
+				holomap_client.images |= active_holomap.station_map
 				to_chat(usr, "<span class='notice'>Displaying holomap for Z-Level [Z.z]: [Z.name]</span>")
 				log_admin("[key_name(usr)] opened holomap for Z-[Z.z] ([Z.name]).")
 
@@ -419,6 +464,9 @@
 			return TRUE
 
 		if("create_vlevel")
+			if(at_level_cap(usr))
+				return FALSE
+
 			var/list/vlevel_options = list(
 				"Generate Planet",
 				"Generate Encounter",
@@ -471,6 +519,9 @@
 					return TRUE
 
 				if("Load Map Element")
+					if(!check_rights(R_SPAWN)) // Like the Load Map Element verb
+						return FALSE
+
 					// Get list of available map elements
 					var/list/map_element_types = subtypesof(/datum/map_element) - /datum/map_element/dungeon - /datum/map_element/ruin - /datum/map_element/fixedvault - /datum/map_element/resident_camp
 					var/list/map_element_names = list()
@@ -538,23 +589,9 @@
 
 						// Transition crosswraps
 						if(alert(usr, "Configure transition crosswraps?\n(Define specific vLevels to transition to when hitting each edge)", "Transition Crosswraps", "Yes", "No") == "Yes")
-							// Build list of existing vLevels for selection
-							var/list/vlevel_choices = list("None" = null)
-							for(var/datum/virtual_z/vz in map.getAllVLevels())
-								vlevel_choices["vZ-[vz.id]: [vz.name]"] = vz.id
-
-							var/north_choice = input(usr, "Select vLevel to crosswrap NORTH edge to:", "Crosswrap North") as null|anything in vlevel_choices
-							var/south_choice = input(usr, "Select vLevel to crosswrap SOUTH edge to:", "Crosswrap South") as null|anything in vlevel_choices
-							var/east_choice = input(usr, "Select vLevel to crosswrap EAST edge to:", "Crosswrap East") as null|anything in vlevel_choices
-							var/west_choice = input(usr, "Select vLevel to crosswrap WEST edge to:", "Crosswrap West") as null|anything in vlevel_choices
-
-							var/north_id = vlevel_choices[north_choice]
-							var/south_id = vlevel_choices[south_choice]
-							var/east_id = vlevel_choices[east_choice]
-							var/west_id = vlevel_choices[west_choice]
-
-							if(north_id || south_id || east_id || west_id)
-								transition_crosswrap = list(north_id, south_id, east_id, west_id)
+							transition_crosswrap = pick_crosswrap()
+							if(transition_crosswrap && !(transition_crosswrap[1] || transition_crosswrap[2] || transition_crosswrap[3] || transition_crosswrap[4]))
+								transition_crosswrap = null
 
 					// Re-fetch dimensions fresh to avoid any caching issues
 					var/list/fresh_dims = ME.get_dimensions()
@@ -577,7 +614,10 @@
 						// The maploader adds 1 to these offsets, so we subtract 1 to compensate
 						var/load_x = new_vz.x_min + buffer_size - 1
 						var/load_y = new_vz.y_min + buffer_size - 1
-						UNTIL(ME.load(load_x, load_y, new_vz.parent_z.z, 0, TRUE))
+						if(!ME.load(load_x, load_y, new_vz.parent_z.z, 0, TRUE))
+							to_chat(usr, "<span class='warning'>Failed to load [ME.file_path]! vZ-[new_vz.id] was left empty.</span>")
+							log_admin("[key_name(usr)] failed to load map element '[element_choice]' and left an empty vLevel (vZ: [new_vz.id]).")
+							return TRUE
 
 						if(adv_settings == "Yes")
 							new_vz.gps_allowed = gps_allowed
@@ -612,6 +652,11 @@
 					// Check if shuttle has a linked port
 					if(!chosen_shuttle.linked_port)
 						to_chat(usr, "<span class='warning'>Shuttle has no linked docking port!</span>")
+						return FALSE
+
+					// It needs the transit area it has until it lands
+					if(chosen_shuttle.moving || (chosen_shuttle.transit_port && chosen_shuttle.current_port == chosen_shuttle.transit_port))
+						to_chat(usr, "<span class='warning'>[chosen_shuttle.name] is in flight! Wait for it to land.</span>")
 						return FALSE
 
 					// Get shuttle dimensions and direction
@@ -713,23 +758,9 @@
 
 						// Transition crosswraps
 						if(alert(usr, "Configure transition crosswraps?\\n(Define specific vLevels to transition to when hitting each edge)", "Transition Crosswraps", "Yes", "No") == "Yes")
-							// Build list of existing vLevels for selection
-							var/list/vlevel_choices = list("None" = null)
-							for(var/datum/virtual_z/vz in map.getAllVLevels())
-								vlevel_choices["vZ-[vz.id]: [vz.name]"] = vz.id
-
-							var/north_choice = input(usr, "Select vLevel to crosswrap NORTH edge to:", "Crosswrap North") as null|anything in vlevel_choices
-							var/south_choice = input(usr, "Select vLevel to crosswrap SOUTH edge to:", "Crosswrap South") as null|anything in vlevel_choices
-							var/east_choice = input(usr, "Select vLevel to crosswrap EAST edge to:", "Crosswrap East") as null|anything in vlevel_choices
-							var/west_choice = input(usr, "Select vLevel to crosswrap WEST edge to:", "Crosswrap West") as null|anything in vlevel_choices
-
-							var/north_id = vlevel_choices[north_choice]
-							var/south_id = vlevel_choices[south_choice]
-							var/east_id = vlevel_choices[east_choice]
-							var/west_id = vlevel_choices[west_choice]
-
-							if(north_id || south_id || east_id || west_id)
-								transition_crosswrap = list(north_id, south_id, east_id, west_id)
+							transition_crosswrap = pick_crosswrap()
+							if(transition_crosswrap && !(transition_crosswrap[1] || transition_crosswrap[2] || transition_crosswrap[3] || transition_crosswrap[4]))
+								transition_crosswrap = null
 
 					var/datum/virtual_z/new_vz = map.addVLevel(width, height, fill_turf_type = turf_type)
 					if(new_vz)
@@ -759,3 +790,6 @@
 
 	var/datum/level_manager/LM = new(usr)
 	LM.tgui_interact(usr)
+
+#undef LEVEL_MANAGER_MAX_ZLEVELS
+#undef LEVEL_MANAGER_MAX_VLEVELS
