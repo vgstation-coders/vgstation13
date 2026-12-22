@@ -45,8 +45,8 @@
 		var/atom/container = hostile_pawn.ai_chase_anchor(existing)
 		if(!container || container == existing)
 			return FALSE
-		return get_dist(pawn, container) <= search_range
-	return get_dist(pawn, existing) <= search_range
+		return container.z == pawn.z && get_dist(pawn, container) <= search_range
+	return existing.z == pawn.z && get_dist(pawn, existing) <= search_range
 
 /datum/target_source/proc/is_valid_target(datum/ai_controller/controller, mob/living/pawn, atom/existing)
 	return TRUE

@@ -1340,6 +1340,51 @@ var/unit_test_bt_pass_index = 0
 	TEST_ASSERT(get_turf(B) == from_turf, "a non-adjacent cached step teleported the pawn")
 	TEST_ASSERT(!movement.has_path(controller), "the stale path was not dropped")
 
+/// Borrows a second z-level, which the one-level test map lacks.
+/datum/unit_test/behavior_tree_cross_z
+	abstract_type = /datum/unit_test/behavior_tree_cross_z
+	var/original_maxz
+	var/turf/same_z
+	var/turf/other_z
+
+/datum/unit_test/behavior_tree_cross_z/Destroy()
+	delete_allocated()
+	if(original_maxz)
+		world.maxz = original_maxz
+		map.zLevels.len = original_maxz
+	return ..()
+
+/datum/unit_test/behavior_tree_cross_z/start()
+	original_maxz = world.maxz
+	world.maxz = max(world.maxz, 2)
+	while(length(map.zLevels) < 2)
+		map.zLevels += new /datum/zLevel/station
+	same_z = get_test_centre()
+	other_z = locate(same_z.x, same_z.y, 2)
+	TEST_ASSERT(other_z?.z == 2, "no turf on the borrowed z-level")
+	run_case()
+
+/datum/unit_test/behavior_tree_cross_z/proc/run_case()
+	return
+
+/// get_dist() ignores z, so a step onto the same x,y one level over looked adjacent.
+/datum/unit_test/behavior_tree_cross_z/cached_step_rejected/run_case()
+	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, other_z)
+	var/datum/ai_controller/controller = allocate(/datum/ai_controller, B)
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	movement.paths[controller] = list(same_z)
+	movement.next_step_time[controller] = 0
+	movement.process(controller)
+	TEST_ASSERT_EQUAL(B.z, 2, "a cached step on another z-level moved the pawn")
+
+/datum/unit_test/behavior_tree_cross_z/target_unreachable/run_case()
+	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, same_z)
+	var/mob/living/carbon/monkey/beside = allocate(/mob/living/carbon/monkey, get_step(same_z, EAST))
+	var/mob/living/carbon/monkey/above = allocate(/mob/living/carbon/monkey, other_z)
+	var/datum/target_source/enemies/source = allocate(/datum/target_source/enemies)
+	TEST_ASSERT(source.is_reachable_target(null, B, beside, 9), "a monkey on the pawn's z-level was unreachable")
+	TEST_ASSERT(!source.is_reachable_target(null, B, above, 9), "a monkey on another z-level stayed reachable")
+
 
 
 /// Returns a west-to-east list of BT_TEST_CORRIDOR_STEPS + 1 clear floor turfs: the

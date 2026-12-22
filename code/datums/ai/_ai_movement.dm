@@ -592,7 +592,7 @@
 	// pawn across the map. Only step onto an adjacent turf, in that turf's
 	// direction; a pawn that is no longer beside the cached step drops the route
 	// and repaths on the next plan pass (stale, not obstructed, so no blocker).
-	if(get_dist(pawn, next_step) > 1)
+	if(pawn.z != next_step.z || get_dist(pawn, next_step) > 1)
 		paths -= controller
 		ai_movement_active -= controller
 		greedy_paths -= controller
