@@ -1771,6 +1771,9 @@ var/unit_test_bt_pass_index = 0
 	for(var/i in 1 to 8)
 		unit_test_bt_pass(controller)
 	TEST_ASSERT(M.stat != DEAD && get_turf(C) == line[1], "a cat that lay down still hunted the mouse it had spotted")
+	controller.set_blackboard_key(BB_TARGET, M)
+	allocate(/datum/bt_node/ai_behavior/hunt_target).perform(0.25, controller)
+	TEST_ASSERT(M.stat != DEAD, "a cat that lay down mid-hunt still killed the mouse")
 
 /// Corridor with a blocker at the second tile and the prey behind it; the carp cannot walk around.
 /datum/unit_test/proc/unit_test_bt_stuck_chase(blocker_type, carp_type = /mob/living/simple_animal/hostile/carp)

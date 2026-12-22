@@ -1034,7 +1034,7 @@
 /datum/bt_node/ai_behavior/hunt_target/perform(seconds_per_tick, datum/ai_controller/controller)
 	var/atom/target = controller.blackboard[target_key]
 	var/mob/living/pawn = controller.pawn
-	if(!target || QDELETED(target) || !pawn || QDELETED(pawn))
+	if(!target || QDELETED(target) || !pawn || QDELETED(pawn) || pawn.stat || pawn.resting || pawn.locked_to)
 		return AI_BEHAVIOR_FAILED
 
 	// A cat can't catch a mouse through a window. Try walking around it and give up
