@@ -54,6 +54,8 @@
 #define BT_HUNT_SEARCH_RANGE 4
 #define BT_CAT_HUNT_SEARCH_RANGE 3
 #define BT_FETCH_SEARCH_RANGE 5
+/// How long a corgi keeps wanting the snack it barked at.
+#define BT_CORGI_POINTED_FOOD_TIME (30 SECONDS)
 #define BT_DEFAULT_HEALTH_THRESHOLD 0.3
 /// Minimum seconds a delayed controller pass may report.
 #define AI_MIN_SECONDS_PER_TICK 0.1

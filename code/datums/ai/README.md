@@ -761,8 +761,9 @@ hivebot retreats to its keep distance, smash surroundings as a hostile pawn,
 test the wait/blackboard-key leaves, verify a retaliator stays passive until its
 enemies list is filled, verify a destroyed pawn deletes its controller, verify
 the cow and chicken idle trees wander, verify the goat fights its enemies and
-`Calm()` clears the tree target, verify the cat hunts and kills a mouse, verify the crab attacks through the combat
-tree, verify the queen roach lays an egg through the legacy `AttackingTarget()`
+`Calm()` clears the tree target, verify the cat hunts and kills a mouse, verify
+the crab attacks through the combat tree, verify the queen roach lays an egg
+through the legacy `AttackingTarget()`
 bridge, verify the gingerbread/ginger/skeleton jack batch attacks through the
 combat tree, verify the warrior bug/clown/tomato batch attacks, verify puddi's
 idle tree wanders, verify the spider hunter targets a wanted object and then

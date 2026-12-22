@@ -112,7 +112,7 @@
 		var/mob/living/simple_animal/corgi/corgi = pawn
 		if(istype(corgi))
 			corgi.pointed_food = makeweakref(target)
-			corgi.pointed_food_until = world.time + 30 SECONDS
+			corgi.pointed_food_until = world.time + BT_CORGI_POINTED_FOOD_TIME
 	else if(ishuman(target))
 		pawn.emote("me", 1, "barks at [target] and wags [pronoun] tail.")
 	else
