@@ -625,6 +625,13 @@
 	var/list/scan_passes = list()
 
 /datum/target_source/enemies/unit_test_counter/scan_candidates(datum/ai_controller/controller, mob/living/pawn, search_range)
+/mob/living/simple_animal/hostile/retaliate/clown/unit_test_list_counter
+	var/lists = 0
+
+/mob/living/simple_animal/hostile/retaliate/clown/unit_test_list_counter/ListTargets()
+	lists++
+	return ..()
+
 	scans++
 	scan_passes += unit_test_bt_pass_index
 	return list()
@@ -821,7 +828,7 @@ var/unit_test_bt_pass_index = 0
 
 /datum/unit_test/behavior_tree_retaliate_scan_gate/start()
 	var/list/pair = unit_test_bt_floor_pair()
-	var/mob/living/simple_animal/hostile/retaliate/clown/C = allocate(/mob/living/simple_animal/hostile/retaliate/clown, pair[1])
+	var/mob/living/simple_animal/hostile/retaliate/clown/unit_test_list_counter/C = allocate(/mob/living/simple_animal/hostile/retaliate/clown/unit_test_list_counter, pair[1])
 	var/mob/living/carbon/monkey/M = allocate(/mob/living/carbon/monkey, pair[2])
 	C.wander = 0
 	var/datum/ai_controller/controller = C.ai_controller
@@ -835,11 +842,12 @@ var/unit_test_bt_pass_index = 0
 		C.enemies = list()
 		for(var/i in 1 to 12)
 			unit_test_bt_pass(controller)
-		if(source.scans)
-			failure = "an unprovoked retaliator ran [source.scans] scans in 3 s"
+		if(source.scans || C.lists)
+			failure = "an unprovoked retaliator ran [source.scans] scans and listed its targets [C.lists] times in 3 s"
 		else if(controller.blackboard[BB_TARGET])
 			failure = "an unprovoked retaliator took a target"
 		else
+		C.lists = 0
 			C.hostile = 1
 			for(var/i in 1 to 4)
 				unit_test_bt_pass(controller)
