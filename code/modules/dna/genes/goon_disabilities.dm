@@ -316,7 +316,7 @@
 	for(var/mob/M in targets)
 		if (istype(M,/mob/living/carbon/human/))
 			var/mob/living/carbon/human/H = M
-			var/no_blood = (H.species.flags & NO_BLOOD)
+			var/no_blood = (H.species.anatomy_flags & NO_BLOOD)
 			if(isskellington(H))
 				to_chat(H, "<span class='warning'>You have no flesh left to melt!</span>")
 				return 0

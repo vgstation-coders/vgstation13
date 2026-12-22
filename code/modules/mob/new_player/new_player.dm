@@ -795,7 +795,7 @@ var/global/list/ready_order = list()
 	new_character.name = name_pref.setting
 	new_character.dna.ready_dna(new_character)
 
-	if(new_character.mind)
+	if(new_character.mind && !(new_character.species.anatomy_flags & NO_BLOOD))
 		new_character.mind.store_memory("<b>Your blood type is:</b> [new_character.dna.b_type]<br>", category=MIND_MEMORY_GENERAL, forced=TRUE)
 
 	var/disabilities = prefs.get_pref(/datum/preference_setting/binary_flag/disabilities)

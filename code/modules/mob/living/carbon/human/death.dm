@@ -35,7 +35,8 @@
 		robogibs(loc, virus2)
 		new /obj/effect/decal/cleanable/blood/oil(loc)
 	else
-		hgibs(loc, virus2, dna, species?.flesh_color, species?.blood_color, gib_radius)
+		if(!isskellington(src) && !islich(src)) //Only bones, which their species' gib() leaves behind
+			hgibs(loc, virus2, dna, species?.flesh_color, species?.blood_color, gib_radius)
 		if(any_robotic)
 			//Mixed body: metal parts leave robot debris and oil alongside the
 			//organic gore.

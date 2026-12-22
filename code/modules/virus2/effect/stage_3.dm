@@ -137,6 +137,10 @@
 	badness = EFFECT_DANGER_HINDRANCE
 
 /datum/disease2/effect/sweat/activate(var/mob/living/mob)
+	if(ishuman(mob))
+		var/mob/living/carbon/human/H = mob
+		if(!(H.species.anatomy_flags & HAS_SWEAT_GLANDS))
+			return
 	if(prob(30))
 		mob.emote("me",1,"is sweating profusely!")
 

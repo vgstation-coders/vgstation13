@@ -591,8 +591,7 @@ Thanks.
 	if(istype(src, /mob/living/carbon/human))
 		var/mob/living/carbon/human/H = src
 		H.timeofdeath = 0
-		H.vessel.reagent_list = list()
-		H.vessel.add_reagent(BLOOD,560)
+		H.reset_blood()
 		H.pain_shock_stage = 0
 		for(var/organ_name in H.organs_by_name)
 			var/datum/organ/external/O = H.organs_by_name[organ_name]
