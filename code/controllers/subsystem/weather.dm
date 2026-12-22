@@ -74,15 +74,8 @@ var/list/precip_state_to_texture = list()
 			C.register_weather_turf(S)
 	return C
 
-// Restart a specific climate in case it gets corrupted
-/datum/subsystem/weather/proc/restart_climate(var/datum/climate/C)
-	if(!C || !istype(C))
-		return FALSE
-
-	var/climate_type = C.type
-	var/datum/virtual_z/vz = C.v
-	var/list/datum/virtual_z/additional_v = C.additional_v.Copy()
-
+// Ends a climate, and takes its weather off every turf
+/datum/subsystem/weather/proc/remove_climate(var/datum/climate/C)
 	climates -= C
 
 	C.clear_forecast()
@@ -93,6 +86,17 @@ var/list/precip_state_to_texture = list()
 		C.weather_image.vis_locs.Cut()
 		qdel(C.weather_image)
 	qdel(C)
+
+// Restart a specific climate in case it gets corrupted
+/datum/subsystem/weather/proc/restart_climate(var/datum/climate/C)
+	if(!C || !istype(C))
+		return FALSE
+
+	var/climate_type = C.type
+	var/datum/virtual_z/vz = C.v
+	var/list/datum/virtual_z/additional_v = C.additional_v.Copy()
+
+	remove_climate(C)
 
 	var/datum/climate/new_climate = new climate_type(vz, FALSE)
 	climates += new_climate

@@ -349,7 +349,7 @@ var/list/shuttle_log = list()
 				if(response == "Yes")
 					recall_shuttle(usr)
 					if(!isobserver(usr))
-						shuttle_log += "\[[worldtime2text()]] Recalled from [get_area(usr)] ([usr.x-get_world_x_offset(usr.vz())], [usr.y-get_world_y_offset(usr.vz())], [usr.vz()])."
+						shuttle_log += "\[[worldtime2text()]] Recalled from [get_area(usr)] ([usr.display_coords_text()])."
 					if(emergency_shuttle.online)
 						post_status("shuttle")
 			setMenuState(usr,COMM_SCREEN_MAIN)
@@ -593,7 +593,7 @@ var/list/shuttle_log = list()
 		justification = "#??!7E/_1$*/ARR-CON�FAIL!!*$^?" //Can happen for reasons, let's deal with it IC
 	if(!isobserver(user))
 		if (user)
-			shuttle_log += "\[[worldtime2text()]] Called from [get_area(user)] ([user.x-get_world_x_offset(user.vz())], [user.y-get_world_y_offset(user.vz())], [user.vz()])."
+			shuttle_log += "\[[worldtime2text()]] Called from [get_area(user)] ([user.display_coords_text()])."
 		else
 			shuttle_log += "\[[worldtime2text()]] Called by game."
 	if (user)

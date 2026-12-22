@@ -42,11 +42,8 @@
 		var/turf/new_turf = get_step(src, dir)
 		if(new_turf.turf_flags & NOJAUNT)
 			return
-		var/datum/virtual_z/vz = new_turf.get_virtual_z()
-		if (vz.teleJammed == VZ_TELEPORTATION_FORBIDDEN)
-			return
 		var/area/A = get_area(new_turf)
-		if (A.flags & NO_TELEPORT || A.jammed)
+		if (A.flags & NO_TELEPORT || teleport_jam_level(new_turf, TRUE))
 			return
 		if(can_move)
 			can_move = 0

@@ -234,11 +234,15 @@
 	new_vz.set_status(FALSE)
 	return new_vz
 
+// Whether a vLevel is central command's
+/datum/map/proc/is_centcomm(var/datum/virtual_z/vz)
+	return vz && vz.z() == zCentcomm && !istype(vz.parent_z, /datum/zLevel/dynamic)
+
 // Gives a new vLevel its id, for good. base_id: the z-level this vLevel stands for, which it shares its number with.
 /datum/map/proc/assign_vlevel_id(var/datum/virtual_z/vz, var/base_id = 0, var/system = FALSE)
 	if(system)
 		. = next_system_vlevel_id++
-	else if(base_id && !vlevels_by_id[base_id])
+	else if(base_id && !vlevels_by_id[base_id] && (base_id <= own_zlevels || base_id >= next_vlevel_id)) // Not the id of a removed vLevel
 		. = base_id
 		next_vlevel_id = max(next_vlevel_id, base_id + 1)
 	else
@@ -294,7 +298,7 @@ var/global/list/accessable_v_levels = list(
 	var/bluespace_jammed = 0
 	var/movementChance = ZLEVEL_BASE_CHANCE
 	var/base_turf //Our base turf, what shows under the station when destroyed. Defaults to space because it's fukken Space Station 13
-	var/base_area = null //default base area type, what blueprints erase into; if null, space; be careful with parent areas because locate() could find a child!
+	var/base_area = null //default base area type, what blueprints erase into; if null, space
 	var/z //Number of the z-level (the z coordinate)
 	var/z_above //The linked zLevel Z above, for multiZ
 	var/z_below //Same, with below
@@ -326,11 +330,11 @@ var/global/list/accessable_v_levels = list(
 
 // Returns the minimum Y position that would have at least 'spacing' turfs of separation from all existing vlevels
 // Returns 0 if no adjustment needed
-/datum/zLevel/proc/get_min_valid_y(low_x, high_x, low_y, spacing)
+/datum/zLevel/proc/get_min_valid_y(low_x, high_x, low_y, high_y, spacing)
 	var/min_y = 0
 	for(var/datum/virtual_z/vlevel in virtual_z_levels)
 		// Check if we overlap in X (meaning we need Y separation)
-		if(low_x <= vlevel.x_max && vlevel.x_min <= high_x)
+		if(low_x <= vlevel.x_max && vlevel.x_min <= high_x && vlevel.y_min < high_y + spacing) // One that starts far enough above is no obstacle
 			// Calculate minimum Y to have 'spacing' turfs of gap from this vlevel
 			var/required_y = vlevel.y_max + spacing + 1
 			if(required_y > low_y && required_y > min_y)
@@ -339,11 +343,11 @@ var/global/list/accessable_v_levels = list(
 
 // Returns the minimum X position that would have at least 'spacing' turfs of separation from all existing vlevels
 // Returns 0 if no adjustment needed
-/datum/zLevel/proc/get_min_valid_x(low_y, high_y, low_x, spacing)
+/datum/zLevel/proc/get_min_valid_x(low_y, high_y, low_x, high_x, spacing)
 	var/min_x = 0
 	for(var/datum/virtual_z/vlevel in virtual_z_levels)
 		// Check if we overlap in Y (meaning we need X separation)
-		if(low_y <= vlevel.y_max && vlevel.y_min <= high_y)
+		if(low_y <= vlevel.y_max && vlevel.y_min <= high_y && vlevel.x_min < high_x + spacing)
 			// Calculate minimum X to have 'spacing' turfs of gap from this vlevel
 			var/required_x = vlevel.x_max + spacing + 1
 			if(required_x > low_x && required_x > min_x)
@@ -497,7 +501,7 @@ var/global/list/accessable_v_levels = list(
 /proc/get_base_area(var/z)
 	var/datum/zLevel/L = map.zLevels[z]
 	if(L.base_area)
-		return locate(L.base_area) //this is a type
+		return get_area_of_type(L.base_area)
 	else
 		return get_space_area()
 

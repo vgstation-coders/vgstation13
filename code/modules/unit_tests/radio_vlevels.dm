@@ -5,12 +5,17 @@
 	abstract_type = /datum/unit_test/radio_vlevels
 	uses_test_area = FALSE
 
-// Two small vLevels of the tests' own, made once and shared, so the tests don't depend
+// Two small vLevels of the tests' own on one z-level, made once and shared, so the tests don't depend
 // on the map: "here", where the radios are, and "elsewhere".
 /datum/unit_test/radio_vlevels/proc/test_vlevels()
 	var/global/list/made
 	if(!made)
-		made = list(map.addVLevel(30), map.addVLevel(30))
+		var/datum/virtual_z/here = map.addVLevel(30)
+		var/datum/virtual_z/elsewhere = map.addVLevel(30)
+		if(here.parent_z != elsewhere.parent_z) // Here took the last room on its z-level, so try again on the next one
+			here = elsewhere
+			elsewhere = map.addVLevel(30)
+		made = list(here, elsewhere)
 	return made
 
 // The middle of here, well clear of its edges, where space would carry a mob off.

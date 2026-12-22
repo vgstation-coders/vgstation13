@@ -13,6 +13,9 @@
             centcomm_account_db = db
             break
 
+/datum/map/active/is_centcomm(var/datum/virtual_z/vz)
+    return istype(vz?.map_element, /datum/map_element/fixedvault/centcomm)
+
 // The title screen and the lobby's start landmark, in a hidden vLevel of their own
 /datum/map_element/fixedvault/lobby
     name = "lobby"

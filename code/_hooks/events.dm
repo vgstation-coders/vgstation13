@@ -18,13 +18,12 @@
 // from_z: The old z.
 /event/z_transition
 
-// Called whenever an atom's v-level changes.
+// Called once whenever an atom's v-level changes, on it and on everything in it, after it has moved.
 // Arguments:
 // atom/movable/user: The atom that moved.
 // to_v: The new v.
 // from_v: The old v.
 /event/v_transition
-/event/post_v_transition // same args as previous
 
 // Called whenever an /atom/movable moves.
 // Arguments:
