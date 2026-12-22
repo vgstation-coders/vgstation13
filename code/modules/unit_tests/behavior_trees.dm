@@ -1402,9 +1402,17 @@ var/unit_test_bt_pass_index = 0
 	B.death()
 	TEST_ASSERT(!B.target, "a dead bear kept its target")
 
+/// Counts Aggro() calls.
+/mob/living/simple_animal/hostile/bear/unit_test_aggro_counter
+	var/aggros = 0
+
+/mob/living/simple_animal/hostile/bear/unit_test_aggro_counter/Aggro()
+	aggros++
+	..()
+
 /datum/unit_test/behavior_tree_off_controller_drops_target/start()
 	var/list/pair = unit_test_bt_floor_pair()
-	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
+	var/mob/living/simple_animal/hostile/bear/unit_test_aggro_counter/B = allocate(/mob/living/simple_animal/hostile/bear/unit_test_aggro_counter, pair[1])
 	var/mob/living/carbon/monkey/M = allocate(/mob/living/carbon/monkey, pair[2])
 	var/datum/ai_controller/controller = B.ai_controller || B.use_hostile_tree()
 	controller.set_ai_status(AI_STATUS_OFF)
@@ -1413,6 +1421,7 @@ var/unit_test_bt_pass_index = 0
 	TEST_ASSERT(!B.target, "GiveTarget() gave a target to a mob that is neither running nor player-controlled")
 	B.adjustBruteLoss(1)
 	TEST_ASSERT(!controller.blackboard[BB_TARGET] && !controller.validated_target && !B.target, "damage made an OFF controller acquire a target")
+	TEST_ASSERT_EQUAL(B.aggros, 0, "damage aggroed a mob whose controller is OFF")
 	controller.set_ai_status(AI_STATUS_OFF)
 	TEST_ASSERT(!controller.blackboard[BB_TARGET], "a repeated OFF left the target on the blackboard")
 

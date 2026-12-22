@@ -314,7 +314,7 @@
 		// The tree keeps its target on the blackboard, not in target.
 		if(ai_controller)
 			ai_controller.clear_blackboard_key(BB_TARGET)
-	if(!ai_controller)
+	if(!ai_controller || ai_controller.ai_status == AI_STATUS_OFF)
 		return
 	// Off the idle schedule: a hit mob reacts on the next pass.
 	ai_controller.wake()
