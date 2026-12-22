@@ -302,6 +302,7 @@ var/list/bt_faction_skip_by_type = list()
 		// The owner always gets the corgi's attention; strangers only sometimes.
 		if((!corgi || !corgi.master || pointer.pointer != corgi.master) && !prob(follow_chance))
 			ignored_points += pointer
+			corgi?.emote("me", 1, "stares into space with a blank expression.")
 			continue
 		callers[pointer_target] = pointer.pointer
 		candidates += pointer_target

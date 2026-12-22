@@ -1442,6 +1442,24 @@ var/unit_test_bt_pass_index = 0
 		unit_test_bt_ss_pass(B.ai_controller)
 	TEST_ASSERT(findtext(B.said, "looks hungry"), "a hungry complex animal gave no tell")
 
+/mob/living/simple_animal/corgi/unit_test_emote
+	var/said = ""
+
+/mob/living/simple_animal/corgi/unit_test_emote/emote(act, m_type = 1, message = null, ignore_status = FALSE, arguments = "")
+	said += message
+
+/datum/unit_test/behavior_tree_corgi_stares_at_ignored_point/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/corgi/unit_test_emote/C = allocate(/mob/living/simple_animal/corgi/unit_test_emote, pair[1])
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, pair[2])
+	var/datum/target_source/pointer/source = allocate(/datum/target_source/pointer)
+	source.follow_chance = 0
+	var/obj/effect/decal/point/P = allocate(/obj/effect/decal/point, get_turf(H))
+	P.target = H
+	P.pointer = H
+	source.find_targets(C.ai_controller, C, 5)
+	TEST_ASSERT(findtext(C.said, "blank expression"), "an ignored point drew no reaction")
+
 /datum/unit_test/behavior_tree_scp_173_skips_base_life/start()
 	var/mob/living/simple_animal/scp_173/S = allocate(/mob/living/simple_animal/scp_173, get_test_centre())
 	S.health = 0
