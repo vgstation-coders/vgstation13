@@ -667,6 +667,10 @@
 		flee_turf = pick_retreat_turf(pawn, threat, away_dir, max(1, round(safe_distance() - get_dist(pawn, threat))), safe_distance())
 	else
 		flee_turf = get_edge_target_turf(pawn, away_dir)
+		// walk_away() slid along whatever blocked the straight line.
+		var/turf/ahead = get_step(pawn, away_dir)
+		if(!ahead || is_blocked_turf(ahead, pawn))
+			flee_turf = pick_retreat_turf(pawn, threat, away_dir, flee_distance, flee_distance)
 	if(!flee_turf)
 		return AI_BEHAVIOR_FAILED
 	if(controller.ai_movement.take_blocked(controller))
