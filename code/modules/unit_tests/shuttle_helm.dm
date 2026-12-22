@@ -771,8 +771,8 @@
 
 #ifdef MAP_OVERRIDE
 #if MAP_OVERRIDE == 19
-// While the Recall Jump charges, the Odyssey can only head for the outpost or stay put: under way it can still drop out,
-// but stopped or docked it can't set out into deep space, and flown by hand it arrives nowhere but the outpost
+// While the Recall Jump charges, the Odyssey can only head for its home port or stay put: under way it can still drop out,
+// but stopped or docked it can't set out into deep space, and flown by hand it arrives nowhere but home
 /datum/unit_test/shuttle_helm/odyssey_recall_jump
 	uses_test_area = FALSE // The Odyssey has no test area
 
@@ -780,8 +780,8 @@
 	var/datum/shuttle/odyssey/S = odyssey_shuttle
 	var/datum/overmap_object/ship/O = S?.overmap_ship
 	TEST_ASSERT(O?.parking_port, "The Odyssey should be on the chart, with a parking spot")
-	var/obj/docking_port/destination/outpost = locate(/obj/docking_port/destination/odyssey/outpost)
-	TEST_ASSERT(outpost, "Found no NT Outpost dock for the Odyssey")
+	var/obj/docking_port/destination/home = locate(/obj/docking_port/destination/odyssey/outpost)
+	TEST_ASSERT(home, "Found no home port dock for the Odyssey")
 	// Only the stand-in dock's type matters, so it goes in a corner of the ship's z-level, off the ship
 	var/turf/far = locate(world.maxx - 1, world.maxy - 1, S.linked_port.z)
 	TEST_ASSERT(far && !S.has_area(far.loc), "Found no turf off the ship for a stand-in dock")
@@ -793,15 +793,15 @@
 	O.state = OVERMAP_SHIP_IDLE
 	if(!S.jump_refusal(O.parking_port))
 		TEST_FAIL("While the Recall Jump charges, a stopped Odyssey shouldn't set out into deep space")
-	if(S.jump_refusal(outpost))
-		TEST_FAIL("While the Recall Jump charges, the Odyssey should still head for the outpost")
+	if(S.jump_refusal(home))
+		TEST_FAIL("While the Recall Jump charges, the Odyssey should still head for its home port")
 	O.state = OVERMAP_SHIP_TRAVELING
 	if(S.jump_refusal(O.parking_port))
 		TEST_FAIL("While the Recall Jump charges, an Odyssey under way should still drop out to deep space")
 	if(!S.overmap_arrival_refusal(elsewhere))
-		TEST_FAIL("While the Recall Jump charges, the Odyssey shouldn't arrive anywhere but the outpost")
-	if(S.overmap_arrival_refusal(outpost) || S.overmap_arrival_refusal(O.parking_port))
-		TEST_FAIL("While the Recall Jump charges, the Odyssey should still arrive at the outpost, or drop out")
+		TEST_FAIL("While the Recall Jump charges, the Odyssey shouldn't arrive anywhere but its home port")
+	if(S.overmap_arrival_refusal(home) || S.overmap_arrival_refusal(O.parking_port))
+		TEST_FAIL("While the Recall Jump charges, the Odyssey should still arrive at its home port, or drop out")
 	S.bluespace_jump_state = 0 // JUMP_NONE
 	if(S.overmap_arrival_refusal(elsewhere))
 		TEST_FAIL("With no Recall Jump, the Odyssey should arrive anywhere")

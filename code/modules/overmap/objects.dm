@@ -90,6 +90,27 @@
 /// A fixed place: the outpost, a derelict, a satellite, a parking spot
 /datum/overmap_object/poi/site
 
+/// One docking port on the chart, apart from its vLevel: the Odyssey's NT Supply Depot is Central Command's supply dock,
+/// while the rest of Central Command stays off the chart. It shows on the chart, but no course can be plotted to it.
+/// Only shuttles that get there without the overmap, like the supply shuttle on its own run, dock there.
+/datum/overmap_object/poi/dock
+	kind = OVERMAP_KIND_STATION
+	var/list/obj/docking_port/destination/docks = list()
+
+/datum/overmap_object/poi/dock/Destroy()
+	for(var/obj/docking_port/destination/D in docks)
+		if(D.overmap_poi == src)
+			D.overmap_poi = null
+	docks.Cut()
+	return ..()
+
+/datum/overmap_object/poi/dock/proc/link_dock(obj/docking_port/destination/D)
+	docks |= D
+	D.overmap_poi = src
+
+/datum/overmap_object/poi/dock/ports_for(datum/shuttle/S)
+	return list()
+
 /// A generated planet. Any shuttle can land; the landing zone is made on demand.
 /datum/overmap_object/poi/planet
 	kind = OVERMAP_KIND_PLANET

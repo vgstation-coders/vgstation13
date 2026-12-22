@@ -48,6 +48,10 @@ Scope of v1
   mothership and the craft's `home_port` are always in reach, so it can't be stranded. The transfer shuttle only
   sets out for the Odyssey while it is parked in deep space, and turns back if the Odyssey leaves on the way.
 - The round-end Recall Jump stays special: CentComm is not on the chart and the jump takes over from any course.
+- A map can chart one docking port apart from its vLevel (add_dock_site()). The Odyssey charts Central Command's supply
+  dock as the NT Supply Depot, a fixed distance from the Orbital Reef. It shows on the chart, but no course can be
+  plotted to it. The supply shuttle still gets there on its own run, and a call takes as long as the station end is
+  far from the depot (/datum/shuttle/supply/proc/call_time()).
 
 Coordinates and time
 --------------------
@@ -60,6 +64,7 @@ Objects (code/modules/overmap/objects.dm, ship.dm)
 /datum/overmap_object                 name, kind, sprite (icons/ui/overmap/overmap.dmi), x/y, secret
 	/poi                              owns one or more vLevels (vz.overmap_poi points back)
 		/site                         fixed places: the outpost, derelict, DJ sat, vox parking...
+		/dock                         one docking port charted apart from its vLevel (port.overmap_poi points back)
 		/planet                       a generated planet; visible unless planet.hidden
 		/encounter                    a scanner encounter zone
 		/deep_space                   invisible; where a ship that stopped in empty space is parked
@@ -68,9 +73,10 @@ Objects (code/modules/overmap/objects.dm, ship.dm)
 A docking port resolves to an overmap object through /datum/overmap/proc/object_for_port():
 1. a port aboard a tracked ship (shuttle.docking_ports_aboard) -> that ship
 2. a ship's own parking port -> its deep_space PoI
-3. otherwise the port's vLevel -> vz.overmap_poi, if that PoI is on this overmap
-4. any other port in a ship's parking vLevel (a dock made to dock alongside it) -> that ship's deep_space PoI
-5. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
+3. a port charted apart from its vLevel -> port.overmap_poi, if that PoI is on this overmap
+4. otherwise the port's vLevel -> vz.overmap_poi, if that PoI is on this overmap
+5. any other port in a ship's parking vLevel (a dock made to dock alongside it) -> that ship's deep_space PoI
+6. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
 
 An idle ship sits on its `anchor` (the object its current port resolves to) and follows it, so a shuttle docked
 to the Odyssey moves with the Odyssey. A travelling ship moves toward its target each SSovermap tick; if the
@@ -96,7 +102,10 @@ Travel flow
 Engines (code/modules/overmap/engines)
 --------------------------------------
 A ship opts in with ship.use_engines(rated, free), which a map calls from configure_ship() once the ship's engines
-are on the map. No map does yet. Ships that don't opt in fly as before.
+are on the map. On the Odyssey the ship itself, the Hospital Ship and the Research Vessel do, and the Cargo Freighter
+does on free engines. Ships that don't opt in fly as before.
+Mapped engines start full: ion banks on the map at round start are charged, and gas injectors mapped with
+`start_fuelled` fill their fuel line with the ideal mix to GAS_INJECTOR_FILL_PRESSURE.
 
 - Engines: each engine machine holds a /datum/ship_engine. The gas injector burns plasma and oxygen from the pipe
   behind it; the ion capacitor bank runs off a battery that charges from the cable knot under it, or fast from shore
@@ -159,7 +168,7 @@ console's access.
   Elsewhere, within that range of an encounter zone, it heads into the zone as if a course to it were set
   (head_for_zone_in_reach()). Otherwise, or if the target is a ship under way on its engines (nothing docks with
   those), a taken port or one the shuttle refuses (overmap_arrival_refusal(): the Odyssey during the Recall Jump, but
-  for the outpost), it drops out to its parking spot where it is (drop_out()). abort() brakes. Throttling up while stopped in deep space spools
+  for its home port), it drops out to its parking spot where it is (drop_out()). abort() brakes. Throttling up while stopped in deep space spools
   the ship up: the usual departure countdown, SHIP_HELM_SPOOL_TIME long (get_pre_flight_delay()), then free flight
   with no course until one is plotted. Any course can be plotted in flight.
 - Departure: the countdown is the engines' warm-up. They warm up over its last SHIP_ENGINE_WARMUP_TIME (heaters on, the
@@ -169,7 +178,7 @@ console's access.
   (hold_departure()), and lifts off once the helm throttles up; a local hop (a docking approach, a landing) never
   holds. A flight refused when the countdown ends (refuse_flight()), or that the engines can't make any more
   (engines_refusal()), doesn't hold, and a held one is checked again when it leaves (depart()). Either brake calls a departure off until it leaves (cancel_departure()), and so does the
-  Recall Jump. While the jump charges, a stopped or docked Odyssey can only leave for the outpost, so it can't spool
+  Recall Jump. While the jump charges, a stopped or docked Odyssey can only leave for its home port, so it can't spool
   up into free flight (jump_refusal()). The landing sound plays only as the
   ship leaves hyperspace, and its engines fade from their glow with the heaters as it lands (cool_engines()).
 - Hyperspace: in its own hyperspace a ship's streaks flicker in three speed bands by its throttle

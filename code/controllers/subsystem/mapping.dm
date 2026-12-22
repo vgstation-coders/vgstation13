@@ -188,7 +188,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 		log_debug("Finished with zLevel [z.z] in [stop_watch(watch_prim)]s.", FALSE)
 	log_debug("Finished calling post on zLevels in [stop_watch(watch)]s.", FALSE)
 
-	// After the map's own z-levels have their vLevels: it would be placed on top of the Odyssey's outpost otherwise
+	// After the map's own z-levels have their vLevels: it would be placed on top of the Odyssey's home port otherwise
 	if (config.enable_roundstart_away_missions)
 		log_startup_progress("Attempting to generate an away mission...")
 		createRandomZlevel()

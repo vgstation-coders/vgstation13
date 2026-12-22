@@ -244,6 +244,24 @@
 	S.link_vlevel(vz)
 	return S
 
+/// Charts one docking port apart from its vLevel, at (px, py) on the chart: see /datum/overmap_object/poi/dock.
+/// Returns the existing PoI if D already has one.
+/datum/overmap/proc/add_dock_site(obj/docking_port/destination/D, site_name = null, kind = OVERMAP_KIND_STATION, px, py, sprite = null)
+	if(!D)
+		return null
+	if(D.overmap_poi)
+		return D.overmap_poi
+	var/datum/overmap_object/poi/dock/S = new()
+	S.name = site_name || capitalize(D.areaname)
+	S.kind = kind
+	if(sprite)
+		S.sprite = sprite
+	S.link_dock(D)
+	S.x = clamp(px, 0, width)
+	S.y = clamp(py, 0, height)
+	add_object(S)
+	return S
+
 /datum/overmap/proc/vlevel_display_name(datum/virtual_z/vz)
 	if(vz.map_element)
 		return capitalize(vz.map_element.name)
@@ -358,8 +376,10 @@
 			return S.deep_space
 		if(D in S.shuttle.docking_ports_aboard)
 			return S
+	// Only a PoI on this overmap: a unit test's overmap shares ports and vLevels that the map's own overmap has charted
+	if(D.overmap_poi?.overmap == src)
+		return D.overmap_poi
 	var/datum/virtual_z/vz = D.get_virtual_z()
-	// Only one on this overmap: a unit test's overmap shares vLevels that the map's own overmap has charted
 	if(vz?.overmap_poi?.overmap == src)
 		return vz.overmap_poi
 	// Another port in a ship's parking vLevel, like one made to dock alongside it (code/datums/docking.dm), is in deep space with it

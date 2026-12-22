@@ -170,6 +170,8 @@ var/global/list/all_docking_ports = list()
 
 	var/refill_area				= null
 
+	var/datum/overmap_object/poi/dock/overmap_poi = null // Where this port alone is on the overmap, if it's charted apart from its vLevel
+
 /obj/docking_port/destination/New()
 	.=..()
 
@@ -200,6 +202,10 @@ var/global/list/all_docking_ports = list()
 
 /obj/docking_port/destination/Destroy()
 	..()
+
+	if(overmap_poi)
+		overmap_poi.docks -= src
+		overmap_poi = null
 
 	for(var/obj/item/weapon/disk/shuttle_coords/C in disk_references)
 		C.reset()

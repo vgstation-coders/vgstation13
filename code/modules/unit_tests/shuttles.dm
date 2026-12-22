@@ -9,6 +9,7 @@
 
 /datum/unit_test/shuttles
 	abstract_type = /datum/unit_test/shuttles
+	uses_test_area = FALSE // They load and fly the map's real shuttles, and the Odyssey has no test area
 
 // Every shuttle element: the ones in map.load_shuttles must have loaded at init, and every other one must load mid-round.
 // Each must end up docked in a parking vLevel of its own, survive a round trip through transit, and refuse to load twice.
@@ -95,7 +96,31 @@
 		if(other.parent_z == vz.parent_z && vz.x_min <= other.x_max && other.x_min <= vz.x_max && vz.y_min <= other.y_max && other.y_min <= vz.y_max)
 			TEST_FAIL("[label]: parking vLevel overlaps [other.name]")
 
-	// The whole hull inside it, far enough from the edges that crew stepping outside don't drift away
+	// Docked at its start port if it has one, otherwise at a parking port it can fly back to
+	if(!S.linked_port)
+		TEST_FAIL("[label]: [S.name] has no docking port")
+		return
+	if(!ME.parking_port)
+		TEST_FAIL("[label]: [S.name] has no parking port")
+		return
+	if(ME.start_port_type)
+		if(!ME.start_port || S.current_port != ME.start_port)
+			TEST_FAIL("[label]: [S.name] isn't docked at its start port ([ME.start_port_type])")
+			return
+		if(!(ME.start_port in S.docking_ports))
+			TEST_FAIL("[label]: the start port isn't one of [S.name]'s destinations")
+		if(!S.move_to_dock(ME.parking_port, ignore_innacuracy = TRUE) || S.current_port != ME.parking_port)
+			TEST_FAIL("[label]: [S.name] couldn't move from its start port to its parking port")
+			return
+	else if(S.current_port != ME.parking_port)
+		TEST_FAIL("[label]: [S.name] isn't docked at its parking port")
+		return
+	if(!(ME.parking_port in S.docking_ports))
+		TEST_FAIL("[label]: the parking port isn't one of [S.name]'s destinations")
+	if(ME.parking_port.get_virtual_z() != vz)
+		TEST_FAIL("[label]: the parking port isn't in the parking vLevel")
+
+	// Parked there, the whole hull is inside it, far enough from the edges that crew stepping outside don't drift away
 	var/turf_count = 0
 	var/min_edge = world.maxx
 	for(var/turf/T in S.shuttle_contents())
@@ -111,18 +136,6 @@
 		TEST_FAIL("[label]: [S.name] has turfs outside its parking vLevel")
 	else if(min_edge <= TRANSITIONEDGE)
 		TEST_FAIL("[label]: [S.name] is [min_edge] tiles from its parking vLevel's edge, within TRANSITIONEDGE ([TRANSITIONEDGE])")
-
-	// Docked at a parking port it can fly back to
-	if(!S.linked_port)
-		TEST_FAIL("[label]: [S.name] has no docking port")
-		return
-	if(!ME.parking_port || S.current_port != ME.parking_port)
-		TEST_FAIL("[label]: [S.name] isn't docked at its parking port")
-		return
-	if(!(ME.parking_port in S.docking_ports))
-		TEST_FAIL("[label]: the parking port isn't one of [S.name]'s destinations")
-	if(ME.parking_port.get_virtual_z() != vz)
-		TEST_FAIL("[label]: the parking port isn't in the parking vLevel")
 
 	// A round trip through transit keeps the whole ship
 	if(S.use_transit != NO_TRANSIT)
@@ -145,6 +158,10 @@
 		TEST_FAIL("[label]: loaded a second [S.name]")
 	if(map.vLevels.len != vlevel_count)
 		TEST_FAIL("[label]: a refused load left a vLevel behind")
+
+	// Back where it started, for the tests that run after this one
+	if(ME.start_port && (!S.move_to_dock(ME.start_port, ignore_innacuracy = TRUE) || S.current_port != ME.start_port))
+		TEST_FAIL("[label]: [S.name] couldn't move back to its start port")
 
 // When the ship (map.ship_shuttle, e.g. the Odyssey) departs, no shuttle may disappear: every shuttle that
 // was docked to it must keep its machinery, structures and passengers, wherever the ship flies to.
@@ -490,7 +507,7 @@
 	var/datum/emergency_shuttle/odyssey/E = emergency_shuttle
 	TEST_ASSERT(istype(E), "The emergency shuttle controller is [emergency_shuttle ? emergency_shuttle.type : "missing"], not the Odyssey's")
 	TEST_ASSERT(!E.online && !E.departed && !E.shutdown, "The Recall Jump is already under way or disabled, can't check it starts")
-	// Only the consoles aboard lose power. The NT Outpost's and Central Command's keep working, as they do in a round.
+	// Only the consoles aboard lose power. Central Command's and any at the home port keep working, as they do in a round.
 	var/list/consoles = list()
 	var/working_elsewhere = 0
 	for(var/obj/machinery/computer/communications/C in machines)
@@ -1060,3 +1077,13 @@
 		TEST_FAIL("The vox skipjack wasn't refused [breach.areaname] [situation]. It said: [said]")
 	else if(!refused && (findtext(said, "Recall Jump") || !findtext(said, "locked down")))
 		TEST_FAIL("The vox skipjack was refused [breach.areaname] [situation]. It said: [said]")
+
+// A supply call takes the time it always has, unless both ends of the supply shuttle's run are on a chart, as on the
+// Odyssey (see its odyssey_supply_depot test)
+/datum/unit_test/shuttles/supply_call_time/start()
+	var/datum/shuttle/supply/S = cargo_shuttle
+	var/datum/overmap/OM = SSovermap?.overmap
+	if(OM && OM.object_for_port(S?.dock_centcom) && OM.object_for_port(S?.dock_station))
+		return
+	if(S.call_time(2 MINUTES) != 2 MINUTES)
+		TEST_FAIL("A 2 minute supply call takes [S.call_time(2 MINUTES) / 10] s")

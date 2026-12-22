@@ -85,14 +85,16 @@
 			break
 	TEST_ASSERT(S, "Found no shuttle to check")
 	var/obj/docking_port/destination/original = S.transit_port
+	S.transit_port = null // Or it may get its current one back
 	var/obj/docking_port/destination/transit/snug = generate_transit_area(S)
 	S.transit_port = snug
 	S.refit_transit_area()
 	TEST_ASSERT_EQUAL(S.transit_port, snug, "A shuttle that still fits its transit area got another")
 
-	var/datum/virtual_z/vz = snug.get_virtual_z()
-	vz.size_x -= S.get_transit_buffer() + 1 // As if the shuttle had grown by that much
+	var/old_buffer = S.transit_buffer
+	S.transit_buffer = 2 * S.get_transit_buffer() + 1 // Needing more space around it is like having grown
 	S.refit_transit_area()
+	S.transit_buffer = old_buffer
 	var/obj/docking_port/destination/bigger = S.transit_port
 	S.transit_port = original
 	TEST_ASSERT(bigger && bigger != snug, "A shuttle that outgrew its transit area kept it")

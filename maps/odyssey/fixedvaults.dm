@@ -16,6 +16,12 @@
 /datum/map/active/is_centcomm(var/datum/virtual_z/vz)
     return istype(vz?.map_element, /datum/map_element/fixedvault/centcomm)
 
+// The title screen and the lobby's start landmark, in a hidden vLevel of their own
+/datum/map_element/fixedvault/lobby
+    name = "lobby"
+    file_path = "maps/odyssey/lobby.dmm"
+    vz_type = VZ_PROTECTED
+
 /datum/map_element/fixedvault/derelict
     name = "derelict space station"
     file_path = "maps/odyssey/derelict.dmm"
@@ -26,7 +32,14 @@
     file_path = "maps/odyssey/dj_sat.dmm"
     vz_type = VZ_SPACE
 
+// The Vox solar farm, where the trade shuttle starts the round docked
 /datum/map_element/fixedvault/vox_parking
     name = "Vox parking station"
     file_path = "maps/odyssey/vox_parking.dmm"
     vz_type = VZ_PARKING
+
+// The Vox casino and traders' den, with a berth for the trade shuttle
+/datum/map_element/fixedvault/vox_casino
+    name = "Vox casino"
+    file_path = "maps/odyssey/vox_casino.dmm"
+    vz_type = VZ_SPACE

@@ -192,6 +192,13 @@
 		fail("A trip from [start_anchor.name] to [target.name] should cross the overmap")
 		return
 
+	// This checks courses that fly themselves. Ships on engines are flown by hand, see shuttle_helm.dm.
+	var/old_engine_driven = ship.engine_driven
+	var/old_speed = ship.speed
+	if(ship.engine_driven)
+		ship.engine_driven = FALSE
+		ship.speed = ship.rated_speed
+
 	// Depart through a waypoint off to the side, as if the pre-flight countdown just finished
 	var/list/waypoint = list(
 		clamp((ship.get_x() + target.get_x()) / 2 + 5, 0, OM.width),
@@ -204,6 +211,8 @@
 	S.pre_flight()
 	if(ship.state != OVERMAP_SHIP_TRAVELING)
 		fail("[S.name] didn't start travelling")
+		ship.engine_driven = old_engine_driven
+		ship.speed = old_speed
 		return
 	if(S.current_port != S.transit_port)
 		fail("[S.name] didn't enter hyperspace")
@@ -306,6 +315,8 @@
 	S.moving = 0
 	if(!start_port.docked_with)
 		S.move_to_dock(start_port)
+	ship.engine_driven = old_engine_driven
+	ship.speed = old_speed
 	ship.refresh_anchor()
 	if(ship.anchor != start_anchor)
 		fail("[S.name] didn't get back to [start_anchor.name]")

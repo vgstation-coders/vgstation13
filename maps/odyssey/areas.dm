@@ -129,36 +129,6 @@
 	opendream_outdoors = TRUE // Lit by the sky of the planet the ship is on, as after_flight() puts it in the day/night cycle
 #endif
 
-/area/surface/nt_outpost
-	name = "\improper Nanotrasen Outpost"
-	icon_state = "bluenew"
-	requires_power = 0
-
-/area/odyssey
-	name = "\improper Odyssey"
-	icon_state = "odyssey"
-	requires_power = 0
-
-/area/odyssey/admin
-	name = "\improper Outpost Administration"
-	icon_state = "conference"
-
-/area/odyssey/cargo
-	name = "\improper Outpost Cargo"
-	icon_state = "cargo_bay"
-
-/area/odyssey/clinic
-	name = "\improper Outpost Clinic"
-	icon_state = "virology"
-
-/area/odyssey/store
-	name = "\improper Outpost Store"
-	icon_state = "blue"
-
-/area/odyssey/mineral_processing
-	name = "\improper Mineral Processing"
-	icon_state = "mining_production"
-
 /area/shuttle/odyssey_transfer
 	name = "\improper Crew Transfer Shuttle"
 	icon_state = "shuttle"
