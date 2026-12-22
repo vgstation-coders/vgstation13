@@ -333,6 +333,9 @@
 
 	return ..()
 
+/mob/living/simple_animal/hostile/hive_alien/defender/ai_may_move(atom/target)
+	return !attack_mode && ..()
+
 /mob/living/simple_animal/hostile/hive_alien/defender/AttackingTarget()
 	if(!attack_mode)
 		return mode_attack()

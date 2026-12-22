@@ -1640,6 +1640,21 @@ var/unit_test_bt_pass_index = 0
 	TEST_ASSERT(controller.blackboard[BB_TARGET] == prey, "a target hiding in a closet within range was dropped")
 	TEST_ASSERT(controller.ai_movement.has_path(controller), "the chase did not walk towards the closet")
 
+/datum/unit_test/behavior_tree_planted_pawns_are_not_walked/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[5])
+	var/mob/living/simple_animal/hostile/hive_alien/defender/D = allocate(/mob/living/simple_animal/hostile/hive_alien/defender, line[1])
+	var/datum/ai_controller/controller = D.ai_controller || D.use_hostile_tree()
+	D.attack_mode = TRUE
+	TEST_ASSERT(!controller.ai_movement.start_moving_towards(controller, prey), "a planted defender was walked")
+	D.attack_mode = FALSE
+	TEST_ASSERT(controller.ai_movement.start_moving_towards(controller, prey), "an unplanted defender was not walked")
+	controller.ai_movement.stop_moving_towards(controller)
+	var/mob/living/simple_animal/hostile/asteroid/rockernaut/boss/B = allocate(/mob/living/simple_animal/hostile/asteroid/rockernaut/boss, line[2])
+	var/datum/ai_controller/boss_controller = B.ai_controller || B.use_hostile_tree()
+	B.charging = TRUE
+	TEST_ASSERT(!boss_controller.ai_movement.start_moving_towards(boss_controller, prey), "a charging boss was walked")
+
 /datum/unit_test/behavior_tree_greedy_fallback_respects_max_distance/start()
 	var/list/line = unit_test_bt_corridor()
 	var/turf/start_turf = line[1]

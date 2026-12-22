@@ -517,6 +517,10 @@
 		UnarmedAttack(target)
 	return TRUE
 
+/// Whether the AI may walk the pawn towards `target` now; Goto() overrides become this.
+/mob/living/proc/ai_may_move(atom/target)
+	return TRUE
+
 /// Delay between steps in deciseconds.
 /mob/living/proc/ai_step_delay()
 	return AI_DEFAULT_MOVE_DELAY

@@ -227,7 +227,7 @@
 		return FALSE
 	if(!get_turf(pawn) || !get_turf(target))
 		return FALSE
-	if(!pawn.canmove || !isturf(pawn.loc))
+	if(!pawn.canmove || !isturf(pawn.loc) || !pawn.ai_may_move(target))
 		return FALSE
 	// Skip the space check for complex animals. It can make them slip even on solid
 	// ground.
@@ -555,7 +555,7 @@
 
 	if(world.time < (next_step_time[controller] || 0))
 		return FALSE
-	if(!pawn.canmove || !isturf(pawn.loc))
+	if(!pawn.canmove || !isturf(pawn.loc) || !pawn.ai_may_move(path_targets[controller]))
 		paths -= controller
 		ai_movement_active -= controller
 		return FALSE
