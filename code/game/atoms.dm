@@ -687,7 +687,8 @@ its easier to just keep the beam vertical.
 			return 0
 		if(fingerprintslast != H.key)
 			fingerprintshidden += text("\[[time_stamp()]\] Real name: [], Key: []",H.real_name, H.key)
-			fingerprintslast = H.key //No fingerprintslastTS, or an add_fingerprint() right after this would leave no print
+			fingerprintslast = H.key
+			fingerprintslastTS = null //Or an add_fingerprint() right after this would leave no print
 		return 1
 	else
 		var/ghost = ""
