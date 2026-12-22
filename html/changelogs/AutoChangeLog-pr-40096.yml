@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Planets no longer have patches of hyperspace where a shuttle's transit area
+    used to be.
