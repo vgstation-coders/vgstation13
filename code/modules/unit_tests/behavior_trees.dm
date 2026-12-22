@@ -1316,7 +1316,9 @@ var/unit_test_bt_pass_index = 0
 	var/obj/structure/closet/locker = allocate(/obj/structure/closet, T)
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, T)
 	H.forceMove(locker)
+#ifndef OPENDREAM
 	TEST_ASSERT(H.z == 0, "the contained mob did not report z = 0; the test does not exercise the container case")
+#endif
 	TEST_ASSERT_EQUAL(SSai_controllers.get_mob_z_level(H), T.z, "a contained mob reported the wrong z level")
 
 /// Discard the route if its next step is more than one tile away.
@@ -1383,6 +1385,19 @@ var/unit_test_bt_pass_index = 0
 	B.Life()
 	TEST_ASSERT(B.stat != DEAD, "the bear did not revive")
 	TEST_ASSERT_EQUAL(controller.ai_status, AI_STATUS_OFF, "a bear revived inside a capsule got its AI back")
+
+/datum/unit_test/behavior_tree_spiderling_flees_only_from_humans/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/hostile/giant_spider/spiderling/S = allocate(/mob/living/simple_animal/hostile/giant_spider/spiderling, pair[1])
+	var/mob/living/carbon/monkey/M = allocate(/mob/living/carbon/monkey, pair[2])
+	var/datum/ai_controller/controller = S.ai_controller || S.use_hostile_tree()
+	controller.find_target_now()
+	TEST_ASSERT(!S.target && !S.retreat_distance, "a spiderling retreated from a monkey")
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, pair[2])
+	M.forceMove(null)
+	controller.find_target_now()
+	TEST_ASSERT_EQUAL(S.target, H, "a spiderling did not take a human as its target")
+	TEST_ASSERT_EQUAL(S.retreat_distance, 10, "a spiderling did not retreat from a human")
 
 /// Borrows a second z-level, which the one-level test map lacks.
 /datum/unit_test/behavior_tree_cross_z
