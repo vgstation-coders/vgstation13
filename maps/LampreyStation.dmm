@@ -72642,7 +72642,6 @@
 /obj/machinery/embedded_controller/radio/airlock_controller{
 	id_tag = "tox_airlock_control";
 	pixel_y = -24;
-	tag_airpump = "tox_airlock_pump";
 	tag_chamber_sensor = "tox_airlock_sensor";
 	tag_exterior_door = "tox_airlock_exterior";
 	tag_interior_door = "tox_airlock_interior"
@@ -74402,8 +74401,8 @@
 /area/lamprey/hellmaintenanceblob)
 "dnS" = (
 /obj/machinery/airlock_sensor{
-	id_tag = "tox_airlock_sensor";
-	master_tag = "tox_airlock_control";
+	id_tag = "server_airlock_sensor";
+	master_tag = "server_airlock_control";
 	pixel_y = 24
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
@@ -74430,12 +74429,12 @@
 	},
 /obj/machinery/meter,
 /obj/machinery/embedded_controller/radio/airlock_controller{
-	id_tag = "tox_airlock_control";
+	id_tag = "server_airlock_control";
 	pixel_x = -24;
-	tag_airpump = "tox_airlock_pump";
-	tag_chamber_sensor = "tox_airlock_sensor";
-	tag_exterior_door = "tox_airlock_exterior";
-	tag_interior_door = "tox_airlock_interior"
+	tag_airpump = "server_airlock_pump";
+	tag_chamber_sensor = "server_airlock_sensor";
+	tag_exterior_door = "server_airlock_exterior";
+	tag_interior_door = "server_airlock_interior"
 	},
 /obj/effect/decal/warning_stripes{
 	dir = 8;
@@ -75220,7 +75219,10 @@
 	name = "Firelock East"
 	},
 /obj/machinery/door/airlock/glass_command{
+	autoclose = 0;
+	frequency = 1449;
 	icon_state = "door_locked";
+	id_tag = "server_airlock_exterior";
 	locked = 1;
 	name = "Server Cold Room";
 	req_access_txt = "30"
@@ -75232,7 +75234,7 @@
 "dpt" = (
 /obj/machinery/atmospherics/binary/dp_vent_pump/high_volume{
 	frequency = 1449;
-	id_tag = "tox_airlock_pump"
+	id_tag = "server_airlock_pump"
 	},
 /obj/effect/decal/warning_stripes{
 	icon_state = "bot"
@@ -75244,7 +75246,7 @@
 	autoclose = 0;
 	frequency = 1449;
 	icon_state = "door_locked";
-	id_tag = "tox_airlock_interior";
+	id_tag = "server_airlock_interior";
 	locked = 1;
 	name = "Mixing Room Interior Airlock";
 	req_access_txt = "8"

@@ -62,6 +62,7 @@
 	planet_residents_ignore_population = TRUE
 	shuttle_call_label = "Begin Recall Jump"
 	shuttle_cancel_label = "Cancel Recall Jump"
+	has_sector_modifier = TRUE //See odyssey/sector_modifiers.dm
 
 	event_whitelist = list(
 		// Odyssey-native events
@@ -154,8 +155,7 @@
 	name = "odyssey"
 
 /datum/zLevel/dynamic/odyssey/post_mapload()
-	var/datum/virtual_z/new_vz = new(src, OUTPOST_MAX_X, OUTPOST_MAX_Y, 1, 1, skip_turf_setup = FALSE)
-	new_vz.id = 1
+	var/datum/virtual_z/new_vz = new(src, OUTPOST_MAX_X, OUTPOST_MAX_Y, 1, 1, skip_turf_setup = FALSE, base_id = 1)
 	new_vz.name = "Nanotrasen Outpost"
 	new_vz.level_type = VZ_PLANET
 	daynight_v_lvls += new_vz
@@ -227,6 +227,7 @@
 #include "odyssey/fixedvaults.dm"
 #include "odyssey/shuttles.dm"
 #include "odyssey/events.dm"
+#include "odyssey/sector_modifiers.dm"
 #include "odyssey/jobs.dm"
 #include "odyssey/overmap.dm"
 #include "odyssey.dmm"

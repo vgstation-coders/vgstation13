@@ -1,0 +1,6 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Vaults in scanned encounters no longer overlap the edge of the zone or each
+    other.
+- bugfix: Shuttles visiting the same encounter no longer get the same landing zone.

@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Floors on the derelict, planets and other away sites can be destroyed properly
+    again.

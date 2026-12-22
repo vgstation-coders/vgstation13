@@ -1037,13 +1037,13 @@
 
 		var/datum/virtual_z/vz = planet.v
 
-		if(vz.shuttle_landing_zones[/datum/shuttle/exploration])
-			to_chat(usr, "<span class='warning'>This planet already has a landing zone for the exploration shuttle!</span>")
-			procedural_generation_panel()
-			return
-
 		if(!exploration_shuttle)
 			to_chat(usr, "<span class='warning'>Exploration shuttle not found!</span>")
+			return
+
+		if(vz.shuttle_landing_zones[exploration_shuttle])
+			to_chat(usr, "<span class='warning'>This planet already has a landing zone for the exploration shuttle!</span>")
+			procedural_generation_panel()
 			return
 
 		var/list/shuttle_size = exploration_shuttle.get_size()
