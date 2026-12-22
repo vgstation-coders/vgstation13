@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: The tile painter's "Dark yellow" and "Dark orange" categories have their
+    tiles again, and "All" shows all of its pictures.
