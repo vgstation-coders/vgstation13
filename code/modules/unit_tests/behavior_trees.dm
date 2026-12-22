@@ -1698,10 +1698,31 @@ var/unit_test_bt_pass_index = 0
 	C.nutrition = 900
 	var/obj/item/weapon/reagent_containers/food/snacks/cracker/F = allocate(/obj/item/weapon/reagent_containers/food/snacks/cracker, pair[2])
 	var/datum/target_source/food/source = allocate(/datum/target_source/food)
-	TEST_ASSERT(!length(source.find_targets(C.ai_controller, C, 5)), "a full corgi wanted food unprompted")
+	var/datum/ai_controller/controller = C.ai_controller
+	TEST_ASSERT(!length(source.find_targets(controller, C, 5)), "a full corgi wanted food unprompted")
+	controller.set_blackboard_key(BB_TARGET, F)
+	allocate(/datum/bt_node/ai_behavior/react_to_pointer).perform(1, controller)
+	var/list/found = source.find_targets(controller, C, 5)
+	TEST_ASSERT(length(found) == 1 && found[1] == F, "a full corgi did not want only the snack it barked at")
+	controller.set_blackboard_key(BB_TARGET, F)
+	allocate(/datum/bt_node/ai_behavior/fetch_food).perform(1, controller)
+	TEST_ASSERT(QDELETED(F) || F.bitecount, "the corgi did not eat the snack it barked at")
+
+/datum/unit_test/behavior_tree_corgi_lets_go_of_pointed_food/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/corgi/C = allocate(/mob/living/simple_animal/corgi, pair[1])
+	C.nutrition = 900
+	var/obj/item/weapon/reagent_containers/food/snacks/cracker/F = new(pair[2])
+	var/ref = "\ref[F]"
 	C.ai_controller.set_blackboard_key(BB_TARGET, F)
 	allocate(/datum/bt_node/ai_behavior/react_to_pointer).perform(1, C.ai_controller)
-	TEST_ASSERT(F in source.find_targets(C.ai_controller, C, 5), "the pointed food was not handed to the food finder")
+	qdel(F)
+	F = null
+	var/datum/left = locate(ref)
+	TEST_ASSERT(!left?.gcDestroyed, "a deleted snack was kept by the corgi that barked at it")
+	var/datum/target_source/food/source = allocate(/datum/target_source/food)
+	allocate(/obj/item/weapon/reagent_containers/food/snacks/cracker, pair[2])
+	TEST_ASSERT(!length(source.find_targets(C.ai_controller, C, 5)), "a full corgi wanted another snack after the one it barked at was gone")
 
 /datum/unit_test/behavior_tree_cat_hunts_like_legacy/start()
 	var/list/line = unit_test_bt_corridor()
@@ -1715,6 +1736,7 @@ var/unit_test_bt_pass_index = 0
 	controller.find_target_now()
 	TEST_ASSERT(!controller.blackboard[BB_TARGET], "a resting cat hunted")
 	C.resting = FALSE
+	allocate(/obj/item/weapon/reagent_containers/food/snacks/cracker, pair[1])
 	controller.find_target_now()
 	TEST_ASSERT(controller.blackboard[BB_TARGET] == M, "the cat ignored a mouse three tiles away")
 

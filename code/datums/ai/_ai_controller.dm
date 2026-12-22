@@ -570,3 +570,7 @@
 
 /mob/living/proc/ai_has_target()
 	return ai_controller && ai_controller.blackboard && ai_controller.blackboard[BB_TARGET]
+/// The one snack a pawn that wants no food still goes for.
+/mob/living/proc/ai_craved_food()
+	return null
+

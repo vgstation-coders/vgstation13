@@ -2,8 +2,6 @@
 /mob/living/simple_animal/corgi
 	name = "corgi"
 	real_name = "corgi"
-	var/atom/pointed_food
-
 	desc = "It's a corgi."
 	icon_state = "corgi"
 	icon_living = "corgi"
@@ -48,6 +46,9 @@
 
 	held_items = list()
 	var/time_between_directed_steps = 6
+	/// The snack it barked at and still wants while full, and until when.
+	var/datum/weakref/pointed_food
+	var/pointed_food_until = 0
 
 /mob/living/simple_animal/corgi/has_hand_check()
 	return 1 // can pull things with his mouth
@@ -78,9 +79,12 @@
 /mob/living/simple_animal/corgi/ai_step_delay()
 	return max(1, time_between_directed_steps)
 
+/mob/living/simple_animal/corgi/ai_craved_food()
+	if(world.time > pointed_food_until)
+		pointed_food = null
+	return pointed_food?.get()
+
 /mob/living/simple_animal/corgi/ai_wants_food()
-	if(pointed_food && !QDELETED(pointed_food))
-		return TRUE
 	var/fullness = nutrition + (reagents ? reagents.get_reagent_amount(NUTRIMENT) * 25 : 0)
 	return fullness < 550
 
@@ -107,7 +111,8 @@
 		pawn.emote("me", 1, "barks at [target], as if begging it to go into [pronoun] mouth.")
 		var/mob/living/simple_animal/corgi/corgi = pawn
 		if(istype(corgi))
-			corgi.pointed_food = target
+			corgi.pointed_food = makeweakref(target)
+			corgi.pointed_food_until = world.time + 30 SECONDS
 	else if(ishuman(target))
 		pawn.emote("me", 1, "barks at [target] and wags [pronoun] tail.")
 	else

@@ -256,11 +256,18 @@ var/list/bt_faction_skip_by_type = list()
 
 /datum/target_source/food/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
 	var/list/candidates = list()
-	if(!pawn || !pawn.ai_wants_food())
+	if(!pawn)
+		return candidates
+	var/atom/craved = pawn.ai_wants_food() ? null : pawn.ai_craved_food()
+	if(!craved && !pawn.ai_wants_food())
 		return candidates
 	// One view() for both loops: the same list the two calls returned.
 	var/list/seen = view(search_range, pawn)
 	for(var/obj/item/weapon/reagent_containers/food/snacks/snack in seen)
+	if(craved)
+		if((craved in seen) || (craved.loc in seen))
+			candidates += craved
+		return candidates
 		if(isturf(snack.loc))
 			candidates += snack
 	if(include_held)
