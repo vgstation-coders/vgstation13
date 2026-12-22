@@ -52,6 +52,8 @@
 	icon_state = "heater_on"
 
 /obj/structure/shuttle/engine/heater/proc/deactivate()
+	if(icon_state != "heater_on") // Never warmed up, like a departure called off early
+		return
 	flick("heater_cooldown",src)
 	icon_state = "heater"
 
