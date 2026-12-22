@@ -242,4 +242,3 @@
 /mob/living/simple_animal/hostile/humanoid/mummy/New()
 	..()
 	use_humanoid_tree()
-

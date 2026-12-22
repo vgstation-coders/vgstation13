@@ -39,4 +39,3 @@
 /mob/living/simple_animal/hostile/humanoid/pirate/New()
 	..()
 	use_humanoid_tree()
-

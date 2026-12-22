@@ -29,4 +29,3 @@
 /mob/living/simple_animal/hostile/crab/New()
 	..()
 	use_hostile_tree(bt_basic_hostile_tree())
-

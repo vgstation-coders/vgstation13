@@ -67,5 +67,3 @@
 
 /mob/living/simple_animal/hostile/faithless/cult/cultify()
 	return
-
-

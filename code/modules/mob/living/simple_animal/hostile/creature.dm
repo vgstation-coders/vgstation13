@@ -44,5 +44,3 @@
 
 /mob/living/simple_animal/hostile/creature/cult/cultify()
 	return
-
-

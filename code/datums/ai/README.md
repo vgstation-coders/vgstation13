@@ -104,9 +104,8 @@ are out of scope.
   retaliate combat tree: passive while the legacy `enemies` list stays empty
   (anger or damage fills it), then fight; the wander root keeps the idle behavior.
   `Calm()` clears the tree's blackboard target as well as the legacy one.
-- `chicken.dm`: seventh migration. Chickens run `bt_following_idle_tree()`; a
-  befriended chicken (`master` set by petting) trails its owner within a few
-  tiles, otherwise it rests and wanders. Egg laying, feather regen and speech stay in
+- `chicken.dm`: seventh migration. Chickens run the plain idle tree and only
+  wander, as they did before. Egg laying, feather regen and speech stay in
   `Life()`.
 - `cat.dm`: eighth migration and the first hunter. Cats run
   `bt_hunting_idle_tree(/mob/living/simple_animal/mouse)`: the `prey` source finds
@@ -468,8 +467,13 @@ childless and it fails every tick.
   `LoseAggro()` is deliberately not called because it re-enables legacy automated
   movement; mobs that need an idle state restore it themselves.
 - **Following uses a pawn hook.** `follow_leader` asks `ai_get_follow_target()`
-  (default null; the chicken returns its `master`) and gives up when the leader is
+  (default null; no mob overrides it yet) and gives up when the leader is
   on another z level or farther than `max_distance`, falling back to idle.
+- **Three small hooks.** `ai_may_move(target)` lets a pawn veto a walk the tree
+  is about to start. `backing_off(threat, distance)` on the controller holds the
+  choice between backing off and closing in for one action interval.
+  `ai_lose_interest(anchor)` drops a chase that stood still out of sight of its
+  target for `hostile_interest` action intervals.
 - **Target sources are polled, not event driven.** The tree's finder asks its
   `target_source` for candidates on each run (once a second while no target is
   stored), so sources are cheap filters instead of signal subscriptions.
@@ -631,7 +635,7 @@ deciding *and* maintaining state. Keep these rules when touching a migrated mob:
   (`adjustBruteLoss()`), `Retaliate()` (and the allies it hands enemies to),
   status changes, a rebuilt tree and the hex's mode switch. Grue and gourmonger
   opt out (`ai_allow_idle_schedule()`); trees with other roots (bees, the
-  parrot, SCP-173, the rampage hog, the hamster, the following chicken, the
+  parrot, SCP-173, the rampage hog, the hamster, the
   grey and lich wrappers) are never on it.
 - **Complex animals have their own idle schedule** (`ai_custom_idle_schedule()`,
   `ai_idle_next_pass()`). A pass that ended in the idle branch (no revenge,
@@ -757,8 +761,7 @@ hivebot retreats to its keep distance, smash surroundings as a hostile pawn,
 test the wait/blackboard-key leaves, verify a retaliator stays passive until its
 enemies list is filled, verify a destroyed pawn deletes its controller, verify
 the cow and chicken idle trees wander, verify the goat fights its enemies and
-`Calm()` clears the tree target, verify the cat hunts and kills a mouse, verify a
-befriended chicken follows its master, verify the crab attacks through the combat
+`Calm()` clears the tree target, verify the cat hunts and kills a mouse, verify the crab attacks through the combat
 tree, verify the queen roach lays an egg through the legacy `AttackingTarget()`
 bridge, verify the gingerbread/ginger/skeleton jack batch attacks through the
 combat tree, verify the warrior bug/clown/tomato batch attacks, verify puddi's

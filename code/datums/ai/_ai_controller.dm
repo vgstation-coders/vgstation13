@@ -425,6 +425,15 @@
 	default_acquire_node.acquire(src, TRUE)
 	return blackboard[BB_TARGET]
 
+/// Legacy Life() chose between backing off and closing in once per action interval.
+/datum/ai_controller/proc/backing_off(atom/threat, retreat_distance)
+	var/datum/weakref/threat_ref = makeweakref(threat)
+	if(blackboard[BB_RETREAT_THREAT] != threat_ref || world.time + AI_PASS_SLACK >= blackboard[BB_RETREAT_RECHECK])
+		blackboard[BB_RETREAT_THREAT] = threat_ref
+		blackboard[BB_RETREAT_RECHECK] = world.time + AI_ACTION_INTERVAL
+		blackboard[BB_RETREATING] = get_dist(pawn, threat) <= retreat_distance
+	return blackboard[BB_RETREATING]
+
 /// TRUE when the stored target was found by a finder that the tree's default
 /// finder outranks (bt_target_finders(preempt = TRUE)): the pawn is busy with
 /// something like foraging, not fighting, so damage should look for the

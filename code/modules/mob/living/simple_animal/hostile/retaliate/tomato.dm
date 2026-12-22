@@ -33,4 +33,3 @@
 /mob/living/simple_animal/hostile/retaliate/tomato/New()
 	..()
 	use_retaliating_tree()
-

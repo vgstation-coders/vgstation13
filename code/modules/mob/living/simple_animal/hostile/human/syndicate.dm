@@ -146,4 +146,3 @@
 /mob/living/simple_animal/hostile/humanoid/syndicate/New()
 	..()
 	use_humanoid_tree()
-

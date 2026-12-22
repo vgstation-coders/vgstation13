@@ -391,4 +391,3 @@
 /mob/living/simple_animal/hostile/humanoid/nazi/New()
 	..()
 	use_humanoid_tree()
-

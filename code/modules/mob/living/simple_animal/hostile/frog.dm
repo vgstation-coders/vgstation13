@@ -211,4 +211,3 @@
 /mob/living/simple_animal/hostile/frog/New()
 	..()
 	set_ai_tree(bt_ranged_hostile_tree())
-

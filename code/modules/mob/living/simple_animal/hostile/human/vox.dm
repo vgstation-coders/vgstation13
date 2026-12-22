@@ -542,4 +542,3 @@
 /mob/living/simple_animal/hostile/humanoid/vox/New()
 	..()
 	use_humanoid_tree()
-

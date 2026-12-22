@@ -52,6 +52,7 @@
 
 #define BT_DEFAULT_SEARCH_RANGE 7
 #define BT_HUNT_SEARCH_RANGE 4
+#define BT_CAT_HUNT_SEARCH_RANGE 3
 #define BT_FETCH_SEARCH_RANGE 5
 #define BT_DEFAULT_HEALTH_THRESHOLD 0.3
 /// Minimum seconds a delayed controller pass may report.

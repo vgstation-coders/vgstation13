@@ -40,4 +40,3 @@
 /mob/living/simple_animal/hostile/humanoid/russian/New()
 	..()
 	use_humanoid_tree()
-

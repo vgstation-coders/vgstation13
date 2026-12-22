@@ -630,15 +630,6 @@
 		return FALSE
 	return TRUE
 
-/// Legacy Life() chose between backing off and closing in once per action interval.
-/datum/ai_controller/proc/backing_off(atom/threat, retreat_distance)
-	var/threat_ref = "\ref[threat]"
-	if(blackboard[BB_RETREAT_THREAT] != threat_ref || world.time + AI_PASS_SLACK >= blackboard[BB_RETREAT_RECHECK])
-		blackboard[BB_RETREAT_THREAT] = threat_ref
-		blackboard[BB_RETREAT_RECHECK] = world.time + AI_ACTION_INTERVAL
-		blackboard[BB_RETREATING] = get_dist(pawn, threat) <= retreat_distance
-	return blackboard[BB_RETREATING]
-
 /// walk_away() stopped one tile beyond its distance.
 /datum/bt_node/ai_behavior/flee_target/proc/safe_distance()
 	return gate_on_distance ? flee_distance + 1 : flee_distance
@@ -690,13 +681,7 @@
 
 	return AI_BEHAVIOR_DELAY
 
-/// The open turf, at most `steps` tiles away along the away direction or one
-/// that bends up to 135 degrees from it, that is farthest from the threat in a
-/// straight line (tile distance does not grow along a wall facing it). A
-/// cornered mob slides along the wall this way instead of pathing into it.
-/// Null when no candidate gets farther than the pawn already is: the caller
-/// then holds its ground. The first direction that reaches safe_distance wins,
-/// so an open retreat does not swap diagonals on every step.
+/// The first open turf within `steps` that reaches safe_distance, trying straight away and then bends of up to 135 degrees; failing that the farthest one, or null if none is farther than the pawn.
 /proc/pick_retreat_turf(mob/living/pawn, atom/threat, away_dir, steps, safe_distance)
 	var/turf/start = get_turf(pawn)
 	if(!start)

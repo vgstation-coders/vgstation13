@@ -119,4 +119,3 @@
 /mob/living/simple_animal/hostile/humanoid/jackal/New()
 	..()
 	use_humanoid_tree()
-

@@ -30,4 +30,3 @@
 	if(iscorpse)
 		return
 	use_hostile_tree()
-

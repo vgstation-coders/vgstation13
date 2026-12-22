@@ -42,4 +42,3 @@
 /mob/living/simple_animal/hostile/retaliate/mime/New()
 	..()
 	use_retaliating_tree()
-

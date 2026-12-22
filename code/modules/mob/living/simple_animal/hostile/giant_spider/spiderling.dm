@@ -103,7 +103,7 @@
 
 /// Spiderlings only run from humans and robots, never from MoMMIs.
 /mob/living/simple_animal/hostile/giant_spider/spiderling/proc/is_flee_trigger(atom/the_target)
-	return isliving(the_target) && (ishuman(the_target) || isrobot(the_target)) && !isMoMMI(the_target)
+	return (ishuman(the_target) || isrobot(the_target)) && !isMoMMI(the_target)
 
 /mob/living/simple_animal/hostile/giant_spider/spiderling/isValidTarget(atom/A)
 	return is_flee_trigger(A) && ..()

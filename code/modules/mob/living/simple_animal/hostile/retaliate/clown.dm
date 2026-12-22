@@ -41,4 +41,3 @@
 /mob/living/simple_animal/hostile/retaliate/clown/New()
 	..()
 	use_retaliating_tree()
-
