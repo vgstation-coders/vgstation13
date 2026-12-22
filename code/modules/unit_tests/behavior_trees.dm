@@ -1410,6 +1410,9 @@ var/unit_test_bt_pass_index = 0
 		if(clear_with == "the controller going OFF")
 			controller.set_ai_status(AI_STATUS_OFF)
 		else
+	TEST_ASSERT(!B.target, "GiveTarget() gave a target to a mob that is neither running nor player-controlled")
+	B.adjustBruteLoss(1)
+	TEST_ASSERT(!controller.blackboard[BB_TARGET] && !controller.validated_target && !B.target, "damage made an OFF controller acquire a target")
 			controller.clear_blackboard_key(BB_TARGET)
 		TEST_ASSERT(!controller.validated_target, "the cache still held the target after [clear_with]")
 		controller.set_ai_status(AI_STATUS_ON)

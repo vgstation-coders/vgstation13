@@ -417,6 +417,8 @@
 /// an answer immediately; it does not wait for the finder's once-a-second slot
 /// and does not move that slot.
 /datum/ai_controller/proc/find_target_now()
+	if(ai_status == AI_STATUS_OFF)
+		return null
 	wake()
 	if(!default_acquire_node)
 		return blackboard[BB_TARGET]

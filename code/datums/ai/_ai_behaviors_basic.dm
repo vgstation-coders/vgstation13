@@ -350,7 +350,7 @@
 
 /datum/bt_node/ai_behavior/acquire_target/proc/acquire(datum/ai_controller/controller, revalidate = FALSE)
 	var/mob/living/pawn = controller.pawn
-	if(!pawn || QDELETED(pawn))
+	if(!pawn || QDELETED(pawn) || controller.ai_status == AI_STATUS_OFF)
 		return AI_BEHAVIOR_FAILED
 
 	var/datum/target_source/source = get_target_source()

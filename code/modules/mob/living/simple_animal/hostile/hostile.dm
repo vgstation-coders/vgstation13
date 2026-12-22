@@ -264,6 +264,9 @@
 /mob/living/simple_animal/hostile/proc/GiveTarget(var/new_target)//Step 4, give us our selected target
 	if(new_target ? ensure_ai_controller() : ai_controller)
 		pending_ai_target = null
+		// Legacy gave a player-controlled mob its target and aggro; a dead or parked one takes nothing.
+		if(new_target && ai_controller.ai_status == AI_STATUS_OFF && !client)
+			return
 		target = new_target
 		ai_controller.target_acquirer = null
 		if(new_target)
