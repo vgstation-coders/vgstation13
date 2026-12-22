@@ -393,6 +393,37 @@
 	allocate(/obj/structure/table, line[2])
 	TEST_ASSERT(!movement.try_direct_path(controller, prey), "a blocked corridor still produced a direct path")
 
+/// Deletes a bear that is walking to its prey and returns what is left of its controller and movement.
+/datum/unit_test/proc/unit_test_bt_delete_walking_bear(busy_pathfinder)
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/bear/B = new(line[1])
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[1 + BT_TEST_CHASE_START_DISTANCE])
+	var/datum/ai_controller/controller = B.ai_controller || B.use_hostile_tree()
+	var/list/refs = list("\ref[controller]", "\ref[controller.ai_movement]", "\ref[controller.default_acquire_node]")
+	var/obj/structure/table/barrier = busy_pathfinder ? allocate(/obj/structure/table, line[2]) : null
+	var/old_run = SSpathfinder.mobs.run
+	if(busy_pathfinder)
+		SSpathfinder.mobs.run = SSpathfinder.mobs.lcount
+	var/started = controller.ai_movement.start_moving_towards(controller, prey)
+	SSpathfinder.mobs.run = old_run
+	controller = null
+	qdel(B)
+	B = null
+	qdel(barrier)
+	qdel(prey)
+	var/list/left = list()
+	for(var/ref in refs)
+		var/datum/survivor = locate(ref)
+		if(survivor?.gcDestroyed)
+			left += "[survivor.type]"
+	return started ? left : list("the bear never started walking")
+
+/datum/unit_test/behavior_tree_deleted_walker_is_freed/start()
+	var/list/left = unit_test_bt_delete_walking_bear(FALSE)
+	TEST_ASSERT(!length(left), "a bear deleted mid-walk left behind: [jointext(left, ", ")]")
+	left = unit_test_bt_delete_walking_bear(TRUE)
+	TEST_ASSERT(!length(left), "a bear deleted while its route was queued left behind: [jointext(left, ", ")]")
+
 /datum/unit_test/behavior_tree_complex_destructive_smash/start()
 	var/turf/blocked = get_test_turf(4, 4)
 	var/mob/living/simple_animal/complex/bear/B = allocate(/mob/living/simple_animal/complex/bear, get_test_turf(3, 4))

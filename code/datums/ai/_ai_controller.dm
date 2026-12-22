@@ -67,6 +67,7 @@
 	for(var/datum/entry in behavior_nodes)
 		qdel(entry)
 	behavior_nodes = null
+	default_acquire_node = null
 	override_slots = null
 	polling_observers = null
 	blackboard = null

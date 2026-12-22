@@ -143,6 +143,8 @@
 	greedy_max_distance -= controller
 	next_step_time -= controller
 	step_blocked -= controller
+	if(pending_paths[controller])
+		SSpathfinder.cancel_path(controller.pawn)
 	pending_paths -= controller
 	ai_movement_active -= controller
 	return ..()
