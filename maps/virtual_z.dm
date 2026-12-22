@@ -556,7 +556,7 @@
 		if(T.loc != space)
 			T.set_area(space)
 		T.turf_flags &= ~SHUTTLE_TURF
-		T.ChangeTurf(/turf/space)
+		T.ChangeTurf(/turf/space, allow = 1) // Hyperspace doesn't change without allow
 		T.v = null
 	for(var/turf/T in block(locate(x_min, y_min, z()), locate(x_max, y_max, z()))) // Animals wander onto turfs that were already wiped
 		clear_turf(T)
