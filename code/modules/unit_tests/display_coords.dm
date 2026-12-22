@@ -9,7 +9,12 @@
 /datum/unit_test/display_coords/proc/test_vlevels()
 	var/global/list/made
 	if(!made)
-		made = list(map.addVLevel(40), map.addVLevel(40))
+		var/datum/virtual_z/here = map.addVLevel(40)
+		var/datum/virtual_z/elsewhere = map.addVLevel(40)
+		if(here.parent_z != elsewhere.parent_z) // Here took the last room on its z-level, so try again on the next one
+			here = elsewhere
+			elsewhere = map.addVLevel(40)
+		made = list(here, elsewhere)
 		var/i = 0
 		for(var/datum/virtual_z/vz in made)
 			i++
