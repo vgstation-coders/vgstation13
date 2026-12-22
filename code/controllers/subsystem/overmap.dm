@@ -10,7 +10,7 @@ var/datum/subsystem/overmap/SSovermap
 	name       = "Overmap"
 	init_order = SS_INIT_OVERMAP
 	priority   = SS_PRIORITY_OVERMAP
-	wait       = 1 SECONDS
+	wait       = OVERMAP_SLOW_TICK // OVERMAP_FAST_TICK while a ship flown by hand is in hyperspace
 	flags      = SS_KEEP_TIMING
 
 	/// The sector chart for this round, or null if the map has none
@@ -37,6 +37,7 @@ var/datum/subsystem/overmap/SSovermap
 	if(world.time >= next_shuttle_scan)
 		next_shuttle_scan = world.time + 10 SECONDS
 		overmap.scan_shuttles()
+	wait = overmap.wants_fast_tick() ? OVERMAP_FAST_TICK : OVERMAP_SLOW_TICK
 
 /datum/subsystem/overmap/stat_entry()
 	if(!overmap)
