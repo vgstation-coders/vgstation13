@@ -1,14 +1,14 @@
 // Amounts in links stay within what the menu offers.
 
-/datum/unit_test/link_amounts
-	abstract_type = /datum/unit_test/link_amounts
+/datum/unit_test/amount_limits
+	abstract_type = /datum/unit_test/amount_limits
 
-/datum/unit_test/link_amounts/proc/press(datum/target, list/href_list, mob/user)
+/datum/unit_test/amount_limits/proc/press(datum/target, list/href_list, mob/user)
 	usr = user || allocate(/mob/living/carbon/human)
 	target.Topic("", href_list)
 	usr = null
 
-/datum/unit_test/link_amounts/reagents/start()
+/datum/unit_test/amount_limits/reagents/start()
 	var/obj/machinery/cooking/icemachine/vat = allocate(/obj/machinery/cooking/icemachine)
 	var/cream = vat.reagents.get_reagent_amount(CREAM)
 	vat.to_add.add_reagent(CREAM, 5)
@@ -18,7 +18,7 @@
 	TEST_ASSERT_EQUAL(vat.to_add.get_reagent_amount(CREAM), 0, "Cream in the ice cream after removing 5u")
 	TEST_ASSERT_EQUAL(vat.reagents.get_reagent_amount(CREAM), cream + 5, "Cream in the vat after removing 5u from the ice cream")
 
-/datum/unit_test/link_amounts/fission_fuel/start()
+/datum/unit_test/amount_limits/fission_fuel/start()
 	var/obj/machinery/atmospherics/unary/fissionfuelmaker/maker = allocate(/obj/machinery/atmospherics/unary/fissionfuelmaker)
 	maker.heldrod = allocate(/obj/item/weapon/fuelrod, maker)
 	maker.container = allocate(/obj/item/weapon/reagent_containers/glass/beaker, maker)
@@ -28,7 +28,7 @@
 	press(maker, list("reagent" = URANIUM, "dir" = "from_fuel", "amount" = "-10"))
 	TEST_ASSERT_EQUAL(maker.heldrod.fueldata.fuel.total_volume, 10, "Fuel in the rod after taking -10u")
 
-/datum/unit_test/link_amounts/storage/start()
+/datum/unit_test/amount_limits/storage/start()
 	var/obj/machinery/smartfridge/fridge = allocate(/obj/machinery/smartfridge)
 	fridge.req_access = list()
 	for(var/i in 1 to 3)
@@ -44,7 +44,7 @@
 	press(extractor, list("amt" = "-5", "seed" = seeds.seed.name))
 	TEST_ASSERT_EQUAL(seeds.amount, count_by_type(extractor.contents, /obj/item/seeds/appleseed), "Seeds the extractor lists after vending -5")
 
-/datum/unit_test/link_amounts/sale/start()
+/datum/unit_test/amount_limits/sale/start()
 	var/obj/machinery/pos/pos = allocate(/obj/machinery/pos)
 	var/mob/living/carbon/human/cashier = allocate(/mob/living/carbon/human)
 	pos.logged_in = cashier
@@ -56,7 +56,7 @@
 	press(pos, list("act" = "Finalize Sale"), cashier)
 	TEST_ASSERT(pos.credits_needed >= 100, "A sale with a discount came to [pos.credits_needed] credits")
 
-/datum/unit_test/link_amounts/production/start()
+/datum/unit_test/amount_limits/production/start()
 	var/obj/machinery/mineral/mint/mint = allocate(/obj/machinery/mineral/mint)
 	var/turf/output = get_step(mint, mint.out_dir)
 	press(mint, list("eject" = MAT_GOLD))
@@ -70,7 +70,7 @@
 	press(compressor, list("change_reagent" = "Test"))
 	TEST_ASSERT_EQUAL(length(compressor.new_assembly_quantities), reagents, "Kinds of rod the fuel compressor knows")
 
-/datum/unit_test/link_amounts/settings/start()
+/datum/unit_test/amount_limits/settings/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/item/device/pda/pda = allocate(/obj/item/device/pda)
 	user.put_in_hands(pda)

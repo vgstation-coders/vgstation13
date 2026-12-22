@@ -2,6 +2,7 @@
 // BEGIN_INCLUDE
 #include "_unit_test.dm"
 #include "airlock_controllers.dm"
+#include "amount_limits.dm"
 #include "atmos_control_login.dm"
 #include "autolathe.dm"
 #include "base_turf.dm"
@@ -39,7 +40,6 @@
 #include "jukebox_playlist.dm"
 #include "languages.dm"
 #include "level_manager.dm"
-#include "link_amounts.dm"
 #include "map_element_areas.dm"
 #include "mech_pilot.dm"
 #include "mecha.dm"
