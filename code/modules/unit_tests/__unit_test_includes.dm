@@ -98,5 +98,6 @@
 #include "weather_damage.dm"
 #include "wiki_manuals.dm"
 #include "xgm.dm"
+#include "zlevel_map.dm"
 // END_INCLUDE
 #endif

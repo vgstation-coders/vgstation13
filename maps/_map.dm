@@ -196,6 +196,8 @@
 		for(var/turf/T in new_vz.get_turfs())
 			T.ChangeTurf(fill_turf_type)
 
+	spawn(1) // Once the caller has named it and set its type
+		update_mind_uis(z_to_use) // Admins may have the map of this z-level open
 	return new_vz
 
 /datum/map/proc/addTransitVLevel(datum/shuttle/shuttle, var/system = FALSE)
