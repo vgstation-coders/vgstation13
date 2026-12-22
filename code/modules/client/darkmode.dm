@@ -282,7 +282,7 @@ a.b.on {background: [checked]; color: [od_color_is_light(checked) ? "#000" : "#f
 		dat += "<a class='b[chatOutput?.color_preset == preset ? " on" : ""]' href='byond://?_src_=theme;chat=[preset]'>[chat_color_presets[preset]]</a>"
 
 	dat += "</body></html>"
-	src << browse(dat.Join(), "window=theme;size=400x[od_skin ? 500 : 220];can_resize=0")
+	src << browse(dat.Join(), "window=theme;size=400x[od_skin ? 560 : 220];can_resize=0")
 
 /client/proc/theme_topic(list/href_list)
 	if(href_list["layout"])
