@@ -12,12 +12,15 @@
 #define SDR_ERR_PROHIBITED         8
 #define SDR_ERR_CANT_MOVE          9 // The requester is locked down or its engines are cooling down
 #define SDR_ERR_FAILED             10 // The approach couldn't be started
+#define SDR_ERR_OUT_OF_RANGE       11 // The ships aren't both stopped within SHIP_DOCK_RANGE of each other on the overmap
+#define SDR_ERR_CANT_MEET          12 // One of the ships can't stop in deep space, so it can't fly to a rendezvous point
 
 // /datum/shuttle_dock_request states
 #define SDR_STATE_PENDING 1 // Waiting for the target's answer
 #define SDR_STATE_INBOUND 2 // Accepted, the initiator is on its way
 #define SDR_STATE_DOCKED  3 // The initiator is docked alongside the target
 #define SDR_STATE_ENDED   4
+#define SDR_STATE_MEETING 5 // A rendezvous was agreed: both ships fly to the point, then the initiator docks without asking again
 
 #define SHUTTLE_DOCKING_PROHIBITED 0 // Requests are refused both ways, and the shuttle is never listed as a docking target
 #define SHUTTLE_DOCKING_HIDDEN     1 // Requests work, but the shuttle isn't listed as a target on shuttle consoles

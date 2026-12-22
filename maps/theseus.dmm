@@ -5,6 +5,15 @@
 	},
 /turf/simulated/wall,
 /area/shuttle/trade/start)
+"ab" = (
+/obj/machinery/airlock_sensor{
+	id_tag = "vox_eva_ext_airlock_sensor";
+	master_tag = "vox_eva_airlock_control";
+	pixel_y = -24;
+	req_access_txt = "140"
+	},
+/turf/unsimulated/floor/planetary/grass/jungle,
+/area/surface/nt_outpost)
 "ac" = (
 /turf/simulated/wall/invulnerable/r_wall,
 /area/derelict/bar)
@@ -38828,7 +38837,7 @@ Bj
 Bj
 Mf
 Bc
-Bc
+ab
 Jq
 Mt
 LL
