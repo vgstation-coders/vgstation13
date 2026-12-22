@@ -36,9 +36,9 @@ var/datum/subsystem/pathfinder/SSpathfinder
 	return TRUE
 
 /// A queued request holds its caller and callback until the queue reaches it.
-/datum/subsystem/pathfinder/proc/cancel_path(atom/movable/caller)
+/datum/subsystem/pathfinder/proc/cancel_path(atom/movable/walker)
 	for(var/datum/path_request/request in requests)
-		if(request.caller == caller)
+		if(request.caller == walker)
 			requests -= request
 			return
 
