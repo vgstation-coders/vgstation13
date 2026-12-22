@@ -372,7 +372,8 @@
 
 	// Ensure we have valid placement area
 	if(safe_x_max < safe_x_min || safe_y_max < safe_y_min)
-		CRASH("Warning: Ruin [ruin_to_use.name] ([ruin_to_use.width]x[ruin_to_use.height]) too large for virtual Z with size: [size_x]x[size_y] - skipping ruin placement")
+		WARNING("Ruin [ruin_to_use.name] ([ruin_to_use.width]x[ruin_to_use.height]) too large for virtual Z with size: [size_x]x[size_y] - skipping ruin placement")
+		return null
 	// Try up to 20 times to find a valid placement location
 	var/max_attempts = 20
 	var/turf/ruin_turf = null
@@ -430,7 +431,8 @@
 		post_process_ruin_turfs(ruin_to_use, load_result)
 		return list("turf" = ruin_turf, "objects" = load_result)
 	else
-		CRASH("Failed to load ruin [ruin_to_use.name] at [ruin_turf.x], [ruin_turf.y]")
+		WARNING("Failed to load ruin [ruin_to_use.name] at [ruin_turf.x], [ruin_turf.y]")
+		return null
 
 /datum/virtual_z/proc/place_story_ruins()
 	var/list/story_ruin_types = subtypesof(/datum/map_element/ruin/story)
@@ -461,12 +463,12 @@
 	story_ruin.assigned_theme = theme
 	story_ruin.story_year = story_year
 
-	placed_ruin = story_ruin
-
 	var/list/result = place_ruin(story_ruin)
 	if(!result)
 		qdel(story_ruin)
 		return
+
+	placed_ruin = story_ruin
 
 	var/list/spawned_objects = result["objects"]
 
