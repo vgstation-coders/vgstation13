@@ -21,6 +21,9 @@
 /datum/ai_ability/ranged_attack/can_use(datum/ai_controller/controller)
 	if(!..())
 		return FALSE
+	// Legacy made one choice per Life(): a shot from two tiles or a bite when adjacent.
+	if(world.time + AI_PASS_SLACK < controller.blackboard[BB_NEXT_ATTACK_TIME])
+		return FALSE
 	var/mob/living/simple_animal/hostile/hostile = controller.pawn
 	// projectiletype is optional: mobs like the mummy priests override Shoot()
 	// with a spell instead of firing a projectile.
@@ -44,6 +47,9 @@
 	// Some mobs read their own target field instead of the argument to Shoot().
 	hostile.target = target
 	hostile.OpenFire(target)
+	// Legacy checked for a bite right after the shot, then not until the next Life().
+	if(!target.Adjacent(hostile))
+		controller.blackboard[BB_NEXT_ATTACK_TIME] = max(controller.blackboard[BB_NEXT_ATTACK_TIME], world.time + AI_ACTION_INTERVAL)
 	return AI_BEHAVIOR_SUCCEEDED
 
 /datum/ai_ability/charge
