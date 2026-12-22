@@ -51,6 +51,7 @@
 	var/teleJammed = VZ_TELEPORTATION_FORBIDDEN //Prevents teleportation into/out of the vlevel
 	var/bluespace_jammed = FALSE
 	var/movementJammed = TRUE //Prevents you from accessing the vlevel by drifting
+	var/drift_key = null //What it was last listed as in accessable_v_levels: its id at the time
 	var/movementChance = 10 //Inhereted from parent z (for now)
 	var/transition_channel = "Default" //The "galaxy" the vlevel is in; can only drift between vlevels in the same channel
 	var/transitionLoops = FALSE //if true, transition sends you back to the same v-level
@@ -59,7 +60,7 @@
 	// Cached mineral replacement type for ruin post-processing; computed on first call to get_mineral_replacement()
 	var/cached_mineral_replacement = null
 
-/datum/virtual_z/New(var/datum/zLevel/z, var/input_size_x, var/input_size_y, var/input_x = 0, var/input_y = 0, var/skip_turf_setup = FALSE, var/system = FALSE)
+/datum/virtual_z/New(var/datum/zLevel/z, var/input_size_x, var/input_size_y, var/input_x = 0, var/input_y = 0, var/skip_turf_setup = FALSE, var/system = FALSE, var/base_id = 0)
 	. = ..()
 	if(!z)
 		CRASH("Tried creating a virtual zLevel without a parent zLevel!")
@@ -73,22 +74,17 @@
 	x_max = x_min + size_x - 1
 	y_max = y_min + size_y - 1
 	active = FALSE
-	setup(skip_turf_setup, system)
+	setup(skip_turf_setup, system, base_id)
 
-/datum/virtual_z/proc/setup(var/skip_turf_setup = FALSE, var/system = FALSE)
+/datum/virtual_z/proc/setup(var/skip_turf_setup = FALSE, var/system = FALSE, var/base_id = 0)
 	parent_z.virtual_z_levels |= src
 	// System vLevels (centcomm dungeons) are stored in map.systemVLevels, not map.vLevels
-	// Their IDs are 100 * parent_z + # of system vLevels on the parent z
 	if(system)
 		map.systemVLevels += src
-		var/count = 0
-		for(var/datum/virtual_z/VZ in map.systemVLevels)
-			if(VZ.parent_z == parent_z)
-				count++
-		id = count + SYSTEM_VLEVEL_OFFSET * parent_z.z
+		id = map.assign_vlevel_id(src, system = TRUE)
 	else
 		map.vLevels += src
-		id = map.vLevels.len
+		id = map.assign_vlevel_id(src, base_id)
 		var/variance_x = floor(size_x/10)
 		var/variance_y = floor(size_y/10)
 		offset_x = rand(-variance_x,variance_x)
@@ -117,6 +113,10 @@
 		A.v = src
 
 /datum/virtual_z/proc/update_settings()
+	// It may be listed already, under another channel or id or before it was jammed
+	for(var/channel in accessable_v_levels)
+		accessable_v_levels[channel] -= drift_key
+	drift_key = "[id]"
 	if(!movementJammed)
 		accessable_v_levels[transition_channel] += list("[id]" = movementChance)
 	switch(teleJammed)
@@ -374,7 +374,8 @@
 
 	// Ensure we have valid placement area
 	if(safe_x_max < safe_x_min || safe_y_max < safe_y_min)
-		CRASH("Warning: Ruin [ruin_to_use.name] ([ruin_to_use.width]x[ruin_to_use.height]) too large for virtual Z with size: [size_x]x[size_y] - skipping ruin placement")
+		WARNING("Ruin [ruin_to_use.name] ([ruin_to_use.width]x[ruin_to_use.height]) too large for virtual Z with size: [size_x]x[size_y] - skipping ruin placement")
+		return null
 	// Try up to 20 times to find a valid placement location
 	var/max_attempts = 20
 	var/turf/ruin_turf = null
@@ -432,7 +433,8 @@
 		post_process_ruin_turfs(ruin_to_use, load_result)
 		return list("turf" = ruin_turf, "objects" = load_result)
 	else
-		CRASH("Failed to load ruin [ruin_to_use.name] at [ruin_turf.x], [ruin_turf.y]")
+		WARNING("Failed to load ruin [ruin_to_use.name] at [ruin_turf.x], [ruin_turf.y]")
+		return null
 
 /datum/virtual_z/proc/place_story_ruins()
 	var/list/story_ruin_types = subtypesof(/datum/map_element/ruin/story)
@@ -463,12 +465,12 @@
 	story_ruin.assigned_theme = theme
 	story_ruin.story_year = story_year
 
-	placed_ruin = story_ruin
-
 	var/list/result = place_ruin(story_ruin)
 	if(!result)
 		qdel(story_ruin)
 		return
+
+	placed_ruin = story_ruin
 
 	var/list/spawned_objects = result["objects"]
 

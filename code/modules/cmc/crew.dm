@@ -105,9 +105,9 @@ Crew Monitor by Paul, based on the holomaps by Deity
 GENERAL PROCS
 */
 //returns whether a virtual z-level should be visible to this console.
-//Suit sensors always reach the CMC regardless of vLevel type, so just require an active vLevel.
+//Suit sensors always reach the CMC regardless of vLevel type, so show every active vLevel, and any other with crew on it (like the dead).
 /obj/machinery/computer/crew/proc/is_vlevel_valid(var/datum/virtual_z/V)
-	return V && V.active
+	return V && (V.active || length(entries["[V.id]"]))
 
 //initializes all important vars for a new user
 /obj/machinery/computer/crew/proc/initializeUser(var/mob/user)
@@ -185,8 +185,7 @@ GENERAL PROCS
 	//clearing all vLevel entries
 	entries = list()
 	for(var/datum/virtual_z/V in map.vLevels)
-		if(is_vlevel_valid(V))
-			entries["[V.id]"] = list()
+		entries["[V.id]"] = list()
 
 	//looping though carbons
 	for(var/mob/living/carbon/human/H in mob_list)
@@ -208,17 +207,13 @@ GENERAL PROCS
 			var/obj/item/clothing/under/U = H.w_uniform
 
 			if (U.has_sensor && U.sensor_mode)
-				// Always get the turf to check gps_allowed
+				// Locate them by their turf: crew inside things (lockers, sleepers, mechs) have no coordinates of their own
 				var/turf/entry_turf = get_turf(H)
 				if(!entry_turf)
 					continue
 
-				// Special case: If the mob is inside an object confirm the z-level on turf level.
-				if (H.z == 0 && entry_turf.z != z)
-					continue
-
 				var/datum/virtual_z/entry_vz = entry_turf.get_virtual_z()
-				if(!is_vlevel_valid(entry_vz))
+				if(!entry_vz)
 					continue
 
 				var/obj/item/weapon/card/id/I = H.wear_id ? H.wear_id.GetID() : null
@@ -245,8 +240,8 @@ GENERAL PROCS
 
 				if(U.sensor_mode == 3)
 					player_area = format_text(get_area(H).name)
-					see_x = H.vx() - get_world_x_offset(entry_vz.id)
-					see_y = H.vy() - get_world_y_offset(entry_vz.id)
+					see_x = entry_vz.vx(entry_turf) - get_world_x_offset(entry_vz.id)
+					see_y = entry_vz.vy(entry_turf) - get_world_y_offset(entry_vz.id)
 					see_z = entry_vz.id
 
 				var/vz_key = "[entry_vz.id]"
@@ -266,9 +261,9 @@ GENERAL PROCS
 
 		var/turf/pos = get_turf(B)
 		var/datum/virtual_z/vz = pos?.get_virtual_z()
-		if(!isnull(pos) && is_vlevel_valid(vz) && istype(M) && M.brainmob == B && !isrobot(M.loc))
-			var/see_x = pos.vx() - get_world_x_offset(vz.id)
-			var/see_y = pos.vy() - get_world_y_offset(vz.id)
+		if(vz && istype(M) && M.brainmob == B && !isrobot(M.loc))
+			var/see_x = vz.vx(pos) - get_world_x_offset(vz.id)
+			var/see_y = vz.vy(pos) - get_world_y_offset(vz.id)
 			var/see_z = vz.id
 			var/vz_key = "[vz.id]"
 			if(vz_key in entries)
@@ -364,6 +359,10 @@ HOLOMAP PROCS
 /obj/machinery/computer/crew/proc/handle_sanity(var/mob/user)
 	if((!user) || (!user.client) || (user.isUnconscious() && !isobserver(user)) || (!(isobserver(user) || issilicon(user)) && (get_dist(user.loc,src.loc) > 1)) || config.skip_minimap_generation || (holoMiniMaps.len < loc.z) || (holoMiniMaps[loc.z] == null) )
 		return FALSE
+	// The map goes with the window: a borg out of range keeps its window open but disabled, so drop the map then too
+	var/datum/tgui/ui = SStgui.get_open_ui(user, src)
+	if(ui && ui.status < UI_UPDATE)
+		return FALSE
 	return TRUE
 
 //updates crewmarkers and map
@@ -410,7 +409,7 @@ HOLOMAP PROCS
 
 //create actual marker for crew
 /obj/machinery/computer/crew/proc/addCrewMarker(var/mob/user, var/see_x, var/see_y, var/mob/living/carbon/H, var/name = "Unknown", var/job = "", var/stat = 0, var/list/damage, var/player_area = "Not Available", var/turf/TU)
-	if(!TU || !H || !see_x || !see_y)
+	if(!TU || !H || isnull(see_x) || isnull(see_y))
 		return
 
 	var/uid = "crewmarker_\ref[H]_\ref[user]"
@@ -521,7 +520,7 @@ TGUI PROCS
 			crew_entry["vitals"] = entry[ENTRY_STAT]
 			crew_entry["area"] = entry[ENTRY_AREA]
 
-			if(entry[ENTRY_SEE_X] && entry[ENTRY_SEE_Y])
+			if(!isnull(entry[ENTRY_SEE_X]) && !isnull(entry[ENTRY_SEE_Y]))
 				crew_entry["see_x"] = entry[ENTRY_SEE_X]
 				crew_entry["see_y"] = entry[ENTRY_SEE_Y]
 				crew_entry["see_z"] = entry[ENTRY_SEE_Z]
