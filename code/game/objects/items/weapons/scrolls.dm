@@ -58,7 +58,7 @@
 
 	var/area/thearea = teleportlocs[A]
 
-	if (!user || user.stat || user.restrained())
+	if (!user || user.stat || user.restrained() || uses < 1)
 		return
 	if(!((user == loc || (in_range(src, user) && istype(src.loc, /turf)))))
 		return

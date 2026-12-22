@@ -334,6 +334,7 @@ var/global/datum/library_catalog/library_catalog = new()
 	else if(href_list["bind"])
 		if(!sheets.len)
 			to_chat(usr,"<span class='warning'>[src] refuses to start, no sheets of paper are loaded.</span>")
+			return
 		visible_message("[src] begins to hum as it warms up its printing drums.")
 		playsound(loc, 'sound/machines/electric_loom.ogg', 50, 1)
 		spawn((bind_time/2) SECONDS)

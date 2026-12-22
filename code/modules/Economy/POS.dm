@@ -520,6 +520,10 @@ var/const/POS_HEADER = {"<html>
 						var/line_item/LI = line_items[i]
 						subtotal += LI.units*LI.price
 					subtotal = to_valid_subtotal(subtotal)
+				if(subtotal < 0)
+					say("The total can't be negative.")
+					src.attack_hand(usr)
+					return
 				var/taxes = round_to_lowest_denomination(POS_TAX_RATE*subtotal)
 				credits_needed=taxes+subtotal
 				say("Your total is $[num2septext(credits_needed)].  Please insert credit chips or swipe your ID.")
