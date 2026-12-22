@@ -26,9 +26,22 @@
 				key = BB_SPOOKED,
 				observer_abort = BT_ABORT_SELF,
 				BT_DESC_CHILDREN = list(list(
-					BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target,
-					flee_distance = 25,
-					hold_while_target_alive = TRUE,
+					BT_DESC_TYPE = /datum/bt_node/composite/sequence,
+					BT_DESC_CHILDREN = list(
+						list(
+							BT_DESC_TYPE = /datum/bt_node/composite/selector,
+							BT_DESC_CHILDREN = list(
+								list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/attack_target),
+								list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/always_succeed),
+							),
+						),
+						list(
+							BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target,
+							flee_distance = 25,
+							hold_while_target_alive = TRUE,
+							non_blocking = TRUE,
+						),
+					),
 				)),
 			),
 		),

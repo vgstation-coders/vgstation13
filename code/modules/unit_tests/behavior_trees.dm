@@ -1741,6 +1741,15 @@ var/unit_test_bt_pass_index = 0
 	unit_test_bt_shift_deadlines(controller, AI_ACTION_INTERVAL)
 	TEST_ASSERT(node.setup(controller), "a hivelord did not back off on its next action interval")
 
+/datum/unit_test/behavior_tree_spooked_deer_kicks_adjacent_threat/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/hostile/deer/D = allocate(/mob/living/simple_animal/hostile/deer, pair[1])
+	var/mob/living/carbon/monkey/threat = allocate(/mob/living/carbon/monkey, pair[2])
+	D.get_spooked(threat)
+	unit_test_bt_pass(D.ai_controller)
+	TEST_ASSERT(threat.health < threat.maxHealth, "a spooked deer did not kick the threat next to it")
+	TEST_ASSERT(D.ai_controller.ai_movement.has_path(D.ai_controller), "a spooked deer did not flee after its kick")
+
 /datum/unit_test/behavior_tree_standing_ranged_mob_keeps_visible_target/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/hivebot/strong/H = allocate(/mob/living/simple_animal/hostile/hivebot/strong, line[1])
