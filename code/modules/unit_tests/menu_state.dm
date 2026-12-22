@@ -111,3 +111,19 @@
 	TEST_ASSERT_NULL(locate(/obj/item/soulstone) in user.loc, "An ordinary talisman made a soulstone")
 	press(allocate(/obj/item/weapon/paper/talisman/supply), list("rune" = "soulstone"))
 	TEST_ASSERT_NOTNULL(locate(/obj/item/soulstone) in user.loc, "A supply talisman could not make a soulstone")
+
+/datum/unit_test/menu_state/sold_out/start()
+	var/obj/structure/trade_window/window = allocate(/obj/structure/trade_window)
+	user = allocate(/mob/living/carbon/human)
+	var/datum/trade_product/product = allocate(/datum/trade_product)
+	product.path = /obj/item/weapon/paper
+	product.totalsold = product.maxunits
+	SStrade.all_trade_merch += product
+	window.locate_data(product.name, user)
+	var/sold_out = window.product_selected
+	product.totalsold = 0
+	window.locate_data(product.name, user)
+	SStrade.all_trade_merch -= product
+	TEST_ASSERT_NULL(sold_out, "The trader sold something that was sold out")
+	TEST_ASSERT_EQUAL(window.product_selected, product, "The trader did not offer something that was in stock")
+	window.product_selected = null
