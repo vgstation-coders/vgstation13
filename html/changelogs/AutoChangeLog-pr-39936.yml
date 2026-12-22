@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- rscadd: Ships on engines are now flown by hand from the bridge console's Helm.
-- rscadd: Ships can agree on a rendezvous point on the star chart to dock.
