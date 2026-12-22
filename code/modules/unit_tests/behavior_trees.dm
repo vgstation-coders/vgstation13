@@ -1403,6 +1403,17 @@ var/unit_test_bt_pass_index = 0
 	controller.find_target_now()
 	TEST_ASSERT(!(M in C.enemies), "an unconscious enemy stayed on the list")
 
+/datum/unit_test/behavior_tree_grey_leader_shares_target/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/hostile/humanoid/grey/leader/L = allocate(/mob/living/simple_animal/hostile/humanoid/grey/leader, pair[1])
+	var/mob/living/simple_animal/hostile/humanoid/grey/soldier/regular/S = allocate(/mob/living/simple_animal/hostile/humanoid/grey/soldier/regular, get_step(pair[2], NORTH))
+	var/mob/living/carbon/monkey/M = allocate(/mob/living/carbon/monkey, get_step(pair[2], EAST))
+	L.GiveTarget(M)
+	L.last_psychicrejuvenate = -L.psychicrejuvenate_cooldown
+	L.last_psychicdrain = -L.psychicdrain_cooldown
+	L.psychic_support()
+	TEST_ASSERT_EQUAL(S.target, M, "the leader did not hand its target to a soldier")
+
 /datum/unit_test/behavior_tree_scp_173_skips_base_life/start()
 	var/mob/living/simple_animal/scp_173/S = allocate(/mob/living/simple_animal/scp_173, get_test_centre())
 	S.health = 0

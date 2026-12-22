@@ -1086,6 +1086,8 @@
 				S.health+=30
 				last_psychicrejuvenate = world.time
 
+			if(target && S.target != target)
+				S.GiveTarget(target)
 
 	if(last_psychicdrain + psychicdrain_cooldown < world.time) // Or drain health from them to heal himself
 		for(var/mob/living/simple_animal/hostile/humanoid/grey/soldier/S in view(src, psychic_range))
@@ -1097,6 +1099,8 @@
 				S.health-=75
 				last_psychicdrain = world.time
 
+			if(target && S.target != target)
+				S.GiveTarget(target)
 
 /datum/bt_node/ai_behavior/grey_leader_psychic
 	time_between_perform = 2 SECONDS
