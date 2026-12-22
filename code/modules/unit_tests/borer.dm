@@ -263,7 +263,7 @@
 	var/report = test_borer.format_host_data(test_borer.get_host_data())
 	TEST_ASSERT(findtext(report, "Toxin Content %: [host.getToxLoss()]<"), "the host analysis does not show the toxin damage")
 
-/// A borer that dies with its host didn't choose to ghost, so its ghost can still become another borer.
+/// A borer that is destroyed, with its host or alone, didn't choose to ghost, so its ghost can still become another borer.
 /datum/unit_test/borer/gibbed_ghost_can_return/start()
 	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
 	var/mob/living/simple_animal/borer/test_borer = allocate(/mob/living/simple_animal/borer)
@@ -271,14 +271,22 @@
 	test_borer.key = "gibbed_borer_test"
 	test_borer.perform_infestation(host)
 	host.dropBorers(1)
+	check_ghost("gibbed_borer_test")
 
-	var/mob/dead/observer/ghost
-	for(var/mob/dead/observer/O in host.loc)
-		if(O.key == "gibbed_borer_test")
-			ghost = O
-	TEST_ASSERT_NOTNULL(ghost, "the borer's player did not become a ghost")
-	allocated += ghost
-	TEST_ASSERT(ghost.can_reenter_corpse, "the ghost counts as having left its body by choice")
+	test_borer = allocate(/mob/living/simple_animal/borer)
+	test_borer.key = "dusted_borer_test"
+	test_borer.supermatter_act(null, SUPERMATTER_DUST)
+	check_ghost("dusted_borer_test")
+
+/datum/unit_test/borer/gibbed_ghost_can_return/proc/check_ghost(ghost_key)
+	var/list/ghosts = list()
+	for(var/mob/dead/observer/O in get_test_turf(0, 0))
+		if(O.key == ghost_key)
+			ghosts += O
+	allocated += ghosts
+	TEST_ASSERT_EQUAL(ghosts.len, 1, "[ghost_key] did not become one ghost")
+	var/mob/dead/observer/ghost = ghosts[1]
+	TEST_ASSERT(ghost.can_reenter_corpse, "[ghost_key]'s ghost counts as having left its body by choice")
 
 /// A borer controlling a dead monkey would read and speak in deadchat.
 /datum/unit_test/borer/monkey_death_releases_control/start()

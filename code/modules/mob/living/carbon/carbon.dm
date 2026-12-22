@@ -559,8 +559,6 @@
 		B.detach()
 		if(gibbed)
 			to_chat(B, "<span class='danger'>As your host is violently destroyed, so are you!</span>")
-			B.ghostize()
-			B.key = null // OpenDream leaves a disconnected player's key here, and Destroy() would ghost them again
 			qdel(B)
 		else
 			to_chat(B, "<span class='notice'>You're forcefully popped out of your host!</span>")

@@ -171,6 +171,10 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 
 	extend_o_arm = new /obj/item/weapon/gun/hookshot/flesh(src, src)
 
+/mob/living/simple_animal/borer/Destroy()
+	ghostize() // Being destroyed isn't leaving by choice, so our player can still take over another borer.
+	key = null // OpenDream leaves a disconnected player's key here, and ..() would ghost them again
+	..()
 
 /*
 /mob/living/simple_animal/borer/Login()
@@ -807,6 +811,7 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 
 	if(channeling)
 		to_chat(src, "<span class='warning'>You cannot do this while your focus is directed elsewhere.</span>")
+		return
 
 	if(stat)
 		to_chat(src, "You cannot infest a target in your current state.")
@@ -1130,7 +1135,7 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 	if(!check_can_do())
 		return
 
-	var/bloodless = ishuman(host) && (host.species.anatomy_flags & NO_BLOOD)
+	var/bloodless = isslime(host) || (ishuman(host) && (host.species.anatomy_flags & NO_BLOOD))
 	to_chat(src, "<span class='info'>You taste the [bloodless ? "chemicals in" : "blood of"] your host, and process [bloodless ? "them" : "it"] for abnormalities.</span>")
 	if(!isnull(host.reagents))
 		var/dat = ""
