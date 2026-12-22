@@ -625,13 +625,6 @@
 	scan_passes += unit_test_bt_pass_index
 	return ..()
 
-/// Counts full scans of the plain enemies source and never finds anything.
-/datum/target_source/enemies/unit_test_counter
-	var/scans = 0
-	/// unit_test_bt_pass_index at each scan.
-	var/list/scan_passes = list()
-
-/datum/target_source/enemies/unit_test_counter/scan_candidates(datum/ai_controller/controller, mob/living/pawn, search_range)
 /mob/living/simple_animal/hostile/retaliate/clown/unit_test_list_counter
 	var/lists = 0
 
@@ -639,6 +632,13 @@
 	lists++
 	return ..()
 
+/// Counts full scans of the plain enemies source and never finds anything.
+/datum/target_source/enemies/unit_test_counter
+	var/scans = 0
+	/// unit_test_bt_pass_index at each scan.
+	var/list/scan_passes = list()
+
+/datum/target_source/enemies/unit_test_counter/scan_candidates(datum/ai_controller/controller, mob/living/pawn, search_range)
 	scans++
 	scan_passes += unit_test_bt_pass_index
 	return list()
@@ -847,6 +847,7 @@ var/unit_test_bt_pass_index = 0
 		node.target_source_type = /datum/target_source/enemies/retaliate/unit_test_counter
 		var/datum/target_source/enemies/retaliate/unit_test_counter/source = node.get_target_source()
 		C.enemies = list()
+		C.lists = 0
 		for(var/i in 1 to 12)
 			unit_test_bt_pass(controller)
 		if(source.scans || C.lists)
@@ -854,7 +855,6 @@ var/unit_test_bt_pass_index = 0
 		else if(controller.blackboard[BB_TARGET])
 			failure = "an unprovoked retaliator took a target"
 		else
-		C.lists = 0
 			C.hostile = 1
 			for(var/i in 1 to 4)
 				unit_test_bt_pass(controller)
@@ -1410,6 +1410,9 @@ var/unit_test_bt_pass_index = 0
 	controller.set_ai_status(AI_STATUS_OFF)
 	B.GiveTarget(M)
 	TEST_ASSERT(!controller.blackboard[BB_TARGET], "GiveTarget() filled the blackboard of an OFF controller")
+	TEST_ASSERT(!B.target, "GiveTarget() gave a target to a mob that is neither running nor player-controlled")
+	B.adjustBruteLoss(1)
+	TEST_ASSERT(!controller.blackboard[BB_TARGET] && !controller.validated_target && !B.target, "damage made an OFF controller acquire a target")
 	controller.set_ai_status(AI_STATUS_OFF)
 	TEST_ASSERT(!controller.blackboard[BB_TARGET], "a repeated OFF left the target on the blackboard")
 
@@ -1425,9 +1428,6 @@ var/unit_test_bt_pass_index = 0
 		if(clear_with == "the controller going OFF")
 			controller.set_ai_status(AI_STATUS_OFF)
 		else
-	TEST_ASSERT(!B.target, "GiveTarget() gave a target to a mob that is neither running nor player-controlled")
-	B.adjustBruteLoss(1)
-	TEST_ASSERT(!controller.blackboard[BB_TARGET] && !controller.validated_target && !B.target, "damage made an OFF controller acquire a target")
 			controller.clear_blackboard_key(BB_TARGET)
 		TEST_ASSERT(!controller.validated_target, "the cache still held the target after [clear_with]")
 		controller.set_ai_status(AI_STATUS_ON)
@@ -1715,6 +1715,7 @@ var/unit_test_bt_pass_index = 0
 	var/mob/living/simple_animal/corgi/C = allocate(/mob/living/simple_animal/corgi, pair[1])
 	C.nutrition = 900
 	var/obj/item/weapon/reagent_containers/food/snacks/cracker/F = allocate(/obj/item/weapon/reagent_containers/food/snacks/cracker, pair[2])
+	allocate(/obj/item/weapon/reagent_containers/food/snacks/cracker, pair[1])
 	var/datum/target_source/food/source = allocate(/datum/target_source/food)
 	var/datum/ai_controller/controller = C.ai_controller
 	TEST_ASSERT(!length(source.find_targets(controller, C, 5)), "a full corgi wanted food unprompted")
@@ -1754,9 +1755,13 @@ var/unit_test_bt_pass_index = 0
 	controller.find_target_now()
 	TEST_ASSERT(!controller.blackboard[BB_TARGET], "a resting cat hunted")
 	C.resting = FALSE
-	allocate(/obj/item/weapon/reagent_containers/food/snacks/cracker, pair[1])
 	controller.find_target_now()
 	TEST_ASSERT(controller.blackboard[BB_TARGET] == M, "the cat ignored a mouse three tiles away")
+	M.forceMove(line[2])
+	C.resting = TRUE
+	for(var/i in 1 to 8)
+		unit_test_bt_pass(controller)
+	TEST_ASSERT(M.stat != DEAD && get_turf(C) == line[1], "a cat that lay down still hunted the mouse it had spotted")
 
 /// Corridor with a blocker at the second tile and the prey behind it; the carp cannot walk around.
 /datum/unit_test/proc/unit_test_bt_stuck_chase(blocker_type, carp_type = /mob/living/simple_animal/hostile/carp)
@@ -1764,11 +1769,6 @@ var/unit_test_bt_pass_index = 0
 	var/mob/living/simple_animal/hostile/carp/C = allocate(carp_type, line[1])
 	allocate(blocker_type, line[2])
 	allocate(/obj/structure/closet, get_step(line[2], NORTH))
-	M.forceMove(line[2])
-	C.resting = TRUE
-	for(var/i in 1 to 8)
-		unit_test_bt_pass(controller)
-	TEST_ASSERT(M.stat != DEAD && get_turf(C) == line[1], "a cat that lay down still hunted the mouse it had spotted")
 	allocate(/obj/structure/closet, get_step(line[2], SOUTH))
 	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[3])
 	prey.anchored = TRUE

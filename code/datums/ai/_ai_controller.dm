@@ -572,6 +572,10 @@
 /mob/living/proc/ai_wants_food()
 	return FALSE
 
+/// The one snack a pawn that wants no food still goes for.
+/mob/living/proc/ai_craved_food()
+	return null
+
 /// Zero means never. Mobs with unreachable targets override this.
 /mob/living/proc/ai_get_chase_timeout()
 	return 0
@@ -581,7 +585,3 @@
 
 /mob/living/proc/ai_has_target()
 	return ai_controller && ai_controller.blackboard && ai_controller.blackboard[BB_TARGET]
-/// The one snack a pawn that wants no food still goes for.
-/mob/living/proc/ai_craved_food()
-	return null
-

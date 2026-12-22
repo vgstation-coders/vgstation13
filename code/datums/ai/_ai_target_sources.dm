@@ -264,11 +264,11 @@ var/list/bt_faction_skip_by_type = list()
 		return candidates
 	// One view() for both loops: the same list the two calls returned.
 	var/list/seen = view(search_range, pawn)
-	for(var/obj/item/weapon/reagent_containers/food/snacks/snack in seen)
 	if(craved)
 		if((craved in seen) || (craved.loc in seen))
 			candidates += craved
 		return candidates
+	for(var/obj/item/weapon/reagent_containers/food/snacks/snack in seen)
 		if(isturf(snack.loc))
 			candidates += snack
 	if(include_held)
