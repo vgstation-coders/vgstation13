@@ -10,7 +10,10 @@
 	var/size_x = ALLOCATION_SMALL
 	var/size_y = ALLOCATION_SMALL
 	var/datum/zLevel/parent_z
-	var/active = TRUE
+	var/active = TRUE // Whether its mobs, weather and time of day run. Worked out by update_status().
+	var/always_active = FALSE // Never pauses. For the levels a map is built on: the station, centcomm, etc. See keep_active().
+	var/last_occupied = null // world.time when SSmob last found a player here
+	var/status_override = null // The status an admin chose, if any. See set_status().
 	var/level_type = VZ_SPACE
 
 	var/list/area/areas = list()
@@ -99,10 +102,6 @@
 			if(parent_z) // Not removed already
 				make_borders()
 
-	// Base vLevels (IDs 1-6) should always start active
-	if(!can_pause())
-		active = TRUE
-
 /datum/virtual_z/proc/initialize_turfs()
 	var/list/turf/turfs = get_turfs()
 	for(var/turf/T in turfs)
@@ -137,49 +136,41 @@
 	return mobs_in_vlevel(src, FALSE, mob_list)
 
 /datum/virtual_z/proc/get_players()
-	return mobs_in_vlevel(src, TRUE, mob_list)
-
-/datum/virtual_z/proc/get_living_players()
-	var/list/mob/players = get_players()
-	var/list/mob/living/living_players = list()
-	for(var/mob/M in players)
-		if(istype(M, /mob/living))
-			var/mob/living/L = M
-			living_players |= L
-	return living_players
+	var/list/mob/players = list()
+	for(var/client/C in clients)
+		var/turf/T = C.mob && get_turf(C.mob)
+		if(T?.v == src)
+			players += C.mob
+	return players
 
 /////////////////////////////////////
 ///////// SUBSYSTEM PAUSING /////////
 /////////////////////////////////////
-/// Whether this vLevel pauses its mobs while no player is on it. The base vLevels (IDs 1-6: the station, centcomm, etc.) always run.
-/datum/virtual_z/proc/can_pause()
-	return id > 6
+// SSmob.update_vlevels() keeps "active" current. SSmob, the weather and the day/night cycle look at it when they run, so
+// nothing has to be told when a mob or a player arrives, leaves, dies, logs in or logs out.
 
+/// Whether this vLevel may pause while no player is on it.
+/datum/virtual_z/proc/can_pause()
+	return !always_active
+
+/// Makes this one of the levels that always run.
+/datum/virtual_z/proc/keep_active()
+	always_active = TRUE
+	active = TRUE
+
+/// Runs or pauses the level for an admin. That holds until the level would have the same status anyway, so a level paused
+/// with players on it wakes for the next ones to visit after they leave.
 /datum/virtual_z/proc/set_status(var/active_state)
 	if(!can_pause())
 		return
+	status_override = active_state ? TRUE : FALSE
+	update_status()
 
-	active = active_state
-	var/list/mob/mobs = get_mobs()
-	for(var/mob/living/L in mobs)
-		if(istype(L))
-			L.paused = !active_state
-
-/datum/virtual_z/proc/mob_entered(var/mob/living/M)
-	if(!M || !istype(M))
-		return
-
-	if(M.client)
-		set_status(TRUE)
-
-/datum/virtual_z/proc/mob_exited(var/mob/living/M)
-	if(!M || !istype(M))
-		return
-
-	if(M.client)
-		var/list/mob/living/players = get_living_players()
-		if(!players.len)
-			set_status(FALSE)
+/datum/virtual_z/proc/update_status()
+	var/should_run = always_active || (!isnull(last_occupied) && world.time - last_occupied < VZ_PAUSE_DELAY)
+	if(!isnull(status_override) && status_override == should_run)
+		status_override = null
+	active = isnull(status_override) ? should_run : status_override
 
 //////////////////////////////////////
 /////// COORDINATE TRANSLATION ///////

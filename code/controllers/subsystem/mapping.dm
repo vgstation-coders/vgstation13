@@ -634,26 +634,6 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	return TRUE
 
 /**
- * Checks living mobs with clients are present on a given vLevel and pauses/unpauses it accordingly
- */
-/datum/subsystem/mapping/proc/v_pause_check(var/mob/living/user, var/datum/virtual_z/to_v = null, var/datum/virtual_z/from_v = null)
-	if(!istype(user) || !user.client || !(to_v && from_v))
-		return
-	if(isnum(to_v))
-		to_v = map.getVLevel(to_v)
-	if(isnum(from_v))
-		from_v = map.getVLevel(from_v)
-	if(to_v) // Unpause destination vLevel
-		to_v.set_status(TRUE)
-	if(from_v) // Check if any living mobs with clients remain on source vLevel
-		var/has_living = FALSE
-		for(var/mob/living/M in from_v.get_living_players())
-			if(M.client)
-				has_living = TRUE
-				break
-		from_v.set_status(has_living)
-
-/**
  * Returns the vaults that may be placed in a scanner encounter.
  *
  * Leaves out vaults with encounter_eligible unset, and only_spawn_once vaults that already exist

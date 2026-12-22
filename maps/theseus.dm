@@ -132,6 +132,7 @@
 /datum/zLevel/dynamic/odyssey/post_mapload()
 	var/datum/virtual_z/new_vz = new(src, OUTPOST_MAX_X, OUTPOST_MAX_Y, 1, 1, skip_turf_setup = FALSE, base_id = 1)
 	new_vz.name = "Nanotrasen Outpost"
+	new_vz.keep_active()
 	new_vz.level_type = VZ_PLANET
 	daynight_v_lvls += new_vz
 	new_vz.gps_allowed = TRUE
