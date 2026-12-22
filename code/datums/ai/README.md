@@ -5,7 +5,7 @@ Source: [tgstation/tgstation](https://github.com/tgstation/tgstation) `master`,
 `code/datums/ai/_ai_controller.dm` and `code/__DEFINES/ai/behavior_trees.dm`.
 
 **Status:** phase 27. The core, subsystem/possession path, sentience hooks,
-z-level-gated subsystems, path-cached movement, starter behavior leaves (attack,
+z-level-gated subsystem, path-cached movement, starter behavior leaves (attack,
 flee, retreat, hold, smash, wait, wander, hunt, follow, idle work, speak,
 blackboard keys), async actions, target lifecycle hooks and target sources
 (enemies, wounded, retaliate, prey, food, pointer, wires, including wanted
@@ -402,7 +402,7 @@ childless and it fails every tick.
   `RegisterSignal`/`COMSIG` system. Decorator observer aborts use the polling
   fallback (`polling_observers` + `polling_interval_deciseconds`) instead of signals, and
   sentience listens to the vg `/event/living_login` and `/event/logout` events.
-- **Two controller subsystems, z-level buckets, player gating.** Each subsystem
+- **One controller subsystem, z-level buckets, player gating.** The subsystem
   keeps controllers in per-z buckets and skips z levels without a client: an
   unobserved z level does not need to simulate decisions. Buckets self-heal when
   a pawn changes z (`sync_z_buckets()`, run by `fire()` once a second, so a pawn

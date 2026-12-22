@@ -175,8 +175,8 @@ lobby: the lobby mob is on z = 0.
 3. **Death.** `/event/death` and a death safety net in `SelectBehaviors()` switch
    the controller off; `Destroy()` deletes the controller and the movement
    adapter, and the movement ticker drops the pawn.
-4. **Status routing.** `set_ai_status()` moves the controller between the two
-   subsystems, or off.
+4. **Status routing.** `set_ai_status()` puts the controller on the
+   subsystem, or takes it off.
 
 ### The blackboard
 
@@ -334,7 +334,7 @@ random wander step, the order the old `Life()` had.
 - **View Behavior Tree** (admin `Debug` verb) renders the resolved tree, the
   blackboard and live node status. It opens on your current mob, or asks for one
   in view with a controller.
-- **MC tab**: the AI subsystems report `AI:[count]|Cost:…|Avg:…|Worst:…` and the
+- **MC tab**: the controller subsystem reports `AI:[count]|Cost:…|Avg:…|Worst:…` and the
   movement subsystem reports the number of moving controllers.
 - **Unit tests**: `code/modules/unit_tests/behavior_trees.dm` pins the state
   ownership invariants (contained targets, damage transitions, cocoon nesting,
@@ -386,7 +386,7 @@ The rules that keep it fast:
 
 - vg has no DCS signals. Observer aborts use polling (`polling_observers`) and
   sentience uses vg's `/event/living_login` / `/event/logout`.
-- Two controller subsystems with per-z buckets and a client gate, instead of one
+- One controller subsystem with per-z buckets and a client gate, instead of one
   global controller list.
 - Movement is vg's `get_path_to()` (JPS) plus a straight-line fast path, stepped
   by a ticker subsystem, not tg's cell-tracker/Move loop.
@@ -422,7 +422,7 @@ The rules that keep it fast:
 | `__DEFINES/behavior_trees.dm` | statuses, descriptor keys, AI statuses, blackboard keys |
 | `code/datums/ai/` | node base, composites, decorators, subtrees, leaves, controller, movement, target sources, abilities, viewer |
 | `code/datums/ai/trees/`, `compiled/` | `.bt.json` sources and committed compiled trees |
-| `code/controllers/subsystem/ai_controllers.dm` | decision subsystems, z buckets, telemetry |
+| `code/controllers/subsystem/ai_controllers.dm` | decision subsystem, z buckets, telemetry |
 | `code/controllers/subsystem/ai_movement.dm` | the movement ticker |
 | `code/controllers/subsystem/pathfinder.dm` | async path requests |
 | `tools/behavior_tree/bt_compiler.py` | tree compiler and `--check` |
