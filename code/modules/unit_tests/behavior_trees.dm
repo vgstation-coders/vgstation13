@@ -1391,6 +1391,12 @@ var/unit_test_bt_pass_index = 0
 	unit_test_bt_ss_pass(P.ai_controller)
 	TEST_ASSERT(P.parrot_sleep_dur > P.parrot_sleep_max - 10 SECONDS && P.parrot_sleep_dur < P.parrot_sleep_max, "the parrot's perch timer ran on while it was frozen ([P.parrot_sleep_dur])")
 
+/datum/unit_test/behavior_tree_scp_173_skips_base_life/start()
+	var/mob/living/simple_animal/scp_173/S = allocate(/mob/living/simple_animal/scp_173, get_test_centre())
+	S.health = 0
+	S.Life()
+	TEST_ASSERT(!QDELETED(S) && !S.life_tick, "SCP-173 ran the base Life()")
+
 /datum/unit_test/behavior_tree_snails_resume_after_mating/start()
 	var/turf/T = get_test_centre()
 	var/mob/living/simple_animal/snail/first = allocate(/mob/living/simple_animal/snail, T)

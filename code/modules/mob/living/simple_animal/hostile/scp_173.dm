@@ -36,6 +36,10 @@
 	// Only handle_idle() should make the statue stroll.
 	set_ai_tree(bt_scp_tree(), wander_root = FALSE)
 
+/// The statue never ran the base Life(): no environment damage, regeneration or speech.
+/mob/living/simple_animal/scp_173/Life()
+	return
+
 /mob/living/simple_animal/scp_173/death(var/gibbed = FALSE)
 	if(!gibbed)
 		gib()
