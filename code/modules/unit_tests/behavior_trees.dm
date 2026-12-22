@@ -1666,6 +1666,21 @@ var/unit_test_bt_pass_index = 0
 	allocate(/datum/bt_node/ai_behavior/react_to_pointer).perform(1, C.ai_controller)
 	TEST_ASSERT(F in source.find_targets(C.ai_controller, C, 5), "the pointed food was not handed to the food finder")
 
+/datum/unit_test/behavior_tree_cat_hunts_like_legacy/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/cat/C = allocate(/mob/living/simple_animal/cat, line[1])
+	var/mob/living/simple_animal/mouse/M = allocate(/mob/living/simple_animal/mouse, line[5])
+	var/datum/ai_controller/controller = C.ai_controller
+	controller.find_target_now()
+	TEST_ASSERT(!controller.blackboard[BB_TARGET], "the cat hunted a mouse four tiles away")
+	M.forceMove(line[4])
+	C.resting = TRUE
+	controller.find_target_now()
+	TEST_ASSERT(!controller.blackboard[BB_TARGET], "a resting cat hunted")
+	C.resting = FALSE
+	controller.find_target_now()
+	TEST_ASSERT(controller.blackboard[BB_TARGET] == M, "the cat ignored a mouse three tiles away")
+
 /datum/unit_test/behavior_tree_greedy_fallback_respects_max_distance/start()
 	var/list/line = unit_test_bt_corridor()
 	var/turf/start_turf = line[1]

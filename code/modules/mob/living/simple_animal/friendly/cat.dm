@@ -80,7 +80,7 @@
 
 /mob/living/simple_animal/cat/New()
 	..()
-	use_idle_tree(bt_hunting_idle_tree(/mob/living/simple_animal/mouse, AI_ACTION_INTERVAL))
+	use_idle_tree(bt_hunting_idle_tree(/mob/living/simple_animal/mouse, AI_ACTION_INTERVAL, 3))
 
 /mob/living/simple_animal/cat/ai_step_delay()
 	return 3

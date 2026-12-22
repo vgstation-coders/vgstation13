@@ -224,6 +224,8 @@ var/list/bt_faction_skip_by_type = list()
 
 /datum/target_source/prey/find_targets(datum/ai_controller/controller, mob/living/pawn, search_range)
 	var/list/candidates = list()
+	if(pawn.resting)
+		return candidates
 	for(var/mob/living/candidate in oview(search_range, pawn))
 		if(candidate == pawn || candidate.stat == DEAD)
 			continue

@@ -188,13 +188,13 @@
 		bt_target_finder(target_source_type),
 	)
 
-/proc/bt_hunting_idle_tree(prey_type, rate = BT_FIND_TARGET_RATE)
+/proc/bt_hunting_idle_tree(prey_type, rate = BT_FIND_TARGET_RATE, search_range = BT_HUNT_SEARCH_RANGE)
 	return bt_with_target_finder(
 		list(
 			bt_target_gate(list(BT_DESC_TYPE = /datum/bt_node/ai_behavior/hunt_target)),
 			bt_idle_tree(),
 		),
-		bt_target_finder(/datum/target_source/prey, BT_HUNT_SEARCH_RANGE, list("prey_type" = prey_type)),
+		bt_target_finder(/datum/target_source/prey, search_range, list("prey_type" = prey_type)),
 		rate,
 	)
 
