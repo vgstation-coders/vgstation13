@@ -88,6 +88,8 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 	var/channeling_bone_cocoon = 0
 	var/channeling_night_vision = 0
 
+	var/abandoning = FALSE // So we can't start leaving our host twice.
+
 	var/obj/item/weapon/gun/hookshot/flesh/extend_o_arm = null
 	var/extend_o_arm_unlocked = 0
 
@@ -100,6 +102,12 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 
 /mob/living/simple_animal/borer/check_environment_susceptibility()
 	return !host
+
+/mob/living/simple_animal/borer/handle_environment(datum/gas_mixture/environment)
+	if(host) // Our host keeps us warm and breathing.
+		bodytemperature = initial(bodytemperature)
+		oxygen_alert = 0
+	..()
 
 /mob/living/simple_animal/borer/whisper()
 	return FALSE
@@ -176,8 +184,8 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 
 	..()
 	if(host)
-		if(!stat && !host.stat)
-			if(health < 20)
+		if(!stat && host.stat != DEAD)
+			if(health < 20 && !host.stat)
 				health += 0.5
 			if(chemicals < 250 && !channeling)
 				chemicals++
@@ -270,6 +278,9 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 	return html + "</ul>"
 
 /mob/living/simple_animal/borer/Topic(href, href_list)
+	if(!href_list["act"]) // Only the player panel links below are for admins.
+		return ..()
+
 	if(!usr.check_rights(R_ADMIN))
 		to_chat(usr, "<span class='danger'>Hell no.</span>")
 		return
@@ -584,11 +595,16 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 		to_chat(src, "<span class='warning'>You are busy evolving.</span>")
 		return
 
+	if(abandoning)
+		to_chat(src, "<span class='warning'>You are already leaving your host.</span>")
+		return
+
+	var/atom/leaving = loc // Our host, or the severed limb we're in.
 	var/response = alert(src, "Are you -sure- you want to abandon your current host?\n(This will take a few seconds and cannot be halted!)","Are you sure you want to abandon host?","Yes","No")
 	if(response != "Yes")
 		return
 
-	if(!src)
+	if(!src || abandoning || loc != leaving)
 		return
 
 	if(severed)
@@ -598,7 +614,7 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 			to_chat(src, "<span class='info'>You begin disconnecting from \the [loc]'s nerve endings and prodding at the surface of its skin.</span>")
 	else
 		if(hostlimb == LIMB_HEAD)
-			to_chat(src, "<span class='info'>You begin disconnecting from \the [host]'s synapses and prodding at their internal ear canal.</span>")
+			to_chat(src, "<span class='info'>You begin disconnecting from \the [host]'s synapses and prodding at their [isslime(host) ? "membrane" : "internal ear canal"].</span>")
 		else
 			to_chat(src, "<span class='info'>You begin disconnecting from \the [host]'s nerve endings and prodding at the surface of their skin.</span>")
 
@@ -606,9 +622,11 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 	if(severed)
 		leave_time = 2 SECONDS
 
-	spawn(leave_time)
-
-		if((!host && !severed) || !src)
+	abandoning = TRUE
+	spawn()
+		var/left = do_after(src, leaving, leave_time, custom_checks = new /callback(src, nameof(src::still_leaving())))
+		abandoning = FALSE
+		if(!left)
 			return
 
 		if(src.stat)
@@ -634,11 +652,15 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 				to_chat(src, "<span class='info'>You wiggle out of \the [loc] and plop to the ground.</span>")
 		else
 			if(hostlimb == LIMB_HEAD)
-				to_chat(src, "<span class='info'>You wiggle out of \the [host]'s ear and plop to the ground.</span>")
+				to_chat(src, "<span class='info'>You wiggle out of \the [host][isslime(host) ? "" : "'s ear"] and plop to the ground.</span>")
 			else
 				to_chat(src, "<span class='info'>You wiggle out of \the [host]'s [limb_to_name(hostlimb)] and plop to the ground.</span>")
 
 		detach()
+
+// We ride along with whatever we're leaving, so only being taken out of it stops us.
+/mob/living/simple_animal/borer/proc/still_leaving(mob/user, use_user_turf, user_original_location)
+	return loc == user_original_location
 
 // Try to reset everything, also while handling invalid host/host_brain states.
 /mob/living/simple_animal/borer/proc/detach()
@@ -854,8 +876,8 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 
 	switch(region)
 		if(LIMB_HEAD)
-			to_chat(src, "You slither up [M] and begin probing at their ear canal...")
-			to_chat(M, "<span class='sinister'>You feel something slithering up your leg and probing at your ear canal...</span>")
+			to_chat(src, "You slither up [M] and begin probing at their [isslime(M) ? "membrane" : "ear canal"]...")
+			to_chat(M, "<span class='sinister'>You feel something slithering up your [isslime(M) ? "side and probing at your membrane" : "leg and probing at your ear canal"]...</span>")
 		if(LIMB_CHEST)
 			to_chat(src, "You slither up [M] and begin probing just below their sternum...")
 			to_chat(M, "<span class='sinister'>You feel something slithering up your leg and probing just below your sternum...</span>")
@@ -895,7 +917,7 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 		if(!src.perform_infestation(M, region))
 			to_chat(src, "<span class='warning'>You can't get into [M].</span>")
 			return
-		to_chat(src, "[region == LIMB_HEAD ? "You wiggle into [M]'s ear." : "You burrow under [M]'s skin."]")
+		to_chat(src, "[region == LIMB_HEAD ? "You wiggle into [M][isslime(M) ? "" : "'s ear"]." : "You burrow under [M]'s skin."]")
 
 		return
 	else
@@ -917,6 +939,10 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 		if(!implanted)
 			error("[src]: Unable to perform_infestation on [M]: no [body_region] organ!")
 			return 0
+
+	// Whatever we're buckled to would keep moving us around outside of our host.
+	if(locked_to && !unlock_from())
+		return 0
 
 	hostlimb = body_region
 	src.host = M
@@ -1104,7 +1130,8 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 	if(!check_can_do())
 		return
 
-	to_chat(src, "<span class='info'>You taste the blood of your host, and process it for abnormalities.</span>")
+	var/bloodless = ishuman(host) && (host.species.anatomy_flags & NO_BLOOD)
+	to_chat(src, "<span class='info'>You taste the [bloodless ? "chemicals in" : "blood of"] your host, and process [bloodless ? "them" : "it"] for abnormalities.</span>")
 	if(!isnull(host.reagents))
 		var/dat = ""
 		if(host.reagents.reagent_list.len > 0)
@@ -1115,9 +1142,9 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 		if(dat)
 			to_chat(src, "<span class='notice'>Chemicals found: [dat]</span>")
 		else
-			to_chat(src, "<span class='notice'>No active chemical agents found in [host]'s blood.</span>")
+			to_chat(src, "<span class='notice'>No active chemical agents found in [host]'s [bloodless ? "body" : "blood"].</span>")
 	else
-		to_chat(src, "<span class='notice'>No significant chemical agents found in [host]'s blood.</span>")
+		to_chat(src, "<span class='notice'>No significant chemical agents found in [host]'s [bloodless ? "body" : "blood"].</span>")
 
 
 /mob/living/simple_animal/borer/attack_ghost(var/mob/dead/observer/O)
@@ -1211,7 +1238,7 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 								return
 						else if(istype(A, /obj/item))
 							var/obj/item/I = A
-							if(!I.anchored)
+							if(I.can_pickup(host, TRUE, TRUE))
 								host.put_in_r_hand(A)
 								return
 					else
@@ -1224,7 +1251,7 @@ var/global/borer_unlock_types_leg = typesof(/datum/unlockable/borer/leg) - /datu
 								return
 						else if(istype(A, /obj/item))
 							var/obj/item/I = A
-							if(!I.anchored)
+							if(I.can_pickup(host, TRUE, TRUE))
 								host.put_in_l_hand(A)
 								return
 				if(get_turf(A) == get_turf(host) && !istype(A, /obj/item))
