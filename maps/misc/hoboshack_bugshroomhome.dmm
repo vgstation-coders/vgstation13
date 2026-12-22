@@ -9,6 +9,7 @@
 	},
 /obj/structure/grille,
 /obj/structure/window/full/reinforced,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /turf/simulated/floor/grass,
 /area/shack)
 "aM" = (
@@ -195,6 +196,14 @@
 	name = "dirt"
 	},
 /area/shack)
+"kf" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 9
+	},
+/turf/simulated/floor/asteroid/air{
+	name = "dirt"
+	},
+/area/shack)
 "kj" = (
 /obj/structure/window/full/reinforced,
 /obj/structure/grille,
@@ -267,7 +276,15 @@
 	},
 /area/shack)
 "mK" = (
-/obj/machinery/atmospherics/pipe/manifold4w/supply/hidden,
+/obj/machinery/door/mineral/wood/log{
+	icon = 'icons/obj/doors/rockdoor.dmi';
+	icon_state = "rockdoor_closed";
+	name = "hidden door";
+	prefix = "rock"
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
 /turf/simulated/floor/asteroid/air{
 	name = "dirt"
 	},
@@ -389,7 +406,8 @@
 /area/shack)
 "ua" = (
 /obj/machinery/atmospherics/unary/tank/empty{
-	dir = 4
+	dir = 4;
+	starting_volume = 25000000
 	},
 /turf/simulated/floor/grass,
 /area/shack)
@@ -611,7 +629,8 @@
 	},
 /obj/machinery/atmospherics/unary/vent_pump{
 	dir = 4;
-	on = 1
+	on = 1;
+	alpha = 0
 	},
 /turf/simulated/floor/asteroid/air{
 	name = "dirt"
@@ -920,7 +939,8 @@
 /area/shack)
 "Yw" = (
 /obj/machinery/atmospherics/unary/tank/air{
-	dir = 8
+	dir = 8;
+	starting_volume = 25000000
 	},
 /turf/simulated/floor/asteroid/air{
 	name = "dirt"
@@ -1100,7 +1120,7 @@ gu
 id
 wX
 tv
-tQ
+mK
 tv
 fa
 fa
@@ -1113,14 +1133,14 @@ WI
 qU
 GE
 gQ
-Qm
-eu
-eu
-eu
-eu
-eu
-eu
-eu
+Mz
+uY
+uY
+uY
+uY
+uY
+uY
+kf
 JZ
 tv
 fa
@@ -1314,7 +1334,7 @@ wj
 OC
 vU
 OC
-mK
+en
 lq
 eu
 Xq
