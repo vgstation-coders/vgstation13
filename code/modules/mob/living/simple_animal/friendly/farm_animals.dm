@@ -329,12 +329,7 @@
 
 	init_butchering_list()
 
-	// Chickens can follow their master while Life() handles laying eggs and
-	// regrowing feathers.
-	use_idle_tree(bt_following_idle_tree())
-
-/mob/living/simple_animal/chicken/ai_get_follow_target()
-	return master
+	use_idle_tree()
 
 /mob/living/simple_animal/chicken/attackby(var/obj/item/O as obj, var/mob/user as mob)
 	if(istype(O, /obj/item/weapon/reagent_containers/food/snacks/grown/wheat)) //feedin' dem chickens

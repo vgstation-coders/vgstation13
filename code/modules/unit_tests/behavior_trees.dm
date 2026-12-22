@@ -1424,6 +1424,11 @@ var/unit_test_bt_pass_index = 0
 	R.occupant = null
 	TEST_ASSERT(can, "a scarybat ignored an occupied mech")
 
+/datum/unit_test/behavior_tree_chicken_ignores_master/start()
+	var/mob/living/simple_animal/chicken/C = allocate(/mob/living/simple_animal/chicken, get_test_centre())
+	C.master = allocate(/mob/living/carbon/human, get_step(get_test_centre(), EAST))
+	TEST_ASSERT(!C.ai_get_follow_target(), "a chicken follows its master")
+
 /datum/unit_test/behavior_tree_scp_173_skips_base_life/start()
 	var/mob/living/simple_animal/scp_173/S = allocate(/mob/living/simple_animal/scp_173, get_test_centre())
 	S.health = 0
