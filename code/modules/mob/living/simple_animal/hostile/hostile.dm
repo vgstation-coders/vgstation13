@@ -262,7 +262,8 @@
 		target = new_target
 		ai_controller.target_acquirer = null
 		if(new_target)
-			ai_controller.set_blackboard_key(BB_TARGET, new_target)
+			if(ai_controller.ai_status != AI_STATUS_OFF)
+				ai_controller.set_blackboard_key(BB_TARGET, new_target)
 			ai_target_acquired(new_target)
 			Aggro()
 		else

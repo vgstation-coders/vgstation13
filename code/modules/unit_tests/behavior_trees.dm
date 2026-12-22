@@ -1357,6 +1357,7 @@ var/unit_test_bt_pass_index = 0
 	var/datum/ai_controller/controller = B.ai_controller || B.use_hostile_tree()
 	controller.set_ai_status(AI_STATUS_OFF)
 	B.GiveTarget(M)
+	TEST_ASSERT(!controller.blackboard[BB_TARGET], "GiveTarget() filled the blackboard of an OFF controller")
 	controller.set_ai_status(AI_STATUS_OFF)
 	TEST_ASSERT(!controller.blackboard[BB_TARGET], "a repeated OFF left the target on the blackboard")
 
