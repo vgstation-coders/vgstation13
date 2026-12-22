@@ -233,61 +233,28 @@
 //////////////////////////////////
 /datum/virtual_z/proc/make_borders()
 	var/z_level = z()
-	var/list/sides = list(
-		"North" = TRUE,
-		"South" = TRUE,
-		"East" = TRUE,
-		"West" = TRUE
-		)
-	var/list/spacing = list(
-		"North" = VIRTUAL_Z_SPACING,
-		"South" = VIRTUAL_Z_SPACING,
-		"East" = VIRTUAL_Z_SPACING,
-		"West" = VIRTUAL_Z_SPACING
+	var/outer_x_min = max(1, x_min - VIRTUAL_Z_SPACING)
+	var/outer_x_max = min(world.maxx, x_max + VIRTUAL_Z_SPACING)
+	var/outer_y_min = max(1, y_min - VIRTUAL_Z_SPACING)
+	var/outer_y_max = min(world.maxy, y_max + VIRTUAL_Z_SPACING)
+
+	// One strip per side. The west and east strips span the full height, corners included. A side at the edge of the map has none.
+	var/list/strips = list(
+		list(outer_x_min, outer_y_min, x_min - 1, outer_y_max),
+		list(x_max + 1, outer_y_min, outer_x_max, outer_y_max),
+		list(x_min, outer_y_min, min(x_max, world.maxx), y_min - 1),
+		list(x_min, y_max + 1, min(x_max, world.maxx), outer_y_max)
 	)
-	if(x_min <= VIRTUAL_Z_SPACING)
-		if(x_min == 0)
-			spacing["West"] = 0
-			sides["West"] = FALSE
-		else
-			spacing["West"] = x_min
-	if(y_min <= VIRTUAL_Z_SPACING)
-		if(y_min == 0)
-			spacing["North"] = 0
-			sides["North"] = FALSE
-		else
-			spacing["North"] = y_min
-	if(world.maxx - x_max <= VIRTUAL_Z_SPACING)
-		if(world.maxx - x_max == 0)
-			spacing["East"] = 0
-			sides["East"] = FALSE
-		else
-			spacing["East"] = world.maxx - x_max
-	if(world.maxy - y_max <= VIRTUAL_Z_SPACING)
-		if(world.maxy - y_max == 0)
-			spacing["South"] = 0
-			sides["South"] = FALSE
-		else
-			spacing["South"] = world.maxy - y_max
-
-	var/outer_x_min = max(1, x_min - spacing["West"])
-	var/outer_x_max = min(world.maxx, x_max + spacing["East"])
-	var/outer_y_min = max(1, y_min - spacing["South"])
-	var/outer_y_max = min(world.maxy, y_max + spacing["North"])
-
-	if(outer_x_min == x_min && outer_x_max == x_max && outer_y_min == y_min && outer_y_max == y_max)
-		return // The vlevel fills its z-level: no border.
-
-	// The border is the outer block minus the inner one. Inner turfs are skipped by their coordinates rather than by
-	// subtracting one block() list from the other: BYOND and OpenDream both scan the list for every turf subtracted, which took
-	// tens of seconds at roundstart on a map with several z-levels smaller than ALLOCATION_FULL. An inner corner off the map
-	// leaves no inner block.
-	var/turf/inner_min = locate(x_min, y_min, z_level)
-	var/turf/inner_max = locate(x_max, y_max, z_level)
-	for(var/turf/T in block(locate(outer_x_min, outer_y_min, z_level), locate(outer_x_max, outer_y_max, z_level)))
-		if(inner_min && inner_max && T.x >= inner_min.x && T.x <= inner_max.x && T.y >= inner_min.y && T.y <= inner_max.y)
+	for(var/list/strip in strips)
+		if(strip[1] > strip[3] || strip[2] > strip[4])
 			continue
-		T.ChangeTurf(/turf/unsimulated/border)
+		for(var/turf/T in block(locate(strip[1], strip[2], z_level), locate(strip[3], strip[4], z_level)))
+			if(vz_at_loc(T.x, T.y, z_level)) // Never wall off part of another vLevel
+				continue
+			T.ChangeTurf(/turf/unsimulated/border)
+			CHECK_TICK
+			if(removing || !parent_z) // Removed in the meantime
+				return
 
 // Assigns all appropriate turfs on the vlevel to the provided climate system
 /datum/virtual_z/proc/register_weather_turfs(var/datum/climate/climate)
@@ -589,7 +556,7 @@
 		if(T.loc != space)
 			T.set_area(space)
 		T.turf_flags &= ~SHUTTLE_TURF
-		T.ChangeTurf(/turf/space)
+		T.ChangeTurf(/turf/space, allow = 1) // Hyperspace doesn't change without allow
 		T.v = null
 	for(var/turf/T in block(locate(x_min, y_min, z()), locate(x_max, y_max, z()))) // Animals wander onto turfs that were already wiped
 		clear_turf(T)
