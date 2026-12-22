@@ -153,8 +153,8 @@
 	sensor.set_frequency(AIRLOCK_TEST_FREQUENCY)
 	return sensor
 
-// An airlock controller that keeps the commands its program sends instead of radioing them, so a test can hand
-// them to the doors itself. A door told to close sleeps until it has, which a test mustn't.
+// An airlock controller that keeps the commands its program sends instead of radioing them, so a test can check
+// them and hand them to the doors itself.
 /obj/machinery/embedded_controller/radio/airlock_controller/unit_test
 	var/list/sent = list()
 
@@ -163,8 +163,8 @@
 	sent += list(data.Copy())
 	qdel(signal)
 
-// A door finishes opening a moment after open() returns. Its controller must still hear that it opened, or it never
-// closes it again: cycling out after cycling in left the inner door open.
+// A door sends its status when open() returns, so it must have opened by then. A controller that hears "closed" never
+// closes the door again: cycling out after cycling in left the inner door open.
 /datum/unit_test/airlock_controller/door_status/start()
 	var/obj/machinery/door/airlock/door = make_airlock(get_test_turf(4, 4), "door_status_interior")
 	var/obj/machinery/embedded_controller/radio/airlock_controller/unit_test/controller = allocate(/obj/machinery/embedded_controller/radio/airlock_controller/unit_test, get_test_turf(3, 4))
@@ -176,9 +176,8 @@
 
 	program.receive_user_command("cycle_int")
 	program.process()
-	deliver_commands(controller, door)
-	TEST_ASSERT(door.operating, "The inner door didn't start opening when its controller cycled in.")
-	door.finish_opening() // What open() spawned, without waiting for it
+	deliver_commands(controller, door) // Sleeps until the door has opened
+	TEST_ASSERT(!door.density, "The inner door hadn't opened when its controller had cycled in.")
 	TEST_ASSERT_EQUAL(program.memory["interior_status"]["state"], "open", "The controller didn't hear that the inner door opened.")
 
 	program.receive_user_command("cycle_ext")
@@ -199,6 +198,28 @@
 		door.receive_signal(signal)
 		qdel(signal)
 	controller.sent.Cut()
+
+// open() sleeps, so a door can be told to open again, or be destroyed, while it opens.
+/datum/unit_test/airlock_controller/opening_door/start()
+	var/obj/machinery/door/airlock/door = make_airlock(get_test_turf(4, 4), "opening_door")
+	spawn()
+		door.open(1)
+	sleep(world.tick_lag)
+	TEST_ASSERT(door.operating && door.density, "The door didn't start opening.")
+	var/time = world.time
+	TEST_ASSERT(!door.open(1), "A door that was opening opened a second time.")
+	TEST_ASSERT_EQUAL(world.time, time, "A door that was opening slept when told to open again.")
+	qdel(door)
+	sleep(door.animation_delay) // A runtime in the rest of open() fails the test
+
+// Alarm airlocks open when the round starts. The initialization of the whole map must not wait for that.
+/datum/unit_test/airlock_controller/alarmlock_initialize/start()
+	var/obj/machinery/door/airlock/alarmlock/door = allocate(/obj/machinery/door/airlock/alarmlock, get_test_turf(4, 4))
+	var/time = world.time
+	door.initialize()
+	TEST_ASSERT_EQUAL(world.time, time, "An alarm airlock's initialize() slept.")
+	sleep(door.animation_delay + world.tick_lag)
+	TEST_ASSERT(!door.density, "An alarm airlock didn't open when it was initialized.")
 
 // wiring_problems() finds each kind of mistake, and nothing in a correctly wired airlock.
 /datum/unit_test/airlock_controller/wiring_check

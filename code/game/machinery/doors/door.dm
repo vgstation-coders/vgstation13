@@ -270,6 +270,7 @@ var/list/all_doors = list()
 		icon_state = "[prefix]door_closed"
 
 
+// Sleeps until the door has opened, and operating keeps it from being opened again meanwhile. spawn() it where nothing may wait.
 /obj/machinery/door/proc/open()
 	if(!density)
 		return 1
@@ -292,16 +293,10 @@ var/list/all_doors = list()
 	if(!arcanetampered || !arcane_linked_door)
 		set_opacity(0)
 	door_animate("opening")
-	var/current_delay = animation_delay
 	if (animation_delay_predensity_opening)
-		current_delay = animation_delay_predensity_opening
-	spawn(current_delay)
-		finish_opening()
-
-	return 1
-
-// The rest of open(), once the opening animation has played. open() spawns it, so the door is still closed when open() returns.
-/obj/machinery/door/proc/finish_opening()
+		sleep(animation_delay_predensity_opening)
+	else
+		sleep(animation_delay)
 	plane = open_plane
 	layer = open_layer
 	setDensity(FALSE)
@@ -315,6 +310,8 @@ var/list/all_doors = list()
 
 	if(operating == 1)
 		operating = 0
+
+	return !gcDestroyed // It can be destroyed while it opens
 
 /obj/machinery/door/proc/autoclose()
 	var/obj/machinery/door/airlock/A = src
