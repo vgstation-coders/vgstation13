@@ -679,6 +679,8 @@ var/unit_test_bt_pass_index = 0
 		controller.blackboard[BB_NEXT_ATTACK_TIME] -= ds
 	if(!isnull(controller.blackboard[BB_RETREAT_RECHECK]))
 		controller.blackboard[BB_RETREAT_RECHECK] -= ds
+	if(!isnull(controller.blackboard[BB_PATH_RETRY_AT]))
+		controller.blackboard[BB_PATH_RETRY_AT] -= ds
 	controller.next_pacified_check -= ds
 	controller.validated_at -= ds
 	if(istype(controller.pawn, /mob/living/simple_animal/hostile))
@@ -3130,6 +3132,39 @@ var/list/unit_test_bt_sim_last = list()
 		return TEST_FAIL("[with_objects] searches in 20 s while searching for objects, expected 10")
 	if(without_objects < 19 || without_objects > 21)
 		return TEST_FAIL("[without_objects] searches in 20 s after object search stopped, expected 20")
+
+/datum/unit_test/behavior_tree_unconscious_pawn_is_inert/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, pair[2])
+	var/datum/ai_controller/controller = B.ai_controller
+	B.stat = UNCONSCIOUS
+	unit_test_bt_pass(controller)
+	TEST_ASSERT(!controller.blackboard[BB_TARGET] && !B.FindTarget(), "an unconscious bear acquired a target")
+	controller.set_blackboard_key(BB_TARGET, prey)
+	unit_test_bt_pass(controller)
+	TEST_ASSERT_EQUAL(prey.getBruteLoss(), 0, "an unconscious bear attacked")
+	B.stat = CONSCIOUS
+	unit_test_bt_pass(controller)
+	TEST_ASSERT(prey.getBruteLoss() > 0, "the bear did not attack once it woke")
+
+/datum/unit_test/behavior_tree_failed_search_backs_off/start()
+	var/turf/start_turf = get_test_turf(1, 4)
+	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, start_turf)
+	var/far_x = start_turf.x + AI_DIRECT_PATH_RANGE + BT_TEST_BEYOND_DIRECT_RANGE
+	if(far_x > world.maxx)
+		far_x = start_turf.x - AI_DIRECT_PATH_RANGE - BT_TEST_BEYOND_DIRECT_RANGE
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, locate(far_x, start_turf.y, start_turf.z))
+	var/datum/ai_controller/controller = B.ai_controller
+	var/datum/ai_movement/basic/movement = controller.ai_movement
+	movement.start_moving_towards(controller, prey, BT_TEST_SHORT_PATH_BUDGET)
+	TEST_ASSERT(movement.path_targets[controller] == prey, "the first request did not search")
+	movement.path_targets -= controller
+	movement.start_moving_towards(controller, prey, BT_TEST_SHORT_PATH_BUDGET)
+	TEST_ASSERT(!movement.path_targets[controller], "a failed search was repeated at once")
+	unit_test_bt_shift_deadlines(controller, AI_PATH_RETRY_DELAY)
+	movement.start_moving_towards(controller, prey, BT_TEST_SHORT_PATH_BUDGET)
+	TEST_ASSERT(movement.path_targets[controller] == prey, "the search was not retried after the delay")
 
 #undef BT_TEST_CORRIDOR_STEPS
 #undef BT_TEST_CHASE_START_DISTANCE

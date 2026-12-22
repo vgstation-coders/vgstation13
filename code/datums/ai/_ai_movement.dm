@@ -221,6 +221,15 @@
 			return TRUE
 	return FALSE
 
+/// FALSE when the pawn, the controller or the goal changed while get_path_to() slept.
+/datum/ai_movement/basic/proc/search_still_wanted(datum/ai_controller/controller, mob/living/pawn, atom/target)
+	if(QDELETED(src) || QDELETED(controller) || QDELETED(pawn) || QDELETED(target))
+		return FALSE
+	if(controller.ai_movement != src || controller.ai_status == AI_STATUS_OFF || pawn.stat || pawn.client)
+		return FALSE
+	// stop_moving_towards() and a newer request both replace this entry.
+	return path_targets[controller] == target && controller.is_chase_goal_valid(target)
+
 /// `roam` TRUE is a walk to a random roam goal turf: see start_roam().
 /// `max_distance` is ignored for roams.
 /datum/ai_movement/basic/start_moving_towards(datum/ai_controller/controller, atom/target, max_distance = 30, roam = FALSE)
@@ -254,16 +263,24 @@
 	// pathfinder subsystem and take the greedy fallback below meanwhile.
 	if(!path || !length(path))
 		if(slots && slots.run < slots.lcount)
-			path = get_path_to(
-				pawn,
-				target,
-				max_distance = max_distance,
-				mintargetdist = 0,
-				simulated_only = TRUE,
-				skip_first = TRUE,
-				diagonally = FALSE,
-				cardinalize = TRUE,
-			)
+			var/datum/weakref/goal_ref = makeweakref(target)
+			if(controller.blackboard[BB_PATH_FAILED_GOAL] != goal_ref || world.time + AI_PASS_SLACK >= controller.blackboard[BB_PATH_RETRY_AT])
+				path_targets[controller] = target
+				path = get_path_to(
+					pawn,
+					target,
+					max_distance = max_distance,
+					mintargetdist = 0,
+					simulated_only = TRUE,
+					skip_first = TRUE,
+					diagonally = FALSE,
+					cardinalize = TRUE,
+				)
+				if(!search_still_wanted(controller, pawn, target))
+					return FALSE
+				if(!length(path))
+					controller.blackboard[BB_PATH_FAILED_GOAL] = goal_ref
+					controller.blackboard[BB_PATH_RETRY_AT] = world.time + AI_PATH_RETRY_DELAY
 		else if(SSpathfinder)
 			queue_async_path(controller, target, max_distance)
 

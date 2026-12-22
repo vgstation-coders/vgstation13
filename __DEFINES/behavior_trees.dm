@@ -49,6 +49,9 @@
 #define BB_RETREATING "retreating"
 #define BB_RETREAT_THREAT "retreat_threat"
 #define BB_RETREAT_RECHECK "retreat_recheck"
+/// The goal the last route search failed for, and when to search for it again.
+#define BB_PATH_FAILED_GOAL "path_failed_goal"
+#define BB_PATH_RETRY_AT "path_retry_at"
 
 #define BT_DEFAULT_SEARCH_RANGE 7
 #define BT_HUNT_SEARCH_RANGE 4
@@ -99,6 +102,10 @@
 #define AI_ROAM_SEARCH_TICK_MS 1
 /// Longest route the cheap straight-line check covers before falling back to A*.
 #define AI_DIRECT_PATH_RANGE 12
+/// No new route search for a goal this long after one failed. Legacy ran one to
+/// three searches every two blocked steps; this is one per goal in 3 s, and it
+/// still retries inside the 4 s a default hostile stays interested.
+#define AI_PATH_RETRY_DELAY (3 SECONDS)
 /// How close (tiles) a melee chase must be to its target before a blocked step
 /// slides around the crowd towards a free side of the target instead of
 /// dropping the route (/datum/ai_movement/basic/proc/crowd_step()).
