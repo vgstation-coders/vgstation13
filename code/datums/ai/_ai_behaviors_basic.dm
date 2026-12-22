@@ -1042,7 +1042,7 @@
 	var/mob/living/pawn = controller.pawn
 	if(!target || QDELETED(target) || !pawn || QDELETED(pawn) || !controller.ai_movement)
 		return FALSE
-	if(pawn.stat || pawn.locked_to)
+	if(pawn.stat || pawn.resting || pawn.locked_to)
 		return FALSE
 	return get_dist(pawn, target) <= max_distance
 

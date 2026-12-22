@@ -1757,6 +1757,11 @@ var/unit_test_bt_pass_index = 0
 	var/mob/living/simple_animal/hostile/carp/C = allocate(carp_type, line[1])
 	allocate(blocker_type, line[2])
 	allocate(/obj/structure/closet, get_step(line[2], NORTH))
+	M.forceMove(line[2])
+	C.resting = TRUE
+	for(var/i in 1 to 8)
+		unit_test_bt_pass(controller)
+	TEST_ASSERT(M.stat != DEAD && get_turf(C) == line[1], "a cat that lay down still hunted the mouse it had spotted")
 	allocate(/obj/structure/closet, get_step(line[2], SOUTH))
 	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[3])
 	prey.anchored = TRUE
