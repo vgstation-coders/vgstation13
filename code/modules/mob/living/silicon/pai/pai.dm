@@ -461,3 +461,14 @@
   change_sight(removing = SEE_MOBS|SEE_TURFS|SEE_OBJS)
   see_invisible = initial(see_invisible)
   handle_vision_effect_updates()
+  update_perception()
+
+//Mesons light up everything in view, through the dark plane.
+/mob/living/silicon/pai/update_perception()
+	if(dark_plane)
+		dark_plane.alphas = list()
+		for(var/datum/visioneffect/V in huds)
+			V.process_update_perception(src)
+			if(V.my_dark_plane_alpha_override && V.my_dark_plane_alpha_override_value)
+				dark_plane.alphas[V.my_dark_plane_alpha_override] = V.my_dark_plane_alpha_override_value
+	check_dark_vision()
