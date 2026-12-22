@@ -410,6 +410,10 @@ var/updated_stats = 0
 		var/JoinPos = findtext(String, "joined")+10  //  Parse for the joined date
 		Joined = copytext(String, JoinPos, JoinPos+10)  //  Get the date in the YYYY-MM-DD format
 
+#ifdef OPENDREAM_KEY_HOOK_EXISTS
+	Joined = opendream_accounts.joined_date(src, Joined)
+#endif
+
 	account_joined = Joined
 	var/age
 	var/datum/DBQuery/query = SSdbcore.NewQuery("SELECT id, datediff(Now(),firstseen) as age, datediff(Now(),accountjoined) as age2 FROM erro_player WHERE ckey = :ckey", list("ckey" = ckey))
