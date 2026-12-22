@@ -161,6 +161,12 @@ var/const/tk_maxrange = 15
 
 /obj/item/tk_grab/attack(mob/living/M as mob, mob/living/user as mob, def_zone)
 
+//The item grab holds, if it is within reach of target. do_mob() and do_after() only see the grab in the user's hand,
+//so they use this to notice when the item itself is moved away.
+/proc/tk_item_in_reach(var/atom/target, var/obj/item/tk_grab/grab)
+	if(istype(grab) && grab.focus && isturf(grab.focus.loc) && target.Adjacent(grab.focus))
+		return grab.focus
+
 /obj/item/tk_grab/proc/focus_object(var/obj/target, var/mob/living/user)
 	if(!istype(target,/obj))
 		return//Cant throw non objects atm might let it do mobs later

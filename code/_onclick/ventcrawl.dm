@@ -26,22 +26,24 @@ var/list/ventcrawl_machinery = list(/obj/machinery/atmospherics/unary/vent_pump,
 	return allowed_items
 
 /mob/living/DblClickOn(atom/A, params)
-	if(is_type_in_list(A,ventcrawl_machinery))
+	if(is_type_in_list(A,ventcrawl_machinery) && A.Adjacent(src))
 		src.handle_ventcrawl(A)
 		return TRUE
 	return ..()
 
 /mob/living/AltClickOn(var/atom/A)
-	if(is_type_in_list(A,ventcrawl_machinery))
+	if(is_type_in_list(A,ventcrawl_machinery) && A.Adjacent(src))
 		src.handle_ventcrawl(A)
 		return TRUE
 	return ..()
 
 /mob/living/carbon/human/can_ventcrawl()
+	if(!istype(w_uniform,/obj/item/clothing/under/contortionist))
+		return FALSE
 	if(handcuffed || legcuffed)
 		to_chat(src, "<span class='warning'>You can't vent crawl while you're restrained!</span>")
 		return FALSE
-	return istype(w_uniform,/obj/item/clothing/under/contortionist)
+	return TRUE
 
 /mob/living/carbon/human/ventcrawl_carry()
 	if(istype(w_uniform,/obj/item/clothing/under/contortionist))

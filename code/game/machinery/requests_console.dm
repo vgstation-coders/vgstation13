@@ -360,7 +360,7 @@ var/list/requests_consoles_categorised = list("Command" = list(),"Engineering" =
 				dat += text("  Ringer:<A href='?src=\ref[src];toggleRinger=1'>[landline.ringer ? "ON" : "OFF"]</A>")
 
 		user << browse("[dat]", "window=request_console")
-		onclose(user, "req_console")
+		onclose(user, "request_console")
 	return
 
 /obj/machinery/requests_console/Topic(href, href_list)

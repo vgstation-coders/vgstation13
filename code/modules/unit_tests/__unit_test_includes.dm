@@ -69,6 +69,7 @@
 #include "radio_speech.dm"
 #include "radio_vlevels.dm"
 #include "ray.dm"
+#include "reach_checks.dm"
 #include "reagent_ids.dm"
 #include "reagent_recipe_collisions.dm"
 #include "rig_power.dm"

@@ -593,7 +593,7 @@
 
 	if(throwing)
 		for(var/atom/A in get_turf(src))
-			if(A == src)
+			if(A == src || (A in locked_atoms)) //Whoever is riding src moves along with it
 				continue
 
 			if(!A.PreImpact(src,speed))
