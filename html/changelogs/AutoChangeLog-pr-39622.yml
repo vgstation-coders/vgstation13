@@ -1,0 +1,6 @@
+author: githubuser4141
+delete-after: true
+changes:
+- rscadd: Mechs can now have cells attached to the frame when being constructed
+- tweak: Newly built mechs no longer come with a power cell unless one was attached
+    to the frame

@@ -20,11 +20,6 @@
 /// Cell size for spatial bucketing of mobs
 #define SPATIAL_BUCKET_SIZE 15
 
-/// Minimum space turfs between any point of the shuttle and the vlevel's transition zone in encounters.
-/// Must exceed TRANSITIONEDGE so the shuttle (and any crew walking near it) cannot overlap the
-/// outer band that would teleport them to another z-level.
-#define ENCOUNTER_EDGE_BUFFER (TRANSITIONEDGE + 7)
-
 /// Fixed encounter zone size (must be large enough for shuttle + vaults)
 #define ENCOUNTER_ZONE_SIZE 145
 
@@ -149,10 +144,6 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 		set_sector_modifier(roll_sector_modifier())
 		log_startup_progress("Sector modifier: [sector_modifier ? sector_modifier.name : "none"].")
 
-	if (config.enable_roundstart_away_missions)
-		log_startup_progress("Attempting to generate an away mission...")
-		createRandomZlevel()
-
 	if (map.skip_fixedvault_generation)
 		log_startup_progress("Not generating fixed vaults - disabled by the map")
 	else if (config.skip_fixedvault_generation)
@@ -189,6 +180,11 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			map.linkVLevel(z)
 		log_debug("Finished with zLevel [z.z] in [stop_watch(watch_prim)]s.", FALSE)
 	log_debug("Finished calling post on zLevels in [stop_watch(watch)]s.", FALSE)
+
+	// After the map's own z-levels have their vLevels: it would be placed on top of the Odyssey's outpost otherwise
+	if (config.enable_roundstart_away_missions)
+		log_startup_progress("Attempting to generate an away mission...")
+		createRandomZlevel()
 
 	//load all roundstart dungeons
 	for(var/T in map.load_map_elements)
@@ -335,6 +331,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			daynight_v_lvls |= current_virtual_z
 			current_virtual_z.level_type = VZ_PLANET
 			current_virtual_z.update_settings()
+			update_mind_uis(current_virtual_z.parent_z) // An open map of its z-level shows it as a planet now
 			SSDayNight.flags = 0
 			SSDayNight.update_lighting(current_virtual_z, immediate = TRUE)
 
@@ -583,6 +580,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 
 	// Baseturf
 	if(current_planet.default_baseturf)
+		current_virtual_z.base_turf = current_planet.default_baseturf
 		current_mapgen.primary_area.base_turf_type = current_planet.default_baseturf
 		current_mapgen.cave_area.base_turf_type = current_planet.default_baseturf
 
@@ -655,9 +653,13 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
  * 1-3 vaults in the remaining space. Docking ports are created on demand via
  * [/datum/encounter/proc/get_shuttle_docking_port].
  *
+ * Arguments:
+ * * shuttle - The shuttle to reserve a landing area for
+ * * announce - Whether to announce the discovery to the crew, as when a scanner finds it
+ *
  * Returns the encounter datum, or null on failure
  */
-/datum/subsystem/mapping/proc/generate_scanner_encounter(datum/shuttle/shuttle = null)
+/datum/subsystem/mapping/proc/generate_scanner_encounter(datum/shuttle/shuttle = null, announce = TRUE)
 	var/enc_size = ENCOUNTER_ZONE_SIZE
 
 	var/datum/virtual_z/encounter_vz = map.addVLevel(enc_size, enc_size)
@@ -676,30 +678,15 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 				encounter_vz.transition_channel = parking_vz.transition_channel
 				break
 
-	// Calculate shuttle reservation if shuttle is provided
-	var/list/shuttle_reservation = null // list(x_min, y_min, x_max, y_max) - exclusion zone for vaults
-	if(shuttle?.linked_port && shuttle.linked_area)
-		var/list/shuttle_dims = shuttle.get_size()
-		if(shuttle_dims)
-			var/shuttle_width = shuttle_dims[1]
-			var/shuttle_height = shuttle_dims[2]
-
-			// Pick a random position for the shuttle with ENCOUNTER_EDGE_BUFFER from each edge
-			var/safe_bl_x_min = encounter_vz.x_min + ENCOUNTER_EDGE_BUFFER
-			var/safe_bl_x_max = encounter_vz.x_max - shuttle_width - ENCOUNTER_EDGE_BUFFER + 1
-			var/safe_bl_y_min = encounter_vz.y_min + ENCOUNTER_EDGE_BUFFER
-			var/safe_bl_y_max = encounter_vz.y_max - shuttle_height - ENCOUNTER_EDGE_BUFFER + 1
-
-			if(safe_bl_x_max >= safe_bl_x_min && safe_bl_y_max >= safe_bl_y_min)
-				var/bl_x = rand(safe_bl_x_min, safe_bl_x_max)
-				var/bl_y = rand(safe_bl_y_min, safe_bl_y_max)
-				// Exclusion zone includes a 2-turf buffer around the shuttle
-				shuttle_reservation = list(bl_x - 2, bl_y - 2, bl_x + shuttle_width + 1, bl_y + shuttle_height + 1)
+	var/datum/encounter/enc = new()
+	enc.v = encounter_vz
+	// Reserve the shuttle's spot before the vaults take the space
+	if(shuttle)
+		enc.reserve_shuttle_bounds(shuttle)
 
 	// Spawn 1-3 vaults outside the shuttle reservation
 	var/vault_count = rand(1, 3)
 	var/list/available_vaults = get_encounter_vaults()
-	var/list/placed_bounds = list()
 	var/vaults_placed = 0
 
 	if(available_vaults.len)
@@ -714,44 +701,14 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			if(!vault.width || !vault.height)
 				continue
 
-			var/vault_x_min = encounter_vz.x_min + 1
-			var/vault_x_max = encounter_vz.x_max - vault.width
-			var/vault_y_min = encounter_vz.y_min + 1
-			var/vault_y_max = encounter_vz.y_max - vault.height
-
-			if(vault_x_max < vault_x_min || vault_y_max < vault_y_min)
-				continue
-
-			var/turf/vault_turf = null
-			for(var/attempt = 1 to 30)
-				var/try_x = rand(vault_x_min, vault_x_max)
-				var/try_y = rand(vault_y_min, vault_y_max)
-				var/v_x_max = try_x + vault.width - 1
-				var/v_y_max = try_y + vault.height - 1
-
-				// Must not overlap shuttle reservation
-				if(shuttle_reservation)
-					if(!(v_x_max < shuttle_reservation[1] || try_x > shuttle_reservation[3] || v_y_max < shuttle_reservation[2] || try_y > shuttle_reservation[4]))
-						continue
-
-				// Must not overlap previously placed vaults
-				var/overlaps = FALSE
-				for(var/list/bounds in placed_bounds)
-					if(!(v_x_max < bounds[1] || try_x > bounds[3] || v_y_max < bounds[2] || try_y > bounds[4]))
-						overlaps = TRUE
-						break
-				if(overlaps)
-					continue
-
-				vault_turf = locate(try_x, try_y, encounter_vz.z())
-				break
-
-			if(!vault_turf)
-				continue
-
 			var/vault_rotate = (!config.disable_vault_rotation && vault.can_rotate) ? pick(0, 90, 180, 270) : 0
-			if(vault.load(vault_turf.x - 1, vault_turf.y - 1, encounter_vz.z(), vault_rotate, TRUE))
-				placed_bounds += list(list(vault_turf.x, vault_turf.y, vault_turf.x + vault.width - 1, vault_turf.y + vault.height - 1))
+			var/list/dimensions = vault.get_rotated_dimensions(vault_rotate)
+			var/list/bounds = enc.find_free_bounds(dimensions[1], dimensions[2], TRANSITIONEDGE + 1)
+			if(!bounds)
+				continue
+
+			if(vault.load(bounds[1] - 1, bounds[2] - 1, encounter_vz.z(), vault_rotate, TRUE))
+				enc.placed_bounds += list(bounds)
 				vaults_placed++
 
 	encounter_vz.initialize_turfs()
@@ -764,20 +721,17 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			continue
 		var/rel_x = T.x - encounter_vz.x_min + 1
 		var/rel_y = T.y - encounter_vz.y_min + 1
-		if(rel_x <= TRANSITIONEDGE || rel_x >= (encounter_vz.size_x - TRANSITIONEDGE) || rel_y <= TRANSITIONEDGE || rel_y >= (encounter_vz.size_y - TRANSITIONEDGE))
+		if(rel_x <= TRANSITIONEDGE + 1 || rel_x >= (encounter_vz.size_x - TRANSITIONEDGE) || rel_y <= TRANSITIONEDGE + 1 || rel_y >= (encounter_vz.size_y - TRANSITIONEDGE))
 			T.overlays += transition_overlay
 
 	encounter_vz.update_settings()
 
-	var/datum/encounter/enc = new()
-	enc.v = encounter_vz
-	enc.placed_bounds = placed_bounds
-	enc.shuttle_reservation = shuttle_reservation
 	encounters += enc
 	SSovermap?.on_encounter_generated(enc)
 
 	message_admins("Generated encounter '[enc.encounter_name]' at v-level [encounter_vz.id] ([enc_size]x[enc_size]) with [vaults_placed] vault(s).")
-	captain_announce("Deep space scanners have detected a new anomaly: [enc.encounter_name].")
+	if(announce)
+		captain_announce("Deep space scanners have detected a new anomaly: [enc.encounter_name].")
 
 	return enc
 
@@ -786,5 +740,4 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 #undef STAGE_POPULATION
 #undef STAGE_WEATHER
 #undef SPATIAL_BUCKET_SIZE
-#undef ENCOUNTER_EDGE_BUFFER
 #undef ENCOUNTER_ZONE_SIZE
