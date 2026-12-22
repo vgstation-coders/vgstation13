@@ -1,6 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Dragging the nuclear disk in a crate off the edge of space no longer keeps
-    it safe.
-- bugfix: People cuffed together now drift between areas of space together.

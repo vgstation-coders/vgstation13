@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: GPS units, bhangmeters, telescience and other devices now agree on a tile's
-    coordinates everywhere.

@@ -1,6 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Teleport-jammed areas on the station are jammed again.
-- bugfix: Thrown bluespace crystals teleport people again, and a refused teleporter
-    trip no longer hurts you.

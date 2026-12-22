@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Admins can no longer delete a planet with players or a shuttle on it, and
-    ghosts there are no longer deleted.
