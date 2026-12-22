@@ -53,8 +53,8 @@
 	var/transitionLoops = FALSE //if true, transition sends you back to the same v-level
 	var/list/transition_crosswrap_v=null // list(z_north,z_south,z_east,z_west). when you hit the edge, instead of drifting to a random zlevel or looping on the current one, teleports you to the corresponding edge on the z-level in the list.
 
-	// Cached mineral replacement type for ruin post-processing; computed on first call to get_mineral_replacement()
-	var/cached_mineral_replacement = null
+	// Mineral replacement type for ruin post-processing. A planet's is set when it starts generating, see cache_mineral_replacement()
+	var/cached_mineral_replacement = /turf/unsimulated/mineral/random
 
 /datum/virtual_z/New(var/datum/zLevel/z, var/input_size_x, var/input_size_y, var/input_x = 0, var/input_y = 0, var/skip_turf_setup = FALSE, var/system = FALSE, var/base_id = 0)
 	. = ..()
@@ -142,6 +142,9 @@
 	var/turf/corner1 = locate(x_min, y_min, parent_z.z)
 	var/turf/corner2 = locate(effective_x_max, effective_y_max, parent_z.z)
 	return block(corner1, corner2)
+
+/datum/virtual_z/proc/contains_turf(var/turf/T)
+	return T && T.z == parent_z.z && T.x >= x_min && T.x <= x_max && T.y >= y_min && T.y <= y_max
 
 /datum/virtual_z/proc/get_mobs()
 	return mobs_in_vlevel(src, FALSE, mob_list)
@@ -302,14 +305,9 @@
 		if(isopensurface(A))
 			climate.register_weather_turf(T)
 
-// Returns the turf type that /turf/unsimulated/mineral tiles should be converted to when a ruin is placed.
-// Pulls from the planet's already-built generator (SSmapping.current_mapgen) so we don't spin up a throwaway
-// generator datum per ruin. Result is cached on the virtual_z.
-/datum/virtual_z/proc/get_mineral_replacement()
-	if(cached_mineral_replacement)
-		return cached_mineral_replacement
-
-	var/datum/planetGenerator/mapgen = SSmapping.current_mapgen
+// Sets the turf type that /turf/unsimulated/mineral tiles are converted to when a ruin is placed, from the planet's
+// generator. Kept here because ruins can be placed long after the generator is gone.
+/datum/virtual_z/proc/cache_mineral_replacement(var/datum/planetGenerator/mapgen)
 	if(mapgen?.cave_biome_table?.len)
 		for(var/temp_key in mapgen.cave_biome_table)
 			var/list/humidity_list = mapgen.cave_biome_table[temp_key]
@@ -320,14 +318,7 @@
 					var/datum/biome/cave/cave_biome_casted = cave_biome
 					if(cave_biome_casted.closed_turf_types?.len)
 						cached_mineral_replacement = cave_biome_casted.closed_turf_types[1]
-						break
-			if(cached_mineral_replacement)
-				break
-
-	if(!cached_mineral_replacement)
-		cached_mineral_replacement = /turf/unsimulated/mineral/random
-
-	return cached_mineral_replacement
+						return
 
 // Replaces certain turfs in the ruin based on the planet's characteristics
 /datum/virtual_z/proc/post_process_ruin_turfs(datum/map_element/ruin/ruin_to_use, list/spawned_objects)
@@ -337,7 +328,7 @@
 	var/datum/planet_type/P = planet
 	var/default_baseturf = P.default_baseturf
 
-	var/mineral_replacement = get_mineral_replacement()
+	var/mineral_replacement = cached_mineral_replacement
 
 	// Process all turfs in the spawned objects
 	for(var/area/A in spawned_objects)

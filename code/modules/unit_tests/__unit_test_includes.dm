@@ -56,6 +56,7 @@
 #include "pai_translator.dm"
 #include "pai_wirejack.dm"
 #include "pipenet_init.dm"
+#include "planet_generation.dm"
 #include "point_blank_damage.dm"
 #include "preferences.dm"
 #include "rad_patches.dm"
