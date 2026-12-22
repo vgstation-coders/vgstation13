@@ -44,7 +44,6 @@
 	if (istype(dyn_mode))
 		dyn_mode.living_players -= src
 
-	unregister_event(/event/v_transition, src, nameof(src::OnMobVChanged()))
 
 	. = ..()
 
@@ -1855,10 +1854,6 @@ Thanks.
 			for(var/role in mind.antag_roles)
 				var/datum/role/R = mind.antag_roles[role]
 				stat(R.StatPanel())
-
-/// Event handler for v_transition events used to activate or pause v-levels.
-/mob/living/proc/OnMobVChanged(mob/living/user, datum/virtual_z/to_v, datum/virtual_z/from_v)
-	SSmapping?.v_pause_check(src, to_v, from_v)
 
 /mob/living/t_scanner_expose(ray_range)
 	if(alpha < OPAQUE || (invisibility > 0 && invisibility < INVISIBILITY_OBSERVER))

@@ -5038,6 +5038,21 @@
 /obj/effect/decal/remains/human,
 /turf/unsimulated/floor/asteroid,
 /area/mine/unexplored)
+"aiX" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/machinery/door/airlock/external{
+	frequency = 1331;
+	id_tag = "MINE_airlock_exterior";
+	name = "Mining External Airlock";
+	req_access_txt = "";
+	req_one_access_txt = "47;54"
+	},
+/turf/simulated/floor/plating,
+/area/mine/lobby)
 "aiY" = (
 /obj/item/trash/chicken_bucket,
 /turf/unsimulated/floor/asteroid,
@@ -21037,6 +21052,8 @@
 	icon_state = "1-2"
 	},
 /obj/machinery/door/airlock/external{
+	frequency = 1331;
+	id_tag = "MINE_airlock_interior";
 	name = "Mining External Airlock";
 	req_access_txt = "";
 	req_one_access_txt = "47;54"
@@ -268016,7 +268033,7 @@ amN
 amN
 aod
 aOi
-aPW
+aiX
 aRD
 aTU
 aPW

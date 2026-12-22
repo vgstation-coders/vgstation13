@@ -166,7 +166,7 @@ var/list/map_dimension_cache = list()
 		clipmax_x = min(clipmax_x,map_width)
 		clipmax_y = min(clipmax_y,map_height)
 
-		var/x_check = rotate == 0 || rotate == 180 ? map_width + x_offset : max(map_width, map_height) + x_offset
+		var/x_check = rotate == 0 || rotate == 180 ? map_width + x_offset : map_height + x_offset
 		var/y_check = rotate == 0 || rotate == 180 ? map_height + y_offset : map_width + y_offset
 		if(world.maxx < x_check)
 			var/old_max_x = world.maxx + 1
@@ -194,7 +194,7 @@ var/list/map_dimension_cache = list()
 
 		//then proceed it line by line, starting from top
 		ycrd = (y_offset + map_height + 1) - (map_height - clipmax_y)
-		ycrd_rotate = (x_offset + map_width + 1) - (map_height - clipmax_y)
+		ycrd_rotate = (x_offset + map_height + 1) - (map_height - clipmax_y)
 		ycrd_flip = y_offset + (map_height - clipmax_y)
 		ycrd_flip_rotate = x_offset + (map_height - clipmax_y)
 
@@ -219,13 +219,13 @@ var/list/map_dimension_cache = list()
 				var/parse_key = copytext(grid_line,mpos,mpos+key_len)
 				switch(rotate)
 					if(0)
-						spawned_atoms |= parse_grid(grid_models[parse_key],xcrd,ycrd,zcrd+z_offset,rotate,overwrite)
+						spawned_atoms |= parse_grid(grid_models[parse_key],xcrd,ycrd,zcrd+z_offset,rotate,overwrite,map_element)
 					if(90)
-						spawned_atoms |= parse_grid(grid_models[parse_key],ycrd_rotate,xcrd_flip_rotate,zcrd+z_offset,rotate,overwrite)
+						spawned_atoms |= parse_grid(grid_models[parse_key],ycrd_rotate,xcrd_flip_rotate,zcrd+z_offset,rotate,overwrite,map_element)
 					if(180)
-						spawned_atoms |= parse_grid(grid_models[parse_key],xcrd_flip,ycrd_flip,zcrd+z_offset,rotate,overwrite)
+						spawned_atoms |= parse_grid(grid_models[parse_key],xcrd_flip,ycrd_flip,zcrd+z_offset,rotate,overwrite,map_element)
 					if(270)
-						spawned_atoms |= parse_grid(grid_models[parse_key],ycrd_flip_rotate,xcrd_rotate,zcrd+z_offset,rotate,overwrite)
+						spawned_atoms |= parse_grid(grid_models[parse_key],ycrd_flip_rotate,xcrd_rotate,zcrd+z_offset,rotate,overwrite,map_element)
 				if (remove_lag)
 					CHECK_TICK
 			if(map_element)
@@ -271,7 +271,7 @@ var/list/map_dimension_cache = list()
  * A list with all spawned atoms
  *
  */
-/dmm_suite/proc/parse_grid(var/model as text,var/xcrd as num,var/ycrd as num,var/zcrd as num,var/rotate as num,var/overwrite as num)
+/dmm_suite/proc/parse_grid(var/model as text,var/xcrd as num,var/ycrd as num,var/zcrd as num,var/rotate as num,var/overwrite as num,var/datum/map_element/map_element)
 	/*Method parse_grid()
 	- Accepts a text string containing a comma separated list of type paths of the
 		same construction as those contained in a .dmm file, and instantiates them.
@@ -327,12 +327,14 @@ var/list/map_dimension_cache = list()
 	_preloader.setup(members_attributes[index])//preloader for assigning  set variables on atom creation
 
 	//Locate the area object
-	instance = locate(members[index])
+	instance = get_area_of_type(members[index])
 	if(!isarea(instance))
 		WARNING("Instance at [members[index]] is not an area!")
 	var/area_passthrough = istype(instance, /area/template_noop)
 	if(area_passthrough)
 		instance = get_area(locate(xcrd,ycrd,zcrd))
+	else if(map_element?.own_areas && members[index] != /area)
+		instance = map_element.get_own_area(members[index])
 	if(!isspace(instance)) //Space is the default area and contains every loaded turf by default
 		instance.contents.Add(locate(xcrd,ycrd,zcrd))
 		spawned_atoms.Add(instance)

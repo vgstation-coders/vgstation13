@@ -42,6 +42,7 @@
 #define VIRTUAL_Z_SPACING	10
 #define RUIN_PLACEMENT_PADDING 		5 // Padding around ruins when placing them in vlevels to avoid edge issues
 #define LANDING_ZONE_EDGE_BUFFER 	11 // Buffer distance from vlevel edges for shuttle landing zones
+#define ENCOUNTER_EDGE_BUFFER		(TRANSITIONEDGE + 7) // Space between a shuttle and an encounter vlevel's edges. Must exceed TRANSITIONEDGE so the shuttle, and any crew walking near it, stay out of the outer band that would teleport them to another z-level
 #define SHUTTLE_PARKING_BUFFER		(2 * world.view + TRANSITIONEDGE) // Space between a parked shuttle and its parking vlevel's edges, so crew can step outside without drifting away
 
 // Story generator defines
@@ -69,11 +70,14 @@
 #define VZ_PROTECTED	4		// protected area (centcomm, inaccessible dungeons, away missions, etc)
 #define VZ_SPACE		5		// space area (station, encounter areas, derelict, dj sat, etc)
 
+// How long a vLevel keeps running after its last player has left it or disconnected
+#define VZ_PAUSE_DELAY	(30 SECONDS)
+
 // Whether the Odyssey shuttle is in hyperspace, deep space, or docked at a planet
 #define ODYSSEY_STATE_HYPERSPACE (1<<0)
 #define ODYSSEY_STATE_DEEPSPACE  (1<<1)
 #define ODYSSEY_STATE_PLANETSIDE (1<<2)
 
-// System vLevel offset - system vLevels (station, centcomm, etc) use IDs 101+
-// to differentiate them from dynamically created vLevels which use IDs 1+
-#define SYSTEM_VLEVEL_OFFSET	100
+// System vLevel offset - system vLevels (holodeck, dungeons, etc) use IDs 1001+, which all other vLevels, with IDs 1+,
+// never get to
+#define SYSTEM_VLEVEL_OFFSET	1000

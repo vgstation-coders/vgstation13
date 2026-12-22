@@ -4,14 +4,12 @@ var/list/all_GPS_list = list()
 
 // Helper procs to safely get world offsets for virtual z-levels
 /proc/get_world_x_offset(var/vz_id)
-	if(vz_id > 0 && vz_id <= WORLD_X_OFFSET.len)
-		return WORLD_X_OFFSET["[vz_id]"]
-	return 0
+	var/datum/virtual_z/vz = map.getVLevel(vz_id)
+	return vz ? vz.offset_x : 0
 
 /proc/get_world_y_offset(var/vz_id)
-	if(vz_id > 0 && vz_id <= WORLD_Y_OFFSET.len)
-		return WORLD_Y_OFFSET["[vz_id]"]
-	return 0
+	var/datum/virtual_z/vz = map.getVLevel(vz_id)
+	return vz ? vz.offset_y : 0
 
 /obj/item/device/gps
 	name = "global positioning system"
@@ -98,7 +96,7 @@ var/list/all_GPS_list = list()
 	else if(!vz || !vz.gps_allowed)
 		return "SIGNAL JAMMED"
 	else
-		return "[format_text(device_area.name)] ([device_turf.vx() - get_world_x_offset(vz.id)], [device_turf.vy() - get_world_y_offset(vz.id)], [vz.id])"
+		return "[format_text(device_area.name)] ([device_turf.display_coords_text()])"
 
 // Begin tgui
 /obj/item/device/gps/tgui_interact(mob/user, datum/tgui/ui, classic = FALSE)
@@ -242,15 +240,12 @@ var/list/all_GPS_list = list()
 	var/datum/virtual_z/signal_vz = signal_turf?.get_virtual_z()
 	if(!signal_turf || !signal_vz)
 		return
-	var/x0 = signal_turf.vx() - get_world_x_offset(signal_vz.id)
-	var/y0 = signal_turf.vy() - get_world_y_offset(signal_vz.id)
-	var/z0 = signal_vz.id
 	var/alerttype = code
 	var/alertarea = get_area(SPS)
 	var/alerttime = worldtime2text()
 	var/verbose = TRUE
 	var/boop = FALSE
-	var/transmission_data = "[alerttype] - [alerttime] - [alertarea] ([x0],[y0],[z0])"
+	var/transmission_data = "[alerttype] - [alerttime] - [alertarea] ([signal_turf.display_coords_text()])"
 	for(var/obj/machinery/computer/security_alerts/receiver in security_alerts_computers)
 		if(receiver && !receiver.stat)
 			receiver.receive_alert(alerttype, transmission_data, verbose)
@@ -282,15 +277,15 @@ var/list/all_GPS_list = list()
 			playsound(src, 'sound/items/_comma.wav',100, 0,channel = sound_channel,wait = TRUE)
 		else if(prob(33) && dead) // 25% chance if dead, 0% chance if stripped
 			var/turf/death_turf = get_turf(src)
-			var/datum/virtual_z/death_vz = death_turf?.get_virtual_z()
-			if(!death_turf || !death_vz)
+			var/list/death_coords = death_turf?.get_display_coords()
+			if(!death_coords)
 				return
 			playsound(src, 'sound/items/unitdownat.wav',100, 0,channel = sound_channel,wait = TRUE)
-			playnum(death_turf.vx() - get_world_x_offset(death_vz.id),sound_channel,src)
+			playnum(death_coords[1],sound_channel,src)
 			playsound(src, 'sound/items/_comma.wav',100, 0,channel = sound_channel,wait = TRUE)
-			playnum(death_turf.vy() - get_world_y_offset(death_vz.id),sound_channel,src)
+			playnum(death_coords[2],sound_channel,src)
 			playsound(src, 'sound/items/_comma.wav',100, 0,channel = sound_channel,wait = TRUE)
-			playnum(death_vz.id,sound_channel,src)
+			playnum(death_coords[3],sound_channel,src)
 			playsound(src, 'sound/items/_comma.wav',100, 0,channel = sound_channel,wait = TRUE)
 		else if(prob(50)) 	// 25% chance if dead, 50% chance if stripped
 			playsound(src, 'sound/items/lostbiosignalforunit.wav',100, 0,channel = sound_channel,wait = TRUE)
@@ -359,7 +354,7 @@ var/list/nums_to_hl_num = list("1" = 'sound/items/one.wav', "2" = 'sound/items/t
 		if(!istype(vz))
 			return "[format_text(device_area.name)] (UNKNOWN)"
 		var/planet_name = vz.planet ? vz.planet.planet_name : "Unknown Planet"
-		return "[format_text(device_area.name)] ([planet_name]: [device_turf.vx() - get_world_x_offset(vz.id)], [device_turf.vy() - get_world_y_offset(vz.id)], [vz.id])"
+		return "[format_text(device_area.name)] ([planet_name]: [device_turf.display_coords_text()])"
 
 /obj/item/device/gps/planetary/ui_data()
 	var/list/data = list()
@@ -389,7 +384,7 @@ var/list/nums_to_hl_num = list("1" = 'sound/items/one.wav', "2" = 'sound/items/t
 					var/planet_name = vz.planet ? vz.planet.planet_name : "Unknown Planet"
 					var/list/device_data = list()
 					device_data["tag"] = "DOCK"
-					device_data["location_text"] = "[port.areaname] ([planet_name]: [port_turf.vx() - get_world_x_offset(port_vz.id)], [port_turf.vy() - get_world_y_offset(port_vz.id)], [port_vz.id])"
+					device_data["location_text"] = "[port.areaname] ([planet_name]: [port_turf.display_coords_text()])"
 					devices += list(device_data)
 
 			// Only show other planetary GPSes on the same planet
@@ -435,7 +430,7 @@ var/list/nums_to_hl_num = list("1" = 'sound/items/one.wav', "2" = 'sound/items/t
 			var/area/device_area = get_area(src)
 
 			// station-wide announcement
-			command_alert("Emergency distress beacon activated by GPS unit [gpstag] on planet [planet_name]. Location: [format_text(device_area.name)] ([device_turf.vx() - get_world_x_offset(vz.id)], [device_turf.vy() - get_world_y_offset(vz.id)], [vz.id])", "Planetary Distress Beacon Activated")
+			command_alert("Emergency distress beacon activated by GPS unit [gpstag] on planet [planet_name]. Location: [format_text(device_area.name)] ([device_turf.display_coords_text()])", "Planetary Distress Beacon Activated")
 
 			// cooldown
 			beacon_cooldown = world.time + beacon_cooldown_time

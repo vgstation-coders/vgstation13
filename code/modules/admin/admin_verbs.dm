@@ -1312,14 +1312,15 @@ fieldset {width:140px;}
 	var/override = 0
 	if(existing_away_missions.len)
 		var/continue_loading = alert(src, "There is already an away mission loaded. Do you want to load [AM.name] anyway? If there are more than two away mission gateways, the station gateway will be able to teleport its users to both of them.", "AWAY MISSIONS", "Yes", "No")
-		if(!continue_loading)
+		if(continue_loading != "Yes")
 			return
 
-		if(continue_loading == "Yes")
-			override = 1
+		override = 1
 
 	to_chat(src, "Attempting to load [AM.name] ([AM.file_path])...")
 	var/datum/virtual_z/vz = createRandomZlevel(override, AM, usr)
+	if(!vz) // Its file is missing, which createRandomZlevel() told us
+		return
 	to_chat(src, "The away mission has been generated on v-level [vz.id] [AM.location ? "([formatJumpTo(AM.location)])" : ""]")
 
 /client/proc/send_to_heck(var/mob/dead/observer/O in dead_mob_list)

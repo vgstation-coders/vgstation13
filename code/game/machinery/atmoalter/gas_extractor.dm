@@ -343,7 +343,7 @@
 	var/dat = "<b>Linked Surface Gas Receivers:</b><br><ul>"
 	if(linked_miner_ref?.get())
 		var/obj/machinery/atmospherics/miner/surface/M = linked_miner_ref.get()
-		dat += "[M.name] at ([M.x], [M.y], [M.z]) <a href='?src=\ref[src];unlink=1'>\[X\]</a><br>"
+		dat += "[M.name] at ([M.display_coords_text()]) <a href='?src=\ref[src];unlink=1'>\[X\]</a><br>"
 	return dat
 
 /obj/machinery/gas_extractor/Topic(href, href_list)

@@ -1,5 +1,7 @@
 /turf/space/transit
 	var/pushdirection // push things that get caught in the transit tile this direction
+	/// How fast its streaks flicker: HYPERSPACE_FAST, MEDIUM or SLOW, from the throttle of the ship flown through it
+	var/speed_band = HYPERSPACE_FAST
 	plane = TURF_PLANE
 
 /turf/space/transit/Entered(atom/movable/A, atom/OldLoc)
@@ -18,10 +20,7 @@
 					var/turf/T = locate(tx, ty, dest.z())
 					if(istype(T, /turf/space) && !istype(T, /turf/space/transit) && !istype(T, /turf/unsimulated/border))
 						to_chat(A, "<span class='warning'>You are violently thrown out of hyperspace!</span>")
-						var/mob/living/L = A
-						transit_v.mob_exited(L)
 						A.forceMove(T)
-						dest.mob_entered(L)
 						return
 	..()
 
@@ -71,7 +70,21 @@
 		else
 			icon_state="black"
 	if(icon_state != "black")
-		icon_state = "speedspace_[dira]_[i]"
+		icon_state = speedspace_state(dira, i, speed_band)
+
+/// The hyperspace streak state for a direction ("ns" or "ew"), a frame offset (1 to 15) and a speed band
+/proc/speedspace_state(dira, i, band = HYPERSPACE_FAST)
+	return band ? "speedspace_[dira]_[i]_[band]" : "speedspace_[dira]_[i]"
+
+/// Space with hyperspace streaks flickers at the speed band of the ship flown through it. Other space has none.
+/turf/space/proc/set_speed_band(band)
+	return
+
+/turf/space/transit/set_speed_band(band)
+	if(speed_band == band)
+		return
+	speed_band = band
+	update_icon()
 
 /turf/space/transit/ChangeTurf(var/turf/N, var/tell_universe=1, var/force_lighting_update = 0, var/allow = 0, var/defer_edges = FALSE)
 	return ..(N, tell_universe, 1, allow, defer_edges)
