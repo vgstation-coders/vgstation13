@@ -318,6 +318,10 @@ def parse_server_log(lines):
         if not ENTRY_RE.match(line) or DETAIL_MARK in line:
             continue
         text = ENTRY_PREFIX_RE.sub("", line)
+        # The unit test framework also prints each runtime and failure as a GitHub Actions command
+        # ("::error file=...::<message>", details URL-encoded). It repeats an entry already logged.
+        if text.startswith("::"):
+            continue
         test = UNIT_TEST_RE.match(text)
         if test:
             if test.group(1) == "PASS":
