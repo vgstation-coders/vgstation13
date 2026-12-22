@@ -26,7 +26,8 @@ var/list/datum/map_element/map_elements = list()
 /datum/map_element/proc/can_load(x, y)
 	if(map.can_enlarge)
 		return TRUE
-	if(x + width > world.maxx || y + height > world.maxy)
+	var/list/dimensions = get_rotated_dimensions(rotation)
+	if(x + dimensions[1] > world.maxx || y + dimensions[2] > world.maxy)
 		WARNING("Cancelled loading [src]. Map enlargement is forbidden.")
 		return FALSE
 	return TRUE
@@ -83,6 +84,12 @@ var/list/datum/map_element/map_elements = list()
 
 	width = dimensions[1]
 	height = dimensions[2]
+
+//Returns a list with the width and height that the element covers once rotated. The width and height vars are always those of the unrotated map
+/datum/map_element/proc/get_rotated_dimensions(rotate = 0)
+	if(rotate % 180)
+		return list(height, width)
+	return list(width, height)
 
 //Return a list with strings associated with points
 //For example: list("Discovered a vault!" = 500) will add 500 points to the crew's score for discovering a vault
