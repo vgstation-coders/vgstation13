@@ -94,7 +94,7 @@
 				add_logs(hostile, M, "bumped into a shocked grille", TRUE, src, get_coordinates_string(src))
 			else if(M.last_thrown_by_timestamp - 0.1 SECONDS <= world.time <= M.last_thrown_by_timestamp + 2 SECONDS) // If got thrown into a grille
 				var/mob/hostile = M.last_thrown_by.get()
-				add_logs(hostile, src, "thrown into a shocked grilled", TRUE, src, get_coordinates_string(src))
+				add_logs(hostile, M, "thrown into a shocked grille", TRUE, src, get_coordinates_string(src))
 			else
 				M.attack_log += "\[[time_stamp()]\]: walked into a shocked grille (no bumper/no pusher)"
 

@@ -3,6 +3,7 @@
 #include "_unit_test.dm"
 #include "airlock_controllers.dm"
 #include "atmos_control_login.dm"
+#include "attack_logs.dm"
 #include "autolathe.dm"
 #include "base_turf.dm"
 #include "borer.dm"

@@ -255,7 +255,7 @@ var/list/available_redphone_names3 = list("1","2","3","4","5","6","7","8","9")
 	// log_admin("Adjusted target of [adjtarget.x] and [adjtarget.y], adjusted with [xadjust] and [yadjust] from [scaler]")
 	..(locate(new_x, new_y, src.z), throw_range, throw_speed)
 
-/obj/item/weapon/legcuffs/bolas/throw_impact(atom/hit_atom) //Pomf was right, I was wrong - Comic
+/obj/item/weapon/legcuffs/bolas/throw_impact(atom/hit_atom, speed, mob/user) //Pomf was right, I was wrong - Comic
 	if(isliving(hit_atom) && hit_atom != usr) //if the target is a live creature other than the thrower
 		var/mob/living/M = hit_atom
 		if(ishuman(M)) //if they're a human species
@@ -270,6 +270,7 @@ var/list/available_redphone_names3 = list("1","2","3","4","5","6","7","8","9")
 				H.visible_message("<span class='borange'>The bolas miss [H]!</span>", "<span class='borange'>The bolas miss you!</span>")
 				throw_failed()
 				return
+			log_hit(H, user)
 			if(H.m_intent == "run") //if they're set to run (though not necessarily running at that moment)
 				if(prob(trip_prob)) //this probability is up for change and mostly a placeholder - Comic
 					step(H, H.dir)
@@ -291,9 +292,15 @@ var/list/available_redphone_names3 = list("1","2","3","4","5","6","7","8","9")
 				throw_failed()
 				return
 		else
+			log_hit(M, user)
 			M.Stun(2) //minor stun damage to anything not human
 			throw_failed()
 			return
+
+/// throw_impact() doesn't call its parent, so hitby() can't log the hit for us.
+/obj/item/weapon/legcuffs/bolas/proc/log_hit(mob/living/victim, mob/user)
+	if(istype(user))
+		add_attacklogs(user, victim, "hit", "thrown [name]", admin_warn = (user.ckey && victim.ckey) ? TRUE : FALSE)
 
 /obj/item/weapon/legcuffs/bolas/proc/throw_failed() // Empty, overriden on mechs
 	return

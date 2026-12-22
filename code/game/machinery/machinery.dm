@@ -645,6 +645,8 @@ a {
 	if(ghost_read)
 		ghost_flags |= PERMIT_ALL
 	if(canGhostRead(usr,src,ghost_flags))
+		if(!ghost_read && !custom_aghost_alerts) //Only admin ghosts get here, and a touch is all that buttons and the like need
+			log_adminghost("[key_name(user)] touched [src] ([formatJumpTo(src)])!")
 		return src.attack_ai(user)
 
 /obj/machinery/attack_paw(mob/user as mob)

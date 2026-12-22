@@ -272,8 +272,11 @@ What a mess.*/
 				if (istype(usr, /mob/living/silicon))
 					active1 = null
 					active2 = null
-					authenticated = 1
+					authenticated = usr.name
 					rank = "AI"
+					if (isrobot(usr))
+						var/mob/living/silicon/robot/R = usr
+						rank = "[R.modtype] [R.braintype]"
 					screen = 1
 				else if (istype(scan, /obj/item/weapon/card/id))
 					active1 = null
@@ -488,7 +491,7 @@ What a mess.*/
 					if("rank")
 						var/list/L = list( "Head of Personnel", "Captain", "AI" )
 						//This was so silly before the change. Now it actually works without beating your head against the keyboard. /N
-						if ((istype(active1, /datum/data/record) && L.Find(rank)))
+						if ((istype(active1, /datum/data/record) && (issilicon(usr) || L.Find(rank))))
 
 							temp = {"<h5>Rank:</h5>
 								<ul>"}

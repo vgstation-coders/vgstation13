@@ -173,7 +173,8 @@
 
 /mob/living/proc/succumb_proc(var/gibbed = 0, var/from_deathgasp = FALSE)
 	if (src.health < 0 && stat != DEAD)
-		src.attack_log += "[src] has succumbed to death with [health] points of health!"
+		src.attack_log += "\[[time_stamp()]\] [src] has succumbed to death with [health] points of health!"
+		log_attack("[key_name(src)] has succumbed to death with [health] points of health! ([formatLocation(src)])")
 		src.apply_damage(maxHealth + src.health, OXY)
 		if (!from_deathgasp)
 			emote("deathgasp", message = TRUE)
