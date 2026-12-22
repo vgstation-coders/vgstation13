@@ -1655,6 +1655,17 @@ var/unit_test_bt_pass_index = 0
 	B.charging = TRUE
 	TEST_ASSERT(!boss_controller.ai_movement.start_moving_towards(boss_controller, prey), "a charging boss was walked")
 
+/datum/unit_test/behavior_tree_corgi_eats_pointed_food/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/corgi/C = allocate(/mob/living/simple_animal/corgi, pair[1])
+	C.nutrition = 900
+	var/obj/item/weapon/reagent_containers/food/snacks/cracker/F = allocate(/obj/item/weapon/reagent_containers/food/snacks/cracker, pair[2])
+	var/datum/target_source/food/source = allocate(/datum/target_source/food)
+	TEST_ASSERT(!length(source.find_targets(C.ai_controller, C, 5)), "a full corgi wanted food unprompted")
+	C.ai_controller.set_blackboard_key(BB_TARGET, F)
+	allocate(/datum/bt_node/ai_behavior/react_to_pointer).perform(1, C.ai_controller)
+	TEST_ASSERT(F in source.find_targets(C.ai_controller, C, 5), "the pointed food was not handed to the food finder")
+
 /datum/unit_test/behavior_tree_greedy_fallback_respects_max_distance/start()
 	var/list/line = unit_test_bt_corridor()
 	var/turf/start_turf = line[1]

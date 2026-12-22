@@ -2,6 +2,7 @@
 /mob/living/simple_animal/corgi
 	name = "corgi"
 	real_name = "corgi"
+	var/atom/pointed_food
 
 	desc = "It's a corgi."
 	icon_state = "corgi"
@@ -78,6 +79,8 @@
 	return max(1, time_between_directed_steps)
 
 /mob/living/simple_animal/corgi/ai_wants_food()
+	if(pointed_food && !QDELETED(pointed_food))
+		return TRUE
 	var/fullness = nutrition + (reagents ? reagents.get_reagent_amount(NUTRIMENT) * 25 : 0)
 	return fullness < 550
 
@@ -102,6 +105,9 @@
 	playsound(pawn.loc, "[pick(pawn.emote_sound)]", 80, 1)
 	if(istype(target, /obj/item/weapon/reagent_containers/food/snacks))
 		pawn.emote("me", 1, "barks at [target], as if begging it to go into [pronoun] mouth.")
+		var/mob/living/simple_animal/corgi/corgi = pawn
+		if(istype(corgi))
+			corgi.pointed_food = target
 	else if(ishuman(target))
 		pawn.emote("me", 1, "barks at [target] and wags [pronoun] tail.")
 	else
