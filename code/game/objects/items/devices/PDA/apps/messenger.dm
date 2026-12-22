@@ -112,6 +112,8 @@
                 return
         if("Message")
             var/obj/item/device/pda/P = locate(href_list["target"])
+            if(!istype(P))
+                return
             P.overlays.len = 0  // replying to a message from chat clears alert
             P.update_icon()
             if(href_list["setmsg"] && href_list["pollmsg"])
@@ -120,7 +122,8 @@
                 src.create_message(U, P)
         if("viewPhoto")
             var/obj/item/weapon/photo/PH = locate(href_list["image"])
-            PH.show(U)
+            if(istype(PH))
+                PH.show(U)
 
         if("transferFunds")
             if(!pda_device.id)
@@ -135,6 +138,8 @@
                 to_chat(usr, "[bicon(pda_device)]<span class='warning'>The PDA's screen flashes, 'Error, Messaging server is not responding.'</span>")
                 return
             var/obj/item/device/pda/P = locate(href_list["target"])
+            if(!istype(P))
+                return
             var/datum/signal/signal = pda_device.telecomms_process()
 
             var/useTC = 0

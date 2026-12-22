@@ -383,7 +383,9 @@ var/global/global_cricket_population = 0
 		return
 
 	if(href_list["scan"])
-		my_analyzer.afterattack(locate(href_list["scan"]), usr, TRUE)
+		var/atom/target = locate(href_list["scan"]) in view(usr)
+		if(target)
+			my_analyzer.afterattack(target, usr, TRUE)
 
 /*/obj/item/clothing/glasses/hud/hydro/process_hud(var/mob/M)
 	if(harm_labeled < min_harm_label)

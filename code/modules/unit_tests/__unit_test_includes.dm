@@ -39,6 +39,7 @@
 #include "jukebox_playlist.dm"
 #include "languages.dm"
 #include "level_manager.dm"
+#include "link_references.dm"
 #include "map_element_areas.dm"
 #include "mech_pilot.dm"
 #include "mecha.dm"
