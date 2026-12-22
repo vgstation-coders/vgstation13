@@ -7,9 +7,6 @@ html, body {
 body {
 	background: #ffffee;
 	font-family: arial, helvetica, sans-serif;
-	scrollbar-face-color: #f0e0d6;
-	scrollbar-track-color: #ffffee;
-	scrollbar-highlight-color: #ffffee;
 }
 
 h1, h2, h3, h4, h5, h6 {color: #800000;}

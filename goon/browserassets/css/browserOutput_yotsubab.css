@@ -1,5 +1,4 @@
 /* 4chan's Yotsuba B, the colors of /vg/'s own board, over browserOutput.css like the other presets. */
-/* OpenDream's skin starts the chat on it, to go with the skin's Yotsuba B look. */
 
 html, body {
 	color: #000000;
@@ -7,9 +6,6 @@ html, body {
 body {
 	background: #eef2ff;
 	font-family: arial, helvetica, sans-serif;
-	scrollbar-face-color: #d6daf0;
-	scrollbar-track-color: #eef2ff;
-	scrollbar-highlight-color: #eef2ff;
 }
 
 h1, h2, h3, h4, h5, h6 {color: #af0a0f;}

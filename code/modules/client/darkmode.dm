@@ -81,41 +81,72 @@
 	return FALSE
 #endif
 
-// OpenDream's skin's looks, which the Theme window offers: colors, fonts, and the chat's colors to go with them.
-// A color of "none" or a font of "" is Space Station 14's. Fonts are ones installed on the player's computer.
+// OpenDream's skin's looks, which the Theme window offers: colors, corners, fonts, and the chat's colors to go with them.
+// Fonts are ones installed on the player's computer, or Space Station 14's for "". The first look is the skin's own.
 var/list/od_skin_looks = list(
+	// 4chan's dark theme
+	"tomorrow" = list(
+		"theme-background-color" = "#1d1f21",
+		"theme-panel-color" = "#282a2e",
+		"theme-border-color" = "#373b41",
+		"theme-text-color" = "#c5c8c6",
+		"theme-link-color" = "#81a2be",
+		"theme-title-color" = "#c5c8c6",
+		"theme-heading-color" = "#b294bb",
+		"theme-button-color" = "#81a2be",
+		"theme-checked-color" = "#81a2be",
+		"theme-corners" = "square",
+		"theme-font" = "Arial",
+		"theme-title-font" = "Tahoma",
+		"chat" = "tomorrow"),
 	// 4chan's blue theme, of /vg/'s own board
 	"yotsubab" = list(
-		"theme-button-color" = "#34345c",
-		"theme-checked-color" = "#117743",
-		"theme-background-color" = "#d6daf0",
+		"theme-background-color" = "#eef2ff",
+		"theme-panel-color" = "#d6daf0",
+		"theme-border-color" = "#b7c5d9",
 		"theme-text-color" = "#000000",
+		"theme-link-color" = "#34345c",
 		"theme-title-color" = "#af0a0f",
+		"theme-heading-color" = "#0f0c5d",
+		"theme-button-color" = "#34345c",
+		"theme-checked-color" = "#34345c",
+		"theme-corners" = "square",
 		"theme-font" = "Arial",
 		"theme-title-font" = "Tahoma",
 		"chat" = "yotsubab"),
 	// 4chan's red theme
 	"yotsuba" = list(
-		"theme-button-color" = "#800000",
-		"theme-checked-color" = "#117743",
-		"theme-background-color" = "#f0e0d6",
+		"theme-background-color" = "#ffffee",
+		"theme-panel-color" = "#f0e0d6",
+		"theme-border-color" = "#d9bfb7",
 		"theme-text-color" = "#800000",
-		"theme-title-color" = "#800000",
+		"theme-link-color" = "#800000",
+		"theme-title-color" = "#af0a0f",
+		"theme-heading-color" = "#cc1105",
+		"theme-button-color" = "#800000",
+		"theme-checked-color" = "#800000",
+		"theme-corners" = "square",
 		"theme-font" = "Arial",
 		"theme-title-font" = "Tahoma",
 		"chat" = "yotsuba"),
+	// Space Station 14's
 	"ss14" = list(
-		"theme-button-color" = "none",
-		"theme-checked-color" = "none",
-		"theme-background-color" = "none",
-		"theme-text-color" = "none",
-		"theme-title-color" = "none",
+		"theme-background-color" = "#1f2029",
+		"theme-panel-color" = "#2b2c3b",
+		"theme-border-color" = "#3d4059",
+		"theme-text-color" = "#ffffff",
+		"theme-link-color" = "#c9cde6",
+		"theme-title-color" = "#c9a96e",
+		"theme-heading-color" = "#c9a96e",
+		"theme-button-color" = "#4f5376",
+		"theme-checked-color" = "#4f5376",
+		"theme-corners" = "cut",
 		"theme-font" = "",
 		"theme-title-font" = "",
 		"chat" = "dark")
 )
 
-var/list/od_skin_look_names = list("yotsubab" = "Yotsuba B", "yotsuba" = "Yotsuba", "ss14" = "SS14")
+var/list/od_skin_look_names = list("tomorrow" = "Tomorrow", "yotsubab" = "Yotsuba B", "yotsuba" = "Yotsuba", "ss14" = "SS14")
 
 // The fonts a player can pick apart from the look
 var/list/od_skin_fonts = list(
@@ -127,28 +158,35 @@ var/list/od_skin_font_names = list("4chan" = "4chan", "ss14" = "SS14")
 
 // The colors a player can change one by one: the attribute, its name, and Space Station 14's color, which "none" is
 var/list/od_skin_colors = list(
-	list("theme-button-color", "Buttons", "#424665"),
-	list("theme-checked-color", "Checked", "#136128"),
-	list("theme-background-color", "Background", "#2b2c3b"),
+	list("theme-background-color", "Background", "#1f2029"),
+	list("theme-panel-color", "Panels", "#2b2c3b"),
+	list("theme-border-color", "Borders", "#3d4059"),
 	list("theme-text-color", "Text", "#ffffff"),
-	list("theme-title-color", "Titles", "#a88b5e")
+	list("theme-link-color", "Links", "#c9cde6"),
+	list("theme-title-color", "Title", "#c9a96e"),
+	list("theme-heading-color", "Headings", "#c9a96e"),
+	list("theme-button-color", "Buttons", "#4f5376"),
+	list("theme-checked-color", "Checked", "#4f5376")
 )
 
-var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorblindv1" = "Colorblind", "yotsubab" = "Yotsuba B", "yotsuba" = "Yotsuba")
+var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorblindv1" = "Colorblind", "tomorrow" = "Tomorrow", "yotsubab" = "Yotsuba B", "yotsuba" = "Yotsuba")
 
 /proc/od_color_is_light(color)
 	var/list/rgb = rgb2num(color)
 	return (rgb[1] * 0.299 + rgb[2] * 0.587 + rgb[3] * 0.114) > 150
 
-// OpenDream's skin's colors and fonts as they show: Space Station 14's color in place of "none"
+// OpenDream's skin's colors, corners and fonts as they show: Space Station 14's color in place of "none"
 /client/proc/od_skin_theme()
-	var/list/current = params2list(winget(src, "mainwindow", "theme-button-color;theme-checked-color;theme-background-color;theme-text-color;theme-title-color;theme-font;theme-title-font"))
-	. = list()
+	var/list/attributes = list("theme-corners", "theme-font", "theme-title-font")
 	for(var/list/color in od_skin_colors)
-		var/value = current[color[1]]
-		.[color[1]] = lowertext(findtext(value, "#") ? value : color[3])
-	for(var/font in list("theme-font", "theme-title-font"))
-		.[font] = replacetext(current[font], "\"", "")
+		attributes += color[1]
+	var/list/current = params2list(winget(src, "mainwindow", jointext(attributes, ";")))
+	. = list()
+	for(var/attribute in attributes)
+		.[attribute] = replacetext(current[attribute], "\"", "")
+	for(var/list/color in od_skin_colors)
+		if(!findtext(.[color[1]], "#"))
+			.[color[1]] = color[3]
 
 // Which of these looks (od_skin_looks or od_skin_fonts) the skin has now, if any
 /client/proc/od_skin_look(list/theme, list/looks = od_skin_looks)
@@ -156,14 +194,7 @@ var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorbl
 		var/list/look = looks[id]
 		var/matches = TRUE
 		for(var/attribute in look)
-			if(attribute == "chat")
-				continue
-			var/value = look[attribute]
-			if(value == "none")
-				for(var/list/color in od_skin_colors)
-					if(color[1] == attribute)
-						value = color[3]
-			if(lowertext(value) != lowertext(theme[attribute]))
+			if(attribute != "chat" && lowertext(look[attribute]) != lowertext(theme[attribute]))
 				matches = FALSE
 				break
 		if(matches)
@@ -177,10 +208,10 @@ var/list/chat_color_presets = list("normal" = "Light", "dark" = "Dark", "colorbl
 	for(var/attribute in look)
 		if(attribute == "chat")
 			continue
-		if(findtext(attribute, "font"))
-			params += "[attribute]=\"[look[attribute]]\""
-		else
+		if(findtext(attribute, "color"))
 			params += "[attribute]=[look[attribute]]"
+		else
+			params += "[attribute]=\"[look[attribute]]\""
 	winset(src, "mainwindow", jointext(params, ";"))
 	if(look["chat"])
 		set_chat_preset(look["chat"])
@@ -227,22 +258,18 @@ a {color: #397ea5;}
 // The start of a page for the Theme and Layout windows, in the skin's colors and fonts, or in Space Station 14's on
 // the classic skin, up to and including <body>. extra_style is CSS of the page's own.
 /client/proc/theme_page_head(page_title, extra_style = "")
-	var/list/theme = uses_od_skin() ? od_skin_theme() : null
-	var/background = theme ? theme["theme-background-color"] : "#252632"
-	var/text = theme ? theme["theme-text-color"] : "#ffffff"
-	var/title = theme ? theme["theme-title-color"] : "#a88b5e"
-	var/button = theme ? theme["theme-button-color"] : "#424665"
-	var/checked = theme ? theme["theme-checked-color"] : "#136128"
-	var/font = (theme && theme["theme-font"]) ? "'[theme["theme-font"]]', " : ""
-	var/title_font = (theme && theme["theme-title-font"]) ? "font-family: '[theme["theme-title-font"]]', sans-serif; font-weight: bold;" : ""
+	var/list/theme = uses_od_skin() ? od_skin_theme() : od_skin_looks["ss14"]
+	var/checked = theme["theme-checked-color"]
+	var/font = theme["theme-font"] ? "'[theme["theme-font"]]', " : ""
+	var/title_font = theme["theme-title-font"] ? "font-family: '[theme["theme-title-font"]]', sans-serif;" : ""
 	return {"<html><head><title>[page_title]</title><style>
-body {background: [background]; color: [text]; font-family: [font]'Noto Sans', Verdana, sans-serif; font-size: 13px; margin: 0; padding: 4px 12px 12px;}
-h2 {color: [title]; [title_font] font-size: 14px; margin: 12px 0 6px; padding-bottom: 4px; border-bottom: 2px solid [title];}
-a.b {display: inline-block; background: [button]; color: [od_color_is_light(button) ? "#000" : "#fff"]; text-decoration: none; padding: 5px 12px; margin: 0 2px 4px 0;
-	clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));}
-a.b:hover {filter: brightness(1.15);}
-a.b.on {background: [checked]; color: [od_color_is_light(checked) ? "#000" : "#fff"];}
-.swatch {display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 1px solid #a9a9a9; vertical-align: -1px;}
+body {background: [theme["theme-background-color"]]; color: [theme["theme-text-color"]]; font-family: [font]'Noto Sans', Verdana, sans-serif; font-size: 13px; margin: 0; padding: 2px 12px 12px;}
+h2 {color: [theme["theme-heading-color"]]; [title_font] font-size: 14px; margin: 12px 0 6px; padding-bottom: 4px; border-bottom: 1px solid [theme["theme-border-color"]];}
+a.b {display: inline-block; box-sizing: border-box; background: [theme["theme-panel-color"]]; color: [theme["theme-link-color"]]; border: 1px solid [theme["theme-border-color"]]; text-decoration: none; padding: 4px 12px; margin: 0 4px 4px 0;}
+a.b:hover {border-color: [theme["theme-link-color"]];}
+a.b.on {background: [checked]; border-color: [checked]; color: [od_color_is_light(checked) ? "#000" : "#fff"];}
+.colors a.b {width: 31.5%; padding: 4px 8px;}
+.swatch {display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 1px solid #808080; vertical-align: -2px;}
 .note {opacity: 0.7; font-size: 11px;}
 [extra_style]
 </style></head><body>"}
@@ -265,9 +292,10 @@ a.b.on {background: [checked]; color: [od_color_is_light(checked) ? "#000" : "#f
 		for(var/id in od_skin_looks)
 			dat += "<a class='b[look == id ? " on" : ""]' href='byond://?_src_=theme;look=[id]'>[od_skin_look_names[id]]</a>"
 
-		dat += "<h2>Colors</h2>"
+		dat += "<h2>Colors</h2><div class='colors'>"
 		for(var/list/color in od_skin_colors)
 			dat += "<a class='b' href='byond://?_src_=theme;color=[color[1]]'><span class='swatch' style='background: [theme[color[1]]]'></span>[color[2]]</a>"
+		dat += "</div>"
 
 		var/fonts = od_skin_look(theme, od_skin_fonts)
 		dat += "<h2>Fonts</h2>"
@@ -282,7 +310,7 @@ a.b.on {background: [checked]; color: [od_color_is_light(checked) ? "#000" : "#f
 		dat += "<a class='b[chatOutput?.color_preset == preset ? " on" : ""]' href='byond://?_src_=theme;chat=[preset]'>[chat_color_presets[preset]]</a>"
 
 	dat += "</body></html>"
-	src << browse(dat.Join(), "window=theme;size=400x[od_skin ? 560 : 220];can_resize=0")
+	src << browse(dat.Join(), "window=theme;size=400x[od_skin ? 600 : 230];can_resize=0")
 
 /client/proc/theme_topic(list/href_list)
 	if(href_list["layout"])

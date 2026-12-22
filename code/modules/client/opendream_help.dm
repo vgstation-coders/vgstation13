@@ -32,8 +32,8 @@ var/savefile/opendream_help_seen
 		C << browse(opendream_help_html(C), "window=opendream_help;size=420x400")
 
 /proc/opendream_help_html(client/C)
-	// The new skin's bug button is under its title, in a panel players can move anywhere
-	var/bug_button = (C && C.uses_od_skin()) ? "<b>Report bug</b> button under the /vg/station 13 title" : "<b>BugReport</b> button at the top of the right panel"
+	// The new skin's bug button is under Adminhelp, in a panel players can move anywhere
+	var/bug_button = (C && C.uses_od_skin()) ? "<b>Report bug</b> button under Adminhelp" : "<b>BugReport</b> button at the top of the right panel"
 	// [, ] and \ are written as &#91; &#93; &#92; because DM strings give them meanings of their own.
 	return {"<!DOCTYPE html>
 <html><head><meta charset='utf-8'><title>OpenDream Help</title>

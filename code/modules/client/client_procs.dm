@@ -289,7 +289,7 @@ var/updated_stats = 0
 	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash) //bolds the changelog button on the interface so we know there are updates.
 		spawn() // Asking which skin waits on the client
 			if(uses_od_skin())
-				winset_wrapper("rpane.changelog", "text-color=#a88b5e;font-style=bold") // Light grey is unreadable on OpenDream's dark skin
+				winset_wrapper("rpane.changelog", "style-class=\"Primary OpenBoth\"") // Fills it with the look's color
 			else
 				winset_wrapper("rpane.changelog", "background-color=#eaeaea;font-style=bold")
 		prefs.SetChangelog(ckey,changelog_hash)
@@ -299,14 +299,14 @@ var/updated_stats = 0
 	winset_wrapper("rpane.mapb", "text=\"[map.nameLong]\"")
 
 	if (round_end_info)
-		winset_wrapper("rpane.round_end", "is-visible=true")
-		winset_wrapper("rpane.last_round_end", "is-visible=false")
+		winset_wrapper("round_end", "is-visible=true")
+		winset_wrapper("last_round_end", "is-visible=false")
 	else if (last_round_end_info)
-		winset_wrapper("rpane.round_end", "is-visible=false")
-		winset_wrapper("rpane.last_round_end", "is-visible=true")
+		winset_wrapper("round_end", "is-visible=false")
+		winset_wrapper("last_round_end", "is-visible=true")
 	else
-		winset_wrapper("rpane.round_end", "is-visible=false")
-		winset_wrapper("rpane.last_round_end", "is-visible=false")
+		winset_wrapper("round_end", "is-visible=false")
+		winset_wrapper("last_round_end", "is-visible=false")
 
 	if (runescape_pvp)
 		to_chat(src, "<span class='userdanger'>WARNING: Wilderness mode is enabled; players can only harm one another in maintenance areas!</span>")

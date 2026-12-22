@@ -9,10 +9,10 @@
 
 // The panels, by their pane's id in interface/opendream/skin.dmf
 var/list/od_layout_panels = list(
-	"navpane" = "Menu buttons",
+	"navpane" = "Title and menu",
 	"qspane" = "Quick settings",
 	"statpane" = "Status tabs",
-	"rpane" = "Title and links",
+	"rpane" = "Help and links",
 	"verbpane" = "Verbs",
 	"chatpane" = "Chat")
 
@@ -130,9 +130,9 @@ var/list/od_layout_map_places = list("left" = "Left", "centre" = "Centre", "righ
 		layout = od_layout || od_layout_from_text(winget(src, "layout_store", "text"))
 	var/list/dat = list(theme_page_head("Layout", {"
 .columns {display: flex; gap: 8px;}
-.column {flex: 1; min-height: 200px; padding: 6px; border: 1px solid currentColor;}
+.column {flex: 1; min-height: 200px; padding: 6px; border: 1px solid #808080;}
 .column.map {display: flex; align-items: center; justify-content: center; background: #000; color: #fff; border-color: #000;}
-.panel {display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; padding: 4px 6px; border: 1px solid currentColor;}
+.panel {display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; padding: 4px 6px; border: 1px solid #808080;}
 .moves {flex: none; white-space: nowrap;}
 .moves a {text-decoration: none; padding: 0 2px; color: inherit;}
 .moves span {padding: 0 2px; opacity: 0.25;}

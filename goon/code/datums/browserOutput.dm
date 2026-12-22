@@ -15,7 +15,8 @@ For the main html chat area
 	"goon/browserassets/css/browserOutput_dark.css",
 	"goon/browserassets/css/browserOutput_colorblindv1.css",
 	"goon/browserassets/css/browserOutput_yotsubab.css",
-	"goon/browserassets/css/browserOutput_yotsuba.css"
+	"goon/browserassets/css/browserOutput_yotsuba.css",
+	"goon/browserassets/css/browserOutput_tomorrow.css"
 )
 
 //Precaching a bunch of shit
@@ -152,7 +153,7 @@ For the main html chat area
 	messageQueue = null
 	src.sendClientData()
 	if(owner.uses_od_skin())
-		ehjax_send(data = "odskin") // OpenDream's skin shows the connection and the chat's colors itself, in 4chan's colors
+		ehjax_send(data = "odskin") // OpenDream's skin shows the connection and picks the chat's colors itself
 
 	pingLoop()
 
