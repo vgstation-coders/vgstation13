@@ -77,6 +77,7 @@
 #include "shuttle_engines.dm"
 #include "shuttle_helm.dm"
 #include "shuttle_round_trip.dm"
+#include "shuttle_vlevels.dm"
 #include "shuttles.dm"
 #include "skin_tone.dm"
 #include "smelting.dm"
