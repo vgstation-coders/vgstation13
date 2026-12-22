@@ -26,6 +26,7 @@
 #include "events.dm"
 #include "examine.dm"
 #include "fbp.dm"
+#include "fire.dm"
 #include "floor_surface.dm"
 #include "foam_dispenser.dm"
 #include "hailing.dm"

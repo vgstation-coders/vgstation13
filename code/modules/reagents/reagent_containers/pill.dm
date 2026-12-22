@@ -27,6 +27,10 @@
 /obj/item/weapon/reagent_containers/pill/attack(mob/M as mob, mob/user as mob, def_zone)
 	return try_feed(M, user)
 
+// What is in a pill is dry and sealed in, so it doesn't burn or boil off while the pill lies in a fire
+/obj/item/weapon/reagent_containers/pill/flammable_reagent_check()
+	return FALSE
+
 // Handles pill dissolving in containers
 /obj/item/weapon/reagent_containers/pill/afterattack(atom/target, var/mob/user, var/adjacency_flag, var/click_params)
 	var/static/list/allowed_targets = list(/obj/item/weapon/reagent_containers, /obj/structure/reagent_dispensers/cauldron)

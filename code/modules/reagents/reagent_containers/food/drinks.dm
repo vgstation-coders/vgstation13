@@ -2232,10 +2232,7 @@
 			if(lit)
 				new /obj/effect/decal/cleanable/ash(get_turf(src))
 				var/turf/loca = get_turf(src)
-				var/fueltemp = possible_fuels[FUEL]
-				if(loca)
-					new /obj/effect/fire(loca)
-					loca.hotspot_expose(fueltemp["max_temperature"], FULL_FLAME,1)
+				loca?.start_fire()
 			else
 				new /obj/item/weapon/reagent_containers/glass/rag(get_turf(src))
 
