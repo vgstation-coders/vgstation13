@@ -910,6 +910,8 @@
 	ranged = 1
 	status_flags = CANSTUN|CANKNOCKDOWN|CANPARALYSE|CANPUSH|UNPACIFIABLE
 	var/charging = 0
+	/// Legacy still landed the melee hit of the Life() tick that started a charge.
+	var/charge_hit_until = 0
 
 /mob/living/simple_animal/hostile/asteroid/rockernaut/boss/New()
 	..()
@@ -939,7 +941,7 @@
 	return !(charging && !isturf(target)) && ..()
 
 /mob/living/simple_animal/hostile/asteroid/rockernaut/boss/AttackingTarget()
-	if(charging)
+	if(charging && world.time > charge_hit_until)
 		return
 	..()
 
@@ -954,6 +956,7 @@
 	ranged_cooldown = ranged_cooldown_cap
 	visible_message("<span class = 'warning'>\The [src] charges at \the [target]!</span>")
 	charging = TRUE
+	charge_hit_until = world.time + SS_WAIT_AI_CONTROLLERS
 	move_to_delay = 3
 	set_glide_size(DELAY2GLIDESIZE(move_to_delay))
 	while(get_turf(src) != T && frustration < distance)
