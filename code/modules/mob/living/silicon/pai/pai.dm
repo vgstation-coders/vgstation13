@@ -325,7 +325,7 @@
 /mob/living/silicon/pai/proc/stop_watching_camera(var/msg)
 	var/was_watching = current ? TRUE : FALSE
 	current = null
-	reset_view(null)
+	reset_view(get_mecha())
 	unset_machine()
 	if(msg)
 		wirejack_message(src, "<span class='warning'>[msg]</span>")

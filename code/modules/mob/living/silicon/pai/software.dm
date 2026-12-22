@@ -15,6 +15,7 @@
 															SOFT_SS = 30, //records + HUD
 															SOFT_AS = 5,
 															SOFT_ME = 10,
+															SOFT_MECH = 50,
 															SOFT_PS = 10,
 															SOFT_XS = 10,
 															SOFT_HM = 25
@@ -76,6 +77,8 @@
 				left_part = softwareVolumeEnhancer()
 			if(SOFT_ME)
 				left_part = softwareMesons()
+			if(SOFT_MECH)
+				left_part = mechControl()
 
 	//usr << browse_rsc('windowbak.png')		// This has been moved to the mob's Login() proc
 
@@ -352,49 +355,91 @@
 			if(!mesons)
 				remove_hud_by_type(/datum/visioneffect/meson)
 				handle_regular_hud_updates()
+		if(SOFT_MECH)
+			if(stat == DEAD || incapacitated())
+				return
+			var/obj/mecha/M = get_mecha()
+			if(!M)
+				temp = "You are not connected to an exosuit."
+			else if(href_list["mech_take_control"])
+				if(!M.pai_take_control(src))
+					to_chat(src, "<span class='warning'>You cannot take the pilot's seat right now.</span>")
+			else if(href_list["mech_relinquish"])
+				M.pai_relinquish(src)
+			else if(href_list["mech_disconnect"])
+				if(M.lock_controls)
+					to_chat(src, "<span class='warning'>The controls are locked; you cannot disconnect right now.</span>")
+				else
+					M.pai_release(M.pai_exit_turf())
+			else if(M.is_mech_operator(src))
+				if(href_list["mech_lights"])
+					M.toggle_lights()
+				if(href_list["mech_airtank"])
+					if(M.has_internal_airtank())
+						M.toggle_internal_tank()
+					else
+						to_chat(src, "<span class='warning'>\The [M] has no internal air system.</span>")
+				if(href_list["mech_lockdir"])
+					M.lock_direction()
+				if(href_list["mech_port"])
+					if(!M.has_internal_airtank())
+						to_chat(src, "<span class='warning'>\The [M] has no internal air system.</span>")
+					else if(M.connected_port)
+						M.disconnect_from_port()
+					else
+						M.connect_to_port()
+				if(href_list["mech_stats"])
+					src << browse(M.get_stats_html(src), "window=exosuit")
+					onclose(src, "exosuit")
 		if(SOFT_UN)
 			if(href_list["cancel"])
 				uninstallprogress = -1
 			if(subscreen == 1)
 				var/target = href_list[SOFT_UN]
-				if(software.Find(target) && available_software[target]) // built-in software has no RAM cost and cannot be removed
+				if(get_mecha())
+					temp = "You cannot uninstall software while linked to an exosuit."
+				else if(software.Find(target) && available_software[target]) // built-in software has no RAM cost and cannot be removed
 					var/cost = available_software[target]
 					uninstallprogress = 0 //when canceled or not uninstalling it sits at -1. needs to be 0 or more for the uninstall loop to proceed.
 					if(uninstall_loop(cost))//uninstall operation must finish before refunding RAM
-						ram+=cost
-						if(screen == target) //if current screen is our target, send them to the uninstall screen.
-							screen = SOFT_UN
-						if(target==SOFT_FL)
-							lighted = FALSE
-							card.set_light(0)
-						if(target==SOFT_PS)
-							qdel(pps_device)
-							pps_device = null
-							if(sharedfirmware)
-								ram -= cost
-							sharedfirmware = FALSE
-						if(target==SOFT_XS)
-							qdel(xps_device)
-							xps_device = null
-							if(sharedfirmware)
-								ram -= cost
-							sharedfirmware = FALSE
-						if(target==SOFT_HM)
-							qdel(holomap_device)
-							holomap_device = null
-						if(target==SOFT_MS)//huds
-							remove_hud_by_type(/datum/visioneffect/medical)
-							medHUD = FALSE
-						if(target==SOFT_SS)//huds
-							remove_hud_by_type(/datum/visioneffect/security/arrest)
-							remove_hud_by_type(/datum/visioneffect/job)
-							secHUD = FALSE
-						if(target==SOFT_VE)
-							loudspeak = initial(loudspeak)
-						if(target==SOFT_ME)
-							remove_hud_by_type(/datum/visioneffect/meson)
-							mesons = initial(mesons)
-						software.Remove(target)
+						if(get_mecha())
+							// The pAI may have been installed in an exosuit while the loop waited.
+							temp = "The exosuit link blocked the uninstallation. The software is still installed."
+						else
+							ram+=cost
+							if(screen == target) //if current screen is our target, send them to the uninstall screen.
+								screen = SOFT_UN
+							if(target==SOFT_FL)
+								lighted = FALSE
+								card.set_light(0)
+							if(target==SOFT_PS)
+								qdel(pps_device)
+								pps_device = null
+								if(sharedfirmware)
+									ram -= cost
+								sharedfirmware = FALSE
+							if(target==SOFT_XS)
+								qdel(xps_device)
+								xps_device = null
+								if(sharedfirmware)
+									ram -= cost
+								sharedfirmware = FALSE
+							if(target==SOFT_HM)
+								qdel(holomap_device)
+								holomap_device = null
+							if(target==SOFT_MS)//huds
+								remove_hud_by_type(/datum/visioneffect/medical)
+								medHUD = FALSE
+							if(target==SOFT_SS)//huds
+								remove_hud_by_type(/datum/visioneffect/security/arrest)
+								remove_hud_by_type(/datum/visioneffect/job)
+								secHUD = FALSE
+							if(target==SOFT_VE)
+								loudspeak = initial(loudspeak)
+							if(target==SOFT_ME)
+								remove_hud_by_type(/datum/visioneffect/meson)
+								mesons = initial(mesons)
+							software.Remove(target)
 					uninstallprogress = -1
 				else
 					temp = "Trunk <TT> \"[target]\"</TT> not found."
@@ -465,6 +510,8 @@
 			dat += "<a href='byond://?src=\ref[src];software=[SOFT_HM];sub=0'>Holomap Viewer</a> <br>"
 		if(s == SOFT_ME)
 			dat += "<a href='byond://?src=\ref[src];software=[SOFT_ME];sub=0'>Mesons Augmentation</a> <br>"
+		if(s == SOFT_MECH)
+			dat += "<a href='byond://?src=\ref[src];software=[SOFT_MECH];sub=0'>Exosuit Control</a> <br>"
 	dat += {"<br>
 		<br>
 		<a href='byond://?src=\ref[src];software=[SOFT_BY];sub=0'>Download additional software</a>"}
