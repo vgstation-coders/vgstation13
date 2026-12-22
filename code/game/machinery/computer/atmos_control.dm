@@ -210,9 +210,10 @@ var/global/list/atmos_controllers = list()
 			alarm_data["danger"] = max(alarm.local_danger_level, alarm_area.atmosalm-1)
 			alarm_data["name"] = "[alarm]"
 			alarm_data["area"] = get_area(alarm)
-			alarm_data["x"] = pos.vx()
-			alarm_data["y"] = pos.vy()
-			alarm_data["z"] = pos.vz()
+			var/list/alarm_coords = pos.get_display_coords()
+			alarm_data["x"] = alarm_coords[1]
+			alarm_data["y"] = alarm_coords[2]
+			alarm_data["z"] = alarm_coords[3]
 			alarms += list(alarm_data)
 		data["alarms"] = alarms
 
@@ -255,9 +256,10 @@ var/global/list/atmos_controllers = list()
 	for(var/obj/machinery/atmospherics/unary/cap/bluespace/bscap in bspipe_list)
 		var/list/pipe_data = list()
 		pipe_data["name"] = bscap.name
-		pipe_data["x"] = bscap.vx() - get_world_x_offset(bscap.vz())
-		pipe_data["y"] = bscap.vy() - get_world_y_offset(bscap.vz())
-		pipe_data["z"] = bscap.vz()
+		var/list/pipe_coords = bscap.get_display_coords()
+		pipe_data["x"] = pipe_coords?[1]
+		pipe_data["y"] = pipe_coords?[2]
+		pipe_data["z"] = pipe_coords?[3]
 		bspipes += list(pipe_data)
 	data["bspipes"] = bspipes
 

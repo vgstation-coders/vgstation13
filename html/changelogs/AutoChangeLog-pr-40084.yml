@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Space around the stations on Odyssey and Theseus is no longer part of the
+    Nanotrasen outpost.

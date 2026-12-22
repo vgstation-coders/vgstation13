@@ -115,11 +115,12 @@
 					var/bdat = null
 					for(var/obj/machinery/bot/medbot/M in machines)
 
-						if(M.z != z)
-							continue	//only find medibots on the same z-level as the computer
+						if(M.get_virtual_z() != get_virtual_z())
+							continue	//only find medibots on the same vLevel as the computer
 						var/turf/bl = get_turf(M)
 						if(bl)	//if it can't find a turf for the medibot, then it probably shouldn't be showing up
-							bdat += "[M.name] - <b>\[[bl.x-get_world_x_offset(bl.vz())],[bl.y-get_world_y_offset(bl.vz())]\]</b> - [M.on ? "Online" : "Offline"]<br>"
+							var/list/bot_coords = bl.get_display_coords()
+							bdat += "[M.name] - <b>\[[bot_coords[1]],[bot_coords[2]]\]</b> - [M.on ? "Online" : "Offline"]<br>"
 							if((!isnull(M.reagent_glass)) && M.use_beaker)
 								bdat += "Reservoir: \[[M.reagent_glass.reagents.total_volume]/[M.reagent_glass.reagents.maximum_volume]\]<br>"
 							else
