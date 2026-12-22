@@ -34,7 +34,7 @@ To use, add an instance to mob/list/huds via mob/proc/apply_hud(/datum/visioneff
 	if(!M.client)
 		return
 
-//This handles the dark_plane and the related alpha overrides for it over in human.dm
+//Called by handle_hud_perception_updates(), which also applies my_dark_plane_alpha_override to the mob's dark_plane
 /datum/visioneffect/proc/process_update_perception(var/mob/M)
 	if(!M)
 		return
@@ -150,6 +150,14 @@ Helper procs and procs used in mobs
 			if(see_invisible < V.see_invisible)
 				see_invisible = V.see_invisible
 	update_darkness()
+
+//Handles how HUDs light up the dark, through the mob's dark_plane. Called by the update_perception() of mobs that use HUDs.
+//The caller has to reset dark_plane.alphas beforehand and call check_dark_vision() afterwards.
+/mob/proc/handle_hud_perception_updates()
+	for(var/datum/visioneffect/V in huds)
+		V.process_update_perception(src)
+		if(dark_plane && V.my_dark_plane_alpha_override && V.my_dark_plane_alpha_override_value)
+			dark_plane.alphas[V.my_dark_plane_alpha_override] = V.my_dark_plane_alpha_override_value
 
 //Helper proc to determine if someone is visible to the HUD systems
 /proc/check_HUD_visibility(var/atom/target, var/mob/user)
