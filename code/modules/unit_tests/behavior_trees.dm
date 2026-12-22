@@ -1377,6 +1377,20 @@ var/unit_test_bt_pass_index = 0
 		TEST_ASSERT(!controller.validated_target, "the cache still held the target after [clear_with]")
 		controller.set_ai_status(AI_STATUS_ON)
 
+/datum/unit_test/behavior_tree_frozen_time_not_elapsed/start()
+	var/turf/T = get_test_centre()
+	var/mob/living/simple_animal/parrot/P = allocate(/mob/living/simple_animal/parrot, T)
+	P.parrot_perch = allocate(/obj/structure/closet, T)
+	P.parrot_state = PARROT_PERCH
+	P.parrot_sleep_dur = P.parrot_sleep_max
+	unit_test_bt_ss_pass(P.ai_controller)
+	P.timestopped = TRUE
+	for(var/i in 1 to 240)
+		unit_test_bt_ss_pass(P.ai_controller)
+	P.timestopped = FALSE
+	unit_test_bt_ss_pass(P.ai_controller)
+	TEST_ASSERT(P.parrot_sleep_dur > P.parrot_sleep_max - 10 SECONDS && P.parrot_sleep_dur < P.parrot_sleep_max, "the parrot's perch timer ran on while it was frozen ([P.parrot_sleep_dur])")
+
 /datum/unit_test/behavior_tree_snails_resume_after_mating/start()
 	var/turf/T = get_test_centre()
 	var/mob/living/simple_animal/snail/first = allocate(/mob/living/simple_animal/snail, T)

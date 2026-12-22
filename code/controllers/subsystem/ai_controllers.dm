@@ -185,8 +185,10 @@ var/list/ai_controllers_pending = list()
 
 		// Real time since this controller last ran: a pass can span several ticks
 		// under load, and movement/time accumulators must stay time-correct.
+		// A controller not passed for AI_STALLED_AFTER was suspended (off, frozen,
+		// unwatched), so that time is not elapsed time.
 		var/controller_seconds = seconds_per_tick
-		if(controller.last_select_behaviors_time)
+		if(controller.last_select_behaviors_time && !controller.is_stalled())
 			controller_seconds = max(AI_MIN_SECONDS_PER_TICK, (world.time - controller.last_select_behaviors_time) / 10)
 		controller.last_select_behaviors_time = world.time
 
