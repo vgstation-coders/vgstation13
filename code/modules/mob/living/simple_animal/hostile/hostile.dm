@@ -33,6 +33,11 @@
 
 	var/list/target_rules = list()
 
+	var/hostile_interest = 2 //How many AI action intervals will we wait in the same spot trying to chase something before giving up?
+	var/atom/lastloc //Where we were the last time the chase was checked.
+	var/interest_since = 0 //Since when we have been at lastloc without a reason to stay interested.
+	var/interest_checked = 0
+
 	var/can_ventcrawl = FALSE // If the mob can ventcrawl
 	var/avoids_poisonous = FALSE
 	var/mob/living/simple_animal/hostile/asteroid/hivelord/hivelord = null
@@ -370,6 +375,18 @@
 		if(old_target)
 			ai_target_lost(old_target)
 
+/// Gives up a chase that has stood still for hostile_interest action intervals without seeing the target; returns TRUE if it did.
+/mob/living/simple_animal/hostile/proc/ai_lose_interest(atom/anchor)
+	var/window = hostile_interest * AI_ACTION_INTERVAL
+	if(loc != lastloc || world.time - interest_checked > window || anchor.Adjacent(src) || (environment_smash_flags & OPEN_DOOR_SMART) || can_see(src, anchor, vision_range))
+		lastloc = loc
+		interest_since = world.time
+	interest_checked = world.time
+	if(world.time - interest_since < window)
+		return FALSE
+	LostTarget()
+	return TRUE
+
 //////////////END HOSTILE MOB TARGETTING AND AGGRESSION////////////
 
 /mob/living/simple_animal/hostile/death(var/gibbed = FALSE)
@@ -499,6 +516,7 @@
 		EscapeConfinement()
 		var/obj/blocker = path_barrier()
 		if(blocker)
+			interest_since = world.time
 			UnarmedAttack(blocker, TRUE)
 			return
 		var/list/smash_dirs = list(0)
@@ -536,6 +554,7 @@
 						var/obj/machinery/door/firedoor/FIR = A
 						if(!FIR.density || FIR.blocked || FIR.operating)
 							continue
+					interest_since = world.time // don't lose interest while smashing shit!
 					UnarmedAttack(A, Adjacent(A))
 	return
 

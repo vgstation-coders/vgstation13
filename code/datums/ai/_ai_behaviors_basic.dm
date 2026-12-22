@@ -499,6 +499,12 @@
 	if(!controller.ai_movement)
 		return AI_BEHAVIOR_FAILED
 
+	if(istype(pawn, /mob/living/simple_animal/hostile))
+		var/mob/living/simple_animal/hostile/stuck_check = pawn
+		if(stuck_check.ai_lose_interest(anchor))
+			chase_target = null
+			return AI_BEHAVIOR_FAILED
+
 	// A blocked step is consumed once so the selector can try the smash branch
 	// instead of retrying the same wall forever.
 	if(controller.ai_movement.take_blocked(controller))

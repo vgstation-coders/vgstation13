@@ -634,6 +634,10 @@ var/unit_test_bt_pass_index = 0
 		controller.blackboard[BB_NEXT_ATTACK_TIME] -= ds
 	controller.next_pacified_check -= ds
 	controller.validated_at -= ds
+	if(istype(controller.pawn, /mob/living/simple_animal/hostile))
+		var/mob/living/simple_animal/hostile/chaser = controller.pawn
+		chaser.interest_since -= ds
+		chaser.interest_checked -= ds
 	if(controller.next_pass_time)
 		controller.next_pass_time -= ds
 	var/list/to_visit = controller.behavior_nodes ? controller.behavior_nodes.Copy() : list()
@@ -1680,6 +1684,59 @@ var/unit_test_bt_pass_index = 0
 	C.resting = FALSE
 	controller.find_target_now()
 	TEST_ASSERT(controller.blackboard[BB_TARGET] == M, "the cat ignored a mouse three tiles away")
+
+/// Corridor with a blocker at the second tile and the prey behind it; the carp cannot walk around.
+/datum/unit_test/proc/unit_test_bt_stuck_chase(blocker_type, carp_type = /mob/living/simple_animal/hostile/carp)
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/carp/C = allocate(carp_type, line[1])
+	allocate(blocker_type, line[2])
+	allocate(/obj/structure/closet, get_step(line[2], NORTH))
+	allocate(/obj/structure/closet, get_step(line[2], SOUTH))
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[3])
+	prey.anchored = TRUE
+	C.GiveTarget(prey)
+	return C
+
+/datum/unit_test/behavior_tree_carp_loses_target_behind_airlock/start()
+	var/mob/living/simple_animal/hostile/carp/C = unit_test_bt_stuck_chase(/obj/machinery/door/airlock)
+	var/obj/machinery/door/airlock/A = locate() in get_step(C, EAST)
+	A.density = TRUE
+	A.locked = TRUE
+	C.environment_smash_flags = 0
+	for(var/i in 1 to 3)
+		unit_test_bt_pass(C.ai_controller, 10)
+	TEST_ASSERT(C.target, "the carp gave up before the legacy window")
+	for(var/i in 1 to 4)
+		unit_test_bt_pass(C.ai_controller, 10)
+	TEST_ASSERT(!C.target, "the carp kept chasing a target behind a closed airlock")
+
+/datum/unit_test/behavior_tree_carp_keeps_target_with_clear_path/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/carp/C = allocate(/mob/living/simple_animal/hostile/carp, line[1])
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[length(line)])
+	prey.anchored = TRUE
+	C.GiveTarget(prey)
+	for(var/i in 1 to 6)
+		unit_test_bt_pass(C.ai_controller, 10)
+		sleep(10)
+	TEST_ASSERT(C.target == prey, "the carp dropped a target it could walk to")
+
+/datum/unit_test/behavior_tree_standing_ranged_mob_keeps_visible_target/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/hivebot/strong/H = allocate(/mob/living/simple_animal/hostile/hivebot/strong, line[1])
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[5])
+	H.GiveTarget(prey)
+	H.ai_lose_interest(prey)
+	H.interest_since -= 10 * AI_ACTION_INTERVAL
+	H.interest_checked = world.time
+	TEST_ASSERT(!H.ai_lose_interest(prey) && H.target == prey, "a standing ranged mob lost a target it could see")
+
+/datum/unit_test/behavior_tree_smasher_keeps_target_behind_table/start()
+	var/mob/living/simple_animal/hostile/carp/C = unit_test_bt_stuck_chase(/obj/structure/table)
+	C.environment_smash_flags = SMASH_LIGHT_STRUCTURES
+	for(var/i in 1 to 7)
+		unit_test_bt_pass(C.ai_controller, 10)
+	TEST_ASSERT(C.target, "a smashing mob lost interest while it was breaking the way through")
 
 /datum/unit_test/behavior_tree_greedy_fallback_respects_max_distance/start()
 	var/list/line = unit_test_bt_corridor()
