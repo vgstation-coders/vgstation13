@@ -45,6 +45,8 @@
 	vz.update_settings()
 	middle.set_area(new /area/planet)
 	middle.ChangeTurf(/turf/simulated/wall)
+	var/turf/hyperspace = locate(middle.x + 3, middle.y, middle.z)
+	hyperspace.ChangeTurf(/turf/space/transit)
 	var/obj/structure/closet/closet = new(locate(middle.x + 1, middle.y, middle.z))
 	var/obj/structure/bookcase/bookcase = new(locate(middle.x, middle.y + 1, middle.z)) // Drops its books when it is deleted
 	new /obj/item/weapon/book(bookcase)
@@ -69,6 +71,7 @@
 			TEST_FAIL("The vLevel's place is still taken")
 	TEST_ASSERT_EQUAL(middle.v, null, "A turf still belongs to the vLevel.")
 	TEST_ASSERT_EQUAL(middle.type, /turf/space, "A wall was left behind.")
+	TEST_ASSERT_EQUAL(hyperspace.type, /turf/space, "Hyperspace was left behind.")
 	TEST_ASSERT(isspace(middle.loc), "The planet's area was left behind")
 	for(var/turf/unsimulated/border/T in block(locate(max(1, box[1] - VIRTUAL_Z_SPACING), max(1, box[2] - VIRTUAL_Z_SPACING), middle.z), locate(box[3] + VIRTUAL_Z_SPACING, box[4] + VIRTUAL_Z_SPACING, middle.z)))
 		if(!next.in_border_of(T, parent.virtual_z_levels))
