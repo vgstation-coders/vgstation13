@@ -1,6 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Creatures taken off a planet no longer stay frozen for the rest of the round.
-- bugfix: Planets wake up when a player reconnects on them or arrives inside a mech
-    or locker.
