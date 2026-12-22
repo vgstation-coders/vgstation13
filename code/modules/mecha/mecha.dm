@@ -27,7 +27,7 @@
 	var/initial_icon
 	var/can_move = 1
 	var/move_cooldown = 0 //world.time at which the chassis can take its next step
-	var/mob/living/carbon/occupant = null
+	var/mob/living/occupant = null
 	var/step_in = 10 //make a step in step_in/10 sec.
 	var/dir_in = SOUTH//What direction will the mech face when entered/powered on? Defaults to South.
 	var/step_energy_drain = 10 //How much energy we consume in a single step
@@ -149,6 +149,7 @@
 
 /obj/mecha/Destroy()
 	go_out(loc, TRUE)
+	pai_release(get_turf(src))
 	var/turf/T = get_turf(src)
 	tag = "\ref[src]" //better safe then sorry
 	if(istype(src, /obj/mecha/working/))
@@ -243,6 +244,16 @@
 /obj/mecha/proc/add_cell()
 	cell = new cell_type(src)
 	mech_parts.Add(cell)
+
+//Swaps out the current cell for new_cell, deleting the old one. A null new_cell leaves the exosuit without a cell.
+/obj/mecha/proc/replace_cell(var/obj/item/weapon/cell/new_cell)
+	if(cell)
+		mech_parts.Remove(cell)
+		QDEL_NULL(cell)
+	if(new_cell)
+		new_cell.forceMove(src)
+		cell = new_cell
+		mech_parts.Add(cell)
 
 /obj/mecha/proc/add_cabin()
 	cabin_air = new
@@ -397,11 +408,15 @@
 /obj/mecha/proc/occupant_message(var/message, var/prevent_spam = FALSE)
 	if(!message)
 		return
-	if(!occupant || !occupant.client)
-		return
 	if(prevent_spam)
 		if(world.time - last_message <= OCCUPANT_MESSAGE_INTERVAL)
 			return
+	if(integratedpai && integratedpai.pai && pai_role(integratedpai.pai) == MECH_PAI_COPILOT)
+		to_chat(integratedpai.pai, "[bicon(src)] [message]")
+		// Set here too: the early return below skips it when only the co-pilot listens.
+		last_message = world.time
+	if(!occupant || !occupant.client)
+		return
 	to_chat(occupant, "[bicon(src)] [message]")
 	last_message = world.time
 
