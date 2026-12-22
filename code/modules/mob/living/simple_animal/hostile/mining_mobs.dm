@@ -938,6 +938,11 @@
 /mob/living/simple_animal/hostile/asteroid/rockernaut/boss/ai_may_move(atom/target)
 	return !(charging && !isturf(target)) && ..()
 
+/mob/living/simple_animal/hostile/asteroid/rockernaut/boss/AttackingTarget()
+	if(charging)
+		return
+	..()
+
 /mob/living/simple_animal/hostile/asteroid/rockernaut/boss/OpenFire(target)
 	set waitfor = FALSE
 	if(charging)

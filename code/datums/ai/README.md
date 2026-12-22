@@ -173,7 +173,7 @@ are out of scope.
   `is_legacy_idle()`
   / `is_legacy_engaged()` let idle flavor code (wolf pack following, grue feeding,
   glare/light checks) keep running only while the tree has no target; the
-  alien/queen/leaper/rockernaut idle work uses the `idle_work` leaf instead.
+  alien/leaper/rockernaut idle work uses the `idle_work` leaf instead.
   The controller re-checks `is_pacified()` (cached for `AI_SCAN_INTERVAL` in
   `next_pacified_check`/`pawn_pacified`, since it searches for auras) because the
   legacy `Life()` early return no longer covers the tree; a pacified pawn also has
@@ -237,7 +237,7 @@ are out of scope.
   usable by the player-controlled `ClickOn`.
 - `_ai_behaviors_basic.dm` idle-work tree: `bt_idle_hostile_work_tree()` puts an
   async `idle_work` leaf between combat and the idle wander layer. The alien nest
-  dragging, queen nest/egg laying, necro zombie evolution, leaper vent climbing
+  dragging, necro zombie evolution, leaper vent climbing
   and rockernaut burrowing moved from `Life()` into `ai_idle_work()`.
 - `gremlin.dm`: the unreachable-target give-up moved into `move_to_target` via
   `ai_get_chase_timeout()`; `stand_still()` now extends that timeout instead of a

@@ -258,9 +258,9 @@ var/list/nest_locations = list()
 	var/nest = 65
 	var/egg = 55
 
-/mob/living/simple_animal/hostile/alien/queen/ai_idle_work()
-	..()
-	if(stat || client)
+/mob/living/simple_animal/hostile/alien/queen/Life()
+	. = ..()
+	if(!.)
 		return
 
 	var/turf/T = get_turf(src)
@@ -268,7 +268,7 @@ var/list/nest_locations = list()
 		nest++
 		if(locate(/obj/effect/alien/weeds) in T)
 			nest += 4
-	else if(!istype(locked_to, /obj/structure/cage))
+	else if(!stat && !client && !istype(locked_to, /obj/structure/cage))
 		if(!(locate(/obj/effect/alien/weeds/node) in T) && !(locate(/obj/structure/bed/nest) in T) && !(locate(/obj/effect/alien/egg) in T) && isturf(src.loc) && !istype(T, /turf/space))
 			var/nearby_nests = 0
 			for(var/obj/structure/bed/nest/N in range(5,src))
@@ -282,7 +282,7 @@ var/list/nest_locations = list()
 		egg++
 		if(locate(/obj/effect/alien/weeds) in T)
 			egg += 4
-	else if(!istype(locked_to, /obj/structure/cage))
+	else if(!stat && !client && !istype(locked_to, /obj/structure/cage))
 		if(!(locate(/obj/effect/alien/weeds/node) in T) && !(locate(/obj/structure/bed/nest) in T) && !(locate(/obj/effect/alien/egg) in T) && isturf(src.loc) && !istype(T, /turf/space))
 			var/nearby_eggs = 0
 			for(var/obj/effect/alien/egg/E in range(3,src))
