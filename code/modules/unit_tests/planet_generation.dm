@@ -88,7 +88,13 @@
 
 	var/turf/T = locate(vz.x_min + 10, vz.y_min + 10, vz.z())
 	T = T.ChangeTurf(/turf/unsimulated/mineral)
+	// Without ore: rock that rolls gibtonite turns into another type of turf
+	var/datum/sector_modifier/old_modifier = sector_modifier
+	var/datum/sector_modifier/no_ore = new
+	no_ore.ore_chance_multiplier = 0
+	sector_modifier = no_ore
 	vz.post_process_ruin_turfs(new /datum/map_element/ruin, list(T))
+	sector_modifier = old_modifier
 	T = locate(vz.x_min + 10, vz.y_min + 10, vz.z())
 	remove_planet(planet)
 	SSmapping.current_mapgen = null

@@ -1,4 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: One failed planet no longer stops the scanner from finding more.

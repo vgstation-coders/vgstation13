@@ -157,7 +157,7 @@
 			continue
 		if (!T)
 			continue
-		if(T.z == map.zCentcomm || T.z > map.zLevels.len)
+		if(map.is_centcomm(T.get_virtual_z()) || T.z > map.zLevels.len)
 			continue
 		var/tmpname = T.loc.name
 		if(areaindex[tmpname])
@@ -177,7 +177,7 @@
 			var/turf/T = get_turf(M)
 			if(!T)
 				continue
-			if(T.z == map.zCentcomm)
+			if(map.is_centcomm(T.get_virtual_z()))
 				continue
 			var/tmpname = M.real_name
 			if(areaindex[tmpname])
@@ -328,10 +328,10 @@
 		expensive_teleport = TRUE
 
 	if(istype(M, /atom/movable))
-		do_teleport(M, locked)
+		var/teleported = do_teleport(M, locked)
 		after_teleport()
 		// Side effects when teleporting to/from expensive vLevel
-		if(expensive_teleport && isliving(M))
+		if(teleported && expensive_teleport && isliving(M))
 			var/mob/living/L = M
 			if(prob(50))
 				L.adjustCloneLoss(rand(5, 15))

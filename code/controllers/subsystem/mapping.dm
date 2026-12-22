@@ -535,8 +535,8 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 
 		if(!out_of_bounds && check_z.is_box_free(target_x, target_y, upper_target_x, upper_target_y))
 			// Found non-overlapping position, now ensure minimum spacing
-			var/min_y = check_z.get_min_valid_y(target_x, upper_target_x, target_y, spacing)
-			var/min_x = check_z.get_min_valid_x(target_y, upper_target_y, target_x, spacing)
+			var/min_y = check_z.get_min_valid_y(target_x, upper_target_x, target_y, upper_target_y, spacing)
+			var/min_x = check_z.get_min_valid_x(target_y, upper_target_y, target_x, upper_target_x, spacing)
 
 			if(min_y > target_y)
 				target_y = min_y
