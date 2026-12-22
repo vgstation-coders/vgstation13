@@ -648,13 +648,13 @@ var/global/list/paint_variants = list(
 		new /datum/paint_info(DIR_ORTHO,	"darkbrowncorners")
 	),
 
-	"Dark and yellow" = list(
+	"Dark yellow" = list(
 		new /datum/paint_info(DIR_ONE,		"dark yellow full"),
 		new /datum/paint_info(DIR_ALL,		"dark yellow stripe"),
 		new /datum/paint_info(DIR_ORTHO,	"dark yellow corner")
 	),
 
-	"Dark and orange" = list(
+	"Dark orange" = list(
 		new /datum/paint_info(DIR_ONE,		"dark orange full"),
 		new /datum/paint_info(DIR_ALL,		"dark orange stripe"),
 		new /datum/paint_info(DIR_ORTHO,	"dark orange corner")

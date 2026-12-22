@@ -24,7 +24,7 @@
 		for(var/obj/O in orange(1,src))
 			QDEL_NULL(O)
 		for(var/turf/simulated/ST in orange(1,src))
-			ST.ChangeTurf(get_base_turf(ST.z))
+			ST.ChangeTurf(ST.get_underlying_turf())
 
 		sleep(6)
 		grav(10, 4, 10, 0 )
@@ -84,5 +84,5 @@
 	//Destroying the turf
 	if( T && istype(T,/turf/simulated) && prob(turf_removal_chance) )
 		var/turf/simulated/ST = T
-		ST.ChangeTurf(get_base_turf(ST.z))
+		ST.ChangeTurf(ST.get_underlying_turf())
 	return

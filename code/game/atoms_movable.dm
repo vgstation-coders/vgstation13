@@ -1516,9 +1516,15 @@
 		to_chat(M, "You can't do that while you're incapacitated!")
 		return
 
+	if(!can_remove_pai())
+		return
+
 	to_chat(M, "You eject \the [integratedpai] from \the [src].")
 	M.put_in_hands(eject_integratedpai_if_present())
 	playsound(src, 'sound/misc/cartridge_out.ogg', 25)
+
+/atom/movable/proc/can_remove_pai()
+	return TRUE
 
 /atom/movable/proc/eject_integratedpai_if_present()
 	if(integratedpai)

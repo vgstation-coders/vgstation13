@@ -28746,8 +28746,7 @@
 	tag_chamber_sensor = "inc_chamber_airlock_sensor";
 	tag_exterior_door = "inc_airlock_exterior";
 	tag_exterior_sensor = "inc_ext_airlock_sensor";
-	tag_interior_door = "inc_airlock_interior";
-	tag_interior_sensor = "inc_int_airlock_sensor"
+	tag_interior_door = "inc_airlock_interior"
 	},
 /obj/effect/decal/warning_stripes/pathmarkers/yellow{
 	dir = 4;
@@ -44081,6 +44080,7 @@
 	})
 "fFJ" = (
 /obj/machinery/door/airlock/external{
+	frequency = 1331;
 	id_tag = "MINE_airlock_exterior"
 	},
 /turf/simulated/floor/plating,
@@ -91924,6 +91924,7 @@
 /area/shuttle/exploration)
 "tpf" = (
 /obj/machinery/door/airlock/external{
+	frequency = 1331;
 	id_tag = "MINE_airlock_interior"
 	},
 /turf/simulated/floor/plating,
