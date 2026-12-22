@@ -1,5 +1,183 @@
-/* One move of a shuttle: what moves where. move_area_to() in code/datums/shuttle.dm plans it, checks it, then makes it
- * in passes, each over the whole shuttle:
+/* Where a shuttle, and every shuttle docked to it, goes in one move. Every move is planned, checked, then committed:
+ * - map() works out where every turf of the shuttle lands, then does the same for each shuttle docked to a port aboard
+ *   it, and so on. Each landing is checked as it's mapped, see landing_problem(). Nothing moves yet, so a plan can also
+ *   just answer "could it go there?".
+ * - problem then says why the shuttle can't make this move, if it can't, and left_behind which docked shuttles can't
+ *   come along. They have to be let go of before the rest leaves.
+ * - commit() moves every shuttle in the plan together. Only /datum/shuttle/proc/move_to_dock() calls it, and every move
+ *   goes through there: flights, admin moves, the Odyssey sending its transfer shuttle home and the round-end jump.
+ * /datum/shuttle/proc/plan_move() makes a plan for a move to a port.
+ */
+/datum/shuttle_move_plan
+	var/datum/shuttle/shuttle // The one that was asked to move. The others come along because they're docked to it.
+	var/from_transit = FALSE // The shuttle will make this move from hyperspace, so nothing will be left where it is now. Set before map().
+	var/datum/virtual_z/to_vz // Where it all has to land, by default the vLevel the shuttle's docking port lands on
+	var/problem // Why the shuttle can't make this move, or null if it can
+	var/list/moves = list() // Every shuttle that moves, associated with its /datum/shuttle_move. One docked to another comes after it.
+	var/list/left_behind = list() // Every docked shuttle that can't come along, associated with why
+	var/list/footprint = list() // Every turf they land on, as turf = TRUE
+	var/list/leaving = list() // Every turf they're on now, as turf = TRUE
+	var/list/hulls = list() // Each shuttle's hull_turfs(). Plans of the same shuttles can share it.
+
+/datum/shuttle_move_plan/New(datum/shuttle/S)
+	..()
+	shuttle = S
+
+/// Plans the move that puts our_center on new_center and turns the shuttle around it, rotation degrees clockwise.
+/// D is the port it docks to there, if it's to be committed.
+/datum/shuttle_move_plan/proc/map(turf/our_center, turf/new_center, rotation, obj/docking_port/destination/D)
+	if(!our_center || !new_center)
+		problem = "there's nowhere to land"
+		return
+	if(!to_vz)
+		to_vz = new_center.get_virtual_z()
+	problem = add(shuttle, our_center, new_center, rotation, D)
+
+/// Adds S to the move, and the shuttles docked to it. Returns why S can't land there, or null if it can.
+/datum/shuttle_move_plan/proc/add(datum/shuttle/S, turf/our_center, turf/new_center, rotation, obj/docking_port/destination/D)
+	var/datum/shuttle_move/move = new(S, our_center, new_center, rotation, D)
+	. = map_turfs(move)
+	if(!.)
+		moves[S] = move
+	else if(S != shuttle || !from_transit) // Something in its way now may be gone once it gets there from hyperspace
+		return
+	// Only ports aboard S move with it. One that's merely sitting in its area, like the one under a shuttle docked
+	// alongside it or one it landed on, stays behind, and so does whatever is docked to it.
+	for(var/obj/docking_port/destination/dock in S.docking_ports_aboard)
+		var/datum/shuttle/docked = S.carried_shuttle_at(dock)
+		if(!docked?.linked_port || docked == shuttle || moves[docked] || left_behind[docked] || !brings_along(S, docked))
+			continue
+		var/list/landing = S.carried_landing(docked, dock, our_center, new_center, rotation)
+		var/docked_problem = landing ? add(docked, get_turf(docked.linked_port), landing[1], landing[2], dock) : "it would land off the map"
+		if(docked_problem)
+			left_behind[docked] = docked_problem
+
+/// Whether docked, docked to a port aboard S, moves with it
+/datum/shuttle_move_plan/proc/brings_along(datum/shuttle/S, datum/shuttle/docked)
+	return TRUE
+
+/// Works out where every turf of one shuttle lands. Returns why it can't land there, or null if it can.
+/datum/shuttle_move_plan/proc/map_turfs(datum/shuttle_move/move)
+	var/datum/shuttle/S = move.shuttle
+	var/list/hull = hulls[S]
+	if(!hull)
+		hull = S.hull_turfs()
+		hulls[S] = hull
+	if(!from_transit)
+		for(var/turf/T in hull)
+			if(footprint[T])
+				return "[shuttle.name] lands where it is now"
+			leaving[T] = TRUE
+
+	var/turf/old_center = move.old_center
+	var/turf/new_center = move.new_center
+	var/cosine = round(cos(move.rotation), 1)
+	var/sine = round(sin(move.rotation), 1)
+	move.throw_y = world.maxy
+	for(var/turf/T in hull)
+		var/dx = T.x - old_center.x
+		var/dy = T.y - old_center.y
+		var/turf/new_turf = locate(new_center.x + cosine * dx + sine * dy, new_center.y - sine * dx + cosine * dy, new_center.z)
+		. = landing_problem(S, new_turf)
+		if(.)
+			return
+		move.turfs[T] = new_turf
+		move.turf_areas[T] = T.loc
+		if(new_turf.y < move.throw_y)
+			move.throw_y = new_turf.y
+	for(var/turf/T in move.turfs)
+		footprint[move.turfs[T]] = TRUE
+
+/// Why S can't land on T, or null if it can
+/datum/shuttle_move_plan/proc/landing_problem(datum/shuttle/S, turf/T)
+	if(!T)
+		return "it would land off the map"
+	var/area/A = T.loc
+	// Breaking blueprint areas and space is fine, breaking the station is not. Breaking randomly generated vaults is fine, in case they spawn in a bad spot!
+	if(!A.shuttle_can_crush && !S.destroy_everything)
+		return "it would destroy [A] ([A.type]) and its \"destroy_everything\" variable isn't set"
+	// A hull that has grown (see the blueprints' extend_shuttle()) can stick out of the vLevel it was given, into the one
+	// next to it. A docked shuttle has to stay inside: nothing was sized for it.
+	if(to_vz && T.v != to_vz)
+		var/datum/virtual_z/vz = T.get_virtual_z()
+		if(vz != to_vz && (vz || S != shuttle))
+			return "it doesn't fit in [to_vz.name][vz ? " and would run into [vz.name]" : ""]"
+	// A shuttle that lands on itself, or on one moving with it, destroys itself and potentially gibs everybody inside
+	if(leaving[T])
+		return "it would land on where it, or a shuttle moving with it, is now"
+	if(footprint[T])
+		return "it would land on a shuttle moving with it"
+
+/// Takes S out of the move, along with the shuttles docked to it
+/datum/shuttle_move_plan/proc/leave_behind(datum/shuttle/S, why)
+	left_behind[S] = why
+	drop(S)
+
+/datum/shuttle_move_plan/proc/drop(datum/shuttle/S)
+	moves -= S
+	for(var/obj/docking_port/destination/dock in S.docking_ports_aboard)
+		var/datum/shuttle/docked = S.carried_shuttle_at(dock)
+		if(docked && docked != shuttle && moves[docked])
+			drop(docked)
+
+/// Makes the move, in passes over every shuttle in it (see /datum/shuttle_move), then docks each one where it landed
+/datum/shuttle_move_plan/proc/commit()
+	var/list/all_moves = list()
+	for(var/datum/shuttle/S in moves)
+		all_moves += moves[S]
+
+	for(var/datum/shuttle_move/move in all_moves)
+		move.before()
+	for(var/datum/shuttle_move/move in all_moves)
+		move.move_turfs()
+	for(var/datum/shuttle_move/move in all_moves)
+		move.move_contents()
+	for(var/datum/shuttle_move/move in all_moves)
+		move.move_areas()
+	for(var/datum/shuttle_move/move in all_moves)
+		move.after()
+	for(var/datum/shuttle_move/move in all_moves)
+		move.late()
+
+	for(var/datum/shuttle_move/move in all_moves)
+		move.dock()
+	for(var/i = all_moves.len to 1 step -1) // The docked shuttles first, the one that brought them last
+		var/datum/shuttle_move/move = all_moves[i]
+		move.arrive()
+
+/* Docking alongside another shuttle (see code/datums/docking.dm) takes more care: everything has to land on open space,
+ * more than TRANSITIONEDGE tiles inside the vLevel, clear of every shuttle and of where others are about to dock.
+ */
+/datum/shuttle_move_plan/docking
+	// The dock was agreed on: the shuttle's own landing was checked and reserved then, and it has sent away the shuttles
+	// it doesn't bring along. What's docked to it now is checked again, since another may have docked since.
+	var/reserved = FALSE
+	var/list/shuttle_areas // See /datum/shuttle/proc/get_docking_obstacles()
+	var/list/blocked
+
+/datum/shuttle_move_plan/docking/New(datum/shuttle/S, list/shuttle_areas, list/blocked)
+	..()
+	src.shuttle_areas = shuttle_areas
+	src.blocked = blocked
+
+/datum/shuttle_move_plan/docking/brings_along(datum/shuttle/S, datum/shuttle/docked)
+	return reserved || S.will_carry_along(docked)
+
+/datum/shuttle_move_plan/docking/landing_problem(datum/shuttle/S, turf/T)
+	. = ..()
+	if(. || (reserved && S == shuttle))
+		return
+	if(!istype(T, /turf/space))
+		return "[T] is in the way"
+	if(shuttle_areas[T.loc])
+		return "another shuttle is in the way"
+	if(blocked[T])
+		return "another shuttle is about to dock there"
+	if(min(T.x - to_vz.x_min, to_vz.x_max - T.x, T.y - to_vz.y_min, to_vz.y_max - T.y) <= TRANSITIONEDGE)
+		return "it would land too close to the edge of [to_vz.name]"
+
+/* One shuttle's part in a move: what moves where. A /datum/shuttle_move_plan works it out, then makes it in passes,
+ * each over every shuttle in the move:
  * 1. before(): the landing site is cleared, and every turf and atom that moves gets before_shuttle_move(), to let go
  *    of or save what it needs to.
  * 2. move_turfs(): every turf at the landing site joins the shuttle's area. Those under the shuttle's own turfs are
@@ -9,6 +187,7 @@
  * 5. after(): every turf and atom that moved gets after_shuttle_move(), now that everything is in place, and whatever
  *    smooths re-smooths. Then the systems that keep records by turf update them.
  * 6. late(): late_shuttle_move(), for what needs every after_shuttle_move() done first.
+ * Then dock(), once every shuttle is in place, and arrive(), once every shuttle is docked.
  * Every callback is handed the move. The callbacks themselves are in code/game/atoms.dm.
  */
 /datum/shuttle_move
@@ -22,6 +201,9 @@
 	var/datum/virtual_z/to_vz
 	var/area/refill_area // The area the turfs left behind join
 	var/obj/docking_port/destination/departed_port // The port the shuttle leaves, which may say what ground to leave behind
+	var/obj/docking_port/destination/to_port // The port the shuttle docks to where it lands
+	var/obj/docking_port/destination/old_port // The shuttle's current_port before the move: to_port if that's aboard another shuttle that brings it along
+	var/datum/virtual_z/old_port_vz // The vLevel that was on
 	var/throw_y // The landing site's lowest row, where what's in the way is pushed if it isn't crushed
 	var/list/turfs = list() // Every turf that moves, in its area's order, associated with the turf it moves to
 	var/list/turf_areas = list() // Every turf that moves, associated with the shuttle area it's in
@@ -29,25 +211,25 @@
 	var/list/atoms = list() // Every mob and object that moves, associated with the turf it moves from
 	var/list/multi_tile = list() // Atoms covering several turfs, associated with the turf they're put down on
 
-/datum/shuttle_move/New(datum/shuttle/S, turf/our_center, turf/landing_center, angle)
+/datum/shuttle_move/New(datum/shuttle/S, turf/our_center, turf/landing_center, angle, obj/docking_port/destination/D)
 	shuttle = S
 	old_center = our_center
 	new_center = landing_center
 	offset_x = new_center.x - old_center.x
 	offset_y = new_center.y - old_center.y
 	rotation = angle
+	to_port = D
 	from_vz = old_center.get_virtual_z()
 	to_vz = new_center.get_virtual_z()
 
-/datum/shuttle_move/proc/make()
-	before()
-	move_turfs()
-	move_contents()
-	move_areas()
-	after()
-	late()
-
 /datum/shuttle_move/proc/before()
+	old_port = shuttle.current_port
+	old_port_vz = old_port?.get_virtual_z()
+	departed_port = shuttle.linked_port.docked_with
+	refill_area = get_refill_area(departed_port)
+	if(!refill_area)
+		warning("Unable to find refill area for shuttle [shuttle.type]")
+
 	// Whatever is in the way is crushed, or pushed to the landing site's lowest row
 	for(var/turf/old_turf in turfs)
 		var/turf/new_turf = turfs[old_turf]
@@ -196,3 +378,25 @@
 	for(var/atom/movable/AM in atoms)
 		if(!QDELETED(AM))
 			AM.late_shuttle_move(src, atoms[AM])
+
+/datum/shuttle_move/proc/dock()
+	shuttle.linked_port.dock(to_port)
+	shuttle.current_port = to_port
+
+/datum/shuttle_move/proc/arrive()
+	log_game("[shuttle.name] ([shuttle.type]) moved to [to_port.areaname]")
+	shuttle.docking_moved(old_port, to_port)
+
+	if(old_port_vz)
+		INVOKE_EVENT(shuttle, /event/shuttle_departed, "vz" = old_port_vz, "shuttle" = shuttle)
+	var/datum/virtual_z/new_port_vz = to_port.get_virtual_z()
+	if(new_port_vz)
+		INVOKE_EVENT(shuttle, /event/shuttle_arrived, "vz" = new_port_vz, "shuttle" = shuttle)
+
+	if(old_port_vz && old_port_vz.level_type == VZ_TRANSIT && old_port_vz.linked_shuttle == shuttle)
+		spawn(10 SECONDS)
+			if(shuttle.current_port?.get_virtual_z() == old_port_vz)
+				return
+			shuttle.cleaup_transit_level(old_port_vz)
+
+	shuttle.after_flight() //Shake the shuttle, weaken unbuckled mobs, etc.

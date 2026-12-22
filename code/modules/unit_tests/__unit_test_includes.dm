@@ -80,6 +80,7 @@
 #include "ship_command.dm"
 #include "shuttle_engines.dm"
 #include "shuttle_helm.dm"
+#include "shuttle_move_plan.dm"
 #include "shuttle_round_trip.dm"
 #include "shuttle_vlevels.dm"
 #include "shuttles.dm"
