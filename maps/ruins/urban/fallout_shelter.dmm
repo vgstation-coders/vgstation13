@@ -1,0 +1,412 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"b" = (
+/obj/machinery/vending/nuka,
+/turf/simulated/floor,
+/area/ruin)
+"c" = (
+/turf/unsimulated/floor/planetary/concrete,
+/area/exposed_ruin)
+"d" = (
+/mob/living/simple_animal/hostile/necro/zombie/ghoul/glowing_one,
+/turf/simulated/floor,
+/area/ruin)
+"f" = (
+/obj/effect/decal/cleanable/blood,
+/mob/living/simple_animal/hostile/necro/zombie/ghoul{
+	name = "Kowalski"
+	},
+/turf/simulated/floor,
+/area/ruin)
+"h" = (
+/turf/simulated/floor,
+/area/ruin)
+"k" = (
+/mob/living/simple_animal/hostile/necro/zombie/ghoul{
+	dir = 2
+	},
+/turf/simulated/floor,
+/area/ruin)
+"l" = (
+/obj/structure/table,
+/turf/simulated/floor,
+/area/ruin)
+"n" = (
+/obj/structure/rack,
+/obj/abstract/map/spawner/ruin/common/fallout_shelter,
+/turf/simulated/floor,
+/area/ruin)
+"o" = (
+/obj/structure/closet,
+/obj/abstract/loot_spawner/clothing,
+/obj/abstract/loot_spawner/clothing,
+/obj/item/clothing/under/vault13,
+/turf/simulated/floor,
+/area/ruin)
+"p" = (
+/obj/machinery/power/port_gen/pacman,
+/turf/simulated/floor/plating,
+/area/ruin)
+"q" = (
+/obj/effect/decal/cleanable/blood/drip,
+/turf/simulated/floor,
+/area/ruin)
+"r" = (
+/obj/structure/closet/crate,
+/obj/abstract/loot_spawner/engineering,
+/obj/abstract/loot_spawner/module,
+/turf/simulated/floor/plating,
+/area/ruin)
+"t" = (
+/obj/structure/bed,
+/obj/item/weapon/bedsheet,
+/turf/simulated/floor,
+/area/ruin)
+"u" = (
+/obj/structure/rack,
+/obj/abstract/map/spawner/ruin/uncommon/fallout_shelter,
+/turf/simulated/floor,
+/area/ruin)
+"v" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/simulated/floor,
+/area/ruin)
+"w" = (
+/obj/structure/rack,
+/obj/abstract/loot_spawner/engineering,
+/obj/item/stack/sheet/mineral/plasma{
+	amount = 10
+	},
+/turf/simulated/floor/plating,
+/area/ruin)
+"x" = (
+/obj/structure/closet/crate/freezer,
+/obj/abstract/loot_spawner/food_or_drink,
+/obj/abstract/loot_spawner/food_or_drink,
+/turf/simulated/floor,
+/area/ruin)
+"z" = (
+/obj/structure/table,
+/obj/abstract/loot_spawner/food_or_drink,
+/turf/simulated/floor,
+/area/ruin)
+"D" = (
+/turf/unsimulated/mineral/random/cave,
+/area/template_noop)
+"E" = (
+/obj/machinery/door/mineral/iron,
+/turf/simulated/floor,
+/area/ruin)
+"I" = (
+/obj/effect/decal/remains/human,
+/obj/item/clothing/head/helmet,
+/obj/effect/decal/cleanable/blood,
+/obj/item/tool/weldingtool,
+/turf/simulated/floor,
+/area/ruin)
+"K" = (
+/obj/structure/table,
+/obj/item/weapon/coin/nuka,
+/turf/simulated/floor,
+/area/ruin)
+"L" = (
+/turf/simulated/wall/r_wall,
+/area/ruin)
+"M" = (
+/obj/structure/closet,
+/obj/item/clothing/suit/armor/vest,
+/obj/abstract/map/spawner/ruin/rare/fallout_shelter,
+/obj/abstract/map/spawner/ruin/very_rare/fallout_shelter,
+/turf/simulated/floor,
+/area/ruin)
+"N" = (
+/obj/structure/table,
+/obj/abstract/loot_spawner/medical,
+/obj/item/weapon/storage/pill_bottle/radiation,
+/turf/simulated/floor,
+/area/ruin)
+"P" = (
+/obj/structure/girder,
+/obj/structure/boulder,
+/turf/simulated/floor/plating,
+/area/ruin)
+"Q" = (
+/obj/structure/bed/chair{
+	dir = 1
+	},
+/turf/simulated/floor,
+/area/ruin)
+"R" = (
+/obj/structure/bed/roller,
+/turf/simulated/floor,
+/area/ruin)
+"S" = (
+/obj/structure/closet/crate/medical,
+/obj/abstract/loot_spawner/medical,
+/obj/abstract/loot_spawner/medical,
+/turf/simulated/floor,
+/area/ruin)
+"T" = (
+/obj/machinery/door/airlock/security{
+	name = "Armoury";
+	welded = 1
+	},
+/turf/simulated/floor,
+/area/ruin)
+"W" = (
+/obj/structure/closet/emcloset,
+/turf/simulated/floor,
+/area/ruin)
+"Y" = (
+/obj/structure/hanging_lantern/dim,
+/turf/simulated/floor,
+/area/ruin)
+"Z" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/decal/remains/human,
+/obj/item/weapon/paper/ruin/overseer_log,
+/turf/simulated/floor,
+/area/ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+L
+L
+L
+L
+L
+L
+L
+L
+L
+L
+L
+a
+a
+"}
+(3,1,1) = {"
+a
+L
+t
+t
+o
+L
+h
+L
+R
+h
+S
+L
+a
+a
+"}
+(4,1,1) = {"
+a
+L
+h
+k
+h
+E
+h
+E
+h
+h
+h
+L
+a
+a
+"}
+(5,1,1) = {"
+a
+L
+t
+t
+o
+L
+h
+L
+N
+v
+v
+L
+a
+a
+"}
+(6,1,1) = {"
+a
+L
+L
+L
+L
+L
+h
+L
+L
+L
+L
+L
+c
+a
+"}
+(7,1,1) = {"
+a
+L
+z
+h
+h
+L
+h
+L
+h
+h
+W
+L
+c
+c
+"}
+(8,1,1) = {"
+a
+L
+z
+K
+Q
+E
+Y
+E
+h
+Z
+q
+E
+c
+c
+"}
+(9,1,1) = {"
+a
+L
+b
+l
+Q
+L
+h
+L
+h
+h
+W
+L
+c
+c
+"}
+(10,1,1) = {"
+a
+L
+x
+h
+h
+L
+f
+L
+L
+L
+L
+L
+c
+a
+"}
+(11,1,1) = {"
+a
+L
+L
+L
+L
+L
+h
+L
+n
+h
+v
+L
+a
+a
+"}
+(12,1,1) = {"
+D
+L
+d
+p
+w
+E
+h
+T
+h
+h
+h
+L
+a
+a
+"}
+(13,1,1) = {"
+D
+D
+P
+P
+r
+L
+h
+L
+u
+M
+I
+L
+a
+a
+"}
+(14,1,1) = {"
+D
+D
+D
+L
+L
+L
+L
+L
+L
+L
+L
+L
+a
+a
+"}
+(15,1,1) = {"
+a
+D
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
