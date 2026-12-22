@@ -217,16 +217,17 @@
 	if(pawn && pawn.stat == DEAD)
 		set_ai_status(AI_STATUS_OFF)
 		return
-	// Legacy ran no AI for an unconscious pawn or an invulnerable hostile. The
-	// status stays on because nothing would switch it back when the pawn wakes.
-	if(pawn && (pawn.stat || (istype(pawn, /mob/living/simple_animal/hostile) && (pawn.flags & INVULNERABLE))))
+	// Legacy ran no AI for an unconscious pawn. The status stays on because
+	// nothing would switch it back when the pawn wakes.
+	if(pawn?.stat)
 		if(ai_movement)
 			ai_movement.stop_moving_towards(src)
 		return
 	// The tree runs independently of Life(), so it must also stop a chase when the
 	// mob becomes pacified.
 	if(istype(pawn, /mob/living/simple_animal/hostile))
-		if(world.time + AI_PASS_SLACK >= next_pacified_check)
+		var/scan_due = world.time + AI_PASS_SLACK >= next_pacified_check
+		if(scan_due)
 			next_pacified_check = world.time + AI_SCAN_INTERVAL
 			pawn_pacified = pawn.is_pacified()
 		if(pawn_pacified)
@@ -236,6 +237,14 @@
 			// the pillow, would never move.
 			for(var/datum/bt_node/ai_behavior/wander/wander_root in behavior_nodes)
 				wander_root.tick(src, seconds_per_tick)
+			return
+		// Legacy still looked for a target while INVULNERABLE, but did not move,
+		// attack or smash, and never rechecked the target it had.
+		if(pawn.flags & INVULNERABLE)
+			if(ai_movement)
+				ai_movement.stop_moving_towards(src)
+			if(scan_due && default_acquire_node)
+				default_acquire_node.acquire(src)
 			return
 	cancelled_during_tick = FALSE
 	passes_run++
