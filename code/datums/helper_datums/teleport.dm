@@ -1,10 +1,11 @@
-//wrapper
+//wrapper. Returns whether it was teleported
 /proc/do_teleport(ateleatom, adestination, aprecision=FALSE, afteleport=TRUE, aeffectin=null, aeffectout=null, asoundin=null, asoundout=null, aijamming=FALSE)
+	var/datum/teleport/instant/teleport
 	if (isobserver(ateleatom)) // ghosts teleport without making sounds nor sparks
-		new /datum/teleport/instant(ateleatom, adestination, aprecision, afteleport, aeffectin, aeffectout, null, null, aijamming)
+		teleport = new /datum/teleport/instant(ateleatom, adestination, aprecision, afteleport, aeffectin, aeffectout, null, null, aijamming)
 	else
-		new /datum/teleport/instant/science(arglist(args))
-	return
+		teleport = new /datum/teleport/instant/science(arglist(args))
+	return teleport.teleported
 
 /datum/teleport
 	var/atom/movable/teleatom //atom to teleport
@@ -171,10 +172,11 @@
 	return FALSE
 
 /datum/teleport/instant //teleports when datum is created
+	var/teleported = FALSE //whether it did
 
 /datum/teleport/instant/New(ateleatom, adestination, aprecision=FALSE, afteleport=TRUE, aeffectin=null, aeffectout=null, asoundin=null, asoundout=null)
 	if(..())
-		teleport()
+		teleported = teleport()
 	return
 
 
@@ -228,7 +230,8 @@
 	var/turf/curturf = get_turf(teleatom)
 	if(!curturf)
 		return FALSE
-	if(destination.z == map.zCentcomm) //centcomm z-level
+	var/datum/virtual_z/vz = destination.get_virtual_z()
+	if(map.is_centcomm(vz))
 		if(istype(teleatom, /obj/mecha) && (universe.name != "Supermatter Cascade"))
 			var/obj/mecha/MM = teleatom
 			to_chat(MM.occupant, "<span class='danger'>The mech would not survive the jump to a location so far away!</span>")//seriously though, why? who wrote that?
@@ -237,7 +240,6 @@
 			teleatom.visible_message("<span class='danger'>The Bag of Holding bounces off of the portal!</span>")
 			return FALSE
 
-	var/datum/virtual_z/vz = destination.get_virtual_z()
 	if (vz?.teleJammed == VZ_TELEPORTATION_FORBIDDEN && !ignore_jamming)
 		return FALSE
 

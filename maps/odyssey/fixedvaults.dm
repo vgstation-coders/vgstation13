@@ -13,6 +13,9 @@
             centcomm_account_db = db
             break
 
+/datum/map/active/is_centcomm(var/datum/virtual_z/vz)
+    return istype(vz?.map_element, /datum/map_element/fixedvault/centcomm)
+
 /datum/map_element/fixedvault/derelict
     name = "derelict space station"
     file_path = "maps/odyssey/derelict.dmm"

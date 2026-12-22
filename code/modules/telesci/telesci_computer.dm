@@ -400,7 +400,7 @@ var/list/telesci_warnings = list(
 
 	var/turf/target = locate(trueX, trueY, vz.z())
 	var/area/A=target.loc
-	if(A && A.jammed)
+	if(ignores_jamming ? A.jammed : teleport_jam_level(target))
 		if(!telepad.amplifier || A.jammed==SUPER_JAMMED || vz.teleJammed==VZ_TELEPORTATION_FORBIDDEN)
 			src.visible_message("<span class='warning'>[bicon(src)] \The [src] turns on and the lights dim. You can see a faint shape, but it loses focus and the telepad shuts off with a buzz.  Perhaps you need more signal strength?", "<span class='warning'>You hear something buzz.</span></span>")
 			return

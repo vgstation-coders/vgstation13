@@ -86,6 +86,7 @@
 #include "state_laws.dm"
 #include "suffocation.dm"
 #include "supermatter_airflow.dm"
+#include "teleport_jamming.dm"
 #include "telescience.dm"
 #include "tgui_machinery_parity.dm"
 #include "tgui_parity_A.dm"
