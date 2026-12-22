@@ -245,6 +245,15 @@
 	cell = new cell_type(src)
 	mech_parts.Add(cell)
 
+/// Swaps the current cell for new_cell, or for none when it is null.
+/obj/mecha/proc/replace_cell(obj/item/weapon/cell/new_cell)
+	mech_parts.Remove(cell)
+	QDEL_NULL(cell)
+	if(new_cell)
+		new_cell.forceMove(src)
+		cell = new_cell
+		mech_parts.Add(cell)
+
 /obj/mecha/proc/add_cabin()
 	cabin_air = new
 	cabin_air.temperature = T20C

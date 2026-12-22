@@ -146,9 +146,12 @@
 	board_step[Co_KEY] = peripherals
 
 /datum/construction/reversible/mecha/spawn_result(mob/user as mob)
-	..()
+	var/obj/item/mecha_parts/chassis/frame = holder
+	var/obj/mecha/M = ..()
+	M?.replace_cell(frame.installed_cell)
+	frame.installed_cell = null
 	feedback_inc("mecha_[base_icon]_created",1)
-	return
+	return M
 
 // custom_actions moved to construction_datum - N3X
 

@@ -150,6 +150,7 @@
 			user.put_in_hands(R)
 		spawn()
 			QDEL_NULL (holder)
+		return R
 
 /datum/construction/proc/set_desc(index as num)
 	var/list/step = steps[index]

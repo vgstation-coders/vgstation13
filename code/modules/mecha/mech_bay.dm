@@ -38,8 +38,9 @@
 			return
 		if(src in get_step(recharge_port, recharge_port.dir).contents)
 			var/obj/item/weapon/cell/C = recharging_mecha.get_cell()
-			C.give(capacitor_stored)
-			capacitor_stored = 0
+			if(C)
+				C.give(capacitor_stored)
+				capacitor_stored = 0
 	else if(capacitor_stored<capacitor_max && recharge_port && !recharging_mecha)
 		var/delta = min(recharge_port.pr_recharger.max_charge,capacitor_max-capacitor_stored)
 		use_power(delta*150)

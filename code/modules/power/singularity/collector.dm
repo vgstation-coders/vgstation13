@@ -202,7 +202,7 @@ var/global/list/rad_collectors = list()
 			P.air_contents.adjust_gas(GAS_PLASMA, -0.001 * drain_ratio)
 
 /obj/machinery/power/rad_collector/mech/receive_pulse(const/pulse_strength)
-	if(P && active)
+	if(P && active && connected_module.chassis.cell)
 		var/power_produced = (P.air_contents[GAS_PLASMA] * pulse_strength * 3.5)/100 // original was 20, nerfed to 2 now 3.5 should get you about 500kw
 		connected_module.chassis.cell.charge = min(connected_module.chassis.cell.charge + power_produced, connected_module.chassis.cell.maxcharge)
 
