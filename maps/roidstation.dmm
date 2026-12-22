@@ -22130,6 +22130,15 @@
 "aRS" = (
 /turf/simulated/wall/r_wall,
 /area/research_outpost/xenobot)
+"aRT" = (
+/obj/structure/closet/crate,
+/obj/machinery/atmospherics/unary/vent_pump{
+	on = 1
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/supply/sorting)
 "aRV" = (
 /obj/structure/disposalpipe/segment{
 	dir = 1;
@@ -23008,6 +23017,7 @@
 /area/maintenance/maintcentral)
 "aTx" = (
 /obj/structure/closet/crate/freezer,
+/obj/machinery/atmospherics/unary/vent_scrubber/on,
 /turf/simulated/floor{
 	icon_state = "floorgrime"
 	},
@@ -52560,6 +52570,10 @@
 	dir = 2;
 	id_tag = "rndshuttersup";
 	name = "research and development lab shutters"
+	},
+/obj/machinery/door/firedoor/border_only{
+	dir = 1;
+	name = "Firelock North"
 	},
 /obj/machinery/pos{
 	department = "Research";
@@ -246951,7 +246965,7 @@ aaa
 aNZ
 gsc
 aRu
-aRs
+aRT
 aSl
 aTy
 aOa

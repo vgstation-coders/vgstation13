@@ -13820,10 +13820,6 @@
 	icon_state = "brown"
 	},
 /area/supply/miningdock)
-"awQ" = (
-/obj/machinery/light_switch,
-/turf/simulated/wall,
-/area/supply/miningdock)
 "awR" = (
 /obj/structure/bed/chair/office/dark{
 	dir = 1
@@ -175358,7 +175354,7 @@ bzX
 atf
 atf
 atf
-awQ
+atf
 axG
 atf
 azS

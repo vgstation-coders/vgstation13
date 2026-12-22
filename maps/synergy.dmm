@@ -62739,6 +62739,17 @@
 	icon_state = "whitepurple"
 	},
 /area/science/hallway)
+"cki" = (
+/obj/machinery/computer/scan_consolenew{
+	dir = 4
+	},
+/obj/machinery/light_switch{
+	pixel_y = -27
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/medical/genetics)
 "ckj" = (
 /turf/space,
 /turf/simulated/floor{
@@ -73451,13 +73462,13 @@
 	id_tag = "Cargodoor2";
 	name = "Loading Doors";
 	pixel_x = -24;
-	pixel_y = 8
+	pixel_y = -8
 	},
 /obj/machinery/door_control{
 	id_tag = "Cargodoor1";
 	name = "Loading Doors";
 	pixel_x = -24;
-	pixel_y = -8
+	pixel_y = 8
 	},
 /obj/machinery/light{
 	dir = 8
@@ -228517,7 +228528,7 @@ cat
 cbu
 cbu
 cec
-cfe
+cki
 bXQ
 cho
 cin

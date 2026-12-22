@@ -25549,7 +25549,7 @@
 	},
 /area/turret_protected/ai)
 "bhk" = (
-/obj/machinery/shield_gen/external,
+/obj/machinery/shield_gen,
 /obj/structure/cable{
 	d2 = 2;
 	icon_state = "0-2"
@@ -84538,7 +84538,7 @@
 /turf/unsimulated/floor/snow/asphalt,
 /area/science/lab)
 "pFH" = (
-/obj/machinery/shield_gen/external,
+/obj/machinery/shield_gen,
 /obj/structure/cable,
 /turf/simulated/floor{
 	icon_state = "dark"

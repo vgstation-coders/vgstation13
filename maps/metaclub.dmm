@@ -15261,8 +15261,7 @@
 /area/engineering/engine)
 "aHm" = (
 /obj/structure/closet/crate{
-	name = "solar pack crate";
-	opened = 1
+	name = "solar pack crate"
 	},
 /obj/machinery/power/solar_assembly,
 /obj/machinery/power/solar_assembly,
@@ -15306,9 +15305,7 @@
 /turf/simulated/floor,
 /area/engineering/engine)
 "aHo" = (
-/obj/structure/closet/crate{
-	opened = 1
-	},
+/obj/structure/closet/crate,
 /obj/item/stack/sheet/metal{
 	amount = 50
 	},

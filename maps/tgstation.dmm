@@ -38943,7 +38943,6 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 4
 	},
-/obj/machinery/light,
 /obj/machinery/station_map{
 	dir = 2
 	},
@@ -39021,6 +39020,7 @@
 	dir = 1;
 	pixel_y = -22
 	},
+/obj/machinery/light,
 /turf/simulated/floor,
 /area/hallway/primary/starboard)
 "bwE" = (
@@ -58616,10 +58616,6 @@
 	pixel_x = -7;
 	pixel_y = -24
 	},
-/obj/machinery/firealarm{
-	dir = 4;
-	pixel_x = 24
-	},
 /obj/item/weapon/reagent_containers/spray/cleaner{
 	desc = "Someone has crossed out the Space from Space Cleaner and written in Surgery. 'Do not remove under punishment of death!!!' is scrawled on the back.";
 	name = "Surgery Cleaner"
@@ -59519,7 +59515,7 @@
 /obj/machinery/meter,
 /obj/machinery/camera{
 	dir = 8;
-	name = "Science Borer Room"
+	name = "Research Division Borer Room"
 	},
 /obj/machinery/light{
 	dir = 4
@@ -80659,7 +80655,7 @@
 /obj/item/weapon/stock_parts/subspace/crystal,
 /obj/machinery/camera{
 	dir = 4;
-	name = "Telecomms Storage"
+	name = "Engineering Secure Storage South"
 	},
 /obj/item/weapon/stock_parts/subspace/transmitter,
 /obj/item/weapon/stock_parts/subspace/transmitter,

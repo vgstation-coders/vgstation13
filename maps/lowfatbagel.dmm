@@ -37314,7 +37314,9 @@
 /obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
 /turf/simulated/floor/wood,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "dOn" = (
 /obj/structure/cable{
 	d1 = 4;
@@ -38859,7 +38861,9 @@
 /obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
 /turf/simulated/floor/wood,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "ehv" = (
 /obj/structure/table/reinforced,
 /obj/structure/window/reinforced{
@@ -40328,6 +40332,7 @@
 	name = "Morgue";
 	req_one_access_txt = "6;500"
 	},
+/obj/machinery/holosign/morgue,
 /obj/structure/cable{
 	d1 = 4;
 	d2 = 8;
@@ -40666,7 +40671,9 @@
 /area/hallway/primary/starboard)
 "eFc" = (
 /turf/simulated/wall/r_wall,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "eFf" = (
 /obj/effect/landmark{
 	name = "xeno_spawn";
@@ -43860,7 +43867,9 @@
 /obj/item/toy/gasha/sec,
 /obj/structure/closet/secure_closet/personal,
 /turf/simulated/floor/wood,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "fCu" = (
 /turf/simulated/floor{
 	dir = 9;
@@ -44119,7 +44128,6 @@
 	},
 /obj/machinery/door/window{
 	dir = 8;
-	icon_state = "leftsecureopening";
 	name = "Brig Medbay";
 	req_access_txt = "63"
 	},
@@ -44605,7 +44613,9 @@
 /turf/simulated/floor/carpet{
 	icon_state = "carpetnoconnect"
 	},
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "fOc" = (
 /obj/structure/closet/secure_closet/bar{
 	req_access_txt = "25"
@@ -59226,7 +59236,9 @@
 	dir = 4
 	},
 /turf/simulated/floor/wood,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "jVH" = (
 /obj/machinery/light{
 	dir = 1
@@ -61266,7 +61278,9 @@
 /obj/machinery/atmospherics/unary/vent_pump/on/layered,
 /obj/machinery/atmospherics/unary/vent_scrubber/on/layered,
 /turf/simulated/floor/wood,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "kxN" = (
 /turf/simulated/floor{
 	dir = 5;
@@ -64574,7 +64588,9 @@
 /obj/effect/decal/cleanable/cobweb2,
 /obj/abstract/map/spawner/library,
 /turf/simulated/floor/wood,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "lse" = (
 /obj/machinery/computer/area_atmos,
 /turf/simulated/floor/plating,
@@ -64918,7 +64934,9 @@
 /area/medical/cryo)
 "lwG" = (
 /turf/simulated/wall,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "lwT" = (
 /obj/machinery/vending/tool,
 /turf/simulated/floor{
@@ -68710,7 +68728,9 @@
 /turf/simulated/floor/carpet{
 	icon_state = "carpetnoconnect"
 	},
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "mEC" = (
 /obj/structure/grille,
 /obj/structure/window/reinforced,
@@ -72583,9 +72603,9 @@
 	dir = 8
 	},
 /obj/structure/cable{
-	d1 = 4;
+	d1 = 1;
 	d2 = 8;
-	icon_state = "4-8"
+	icon_state = "1-8"
 	},
 /obj/machinery/recharger{
 	pixel_x = 28
@@ -73596,7 +73616,9 @@
 /area/research_outpost/anomaly)
 "nZv" = (
 /turf/simulated/floor/wood,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "nZF" = (
 /obj/structure/table,
 /obj/machinery/newscaster{
@@ -75950,7 +75972,9 @@
 	pixel_y = -28
 	},
 /turf/simulated/floor/wood,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "oFk" = (
 /obj/machinery/atmospherics/binary/valve/digital{
 	name = "Nitrogen Outlet Valve";
@@ -82958,7 +82982,9 @@
 	dir = 4
 	},
 /turf/simulated/floor/wood,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "qKi" = (
 /obj/structure/cable{
 	d1 = 4;
@@ -89938,7 +89964,6 @@
 "sOn" = (
 /obj/structure/table/reinforced,
 /obj/item/weapon/storage/firstaid/regular,
-/obj/machinery/media/receiver/boombox/wallmount/muzak,
 /turf/simulated/floor{
 	dir = 4;
 	icon_state = "whitebluecorner"
@@ -91170,7 +91195,9 @@
 	opacity = 0
 	},
 /turf/simulated/floor/plating,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "tep" = (
 /obj/structure/catwalk,
 /obj/structure/cable{
@@ -93551,7 +93578,9 @@
 /turf/simulated/floor/carpet{
 	icon_state = "carpetnoconnect"
 	},
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "tUA" = (
 /obj/structure/bed/chair/comfy/brown{
 	dir = 1
@@ -98132,7 +98161,9 @@
 	pixel_y = -25
 	},
 /turf/simulated/floor/wood,
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "viV" = (
 /turf/simulated/wall,
 /area/vox_trading_post/vault)
@@ -102773,7 +102804,9 @@
 /turf/simulated/floor/carpet{
 	icon_state = "carpetnoconnect"
 	},
-/area/security/rec_room)
+/area/security/rec_room{
+	name = "\improper Brig Dormitories"
+	})
 "wCQ" = (
 /obj/structure/cable/yellow{
 	d1 = 4;
