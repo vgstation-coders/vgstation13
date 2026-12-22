@@ -89,10 +89,10 @@
 		if (damage_dealt && M.client)
 			if(M.pulledby)
 				add_logs(M.pulledby, M, "pulled into a shocked grille", TRUE, src, get_coordinates_string(src))
-			else if(M.last_bumped_by_timestamp - 0.1 SECONDS <= world.time <= M.last_bumped_by_timestamp + 0.1 SECONDS) // If got bumped into a grille
+			else if(world.time <= M.last_bumped_by_timestamp + 0.1 SECONDS) // If got bumped into a grille
 				var/mob/hostile = M.last_bumped_by.get()
 				add_logs(hostile, M, "bumped into a shocked grille", TRUE, src, get_coordinates_string(src))
-			else if(M.last_thrown_by_timestamp - 0.1 SECONDS <= world.time <= M.last_thrown_by_timestamp + 2 SECONDS) // If got thrown into a grille
+			else if(world.time <= M.last_thrown_by_timestamp + 2 SECONDS) // If got thrown into a grille
 				var/mob/hostile = M.last_thrown_by.get()
 				add_logs(hostile, M, "thrown into a shocked grille", TRUE, src, get_coordinates_string(src))
 			else

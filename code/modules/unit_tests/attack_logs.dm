@@ -82,6 +82,25 @@
 	TEST_ASSERT_EQUAL(count_entries(other, list("unit test entry")), 1, "The second body does not have the old log once.")
 	TEST_ASSERT_EQUAL(count_entries(changed, list("unit test entry")), 1, "Going back to a body doubled its log.")
 
+// The clone gets the log from its record too, which stops at the scan.
+/datum/unit_test/attack_logs/log_follows_cloning/start()
+	var/mob/living/carbon/human/player = make_human("Attack Log Player")
+	player.mind = new /datum/mind("attack_logs_unit_test") // Not allocate()d: minds must never be deleted
+	player.mind.current = player
+	player.attack_log += "before the scan"
+
+	var/obj/machinery/cloning/clonepod/pod = allocate(/obj/machinery/cloning/clonepod)
+	var/datum/dna2/record/R = allocate(/datum/dna2/record)
+	R.dna = player.dna.Clone()
+	R.mind = "\ref[player.mind]"
+	R.attack_log = player.attack_log.Copy()
+	player.attack_log += "after the scan"
+
+	var/mob/living/carbon/human/clone = pod.growclone(R, null, TRUE, TRUE, TRUE)
+	TEST_ASSERT_NOTNULL(clone, "The clonepod did not grow a clone.")
+	TEST_ASSERT_EQUAL(count_entries(clone, list("before the scan")), 1, "The clone does not have the log from before the scan once.")
+	TEST_ASSERT_EQUAL(count_entries(clone, list("after the scan")), 1, "The clone does not have the log from after the scan once.")
+
 /datum/unit_test/attack_logs/succumb/start()
 	var/mob/living/carbon/human/victim = make_human("Attack Log Victim")
 	victim.adjustOxyLoss(victim.maxHealth + 20)
@@ -114,6 +133,25 @@
 	grab.afterattack(get_test_turf(4, 1), thrower)
 	TEST_ASSERT_EQUAL(untouched.fingerprintslast, thrower.key, "A telekinetic throw of an untouched item is not blamed on the thrower.")
 	TEST_ASSERT(islist(untouched.fingerprintshidden), "Throwing an untouched item left its hidden fingerprints as something other than a list.")
+	// A keyed mob left in the test area would be replaced by a ghost when it is deleted.
+	toucher.key = null
+	thrower.key = null
+
+// Building a girder, among others, leaves a hidden print right before a real one.
+/datum/unit_test/attack_logs/hiddenprint_before_fingerprint/start()
+	var/mob/living/carbon/human/toucher = make_human("Attack Log Toucher")
+	var/mob/living/carbon/human/builder = make_human("Attack Log Builder", 1)
+	toucher.key = "AttackLogToucher"
+	builder.key = "AttackLogBuilder"
+	var/obj/structure/girder/girder = allocate(/obj/structure/girder, get_test_turf(2, 0))
+	girder.add_fingerprint(toucher)
+	girder.add_hiddenprint(builder)
+	var/blamed = girder.fingerprintslast
+	girder.add_fingerprint(builder)
+	toucher.key = null
+	builder.key = null
+	TEST_ASSERT_EQUAL(blamed, "AttackLogBuilder", "The hidden print did not record who left it.")
+	TEST_ASSERT_EQUAL(length(girder.fingerprints), 2, "A hidden print kept the real fingerprint after it off the girder.")
 
 /datum/unit_test/attack_logs/bolas/start()
 	var/mob/living/carbon/human/thrower = make_human("Attack Log Thrower")
