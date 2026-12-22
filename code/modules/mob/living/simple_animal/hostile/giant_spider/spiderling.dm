@@ -101,8 +101,15 @@
 		else
 			hud_used.spiderling_growth_display.maptext = "<div align='center' valign='middle' style='position:relative; top:0px; left:6px'>Growth:<br><font color='#FFFF00'>[min(amount_grown,100)]%</font></div>"
 
+/// Spiderlings only run from humans and robots, never from MoMMIs.
+/mob/living/simple_animal/hostile/giant_spider/spiderling/proc/is_flee_trigger(atom/the_target)
+	return isliving(the_target) && (ishuman(the_target) || isrobot(the_target)) && !isMoMMI(the_target)
+
+/mob/living/simple_animal/hostile/giant_spider/spiderling/isValidTarget(atom/A)
+	return is_flee_trigger(A) && ..()
+
 /mob/living/simple_animal/hostile/giant_spider/spiderling/ai_target_acquired(atom/the_target)
-	if(isliving(the_target) && (ishuman(the_target)||isrobot(the_target)) && !isMoMMI(the_target))
+	if(is_flee_trigger(the_target))
 		visible_message("<span class='danger'>The [src.name] tries to flee from [the_target.name]!</span>")
 
 /mob/living/simple_animal/hostile/giant_spider/spiderling/use_hostile_tree()
