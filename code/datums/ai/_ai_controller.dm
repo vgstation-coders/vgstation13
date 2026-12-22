@@ -114,7 +114,7 @@
 
 /// Logging out or leaving a capsule must not restart an AI that is otherwise inactive.
 /datum/ai_controller/proc/resume_ai()
-	if(!pawn || QDELETED(pawn) || pawn.stat == DEAD || pawn.ai_is_parked())
+	if(!pawn || QDELETED(pawn) || pawn.stat == DEAD || pawn.client || pawn.ai_is_parked())
 		return FALSE
 	set_ai_status(AI_STATUS_ON)
 	return TRUE

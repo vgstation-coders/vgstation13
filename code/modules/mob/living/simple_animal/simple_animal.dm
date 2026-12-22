@@ -245,8 +245,7 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 			src.resurrect()
 			stat = CONSCIOUS
 			// Death stops the AI. Restart it even when revival only restores health.
-			if(ai_controller && !client)
-				ai_controller.set_ai_status(AI_STATUS_ON)
+			ai_controller?.resume_ai()
 			animal_count[src.type]++//re-added to the count
 			setDensity(TRUE)
 			update_canmove()

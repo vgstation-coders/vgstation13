@@ -1373,6 +1373,17 @@ var/unit_test_bt_pass_index = 0
 		second.Life()
 	TEST_ASSERT(first.ai_controller.ai_status == AI_STATUS_ON && second.ai_controller.ai_status == AI_STATUS_ON, "a snail stayed off after mating")
 
+/datum/unit_test/behavior_tree_capsule_revival_stays_parked/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
+	var/datum/ai_controller/controller = B.ai_controller || B.use_hostile_tree()
+	B.death()
+	B.forceMove(allocate(/obj/item/device/mobcapsule, pair[2]))
+	B.health = B.maxHealth
+	B.Life()
+	TEST_ASSERT(B.stat != DEAD, "the bear did not revive")
+	TEST_ASSERT_EQUAL(controller.ai_status, AI_STATUS_OFF, "a bear revived inside a capsule got its AI back")
+
 /// Borrows a second z-level, which the one-level test map lacks.
 /datum/unit_test/behavior_tree_cross_z
 	abstract_type = /datum/unit_test/behavior_tree_cross_z
