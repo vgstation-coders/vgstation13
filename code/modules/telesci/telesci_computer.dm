@@ -392,13 +392,8 @@ var/list/telesci_warnings = list(
 		visible_message("<span class='warning'>[bicon(src)] \The [src] buzzes: there is nothing at that Z coordinate.</span>")
 		return
 
-	var/trueX = x_co + x_off - x_player_off + get_world_x_offset(z_co)
-	var/trueY = y_co + y_off - y_player_off + get_world_y_offset(z_co)
 	var/datum/virtual_z/vz = map.getVLevel(z_co)
-	trueX = clamp(vz.x(trueX), vz.x_min, vz.x_max)
-	trueY = clamp(vz.y(trueY), vz.y_min, vz.y_max)
-
-	var/turf/target = locate(trueX, trueY, vz.z())
+	var/turf/target = vz.turf_at_display_coords(x_co + x_off - x_player_off, y_co + y_off - y_player_off)
 	var/area/A=target.loc
 	if(ignores_jamming ? A.jammed : teleport_jam_level(target))
 		if(!telepad.amplifier || A.jammed==SUPER_JAMMED || vz.teleJammed==VZ_TELEPORTATION_FORBIDDEN)

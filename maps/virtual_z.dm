@@ -37,6 +37,10 @@
 	var/y_min = 0
 	var/y_max = 0
 
+	// Subtracted from the coordinates players are shown and enter, so that they can't be read off a map
+	var/offset_x = 0
+	var/offset_y = 0
+
 	// Daynight cycle support
 	var/current_timeOfDay = TOD_DAYTIME
 	var/current_light_power = 1
@@ -80,15 +84,13 @@
 	if(system)
 		map.systemVLevels += src
 		id = map.assign_vlevel_id(src, system = TRUE)
-		WORLD_X_OFFSET += list("[id]" = 0)
-		WORLD_Y_OFFSET += list("[id]" = 0)
 	else
 		map.vLevels += src
 		id = map.assign_vlevel_id(src, base_id)
 		var/variance_x = floor(size_x/10)
 		var/variance_y = floor(size_y/10)
-		WORLD_X_OFFSET += list("[id]" = rand(-variance_x,variance_x))
-		WORLD_Y_OFFSET += list("[id]" = rand(-variance_y,variance_y))
+		offset_x = rand(-variance_x,variance_x)
+		offset_y = rand(-variance_y,variance_y)
 
 	if(!skip_turf_setup)
 		initialize_turfs()
@@ -100,14 +102,6 @@
 	// Base vLevels (IDs 1-6) should always start active
 	if(!can_pause())
 		active = TRUE
-
-/proc/list_world_offsets()
-	var/listlen = WORLD_X_OFFSET.len
-	message_admins("len: [listlen]")
-	var/i = 1
-	while(i <= listlen)
-		message_admins("vz.id: [i], x offset: [WORLD_X_OFFSET[i]], y offset: [WORLD_Y_OFFSET[i]] ")
-		i++
 
 /datum/virtual_z/proc/initialize_turfs()
 	var/list/turf/turfs = get_turfs()
@@ -225,6 +219,14 @@
 //Get true z from virtual z
 /datum/virtual_z/proc/z()
 	return parent_z.z
+
+//Get the coordinates players are shown, as list(x, y, z), from true ones
+/datum/virtual_z/proc/display_coords(var/true_x, var/true_y)
+	return list(vx(coord = true_x) - offset_x, vy(coord = true_y) - offset_y, id)
+
+//Get the turf that players are shown these coordinates for. Coordinates outside the vLevel give the turf nearest to them on its edge.
+/datum/virtual_z/proc/turf_at_display_coords(var/display_x, var/display_y)
+	return locate(clamp(x(display_x + offset_x), x_min, x_max), clamp(y(display_y + offset_y), y_min, y_max), z())
 
 //////////////////////////////////
 ///////// MAP GENERATION /////////

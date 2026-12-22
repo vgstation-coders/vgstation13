@@ -16,6 +16,7 @@
 #include "crew_monitor.dm"
 #include "cyborg_sensor_mode.dm"
 #include "day_night.dm"
+#include "display_coords.dm"
 #include "dna_and_disabilities.dm"
 #include "docking.dm"
 #include "drift_channels.dm"
