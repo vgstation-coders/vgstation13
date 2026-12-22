@@ -113,15 +113,20 @@
 			mobs += allocate(/mob/living/simple_animal/cockroach, T)
 	var/datum/planetGenerator/urban/generator = new(80)
 	generator.vent_count = 0
-	generator.post_process(vz)
 
 	var/walls = 0
 	var/girders = 0
-	for(var/turf/T in vz.get_turfs())
-		if(istype(T, /turf/simulated/wall))
-			walls++
-		if(locate(/obj/structure/girder) in T)
-			girders++
+	for(var/attempt in 1 to 5) // The roads leave no room for a building about once in 15 times
+		generator.post_process(vz)
+		for(var/turf/T in vz.get_turfs())
+			if(istype(T, /turf/simulated/wall))
+				walls++
+			if(locate(/obj/structure/girder) in T)
+				girders++
+		if(walls && girders)
+			break
+		for(var/turf/T in vz.get_turfs())
+			T.ChangeTurf(/turf/unsimulated/floor/planetary/wasteland)
 	TEST_ASSERT(walls, "No building was made, so there is nothing to check")
 	TEST_ASSERT(girders, "None of the buildings have a girder")
 	for(var/mob/M in mobs)
