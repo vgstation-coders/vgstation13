@@ -53,9 +53,21 @@
 	box.boxes.Click()
 	TEST_ASSERT_EQUAL(pen.loc, user, "A box in a backpack far from the user took the item they put in it.")
 
+	// The storage hotkeys reach just as far.
+	user.s_active = box
+	user.hotkey_box_slot(1)
+	TEST_ASSERT_EQUAL(pen.loc, user, "A box in a backpack far from the user took an item through the storage hotkey.")
+	user.drop_item(pen, user.loc)
+	user.hotkey_box_slot(1)
+	TEST_ASSERT_EQUAL(box.contents.len, 1, "The storage hotkey took an item out of a box in a backpack far from the user.")
+	user.put_in_hands(pen)
+
 	bag.forceMove(user)
 	box.boxes.Click()
 	TEST_ASSERT_EQUAL(pen.loc, box, "A box in a backpack the user carries didn't take the item they put in it.")
+
+	user.hotkey_box_slot(1)
+	TEST_ASSERT_EQUAL(user.get_active_hand()?.type, /obj/item/weapon/pen, "The storage hotkey didn't take an item out of a box the user carries.")
 
 // Telekinesis can take a painting off its wall, but not bring it to the user.
 /datum/unit_test/custom_painting_reach/start()
