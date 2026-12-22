@@ -153,3 +153,17 @@
 	TEST_ASSERT_EQUAL(demon.show_desc, before, "Someone used the ability menu of a pulse demon")
 	press(demon, demon, list("desc" = "1"))
 	TEST_ASSERT(demon.show_desc != before, "A pulse demon could not use its ability menu")
+
+// What only a cyborg or an AI can use.
+/datum/unit_test/link_checks/silicons/start()
+	near = allocate(/mob/living/carbon/human)
+	var/obj/item/device/radio/borg/radio = allocate(/obj/item/device/radio/borg)
+	var/before = radio.subspace_transmission
+	press(near, radio, list("mode" = "1"))
+	TEST_ASSERT_EQUAL(radio.subspace_transmission, before, "Someone changed the radio of a cyborg")
+	radio.forceMove(near)
+	press(near, radio, list("mode" = "1"))
+	TEST_ASSERT(radio.subspace_transmission != before, "A cyborg could not change its radio")
+	var/obj/machinery/door/airlock/airlock = allocate(/obj/machinery/door/airlock)
+	press(near, airlock, list("hack" = "1"))
+	TEST_ASSERT_EQUAL(airlock.aiHacking, 0, "Someone who is not an AI hacked an airlock")
