@@ -1,6 +1,7 @@
 #if UNIT_TESTS_ENABLED
 // BEGIN_INCLUDE
 #include "_unit_test.dm"
+#include "airlock_controllers.dm"
 #include "atmos_control_login.dm"
 #include "autolathe.dm"
 #include "borer.dm"
