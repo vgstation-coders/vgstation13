@@ -69,6 +69,22 @@ jobs:
       - name: Run map checker
         run: python tools/travis/check_map_files.py maps/
 
+      # Only the maps a pull request changes, so a miswired airlock elsewhere doesn't fail unrelated PRs.
+      - name: Check airlock wiring in changed maps
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+            --jq '.[] | select(.status != "removed") | .filename | select(endswith(".dmm"))' > changed_maps.txt
+          mapfile -t maps < changed_maps.txt
+          if (( ${#maps[@]} )); then
+            python tools/ci/check_airlock_wiring.py "${maps[@]}"
+          else
+            echo "This pull request changes no maps."
+          fi
+
       - name: Ticked File Enforcement
         run: |
           python tools/ticked_file_enforcement/ticked_file_enforcement.py < tools/ticked_file_enforcement/schemas/vgstation_dme.json

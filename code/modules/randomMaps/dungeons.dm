@@ -34,6 +34,8 @@ var/list/existing_dungeons = list()
 		ME.assign_dimensions()
 	existing_dungeons.Add(ME) //Add it now, to prevent issues occuring when two dungeons are loaded at once
 
+	if(!ME.can_rotate) //load() wouldn't rotate it, so its vLevel mustn't be sized for a rotated one
+		rotate = 0
 	var/datum/virtual_z/used_vz = map.addMapElementVLevel(ME, rotation = rotate, buffer_size = 0, system = hidden)
 	used_vz.level_type = ME.vz_type
 

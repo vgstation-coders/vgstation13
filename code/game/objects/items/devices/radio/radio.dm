@@ -385,6 +385,7 @@
 			"server" = null, // the last server to log this signal
 			"reject" = 0,	// if nonzero, the signal will not be accepted by any broadcasting machinery
 			"level" = position.z, // The source's z level
+			"source_virtual_z" = position.get_virtual_z(),
 			"language" = speech.language, //The language M is talking in.
 
 			"r_quote"  = speech.rquote,
@@ -445,6 +446,7 @@
 		"server" = null,
 		"reject" = 0,
 		"level" = position.z,
+		"source_virtual_z" = position.get_virtual_z(),
 		"language" = speech.language,
 
 		"r_quote"  = speech.rquote,

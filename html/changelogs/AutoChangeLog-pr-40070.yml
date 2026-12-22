@@ -1,0 +1,6 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Crew monitors no longer lose dead crew on planets nobody is on, or crew
+    inside mechs and lockers on other levels.
+- bugfix: Crew monitors show the right coordinates for crew inside things.
