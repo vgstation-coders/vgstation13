@@ -1741,6 +1741,43 @@ var/unit_test_bt_pass_index = 0
 	unit_test_bt_shift_deadlines(controller, AI_ACTION_INTERVAL)
 	TEST_ASSERT(node.setup(controller), "a hivelord did not back off on its next action interval")
 
+/datum/unit_test/behavior_tree_retreat_stops_one_tile_beyond/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/asteroid/hivelord/H = allocate(/mob/living/simple_animal/hostile/asteroid/hivelord, line[1])
+	H.forceMove(line[1 + H.retreat_distance])
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[1])
+	var/datum/ai_controller/controller = H.ai_controller || H.use_hostile_tree()
+	controller.set_blackboard_key(BB_TARGET, prey)
+	var/datum/bt_node/ai_behavior/flee_target/retreat/node = allocate(/datum/bt_node/ai_behavior/flee_target/retreat)
+	node.use_pawn_retreat_distance = TRUE
+	node.tick(controller, 1)
+	var/list/path = controller.ai_movement.paths[controller]
+	TEST_ASSERT(length(path), "a hivelord at its retreat distance planned no retreat")
+	TEST_ASSERT_EQUAL(get_dist(path[length(path)], prey), H.retreat_distance + 1, "a hivelord planned to back off to the wrong distance")
+
+/datum/unit_test/behavior_tree_retreat_does_not_swap_diagonals/start()
+	var/turf/start = get_test_turf(4, 3)
+	var/mob/living/carbon/monkey/pawn = allocate(/mob/living/carbon/monkey, start)
+	var/turf/threat = get_test_turf(3, 5)
+	allocate(/obj/structure/grille, get_test_turf(7, 0))
+	var/turf/picked = pick_retreat_turf(pawn, threat, get_dir(threat, pawn), 3, 5)
+	TEST_ASSERT(picked, "a retreat with open floor behind it found no turf")
+	TEST_ASSERT(picked.x >= start.x, "a retreat heading south-east turned back west")
+	TEST_ASSERT_EQUAL(get_dist(picked, threat), 5, "a retreat did not pick a turf at its safe distance")
+
+/datum/unit_test/behavior_tree_melee_retreat_keeps_its_choice/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/humanoid/grey/prisoner/melee/P = allocate(/mob/living/simple_animal/hostile/humanoid/grey/prisoner/melee, line[1])
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[1 + P.retreat_distance])
+	var/datum/ai_controller/controller = P.ai_controller
+	controller.set_blackboard_key(BB_TARGET, prey)
+	var/datum/bt_node/ai_behavior/require_retreat_distance/node = allocate(/datum/bt_node/ai_behavior/require_retreat_distance)
+	TEST_ASSERT(node.perform(1, controller) & AI_BEHAVIOR_SUCCEEDED, "a melee prisoner did not back off at its retreat distance")
+	prey.forceMove(line[2 + P.retreat_distance])
+	TEST_ASSERT(node.perform(1, controller) & AI_BEHAVIOR_SUCCEEDED, "a melee prisoner closed in again before its next action interval")
+	unit_test_bt_shift_deadlines(controller, AI_ACTION_INTERVAL)
+	TEST_ASSERT(node.perform(1, controller) & AI_BEHAVIOR_FAILED, "a melee prisoner kept backing off beyond its retreat distance")
+
 /datum/unit_test/behavior_tree_spooked_deer_kicks_adjacent_threat/start()
 	var/list/pair = unit_test_bt_floor_pair()
 	var/mob/living/simple_animal/hostile/deer/D = allocate(/mob/living/simple_animal/hostile/deer, pair[1])

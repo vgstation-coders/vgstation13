@@ -626,18 +626,17 @@
 		flee_distance = hostile_pawn.retreat_distance
 	if(flee_distance <= 0)
 		return FALSE
-	if(gate_on_distance && !backing_off(controller, threat))
+	if(gate_on_distance && !controller.backing_off(threat, flee_distance))
 		return FALSE
 	return TRUE
 
 /// Legacy Life() chose between backing off and closing in once per action interval.
-/datum/bt_node/ai_behavior/flee_target/proc/backing_off(datum/ai_controller/controller, atom/threat)
-	var/alist/blackboard = controller.blackboard
+/datum/ai_controller/proc/backing_off(atom/threat, retreat_distance)
 	var/threat_ref = "\ref[threat]"
 	if(blackboard[BB_RETREAT_THREAT] != threat_ref || world.time + AI_PASS_SLACK >= blackboard[BB_RETREAT_RECHECK])
 		blackboard[BB_RETREAT_THREAT] = threat_ref
 		blackboard[BB_RETREAT_RECHECK] = world.time + AI_ACTION_INTERVAL
-		blackboard[BB_RETREATING] = get_dist(controller.pawn, threat) <= flee_distance
+		blackboard[BB_RETREATING] = get_dist(pawn, threat) <= retreat_distance
 	return blackboard[BB_RETREATING]
 
 /// walk_away() stopped one tile beyond its distance.
@@ -674,7 +673,7 @@
 	// direction.
 	var/turf/flee_turf
 	if(gate_on_distance)
-		flee_turf = pick_retreat_turf(pawn, threat, away_dir, max(1, round(flee_distance)))
+		flee_turf = pick_retreat_turf(pawn, threat, away_dir, max(1, round(safe_distance() - get_dist(pawn, threat))), safe_distance())
 	else
 		flee_turf = get_edge_target_turf(pawn, away_dir)
 	if(!flee_turf)
@@ -696,8 +695,9 @@
 /// straight line (tile distance does not grow along a wall facing it). A
 /// cornered mob slides along the wall this way instead of pathing into it.
 /// Null when no candidate gets farther than the pawn already is: the caller
-/// then holds its ground.
-/proc/pick_retreat_turf(mob/living/pawn, atom/threat, away_dir, steps)
+/// then holds its ground. The first direction that reaches safe_distance wins,
+/// so an open retreat does not swap diagonals on every step.
+/proc/pick_retreat_turf(mob/living/pawn, atom/threat, away_dir, steps, safe_distance)
 	var/turf/start = get_turf(pawn)
 	if(!start)
 		return null
@@ -710,6 +710,8 @@
 			if(!next || is_blocked_turf(next, pawn))
 				break
 			last = next
+		if(last != start && get_dist(last, threat) >= safe_distance)
+			return last
 		var/dist = get_dist_euclidian(last, threat)
 		if(dist > best_dist)
 			best_dist = dist
@@ -933,7 +935,7 @@
 	if(!istype(hostile_pawn) || !hostile_pawn.retreat_distance)
 		return AI_BEHAVIOR_FAILED
 	var/atom/target = controller.blackboard[BB_TARGET]
-	if(!target || get_dist(hostile_pawn, target) > hostile_pawn.retreat_distance)
+	if(!target || !controller.backing_off(target, hostile_pawn.retreat_distance))
 		return AI_BEHAVIOR_FAILED
 	return AI_BEHAVIOR_SUCCEEDED
 
