@@ -277,6 +277,8 @@
 					cardinalize = TRUE,
 				)
 				if(!search_still_wanted(controller, pawn, target))
+					if(path_targets && path_targets[controller] == target)
+						path_targets -= controller
 					return FALSE
 				if(!length(path))
 					controller.blackboard[BB_PATH_FAILED_GOAL] = goal_ref
@@ -292,6 +294,7 @@
 		var/turf/fallback_step = exceeds_greedy_bound(pawn, target, max_distance) ? null : get_step_towards(pawn, target)
 		if(!fallback_step)
 			paths -= controller
+			path_targets -= controller
 			ai_movement_active -= controller
 			greedy_paths -= controller
 			greedy_max_distance -= controller

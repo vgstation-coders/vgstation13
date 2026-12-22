@@ -3149,22 +3149,38 @@ var/list/unit_test_bt_sim_last = list()
 	TEST_ASSERT(prey.getBruteLoss() > 0, "the bear did not attack once it woke")
 
 /datum/unit_test/behavior_tree_failed_search_backs_off/start()
-	var/turf/start_turf = get_test_turf(1, 4)
-	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, start_turf)
-	var/far_x = start_turf.x + AI_DIRECT_PATH_RANGE + BT_TEST_BEYOND_DIRECT_RANGE
-	if(far_x > world.maxx)
-		far_x = start_turf.x - AI_DIRECT_PATH_RANGE - BT_TEST_BEYOND_DIRECT_RANGE
-	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, locate(far_x, start_turf.y, start_turf.z))
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, line[1])
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[BT_TEST_SHORT_PATH_BUDGET + 2])
+	allocate(/obj/structure/table, line[2])
 	var/datum/ai_controller/controller = B.ai_controller
-	var/datum/ai_movement/basic/movement = controller.ai_movement
-	movement.start_moving_towards(controller, prey, BT_TEST_SHORT_PATH_BUDGET)
-	TEST_ASSERT(movement.path_targets[controller] == prey, "the first request did not search")
-	movement.path_targets -= controller
-	movement.start_moving_towards(controller, prey, BT_TEST_SHORT_PATH_BUDGET)
-	TEST_ASSERT(!movement.path_targets[controller], "a failed search was repeated at once")
+	var/datum/ai_movement/movement = controller.ai_movement
+	TEST_ASSERT(!movement.start_moving_towards(controller, prey, BT_TEST_SHORT_PATH_BUDGET), "the short budget reached the prey")
+	// A search with the full budget finds the way round the table, so a one-step greedy path means none ran.
+	movement.start_moving_towards(controller, prey)
+	TEST_ASSERT_EQUAL(length(movement.paths[controller]), 1, "a failed search was repeated at once")
 	unit_test_bt_shift_deadlines(controller, AI_PATH_RETRY_DELAY)
-	movement.start_moving_towards(controller, prey, BT_TEST_SHORT_PATH_BUDGET)
-	TEST_ASSERT(movement.path_targets[controller] == prey, "the search was not retried after the delay")
+	movement.start_moving_towards(controller, prey)
+	TEST_ASSERT(length(movement.paths[controller]) > 1, "the search was not retried after the delay")
+
+/datum/unit_test/behavior_tree_cornered_flee_sidesteps/start()
+	var/turf/pen = get_test_centre()
+	var/mob/living/simple_animal/hostile/deer/D = allocate(/mob/living/simple_animal/hostile/deer, pen)
+	var/mob/living/carbon/monkey/threat = allocate(/mob/living/carbon/monkey, locate(pen.x, pen.y - 3, pen.z))
+	// A dead end two tiles wide: the deer can only shuffle between them.
+	for(var/list/offset in list(list(-1, 0), list(2, 0), list(0, 1), list(1, 1), list(2, 1)))
+		allocate(/obj/structure/table, locate(pen.x + offset[1], pen.y + offset[2], pen.z))
+	var/datum/ai_movement/basic/movement = D.ai_controller.ai_movement
+	D.get_spooked(threat)
+	var/moves = 0
+	for(var/i in 1 to 12)
+		var/turf/before = D.loc
+		unit_test_bt_pass(D.ai_controller)
+		movement.next_step_time -= D.ai_controller
+		movement.process(D.ai_controller)
+		moves += D.loc != before
+		TEST_ASSERT(get_dist(D, threat) >= 2, "the fleeing deer walked up to the threat")
+	TEST_ASSERT(moves >= 6, "a cornered deer moved [moves] times in 12 passes")
 
 #undef BT_TEST_CORRIDOR_STEPS
 #undef BT_TEST_CHASE_START_DISTANCE
