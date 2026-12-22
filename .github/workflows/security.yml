@@ -50,8 +50,14 @@ jobs:
       - name: Test the check
         run: python tools/ci/check_security_test.py
 
+      # A PR only hears about the files it changes.
       - name: Look for risky patterns
-        run: python tools/ci/check_security.py
+        run: |
+          files=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            mapfile -d '' files < <(git diff --name-only -z HEAD^1 HEAD)
+          fi
+          python tools/ci/check_security.py "${files[@]}"
 
       # The jobs below run on a schedule, and on PRs that change them.
       - name: Look for changes to this workflow

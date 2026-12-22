@@ -2,6 +2,7 @@
 """Looks for risky patterns in the DM code, and reports the ones that aren't in the baseline yet.
 
     python tools/ci/check_security.py            list the new ones
+    python tools/ci/check_security.py FILE...    list the new ones in these files, as CI does for a PR
     python tools/ci/check_security.py --update   write what is there now to the baseline
 
 A hit isn't a bug by itself. To resolve one, do what its message says. If the line is fine as it is, say why in a
@@ -174,6 +175,7 @@ def new_hits(hits, known):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("files", nargs="*", help="only report hits in these files")
     parser.add_argument("--update", action="store_true", help="write the current hits to the baseline")
     parser.add_argument("--fail-on-new", action="store_true", help="exit with an error if there are new hits")
     args = parser.parse_args()
@@ -185,7 +187,7 @@ def main():
         print(f"Wrote {sum(map(len, hits.values()))} hits to {BASELINE.name}.")
         return 0
 
-    new = list(new_hits(hits, read_baseline()))
+    new = [hit for hit in new_hits(hits, read_baseline()) if not args.files or hit[1] in args.files]
     for rule, name, number in new:
         if os.environ.get("GITHUB_ACTIONS"):
             print(f"::warning file={name},line={number},title={rule}::{RULES[rule]}")
