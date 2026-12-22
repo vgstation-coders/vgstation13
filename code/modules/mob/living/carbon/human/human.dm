@@ -291,8 +291,6 @@
 		return TRUE
 	return FALSE
 
-/mob/living/carbon/human/var/co2overloadtime = null
-
 // called when something steps onto a human
 // this could be made more general, but for now just handle mulebot
 /mob/living/carbon/human/Crossed(var/atom/movable/AM)
@@ -932,7 +930,8 @@
 				B.brainmob.mind.transfer_to(src)
 
 			if(B.borer)
-				B.borer.perform_infestation(src)
+				if(!B.borer.perform_infestation(src))
+					B.borer.forceMove(get_turf(src))
 				B.borer=null
 
 			decapitated = null
@@ -950,16 +949,20 @@
 
 	..()
 
-/mob/living/carbon/human/proc/is_lung_ruptured()
-	var/datum/organ/internal/lungs/L = internal_organs_by_name["lungs"]
-	return L && L.is_bruised()
+/mob/living/carbon/proc/is_lung_ruptured()
+	return
 
-/mob/living/carbon/human/proc/rupture_lung()
+/mob/living/carbon/human/is_lung_ruptured()
 	var/datum/organ/internal/lungs/L = internal_organs_by_name["lungs"]
+	return L && L.is_ruptured()
 
-	if(L && !L.is_bruised())
-		src.custom_pain("You feel a stabbing pain in your chest!", 1)
-		L.damage = L.min_bruised_damage
+/mob/living/carbon/proc/rupture_lung()
+	return
+
+/mob/living/carbon/human/rupture_lung()
+	var/datum/organ/internal/lungs/L = internal_organs_by_name["lungs"]
+	if(L)
+		L.rupture()
 
 /*
 /mob/living/carbon/human/verb/simulate()
@@ -1066,13 +1069,41 @@
 		update_inv_shoes(1)
 		return 1
 
-/mob/living/carbon/human/clean_act(var/cleanliness)
+/mob/living/carbon/human/clean_act(var/cleanliness, var/list/zone_sels)
 	..()
-	for(var/obj/item/I in held_items)
-		I.clean_act(cleanliness)
+
+	if(!zone_sels)
+		zone_sels = ALL_LIMBS
+
+	var/clean_all = zone_sels.len >= ALL_LIMBS.len
+	var/clean_head = (LIMB_HEAD in zone_sels) || (TARGET_EYES in zone_sels) || (TARGET_MOUTH in zone_sels)
+	var/clean_hands = (LIMB_LEFT_HAND in zone_sels) || (LIMB_RIGHT_HAND in zone_sels)
+
+	if(clean_all || clean_hands)
+		for(var/obj/item/I in held_items)
+			I.clean_act(cleanliness)
+
+	var/body_parts = 0
+	for(var/zone in zone_sels)
+		if(zone == LIMB_HEAD || zone == TARGET_EYES || zone == TARGET_MOUTH)
+			body_parts |= HEAD|FACE
+			continue
+		var/datum/organ/external/O = get_organ(zone)
+		if(O)
+			body_parts |= O.body_part
 
 	for(var/obj/item/clothing/C in get_equipped_items())
-		C.clean_act(cleanliness)
+		if(clean_all || (C.body_parts_covered & body_parts))
+			C.clean_act(cleanliness)
+			continue
+		// Items that cover nothing (or only flags like HIDETAIL) are cleaned by the slot they are
+		// worn in: headwear by a head splash, gloves by a hand splash, a suit or uniform by a torso splash.
+		if(clean_head && (C == head || C == wear_mask || C == glasses || C == ears))
+			C.clean_act(cleanliness)
+		else if(clean_hands && C == gloves)
+			C.clean_act(cleanliness)
+		else if((body_parts & (UPPER_TORSO|LOWER_TORSO)) && (C == wear_suit || C == w_uniform) && !(C.body_parts_covered & FULL_BODY))
+			C.clean_act(cleanliness)
 
 	if (cleanliness >= CLEANLINESS_SPACECLEANER)
 		color = ""//color is a bit easier to remove on humans, for convenience's sake
@@ -1379,6 +1410,18 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 	meat_type = species.meat_type
 	src.movement_speed_modifier = species.move_speed_multiplier
 
+	for(var/slot in list(slot_back, slot_wear_mask, slot_wear_suit, slot_w_uniform, slot_gloves, slot_glasses, slot_head, slot_ears, slot_shoes, slot_belt, slot_wear_id))
+		var/obj/item/equipped_item = get_item_by_slot(slot)
+		// canremove == 0 is deliberately stuck (sealed RIG pieces, cursed gear) and
+		// cant_drop items are pinned in place, so neither can leave the mob anyway.
+		if(!equipped_item || !equipped_item.canremove || equipped_item.cant_drop)
+			continue
+		// Ask whether the item still fits the new species, not whether the mob could
+		// put it on right now: mob_can_equip() also cares about the slots the item is
+		// already in, and its overrides message, sleep and run their own rules.
+		if(!equipped_item.fits_species(src, slot))
+			u_equip(equipped_item, TRUE)
+
 	if(dna)
 		dna.species = new_species_name
 	//Now re-apply all the damages from before the transformation
@@ -1388,12 +1431,12 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 	if(my_appearance)
 		var/list/valid_hair = valid_sprite_accessories(hair_styles_list, null, species.name)
 		if (!(my_appearance.h_style in valid_hair))
-			my_appearance.h_style = random_hair_style(gender, species)
+			my_appearance.h_style = random_hair_style(gender, species.name)
 		var/list/valid_facial_hair = valid_sprite_accessories(facial_hair_styles_list, null, species.name)
 		if (!(my_appearance.f_style in valid_facial_hair))
-			my_appearance.f_style = random_facial_hair_style(gender, species)
+			my_appearance.f_style = random_facial_hair_style(gender, species.name)
 		if (((my_appearance.s_tone < 0) && !(species.anatomy_flags & HAS_SKIN_TONE)) || (my_appearance.s_tone > species.max_skin_tone))
-			my_appearance.s_tone = random_skin_tone(species)
+			my_appearance.s_tone = random_skin_tone(species.name)
 		if(dna)
 			update_dna_from_appearance()
 
@@ -1680,7 +1723,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 				threatcount += 2
 		return threatcount
 	//Check for ID
-	var/obj/item/weapon/card/id/idcard = get_id_card()
+	var/obj/item/weapon/card/id/idcard = get_visible_id()
 	if(judgebot.idcheck && !idcard)
 		threatcount += 4
 	//Check for weapons
@@ -1718,6 +1761,8 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 	//Agent cards lower threatlevel.
 	if(istype(idcard, /obj/item/weapon/card/id/syndicate))
 		threatcount -= 2
+	return threatcount
+
 /mob/living/carbon/human/has_brain()
 	if(internal_organs_by_name["brain"])
 		var/datum/organ/internal/brain = internal_organs_by_name["brain"]
@@ -2118,8 +2163,8 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 	if(!can_be_fat)
 		species.anatomy_flags &= ~CAN_BE_FAT
 
-	species.blood_color = get_random_colour()
-	species.flesh_color = get_random_colour()
+	species.blood_color = "#[get_random_colour()]"
+	species.flesh_color = "#[get_random_colour()]"
 
 /mob/living/carbon/human/send_to_past(var/duration)
 	..()
@@ -2179,6 +2224,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 
 /mob/living/carbon/human/proc/initialize_barebones_NPC_components()	//doesn't actually do anything, but contains tools needed for other types to do things
 	add_component(/datum/component/controller/movement/pathed)
+	zone_sel = new /obj/abstract/screen/zone_sel
 
 /mob/living/carbon/human/proc/initialize_basic_NPC_components()	//will wander around
 	initialize_barebones_NPC_components()

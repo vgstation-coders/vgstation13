@@ -24,6 +24,7 @@
 	if(installed_cell)
 		installed_cell.forceMove(get_turf(src))
 		installed_cell = null
+	QDEL_NULL(construct)
 	return ..()
 
 /obj/item/mecha_parts/chassis/attackby(obj/item/W as obj, mob/user as mob)

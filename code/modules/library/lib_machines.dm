@@ -98,7 +98,7 @@
 		return cached_books["[id]"]
 
 	var/sqlid = text2num(id)
-	if(!sqlid)
+	if(!sqlid || !config.sql_enabled)
 		return
 	var/datum/DBQuery/query = SSdbcore.NewQuery("SELECT id, author, title, content, category, description, ckey FROM `[library_table]` WHERE id=:id", list("id" = sqlid))
 	if(!query.Execute())

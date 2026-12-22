@@ -20,6 +20,7 @@
 	var/smitecounter = 0
 
 	var/reviving = FALSE
+	var/revive_attempt = 0 // Bumped whenever a Cheat Death cast starts or is cancelled, so a stale cast can tell it was superseded.
 	var/draining = FALSE
 	var/blood_usable = STARTING_BLOOD
 	var/blood_total = STARTING_BLOOD
@@ -274,6 +275,8 @@
 	var/mob/living/carbon/human/H = antag?.current
 	if (!istype(H))
 		return FALSE // The life() procs only work on humans.
+	if (reviving && !H.isDead())
+		cancel_revival(H) // Brought back some other way while Cheat Death was pending.
 	handle_cloak(H)
 	handle_menace(H)
 	handle_smite(H)
@@ -409,12 +412,25 @@
 			H.fire_stacks += 5
 			H.ignite()
 
+// Abandons a Cheat Death in progress: clears the flag that blocks recasting
+// and takes the "Return to unlife" button away from the body that had it.
+/datum/role/vampire/proc/cancel_revival(var/mob/body)
+	reviving = FALSE
+	revive_attempt++
+	if (!body)
+		return
+	for (var/datum/action/undeath/undeath_action in body.actions)
+		if (antag && antag.current && antag.current.client)
+			antag.current.client.screen -= undeath_action.button
+		undeath_action.Remove(body)
+
 /datum/role/vampire/proc/remove_blood(var/amount)
 	blood_usable = max(0, blood_usable - amount)
 	update_vamp_hud()
 
 /datum/role/vampire/PostMindTransfer(var/mob/living/new_character, var/mob/living/old_character)
 	. = ..()
+	cancel_revival(old_character) // The "Return to unlife" button stays on the old body, so a pending Cheat Death can't be finished.
 	current_powers.Cut()
 	if (issilicon(new_character) || isbrain(new_character)) // No, borgs shouldn't be able to spawn bats
 		logo_state = "" // Borgos don't get the vampire icon.
@@ -671,34 +687,38 @@
 	if(mind && mind.GetRole(VAMPIRE))
 		return 0
 
-	// Non-mature vampires are not stopped by holy things.
-	if(M)
-		//Chaplains are ALWAYS resistant to vampire powers
-		if(isReligiousLeader(src))
-			if(send_message)
-				to_chat(M.current, "<span class='warning'>[src] resists our powers!</span>")
+	//Chaplains are ALWAYS resistant to vampire powers
+	if(isReligiousLeader(src))
+		if(send_message && M && M.current)
+			to_chat(M.current, "<span class='warning'>[src] resists our powers!</span>")
+		success = FALSE
+
+	var/mob/thrallcheck
+	if(client)
+		thrallcheck = src
+	else if(mind)
+		var/mob/dead/observer/ghost = mind_can_reenter(src.mind)
+		if(ghost)
+			thrallcheck = ghost.get_top_transmogrification()
+	if(thrallcheck && isthrall(thrallcheck))
+		if(send_message && M && M.current)
+			to_chat(M.current, "<span class='warning'>This one's mind is already under the influence of another!</span>")
+		return FALSE
+
+	// Null rod nullifies vampire powers, unless we're a young vamp.
+	var/obj/item/weapon/nullrod/N = locate(/obj/item/weapon/nullrod) in get_contents_in_object(src)
+	if (N)
+		if(!M)
+			// Simple mob vampires do not expose a mind, so there is no power list to inspect.
 			success = FALSE
-		var/mob/thrallcheck
-		if(client)
-			thrallcheck = src
-		else if(mind)
-			var/mob/dead/observer/ghost = mind_can_reenter(src.mind)
-			if(ghost)
-				thrallcheck = ghost.get_top_transmogrification()
-		if(isthrall(thrallcheck))
-			if(send_message)
-				to_chat(M.current, "<span class='warning'>This one's mind is already under the influence of another!</span>")
-			return FALSE
-		// Null rod nullifies vampire powers, unless we're a young vamp.
-		var/datum/role/vampire/V = M.GetRole(VAMPIRE)
-		var/obj/item/weapon/nullrod/N = locate(/obj/item/weapon/nullrod) in get_contents_in_object(src)
-		if (N)
-			if (locate(/datum/power/vampire/undying) in V.current_powers)
-				if(send_message)
+		else
+			var/datum/role/vampire/V = M.GetRole(VAMPIRE)
+			if (V && locate(/datum/power/vampire/undying) in V.current_powers)
+				if(send_message && M.current)
 					to_chat(M.current, "<span class='warning'>A holy artifact has turned our powers against us!</span>")
 				success = VAMP_FAILURE
-			else if (locate(/datum/power/vampire/jaunt) in V.current_powers)
-				if(send_message)
+			else if (V && locate(/datum/power/vampire/jaunt) in V.current_powers)
+				if(send_message && M.current)
 					to_chat(M.current, "<span class='warning'>A holy artifact protects [src]!</span>")
 				success = FALSE
 	return success

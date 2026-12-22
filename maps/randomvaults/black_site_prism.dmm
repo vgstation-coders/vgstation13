@@ -2406,9 +2406,7 @@
 	},
 /area/vault/black_site_prism)
 "GI" = (
-/obj/item/weapon/extinguisher{
-	reagents = "holywater"
-	},
+/obj/item/weapon/extinguisher/holy,
 /turf/simulated/floor/carpet,
 /area/vault/black_site_prism)
 "GW" = (
@@ -2950,11 +2948,7 @@
 	},
 /area/vault/black_site_prism)
 "MR" = (
-/obj/structure/reagent_dispensers/watertank{
-	desc = "A storage tank containing holy water.";
-	name = "Holy Watertank";
-	reagents = "holywater"
-	},
+/obj/structure/reagent_dispensers/watertank/holy,
 /turf/simulated/floor/carpet,
 /area/vault/black_site_prism)
 "MU" = (

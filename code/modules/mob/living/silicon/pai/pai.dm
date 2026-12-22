@@ -43,8 +43,10 @@
 	var/datum/data/record/securityActive1		// Could probably just combine all these into one
 	var/datum/data/record/securityActive2
 
-	var/obj/machinery/hacktarget		// The machine being hacked
+	var/atom/hacktarget				// The machine being hacked
 	var/hackprogress = 0				// Possible values: 0 - 100, >= 100 means the hack is complete and will be reset upon next check
+	var/wirejack_timer_id				// The looping timer that runs wirejack_tick()
+	var/mob/wirejack_starter			// Whoever used the card, for the completion message
 	var/uninstallprogress = -1			// Same as above. 100 means the uninstall is complete and RAM is refunded. -1 means we're currently not uninstalling anything. 0 or more means an uninstall is in progress.
 	var/charge = 0						// 0 - 15, used for charging up the chem synth and food synth
 
@@ -134,6 +136,11 @@
 	..()
 	usr << browse_rsc('html/paigrid.png')			// Go ahead and cache the interface resources as early as possible
 
+// The card's Destroy kills us, and so does death(), so a running hack has to let go of its timer here.
+/mob/living/silicon/pai/Destroy()
+	stop_wirejack()
+	return ..()
+
 
 /mob/living/silicon/pai/proc/show_directives(var/who)
 	if(pai_law0)
@@ -155,7 +162,7 @@
 // this function shows the information about being silenced as a pAI in the Status panel
 /mob/living/silicon/pai/proc/show_silenced()
 	if(silence_time)
-		var/timeleft = round((silence_time - world.timeofday)/10 ,1)
+		var/timeleft = round((silence_time - world.time)/10 ,1)
 		stat(null, "Communications system reboot in -[(timeleft / 60) % 60]:[add_zero(num2text(timeleft % 60), 2)]")
 
 
@@ -173,6 +180,33 @@
 		return null
 	user.reset_view(current)
 	return 1
+
+// The pAI lives inside its card, so check reach from whatever is carrying the card (or the card itself if it's on the floor).
+// Stop at anything that isn't an item or a mob, so a card shut inside a locker or crate can't read through it.
+/mob/living/silicon/pai/can_read_paper(var/atom/A)
+	var/atom/movable/holder = src
+	while(holder && !isturf(holder.loc))
+		holder = holder.loc
+		if(!istype(holder, /obj/item) && !ismob(holder))
+			return FALSE
+	return holder && holder.Adjacent(A)
+
+// The mob that can receive carrier-targeted pAI actions (chem injection, food,
+// holomap). A pAI slotted into a mob host is not a carrier: the host is the
+// controlled body, not something to inject, feed, or hang a HUD on. Object
+// hosts keep the parent behaviour: the mob holding or wearing the host is the
+// carrier. Pass require_carbon for actions that need a carbon body, such as
+// chem injection.
+/mob/living/silicon/pai/proc/get_valid_pai_carrier(var/require_carbon = FALSE)
+	if(gcDestroyed || !loc)
+		return null
+	var/atom/movable/holder = card?.loc
+	if(ismob(holder) && holder.integratedpai == card)
+		return null
+	var/mob/M = get_holder_of_type(loc, /mob)
+	if(!M || (require_carbon && !iscarbon(M)))
+		return null
+	return M
 
 /mob/living/silicon/pai/blob_act()
 	if(flags & INVULNERABLE)
@@ -207,10 +241,10 @@
 	if(pps_device)
 		pps_device.emp_act(severity)
 	if(!software.Find("redundant threading"))
-		silence_time = world.timeofday + 120 * 10		// Silence for 2 minutes
+		silence_time = world.time + 2 MINUTES		// Silence for 2 minutes
 	else
 		to_chat(src, "<font color=green>Your redundant threading begins pipelining new processes... communication circuit restored in one quarter minute.</font>")
-		silence_time = world.timeofday + 15 * 10
+		silence_time = world.time + 15 SECONDS
 
 	if(prob(20) && !software.Find("redundant threading"))
 		visible_message("<span class='warning'>A shower of sparks spray from [src]'s inner workings.</span>", 1, "<span class='warning'>You hear and smell the ozone hiss of electrical sparks being expelled violently.</span>", 2)
@@ -264,8 +298,7 @@
 
 /mob/living/silicon/pai/proc/switchCamera(var/obj/machinery/camera/C)
 	if(!C)
-		unset_machine()
-		reset_view(null)
+		stop_watching_camera()
 		return FALSE
 	if(isDead() || !C.status || !(network in C.network))
 		return FALSE
@@ -276,12 +309,39 @@
 	reset_view(C)
 	return TRUE
 
+// Why the pAI can no longer see through the camera it is watching, or null while the feed is fine.
+// The card can be held, or it can sit in a host, and get_turf() follows either up to a turf.
+/mob/living/silicon/pai/proc/camera_view_problem()
+	if(!current)
+		return null
+	if(QDELETED(current) || !current.can_use())
+		return "The camera feed goes dark."
+	var/turf/camera_turf = get_turf(current)
+	var/turf/here = get_turf(src)
+	if(!here || !camera_turf || here.z != camera_turf.z || get_dist(here, camera_turf) > WIREJACK_CAMERA_RANGE)
+		return "You drift out of range of the camera."
+	return null
+
+// Called from Life(), the way the AI's life_handle_camera() validates its own view.
+/mob/living/silicon/pai/proc/check_camera_view()
+	var/problem = camera_view_problem()
+	if(problem)
+		stop_watching_camera(problem)
+
+// Leave the camera view on purpose, or because the feed is gone.
+/mob/living/silicon/pai/proc/stop_watching_camera(var/msg)
+	var/was_watching = current ? TRUE : FALSE
+	current = null
+	reset_view(get_mecha())
+	unset_machine()
+	if(msg)
+		wirejack_message(src, "<span class='warning'>[msg]</span>")
+	return was_watching
 
 /mob/living/silicon/pai/cancel_camera()
 	set category = "pAI Commands"
 	set name = "Cancel Camera View"
-	reset_view(null)
-	unset_machine()
+	stop_watching_camera()
 
 /mob/living/silicon/pai/ClickOn(var/atom/A, var/params)
 	if(incapacitated())
@@ -303,8 +363,8 @@
 		CtrlClickOn(A)
 		return
 
-	if(istype(card.loc, /obj))
-		var/obj/O = card.loc
+	if(istype(card.loc, /atom/movable))
+		var/atom/movable/O = card.loc
 		if(O.integratedpai == card)
 			if(O == A)
 				O.attack_integrated_pai(src)
@@ -327,8 +387,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				O.equipkey_integrated_pai(P)
 
@@ -342,8 +402,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				O.attack_integrated_pai(P)
 
@@ -355,8 +415,8 @@
 		var/mob/living/silicon/pai/P = src
 		if(P.incapacitated())
 			return
-		if(istype(P.card.loc, /obj))
-			var/obj/O = P.card.loc
+		if(istype(P.card.loc, /atom/movable))
+			var/atom/movable/O = P.card.loc
 			if(O.integratedpai == P.card)
 				switch(input)
 					if(I_HELP)
@@ -375,8 +435,8 @@
 /mob/living/silicon/pai/relaymove(dir)
 	if(incapacitated())
 		return
-	if(istype(card.loc, /obj))
-		var/obj/O = card.loc
+	if(istype(card.loc, /atom/movable))
+		var/atom/movable/O = card.loc
 		if(O.integratedpai == card)
 			O.pAImove(src, dir)
 	if (holomap_device)

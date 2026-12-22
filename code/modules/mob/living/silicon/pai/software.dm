@@ -15,6 +15,7 @@
 															SOFT_SS = 30, //records + HUD
 															SOFT_AS = 5,
 															SOFT_ME = 10,
+															SOFT_MECH = 50,
 															SOFT_PS = 10,
 															SOFT_XS = 10,
 															SOFT_HM = 25
@@ -76,6 +77,8 @@
 				left_part = softwareVolumeEnhancer()
 			if(SOFT_ME)
 				left_part = softwareMesons()
+			if(SOFT_MECH)
+				left_part = mechControl()
 
 	//usr << browse_rsc('windowbak.png')		// This has been moved to the mob's Login() proc
 
@@ -126,9 +129,15 @@
 
 /mob/living/silicon/pai/Topic(href, href_list)
 	. = ..()
+	if(usr != src)	// The parent only returns for itself, so other mobs must not drive this menu either.
+		return
 	if(href_list["priv_msg"])	// Admin-PMs were triggering the interface popup. Hopefully this will stop it.
 		return
 	var/soft = href_list["software"]
+	// Purchasable software only works once it has been downloaded, whatever the link says.
+	if(available_software.Find(soft) && !software.Find(soft))
+		to_chat(src, "<span class='warning'>That software is not installed.</span>")
+		return
 	var/sub = href_list["sub"]
 	if(soft)
 		screen = soft
@@ -139,7 +148,9 @@
 		if(SOFT_BY)
 			if(subscreen == 1)
 				var/target = href_list["buy"]
-				if(available_software.Find(target))
+				if(software.Find(target))
+					temp = "Trunk <TT> \"[target]\"</TT> is already installed."
+				else if(available_software.Find(target))
 					var/cost = available_software[target]
 					if(ram >= cost)
 						ram -= cost
@@ -209,8 +220,10 @@
 						if(silence_time)
 							return alert("Communications circuits remain unitialized.")
 
-						var/target = locate(href_list["target"])
-						app.create_message(src, target)
+						var/obj/item/device/pda/target = locate(href_list["target"])
+						// Only the PDAs the messenger menu lists.
+						if(target in get_viewable_pdas())
+							app.create_message(src, target)
 
 		// Accessing medical records
 		if(SOFT_MS)
@@ -254,14 +267,28 @@
 				universal_understand = !universal_understand
 		if(SOFT_WJ)
 			if(href_list["cancel"])
-				hacktarget = null
+				stop_wirejack("Process aborted.")
+			if(href_list["camera"])
+				stop_watching_camera()
 		if(SOFT_CS)
 			if(href_list["chem"])
-				if(!get_holder_of_type(loc, /mob))
-					to_chat(src, "<span class='warning'>You must have a carrier to inject with chemicals!</span>")
+				var/mob/M = get_valid_pai_carrier(TRUE)
+				if(!can_synth_chem(href_list["chem"]))
+					to_chat(src, "<span class='warning'>That chemical is not in the synthesizer's database.</span>")
+				else if(!M)
+					to_chat(src, "<span class='warning'>You need a carbon carrier to inject with chemicals!</span>")
 				else if(!charge && chargeloop(SOFT_CS))
-					var/mob/M = get_holder_of_type(loc, /mob)
-					if(M) //Sanity
+					// The carrier can drop the card or be deleted during the charge.
+					// Resolve it again after the wait so we inject whoever holds it now.
+					// The pAI itself can also be deleted with its card, in which case
+					// there is nobody to inject and no carrier to notify.
+					if(gcDestroyed || !loc)
+						return
+					M = get_valid_pai_carrier(TRUE)
+					if(!M)
+						to_chat(src, "<span class='warning'>You no longer have a carrier to inject with chemicals!</span>")
+					// The charge loop sleeps, so the menu may have changed since the link was checked.
+					else if(can_synth_chem(href_list["chem"]))
 						M.reagents.add_reagent(href_list["chem"], 15)
 						playsound(loc, 'sound/effects/bubbles.ogg', 50, 1)
 				else
@@ -277,7 +304,7 @@
 
 				if (found)
 					var/obj/item/weapon/reagent_containers/food/F = new foodType(get_turf(src))
-					var/mob/M = get_holder_of_type(loc, /mob)
+					var/mob/M = get_valid_pai_carrier()
 					if(M)
 						M.put_in_hands(F)
 					playsound(loc, 'sound/machines/foodsynth.ogg', 50, 1)
@@ -305,15 +332,19 @@
 				ram += 10
 				to_chat(src, "Shared software dependencies with the pAI position tracker, RAM cost refunded.")
 		if(SOFT_HM)
+			if(!holomap_device)
+				holomap_device = new(src)
 			if(href_list["switch_target"])
 				if(holo_target == initial(holo_target))
 					holo_target = "show_user"
 				else
 					holo_target = initial(holo_target)
 			if(href_list["show_user"])
-				var/mob/M = get_holder_of_type(loc, /mob)
-				if(M) //Sanity
+				var/mob/M = get_valid_pai_carrier()
+				if(M)
 					holomap_device.toggleHolomap(M)
+				else
+					to_chat(src, "<span class='warning'>You have no carrier to show the holomap to.</span>")
 			if(href_list["show_map"])
 				holomap_device.toggleHolomap(src)
 		if(SOFT_VE)
@@ -328,49 +359,91 @@
 			if(!mesons)
 				remove_hud_by_type(/datum/visioneffect/meson)
 				handle_regular_hud_updates()
+		if(SOFT_MECH)
+			if(stat == DEAD || incapacitated())
+				return
+			var/obj/mecha/M = get_mecha()
+			if(!M)
+				temp = "You are not connected to an exosuit."
+			else if(href_list["mech_take_control"])
+				if(!M.pai_take_control(src))
+					to_chat(src, "<span class='warning'>You cannot take the pilot's seat right now.</span>")
+			else if(href_list["mech_relinquish"])
+				M.pai_relinquish(src)
+			else if(href_list["mech_disconnect"])
+				if(M.lock_controls)
+					to_chat(src, "<span class='warning'>The controls are locked; you cannot disconnect right now.</span>")
+				else
+					M.pai_release(M.pai_exit_turf())
+			else if(M.is_mech_operator(src))
+				if(href_list["mech_lights"])
+					M.toggle_lights()
+				if(href_list["mech_airtank"])
+					if(M.has_internal_airtank())
+						M.toggle_internal_tank()
+					else
+						to_chat(src, "<span class='warning'>\The [M] has no internal air system.</span>")
+				if(href_list["mech_lockdir"])
+					M.lock_direction()
+				if(href_list["mech_port"])
+					if(!M.has_internal_airtank())
+						to_chat(src, "<span class='warning'>\The [M] has no internal air system.</span>")
+					else if(M.connected_port)
+						M.disconnect_from_port()
+					else
+						M.connect_to_port()
+				if(href_list["mech_stats"])
+					src << browse(M.get_stats_html(src), "window=exosuit")
+					onclose(src, "exosuit")
 		if(SOFT_UN)
 			if(href_list["cancel"])
 				uninstallprogress = -1
 			if(subscreen == 1)
 				var/target = href_list[SOFT_UN]
-				if(software.Find(target))
+				if(get_mecha())
+					temp = "You cannot uninstall software while linked to an exosuit."
+				else if(software.Find(target) && available_software[target]) // built-in software has no RAM cost and cannot be removed
 					var/cost = available_software[target]
 					uninstallprogress = 0 //when canceled or not uninstalling it sits at -1. needs to be 0 or more for the uninstall loop to proceed.
 					if(uninstall_loop(cost))//uninstall operation must finish before refunding RAM
-						ram+=cost
-						if(screen == target) //if current screen is our target, send them to the uninstall screen.
-							screen = SOFT_UN
-						if(target==SOFT_FL)
-							lighted = FALSE
-							card.set_light(0)
-						if(target==SOFT_PS)
-							qdel(pps_device)
-							pps_device = null
-							if(sharedfirmware)
-								ram -= cost
-							sharedfirmware = FALSE
-						if(target==SOFT_XS)
-							qdel(xps_device)
-							xps_device = null
-							if(sharedfirmware)
-								ram -= cost
-							sharedfirmware = FALSE
-						if(target==SOFT_HM)
-							qdel(holomap_device)
-							holomap_device = null
-						if(target==SOFT_MS)//huds
-							remove_hud_by_type(/datum/visioneffect/medical)
-							medHUD = FALSE
-						if(target==SOFT_SS)//huds
-							remove_hud_by_type(/datum/visioneffect/security/arrest)
-							remove_hud_by_type(/datum/visioneffect/job)
-							secHUD = FALSE
-						if(target==SOFT_VE)
-							loudspeak = initial(loudspeak)
-						if(target==SOFT_ME)
-							remove_hud_by_type(/datum/visioneffect/meson)
-							mesons = initial(mesons)
-						software.Remove(target)
+						if(get_mecha())
+							// The pAI may have been installed in an exosuit while the loop waited.
+							temp = "The exosuit link blocked the uninstallation. The software is still installed."
+						else
+							ram+=cost
+							if(screen == target) //if current screen is our target, send them to the uninstall screen.
+								screen = SOFT_UN
+							if(target==SOFT_FL)
+								lighted = FALSE
+								card.set_light(0)
+							if(target==SOFT_PS)
+								qdel(pps_device)
+								pps_device = null
+								if(sharedfirmware)
+									ram -= cost
+								sharedfirmware = FALSE
+							if(target==SOFT_XS)
+								qdel(xps_device)
+								xps_device = null
+								if(sharedfirmware)
+									ram -= cost
+								sharedfirmware = FALSE
+							if(target==SOFT_HM)
+								qdel(holomap_device)
+								holomap_device = null
+							if(target==SOFT_MS)//huds
+								remove_hud_by_type(/datum/visioneffect/medical)
+								medHUD = FALSE
+							if(target==SOFT_SS)//huds
+								remove_hud_by_type(/datum/visioneffect/security/arrest)
+								remove_hud_by_type(/datum/visioneffect/job)
+								secHUD = FALSE
+							if(target==SOFT_VE)
+								loudspeak = initial(loudspeak)
+							if(target==SOFT_ME)
+								remove_hud_by_type(/datum/visioneffect/meson)
+								mesons = initial(mesons)
+							software.Remove(target)
 					uninstallprogress = -1
 				else
 					temp = "Trunk <TT> \"[target]\"</TT> not found."
@@ -441,6 +514,8 @@
 			dat += "<a href='byond://?src=\ref[src];software=[SOFT_HM];sub=0'>Holomap Viewer</a> <br>"
 		if(s == SOFT_ME)
 			dat += "<a href='byond://?src=\ref[src];software=[SOFT_ME];sub=0'>Mesons Augmentation</a> <br>"
+		if(s == SOFT_MECH)
+			dat += "<a href='byond://?src=\ref[src];software=[SOFT_MECH];sub=0'>Exosuit Control</a> <br>"
 	dat += {"<br>
 		<br>
 		<a href='byond://?src=\ref[src];software=[SOFT_BY];sub=0'>Download additional software</a>"}
@@ -604,16 +679,15 @@
 		dat += {"<h3>Medical Analysis Suite</h3><br>
 				 <h4>Host Bioscan</h4>"}
 		var/mob/living/M = loc
-		if(!istype(M, /mob/living))
-			while (!istype(M, /mob/living))
-				M = M.loc
-				if(istype(M, /turf))
-					temp = "Error: No biological host found. <br>"
-					dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=0'>Return to Records</a><br>"
-					subscreen = 0
-					return dat
-				dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=2'>Update Scan</a><br>"
-				dat += healthanalyze(M, src, TRUE)
+		while(!istype(M, /mob/living))
+			if(!M || istype(M, /turf))
+				temp = "Error: No biological host found. <br>"
+				dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=0'>Return to Records</a><br>"
+				subscreen = 0
+				return dat
+			M = M.loc
+		dat += "<a href='byond://?src=\ref[src];software=[SOFT_MS];sub=2'>Update Scan</a><br>"
+		dat += healthanalyze(M, src, TRUE)
 		dat += "<br/><a href='byond://?src=\ref[src];software=[SOFT_MS];sub=0'>Return to Records</a><br>"
 	return dat
 
@@ -700,41 +774,95 @@
 
 /mob/living/silicon/pai/proc/softwareDoor()
 
+	var/list/data = wirejack_ui_data()
 	var/dat = {"<h3>Wirejack</h3>
 Target Machine: "}
-	if(!hacktarget)
+	if(!data["active"])
 		dat += "<font color=#FFFF55>None</font> <br>"
-		return dat
 	else
-		dat += "<font color=#55FF55>[hacktarget.name]</font> <br>"
-		dat += "... [hackprogress]% complete.<br>"
+		var/target_name = data["target"]
+		var/progress = data["progress"]
+		dat += "<font color=#55FF55>[target_name]</font> <br>"
+		dat += "... [progress]% complete.<br>"
 		dat += "<a href='byond://?src=\ref[src];software=[SOFT_WJ];cancel=1;sub=0'>Cancel</a> <br>"
+	if(current)
+		dat += "<a href='byond://?src=\ref[src];software=[SOFT_WJ];camera=1;sub=0'>Disconnect from camera</a> <br>"
 	return dat
 
-/mob/living/silicon/pai/proc/hackloop(var/obj/machinery/M)
-	if(M)
-		hacktarget = M
-	while(hackprogress < 100)
-		if(hacktarget && get_dist(src, hacktarget) <= 1)
-			hackprogress += rand(10, 20)
-		else
-			temp = "Process aborted."
-			hackprogress = 0
-			hacktarget = null
-			return 0
-		hackprogress = min(100,hackprogress) //Never go above 100
-		if(screen == "wirejack") // Update our view, if appropriate
-			paiInterface()
-		else
-			hackprogress = 0
-			hacktarget = null
-			return 0
-		if(hackprogress >= 100)
-			hackprogress = 0
-			hacktarget = null
-			playsound(loc, 'sound/machines/ding.ogg', 50, 1)
-			return 1
-		sleep(1 SECONDS)			// Update every 1 second
+// The Wirejack screen renders from this, so a TGUI screen can consume the same list later.
+/mob/living/silicon/pai/proc/wirejack_ui_data()
+	return list(
+		"target" = hacktarget ? hacktarget.name : null,
+		"progress" = hackprogress,
+		"active" = hacktarget ? TRUE : FALSE,
+	)
+
+// The screen is the pAI's consent, so the software has to be installed and the Wirejack screen
+// has to be the one being displayed. This is checked at the start and every tick, as before.
+/mob/living/silicon/pai/proc/wirejack_armed()
+	return (SOFT_WJ in software) && (screen == SOFT_WJ)
+
+/mob/living/silicon/pai/proc/start_wirejack(var/atom/target, var/mob/starter)
+	if(gcDestroyed || !target)
+		return FALSE
+	if(hacktarget) // One hack at a time, or two loops share hackprogress and double the speed.
+		wirejack_message(src, "<span class='warning'>You are already wirejacking \the [hacktarget].</span>")
+		if(starter && starter != src)
+			wirejack_message(starter, "<span class='warning'>The pAI is already wirejacking something.</span>")
+		return FALSE
+	if(!wirejack_armed())
+		return FALSE
+	hacktarget = target
+	wirejack_starter = starter
+	hackprogress = 0
+	if(!wirejack_tick()) // The first step lands at t = 0, like the old loop, so a hack takes 4-9 seconds.
+		return FALSE
+	wirejack_timer_id = addtimer(new /callback(src, nameof(src::wirejack_tick())), WIREJACK_TICK, TIMER_LOOP | TIMER_STOPPABLE)
+	return TRUE
+
+/mob/living/silicon/pai/proc/wirejack_tick()
+	if(!hacktarget) // Nothing to work on; the timer should already be gone.
+		stop_wirejack()
+		return FALSE
+	if(QDELETED(hacktarget))
+		stop_wirejack("Process aborted.")
+		return FALSE
+	// get_turf() resolves card -> hand -> mob, or card -> host, so this measures from the turf the
+	// card is really on. A card in nullspace has no turf and aborts.
+	var/turf/here = get_turf(src)
+	var/turf/there = get_turf(hacktarget)
+	if(!here || !there || get_dist(here, there) > WIREJACK_RANGE)
+		stop_wirejack("Process aborted.")
+		return FALSE
+	hackprogress = min(WIREJACK_COMPLETE, hackprogress + hacktarget.wirejack_step(src))
+	if(!wirejack_armed())
+		stop_wirejack() // Silent, as before.
+		return FALSE
+	paiInterface()
+	if(hackprogress < WIREJACK_COMPLETE)
+		return TRUE
+	var/atom/target = hacktarget
+	var/mob/starter = wirejack_starter
+	stop_wirejack()
+	playsound(loc, 'sound/machines/ding.ogg', 50, 1)
+	if(target.wirejack_act(src))
+		wirejack_message(starter, "<span class='notice'>Wirejack engaged on \the [target].</span>")
+	return FALSE
+
+// One seam for everything the pAI says about a hack.
+/mob/living/silicon/pai/proc/wirejack_message(var/mob/target, var/message)
+	if(target && message)
+		to_chat(target, message)
+
+/mob/living/silicon/pai/proc/stop_wirejack(var/msg)
+	if(wirejack_timer_id)
+		deltimer(wirejack_timer_id)
+		wirejack_timer_id = null
+	hacktarget = null
+	wirejack_starter = null
+	hackprogress = 0
+	if(msg)
+		temp = msg
 
 /mob/living/silicon/pai/proc/softwareChem()
 	var/dat = "<h3>Chemical Synthesizer</h3>"
@@ -749,6 +877,17 @@ Target Machine: "}
 	else
 		dat += "Charging... [charge]u ready.<br><br>Deploying at 15u."
 	return dat
+
+// Whether the synthesizer menu above currently offers this reagent ID.
+/mob/living/silicon/pai/proc/can_synth_chem(var/chem_id)
+	for(var/chem in synthable_default_chems)
+		if(synthable_default_chems[chem] == chem_id)
+			return TRUE
+	if(SOFT_MS in software)
+		for(var/chem in synthable_medical_chems)
+			if(synthable_medical_chems[chem] == chem_id)
+				return TRUE
+	return FALSE
 
 /mob/living/silicon/pai/proc/softwareFood()
 	var/dat = "<h3>Nutrition Synthesizer</h3>"

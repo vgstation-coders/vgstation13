@@ -14,7 +14,7 @@
 /datum/event/infestation/start()
 
 	var/location = pick(LOC_KITCHEN, LOC_ATMOS, LOC_INCIN, LOC_CHAPEL, LOC_LIBRARY, LOC_HYDRO, LOC_VAULT, LOC_TECH)
-	if (override_location)
+	if (!isnull(override_location))
 		location = override_location
 
 	var/spawn_area_type
@@ -52,7 +52,7 @@
 
 	vermin = rand(0, VERM_MAX)
 
-	if (override_vermin)
+	if (!isnull(override_vermin))
 		vermin = override_vermin
 
 	switch(vermin)

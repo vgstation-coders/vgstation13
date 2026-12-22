@@ -59,6 +59,9 @@
 
 
 /datum/map/active/map_specific_init()
+	var/datum/climate/C=SSweather.set_climate(/datum/climate/jungle, zLevel = map.zMainStation)
+	C.current_weather.timeleft = 10 MINUTES //give a 10 minute grace period of calm weather when the round starts.
+
 	generate_mapvaults()
 	//replace all the asteroid turfs that are generated randomly with the tunnel generation (i don't even know where) with the proper tiles.
 	var/num_ass_replacments=0
@@ -67,6 +70,10 @@
 			new /turf/unsimulated/floor/planetary/path/jungle(T)
 			num_ass_replacments++
 	world.log << "replaced [num_ass_replacments] asteroid tiles to be jungle."
+	
+	//add all surface jungle turfs to weather list
+	map.zLevels[map.zMainStation].virtual_z_levels[1].register_weather_turfs(C)
+	C.add_vlevel(map.zLevels[map.zAsteroid].virtual_z_levels[1]) //the second surface z-level shares the main one's weather
 
 //partially stolen from snaxi
 /datum/map/active/generate_mapvaults()
@@ -127,9 +134,14 @@
 			return
 
 		advance_time()
+#ifdef OPENDREAM_SKY_EXISTS
+		for(var/datum/virtual_z/vz in daynight_v_lvls)
+			update_lighting(vz, immediate = FALSE)
+#else
 		if(!resumed)
 			for(var/datum/virtual_z/vz in daynight_v_lvls)
 				currentrun += vz.daynight_turfs.Copy()
+#endif
 
 	while(currentrun.len)
 		var/turf/T = currentrun[currentrun.len]
@@ -142,6 +154,15 @@
 
 		if(MC_TICK_CHECK)
 			return
+
+#ifdef OPENDREAM_SKY_EXISTS
+// On OpenDream the jungle's skies take its own cycle's color and light power, not a planet's time of day. The weather
+// calls this too, to dim them.
+/datum/subsystem/daynightcycle/update_lighting(var/datum/virtual_z/vz, var/immediate = TRUE)
+	if(!vz)
+		return
+	vz.update_opendream_sky(immediate ? SKY_WEATHER_FADE_TIME : SKY_FADE_TIME, current_timeOfDay, next_light_power * vz.weather_mod)
+#endif
 
 
 /datum/subsystem/daynightcycle/advance_time()

@@ -19,8 +19,11 @@
 	if(!handle_customizable_addition(I, user, params, /obj/item/weapon/reagent_containers/food/snacks/customizable/sandwich/nova))
 		return ..()
 
+/obj/item/weapon/reagent_containers/food/snacks/bun
+	var/custom_burger_path = /obj/item/weapon/reagent_containers/food/snacks/customizable/burger
+
 /obj/item/weapon/reagent_containers/food/snacks/bun/attackby(obj/item/I, mob/user, params)
-	if(!handle_customizable_addition(I, user, params, /obj/item/weapon/reagent_containers/food/snacks/customizable/burger))
+	if(!handle_customizable_addition(I, user, params, custom_burger_path))
 		return ..()
 
 /obj/item/weapon/reagent_containers/food/snacks/sliceable/flatdough/attackby(obj/item/I, mob/user, params)
@@ -52,6 +55,7 @@
 		F.pixel_y = pixel_y
 		F.attackby(I, user, params)
 		P?.update_icon()
+		reagents.trans_to(F, reagents.total_volume)
 		qdel(src)
 		return TRUE
 
@@ -239,8 +243,6 @@
 
 	if(istype(I,/obj/item/weapon/soap)) // We can clean them all at once for convenience
 		if (plates.len > 0)
-			for (var/obj/item/trash/plate/plate in plates)
-				plate.clean_act(CLEANLINESS_SPACECLEANER)
 			visible_message("<span class='notice'>[user] cleans the stack of plates with \the [I]. </span>","<span class='notice'>You clean the stack of plates with \the [I]. </span>")
 		else
 			visible_message("<span class='notice'>[user] cleans the plate with \the [I]. </span>","<span class='notice'>You clean the plate with \the [I]. </span>")
@@ -264,6 +266,8 @@
 	..()
 	if (cleanliness >= CLEANLINESS_SPACECLEANER)
 		clean = TRUE
+		for(var/obj/item/trash/plate/plate in plates) // the whole stack gets cleaned, not just the top plate
+			plate.clean_act(cleanliness)
 		update_icon()
 
 /obj/item/trash/plate/proc/try_to_put_on_plate(var/mob/user, var/obj/item/weapon/reagent_containers/food/snacks/snack, params)

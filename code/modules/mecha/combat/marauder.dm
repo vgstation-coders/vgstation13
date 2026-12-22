@@ -48,6 +48,10 @@
 	operation_req_access = list(access_syndicate)
 	wreckage = /obj/effect/decal/mecha_wreckage/mauler
 
+/obj/mecha/combat/marauder/Destroy()
+	QDEL_NULL(smoke_system)
+	return ..()
+
 /obj/mecha/combat/marauder/New()
 	..()
 	new /obj/item/mecha_parts/mecha_equipment/weapon/energy/pulse(src)
@@ -223,7 +227,7 @@
 	hud_state = "binoculars"
 
 /spell/mech/marauder/zoom/cast(list/targets, mob/user)
-	if(linked_mech.occupant.client)
+	if(linked_mech?.occupant?.client)
 		var/obj/mecha/combat/marauder/Marauder = linked_mech
 		Marauder.zoom = !Marauder.zoom
 		Marauder.log_message("Toggled zoom mode.")
@@ -235,10 +239,13 @@
 			Marauder.occupant.client.changeView()//world.view - default mob view size
 	return
 
+/obj/mecha/combat/marauder/on_pilot_vacate(mob/living/pilot)
+	if(pilot && pilot.client)
+		pilot.client.changeView()
+	zoom = FALSE
+
 /obj/mecha/combat/marauder/go_out()
-	if(src.occupant && src.occupant.client)
-		src.occupant.client.changeView()
-		src.zoom = 0
+	on_pilot_vacate(src.occupant)
 	..()
 	return
 

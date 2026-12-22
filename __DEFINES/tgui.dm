@@ -16,8 +16,12 @@
 /// Maximum number of open windows
 #define TGUI_WINDOW_HARD_LIMIT 9
 
-/// Maximum ping timeout allowed to detect zombie windows
+/// How long an already loaded (ready) pooled window gets to answer the open ping
+/// before it is treated as a zombie window and closed
 #define TGUI_PING_TIMEOUT 4 SECONDS
+
+/// How long a new window gets to load and send ready before we close it
+#define TGUI_WINDOW_STARTUP_TIMEOUT (60 SECONDS)
 
 /// Used for rate-limiting to prevent DoS by excessively refreshing a TGUI window
 #define TGUI_REFRESH_FULL_UPDATE_COOLDOWN (1 SECONDS)
@@ -60,3 +64,9 @@
 
 /// Call by name proc reference, checks if the proc exists on either the given type or as a global proc
 #define TYPE_PROC_REF(TYPE, X) (nameof(##TYPE.proc/##X))
+
+// The pre-rendered tracker map PNGs in data/minimaps/: MAX_ICON_DIMENSION pixels
+// square at ICON_SIZE pixels per tile, so they cover MAX_ICON_DIMENSION / ICON_SIZE
+// tiles per side whatever the size of the world.
+#define MAX_ICON_DIMENSION 2000
+#define ICON_SIZE 4

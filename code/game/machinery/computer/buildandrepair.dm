@@ -38,6 +38,8 @@
 	var/list/records = null
 	var/contain_parts = 1
 	var/blank_type = /obj/item/weapon/circuitboard/blank
+	/// A machine frame with this board can be finished on a shuttle's floor, like a ship's engines
+	var/builds_on_shuttles = FALSE
 	toolsounds = list('sound/items/Screwdriver.ogg')
 
 /obj/item/weapon/circuitboard/small
@@ -296,6 +298,10 @@
 	desc = "A circuit board for running a computer used to view active telecommunications servers and their message logs."
 	build_path = /obj/machinery/computer/telecomms/server
 	origin_tech = Tc_PROGRAMMING + "=3"
+/obj/item/weapon/circuitboard/comm_server/hackershack
+	name = "Circuit board (Hacked Telecommunications Server Monitor)"
+	desc = "A circuit board for running a computer used to view active telecommunications servers and their message logs. Someone has soldered custom subspace amplifiers onto it, letting it reach distant servers through a nearby relay."
+	build_path = /obj/machinery/computer/telecomms/server/hackershack
 /obj/item/weapon/circuitboard/comm_traffic
 	name = "Circuitboard (Telecommunications Traffic Control)"
 	desc = "A circuit board for running a computer used to manipulate telecommunications traffic."

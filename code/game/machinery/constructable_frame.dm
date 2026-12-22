@@ -177,7 +177,7 @@
 					components = null
 				else
 					if(P.is_screwdriver(user))
-						if(isshuttleturf(get_turf(src)))
+						if(isshuttleturf(get_turf(src)) && !circuit.builds_on_shuttles)
 							to_chat(user, "<span class='warning'>You must move \the [src] to a more stable location, such as a space station, before you can finish constructing it.</span>")
 							return
 						var/component_check = 1
@@ -317,6 +317,7 @@ to destroy them and players will be able to make replacements.
 	"APC"=/obj/item/weapon/circuitboard/power_control,
 	"vendomat"=/obj/item/weapon/circuitboard/vendomat,
 	"station map"=/obj/item/weapon/circuitboard/station_map,
+	"star map"=/obj/item/weapon/circuitboard/star_map,
 	"fishtank filter"=/obj/item/weapon/circuitboard/fishtank,
 	"large fishtank filter"=/obj/item/weapon/circuitboard/fishwall,
 	"data"=/obj/item/weapon/circuitboard/disk_duplicator,

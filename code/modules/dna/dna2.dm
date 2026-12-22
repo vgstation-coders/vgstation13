@@ -138,9 +138,12 @@ var/global/list/facial_hair_styles_female_list	= list()
 	var/list/species_facial_hair = valid_sprite_accessories(facial_hair_styles_list, null, character.species.name)
 	var/beard = species_facial_hair.Find(character.my_appearance.f_style)
 
-	SetUIValueRange(DNA_UI_HAIR_R,    character.my_appearance.r_hair,    255,    1)
-	SetUIValueRange(DNA_UI_HAIR_G,    character.my_appearance.g_hair,    255,    1)
-	SetUIValueRange(DNA_UI_HAIR_B,    character.my_appearance.b_hair,    255,    1)
+	var/list/hair_colours = list(character.my_appearance.r_hair, character.my_appearance.g_hair, character.my_appearance.b_hair)
+	if(character.species)
+		hair_colours = character.species.sanitize_hair_color(hair_colours)
+	SetUIValueRange(DNA_UI_HAIR_R,    hair_colours[1],    255,    1)
+	SetUIValueRange(DNA_UI_HAIR_G,    hair_colours[2],    255,    1)
+	SetUIValueRange(DNA_UI_HAIR_B,    hair_colours[3],    255,    1)
 
 	SetUIValueRange(DNA_UI_BEARD_R,   character.my_appearance.r_facial,  255,    1)
 	SetUIValueRange(DNA_UI_BEARD_G,   character.my_appearance.g_facial,  255,    1)
@@ -150,13 +153,16 @@ var/global/list/facial_hair_styles_female_list	= list()
 	SetUIValueRange(DNA_UI_EYES_G,    character.my_appearance.g_eyes,    255,    1)
 	SetUIValueRange(DNA_UI_EYES_B,    character.my_appearance.b_eyes,    255,    1)
 
-	if (character.species)
-		if (character.species.anatomy_flags & HAS_SKIN_TONE)
-			SetUIValueRange(DNA_UI_SKIN_TONE, 35-character.my_appearance.s_tone, 220,    1)
-		else
-			SetUIValueRange(DNA_UI_SKIN_TONE, character.my_appearance.s_tone, character.species.max_skin_tone,    1)
-	else
+	// Clamp first: an out-of-range tone (a stale pref, or phazon flipping
+	// HAS_SKIN_TONE) would fail SetUIValue()'s assertion and leave the skin
+	// tone block at the random value ResetUI() above gave it.
+	if (!character.species || (character.species.anatomy_flags & HAS_SKIN_TONE))
+		// Stored inverted (35 - tone) over a fixed 0..220 range, matching the pref's -185..35.
+		character.my_appearance.s_tone = clamp(character.my_appearance.s_tone, -185, 35)
 		SetUIValueRange(DNA_UI_SKIN_TONE, 35-character.my_appearance.s_tone, 220,    1)
+	else
+		character.my_appearance.s_tone = clamp(character.my_appearance.s_tone, 1, max(character.species.max_skin_tone, 1))
+		SetUIValueRange(DNA_UI_SKIN_TONE, character.my_appearance.s_tone, character.species.max_skin_tone,    1)
 
 	SetUIState(DNA_UI_GENDER,         character.gender!=MALE,        1)
 

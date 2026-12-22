@@ -27,10 +27,7 @@
 	status_flags = CANPARALYSE|CANPUSH|UNPACIFIABLE
 	var/heal_rate = 2.5
 	var/plasma_rate = 5
-
-	var/oxygen_alert = 0
-	var/toxins_alert = 0
-	var/fire_alert = 0
+	losebreath_gasp_chance = 75
 
 	var/heat_protection = 0.5
 	var/list/can_only_pickup = list(/obj/item/clothing/mask/facehugger, /obj/item/weapon/grab) //What types of object can the alien pick up?
@@ -42,6 +39,10 @@
 	init_language = default_language
 	. = ..()
 	change_sight(adding = SEE_MOBS)
+
+// Every alien body knows Xenomorph from New(); the player's own languages are the rest.
+/mob/living/carbon/alien/innate_languages()
+	return list(all_languages[LANGUAGE_XENO])
 
 /mob/living/carbon/alien/update_perception()
 	if(!client)

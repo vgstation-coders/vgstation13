@@ -21,6 +21,10 @@
 	for (var/datum/lighting_corner/C in corners)
 		C.update_active()
 
+// Space a shuttle has just left mustn't keep the lighting overlay of the shuttle turf it was
+/turf/space/after_shuttle_left(datum/shuttle_move/move)
+	lighting_clear_overlay()
+
 // Builds a lighting overlay for us, but only if our area is dynamic.
 /turf/proc/lighting_build_overlay()
 	if (lighting_overlay)
@@ -29,6 +33,9 @@
 	var/area/A = loc
 	if (!A.dynamic_lighting)
 		return
+#ifdef OPENDREAM_LIGHTS_EXIST
+	new /atom/movable/lighting_overlay(src) // There are no corners on OpenDream, see update_client_light()
+#else
 	if (!lighting_corners_initialised || !corners)
 		generate_missing_corners()
 
@@ -40,17 +47,22 @@
 				var/datum/light_source/S = L
 				S.recalc_corner(C)
 			C.active = TRUE
+#endif
 
 // Used to get a scaled lumcount.
 /turf/proc/get_lumcount(var/minlum = 0, var/maxlum = 1)
 	if (!lighting_overlay)
 		return 0.5
 
+#ifdef OPENDREAM_LIGHTS_EXIST
+	var/totallums = opendream_lumcount(src) // How bright OpenDream's clients draw us, see update_client_light()
+#else
 	var/totallums = 0
 	for (var/datum/lighting_corner/L in corners)
 		totallums += L.lum_r + L.lum_b + L.lum_g
 
 	totallums /= 12 // 4 corners, each with 3 channels, get the average.
+#endif
 	totallums = (totallums - minlum) / (maxlum - minlum)
 
 	return CLAMP01(totallums)
@@ -82,6 +94,9 @@
 		old_area.alert_holder.remove_turf(src)
 	if (new_area.alert_holder)
 		new_area.alert_holder.add_turf(src)
+		
+	old_area.on_turf_removed(src)
+	new_area.on_turf_added(src)
 
 /turf/proc/get_corners()
 	if (has_opaque_atom)

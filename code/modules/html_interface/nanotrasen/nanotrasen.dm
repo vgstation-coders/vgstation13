@@ -43,6 +43,17 @@ The client is optional and may be a /mob, /client or /html_interface_client obje
 	send_asset(client, "uiBgcenter.png")
 	send_asset(client, "nanotrasen.css")
 
+	// The title bar uses NanoUI's uiTitleFluff.png and the painting canvas
+	// loads NanoUI's shared.css (with the two images it references). NanoUI
+	// sends those only with its own windows.
+	var/datum/tg_asset/nanoui/nano_assets = get_tg_asset_datum(/datum/tg_asset/nanoui)
+	nano_assets.send_common_files(client, list(
+		"uiTitleFluff.png",
+		"shared.css",
+		"uiMaskBackground.png",
+		"uiNoticeBackground.jpg",
+	))
+
 /datum/html_interface/nanotrasen/createWindow(datum/html_interface_client/hclient)
 	. = ..() // we want the default window
 

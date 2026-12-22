@@ -40,6 +40,12 @@
 /obj/item/weapon/gun/akimbo/attack_self(mob/user)
 	Break(user)
 
+//Without this, gun/attack() pistol-whips any mob within reach instead of shooting it, since afterattack() never fires on adjacent targets.
+/obj/item/weapon/gun/akimbo/can_discharge()
+	if(!wielded || !left || !right)
+		return 0
+	return left.can_discharge() || right.can_discharge()
+
 /obj/item/weapon/gun/akimbo/Fire(atom/target, mob/living/user, params, reflex = 0, struggle = 0, var/use_shooter_turf = FALSE)
 	if(!(left.Fire(target,user,params,reflex,struggle,use_shooter_turf)) || !(right.Fire(target,user,params,reflex,struggle,use_shooter_turf)))
 		Break(user)

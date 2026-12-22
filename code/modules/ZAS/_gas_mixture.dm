@@ -526,15 +526,74 @@ var/static/list/sharing_lookup_table = list(0.30, 0.40, 0.48, 0.54, 0.60, 0.66)
 	allow_reactions = FALSE
 
 
-// This currently gets called in reaction_tick(). In the future, however, many reactions should be moved to an alternative event-based system
-// so that the reaction_is_possible is only checked on certain events (i.e. a certain gas type goes above or below 0, which are most reactions as
-// most reactions only care whether a gas exists or not).
+// Rebuilds possible_reactions from scratch. Called by reaction_tick() on every tick.
 /datum/gas_mixture/proc/cache_reactions()
+	possible_reactions.Cut()
 	if(allow_reactions)
-		possible_reactions.Cut()
 		for(var/datum/gas_reaction/reaction in XGM.reactions)
 			if(reaction.reaction_is_possible(src))
 				possible_reactions += reaction
+
+// Scales independent groups of reactions separately. Two reactions that share a reactant are treated as
+// interfering and scaled together; reactions that do not share any reactant are left alone.
+/datum/gas_mixture/proc/scale_reaction_requests(list/reaction_to_requested, list/reactions)
+	if(reactions.len <= 1)
+		return
+
+	var/list/assigned = list()
+	var/list/groups = list()
+
+	for(var/datum/gas_reaction/reaction in reactions)
+		if(assigned[reaction])
+			continue
+
+		var/list/group = list(reaction)
+		assigned[reaction] = TRUE
+		var/grew = TRUE
+		while(grew)
+			grew = FALSE
+			var/list/group_gases = list()
+			for(var/datum/gas_reaction/member in group)
+				var/list/member_requested = reaction_to_requested[member]
+				for(var/gas_ID in member_requested)
+					if(member_requested[gas_ID] > 0)
+						group_gases[gas_ID] = TRUE
+
+			for(var/datum/gas_reaction/other in reactions)
+				if(assigned[other])
+					continue
+				var/list/other_requested = reaction_to_requested[other]
+				for(var/gas_ID in other_requested)
+					if(other_requested[gas_ID] > 0 && group_gases[gas_ID])
+						group += other
+						assigned[other] = TRUE
+						grew = TRUE
+						break
+
+		groups += list(group)
+
+	for(var/list/group in groups)
+		if(group.len <= 1)
+			continue
+
+		var/list/total_requested = list()
+		for(var/datum/gas_reaction/reaction in group)
+			var/list/requested = reaction_to_requested[reaction]
+			for(var/gas_ID in requested)
+				if(requested[gas_ID] > 0)
+					total_requested[gas_ID] += requested[gas_ID]
+
+		var/worst_ratio = 1.0
+		for(var/gas_ID in total_requested)
+			var/environment_amount = gas[gas_ID]
+			if(environment_amount > 0)
+				worst_ratio = max(worst_ratio, total_requested[gas_ID] / environment_amount)
+
+		if(worst_ratio > 1.0)
+			for(var/datum/gas_reaction/reaction in group)
+				var/list/requested = reaction_to_requested[reaction]
+				for(var/gas_ID in requested)
+					requested[gas_ID] /= worst_ratio
 
 // Ticks all reactions once. Returns true if any reactions were performed, otherwise false.
 /datum/gas_mixture/proc/reaction_tick()
@@ -544,29 +603,8 @@ var/static/list/sharing_lookup_table = list(0.30, 0.40, 0.48, 0.54, 0.60, 0.66)
 		// First, grab the amount of reagents each reaction wants to use.
 		for(var/datum/gas_reaction/reaction in possible_reactions)
 			reaction_to_requested[reaction] = reaction.reaction_amounts_requested(src)
-		// Calculate the sum of all requested reagents and see if that's more gas than the environment has (i.e. two reactions are both requesting 80%
-		// of the oxygen, which sums up to 160%). Then we divide all reaction amounts by the worst offender so that at most 100% of a gas is used.
-		// Only need to do this if there's more than one reaction though (since a reaction SHOULDN'T be trying to use 150% of oxygen in a room)
 
-		// TODO: reactions should be grouped into interfering sections, i.e. if we have two oxygen reactions requesting 200% of oxygen it will reduce ALL
-		// reactions in half, even if the other reactions don't touch oxygen at all.
-		if(possible_reactions.len > 1)
-			var/list/total_requested = list()
-			for(var/datum/gas_reaction/reaction in reaction_to_requested)
-				var/list/requested = reaction_to_requested[reaction]
-				for(var/gas_ID in requested)
-					total_requested[gas_ID] += requested[gas_ID]
-
-			var/worst_ratio = 1.0
-			for(var/gas_ID in total_requested)
-				var/environment_amount = gas[gas_ID]
-				worst_ratio = max(worst_ratio, total_requested[gas_ID] / environment_amount)
-
-			if(worst_ratio > 1.0)
-				for(var/datum/gas_reaction/reaction in reaction_to_requested)
-					var/list/requested = reaction_to_requested[reaction]
-					for(var/gas_ID in requested)
-						requested[gas_ID] /= worst_ratio
+		scale_reaction_requests(reaction_to_requested, possible_reactions)
 
 		// Now actually perform the reactions.
 		for(var/datum/gas_reaction/reaction in reaction_to_requested)

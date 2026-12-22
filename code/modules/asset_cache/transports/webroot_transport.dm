@@ -53,7 +53,7 @@
 
 
 /// webroot asset sending - does nothing unless passed legacy assets
-/datum/asset_transport/webroot/send_assets(client/client, list/asset_list)
+/datum/asset_transport/webroot/send_assets(client/client, list/asset_list, silent = FALSE)
 	. = FALSE
 	var/list/legacy_assets = list()
 	if (!islist(asset_list))
@@ -68,7 +68,7 @@
 		if (ACI.legacy)
 			legacy_assets[asset_name] = ACI
 	if (length(legacy_assets))
-		. = ..(client, legacy_assets)
+		. = ..(client, legacy_assets, silent)
 
 
 /// webroot slow asset sending - does nothing.

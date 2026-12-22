@@ -37,6 +37,8 @@
 	var/zAdditionalStationZlevel = 0 // 0 because surely nothing will ever go to Z 0, right? why not null? because nullspace
 
 	var/skip_hobo_shack = FALSE // if true, skips hobo shack generation. set to TRUE if you want to map your own custom one for the map.
+	var/skip_fixedvault_generation = FALSE // if true, skips generic fixed vault generation, map-wide. load_custom_fixedvaults still load. If you're just testing things out, change config.txt instead.
+	var/skip_vault_generation = FALSE // if true, skips random vault and asteroid secret generation, map-wide. If you're just testing things out, change config.txt instead.
 
 	//Holomap offsets
 	var/list/holomap_offset_x = list()
@@ -45,7 +47,7 @@
 	//List for traitor items which are not in the map
 	var/list/unavailable_items
 
-	//nanoui stuff
+	//tracker map config
 	var/map_dir = ""
 	//buildmode reset
 	var/file_dir = ""
@@ -69,10 +71,15 @@
 	var/list/event_whitelist = list()
 
 	var/datum/shuttle/ship_shuttle = null //Reference to "the ship" for map-specific features (events, etc). Set by map-specific init code.
+	var/overmap_type = /datum/overmap/station // A /datum/overmap subtype to chart this map's sector; null for no overmap. See code/modules/overmap.
+	var/overmap_station_sprite = null // The station's star map sprite in icons/ui/overmap/overmap.dmi, if it isn't the one its level gives
+	var/has_sector_modifier = FALSE //If TRUE, one sector modifier is rolled each round. See code/datums/sector_modifier.dm
 
 	//Map elements that should be loaded together with this map. Stuff like the holodeck areas, etc.
 	var/list/load_map_elements = list()
 	var/list/load_custom_fixedvaults = list() //don't use this
+	//Shuttles loaded from their own DMM into their own parking vLevel after fixedvaults. Entries are /datum/map_element/shuttle paths or instances.
+	var/list/load_shuttles = list()
 	var/center_x = 226
 	var/center_y = 254
 
@@ -82,6 +89,7 @@
 	var/broken_lights = TRUE //broken lights roundstart
 	var/can_have_robots = TRUE
 	var/planet_size = 0 // If set, overrides planet allocation size for this map
+	var/planet_residents_ignore_population = FALSE // If TRUE, ghosts can become planet residents regardless of player count (exploration maps)
 
 	var/list/daynight_z_lvls = list() //Z-levels that participate in the day/night cycle
 
@@ -186,7 +194,7 @@
 	return new_vz
 
 /datum/map/proc/addTransitVLevel(datum/shuttle/shuttle, var/system = FALSE)
-	var/buffer = world.view
+	var/buffer = shuttle.get_transit_buffer()
 	var/list/dims = shuttle.get_size()
 	var/shuttle_width = dims[1]
 	var/shuttle_height = dims[2]
@@ -211,6 +219,7 @@
 	if(istype(ME, /datum/map_element/away_mission))
 		prefix = "Away Mission: "
 	new_vz.name = "[prefix][ME.name]"
+	new_vz.map_element = ME
 	new_vz.level_type = VZ_PROTECTED
 	new_vz.gps_allowed = FALSE
 	new_vz.teleJammed = VZ_TELEPORTATION_FORBIDDEN

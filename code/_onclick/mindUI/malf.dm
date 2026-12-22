@@ -101,7 +101,7 @@
 ////////////////////////////////////////////////////////////////////
 
 /datum/mind_ui/malf_win_panel
-	uniqueID = "Malf Left Panel"
+	uniqueID = "Malf Win Panel"
 	x = "LEFT"
 	element_types_to_spawn = list(
 //		/obj/abstract/mind_ui_element/hoverable/malf_win/overload,

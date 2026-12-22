@@ -5,6 +5,7 @@
 	name = "external"
 
 	var/datum/species/species
+	var/native_enzymes = null //unique_enzymes of the body this limb was taken from
 	var/icon_name = null
 	var/body_part = null
 	var/icon_position = 0
@@ -116,6 +117,11 @@
 	return (burn_dam + brute_dam)
 
 /datum/organ/external/proc/explode()
+	// The chest and groin cannot be lost; an EMP or sabotage cannot detach
+	// them.  A robotic head still explodes as upstream (its override ejects
+	// the brain first).
+	if(body_part == UPPER_TORSO || body_part == LOWER_TORSO)
+		return
 	if(is_peg())
 		return droplimb(1)
 
@@ -236,7 +242,7 @@
 				I.take_damage(brute / 2)
 				brute -= brute / 2
 
-	if(is_broken() && prob(40) && brute)
+	if(is_broken() && prob(40) && brute && owner.feels_pain())
 		owner.audible_scream() //Getting hit on broken and unsplinted limbs hurts
 
 	if(used_weapon)
@@ -281,7 +287,22 @@
 		burn -= bonus_burn_damage
 		if(burn > 0 || brute > 0)
 			if(!is_organic())
-				droplimb(1) //Non-organic limbs just drop off with no further complications
+				if(body_part == UPPER_TORSO || body_part == LOWER_TORSO)
+					// A robotic core cannot drop; spread the excess like an
+					// organic core instead of discarding it.
+					if(spread_damage)
+						var/list/datum/organ/external/possible_points = list()
+						if(parent)
+							possible_points += parent
+						if(children)
+							possible_points += children
+						if(forbidden_limbs.len)
+							possible_points -= forbidden_limbs
+						if(possible_points.len)
+							var/datum/organ/external/target = pick(possible_points)
+							target.take_damage(brute, burn, sharp, edge, used_weapon, forbidden_limbs + src, no_damage_modifier = no_damage_modifier)
+				else
+					droplimb(1) //Non-organic limbs just drop off with no further complications
 			else
 				if(spread_damage)
 					//List organs we can pass it to
@@ -809,10 +830,10 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 //Handles dismemberment
 //Returns the organ item
-/datum/organ/external/proc/droplimb(var/override = 0, var/no_explode = 0, var/spawn_limb = 1, var/display_message = TRUE)
+/datum/organ/external/proc/droplimb(var/override = 0, var/no_explode = 0, var/spawn_limb = 1, var/display_message = TRUE, var/skip_oil = 0)
 	if(destspawn)
 		return
-	if(body_part == (UPPER_TORSO || LOWER_TORSO)) //We can't lose either, those cannot be amputated and will cause extremely serious problems
+	if(body_part == UPPER_TORSO || body_part == LOWER_TORSO) //We can't lose either, those cannot be amputated and will cause extremely serious problems
 		return
 
 	var/datum/species/species = src.species || owner?.species
@@ -830,14 +851,14 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 			//If any organs are attached to this, attach them to the dropped organ item
 			for(var/datum/organ/external/O in children)
-				var/obj/item/organ/external/child_organ = O.droplimb(1, display_message = FALSE)
+				var/obj/item/organ/external/child_organ = O.droplimb(1, display_message = FALSE, skip_oil = TRUE)
 
 				if(istype(child_organ) && istype(organ))
 					organ.add_child(child_organ)
 		else
 			//If any organs are attached to this, destroy them
 			for(var/datum/organ/external/O in children)
-				O.droplimb(1, no_explode, spawn_limb, display_message)
+				O.droplimb(1, no_explode, spawn_limb, display_message, TRUE)
 
 		for(var/implant in implants)
 			qdel(implant)
@@ -942,6 +963,11 @@ Note that amputating the affected organ does in fact remove the infection from t
 					O.removed(owner,owner)
 					O.loc = headloc
 				QDEL_NULL(organ)
+		//A robotic limb severed by any non-gib path leaves oil.  The whole-body
+		//gib pre-pass passes skip_oil, because it spawns its own robogibs and
+		//oil; recursive child drops share the parent's spill.
+		if(is_robotic() && !skip_oil)
+			new /obj/effect/decal/cleanable/blood/oil(get_turf(owner))
 	organ?.update_icon()
 	return organ
 
@@ -1064,7 +1090,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 	return
 
-/datum/organ/external/proc/robotize()
+/datum/organ/external/proc/robotize(var/recursive = TRUE)
 	src.status &= ~ORGAN_BROKEN
 	src.status &= ~ORGAN_BLEEDING
 	src.status &= ~ORGAN_SPLINTED
@@ -1074,11 +1100,14 @@ Note that amputating the affected organ does in fact remove the infection from t
 	src.status &= ~ORGAN_PEG
 	src.status &= ~ORGAN_MALFUNCTIONING
 	src.status |= ORGAN_ROBOT
+	src.status &= ~ORGAN_DEAD // a robotic part cannot be necrotic (is_usable() rejects ORGAN_DEAD)
+	src.status &= ~ORGAN_MUTATED
 	src.species = null
 	src.destspawn = 0
-	for (var/datum/organ/external/T in children)
-		if(T)
-			T.robotize()
+	if(recursive)
+		for (var/datum/organ/external/T in children)
+			if(T)
+				T.robotize()
 
 /datum/organ/external/proc/peggify()
 	src.status &= ~ORGAN_BROKEN
@@ -1120,7 +1149,21 @@ Note that amputating the affected organ does in fact remove the infection from t
 		src.fleshify()
 
 		//Transfer properties (species, damage, ...)
-		src.species = organ.species
+		//A limb going back onto the body it was taken from should keep using the
+		//owner's live species datum, so updatespeciescolor() keeps affecting it.
+		//Use the body the limb was originally taken from, not owner_dna: that one
+		//is cloned from the last body it was attached to, so a regraft would look
+		//native and lose the donor's colours.
+		src.native_enzymes = organ.native_enzymes
+		//Matching enzymes alone isn't enough: the body may have changed species
+		//since the limb came off, or the limb's species may have been replaced
+		//(viruses, dice, baleful mutate, skeletonize). Keep the snapshot then.
+		var/same_body = organ.native_enzymes && owner.dna && (organ.native_enzymes == owner.dna.unique_enzymes) \
+			&& organ.species && owner.species && (organ.species.type == owner.species.type)
+		if(same_body)
+			src.species = null
+		else
+			src.species = organ.species
 		src.cancer_stage = organ.cancer_stage
 		src.wounds = organ.wounds
 		src.status = organ.status
@@ -1169,6 +1212,9 @@ Note that amputating the affected organ does in fact remove the infection from t
 	else
 		throw EXCEPTION("Bad item passed to attach(): '[I]'")
 
+	if(istype(I, /obj/item/robot_parts))
+		var/obj/item/robot_parts/part = I
+		part.drop_part_contents(owner.loc)
 	qdel(I)
 
 	owner.handle_organs(1)
@@ -1760,7 +1806,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 	owner.update_hair()
 
-/datum/organ/external/head/droplimb(override, no_explode, spawn_limb, display_message)
+/datum/organ/external/head/droplimb(override, no_explode, spawn_limb, display_message, skip_oil)
 	. = ..()
 	owner.update_hair(1)
 	return .
@@ -1774,6 +1820,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 	var/datum/organ/internal/organ_data //Harvestable organs
 	var/list/datum/organ/internal/internal_organs //Actual organs (for surgery)
 	var/datum/dna/owner_dna
+	var/native_enzymes = null //unique_enzymes of the body this limb was taken from
 	var/part = "organ"
 
 	//This variable stores "butchering products" - objects of type "/datum/butchering_product" (see  code/datums/helper_datums/butchering.dm)
@@ -1813,16 +1860,30 @@ Note that amputating the affected organ does in fact remove the infection from t
 			blood_DNA = list()
 		blood_DNA[H.dna.unique_enzymes] = H.dna.b_type
 
-	src.species = source.species || H.species
-	cancer_stage = source.cancer_stage
-	wounds = source.wounds.Copy()
-	burn_dam = source.burn_dam
-	brute_dam = source.brute_dam
-	if(!isnull(source.internal_organs)) //DM throws an error since Copy() can't run on a null object; some limbs don't have this var currently
-		internal_organs = source.internal_organs.Copy()
+	var/datum/species/organ_species = source?.species || H.species
+	if(organ_species)
+		//Snapshot the species datum: the donor mob deletes its own species
+		//datum on Destroy(), which would otherwise turn this limb into a
+		//plain body-species limb later on.
+		src.species = organ_species.Copy()
+	//A limb still using the body's live species is native to that body; one with
+	//its own snapshot carries the body it was originally taken from, even after
+	//being attached somewhere else.
+	if(source?.species)
+		native_enzymes = source.native_enzymes
+	else if(H.dna)
+		native_enzymes = H.dna.unique_enzymes
+	//Limbs that never were part of the body (like the extra arms Polymelia drops) have no source organ
+	if(source)
+		cancer_stage = source.cancer_stage
+		wounds = source.wounds.Copy()
+		burn_dam = source.burn_dam
+		brute_dam = source.brute_dam
+		if(!isnull(source.internal_organs)) //DM throws an error since Copy() can't run on a null object; some limbs don't have this var currently
+			internal_organs = source.internal_organs.Copy()
 
-	//Copy status flags except for ORGAN_CUT_AWAY and ORGAN_DESTROYED
-	status = source.status & ~(ORGAN_CUT_AWAY | ORGAN_DESTROYED)
+		//Copy status flags except for ORGAN_CUT_AWAY and ORGAN_DESTROYED
+		status = source.status & ~(ORGAN_CUT_AWAY | ORGAN_DESTROYED)
 
 	//Forming icon for the limb
 	//Setting base icon for this mob's race

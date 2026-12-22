@@ -611,7 +611,7 @@ menu "menu"
 		can-check = true
 		group = "size"
 		saved-params = "is-checked"
-	elem "icon64"
+	elem "icon48"
 		name = "&48x48 (1.5x)"
 		command = ".winset \"mapwindow.map.icon-size=48\""
 		category = "&Display"
@@ -857,6 +857,99 @@ window "Vocal Implant IDE"
 		command = "cancel"
 		multi-line = true
 		no-command = true
+
+window "bugreport"
+	elem "bugreport"
+		type = MAIN
+		pos = 281,0
+		size = 480x430
+		anchor1 = none
+		anchor2 = none
+		is-visible = false
+		saved-params = "pos;size;is-minimized;is-maximized"
+		title = "Bug Report"
+		statusbar = false
+		can-minimize = false
+	elem "bugreport_title_label"
+		type = LABEL
+		pos = 8,6
+		size = 464x18
+		anchor1 = 0,0
+		anchor2 = 100,0
+		saved-params = ""
+		text = "Title"
+		align = left
+	elem "bugreport_title"
+		type = INPUT
+		pos = 8,24
+		size = 464x24
+		anchor1 = 0,0
+		anchor2 = 100,0
+		saved-params = ""
+		no-command = true
+	elem "bugreport_details_label"
+		type = LABEL
+		pos = 8,54
+		size = 464x18
+		anchor1 = 0,0
+		anchor2 = 100,0
+		saved-params = ""
+		text = "What happened, and what should have happened?"
+		align = left
+	elem "bugreport_details"
+		type = INPUT
+		pos = 8,72
+		size = 464x180
+		anchor1 = 0,0
+		anchor2 = 100,60
+		saved-params = ""
+		multi-line = true
+		no-command = true
+	elem "bugreport_steps_label"
+		type = LABEL
+		pos = 8,258
+		size = 464x18
+		anchor1 = 0,60
+		anchor2 = 100,60
+		saved-params = ""
+		text = "How can we make it happen again? (optional)"
+		align = left
+	elem "bugreport_steps"
+		type = INPUT
+		pos = 8,276
+		size = 464x90
+		anchor1 = 0,60
+		anchor2 = 100,100
+		saved-params = ""
+		multi-line = true
+		no-command = true
+	elem "bugreport_note"
+		type = LABEL
+		pos = 8,370
+		size = 464x18
+		anchor1 = 0,100
+		anchor2 = 100,100
+		saved-params = ""
+		text = "Public on GitHub, with your key. Abuse means a ban."
+		align = left
+	elem "bugreport_send"
+		type = BUTTON
+		pos = 8,394
+		size = 80x26
+		anchor1 = 0,100
+		anchor2 = 0,100
+		saved-params = "is-checked"
+		text = "Send"
+		command = "Send-Bug-Report"
+	elem "bugreport_clear"
+		type = BUTTON
+		pos = 96,394
+		size = 80x26
+		anchor1 = 0,100
+		anchor2 = 0,100
+		saved-params = "is-checked"
+		text = "Clear"
+		command = "Clear-Bug-Report"
 
 window "mainwindow"
 	elem "mainwindow"

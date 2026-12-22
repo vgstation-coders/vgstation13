@@ -1958,7 +1958,7 @@
 /turf/unsimulated/floor/evil/breathing,
 /area/awaymission/hive)
 "hz" = (
-/obj/structure/fence,
+/obj/structure/fence/west,
 /turf/unsimulated/floor/evil,
 /area/awaymission/hive)
 "hA" = (
@@ -2276,6 +2276,10 @@
 /turf/simulated/floor/shuttle{
 	icon_state = "floor3"
 	},
+/area/awaymission/hive)
+"Zv" = (
+/obj/structure/fence/door/secure/inverted/east,
+/turf/unsimulated/floor/evil/breathing,
 /area/awaymission/hive)
 
 (1,1,1) = {"
@@ -3480,10 +3484,10 @@ ab
 ab
 aq
 ab
-gs
+Zv
 ab
 ab
-gs
+Zv
 ab
 ar
 ab

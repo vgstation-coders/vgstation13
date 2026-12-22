@@ -2,7 +2,19 @@
 #define UTF_LIMIT (1 << 20) + (1 << 16) - 1
 #define string2charlist(string) (splittext(string, regex("(.)")) - splittext(string, ""))
 
-#define PREVENT_CHARACTER_TRIM_LOSS(length) (length + 1)
+#define PREVENT_CHARACTER_TRIM_LOSS(length) ((length) ? (length) + 1 : 0) // 0 is no limit
+
+/**
+ * Escape text for a single-quoted HTML attribute, deterministically.
+ *
+ * html_encode() is not usable for this: BYOND does not document whether it
+ * re-escapes text that already looks like an entity, and the quote handling
+ * differs between versions. Escaping in this fixed order (ampersand first)
+ * decodes back to the exact original text, literal entity sequences included.
+ *
+ * @param input_text any value; null becomes an empty string
+ * @return escaped text safe inside a '...' attribute
+ */
 
 /*
  * Holds procs designed to help with filtering text

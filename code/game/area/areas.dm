@@ -432,6 +432,11 @@ var/area/space_area
 
 	if(oldArea == src)
 		return 1
+	//Outdoor areas start weather sound loops in their own Entered(). Stop them here for anything that left the outdoors,
+	//because forceMove() never calls the old area's Exited().
+	if(isopensurface(oldArea) && !isopensurface(src) && (isliving(Obj) || Obj.contents.len))
+		for(var/mob/living/L in recursive_type_check(Obj, /mob/living))
+			L.update_weather_sounds(TRUE)
 	if(project_shadows)
 		Obj.update_shadow()
 	else if(istype(oldArea) && oldArea.project_shadows)
@@ -565,7 +570,15 @@ var/area/space_area
 			AM.change_area(old_area,src)
 
 var/list/ignored_keys = list("loc", "locs", "parent_type", "vars", "verbs", "type", "x", "y", "z", "group", "contents", "air", "zone", "light", "underlays", "lighting_overlay", "corners", "affecting_lights", "has_opaque_atom", "lighting_corners_initialised", "light_sources")
-var/list/moved_landmarks = list(latejoin, wizardstart) //Landmarks that are moved by move_area_to and move_contents_to
+var/list/moved_landmarks = list(latejoin, wizardstart) //Landmarks that are moved by shuttle moves and move_contents_to
+
+// A shuttle moved: the landmarks on its turfs go with them, like the arrivals shuttle's latejoin spawns
+/proc/shuttle_moved_landmarks(datum/shuttle_move/move)
+	for(var/list/L in moved_landmarks)
+		for(var/i in 1 to L.len)
+			var/turf/T = L[i]
+			if(isturf(T) && move.turfs[T])
+				L[i] = move.turfs[T]
 
 /area/proc/move_contents_to(var/area/A, var/turftoleave=null, var/direction = null)
 	//Takes: Area. Optional: turf type to leave behind.

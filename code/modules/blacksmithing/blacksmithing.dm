@@ -146,7 +146,9 @@
 			qdel(src)
 			return
 	if(istype(A,/obj/item/weapon/hammer))
-		strikes += round(max(1, round(A.quality/2, 1)) * A.material_type.brunt_damage_mod)
+		// Mapped-in hammers have no material until they are forged
+		var/brunt_mod = A.material_type ? A.material_type.brunt_damage_mod : 1
+		strikes += round(max(1, round(A.quality/2, 1)) * brunt_mod)
 	else if(istype(A,/obj/item/weapon/storage/toolbox))
 		strikes+=0.25
 	if(!readytoquench && strikes >= strikes_required)

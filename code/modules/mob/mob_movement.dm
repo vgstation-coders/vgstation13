@@ -32,11 +32,11 @@
 /client/proc/treat_hotkeys(var/keypress)
 	keypress = turn(keypress, dir)
 	var/mob/living/silicon/pai/pai_override = null
-	var/obj/pai_container = null
+	var/atom/movable/pai_container = null
 	if(ispAI(usr))
 		var/mob/living/silicon/pai/P = usr
 		if(!P.incapacitated())
-			if(istype(P.card.loc, /obj))
+			if(istype(P.card.loc, /atom/movable))
 				pai_container = P.card.loc
 				if(pai_container.integratedpai == P.card)
 					pai_override = P

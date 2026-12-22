@@ -164,6 +164,7 @@ var/global/list/damage_icon_parts = list()
 /mob/living/carbon/human/proc/update_body(update_icons = TRUE)
 	if(monkeyizing)
 		return
+	sanitize_fbp_mutations()
 
 	var/husk_color_mod = rgb(96,88,80)
 	var/hulk_color_mod = rgb(48,224,40)
@@ -336,11 +337,14 @@ var/global/list/damage_icon_parts = list()
 	if(my_appearance.h_style && !(check_hidden_flags(get_clothing_items(), HIDEHEADHAIR, force_check = TRUE))) //If the hair is hidden, don't draw it
 		var/datum/sprite_accessory/hair_style = hair_styles_list[my_appearance.h_style]
 		if((hair_style) && (species.name in hair_style.species_allowed))
-			if(isvox(src))
-				if(my_appearance.r_hair > 7)
-					my_appearance.r_hair = rand(1,7)
-			var/mutable_appearance/hair_overlay = mutable_appearance(hair_style.icon, "[hair_style.icon_state][isvox(src) ? "_[my_appearance.r_hair]" : ""]_[hair_suffix]", -HAIR_LAYER)
-			if(hair_style.do_colouration)
+			var/hair_uses_sprite = species.hair_color_uses_sprite()
+			if(hair_uses_sprite)
+				var/list/hair_color = species.sanitize_hair_color(list(my_appearance.r_hair, my_appearance.g_hair, my_appearance.b_hair))
+				my_appearance.r_hair = hair_color[1]
+				my_appearance.g_hair = hair_color[2]
+				my_appearance.b_hair = hair_color[3]
+			var/mutable_appearance/hair_overlay = mutable_appearance(hair_style.icon, "[hair_style.icon_state][hair_uses_sprite ? "_[my_appearance.r_hair]" : ""]_[hair_suffix]", -HAIR_LAYER)
+			if(hair_style.do_colouration && !hair_uses_sprite)
 				hair_overlay.color = COLOR_MATRIX_ADD(rgb(my_appearance.r_hair, my_appearance.g_hair, my_appearance.b_hair))
 			if(hair_style.additional_accessories)
 				hair_overlay.overlays += mutable_appearance(hair_style.icon, "[hair_style.icon_state]_acc", -HAIR_LAYER)
@@ -355,6 +359,7 @@ var/global/list/damage_icon_parts = list()
 /mob/living/carbon/human/update_mutations(update_icons = TRUE)
 	if(monkeyizing)
 		return
+	sanitize_fbp_mutations()
 	var/fat
 	if(M_FAT in mutations)
 		fat = "fat"

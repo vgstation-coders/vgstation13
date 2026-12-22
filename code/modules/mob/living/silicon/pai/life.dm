@@ -7,9 +7,10 @@
 
 	handle_regular_status_updates()
 	regular_hud_updates()
+	check_camera_view()
 
 	if(silence_time)
-		if(world.timeofday >= silence_time)
+		if(world.time >= silence_time)
 			silence_time = null
 			to_chat(src, "<font color=green>Communication circuit reinitialized. Speech and messaging functionality restored.</font>")
 

@@ -62,6 +62,10 @@
 	hud_list[HEALTH_HUD]      = new/image/hud('icons/mob/hud.dmi', src, "hudhealth100")
 	..()
 
+// Every martian body knows Martian from New(); the player's own languages are the rest.
+/mob/living/carbon/complex/martian/innate_languages()
+	return list(all_languages[LANGUAGE_MARTIAN])
+
 /mob/living/carbon/complex/martian/Destroy()
 	head = null
 

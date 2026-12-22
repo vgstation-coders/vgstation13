@@ -1,0 +1,21 @@
+# Problems test_tiny is known to have on OpenDream. tools/ci/opendream_map_test.py explains this file.
+Runtime in code/modules/randomMaps/transit.dm: Cannot get index 1 of null
+Runtime in maps/_map.dm: Cannot get index 1 of null
+
+# OpenDream doesn't delete a z-level when world.maxz goes down, so raising it again fails with "Map with id N
+# already exists". The vLevel then isn't made, and the null runtimes and failed tests below follow from that.
+# vgstation-coders/OpenDream#34 fixes it, along with what fails shuttle_round_trip (an area as loc, and a turf's
+# area showing in its overlays).
+Runtime in maps/_map.dm: Map with id 2 already exists
+Runtime in code/modules/randomMaps/shuttle_loader.dm: Cannot assign field "level_type" on null
+Runtime in code/modules/randomMaps/transit.dm: Cannot assign field "name" on null
+Runtime in code/modules/unit_tests/radio_vlevels.dm: Cannot dereference proc "get_virtual_z" from null
+Runtime in code/modules/unit_tests/radio_vlevels.dm: Cannot get field "x_min" from null
+Runtime in code/modules/unit_tests/radio_vlevels.dm: Cannot get field "z" from null
+UNIT TEST FAIL: /datum/unit_test/radio_vlevels/broadcast_reaches
+UNIT TEST FAIL: /datum/unit_test/radio_vlevels/duplicate_signal_keeps_coverage
+UNIT TEST FAIL: /datum/unit_test/radio_vlevels/radios_hear_only_covered_vlevels
+UNIT TEST FAIL: /datum/unit_test/radio_vlevels/relay_coverage
+UNIT TEST FAIL: /datum/unit_test/shuttle_landing_conflict
+UNIT TEST FAIL: /datum/unit_test/shuttles/load_all
+UNIT TEST FAIL: /datum/unit_test/shuttle_round_trip

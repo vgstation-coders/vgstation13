@@ -1,0 +1,636 @@
+#!/usr/bin/env python3
+"""Builds a new release when vgstation-coders/OpenDream or vgstation13 has new commits, and stages it.
+Run by cron every 15 minutes, or by hand with 'odctl update'.
+
+  od-update [--force]   --force rebuilds the engine and game even when the release exists or was marked bad.
+
+A release is releases/od<sha>-vg<sha>/ holding:
+  engine -> engines/<OpenDream sha>/ (server/ and compiler/, built once per OpenDream commit)
+  game/   the vgstation13 tree at that commit, compiled to vgstation13.json by that engine's DMCompiler, and the
+          other maps compiled for the map vote, as maps/voting/<map>/vgstation13.dmb
+A current release without those maps (built by an earlier version, or with BUILD_VOTE_MAPS=0) gets them added.
+The staged release goes live the next time the server starts. od-supervise sees it: if nobody is playing it
+restarts the server right away; otherwise it tells vgstation13 an update is waiting and restarts at round end.
+"""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import odlib  # noqa: E402
+from odlib import log  # noqa: E402
+
+
+# How long to wait for state/update.lock before concluding another update is running.
+LOCK_WAIT = 30
+
+# With less free disk space than this, no more maps are compiled for the map vote: the game's saves come first.
+VOTE_MAPS_MIN_FREE = 2 << 30
+
+
+class BuildFailed(Exception):
+    pass
+
+
+class Tee:
+    """Writes to a stream and a log file, for the build log."""
+
+    def __init__(self, stream, logfile):
+        self.stream, self.logfile = stream, logfile
+
+    def write(self, text):
+        self.stream.write(text)
+        self.logfile.write(text)
+        return len(text)
+
+    def flush(self):
+        self.stream.flush()
+        self.logfile.flush()
+
+
+def run(args, cwd=None, check=True):
+    """Runs a command, passing its output through sys.stdout (and so into the build log once that's open).
+    Returns its exit status; raises BuildFailed if check and it fails."""
+    sys.stdout.flush()
+    proc = subprocess.Popen(args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT)
+    for line in proc.stdout:
+        sys.stdout.write(line.decode("utf-8", "replace"))
+    sys.stdout.flush()
+    status = proc.wait()
+    if check and status != 0:
+        raise BuildFailed(f"{' '.join(args[:3])} exited with {status}")
+    return status
+
+
+def output(args, cwd=None):
+    """Runs a command and returns its stdout, stripped. Raises CalledProcessError if it fails."""
+    return subprocess.run(args, cwd=cwd, check=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          text=True).stdout.strip()
+
+
+def git(directory, *args, check=True):
+    return run(["git", "-C", directory, *args], check=check)
+
+
+def fetch_head(directory, repo, branch):
+    """Clones or shallow-fetches the branch tip and returns its sha."""
+    if not os.path.isdir(os.path.join(directory, ".git")):
+        run(["git", "clone", "--quiet", "--depth", "1", "--branch", branch, repo, directory])
+        return output(["git", "-C", directory, "rev-parse", "HEAD"])
+    git(directory, "remote", "set-url", "origin", repo)
+    git(directory, "fetch", "--quiet", "--depth", "1", "origin", branch)
+    return output(["git", "-C", directory, "rev-parse", "FETCH_HEAD"])
+
+
+def commits_of(release):
+    """The od<sha>-vg<sha> part of a release's name."""
+    return re.sub(r"-r\d+$", "", os.path.basename(release)) if release else None
+
+
+def bad_release_entry(commits):
+    """The last line of state/bad_releases that marks these commits bad, or None."""
+    entry = None
+    try:
+        with open(odlib.state_path("bad_releases")) as f:
+            for line in f:
+                if re.match(rf"^{re.escape(commits)}(-r\d+)? ", line):
+                    entry = line.rstrip("\n")
+    except OSError:
+        pass
+    return entry
+
+
+def count_failed_build(commits):
+    """Counts one more failed build of these commits in state/failed_builds ("<commits> <count>"), starting
+    again from 1 when the last failure was of other commits. Returns the count."""
+    last, _, count = odlib.read_state("failed_builds").partition(" ")
+    count = int(count) + 1 if last == commits and count.isdigit() else 1
+    odlib.write_state("failed_builds", f"{commits} {count}\n")
+    return count
+
+
+def read_dependencies(path):
+    """Reads the KEY=value settings (BYOND_MAJOR, BYOND_MINOR, RUST_G_VERSION, ...) vgstation13 pins in
+    dependencies.sh."""
+    values = {}
+    with open(path) as f:
+        for line in f:
+            m = re.match(r"""^\s*(?:export\s+)?([A-Za-z_]\w*)=["']?([^"'\s#]*)""", line)
+            if m:
+                values[m.group(1)] = m.group(2)
+    return values
+
+
+def rust_g_loads(path):
+    """Whether the library loads here. Checked in a separate process, so a bad library can't take this one
+    down."""
+    return subprocess.run([sys.executable, "-c", "import ctypes, sys; ctypes.CDLL(sys.argv[1])", path],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def build_rust_g(version, target):
+    """Builds rust_g from source the way its release CI builds it, which needs cargo (rustup) and a C
+    toolchain. Returns whether target now holds a library that loads."""
+    src = os.path.join(odlib.SRC_DIR, "rust-g")
+    cargo = os.environ.get("CARGO") or os.path.expanduser("~/.cargo/bin/cargo")
+    if not os.access(cargo, os.X_OK) or not shutil.which("cc"):
+        print(f"Can't build rust_g from source: it needs cargo ({cargo}) and a C compiler (cc).")
+        return False
+    if not os.path.isdir(os.path.join(src, ".git")):
+        if run(["git", "clone", "--quiet", "--depth", "1", "--branch", version,
+                "https://github.com/tgstation/rust-g.git", src], check=False):
+            return False
+    elif (git(src, "fetch", "--quiet", "--depth", "1", "origin", "tag", version, check=False)
+          or git(src, "checkout", "--quiet", "--force", version, check=False)):
+        return False
+    if run([cargo, "build", "--locked", "--release", "--features", "allow_non_32bit"], cwd=src, check=False):
+        return False
+    tmp = target + ".tmp"
+    shutil.copy2(os.path.join(src, "target", "release", "librust_g.so"), tmp)
+    if not rust_g_loads(tmp):
+        print("The rust_g built from source doesn't load either.")
+        return False
+    os.replace(tmp, target)
+    # The library is cached per version; the build tree (well over a gigabyte) isn't needed again.
+    shutil.rmtree(os.path.join(src, "target"), ignore_errors=True)
+    return True
+
+
+def download(url, target):
+    tmp = target + ".tmp"
+    with urllib.request.urlopen(url, timeout=120) as response, open(tmp, "wb") as f:
+        shutil.copyfileobj(response, f)
+    os.replace(tmp, target)
+
+
+def provide_rust_g(version, game, name, build_log):
+    """Puts the 64-bit rust_g into the game directory, where vgstation13 loads it from when built with
+    OpenDream. The prebuilt release library needs a recent glibc (2.39 for 7.1.0); when it can't load here,
+    rust_g is built from source."""
+    cached = os.path.join(odlib.CACHE_DIR, "rust_g", version, "librust_g64.so")
+    prebuilt = cached + ".prebuilt"
+    # A cached library that no longer loads (say, from before this system was checked) is dropped.
+    if os.path.isfile(cached) and not rust_g_loads(cached):
+        odlib.remove(cached)
+    if not os.path.isfile(cached):
+        os.makedirs(os.path.dirname(cached), exist_ok=True)
+        if not os.path.isfile(prebuilt):
+            # A failed download is the network, not the commits: OSError, so the next run tries again.
+            try:
+                download(f"https://github.com/tgstation/rust-g/releases/download/{version}/librust_g64.so", prebuilt)
+            except OSError as e:
+                raise OSError(f"could not download rust_g {version} ({e})") from e
+        if rust_g_loads(prebuilt):
+            shutil.copy2(prebuilt, cached)
+        else:
+            print(f"=== The prebuilt rust_g {version} doesn't load on this system; building it from source")
+            try:
+                build_rust_g(version, cached)
+            except OSError as e:
+                print(f"Building rust_g failed: {e}")
+    if os.path.isfile(cached):
+        shutil.copy2(cached, os.path.join(game, "librust_g64.so"))
+    else:
+        # The game still runs, but everything that calls rust_g (sprite sheets, logging, http, ...) fails.
+        shutil.copy2(prebuilt, os.path.join(game, "librust_g64.so"))
+        log(f"WARNING: rust_g {version} can't load on this system and couldn't be built; {name} uses it anyway. "
+            f"See {build_log}")
+
+
+def build_engine(od_src, od_sha, engine):
+    """Builds DMCompiler and OpenDreamServer for this OpenDream commit into engine/."""
+    print(f"=== Building OpenDream {od_sha}")
+    git(od_src, "checkout", "--quiet", "--force", od_sha)
+    git(od_src, "submodule", "sync", "--quiet", "--recursive")
+    if git(od_src, "submodule", "update", "--init", "--recursive", "--depth", "1", "--force", check=False):
+        raise BuildFailed("submodule update failed")
+    tmp = engine + ".tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp)
+    # Package the server the way vgstation-coders/OpenDream builds its releases (its build-test.yml): a
+    # standalone server with its Resources, plus Content.Client.zip so the SS14 launcher can download the
+    # client from it (hybrid ACZ).
+    package = os.path.join(tmp, "package")
+    if (run(["dotnet", "build", "OpenDreamPackageTool", "--configuration", "Release", "-nologo", "-clp:ErrorsOnly"],
+            cwd=od_src, check=False)
+            or run(["dotnet", "run", "--project", "OpenDreamPackageTool", "--no-build", "--configuration", "Release",
+                    "--", "--server", "--hybrid-acz", "--configuration", "Release", "--platform", "linux-x64",
+                    "--output", package], cwd=od_src, check=False)):
+        raise BuildFailed("packaging OpenDreamServer failed")
+    os.replace(os.path.join(package, "OpenDreamServer_linux-x64"), os.path.join(tmp, "server"))
+    shutil.rmtree(package, ignore_errors=True)
+    if run(["dotnet", "publish", os.path.join(od_src, "DMCompiler"), "--configuration", "Release", "-nologo",
+            "-clp:ErrorsOnly", "-o", os.path.join(tmp, "compiler")], check=False):
+        raise BuildFailed("publishing DMCompiler failed")
+    if not (os.access(os.path.join(tmp, "server", "Robust.Server"), os.X_OK)
+            and os.path.isfile(os.path.join(tmp, "server", "Content.Client.zip"))):
+        raise BuildFailed("the server package is missing Robust.Server or Content.Client.zip")
+    odlib.touch(os.path.join(tmp, ".ready"))
+    shutil.rmtree(engine, ignore_errors=True)
+    os.replace(tmp, engine)
+
+
+def extract_commit(repo, sha, target):
+    """Writes the tree of a commit into target (like git archive | tar -x)."""
+    proc = subprocess.Popen(["git", "-C", repo, "archive", sha], stdout=subprocess.PIPE)
+    extracted = False
+    try:
+        with tarfile.open(fileobj=proc.stdout, mode="r|") as archive:
+            if hasattr(tarfile, "data_filter"):
+                archive.extractall(target, filter="tar")
+            else:
+                archive.extractall(target)
+        extracted = True
+    except tarfile.TarError as e:
+        # An empty or cut-short stream (git archive failed): an OSError, so it's reported like other host errors.
+        raise OSError(f"git archive {sha} produced no readable archive ({e})") from e
+    finally:
+        # Never leave git behind when extracting failed partway. (After a good archive it's only writing the last
+        # padding, so it's left to finish.)
+        if not extracted and proc.poll() is None:
+            proc.kill()
+        status = proc.wait()
+        proc.stdout.close()
+    if status != 0:
+        raise OSError(f"git archive {sha} failed")
+
+
+def add_host_code(game):
+    """Compiles this host's own DM code into the game: every .dm file in shared/code, included after vgstation13's
+    own files. For things only this server should have (vgstation13 never sees them). A change there needs a new
+    build to take effect: 'odctl update --force'."""
+    code_dir = os.path.join(odlib.SHARED_DIR, "code")
+    files = sorted(f for f in os.listdir(code_dir) if f.endswith(".dm")) if os.path.isdir(code_dir) else []
+    if not files:
+        return
+    target = os.path.join(game, "zz_host_code")
+    os.makedirs(target, exist_ok=True)
+    with open(os.path.join(game, "vgstation13.dme"), "a") as dme:
+        dme.write("\n// Host code from shared/code, added by od-update\n")
+        for name in files:
+            shutil.copy2(os.path.join(code_dir, name), os.path.join(target, name))
+            dme.write(f'#include "zz_host_code\\{name}"\n')
+    print(f"=== Host code: {', '.join(files)}")
+
+
+def file_hash(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def seed_data(src, dst):
+    """Copies the files vgstation13 tracks under data/ into shared/data, the way package managers treat config
+    files: a file is copied when it's missing, and updated when the release changes it only if the shared copy
+    is still what was last copied (state/data_seeded.json records that). One the game or the host has changed
+    since is left alone, so files the game writes at runtime (data/mode.txt, persistence) are never clobbered."""
+    manifest_path = odlib.state_path("data_seeded.json")
+    try:
+        with open(manifest_path) as f:
+            seeded = json.load(f)
+        if not isinstance(seeded, dict):
+            seeded = {}
+    except (OSError, ValueError):
+        seeded = {}
+    for root, dirs, files in os.walk(src):
+        rel_root = os.path.relpath(root, src)
+        os.makedirs(os.path.join(dst, rel_root), exist_ok=True)
+        for name in files:
+            source = os.path.join(root, name)
+            target = os.path.join(dst, rel_root, name)
+            rel = os.path.normpath(os.path.join(rel_root, name))
+            if os.path.islink(source) or not os.path.isfile(source):
+                # Only seeded, as before: there's no content to compare.
+                if not os.path.lexists(target):
+                    shutil.copy2(source, target, follow_symlinks=False)
+                continue
+            new = file_hash(source)
+            if not os.path.lexists(target):
+                shutil.copy2(source, target)
+                seeded[rel] = new
+            elif os.path.isfile(target) and not os.path.islink(target):
+                shared = file_hash(target)
+                if shared == new:
+                    seeded[rel] = new
+                elif seeded.get(rel) == shared:
+                    shutil.copy2(source, target)
+                    seeded[rel] = new
+    tmp = manifest_path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(seeded, f, indent=1, sort_keys=True)
+    os.replace(tmp, manifest_path)
+
+
+def compile_args(engine, game, dme):
+    # BYOND_MAJOR and BYOND_MINOR, as pinned by vgstation13.
+    deps = read_dependencies(os.path.join(game, "dependencies.sh"))
+    return [os.path.join(engine, "compiler", "DMCompiler"), dme, "--suppress-unimplemented",
+            "--suppress-unsupported", f"--version={deps['BYOND_MAJOR']}.{deps['BYOND_MINOR']}"]
+
+
+def read_source(path):
+    with open(path, encoding="utf-8", errors="surrogateescape", newline="") as f:
+        return f.read()
+
+
+def find_vote_maps(game):
+    """[(folder in maps/voting, file in maps/)] for each map in code/datums/next_map.dm, whose names match the
+    nameLong of the map's own file."""
+    files = {}
+    for name in sorted(os.listdir(os.path.join(game, "maps"))):
+        if name.endswith(".dm"):
+            m = re.search(r'^\s*nameLong\s*=\s*"([^"]+)"', read_source(os.path.join(game, "maps", name)), re.M)
+            if m:
+                files[m.group(1)] = name
+    found = []
+    next_maps = read_source(os.path.join(game, "code", "datums", "next_map.dm"))
+    for block in re.split(r"^(?=/datum/next_map/\w+\s*$)", next_maps, flags=re.M)[1:]:
+        name = re.search(r'^\tname = "([^"]+)"', block, re.M)
+        folder = re.search(r'^\tpath = "([^"/\\.]+)"', block, re.M)
+        if not name or not folder:
+            continue
+        if name.group(1) in files:
+            found.append((folder.group(1), files[name.group(1)]))
+        else:
+            print(f"No map file has the name {name.group(1)!r}; leaving it out of the map vote")
+    return found
+
+
+def vote_maps_done(game):
+    """The file that marks a release's vote maps as done: each was built, or left out for an error or a full disk."""
+    return os.path.join(game, "maps", "voting", ".done")
+
+
+def build_vote_maps(engine, game):
+    """Compiles every map for the map vote, skipping those already there. One that fails to compile is left out
+    of the vote."""
+    dme = read_source(os.path.join(game, "vgstation13.dme"))
+    default = re.search(r'^#include "maps\\(\w[\w-]*\.dm)"[ \t]*\r?$', "".join(
+        line for line in dme.splitlines(True) if not re.search(r'"maps\\(_\w+|virtual_z)\.dm"', line)), re.M)
+    if not default:
+        print("Can't tell which map vgstation13.dme includes; not building the map vote's maps")
+    built = odlib.vote_maps(game)
+    for folder, map_file in find_vote_maps(game) if default else []:
+        if folder in built:
+            continue
+        if shutil.disk_usage(game).free < VOTE_MAPS_MIN_FREE:
+            log(f"Less than {human_size(VOTE_MAPS_MIN_FREE)} of disk space free; not building the other maps for the "
+                "map vote")
+            break
+        target = os.path.join(game, "maps", "voting", folder, odlib.VOTE_FILE)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        if map_file == default.group(1):
+            shutil.copyfile(os.path.join(game, "vgstation13.json"), target + ".new")
+        else:
+            print(f"=== Compiling {map_file} for the map vote")
+            with open(os.path.join(game, "vote_map.dme"), "w", encoding="utf-8", errors="surrogateescape",
+                      newline="") as f:
+                f.write(dme.replace(f'#include "maps\\{default.group(1)}"', f'#include "maps\\{map_file}"'))
+            output_file = os.path.join(game, "vote_map.json")
+            odlib.remove(output_file)
+            # At the lowest priority: a round may be running.
+            status = run(["nice", "-n", "19"] + compile_args(engine, game, "vote_map.dme"), cwd=game, check=False)
+            odlib.remove(os.path.join(game, "vote_map.dme"))
+            if status or not os.path.isfile(output_file):
+                log(f"{map_file} failed to compile; leaving it out of the map vote")
+                odlib.remove(output_file)
+                continue
+            os.replace(output_file, target + ".new")
+        os.replace(target + ".new", target)  # the game may look for it meanwhile
+    os.makedirs(os.path.dirname(vote_maps_done(game)), exist_ok=True)
+    odlib.touch(vote_maps_done(game))
+    print(f"=== {len(odlib.vote_maps(game))} maps ready for the map vote")
+
+
+def add_missing_vote_maps(conf, release):
+    """Builds the map vote's maps into a release that doesn't have all of them: it was built without, or this was
+    killed halfway. The server may be running it: the game only looks for them when a vote starts."""
+    if not release or not conf["BUILD_VOTE_MAPS"]:
+        return
+    game = os.path.join(release, "game")
+    if os.path.isfile(vote_maps_done(game)):
+        return
+    name = os.path.basename(release)
+    log(f"Adding the map vote's maps to {name}, log: {open_build_log(conf, name)}")
+    build_vote_maps(os.path.realpath(os.path.join(release, "engine")), game)
+    log(f"{len(odlib.vote_maps(game))} maps ready for the map vote in {name}")
+    # od-supervise leaves this to us when it switches releases while we hold the lock.
+    odlib.prune_releases()
+
+
+def build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log):
+    # --- Engine: DMCompiler and OpenDreamServer for this OpenDream commit
+    engine = os.path.join(odlib.ENGINES_DIR, od_sha + suffix)
+    if not os.path.isfile(os.path.join(engine, ".ready")):
+        build_engine(od_src, od_sha, engine)
+
+    # --- Game: vgstation13 at this commit, compiled with the engine above
+    print(f"=== Preparing vgstation13 {vg_sha}")
+    build = os.path.join(odlib.RELEASES_DIR, f".build-{name}")
+    game = os.path.join(build, "game")
+    shutil.rmtree(build, ignore_errors=True)
+    os.makedirs(game)
+    os.symlink(engine, os.path.join(build, "engine"))
+    extract_commit(vg_src, vg_sha, game)
+    # vgstation13 shows its revision by reading the file config.txt's BRANCH_HEAD names (.git/refs/heads/<branch>).
+    heads = os.path.join(game, ".git", "refs", "heads")
+    os.makedirs(os.path.dirname(os.path.join(heads, conf["VG_BRANCH"])), exist_ok=True)
+    with open(os.path.join(heads, conf["VG_BRANCH"]), "w") as f:
+        f.write(vg_sha + "\n")
+    with open(os.path.join(game, ".git", "HEAD"), "w") as f:
+        f.write(f"ref: refs/heads/{conf['VG_BRANCH']}\n")
+    git(vg_src, "checkout", "--quiet", "--force", vg_sha)
+
+    # BYOND_MAJOR, BYOND_MINOR and RUST_G_VERSION, as pinned by vgstation13.
+    deps = read_dependencies(os.path.join(game, "dependencies.sh"))
+    for key in ("BYOND_MAJOR", "BYOND_MINOR", "RUST_G_VERSION"):
+        if not deps.get(key):
+            raise BuildFailed(f"dependencies.sh doesn't set {key}")
+
+    provide_rust_g(deps["RUST_G_VERSION"], game, name, build_log)
+
+    # Config: the host's files in shared/config, seeded from config-example. od-supervise copies them over
+    # game/config on every start.
+    odlib.copy_tree(os.path.join(game, "config-example"), os.path.join(odlib.SHARED_DIR, "config"), overwrite=False)
+    # Data (saves, logs, persistence) lives in shared/data so it survives updates.
+    game_data = os.path.join(game, "data")
+    if os.path.isdir(game_data):
+        seed_data(game_data, odlib.DATA_DIR)
+        shutil.rmtree(game_data)
+    os.symlink(odlib.DATA_DIR, game_data)
+    # So do characters and preferences, which vgstation13 keeps next to the game.
+    players, empty = os.path.join(odlib.SHARED_DIR, "players2.sqlite"), os.path.join(game, "players2_empty.sqlite")
+    if not os.path.isfile(players) and os.path.isfile(empty):
+        shutil.copyfile(empty, players + ".new")
+        os.replace(players + ".new", players)
+    if os.path.isfile(players):
+        odlib.symlink(players, os.path.join(game, "players2.sqlite"))
+
+    add_host_code(game)
+
+    print("=== Compiling vgstation13.dme")
+    if run(compile_args(engine, game, "vgstation13.dme"), cwd=game, check=False):
+        raise BuildFailed("DMCompiler failed")
+    if not os.path.isfile(os.path.join(game, "vgstation13.json")):
+        raise BuildFailed("DMCompiler produced no vgstation13.json")
+    if conf["BUILD_VOTE_MAPS"]:
+        build_vote_maps(engine, game)
+
+    def subject(repo, sha):
+        return output(["git", "-C", repo, "log", "-1", "--format=%s", sha])
+
+    info = {
+        "name": name,
+        "built": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "opendream_repo": conf["OD_REPO"],
+        "opendream_branch": conf["OD_BRANCH"],
+        "opendream_sha": od_sha,
+        "opendream_subject": subject(od_src, od_sha),
+        "vgstation13_repo": conf["VG_REPO"],
+        "vgstation13_branch": conf["VG_BRANCH"],
+        "vgstation13_sha": vg_sha,
+        "vgstation13_subject": subject(vg_src, vg_sha),
+    }
+    with open(os.path.join(build, "release.info"), "w") as f:
+        f.writelines(f"{key}={value}\n" for key, value in info.items())
+
+    release = os.path.join(odlib.RELEASES_DIR, name)
+    # Anything already at this name is an unfinished leftover: a finished one would have been reused.
+    shutil.rmtree(release, ignore_errors=True)
+    os.replace(build, release)
+    odlib.symlink(release, os.path.join(odlib.OD_ROOT, "staged"))
+    log(f"Staged {name}")
+
+
+def human_size(size):
+    for unit in ("B", "K", "M", "G", "T"):
+        if size < 1024 or unit == "T":
+            return f"{size:.1f}{unit}" if unit != "B" else f"{size}B"
+        size /= 1024
+
+
+def open_build_log(conf, name):
+    """Starts a build log and returns its path. Everything printed from here on, including the commands' output, also
+    goes to it. It stays open until the process exits."""
+    update_logs = os.path.join(odlib.LOG_DIR, "update")
+    build_log = os.path.join(update_logs, f"{time.strftime('%Y-%m-%d_%H-%M-%S')}_{name}.log")
+    odlib.prune_files(update_logs, r"20.*\.log", conf["KEEP_UPDATE_LOGS"])
+    logfile = open(build_log, "a", buffering=1)
+    sys.stdout = Tee(sys.__stdout__, logfile)
+    sys.stderr = Tee(sys.__stderr__, logfile)
+    return build_log
+
+
+def apply(name):
+    """od-supervise takes it from here: it notices the staged release and restarts onto it now if nobody's
+    playing, or tells the game an update is waiting."""
+    if os.path.exists(odlib.state_path("hold")):
+        log(f"The server was stopped with 'odctl stop'; {name} will be used when it next starts")
+    else:
+        odlib.ensure_supervisor()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Build and stage a release when there are new commits.")
+    parser.add_argument("--force", action="store_true",
+                        help="rebuild the engine and game even when the release exists or was marked bad")
+    force = parser.parse_args().force
+    conf = odlib.setup("updater")
+
+    # MSBuild and the .NET build server otherwise leave long-lived processes behind, which would also hold
+    # the lock.
+    os.environ.update(MSBUILDDISABLENODEREUSE="1", DOTNET_CLI_USE_MSBUILD_SERVER="0", UseSharedCompilation="false")
+
+    # Others take the lock for a moment too ('odctl status' probing it, od-supervise deleting old releases), so
+    # wait a little before concluding a build is running.
+    lock = odlib.try_lock("update")
+    deadline = time.monotonic() + LOCK_WAIT
+    while lock is None and time.monotonic() < deadline:
+        time.sleep(1)
+        lock = odlib.try_lock("update")
+    if lock is None:
+        print("Another update is already running.", file=sys.stderr)
+        return 0
+
+    od_src = os.path.join(odlib.SRC_DIR, "OpenDream")
+    vg_src = os.path.join(odlib.SRC_DIR, "vgstation13")
+    try:
+        od_sha = fetch_head(od_src, conf["OD_REPO"], conf["OD_BRANCH"])
+        vg_sha = fetch_head(vg_src, conf["VG_REPO"], conf["VG_BRANCH"])
+    except (BuildFailed, subprocess.CalledProcessError) as e:
+        # Not logged as an event: an outage would add one every 15 minutes. The next run tries again.
+        print(f"Couldn't fetch the latest commits: {e}", file=sys.stderr)
+        return 1
+    commits = f"od{od_sha[:10]}-vg{vg_sha[:10]}"
+    # A forced rebuild gets its own name (and engine directory), so it never overwrites files the running
+    # server is using.
+    suffix = time.strftime("-r%Y%m%d%H%M%S") if force else ""
+    name = commits + suffix
+
+    current = odlib.release_of("current")
+    staged = odlib.release_of("staged")
+    if not force:
+        if commits_of(staged) == commits or (not staged and commits_of(current) == commits):
+            print(f"Up to date ({commits}).")
+            add_missing_vote_maps(conf, staged or current)
+            return 0
+        entry = bad_release_entry(commits)
+        if entry:
+            print(f"Skipping {commits}: {entry}")
+            add_missing_vote_maps(conf, staged or current)
+            return 0
+
+    # Commits that were built before (say, a revert back to them) only need staging again. Never rebuild
+    # over an existing release: it may be the one the server is running.
+    existing = os.path.join(odlib.RELEASES_DIR, name)
+    if (not force and os.path.isfile(os.path.join(existing, "release.info"))
+            and os.path.isfile(os.path.join(existing, "game", "vgstation13.json"))):
+        odlib.symlink(existing, os.path.join(odlib.OD_ROOT, "staged"))
+        log(f"Staged {name} again (already built)")
+    else:
+        build_log = open_build_log(conf, name)
+        log(f"Building {name} (OpenDream {conf['OD_BRANCH']} {od_sha[:10]}, vgstation13 {conf['VG_BRANCH']} "
+            f"{vg_sha[:10]}), log: {build_log}")
+        try:
+            build_release(conf, name, suffix, od_src, od_sha, vg_src, vg_sha, build_log)
+        except BuildFailed as e:
+            # Probably the commits themselves, but a step that needs the network (submodules, NuGet) can fail
+            # for a while too: skip them until new ones arrive only after a few failed builds in a row.
+            failures = count_failed_build(commits)
+            limit = conf["FAILED_BUILDS_BEFORE_SKIP"]
+            if failures >= limit:
+                odlib.append_state("bad_releases", f"{name} {e}")
+                log(f"Build of {name} failed {failures} times; skipping these commits until new ones arrive: {e}. "
+                    f"See {build_log}")
+            else:
+                log(f"Build of {name} failed ({failures} of {limit} before these commits are skipped): {e}. "
+                    f"See {build_log}")
+            return 1
+        except (OSError, subprocess.CalledProcessError) as e:
+            # Probably the host (disk full, network): the next run tries again.
+            log(f"Build of {name} failed: {e!r}. See {build_log}")
+            return 1
+        odlib.remove(odlib.state_path("failed_builds"))
+
+    # --- Prune old releases and engines (we hold the update lock, so leftover build directories are stale).
+    odlib.prune_releases()
+    print(f"Disk: {human_size(shutil.disk_usage(odlib.OD_ROOT).free)} free")
+
+    apply(name)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

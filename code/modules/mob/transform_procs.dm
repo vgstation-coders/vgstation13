@@ -38,6 +38,46 @@
 	qdel(src)
 
 
+/// TRUE when a spell belongs to this body rather than the player. A gene's spell lives and dies
+/// with the DNA (grant_spell, goon_powers.dm:86-109); the new body's own DNA grants its copy.
+/mob/living/proc/is_body_spell(var/spell/S)
+	for(var/gene_type in dna_genes)
+		var/datum/dna/gene/basic/grant_spell/G = dna_genes[gene_type]
+		if(istype(G) && (S in G.granted_spells))
+			return TRUE
+	return FALSE
+
+/mob/living/carbon/human/is_body_spell(var/spell/S)
+	if(species && (S.type in species.spells))
+		return TRUE
+	return ..()
+
+//Moves the spells that belong to the player, not to the body or to a role, over to their new body.
+//The original datums move, so charges and upgrades survive.
+/mob/living/proc/move_player_spells(var/mob/living/new_body)
+	for(var/spell/S in spell_list.Copy())
+		if(is_body_spell(S))
+			continue
+		if(S.spell_flags & LOSE_IN_TRANSFER) //Spells that don't survive a mind transfer don't survive this either
+			continue
+		//Roles hand back their own spells after the mind transfer. Copying those here too would leave two copies of each.
+		if(mind && mind.role_restores_spell(S))
+			continue
+		if(locate(S.type) in new_body.spell_list)
+			continue
+		transfer_spell(new_body, src, S)
+
+/// Moves the player's own spells to a new body. Only humans and monkeys carry player spells; any
+/// other body's spells are innate to it (an alien's resin, a construct's abilities) and stay behind.
+/mob/living/proc/transfer_player_spells(var/mob/living/new_body)
+	return
+
+/mob/living/carbon/human/transfer_player_spells(var/mob/living/new_body)
+	move_player_spells(new_body)
+
+/mob/living/carbon/monkey/transfer_player_spells(var/mob/living/new_body)
+	move_player_spells(new_body)
+
 /mob/proc/monkeyize(var/ignore_primitive = FALSE, var/choose_name = FALSE)
 	if(ismonkey(src)) //What's the point
 		return
@@ -81,6 +121,8 @@
 		Mo.virus2 = virus_copylist(L.virus2)
 		if (L.immune_system)
 			L.immune_system.transfer_to(Mo)
+		Mo.languages |= L.player_languages()
+		L.transfer_player_spells(Mo)
 	Mo.delayNextAttack(0)
 	Postmorph(Mo, choose_name, "You have been turned into a monkey! Pick a monkey name for your new monkey self.")
 	return Mo
@@ -159,6 +201,22 @@
 
 	O.show_intro_text()
 
+// The mind keeps its antagonist roles when it moves into a new shell. Roles that
+// opt in via drops_on_borging are dropped here; roles that support silicon
+// bodies (like vampires) stay on the mind and restore themselves later.
+/mob/proc/drop_antag_roles_on_borging()
+	if(!mind)
+		return
+	for(var/role_id in mind.antag_roles.Copy())
+		var/datum/role/R = mind.antag_roles[role_id]
+		if(!R || !R.drops_on_borging)
+			continue
+		if(istype(R, /datum/role/revolutionary))
+			var/datum/role/revolutionary/rev = R
+			rev.Drop(TRUE)
+		else
+			R.Drop()
+
 /mob/proc/Robotize(var/delete_items = FALSE, var/skipnaming=FALSE, var/malfAI=null)
 	if(!Premorph(delete_items))
 		return
@@ -174,6 +232,7 @@
 	O.forceMove(loc)
 	O.mmi = new /obj/item/device/mmi(O)
 	O.mmi.transfer_identity(src)//Does not transfer key/client.
+	O.drop_antag_roles_on_borging()
 	var/datum/job/job_datum = locate(/datum/job/cyborg) in job_master.occupations
 	if(jobban_isbanned(O, "Cyborg") || (job_datum ? !job_datum.player_old_enough(O.client) : 0)) //You somehow managed to get borged, congrats.
 		to_chat(src, "<span class='warning' style=\"font-family:Courier\">WARNING: Illegal operation detected.</span>")
@@ -205,6 +264,7 @@
 	O.forceMove(loc)
 	O.mmi = new /obj/item/device/mmi(O)
 	O.mmi.transfer_identity(src)//Does not transfer key/client.
+	O.drop_antag_roles_on_borging()
 	if(jobban_isbanned(O, "Mobile MMI")) //You somehow managed to get MoMMI'd, congrats.
 		to_chat(src, "<span class='warning' style=\"font-family:Courier\">WARNING: Illegal operation detected.</span>")
 		to_chat(src, "<span class='danger'>Self-destruct mechanism engaged.</span>")
@@ -295,7 +355,8 @@
 	new_human.regenerate_icons()
 	if(isliving(src))
 		var/mob/living/L = src
-		new_human.languages |= L.languages
+		new_human.languages |= L.player_languages()
+		L.transfer_player_spells(new_human)
 	new_human.generate_name()
 	Postmorph(new_human)
 	return new_human

@@ -1,3 +1,5 @@
+#define MAX_OPTIC_REFLECTIONS 5
+
 var/global/list/obj/machinery/mirror/mirror_list = list()
 /obj/machinery/mirror
 	name = "mirror"
@@ -238,6 +240,8 @@ var/global/list/obj/machinery/mirror/mirror_list = list()
 /obj/machinery/mirror/bullet_act(var/obj/item/projectile/P, var/def_zone)
 	if(!istype(P, /obj/item/projectile/beam))
 		return ..()
+	if(P.reflections >= MAX_OPTIC_REFLECTIONS) //A 0 damage beam never drops below the damage threshold below.
+		return ..()
 	if(P.damage < initial(P.damage)/4)  //Can only be reflected 5 times, let's say
 		return ..()
 	var/list/deflections = get_deflections(get_dir(src,P))
@@ -255,6 +259,9 @@ var/global/list/obj/machinery/mirror/mirror_list = list()
 		B.xo = target.y - T.x
 		B.OnFired()
 		B.damage = P.damage/2
+		B.reflections = P.reflections + 1
 		spawn()
 			B.process()
 	return ..()
+
+#undef MAX_OPTIC_REFLECTIONS

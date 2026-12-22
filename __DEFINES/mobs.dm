@@ -38,6 +38,10 @@
 #define VOXEMERALD 6
 #define VOXPLUCKED 7
 
+#define HAIR_COLOR_RGB 0
+#define HAIR_COLOR_VOX 1
+#define HAIR_COLOR_INSECTOID 2
+
 #define GREYGRAY 1
 #define GREYLIGHT 2
 #define GREYGREEN 3
@@ -52,3 +56,7 @@
 #define SLIME_ADULT 2
 
 #define MONKEY_ANIM_TIME 22
+
+// Typing indicator icon states in icons/mob/talk.dmi
+#define TYPING_INDICATOR_DEFAULT "talking"
+#define TYPING_INDICATOR_SILICON "hR0"

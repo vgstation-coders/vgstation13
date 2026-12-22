@@ -80,7 +80,10 @@ var/obj/effect/beach_water/unsimmed/BWU
 	//the atom was permitted entry, but we also have no previous contents
 	if(isliving(A) || ismecha(A) || isbot(A))
 		spawn(!istype(OL,/turf/unsimulated/beach/shallows)) //very small delay to reduce clipping on entry; 0 if already in shallows
-			A.overlays += water //This thing is likely to move, so it gets to carry an overlay with it for smoother transitions
+			//The atom may leave before this runs, and entering several shallows in one tick queues several of these.
+			if(A.loc == src)
+				A.overlays -= water
+				A.overlays += water //This thing is likely to move, so it gets to carry an overlay with it for smoother transitions
 		return .
 	if(count_objs() == 1) //just us here
 		//objects however are less likely to move and have a tendency to pile up

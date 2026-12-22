@@ -1,6 +1,14 @@
 /mob/living/carbon
 	admin_desc = "The 'manual_emote_sound_override' variable can be set to 1 to enable a character to scream audibly whenever they want."
 
+/mob/living/carbon/proc/get_mouth_cover()
+	var/mob/living/carbon/human/H = src
+	if(istype(H))
+		return H.get_body_part_coverage(MOUTH)
+	var/obj/item/mask = get_item_by_slot(slot_wear_mask)
+	if(mask && (mask.body_parts_covered & MOUTH))
+		return mask
+
 /mob/living/carbon/Login()
 	..()
 	update_hud()
@@ -474,11 +482,13 @@
 	// Health is in deep shit and we're not already dead
 	return (health < config.health_threshold_crit) && (stat != DEAD)
 
+// Doesn't call the parent: humans fall back to their species language instead.
+// A default picked through universal speak can stop being speakable, so drop it
+// (back to init_language when that still works) rather than keep speaking it.
 /mob/living/carbon/get_default_language()
-	if(default_language)
-		return default_language
-
-	return null
+	if(default_language && !can_speak_lang(default_language))
+		default_language = (init_language && can_speak_lang(init_language)) ? init_language : null
+	return default_language
 
 /mob/living/carbon/html_mob_check(var/typepath)
 	for(var/atom/movable/AM in html_machines)
@@ -565,7 +575,8 @@
 					to_chat(B, "<span class='notice'>You're forcefully popped out of your host!</span>")
 					return
 			var/mob/living/carbon/C = target
-			B.perform_infestation(C, currenthostlimb)
+			if(!B.perform_infestation(C, currenthostlimb))
+				to_chat(B, "<span class='notice'>You're forcefully popped out of your host!</span>")
 		else
 			to_chat(B, "<span class='notice'>You're forcefully popped out of your host!</span>")
 

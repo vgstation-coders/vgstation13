@@ -319,13 +319,18 @@
 	if(obscured)
 		return//no line of sight to the star? no power.
 
-	var/sgen = SOLARGENRATE * sunfrac * glass_quality_factor * (health / maxHealth) //Raw generating power * Sun angle effect * Glass quality * Current panel health. Simple but thorough
+	var/sgen = get_power_output()
 
 	add_avail(sgen)
 
 	if(powernet && control)
 		if(powernet.nodes.Find(control))
 			control.gen += sgen
+
+/obj/machinery/power/solar/panel/proc/get_power_output()
+	. = SOLARGENRATE * sunfrac * glass_quality_factor * (health / maxHealth) //Raw generating power * Sun angle effect * Glass quality * Current panel health. Simple but thorough
+	if(sector_modifier)
+		. *= sector_modifier.solar_output_multiplier
 
 /obj/machinery/power/solar/panel/proc/broken()
 	stat |= BROKEN

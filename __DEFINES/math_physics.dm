@@ -13,6 +13,11 @@
 #define ONE_ATMOSPHERE		101.325	//kPa
 #define HALF_ATM				ONE_ATMOSPHERE * 0.5
 
+// Upper bounds that set_threshold() clamps air alarm thresholds, and their prompts, to.
+#define AIR_ALARM_THRESHOLD_MAX_TEMPERATURE 5000
+#define AIR_ALARM_THRESHOLD_MAX_PRESSURE (50 * ONE_ATMOSPHERE)
+#define AIR_ALARM_THRESHOLD_MAX_GAS 200
+
 #define MEGAWATT 1000000
 #define TEN_MEGAWATTS 10000000
 #define HUNDRED_MEGAWATTS 100000000
@@ -54,6 +59,12 @@
 // The highest number supported is a signed 32-bit floating point number.
 // Integers beyond the 24 bit range are represented as single-precision floating points, and thus will lose accuracy beyond the range of +/- 16777216
 #define SHORT_REAL_LIMIT 16777216
+
+/// Rounds x up to the nearest multiple of y.
+#define CEILING(x, y) ( -round(-(x) / (y)) * (y) )
+
+/// Rounds x up to the nearest integer.
+#define ROUND_UP(x) ( -round(-(x)))
 
 #define manhattan_distance(a, b) (abs(a.x - b.x) + abs(a.y - b.y))
 

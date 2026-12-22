@@ -106,12 +106,6 @@
 	path = "lowfatbagel"
 	min_players = 25
 
-/datum/next_map/horizon
-	name = "NRV Horizon"
-	path = "horizon"
-	min_players = 5
-	max_players = 25
-
 /datum/next_map/metaclub
 	name = "Meta Club"
 	path = "Metaclub"
@@ -192,6 +186,11 @@
 	name = "NTEV Theseus"
 	path = "theseus"
 	max_players = 20
+
+/datum/next_map/cubestation
+	name = "Cube Station"
+	path = "cubestation"
+
 
 /proc/get_votable_maps()
 	var/list/votable_maps = list()

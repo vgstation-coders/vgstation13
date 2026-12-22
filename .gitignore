@@ -5,6 +5,9 @@
 *.lk
 info.json
 
+# Unit test results
+/data/unit_tests.json
+
 # Temporary file created by the build system
 *.m.dme
 
@@ -23,6 +26,9 @@ info.json
 #ignore any files in config/, except those in subdirectories.
 /config/*
 !/config/*/*
+
+# The BYOND link world's secret
+/tools/byond_link_world/config/
 
 # OpenBYOND-generated crap
 /dmis

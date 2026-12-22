@@ -80,8 +80,12 @@
 	var/suiciding = FALSE //Do not allow revives for this person if they have sudoku'd
 
 	var/list/activeUIs = list()
+	var/list/activeWindows = list() // the /datum/mind_ui/window this mind has open, see code/_onclick/mindUI/_mindUI.dm
 
 	var/mob_legacy_fac
+
+	/// Spell type -> world.time of its last cast, for spells that are recreated with their mob but whose cooldown must carry over (see /spell/aoe_turf/boo)
+	var/list/spell_last_cast
 
 /datum/mind/New(var/key)
 	src.key = key
@@ -108,7 +112,6 @@
 	if(new_character.mind)		//remove any mind currently in our new body's mind variable
 		new_character.mind.current = null
 
-	nanomanager.user_transferred(current, new_character)
 
 	var/mob/old_character = current
 	current = new_character		//link ourself to our new body
@@ -572,12 +575,23 @@
 /datum/mind/proc/GetRole(var/role_id)
 	if (role_id in antag_roles)
 		return antag_roles[role_id]
-	return FALSE
+	return null
 
 /datum/mind/proc/GetRoleByType(var/type)
-	for(var/datum/role/R in antag_roles)
+	// antag_roles is keyed by role id, so a typed for loop over it finds no
+	// entries at all; walk the keys and fetch each role datum.
+	for(var/role_id in antag_roles)
+		var/datum/role/R = antag_roles[role_id]
 		if(istype(R, type))
 			return R
+
+//Does any of this mind's roles hand the spell back by itself after a mind transfer?
+/datum/mind/proc/role_restores_spell(var/spell/S)
+	for(var/role_id in antag_roles)
+		var/datum/role/R = antag_roles[role_id]
+		if(R.manages_spell(S))
+			return TRUE
+	return FALSE
 
 /datum/mind/proc/GetFactionFromRole(var/role_id)
 	var/datum/role/R = GetRole(role_id)

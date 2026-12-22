@@ -90,6 +90,10 @@
 	update_icons()
 	return
 
+/// New() grants the monkey body its own language (languagetoadd); that one stays with the body.
+/mob/living/carbon/monkey/innate_languages()
+	return list(all_languages[languagetoadd])
+
 /mob/living/carbon/monkey/Destroy()
 	..()
 	uniform = null
@@ -131,6 +135,10 @@
 	..()
 	add_language(LANGUAGE_MOUSE)
 	dna.mutantrace = "tajaran"
+
+/// The farwa also adds Mouse in its own New(), on top of its languagetoadd.
+/mob/living/carbon/monkey/tajara/innate_languages()
+	return ..() + list(all_languages[LANGUAGE_MOUSE])
 
 /mob/living/carbon/monkey/skrell
 	name = "neaera"
@@ -238,6 +246,9 @@
 	return armorscore
 
 /mob/living/carbon/monkey/getarmorabsorb(var/def_zone, var/type)
+	if(type == "rad") // Radiation subtracts absorb as a flat amount, so use the clothing's real rad absorb, not its percentage armor
+		var/obj/item/worn = ((def_zone == LIMB_HEAD) || (def_zone == "eyes")) ? hat : uniform
+		return worn ? worn.get_armor_absorb(type) : 0
 	return getarmor(def_zone, type)
 
 /mob/living/carbon/monkey/attack_paw(mob/living/M)
@@ -341,8 +352,6 @@
 	set category = "IC"
 	internal = null
 	return
-
-/mob/living/carbon/monkey/var/co2overloadtime = null
 
 /mob/living/carbon/monkey/emp_act(severity)
 	for(var/obj/item/stickybomb/B in src)

@@ -17,6 +17,19 @@
 
 	anchored = 1	//  don't get pushed around
 
+// The ckeys of everyone who declared ready in the lobby, in the order they did, then of everyone who joined late, in
+// the order they joined. When a ship has no command staff, the first of them still playing acts as its captain (see
+// get_acting_captain()).
+var/global/list/ready_order = list()
+
+/mob/new_player/proc/set_ready(new_ready)
+	ready = new_ready
+	if(ticker && ticker.current_state > GAME_STATE_PREGAME)
+		return // The round is starting: keep the order as a record of who readied for it.
+	ready_order -= ckey
+	if(ready)
+		ready_order += ckey
+
 /mob/new_player/verb/new_player_panel()
 	set src = usr
 	new_player_panel_proc()
@@ -124,9 +137,9 @@
 			return
 		switch(text2num(href_list["ready"]))
 			if(1)
-				ready = 1
+				set_ready(1)
 			if(2)
-				ready = 0
+				set_ready(0)
 		to_chat(usr, "<span class='recruit'>You [ready ? "have declared ready" : "have unreadied"].</span>")
 		new_player_panel_proc()
 		//testing("[usr] topic call took [(world.timeofday - timestart)/10] seconds")
@@ -303,7 +316,15 @@
 	close_spawn_windows()
 	var/obj/O = locate("landmark*Observer-Start")
 	to_chat(src, "<span class='notice'>Now teleporting.</span>")
-	observer.forceMove(O.loc)
+	// The landmark can be missing if it's in a map element that hasn't loaded yet
+	var/turf/T
+	if(O)
+		T = O.loc
+	else if(length(latejoin))
+		T = pick(latejoin)
+	else
+		T = get_turf(src)
+	observer.forceMove(T)
 	observer.timeofdeath = world.time // Set the time of death so that the respawn timer works correctly.
 
 	// Has to be done here so we can get our random icon.
@@ -349,6 +370,9 @@
 		to_chat(src, alert("[rank] is not available. Please try another."))
 		return 0
 	var/datum/job/job = job_master.GetJob(rank)
+	// The species checks, the job's alt title and the body all read the loaded character, so this comes before them
+	if(client.prefs.get_pref(/datum/preference_setting/toggle/randomslot))
+		client.prefs.random_character_sqlite(src, ckey, job)
 	if(job.species_whitelist.len)
 		if(!job.species_whitelist.Find(client.prefs.get_pref(/datum/preference_setting/string/species)))
 			to_chat(src, alert("[rank] is not available for [client.prefs.get_pref(/datum/preference_setting/string/species)]."))
@@ -358,6 +382,7 @@
 			to_chat(src, alert("[rank] is not available for [client.prefs.get_pref(/datum/preference_setting/string/species)]."))
 			return 0
 
+	ready_order |= ckey // Late joiners come after everyone who readied, in the order they join
 	job_master.AssignRole(src, rank, 1)
 
 	if(job_master.alt_database_active)
@@ -368,8 +393,6 @@
 		return LateSpawnSilicon(job, client.prefs)
 
 	var/mob/living/carbon/human/character = create_human(client.prefs)	//creates the human and transfers vars and mind
-	if(character.client.prefs.get_pref(/datum/preference_setting/toggle/randomslot))
-		character.client.prefs.random_character_sqlite(character, character.ckey)
 
 	var/atom/movable/what_to_move = character.locked_to || character
 
@@ -479,6 +502,7 @@
 	S.store_position()
 	job_master.CheckPriorityFulfilled(job.title)
 	log_admin("([S.key]) latejoined as \a [job.title].")
+	message_admins("[key_name_admin(S)] joined late as [job.title].")
 	AnnounceSiliconArrival(job)
 	return 1
 
@@ -811,6 +835,7 @@
 
 	new_character.dna.UpdateSE()
 	domutcheck(new_character, null, MUTCHK_FORCED)
+	new_character.sanitize_fbp_mutations()
 
 	var/rank = new_character.mind.assigned_role
 	if(!late_join && rank != "MODE")
@@ -847,8 +872,8 @@
 			break //Only autoconvert them once, and only if they aren't leading their own faith.
 
 	if(late_join)
-		message_admins("latejoin, key transfer.")
 		new_character.key = key
+		message_admins("[key_name_admin(new_character)] joined late as [new_character.mind.assigned_role].")
 
 	return new_character
 

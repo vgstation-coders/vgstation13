@@ -24,9 +24,27 @@
 	density = 1
 	anchored = 1.0
 	layer = BELOW_OBJ_LAYER
+	/// In hyperspace, the hyperspace it stands over when it's on a space tile, so space doesn't show through around it
+	var/image/hyperspace_underlay
+
+/obj/structure/shuttle/engine/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	..()
+	update_hyperspace_underlay(move.shuttle.saved_ground_turfs["[x],[y],[z]"])
+
+/// Shows the hyperspace its tile covers beneath it, or stops if it left hyperspace.
+/// `ground` is what its tile covered, as /datum/shuttle/var/saved_ground_turfs keeps it.
+/obj/structure/shuttle/engine/proc/update_hyperspace_underlay(list/ground)
+	if(hyperspace_underlay)
+		underlays -= hyperspace_underlay
+		hyperspace_underlay = null
+	if(!istype(loc, /turf/space) || !ground || !ispath(ground["type"], /turf/space/transit))
+		return
+	hyperspace_underlay = image(ground["icon"], icon_state = ground["icon_state"], dir = ground["dir"])
+	underlays += hyperspace_underlay
 
 /obj/structure/shuttle/engine/heater
 	name = "heater"
+	desc = "A pre-heater of a design so old nobody remembers what it burns. Nobody has ever had to refuel one, either."
 	icon_state = "heater"
 
 /obj/structure/shuttle/engine/heater/proc/activate()
@@ -47,6 +65,7 @@
 
 /obj/structure/shuttle/engine/propulsion
 	name = "propulsion"
+	desc = "A propulsion nozzle. It has flown for free since before anyone can remember, and it isn't about to start charging now."
 	icon_state = "propulsion"
 	opacity = 1
 	var/exhaust_type = /obj/item/projectile/fire_breath/shuttle_exhaust
@@ -66,6 +85,7 @@
 
 /obj/structure/shuttle/engine/heater/DIY
 	name = "shuttle engine pre-igniter"
+	desc = "A pre-igniter for a homemade shuttle engine. It has to face an engine on the next tile."
 	var/obj/structure/shuttle/engine/propulsion/DIY/connected_engine
 	anchored = FALSE
 	verb_rotates = TRUE
@@ -120,6 +140,7 @@
 
 /obj/structure/shuttle/engine/propulsion/DIY
 	name = "shuttle engine"
+	desc = "A homemade shuttle engine. It needs a pre-igniter behind it, facing the same way."
 	var/obj/structure/shuttle/engine/heater/DIY/heater = null
 	anchored = FALSE
 	verb_rotates = TRUE
@@ -189,7 +210,9 @@
 	var/turf/T = source_turf
 	if (!T)
 		T = get_turf(src)
-	var/obj/item/projectile/fire_breath/A = new exhaust_type(T)
+	var/kind = current_exhaust_type()
+	engine_behind()?.fired() // A ship engine behind it lights up while it fires
+	var/obj/item/projectile/fire_breath/A = new kind(T)
 	A.max_range = forward
 
 	for(var/i=0, i<2, i++)
@@ -205,7 +228,7 @@
 
 		target = get_edge_target_turf(src,opposite_dirs[dir])
 		sleep(6)
-		A = new exhaust_type(T)
+		A = new kind(T)
 		A.max_range = backward
 
 /obj/structure/shuttle/engine/propulsion/left
@@ -283,11 +306,13 @@ var/list/large_engines = list()
 	var/hyperspace_firing = FALSE
 	var/hyperspace_fire_delay = 5 SECONDS
 
-// Name follows the active map variant (NTEV Odyssey / NTEV Theseus); set at runtime
-// because map.nameLong is not a constant expression usable in a type initializer.
+// Named after the ship, which can be a new one every round (see get_ship_name()) and renamed during it
 /obj/structure/shuttle/engine/propulsion/odyssey/New()
 	..()
-	name = "[map.nameLong] propulsion engine"
+	follow_ship_name()
+
+/obj/structure/shuttle/engine/propulsion/odyssey/name_after_ship()
+	name = "[map.get_ship_name()] propulsion engine"
 
 /obj/structure/shuttle/engine/propulsion/odyssey/proc/start_hyperspace_firing()
 	if(hyperspace_firing || destroyed)
@@ -298,11 +323,14 @@ var/list/large_engines = list()
 /obj/structure/shuttle/engine/propulsion/odyssey/proc/stop_hyperspace_firing()
 	hyperspace_firing = FALSE
 
+/obj/structure/shuttle/engine/propulsion/odyssey/fires_in_hyperspace()
+	return hyperspace_firing
+
 /obj/structure/shuttle/engine/propulsion/odyssey/proc/hyperspace_fire_loop()
 	set waitfor = FALSE
 	while(hyperspace_firing && !destroyed && !QDELETED(src))
 		sleep(hyperspace_fire_delay)
-		if(hyperspace_firing && !destroyed && !QDELETED(src))
+		if(hyperspace_firing && !destroyed && !QDELETED(src) && fires_exhaust())
 			shoot_exhaust(backward = 3)
 
 /obj/structure/shuttle/engine/propulsion/odyssey/left

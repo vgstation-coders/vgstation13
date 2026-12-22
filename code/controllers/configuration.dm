@@ -5,7 +5,7 @@
 
 	var/nudge_script_path = "nudge.py"  // where the nudge.py script is located
 
-	var/localhost_autoadmin = 0			// Give local host clients +HOST upon joining
+	var/localhost_autoadmin = TRUE			// Give local host clients +HOST upon joining
 
 	var/log_ooc = 0						// log OOC channel
 	var/tts_server = ""					// TTS Server
@@ -67,6 +67,7 @@
 	var/respawn_as_mommi = 0
 	var/respawn_as_mouse = 1
 	var/respawn_as_hobo = 1
+	var/respawn_as_planet_resident = 1
 	var/guest_jobban = 1
 	var/usewhitelist = 0
 	var/kick_inactive = 0				//force disconnect for inactive players
@@ -316,7 +317,7 @@
 					use_recursive_explosions = 1
 
 				if ("localhost_autoadmin")
-					localhost_autoadmin = 1
+					localhost_autoadmin = value ? text2num(value) : TRUE
 
 				if ("log_ooc")
 					config.log_ooc = 1
@@ -422,6 +423,9 @@
 
 				if ("no_respawn_as_hobo")
 					config.respawn_as_hobo = 0
+
+				if ("no_respawn_as_planet_resident")
+					config.respawn_as_planet_resident = 0
 
 				if ("no_grue_egglaying")
 					config.grue_egglaying = 0

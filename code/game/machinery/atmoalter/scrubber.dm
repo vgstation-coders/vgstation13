@@ -16,6 +16,8 @@
 
 /obj/machinery/portable_atmospherics/scrubber/New()
 	..()
+	for(var/gas_id in XGM.gases)
+		scrubbed_gases[gas_id] = FALSE
 	for(var/gas_id in default_scrubbed_gases)
 		scrubbed_gases[gas_id] = TRUE
 
@@ -29,7 +31,7 @@
 		on = !on
 		update_icon()
 
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 	..(severity)
 
 /obj/machinery/portable_atmospherics/scrubber/huge
@@ -149,7 +151,6 @@
 			air_contents.merge(filtered_out)
 			return_sample(environment, removed)
 		//src.update_icon()
-		nanomanager.update_uis(src)
 		//Updating the pipenet if we're on a connector
 		if (on && connected_port)
 			var/datum/pipe_network/P = connected_port.return_network(src)
@@ -165,11 +166,20 @@
 	return src.attack_hand(user)
 
 /obj/machinery/portable_atmospherics/scrubber/attack_hand(var/mob/user as mob)
-	ui_interact(user)
+	tgui_interact(user)
 	return
 
-/obj/machinery/portable_atmospherics/scrubber/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
-	var/list/data[0]
+/obj/machinery/portable_atmospherics/scrubber/tgui_interact(mob/user, datum/tgui/ui)
+	if(!user)
+		return
+
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "PortableScrubber", "Portable Scrubber")
+		ui.open()
+
+/obj/machinery/portable_atmospherics/scrubber/ui_data(mob/user)
+	var/list/data = list()
 	data["portConnected"] = connected_port ? 1 : 0
 	data["tankPressure"] = round(air_contents.return_pressure() > 0 ? air_contents.return_pressure() : 0)
 	data["rate"] = round(volume_rate)
@@ -183,39 +193,31 @@
 	data["hasHoldingTank"] = holding ? 1 : 0
 	if (holding)
 		data["holdingTank"] = list("name" = holding.name, "tankPressure" = round(holding.air_contents.return_pressure() > 0 ? holding.air_contents.return_pressure() : 0))
+	return data
 
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "portscrubber.tmpl", "Portable Scrubber", 480, 400)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// auto update every Master Controller tick
-		//ui.set_auto_update(1)
-
-/obj/machinery/portable_atmospherics/scrubber/Topic(href, href_list)
+/obj/machinery/portable_atmospherics/scrubber/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
-		return .
+		return
 
-	if(href_list["power"])
-		on = !on
-		update_icon()
+	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
+		return TRUE
 
-	if(href_list["remove_tank"])
-		if(holding)
-			eject_holding()
-
-	if(href_list["scrub_toggle"])
-		scrubbed_gases[href_list["scrub_toggle"]] = !scrubbed_gases[href_list["scrub_toggle"]]
-		return 1
+	switch(action)
+		if("power")
+			on = !on
+			update_icon()
+		if("remove_tank")
+			if(holding)
+				eject_holding()
+		if("scrub_toggle")
+			var/gas_id = params["id"]
+			scrubbed_gases[gas_id] = !scrubbed_gases[gas_id]
+		else
+			return FALSE
 
 	src.add_fingerprint(usr)
-	return 1
+	return TRUE
 
 /obj/machinery/portable_atmospherics/scrubber/AltClick()
 	if(!usr.incapacitated() && Adjacent(usr) && usr.dexterity_check())
@@ -277,3 +279,4 @@
 	return 1
 
 #undef MAX_PRESSURE
+

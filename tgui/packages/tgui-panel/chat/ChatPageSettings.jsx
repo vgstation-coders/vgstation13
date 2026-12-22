@@ -50,7 +50,7 @@ export const ChatPageSettings = (props) => {
           <Input
             width="100%"
             value={page.name}
-            onChange={(e, value) =>
+            onChange={(value) =>
               dispatch(
                 updateChatPage({
                   pageId: page.id,
@@ -112,7 +112,7 @@ export const ChatPageSettings = (props) => {
         )}
       </Stack>
       <Divider />
-      <Section title="Messages to display" level={2}>
+      <Section title="Messages to display">
         {MESSAGE_TYPES.filter(
           (typeDef) => !typeDef.important && !typeDef.admin,
         ).map((typeDef) => (

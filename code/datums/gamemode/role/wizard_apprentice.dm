@@ -46,6 +46,9 @@
 		if (!(S.spell_flags & LOSE_IN_TRANSFER))
 			transfer_spell(new_character, old_character, S)
 
+/datum/role/wizard_apprentice/manages_spell(var/spell/S)
+	return (S in antag.wizard_spells) || ..()
+
 /datum/role/wizard_apprentice/GetScoreboard()
 	. = ..()
 	var/mob/living/carbon/human/H = antag.current
