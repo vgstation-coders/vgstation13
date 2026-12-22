@@ -2320,6 +2320,10 @@ Use this proc preferably at the end of an equipment loadout
 		spawn()
 			src.update_music()
 
+/mob/change_area(var/area/oldarea, var/area/newarea)
+	..()
+	update_music()
+
 /mob/proc/isUnholy()
 	return (isanycultist(src) || isvampire(src))
 

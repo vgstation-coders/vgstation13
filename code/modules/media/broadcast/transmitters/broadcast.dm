@@ -33,6 +33,8 @@
 	power_connection.monitoring_enabled = TRUE
 
 /obj/machinery/media/transmitter/broadcast/Destroy()
+	for(var/obj/machinery/media/source in sources.Copy())
+		unlinkFrom(null, source)
 	if(wires)
 		QDEL_NULL(wires)
 	if(power_connection)
@@ -52,7 +54,7 @@
 	if(autolink && autolink.len)
 		for(var/obj/machinery/media/source in orange(20, src))
 			if(source.id_tag in autolink)
-				sources.Add(source)
+				sources |= source
 				//testing("Autolinked [source] -> [src]")
 		hook_media_sources()
 	if(on)
@@ -78,7 +80,7 @@
 	for(var/obj/machinery/media/source in sources)
 		// Hook into output
 		source.hookMediaOutput(src,exclusive=1) // Don't hook into the room media sources.
-		source.update_music() // Request music update
+		source.resend_music() // Request music update
 
 /obj/machinery/media/transmitter/broadcast/proc/unhook_media_sources()
 	if(!sources.len)
@@ -287,14 +289,20 @@
 		return 1
 	return 0
 
-/obj/machinery/media/transmitter/broadcast/unlinkFrom(var/mob/user, var/obj/O)
-	if(O in sources)
-		unhook_media_sources()
-		sources.Remove(O)
-		if(sources.len)
-			hook_media_sources()
-		update_icon()
-	return 0
+/obj/machinery/media/transmitter/broadcast/getLink(var/idx)
+	return (idx >= 1 && idx <= sources.len) ? sources[idx] : null
+
+/obj/machinery/media/transmitter/broadcast/unlinkFrom(var/mob/user, var/obj/machinery/media/O)
+	if(!(O in sources))
+		return 0
+	sources.Remove(O)
+	O.unhookMediaOutput(src)
+	broadcast() // Bzzt
+	for(var/obj/machinery/media/source in sources)
+		source.resend_music()
+	O.resend_music() // Its own area hears it again, over any receiver there
+	update_icon()
+	return 1
 
 /obj/machinery/media/transmitter/broadcast/canLink(var/obj/O, var/list/context)
 	return istype(O,/obj/machinery/media) && !is_type_in_list(O,list(/obj/machinery/media/transmitter,/obj/machinery/media/receiver))

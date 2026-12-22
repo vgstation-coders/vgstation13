@@ -14,6 +14,11 @@ var/global/media_receivers=list()
 	..()
 	connect_frequency()
 
+/obj/machinery/media/receiver/Destroy()
+	for(var/freq in media_receivers) // All of them, as relay_area_configuration() changes media_frequency without reconnecting
+		media_receivers[freq] -= src
+	..()
+
 /obj/machinery/media/receiver/examine(mob/user)
 	..()
 	if (current_song_info)
@@ -37,7 +42,7 @@ var/global/media_receivers=list()
 	var/freq = num2text(media_frequency)
 	if(freq in media_receivers)
 		receivers = media_receivers[freq]
-	receivers.Add(src)
+	receivers |= src
 	media_receivers[freq]=receivers
 
 	// Check if there's a broadcast to tune into.

@@ -101,12 +101,14 @@ function SetMusic(url, time, volume) {
 	</script>"}
 */
 var/const/PLAYER_OLD_HTML=PLAYER_HTML
-/proc/stop_all_media()
+/proc/stop_all_media(var/until_reboot = FALSE)
 	log_startup_progress("Stopping all playing media...")
 	log_debug("Stopping all playing media...")
 	for(var/mob/M in mob_list)
 		if(M && M.client)
 			M.stop_all_music()
+			if(until_reboot && M.client.media)
+				M.client.media.forced = 1 // Or the next area they enter would play over the credits
 
 /mob/proc/update_music()
 	if (client && client.media && !client.media.forced)
@@ -116,6 +118,7 @@ var/const/PLAYER_OLD_HTML=PLAYER_HTML
 	if (client)
 		src << sound(null, repeat = 0, wait = 0, volume = 0, channel = CHANNEL_ADMINMUSIC)
 		if(client.media)
+			client.media.stop_music() // push_music() only reaches the player that isn't playing
 			client.media.push_music("",0,1)
 
 /mob/verb/stop_admin_music()
