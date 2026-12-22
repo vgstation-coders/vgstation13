@@ -1148,7 +1148,7 @@
 
 /proc/get_refill_area(var/obj/docking_port/destination/D)
 	if(ispath(D?.refill_area))
-		return locate(D.refill_area)
+		return get_area_of_type(D.refill_area)
 	else
 		return get_space_area()
 
