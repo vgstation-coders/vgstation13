@@ -39,7 +39,7 @@
 	var/current_timeOfDay = TOD_DAYTIME
 	var/current_light_power = 1
 	var/next_firetime = 0
-	var/list/daynight_turfs = list()
+	var/alist/daynight_turfs = alist() // The turfs that carry the daylight, as turf = TRUE
 	var/weather_mod = 1 // Weather light modifier
 
 	// Parameters

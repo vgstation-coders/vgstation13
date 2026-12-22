@@ -559,11 +559,11 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	var/datum/virtual_z/vz = parent.v
 	if(!vz)
 		CRASH("execute called on weather with null virtual_z.")
-	vz.weather_mod = light_modifier
-	SSDayNight.update_lighting(vz, immediate = TRUE)
-	for(var/datum/virtual_z/a_vz in parent.additional_v)
-		a_vz.weather_mod = light_modifier
-		SSDayNight.update_lighting(a_vz, immediate = TRUE)
+	for(var/datum/virtual_z/lit_vz in list(vz) + parent.additional_v)
+		if(lit_vz.weather_mod == light_modifier) // As bright as the last weather, nothing to relight
+			continue
+		lit_vz.weather_mod = light_modifier
+		SSDayNight.update_lighting(lit_vz, immediate = TRUE)
 
 /datum/weather/proc/tick()
 	timeleft -= SS_WAIT_WEATHER
@@ -620,6 +620,9 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 
 /datum/weather/snow/execute()
 	for(var/obj/machinery/teleport/hub/emergency/E in machines)
+		var/datum/virtual_z/hub_vz = E.get_virtual_z()
+		if(hub_vz != parent.v && !(hub_vz in parent.additional_v)) // Snowing on another level, like an arctic planet
+			continue
 		E.alarm(!(precip_intensity % WEATHER_SEVERE))
 		//sends 1 if precip_intensity equals blizzard exactly, otherwise sends 0
 	..()

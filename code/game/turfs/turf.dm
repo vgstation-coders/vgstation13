@@ -975,8 +975,23 @@ var/highest_player_entry = 0
 		A.total_floors++
 	if(old_area)
 		change_area(old_area, A)
+		if(isopensurface(old_area) != isopensurface(A))
+			update_open_sky()
 		for(var/atom/AM in contents)
 			AM.change_area(old_area, A)
+
+// The turf moved between an outdoor area and an indoor one (a room drawn on blueprints, say): give it its level's
+// weather and daylight, or take them away
+/turf/proc/update_open_sky()
+	if(!v)
+		return
+	var/datum/climate/climate = SSweather.get_climate(v)
+	climate?.register_weather_turf(src) // Drops the turf if it's indoors
+	if(isopensurface(loc))
+		v.add_daylight_turfs(list(src))
+	else if(v.daynight_turfs[src])
+		v.daynight_turfs -= src
+		set_light(0, 0)
 
 /turf/spawned_by_map_element(datum/map_element/ME, list/objects)
 	.=..()

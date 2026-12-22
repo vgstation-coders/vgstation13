@@ -315,7 +315,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 							current_planet.climate.register_weather_turf(T)
 						// Build daynight turf list (sample every other tile)
 						if(!(T.x & 1) && !(T.y & 1))
-							current_virtual_z.daynight_turfs += T
+							current_virtual_z.daynight_turfs[T] = TRUE
 
 				if(TICK_CHECK)
 					throttle(tick_start, turfs_processed)
@@ -332,8 +332,9 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 				return
 
 		if(STAGE_WEATHER)
-			if(current_planet.climate)
-				SSweather.fire()
+			// The planet's first weather was never announced by change_weather(), so take its light modifier here
+			if(current_planet.climate?.current_weather)
+				current_virtual_z.weather_mod = current_planet.climate.current_weather.light_modifier
 
 			var/list/possible_times = list(TOD_MORNING, TOD_SUNRISE, TOD_DAYTIME, TOD_AFTERNOON, TOD_SUNSET, TOD_NIGHTTIME)
 			current_virtual_z.current_timeOfDay = pick(possible_times)
@@ -350,7 +351,6 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			current_virtual_z.level_type = VZ_PLANET
 			current_virtual_z.update_settings()
 			update_mind_uis(current_virtual_z.parent_z) // An open map of its z-level shows it as a planet now
-			SSDayNight.flags = 0
 			SSDayNight.update_lighting(current_virtual_z, immediate = TRUE)
 
 			var/total_time = (world.timeofday - generation_start_time) / 10
