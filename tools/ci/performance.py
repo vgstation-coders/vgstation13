@@ -13,10 +13,12 @@ Usage:
       Adds head's main results to a CSV file, one per line.
 
 What is compared
-  Proc calls, not time. The same code makes the same calls every time, to within 0.01%, while the time that a proc
+  Proc calls, not time. The same code makes the same calls every time, to within 0.05%, while the time that a proc
   takes differs by 10% or more between two runs on one machine. performance_benchmark.dm explains what keeps the
   calls the same. They don't show a longer loop inside one proc, or work done by BYOND itself such as icon operations,
   so the report also lists procs that took much longer. Read that part with care.
+  The calls are the same on another machine too, but the times are not, so both versions run in the same job. A base
+  kept from an earlier job would have to go without that list.
 
 Thresholds
   A result past its threshold is worth a look. It isn't an error: new content costs something, and nothing here fails
@@ -39,13 +41,13 @@ BENCHMARK = "tools/ci/performance_benchmark.dm"
 COMPILE_OPTIONS = "__DEFINES/__compile_options.dm"
 CONFIG = "tools/travis/config/config.txt"
 RESULTS = "data/performance"
-# Seconds. Both took about a minute when this was written.
+# Seconds. In CI they took 17 and 127 when this was written.
 COMPILE_TIMEOUT = 600
 RUN_TIMEOUT = 600
 
 # How much a result may grow before the report points it out: by this share, and by at least this amount.
-# Two runs of the same code had the same number of calls to within 0.01%, and of datums to within 0.06%. Ten pull
-# requests merged in December 2026 changed the calls to start the server by up to 0.2%, and passed none of these.
+# Two runs of the same code differ by up to 0.01% in the calls to start the server, 0.05% in those of the round and
+# 0.06% in datums. Ten pull requests merged in December 2026 changed the first by up to 0.2%, and passed none of these.
 THRESHOLDS = {
     "startup": (0.005, 0),
     "round": (0.01, 0),

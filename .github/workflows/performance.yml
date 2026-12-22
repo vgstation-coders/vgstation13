@@ -118,7 +118,7 @@ jobs:
           python tools/ci/performance.py measure results base=../base head=.
 
       - name: Compare
-        if: always()
+        if: "!cancelled()"
         run: python tools/ci/performance.py compare results
 
       - name: Add to the history
