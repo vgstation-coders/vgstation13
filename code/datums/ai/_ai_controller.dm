@@ -133,6 +133,7 @@
 	if(ai_status == new_status)
 		if(new_status == AI_STATUS_OFF)
 			blackboard?.Remove(BB_TARGET)
+			validated_target = null
 		return FALSE
 	wake()
 
@@ -160,6 +161,7 @@
 		// Clear the controller's target so it won't resume a stale chase on revival.
 		// Leave the mob's own target field intact.
 		blackboard?.Remove(BB_TARGET)
+		validated_target = null
 		target_acquirer = null
 		// Also resets the chase leaf's own target through reset_tick_state().
 		cancel_current_plan()
@@ -479,6 +481,8 @@
 	wake()
 
 /datum/ai_controller/proc/clear_blackboard_key(key)
+	if(key == BB_TARGET)
+		validated_target = null
 	blackboard.Remove(key)
 	wake()
 

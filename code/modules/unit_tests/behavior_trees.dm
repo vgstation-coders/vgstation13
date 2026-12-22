@@ -1361,6 +1361,22 @@ var/unit_test_bt_pass_index = 0
 	controller.set_ai_status(AI_STATUS_OFF)
 	TEST_ASSERT(!controller.blackboard[BB_TARGET], "a repeated OFF left the target on the blackboard")
 
+/datum/unit_test/behavior_tree_validated_target_cleared/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
+	var/mob/living/carbon/monkey/M = allocate(/mob/living/carbon/monkey, pair[2])
+	var/datum/ai_controller/controller = B.ai_controller || B.use_hostile_tree()
+	for(var/clear_with in list("the key being cleared", "the controller going OFF"))
+		B.GiveTarget(M)
+		controller.is_target_still_valid_paced(M)
+		TEST_ASSERT_EQUAL(controller.validated_target, M, "the check was not cached")
+		if(clear_with == "the controller going OFF")
+			controller.set_ai_status(AI_STATUS_OFF)
+		else
+			controller.clear_blackboard_key(BB_TARGET)
+		TEST_ASSERT(!controller.validated_target, "the cache still held the target after [clear_with]")
+		controller.set_ai_status(AI_STATUS_ON)
+
 /datum/unit_test/behavior_tree_snails_resume_after_mating/start()
 	var/turf/T = get_test_centre()
 	var/mob/living/simple_animal/snail/first = allocate(/mob/living/simple_animal/snail, T)
