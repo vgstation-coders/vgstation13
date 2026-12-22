@@ -373,6 +373,7 @@
 
 /mob/living/simple_animal/hostile/death(var/gibbed = FALSE)
 	LoseAggro()
+	target = null
 	walk(src, 0)
 	stop_chase()
 	if(hivelord)

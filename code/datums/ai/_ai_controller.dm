@@ -131,6 +131,8 @@
 
 /datum/ai_controller/proc/set_ai_status(new_status)
 	if(ai_status == new_status)
+		if(new_status == AI_STATUS_OFF)
+			blackboard?.Remove(BB_TARGET)
 		return FALSE
 	wake()
 

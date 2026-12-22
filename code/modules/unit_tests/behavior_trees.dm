@@ -1340,6 +1340,24 @@ var/unit_test_bt_pass_index = 0
 	TEST_ASSERT(get_turf(B) == from_turf, "a non-adjacent cached step teleported the pawn")
 	TEST_ASSERT(!movement.has_path(controller), "the stale path was not dropped")
 
+/datum/unit_test/behavior_tree_dead_hostile_drops_target/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
+	var/mob/living/carbon/monkey/M = allocate(/mob/living/carbon/monkey, pair[2])
+	B.GiveTarget(M)
+	B.death()
+	TEST_ASSERT(!B.target, "a dead bear kept its target")
+
+/datum/unit_test/behavior_tree_off_controller_drops_target/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, pair[1])
+	var/mob/living/carbon/monkey/M = allocate(/mob/living/carbon/monkey, pair[2])
+	var/datum/ai_controller/controller = B.ai_controller || B.use_hostile_tree()
+	controller.set_ai_status(AI_STATUS_OFF)
+	B.GiveTarget(M)
+	controller.set_ai_status(AI_STATUS_OFF)
+	TEST_ASSERT(!controller.blackboard[BB_TARGET], "a repeated OFF left the target on the blackboard")
+
 /// Borrows a second z-level, which the one-level test map lacks.
 /datum/unit_test/behavior_tree_cross_z
 	abstract_type = /datum/unit_test/behavior_tree_cross_z
