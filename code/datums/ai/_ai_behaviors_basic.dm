@@ -1005,7 +1005,7 @@
 	// A running action such as spinning a web can skip several chances to wander.
 	// Count all the time since the last attempt.
 	var/elapsed = seconds_per_tick
-	if(last_pass)
+	if(last_pass && world.time - last_pass <= AI_STALLED_AFTER)
 		elapsed = max(elapsed, (world.time - last_pass) / 10)
 	last_pass = world.time
 	// Cheapest refusals first; none of them banks time, so the order does not

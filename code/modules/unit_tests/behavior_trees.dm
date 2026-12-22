@@ -542,6 +542,13 @@
 	if(failure)
 		TEST_FAIL(failure)
 
+/datum/unit_test/behavior_tree_wander_skips_suspended_time/start()
+	var/mob/living/simple_animal/cow/cow = allocate(/mob/living/simple_animal/cow, get_test_centre())
+	var/datum/bt_node/ai_behavior/wander/node = allocate(/datum/bt_node/ai_behavior/wander)
+	node.last_pass = world.time - 60 SECONDS
+	node.perform(0.25, cow.ai_controller)
+	TEST_ASSERT(cow.ai_wander_interval.banked <= 0.25 SECONDS, "a wander leaf counted the time its controller was suspended")
+
 /datum/unit_test/behavior_tree_wander_respects_legacy_flags/start()
 	var/turf/T = unit_test_bt_clear_block()
 	var/mob/living/simple_animal/cow/cow = allocate(/mob/living/simple_animal/cow, T)
