@@ -1,7 +1,34 @@
 var/const/ANIMAL_CHILD_CAP = 50
 var/const/ANIMAL_EXTENDED_CHILD_CAP = 100
+var/const/ANIMAL_WORLD_CAP_FACTOR = 3 //For caps counted per vLevel, see animal_cap_reached(): how many levels' worth of an animal the world may hold
 var/global/list/animal_count = list() //Stores types, and amount of animals of that type associated with the type (example: /mob/living/simple_animal/dog = 10)
 //Animals can't breed if amount of children exceeds 50, except cockroaches, who can breed up to 100 children
+
+/// Like animal_count, but only for the living animals on the atom's vLevel. Leaves out everything but base_type and its subtypes.
+/proc/get_level_animal_count(var/atom/A, var/base_type = /mob/living/simple_animal)
+	var/list/level_count = list()
+	var/datum/virtual_z/V = A.get_virtual_z()
+	if(!V)
+		return level_count
+	for(var/mob/living/simple_animal/S in living_mob_list)
+		if(istype(S, base_type) && S.stat != DEAD && S.get_virtual_z() == V)
+			level_count[S.type]++
+	return level_count
+
+/**
+ * Whether there are too many animals of a type for the atom to add another one on its vLevel.
+ *
+ * Counted per vLevel, so that the animals in a vault don't keep the station's from breeding. The world has a higher cap,
+ * so that carrying animals off to other levels doesn't get around this one for long.
+ */
+/proc/animal_cap_reached(var/animal_type, var/atom/A, var/cap = ANIMAL_CHILD_CAP)
+	var/world_total = animal_count[animal_type]
+	if(world_total < cap)
+		return FALSE
+	if(world_total >= cap * ANIMAL_WORLD_CAP_FACTOR)
+		return TRUE
+	var/list/level_count = get_level_animal_count(A, animal_type)
+	return level_count[animal_type] >= cap
 
 /mob/living/simple_animal
 	name = "animal"
