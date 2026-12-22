@@ -250,9 +250,11 @@ var/global/list/narsie_list = list()
 					spawn (0)
 						step_towards(AM2, src)
 
-			if (dist <= consume_range && !istype(A, get_base_turf(A.z)))
+			if (dist <= consume_range)
 				var/turf/T2 = A
-				T2.ChangeTurf(get_base_turf(T2.z))
+				var/base_turf = T2.get_underlying_turf()
+				if (!istype(T2, base_turf))
+					T2.ChangeTurf(base_turf)
 
 
 /obj/machinery/singularity/narsie/consume(const/atom/A) //This one is for the small ones.
@@ -293,9 +295,11 @@ var/global/list/narsie_list = list()
 				spawn (0)
 					step_towards(AM2, src)
 
-		if (dist <= consume_range && !istype(A, get_base_turf(A.z)))
+		if (dist <= consume_range)
 			var/turf/T2 = A
-			T2.ChangeTurf(get_base_turf(T2.z))
+			var/base_turf = T2.get_underlying_turf()
+			if (!istype(T2, base_turf))
+				T2.ChangeTurf(base_turf)
 
 /obj/machinery/singularity/narsie/ex_act(severity) //No throwing bombs at it either. --NEO
 	return
