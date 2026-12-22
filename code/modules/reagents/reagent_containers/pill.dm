@@ -10,7 +10,8 @@
 	possible_transfer_amounts = null
 	volume = 100
 	starting_materials = null
-	w_type = RECYK_METAL
+	w_type = RECYK_BIOLOGICAL
+	flammable = TRUE
 	attack_delay = 0 //so you don't get a delay after pilling someone. as of the time of writing, this only applies to mobs, remove if in the future this allows you to kenshiro windows
 	var/prearcane_name = ""
 
@@ -27,7 +28,7 @@
 /obj/item/weapon/reagent_containers/pill/attack(mob/M as mob, mob/user as mob, def_zone)
 	return try_feed(M, user)
 
-// What is in a pill is dry and sealed in, so it doesn't burn or boil off while the pill lies in a fire
+// What is in a pill is dry, so it burns up along with the pill instead of boiling off and leaving an empty one
 /obj/item/weapon/reagent_containers/pill/flammable_reagent_check()
 	return FALSE
 

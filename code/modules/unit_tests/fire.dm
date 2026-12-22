@@ -279,14 +279,21 @@
 	TEST_ASSERT(beaker.reagents.get_reagent_amount(FUEL) < 5, "A fire didn't burn the welding fuel in a beaker.")
 	TEST_ASSERT(air.temperature > old_temperature, "Burning welding fuel didn't heat the room.")
 
+// A pill burns up along with what is in it, instead of being left behind empty.
 /datum/unit_test/fire/pill/start()
 	make_floor(/turf/simulated/floor/wood)
 	var/obj/item/weapon/reagent_containers/pill/pill = allocate(/obj/item/weapon/reagent_containers/pill, centre)
 	pill.reagents.add_reagent(INAPROVALINE, 10)
+	pill.fire_protection = 0
 	centre.ignite()
 	var/obj/effect/fire/fire = locate() in centre
 	fire.process()
+	TEST_ASSERT(pill.on_fire, "A pill in a fire didn't catch fire.")
 	TEST_ASSERT_EQUAL(pill.reagents.get_reagent_amount(INAPROVALINE), 10, "A fire boiled away what is in a pill.")
+	for(var/i in 1 to 10)
+		fire.process()
+	TEST_ASSERT(QDELETED(pill), "A pill didn't burn up in a fire.")
+	TEST_ASSERT_NOTNULL(locate(/obj/effect/decal/cleanable/ash) in centre, "A pill that burned up left no ash.")
 
 // Storage drops what it holds when it burns, not when something that can't burn touches a fire.
 /datum/unit_test/fire/storage/start()
