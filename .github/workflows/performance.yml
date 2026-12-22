@@ -1,0 +1,152 @@
+name: Performance
+
+# Measures how much work the server does to start and to run a quiet round, with and without a pull request, and
+# writes the comparison to the job summary. It only reports: a slower result never fails the job. The job fails if
+# the change can't be measured, because it doesn't compile or the server stops early.
+#
+# tools/ci/performance.py explains what is compared and why, and has the thresholds.
+#
+# Every night it compares Bleeding-Edge with the day before, and adds the results to the performance-history artifact.
+
+on:
+  pull_request:
+    branches: [ Bleeding-Edge ]
+    paths:
+    - '**.dm'
+    - '**.dmm'
+    - '!code/modules/unit_tests/**'
+    - '.github/workflows/performance.yml'
+    - 'tools/ci/performance*'
+  schedule:
+    - cron: "43 6 * * *"
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Commit to compare with, as a full hash. By default, the newest one that is a day old.'
+
+concurrency:
+  # By pull request number: head_ref is only the branch name, which PRs from different forks can share.
+  group: performance-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# A pull request from a fork gets a read-only token whatever this says, so the results can't be a comment on it.
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Compare performance
+    runs-on: ubuntu-24.04
+    # Scheduled runs only on the main repository, not on every fork.
+    if: github.event_name != 'schedule' || github.repository == 'vgstation-coders/vgstation13'
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read # To download the history that the last nightly run left
+    steps:
+      # For a pull request this is the result of merging it. Its first parent is then the base branch without it.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Check out the base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ inputs.base }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            BASE=$(git rev-parse HEAD^1)
+          else
+            if [[ -z "$BASE" ]]; then
+              yesterday=$(date -u -d '24 hours ago' +%FT%TZ)
+              BASE=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$GITHUB_SHA&until=$yesterday&per_page=1" --jq '.[0].sha')
+            fi
+            git fetch --depth=1 origin "$BASE"
+          fi
+          git worktree add --detach ../base "$BASE"
+
+      - name: Load versions from dependencies.sh
+        run: |
+          source dependencies.sh
+          echo "PYTHON_VERSION=$PYTHON_VERSION" >> "$GITHUB_ENV"
+          echo "BYOND_MAJOR=$BYOND_MAJOR" >> "$GITHUB_ENV"
+          echo "BYOND_MINOR=$BYOND_MINOR" >> "$GITHUB_ENV"
+          echo "RUST_G_VERSION=$RUST_G_VERSION" >> "$GITHUB_ENV"
+          echo "RUNNER_IMAGE=$ImageOS-$ImageVersion" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{env.PYTHON_VERSION}}
+
+      # The same caches as the test jobs in ci.yml.
+      - uses: actions/cache@v6
+        name: Cache BYOND libraries
+        id: byond-libs-cache
+        with:
+          path: ~/byond-libs
+          key: byond-libs-${{env.RUNNER_IMAGE}}-${{hashFiles('tools/ci/install_byond_libs.sh')}}
+
+      - name: Download BYOND libraries
+        if: steps.byond-libs-cache.outputs.cache-hit != 'true'
+        run: tools/ci/install_byond_libs.sh ~/byond-libs
+
+      - uses: actions/cache@v6
+        name: Cache BYOND installation
+        with:
+          path: ~/BYOND-${{env.BYOND_MAJOR}}.${{env.BYOND_MINOR}}
+          key: BYOND-${{runner.os}}-${{env.BYOND_MAJOR}}.${{env.BYOND_MINOR}}
+
+      - uses: actions/cache@v6
+        name: Cache rust_g
+        id: rust-g-cache
+        with:
+          path: ~/rust-g
+          key: rust-g-${{env.RUST_G_VERSION}}
+
+      - name: Download rust_g
+        if: steps.rust-g-cache.outputs.cache-hit != 'true'
+        run: tools/travis/install_rust_g.sh ~/rust-g
+
+      # Both at once, on this one machine: that is quicker, and what slows one of them down slows the other too.
+      - name: Measure
+        run: |
+          tools/travis/install-byond.sh
+          source $HOME/BYOND-${BYOND_MAJOR}.${BYOND_MINOR}/byond/bin/byondsetup
+          export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$HOME/byond-libs:$HOME/rust-g"
+          python tools/ci/performance.py measure results base=../base head=.
+
+      - name: Compare
+        if: always()
+        run: python tools/ci/performance.py compare results
+
+      - name: Add to the history
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir history
+          last=$(gh run list --workflow performance.yml --event schedule --status success --limit 1 --json databaseId --jq '.[].databaseId')
+          if [[ -n "$last" ]]; then
+            gh run download "$last" --name performance-history --dir history || echo "::warning::The last history is gone, so this starts a new one."
+          fi
+          python tools/ci/performance.py history results history/performance.csv "$(date -u +%F)" "$GITHUB_SHA"
+
+      - name: Upload the history
+        if: github.event_name == 'schedule'
+        uses: actions/upload-artifact@v7
+        with:
+          name: performance-history
+          path: history/
+          retention-days: 90
+
+      # Every proc's calls and seconds, for anyone who wants more than the summary shows.
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: performance-results
+          path: results/
+          retention-days: 14
+          if-no-files-found: ignore
