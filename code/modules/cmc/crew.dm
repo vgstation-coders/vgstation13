@@ -364,6 +364,10 @@ HOLOMAP PROCS
 /obj/machinery/computer/crew/proc/handle_sanity(var/mob/user)
 	if((!user) || (!user.client) || (user.isUnconscious() && !isobserver(user)) || (!(isobserver(user) || issilicon(user)) && (get_dist(user.loc,src.loc) > 1)) || config.skip_minimap_generation || (holoMiniMaps.len < loc.z) || (holoMiniMaps[loc.z] == null) )
 		return FALSE
+	// The map goes with the window: a borg out of range keeps its window open but disabled, so drop the map then too
+	var/datum/tgui/ui = SStgui.get_open_ui(user, src)
+	if(ui && ui.status < UI_UPDATE)
+		return FALSE
 	return TRUE
 
 //updates crewmarkers and map
