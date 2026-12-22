@@ -1,5 +1,4 @@
 /datum/unit_test/mecha_construction_cell
-	var/list/built = list()
 
 /// Finishes a frame holding frame_cell, if any, through the given construction.
 /datum/unit_test/mecha_construction_cell/proc/finish(construction_type, obj/item/weapon/cell/frame_cell)
@@ -7,7 +6,7 @@
 	frame.installed_cell = frame_cell
 	var/datum/construction/reversible/mecha/C = new construction_type(frame)
 	var/obj/mecha/M = C.spawn_result(null)
-	built += M
+	allocated += M
 	return M
 
 /datum/unit_test/mecha_construction_cell/start()
@@ -25,8 +24,6 @@
 		TEST_ASSERT(!without.get_charge(), "A cell-less [construction_type] reports charge.")
 		var/obj/mecha/spawned = allocate(without.type, get_test_centre())
 		TEST_ASSERT_NOTNULL(spawned.cell, "A spawned [without.type] has no cell.")
-	for(var/obj/mecha/M in built)
-		qdel(M)
 
 /datum/unit_test/mecha_frame_refunds_cell/start()
 	var/obj/item/mecha_parts/chassis/frame = new(get_test_centre())

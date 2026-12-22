@@ -245,7 +245,7 @@
 	cell = new cell_type(src)
 	mech_parts.Add(cell)
 
-/// Swaps the stock cell for new_cell, or for none when it is null.
+/// Swaps the current cell for new_cell, or for none when it is null.
 /obj/mecha/proc/replace_cell(obj/item/weapon/cell/new_cell)
 	mech_parts.Remove(cell)
 	QDEL_NULL(cell)

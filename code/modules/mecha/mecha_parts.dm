@@ -42,8 +42,7 @@
 
 /obj/item/mecha_parts/chassis/attack_hand(mob/user)
 	if(installed_cell)
-		user.put_in_hands(installed_cell)
-		to_chat(user, "<span class='notice'>You remove \the [installed_cell] from \the [src].</span>")
+		to_chat(user, "<span class='notice'>You take \the [installed_cell] out of \the [src][user.put_in_hands(installed_cell) ? "" : ", and it falls to the floor"].</span>")
 		installed_cell = null
 
 /obj/item/mecha_parts/chassis/examine(mob/user)
