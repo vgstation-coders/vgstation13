@@ -138,6 +138,8 @@ This folder is empty and is used by tools to create temporary files.
 
 **Type:** Build tool. Contains all the build tools as well as some script to automate workflow on the codebase.
 
+- `dreamgraph`: How to use DreamGraph, which looks up what calls a proc or uses a variable. It is optional, and installed separately.
+
 #### `code` folder
 
 ##### __HELPERS
