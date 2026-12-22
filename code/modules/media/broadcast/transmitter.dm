@@ -69,3 +69,6 @@ var/global/media_transmitters=list()
 	else
 		media_transmitters -= freq // Receivers pick() from any list they find here
 	clear_music()
+	for(var/obj/machinery/media/transmitter/T in transmitters) // Whoever else sends on it is heard again
+		if(T.media_url)
+			T.update_music()

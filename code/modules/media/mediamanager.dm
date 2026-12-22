@@ -101,14 +101,17 @@ function SetMusic(url, time, volume) {
 	</script>"}
 */
 var/const/PLAYER_OLD_HTML=PLAYER_HTML
+
+var/global/media_off_until_reboot = FALSE // Or whoever changes areas or ghosts would hear music over the credits
+
 /proc/stop_all_media(var/until_reboot = FALSE)
 	log_startup_progress("Stopping all playing media...")
 	log_debug("Stopping all playing media...")
+	if(until_reboot)
+		media_off_until_reboot = TRUE
 	for(var/mob/M in mob_list)
 		if(M && M.client)
 			M.stop_all_music()
-			if(until_reboot && M.client.media)
-				M.client.media.forced = 1 // Or the next area they enter would play over the credits
 
 /mob/proc/update_music()
 	if (client && client.media && !client.media.forced)
@@ -264,7 +267,7 @@ var/const/PLAYER_OLD_HTML=PLAYER_HTML
 	var/targetStartTime = 0
 	var/targetVolume = 0
 
-	if (forced || !owner)
+	if (forced || media_off_until_reboot || !owner)
 		return
 
 	var/area/A = get_area(mob)

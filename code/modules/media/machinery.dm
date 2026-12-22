@@ -92,13 +92,13 @@
 
 /obj/machinery/media/Move(NewLoc, Dir = 0, step_x = 0, step_y = 0, glide_size_override = 0)
 	var/area/old_area = get_area(src)
-	..()
+	. = ..()
 	if(anchored && get_area(src) != old_area)
 		resend_music()
 
 /obj/machinery/media/forceMove(atom/destination, step_x = 0, step_y = 0, no_tp = FALSE, harderforce = FALSE, glide_size_override = 0)
 	var/area/old_area = get_area(src)
-	..()
+	. = ..()
 	if(!anchored)
 		disconnect_media_source()
 	else if(get_area(src) != old_area)

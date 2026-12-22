@@ -54,7 +54,7 @@
 	if(autolink && autolink.len)
 		for(var/obj/machinery/media/source in orange(20, src))
 			if(source.id_tag in autolink)
-				sources |= source
+				add_source(source)
 				//testing("Autolinked [source] -> [src]")
 		hook_media_sources()
 	if(on)
@@ -72,6 +72,19 @@
 		power_connection.disconnect() // Ditch powernet.
 		on=0
 		update_on()
+
+/obj/machinery/media/transmitter/broadcast/proc/add_source(var/obj/machinery/media/source)
+	sources |= source
+	source.register_event(/event/destroyed, src, nameof(src::remove_source()))
+
+/obj/machinery/media/transmitter/broadcast/proc/remove_source(var/obj/machinery/media/thing)
+	sources.Remove(thing)
+	thing.unregister_event(/event/destroyed, src, nameof(src::remove_source()))
+	thing.unhookMediaOutput(src)
+	broadcast() // Bzzt
+	for(var/obj/machinery/media/source in sources)
+		source.resend_music()
+	update_icon()
 
 /obj/machinery/media/transmitter/broadcast/proc/hook_media_sources()
 	if(!sources.len)
@@ -283,7 +296,7 @@
 	if(istype(O,/obj/machinery/media) && !is_type_in_list(O,list(/obj/machinery/media/transmitter,/obj/machinery/media/receiver)))
 		if(sources.len)
 			unhook_media_sources()
-		sources.Add(O)
+		add_source(O)
 		hook_media_sources()
 		update_icon()
 		return 1
@@ -295,13 +308,8 @@
 /obj/machinery/media/transmitter/broadcast/unlinkFrom(var/mob/user, var/obj/machinery/media/O)
 	if(!(O in sources))
 		return 0
-	sources.Remove(O)
-	O.unhookMediaOutput(src)
-	broadcast() // Bzzt
-	for(var/obj/machinery/media/source in sources)
-		source.resend_music()
+	remove_source(O)
 	O.resend_music() // Its own area hears it again, over any receiver there
-	update_icon()
 	return 1
 
 /obj/machinery/media/transmitter/broadcast/canLink(var/obj/O, var/list/context)

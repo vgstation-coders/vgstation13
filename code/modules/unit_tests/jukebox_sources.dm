@@ -115,6 +115,37 @@
 	TEST_ASSERT(!second.hooked.len && !second.exclusive_hook, "A jukebox still sends to a destroyed transmitter")
 	TEST_ASSERT(!receiver.media_url, "The receiver still plays a destroyed transmitter")
 
+/datum/unit_test/jukebox/transmitter_destroyed_source/start()
+	var/obj/machinery/media/transmitter/broadcast/transmitter = allocate(/obj/machinery/media/transmitter/broadcast, get_test_turf(4, 4))
+	var/obj/machinery/media/receiver/receiver = allocate(/obj/machinery/media/receiver, get_test_turf(6, 6))
+	var/obj/machinery/media/jukebox/juke = playing_jukebox(get_test_turf(0, 0))
+	transmitter.on = 1
+	transmitter.update_on()
+	transmitter.linkWith(null, juke)
+	TEST_ASSERT(receiver.media_url, "The receiver doesn't play the linked jukebox")
+	qdel(juke)
+	TEST_ASSERT(!transmitter.sources.len, "A destroyed jukebox is still linked")
+	TEST_ASSERT(!receiver.media_url, "The receiver still plays a destroyed jukebox")
+
+	// Off the air, a transmitter keeps its links but isn't sent the music
+	juke = playing_jukebox(get_test_turf(0, 2))
+	transmitter.linkWith(null, juke)
+	transmitter.on = 0
+	transmitter.update_on()
+	qdel(juke)
+	TEST_ASSERT(!transmitter.sources.len, "A jukebox destroyed while the transmitter was off is still linked")
+
+/datum/unit_test/jukebox/shared_frequency/start()
+	var/obj/machinery/media/transmitter/broadcast/transmitter = allocate(/obj/machinery/media/transmitter/broadcast, get_test_turf(4, 4))
+	var/obj/machinery/media/transmitter/broadcast/spare = allocate(/obj/machinery/media/transmitter/broadcast, get_test_turf(4, 0))
+	var/obj/machinery/media/receiver/receiver = allocate(/obj/machinery/media/receiver, get_test_turf(6, 6))
+	var/obj/machinery/media/jukebox/juke = playing_jukebox(get_test_turf(0, 0))
+	transmitter.on = 1
+	transmitter.update_on()
+	transmitter.linkWith(null, juke)
+	qdel(spare)
+	TEST_ASSERT_EQUAL(receiver.media_url, juke.media_url, "Destroying one transmitter silenced another on its frequency")
+
 /datum/unit_test/jukebox/destroyed_radios/start()
 	var/obj/machinery/media/transmitter/broadcast/dj/transmitter = allocate(/obj/machinery/media/transmitter/broadcast/dj)
 	var/obj/machinery/media/receiver/boombox/wallmount/muzak/receiver = allocate(/obj/machinery/media/receiver/boombox/wallmount/muzak)
