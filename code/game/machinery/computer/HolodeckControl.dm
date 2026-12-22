@@ -196,6 +196,9 @@
 	if(href_list["spawn_holoperson"])
 		if(holopeople_enabled || isAdminGhost(usr))
 			spawn_holoperson(usr)
+
+	if(..())
+		return 1
 	if(href_list["toggle_holopeople"])
 		holopeople_enabled = !holopeople_enabled
 		src.updateUsrDialog()
@@ -203,8 +206,6 @@
 		message_admins("[key_name(usr)] has [holopeople_enabled ? "enabled" : "disabled"] advanced hologram spawning at [formatJumpTo(src)]")
 		to_chat(usr, "Advanced holograms are now [holopeople_enabled ? "enabled" : "disabled"].")
 
-	if(..())
-		return 1
 	if(href_list["load"])
 		var/datum/map_element/dungeon/holodeck/holodeck_datum = find_holodeck_datum()
 		var/room_name = href_list["load"]

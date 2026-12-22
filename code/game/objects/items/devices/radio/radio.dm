@@ -165,7 +165,7 @@
 	if (href_list["open"])
 		var/mob/target = locate(href_list["open"])
 		var/mob/living/silicon/ai/A = locate(href_list["open2"])
-		if(A && target)
+		if(istype(A) && target && usr == A)
 			A.open_nearest_door(target)
 		return 1
 

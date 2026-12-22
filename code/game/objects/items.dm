@@ -253,7 +253,7 @@ var/global/objects_thrown_when_explode = FALSE
 
 /obj/item/Topic(href, href_list)
 	.=..()
-	if(href_list["close"])
+	if(is_close_link(href_list))
 		return
 
 	if(usr.incapacitated())

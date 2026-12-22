@@ -1425,11 +1425,15 @@ Use this proc preferably at the end of an equipment loadout
 
 /mob/Topic(href,href_list[])
 	if(href_list["mach_close"])
+		if(usr != src)
+			return
 		var/t1 = text("window=[href_list["mach_close"]]")
 		unset_machine()
 		src << browse(null, t1)
 	else if (href_list["lookitem"])
 		var/obj/item/I = locate(href_list["lookitem"])
+		if(!istype(I) || !(get_turf(I) in view(usr.client?.eye || usr)))
+			return
 		usr.examination(I)
 	else
 		return ..()

@@ -157,6 +157,8 @@
 
 /mob/living/simple_animal/hostile/pulse_demon/Topic(href, href_list)
 	..()
+	if(usr != src)
+		return
 	if(href_list["upgrade"])
 		var/datum/pulse_demon_upgrade/PDU = locate(href_list["thing"])
 		PDU.on_purchase()

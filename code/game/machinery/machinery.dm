@@ -571,7 +571,7 @@ a {
 	..()
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return 1
-	if(href_list["close"])
+	if(is_close_link(href_list))
 		return
 	var/ghost_flags=0
 	if(ghost_write)

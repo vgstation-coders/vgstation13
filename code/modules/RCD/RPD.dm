@@ -177,7 +177,11 @@
 
 
 /obj/item/device/rcd/rpd/Topic(var/href, var/list/href_list)
-	..()
+	if(..())
+		return TRUE
+	return toggle_slime_mode(href_list)
+
+/obj/item/device/rcd/rpd/proc/toggle_slime_mode(var/list/href_list)
 	if (href_list["toggle_auto"])
 		autowrench=has_slimes & SLIME_METAL ? !autowrench : 0
 		rebuild_ui()
@@ -195,6 +199,8 @@
 	if(href_list["close"])
 		return
 	if(usr.incapacitated() || usr.isStunned() || usr.loc != src.loc.loc)
+		return TRUE
+	if(toggle_slime_mode(href_list))
 		return TRUE
 
 	if (href_list["schematic"])
