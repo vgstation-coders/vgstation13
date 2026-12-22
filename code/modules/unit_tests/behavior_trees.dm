@@ -1358,6 +1358,21 @@ var/unit_test_bt_pass_index = 0
 	controller.set_ai_status(AI_STATUS_OFF)
 	TEST_ASSERT(!controller.blackboard[BB_TARGET], "a repeated OFF left the target on the blackboard")
 
+/datum/unit_test/behavior_tree_snails_resume_after_mating/start()
+	var/turf/T = get_test_centre()
+	var/mob/living/simple_animal/snail/first = allocate(/mob/living/simple_animal/snail, T)
+	var/mob/living/simple_animal/snail/second = allocate(/mob/living/simple_animal/snail, T)
+	first.life_tick = 30
+	for(var/i in 1 to 300)
+		if(first.being_romantic)
+			break
+		first.wander_move(T)
+	TEST_ASSERT(first.being_romantic && second.being_romantic, "the snails did not mate")
+	for(var/i in 1 to 60)
+		first.Life()
+		second.Life()
+	TEST_ASSERT(first.ai_controller.ai_status == AI_STATUS_ON && second.ai_controller.ai_status == AI_STATUS_ON, "a snail stayed off after mating")
+
 /// Borrows a second z-level, which the one-level test map lacks.
 /datum/unit_test/behavior_tree_cross_z
 	abstract_type = /datum/unit_test/behavior_tree_cross_z

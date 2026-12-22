@@ -79,6 +79,7 @@ var/max_snails = 40
 			visible_message("<span class='notice'>\The [src] gently goes off its partner.</span>")
 			loving_partner.being_romantic = 0
 			loving_partner.loving_partner = null
+			loving_partner.ai_controller?.resume_ai()
 			loving_partner = null
 			if (ai_controller)
 				ai_controller.resume_ai()
